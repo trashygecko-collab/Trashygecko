@@ -596,6 +596,14 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Bitte zuerst dem Spielraum beitreten.", http.StatusForbidden)
 			return
 		}
+		// Ohne Tisch ist das ein echtes „noch nicht da“ (404). Früher kam
+		// 200 mit game:null; die Seite hielt das für einen gültigen Stand und
+		// eröffnete deshalb nie ihren Platz.
+		if room.Skyjo == nil {
+			mu.Unlock()
+			http.Error(w, "Noch keine Skyjo-Partie am Tisch.", http.StatusNotFound)
+			return
+		}
 		if g := room.Skyjo; g != nil && g.indexVon(id) < 0 && g.Status != "invited" {
 			mu.Unlock()
 			http.Error(w, "Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
@@ -680,7 +688,17 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 			g = skyjoNeu(randomCode(), input.ID, player.Name, 2)
 			room.Skyjo = g
 		}
-		if g.indexVon(input.ID) < 0 {
+		// Eine laufende Partie darf niemanden mehr aufnehmen. Die Prüfung
+		// steht vor dem Anhängen: Sonst blieb ein verspäteter Beitritt als
+		// Spieler ohne Karten im aktiven Stand zurück – genau das Bild
+		// „Phase setup, aber keine Karten“.
+		if g.Status == "active" {
+			if g.indexVon(input.ID) < 0 {
+				mu.Unlock()
+				http.Error(w, "Die Partie läuft schon.", http.StatusConflict)
+				return
+			}
+		} else if g.indexVon(input.ID) < 0 {
 			if len(g.Spieler) >= skyjoMax {
 				mu.Unlock()
 				http.Error(w, "Der Tisch ist voll.", http.StatusConflict)
@@ -688,11 +706,6 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			g.Spieler = append(g.Spieler, SkyjoSpieler{ID: input.ID, Name: player.Name})
 			g.Notiz = player.Name + " sitzt jetzt mit am Tisch."
-		}
-		if g.Status == "active" {
-			mu.Unlock()
-			http.Error(w, "Die Partie läuft schon.", http.StatusConflict)
-			return
 		}
 
 	case "start":

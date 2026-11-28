@@ -1628,6 +1628,13 @@ function standUebernehmen(g, ich) {
   const meineId = online ? online.id : "";
   const marke = String(g.id || "") + "#" + (Number(g.runde) || 1) + "#" + (g.status || "");
   const vorher = sp ? sp.phase : "";
+  const rang = { invited: 0, active: 1, finished: 2 };
+  // Ein verspäteter Abruf darf einen bereits ausgeteilten Stand derselben
+  // Partie nicht wieder auf "invited" zurückdrehen.
+  if (sp && sp.online && sp.id === String(g.id || "") &&
+      (rang[g.status] || 0) < (rang[sp.status] || 0)) {
+    return { ok: false, fehler: "veralteter-stand" };
+  }
   const spieler = g.spieler.map((s, i) => ({
     name: s.name || "Spieler " + (i + 1),
     bot: !!s.bot,
@@ -1638,8 +1645,22 @@ function standUebernehmen(g, ich) {
     karten: Array.isArray(s.karten) ? s.karten.map((k) => ({ w: Number(k.wert) || 0, offen: !!k.offen, weg: !!k.weg })) : []
   }));
   const meinIndex = Math.max(0, spieler.findIndex((p) => p.ich));
+  const eigeneKarten = Array.isArray(g.eigeneKarten) ? g.eigeneKarten : [];
+  // Eine aktive Partie gilt erst als spielbar, wenn wirklich alle Plätze
+  // ihre zwölf Karten bekommen haben. Sonst stand früher schon „Decke zwei
+  // Karten auf“, obwohl unter dem Hinweis ein leeres Feld lag.
+  const unvollstaendig = g.status === "active" && (spieler.length < 2 ||
+    eigeneKarten.length !== KARTEN || spieler.some((p) => p.karten.length !== KARTEN));
+  if (unvollstaendig) {
+    el.banner.textContent = "Partie wird vorbereitet …";
+    el.status.textContent = "Die Karten werden noch ausgeteilt.";
+    el.hinweis.textContent = "Bitte einen Moment – die Partie ist noch nicht vollständig.";
+    el.aktionen.innerHTML = "";
+    el.hand.innerHTML = "";
+    return { ok: false, fehler: "stand-unvollstaendig" };
+  }
   sp = {
-    modus: "online", online: true, spieler,
+    modus: "online", online: true, id: String(g.id || ""), status: g.status || "", spieler,
     deck: new Array(Number(g.deckCount) || 0), ablage: Number(g.ablageOben) !== undefined && g.ablageOben !== null ? [Number(g.ablageOben)] : [],
     zug: Number.isInteger(g.zug) ? Math.max(0, Math.min(spieler.length - 1, g.zug)) : 0,
     phase: g.status === "finished" ? "fertig" : (g.status === "invited" ? "warten" : (g.phase || "play")),
@@ -1653,8 +1674,8 @@ function standUebernehmen(g, ich) {
   };
   sicht = meinIndex;
   // Die eigene Hand kommt vollständig, fremde Karten nur offen.
-  if (Array.isArray(g.eigeneKarten)) {
-    sp.spieler[meinIndex].karten = g.eigeneKarten.map((k) => ({ w: Number(k.wert) || 0, offen: !!k.offen, weg: !!k.weg }));
+  if (eigeneKarten.length === KARTEN) {
+    sp.spieler[meinIndex].karten = eigeneKarten.map((k) => ({ w: Number(k.wert) || 0, offen: !!k.offen, weg: !!k.weg }));
   }
   standMarke = marke;
   anzeige();

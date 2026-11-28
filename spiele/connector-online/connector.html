@@ -4015,6 +4015,7 @@ async function refreshEinsxeins(players){
 const SKYJO_TAKT = 1000;
 let skyjoTakt = 0;
 let skyjoSitzVersucht = false;
+let skyjoAbrufNr = 0;                 // verwirft verspätete, ältere Antworten
 const skyjoGehoert = new WeakSet();   // je Fenster nur eine Zuhörerschaft
 
 function skyjoSpiel(){
@@ -4086,6 +4087,7 @@ async function skyjoBrueckeAn(){
 }
 
 async function refreshSkyjo(players){
+ const abruf=++skyjoAbrufNr;
  let game=null;
  let fehlt=false;
  try{
@@ -4094,12 +4096,17 @@ async function refreshSkyjo(players){
    fehlt=true;
   }else if(response.ok){
    game=(await response.json()).game;
+   // Ältere Serverfassungen antworten ohne Tisch mit 200 und game:null.
+   if(!game)fehlt=true;
   }else{
    return;
   }
  }catch(e){
   return;
  }
+ // Zwei Abrufe dürfen sich nicht überholen: Eine verspätete, noch offene
+ // Tisch-Antwort darf einen bereits ausgeteilten Stand nicht überschreiben.
+ if(abruf!==skyjoAbrufNr)return;
  // Wer das Spiel im Raum öffnet und noch an keinem Tisch sitzt, bekommt einen Platz.
  if(fehlt){
   if(skyjoSitzVersucht||!activeRoom||!sessionID)return;
