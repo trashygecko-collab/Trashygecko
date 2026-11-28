@@ -2133,6 +2133,14 @@ async function refreshPlayers(daten){
    list=await res.json();
   }
   currentPlayersList=list;
+  // Wurde der eigene Name vom Admin geändert, zieht das Feld sofort nach.
+  // Solange jemand gerade tippt, bleibt seine Eingabe stehen; der blur-Handler
+  // setzt danach wieder den Namen, der wirklich gilt.
+  const eigener=list.find(p=>p&&p.id===sessionID);
+  if(eigener&&eigener.name&&document.activeElement!==nameField&&nameField.value!==eigener.name){
+   nameField.value=eigener.name;
+   nameMerken(eigener.name);
+  }
   // Spieler stehen sofort beim Betreten des Raums im Chat.
   renderGamePicker(list);
   // Das offene Angebot steht einmal in der Karte unter der Spieleauswahl und
@@ -4992,16 +5000,17 @@ async function refreshMaen(players){
   status:roh.status, current:roh.current, maxPlayers:roh.anzahl,
   winner:roh.sieger>=0&&roh.spieler[roh.sieger]?roh.spieler[roh.sieger].id:"",
   hostId:roh.spieler&&roh.spieler[0]?roh.spieler[0].id:"",
-  players:(roh.spieler||[]).map(p=>({id:p.id,name:p.name,ready:p.bereit,color:"",pieces:[]}))
+  players:(roh.spieler||[]).map(p=>({id:p.id,name:p.name,ready:p.bereit,bot:!!p.bot,color:"",pieces:[]}))
  }:null;
  currentMaenGame=game;
  if(!game)return;
 
- const seats=game.players.map(p=>p.name+(p.ready?"":" (wartet)")).join(", ");
+ const seats=game.players.map(p=>p.name+(p.bot?" (KI)":"")+(p.ready?"":" (wartet)")).join(", ");
  const ready=game.players.filter(p=>p.ready).length;
 
  if(game.status==="active"){
   tttStatus((game.players.some(p=>p.id===sessionID)?"Du spielst mit: ":"Mensch ärgere dich nicht läuft: ")+seats+".", "menschaerger");
+  addStatusButton("Zum Spiel",()=>openGame(gamePath("menschaerger"),null,"online"));
   return;
  }
 
@@ -5023,12 +5032,32 @@ async function refreshMaen(players){
     }
    });
   }
-  if(game.hostId===sessionID && ready>=2){
-   addStatusButton("Spiel starten", async()=>{
-    if(await gameApiAction("menschaerger", "start")){
-     openGame(gamePath("menschaerger"), null, "online");
-    }
-   });
+  if(game.hostId===sessionID){
+   /* Computer sind ganz normale Sitze: Der Server spielt sie seit dem
+      28.11.2026 selbst (maen.go), deshalb darf der Connector sie anbieten. */
+   if(game.players.length<game.maxPlayers){
+    addStatusButton("Computer hinzufügen", async()=>{
+     if(await gameApiAction("menschaerger", "botadd", {stufe:"mittel"})){
+      await refreshMaen(players);
+     }
+    });
+   }
+   if(game.players.some(p=>p.bot)){
+    const bot=game.players.find(p=>p.bot);
+    addStatusButton("Computer entfernen", async()=>{
+     const platz=game.players.indexOf(bot);
+     if(await gameApiAction("menschaerger", "botremove", {platz})){
+      await refreshMaen(players);
+     }
+    });
+   }
+   if(ready>=2 && ready===game.players.length){
+    addStatusButton("Spiel starten", async()=>{
+     if(await gameApiAction("menschaerger", "start")){
+      openGame(gamePath("menschaerger"), null, "online");
+     }
+    });
+   }
   }
  }
 }
@@ -6277,7 +6306,7 @@ async function refresh(daten){
    }
    const st=document.createElement("small");
    st.className="sende-status";
-   st.textContent=e.zustand==="fehler"?"  Nicht gesendet"
+   st.textContent=e.zustand==="fehler"?"  Nicht gesendet"+(e.grund?" – "+e.grund:"")
     :(e.zustand==="bestaetigt"?"  gesendet":"  wird gesendet …");
    d.appendChild(st);
    if(e.zustand==="fehler"){
@@ -6286,6 +6315,7 @@ async function refresh(daten){
     nochmal.className="erneut-senden";
     nochmal.textContent="Erneut senden";
     nochmal.onclick=()=>{
+     if(e.laeuft)return;
      e.zustand="sendet"; e.grund="";
      lastChatSignature="";
      refresh();
@@ -6474,7 +6504,8 @@ async function send(){
 
  // Die Nachricht wandert zuerst in den Ausgang: Sie ist damit sofort sichtbar
  // und geht nicht verloren, wenn die Antwort unterwegs verloren geht.
- const eintrag={msgId:neueMsgId(), text, bild, toId, zustand:"sendet", grund:""};
+ const eintrag={msgId:neueMsgId(), text, bild, toId, zustand:"sendet", grund:"",
+  befehl:/^\/admin(?:\s|$)/i.test(text)?"admin":""};
  ausgang.push(eintrag);
  field.value="";
  smileyWahlLoeschen();
@@ -6507,21 +6538,38 @@ async function sendeEintrag(eintrag){
  }
 }
 async function nachrichtZustellen(eintrag){
- if(!await sendeEintrag(eintrag)){
-  await new Promise(r=>setTimeout(r,1200));
+ if(eintrag.laeuft)return false;
+ eintrag.laeuft=true;
+ try{
   if(!await sendeEintrag(eintrag)){
-   eintrag.zustand="fehler";
-   setRoomStatus("Nachricht nicht gesendet"+(eintrag.grund?" ("+eintrag.grund+")":"")+" – im Chat erneut senden.");
-   return false;
+   await new Promise(r=>setTimeout(r,1200));
+   if(!await sendeEintrag(eintrag)){
+    eintrag.zustand="fehler";
+    setRoomStatus("Nachricht nicht gesendet"+(eintrag.grund?" ("+eintrag.grund+")":"")+" – im Chat erneut senden.");
+    return false;
+   }
   }
+  // Ein Admin-Befehl ist keine Chatzeile: Der Server legt nur die Systemzeile
+  // "ist jetzt Admin." an. Deshalb verschwindet der Befehl hier sofort und
+  // die Admin-Rechte werden gleich nachgeladen, statt bis zum nächsten
+  // Statusabruf zu warten.
+  if(eintrag.befehl==="admin"){
+   ausgang=ausgang.filter(x=>x!==eintrag);
+   setRoomStatus("Admin-Status aktiviert.");
+   lastChatSignature="";
+   await refreshPlayers();
+   return true;
+  }
+  // Nicht sofort löschen: Erst wenn der Server die Zeile im Chatverlauf
+  // zurückgibt, verschwindet der Ausgang. Eine verspätete oder leere Antwort
+  // kann eine angenommene Nachricht so nicht aus dem Chat reißen.
+  eintrag.zustand="bestaetigt";
+  eintrag.grund="";
+  lastChatSignature="";
+  return true;
+ }finally{
+  eintrag.laeuft=false;
  }
- // Nicht sofort löschen: Erst wenn der Server die Zeile im Chatverlauf
- // zurückgibt, verschwindet der Ausgang. Eine verspätete oder leere Antwort
- // kann eine angenommene Nachricht so nicht aus dem Chat reißen.
- eintrag.zustand="bestaetigt";
- eintrag.grund="";
- lastChatSignature="";
- return true;
 }
 
 document.getElementById("message").addEventListener("keydown",e=>{

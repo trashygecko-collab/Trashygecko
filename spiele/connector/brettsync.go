@@ -1,18 +1,15 @@
 package main
 
 // Online-Mehrspieler für Das verrückte Labyrinth (Risiko hat seit dem
-// 22.11.2026 ein eigenes, servergeprüftes Spiel in risiko.go/risiko_raum.go).
+// 22.11.2026 ein eigenes, servergeprüftes Spiel in risiko.go/risiko_raum.go,
+// Mensch ärgere dich nicht seit dem 28.11.2026 in maen.go).
 //
-// Beide Spiele rechnen ihre Regeln im Browser (dort stehen Karten, Armeen,
-// Kacheln, Missionen – dieselben Regeln wie im Einzelspiel). Der Server führt
-// den verbindlichen Stand:
-//   - wer am Tisch sitzt und in welcher Reihenfolge,
-//   - wer am Zug ist (nur dieser darf einen Stand schicken),
-//   - den letzten gültigen Spielstand mit Versionsnummer.
-// Jeder Zug kommt als vollständiger Stand an, bekommt eine neue Version und
-// wird allen Spielern beim nächsten Abruf geliefert. Damit sind Zugreihenfolge,
-// Wiederverbinden und Neustart abgedeckt, ohne die Regeln doppelt zu pflegen
-// (die Spiele bleiben die einzige Quelle der Regeln).
+// Das Labyrinth rechnet seine Regeln im Browser; der Server führt nur Sitze,
+// Zugreihenfolge und den zuletzt gemeldeten Stand. Mensch ärgere dich nicht
+// benutzt denselben Lobby-/Sitzweg, würfelt und zieht aber ausschließlich hier:
+// der Browser schickt nur "wurf" und "figur", nie einen fertigen Stand.
+// Damit gibt es für beide Spiele eine gemeinsame Hülle (Räume, Sitze, Version,
+// Wiederverbindung), aber nur einen Schreibweg je Betriebsart.
 
 import (
 	"encoding/json"
@@ -57,19 +54,15 @@ const syncStandMax = 256 * 1024 // ein Stand bleibt weit darunter
 type syncArt struct {
 	Name     string
 	Min, Max int
-	// ServerBot: Der Server spielt Computersitze selbst (nur Labyrinth, dort
-	// steht das Regelwerk in bot_labyrinth.go). Mensch ärgere dich nicht
-	// würfelt und zieht im Browser – dort darf kein Sitz entstehen, den
-	// niemand spielt.
+	// ServerBot: Der Server spielt Computersitze selbst. Beim Labyrinth steht
+	// das Regelwerk in bot_labyrinth.go, bei Mensch ärgere dich nicht in
+	// maen.go.
 	ServerBot bool
 }
 
 var syncArten = map[string]syncArt{
-	"labyrinth": {Name: "Das verrückte Labyrinth", Min: 2, Max: 4, ServerBot: true},
-	// Mensch ärgere dich nicht: 2 bis 4 Sitze. Gewürfelt, gezogen und
-	// geschlagen wird ausschließlich im Browser – der Server hält nur den
-	// zuletzt gemeldeten Stand und die Zugreihenfolge.
-	"menschaerger": {Name: "Mensch ärgere dich nicht", Min: 2, Max: 4},
+	"labyrinth":    {Name: "Das verrückte Labyrinth", Min: 2, Max: 4, ServerBot: true},
+	"menschaerger": {Name: "Mensch ärgere dich nicht", Min: 2, Max: 4, ServerBot: true},
 }
 
 // syncFeld liefert den Platz im Raum, an dem die Partie dieser Art liegt.
@@ -165,10 +158,12 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 			return
 		}
 		g := *syncFeld(room, art)
-		// Das Labyrinth ist das einzige Spiel, dessen Regelwerk der Server
-		// selbst kennt – dort treibt jeder Abruf auch den Bot.
+		// Labyrinth und Mensch ärgere dich nicht haben ihr Regelwerk auf dem
+		// Server; jeder Abruf treibt fällige Computersitze weiter.
 		if art == "labyrinth" {
 			labyrinthBotTreiben(room, g, time.Now())
+		} else if art == "menschaerger" {
+			maenBotTreiben(g)
 		}
 		sicht := syncSicht(g)
 		mu.Unlock()
@@ -186,6 +181,8 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 		Weiter int             `json:"weiter"`
 		Ende   bool            `json:"ende"`
 		Stufe  string          `json:"stufe"`
+		Platz  int             `json:"platz"`
+		Figur  int             `json:"figur"`
 		Stand  json.RawMessage `json:"stand"`
 	}
 	roh, err := io.ReadAll(io.LimitReader(r.Body, syncStandMax+4096))
@@ -255,6 +252,12 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 		}
 		neu.Note = player.Name + " spielt gegen " + strings.Join(namen, " und ") +
 			" (" + botStufeText(stufe) + ")."
+		if art == "menschaerger" {
+			if err := maenStarten(neu); err != nil {
+				fehler(http.StatusBadRequest, err.Error())
+				return
+			}
+		}
 		*feld = neu
 		room.addMessage(Message{
 			Name: player.Name,
@@ -311,6 +314,38 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 		syncSitzOrdnung(g)
 		g.Version++
 		g.Note = bot.Name + " (" + botStufeText(stufe) + ") setzt sich dazu."
+
+	case "botremove":
+		if !regeln.ServerBot {
+			fehler(http.StatusBadRequest, "In "+regeln.Name+" setzt der Server keine Computer ein.")
+			return
+		}
+		if g == nil || g.Status != "invited" {
+			fehler(http.StatusConflict, "Computer lassen sich nur vor dem Start entfernen.")
+			return
+		}
+		if syncPlatzVon(g, input.ID) != 0 {
+			fehler(http.StatusForbidden, "Nur der Gastgeber entfernt Computer.")
+			return
+		}
+		weg := -1
+		for i, s := range g.Spieler {
+			if s.Bot && (input.Platz < 0 || s.Platz == input.Platz) {
+				weg = i
+				if input.Platz >= 0 {
+					break
+				}
+			}
+		}
+		if weg < 0 {
+			fehler(http.StatusConflict, "Kein Computer an diesem Platz.")
+			return
+		}
+		name := g.Spieler[weg].Name
+		g.Spieler = append(g.Spieler[:weg], g.Spieler[weg+1:]...)
+		syncSitzOrdnung(g)
+		g.Version++
+		g.Note = name + " verlässt den Tisch."
 
 	case "create":
 		if g != nil && g.Status != "finished" {
@@ -424,14 +459,86 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 		g.Current = 0
 		g.Sieger = -1
 		g.ZugNr = 1
-		g.Stand = nil // die erste Seite baut die Aufstellung und schickt sie
-		g.Version++
-		g.Note = "Los geht's – " + g.Spieler[0].Name + " beginnt."
+		if art == "menschaerger" {
+			if err := maenStarten(g); err != nil {
+				fehler(http.StatusBadRequest, err.Error())
+				return
+			}
+		} else {
+			g.Stand = nil // die erste Seite baut die Aufstellung und schickt sie
+			g.Version++
+			g.Note = "Los geht's – " + g.Spieler[0].Name + " beginnt."
+		}
+
+	// Mensch ärgere dich nicht: Der Browser schickt Absichten, keinen Stand.
+	// Wurf und Figurenwahl prüft ausschließlich maen.go.
+	case "wurf":
+		if art != "menschaerger" {
+			fehler(http.StatusBadRequest, "Unbekannte Aktion.")
+			return
+		}
+		if g == nil || g.Status != "active" {
+			fehler(http.StatusConflict, "Es läuft gerade keine aktive Partie.")
+			return
+		}
+		k := syncPlatzVon(g, input.ID)
+		if k < 0 {
+			fehler(http.StatusForbidden, "Du gehörst nicht zu dieser Partie.")
+			return
+		}
+		z, err := maenStandLesen(g)
+		if err != nil {
+			fehler(http.StatusConflict, err.Error())
+			return
+		}
+		if z.AmZug != k || !z.Spieler[k].Mensch {
+			fehler(http.StatusConflict, "Jetzt ist "+g.Spieler[z.AmZug].Name+" am Zug.")
+			return
+		}
+		if err := maenWurf(g, z, botZufall().Intn(6)+1); err != nil {
+			fehler(http.StatusConflict, err.Error())
+			return
+		}
+		maenStandSchreiben(g, z)
+
+	case "figur":
+		if art != "menschaerger" {
+			fehler(http.StatusBadRequest, "Unbekannte Aktion.")
+			return
+		}
+		if g == nil || g.Status != "active" {
+			fehler(http.StatusConflict, "Es läuft gerade keine aktive Partie.")
+			return
+		}
+		k := syncPlatzVon(g, input.ID)
+		if k < 0 {
+			fehler(http.StatusForbidden, "Du gehörst nicht zu dieser Partie.")
+			return
+		}
+		z, err := maenStandLesen(g)
+		if err != nil {
+			fehler(http.StatusConflict, err.Error())
+			return
+		}
+		if z.AmZug != k || !z.Spieler[k].Mensch {
+			fehler(http.StatusConflict, "Jetzt ist "+g.Spieler[z.AmZug].Name+" am Zug.")
+			return
+		}
+		if err := maenZiehen(g, z, input.Figur-1); err != nil {
+			fehler(http.StatusConflict, err.Error())
+			return
+		}
+		maenStandSchreiben(g, z)
 
 	// zug und stand nehmen einen vollständigen Spielstand an. Nur wer am Zug
 	// ist, darf ihn schicken; die Version verhindert, dass ein alter Stand
-	// einen neueren überschreibt.
+	// einen neueren überschreibt. Für Mensch ärgere dich nicht ist dieser Weg
+	// gesperrt – dort gilt ausschließlich der Serverstand aus maen.go.
 	case "zug", "stand":
+		if art == "menschaerger" {
+			fehler(http.StatusBadRequest, "Der Spielstand wird serverseitig geführt; bitte würfeln und eine Figur wählen.")
+			return
+		}
 		if g == nil || g.Status != "active" {
 			fehler(http.StatusConflict, "Es läuft gerade keine aktive Partie.")
 			return

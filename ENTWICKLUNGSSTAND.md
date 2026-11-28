@@ -5,6 +5,68 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 28.11.2026 · Architektur-Audit: Mensch-ärgere-dich-nicht ohne freien Browserstand
+
+**Ursache:** `/api/maensync` war ein generischer Vollstand-Relay. Der Browser
+schickte Figuren, Würfel und Sieg als fertigen Stand; der Server prüfte nur
+Sitz, Zugrecht und Version. Online-Bots waren deshalb gesperrt. Das war der
+letzte große Verstoß gegen Abschnitt 3 der SPIELE-SCHNITTSTELLE 2.0.
+
+**Neu:** `maen.go` führt die Partie serverseitig (Würfeln, Figuren, Schlagen,
+Zielfelder, drei Fehlversuche, Sieg, Bots in drei Stufen). `/api/maensync`
+nimmt nur noch `wurf` und `figur` an; `zug`/`stand` werden mit 400 abgewiesen.
+`menschaerger-fern.js` schickt Absichten und lädt den bestätigten Stand;
+`online-sync.js` ist jetzt ausschließlich die Labyrinth-Brücke. Der Connector
+bietet für Mensch wieder „Computer hinzufügen/entfernen“ an.
+
+**Geprüft:** `go vet ./...` 0; `go test -run Maen ./...` grün (Regeln,
+Schlagen, Sechs, Fehlversuche, API-Ablehnung); Skyjo 2 Browser mit je 12
+Karten; UNO 2 Browser mit Start und je 7 Karten; Risiko 2 Browser mit
+serverseitigem `setzen` (3 → 4 Armeen); Mensch Chromium + Firefox mit 3 Sitzen
+und Reload; Bot-Partie 76 Züge bis zum Sieg. Die vollständige `go test ./...`
+Suite lief nach 295 s noch und wurde abgebrochen; offene Details und die
+Dateiinventur stehen in `spiele/ARCHITEKTUR-AUDIT-2026-11-28.md`.
+
+**Nicht geprüft:** echter Render-Neustart und Skyjo mit geleertem Cache auf
+der Live-Adresse; Labyrinth behält bewusst den Relay-Stand.
+
+## 28.11.2026 · Admin-Befehl nach Umbenennung und Wiederholung
+
+**Ursache:** `/admin admin` war auf dem lokalen Connector ein normales
+Passwort-Raten gegen ein Zufallspasswort; die Zeile zeigte nur „Nicht
+gesendet“, die wirkliche Ursache stand bloß in der Statuszeile. Ein
+erfolgreicher Befehl legte eine Systemzeile **ohne** `msgId` an, deshalb blieb
+die eigene Befehlzeile dauerhaft als „gesendet“ stehen und ein Wiederholen
+konnte den Besitz erneut setzen.
+
+**Behoben:** Lokal gilt wieder `admin`, sofern `TG_ADMIN_PASSWORT` nicht
+ gesetzt ist; online bleibt es beim Zufallswert je Start (oder eigener
+Umgebungsvariable). Der Server erkennt nur genau `/admin <Passwort>` (nicht
+`/administrator`), prüft die `msgId` **vor** der Ausführung und schreibt sie in
+die Systemzeile. Damit ist ein Wiederholungsversuch eine neue Übertragung,
+aber keine zweite Admin-Zeile. Die Seite erkennt den Befehl, entfernt ihn nach
+Erfolg sofort aus dem Ausgang, lädt die Admin-Rechte nach und zeigt bei einem
+Fehler den Servertext direkt an der Zeile. Nach einer Umbenennung zieht das
+Namensfeld den Server-Namen nach; Kennung und Token bleiben gleich.
+
+**Geprüft (Chromium, Online-Fassung mit `TG_ADMIN_PASSWORT=admin`, drei
+getrennte Browser-Kontexte, 21:02–21:03):** falsches Passwort → Zeile
+„Nicht gesendet – Falsches Passwort für /Admin …“; A wird Admin (Befehl
+verschwindet, Status „Admin-Status aktiviert.“); A benennt B um, B zeigt sofort
+„ZweiterPC“; B wird per `/admin admin` Admin; dieselbe `msgId` ein zweites Mal
+abgeschickt → HTTP 200, **2 → 2** Admin-Zeilen, Besitz unverändert; Reload von
+B → gleiche ID, gleicher Token, Name „ZweiterPC“, weiter Admin. Offline senden
+→ 2 POSTs, Zeile „Netzwerkfehler“; online „Erneut senden“ → 3. POST,
+Admin-Status, keine doppelte Zeile. Lokal ohne Umgebungsvariable: `/admin
+admin` wird angenommen; `Hallo Welt` und `/administrator ist ein Wort` bleiben
+normale Nachrichten. `go vet ./...` und die gezielten Tests (`TestChat`,
+`TestUmbenennen`, `TestModeration`, `TestZustand`) sind in beiden Fassungen
+grün (je 0,2 s).
+
+**Nicht geprüft:** echter zweiter PC/Handy, echter Render-Neustart mit
+Zufallspasswort, vollständiges `go test ./...` (bekannt langsam). Kein Commit,
+kein Deployment.
+
 ## 28.11.2026 · UNO: einfache Startseite, echte Bot- und Online-Tische
 
 **Startseite neu geordnet:** Drei gleichwertige Modi stehen direkt zur Wahl:

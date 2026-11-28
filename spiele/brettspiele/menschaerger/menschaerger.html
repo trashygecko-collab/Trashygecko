@@ -1526,6 +1526,11 @@ function ziehe(figurIndex){
     kurzMelden("Figur " + (figurIndex + 1) + " kann nicht ziehen.", true);
     return {ok:false, fehler:"aktion-nicht-erlaubt"};
   }
+  /* Online zieht der Server; die Figur ist nur eine Absicht. */
+  if (S.online && window.MenschOnline){
+    window.MenschOnline.sende("figur", {figur:figurIndex + 1});
+    return {ok:true, gesendet:true};
+  }
   const p = S.spieler[S.amZug];
   const vorher = p.figuren[figurIndex];
   p.figuren[figurIndex] = vorher < 0 ? 0 : vorher + S.wurf;
@@ -1600,6 +1605,13 @@ function wuerfeln(){
   if (S.pausiert) return {ok:false, fehler:"aktion-nicht-erlaubt"};
   const erlaubt = S.phase === "wartenWurf" || S.phase === "botDenkt";
   if (!erlaubt) return {ok:false, fehler:"aktion-nicht-erlaubt"};
+
+  /* Online würfelt der Server. Der Browser schickt nur die Absicht und wartet
+     auf den bestätigten Stand; so kann kein manipulierter Wurf entstehen. */
+  if (S.online && window.MenschOnline){
+    window.MenschOnline.sende("wurf");
+    return {ok:true, gesendet:true};
+  }
 
   S.wurf = wuerfelZahl();
   S.phase = "wurfLaeuft";
@@ -2548,6 +2560,8 @@ window.MenschAergereDichNicht = Object.freeze({
 const MAEN_ONLINE_WUNSCH = (new URLSearchParams(location.search).get("modus") || "").trim();
 if (MAEN_ONLINE_WUNSCH === "online") window.TG_ONLINE_SPIEL = "maensync";
 </script>
-<script src="../online-sync.js"></script>
+<!-- Online schickt nur Absichten an den Serverstand (maen.go); der alte
+     Full-State-Relay online-sync.js wird hier nicht mehr geladen. -->
+<script src="menschaerger-fern.js"></script>
 </body>
 </html>

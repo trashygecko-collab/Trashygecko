@@ -1093,3 +1093,23 @@ bei seinem eigenen Umbau.
 - **Dateien:** `spiele/kartenspiele/uno/uno.html` (1571 Zeilen, 80.707 B),
   `spiele/connector/uno.go` und `spiele/connector-online/uno.go` (Punkte,
   Runden, `next`), beide `connector.html`. Keine Referenz-PNGs übernommen.
+
+## Mensch ärgere dich nicht – serverseitiger Stand (28.11.2026)
+
+Der frühere Relay-Weg ist ersetzt. `/api/maensync` nimmt in einer laufenden
+Partie nur noch **Absichten** an:
+
+- `action=wurf` – der Server würfelt für den Spieler am Zug.
+- `action=figur` mit `{figur:1..4}` – der Server prüft Haus, Rundweg,
+  Zielfelder, eigene Blockade und Schlagen.
+
+`action=zug`/`action=stand` werden mit HTTP 400 abgewiesen; ein Client kann
+Figuren, Würfel oder Sieger nicht mehr frei setzen. Der Server führt den
+vollständigen Stand (`stand` in der Antwort) und treibt Computersitze bei
+jedem Abruf selbst weiter. Die Offline-Partie in `menschaerger.html` bleibt
+unverändert eigenständig; `menschaerger-fern.js` ist nur die Online-Brücke und
+lädt den bestätigten Stand über `laden()`.
+
+Damit gilt für Skyjo, UNO, Risiko und Mensch dieselbe Regel: Der Client
+entscheidet offline, der Server entscheidet online. Ein Clientstand ist
+höchstens eine Absicht, nie eine Speicheranweisung.

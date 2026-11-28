@@ -1,18 +1,14 @@
 /* ===========================================================================
-   Online-Mehrspieler für Brettspiele mit eigenem Spielstand
+   Online-Mehrspieler für Das verrückte Labyrinth
    ---------------------------------------------------------------------------
-   Geladen von:
-     spiele/brettspiele/risiko/risiko.html
-     spiele/brettspiele/verruecktes-labyrinth/verruecktes-labyrinth.html
+   Geladen nur von spiele/brettspiele/verruecktes-labyrinth. Risiko nutzt
+   risiko-fern.js und /api/risiko, Mensch ärgere dich nicht nutzt
+   menschaerger-fern.js und den serverseitigen Stand aus maen.go.
 
-   Die Regeln bleiben im Spiel (dort liegen Karten, Armeen, Kacheln). Der
-   Server (/api/risiko bzw. /api/labyrinth) führt den verbindlichen Stand und
-   die Zugreihenfolge:
-     - wer am Tisch sitzt,
-     - wer am Zug ist (nur dieser darf einen Stand schicken),
-     - der letzte Stand mit Versionsnummer.
-   Jeder Zug geht als vollständiger Stand an den Server und kommt bei allen
-   anderen beim nächsten Abruf an. Wiederverbinden heißt nur: Stand abholen.
+   Beim Labyrinth bleiben die Regeln im Spiel (dort liegen die Kacheln). Der
+   Server (/api/labyrinth) führt Sitze, Zugreihenfolge und den zuletzt
+   gemeldeten Stand mit Versionsnummer. Jeder Zug geht als vollständiger Stand
+   an den Server und kommt bei allen anderen beim nächsten Abruf an.
 
    Ohne ?room=…&id=… in der Adresse passiert hier nichts – das Spiel bleibt
    genau wie vorher im Einzelbetrieb.
@@ -31,35 +27,23 @@
      ohne Angabe bleibt es bei zwei Plätzen. */
   var ANZAHL = Math.max(2, Math.min(4, parseInt(frage.get("anzahl"), 10) || 2));
 
-  var API = "/api/" + SPIEL;
-  var RISIKO = SPIEL === "risiko";
-  // Mensch ärgere dich nicht heißt im Server maensync: dort liegt nur der
-  // Stand, gewürfelt und gezogen wird im Spiel.
-  var MAEN = SPIEL === "maensync";
-  var SP = window[MAEN ? "MenschAergereDichNicht" : (RISIKO ? "Risiko" : "Labyrinth")];
+  if (SPIEL !== "labyrinth") return;
+  var API = "/api/labyrinth";
+  var SP = window.Labyrinth;
   if (!SP) return;
 
   /* ---------------------------------------------------------- Spiel-Anbindung */
   var anbindung = {
-    stand: function () { return RISIKO ? SP.exportieren() : SP.stand(); },
-    lade: function (d) { return RISIKO ? SP.laden(d) : SP.laden(d); },
+    stand: function () { return SP.stand(); },
+    lade: function (d) { return SP.laden(d); },
     neu: function (anzahl, namen) {
-      if (MAEN) {
-        SP.neu({ anzahl: anzahl, namen: namen });
-      } else if (RISIKO) {
-        var ki = [];
-        for (var i = 0; i < anzahl; i++) ki.push(false);
-        SP.neu({ modus: "welt", anzahl: anzahl, namen: namen, ki: ki });
-      } else {
-        SP.neu({ modus: "mehrspieler", spielerzahl: (namen.length || anzahl), namen: namen, groesse: 7, kreuze: true, aufgaben: 5 });
-      }
+      SP.neu({ modus: "mehrspieler", spielerzahl: (namen.length || anzahl), namen: namen, groesse: 7, kreuze: true, aufgaben: 5 });
     },
-    /* Risiko braucht den Aufbau der Karte (start); das Labyrinth zeigt das
-       Brett schon beim Übernehmen des Stands (laden) – ein zweiter Start
-       würde dort ein neues, zufälliges Brett bauen. */
-    zeige: function () { if (MAEN) SP.zeige(); else if (RISIKO) SP.start(); },
+    /* Das Labyrinth zeigt das Brett schon beim Übernehmen des Stands (laden)
+       – ein zweiter Start würde dort ein neues, zufälliges Brett bauen. */
+    zeige: function () {},
     dran: function (d) { return Number(d && d.amZug) || 0; },
-    vorbei: function (d) { return !!(d && (MAEN ? d.beendet : d.vorbei)); }
+    vorbei: function (d) { return !!(d && d.vorbei); }
   };
 
   /* ------------------------------------------------------------------ Zustand */
@@ -156,9 +140,8 @@
         (meinPlatz < 0 ? " – du sitzt noch nicht" : "");
       if (meinPlatz >= 0) knopf("Bereit", function () { aktion("ready"); });
       if (meinPlatz === 0) {
-        // Computer am Tisch gibt es nur, wo der Server sie auch spielt. Beim
-        // Mensch-ärgere-dich-nicht sitzt der Bot im Spiel (Einzelpartie).
-        if (!MAEN && spiel.spieler.length < spiel.anzahl) {
+        // Das Labyrinth wird auf dem Server gespielt (bot_labyrinth.go).
+        if (spiel.spieler.length < spiel.anzahl) {
           knopf("+ Computer", function () { aktion("botadd", { stufe: "mittel" }); });
         }
         knopf("Start", function () { aktion("start"); });
@@ -192,14 +175,7 @@
     spiel = neu;
     meinPlatz = -1;
     (spiel.spieler || []).forEach(function (p, i) { if (p.id === ICH) meinPlatz = i; });
-    // Das Spiel prüft selbst, wer ziehen darf: dafür bekommt es seinen Platz.
-    if (MAEN && SP.platz) { try { SP.platz(meinPlatz >= 0 ? meinPlatz : null); } catch (e) {} }
     zeichneLeiste();
-    // Vor dem Start kennt nur die Lobby die Sitzzahl; das Spiel bekommt
-    // sie sonst erst mit der Aufstellung und meldet bis dahin 2.
-    if (MAEN && SP.anzahlSetzen && spiel.status === "invited") {
-      try { SP.anzahlSetzen(spiel.anzahl); } catch (e) {}
-    }
     if (spiel.status !== "active") { gestartet = false; return; }
 
     if (!spiel.stand) {
