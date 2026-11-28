@@ -2817,12 +2817,14 @@ async function refreshSchach(players){
   const wer=game.state.turn==="w"?game.redName:game.blueName;
   tttStatus("Schach läuft – "+game.redName+" (Weiß) gegen "+game.blueName+" (Schwarz), "+wer+" ist am Zug.", "schach");
   void zug;
+  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("schach")));
   return;
  }
 
  if(game.status==="finished"){
   const text=game.winner?((game.winner==="w"?game.redName:game.blueName)+" gewinnt") : "Unentschieden (Patt)";
   tttStatus("Schach beendet – "+text+".", "schach");
+  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("schach")));
   return;
  }
 
@@ -2836,6 +2838,100 @@ async function refreshSchach(players){
    });
   }
  }
+}
+
+/* --- Schach im Raum ------------------------------------------------------
+   Der Connector hält Raum, Kennung und Abfrage; das Spiel rechnet Brett,
+   Regeln, Rochade, En passant und Umwandlung. Der Stand kommt mit
+   aktion("stand") hinein, der fertige Zug geht als schach:zug hinaus. */
+const SCHACH_TAKT=1000;
+let schachTakt=0, schachLaeuft=false;
+const schachGehoert=new WeakSet();
+
+function schachSpiel(){
+ const treffer=apiImRahmen();
+ if(!treffer||treffer.name!=="Schach")return null;
+ return treffer;
+}
+
+function schachZuhören(spiel){
+ if(!spiel||schachGehoert.has(spiel.fenster))return;
+ schachGehoert.add(spiel.fenster);
+ spiel.fenster.addEventListener("schach:zug",ev=>{
+  const d=ev&&ev.detail?ev.detail:{};
+  schachAktion("move",{from:d.from,to:d.to,promotion:d.promotion||"Q"});
+ });
+ spiel.fenster.addEventListener("schach:neu",()=>{ schachAktion("reset",{}); });
+}
+
+function schachSpielstand(game,hinweis){
+ const spiel=schachSpiel();
+ if(!spiel||!activeRoom||!sessionID)return false;
+ if(!game)return schachWarten();
+ const meiner=game.redId===sessionID||game.blueId===sessionID;
+ if(!meiner)return false;
+ try{
+  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:game.id||""}});
+ }catch(e){}
+ try{
+  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
+ }catch(e){ return false; }
+ return true;
+}
+
+function schachWarten(){
+ const spiel=schachSpiel();
+ if(!spiel)return false;
+ try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
+ return true;
+}
+
+async function schachAktion(aktion,daten){
+ if(schachLaeuft||!activeRoom||!sessionID)return;
+ schachLaeuft=true;
+ let text="";
+ try{
+  const r=await fetch("/api/schach?room="+encodeURIComponent(activeRoom)+"&action="+aktion,{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
+  });
+  if(!r.ok)text=(await r.text()).trim();
+ }catch(e){
+  text="Verbindung unterbrochen – der Zug wurde nicht gesendet.";
+ }
+ try{ await refreshSchach(); }catch(e){}
+ schachSpielstand(currentSchachGame,text);
+ schachLaeuft=false;
+}
+
+function schachRahmenOffen(){
+ const rahmen=document.getElementById("spielRahmen");
+ return !!rahmen && /schach\/schach\.html/.test(rahmen.getAttribute("src")||"");
+}
+
+function schachBrueckeAn(){
+ if(!activeRoom||!sessionID||!schachRahmenOffen())return false;
+ schachTaktStarten();
+ return true;
+}
+
+function schachTaktStarten(){
+ if(schachTakt)return;
+ schachTakt=window.setInterval(()=>{
+  if(document.hidden||!schachRahmenOffen())return;
+  const spiel=schachSpiel();
+  if(!spiel)return;
+  schachZuhören(spiel);
+  refreshSchach().then(()=>{
+   if(!schachLaeuft)schachSpielstand(currentSchachGame,"");
+  }).catch(()=>{});
+ },SCHACH_TAKT);
+}
+
+function schachTaktStoppen(){
+ if(!schachTakt)return;
+ clearInterval(schachTakt);
+ schachTakt=0;
 }
 
 // Kniffel: bis zu sechs Spieler am selben Tisch, 13 Kategorien.
@@ -6464,7 +6560,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
@@ -7722,6 +7818,7 @@ function chicagoTaktStoppen(){
 function rahmenLeeren(){
  tttTaktStoppen();
  dameTaktStoppen();
+ schachTaktStoppen();
  schiffeTaktStoppen();
  chicagoTaktStoppen();
  pigTaktStoppen();
@@ -7802,7 +7899,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); });
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });

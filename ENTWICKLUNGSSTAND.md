@@ -5609,7 +5609,7 @@ neu geschrieben (rund 1.800 Zeilen), der Server blieb im Aufbau gleich.
 **Nicht geprüft:** eine Online-Partie mit zwei echten Spielern (nur gegen
 den Server-Bot) und ein physisches Handy.
 
-**Als Nächstes:** `spiele/brettspiele/schach/schach.html` – noch ohne
+**Als Nächstes:** `spiele/brettspiele/dame/dame.html` – noch ohne
 2.0-Brücke und Startbildschirm.
 
 ## 28.11.2026 · Dame: Startseite, drei Brettwelten und Schnittstelle 2.0
@@ -5697,8 +5697,77 @@ Aktionen. Vorher gesichert:
 **Nicht geprüft:** eine Schlagkette in einer echten Online-Partie (die
 Serverprüfung ist per Go-Test abgedeckt), ein physisches Handy.
 
-**Als Nächstes:** `spiele/brettspiele/schach/schach.html` – noch ohne
-2.0-Brücke und Startbildschirm.
+## 28.11.2026 · Schach: Startseite, drei Brettwelten und Schnittstelle 2.0
+
+**Gewählt:** `spiele/brettspiele/schach/schach.html` – das nächste noch nicht
+vollständig migrierte Spiel (Mahjong bleibt ausgelassen). Die Seite wurde neu
+geschrieben (rund 1.190 Zeilen); Rochade, En passant, Umwandlung, Schach und
+Patt stammen aus der alten Engine und wurden übernommen. Vorher gesichert:
+`sicherung/2026-11-28-schach/schach.html` (31.248 B, md5
+`3a0ce56cae7f098df95d1b77d3c863ca`, beide Ablagen).
+
+**Was neu ist**
+- **Startbildschirm** mit Modus (gegen den Computer / zwei am Gerät), drei
+  Stufen, Stilwahl **vor** dem Start und großem Startknopf; darunter eine
+  Zeile „So geht's“ und das Regelblatt. Kein Erklärkasten.
+- **Drei echte Brettwelten:** *Normal* grüner Filz mit Gold und Elfenbein,
+  *Mädchen* rosa/lila mit Herzakzent auf jeder Figur, *Buben* schwarze
+  Stahlplatte mit sechseckigen Figuren, Blutrot und Acid-Grün. Figurenform,
+  Felder, Rahmen und Knöpfe unterscheiden sich, nicht nur die Fläche.
+- **Drei Bots mit Schach-Wissen:** Leicht Tiefe 1 mit 40 % Zufall, Normal
+  Tiefe 2, Schwer Tiefe 3 mit 900-ms-Frist; Bewertung aus Material und
+  Figurenstellung, Alpha-Beta, Schlagzüge zuerst. Alle ziehen über dieselben
+  Regeln wie der Mensch.
+- **Lokales Zweierspiel** und **Online über Connector 2.0**. `window.Schach`
+  ist Version **2.0.0**, eingefroren, mit `whenReady`,
+  `start/einstellungen/zustand/startbildschirm/stop/pause/resume/aktion`,
+  Ereignissen `schach:bereit|ende|pausiert|weiter|zug|neu` und
+  `aktion("stand",{spiel})`. Die Seite ruft kein `/api/` auf und liest
+  `room`/`id` nicht aus der Adresse.
+- **Online-Brücke** in beiden `connector.html`: `Schach` in
+  `SPIEL_API_NAMEN`, `refreshSchach` mit „Zum Spiel“, Takt nur bei offenem
+  Schach-Rahmen; das Spiel meldet `schach:zug {from,to,promotion}` und
+  `schach:neu`, der Connector antwortet mit `start({stil,online})` und
+  `aktion("stand")`.
+
+**Gemessen (Chromium, echter lokaler Server)**
+- **API:** `unbekanntes-feld`, `unbekannter-modus`, `unbekannte-stufe`,
+  `unbekannte-aktion`, `aktion-nicht-erlaubt` bei Feld 99; `pause` doppelt,
+  `stop` zeigt die Startseite; 0 Konsolenfehler.
+- **Regeln:** 20 legale Züge in der Grundstellung; Rochade zieht König und
+  Turm, En passant entfernt den geschlagenen Bauern, Umwandlung in Springer
+  über das Blatt (4 Optionen) beendet den Zug; Fool's Mate (`f3 e5 g4 Qh4`)
+  meldet **SCHACHMATT! Schwarz gewinnt!**, Ende-Blatt und `schach:ende`;
+  „Neue Partie“ setzt auf 16:16, `tick 0`.
+- **Zufallspartie:** 80 Halbzüge ohne einen Zug, der das Zugrecht nicht
+  wechselt (0 illegal), danach neu gestartet.
+- **Bot-Stufen:** je sechs menschliche Züge, jede Stufe antwortet, `tick` 12,
+  keine Fehler; Pause hält an, `resume` gibt frei, `stop` räumt auf.
+- **Drei Stile** bei 1280 px: Feld `rgb(201,180,137)` / `rgb(255,246,250)` /
+  `rgb(43,50,58)`, Buben-Figuren mit Sechseck-Clip; 0 Fehler.
+- **Maße:** 1280×800 Brett **528 px**, Seite 1280×800; 768×1024 Brett
+  **540 px**; 390×844 Brett **304 px**, Seite 390×844; 320×568 Brett
+  **224 px**, Seite 320×568; Startseite endet bei 320 px nach **449 px**.
+- **Online mit zwei echten Clients (frischer Connector, Port 8907):**
+  „Online spielen“ + „Mitspielen“, beide Rahmen `online:true`, 16:16,
+  Weiß `e4` → Server `turn:"b"`, Schwarz `e5` → beide wieder Weiß; Fool's
+  Mate in vier Zügen endet auf beiden Seiten mit Ende-Blatt, Server
+  `status:"finished"`, `winner:"b"`; „Neue Partie“ startet auf beiden Rahmen
+  `tick 0`; 0 Konsolenfehler.
+- **Go:** `go build` in beiden Connector-Ordnern (connector-Binary war durch
+  einen laufenden Prozess gesperrt, daher als `…-schach.exe` gebaut),
+  `go vet ./...` sauber, `go test ./...` unverändert.
+
+**Veröffentlichung**
+- Beide Ablagen byte-gleich für `schach.html`, beide `connector.html` und die
+  Doku; Commit und Push auf `main`; GitHub Pages und Render liefern die neue
+  Seite (Version 2.0.0, Startseite, Partie und Ende geprüft).
+
+**Nicht geprüft:** ein physisches Handy und eine Online-Partie mit Umwandlung
+oder Rochade (Brett und Regeln sind lokal und im Go-Server getestet).
+
+**Als Nächstes:** `spiele/brettspiele/go/go.html` – noch ohne 2.0-Brücke und
+Startbildschirm.
 
 ## 2026-11-28 – UNO: Karten-Layer und abgeschnittene Karten
 

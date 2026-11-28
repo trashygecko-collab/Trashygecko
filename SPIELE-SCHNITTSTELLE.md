@@ -876,6 +876,45 @@ bei seinem eigenen Umbau.
   Richtungen, Server und beide Rahmen synchron), `go vet` und
   `go test -run Dame` grün.
 
+- **Schach nach dem Standard (28.11.2026):**
+  `spiele/brettspiele/schach/schach.html`, Schnittstelle **2.0.0**, eingefroren –
+  `version`, `bereit`, `whenReady()`, `start()`, `einstellungen()`,
+  `zustand()`, `startbildschirm()`, `stop()`, `pause()`, `resume()`,
+  `aktion(name, daten)`; Ereignisse `schach:bereit|ende|pausiert|weiter|zug|neu`.
+  Kein `/api/`-Aufruf, kein `room`/`id` aus der Adresse; einziger globaler
+  Name `window.Schach`.
+- **Schach-Aktionen:** `feld {i}` (0–63, Auswahl und Ziel über denselben Weg),
+  `stand {spiel,hinweis}` (nur Online), `start`, `pause`, `weiter`, `neu`,
+  `aufgeben` (nur lokal). Fehler nach 3.2; ein Feld außerhalb 0–63 oder eine
+  Aktion im falschen Zustand antwortet `aktion-nicht-erlaubt`, fremde Felder
+  `unbekanntes-feld`. `start({stil})` allein stellt nur die Ansicht um und
+  lässt den Startbildschirm stehen; `start({modus,stufe})` beginnt eine
+  Partie, `start({online:{id,name,marke}})` übernimmt den Connector-Stand.
+- **Regeln im Spiel:** vollständiges Schach mit Rochade (kurz/lang), En
+  passant, Umwandlung, Schach, Matt und Patt; ein Zug, der den eigenen König
+  im Schach lässt, ist verboten. Der Go-Server prüft jeden Zug mit derselben
+  Engine (`chessLegalMovesAt`) und führt Matt, Patt, 50-Züge-Regel und
+  dreifache Stellung selbst herbei.
+- **Drei Stile:** `normal` grün/gold, `maedchen` rosa/lila mit Herzen,
+  `buben` schwarz/rot mit Sechseckfiguren und Metall; Felder, Figuren, Rahmen
+  und Knöpfe sind je Stil verschieden. Direktstart zeigt die Stilwahl, im
+  Connector-Rahmen hat `start({stil})` Vorrang.
+- **Bots:** Leicht Tiefe 1 mit 40 % Zufall, Normal Tiefe 2, Schwer Tiefe 3
+  (900-ms-Frist), Alpha-Beta mit Material- und Stellungsbewertung; alle ziehen
+  über dieselben Regeln wie der Mensch.
+- **Online-Brücke:** beide `connector.html` byte-gleich, `Schach` in
+  `SPIEL_API_NAMEN`, `refreshSchach` mit Status und „Zum Spiel“;
+  `schachSpiel/Spielstand/Warten/Aktion/Zuhören/BrueckeAn/TaktStarten/Stoppen`
+  im 1-s-Takt nur bei offenem Schach-Rahmen. Das Spiel meldet
+  `schach:zug {from,to,promotion}` und `schach:neu`; der Connector antwortet
+  mit `start({stil,online:{id,name,marke}})` und `aktion("stand",{spiel})`.
+  Der Stand lässt eine laufende Auswahl stehen, solange Brett und Zugrecht
+  gleich bleiben.
+- **Geprüft (28.11.2026):** API-Fehler, Rochade/En passant/Umwandlung,
+  Fool's Mate lokal und online, 80 Halbzüge ohne illegale Stellung, drei
+  Bot-Stufen, Pause/Resume/Stop, drei Stile, 320/390/768/1280 px, zwei echte
+  Online-Clients (e4/e5, Matt, neue Runde), 0 Konsolenfehler.
+
 ## 12. Prüfliste für ein neues Spiel
 
 1. Ohne Konnektor geöffnet: Startbildschirm, Start, Pause, Neustart, Ende.
