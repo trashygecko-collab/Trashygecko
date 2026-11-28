@@ -5598,9 +5598,10 @@ neu geschrieben (rund 1.800 Zeilen), der Server blieb im Aufbau gleich.
 - Beide Ablagen byte-gleich für `muehle.html`, beide `connector.html`,
   `muehle.go` und `bot_muehle.go`; Commit `c7b647c`, Push auf `main`.
 - GitHub Pages liefert **67.751 B** (neue Seite), Version 2.0.0, Start und
-  Buben-Partie live geprüft, 0 Fehler. Render lieferte auch nach 15 Minuten
-  noch den alten Stand (23.352 B, `last-modified` 15:17 Uhr) – der Dienst
-  hat den Push nicht übernommen.
+  Buben-Partie live geprüft, 0 Fehler. Render brauchte diesmal rund
+  20 Minuten und liefert jetzt ebenfalls **67.751 B**: Version 2.0.0,
+  Startbildschirm, Mädchen-Partie gestartet, Brett **592 px**, Seite
+  1280×800, 0 Fehler.
 - Das GitHub-Binary `trashygecko-connector.exe` ließ sich nicht ersetzen,
   weil dort ein laufender Connector die Datei sperrt (Render baut ohnehin
   aus dem Quelltext).
