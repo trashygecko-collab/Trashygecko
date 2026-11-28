@@ -5651,3 +5651,58 @@ sauberes Stacking in allen Browsern.
 
 **Veröffentlichung:** beide Ablagen byte-gleich (`spiele/kartenspiele/uno/uno.html`),
 Commit und Push auf `main`; GitHub Pages und Render geprüft.
+
+## 2026-11-28 – Skyjo: Karten, Gegnerübersicht und Tisch neu
+
+**Ursache des schwachen Bildes:** Die Karten waren reine Farbflächen mit einer
+Zahl und dem Wort „SKYJO“; die Gegnerleiste zeigte nur 9 × 12 px große Striche
+ohne Werte. Außerdem hat `stil.js` beim `DOMContentLoaded` sein eigenes
+`data-stil` gesetzt und damit die Stilwahl der Seite überschrieben – nach dem
+Neuladen war immer „klassisch“ aktiv. Das ist behoben: Skyjo bildet seine drei
+Namen auf die zentrale Wahl ab (`normal` ↔ `klassisch`) und übernimmt sie.
+
+**Karten (Optik, keine Regeländerung):** Jede Karte hat jetzt einen Rahmen mit
+Verlauf und Goldkante, eine Papierfläche mit Wasserzeichen (◆ / ♥ / ✦),
+Eckindizes oben links und gespiegelt unten rechts, große Zahl in der Mitte und
+eine Rückseite mit Rautenmuster, Oval und „SKYJO“-Logo. Wertegruppen:
+−2/−1 eisblau-silbern, 0 neutral, 1–4 grün, 5–8 gelb, 9–10 orange, 11–12 rot.
+Klassisch = Elfenbein/Casino, Mädchen = Rosé/Lila mit Herzen, Buben = dunkles
+Metall mit Neonzahlen. Aufdecken flippt kurz ein (0,36 s), die Ablage hüpft
+beim Wechsel, mögliche Ziele tragen einen gestrichelten Goldring, Tastaturfokus
+einen Goldrahmen; `prefers-reduced-motion` schaltet alles ab.
+
+**Gegner:** Pro Gegner eine Karte mit Name, **Gesamtpunkten** (17 px, am Handy
+15 px), Status „● am Zug“, einem 4 × 3-Raster aus echten Mini-Karten
+(30/23/18 px breit, Zahlen 18/14/11 px) und der Zeile „x offen · y verdeckt“.
+Verdeckte Karten zeigen nur das Muster, niemals einen Wert; die Rundensumme
+wird während der Runde bewusst nicht angezeigt (sie enthält verdeckte Werte).
+Am Handy läuft die Leiste quer und holt den Spieler am Zug automatisch ins
+Bild; ein Tipp öffnet das Blatt mit allen 12 Karten (4 × 3, 320 × 302 px).
+
+**Tisch:** Runde/Ziel/Ablage links, Stapel und Ablage in der Mitte, Aktionen
+rechts; die gezogene Karte steht als eigenes Fach neben der Ablage. Eigene
+Hand: 4 × 3 Karten, Kopfzeile mit Runde, offen/verdeckt und Gesamtpunkten.
+
+**Gemessen (Chromium, alle drei Stile):**
+- 1280 × 800: eigene Karten **95 × 122**, Hand 3 Reihen, Seite genau
+  1280 × 800; Gegnerfeld 138 × 183, Mini 30 × 38; 7 Gegner in einer Reihe
+  (Leiste 1172 px).
+- 1366 × 768: 91 × 117, Seite 768; 1280 × 720: 74 × 95 (eigene Höhenregel),
+  Seite 720; 1920 × 1080: **118 × 151**.
+- 390 × 844: Karten **87 × 111**, Seite 390 × 844, Gegnerfeld 110 × 153,
+  Mini 23 × 29; Leiste 806/384 px mit Auto-Scroll zum aktiven Spieler.
+- 320 × 568: Karten 59 × 76, Feld 90 × 147, Seite **320 × 568**, kein
+  Überlauf; 360 × 640: 67 × 86; Querformat 844 × 390 scrollt (617 px Inhalt).
+- 2 Spieler: ein Gegnerfeld mittig (140–250 px bei 390).
+- Kontraste Zahl/Fläche je Stil: schlechtester Wert **5,00 : 1**
+  (Mädchen rot), bester **16,66 : 1** (Buben null), alle ≥ 5 : 1.
+- Alle Ecken und Zahlen liegen innerhalb der Karte (0 Überläufer bei 12 Karten
+  in jedem Stil, 390 und 1280).
+
+**Spielbarkeit geprüft:** Aufdecken im Setup (gestrichelte Ziele), Ziehen
+(gezogene Karte im Fach), Tauschen, Abwerfen + Aufdecken (10 Ziele), Rundenende
+und nächste Runde, Gegner-Blatt, Endstand. Eine **komplette Partie über 3
+Runden** (4 Spieler): 30 → 46 → 110 für „Du“, 5 → 38 → 56, 25 → 26 → 44,
+20 → 35 → 59; Runde 1 30 Punkte, Runde 2 +16 usw. – die Summen stimmen,
+Sieger Bot 2 mit 44, 144 Züge, 0 Konsolenfehler. Die Regel- und Botfunktionen
+wurden nicht angefasst (Diff nur Anzeige/Elemente).
