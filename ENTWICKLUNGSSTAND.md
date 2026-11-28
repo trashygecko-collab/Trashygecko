@@ -1,4 +1,4 @@
-# Entwicklungsstand – TrashyGecko Android
+﻿# Entwicklungsstand – TrashyGecko Android
 
 Lebendes Dokument. Nach **jeder** abgeschlossenen Arbeit fortschreiben (oben das Neueste).
 Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERICHT-ANDROID.md).
@@ -5936,3 +5936,74 @@ Runden** (4 Spieler): 30 → 46 → 110 für „Du“, 5 → 38 → 56, 25 → 2
 20 → 35 → 59; Runde 1 30 Punkte, Runde 2 +16 usw. – die Summen stimmen,
 Sieger Bot 2 mit 44, 144 Züge, 0 Konsolenfehler. Die Regel- und Botfunktionen
 wurden nicht angefasst (Diff nur Anzeige/Elemente).
+
+## 2026-11-28 · Reversi: Startseite, drei Brettwelten und Schnittstelle 2.0
+
+**Ausgangslage:** `spiele/brettspiele/reversi/reversi.html` war 866 Zeilen
+groß, hatte keine Startseite, keinen Bot, nur ein Design und verband sich über
+alte Adressparameter (`room`/`id`) direkt mit `/api/reversi`. Die Partie lief
+zwar, war aber weder über die Schnittstelle 2.0 noch über den Connector
+steuerbar.
+
+**Neu gebaut:** eine komplette Startseite mit „Gegen Computer“ und „Zwei am
+Gerät“, drei Stufen (Leicht/Normal/Schwer), drei klar getrennten Brettwelten
+und einem großen Startknopf. Die Stilwahl wirkt sofort auf Vorschau und Spiel;
+der Connector-Stil hat im Rahmen Vorrang.
+
+**Brett und Bedienung:** 8 × 8 als echtes Raster (kein Canvas), 64
+Tastenfelder mit Rollen- und Sprechtexten, goldene Punkte für erlaubte Züge,
+Markierung des letzten Zuges, Punktezähler beider Seiten, Zug-, Aussetz- und
+Endmeldung. Ein Zug dreht alle eingeschlossenen Steine; wer nicht setzen kann,
+setzt nach kurzer Anzeige automatisch aus; sind beide blockiert, wird
+abgerechnet. „Zug zurück“ nimmt lokal den letzten Halbzug zurück (gegen den
+Computer den kompletten eigenen Zug), „Neu“ beginnt frisch, „Regeln“ öffnet
+ein kurzes Regelblatt.
+
+**Drei Stile:** `normal` grün/goldenes Casino mit Goldrand auf den schwarzen
+Steinen; `maedchen` zartes Rosé/Lila mit dunklen Steinen und kleinen Herzen;
+`buben` Schwarz/Stahl/Dunkelrot mit Neon-Zielpunkten und rot glühenden Steinen.
+Die Flächen, Steine, Zielpunkte, Knöpfe und das Startbild unterscheiden sich,
+nicht nur der Hintergrund.
+
+**Bots:** gemeinsame Regel-Engine, Stellungsmatrix (Ecken stark, X-Felder
+schwach), Alpha-Beta-Suche. Leicht wählt überwiegend aus den ersten drei
+Zügen und irrt zu 40 % zufällig, Normal sucht Tiefe 2, Schwer Tiefe 4; die
+Bewertung gewichtet Steine, Stellungsfelder, Mobilität und im Endspiel die
+Steindifferenz. Die drei Stufen wählen nachweislich unterschiedliche Züge.
+
+**Schnittstelle 2.0:** `window.Reversi`, Version **2.0.0**, eingefroren:
+`version`, `bereit`, `whenReady()`, `start()`, `einstellungen()`, `zustand()`,
+`startbildschirm()`, `stop()`, `pause()`, `resume()`, `aktion(name, daten)`.
+Aktionen: `feld {r,c}` (auch `move`/`play`), `pass`, `stand {spiel,hinweis}`
+(nur Online), `neu`, `zurueck` (nur lokal). Ereignisse:
+`reversi:bereit|zug|ende|neu|pausiert|weiter`; Online meldet `reversi:zug` und
+`reversi:pass`, der Connector antwortet mit `start({stil,online:{id,name,marke}})`
+und `aktion("stand",{spiel})`. Kein eigener `/api/`-Aufruf, kein `room` oder
+`id` aus der Adresse; direkter Start ohne Connector funktioniert vollständig.
+
+**Online-Brücke:** beide `connector.html` byte-gleich, `Reversi` in
+`SPIEL_API_NAMEN`, `refreshReversi` mit Status und „Zum Spiel“;
+`reversiSpiel/Spielstand/Warten/Zuhören/BrueckeAn/TaktStarten/Stoppen` im
+1-s-Takt nur bei offenem Reversi-Rahmen. Der Server (`reversi.go`) bleibt
+autoritativ: er prüft Farbe, Zugrecht, Drehen, Aussetzen, Ende und Neustart.
+
+**Gemessen (Chromium, ohne Scrollen):** Startkarte 310 × 463 px bei 320 × 568,
+380 × 487 bei 390 × 844, 680 × 602 bei 768 × 1024 und 1280 × 800; Brett 302,
+372 bzw. 528 px, 64 Felder, 4 legale Startzüge. Alle drei Stile, alle drei
+Bot-Stufen (je 3 Züge), Undo, Pause/Resume, vollständige Zufallspartie (60
+Züge, 17 : 47), Endblatt, Neustart und Rückkehr zur Startseite geprüft; 0
+Konsolenfehler. Zwei echte Online-Clients: Einladung/Annahme, Zug und
+Gegenantwort synchron (4 : 1, dann 3 : 3), komplette Partie bis 41 : 23,
+Endblatt auf beiden Seiten, „Nochmal“ setzt beide auf 2 : 2 zurück, 0 Fehler.
+`go vet ./...` sauber, `go test -run Reversi` grün.
+
+**Schnittstelle 2.0 vollständig:** ja. Lokale Hauptablage und
+GitHub-Arbeitskopie werden gespiegelt, committet und veröffentlicht; Prüfung
+der Live-Version folgt nach dem Push.
+
+**Welches Spiel ist als Nächstes noch nicht auf 2.0?** **Backgammon**
+(`spiele/brettspiele/backgammon/backgammon.html`): große SVG-Brettmechanik,
+aber noch ohne Startseite, ohne Bot-Stufen, mit nur einem Design und alter
+Online-Anbindung. Danach folgen die übrigen Brettspiele ohne 2.0, z. B.
+Halma, Domino, Gänsespiel und Labyrinth; **Mahjong bleibt ausdrücklich
+unangetastet**.

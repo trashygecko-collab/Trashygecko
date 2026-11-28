@@ -1,4 +1,4 @@
-# Spielstandard – TrashyGecko
+﻿# Spielstandard – TrashyGecko
 
 **Verbindlich für jedes Spiel.** Diese Datei ist vor der Arbeit an einem Spiel
 zu lesen. Sie beschreibt die Drei-Schichten-Architektur und die öffentliche
@@ -955,6 +955,46 @@ bei seinem eigenen Umbau.
   Startknopf, drei Stile, drei Bot-Stufen, 320/390/768/1280 px, zwei echte
   Online-Clients (drei Steine, zwei Pässe, 2 : 7,5, Neustart), 0
   Konsolenfehler; `go vet` sauber, `go test -run TestBotGo` grün.
+
+- **Reversi nach dem Standard (28.11.2026):**
+  `spiele/brettspiele/reversi/reversi.html`, Schnittstelle **2.0.0**, eingefroren –
+  `version`, `bereit`, `whenReady()`, `start()`, `einstellungen()`,
+  `zustand()`, `startbildschirm()`, `stop()`, `pause()`, `resume()`,
+  `aktion(name, daten)`; Ereignisse `reversi:bereit|zug|ende|neu|pausiert|weiter`.
+  Kein `/api/`-Aufruf, kein `room`/`id` aus der Adresse; einziger globaler
+  Name `window.Reversi`.
+- **Reversi-Aktionen:** `feld {r,c}` (auch `move`/`play`), `pass`,
+  `stand {spiel,hinweis}` (nur Online), `neu`, `zurueck` (nur lokal). Ein
+  Feld außerhalb 0–7 oder eine Aktion im falschen Zustand antwortet
+  `unbekanntes-feld` bzw. `startbildschirm`/`beendet`/`nicht-am-zug`;
+  fremde Aktionen `unbekannte-aktion`. `start({stil})` allein stellt nur die
+  Ansicht um, `start({modus,stufe})` beginnt eine Partie,
+  `start({online:{id,name,marke}})` übernimmt den Connector-Stand.
+- **Regeln im Spiel:** 8×8, Schwarz beginnt, Kreuzstellung in der Mitte,
+  eingeschlossene Steine werden gedreht, wer nicht setzen kann, setzt aus;
+  zwei blockierte Seiten beenden die Partie, es zählen die Steine, Gleichstand
+  ist unentschieden. Der Reversi-Server prüft jeden Zug mit derselben Logik
+  (`reversiFlips`, `reversiHasMove`, `reversiFinish`) und schaltet das
+  Zugrecht nach Aussetzen selbst weiter.
+- **Drei Stile:** `normal` Grün/Gold, `maedchen` Rosé/Lila mit Herzen,
+  `buben` Schwarz/Stahl/Dunkelrot; Brett, Steine, Zielpunkte, Karten und
+  Knöpfe sind je Stil verschieden. Direktstart zeigt die Stilwahl, im
+  Connector-Rahmen hat `start({stil})` Vorrang.
+- **Bots:** Stellungsmatrix plus Alpha-Beta; Leicht wählt aus den ersten drei
+  Zügen mit 40 % Zufall, Normal Tiefe 2, Schwer Tiefe 4. Bewertung: Steine,
+  Ecken/X-Felder, Mobilität, Endspiel-Steindifferenz; alle ziehen über
+  dieselben Regeln wie der Mensch.
+- **Online-Brücke:** beide `connector.html` byte-gleich, `Reversi` in
+  `SPIEL_API_NAMEN`, `refreshReversi` mit Status und „Zum Spiel“;
+  `reversiSpiel/Spielstand/Warten/Zuhören/BrueckeAn/TaktStarten/Stoppen` im
+  1-s-Takt nur bei offenem Reversi-Rahmen. Das Spiel meldet `reversi:zug {r,c}`
+  und `reversi:pass`, der Connector antwortet mit
+  `start({stil,online:{id,name,marke}})` und `aktion("stand",{spiel})`.
+  Ein neuer Stand schließt das Ende-Blatt bei einer neuen Runde.
+- **Geprüft (28.11.2026):** Undo, Aussetzen/Ende, API-Fehler, Startknopf, drei
+  Stile, drei Bot-Stufen, 320/390/768/1280 px, zwei echte Online-Clients
+  (Zug/ Antwort, komplette Partie 41 : 23, Neustart 2 : 2), 0
+  Konsolenfehler; `go vet` sauber, `go test -run Reversi` grün.
 
 ## 12. Prüfliste für ein neues Spiel
 

@@ -4289,12 +4289,14 @@ async function refreshReversi(players){
  if(game.status==="active"){
   const zug=game.turn===1?game.redName:game.blueName;
   tttStatus("Reversi läuft – "+standing+", "+zug+" ist am Zug.", "reversi");
+  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("reversi")));
   return;
  }
 
  if(game.status==="finished"){
   const text=game.winner==="draw"?"Unentschieden":(game.winner==="black"?game.redName:game.blueName)+" hat gewonnen";
   tttStatus("Reversi beendet – "+standing+" · "+text+".", "reversi");
+  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("reversi")));
   return;
  }
 
@@ -4308,6 +4310,101 @@ async function refreshReversi(players){
    });
   }
  }
+}
+
+/* --- Reversi im Raum -----------------------------------------------------
+   Der Connector hält Raum, Kennung und Abfrage; Brett, Drehen, Aussetzen und
+   Auswertung rechnet das Spiel. Der Stand kommt mit aktion("stand") hinein,
+   Zug und Aussetzen gehen als reversi:zug / reversi:pass hinaus. */
+const REVERSI_TAKT=1000;
+let reversiTakt=0, reversiLaeuft=false;
+const reversiGehoert=new WeakSet();
+
+function reversiSpiel(){
+ const treffer=apiImRahmen();
+ if(!treffer||treffer.name!=="Reversi")return null;
+ return treffer;
+}
+
+function reversiZuhören(spiel){
+ if(!spiel||reversiGehoert.has(spiel.fenster))return;
+ reversiGehoert.add(spiel.fenster);
+ spiel.fenster.addEventListener("reversi:zug",ev=>{
+  const d=ev&&ev.detail?ev.detail:{};
+  reversiRaumAktion("move",{r:Number(d.r),c:Number(d.c)});
+ });
+ spiel.fenster.addEventListener("reversi:pass",()=>{ reversiRaumAktion("pass",{}); });
+ spiel.fenster.addEventListener("reversi:neu",()=>{ reversiRaumAktion("reset",{}); });
+}
+
+function reversiSpielstand(game,hinweis){
+ const spiel=reversiSpiel();
+ if(!spiel||!activeRoom||!sessionID)return false;
+ if(!game)return reversiWarten();
+ const meiner=game.redId===sessionID||game.blueId===sessionID;
+ if(!meiner)return false;
+ try{
+  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:game.id||""}});
+ }catch(e){}
+ try{
+  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
+ }catch(e){ return false; }
+ return true;
+}
+
+function reversiWarten(){
+ const spiel=reversiSpiel();
+ if(!spiel)return false;
+ try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
+ return true;
+}
+
+async function reversiRaumAktion(aktion,daten){
+ if(reversiLaeuft||!activeRoom||!sessionID)return;
+ reversiLaeuft=true;
+ let text="";
+ try{
+  const r=await fetch("/api/reversi?room="+encodeURIComponent(activeRoom)+"&action="+aktion,{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
+  });
+  if(!r.ok)text=(await r.text()).trim();
+ }catch(e){
+  text="Verbindung unterbrochen – der Zug wurde nicht gesendet.";
+ }
+ try{ await refreshReversi(); }catch(e){}
+ reversiSpielstand(currentReversiGame,text);
+ reversiLaeuft=false;
+}
+
+function reversiRahmenOffen(){
+ const rahmen=document.getElementById("spielRahmen");
+ return !!rahmen && /reversi\/reversi\.html/.test(rahmen.getAttribute("src")||"");
+}
+
+function reversiBrueckeAn(){
+ if(!activeRoom||!sessionID||!reversiRahmenOffen())return false;
+ reversiTaktStarten();
+ return true;
+}
+
+function reversiTaktStarten(){
+ if(reversiTakt)return;
+ reversiTakt=window.setInterval(()=>{
+  if(document.hidden||!reversiRahmenOffen())return;
+  const spiel=reversiSpiel();
+  if(!spiel)return;
+  reversiZuhören(spiel);
+  refreshReversi().then(()=>{
+   if(!reversiLaeuft)reversiSpielstand(currentReversiGame,"");
+  }).catch(()=>{});
+ },REVERSI_TAKT);
+}
+
+function reversiTaktStoppen(){
+ if(!reversiTakt)return;
+ clearInterval(reversiTakt);
+ reversiTakt=0;
 }
 
 // Hold the Line: Linien ziehen, wer keinen Zug mehr hat, verliert.
@@ -6657,7 +6754,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
@@ -7917,6 +8014,7 @@ function rahmenLeeren(){
  dameTaktStoppen();
  schachTaktStoppen();
  goTaktStoppen();
+ reversiTaktStoppen();
  schiffeTaktStoppen();
  chicagoTaktStoppen();
  pigTaktStoppen();
@@ -7997,7 +8095,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); goBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); goBrueckeAn(); reversiBrueckeAn(); });
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });
