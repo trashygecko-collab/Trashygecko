@@ -927,6 +927,6 @@ bei seinem eigenen Umbau.
 - **Nicht geprüft:** echtes Touch-Gerät, +4-Anfechten im Browser (nur über die
   Go-Botpartien und die gemeinsame Regelprüfung), ein vollständiger
   Mehrrundenlauf bis 500 online, Render/Pages nach dem Push.
-- **Dateien:** `spiele/kartenspiele/uno/uno.html` (1571 Zeilen, 80.703 B),
+- **Dateien:** `spiele/kartenspiele/uno/uno.html` (1571 Zeilen, 80.707 B),
   `spiele/connector/uno.go` und `spiele/connector-online/uno.go` (Punkte,
   Runden, `next`), beide `connector.html`. Keine Referenz-PNGs übernommen.
