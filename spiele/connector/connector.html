@@ -4138,7 +4138,8 @@ async function refreshSkyjo(players){
   tttStatus(game.phase==="between"
    ? "Skyjo – Runde "+game.runde+" beendet: "+stand+". "+(game.notiz||"")
    : "Skyjo läuft – Runde "+game.runde+": "+stand+". Am Zug: "+(dran?dran.name:"—")+".","skyjo");
-  addStatusButton("Zum Spiel",()=>openGame(gamePath("skyjo")));
+  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("skyjo")));
+  else tttStatus("Skyjo läuft bereits – du bist nicht am Tisch. Der Gastgeber kann eine neue Runde eröffnen.","skyjo");
   return;
  }
  if(game.status==="finished"){
@@ -4152,6 +4153,10 @@ async function refreshSkyjo(players){
   addStatusButton("Mitspielen",async()=>{ if(await gameApiAction("skyjo","join"))await refreshPlayers(); });
  }else if(ich.id===game.hostId){
   addStatusButton("Start",async()=>{
+   if(spieler.length<2){
+    tttStatus("Skyjo braucht mindestens zwei Spieler am Tisch. Der Gast muss zuerst „Mitspielen“ wählen – oder du startest ausdrücklich mit Bots.","skyjo");
+    return;
+   }
    if(await gameApiAction("skyjo","start",{spieler:Math.max(2,spieler.length)}))openGame(gamePath("skyjo"));
   });
   addStatusButton("Start mit Bots",async()=>{

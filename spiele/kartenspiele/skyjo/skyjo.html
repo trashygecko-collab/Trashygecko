@@ -1644,7 +1644,17 @@ function standUebernehmen(g, ich) {
     runde: Number(s.runden) || 0,
     karten: Array.isArray(s.karten) ? s.karten.map((k) => ({ w: Number(k.wert) || 0, offen: !!k.offen, weg: !!k.weg })) : []
   }));
-  const meinIndex = Math.max(0, spieler.findIndex((p) => p.ich));
+  const meinIndex = spieler.findIndex((p) => p.ich);
+  // Ohne eigenen Platz darf die Anzeige nicht heimlich Platz 0 zeigen:
+  // Dann sähe ein später gekommener Gast die Karten des Gastgebers.
+  if (meinIndex < 0) {
+    el.banner.textContent = "Du sitzt nicht an diesem Tisch";
+    el.status.textContent = "Die Partie läuft bereits.";
+    el.hinweis.textContent = "Für diese Runde ist kein Platz mehr frei – der Gastgeber kann eine neue Runde eröffnen.";
+    el.aktionen.innerHTML = "";
+    el.hand.innerHTML = "";
+    return { ok: false, fehler: "nicht-am-tisch" };
+  }
   const eigeneKarten = Array.isArray(g.eigeneKarten) ? g.eigeneKarten : [];
   // Eine aktive Partie gilt erst als spielbar, wenn wirklich alle Plätze
   // ihre zwölf Karten bekommen haben. Sonst stand früher schon „Decke zwei

@@ -55,6 +55,10 @@
   var laeuftSeit = 0;
   var aufgebenBereit = false;
   var letzteZeichnung = "";
+  // Der Server nummeriert jeden Stand. Ein verspäteter Abruf darf einen
+  // bereits bestätigten Zug nicht wieder auf den alten Stand zurückdrehen.
+  var standId = "";
+  var standVersion = -1;
 
   /* ------------------------------------------------------------------ Leiste */
   var leiste = document.createElement("div");
@@ -104,6 +108,12 @@
   function ruf(aktion, daten) {
     var ziel = API;
     var opt = { headers: { "Content-Type": "application/json" } };
+    var abbruch = typeof AbortController === "function" ? new AbortController() : null;
+    var frist = 0;
+    if (abbruch) {
+      opt.signal = abbruch.signal;
+      frist = window.setTimeout(function () { abbruch.abort(); }, 8000);
+    }
     if (aktion) {
       ziel += "&action=" + encodeURIComponent(aktion);
       opt.method = "POST";
@@ -119,6 +129,8 @@
         if (!r.ok) throw new Error((d && d.fehler) || text || ("Fehler " + r.status));
         return d;
       });
+    }).finally(function () {
+      if (frist) window.clearTimeout(frist);
     });
   }
 
@@ -224,7 +236,11 @@
         return;
       }
       if (meinPlatz !== 0) {
-        knopf(spiel.spieler[meinPlatz].bereit ? "Doch nicht bereit" : "Bereit", function () { sende("ready"); });
+        // Der Knopf schickt den gewünschten Zustand, nicht „schalte um“: Ein
+        // zweiter Druck (Doppelklick, langsamer Ruf) hebt die Bereitschaft
+        // damit nicht wieder auf.
+        var ichBereit = !!spiel.spieler[meinPlatz].bereit;
+        knopf(ichBereit ? "Doch nicht bereit" : "Bereit", function () { sende("ready", { bereit: !ichBereit }); });
         return;
       }
       // Gastgeber: Modus, Tempo, Bots, Start.
@@ -287,6 +303,15 @@
   }
 
   function uebernehmen(d) {
+    if (!d) return;
+    if (String(d.id || "") !== standId) {
+      standId = String(d.id || "");
+      standVersion = -1;
+    }
+    if (typeof d.version === "number") {
+      if (standVersion >= 0 && d.version < standVersion) return;
+      standVersion = d.version;
+    }
     spiel = d;
     meinPlatz = -1;
     (spiel.spieler || []).forEach(function (p, i) { if (p.id === ICH) meinPlatz = i; });

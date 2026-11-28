@@ -101,6 +101,11 @@ type risikoEingabe struct {
 	Armeen int    `json:"armeen"`
 	Karten []int  `json:"karten"`
 	Pause  string `json:"pause"`
+	// Bereit ist der gewünschte Zustand beim Knopf „Bereit“. Fehlt das Feld,
+	// schaltet die Aktion um (alte Aufrufer). Mit Feld ist sie ein Sollzustand:
+	// Ein zweiter Druck – Doppelklick oder der zweite Bereit-Knopf in der
+	// Kachel – hebt die Bereitschaft dann nicht wieder auf.
+	Bereit *bool `json:"bereit"`
 }
 
 func risikoSpielHandler(w http.ResponseWriter, r *http.Request) {
@@ -276,7 +281,11 @@ func risikoSpielHandler(w http.ResponseWriter, r *http.Request) {
 			fehler(http.StatusForbidden, errors.New("Du sitzt nicht an diesem Tisch."))
 			return
 		}
-		g.Spieler[k].Bereit = !g.Spieler[k].Bereit
+		if input.Bereit != nil {
+			g.Spieler[k].Bereit = *input.Bereit
+		} else {
+			g.Spieler[k].Bereit = !g.Spieler[k].Bereit
+		}
 		g.Version++
 
 	case "modus":
@@ -435,6 +444,10 @@ func risikoSpielHandler(w http.ResponseWriter, r *http.Request) {
 			err = errors.New("Unbekannte Risiko-Aktion.")
 		}
 		if err != nil {
+			// Auch ein abgelehnter Sammelzug kann den Stand schon verändert
+			// haben (z. B. letzte Startarmee). Dann muss der bestätigte Teil
+			// gespeichert werden, statt nur im Speicher zu stehen.
+			risikoSpeichern(room)
 			fehler(http.StatusConflict, err)
 			return
 		}

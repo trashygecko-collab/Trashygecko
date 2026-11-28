@@ -5,6 +5,28 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 28.11.2026 · Online-Prüfung Risiko, UNO, Skyjo: drei Einzelursachen
+
+**Risiko:** Ein verspäteter Abgleich konnte einen bestätigten Zug auf den alten
+Stand zurücksetzen; der Client hatte keine Standsnummer. `risiko-fern.js`
+verwirft jetzt ältere `version`-Stände, bricht hängende Rufe nach 8 s ab und
+`risiko_raum.go` speichert auch einen teilweise ausgeführten Sammelzug. Im
+UI-Test setzte der Host 3 + „Rest hierher“ (43 Armeen), der Gast 40; danach
+`verstaerken`, Pool 8; Aufgeben bestätigt mit dem zweiten Klick und beendet.
+
+**UNO:** Der gemeldete Block nach dem Ziehen war lokal nicht reproduzierbar.
+14 echte Züge über die Oberfläche (Ziehen, Passen, passende Karte legen)
+wechselten den Zug korrekt; keine Änderung an der Zuglogik.
+
+**Skyjo:** „Start“ ließ sich mit nur einem Tischplatz drücken und füllte den
+zweiten Platz mit einem Bot; ein danach beitretender Gast sah keine Karten.
+Der Connector verlangt jetzt zwei Tischplätze, „Start mit Bots“ bleibt der
+ausdrückliche Solo-Weg; `skyjo.html` zeigt ohne eigenen Platz keine fremden
+Karten mehr. Geprüft: 12 Karten je Spieler, Aufdecken, Ziehen/Abwerfen/Aufdecken,
+Zugwechsel und vollständiges Neuladen mit erneutem Öffnen.
+
+Details und Grenzen: `spiele/ONLINE-FEHLER-2026-11-28.md`.
+
 ## 28.11.2026 · Architektur-Audit: Mensch-ärgere-dich-nicht ohne freien Browserstand
 
 **Ursache:** `/api/maensync` war ein generischer Vollstand-Relay. Der Browser
