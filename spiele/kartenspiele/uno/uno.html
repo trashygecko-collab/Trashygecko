@@ -78,6 +78,8 @@ button{font:inherit}
  color:#20160a;background:linear-gradient(180deg,var(--gold-hell),var(--gold));
  border:1px solid var(--gold-hell);box-shadow:0 4px 0 var(--schatten),0 0 24px var(--rand-2)}
 #startKnopf:active{transform:translateY(2px)}
+#startKnopf:disabled{opacity:.48;cursor:not-allowed;filter:saturate(.55);transform:none;box-shadow:0 2px 0 var(--schatten)}
+.startHinweis{margin:0;max-width:44ch;font-size:11.5px;line-height:1.4;color:var(--gold-hell)}
 .hilfe{margin:0;font-size:11px;line-height:1.4;color:var(--muted)}
 .start-seite{display:flex;flex-direction:column;justify-content:center;gap:9px;min-width:0}
 .vorschau{position:relative;height:clamp(130px,23vh,220px);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
@@ -89,16 +91,35 @@ button{font:inherit}
 .kasten{padding:8px 9px;border-radius:9px;background:color-mix(in srgb,var(--panel) 90%,transparent);
  border:1px solid var(--rand-2);flex:0 0 auto}
 .kasten h2{margin:0 0 6px;font-size:10px;font-weight:400;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
-.knopfreihe{display:grid;grid-auto-flow:column;gap:5px;grid-auto-columns:1fr}
+.knopfreihe{display:flex;gap:5px;flex-wrap:wrap}
+.knopfreihe .wahl{flex:1 1 120px}
 .wahl{padding:8px 5px;border-radius:7px;border:1px solid var(--rand-2);background:var(--panel);
  color:var(--muted);font-size:12px;cursor:pointer;text-align:center}
 .wahl.aktiv{border-color:var(--gold);color:var(--gold-hell);background:color-mix(in srgb,var(--gold) 12%,var(--panel))}
 .wahl:hover{border-color:var(--rand)}
-.kleineReihe{display:flex;gap:5px;flex-wrap:wrap}
-.kleineReihe .wahl{flex:1 1 0;padding:7px 5px;font-size:11.5px}
-#einstellungen{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.modusKarten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.modus-karte{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:8px 7px;border-radius:8px;
+ border:1px solid var(--rand-2);background:var(--panel);color:var(--muted);cursor:pointer;text-align:left;min-width:0}
+.modus-karte b{font-size:11.5px;color:var(--text);font-weight:700;line-height:1.15}
+.modus-karte span{font-size:9.5px;line-height:1.2;color:var(--muted)}
+.modus-karte.aktiv{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 13%,var(--panel))}
+.modus-karte.aktiv b{color:var(--gold-hell)}
+.modus-karte:hover{border-color:var(--rand)}
+.modus-karte:disabled{opacity:.45;cursor:not-allowed}
+#einstellungen{display:flex;flex-direction:column;gap:6px;margin-top:2px}
 .zeile{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted)}
 .zeile>div{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.spielerListe{display:flex;flex-direction:column;gap:3px;margin-top:2px;padding-top:6px;border-top:1px solid var(--rand-2)}
+.spielerZeile{display:flex;align-items:center;gap:6px;min-width:0;font-size:11.5px;color:var(--text)}
+.spielerZeile .wer{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.spielerZeile .wer small{font-size:10px;color:var(--muted)}
+.spielerZeile .wer b{font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spielerZeile .abzeichen{margin-left:auto;flex:0 0 auto;padding:2px 6px;border-radius:999px;border:1px solid var(--rand-2);
+ font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.spielerZeile .abzeichen.mensch{border-color:var(--gold);color:var(--gold-hell)}
+.spielerZeile .abzeichen.bot{border-color:var(--rand);color:var(--muted)}
+.spielerZeile .abzeichen.du{background:color-mix(in srgb,var(--gold) 16%,var(--panel));border-color:var(--gold)}
+.spielerZeile .abzeichen.bereit{border-color:var(--ok);color:var(--ok)}
 .stilKnoepfe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .stil-knopf{display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:7px;cursor:pointer;
  border:1px solid var(--rand-2);background:var(--panel);color:var(--muted);font-size:11px;text-align:left}
@@ -111,6 +132,8 @@ button{font:inherit}
 #onlineBlock{display:flex;flex-direction:column;gap:5px}
 #onlineBlock .stand{font-size:12px;color:var(--text);line-height:1.4;min-height:2.6em}
 #onlineBlock .sitze{display:flex;flex-wrap:wrap;gap:4px}
+#onlineBlock .onlineHinweis{margin:0;font-size:11px;line-height:1.4;color:var(--muted)}
+.onlineLink{display:block;margin-top:2px;text-decoration:none;color:var(--gold-hell)}
 .sitzPille{padding:3px 7px;border-radius:999px;border:1px solid var(--rand-2);background:var(--panel);
  font-size:11px;color:var(--text)}
 .sitzPille.ich{border-color:var(--gold);color:var(--gold-hell)}
@@ -151,14 +174,18 @@ button{font:inherit}
 #richtung{font-size:15px;color:var(--gold-hell)}
 
 #handBereich{flex:0 0 auto;padding:4px 8px 2px;z-index:2;overflow-x:auto;overflow-y:hidden}
+#handKopf{display:flex;align-items:center;justify-content:center;gap:8px;min-height:18px;padding:0 8px;font-size:11px;color:var(--muted)}
+#handKopf b{color:var(--gold-hell);font-size:11.5px}
+#handKopf .punkte{color:var(--gold)}
 #handReihe{display:flex;justify-content:center;align-items:flex-end;min-height:clamp(96px,19vh,150px);
  padding:0 26px 6px;min-width:max-content}
 #handReihe .karte{width:clamp(62px,10.5vh,96px);height:auto;aspect-ratio:5/7;flex:0 0 auto;
  margin-left:clamp(-30px,-2.4vw,-14px);transition:transform .16s,box-shadow .16s;position:relative}
 #handReihe .karte:first-child{margin-left:0}
 #handReihe .karte.spielbar{cursor:pointer;box-shadow:0 0 0 2px var(--akzent),0 10px 22px var(--schatten)}
-#handReihe .karte.spielbar:hover{transform:translateY(-14px)}
-#handReihe .karte.gewaehlt{transform:translateY(-18px)}
+#handReihe .karte.spielbar:hover,#handReihe .karte.spielbar.gewaehlt{transform:translateY(-14px)}
+#handReihe .karte.spielbar:focus-visible{outline:3px solid var(--gold-hell);outline-offset:4px;transform:translateY(-14px)}
+#handReihe .karte.gewaehlt{transform:translateY(-18px);box-shadow:0 0 0 3px var(--gold-hell),0 0 0 6px var(--akzent),0 14px 26px var(--schatten)}
 #handReihe .karte.nichtspielbar{filter:saturate(.75) brightness(.85)}
 #aktionen{flex:0 0 auto;display:flex;gap:8px;justify-content:center;align-items:center;
  padding:6px 10px 10px;flex-wrap:wrap;z-index:3}
@@ -475,7 +502,7 @@ html[data-stil="buben"] #spieltisch::after{border-color:#c9a22722;box-shadow:ins
 
 <section id="start" aria-labelledby="startTitel">
  <div class="start-text">
-  <p class="marke" id="startMarke">TrashyGecko · Arcade · 2–4 Spieler</p>
+  <p class="marke" id="startMarke">TrashyGecko · Arcade · Einzelspieler</p>
   <h1 class="logo" id="startTitel">UNO</h1>
   <p class="unter">Farbe bekennen. Karten loswerden. UNO rufen.</p>
   <p class="intro" id="startIntro">Lege eine Karte mit gleicher Farbe oder gleicher Zahl. Aussetzen, Richtungswechsel, +2 und +4 bringen den Nächsten ins Schwitzen – wer keine Karte hat, zieht. Wer zuerst alle Karten los ist, gewinnt die Runde.</p>
@@ -484,24 +511,29 @@ html[data-stil="buben"] #spieltisch::after{border-color:#c9a22722;box-shadow:ins
    <li><b>7</b>auf der Hand</li>
    <li><b>500</b>Punkte zum Sieg</li>
   </ul>
-  <button id="startKnopf" type="button">Spiel starten</button>
+  <button id="startKnopf" type="button">SPIEL STARTEN</button>
+  <p class="startHinweis" id="startHinweis">Du spielst gegen zwei Bots.</p>
   <p class="hilfe">Tippen oder Klick legt die Karte · P pausiert · R zeigt die Regeln</p>
  </div>
  <div class="start-seite">
   <div class="vorschau" id="vorschau" aria-hidden="true"></div>
   <div class="kasten" id="modusBlock">
    <h2>Spielmodus</h2>
-   <div class="knopfreihe" id="modusKnoepfe" role="group" aria-label="Spielmodus">
-    <button type="button" class="wahl aktiv" data-modus="bot">Gegen Bots</button>
-    <button type="button" class="wahl" data-modus="lokal">Am Gerät</button>
+   <div class="modusKarten" id="modusKnoepfe" role="group" aria-label="Spielmodus">
+    <button type="button" class="modus-karte aktiv" data-modus="bot"><b>Einzelspieler</b><span>Du gegen Bots</span></button>
+    <button type="button" class="modus-karte" data-modus="lokal"><b>Lokales Spiel</b><span>Mehrere am Gerät</span></button>
+    <button type="button" class="modus-karte" data-modus="online"><b>Online</b><span>Über den Connector</span></button>
    </div>
+  </div>
+  <div class="kasten" id="einstellungenBlock">
+   <h2 id="konfigTitel">Spieler</h2>
    <div id="einstellungen">
     <div class="zeile" id="zeileBots"><span>Bot-Gegner</span><div id="botKnoepfe">
      <button type="button" class="wahl" data-bots="1">1</button>
      <button type="button" class="wahl aktiv" data-bots="2">2</button>
      <button type="button" class="wahl" data-bots="3">3</button>
     </div></div>
-    <div class="zeile" id="zeileStufe"><span>Stufe</span><div id="stufeKnoepfe">
+    <div class="zeile" id="zeileStufe"><span>Schwierigkeit</span><div id="stufeKnoepfe">
      <button type="button" class="wahl" data-stufe="leicht">Leicht</button>
      <button type="button" class="wahl aktiv" data-stufe="normal">Normal</button>
      <button type="button" class="wahl" data-stufe="schwer">Schwer</button>
@@ -511,18 +543,16 @@ html[data-stil="buben"] #spieltisch::after{border-color:#c9a22722;box-shadow:ins
      <button type="button" class="wahl" data-menschen="3">3</button>
      <button type="button" class="wahl" data-menschen="4">4</button>
     </div></div>
+    <div class="spielerListe" id="spielerListe" aria-live="polite"></div>
    </div>
   </div>
   <div class="kasten" id="onlineBlock" hidden>
-   <h2>Online-Runde</h2>
-   <p class="stand" id="onlineStand">Noch keine Runde im Raum.</p>
+   <h2>Online-Tisch</h2>
+   <p class="stand" id="onlineStand">Noch kein Tisch im gemeinsamen Spielraum.</p>
    <div class="sitze" id="onlineSitze"></div>
-   <div class="knopfreihe" id="onlineKnoepfe" style="margin-top:6px"></div>
-   <div class="zeile" id="onlineBotZeile"><span>Bot</span><div id="onlineStufeKnoepfe">
-    <button type="button" class="wahl" data-stufe="leicht">Leicht</button>
-    <button type="button" class="wahl aktiv" data-stufe="normal">Normal</button>
-    <button type="button" class="wahl" data-stufe="schwer">Schwer</button>
-   </div></div>
+   <p class="onlineHinweis" id="onlineHinweis"></p>
+   <div class="knopfreihe" id="onlineKnoepfe"></div>
+   <a class="wahl onlineLink" id="onlineConnectorLink" href="/connector" target="_top" rel="noopener">Connector öffnen</a>
   </div>
   <div class="kasten" id="stilBlock">
    <h2>Grafikstil</h2>
@@ -546,7 +576,10 @@ html[data-stil="buben"] #spieltisch::after{border-color:#c9a22722;box-shadow:ins
    <span id="mitteText">Runde 1</span>
   </div>
  </div>
- <div id="handBereich"><div id="handReihe"></div></div>
+ <div id="handBereich">
+  <div id="handKopf"><b id="handName">Du</b><span id="handInfo">deine Hand</span></div>
+  <div id="handReihe"></div>
+ </div>
  <div id="aktionen">
   <button id="unoKnopf" class="weg" type="button">UNO!</button>
   <button id="ziehKnopf" class="weg" type="button">Karte ziehen</button>
@@ -583,6 +616,11 @@ const WERT_TEXT={skip:"Aussetzen",reverse:"Richtungswechsel",draw2:"Zieh zwei",w
 const STILE=["normal","maedchen","buben"];
 const BOT_NAMEN=["Nova","Rex","Mika"];
 const BOT_STUFEN={leicht:{name:"Leicht"},normal:{name:"Normal"},schwer:{name:"Schwer"}};
+// Die statische GitHub-Pages-Fassung hat keinen eigenen Go-Server; dort zeigt
+// der Online-Weg auf den öffentlichen Connector. Lokal und auf Render bleibt
+// es beim selben Ursprung.
+const CONNECTOR_ZIEL=/(^|\.)github\.io$/i.test(location.hostname)
+ ? "https://trashygecko.onrender.com/connector" : "/connector";
 const ZIEL=500;
 const UNO_FRIST=5000;
 
@@ -1036,7 +1074,7 @@ function sicht(){
   const karte=k=>k?{farbe:k.color==="wild"?"wild":(LOKAL_FARBE[k.color]||k.color),wert:k.value}:null;
   return {
    online:true,status:g.status,phase:phaseMap[g.phase]||g.phase,
-   seats:(g.seats||[]).map((s,i)=>({name:s.name,count:s.count,punkte:s.punkte||0,bot:false,bereit:!!s.ready,aktiv:i===g.current})),
+   seats:(g.seats||[]).map((s,i)=>({name:s.name,count:s.count,punkte:s.punkte||0,bot:!!s.bot,bereit:!!s.ready,aktiv:i===g.current})),
    hand:(g.hand||[]).map(karte),playable:g.playable||[],top:karte(g.top),
    farbe:LOKAL_FARBE[g.activeColor]||g.activeColor,
    richtung:g.direction||1,zug:g.current,runde:g.runde||1,ziel:g.ziel||ZIEL,
@@ -1074,14 +1112,21 @@ function zeichne(){
  const s=sicht();
  const app=$("app");
  const laeuft=s&&s.status==="active"&&(s.phase==="spielen"||s.phase==="farbe"||s.phase==="challenge");
- const amTisch=s&&(s.status==="active"||s.status==="finished")&&!(modus==="online"&&s.status==="invited");
+ const amTisch=s&&(s.status==="active"||s.status==="finished")&&
+  !(modus==="online"&&(s.status==="invited"||s.ich<0));
  if(amTisch){ app.classList.add("spielt"); app.classList.remove("zeigt-start"); }
- if(!s){ $("handReihe").textContent=""; return; }
+ else { app.classList.remove("spielt"); app.classList.add("zeigt-start"); }
+ if(!s){ $("handReihe").textContent=""; $("gegnerReihe").textContent=""; zeichneStart(null); return; }
+ if(!amTisch){
+  $("handReihe").textContent=""; $("gegnerReihe").textContent="";
+  zeichneStart(s);
+  return;
+ }
  $("stRunde").textContent=s.runde;
  $("stZiel").textContent=s.ziel;
  $("stPunkte").textContent=s.punkte;
  const dran=s.seats[s.zug];
- $("stZug").textContent=dran?dran.name+" ist am Zug":"";
+ $("stZug").textContent=dran?(dran.name==="Du"?"Du bist am Zug":dran.name+" ist am Zug"):"";
 
  // Gegner
  const box=$("gegnerReihe");
@@ -1091,7 +1136,7 @@ function zeichne(){
   const el=document.createElement("div");
   el.className="gegner"+(p.aktiv?" aktiv":"")+(i===s.ich?" ich":"")+(p.count===1?" unoChip":"");
   el.innerHTML='<div class="mini">'+'<i></i>'.repeat(Math.min(4,Math.max(1,p.count)))+'</div>'+
-   '<div><div class="name">'+esc(p.name)+'</div><div class="zahl">'+p.count+' Karten</div></div>'+
+   '<div><div class="name">'+esc(p.name)+'</div><div class="zahl">'+p.count+' Karten'+(p.bot?" · Bot":"")+'</div></div>'+
    '<div class="punkte">'+p.punkte+' P.</div>';
   box.appendChild(el);
  });
@@ -1111,12 +1156,23 @@ function zeichne(){
  // Hand
  const reihe=$("handReihe");
  reihe.textContent="";
+ const ichS=s.seats[s.ich];
+ $("handName").textContent=ichS?ichS.name:"Du";
+ $("handInfo").textContent=ichS?(ichS.count+" Karten · "+ichS.punkte+" P."+(ichS.bot?" · Bot":"")):"deine Hand";
  const zeigen=!abdeckung&&!(s.seats[s.ich]&&s.seats[s.ich].bot);
  if(zeigen){
   s.hand.forEach((k,i)=>{
    const el=karteEl(k);
    el.classList.add(s.playable[i]?"spielbar":"nichtspielbar");
-   if(s.playable[i])el.addEventListener("click",()=>karteGeklickt(i));
+   if(s.playable[i]){
+    el.addEventListener("click",()=>karteGeklickt(i));
+    const waehlen=()=>el.classList.add("gewaehlt");
+    const loesen=()=>el.classList.remove("gewaehlt");
+    el.addEventListener("pointerenter",waehlen);
+    el.addEventListener("pointerleave",loesen);
+    el.addEventListener("focus",waehlen);
+    el.addEventListener("blur",loesen);
+   }
    reihe.appendChild(el);
   });
  }else if(s.hand.length){
@@ -1152,18 +1208,18 @@ function karteGeklickt(i){
 function modusAnwenden(m,opt){
  modus=(m==="lokal"||m==="online")?m:"bot";
  $("zeileBots").hidden=modus!=="bot";
- $("zeileStufe").hidden=modus!=="bot";
+ $("zeileStufe").hidden=modus!=="bot"&&modus!=="online";
  $("zeileMenschen").hidden=modus!=="lokal";
  $("onlineBlock").hidden=modus!=="online";
- document.querySelectorAll("#modusKnoepfe .wahl").forEach(b=>{
-  const an=b.dataset.modus===modus||(modus==="online"&&b.dataset.modus==="bot");
+ const onlineAktiv=modus==="online"&&!!onlineStand;
+ document.querySelectorAll("#modusKnoepfe .modus-karte").forEach(b=>{
+  const an=b.dataset.modus===modus;
   b.classList.toggle("aktiv",an); b.setAttribute("aria-pressed",an?"true":"false");
-  b.disabled=modus==="online";
+  b.disabled=onlineAktiv&&b.dataset.modus!=="online";
  });
- $("startMarke").textContent=modus==="online"?"TrashyGecko · Arcade · Online-Runde"
+ $("startMarke").textContent=modus==="online"?"TrashyGecko · Arcade · Online"
   :(modus==="lokal"?"TrashyGecko · Arcade · "+menschen+" Spieler am Gerät"
   :"TrashyGecko · Arcade · "+(botAnzahl+1)+" Spieler · "+BOT_STUFEN[botStufe].name);
- $("startKnopf").textContent=modus==="online"?"Runde im Raum":"Spiel starten";
  const intro={normal:"Lege eine Karte mit gleicher Farbe oder gleicher Zahl. Aussetzen, Richtungswechsel, +2 und +4 bringen den Nächsten ins Schwitzen – wer keine Karte hat, zieht. Wer zuerst alle Karten los ist, gewinnt die Runde.",
   maedchen:"Süße Karten, fliederfarbene Herzen und kleine Überraschungen: Gleiche Farbe oder gleiche Zahl legen, Aktionskarten ausspielen und als Erste „UNO!“ rufen.",
   buben:"Harte Karten, Metallkanten, Blutrot: Farbe oder Zahl bedienen, mit Aussetzen und +4 zuschlagen und die Runde eiskalt beenden."};
@@ -1171,51 +1227,148 @@ function modusAnwenden(m,opt){
  document.querySelectorAll("#botKnoepfe .wahl").forEach(b=>b.classList.toggle("aktiv",Number(b.dataset.bots)===botAnzahl));
  document.querySelectorAll("#stufeKnoepfe .wahl").forEach(b=>b.classList.toggle("aktiv",b.dataset.stufe===botStufe));
  document.querySelectorAll("#menschenKnoepfe .wahl").forEach(b=>b.classList.toggle("aktiv",Number(b.dataset.menschen)===menschen));
+ if(phase==="start")zeichneStart(sicht());
+}
+function onlineLage(){
+ const g=onlineStand;
+ const seats=g?(g.seats||[]):[];
+ const sitz=g&&g.you>=0?seats[g.you]:null;
+ return {
+  g:g,seats:seats,sitz:sitz,drin:!!sitz,
+  host:!!(sitz&&g&&sitz.id===g.hostId),bereit:!!(sitz&&sitz.ready),
+  anzahl:seats.length,alleBereit:seats.length>=2&&seats.every(x=>!!x.ready),
+  status:g?g.status:"",botDa:seats.some(x=>!!x.bot)
+ };
+}
+function onlineHinweisText(l){
+ if(!online)return "Online läuft über den gemeinsamen Connector: dort Spielraum und UNO öffnen – keine zweite Raumverwaltung.";
+ if(!l.g)return "Noch kein Tisch. Eröffne eine Runde; Mitspieler kommen über dieselbe UNO-Spielkarte dazu.";
+ if(!l.drin)return l.status==="invited"?"Der Tisch ist offen. Tritt bei und drücke danach BEREIT.":"Am Tisch läuft bereits eine Runde.";
+ if(l.status==="invited"){
+  if(l.host&&l.anzahl<2)return "Du bist Gastgeber. Lade mindestens eine Person ein oder hole einen Bot dazu.";
+  if(l.host&&!l.alleBereit)return "Du bist Gastgeber. Sobald alle BEREIT sind, kannst du starten.";
+  if(l.host)return "Alle sind bereit. Du startest die Runde.";
+  if(!l.bereit)return "Drücke BEREIT, dann kann der Gastgeber starten.";
+  return "Du bist bereit. Der Gastgeber startet die Runde.";
+ }
+ if(l.status==="active")return "Die Runde läuft am Tisch.";
+ if(l.status==="finished")return "Die Runde ist beendet. Der Gastgeber startet die nächste.";
+ return "";
+}
+function zeichneSpielerListe(s){
+ const box=$("spielerListe");
+ if(!box)return;
+ box.textContent="";
+ let zeilen=[];
+ if(modus==="online"){
+  const g=onlineStand;
+  if(g){
+   zeilen=(g.seats||[]).map((p,i)=>({
+    name:p.name,label:p.bot?"Bot":"Mensch",
+    badges:[i===g.you?"DU":"", i===g.you&&p.id===g.hostId?"Gastgeber":"", p.ready?"Bereit":""].filter(Boolean),
+    bot:!!p.bot
+   }));
+  }else{
+   box.innerHTML='<div class="spielerZeile"><span class="wer"><b>'+(online?'Noch kein Tisch':'Online im Connector')+'</b><small>'+(online?'Im gemeinsamen Spielraum eröffnen':'Dort Spielraum und UNO öffnen')+'</small></span></div>';
+   return;
+  }
+ }else if(modus==="lokal"){
+  for(let i=0;i<menschen;i++)zeilen.push({name:"Spieler "+(i+1),label:"Mensch am Gerät",badges:i===0?["DU"]:[],bot:false});
+ }else{
+  zeilen.push({name:"Du",label:"Mensch",badges:["DU"],bot:false});
+  for(let i=0;i<botAnzahl;i++)zeilen.push({name:BOT_NAMEN[i],label:"Bot · "+BOT_STUFEN[botStufe].name,badges:["BOT"],bot:true});
+ }
+ zeilen.forEach(z=>{
+  const el=document.createElement("div"); el.className="spielerZeile";
+  el.innerHTML='<span class="wer"><b>'+esc(z.name)+'</b><small>'+esc(z.label)+'</small></span>';
+  z.badges.forEach(b=>{
+   const a=document.createElement("span"); a.className="abzeichen "+(b==="DU"?"du":(b==="BOT"?"bot":(b==="Bereit"?"bereit":"mensch")));
+   a.textContent=b; el.appendChild(a);
+  });
+  box.appendChild(el);
+ });
+}
+function onlineHauptAktion(){
+ if(!online){
+  const ziel=$("onlineConnectorLink"); if(ziel)location.href=ziel.href;
+  return;
+ }
+ const l=onlineLage();
+ if(!l.g){ sende("create",{}); return; }
+ if(!l.drin){ if(l.status==="invited")sende("join",{}); return; }
+ if(l.status==="invited"){
+  if(!l.bereit){ sende("ready",{}); return; }
+  if(l.host&&l.alleBereit&&l.anzahl>=2){ sende("start",{}); return; }
+  return;
+ }
+ if(l.status==="active"||l.status==="finished")betreten();
+}
+function onlineVerlassen(){
+ if(online&&onlineStand&&onlineLage().drin)sende("leave",{});
+ onlineStand=null;
+ zurueckZumStart();
+}
+function onlineAufloesen(){
+ if(!online||!onlineStand)return;
+ if(!onlineLage().host)return onlineVerlassen();
+ if(!window.confirm("UNO-Tisch für alle auflösen?"))return;
+ sende("close",{});
+ onlineStand=null;
+ zurueckZumStart();
 }
 function zeichneStart(s){
  $("app").classList.add("zeigt-start"); $("app").classList.remove("spielt");
  $("btnPause").hidden=true;
- if(modus!=="online")return;
- const g=onlineStand;
+ const onlineAktiv=modus==="online"&&!!onlineStand;
+ document.querySelectorAll("#modusKnoepfe .modus-karte").forEach(b=>{
+  b.disabled=onlineAktiv&&b.dataset.modus!=="online";
+ });
  const knoepfe=$("onlineKnoepfe");
- knoepfe.textContent="";
+ if(knoepfe)knoepfe.textContent="";
+ const link=$("onlineConnectorLink"); if(link)link.hidden=!!online;
+ const g=onlineStand;
+ zeichneSpielerListe(s);
+ if(modus!=="online"){
+  $("startKnopf").disabled=phase!=="start"&&phase!=="runde"&&phase!=="spielende";
+  $("startKnopf").textContent="SPIEL STARTEN";
+  $("startHinweis").textContent=modus==="lokal"?menschen+" Spieler an diesem Gerät.":"Du spielst gegen "+botAnzahl+" "+(botAnzahl===1?"Bot":"Bots")+" · "+BOT_STUFEN[botStufe].name+".";
+  return;
+ }
+ const l=onlineLage();
+ let text="TISCH ERÖFFNEN", disabled=false;
+ if(!online){ text="CONNECTOR ÖFFNEN"; }
+ else if(!g){ text="TISCH ERÖFFNEN"; }
+ else if(!l.drin){ text=l.status==="invited"?"MITSPIELEN":"TISCH LÄUFT"; disabled=l.status!=="invited"; }
+ else if(l.status==="invited"){
+  text=l.host&&l.alleBereit?"SPIEL STARTEN":(!l.bereit?"BEREIT":"WARTE AUF MITSPIELER");
+  disabled=!((l.host&&l.alleBereit)||!l.bereit);
+ }else if(l.status==="active"||l.status==="finished"){ text="ZUM TISCH"; }
+ $("startKnopf").textContent=text;
+ $("startKnopf").disabled=disabled;
+ $("startHinweis").textContent=onlineHinweisText(l);
+ if(g){
+  $("onlineStand").textContent=g.note||("UNO · "+(g.status==="invited"?"Tisch offen":g.status==="active"?"Runde läuft":"Runde beendet"));
+  $("onlineSitze").textContent="";
+  (g.seats||[]).forEach(se=>{
+   const el=document.createElement("span");
+   el.className="sitzPille"+(se.id===g.you?" ich":"")+(se.ready?" bereit":"");
+   el.textContent=se.name+(se.bot?" · Bot":"")+" · "+(se.punkte||0)+" P.";
+   $("onlineSitze").appendChild(el);
+  });
+ }else{
+  $("onlineStand").textContent="";
+  $("onlineSitze").textContent="";
+ }
+ $("onlineHinweis").textContent=onlineHinweisText(l);
+ if(!online)return;
  const add=(text,fn,opt)=>{
   const b=document.createElement("button"); b.type="button"; b.className="wahl"+(opt&&opt.haupt?" aktiv":"");
   b.textContent=text; b.onclick=fn; knoepfe.appendChild(b);
  };
- if(!g){
-  $("onlineStand").textContent="Noch keine Runde im Raum. Eröffne einen Tisch – weitere Spieler kommen über ihre Spielkarte dazu.";
-  $("onlineSitze").textContent="";
-  add("Tisch eröffnen",()=>sende("create",{}),{haupt:true});
-  add("Mit Bot",()=>sende("bot",{stufe:botStufe}));
-  return;
- }
- $("onlineStand").textContent=g.note||("UNO · "+(g.status==="invited"?"Tisch offen":g.status==="active"?"Runde läuft":"Runde beendet"));
- $("onlineSitze").textContent="";
- (g.seats||[]).forEach(se=>{
-  const el=document.createElement("span");
-  el.className="sitzPille"+(se.id===g.you?" ich":"")+(se.ready?" bereit":"");
-  el.textContent=se.name+" · "+(se.punkte||0)+" P.";
-  $("onlineSitze").appendChild(el);
- });
- const ichSitz=(g.seats||[])[g.you];
- const istHost=!!(ichSitz&&ichSitz.id===g.hostId);
- const drin=!!ichSitz;
- if(!drin){
-  if(g.status==="invited")add("Mitspielen",()=>sende("join",{}));
-  else add("Eröffnen",()=>sende("create",{}));
- }else{
-  if(g.status==="invited"){
-   add(ichSitz.ready?"Nicht bereit":"Bereit",()=>sende("ready",{}));
-   if(istHost)add("Runde starten",()=>sende("start",{}));
-  }
-  if(g.status==="finished"){
-   if(!g.matchSieger&&istHost)add("Nächste Runde",()=>sende("next",{}));
-   if(istHost)add("Neu aufsetzen",()=>sende("reset",{}));
-  }
- }
- if(g.status==="invited"&&istHost){
-  add("Mit Bot",()=>sende("bot",{stufe:botStufe}));
+ if(g&&l.drin){
+  if(l.status==="invited"&&l.host&&!l.botDa&&l.anzahl<4)add("Bot hinzufügen",()=>sende("bot",{stufe:botStufe}));
+  if(l.host)add("Tisch auflösen",onlineAufloesen);
+  else add("Tisch verlassen",onlineVerlassen);
  }
 }
 
@@ -1263,12 +1416,12 @@ function zeigeChallengeDialog(s){
 function zeigeRundenDialog(s){
  const rows=s.seats.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.count+' Karten</td><td>'+p.punkte+' P.</td></tr>').join("");
  const titel=s.matchSieger?"Partie gewonnen":"Runde vorbei";
- const text=s.matchSieger?esc(s.matchSieger)+" hat "+s.ziel+" Punkte erreicht.":(s.sieger?s.sieger+" gewinnt die Runde.":"Runde beendet.");
+ const text=s.matchSieger?esc(s.matchSieger)+" gewinnt die Partie mit "+s.ziel+" Punkten.":(s.sieger?esc(s.sieger)+" gewinnt die Runde.":"Runde beendet.");
  const knopf=s.matchSieger?"Neue Partie":"Nächste Runde";
  const darf=!s.online||s.host;
  dialogBauen('<h2>'+titel+'</h2><p>'+text+'</p><table class="punkteTabelle">'+rows+'</table><div class="knoepfe">'+
   (darf?'<button class="haupt" id="dlgWeiter" type="button">'+knopf+'</button>':'<span class="hinweis">Der Gastgeber startet die nächste Runde.</span>')+
-  '</div>');
+  '<button id="dlgStartseite" type="button">Startseite</button></div>');
  dialogArt="runde";
  if(darf)$("dlgWeiter").onclick=()=>{
   $("dialog").hidden=true; dialogArt="";
@@ -1277,6 +1430,10 @@ function zeigeRundenDialog(s){
   }else{
    lokaleAktion(s.matchSieger?"next":"runde",{});
   }
+ };
+ $("dlgStartseite").onclick=()=>{
+  $("dialog").hidden=true; dialogArt="";
+  if(s.online)onlineVerlassen(); else zurueckZumStart();
  };
 }
 function zeigeRegeln(){
@@ -1310,23 +1467,20 @@ function sende(aktion,daten){
  return {ok:true,gesendet:true};
 }
 function onlineStarten(){
- if(!online){ modusAnwenden("online"); return; }
  modusAnwenden("online");
  $("app").classList.add("zeigt-start"); $("app").classList.remove("spielt");
  if(onlineStand&&onlineStand.status==="active")betreten();
 }
 function betreten(){
+ if(modus==="online"&&onlineStand&&!onlineLage().drin){ zeichne(); return; }
  $("app").classList.add("spielt"); $("app").classList.remove("zeigt-start");
  $("btnPause").hidden=modus==="online";
  zeichne();
 }
 function standApi(game){
  onlineStand=game||null;
- if(!onlineStand){ zeichne(); return {ok:true}; }
- if(onlineStand.status==="active"){
-  betreten();
- }else{
-  $("app").classList.add("zeigt-start"); $("app").classList.remove("spielt");
+ if(modus==="online"&&!onlineStand){
+  $("app").classList.remove("spielt"); $("app").classList.add("zeigt-start");
  }
  zeichne();
  return {ok:true};
@@ -1356,15 +1510,14 @@ function fortsetzen(){
  return {ok:true,pausiert:false};
 }
 function zurueckZumStart(){
- clearTimeout(botTimer); clearTimeout(unoTimer);
- phase="start"; spiel=null; onlineStand=onlineStand;
- pausiert=false; abdeckung=false;
+ clearTimeout(botTimer); clearTimeout(unoTimer); clearTimeout(unoBotTimer);
+ phase="start"; spiel=null; pausiert=false; abdeckung=false;
  $("dialog").hidden=true; dialogArt="";
  $("app").classList.add("zeigt-start"); $("app").classList.remove("spielt");
  $("handReihe").textContent=""; $("gegnerReihe").textContent="";
  $("btnPause").hidden=true;
  if(modus==="online")$("onlineBlock").hidden=false;
- zeichneStart(sicht());
+ zeichneStart(null);
  zeichneVorschau();
 }
 function melde(was,detail){
@@ -1372,27 +1525,29 @@ function melde(was,detail){
 }
 
 /* ------------------------------------------------------------- Ereignisse */
-document.querySelectorAll("#modusKnoepfe .wahl").forEach(b=>{
- b.addEventListener("click",()=>{ if(modus==="online")return; modusAnwenden(b.dataset.modus); });
+document.querySelectorAll("#modusKnoepfe .modus-karte").forEach(b=>{
+ b.addEventListener("click",()=>{
+  if(modus==="online"&&onlineStand)return;
+  modusAnwenden(b.dataset.modus);
+ });
 });
 document.querySelectorAll("#botKnoepfe .wahl").forEach(b=>b.addEventListener("click",()=>{ botAnzahl=Number(b.dataset.bots); modusAnwenden(modus); }));
 document.querySelectorAll("#stufeKnoepfe .wahl").forEach(b=>b.addEventListener("click",()=>{ botStufe=b.dataset.stufe; modusAnwenden(modus); }));
 document.querySelectorAll("#menschenKnoepfe .wahl").forEach(b=>b.addEventListener("click",()=>{ menschen=Number(b.dataset.menschen); modusAnwenden(modus); }));
-document.querySelectorAll("#onlineStufeKnoepfe .wahl").forEach(b=>b.addEventListener("click",()=>{
- botStufe=b.dataset.stufe;
- document.querySelectorAll("#onlineStufeKnoepfe .wahl").forEach(x=>x.classList.toggle("aktiv",x===b));
-}));
 $("stilKnoepfe").addEventListener("click",e=>{
  const b=e.target.closest(".stil-knopf");
  if(!b||!stilWahl)return;
  stilAnwenden(b.dataset.wert,{wahl:true});
 });
 $("startKnopf").onclick=()=>{
+ if(modus==="online"){ onlineHauptAktion(); return; }
  if(phase==="spielen"||phase==="farbe"||phase==="challenge")return;
- if(modus==="online"){ if(onlineStand&&onlineStand.status==="active")betreten(); else onlineStarten(); return; }
  startenLokal();
 };
-$("btnStart").onclick=()=>{ if(phase!=="start")zurueckZumStart(); };
+$("btnStart").onclick=()=>{
+ if(modus==="online"&&online){ onlineVerlassen(); return; }
+ if(phase!=="start")zurueckZumStart();
+};
 $("btnZurueck").onclick=()=>{ if(window.tgZurueck)window.tgZurueck(); };
 $("btnPause").onclick=()=>{ if(pausiert)fortsetzen(); else pausieren(); };
 $("btnRegeln").onclick=()=>zeigeRegeln();
@@ -1471,13 +1626,18 @@ function startApi(config){
   return {ok:true,gestartet:false,modus:"online",stil:stil};
  }
  if(Object.prototype.hasOwnProperty.call(config,"modus")){
-  if(typeof config.modus!=="string"||["bot","lokal"].indexOf(config.modus)<0)return fehler("unbekannter-modus","modus");
+  if(typeof config.modus!=="string"||["bot","lokal","online"].indexOf(config.modus)<0)return fehler("unbekannter-modus","modus");
   modusAnwenden(config.modus);
  }
- if(spielStart){
+ if(spielStart&&modus!=="online"){
   modusAnwenden(modus);
   startenLokal();
   return {ok:true,gestartet:true,modus:modus,stil:stil};
+ }
+ if(modus==="online"){
+  $("app").classList.add("zeigt-start"); $("app").classList.remove("spielt");
+  zeichneStart(null);
+  return {ok:true,gestartet:false,modus:"online",stil:stil};
  }
  return {ok:true,gestartet:false,modus:modus,stil:stil};
 }
@@ -1500,7 +1660,7 @@ function zustandApi(){
 }
 function pauseApi(){ return pausieren(); }
 function resumeApi(){ return fortsetzen(); }
-function stopApi(){ if(phase!=="start")zurueckZumStart(); return {ok:true}; }
+function stopApi(){ if(modus==="online"&&online)onlineVerlassen(); else if(phase!=="start")zurueckZumStart(); return {ok:true}; }
 function aktionApi(name,daten){
  if(!apiBereit)return fehler("spiel-nicht-bereit");
  if(daten===null)return fehler("daten-muessen-objekt-sein");
@@ -1509,13 +1669,15 @@ function aktionApi(name,daten){
  const keys=Object.keys(daten);
  if(name==="start"){
   if(phase!=="start")return fehler("aktion-nicht-erlaubt");
-  if(modus==="online"){ betreten(); return {ok:true}; }
+  if(modus==="online"){ onlineHauptAktion(); return {ok:true}; }
   startenLokal(); return {ok:true};
  }
  if(name==="pause")return pauseApi();
  if(name==="weiter")return resumeApi();
  if(name==="regeln"){ zeigeRegeln(); return {ok:true}; }
- if(name==="startseite"){ zurueckZumStart(); return {ok:true}; }
+ if(name==="startseite"){ if(modus==="online"&&online)onlineVerlassen(); else zurueckZumStart(); return {ok:true}; }
+ if(name==="verlassen"){ if(modus==="online")onlineVerlassen(); return {ok:true}; }
+ if(name==="aufloesen"){ if(modus==="online")onlineAufloesen(); return {ok:true}; }
  if(name==="legen"){
   if(keys.some(k=>k!=="index"))return fehler("unbekanntes-feld");
   return sende("play",{index:Number(daten.index)||0});
@@ -1556,6 +1718,8 @@ window.Uno=api;
 
 /* ------------------------------------------------------------- Start */
 stil=gespeicherterStil();
+const connectorLink=$("onlineConnectorLink");
+if(connectorLink)connectorLink.href=CONNECTOR_ZIEL;
 modusAnwenden("bot");
 stilAnwenden(stil,{wahl:true});
 apiBereit=true;

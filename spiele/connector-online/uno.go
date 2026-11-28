@@ -81,6 +81,7 @@ type UnoSeatView struct {
 	Count  int    `json:"count"`
 	Ready  bool   `json:"ready"`
 	Punkte int    `json:"punkte"`
+	Bot    bool   `json:"bot"`
 }
 
 type UnoView struct {
@@ -388,7 +389,10 @@ func (g *UnoGame) viewFor(id string) UnoView {
 		MatchSieger:     g.MatchSieger,
 	}
 	for _, p := range g.Players {
-		view.Seats = append(view.Seats, UnoSeatView{ID: p.ID, Name: p.Name, Count: len(p.Hand), Ready: p.Ready, Punkte: p.Punkte})
+		view.Seats = append(view.Seats, UnoSeatView{
+			ID: p.ID, Name: p.Name, Count: len(p.Hand), Ready: p.Ready, Punkte: p.Punkte,
+			Bot: g.BotID != "" && p.ID == g.BotID,
+		})
 	}
 	if view.You >= 0 {
 		me := g.Players[view.You]
@@ -707,14 +711,33 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 		room.botNamenNeu()
 		stufe := botStufe(input.Stufe)
 		if room.Uno != nil {
-			slot := room.Uno.Status
-			if slot == "spiel" {
-				slot = "active"
-			}
-			if !room.gameSlotFree(slot, unoIDs(room.Uno)...) {
-				fail("In diesem Spielraum läuft bereits eine UNO-Runde.", http.StatusConflict)
+			g := room.Uno
+			if g.Status != "invited" {
+				fail("Ein Bot kann nur vor dem Spielstart dazukommen.", http.StatusConflict)
 				return
 			}
+			if g.HostID != input.ID {
+				fail("Nur der Gastgeber kann einen Bot dazuholen.", http.StatusForbidden)
+				return
+			}
+			if len(g.Players) >= unoMaxPlayers {
+				fail("Diese UNO-Runde ist mit 4 Spielern voll.", http.StatusConflict)
+				return
+			}
+			if unoSeat(g, botID(1)) >= 0 {
+				fail("Es sitzt bereits ein Bot an diesem Tisch.", http.StatusConflict)
+				return
+			}
+			g.Players = append(g.Players, &UnoPlayer{ID: botID(1), Name: room.botName(1), Ready: true})
+			g.BotID, g.BotStufe = botID(1), stufe
+			g.Note = room.botName(1) + " setzt sich als Bot dazu (" + botStufeText(stufe) + ")."
+			room.addMessage(Message{
+				Name:     player.Name,
+				Text:     "holt " + room.botName(1) + " als Bot an den UNO-Tisch.",
+				Time:     uhrzeit(time.Now()),
+				SenderID: input.ID,
+			})
+			break
 		}
 		g := unoNewGame(input.ID, player.Name, randomCode())
 		g.Players = append(g.Players, &UnoPlayer{ID: botID(1), Name: room.botName(1), Ready: true})
@@ -729,6 +752,7 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		room.Uno = unoNewGame(input.ID, player.Name, randomCode())
+		room.Uno.Players[0].Ready = true
 		room.Uno.Note = player.Name + " eröffnet eine UNO-Runde – bis zu 4 Spieler, mitspielen über die Spielkarte."
 		room.addMessage(Message{
 			Name:     player.Name,
@@ -841,10 +865,55 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		fresh := &UnoGame{ID: game.ID, HostID: game.HostID, Status: "invited", Phase: "lobby", Direction: 1, PendingUno: -1}
 		for _, p := range game.Players {
-			fresh.Players = append(fresh.Players, &UnoPlayer{ID: p.ID, Name: p.Name})
+			fresh.Players = append(fresh.Players, &UnoPlayer{ID: p.ID, Name: p.Name, Ready: p.ID == game.HostID})
 		}
 		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
 		room.Uno = fresh
+
+	case "leave":
+		if game == nil {
+			break
+		}
+		if unoSeat(game, input.ID) < 0 {
+			// Schon draußen: ein zweiter Aufräumversuch ist kein Fehler.
+			break
+		}
+		_, last, count := unoRemoveSeat(game, input.ID, player.Name)
+		if last || count < 2 {
+			room.Uno = nil
+			game = nil
+			room.addMessage(Message{
+				Name:     player.Name,
+				Text:     "verlässt den UNO-Tisch – die Runde wird aufgelöst.",
+				Time:     uhrzeit(time.Now()),
+				SenderID: input.ID,
+			})
+		} else {
+			game = room.Uno
+			room.addMessage(Message{
+				Name:     player.Name,
+				Text:     "verlässt den UNO-Tisch.",
+				Time:     uhrzeit(time.Now()),
+				SenderID: input.ID,
+			})
+		}
+
+	case "close":
+		if game == nil {
+			break
+		}
+		if game.HostID != input.ID {
+			fail("Nur der Gastgeber kann den UNO-Tisch auflösen.", http.StatusForbidden)
+			return
+		}
+		room.Uno = nil
+		game = nil
+		room.addMessage(Message{
+			Name:     player.Name,
+			Text:     "löst den UNO-Tisch auf.",
+			Time:     uhrzeit(time.Now()),
+			SenderID: input.ID,
+		})
 
 	case "draw", "play", "pass", "color", "uno", "accept4", "challenge4":
 		if game == nil || game.Status != "active" {

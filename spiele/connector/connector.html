@@ -3541,8 +3541,10 @@ function unoSpiel(){
 
 function unoStandSchieben(game){
  const spiel = unoSpiel();
- if(!spiel || !game) return false;
- try{ spiel.api.stand(game); }catch(e){ return false; }
+ if(!spiel) return false;
+ // Auch "kein Tisch" weitergeben: Nach Auflösen/Verlassen muss die
+ // Startseite ihren alten Raumzustand verlieren.
+ try{ spiel.api.stand(game || null); }catch(e){ return false; }
  return true;
 }
 
@@ -3607,7 +3609,11 @@ async function refreshUno(players){
   return;
  }
  currentUnoGame=game;
- if(!game)return;
+ if(!game){
+  unoStandSchieben(null);
+  tttStatus("UNO – kein Tisch offen. Eröffne eine Runde über die Spielkarte.");
+  return;
+ }
  unoStandSchieben(game);
 
  const names=game.seats.map(p=>p.name).join(", ");

@@ -5,6 +5,66 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 28.11.2026 · UNO: einfache Startseite, echte Bot- und Online-Tische
+
+**Startseite neu geordnet:** Drei gleichwertige Modi stehen direkt zur Wahl:
+**Einzelspieler** (Mensch gegen 1–3 Bots), **Lokales Spiel** (2–4 Menschen
+am Gerät) und **Online** (gemeinsamer TrashyGecko-Connector). Der Hauptknopf
+bleibt **SPIEL STARTEN**; darunter steht immer, was gerade startet. Die
+Bot-Konfiguration ist keine Attrappe: Anzahl, Schwierigkeit und die
+Spielerübersicht mit „DU“/„BOT“ werden beim Start tatsächlich verwendet.
+Bot-Namen sind Nova, Rex und Mika.
+
+**Online ohne zweite Raumverwaltung:** Die Seite erfindet keine eigenen
+Räume. Im Connector erscheint der gemeinsame UNO-Tisch; außerhalb führt der
+Online-Weg zum bestehenden `/connector`. Der Gastgeber ist nach dem Eröffnen
+automatisch bereit, Gäste drücken BEREIT, danach startet nur der Gastgeber.
+Ein Bot kann vor dem Start an einen offenen Tisch dazukommen. **Tisch
+verlassen** und **Tisch auflösen** räumen den Tisch am Server ab; die
+Startseite verwirft dabei ihren alten Online-Stand. Nach dem Verlassen eines
+aktiven Zweiertischs bleibt kein toter Tisch zurück.
+
+**Spieloberfläche:** Die neuen Karten und alle drei Stile bleiben unverändert.
+Ergänzt wurden eine klare Handzeile („Du“ bzw. eigener Name, Karten/Punkte),
+eine deutliche Auswahl-/Fokusmarkierung spielbarer Karten und im Rundendialog
+neben „Nächste Runde“/„Neue Partie“ ein direkter Weg zur **Startseite**.
+Spieleranzeige, Farbe, Richtung, Ziehen, Ablegen, Aktionskarten und
++4-Anfechtung laufen weiter über die bestehende Spiellogik.
+
+**Geprüft (Chromium, lokaler Connector-Testserver 8806, frische Quelle):**
+- **Einzelspieler, komplette Partie:** 1 Bot (leicht), **9 Runden** bis
+  „Partie gewonnen“, Nova 585 : Du 6; „Neue Partie“ setzt auf Runde 1, beide
+  0 Punkte und 7 Karten zurück. Dabei 172-mal gelegt, 23 Farbwahlen, 11
+  UNO-Rufe, 79-mal gezogen, 52-mal gepasst und 8-mal eine +4 angenommen.
+- **Startkonfiguration:** 3 Bots auf Schwer → Übersicht „Du“ + Nova/Rex/Mika,
+  danach 4 Spieler am Tisch, 7 Handkarten, „Du bist am Zug“.
+- **Lokales Spiel:** 3 Menschen, Übersicht Spieler 1–3, Start, Übergabe
+  „Weitergeben an Spieler 1“, Hand mit 7 Karten; Rückkehr zur Startseite.
+- **Online, zwei echte Clients:** Tisch eröffnet, Gast beigetreten, Gast
+  BEREIT, Gastgeber gestartet; beide 7 Karten; eine Karte gelegt; Gast über
+  „Startseite“ raus → Tisch und alter Zustand beim Gastgeber verschwunden.
+- **Online mit Bot, komplette Runde:** Tisch eröffnet, „Bot hinzufügen“,
+  gestartet, Runde mit Farbwahl, +4-Annahme und UNO-Ruf beendet; Sieger und
+  Punkte im Dialog; „Startseite“ räumt den Tisch ab.
+- **Tisch auflösen:** Gastgeber bestätigt, Tisch verschwindet, Hauptknopf
+  steht wieder auf „TISCH ERÖFFNEN“.
+- **Darstellung:** 390×844 ohne Querscrollen (`scrollWidth` 390), 7 Karten,
+  spielbare Karte mit Auswahlklasse; Normal, Mädchen und Buben je gestartet
+  und auf Kartenlesbarkeit geprüft. Keine JavaScript-Fehler in den Läufen.
+- `go test -run 'Uno|uno' ./...` in `spiele/connector` **und**
+  `spiele/connector-online`: beide **ok**, inklusive neuer Lebenszyklus-Tests
+  für Bot, Verlassen und Auflösen.
+
+**Nicht geprüft:** eine komplette Online-Partie über mehrere Runden bis 500
+(nur eine vollständige Online-Runde), echte Touch-Hardware und die private
+Connector-Einladung (unverändert bestehende Funktion).
+
+**Sicherung vor den Änderungen:**
+`arbeit/sicherung/uno-2026-11-28/` (`uno.html`, `uno.go`, `bot_uno.go`,
+`connector.html`).
+
+---
+
 ## 28.11.2026 · Skyjo: „Runde beendet“ beim Start behoben
 
 **Fehler:** Skyjo zeigte direkt nach dem Start „Runde beendet“, der
