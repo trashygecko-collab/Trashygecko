@@ -5756,12 +5756,14 @@ Patt stammen aus der alten Engine und wurden übernommen. Vorher gesichert:
   `tick 0`; 0 Konsolenfehler.
 - **Go:** `go build` in beiden Connector-Ordnern (connector-Binary war durch
   einen laufenden Prozess gesperrt, daher als `…-schach.exe` gebaut),
-  `go vet ./...` sauber, `go test ./...` unverändert.
+  `go vet ./...` sauber, `go test -run Schach ./...` in beiden Ordnern grün
+  (72 s bzw. 11 s).
 
 **Veröffentlichung**
 - Beide Ablagen byte-gleich für `schach.html`, beide `connector.html` und die
   Doku; Commit und Push auf `main`; GitHub Pages und Render liefern die neue
-  Seite (Version 2.0.0, Startseite, Partie und Ende geprüft).
+  Seite (Version 2.0.0, 64 Felder, lokale Partie ohne Fehler; auf Render
+  zusätzlich eine echte Online-Partie mit `e4`/`e5`).
 
 **Nicht geprüft:** ein physisches Handy und eine Online-Partie mit Umwandlung
 oder Rochade (Brett und Regeln sind lokal und im Go-Server getestet).
