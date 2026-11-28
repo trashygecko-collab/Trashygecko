@@ -348,6 +348,14 @@ func (r *Room) partien() []partie {
 				return false, false, 0
 			},
 			func() { r.Galgen = nil }),
+		sitz("Doodle Jump",
+			func(id, n string) (bool, bool, int) {
+				if g := r.Doodle; g != nil {
+					return doodleRemoveSeat(g, id, n)
+				}
+				return false, false, 0
+			},
+			func() { r.Doodle = nil }),
 		sitz("Scherzshow",
 			func(id, n string) (bool, bool, int) {
 				if g := r.Quiz; g != nil {

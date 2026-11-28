@@ -3845,6 +3845,142 @@ async function refreshSkyjo(players){
  }
 }
 
+// Doodle Jump: Höhenrennen im Raum.
+/* --- Doodle Jump im Raum ------------------------------------------------
+   Schnittstelle 2.0: Das Spiel kennt weder Raum noch /api/. Der Connector
+   schiebt den Serverstand über stand() hinein und nimmt doodlejump:hoehe und
+   doodlejump:ende als Absichten entgegen. Der Server hält nur Höhe und Punkte
+   je Springer; Physik, Plattformen, Bots und Stile bleiben im Spiel. */
+const DOODLE_TAKT = 1500;
+let doodleTakt = 0;
+let doodleSitzVersucht = false;
+const doodleGehoert = new WeakSet();
+let currentDoodleGame = null;
+
+function doodleSpiel(){
+ const treffer = apiImRahmen();
+ if(!treffer || treffer.name !== "DoodleJump") return null;
+ return treffer;
+}
+
+function doodleStandSchieben(game){
+ const spiel = doodleSpiel();
+ if(!spiel || !game) return false;
+ try{
+  if(typeof spiel.api.stand === "function") spiel.api.stand(game);
+  else spiel.api.aktion("stand", game);
+ }catch(e){ return false; }
+ return true;
+}
+
+async function doodleAktion(aktion, daten){
+ const ok = await gameApiAction("doodlejump", aktion, daten || {});
+ if(!ok) zeigeSpielHinweis("Verbindung unterbrochen – die Aktion wurde nicht gesendet.");
+ refreshDoodleJump().catch(()=>{});
+ return ok;
+}
+
+function doodleZuoeren(spiel){
+ if(!spiel || doodleGehoert.has(spiel.fenster)) return;
+ doodleGehoert.add(spiel.fenster);
+ spiel.fenster.addEventListener("doodlejump:hoehe", (e)=>{
+  const d = (e && e.detail) || {};
+  gameApiAction("doodlejump", "hoehe", {hoehe:Number(d.hoehe)||0, punkte:Number(d.punkte)||0}).catch(()=>{});
+ });
+ spiel.fenster.addEventListener("doodlejump:ende", (e)=>{
+  const d = (e && e.detail) || {};
+  doodleAktion("ende", {hoehe:Number(d.hoehe)||0, punkte:Number(d.punkte)||0});
+ });
+}
+
+function doodleTaktStarten(){
+ if(doodleTakt) return;
+ doodleTakt = window.setInterval(()=>{
+  if(document.hidden) return;
+  if(!framePartie || framePartie.gameId !== "doodlejump") return;
+  refreshDoodleJump().catch(()=>{});
+ }, DOODLE_TAKT);
+}
+
+function doodleTaktStoppen(){
+ if(!doodleTakt) return;
+ clearInterval(doodleTakt);
+ doodleTakt = 0;
+}
+
+// Beim Öffnen des Rahmens: zuhören, Online-Modus anmelden, Takt starten.
+function doodleBrueckeAn(){
+ const spiel = doodleSpiel();
+ if(!spiel) return false;
+ doodleZuoeren(spiel);
+ if(!activeRoom || !sessionID) return false;
+ try{
+  spiel.api.start({online:{id:sessionID, name:(typeof aktuellerName==="function"?aktuellerName():"")}, stil:stilFuerSpiel()});
+ }catch(e){ /* das Spiel startet beim ersten Stand */ }
+ doodleTaktStarten();
+ if(currentDoodleGame) doodleStandSchieben(currentDoodleGame);
+ refreshDoodleJump().catch(()=>{});
+ return true;
+}
+
+async function refreshDoodleJump(players){
+ let game = null;
+ let fehlt = false;
+ try{
+  const response = await fetch("/api/doodlejump?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
+  if(response.status === 404){
+   fehlt = true;
+  }else if(response.ok){
+   game = (await response.json()).game;
+  }else{
+   return;
+  }
+ }catch(e){
+  return;
+ }
+ // Wer das Spiel im Raum öffnet und noch an keinem Tisch sitzt, bekommt einen Platz.
+ if(fehlt){
+  if(doodleSitzVersucht || !activeRoom || !sessionID) return;
+  doodleSitzVersucht = true;
+  if(await gameApiAction("doodlejump", "join")) refreshDoodleJump().catch(()=>{});
+  return;
+ }
+ currentDoodleGame = game;
+ if(!game) return;
+ doodleStandSchieben(game);
+ const spieler = Array.isArray(game.spieler) ? game.spieler : [];
+ const ich = spieler.find(s=>s.ich || s.id===sessionID);
+ const stand = spieler.slice().sort((a,b)=>(b.hoehe||0)-(a.hoehe||0))
+  .map(s=>s.name+" "+(s.hoehe||0)+" m").join(" · ");
+ if(game.status === "spiel"){
+  tttStatus("Doodle Jump läuft – "+stand+". "+(game.note||""), "doodlejump");
+  addStatusButton("Zum Spiel", ()=>openGame(gamePath("doodlejump")));
+  // Der Gastgeber hat gestartet: Der Rahmen springt vom Startbildschirm ins Rennen.
+  const spiel = doodleSpiel();
+  if(spiel && ich){
+   try{
+    const z = spiel.api.zustand ? spiel.api.zustand() : null;
+    if(z && z.startbildschirm) spiel.api.aktion("start");
+   }catch(e){}
+  }
+  return;
+ }
+ if(game.status === "ende"){
+  tttStatus("Doodle Jump beendet – "+stand+". "+(game.note||""), "doodlejump");
+  addStatusButton("Zum Spiel", ()=>openGame(gamePath("doodlejump")));
+  return;
+ }
+ tttStatus("Doodle Jump: "+spieler.map(s=>s.name).join(", ")+" am Start – "
+  +(spieler.length<2?"mindestens zwei Springer nötig, der Gastgeber startet.":"der Gastgeber startet, weitere Springer können mitspielen."), "doodlejump");
+ if(!ich){
+  addStatusButton("Mitspielen", async()=>{ if(await gameApiAction("doodlejump","join")) await refreshPlayers(); });
+ }else if(ich.id === game.hostId){
+  addStatusButton("Start", async()=>{
+   if(await gameApiAction("doodlejump","start",{spieler:Math.max(2,spieler.length)})) openGame(gamePath("doodlejump"));
+  });
+ }
+}
+
 // Reversi: Steine umdrehen, aussetzen, am Ende zählen die Steine.
 async function refreshReversi(players){
  let game=null;
@@ -7282,6 +7418,8 @@ function rahmenLeeren(){
  pigTaktStoppen();
  skyjoTaktStoppen();
  skyjoSitzVersucht=false;
+ doodleTaktStoppen();
+ doodleSitzVersucht=false;
  quizshowTaktStoppen();
  document.body.classList.remove("spiel-offen");
  if(window.TGMobil)TGMobil.spielZu();
@@ -7354,7 +7492,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); labBrueckeAn(); malBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); });
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });

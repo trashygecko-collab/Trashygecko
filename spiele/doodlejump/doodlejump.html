@@ -1,13 +1,12 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-stil="normal">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b241d">
 <title>Doodle Jump</title>
 <style>
 :root{
-/* Huelle. Klassisch sind genau die alten Farben. */
 --text:#efe6d2;--bg-1:#1d4b3e;--bg-2:#123329;--bg-3:#0a211b;
 --gold-hell:#f1dca8;--gold:#e8cd8e;--leiste:#0b241d;
 --panel:#0f2b23;--kopf:#1e5645;--kopf-2:#144238;--hover:#184536;
@@ -15,6 +14,7 @@
 --hell:#f4e6c2;--muted:#a9c3b6;--regeln:#d8d2bf;--meldung-text:#d8edd8;
 --rand:#d9bc7c;--rand-1:#d9bc7c66;--rand-2:#d9bc7c44;--rand-3:#d9bc7c33;--rand-4:#d9bc7c22;
 --schatten:#00000055;--schatten-tief:#00000088;
+--gold-2:#c9a95f;--probe-1:#4fb3a0;--probe-2:#6f9fd8;--probe-3:#f1dca8;
 }
 html[data-stil="maedchen"]{
 --text:#3a0f24;--bg-1:#ffe0ef;--bg-2:#f7a6d4;--bg-3:#eb7bc0;
@@ -24,6 +24,7 @@ html[data-stil="maedchen"]{
 --hell:#8f2450;--muted:#7a2b52;--regeln:#5b2340;--meldung-text:#5b2340;
 --rand:#ef7aa8;--rand-1:#ef7aa866;--rand-2:#ef7aa844;--rand-3:#ef7aa833;--rand-4:#ef7aa822;
 --schatten:#8f245033;--schatten-tief:#8f245055;
+--probe-1:#fff6fa;--probe-2:#ffb3d4;--probe-3:#ff8fb8;
 }
 html[data-stil="buben"]{
 --text:#e6e9ec;--bg-1:#1c2a3d;--bg-2:#0c1219;--bg-3:#04070b;
@@ -33,129 +34,379 @@ html[data-stil="buben"]{
 --hell:var(--gold);--muted:#adb4bc;--regeln:#c2c8cf;--meldung-text:#c9d4dc;
 --rand:#e0242f;--rand-1:#e0242f66;--rand-2:#e0242f44;--rand-3:#e0242f33;--rand-4:#e0242f22;
 --schatten:#00000088;--schatten-tief:#000000cc;
+--probe-1:#1b2b36;--probe-2:#4de0ff;--probe-3:#c8ff3d;
 }
-
 *{box-sizing:border-box}
 [hidden]{display:none !important}
-body{margin:0;padding:6px 6px 18px;
- background:radial-gradient(circle 900px at 50% -6%,var(--bg-1) 0%,var(--bg-2) 46%,var(--bg-3) 100%) fixed;
- color:var(--text);font:15px var(--tg-schrift);
- -webkit-tap-highlight-color:transparent;user-select:none;overflow-x:hidden}
-main{max-width:760px;margin:auto}
+html,body{height:100%;margin:0}
+body{overflow:hidden;background:radial-gradient(circle 900px at 50% -6%,var(--bg-1) 0%,var(--bg-2) 46%,var(--bg-3) 100%) fixed;
+ color:var(--text);font:15px var(--tg-schrift);-webkit-tap-highlight-color:transparent;user-select:none;touch-action:none}
+button{font:inherit}
+#app{position:relative;height:100dvh;max-width:1000px;margin:auto;display:flex;flex-direction:column;
+ border:1px solid var(--rand-1);overflow:hidden;background:var(--panel);box-shadow:0 10px 34px var(--schatten-tief)}
+#app:fullscreen{max-width:none;width:100vw;height:100vh;border:0;border-radius:0}
+#app.ist-vollbild{max-width:none;width:100vw;height:100vh;border:0;border-radius:0}
+body.vollbild-an #app{max-width:none;width:100vw;height:100vh;border:0;border-radius:0}
 
-.fenster{border:1px solid var(--rand-1);border-radius:8px;overflow:hidden;background:var(--panel);
- box-shadow:0 6px 18px var(--schatten)}
-.titelleiste{display:flex;align-items:center;justify-content:space-between;gap:8px;
- padding:7px 10px;background:linear-gradient(var(--kopf),var(--kopf-2));border-bottom:1px solid var(--rand-2)}
-.titelleiste .titel{color:var(--hell);font-size:14px;letter-spacing:.06em}
-.titelleiste .kreuz{color:var(--gold);border:1px solid var(--rand-1);border-radius:4px;
- width:22px;height:20px;line-height:17px;text-align:center;font-size:12px;background:var(--leiste)}
+.titelleiste{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 10px;
+ background:linear-gradient(var(--kopf),var(--kopf-2));border-bottom:1px solid var(--rand-2)}
+.titelleiste .titel{color:var(--hell);font-size:14px;letter-spacing:.12em;white-space:nowrap}
+.titelleiste .aktionen{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+.titelleiste button{font-size:12px;line-height:1.2;padding:7px 10px;border-radius:6px;cursor:pointer;
+ border:1px solid var(--rand-1);background:var(--panel);color:var(--gold);white-space:nowrap}
+.titelleiste button:hover{background:var(--hover)}
+.titelleiste button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#btnVollbild .vb-symbol{font-size:14px;margin-right:4px}
+#btnPause{display:none}
+#app.spielt #btnPause{display:inline-block}
 
-.menueleiste{display:flex;gap:6px;flex-wrap:wrap;padding:7px 8px;background:var(--leiste);
- border-bottom:1px solid var(--rand-3)}
-.menueleiste button{font-family:inherit;font-size:13px;padding:7px 10px;border-radius:6px;
- border:1px solid var(--rand-1);background:var(--panel);color:var(--gold);cursor:pointer}
-.menueleiste button:hover{background:var(--hover)}
-
-.statuszeile{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;
+.statuszeile{flex:0 0 auto;display:none;gap:10px;flex-wrap:wrap;justify-content:space-between;
  padding:6px 10px;font-size:13px;color:var(--muted);background:var(--leiste);border-bottom:1px solid var(--rand-4)}
+#app.spielt .statuszeile{display:flex}
 .statuszeile b{color:var(--gold);font-weight:normal}
 
-.buehne{position:relative;padding:8px;display:flex;justify-content:center;background:var(--buehne)}
-canvas{display:block;width:100%;max-width:400px;height:auto;border-radius:8px;touch-action:none;
- box-shadow:inset 0 0 40px var(--schatten-tief)}
+.buehne{display:none;flex:1 1 auto;min-height:0;position:relative;align-items:center;justify-content:center;
+ padding:6px;background:var(--buehne);overflow:hidden}
+#app.spielt .buehne{display:flex}
+#feld{display:block;width:auto;height:auto;border-radius:8px;touch-action:none;background:#08120f;
+ box-shadow:inset 0 0 40px var(--schatten-tief),0 0 0 1px var(--rand-3)}
+#app.spielt #feld{cursor:pointer}
 
-.meldung{position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;
- background:var(--schleier);border-radius:8px;padding:14px;text-align:center}
-.meldung .kasten{background:var(--panel);border:1px solid var(--rand);border-radius:10px;padding:16px 18px;max-width:320px}
+.meldung{position:absolute;inset:6px;display:flex;align-items:center;justify-content:center;
+ background:var(--schleier);border-radius:8px;padding:14px;text-align:center;z-index:5}
+.meldung .kasten{background:var(--panel);border:1px solid var(--rand);border-radius:10px;padding:16px 18px;
+ max-width:360px;box-shadow:0 10px 28px var(--schatten-tief)}
 .meldung h2{margin:0 0 6px;color:var(--gold-hell);font-weight:normal;letter-spacing:.14em;font-size:19px}
 .meldung p{margin:0 0 12px;color:var(--meldung-text);font-size:14px;line-height:1.5}
-.meldung button{font-family:inherit;font-size:15px;padding:10px 16px;border-radius:7px;cursor:pointer;
+.meldung-knoepfe{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.meldung button{font-family:inherit;font-size:14px;padding:10px 15px;border-radius:7px;cursor:pointer;
  border:1px solid var(--rand);background:var(--gold);color:var(--leiste);font-weight:bold}
+.meldung button.zweit{background:transparent;color:var(--hell);font-weight:normal}
+.meldung button:hover{filter:brightness(1.06)}
 
-.fuss{padding:6px 10px;font-size:13px;color:var(--muted);min-height:28px}
+#start{display:none;flex:1 1 auto;min-height:0;position:relative;overflow:hidden;
+ grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(10px,2vw,24px);
+ padding:clamp(12px,2.4vh,24px) clamp(14px,3vw,30px);
+ background:radial-gradient(120% 90% at 50% -20%,var(--bg-1) 0%,var(--bg-2) 58%,var(--bg-3) 100%)}
+#app.zeigt-start #start{display:grid}
+#start::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.3;
+ background:repeating-linear-gradient(0deg,#ffffff08 0 1px,#00000000 1px 4px)}
+#start>*{position:relative}
+.start-text{display:flex;flex-direction:column;justify-content:center;gap:clamp(7px,1.4vh,13px);min-width:0}
+.start-marke{margin:0;color:var(--muted);font-size:10px;letter-spacing:.28em;text-transform:uppercase}
+.start-titel{margin:0;color:var(--gold-hell);font-size:clamp(35px,7.2vh,68px);line-height:.96;
+ letter-spacing:.04em;text-shadow:0 2px 0 var(--schatten-tief),0 0 24px var(--gold-2)}
+.start-unter{margin:0;color:var(--gold);font-size:clamp(12px,1.7vh,15px);letter-spacing:.04em}
+.start-intro{margin:0;color:var(--text);font-size:clamp(12px,1.7vh,15px);line-height:1.45;max-width:43ch}
+.start-infos{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.start-infos li{display:flex;flex-direction:column;gap:1px;padding:5px 8px;border-radius:6px;
+ background:var(--panel);border:1px solid var(--rand-3)}
+.start-infos .wert{color:var(--hell);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.start-infos .was{color:var(--muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+#startKnopf{align-self:flex-start;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+ color:var(--leiste);background:linear-gradient(180deg,var(--gold-hell),var(--gold));border:1px solid var(--gold-hell);
+ border-radius:10px;padding:13px 24px;font-size:clamp(14px,1.9vh,17px);cursor:pointer;
+ box-shadow:0 4px 0 var(--schatten-tief),0 0 22px var(--rand-3)}
+#startKnopf:hover{filter:brightness(1.06)}
+#startKnopf:active{transform:translateY(2px);box-shadow:0 2px 0 var(--schatten-tief)}
+.start-hilfe{margin:0;color:var(--muted);font-size:11px;line-height:1.4}
+.start-seite{display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:0;min-width:0}
+.start-buehne{display:flex;justify-content:center;align-items:center;min-height:0;flex:1 1 auto;max-height:42vh}
+#vorschau{display:block;width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:2/3;
+ border-radius:10px;box-shadow:0 12px 30px var(--schatten-tief),0 0 0 1px var(--rand-2)}
+#stilBlock{padding:8px 9px;border-radius:8px;background:color-mix(in srgb,var(--panel) 88%,transparent);
+ border:1px solid var(--rand-3);flex:0 0 auto}
+#stilBlock h2{margin:0 0 6px;color:var(--muted);font-size:10px;font-weight:normal;letter-spacing:.2em;text-transform:uppercase}
+#stilKnoepfe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.stil-knopf{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:5px 5px 6px;border-radius:6px;
+ border:1px solid var(--rand-2);background:var(--panel);color:var(--muted);font-size:11px;cursor:pointer;text-align:left}
+.stil-knopf:hover{border-color:var(--rand);color:var(--hell)}
+.stil-knopf.aktiv{border-color:var(--gold);color:var(--hell);background:var(--hover)}
+.stil-knopf .probe{display:block;height:13px;border-radius:4px;border:1px solid #00000033;
+ background:linear-gradient(90deg,var(--probe-1),var(--probe-2) 58%,var(--probe-3))}
+.stil-knopf[data-wert="normal"] .probe{background:linear-gradient(135deg,#4fb3a0,#6f9fd8 58%,#f1dca8)}
+.stil-knopf[data-wert="maedchen"] .probe{background:linear-gradient(135deg,#fff6fa,#ffb3d4 58%,#ff8fb8)}
+.stil-knopf[data-wert="buben"] .probe{background:linear-gradient(135deg,#1b2b36,#4de0ff 58%,#c8ff3d)}
+.stil-knopf .name{font-size:11.5px;line-height:1.15}
+#modusBlock{padding:8px 9px;border-radius:8px;background:color-mix(in srgb,var(--panel) 88%,transparent);
+ border:1px solid var(--rand-3);flex:0 0 auto}
+#modusBlock h2{margin:0 0 6px;color:var(--muted);font-size:10px;font-weight:normal;letter-spacing:.2em;text-transform:uppercase}
+#modusKnoepfe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.modus-knopf{align-items:center;justify-content:center;text-align:center;padding:8px 5px;font-size:12px}
+#botBlock{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+#botBlock .zeile{display:flex;align-items:center;gap:6px;justify-content:space-between;font-size:11px;color:var(--muted)}
+#botBlock .zeile>div{display:flex;gap:4px}
+.klein-knopf{font-size:11px;padding:4px 7px;border-radius:5px;border:1px solid var(--rand-2);
+ background:var(--panel);color:var(--muted);cursor:pointer}
+.klein-knopf.aktiv{border-color:var(--gold);color:var(--hell);background:var(--hover)}
+.modus-hinweis{margin:5px 0 0;font-size:10.5px;line-height:1.3;color:var(--muted)}
+#rennen{flex:0 0 auto;display:none;align-items:center;gap:6px;flex-wrap:wrap;
+ padding:4px 10px;font-size:12px;color:var(--muted);background:var(--leiste);border-bottom:1px solid var(--rand-4)}
+#app.spielt #rennen{display:flex}
+#rennen .rennen-titel{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+#rennen .rennen-punkt{padding:2px 7px;border-radius:999px;border:1px solid var(--rand-3);background:var(--panel);color:var(--hell)}
+#rennen .rennen-punkt b{font-weight:normal;color:var(--gold);margin-right:4px}
+#rennen .rennen-punkt.tot{opacity:.55}
+#tasten{display:none;position:absolute;left:8px;right:8px;bottom:10px;justify-content:space-between;
+ pointer-events:none;z-index:4}
+#tasten button{pointer-events:auto;width:62px;height:62px;border-radius:50%;font-size:24px;line-height:1;
+ border:1px solid var(--rand);background:color-mix(in srgb,var(--panel) 78%,transparent);color:var(--gold);
+ touch-action:none;cursor:pointer;opacity:.82}
+#tasten button:active{background:var(--gold);color:var(--leiste)}
+@media (pointer:coarse){ #app.spielt #tasten{display:flex} }
+@media(max-width:760px){ #tasten button{width:56px;height:56px;font-size:22px} }
 
-#regeln{margin-top:12px;padding:0 10px 10px}
-#regeln summary{cursor:pointer;color:var(--gold);font-size:14px;padding:6px 0}
-#regeln ol{margin:0;padding-left:18px;line-height:1.55;font-size:13px;color:var(--regeln)}
-#regeln li{margin-bottom:5px}
-#regeln b{color:var(--gold-hell);font-weight:normal}
-.klein{color:var(--muted);font-size:13px}
-a{color:var(--gold)}
-.mitte{text-align:center}
+.fuss{flex:0 0 auto;display:flex;align-items:center;gap:10px;justify-content:space-between;min-height:32px;
+ padding:5px 10px;background:var(--leiste);border-top:1px solid var(--rand-4);font-size:12px;color:var(--muted)}
+#hinweis{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#btnRegeln{flex:0 0 auto;font-size:12px;padding:5px 9px;border-radius:5px;border:1px solid var(--rand-2);
+ background:var(--panel);color:var(--gold);cursor:pointer}
+#btnRegeln:hover{background:var(--hover)}
+
+#regelnBlatt{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:14px;
+ background:#04100ccc;backdrop-filter:blur(3px)}
+#regelnBlatt .kasten{max-width:560px;max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--rand);
+ border-radius:12px;padding:16px 18px;box-shadow:0 16px 40px var(--schatten-tief)}
+#regelnBlatt h2{margin:0 0 8px;color:var(--gold-hell);font-weight:normal;letter-spacing:.14em;font-size:20px}
+#regelnBlatt ol{margin:0 0 12px;padding-left:20px;line-height:1.55;font-size:13px;color:var(--regeln)}
+#regelnBlatt li{margin-bottom:5px}
+#regelnBlatt b{color:var(--gold-hell);font-weight:normal}
+#regelnBlatt .schliessen{display:block;margin-left:auto;font-size:14px;padding:9px 16px;border-radius:7px;cursor:pointer;
+ border:1px solid var(--rand);background:var(--gold);color:var(--leiste);font-weight:bold}
+#regelnBlatt .fussnote{margin:0 0 10px;color:var(--muted);font-size:12px}
+
+@media(max-width:760px){
+ #app{max-width:none;border:0;border-radius:0}
+ #modusKnoepfe button{font-size:11.5px;padding:6px 4px}
+ .titelleiste{min-height:42px;padding:5px 8px}
+ .titelleiste .titel{font-size:12px;letter-spacing:.08em}
+ .titelleiste button{font-size:11px;padding:6px 8px}
+ .statuszeile{font-size:12px;padding:5px 8px;gap:5px}
+ #start{grid-template-columns:1fr;gap:6px;padding:10px 12px}
+ .start-text{gap:5px;justify-content:flex-start}
+ .start-titel{font-size:clamp(31px,9vw,46px)}
+ .start-unter{font-size:11px}
+ .start-intro{font-size:12px;line-height:1.35}
+ .start-infos{gap:4px}
+ .start-infos li{padding:4px 6px}
+ .start-infos .wert{font-size:14px}
+ #start{align-content:start}
+ .start-seite{justify-content:flex-start}
+ .start-buehne{max-height:21vh;flex:0 0 auto}
+ #vorschau{max-height:21vh}
+ #startKnopf{padding:11px 20px;font-size:15px}
+ .start-hilfe{font-size:10px}
+ .fuss{min-height:30px;font-size:11px;padding:4px 8px}
+ #btnRegeln{font-size:11px;padding:4px 8px}
+}
+@media(max-height:650px){
+ .start-buehne{display:none}
+ #start{padding-top:8px;padding-bottom:8px}
+ .start-titel{font-size:clamp(27px,7vh,40px)}
+ .start-intro{font-size:12px;line-height:1.3}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #start{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:8px 14px}
+ .start-buehne{display:none}
+ .start-text{gap:4px}
+ .start-titel{font-size:clamp(28px,8vh,44px)}
+ .start-intro{font-size:11px;line-height:1.3}
+ .start-infos{display:none}
+ .start-hilfe{display:none}
+ #startKnopf{padding:9px 18px;font-size:14px}
+ #stilBlock{padding:6px}
+ .fuss{min-height:28px}
+}
+@media(prefers-reduced-motion:reduce){
+ *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
 </style>
 <script src="../stil.js"></script>
 <link rel="stylesheet" href="../schrift.css">
 </head>
 <body>
-<main class="fenster">
+<main id="app" class="zeigt-start">
+ <header class="titelleiste">
+  <span class="titel">DOODLE JUMP</span>
+  <div class="aktionen">
+   <button id="btnPause" type="button" title="Pause (P)">Pause</button>
+   <button id="btnVollbild" type="button" class="arcade-vollbild"><span class="vb-symbol" aria-hidden="true">⛶</span><span class="vb-text">Vollbild</span></button>
+   <button id="btnStart" type="button" title="Zurück zur Startseite">Startseite</button>
+   <button id="btnZurueck" type="button" title="Spiel schließen und zurück zum Connector">Zurück</button>
+  </div>
+ </header>
 
- <div class="menueleiste">
-  <button id="btnNeu">Neues Spiel</button>
- </div>
-
- <div class="statuszeile">
+ <div class="statuszeile" id="status">
   <span>Punkte <b id="punkte">0</b></span>
   <span>Höhe <b id="hoehe">0 m</b></span>
+  <span>Stufe <b id="stufe">1</b></span>
   <span>Rekord <b id="rekord">0</b></span>
  </div>
+ <div id="rennen" hidden aria-live="polite"></div>
 
- <div class="buehne">
-  <canvas id="feld" width="400" height="600"></canvas>
-  <div class="meldung" id="meldung">
+ <div class="buehne" id="buehne">
+  <canvas id="feld" width="400" height="600" aria-label="Doodle Jump Spielfeld"></canvas>
+  <div id="tasten" aria-hidden="true">
+   <button type="button" data-richtung="-1" aria-label="nach links">◀</button>
+   <button type="button" data-richtung="1" aria-label="nach rechts">▶</button>
+  </div>
+  <div class="meldung" id="meldung" hidden>
    <div class="kasten">
-    <h2 id="meldungTitel">DOODLE JUMP</h2>
-    <p id="meldungText">Hüpfe von Plattform zu Plattform, so hoch du kommst. Finger links oder rechts aufs Feld halten.</p>
-    <button id="meldungKnopf">Starten</button>
+    <h2 id="meldungTitel">Pause</h2>
+    <p id="meldungText"></p>
+    <div class="meldung-knoepfe">
+     <button id="meldungKnopf" type="button">Weiter</button>
+     <button id="meldungKnopf2" type="button" class="zweit">Neu starten</button>
+    </div>
    </div>
   </div>
  </div>
 
- <div class="fuss">
-  <span id="hinweis">Finger aufs Feld halten: links oder rechts steuern.</span>
- </div>
+ <section id="start" aria-labelledby="startTitel">
+  <div class="start-text">
+   <p class="start-marke" id="startMarke">TrashyGecko · Arcade · Einzelspieler</p>
+   <h1 class="start-titel" id="startTitel">Doodle Jump</h1>
+   <p class="start-unter">Springen. Steuern. Höher kommen.</p>
+   <p class="start-intro" id="startIntro">Der kleine Springer hüpft von Plattform zu Plattform. Du steuerst nur nach links und rechts – federe auf Wolken, weiche Monstern aus und sammle Federn, Propeller und Schilde.</p>
+   <ul class="start-infos">
+    <li><span class="wert" id="startRekord">0</span><span class="was">Rekord</span></li>
+    <li><span class="wert">← →</span><span class="was">Tastatur</span></li>
+    <li><span class="wert">Tippen</span><span class="was">Touch</span></li>
+   </ul>
+   <button id="startKnopf" type="button">Spiel starten</button>
+   <p class="start-hilfe">Pfeiltasten oder A/D · am Handy links/rechts aufs Feld · P pausiert</p>
+  </div>
+  <div class="start-seite">
+   <div class="start-buehne"><canvas id="vorschau" width="400" height="600" aria-hidden="true"></canvas></div>
+   <div id="modusBlock">
+    <h2>Spielmodus</h2>
+    <div id="modusKnoepfe" role="group" aria-label="Spielmodus">
+     <button type="button" class="stil-knopf modus-knopf aktiv" data-modus="solo" aria-pressed="true"><span class="name">Einzelspieler</span></button>
+     <button type="button" class="stil-knopf modus-knopf" data-modus="bot" aria-pressed="false"><span class="name">Gegen Bots</span></button>
+    </div>
+    <div id="botBlock" hidden>
+     <div class="zeile"><span>Bots</span><div id="botKnoepfe" role="group" aria-label="Anzahl Bots">
+      <button type="button" class="klein-knopf" data-bots="1">1</button>
+      <button type="button" class="klein-knopf aktiv" data-bots="2">2</button>
+      <button type="button" class="klein-knopf" data-bots="3">3</button>
+     </div></div>
+     <div class="zeile"><span>Stufe</span><div id="stufeKnoepfe" role="group" aria-label="Bot-Stufe">
+      <button type="button" class="klein-knopf" data-stufe="leicht">Leicht</button>
+      <button type="button" class="klein-knopf aktiv" data-stufe="normal">Normal</button>
+      <button type="button" class="klein-knopf" data-stufe="schwer">Schwer</button>
+     </div></div>
+    </div>
+    <p class="modus-hinweis" id="modusHinweis">Einzelspieler: nur du und die Plattformen.</p>
+   </div>
+   <div id="stilBlock">
+    <h2>Grafikstil</h2>
+    <div id="stilKnoepfe" role="group" aria-label="Grafikstil">
+     <button type="button" class="stil-knopf" data-wert="normal"><span class="probe"></span><span class="name">Normal</span></button>
+     <button type="button" class="stil-knopf" data-wert="maedchen"><span class="probe"></span><span class="name">Mädchen</span></button>
+     <button type="button" class="stil-knopf" data-wert="buben"><span class="probe"></span><span class="name">Buben</span></button>
+    </div>
+   </div>
+  </div>
+ </section>
 
- <details id="regeln">
-  <summary>Regeln</summary>
-  <ol>
-   <li><b>Ziel:</b> So hoch wie möglich hüpfen. Der Springer springt von selbst – du steuerst nur nach links und rechts.</li>
-   <li><b>Steuern:</b> Finger aufs Feld halten und nach links oder rechts ziehen, am PC die Pfeiltasten oder A und D. Am Rand geht es auf der anderen Seite weiter.</li>
-   <li><b>Plattformen:</b> Wolkig und fest halten, blaue wandern seitwärts, braune brechen nach einem Sprung weg, goldene schleudern dich besonders hoch.</li>
-   <li><b>Monster:</b> Erst ab 150 m. Von oben auf den Kopf springen bringt Punkte und einen Absprung. Seitlich berühren kostet ein Leben – mit Schild nur das Schild.</li>
-   <li><b>Extras:</b> Feder (rosa Spule/rote Spule) schleudert hoch, Propeller trägt ein Stück, das Schild fängt einen Treffer ab.</li>
-   <li><b>Punkte:</b> Jeder Meter Höhe zählt, ein Monster 75; die Bestmarke merkt sich der Browser.</li>
-  </ol>
-  <p class="klein mitte"><a href="../spiele.html">Zurück zur Spieleübersicht</a></p>
- </details>
+ <div class="fuss">
+  <span id="hinweis">Wähle einen Stil und starte deinen Anlauf.</span>
+  <button id="btnRegeln" type="button" aria-haspopup="dialog">Regeln</button>
+ </div>
 </main>
 
+<div id="regelnBlatt" role="dialog" aria-modal="true" aria-labelledby="regelnTitel" hidden>
+ <div class="kasten">
+  <h2 id="regelnTitel">So geht Doodle Jump</h2>
+  <ol>
+   <li><b>Ziel:</b> So hoch wie möglich hüpfen. Der Springer springt von selbst – du steuerst nur nach links und rechts.</li>
+   <li><b>Steuern:</b> Am PC mit Pfeiltasten oder A/D, am Handy mit dem Finger links oder rechts auf dem Feld. Am Rand geht es auf der anderen Seite weiter.</li>
+   <li><b>Plattformen:</b> Wolken und feste Platten halten, blaue wandern seitwärts, braune brechen nach einem Sprung weg, goldene schleudern dich besonders hoch.</li>
+   <li><b>Monster:</b> Von oben auf den Kopf springen bringt Punkte und einen Absprung. Seitlich berühren kostet ein Leben – mit Schild nur das Schild.</li>
+   <li><b>Extras:</b> Feder schleudert hoch, Propeller trägt ein Stück, das Schild fängt einen Treffer ab.</li>
+   <li><b>Punkte:</b> Jeder Meter Höhe zählt, ein Monster 75; die Bestmarke merkt sich der Browser.</li>
+  </ol>
+  <p class="fussnote">Pause: P oder Escape · Vollbild: Knopf oben rechts · Neustart ohne Neuladen.</p>
+  <button class="schliessen" id="regelnSchliessen" type="button">Schließen</button>
+ </div>
+</div>
+
+<script src="../spiel-start.js"></script>
 <script>
 (() => {
+"use strict";
+
 const canvas=document.getElementById("feld");
 const ctx=canvas.getContext("2d");
+const vorschau=document.getElementById("vorschau");
+const vctx=vorschau.getContext("2d");
 const $=id=>document.getElementById(id);
 
 const W=400, H=600;
-canvas.width=W;
-canvas.height=H;
-
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
-/* ---------------------------------------------------------------- Welten */
+/* ------------------------------------------------------------ Stil und Welt */
 
-function stilName(){
- const s=document.documentElement.dataset.stil;
- return s==="buben"?"jungs":(s==="maedchen"?"maedchen":"klassisch");
+const STILE=["normal","maedchen","buben"];
+const STIL_TEXT={normal:"Normal",maedchen:"Mädchen",buben:"Buben"};
+
+function stilWert(w){
+ return w==="maedchen"||w==="buben"?w:"normal";
 }
-let welt=stilName();
-if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(()=>{ welt=stilName(); });
+function weltFuerStil(s){
+ return s==="maedchen"?"maedchen":(s==="buben"?"jungs":"klassisch");
+}
+function gespeicherterStil(){
+ try{
+  const s=localStorage.getItem("doodlejump-stil");
+  if(STILE.indexOf(s)>=0)return s;
+ }catch(e){}
+ return "normal";
+}
+let stil=gespeicherterStil();
+let welt=weltFuerStil(stil);
+let stilWahl=true;
+let stilExtern=false;
+
+function stilAnwenden(s,optionen){
+ const o=optionen||{};
+ stil=stilWert(s);
+ welt=weltFuerStil(stil);
+ document.documentElement.dataset.stil=stil;
+ document.documentElement.style.colorScheme=stil==="buben"?"dark":"light";
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.content={normal:"#0b241d",maedchen:"#eb7bc0",buben:"#04070b"}[stil];
+ if(o.extern){
+  stilExtern=true;
+  stilWahl=false;
+ }else if(o.wahl){
+  stilExtern=false;
+  stilWahl=true;
+  try{ localStorage.setItem("doodlejump-stil",stil); }catch(e){}
+ }
+ const block=$("stilBlock");
+ if(block)block.hidden=!stilWahl;
+ document.querySelectorAll("#stilKnoepfe .stil-knopf").forEach(b=>{
+  const an=b.dataset.wert===stil;
+  b.classList.toggle("aktiv",an);
+  b.setAttribute("aria-pressed",an?"true":"false");
+ });
+ const intro=$("startIntro");
+ if(intro){
+  intro.textContent={
+   normal:"Der kleine Springer hüpft von Plattform zu Plattform. Du steuerst nur nach links und rechts – federe auf Wolken, weiche Monstern aus und sammle Federn, Propeller und Schilde.",
+   maedchen:"Ein Marshmallow-Mädchen hüpft durch Zuckerwolken und Sonnenschein. Steuere es mit Feder und Gefühl über Macarons, Kekse und Lollis nach oben.",
+   buben:"Ein kleiner Nachtspringer kämpft sich durch Stahlplatten, Felsvorsprünge und Energieplatten. Präzise gesteuert, mit Vollgas nach oben – die Nacht gehört dir."
+  }[stil];
+ }
+ zeichneVorschau();
+}
 
 /* ------------------------------------------------------------- Spielwerte
 
-   Alles rechnet in Frames zu 60/s (f = dt*60). Darum ist das Spiel auf einem
-   120-Hz-Handy genau so schnell wie am PC. Die Sprunghoehe ist
-   SPRUNG^2/(2*GRAV) = 146 px; der weiteste Plattformabstand bleibt darunter. */
+   Alles rechnet in Schritten zu 60/s. Die Sprunghöhe ist
+   SPRUNG^2/(2*GRAV) = 146 px; der größte Plattformabstand bleibt darunter. */
 
 const GRAV=0.40;
 const SPRUNG=10.8;
@@ -166,8 +417,10 @@ const PW=84, PH=14;
 const R=14;
 const MW=24, MH=18;
 const KAMERA_ANTEIL=0.42;
+const SCHRITT=1/60;
 
-let zustand="start";
+let phase="start";           // start | laeuft | pause | ende
+let tick=0;
 let spieler={x:W/2,y:H-120,vx:0,vy:0,r:R,land:0,blinz:0,schritt:0};
 let plattformen=[];
 let monster=[];
@@ -184,6 +437,21 @@ let letzteZeit=0;
 let zielX=null;
 let links=false, rechts=false;
 let schuetteln=0;
+let rekord=0;
+let akku=0;
+let letzteFrame=0;
+let bereit=false;
+let feldMesser=null;
+let aktiverZeiger=null;
+let modus="solo";              // solo | bot | online
+let botAnzahl=2;
+let botStufe="normal";
+let bots=[];
+let online=null;
+let onlineBasis=0;
+let onlineStand=null;
+let letzteHoeheMeldung=0;
+let letzteRennenZeichnung=0;
 
 /* ---------------------------------------------------------------- Aufbau */
 
@@ -206,9 +474,7 @@ function plattformNeu(y){
  return p;
 }
 
-function neuesSpiel(){
- zustand="start";
- spieler={x:W/2,y:H-120,vx:0,vy:0,r:R,land:0,blinz:0,schritt:0};
+function startPlattformen(){
  plattformen=[];
  monster=[];
  extras=[];
@@ -216,50 +482,105 @@ function neuesSpiel(){
  kamera=0; maxHoehe=0; meter=0; punkte=0;
  schild=0; unverwundbar=0; propeller=0;
  zielX=null; links=false; rechts=false; schuetteln=0;
+ spieler={x:W/2,y:H-120,vx:0,vy:0,r:R,land:0,blinz:0,schritt:0};
 
  plattformen.push({x:W/2-PW/2,y:H-90,w:PW,h:PH,art:"gruen",vx:0,weg:false,feder:false,benutzt:false,leben:1,phase:0,bricht:0});
  let y=H-160;
- while(y>-260){
+ while(y>-280){
   const p=plattformNeu(y);
   p.feder=false;
   plattformen.push(p);
-  y-=rnd(66,98);
+  y-=rnd(64,94);
  }
+}
 
- $("meldung").hidden=false;
- $("meldungTitel").textContent=welt==="jungs"?"NACHTSPRUNG":(welt==="maedchen"?"ZUCKERHÜPFEN":"DOODLE JUMP");
- $("meldungText").textContent="Hüpfe von Plattform zu Plattform, so hoch du kommst. Finger links oder rechts aufs Feld halten.";
- $("meldungKnopf").textContent="Starten";
- $("meldungKnopf").onclick=starten;
- $("hinweis").textContent="Finger aufs Feld halten: links oder rechts steuern.";
- $("rekord").textContent=rekordLaden();
+function neuesSpiel(){
+ phase="start";
+ tick=0;
+ bots=[];
+ startPlattformen();
+ rekord=rekordLaden();
+ $("meldung").hidden=true;
+ $("rekord").textContent=rekord;
+ $("startRekord").textContent=rekord;
  zahlenZeigen();
- zeichne(performance.now());
+ zeigeStart();
 }
 
 function starten(){
- zustand="laeuft";
+ if(phase==="laeuft")return;
+ if(phase==="start"||phase==="ende"){
+  if(phase==="ende")neuesSpiel();
+  if(modus==="bot")botsStarten();
+  onlineBasis=onlineEigeneHoehe();
+  phase="laeuft";
+  tick=0;
+  letzteZeit=performance.now();
+  letzteFrame=letzteZeit;
+  akku=0;
+  spieler.vy=-SPRUNG;
+  $("meldung").hidden=true;
+  $("btnPause").textContent="Pause";
+  $("btnPause").hidden=false;
+  $("app").classList.add("spielt");
+  $("app").classList.remove("zeigt-start");
+  $("hinweis").textContent="Pfeiltasten oder A/D · am Handy links/rechts aufs Feld · P pausiert";
+  document.body.classList.add("spielt");
+  document.body.classList.remove("zeigt-start");
+  if(feldMesser)feldMesser.anstossen();
+  canvas.focus({preventScroll:true});
+ }else if(phase==="pause"){
+  fortsetzen();
+ }
+}
+
+function zeigeStart(){
+ phase="start";
+ $("app").classList.add("zeigt-start");
+ $("app").classList.remove("spielt");
+ document.body.classList.add("zeigt-start");
+ document.body.classList.remove("spielt");
  $("meldung").hidden=true;
- letzteZeit=performance.now();
- spieler.vy=-SPRUNG;
+ $("btnPause").hidden=true;
+ $("rekord").textContent=rekord;
+ $("startRekord").textContent=rekord;
+ $("hinweis").textContent=modus==="online"?"Online-Rennen über den Connector.":"Wähle Stil und Modus und starte deinen Anlauf.";
+ $("startKnopf").textContent=modus==="online"?"Rennen starten":(modus==="bot"?"Rennen starten":"Spiel starten");
+ $("startKnopf").onclick=()=>{ if(phase==="start"||phase==="ende"){ if(phase==="ende")neuesSpiel(); starten(); } };
+ $("stilBlock").hidden=!stilWahl;
+ zahlenZeigen();
+ zeichneVorschau();
 }
 
 function rekordLaden(){
- try{ return Number(localStorage.getItem("doodle-rekord")||0); }catch(e){ return 0; }
+ try{ return Number(localStorage.getItem("doodle-rekord")||0)||0; }catch(e){ return 0; }
 }
-
+function rekordMerken(wert){
+ if(wert<=rekord)return;
+ rekord=wert;
+ try{ localStorage.setItem("doodle-rekord",String(wert)); }catch(e){}
+ $("rekord").textContent=wert;
+ $("startRekord").textContent=wert;
+}
+function hoeheJetzt(){ return meter+onlineBasis; }
+function punkteJetzt(){ return punkte+onlineBasis; }
+function stufeJetzt(){
+ return 1+Math.floor(Math.max(0,hoeheJetzt())/120);
+}
 function zahlenZeigen(){
  $("punkte").textContent=punkte;
- $("hoehe").textContent=meter+" m";
+ $("hoehe").textContent=hoeheJetzt()+" m";
+ $("stufe").textContent=stufeJetzt();
 }
 
 /* ---------------------------------------------------------------- Physik */
 
 function update(dt){
- if(zustand!=="laeuft")return;
- const f=clamp(dt*60,0,2);
+ if(phase!=="laeuft")return;
+ const f=clamp(dt*60,0,1.8);
+ tick++;
 
- /* Steuerung */
+ /* Steuerung: Tastatur, Touch und Aktion laufen alle hier zusammen. */
  let richtung=0;
  if(links)richtung=-1;
  if(rechts)richtung=1;
@@ -276,13 +597,15 @@ function update(dt){
 
  /* Schwerkraft und Antrieb */
  if(propeller>0){
-  propeller-=dt;
+  propeller=Math.max(0,propeller-dt);
   spieler.vy=Math.max(spieler.vy-GRAV*2.4*f,-8.2);
  }else{
   spieler.vy+=GRAV*f;
  }
  spieler.vy=Math.min(spieler.vy,17);
+ const vorherUnten=spieler.y+spieler.r;
  spieler.y+=spieler.vy*f;
+ const unten=spieler.y+spieler.r;
 
  if(schild>0)schild=Math.max(0,schild-dt);
  if(unverwundbar>0)unverwundbar=Math.max(0,unverwundbar-dt);
@@ -291,7 +614,7 @@ function update(dt){
  if(spieler.blinz>3.4)spieler.blinz=0;
  spieler.schritt+=Math.abs(spieler.vx)*dt*0.12;
 
- /* Plattformen bewegen, zerbrechende aufloesen */
+ /* Blaue Plattformen wandern, braune brechen nach dem Absprung. */
  for(const p of plattformen){
   if(p.art==="blau"&&!p.weg){
    p.x+=p.vx*f;
@@ -303,23 +626,7 @@ function update(dt){
   }
  }
 
- /* Landen: nur beim Fallen, Kreis auf Oberkante */
- if(spieler.vy>0){
-  const unten=spieler.y+spieler.r;
-  const vorher=unten-spieler.vy*f;
-  for(const p of plattformen){
-   if(p.weg)continue;
-   /* Oberkante gekreuzt oder Scheitel steckt schon in der Plattform */
-   const kreuzt=vorher<=p.y+1.5&&unten>=p.y;
-   const steckt=unten>=p.y&&unten<=p.y+p.h+4&&spieler.y<p.y+p.h*0.6;
-   if(!kreuzt&&!steckt)continue;
-   if(spieler.x<p.x-spieler.r||spieler.x>p.x+p.w+spieler.r)continue;
-   springen(p);
-   break;
-  }
- }
-
- /* Monster */
+ /* Monster zuerst: Ein Sprung von oben darf nicht als Seitenberührung enden. */
  for(const m of monster){
   if(m.besiegt)continue;
   if(m.plattform&&!m.plattform.weg){
@@ -333,11 +640,12 @@ function update(dt){
   m.phase=(m.phase||0)+dt*4;
 
   if(monsterTreffer(m)&&unverwundbar<=0){
-   const vonOben=spieler.vy>0&&spieler.y<m.y-1;
+   const vonOben=spieler.vy>0&&vorherUnten<=m.y-MH*0.1;
    if(vonOben){
     m.besiegt=true;
     punkte+=75;
     spieler.vy=-SPRUNG*1.08;
+    spieler.y=Math.min(spieler.y,m.y-MH*0.7-spieler.r);
     staub(m.x,m.y-MH/2,"stomp");
     zahlenZeigen();
    }else if(schild>0){
@@ -351,6 +659,19 @@ function update(dt){
     ende();
     return;
    }
+  }
+ }
+
+ /* Landen: nur beim Fallen, Plattformoberkante zwischen altem und neuem Fuß. */
+ if(spieler.vy>0){
+  for(const p of plattformen){
+   if(p.weg)continue;
+   const kreuzt=vorherUnten<=p.y+3&&unten>=p.y;
+   const steht=unten>=p.y&&unten<=p.y+p.h+6&&spieler.y<p.y+p.h*0.65;
+   if(!kreuzt&&!steht)continue;
+   if(spieler.x<p.x-spieler.r*0.72||spieler.x>p.x+p.w+spieler.r*0.72)continue;
+   springen(p);
+   break;
   }
  }
 
@@ -376,18 +697,20 @@ function update(dt){
  partikel=partikel.filter(q=>q.leben>0);
  if(partikel.length>90)partikel.splice(0,partikel.length-90);
 
- /* Kamera und Punkte */
- if(spieler.y<kamera+H*KAMERA_ANTEIL)kamera=spieler.y-H*KAMERA_ANTEIL;
- const hoehe=H-120-spieler.y;
- if(hoehe>maxHoehe){
-  maxHoehe=hoehe;
+ /* Kamera folgt nur nach oben, weich und ohne Rückwärtsruckeln. */
+ const zielKamera=Math.min(kamera,spieler.y-H*KAMERA_ANTEIL);
+ if(zielKamera<kamera)kamera+=(zielKamera-kamera)*Math.min(1,dt*12);
+ const neueHoehe=Math.max(0,H-120-spieler.y);
+ if(neueHoehe>maxHoehe){
+  maxHoehe=neueHoehe;
   const m2=Math.floor(maxHoehe/10);
   if(m2>meter){ meter=m2; punkte=Math.max(punkte,meter); zahlenZeigen(); }
  }
  if(schuetteln>0)schuetteln=Math.max(0,schuetteln-dt);
 
- if(spieler.y-kamera>H+50){ ende(); return; }
+ if(spieler.y-kamera>H+55){ ende(); return; }
 
+ botsUpdate(dt);
  nachfuellen();
 }
 
@@ -442,14 +765,26 @@ function staub(x,y,art){
 function nachfuellen(){
  let obenP=null;
  for(const p of plattformen)if(!p.weg&&(!obenP||p.y<obenP.y))obenP=p;
- if(!obenP)return;
- while(obenP.y-kamera>-80){
+
+ /* Die Kette muss auch nach einem starken Feder- oder Goldsprung über dem
+    Spieler weitergehen. Früher hing sie nur am obersten vorhandenen Brett;
+    riss die Kette ab, wurden alle Bretter weggefiltert und der Spieler fiel
+    ohne jede Landemöglichkeit. Ziel ist deshalb der höhere von Bildschirm-
+    rand und Spielerposition. */
+ const zielOben=Math.min(kamera-80,spieler.y-240);
+ if(!obenP){
+  obenP=plattformNeu(zielOben+80);
+  obenP.x=clamp(spieler.x-PW/2,8,W-PW-8);
+  plattformen.push(obenP);
+ }
+ let gebaut=0;
+ while(obenP.y>zielOben&&gebaut<24){
   const abstand=rnd(64,Math.min(92,80+meter*0.03));
   const y=obenP.y-abstand;
   const p=plattformNeu(y);
-  /* seitlich erreichbar halten: je hoeher, desto enger */
   const maxDx=34+(140-abstand)*1.05;
   if(Math.abs(p.x-obenP.x)>maxDx)p.x=clamp(obenP.x+rnd(-maxDx,maxDx),8,W-PW-8);
+  plattformen.push(p);
 
   const mChance=meter<150?0:Math.min(0.12,(meter-150)/1800*0.12);
   if(Math.random()<mChance&&monster.filter(m=>!m.besiegt).length<3&&p.art==="gruen"&&!p.feder){
@@ -461,26 +796,168 @@ function nachfuellen(){
    if(art!=="schild"||meter>40)extras.push({x:p.x+p.w/2+rnd(-16,16),y:p.y-rnd(38,54),art:art,weg:false,phase:rnd(0,6.28)});
   }
   obenP=p;
+  gebaut++;
  }
  plattformen=plattformen.filter(p=>p.y-kamera<H+90&&!p.weg);
  monster=monster.filter(m=>m.y-kamera<H+120&&!m.besiegt);
  extras=extras.filter(e=>e.y-kamera<H+90&&!e.weg);
 }
 
-function ende(){
- if(zustand!=="laeuft")return;
- zustand="ende";
- if(punkte>rekordLaden()){
-  try{ localStorage.setItem("doodle-rekord",String(punkte)); }catch(e){}
-  $("rekord").textContent=punkte;
+/* ------------------------------------------------------------- Bots und Rennen
+
+   Doodle Jump ist ein Höhenrennen. Bots klettern deshalb nicht als zweite
+   Physikfigur auf demselben Feld (dort würden sie die Plattformen stören),
+   sondern als eigene Läufer: ein Tempo je Stufe und eine Endhöhe, die über
+   die Platzierung entscheidet. Das Rennen endet mit dem eigenen Sturz. */
+
+const BOT_STUFEN={
+ leicht:{name:"Leicht",tempo:[5.5,8],ziel:[50,130]},
+ normal:{name:"Normal",tempo:[9,12.5],ziel:[140,300]},
+ schwer:{name:"Schwer",tempo:[13,17],ziel:[300,520]}
+};
+const BOT_NAMEN=["Mika","Nova","Kiki"];
+
+function botsStarten(){
+ bots=[];
+ if(modus!=="bot")return;
+ const s=BOT_STUFEN[botStufe]||BOT_STUFEN.normal;
+ for(let i=0;i<botAnzahl;i++){
+  bots.push({name:BOT_NAMEN[i]||("Bot "+(i+1)),tempo:rnd(s.tempo[0],s.tempo[1]),
+   ziel:Math.round(rnd(s.ziel[0],s.ziel[1])),hoehe:0,punkte:0,tot:false,pause:rnd(0.3,1.6)});
  }
- $("meldungTitel").textContent=welt==="jungs"?"ERWISCHT":(welt==="maedchen"?"UPS!":"Vorbei");
- $("meldungText").textContent="Punkte: "+punkte+" · Höhe: "+meter+" m"+(meter<30?" · Gleich nochmal, das wird besser.":"");
- $("meldungKnopf").textContent="Nochmal";
- $("meldung").hidden=false;
- $("meldungKnopf").onclick=()=>{ neuesSpiel(); starten(); };
- $("hinweis").textContent="Nochmal tippen für einen neuen Anlauf.";
 }
+
+function botsUpdate(dt){
+ for(const b of bots){
+  if(b.tot)continue;
+  b.pause-=dt;
+  if(b.pause>0)continue;
+  b.hoehe+=b.tempo*dt;
+  b.punkte=Math.round(b.hoehe);
+  if(b.hoehe>=b.ziel){ b.hoehe=b.ziel; b.tot=true; }
+  else if(Math.random()<dt*0.035){ b.pause=rnd(0.2,0.8); }
+ }
+}
+
+function esc(t){
+ return String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function onlineEigeneHoehe(){
+ if(modus!=="online"||!onlineStand||!Array.isArray(onlineStand.spieler))return 0;
+ for(const s of onlineStand.spieler)if(s&&s.ich)return Math.max(0,Number(s.hoehe)||0);
+ return 0;
+}
+
+function gegnerListe(){
+ if(modus==="bot")return bots.map(b=>({name:b.name,hoehe:Math.floor(b.hoehe),tot:b.tot}));
+ if(modus==="online"&&onlineStand&&Array.isArray(onlineStand.spieler)){
+  return onlineStand.spieler.filter(s=>s&&!s.ich).map(s=>({name:s.name||"Spieler",hoehe:Math.max(0,Number(s.hoehe)||0),tot:!!s.fertig}));
+ }
+ return [];
+}
+
+function rennenZeigen(){
+ const el=$("rennen");
+ if(!el)return;
+ if(modus==="solo"||(phase!=="laeuft"&&phase!=="pause")){ el.hidden=true; return; }
+ const liste=gegnerListe();
+ if(!liste.length&&modus!=="online"){ el.hidden=true; return; }
+ el.hidden=false;
+ el.innerHTML='<span class="rennen-titel">'+(modus==="online"?"Online-Rennen":"Bots")+'</span>'
+  +liste.map(g=>'<span class="rennen-punkt'+(g.tot?" tot":"")+'"><b>'+esc(g.name)+'</b>'+g.hoehe+' m</span>').join("")
+  +'<span class="rennen-punkt"><b>Du</b>'+Math.floor(hoeheJetzt())+' m</span>';
+}
+
+function onlineHoeheMelden(jetzt){
+ if(modus!=="online"||!online)return;
+ if(jetzt-letzteHoeheMeldung<600)return;
+ letzteHoeheMeldung=jetzt;
+ melde("hoehe",{hoehe:Math.floor(hoeheJetzt()),punkte:Math.floor(punkteJetzt())});
+}
+
+function pausieren(){
+ if(phase!=="laeuft")return {ok:false,fehler:"spiel-laeuft-nicht"};
+ phase="pause";
+ links=false; rechts=false; zielX=null;
+ $("meldungTitel").textContent="Pause";
+ $("meldungText").textContent="Das Spiel steht. Punkte: "+punkte+" · Höhe: "+meter+" m.";
+ $("meldungKnopf").textContent="Weiterspielen";
+ $("meldungKnopf2").textContent="Neu starten";
+ $("meldungKnopf2").hidden=false;
+ $("meldung").hidden=false;
+ $("btnPause").textContent="Weiter";
+ melde("pausiert",{tick:tick});
+ return {ok:true,pausiert:true};
+}
+
+function fortsetzen(){
+ if(phase!=="pause")return {ok:false,fehler:"spiel-laeuft-nicht"};
+ phase="laeuft";
+ letzteZeit=performance.now();
+ letzteFrame=letzteZeit;
+ akku=0;
+ $("meldung").hidden=true;
+ $("btnPause").textContent="Pause";
+ melde("weiter",{tick:tick});
+ return {ok:true,pausiert:false};
+}
+
+function ende(){
+ if(phase!=="laeuft")return;
+ phase="ende";
+ const gesamtHoehe=Math.floor(hoeheJetzt());
+ const gesamtPunkte=Math.floor(punkteJetzt());
+ if(modus!=="online")rekordMerken(gesamtPunkte);
+ const detail={grund:"verloren",punkte:gesamtPunkte,hoehe:gesamtHoehe,modus:modus,
+  level:stufeJetzt(),levelAnzahl:0,tick:tick};
+ melde("ende",detail);
+ let ergebnis="";
+ if(modus==="bot"&&bots.length){
+  const bester=bots.slice().sort((a,b)=>b.hoehe-a.hoehe)[0];
+  const vorne=bots.filter(b=>Math.floor(b.hoehe)>gesamtHoehe);
+  ergebnis=vorne.length
+   ? " "+bester.name+" gewinnt mit "+Math.floor(bester.hoehe)+" m – du kamst auf "+gesamtHoehe+" m."
+   : " Du gewinnst das Rennen – bester Bot: "+bester.name+" mit "+Math.floor(bester.hoehe)+" m.";
+ }else if(modus==="online"&&onlineStand&&Array.isArray(onlineStand.spieler)){
+  const andere=onlineStand.spieler.filter(s=>s&&!s.ich);
+  const vorne=andere.filter(s=>Number(s.hoehe||0)>gesamtHoehe).sort((a,b)=>b.hoehe-a.hoehe);
+  ergebnis=vorne.length?" "+esc(vorne[0].name)+" liegt mit "+Math.floor(vorne[0].hoehe)+" m vor dir.":" Du führst mit "+gesamtHoehe+" m.";
+ }
+ $("meldungTitel").textContent=stil==="buben"?"ERWISCHT":(stil==="maedchen"?"UPS!":"Vorbei");
+ $("meldungText").textContent="Punkte: "+gesamtPunkte+" · Höhe: "+gesamtHoehe+" m · Stufe "+stufeJetzt()+"."+ergebnis+(gesamtHoehe<30?" Gleich nochmal, das wird besser.":"");
+ $("meldungKnopf").textContent="Nochmal";
+ $("meldungKnopf2").textContent="Zum Start";
+ $("meldungKnopf2").hidden=false;
+ $("meldung").hidden=false;
+ $("btnPause").hidden=true;
+ $("hinweis").textContent="Nochmal starten oder zur Startseite zurück.";
+}
+
+function zurueckZumStart(){
+ phase="start";
+ startPlattformen();
+ tick=0;
+ $("meldung").hidden=true;
+ $("btnPause").hidden=true;
+ $("app").classList.add("zeigt-start");
+ $("app").classList.remove("spielt");
+ document.body.classList.add("zeigt-start");
+ document.body.classList.remove("spielt");
+ $("rekord").textContent=rekord;
+ $("startRekord").textContent=rekord;
+ $("hinweis").textContent="Wähle einen Stil und starte deinen Anlauf.";
+ $("stilBlock").hidden=!stilWahl;
+ $("startKnopf").textContent="Spiel starten";
+ $("startKnopf").onclick=()=>{ if(phase==="start"||phase==="ende"){ if(phase==="ende")neuesSpiel(); starten(); } };
+ zeichneVorschau();
+ zahlenZeigen();
+}
+
+function melde(was,detail){
+ try{ window.dispatchEvent(new CustomEvent("doodlejump:"+was,{detail:detail||{}})); }catch(e){}
+}
+
 
 /* ---------------------------------------------------------------- Welten */
 
@@ -499,16 +976,34 @@ const WELTEN={
    }
    g.fillStyle="#d9bc7c0e";
    g.beginPath(); g.arc(320,90,54,0,Math.PI*2); g.fill();
+   /* Ein paar Kreidestriche wie auf einem Schultafel-Doodle. */
+   g.strokeStyle="#f1dca816"; g.lineWidth=1.2; g.lineCap="round";
+   for(let i=0;i<4;i++){
+    const x=34+i*103, y=((i*113+t*0.008)%(H-80))+40;
+    g.beginPath(); g.arc(x,y,10+i*2,0.2,Math.PI*1.25); g.stroke();
+    if(i===1){g.beginPath();g.moveTo(x+30,y-8);g.lineTo(x+46,y-8);g.stroke();}
+   }
   },
-  ferne(g,t){},
+  ferne(g,t){
+   /* Ferne Hügel ziehen ruhig mit der Kamera, damit die Tiefe stimmt. */
+   g.fillStyle="#123c3022";
+   g.beginPath(); g.moveTo(0,H);
+   for(let x=0;x<=W;x+=20){
+    g.lineTo(x,H-82-Math.sin((x+kamera*0.08)/72)*18);
+   }
+   g.lineTo(W,H); g.closePath(); g.fill();
+  },
   plattform(g,p,py,t){
    const farbe=p.art==="blau"?"#6f9fd8":(p.art==="braun"?"#a9773f":(p.art==="gold"?"#f1dca8":"#4fb3a0"));
+   g.fillStyle="#00000022";
+   g.beginPath(); g.roundRect(p.x+3,py+4,p.w,p.h,5); g.fill();
    const grad=g.createLinearGradient(p.x,py,p.x,py+p.h);
    grad.addColorStop(0,farbe); grad.addColorStop(1,"#0f2e25");
    g.fillStyle=grad;
    g.beginPath(); g.roundRect(p.x,py,p.w,p.h,p.art==="blau"?9:5); g.fill();
-   g.strokeStyle="#00000055"; g.lineWidth=1.5; g.stroke();
-   g.fillStyle="#ffffff22"; g.fillRect(p.x+6,py+2,p.w-12,3);
+   g.strokeStyle="#00000066"; g.lineWidth=1.5; g.stroke();
+   g.fillStyle="#ffffff30"; g.fillRect(p.x+6,py+2,p.w-12,2);
+   if(p.art==="gold"){g.strokeStyle="#fff6d4aa";g.lineWidth=1;g.beginPath();g.moveTo(p.x+8,py+p.h-3);g.lineTo(p.x+p.w-8,py+p.h-3);g.stroke();}
   },
   monster(g,m,my,t){
    g.fillStyle="#8fb3a6";
@@ -520,11 +1015,21 @@ const WELTEN={
    });
   },
   spieler(g,px,py,st,t){
+   g.fillStyle="#00000028";
+   g.beginPath(); g.ellipse(px,py+R+2,R*0.8,R*0.28,0,0,Math.PI*2); g.fill();
+   g.strokeStyle="#2f5a2a"; g.lineWidth=2; g.lineCap="round";
+   [-7,7].forEach(dx=>{
+    g.beginPath(); g.moveTo(px+dx*0.7,py-R+2); g.quadraticCurveTo(px+dx*0.9,py-R-7,px+dx*1.25,py-R-3); g.stroke();
+   });
+   g.fillStyle="#5e8f45";
+   g.beginPath(); g.ellipse(px-7,py+R-1,5,2.5,0,0,Math.PI*2); g.fill();
+   g.beginPath(); g.ellipse(px+7,py+R-1,5,2.5,0,0,Math.PI*2); g.fill();
    const gr=g.createLinearGradient(px,py-R,px,py+R);
-   gr.addColorStop(0,"#cfe6a8"); gr.addColorStop(1,"#7fae5c");
+   gr.addColorStop(0,"#d9efb5"); gr.addColorStop(1,"#7fae5c");
    g.fillStyle=gr;
    g.beginPath(); g.roundRect(px-R+1,py-R,R*2-2,R*2,8); g.fill();
    g.strokeStyle="#2f5a2a"; g.lineWidth=2; g.stroke();
+   g.fillStyle="#ffffff55"; g.beginPath(); g.ellipse(px-7,py-R+7,4,2.2,-0.5,0,Math.PI*2); g.fill();
    [-5,5].forEach(dx=>{ g.fillStyle="#0b241d"; g.beginPath(); g.arc(px+dx,py-3,2.2,0,Math.PI*2); g.fill(); });
    g.strokeStyle="#2f5a2a"; g.lineWidth=1.6;
    g.beginPath(); g.arc(px,py+4,4,0.2*Math.PI,0.8*Math.PI); g.stroke();
@@ -1004,14 +1509,118 @@ function zeichneExtra(g,e,ex,ey,t){
  g.restore();
 }
 
-/* ---------------------------------------------------------------- Schleife */
+
+/* ---------------------------------------------------------------- Zeichnen */
+
+function zeichneVorschau(){
+ if(!vorschau||!vctx)return;
+ const t=performance.now();
+ vorschau.width=W*2;
+ vorschau.height=H*2;
+ vctx.setTransform(2,0,0,2,0,0);
+ vctx.clearRect(0,0,W,H);
+ const w=WELTEN[welt]||WELTEN.klassisch;
+ const altKamera=kamera;
+ kamera=0;
+ w.himmel(vctx,t);
+ const demo=[
+  {x:48,y:508,w:PW,h:PH,art:"gruen",phase:0,feder:false},
+  {x:244,y:436,w:PW,h:PH,art:"blau",phase:0.7,feder:false},
+  {x:112,y:362,w:PW,h:PH,art:"gold",phase:1.4,feder:false},
+  {x:274,y:286,w:PW,h:PH,art:"gruen",phase:2.3,feder:true},
+  {x:58,y:210,w:PW,h:PH,art:"braun",phase:3.1,feder:false}
+ ];
+ for(const p of demo){
+  w.plattform(vctx,p,p.y,t);
+  if(p.feder)zeichneFeder(vctx,p,p.y,t);
+ }
+ w.spieler(vctx,W*0.52,H*0.72,{vy:-3,vx:0,land:0,blinz:0,schritt:0},t);
+ kamera=altKamera;
+}
+
+function zeichne(t){
+ const w=WELTEN[welt]||WELTEN.klassisch;
+ const bw=canvas.width||W, bh=canvas.height||H;
+ ctx.setTransform(bw/W,0,0,bh/H,0,0);
+ ctx.save();
+ if(schuetteln>0){
+  const s=schuetteln*10;
+  ctx.translate(rnd(-s,s),rnd(-s,s));
+ }
+
+ w.himmel(ctx,t);
+
+ for(const p of plattformen){
+  const py=p.y-kamera;
+  if(py<-60||py>H+60)continue;
+  ctx.save();
+  if(p.bricht>0){ ctx.globalAlpha=0.55+0.45*Math.abs(Math.sin(t*0.03)); ctx.translate(rnd(-1.5,1.5),0); }
+  w.plattform(ctx,p,py,t);
+  ctx.restore();
+  if(p.feder)zeichneFeder(ctx,p,py,t);
+ }
+
+ for(const e of extras){
+  const ey=e.y-kamera;
+  if(ey<-40||ey>H+40)continue;
+  zeichneExtra(ctx,e,e.x,ey,t);
+ }
+
+ for(const m of monster){
+  if(m.besiegt)continue;
+  const my=m.y-kamera;
+  if(my<-50||my>H+50)continue;
+  w.monster(ctx,m,my,t);
+ }
+
+ for(const q of partikel){
+  const a=Math.max(0,q.leben/q.max);
+  ctx.globalAlpha=a;
+  ctx.fillStyle=q.farbe;
+  ctx.beginPath(); ctx.arc(q.x,q.y-kamera,q.r*a+0.6,0,Math.PI*2); ctx.fill();
+ }
+ ctx.globalAlpha=1;
+
+ const px=spieler.x, py=spieler.y-kamera;
+ if(!(unverwundbar>0&&Math.floor(t/90)%2)){
+  if(schild>0)zeichneSchild(ctx,px,py,t);
+  w.spieler(ctx,px,py,spieler,t);
+ }
+ if(propeller>0)zeichnePropeller(ctx,px,py,t);
+
+ ctx.strokeStyle=welt==="jungs"?"rgba(224,36,47,0.45)":(welt==="maedchen"?"rgba(239,122,168,0.55)":"rgba(217,188,124,0.27)");
+ ctx.lineWidth=3;
+ ctx.strokeRect(1.5,1.5,W-3,H-3);
+ ctx.restore();
+}
 
 function schleife(zeit){
- const dt=Math.min(0.05,(zeit-letzteZeit)/1000||0.016);
- letzteZeit=zeit;
- update(dt);
+ if(!letzteFrame)letzteFrame=zeit;
+ const dt=Math.min(0.05,Math.max(0,(zeit-letzteFrame)/1000));
+ letzteFrame=zeit;
+ if(phase==="laeuft"){
+  akku=Math.min(0.12,akku+dt);
+  let n=0;
+  while(akku>=SCHRITT&&n<5){
+   update(SCHRITT);
+   akku-=SCHRITT;
+   n++;
+  }
+  onlineHoeheMelden(zeit);
+  if(zeit-letzteRennenZeichnung>400){ letzteRennenZeichnung=zeit; rennenZeigen(); }
+ }
+ ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
  zeichne(zeit);
  requestAnimationFrame(schleife);
+}
+
+/* ---------------------------------------------------------------- Feldmaß */
+
+function feldGroesse(breite,hoehe){
+ const dpr=Math.min(2,window.devicePixelRatio||1);
+ canvas.width=Math.max(1,Math.round(breite*dpr));
+ canvas.height=Math.max(1,Math.round(hoehe*dpr));
+ ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
 }
 
 /* ---------------------------------------------------------------- Eingabe */
@@ -1021,47 +1630,434 @@ function positionAusEvent(e){
  return clamp((e.clientX-r.left)/r.width*W,0,W);
 }
 
-canvas.addEventListener("pointerdown",e=>{
+function setzeZeiger(e){
+ if(phase!=="laeuft")return;
  zielX=positionAusEvent(e);
- if(zustand==="start")starten();
+ links=false; rechts=false;
+}
+
+canvas.setAttribute("tabindex","0");
+canvas.addEventListener("pointerdown",e=>{
+ if(phase!=="laeuft")return;
+ aktiverZeiger=e.pointerId;
+ if(canvas.setPointerCapture){ try{ canvas.setPointerCapture(e.pointerId); }catch(err){} }
+ setzeZeiger(e);
+ canvas.focus({preventScroll:true});
  e.preventDefault();
 });
 canvas.addEventListener("pointermove",e=>{
- if(e.buttons||e.pointerType==="touch")zielX=positionAusEvent(e);
+ if(e.pointerId!==aktiverZeiger)return;
+ setzeZeiger(e);
+ e.preventDefault();
 });
-canvas.addEventListener("pointerup",e=>{ zielX=null; e.preventDefault(); });
-canvas.addEventListener("pointercancel",()=>{ zielX=null; });
+function zeigerLos(e){
+ if(e&&e.pointerId!==aktiverZeiger)return;
+ aktiverZeiger=null;
+ zielX=null;
+}
+canvas.addEventListener("pointerup",zeigerLos);
+canvas.addEventListener("pointercancel",zeigerLos);
+canvas.addEventListener("lostpointercapture",zeigerLos);
+canvas.addEventListener("pointerleave",e=>{
+ if(e.pointerType==="mouse"&&e.buttons===0)zeigerLos(e);
+});
+
+function istBedienelement(el){
+ if(!el)return false;
+ const tag=(el.tagName||"").toLowerCase();
+ return tag==="button"||tag==="select"||tag==="input"||tag==="textarea"||tag==="a"||el.isContentEditable;
+}
 
 window.addEventListener("keydown",e=>{
- if(e.key==="ArrowLeft"||e.key==="a"||e.key==="A"){ links=true; e.preventDefault(); }
- if(e.key==="ArrowRight"||e.key==="d"||e.key==="D"){ rechts=true; e.preventDefault(); }
- if(e.key===" "){ if(zustand==="start")starten(); e.preventDefault(); }
+ const k=e.key;
+ if(k==="Escape"&&!$("regelnBlatt").hidden){ regelnZu(); e.preventDefault(); return; }
+ if(istBedienelement(document.activeElement))return;
+ if(k==="ArrowLeft"||k==="a"||k==="A"){
+  if(phase==="laeuft"){ links=true; rechts=false; zielX=null; e.preventDefault(); }
+ }else if(k==="ArrowRight"||k==="d"||k==="D"){
+  if(phase==="laeuft"){ rechts=true; links=false; zielX=null; e.preventDefault(); }
+ }else if(k==="p"||k==="P"){
+  if(e.repeat)return;
+  if(phase==="laeuft"){ pausieren(); e.preventDefault(); }
+  else if(phase==="pause"){ fortsetzen(); e.preventDefault(); }
+ }else if(k==="Escape"){
+  if(window.TGSpiel&&TGSpiel.vollbild&&TGSpiel.vollbild.ist())return;
+  if(!$("regelnBlatt").hidden){ regelnZu(); e.preventDefault(); }
+  else if(phase==="pause"){ fortsetzen(); e.preventDefault(); }
+  else if(phase==="laeuft"){ pausieren(); e.preventDefault(); }
+ }else if(k===" "||k==="Enter"){
+  if(phase==="start"&&!istBedienelement(document.activeElement)){
+   starten();
+   e.preventDefault();
+  }
+ }
 });
 window.addEventListener("keyup",e=>{
- if(e.key==="ArrowLeft"||e.key==="a"||e.key==="A")links=false;
- if(e.key==="ArrowRight"||e.key==="d"||e.key==="D")rechts=false;
+ const k=e.key;
+ if(k==="ArrowLeft"||k==="a"||k==="A")links=false;
+ if(k==="ArrowRight"||k==="d"||k==="D")rechts=false;
+});
+window.addEventListener("blur",()=>{
+ links=false; rechts=false; zielX=null; aktiverZeiger=null;
 });
 
-$("btnNeu").onclick=neuesSpiel;
+/* ---------------------------------------------------------------- Dialoge */
 
+let regelnPause=false;
+function regelnAuf(){
+ regelnPause=false;
+ if(phase==="laeuft"){ pausieren(); regelnPause=true; }
+ $("regelnBlatt").hidden=false;
+ $("regelnSchliessen").focus({preventScroll:true});
+}
+function regelnZu(){
+ $("regelnBlatt").hidden=true;
+ if(regelnPause && phase==="pause") fortsetzen();
+ regelnPause=false;
+}
+$("btnRegeln").onclick=regelnAuf;
+$("regelnSchliessen").onclick=regelnZu;
+$("regelnBlatt").addEventListener("click",e=>{
+ if(e.target===$("regelnBlatt"))regelnZu();
+});
 
+function modusAnwenden(m,optionen){
+ modus=(m==="bot"||m==="online")?m:"solo";
+ const block=$("botBlock");
+ if(block)block.hidden=modus!=="bot";
+ document.querySelectorAll("#modusKnoepfe .modus-knopf").forEach(b=>{
+  const an=b.dataset.modus===modus||(modus==="online"&&b.dataset.modus==="solo");
+  b.classList.toggle("aktiv",an);
+  b.setAttribute("aria-pressed",an?"true":"false");
+  b.disabled=modus==="online";
+ });
+ const marke=$("startMarke");
+ if(marke)marke.textContent=modus==="online"?"TrashyGecko · Arcade · Online-Rennen"
+  :(modus==="bot"?"TrashyGecko · Arcade · "+botAnzahl+" Bots · "+BOT_STUFEN[botStufe].name
+  :"TrashyGecko · Arcade · Einzelspieler");
+ const hinweis=$("modusHinweis");
+ if(hinweis)hinweis.textContent=modus==="online"
+  ? "Du spielst gegen die anderen im Raum. Deine Höhe wird laufend übertragen."
+  :(modus==="bot"?"Die Bots klettern mit. Wer am Ende höher ist, gewinnt."
+  :"Einzelspieler: nur du und die Plattformen.");
+ if($("startKnopf"))$("startKnopf").textContent=modus==="solo"?"Spiel starten":"Rennen starten";
+ if(optionen&&optionen.start&&phase==="start")zeigeStart();
+}
+function botWahlSetzen(){
+ document.querySelectorAll("#botKnoepfe .klein-knopf").forEach(b=>{
+  const an=Number(b.dataset.bots)===botAnzahl;
+  b.classList.toggle("aktiv",an); b.setAttribute("aria-pressed",an?"true":"false");
+ });
+ document.querySelectorAll("#stufeKnoepfe .klein-knopf").forEach(b=>{
+  const an=b.dataset.stufe===botStufe;
+  b.classList.toggle("aktiv",an); b.setAttribute("aria-pressed",an?"true":"false");
+ });
+ modusAnwenden(modus);
+}
+
+$("modusKnoepfe").addEventListener("click",e=>{
+ const b=e.target.closest(".modus-knopf");
+ if(!b||b.disabled||modus==="online")return;
+ modusAnwenden(b.dataset.modus,{start:false});
+});
+$("botKnoepfe").addEventListener("click",e=>{
+ const b=e.target.closest(".klein-knopf");
+ if(!b)return;
+ botAnzahl=clamp(Number(b.dataset.bots)||2,1,3);
+ botWahlSetzen();
+});
+$("stufeKnoepfe").addEventListener("click",e=>{
+ const b=e.target.closest(".klein-knopf");
+ if(!b||!BOT_STUFEN[b.dataset.stufe])return;
+ botStufe=b.dataset.stufe;
+ botWahlSetzen();
+});
+
+/* Touch-Tasten nur auf Geräten mit grobem Zeiger (CSS blendet sie sonst aus). */
+document.querySelectorAll("#tasten button").forEach(b=>{
+ const dir=Number(b.dataset.richtung);
+ const an=e=>{ if(phase!=="laeuft")return; zielX=null; links=dir<0; rechts=dir>0; e.preventDefault(); };
+ const aus=e=>{ if(dir<0)links=false; else rechts=false; e.preventDefault(); };
+ b.addEventListener("pointerdown",an);
+ b.addEventListener("pointerup",aus);
+ b.addEventListener("pointercancel",aus);
+ b.addEventListener("pointerleave",aus);
+});
+
+$("stilKnoepfe").addEventListener("click",e=>{
+ const b=e.target.closest(".stil-knopf");
+ if(!b||!stilWahl)return;
+ stilAnwenden(b.dataset.wert,{wahl:true});
+});
+$("btnPause").onclick=()=>{
+ if(phase==="laeuft")pausieren();
+ else if(phase==="pause")fortsetzen();
+};
+$("btnStart").onclick=()=>{
+ if(phase!=="start")zurueckZumStart();
+};
+$("btnZurueck").onclick=()=>{
+ if(window.tgZurueck)window.tgZurueck();
+};
+$("meldungKnopf").onclick=()=>{
+ if(phase==="pause")fortsetzen();
+ else if(phase==="ende"){ neuesSpiel(); starten(); }
+};
+$("meldungKnopf2").onclick=()=>{
+ if(phase==="pause"){ neuesSpiel(); starten(); }
+ else if(phase==="ende")zurueckZumStart();
+};
+
+/* ---------------------------------------------------------------- Schnittstelle 2.0 */
+
+const VERSION="2.0.0";
+let apiBereit=false;
+
+function copyExtras(){
+ return extras.filter(e=>!e.weg).map(e=>({x:e.x,y:e.y,type:e.art}));
+}
+function copyPlattformen(){
+ return plattformen.filter(p=>!p.weg).map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,art:p.art}));
+}
+function copyMonster(){
+ return monster.filter(m=>!m.besiegt).map(m=>({x:m.x,y:m.y,w:m.w,h:m.h}));
+}
+function richtungJetzt(){
+ if(links)return {x:-1,y:0};
+ if(rechts)return {x:1,y:0};
+ if(zielX!==null){
+  const d=zielX-spieler.x;
+  return {x:d>2?1:(d<-2?-1:0),y:0};
+ }
+ return {x:0,y:0};
+}
+function zustandApi(){
+ return {
+  laeuft:phase==="laeuft",
+  pausiert:phase==="pause",
+  startbildschirm:phase==="start",
+  phase:phase,
+  tick:tick,
+  richtung:richtungJetzt(),
+  level:stufeJetzt(),
+  levelAnzahl:0,
+  punkte:punkteJetzt(),
+  hoehe:hoeheJetzt(),
+  meter:meter,
+  modus:modus,
+  bots:botAnzahl,
+  botStufe:botStufe,
+  gegner:gegnerListe(),
+  online:online?{aktiv:true,id:online.id,name:online.name}:{aktiv:false},
+  onlineStatus:onlineStand&&onlineStand.status?onlineStand.status:"",
+  startHoehe:onlineBasis,
+  kamera:kamera,
+  extras:copyExtras(),
+  plattformen:copyPlattformen(),
+  monster:copyMonster(),
+  spieler:{x:spieler.x,y:spieler.y,vy:spieler.vy},
+  stil:stil,
+  stilWahl:stilWahl,
+  stilExtern:stilExtern,
+  beste:rekord,
+  schild:schild,
+  propeller:propeller,
+  unverwundbar:unverwundbar
+ };
+}
+function einstellungenApi(){
+ return {
+  stile:STILE.slice(),
+  stil:stil,
+  stilWahl:stilWahl,
+  modi:["solo","bot","online"],
+  modus:modus,
+  bots:botAnzahl,
+  botStufen:Object.keys(BOT_STUFEN),
+  botStufe:botStufe,
+  level:1,
+  levelAnzahl:0,
+  highscore:rekord
+ };
+}
+function fehler(code,feld){
+ const a={ok:false,fehler:code};
+ if(feld)a.feld=feld;
+ return a;
+}
+function startApi(konfiguration){
+ if(!apiBereit)return fehler("spiel-nicht-bereit");
+ // null/undefined als ganzes Argument bedeuten "keine Konfiguration"
+ // (Standard 3.2); null als Feldwert bleibt dagegen ungültig.
+ if(konfiguration===null||konfiguration===undefined){
+  if(phase==="laeuft"||phase==="pause")return fehler("spiel-laeuft");
+  if(phase==="ende")neuesSpiel();
+  starten();
+  return {ok:true,stil:stil,modus:modus,gestartet:true};
+ }
+ if(typeof konfiguration!=="object"||Array.isArray(konfiguration))return fehler("konfiguration-muss-objekt-sein");
+ const erlaubt=["stil","modus","bots","stufe","online"];
+ const keys=Object.keys(konfiguration);
+ for(const k of keys){
+  if(erlaubt.indexOf(k)<0)return fehler("unbekanntes-feld",k);
+ }
+ if(phase==="laeuft"||phase==="pause")return fehler("spiel-laeuft");
+
+ if(Object.prototype.hasOwnProperty.call(konfiguration,"stil")){
+  if(typeof konfiguration.stil!=="string")return fehler("stil-muss-text-sein","stil");
+  stilAnwenden(konfiguration.stil,{extern:true});
+ }
+ if(Object.prototype.hasOwnProperty.call(konfiguration,"bots")){
+  const n=Number(konfiguration.bots);
+  if(!(n>=1&&n<=3))return fehler("bots-muessen-1-bis-3-sein","bots");
+  botAnzahl=Math.round(n);
+ }
+ if(Object.prototype.hasOwnProperty.call(konfiguration,"stufe")){
+  if(typeof konfiguration.stufe!=="string"||!BOT_STUFEN[konfiguration.stufe])return fehler("unbekannte-stufe","stufe");
+  botStufe=konfiguration.stufe;
+ }
+ if(Object.prototype.hasOwnProperty.call(konfiguration,"online")){
+  const o=konfiguration.online;
+  if(o===null||typeof o!=="object"||Array.isArray(o))return fehler("online-muss-objekt-sein","online");
+  for(const k of Object.keys(o)){
+   if(k!=="id"&&k!=="name")return fehler("unbekanntes-feld","online."+k);
+  }
+  if(typeof o.id!=="string"||!o.id)return fehler("online-id-fehlt","online.id");
+  if(o.name!==undefined&&typeof o.name!=="string")return fehler("online-name-muss-text-sein","online.name");
+  online={id:o.id,name:o.name||"Spieler"};
+  modusAnwenden("online");
+  zeigeStart();
+  return {ok:true,stil:stil,modus:modus,gestartet:false};
+ }
+ if(Object.prototype.hasOwnProperty.call(konfiguration,"modus")||Object.prototype.hasOwnProperty.call(konfiguration,"bots")||Object.prototype.hasOwnProperty.call(konfiguration,"stufe")){
+  const m=konfiguration.modus;
+  if(m!==undefined&&typeof m!=="string")return fehler("modus-muss-text-sein","modus");
+  if(m!==undefined&&["solo","bot"].indexOf(m)<0)return fehler("unbekannter-modus","modus");
+  modusAnwenden(m||modus);
+  if(phase==="ende"){ neuesSpiel(); modusAnwenden(m||modus); }
+  return {ok:true,stil:stil,modus:modus,gestartet:false};
+ }
+ if(Object.prototype.hasOwnProperty.call(konfiguration,"stil")){
+  return {ok:true,stil:stil,modus:modus,gestartet:false};
+ }
+ if(phase==="ende")neuesSpiel();
+ starten();
+ return {ok:true,stil:stil,modus:modus,gestartet:true};
+}
+function standApi(daten){
+ if(!apiBereit)return fehler("spiel-nicht-bereit");
+ if(!daten||typeof daten!=="object"||Array.isArray(daten))return fehler("daten-muessen-objekt-sein");
+ onlineStand=daten;
+ if(daten.modus==="online"||modus==="online"){ /* Modus bleibt */ }
+ if(modus==="online"&&phase==="start")onlineBasis=onlineEigeneHoehe();
+ rennenZeigen();
+ return {ok:true};
+}
+function pauseApi(){
+ if(phase==="pause")return {ok:true,pausiert:true};
+ if(phase!=="laeuft")return fehler("spiel-laeuft-nicht");
+ return pausieren();
+}
+function resumeApi(){
+ if(phase==="laeuft")return {ok:true,pausiert:false};
+ if(phase!=="pause")return fehler("spiel-laeuft-nicht");
+ return fortsetzen();
+}
+function stopApi(){
+ if(phase!=="start")zurueckZumStart();
+ return {ok:true};
+}
+function aktionApi(name,daten){
+ if(!apiBereit)return fehler("spiel-nicht-bereit");
+ if(daten===null)return fehler("daten-muessen-objekt-sein");
+ if(daten===undefined)daten={};
+ if(typeof daten!=="object"||Array.isArray(daten))return fehler("daten-muessen-objekt-sein");
+ const keys=Object.keys(daten);
+ if(name==="richtung"){
+  for(const k of keys)if(k!=="x")return fehler("unbekanntes-feld",k);
+  if(phase!=="laeuft")return fehler("aktion-nicht-erlaubt");
+  const x=daten.x;
+  if(x!==-1&&x!==0&&x!==1)return fehler("aktion-nicht-erlaubt");
+  zielX=null; links=x<0; rechts=x>0;
+  return {ok:true,x:x};
+ }
+ if(name==="pause")return pauseApi();
+ if(name==="weiter")return resumeApi();
+ if(name==="neu"){
+  if(phase==="laeuft"){
+   neuesSpiel();
+   starten();
+   return {ok:true};
+  }
+  if(phase==="ende"||phase==="start"){
+   if(phase==="ende")neuesSpiel();
+   else startPlattformen();
+   starten();
+   return {ok:true};
+  }
+  return fehler("aktion-nicht-erlaubt");
+ }
+ if(name==="start"){
+  if(phase!=="start"&&phase!=="ende")return fehler("aktion-nicht-erlaubt");
+  if(phase==="ende")neuesSpiel();
+  starten();
+  return {ok:true};
+ }
+ if(name==="stand"){
+  return standApi(daten);
+ }
+ if(name==="regeln"){
+  regelnAuf();
+  return {ok:true};
+ }
+ return fehler("unbekannte-aktion");
+}
+
+const api=Object.freeze({
+ version:VERSION,
+ get bereit(){ return apiBereit; },
+ whenReady(){ return Promise.resolve({ok:true,version:VERSION}); },
+ start:startApi,
+ einstellungen:einstellungenApi,
+ zustand:zustandApi,
+ startbildschirm:stopApi,
+ stop:stopApi,
+ pause:pauseApi,
+ resume:resumeApi,
+ stand:standApi,
+ aktion:aktionApi
+});
+
+/* ---------------------------------------------------------------- Start */
+
+window.DoodleJump=api;
+$("btnRegeln").hidden=false;
+if(window.TGSpiel&&TGSpiel.vollbild){
+ TGSpiel.vollbild.knopf($("btnVollbild"),{textAn:"Vollbild beenden",textAus:"Vollbild"});
+}
+feldMesser=window.TGSpiel&&TGSpiel.feldPassen
+ ? TGSpiel.feldPassen(canvas,$("buehne"),{rand:12,verhaeltnis:W/H,beiGroesse:feldGroesse})
+ : null;
+if(!feldMesser){
+ feldGroesse(Math.min(400,innerWidth-24),Math.min(600,innerHeight-130));
+}
+stilAnwenden(stil,{wahl:true});
+modusAnwenden("solo");
 neuesSpiel();
+apiBereit=true;
+melde("bereit",{version:VERSION});
 requestAnimationFrame(schleife);
 
+/* stil.js setzt beim DOMContentLoaded noch einmal seinen zentralen Wert;
+   das Spiel hat aber seine eigene Wahl. Nach dem Ereignis die eigene
+   Ansicht erneut setzen, ohne die Wahl zu speichern oder zu verändern. */
+function stilNachziehen(){ stilAnwenden(stil); }
+if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",stilNachziehen);
+else setTimeout(stilNachziehen,0);
+window.addEventListener("load",stilNachziehen);
+
 })();
 </script>
-<script src="../zurueck.js" data-ziel=".titelleiste" data-vor=".kreuz"></script>
-<script>
-/* Fensterfarbe des Browsers je Ansicht */
-(function(){
- const setze=function(){
-  const m=document.querySelector('meta[name="theme-color"]');
-  if(!m||!window.TGStil||!TGStil.hole)return;
-  m.content={klassisch:"#0b241d",maedchen:"#eb7bc0",buben:"#04070b"}[TGStil.hole()]||"#0b241d";
- };
- setze();
- if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(setze);
-})();
-</script>
+<script src="../zurueck.js" data-kein-knopf="1"></script>
 </body>
 </html>

@@ -92,6 +92,7 @@ var spielApi = map[string]string{
 	"tetris":            "tetris",
 	"sechsundsechzig":   "sechsundsechzig",
 	"galgen":            "galgen",
+	"doodlejump":        "doodlejump",
 	"quizshow":          "quiz",
 	"bingo":             "bingo",
 	"wortsuche":         "wortsuche",
@@ -155,6 +156,7 @@ var spielAnzeige = map[string]string{
 	"snake":             "Snake",
 	"sechsundsechzig":   "Sechsundsechzig",
 	"galgen":            "Galgenmännchen",
+	"doodlejump":        "Doodle Jump",
 	"quizshow":          "Scherzshow",
 	"bingo":             "Bingo",
 	"wortsuche":         "Wortsuche",
@@ -196,6 +198,7 @@ var tischspiel = map[string]bool{
 	"snake":             true,
 	"sechsundsechzig":   true,
 	"galgen":            true,
+	"doodlejump":        true,
 	"quizshow":          true,
 	"bingo":             true,
 	"wortsuche":         true,
@@ -311,6 +314,10 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		}
 	case "galgen":
 		if g := r.Galgen; g != nil {
+			return g.Status, true
+		}
+	case "doodlejump":
+		if g := r.Doodle; g != nil {
 			return g.Status, true
 		}
 	case "quizshow":
