@@ -25,7 +25,11 @@ ausdrückliche Solo-Weg; `skyjo.html` zeigt ohne eigenen Platz keine fremden
 Karten mehr. Geprüft: 12 Karten je Spieler, Aufdecken, Ziehen/Abwerfen/Aufdecken,
 Zugwechsel und vollständiges Neuladen mit erneutem Öffnen.
 
-Details und Grenzen: `spiele/ONLINE-FEHLER-2026-11-28.md`.
+**Live nach dem Push `94831f6`:** `risiko-fern.js` 18007 B und `skyjo.html`
+80251 B sind md5-gleich zur lokalen Fassung; `/connector` enthält den neuen
+Skyjo-Starttext. Zwei Browser im frischen privaten Live-Raum: Skyjo je 12
+Karten, UNO nach `ready` Start und 7 Handkarten, Risiko Start `active` /
+`aufstellen`. Details und Grenzen: `spiele/ONLINE-FEHLER-2026-11-28.md`.
 
 ## 28.11.2026 · Architektur-Audit: Mensch-ärgere-dich-nicht ohne freien Browserstand
 

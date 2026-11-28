@@ -106,6 +106,31 @@ stillschweigend Platz 0.
 
 **Nicht geprüft:** eine komplette Partie bis 100 Punkte.
 
+## Live nach dem Push
+
+Push `912927d..94831f6` auf `main`; Render hatte den neuen Stand nach rund
+75 Sekunden. Abruf am 28.11.2026:
+
+| Datei | live | lokal |
+|---|---|---|
+| `risiko-fern.js` | 18007 B, md5 `a828839b…` | md5 `a828839b…` |
+| `skyjo.html` | 80251 B, md5 `8d79bed9…` | md5 `8d79bed9…` |
+| `/connector` | 338933 B, enthält den neuen Starttext | Quelle `connector-online/connector.html` |
+
+Zwei echte Browser in einem frischen privaten Live-Raum:
+
+- **Skyjo:** `create/join/start` je 200, beide Seiten **12 Karten**, `setup`,
+  gleicher Zug 0.
+- **UNO:** `create 200`, `join 200`, Gast `ready 200`, `start 200`, Hand des
+  Gastgebers **7 Karten**. Der erste Versuch mit `409 „Erst müssen alle
+  Spieler BEREIT drücken“` war korrekt: Der Gastgeber ist beim Anlegen schon
+  bereit, ein zusätzliches `ready` hätte ihn wieder abgemeldet.
+- **Risiko:** `create 200`, `join 200`, beide `ready 200`, `start 200`,
+  Status `active`, Phase `aufstellen`.
+
+**Nicht live geprüft:** komplette Partien und der Aufgeben-Dialog auf Render;
+keine fremden laufenden Partien im Hauptraum verändert.
+
 ## Schnittstelle 2.0
 
 Die Prüfung bestätigt die Trennung: Der Connector transportiert Raum, Kennung,
