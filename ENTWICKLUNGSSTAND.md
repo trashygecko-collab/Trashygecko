@@ -5347,3 +5347,84 @@ werden, was tatsächlich existiert, was fehlt und warum.
 - **Dateien:** `spiele/kartenspiele/uno/uno.html` (1571 Zeilen, 80.707 B),
   `spiele/connector/uno.go` und `spiele/connector-online/uno.go` (Punkte,
   Runden, `next`), beide `connector.html`. Keine Referenz-PNGs übernommen.
+
+## 28.11.2026 · Arkanoid: 50 eigene Level, Auswahl und Fortschritt
+
+**Auftrag:** Aus den bisherigen zehn Leveln genau 50 eigenständige,
+abwechslungsreiche Level machen, ohne Grafik, Extras, Kanonen oder die
+bewährte Mechanik zu verlieren. Dazu eine Levelauswahl mit sichtbarem
+Fortschritt, Freischaltung und lokalem Speichern; alle drei Ansichten und
+PC wie Handy; zum Schluss beide Ablagen, GitHub, Render und Pages.
+
+**Ausgangsstand:** `arkanoid.html` hatte `LEVEL_ANZAHL = 10` und zehn
+`MUSTER`-Einträge, die als vier Zeilen à zehn Steine aufgebaut wurden.
+Die Startseite schrieb „zehn Level“; eine Auswahl gab es nicht.
+Sicherung: `arbeit/sicherung/arkanoid-2026-11-28/arkanoid.html`
+(94.535 B, md5 `b920c91c835edf9f9a254394303a11e6`).
+
+**Neu:**
+
+- **50 Level als Daten:** `LEVELS` enthält 50 `{name, rows}`-Einträge.
+  Jede Zeile ist genau 10 Zeichen; erlaubt sind `0` (leer), `1` (ein
+  Treffer), `2` (zwei), `3` (drei) und `P` (Kraftstein mit garantiertem
+  Extra). 1875 `1`, 101 `2`, 41 `3`, 5 `P`; 4–7 Reihen, 23–70 Steine.
+  Alle 50 Namen und alle 50 Aufbauten sind verschieden (geprüft).
+- **Formen statt Farbvarianten:** Treppe, Pyramide, Schachbrett, Tunnel,
+  Labyrinth, Kreuz, Wabe, Pfeil, Burg, Brücke, Ring, Gitter, Bastion,
+  Festung und weitere eigenständige Muster. Spätere Level kombinieren
+  mehrfach brechende Steine und Kraftsteine; das Balltempo steigt mit dem
+  Level weiter über die vorhandenen Schwierigkeitsstufen.
+- **Levelauswahl:** Ein Knopf im Startpanel öffnet ein Raster mit allen 50
+  Feldern. Offene Level sind hell, geschaffte tragen ein ✓, gesperrte sind
+  gedimmt und nicht anklickbar; die Fußzeile nennt Name und Stand,
+  „Level n spielen“ startet die Auswahl. Schließen per ×, Escape oder
+  Klick daneben; solange das Raster offen ist, startet die Leertaste keine
+  Partie. Kein zusätzliches Menü.
+- **Fortschritt:** `localStorage`-Schlüssel `arkanoid-fortschritt` speichert
+  `{freigeschaltet, geschafft[]}`. Nach einem Sieg wird das nächste Level
+  freigeschaltet, das aktuelle als geschafft markiert und die Auswahl
+  sofort aktualisiert. Geschaffte Level bleiben erneut spielbar; ein
+  beschädigter oder fehlender Eintrag fällt auf Level 1 zurück.
+- **Kraftstein:** `P` zeichnet eine kleine Sternmarke und lässt beim
+  Zerbrechen sicher eine der vorhandenen Kapseln fallen (sonst bleibt die
+  bisherige Zufallswahrscheinlichkeit der Stufe).
+- **Schnittstelle:** `Arkanoid.levelListe()` liefert alle 50 Level mit
+  Namen, Zeilen und Steinzahl; `einstellungen()` und `zustand()` nennen
+  `levelAnzahl`, `freigeschaltet`, `geschafft` und den Levelnamen.
+  `start({level})` startet weiterhin gezielt ein Level (auch für Tests);
+  die sichtbare Auswahl lässt gesperrte Level nicht zu.
+
+**Geprüft (Chromium, lokaler Server `127.0.0.1:8814`):**
+
+- `levelListe()`: **50** Einträge; Strukturprüfung `bad: []`, Steine
+  **23–70**, Zeichen nur `1/2/3/P`; alle Zeilen 10 Zeichen; keine doppelten
+  Namen oder Aufbauten.
+- **150 Starts** (50 Level × Normal/Mädchen/Buben): alle `ok`,
+  Levelnummer, Stil und Steinzahl stimmten, kein Seiten- oder
+  Konsolenfehler.
+- **Echte Partie Level 1** (Stufe Leicht, automatisch gesteuerter
+  Schläger): nach 120 s **0 Steine**, **1.700 Punkte**, Meldung „Level 1
+  geschafft“, Fortschritt `{"freigeschaltet":2,"geschafft":[1]}` in
+  `localStorage`; Laser-Extra wurde im Lauf eingesammelt und die Kanonen
+  erschienen. Nach Neuladen: **1 von 50 geschafft**, Level 2 offen,
+  Level 3 gesperrt; „Spiel starten“ begann Level 2 mit 28 Steinen,
+  Level 1 ließ sich über die Auswahl erneut starten.
+- **Auswahl:** 50 Kacheln; auf frischem Stand 1 offen / 49 gesperrt; nach
+  Fortschritt 1 geschafft (✓), 2 offen, 3 gesperrt; Escape schließt und
+  gibt den Fokus zurück; Leertaste startet bei offenem Raster nicht.
+- **Darstellung:** Desktop 1280×900: Raster **760×512 px**, Startpanel
+  **517×441 px**, Seite ohne Überlauf; Handy 390×844: Seite genau **844 px**
+  hoch, kein Querscrollen, Raster **374×802 px** mit 5 Spalten und allen
+  50 Feldern, Spielfeld **367×398 px**. Atkinson Hyperlegible ist in
+  Startseite und Raster aktiv. Alle drei Stile im Raster und im Spiel
+  umgeschaltet; Level 50 (70 Steine, `P`) in Buben und Normal gezeichnet.
+
+**Nicht geprüft:** nicht alle 50 Level wurden von Anfang bis Ende
+durchgespielt – geprüft wurden Struktur, Startbarkeit in allen drei Stilen
+und eine vollständige Partie in Level 1; Kraftstein `P` wurde im Aufbau
+und in der Zeichnung geprüft, nicht bis zum Einsammeln der Kapsel
+nachgespielt; kein echtes Touch-Gerät, nur 390-px-Emulation.
+
+**Dateien:** `spiele/arkanoid/arkanoid.html`, beide Ablagen byte-gleich;
+**112.124 B / 2.954 Zeilen**. Sicherung des Ausgangsstands:
+`arbeit/sicherung/arkanoid-2026-11-28/arkanoid.html`.

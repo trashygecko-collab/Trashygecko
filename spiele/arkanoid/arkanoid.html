@@ -2,202 +2,403 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#0b241d">
-<title>Arkanoid</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#081f1a">
+<title>Arkanoid – TrashyGecko Arcade</title>
+<link rel="stylesheet" href="../schrift.css">
+<link rel="stylesheet" href="../spiel-start.css">
+<script src="../stil.js"></script>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none !important}
-
-/* Drei Ansichten, ein Spiel: Klassisch (Grün und Gold), Mädchen (Rosen und
-   Creme mit Herzen) und Jungs (Neon und Stahl). Die Ansicht färbt die ganze
-   Seite und das Spielfeld; umschaltbar in der Leiste darunter, die Wahl
-   bleibt gespeichert. */
-body[data-stil="klassisch"]{
- --bg1:#1d4b3e;--bg2:#123329;--bg3:#0a211b;
- --rahmen:#d9bc7c66;--rahmen-hell:#d9bc7c;--akzent:#e8cd8e;--akzent-text:#0b241d;
- --feld:#0f2b23;--feld-dunkel:#08120f;--leiste:#0b241d;
- --text:#efe6d2;--text-leise:#a9c3b6;--titel:#f4e6c2;
- --radius:8px;--radius-klein:6px;--titel-weite:.06em;
- --buehne-schatten:#00000088;--schleier:#04100ccc;--kasten-titel:#f1dca8;--gut:#e8cd8e;
+html,body{height:100%;margin:0}
+body{
+ --bg1:#081f1a;--bg2:#05130f;--bg3:#020a08;
+ --panel:#0b2720;--panel2:#12382f;--leiste:#071a15;
+ --text:#f3ecd9;--muted:#a4bcae;--hell:#fff6df;
+ --gold:#f0d18a;--gold2:#b88f43;--akzent:#5be1c2;--rot:#ff7b6c;
+ --line:#d9bc7c55;--line-hell:#f0d18a;--radius:13px;--radius-klein:8px;
+ --schatten:#000000aa;--glanz:#ffffff22;
+ color-scheme:dark;
+ font:15px/1.45 var(--tg-schrift),Verdana,sans-serif;
+ color:var(--text);
+ background:var(--bg3);
+ overflow:hidden;
+ -webkit-tap-highlight-color:transparent;
+ user-select:none;
+}
+body[data-stil="normal"]{
+ --bg1:#0b3b30;--bg2:#061a15;--bg3:#020a08;
+ --panel:#0b2821;--panel2:#123f34;--leiste:#071b16;
+ --text:#f3ecd9;--muted:#a4bcae;--hell:#fff6df;
+ --gold:#f0d18a;--gold2:#b88f43;--akzent:#5be1c2;--rot:#ff7b6c;
+ --line:#d9bc7c66;--line-hell:#f0d18a;--radius:13px;--radius-klein:8px;
+ --schatten:#000000aa;
 }
 body[data-stil="maedchen"]{
- --bg1:#f7a6d4;--bg2:#eb7bc0;--bg3:#c94f92;
- --rahmen:#f3a8c6;--rahmen-hell:#ff8fbd;--akzent:#b0286a;--akzent-text:#43182c;
- --feld:#fff8fb;--feld-dunkel:#ffeef6;--leiste:#fff3f8;
- --text:#3a0f24;--text-leise:#5b2340;--titel:#5c0f38;
- --radius:18px;--radius-klein:14px;--titel-weite:.12em;
- --buehne-schatten:#f3a8c633;--schleier:#fff4f9ee;--kasten-titel:#e2537f;--gut:#c2456f;
+ --bg1:#fff2f8;--bg2:#f8d8e7;--bg3:#eab4ce;
+ --panel:#fffafd;--panel2:#ffeaf4;--leiste:#fff4f9;
+ --text:#43162c;--muted:#7c4661;--hell:#3b1027;
+ --gold:#b8336e;--gold2:#db6798;--akzent:#6f55c8;--rot:#b3244f;
+ --line:#dd93b5;--line-hell:#b8336e;--radius:18px;--radius-klein:12px;
+ --schatten:#7a2e5022;--glanz:#ffffffaa;
+ color-scheme:light;
 }
-body[data-stil="jungs"],body[data-stil="buben"]{
- --bg1:#1c222a;--bg2:#0d1115;--bg3:#040608;
- --rahmen:#3a4650;--rahmen-hell:#e0242f;--akzent:#e0242f;--akzent-text:#101403;
- --feld:#0d1116;--feld-dunkel:#05080b;--leiste:#08090b;
- --text:#dfe7ee;--text-leise:#93a1ad;--titel:#e0242f;
- --radius:2px;--radius-klein:2px;--titel-weite:.16em;
- --buehne-schatten:#000000aa;--schleier:#060708e6;--kasten-titel:#e0242f;--gut:#b8c6d2;
+body[data-stil="buben"]{
+ --bg1:#20272e;--bg2:#090c10;--bg3:#030507;
+ --panel:#10161c;--panel2:#171f27;--leiste:#090d11;
+ --text:#e8f0f5;--muted:#92a3b1;--hell:#ffffff;
+ --gold:#ff3b47;--gold2:#9e2029;--akzent:#35d8ff;--rot:#ff3b47;
+ --line:#3b4b58;--line-hell:#ff3b47;--radius:3px;--radius-klein:2px;
+ --schatten:#000000cc;--glanz:#ffffff1a;
+ color-scheme:dark;
 }
-body{margin:0;padding:6px 6px 18px;
- background:radial-gradient(circle 900px at 50% -6%,var(--bg1) 0%,var(--bg2) 46%,var(--bg3) 100%) fixed;
- color:var(--text);font:15px var(--tg-schrift);
- -webkit-tap-highlight-color:transparent;user-select:none;overflow-x:hidden}
-main{max-width:760px;margin:auto}
+body[data-stil="maedchen"]{background:radial-gradient(circle at 50% -10%,#fff 0%,var(--bg1) 34%,var(--bg2) 66%,var(--bg3) 100%) fixed}
+body[data-stil="normal"]{background:radial-gradient(circle at 50% -12%,var(--bg1) 0%,var(--bg2) 42%,var(--bg3) 100%) fixed}
+body[data-stil="buben"]{background:radial-gradient(circle at 50% -14%,var(--bg1) 0%,var(--bg2) 46%,var(--bg3) 100%) fixed}
+button{font:inherit}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#app{height:100dvh;max-width:1180px;margin:auto;padding:clamp(6px,1.2vh,14px);display:flex;flex-direction:column;gap:7px}
 
-.fenster{border:1px solid var(--rahmen);border-radius:var(--radius);overflow:hidden;background:var(--feld);
- box-shadow:0 6px 18px #00000055}
-.titelleiste{display:flex;align-items:center;justify-content:space-between;gap:8px;
- padding:7px 10px;background:linear-gradient(var(--bg1),var(--bg2));border-bottom:1px solid var(--rahmen)}
-.titelleiste .titel{color:var(--titel);font-size:14px;letter-spacing:var(--titel-weite);text-transform:uppercase}
-.titelleiste .kreuz{color:var(--akzent);border:1px solid var(--rahmen);border-radius:var(--radius-klein);
- width:22px;height:20px;line-height:17px;text-align:center;font-size:12px;background:var(--leiste)}
+/* ---------------------------------------------------------------- Kopf */
+.kopf{display:flex;align-items:center;gap:7px 14px;flex-wrap:wrap;min-height:34px}
+.logo{display:flex;align-items:center;gap:8px;min-width:0;color:var(--gold);letter-spacing:.14em;font-size:14px;font-weight:700;white-space:nowrap}
+.logo-zeichen{display:inline-grid;place-items:center;width:26px;height:26px;border:1px solid var(--line-hell);border-radius:var(--radius-klein);background:var(--panel);box-shadow:inset 0 0 12px var(--line);font-size:12px;color:var(--akzent)}
+.logo small{display:block;color:var(--muted);font-size:8px;letter-spacing:.24em;font-weight:400;margin-top:-2px}
+.hud{display:flex;align-items:center;gap:12px;margin-left:auto;font-size:10px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.hud span{display:flex;align-items:baseline;gap:4px;white-space:nowrap}
+.hud b{font-size:14px;color:var(--hell);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.hud .leben b{color:var(--gold);letter-spacing:.08em}
+.kopf-aktionen{display:flex;align-items:center;gap:4px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.knopf{font-size:11px;line-height:1.2;padding:6px 9px;border:1px solid var(--line);border-radius:var(--radius-klein);background:var(--panel);color:var(--gold);cursor:pointer;white-space:nowrap;box-shadow:0 2px 0 var(--schatten)}
+.knopf:hover{filter:brightness(1.16);border-color:var(--line-hell)}
+.knopf:active{transform:translateY(1px);box-shadow:none}
+.knopf.aktiv{background:var(--gold);color:#12120c;border-color:var(--gold);font-weight:700}
+.knopf.feuer{background:var(--akzent);color:#061410;border-color:var(--akzent);font-weight:700}
+#btnVollbild .vb-symbol{font-size:13px;margin-right:3px}
 
-.menueleiste{display:flex;gap:6px;flex-wrap:wrap;padding:7px 8px;background:var(--leiste);
- border-bottom:1px solid var(--rahmen)}
-.menueleiste button{font-family:inherit;font-size:13px;padding:7px 10px;border-radius:var(--radius-klein);
- border:1px solid var(--rahmen);background:var(--feld);color:var(--akzent);cursor:pointer}
-.menueleiste button:hover{filter:brightness(1.15);border-color:var(--rahmen-hell)}
-.menueleiste .rechts{margin-left:auto;display:flex;gap:4px}
+/* ---------------------------------------------------------------- Start */
+.startbereich{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(300px,.92fr);gap:clamp(12px,2.8vw,34px);align-items:center;padding:clamp(4px,1vh,14px) 0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.start-hero{display:flex;flex-direction:column;justify-content:center;min-width:0;gap:7px}
+.marke{margin:0;color:var(--akzent);font-size:9px;letter-spacing:.3em;text-transform:uppercase}
+.start-titel{margin:0;font-size:clamp(48px,10.4vw,104px);line-height:.82;letter-spacing:-.04em;font-weight:800;color:var(--gold);text-shadow:0 3px 0 #00000055,0 0 42px var(--gold)33}
+.start-titel span{display:block;font-size:.27em;letter-spacing:.38em;line-height:1.9;color:var(--muted);font-weight:400;margin-left:4px}
+.unterzeile{margin:0;color:var(--text);font-size:clamp(12px,1.6vh,15px);line-height:1.4;max-width:42ch}
+.start-bild{position:relative;margin:2px 0;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--panel);box-shadow:0 10px 34px var(--schatten),inset 0 1px 0 var(--glanz)}
+#startSzene{display:block;width:100%;aspect-ratio:480/260;height:auto}
+.start-badge{position:absolute;right:8px;top:8px;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--leiste)dd;color:var(--muted);font-size:9px;letter-spacing:.14em}
+.start-badge b{color:var(--gold);font-size:12px;margin-left:4px;font-variant-numeric:tabular-nums}
+.merkmale{display:flex;flex-wrap:wrap;gap:5px;margin:0;padding:0;list-style:none}
+.merkmale li{padding:3px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:10px;letter-spacing:.03em}
+.merkmale b{color:var(--gold);font-weight:700}
+.start-panel{display:flex;flex-direction:column;gap:8px;padding:clamp(10px,1.8vh,18px);border:1px solid var(--line);border-radius:calc(var(--radius) + 3px);background:linear-gradient(160deg,var(--panel2),var(--panel));box-shadow:0 14px 38px var(--schatten),inset 0 1px 0 var(--glanz);min-width:0}
+.start-block{display:flex;flex-direction:column;gap:5px}
+.start-block h2{margin:0;font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.stil-knoepfe,.stufe-knoepfe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.stil-knopf,.stufe-knopf{cursor:pointer;padding:6px 6px 5px;border:1px solid var(--line);border-radius:var(--radius-klein);background:var(--leiste);color:var(--text);text-align:left;display:flex;flex-direction:column;gap:3px;min-width:0}
+.stil-knopf:hover,.stufe-knopf:hover{border-color:var(--line-hell);filter:brightness(1.08)}
+.stil-knopf[aria-pressed="true"],.stufe-knopf[aria-pressed="true"]{border-color:var(--gold);background:linear-gradient(180deg,var(--panel2),var(--panel));box-shadow:inset 0 0 0 1px var(--gold)55,0 0 14px var(--gold)1a}
+.stil-knopf b,.stufe-knopf b{font-size:12px;font-weight:700;white-space:nowrap}
+.stil-knopf span,.stufe-knopf span{font-size:9px;color:var(--muted);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stil-punkt{display:block;height:4px;border-radius:999px;background:linear-gradient(90deg,#f0d18a,#5be1c2)}
+.stil-knopf[data-stil="maedchen"] .stil-punkt{background:linear-gradient(90deg,#ff9ec4,#c9a8ff,#ffe3ae)}
+.stil-knopf[data-stil="buben"] .stil-punkt{background:linear-gradient(90deg,#ff3b47,#35d8ff,#a8b8c8)}
+.stufe-knopf{padding:6px 7px}
+.stufe-knopf b{color:var(--gold)}
+.stufe-text{margin:0;font-size:10px;line-height:1.35;color:var(--muted);min-height:27px}
+.steuer-raster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px;font-size:10px;color:var(--muted)}
+.steuer-raster div{display:flex;align-items:center;gap:4px;min-width:0}
+.taste{display:inline-flex;justify-content:center;align-items:center;min-width:20px;height:19px;padding:0 5px;border:1px solid var(--line);border-radius:4px;background:var(--leiste);color:var(--gold);font-size:9px;font-weight:700;line-height:1;white-space:nowrap;box-shadow:0 1px 0 var(--schatten)}
+.start-knopf{font:inherit;font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:clamp(14px,1.8vh,17px);padding:11px 18px;border:1px solid var(--line-hell);border-radius:var(--radius-klein);cursor:pointer;color:#16140b;background:linear-gradient(180deg,#fff1be,var(--gold) 48%,var(--gold2));box-shadow:0 4px 0 var(--schatten),0 0 24px var(--gold)22,inset 0 1px 0 #fff9;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:2px}
+.start-knopf:hover{filter:brightness(1.06)}
+.start-knopf:active{transform:translateY(2px);box-shadow:0 2px 0 var(--schatten)}
+body[data-stil="maedchen"] .start-knopf{color:#fff9fd}
+body[data-stil="buben"] .start-knopf{color:#fff}
+.start-fuss{margin:0;text-align:center;color:var(--muted);font-size:9px;letter-spacing:.03em}
 
-.statuszeile{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;
- padding:6px 10px;font-size:13px;color:var(--text-leise);background:var(--leiste);border-bottom:1px solid var(--rahmen)}
-.statuszeile b{color:var(--akzent);font-weight:normal}
-
-.buehne{position:relative;padding:8px;display:flex;justify-content:center;background:var(--feld-dunkel)}
-canvas{display:block;width:100%;height:auto;border-radius:var(--radius);touch-action:none;
- box-shadow:inset 0 0 40px var(--buehne-schatten)}
-
-.meldung{position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;
- background:var(--schleier);border-radius:var(--radius);padding:14px;text-align:center}
-.meldung .kasten{background:var(--feld);border:1px solid var(--rahmen-hell);border-radius:calc(var(--radius) + 2px);padding:16px 18px;max-width:320px}
-.meldung h2{margin:0 0 6px;color:var(--kasten-titel);font-weight:normal;letter-spacing:.14em;font-size:19px}
-.meldung p{margin:0 0 12px;color:var(--text);font-size:14px;line-height:1.5}
-.meldung button{font-family:inherit;font-size:15px;padding:10px 16px;border-radius:var(--radius-klein);cursor:pointer;
- border:1px solid var(--rahmen-hell);background:var(--akzent);color:var(--akzent-text);font-weight:bold}
-
-.fuss{padding:6px 10px;font-size:13px;color:var(--text-leise);min-height:28px}
-.fuss .gut{color:var(--gut)}
-
-#regeln{margin-top:12px;padding:0 10px 10px}
-#regeln summary{cursor:pointer;color:var(--akzent);font-size:14px;padding:6px 0}
-#regeln ol{margin:0;padding-left:18px;line-height:1.55;font-size:13px;color:var(--text)}
-#regeln li{margin-bottom:5px}
-#regeln b{color:var(--kasten-titel);font-weight:normal}
-.klein{color:var(--text-leise);font-size:13px}
-a{color:var(--akzent)}
-.mitte{text-align:center}
-
-@media(max-width:430px){ .menueleiste button{font-size:12px;padding:6px 8px} }
-
-/* ---- Red Reactor: Titel in Silber, Rot bleibt der LED-Akzent ------------- */
-body[data-stil="buben"] .titel,
-body[data-stil="buben"] .titelleiste .titel,
-body[data-stil="buben"] .fenster .titel,
-body[data-stil="buben"] h2,
-body[data-stil="buben"] .meldung h2,
-body[data-stil="buben"] #regeln summary {
-  color: #e6e9ec;
+/* ---------------------------------------------------------------- Levelauswahl */
+.level-auswahl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--radius-klein);background:var(--leiste);color:var(--text);cursor:pointer;text-align:left;min-width:0}
+.level-auswahl:hover{border-color:var(--line-hell);filter:brightness(1.08)}
+.level-auswahl:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.level-auswahl-nr{display:flex;align-items:baseline;gap:1px;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.level-auswahl-nr b{font-size:18px;line-height:1;letter-spacing:-.03em}
+.level-auswahl-nr small{font-size:9px;color:var(--muted)}
+.level-auswahl-text{display:flex;flex-direction:column;gap:1px;min-width:0}
+.level-auswahl-text b{font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.level-auswahl-text small{font-size:9px;line-height:1.2;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.level-auswahl-pfeil{color:var(--gold);font-size:19px;line-height:1}
+.level-schleier{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:12px;background:#020706d9;backdrop-filter:blur(4px)}
+.level-dialog{width:min(760px,96vw);max-height:min(92dvh,780px);display:flex;flex-direction:column;min-height:0;padding:14px;border:1px solid var(--line-hell);border-radius:calc(var(--radius) + 3px);background:linear-gradient(160deg,var(--panel2),var(--panel));box-shadow:0 20px 60px var(--schatten),inset 0 1px 0 var(--glanz)}
+.level-dialog-kopf{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:5px}
+.level-dialog-kopf h2{margin:1px 0 0;color:var(--gold);font-size:clamp(22px,3.2vh,30px);line-height:1;letter-spacing:.08em;text-transform:uppercase}
+.level-zu{font-size:18px;line-height:1;padding:5px 9px;min-width:32px}
+.level-stand{margin:0 0 8px;color:var(--muted);font-size:11px;line-height:1.3}
+.level-raster{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;overflow:auto;min-height:0;padding:2px 2px 8px;overscroll-behavior:contain;scrollbar-width:thin}
+.level-feld{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;min-width:0;padding:0;border:1px solid var(--line);border-radius:var(--radius-klein);background:var(--leiste);color:var(--text);cursor:pointer;font:inherit;font-variant-numeric:tabular-nums}
+.level-feld .level-nr{font-size:12px;line-height:1;font-weight:700}
+.level-feld .level-marke{position:absolute;right:3px;top:2px;font-size:9px;line-height:1;color:var(--akzent)}
+.level-feld:hover:not(:disabled){border-color:var(--line-hell);filter:brightness(1.12)}
+.level-feld:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.level-feld.offen{border-color:var(--line-hell)}
+.level-feld.geschafft{border-color:var(--akzent);background:linear-gradient(180deg,var(--panel2),var(--leiste));box-shadow:inset 0 0 0 1px var(--akzent)33}
+.level-feld.gesperrt{opacity:.36;cursor:not-allowed;filter:saturate(.5)}
+.level-feld[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)55,0 0 14px var(--gold)22}
+.level-fuss{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid var(--line);color:var(--muted);font-size:10px;line-height:1.3}
+.level-fuss #levelAuswahlText{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.level-spielen{flex:none;margin-top:0;padding:8px 13px;font-size:11px;letter-spacing:.08em}
+body[data-stil="maedchen"] .level-schleier{background:#fff6fbd9}
+body[data-stil="maedchen"] .level-dialog{box-shadow:0 20px 60px #7a2e5033,inset 0 1px 0 #fff}
+body[data-stil="buben"] .level-schleier{background:#020507e8}
+@media(max-width:600px){
+ .level-schleier{padding:7px}
+ .level-dialog{padding:10px;max-height:95dvh}
+ .level-raster{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+ .level-feld .level-nr{font-size:13px}
+ .level-fuss{font-size:9px;gap:6px}
+ .level-spielen{padding:7px 10px}
 }
-body[data-stil="buben"] .titel,
-body[data-stil="buben"] .titelleiste .titel {
-  text-shadow: none;
+@media(max-width:430px){
+ .level-auswahl{padding:5px 7px;gap:6px}
+ .level-auswahl-nr b{font-size:16px}
+ .level-auswahl-text b{font-size:11px}
+ .level-auswahl-text small{font-size:8px}
+ .level-dialog-kopf h2{font-size:21px}
+ .level-stand{font-size:10px;margin-bottom:6px}
+ .level-feld .level-nr{font-size:12px}
 }
 
-/* Red Reactor: Knopfaufschrift in Silber, Rot nur an Kante und Aktiv-Zustand */
-body[data-stil="buben"] button,
-body[data-stil="buben"] .menueleiste button,
-body[data-stil="buben"] .knopf,
-body[data-stil="buben"] select {
-  color: #e6e9ec;
+/* ---------------------------------------------------------------- Spiel */
+.spielbereich{flex:1;min-height:0;min-width:0;width:100%;display:flex;justify-content:center;align-items:stretch;overflow:hidden}
+.buehne{position:relative;flex:1;width:100%;max-width:100%;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:2px;overflow:hidden}
+.feldrahmen{position:relative;flex:none;overflow:hidden;border:1px solid var(--line-hell);border-radius:var(--radius);background:#020706;box-shadow:0 8px 34px var(--schatten),0 0 0 1px var(--line),inset 0 0 30px #000}
+#feld{display:block;width:100%;height:100%;border-radius:calc(var(--radius) - 2px);touch-action:none;cursor:crosshair;outline:none}
+body[data-stil="maedchen"] .feldrahmen{box-shadow:0 8px 34px var(--schatten),0 0 0 1px var(--line),inset 0 0 24px #fff}
+.fuss{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:24px;padding:0 2px;font-size:10px;color:var(--muted)}
+.fuss #hinweis{flex:1;min-width:180px}
+.fuss .gut{color:var(--akzent);font-variant-numeric:tabular-nums}
+#power{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.extra-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border:1px solid currentColor;border-radius:999px;font-size:9px;background:var(--panel);white-space:nowrap}
+.extra-pill b{font-size:9px;font-weight:700}
+
+/* ---------------------------------------------------------------- Meldungen */
+.meldung{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:14px;background:#020706c7;backdrop-filter:blur(3px);border-radius:inherit}
+body[data-stil="maedchen"] .meldung{background:#fff6fbd9}
+.meldung-karte{width:min(340px,96%);padding:16px 17px;border:1px solid var(--line-hell);border-radius:calc(var(--radius) + 2px);background:linear-gradient(160deg,var(--panel2),var(--panel));box-shadow:0 16px 40px var(--schatten),inset 0 1px 0 var(--glanz);text-align:center}
+.meldung h2{margin:0 0 5px;font-size:clamp(19px,3.4vh,27px);line-height:1.1;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:800}
+.meldung p{margin:0 0 10px;color:var(--text);font-size:12.5px;line-height:1.45}
+.meldung-werte{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 10px;padding:0;list-style:none}
+.meldung-werte li{padding:5px 7px;border:1px solid var(--line);border-radius:var(--radius-klein);background:var(--leiste);display:flex;flex-direction:column;gap:1px}
+.meldung-werte b{color:var(--hell);font-size:14px;font-variant-numeric:tabular-nums}
+.meldung-werte span{font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.meldung-knoepfe{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.meldung-knoepfe button{font-size:12px;padding:8px 13px;border-radius:var(--radius-klein);border:1px solid var(--line-hell);background:var(--gold);color:#16140b;font-weight:800;cursor:pointer;letter-spacing:.04em}
+.meldung-knoepfe button.zweit{background:transparent;color:var(--gold);font-weight:500;border-color:var(--line)}
+body[data-stil="maedchen"] .meldung-knoepfe button{color:#fff9fd}
+body[data-stil="buben"] .meldung-knoepfe button{color:#fff}
+
+/* ---------------------------------------------------------------- Schmale Geräte */
+@media(max-width:760px){
+ .kopf{gap:4px 8px}
+ .hud{order:3;width:100%;justify-content:space-between;gap:6px;padding-top:3px;border-top:1px solid var(--line)}
+ .hud b{font-size:13px}
+ .kopf-aktionen{margin-left:auto}
+ .knopf{font-size:10px;padding:5px 7px}
+ .startbereich{grid-template-columns:1fr;gap:8px;align-content:start;padding:2px 0 6px;overflow:hidden}
+ .start-bild{width:min(100%,270px);margin-inline:auto}
+ .start-fuss{display:none}
+ .start-panel{gap:5px}
+ .start-block{gap:3px}
+ .unterzeile{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .merkmale{flex-wrap:nowrap;overflow:hidden;justify-content:center}
+ .merkmale li:last-child{display:none}
+ .start-titel{font-size:clamp(42px,12vw,64px)}
+ .start-titel span{font-size:.24em;line-height:1.5}
+ .unterzeile{font-size:12px}
+ .start-bild{margin:0}
+ .start-panel{gap:7px;padding:10px 11px}
+ .start-knopf{padding:10px 16px}
 }
-body[data-stil="buben"] button:hover:not(:disabled),
-body[data-stil="buben"] .menueleiste button:hover,
-body[data-stil="buben"] .knopf:hover:not(:disabled) {
-  color: #ffffff;
+@media(max-width:430px){
+ .logo{font-size:12px}
+ .logo-zeichen{width:22px;height:22px;font-size:10px}
+ .logo small{font-size:7px}
+ .hud{gap:5px;font-size:9px}
+ .hud b{font-size:12px}
+ .start-titel{font-size:clamp(38px,12.4vw,54px)}
+ .unterzeile{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .start-bild{width:min(100%,240px)}
+ .merkmale{justify-content:center;gap:3px}
+ .merkmale li{font-size:9px;padding:2px 6px}
+ .start-panel{padding:8px 9px;gap:6px}
+ .stil-knopf,.stufe-knopf{padding:5px}
+ .stil-knopf b,.stufe-knopf b{font-size:11px}
+ .stil-knopf span,.stufe-knopf span{font-size:8px}
+ .steuer-raster{grid-template-columns:repeat(2,minmax(0,1fr));font-size:9px;gap:2px 4px}
+ .taste{min-width:17px;height:17px;font-size:8px;padding:0 3px}
+ .start-fuss{display:none}
 }
-body[data-stil="buben"] button.aktiv,
-body[data-stil="buben"] .menueleiste button.aktiv,
-body[data-stil="buben"] .knopf.aktiv,
-body[data-stil="buben"] button.haupt,
-body[data-stil="buben"] .aktion.haupt,
-body[data-stil="buben"] .meldung button {
-  color: #ffffff;
-  text-shadow: none;
+@media(orientation:landscape) and (max-height:620px){
+ #app{padding:5px 10px;gap:4px}
+ .kopf{min-height:28px}
+ .startbereich{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:14px;align-items:center;padding:0;overflow:hidden}
+ .start-hero{gap:3px}
+ .start-titel{font-size:clamp(34px,8.6vh,56px)}
+ .start-titel span{font-size:.22em;line-height:1.25}
+ .unterzeile{font-size:10.5px;line-height:1.3}
+ .start-bild #startSzene{max-height:20vh;object-fit:cover}
+ .merkmale{gap:3px}
+ .merkmale li{font-size:8.5px;padding:2px 6px}
+ .start-panel{padding:7px 9px;gap:5px}
+ .start-block{gap:3px}
+ .steuer-raster{font-size:9px;gap:1px 5px}
+ .start-knopf{padding:8px 13px;font-size:13px}
+ .start-fuss{display:none}
+ .start-bild{width:min(100%,225px)}
+ .stufe-text{min-height:0;font-size:9px}
 }
-/* Lesbarkeit: geprüft 21.11.2026 */
-body[data-stil="maedchen"] .menueleiste button,html[data-stil="maedchen"] .menueleiste button,body[data-stil="maedchen"] .statuszeile b,html[data-stil="maedchen"] .statuszeile b,body[data-stil="maedchen"] #regeln summary,html[data-stil="maedchen"] #regeln summary{color:#8f2450}
-body[data-stil="maedchen"] .kreuz,html[data-stil="maedchen"] .kreuz{color:#b0286a}
-body[data-stil="maedchen"] #meldungKnopf,html[data-stil="maedchen"] #meldungKnopf{color:#3a0f24}
-
-/* Lesbarkeit 2: geprüft 21.11.2026 */
-body[data-stil="maedchen"] #regeln a,html[data-stil="maedchen"] #regeln a{color:#8f2450}
-
-/* Lesbarkeit 3: geprüft 21.11.2026 */
-body[data-stil="maedchen"] #meldungKnopf,html[data-stil="maedchen"] #meldungKnopf{color:#fff6fa}
-body[data-stil="maedchen"] #meldungTitel,html[data-stil="maedchen"] #meldungTitel,body[data-stil="maedchen"] #regeln b,html[data-stil="maedchen"] #regeln b{color:#8f2450}
-
-/* Lesbarkeit 4: geprüft 21.11.2026 */
-html[data-stil="buben"] .titelleiste .titel,html[data-stil="buben"] #meldungTitel,html[data-stil="buben"] .menueleiste button,html[data-stil="buben"] #regeln summary,html[data-stil="buben"] #regeln b{color:#ff7b84}
-html[data-stil="buben"] #meldungKnopf{color:#fff6fa}
-
-/* Lesbarkeit 5: geprüft 21.11.2026 */
-html[data-stil="buben"] .statuszeile b,body[data-stil="buben"] .statuszeile b,html[data-stil="buben"] .kreuz,body[data-stil="buben"] .kreuz,html[data-stil="buben"] #regeln a,body[data-stil="buben"] #regeln a{color:#ff7b84}
-html[data-stil="buben"] #meldungKnopf,body[data-stil="buben"] #meldungKnopf{background:#c2182e;color:#fff6fa}
+@media(max-width:760px) and (max-height:680px){
+ .start-bild{width:min(100%,195px)}
+ .unterzeile{-webkit-line-clamp:1}
+ .start-titel{font-size:clamp(36px,11vw,48px)}
+}
+@media(max-width:760px) and (max-height:600px){
+ .start-bild{width:min(100%,160px)}
+ .merkmale{display:none}
+ .start-titel{font-size:clamp(34px,10.5vw,44px)}
+ .start-panel{padding:7px 8px;gap:4px}
+ .stufe-text{display:none}
+}
+@media(max-height:600px){
+ .start-fuss{display:none}
+ .start-block h2{font-size:8px}
+ .start-panel{gap:5px}
+}
 </style>
-<link rel="stylesheet" href="../schrift.css">
-<script src="../stil.js"></script>
 </head>
-<body data-stil="klassisch">
-<main class="fenster">
+<body data-stil="normal">
+<main id="app">
+ <header class="kopf">
+  <div class="logo"><span class="logo-zeichen" aria-hidden="true">◆</span><span>ARKANOID<small>TRASHYGECKO ARCADE</small></span></div>
+  <div class="hud" id="hud">
+   <span>Punkte <b id="punkte">0</b></span>
+   <span>Level <b id="level">1</b></span>
+   <span class="leben">Leben <b id="leben">●●●</b></span>
+   <span>Rekord <b id="rekord">0</b></span>
+  </div>
+  <div class="kopf-aktionen">
+   <button class="knopf" id="btnPause" type="button" hidden>Pause</button>
+   <button class="knopf" id="btnNeu" type="button" hidden>Neu</button>
+   <button class="knopf" id="btnLaser" type="button" hidden>Feuer</button>
+   <button class="knopf" id="btnTon" type="button" aria-pressed="true">Ton an</button>
+   <button class="knopf" id="btnVollbild" type="button"><span class="vb-symbol" aria-hidden="true">⛶</span><span class="vb-text">Vollbild</span></button>
+  </div>
+ </header>
 
- <div class="menueleiste">
-  <button id="btnNeu">Neues Spiel</button>
-  <button id="btnPause">Pause</button>
-  <span class="rechts">
-   <button id="btnLaser" hidden>◉ Feuer</button>
-   <button id="btnTon" aria-pressed="true">Ton an</button>
-  </span>
- </div>
+ <section class="startbereich" id="startbereich" aria-labelledby="startTitel">
+  <div class="start-hero">
+   <p class="marke">50 Level · drei Welten · elf Extras</p>
+   <h1 class="start-titel" id="startTitel">ARKANOID<span>BREAK THE WALL</span></h1>
+   <p class="unterzeile">Halte die Kugel im Spiel, zerschlage jede Wand und sammle die Kapseln ein. Zwei Kanonen, die richtige Länge und ein gutes Auge bringen dich durch 50 Level.</p>
+   <div class="start-bild">
+    <canvas id="startSzene" width="480" height="260" aria-label="Vorschau des Arkanoid-Spielfelds"></canvas>
+    <div class="start-badge">REKORD <b id="rekordStart">0</b></div>
+   </div>
+   <ul class="merkmale">
+    <li><b>50</b> Level</li>
+    <li><b>3</b> Materialwelten</li>
+    <li><b>11</b> Extras</li>
+    <li><b>2</b> Kanonen</li>
+    <li><b>Maus · Tastatur · Touch</b></li>
+   </ul>
+  </div>
 
+  <div class="start-panel">
+   <div class="start-block" id="stil-block">
+    <h2>Grafikstil</h2>
+    <div class="stil-knoepfe" id="stil-knoepfe" role="group" aria-label="Grafikstil wählen">
+     <button class="stil-knopf" type="button" data-stil="normal" aria-pressed="true"><span class="stil-punkt"></span><b>Normal</b><span>Gold &amp; Grün</span></button>
+     <button class="stil-knopf" type="button" data-stil="maedchen" aria-pressed="false"><span class="stil-punkt"></span><b>Mädchen</b><span>Perlmutt &amp; Candy</span></button>
+     <button class="stil-knopf" type="button" data-stil="buben" aria-pressed="false"><span class="stil-punkt"></span><b>Buben</b><span>Chrom &amp; Plasma</span></button>
+    </div>
+   </div>
 
- <div class="statuszeile">
-  <span>Punkte <b id="punkte">0</b></span>
-  <span>Level <b id="level">1</b></span>
-  <span>Leben <b id="leben">●●●</b></span>
-  <span>Rekord <b id="rekord">0</b></span>
- </div>
+   <div class="start-block">
+    <h2>Schwierigkeit</h2>
+    <div class="stufe-knoepfe" id="stufe-knoepfe" role="group" aria-label="Schwierigkeit wählen">
+     <button class="stufe-knopf" type="button" data-stufe="leicht" aria-pressed="false"><b>Leicht</b><span>4 Leben</span></button>
+     <button class="stufe-knopf" type="button" data-stufe="normal" aria-pressed="true"><b>Normal</b><span>3 Leben</span></button>
+     <button class="stufe-knopf" type="button" data-stufe="schwer" aria-pressed="false"><b>Schwer</b><span>2 Leben</span></button>
+    </div>
+    <p class="stufe-text" id="stufeText">Ausgewogen: klassischer Schläger, ruhiger Ball, Extras in normaler Häufigkeit.</p>
+   </div>
 
- <div class="buehne">
-  <canvas id="feld" width="480" height="520"></canvas>
-  <div class="meldung" id="meldung">
-   <div class="kasten">
-    <h2 id="meldungTitel">ARKANOID</h2>
-    <p id="meldungText">Schläger unten mit dem Finger bewegen. Tippen startet den Ball.</p>
-    <button id="meldungKnopf">Starten</button>
+   <div class="start-block">
+    <h2>Level</h2>
+    <button class="level-auswahl" id="btnLevels" type="button" aria-haspopup="dialog">
+     <span class="level-auswahl-nr"><b id="levelKurz">01</b><small>/50</small></span>
+     <span class="level-auswahl-text"><b id="levelName">Der erste Riss</b><small id="levelFortschritt">0 von 50 geschafft</small></span>
+     <span class="level-auswahl-pfeil" aria-hidden="true">›</span>
+    </button>
+   </div>
+
+   <div class="start-block">
+    <h2>Steuerung</h2>
+    <div class="steuer-raster">
+     <div><span class="taste">←</span><span class="taste">→</span> oder <span class="taste">A</span><span class="taste">D</span> bewegen</div>
+     <div><span class="taste">Leer</span> Ball starten / Aktion</div>
+     <div><span class="taste">X</span> oder <span class="taste">Strg</span> Kanonen feuern</div>
+     <div><span class="taste">Enter</span> starten / bestätigen</div>
+     <div><span class="taste">P</span> Pause</div>
+     <div><span class="taste">Esc</span> Vollbild verlassen</div>
+    </div>
+   </div>
+
+   <button class="start-knopf" id="btnStart" type="button">Spiel starten <span aria-hidden="true">▶</span></button>
+   <p class="start-fuss">Rekord und Auswahl bleiben lokal in diesem Browser. Kein Login, keine Serververbindung.</p>
+  </div>
+ </section>
+
+ <section class="spielbereich" id="spielbereich" hidden>
+  <div class="buehne" id="buehne">
+   <div class="feldrahmen" id="feldrahmen">
+    <canvas id="feld" width="480" height="520" tabindex="0" aria-label="Arkanoid-Spielfeld"></canvas>
+    <div class="meldung" id="meldung" hidden>
+     <div class="meldung-karte">
+      <h2 id="meldungTitel">Pause</h2>
+      <p id="meldungText">Das Spiel steht.</p>
+      <ul class="meldung-werte" id="meldungWerte"></ul>
+      <div class="meldung-knoepfe">
+       <button id="meldungKnopf" type="button">Weiter</button>
+       <button id="meldungZweit" class="zweit" type="button" hidden>Zum Start</button>
+      </div>
+     </div>
+    </div>
    </div>
   </div>
+ </section>
+
+ <div class="level-schleier" id="levelSchleier" hidden>
+  <section class="level-dialog" role="dialog" aria-modal="true" aria-labelledby="levelTitel">
+   <header class="level-dialog-kopf">
+    <div><p class="marke">LEVELAUSWAHL</p><h2 id="levelTitel">50 Level</h2></div>
+    <button class="knopf level-zu" id="levelZu" type="button" aria-label="Levelauswahl schließen">×</button>
+   </header>
+   <p class="level-stand" id="levelStand">Level 1 von 50</p>
+   <div class="level-raster" id="levelRaster" role="group" aria-label="Level wählen"></div>
+   <footer class="level-fuss">
+    <span id="levelAuswahlText"></span>
+    <button class="start-knopf level-spielen" id="levelSpielen" type="button">Level spielen <span aria-hidden="true">▶</span></button>
+   </footer>
+  </section>
  </div>
 
- <div class="fuss">
-  <span id="hinweis">Finger über das Feld ziehen – der Schläger folgt.</span>
-  <span class="gut" id="power"></span>
+ <div class="fuss" id="fuss" hidden>
+  <span id="hinweis">← → oder A/D bewegen · Leertaste startet · X/Strg schießt</span>
+  <span class="gut" id="power" aria-live="polite"></span>
  </div>
-
- <details id="regeln">
-  <summary>Regeln</summary>
-  <ol>
-   <li><b>Ziel:</b> Mit dem Schläger den Ball zurückspielen und alle Steine zerschlagen. Fällt der Ball ins Leere, ist ein Leben weg – drei Leben pro Spiel.</li>
-   <li><b>Steuern:</b> Finger (oder Maus) irgendwo aufs Feld setzen und ziehen, der Schläger folgt der Spur. Am PC gehen auch ← und →, die Leertaste schießt Laser und lässt einen geklebten Ball los.</li>
-   <li><b>Trefferwinkel:</b> Wo der Ball auf den Schläger trifft, bestimmt die Richtung – außen fliegt er flacher, in der Mitte steiler nach oben.</li>
-   <li><b>Extras</b> fallen als eigene Symbole aus zerschlagenen Steinen und werden mit dem Schläger aufgefangen: <b>E</b> breiter Schläger, <b>K</b> schmaler Schläger, <b>C</b> Ball kleben (Leertaste löst), <b>L</b> Laser, <b>D</b> drei Bälle, <b>S</b> langsamer, <b>F</b> schneller, <b>T</b> durchdringt Steine, <b>G</b> Schild unten, <b>P</b> Extraleben, <b>B</b> Bonus. Die Leiste unten zeigt jedes laufende Extra mit Restzeit; gleiche Extras verlängern sich, verschiedene überlagern sich.</li>
-   <li><b>Ton:</b> Der Knopf „Ton“ in der Leiste schaltet die Klänge ab; die Wahl bleibt gespeichert.</li>
-   <li><b>Steine:</b> Je höher die Reihe sitzt, desto mehr Punkte gibt sie. Alle Steine weg heißt: nächstes Level, der Ball wird dabei etwas schneller.</li>
-   <li><b>Rekord:</b> Die höchste Punktzahl merkt sich der Browser.</li>
-   <li><b>Ansicht:</b> Klassisch (Grün und Gold), Mädchen (Rosen, Creme und Herzen) oder Jungs (Neon und Stahl). Die Ansicht ist reine Anzeige – Steine, Punkte und Tempo sind überall gleich, die Wahl bleibt gespeichert.</li>
-  </ol>
-  <p class="klein mitte"><a href="../spiele.html">Zurück zur Spieleübersicht</a></p>
- </details>
 </main>
 
+<script src="../spiel-start.js"></script>
 <script>
 (() => {
 const W=480, H=520;
@@ -212,7 +413,7 @@ const STEIN_H=18;
 const SCHLAEGER_H=14;
 const BALL_R=8;
 
-// Elf Extras: sechs klassische und fünf ergänzte. "dauer" ist die Standzeit
+// Elf Extras: sechs normale und fünf ergänzte. "dauer" ist die Standzeit
 // in Sekunden, 0 heißt sofortige Wirkung ohne Uhr.
 const POWER={
  E:{farbe:"#4fb3a0",text:"E",name:"breiter Schläger",dauer:18},
@@ -233,7 +434,7 @@ const POWER={
 /* Drei Ansichten, ein Spiel. „Klassisch“ bleibt die grün-goldene Fassung.
    „Mädchen“ ist ein Rosenbogen: Creme und Rosa, runde Bonbon-Steine mit
    Herzen, ein Schläger wie ein Lippenstift, aufsteigendes Glitzer.
-   „Jungs“ ist Neon-Stahl: fast schwarzes Feld mit Messraster, kantige Steine
+   „Buben“ ist Neon-Stahl: fast schwarzes Feld mit Messraster, kantige Steine
    mit Leuchtrand, Laser und pulsierender Lichtsaum unten.
    Maße, Punkte und Tempo sind in allen drei gleich. */
 function hell(hex,t){
@@ -339,7 +540,7 @@ function rissZeichnen(g,st,farbe){
 
 /* Drei Ansichten, ein Spiel. „Klassisch“ bleibt die grün-goldene Fassung.
    „Mädchen“ ist Perlmutt und Kristall: Regenbogenschimmer, Goldkanten,
-   Glitzer. „Jungs“ ist Chrom und Plasma: Stahl, Cyan, Lichtschweif.
+   Glitzer. „Buben“ ist Chrom und Plasma: Stahl, Cyan, Lichtschweif.
    Jede Ansicht hat einen gecachten Hintergrund und eine kleine lebende
    Schicht (Glitzer bzw. Puls) – Maße, Punkte und Tempo sind überall gleich. */
 function hell(hex,t){
@@ -360,8 +561,8 @@ function herz(g,x,y,s){
 }
 
 const STILE={
- klassisch:{
-  name:"Klassisch",
+ normal:{
+  name:"Normal",
   farbe:"#0b241d",
   funke:"#e8cd8e",
   reihen:["#e8cd8e","#d9bc7c","#b9d8c4","#a9c3b6","#c2765c","#9fb3ab","#7f9c8f"],
@@ -384,28 +585,67 @@ const STILE={
   },
   stein(g,st){
    const farbe=this.reihen[Math.min(this.reihen.length-1,st.reihe)];
+   const c=3.5;
+   g.save();
+   const form=()=>{
+    g.beginPath();
+    g.moveTo(st.x+c,st.y);
+    g.lineTo(st.x+st.w-c,st.y);
+    g.lineTo(st.x+st.w,st.y+c);
+    g.lineTo(st.x+st.w,st.y+st.h-c);
+    g.lineTo(st.x+st.w-c,st.y+st.h);
+    g.lineTo(st.x+c,st.y+st.h);
+    g.lineTo(st.x,st.y+st.h-c);
+    g.lineTo(st.x,st.y+c);
+    g.closePath();
+   };
+   form();
    const v=g.createLinearGradient(st.x,st.y,st.x,st.y+st.h);
-   v.addColorStop(0,"#ffffff");
-   v.addColorStop(.12,farbe);
-   v.addColorStop(1,dunkel(farbe,.12));
+   v.addColorStop(0,"#fffdf4");
+   v.addColorStop(.10,hell(farbe,.24));
+   v.addColorStop(.48,farbe);
+   v.addColorStop(1,dunkel(farbe,.22));
    g.fillStyle=v;
-   g.fillRect(st.x,st.y,st.w,st.h);
-   g.strokeStyle="#0a2a2199";
+   g.fill();
+   g.strokeStyle="rgba(8,34,26,.62)";
    g.lineWidth=1;
-   g.strokeRect(st.x+.5,st.y+.5,st.w-1,st.h-1);
-   g.fillStyle="#ffffff55";
-   g.fillRect(st.x+2,st.y+2,st.w-4,2);
-   g.fillStyle="#0a2a2144";
-   g.fillRect(st.x+2,st.y+st.h-4,st.w-4,2);
-   if(st.treffer>1){
-    g.fillStyle="#0a2a2177";
-    g.fillRect(st.x+st.w/2-6,st.y+st.h/2-1.5,12,3);
+   g.stroke();
+   // Facette und Lichtkante: der Stein wirkt wie geschliffenes Material.
+   g.fillStyle="rgba(255,255,255,.14)";
+   g.beginPath();
+   g.moveTo(st.x+c+1,st.y+2);
+   g.lineTo(st.x+st.w*.46,st.y+2);
+   g.lineTo(st.x+st.w*.18,st.y+st.h-2);
+   g.lineTo(st.x+c+1,st.y+st.h-2);
+   g.closePath();
+   g.fill();
+   g.strokeStyle="rgba(255,250,226,.62)";
+   g.lineWidth=1;
+   g.beginPath();
+   g.moveTo(st.x+c+1,st.y+1.5);
+   g.lineTo(st.x+st.w-c-1,st.y+1.5);
+   g.stroke();
+   g.fillStyle="rgba(255,255,255,.55)";
+   g.beginPath(); g.arc(st.x+4,st.y+4,1,0,Math.PI*2); g.fill();
+   g.beginPath(); g.arc(st.x+st.w-4,st.y+4,1,0,Math.PI*2); g.fill();
+   g.fillStyle="rgba(7,26,20,.30)";
+   g.fillRect(st.x+2,st.y+st.h-3.5,st.w-4,1.5);
+   // Trefferpunkte bleiben auch im Materialbild eindeutig.
+   if(st.maxTreffer>1){
+    for(let i=0;i<st.maxTreffer;i++){
+     g.fillStyle=i<st.treffer?"#fff8dc":"rgba(8,34,26,.45)";
+     g.beginPath();
+     g.arc(st.x+st.w/2+(i-(st.maxTreffer-1)/2)*6,st.y+st.h/2,1.6,0,Math.PI*2);
+     g.fill();
+    }
    }
-   if(st.riss>0)rissZeichnen(g,st,"#0a2a21aa");
+   if(st.riss>0)rissZeichnen(g,st,"#08251caa");
    if(st.blitz>0){
+    form();
     g.fillStyle="rgba(255,255,255,"+(st.blitz*0.45).toFixed(3)+")";
-    g.fillRect(st.x,st.y,st.w,st.h);
+    g.fill();
    }
+   g.restore();
   },
   power(g,p,t){
    const farbe=this.powerFarben[p.art];
@@ -727,8 +967,8 @@ const STILE={
   }
  },
 
- jungs:{
-  name:"Jungs",
+ buben:{
+  name:"Buben",
   farbe:"#070a0d",
   funke:"#22d3ee",
   reihen:["#e0242f","#b8c0c8","#ff2d95","#ffb020","#a855f7","#d9713c","#f43f5e"],
@@ -944,292 +1184,605 @@ const STILE={
  }
 };
 
-let stilWahl="klassisch";
-stilWahl=TGStil.lokal({ klassisch: "klassisch", maedchen: "maedchen", buben: "jungs" });
-const STIL=()=>STILE[stilWahl]||STILE.klassisch;
-const powerFarbe=art=>STIL().powerFarben[art]||POWER[art].farbe;
 
-function stilSetzen(neu){
- if(!STILE[neu])return;
- stilWahl=neu;
- document.body.dataset.stil=neu;
- const meta=document.querySelector('meta[name="theme-color"]');
- if(meta)meta.content=STILE[neu].farbe;
- powerZeigen();
- zeichne();
+/* ========================================================================
+   ARKANOID 2.0 – Spiellogik
+   Die Materialwelten und Extras oben bleiben erhalten; darunter liegen
+   Startseite, Schwierigkeitsgrade, Kanonen, Eingaben und die Schnittstelle.
+   ======================================================================== */
+
+const LEVEL_ANZAHL = 50;
+
+// 50 eigene Aufbauten. 0 = leer, 1 = normal, 2 = doppelt, 3 = dreifach,
+// P = Power-Stein (laesst garantiert eine Kapsel fallen).
+const LEVELS = [
+  {name:"Der erste Riss", rows:["1111111111","1111111111","1111111111","1111111111"]},
+  {name:"Treppe", rows:["1000000000","1100000000","1110000000","1111000000","1111100000","1111110000","1111111000"]},
+  {name:"Pyramide", rows:["0000300000","0000200000","0001110000","0011111100","0111111110","1111111111"]},
+  {name:"Schachbrett", rows:["1010101010","0101010101","1010101010","0101010101","1010101010","0101010101"]},
+  {name:"Zwillinge", rows:["1100000011","1100000011","1100000011","1110000111","1110000111","1100000011"]},
+  {name:"Der Tunnel", rows:["1111111111","1000000001","1011111101","1010000101","1011111101","1000000001","1111111111"]},
+  {name:"Kreuzweg", rows:["0011111100","0011111100","1111111111","1111111111","0011111100","0011111100"]},
+  {name:"Bollwerk", rows:["1111111111","1222222221","1233333321","1222222221","1111111111"]},
+  {name:"Blitz", rows:["1100000011","0110000110","0011001100","0001111000","0011001100","0110000110","1100000011"]},
+  {name:"Säulen", rows:["1010101010","1010101010","1010P01010","1010101010","1010101010","1010101010","1010101010"]},
+  {name:"Doppelpyramide", rows:["0011001100","0111101110","1111111111","0111101110","0011001100"]},
+  {name:"Tor", rows:["1111111111","1000000001","1000000001","1111111111","1000000001","1000000001","1111111111"]},
+  {name:"Leiter", rows:["1010101010","1010101010","0000000000","1010101010","1010101010","0000000000","1010101010"]},
+  {name:"Wabe", rows:["0111111110","1011111101","1101111011","1110110111","1101111011","1011111101","0111111110"]},
+  {name:"Pfeil", rows:["0000100000","0001110000","0011111000","1111111111","0011111000","0001110000","0000100000"]},
+  {name:"Schild", rows:["0111111110","1111111111","1110000111","1100000011","1100000011","1110000111","0111111110"]},
+  {name:"Schlange", rows:["1110000000","1110000000","1111110000","0001110000","0001111110","0000001110","0000001110"]},
+  {name:"Krone", rows:["1010101010","1111111111","1111111111","0111111110","0011111100","0001111000"]},
+  {name:"Tore", rows:["1110110111","1110110111","1110110111","0000110000","1110110111","1110110111","1110110111"]},
+  {name:"Wellen", rows:["0011100111","0001100110","0000100100","11111P1111","0010010000","0110011000","1110011100"]},
+  {name:"Doppel-T", rows:["1111111111","0001111000","0001111000","1111111111","0001111000","0001111000","1111111111"]},
+  {name:"Kammern", rows:["1111111111","1001001001","1001001001","1111111111","1001001001","1001001001","1111111111"]},
+  {name:"Pfeilspitzen", rows:["1000000001","1100000011","1110000111","1111001111","1111111111","0111111110","0011111100"]},
+  {name:"Burg", rows:["0111111110","1100000011","1101111011","1101001011","1101111011","1100000011","0111111110"]},
+  {name:"Treppe hinab", rows:["1111111000","0111111000","0011111000","0001111000","0000111000","0000011000","0000001000"]},
+  {name:"Rautenfeld", rows:["0100000010","1110000111","0111001110","0011111100","0111001110","1110000111","0100000010"]},
+  {name:"Labyrinth", rows:["1111111111","1000000001","1011111101","1010000101","1010110101","1010000101","1111111111"]},
+  {name:"Zähne", rows:["1010101010","1111111111","1010101010","0010101000","1010101010","1111111111","1010101010"]},
+  {name:"Brücke", rows:["1111111111","1000000001","1000000001","1111111111"]},
+  {name:"Turm", rows:["0011111100","0011111100","0011111100","01111P1110","0011111100","0011111100","0011111100"]},
+  {name:"Spalt", rows:["1111111111","0001100000","1111111111","0000110000","1111111111","0011000000","1111111111"]},
+  {name:"Doppelbogen", rows:["1110000111","1110000111","1111111111","1000000001","1111111111","1110000111","1110000111"]},
+  {name:"Schachmauer", rows:["1101101101","0110110110","1101101101","0110110110","1101101101"]},
+  {name:"Komet", rows:["0000100000","0001110000","0011111000","1111111111","0001110000","0000100000"]},
+  {name:"Ring", rows:["0011111100","0110000110","1100000011","1000000001","1100000011","0110000110","0011111100"]},
+  {name:"Kreuzfeuer", rows:["1010000101","1010000101","1011111101","0001111000","1011111101","1010000101","1010000101"]},
+  {name:"Fächer", rows:["1111111111","0111111110","0011111100","0001111000","0000110000"]},
+  {name:"Gitter", rows:["1010101010","0101010101","1010101010","0000000000","1010101010","0101010101","1010101010"]},
+  {name:"Bastion", rows:["1111111111","1222222221","1211111121","1212222121","1211111121","1222222221","1111111111"]},
+  {name:"Dornen", rows:["1000000001","1100000011","1010000101","1001001001","10100P0101","1100000011","1000000001"]},
+  {name:"Zwei Inseln", rows:["1110011100","1110011100","0000000000","1111111111","0000000000","0011100111","0011100111"]},
+  {name:"Gipfel", rows:["0000100000","0001110000","0011111000","0111111100","1111111110","0111111100","0011111000"]},
+  {name:"Kanal", rows:["1111111111","1111111111","0000000000","1111111111","0000000000","1111111111","1111111111"]},
+  {name:"Schleife", rows:["1100000011","1110000111","1111001111","1111111111","1111001111","1110000111","1100000011"]},
+  {name:"Kamm", rows:["1011111101","1011111101","1011111101","1010000101","1011111101","1011111101","1011111101"]},
+  {name:"Kessel", rows:["1111111111","1000000001","1011111101","1010000101","1011101101","1010000101","1111111111"]},
+  {name:"Finale Mauer", rows:["1111111111","1222222221","1233333321","1222222221","1233333321","1222222221","1111111111"]},
+  {name:"Finale Labyrinth", rows:["1111111111","1000000001","1011111101","1010000101","1010111101","1010000101","1111111111"]},
+  {name:"Finale Festung", rows:["1111111111","1222222221","1211111121","1212122121","1211111121","1222222221","1111111111"]},
+  {name:"Das letzte Feld", rows:["1111111111","1333333331","1311111131","1312P22131","1311111131","1333333331","1111111111"]},
+];
+
+const STUFEN = {
+ leicht: {
+  name: "Leicht", ball: 268, steig: 5, max: 380, paddle: 104, leben: 4,
+  power: 0.25, sparse: true,
+  text: "Entspannt: größerer Schläger, ruhiger Ball, vier Leben und mehr Extras."
+ },
+ normal: {
+  name: "Normal", ball: 298, steig: 7, max: 430, paddle: 84, leben: 3,
+  power: 0.17, sparse: false,
+  text: "Ausgewogen: klassischer Schläger, ruhiger Ball, Extras in normaler Häufigkeit."
+ },
+ schwer: {
+  name: "Schwer", ball: 338, steig: 8, max: 480, paddle: 70, leben: 2,
+  power: 0.11, sparse: false,
+  text: "Herausfordernd: schmaler Schläger, schneller Ball, zwei Leben und weniger Extras."
+ }
+};
+const STUFEN_NAMEN = Object.keys(STUFEN);
+const STIL_NAMEN = { normal: "Normal", maedchen: "Mädchen", buben: "Buben" };
+const API_VERSION = "2.0.0";
+
+let stilWahl = "normal";
+let stufeWahl = "normal";
+let stilVonAussen = false;
+const FORTSCHRITT_KEY = "arkanoid-fortschritt";
+function ladeFortschritt() {
+ let roh = null;
+ try { roh = JSON.parse(localStorage.getItem(FORTSCHRITT_KEY) || "null"); } catch (e) { }
+ const geschafft = [];
+ if (roh && Array.isArray(roh.geschafft)) {
+  for (const wert of roh.geschafft) {
+   const n = Math.floor(Number(wert));
+   if (n >= 1 && n <= LEVEL_ANZAHL && !geschafft.includes(n)) geschafft.push(n);
+  }
+ }
+ let frei = 1;
+ if (roh && Number.isFinite(Number(roh.freigeschaltet))) frei = Math.floor(Number(roh.freigeschaltet));
+ if (geschafft.length) frei = Math.max(frei, Math.min(LEVEL_ANZAHL, Math.max(...geschafft) + 1));
+ return { freigeschaltet: Math.max(1, Math.min(LEVEL_ANZAHL, frei)), geschafft: geschafft.sort((a, b) => a - b) };
+}
+let fortschritt = ladeFortschritt();
+let levelWahl = fortschritt.freigeschaltet;
+let zustand = "start";            // start, laeuft, pause, meldung, level, ende, gewonnen
+let punkte = 0;
+let leben = 3;
+let level = 1;
+let tick = 0;
+let ticker = 0;
+let steine = [];
+let bälle = [];
+let schlaeger = { x: W / 2, w: 84 };
+let powerUps = [];
+let schuesse = [];
+let aktivePower = [];
+let fangBall = null;
+let letzterTempoFaktor = 1;
+let schweif = [];
+let schweifAlter = 0;
+let funken = [];
+let ringe = [];
+let eingabe = { links: false, rechts: false };
+let schussSperre = 0;
+let schussBlitz = 0;
+let kanoneRueck = 0;
+let letzteZeit = 0;
+let startZeit = 0;
+let endeGemeldet = false;
+let letztePowerAnzeige = "";
+let hinweisTimer = null;
+let hgTopf = null, hgStil = null;
+let feldDpr = 0, startDpr = 0;
+let bereit = false;
+
+function fortschrittSpeichern() {
+ try {
+  localStorage.setItem(FORTSCHRITT_KEY, JSON.stringify({
+   freigeschaltet: fortschritt.freigeschaltet,
+   geschafft: fortschritt.geschafft.slice().sort((a, b) => a - b)
+  }));
+ } catch (e) { }
 }
 
-let zustand="start";       // start, laeuft, pause, level, ende
-let punkte=0, leben=3, level=1;
-let steine=[];
-let bälle=[];
-let schlaeger={x:W/2,w:84};
-let powerUps=[];
-let schuesse=[];
-let aktivePower=[];        // {art, rest}
-let fangBall=null;
-let letzterTempoFaktor=1;  // S und F als Faktor, damit sie sich nicht aufheben
-let schweif=[];            // letzte Schlägerpositionen für den Lichtschweif
-let schweifAlter=0;
-let funken=[];             // Partikel
-let ringe=[];              // kurze Lichtringe
-let letzteZeit=0;
-let ticker=0;
-let eingabe={links:false,rechts:false};
-let tippSperre=0;
+function levelOffen(nummer) {
+ return Number.isInteger(nummer) && nummer >= 1 && nummer <= LEVEL_ANZAHL && nummer <= fortschritt.freigeschaltet;
+}
 
-const rnd=Math.random;
+function fortschrittStand() {
+ const fertig = fortschritt.geschafft.length;
+ return fertig + " von " + LEVEL_ANZAHL + " geschafft";
+}
+
+function markiereLevelGeschafft(nummer) {
+ if (!Number.isInteger(nummer) || nummer < 1 || nummer > LEVEL_ANZAHL) return;
+ if (!fortschritt.geschafft.includes(nummer)) fortschritt.geschafft.push(nummer);
+ fortschritt.geschafft.sort((a, b) => a - b);
+ if (nummer < LEVEL_ANZAHL) fortschritt.freigeschaltet = Math.max(fortschritt.freigeschaltet, nummer + 1);
+ fortschritt.freigeschaltet = Math.min(LEVEL_ANZAHL, fortschritt.freigeschaltet);
+ fortschrittSpeichern();
+}
+
+const rnd = Math.random;
+const STANDARD_HINWEIS = (window.matchMedia && window.matchMedia("(pointer:coarse)").matches)
+ ? "Ziehen zum Bewegen · Tippen startet den Ball · Kanonen feuern automatisch mit"
+ : "← → oder A/D bewegen · Leertaste startet · X/Strg schießt · P pausiert";
+
+try {
+ const gespeicherterStil = localStorage.getItem("arkanoid-stil");
+ if (STILE[gespeicherterStil]) stilWahl = gespeicherterStil;
+} catch (e) { /* ohne Speicher bleibt Normal */ }
+
+try {
+ const gespeicherteStufe = localStorage.getItem("arkanoid-stufe");
+ if (STUFEN[gespeicherteStufe]) stufeWahl = gespeicherteStufe;
+} catch (e) { /* ohne Speicher bleibt Normal */ }
+
+const STIL = () => STILE[stilWahl] || STILE.normal;
+const powerFarbe = art => STIL().powerFarben[art] || POWER[art].farbe;
+const stufenConfig = () => STUFEN[stufeWahl] || STUFEN.normal;
+const hatPower = art => aktivePower.some(p => p.art === art);
+const hatLaser = () => hatPower("L");
+const istObjekt = wert => wert !== null && typeof wert === "object" && !Array.isArray(wert);
+const hatFeld = (objekt, feld) => Object.prototype.hasOwnProperty.call(objekt, feld);
+
+/* ---------------------------------------------------------------- Darstellung */
+
+function stilSetzen(neu, optionen) {
+ const o = optionen || {};
+ if (!STILE[neu]) neu = "normal";
+ if (o.extern) stilVonAussen = true;
+ stilWahl = neu;
+ document.body.dataset.stil = neu;
+ document.documentElement.dataset.stil = neu;
+ const meta = document.querySelector('meta[name="theme-color"]');
+ if (meta) meta.content = STILE[neu].farbe;
+ if (stilVonAussen) $("stil-block").hidden = true;
+ else $("stil-block").hidden = false;
+ document.querySelectorAll("#stil-knoepfe [data-stil]").forEach(knopf => {
+  const an = knopf.dataset.stil === neu;
+  knopf.setAttribute("aria-pressed", an ? "true" : "false");
+ });
+ if (o.speichern !== false && !stilVonAussen) {
+  try { localStorage.setItem("arkanoid-stil", neu); } catch (e) { }
+ }
+ hgStil = null;
+ powerZeigen();
+ zeichneStartSzene(performance.now() / 1000);
+ if (zustand !== "start") zeichne();
+}
+
+function stufeSetzen(neu, optionen) {
+ const o = optionen || {};
+ if (!STUFEN[neu]) return;
+ stufeWahl = neu;
+ document.querySelectorAll("#stufe-knoepfe [data-stufe]").forEach(knopf => {
+  const an = knopf.dataset.stufe === neu;
+  knopf.setAttribute("aria-pressed", an ? "true" : "false");
+ });
+ const text = $("stufeText");
+ if (text) text.textContent = STUFEN[neu].text;
+ if (o.speichern !== false) {
+  try { localStorage.setItem("arkanoid-stufe", neu); } catch (e) { }
+ }
+ if (zustand === "start") zeichneStartSzene(performance.now() / 1000);
+}
+
+/* ---------------------------------------------------------------- Levelauswahl */
+
+function levelNameVon(nummer) {
+ const def = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, nummer - 1))];
+ return def ? def.name : "Level";
+}
+
+function levelAuswahlAktualisieren() {
+ if (!levelOffen(levelWahl)) levelWahl = fortschritt.freigeschaltet;
+ const kurz = $("levelKurz");
+ const name = $("levelName");
+ const stand = $("levelFortschritt");
+ if (kurz) kurz.textContent = String(levelWahl).padStart(2, "0");
+ if (name) name.textContent = levelNameVon(levelWahl);
+ if (stand) stand.textContent = fortschrittStand();
+ const info = $("levelStand");
+ if (info) info.textContent = "Level " + levelWahl + " von " + LEVEL_ANZAHL + " · " + fortschrittStand();
+ const fuss = $("levelAuswahlText");
+ if (fuss) fuss.textContent = "Level " + levelWahl + " · " + levelNameVon(levelWahl) + (fortschritt.geschafft.includes(levelWahl) ? " · geschafft" : "");
+ const spielen = $("levelSpielen");
+ if (spielen) spielen.textContent = "Level " + levelWahl + " spielen";
+ const raster = $("levelRaster");
+ if (!raster) return;
+ raster.innerHTML = "";
+ LEVELS.forEach((def, index) => {
+  const nummer = index + 1;
+  const offen = levelOffen(nummer);
+  const fertig = fortschritt.geschafft.includes(nummer);
+  const knopf = document.createElement("button");
+  knopf.type = "button";
+  knopf.className = "level-feld " + (fertig ? "geschafft" : (offen ? "offen" : "gesperrt"));
+  knopf.dataset.level = String(nummer);
+  knopf.disabled = !offen;
+  knopf.setAttribute("aria-pressed", nummer === levelWahl ? "true" : "false");
+  knopf.setAttribute("aria-label", "Level " + nummer + ": " + def.name + (fertig ? ", geschafft" : (offen ? ", offen" : ", gesperrt")));
+  knopf.title = "Level " + nummer + " · " + def.name + (fertig ? " · geschafft" : (offen ? " · offen" : " · gesperrt"));
+  const nr = document.createElement("span");
+  nr.className = "level-nr";
+  nr.textContent = String(nummer).padStart(2, "0");
+  const marke = document.createElement("span");
+  marke.className = "level-marke";
+  marke.textContent = fertig ? "✓" : (offen ? "" : "·");
+  knopf.append(nr, marke);
+  if (offen) {
+   knopf.addEventListener("click", () => {
+    levelWahl = nummer;
+    levelAuswahlAktualisieren();
+   });
+  }
+  raster.appendChild(knopf);
+ });
+}
+
+function levelAuswahlOeffnen() {
+ const schleier = $("levelSchleier");
+ if (!schleier) return;
+ levelAuswahlAktualisieren();
+ schleier.hidden = false;
+ const gewaehlt = $("levelRaster") && $("levelRaster").querySelector('[data-level="' + levelWahl + '"]');
+ if (gewaehlt) {
+  gewaehlt.focus({ preventScroll: true });
+  gewaehlt.scrollIntoView({ block: "nearest" });
+ }
+}
+
+function levelAuswahlSchliessen() {
+ const schleier = $("levelSchleier");
+ if (!schleier) return;
+ schleier.hidden = true;
+ const knopf = $("btnLevels");
+ if (knopf) knopf.focus({ preventScroll: true });
+}
 
 /* ---------------------------------------------------------------- Ton */
 
-// Kleine Töne aus dem Browser selbst – keine Dateien, kein CDN. Der Kontext
-// entsteht erst nach der ersten Berührung, sonst verweigert ihn der Browser.
-let tonAn=true;
-try{ tonAn=localStorage.getItem("arkanoid-ton")!=="aus"; }catch(e){}
-let audio=null;
-let tonSperre=0;
-function tonBereit(){
- if(audio)return audio;
- try{
-  const AC=window.AudioContext||window.webkitAudioContext;
-  if(AC)audio=new AC();
- }catch(e){ audio=null; }
+let tonAn = true;
+try { tonAn = localStorage.getItem("arkanoid-ton") !== "aus"; } catch (e) { }
+let audio = null;
+let tonSperre = 0;
+
+function tonBereit() {
+ if (audio) return audio;
+ try {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (AC) audio = new AC();
+ } catch (e) { audio = null; }
  return audio;
 }
-function ton(art){
- if(!tonAn)return;
- if(art!=="verlust"&&ticker-tonSperre<0.035)return;
- tonSperre=ticker;
- const a=tonBereit();
- if(!a)return;
- try{
-  if(a.state==="suspended")a.resume();
-  const t0=a.currentTime;
-  const tabelle={
-   schlaeger:[300,0.05,"square"],
-   stein:[540,0.05,"square"],
-   kaputt:[760,0.10,"triangle"],
-   power:[880,0.14,"sine"],
-   extra:[660,0.18,"sine"],
-   schild:[430,0.08,"sine"],
-   verlust:[150,0.32,"sawtooth"]
+
+function ton(art) {
+ if (!tonAn) return;
+ if (art !== "verlust" && ticker - tonSperre < 0.035) return;
+ tonSperre = ticker;
+ const a = tonBereit();
+ if (!a) return;
+ try {
+  if (a.state === "suspended") a.resume();
+  const t0 = a.currentTime;
+  const tabelle = {
+   schlaeger: [300, 0.05, "square"],
+   stein: [540, 0.05, "square"],
+   kaputt: [760, 0.10, "triangle"],
+   power: [880, 0.14, "sine"],
+   extra: [660, 0.18, "sine"],
+   schild: [430, 0.08, "sine"],
+   schuss: [980, 0.045, "sawtooth"],
+   level: [620, 0.22, "sine"],
+   verlust: [150, 0.32, "sawtooth"]
   };
-  const satz=tabelle[art]||tabelle.stein;
-  const f=satz[0], d=satz[1], form=satz[2];
-  const o=a.createOscillator(), g=a.createGain();
-  o.type=form;
-  o.frequency.setValueAtTime(f,t0);
-  if(art==="power"||art==="extra")o.frequency.exponentialRampToValueAtTime(f*1.6,t0+d);
-  g.gain.setValueAtTime(0.0001,t0);
-  g.gain.exponentialRampToValueAtTime(0.045,t0+0.008);
-  g.gain.exponentialRampToValueAtTime(0.0001,t0+d);
+  const satz = tabelle[art] || tabelle.stein;
+  const f = satz[0], d = satz[1], form = satz[2];
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = form;
+  o.frequency.setValueAtTime(f, t0);
+  if (art === "power" || art === "extra" || art === "level") {
+   o.frequency.exponentialRampToValueAtTime(f * 1.55, t0 + d);
+  }
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.045, t0 + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
   o.connect(g);
   g.connect(a.destination);
   o.start(t0);
-  o.stop(t0+d+0.03);
- }catch(e){}
-}
-function tonKnopf(){
- const b=$("btnTon");
- if(!b)return;
- b.textContent=tonAn?"Ton an":"Ton aus";
- b.setAttribute("aria-pressed",tonAn?"true":"false");
+  o.stop(t0 + d + 0.03);
+ } catch (e) { }
 }
 
-// ---------------------------------------------------------------- Level
+function tonKnopf() {
+ const b = $("btnTon");
+ if (!b) return;
+ b.textContent = tonAn ? "Ton an" : "Ton aus";
+ b.setAttribute("aria-pressed", tonAn ? "true" : "false");
+}
 
-const MUSTER=[
- ["1111111111","1111111111","1111111111","1111111111","1111111111"],
- ["1111111111","1222222221","1233333321","1222222221","1111111111"],
- ["1000000001","0100000010","0010000100","0001001000","0000110000"],
- ["1111111111","0111111110","0011111100","0001111000","0000110000"],
- ["1010101010","0101010101","1010101010","0101010101","1010101010"],
- ["1111111111","1000000001","1011111101","1000000001","1111111111"],
- ["0001111000","0011111100","0111111110","1111111111","0111111110","0011111100"],
- ["1111111111","2222222222","1111111111","2222222222"],
- ["0100000010","1110000111","1111001111","1111111111","1111001111","1110000111"],
- ["1111111111","1111111111","1111111111","1111111111","1111111111","1111111111"]
-];
+/* ---------------------------------------------------------------- Levelaufbau */
 
-function levelAufbau(nummer){
- const index=(nummer-1)%MUSTER.length;
- const basis=MUSTER[index];
- steine=[];
- basis.forEach((zeile,reihe)=>{
-  for(let i=0;i<SPALTEN&&i<zeile.length;i++){
-   const wert=Number(zeile[i]);
-   if(!wert)continue;
+function setzeHud() {
+ $("punkte").textContent = punkte;
+ $("level").textContent = level;
+ $("rekord").textContent = rekordLaden();
+ const basis = stufenConfig().leben;
+ $("leben").textContent = "●".repeat(Math.max(0, leben)) + "○".repeat(Math.max(0, Math.max(0, basis - leben)));
+}
+
+function levelAufbau(nummer) {
+ const cfg = stufenConfig();
+ const def = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, nummer - 1))];
+ const zeilen = def.rows.map(zeile => zeile.split(""));
+ const anzahlBasis = zeilen.reduce((summe, zeile) => summe + zeile.filter(w => w !== "0").length, 0);
+ steine = [];
+ zeilen.forEach((zeile, reihe) => {
+  for (let i = 0; i < SPALTEN && i < zeile.length; i++) {
+   const zeichen = zeile[i];
+   if (zeichen === "0") continue;
+   // Leicht laesst einzelne Felder aus, aber nur wenn genug Steine bleiben.
+   if (cfg.sparse && anzahlBasis >= 28 && zeichen !== "P" && (i + reihe) % 4 === 0) continue;
+   const treffer = zeichen === "3" ? 3 : (zeichen === "2" ? 2 : 1);
+   const powerStein = zeichen === "P";
    steine.push({
-    x:RAND+i*(STEIN_W+FUGEN),
-    y:56+reihe*(STEIN_H+FUGEN),
-    w:STEIN_W,
-    h:STEIN_H,
-    reihe:reihe,
-    // Hohe Reihen zählen mehr, mehrfach belegte Muster (2,3) halten zwei Treffer.
-    treffer:wert>1?2:1,
-    maxTreffer:wert>1?2:1,
-    blitz:0,
-    riss:0,
-    punkte:(REIHEN_MAX-reihe)*10*(wert>1?2:1)
+    x: RAND + i * (STEIN_W + FUGEN),
+    y: 56 + reihe * (STEIN_H + FUGEN),
+    w: STEIN_W,
+    h: STEIN_H,
+    reihe: reihe,
+    treffer: treffer,
+    maxTreffer: treffer,
+    power: powerStein,
+    blitz: 0,
+    riss: 0,
+    punkte: Math.max(10, (REIHEN_MAX - reihe) * 10) * treffer + (powerStein ? 40 : 0)
    });
   }
  });
 
- bälle=[];
- schuesse=[];
- powerUps=[];
- aktivePower=[];
- fangBall=null;
- letzterTempoFaktor=1;
- schweif=[];
- funken=[];
- ringe=[];
- schlaeger.w=84;
- schlaeger.x=W/2;
+ // Kein Muster darf leer werden – das wäre kein spielbares Level.
+ if (!steine.length) {
+  for (let i = 0; i < SPALTEN; i++) {
+   steine.push({
+    x: RAND + i * (STEIN_W + FUGEN), y: 56, w: STEIN_W, h: STEIN_H,
+    reihe: 0, treffer: 1, maxTreffer: 1, power: false, blitz: 0, riss: 0, punkte: 70
+   });
+  }
+ }
+
+ bälle = [];
+ schuesse = [];
+ powerUps = [];
+ aktivePower = [];
+ fangBall = null;
+ letzterTempoFaktor = 1;
+ schweif = [];
+ funken = [];
+ ringe = [];
+ schussBlitz = 0;
+ kanoneRueck = 0;
+ schlaeger.w = cfg.paddle;
+ schlaeger.x = W / 2;
  neuerBall();
- $("level").textContent=nummer;
+ setzeHud();
  powerZeigen();
 }
-
-function neuerBall(){
- bälle=[{x:W/2,y:H-90,vx:0,vy:0,r:BALL_R,fest:true,geschnitten:0}];
- fangBall=null;
+function neuerBall() {
+ bälle = [{ x: schlaeger.x, y: H - 34 - BALL_R - 4, vx: 0, vy: 0, r: BALL_R, fest: true, geschnitten: 0 }];
+ fangBall = null;
 }
 
-function ballTempo(){
- return Math.min(430,300+level*7);
+function ballTempo() {
+ const cfg = stufenConfig();
+ return Math.min(cfg.max, cfg.ball + level * cfg.steig);
 }
 
-function ballLoslassen(){
- const ball=bälle[0];
- if(!ball||!ball.fest)return;
- const tempo=ballTempo()*tempoFaktor();
- letzterTempoFaktor=tempoFaktor();
- ball.fest=false;
- ball.vx=tempo*0.35*(rnd()<0.5?-1:1);
- ball.vy=-tempo*0.94;
-}
-
-// ---------------------------------------------------------------- Punkte
-
-function rekordLaden(){
- try{ return Number(localStorage.getItem("arkanoid-rekord")||0); }catch(e){ return 0; }
-}
-function rekordPruefen(){
- const alt=rekordLaden();
- if(punkte>alt){
-  try{ localStorage.setItem("arkanoid-rekord",String(punkte)); }catch(e){}
-  $("rekord").textContent=punkte;
+function ballLoslassen(ball) {
+ const liste = ball ? [ball] : bälle.filter(b => b.fest);
+ if (!liste.length) return false;
+ for (const b of liste) {
+  if (!b.fest) continue;
+  const tempo = ballTempo() * tempoFaktor();
+  letzterTempoFaktor = tempoFaktor();
+  b.fest = false;
+  b.vx = tempo * 0.34 * (rnd() < 0.5 ? -1 : 1);
+  b.vy = -tempo * 0.94;
+  b.geschnitten = 0;
  }
+ fangBall = null;
+ return true;
 }
-function punkteZeigen(){ $("punkte").textContent=punkte; }
-function lebenZeigen(){ $("leben").textContent="●".repeat(Math.max(0,leben))+"○".repeat(Math.max(0,3-leben)); }
 
-let letztePowerAnzeige="";
-let hinweisTimer=null;
-const STANDARD_HINWEIS="Finger über das Feld ziehen – der Schläger folgt.";
+/* ---------------------------------------------------------------- Rekord und Anzeige */
 
-function powerZeigen(){
- const teile=aktivePower.map(p=>{
-  const def=POWER[p.art];
-  const rest=Math.ceil(p.rest);
-  return '<span style="color:'+powerFarbe(p.art)+'" title="'+def.name+'">'+def.text+'</span> '+rest+"s";
- });
- const text=teile.join(" · ");
- if(text!==letztePowerAnzeige){
-  letztePowerAnzeige=text;
-  $("power").innerHTML=text;
+function rekordLaden() {
+ try { return Number(localStorage.getItem("arkanoid-rekord") || 0); }
+ catch (e) { return 0; }
+}
+
+function rekordPruefen() {
+ const alt = rekordLaden();
+ if (punkte > alt) {
+  try { localStorage.setItem("arkanoid-rekord", String(punkte)); } catch (e) { }
  }
- $("btnLaser").hidden=!aktivePower.some(p=>p.art==="L");
+ $("rekord").textContent = Math.max(alt, punkte);
+ $("rekordStart").textContent = Math.max(alt, punkte);
 }
 
-function hinweisZeigen(text,dauer){
- $("hinweis").textContent=text;
+function hinweisZeigen(text, dauer) {
+ const el = $("hinweis");
+ if (!el) return;
+ el.textContent = text;
  clearTimeout(hinweisTimer);
- hinweisTimer=setTimeout(()=>{ $("hinweis").textContent=STANDARD_HINWEIS; },dauer||1900);
+ hinweisTimer = setTimeout(() => { el.textContent = STANDARD_HINWEIS; }, dauer || 2100);
 }
 
-/* Breite ergibt sich aus allen laufenden Effekten: E breit, K schmal, beide
-   zusammen neutral. So überschreibt ein Extra das andere nicht. */
-function schlaegerBreiteSetzen(){
- let w=84;
- if(aktivePower.some(p=>p.art==="E"))w=126;
- if(aktivePower.some(p=>p.art==="K"))w=(w===126)?84:58;
- if(w===schlaeger.w)return;
- const n=w/2;
- schlaeger.x=Math.max(n,Math.min(W-n,schlaeger.x));
- schlaeger.w=w;
+function powerZeigen() {
+ const teile = aktivePower.map(p => {
+  const def = POWER[p.art];
+  const rest = Math.max(1, Math.ceil(p.rest));
+  return '<span class="extra-pill" style="color:' + powerFarbe(p.art) + '" title="' + def.name + '"><b>' + def.text + '</b> ' + def.name + ' · ' + rest + "s</span>";
+ });
+ const text = teile.join("");
+ if (text !== letztePowerAnzeige) {
+  letztePowerAnzeige = text;
+  $("power").innerHTML = text;
+ }
+ const laser = $("btnLaser");
+ if (laser) laser.hidden = !hatLaser();
 }
 
-/* Ebenso das Tempo: S und F wirken als Faktor auf die laufende Kugel. */
-function tempoFaktor(){
- let f=1;
- if(aktivePower.some(p=>p.art==="S"))f*=0.72;
- if(aktivePower.some(p=>p.art==="F"))f*=1.28;
+function schlaegerBreiteSetzen() {
+ let w = stufenConfig().paddle;
+ if (hatPower("E")) w *= 1.5;
+ if (hatPower("K")) w *= 0.7;
+ w = Math.max(44, Math.min(158, Math.round(w)));
+ const n = w / 2;
+ schlaeger.x = Math.max(n, Math.min(W - n, schlaeger.x));
+ schlaeger.w = w;
+}
+
+function tempoFaktor() {
+ let f = 1;
+ if (hatPower("S")) f *= 0.72;
+ if (hatPower("F")) f *= 1.28;
  return f;
 }
-function tempoAnpassen(){
- const f=tempoFaktor();
- if(Math.abs(f-letzterTempoFaktor)>0.001){
-  const q=f/letzterTempoFaktor;
-  bälle.forEach(b=>{ b.vx*=q; b.vy*=q; });
-  letzterTempoFaktor=f;
+
+function tempoAnpassen() {
+ const f = tempoFaktor();
+ if (Math.abs(f - letzterTempoFaktor) > 0.001) {
+  const q = f / letzterTempoFaktor;
+  bälle.forEach(b => { if (!b.fest) { b.vx *= q; b.vy *= q; } });
+  letzterTempoFaktor = f;
  }
 }
 
-function powerGeben(art,x,y){
- const def=POWER[art];
- if(x!=null){
-  funkenStoss(x,y,powerFarbe(art),12,150);
-  ring(x,y,powerFarbe(art),30);
+/* ---------------------------------------------------------------- Extras */
+
+function powerGeben(art, x, y) {
+ const def = POWER[art];
+ if (!def) return;
+ if (x != null) {
+  funkenStoss(x, y, powerFarbe(art), 12, 150);
+  ring(x, y, powerFarbe(art), 30);
  }
- if(art==="P"){
+
+ if (art === "P") {
   ton("extra");
-  if(leben<5){ leben++; lebenZeigen(); hinweisZeigen("Extraleben – "+leben+" Leben"); }
-  else{ punkte+=500; punkteZeigen(); hinweisZeigen("Extraleben – schon voll, +500 Punkte"); }
-  return;
- }
- if(art==="B"){
-  const bonus=250+level*50;
-  punkte+=bonus;
-  punkteZeigen();
-  ton("extra");
-  hinweisZeigen("Bonus +"+bonus+" Punkte");
-  return;
- }
- if(art==="D"){
-  ton("power");
-  if(bälle.length){
-   const b=bälle[0];
-   const tempo=Math.hypot(b.vx,b.vy)||ballTempo()*tempoFaktor();
-   for(let i=0;i<2;i++){
-    const winkel=(-0.5+i)*(Math.PI/3);
-    bälle.push({x:b.x,y:b.y,vx:Math.cos(winkel)*tempo*(i?1:-1),
-     vy:-Math.abs(Math.sin(winkel))*tempo-120,r:BALL_R,fest:false,geschnitten:0});
-   }
-   hinweisZeigen("Drei Bälle");
+  const maxLeben = 6;
+  if (leben < maxLeben) {
+   leben++;
+   setzeHud();
+   hinweisZeigen("Extraleben – " + leben + " Leben");
+  } else {
+   punkte += 500;
+   $("punkte").textContent = punkte;
+   hinweisZeigen("Extraleben – schon voll, +500 Punkte");
   }
   return;
  }
+
+ if (art === "B") {
+  const bonus = 300 + level * 50;
+  punkte += bonus;
+  $("punkte").textContent = punkte;
+  ton("extra");
+  hinweisZeigen("Bonus +" + bonus + " Punkte");
+  return;
+ }
+
+ if (art === "D") {
+  ton("power");
+  if (bälle.length) {
+   const b = bälle[0];
+   const tempo = Math.hypot(b.vx, b.vy) || ballTempo() * tempoFaktor();
+   b.fest = false;
+   for (let i = 0; i < 2; i++) {
+    const winkel = (-0.55 + i * 0.55);
+    bälle.push({
+     x: b.x, y: b.y,
+     vx: Math.cos(winkel) * tempo * (i ? 1 : -1),
+     vy: -Math.abs(Math.sin(winkel)) * tempo - 120,
+     r: BALL_R, fest: false, geschnitten: 0
+    });
+   }
+   fangBall = null;
+   hinweisZeigen("Drei Bälle – alle im Spiel");
+  }
+  return;
+ }
+
  ton("power");
- const vorhanden=aktivePower.find(p=>p.art===art);
- if(vorhanden)vorhanden.rest=Math.max(vorhanden.rest,def.dauer);
- else aktivePower.push({art:art,rest:def.dauer});
+ const vorhanden = aktivePower.find(p => p.art === art);
+ if (vorhanden) vorhanden.rest = Math.max(vorhanden.rest, def.dauer);
+ else aktivePower.push({ art: art, rest: def.dauer });
+ if (art === "L") schussSperre = ticker + 0.12;
  schlaegerBreiteSetzen();
  tempoAnpassen();
- hinweisZeigen(def.name+" – "+def.dauer+" s");
  powerZeigen();
+ hinweisZeigen(def.name + " – " + def.dauer + " s");
 }
 
-function powerAbgelaufen(art){
- if(art==="C"&&fangBall){ // klebenden Ball wieder ins Spiel schicken
-  const b=fangBall;
-  fangBall=null;
-  b.fest=false;
-  const tempo=ballTempo()*tempoFaktor();
-  b.vx=tempo*0.3*(rnd()<0.5?-1:1);
-  b.vy=-tempo*0.95;
+function powerAbgelaufen(art) {
+ if (art === "C" && fangBall) {
+  const b = fangBall;
+  fangBall = null;
+  if (bälle.includes(b)) {
+   const tempo = ballTempo() * tempoFaktor();
+   b.fest = false;
+   b.vx = tempo * 0.32 * (rnd() < 0.5 ? -1 : 1);
+   b.vy = -tempo * 0.95;
+  }
  }
+ if (art === "L") schussBlitz = 0;
  schlaegerBreiteSetzen();
  tempoAnpassen();
  powerZeigen();
@@ -1237,494 +1790,1165 @@ function powerAbgelaufen(art){
 
 /* ---------------------------------------------------------------- Effekte */
 
-function funkenStoss(x,y,farbe,anzahl,kraft){
- for(let i=0;i<anzahl&&funken.length<140;i++){
-  const a=rnd()*Math.PI*2, v=(0.35+rnd()*0.65)*kraft;
-  funken.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-35,
-   leben:0.32+rnd()*0.26,max:0.58,farbe:farbe,r:1.1+rnd()*1.7});
+function funkenStoss(x, y, farbe, anzahl, kraft) {
+ for (let i = 0; i < anzahl && funken.length < 160; i++) {
+  const a = rnd() * Math.PI * 2, v = (0.35 + rnd() * 0.65) * kraft;
+  funken.push({
+   x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 35,
+   leben: 0.32 + rnd() * 0.26, max: 0.58, farbe: farbe, r: 1.1 + rnd() * 1.7
+  });
  }
 }
-function ring(x,y,farbe,max){
- ringe.push({x:x,y:y,r:3,max:max||30,leben:0.34,farbe:farbe});
+
+function ring(x, y, farbe, max) {
+ ringe.push({ x: x, y: y, r: 3, max: max || 30, leben: 0.34, farbe: farbe });
 }
-function funkenUpdate(dt){
- for(let i=funken.length-1;i>=0;i--){
-  const f=funken[i];
-  f.leben-=dt;
-  if(f.leben<=0){ funken.splice(i,1); continue; }
-  f.x+=f.vx*dt;
-  f.y+=f.vy*dt;
-  f.vy+=270*dt;
-  f.vx*=0.985;
+
+function funkenUpdate(dt) {
+ for (let i = funken.length - 1; i >= 0; i--) {
+  const f = funken[i];
+  f.leben -= dt;
+  if (f.leben <= 0) { funken.splice(i, 1); continue; }
+  f.x += f.vx * dt;
+  f.y += f.vy * dt;
+  f.vy += 270 * dt;
+  f.vx *= 0.985;
  }
- for(let i=ringe.length-1;i>=0;i--){
-  const r=ringe[i];
-  r.leben-=dt;
-  r.r+=(r.max-r.r)*Math.min(1,dt*10);
-  if(r.leben<=0)ringe.splice(i,1);
+ for (let i = ringe.length - 1; i >= 0; i--) {
+  const r = ringe[i];
+  r.leben -= dt;
+  r.r += (r.max - r.r) * Math.min(1, dt * 10);
+  if (r.leben <= 0) ringe.splice(i, 1);
  }
 }
-function funkenZeichnen(g){
- for(const f of funken){
-  g.globalAlpha=Math.max(0,f.leben/f.max);
-  g.fillStyle=f.farbe;
+
+function funkenZeichnen(g) {
+ for (const f of funken) {
+  g.globalAlpha = Math.max(0, f.leben / f.max);
+  g.fillStyle = f.farbe;
   g.beginPath();
-  g.arc(f.x,f.y,f.r,0,Math.PI*2);
+  g.arc(f.x, f.y, f.r, 0, Math.PI * 2);
   g.fill();
  }
- g.globalAlpha=1;
+ g.globalAlpha = 1;
 }
-function ringeZeichnen(g){
- for(const r of ringe){
-  g.globalAlpha=Math.max(0,r.leben/0.34)*0.75;
-  g.strokeStyle=r.farbe;
-  g.lineWidth=2;
+
+function ringeZeichnen(g) {
+ for (const r of ringe) {
+  g.globalAlpha = Math.max(0, r.leben / 0.34) * 0.75;
+  g.strokeStyle = r.farbe;
+  g.lineWidth = 2;
   g.beginPath();
-  g.arc(r.x,r.y,r.r,0,Math.PI*2);
+  g.arc(r.x, r.y, r.r, 0, Math.PI * 2);
   g.stroke();
  }
- g.globalAlpha=1;
+ g.globalAlpha = 1;
 }
 
-// ---------------------------------------------------------------- Update
+/* ---------------------------------------------------------------- Treffer */
 
-function update(dt){
- if(zustand!=="laeuft")return;
- ticker+=dt;
+function steinTreffer(index, st, x, y, anzahl) {
+ if (!st || st.treffer <= 0) return;
+ st.treffer--;
+ st.blitz = 1;
+ st.riss = 1;
+ punkte += 10;
+ $("punkte").textContent = punkte;
+ funkenStoss(x, y, STIL().funke, anzahl || 5, 115);
+ ton("stein");
+ if (st.treffer <= 0) steinZerstoeren(index, st);
+}
 
- // Schläger
- const tempo=520*dt;
- let ziel=null;
- if(eingabe.links)ziel=(ziel===null?schlaeger.x:ziel)-tempo;
- if(eingabe.rechts)ziel=(ziel===null?schlaeger.x:ziel)+tempo;
- if(ziel!==null){
-  schlaeger.x=Math.max(schlaeger.w/2,Math.min(W-schlaeger.w/2,ziel));
+function steinZerstoeren(index, st) {
+ const pos = steine.indexOf(st);
+ if (pos < 0) return;
+ steine.splice(pos, 1);
+ punkte += Math.max(0, st.punkte - 10);
+ $("punkte").textContent = punkte;
+ const farbe = STIL().reihen[Math.min(STIL().reihen.length - 1, st.reihe)];
+ funkenStoss(st.x + st.w / 2, st.y + st.h / 2, farbe, 14, 190);
+ ring(st.x + st.w / 2, st.y + st.h / 2, farbe, 34);
+ ton("kaputt");
+ if (st.power || rnd() < stufenConfig().power) {
+  const arten = Object.keys(POWER);
+  const art = arten[Math.floor(rnd() * arten.length)];
+  powerUps.push({ x: st.x + st.w / 2, y: st.y + st.h / 2, art: art });
  }
- schlaeger.x=Math.max(schlaeger.w/2,Math.min(W-schlaeger.w/2,schlaeger.x));
+}
 
- // Lichtschweif: sammelt Positionen bei Bewegung, verblasst im Stand
- schweifAlter-=dt;
- if(Math.abs(schlaeger.x-(schweif[0]||-99))>1.2){
+/* ---------------------------------------------------------------- Kanonen */
+
+function feuer() {
+ if (zustand !== "laeuft" || !hatLaser()) return false;
+ if (ticker < schussSperre) return false;
+ schussSperre = ticker + 0.22;
+ const links = schlaeger.x - schlaeger.w / 2 + 9;
+ const rechts = schlaeger.x + schlaeger.w / 2 - 9;
+ const y = H - 58;
+ schuesse.push({ x: links, y: y, vy: -900 });
+ schuesse.push({ x: rechts, y: y, vy: -900 });
+ if (schuesse.length > 28) schuesse.splice(0, schuesse.length - 28);
+ kanoneRueck = 1;
+ schussBlitz = 0.12;
+ funkenStoss(links, y, powerFarbe("L"), 4, 85);
+ funkenStoss(rechts, y, powerFarbe("L"), 4, 85);
+ ton("schuss");
+ return true;
+}
+
+/* ---------------------------------------------------------------- Update */
+
+function update(dt) {
+ if (zustand !== "laeuft") return;
+ ticker += dt;
+ tick++;
+
+ const tempo = 570 * dt;
+ let ziel = null;
+ if (eingabe.links) ziel = (ziel === null ? schlaeger.x : ziel) - tempo;
+ if (eingabe.rechts) ziel = (ziel === null ? schlaeger.x : ziel) + tempo;
+ if (ziel !== null) schlaeger.x = Math.max(schlaeger.w / 2, Math.min(W - schlaeger.w / 2, ziel));
+ schlaeger.x = Math.max(schlaeger.w / 2, Math.min(W - schlaeger.w / 2, schlaeger.x));
+
+ schweifAlter -= dt;
+ if (Math.abs(schlaeger.x - (schweif[0] || -99)) > 1.2) {
   schweif.unshift(schlaeger.x);
-  if(schweif.length>7)schweif.pop();
-  schweifAlter=0.05;
- }else if(schweifAlter<=0&&schweif.length){
+  if (schweif.length > 7) schweif.pop();
+  schweifAlter = 0.05;
+ } else if (schweifAlter <= 0 && schweif.length) {
   schweif.pop();
-  schweifAlter=0.05;
+  schweifAlter = 0.05;
  }
 
- // Power-Uhr: erst aus der Liste nehmen, dann den Effekt zurücknehmen
- for(let i=aktivePower.length-1;i>=0;i--){
-  aktivePower[i].rest-=dt;
-  if(aktivePower[i].rest<=0){
-   const art=aktivePower[i].art;
-   aktivePower.splice(i,1);
+ for (let i = aktivePower.length - 1; i >= 0; i--) {
+  aktivePower[i].rest -= dt;
+  if (aktivePower[i].rest <= 0) {
+   const art = aktivePower[i].art;
+   aktivePower.splice(i, 1);
    powerAbgelaufen(art);
   }
  }
  powerZeigen();
 
- // Aufblitzen der Steine und Partikel
- steine.forEach(st=>{ if(st.blitz>0)st.blitz=Math.max(0,st.blitz-dt*5); });
+ steine.forEach(st => { if (st.blitz > 0) st.blitz = Math.max(0, st.blitz - dt * 5); });
  funkenUpdate(dt);
+ schussBlitz = Math.max(0, schussBlitz - dt * 5);
+ kanoneRueck = Math.max(0, kanoneRueck - dt * 12);
 
- // fallende Kapseln
- for(let i=powerUps.length-1;i>=0;i--){
-  const p=powerUps[i];
-  p.y+=110*dt;
-  const nah=Math.abs(p.x-schlaeger.x)<schlaeger.w/2+8&&Math.abs(p.y-(H-34))<16;
-  if(nah){
-   powerGeben(p.art,p.x,p.y);
-   powerUps.splice(i,1);
+ for (let i = powerUps.length - 1; i >= 0; i--) {
+  const p = powerUps[i];
+  p.y += 108 * dt;
+  const nah = Math.abs(p.x - schlaeger.x) < schlaeger.w / 2 + 9 &&
+   p.y + 12 > H - 34 && p.y - 12 < H - 20;
+  if (nah) {
+   powerGeben(p.art, p.x, p.y);
+   powerUps.splice(i, 1);
    continue;
   }
-  if(p.y>H+20)powerUps.splice(i,1);
+  if (p.y > H + 20) powerUps.splice(i, 1);
  }
 
- // Laser
- for(let i=schuesse.length-1;i>=0;i--){
-  const s=schuesse[i];
-  s.y-=760*dt;
-  if(s.y<0){ schuesse.splice(i,1); continue; }
-  let getroffen=false;
-  for(let j=steine.length-1;j>=0;j--){
-   const st=steine[j];
-   if(s.x>st.x&&s.x<st.x+st.w&&s.y<st.y+st.h&&s.y>st.y){
-    st.treffer--;
-    punkte+=10;
-    punkteZeigen();
-    if(st.treffer<=0)steinZerstoeren(j,st);
-    getroffen=true;
+ for (let i = schuesse.length - 1; i >= 0; i--) {
+  const s = schuesse[i];
+  s.y -= 900 * dt;
+  if (s.y < -18) { schuesse.splice(i, 1); continue; }
+  let getroffen = false;
+  for (let j = steine.length - 1; j >= 0; j--) {
+   const st = steine[j];
+   if (s.x >= st.x && s.x <= st.x + st.w && s.y >= st.y && s.y <= st.y + st.h) {
+    steinTreffer(j, st, s.x, st.y + st.h / 2, 6);
+    getroffen = true;
     break;
    }
   }
-  if(getroffen)schuesse.splice(i,1);
+  if (getroffen) schuesse.splice(i, 1);
  }
 
- // Kugeln
- for(let bi=bälle.length-1;bi>=0;bi--){
-  const b=bälle[bi];
-  if(b.fest){
-   b.x=schlaeger.x;
-   b.y=H-34-BALL_R-4;
+ for (let bi = bälle.length - 1; bi >= 0; bi--) {
+  const b = bälle[bi];
+  if (b.fest) {
+   b.x = schlaeger.x;
+   b.y = H - 34 - BALL_R - 4;
    continue;
   }
-  // in kleinen Schritten, damit nichts durchrutscht
-  const strecke=Math.hypot(b.vx,b.vy)*dt;
-  const schritte=Math.max(1,Math.ceil(strecke/(BALL_R*0.8)));
-  for(let s=0;s<schritte;s++){
-   b.x+=b.vx*dt/schritte;
-   b.y+=b.vy*dt/schritte;
 
-   if(b.x<b.r){ b.x=b.r; b.vx=Math.abs(b.vx); }
-   if(b.x>W-b.r){ b.x=W-b.r; b.vx=-Math.abs(b.vx); }
-   if(b.y<b.r){ b.y=b.r; b.vy=Math.abs(b.vy); }
+  if ((b.geschnitten || 0) > 0) b.geschnitten = Math.max(0, b.geschnitten - dt);
+  const strecke = Math.hypot(b.vx, b.vy) * dt;
+  const schritte = Math.max(1, Math.ceil(strecke / (BALL_R * 0.75)));
+  for (let s = 0; s < schritte; s++) {
+   b.x += b.vx * dt / schritte;
+   b.y += b.vy * dt / schritte;
 
-   // Schläger
-   if(b.vy>0&&b.y+b.r>H-34&&b.y-b.r<H-34+SCHLAEGER_H&&
-      b.x>schlaeger.x-schlaeger.w/2-b.r&&b.x<schlaeger.x+schlaeger.w/2+b.r){
-    const versatz=(b.x-schlaeger.x)/(schlaeger.w/2);
-    const tempoBall=Math.min(430,Math.hypot(b.vx,b.vy)*1.01);
-    const winkel=versatz*Math.PI/3;
-    b.vx=Math.sin(winkel)*tempoBall;
-    b.vy=-Math.cos(winkel)*tempoBall;
-    b.y=H-34-BALL_R;
-    funkenStoss(b.x,H-34,STIL().funke,4,80);
+   if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx); }
+   if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx); }
+   if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy); }
+
+   if (b.vy > 0 && b.y + b.r > H - 34 && b.y - b.r < H - 34 + SCHLAEGER_H &&
+    b.x > schlaeger.x - schlaeger.w / 2 - b.r && b.x < schlaeger.x + schlaeger.w / 2 + b.r) {
+    const versatz = (b.x - schlaeger.x) / (schlaeger.w / 2);
+    const tempoBall = Math.min(500, Math.hypot(b.vx, b.vy) * 1.012);
+    const winkel = versatz * Math.PI / 3;
+    b.vx = Math.sin(winkel) * tempoBall;
+    b.vy = -Math.cos(winkel) * tempoBall;
+    b.y = H - 34 - BALL_R;
+    funkenStoss(b.x, H - 34, STIL().funke, 4, 80);
     ton("schlaeger");
-    if(aktivePower.some(p=>p.art==="C")){
-     b.fest=true;
-     fangBall=b;
+    if (hatPower("C")) {
+     b.fest = true;
+     b.vx = 0;
+     b.vy = 0;
+     fangBall = b;
+     hinweisZeigen("Ball klebt – Leertaste, Enter oder Klick löst ihn");
     }
    }
 
-   // Schutzschild am unteren Rand
-   if(aktivePower.some(p=>p.art==="G")&&b.vy>0&&b.y+b.r>H-10){
-    b.y=H-10-b.r;
-    b.vy=-Math.abs(b.vy);
-    funkenStoss(b.x,H-10,STIL().powerFarben.G,6,90);
-    ring(b.x,H-10,STIL().powerFarben.G,22);
+   if (hatPower("G") && b.vy > 0 && b.y + b.r > H - 10) {
+    b.y = H - 10 - b.r;
+    b.vy = -Math.abs(b.vy);
+    funkenStoss(b.x, H - 10, STIL().powerFarben.G, 6, 90);
+    ring(b.x, H - 10, STIL().powerFarben.G, 22);
     ton("schild");
    }
 
-   // Steine
-   const durch=aktivePower.some(p=>p.art==="T");
-   if((b.geschnitten||0)>0)b.geschnitten-=dt;
-   if((b.geschnitten||0)<=0)for(let j=steine.length-1;j>=0;j--){
-    const st=steine[j];
-    const nahX=Math.max(st.x,Math.min(b.x,st.x+st.w));
-    const nahY=Math.max(st.y,Math.min(b.y,st.y+st.h));
-    if(Math.hypot(b.x-nahX,b.y-nahY)>=b.r)continue;
-    // Seite bestimmen: kleinste Überlappung – außer bei "durchdringend"
-    if(!durch){
-     const dx=b.x-(st.x+st.w/2), dy=b.y-(st.y+st.h/2);
-     if(Math.abs(dx)/(st.w/2+b.r)>Math.abs(dy)/(st.h/2+b.r)){
-      b.vx=dx>0?Math.abs(b.vx):-Math.abs(b.vx);
-     }else{
-      b.vy=dy>0?Math.abs(b.vy):-Math.abs(b.vy);
+   const durch = hatPower("T");
+   if ((b.geschnitten || 0) <= 0) {
+    for (let j = steine.length - 1; j >= 0; j--) {
+     const st = steine[j];
+     const nahX = Math.max(st.x, Math.min(b.x, st.x + st.w));
+     const nahY = Math.max(st.y, Math.min(b.y, st.y + st.h));
+     if (Math.hypot(b.x - nahX, b.y - nahY) >= b.r) continue;
+     if (!durch) {
+      const dx = b.x - (st.x + st.w / 2), dy = b.y - (st.y + st.h / 2);
+      if (Math.abs(dx) / (st.w / 2 + b.r) > Math.abs(dy) / (st.h / 2 + b.r)) {
+       b.vx = dx > 0 ? Math.abs(b.vx) : -Math.abs(b.vx);
+      } else {
+       b.vy = dy > 0 ? Math.abs(b.vy) : -Math.abs(b.vy);
+      }
+     } else {
+      b.geschnitten = 0.075;
      }
-    }else{
-     b.geschnitten=0.09;
+     steinTreffer(j, st, b.x, b.y, 5);
+     break;
     }
-    st.treffer--;
-    st.blitz=1;
-    st.riss=1;
-    punkte+=10;
-    punkteZeigen();
-    funkenStoss(b.x,b.y,STIL().funke,5,110);
-    ton("stein");
-    if(st.treffer<=0)steinZerstoeren(j,st);
-    break;
    }
   }
 
-  if(b.y>H+30){
-   bälle.splice(bi,1);
-  }
+  if (b.y > H + 30) bälle.splice(bi, 1);
  }
 
- if(!bälle.length)lebenVerlieren();
- else if(steine.length===0)levelGeschafft();
+ if (!bälle.length) { lebenVerlieren(); return; }
+ if (steine.length === 0) { levelGeschafft(); return; }
 }
 
-function steinZerstoeren(index,stein){
- punkte+=stein.punkte-10;
- punkteZeigen();
- const farbe=STIL().reihen[Math.min(STIL().reihen.length-1,stein.reihe)];
- funkenStoss(stein.x+stein.w/2,stein.y+stein.h/2,farbe,14,190);
- ring(stein.x+stein.w/2,stein.y+stein.h/2,farbe,34);
- ton("kaputt");
- steine.splice(index,1);
- if(rnd()<0.16){
-  const arten=Object.keys(POWER);
-  const art=arten[Math.floor(rnd()*arten.length)];
-  powerUps.push({x:stein.x+stein.w/2,y:stein.y+stein.h/2,art:art});
- }
-}
+/* ---------------------------------------------------------------- Spielablauf */
 
-function lebenVerlieren(){
+function lebenVerlieren() {
  leben--;
- lebenZeigen();
  ton("verlust");
- aktivePower=[];
- schlaeger.w=84;
- letzterTempoFaktor=1;
- schweif=[];
- funken=[];
- ringe=[];
+ aktivePower = [];
+ schlaeger.w = stufenConfig().paddle;
+ letzterTempoFaktor = 1;
+ schweif = [];
+ schuesse = [];
+ powerUps = [];
  powerZeigen();
- if(leben<=0){
-  zustand="ende";
-  rekordPruefen();
-  zeigeMeldung("GAME OVER","Punkte: "+punkte+" · Level "+level,"Nochmal");
-  $("meldungKnopf").onclick=()=>{ neuesSpiel(); };
+ setzeHud();
+ if (leben <= 0) {
+  spielVerloren();
   return;
  }
  neuerBall();
- zustand="pause";
- zeigeMeldung("Ball verloren","Noch "+leben+(leben===1?" Leben":" Leben")+" – tippe zum Weiterspielen.",
-  "Weiter",null);
- $("meldungKnopf").onclick=()=>{ $("meldung").hidden=true; zustand="laeuft"; letzteZeit=performance.now(); };
+ zustand = "meldung";
+ zeigeMeldung(
+  "Ball verloren",
+  "Noch " + leben + (leben === 1 ? " Leben" : " Leben") + ". Der neue Ball wartet auf dem Schläger.",
+  "Weiter", "Zum Start",
+  [["Leben", leben], ["Punkte", punkte], ["Level", level]]
+ );
+ $("btnPause").textContent = "Pause";
 }
 
-function levelGeschafft(){
- zustand="level";
- punkte+=level*50;
- punkteZeigen();
+function levelGeschafft() {
+ const bonus = level * 50;
+ punkte += bonus;
+ $("punkte").textContent = punkte;
  rekordPruefen();
- const naechstes=level+1;
- zeigeMeldung("Level "+level+" geschafft","Bonus "+(level*50)+" Punkte · Level "+naechstes+" wartet.",
-  "Weiter",null);
- $("meldungKnopf").onclick=()=>{
-  $("meldung").hidden=true;
-  level=naechstes;
-  levelAufbau(level);
-  zustand="laeuft";
-  letzteZeit=performance.now();
- };
-}
-
-// ---------------------------------------------------------------- Zeichnen
-
-// Der Hintergrund ändert sich nur beim Stilwechsel. Er wird einmal in ein
-// eigenes Canvas gemalt; pro Bild bleibt eine kleine lebende Schicht.
-let hgTopf=null, hgStil=null;
-function hintergrundZeichnen(t){
- const st=STIL();
- if(!hgTopf){
-  hgTopf=document.createElement("canvas");
-  hgTopf.width=W;
-  hgTopf.height=H;
+ ton("level");
+ markiereLevelGeschafft(level);
+ if (level < LEVEL_ANZAHL) levelWahl = level + 1;
+ levelAuswahlAktualisieren();
+ if (level >= LEVEL_ANZAHL) {
+  spielGewonnen();
+  return;
  }
- if(hgStil!==stilWahl){
-  hgStil=stilWahl;
-  const g2=hgTopf.getContext("2d");
-  g2.clearRect(0,0,W,H);
-  st.hintergrund(g2,W,H);
+ zustand = "level";
+ zeigeMeldung(
+  "Level " + level + " geschafft",
+  "Bonus +" + bonus + " Punkte. Level " + (level + 1) + " ist freigeschaltet.",
+  "Nächstes Level", "Zum Start",
+  [["Punkte", punkte], ["Bonus", "+" + bonus], ["Nächstes", level + 1]]
+ );
+ $("btnPause").textContent = "Pause";
+}
+
+function naechstesLevel() {
+ $("meldung").hidden = true;
+ level++;
+ levelWahl = level;
+ levelAuswahlAktualisieren();
+ levelAufbau(level);
+ zustand = "laeuft";
+ letzteZeit = performance.now();
+ $("btnPause").textContent = "Pause";
+ hinweisZeigen("Level " + level + " – Leertaste oder Klick startet den Ball", 2600);
+ canvas.focus({ preventScroll: true });
+}
+
+function spielVerloren() {
+ zustand = "ende";
+ rekordPruefen();
+ meldeEnde("verloren");
+ zeigeMeldung(
+  "Game Over",
+  "Die Wand bleibt diesmal stehen. Dein Ergebnis:",
+  "Nochmal", "Zum Start",
+  [["Punkte", punkte], ["Level", level], ["Rekord", rekordLaden()]]
+ );
+ $("btnPause").textContent = "Pause";
+}
+
+function spielGewonnen() {
+ punkte += 1000;
+ $("punkte").textContent = punkte;
+ zustand = "gewonnen";
+ rekordPruefen();
+ markiereLevelGeschafft(level);
+ levelAuswahlAktualisieren();
+ meldeEnde("gewonnen");
+ zeigeMeldung(
+  "Gewonnen",
+  "Alle " + LEVEL_ANZAHL + " Level sind zerlegt. +1000 Abschlussbonus.",
+  "Nochmal", "Zum Start",
+  [["Punkte", punkte], ["Level", level], ["Rekord", rekordLaden()]]
+ );
+ $("btnPause").textContent = "Pause";
+}
+
+function meldeEnde(grund) {
+ if (endeGemeldet) return;
+ endeGemeldet = true;
+ window.dispatchEvent(new CustomEvent("arkanoid:ende", {
+  detail: { grund: grund, punkte: punkte, level: level, levelAnzahl: LEVEL_ANZAHL, tick: tick }
+ }));
+}
+
+/* ---------------------------------------------------------------- Meldungen */
+
+function zeigeMeldung(titel, text, knopf, zweit, werte) {
+ $("meldungTitel").textContent = titel;
+ $("meldungText").textContent = text;
+ $("meldungKnopf").textContent = knopf;
+ $("meldungZweit").textContent = zweit || "Zum Start";
+ $("meldungZweit").hidden = !zweit;
+ const liste = $("meldungWerte");
+ liste.innerHTML = "";
+ (werte || []).forEach(([was, wert]) => {
+  const li = document.createElement("li");
+  const b = document.createElement("b");
+  const s = document.createElement("span");
+  b.textContent = String(wert);
+  s.textContent = String(was);
+  li.append(b, s);
+  liste.appendChild(li);
+ });
+ $("meldung").hidden = false;
+}
+
+function pauseSpiel(manuell) {
+ if (zustand !== "laeuft") return false;
+ zustand = "pause";
+ $("btnPause").textContent = "Weiter";
+ zeigeMeldung(
+  "Pause",
+  "Das Spiel steht. Mit Leertaste, Enter oder dem Knopf geht es weiter.",
+  "Weiterspielen", "Zum Start",
+  [["Punkte", punkte], ["Level", level], ["Leben", leben]]
+ );
+ if (manuell) window.dispatchEvent(new CustomEvent("arkanoid:pausiert", { detail: { tick: tick } }));
+ return true;
+}
+
+function resumeSpiel(manuell) {
+ if (zustand !== "pause") return false;
+ $("meldung").hidden = true;
+ zustand = "laeuft";
+ $("btnPause").textContent = "Pause";
+ letzteZeit = performance.now();
+ canvas.focus({ preventScroll: true });
+ if (manuell) window.dispatchEvent(new CustomEvent("arkanoid:weiter", { detail: { tick: tick } }));
+ return true;
+}
+
+function weiterAktion() {
+ if (zustand === "pause") { resumeSpiel(true); return; }
+ if (zustand === "meldung") {
+  $("meldung").hidden = true;
+  zustand = "laeuft";
+  $("btnPause").textContent = "Pause";
+  letzteZeit = performance.now();
+  hinweisZeigen("Leertaste, Enter oder Klick startet den Ball");
+  canvas.focus({ preventScroll: true });
+  return;
  }
- ctx.drawImage(hgTopf,0,0);
- if(st.hintergrundLive)st.hintergrundLive(ctx,W,H,t);
+ if (zustand === "level") { naechstesLevel(); return; }
 }
 
-function schildZeichnen(t){
- const farbe=STIL().powerFarben.G;
- const y=H-10;
- ctx.strokeStyle=farbe;
- ctx.globalAlpha=0.55+0.25*Math.sin(t*4);
- ctx.lineWidth=2;
- ctx.beginPath();
- ctx.moveTo(0,y);
- ctx.lineTo(W,y);
- ctx.stroke();
- ctx.globalAlpha=0.22;
- ctx.lineWidth=1;
- ctx.beginPath();
- for(let x=8;x<W;x+=16){ ctx.moveTo(x,y-6); ctx.lineTo(x,y+6); }
- ctx.stroke();
- ctx.globalAlpha=1;
+function meldungBestaetigen(zweit) {
+ if (zustand === "ende" || zustand === "gewonnen") {
+  if (zweit) startbildschirm();
+  else partieStarten(levelWahl);
+  return;
+ }
+ if (zustand === "level") {
+  if (zweit) startbildschirm();
+  else naechstesLevel();
+  return;
+ }
+ if (zustand === "pause") {
+  if (zweit) startbildschirm();
+  else resumeSpiel(true);
+  return;
+ }
+ if (zustand === "meldung") {
+  if (zweit) startbildschirm();
+  else weiterAktion();
+ }
 }
 
-function zeichne(){
- const st=STIL();
- const t=performance.now()/1000;
+function primaerAktion() {
+ if (zustand === "start") { partieStarten(1); return; }
+ if (zustand === "laeuft") {
+  if (ballLoslassen()) return;
+  if (hatLaser()) feuer();
+  return;
+ }
+ if (zustand === "pause" || zustand === "meldung" || zustand === "level") {
+  weiterAktion();
+  return;
+ }
+ if (zustand === "ende" || zustand === "gewonnen") partieStarten(levelWahl);
+}
+
+/* ---------------------------------------------------------------- Start und Neustart */
+
+function zeigeStartbereich() {
+ zustand = "start";
+ $("startbereich").hidden = false;
+ $("spielbereich").hidden = true;
+ $("fuss").hidden = true;
+ $("hud").hidden = true;
+ $("btnPause").hidden = true;
+ $("btnNeu").hidden = true;
+ $("btnLaser").hidden = true;
+ $("meldung").hidden = true;
+ $("power").textContent = "";
+ letztePowerAnzeige = "";
+ $("rekordStart").textContent = rekordLaden();
+ $("rekord").textContent = rekordLaden();
+ $("btnPause").textContent = "Pause";
+ schweif = [];
+ bälle = [];
+ schuesse = [];
+ powerUps = [];
+ aktivePower = [];
+ funken = [];
+ ringe = [];
+ fangBall = null;
+ passeStartSzene();
+ zeichneStartSzene(performance.now() / 1000);
+ levelAuswahlAktualisieren();
+}
+
+function partieStarten(levelStart) {
+ const start = Number.isInteger(levelStart) && levelStart >= 1 && levelStart <= LEVEL_ANZAHL ? levelStart : 1;
+ levelWahl = start;
+ level = start;
+ levelAuswahlAktualisieren();
+ punkte = 0;
+ leben = stufenConfig().leben;
+ tick = 0;
+ ticker = 0;
+ endeGemeldet = false;
+ meldungWerteLeeren();
+ levelAufbau(level);
+ zustand = "laeuft";
+ $("startbereich").hidden = true;
+ $("spielbereich").hidden = false;
+ $("fuss").hidden = false;
+ $("hud").hidden = false;
+ $("btnPause").hidden = false;
+ $("btnNeu").hidden = false;
+ $("btnPause").textContent = "Pause";
+ $("meldung").hidden = true;
+ $("rekord").textContent = rekordLaden();
+ $("rekordStart").textContent = rekordLaden();
+ setzeHud();
+ powerZeigen();
+ letzteZeit = performance.now();
+ hinweisZeigen("Leertaste, Enter oder Klick startet den Ball", 2600);
+ requestAnimationFrame(passeFeld);
+ canvas.focus({ preventScroll: true });
+}
+
+function meldungWerteLeeren() {
+ const liste = $("meldungWerte");
+ if (liste) liste.innerHTML = "";
+}
+
+function startbildschirm() {
+ zeigeStartbereich();
+ return { ok: true };
+}
+
+/* ---------------------------------------------------------------- Zeichnen */
+
+function hintergrundZeichnen(t) {
+ const st = STIL();
+ if (!hgTopf) {
+  hgTopf = document.createElement("canvas");
+  hgTopf.width = W;
+  hgTopf.height = H;
+ }
+ if (hgStil !== stilWahl) {
+  hgStil = stilWahl;
+  const g2 = hgTopf.getContext("2d");
+  g2.clearRect(0, 0, W, H);
+  st.hintergrund(g2, W, H);
+ }
+ ctx.drawImage(hgTopf, 0, 0);
+ if (st.hintergrundLive) st.hintergrundLive(ctx, W, H, t);
+}
+
+function schildZeichnen(t) {
+ const farbe = STIL().powerFarben.G;
+ const y = H - 10;
+ ctx.strokeStyle = farbe;
+ ctx.globalAlpha = 0.55 + 0.25 * Math.sin(t * 4);
+ ctx.lineWidth = 2;
+ ctx.beginPath();
+ ctx.moveTo(0, y);
+ ctx.lineTo(W, y);
+ ctx.stroke();
+ ctx.globalAlpha = 0.22;
+ ctx.lineWidth = 1;
+ ctx.beginPath();
+ for (let x = 8; x < W; x += 16) { ctx.moveTo(x, y - 6); ctx.lineTo(x, y + 6); }
+ ctx.stroke();
+ ctx.globalAlpha = 1;
+}
+
+function kanonenZeichnen(t) {
+ if (!hatLaser()) return;
+ const y = H - 34;
+ const tip = H - 58 + kanoneRueck * 3;
+ const xs = [schlaeger.x - schlaeger.w / 2 + 9, schlaeger.x + schlaeger.w / 2 - 9];
+ const farbe = powerFarbe("L");
+ for (const x of xs) {
+  ctx.save();
+  ctx.translate(x, 0);
+  if (stilWahl === "buben") {
+   const v = ctx.createLinearGradient(-4, 0, 5, 0);
+   v.addColorStop(0, "#465d6d");
+   v.addColorStop(.45, "#111b23");
+   v.addColorStop(1, "#8ba2b3");
+   ctx.fillStyle = v;
+   ctx.beginPath();
+   ctx.moveTo(-5, y - 2); ctx.lineTo(-4, tip + 2); ctx.lineTo(4, tip + 2); ctx.lineTo(5, y - 2);
+   ctx.closePath(); ctx.fill();
+   ctx.strokeStyle = "#c4d3de"; ctx.lineWidth = 1; ctx.stroke();
+   ctx.fillStyle = farbe;
+   ctx.fillRect(-5.5, tip + 4, 11, 2.2);
+   ctx.fillRect(-5.5, tip + 10, 11, 1.2);
+   ctx.fillStyle = "rgba(53,216,255," + (0.55 + 0.3 * Math.sin(t * 8 + x)).toFixed(2) + ")";
+   ctx.fillRect(-2.4, tip + 1, 1.2, 15);
+   ctx.fillRect(1.2, tip + 1, 1.2, 15);
+  } else if (stilWahl === "maedchen") {
+   const v = ctx.createLinearGradient(-5, 0, 5, 0);
+   v.addColorStop(0, "#fff8fc");
+   v.addColorStop(.45, "#ffc6df");
+   v.addColorStop(1, "#c979a4");
+   ctx.fillStyle = v;
+   ctx.beginPath();
+   ctx.roundRect(-4.5, tip, 9, y - tip, 4);
+   ctx.fill();
+   ctx.strokeStyle = "#e0b062"; ctx.lineWidth = 1; ctx.stroke();
+   ctx.fillStyle = "#ff7aa8";
+   herz(ctx, 0, tip - 1, 2.4);
+   ctx.strokeStyle = "#fff"; ctx.lineWidth = 1;
+   ctx.beginPath(); ctx.moveTo(-2, tip + 5); ctx.lineTo(-2, y - 7); ctx.stroke();
+  } else {
+   const v = ctx.createLinearGradient(-5, 0, 5, 0);
+   v.addColorStop(0, "#fff3cf");
+   v.addColorStop(.35, "#e8cd8e");
+   v.addColorStop(1, "#7c6026");
+   ctx.fillStyle = v;
+   ctx.beginPath();
+   ctx.roundRect(-4.5, tip, 9, y - tip, 2);
+   ctx.fill();
+   ctx.strokeStyle = "#5c4715"; ctx.lineWidth = 1; ctx.stroke();
+   ctx.fillStyle = "rgba(255,250,225,.8)";
+   ctx.fillRect(-5.5, tip + 3, 11, 2);
+   ctx.fillRect(-5.5, y - 9, 11, 1.5);
+   ctx.fillStyle = "#fff6df";
+   ctx.beginPath(); ctx.arc(0, tip + 1, 2.6, 0, Math.PI * 2); ctx.fill();
+  }
+  if (schussBlitz > 0) {
+   const gl = ctx.createRadialGradient(0, tip - 2, 0, 0, tip - 2, 15 + schussBlitz * 35);
+   gl.addColorStop(0, "#ffffff");
+   gl.addColorStop(.28, farbe);
+   gl.addColorStop(1, farbe + "00");
+   ctx.globalAlpha = Math.min(1, schussBlitz * 6);
+   ctx.fillStyle = gl;
+   ctx.beginPath(); ctx.arc(0, tip - 2, 15 + schussBlitz * 35, 0, Math.PI * 2); ctx.fill();
+   ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+ }
+}
+
+function schussGluehen(g) {
+ const farbe = powerFarbe("L");
+ for (const s of schuesse) {
+  const gl = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, 15);
+  gl.addColorStop(0, farbe + "cc");
+  gl.addColorStop(1, farbe + "00");
+  g.fillStyle = gl;
+  g.beginPath(); g.arc(s.x, s.y, 15, 0, Math.PI * 2); g.fill();
+ }
+}
+
+function kraftsteinZeichnen(st) {
+ const x = st.x + st.w / 2, y = st.y + st.h / 2;
+ ctx.save();
+ ctx.fillStyle = STIL().powerFarben.B;
+ ctx.strokeStyle = "rgba(255,255,255,.85)";
+ ctx.lineWidth = 1;
+ ctx.beginPath();
+ for (let i = 0; i < 10; i++) {
+  const r = i % 2 ? 2.1 : 5.1, a = -Math.PI / 2 + i * Math.PI / 5;
+  if (i) ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  else ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+ }
+ ctx.closePath();
+ ctx.fill();
+ ctx.stroke();
+ ctx.restore();
+}
+
+function zeichne() {
+ const st = STIL();
+ const t = performance.now() / 1000;
  hintergrundZeichnen(t);
-
- steine.forEach(s=>st.stein(ctx,s,t));
- powerUps.forEach(p=>st.power(ctx,p,t));
- if(aktivePower.some(p=>p.art==="G"))schildZeichnen(t);
- st.laser(ctx,schuesse);
- st.schlaeger(ctx,schlaeger.x,schlaeger.w,t);
- bälle.forEach(b=>st.ball(ctx,b,t));
+ steine.forEach(s => { st.stein(ctx, s, t); if (s.power) kraftsteinZeichnen(s); });
+ powerUps.forEach(p => st.power(ctx, p, t));
+ if (hatPower("G")) schildZeichnen(t);
+ schussGluehen(ctx);
+ st.laser(ctx, schuesse);
+ st.schlaeger(ctx, schlaeger.x, schlaeger.w, t);
+ kanonenZeichnen(t);
+ bälle.forEach(b => st.ball(ctx, b, t));
  funkenZeichnen(ctx);
  ringeZeichnen(ctx);
- st.rahmen(ctx,W,H);
+ st.rahmen(ctx, W, H);
 }
 
-// ---------------------------------------------------------------- Meldung
+/* ---------------------------------------------------------------- Startvorschau */
 
-function zeigeMeldung(titel,text,knopfText){
- $("meldungTitel").textContent=titel;
- $("meldungText").textContent=text;
- $("meldungKnopf").textContent=knopfText;
- $("meldung").hidden=false;
+function passeStartSzene() {
+ const c = $("startSzene");
+ if (!c) return;
+ const dpr = Math.min(2, window.devicePixelRatio || 1);
+ startDpr = dpr;
+ const bw = Math.round(480 * dpr), bh = Math.round(260 * dpr);
+ if (c.width !== bw || c.height !== bh) { c.width = bw; c.height = bh; }
 }
 
-// ---------------------------------------------------------------- Schleife
-
-function schleife(zeit){
- const dt=Math.min(0.033,(zeit-letzteZeit)/1000||0.016);
- letzteZeit=zeit;
- update(dt);
- zeichne();
- requestAnimationFrame(schleife);
+function startPaddel(g, x, y, w) {
+ g.save();
+ if (stilWahl === "buben") {
+  const v = g.createLinearGradient(0, y, 0, y + 12);
+  v.addColorStop(0, "#f3f9ff"); v.addColorStop(.2, "#98aec0"); v.addColorStop(.55, "#425764"); v.addColorStop(1, "#111b23");
+  g.fillStyle = v;
+  g.fillRect(x - w / 2, y, w, 12);
+  g.strokeStyle = "#dff4ff"; g.lineWidth = 1; g.strokeRect(x - w / 2 + .5, y + .5, w - 1, 11);
+  g.fillStyle = "#35d8ff"; g.fillRect(x - w * .32, y + 4, w * .64, 1.6);
+  g.fillStyle = "#ff3b47"; g.fillRect(x - w / 2, y, 3, 12); g.fillRect(x + w / 2 - 3, y, 3, 12);
+ } else if (stilWahl === "maedchen") {
+  const v = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+  v.addColorStop(0, "#ffd7e8"); v.addColorStop(.25, "#ffb3d1"); v.addColorStop(.5, "#d9c2ff"); v.addColorStop(.75, "#a8ecdf"); v.addColorStop(1, "#ffe3ae");
+  g.fillStyle = v;
+  g.beginPath(); g.roundRect(x - w / 2, y, w, 12, 6); g.fill();
+  g.strokeStyle = "#e0b062"; g.lineWidth = 1.2; g.stroke();
+  g.fillStyle = "#ff9ec4";
+  g.beginPath(); g.arc(x - w / 2 + 7, y + 6, 2.5, 0, Math.PI * 2); g.arc(x + w / 2 - 7, y + 6, 2.5, 0, Math.PI * 2); g.fill();
+ } else {
+  const v = g.createLinearGradient(0, y, 0, y + 12);
+  v.addColorStop(0, "#fff3cf"); v.addColorStop(.18, "#e8cd8e"); v.addColorStop(.55, "#b99a52"); v.addColorStop(1, "#7c6026");
+  g.fillStyle = v;
+  g.beginPath(); g.roundRect(x - w / 2, y, w, 12, 5); g.fill();
+  g.strokeStyle = "#5c4715"; g.lineWidth = 1.2; g.stroke();
+  g.fillStyle = "rgba(255,255,255,.6)"; g.fillRect(x - w / 2 + 5, y + 2, w - 10, 2);
+  g.fillStyle = "#d9bc7c"; g.fillRect(x - w / 2 - 2, y + 2, 3, 7); g.fillRect(x + w / 2 - 1, y + 2, 3, 7);
+ }
+ g.restore();
 }
 
-// ---------------------------------------------------------------- Eingabe
+function zeichneStartSzene(t) {
+ const c = $("startSzene");
+ if (!c) return;
+ const g = c.getContext("2d");
+ const dpr = startDpr || Math.min(2, window.devicePixelRatio || 1);
+ g.setTransform(dpr, 0, 0, dpr, 0, 0);
+ g.clearRect(0, 0, 480, 260);
+ const st = STIL();
+ st.hintergrund(g, 480, 260);
+ if (st.hintergrundLive) st.hintergrundLive(g, 480, 260, t);
 
-function setzeSchlaeger(clientX){
- const r=canvas.getBoundingClientRect();
- const x=(clientX-r.left)/r.width*W;
- schlaeger.x=Math.max(schlaeger.w/2,Math.min(W-schlaeger.w/2,x));
+ const spalten = 8, sw = 47, sh = 17, gap = 5;
+ const x0 = (480 - (spalten * sw + (spalten - 1) * gap)) / 2;
+ for (let r = 0; r < 4; r++) {
+  for (let i = 0; i < spalten; i++) {
+   const doppelt = r === 0 && i % 3 === 1;
+   st.stein(g, {
+         x: x0 + i * (sw + gap), y: 58 + r * 23, w: sw, h: sh,
+    reihe: r, treffer: doppelt ? 2 : 1, maxTreffer: doppelt ? 2 : 1,
+    blitz: 0, riss: 0, punkte: 20
+   }, t);
+  }
+ }
+
+ const px = 240, py = 212;
+ startPaddel(g, px, py, 88);
+ const bx = px + Math.sin(t * 0.9) * 142;
+ const by = 164 + Math.sin(t * 1.45) * 20;
+ const ball = { x: bx, y: by, vx: 180, vy: 120, r: BALL_R };
+ st.ball(g, ball, t);
+
+ // Zwei kleine Kanonen als Vorschau auf das Schieß-Extra.
+ const farbe = powerFarbe("L");
+ for (const kx of [px - 35, px + 35]) {
+  g.fillStyle = stilWahl === "maedchen" ? "#ffc6df" : stilWahl === "buben" ? "#1a2731" : "#b99a52";
+  g.beginPath(); g.roundRect(kx - 2.5, py - 18, 5, 18, 2); g.fill();
+  const gl = g.createRadialGradient(kx, py - 24, 0, kx, py - 24, 10);
+  gl.addColorStop(0, farbe + "ee"); gl.addColorStop(1, farbe + "00");
+  g.fillStyle = gl;
+  g.beginPath(); g.arc(kx, py - 24, 10, 0, Math.PI * 2); g.fill();
+ }
+
+ st.rahmen(g, 480, 260);
 }
 
-function feuer(){
- if(!aktivePower.some(p=>p.art==="L"))return;
- if(zustand!=="laeuft")return;
- if(ticker-tippSperre<0.12)return;
- tippSperre=ticker;
- schuesse.push({x:schlaeger.x-schlaeger.w/2+6,y:H-40});
- schuesse.push({x:schlaeger.x+schlaeger.w/2-6,y:H-40});
+/* ---------------------------------------------------------------- Feldmaß */
+
+function passeFeld() {
+ if ($("spielbereich").hidden) return;
+ const buehne = $("buehne");
+ const rahmen = $("feldrahmen");
+ if (!buehne || !rahmen) return;
+ const box = buehne.getBoundingClientRect();
+ if (box.width < 80 || box.height < 80) return;
+ const scale = Math.min(box.width / W, box.height / H);
+ const breite = Math.max(160, Math.floor(W * scale));
+ const hoehe = Math.max(173, Math.floor(H * scale));
+ rahmen.style.width = breite + "px";
+ rahmen.style.height = hoehe + "px";
+ const dpr = Math.min(2, window.devicePixelRatio || 1);
+ if (feldDpr !== dpr || canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+  feldDpr = dpr;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+ }
+ ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-canvas.addEventListener("pointerdown",e=>{
+/* ---------------------------------------------------------------- Eingabe */
+
+function istBedienelement(el) {
+ if (!el || el.nodeType !== 1 || !el.closest) return false;
+ return !!el.closest('button,select,input,textarea,a[href],[contenteditable=""],[contenteditable="true"]');
+}
+
+function setzeSchlaeger(clientX) {
+ const r = canvas.getBoundingClientRect();
+ if (!r.width) return;
+ const x = (clientX - r.left) / r.width * W;
+ schlaeger.x = Math.max(schlaeger.w / 2, Math.min(W - schlaeger.w / 2, x));
+}
+
+function bewegeUm(menge) {
+ schlaeger.x = Math.max(schlaeger.w / 2, Math.min(W - schlaeger.w / 2, schlaeger.x + menge));
+}
+
+canvas.addEventListener("pointerdown", e => {
  tonBereit();
+ if (zustand === "start") return;
+ if (zustand === "pause" || zustand === "meldung" || zustand === "level" ||
+  zustand === "ende" || zustand === "gewonnen") {
+  meldungBestaetigen(false);
+  e.preventDefault();
+  return;
+ }
  setzeSchlaeger(e.clientX);
- if(zustand==="start"){ starten(); return; }
- if(zustand==="laeuft"){
-  const ball=bälle.find(b=>b.fest);
-  if(ball){ ballLoslassen(); }
-  else feuer();
+ canvas.focus({ preventScroll: true });
+ if (zustand === "laeuft") {
+  if (!ballLoslassen()) feuer();
  }
  e.preventDefault();
 });
-canvas.addEventListener("pointermove",e=>{
- if(e.buttons||e.pointerType==="touch")setzeSchlaeger(e.clientX);
-});
-canvas.addEventListener("pointerup",e=>{ e.preventDefault(); });
 
-window.addEventListener("keydown",e=>{
+canvas.addEventListener("pointermove", e => {
+ if (zustand === "start") return;
+ if (e.pointerType === "touch" || e.buttons || e.pointerType === "mouse") setzeSchlaeger(e.clientX);
+});
+canvas.addEventListener("pointerup", e => { e.preventDefault(); });
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+window.addEventListener("keydown", e => {
  tonBereit();
- if(e.key==="ArrowLeft"){ eingabe.links=true; e.preventDefault(); }
- else if(e.key==="ArrowRight"){ eingabe.rechts=true; e.preventDefault(); }
- else if(e.key===" "){
+ const taste = e.key;
+ const levelOffen = $("levelSchleier") && !$("levelSchleier").hidden;
+ if (levelOffen) {
+  if (taste === "Escape") {
+   e.preventDefault();
+   levelAuswahlSchliessen();
+  }
+  return;
+ }
+ const imFeld = !istBedienelement(e.target);
+
+ if (imFeld && (taste === "ArrowLeft" || taste === "a" || taste === "A")) {
+  if (zustand === "laeuft") eingabe.links = true;
   e.preventDefault();
-  if(zustand==="start")starten();
-  else{
-   const ball=bälle.find(b=>b.fest);
-   if(ball)ballLoslassen();
-   else feuer();
+  return;
+ }
+ if (imFeld && (taste === "ArrowRight" || taste === "d" || taste === "D")) {
+  if (zustand === "laeuft") eingabe.rechts = true;
+  e.preventDefault();
+  return;
+ }
+ if (imFeld && (taste === " " || taste === "Spacebar")) {
+  if (e.repeat) return;
+  e.preventDefault();
+  primaerAktion();
+  return;
+ }
+ if (imFeld && taste === "Enter") {
+  if (e.repeat) return;
+  e.preventDefault();
+  primaerAktion();
+  return;
+ }
+ if (imFeld && (taste === "x" || taste === "X" || taste === "Control")) {
+  e.preventDefault();
+  feuer();
+  return;
+ }
+ if (imFeld && (taste === "p" || taste === "P")) {
+  e.preventDefault();
+  if (zustand === "laeuft") pauseSpiel(true);
+  else if (zustand === "pause") resumeSpiel(true);
+ }
+});
+
+window.addEventListener("keyup", e => {
+ if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") eingabe.links = false;
+ if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") eingabe.rechts = false;
+});
+
+window.addEventListener("blur", () => {
+ eingabe.links = false;
+ eingabe.rechts = false;
+});
+
+document.addEventListener("visibilitychange", () => {
+ if (document.hidden && zustand === "laeuft") pauseSpiel(false);
+});
+
+/* ---------------------------------------------------------------- Knöpfe */
+
+$("btnStart").onclick = () => { partieStarten(levelWahl); $("btnStart").blur(); };
+$("btnLevels").onclick = () => { levelAuswahlOeffnen(); $("btnLevels").blur(); };
+$("levelZu").onclick = () => levelAuswahlSchliessen();
+$("levelSpielen").onclick = () => {
+ const start = levelWahl;
+ levelAuswahlSchliessen();
+ partieStarten(start);
+};
+$("levelSchleier").addEventListener("click", e => {
+ if (e.target === $("levelSchleier")) levelAuswahlSchliessen();
+});
+document.querySelectorAll("#stil-knoepfe [data-stil]").forEach(knopf => {
+ knopf.addEventListener("click", () => {
+  stilSetzen(knopf.dataset.stil);
+  knopf.blur();
+ });
+});
+document.querySelectorAll("#stufe-knoepfe [data-stufe]").forEach(knopf => {
+ knopf.addEventListener("click", () => {
+  stufeSetzen(knopf.dataset.stufe);
+  knopf.blur();
+ });
+});
+$("btnPause").onclick = () => {
+ if (zustand === "laeuft") pauseSpiel(true);
+ else if (zustand === "pause") resumeSpiel(true);
+ $("btnPause").blur();
+};
+$("btnNeu").onclick = () => { partieStarten(levelWahl); $("btnNeu").blur(); };
+$("btnLaser").onclick = () => { feuer(); $("btnLaser").blur(); };
+$("btnTon").onclick = () => {
+ tonAn = !tonAn;
+ try { localStorage.setItem("arkanoid-ton", tonAn ? "an" : "aus"); } catch (e) { }
+ tonKnopf();
+ $("btnTon").blur();
+};
+$("meldungKnopf").onclick = () => { meldungBestaetigen(false); $("meldungKnopf").blur(); };
+$("meldungZweit").onclick = () => { meldungBestaetigen(true); $("meldungZweit").blur(); };
+
+if (window.TGSpiel && TGSpiel.vollbild) {
+ TGSpiel.vollbild.knopf($("btnVollbild"), {
+  textAn: "Vollbild aus", textAus: "Vollbild",
+  titelAn: "Vollbild beenden (Escape)", titelAus: "Vollbild einschalten"
+ });
+ TGSpiel.vollbild.beiWechsel(() => {
+  requestAnimationFrame(() => { passeFeld(); passeStartSzene(); });
+ });
+}
+
+window.addEventListener("resize", () => { passeFeld(); passeStartSzene(); });
+window.addEventListener("orientationchange", () => { requestAnimationFrame(() => { passeFeld(); passeStartSzene(); }); });
+if (window.visualViewport) {
+ window.visualViewport.addEventListener("resize", () => { passeFeld(); passeStartSzene(); });
+}
+if (document.fonts && document.fonts.ready) {
+ document.fonts.ready.then(() => { passeFeld(); passeStartSzene(); });
+}
+if (window.ResizeObserver) {
+ new ResizeObserver(() => passeFeld()).observe($("spielbereich"));
+}
+
+/* ---------------------------------------------------------------- Schnittstelle 2.0 */
+
+function pruefeKonfiguration(konfiguration) {
+ if (konfiguration == null) return { ok: true, wert: {} };
+ if (!istObjekt(konfiguration)) return { ok: false, fehler: "konfiguration-muss-objekt-sein" };
+ const erlaubt = ["stil", "stufe", "level"];
+ for (const feld of Object.keys(konfiguration)) {
+  if (!erlaubt.includes(feld)) return { ok: false, fehler: "unbekanntes-feld", feld: feld };
+ }
+ if (hatFeld(konfiguration, "stufe")) {
+  if (typeof konfiguration.stufe !== "string") return { ok: false, fehler: "stufe-muss-text-sein" };
+  if (!STUFEN[konfiguration.stufe]) return { ok: false, fehler: "unbekannte-stufe" };
+ }
+ if (hatFeld(konfiguration, "level")) {
+  if (!Number.isInteger(konfiguration.level) || konfiguration.level < 1 || konfiguration.level > LEVEL_ANZAHL) {
+   return { ok: false, fehler: "level-muss-1-bis-" + LEVEL_ANZAHL + "-sein" };
   }
  }
-});
-window.addEventListener("keyup",e=>{
- if(e.key==="ArrowLeft")eingabe.links=false;
- if(e.key==="ArrowRight")eingabe.rechts=false;
-});
-
-$("btnLaser").onclick=feuer;
-$("btnTon").onclick=()=>{
- tonAn=!tonAn;
- try{ localStorage.setItem("arkanoid-ton",tonAn?"an":"aus"); }catch(e){}
- tonKnopf();
-};
-$("btnNeu").onclick=()=>{ neuesSpiel(); };
-$("btnPause").onclick=()=>{
- if(zustand==="laeuft"){
-  zustand="pause";
-  $("btnPause").textContent="Weiter";
-  $("hinweis").textContent="Pause – tippe auf Weiter.";
- }else if(zustand==="pause"){
-  zustand="laeuft";
-  $("btnPause").textContent="Pause";
-  $("meldung").hidden=true;
-  $("hinweis").textContent="Finger über das Feld ziehen – der Schläger folgt.";
-  letzteZeit=performance.now();
+ if (hatFeld(konfiguration, "stil") && typeof konfiguration.stil !== "string") {
+  return { ok: false, fehler: "unbekannte-stil" };
  }
-};
-
-// ---------------------------------------------------------------- Start
-
-function starten(){
- zustand="laeuft";
- $("meldung").hidden=true;
- letzteZeit=performance.now();
- $("hinweis").textContent="Finger über das Feld ziehen – der Schläger folgt.";
- ballLoslassen();
+ return { ok: true, wert: konfiguration };
 }
 
-function neuesSpiel(){
- punkte=0;
- leben=3;
- level=1;
- punkteZeigen();
- lebenZeigen();
- $("rekord").textContent=rekordLaden();
- levelAufbau(1);
- zustand="start";
- $("meldung").hidden=false;
- zeigeMeldung("ARKANOID","Schläger unten mit dem Finger bewegen. Tippen startet den Ball.","Starten");
- $("meldungKnopf").onclick=starten;
- $("btnPause").textContent="Pause";
- zeichne();
+function apiStart(konfiguration) {
+ if (!bereit) return { ok: false, fehler: "spiel-nicht-bereit" };
+ const pruefung = pruefeKonfiguration(konfiguration);
+ if (!pruefung.ok) return pruefung;
+ const wert = pruefung.wert;
+ const hatStil = hatFeld(wert, "stil");
+ const willStarten = !hatStil || hatFeld(wert, "stufe") || hatFeld(wert, "level");
+ const laufend = zustand === "laeuft" || zustand === "pause" || zustand === "meldung" || zustand === "level";
+ if (laufend && willStarten) return { ok: false, fehler: "spiel-laeuft" };
+
+ if (hatStil) stilSetzen(wert.stil, { extern: true, speichern: false });
+ if (hatFeld(wert, "stufe")) stufeSetzen(wert.stufe, { speichern: false });
+ if (!willStarten) {
+  return {
+   ok: true, stil: stilWahl, stufe: stufeWahl, level: levelWahl,
+   levelAnzahl: LEVEL_ANZAHL
+  };
+ }
+ if (hatFeld(wert, "level")) {
+  levelWahl = wert.level;
+  levelAuswahlAktualisieren();
+ }
+ partieStarten(hatFeld(wert, "level") ? wert.level : levelWahl);
+ return {
+  ok: true, stil: stilWahl, stufe: stufeWahl, level: level,
+  levelName: levelNameVon(level), levelAnzahl: LEVEL_ANZAHL,
+  freigeschaltet: fortschritt.freigeschaltet, geschafft: fortschritt.geschafft.slice()
+ };
 }
 
-/* ---------------------------------------------------------------- Feldmasse
-
-   Die Leinwand ist 480 x 520. Mit width:100% wurde sie am PC 742 px breit und
-   804 px hoch und ragte 98 px aus dem Fenster (die Seite scrollte 204 px).
-   Jetzt begrenzt die freie Fensterhoehe die Breite; die Buehne bekommt genau
-   die Feldbreite, damit der Startschleier auf dem Feld liegt. Nur Darstellung:
-   die Zeichenflaeche selbst bleibt 480 x 520. */
-
-function passeFeld(){
- const buehne=document.querySelector(".buehne");
- const feld=$("feld");
- if(!buehne||!feld)return;
-
- const kopf=buehne.getBoundingClientRect().top;
- const fuss=document.querySelector(".fuss");
- const regeln=$("regeln");
- const unten=(fuss?fuss.getBoundingClientRect().height:0)
-  +(regeln?regeln.getBoundingClientRect().height:0)+34;
- const platzH=Math.max(240,window.innerHeight-kopf-unten);
- const platzB=Math.max(200,(buehne.parentElement?buehne.parentElement.clientWidth:window.innerWidth)-16);
-
- const hoehe=Math.min(platzH-16,platzB*520/480);
- const breite=hoehe*480/520;
-
- feld.style.width=Math.round(breite)+"px";
- feld.style.height=Math.round(hoehe)+"px";
- buehne.style.width=Math.round(breite)+16+"px";
- buehne.style.marginLeft="auto";
- buehne.style.marginRight="auto";
+function apiPause() {
+ if (!bereit) return { ok: false, fehler: "spiel-nicht-bereit" };
+ if (zustand === "pause") return { ok: true, pausiert: true };
+ if (zustand !== "laeuft") return { ok: false, fehler: "spiel-laeuft-nicht" };
+ pauseSpiel(true);
+ return { ok: true, pausiert: true };
 }
 
-window.addEventListener("resize",passeFeld);
-window.addEventListener("orientationchange",passeFeld);
-if(window.visualViewport){
- window.visualViewport.addEventListener("resize",passeFeld);
+function apiResume() {
+ if (!bereit) return { ok: false, fehler: "spiel-nicht-bereit" };
+ if (zustand === "laeuft") return { ok: true, pausiert: false };
+ if (zustand !== "pause") return { ok: false, fehler: "spiel-laeuft-nicht" };
+ resumeSpiel(true);
+ return { ok: true, pausiert: false };
 }
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(passeFeld);
 
-stilSetzen(stilWahl);
-TGStil.beiWechsel(()=>stilSetzen(TGStil.lokal({ klassisch: "klassisch", maedchen: "maedchen", buben: "jungs" })));
+function apiZustand() {
+ return {
+  laeuft: zustand === "laeuft",
+  pausiert: zustand === "pause" || zustand === "meldung" || zustand === "level",
+  tick: tick,
+  richtung: { x: eingabe.links ? -1 : (eingabe.rechts ? 1 : 0), y: 0 },
+  level: level,
+  levelName: levelNameVon(level),
+  levelAnzahl: LEVEL_ANZAHL,
+  freigeschaltet: fortschritt.freigeschaltet,
+  geschafft: fortschritt.geschafft.slice(),
+  punkte: punkte,
+  extras: powerUps.map(p => ({ x: p.x, y: p.y, type: p.art }))
+   .concat(aktivePower.map(p => ({ x: schlaeger.x, y: H - 34, type: p.art, rest: p.rest }))),
+  startbildschirm: zustand === "start",
+  stufe: stufeWahl,
+  stil: stilWahl,
+  stilWahl: !stilVonAussen,
+  leben: leben,
+  rekord: rekordLaden(),
+  bälle: bälle.length,
+  bricks: steine.length,
+  kanonen: hatLaser(),
+  schüsse: schuesse.length,
+  paddle: { x: schlaeger.x, w: schlaeger.w },
+  ball: bälle.length ? { x: bälle[0].x, y: bälle[0].y, vx: bälle[0].vx, vy: bälle[0].vy } : null
+ };
+}
 
-tonKnopf();
-neuesSpiel();
-passeFeld();
-requestAnimationFrame(schleife);
+function apiLevelListe() {
+ return LEVELS.map((def, index) => ({
+  nummer: index + 1,
+  name: def.name,
+  rows: def.rows.slice(),
+  steine: def.rows.reduce((summe, zeile) => summe + zeile.split("").filter(w => w !== "0").length, 0)
+ }));
+}
 
+function apiEinstellungen() {
+ return {
+  stufen: STUFEN_NAMEN.slice(),
+  stufe: stufeWahl,
+  stile: Object.keys(STILE),
+  stil: stilWahl,
+  stilWahl: !stilVonAussen,
+  level: levelWahl,
+  levelName: levelNameVon(levelWahl),
+  levelAnzahl: LEVEL_ANZAHL,
+  freigeschaltet: fortschritt.freigeschaltet,
+  geschafft: fortschritt.geschafft.slice(),
+  extras: Object.keys(POWER)
+ };
+}
+
+function apiAktion(name, daten) {
+ if (!bereit) return { ok: false, fehler: "spiel-nicht-bereit" };
+ if (daten !== undefined && daten !== null && !istObjekt(daten)) {
+  return { ok: false, fehler: "daten-muessen-objekt-sein" };
+ }
+ const d = daten || {};
+ if (name === "start") return apiStart();
+ if (name === "pause") return apiPause();
+ if (name === "weiter") return apiResume();
+ if (name === "neu") {
+  partieStarten(levelWahl);
+  return { ok: true, level: level, levelAnzahl: LEVEL_ANZAHL };
+ }
+ if (name === "bewegen") {
+  if (zustand !== "laeuft") return { ok: false, fehler: "aktion-nicht-erlaubt" };
+  if (![-1, 0, 1].includes(d.x) || typeof d.x !== "number") return { ok: false, fehler: "aktion-nicht-erlaubt" };
+  bewegeUm(d.x * 26);
+  return { ok: true, x: d.x };
+ }
+ if (name === "schiessen" || name === "feuer") {
+  if (zustand !== "laeuft" || !hatLaser()) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+  return { ok: true, geschossen: feuer() };
+ }
+ if (name === "stil") {
+  if (typeof d.stil !== "string") return { ok: false, fehler: "aktion-nicht-erlaubt" };
+  stilSetzen(d.stil, { extern: true, speichern: false });
+  return { ok: true, stil: stilWahl };
+ }
+ if (name === "stufe") {
+  if (zustand !== "start") return { ok: false, fehler: "aktion-nicht-erlaubt" };
+  if (typeof d.stufe !== "string") return { ok: false, fehler: "aktion-nicht-erlaubt" };
+  if (!STUFEN[d.stufe]) return { ok: false, fehler: "unbekannte-stufe" };
+  stufeSetzen(d.stufe, { speichern: true });
+  return { ok: true, stufe: stufeWahl };
+ }
+ return { ok: false, fehler: "unbekannte-aktion" };
+}
+
+const schnittstelle = Object.freeze({
+ version: API_VERSION,
+ get bereit() { return bereit; },
+ whenReady() { return Promise.resolve({ ok: true, version: API_VERSION }); },
+ start: apiStart,
+ einstellungen: apiEinstellungen,
+ zustand: apiZustand,
+ startbildschirm: startbildschirm,
+ stop: startbildschirm,
+ levelListe: apiLevelListe,
+ pause: apiPause,
+ resume: apiResume,
+ aktion: apiAktion
+});
+
+window.Arkanoid = schnittstelle;
+
+/* ---------------------------------------------------------------- Start */
+
+function schleife(zeit) {
+ const dt = Math.min(0.033, (zeit - letzteZeit) / 1000 || 0.016);
+ letzteZeit = zeit;
+ if (zustand === "laeuft") update(dt);
+ if (zustand === "start") {
+  startZeit += dt;
+  zeichneStartSzene(zeit / 1000);
+ } else {
+  zeichne();
+ }
+ requestAnimationFrame(schleife);
+}
+
+function initialisieren() {
+ tonKnopf();
+ $("rekord").textContent = rekordLaden();
+ $("rekordStart").textContent = rekordLaden();
+ stilSetzen(stilWahl, { speichern: false });
+ stufeSetzen(stufeWahl, { speichern: false });
+ passeStartSzene();
+ zeigeStartbereich();
+ requestAnimationFrame(passeFeld);
+ letzteZeit = performance.now();
+ requestAnimationFrame(schleife);
+ bereit = true;
+ window.dispatchEvent(new CustomEvent("arkanoid:bereit", { detail: { version: API_VERSION } }));
+}
+
+initialisieren();
 })();
 </script>
-<script src="../zurueck.js" data-ziel=".titelleiste" data-vor=".kreuz"></script>
+<script src="../zurueck.js" data-ziel=".kopf-aktionen" data-anfang="1"></script>
 </body>
 </html>
