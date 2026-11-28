@@ -53,8 +53,9 @@ enthielt.
 Connector-Start, Aufdecken und Bot-Zug), kein echtes Touch-Gerät und nicht
 alle drei Bot-Stufen in einer vollen Partie.
 
-**Veröffentlichung:** Datei in beiden Ablagen gleich; Commit und Render-Stand
-siehe Abschlussbericht.
+**Veröffentlichung:** Commit `567ad6e`; Datei in beiden Ablagen gleich.
+Render lieferte nach dem Push **60.555 B** und den korrekten Start (12 Karten,
+zwei offen, kein Endblatt); GitHub Pages ebenfalls **60.555 B**.
 
 ---
 
