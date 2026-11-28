@@ -5408,7 +5408,10 @@ Sicherung: `arbeit/sicherung/arkanoid-2026-11-28/arkanoid.html`
   `localStorage`; Laser-Extra wurde im Lauf eingesammelt und die Kanonen
   erschienen. Nach Neuladen: **1 von 50 geschafft**, Level 2 offen,
   Level 3 gesperrt; „Spiel starten“ begann Level 2 mit 28 Steinen,
-  Level 1 ließ sich über die Auswahl erneut starten.
+  Level 1 ließ sich über die Auswahl erneut starten. Eine zweite Partie
+  in Level 2 (Leicht) endete nach 105 s mit 0 Steinen und 680 Punkten;
+  „Nächstes Level“ startete Level 3 „Pyramide“ mit 23 Steinen und
+  Freischaltung 3.
 - **Auswahl:** 50 Kacheln; auf frischem Stand 1 offen / 49 gesperrt; nach
   Fortschritt 1 geschafft (✓), 2 offen, 3 gesperrt; Escape schließt und
   gibt den Fokus zurück; Leertaste startet bei offenem Raster nicht.
@@ -5426,5 +5429,14 @@ und in der Zeichnung geprüft, nicht bis zum Einsammeln der Kapsel
 nachgespielt; kein echtes Touch-Gerät, nur 390-px-Emulation.
 
 **Dateien:** `spiele/arkanoid/arkanoid.html`, beide Ablagen byte-gleich;
-**112.124 B / 2.954 Zeilen**. Sicherung des Ausgangsstands:
+**112.124 B / 2.954 Zeilen**, md5 `40f093f524cc462884bd780e2667e8ed`,
+SHA-256 `62af8f00ec6f610cbc82c39666ad9a330d8f94174f1fff9ca9e8183c18c84914`.
+Sicherung des Ausgangsstands:
 `arbeit/sicherung/arkanoid-2026-11-28/arkanoid.html`.
+
+**Veröffentlicht:** Commit `df159df` auf `main` gepusht. Render und GitHub
+Pages lieferten direkt danach **200** und dieselben **112.124 B**; beide
+Seiten meldeten `levelAnzahl 50`, 50 Auswahlfelder (1 offen, 49 gesperrt),
+Start von Level 1 mit 40 Steinen und Atkinson Hyperlegible, ohne
+Konsolenfehler. Am Handy (390×844) blieb die Seite 844 px hoch und ohne
+Querscrollen; Raster 374×802 px mit allen 50 Feldern.
