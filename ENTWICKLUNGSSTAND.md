@@ -5,6 +5,59 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 28.11.2026 · Skyjo: „Runde beendet“ beim Start behoben
+
+**Fehler:** Skyjo zeigte direkt nach dem Start „Runde beendet“, der
+Endbildschirm lag über dem Spiel, Karten waren nicht anklickbar. Ursache war
+**keine** kaputte Rundenlogik: Die Spielseite setzt für `#spiel` und `.blatt`
+eigene `display`-Regeln (`grid` bzw. `flex`). Diese überschreiben das
+`hidden`-Attribut des Browsers. Dadurch war das Endblatt mit dem statischen
+Titel „Runde beendet“ von Anfang an sichtbar und fing alle Klicks ab; der
+Startknopf wurde blockiert. Zusätzlich warf `Skyjo.zustand()` beim
+Online-Start eine Ausnahme, solange der erste Serverstand noch keine Spieler
+enthielt.
+
+**Behebung (`spiele/kartenspiele/skyjo/skyjo.html`, 1493 Zeilen, 60.555 B):**
+- `[hidden]{display:none!important}` in der Spielseite. Damit sind
+  Startbildschirm, Spiel und Endblatt wieder wirklich getrennt; die
+  vorhandenen Stile und Layouts bleiben unverändert.
+- `zustand()` liefert im Online-Wartezustand einen leeren Stand
+  (`phase:"warten"`, `spieler:[]`), statt auf `sp.spieler[0]` zuzugreifen.
+- Sicherung vor der Reparatur:
+  `arbeit/sicherung/skyjo-2026-11-28/skyjo.html`
+  (md5 `05e16a6283c6fa936b1fbea36561e423`).
+
+**Geprüft (Chromium, lokaler Server):**
+- Start über den sichtbaren Knopf: Startbildschirm, danach **12 Karten**,
+  **zwei offen**, „Decke zwei deiner Karten auf“; kein „Runde beendet“.
+- **Komplette 4-Spieler-Partie** (1 Mensch, 3 Bots): Runde 1 mit
+  72/19/17/21 Punkten, „Nächste Runde“ → frische 12 Karten und Gesamtstände
+  72/19/17/21; Runde 2 endet nach 161/18/51/33, „Bot 1 gewinnt!“, Tabelle und
+  „Neue Partie“; danach wieder Runde 1, alle Stände 0, 12 verdeckte Karten.
+- Ebenfalls vollständig: 2-Spieler-Partie (Mensch + Bot) bis zum Endstand,
+  inklusive Aufdecken, Ziehen, Tauschen/Abwerfen und Neustart.
+- **Stile:** Normal, Mädchen und Buben über die Startauswahl umgeschaltet,
+  je 12 Karten; Mädchen-Karten `rgb(255,217,189)` auf rosa Fläche,
+  Buben-Karten im dunklen Neonbild.
+- **Handy 390×844:** 12 Karten, zwei offen, `scrollWidth` 390 (kein
+  Querscrollen), Endblatt geschlossen.
+- **Direkter API-Start:** `Skyjo.start({spieler:3,menschen:2,stufe:"schwer"})`
+  → Phase `setup`, 3 Spieler, 12 Karten, zwei Menschen.
+- **Connector 2.0 (aktuelle Go-Version auf Testport 8798):** Skyjo gegen Bot
+  angelegt, Rahmen geöffnet, Phase `setup`, 2 Spieler, **12 Karten, zwei
+  offen**, danach Bot am Zug. Keine JavaScript-Fehler.
+- `go test -run 'Skyjo|skyjo' ./...` in `spiele/connector` und
+  `spiele/connector-online`: beide **ok**.
+
+**Nicht geprüft:** eine komplette Online-Partie über mehrere Runden (nur
+Connector-Start, Aufdecken und Bot-Zug), kein echtes Touch-Gerät und nicht
+alle drei Bot-Stufen in einer vollen Partie.
+
+**Veröffentlichung:** Datei in beiden Ablagen gleich; Commit und Render-Stand
+siehe Abschlussbericht.
+
+---
+
 ## 28.11.2026 · Flappy Bird: 30 Level, Levelwahl und dauerhafter Fortschritt
 
 **Auftrag:** Flappy Bird untersuchen und zu einem echten Spiel mit 30

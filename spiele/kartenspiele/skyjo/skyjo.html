@@ -22,6 +22,8 @@ html[data-stil="buben"]{
   --gold:#c8ff3d;--cyan:#57f0ff;--rot:#ff5d67;--text:#e6e9ec;--muted:#9aa4ae;
 }
 *{box-sizing:border-box}
+/* Eigene display-Regeln dürfen das hidden-Attribut nicht aushebeln. */
+[hidden]{display:none!important}
 html,body{margin:0;height:100%}
 body{
   background:radial-gradient(circle 900px at 50% -6%,#1d4b3e 0%,#123329 46%,#0a211b 100%) fixed;
@@ -1176,11 +1178,13 @@ function melde(was, detail) {
 function kopie(wert) { return JSON.parse(JSON.stringify(wert)); }
 
 function zustand() {
-  if (!sp) {
+  // Online steht der erste Serverstand noch aus: Vor dem Eintreffen der
+  // Spieler darf die Abfrage nicht auf sp.spieler[0] zugreifen.
+  if (!sp || !Array.isArray(sp.spieler) || !sp.spieler.length) {
     return kopie({
       laeuft: false, pausiert, tick, richtung: { x: 0, y: 0 }, level: 0, punkte: 0,
-      extras: [], startbildschirm: true, version: "2.0.0", modus: auswahl.modus || "lokal",
-      spieler: [], zug: 0, amZug: null, phase: "start", runde: 0, ziel: ZIEL
+      extras: [], startbildschirm: !sp, version: "2.0.0", modus: sp ? sp.modus : (auswahl.modus || "lokal"),
+      spieler: [], zug: 0, amZug: null, phase: sp ? sp.phase : "start", runde: sp ? sp.runde : 0, ziel: ZIEL
     });
   }
   const p = sp.spieler[sicht] || sp.spieler[0];
