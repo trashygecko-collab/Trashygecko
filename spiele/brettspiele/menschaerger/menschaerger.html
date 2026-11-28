@@ -245,6 +245,33 @@ html[data-stil="buben"] .chip.aktiv{background:#2a1114;color:#ff9aa2;border-colo
 .starten:hover{filter:brightness(1.08)}
 .hinweis{margin:0;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.45}
 
+/* Online-Tisch: Der Startbildschirm bleibt sichtbar, bis der Server die
+   Partie wirklich startet. Der Gastgeber stellt hier Sitze und Computer ein;
+   Gäste sehen dieselbe Vereinbarung nur lesend. */
+.online-tisch{
+  display:flex;flex-direction:column;gap:7px;padding:9px 10px;
+  border:1px solid var(--gold);border-radius:10px;background:var(--feld);
+}
+.online-tisch[hidden]{display:none}
+.online-kopf{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.online-kopf strong{font-size:10.5px;letter-spacing:2px;color:var(--gold)}
+.online-kopf span{font-size:10.5px;color:var(--muted)}
+.online-felder{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.online-feld{display:flex;flex-direction:column;gap:3px;font-size:10.5px;color:var(--muted)}
+.online-feld select{
+  width:100%;padding:6px 5px;border-radius:7px;border:1px solid var(--knopfrand);
+  background:var(--knopf);color:var(--knopftext);font:inherit;font-weight:700;
+}
+.online-status{margin:0;font-size:11.5px;line-height:1.4;color:var(--hell)}
+.online-knoepfe{display:flex;gap:6px;flex-wrap:wrap}
+.online-knoepfe button{
+  flex:1 1 auto;padding:8px 7px;border-radius:8px;font-size:11.5px;font-weight:700;
+  border:1px solid var(--knopfrand);background:var(--knopf);color:var(--knopftext);
+}
+.online-knoepfe button.haupt{border-color:var(--startrand);background:var(--startbtn);color:var(--starttext)}
+.online-knoepfe button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:520px){.online-felder{grid-template-columns:1fr 1fr}.online-feld:last-child{grid-column:1/-1}}
+
 /* Schmale und flache Fenster: weniger Rand, alles bleibt erreichbar. */
 @media(max-width:760px){
   .fuss{grid-template-columns:minmax(0,1fr);gap:7px}
@@ -319,6 +346,27 @@ html[data-stil="buben"] .chip.aktiv{background:#2a1114;color:#ff9aa2;border-colo
   <div class="startkarte">
     <h1>MENSCH ÄRGERE DICH NICHT</h1>
     <p class="unter">Würfle eine Sechs, bring deine Figuren raus, schlage die anderen und bring vier ins Ziel.</p>
+
+    <div class="online-tisch" id="onlineTisch" hidden>
+      <div class="online-kopf"><strong>ONLINE-TISCH</strong><span id="onlineRolle">Gast</span></div>
+      <div class="online-felder" id="onlineFelder" hidden>
+        <label class="online-feld">Sitze insgesamt
+          <select id="onlineSitze"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+        </label>
+        <label class="online-feld">Menschen
+          <select id="onlineMenschen"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+        </label>
+        <label class="online-feld">Computer-Stärke
+          <select id="onlineStufe"><option value="leicht">leicht</option><option value="mittel">mittel</option><option value="schwer">schwer</option></select>
+        </label>
+      </div>
+      <p class="online-status" id="onlineStatus">Warte auf den Connector …</p>
+      <div class="online-knoepfe" id="onlineKnoepfe" hidden>
+        <button type="button" id="onlineBereit">Ich bin bereit</button>
+        <button type="button" id="onlineStart" class="haupt" hidden>Spiel starten</button>
+        <button type="button" id="onlineSpeichern" hidden>Tisch einrichten</button>
+      </div>
+    </div>
 
     <div class="wahl" id="wahlModus">
       <span class="titel">SPIELMODUS</span>
@@ -408,6 +456,7 @@ html[data-stil="buben"] .chip.aktiv{background:#2a1114;color:#ff9aa2;border-colo
    ========================================================================== */
 
 const VERSION = "2.0.0";
+const ONLINE_MODUS = (new URLSearchParams(location.search).get("modus") || "") === "online";
 const STIL_SCHLUESSEL = "menschaerger-stil";
 const EINSTELLUNG_SCHLUESSEL = "menschaerger-einstellung";
 const STILE = ["normal", "maedchen", "buben"];
@@ -477,7 +526,8 @@ const S = {
   tick:0, anzahl:2, modus:"menschen", stufe:"mittel", stil:"normal",
   stilVonAussen:false, spieler:[], amZug:0, wurf:null, letzterWurf:null,
   versuche:0, zusatz:false, phase:"startbildschirm", auswahl:[],
-  sieger:null, rng:null, seed:null, online:false, endeGemeldet:false,
+  sieger:null, rng:null, seed:null, online:ONLINE_MODUS, endeGemeldet:false,
+  onlineTisch:null, onlineHost:false, onlineIch:"",
   meinPlatz:null
 };
 
@@ -502,7 +552,18 @@ const el = {
   btnWeiter: document.getElementById("btnWeiter"),
   btnNochmal: document.getElementById("btnNochmal"),
   btnZurueck: document.getElementById("btnZurueck"),
-  btnStart: document.getElementById("btnStart")
+  btnStart: document.getElementById("btnStart"),
+  onlineTisch: document.getElementById("onlineTisch"),
+  onlineRolle: document.getElementById("onlineRolle"),
+  onlineFelder: document.getElementById("onlineFelder"),
+  onlineSitze: document.getElementById("onlineSitze"),
+  onlineMenschen: document.getElementById("onlineMenschen"),
+  onlineStufe: document.getElementById("onlineStufe"),
+  onlineStatus: document.getElementById("onlineStatus"),
+  onlineKnoepfe: document.getElementById("onlineKnoepfe"),
+  onlineBereit: document.getElementById("onlineBereit"),
+  onlineStart: document.getElementById("onlineStart"),
+  onlineSpeichern: document.getElementById("onlineSpeichern")
 };
 
 /* ---------- Timer: eine Liste, alles wird bei Pause/Ende gelöscht ---------- */
@@ -2063,6 +2124,7 @@ function partieStarten(werte){
   S.endeGemeldet = false;
   S.sieger = null;
   S.phase = "wartenWurf";
+  onlineAusblenden();
   el.start.classList.remove("offen");
   el.endeBlatt.classList.remove("offen");
   el.pauseBlatt.classList.remove("offen");
@@ -2093,6 +2155,92 @@ function zurAuswahl(){
   zeichneBrett();
   zeichneAlles();
   knoepfeMarkieren();
+}
+
+/* ---------- Online-Tisch vor dem Start ---------- */
+function onlineAusblenden(){
+  if (el.onlineTisch) el.onlineTisch.hidden = true;
+}
+
+function onlineMenschenOptionen(sitze, wert){
+  const alt = Number(el.onlineMenschen.value) || 2;
+  el.onlineMenschen.innerHTML = "";
+  for (let n = 2; n <= sitze; n++){
+    const o = document.createElement("option");
+    o.value = String(n);
+    o.textContent = String(n);
+    el.onlineMenschen.appendChild(o);
+  }
+  el.onlineMenschen.value = String(Math.min(Math.max(2, wert || alt), sitze));
+}
+
+/* Der Server schickt die Lobby, solange noch kein Stand da ist. Der
+   Startbildschirm bleibt dabei offen; der Gastgeber ändert die Vereinbarung,
+   Gäste sehen sie nur. */
+function onlineLobby(d, ich){
+  if (!d || !el.onlineTisch) return;
+  S.online = true;
+  S.startbildschirm = true;
+  S.onlineTisch = d;
+  S.onlineIch = String(ich || "");
+  const spieler = Array.isArray(d.spieler) ? d.spieler : [];
+  const hostId = spieler.length ? spieler[0].id : "";
+  S.onlineHost = !!hostId && hostId === S.onlineIch;
+  const sitze = Math.min(4, Math.max(2, Number(d.anzahl) || 2));
+  const menschen = Math.min(sitze, Math.max(2, Number(d.menschSitze) || sitze));
+  const stufe = STUFEN.includes(d.botStufe) ? d.botStufe : "mittel";
+  const bots = sitze - menschen;
+  const humanSeats = spieler.filter(p => !p.bot);
+  const me = spieler.find(p => p.id === S.onlineIch);
+
+  el.onlineTisch.hidden = false;
+  el.onlineRolle.textContent = S.onlineHost ? "Gastgeber" : "Gast";
+  el.onlineFelder.hidden = !S.onlineHost;
+  el.onlineSpeichern.hidden = !S.onlineHost;
+  el.onlineSitze.value = String(sitze);
+  onlineMenschenOptionen(sitze, menschen);
+  el.onlineStufe.value = stufe;
+
+  const namen = spieler.map(p => p.name + (p.bot ? " 🤖" : "")).join(", ");
+  let text = humanSeats.length + "/" + menschen + " Menschen";
+  if (bots) text += " + " + bots + " Computer (" + stufe + ")";
+  if (namen) text += " · " + namen;
+  if (humanSeats.length < menschen){
+    text += " · warte auf " + (menschen - humanSeats.length) + " menschliche" +
+      ((menschen - humanSeats.length) === 1 ? "n Spieler" : " Spieler");
+  } else if (!humanSeats.every(p => p.bereit)){
+    text += " · noch nicht alle bereit";
+  }
+  el.onlineStatus.textContent = text;
+  el.onlineKnoepfe.hidden = false;
+  el.onlineBereit.hidden = !me;
+  el.onlineBereit.textContent = me && me.bereit ? "Bereit ✓" : "Ich bin bereit";
+  const startbar = S.onlineHost && humanSeats.length >= menschen && humanSeats.every(p => p.bereit);
+  el.onlineStart.hidden = !startbar;
+  el.onlineStart.textContent = bots ? "Spiel starten (" + bots + " Computer)" : "Spiel starten";
+
+  // Die lokalen Schalter würden hier eine zweite, unverbindliche Partie
+  // beginnen. Online entscheidet der Tisch im Connector.
+  ["wahlModus", "wahlAnzahl", "wahlFarben", "wahlStufe", "wahlStil"].forEach(id => {
+    const block = document.getElementById(id);
+    if (block) block.hidden = true;
+  });
+  el.btnStart.hidden = true;
+  el.start.classList.add("offen");
+}
+
+function onlineVorbereiten(){
+  if (!ONLINE_MODUS || !el.onlineTisch) return;
+  S.online = true;
+  el.onlineTisch.hidden = false;
+  el.onlineRolle.textContent = "Gast";
+  el.onlineStatus.textContent = "Warte auf den Connector …";
+  el.onlineKnoepfe.hidden = true;
+  ["wahlModus", "wahlAnzahl", "wahlFarben", "wahlStufe", "wahlStil"].forEach(id => {
+    const block = document.getElementById(id);
+    if (block) block.hidden = true;
+  });
+  el.btnStart.hidden = true;
 }
 
 function pausieren(){
@@ -2275,6 +2423,7 @@ function stand(){
 function laden(d){
   if (!d || typeof d !== "object" || !Array.isArray(d.spieler)) return false;
   S.online = true;
+  onlineAusblenden();
   alleTimerAus();
   if (meldungTimer){ clearTimeout(meldungTimer); meldungTimer = null; }
   S.spieler = d.spieler.map(p => ({
@@ -2375,7 +2524,31 @@ document.getElementById("farbZeilen").addEventListener("click", ev => {
   zeichneFarbwahl();
 });
 
+el.onlineSitze.addEventListener("change", () => {
+  onlineMenschenOptionen(Number(el.onlineSitze.value) || 4, Number(el.onlineMenschen.value) || 2);
+});
+el.onlineSpeichern.addEventListener("click", () => {
+  if (!S.onlineHost || !window.MenschOnline) return;
+  window.MenschOnline.sende("config", {
+    anzahl:Number(el.onlineSitze.value) || 4,
+    menschen:Number(el.onlineMenschen.value) || 2,
+    stufe:el.onlineStufe.value
+  });
+});
+el.onlineBereit.addEventListener("click", () => {
+  if (!window.MenschOnline) return;
+  window.MenschOnline.sende("ready");
+});
+el.onlineStart.addEventListener("click", () => {
+  if (!S.onlineHost || !window.MenschOnline) return;
+  window.MenschOnline.sende("start");
+});
+
 el.btnStart.addEventListener("click", () => {
+  if (S.online){
+    el.onlineStatus.textContent = "Der Gastgeber startet die Online-Partie.";
+    return;
+  }
   if (S.laeuft) return;
   partieStarten({anzahl:S.anzahl, modus:S.modus, stufe:S.stufe, farben:farbenAktuell()});
 });
@@ -2438,6 +2611,7 @@ document.addEventListener("keydown", ev => {
   if (S.startbildschirm){
     if ((ev.key === " " || ev.key === "Enter") && !imFeld && !S.laeuft){
       ev.preventDefault();
+      if (S.online) return;
       partieStarten({anzahl:S.anzahl, modus:S.modus, stufe:S.stufe});
     }
     return;
@@ -2475,6 +2649,7 @@ stilSetzen(startStil, false);
 knoepfeMarkieren();
 zeichneBrett();
 zeigeWuerfel(null);
+onlineVorbereiten();
 S.bereit = true;
 ereignis("bereit", {version:VERSION});
 
@@ -2544,6 +2719,7 @@ window.MenschAergereDichNicht = Object.freeze({
   laden: laden,
   neu: neu,
   zeige: zeige,
+  lobby: onlineLobby,
   platz: platz,
   anzahlSetzen: anzahlSetzen
 });

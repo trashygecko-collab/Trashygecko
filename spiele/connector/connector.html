@@ -5003,6 +5003,7 @@ async function refreshMaen(players){
     bleibt die gewohnte Form mit players/hostId/winner erhalten. */
  const game=roh?{
   status:roh.status, current:roh.current, maxPlayers:roh.anzahl,
+  humanSeats:roh.menschSitze||roh.anzahl, botStufe:roh.botStufe||"mittel",
   winner:roh.sieger>=0&&roh.spieler[roh.sieger]?roh.spieler[roh.sieger].id:"",
   hostId:roh.spieler&&roh.spieler[0]?roh.spieler[0].id:"",
   players:(roh.spieler||[]).map(p=>({id:p.id,name:p.name,ready:p.bereit,bot:!!p.bot,color:"",pieces:[]}))
@@ -5012,6 +5013,9 @@ async function refreshMaen(players){
 
  const seats=game.players.map(p=>p.name+(p.bot?" (KI)":"")+(p.ready?"":" (wartet)")).join(", ");
  const ready=game.players.filter(p=>p.ready).length;
+ const menschen=game.players.filter(p=>!p.bot);
+ const bots=game.maxPlayers-game.humanSeats;
+ const configText=menschen.length+"/"+game.humanSeats+" Menschen"+(bots?" + "+bots+" Computer ("+({leicht:"leicht",mittel:"mittel",schwer:"schwer"}[game.botStufe]||game.botStufe)+")":"");
 
  if(game.status==="active"){
   tttStatus((game.players.some(p=>p.id===sessionID)?"Du spielst mit: ":"Mensch ärgere dich nicht läuft: ")+seats+".", "menschaerger");
@@ -5026,7 +5030,7 @@ async function refreshMaen(players){
  }
 
  if(game.status==="invited"){
-  tttStatus("Mensch ärgere dich nicht: "+seats+" – "+ready+"/"+game.maxPlayers+" bereit.");
+  tttStatus("Mensch ärgere dich nicht: "+configText+" – "+seats+" – "+ready+"/"+game.players.length+" bereit.");
   // Jeder am Tisch kann sich hier bereit melden – annehmen ist nicht der
   // einzige Weg, und wer schon sitzt, kommt so auch wieder auf bereit.
   const me=game.players.find(p=>p.id===sessionID);
@@ -5040,23 +5044,7 @@ async function refreshMaen(players){
   if(game.hostId===sessionID){
    /* Computer sind ganz normale Sitze: Der Server spielt sie seit dem
       28.11.2026 selbst (maen.go), deshalb darf der Connector sie anbieten. */
-   if(game.players.length<game.maxPlayers){
-    addStatusButton("Computer hinzufügen", async()=>{
-     if(await gameApiAction("menschaerger", "botadd", {stufe:"mittel"})){
-      await refreshMaen(players);
-     }
-    });
-   }
-   if(game.players.some(p=>p.bot)){
-    const bot=game.players.find(p=>p.bot);
-    addStatusButton("Computer entfernen", async()=>{
-     const platz=game.players.indexOf(bot);
-     if(await gameApiAction("menschaerger", "botremove", {platz})){
-      await refreshMaen(players);
-     }
-    });
-   }
-   if(ready>=2 && ready===game.players.length){
+   if(menschen.length>=game.humanSeats && menschen.every(p=>p.ready)){
     addStatusButton("Spiel starten", async()=>{
      if(await gameApiAction("menschaerger", "start")){
       openGame(gamePath("menschaerger"), null, "online");

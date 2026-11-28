@@ -601,6 +601,8 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 		Pairs      int    `json:"pairs"`
 		Kind       string `json:"kind"`
 		MaxPlayers int    `json:"maxPlayers"`
+		Menschen   int    `json:"menschen"`
+		Stufe      string `json:"stufe"`
 		// Zwei Spiele brauchen beim Eröffnen eine Angabe: Halma die Brettform,
 		// Ship Captain Crew die Rundenzahl. Beides steht in der Spielauswahl und
 		// wird hier an das Spiel durchgereicht.
@@ -733,6 +735,8 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 					sitze = 2
 				}
 				felder["anzahl"] = sitze
+				felder["menschen"] = input.Menschen
+				felder["stufe"] = input.Stufe
 			}
 			if nr, text := spielAufruf(api, code, "create", felder); nr >= 300 {
 				mu.Lock()

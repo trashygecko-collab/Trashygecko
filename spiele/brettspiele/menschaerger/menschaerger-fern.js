@@ -73,7 +73,12 @@
     if (!d) return;
     spiel = d;
     var stand = d.stand;
-    if (!stand || !Array.isArray(stand.spieler) || !stand.spieler.length) return;
+    if (!stand || !Array.isArray(stand.spieler) || !stand.spieler.length) {
+      // Vor dem Start steht noch kein Brettstand. Dann bleibt der normale
+      // Startbildschirm offen und zeigt die vereinbarte Tischkonfiguration.
+      if (SP.lobby) SP.lobby(d, ICH);
+      return;
+    }
     var platz = -1;
     for (var i = 0; i < d.spieler.length; i++) {
       if (d.spieler[i].id === ICH) { platz = i; break; }
