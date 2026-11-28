@@ -6134,3 +6134,34 @@ vollständiger Historie; eigene Nachricht genau einmal. 0 Konsolenfehler,
 0 `pageerror`. `go vet ./...` sauber, gezielte Chat-/Zustand-/Neustarttests
 grün, Online-Fassung baut. Der vollständige `go test ./...`-Lauf überschritt
 das 295-s-Zeitfenster und lieferte kein Ergebnis.
+
+## Mensch ärgere dich nicht: Online-Tisch konfigurierbar (28.11.2026)
+
+**Ursache:** Der Connector eröffnete jede Online-Partie mit vier Sitzen und
+übertrug beim Öffnen nur `anzahl=4`. Die Spielseite bekam keinen eigenen
+Startbildschirm im Online-Modus; sie wartete deshalb auf vier Menschen. Eine
+Einstellung für Menschenzahl oder Computer existierte weder im Connector noch
+im Serverzustand.
+
+**Geändert:** `SyncGame` speichert `menschSitze` und die sichtbare Bot-Stufe.
+`create` nimmt `menschen` und `stufe` an, `config` darf nur der Gastgeber vor
+dem Start ändern. `join` ist auf die vereinbarte Menschenzahl begrenzt; `start`
+füllt die übrigen Sitze serverseitig mit Computern und verlangt nur noch die
+vorgesehenen Menschen. `ready` und `join` erhöhen die Version, damit beide
+Browser Änderungen sehen. Die Spielseite zeigt online den normalen
+Startbildschirm mit einem Lobby-Bedienfeld: Gastgeber ändern Sitze, Menschen
+und Stufe, Gäste sehen dieselbe Vereinbarung nur lesend. Der Connector zeigt
+Menschen-/Computerzahl und startet erst, wenn alle vorgesehenen Menschen
+bereit sind. Offline bleiben alle lokalen Schalter unverändert.
+
+**Getestet:** Go-Tests für 2+2, 3+1, 4+0, Gast-Konfigurationssperre und
+automatisches Bot-Füllen grün; `go vet ./...` und der Bau von
+`connector-online` sauber. Zwei Browser: 2 Menschen + 2 Computer (identische
+Lobby, Start, 4 Figuren, Bot-Züge bis Figuren auf dem Brett), 3 Menschen + 1
+Computer und 4 Menschen ohne Computer (jeweils aktiver Stand mit 4 Sitzen).
+Offline in einem Browser: 2 Menschen + 1 Bot, 3 Menschen + 2 Bots, 4 Menschen,
+alle drei Stile Normal/Mädchen/Buben. Der vollständige `go test ./...`-Lauf
+wurde nicht abgewartet; die gezielten Tests liefen grün.
+
+**Veröffentlichung:** Commit `1795ad5`; Render und Live-Dateien werden nach dem
+Push geprüft.
