@@ -5771,6 +5771,77 @@ oder Rochade (Brett und Regeln sind lokal und im Go-Server getestet).
 **Als Nächstes:** `spiele/brettspiele/go/go.html` – noch ohne 2.0-Brücke und
 Startbildschirm.
 
+## 28.11.2026 · Go: Startseite, drei Brettwelten und Schnittstelle 2.0
+
+**Gewählt:** `spiele/brettspiele/go/go.html` – das nächste noch nicht
+vollständig migrierte Spiel nach Schach (Mahjong bleibt ausgelassen). Die alte
+Seite (22.355 B) wurde vorher gesichert: `sicherung/2026-11-28-go/go.html`
+(md5 `e83696eee84d790218e9177fc1cc1a58`, beide Ablagen). Die neue Seite hat
+rund 872 Zeilen und 37,7 KB.
+
+**Was neu ist**
+- **Startbildschirm** mit Spielart (Computer / zwei am Gerät), drei Stufen,
+  Stilwahl **vor** dem Start und großem Startknopf; kein Erklärkasten, nur eine
+  Zeile Regelhinweis und ein kleiner Regelknopf.
+- **Drei echte Brettwelten:** *Normal* Kaya-Holz mit Goldrand, *Mädchen*
+  zartes Rosé mit lila Sternpunkten und Herzen auf den schwarzen Steinen,
+  *Buben* schwarze Stahlplatte mit Cyan-Linien, roten und stählernen Steinen.
+  Fläche, Linien, Steine, Karten und Knöpfe ändern sich, nicht nur der
+  Hintergrund.
+- **Drei Bots mit Go-Wissen:** Leicht bewertet Schlagen/Freiheiten mit viel
+  Zufall, Normal heuristisch (Schlagen, Atari, eigene Luft, Mitte, Augen
+  vermeiden), Schwer prüft zusätzlich die beste Gegnerantwort auf die zehn
+  stärksten Züge. Der Server-Bot bleibt unverändert und wird weiter geprüft.
+- **Lokales Zweierspiel**, Zug zurück (im Bot-Modus beide Halbzüge), Passen,
+  Neustart und Regelblatt.
+- **Schnittstelle `window.Go` 2.0.0**, eingefroren: `whenReady`, `start`,
+  `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume`,
+  `aktion`; Ereignisse `go:bereit|ende|pausiert|weiter|zug|pass|neu`.
+  Kein `/api/`-Aufruf, kein `room`/`id` aus der Adresse.
+- **Connector-Brücke** in beiden `connector.html`: `Go` in
+  `SPIEL_API_NAMEN`, `refreshGo` mit „Zum Spiel“, Takt nur bei offenem
+  Go-Rahmen; das Spiel meldet `go:zug {r,c}`, `go:pass`, `go:neu`, der
+  Connector antwortet mit `start({stil,online})` und `aktion("stand")`.
+
+**Gemessen (Chromium, echter lokaler Server)**
+- **Regeln:** Suizid verboten, Schlagen entfernt den eingeschlossenen Stein,
+  Ko verhindert die sofortige Wiederholung, zwei Pässe werten aus
+  (Grundstellung: Schwarz 0, Weiß 0 + 6,5 = 6,5, 81 neutrale Punkte).
+- **API:** `unbekannter-stil`, `unbekannter-modus`, `unbekannte-stufe`,
+  `unbekannte-aktion`, `unbekanntes-feld` (r=9), `pause` im Startzustand;
+  `start({stil})` stellt nur die Ansicht um und lässt den Startbildschirm
+  stehen; `pause`/`resume` doppelt antworten `bereits`, `stop` zeigt die
+  Startseite.
+- **Oberfläche:** Startknopf und Stilwahl per Klick gestartet (Mädchen,
+  Bot), Ende-Blatt über „Nochmal“ geschlossen, `tick 0`, 0 Steine.
+- **Bot-Stufen:** gleiche Stellung, je drei Läufe – Leicht `(2,4)`, `(7,6)`,
+  `(3,2)`; Normal `(5,5)`, `(4,6)`, `(5,5)`; Schwer dreimal `(3,5)`. Die
+  Go-Tests des Servers melden für Schwer 12/12 Siege gegen den Zufallsspieler,
+  Leicht 0/12 gegen Mittel.
+- **Maße:** Startkarte 320×568 **310×470** (endet bei 475), 390×844
+  **380×476**, 768×1024 **680×607**, 1280×800 **680×607**; Spielbrett
+  **302 / 372 / 546 / 546 px**, überall 81 Kreuzungen, `scrollWidth` = Fenster,
+  keine Scrollbalken (1280×800 Seite genau 800 hoch).
+- **Stile:** Brettfläche `rgb(217,184,120)` / `rgb(255,227,239)` /
+  `rgb(20,25,29)`, jeweils eigene Linien, Steine und Karten; 0 Konsolenfehler.
+- **Online mit zwei echten Clients (lokaler Connector, Port 8915):**
+  Einladung + Annahme, beide Rahmen `online:true`, 81 Felder; Schwarz Mitte,
+  Weiß daneben, Schwarz daneben → Server `turn:"W"`, drei Steine, beide
+  Ansichten gleich; zwei Pässe → Server `finished`, `winner:"W"`,
+  `scoreBlack 2`, `scoreWhite 7.5`, Ende-Blatt auf beiden Seiten; „Nochmal“
+  → Server `active`, beide Rahmen leer, Ende-Blatt zu; 0 Konsolenfehler.
+- **Go:** `go vet ./...` in beiden Ordnern sauber; `go test -run TestBotGo`
+  connector **3,38 s**, connector-online **3,19 s**, beide grün. Der
+  allgemeine Register-Test meldet weiterhin den alten, nicht angefassten
+  Fehler `pig: Startseite spricht den Endpunkt /api/pig nicht an`.
+
+**Nicht geprüft:** ein physisches Handy, eine Online-Partie mit Schlagen/Ko
+(die Regeln sind lokal und im Go-Server getestet) und der Server-Bot in einer
+echten Connector-Runde.
+
+**Als Nächstes:** `spiele/brettspiele/reversi/reversi.html` – noch ohne
+2.0-Brücke und Startbildschirm.
+
 ## 2026-11-28 – UNO: Karten-Layer und abgeschnittene Karten
 
 **Ursache:** Die Karten sind reines DOM/CSS (kein PNG, kein Canvas; Symbole als

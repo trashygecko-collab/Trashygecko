@@ -915,6 +915,47 @@ bei seinem eigenen Umbau.
   Bot-Stufen, Pause/Resume/Stop, drei Stile, 320/390/768/1280 px, zwei echte
   Online-Clients (e4/e5, Matt, neue Runde), 0 Konsolenfehler.
 
+- **Go nach dem Standard (28.11.2026):**
+  `spiele/brettspiele/go/go.html`, Schnittstelle **2.0.0**, eingefroren –
+  `version`, `bereit`, `whenReady()`, `start()`, `einstellungen()`,
+  `zustand()`, `startbildschirm()`, `stop()`, `pause()`, `resume()`,
+  `aktion(name, daten)`; Ereignisse `go:bereit|ende|pausiert|weiter|zug|pass|neu`.
+  Kein `/api/`-Aufruf, kein `room`/`id` aus der Adresse; einziger globaler
+  Name `window.Go`.
+- **Go-Aktionen:** `feld {r,c}` (oder `play`), `pass`, `stand {spiel,hinweis}`
+  (nur Online), `neu`, `zurueck` (nur lokal). Fehler nach 3.2; ein Feld
+  außerhalb 0–8 oder eine Aktion im falschen Zustand antwortet
+  `aktion-nicht-erlaubt` bzw. `unbekanntes-feld`, fremde Aktionen
+  `unbekannte-aktion`. `start({stil})` allein stellt nur die Ansicht um;
+  `start({modus,stufe})` beginnt eine Partie, `start({online:{id,name,marke}})`
+  übernimmt den Connector-Stand.
+- **Regeln im Spiel:** 9×9, Schwarz beginnt, Freiheiten, Schlagen,
+  Selbstmordverbot, Superko (keine bereits aufgetretene Stellung), zwei Pässe
+  beenden, Auswertung aus Steinen plus umschlossenem Gebiet, neutrale Flächen
+  zählen nicht, Weiß bekommt 6,5 Komi. Der Go-Server prüft jeden Zug mit
+  derselben Logik (`goTry`, `goGroup`, `goCalculateScore`) und führt Matt-
+  bzw. Patt-ähnliche Enden selbst herbei.
+- **Drei Stile:** `normal` Kaya/Gold, `maedchen` Rosé/Lila mit Herzen,
+  `buben` Stahl/Cyan/Rot; Brettfläche, Linien, Sterne, Steine, Karten und
+  Knöpfe sind je Stil verschieden. Direktstart zeigt die Stilwahl, im
+  Connector-Rahmen hat `start({stil})` Vorrang.
+- **Bots:** Leicht bewertet Schlagen/Freiheiten mit viel Zufall, Normal
+  heuristisch (Atari, eigene Luft, Mitte, Augen), Schwer prüft zusätzlich die
+  beste Gegnerantwort auf die zehn stärksten Züge; alle ziehen über dieselben
+  Regeln wie der Mensch.
+- **Online-Brücke:** beide `connector.html` byte-gleich, `Go` in
+  `SPIEL_API_NAMEN`, `refreshGo` mit Status und „Zum Spiel“;
+  `goSpiel/Spielstand/Warten/Zuhören/BrueckeAn/TaktStarten/Stoppen` im
+  1-s-Takt nur bei offenem Go-Rahmen. Das Spiel meldet `go:zug {r,c}`,
+  `go:pass` und `go:neu`; der Connector antwortet mit
+  `start({stil,online:{id,name,marke}})` und `aktion("stand",{spiel})`.
+  Ein neuer Stand lässt eine laufende Auswahl stehen, solange Brett und
+  Zugrecht gleich bleiben; das Ende-Blatt schließt bei einer neuen Runde.
+- **Geprüft (28.11.2026):** Suizid/Schlagen/Ko, zwei Pässe, API-Fehler,
+  Startknopf, drei Stile, drei Bot-Stufen, 320/390/768/1280 px, zwei echte
+  Online-Clients (drei Steine, zwei Pässe, 2 : 7,5, Neustart), 0
+  Konsolenfehler; `go vet` sauber, `go test -run TestBotGo` grün.
+
 ## 12. Prüfliste für ein neues Spiel
 
 1. Ohne Konnektor geöffnet: Startbildschirm, Start, Pause, Neustart, Ende.
