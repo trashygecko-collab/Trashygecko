@@ -5440,3 +5440,84 @@ Seiten meldeten `levelAnzahl 50`, 50 Auswahlfelder (1 offen, 49 gesperrt),
 Start von Level 1 mit 40 Steinen und Atkinson Hyperlegible, ohne
 Konsolenfehler. Am Handy (390×844) blieb die Seite 844 px hoch und ohne
 Querscrollen; Raster 374×802 px mit allen 50 Feldern.
+## 28.11.2026 · Risiko: Kartenzoom und Verschieben für PC, Handy und Tablet
+
+**Auftrag:** Die bestehende Weltkarte komfortabel vergrößern und verschieben
+können, ohne die Spielmechanik oder die drei Grafikstile zu verändern.
+Mausrad, Plus/Minus und Zurücksetzen am PC; Pinch-Zoom und Ein-Finger-Pan
+am Handy und Tablet.
+
+**Ausgangsstand:** Es gab bereits einen Schalter „Karte ×2“. Er setzte nur
+`.karteBox.zoom #weltkarte{width:210%}` und machte den Kartenkasten
+scrollbar. Damit wurden Karte und Trefferflächen über den Scrollbalken
+verschoben; weitere Zoomstufen, Mausrad, Pinch oder ein echtes Verschieben
+gab es nicht. Am Handy startete die Karte automatisch in dieser 210-%-Ansicht.
+Sicherung: `arbeit/sicherung/risiko-zoom-2026-11-28/risiko.html`
+(286.056 B, md5 `f68a2e81cb40e57133644000591f95ef`).
+
+**Umsetzung:**
+
+- **Ein echter SVG-Ausschnitt:** Die Karte zoomt über `viewBox` von
+  `0 0 850 430` bis maximal 400 %. Dadurch skalieren Gebietsgrenzen,
+  Küsten, Namen, Armeekreise und Truppenzahlen gemeinsam; die
+  Klickerkennung bleibt die native SVG-Trefferfläche und funktioniert bei
+  jedem Ausschnitt.
+- **PC:** Mausrad über der Karte zoomt stufenlos um den Mauszeiger. Die
+  Schaltflächen **−**, **1×** und **+** stehen oben rechts; **1×** ist der
+  Rücksetzer. Mit gedrückter linker Maustaste lässt sich die vergrößerte
+  Karte ziehen. Der Ausschnitt wird an allen vier Weltkanten begrenzt,
+  sodass keine leere Fläche oder unerreichbarer Kartenrest entsteht.
+- **Handy/Tablet:** Zwei-Finger-Pinch zoomt um die Mitte der Finger;
+  ein Finger verschiebt die vergrößerte Karte. Ein Ziehen oder Pinch
+  setzt für 450 ms eine Klicksperre, damit daraus kein Gebietsklick,
+  keine Armeebewegung und kein Angriff wird. Ein kurzer Tipp wählt
+  weiterhin normal ein Gebiet.
+- **Bedienung:** `touch-action:none` und `overscroll-behavior:contain`
+  verhindern, dass der Browser die Kartengeste als Seiten-Scroll oder
+  Seiten-Zoom übernimmt. Die Zoomleiste liegt außerhalb der SVG-Fläche
+  und bleibt erreichbar; die Seitenleiste wird nicht überdeckt.
+- **Kompatibilität:** `Risiko.zoom(true)` öffnet weiterhin die große
+  Karte (am Handy automatisch 200 %), `Risiko.zoom(false)` setzt auf
+  1× zurück. Die Spielmechanik, Phasen, Karten, Kontinente, Armeen und
+  Ereignisse wurden nicht angefasst.
+
+**Geprüft (Chromium, lokaler Server `127.0.0.1:8815`):**
+
+- **PC 1280×900:** Karte **802×406 px** in einem **812×416 px** großen
+  Kasten, Ausgangs-`viewBox` `0 0 850 430`; Mausrad um 320 Einheiten
+  ergab **167 %** (`viewBox 170.299 85.896 509.401 257.697`), **+** ergab
+  150 %, viermal **+** exakt **400 %**. Ziehen verschob den Ausschnitt
+  auf der x-Achse von `170.299` auf `246.519`; **1×** setzte auf
+  `0 0 850 430` zurück. Klick auf Alaska wählte „Alaska“; Ziehen über der
+  Karte änderte die Auswahl nicht. Kein Querscrollen.
+- **Handy 390×844:** Karte **354×179 px** im **364×189 px** Kasten.
+  Automatischer Start bei **200 %**; **1×** setzte zurück. Pinch von
+  100 auf 200 px ergab wieder **200 %**. Ein-Finger-Pan verschob den
+  Ausschnitt von `212.500 107.500` horizontal auf `278.531 107.500`; die Auswahl
+  blieb „Nichts gewählt“. Ein Tipp auf Ostafrika wählte bei 200 %
+  „Ostafrika“, ein Tipp auf West-USA bei 1× „West-USA“. Kein
+  Querscrollen (`scrollWidth = clientWidth = 390`).
+- **Tablet 768×1024:** Karte **720×364 px**; Pinch von 100 auf 200 px
+  ergab **200 %**, Ein-Finger-Pan verschob den Ausschnitt; kein
+  Querscrollen, keine Fehler.
+- **Kleine Ansicht 320×568:** Karte **284×144 px**, Zoomleiste mit
+  Schaltflächen **40×38 px** (Rücksetzer 44×38) passt vollständig,
+  `scrollWidth = clientWidth = 320`.
+- **Alle drei Stile:** `normal`, `maedchen` und `buben` bei 1280×900 und
+  390×844 gestartet und gezoomt; Karte, Zoomleiste und Trefferflächen
+  blieben funktionsfähig, keine Konsolen- oder Seitenfehler.
+- **Sicherheit der Gesten:** Pinch und Pan hinterließen keine Auswahl;
+  nach einem Pan blieb die zuvor gewählte Auswahl unverändert. Die
+  Kartenklicks laufen weiterhin über `klickGebiet`; die Spielregeln
+  wurden nicht verändert.
+
+**Nicht geprüft:** ein physisches Touch-Gerät (Pinch über CDP-Touch-
+Ereignisse emuliert), eine echte Online-Partie über den Connector und
+alle 47 Gebiete bei jeder Zoomstufe einzeln. Die vorhandene Spielmechanik
+wurde nicht durchgespielt; geändert wurde ausschließlich Darstellung und
+Eingabe der Karte.
+
+**Dateien:** `spiele/brettspiele/risiko/risiko.html`, beide Ablagen
+byte-gleich; **294.671 B / 3.359 Zeilen**, md5
+`098631dc5abf2859e35afa9abfea5e05`, SHA-256
+`b1d690069a33ed2b143eeb6129fd0c1ca5a6e3d87fec4de52aaf70deee487da8`.

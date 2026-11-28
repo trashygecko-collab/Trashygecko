@@ -99,12 +99,20 @@ input[type="text"]{width:132px}
 
 .buehne{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:10px;padding:10px;align-items:start}
 .karteSpalte{display:flex;flex-direction:column;min-width:0}
-.karteBox{position:relative;border:1px solid var(--linie);border-radius:14px;overflow:auto;
+.karteBox{position:relative;border:1px solid var(--linie);border-radius:14px;overflow:hidden;
  background:radial-gradient(120% 100% at 50% 0%,#123040 0%,#0a1a23 60%,#071219 100%);padding:4px;
- touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
-.karteBox.zoom #weltkarte{width:210%;max-width:none}
-.karteZoom{position:absolute;top:7px;right:7px;z-index:2;background:#0a1a23cc;backdrop-filter:blur(2px)}
-#weltkarte{display:block;width:100%;height:auto}
+ touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
+.karteBox.zoomiert{cursor:grab}
+.karteBox.ziehen,.karteBox.ziehen #weltkarte{cursor:grabbing}
+.karteZoom{position:absolute;top:7px;right:7px;z-index:3;display:flex;gap:5px;align-items:center;
+ padding:4px;border-radius:11px;background:#0a1a23cc;backdrop-filter:blur(2px);
+ border:1px solid #ffffff1c;box-shadow:0 7px 18px -12px #000}
+.karteZoom .knopf{min-width:40px;height:38px;padding:0 9px;font-size:18px;line-height:1;
+ display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
+.karteZoom .knopf.zoomReset{font-size:12px;letter-spacing:.02em;min-width:44px}
+.karteZoom .knopf:disabled{opacity:.38;cursor:default}
+#weltkarte{display:block;width:100%;height:auto;touch-action:none;cursor:inherit;
+ -webkit-user-select:none;user-select:none}
 .karteBox::-webkit-scrollbar{height:6px;width:6px}
 .karteBox::-webkit-scrollbar-thumb{background:#ffffff26;border-radius:3px}
 .karteBox::-webkit-scrollbar-track{background:#ffffff08}
@@ -629,12 +637,16 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
    <div class="buehne">
     <div class="hinweisToast" id="hinweisToast" role="status" aria-live="polite"></div>
     <div class="karteSpalte">
-     <div class="karteBox">
+     <div class="karteBox" id="karteBox">
      <svg id="weltkarte" viewBox="0 0 850 430" role="img" aria-label="Weltkarte mit 47 Gebieten"></svg>
-     <button class="knopf klein karteZoom" id="btnZoom" type="button">Karte ×2</button>
+     <div class="karteZoom" role="group" aria-label="Kartenzoom">
+      <button class="knopf klein" id="btnZoomOut" type="button" aria-label="Karte verkleinern" title="Verkleinern">−</button>
+      <button class="knopf klein zoomReset" id="btnZoom" type="button" aria-label="Normale Kartenansicht" title="Normale Kartenansicht">1×</button>
+      <button class="knopf klein" id="btnZoomIn" type="button" aria-label="Karte vergrößern" title="Vergrößern">+</button>
+     </div>
     </div>
      <div class="legende" id="legende"></div>
-     <div class="hinweiszeile" id="zoomHinweis" hidden>Nach links und rechts schieben, um den Rest der Welt zu sehen.</div>
+     <div class="hinweiszeile" id="zoomHinweis" hidden></div>
     </div>
 
     <div class="seitenleiste">
@@ -1812,6 +1824,13 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
   var skala = 1;
   var sperre = false;
   var svgEl = null, karteBox = null;
+  var kartenZoom = 1, kartenZoomMax = 4;
+  var kartenBlick = { x: 0, y: 0 };
+  var kartenZeiger = {};
+  var kartenZieh = null;
+  var kartenPinch = null;
+  var kartenKlickSperre = 0;
+  var kartenZoomBereit = false;
   var einst = { modus: "welt", anzahl: 2, menschen: 1, stufe: "mittel",
     namen: ["Du", "Computer 1", "Computer 2", "Computer 3", "Computer 4", "Computer 5"] };
 
@@ -1848,6 +1867,12 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
     karteBox = document.querySelector(".karteBox");
     svgEl.innerHTML = "";
     elem = {};
+    kartenZoom = 1;
+    kartenBlick = { x: 0, y: 0 };
+    kartenZeiger = {};
+    kartenZieh = null;
+    kartenPinch = null;
+    kartenKlickSperre = 0;
 
     var lg = document.getElementById("legende");
     if (lg) {
@@ -1898,7 +1923,10 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
     GEBIETE.forEach(function (g) {
       var poly = el("path", {d: KARTE[g.id].d, "class": "gebiet", "data-id": g.id,
         "stroke-linejoin": "round"}, land);
-      poly.addEventListener("click", function () { klickGebiet(g.id); });
+      poly.addEventListener("click", function (ev) {
+        if (performance.now() < kartenKlickSperre) { ev.preventDefault(); ev.stopPropagation(); return; }
+        klickGebiet(g.id);
+      });
 
       var m = KARTE[g.id].m, cp = chipPunkt(g);
       var chip = el("g", {"class": "armeeChip"}, svgEl);
@@ -1937,19 +1965,196 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
     sk.textContent = "☠";
 
     passeKarteAn();
+    kartenAusschnitt();
     zeichne();
+    kartenZoomInitialisieren();
   }
 
-  function setzeZoom(an) {
-    var box = document.querySelector(".karteBox");
-    if (!box) return;
-    box.classList.toggle("zoom", !!an);
-    var b = document.getElementById("btnZoom");
-    if (b) b.textContent = an ? "Karte 1×" : "Karte ×2";
+  /* ---------------------------------------------------------- Kartenzoom */
+
+  function kartenAnteil(clientX, clientY) {
+    var r = svgEl ? svgEl.getBoundingClientRect() : null;
+    if (!r || !r.width || !r.height) return { x: 0.5, y: 0.5 };
+    return {
+      x: Math.max(0, Math.min(1, (clientX - r.left) / r.width)),
+      y: Math.max(0, Math.min(1, (clientY - r.top) / r.height))
+    };
+  }
+
+  function kartenGrenzen() {
+    return { w: 850 / kartenZoom, h: 430 / kartenZoom };
+  }
+
+  function kartenAusschnitt() {
+    if (!svgEl) return;
+    var g = kartenGrenzen();
+    var maxX = 850 - g.w, maxY = 430 - g.h;
+    if (kartenZoom <= 1.0001) {
+      kartenBlick.x = 0;
+      kartenBlick.y = 0;
+    } else {
+      kartenBlick.x = Math.max(0, Math.min(maxX, kartenBlick.x));
+      kartenBlick.y = Math.max(0, Math.min(maxY, kartenBlick.y));
+    }
+    svgEl.setAttribute("viewBox",
+      [kartenBlick.x, kartenBlick.y, g.w, g.h].map(function (v) { return v.toFixed(3); }).join(" "));
+    svgEl.setAttribute("aria-label", "Weltkarte mit 47 Gebieten, Zoom " +
+      Math.round(kartenZoom * 100) + " Prozent");
+
+    var box = document.getElementById("karteBox");
+    if (box) box.classList.toggle("zoomiert", kartenZoom > 1.0001);
+    var minus = document.getElementById("btnZoomOut");
+    var plus = document.getElementById("btnZoomIn");
+    var reset = document.getElementById("btnZoom");
+    if (minus) minus.disabled = kartenZoom <= 1.0001;
+    if (plus) plus.disabled = kartenZoom >= kartenZoomMax - 0.0001;
+    if (reset) reset.disabled = kartenZoom <= 1.0001;
+
     var h = document.getElementById("zoomHinweis");
-    if (h) h.hidden = !(an && window.innerWidth < 620);
-    passeKarteAn();
-    zeichne();
+    if (h) {
+      if (kartenZoom > 1.0001) {
+        h.hidden = false;
+        h.textContent = "Zoom " + Math.round(kartenZoom * 100) + " % · " +
+          ((window.matchMedia && window.matchMedia("(pointer:coarse)").matches)
+            ? "Zwei Finger zum Zoomen, ziehen zum Verschieben"
+            : "Mausrad oder +/− zum Zoomen, ziehen zum Verschieben");
+      } else {
+        h.hidden = true;
+      }
+    }
+  }
+
+  function kartenZoomSetzen(neu, mitte) {
+    if (!svgEl) return kartenZoom;
+    neu = Math.max(1, Math.min(kartenZoomMax, Number(neu) || 1));
+    var m = mitte || { x: 0.5, y: 0.5 };
+    var alt = kartenGrenzen();
+    var wx = kartenBlick.x + m.x * alt.w;
+    var wy = kartenBlick.y + m.y * alt.h;
+    kartenZoom = neu;
+    var g = kartenGrenzen();
+    kartenBlick.x = wx - m.x * g.w;
+    kartenBlick.y = wy - m.y * g.h;
+    kartenAusschnitt();
+    return kartenZoom;
+  }
+
+  function kartenZoomSchritt(richtung) {
+    var ziel;
+    if (richtung > 0) ziel = kartenZoom < 2 ? kartenZoom + 0.5 : kartenZoom + 1;
+    else ziel = kartenZoom <= 1.5 ? 1 : (kartenZoom <= 2 ? 1.5 : kartenZoom - 1);
+    return kartenZoomSetzen(ziel, { x: 0.5, y: 0.5 });
+  }
+
+  /* Kompatibel zur bisherigen Schnittstelle: true = große Karte, false = 1×. */
+  function setzeZoom(an) {
+    if (typeof an === "number") return kartenZoomSetzen(an);
+    if (an === false) return kartenZoomSetzen(1);
+    if (!svgEl) return kartenZoom;
+    return kartenZoomSetzen(kartenZoom <= 1.0001 ? 2 : kartenZoom);
+  }
+
+  function kartenZeigerRunter(ev) {
+    if (!svgEl) return;
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    kartenZeiger[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+    var ids = Object.keys(kartenZeiger);
+    if (ids.length >= 2) {
+      var a = kartenZeiger[ids[0]], b = kartenZeiger[ids[1]];
+      var m = kartenAnteil((a.x + b.x) / 2, (a.y + b.y) / 2);
+      var g = kartenGrenzen();
+      kartenPinch = {
+        dist: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
+        zoom: kartenZoom,
+        worldX: kartenBlick.x + m.x * g.w,
+        worldY: kartenBlick.y + m.y * g.h
+      };
+      kartenZieh = null;
+      kartenKlickSperre = performance.now() + 450;
+    } else if (ids.length === 1 && kartenZoom > 1.0001) {
+      kartenZieh = {
+        id: ev.pointerId, x: ev.clientX, y: ev.clientY,
+        startX: ev.clientX, startY: ev.clientY, moved: false
+      };
+    }
+  }
+
+  function kartenZeigerBewegen(ev) {
+    if (!kartenZeiger[ev.pointerId]) return;
+    kartenZeiger[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+    var ids = Object.keys(kartenZeiger);
+    if (kartenPinch && ids.length >= 2) {
+      var a = kartenZeiger[ids[0]], b = kartenZeiger[ids[1]];
+      var dist = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+      var m = kartenAnteil((a.x + b.x) / 2, (a.y + b.y) / 2);
+      var ziel = Math.max(1, Math.min(kartenZoomMax, kartenPinch.zoom * dist / kartenPinch.dist));
+      kartenZoom = ziel;
+      var g = kartenGrenzen();
+      kartenBlick.x = kartenPinch.worldX - m.x * g.w;
+      kartenBlick.y = kartenPinch.worldY - m.y * g.h;
+      kartenAusschnitt();
+      kartenKlickSperre = performance.now() + 450;
+      ev.preventDefault();
+      return;
+    }
+    if (!kartenZieh || kartenZieh.id !== ev.pointerId) return;
+    var dx = ev.clientX - kartenZieh.x;
+    var dy = ev.clientY - kartenZieh.y;
+    kartenZieh.x = ev.clientX;
+    kartenZieh.y = ev.clientY;
+    if (!kartenZieh.moved) {
+      var abstand = Math.hypot(ev.clientX - kartenZieh.startX, ev.clientY - kartenZieh.startY);
+      if (abstand < 4) return;
+      kartenZieh.moved = true;
+      dx = ev.clientX - kartenZieh.startX;
+      dy = ev.clientY - kartenZieh.startY;
+      kartenKlickSperre = performance.now() + 450;
+      var box = document.getElementById("karteBox");
+      if (box) box.classList.add("ziehen");
+    }
+    var r = svgEl.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    var g = kartenGrenzen();
+    kartenBlick.x -= dx * g.w / r.width;
+    kartenBlick.y -= dy * g.h / r.height;
+    kartenAusschnitt();
+    ev.preventDefault();
+  }
+
+  function kartenZeigerHoch(ev) {
+    delete kartenZeiger[ev.pointerId];
+    var ids = Object.keys(kartenZeiger);
+    if (ids.length < 2) kartenPinch = null;
+    if (!ids.length) {
+      kartenZieh = null;
+      kartenPinch = null;
+      var box = document.getElementById("karteBox");
+      if (box) box.classList.remove("ziehen");
+    }
+  }
+
+  function kartenRad(ev) {
+    if (!svgEl) return;
+    ev.preventDefault();
+    var d = ev.deltaY * (ev.deltaMode === 1 ? 16 : (ev.deltaMode === 2 ? 400 : 1));
+    var faktor = Math.exp(-d * 0.0016);
+    kartenZoomSetzen(kartenZoom * faktor, kartenAnteil(ev.clientX, ev.clientY));
+  }
+
+  function kartenZoomInitialisieren() {
+    if (kartenZoomBereit || !svgEl) return;
+    kartenZoomBereit = true;
+    svgEl.addEventListener("pointerdown", kartenZeigerRunter, { passive: false });
+    window.addEventListener("pointermove", kartenZeigerBewegen, { passive: false });
+    window.addEventListener("pointerup", kartenZeigerHoch, { passive: false });
+    window.addEventListener("pointercancel", kartenZeigerHoch, { passive: false });
+    svgEl.addEventListener("wheel", kartenRad, { passive: false });
+    window.addEventListener("resize", function () {
+      if (svgEl && !document.getElementById("spiel").hidden) {
+        passeKarteAn();
+        kartenAusschnitt();
+      }
+    });
   }
 
   function passeKarteAn() {
@@ -2329,32 +2534,27 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
     return L[n] || [];
   }
 
-  function wuerfelZeigen(anzahl, box, seite) {
-    var html = "";
-    for (var i = 0; i < anzahl; i++) {
-      html += '<div class="wuerfel' + (seite ? "" : " leer") + '" data-i="' + i + '"></div>';
-    }
-    box.innerHTML = html;
+  function wuerfelPunkte(w) {
+    return wuerfelBild(w).map(function (pp) {
+      return '<i style="left:' + pp[0] + '%;top:' + pp[1] + '%"></i>';
+    }).join("");
   }
 
   /* marken: je Würfel "sieg", "verlust" oder "ruhig" – so ist nach dem Wurf
      zu sehen, welcher Vergleich gewonnen und welcher verloren wurde. */
-  function wuerfelSetzen(box, werte, anzahl, rollen, marken) {
+  function wuerfelSetzen(box, werte, marken) {
+    if (!box) return;
+    box.innerHTML = (werte || []).map(function (w, i) {
+      return '<div class="wuerfel' + (marken && marken[i] ? " " + marken[i] : "") + '">' +
+        wuerfelPunkte(w) + "</div>";
+    }).join("");
+  }
+
+  /* Leere Plätze, solange im Online-Spiel der Server den Wurf noch rechnet. */
+  function wuerfelPlaetze(box, anzahl) {
     if (!box) return;
     var html = "";
-    for (var i = 0; i < anzahl; i++) {
-      var w = werte ? werte[i] : null;
-      if (!w) { html += '<div class="wuerfel leer"></div>'; continue; }
-      var kl = "wuerfel" + (rollen ? " wurf" : "");
-      if (marken && marken[i]) kl += " " + marken[i];
-      html += '<div class="' + kl + '">';
-      if (!rollen) {
-        wuerfelBild(w).forEach(function (pp) {
-          html += '<i style="left:' + pp[0] + '%;top:' + pp[1] + '%"></i>';
-        });
-      }
-      html += "</div>";
-    }
+    for (var i = 0; i < anzahl; i++) html += '<div class="wuerfel leer"></div>';
     box.innerHTML = html;
   }
 
@@ -2369,12 +2569,8 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
     function malen() {
       var html = "";
       for (var i = 0; i < anzahl; i++) {
-        var w = 1 + Math.floor(Math.random() * 6);
-        html += '<div class="wuerfel wurf" style="animation-delay:' + (i * 70) + 'ms">';
-        wuerfelBild(w).forEach(function (pp) {
-          html += '<i style="left:' + pp[0] + '%;top:' + pp[1] + '%"></i>';
-        });
-        html += "</div>";
+        html += '<div class="wuerfel wurf" style="animation-delay:' + (i * 70) + 'ms">' +
+          wuerfelPunkte(1 + Math.floor(Math.random() * 6)) + "</div>";
       }
       box.innerHTML = html;
     }
@@ -2389,6 +2585,13 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
     for (i = 0; i < aW.length; i++) a.push(i < paar ? (aW[i] > dW[i] ? "sieg" : "verlust") : "ruhig");
     for (i = 0; i < dW.length; i++) d.push(i < paar ? (aW[i] > dW[i] ? "verlust" : "sieg") : "ruhig");
     return { a: a, d: d };
+  }
+
+  /* Beide Würfelgruppen setzen – lokal nach dem Wurf, online aus dem Serverstand. */
+  function wuerfelPaar(aW, dW) {
+    var m = wuerfelMarken(aW, dW);
+    wuerfelSetzen(document.getElementById("wuerfelAngriff"), aW, m.a);
+    wuerfelSetzen(document.getElementById("wuerfelVerteidigung"), dW, m.d);
   }
 
   /* Kurze Rückmeldung über der Karte – erklärt eine Aktion, ohne Platz zu
@@ -2407,7 +2610,7 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
      einer Eroberung Funken samt kurzem Blitz auf dem Gebiet. Die Elemente
      hängen in einer eigenen Gruppe und werden danach wieder entfernt, damit
      der Ruhezustand der Karte unverändert bleibt. */
-  function kampfZeigen(von, nach, ergebnis) {
+  function kampfZeigen(von, nach, erobert) {
     var svg = document.getElementById("weltkarte");
     if (!svg || !elem[von] || !elem[nach] || !KARTE[nach]) return;
     var a = chipPunkt(GEBIET[von]), b = chipPunkt(GEBIET[nach]);
@@ -2424,7 +2627,7 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
       (bx + px * 4.4).toFixed(1) + "," + (by + py * 4.4).toFixed(1) + " " +
       (bx - px * 4.4).toFixed(1) + "," + (by - py * 4.4).toFixed(1), "class": "kampfPfeilKopf"}, gruppe);
     el("circle", {cx: b[0].toFixed(1), cy: b[1].toFixed(1), r: "9", "class": "kampfRing"}, gruppe);
-    if (ergebnis && ergebnis.erobert) {
+    if (erobert) {
       el("path", {d: KARTE[nach].d, "class": "kampfBlitz"}, gruppe);
       for (var i = 0; i < 8; i++) {
         var w = i * Math.PI / 4;
@@ -2454,12 +2657,6 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
     if (toast) toast.classList.remove("an");
   }
 
-  function wuerfelZufall(n) {
-    var aus = [];
-    for (var i = 0; i < n; i++) aus.push(1 + Math.floor(Math.random() * 6));
-    return aus;
-  }
-
   function angriffKlick() {
     var von = S.auswahl, nach = S.ziel;
     var ergebnisFeld = document.getElementById("wurfErgebnis");
@@ -2473,37 +2670,32 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
     }
     var ka = Math.min(3, S.gebiete[von].armeen - 1);
     var kd = Math.min(2, S.gebiete[nach].armeen);
-    var aW = wuerfle(ka), dW = wuerfle(kd);
-    sperre = true;
     document.getElementById("wurfText").textContent = "Angriff:";
     document.getElementById("wurfTextVerteidigung").textContent = "Verteidigung:";
-    document.getElementById("wurfErgebnis").textContent = "Würfel rollen …";
+    /* Online rechnet der Server: kein Wirbeln und keine Sperre, die den
+       Serverwurf überdecken könnte. Die Würfel füllt danach fernStand(). */
+    if (FERN) {
+      wuerfelPlaetze(document.getElementById("wuerfelAngriff"), ka);
+      wuerfelPlaetze(document.getElementById("wuerfelVerteidigung"), kd);
+      document.getElementById("wurfErgebnis").textContent = "Angriff läuft …";
+      FERN.sende("angriff", { von: von, nach: nach });
+      return;
+    }
+    var aW = wuerfle(ka), dW = wuerfle(kd);
     var bA = document.getElementById("wuerfelAngriff");
     var bV = document.getElementById("wuerfelVerteidigung");
+    sperre = true;
+    document.getElementById("wurfErgebnis").textContent = "Würfel rollen …";
     wuerfelWirbeln(bA, ka);
     wuerfelWirbeln(bV, kd);
     baueAktionen();
-    /* Online rechnet der Server – die Würfel zeigt danach der Serverstand.
-       Das Wirbeln muss hier aufhören, sonst überschreibt es den Serverwurf. */
-    if (FERN) {
-      FERN.sende("angriff", { von: von, nach: nach });
-      wuerfelStoppen();
-      wuerfelSetzen(bA, [], ka, false);
-      wuerfelSetzen(bV, [], kd, false);
-      document.getElementById("wurfErgebnis").textContent = "Angriff läuft …";
-      sperre = false;
-      baueAktionen();
-      return;
-    }
     window.setTimeout(function () {
       wuerfelStoppen();
       var r = angriffRunde(von, nach, aW, dW);
-      var marken = wuerfelMarken(aW, dW);
       sperre = false;
-      wuerfelSetzen(bA, aW, 3, false, marken.a);
-      wuerfelSetzen(bV, dW, 2, false, marken.d);
+      wuerfelPaar(aW, dW);
       Array.prototype.forEach.call(document.querySelectorAll("#wuerfelAngriff .wuerfel,#wuerfelVerteidigung .wuerfel"), function (d) {
-        if (!d.classList.contains("leer")) d.classList.add("einschlag");
+        d.classList.add("einschlag");
       });
       document.getElementById("wurfText").innerHTML = "Angriff: <b>" + aW.join(" · ") + "</b>";
       document.getElementById("wurfTextVerteidigung").innerHTML = "Verteidigung: <b>" + dW.join(" · ") + "</b>";
@@ -2522,7 +2714,7 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
       }
       if (S.nachruecken) { S.auswahl = von; }
       aktualisiere();
-      if (r.ok) kampfZeigen(von, nach, r);
+      if (r.ok) kampfZeigen(von, nach, r.erobert);
     }, 600);
   }
 
@@ -2757,8 +2949,12 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
     einst.namen[parseInt(feld.getAttribute("data-i"), 10)] = feld.value;
   });
   document.getElementById("btnZoom").addEventListener("click", function () {
-    setzeZoom(!document.querySelector(".karteBox").classList.contains("zoom"));
+    setzeZoom(false);
   });
+  var btnZoomIn = document.getElementById("btnZoomIn");
+  if (btnZoomIn) btnZoomIn.addEventListener("click", function () { kartenZoomSchritt(1); });
+  var btnZoomOut = document.getElementById("btnZoomOut");
+  if (btnZoomOut) btnZoomOut.addEventListener("click", function () { kartenZoomSchritt(-1); });
 
   document.getElementById("btnStart").addEventListener("click", function () { starteSpiel(); });
   document.getElementById("btnNeu").addEventListener("click", zurueckZurEinrichtung);
@@ -2812,8 +3008,6 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
      die einzige Quelle; hier wird nichts gerechnet, nur gespiegelt. */
   function fernStand(d) {
     if (!d) return;
-    sperre = false;
-    wuerfelStoppen();
     S.modus = d.modus || "welt";
     S.amZug = Number(d.amZug) || 0;
     S.phase = d.phase || "aufstellen";
@@ -2854,9 +3048,7 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
       S.letzterAngriff = { von: k.von, nach: k.nach, aW: k.aw, dW: k.dw,
         vgl: { angriff: k.verlustA, verteidigung: k.verlustV }, erobert: !!k.erobert,
         besitzerVorher: k.vorher };
-      var marken = wuerfelMarken(k.aw || [], k.dw || []);
-      wuerfelSetzen(document.getElementById("wuerfelAngriff"), k.aw || [], (k.aw || []).length, false, marken.a);
-      wuerfelSetzen(document.getElementById("wuerfelVerteidigung"), k.dw || [], (k.dw || []).length, false, marken.d);
+      wuerfelPaar(k.aw || [], k.dw || []);
       document.getElementById("wurfText").textContent = "Angriff: " + (k.aw || []).join(", ");
       document.getElementById("wurfTextVerteidigung").textContent = "Verteidigung: " + (k.dw || []).join(", ");
       document.getElementById("wurfErgebnis").textContent = k.erobert
@@ -3154,7 +3346,7 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
   var kartenFeld = document.getElementById("weltkarte");
   if (kartenFeld) kartenFeld.addEventListener("dblclick", vollbildUmschalten);
   document.addEventListener("fullscreenchange", function () {
-    window.setTimeout(function () { passeKarteAn(); zeichne(); }, 80);
+    window.setTimeout(function () { passeKarteAn(); kartenAusschnitt(); zeichne(); }, 80);
   });
 })();
 </script>
