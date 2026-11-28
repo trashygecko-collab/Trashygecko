@@ -5141,9 +5141,14 @@ werden, was tatsächlich existiert, was fehlt und warum.
   `go test -run 'Uno|UNO'` grün; die bekannten fremden roten Tests
   (`TestRegisterDecktAlleSpieleAb`, `TestSpieleverwaltungPasstZuGo`) wurden
   nicht angefasst.
+- **Render nach dem Push:** `https://trashygecko.onrender.com` lieferte die
+  neue Seite (80.707 B, `window.Uno.version` 2.0.0) ohne Konsolenfehler;
+  Start mit Stil „buben“ und sieben Handkarten. Zwei frische Browser-Kontexte
+  über den veröffentlichten Connector: Raum eröffnen, beitreten, beide bereit,
+  Runde starten – Host erkannt, beide sieben Karten, `phase:"spielen"`.
 - **Nicht geprüft:** echtes Touch-Gerät, +4-Anfechten im Browser (nur über die
   Go-Botpartien und die gemeinsame Regelprüfung), ein vollständiger
-  Mehrrundenlauf bis 500 online, Render/Pages nach dem Push.
+  Mehrrundenlauf bis 500 online, GitHub Pages nach dem Push.
 - **Dateien:** `spiele/kartenspiele/uno/uno.html` (1571 Zeilen, 80.707 B),
   `spiele/connector/uno.go` und `spiele/connector-online/uno.go` (Punkte,
   Runden, `next`), beide `connector.html`. Keine Referenz-PNGs übernommen.
