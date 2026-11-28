@@ -1168,7 +1168,7 @@ function zeichne(){
    // einen Klick deshalb nicht schon wegen eines veralteten playable-Feldes:
    // Wer am Zug ist, darf jede Karte antippen; nach dem Ziehen nur die neu
    // gezogene (die letzte). Erst der Server lehnt eine unpassende Karte ab.
-   const klickbar=!abdeckung&&darfHandeln()&&(s.drawn===null||i===s.hand.length-1);
+   const klickbar=s.playable[i]||(modus==="online"&&!abdeckung&&darfHandeln()&&(s.drawn===null||i===s.hand.length-1));
    if(klickbar){
     el.addEventListener("click",()=>karteGeklickt(i));
     const waehlen=()=>el.classList.add("gewaehlt");
