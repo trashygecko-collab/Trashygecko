@@ -40,6 +40,7 @@ type SkyjoSpieler struct {
 	Name   string       `json:"name"`
 	Bot    bool         `json:"bot"`
 	Stufe  string       `json:"stufe,omitempty"`
+	Geraet string       `json:"-"` // Gerätekennung des Browsers, nur für die Sitzzuordnung
 	Karten []SkyjoKarte `json:"-"`
 	Runden int          `json:"runden"`
 	Gesamt int          `json:"gesamt"`
@@ -126,6 +127,68 @@ func (g *SkyjoGame) indexVon(id string) int {
 		}
 	}
 	return -1
+}
+
+// skyjoNameBasis entfernt den Nummernanhang, den der Raum bei doppelten
+// Namen vergibt ("Tanja 2"). So findet eine neue Sitzung ihren alten Platz
+// auch dann, wenn die alte Kennung beim Neuladen noch im Raum steht.
+func skyjoNameBasis(name string) string {
+	name = strings.TrimSpace(name)
+	for len(name) > 0 && name[len(name)-1] >= '0' && name[len(name)-1] <= '9' {
+		name = strings.TrimSpace(name[:len(name)-1])
+	}
+	return name
+}
+
+// sitzUebernehmen hängt einen bestehenden menschlichen Platz an eine neue
+// Sitzungskennung. Nach einem verlorenen Token oder einem Neuladen kann der
+// Browser unter neuer Kennung im Raum stehen, während der Spielsitz noch an
+// der alten hängt. Dann kam bisher 403 und der Spieler sah trotz seines
+// Platzes keine Karten. Übernommen wird nur ein eindeutiger Platz desselben
+// Geräts oder – wenn das Gerät nicht bekannt ist – desselben Namens; Bots und
+// fremde Plätze bleiben unangetastet. Karten, Punkte und Zugfolge bleiben
+// erhalten.
+func (g *SkyjoGame) sitzUebernehmen(id, name, geraet string) bool {
+	id = strings.TrimSpace(id)
+	if id == "" || g.indexVon(id) >= 0 {
+		return false
+	}
+	name = strings.TrimSpace(name)
+	geraet = strings.TrimSpace(geraet)
+	treffer := -1
+	for i := range g.Spieler {
+		s := &g.Spieler[i]
+		if s.Bot || strings.TrimSpace(s.ID) == "" {
+			continue
+		}
+		passt := geraet != "" && s.Geraet == geraet
+		if !passt && name != "" && strings.EqualFold(strings.TrimSpace(s.Name), name) {
+			passt = true
+		}
+		if !passt && name != "" {
+			basis := skyjoNameBasis(name)
+			passt = basis != "" && strings.EqualFold(skyjoNameBasis(s.Name), basis)
+		}
+		if !passt {
+			continue
+		}
+		if treffer >= 0 {
+			return false // mehrere passende Plätze: nichts raten
+		}
+		treffer = i
+	}
+	if treffer < 0 {
+		return false
+	}
+	alt := g.Spieler[treffer].ID
+	g.Spieler[treffer].ID = id
+	if g.HostID == alt {
+		g.HostID = id
+	}
+	if g.Spieler[treffer].Name != "" {
+		g.Notiz = g.Spieler[treffer].Name + " ist wieder am Tisch."
+	}
+	return true
 }
 
 func (g *SkyjoGame) name(i int) string {
@@ -591,7 +654,8 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Spielraum nicht gefunden", http.StatusNotFound)
 			return
 		}
-		if _, ok := room.Players[id]; !ok {
+		player, ok := room.Players[id]
+		if !ok {
 			mu.Unlock()
 			http.Error(w, "Bitte zuerst dem Spielraum beitreten.", http.StatusForbidden)
 			return
@@ -603,6 +667,9 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 			mu.Unlock()
 			http.Error(w, "Noch keine Skyjo-Partie am Tisch.", http.StatusNotFound)
 			return
+		}
+		if g := room.Skyjo; g != nil && g.indexVon(id) < 0 {
+			g.sitzUebernehmen(id, player.Name, player.Geraet)
 		}
 		if g := room.Skyjo; g != nil && g.indexVon(id) < 0 && g.Status != "invited" {
 			mu.Unlock()
@@ -686,8 +753,13 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 		g := room.Skyjo
 		if g == nil || g.Status == "finished" {
 			g = skyjoNeu(randomCode(), input.ID, player.Name, 2)
+			g.Spieler[0].Geraet = player.Geraet
 			room.Skyjo = g
 		}
+		// Eine neue Sitzungskennung übernimmt ihren vorhandenen Platz, bevor
+		// die laufende Partie weitere Beitritte ablehnt. Sonst bliebe Tanja
+		// nach einem Neuladen im Raum, aber ohne Karten am Tisch.
+		g.sitzUebernehmen(input.ID, player.Name, player.Geraet)
 		// Eine laufende Partie darf niemanden mehr aufnehmen. Die Prüfung
 		// steht vor dem Anhängen: Sonst blieb ein verspäteter Beitritt als
 		// Spieler ohne Karten im aktiven Stand zurück – genau das Bild
@@ -704,7 +776,7 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, "Der Tisch ist voll.", http.StatusConflict)
 				return
 			}
-			g.Spieler = append(g.Spieler, SkyjoSpieler{ID: input.ID, Name: player.Name})
+			g.Spieler = append(g.Spieler, SkyjoSpieler{ID: input.ID, Name: player.Name, Geraet: player.Geraet})
 			g.Notiz = player.Name + " sitzt jetzt mit am Tisch."
 		}
 
