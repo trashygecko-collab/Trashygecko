@@ -5527,3 +5527,86 @@ Eingabe der Karte.
 byte-gleich; **295.896 B / 3.385 Zeilen**, md5
 `5da15542183e571d5da286b3c26f0c90`, SHA-256
 `9ba6990a7870e6b5fe5cdabff059e141eaf148c208d828bc4febce47eeef5eba`.
+
+## 28.11.2026 · Mühle: Startseite, drei Brettwelten und Schnittstelle 2.0
+
+**Gewählt:** `spiele/brettspiele/muehle/muehle.html` – als nächstes noch nicht
+vollständig migriertes Spiel (Mahjong bleibt ausgelassen). Die Seite wurde
+neu geschrieben (rund 1.800 Zeilen), der Server blieb im Aufbau gleich.
+
+**Was neu ist**
+- **Startbildschirm** mit Modus (gegen den Computer / zwei am Gerät), drei
+  Bot-Stufen (Leicht, Normal, Schwer), Stilwahl **vor** dem Start und einem
+  großen Startknopf; kein Erklärkasten, nur eine Zeile „So geht's“ und die
+  Regeln als Blatt.
+- **Drei echte Brettwelten:** *Normal* Kupfer/Gold auf grünem Filz mit
+  Holzrahmen, *Mädchen* rosa/lila Herzfiguren auf Perlenschnur mit
+  Herzkranz, *Buben* Stahlplatte mit Hexfiguren, Gefahrenstreifen und
+  rotem Glühen. Die Figuren sind Kreis, Herz und Sechseck – nicht nur
+  andere Farben; Lesbarkeit vor Optik.
+- **Drei Bots** mit echtem Mühle-Wissen: Leicht wählt zufällig unter den
+  besten zwei Zügen, Normal rechnet zwei Züge tief mit kleiner Streuung,
+  Schwer vier Züge tief mit 320-ms-Frist. Alle drei setzen, schlagen,
+  ziehen und springen mit drei Steinen.
+- **Lokales Zweierspiel** und **Online über Connector 2.0** (Brücke im
+  Connector, Aktionen `setzen/schlagen/ziehen`, Stand über `aktion("stand")`).
+  Die Seite läuft ohne Connector; `window.Muehle` ist Version **2.0.0**,
+  eingefroren, mit `whenReady`, `start/pause/resume/stop/neu/stand/regeln/stil`.
+
+**Behobene Fehler**
+- Ein Schlag in der **Setzphase** beendete die Partie vorzeitig, sobald der
+  Gegner nur noch zwei Steine **auf dem Brett** hatte – die Steine in der
+  Hand zählten nicht. Jetzt endet die Partie erst in der Zugphase
+  (`phase == "ziehen"`), gleiches gilt für den Server (`muehle.go`,
+  `bot_muehle.go`) und die Bot-Bewertung.
+- Der Bot kannte das **Springen mit drei Steinen** nicht und erklärte sich
+  sonst für bewegungsunfähig; `simZuege` erzeugt jetzt alle freien Ziele.
+- Die Wurzelsuche hielt die Denkfrist nicht ein (bis 1,26 s); sie bricht
+  jetzt nach der Frist ab, längste gemessene Antwort **886 ms**.
+
+**Gemessen (Chromium, echter lokaler Server)**
+- **API:** alle Fehlerfälle korrekt (`konfiguration-muss-objekt-sein`,
+  `unbekanntes-feld`, `stufe-muss-text-sein`, `unbekannte-stufe`,
+  `unbekannter-modus`, `spiel-laeuft-nicht`, `unbekannte-aktion`,
+  `daten-muessen-objekt-sein`); `pause/resume/stop` doppelt aufrufbar.
+- **Mühle/Schlagen:** nach neun Setzzügen Mühle auf 0-1-2, Schlag auf 11
+  entfernt den blauen Stein (4 → 3), Zug wechselt; unerlaubter Schlag
+  (`index 99`) wird mit `aktion-nicht-erlaubt` abgewiesen.
+- **Ganze lokale Partie:** 54 Halbzüge, Setz- und Zugphase, Mühlen und
+  Springen, Ende als Remis (dreimal dieselbe Stellung), Neustart leer,
+  0 Konsolenfehler.
+- **Bot-Stufen (je 4 Partien, gleicher menschlicher Gegner):** Leicht
+  3 Siege Mensch / 1 Sieg Bot, Normal 2 Siege / 2 Remis, Schwer 1 Sieg Bot
+  / 3 Remis und **keine Niederlage** – die Stufen unterscheiden sich.
+- **Maße:** PC 1280×800 Brett **592 px** (Unterkante 713, Knöpfe 788,
+  Seite 1280×800); Tablet 768×1024 **734 px**; Handy 390×844 **368 px**
+  (Seite genau 844, kein Scrollen); 320×568 **298 px**; Querformat 844×390
+  **293 px** mit Spielerkarten links. Überall `scrollWidth` = Fensterbreite,
+  keine abgeschnittenen Felder.
+- **Drei Stile** je gestartet und gespielt: Figuren `rgb(193,120,79)` /
+  `rgb(255,111,168)` (Herz) / `rgb(201,32,44)` (Sechseck), Linien
+  `#d9548f` bzw. `#9aa3ad`; Startseite und Spiel je ohne Fehler.
+- **Online (echter Connector, frisch gebaut, Port 8799):** Kachel „Mühle“
+  → „Gegen Computer“, Seite lädt mit `online: true`, Namen vom Server,
+  Klick auf Punkt 0 setzt den Stein, der Server antwortet (1 : 1), keine
+  Konsolenfehler.
+- **Go:** `go vet ./...` sauber und `go test -run Muehle` grün in
+  `spiele/connector` und `spiele/connector-online`; Connector-Binaries neu
+  gebaut (Windows/Linux).
+
+**Veröffentlichung**
+- Beide Ablagen byte-gleich für `muehle.html`, beide `connector.html`,
+  `muehle.go` und `bot_muehle.go`; Commit `c7b647c`, Push auf `main`.
+- GitHub Pages liefert **67.751 B** (neue Seite), Version 2.0.0, Start und
+  Buben-Partie live geprüft, 0 Fehler. Render war zum Prüfzeitpunkt noch
+  auf dem alten Stand (23.352 B) und wird nach dem Deploy nachgeprüft.
+- Das GitHub-Binary `trashygecko-connector.exe` ließ sich nicht ersetzen,
+  weil dort ein laufender Connector die Datei sperrt (Render baut ohnehin
+  aus dem Quelltext).
+
+**Nicht geprüft:** eine Online-Partie mit zwei echten Spielern (nur gegen
+den Server-Bot), ein physisches Handy, und die Render-Version nach dem
+Deploy (siehe oben).
+
+**Als Nächstes:** `spiele/brettspiele/dame/dame.html` – noch ohne
+2.0-Brücke und Startbildschirm.
