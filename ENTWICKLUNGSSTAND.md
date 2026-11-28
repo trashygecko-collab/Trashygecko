@@ -26,8 +26,9 @@ die drei Stile samt Wetter waren vorhanden und sind erhalten.
   Start lesbar; keine Kombination ist unmöglich.
 - **Schwierigkeit:** Tempo 1,45 → 2,70, Lücke 216 → 134, Abstand 305 → 194,
   Ziel 5 → 28. Level 1 ist bewusst breit und langsam (216 px Lücke, 305 px
-  Abstand, Tempo 1,45, nur 5 Lücken). Keine Sprünge: benachbarte Level liegen
-  höchstens 0,06 Tempo, 10 px Lücke und 8 px Abstand auseinander.
+  Abstand, Tempo 1,45, nur 5 Lücken). Keine Sprünge: das Tempo steigt je Level
+  um 0,04–0,07, Lücke und Abstand werden schrittweise kleiner; einzelne Level
+  lockern bewusst wieder etwas, damit der Rhythmus lesbar bleibt.
 - **Levelwahl:** Overlay über der Bühne mit 30 Kacheln (Nummer, Name, Ziel,
   „Gesperrt“/„✓ Geschafft“), Fortschrittszeile, Schließen; am PC sechs Spalten
   (fünf Reihen), am Handy drei Spalten mit Scrollen im Blatt.
