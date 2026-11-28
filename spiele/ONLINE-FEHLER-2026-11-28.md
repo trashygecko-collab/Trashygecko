@@ -133,6 +133,11 @@ Zwei echte Browser in einem frischen privaten Live-Raum:
 - **Risiko:** `create 200`, `join 200`, beide `ready 200`, `start 200`,
   Status `active`, Phase `aufstellen`.
 
+Nach dem letzten Push `dabd912` wurde die Server-Sperre live nachgeprüft:
+frischer privater Raum, Skyjo `start` mit einem Sitz → **409** „Skyjo braucht
+mindestens zwei Spieler am Tisch.“; nach Beitritt `start` → **200**, zwei
+Sitze mit je **12 Karten**.
+
 **Nicht live geprüft:** komplette Partien und der Aufgeben-Dialog auf Render;
 keine fremden laufenden Partien im Hauptraum verändert.
 

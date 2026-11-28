@@ -25,7 +25,7 @@ ausdrückliche Solo-Weg; `skyjo.html` zeigt ohne eigenen Platz keine fremden
 Karten mehr. Geprüft: 12 Karten je Spieler, Aufdecken, Ziehen/Abwerfen/Aufdecken,
 Zugwechsel und vollständiges Neuladen mit erneutem Öffnen.
 
-**Live nach dem Push `94831f6`:** `risiko-fern.js` 18007 B und `skyjo.html`
+**Live nach dem Push `dabd912`:** `risiko-fern.js` 18007 B und `skyjo.html`
 80251 B sind md5-gleich zur lokalen Fassung; `/connector` enthält den neuen
 Skyjo-Starttext. Zwei Browser im frischen privaten Live-Raum: Skyjo je 12
 Karten, UNO nach `ready` Start und 7 Handkarten, Risiko Start `active` /
