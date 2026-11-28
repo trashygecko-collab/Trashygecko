@@ -852,3 +852,81 @@ bei seinem eigenen Umbau.
 8. Tastatur, Touch und `aktion()` lösen dieselbe Mechanik aus.
 9. `localStorage`-Schlüssel mit Spielpräfix; kein `alert`/`prompt` im Pfad.
 10. Mehrere Partien hintereinander: keine wachsenden Timer oder Listener.
+
+## UNO – Startseite, drei Kartenstile, Bots und Schnittstelle 2.0 (28.11.2026)
+
+- **Ausgangslage:** `spiele/kartenspiele/uno/uno.html` war die alte 1329-Zeilen-
+  Fassung ohne Startseite, ohne Bots und ohne `window.Uno`; sie las Raum und
+  Kennung direkt aus der Adresse und malte die Stile nur als Tönung über das
+  normale Spiel. Der Server (`uno.go`, `bot_uno.go`) hatte die Mechanik bereits.
+  Die Seite wurde vollständig neu gebaut, der Server um Punkte und Runden ergänzt.
+- **Startseite:** eigener Arcade-Startbildschirm mit Stilvorschau, Modus
+  (Gegen Bots / Am Gerät), 1–3 Bots, drei Stufen, 2–4 Spieler am Gerät,
+  kurzen Regeln im Intro und einem Regeln-Dialog. Im Connector ersetzt der
+  Online-Block den Modusblock: Tisch eröffnen, mitspielen, bereit, Runde
+  starten, nächste Runde und „Mit Bot“ (Stufe in der UNO-Startseite).
+  Bei eingebettetem Spiel ist die Stilvorschau ausgeblendet; `start({stil})`
+  hat Vorrang. Keine Bot-Stufe in einer allgemeinen Connector-Einstellung.
+- **Drei echte Stile:** `normal` (klassisch, kräftige Farben, weiße Ziernaht,
+  Oval, große weiße Zahl), `maedchen` (Pastell-Rosa/Flieder/Mint/Pfirsich,
+  Bonbon-Mitte mit Herz, gepunktete Fläche, rosa Ziernaht, Herzkartenrücken,
+  eigener Verlauf im Logo) und `buben` (schwarzes Metall, rivetierte Ecken,
+  Facettenkanten, Blutrot, dunkles Militärgrün, goldene Kanten, aggressive
+  Symbole, Metallrücken mit rotem UNO-Siegel). Alle Karten werden als DOM/SVG
+  im Spiel erzeugt; keine Referenzgrafik aus `I:\Downloads` ist eingebunden.
+  Zahlen und Symbole stehen zusätzlich in beiden Ecken und bleiben durch
+  große Mittenzeichen auch auf 390×844 lesbar. Rückseiten sind deckend.
+- **Mechanik:** 108 Karten (0 einmal, 1–9 und drei Aktionen je zweimal,
+  je vier Farbwahl/+4), sieben Handkarten, Startkarte ohne wilde Karte,
+  Farb-/Wertvergleich, Aussetzen, Richtungswechsel (bei zwei Spielern wie
+  Aussetzen), +2, Farbwahl, +4 mit Anfechten (alte Farbe entscheidet: vier
+  Karten für den Legenden oder sechs für den Zweifler), Ziehen/Passen,
+  UNO-Fenster mit zwei Strafkarten, Rundenpunkte (Zahl = Wert, Aktionen 20,
+  Farbwahl/+4 = 50) und Partie bis 500. Der Server führt dieselben Regeln;
+  `Runde`, `Ziel`, `MatchSieger` und `Punkte` stehen im Stand, `next` startet
+  die nächste Runde für den Gastgeber. Die englischen Serverfarben
+  (`red/blue/green/yellow`) werden an der Online-Grenze auf die deutschen
+  Seitennamen abgebildet – vorher blieben Farbwahl und Kartenfarben online leer.
+- **Bots:** drei Stufen mit unterscheidbarem Verhalten. Leicht legt zufällig
+  eine passende Karte und wählt zufällig Farbe; Normal bewertet Aktionskarten,
+  hält Mehrfachfarben zusammen und wählt die häufigste Farbe; Schwer legt
+  Aussetzen/+2/+4 bevorzugt, wenn der Nächste knapp ist, hält Wertepaare
+  zusammen, wählt die stärkste Farbe und zweifelt +4 mit 35 % an. Bots rufen
+  UNO stufenabhängig (60/85/100 %) und ziehen nach einer unpassenden Karte.
+  Der Server-Bot nutzt dieselbe Staffelung; lokale und Online-Partie teilen
+  die Regeln, nicht den Zustand.
+- **Schnittstelle 2.0:** `window.Uno` mit `version:"2.0.0"`, `bereit`,
+  `whenReady()`, `start()`, `einstellungen()`, `zustand()`,
+  `startbildschirm()`/`stop()`, `pause()`, `resume()`, `stand(game)` und
+  `aktion(name, daten)`; Ereignisse `uno:bereit`, `uno:aktion`, `uno:ende`,
+  `uno:pausiert`, `uno:weiter`. Aktionen: `start`, `pause`, `weiter`,
+  `startseite`, `legen`, `ziehen`, `passen`, `uno`, `farbe`, `annehmen`,
+  `anfechten`, `naechsteRunde`, `beitreten`, `bereit`, `runde`, `bot`, `neu`.
+  `stand(game)` nimmt den Serverstand, normalisiert Karten und Farben und
+  schaltet bei `active` selbst auf den Tisch. `zustand()` liefert Kopien.
+- **Connector:** UNO-Brücke im Connector (`unoBrueckeAn`, Takt 1200 ms,
+  `stand(game)`, `uno:aktion` → `gameApiAction("uno", …)`); `"Uno"` steht in
+  `SPIEL_API_NAMEN`, `unoTaktStoppen()` in `rahmenLeeren()`. Der Connector
+  hält nur Identität, Raum, Transport und Wiederverbindung; Startseite, Bots,
+  Stile und Regeln liegen im Spiel. `connector.html` ist in beiden Ablagen
+  byte-gleich (md5 `7fc0a7e5…`). Serverstand und Connector-Status nennen
+  Runde, Punkte und den Gastgeber.
+- **Geprüft (Chromium, lokaler statischer Server und echter Go-Connector):**
+  Startseite, alle drei Stile im Spiel und in der Vorschau, Botpartie mit
+  drei Bots bis Rundenende (156 Punkte), Punkteübernahme in Runde 2,
+  Hotseat-Abdeckung mit drei Menschen und „Hand anzeigen“. Online mit zwei
+  getrennten Browser-Kontexten: Tisch eröffnen, beitreten, bereit, Start,
+  Farbe wählen (200), Karten legen/ziehen/passen, UNO rufen, Rundenende mit
+  47 Punkten, Wiederverbindung nach Neuladen (`status:finished`, eigenes Blatt
+  wieder da). Ein weiterer Lauf spielte 60 Züge ohne Fehler. 1280×800 und
+  390×844: Startseite, Tisch, Gegnerzeile und Hand ohne Querscrollen; die
+  Hand bricht am Handy in zwei Reihen um. Go: `go build` und
+  `go test -run 'Uno|UNO'` grün; die bekannten fremden roten Tests
+  (`TestRegisterDecktAlleSpieleAb`, `TestSpieleverwaltungPasstZuGo`) wurden
+  nicht angefasst.
+- **Nicht geprüft:** echtes Touch-Gerät, +4-Anfechten im Browser (nur über die
+  Go-Botpartien und die gemeinsame Regelprüfung), ein vollständiger
+  Mehrrundenlauf bis 500 online, Render/Pages nach dem Push.
+- **Dateien:** `spiele/kartenspiele/uno/uno.html` (1571 Zeilen, 80.703 B),
+  `spiele/connector/uno.go` und `spiele/connector-online/uno.go` (Punkte,
+  Runden, `next`), beide `connector.html`. Keine Referenz-PNGs übernommen.

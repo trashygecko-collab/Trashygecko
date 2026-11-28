@@ -15,6 +15,7 @@ import (
 const (
 	unoMaxPlayers = 4
 	unoHandSize   = 7
+	unoZiel       = 500
 	// unoWindow ist die Zeit, in der UNO gerufen werden muss.
 	unoWindow = 10 * time.Second
 	// unoChallengeWindow: So lange darf eine +4 angefochten werden.
@@ -30,10 +31,11 @@ type UnoCard struct {
 }
 
 type UnoPlayer struct {
-	ID    string    `json:"id"`
-	Name  string    `json:"name"`
-	Hand  []UnoCard `json:"-"`
-	Ready bool      `json:"ready"`
+	ID     string    `json:"id"`
+	Name   string    `json:"name"`
+	Hand   []UnoCard `json:"-"`
+	Ready  bool      `json:"ready"`
+	Punkte int       `json:"punkte"`
 }
 
 // UnoChallenge merkt sich eine +4, die noch angefochten werden kann.
@@ -68,13 +70,17 @@ type UnoGame struct {
 	LastPlayed   string        `json:"lastPlayed,omitempty"`
 	DeckCount    int           `json:"deckCount"`
 	DiscardCount int           `json:"discardCount"`
+	Runde        int           `json:"runde"`
+	Ziel         int           `json:"ziel"`
+	MatchSieger  string        `json:"matchSieger,omitempty"`
 }
 
 type UnoSeatView struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Count int    `json:"count"`
-	Ready bool   `json:"ready"`
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Count  int    `json:"count"`
+	Ready  bool   `json:"ready"`
+	Punkte int    `json:"punkte"`
 }
 
 type UnoView struct {
@@ -100,6 +106,10 @@ type UnoView struct {
 	Playable        []bool        `json:"playable"`
 	MustChooseColor bool          `json:"mustChooseColor"`
 	MustChallenge   bool          `json:"mustChallenge"`
+	Runde           int           `json:"runde"`
+	Ziel            int           `json:"ziel"`
+	MatchSieger     string        `json:"matchSieger,omitempty"`
+	Punkte          int           `json:"punkte"`
 }
 
 func unoDeck() []UnoCard {
@@ -148,6 +158,7 @@ func unoNewGame(hostID, hostName, id string) *UnoGame {
 		Phase:      "lobby",
 		Direction:  1,
 		PendingUno: -1,
+		Ziel:       unoZiel,
 	}
 	g.Players = append(g.Players, &UnoPlayer{ID: hostID, Name: hostName})
 	return g
@@ -236,7 +247,11 @@ func unoDeal(g *UnoGame) {
 	g.Winner = ""
 	g.Phase = "playing"
 	g.Status = "active"
+	g.Runde++
 	g.Note = g.Players[0].Name + " beginnt."
+	if g.Ziel == 0 {
+		g.Ziel = unoZiel
+	}
 	g.refreshCounts()
 }
 
@@ -280,6 +295,46 @@ func unoCountText(n int) string {
 }
 
 // unoEffect wendet Aussetzen, Richtungswechsel und +2 an und gibt den Zug weiter.
+// unoKartenWert zählt wie beim klassischen UNO: Zahlen ihre Augenzahl,
+// Aussetzen/Richtungswechsel/+2 je 20, Farbwahl und +4 je 50.
+func unoKartenWert(card UnoCard) int {
+	switch card.Value {
+	case "wild", "wild4":
+		return 50
+	case "skip", "reverse", "draw2":
+		return 20
+	}
+	n, err := strconv.Atoi(card.Value)
+	if err != nil {
+		return 0
+	}
+	return n
+}
+
+// unoRundeAuswerten addiert die Karten der übrigen Spieler auf das Konto des
+// Siegers. Ab 500 Punkten ist die Partie gewonnen.
+func (g *UnoGame) unoRundeAuswerten(sieger int) {
+	summe := 0
+	for i, p := range g.Players {
+		if i == sieger {
+			continue
+		}
+		for _, k := range p.Hand {
+			summe += unoKartenWert(k)
+		}
+	}
+	g.Players[sieger].Punkte += summe
+	g.MatchSieger = ""
+	if g.Players[sieger].Punkte >= g.Ziel {
+		g.MatchSieger = g.Players[sieger].Name
+		g.Note = g.Players[sieger].Name + " gewinnt die Partie mit " +
+			strconv.Itoa(g.Players[sieger].Punkte) + " Punkten!"
+		return
+	}
+	g.Note = g.Players[sieger].Name + " gewinnt die Runde (+" + strconv.Itoa(summe) +
+		" Punkte, " + strconv.Itoa(g.Players[sieger].Punkte) + " gesamt)."
+}
+
 func (g *UnoGame) unoEffect(card UnoCard) {
 	switch card.Value {
 	case "reverse":
@@ -328,12 +383,16 @@ func (g *UnoGame) viewFor(id string) UnoView {
 		Playable:        []bool{},
 		MustChooseColor: g.Phase == "chooseColor" && unoSeat(g, id) == g.Current,
 		MustChallenge:   g.Challenge != nil && unoSeat(g, id) == g.Challenge.Challenger,
+		Runde:           g.Runde,
+		Ziel:            g.Ziel,
+		MatchSieger:     g.MatchSieger,
 	}
 	for _, p := range g.Players {
-		view.Seats = append(view.Seats, UnoSeatView{ID: p.ID, Name: p.Name, Count: len(p.Hand), Ready: p.Ready})
+		view.Seats = append(view.Seats, UnoSeatView{ID: p.ID, Name: p.Name, Count: len(p.Hand), Ready: p.Ready, Punkte: p.Punkte})
 	}
 	if view.You >= 0 {
 		me := g.Players[view.You]
+		view.Punkte = me.Punkte
 		view.Hand = append([]UnoCard(nil), me.Hand...)
 		canAct := g.Status == "active" && g.Phase == "playing" && g.Current == view.You
 		for _, card := range me.Hand {
@@ -450,7 +509,7 @@ func (g *UnoGame) unoAktion(seat int, akt string, index int, color, name string)
 			g.Winner = name
 			g.PendingUno = -1
 			g.Challenge = nil
-			g.Note = name + " legt die letzte Karte und gewinnt!"
+			g.unoRundeAuswerten(seat)
 			break
 		}
 
@@ -742,6 +801,34 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 			Time:     uhrzeit(time.Now()),
 			SenderID: input.ID,
 		})
+
+	case "next":
+		if game == nil || game.Status != "finished" {
+			fail("Eine neue Runde gibt es erst nach Rundenende.", http.StatusConflict)
+			return
+		}
+		if game.MatchSieger != "" {
+			fail("Die Partie ist entschieden – bitte neu aufsetzen.", http.StatusConflict)
+			return
+		}
+		sitz := unoSeat(game, input.ID)
+		if sitz < 0 {
+			fail("Du gehörst nicht zu dieser Partie.", http.StatusForbidden)
+			return
+		}
+		if game.HostID != input.ID {
+			fail("Nur der Gastgeber startet die nächste Runde.", http.StatusForbidden)
+			return
+		}
+		starter := 0
+		for i, p := range game.Players {
+			if p.Name == game.Winner {
+				starter = i
+			}
+		}
+		unoDeal(game)
+		game.Current = starter
+		game.Note = "Runde " + strconv.Itoa(game.Runde) + " – " + game.Players[starter].Name + " beginnt."
 
 	case "reset":
 		if game == nil || game.Status != "finished" {

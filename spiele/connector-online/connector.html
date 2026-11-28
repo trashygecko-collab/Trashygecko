@@ -3522,7 +3522,81 @@ async function refreshMauMau(players){
  }
 }
 
-// UNO: bis zu vier Spieler am selben Tisch.
+// UNO: bis zu vier Spieler, Karten ablegen und Punkte sammeln.
+/* --- UNO im Raum ---------------------------------------------------------
+   Schnittstelle 2.0: Das Spiel kennt weder Raum noch /api/. Der Connector
+   hält den Serverstand, schiebt ihn über stand(game) hinein und nimmt die
+   Absichten des Spiels als uno:aktion entgegen. Startseite, Bots, Stile und
+   Regeln liegen vollständig im Spiel; der Connector liefert nur Identität,
+   Raum, Transport und Wiederverbindung. */
+const UNO_TAKT = 1200;
+let unoTakt = 0;
+const unoGehoert = new WeakSet();
+
+function unoSpiel(){
+ const treffer = apiImRahmen();
+ if(!treffer || treffer.name !== "Uno") return null;
+ return treffer;
+}
+
+function unoStandSchieben(game){
+ const spiel = unoSpiel();
+ if(!spiel || !game) return false;
+ try{ spiel.api.stand(game); }catch(e){ return false; }
+ return true;
+}
+
+async function unoAktion(aktion, daten){
+ const ok = await gameApiAction("uno", aktion, daten || {});
+ if(!ok) zeigeSpielHinweis("Verbindung unterbrochen – die Aktion wurde nicht gesendet.");
+ refreshUno().catch(()=>{});
+ return ok;
+}
+
+function unoZuhoeren(spiel){
+ if(!spiel || unoGehoert.has(spiel.fenster)) return;
+ unoGehoert.add(spiel.fenster);
+ spiel.fenster.addEventListener("uno:aktion", (e)=>{
+  const d = (e && e.detail) || {};
+  const aktion = String(d.aktion || "");
+  if(!aktion) return;
+  const daten = {};
+  if(d.index !== undefined) daten.index = d.index;
+  if(d.color !== undefined) daten.color = d.color;
+  if(d.stufe !== undefined) daten.stufe = d.stufe;
+  unoAktion(aktion, daten);
+ });
+}
+
+function unoTaktStarten(){
+ if(unoTakt) return;
+ unoTakt = window.setInterval(()=>{
+  if(document.hidden) return;
+  if(!framePartie || framePartie.gameId !== "uno") return;
+  refreshUno().catch(()=>{});
+ }, UNO_TAKT);
+}
+
+function unoTaktStoppen(){
+ if(!unoTakt) return;
+ clearInterval(unoTakt);
+ unoTakt = 0;
+}
+
+async function unoBrueckeAn(){
+ const spiel = unoSpiel();
+ if(!spiel) return false;
+ unoZuhoeren(spiel);
+ if(!activeRoom || !sessionID) return false;
+ try{
+  spiel.api.start({online:{id:sessionID, name:(typeof aktuellerName==="function"?aktuellerName():"")}, stil:stilFuerSpiel()});
+ }catch(e){ /* das Spiel startet beim ersten Stand */ }
+ unoTaktStarten();
+ if(currentUnoGame) unoStandSchieben(currentUnoGame);
+ refreshUno().catch(()=>{});
+ return true;
+}
+
 async function refreshUno(players){
  let game=null;
  try{
@@ -3534,10 +3608,12 @@ async function refreshUno(players){
  }
  currentUnoGame=game;
  if(!game)return;
+ unoStandSchieben(game);
 
  const names=game.seats.map(p=>p.name).join(", ");
  if(!names)return;
  const me=game.seats.some(p=>p.id===sessionID);
+ const punkte=game.seats.map(p=>p.name+" "+(p.punkte||0)+" P.").join(" · ");
 
  if(game.status==="invited"){
   tttStatus("UNO: "+names+" – "+game.seats.length+" von 4 Plätzen belegt.");
@@ -3555,7 +3631,7 @@ async function refreshUno(players){
 
  if(game.status==="active"){
   const dran=game.seats[game.current];
-  tttStatus("UNO läuft – "+names+", "+(dran?dran.name:"jemand")+" ist am Zug.", "uno");
+  tttStatus("UNO läuft – Runde "+game.runde+": "+punkte+". Am Zug: "+(dran?dran.name:"jemand")+".", "uno");
   if(me){
    addStatusButton("Spiel öffnen", ()=>openGame(gamePath("uno")));
   }
@@ -3563,7 +3639,8 @@ async function refreshUno(players){
  }
 
  if(game.status==="finished"){
-  tttStatus("UNO beendet – "+game.winner+" gewinnt.", "uno");
+  tttStatus("UNO – "+(game.matchSieger?game.matchSieger+" gewinnt die Partie":game.winner+" gewinnt die Runde")+": "+punkte+".", "uno");
+  addStatusButton("Zum Spiel", ()=>openGame(gamePath("uno")));
  }
 }
 
@@ -6369,7 +6446,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
@@ -7417,6 +7494,7 @@ function rahmenLeeren(){
  chicagoTaktStoppen();
  pigTaktStoppen();
  skyjoTaktStoppen();
+ unoTaktStoppen();
  skyjoSitzVersucht=false;
  doodleTaktStoppen();
  doodleSitzVersucht=false;
@@ -7492,7 +7570,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); });
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });
