@@ -5471,7 +5471,10 @@ Sicherung: `arbeit/sicherung/risiko-zoom-2026-11-28/risiko.html`
   ein Finger verschiebt die vergrößerte Karte. Ein Ziehen oder Pinch
   setzt für 450 ms eine Klicksperre, damit daraus kein Gebietsklick,
   keine Armeebewegung und kein Angriff wird. Ein kurzer Tipp wählt
-  weiterhin normal ein Gebiet.
+  weiterhin normal ein Gebiet. Fingertipps werden beim Loslassen
+  ausgewertet, weil Chromium nach einem Pinch oder Pan keinen nativen
+  `click` mehr liefert; der native Klick wird danach unterdrückt, damit
+  nicht zwei Armeen gesetzt werden.
 - **Bedienung:** `touch-action:none` und `overscroll-behavior:contain`
   verhindern, dass der Browser die Kartengeste als Seiten-Scroll oder
   Seiten-Zoom übernimmt. Die Zoomleiste liegt außerhalb der SVG-Fläche
@@ -5495,8 +5498,11 @@ Sicherung: `arbeit/sicherung/risiko-zoom-2026-11-28/risiko.html`
   100 auf 200 px ergab wieder **200 %**. Ein-Finger-Pan verschob den
   Ausschnitt von `212.500 107.500` horizontal auf `278.531 107.500`; die Auswahl
   blieb „Nichts gewählt“. Ein Tipp auf Ostafrika wählte bei 200 %
-  „Ostafrika“, ein Tipp auf West-USA bei 1× „West-USA“. Kein
-  Querscrollen (`scrollWidth = clientWidth = 390`).
+  „Ostafrika“, ein Tipp auf West-USA bei 1× „West-USA“. Nach einem Pan
+  wählte ein Tipp Ostafrika ebenfalls; ein Tipp auf ein eigenes Gebiet
+  setzte genau eine Armee (Vorrat 39 → 38, Armeen 3 → 4). Nach einem
+  Pinch wählte ein Tipp Ostafrika, ohne dass die Geste selbst etwas
+  auswählte. Kein Querscrollen (`scrollWidth = clientWidth = 390`).
 - **Tablet 768×1024:** Karte **720×364 px**; Pinch von 100 auf 200 px
   ergab **200 %**, Ein-Finger-Pan verschob den Ausschnitt; kein
   Querscrollen, keine Fehler.
@@ -5518,6 +5524,6 @@ wurde nicht durchgespielt; geändert wurde ausschließlich Darstellung und
 Eingabe der Karte.
 
 **Dateien:** `spiele/brettspiele/risiko/risiko.html`, beide Ablagen
-byte-gleich; **294.671 B / 3.359 Zeilen**, md5
-`098631dc5abf2859e35afa9abfea5e05`, SHA-256
-`b1d690069a33ed2b143eeb6129fd0c1ca5a6e3d87fec4de52aaf70deee487da8`.
+byte-gleich; **295.896 B / 3.385 Zeilen**, md5
+`5da15542183e571d5da286b3c26f0c90`, SHA-256
+`9ba6990a7870e6b5fe5cdabff059e141eaf148c208d828bc4febce47eeef5eba`.

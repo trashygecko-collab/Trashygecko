@@ -1829,6 +1829,7 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
   var kartenZeiger = {};
   var kartenZieh = null;
   var kartenPinch = null;
+  var kartenTipp = null;
   var kartenKlickSperre = 0;
   var kartenZoomBereit = false;
   var einst = { modus: "welt", anzahl: 2, menschen: 1, stufe: "mittel",
@@ -1872,6 +1873,7 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
     kartenZeiger = {};
     kartenZieh = null;
     kartenPinch = null;
+    kartenTipp = null;
     kartenKlickSperre = 0;
 
     var lg = document.getElementById("legende");
@@ -2070,18 +2072,30 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
         worldY: kartenBlick.y + m.y * g.h
       };
       kartenZieh = null;
+      kartenTipp = null;
       kartenKlickSperre = performance.now() + 450;
-    } else if (ids.length === 1 && kartenZoom > 1.0001) {
-      kartenZieh = {
-        id: ev.pointerId, x: ev.clientX, y: ev.clientY,
-        startX: ev.clientX, startY: ev.clientY, moved: false
+    } else if (ids.length === 1) {
+      /* Ein Fingertipp wird beim Loslassen ausgewertet. Nach einem Pinch
+         oder Pan liefert Chromium sonst keinen nativen click mehr. */
+      kartenTipp = ev.pointerType === "mouse" ? null : {
+        id: ev.pointerId, x: ev.clientX, y: ev.clientY, moved: false
       };
+      if (kartenZoom > 1.0001) {
+        kartenZieh = {
+          id: ev.pointerId, x: ev.clientX, y: ev.clientY,
+          startX: ev.clientX, startY: ev.clientY, moved: false
+        };
+      }
     }
   }
 
   function kartenZeigerBewegen(ev) {
     if (!kartenZeiger[ev.pointerId]) return;
     kartenZeiger[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+    if (kartenTipp && kartenTipp.id === ev.pointerId &&
+        Math.hypot(ev.clientX - kartenTipp.x, ev.clientY - kartenTipp.y) >= 4) {
+      kartenTipp.moved = true;
+    }
     var ids = Object.keys(kartenZeiger);
     if (kartenPinch && ids.length >= 2) {
       var a = kartenZeiger[ids[0]], b = kartenZeiger[ids[1]];
@@ -2122,6 +2136,8 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
   }
 
   function kartenZeigerHoch(ev) {
+    var tipp = kartenTipp && kartenTipp.id === ev.pointerId ? kartenTipp : null;
+    var warPinch = !!kartenPinch;
     delete kartenZeiger[ev.pointerId];
     var ids = Object.keys(kartenZeiger);
     if (ids.length < 2) kartenPinch = null;
@@ -2130,6 +2146,16 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
       kartenPinch = null;
       var box = document.getElementById("karteBox");
       if (box) box.classList.remove("ziehen");
+    }
+    if (tipp && tipp.id === ev.pointerId) kartenTipp = null;
+    if (tipp && !tipp.moved && !warPinch && ev.type === "pointerup" && ev.pointerType !== "mouse") {
+      var ziel = document.elementFromPoint(ev.clientX, ev.clientY);
+      var pfad = ziel && ziel.closest ? ziel.closest("path.gebiet") : null;
+      if (pfad && !sperre) {
+        /* Den nativen click danach ignorieren; er käme sonst doppelt an. */
+        kartenKlickSperre = performance.now() + 450;
+        klickGebiet(pfad.getAttribute("data-id"));
+      }
     }
   }
 
