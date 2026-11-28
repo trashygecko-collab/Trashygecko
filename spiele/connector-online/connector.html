@@ -3770,10 +3770,37 @@ function unoStandSchieben(game){
 }
 
 async function unoAktion(aktion, daten){
- const ok = await gameApiAction("uno", aktion, daten || {});
- if(!ok) zeigeSpielHinweis("Verbindung unterbrochen – die Aktion wurde nicht gesendet.");
- refreshUno().catch(()=>{});
- return ok;
+ const def = SUPPORTED_GAMES.find(g=>g.id==="uno");
+ if(!def) return false;
+ const abruf = ++unoAbrufNr;
+ try{
+  const response = await fetch(def.api+"?room="+encodeURIComponent(activeRoom)+"&action="+encodeURIComponent(aktion),{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
+  });
+  if(!response.ok){
+   const text=(await response.text().catch(()=>"")).trim();
+   zeigeSpielHinweis(text||"Die UNO-Aktion wurde nicht ausgeführt.");
+   refreshUno().catch(()=>{});
+   return false;
+  }
+  // Die Antwort trägt den neuen Stand bereits. Sofort anzeigen und alle noch
+  // offenen, älteren Abrufe verwerfen – sonst kann ein verspäteter Poll die
+  // gerade gelegte Karte und den Zugwechsel wieder überschreiben.
+  const antwort = await response.json().catch(()=>null);
+  if(abruf !== unoAbrufNr) return true;
+  if(antwort && antwort.game){
+   currentUnoGame = antwort.game;
+   unoStandSchieben(antwort.game);
+  }else{
+   refreshUno().catch(()=>{});
+  }
+  return true;
+ }catch(e){
+  zeigeSpielHinweis("Verbindung unterbrochen – die Aktion wurde nicht gesendet.");
+  refreshUno().catch(()=>{});
+  return false;
+ }
 }
 
 function unoZuhoeren(spiel){

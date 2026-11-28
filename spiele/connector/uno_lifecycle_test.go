@@ -6,6 +6,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 )
@@ -110,5 +111,105 @@ func TestUnoTischVerlassenUndAufloesen(t *testing.T) {
 	antwort = unoTestAntwort(t, code, ids[0])
 	if antwort["game"] != nil {
 		t.Fatalf("nach close bleibt ein Tisch übrig: %v", antwort["game"])
+	}
+}
+
+// Nach dem Ziehen ist nur die gezogene Karte (die letzte auf der Hand)
+// spielbar. Vorher meldete die Sicht alle Karten als spielbar und der Client
+// bot nach einer unpassenden Karte weder eine gültige Karte noch Passen an.
+func TestUnoNachZiehenNurGezogeneKarteSpielbar(t *testing.T) {
+	neu := func(draw UnoCard) *UnoGame {
+		top := UnoCard{Color: "red", Value: "5"}
+		g := &UnoGame{
+			ID: "U1", HostID: "a", Status: "active", Phase: "playing",
+			Current: 0, Direction: 1, PendingUno: -1,
+			Discard: []UnoCard{top}, Top: &top, ActiveColor: "red",
+			Deck: []UnoCard{draw},
+		}
+		g.Players = []*UnoPlayer{
+			{ID: "a", Name: "Anna", Hand: []UnoCard{{Color: "blue", Value: "1"}, {Color: "green", Value: "2"}}},
+			{ID: "b", Name: "Bert", Hand: []UnoCard{{Color: "yellow", Value: "9"}}},
+		}
+		return g
+	}
+
+	// Unpassende gezogene Karte: keine Karte ist spielbar, Passen muss gehen.
+	g := neu(UnoCard{Color: "blue", Value: "9"})
+	if status, meldung := g.unoAktion(0, "draw", 0, "", "Anna"); status != 0 {
+		t.Fatalf("draw: %d %s", status, meldung)
+	}
+	view := g.viewFor("a")
+	if view.Drawn == nil || len(view.Hand) != 3 {
+		t.Fatalf("gezogene Karte fehlt: drawn=%v hand=%d", view.Drawn, len(view.Hand))
+	}
+	for i, ok := range view.Playable {
+		if ok {
+			t.Fatalf("Karte %d nach unpassendem Ziehen als spielbar gemeldet", i)
+		}
+	}
+	if status, meldung := g.unoAktion(0, "pass", 0, "", "Anna"); status != 0 {
+		t.Fatalf("pass: %d %s", status, meldung)
+	}
+	if g.Current != 1 || g.Drawn != nil {
+		t.Fatalf("nach pass: current=%d drawn=%v", g.Current, g.Drawn)
+	}
+
+	// Passende gezogene Karte: genau die letzte Karte ist spielbar.
+	g = neu(UnoCard{Color: "red", Value: "7"})
+	if status, meldung := g.unoAktion(0, "draw", 0, "", "Anna"); status != 0 {
+		t.Fatalf("draw passend: %d %s", status, meldung)
+	}
+	view = g.viewFor("a")
+	if len(view.Playable) != 3 || view.Playable[0] || view.Playable[1] || !view.Playable[2] {
+		t.Fatalf("falsche playable-Marken nach passendem Ziehen: %v", view.Playable)
+	}
+	if status, meldung := g.unoAktion(0, "play", 2, "", "Anna"); status != 0 {
+		t.Fatalf("gezogene Karte legen: %d %s", status, meldung)
+	}
+	if len(g.Players[0].Hand) != 2 || g.Drawn != nil {
+		t.Fatalf("nach play: hand=%d drawn=%v", len(g.Players[0].Hand), g.Drawn)
+	}
+}
+
+// TestUnoGastUndGastgeberSpielenAbwechselnd ist der deterministische
+// Zwei-Spieler-Kern: Jede Sicht enthält nur die eigene Hand und eigene
+// playable-Marken; danach legt erst der Gastgeber, dann der Gast. Keine
+// Sonderrolle für den Gastgeber.
+func TestUnoGastUndGastgeberSpielenAbwechselnd(t *testing.T) {
+	top := UnoCard{Color: "red", Value: "5"}
+	g := &UnoGame{
+		ID: "U2", HostID: "a", Status: "active", Phase: "playing",
+		Current: 0, Direction: 1, PendingUno: -1,
+		Discard: []UnoCard{top}, Top: &top, ActiveColor: "red",
+	}
+	g.Players = []*UnoPlayer{
+		{ID: "a", Name: "Anna", Hand: []UnoCard{{Color: "red", Value: "7"}, {Color: "green", Value: "1"}}},
+		{ID: "b", Name: "Tanja", Hand: []UnoCard{{Color: "blue", Value: "2"}, {Color: "red", Value: "9"}}},
+	}
+
+	viewA := g.viewFor("a")
+	viewB := g.viewFor("b")
+	if fmt.Sprint(viewA.Hand) == fmt.Sprint(viewB.Hand) {
+		t.Fatalf("beide Sichten zeigen dieselbe Hand: %v", viewA.Hand)
+	}
+	if !viewA.Playable[0] || viewA.Playable[1] || viewB.Playable[0] || viewB.Playable[1] {
+		t.Fatalf("falsche playable-Marken: A=%v B=%v", viewA.Playable, viewB.Playable)
+	}
+
+	if status, meldung := g.unoAktion(0, "play", 0, "", "Anna"); status != 0 {
+		t.Fatalf("Gastgeber legt: %d %s", status, meldung)
+	}
+	if g.Current != 1 {
+		t.Fatalf("nach Gastgeberzug ist %d am Zug statt Gast", g.Current)
+	}
+	viewB = g.viewFor("b")
+	if !viewB.Playable[1] {
+		t.Fatalf("Gast sieht seine rote 9 nicht als spielbar: %v", viewB.Playable)
+	}
+	if status, meldung := g.unoAktion(1, "play", 1, "", "Tanja"); status != 0 {
+		t.Fatalf("Gast legt: %d %s", status, meldung)
+	}
+	if g.Current != 0 {
+		t.Fatalf("nach Gastzug ist %d am Zug statt Gastgeber", g.Current)
 	}
 }
