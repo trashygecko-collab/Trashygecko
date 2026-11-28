@@ -479,7 +479,7 @@ func muehleHandler(w http.ResponseWriter, r *http.Request) {
 			game.CapturePending = false
 			game.Note = player.Name + " schlägt einen Stein."
 
-			if muehleCount(game, muehleOther(color)) <= 2 {
+			if game.Phase == "moving" && muehleCount(game, muehleOther(color)) <= 2 {
 				muehleFinish(game, color)
 				break
 			}

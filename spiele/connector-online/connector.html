@@ -6452,7 +6452,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
@@ -7229,6 +7229,121 @@ function tttTaktStoppen(){
  clearInterval(tttTakt);
  tttTakt=0;
 }
+
+/* --- Mühle im Raum --------------------------------------------------------
+   Wie beim Tic-Tac-Toe: Der Connector kennt Raum, Kennung und Abfrage, das
+   Spiel Brett, Regeln und Figuren. Der Stand kommt mit aktion("stand") hinein;
+   das Spiel meldet Absichten über muehle:setzen|schlagen|ziehen|neu. Das
+   Spiel ruft selbst kein /api/ auf. */
+const MUEHLE_TAKT=1000;      // Abfrage, solange das Brett offen ist
+let muehleTakt=0, muehleLaeuft=false;
+const muehleGehoert=new WeakSet();   // je Fenster nur eine Zuhörerschaft
+
+function muehleSpiel(){
+ const treffer=apiImRahmen();
+ if(!treffer||treffer.name!=="Muehle")return null;
+ return treffer;
+}
+
+function muehleZuhören(spiel){
+ if(!spiel||muehleGehoert.has(spiel.fenster))return;
+ muehleGehoert.add(spiel.fenster);
+ spiel.fenster.addEventListener("muehle:setzen",ev=>{
+  const d=ev&&ev.detail?ev.detail:{};
+  muehleAktion("place",{index:Number(d.index)});
+ });
+ spiel.fenster.addEventListener("muehle:schlagen",ev=>{
+  const d=ev&&ev.detail?ev.detail:{};
+  muehleAktion("capture",{index:Number(d.index)});
+ });
+ spiel.fenster.addEventListener("muehle:ziehen",ev=>{
+  const d=ev&&ev.detail?ev.detail:{};
+  muehleAktion("move",{from:Number(d.von),to:Number(d.nach)});
+ });
+ spiel.fenster.addEventListener("muehle:neu",()=>{ muehleNeueRunde(); });
+}
+
+// Spielstand in das Spiel: Kennung, Name, Gegner und der Stand des Servers.
+function muehleSpielstand(game,hinweis){
+ const spiel=muehleSpiel();
+ if(!spiel||!activeRoom||!sessionID)return false;
+ if(!game)return muehleWarten();
+ const meiner=game.redId===sessionID||game.blueId===sessionID;
+ if(!meiner)return false;                  // Zuschauer bekommen kein Brett
+ try{
+  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:game.id||""}});
+ }catch(e){}
+ try{
+  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
+ }catch(e){ return false; }
+ return true;
+}
+
+// Noch keine Partie: Das Brett wartet.
+function muehleWarten(){
+ const spiel=muehleSpiel();
+ if(!spiel)return false;
+ try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
+ return true;
+}
+
+// Eine Absicht des Spiels an den Server geben und den neuen Stand zurückschieben.
+async function muehleAktion(aktion,daten){
+ if(muehleLaeuft||!activeRoom||!sessionID)return;
+ muehleLaeuft=true;
+ let text="";
+ try{
+  const r=await fetch("/api/muehle?room="+encodeURIComponent(activeRoom)+"&action="+aktion,{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
+  });
+  if(!r.ok)text=(await r.text()).trim();
+ }catch(e){
+  text="Verbindung unterbrochen – der Zug wurde nicht gesendet.";
+ }
+ try{ await refreshMuehle(); }catch(e){}
+ muehleSpielstand(currentMuehleGame,text);
+ muehleLaeuft=false;
+}
+
+function muehleNeueRunde(){
+ muehleAktion("reset",{});
+}
+
+// Nach jedem Laden des Rahmens: Zuhörer anmelden, Stand schieben.
+function muehleBrueckeAn(){
+ const spiel=muehleSpiel();
+ if(!spiel)return false;
+ muehleZuhören(spiel);
+ if(!activeRoom||!sessionID)return false;
+ const meiner=currentMuehleGame&&(currentMuehleGame.redId===sessionID||currentMuehleGame.blueId===sessionID);
+ if(meiner){ muehleSpielstand(currentMuehleGame,""); muehleTaktStarten(); return true; }
+ if(framePartie&&framePartie.modus==="online"){ muehleWarten(); muehleTaktStarten(); return true; }
+ // Wer gerade angenommen hat, sitzt schon in einer Partie, die der Connector
+ // noch nicht abgefragt hat: einmal nachsehen statt solo zu beginnen.
+ refreshMuehle().then(()=>{
+  const g=currentMuehleGame;
+  if(g&&(g.redId===sessionID||g.blueId===sessionID)){ muehleSpielstand(g,""); muehleTaktStarten(); }
+ }).catch(()=>{});
+ return false;
+}
+
+function muehleTaktStarten(){
+ if(muehleTakt)return;
+ muehleTakt=window.setInterval(()=>{
+  if(document.hidden)return;
+  if(!framePartie||framePartie.gameId!=="muehle")return;
+  refreshMuehle().then(()=>{
+   if(!muehleLaeuft)muehleSpielstand(currentMuehleGame,"");
+  }).catch(()=>{});
+ },MUEHLE_TAKT);
+}
+
+function muehleTaktStoppen(){
+ if(!muehleTakt)return;
+ clearInterval(muehleTakt);
+ muehleTakt=0;
+}
 /* --- Schiffe versenken im Raum --------------------------------------------
    Wie beim Tic-Tac-Toe: Der Connector kennt Raum, Kennung und Abfrage, das
    Spiel Aufstellung, Treffer und Anzeige. Der Stand kommt mit aktion("stand")
@@ -7576,7 +7691,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); });
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });

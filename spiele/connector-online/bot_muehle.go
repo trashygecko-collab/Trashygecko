@@ -202,7 +202,7 @@ func muehleBotAnwenden(g *MuehleGame, farbe string, aktion muehleBotAktion) bool
 		g.State[aktion.nach] = ""
 		g.CapturePending = false
 		g.Note = muehleName(g, farbe) + " schlägt einen Stein."
-		if muehleCount(g, muehleOther(farbe)) <= 2 {
+		if g.Phase == "moving" && muehleCount(g, muehleOther(farbe)) <= 2 {
 			muehleFinish(g, farbe)
 			return true
 		}

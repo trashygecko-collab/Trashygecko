@@ -1,921 +1,1751 @@
-
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<script src="../../token.js"></script>
-<script src="../../stil.js"></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mühle</title>
-
+<link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="../../spiel-start.css">
+<link rel="stylesheet" href="../regeln.css">
 <style>
-:root {
-  --bg:#184536;
-  --panel:#0a211b;
-  --red:#e8b3a6;
-  --blue:#e8cd8e;
-  --purple:#a9c3b6;
-  --white:#f6edda;
-}
+/* ============================================================
+   MÜHLE – drei Welten
+   Normal: grüner Filz, Messing und Kupfer
+   Mädchen: Rosé, Herzfiguren und Perlenschnur
+   Buben: Stahlplatte, Hexfiguren und Gefahrenstreifen
+   ============================================================ */
 
-* { box-sizing:border-box; }
-
-body {
-  margin:0;
-  min-height:100vh;
-  min-height:100svh;
-  background:var(--bg);
-  color:var(--white);
-  font-family:var(--tg-schrift);
-  display:flex;
-  justify-content:center;
-  padding:12px 10px 24px;
+:root,html[data-stil="normal"]{
+  --bg-1:#1d4b3e;--bg-2:#123329;--bg-3:#0a211b;
+  --panel:#0f2b23;--panel-rand:#d9bc7c40;--text:#efe6d2;--muted:#a9c3b6;
+  --gold:#e8cd8e;--gold-hell:#f1dca8;--titel:#f1dca8;
+  --rot:#c1784f;--rot-rand:#f0c9ae;--blau:#d9bc7c;--blau-rand:#f7e6b4;
+  --feld:#15503c;--feld-2:#0d3a2c;--linie:#d9bc7c;--loch:#0d3428;--loch-rand:#d9bc7c99;
+  --gut:#8fd6a6;--schlecht:#ff9d86;--akzent:#e8cd8e;--chip:#0b241d;
+  --knopf-bg:#173f32;--knopf-text:#f1dca8;--schatten:#00000066;
+  --rahmen-bg:linear-gradient(145deg,#12332a,#0f2b23,#12332a);
+  --brett-schatten:0 12px 30px #00000070,inset 0 1px 0 #ffffff18;
 }
-
-.game {
-  width:100%;
-  max-width:480px;
-  text-align:center;
-}
-
-
-.turn {
-  background:var(--panel);
-  border:1px solid #12332a;
-  border-radius:12px;
-  padding:12px 8px;
-  margin-bottom:10px;
-  font-size:19px;
-  font-weight:bold;
-  color:var(--red);
-  text-shadow:0 0 10px currentColor;
-}
-
-.scores {
-  display:flex;
-  gap:10px;
-  margin-bottom:10px;
-}
-
-.score {
-  flex:1;
-  padding:9px 5px;
-  background:var(--panel);
-  border:1px solid #12332a;
-  border-radius:10px;
-  font-size:15px;
-  font-weight:bold;
-}
-
-.score.red { color:var(--red); }
-.score.blue { color:var(--blue); }
-
-.score span {
-  display:block;
-  font-size:22px;
-  margin-top:3px;
-}
-
-.board-frame {
-  width:100%;
-  padding:7px;
-  border-radius:15px;
-  background:linear-gradient(145deg,#12332a,#0f2b23,#12332a);
-  border:2px solid var(--purple);
-  box-shadow:0 0 12px #d9bc7c44;
-}
-
-.board {
-  position:relative;
-  width:100%;
-  aspect-ratio:1;
-  background:#184536;
-  border-radius:9px;
-  overflow:hidden;
-  touch-action:manipulation;
-}
-
-.board svg {
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  pointer-events:none;
-}
-
-.board-line {
-  fill:none;
-  stroke:#a9c3b6;
-  stroke-width:5;
-  stroke-linecap:round;
-  filter:drop-shadow(0 0 5px #a9c3b6);
-}
-
-.point {
-  position:absolute;
-  width:10%;
-  height:10%;
-  min-width:0;
-  padding:0;
-  transform:translate(-50%,-50%);
-  border-radius:50%;
-  border:2px solid #a9c3b6;
-  background:#12332a;
-  box-shadow:0 0 7px #a9c3b6;
-  cursor:pointer;
-  z-index:2;
-  touch-action:manipulation;
-  -webkit-tap-highlight-color:transparent;
-}
-
-.point.red {
-  background:var(--red);
-  border:2px solid #e8b3a6;
-  box-shadow:0 0 8px var(--red),0 0 18px var(--red);
-}
-
-.point.blue {
-  background:var(--blue);
-  border:2px solid #e8cd8e;
-  box-shadow:0 0 8px var(--blue),0 0 18px var(--blue);
-}
-
-.point.selected {
-  outline:4px solid #e8cd8e;
-  outline-offset:3px;
-  animation:pulse .6s infinite alternate;
-}
-
-.point.mill {
-  box-shadow:0 0 10px #e8cd8e,0 0 22px #e8cd8e66;
-}
-
-.point.possible {
-  border:3px solid #e8cd8e;
-  background:#184536;
-  box-shadow:0 0 10px #e8cd8e55,0 0 20px #e8cd8e33;
-  animation:pulse .7s infinite alternate;
-}
-
-@keyframes pulse {
-  from { filter:brightness(1); }
-  to { filter:brightness(1.8); }
-}
-
-.message {
-  min-height:45px;
-  margin:12px 0;
-  padding:10px;
-  background:#0a211b;
-  border:1px solid #12332a;
-  border-radius:10px;
-  font-size:15px;
-  line-height:1.4;
-  color:#efe6d2;
-}
-
-.reset {
-  width:100%;
-  max-width:300px;
-  border:1px solid #a9c3b6;
-  border-radius:12px;
-  background:#12332a;
-  color:white;
-  padding:14px 20px;
-  font-size:17px;
-  font-weight:bold;
-  box-shadow:0 0 12px #a855f755;
-  cursor:pointer;
-  touch-action:manipulation;
-}
-
-.reset:active {
-  transform:scale(.97);
-  background:#12332a;
-}
-
-@media (max-height:720px) {
-  body { padding-top:4px; }
-  .turn { padding:8px; margin-bottom:7px; }
-  .scores { margin-bottom:7px; }
-  .score { padding:5px; }
-  .board-frame { padding:5px; }
-  .message { margin:7px 0; padding:7px; }
-  .reset { padding:10px; }
-}
-
-/* Hochkant auf dem Handy: schlanke Ränder, damit das Brett die Breite bekommt */
-@media(max-width:560px){
-  body{padding:2px}
-  .game{max-width:none}
-  .board-frame{padding:3px}
-}
-
-/* ---- Farben des Connectors: Grün und Gold ---- */
-body{background:radial-gradient(circle 900px at 50% -6%,#1d4b3e 0%,#123329 46%,#0a211b 100%) fixed;
- color:#efe6d2;font-family:var(--tg-schrift)}
-button{background:#0f2b23;border:1px solid #d9bc7c66;color:#e8cd8e;border-radius:7px;font-family:inherit}
-button:hover:not(:disabled){background:#184536}
-button.primary,.primary{background:#e8cd8e;border-color:#d9bc7c;color:#0b241d;font-weight:bold}
-h1,h2,h3{color:#f1dca8;font-weight:normal}
-small,.muted,.hint{color:#a9c3b6}
-
-/* ---- Brett & Figuren im Grün-Gold-Look ---- */
-:root{--red:#b06a4a;--blue:#d9bc7c}
-.board{background:radial-gradient(circle at 50% 0%,#194936,#0b241d 75%);border-color:#d9bc7c55;box-shadow:0 8px 20px #0006}
-.board-line{stroke:#d9bc7c;filter:none}
-.point{background:transparent;border:2px solid #d9bc7c99;box-shadow:inset 0 0 6px #00000066}
-.point.possible{background:#1d4a3a;border:3px solid #e8cd8e;box-shadow:none}
-.point.red{background:radial-gradient(circle at 34% 26%,#d99b78,#b06a4a 58%,#7d4530);border:2px solid #0b241d;box-shadow:inset -1px -3px 6px #4a2618,0 2px 4px #00000080}
-.point.blue{background:radial-gradient(circle at 34% 26%,#f7e6b4,#d9bc7c 58%,#a8873f);border:2px solid #0b241d;box-shadow:inset -1px -3px 6px #6b5325,0 2px 4px #00000080}
-.point.selected{box-shadow:0 0 0 3px #f6edda}
-.point.mill{box-shadow:0 0 0 2px #e8cd8e}
-/* ================= ZENTRALER GRAFIKSTIL: Mädchen (Candy Pop) ================= */
-
-html[data-stil="maedchen"] body{
-  background:radial-gradient(ellipse at 50% 0%,#f7a6d4 0%,#eb7bc0 70%) fixed;color:#3a0f24;
-}
-html[data-stil="maedchen"] .board-frame{
-  background:linear-gradient(145deg,#fff6fa,#ffeef5);border-color:#ef7aa8;box-shadow:0 0 14px #ff9ec455;
-}
-html[data-stil="maedchen"] .board{background:radial-gradient(circle at 50% 0%,#fff6fa,#ffe1ee 75%);border-color:#f3a8c6}
-html[data-stil="maedchen"] .board-line{stroke:#ef7aa8;filter:drop-shadow(0 0 5px #ff9ec4)}
-html[data-stil="maedchen"] .point.red{
-  background:radial-gradient(circle at 34% 26%,#ffb3d4,#ff6fa8 58%,#7b1f43);
-  border-color:#ef7aa8;box-shadow:inset -1px -3px 6px #8f2b52,0 2px 4px #c2386c55;
-}
-html[data-stil="maedchen"] .point.blue{
-  background:radial-gradient(circle at 34% 26%,#cbb4ff,#9a5fe0 58%,#3f1b63);
-  border-color:#b06bff;box-shadow:inset -1px -3px 6px #4a2470,0 2px 4px #7b3fa855;
-}
-html[data-stil="maedchen"] .game{background:#fff6fa;border-color:#f3a8c6;color:#3a0f24}
-html[data-stil="maedchen"] .score,html[data-stil="maedchen"] .turn,html[data-stil="maedchen"] .message{color:#6f2c4b}
-html[data-stil="maedchen"] button{background:#fff6fa;border-color:#ef7aa8;color:#c2386c}
-html[data-stil="maedchen"] button:hover{background:#ffe1ee}
-
-/* ================= ZENTRALER GRAFIKSTIL: Buben (Red Reactor) ================ */
-
-html[data-stil="buben"] body{
-  background:radial-gradient(ellipse at 50% 0%,#1e2126 0%,#07080a 70%) fixed;color:#e6e9ec;
-}
-html[data-stil="buben"] .board-frame{
-  background:linear-gradient(145deg,#1a1d22,#111316);border-color:#e0242f;box-shadow:0 0 14px #e0242f33;
-}
-html[data-stil="buben"] .board{background:radial-gradient(circle at 50% 0%,#1b1e23,#0c0e11 75%);border-color:#3a4148}
-html[data-stil="buben"] .board-line{stroke:#c9d1d9;filter:none}
-html[data-stil="buben"] .point.red{
-  background:radial-gradient(circle at 34% 26%,#ff5560,#c9202c 58%,#2a0a0d);
-  border-color:#e0242f;box-shadow:inset -1px -3px 6px #45070b,0 2px 4px #000000aa;
-}
-html[data-stil="buben"] .point.blue{
-  background:radial-gradient(circle at 34% 26%,#eef1f3,#9aa3ad 58%,#2a2e35);
-  border-color:#7e8892;box-shadow:inset -1px -3px 6px #14171b,0 2px 4px #000000aa;
-}
-html[data-stil="buben"] .game{background:#111316;border-color:#2c313a;color:#e6e9ec}
-html[data-stil="buben"] .score,html[data-stil="buben"] .turn,html[data-stil="buben"] .message{color:#adb4bc}
-html[data-stil="buben"] button{background:linear-gradient(#22262c,#171a1f);border-color:#3a4148;color:#e6e9ec}
-html[data-stil="buben"] button:hover{background:#2a2f36;border-color:#e0242f}
-
-/* Stil-Token: überschreiben die Variablen des Spiels zentral. */
 html[data-stil="maedchen"]{
-  --bg:#eb7bc0;--panel:#fff6fa;--text:#3a0f24;--muted:#8a5470;
-  --red:#c2386c;--blue:#7b3fa8;--gold:#b06bff;--cyan:#b06bff;--purple:#ef7aa8;
-  --line:#f3a8c6;
+  --bg-1:#fdf7fa;--bg-2:#f7dfea;--bg-3:#f2cddd;
+  --panel:#fffafd;--panel-rand:#ef7aa866;--text:#3a0f24;--muted:#7d4964;
+  --gold:#b03a6e;--gold-hell:#8e2354;--titel:#8e2354;
+  --rot:#ff6fa8;--rot-rand:#ffd0e2;--blau:#9a5fe0;--blau-rand:#ddc9ff;
+  --feld:#fff8fb;--feld-2:#ffe7f1;--linie:#d9548f;--loch:#ffe9f2;--loch-rand:#c74a80;
+  --gut:#1f7a4d;--schlecht:#b3262f;--akzent:#c2386c;--chip:#ffeaf3;
+  --knopf-bg:#fff0f6;--knopf-text:#8e2354;--schatten:#c2386c33;
+  --rahmen-bg:linear-gradient(145deg,#fff6fa,#ffeaf3);
+  --brett-schatten:0 10px 26px #c2386c2e,inset 0 1px 0 #ffffff;
 }
 html[data-stil="buben"]{
-  --bg:#050607;--panel:#14171b;--text:#e6e9ec;--muted:#adb4bc;
-  --red:#ff5560;--blue:#c9d1d9;--gold:#e6e9ec;--cyan:#ff5560;--purple:#e0242f;
-  --line:#3a4148;
+  --bg-1:#26282d;--bg-2:#0b0c0e;--bg-3:#050506;
+  --panel:#14171c;--panel-rand:#e0242f55;--text:#e6e9ec;--muted:#98a1ab;
+  --gold:#e0242f;--gold-hell:#ff5560;--titel:#ff5560;
+  --rot:#c9202c;--rot-rand:#ff5560;--blau:#9aa3ad;--blau-rand:#e6e9ec;
+  --feld:#0d1117;--feld-2:#151a21;--linie:#9aa3ad;--loch:#0a0d11;--loch-rand:#7e8892;
+  --gut:#7bd88f;--schlecht:#ff5560;--akzent:#e0242f;--chip:#1a1e24;
+  --knopf-bg:#22262c;--knopf-text:#e6e9ec;--schatten:#000000aa;
+  --rahmen-bg:linear-gradient(145deg,#1a1d22,#111316);
+  --brett-schatten:0 10px 26px #000000aa,inset 0 1px 0 #ffffff10;
 }
-html[data-stil="maedchen"] .point{
-  background:#ffe1ee;border-color:#ef7aa8;box-shadow:0 0 7px #ff9ec488;
-}
-html[data-stil="buben"] .point{
-  background:#14171b;border-color:#3a4148;box-shadow:0 0 7px #e0242f33;
-}
-html[data-stil="buben"] .turn{text-shadow:none}
-html[data-stil="maedchen"] .turn{text-shadow:none}
-html[data-stil="maedchen"] .message{
-  background:#fff6fa;border-color:#f3a8c6;color:#4a1a33;
-}
-html[data-stil="buben"] .message{
-  background:#0c0e11;border-color:#2c313a;color:#e6e9ec;
-}
-html[data-stil="maedchen"] .score small{color:#8a5470}
-html[data-stil="buben"] .score small{color:#adb4bc}
-html[data-stil="maedchen"] .reset{color:#c2386c}
 
-/* Lesbarkeit 4: geprüft 21.11.2026 */
-html[data-stil="klassisch"] .score.red{color:#e89a80}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;overflow:hidden;font-family:var(--tg-schrift);color:var(--text);
+  background:var(--bg-3);-webkit-tap-highlight-color:transparent;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(120% 85% at 50% -10%,var(--bg-1) 0%,var(--bg-2) 55%,var(--bg-3) 100%),
+    repeating-linear-gradient(45deg,#ffffff05 0 2px,#0000 2px 4px);
+}
+html[data-stil="maedchen"] body::before{
+  background:
+    radial-gradient(110% 80% at 50% -10%,#fffdfe 0%,#fbe9f1 55%,#f4d3e1 100%),
+    radial-gradient(circle,#ffffffb0 1.6px,#0000 2px) 0 0/26px 26px;
+}
+html[data-stil="buben"] body::before{
+  background:
+    radial-gradient(110% 80% at 50% -10%,#2a2c31 0%,#0b0c0e 60%,#050506 100%),
+    repeating-linear-gradient(115deg,#ffffff06 0 1px,#0000 1px 9px);
+}
+html[data-stil="buben"] body::after{
+  content:"";position:fixed;left:0;right:0;top:0;height:6px;z-index:50;pointer-events:none;
+  background:repeating-linear-gradient(45deg,#c8232e 0 12px,#111 12px 24px);opacity:.85;
+}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+h1,h2{margin:0}
+[hidden]{display:none !important}
+
+.seite{
+  height:100dvh;max-width:1040px;margin:0 auto;padding:10px 12px 12px;
+  display:flex;flex-direction:column;gap:8px;min-height:0;
+}
+
+/* ---------- Kopf ---------- */
+.kopf{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:7px 12px;border-radius:13px;background:var(--panel);
+  border:1px solid var(--panel-rand);box-shadow:0 4px 14px #00000033;
+}
+.kopf h1{font-size:clamp(17px,2.4vw,24px);letter-spacing:.22em;font-weight:700;color:var(--titel)}
+.kopf .unter{font-size:11px;color:var(--muted);letter-spacing:.06em}
+.kopf .rechts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.mini{
+  border:1px solid var(--panel-rand);background:var(--knopf-bg);color:var(--knopf-text);
+  border-radius:9px;padding:6px 11px;font-size:12px;font-weight:700;letter-spacing:.06em;
+}
+.mini:active{transform:translateY(1px)}
+.mini[aria-pressed="true"]{background:var(--gold);color:var(--bg-3);border-color:var(--gold)}
+
+/* ---------- Startbildschirm ---------- */
+.start{
+  flex:1 1 auto;min-height:0;display:grid;gap:clamp(8px,1.6vh,14px);
+  grid-template-columns:minmax(0,1.05fr) minmax(290px,.95fr);align-items:start;align-content:center;
+  overflow:auto;padding:2px;
+}
+.start[hidden]{display:none}
+.start-hero{
+  padding:clamp(14px,2.4vh,24px);border-radius:18px;position:relative;overflow:hidden;
+  background:var(--panel);border:1px solid var(--panel-rand);box-shadow:var(--brett-schatten);
+  display:flex;flex-direction:column;gap:10px;
+}
+.start-hero::after{
+  content:"";position:absolute;right:-50px;top:-70px;width:220px;height:220px;border-radius:50%;
+  background:radial-gradient(circle,var(--akzent),transparent 68%);opacity:.14;pointer-events:none;
+}
+.start-marke{font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--muted)}
+.start-titel{
+  font-size:clamp(34px,7.4vh,62px);line-height:.95;letter-spacing:.2em;font-weight:700;
+  color:var(--titel);
+}
+html[data-stil="maedchen"] .start-titel{letter-spacing:.12em}
+html[data-stil="buben"] .start-titel{letter-spacing:.28em;text-shadow:0 0 22px #e0242f55}
+.start-satz{margin:0;color:var(--muted);font-size:clamp(12px,1.7vh,15px);line-height:1.5;max-width:46ch}
+.start-szene{
+  margin-top:auto;display:grid;place-items:center;min-height:110px;
+}
+.start-szene svg{width:min(100%,300px);height:auto;display:block}
+
+.start-wahl{
+  padding:clamp(12px,2vh,18px);border-radius:18px;display:grid;gap:12px;
+  background:var(--panel);border:1px solid var(--panel-rand);box-shadow:var(--brett-schatten);
+}
+.feld{display:grid;gap:6px}
+.feld[hidden]{display:none}
+.marke{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.segmente{display:flex;gap:6px;flex-wrap:wrap}
+.seg{
+  flex:1 1 0;min-height:40px;padding:8px;border-radius:10px;
+  border:1px solid var(--panel-rand);background:var(--knopf-bg);color:var(--knopf-text);
+  font-size:clamp(11px,1.2vw,13px);font-weight:700;letter-spacing:.03em;
+}
+.seg[aria-pressed="true"]{
+  background:linear-gradient(180deg,var(--gold-hell),var(--gold));color:var(--bg-3);
+  border-color:transparent;box-shadow:0 2px 0 #00000030;
+}
+html[data-stil="maedchen"] .seg[aria-pressed="true"]{color:#fff}
+.stile{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stilwahl{
+  padding:8px 6px 7px;border-radius:12px;border:1px solid var(--panel-rand);
+  background:var(--knopf-bg);color:var(--knopf-text);display:grid;gap:5px;
+  justify-items:center;font-size:11px;font-weight:700;letter-spacing:.05em;
+}
+.stilwahl[aria-pressed="true"]{outline:2px solid var(--akzent);outline-offset:1px}
+.stilwahl .probe{display:flex;gap:4px}
+.stilwahl .probe i{width:13px;height:13px;display:block}
+.stilwahl .probe i:nth-child(1){border-radius:50%}
+.stilwahl .probe i:nth-child(2){border-radius:50%}
+html[data-stil="maedchen"] .stilwahl .probe i{border-radius:50% 50% 45% 45%}
+html[data-stil="buben"] .stilwahl .probe i{border-radius:3px}
+
+.start-fuss{grid-column:1/-1;display:grid;gap:8px}
+.los{
+  width:100%;min-height:clamp(48px,7vh,58px);border:0;border-radius:14px;
+  background:linear-gradient(180deg,var(--gold-hell),var(--gold) 60%,var(--gold));
+  color:var(--bg-3);font-size:clamp(15px,1.9vw,18px);font-weight:800;letter-spacing:.16em;
+  box-shadow:0 6px 0 #00000040,0 0 24px #e8cd8e33,inset 0 1px 0 #ffffff88;
+}
+html[data-stil="maedchen"] .los{color:#fff;background:linear-gradient(180deg,#e0648f,#b03a6e)}
+html[data-stil="buben"] .los{color:#fff;background:linear-gradient(180deg,#b3222c,#6d0f16)}
+.los:active{transform:translateY(2px);box-shadow:0 3px 0 #00000040}
+
+/* ---------- Spiel ---------- */
+.spiel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px}
+.spieler{
+  display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch;
+  width:min(100%,660px);margin:0 auto;
+}
+.karte{
+  display:flex;align-items:center;gap:9px;padding:7px 11px;border-radius:12px;
+  background:var(--panel);border:1px solid var(--panel-rand);min-width:0;
+  transition:border-color .2s,box-shadow .2s;
+}
+.karte .punkt{
+  width:20px;height:20px;border-radius:50%;flex:0 0 auto;
+  box-shadow:inset 0 -3px 5px #00000055,inset 0 2px 3px #ffffff55,0 2px 4px #00000055;
+}
+.karte.rot .punkt{background:var(--rot)}
+.karte.blau .punkt{background:var(--blau)}
+html[data-stil="maedchen"] .karte .punkt{border-radius:48% 48% 42% 42%;box-shadow:inset 0 -3px 5px #8f2b5244,inset 0 2px 3px #ffffffaa}
+html[data-stil="buben"] .karte .punkt{border-radius:4px;box-shadow:inset 0 -3px 5px #000000aa,inset 0 2px 3px #ffffff44}
+.karte .txt{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.karte .nm{font-size:clamp(12px,1.4vw,14px);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.karte .st{font-size:11px;color:var(--muted);white-space:nowrap}
+.karte .zahl{
+  margin-left:auto;font-size:clamp(20px,2.8vw,26px);font-weight:800;
+  color:var(--gold);font-variant-numeric:tabular-nums;line-height:1;
+}
+.karte.aktiv{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 0 16px #e8cd8e22}
+.karte.aktiv .nm{color:var(--gold)}
+.karte.denkt .st{color:var(--gold)}
+.gegen{display:grid;place-items:center;color:var(--muted);font-size:11px;letter-spacing:.14em}
+.gegen b{font-size:13px}
+
+.buehne{
+  position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
+}
+.brettRahmen{
+  position:relative;border-radius:20px;padding:6px;
+  background:var(--rahmen-bg);border:1px solid var(--panel-rand);
+  box-shadow:var(--brett-schatten);line-height:0;
+}
+#brett{display:block;width:100%;height:100%;border-radius:15px;touch-action:manipulation}
+.deko{display:none}
+html[data-stil="normal"] .deko-normal,
+html[data-stil="maedchen"] .deko-maedchen,
+html[data-stil="buben"] .deko-buben{display:inline}
+.deko .feld{fill:var(--feld)}
+.deko-normal .orna{fill:none;stroke:#e8cd8e66;stroke-width:4;stroke-linecap:round}
+.deko-maedchen .herz{fill:#ef7aa8;opacity:.5}
+.deko-buben .nieten circle{fill:#5b646e;stroke:#0a0d11;stroke-width:2}
+.deko-buben .warn{fill:#e0242f;opacity:.5}
+
+.achse{stroke:var(--linie);stroke-width:6;stroke-linecap:round}
+html[data-stil="buben"] .achse{stroke-width:5}
+.punkt .ziel{fill:transparent;cursor:pointer}
+.punkt .loch{fill:var(--loch);stroke:var(--loch-rand);stroke-width:3}
+html[data-stil="maedchen"] .punkt .loch{stroke-width:2;stroke-dasharray:1 7;stroke-linecap:round}
+.punkt .ring{fill:none;stroke:transparent;stroke-width:4}
+.punkt.moeglich .loch{stroke:var(--gold);stroke-width:5;stroke-dasharray:none}
+.punkt.moeglich .ring{stroke:var(--gold);opacity:.55;animation:puls 1.1s ease-in-out infinite}
+.punkt.schlagbar .loch{stroke:var(--schlecht);stroke-width:5}
+.punkt.schlagbar .ring{stroke:var(--schlecht);opacity:.7;animation:puls .9s ease-in-out infinite}
+.punkt.gewaehlt .ring{stroke:var(--gold);stroke-width:4;opacity:1}
+.punkt.gewaehlt .figur{transform:translateY(-4px)}
+.punkt.letzte .marke{fill:var(--gold);opacity:.85}
+html[data-stil="maedchen"] .punkt.letzte .marke{fill:var(--akzent)}
+html[data-stil="buben"] .punkt.letzte .marke{fill:var(--gold-hell)}
+@keyframes puls{0%,100%{opacity:.35}50%{opacity:1}}
+.figur{transition:transform .15s ease}
+.figur .form{stroke-width:3}
+.figur.red .form{fill:var(--rot);stroke:var(--rot-rand)}
+.figur.blue .form{fill:var(--blau);stroke:var(--blau-rand)}
+.figur .glanz{fill:#ffffff;opacity:.4}
+.figur .kern{fill:none;stroke:#00000033;stroke-width:2}
+html[data-stil="maedchen"] .figur .form{stroke-width:2;stroke:#fff;filter:drop-shadow(0 2px 3px #b03a6e55)}
+html[data-stil="buben"] .figur .form{stroke-width:2}
+html[data-stil="buben"] .figur.red .form{filter:drop-shadow(0 0 6px #e0242f88)}
+html[data-stil="buben"] .figur .glanz{opacity:.22}
+.form-herz,.form-hex{display:none}
+html[data-stil="maedchen"] .form-kreis{display:none}
+html[data-stil="maedchen"] .form-herz{display:inline}
+html[data-stil="buben"] .form-kreis{display:none}
+html[data-stil="buben"] .form-hex{display:inline}
+
+.hinweis{
+  margin:0;min-height:1.4em;text-align:center;color:var(--muted);
+  font-size:clamp(12px,1.5vw,14px);line-height:1.4;
+}
+.hinweis.gut{color:var(--gut)}
+.hinweis.schlecht{color:var(--schlecht)}
+.hinweis b{color:var(--gold)}
+.knoepfe{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+.knopf{
+  min-height:38px;padding:8px 16px;border-radius:10px;border:1px solid var(--panel-rand);
+  background:var(--knopf-bg);color:var(--knopf-text);font-size:clamp(12px,1.4vw,13px);
+  font-weight:700;letter-spacing:.07em;
+}
+.knopf.haupt{background:linear-gradient(180deg,var(--gold-hell),var(--gold));color:var(--bg-3);border:0}
+.knopf[hidden]{display:none}
+.knopf:active{transform:translateY(1px)}
+
+/* ---------- Blatt: Pause, Ende ---------- */
+.blatt{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:12px;background:#040807cc;backdrop-filter:blur(3px)}
+.blatt[hidden]{display:none}
+.blatt-karte{
+  width:min(100%,420px);max-height:92vh;overflow:auto;padding:18px;border-radius:16px;
+  background:var(--panel);border:1px solid var(--panel-rand);box-shadow:0 24px 60px #000000cc;
+  display:grid;gap:10px;text-align:center;
+}
+.blatt-karte h2{font-size:clamp(18px,2.6vw,24px);color:var(--titel);letter-spacing:.1em}
+.blatt-karte p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+.blatt-karte .haupt{min-height:46px;border:0;border-radius:11px;background:linear-gradient(180deg,var(--gold-hell),var(--gold));color:var(--bg-3);font-weight:800;letter-spacing:.1em;font-size:14px}
+.blatt-karte .zweit{min-height:40px;border:1px solid var(--panel-rand);border-radius:11px;background:var(--knopf-bg);color:var(--knopf-text);font-weight:700;font-size:13px}
+
+/* ---------- Schmale Geräte ---------- */
+@media (max-width:900px){
+  .start{grid-template-columns:1fr;align-content:start}
+  .start-hero{height:auto}
+  .start-szene{display:none}
+}
+@media (max-width:560px){
+  .seite{padding:6px;gap:6px}
+  .kopf{padding:6px 9px;border-radius:11px}
+  .kopf .unter{display:none}
+  .karte{padding:6px 8px;gap:7px}
+  .karte .st{font-size:10px}
+  .gegen{font-size:10px}
+  .buehne{padding:0}
+  .brettRahmen{padding:4px;border-radius:16px}
+  .start-titel{font-size:32px}
+  .start-hero{padding:12px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  .seite{padding:5px 8px;gap:4px}
+  .kopf{padding:4px 9px}
+  .kopf h1{font-size:15px;letter-spacing:.16em}
+  .karte{padding:4px 8px}
+  .karte .zahl{font-size:19px}
+  .karte .st{display:none}
+  .hinweis{min-height:1.1em;font-size:11px}
+  .knopf{min-height:32px;padding:5px 12px}
+  .spiel{display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;gap:3px 10px}
+  .spieler{grid-area:1 / 1 / 2 / 2;display:flex;flex-direction:column;gap:4px;width:auto;max-width:none;margin:0;align-self:center}
+  .spieler .gegen{font-size:9px;letter-spacing:.1em}
+  .buehne{grid-area:1 / 2 / 3 / 3;min-height:0;align-self:stretch}
+  .hinweis{grid-area:2 / 1 / 3 / 2;margin:0;text-align:center;font-size:10px;line-height:1.3}
+  .knoepfe{grid-area:3 / 1 / 4 / 3}
+  .start{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:8px}
+  .start-hero{padding:10px}
+  .start-titel{font-size:30px}
+  .start-satz{font-size:11px;line-height:1.35}
+  .start-wahl{padding:10px;gap:8px}
+  .seg{min-height:34px;padding:5px}
+  .los{min-height:42px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
 </style>
-<link rel="stylesheet" href="../../schrift.css">
 </head>
-
 <body>
-<div class="game">
 
-  <div class="turn" id="turn">Kupfer ist am Zug</div>
+<div class="seite">
+  <header class="kopf">
+    <h1>MÜHLE</h1>
+    <span class="unter">Setzen · Ziehen · Schlagen</span>
+    <div class="rechts">
+      <button type="button" class="mini" id="btnPause" hidden>Pause</button>
+      <button type="button" class="mini" id="btnVollbild" aria-pressed="false">Vollbild</button>
+    </div>
+  </header>
 
-  <div class="scores">
-    <div class="score red">
-      KUPFER
-      <span id="redCount">9</span>
-      <small>Spielsteine</small>
+  <!-- ============ Startbildschirm ============ -->
+  <section class="start" id="start" aria-label="Start">
+    <div class="start-hero">
+      <span class="start-marke">Brettspiel · zwei Spieler</span>
+      <div class="start-titel">MÜHLE</div>
+      <p class="start-satz">Drei eigene Steine auf einer Linie bilden eine Mühle – dann fällt ein gegnerischer Stein. Wer unter drei Steine kommt oder nicht mehr ziehen kann, verliert.</p>
+      <div class="start-szene" aria-hidden="true">
+        <svg viewBox="0 0 240 240">
+          <rect x="4" y="4" width="232" height="232" rx="18" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2"/>
+          <rect x="34" y="34" width="172" height="172" rx="8" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/>
+          <rect x="64" y="64" width="112" height="112" rx="6" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/>
+          <path d="M120 34v30M120 176v30M34 120h30M176 120h30" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/>
+          <circle cx="120" cy="34" r="11" fill="var(--rot)"/>
+          <circle cx="176" cy="120" r="11" fill="var(--blau)"/>
+          <circle cx="64" cy="120" r="11" fill="var(--rot)"/>
+          <circle cx="120" cy="206" r="11" fill="var(--blau)"/>
+          <circle cx="120" cy="120" r="11" fill="var(--gold)"/>
+        </svg>
+      </div>
     </div>
 
-    <div class="score blue">
-      GOLD
-      <span id="blueCount">9</span>
-      <small>Spielsteine</small>
+    <div class="start-wahl">
+      <div class="feld">
+        <span class="marke">Spielmodus</span>
+        <div class="segmente" id="segModus">
+          <button type="button" class="seg" data-modus="bot" aria-pressed="true">Gegen den Computer</button>
+          <button type="button" class="seg" data-modus="lokal" aria-pressed="false">Zwei am Gerät</button>
+        </div>
+      </div>
+      <div class="feld" id="feldStufe">
+        <span class="marke">Stärke des Computers</span>
+        <div class="segmente" id="segStufe">
+          <button type="button" class="seg" data-stufe="leicht" aria-pressed="false">Leicht</button>
+          <button type="button" class="seg" data-stufe="mittel" aria-pressed="true">Normal</button>
+          <button type="button" class="seg" data-stufe="schwer" aria-pressed="false">Schwer</button>
+        </div>
+      </div>
+      <div class="feld" id="feldStil">
+        <span class="marke">Grafikstil</span>
+        <div class="stile" id="segStil">
+          <button type="button" class="stilwahl" data-stil="normal" aria-pressed="true"><span class="probe" data-probe="normal"></span>Normal</button>
+          <button type="button" class="stilwahl" data-stil="maedchen" aria-pressed="false"><span class="probe" data-probe="maedchen"></span>Mädchen</button>
+          <button type="button" class="stilwahl" data-stil="buben" aria-pressed="false"><span class="probe" data-probe="buben"></span>Buben</button>
+        </div>
+      </div>
     </div>
-  </div>
 
-  <div class="board-frame">
-    <div class="board" id="board">
-      <svg id="lines" viewBox="0 0 700 700"></svg>
+    <div class="start-fuss">
+      <button type="button" class="los" id="btnLos">SPIEL STARTEN</button>
+      <p class="so-gehts">
+        <b>So geht's</b>
+        <span class="so-text">Abwechselnd setzen, dann entlang der Linien ziehen – drei in einer Reihe schlagen einen Stein.</span>
+        <button type="button" class="so-mehr">Spielregeln</button>
+      </p>
     </div>
-  </div>
+  </section>
 
-  <div class="message" id="message">
-    Kupfer beginnt. Setze deinen ersten Stein auf einen freien Punkt.
-  </div>
+  <!-- ============ Spiel ============ -->
+  <section class="spiel" id="spiel" aria-label="Mühlebrett" hidden>
+    <div class="spieler">
+      <div class="karte rot" id="karteRot">
+        <span class="punkt" aria-hidden="true"></span>
+        <span class="txt"><span class="nm" id="nameRot">Du</span><span class="st" id="standRot">9 Steine</span></span>
+        <span class="zahl" id="zahlRot">9</span>
+      </div>
+      <div class="gegen"><b>VS</b></div>
+      <div class="karte blau" id="karteBlau">
+        <span class="punkt" aria-hidden="true"></span>
+        <span class="txt"><span class="nm" id="nameBlau">Computer</span><span class="st" id="standBlau">9 Steine</span></span>
+        <span class="zahl" id="zahlBlau">9</span>
+      </div>
+    </div>
 
-  <button class="reset" id="resetBtn" onclick="newGame()">
-    ↻ NEUES SPIEL
-  </button>
+    <div class="buehne" id="buehne">
+      <div class="brettRahmen" id="brettRahmen">
+        <svg id="brett" viewBox="0 0 700 700" role="group" aria-label="Mühlebrett mit 24 Punkten">
+          <defs>
+            <pattern id="punkteMuster" width="46" height="46" patternUnits="userSpaceOnUse">
+              <circle cx="9" cy="9" r="2.3" fill="#ef7aa8" opacity=".2"></circle>
+            </pattern>
+            <pattern id="warnMuster" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="13" height="26" fill="#e0242f"></rect>
+              <rect x="13" width="13" height="26" fill="#111316"></rect>
+            </pattern>
+            <linearGradient id="holz" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#7d5535"></stop><stop offset=".5" stop-color="#5a3a22"></stop><stop offset="1" stop-color="#3b2414"></stop>
+            </linearGradient>
+            <linearGradient id="stahl" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#3b4249"></stop><stop offset=".5" stop-color="#22272d"></stop><stop offset="1" stop-color="#12161a"></stop>
+            </linearGradient>
+            <linearGradient id="rosaRahmen" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffdbea"></stop><stop offset=".5" stop-color="#f6b9cf"></stop><stop offset="1" stop-color="#e79ab8"></stop>
+            </linearGradient>
+          </defs>
 
+          <g class="deko deko-normal">
+            <rect x="8" y="8" width="684" height="684" rx="34" fill="url(#holz)"></rect>
+            <rect class="feld" x="30" y="30" width="640" height="640" rx="22"></rect>
+            <path class="orna" d="M52 104Q52 52 104 52M596 52q52 0 52 52M648 596q0 52-52 52M104 648q-52 0-52-52"></path>
+          </g>
 
+          <g class="deko deko-maedchen">
+            <rect x="8" y="8" width="684" height="684" rx="42" fill="url(#rosaRahmen)"></rect>
+            <rect class="feld" x="30" y="30" width="640" height="640" rx="32"></rect>
+            <rect x="30" y="30" width="640" height="640" rx="32" fill="url(#punkteMuster)"></rect>
+            <path class="herz" d="M80 110c-16-12-27-21-27-33 0-12 9-21 20-21 7 0 12 4 17 9 5-5 10-9 17-9 11 0 20 9 20 21 0 12-11 21-27 33l-10 8z"></path>
+            <path class="herz" d="M620 110c-16-12-27-21-27-33 0-12 9-21 20-21 7 0 12 4 17 9 5-5 10-9 17-9 11 0 20 9 20 21 0 12-11 21-27 33l-10 8z"></path>
+            <path class="herz" d="M80 590c-16-12-27-21-27-33 0-12 9-21 20-21 7 0 12 4 17 9 5-5 10-9 17-9 11 0 20 9 20 21 0 12-11 21-27 33l-10 8z"></path>
+            <path class="herz" d="M620 590c-16-12-27-21-27-33 0-12 9-21 20-21 7 0 12 4 17 9 5-5 10-9 17-9 11 0 20 9 20 21 0 12-11 21-27 33l-10 8z"></path>
+          </g>
+
+          <g class="deko deko-buben">
+            <rect x="8" y="8" width="684" height="684" rx="20" fill="url(#stahl)"></rect>
+            <rect class="feld" x="30" y="30" width="640" height="640" rx="12"></rect>
+            <g class="nieten">
+              <circle cx="56" cy="56" r="7"></circle><circle cx="644" cy="56" r="7"></circle>
+              <circle cx="56" cy="644" r="7"></circle><circle cx="644" cy="644" r="7"></circle>
+              <circle cx="350" cy="56" r="6"></circle><circle cx="350" cy="644" r="6"></circle>
+            </g>
+            <rect class="warn" x="60" y="662" width="580" height="12" fill="url(#warnMuster)"></rect>
+          </g>
+
+          <g id="linien"></g>
+          <g id="punkte"></g>
+        </svg>
+      </div>
+    </div>
+
+    <p class="hinweis" id="hinweis" role="status" aria-live="polite"></p>
+
+    <div class="knoepfe">
+      <button type="button" class="knopf haupt" id="btnNeuSpiel">Neue Partie</button>
+      <button type="button" class="knopf" id="btnZumStart">Zum Start</button>
+    </div>
+  </section>
+
+  <details class="regeln" hidden>
+    <summary>Spielregeln</summary>
+    <ul>
+      <li><b>Das Brett:</b> 24 Punkte in drei Ringen. Jeder Spieler hat neun Steine.</li>
+      <li><b>Setzphase:</b> Abwechselnd einen Stein auf einen freien Punkt setzen. Die Kupfer-Steine beginnen.</li>
+      <li><b>Mühle:</b> Drei eigene Steine auf einer Linie. Dann darf sofort ein gegnerischer Stein entfernt werden – aber kein Stein aus einer Mühle, solange der Gegner noch einen Stein außerhalb einer Mühle hat.</li>
+      <li><b>Zugphase:</b> Sind alle 18 Steine gesetzt, wird gezogen – immer entlang einer Linie zum nächsten freien Punkt.</li>
+      <li><b>Springen:</b> Wer nur noch drei Steine hat, darf auf jeden freien Punkt springen.</li>
+      <li><b>Ende:</b> Wer unter drei Steine fällt oder nicht mehr ziehen kann, verliert. Dreimal dieselbe Stellung gilt als Remis.</li>
+    </ul>
+  </details>
 </div>
 
-<script src="../../netz.js"></script>
-<script>
-const board = document.getElementById("board");
-const lines = document.getElementById("lines");
-
-const RED = "red";
-const BLUE = "blue";
-
-// Die 24 Positionen des klassischen Mühlebretts.
-// Jedes Quadrat ist im Uhrzeigersinn angeordnet.
-const rings = [
-  [[0,0],[3,0],[6,0],[6,3],[6,6],[3,6],[0,6],[0,3]],
-  [[1,1],[3,1],[5,1],[5,3],[5,5],[3,5],[1,5],[1,3]],
-  [[2,2],[3,2],[4,2],[4,3],[4,4],[3,4],[2,4],[2,3]]
-];
-
-const points = rings.flat().map(([x,y]) => ({
-  x,y
-}));
-
-const mills = [];
-
-// Mühlen aus den drei Quadraten
-for (let ring=0; ring<3; ring++) {
-  const offset = ring*8;
-
-  for (let i=0; i<8; i+=2) {
-    mills.push([
-      offset+i,
-      offset+i+1,
-      offset+(i+2)%8
-    ]);
-  }
-}
-
-// Verbindungslinien zwischen den Quadraten
-for (let i of [1,3,5,7]) {
-  mills.push([i,8+i,16+i]);
-}
-
-// Aus den Mühlen die Bewegungsverbindungen ableiten
-const neighbors = Array.from(
-  {length:24},
-  () => []
-);
-
-const edges = [];
-
-for (let ring=0; ring<3; ring++) {
-  const offset = ring*8;
-
-  for (let i=0; i<8; i++) {
-    const a = offset+i;
-    const b = offset+(i+1)%8;
-
-    edges.push([a,b]);
-  }
-}
-
-for (let i of [1,3,5,7]) {
-  edges.push([i,8+i]);
-  edges.push([8+i,16+i]);
-}
-
-for (const [a,b] of edges) {
-  neighbors[a].push(b);
-  neighbors[b].push(a);
-}
-
-let state;
-let current;
-let placed;
-let selected = null;
-let phase;
-let gameOver = false;
-let capturePending = false;
-
-function newGame() {
-  if (ONLINE) { resetOnline(); return; }
-  state = Array(24).fill(null);
-  current = RED;
-  placed = {red:0,blue:0};
-  selected = null;
-  phase = "placing";
-  gameOver = false;
-  capturePending = false;
-
-  document.getElementById("resetBtn").textContent =
-    "↻ NEUES SPIEL";
-
-  renderBoard();
-  updateDisplay();
-
-  document.getElementById("message").textContent =
-    "Kupfer beginnt. Setze deinen ersten Stein auf einen freien Punkt.";
-}
-
-function renderBoard() {
-  // Alte Punkte entfernen, SVG-Linien bleiben bestehen
-  board.querySelectorAll(".point").forEach(el => el.remove());
-
-  lines.innerHTML = "";
-
-  // Linien des klassischen Mühlebretts zeichnen
-  for (const [a,b] of edges) {
-    const p1 = points[a];
-    const p2 = points[b];
-
-    const line = document.createElementNS(
-      "http://www.w3.org/2000/svg","line"
-    );
-
-    line.setAttribute("x1",p1.x*100+50);
-    line.setAttribute("y1",p1.y*100+50);
-    line.setAttribute("x2",p2.x*100+50);
-    line.setAttribute("y2",p2.y*100+50);
-    line.setAttribute("class","board-line");
-
-    lines.appendChild(line);
-  }
-
-  // Die 24 anklickbaren Positionen
-  for (let i=0; i<24; i++) {
-    const p = points[i];
-    const button = document.createElement("button");
-
-    button.className = "point";
-
-    button.style.left = ((p.x+0.5)/7*100)+"%";
-    button.style.top = ((p.y+0.5)/7*100)+"%";
-
-    if (state[i]) {
-      button.classList.add(state[i]);
-    }
-
-    if (selected === i) {
-      button.classList.add("selected");
-    }
-
-    if (isPossible(i)) {
-      button.classList.add("possible");
-    }
-
-    if (state[i] && isMill(i,state[i])) {
-      button.classList.add("mill");
-    }
-
-    button.setAttribute("aria-label",
-      state[i]
-        ? "Punkt "+(i+1)+", "+state[i]
-        : "Freier Punkt "+(i+1)
-    );
-
-    button.onclick = () => clickPoint(i);
-
-    board.appendChild(button);
-  }
-}
-
-function isMill(index,player) {
-  return mills.some(m =>
-    m.includes(index) &&
-    m.every(i => state[i] === player)
-  );
-}
-
-function isPossible(index) {
-  if (gameOver || capturePending) return false;
-
-  if (phase === "placing") {
-    return state[index] === null;
-  }
-
-  if (phase === "moving" && selected !== null) {
-    return state[index] === null &&
-      (getCount(current) === 3 ||
-       neighbors[selected].includes(index));
-  }
-
-  return false;
-}
-
-function getCount(player) {
-  return state.filter(s => s === player).length;
-}
-
-function canRemove(index) {
-  if (state[index] !== other(current)) return false;
-
-  const opponent = other(current);
-  const opponentPieces = state
-    .map((s,i) => s === opponent ? i : -1)
-    .filter(i => i !== -1);
-
-  // Steine in einer Mühle sind geschützt,
-  // solange noch ein Stein außerhalb einer Mühle steht.
-  const outside = opponentPieces.filter(i => !isMill(i,opponent));
-
-  return outside.length > 0
-    ? !isMill(index,opponent)
-    : true;
-}
-
-function other(player) {
-  return player === RED ? BLUE : RED;
-}
-
-function clickPoint(index) {
-  if (ONLINE) { clickPointOnline(index); return; }
-  if (gameOver) return;
-
-  if (capturePending) {
-    if (!canRemove(index)) {
-      document.getElementById("message").textContent =
-        "Du darfst diesen Stein nicht schlagen. Wähle einen anderen.";
-      return;
-    }
-
-    state[index] = null;
-    capturePending = false;
-    selected = null;
-
-    document.getElementById("message").textContent =
-      (current === RED ? "Kupfer" : "Gold")+
-      " hat einen gegnerischen Stein geschlagen!";
-
-    renderBoard();
-    updateDisplay();
-
-    if (getCount(other(current)) <= 2) {
-      finishGame(current);
-      return;
-    }
-
-    // Auch nach einem Schlag kann der 18. Stein der letzte gewesen sein:
-    // dann beginnt jetzt die Zugphase statt weiterer Setzzüge.
-    endPlacementTurn();
-    return;
-  }
-
-  if (phase === "placing") {
-    if (state[index] !== null) return;
-
-    state[index] = current;
-    placed[current]++;
-
-    renderBoard();
-    updateDisplay();
-
-    if (isMill(index,current)) {
-      beginCapture();
-      return;
-    }
-
-    endPlacementTurn();
-    return;
-  }
-
-  // Bewegungsphase
-  if (selected === null) {
-    if (state[index] === current) {
-      selected = index;
-
-      document.getElementById("message").textContent =
-        "Wähle jetzt einen freien Nachbarpunkt.";
-
-      renderBoard();
-    }
-    return;
-  }
-
-  // Auswahl eines anderen eigenen Steins
-  if (state[index] === current) {
-    selected = index;
-
-    document.getElementById("message").textContent =
-      "Stein ausgewählt. Wähle einen freien Punkt.";
-
-    renderBoard();
-    return;
-  }
-
-  if (state[index] !== null) return;
-
-  const flying = getCount(current) === 3;
-
-  if (!flying && !neighbors[selected].includes(index)) {
-    document.getElementById("message").textContent =
-      "Du darfst nur entlang einer Linie zum Nachbarpunkt ziehen.";
-    return;
-  }
-
-  state[index] = current;
-  state[selected] = null;
-  selected = null;
-
-  renderBoard();
-  updateDisplay();
-
-  if (isMill(index,current)) {
-    beginCapture();
-    return;
-  }
-
-  endTurn();
-}
-
-function beginCapture() {
-  capturePending = true;
-
-  document.getElementById("message").textContent =
-    "MÜHLE! Du darfst einen gegnerischen Stein entfernen.";
-
-  renderBoard();
-}
-
-function endPlacementTurn() {
-  if (placed.red === 9 && placed.blue === 9) {
-    phase = "moving";
-
-    current = other(current);
-
-    document.getElementById("message").textContent =
-      "Alle Steine sind gesetzt. Jetzt beginnt die Zugphase!";
-
-    updateDisplay();
-    renderBoard();
-    return;
-  }
-
-  endTurn();
-}
-
-function endTurn() {
-  current = other(current);
-  selected = null;
-
-  // Nach Abschluss der Setzphase wird geprüft,
-  // ob der Spieler überhaupt noch ziehen kann.
-  if (phase === "moving" && !hasMove(current)) {
-    finishGame(other(current));
-    return;
-  }
-
-  updateDisplay();
-  renderBoard();
-}
-
-function hasMove(player) {
-  const count = getCount(player);
-
-  if (count === 3) {
-    return state.some(s => s === null);
-  }
-
-  for (let i=0; i<24; i++) {
-    if (state[i] === player) {
-      if (neighbors[i].some(n => state[n] === null)) {
-        return true;
-      }
-    }
-  }
-
-  return false;
-}
-
-function finishGame(winner) {
-  gameOver = true;  if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
-  selected = null;
-
-  document.getElementById("turn").textContent =
-    winner === RED ? "KUPFER HAT GEWONNEN!" : "GOLD HAT GEWONNEN!";
-
-  document.getElementById("turn").style.color =
-    winner === RED ? "var(--red)" : "var(--blue)";
-
-  document.getElementById("message").textContent =
-    (winner === RED ? "Kupfer" : "Gold")+
-    " gewinnt! Das Spiel ist beendet.";
-
-  document.getElementById("resetBtn").textContent =
-    "↻ NOCHMAL SPIELEN";
-
-  renderBoard();
-}
-
-function updateDisplay() {
-  document.getElementById("redCount").textContent =
-    getCount(RED);
-
-  document.getElementById("blueCount").textContent =
-    getCount(BLUE);
-
-  const turn = document.getElementById("turn");
-
-  turn.style.color =
-    current === RED ? "var(--red)" : "var(--blue)";
-
-  turn.textContent =
-    current === RED ? "Kupfer ist am Zug" : "Gold ist am Zug";
-
-  if (phase === "placing") {
-    document.getElementById("message").textContent =
-      (current === RED ? "Kupfer" : "Gold")+
-      " setzt einen Stein. Noch "+
-      (9-placed[current])+" zu setzen.";
-  } else if (phase === "moving" && !capturePending) {
-    document.getElementById("message").textContent =
-      getCount(current) === 3
-        ? "Du hast drei Steine: Du darfst auf jeden freien Punkt springen."
-        : "Wähle einen eigenen Stein und ziehe ihn entlang einer Linie.";
-  }
-}
-
-// ---- Online über den Connector ----
-const params = new URLSearchParams(location.search);
-const ONLINE = params.has("room") && params.has("id");
-const ROOM = params.get("room") || "";
-const PLAYER_ID = params.get("id") || "";
-const ONLINE_API = "/api/muehle";
-let onlineBusy = false;
-let onlineGame = null;
-
-function applyOnlineState(game) {
-  if (!game) return;
-  onlineGame = game;
-
-  state = Array.isArray(game.state) ? game.state.slice() : Array(24).fill(null);
-  current = game.current;
-  placed = {red: game.placedRed, blue: game.placedBlue};
-  phase = game.phase;
-  capturePending = !!game.capturePending;
-  gameOver = game.status === "finished";
-
-  if (gameOver) {
-    finishGame(game.winner === BLUE ? BLUE : RED);
-    return;
-  }
-
-  renderBoard();
-  updateDisplay();
-
-  if (game.status === "invited") {
-    document.getElementById("message").textContent =
-      "Warte auf die Antwort von " + game.blueName + " …";
-  } else if (game.note) {
-    document.getElementById("message").textContent = game.note;
-  }
-}
-
-async function rejoinRoom(){
-  let name = (typeof params !== "undefined" && params.get("name")) || "Spieler";
-  if (typeof G !== "undefined" && G && G.you >= 0 && G.seats && G.seats[G.you]) {
-    name = G.seats[G.you].name;
-  }
-  try{
-    await fetch("/api/presence",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({room:ROOM,id:PLAYER_ID,name,active:true})
-    });
-  }catch(e){}
-}
-
-async function onlineFetch(url, options){
-  let response = await fetch(url, options);
-  if (response.status === 403) {
-    const text = (await response.text()).trim();
-    // "Bitte zuerst dem Spielraum beitreten" heißt: das Lebenszeichen ist
-    // verloren gegangen (WLAN weg, Handy gesperrt). Einmal neu anmelden und
-    // dieselbe Anfrage wiederholen, statt in einer Sackgasse zu enden.
-    if (!/beitreten/i.test(text)) throw Error(text || "Die Aktion ist fehlgeschlagen.");
-    await rejoinRoom();
-    response = await fetch(url, options);
-  }
-  if (!response.ok) throw Error((await response.text()).trim() || "Die Aktion ist fehlgeschlagen.");
-  return response.json();
-}
-
-
-async function refreshOnline() {
-  if (onlineBusy) return;
-  try {
-    const data = await onlineFetch(ONLINE_API + "?room=" + encodeURIComponent(ROOM) + "&id=" + encodeURIComponent(PLAYER_ID));
-    applyOnlineState(data.game);
-  } catch (e) {}
-}
-
-async function muehleAction(action, payload) {
-  if (onlineBusy) return;
-  onlineBusy = true;
-  try {
-    const data = await onlineFetch(ONLINE_API + "?room=" + encodeURIComponent(ROOM) + "&action=" + action, {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({id: PLAYER_ID, ...payload})
-    });
-    selected = null;
-    applyOnlineState(data.game);
-  } catch (e) {
-    document.getElementById("message").textContent = e.message;
-  } finally {
-    onlineBusy = false;
-  }
-}
-
-async function resetOnline() {
-  await muehleAction("reset", {});
-}
-
-function clickPointOnline(index) {
-  if (onlineBusy || !onlineGame || onlineGame.status !== "active") return;
-
-  if (capturePending) {
-    muehleAction("capture", {index});
-    return;
-  }
-
-  if (phase === "placing") {
-    muehleAction("place", {index});
-    return;
-  }
-
-  if (state[index] === current) {
-    selected = index;
-    document.getElementById("message").textContent =
-      "Wähle jetzt einen freien Nachbarpunkt.";
-    renderBoard();
-    return;
-  }
-
-  if (selected === null) {
-    return;
-  }
-
-  if (state[index] !== null) return;
-
-  const from = selected;
-  muehleAction("move", {from, to: index});
-}
-
-if (ONLINE) {
-  // Eigener Zustand als Platzhalter, gleich kommt der echte vom Server.
-  state = Array(24).fill(null);
-  current = RED;
-  placed = {red: 0, blue: 0};
-  selected = null;
-  phase = "placing";
-  gameOver = false;
-  capturePending = false;
-  renderBoard();
-  updateDisplay();
-
-  const back = document.createElement("button");
-  back.type = "button";
-  back.className = "reset";
-  back.id = "leaveBtn";
-  back.textContent="Spiel verlassen";
-  back.style.marginTop = "12px";
-  back.onclick = () => tgVerlassen();
-  document.getElementById("resetBtn").after(back);
-
-  refreshOnline();
-  setInterval(refreshOnline, 1500);
-} else {
-  newGame();
-}
-</script>
-<!-- Ergebnis-Sprüche aus den zentralen Connector-Listen -->
-<script src="../../ergebnis.js"></script>
+<div class="blatt" id="blatt" hidden>
+  <div class="blatt-karte" role="dialog" aria-modal="true" aria-labelledby="blattTitel">
+    <h2 id="blattTitel">Pause</h2>
+    <p id="blattText"></p>
+    <button type="button" class="haupt" id="blattHaupt">Weiterspielen</button>
+    <button type="button" class="zweit" id="blattZweit" hidden>Zum Start</button>
+  </div>
+</div>
+
+<script src="../../spiel-start.js"></script>
+<script src="../regeln.js"></script>
 <script src="../../zurueck.js"></script>
+<script>
+"use strict";
+/* ============================================================
+   Mühle – eigenständiges Spiel nach SPIELE-SCHNITTSTELLE 2.0.
+   Regeln, Brett, Figuren, Bots und Partie liegen hier;
+   der Connector reicht nur Kennung und Stand durch.
+   Aktionen: siehe window.Muehle.aktion (unten).
+   ============================================================ */
+
+var $ = function (id) { return document.getElementById(id); };
+var NS = "http://www.w3.org/2000/svg";
+var STILE = ["normal", "maedchen", "buben"];
+var STUFEN = ["leicht", "mittel", "schwer"];
+var STUFEN_NAME = { leicht: "Leicht", mittel: "Normal", schwer: "Schwer" };
+var API_VERSION = "2.0.0";
+
+/* ---------- Geometrie: 24 Punkte, 16 Mühlen ---------- */
+var PUNKTE = (function () {
+  var ringe = [
+    [[0, 0], [3, 0], [6, 0], [6, 3], [6, 6], [3, 6], [0, 6], [0, 3]],
+    [[1, 1], [3, 1], [5, 1], [5, 3], [5, 5], [3, 5], [1, 5], [1, 3]],
+    [[2, 2], [3, 2], [4, 2], [4, 3], [4, 4], [3, 4], [2, 4], [2, 3]]
+  ];
+  var liste = [];
+  ringe.forEach(function (ring) { ring.forEach(function (p) { liste.push({ x: p[0], y: p[1] }); }); });
+  return liste;
+})();
+
+var MILLEN = (function () {
+  var m = [];
+  for (var ring = 0; ring < 3; ring++) {
+    var o = ring * 8;
+    for (var i = 0; i < 8; i += 2) m.push([o + i, o + i + 1, o + (i + 2) % 8]);
+  }
+  [1, 3, 5, 7].forEach(function (i) { m.push([i, 8 + i, 16 + i]); });
+  return m;
+})();
+
+var KANTEN = (function () {
+  var k = [];
+  for (var ring = 0; ring < 3; ring++) {
+    var o = ring * 8;
+    for (var i = 0; i < 8; i++) k.push([o + i, o + (i + 1) % 8]);
+  }
+  [1, 3, 5, 7].forEach(function (i) { k.push([i, 8 + i]); k.push([8 + i, 16 + i]); });
+  return k;
+})();
+
+var NACHBARN = (function () {
+  var n = [], i;
+  for (i = 0; i < 24; i++) n.push([]);
+  KANTEN.forEach(function (e) { n[e[0]].push(e[1]); n[e[1]].push(e[0]); });
+  return n;
+})();
+
+/* ---------- Zustand ---------- */
+var Z = {
+  brett: new Array(24).fill(null),
+  amZug: "red",
+  phase: "setzen",
+  gesetzt: { red: 0, blue: 0 },
+  muehleOffen: false,
+  laeuft: false,
+  pausiert: false,
+  startbildschirm: true,
+  tick: 0,
+  gewinner: null,
+  beendet: false,
+  auswahl: null,
+  letzter: null,
+  hinweis: "",
+  hinweisArt: "",
+  modus: "bot",
+  stufe: "mittel",
+  stil: "normal",
+  stilWahl: true,
+  online: false,
+  onlineSpiel: null,
+  onlineId: "",
+  onlineName: "",
+  onlineRot: "",
+  onlineBlau: "",
+  gesendet: false,
+  botDenkt: false,
+  stellungen: {},
+  endeGemeldet: false
+};
+
+var botUhr = 0;
+var bereit = false;
+
+/* ---------- Helfer ---------- */
+function kopie(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
+function andere(f) { return f === "red" ? "blue" : "red"; }
+function imBrett(b, f) { var n = 0; for (var i = 0; i < 24; i++) if (b[i] === f) n++; return n; }
+function istMuehleIn(b, i, f) {
+  for (var m = 0; m < MILLEN.length; m++) {
+    var t = MILLEN[m];
+    if (t[0] !== i && t[1] !== i && t[2] !== i) continue;
+    if (b[t[0]] === f && b[t[1]] === f && b[t[2]] === f) return true;
+  }
+  return false;
+}
+function muehlenAnzahl(b, f) {
+  var n = 0;
+  for (var m = 0; m < MILLEN.length; m++) {
+    var t = MILLEN[m];
+    if (b[t[0]] === f && b[t[1]] === f && b[t[2]] === f) n++;
+  }
+  return n;
+}
+function darfSchlagenIn(b, i, f) {
+  var g = andere(f);
+  if (b[i] !== g) return false;
+  var draussen = 0;
+  for (var j = 0; j < 24; j++) if (b[j] === g && !istMuehleIn(b, j, g)) draussen++;
+  if (draussen === 0) return true;
+  return !istMuehleIn(b, i, g);
+}
+function hatZugIn(b, f, phase) {
+  if (imBrett(b, f) === 3) {
+    for (var i = 0; i < 24; i++) if (!b[i]) return true;
+    return false;
+  }
+  if (phase === "setzen") return true;
+  for (var k = 0; k < 24; k++) {
+    if (b[k] !== f) continue;
+    for (var n = 0; n < NACHBARN[k].length; n++) if (!b[NACHBARN[k][n]]) return true;
+  }
+  return false;
+}
+function stilOk(s) { return STILE.indexOf(s) >= 0; }
+function fehler(code, extra) { var o = { ok: false, fehler: code }; if (extra) for (var k in extra) o[k] = extra[k]; return o; }
+function ereignis(name, detail) {
+  try { window.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (e) { /* egal */ }
+}
+
+/* ---------- Namen ---------- */
+function nameVon(f) {
+  if (Z.online) return (f === "red" ? Z.onlineRot : Z.onlineBlau) || (f === "red" ? "Kupfer" : "Gold");
+  if (Z.modus === "bot") return f === "red" ? "Du" : "Computer";
+  return f === "red" ? "Spieler 1" : "Spieler 2";
+}
+function farbWort(f) { return f === "red" ? "Kupfer" : "Gold"; }
+function ichFarbe() {
+  if (!Z.online || !Z.onlineSpiel) return "";
+  if (Z.onlineSpiel.redId === Z.onlineId) return "red";
+  if (Z.onlineSpiel.blueId === Z.onlineId) return "blue";
+  return "";
+}
+
+/* ============================================================
+   Zeichnen
+   ============================================================ */
+function zeichne() {
+  $("start").hidden = !Z.startbildschirm;
+  $("spiel").hidden = Z.startbildschirm;
+  $("btnPause").hidden = !(Z.laeuft && !Z.startbildschirm);
+  if (Z.startbildschirm) { zeichneStart(); return; }
+  zeichneSpiel();
+}
+
+function zeichneStart() {
+  var modus = $("segModus");
+  Array.prototype.forEach.call(modus.querySelectorAll("[data-modus]"), function (b) {
+    b.setAttribute("aria-pressed", b.getAttribute("data-modus") === Z.modus ? "true" : "false");
+  });
+  $("feldStufe").hidden = Z.modus !== "bot";
+  Array.prototype.forEach.call($("segStufe").querySelectorAll("[data-stufe]"), function (b) {
+    b.setAttribute("aria-pressed", b.getAttribute("data-stufe") === Z.stufe ? "true" : "false");
+  });
+  $("feldStil").hidden = !Z.stilWahl;
+  Array.prototype.forEach.call($("segStil").querySelectorAll("[data-stil]"), function (b) {
+    b.setAttribute("aria-pressed", b.getAttribute("data-stil") === Z.stil ? "true" : "false");
+  });
+  document.querySelectorAll(".stilwahl").forEach(function (b) {
+    var p = b.querySelector(".probe");
+    if (!p || p.childNodes.length) return;
+    var farben = { normal: ["#c1784f", "#d9bc7c"], maedchen: ["#ff6fa8", "#9a5fe0"], buben: ["#c9202c", "#9aa3ad"] }[b.getAttribute("data-stil")] || ["#e8cd8e"];
+    farben.forEach(function (f) {
+      var i = document.createElement("i");
+      i.style.background = f;
+      p.appendChild(i);
+    });
+  });
+}
+
+function zeichneSpiel() {
+  var r = imBrett(Z.brett, "red"), b = imBrett(Z.brett, "blue");
+  $("nameRot").textContent = nameVon("red");
+  $("nameBlau").textContent = nameVon("blue");
+  $("zahlRot").textContent = r;
+  $("zahlBlau").textContent = b;
+  $("standRot").textContent = r + (r === 1 ? " Stein" : " Steine");
+  $("standBlau").textContent = b + (b === 1 ? " Stein" : " Steine");
+
+  $("karteRot").classList.toggle("aktiv", !Z.beendet && Z.amZug === "red");
+  $("karteBlau").classList.toggle("aktiv", !Z.beendet && Z.amZug === "blue");
+  $("karteBlau").classList.toggle("denkt", !!Z.botDenkt);
+
+  $("hinweis").textContent = Z.hinweis || "";
+  $("hinweis").className = "hinweis" + (Z.hinweisArt ? " " + Z.hinweisArt : "");
+  $("btnZumStart").hidden = Z.online;
+  $("btnNeuSpiel").textContent = Z.beendet ? (Z.online ? "Neue Partie" : "Nochmal spielen") : "Neue Partie";
+
+  zeichneBrett();
+  window.requestAnimationFrame(passeBrett);
+}
+
+function zeichneBrett() {
+  var linien = $("linien"), punkte = $("punkte"), i;
+  linien.innerHTML = "";
+  punkte.innerHTML = "";
+
+  for (i = 0; i < KANTEN.length; i++) {
+    var a = KANTEN[i][0], c = KANTEN[i][1];
+    var l = document.createElementNS(NS, "line");
+    l.setAttribute("x1", PUNKTE[a].x * 100 + 50);
+    l.setAttribute("y1", PUNKTE[a].y * 100 + 50);
+    l.setAttribute("x2", PUNKTE[c].x * 100 + 50);
+    l.setAttribute("y2", PUNKTE[c].y * 100 + 50);
+    l.setAttribute("class", "achse");
+    linien.appendChild(l);
+  }
+
+  var ziele = moeglicheZiele();
+  for (i = 0; i < 24; i++) {
+    var g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "punkt");
+    g.setAttribute("data-i", String(i));
+    g.setAttribute("role", "button");
+    g.setAttribute("tabindex", "0");
+    g.setAttribute("transform", "translate(" + (PUNKTE[i].x * 100 + 50) + " " + (PUNKTE[i].y * 100 + 50) + ")");
+    var belegt = Z.brett[i];
+    var beschriftung = "Punkt " + (i + 1) + (belegt ? ", " + farbWort(belegt) : ", frei");
+    if (ziele.indexOf(i) >= 0) beschriftung += ", möglich";
+    g.setAttribute("aria-label", beschriftung);
+
+    var ring = document.createElementNS(NS, "circle");
+    ring.setAttribute("class", "ring");
+    ring.setAttribute("r", "40");
+    g.appendChild(ring);
+
+    var loch = document.createElementNS(NS, "circle");
+    loch.setAttribute("class", "loch");
+    loch.setAttribute("r", "30");
+    g.appendChild(loch);
+
+    if (belegt) {
+      var figur = document.createElementNS(NS, "g");
+      figur.setAttribute("class", "figur " + belegt);
+      figur.appendChild(formKreis());
+      figur.appendChild(formHerz());
+      figur.appendChild(formHex());
+      var glanz = document.createElementNS(NS, "ellipse");
+      glanz.setAttribute("class", "glanz");
+      glanz.setAttribute("cx", "-8");
+      glanz.setAttribute("cy", "-10");
+      glanz.setAttribute("rx", "9");
+      glanz.setAttribute("ry", "6");
+      figur.appendChild(glanz);
+      g.appendChild(figur);
+    }
+
+    var ziel = document.createElementNS(NS, "circle");
+    ziel.setAttribute("class", "ziel");
+    ziel.setAttribute("r", "46");
+    g.appendChild(ziel);
+
+    if (Z.letzter && (Z.letzter.nach === i || Z.letzter.von === i)) {
+      var marke = document.createElementNS(NS, "circle");
+      marke.setAttribute("class", "marke");
+      marke.setAttribute("cx", "34");
+      marke.setAttribute("cy", "-34");
+      marke.setAttribute("r", "6");
+      g.appendChild(marke);
+    }
+
+    if (Z.auswahl === i) g.classList.add("gewaehlt");
+    if (ziele.indexOf(i) >= 0) g.classList.add("moeglich");
+    if (Z.muehleOffen && belegt === andere(Z.amZug) && darfSchlagenIn(Z.brett, i, Z.amZug)) g.classList.add("schlagbar");
+    punkte.appendChild(g);
+  }
+}
+
+function formKreis() {
+  var c = document.createElementNS(NS, "circle");
+  c.setAttribute("class", "form form-kreis");
+  c.setAttribute("r", "27");
+  return c;
+}
+function formHerz() {
+  var p = document.createElementNS(NS, "path");
+  p.setAttribute("class", "form form-herz");
+  p.setAttribute("d", "M0 24C-17 12 -26 2 -26 -7C-26 -17 -19 -23 -11 -23C-6 -23 -2 -20 0 -15C2 -20 6 -23 11 -23C19 -23 26 -17 26 -7C26 2 17 12 0 24Z");
+  return p;
+}
+function formHex() {
+  var p = document.createElementNS(NS, "path");
+  p.setAttribute("class", "form form-hex");
+  p.setAttribute("d", "M0 -28L24 -14L24 14L0 28L-24 14L-24 -14Z");
+  return p;
+}
+
+function moeglicheZiele() {
+  if (Z.startbildschirm || Z.pausiert || !Z.laeuft) return [];
+  if (Z.online) {
+    if (Z.gesendet) return [];
+    var me = ichFarbe();
+    if (!me || Z.amZug !== me || !Z.onlineSpiel || Z.onlineSpiel.status !== "active") return [];
+    if (Z.muehleOffen) {
+      var z = [];
+      for (var i = 0; i < 24; i++) if (darfSchlagenIn(Z.brett, i, me)) z.push(i);
+      return z;
+    }
+    if (Z.phase === "setzen") {
+      var s = [];
+      for (var j = 0; j < 24; j++) if (!Z.brett[j]) s.push(j);
+      return s;
+    }
+    if (Z.auswahl === null) return [];
+    var m = [];
+    var fliegt = imBrett(Z.brett, me) === 3;
+    for (var k = 0; k < 24; k++) {
+      if (Z.brett[k]) continue;
+      if (fliegt || NACHBARN[Z.auswahl].indexOf(k) >= 0) m.push(k);
+    }
+    return m;
+  }
+  if (Z.beendet) return [];
+  if (Z.modus === "bot" && Z.amZug === "blue") return [];
+  if (Z.muehleOffen) {
+    var q = [];
+    for (var a = 0; a < 24; a++) if (darfSchlagenIn(Z.brett, a, Z.amZug)) q.push(a);
+    return q;
+  }
+  if (Z.phase === "setzen") {
+    var p = [];
+    for (var b = 0; b < 24; b++) if (!Z.brett[b]) p.push(b);
+    return p;
+  }
+  if (Z.auswahl === null) {
+    var e = [];
+    for (var c = 0; c < 24; c++) if (Z.brett[c] === Z.amZug) e.push(c);
+    return e;
+  }
+  var r = [];
+  var springt = imBrett(Z.brett, Z.amZug) === 3;
+  for (var d = 0; d < 24; d++) {
+    if (Z.brett[d]) continue;
+    if (springt || NACHBARN[Z.auswahl].indexOf(d) >= 0) r.push(d);
+  }
+  return r;
+}
+
+/* ============================================================
+   Regeln anwenden
+   ============================================================ */
+function neuePartie() {
+  loescheBot();
+  Z.brett = new Array(24).fill(null);
+  Z.amZug = "red";
+  Z.phase = "setzen";
+  Z.gesetzt = { red: 0, blue: 0 };
+  Z.muehleOffen = false;
+  Z.laeuft = true;
+  Z.pausiert = false;
+  Z.startbildschirm = false;
+  Z.tick = 0;
+  Z.gewinner = null;
+  Z.beendet = false;
+  Z.auswahl = null;
+  Z.letzter = null;
+  Z.botDenkt = false;
+  Z.stellungen = {};
+  Z.endeGemeldet = false;
+  blattZu();
+  Z.hinweis = Z.modus === "bot"
+    ? "Du beginnst. Setze deinen ersten Stein auf einen freien Punkt."
+    : "Spieler 1 beginnt. Setze einen Stein auf einen freien Punkt.";
+  Z.hinweisArt = "";
+  zeichne();
+  botPruefen();
+}
+
+function setzen(index) {
+  if (Z.beendet || Z.pausiert) return fehler("aktion-nicht-erlaubt");
+  if (Z.phase !== "setzen") return fehler("aktion-nicht-erlaubt");
+  if (Z.muehleOffen) return fehler("aktion-nicht-erlaubt");
+  if (!Number.isInteger(index) || index < 0 || index > 23) return fehler("aktion-nicht-erlaubt");
+  if (Z.brett[index]) return fehler("aktion-nicht-erlaubt");
+  Z.brett[index] = Z.amZug;
+  Z.gesetzt[Z.amZug]++;
+  Z.tick++;
+  Z.letzter = { nach: index };
+  Z.auswahl = null;
+  if (istMuehleIn(Z.brett, index, Z.amZug)) {
+    Z.muehleOffen = true;
+    Z.hinweis = "MÜHLE! " + nameVon(Z.amZug) + " darf einen gegnerischen Stein entfernen.";
+    Z.hinweisArt = "gut";
+  } else {
+    Z.hinweis = nameVon(Z.amZug) + " setzt einen Stein.";
+    Z.hinweisArt = "";
+    weiter(Z.amZug);
+  }
+  zeichne();
+  botPruefen();
+  return { ok: true };
+}
+
+function schlagen(index) {
+  if (Z.beendet || Z.pausiert) return fehler("aktion-nicht-erlaubt");
+  if (!Z.muehleOffen) return fehler("aktion-nicht-erlaubt");
+  if (!Number.isInteger(index) || index < 0 || index > 23) return fehler("aktion-nicht-erlaubt");
+  if (!darfSchlagenIn(Z.brett, index, Z.amZug)) return fehler("aktion-nicht-erlaubt");
+  var farbe = Z.amZug;
+  Z.brett[index] = null;
+  Z.muehleOffen = false;
+  Z.tick++;
+  Z.letzter = { nach: index };
+  Z.hinweis = nameVon(farbe) + " schlägt einen Stein.";
+  Z.hinweisArt = "";
+  if (Z.phase === "ziehen" && imBrett(Z.brett, andere(farbe)) <= 2) {
+    beenden(farbe);
+    zeichne();
+    return { ok: true };
+  }
+  weiter(farbe);
+  zeichne();
+  botPruefen();
+  return { ok: true };
+}
+
+function ziehen(von, nach) {
+  if (Z.beendet || Z.pausiert) return fehler("aktion-nicht-erlaubt");
+  if (Z.phase !== "ziehen") return fehler("aktion-nicht-erlaubt");
+  if (Z.muehleOffen) return fehler("aktion-nicht-erlaubt");
+  if (!Number.isInteger(von) || !Number.isInteger(nach) || von < 0 || von > 23 || nach < 0 || nach > 23) return fehler("aktion-nicht-erlaubt");
+  if (Z.brett[von] !== Z.amZug) return fehler("aktion-nicht-erlaubt");
+  if (Z.brett[nach]) return fehler("aktion-nicht-erlaubt");
+  var springt = imBrett(Z.brett, Z.amZug) === 3;
+  if (!springt && NACHBARN[von].indexOf(nach) < 0) return fehler("aktion-nicht-erlaubt");
+  Z.brett[nach] = Z.amZug;
+  Z.brett[von] = null;
+  Z.tick++;
+  Z.letzter = { von: von, nach: nach };
+  Z.auswahl = null;
+  if (istMuehleIn(Z.brett, nach, Z.amZug)) {
+    Z.muehleOffen = true;
+    Z.hinweis = "MÜHLE! " + nameVon(Z.amZug) + " darf einen gegnerischen Stein entfernen.";
+    Z.hinweisArt = "gut";
+  } else {
+    Z.hinweis = nameVon(Z.amZug) + " zieht einen Stein.";
+    Z.hinweisArt = "";
+    weiter(Z.amZug);
+  }
+  zeichne();
+  botPruefen();
+  return { ok: true };
+}
+
+function weiter(farbe) {
+  if (Z.phase === "setzen" && Z.gesetzt.red === 9 && Z.gesetzt.blue === 9) {
+    Z.phase = "ziehen";
+    Z.amZug = andere(farbe);
+    Z.auswahl = null;
+    Z.hinweis = "Alle Steine sind gesetzt. Jetzt wird gezogen.";
+    Z.hinweisArt = "";
+    if (!hatZugIn(Z.brett, Z.amZug, Z.phase)) { beenden(farbe); return; }
+    merken();
+    return;
+  }
+  Z.amZug = andere(farbe);
+  Z.auswahl = null;
+  if (Z.phase === "ziehen" && !hatZugIn(Z.brett, Z.amZug, Z.phase)) { beenden(farbe); return; }
+  merken();
+}
+
+function merken() {
+  var schluessel = Z.brett.map(function (f) { return f ? f.charAt(0) : "-"; }).join("") + "|" + Z.amZug + "|" + Z.phase;
+  Z.stellungen[schluessel] = (Z.stellungen[schluessel] || 0) + 1;
+  if (Z.stellungen[schluessel] >= 3) {
+    Z.beendet = true;
+    Z.laeuft = false;
+    Z.gewinner = null;
+    Z.muehleOffen = false;
+    Z.hinweis = "Remis – dieselbe Stellung zum dritten Mal.";
+    zeigeEnde();
+  }
+}
+
+function beenden(sieger) {
+  Z.beendet = true;
+  Z.laeuft = false;
+  Z.gewinner = sieger;
+  Z.muehleOffen = false;
+  Z.auswahl = null;
+  Z.hinweis = sieger ? nameVon(sieger) + " gewinnt!" : "Remis.";
+  Z.hinweisArt = sieger ? "gut" : "";
+  zeigeEnde();
+}
+
+function zeigeEnde() {
+  if (Z.endeGemeldet) return;
+  Z.endeGemeldet = true;
+  var grund = "unentschieden";
+  if (Z.gewinner) {
+    if (Z.online) grund = ichFarbe() === Z.gewinner ? "gewonnen" : "verloren";
+    else grund = Z.gewinner === "red" ? "gewonnen" : "verloren";
+  }
+  ereignis("muehle:ende", {
+    grund: grund, punkte: imBrett(Z.brett, Z.online ? ichFarbe() || "red" : "red"),
+    level: 1, levelAnzahl: 1, tick: Z.tick, sieger: Z.gewinner || ""
+  });
+  if (Z.online) {
+    if (!Z.pausiert) {
+      blattAuf("ende", Z.gewinner ? nameVon(Z.gewinner) + " gewinnt" : "Remis",
+        Z.gewinner ? "Die Partie ist entschieden." : "Dreimal dieselbe Stellung – die Partie endet unentschieden.",
+        "Neue Partie", "");
+    }
+    return;
+  }
+  if (!Z.pausiert) {
+    blattAuf("ende", Z.gewinner ? nameVon(Z.gewinner) + " gewinnt" : "Remis",
+      Z.gewinner ? "Drei Steine in einer Reihe – die Partie ist entschieden." : "Dreimal dieselbe Stellung – die Partie endet unentschieden.",
+      "Nochmal spielen", "Zum Start");
+  }
+}
+
+/* ============================================================
+   Bot – drei Stufen, alle über dieselben Aktionen
+   ============================================================ */
+function simAusZustand() {
+  return {
+    b: Z.brett.slice(), phase: Z.phase,
+    gesetzt: { red: Z.gesetzt.red, blue: Z.gesetzt.blue },
+    offen: Z.muehleOffen, amZug: Z.amZug
+  };
+}
+function simKlon(s) {
+  return {
+    b: s.b.slice(), phase: s.phase,
+    gesetzt: { red: s.gesetzt.red, blue: s.gesetzt.blue },
+    offen: s.offen, amZug: s.amZug
+  };
+}
+function simZuege(s, f) {
+  var z = [], i, k;
+  if (s.offen) {
+    for (i = 0; i < 24; i++) if (darfSchlagenIn(s.b, i, f)) z.push({ art: "schlagen", nach: i });
+    return z;
+  }
+  if (s.phase === "setzen") {
+    for (i = 0; i < 24; i++) if (!s.b[i]) z.push({ art: "setzen", nach: i });
+    return z;
+  }
+  if (imBrett(s.b, f) === 3) {
+    for (i = 0; i < 24; i++) if (!s.b[i]) {
+      for (k = 0; k < 24; k++) if (s.b[k] === f) z.push({ art: "ziehen", von: k, nach: i });
+    }
+    return z;
+  }
+  for (i = 0; i < 24; i++) {
+    if (s.b[i] !== f) continue;
+    for (k = 0; k < NACHBARN[i].length; k++) {
+      if (!s.b[NACHBARN[i][k]]) z.push({ art: "ziehen", von: i, nach: NACHBARN[i][k] });
+    }
+  }
+  return z;
+}
+function simWeiter(s, farbe) {
+  if (s.phase === "setzen" && s.gesetzt.red === 9 && s.gesetzt.blue === 9) {
+    s.phase = "ziehen";
+    s.amZug = andere(farbe);
+    return;
+  }
+  s.amZug = andere(farbe);
+}
+function simAnwenden(s, a, farbe) {
+  if (a.art === "schlagen") {
+    s.b[a.nach] = null;
+    s.offen = false;
+    if (s.phase === "ziehen" && imBrett(s.b, andere(farbe)) <= 2) return farbe;
+    simWeiter(s, farbe);
+    return "";
+  }
+  if (a.art === "setzen") {
+    s.b[a.nach] = farbe;
+    s.gesetzt[farbe]++;
+    if (istMuehleIn(s.b, a.nach, farbe)) { s.offen = true; return ""; }
+    simWeiter(s, farbe);
+    return "";
+  }
+  s.b[a.nach] = farbe;
+  s.b[a.von] = null;
+  if (istMuehleIn(s.b, a.nach, farbe)) { s.offen = true; return ""; }
+  simWeiter(s, farbe);
+  return "";
+}
+function freieZuege(b, f) {
+  var n = 0;
+  for (var i = 0; i < 24; i++) {
+    if (b[i] !== f) continue;
+    for (var k = 0; k < NACHBARN[i].length; k++) if (!b[NACHBARN[i][k]]) n++;
+  }
+  return n;
+}
+function bewerten(b, f) {
+  var g = andere(f);
+  var wert = (imBrett(b, f) - imBrett(b, g)) * 100;
+  wert += (muehlenAnzahl(b, f) - muehlenAnzahl(b, g)) * 55;
+  for (var m = 0; m < MILLEN.length; m++) {
+    var t = MILLEN[m], frei = 0, eigen = 0, fremd = 0;
+    for (var i = 0; i < 3; i++) {
+      if (!b[t[i]]) frei++;
+      else if (b[t[i]] === f) eigen++;
+      else fremd++;
+    }
+    if (frei === 1 && eigen === 2) wert += 15;
+    if (frei === 1 && fremd === 2) wert -= 17;
+  }
+  wert += (freieZuege(b, f) - freieZuege(b, g)) * 4;
+  var eingesperrt = 0;
+  for (var j = 0; j < 24; j++) {
+    if (b[j] !== g) continue;
+    var offen = false;
+    for (var n = 0; n < NACHBARN[j].length; n++) if (!b[NACHBARN[j][n]]) { offen = true; break; }
+    if (!offen) eingesperrt++;
+  }
+  wert += eingesperrt * 22;
+  return wert;
+}
+var knoten = 0;
+function negamax(s, f, tiefe, alpha, beta, frist) {
+  knoten++;
+  if (knoten % 400 === 0 && Date.now() > frist) return bewerten(s.b, f);
+  var z = simZuege(s, f);
+  if (!z.length) return -90000;
+  if (tiefe <= 0) return bewerten(s.b, f);
+  var best = -1e9;
+  for (var i = 0; i < z.length; i++) {
+    var k = simKlon(s);
+    var ende = simAnwenden(k, z[i], f);
+    var w;
+    if (ende) w = ende === f ? 90000 + tiefe : -90000 - tiefe;
+    else w = -negamax(k, andere(f), tiefe - 1, -beta, -alpha, frist);
+    if (w > best) best = w;
+    if (w > alpha) alpha = w;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+function zugWert(s, a, f) {
+  var k = simKlon(s);
+  var ende = simAnwenden(k, a, f);
+  if (ende === f) return 100000;
+  var w = bewerten(k.b, f);
+  if (a.art === "schlagen") w += 40;
+  if ((a.art === "setzen" || a.art === "ziehen") && istMuehleIn(k.b, a.nach, f)) w += 30;
+  return w;
+}
+function botZug() {
+  var f = Z.amZug;
+  var s = simAusZustand();
+  var z = simZuege(s, f);
+  if (!z.length) return null;
+  knoten = 0;
+
+  if (Z.stufe === "leicht") {
+    if (Math.random() < 0.42) return z[Math.floor(Math.random() * z.length)];
+    z.sort(function (a, b) { return zugWert(s, b, f) - zugWert(s, a, f); });
+    return z[Math.min(z.length - 1, Math.floor(Math.random() * 2))];
+  }
+
+  var tiefe = Z.stufe === "schwer" ? 4 : 2;
+  var frist = Date.now() + (Z.stufe === "schwer" ? 320 : 90);
+  z.sort(function (a, b) { return zugWert(s, b, f) - zugWert(s, a, f); });
+
+  var bester = z[0], bestWert = -1e9, alpha = -1e9;
+  for (var i = 0; i < z.length; i++) {
+    if (i > 0 && Date.now() > frist) break;
+    var k = simKlon(s);
+    var ende = simAnwenden(k, z[i], f);
+    var w = ende ? (ende === f ? 90000 : -90000) : -negamax(k, andere(f), tiefe - 1, -1e9, -alpha, frist);
+    if (w > bestWert) { bestWert = w; bester = z[i]; }
+    if (w > alpha) alpha = w;
+  }
+  if (Z.stufe !== "schwer" && Math.random() < 0.06 && z.length > 2) {
+    return z[Math.min(z.length - 1, Math.floor(Math.random() * 3)) - 0] || bester;
+  }
+  return bester;
+}
+function loescheBot() {
+  if (botUhr) { clearTimeout(botUhr); botUhr = 0; }
+  Z.botDenkt = false;
+}
+function botPruefen() {
+  loescheBot();
+  if (Z.startbildschirm || Z.pausiert || !Z.laeuft || Z.modus !== "bot") return;
+  if (Z.amZug !== "blue" || Z.beendet) return;
+  Z.botDenkt = true;
+  if (!Z.startbildschirm) { $("karteBlau").classList.add("denkt"); $("standBlau").textContent = "denkt nach …"; }
+  var warte = Z.stufe === "schwer" ? 420 : Z.stufe === "mittel" ? 320 : 240;
+  botUhr = setTimeout(function () {
+    botUhr = 0;
+    Z.botDenkt = false;
+    if (Z.startbildschirm || Z.pausiert || !Z.laeuft || Z.amZug !== "blue") { zeichneSpiel(); return; }
+    var a = botZug();
+    if (!a) { beenden("red"); zeichne(); return; }
+    if (a.art === "setzen") setzen(a.nach);
+    else if (a.art === "schlagen") schlagen(a.nach);
+    else ziehen(a.von, a.nach);
+  }, warte);
+}
+
+/* ============================================================
+   Online: Stand des Connectors annehmen, Absichten melden
+   ============================================================ */
+function sende(name, detail) {
+  Z.gesendet = true;
+  Z.hinweis = "Zug wird gesendet …";
+  Z.hinweisArt = "";
+  zeichneSpiel();
+  ereignis("muehle:" + name, detail || {});
+}
+
+function onlineStand(daten) {
+  var sp = daten.spiel || daten.game || (daten.id || daten.state ? daten : null);
+  if (sp === null || sp === undefined) {
+    Z.onlineSpiel = null;
+    Z.laeuft = false;
+    Z.startbildschirm = false;
+    Z.beendet = false;
+    Z.hinweis = "Warte auf die Partie im Spielraum …";
+    Z.hinweisArt = "";
+    zeichne();
+    return { ok: true, status: "leer" };
+  }
+  if (typeof sp !== "object" || Array.isArray(sp)) return fehler("daten-muessen-objekt-sein");
+
+  var vorher = Z.onlineSpiel;
+  Z.onlineSpiel = kopie(sp);
+  Z.online = true;
+  Z.modus = "online";
+  Z.onlineId = Z.onlineId || "";
+  Z.onlineRot = sp.redName || "";
+  Z.onlineBlau = sp.blueName || "";
+  Z.gesendet = false;
+  Z.startbildschirm = false;
+  Z.pausiert = false;
+  Z.botDenkt = false;
+
+  var status = sp.status || "";
+  if (status === "invited") {
+    Z.laeuft = false;
+    Z.brett = new Array(24).fill(null);
+    Z.hinweis = "Einladung an " + (Z.onlineBlau || "den anderen Spieler") + " – warte auf die Annahme …";
+    zeichne();
+    return { ok: true, status: status };
+  }
+
+  var roh = Array.isArray(sp.state) ? sp.state : new Array(24).fill("");
+  Z.brett = roh.map(function (f) { return f === "red" || f === "blue" ? f : null; });
+  Z.amZug = sp.current === "blue" ? "blue" : "red";
+  Z.phase = sp.phase === "moving" ? "ziehen" : "setzen";
+  Z.gesetzt = { red: Number(sp.placedRed) || 0, blue: Number(sp.placedBlue) || 0 };
+  Z.muehleOffen = !!sp.capturePending;
+  Z.beendet = status === "finished";
+  Z.laeuft = status === "active";
+  Z.auswahl = null;
+  Z.letzter = null;
+
+  if (typeof daten.hinweis === "string" && daten.hinweis) {
+    Z.hinweis = daten.hinweis;
+    Z.hinweisArt = "schlecht";
+  } else if (Z.beendet) {
+    Z.gewinner = sp.winner === "red" || sp.winner === "blue" ? sp.winner : null;
+    Z.hinweis = Z.gewinner ? nameVon(Z.gewinner) + " gewinnt!" : "Remis – dieselbe Stellung zum dritten Mal.";
+    Z.hinweisArt = Z.gewinner ? "gut" : "";
+  } else if (Z.muehleOffen) {
+    Z.hinweis = "Mühle! " + nameVon(Z.amZug) + " darf einen Stein schlagen.";
+    Z.hinweisArt = "gut";
+  } else if (Z.phase === "setzen") {
+    Z.hinweis = nameVon(Z.amZug) + " setzt einen Stein.";
+    Z.hinweisArt = "";
+  } else {
+    Z.hinweis = nameVon(Z.amZug) + " zieht einen Stein.";
+    Z.hinweisArt = "";
+  }
+
+  zeichne();
+  if (Z.beendet && (!vorher || vorher.status !== "finished") && !Z.endeGemeldet) zeigeEnde();
+  if (!Z.beendet) { Z.endeGemeldet = false; blattZu(); }
+  return { ok: true, status: status };
+}
+
+/* ============================================================
+   Klicks und Tasten
+   ============================================================ */
+function punktKlick(i) {
+  if (Z.startbildschirm || Z.pausiert || !Z.laeuft || Z.beendet) return;
+  if (Z.online) {
+    var me = ichFarbe();
+    if (!me || Z.amZug !== me || Z.gesendet || !Z.onlineSpiel || Z.onlineSpiel.status !== "active") return;
+    if (Z.muehleOffen) {
+      if (darfSchlagenIn(Z.brett, i, me)) sende("schlagen", { index: i });
+      return;
+    }
+    if (Z.phase === "setzen") {
+      if (!Z.brett[i]) sende("setzen", { index: i });
+      return;
+    }
+    if (Z.brett[i] === me) { Z.auswahl = i; zeichneBrett(); return; }
+    if (Z.auswahl === null || Z.brett[i]) return;
+    var springt = imBrett(Z.brett, me) === 3;
+    if (!springt && NACHBARN[Z.auswahl].indexOf(i) < 0) {
+      Z.hinweis = "Du darfst nur entlang einer Linie zum Nachbarpunkt ziehen.";
+      Z.hinweisArt = "schlecht";
+      zeichneSpiel();
+      return;
+    }
+    var von = Z.auswahl;
+    Z.auswahl = null;
+    sende("ziehen", { von: von, nach: i });
+    return;
+  }
+
+  if (Z.modus === "bot" && Z.amZug === "blue") return;
+
+  if (Z.muehleOffen) {
+    if (!darfSchlagenIn(Z.brett, i, Z.amZug)) {
+      Z.hinweis = "Dieser Stein ist geschützt. Wähle einen anderen.";
+      Z.hinweisArt = "schlecht";
+      zeichneSpiel();
+      return;
+    }
+    schlagen(i);
+    return;
+  }
+  if (Z.phase === "setzen") {
+    if (Z.brett[i]) return;
+    setzen(i);
+    return;
+  }
+  if (Z.brett[i] === Z.amZug) {
+    Z.auswahl = Z.auswahl === i ? null : i;
+    Z.hinweis = Z.auswahl === null
+      ? "Wähle einen eigenen Stein."
+      : "Wähle jetzt einen freien Nachbarpunkt.";
+    Z.hinweisArt = "";
+    zeichneSpiel();
+    return;
+  }
+  if (Z.auswahl === null || Z.brett[i]) return;
+  var fliegt = imBrett(Z.brett, Z.amZug) === 3;
+  if (!fliegt && NACHBARN[Z.auswahl].indexOf(i) < 0) {
+    Z.hinweis = "Du darfst nur entlang einer Linie zum Nachbarpunkt ziehen.";
+    Z.hinweisArt = "schlecht";
+    zeichneSpiel();
+    return;
+  }
+  ziehen(Z.auswahl, i);
+}
+
+/* ============================================================
+   Blatt (Pause, Ende)
+   ============================================================ */
+var blattArt = "";
+function blattAuf(art, titel, text, haupt, zweit) {
+  blattArt = art;
+  $("blattTitel").textContent = titel;
+  $("blattText").textContent = text;
+  $("blattHaupt").textContent = haupt;
+  $("blattZweit").hidden = !zweit;
+  $("blattZweit").textContent = zweit || "";
+  $("blatt").hidden = false;
+}
+function blattZu() {
+  blattArt = "";
+  $("blatt").hidden = true;
+}
+function zeigePause() {
+  blattAuf("pause", "Pause", "Das Brett ist gesperrt – der Computer wartet, bis es weitergeht.", "Weiterspielen", Z.online ? "" : "Zum Start");
+}
+
+/* ============================================================
+   Schnittstelle 2.0
+   ============================================================ */
+function whenReady() {
+  if (bereit) return Promise.resolve({ ok: true, version: API_VERSION });
+  return new Promise(function (res) {
+    var t = window.setInterval(function () {
+      if (bereit) { window.clearInterval(t); res({ ok: true, version: API_VERSION }); }
+    }, 30);
+  });
+}
+
+function stilSetzen(s) {
+  if (!stilOk(s)) s = "normal";
+  Z.stil = s;
+  document.documentElement.setAttribute("data-stil", s);
+  try { localStorage.setItem("muehle-stil", s); } catch (e) { /* privat */ }
+  zeichne();
+}
+
+function apiStart(d) {
+  if (!bereit) return fehler("spiel-nicht-bereit");
+  if (d === undefined || d === null) d = {};
+  if (typeof d !== "object" || Array.isArray(d)) return fehler("konfiguration-muss-objekt-sein");
+  var erlaubt = ["stil", "modus", "stufe", "online"];
+  var schluessel = Object.keys(d);
+  for (var i = 0; i < schluessel.length; i++) {
+    if (erlaubt.indexOf(schluessel[i]) < 0) return fehler("unbekanntes-feld", { feld: schluessel[i] });
+  }
+  if (schluessel.indexOf("stil") >= 0 && typeof d.stil !== "string") return fehler("stil-muss-text-sein");
+  if (schluessel.indexOf("modus") >= 0 && typeof d.modus !== "string") return fehler("modus-muss-text-sein");
+  if (schluessel.indexOf("stufe") >= 0 && typeof d.stufe !== "string") return fehler("stufe-muss-text-sein");
+
+  if (schluessel.indexOf("stil") >= 0) {
+    Z.stilWahl = false;
+    Z.stil = stilOk(d.stil) ? d.stil : "normal";
+    document.documentElement.setAttribute("data-stil", Z.stil);
+  }
+
+  if (schluessel.indexOf("online") >= 0) {
+    if (typeof d.online !== "object" || d.online === null || Array.isArray(d.online)) return fehler("online-muss-objekt-sein");
+    var o = d.online;
+    var neueMarke = typeof o.marke === "string" ? o.marke : "";
+    var wechsel = neueMarke !== (Z.onlineSpiel && Z.onlineSpiel.id) || !Z.online;
+    Z.online = true;
+    Z.onlineId = typeof o.id === "string" ? o.id : Z.onlineId;
+    Z.onlineName = typeof o.name === "string" ? o.name : Z.onlineName;
+    loescheBot();
+    Z.pausiert = false;
+    if (wechsel) {
+      Z.onlineSpiel = null;
+      Z.brett = new Array(24).fill(null);
+      Z.laeuft = false;
+      Z.beendet = false;
+      Z.endeGemeldet = false;
+      Z.auswahl = null;
+      Z.letzter = null;
+      blattZu();
+    }
+    Z.startbildschirm = false;
+    zeichne();
+    return { ok: true, online: true, id: Z.onlineId, stil: Z.stil };
+  }
+
+  if (schluessel.length === 1 && schluessel[0] === "stil") {
+    zeichne();
+    return { ok: true, stil: Z.stil, stilWahl: Z.stilWahl };
+  }
+  if (Z.online) return { ok: true, online: true, stil: Z.stil };
+
+  if (schluessel.indexOf("modus") >= 0 && d.modus !== "bot" && d.modus !== "lokal") return fehler("unbekannter-modus");
+  if (schluessel.indexOf("stufe") >= 0 && STUFEN.indexOf(d.stufe) < 0) return fehler("unbekannte-stufe");
+  if (Z.laeuft && !Z.startbildschirm && !Z.beendet) return fehler("spiel-laeuft");
+  if (schluessel.indexOf("modus") >= 0) Z.modus = d.modus;
+  if (schluessel.indexOf("stufe") >= 0) Z.stufe = d.stufe;
+  speichern();
+  neuePartie();
+  return { ok: true, modus: Z.modus, stufe: Z.stufe, stil: Z.stil, levelAnzahl: 1 };
+}
+
+function apiEinstellungen() {
+  return kopie({
+    modi: ["bot", "lokal"], modus: Z.online ? "online" : Z.modus,
+    stufen: STUFEN.slice(), stufe: Z.stufe,
+    stile: STILE.slice(), stil: Z.stil, stilWahl: Z.stilWahl,
+    online: Z.online, levelAnzahl: 1
+  });
+}
+
+function apiZustand() {
+  return kopie({
+    laeuft: Z.laeuft && !Z.pausiert,
+    pausiert: Z.pausiert,
+    tick: Z.tick,
+    richtung: { x: 0, y: 0 },
+    level: 1, levelAnzahl: 1,
+    punkte: imBrett(Z.brett, Z.online ? (ichFarbe() || "red") : "red"),
+    extras: [],
+    startbildschirm: Z.startbildschirm,
+    modus: Z.online ? "online" : Z.modus,
+    online: Z.online,
+    stufe: Z.stufe, stil: Z.stil, stilWahl: Z.stilWahl,
+    brett: Z.brett.slice(),
+    amZug: Z.amZug,
+    phase: Z.phase,
+    gesetzt: { red: Z.gesetzt.red, blue: Z.gesetzt.blue },
+    muehleOffen: Z.muehleOffen,
+    auswahl: Z.auswahl,
+    beendet: Z.beendet,
+    gewinner: Z.gewinner,
+    botDenkt: Z.botDenkt,
+    gesendet: Z.gesendet,
+    sieger: Z.gewinner || ""
+  });
+}
+
+function apiPause() {
+  if (!bereit) return fehler("spiel-nicht-bereit");
+  if (Z.startbildschirm || !Z.laeuft) return fehler("spiel-laeuft-nicht");
+  if (Z.pausiert) return { ok: true, pausiert: true };
+  Z.pausiert = true;
+  loescheBot();
+  ereignis("muehle:pausiert", { tick: Z.tick });
+  zeigePause();
+  zeichne();
+  return { ok: true, pausiert: true };
+}
+
+function apiResume() {
+  if (!bereit) return fehler("spiel-nicht-bereit");
+  if (Z.startbildschirm || !Z.laeuft) return fehler("spiel-laeuft-nicht");
+  if (!Z.pausiert) return { ok: true, pausiert: false };
+  Z.pausiert = false;
+  blattZu();
+  ereignis("muehle:weiter", { tick: Z.tick });
+  zeichne();
+  botPruefen();
+  return { ok: true, pausiert: false };
+}
+
+function apiStop() {
+  if (!bereit) return fehler("spiel-nicht-bereit");
+  if (Z.online) return { ok: true, ignoriert: true };
+  loescheBot();
+  Z.laeuft = false;
+  Z.pausiert = false;
+  Z.startbildschirm = true;
+  Z.beendet = false;
+  Z.auswahl = null;
+  Z.muehleOffen = false;
+  Z.letzter = null;
+  Z.hinweis = "";
+  Z.hinweisArt = "";
+  blattZu();
+  zeichne();
+  return { ok: true };
+}
+
+function apiAktion(name, daten) {
+  if (!bereit) return fehler("spiel-nicht-bereit");
+  if (typeof name !== "string") return fehler("unbekannte-aktion");
+  var d = daten === undefined || daten === null ? {} : daten;
+  if (typeof d !== "object" || Array.isArray(d)) return fehler("daten-muessen-objekt-sein");
+
+  if (name === "pause") return apiPause();
+  if (name === "weiter" || name === "fortsetzen") return apiResume();
+  if (name === "start") return apiStart({});
+  if (name === "neu") {
+    if (Z.online) {
+      if (!Z.beendet) return fehler("aktion-nicht-erlaubt");
+      sende("neu", {});
+      return { ok: true, gesendet: true };
+    }
+    neuePartie();
+    return { ok: true };
+  }
+  if (name === "stand") {
+    if (!Z.online) return fehler("aktion-nicht-erlaubt");
+    if (!d.spiel && d.spiel !== null && !d.game && d.game !== null) return fehler("daten-muessen-objekt-sein");
+    return onlineStand(d);
+  }
+  if (name === "regeln") { zeigeRegeln(); return { ok: true }; }
+  if (name === "stil") {
+    if (typeof d.stil !== "string") return fehler("daten-muessen-objekt-sein");
+    Z.stilWahl = false;
+    Z.stil = stilOk(d.stil) ? d.stil : "normal";
+    document.documentElement.setAttribute("data-stil", Z.stil);
+    zeichne();
+    return { ok: true, stil: Z.stil };
+  }
+  if (name === "setzen") {
+    if (!Z.online && Z.modus === "bot" && Z.amZug === "blue") return fehler("aktion-nicht-erlaubt");
+    if (Z.online) { sende("setzen", { index: Number(d.index) }); return { ok: true, gesendet: true }; }
+    return setzen(Number(d.index));
+  }
+  if (name === "schlagen") {
+    if (Z.online) { sende("schlagen", { index: Number(d.index) }); return { ok: true, gesendet: true }; }
+    return schlagen(Number(d.index));
+  }
+  if (name === "ziehen") {
+    if (Z.online) { sende("ziehen", { von: Number(d.von), nach: Number(d.nach) }); return { ok: true, gesendet: true }; }
+    return ziehen(Number(d.von), Number(d.nach));
+  }
+  return fehler("unbekannte-aktion");
+}
+
+var Muehle = {
+  version: API_VERSION,
+  get bereit() { return bereit; },
+  whenReady: whenReady,
+  start: apiStart,
+  einstellungen: apiEinstellungen,
+  zustand: apiZustand,
+  startbildschirm: apiStop,
+  stop: apiStop,
+  pause: apiPause,
+  resume: apiResume,
+  aktion: apiAktion
+};
+Object.freeze(Muehle);
+window.Muehle = Muehle;
+
+/* ============================================================
+   Bedienung
+   ============================================================ */
+function speichern() {
+  try {
+    localStorage.setItem("muehle-modus", Z.modus);
+    localStorage.setItem("muehle-stufe", Z.stufe);
+  } catch (e) { /* privat */ }
+}
+
+function zeigeRegeln() {
+  var d = document.querySelector("details.regeln");
+  var knopf = document.querySelector(".so-mehr");
+  if (knopf) knopf.click();
+  else if (d) d.open = !d.open;
+}
+
+function binde() {
+  $("segModus").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-modus]");
+    if (!b) return;
+    Z.modus = b.getAttribute("data-modus");
+    speichern();
+    zeichne();
+  });
+  $("segStufe").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-stufe]");
+    if (!b) return;
+    Z.stufe = b.getAttribute("data-stufe");
+    speichern();
+    zeichne();
+  });
+  $("segStil").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-stil]");
+    if (!b) return;
+    stilSetzen(b.getAttribute("data-stil"));
+  });
+  $("btnLos").addEventListener("click", function () {
+    if (Z.online) return;
+    speichern();
+    neuePartie();
+  });
+  $("btnNeuSpiel").addEventListener("click", function () {
+    apiAktion("neu", {});
+  });
+  $("btnZumStart").addEventListener("click", function () { apiStop(); });
+  $("btnPause").addEventListener("click", function () {
+    if (Z.pausiert) apiResume(); else apiPause();
+  });
+  $("blattHaupt").addEventListener("click", function () {
+    if (blattArt === "pause") apiResume();
+    else if (blattArt === "ende") apiAktion("neu", {});
+  });
+  $("blattZweit").addEventListener("click", function () { apiStop(); });
+
+  $("brett").addEventListener("click", function (e) {
+    var g = e.target.closest ? e.target.closest("g.punkt") : null;
+    if (!g) return;
+    punktKlick(Number(g.getAttribute("data-i")));
+  });
+  $("brett").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var g = e.target.closest ? e.target.closest("g.punkt") : null;
+    if (!g) return;
+    e.preventDefault();
+    punktKlick(Number(g.getAttribute("data-i")));
+  });
+
+  document.addEventListener("keydown", function (e) {
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    if (e.key === "Escape" && Z.pausiert) { apiResume(); return; }
+    if (e.key === "p" || e.key === "P") {
+      if (Z.startbildschirm) return;
+      if (Z.pausiert) apiResume(); else apiPause();
+    }
+  });
+
+  if (window.TGSpiel && TGSpiel.vollbild && TGSpiel.vollbild.knopf) {
+    TGSpiel.vollbild.knopf($("btnVollbild"), { textAn: "Vollbild aus", textAus: "Vollbild" });
+    TGSpiel.vollbild.beiWechsel(function () { passeBrett(); });
+  }
+
+  window.addEventListener("resize", passeBrett);
+  window.addEventListener("orientationchange", function () { setTimeout(passeBrett, 120); });
+  if (window.ResizeObserver) {
+    try { new ResizeObserver(passeBrett).observe($("buehne")); } catch (e) { /* alt */ }
+  }
+}
+
+function passeBrett() {
+  var huelle = $("buehne"), rahmen = $("brettRahmen");
+  if (!huelle || !rahmen || Z.startbildschirm) return;
+  var r = huelle.getBoundingClientRect();
+  var kante = Math.max(220, Math.min(r.width, r.height) - 10);
+  rahmen.style.width = kante + "px";
+  rahmen.style.height = kante + "px";
+}
+
+/* ---------- Start ---------- */
+(function init() {
+  try {
+    var m = localStorage.getItem("muehle-modus");
+    if (m === "bot" || m === "lokal") Z.modus = m;
+    var s = localStorage.getItem("muehle-stufe");
+    if (STUFEN.indexOf(s) >= 0) Z.stufe = s;
+  } catch (e) { /* privat */ }
+  var eigener = null;
+  try { eigener = localStorage.getItem("muehle-stil"); } catch (e) { /* privat */ }
+  if (stilOk(eigener)) Z.stil = eigener;
+  else if (window.TGStil && typeof TGStil.lokal === "function") {
+    var vonAussen = TGStil.lokal({ klassisch: "normal", maedchen: "maedchen", buben: "buben" });
+    if (stilOk(vonAussen)) Z.stil = vonAussen;
+  }
+  document.documentElement.setAttribute("data-stil", Z.stil);
+
+  binde();
+  if (window.TGStil && typeof TGStil.beiWechsel === "function") {
+    TGStil.beiWechsel(function () {
+      if (!Z.stilWahl) return;
+      var s = TGStil.lokal({ klassisch: "normal", maedchen: "maedchen", buben: "buben" });
+      if (!stilOk(s)) return;
+      Z.stil = s;
+      document.documentElement.setAttribute("data-stil", s);
+      zeichne();
+    });
+  }
+
+  /* Ein evtl. vorhandener Stil aus dem Rahmen gewinnt. */
+  Z.startbildschirm = true;
+  zeichne();
+  bereit = true;
+  window.setTimeout(passeBrett, 30);
+  ereignis("muehle:bereit", { version: API_VERSION });
+})();
+</script>
 </body>
 </html>
