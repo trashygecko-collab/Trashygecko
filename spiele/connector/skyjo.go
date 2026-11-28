@@ -727,6 +727,14 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 		if ziel == 0 {
 			ziel = input.Max
 		}
+		// Ein normales „Start“ darf keinen fehlenden Gast still durch einen
+		// Bot ersetzen: Der Gast käme sonst zu spät und sähe keine Karten.
+		// „Start mit Bots“ meldet ausdrücklich vier Plätze.
+		if len(g.Spieler) < 2 && ziel < 4 {
+			mu.Unlock()
+			http.Error(w, "Skyjo braucht mindestens zwei Spieler am Tisch.", http.StatusConflict)
+			return
+		}
 		if ziel < len(g.Spieler) {
 			ziel = len(g.Spieler)
 		}

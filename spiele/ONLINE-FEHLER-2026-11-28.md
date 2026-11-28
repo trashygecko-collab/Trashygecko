@@ -89,6 +89,11 @@ stillschweigend Platz 0.
 - `connector.html`: „Start“ verlangt mindestens zwei Tischplätze und erklärt
   sonst, dass der Gast zuerst „Mitspielen“ wählen muss; „Start mit Bots“ bleibt
   der ausdrückliche Solo-Weg.
+- `skyjo.go`: Auch der Server weist ein Start mit nur einem echten Sitz und
+  weniger als vier angeforderten Plätzen mit 409 ab; ein alter Client kann den
+  Bot damit nicht mehr unbemerkt einsetzen. Gemessen: allein `409 „Skyjo
+  braucht mindestens zwei Spieler am Tisch.“`, nach Beitritt `200`, **2 Sitze
+  mit je 12 Karten**.
 - `skyjo.html`: Ohne eigenen Platz keine Karten von Platz 0; klare Meldung
   „Du sitzt nicht an diesem Tisch“.
 - `connector.html` (Status): aktive Skyjo-Partie ohne eigenen Platz bietet keinen
