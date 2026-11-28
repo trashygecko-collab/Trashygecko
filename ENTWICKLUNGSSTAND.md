@@ -5,6 +5,73 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 28.11.2026 · Doodle Jump: Bots, Online-Rennen und Touch-Tasten
+
+**Auftrag:** Doodle Jump prüfen, reparieren und vollständig auf Schnittstelle 2.0
+bringen – eigenständiger Start, drei Stile, Bot-Rennen, Online über den
+Connector, gute Bedienung an PC/Tablet/Handy, danach angleichen und
+veröffentlichen.
+
+**Befund:** Die Reparatur vom 27.11.2026 war vorhanden und vollständig
+(`spiele/doodlejump/doodlejump.html`, 1783 Zeilen, API 2.0, drei Welten,
+Startseite). Es fehlten aber Bot-Spiele, Online-Betrieb, Touch-Tasten und der
+Eintrag in der Spieleverwaltung – online war Doodle Jump nur ein Name in
+`SPIEL_API_NAMEN`, ohne Tisch, Server oder Brücke.
+
+**Spiel (jetzt 2063 Zeilen):**
+- **Modi:** Einzelspieler und „Gegen Bots“ auf der Startseite; Online wird nur
+  vom Connector gesetzt. Bot-Zahl 1–3, Stufe Leicht/Normal/Schwer, Wahl und
+  Marke („3 Bots · Schwer“) stehen im Startbildschirm.
+- **Bots:** eigene Läufer mit Tempo und Endhöhe je Stufe (Leicht 5,5–8 m/s,
+  Ziel 50–130 m; Normal 9–12,5 m/s, 140–300 m; Schwer 13–17 m/s, 300–520 m).
+  Sie klettern sichtbar in der Leiste über dem Feld; das Rennen endet mit dem
+  eigenen Sturz, Sieger ist die größte Höhe.
+- **Online:** `doodle.go` hält je Springer Höhe, Punkte und „fertig“, sortiert
+  nach Platz und liefert den Stand über `GET /api/doodlejump`. Das Spiel meldet
+  `doodlejump:hoehe` (alle 600 ms) und `doodlejump:ende`; der Connector schiebt
+  den Stand über `DoodleJump.stand(game)` hinein. Nach einem Neuladen zählt das
+  Spiel von der gemeldeten Höhe weiter (`startHoehe`). Aktionen: `create`,
+  `join`, `ready`, `start`, `hoehe`, `ende`, `reset`; nur der Gastgeber startet
+  und schließt.
+- **Touch:** zwei Tasten ◀ ▶ unten im Feld, nur bei `pointer: coarse`
+  eingeblendet (am PC `display:none`).
+- **Stil:** Connector-Stil hat Vorrang (`start({online, stil})`), die Kachel
+  verschwindet dann (`stilBlock.hidden`), Direktstart behält die eigene Wahl.
+
+**Geprüft (Chromium, echter lokaler Server, 1280×800 und 390×844):**
+- Startseite: 2 Modusknöpfe, Bot-Block erst nach „Gegen Bots“, Marke
+  „3 Bots · Schwer“, Mädchen-Vorschau Helligkeit 220, Feld 221; Buben 25.
+- Bot-Rennen: nach 7 s eigene Höhe 19 m, Bots 86/89/91 m, Leiste sichtbar,
+  keine Konsolenfehler. Ohne Eingabe keine Seitenbewegung (x 200 → 200,
+  Drift 0 px). Pause/Weiter über P je `pause`/`laeuft`.
+- Rennende (Bot, Schwer): Ereignis `{grund:"verloren",punkte:14,hoehe:14,
+  modus:"bot",tick:174}`, Text „Mika gewinnt mit 28 m – du kamst auf 14 m.“,
+  Bots danach 28/24/23 m; „Nochmal“ startet mit Tick 26, Bots 3/3/4 m,
+  `navigation` bleibt 1.
+- Online (echter Connector, Raum TG-HALLE): zwei Fenster, Tisch, Start;
+  nach 2,5 s 27 m und 35 m, Leiste „ONLINE-RENNEN … Du 27 m“; Serverstand
+  sortiert (35 m Platz 1, 27 m Platz 2), Ende „Namenloser 2 gewinnt …“.
+- **Wiederverbindung:** mitten im Rennen (47 m) neu geladen → Phase `laeuft`,
+  `startHoehe 47`, nach 2,5 s 66 m, Gegner in der Leiste, Server sah beide
+  Höhen; keine Fehlermeldung.
+- Connector: Eintrag `doodlejump` (2–6, `tisch`), Frame mit `data-stil="buben"`,
+  `stilWahl:false`, `stilBlock.hidden:true`, Modus `online`, Startseite sichtbar.
+- Handy 390×844: Tasten `flex`, Rechts-Taste bewegt den Springer (x 200 → 54
+  über den Rand, also umlaufend), kein Querscrollen, Seite 844 = Fenster.
+- `go vet ./...` 0; neuer `TestDoodleRennenUeberDieRoute` grün (create, join,
+  Start nur Gastgeber, Höhen monotonic, 999999 → 400, Rangliste, Ende mit
+  Sieger, Sitz entfernen, reset nur Gastgeber). Die zwei bekannten
+  Gesamtpaket-Fehler bleiben (`TestRegisterDecktAlleSpieleAb` 61 statt 71,
+  `TestSpieleverwaltungPasstZuGo` pig).
+- **Nicht geprüft:** ein langer menschlicher Hochlauf, echtes Handy, und das
+  Ende einer Online-Runde durch zwei echte Spieler (im Test wurde der
+  Endstand über die gemeldeten Höhen ausgelöst).
+
+**Dateien:** `spiele/doodlejump/doodlejump.html`, `spiele/connector/doodle.go`,
+`angebot.go`, `types.go`, `server.go`, `leave.go`, `connector.html` (Brücke),
+`spiele/multiplayer-register.js`, `connector-online` gespiegelt.
+`doodle_test.go` bleibt lokal (`*_test.go` ist ignoriert).
+
 ## 28.11.2026 · Skyo: echtes Mehrspieler-Spiel nach Standard 2.0
 
 **Auftrag:** Skyo von zwei Plätzen auf 2–8 Spieler erweitern (Menschen und Bots

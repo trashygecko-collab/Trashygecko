@@ -819,6 +819,25 @@ bei seinem eigenen Umbau.
 - **Ohne Connector:** Direktstart läuft vollständig, keine `/api/`-Aufrufe,
   kein `room`/`id` aus der Adresse.
 
+### Doodle Jump (28.11.2026)
+
+- **Stand:** `spiele/doodlejump/doodlejump.html` ist eigenständig und
+  vollständig auf **2.0.0**; ein Global `DoodleJump` mit `start`,
+  `einstellungen`, `zustand`, `startbildschirm`, `pause`, `resume`, `stand`,
+  `aktion`, Ereignisse `doodlejump:bereit|ende|pausiert|weiter`.
+- **Modi:** Einzelspieler, „Gegen Bots“ (1–3 Bots, Leicht/Normal/Schwer) und
+  Online. Online setzt nur der Connector; der Direktstart bietet Einzelspieler
+  und Bots an.
+- **Bots:** eigene Läufer mit Tempo und Endhöhe je Stufe, sichtbar in einer
+  Leiste; das Rennen endet mit dem eigenen Sturz, die größte Höhe gewinnt.
+- **Online:** Der Connector hält je Springer Höhe/Punkte/fertig (`doodle.go`)
+  und schiebt den Stand über `stand(game)` hinein; das Spiel meldet
+  `doodlejump:hoehe` (600 ms) und `doodlejump:ende`. Physik, Plattformen,
+  Bots und Stile bleiben im Spiel. Nach einem Neuladen zählt es von der
+  gemeldeten Höhe weiter (`startHoehe`).
+- **Ohne Connector:** Direktstart vollständig, keine `/api/`-Aufrufe, kein
+  `room`/`id` aus der Adresse.
+
 ## 12. Prüfliste für ein neues Spiel
 
 1. Ohne Konnektor geöffnet: Startbildschirm, Start, Pause, Neustart, Ende.
