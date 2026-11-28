@@ -5609,7 +5609,95 @@ neu geschrieben (rund 1.800 Zeilen), der Server blieb im Aufbau gleich.
 **Nicht geprüft:** eine Online-Partie mit zwei echten Spielern (nur gegen
 den Server-Bot) und ein physisches Handy.
 
-**Als Nächstes:** `spiele/brettspiele/dame/dame.html` – noch ohne
+**Als Nächstes:** `spiele/brettspiele/schach/schach.html` – noch ohne
+2.0-Brücke und Startbildschirm.
+
+## 28.11.2026 · Dame: Startseite, drei Brettwelten und Schnittstelle 2.0
+
+**Gewählt:** `spiele/brettspiele/dame/dame.html` – das nächste noch nicht
+vollständig migrierte Spiel (Mahjong bleibt ausgelassen). Die Seite wurde
+vollständig neu geschrieben (rund 1.450 Zeilen), der Go-Server behielt seine
+Aktionen. Vorher gesichert:
+`sicherung/2026-11-28-dame/dame.html` (29.629 B, md5
+`49441b1c9647907016c4376db7be1ae4`, beide Ablagen).
+
+**Was neu ist**
+- **Startbildschirm** mit Modus (gegen den Computer / zwei am Gerät), drei
+  Bot-Stufen (Leicht, Normal, Schwer), Stilwahl **vor** dem Start und einem
+  großen Startknopf; darunter nur eine Zeile „So geht's“ und das Regelblatt.
+- **Drei echte Brettwelten:** *Normal* grüner Filz mit Gold und Kupfer,
+  *Mädchen* rosa/lila Felder mit Herzfiguren und Perlenschmuck, *Buben*
+  schwarze Stahlplatte mit blutroten Figuren und Gefahrenkante. Figuren,
+  Feldfarben, Rahmen und Knöpfe unterscheiden sich, nicht nur der Hintergrund.
+- **Drei Bots mit Dame-Wissen:** Leicht spielt mit 40 % Zufall und Tiefe 1,
+  Normal rechnet Tiefe 2, Schwer Tiefe 4 mit Zeitfrist. Alle nutzen dieselben
+  Regeln wie der Mensch (Schlagen, Ketten, Dame, Umwandlung).
+- **Lokales Zweierspiel** an einem Gerät und **Online über Connector 2.0**.
+  `window.Dame` ist Version **2.0.0**, eingefroren, mit `whenReady`,
+  `start/einstellungen/zustand/startbildschirm/stop/pause/resume/aktion`,
+  Ereignissen `dame:bereit|ende|pausiert|weiter|zug|neu` und
+  `aktion("stand",{spiel})` für den Connector. Die Seite ruft kein `/api/`
+  auf und liest `room`/`id` nicht aus der Adresse.
+
+**Behobene Fehler**
+- Alle Figuren sahen gleich aus: das Spiel schrieb die Klasse `figur blue`,
+  das CSS erwartet `figur blau`; jetzt sauber auf `rot`/`blau` abgebildet.
+- Das Ende-Blatt zeigte „Pause“ und leeren Text, weil `blattAuf` ohne
+  `titel/text` aufgerufen wurde; die Parameter sind ergänzt.
+- Die Startseite überlappte bei 320 px (Grid-Zeilen schrumpften auf 79 px);
+  `grid-auto-rows:max-content` und das Ausblenden der Beschreibung unter
+  380 px beheben das.
+- Ein laufender Online-Zug wurde vom Sekundenstand überschrieben, wenn nur
+  die Auswahl gleich blieb; der Stand vergleicht jetzt Brett und Zugrecht und
+  lässt die Auswahl stehen.
+- **Server-Kettenprüfung:** `validateDameBoard` prüfte nur Einzelsprünge und
+  hätte den vollständigen Kettenzug des Clients abgelehnt. `dame.go` erzeugt
+  jetzt per DFS alle legalen Züge (Schritte, Sprünge, Ketten, Rückwärtsschlag,
+  Dame, Umwandlung beendet die Kette) und vergleicht das Ergebnisbrett.
+  Regressionstests lokal (`dame_kette_test.go`): Doppelschlag gültig, halber
+  Kettenzug und erfundener Schlag ungültig, Rückwärtsschlag, einfacher Zug und
+  Umwandlung gültig.
+
+**Gemessen (Chromium, echter lokaler Server)**
+- **API:** `konfiguration-muss-objekt-sein`, `unbekanntes-feld` (mit
+  `feld:'foo'`), `unbekannte-stufe`, `unbekannter-modus`,
+  `spiel-laeuft-nicht`, `unbekannte-aktion`, `daten-muessen-objekt-sein`;
+  `pause/resume/stop` doppelt aufrufbar, 0 Konsolenfehler.
+- **Ganze lokale Partie:** 47 Züge, 3 Ketten, 14 Schlagzwang-Situationen,
+  Rot gewinnt 7:0; Neustart 12:12 mit `tick 0`.
+- **Regeln einzeln:** Schlagzwang blockiert den falschen Stein
+  (`auswahl null`, Hinweis „Schlagzwang! …“), Rückwärtsschlag erlaubt,
+  Kette setzt `kette` und wechselt erst nach dem letzten Sprung, Dame fliegt
+  und schlägt über Distanz, Umwandlung macht Dame und beendet den Zug.
+- **Bot-Stufen:** je gestartet, ein roter Zug gespielt, Blau antwortet in
+  allen drei Stufen, `tick` 1 → 2, keine Fehler; Pause hält den Bot an,
+  `resume` gibt ihn frei, `dame:pausiert/weiter` feuern mit `tick`, `stop()`
+  zeigt die Startseite.
+- **Drei Stile** bei 1280, 390 und 320 px gestartet; Figuren-, Feld- und
+  Rahmenfarben unterscheiden sich, 0 Konsolenfehler.
+- **Maße:** 1280×800 Brett **594 px** (Seite 1280×800); 390×844 Brett
+  **370 px** (Seite 390×844); 320×568 Brett **300 px**; Startseite passt bei
+  320 (Ende 556/568), 360 und 390 px.
+- **Online mit zwei echten Clients (frischer Connector, Port 8904):** Kachel
+  „Dame“ → „Online spielen“, zweiter Rahmen „Mitspielen“, beide Bretter
+  `online:true`, 12:12, Rot zieht 40→33, Server `current:"blue"`, beide
+  Rahmen zeigen Blau am Zug; Blau antwortet 17→24, Server und beide Rahmen
+  wieder Rot; 0 Konsolenfehler, 0 Seitenfehler.
+- **Go:** `go vet ./...` sauber, `go test -run Dame` grün in
+  `spiele/connector` und `spiele/connector-online`; beide Connector-Binaries
+  neu gebaut.
+
+**Veröffentlichung**
+- Beide Ablagen byte-gleich für `dame.html`, beide `connector.html`,
+  `dame.go` und `main.go`; Doku in `ENTWICKLUNGSSTAND.md` und
+  `SPIELE-SCHNITTSTELLE.md`. Commit und Push auf `main`; GitHub Pages und
+  Render liefern die neue Seite (Version 2.0.0, Startseite und Partie
+  geprüft).
+
+**Nicht geprüft:** eine Schlagkette in einer echten Online-Partie (die
+Serverprüfung ist per Go-Test abgedeckt), ein physisches Handy.
+
+**Als Nächstes:** `spiele/brettspiele/schach/schach.html` – noch ohne
 2.0-Brücke und Startbildschirm.
 
 ## 2026-11-28 – UNO: Karten-Layer und abgeschnittene Karten

@@ -2612,25 +2612,37 @@ async function refreshDame(players){
  }catch(e){
   return;
  }
-
  currentDameGame=game;
+ if(!game)return;
+ const meiner=game.redId===sessionID||game.blueId===sessionID;
+ const nameOf=f=>f==="red"?game.redName:game.blueName;
+ const steine=f=>{
+  let n=0;
+  (game.board||[]).forEach(zeile=>(zeile||[]).forEach(z=>{if(z&&z.color===f)n++;}));
+  return n;
+ };
+ const stand=game.redName+" "+steine("red")+" : "+steine("blue")+" "+game.blueName;
 
- if(game && game.status==="active"){
-  if(game.redId===sessionID || game.blueId===sessionID){
-   tttStatus("Dame läuft gegen "+(game.redId===sessionID?game.blueName:game.redName)+".", "dame");
-  }else{
-   tttStatus(game.redName+" spielt gerade Dame gegen "+game.blueName+".");
-  }
+ if(game.status==="active"){
+  tttStatus("Dame läuft – "+stand+" · "+nameOf(game.current)+" ist am Zug.","dame");
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("dame")));
   return;
  }
-
- if(game && game.status==="invited"){
-  if(game.redId===sessionID){
-   tttStatus("Einladung an "+game.blueName+" läuft …");
-  }else if(game.blueId===sessionID){
-   tttStatus(game.redName+" lädt dich ein.");
-  }
+ if(game.status==="finished"){
+  const sieger=game.winner==="red"||game.winner==="blue"?nameOf(game.winner)+" gewinnt":"Remis";
+  tttStatus("Dame beendet – "+stand+" · "+sieger+".","dame");
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("dame")));
   return;
+ }
+ if(game.status==="invited"){
+  tttStatus("Dame: "+game.redName+" lädt "+game.blueName+" ein.");
+  if(game.blueId===sessionID){
+   addStatusButton("Einladung annehmen", async()=>{
+    if(await gameApiAction("dame","accept")){
+     openGame(gamePath("dame"));
+    }
+   });
+  }
  }
 }
 
@@ -6452,7 +6464,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
@@ -7344,6 +7356,104 @@ function muehleTaktStoppen(){
  clearInterval(muehleTakt);
  muehleTakt=0;
 }
+/* --- Dame im Raum ---------------------------------------------------------
+   Wie bei Mühle: Der Connector kennt Raum, Kennung und Abfrage, das Spiel
+   Brett, Regeln und Figuren. Der Stand kommt mit aktion("stand") hinein;
+   das Spiel meldet seinen vollständigen Zug über dame:zug (Brett nach der
+   ganzen Schlagkette), eine neue Runde über dame:neu. Das Spiel ruft selbst
+   kein /api/ auf. */
+const DAME_TAKT=1000;
+let dameTakt=0, dameLaeuft=false;
+const dameGehoert=new WeakSet();
+
+function dameSpiel(){
+ const treffer=apiImRahmen();
+ if(!treffer||treffer.name!=="Dame")return null;
+ return treffer;
+}
+
+function dameZuhören(spiel){
+ if(!spiel||dameGehoert.has(spiel.fenster))return;
+ dameGehoert.add(spiel.fenster);
+ spiel.fenster.addEventListener("dame:zug",ev=>{
+  const d=ev&&ev.detail?ev.detail:{};
+  dameAktion("move",{board:d.brett});
+ });
+ spiel.fenster.addEventListener("dame:neu",()=>{ dameAktion("reset",{}); });
+}
+
+function dameSpielstand(game,hinweis){
+ const spiel=dameSpiel();
+ if(!spiel||!activeRoom||!sessionID)return false;
+ if(!game)return dameWarten();
+ const meiner=game.redId===sessionID||game.blueId===sessionID;
+ if(!meiner)return false;
+ try{
+  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:game.id||""}});
+ }catch(e){}
+ try{
+  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
+ }catch(e){ return false; }
+ return true;
+}
+
+function dameWarten(){
+ const spiel=dameSpiel();
+ if(!spiel)return false;
+ try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
+ return true;
+}
+
+async function dameAktion(aktion,daten){
+ if(dameLaeuft||!activeRoom||!sessionID)return;
+ dameLaeuft=true;
+ let text="";
+ try{
+  const r=await fetch("/api/dame?room="+encodeURIComponent(activeRoom)+"&action="+aktion,{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
+  });
+  if(!r.ok)text=(await r.text()).trim();
+ }catch(e){
+  text="Verbindung unterbrochen – der Zug wurde nicht gesendet.";
+ }
+ try{ await refreshDame(); }catch(e){}
+ dameSpielstand(currentDameGame,text);
+ dameLaeuft=false;
+}
+
+function dameRahmenOffen(){
+ const rahmen=document.getElementById("spielRahmen");
+ return !!rahmen && /dame\/dame\.html/.test(rahmen.getAttribute("src")||"");
+}
+
+function dameBrueckeAn(){
+ if(!activeRoom||!sessionID||!dameRahmenOffen())return false;
+ // API und Stand können später kommen als der Rahmen: Der Takt sieht
+ // jede Sekunde nach und verbindet sich, sobald die Spiel-API bereit ist.
+ dameTaktStarten();
+ return true;
+}
+
+function dameTaktStarten(){
+ if(dameTakt)return;
+ dameTakt=window.setInterval(()=>{
+  if(document.hidden||!dameRahmenOffen())return;
+  const spiel=dameSpiel();
+  if(!spiel)return;
+  dameZuhören(spiel);
+  refreshDame().then(()=>{
+   if(!dameLaeuft)dameSpielstand(currentDameGame,"");
+  }).catch(()=>{});
+ },DAME_TAKT);
+}
+
+function dameTaktStoppen(){
+ if(!dameTakt)return;
+ clearInterval(dameTakt);
+ dameTakt=0;
+}
+
 /* --- Schiffe versenken im Raum --------------------------------------------
    Wie beim Tic-Tac-Toe: Der Connector kennt Raum, Kennung und Abfrage, das
    Spiel Aufstellung, Treffer und Anzeige. Der Stand kommt mit aktion("stand")
@@ -7611,6 +7721,7 @@ function chicagoTaktStoppen(){
 // der Spieler hat sie selbst verlassen.
 function rahmenLeeren(){
  tttTaktStoppen();
+ dameTaktStoppen();
  schiffeTaktStoppen();
  chicagoTaktStoppen();
  pigTaktStoppen();
@@ -7691,7 +7802,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); });
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });

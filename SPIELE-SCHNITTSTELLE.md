@@ -838,6 +838,44 @@ bei seinem eigenen Umbau.
 - **Ohne Connector:** Direktstart vollständig, keine `/api/`-Aufrufe, kein
   `room`/`id` aus der Adresse.
 
+- **Dame nach dem Standard (28.11.2026):**
+  `spiele/brettspiele/dame/dame.html`, Schnittstelle **2.0.0**, eingefroren –
+  `version`, `bereit`, `whenReady()`, `start()`, `einstellungen()`,
+  `zustand()`, `startbildschirm()`, `stop()`, `pause()`, `resume()`,
+  `aktion(name, daten)`; Ereignisse `dame:bereit|ende|pausiert|weiter|zug|neu`.
+  Kein `/api/`-Aufruf, kein `room`/`id` aus der Adresse; einziger globaler
+  Name `window.Dame`.
+- **Dame-Aktionen:** `feld {i}` (0–63, Auswahl und Ziel über denselben Weg),
+  `stand {spiel,hinweis}` (nur Online), `start`, `pause`, `weiter`, `neu`,
+  `aufgeben`. Fehler nach 3.2; ein Feld außerhalb 0–63 oder eine Aktion im
+  falschen Zustand antwortet `aktion-nicht-erlaubt`, fremde Felder
+  `unbekanntes-feld`. `start({stil})` allein stellt nur die Ansicht um und
+  lässt den Startbildschirm stehen; `start({modus,stufe})` beginnt eine
+  Partie, `start({online:{id,name,marke}})` übernimmt den Connector-Stand.
+- **Regeln im Spiel:** 8×8, je 12 Steine, Rot beginnt unten, Männer ziehen
+  vorwärts, **schlagen in alle vier Diagonalen**, Schlagzwang und
+  Mehrfachschlag, Dame fliegt und schlägt über Distanz, Umwandlung beendet
+  den Zug, Remis nach 100 Halbzügen ohne Schlag. Der Server prüft den
+  vollständigen Kettenzug mit `validateDameBoard` (DFS über alle Sprünge,
+  Brettvergleich) und lehnt halbe oder erfundene Ketten ab.
+- **Drei Stile:** `normal` grün/gold, `maedchen` rosa/lila mit Herzen,
+  `buben` schwarz/rot mit Metall; Figuren, Felder, Rahmen und Knöpfe sind je
+  Stil verschieden. Direktstart zeigt die Stilwahl, im Connector-Rahmen hat
+  `start({stil})` Vorrang und die Kachel bleibt verborgen.
+- **Bots:** Leicht Tiefe 1 mit 40 % Zufall, Normal Tiefe 2, Schwer Tiefe 4
+  mit Zeitfrist; alle rechnen auf demselben Brett wie der Mensch.
+- **Online-Brücke:** beide `connector.html` byte-gleich, `Dame` in
+  `SPIEL_API_NAMEN`, `refreshDame` mit Status, Brettstand (Steine), „Zum
+  Spiel“ und „Einladung annehmen“; `dameSpiel/Spielstand/Warten/Aktion/
+  BrueckeAn/TaktStarten/Stoppen` im 1-s-Takt nur bei offenem Dame-Rahmen.
+  Das Spiel meldet `dame:zug {brett}` und `dame:neu`; der Connector antwortet
+  mit `start({stil,online:{id,name,marke}})` und `aktion("stand",{spiel})`.
+- **Geprüft (28.11.2026):** API-Fehler, vollständige lokale Partie (47 Züge,
+  3 Ketten, 14 Zwangslagen), Regeln einzeln, drei Bot-Stufen, Pause/Resume/
+  Stop, drei Stile, 320/390/1280 px, zwei echte Online-Clients (Züge in beide
+  Richtungen, Server und beide Rahmen synchron), `go vet` und
+  `go test -run Dame` grün.
+
 ## 12. Prüfliste für ein neues Spiel
 
 1. Ohne Konnektor geöffnet: Startbildschirm, Start, Pause, Neustart, Ende.

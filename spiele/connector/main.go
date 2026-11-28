@@ -130,6 +130,10 @@ func main() {
 	startRoomJanitor()
 
 	port = freePort()
+	// Für Tests und mehrere Instanzen lässt sich der Port fest vorgeben.
+	if p := strings.TrimSpace(os.Getenv("TG_CONNECTOR_PORT")); p != "" {
+		port = p
+	}
 	addr := "http://localhost:" + port + "/connector"
 	go func() {
 		time.Sleep(700 * time.Millisecond)

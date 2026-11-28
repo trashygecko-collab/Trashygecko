@@ -100,8 +100,9 @@ func absInt(v int) int {
 }
 
 // validateDameBoard prüft, ob next ein legaler Zug von color auf prev ist.
-// Das Brett bleibt damit die Wahrheit: ein Client kann keine Figuren
-// verschieben, hinzufügen oder sich selbst zum Sieger erklären.
+// Ein Zug darf ein einzelner Schritt oder eine ganze Schlagkette sein; die
+// Figuren und das Brett bleiben die Wahrheit, ein Client kann also nichts
+// erfinden. Die Regeln selbst (Schlagzwang, Ketten, Dame) liegen im Spiel.
 func validateDameBoard(prev, next [][]map[string]any, color string) error {
 	if len(prev) != 8 || len(next) != 8 {
 		return errors.New("ungültiges Brett")
@@ -117,100 +118,203 @@ func validateDameBoard(prev, next [][]map[string]any, color string) error {
 		}
 	}
 
-	type square struct{ r, c int }
-	var from, to *square
-	balance := 0 // eigene Figuren: prev minus next
-	oppPrev, oppNext := 0, 0
-
+	// Eigene Figuren bleiben vollständig, gegnerische dürfen nur verschwinden.
+	eigeneVor, eigeneNach := 0, 0
 	for r := 0; r < 8; r++ {
 		for c := 0; c < 8; c++ {
-			prevColor := dameColor(prev[r][c])
-			nextColor := dameColor(next[r][c])
-
-			if prevColor == color {
-				balance++
+			vor, nach := dameColor(prev[r][c]), dameColor(next[r][c])
+			if vor == color {
+				eigeneVor++
 			}
-			if nextColor == color {
-				balance--
+			if nach == color {
+				eigeneNach++
 			}
-			if prevColor != "" && prevColor != color {
-				oppPrev++
+			if vor != "" && next[r][c] != nil && nach == "" {
+				return errors.New("ungültiges Brett")
 			}
-			if nextColor != "" && nextColor != color {
-				oppNext++
-			}
-
-			if prevColor == color && nextColor == "" {
-				if from != nil {
-					return errors.New("nur eine Figur darf ziehen")
-				}
-				from = &square{r, c}
-			}
-			if prevColor == "" && nextColor == color {
-				if to != nil {
-					return errors.New("nur eine Figur darf ziehen")
-				}
-				to = &square{r, c}
-			}
-			// Figuren, die stehen bleiben, dürfen nicht verändert werden
-			// (auch eine Dame darf nicht wieder zur einfachen Figur werden).
-			if prevColor != "" && prevColor == nextColor {
-				if dameIsKing(prev[r][c]) != dameIsKing(next[r][c]) {
-					return errors.New("Figuren dürfen nicht verändert werden")
-				}
+			if vor != "" && vor == nach && dameIsKing(prev[r][c]) != dameIsKing(next[r][c]) {
+				return errors.New("Figuren dürfen nicht verändert werden")
 			}
 		}
 	}
-
-	if balance != 0 {
+	if eigeneVor != eigeneNach {
 		return errors.New("Figurenanzahl stimmt nicht")
 	}
-	if from == nil || to == nil {
-		return errors.New("kein Zug erkannt")
+	if dameZugPasst(prev, next, color) {
+		return nil
 	}
+	return errors.New("kein gültiger Zug")
+}
 
-	dr, dc := to.r-from.r, to.c-from.c
-	if dr == 0 || absInt(dr) != absInt(dc) {
-		return errors.New("Züge sind nur diagonal erlaubt")
+func dameKopie(board [][]map[string]any) [][]map[string]any {
+	kopie := make([][]map[string]any, 8)
+	for r := 0; r < 8; r++ {
+		kopie[r] = make([]map[string]any, 8)
+		for c := 0; c < 8; c++ {
+			if board[r][c] == nil {
+				continue
+			}
+			kopie[r][c] = map[string]any{
+				"color": board[r][c]["color"],
+				"king":  dameIsKing(board[r][c]),
+			}
+		}
 	}
-	distance := absInt(dr)
-	stepR, stepC := 1, 1
-	if dr < 0 {
-		stepR = -1
-	}
-	if dc < 0 {
-		stepC = -1
-	}
-	king := dameIsKing(prev[from.r][from.c])
+	return kopie
+}
 
-	captures := 0
-	for i := 1; i < distance; i++ {
-		r, c := from.r+stepR*i, from.c+stepC*i
-		cell := prev[r][c]
-		if cell == nil {
-			continue // nur eine Dame darf über leere Felder gleiten
+func dameBretterGleich(a, b [][]map[string]any) bool {
+	for r := 0; r < 8; r++ {
+		for c := 0; c < 8; c++ {
+			if dameColor(a[r][c]) != dameColor(b[r][c]) || dameIsKing(a[r][c]) != dameIsKing(b[r][c]) {
+				return false
+			}
 		}
-		if dameColor(cell) == color {
-			return errors.New("eigene Figur im Weg")
-		}
-		if next[r][c] != nil {
-			return errors.New("geschlagene Figur wurde nicht entfernt")
-		}
-		captures++
 	}
+	return true
+}
 
-	if captures != oppPrev-oppNext {
-		return errors.New("Schlagzug stimmt nicht")
+// dameSpruenge liefert alle Einzelsprünge der Figur: nachR, nachC, schlagR, schlagC.
+func dameSpruenge(board [][]map[string]any, r, c int) [][4]int {
+	out := [][4]int{}
+	p := board[r][c]
+	if p == nil {
+		return out
 	}
+	farbe := dameColor(p)
+	king := dameIsKing(p)
+	for _, d := range [][2]int{{1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
+		if king {
+			rr, cc := r+d[0], c+d[1]
+			for rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && board[rr][cc] == nil {
+				rr += d[0]
+				cc += d[1]
+			}
+			if rr < 0 || rr >= 8 || cc < 0 || cc >= 8 {
+				continue
+			}
+			if dameColor(board[rr][cc]) == farbe || dameColor(board[rr][cc]) == "" {
+				continue
+			}
+			lr, lc := rr+d[0], cc+d[1]
+			if lr >= 0 && lr < 8 && lc >= 0 && lc < 8 && board[lr][lc] == nil {
+				out = append(out, [4]int{lr, lc, rr, cc})
+			}
+			continue
+		}
+		mr, mc := r+d[0], c+d[1]
+		lr, lc := r+2*d[0], c+2*d[1]
+		if mr < 0 || mr >= 8 || mc < 0 || mc >= 8 || lr < 0 || lr >= 8 || lc < 0 || lc >= 8 {
+			continue
+		}
+		if dameColor(board[mr][mc]) != "" && dameColor(board[mr][mc]) != farbe && board[lr][lc] == nil {
+			out = append(out, [4]int{lr, lc, mr, mc})
+		}
+	}
+	return out
+}
+
+func dameSchritte(board [][]map[string]any, r, c int) [][2]int {
+	out := [][2]int{}
+	p := board[r][c]
+	if p == nil {
+		return out
+	}
+	farbe := dameColor(p)
+	king := dameIsKing(p)
+	rich := [][2]int{{1, 1}, {1, -1}, {-1, 1}, {-1, -1}}
 	if !king {
-		if distance > 2 {
-			return errors.New("diese Figur darf nicht so weit ziehen")
-		}
-		if distance == 2 && captures != 1 {
-			return errors.New("ungültiger Sprung")
+		if farbe == "red" {
+			rich = [][2]int{{-1, -1}, {-1, 1}}
+		} else {
+			rich = [][2]int{{1, -1}, {1, 1}}
 		}
 	}
-	return nil
+	for _, d := range rich {
+		rr, cc := r+d[0], c+d[1]
+		for rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && board[rr][cc] == nil {
+			out = append(out, [2]int{rr, cc})
+			if !king {
+				break
+			}
+			rr += d[0]
+			cc += d[1]
+		}
+	}
+	return out
+}
+
+func dameHatSchlagJa(board [][]map[string]any, farbe string) bool {
+	for r := 0; r < 8; r++ {
+		for c := 0; c < 8; c++ {
+			if dameColor(board[r][c]) == farbe && len(dameSpruenge(board, r, c)) > 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func dameKettePasst(board [][]map[string]any, r, c int, ziel [][]map[string]any) bool {
+	spruenge := dameSpruenge(board, r, c)
+	if len(spruenge) == 0 {
+		return dameBretterGleich(board, ziel)
+	}
+	p := board[r][c]
+	king := dameIsKing(p)
+	farbe := dameColor(p)
+	for _, s := range spruenge {
+		nb := dameKopie(board)
+		nb[r][c] = nil
+		nb[s[2]][s[3]] = nil
+		neu := map[string]any{"color": farbe, "king": king}
+		geworden := false
+		if !king && ((farbe == "red" && s[0] == 0) || (farbe == "blue" && s[0] == 7)) {
+			neu["king"] = true
+			geworden = true
+		}
+		nb[s[0]][s[1]] = neu
+		if geworden {
+			if dameBretterGleich(nb, ziel) {
+				return true
+			}
+			continue
+		}
+		if dameKettePasst(nb, s[0], s[1], ziel) {
+			return true
+		}
+	}
+	return false
+}
+
+func dameZugPasst(prev, next [][]map[string]any, farbe string) bool {
+	pflicht := dameHatSchlagJa(prev, farbe)
+	for r := 0; r < 8; r++ {
+		for c := 0; c < 8; c++ {
+			if dameColor(prev[r][c]) != farbe {
+				continue
+			}
+			if pflicht {
+				if len(dameSpruenge(prev, r, c)) > 0 && dameKettePasst(prev, r, c, next) {
+					return true
+				}
+				continue
+			}
+			for _, s := range dameSchritte(prev, r, c) {
+				nb := dameKopie(prev)
+				nb[r][c] = nil
+				king := dameIsKing(prev[r][c])
+				if !king && ((farbe == "red" && s[0] == 0) || (farbe == "blue" && s[0] == 7)) {
+					king = true
+				}
+				nb[s[0]][s[1]] = map[string]any{"color": farbe, "king": king}
+				if dameBretterGleich(nb, next) {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // dameHasAnyMove meldet, ob color überhaupt noch ziehen kann.
