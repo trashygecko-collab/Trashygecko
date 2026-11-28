@@ -5598,15 +5598,15 @@ neu geschrieben (rund 1.800 Zeilen), der Server blieb im Aufbau gleich.
 - Beide Ablagen byte-gleich für `muehle.html`, beide `connector.html`,
   `muehle.go` und `bot_muehle.go`; Commit `c7b647c`, Push auf `main`.
 - GitHub Pages liefert **67.751 B** (neue Seite), Version 2.0.0, Start und
-  Buben-Partie live geprüft, 0 Fehler. Render war zum Prüfzeitpunkt noch
-  auf dem alten Stand (23.352 B) und wird nach dem Deploy nachgeprüft.
+  Buben-Partie live geprüft, 0 Fehler. Render lieferte auch nach 15 Minuten
+  noch den alten Stand (23.352 B, `last-modified` 15:17 Uhr) – der Dienst
+  hat den Push nicht übernommen.
 - Das GitHub-Binary `trashygecko-connector.exe` ließ sich nicht ersetzen,
   weil dort ein laufender Connector die Datei sperrt (Render baut ohnehin
   aus dem Quelltext).
 
 **Nicht geprüft:** eine Online-Partie mit zwei echten Spielern (nur gegen
-den Server-Bot), ein physisches Handy, und die Render-Version nach dem
-Deploy (siehe oben).
+den Server-Bot) und ein physisches Handy.
 
 **Als Nächstes:** `spiele/brettspiele/dame/dame.html` – noch ohne
 2.0-Brücke und Startbildschirm.
