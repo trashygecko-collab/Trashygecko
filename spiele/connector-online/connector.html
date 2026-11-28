@@ -3743,6 +3743,7 @@ async function refreshMauMau(players){
    Raum, Transport und Wiederverbindung. */
 const UNO_TAKT = 1200;
 let unoTakt = 0;
+let unoAbrufNr = 0;                    // verwirft verspätete, ältere Antworten
 const unoGehoert = new WeakSet();
 
 function unoSpiel(){
@@ -3812,6 +3813,7 @@ async function unoBrueckeAn(){
 }
 
 async function refreshUno(players){
+ const abruf=++unoAbrufNr;
  let game=null;
  try{
   const response=await fetch("/api/uno?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
@@ -3820,6 +3822,9 @@ async function refreshUno(players){
  }catch(e){
   return;
  }
+ // Eine verspätete Antwort darf einen bereits nach dem Zug geholten
+ // Spielstand nicht wieder auf den alten Stand zurücksetzen.
+ if(abruf!==unoAbrufNr)return;
  currentUnoGame=game;
  if(!game){
   unoStandSchieben(null);

@@ -795,7 +795,9 @@ function handJetzt(){
 }
 function darfHandeln(){
  if(modus==="online"){
-  return !!onlineStand&&onlineStand.status==="active"&&onlineStand.phase==="playing"&&onlineStand.you===onlineStand.current&&!onlineStand.drawn;
+  // Nach dem Ziehen bleibt der Spieler am Zug: Passen muss sichtbar sein.
+  // Welche Karten gelegt werden dürfen, sagt der Server über playable.
+  return !!onlineStand&&onlineStand.status==="active"&&onlineStand.phase==="playing"&&onlineStand.you===onlineStand.current;
  }
  return phase==="spielen"&&!!spiel&&!spiel.spieler[spiel.zug].bot;
 }

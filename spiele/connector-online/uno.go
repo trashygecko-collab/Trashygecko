@@ -399,8 +399,12 @@ func (g *UnoGame) viewFor(id string) UnoView {
 		view.Punkte = me.Punkte
 		view.Hand = append([]UnoCard(nil), me.Hand...)
 		canAct := g.Status == "active" && g.Phase == "playing" && g.Current == view.You
-		for _, card := range me.Hand {
-			view.Playable = append(view.Playable, canAct && unoPlayable(g, card))
+		for i, card := range me.Hand {
+			// Nach dem Ziehen ist nur die gezogene Karte (die letzte in der
+			// Hand) erlaubt. Sonst meldet die Oberfläche Karten als spielbar,
+			// die der Server anschließend mit 409 ablehnt.
+			legal := canAct && (g.Drawn == nil || i == len(me.Hand)-1)
+			view.Playable = append(view.Playable, legal && unoPlayable(g, card))
 		}
 		if g.Current == view.You && g.Drawn != nil {
 			card := *g.Drawn
