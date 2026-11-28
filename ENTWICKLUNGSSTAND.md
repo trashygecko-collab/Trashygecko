@@ -59,6 +59,8 @@ Spieleranzeige, Farbe, Richtung, Ziehen, Ablegen, Aktionskarten und
 (nur eine vollständige Online-Runde), echte Touch-Hardware und die private
 Connector-Einladung (unverändert bestehende Funktion).
 
+**Live-Stand:** Render (`https://trashygecko.onrender.com`) und GitHub Pages liefern die neue Startseite; der Render-Connector wurde mit Gastgeber, Bot, Start und 7 Handkarten geprüft.
+
 **Sicherung vor den Änderungen:**
 `arbeit/sicherung/uno-2026-11-28/` (`uno.html`, `uno.go`, `bot_uno.go`,
 `connector.html`).
