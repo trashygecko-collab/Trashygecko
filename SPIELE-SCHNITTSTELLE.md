@@ -993,7 +993,7 @@ bei seinem eigenen Umbau.
   Ein neuer Stand schließt das Ende-Blatt bei einer neuen Runde.
 - **Geprüft (28.11.2026):** Undo, Aussetzen/Ende, API-Fehler, Startknopf, drei
   Stile, drei Bot-Stufen, 320/390/768/1280 px, zwei echte Online-Clients
-  (Zug/ Antwort, komplette Partie 41 : 23, Neustart 2 : 2), 0
+  (Zug und Antwort, komplette Partie 41 : 23, Neustart 2 : 2), 0
   Konsolenfehler; `go vet` sauber, `go test -run Reversi` grün.
 
 ## 12. Prüfliste für ein neues Spiel

@@ -5998,8 +5998,10 @@ Endblatt auf beiden Seiten, „Nochmal“ setzt beide auf 2 : 2 zurück, 0 Fehle
 `go vet ./...` sauber, `go test -run Reversi` grün.
 
 **Schnittstelle 2.0 vollständig:** ja. Lokale Hauptablage und
-GitHub-Arbeitskopie werden gespiegelt, committet und veröffentlicht; Prüfung
-der Live-Version folgt nach dem Push.
+GitHub-Arbeitskopie sind byte-gleich, committet und veröffentlicht. GitHub
+Pages und Render liefern dieselbe Datei (`ced91cd7f0a5c8da74064c5b8e1ecc7b`);
+eine Live-Partie über den Render-Connector lief vollständig bis 35 : 29,
+beide Endblätter erschienen, „Nochmal“ setzte auf 2 : 2 zurück, 0 Fehler.
 
 **Welches Spiel ist als Nächstes noch nicht auf 2.0?** **Backgammon**
 (`spiele/brettspiele/backgammon/backgammon.html`): große SVG-Brettmechanik,
