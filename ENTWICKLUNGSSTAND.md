@@ -5,6 +5,84 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 28.11.2026 · Flappy Bird: 30 Level, Levelwahl und dauerhafter Fortschritt
+
+**Auftrag:** Flappy Bird untersuchen und zu einem echten Spiel mit 30
+unterschiedlichen, fairen Leveln machen – Levelauswahl, dauerhafter
+Fortschritt, drei Stile, Prüfung und Veröffentlichung.
+
+**Befund:** Eine Datei `spiele/flappybird/flappybird.html` (1373 Zeilen) mit
+**keinem Level**: ein Endlosspiel mit zufälligen Rohren, Tempo 2,15 → 3,7 und
+Lücke 176 → 132 pro Punkt. Steuerung (Tippen, Leertaste, Pfeil hoch, W) und
+die drei Stile samt Wetter waren vorhanden und sind erhalten.
+
+**Neu (1605 Zeilen, 69.552 B):**
+- **30 Level** als JSON im HTML (`<script id="levelDaten">`), damit Spiel und
+  Prüfskript dieselben Werte lesen. Jedes Level hat Name, Ziel (5–28 Lücken),
+  Tempo, Lückenhöhe, Rohrabstand, Rohrbreite, Muster und Hinweis.
+- **Muster:** `frei` (ganze Spielfläche), `mitte` (Lücken um die Mitte),
+  `treppe` (oben/unten im Wechsel), dazu sanfte `wander`-Bewegung (8–22 px)
+  und kleine `puls`-Änderungen der Lückenhöhe (3–7 px). Alles ist vor dem
+  Start lesbar; keine Kombination ist unmöglich.
+- **Schwierigkeit:** Tempo 1,45 → 2,70, Lücke 216 → 134, Abstand 305 → 194,
+  Ziel 5 → 28. Level 1 ist bewusst breit und langsam (216 px Lücke, 305 px
+  Abstand, Tempo 1,45, nur 5 Lücken). Keine Sprünge: benachbarte Level liegen
+  höchstens 0,06 Tempo, 10 px Lücke und 8 px Abstand auseinander.
+- **Levelwahl:** Overlay über der Bühne mit 30 Kacheln (Nummer, Name, Ziel,
+  „Gesperrt“/„✓ Geschafft“), Fortschrittszeile, Schließen; am PC sechs Spalten
+  (fünf Reihen), am Handy drei Spalten mit Scrollen im Blatt.
+- **Fortschritt:** `localStorage` `flappy-level-v1` mit `frei`, `geschafft`,
+  `beste`; geschaffte Level bleiben wiederholbar, das nächste wird
+  automatisch freigeschaltet. Alter Rekord `flappy-rekord` bleibt.
+- **Ablauf:** Startdialog je Level (Ziel und Hinweis), HUD „Level“, „Lücken
+  x / Ziel“, „Rekord“, Ende mit „Nochmal“/„Levelwahl“, Sieg mit „Nächstes
+  Level“/„Levelwahl“. „Neustart“ startet das laufende Level sofort neu.
+- **Optik:** Drei Stile über `/spiele/stil.js` (`klassisch`, `maedchen`,
+  `buben`), Atkinson Hyperlegible wie bisher; Wetter, Tag/Nacht und
+  Rohrzeichnung unverändert. Kein eigener Stil-Schalter im Spiel.
+
+**Schwierigkeitsverlauf (sechs Stufen):**
+
+| Level | Tempo | Lücke | Abstand | Ziel | Muster |
+|---|---|---|---|---|---|
+| 1–5 | 1,45–1,68 | 216–184 | 305–278 | 5–9 | frei, mitte, treppe |
+| 6–10 | 1,72–1,92 | 186–164 | 272–250 | 10–12 | wander, treppe |
+| 11–15 | 1,96–2,12 | 170–158 | 246–232 | 13–16 | wander, puls |
+| 16–20 | 2,16–2,32 | 150–146 | 228–216 | 16–19 | eng, treppe |
+| 21–25 | 2,36–2,52 | 152–144 | 214–204 | 20–22 | puls, treppe |
+| 26–30 | 2,56–2,70 | 146–134 | 202–194 | 23–28 | Doppelwelle, puls |
+
+**Geprüft:**
+- **Simulation** mit derselben Physik und Autopilot, **200 Läufe je Level**:
+  Level 1–29 **100 %**, Level 30 **99,5 %**, alle ≥ 90 %; ein früherer Lauf
+  mit 300 Läufen je Level lag ebenfalls überall ≥ 90 %.
+- **Browser (Chromium, lokal):** alle **30 Level** einzeln geöffnet – richtige
+  Nummer, richtiges Ziel, Startdialog, keine Konsolenfehler. Level 1, 6, 16,
+  24 und 30 mit Autopilot **wirklich durchgespielt** (5 / 10 / 16 / 22 / 28
+  Lücken, 34–48 s), „Level geschafft“, Freischaltung und „Nächstes Level“
+  kontrolliert.
+- **Fortschritt:** nach Level 1 `{frei:2, geschafft:{1:true}, beste:{1:5}}`;
+  nach Neuladen 1 von 30 geschafft, 2 freigeschaltet, Level 3 gesperrt;
+  Level 1 wiederholbar. Absturz ohne Flattern zeigt „Vorbei“ mit „Nochmal“
+  und „Levelwahl“; „Neustart“ läuft sofort wieder.
+- **Layout:** 1280×900 alle 30 Kacheln sichtbar (6 Spalten, 5 Reihen);
+  390×844 `scrollWidth` 390 (kein Querscrollen), Levelblatt 916 px Inhalt bei
+  540 px Sichtfläche (innen scrollbar), 30 Kacheln.
+- **Stile:** Kachelfläche klassisch `rgb(20,66,56)`, Mädchen
+  `rgb(255,184,212)`, Buben `rgb(17,24,32)`; Umschalten ohne Fehler.
+
+**Nicht geprüft:** die übrigen 25 Level nicht im Browser durchgespielt (nur
+Simulation und Startprüfung), kein echtes Touch-Gerät, Tablet 768 px nicht
+separat.
+
+**Veröffentlichung:** Commit `7aab8e9` (nur `spiele/flappybird/flappybird.html`
+und die Beschreibung in `spiele/spiele.html`). Render lieferte nach dem Push
+**69.552 B** (vorher 54.719 B) und die Levelwahl mit 30 Kacheln, 29 gesperrt;
+Level 1 startet mit „LEVEL 01 · ERSTER FLUG“, Ziel 5, ohne Konsolenfehler.
+GitHub Pages liefert ebenfalls 69.552 B mit den Leveldaten.
+
+---
+
 ## 28.11.2026 · Doodle Jump: Bots, Online-Rennen und Touch-Tasten
 
 **Auftrag:** Doodle Jump prüfen, reparieren und vollständig auf Schnittstelle 2.0
