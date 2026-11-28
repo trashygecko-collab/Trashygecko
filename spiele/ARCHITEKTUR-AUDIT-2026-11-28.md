@@ -161,7 +161,8 @@ Für alle vier Spiele gilt jetzt derselbe Rahmen:
 - `gofmt` und `go vet ./...`: **0 Befunde**.
 - `go test -run Maen ./...`: **bestanden** (Regeln, Schlagen, Sechs, drei Fehlversuche, API-Ablehnung).
 - Browser: Skyjo 2 Kontexte, UNO 2 Kontexte, Risiko 2 Kontexte, Mensch Chromium + Firefox, Mensch-Bot 76 Züge.
-- Vollständige `go test ./...`-Suite und Render-Live-Test siehe Abschlussbericht; offene Punkte werden dort genannt.
+- **Live nach dem Push:** `menschaerger-fern.js` 3936 B, neue Spielseite 114786 B; Chromium + Firefox eröffneten einen 3er-Tisch, beide sahen denselben Stand; ein freier `stand` wurde live mit 400 abgewiesen.
+- Vollständige `go test ./...`-Suite lief nach 295 s noch und wurde abgebrochen; die gezielten Tests und `go vet` sind grün.
 
 ## 8. Offene Punkte
 

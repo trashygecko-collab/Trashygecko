@@ -27,8 +27,12 @@ und Reload; Bot-Partie 76 Züge bis zum Sieg. Die vollständige `go test ./...`
 Suite lief nach 295 s noch und wurde abgebrochen; offene Details und die
 Dateiinventur stehen in `spiele/ARCHITEKTUR-AUDIT-2026-11-28.md`.
 
-**Nicht geprüft:** echter Render-Neustart und Skyjo mit geleertem Cache auf
-der Live-Adresse; Labyrinth behält bewusst den Relay-Stand.
+**Live nach dem Push (`trashygecko.onrender.com`):** `menschaerger-fern.js`
+3936 B und die neue Seite 114786 B; Chromium + Firefox eröffneten einen
+3er-Tisch, beide sahen dieselben drei Sitze und den Wechsel auf Spieler 2;
+ein freier `stand` wurde live mit **400** abgewiesen. **Nicht geprüft:**
+Skyjo mit geleertem Cache auf der Live-Adresse; Labyrinth behält bewusst den
+Relay-Stand.
 
 ## 28.11.2026 · Admin-Befehl nach Umbenennung und Wiederholung
 
