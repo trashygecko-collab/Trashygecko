@@ -6163,5 +6163,7 @@ Offline in einem Browser: 2 Menschen + 1 Bot, 3 Menschen + 2 Bots, 4 Menschen,
 alle drei Stile Normal/Mädchen/Buben. Der vollständige `go test ./...`-Lauf
 wurde nicht abgewartet; die gezielten Tests liefen grün.
 
-**Veröffentlichung:** Commit `1795ad5`; Render und Live-Dateien werden nach dem
-Push geprüft.
+**Veröffentlichung:** Commits `1795ad5` und `2e7233d` auf `main`; Render baute
+den Dienst neu. Live lieferten `/connector`, die Spielseite und die Brücke die
+neuen Fassungen. Eine Live-Partie mit zwei Browsern startete als 2 Menschen +
+2 Computer mit vier Figuren und aktivem Stand.
