@@ -487,9 +487,13 @@ html[data-stil="buben"] body.connector-seite #fullscreenBtn {
   color: var(--tg-akzent);
 }
 
+/* Der Verbindungspunkt ist keine Stilfarbe. Im Mädchen- und Buben-Stil war
+   "ok" hier auf den jeweiligen Akzent (Pink bzw. Rot) gesetzt – der Text stand
+   auf "Verbunden", die Leuchte war aber rot. Grün bedeutet jetzt in allen
+   Stilen wirklich verbunden. */
 html[data-stil="maedchen"] body.connector-seite #verbindung[data-zustand="ok"],
 html[data-stil="buben"] body.connector-seite #verbindung[data-zustand="ok"] {
-  color: var(--tg-akzent);
+  color: #35b95f;
 }
 html[data-stil="maedchen"] body.connector-seite #verbindung[data-zustand="start"],
 html[data-stil="maedchen"] body.connector-seite #verbindung[data-zustand="neu"],

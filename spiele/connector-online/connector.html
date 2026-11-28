@@ -34,6 +34,9 @@ if (/\.github\.io$/.test(location.hostname)) {
  --c-schatten:#00000059; --c-schatten-schwach:#00000040; --c-schatten-mittel:#00000073;
  --c-fokus-20:#e8cd8e33; --c-fokus-33:#e8cd8e55; --c-fokus-40:#e8cd8e66;
  --c-ok:#8fd6a6; --c-weg:#e8948a; --c-fehler:#e8948a; --c-fluester:#e8cd8e;
+ /* Verbindung ist keine Stilfarbe: Grün heißt wirklich verbunden, Rot
+    wirklich getrennt – in allen drei Stilen. */
+ --c-verbunden:#35b95f; --c-getrennt:#d92d3a;
  --c-kopf:linear-gradient(#154234,#113529); --c-kopf-rand:#e8cd8e55;
 }
 html[data-stil="maedchen"]{
@@ -124,13 +127,10 @@ small{color:var(--c-leise)}
  color:var(--c-sanft);margin:8px 0 0}
 #verbindung::before{content:"";width:8px;height:8px;border-radius:50%;
  background:currentColor;flex:0 0 auto;opacity:.75}
-#verbindung[data-zustand="ok"]{color:var(--c-ok)}
-#verbindung[data-zustand="start"]{color:var(--c-akzent)}
-#verbindung[data-zustand="neu"]{color:var(--c-akzent)}
+#verbindung[data-zustand="ok"],#verbindung[data-zustand="zurueck"]{color:var(--c-verbunden)}
+#verbindung[data-zustand="start"],#verbindung[data-zustand="neu"]{color:var(--c-akzent)}
 #verbindung[data-zustand="neu"]::before{animation:verbindung-puls 1s ease-in-out infinite}
-#verbindung[data-zustand="weg"]{color:var(--c-weg)}
-#verbindung[data-zustand="zurueck"]{color:var(--c-ok)}
-#verbindung[data-zustand="ende"]{color:var(--c-weg)}
+#verbindung[data-zustand="weg"],#verbindung[data-zustand="ende"],#verbindung[data-zustand="dateien"]{color:var(--c-getrennt)}
 .verbindung-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 #zurueckInsSpiel{font-size:11.5px;padding:3px 9px;border-radius:999px;margin:0}
 @keyframes verbindung-puls{0%,100%{opacity:.25}50%{opacity:1}}
@@ -1751,6 +1751,9 @@ async function join(roomDisplayName, wieder){
    nameMerken(vergeben.name);
   }
   activeRoom=code;
+  // Ein anderer Raum beginnt mit einem leeren Chatverlauf. Beim Wiederverbinden
+  // im selben Raum bleibt der bereits gesehene Verlauf dagegen stehen.
+  if(chatRaum!==code){ chatVerlauf=[]; chatRaum=code; }
   // Kein Raum im Sitzungsspeicher: Nach einem Neuladen landet jeder wieder im
   // gemeinsamen Spielraum, nie in einem privaten.
   try{ sessionStorage.removeItem("tg-room"); }catch(e){}
@@ -1983,6 +1986,10 @@ function serverNeustartGemeldet(){
  const jetzt=Date.now();
  if(jetzt-neustartGemeldet<5000)return;
  neustartGemeldet=jetzt;
+ // Der Speicher des Servers ist leer: Ein alter lokaler Chatverlauf wäre hier
+ // eine Lüge und würde Nachrichten zeigen, die es nicht mehr gibt.
+ chatVerlauf=[]; chatRaum=activeRoom||"";
+ lastChatSignature="";
  if(framePartie)rahmenLeeren();
  verbindungZeigen("zurueck");
  setRoomStatus("Der Spielserver wurde neu gestartet. Der Chat von vorher und eine laufende Partie sind verloren – du bist wieder im Spielraum.");
@@ -5894,6 +5901,12 @@ let chatBusy=false;
 let lastChatSignature="";
 // Nachrichten, deren Bestätigung noch fehlt (siehe send()).
 let ausgang=[];
+/* Der zuletzt gesehene Chatverlauf. Ein Statusabruf darf ihn ergänzen, aber
+   niemals durch eine leere oder veraltete Liste ersetzen: Sonst verschwinden
+   bereits zugestellte Nachrichten (auch Smilies) für einen Augenblick oder
+   ganz, wenn zwei Abrufe sich überholen. Beim Raumwechsel wird er geleert. */
+let chatVerlauf=[];
+let chatRaum="";
 /* Für den Sprung zum Chat: nur eine wirklich neue letzte Nachricht zählt,
    nicht jedes Neuzeichnen (Status, Stummschaltung, laufende Runde). */
 let letzteChatZeile="";
@@ -5910,7 +5923,41 @@ function istChatbeitrag(m){
  return t!=="betritt den raum."&&t!=="verlässt den raum."&&t!=="ist da!";
 }
 function chatKennung(m){
- return [m.senderId||"",m.time||"",m.text||"",m.toId||""].join("|");
+ return [m.msgId||"",m.senderId||"",m.time||"",m.text||"",m.bild||"",m.toId||""].join("|");
+}
+/* Eine stabile Kennung je Chatzeile. Eigene Nachrichten tragen ihre msgId;
+   Systemzeilen haben keine und werden über ihre sichtbaren Felder erkannt. */
+function chatSchluessel(m){
+ if(m&&m.msgId)return "id|"+(m.senderId||"")+"|"+m.msgId;
+ return "text|"+[m.name||"",m.senderId||"",m.time||"",m.text||"",m.bild||"",
+  m.toId||"",m.toName||"",m.game||"",m.gameId||"",m.tone||"",
+  m.system?"s":"",m.gameInvite?"i":"",m.whisper?"w":"",m.gone?"g":""].join("|");
+}
+function chatVerlaufLeeren(){
+ chatVerlauf=[]; chatRaum=activeRoom||"";
+ lastChatSignature="";
+}
+/* Serverstand und bereits gesehenen Verlauf zusammenführen. Neue Zeilen des
+   Servers kommen zuerst in ihrer Reihenfolge; lokal bekannte Zeilen, die in
+   einer veralteten Antwort fehlen, bleiben erhalten. Eine bestätigte Zeile
+   wird nie durch eine ältere Liste entfernt. */
+function chatVerlaufMischen(msgs){
+ if(chatRaum!==(activeRoom||""))chatVerlaufLeeren();
+ const alt=new Map(chatVerlauf.map(m=>[chatSchluessel(m),m]));
+ const out=[], gesehen=new Set();
+ for(const m of msgs){
+  const k=chatSchluessel(m);
+  if(gesehen.has(k))continue; // doppelte Serverzeile nicht zweimal zeigen
+  gesehen.add(k);
+  out.push(alt.has(k)?Object.assign({},alt.get(k),m):m);
+ }
+ for(const m of chatVerlauf){
+  const k=chatSchluessel(m);
+  if(gesehen.has(k))continue;
+  out.push(m); gesehen.add(k);
+ }
+ chatVerlauf=out.slice(-200);
+ return chatVerlauf;
 }
 
 async function refresh(daten){
@@ -5935,16 +5982,31 @@ async function refresh(daten){
    }
    msgs=await r.json();
   }
+  // Immer der zusammengeführte Stand, nie die bloße (möglicherweise leere
+  // oder veraltete) Antwort eines einzelnen Abrufs.
+  msgs=chatVerlaufMischen(Array.isArray(msgs)?msgs:[]);
+  // Eine bestätigte eigene Zeile wird aus dem Ausgang entfernt, sobald sie im
+  // Serververlauf steht. Fehlt sie dort noch, bleibt sie sichtbar.
+  const eigeneImServer=new Set(msgs.filter(m=>m.senderId===sessionID&&m.msgId).map(m=>m.msgId));
+  ausgang=ausgang.filter(e=>!eigeneImServer.has(e.msgId));
   const box=document.getElementById("chat");
   // Offene Einladungen stehen als Chatzeile da - also ohne Zusatzruf bekannt.
   // Genau diese Spiele werden zusätzlich zum laufenden abgefragt.
   einladungsSpiele=new Set(msgs.filter(m=>m.gameInvite&&m.game).map(m=>m.game));
   // Nur neu zeichnen, wenn sich wirklich etwas geändert hat. Sonst klappt das
   // Stummschalt-Popover zu und der Chat springt jede Sekunde nach unten.
-  const signature=msgs.map(m=>[m.senderId,m.time,m.text,m.gameId,m.gameInvite?"i":"",m.toId,m.tone||""].join("|")).join("`")
+  // Jedes sichtbare Feld zählt, besonders bild und msgId: Zwei Smilies zur
+  // selben Minute haben sonst dieselbe Signatur und der zweite würde nicht
+  // gezeichnet. Die Signatur entscheidet nur, ob neu gezeichnet wird – sie
+  // ersetzt niemals den Verlauf.
+  const signature=msgs.map(m=>[
+   m.msgId||"",m.senderId||"",m.name||"",m.time||"",m.text||"",m.bild||"",
+   m.game||"",m.gameId||"",m.gameInvite?"i":"",m.toId||"",m.toName||"",
+   m.tone||"",m.system?"s":"",m.whisper?"w":"",m.gone?"g":""
+  ].join("|")).join("`")
    +"#"+isRoomOwner+"#"+selectedMuteSender+"#"+angebote.map(a=>a.id).join(",")+"#"+anwesende()
    +"#a"+ausgang.map(e=>e.msgId+":"+e.zustand).join(",")
-   +"#"+(currentTTTGame?currentTTTGame.status:"")+(currentVGGame?currentVGGame.status:"")+(currentDameGame?currentDameGame.status:"");
+   +"#"+ (currentTTTGame?currentTTTGame.status:"")+(currentVGGame?currentVGGame.status:"")+(currentDameGame?currentDameGame.status:"");
   if(signature===lastChatSignature)return;
   lastChatSignature=signature;
   const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<40;
@@ -6203,7 +6265,8 @@ async function refresh(daten){
    }
    const st=document.createElement("small");
    st.className="sende-status";
-   st.textContent=e.zustand==="fehler"?"  Nicht gesendet":"  wird gesendet …";
+   st.textContent=e.zustand==="fehler"?"  Nicht gesendet"
+    :(e.zustand==="bestaetigt"?"  gesendet":"  wird gesendet …");
    d.appendChild(st);
    if(e.zustand==="fehler"){
     const nochmal=document.createElement("button");
@@ -6440,7 +6503,11 @@ async function nachrichtZustellen(eintrag){
    return false;
   }
  }
- ausgang=ausgang.filter(x=>x!==eintrag);
+ // Nicht sofort löschen: Erst wenn der Server die Zeile im Chatverlauf
+ // zurückgibt, verschwindet der Ausgang. Eine verspätete oder leere Antwort
+ // kann eine angenommene Nachricht so nicht aus dem Chat reißen.
+ eintrag.zustand="bestaetigt";
+ eintrag.grund="";
  lastChatSignature="";
  return true;
 }

@@ -6009,3 +6009,36 @@ aber noch ohne Startseite, ohne Bot-Stufen, mit nur einem Design und alter
 Online-Anbindung. Danach folgen die übrigen Brettspiele ohne 2.0, z. B.
 Halma, Domino, Gänsespiel und Labyrinth; **Mahjong bleibt ausdrücklich
 unangetastet**.
+
+## Connector: Verbindungsanzeige und Chat stabilisiert (28.11.2026)
+
+**Ursache der falschen Leuchte:** Die gemeinsame `spiele/design.css` überschrieb
+für Mädchen und Buben `#verbindung[data-zustand="ok"]` mit dem jeweiligen
+Akzent (Pink bzw. Rot). Der Text kam aus der Verbindungslogik, die Farbe aus
+einer zweiten, widersprechenden Regel. Verbindung ist jetzt eine eigene
+semantische Farbe: Grün `#35b95f` = verbunden, Rot `#d92d3a` = getrennt;
+Start/Neu bleibt der Zwischenstatus.
+
+**Ursache der verschwindenden Smilies:** Der Chat zeichnete bei jedem
+Statusabruf neu und übernahm dabei die bloße Serverliste. Eine leere oder
+veraltete Antwort (Race zwischen Senden, `/api/zustand` und `/api/messages`)
+konnte bereits sichtbare Zeilen entfernen. Zusätzlich fehlten `bild` und
+`msgId` in der Zeichensignatur, sodass zwei Smilies derselben Minute nicht als
+Änderung erkannt wurden. Der Chat führt nun einen lokalen Verlauf, führt ihn
+mit jeder Serverantwort zusammen und entfernt eine bestätigte eigene Zeile
+erst, wenn der Server sie tatsächlich zurückgibt. Beim Raumwechsel und nach
+einem Serverneustart wird der lokale Verlauf bewusst geleert.
+
+**Geändert:** `spiele/connector/connector.html`,
+`spiele/connector-online/connector.html` (byte-gleich) und
+`spiele/design.css`. Sicherung: `sicherung/2026-11-28-connector-chat/`.
+
+**Getestet (Chromium, lokaler und Online-Connector):** alle drei Stile mit
+`ok` grün und `weg` rot; drei Teilnehmer; Text und mehrere Smilies; mehrere
+Nachrichten hintereinander; leerer und um die letzten Zeilen gekürzter
+`/api/zustand`-Stand (Smilies blieben sichtbar); Offline-Phase mit Nachricht
+eines anderen Teilnehmers und Wiederverbindung; Reload beider Teilnehmer mit
+vollständiger Historie; eigene Nachricht genau einmal. 0 Konsolenfehler,
+0 `pageerror`. `go vet ./...` sauber, gezielte Chat-/Zustand-/Neustarttests
+grün, Online-Fassung baut. Der vollständige `go test ./...`-Lauf überschritt
+das 295-s-Zeitfenster und lieferte kein Ergebnis.
