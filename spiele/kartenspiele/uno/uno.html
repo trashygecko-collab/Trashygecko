@@ -177,11 +177,12 @@ button{font:inherit}
 #handKopf{display:flex;align-items:center;justify-content:center;gap:8px;min-height:18px;padding:0 8px;font-size:11px;color:var(--muted)}
 #handKopf b{color:var(--gold-hell);font-size:11.5px}
 #handKopf .punkte{color:var(--gold)}
-#handReihe{display:flex;justify-content:center;align-items:flex-end;min-height:clamp(96px,19vh,150px);
- padding:0 26px 6px;min-width:max-content}
+#handReihe{display:flex;flex-wrap:nowrap;justify-content:flex-start;align-items:flex-end;min-height:clamp(96px,19vh,150px);
+ padding:22px 26px 6px;min-width:max-content;gap:4px}
 #handReihe .karte{width:clamp(62px,10.5vh,96px);height:auto;aspect-ratio:5/7;flex:0 0 auto;
- margin-left:clamp(-30px,-2.4vw,-14px);transition:transform .16s,box-shadow .16s;position:relative}
-#handReihe .karte:first-child{margin-left:0}
+ margin-left:0;transition:transform .16s,box-shadow .16s;position:relative}
+#handReihe .karte:first-child{margin-left:auto}
+#handReihe .karte:last-child{margin-right:auto}
 #handReihe .karte.spielbar{cursor:pointer;box-shadow:0 0 0 2px var(--akzent),0 10px 22px var(--schatten)}
 #handReihe .karte.spielbar:hover,#handReihe .karte.spielbar.gewaehlt{transform:translateY(-14px)}
 #handReihe .karte.spielbar:focus-visible{outline:3px solid var(--gold-hell);outline-offset:4px;transform:translateY(-14px)}
@@ -207,7 +208,7 @@ button{font:inherit}
 
 /* ---------------------------------------------------------------- Karten */
 .karte{position:relative;display:block;padding:0;border:0;background:none;aspect-ratio:5/7;
- -webkit-user-drag:none;transform-style:preserve-3d}
+ -webkit-user-drag:none;transform-style:preserve-3d;-webkit-appearance:none;appearance:none;isolation:isolate}
 .karte .rand{position:absolute;inset:0;border-radius:9%;background:var(--k-rand);
  padding:5.5%;display:block;box-shadow:inset 0 0 0 1px #0004}
 .karte .flaeche{position:absolute;inset:5.5%;border-radius:7%;overflow:hidden;
@@ -336,9 +337,8 @@ html[data-stil="buben"] .karte.wildkarte .oval{background:#0b0c0f}
  .start-seite{gap:7px}
  .infos{display:none}
  .intro{font-size:12px;line-height:1.4}
- #handReihe{min-height:92px;padding:0 10px 4px}
- #handReihe .karte{width:clamp(52px,15vw,66px);margin-left:-26px}
- #handReihe .karte:first-child{margin-left:0}
+ #handReihe{min-height:92px;padding:22px 10px 4px}
+ #handReihe .karte{width:clamp(52px,15vw,66px);margin-left:0}
  .gegner{padding:4px 7px;gap:5px}
  .gegner .mini{display:none}
  .gegner .name{max-width:8ch;font-size:11px}
@@ -453,29 +453,27 @@ html[data-stil="buben"] #spieltisch::after{border-color:#c9a22722;box-shadow:ins
 
 /* Handy: weniger Überlappung, Karten bleiben lesbar */
 @media(max-width:860px){
- #handReihe{padding:0 12px 6px;justify-content:flex-start}
- #handReihe .karte{width:clamp(56px,15.5vw,68px);margin-left:-12px}
- #handReihe .karte:first-child{margin-left:0}
+ #handReihe{padding:22px 12px 6px;justify-content:flex-start}
+ #handReihe .karte{width:clamp(56px,15.5vw,68px);margin-left:0}
  .vorschau{height:150px}
  .vorschau .karte{width:92px}
  .vorschau .karte:nth-child(1){transform:rotate(-12deg) translate(-44px,10px)}
  .vorschau .karte:nth-child(3){transform:rotate(12deg) translate(44px,10px)}
 }
 @media(max-width:420px){
- #handReihe .karte{width:58px;margin-left:-11px}
- #handReihe .karte .ecke b{font-size:11px}
- #handReihe .karte .zeichen em{font-size:26px}
- #handReihe .karte .zeichen svg{width:58%;height:58%}
+ #handReihe .karte .ecke b{font-size:10px}
+ #handReihe .karte .zeichen em{font-size:24px}
+ #handReihe .karte .zeichen svg{width:62%;height:62%}
 }
 
-#handReihe .karte{margin-left:clamp(-24px,-1.6vw,-10px)}
+#handReihe .karte{margin-left:0}
 @media(max-width:640px){
  .titelleiste{gap:4px;padding:5px 7px;min-height:40px}
  .titelleiste .titel{font-size:11px;letter-spacing:.1em}
  .titelleiste button{padding:5px 6px;font-size:11px}
- #handBereich{overflow:visible}
- #handReihe{flex-wrap:wrap;gap:4px;justify-content:center;min-width:0;padding:0 6px 6px}
- #handReihe .karte{margin-left:0;width:clamp(54px,15vw,64px)}
+ #handBereich{overflow-x:auto;overflow-y:hidden}
+ #handReihe{flex-wrap:nowrap;gap:2px;justify-content:flex-start;min-width:max-content;padding:22px 8px 6px}
+ #handReihe .karte{margin-left:0;width:clamp(40px,12.5vw,56px)}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -718,6 +716,7 @@ let botTimer=0, unoTimer=0, unoBotTimer=0;
 let regelnPause=false;
 let apiBereit=false;
 let letzterZugSeat=-1;
+let letzteHandGroesse=-1;
 
 function neuesDeck(){
  const deck=[];
@@ -1178,6 +1177,12 @@ function zeichne(){
  }else if(s.hand.length){
   for(let i=0;i<s.hand.length;i++)reihe.appendChild(rueckenEl());
  }
+ // Wächst die Hand über die Breite hinaus, bleibt die neue Karte sichtbar.
+ const handBehaelter=$("handBereich");
+ if(s.hand.length>letzteHandGroesse&&handBehaelter.scrollWidth>handBehaelter.clientWidth){
+  handBehaelter.scrollLeft=handBehaelter.scrollWidth;
+ }
+ letzteHandGroesse=s.hand.length;
 
  // Aktionen
  const handeln=darfHandeln()&&!abdeckung;

@@ -5611,3 +5611,43 @@ den Server-Bot) und ein physisches Handy.
 
 **Als Nächstes:** `spiele/brettspiele/dame/dame.html` – noch ohne
 2.0-Brücke und Startbildschirm.
+
+## 2026-11-28 – UNO: Karten-Layer und abgeschnittene Karten
+
+**Ursache:** Die Karten sind reines DOM/CSS (kein PNG, kein Canvas; Symbole als
+Inline-SVG), also gab es keine fehlerhaften Bilddateien. Der Bruch lag in der
+Handzeile: `@media(max-width:640px)` setzte `#handReihe{flex-wrap:wrap}` und
+`#handBereich{overflow:visible}`. Auf dem Handy entstanden dadurch mehrere
+Kartenreihen; die drückten den Tisch zusammen, schoben die Aktionsleiste aus
+dem Fenster und die unteren Reihen wurden von `#spieltisch{overflow:hidden}`
+abgeschnitten. Zusätzlich verdeckte die negative Staffelung
+(`margin-left` bis −30 px) die unteren Eckindizes der Nachbarkarte – das sah
+wie eine lose, transparente Ebene über der Karte aus.
+
+**Reparatur (Design und Kartengrafik unverändert):** eine einzige,
+nicht umbrechende Handreihe. Negative Überlappung entfernt, stattdessen
+`gap`; passt die Hand, wird sie zentriert, sonst horizontal scrollbar
+(`overflow-x:auto;overflow-y:hidden`). Karten bleiben im Seitenverhältnis 5/7.
+Oben 22 px Luft, damit Hover-/Fokus-Anheben (14 px) und der Fokusring nicht
+abgeschnitten werden. Wächst die Hand über die Breite, scrollt die Zeile zur
+neuen Karte. `appearance:none` und `isolation:isolate` an `.karte` sorgen für
+sauberes Stacking in allen Browsern.
+
+**Messwerte (Chromium, nach der Reparatur):**
+- 390×844: 7 Karten 49×68 px, **1 Reihe**, Hand 388/388 px (passt genau),
+  Aktionsleiste Unterkante 843 bei Fenster 844, Seite 390×844.
+- 375×667: 47 px, 1 Reihe, 373/373; 360×640: 45 px (1 px Scroll);
+  320×568: 40 px; 768×1024: 68 px; 1280×800: 84×118 px, Hand 1098/1098.
+- 22 Karten: überall **1 Reihe**, `untenAusser:0`, `eckenAusser:0`,
+  Aktionsleiste = Fenster−1, kein Seiten-Scrollen; Hand scrollt
+  (z. B. 390: 1147/388).
+- Alle drei Stile (Normal, Mädchen, Buben) bei 1280 und 390: 0 Layer außerhalb
+  der Karte, 0 Eckindizes außerhalb, 0 Konsolenfehler; Ablagekarte
+  114×160 (390) bzw. 108×151 (1280) vollständig.
+- Firefox 390×844: Karte 49×68 (Verhältnis 1,40), Eckindex 8 px über der
+  Unterkante, 1 Reihe, 0 Fehler.
+- Gespielt/gezogen: 6, 7, 8, 9 und 10 Karten – 1 Reihe, letzte Karte nach dem
+  Ziehen sichtbar, Ablage vollständig.
+
+**Veröffentlichung:** beide Ablagen byte-gleich (`spiele/kartenspiele/uno/uno.html`),
+Commit und Push auf `main`; GitHub Pages und Render geprüft.
