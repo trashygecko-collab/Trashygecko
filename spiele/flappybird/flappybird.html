@@ -90,6 +90,33 @@ main{max-width:760px;margin:auto}
 canvas{display:block;width:auto;max-width:100%;max-height:calc(100dvh - 150px);aspect-ratio:400/600;height:auto;border-radius:8px;touch-action:none;
  box-shadow:inset 0 0 40px var(--schatten-tief)}
 
+.menueleiste button:disabled{opacity:.45;cursor:default}
+.menueleiste button:disabled:hover{background:var(--panel)}
+
+.levelWahl{position:absolute;inset:8px;z-index:30;display:flex;align-items:flex-start;justify-content:center;
+ overflow:auto;padding:12px;background:var(--schleier);border-radius:8px}
+.levelWahl .blatt{width:100%;max-width:590px;background:var(--panel);border:1px solid var(--rand);
+ border-radius:10px;padding:14px;box-shadow:0 8px 28px var(--schatten-tief)}
+.wahlKopf{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.wahlKopf h2{margin:0 0 3px;color:var(--gold-hell);font-weight:normal;letter-spacing:.16em;font-size:20px}
+.wahlKopf p{margin:0;color:var(--muted);font-size:13px}
+.wahlKopf .schliessen{font-family:inherit;font-size:18px;line-height:1;width:30px;height:28px;
+ border:1px solid var(--rand-1);border-radius:6px;background:var(--leiste);color:var(--gold);cursor:pointer}
+#levelGitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.levelKachel{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+ min-height:74px;padding:6px 8px;border-radius:8px;border:1px solid var(--rand-2);
+ background:var(--leiste);color:var(--text);font-family:inherit;text-align:left;cursor:pointer}
+.levelKachel:hover:not(:disabled){background:var(--hover);border-color:var(--rand)}
+.levelKachel .nr{font-size:19px;font-weight:bold;color:var(--gold);line-height:1.05}
+.levelKachel .name{font-size:11px;line-height:1.2;font-weight:bold;letter-spacing:-.01em;overflow-wrap:normal;word-break:normal}
+.levelKachel .ziel{font-size:11px;color:var(--muted);line-height:1.2}
+.levelKachel .schloss{font-size:10px;color:var(--muted);margin-top:auto}
+.levelKachel.fertig{border-color:var(--rand-1);background:var(--kopf-2)}
+.levelKachel.fertig .nr{color:var(--hell)}
+.levelKachel.aktuell{outline:2px solid var(--gold);outline-offset:1px}
+.levelKachel:disabled{cursor:default;opacity:.55;filter:saturate(.45)}
+.levelKachel .haken{position:absolute;right:7px;top:5px;color:var(--gold);font-size:13px}
+
 .meldung{position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;
  background:var(--schleier);border-radius:8px;padding:14px;text-align:center}
 .meldung .kasten{background:var(--panel);border:1px solid var(--rand);border-radius:10px;padding:16px 18px;max-width:320px}
@@ -97,6 +124,15 @@ canvas{display:block;width:auto;max-width:100%;max-height:calc(100dvh - 150px);a
 .meldung p{margin:0 0 12px;color:var(--meldung-text);font-size:14px;line-height:1.5}
 .meldung button{font-family:inherit;font-size:15px;padding:10px 16px;border-radius:7px;cursor:pointer;
  border:1px solid var(--rand);background:var(--gold);color:var(--leiste);font-weight:bold}
+.meldung button.zweit{background:var(--panel);color:var(--gold);font-weight:normal;margin-left:6px}
+.meldung .kasten{max-width:350px}
+@media (max-width:520px){
+ #levelGitter{grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px}
+ .levelKachel{min-height:76px;padding:6px}
+ .levelKachel .nr{font-size:17px}
+ .levelWahl{padding:7px}
+ .levelWahl .blatt{padding:10px}
+}
 
 .fuss{padding:6px 10px;font-size:13px;color:var(--muted);min-height:28px}
 
@@ -121,12 +157,13 @@ a{color:var(--gold)}
 <main class="fenster">
 
  <div class="menueleiste">
-  <button id="btnNeu">Neues Spiel</button>
+  <button id="btnLevel">Levelwahl</button>
+  <button id="btnNeu">Neustart</button>
  </div>
 
  <div class="statuszeile">
-  <span>Punkte <b id="punkte">0</b></span>
-  <span>Tempo <b id="tempo">1,0×</b></span>
+  <span>Level <b id="levelNr">–</b></span>
+  <span>Lücken <b id="punkte">0</b> / <b id="ziel">–</b></span>
   <span>Rekord <b id="rekord">0</b></span>
  </div>
 
@@ -137,6 +174,16 @@ a{color:var(--gold)}
     <h2 id="meldungTitel">FLAPPY BIRD</h2>
     <p id="meldungText">Tippe ins Feld, um zu flattern, und fliege durch die Lücken zwischen den Rohren.</p>
     <button id="meldungKnopf">Starten</button>
+    <button class="zweit" id="meldungZweit" hidden>Levelwahl</button>
+   </div>
+  </div>
+  <div class="levelWahl" id="levelWahl" hidden>
+   <div class="blatt">
+    <div class="wahlKopf">
+     <div><h2>LEVEL</h2><p id="wahlFortschritt">0 von 30 geschafft</p></div>
+     <button class="schliessen" id="wahlSchliessen" type="button" aria-label="Levelwahl schließen" hidden>×</button>
+    </div>
+    <div id="levelGitter" aria-label="Levelauswahl"></div>
    </div>
   </div>
  </div>
@@ -148,16 +195,52 @@ a{color:var(--gold)}
  <details id="regeln">
   <summary>Regeln</summary>
   <ol>
-   <li><b>Ziel:</b> Durch möglichst viele Rohrlücken fliegen. Jede Lücke zählt einen Punkt.</li>
+   <li><b>Ziel:</b> Jedes Level hat eine eigene Zahl an Rohrlücken. Wer sie schafft, schaltet das nächste Level frei.</li>
    <li><b>Steuern:</b> Tippen oder Klicken ins Feld, am PC die Leertaste oder die Pfeiltaste nach oben. Jeder Flügelschlag hebt den Vogel an.</li>
    <li><b>Schwerkraft:</b> Ohne Flügelschlag sinkt der Vogel. Ein zu hektisches Flattern treibt ihn an die Decke, ein zu spätes kostet die Höhe.</li>
-   <li><b>Tempo:</b> Mit jedem Punkt werden die Rohre etwas schneller und die Lücken enger.</li>
+   <li><b>Level:</b> 30 Level mit eigenen Rohrmustern, Lücken und Zielen. Das erste Level ist absichtlich breit und langsam; danach steigt die Schwierigkeit in kleinen Schritten.</li>
+   <li><b>Fortschritt:</b> Geschaffte Level bleiben freigeschaltet und lassen sich wiederholen. Der Browser merkt sich Fortschritt und Bestwerte.</li>
    <li><b>Wetter:</b> Regen, Regenbogen, Schmetterlinge, Fledermäuse und Blitze sind reine Kulisse. Sie ändern weder Flug, Tempo noch Lücken und lösen keine Berührung aus.</li>
-   <li><b>Ende:</b> Eine Berührung mit einem Rohr oder dem Boden beendet den Flug. Die Bestmarke merkt sich der Browser.</li>
+   <li><b>Ende:</b> Eine Berührung mit einem Rohr oder dem Boden beendet den Flug. Nach dem Ziel erscheint „Level geschafft“; ein Fehlflug lässt sich sofort wiederholen.</li>
   </ol>
   <p class="klein mitte"><a href="../spiele.html">Zurück zur Spieleübersicht</a></p>
  </details>
 </main>
+
+<script id="levelDaten" type="application/json">
+[
+ {"n": 1, "name": "Erster Flug", "ziel": 5, "tempo": 1.45, "luecke": 216, "abstand": 305, "rohr": 62, "muster": "frei", "wander": 0, "puls": 0, "hint": "Extra breite Lücken und ruhiges Tempo – hier zählt nur der erste Rhythmus."},
+ {"n": 2, "name": "Sanfte Brise", "ziel": 6, "tempo": 1.52, "luecke": 208, "abstand": 298, "rohr": 62, "muster": "frei", "wander": 0, "puls": 0, "hint": "Etwas mehr Luftweg, weiterhin viel Platz zum Korrigieren."},
+ {"n": 3, "name": "Enge Pforte", "ziel": 7, "tempo": 1.58, "luecke": 196, "abstand": 290, "rohr": 62, "muster": "mitte", "wander": 0, "puls": 0, "hint": "Die Lücken liegen tiefer und höher, bleiben aber groß."},
+ {"n": 4, "name": "Auf und Ab", "ziel": 8, "tempo": 1.63, "luecke": 190, "abstand": 284, "rohr": 64, "muster": "treppe", "wander": 0, "puls": 0, "hint": "Erste Treppe: abwechselnd oben und unten durchfliegen."},
+ {"n": 5, "name": "Treppenflug", "ziel": 9, "tempo": 1.68, "luecke": 184, "abstand": 278, "rohr": 64, "muster": "treppe", "wander": 0, "puls": 0, "hint": "Die Treppe wird länger – früh genug umsteigen."},
+ {"n": 6, "name": "Wolkenfenster", "ziel": 10, "tempo": 1.72, "luecke": 186, "abstand": 272, "rohr": 66, "muster": "frei", "wander": 10, "puls": 0.6, "hint": "Die Lücken wandern langsam auf und ab."},
+ {"n": 7, "name": "Schmale Spalte", "ziel": 10, "tempo": 1.78, "luecke": 172, "abstand": 266, "rohr": 66, "muster": "mitte", "wander": 0, "puls": 0, "hint": "Weniger Luft über und unter dem Vogel."},
+ {"n": 8, "name": "Weiche Wellen", "ziel": 11, "tempo": 1.82, "luecke": 178, "abstand": 260, "rohr": 66, "muster": "frei", "wander": 14, "puls": 0.7, "hint": "Längere Wellen: ruhig mitgehen, nicht hektisch flattern."},
+ {"n": 9, "name": "Zwei Türme", "ziel": 12, "tempo": 1.86, "luecke": 176, "abstand": 254, "rohr": 68, "muster": "treppe", "wander": 8, "puls": 0.65, "hint": "Treppe plus leichte Bewegung – der Rhythmus bleibt lesbar."},
+ {"n": 10, "name": "Enge Gasse", "ziel": 12, "tempo": 1.92, "luecke": 164, "abstand": 250, "rohr": 68, "muster": "frei", "wander": 0, "puls": 0, "hint": "Kürzere Abstände, gleiche ruhige Grundgeschwindigkeit."},
+ {"n": 11, "name": "Flatterwind", "ziel": 13, "tempo": 1.96, "luecke": 170, "abstand": 246, "rohr": 68, "muster": "frei", "wander": 16, "puls": 0.8, "hint": "Die Rohre schwingen stärker; die Lücken bleiben offen."},
+ {"n": 12, "name": "Stahlträger", "ziel": 14, "tempo": 2.0, "luecke": 168, "abstand": 242, "rohr": 74, "muster": "frei", "wander": 0, "puls": 0, "hint": "Breitere Pfeiler: Die Lücke selbst bleibt fair."},
+ {"n": 13, "name": "Zickzack", "ziel": 14, "tempo": 2.04, "luecke": 174, "abstand": 238, "rohr": 68, "muster": "treppe", "wander": 0, "puls": 0, "hint": "Schnellerer Wechsel zwischen oben und unten."},
+ {"n": 14, "name": "Atemlücke", "ziel": 15, "tempo": 2.08, "luecke": 158, "abstand": 236, "rohr": 68, "muster": "frei", "wander": 0, "puls": 5, "hint": "Die Lücke atmet leicht – ein kleiner Puls, kein Sprung."},
+ {"n": 15, "name": "Hohe See", "ziel": 16, "tempo": 2.12, "luecke": 164, "abstand": 232, "rohr": 70, "muster": "frei", "wander": 18, "puls": 0.8, "hint": "Weite Wellen bei stabiler Geschwindigkeit."},
+ {"n": 16, "name": "Schmale Rinne", "ziel": 16, "tempo": 2.16, "luecke": 150, "abstand": 228, "rohr": 68, "muster": "frei", "wander": 0, "puls": 0, "hint": "Eine schmale, aber gerade Rinne."},
+ {"n": 17, "name": "Stahlwände", "ziel": 17, "tempo": 2.2, "luecke": 154, "abstand": 226, "rohr": 78, "muster": "frei", "wander": 0, "puls": 0, "hint": "Dicke Wände verzeihen keinen frühen Flügelschlag."},
+ {"n": 18, "name": "Aufzug", "ziel": 18, "tempo": 2.24, "luecke": 160, "abstand": 222, "rohr": 70, "muster": "frei", "wander": 20, "puls": 0.9, "hint": "Die Lücken fahren langsam wie ein Aufzug."},
+ {"n": 19, "name": "Zangenflug", "ziel": 18, "tempo": 2.28, "luecke": 152, "abstand": 220, "rohr": 68, "muster": "treppe", "wander": 0, "puls": 0, "hint": "Treppe im schnelleren Takt."},
+ {"n": 20, "name": "Enge Schlucht", "ziel": 19, "tempo": 2.32, "luecke": 146, "abstand": 216, "rohr": 72, "muster": "frei", "wander": 0, "puls": 0, "hint": "Schmaler und dichter, aber ohne Zusatzbewegung."},
+ {"n": 21, "name": "Pulsschlag", "ziel": 20, "tempo": 2.36, "luecke": 152, "abstand": 214, "rohr": 70, "muster": "frei", "wander": 0, "puls": 7, "hint": "Deutlicher Puls: auf den Rhythmus achten."},
+ {"n": 22, "name": "Steilwand", "ziel": 20, "tempo": 2.4, "luecke": 150, "abstand": 210, "rohr": 70, "muster": "treppe", "wander": 0, "puls": 0, "hint": "Steilere Treppe, weiterhin mit voller Lückenhöhe."},
+ {"n": 23, "name": "Sturmflug", "ziel": 21, "tempo": 2.44, "luecke": 146, "abstand": 208, "rohr": 72, "muster": "frei", "wander": 22, "puls": 0.9, "hint": "Stärkste Wellenbewegung – bewusst gleichmäßig fliegen."},
+ {"n": 24, "name": "Nadelöhr", "ziel": 22, "tempo": 2.48, "luecke": 138, "abstand": 206, "rohr": 70, "muster": "frei", "wander": 0, "puls": 0, "hint": "Das engste gerade Nadelöhr bis hierher."},
+ {"n": 25, "name": "Stahlgewitter", "ziel": 22, "tempo": 2.52, "luecke": 144, "abstand": 204, "rohr": 80, "muster": "frei", "wander": 0, "puls": 0, "hint": "Breite Stahlpfeiler mit etwas mehr Luft."},
+ {"n": 26, "name": "Doppelwelle", "ziel": 23, "tempo": 2.56, "luecke": 144, "abstand": 202, "rohr": 72, "muster": "frei", "wander": 8, "puls": 5, "hint": "Zwei ruhige Bewegungen überlagert – kein Temposprung."},
+ {"n": 27, "name": "Zickzack-Tiefe", "ziel": 24, "tempo": 2.6, "luecke": 146, "abstand": 200, "rohr": 72, "muster": "treppe", "wander": 8, "puls": 0.75, "hint": "Treppe und Welle zusammen, mit großzügiger Lücke."},
+ {"n": 28, "name": "Enge Hölle", "ziel": 24, "tempo": 2.64, "luecke": 134, "abstand": 198, "rohr": 70, "muster": "frei", "wander": 0, "puls": 0, "hint": "Sehr schmal, aber geradlinig und gleichmäßig."},
+ {"n": 29, "name": "Titanpfeiler", "ziel": 26, "tempo": 2.7, "luecke": 140, "abstand": 196, "rohr": 82, "muster": "frei", "wander": 0, "puls": 0, "hint": "Die breitesten Pfeiler fordern frühes Ausweichen."},
+ {"n": 30, "name": "Königsluft", "ziel": 28, "tempo": 2.7, "luecke": 136, "abstand": 194, "rohr": 74, "muster": "treppe", "wander": 10, "puls": 3, "hint": "Das Finale: Treppe, Wellen und Puls – langsam aufgebaut."}
+]
+</script>
 
 <script>
 (() => {
@@ -192,50 +275,147 @@ paletteLaden();
 if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(()=>{stilArt=stilName();paletteLaden();stilTexte();zeichne();});
 
 function stilTexte(){
- const stil=STILE[stilArt]||STILE.klassisch;
- if(zustand!=="start")return;
- $("meldungTitel").textContent=stil.titel;
- $("meldungText").textContent=stil.text;
- $("meldungKnopf").textContent="Starten";
+ if(zustand!=="start"||!cfg)return;
+ $("meldungTitel").textContent="LEVEL "+String(cfg.n).padStart(2,"0")+" · "+cfg.name.toUpperCase();
+ $("meldungText").textContent="Ziel: "+cfg.ziel+" Lücken. "+cfg.hint;
+ $("meldungKnopf").textContent="Losfliegen";
 }
 
 
+const LEVELS=JSON.parse(document.getElementById("levelDaten").textContent);
 const BODEN=64;           // Höhe des Bodens
 const GRAV=0.42;          // Schwerkraft pro Frame
 const FLUEGEL=-7.2;       // Flügelschlag
 const MAX_FALL=9.5;       // maximale Sinkgeschwindigkeit
 const VOGEL_X=112;
 const VOGEL_R=14;
-const ROHR_W=66;
-const ABSTAND=205;        // waagerechter Abstand der Rohre
-const LUECKE_START=176;   // Lückenhöhe zu Beginn
-const LUECKE_MIN=132;     // engste Lücke
-const TEMPO_START=2.15;
-const TEMPO_MAX=3.7;
 
-let zustand="start";      // start, laeuft, ende
+let zustand="wahl";       // wahl, start, laeuft, ende, geschafft
 let vogel={y:H*0.42,vy:0,drall:0,fluegel:0};
 let rohre=[];
 let punkte=0;
-let tempo=TEMPO_START;
-let luecke=LUECKE_START;
+let tempo=1.5;
+let ROHR_W=66;
+let ABSTAND=290;
+let LUECKE=200;
+let levelNr=0;
+let cfg=null;
+let rohrZaehler=0;
+let flugZeit=0;
 let bodenX=0;
 let wolken=[];
 let letzteZeit=0;
 let akku=0;
 let rekord=0;
+let vorWahl=null;
 
 const rnd=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 
-// ---------------------------------------------------------------- Aufbau
+// ---------------------------------------------------------------- Fortschritt
 
-function neuesSpiel(){
+function fortschrittLaden(){
+ const leer={frei:1,geschafft:{},beste:{}};
+ try{
+  const roh=JSON.parse(localStorage.getItem("flappy-level-v1")||"null");
+  if(!roh||typeof roh!=="object")return leer;
+  const f={frei:clamp(Number(roh.frei)||1,1,LEVELS.length),geschafft:{},beste:{}};
+  if(roh.geschafft&&typeof roh.geschafft==="object"){
+   LEVELS.forEach(l=>{ if(roh.geschafft[l.n])f.geschafft[l.n]=true; });
+  }
+  if(roh.beste&&typeof roh.beste==="object"){
+   LEVELS.forEach(l=>{ const b=Number(roh.beste[l.n]); if(Number.isFinite(b)&&b>0)f.beste[l.n]=b; });
+  }
+  return f;
+ }catch(e){ return leer; }
+}
+
+function fortschrittSpeichern(f){
+ try{ localStorage.setItem("flappy-level-v1",JSON.stringify(f)); }catch(e){}
+}
+
+function rekordLaden(){
+ try{ return Number(localStorage.getItem("flappy-rekord")||0); }catch(e){ return 0; }
+}
+
+function rekordMerken(){
+ if(punkte>rekordLaden()){
+  rekord=punkte;
+  try{ localStorage.setItem("flappy-rekord",String(punkte)); }catch(e){}
+ }
+}
+
+function zahlenZeigen(){
+ $("levelNr").textContent=levelNr||"–";
+ $("punkte").textContent=punkte;
+ $("ziel").textContent=cfg?cfg.ziel:"–";
+ $("rekord").textContent=Math.max(rekord,rekordLaden());
+ $("btnLevel").disabled=zustand==="laeuft";
+}
+
+// ---------------------------------------------------------------- Levelwahl
+
+function levelGitterBauen(){
+ const f=fortschrittLaden();
+ let fertig=0;
+ LEVELS.forEach(l=>{ if(f.geschafft[l.n])fertig++; });
+ $("wahlFortschritt").textContent=fertig+" von "+LEVELS.length+" geschafft · "+f.frei+" freigeschaltet";
+ $("levelGitter").innerHTML=LEVELS.map(l=>{
+  const gesperrt=l.n>f.frei;
+  const geschafft=!!f.geschafft[l.n];
+  const klassen="levelKachel"+(geschafft?" fertig":"")+(l.n===levelNr?" aktuell":"");
+  return '<button type="button" class="'+klassen+'" data-n="'+l.n+'" title="'+l.hint.replace(/"/g,"&quot;")+'"'+(gesperrt?" disabled":"")+'>'
+   +'<span class="nr">'+String(l.n).padStart(2,"0")+'</span>'
+   +'<span class="name">'+l.name+'</span>'
+   +'<span class="ziel">'+l.ziel+' Lücken</span>'
+   +(geschafft?'<span class="haken" aria-label="geschafft">✓</span>':'')
+   +(gesperrt?'<span class="schloss">Gesperrt</span>':'')
+   +'</button>';
+ }).join("");
+ $("levelGitter").querySelectorAll("button[data-n]").forEach(b=>{
+  b.onclick=()=>levelStarten(Number(b.dataset.n));
+ });
+}
+
+function zeigeLevelWahl(zurueck){
+ if(zustand==="laeuft")return;
+ vorWahl=zurueck?{zustand:zustand,meldung:!$("meldung").hidden}:null;
+ zustand="wahl";
+ $("meldung").hidden=true;
+ $("levelWahl").hidden=false;
+ $("wahlSchliessen").hidden=!zurueck;
+ $("hinweis").textContent="Level wählen: geschaffte Level sind mit ✓ markiert.";
+ levelGitterBauen();
+ zahlenZeigen();
+ zeichne();
+}
+
+function wahlSchliessen(){
+ if(!vorWahl)return;
+ $("levelWahl").hidden=true;
+ zustand=vorWahl.zustand;
+ $("meldung").hidden=!vorWahl.meldung;
+ vorWahl=null;
+ $("wahlSchliessen").hidden=true;
+ zahlenZeigen();
+ zeichne();
+}
+
+function levelStarten(n){
+ const l=LEVELS[n-1];
+ if(!l)return;
+ levelNr=n;
+ cfg=l;
+ tempo=l.tempo;
+ ROHR_W=l.rohr;
+ ABSTAND=l.abstand;
+ LUECKE=l.luecke;
  zustand="start";
  vogel={y:H*0.42,vy:0,drall:0,fluegel:0};
  rohre=[];
  punkte=0;
- tempo=TEMPO_START;
- luecke=LUECKE_START;
+ rohrZaehler=0;
+ flugZeit=0;
  bodenX=0;
  akku=0;
  wolken=[];
@@ -246,12 +426,16 @@ function neuesSpiel(){
  for(let i=0;i<6;i++){
   wolken.push({x:rnd(0,W),y:rnd(30,H-BODEN-150),s:rnd(0.5,1.1),v:rnd(0.15,0.4)});
  }
- rohrNeu(W+40);
+ rohrNeu(W+70);
+ $("levelWahl").hidden=true;
+ $("wahlSchliessen").hidden=true;
  $("meldung").hidden=false;
- stilTexte();
+ $("meldungZweit").hidden=true;
+ $("meldungZweit").onclick=null;
  $("meldungKnopf").onclick=starten;
- $("hinweis").textContent="Tippen oder Leertaste: ein Flügelschlag.";
- $("rekord").textContent=rekordLaden();
+ $("hinweis").textContent="Level "+n+" · Ziel: "+l.ziel+" Lücken. Tippen oder Leertaste.";
+ vorWahl=null;
+ stilTexte();
  zahlenZeigen();
  zeichne();
 }
@@ -261,23 +445,42 @@ function starten(){
  akku=0;
  letzteZeit=performance.now();
  $("meldung").hidden=true;
+ $("btnLevel").disabled=true;
+ $("meldungZweit").hidden=true;
  flattern();
 }
 
 function rohrNeu(x){
- const rand=Math.max(56,H-BODEN-luecke-120);
- const oben=rnd(56,Math.max(60,rand));
- rohre.push({x,y:oben,h:luecke,gepunktet:false,saat:Math.random()*100});
+ const minC=56+LUECKE/2;
+ const maxC=H-BODEN-96-LUECKE/2;
+ const span=Math.max(12,maxC-minC);
+ const nr=rohrZaehler++;
+ let mitte;
+ if(cfg&&cfg.muster==="treppe"){
+  mitte=minC+span*(nr%2===0?0.24:0.76)+rnd(-3,3);
+ }else if(cfg&&cfg.muster==="mitte"){
+  mitte=(minC+maxC)/2+Math.sin(nr*0.9)*span*0.16;
+ }else{
+  mitte=rnd(minC,maxC);
+ }
+ rohre.push({x,mitte,h:LUECKE,y:mitte-LUECKE/2,gepunktet:false,saat:Math.random()*100,
+  phase:Math.random()*6.28,nr});
 }
 
-function rekordLaden(){
- try{ return Number(localStorage.getItem("flappy-rekord")||0); }catch(e){ return 0; }
-}
-
-function zahlenZeigen(){
- $("punkte").textContent=punkte;
- $("tempo").textContent=(tempo/TEMPO_START).toFixed(1).replace(".",",")+"×";
- $("rekord").textContent=Math.max(rekord,rekordLaden());
+function rohreAktualisieren(){
+ if(!cfg)return;
+ const minC=56+LUECKE/2, maxC=H-BODEN-96-LUECKE/2;
+ rohre.forEach(r=>{
+  let mitte=r.mitte;
+  if(cfg.wander){
+   const w=Math.sin(flugZeit*(0.55+(r.nr%4)*0.07)+r.phase)*cfg.wander;
+   mitte=clamp(r.mitte+w,minC,maxC);
+  }
+  let h=LUECKE;
+  if(cfg.puls)h=Math.max(100,LUECKE+Math.sin(flugZeit*1.15+r.phase)*cfg.puls);
+  r.h=h;
+  r.y=mitte-h/2;
+ });
 }
 
 // ---------------------------------------------------------------- Physik
@@ -290,6 +493,7 @@ function flattern(){
 }
 
 function schritt(){
+ flugZeit+=1/60;
  // Vogel
  vogel.fluegel=Math.max(0,vogel.fluegel-0.06);
  vogel.vy=Math.min(MAX_FALL,vogel.vy+GRAV);
@@ -300,6 +504,7 @@ function schritt(){
  // Rohre
  const dx=tempo;
  rohre.forEach(r=>{ r.x-=dx; });
+ rohreAktualisieren();
 
  // neues Rohr, wenn das letzte weit genug heran ist
  const letztes=rohre[rohre.length-1];
@@ -315,11 +520,10 @@ function schritt(){
    punkte++;
    funkenStoss(VOGEL_X+22,vogel.y,7,"punkt");
    zahlPuls=1;
-   tempo=Math.min(TEMPO_MAX,TEMPO_START+punkte*0.055);
-   luecke=Math.max(LUECKE_MIN,LUECKE_START-punkte*1.4);
    zahlenZeigen();
   }
  });
+ if(cfg&&punkte>=cfg.ziel){ levelGeschafft(); return; }
 
  // Boden und Wolken scrollen
  bodenX=(bodenX+tempo)%48;
@@ -362,6 +566,7 @@ function update(dt){
   }
   return;
  }
+ if(zustand!=="laeuft")return;
  akku+=Math.min(dt,0.12);
  let schutz=0;
  while(akku>=1/60&&schutz<6){
@@ -377,17 +582,41 @@ function ende(){
  if(zustand!=="laeuft")return;
  zustand="ende";
  funkenStoss(VOGEL_X,vogel.y,10,"tod");
- if(punkte>rekordLaden()){
-  rekord=punkte;
-  try{ localStorage.setItem("flappy-rekord",String(punkte)); }catch(e){}
- }
+ rekordMerken();
  $("rekord").textContent=Math.max(rekord,rekordLaden());
  $("meldungTitel").textContent=stilArt==="jungs"?"ABGESCHOSSEN":(stilArt==="maedchen"?"AUTSCH!":"Vorbei");
- $("meldungText").textContent=(stilArt==="jungs"?"Strecke: ":stilArt==="maedchen"?"Blümchen: ":"Rohre: ")+punkte+" · Rekord: "+Math.max(rekord,rekordLaden());
+ $("meldungText").textContent="Level "+levelNr+" · "+punkte+" von "+cfg.ziel+" Lücken · Rekord: "+Math.max(rekord,rekordLaden());
  $("meldungKnopf").textContent="Nochmal";
  $("meldung").hidden=false;
- $("meldungKnopf").onclick=()=>{ neuesSpiel(); starten(); };
- $("hinweis").textContent="Nochmal tippen, um einen neuen Flug zu starten.";
+ $("meldungKnopf").onclick=()=>{ levelStarten(levelNr); starten(); };
+ $("meldungZweit").hidden=false;
+ $("meldungZweit").textContent="Levelwahl";
+ $("meldungZweit").onclick=()=>zeigeLevelWahl(true);
+ $("btnLevel").disabled=false;
+ $("hinweis").textContent="Nochmal startet das Level neu, Levelwahl zeigt alle 30.";
+}
+
+function levelGeschafft(){
+ if(zustand!=="laeuft"||!cfg)return;
+ zustand="geschafft";
+ rekordMerken();
+ const f=fortschrittLaden();
+ f.geschafft[levelNr]=true;
+ f.frei=Math.max(f.frei,Math.min(LEVELS.length,levelNr+1));
+ f.beste[levelNr]=Math.max(f.beste[levelNr]||0,punkte);
+ fortschrittSpeichern(f);
+ funkenStoss(VOGEL_X,vogel.y,16,"punkt");
+ $("meldungTitel").textContent="LEVEL GESCHAFFT";
+ $("meldungText").textContent="Level "+levelNr+" · "+punkte+" Lücken. "+(levelNr<LEVELS.length?"Level "+(levelNr+1)+" ist freigeschaltet.":"Alle 30 Level geschafft!");
+ $("meldungKnopf").textContent=levelNr<LEVELS.length?"Nächstes Level":"Levelwahl";
+ $("meldungKnopf").onclick=levelNr<LEVELS.length?()=>levelStarten(levelNr+1):()=>zeigeLevelWahl(false);
+ $("meldungZweit").hidden=false;
+ $("meldungZweit").textContent=levelNr<LEVELS.length?"Levelwahl":"Nochmal";
+ $("meldungZweit").onclick=levelNr<LEVELS.length?()=>zeigeLevelWahl(true):()=>{ levelStarten(levelNr); starten(); };
+ $("meldung").hidden=false;
+ $("btnLevel").disabled=false;
+ $("rekord").textContent=Math.max(rekord,rekordLaden());
+ $("hinweis").textContent="Level "+levelNr+" geschafft – Fortschritt gespeichert.";
 }
 
 // ---------------------------------------------------------------- Stile
@@ -1313,6 +1542,7 @@ function zeichne(){
  stil.ferne(ctx,t);
  stil.wolken(ctx,t);
  stil.wetter(ctx,t);
+ rohreAktualisieren();
  rohre.forEach(r=>{
   const untenY=r.y+r.h;
   stil.rohr(ctx,r.x,-12,ROHR_W,r.y+12,r,true);
@@ -1347,10 +1577,12 @@ window.addEventListener("keydown",e=>{
   e.preventDefault();
  }
 });
-$("btnNeu").onclick=()=>{ neuesSpiel(); };
+$("btnNeu").onclick=()=>{ if(levelNr){ levelStarten(levelNr); starten(); } else zeigeLevelWahl(false); };
+$("btnLevel").onclick=()=>{ if(zustand!=="laeuft")zeigeLevelWahl(!!cfg); };
+$("wahlSchliessen").onclick=wahlSchliessen;
 
 rekord=rekordLaden();
-neuesSpiel();
+zeigeLevelWahl(false);
 requestAnimationFrame(schleife);
 
 
