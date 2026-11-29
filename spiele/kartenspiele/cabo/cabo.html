@@ -701,7 +701,11 @@ function zeichne(){
  $("phaseSchritte").innerHTML=schrittLeiste(info);
  const caboAktiv=game.caboVon>=0;
  $("caboChip").hidden=!caboAktiv;
- if(caboAktiv)$("caboChip").textContent="CABO von "+sitzName(game.caboVon)+(game.restZuege>0?" · noch "+game.restZuege+" Züge":" · Wertung folgt");
+ if(caboAktiv){
+  const wer=game.caboVon===meinSitz()?"Dein CABO":"CABO von "+sitzName(game.caboVon);
+  const rest=game.restZuege===1?"noch 1 Zug":(game.restZuege>1?"noch "+game.restZuege+" Züge":"Wertung folgt");
+  $("caboChip").textContent=wer+" · "+rest;
+ }
 
  const ablageWert=game.ablageOben;
  const dran=ichDran();
