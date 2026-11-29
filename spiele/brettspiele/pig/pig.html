@@ -306,7 +306,6 @@ html[data-stil="buben"] .pk-karte h2{color:#ff9a86}
 const ZIEL = 100;
 const STUFEN = ["leicht", "normal", "schwer"];
 const STILE = ["normal", "maedchen", "buben"];
-const SPIELERPUNKTE = [0, 1, 2, 3];
 const $ = (id) => document.getElementById(id);
 
 const el = {
@@ -332,7 +331,9 @@ let blaseTimer = 0;
 let sperre = false;          // während Wurf-Animation
 let stilVonAussen = false;   // Connector-Konfiguration hat Vorrang
 let online = null;           // { id, name } – Stand kommt über aktion('stand')
+let lokalSolo = false;       // lokal gestartete Partie gehört dem Spieler
 let standGemeldet = false;   // :ende genau einmal je Partie
+let standMarke = "";         // Partie (id#runde), deren Ende schon gemeldet ist
 
 /* ======================================================================
    Drei Schweine – eigene Charaktere, keine Farbvarianten
@@ -410,8 +411,6 @@ const SCHWEINE = {
   </svg>`
 };
 
-const schweinWahl = () => (stilVonAussen ? auswahl.stil : auswahl.stil) || "normal";
-
 function schweinSetzen(ziel, art) {
   if (!ziel) return;
   ziel.innerHTML = (SCHWEINE[art] || SCHWEINE.normal)();
@@ -435,7 +434,9 @@ function dpBauen() {
   const idx = (a, b) => a * N + b;
   let W = new Float64Array(N * N).fill(0.5);
   const V = new Float64Array(N + 8);
-  for (let it = 0; it < 60; it++) {
+  // Wertiteration bis zur Konvergenz: gemessen 102 Durchgänge bis
+  // maxDiff < 1e-9; 400 ist nur die Sicherheitsgrenze.
+  for (let it = 0; it < 400; it++) {
     const neu = new Float64Array(N * N);
     let maxDiff = 0;
     for (let p = 0; p < N; p++) {
@@ -462,7 +463,7 @@ function dpBauen() {
       }
     }
     W = neu;
-    if (maxDiff < 1e-6) break;
+    if (maxDiff < 1e-9) break;
   }
   dpW = W;
   return W;
@@ -496,12 +497,6 @@ function dpEntscheidung(p, q, t) {
     }
   }
   return { sicherWert, weiterWert, sicher: sicherWert > weiterWert };
-}
-
-/* Erwartungswert eines Wurfs: 1/6 * 0 + 5/6 * Durchschnitt(2..6) – bei
-   laufender Summe t ist der Zugewinn im Mittel 4, die 1 kostet t. */
-function erwartung(t) {
-  return (5 / 6) * 4 - (1 / 6) * t;
 }
 
 function botEntscheidung(bot) {
@@ -673,8 +668,7 @@ async function wuerfeln() {
   if (sp.online) {
     // Online entscheidet der Server; das Spiel meldet nur die Absicht.
     if (!wer.ich) return { ok: false, fehler: "nicht-am-zug" };
-    if (wer.runde === 0) melde("wurf", { spieler: wer.name });
-    else melde("wurf", { spieler: wer.name });
+    melde("wurf", { spieler: wer.name });
     return { ok: true, gesendet: true };
   }
   const augen = 1 + Math.floor(Math.random() * 6);
@@ -833,6 +827,8 @@ function standUebernehmen(g, ich) {
   if (!g || !Array.isArray(g.spieler) || !g.spieler.length) {
     return { ok: false, fehler: "stand-fehlt" };
   }
+  // Ein lokal gestartetes Spiel gehört dem Spieler, nicht dem Raum.
+  if (lokalSolo) return { ok: true, ignoriert: true };
   if (ich && typeof ich.id === "string" && !online) online = { id: ich.id, name: ich.name || "Du" };
   const meineId = online ? online.id : "";
   const liste = g.spieler.map((s, i) => ({
@@ -851,8 +847,18 @@ function standUebernehmen(g, ich) {
     sieger: g.sieger || null, wuerfel: Number(g.wurf) || 0, note: g.note || "",
     verlauf: Array.isArray(g.verlauf) ? g.verlauf.slice(-12) : []
   };
-  standGemeldet = false;
-  zeigeStartbildschirm(false);
+  // Der Connector holt den Stand jede Sekunde neu und schiebt ihn auch
+  // unverändert wieder hierher. Ein Ende gilt deshalb als gemeldet,
+  // solange dieselbe Partie in derselben Runde noch "ende" meldet –
+  // sonst käme pick:ende im Sekundentakt. Neue Partie oder nächste
+  // Runde setzt die Marke zurück.
+  const marke = String(g.id || "") + "#" + (Number(g.runde) || 1);
+  if (marke !== standMarke || sp.status !== "ende") {
+    standMarke = marke;
+    standGemeldet = false;
+  }
+  const amTisch = sp.status === "spiel" || sp.status === "ende";
+  zeigeStartbildschirm(!amTisch);
   schweinSetzen(el.feldSchwein, sp.stil);
   wuerfelZeichnen(sp.wuerfel || 0);
   if (sp.status === "warten") sp.note = "Der Tisch wartet auf die Bereitschaft.";
@@ -869,21 +875,15 @@ function starten(konf) {
     if (typeof konf.online !== "object" || typeof konf.online.id !== "string" || !konf.online.id) {
       return { ok: false, fehler: "online-muss-id-haben" };
     }
-    if (sp && sp.status === "spiel") return { ok: false, fehler: "spiel-laeuft" };
+    // Eine laufende lokale Partie bleibt dem Spieler. Der Connector meldet
+    // beim Öffnen nur, dass Online möglich ist – nicht, dass er sie übernimmt.
+    if (sp && sp.status === "spiel" && !sp.online) return { ok: true, ignoriert: true };
     if (typeof konf.stil === "string" && STILE.includes(konf.stil)) { auswahl.stil = konf.stil; stilVonAussen = true; anzeigeStil(); }
     online = { id: konf.online.id, name: typeof konf.online.name === "string" ? konf.online.name : "Du" };
-    clearTimeout(botTimer);
-    sp = null;
-    el.endeBlatt.hidden = true;
-    zeigeStartbildschirm(false);
-    el.spielerListe.innerHTML = "";
-    el.notiz.textContent = "Warte auf den Tisch …";
-    el.zugText.textContent = "· verbinde";
-    el.zugSumme.textContent = "0";
-    el.btnWuerfeln.disabled = true;
-    el.btnSichern.disabled = true;
-    el.btnPause.hidden = true;
-    return { ok: true, online: true, warte: true };
+    // Ohne Serverstand bleibt die Auswahl stehen und nichts wird gesperrt;
+    // erst aktion("stand") öffnet den Tisch.
+    if (!sp) startAuswahl();
+    return { ok: true, online: true, warte: true, startbildschirm: !sp };
   }
   if (sp && sp.status === "spiel") return { ok: false, fehler: "spiel-laeuft" };
   if (konf && typeof konf !== "object") return { ok: false, fehler: "konfiguration-muss-objekt-sein" };
@@ -930,6 +930,8 @@ function starten(konf) {
     syncAuswahl();
     return { ok: true, stil: auswahl.stil };
   }
+  lokalSolo = true;
+  online = null;
   clearTimeout(botTimer);
   sp = partieBauen();
   pausiert = false;
@@ -977,6 +979,9 @@ function beenden() {
   pausiert = false;
   sperre = false;
   online = null;
+  lokalSolo = false;
+  standMarke = "";
+  standGemeldet = false;
   el.endeBlatt.hidden = true;
   el.pauseBlatt.hidden = true;
   startAuswahl();

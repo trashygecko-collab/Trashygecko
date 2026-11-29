@@ -1320,16 +1320,9 @@ html[data-stil="buben"] .wahl[aria-pressed="true"] .wahl-text{color:#ffb9be}
     S.laeuft = false;
     S.hinweis = "";
     blattSchliessen();
-    if (S.mark) {
-      S.status = "active";
-      S.laeuft = true;
-      S.startbildschirm = false;
-      zeigeBildschirm("spiel");
-      zeichne();
-    } else {
-      S.status = "warte";
-      zeigeStart(true);
-    }
+    S.status = "warte";
+    S.startbildschirm = true;
+    zeigeStart(true);
   }
 
   function bedienbar(feld) {
@@ -1549,8 +1542,8 @@ html[data-stil="buben"] .wahl[aria-pressed="true"] .wahl-text{color:#ffb9be}
       zeigeBildschirm("spiel");
     } else if (status === "invited") {
       S.laeuft = false;
-      S.startbildschirm = false;
-      zeigeBildschirm("spiel");
+      S.startbildschirm = true;
+      zeigeStart(true);
     } else if (status === "declined") {
       S.laeuft = false;
       zeigeStart(true);

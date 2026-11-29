@@ -666,9 +666,10 @@ function botPlanen(){
 /* ---------------- Online-Stand ---------------- */
 function onlineStand(game,hinweis){
   if(!game)return false;
+  const amBrett=game.status==="active"||game.status==="finished";
   Z.online=true; Z.modus="online"; Z.laeuft=game.status!=="declined";
-  Z.startbildschirm=false; klarTimer();
-  startBild.hidden=true; spielBild.hidden=false;
+  Z.startbildschirm=!amBrett; klarTimer();
+  startBild.hidden=amBrett; spielBild.hidden=!amBrett;
   Z.marke=game.id||Z.marke;
   Z.nameB=game.redName||"Schwarz"; Z.nameW=game.blueName||"Weiß";
   Z.brett=Array.from({length:N},(_,r)=>Array.from({length:N},(_,c)=>{
@@ -727,7 +728,8 @@ function melde(name,detail){window.dispatchEvent(new CustomEvent(name,{detail:de
 
 /* ---------------- API 2.0 ---------------- */
 function apiStart(d){
-  d=d||{};
+  if(d===undefined||d===null)d={};
+  if(typeof d!=="object"||Array.isArray(d))return {ok:false,fehler:"konfiguration-muss-objekt-sein"};
   if(d.stil&&!/^(normal|klassisch|maedchen|buben)$/.test(String(d.stil)))return {ok:false,fehler:"unbekannter-stil"};
   const nurStil=d.stil&&!d.modus&&!d.online&&!d.stufe;
   if(nurStil){stilSetzen(d.stil==="klassisch"?"normal":d.stil,true);return {ok:true,stil:Z.stil};}
@@ -738,8 +740,10 @@ function apiStart(d){
     if(Z.online&&Z.onlineId===id&&!Z.startbildschirm)return {ok:true,modus:"online",stil:Z.stil};
     Z.online=true;Z.onlineId=id;Z.marke=d.online.marke||"";
     beginn("online",Z.stufe,Z.stil);
+    Z.startbildschirm=true;Z.laeuft=false;
+    startBild.hidden=false;spielBild.hidden=true;
     Z.online=true;Z.onlineId=id;Z.marke=d.online.marke||"";
-    Z.laeuft=false;Z.nameB=d.online.name||"Spieler";Z.nameW="Mitspieler";
+    Z.nameB=d.online.name||"Spieler";Z.nameW="Mitspieler";
     setStatus("Verbinde mit dem Spielraum …");setInfo("Gleich geht es los.");
     render();
     return {ok:true,modus:"online",stil:Z.stil};
@@ -785,7 +789,7 @@ const GoApi=Object.freeze({
       sieger:Z.sieger,punkte:Z.punkte?{...Z.punkte}:null
     };
   },
-  startbildschirm(){return Z.startbildschirm;},
+  startbildschirm(){return {ok:true,startbildschirm:!!Z.startbildschirm};},
   stop(){return heim();},
   pause(){
     if(!Z.laeuft||Z.startbildschirm)return {ok:false,fehler:"nicht-laufend"};

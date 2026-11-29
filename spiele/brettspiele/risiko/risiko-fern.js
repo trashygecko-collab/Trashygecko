@@ -332,8 +332,11 @@
       }
       SP.fernStand(spiel);
     } else {
+      /* Solange der Server keine laufende Partie meldet, bleibt die
+         Einrichtung als Startbildschirm sichtbar. */
       document.getElementById("spiel").hidden = true;
-      document.getElementById("einrichtung").hidden = true;
+      document.getElementById("einrichtung").hidden = false;
+      document.getElementById("btnStart").hidden = true;
     }
     // Nur neu bauen, wenn sich wirklich etwas gezeigt hat: sonst verliert das
     // Namensfeld bei jedem Abgleich den Fokus und Knopfklicks gehen ins Leere.
@@ -374,9 +377,9 @@
 
   /* ------------------------------------------------------------------- Start */
   document.body.insertBefore(leiste, document.body.firstChild);
-  // Im Online-Betrieb führt immer der Server; Einrichtung und Spielfeld
-  // bleiben zu, bis der Server eine laufende Partie meldet.
-  document.getElementById("einrichtung").hidden = true;
+  // Im Online-Betrieb führt immer der Server. Die Einrichtung bleibt als
+  // Startbildschirm stehen; erst eine laufende Partie zeigt das Spielfeld.
+  document.getElementById("btnStart").hidden = true;
   document.getElementById("spiel").hidden = true;
   zeichneLeiste();
 

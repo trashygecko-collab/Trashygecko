@@ -1319,6 +1319,14 @@ function sichtFolgen() {
 
 function anzeige() {
   if (!sp) { startAuswahl(); return; }
+  if (sp.phase === "warten") {
+    startAnzeigen(true);
+    el.banner.textContent = "Warte auf den Tisch …";
+    el.status.textContent = sp.notiz || "Der Raum stellt die Partie zusammen.";
+    el.aktionen.innerHTML = "";
+    el.hand.innerHTML = "";
+    return;
+  }
   sichtFolgen();
   startAnzeigen(false);
   gegnerZeichnen();
@@ -1451,7 +1459,7 @@ function zustand() {
   if (!sp || !Array.isArray(sp.spieler) || !sp.spieler.length) {
     return kopie({
       laeuft: false, pausiert, tick, richtung: { x: 0, y: 0 }, level: 0, punkte: 0,
-      extras: [], startbildschirm: !sp, version: "2.0.0", modus: sp ? sp.modus : (auswahl.modus || "lokal"),
+      extras: [], startbildschirm: !sp || sp.phase === "warten", version: "2.0.0", modus: sp ? sp.modus : (auswahl.modus || "lokal"),
       spieler: [], zug: 0, amZug: null, phase: sp ? sp.phase : "start", runde: sp ? sp.runde : 0, ziel: ZIEL
     });
   }
@@ -1459,7 +1467,7 @@ function zustand() {
   return kopie({
     laeuft: sp.phase !== "fertig" && sp.phase !== "between",
     pausiert, tick, richtung: { x: 0, y: 0 }, level: sp.runde, punkte: p.punkte,
-    extras: [], startbildschirm: false, version: "2.0.0",
+    extras: [], startbildschirm: sp.phase === "warten", version: "2.0.0",
     modus: sp.modus, phase: sp.phase, runde: sp.runde, ziel: ZIEL,
     spieler: sp.spieler.map((x) => ({ name: x.name, bot: x.bot, stufe: x.bot ? x.stufe : null, punkte: x.punkte, runde: x.runde, offen: anzOffen(x), verdeckt: verdecktZahl(x) })),
     zug: sp.zug, amZug: sp.spieler[sp.zug] ? sp.spieler[sp.zug].name : null,
@@ -1508,7 +1516,7 @@ function starten(konf) {
     endGemeldet = "";
     clearTimeout(botTimer);
     blattZu();
-    startAnzeigen(false);
+    startAnzeigen(true);
     el.gegner.innerHTML = "";
     el.hand.innerHTML = "";
     el.banner.textContent = "Warte auf den Tisch …";

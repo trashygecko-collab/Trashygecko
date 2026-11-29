@@ -1937,6 +1937,9 @@ html[data-stil="buben"] .mitmaler .person{border-radius:0}
   function standUebernehmen(daten) {
     if (!istObjekt(daten)) return { ok: false, fehler: "daten-muessen-objekt-sein" };
     if (S.modus !== "gemeinsam") return { ok: false, fehler: "aktion-nicht-erlaubt" };
+    if (S.startbildschirm && ((Array.isArray(daten.strokes) && daten.strokes.length > 0) || Number(daten.rev) > 0)) {
+      partieStarten("gemeinsam", { room: online.room, id: online.id, name: online.name, admin: online.admin });
+    }
     var ersetzen = !!daten.ersetzen || daten.epoch !== online.epoch;
     if (typeof daten.epoch === "number") online.epoch = daten.epoch;
     if (typeof daten.rev === "number") online.rev = daten.rev;
@@ -2059,6 +2062,42 @@ html[data-stil="buben"] .mitmaler .person{border-radius:0}
     var zielModus = onlineDaten ? "gemeinsam" : (k.modus || "solo");
     if (zielModus === "gemeinsam" && !onlineDaten) return { ok: false, fehler: "online-fehlt" };
     stilAnwenden(neuerStil, false);
+
+    /* Der Connector meldet beim Öffnen nur den Online-Kontext. Die Leinwand
+       bleibt zu, bis der Spieler startet oder ein vorhandener Serverstand
+       mit Strichen wiederhergestellt wird. */
+    if (onlineDaten) {
+      var gleicherKontext = online.room === String(onlineDaten.room) && online.id === String(onlineDaten.id);
+      if (gleicherKontext && S.startbildschirm) {
+        return { ok: true, gestartet: false, stil: S.stil, modus: "gemeinsam", laeuft: false };
+      }
+      S.modus = "gemeinsam";
+      S.laeuft = false;
+      S.pausiert = false;
+      S.startbildschirm = true;
+      online = {
+        room: String(onlineDaten.room), id: String(onlineDaten.id),
+        name: onlineDaten.name ? String(onlineDaten.name) : "",
+        admin: !!onlineDaten.admin, players: [], verbunden: false, fehler: "", ende: false
+      };
+      striche = [];
+      undoStapel = [];
+      redoStapel = [];
+      offen = Object.create(null);
+      mitmalerDrauf = Object.create(null);
+      startScreen.hidden = false;
+      malScreen.hidden = true;
+      $("zumStart").hidden = true;
+      document.body.classList.remove("mal-offen");
+      brettName.textContent = "Gemeinsame Leinwand";
+      bildHinweis.textContent = "Gemeinsam";
+      modusPille.hidden = false;
+      setzeVerbindung("wartet", "Verbinde …");
+      zeigeStatus("Gemeinsame Leinwand – warte auf den Serverstand.", 0);
+      verbindungAktualisieren();
+      return { ok: true, gestartet: false, stil: S.stil, modus: S.modus, version: VERSION, laeuft: false };
+    }
+
     partieStarten(zielModus, onlineDaten);
     return {
       ok: true, gestartet: true, stil: S.stil, modus: S.modus,
@@ -2261,6 +2300,10 @@ html[data-stil="buben"] .mitmaler .person{border-radius:0}
     karte.addEventListener("click", function () {
       if (karte.dataset.modus === "solo") {
         start({ modus: "solo" });
+        return;
+      }
+      if (online.room) {
+        partieStarten("gemeinsam", { room: online.room, id: online.id, name: online.name, admin: online.admin });
         return;
       }
       frage({

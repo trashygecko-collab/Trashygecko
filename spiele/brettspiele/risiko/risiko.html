@@ -1071,7 +1071,7 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
   }
 
   function gebieteVon(k) {
-    return alleGebiete().filter(function (id) { return S.gebiete[id].besitzer === k; });
+    return alleGebiete().filter(function (id) { var g = S.gebiete && S.gebiete[id]; return !!g && g.besitzer === k; });
   }
 
   function armeenGesamt(k) {

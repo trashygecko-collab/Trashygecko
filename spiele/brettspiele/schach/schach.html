@@ -944,8 +944,10 @@ function onlineStand(daten){
   if(!g)return {ok:true,status:"leer"};
   const vorher=Z.onlineSpiel;
   const gleich=!!vorher&&JSON.stringify(vorher.state&&vorher.state.board)===JSON.stringify(g.state&&g.state.board)&&vorher.state&&g.state&&vorher.state.turn===g.state.turn;
-  Z.online=true;Z.onlineSpiel=g;Z.startbildschirm=false;
-  spielfeldZeigen();
+  const amBrett=g.status==="active"||g.status==="finished";
+  Z.online=true;Z.onlineSpiel=g;Z.startbildschirm=!amBrett;
+  if(amBrett)spielfeldZeigen();
+  else{startseiteZeigen();setMessage(g.status==="invited"?"Warte auf die Annahme der Einladung …":(g.note||"Warte auf den Spielstand …"));}
   state=ausServer(g.state);
   history=(g.moves||[]).map(n=>({notation:n}));
   captured={w:Array.isArray(g.capturedW)?g.capturedW:[],b:Array.isArray(g.capturedB)?g.capturedB:[]};
@@ -1002,7 +1004,8 @@ function apiStart(d){
       lastMove=null;gameOver=false;Z.endeGemeldet=false;Z.gesendet=false;Z.laeuft=false;
       selected=null;legalForSelected=[];blattZu("endeBlatt");
     }
-    spielfeldZeigen();
+    if(Z.startbildschirm)startseiteZeigen();
+    else render();
     setMessage("Verbinde mit dem Spielraum …");
     render();
     return {ok:true,online:true,id:Z.onlineId,stil:Z.stil};
@@ -1121,7 +1124,7 @@ const SchachApi={
   start:apiStart,
   einstellungen:apiEinstellungen,
   zustand:apiZustand,
-  startbildschirm(){ return !!Z.startbildschirm; },
+  startbildschirm(){ return {ok:true,startbildschirm:!!Z.startbildschirm}; },
   stop:apiStop,
   pause:apiPause,
   resume:apiResume,

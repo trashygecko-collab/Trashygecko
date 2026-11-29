@@ -1235,7 +1235,6 @@ function onlineStand(daten) {
   if (sp === null || sp === undefined) {
     Z.onlineSpiel = null;
     Z.laeuft = false;
-    Z.startbildschirm = false;
     Z.beendet = false;
     Z.hinweis = "Warte auf die Partie im Spielraum …";
     Z.hinweisArt = "";
@@ -1252,11 +1251,11 @@ function onlineStand(daten) {
   Z.onlineRot = sp.redName || "";
   Z.onlineBlau = sp.blueName || "";
   Z.gesendet = false;
-  Z.startbildschirm = false;
   Z.pausiert = false;
   Z.botDenkt = false;
 
   var status = sp.status || "";
+  Z.startbildschirm = status !== "active" && status !== "finished";
   if (status === "invited") {
     Z.laeuft = false;
     Z.brett = new Array(24).fill(null);
@@ -1448,7 +1447,6 @@ function apiStart(d) {
       Z.letzter = null;
       blattZu();
     }
-    Z.startbildschirm = false;
     zeichne();
     return { ok: true, online: true, id: Z.onlineId, stil: Z.stil };
   }

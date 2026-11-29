@@ -1072,9 +1072,9 @@ function starteOnline() {
  onlineMeldungKey = "";
  onlineEndKey = "";
  meineX = W / 2;
- $("startBildschirm").hidden = true;
- $("spielBereich").hidden = false;
- $("kopfStatus").hidden = false;
+ $("startBildschirm").hidden = false;
+ $("spielBereich").hidden = true;
+ $("kopfStatus").hidden = true;
  aktualisiere();
  requestAnimationFrame(passeFeld);
  onlineMeldung();
@@ -1105,6 +1105,7 @@ function onlineMeldung() {
  if (O.status === "spiel") {
   onlineMeldungKey = "";
   meldungZu();
+  aktualisiere();
   return;
  }
 
@@ -1215,9 +1216,6 @@ function standUebernehmen(d) {
   zustand = "online";
   onlineMeldung();
  }
- $("startBildschirm").hidden = true;
- $("spielBereich").hidden = false;
- $("kopfStatus").hidden = false;
  aktualisiere();
  zeichne(performance.now());
  return true;
@@ -1266,9 +1264,10 @@ function aktualisiere() {
  const p = $("btnPause");
  p.disabled = online || (zustand !== "laeuft" && zustand !== "pause");
  p.textContent = zustand === "pause" ? "Weiter" : "Pause";
- $("kopfStatus").hidden = zustand === "start" || !online;
- $("startBildschirm").hidden = zustand !== "start";
- $("spielBereich").hidden = zustand === "start";
+ const amBrett = online ? !!(O && (O.status === "spiel" || O.status === "ende")) : zustand !== "start";
+ $("kopfStatus").hidden = !amBrett || !online;
+ $("startBildschirm").hidden = amBrett;
+ $("spielBereich").hidden = !amBrett;
  const f = $("fehler");
  f.textContent = onlineFehler || "";
  f.hidden = !onlineFehler;
@@ -1551,7 +1550,7 @@ function apiStart(konfiguration) {
  if (onlineDaten !== null || neuerModus === "online") {
   starteOnline();
   return {
-   ok: true, gestartet: true, online: true, stil: stil, modus: "online",
+   ok: true, gestartet: false, online: true, stil: stil, modus: "online",
    stufe: stufe, stufen: STUFEN.slice(), stilWahl: !stilVorgabe
   };
  }
@@ -1637,7 +1636,7 @@ function apiZustand() {
  return {
   laeuft: zustand === "laeuft",
   pausiert: zustand === "pause",
-  startbildschirm: zustand === "start",
+  startbildschirm: zustand === "start" || (online && !(O && (O.status === "spiel" || O.status === "ende"))),
   modus: modus, stufe: stufe, stil: stil, stilWahl: !stilVorgabe,
   online: online, phase: zustand, tick: tick,
   punkte: punkte.slice(),
