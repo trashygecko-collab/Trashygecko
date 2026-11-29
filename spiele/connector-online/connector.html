@@ -2823,6 +2823,10 @@ async function refreshBackgammon(players){
  currentBackgammonGame=game;
  if(!game)return;
 
+ // Steht der Rahmen offen, bekommt das Spiel den Stand über die API.
+ // Ohne Rahmen bleibt es bei der Statuszeile im Chat.
+ if(bgRahmenOffen()&&!bgLaeuft) bgSpielstand(game,"");
+
  const stand="Im Ziel: "+game.redName+" "+game.off[0]+"/15, "+game.blueName+" "+game.off[1]+"/15";
 
  if(game.status==="active"){
@@ -2849,6 +2853,104 @@ async function refreshBackgammon(players){
    });
   }
  }
+}
+
+/* --- Backgammon im Raum ---------------------------------------------------
+   Der Connector hält Raum, Kennung und Abfrage; Brett, Züge, Treffer, Bar,
+   Auswürfeln und Auswertung rechnet das Spiel. Der Stand kommt mit
+   aktion("stand") hinein, Wurf und Zug gehen als backgammon:wurf /
+   backgammon:zug hinaus. */
+const BG_TAKT=900;
+let bgTakt=0, bgLaeuft=false;
+const bgGehoert=new WeakSet();
+
+function bgSpiel(){
+ const treffer=apiImRahmen();
+ if(!treffer||treffer.name!=="Backgammon")return null;
+ return treffer;
+}
+
+function bgZuhören(spiel){
+ if(!spiel||bgGehoert.has(spiel.fenster))return;
+ bgGehoert.add(spiel.fenster);
+ spiel.fenster.addEventListener("backgammon:wurf",()=>{ bgRaumAktion("roll",{}); });
+ spiel.fenster.addEventListener("backgammon:zug",ev=>{
+  const d=ev&&ev.detail?ev.detail:{};
+  bgRaumAktion("move",{from:Number(d.from),to:Number(d.to),die:Number(d.die)});
+ });
+ spiel.fenster.addEventListener("backgammon:neu",()=>{ bgRaumAktion("reset",{}); });
+}
+
+function bgSpielstand(game,hinweis){
+ const spiel=bgSpiel();
+ if(!spiel||!activeRoom||!sessionID)return false;
+ if(!game)return bgWarten();
+ const meiner=game.redId===sessionID||game.blueId===sessionID;
+ if(!meiner)return false;
+ try{
+  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:game.id||""}});
+ }catch(e){}
+ try{
+  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
+ }catch(e){ return false; }
+ return true;
+}
+
+function bgWarten(){
+ const spiel=bgSpiel();
+ if(!spiel)return false;
+ try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
+ return true;
+}
+
+async function bgRaumAktion(aktion,daten){
+ if(bgLaeuft||!activeRoom||!sessionID)return;
+ bgLaeuft=true;
+ let text="";
+ try{
+  const r=await fetch("/api/backgammon?room="+encodeURIComponent(activeRoom)+"&action="+aktion,{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
+  });
+  if(!r.ok)text=(await r.text()).trim();
+ }catch(e){
+  text="Verbindung unterbrochen – der Zug wurde nicht gesendet.";
+ }
+ try{ await refreshBackgammon(); }catch(e){}
+ bgSpielstand(currentBackgammonGame,text);
+ bgLaeuft=false;
+}
+
+function bgRahmenOffen(){
+ const rahmen=document.getElementById("spielRahmen");
+ return !!rahmen && /backgammon\/backgammon\.html/.test(rahmen.getAttribute("src")||"");
+}
+
+function bgBrueckeAn(){
+ if(!activeRoom||!sessionID||!bgRahmenOffen())return false;
+ const spiel=bgSpiel();
+ if(spiel)bgZuhören(spiel);
+ bgTaktStarten();
+ return true;
+}
+
+function bgTaktStarten(){
+ if(bgTakt)return;
+ bgTakt=window.setInterval(()=>{
+  if(document.hidden||!bgRahmenOffen())return;
+  const spiel=bgSpiel();
+  if(!spiel)return;
+  bgZuhören(spiel);
+  refreshBackgammon().then(()=>{
+   if(!bgLaeuft)bgSpielstand(currentBackgammonGame,"");
+  }).catch(()=>{});
+ },BG_TAKT);
+}
+
+function bgTaktStoppen(){
+ if(!bgTakt)return;
+ clearInterval(bgTakt);
+ bgTakt=0;
 }
 
 // Go: 9x9, zwei Pässe beenden die Partie, dann zählen Steine und Gebiete.
@@ -6976,7 +7078,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
@@ -8555,6 +8657,7 @@ function rahmenLeeren(){
  tttTaktStoppen();
  dameTaktStoppen();
  schachTaktStoppen();
+ bgTaktStoppen();
  goTaktStoppen();
  reversiTaktStoppen();
  schiffeTaktStoppen();
@@ -8637,7 +8740,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); goBrueckeAn(); reversiBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn(); });
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });

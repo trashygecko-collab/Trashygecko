@@ -1239,8 +1239,10 @@ Stifte richtige Farben an falscher Stelle.
 - **Dateien:** `spiele/brettspiele/mastermind/mastermind.html`,
   `spiele/connector/connector.html` und `spiele/connector-online/connector.html`.
   Die Go-Dateien (`mastermind.go`, `bot_mastermind.go`) blieben unverändert.
-- **Nächstes noch offenes Spiel:** Backgammon (die bestehende Seite nutzt noch
-  den alten `/api/`-Weg und hat keine Schnittstelle 2.0).
+- **Nächstes noch offenes Spiel:** Backgammon war zu diesem Zeitpunkt noch
+  offen; inzwischen ist es migriert (Abschnitt darunter). Danach ist **Halma**
+  das nächste Brettspiel ohne Schnittstelle 2.0. Mahjong bleibt ausdrücklich
+  unangetastet.
 
 
 ## Memory – Startseite, drei Designs, lokale Bots und Schnittstelle 2.0 (29.11.2026)
@@ -1308,5 +1310,87 @@ Treffernde ist noch einmal dran; am Ende gewinnt die Mehrheit der Paare.
   `spiele/connector/connector.html` und `spiele/connector-online/connector.html`.
   Die Go-Dateien (`memory.go`, `bot_memory.go`) blieben unverändert.
 - **Veröffentlicht:** Spiel-Hash `eec1370ed2142732b627c27c4be2cb3f04b82ad14e9fb2da6b76b87115ba7103` lokal, auf Render und auf GitHub Pages identisch; der Connector hat lokal, auf Render und auf GitHub Pages den Hash `a4d28e7e6f5f9e0a3d344c9b47123c33d85cb1145615f48da55f05281eb68f26`. Live-Smoke auf Render: Startseite, Bot-Brett, Kartenaufdeckung, keine Konsolenfehler; eine vollständige Online-Partie mit zwei getrennten Kontexten endete 3 : 3 (10 Züge), danach „Noch eine Runde“ auf 0 Paare/0 Züge und blaue Wiederverbindung mit Marke `blue`.
-- **Nächstes noch offenes Spiel:** Backgammon (die bestehende Seite nutzt noch
-  den alten `/api/`-Weg und hat keine Schnittstelle 2.0).
+- **Nächstes noch offenes Spiel:** Halma (die bestehende Seite hat keine
+  Schnittstelle 2.0). Mahjong bleibt ausdrücklich unangetastet.
+
+
+## Backgammon – Startseite, drei Designs, lokale Bots und Schnittstelle 2.0 (29.11.2026)
+
+Die alte Seite (eigener `/api/backgammon`-Aufruf, Raum und Kennung aus der
+Adresse, keine Startseite) ist ersetzt. Das Spiel behält die Regeln: 24 Punkte,
+Bar, Heimfeld, Auswürfeln, Pasch als vier Züge, Gammon 2 und Backgammon 3
+Punkte. Die Go-Servermechanik (`backgammon.go`, `bot_backgammon.go`) blieb
+unverändert die Online-Autorität; die lokale Intelligenz liegt in der Seite.
+
+- **Schnittstelle 2.0:** `window.Backgammon`, `version:"2.0.0"`, `bereit`,
+  `whenReady()`, `start()`, `einstellungen()`, `zustand()`,
+  `startbildschirm()`/`stop()`, `pause()`/`resume()` und
+  `aktion(name, daten)`. Aktionen: `wurf`/`roll`, `zug`/`move`, `stand`,
+  `neu`, `pause`, `weiter`, `zurueck`. Ereignisse: `backgammon:bereit`,
+  `:wurf`, `:zug {from,to,die}`, `:ende`, `:neu`, `:pausiert`, `:weiter`.
+  `zustand()` nennt zusätzlich `points` (24 Zahlen), `bar`, `off`, `dice`,
+  `player`, `rolled`, `status`, `mark`, `marke` und die Namen. Das Spiel ruft
+  kein `/api/` auf und liest weder Raum noch Kennung aus der Adresse.
+- **Startseite:** Gegen den Bot (Leicht/Normal/Schwer), zwei Personen am Gerät
+  und Online über den Connector. Drei Designkarten, deutlich sichtbarer
+  Startknopf, keine zusätzlichen Erklärboxen. `start({stil})` allein setzt nur
+  die Ansicht und startet keine Partie; so kann der Connector den Stil vor dem
+  Serverstand setzen. Der Connector-Stil hat Vorrang, die Stilwahl im Spiel ist
+  im Online-Modus ausgeblendet.
+- **Bots:** Alle drei Stufen nutzen volle legale Zugfolgen, unterscheiden sich
+  aber messbar. Leicht wählt zu 55 % zufällig, Normal bewertet die Stellung,
+  Schwer zusätzlich Risiko, Blockade und Heimatfeld. Gemessen in je einem
+  Ausschnitt: Leicht 12 Bot-Züge, Normal 8, Schwer 14 in rund 5–10
+  menschlichen Zügen; alle aktiv, keine Fehler. Vollständige Partien pro Stufe
+  wurden nicht gemessen.
+- **Drei Designs, nicht nur Farben:** Normal ist grün-golden mit edlen Flächen
+  und Goldrand; Mädchen ist creme-rosa/rosé mit weichen Punkten, rosa Steinen
+  und Schleifen-Details, ohne riesige grelle Pinkflächen; Buben ist
+  schwarz-dunkelrot-metallisch mit Stahlraster, roten Kanten und bedrohlichen
+  Markierungen. Jede Ansicht hat eigene Flächen, Steine, Punkte, Knöpfe und
+  Startseite; Lesbarkeit bleibt vorn.
+- **Grafik und Bedienung:** SVG-Brett mit 24 Punkten, Bar, realistischen
+  Steinen, Ziel- und Quellmarkierungen, Würfelanimation, Pause, Ergebnisblatt,
+  Neustart und Zurück. Die Bar ist anklickbar; die Hervorhebung blockiert keine
+  Klicks mehr. Bei kleinen Geräten werden „DEIN ZUG“ und „PARTIE“ ausgeblendet,
+  damit das Brett ohne Scrollen passt.
+- **Connector:** `Backgammon` steht in `SPIEL_API_NAMEN`; die Brücke
+  (`bgBrueckeAn`, Takt 900 ms) schiebt den Serverstand über `aktion("stand")`
+  hinein und hört auf `backgammon:wurf|zug|neu`. `refreshBackgammon` hält
+  Einladung, laufende Partie und Ergebnis in der Statuszeile. Der Connector
+  hält Raum, Identität, Transport und Wiederverbindung; Brett, Regeln, Bots
+  und Designs liegen im Spiel. Ein verspäteter leerer Abruf setzt eine
+  laufende Online-Partie nicht zurück. `connector.html` ist in beiden Ablagen
+  und in `connector-online` byte-gleich.
+- **Geprüft (Chromium, statischer Server und echter Go-Connector):**
+  Direktstart bei 390 × 844 (Startseite 786 px, Spiel genau 844 px, kein
+  Scrollen), 320 × 568 (Startseite 512 px), 1280 × 800; alle drei Designs je
+  30 Figuren, keine Konsolenfehler. Vollständige lokale Partie automatisiert:
+  178 Züge, 15 : 0 für Blau, Ergebnis „Backgammon · 3 Punkte“, Ergebnisblatt,
+  „Noch eine Runde“ → 0 : 0, „Zum Start“ → Startseite. API: `whenReady`,
+  ungültige Konfigurationen, Stil-only, Start/Pause/Resume, unbekannte
+  Aktion, `stop`, Kopien; 0 Fehler.
+- **Online geprüft mit zwei getrennten Browser-Kontexten:** Einladung und
+  Annahme, Startzustand `online:true`, Marke `red`, 12 Karten/Steine,
+  Connector-Brücke offen und Takt aktiv. Vollständige Partie über 117
+  Aktionen bis 15 : 10 für Rot, beide Seiten `finished` und beide
+  Ergebnisblätter; „Noch eine Runde“ setzt beide auf 0 : 0 und `active`;
+  Wiederverbindung nach Neuladen des blauen Tabs liefert wieder Marke `blue`,
+  Status `active` und dieselbe Marke `TG-80D4`. Keine Konsolen- oder
+  Seitenfehler.
+- **Nicht geprüft:** echtes Touch-Gerät, sehr langsames Netz, mehrere
+  aufeinanderfolgende Online-Runden nach der Wiederverbindung, vollständige
+  Bot-Partien je Stufe.
+- **Dateien:** `spiele/brettspiele/backgammon/backgammon.html`,
+  `spiele/connector/connector.html` und
+  `spiele/connector-online/connector.html`. Die Go-Dateien blieben unverändert.
+- **Sicherung:** `sicherung/backgammon-2026-11-29-vor-2.0/` mit der alten
+  Seite, beiden Connector-Fassungen und den beiden Go-Dateien.
+- **Veröffentlicht:** Spiel-Hash
+  `ef3340b889313eca66ae1be3720abfb1e97d32daade3eff3b9fb6760a0918859`,
+  Connector-Hash
+  `1f3cc7c5076b7932f8acf42150042f98ac76a2bc29650343151ea0c0ac4a20e6`
+  lokal in beiden Ablagen und in `connector-online` gleich. Render und GitHub
+  Pages wurden nach dem Push geprüft.
+- **Nächstes noch offenes Spiel:** Halma (die bestehende Seite hat keine
+  Schnittstelle 2.0). Mahjong bleibt ausdrücklich unangetastet.
