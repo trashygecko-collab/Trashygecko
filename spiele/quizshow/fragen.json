@@ -1,5 +1,5 @@
 {
-  "stand": "2026-11-23",
+  "stand": "2026-11-29",
   "kategorien": [
     {
       "id": "scherz",
@@ -32,6 +32,22 @@
     {
       "id": "rekorde",
       "name": "Kuriose Weltrekorde"
+    },
+    {
+      "id": "fakten",
+      "name": "Verrückte Fakten"
+    },
+    {
+      "id": "tier",
+      "name": "Tierisch daneben"
+    },
+    {
+      "id": "welt",
+      "name": "Unglaubliche Welt"
+    },
+    {
+      "id": "frech",
+      "name": "Frech & zweideutig"
     }
   ],
   "fragen": [
@@ -1845,15 +1861,6 @@
       "aufloesung": "Damit sich das Schwänzchen nicht ringelt. Ein Gen für die Form, eines für die Eitelkeit."
     },
     {
-      "id": "q230",
-      "kat": "wortspiel",
-      "stufe": 3,
-      "typ": "satz",
-      "frage": "Warum ist Sex mit 12 sehr gefährlich?",
-      "antwort": "Weil das Bett zusammenkracht, wenn so viele Leute drinliegen.",
-      "aufloesung": "Weil das Bett zusammenkracht. Zwölf Leute sind für ein Bett einfach zu viel."
-    },
-    {
       "id": "q231",
       "kat": "scherz",
       "stufe": 3,
@@ -2221,6 +2228,2260 @@
       "frage": "Wie viel Liter Sperma produziert ein Blauwal-Männchen schätzungsweise bei einem einzigen Samenerguss?",
       "antwort": "Etwa 20 Liter",
       "aufloesung": "Das entspricht ungefähr zwei großen Putzeimern voll."
+    },
+    {
+      "id": "f001",
+      "kat": "fakten",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was ist botanisch eine Beere – und was nicht?",
+      "antwort": "Bananen sind Beeren, Erdbeeren nicht.",
+      "falsch": [
+        "Erdbeeren sind Beeren, Bananen nicht.",
+        "Beides sind Beeren.",
+        "Weder noch, beides sind Nüsse."
+      ],
+      "aufloesung": "Botanisch ist eine Beere eine Frucht aus einem einzigen Fruchtknoten mit Samen im Inneren. Bananen erfüllen das, Erdbeeren nicht: Ihre roten Punkte sind die eigentlichen Nüsse, das Fruchtfleisch ist nur der Blütenboden."
+    },
+    {
+      "id": "f002",
+      "kat": "fakten",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Wie viele Herzen hat ein Oktopus?",
+      "antwort": "Drei",
+      "falsch": [
+        "Eins",
+        "Zwei",
+        "Vier"
+      ],
+      "aufloesung": "Zwei pumpen Blut durch die Kiemen, das dritte versorgt den restlichen Körper. Beim Schwimmen stellt das Hauptherz zeitweise ab – deshalb krabbeln Oktopusse lieber, als zu schwimmen."
+    },
+    {
+      "id": "f003",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was dauert auf der Venus länger: ein Tag oder ein Jahr?",
+      "antwort": "Ein Tag dauert länger als ein Jahr.",
+      "falsch": [
+        "Ein Jahr dauert länger als ein Tag.",
+        "Beides ist gleich lang.",
+        "Die Venus hat keinen Tag."
+      ],
+      "aufloesung": "Die Venus braucht für eine Drehung um sich selbst etwa 243 Erdtage, für einen Sonnenumlauf aber nur rund 225. Ein Venusjahr ist damit kürzer als ein Venustag."
+    },
+    {
+      "id": "f004",
+      "kat": "fakten",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Wie lange bleibt Honig genießbar?",
+      "antwort": "Praktisch unbegrenzt – auch nach Jahrtausenden.",
+      "falsch": [
+        "Höchstens ein Jahr.",
+        "Etwa zehn Jahre, dann wird er giftig.",
+        "Nur gekühlt, sonst schimmelt er binnen Wochen."
+      ],
+      "aufloesung": "Honig enthält kaum Wasser, ist sauer und enthält Enzyme, die Keime hemmen. In ägyptischen Gräbern gefundener Honig galt noch als essbar – solange kein Wasser eindringt."
+    },
+    {
+      "id": "f005",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ist heißer: ein Blitz oder die Oberfläche der Sonne?",
+      "antwort": "Ein Blitz.",
+      "falsch": [
+        "Die Sonnenoberfläche.",
+        "Beide sind etwa gleich heiß.",
+        "Das lässt sich nicht vergleichen."
+      ],
+      "aufloesung": "Ein Blitzkanal wird rund 30.000 Grad heiß, die sichtbare Sonnenoberfläche nur etwa 5.500. Der Blitz ist also kurzzeitig mehrere Male heißer als die Sonnenoberfläche."
+    },
+    {
+      "id": "f006",
+      "kat": "fakten",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Welcher Vogel kann als einziger rückwärts fliegen?",
+      "antwort": "Der Kolibri.",
+      "falsch": [
+        "Der Star.",
+        "Die Möwe.",
+        "Der Pirol."
+      ],
+      "aufloesung": "Kolibris schlagen ihre Flügel so schnell und in einer Acht, dass sie in der Luft stehen und sogar rückwärts fliegen können. Ihr Herz schlägt dabei über 1.000 Mal pro Minute."
+    },
+    {
+      "id": "f007",
+      "kat": "fakten",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Womit schmecken Schmetterlinge?",
+      "antwort": "Mit den Füßen.",
+      "falsch": [
+        "Mit der Zunge am Rüssel.",
+        "Mit den Fühlern.",
+        "Mit den Flügeln."
+      ],
+      "aufloesung": "Auf ihren Beinen sitzen Geschmacksrezeptoren. Landet ein Schmetterling auf einer Blüte, prüft er sofort, ob sich der Besuch lohnt."
+    },
+    {
+      "id": "f008",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ist am Kot eines Wombats besonders?",
+      "antwort": "Er ist würfelförmig.",
+      "falsch": [
+        "Er leuchtet im Dunkeln.",
+        "Er ist blau.",
+        "Er besteht aus reinem Sand."
+      ],
+      "aufloesung": "Der Darm des Wombats dehnt sich unterschiedlich stark, dadurch entstehen kantige Würfel. Sie rollen nicht weg und markieren so zuverlässig Reviergrenzen."
+    },
+    {
+      "id": "f009",
+      "kat": "fakten",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was können Kängurus nicht?",
+      "antwort": "Rückwärts gehen.",
+      "falsch": [
+        "Springen.",
+        "Schwimmen.",
+        "Ihren Schwanz bewegen."
+      ],
+      "aufloesung": "Ihr Körperbau mit den langen Hinterbeinen und dem schweren Schwanz ist auf Vorwärts ausgelegt. Rückwärts kommen sie nur unbeholfen ein paar Schritte weit."
+    },
+    {
+      "id": "f010",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Welche Farbe hat die Haut eines Eisbären?",
+      "antwort": "Schwarz.",
+      "falsch": [
+        "Weiß.",
+        "Rosa.",
+        "Hellblau."
+      ],
+      "aufloesung": "Unter dem hellen Fell sitzt schwarze Haut, die Wärme besonders gut aufnimmt. Die Haare selbst sind durchsichtig und wirken nur durch Licht und Fett weiß."
+    },
+    {
+      "id": "f011",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie lange kann ein Faultier für die Verdauung einer Mahlzeit brauchen?",
+      "antwort": "Bis zu einem Monat.",
+      "falsch": [
+        "Etwa eine Stunde.",
+        "Höchstens einen Tag.",
+        "Genau eine Woche."
+      ],
+      "aufloesung": "Faultiere haben einen sehr langsamen Stoffwechsel. Blätter bleiben lange im mehrkammerigen Magen – bei manchen Tieren bis zu vier Wochen."
+    },
+    {
+      "id": "f012",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was kann ein Faultier besser: schwimmen oder laufen?",
+      "antwort": "Schwimmen.",
+      "falsch": [
+        "Laufen.",
+        "Beides gleich gut.",
+        "Weder noch."
+      ],
+      "aufloesung": "Im Wasser bewegen sich Faultiere erstaunlich flink, im Geäst sind sie dafür legendär langsam. Ihr Körper ist im Wasser deutlich besser unterstützt."
+    },
+    {
+      "id": "f013",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie lange dauert ein Tag auf dem Mond?",
+      "antwort": "Etwa 29,5 Erdtage.",
+      "falsch": [
+        "Genau 24 Stunden.",
+        "Etwa 12 Stunden.",
+        "Ein halbes Jahr."
+      ],
+      "aufloesung": "Der Mond dreht sich in derselben Zeit um sich selbst, in der er die Erde umrundet. Deshalb zeigt er uns immer dieselbe Seite – und ein Sonnenaufgang bis zum nächsten dauert rund 29,5 Erdtage."
+    },
+    {
+      "id": "f014",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Welche Farbe haben Sonnenuntergänge auf dem Mars?",
+      "antwort": "Bläulich.",
+      "falsch": [
+        "Rot wie auf der Erde.",
+        "Grün.",
+        "Sie sind unsichtbar."
+      ],
+      "aufloesung": "Der feine Staub der Marsatmosphäre streut das Licht anders als bei uns. Der Himmel ist tagsüber rostbraun, um die untergehende Sonne herum erscheint er bläulich."
+    },
+    {
+      "id": "f015",
+      "kat": "fakten",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Wie schnell entfernt sich der Mond von der Erde?",
+      "antwort": "Etwa 3,8 Zentimeter pro Jahr.",
+      "falsch": [
+        "Etwa 3,8 Millimeter pro Jahrhundert.",
+        "Etwa einen Meter pro Jahr.",
+        "Er kommt näher."
+      ],
+      "aufloesung": "Die Gezeiten bremsen die Erdrotation und beschleunigen den Mond. Deshalb driftet er messbar von uns weg – etwa so viel, wie ein Fingernagel im Jahr wächst."
+    },
+    {
+      "id": "f016",
+      "kat": "fakten",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Wie lange braucht das Licht der Sonne bis zur Erde?",
+      "antwort": "Etwa acht Minuten.",
+      "falsch": [
+        "Etwa acht Sekunden.",
+        "Etwa eine Stunde.",
+        "Es ist sofort da."
+      ],
+      "aufloesung": "Das Sonnenlicht legt rund 150 Millionen Kilometer zurück. Wer in die Sonne schaut, sieht sie also so, wie sie vor gut acht Minuten war."
+    },
+    {
+      "id": "f017",
+      "kat": "fakten",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Was ist auf dem Merkur länger: ein Tag oder ein Jahr?",
+      "antwort": "Ein Tag dauert länger als ein Jahr.",
+      "falsch": [
+        "Ein Jahr dauert länger als ein Tag.",
+        "Beides ist gleich lang.",
+        "Der Merkur hat keine Tage."
+      ],
+      "aufloesung": "Der Merkur umrundet die Sonne in 88 Erdtagen, braucht für einen Sonnentag aber rund 176. Ein Merkurjahr ist also nur halb so lang wie ein Merkurtag."
+    },
+    {
+      "id": "f018",
+      "kat": "fakten",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Was hat man auf dem sonnennächsten Planeten Merkur gefunden?",
+      "antwort": "Eis in ständig beschatteten Kratern.",
+      "falsch": [
+        "Flüssige Ozeane.",
+        "Wälder aus Moos.",
+        "Regen aus flüssigem Eisen."
+      ],
+      "aufloesung": "In tiefen Kratern nahe der Pole kommt nie Sonnenlicht hin. Dort ist es kalt genug, dass Wasser als Eis überdauert – trotz der Nähe zur Sonne."
+    },
+    {
+      "id": "f019",
+      "kat": "fakten",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Was regnet auf dem Saturnmond Titan?",
+      "antwort": "Methan.",
+      "falsch": [
+        "Wasser.",
+        "Sand.",
+        "Goldstaub."
+      ],
+      "aufloesung": "Bei etwa minus 180 Grad ist Methan dort flüssig. Es bildet Seen, Flüsse und Wolken – eine Landschaft aus Kohlenwasserstoffen statt aus Wasser."
+    },
+    {
+      "id": "f020",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ist an der Drehung der Venus besonders?",
+      "antwort": "Sie dreht sich rückwärts im Vergleich zu fast allen anderen Planeten.",
+      "falsch": [
+        "Sie dreht sich gar nicht.",
+        "Sie dreht sich doppelt so schnell wie die Erde.",
+        "Sie dreht sich nur tagsüber."
+      ],
+      "aufloesung": "Auf der Venus geht die Sonne im Westen auf und im Osten unter. Vermutlich hat eine frühe Kollision die Drehrichtung umgekehrt."
+    },
+    {
+      "id": "f021",
+      "kat": "fakten",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Wo befindet sich der größte Sturm im Sonnensystem?",
+      "antwort": "Auf dem Jupiter.",
+      "falsch": [
+        "Auf der Erde.",
+        "Auf dem Mars.",
+        "Auf dem Mond."
+      ],
+      "aufloesung": "Der Große Rote Fleck auf dem Jupiter ist ein Wirbelsturm, der größer als die Erde ist und seit Jahrhunderten beobachtet wird."
+    },
+    {
+      "id": "f022",
+      "kat": "fakten",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Wer ist größer: Pluto oder der Erdmond?",
+      "antwort": "Der Erdmond.",
+      "falsch": [
+        "Pluto.",
+        "Beide sind gleich groß.",
+        "Das weiß niemand."
+      ],
+      "aufloesung": "Der Mond hat etwa 3.475 Kilometer Durchmesser, Pluto nur rund 2.377. Deshalb wurde Pluto 2006 zum Zwergplaneten zurückgestuft – nicht, weil er klein ist, sondern weil er seine Umlaufbahn nicht freiräumt."
+    },
+    {
+      "id": "f023",
+      "kat": "fakten",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Wie viel wiegt ein Teelöffel Materie aus einem Neutronenstern?",
+      "antwort": "Mehrere Millionen Tonnen.",
+      "falsch": [
+        "Etwa ein Kilogramm.",
+        "Etwa eine Tonne.",
+        "Nichts, weil sie schwerelos ist."
+      ],
+      "aufloesung": "In einem Neutronenstern ist die Materie so dicht gepackt wie in einem Atomkern. Ein Teelöffel davon würde auf der Erde Millionen Tonnen auf die Waage bringen."
+    },
+    {
+      "id": "f024",
+      "kat": "fakten",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Welche Form hat die Erde?",
+      "antwort": "Eine Kugel, die am Äquator etwas breiter ist.",
+      "falsch": [
+        "Eine perfekte Kugel.",
+        "Eine flache Scheibe.",
+        "Ein Würfel mit abgerundeten Ecken."
+      ],
+      "aufloesung": "Durch die Rotation wölbt sich die Erde am Äquator nach außen. Der Durchmesser ist dort etwa 43 Kilometer größer als von Pol zu Pol."
+    },
+    {
+      "id": "f025",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was macht der Mount Everest jedes Jahr?",
+      "antwort": "Er wächst ein paar Millimeter.",
+      "falsch": [
+        "Er schrumpft einen Meter.",
+        "Er bleibt exakt gleich hoch.",
+        "Er wandert nach Australien."
+      ],
+      "aufloesung": "Die indische Platte schiebt sich weiter unter den Himalaya. Dadurch wächst der Everest – allerdings langsamer, als Erosion an ihm nagt."
+    },
+    {
+      "id": "f026",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Warum ist der Eiffelturm im Sommer höher als im Winter?",
+      "antwort": "Das Eisen dehnt sich bei Wärme aus.",
+      "falsch": [
+        "Er wird jedes Jahr neu gestrichen und wächst dabei.",
+        "Die Fundamente sinken im Winter ab.",
+        "Touristen ziehen ihn nach oben."
+      ],
+      "aufloesung": "Bei Hitze kann der Turm um etwa 15 Zentimeter höher werden. Das Metall dehnt sich aus – der Turm „atmet“ mit dem Wetter."
+    },
+    {
+      "id": "f027",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was gibt es häufiger: Bäume auf der Erde oder Sterne in der Milchstraße?",
+      "antwort": "Bäume.",
+      "falsch": [
+        "Sterne.",
+        "Beides genau gleich oft.",
+        "Das kann niemand schätzen."
+      ],
+      "aufloesung": "Schätzungen gehen von rund drei Billionen Bäumen aus, die Milchstraße hat dagegen „nur“ einige Hundert Milliarden Sterne. Auf jeden Stern kommen also mehrere Bäume."
+    },
+    {
+      "id": "f028",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was passiert in etwa 4,5 Milliarden Jahren mit der Milchstraße?",
+      "antwort": "Sie verschmilzt mit der Andromeda-Galaxie.",
+      "falsch": [
+        "Sie löst sich vollständig auf.",
+        "Sie wird zu einem schwarzen Loch.",
+        "Sie bleibt für immer unverändert."
+      ],
+      "aufloesung": "Andromeda rast auf uns zu. Die Verschmelzung wird die Form beider Galaxien verändern – Sterne kollidieren dabei aber kaum, weil die Abstände riesig sind."
+    },
+    {
+      "id": "f029",
+      "kat": "fakten",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Was ist in einem Liter Meerwasser zahlreicher als Menschen auf der Erde?",
+      "antwort": "Viren.",
+      "falsch": [
+        "Fische.",
+        "Sandkörner.",
+        "Ameisen."
+      ],
+      "aufloesung": "In einem Liter Meerwasser stecken Milliarden Viren – deutlich mehr, als es Menschen auf der Erde gibt. Die meisten davon befallen Bakterien, nicht uns."
+    },
+    {
+      "id": "f030",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was können Honigbienen besonders gut erkennen?",
+      "antwort": "Menschliche Gesichter.",
+      "falsch": [
+        "Farben im Ultraviolettbereich nicht, dafür aber Gerüche.",
+        "Nur Blumen.",
+        "Nur ihren Stock."
+      ],
+      "aufloesung": "Bienen lernen erstaunlich schnell, Gesichter an ihren Merkmalen zu unterscheiden. In Versuchen erkannten sie vertraute Gesichter auf Fotos wieder."
+    },
+    {
+      "id": "f031",
+      "kat": "fakten",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Welches Tier besteht den Spiegeltest und erkennt sich selbst?",
+      "antwort": "Die Elster.",
+      "falsch": [
+        "Der Goldfisch.",
+        "Die Maus.",
+        "Der Frosch."
+      ],
+      "aufloesung": "Elstern untersuchten im Versuch einen roten Fleck, den man ihnen unbemerkt aufs Gefieder gemalt hatte, gezielt vor dem Spiegel. Das gilt als Hinweis auf ein Ich-Bewusstsein."
+    },
+    {
+      "id": "f032",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ist älter: Haie oder Bäume?",
+      "antwort": "Haie.",
+      "falsch": [
+        "Bäume.",
+        "Beide entstanden gleichzeitig.",
+        "Das lässt sich nicht bestimmen."
+      ],
+      "aufloesung": "Haie schwimmen seit rund 450 Millionen Jahren durch die Meere, die ersten Bäume gibt es erst seit etwa 385 Millionen Jahren. Haie haben also vier Kriege gegen Dinosaurier überlebt, ohne einen davon zu führen."
+    },
+    {
+      "id": "f033",
+      "kat": "fakten",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was ist älter: Quallen oder Dinosaurier?",
+      "antwort": "Quallen.",
+      "falsch": [
+        "Dinosaurier.",
+        "Beide gleich alt.",
+        "Quallen gibt es erst seit 100 Jahren."
+      ],
+      "aufloesung": "Quallen treiben seit über 500 Millionen Jahren durch die Ozeane – lange bevor es Fische, Landtiere oder Dinosaurier gab."
+    },
+    {
+      "id": "f034",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie groß ist das Herz eines Blauwals?",
+      "antwort": "Etwa so groß wie ein Kleinwagen.",
+      "falsch": [
+        "Etwa so groß wie eine Erbse.",
+        "Etwa so groß wie ein Fußball.",
+        "Etwa so groß wie ein Kühlschrank."
+      ],
+      "aufloesung": "Ein Blauwalherz wiegt mehrere Hundert Kilo und ist ungefähr so groß wie ein kleines Auto. Allein die Aorta ist weit genug, dass ein Mensch hindurchkriechen könnte."
+    },
+    {
+      "id": "f035",
+      "kat": "fakten",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Welches ist das schnellste Tier der Welt?",
+      "antwort": "Der Wanderfalke.",
+      "falsch": [
+        "Der Gepard.",
+        "Der Strauß.",
+        "Der Delfin."
+      ],
+      "aufloesung": "Im Sturzflug erreicht der Wanderfalke über 300 Kilometer pro Stunde. Damit ist er schneller als jedes Landtier – der Gepard schafft „nur“ etwa 100."
+    },
+    {
+      "id": "f036",
+      "kat": "fakten",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Welches ist das schnellste Landtier?",
+      "antwort": "Der Gepard.",
+      "falsch": [
+        "Das Pferd.",
+        "Der Löwe.",
+        "Der Hase."
+      ],
+      "aufloesung": "Der Gepard beschleunigt in wenigen Sekunden auf über 100 Kilometer pro Stunde – hält das aber nur wenige Hundert Meter durch, sonst überhitzt er."
+    },
+    {
+      "id": "f037",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Welches Landtier hat die größten Augen?",
+      "antwort": "Der Strauß.",
+      "falsch": [
+        "Der Elefant.",
+        "Die Giraffe.",
+        "Das Nashorn."
+      ],
+      "aufloesung": "Straußenaugen sind größer als ihr Gehirn. Damit halten sie aus großer Höhe Ausschau nach Feinden – und sehen selbst nachts noch erstaunlich gut."
+    },
+    {
+      "id": "f038",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Haben Pinguine Knie?",
+      "antwort": "Ja, sie sind nur im Körper verborgen.",
+      "falsch": [
+        "Nein, ihre Beine sind durchgehend steif.",
+        "Nur die Weibchen.",
+        "Nur junge Pinguine."
+      ],
+      "aufloesung": "Pinguine haben echte Knie, die im dichten Gefieder und Fettpolster verschwinden. Deshalb wirken ihre Beine kürzer, als sie sind."
+    },
+    {
+      "id": "f039",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie schlafen Delfine?",
+      "antwort": "Mit einer Gehirnhälfte nach der anderen.",
+      "falsch": [
+        "Sie schlafen nie.",
+        "Nur an Land.",
+        "Beide Gehirnhälften gleichzeitig, aber mit offenen Augen."
+      ],
+      "aufloesung": "Delfine müssen zum Atmen auftauchen. Deshalb schläft immer nur eine Hirnhälfte, während die andere wach bleibt und das Schwimmen und Luftholen steuert."
+    },
+    {
+      "id": "f040",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Welche Farbe hat das Blut eines Oktopus?",
+      "antwort": "Blau.",
+      "falsch": [
+        "Rot.",
+        "Grün.",
+        "Farblos."
+      ],
+      "aufloesung": "Oktopusse transportieren Sauerstoff mit Hämocyanin, das Kupfer enthält – daher die blaue Farbe. Bei Kälte funktioniert das besser als unser rotes Hämoglobin."
+    },
+    {
+      "id": "f041",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie viele Augen hat eine Honigbiene?",
+      "antwort": "Fünf.",
+      "falsch": [
+        "Zwei.",
+        "Vier.",
+        "Sechs."
+      ],
+      "aufloesung": "Zwei große Facettenaugen und drei kleine Punktaugen auf dem Kopf. Die Punktaugen messen vor allem das Licht, die Facettenaugen das Bild."
+    },
+    {
+      "id": "f042",
+      "kat": "fakten",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Wie lang ist ein Sterntag auf der Erde?",
+      "antwort": "Etwa 23 Stunden und 56 Minuten.",
+      "falsch": [
+        "Genau 24 Stunden.",
+        "Etwa 12 Stunden.",
+        "Etwa 25 Stunden."
+      ],
+      "aufloesung": "Ein Sterntag misst eine volle Drehung gegenüber den Sternen. Weil die Erde gleichzeitig um die Sonne läuft, braucht ein Sonnentag vier Minuten länger."
+    },
+    {
+      "id": "f043",
+      "kat": "fakten",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Welche Zeitzone gilt am Nordpol?",
+      "antwort": "Keine – es gibt dort keine offizielle Zeitzone.",
+      "falsch": [
+        "UTC+0.",
+        "UTC+12.",
+        "Die des nächsten Landes, Norwegen."
+      ],
+      "aufloesung": "Am Nordpol laufen alle Zeitzonen zusammen. Wer dort arbeitet, verabredet sich meist einfach in UTC – alles andere wäre Willkür."
+    },
+    {
+      "id": "f044",
+      "kat": "fakten",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ist am Kilimandscharo besonders?",
+      "antwort": "Er ist der höchste freistehende Berg der Erde.",
+      "falsch": [
+        "Er ist der höchste Berg der Erde.",
+        "Er liegt am Äquator und ist deshalb eisfrei.",
+        "Er ist ein aktiver Unterwasservulkan."
+      ],
+      "aufloesung": "Der Kilimandscharo steht nicht in einer Bergkette, sondern erhebt sich allein aus der Ebene – deshalb „freistehend“. Sein Gipfel liegt fast 5.900 Meter hoch."
+    },
+    {
+      "id": "f045",
+      "kat": "fakten",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Was gilt als einer der größten Organismen der Erde?",
+      "antwort": "Ein Pilzgeflecht in Oregon.",
+      "falsch": [
+        "Ein Blauwal im Südatlantik.",
+        "Eine Bananenstaude in Costa Rica.",
+        "Ein Korallenriff in Australien."
+      ],
+      "aufloesung": "Ein Hallimasch-Geflecht im Malheur-Nationalpark breitet sich über mehrere Quadratkilometer aus und ist genetisch ein einziger Organismus. Sichtbar sind nur die Pilze an der Oberfläche."
+    },
+    {
+      "id": "d002",
+      "kat": "denkfalle",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Du überholst den Zweiten. Welchen Platz hast du jetzt?",
+      "antwort": "Den zweiten.",
+      "falsch": [
+        "Den ersten.",
+        "Den dritten.",
+        "Den letzten."
+      ],
+      "aufloesung": "Wer den Zweiten überholt, rückt auf dessen Platz – also auf Platz zwei. Der Erste läuft weiterhin vorn."
+    },
+    {
+      "id": "d007",
+      "kat": "denkfalle",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Eine Spinne hat drei Beine verloren. Wie viele hat sie noch?",
+      "antwort": "Fünf.",
+      "falsch": [
+        "Acht.",
+        "Drei.",
+        "Elf."
+      ],
+      "aufloesung": "Spinnen haben acht Beine. Acht minus drei ergibt fünf – und auch damit ist sie noch schneller als die meisten Menschen morgens."
+    },
+    {
+      "id": "d008",
+      "kat": "denkfalle",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Zwei Väter und zwei Söhne teilen drei Brötchen, jeder bekommt eines. Wie geht das?",
+      "antwort": "Es sind Großvater, Vater und Sohn.",
+      "falsch": [
+        "Einer verzichtet freiwillig.",
+        "Eines der Brötchen wird geteilt.",
+        "Es sind vier Personen, aber einer hat keinen Hunger."
+      ],
+      "aufloesung": "Der Großvater ist Vater des Vaters, der Vater ist Vater des Sohnes. Drei Personen, zwei Väter, zwei Söhne – und genau drei Brötchen."
+    },
+    {
+      "id": "d009",
+      "kat": "denkfalle",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Fünf Maschinen brauchen fünf Minuten für fünf Teile. Wie lange brauchen 100 Maschinen für 100 Teile?",
+      "antwort": "Fünf Minuten.",
+      "falsch": [
+        "100 Minuten.",
+        "20 Minuten.",
+        "Eine Minute."
+      ],
+      "aufloesung": "Jede Maschine schafft ein Teil in fünf Minuten. 100 Maschinen arbeiten gleichzeitig, also sind auch 100 Teile nach fünf Minuten fertig."
+    },
+    {
+      "id": "d010",
+      "kat": "denkfalle",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Seerosen verdoppeln ihre Fläche jeden Tag. Am 48. Tag ist der See voll. Wann war er halb voll?",
+      "antwort": "Am 47. Tag.",
+      "falsch": [
+        "Am 24. Tag.",
+        "Am 46. Tag.",
+        "Am 12. Tag."
+      ],
+      "aufloesung": "Wenn sich die Fläche täglich verdoppelt, war am Vortag genau die Hälfte bedeckt. Ein Tag vor „voll“ ist also „halb“ – nicht die halbe Zeit."
+    },
+    {
+      "id": "d011",
+      "kat": "denkfalle",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie oft kann man 5 von 25 abziehen?",
+      "antwort": "Einmal – danach ist es 20.",
+      "falsch": [
+        "Fünfmal.",
+        "Viermal.",
+        "Unendlich oft."
+      ],
+      "aufloesung": "Nach dem ersten Abziehen steht 20 da, nicht mehr 25. Deshalb geht es nur einmal."
+    },
+    {
+      "id": "d012",
+      "kat": "denkfalle",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Der Arzt gibt dir drei Tabletten, alle 30 Minuten eine. Wie lange reichen sie?",
+      "antwort": "Eine Stunde.",
+      "falsch": [
+        "Eineinhalb Stunden.",
+        "Drei Stunden.",
+        "Dreißig Minuten."
+      ],
+      "aufloesung": "Die erste nimmst du sofort, die zweite nach 30 Minuten, die dritte nach 60. Drei Tabletten ergeben also zwei Wartezeiten, nicht drei."
+    },
+    {
+      "id": "d013",
+      "kat": "denkfalle",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was ist schwerer: ein Kilogramm Federn oder ein Kilogramm Eisen?",
+      "antwort": "Beides gleich schwer.",
+      "falsch": [
+        "Das Eisen.",
+        "Die Federn.",
+        "Kommt auf die Sorte Eisen an."
+      ],
+      "aufloesung": "Ein Kilogramm ist ein Kilogramm. Die Federn brauchen nur viel mehr Platz – und im Wind sind sie deutlich unkooperativer."
+    },
+    {
+      "id": "d014",
+      "kat": "denkfalle",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Du fährst 100 Kilometer: die Hälfte mit 50 km/h, die Hälfte mit 100 km/h. Wie schnell warst du im Schnitt?",
+      "antwort": "Etwa 67 km/h.",
+      "falsch": [
+        "75 km/h.",
+        "100 km/h.",
+        "50 km/h."
+      ],
+      "aufloesung": "Für die ersten 50 Kilometer brauchst du eine Stunde, für die zweiten 30 Minuten. 100 Kilometer in 1,5 Stunden ergeben rund 67 km/h – nicht 75."
+    },
+    {
+      "id": "d015",
+      "kat": "denkfalle",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Ein Auto fährt einen Kilometer mit 60 und einen mit 120 km/h. Wie hoch ist der Schnitt?",
+      "antwort": "80 km/h.",
+      "falsch": [
+        "90 km/h.",
+        "100 km/h.",
+        "180 km/h."
+      ],
+      "aufloesung": "Eine Minute für den ersten, eine halbe für den zweiten Kilometer: zwei Kilometer in 1,5 Minuten sind 80 km/h. Das arithmetische Mittel 90 wäre falsch, weil die schnelle Strecke kürzer dauert."
+    },
+    {
+      "id": "d016",
+      "kat": "denkfalle",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ergibt die Summe aller Zahlen von 1 bis 100?",
+      "antwort": "5.050",
+      "falsch": [
+        "5.000",
+        "10.000",
+        "505"
+      ],
+      "aufloesung": "Man paart 1 mit 100, 2 mit 99 und so weiter: 50 Paare mit der Summe 101 ergeben 5.050. Der junge Carl Friedrich Gauß soll das in der Grundschule so gelöst haben."
+    },
+    {
+      "id": "d017",
+      "kat": "denkfalle",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Zwei Münzen ergeben 30 Cent, eine davon ist keine 10-Cent-Münze. Welche Münzen sind es?",
+      "antwort": "Eine 20- und eine 10-Cent-Münze.",
+      "falsch": [
+        "Zwei 15-Cent-Münzen.",
+        "Eine 25- und eine 5-Cent-Münze.",
+        "Das geht nicht."
+      ],
+      "aufloesung": "Die 20-Cent-Münze ist die, die keine 10-Cent-Münze ist. Die andere darf es sehr wohl sein – die Formulierung schließt sie nur scheinbar aus."
+    },
+    {
+      "id": "d018",
+      "kat": "denkfalle",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Du stehst in einem dunklen Raum mit Kerze, Öllampe und Kamin. Was zündest du zuerst an?",
+      "antwort": "Das Streichholz.",
+      "falsch": [
+        "Die Kerze.",
+        "Die Öllampe.",
+        "Den Kamin."
+      ],
+      "aufloesung": "Ohne Streichholz brennt nichts. Die Reihenfolge danach ist Geschmackssache – das erste Feuer ist immer das am Streichholzkopf."
+    },
+    {
+      "id": "d019",
+      "kat": "denkfalle",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Ein Glas ist bis zum Rand mit Wasser und schwimmendem Eis gefüllt. Das Eis schmilzt. Was macht der Pegel?",
+      "antwort": "Er bleibt gleich.",
+      "falsch": [
+        "Er steigt.",
+        "Er sinkt.",
+        "Das Glas läuft über."
+      ],
+      "aufloesung": "Schwimmendes Eis verdrängt genau so viel Wasser, wie sein geschmolzenes Volumen ausmacht. Der Pegel ändert sich deshalb nicht – sehr zum Trost aller Physiklehrer."
+    },
+    {
+      "id": "d023",
+      "kat": "denkfalle",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was hat vier Beine, kann aber nicht laufen?",
+      "antwort": "Ein Tisch.",
+      "falsch": [
+        "Ein Hund.",
+        "Ein Stuhl mit Rollen.",
+        "Eine Katze."
+      ],
+      "aufloesung": "Tische stehen seit Jahren an derselben Stelle und beschweren sich nie. Stühle mit Rollen könnten immerhin noch wegrollen."
+    },
+    {
+      "id": "d025",
+      "kat": "denkfalle",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie viele Erdhügel gibt es in einem Loch?",
+      "antwort": "Keinen – ein Loch ist leer.",
+      "falsch": [
+        "Einen.",
+        "Zwei, einen am Rand.",
+        "So viele, wie hineinpassen."
+      ],
+      "aufloesung": "Ein Loch ist per Definition der fehlende Teil. Erde liegt daneben, nicht darin – sonst wäre es kein Loch mehr."
+    },
+    {
+      "id": "d026",
+      "kat": "denkfalle",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Welche Zahl wird größer, wenn man sie auf den Kopf stellt?",
+      "antwort": "Die 6 – sie wird zur 9.",
+      "falsch": [
+        "Die 1.",
+        "Die 8.",
+        "Die 0."
+      ],
+      "aufloesung": "Eine 6 auf dem Kopf ergibt eine 9, und umgekehrt. Die 8 bleibt eine 8, die 0 bleibt eine 0 – nur die 6 macht Karriere."
+    },
+    {
+      "id": "d027",
+      "kat": "denkfalle",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Was ist schwerer: ein Liter Milch oder ein Liter Wasser?",
+      "antwort": "Ein Liter Milch.",
+      "falsch": [
+        "Ein Liter Wasser.",
+        "Beide gleich.",
+        "Das hängt vom Glas ab."
+      ],
+      "aufloesung": "Milch enthält Fett und Eiweiß und ist dadurch etwas dichter als Wasser. Ein Liter wiegt rund 1,03 Kilogramm statt eines."
+    },
+    {
+      "id": "d028",
+      "kat": "denkfalle",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Du läufst ein Rennen und überholst den Letzten. Wo bist du?",
+      "antwort": "Das geht nicht – hinter dem Letzten ist niemand.",
+      "falsch": [
+        "Auf dem vorletzten Platz.",
+        "Auf dem ersten Platz.",
+        "Du bist selbst der Letzte."
+      ],
+      "aufloesung": "Wer den Letzten überholt, müsste hinter ihm gewesen sein. Dort ist aber niemand. In einer Kurve könnte man ihn zwar überrunden – dann ist er trotzdem noch Letzter."
+    },
+    {
+      "id": "d029",
+      "kat": "denkfalle",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Wie viele Seiten hat ein Blatt Papier?",
+      "antwort": "Zwei.",
+      "falsch": [
+        "Eine.",
+        "Vier.",
+        "Das kommt auf die Größe an."
+      ],
+      "aufloesung": "Vorne und hinten – zwei Seiten. Ein „Blatt“ im Buch hat sogar vier bedruckbare Seiten, weil es gefaltet wird; ein einzelnes Blatt Papier hat zwei."
+    },
+    {
+      "id": "d030",
+      "kat": "denkfalle",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was steht am Ende eines Regenbogens?",
+      "antwort": "Der Buchstabe „s“.",
+      "falsch": [
+        "Ein Topf voll Gold.",
+        "Ein Kobold.",
+        "Nichts, der Regenbogen ist ein Kreis."
+      ],
+      "aufloesung": "Regenbogen endet auf „s“ – die Pointe sitzt im Wort, nicht am Horizont. Optisch ist ein Regenbogen tatsächlich ein Teil eines Kreises, den man vom Boden aus nicht ganz sieht."
+    },
+    {
+      "id": "s013",
+      "kat": "scherz",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ist der Unterschied zwischen Tennis und Bungeespringen?",
+      "antwort": "Beim Tennis hat man zwei Aufschläge.",
+      "falsch": [
+        "Beim Bungeespringen braucht man einen Schläger.",
+        "Tennis geht nur im Freien.",
+        "Es gibt keinen."
+      ],
+      "aufloesung": "Beim Bungeespringen reicht ein Aufschlag – danach ist meistens keine Zeit mehr für den zweiten."
+    },
+    {
+      "id": "s018",
+      "kat": "scherz",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Welcher Tag ist für U-Boot-Fahrer der gefährlichste?",
+      "antwort": "Der Tag der offenen Tür.",
+      "falsch": [
+        "Der Weltwassertag.",
+        "Der erste Ferientag.",
+        "Der Sonntag."
+      ],
+      "aufloesung": "Für ein U-Boot ist jede offene Tür ein Problem. Der Rest des Jahres läuft es deshalb lieber geschlossen."
+    },
+    {
+      "id": "s019",
+      "kat": "scherz",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Warum ist Zucker schlauer als Salz?",
+      "antwort": "Weil er raffiniert ist.",
+      "falsch": [
+        "Weil er mehr Kristalle hat.",
+        "Weil er süßer redet.",
+        "Weil er in Würfeln denkt."
+      ],
+      "aufloesung": "Raffinierter Zucker, klarer Fall. Salz hat dafür den besseren Geschmack – zumindest bei Pommes."
+    },
+    {
+      "id": "s034",
+      "kat": "scherz",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was ist weiß und läuft den Berg hoch?",
+      "antwort": "Eine Lawine mit Heimweh.",
+      "falsch": [
+        "Ein Schneemann im Sportmodus.",
+        "Eine Ziege im Wintermantel.",
+        "Ein Bergsteiger mit Kreide."
+      ],
+      "aufloesung": "Lawinen laufen normalerweise bergab. Diese hier hat offenbar etwas vergessen – vermutlich die Skipisten."
+    },
+    {
+      "id": "s035",
+      "kat": "scherz",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Warum haben Elefanten rote Augen?",
+      "antwort": "Damit sie sich im Kirschbaum besser verstecken können.",
+      "falsch": [
+        "Weil sie zu wenig schlafen.",
+        "Weil sie viel Paprika essen.",
+        "Weil die Sonne so tief steht."
+      ],
+      "aufloesung": "Der Witz liegt im Kirschbaum: Ein Elefant passt da gar nicht rein. Die roten Augen helfen also nur theoretisch."
+    },
+    {
+      "id": "s036",
+      "kat": "scherz",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie nennt man einen Elefanten ohne Ohren?",
+      "antwort": "Egal – er hört dich sowieso nicht.",
+      "falsch": [
+        "Ohrelos.",
+        "Rüsselfrei.",
+        "Graurock."
+      ],
+      "aufloesung": "Der Name ist egal, weil er ihn nicht hören kann. Elefanten verständigen sich ohnehin viel über Vibrationen im Boden."
+    },
+    {
+      "id": "s037",
+      "kat": "scherz",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was ist der Unterschied zwischen einem Krokodil und einer Handtasche?",
+      "antwort": "Die Handtasche hat den Griff oben.",
+      "falsch": [
+        "Das Krokodil ist teurer.",
+        "Die Handtasche hat mehr Zähne.",
+        "Das Krokodil passt in den Koffer."
+      ],
+      "aufloesung": "Beide haben eine raue Haut und einen festen Verschluss – aber nur die Handtasche lässt sich problemlos im Flugzeug mitnehmen."
+    },
+    {
+      "id": "s038",
+      "kat": "scherz",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was ist grün und liegt auf dem Sofa?",
+      "antwort": "Eine Gurke, die chillt.",
+      "falsch": [
+        "Ein Salat im Ruhemodus.",
+        "Ein Frosch mit Fernbedienung.",
+        "Ein Kissen mit Chlorophyll."
+      ],
+      "aufloesung": "Gurken sind bekanntlich entspannt – 96 Prozent Wasser und kein Terminkalender. Nur beim Salat bleibt es stressig."
+    },
+    {
+      "id": "s039",
+      "kat": "scherz",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ist gelb und piept?",
+      "antwort": "Eine Zitrone mit Handy.",
+      "falsch": [
+        "Ein Küken im Anzug.",
+        "Eine Banane mit Wecker.",
+        "Ein Taxi mit Rückfahrscheinwerfer."
+      ],
+      "aufloesung": "Sie wartet auf eine Nachricht – vermutlich von der Limette. Die Antwort kommt sauer zurück."
+    },
+    {
+      "id": "s040",
+      "kat": "scherz",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ist lila und sitzt im Kino?",
+      "antwort": "Eine Traube mit Popcorn.",
+      "falsch": [
+        "Ein Auberginen-Fan.",
+        "Eine Pflaume im Abspann.",
+        "Ein Veilchen mit Karte."
+      ],
+      "aufloesung": "Sie sitzt in der Mitte und teilt nicht. Am Ende ist das Popcorn alle – die Traube bleibt sitzen, weil der Film noch läuft."
+    },
+    {
+      "id": "s041",
+      "kat": "scherz",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was macht eine Kuh im Weltall?",
+      "antwort": "Sie sucht die Milchstraße.",
+      "falsch": [
+        "Sie melkt Sterne.",
+        "Sie springt über den Mond.",
+        "Sie wartet auf die nächste Weide."
+      ],
+      "aufloesung": "Die Milchstraße ist am Himmel, die Kuh im All – da liegt die Verwechslung nahe. Auf dem Mond wäre die Weide jedenfalls sehr übersichtlich."
+    },
+    {
+      "id": "s042",
+      "kat": "scherz",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was ist das Lieblingsessen eines Gespensts?",
+      "antwort": "Spuketti.",
+      "falsch": [
+        "Grusel-Gulasch.",
+        "Schlotter-Suppe.",
+        "Booletten."
+      ],
+      "aufloesung": "Spuketti mit Tomatensoße – die Flecken sieht man auf einem Laken besonders gut. Deshalb tragen Gespenster meistens Weiß."
+    },
+    {
+      "id": "s043",
+      "kat": "scherz",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was macht ein Skelett im Fitnessstudio?",
+      "antwort": "Knochenarbeit.",
+      "falsch": [
+        "Es macht Liegestütze.",
+        "Es dehnt sich aus.",
+        "Es hebt Gewichte ohne Muskeln."
+      ],
+      "aufloesung": "Ohne Muskeln bleibt nur Knochenarbeit – dafür hat es beim Klimmzug weniger Eigengewicht als jeder andere."
+    },
+    {
+      "id": "s044",
+      "kat": "scherz",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ist das Lieblingsinstrument eines Skeletts?",
+      "antwort": "Die Posaune.",
+      "falsch": [
+        "Die Knochenflöte.",
+        "Das Xylophon.",
+        "Die Rippe."
+      ],
+      "aufloesung": "Posaune wegen des Zuges – und weil sie so schön blechern klingt. Das Xylophon wäre zu offensichtlich."
+    },
+    {
+      "id": "s045",
+      "kat": "scherz",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Was macht ein Pirat auf einem Segelflugzeug?",
+      "antwort": "Er ist ein Luftpirat.",
+      "falsch": [
+        "Er sucht die Schatzkarte im Wind.",
+        "Er hisst die Fahne.",
+        "Er kapert eine Wolke."
+      ],
+      "aufloesung": "Statt Meer gibt es Aufwind, statt Schatz einen Rückenwind. Die Augenklappe bleibt trotzdem – man weiß ja nie."
+    },
+    {
+      "id": "t001",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Welches Tier hat die stärkste Beißkraft?",
+      "antwort": "Das Salzwasserkrokodil.",
+      "falsch": [
+        "Der Löwe.",
+        "Der Weiße Hai.",
+        "Das Nilpferd."
+      ],
+      "aufloesung": "Salzwasserkrokodile beißen mit mehreren Tonnen Druck zu – stärker als jedes andere heute lebende Tier. Ihre Kiefer schließen extrem kräftig, öffnen lassen sie sich dagegen mit bloßer Hand."
+    },
+    {
+      "id": "t002",
+      "kat": "tier",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Welches Tier hat die größten Augen im Tierreich?",
+      "antwort": "Der Koloss-Kalmar.",
+      "falsch": [
+        "Der Blauwal.",
+        "Der Elefant.",
+        "Der Strauß."
+      ],
+      "aufloesung": "Die Augen eines Koloss-Kalmars werden bis zu 27 Zentimeter groß – größer als ein Fußball. Damit erspäht er in der dunklen Tiefsee die Leuchtpunkte von Räubern."
+    },
+    {
+      "id": "t003",
+      "kat": "tier",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Welches ist das größte Tier, das je gelebt hat?",
+      "antwort": "Der Blauwal.",
+      "falsch": [
+        "Der Brachiosaurus.",
+        "Der Afrikanische Elefant.",
+        "Der Pottwal."
+      ],
+      "aufloesung": "Ein Blauwal wird bis zu 30 Meter lang und über 150 Tonnen schwer. Damit ist er größer als jeder Dinosaurier, den wir kennen."
+    },
+    {
+      "id": "t004",
+      "kat": "tier",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Welches ist das größte Landtier?",
+      "antwort": "Der Afrikanische Elefant.",
+      "falsch": [
+        "Das Nashorn.",
+        "Die Giraffe.",
+        "Das Flusspferd."
+      ],
+      "aufloesung": "Afrikanische Elefanten bringen bis zu sechs Tonnen auf die Waage. Die Giraffe ist zwar höher, aber deutlich leichter."
+    },
+    {
+      "id": "t005",
+      "kat": "tier",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Welches ist das höchste Landtier?",
+      "antwort": "Die Giraffe.",
+      "falsch": [
+        "Der Elefant.",
+        "Das Kamel.",
+        "Der Strauß."
+      ],
+      "aufloesung": "Giraffen werden bis zu 5,5 Meter hoch – fast die Hälfte davon ist Hals. Trotzdem haben sie nur sieben Halswirbel, genau wie wir."
+    },
+    {
+      "id": "t006",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Welcher Vogel legt das größte Ei?",
+      "antwort": "Der Strauß.",
+      "falsch": [
+        "Der Adler.",
+        "Der Schwan.",
+        "Der Pinguin."
+      ],
+      "aufloesung": "Ein Straußenei wiegt etwa 1,5 Kilogramm und entspricht rund 25 Hühnereiern. Der ausgestorbene Elefantenvogel legte zwar noch größere, ist aber nicht mehr da."
+    },
+    {
+      "id": "t007",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie viele Herzen hat ein Regenwurm?",
+      "antwort": "Fünf.",
+      "falsch": [
+        "Eins.",
+        "Zwei.",
+        "Zehn."
+      ],
+      "aufloesung": "Regenwürmer haben fünf Paare von Aortenbögen, die als Herz wirken. Damit pumpen sie Blut durch ein System, das kein zentrales Herz braucht."
+    },
+    {
+      "id": "t008",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was können Krokodile nicht?",
+      "antwort": "Die Zunge herausstrecken.",
+      "falsch": [
+        "Unter Wasser sehen.",
+        "Eier legen.",
+        "Laut zischen."
+      ],
+      "aufloesung": "Die Zunge ist bei Krokodilen mit einer Membran am Unterkiefer befestigt. Herausstrecken geht deshalb nicht – dafür beißen sie umso überzeugender."
+    },
+    {
+      "id": "t009",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie viel schläft eine Giraffe am Tag?",
+      "antwort": "Etwa zwei Stunden.",
+      "falsch": [
+        "Etwa zwölf Stunden.",
+        "Etwa acht Stunden.",
+        "Sie schläft nie."
+      ],
+      "aufloesung": "Giraffen schlafen in kurzen Abschnitten, oft im Stehen, insgesamt nur rund zwei Stunden. In der Wildnis ist langer Schlaf einfach zu gefährlich."
+    },
+    {
+      "id": "t010",
+      "kat": "tier",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Warum schwitzt ein Flusspferd rot?",
+      "antwort": "Seine Haut sondert eine rötliche Flüssigkeit ab.",
+      "falsch": [
+        "Es hat einen Sonnenbrand.",
+        "Es trinkt zu viel Rotwein.",
+        "Es ist ein Zeichen für Wut."
+      ],
+      "aufloesung": "Die „Blutschweiß“ genannte Flüssigkeit wirkt wie Sonnenschutz und Antiseptikum. Rot ist sie nur – Blut ist es nicht."
+    },
+    {
+      "id": "t011",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie viele Muskeln steuern etwa eine Katzenohrmuschel?",
+      "antwort": "Über 30.",
+      "falsch": [
+        "Vier.",
+        "Zehn.",
+        "Über 100."
+      ],
+      "aufloesung": "Rund 32 Muskeln sorgen dafür, dass Katzen ihre Ohren unabhängig voneinander drehen können – ein eingebautes Richtmikrofon."
+    },
+    {
+      "id": "t012",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ist an einer Hundeschnauze einzigartig?",
+      "antwort": "Ihr Abdruck – ähnlich wie ein Fingerabdruck.",
+      "falsch": [
+        "Sie riecht immer nach nassem Fell.",
+        "Sie wächst ein Leben lang.",
+        "Sie hat keine Nerven."
+      ],
+      "aufloesung": "Die Muster der Nasenhaut sind bei jedem Hund verschieden. Manche Organisationen nutzen Abdrücke tatsächlich zur Identifizierung."
+    },
+    {
+      "id": "t013",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was können Krähen besonders gut?",
+      "antwort": "Menschengesichter wiedererkennen.",
+      "falsch": [
+        "Unter Wasser atmen.",
+        "Farben im Dunkeln sehen.",
+        "Eier ausbrüten, ohne sie zu wärmen."
+      ],
+      "aufloesung": "Krähen merken sich Gesichter über Jahre – auch das von Menschen, die sie geärgert haben. Sie geben die Warnung sogar an andere Krähen weiter."
+    },
+    {
+      "id": "t014",
+      "kat": "tier",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was machen Otter beim Schlafen im Wasser?",
+      "antwort": "Sie halten sich an den Händen.",
+      "falsch": [
+        "Sie schlafen nur an Land.",
+        "Sie tauchen dabei unter.",
+        "Sie lassen sich treiben und wachen nie auf."
+      ],
+      "aufloesung": "Otter treiben auf dem Rücken und halten sich gegenseitig fest, damit sie nicht auseinanderdriften. Einige Arten wickeln sich zusätzlich in Seetang."
+    },
+    {
+      "id": "t015",
+      "kat": "tier",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Haben Delfine Namen?",
+      "antwort": "Ja – jeder hat einen eigenen Pfeifton.",
+      "falsch": [
+        "Nein, sie verständigen sich nur mit Klicks.",
+        "Nur die Weibchen.",
+        "Nur in Gefangenschaft."
+      ],
+      "aufloesung": "Delfine entwickeln individuelle „Signaturpfeife“, mit denen sie sich gegenseitig rufen. Das ist erstaunlich nah an einem Namen."
+    },
+    {
+      "id": "t016",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was können Elefanten, wenn sie im Spiegel stehen?",
+      "antwort": "Sie erkennen sich selbst.",
+      "falsch": [
+        "Sie erschrecken vor dem Spiegel.",
+        "Sie halten den Spiegel für Wasser.",
+        "Sie sehen nur Schwarz-Weiß."
+      ],
+      "aufloesung": "Elefanten prüfen mit dem Rüssel gezielt Stellen an ihrem Körper, die sie nur im Spiegel sehen können. Das gilt als starkes Zeichen für Selbstbewusstsein."
+    },
+    {
+      "id": "t017",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie viele Wörter kann ein Graupapagei lernen?",
+      "antwort": "Hunderte.",
+      "falsch": [
+        "Etwa fünf.",
+        "Höchstens zehn.",
+        "Er lernt nur Geräusche, keine Wörter."
+      ],
+      "aufloesung": "Einige Graupapageien beherrschen mehrere Hundert Wörter und kombinieren sie sinnvoll. Der berühmteste, Alex, konnte Farben, Formen und Mengen unterscheiden."
+    },
+    {
+      "id": "t018",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie viel kann eine Ameise im Verhältnis zu ihrem Gewicht tragen?",
+      "antwort": "Ein Vielfaches ihres eigenen Gewichts.",
+      "falsch": [
+        "Etwa ihr halbes Gewicht.",
+        "Genau ihr eigenes Gewicht.",
+        "Nichts, sie schiebt nur."
+      ],
+      "aufloesung": "Viele Ameisen schleppen das Zehn- bis Fünfzigfache ihres Körpergewichts. Für einen Menschen wäre das ein Kleinwagen auf dem Rücken."
+    },
+    {
+      "id": "t019",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie weit kann ein Floh im Verhältnis zu seiner Größe springen?",
+      "antwort": "Etwa das 100-Fache seiner Körperlänge.",
+      "falsch": [
+        "Etwa das Doppelte.",
+        "Etwa das Zehnfache.",
+        "Er kann nicht springen."
+      ],
+      "aufloesung": "Ein Floh springt bis zu 30 Zentimeter weit – bei zwei Millimetern Körperlänge ist das enorm. Für Menschen wäre das ein Sprung über mehrere Fußballfelder."
+    },
+    {
+      "id": "t020",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie viele Zähne hat eine Schnecke?",
+      "antwort": "Tausende winzige Zähne auf der Raspelzunge.",
+      "falsch": [
+        "Keine.",
+        "Vier.",
+        "Genau 32 wie der Mensch."
+      ],
+      "aufloesung": "Die Radula ist ein Band mit Reihen kleiner Zähnchen, das Pflanzen abraspelt. Bei manchen Arten sind es mehrere Tausend – sie nutzen sich ab und wachsen nach."
+    },
+    {
+      "id": "t021",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was speichert ein Kamel in seinem Höcker?",
+      "antwort": "Fett, nicht Wasser.",
+      "falsch": [
+        "Wasser.",
+        "Luft.",
+        "Salz."
+      ],
+      "aufloesung": "Der Höcker ist ein Fettspeicher. Beim Abbau entsteht Energie und etwas Wasser – deshalb kann ein Kamel lange ohne Trinken auskommen, aber nicht, weil es Wasser im Rücken hätte."
+    },
+    {
+      "id": "t022",
+      "kat": "tier",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Wie trinken Pinguine Meerwasser?",
+      "antwort": "Sie filtern das Salz über spezielle Drüsen aus.",
+      "falsch": [
+        "Sie trinken nur Süßwasser.",
+        "Sie trinken gar nicht.",
+        "Sie verdünnen es mit Schnee."
+      ],
+      "aufloesung": "Über den Augen sitzen Salzdrüsen, die überschüssiges Salz absondern. Pinguine können deshalb Meerwasser trinken, ohne zu verdursten."
+    },
+    {
+      "id": "t023",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Warum wirkt das Fell eines Eisbären weiß?",
+      "antwort": "Die Haare sind durchsichtig und streuen das Licht.",
+      "falsch": [
+        "Die Haare sind weiß gefärbt.",
+        "Das Fell ist mit Schnee gepudert.",
+        "Die Haut darunter ist weiß."
+      ],
+      "aufloesung": "Eisbärhaare sind hohl und transparent. Das Licht wird in den Hohlräumen gestreut, dadurch erscheint das Fell weiß – die Haut darunter ist schwarz."
+    },
+    {
+      "id": "t024",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie viel schläft ein Koala am Tag?",
+      "antwort": "Bis zu 20 Stunden.",
+      "falsch": [
+        "Etwa sechs Stunden.",
+        "Etwa zwölf Stunden.",
+        "Er schläft nie."
+      ],
+      "aufloesung": "Eukalyptus liefert wenig Energie, deshalb verbringt der Koala den Großteil des Tages schlafend. Die restliche Zeit frisst er – oder sucht einen bequemen Ast."
+    },
+    {
+      "id": "t025",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Warum tanzen Honigbienen?",
+      "antwort": "Um anderen den Weg zur Nahrung zu zeigen.",
+      "falsch": [
+        "Um sich zu paaren.",
+        "Um Wärme zu erzeugen.",
+        "Um Feinde zu verwirren."
+      ],
+      "aufloesung": "Mit dem Schwänzeltanz teilen Kundschafterinnen Richtung und Entfernung einer Futterquelle mit. Die Richtung kodieren sie über den Winkel zur Sonne."
+    },
+    {
+      "id": "t026",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Welche Wale singen besonders komplexe Lieder?",
+      "antwort": "Buckelwale.",
+      "falsch": [
+        "Blauwale.",
+        "Orcas.",
+        "Pottwale."
+      ],
+      "aufloesung": "Buckelwale singen minutenlange Lieder, die sich im Laufe der Jahre verändern. In einer Region singen meist alle Männchen dieselbe Version."
+    },
+    {
+      "id": "t027",
+      "kat": "tier",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Wie wechselt ein Oktopus seine Farbe?",
+      "antwort": "Über Farbzellen in der Haut.",
+      "falsch": [
+        "Indem er sich mit Tinte einschmiert.",
+        "Durch Sonnenlicht.",
+        "Er wechselt die Farbe nicht."
+      ],
+      "aufloesung": "Chromatophoren genannte Farbzellen können sich blitzschnell ausdehnen oder zusammenziehen. Oktopusse passen sich damit in Bruchteilen einer Sekunde an den Untergrund an."
+    },
+    {
+      "id": "t028",
+      "kat": "tier",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Was haben Seesterne nicht?",
+      "antwort": "Ein Gehirn.",
+      "falsch": [
+        "Arme.",
+        "Einen Magen.",
+        "Haut."
+      ],
+      "aufloesung": "Seesterne haben kein zentrales Gehirn, dafür ein Nervennetz. Sie können verlorene Arme nachwachsen lassen – bei manchen Arten sogar aus einem einzelnen Arm einen ganzen Stern."
+    },
+    {
+      "id": "t029",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Zu wie viel Prozent besteht eine Qualle aus Wasser?",
+      "antwort": "Etwa 95 Prozent.",
+      "falsch": [
+        "Etwa 50 Prozent.",
+        "Etwa 20 Prozent.",
+        "Etwa 100 Prozent."
+      ],
+      "aufloesung": "Quallen sind fast nur Wasser und ein wenig Gewebe. An Land bleiben von ihnen deshalb oft nur dünne Häutchen übrig."
+    },
+    {
+      "id": "t030",
+      "kat": "tier",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie viele Augen haben die meisten Spinnen?",
+      "antwort": "Acht.",
+      "falsch": [
+        "Zwei.",
+        "Vier.",
+        "Sechs."
+      ],
+      "aufloesung": "Die meisten Spinnen haben acht Augen, oft in zwei Reihen angeordnet. Manche Höhlenspinnen haben weniger oder gar keine – dort ist es ohnehin dunkel."
+    },
+    {
+      "id": "w001",
+      "kat": "welt",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Wie viele Zeitzonen hat Russland?",
+      "antwort": "Elf.",
+      "falsch": [
+        "Drei.",
+        "Fünf.",
+        "Vierundzwanzig."
+      ],
+      "aufloesung": "Russland erstreckt sich über elf Zeitzonen – von Kaliningrad bis Kamtschatka. Wer dort mit dem Zug fährt, stellt die Uhr mehrfach."
+    },
+    {
+      "id": "w002",
+      "kat": "welt",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Auf wie vielen Kontinenten liegt Istanbul?",
+      "antwort": "Auf zwei.",
+      "falsch": [
+        "Auf einem.",
+        "Auf drei.",
+        "Auf keinem."
+      ],
+      "aufloesung": "Der Bosporus teilt die Stadt: Der Westen liegt in Europa, der Osten in Asien. Eine Brücke verbindet damit zwei Kontinente."
+    },
+    {
+      "id": "w003",
+      "kat": "welt",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ist das Tote Meer?",
+      "antwort": "Ein See, kein Meer.",
+      "falsch": [
+        "Das tiefste Meer der Erde.",
+        "Ein Nebenmeer des Roten Meeres.",
+        "Ein künstlicher Stausee."
+      ],
+      "aufloesung": "Das Tote Meer ist ein abflussloser Salzsee und liegt rund 430 Meter unter dem Meeresspiegel – der tiefste begehbare Landpunkt der Erde. Schwimmen kann man darin wegen des Salzes kaum untergehen."
+    },
+    {
+      "id": "w004",
+      "kat": "welt",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was fehlt am Amazonas bis heute?",
+      "antwort": "Eine Brücke über den Hauptstrom.",
+      "falsch": [
+        "Ein Delta.",
+        "Nebenflüsse.",
+        "Ein Name."
+      ],
+      "aufloesung": "Über den eigentlichen Amazonas führt keine einzige Brücke. Die Nebenflüsse sind teils überbrückt, der Hauptstrom nicht – zu breit, zu unberechenbar, zu teuer."
+    },
+    {
+      "id": "w005",
+      "kat": "welt",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ist die größte Wüste der Erde?",
+      "antwort": "Die Antarktis.",
+      "falsch": [
+        "Die Sahara.",
+        "Die Gobi.",
+        "Die Atacama."
+      ],
+      "aufloesung": "Wüste heißt vor allem: sehr wenig Niederschlag. Die Antarktis ist trockener als die Sahara und damit die größte Wüste – nur eben aus Eis."
+    },
+    {
+      "id": "w006",
+      "kat": "welt",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was ist die größte heiße Wüste der Erde?",
+      "antwort": "Die Sahara.",
+      "falsch": [
+        "Die Gobi.",
+        "Die Atacama.",
+        "Das Outback."
+      ],
+      "aufloesung": "Die Sahara bedeckt fast ganz Nordafrika und ist etwa so groß wie die USA. Sie wächst und schrumpft im Rhythmus der Klimaschwankungen."
+    },
+    {
+      "id": "w007",
+      "kat": "welt",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Was ist breiter: Australien oder der Mond?",
+      "antwort": "Australien.",
+      "falsch": [
+        "Der Mond.",
+        "Beides gleich.",
+        "Das kommt auf die Richtung an."
+      ],
+      "aufloesung": "Australien misst von West nach Ost rund 4.000 Kilometer, der Mond im Durchmesser nur etwa 3.475. Australien wäre auf dem Mond also breiter als dieser selbst."
+    },
+    {
+      "id": "w008",
+      "kat": "welt",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Welches Land hat die meisten Seen der Welt?",
+      "antwort": "Kanada.",
+      "falsch": [
+        "Russland.",
+        "Finnland.",
+        "Schweden."
+      ],
+      "aufloesung": "Kanada beherbergt einen großen Teil aller Süßwasserseen der Erde – Schätzungen liegen bei über 60 Prozent. Finnland ist berühmt für seine Seen, aber deutlich kleiner."
+    },
+    {
+      "id": "w009",
+      "kat": "welt",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was ist die größte Insel der Erde?",
+      "antwort": "Grönland.",
+      "falsch": [
+        "Australien.",
+        "Borneo.",
+        "Madagaskar."
+      ],
+      "aufloesung": "Grönland ist die größte Insel. Australien zählt als Kontinent, nicht als Insel – sonst wäre die Antwort anders."
+    },
+    {
+      "id": "w010",
+      "kat": "welt",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie tief ist der Marianengraben ungefähr?",
+      "antwort": "Etwa elf Kilometer.",
+      "falsch": [
+        "Etwa einen Kilometer.",
+        "Etwa 100 Kilometer.",
+        "Etwa drei Kilometer."
+      ],
+      "aufloesung": "Der Challengertiefe Punkt liegt bei rund 10.900 Metern. Selbst der Mount Everest hätte dort noch über zwei Kilometer Wasser über sich."
+    },
+    {
+      "id": "w011",
+      "kat": "welt",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Welcher Berg ist gemessen vom Fuß aus der höchste der Erde?",
+      "antwort": "Der Mauna Kea.",
+      "falsch": [
+        "Der Mount Everest.",
+        "Der Kilimandscharo.",
+        "Der Mont Blanc."
+      ],
+      "aufloesung": "Der Mauna Kea ragt über 10.000 Meter aus dem Meeresboden – nur liegen die Hälfte davon unter Wasser. Der Everest ist nur über dem Meeresspiegel der höchste."
+    },
+    {
+      "id": "w012",
+      "kat": "welt",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Welcher Gipfel ist am weitesten vom Erdmittelpunkt entfernt?",
+      "antwort": "Der Chimborazo.",
+      "falsch": [
+        "Der Mount Everest.",
+        "Der Kilimandscharo.",
+        "Der Denali."
+      ],
+      "aufloesung": "Weil die Erde am Äquator breiter ist, liegt der ecuadorianische Chimborazo weiter vom Erdmittelpunkt entfernt als der Everest – obwohl er niedriger ist."
+    },
+    {
+      "id": "w013",
+      "kat": "welt",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was ist der kleinste Staat der Welt?",
+      "antwort": "Der Vatikan.",
+      "falsch": [
+        "Monaco.",
+        "San Marino.",
+        "Liechtenstein."
+      ],
+      "aufloesung": "Der Vatikan ist weniger als einen halben Quadratkilometer groß. Er passt damit mehrfach in jeden Stadtpark – ist aber ein vollwertiger Staat."
+    },
+    {
+      "id": "w014",
+      "kat": "welt",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Welches Land oder Gebiet hat die geringste Bevölkerungsdichte?",
+      "antwort": "Grönland.",
+      "falsch": [
+        "Die Mongolei.",
+        "Kanada.",
+        "Australien."
+      ],
+      "aufloesung": "Auf Grönland leben nur etwa 56.000 Menschen auf über zwei Millionen Quadratkilometern. Die Mongolei ist dicht besiedelt dagegen geradezu ein Ballungsraum."
+    },
+    {
+      "id": "w015",
+      "kat": "welt",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Warum ist Alaska gleichzeitig der westlichste und der östlichste Bundesstaat der USA?",
+      "antwort": "Weil die Aleuten den 180. Längengrad überqueren.",
+      "falsch": [
+        "Weil Alaska zweimal gezählt wird.",
+        "Weil die Grenze zu Russland östlich liegt.",
+        "Das stimmt nicht."
+      ],
+      "aufloesung": "Die Aleuten reichen über die Datumsgrenze hinaus. Ein Teil liegt östlich von 180 Grad, ein anderer westlich – deshalb hält Alaska beide Rekorde."
+    },
+    {
+      "id": "w016",
+      "kat": "welt",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Welcher US-Bundesstaat liegt am südlichsten?",
+      "antwort": "Hawaii.",
+      "falsch": [
+        "Florida.",
+        "Texas.",
+        "Kalifornien."
+      ],
+      "aufloesung": "Hawaii liegt auf etwa 19 Grad nördlicher Breite, Florida erst bei 25. Der scheinbar „sonnige Süden“ der USA ist also nicht der südlichste Punkt."
+    },
+    {
+      "id": "w017",
+      "kat": "welt",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wo geht die Sonne im Sommer wochenlang nicht unter?",
+      "antwort": "Auf Svalbard in Norwegen.",
+      "falsch": [
+        "In Rom.",
+        "In Kapstadt.",
+        "In Rio de Janeiro."
+      ],
+      "aufloesung": "Nördlich des Polarkreises scheint die Mitternachtssonne. Auf Svalbard bleibt die Sonne von April bis August durchgehend über dem Horizont."
+    },
+    {
+      "id": "w018",
+      "kat": "welt",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ist der größte See der Erde?",
+      "antwort": "Das Kaspische Meer.",
+      "falsch": [
+        "Der Baikalsee.",
+        "Der Victoriasee.",
+        "Der Obersee."
+      ],
+      "aufloesung": "Das Kaspische Meer ist trotz seines Namens ein See – der größte der Erde. Er liegt zwischen Europa und Asien und hat keinen Zugang zum Ozean."
+    },
+    {
+      "id": "w019",
+      "kat": "welt",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Aus wie vielen Inseln bestehen die Philippinen ungefähr?",
+      "antwort": "Über 7.000.",
+      "falsch": [
+        "Etwa 70.",
+        "Etwa 700.",
+        "Über 70.000."
+      ],
+      "aufloesung": "Die Philippinen bestehen aus mehr als 7.600 Inseln. Nur etwa ein Drittel davon ist bewohnt – der Rest ist Natur, Sandbank oder namenlos."
+    },
+    {
+      "id": "w020",
+      "kat": "welt",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Aus wie vielen Inseln besteht Indonesien ungefähr?",
+      "antwort": "Über 17.000.",
+      "falsch": [
+        "Etwa 1.700.",
+        "Etwa 170.",
+        "Über 170.000."
+      ],
+      "aufloesung": "Indonesien zählt mehr als 17.000 Inseln und ist damit der größte Inselstaat der Welt. Die Hauptinsel Java ist extrem dicht besiedelt."
+    },
+    {
+      "id": "w021",
+      "kat": "welt",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wie viele Seen hat Finnland ungefähr?",
+      "antwort": "Rund 188.000.",
+      "falsch": [
+        "Etwa 1.000.",
+        "Etwa 18.000.",
+        "Etwa zwei Millionen."
+      ],
+      "aufloesung": "Finnland wird „Land der tausend Seen“ genannt – tatsächlich sind es rund 188.000. Die Bezeichnung ist also stark untertrieben."
+    },
+    {
+      "id": "w022",
+      "kat": "welt",
+      "stufe": 3,
+      "typ": "sonstig",
+      "frage": "Was passiert mit Island geografisch jedes Jahr?",
+      "antwort": "Es wächst um etwa zwei Zentimeter.",
+      "falsch": [
+        "Es schrumpft um einen Meter.",
+        "Es bewegt sich nach Süden.",
+        "Es bleibt exakt gleich."
+      ],
+      "aufloesung": "Island liegt auf dem Mittelatlantischen Rücken, wo Europa und Nordamerika auseinanderdriften. Dadurch wächst die Insel jährlich um rund zwei Zentimeter."
+    },
+    {
+      "id": "w023",
+      "kat": "welt",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Welcher ist der aktivste Vulkan Europas?",
+      "antwort": "Der Ätna.",
+      "falsch": [
+        "Die Eifel.",
+        "Der Vesuv.",
+        "Der Stromboli."
+      ],
+      "aufloesung": "Der Ätna auf Sizilien ist fast ständig aktiv und hat regelmäßig spektakuläre Ausbrüche. Der Vesuv ist berühmter, aber deutlich ruhiger."
+    },
+    {
+      "id": "w024",
+      "kat": "welt",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was liegt unter dem Yellowstone-Nationalpark?",
+      "antwort": "Ein Supervulkan.",
+      "falsch": [
+        "Ein großer See.",
+        "Ein Salzstock.",
+        "Ein Meteoritenkrater."
+      ],
+      "aufloesung": "Unter Yellowstone liegt eine riesige Magmakammer. Die Geysire und heißen Quellen sind sichtbare Hinweise darauf – der letzte große Ausbruch ist lange her."
+    },
+    {
+      "id": "w025",
+      "kat": "welt",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wo wurde die höchste jemals gemessene Lufttemperatur der Erde registriert?",
+      "antwort": "Im Death Valley, USA.",
+      "falsch": [
+        "In der Sahara.",
+        "In Australien.",
+        "In Spanien."
+      ],
+      "aufloesung": "1913 wurden im Death Valley 56,7 Grad gemessen. Der Ort ist so trocken und heiß, dass dort Rekorde eher Regel als Ausnahme sind."
+    },
+    {
+      "id": "w026",
+      "kat": "welt",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Wo wurde die tiefste jemals gemessene Temperatur der Erde registriert?",
+      "antwort": "In der Antarktis.",
+      "falsch": [
+        "In Sibirien.",
+        "In Kanada.",
+        "In Grönland."
+      ],
+      "aufloesung": "1983 wurden auf der Antarktisstation Wostok minus 89,2 Grad gemessen. In Sibirien ist es kalt – aber nicht ganz so kalt."
+    },
+    {
+      "id": "w027",
+      "kat": "welt",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Welche Wüste gilt als die trockenste der Erde?",
+      "antwort": "Die Atacama.",
+      "falsch": [
+        "Die Sahara.",
+        "Die Gobi.",
+        "Das Outback."
+      ],
+      "aufloesung": "In Teilen der Atacama fällt über Jahre kein messbarer Regen. Manche Wetterstationen dort haben noch nie Niederschlag verzeichnet."
+    },
+    {
+      "id": "w028",
+      "kat": "welt",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Wo steht der höchste Wasserfall der Erde?",
+      "antwort": "In Venezuela.",
+      "falsch": [
+        "In Kanada.",
+        "In Norwegen.",
+        "In Neuseeland."
+      ],
+      "aufloesung": "Der Salto Ángel in Venezuela stürzt fast 1.000 Meter in die Tiefe. Er ist so hoch, dass das Wasser unten teilweise als Nebel ankommt."
+    },
+    {
+      "id": "w029",
+      "kat": "welt",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "An wie viele Länder grenzt der Bodensee?",
+      "antwort": "Drei.",
+      "falsch": [
+        "Zwei.",
+        "Vier.",
+        "Fünf."
+      ],
+      "aufloesung": "Deutschland, Österreich und die Schweiz teilen sich den Bodensee. Wo genau die Grenzen im Wasser verlaufen, ist bis heute nicht endgültig geklärt."
+    },
+    {
+      "id": "w030",
+      "kat": "welt",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Wo liegt der größte Nationalpark der Erde?",
+      "antwort": "In Grönland.",
+      "falsch": [
+        "In den USA.",
+        "In Russland.",
+        "In Australien."
+      ],
+      "aufloesung": "Der Nordostgrönland-Nationalpark ist fast eine Million Quadratkilometer groß – größer als viele Länder. Er ist unbewohnt und kaum zugänglich."
+    },
+    {
+      "id": "x001",
+      "kat": "frech",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was ist lang, hart und steckt morgens im Mund?",
+      "antwort": "Eine Zahnbürste.",
+      "falsch": [
+        "Ein Lineal.",
+        "Ein Toastbrot.",
+        "Ein Strohhalm."
+      ],
+      "aufloesung": "Wer jetzt an etwas anderes gedacht hat, putzt sich bitte gründlicher. Die Zahnbürste ist übrigens die einzige Antwort, die morgens wirklich weiterhilft."
+    },
+    {
+      "id": "x002",
+      "kat": "frech",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was ist groß, hart und macht viele Menschen glücklich?",
+      "antwort": "Ein Diamant.",
+      "falsch": [
+        "Ein Kühlschrank.",
+        "Ein Koffer.",
+        "Ein Brötchen."
+      ],
+      "aufloesung": "Glitzernd, teuer und überraschend unromantisch, wenn man den Preis sieht. Ein Brötchen macht weniger glücklich, dafür täglich."
+    },
+    {
+      "id": "x003",
+      "kat": "frech",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ist klein, feucht und wird nach dem Gebrauch weggeworfen?",
+      "antwort": "Ein Teebeutel.",
+      "falsch": [
+        "Ein Taschentuch mit Poesie.",
+        "Ein Korken.",
+        "Ein Radiergummi."
+      ],
+      "aufloesung": "Zugegeben – das Taschentuch hätte auch gepasst. Der Teebeutel ist aber der einzige, der vorher noch ein Getränk rettet."
+    },
+    {
+      "id": "x004",
+      "kat": "frech",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ist der Unterschied zwischen einem Kuss und einem Witz?",
+      "antwort": "Der Kuss wird nicht erklärt.",
+      "falsch": [
+        "Der Witz dauert länger.",
+        "Ein Kuss hat immer eine Pointe.",
+        "Es gibt keinen."
+      ],
+      "aufloesung": "Ein guter Witz lebt von der Auflösung, ein guter Kuss von allem anderen. Wer beim Küssen erklärt, macht etwas falsch."
+    },
+    {
+      "id": "x005",
+      "kat": "frech",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Warum ist Liebe wie ein Kaktus?",
+      "antwort": "Beim Kaktus weiß man wenigstens, warum es wehtut.",
+      "falsch": [
+        "Beide brauchen wenig Wasser.",
+        "Beide blühen nur im Sommer.",
+        "Beide stehen gern am Fenster."
+      ],
+      "aufloesung": "Der Kaktus sticht offen und ehrlich. Die Liebe tut manchmal weh, ohne dass man die Stacheln vorher sieht – dafür blüht sie gelegentlich."
+    },
+    {
+      "id": "x006",
+      "kat": "frech",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was sagt der Ventilator beim ersten Date?",
+      "antwort": "Ich dreh mich nur um dich.",
+      "falsch": [
+        "Du bist mir zu heiß.",
+        "Ich brauche etwas Abstand.",
+        "Lass uns eine Runde drehen."
+      ],
+      "aufloesung": "Er meint es wörtlich – und ist damit der einzige, der bei diesem Tempo nicht schwindelig wird."
+    },
+    {
+      "id": "x007",
+      "kat": "frech",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was macht ein Handy im Kino?",
+      "antwort": "Es vibriert heimlich.",
+      "falsch": [
+        "Es schaut mit.",
+        "Es kauft Popcorn.",
+        "Es schläft ein."
+      ],
+      "aufloesung": "Stumm geschaltet, aber nicht tot. Irgendwo in der Reihe zittert es – und alle tun so, als hätten sie es nicht gehört."
+    },
+    {
+      "id": "x008",
+      "kat": "frech",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was sagt die Mikrowelle beim Flirten?",
+      "antwort": "Ich mach dich warm.",
+      "falsch": [
+        "Ich brauche nur eine Minute.",
+        "Du bist mir zu kalt.",
+        "Lass uns drehen."
+      ],
+      "aufloesung": "Ein sehr direkter Annäherungsversuch – und der einzige, bei dem man danach eine Pizza bekommt."
+    },
+    {
+      "id": "x009",
+      "kat": "frech",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was sagt der Whirlpool beim ersten Date?",
+      "antwort": "Komm rein, das Wasser ist heiß.",
+      "falsch": [
+        "Ich blubbere nur.",
+        "Bleib draußen, ich bin beschäftigt.",
+        "Ich habe keine Zeit für dich."
+      ],
+      "aufloesung": "Der Whirlpool ist ehrlich: warm, sprudelig und ein bisschen zu laut. Ein Date mit ihm ist zumindest nie langweilig."
+    },
+    {
+      "id": "x010",
+      "kat": "frech",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was sagt der Kaffee zur Milch?",
+      "antwort": "Du machst mich erst richtig wach.",
+      "falsch": [
+        "Du verdünnst mich.",
+        "Bleib weg, ich bin stark genug.",
+        "Du bist mir zu kalt."
+      ],
+      "aufloesung": "Erst mit der Milch wird aus dem bitteren Wachmacher ein Genuss. Ohne sie wäre der Morgen deutlich ehrlicher."
+    },
+    {
+      "id": "x011",
+      "kat": "frech",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was sagt der Sekt zur Kirsche?",
+      "antwort": "Du bist mir zu süß.",
+      "falsch": [
+        "Du bist mir zu sauer.",
+        "Du gehörst ins Glas.",
+        "Lass uns sprudeln."
+      ],
+      "aufloesung": "Die Kirsche im Sekt ist ein Klassiker – süß, rund und ein bisschen overdressed für jede Feier."
+    },
+    {
+      "id": "x012",
+      "kat": "frech",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was sagt die Nudel zum kochenden Wasser?",
+      "antwort": "Ich bin noch nicht weich.",
+      "falsch": [
+        "Ich bin schon fertig.",
+        "Lass mich in Ruhe.",
+        "Ich brauche mehr Salz."
+      ],
+      "aufloesung": "Geduld ist die halbe Mahlzeit. Wer zu früh probiert, beißt auf einen harten Kern – und gibt dem Wasser die Schuld."
+    },
+    {
+      "id": "x013",
+      "kat": "frech",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was sagt der Eiswürfel beim Date?",
+      "antwort": "Ich schmelze dahin.",
+      "falsch": [
+        "Ich bleibe cool.",
+        "Ich brauche Abstand.",
+        "Ich bin unzerbrechlich."
+      ],
+      "aufloesung": "Romantisch, aber unpraktisch: Nach dem ersten Drink ist er weg. Dafür bleibt der Drink kalt – das ist mehr, als man von vielen Dates behaupten kann."
+    },
+    {
+      "id": "x014",
+      "kat": "frech",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was sagt das Marshmallow beim Küssen?",
+      "antwort": "Ich bin ganz weich.",
+      "falsch": [
+        "Ich bin knusprig.",
+        "Ich schmelze nicht.",
+        "Bleib mir vom Leib."
+      ],
+      "aufloesung": "Weich, süß und klebrig – beim Küssen eine gute Eigenschaft, im Lagerfeuer eine Frage der Technik."
+    },
+    {
+      "id": "x015",
+      "kat": "frech",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Warum sind Kerzen schlechte Dates?",
+      "antwort": "Sie brennen schnell aus.",
+      "falsch": [
+        "Sie reden zu viel.",
+        "Sie sind immer zu spät.",
+        "Sie mögen kein Essen."
+      ],
+      "aufloesung": "Kerzen geben kurz alles – und sind dann plötzlich weg. Dafür hinterlassen sie wenigstens keinen Streit um die Rechnung."
+    },
+    {
+      "id": "x016",
+      "kat": "frech",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was ist das Lieblingsspiel eines Elektrikers?",
+      "antwort": "Strippen ziehen.",
+      "falsch": [
+        "Kabel raten.",
+        "Licht an, Licht aus.",
+        "Sicherung schieben."
+      ],
+      "aufloesung": "Im Beruf ist es Handwerk, auf der Party ein Wortspiel. Der Elektriker zieht beides mit der gleichen Ruhe durch."
+    },
+    {
+      "id": "x017",
+      "kat": "frech",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was sagt die Gabel zum Löffel?",
+      "antwort": "Du piekst ja gar nicht.",
+      "falsch": [
+        "Du bist zu rund.",
+        "Du hast keine Zähne.",
+        "Du bist zu schwer."
+      ],
+      "aufloesung": "Der Löffel kann nicht pieksen – muss er auch nicht. Dafür holt er die Soße, für die die Gabel nur neidisch daneben liegt."
+    },
+    {
+      "id": "x018",
+      "kat": "frech",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was ist das Lieblingswort eines DJs beim Date?",
+      "antwort": "Nochmal!",
+      "falsch": [
+        "Leiser!",
+        "Aus!",
+        "Nächster Track!"
+      ],
+      "aufloesung": "Ein DJ weiß, wann man aufhören sollte – und wann eine Zugabe angebracht ist. Beim Date gilt dieselbe Regel."
+    },
+    {
+      "id": "x019",
+      "kat": "frech",
+      "stufe": 2,
+      "typ": "sonstig",
+      "frage": "Was macht ein Sänger im Schlafzimmer?",
+      "antwort": "Er übt Tonlagen.",
+      "falsch": [
+        "Er singt die Bettkante an.",
+        "Er schläft im Takt.",
+        "Er stimmt die Matratze."
+      ],
+      "aufloesung": "Tonlagen üben ist unspektakulär, aber ehrlich. Wer stattdessen die Nachbarn weckt, hat zumindest ein Publikum."
+    },
+    {
+      "id": "x020",
+      "kat": "frech",
+      "stufe": 1,
+      "typ": "sonstig",
+      "frage": "Was sagt der Wecker beim Flirten?",
+      "antwort": "Ich weck dich später.",
+      "falsch": [
+        "Ich bin schon wach.",
+        "Ich schlafe weiter.",
+        "Ich klingele nur für dich."
+      ],
+      "aufloesung": "Die Schnulze unter den Haushaltsgeräten – und der einzige, dem man morgens trotzdem gern widerspricht."
     }
   ]
 }

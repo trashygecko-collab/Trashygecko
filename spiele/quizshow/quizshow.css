@@ -1,0 +1,431 @@
+/* SCHERZSHOW – drei Bühnenwelten für Startseite und Spiel */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+html{color-scheme:dark}
+body{
+  margin:0;min-height:100dvh;overflow:hidden;font-family:var(--tg-schrift,system-ui,sans-serif);
+  background:var(--bg);color:var(--ink);
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+select{color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:38px}
+option{background:var(--field-solid);color:var(--ink)}
+
+/* ---------------------------------------------------------------- tokens */
+html[data-stil="klassisch"]{
+  --bg:#050a14;--bg2:#0a1327;--bg3:#111a2b;--ink:#eef2fb;--muted:#98a5bb;
+  --panel:rgba(14,24,43,.88);--panel2:rgba(22,35,59,.74);--field:rgba(255,255,255,.055);
+  --field-solid:#101c31;--line:rgba(231,196,106,.22);--line-strong:rgba(231,196,106,.55);
+  --accent:#e7c46a;--accent2:#b98f3e;--accent-ink:#201607;--focus:#f4d88a;
+  --good:#4fd18b;--bad:#e2534f;--bubble:#f6eccd;--bubble-ink:#211b11;
+  --radius:18px;--radius-small:12px;--shadow:0 22px 58px rgba(0,0,0,.55);
+  --title-font:var(--tg-schrift,system-ui,sans-serif);--display-weight:800;
+}
+html[data-stil="maedchen"]{
+  --bg:#f9e8ef;--bg2:#f3cfdf;--bg3:#fff8fb;--ink:#3a0f24;--muted:#75405a;
+  --panel:rgba(255,250,252,.94);--panel2:rgba(255,241,247,.9);--field:rgba(255,255,255,.8);
+  --field-solid:#fff8fb;--line:rgba(165,49,99,.2);--line-strong:rgba(177,36,92,.6);
+  --accent:#d6336c;--accent2:#a11e57;--accent-ink:#fff8fb;--focus:#9e1a4f;
+  --good:#24845c;--bad:#b52c59;--bubble:#fff;--bubble-ink:#4a1730;
+  --radius:28px;--radius-small:18px;--shadow:0 20px 46px rgba(109,30,66,.16);
+  --title-font:var(--tg-schrift,system-ui,sans-serif);--display-weight:800;
+}
+html[data-stil="buben"]{
+  --bg:#06090c;--bg2:#0b1217;--bg3:#111b21;--ink:#e9f4f0;--muted:#8ea4a6;
+  --panel:rgba(11,20,25,.94);--panel2:rgba(17,29,35,.9);--field:rgba(255,255,255,.045);
+  --field-solid:#101a20;--line:rgba(183,255,60,.24);--line-strong:rgba(34,211,238,.7);
+  --accent:#b7ff3c;--accent2:#22d3ee;--accent-ink:#081008;--focus:#b7ff3c;
+  --good:#b7ff3c;--bad:#ff5a45;--bubble:#101a20;--bubble-ink:#e9f4f0;
+  --radius:3px;--radius-small:2px;--shadow:0 18px 48px rgba(0,0,0,.65);
+  --title-font:var(--tg-schrift,system-ui,sans-serif);--display-weight:900;
+}
+html{color-scheme:light}
+html[data-stil="buben"]{color-scheme:dark}
+
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--stage);
+}
+html[data-stil="klassisch"]{--stage:
+  radial-gradient(52% 46% at 18% -8%,rgba(231,196,106,.2),transparent 64%),
+  radial-gradient(46% 40% at 86% -10%,rgba(73,112,205,.24),transparent 66%),
+  radial-gradient(84% 64% at 50% 116%,rgba(19,34,60,.9),transparent 70%),
+  linear-gradient(180deg,var(--bg2),var(--bg) 64%)}
+html[data-stil="maedchen"]{--stage:
+  radial-gradient(42% 36% at 16% 0%,rgba(255,255,255,.95),transparent 72%),
+  radial-gradient(46% 40% at 88% 8%,rgba(255,183,214,.55),transparent 68%),
+  radial-gradient(70% 56% at 50% 112%,rgba(207,113,154,.22),transparent 70%),
+  linear-gradient(160deg,#fffafd,var(--bg) 50%,#efc4d7)}
+html[data-stil="buben"]{--stage:
+  linear-gradient(180deg,rgba(34,211,238,.06),transparent 28%),
+  repeating-linear-gradient(90deg,rgba(183,255,60,.035) 0 1px,transparent 1px 42px),
+  repeating-linear-gradient(0deg,rgba(183,255,60,.028) 0 1px,transparent 1px 42px),
+  radial-gradient(58% 50% at 88% 0%,rgba(34,211,238,.16),transparent 70%),
+  linear-gradient(155deg,#0b151b,#06090c 64%)}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background:repeating-linear-gradient(180deg,transparent 0 3px,rgba(0,0,0,.035) 3px 4px);
+}
+html[data-stil="buben"] body::after{opacity:.9;background:repeating-linear-gradient(180deg,transparent 0 2px,rgba(183,255,60,.035) 2px 3px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.app{
+  position:relative;z-index:1;width:min(1180px,100%);height:100dvh;margin:0 auto;
+  display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;min-height:0;
+}
+@media (max-width:760px){.app{padding:7px 8px 9px;gap:6px}}
+#app:fullscreen,.ist-vollbild #app{width:100%;max-width:none;height:100dvh;padding:8px}
+
+/* ---------------------------------------------------------------- header */
+.kopf{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:0 0 auto;min-height:36px}
+.marke{display:flex;align-items:baseline;gap:9px;min-width:0}
+.marke b{font-size:13px;letter-spacing:.24em;color:var(--accent);white-space:nowrap}
+.marke small{font-size:9px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;white-space:nowrap}
+.kopf-rechts{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.mini{
+  border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:9px;
+  min-height:32px;padding:5px 10px;font-size:11px;letter-spacing:.06em;
+}
+.mini:hover{background:var(--panel2);border-color:var(--line-strong)}
+html[data-stil="buben"] .mini{border-radius:1px;text-transform:uppercase;letter-spacing:.12em}
+.vb{display:inline-flex;align-items:center;gap:6px}
+.vb-symbol{font-size:15px}
+
+/* ---------------------------------------------------------------- start screen */
+.start{
+  flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
+  grid-template-rows:minmax(0,1fr) auto;gap:12px 18px;overflow:auto;scrollbar-width:thin;
+}
+.hero{
+  position:relative;display:flex;flex-direction:column;justify-content:center;gap:12px;
+  padding:clamp(16px,3vw,34px);min-height:0;overflow:hidden;border:1px solid var(--line);
+  border-radius:var(--radius);background:linear-gradient(150deg,var(--panel2),var(--panel));
+  box-shadow:var(--shadow);
+}
+.hero::before{
+  content:"";position:absolute;inset:-40% -20% auto auto;width:420px;height:420px;border-radius:50%;
+  background:radial-gradient(circle,var(--accent),transparent 66%);opacity:.15;pointer-events:none;
+}
+.hero::after{
+  content:"";position:absolute;inset:auto -10% -42% -10%;height:240px;border-radius:50%;
+  background:radial-gradient(ellipse,var(--accent2),transparent 68%);opacity:.12;pointer-events:none;
+}
+.hero>*{position:relative;z-index:1}
+.eyebrow{margin:0;color:var(--accent);font-size:10px;letter-spacing:.28em;text-transform:uppercase}
+.hero h1{
+  margin:0;font-family:var(--title-font);font-weight:var(--display-weight);
+  font-size:clamp(50px,8vw,102px);line-height:.82;letter-spacing:-.045em;color:var(--ink);
+  text-shadow:0 2px 0 rgba(0,0,0,.2);text-wrap:balance;
+}
+.hero h1 span{display:block;color:var(--accent)}
+.hero .claim{margin:0;max-width:28ch;color:var(--muted);font-size:clamp(13px,1.5vw,16px);line-height:1.5}
+.live-zeile{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.live-zeile span{
+  border:1px solid var(--line);background:var(--field);color:var(--muted);border-radius:999px;
+  padding:4px 9px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+}
+html[data-stil="buben"] .live-zeile span{border-radius:0;border-color:var(--line-strong);color:var(--accent2)}
+.hero .buehnenbild{
+  position:relative;height:118px;margin-top:4px;border-radius:16px;border:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.08));
+  overflow:hidden;
+}
+html[data-stil="maedchen"] .hero .buehnenbild{background:linear-gradient(180deg,#fff9fc,#ffeaf3)}
+html[data-stil="buben"] .hero .buehnenbild{border-radius:1px;background:linear-gradient(180deg,#0e191e,#070c10)}
+.buehnenbild .lampe{
+  position:absolute;top:-24px;width:100px;height:130px;background:linear-gradient(180deg,var(--accent),transparent);
+  clip-path:polygon(44% 0,56% 0,92% 100%,8% 100%);opacity:.22;filter:blur(1px);
+}
+.buehnenbild .lampe.l1{left:7%}.buehnenbild .lampe.l2{right:7%;background:linear-gradient(180deg,var(--accent2),transparent)}
+.buehnenbild .podest{
+  position:absolute;left:50%;bottom:-18px;width:52%;height:60px;transform:translateX(-50%);
+  border-radius:50% 50% 0 0;background:linear-gradient(180deg,var(--panel2),var(--field-solid));
+  border:1px solid var(--line);box-shadow:0 -12px 30px rgba(0,0,0,.15);
+}
+.buehnenbild .mikro{
+  position:absolute;left:50%;bottom:48px;transform:translateX(-50%);font-size:46px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.28));
+}
+.buehnenbild .stern{
+  position:absolute;font-size:22px;color:var(--accent);opacity:.85;animation:twinkle 2.8s ease-in-out infinite alternate;
+}
+.buehnenbild .stern.s1{left:20%;top:22%}.buehnenbild .stern.s2{right:18%;top:30%;animation-delay:.9s;color:var(--accent2)}
+@keyframes twinkle{from{opacity:.35;transform:scale(.82) rotate(-8deg)}to{opacity:.95;transform:scale(1.08) rotate(8deg)}}
+html[data-stil="maedchen"] .buehnenbild .lampe{clip-path:none;width:190px;height:190px;border-radius:50%;filter:none;background:radial-gradient(circle,var(--accent),transparent 70%)}
+html[data-stil="buben"] .buehnenbild .lampe{clip-path:polygon(0 0,100% 0,82% 100%,18% 100%);opacity:.12}
+
+.konfig{
+  min-height:0;display:flex;flex-direction:column;gap:10px;padding:clamp(12px,2vw,22px);
+  border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);
+  box-shadow:var(--shadow);overflow:auto;scrollbar-width:thin;
+}
+.konfig-kopf{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.konfig-kopf h2{margin:0;font-size:clamp(16px,2vw,21px);letter-spacing:.04em}
+.konfig-kopf p{margin:0;color:var(--muted);font-size:10.5px;letter-spacing:.06em}
+.abschnitt{border:0;padding:0;margin:0;min-width:0}
+.abschnitt > legend{
+  padding:0 0 5px;color:var(--muted);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+}
+.modi{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.wahl-karte{
+  position:relative;display:flex;flex-direction:column;gap:3px;text-align:left;min-height:66px;
+  padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-small);
+  background:var(--field);color:var(--ink);
+}
+.wahl-karte:hover{border-color:var(--line-strong);background:var(--panel2)}
+.wahl-karte.aktiv{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 16%,transparent),var(--field))}
+.wahl-karte b{font-size:13.5px;letter-spacing:.03em}
+.wahl-karte small{font-size:11px;line-height:1.35;color:var(--muted)}
+.wahl-karte .karten-symbol{position:absolute;right:9px;top:8px;font-size:18px;opacity:.75}
+html[data-stil="buben"] .wahl-karte{border-radius:0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+html[data-stil="buben"] .wahl-karte.aktiv{background:linear-gradient(135deg,rgba(183,255,60,.16),rgba(34,211,238,.06))}
+
+.stil-reihe{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stil-knopf{
+  display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;
+  border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:var(--radius-small);
+  font-size:12px;letter-spacing:.04em;
+}
+.stil-knopf:hover{border-color:var(--line-strong)}
+.stil-knopf.aktiv{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:700}
+.stil-punkt{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.stil-knopf[data-stil-wahl="maedchen"] .stil-punkt{background:#d6336c}
+.stil-knopf[data-stil-wahl="buben"] .stil-punkt{background:#b7ff3c}
+html[data-stil="buben"] .stil-knopf{border-radius:0;text-transform:uppercase;letter-spacing:.1em}
+
+.felder{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.feld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.feld label{color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.feld select{width:100%;min-height:36px;font-size:12px;padding:7px 8px}
+.feld-hinweis{grid-column:1/-1;margin:0;color:var(--muted);font-size:10.5px;line-height:1.35}
+.start-unten{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;padding-top:2px}
+.start-knopf{
+  position:relative;isolation:isolate;border:1px solid transparent;border-radius:999px;
+  min-height:50px;padding:11px 28px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:var(--accent-ink);font-weight:800;font-size:15px;letter-spacing:.1em;text-transform:uppercase;
+  box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 28%,transparent),inset 0 1px 0 rgba(255,255,255,.5);
+  transition:transform .12s,filter .15s;
+}
+.start-knopf:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.start-knopf:active{transform:translateY(1px)}
+html[data-stil="buben"] .start-knopf{border-radius:0;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+.start-hinweis{margin:0;max-width:32ch;color:var(--muted);font-size:11px;line-height:1.4}
+.regeln-kurz{
+  grid-column:1/-1;display:flex;align-items:center;gap:10px;justify-content:space-between;
+  border:1px solid var(--line);border-radius:var(--radius-small);background:var(--panel2);
+  padding:9px 13px;color:var(--muted);font-size:12px;line-height:1.4;
+}
+.regeln-kurz b{color:var(--accent);font-weight:700}
+.regeln-kurz button{
+  flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--ink);
+  border-radius:8px;padding:5px 9px;font-size:11px;
+}
+html[data-stil="maedchen"] .wahl-karte,html[data-stil="maedchen"] .hero,html[data-stil="maedchen"] .konfig,html[data-stil="maedchen"] .regeln-kurz{
+  box-shadow:0 12px 30px rgba(121,36,73,.12)
+}
+html[data-stil="buben"] .hero,html[data-stil="buben"] .konfig{
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));
+}
+
+/* ---------------------------------------------------------------- game */
+.spiel{
+  flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;
+  overflow:hidden;
+}
+.spiel-kopf{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{
+  border:1px solid var(--line);background:var(--field);color:var(--muted);
+  border-radius:999px;padding:4px 10px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+}
+.chip.gold{color:var(--accent);border-color:var(--line-strong)}
+.chip.ruhig{color:var(--ink)}
+html[data-stil="buben"] .chip{border-radius:0;font-family:inherit}
+.frage-karte{
+  position:relative;padding:clamp(12px,2.2vh,22px) clamp(14px,2.6vw,28px);
+  border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(150deg,var(--panel2),var(--panel));
+  box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px;min-height:0;
+}
+html[data-stil="buben"] .frage-karte{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+.frage-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:10px;letter-spacing:.15em;text-transform:uppercase}
+.frage-meta b{color:var(--accent);font-weight:600}
+#frage{
+  margin:0;text-align:center;text-wrap:balance;color:var(--ink);font-size:clamp(19px,3.2vw,36px);
+  line-height:1.2;min-height:2.1em;display:flex;align-items:center;justify-content:center;
+  letter-spacing:-.015em;
+}
+.zeit{height:5px;border-radius:999px;background:var(--field);overflow:hidden;margin-top:2px}
+.zeit i{display:block;height:100%;width:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .15s linear}
+.zeit.knapp i{background:linear-gradient(90deg,#a92f39,var(--bad))}
+.host{
+  display:flex;align-items:flex-start;gap:9px;padding:8px 12px;border:1px solid var(--line);
+  border-radius:var(--radius-small);background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 12%,transparent),var(--field));
+  font-size:clamp(12px,1.35vw,14px);line-height:1.35;color:var(--ink);min-height:38px;
+}
+.host .gesicht{font-size:20px;line-height:1.1;flex:0 0 auto}
+.host .wer{display:block;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:1px}
+.host .satz{display:block}
+.host.frisch{animation:hostRein .32s ease-out}
+@keyframes hostRein{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.antworten{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:0}
+.antwort{
+  position:relative;display:flex;align-items:center;gap:10px;text-align:left;min-height:64px;
+  padding:clamp(10px,1.8vh,16px) clamp(11px,1.6vw,17px);border:1px solid var(--line);
+  border-radius:var(--radius-small);background:linear-gradient(150deg,var(--field),var(--panel2));color:var(--ink);
+  font-size:clamp(13px,1.45vw,17px);line-height:1.25;transition:transform .12s,border-color .18s,background .2s,opacity .2s;
+}
+.antwort:hover:not(:disabled),.antwort:focus-visible:not(:disabled){transform:translateY(-2px);border-color:var(--line-strong);background:color-mix(in srgb,var(--accent) 10%,var(--field))}
+.antwort:disabled{cursor:default}
+.antwort .buchstabe{
+  flex:0 0 auto;width:2em;height:2em;display:grid;place-items:center;border:1px solid var(--line-strong);
+  border-radius:8px;color:var(--accent);font-size:.82em;letter-spacing:.05em;
+}
+html[data-stil="buben"] .antwort{border-radius:0}
+html[data-stil="buben"] .antwort .buchstabe{border-radius:0}
+.antwort.meine{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.antwort.richtig{border-color:var(--good);background:color-mix(in srgb,var(--good) 18%,var(--field));box-shadow:0 0 22px color-mix(in srgb,var(--good) 24%,transparent)}
+.antwort.richtig .buchstabe{border-color:var(--good);color:var(--good)}
+.antwort.falsch{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,var(--field));opacity:.78}
+.antwort.falsch .buchstabe{border-color:var(--bad);color:var(--bad)}
+.antwort .plus{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:.76em;color:var(--muted)}
+.antwort.richtig .plus{color:var(--good)}.antwort.falsch .plus{color:var(--bad)}
+.antwort:disabled .buchstabe{opacity:.85}
+
+.spieler{display:flex;gap:6px;overflow-x:auto;padding:1px 0 2px;scrollbar-width:thin;flex:0 0 auto}
+.sp{
+  flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid var(--line);
+  border-radius:999px;background:var(--field);font-size:12px;color:var(--ink);
+}
+.sp .punkt{width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.45}
+.sp.gesetzt .punkt{background:var(--accent);opacity:1}
+.sp.ich{border-color:var(--line-strong);background:color-mix(in srgb,var(--accent) 9%,var(--field))}
+.sp.sieger{border-color:var(--good)}
+.sp b{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700}
+.sp.ich b{color:var(--ink)}
+html[data-stil="buben"] .sp{border-radius:0;text-transform:uppercase;letter-spacing:.06em}
+.spiel-fuss{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;min-height:36px}
+.notiz{color:var(--muted);font-size:11.5px;line-height:1.35}
+.knoepfe{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.aktion{
+  border:1px solid var(--line-strong);background:var(--field);color:var(--ink);border-radius:9px;
+  min-height:34px;padding:7px 13px;font-size:12px;letter-spacing:.04em;
+}
+.aktion:hover{background:color-mix(in srgb,var(--accent) 13%,var(--field))}
+.aktion.haupt{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);border-color:transparent;font-weight:700}
+.aktion.leise{border-color:var(--line);color:var(--muted)}
+html[data-stil="buben"] .aktion{border-radius:0;text-transform:uppercase;letter-spacing:.09em}
+
+/* ---------------------------------------------------------------- panels */
+.mitte{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;flex:1 1 auto}
+.panel{
+  padding:clamp(12px,2.2vh,20px);border:1px solid var(--line);border-radius:var(--radius);
+  background:var(--panel);box-shadow:var(--shadow);
+}
+.panel h2{margin:0 0 4px;font-size:clamp(17px,2vw,24px);letter-spacing:.02em}
+.panel p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+.panel .liste{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.aufloesung{display:flex;flex-direction:column;gap:6px}
+.aufloesung .loesung{font-size:clamp(14px,1.7vw,18px);color:var(--ink)}
+.aufloesung .loesung b{color:var(--good)}
+.aufloesung .spruch{color:var(--accent);font-size:clamp(12px,1.3vw,14px);line-height:1.45}
+.rangliste{display:flex;flex-direction:column;gap:5px;margin:8px 0 0;padding:0;list-style:none}
+.rang{display:flex;align-items:center;gap:10px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--field);font-size:13px}
+.rang .platz{width:2em;color:var(--muted);font-size:11px;letter-spacing:.1em}
+.rang .name{flex:1 1 auto;min-width:0}
+.rang .punkte{color:var(--accent);font-variant-numeric:tabular-nums}
+.rang.erster{border-color:var(--line-strong);background:color-mix(in srgb,var(--accent) 13%,var(--field))}
+.rang .du{color:var(--muted);font-size:10px;margin-left:4px}
+.ende-titel{font-size:clamp(22px,3.6vw,38px);letter-spacing:-.02em;color:var(--ink);margin:0 0 2px}
+.ende-titel b{color:var(--accent)}
+
+/* ---------------------------------------------------------------- overlays */
+.schleier{
+  position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:14px;
+  background:rgba(3,7,12,.68);backdrop-filter:blur(7px);
+}
+html[data-stil="maedchen"] .schleier{background:rgba(65,14,39,.35)}
+.blatt{
+  width:min(460px,100%);max-height:calc(100dvh - 28px);overflow:auto;padding:18px 20px;
+  border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--panel);color:var(--ink);
+  box-shadow:var(--shadow);text-align:center;
+}
+.blatt h2{margin:0 0 6px;font-size:clamp(20px,3vw,27px);letter-spacing:.04em}
+.blatt p{margin:0 0 10px;color:var(--muted);font-size:12.5px;line-height:1.5}
+.blatt ul{text-align:left;margin:0 0 12px;padding-left:18px;color:var(--muted);font-size:12.5px;line-height:1.55}
+.blatt ul b{color:var(--ink)}
+.blatt .knoepfe{justify-content:center}
+html[data-stil="buben"] .blatt{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+.overlay-werte{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 12px;padding:0;list-style:none}
+.overlay-werte li{border:1px solid var(--line);background:var(--field);border-radius:7px;padding:6px;display:flex;flex-direction:column;gap:1px}
+.overlay-werte b{color:var(--accent);font-size:15px}
+.overlay-werte small{color:var(--muted);font-size:9px;letter-spacing:.1em;text-transform:uppercase}
+
+/* ---------------------------------------------------------------- responsive */
+@media (max-width:900px){
+  .start{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
+  .hero{padding:14px 16px;min-height:0;gap:7px}
+  .hero h1{font-size:clamp(44px,12vw,72px)}
+  .hero .claim{max-width:46ch;font-size:12px}
+  .buehnenbild{height:74px}
+  .buehnenbild .mikro{font-size:32px;bottom:26px}
+  .buehnenbild .podest{height:42px}
+  .konfig{padding:11px 12px;gap:8px;overflow:visible}
+}
+@media (max-width:760px){
+  .marke small{display:none}
+  .start{overflow:auto}
+  .hero .buehnenbild{display:none}
+  .hero h1{font-size:clamp(42px,13vw,64px)}
+  .hero .claim{font-size:12px;max-width:34ch}
+  .live-zeile span{font-size:9px;padding:3px 7px}
+  .modi{gap:6px}
+  .wahl-karte{min-height:58px;padding:8px 9px}
+  .wahl-karte b{font-size:12.5px}.wahl-karte small{font-size:10px}
+  .wahl-karte .karten-symbol{font-size:15px;right:7px;top:6px}
+  .stil-knopf{min-height:38px;font-size:11px;gap:5px}
+  .felder{gap:6px}
+  .feld select{font-size:11.5px;min-height:34px}
+  .start-knopf{width:100%;min-height:46px;font-size:13px}
+  .start-unten{gap:6px}
+  .start-hinweis{max-width:none;font-size:10.5px}
+  .regeln-kurz{font-size:11px;padding:7px 9px;align-items:center}
+  .regeln-kurz span{min-width:0}.regeln-kurz button{font-size:10px;padding:4px 7px}
+  .antworten{grid-template-columns:1fr;gap:6px}
+  .antwort{min-height:53px;padding:9px 10px;font-size:13px}
+  #frage{font-size:clamp(17px,5.2vw,24px);min-height:2.5em}
+  .host{font-size:12px;padding:7px 9px;gap:6px}
+  .spieler{gap:5px}.sp{font-size:11px;padding:5px 8px}
+  .spiel-fuss{gap:5px}.notiz{font-size:10.5px}
+  .aktion{font-size:11px;min-height:32px;padding:6px 10px}
+  .frage-karte{padding:10px 11px}
+  .panel{padding:11px 12px}
+}
+@media (max-height:640px) and (max-width:760px){
+  .antwort{min-height:45px;padding:6px 9px;font-size:12px}
+  .antworten{gap:5px}
+  #frage{font-size:clamp(16px,5vw,22px);min-height:2em}
+  .frage-karte{padding:8px 10px;gap:3px}
+  .host{padding:5px 8px;font-size:11px;min-height:28px}
+  .host .gesicht{font-size:16px}
+  .spiel-fuss{min-height:28px}
+  .aktion{min-height:28px;padding:4px 8px}
+}
+@media (max-height:620px) and (orientation:landscape){
+  .app{padding:5px 8px;gap:4px}
+  .kopf{min-height:28px}
+  .start{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-template-rows:minmax(0,1fr) auto;gap:6px 12px}
+  .hero{padding:10px 14px;gap:5px}.hero h1{font-size:clamp(34px,7vh,58px)}
+  .hero .buehnenbild{height:58px;display:block}.buehnenbild .mikro{font-size:26px;bottom:19px}
+  .hero .claim{font-size:11px}.live-zeile span{padding:3px 6px;font-size:8.5px}
+  .konfig{padding:9px 10px;gap:6px}
+  .wahl-karte{min-height:48px;padding:6px 8px}.wahl-karte small{display:none}
+  .stil-knopf{min-height:32px;font-size:10.5px}.feld select{min-height:30px;padding:4px 6px}
+  .start-knopf{min-height:38px;padding:7px 18px;font-size:12px}
+  .regeln-kurz{padding:5px 8px;font-size:10px}
+  .frage-karte{padding:7px 11px;gap:3px}#frage{font-size:clamp(15px,3.4vh,23px);min-height:1.7em}
+  .host{padding:5px 8px;font-size:11px;min-height:28px}.host .gesicht{font-size:16px}
+  .antwort{min-height:42px;padding:6px 9px;font-size:12px}
+  .spiel-fuss{min-height:28px}.aktion{min-height:28px;padding:4px 8px}
+  .spieler .sp{padding:3px 7px;font-size:10px}
+}
+@media (prefers-reduced-motion:reduce){.start-knopf,.antwort,.host.frisch{animation:none;transition:none}}

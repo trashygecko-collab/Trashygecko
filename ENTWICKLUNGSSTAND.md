@@ -5357,6 +5357,50 @@ werden, was tatsächlich existiert, was fehlt und warum.
   eine optische Bewertung per Bildschirmfoto. Kein Commit, kein Push und
   kein Deployment ausgeführt; andere Spiele wurden nicht geändert.
 
+## Scherzshow: 403 Fragen, kuratierte Antworten und zwölf Kategorien (29.11.2026)
+
+- **Katalog:** Der Altbestand bleibt vollständig erhalten: 243 alte Fragen, davon
+  eine nicht ausgeliefert (die Altfrage, die Sex mit einer 12-Jährigen
+  suggeriert). 200 neue Fragen wurden geschrieben, 39 wörtliche Doppelungen
+  gegen den Altbestand verworfen (die alte Fassung gewann), 161 übernommen.
+  Ergebnis: **403 Fragen in zwölf Kategorien** – die acht alten plus
+  „Verrückte Fakten“ (45), „Tierisch daneben“ (30), „Unglaubliche Welt“ (30)
+  und „Frech & zweideutig“ (20); Denkfallen wuchsen um 21 auf 34, Scherzfragen
+  um 15 auf 55. Kein Fragetext ist doppelt, jede Frage hat vier verschiedene
+  Antworten, eine Auflösung und eine Stufe 1–3.
+- **Kuratierte Antworten:** Neue Fragen tragen `antwort` und `falsch` (drei
+  Distraktoren). `quizshow.js` nimmt sie in `antwortenFuer()`, der Go-Server in
+  `quizOptionen()`; nur der Altbestand ergänzt seine Optionen weiter aus dem
+  Antwortpool. `QuizFrage.Falsch` überlebt `quizFrageNormal`, `quizBankPruefen`
+  lehnt leere, doppelte und die richtige Antwort als Distraktor ab.
+- **Auswahl:** `frageWaehlen()` mischt den Pool und wechselt die Kategorie,
+  solange Alternativen da sind – keine zwei Fragen derselben Kategorie direkt
+  hintereinander. Innerhalb einer Runde wiederholt sich keine Frage.
+- **Regeln und Startseite:** Der Regeltext behauptet nicht mehr, es gebe keine
+  Wissensfragen, und nennt die zwölf Kategorien und die Stufen. Die
+  Kategorieauswahl wird aus dem Katalog gefüllt, die drei Stile, Bots, Pause,
+  Neustart und die 2.0-Schnittstelle bleiben unverändert.
+- **Geprüft (Chromium/Playwright, 29.11.):** Direktstart und Startknopf, alle
+  drei Stile (verschiedene `--stage`-Verläufe, Stilwahl bei externem Stil
+  ausgeblendet), neun Fehlercodes der Schnittstelle, vollständige Runde mit
+  zwei Bots und fünf Fragen (keine Wiederholung, keine Kategorie doppelt
+  direkt hintereinander), richtige Antwort +100, falsche −25, Tempo-Modus,
+  Auflösungsmarkierung, Rangliste, Neustart, Pause/Fortsetzen, 1280×800 und
+  390×844 ohne Querscrollen; keine Konsolen- oder Seitenfehler. `node --check`
+  für `quizshow.js`; `go test -run TestQuiz` in `connector` grün, inklusive
+  neuem `TestQuizKuratierteAntworten`.
+- **Offen:** Die vollständige Go-Suite (`go test ./...`) lief über 20 Minuten
+  ohne Ausgabe und wurde abgebrochen; geprüft ist der Quiz-Teil. Der
+  Connector-Bridge-Test mit zwei Browsern stammt vom 27.11. und wurde nach dem
+  Katalogumbau nicht wiederholt (geändert wurde nur der Optionspfad). Die
+  Render-Veröffentlichung wird nach dem Push geprüft; ein echtes Touch-Gerät
+  stand nicht zur Verfügung.
+- **Dateien:** `spiele/quizshow/{quizshow.html,quizshow.js,quizshow.css,
+  fragen.json,quizshow-fragen.js}`, `spiele/connector/quizfragen.go`,
+  `spiele/connector/quiz_test.go` und die gleichen Dateien in
+  `spiele/connector-online/`. Sicherung:
+  `C:\Users\DarkP\Documents\arbeit\sicherung\quizshow-2026-11-29\`.
+
 ## UNO – Startseite, drei Kartenstile, Bots und Schnittstelle 2.0 (28.11.2026)
 
 - **Ausgangslage:** `spiele/kartenspiele/uno/uno.html` war die alte 1329-Zeilen-

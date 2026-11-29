@@ -130,6 +130,10 @@ type QuizFrage struct {
 	Antwort    string `json:"antwort"`
 	Aufloesung string `json:"aufloesung"`
 
+	// Falsch sind die drei kuratierten Falschantworten neuer Fragen. Fehlen
+	// sie, entstehen die Optionen wie bisher aus dem Antwortpool.
+	Falsch []string `json:"falsch,omitempty"`
+
 	Antworten []string `json:"antworten,omitempty"`
 	Richtig   int      `json:"richtig,omitempty"`
 }
@@ -276,6 +280,19 @@ func quizBankPruefen(bank QuizBank) error {
 		}
 		if f.Typ != "" && !quizTypBekannt(f.Typ) {
 			return errors.New(wo + ": unbekannter Antworttyp " + f.Typ)
+		}
+		if len(f.Falsch) > 0 {
+			if len(f.Falsch) != quizAntwortMind {
+				return errors.New(wo + ": genau drei Falschantworten erwartet")
+			}
+			gesehenAntwort := map[string]bool{strings.ToLower(strings.TrimSpace(f.Antwort)): true}
+			for _, a := range f.Falsch {
+				k := strings.ToLower(strings.TrimSpace(a))
+				if k == "" || gesehenAntwort[k] {
+					return errors.New(wo + ": Falschantwort leer oder doppelt")
+				}
+				gesehenAntwort[k] = true
+			}
 		}
 		if strings.TrimSpace(f.Aufloesung) == "" {
 			return errors.New(wo + ": Auflösung fehlt")
@@ -442,6 +459,22 @@ func quizOptionen(f QuizFrage, pool map[string][]string) ([]string, string, erro
 		return nil, typ, errors.New("Die richtige Antwort fehlt.")
 	}
 	verboten := map[string]bool{strings.ToLower(richtig): true}
+	// Kuratierte Fragen liefern ihre drei falschen Antworten selbst – die sind
+	// auf die Frage zugeschnitten und besser als zufällige Pool-Antworten.
+	if len(f.Falsch) == quizAntwortMind {
+		optionen := make([]string, 0, 4)
+		optionen = append(optionen, richtig)
+		for _, a := range f.Falsch {
+			k := strings.ToLower(strings.TrimSpace(a))
+			if k == "" || verboten[k] {
+				return nil, typ, errors.New("Kuratierte Falschantwort ist leer oder doppelt.")
+			}
+			verboten[k] = true
+			optionen = append(optionen, strings.TrimSpace(a))
+		}
+		rand.Shuffle(len(optionen), func(i, j int) { optionen[i], optionen[j] = optionen[j], optionen[i] })
+		return optionen, typ, nil
+	}
 	kandidaten := make([]string, 0, 24)
 	fuege := func(gruppe string) {
 		for _, a := range pool[gruppe] {
