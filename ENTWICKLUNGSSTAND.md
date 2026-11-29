@@ -6223,6 +6223,15 @@ Iterationen nicht reproduzierbar (0 verlorene Kontexte).
 aufeinanderfolgende Online-Runden nach der Wiederverbindung, vollständige
 Bot-Partien je Stufe.
 
+**Veröffentlicht (Commit `571980b`):** Render und GitHub Pages liefern den
+Spielstand mit Hash
+`2229d2ce76b448d44bbfa6b3adc122d5c7b5bcca538c688c5a105b9996423940` und den
+Connector mit Hash
+`1f3cc7c5076b7932f8acf42150042f98ac76a2bc29650343151ea0c0ac4a20e6`.
+Live-Smoke auf Render mit zwei Kontexten: Einladung und Annahme, beide
+Rahmen `active` mit Marke `red`/`blue` und 30 Steinen, Roll kam als Pasch
+`[3,3,3,3]` an, keine Konsolen- oder Seitenfehler.
+
 **Sicherung:** `sicherung/backgammon-2026-11-29-vor-2.0/` mit alter Seite,
 beiden Connector-Fassungen und den beiden Go-Dateien.
 

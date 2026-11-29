@@ -1386,11 +1386,16 @@ unverändert die Online-Autorität; die lokale Intelligenz liegt in der Seite.
   `spiele/connector-online/connector.html`. Die Go-Dateien blieben unverändert.
 - **Sicherung:** `sicherung/backgammon-2026-11-29-vor-2.0/` mit der alten
   Seite, beiden Connector-Fassungen und den beiden Go-Dateien.
-- **Veröffentlicht:** Spiel-Hash
-  `ef3340b889313eca66ae1be3720abfb1e97d32daade3eff3b9fb6760a0918859`,
-  Connector-Hash
-  `1f3cc7c5076b7932f8acf42150042f98ac76a2bc29650343151ea0c0ac4a20e6`
-  lokal in beiden Ablagen und in `connector-online` gleich. Render und GitHub
-  Pages wurden nach dem Push geprüft.
+- **Veröffentlicht (Commit `571980b`):** Der ausgelieferte Spielstand hat den
+  Hash `2229d2ce76b448d44bbfa6b3adc122d5c7b5bcca538c688c5a105b9996423940`
+  (Git-Fassung; die Windows-Arbeitskopie hat CRLF und deshalb einen anderen
+  Byte-Hash), der Connector den Hash
+  `1f3cc7c5076b7932f8acf42150042f98ac76a2bc29650343151ea0c0ac4a20e6`.
+  Render und GitHub Pages liefern beide Spiel- und Connector-Hashes exakt so.
+- **Live-Smoke auf Render (zwei Kontexte, 390 × 844 und 1280 × 900):**
+  Connector geladen, `Backgammon` in `SPIEL_API_NAMEN`, Einladung und Annahme
+  erfolgreich, beide Rahmen `active` mit Marke `red`/`blue` und zusammen
+  30 Steinen. Wurf über `Backgammon.aktion("wurf")` kam als Pasch
+  `[3,3,3,3]` an, `rolled:true`. Keine Konsolen- oder Seitenfehler.
 - **Nächstes noch offenes Spiel:** Halma (die bestehende Seite hat keine
   Schnittstelle 2.0). Mahjong bleibt ausdrücklich unangetastet.
