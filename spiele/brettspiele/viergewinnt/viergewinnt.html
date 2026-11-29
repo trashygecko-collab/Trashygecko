@@ -1,730 +1,1194 @@
-
-<!DOCTYPE html>
-<html lang="de">
+<!doctype html>
+<html lang="de" data-stil="normal">
 <head>
-<script src="../../token.js"></script>
-<script src="../../stil.js"></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Vier gewinnt</title>
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#081e18">
+<title>Vier gewinnt – TrashyGecko</title>
+<link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="../../spiel-start.css">
 <style>
-:root {
-  --bg:#184536;
-  --panel:#0a211b;
-  --red:#e8b3a6;
-  --blue:#e8cd8e;
-  --purple:#a9c3b6;
-  --white:#f6edda;
+:root,html[data-stil="normal"]{
+  color-scheme:dark;
+  --bg:#071b15; --bg2:#0b2a21; --flaeche:#0d3026;
+  --flaeche2:#123b2f; --linie:#2b5b49; --text:#f4ecd8; --muted:#b9c9b9;
+  --gold:#e7c56b; --gold2:#b98b37; --rot:#dc4a45; --gelb:#f0c64e;
+  --loch:#04100c; --loch-rand:#1d4a3a; --schatten:#0009;
+  --radius:18px; --kopf-schrift:Georgia,"Times New Roman",serif;
+  --start-bg:linear-gradient(155deg,#123c30,#09251c 55%,#071a14);
+  --start-rand:#a88943; --knopf:#d5b25f; --knopf-text:#241a07;
 }
-
-* { box-sizing:border-box; }
-
-body {
-  margin:0;
-  min-height:100vh;
-  min-height:100svh;
-  background:var(--bg);
-  color:var(--white);
-  font-family:var(--tg-schrift);
-  display:flex;
-  justify-content:center;
-  padding:15px 10px 25px;
-}
-
-.game {
-  width:100%;
-  max-width:460px;
-  text-align:center;
-}
-
-.turn {
-  background:var(--panel);
-  border:1px solid #12332a;
-  border-radius:12px;
-  padding:13px 8px;
-  margin-bottom:12px;
-  font-size:21px;
-  font-weight:bold;
-  text-shadow:0 0 10px currentColor;
-}
-
-.scores {
-  display:flex;
-  justify-content:space-between;
-  gap:10px;
-  margin-bottom:15px;
-}
-
-.score {
-  flex:1;
-  padding:10px 5px;
-  background:var(--panel);
-  border:1px solid #12332a;
-  border-radius:10px;
-  font-size:16px;
-  font-weight:bold;
-}
-
-.score.red { color:var(--red); }
-.score.blue { color:var(--blue); }
-
-.score span {
-  display:block;
-  font-size:24px;
-  margin-top:4px;
-}
-
-.board-frame {
-  padding:9px;
-  border-radius:17px;
-  background:linear-gradient(145deg,#12332a,#0f2b23,#12332a);
-  border:2px solid #a9c3b6;
-  box-shadow:0 0 12px #a9c3b6,0 0 30px #7c3aad66;
-}
-
-.board {
-  display:grid;
-  grid-template-columns:repeat(7,minmax(0,1fr));
-  gap:clamp(4px,1.5vw,8px);
-  background:#184536;
-  padding:5px;
-  border-radius:10px;
-}
-
-.cell {
-  position:relative;
-  width:100%;
-  aspect-ratio:1;
-  min-width:0;
-  padding:0;
-  border:2px solid #2c5a49;
-  border-radius:50%;
-  background:#0a211b;
-  box-shadow:inset 0 3px 9px #0a211b,0 0 3px #a855f733;
-  cursor:pointer;
-  -webkit-tap-highlight-color:transparent;
-  touch-action:manipulation;
-}
-
-.cell::before {
-  content:"";
-  position:absolute;
-  inset:7%;
-  border-radius:50%;
-  background:transparent;
-  transition:background .15s,box-shadow .15s;
-}
-
-/* Scheiben liegen flach im Loch: gleichmäßige Farbe, dunkler Rand und ein
-   Schatten nach unten. Kein Glanz oben und keine Leuchtkugel – das wirkte
-   wie ein hüpfender Ball. */
-.cell.red::before {
-  background:var(--red);
-  box-shadow:inset 0 0 0 2px #00000055,inset 0 -3px 6px #00000070,0 1px 2px #000000aa;
-}
-
-.cell.blue::before {
-  background:var(--blue);
-  box-shadow:inset 0 0 0 2px #00000055,inset 0 -3px 6px #00000070,0 1px 2px #000000aa;
-}
-
-/* Nur eine gerade gefallene Scheibe bewegt sich. Das Brett wird bei jedem
-   Abruf neu gezeichnet – ohne diese Bremse sprangen alle Scheiben mit. */
-.cell.fresh::before {
-  animation:drop .18s ease-out;
-}
-
-.cell.win {
-  border-color:#f6edda;
-  box-shadow:0 0 10px white,0 0 18px currentColor;
-  animation:winning .65s infinite alternate;
-}
-
-.cell.red.win::before {
-  box-shadow:0 0 12px white,0 0 25px var(--red);
-}
-
-.cell.blue.win::before {
-  box-shadow:0 0 12px white,0 0 25px var(--blue);
-}
-
-.cell:disabled {
-  cursor:default;
-}
-
-/* Kurz einsetzen statt aus großer Höhe herunterfallen: Die Scheibe gleitet
-   nur ein paar Pixel ins Loch und bleibt liegen. */
-@keyframes drop {
-  from { transform:translateY(-6px) scale(.94); opacity:.45; }
-  to { transform:translateY(0) scale(1); opacity:1; }
-}
-
-@keyframes winning {
-  from { filter:brightness(1); }
-  to { filter:brightness(1.8); }
-}
-
-.message {
-  min-height:30px;
-  font-size:16px;
-  margin:14px 0;
-  color:#a9c3b6;
-  line-height:1.4;
-}
-
-.reset {
-  width:100%;
-  max-width:300px;
-  border:1px solid #a9c3b6;
-  border-radius:12px;
-  background:#12332a;
-  color:#f6edda;
-  padding:15px 20px;
-  font-size:17px;
-  font-weight:bold;
-  box-shadow:0 0 12px #a855f755;
-  cursor:pointer;
-  touch-action:manipulation;
-}
-
-.reset:active {
-  transform:scale(.97);
-  background:#12332a;
-}
-
-.leave-btn {
-  display:inline-block;
-  margin-top:10px;
-  background:transparent;
-  border:1px solid #12332a;
-  border-radius:8px;
-  color:#a9c3b6;
-  padding:8px 14px;
-  font-size:14px;
-  font-weight:bold;
-  cursor:pointer;
-  text-decoration:none;
-}
-.leave-btn:hover {
-  background:#12332a;
-  color:#f6edda;
-  border-color:#a9c3b6;
-}
-
-.hint {
-  color:#6f8f80;
-  font-size:13px;
-  margin-top:13px;
-}
-/* Leer = nichts anzeigen; im Online-Spiel steht hier der Raumname. */
-.hint:empty {
-  display: none;
-}
-
-@media (max-height:720px) {
-  body { padding-top:5px; }
-  .turn { padding:9px; margin-bottom:8px; }
-  .scores { margin-bottom:9px; }
-  .score { padding:6px 4px; }
-  .board-frame { padding:6px; }
-  .message { margin:8px 0; }
-  .reset { padding:11px; }
-}
-
-@media (max-width:350px) {
-  .board-frame { padding:5px; }
-  .board { gap:3px; padding:3px; }
-  .cell { border-width:1px; }
-}
-/* Hochkant auf dem Handy: schlanke Ränder, damit das Brett die Breite bekommt */
-@media(max-width:560px){
-  body{padding:2px}
-  .game{max-width:none}
-  .board-frame{padding:3px}
-  .board{padding:3px;gap:3px}
-}
-
-/* ---- Farben des Connectors: Grün und Gold ---- */
-body{background:radial-gradient(circle 900px at 50% -6%,#1d4b3e 0%,#123329 46%,#0a211b 100%) fixed;
- color:#efe6d2;font-family:var(--tg-schrift)}
-button{background:#0f2b23;border:1px solid #d9bc7c66;color:#e8cd8e;border-radius:7px;font-family:inherit}
-button:hover:not(:disabled){background:#184536}
-button.primary,.primary{background:#e8cd8e;border-color:#d9bc7c;color:#0b241d;font-weight:bold}
-h1,h2,h3{color:#f1dca8;font-weight:normal}
-small,.muted,.hint{color:#a9c3b6}
-
-/* ---- Brett & Figuren im Grün-Gold-Look ---- */
-:root{--red:#c2765c;--blue:#d9bc7c}
-.board-frame{background:linear-gradient(145deg,#194936,#0f2b23);border:2px solid #d9bc7c55;box-shadow:0 8px 20px #0006}
-.board{background:#174034}
-.cell{border:2px solid #2c5a49;background:#0b241d;box-shadow:inset 0 3px 8px #00000099}
-.cell.red::before{background:radial-gradient(circle at 34% 28%,#d99b78,#b06a4a 62%,#8a4c33);box-shadow:inset 0 0 0 2px #00000055,inset 0 -3px 6px #00000070}
-.cell.blue::before{background:radial-gradient(circle at 34% 28%,#f7e6b4,#d9bc7c 62%,#b0904a);box-shadow:inset 0 0 0 2px #00000055,inset 0 -3px 6px #00000070}
-.cell.win{border-color:#f0d59a;box-shadow:0 0 0 2px #e8cd8e,0 0 12px #d9bc7c88}
-/* ================= ZENTRALER GRAFIKSTIL: Mädchen (Candy Pop) ================= */
-
-html[data-stil="maedchen"] body{
-  background:radial-gradient(ellipse at 50% 0%,#f7a6d4 0%,#eb7bc0 70%) fixed;color:#3a0f24;
-}
-html[data-stil="maedchen"] .board-frame{background:#fff6fa;border-color:#ef7aa8;box-shadow:0 0 14px #ff9ec455}
-html[data-stil="maedchen"] .board{background:#ffe1ee}
-html[data-stil="maedchen"] .cell{background:#fff6fa;border-color:#f3a8c6;box-shadow:inset 0 3px 9px #ffd0e6,0 0 3px #ff9ec455}
-html[data-stil="maedchen"] .cell.red::before{background:linear-gradient(#ff9ec4,#ef6fa0)}
-html[data-stil="maedchen"] .cell.blue::before{background:linear-gradient(#cbb4ff,#9a5fe0)}
-html[data-stil="maedchen"] .cell.win{border-color:#b06bff}
-html[data-stil="maedchen"] .game{background:#fff6fa;border-color:#f3a8c6;color:#3a0f24}
-html[data-stil="maedchen"] .hint,html[data-stil="maedchen"] .message{color:#6f2c4b}
-html[data-stil="maedchen"] button{background:#fff6fa;border-color:#ef7aa8;color:#c2386c}
-html[data-stil="maedchen"] button:hover{background:#ffe1ee}
-
-/* ================= ZENTRALER GRAFIKSTIL: Buben (Red Reactor) ================ */
-
-html[data-stil="buben"] body{
-  background:radial-gradient(ellipse at 50% 0%,#1e2126 0%,#07080a 70%) fixed;color:#e6e9ec;
-}
-html[data-stil="buben"] .board-frame{background:#111316;border-color:#2c313a;box-shadow:0 0 14px #e0242f2e}
-html[data-stil="buben"] .board{background:#0c0e11}
-html[data-stil="buben"] .cell{background:#050607;border-color:#2c313a;box-shadow:inset 0 3px 9px #000000aa}
-html[data-stil="buben"] .cell.red::before{background:linear-gradient(#ff5560,#c9202c)}
-html[data-stil="buben"] .cell.blue::before{background:linear-gradient(#eef1f3,#9aa3ad)}
-html[data-stil="buben"] .cell.win{border-color:#e0242f}
-html[data-stil="buben"] .game{background:#111316;border-color:#2c313a;color:#e6e9ec}
-html[data-stil="buben"] .hint,html[data-stil="buben"] .message{color:#adb4bc}
-html[data-stil="buben"] button{background:linear-gradient(#22262c,#171a1f);border-color:#3a4148;color:#e6e9ec}
-html[data-stil="buben"] button:hover{background:#2a2f36;border-color:#e0242f}
-
-/* Stil-Token: überschreiben die Variablen des Spiels zentral. */
 html[data-stil="maedchen"]{
-  --bg:#eb7bc0;--panel:#fff6fa;--text:#3a0f24;--muted:#8a5470;
-  --red:#c2386c;--blue:#7b3fa8;--gold:#b06bff;--cyan:#b06bff;--purple:#ef7aa8;
-  --line:#f3a8c6;
+  color-scheme:light;
+  --bg:#fff7fb; --bg2:#fff0f6; --flaeche:#fffafd;
+  --flaeche2:#ffeaf3; --linie:#efbfd4; --text:#4b2033; --muted:#815069;
+  --gold:#c94d7e; --gold2:#a93b67; --rot:#ff6f93; --gelb:#ad84ef;
+  --loch:#f7dce8; --loch-rand:#eab3ca; --schatten:#b75d8426;
+  --radius:22px; --kopf-schrift:"Trebuchet MS",Verdana,sans-serif;
+  --start-bg:linear-gradient(150deg,#fffafd,#fff1f7 55%,#fbe7f0);
+  --start-rand:#eaa6c1; --knopf:#df6f9b; --knopf-text:#fffafd;
 }
 html[data-stil="buben"]{
-  --bg:#050607;--panel:#14171b;--text:#e6e9ec;--muted:#adb4bc;
-  --red:#ff5560;--blue:#c9d1d9;--gold:#e6e9ec;--cyan:#ff5560;--purple:#e0242f;
-  --line:#3a4148;
+  color-scheme:dark;
+  --bg:#06080a; --bg2:#0d1115; --flaeche:#11161b;
+  --flaeche2:#191f25; --linie:#39434b; --text:#e7ebee; --muted:#9ba5ad;
+  --gold:#c9a25e; --gold2:#816332; --rot:#c32632; --gelb:#c8d0d6;
+  --loch:#040608; --loch-rand:#3b454d; --schatten:#000b;
+  --radius:9px; --kopf-schrift:"Arial Narrow",Impact,sans-serif;
+  --start-bg:linear-gradient(145deg,#1b2026,#0d1115 55%,#07090b);
+  --start-rand:#6f161d; --knopf:#9e1f29; --knopf-text:#fff4f4;
 }
-/* Lesbarkeit: geprüft 21.11.2026 */
-html[data-stil="maedchen"] .scores small{color:#8f2450}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);overflow-x:clip;
+  font-family:"Atkinson Hyperlegible",Verdana,sans-serif;
+  background-image:radial-gradient(circle at 18% 0%,#2b6b4b30,transparent 38%),
+    radial-gradient(circle at 90% 15%,#b88a2830,transparent 32%),
+    linear-gradient(160deg,var(--bg2),var(--bg) 70%);
+}
+html[data-stil="maedchen"] body{
+  background-image:radial-gradient(circle at 8% 4%,#ffd3e4 0,#0000 26%),
+    radial-gradient(circle at 92% 10%,#e7d6ff 0,#0000 24%),
+    linear-gradient(160deg,#fffafd,var(--bg));
+}
+html[data-stil="buben"] body{
+  background-image:repeating-linear-gradient(115deg,#ffffff05 0 1px,#0000 1px 12px),
+    radial-gradient(circle at 12% 0%,#70131c55,transparent 40%),
+    linear-gradient(150deg,#171b20,#06080a 70%);
+}
+#buehne{min-height:100dvh;display:flex;flex-direction:column;position:relative;isolation:isolate}
+#buehne::before,#buehne::after{content:"";position:absolute;pointer-events:none;z-index:-1}
+html[data-stil="normal"] #buehne::before{width:44vmin;height:44vmin;left:-14vmin;bottom:0;border:1px solid #d8b45c22;border-radius:50%;box-shadow:0 0 0 5vmin #d8b45c09,0 0 0 10vmin #d8b45c06}
+html[data-stil="normal"] #buehne::after{width:22vmin;height:22vmin;right:7vmin;top:8vmin;border:1px solid #d8b45c18;transform:rotate(35deg)}
+html[data-stil="maedchen"] #buehne::before{content:"♥  ♥  ♥";position:absolute;right:4vw;top:8px;color:#eaa6c1;font-size:18px;letter-spacing:.7em;opacity:.8}
+html[data-stil="maedchen"] #buehne::after{content:"";width:150px;height:150px;right:0;bottom:0;border-radius:50%;background:radial-gradient(circle,#ffd3e4aa,#0000 70%)}
+html[data-stil="buben"] #buehne::before{inset:0;background:linear-gradient(90deg,#b119240f 1px,#0000 1px) 0 0/46px 46px,linear-gradient(#b119240e 1px,#0000 1px) 0 0/46px 46px;mask-image:linear-gradient(#000,transparent 75%)}
+html[data-stil="buben"] #buehne::after{width:2px;top:0;bottom:0;left:12px;background:#7c151c66;box-shadow:calc(100vw - 26px) 0 #7c151c66}
+.kopf{
+  display:flex;align-items:center;gap:14px;padding:12px clamp(14px,3vw,30px) 10px;
+  border-bottom:1px solid #ffffff12;
+}
+html[data-stil="maedchen"] .kopf{border-bottom-color:#f2cadb;background:#fffafdcc}
+html[data-stil="buben"] .kopf{border-bottom:2px solid #681219;background:#0b0e11cc}
+.kopf h1{margin:0;font:600 clamp(17px,2.2vw,24px)/1 var(--kopf-schrift);letter-spacing:.12em;color:var(--gold)}
+html[data-stil="buben"] .kopf h1{letter-spacing:.2em;text-transform:uppercase;color:#d7dde1;text-shadow:0 0 14px #b1192444}
+.kopf h1 span{color:var(--text);font-weight:400}
+.kopf-ende{margin-left:auto;display:flex;align-items:center;gap:8px}
+.knopf{
+  appearance:none;border:1px solid var(--linie);background:var(--flaeche2);color:var(--text);
+  font:600 13px/1 "Atkinson Hyperlegible",sans-serif;padding:10px 15px;border-radius:10px;
+  cursor:pointer;transition:transform .15s,background .15s,border-color .15s;
+}
+.knopf:hover{transform:translateY(-1px);border-color:var(--gold)}
+.knopf:focus-visible,.wahl:focus-visible,.spalte:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.knopf--haupt{background:var(--knopf);color:var(--knopf-text);border-color:transparent;font-weight:700}
+.knopf--haupt:hover{filter:brightness(1.07)}
+.knopf--zweit{background:transparent}
+#knopfVollbild{padding:9px 12px}
+main{width:100%;max-width:1060px;margin:0 auto;padding:0 16px;flex:1;display:flex;flex-direction:column;justify-content:center}
+.start{
+  width:min(760px,100%);margin:clamp(10px,3vh,32px) auto;background:var(--start-bg);
+  border:1px solid var(--start-rand);border-radius:calc(var(--radius) + 8px);
+  box-shadow:0 24px 70px var(--schatten),inset 0 1px #ffffff1a;
+  padding:clamp(18px,3.4vw,32px);position:relative;overflow:hidden;
+}
+.start::before{content:"";position:absolute;inset:9px;border:1px solid #ffffff12;border-radius:calc(var(--radius) + 2px);pointer-events:none}
+html[data-stil="maedchen"] .start::before{border-color:#efbfd4}
+html[data-stil="buben"] .start::before{border-color:#6a171d80;border-style:double;border-width:3px}
+.start__kopf{text-align:center;padding:4px 4px 14px}
+.marke{margin:0 0 7px;color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.start h1{margin:0;font:700 clamp(34px,7.2vw,66px)/.94 var(--kopf-schrift);letter-spacing:.035em;color:var(--text);text-shadow:0 3px 0 #0005}
+html[data-stil="normal"] .start h1{color:#f6e5b3;text-shadow:0 2px 0 #6f4d0d,0 0 36px #e8c56a28}
+html[data-stil="maedchen"] .start h1{color:#b93e70;text-shadow:0 2px 0 #fff,0 6px 18px #eaa6c155}
+html[data-stil="buben"] .start h1{color:#dce1e4;letter-spacing:.09em;text-transform:uppercase;text-shadow:0 3px 0 #000,0 0 28px #b1192455}
+.unter{margin:10px 0 0;color:var(--muted);font-size:14px}
+.start__inhalt{display:grid;gap:15px;margin:8px 0 2px}
+.block{border-top:1px solid #ffffff12;padding-top:12px}
+html[data-stil="maedchen"] .block{border-color:#f3d2df}
+html[data-stil="buben"] .block{border-color:#343b42}
+.block__titel{margin:0 0 8px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.wahl-reihe{display:flex;flex-wrap:wrap;gap:8px}
+.wahl{
+  flex:1 1 150px;min-height:52px;appearance:none;cursor:pointer;
+  background:var(--flaeche);color:var(--text);border:1px solid var(--linie);
+  border-radius:12px;padding:9px 11px;text-align:left;transition:.15s;
+}
+.wahl:hover{border-color:var(--gold)}
+.wahl[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold),0 6px 18px #0003;background:var(--flaeche2)}
+.wahl-titel{display:block;font-weight:700;font-size:14px}
+.wahl-text{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+.wahl--klein{flex:0 1 116px;text-align:center;font-weight:700;min-height:40px;padding:9px}
+.wahl--stil{flex:1 1 130px;min-height:54px;position:relative;padding-left:36px}
+.wahl--stil::before{content:"";position:absolute;left:12px;top:50%;width:15px;height:15px;margin-top:-8px;border-radius:50%;background:var(--stil-farbe,#142);box-shadow:0 0 0 2px #ffffff22}
+html[data-stil="maedchen"] .wahl[aria-pressed="true"]{background:#ffe7f1;box-shadow:inset 0 0 0 1px #df6f9b,0 6px 16px #c9648c22}
+html[data-stil="buben"] .wahl{border-radius:5px;text-transform:uppercase;font-size:12px;letter-spacing:.04em}
+html[data-stil="buben"] .wahl[aria-pressed="true"]{background:#261015;border-color:#a52a35;box-shadow:inset 0 0 0 1px #a52a35,0 0 18px #9e1f2933}
+.start__fuss{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:17px}
+#knopfStarten{min-width:min(300px,100%);font-size:17px;padding:15px 28px;border-radius:14px;letter-spacing:.04em;box-shadow:0 10px 24px #0003}
+html[data-stil="normal"] #knopfStarten{background:linear-gradient(#f3d988,#c79b43);color:#241a07;text-shadow:0 1px #fff8}
+html[data-stil="maedchen"] #knopfStarten{background:linear-gradient(#f18eb4,#d45c8d);color:#fff;box-shadow:0 8px 20px #c9648c3d}
+html[data-stil="buben"] #knopfStarten{background:linear-gradient(#b5222e,#741018);color:#fff;border:1px solid #dd5c64;border-radius:4px;text-transform:uppercase;letter-spacing:.12em}
+.start__bilanz{margin:11px 0 0;text-align:center;color:var(--muted);font-size:12px}
+.warten{display:none;margin:14px 0 0;padding:14px 16px;border:1px dashed var(--linie);border-radius:12px;background:#0002;color:var(--muted);text-align:center;font-size:13px;line-height:1.45}
+.warten b{color:var(--text)}
+.warten.an{display:block}
+.spiel{display:flex;flex-direction:column;min-height:0;align-items:center;justify-content:center;gap:9px;padding:10px 0 12px;flex:1}
+.spiel[hidden],.start[hidden]{display:none}
+.status{
+  width:min(700px,100%);display:flex;align-items:center;gap:10px;margin:0;
+  padding:9px 13px;border:1px solid var(--linie);border-radius:12px;
+  background:var(--flaeche);font-size:13.5px;box-shadow:0 5px 18px #0002;
+}
+.status__stein{width:17px;height:17px;border-radius:50%;flex:none;background:var(--rot);box-shadow:inset 0 -2px 0 #0004,0 0 0 2px #ffffff1c}
+.status__stein.blau{background:var(--gelb)}
+.status__stein.beide{background:conic-gradient(var(--rot) 0 50%,var(--gelb) 50%)}
+.status__text{min-width:0;flex:1}
+.status__zuege{color:var(--muted);font-size:11px;white-space:nowrap}
+.brettrahmen{
+  width:min(720px,94vw);padding:clamp(8px,1.4vw,14px);border-radius:var(--radius);
+  background:linear-gradient(145deg,#1f5944,#0b2d22);border:1px solid #d9b86166;
+  box-shadow:0 18px 44px #0006,inset 0 1px #ffffff22,inset 0 -6px #0004;
+  position:relative;
+}
+html[data-stil="normal"] .brettrahmen::before{content:"";position:absolute;inset:5px;border:1px solid #e6c76b33;border-radius:calc(var(--radius) - 4px);pointer-events:none}
+html[data-stil="maedchen"] .brettrahmen{background:linear-gradient(145deg,#fff,#ffeaf3);border:3px solid #fff;box-shadow:0 0 0 1px #efbfd4,0 18px 40px #b75d8422,inset 0 0 0 3px #f8d7e4}
+html[data-stil="maedchen"] .brettrahmen::before{content:"♥";position:absolute;right:8px;top:-16px;color:#e877a5;font-size:22px;text-shadow:0 2px 0 #fff}
+html[data-stil="buben"] .brettrahmen{background:linear-gradient(145deg,#2a3036,#0c1013 45%,#1a2025);border:1px solid #59646d;box-shadow:0 0 0 3px #06080a,0 0 0 4px #6d7a83,0 20px 50px #000b;border-radius:5px}
+html[data-stil="buben"] .brettrahmen::before{content:"";position:absolute;inset:5px;border:1px solid #ffffff12;border-radius:3px;pointer-events:none}
+.brett{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:1fr;gap:clamp(3px,.62vw,7px);position:relative;z-index:1;width:100%;aspect-ratio:7/6}
+.spalte{
+  display:grid;grid-template-rows:repeat(6,1fr);gap:clamp(3px,.62vw,7px);
+  border-radius:9px;cursor:pointer;position:relative;transition:background .15s;
+}
+html[data-stil="buben"] .spalte{border-radius:2px}
+.spalte:hover,.spalte:focus-visible{background:#ffffff0c}
+.spalte.voll{cursor:not-allowed}
+.spalte::before{
+  content:"";position:absolute;left:50%;top:0;width:78%;aspect-ratio:1;
+  transform:translate(-50%,0);border-radius:50%;opacity:0;pointer-events:none;
+  transition:opacity .15s;z-index:2;
+}
+.brett.dran .spalte:not(.voll):hover::before,.brett.dran .spalte:not(.voll):focus-visible::before{opacity:.62}
+html[data-stil="normal"] .spalte::before{background:var(--rot);box-shadow:inset 0 -3px #0004,0 0 0 2px #fff3}
+html[data-stil="maedchen"] .spalte::before{background:var(--rot);box-shadow:inset 0 -3px #0002,0 0 0 2px #fff}
+html[data-stil="buben"] .spalte::before{background:var(--rot);border-radius:3px;box-shadow:0 0 14px #c32632aa}
+.feld{
+  border-radius:50%;background:radial-gradient(circle at 42% 34%,var(--loch-rand),var(--loch) 68%);
+  box-shadow:inset 0 3px 7px #0008,0 1px #ffffff12;position:relative;
+  display:flex;align-items:center;justify-content:center;
+}
+html[data-stil="maedchen"] .feld{box-shadow:inset 0 2px 5px #cf91ab66,0 1px #fff}
+html[data-stil="buben"] .feld{border-radius:4px;box-shadow:inset 0 3px 8px #000,0 1px #5b666d33}
+.stein{
+  width:80%;aspect-ratio:1;border-radius:50%;position:relative;
+  box-shadow:inset 0 -4px 7px #0005,inset 0 3px 4px #ffffff5c,0 4px 8px #0004;
+}
+.stein::after{content:"";position:absolute;width:26%;height:18%;left:20%;top:15%;border-radius:50%;background:#fff;opacity:.42;transform:rotate(-25deg)}
+.stein.rot{background:radial-gradient(circle at 35% 28%,#ff9a83,var(--rot) 48%,#7d171b)}
+.stein.blau{background:radial-gradient(circle at 35% 28%,#ffe9a3,var(--gelb) 50%,#8e6512)}
+html[data-stil="maedchen"] .stein.rot{background:radial-gradient(circle at 35% 28%,#ffd3df,#ff7097 48%,#bf3d68)}
+html[data-stil="maedchen"] .stein.blau{background:radial-gradient(circle at 35% 28%,#f2e7ff,#b58ae7 50%,#7653ad)}
+html[data-stil="maedchen"] .stein::after{background:#fff;width:30%;height:22%;opacity:.65}
+html[data-stil="buben"] .stein{border-radius:4px;transform:rotate(45deg);width:63%}
+html[data-stil="buben"] .stein::after{display:none}
+html[data-stil="buben"] .stein.rot{background:linear-gradient(145deg,#e24b51,#9c121c 45%,#3c0509);box-shadow:inset 0 0 0 2px #ff8b8b33,0 0 12px #c3263255,inset 0 -5px #0007}
+html[data-stil="buben"] .stein.blau{background:linear-gradient(145deg,#f0f3f5,#9ba4ab 42%,#4f585f);box-shadow:inset 0 0 0 2px #ffffff44,0 3px 8px #0008}
+.stein.neu{animation:fallen .42s cubic-bezier(.3,.72,.4,1) both}
+@keyframes fallen{from{transform:translateY(calc(-1 * var(--fall,500px)));opacity:.85}to{transform:none;opacity:1}}
+html[data-stil="buben"] .stein.neu{animation-name:fallen-buben}
+@keyframes fallen-buben{from{transform:translateY(calc(-1 * var(--fall,500px))) rotate(45deg)}to{transform:rotate(45deg)}}
+.stein.gewinn{box-shadow:0 0 0 3px #fff8,0 0 22px var(--gold),inset 0 -4px 7px #0005;animation:sieger 1.1s ease-in-out infinite alternate}
+@keyframes sieger{to{box-shadow:0 0 0 4px #fff,0 0 34px var(--gold),inset 0 -4px 7px #0005}}
+.hinweis{margin:0;min-height:18px;color:var(--muted);font-size:12px;text-align:center}
+.leiste{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:9px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #ffffff12}
+html[data-stil="maedchen"] .leiste{border-color:#f1cada;background:#fffafdcc}
+html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
+.blatt-wrap{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;background:#0009;backdrop-filter:blur(4px)}
+.blatt-wrap[hidden]{display:none}
+.blatt{width:min(390px,100%);background:var(--flaeche);border:1px solid var(--gold);border-radius:var(--radius);padding:22px;text-align:center;box-shadow:0 26px 70px #0008;animation:blattAuf .22s ease-out}
+@keyframes blattAuf{from{transform:translateY(12px) scale(.97);opacity:0}}
+.blatt h2{margin:0 0 7px;font:700 30px/1.05 var(--kopf-schrift);color:var(--gold)}
+.blatt p{margin:0 0 13px;color:var(--muted);font-size:14px;line-height:1.45}
+.blatt__werte{list-style:none;display:flex;justify-content:center;gap:18px;padding:11px 0;margin:0 0 15px;border-top:1px solid var(--linie);border-bottom:1px solid var(--linie)}
+.blatt__werte b{display:block;font-size:19px;color:var(--text)}
+.blatt__werte span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.blatt__knoepfe{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+@media (max-height:620px){
+  .kopf{padding-block:7px}.start{margin-block:6px;padding:14px 18px}.start__kopf{padding-bottom:7px}
+  .start h1{font-size:clamp(27px,6vw,42px)}.start__inhalt{gap:9px}.block{padding-top:8px}
+  .wahl{min-height:42px;padding:6px 9px}.start__fuss{margin-top:10px}#knopfStarten{padding:10px 24px}
+  .spiel{gap:5px;padding:5px 0}.hinweis{display:none}
+}
+@media (max-width:560px){
+  .kopf h1{font-size:16px}.kopf h1 span{display:none}.kopf{padding-inline:10px}
+  main{padding-inline:8px}.start{padding:16px 13px;border-radius:18px}
+  .unter{font-size:13px}.wahl--klein{flex:1 1 88px}.wahl--stil{flex-basis:100px;padding-left:31px}
+  .status{font-size:12px;padding:8px 10px}.status__zuege{font-size:10px}
+  .brettrahmen{border-radius:12px}.leiste .knopf{flex:1 1 30%;padding:11px 6px;font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+}
 </style>
-<link rel="stylesheet" href="../../schrift.css">
 </head>
-
 <body>
-<div class="game">
-
-  <div class="turn" id="turn">Kupfer ist am Zug</div>
-
-  <div class="scores">
-    <div class="score red">
-      KUPFER
-      <span id="redWins">0</span>
-      <small>Siege</small>
+<div id="buehne">
+  <header class="kopf">
+    <h1>VIER <span>GEWINNT</span></h1>
+    <div class="kopf-ende">
+      <button class="knopf" id="knopfVollbild" type="button">Vollbild</button>
     </div>
-    <div class="score blue">
-      GOLD
-      <span id="blueWins">0</span>
-      <small>Siege</small>
-    </div>
-  </div>
+  </header>
 
-  <div class="board-frame">
-    <div class="board" id="board"></div>
-  </div>
+  <main>
+    <section class="start" id="startBildschirm" aria-labelledby="startTitel">
+      <div class="start__kopf">
+        <p class="marke" id="startMarke">Brettspiel · 7 × 6</p>
+        <h1 id="startTitel">Vier gewinnt</h1>
+        <p class="unter" id="startUnter">Vier Steine in einer Reihe – waagerecht, senkrecht oder schräg.</p>
+      </div>
 
-  <div class="message" id="message">
-    Tippe auf eine Spalte. Dein Stein fällt nach unten!
-  </div>
+      <div class="start__inhalt" id="startWahl">
+        <div class="block" id="modusBlock">
+          <p class="block__titel">Spielmodus</p>
+          <div class="wahl-reihe" id="modusKnoepfe" role="group" aria-label="Spielmodus">
+            <button type="button" class="wahl" data-modus="bot" aria-pressed="true">
+              <span class="wahl-titel">Gegen den Bot</span>
+              <span class="wahl-text">du gegen den Computer</span>
+            </button>
+            <button type="button" class="wahl" data-modus="lokal" aria-pressed="false">
+              <span class="wahl-titel">Zwei am Gerät</span>
+              <span class="wahl-text">abwechselnd, ein Bildschirm</span>
+            </button>
+          </div>
+        </div>
 
-  <button class="reset" id="resetBtn" onclick="handleReset()">
-    ↻ NEUES SPIEL
-  </button>
+        <div class="block" id="stufeBlock">
+          <p class="block__titel">Bot-Schwierigkeit</p>
+          <div class="wahl-reihe" id="stufeKnoepfe" role="group" aria-label="Bot-Schwierigkeit">
+            <button type="button" class="wahl wahl--klein" data-stufe="leicht" aria-pressed="false">Leicht</button>
+            <button type="button" class="wahl wahl--klein" data-stufe="mittel" aria-pressed="true">Normal</button>
+            <button type="button" class="wahl wahl--klein" data-stufe="schwer" aria-pressed="false">Schwer</button>
+          </div>
+        </div>
 
-  <div>
-    <button class="leave-btn" id="leaveBtn" onclick="leaveGame()" style="display:none;">
-      Spiel verlassen
-    </button>
-  </div>
+        <div class="block">
+          <p class="block__titel">Design</p>
+          <div class="wahl-reihe" id="stilKnoepfe" role="group" aria-label="Design">
+            <button type="button" class="wahl wahl--stil" data-stil="normal" style="--stil-farbe:#d7b45f" aria-pressed="true">Kasino</button>
+            <button type="button" class="wahl wahl--stil" data-stil="maedchen" style="--stil-farbe:#ee83ab" aria-pressed="false">Mädchen</button>
+            <button type="button" class="wahl wahl--stil" data-stil="buben" style="--stil-farbe:#b8202b" aria-pressed="false">Buben</button>
+          </div>
+        </div>
+      </div>
 
-  <div class="hint" id="gameHint"></div>
+      <p class="warten" id="startWarten"><b>Du sitzt am Tisch.</b><br>Sobald jemand mitspielt, geht es hier von selbst los – die Einladung steht im Chat des Connectors.</p>
 
+      <div class="start__fuss">
+        <button class="knopf knopf--haupt" id="knopfStarten" type="button">Partie starten</button>
+      </div>
+      <p class="start__bilanz" id="startBilanz"></p>
+    </section>
+
+    <section class="spiel" id="spielfeld" hidden aria-label="Spielfeld">
+      <p class="status" aria-live="polite">
+        <span class="status__stein" id="statusStein" aria-hidden="true"></span>
+        <span class="status__text" id="statusText">Rot ist am Zug.</span>
+        <span class="status__zuege" id="statusZuege">0 Züge</span>
+      </p>
+      <div class="brettrahmen" id="brettrahmen">
+        <div class="brett" id="brett" role="grid" aria-label="Vier gewinnt, sieben Spalten und sechs Reihen"></div>
+      </div>
+      <p class="hinweis" id="hinweis">Spalte wählen – der Stein fällt nach unten.</p>
+    </section>
+  </main>
+
+  <footer class="leiste" id="leiste">
+    <button class="knopf" id="knopfNeu" type="button">Neue Runde</button>
+    <button class="knopf" id="knopfPause" type="button">Pause</button>
+    <button class="knopf" id="knopfStart" type="button">Zum Start</button>
+  </footer>
 </div>
 
-<script src="../../netz.js"></script>
+<div class="blatt-wrap" id="blattWrap" hidden>
+  <section class="blatt" role="dialog" aria-modal="true" aria-labelledby="blattTitel">
+    <h2 id="blattTitel">Sieg</h2>
+    <p id="blattText"></p>
+    <ul class="blatt__werte" id="blattWerte"></ul>
+    <div class="blatt__knoepfe">
+      <button class="knopf knopf--haupt" id="blattHaupt" type="button">Noch eine Runde</button>
+      <button class="knopf knopf--zweit" id="blattZweit" type="button">Zum Start</button>
+    </div>
+  </section>
+</div>
+
+<script src="../../spiel-start.js"></script>
 <script>
-const params = new URLSearchParams(location.search);
-const onlineRoom = (params.get("room") || "").trim().toUpperCase();
-const onlineName = (params.get("name") || "").trim() || "Spieler";
-// Der Connector schickt die Spieler-ID in der URL mit. Sonst gilt die des
-// Tabs, sonst wird eine neue erzeugt – ohne ID gäbe es kein Presence und der
-// Spieler würde nach 20 Sekunden aus dem Raum fallen.
-let onlineID = (params.get("id") || "").trim();
-if (!onlineID) {
-  try {
-    onlineID = sessionStorage.getItem("tg-player-id") || "";
-    if (!onlineID) {
-      onlineID = (crypto.randomUUID ? crypto.randomUUID() : "tg-" + Math.random().toString(36).slice(2) + Date.now());
-      sessionStorage.setItem("tg-player-id", onlineID);
+/* ===========================================================================
+   VIER GEWINNT – Spiel und Schnittstelle 2.0.0
+   ---------------------------------------------------------------------------
+   window.VierGewinnt
+     start()                         Partie im gewählten Modus
+     start({stil})                   nur das Design setzen
+     start({stil,online:{…}})        Online-Partie (Connector)
+     aktion("spalte",{spalte:0..6})  Stein in eine Spalte werfen
+     aktion("start"|"pause"|"weiter"|"neu")
+     aktion("stand",{spiel,mark,gegner,hinweis})
+     einstellungen(), zustand(), whenReady()
+
+   Ereignisse
+     viergewinnt:bereit, :zug, :neu, :ende, :pausiert, :weiter
+
+   Das Spiel kennt keinen Raum und keine Kennung aus der Adresse. Online
+   übernimmt der Connector Transport und Wiederverbindung; hier entstehen
+   nur Absichten und der sichtbare Spielstand.
+   =========================================================================== */
+(function () {
+  "use strict";
+
+  var VERSION = "2.0.0";
+  var COLS = 7, ROWS = 6, ZELLEN = COLS * ROWS;
+  var STILE = ["normal", "maedchen", "buben"];
+  var STUFEN = ["leicht", "mittel", "schwer"];
+  var MODI = ["bot", "lokal"];
+  var STUFEN_TEXT = { leicht: "Leicht", mittel: "Normal", schwer: "Schwer" };
+  var STIL_TEXT = { normal: "Kasino", maedchen: "Mädchen", buben: "Buben" };
+  var STIL_SCHLUESSEL = "vierGewinntStil";
+  var BILANZ_SCHLUESSEL = "vierGewinntBilanz";
+  var BOT_DENKZEIT = 380;
+
+  var el = {
+    buehne: document.getElementById("buehne"),
+    start: document.getElementById("startBildschirm"),
+    startWahl: document.getElementById("startWahl"),
+    startMarke: document.getElementById("startMarke"),
+    startUnter: document.getElementById("startUnter"),
+    startWarten: document.getElementById("startWarten"),
+    startBilanz: document.getElementById("startBilanz"),
+    modusBlock: document.getElementById("modusBlock"),
+    modusKnoepfe: document.getElementById("modusKnoepfe"),
+    stufeBlock: document.getElementById("stufeBlock"),
+    stufeKnoepfe: document.getElementById("stufeKnoepfe"),
+    stilKnoepfe: document.getElementById("stilKnoepfe"),
+    knopfStarten: document.getElementById("knopfStarten"),
+    spiel: document.getElementById("spielfeld"),
+    brett: document.getElementById("brett"),
+    brettrahmen: document.getElementById("brettrahmen"),
+    statusStein: document.getElementById("statusStein"),
+    statusText: document.getElementById("statusText"),
+    statusZuege: document.getElementById("statusZuege"),
+    hinweis: document.getElementById("hinweis"),
+    knopfNeu: document.getElementById("knopfNeu"),
+    knopfPause: document.getElementById("knopfPause"),
+    knopfStart: document.getElementById("knopfStart"),
+    knopfVollbild: document.getElementById("knopfVollbild"),
+    blattWrap: document.getElementById("blattWrap"),
+    blattTitel: document.getElementById("blattTitel"),
+    blattText: document.getElementById("blattText"),
+    blattWerte: document.getElementById("blattWerte"),
+    blattHaupt: document.getElementById("blattHaupt"),
+    blattZweit: document.getElementById("blattZweit")
+  };
+
+  var S = {
+    stil: "normal",
+    stilVorgabe: false,
+    modus: "bot",
+    stufe: "mittel",
+    startbildschirm: true,
+    laeuft: false,
+    pausiert: false,
+    online: false,
+    mark: "",
+    gegner: "",
+    marke: "",
+    board: new Array(ZELLEN).fill(""),
+    amZug: "red",
+    status: "idle",
+    sieger: "",
+    winning: [],
+    zuege: 0,
+    letzterZug: null,
+    hinweis: "",
+    gesendet: false,
+    blatt: "",
+    endeGemeldet: false,
+    bilanz: leseBilanz()
+  };
+  var botTimer = null;
+  var spalten = [];
+  var breite = 0;
+  var gemeldeteStellung = "";
+
+  /* ---------------------------------------------------------------- Helfer */
+  function istObjekt(w) { return w !== null && typeof w === "object" && !Array.isArray(w); }
+  function zeige(node, an) { if (!node) return; if (an) node.removeAttribute("hidden"); else node.setAttribute("hidden", ""); }
+  function ereignis(name, detail) {
+    try { window.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (e) {}
+  }
+  function idx(r, c) { return r * COLS + c; }
+  function farbeText(f) {
+    if (S.online) {
+      if (f === S.mark) return "Du";
+      if (S.gegner && f !== S.mark) return S.gegner;
+      return f === "red" ? "Rot" : "Gelb";
     }
-  } catch(e) {
-    onlineID = "tg-" + Math.random().toString(36).slice(2) + Date.now();
+    if (S.modus === "bot") return f === "red" ? "Du" : "Bot";
+    return f === "red" ? "Rot" : "Gelb";
   }
-}
-
-const COLS = 7;
-const ROWS = 6;
-
-let grid;
-// lastGrid merkt sich die zuletzt gezeichnete Belegung, damit nur neue
-// Scheiben kurz einsetzen und nicht das ganze Brett bei jedem Neuzeichnen.
-let lastGrid = null;
-let current;
-let gameOver = false;
-let redWins = 0;
-let blueWins = 0;
-let onlineGame = null;
-let onlineColor = "";
-let onlineOpponent = "";
-
-const board = document.getElementById("board");
-
-function handleReset() {
-  if (onlineRoom) {
-    multiplayerReset();
-  } else {
-    newGame();
+  function andere(f) { return f === "red" ? "blue" : "red"; }
+  function anzahl() { var n = 0; for (var i = 0; i < ZELLEN; i++) if (S.board[i]) n++; return n; }
+  function fallZeile(board, c) {
+    for (var r = ROWS - 1; r >= 0; r--) if (!board[idx(r, c)]) return r;
+    return -1;
   }
-}
-
-function newGame() {
-  grid = Array.from(
-    {length:ROWS},
-    () => Array(COLS).fill(null)
-  );
-
-  current = "red";
-  gameOver = false;
-
-  document.getElementById("message").textContent =
-    "Tippe auf eine Spalte. Dein Stein fällt nach unten!";
-
-  document.getElementById("resetBtn").textContent =
-    "↻ NEUES SPIEL";
-
-  drawBoard();
-  updateDisplay();
-}
-
-function drawBoard() {
-  board.innerHTML = "";
-
-  for (let r=0; r<ROWS; r++) {
-    for (let c=0; c<COLS; c++) {
-      const cell = document.createElement("button");
-
-      cell.className = "cell";
-      cell.setAttribute("aria-label",
-        "Spalte "+(c+1)+", Reihe "+(r+1)
-      );
-
-      if (grid[r][c]) {
-        cell.classList.add(grid[r][c]);
-        if (lastGrid && lastGrid[r] && lastGrid[r][c] !== grid[r][c]) {
-          cell.classList.add("fresh");
+  function kopieBrett(board) { return board.slice(); }
+  function siegerPruefen(board, r, c, f) {
+    var richtungen = [[0, 1], [1, 0], [1, 1], [1, -1]];
+    for (var d = 0; d < 4; d++) {
+      var dr = richtungen[d][0], dc = richtungen[d][1], zellen = [[r, c]];
+      for (var s = -1; s <= 1; s += 2) {
+        var nr = r + dr * s, nc = c + dc * s;
+        while (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && board[idx(nr, nc)] === f) {
+          zellen.push([nr, nc]); nr += dr * s; nc += dc * s;
         }
       }
-
-      cell.onclick = () => playColumn(c);
-
-      board.appendChild(cell);
+      if (zellen.length >= 4) return zellen.slice(0, 4);
     }
+    return null;
+  }
+  function zugMoeglich(spalte) {
+    return Number.isInteger(spalte) && spalte >= 0 && spalte < COLS && fallZeile(S.board, spalte) >= 0;
   }
 
-  lastGrid = grid.map(row => row.slice());
-}
-
-async function playColumn(c) {
-  if (onlineRoom) {
-    if (gameOver || !onlineGame || onlineGame.status !== "active") return;
-    if (current !== onlineColor) return;
+  /* ---------------------------------------------------------------- Design */
+  function leseStil() {
     try {
-      const resp = await fetch("/api/viergewinnt?room=" + encodeURIComponent(onlineRoom) + "&action=move", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: onlineID, column: c })
-      });
-      if (!resp.ok) {
-        const txt = await resp.text();
-        document.getElementById("message").textContent = txt || "Zug ungültig.";
-        return;
+      var zentral = localStorage.getItem("tg-stil");
+      if (zentral === "klassisch") zentral = "normal";
+      if (STILE.indexOf(zentral) >= 0) return zentral;
+      var eigen = localStorage.getItem(STIL_SCHLUESSEL);
+      return STILE.indexOf(eigen) >= 0 ? eigen : "";
+    } catch (e) { return ""; }
+  }
+  function merkeStil(w) { try { localStorage.setItem(STIL_SCHLUESSEL, w); } catch (e) {} }
+  function stilAusUmgebung() {
+    if (window.parent === window) return "";
+    try {
+      var p = window.parent;
+      if (p.TGStil && typeof p.TGStil.lokal === "function") {
+        var w = p.TGStil.lokal({ klassisch: "normal", maedchen: "maedchen", buben: "buben" });
+        if (STILE.indexOf(w) >= 0) return w;
       }
-      const data = await resp.json();
-      if (data.game) renderMultiplayer(data.game);
-    } catch(e) {
-      document.getElementById("message").textContent = "Verbindung zum Server verloren.";
+      var a = p.document && p.document.documentElement.getAttribute("data-stil");
+      if (a === "klassisch") return "normal";
+      if (STILE.indexOf(a) >= 0) return a;
+    } catch (e) {}
+    return "";
+  }
+  function stilSetzen(w) {
+    var neu = STILE.indexOf(w) >= 0 ? w : "normal";
+    S.stil = neu;
+    document.documentElement.setAttribute("data-stil", neu);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", neu === "maedchen" ? "#fff7fb" : neu === "buben" ? "#06080a" : "#071b15");
+    if (el.startUnter) {
+      el.startUnter.textContent = neu === "maedchen"
+        ? "Vier Herzen in einer Reihe – niedlich, aber nicht ohne."
+        : neu === "buben"
+          ? "Vier Steine. Eine Reihe. Kein Pardon."
+          : "Vier Steine in einer Reihe – waagerecht, senkrecht oder schräg.";
     }
-    return;
+    wahlZeichnen();
+    zeichne();
+  }
+  function wahlZeichnen() {
+    [].forEach.call(el.modusKnoepfe.children, function (b) { b.setAttribute("aria-pressed", b.dataset.modus === S.modus ? "true" : "false"); });
+    [].forEach.call(el.stufeKnoepfe.children, function (b) { b.setAttribute("aria-pressed", b.dataset.stufe === S.stufe ? "true" : "false"); });
+    [].forEach.call(el.stilKnoepfe.children, function (b) { b.setAttribute("aria-pressed", b.dataset.stil === S.stil ? "true" : "false"); });
+    zeige(el.stufeBlock, S.modus === "bot");
+    zeige(el.stilKnoepfe.parentNode, !S.stilVorgabe);
+    zeige(el.modusKnoepfe.parentNode, !S.stilVorgabe && !S.online);
+    zeige(el.knopfStarten, !(S.online && S.status === "invited"));
   }
 
-  if (gameOver) return;
-
-  // Freie Position von unten suchen
-  let row = -1;
-
-  for (let r=ROWS-1; r>=0; r--) {
-    if (grid[r][c] === null) {
-      row = r;
-      break;
+  /* ---------------------------------------------------------------- Bilanz */
+  function leseBilanz() {
+    try {
+      var b = JSON.parse(localStorage.getItem(BILANZ_SCHLUESSEL) || "{}");
+      return { sieg: Number(b.sieg) || 0, niederlage: Number(b.niederlage) || 0, remis: Number(b.remis) || 0 };
+    } catch (e) { return { sieg: 0, niederlage: 0, remis: 0 }; }
+  }
+  function schreibeBilanz() {
+    try { localStorage.setItem(BILANZ_SCHLUESSEL, JSON.stringify(S.bilanz)); } catch (e) {}
+    if (el.startBilanz) {
+      var b = S.bilanz;
+      el.startBilanz.textContent = (b.sieg + b.niederlage + b.remis)
+        ? "Am Gerät: " + b.sieg + " Siege · " + b.niederlage + " Niederlagen · " + b.remis + " Remis"
+        : "";
     }
   }
 
-  if (row === -1) {
-    document.getElementById("message").textContent =
-      "Diese Spalte ist voll! Nimm eine andere.";
-    return;
-  }
-
-  grid[row][c] = current;
-
-  drawBoard();
-
-  const winningCells = checkWin(row,c);
-
-  if (winningCells.length === 4) {
-    gameOver = true;  if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
-
-    winningCells.forEach(([r,col]) => {
-      board.children[r*COLS+col].classList.add("win");
-    });
-
-    if (current === "red") {
-      redWins++;
-    } else {
-      blueWins++;
+  /* ---------------------------------------------------------------- Brett */
+  function baueBrett() {
+    el.brett.innerHTML = "";
+    spalten = [];
+    for (var c = 0; c < COLS; c++) {
+      (function (col) {
+        var s = document.createElement("div");
+        s.className = "spalte";
+        s.dataset.spalte = String(col);
+        s.setAttribute("role", "button");
+        s.setAttribute("tabindex", "0");
+        s.setAttribute("aria-label", "Spalte " + (col + 1) + ", " + (fallZeile(S.board, col) >= 0 ? "frei" : "voll"));
+        s.addEventListener("click", function () { zugMachen(col); });
+        s.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") { e.preventDefault(); zugMachen(col); }
+        });
+        for (var r = 0; r < ROWS; r++) {
+          var f = document.createElement("div");
+          f.className = "feld";
+          f.dataset.reihe = String(r);
+          f.setAttribute("role", "gridcell");
+          f.setAttribute("aria-label", "Reihe " + (r + 1) + ", Spalte " + (col + 1) + (S.board[idx(r, col)] ? ", " + farbeText(S.board[idx(r, col)]) : ", leer"));
+          s.appendChild(f);
+        }
+        el.brett.appendChild(s);
+        spalten.push(s);
+      })(c);
     }
-
-    document.getElementById("message").textContent =
-      current === "red"
-        ? "🎉 Kupfer hat gewonnen!"
-        : "🎉 Gold hat gewonnen!";
-
-    document.getElementById("resetBtn").textContent =
-      "↻ NOCHMAL SPIELEN";
-
-    updateDisplay();
-    return;
+    zeichne();
   }
 
-  // Prüfen, ob das Spielfeld voll ist
-  const full = grid.every(row => row.every(cell => cell !== null));
-
-  if (full) {
-    gameOver = true;
-    document.getElementById("message").textContent =
-      "Unentschieden! Das war knapp.";
-
-    document.getElementById("resetBtn").textContent =
-      "↻ NOCHMAL SPIELEN";
-
-    updateDisplay();
-    return;
-  }
-
-  // Spieler wechseln
-  current = current === "red" ? "blue" : "red";
-
-  document.getElementById("message").textContent =
-    "Weiter geht's!";
-
-  updateDisplay();
-}
-
-function checkWin(r,c) {
-  const directions = [
-    [0,1],   // waagerecht
-    [1,0],   // senkrecht
-    [1,1],   // diagonal
-    [1,-1]   // diagonal
-  ];
-
-  for (const [dr,dc] of directions) {
-    let cells = [[r,c]];
-
-    // In beide Richtungen prüfen
-    for (const sign of [-1,1]) {
-      let nr = r + dr*sign;
-      let nc = c + dc*sign;
-
-      while (
-        nr >= 0 && nr < ROWS &&
-        nc >= 0 && nc < COLS &&
-        grid[nr][nc] === current
-      ) {
-        cells.push([nr,nc]);
-        nr += dr*sign;
-        nc += dc*sign;
+  function zeichne() {
+    if (!el.brett) return;
+    for (var c = 0; c < COLS; c++) {
+      var s = spalten[c];
+      if (!s) continue;
+      var voll = fallZeile(S.board, c) < 0;
+      s.classList.toggle("voll", voll);
+      s.setAttribute("aria-disabled", voll ? "true" : "false");
+      for (var r = 0; r < ROWS; r++) {
+        var f = s.children[r];
+        var stein = f.querySelector(".stein");
+        var wert = S.board[idx(r, c)];
+        if (!wert) {
+          if (stein) stein.remove();
+          continue;
+        }
+        if (!stein) {
+          stein = document.createElement("span");
+          stein.className = "stein";
+          f.appendChild(stein);
+        }
+        stein.className = "stein " + (wert === "red" ? "rot" : "blau");
+        var istNeu = S.letzterZug && S.letzterZug.r === r && S.letzterZug.c === c;
+        if (istNeu) {
+          stein.classList.add("neu");
+          stein.style.setProperty("--fall", String((r + 1) * (el.brett.clientHeight || 420) / ROWS) + "px");
+        } else {
+          stein.style.removeProperty("--fall");
+        }
+        if (S.winning.some(function (z) { return z[0] === r && z[1] === c; })) stein.classList.add("gewinn");
       }
     }
-
-    if (cells.length >= 4) {
-      return cells.slice(0,4);
-    }
+    S.letzterZug = null;
+    el.brett.classList.toggle("dran", !S.startbildschirm && !S.pausiert && S.status === "active" && !(S.online && S.amZug !== S.mark) && !botAmZug());
+    zeigeStatus();
   }
 
-  return [];
-}
+  function botAmZug() {
+    return !S.online && S.modus === "bot" && S.status === "active" && S.amZug !== "red";
+  }
 
-function updateDisplay() {
-  const turn = document.getElementById("turn");
-
-  if (!gameOver) {
-    if (onlineRoom) {
-      const isMyTurn = (current === onlineColor);
-      turn.textContent = isMyTurn ? "Du bist am Zug!" : (onlineOpponent ? onlineOpponent + " ist am Zug" : (current === "red" ? "Kupfer ist am Zug" : "Gold ist am Zug"));
+  function zeigeStatus() {
+    if (!el.statusText) return;
+    var text = "", stein = "";
+    if (S.status === "finished") {
+      if (S.sieger === "draw") { text = "Unentschieden – das Brett ist voll."; stein = "beide"; }
+      else { text = farbeText(S.sieger) + " gewinnt mit vier in einer Reihe."; stein = S.sieger; }
+    } else if (S.status === "active") {
+      text = farbeText(S.amZug) + " ist am Zug.";
+      stein = S.amZug;
+      if (S.online && S.amZug === S.mark) text += " Du bist dran.";
+      else if (S.online) text += " Bitte warten.";
+      else if (botAmZug()) text = "Bot denkt …";
+    } else if (S.online && S.status === "invited") {
+      text = "Warte auf den Mitspieler.";
     } else {
-      turn.textContent =
-        current === "red"
-          ? "Kupfer ist am Zug"
-          : "Gold ist am Zug";
+      text = "Noch keine Partie.";
     }
-
-    turn.style.color =
-      current === "red"
-        ? "var(--red)"
-        : "var(--blue)";
-  } else {
-    turn.style.color = "#f6edda";
-    turn.textContent = "SPIEL BEENDET!";
+    el.statusText.textContent = text;
+    el.statusStein.className = "status__stein " + (stein === "blue" ? "blau" : stein === "beide" ? "beide" : "");
+    el.statusZuege.textContent = S.zuege + (S.zuege === 1 ? " Zug" : " Züge");
+    el.hinweis.textContent = S.hinweis || (S.status === "active"
+      ? (S.online && S.amZug !== S.mark ? "Der andere Spieler wählt eine Spalte." : "Spalte wählen – der Stein fällt nach unten.")
+      : "");
   }
 
-  document.getElementById("redWins").textContent = redWins;
-  document.getElementById("blueWins").textContent = blueWins;
-}
+  function passeBrett() {
+    if (!el.spiel || el.spiel.hasAttribute("hidden")) return;
+    var platz = el.spiel.getBoundingClientRect();
+    if (!platz.width || !platz.height) return;
+    var status = document.querySelector(".status");
+    var hinweis = el.hinweis;
+    var statusH = status ? status.getBoundingClientRect().height : 0;
+    var hinweisH = hinweis && getComputedStyle(hinweis).display !== "none" ? hinweis.getBoundingClientRect().height : 0;
+    var hoehe = platz.height - statusH - hinweisH - 22;
+    var w = Math.min(platz.width, hoehe * COLS / ROWS);
+    w = Math.max(240, Math.floor(w));
+    if (w === breite) return;
+    breite = w;
+    el.brettrahmen.style.width = w + "px";
+  }
 
-function renderMultiplayer(game) {
-  onlineGame = game;
-  onlineColor = (game.redId === onlineID) ? "red" : (game.blueId === onlineID) ? "blue" : "";
-  onlineOpponent = (onlineColor === "red") ? game.blueName : game.redName;
-  current = game.current || "red";
-  gameOver = (game.status === "finished");
+  /* ---------------------------------------------------------------- Start */
+  function zeigeStart(an) {
+    S.startbildschirm = an;
+    zeige(el.start, an);
+    zeige(el.spiel, !an);
+    zeige(el.leiste, true);
+    el.knopfPause.textContent = S.pausiert ? "Weiter" : "Pause";
+    if (!an) {
+      setTimeout(passeBrett, 0);
+      requestAnimationFrame(passeBrett);
+    }
+    zeichne();
+  }
 
-  document.querySelector(".score.red").childNodes[0].textContent = (game.redName || "Kupfer") + ": ";
-  document.querySelector(".score.blue").childNodes[0].textContent = (game.blueName || "Gold") + ": ";
+  function stilVorschau() {
+    // Designwechsel auf dem Startbildschirm darf keine Partie anfassen.
+    if (S.startbildschirm) {
+      wahlZeichnen();
+      if (el.startBilanz) schreibeBilanz();
+    }
+  }
 
-  // update local grid representation
-  grid = Array.from({length: ROWS}, () => Array(COLS).fill(null));
-  if (Array.isArray(game.grid)) {
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        if (game.grid[r] && game.grid[r][c]) {
-          grid[r][c] = game.grid[r][c];
+  function startePartie() {
+    if (S.online) {
+      // Im Online-Spiel beginnt der Connector; ein Klick holt nur das Brett zurück.
+      if (S.status === "active" || S.status === "finished") { zeigeStart(false); return { ok: true, gestartet: true }; }
+      return { ok: false, fehler: "spiel-laeuft" };
+    }
+    clearTimeout(botTimer);
+    S.laeuft = true;
+    S.pausiert = false;
+    S.startbildschirm = false;
+    S.board = new Array(ZELLEN).fill("");
+    S.amZug = "red";
+    S.status = "active";
+    S.sieger = "";
+    S.winning = [];
+    S.zuege = 0;
+    S.letzterZug = null;
+    S.hinweis = S.modus === "bot" ? "Du spielst Rot und beginnst." : "Rot beginnt.";
+    S.endeGemeldet = false;
+    blattZu();
+    zeigeStart(false);
+    zeichne();
+    return { ok: true, gestartet: true, stil: S.stil, modus: S.modus, stufe: S.stufe };
+  }
+
+  function starteOnline(info) {
+    clearTimeout(botTimer);
+    S.online = true;
+    S.modus = "online";
+    S.mark = typeof info.mark === "string" ? info.mark : "";
+    S.gegner = typeof info.gegner === "string" ? info.gegner : "";
+    S.marke = typeof info.marke === "string" ? info.marke : "";
+    S.laeuft = false;
+    S.pausiert = false;
+    S.status = S.mark ? "active" : "invited";
+    S.board = new Array(ZELLEN).fill("");
+    S.amZug = "red";
+    S.sieger = "";
+    S.winning = [];
+    S.zuege = 0;
+    S.hinweis = "";
+    S.endeGemeldet = false;
+    S.startbildschirm = true;
+    blattZu();
+    el.startWarten.innerHTML = "<b>Du sitzt am Tisch.</b><br>Sobald jemand mitspielt, geht es hier von selbst los – die Einladung steht im Chat des Connectors.";
+    zeigeStart(true);
+    if (!S.mark) {
+      el.startWarten.classList.add("an");
+      zeige(el.startWahl, false);
+      zeige(el.knopfStarten, false);
+    } else {
+      el.startWarten.classList.remove("an");
+      zeige(el.startWahl, true);
+      zeige(el.knopfStarten, true);
+      el.knopfStarten.textContent = "Zum Brett";
+    }
+    wahlZeichnen();
+  }
+
+  /* ---------------------------------------------------------------- Züge */
+  function zugMachen(spalte) {
+    spalte = Number(spalte);
+    if (!zugMoeglich(spalte)) return { ok: false, fehler: "spalte-voll" };
+    if (S.startbildschirm || S.pausiert) return { ok: false, fehler: "spiel-nicht-aktiv" };
+    if (S.status !== "active") return { ok: false, fehler: "spiel-nicht-aktiv" };
+    if (S.online) {
+      if (S.amZug !== S.mark) return { ok: false, fehler: "nicht-am-zug" };
+      if (S.gesendet) return { ok: false, fehler: "zug-laeuft" };
+      S.gesendet = true;
+      S.hinweis = "Zug wird gesendet …";
+      zeigeStatus();
+      ereignis("viergewinnt:zug", { spalte: spalte });
+      return { ok: true, gesendet: true, spalte: spalte };
+    }
+    if (S.modus === "bot" && S.amZug !== "red") return { ok: false, fehler: "nicht-am-zug" };
+    var r = setzeLokal(spalte, S.amZug);
+    if (!r.ok) return r;
+    return r;
+  }
+
+  function setzeLokal(spalte, farbe) {
+    var r = fallZeile(S.board, spalte);
+    if (r < 0) return { ok: false, fehler: "spalte-voll" };
+    S.board[idx(r, spalte)] = farbe;
+    S.zuege++;
+    S.letzterZug = { r: r, c: spalte };
+    S.hinweis = "";
+    var gewinn = siegerPruefen(S.board, r, spalte, farbe);
+    if (gewinn) {
+      S.winning = gewinn;
+      S.sieger = farbe;
+      S.status = "finished";
+      S.laeuft = false;
+      zeichne();
+      spielEnde();
+      return { ok: true, reihe: gewinn, sieger: farbe };
+    }
+    if (anzahl() === ZELLEN) {
+      S.status = "finished";
+      S.sieger = "draw";
+      S.laeuft = false;
+      zeichne();
+      spielEnde();
+      return { ok: true, sieger: "draw" };
+    }
+    S.amZug = andere(farbe);
+    zeichne();
+    if (S.modus === "bot" && S.amZug === "blue") {
+      clearTimeout(botTimer);
+      botTimer = setTimeout(botZug, BOT_DENKZEIT);
+    }
+    return { ok: true };
+  }
+
+  function spielEnde() {
+    if (S.endeGemeldet) return;
+    S.endeGemeldet = true;
+    var grund = S.sieger === "draw" ? "remis" : (S.modus === "bot" ? (S.sieger === "red" ? "gewonnen" : "verloren") : "gewonnen");
+    if (S.online) grund = S.sieger === "draw" ? "remis" : (S.sieger === S.mark ? "gewonnen" : "verloren");
+    if (!S.online && S.modus === "bot") {
+      if (S.sieger === "red") S.bilanz.sieg++;
+      else if (S.sieger === "blue") S.bilanz.niederlage++;
+      else S.bilanz.remis++;
+      schreibeBilanz();
+    }
+    ereignis("viergewinnt:ende", { grund: grund, sieger: S.sieger, zuege: S.zuege });
+    setTimeout(function () { zeigeBlatt(); }, 560);
+  }
+
+  function zeigeBlatt() {
+    if (S.status !== "finished") return;
+    var titel, text;
+    if (S.sieger === "draw") { titel = "Unentschieden"; text = "Alle 42 Felder sind belegt – diesmal gewinnt niemand."; }
+    else if (S.online) {
+      titel = S.sieger === S.mark ? "Gewonnen" : "Verloren";
+      text = S.sieger === S.mark ? "Vier in einer Reihe – der Tisch gehört dir." : farbeText(S.sieger) + " hat vier in einer Reihe.";
+    } else if (S.modus === "bot") {
+      titel = S.sieger === "red" ? "Gewonnen" : "Der Bot gewinnt";
+      text = S.sieger === "red" ? "Du hast den Bot auf " + STUFEN_TEXT[S.stufe] + " geschlagen." : "Der Bot auf " + STUFEN_TEXT[S.stufe] + " hatte die bessere Reihe.";
+    } else {
+      titel = farbeText(S.sieger) + " gewinnt";
+      text = "Vier in einer Reihe – die Partie ist entschieden.";
+    }
+    el.blattTitel.textContent = titel;
+    el.blattText.textContent = text;
+    el.blattWerte.innerHTML = "<li><b>" + S.zuege + "</b><span>Züge</span></li><li><b>" + (S.sieger === "draw" ? "–" : farbeText(S.sieger)) + "</b><span>Sieger</span></li>";
+    el.blattHaupt.textContent = "Noch eine Runde";
+    el.blattWrap.hidden = false;
+    setTimeout(function () { try { el.blattHaupt.focus({ preventScroll: true }); } catch (e) {} }, 30);
+  }
+  function blattZu() { el.blattWrap.hidden = true; S.blatt = ""; }
+
+  function neueRunde() {
+    if (S.online) {
+      ereignis("viergewinnt:neu", {});
+      S.hinweis = "Neue Runde wird angefragt …";
+      zeigeStatus();
+      return { ok: true, gesendet: true };
+    }
+    if (S.status === "active" && S.zuege === 0) return { ok: true };
+    return startePartie();
+  }
+
+  function pause() {
+    if (!S.laeuft || S.status !== "active" || S.online) return { ok: false, fehler: "spiel-nicht-aktiv" };
+    if (S.pausiert) return { ok: true };
+    clearTimeout(botTimer);
+    S.pausiert = true;
+    el.knopfPause.textContent = "Weiter";
+    el.blattTitel.textContent = "Pause";
+    el.blattText.textContent = "Das Brett wartet. Deine Partie bleibt genau so stehen.";
+    el.blattWerte.innerHTML = "<li><b>" + S.zuege + "</b><span>Züge</span></li>";
+    el.blattHaupt.textContent = "Weiterspielen";
+    el.blattWrap.hidden = false;
+    ereignis("viergewinnt:pausiert", { zuege: S.zuege });
+    zeichne();
+    return { ok: true };
+  }
+  function weiter() {
+    if (!S.pausiert) return { ok: true };
+    S.pausiert = false;
+    el.knopfPause.textContent = "Pause";
+    blattZu();
+    if (S.modus === "bot" && S.amZug === "blue" && S.status === "active") {
+      clearTimeout(botTimer);
+      botTimer = setTimeout(botZug, BOT_DENKZEIT);
+    }
+    ereignis("viergewinnt:weiter", { zuege: S.zuege });
+    zeichne();
+    return { ok: true };
+  }
+  function zumStart() {
+    clearTimeout(botTimer);
+    S.pausiert = false;
+    S.laeuft = false;
+    S.startbildschirm = true;
+    S.status = S.online && S.mark ? "active" : "idle";
+    blattZu();
+    el.knopfPause.textContent = "Pause";
+    if (S.online) {
+      el.knopfStarten.textContent = "Zum Brett";
+      el.startWarten.classList.remove("an");
+      zeige(el.startWahl, !S.stilVorgabe && !S.mark);
+      zeige(el.knopfStarten, !!S.mark);
+    } else {
+      el.knopfStarten.textContent = "Partie starten";
+      el.startWarten.classList.remove("an");
+      zeige(el.startWahl, true);
+      zeige(el.knopfStarten, true);
+    }
+    zeigeStart(true);
+    schreibeBilanz();
+    return { ok: true };
+  }
+
+  /* ---------------------------------------------------------------- Bot */
+  function botZug() {
+    if (S.modus !== "bot" || S.status !== "active" || S.amZug !== "blue" || S.pausiert) return;
+    var col = botSpalte(S.board, "blue", S.stufe);
+    if (col < 0) return;
+    setzeLokal(col, "blue");
+  }
+
+  function botSpalte(board, farbe, stufe) {
+    var frei = [];
+    for (var c = 0; c < COLS; c++) if (!board[idx(0, c)]) frei.push(c);
+    if (!frei.length) return -1;
+    var gegner = andere(farbe);
+    if (stufe === "leicht") {
+      if (Math.random() < 0.22) {
+        for (var i = 0; i < frei.length; i++) if (gewinnProbe(board, frei[i], farbe)) return frei[i];
+      }
+      return frei[Math.floor(Math.random() * frei.length)];
+    }
+    for (var a = 0; a < frei.length; a++) if (gewinnProbe(board, frei[a], farbe)) return frei[a];
+    for (var b = 0; b < frei.length; b++) if (gewinnProbe(board, frei[b], gegner)) return frei[b];
+    if (stufe === "mittel") {
+      // Ein Schritt voraus: keine Spalte, die dem Gegner sofort den Sieg schenkt.
+      var beste = frei[0], wert = -Infinity;
+      for (var m = 0; m < frei.length; m++) {
+        var c1 = frei[m], probe = kopieBrett(board), r1 = fallZeile(probe, c1);
+        probe[idx(r1, c1)] = farbe;
+        var sofortWeg = false;
+        for (var k = 0; k < COLS; k++) {
+          if (!probe[idx(0, k)]) {
+            var r2 = fallZeile(probe, k);
+            probe[idx(r2, k)] = gegner;
+            if (siegerPruefen(probe, r2, k, gegner)) sofortWeg = true;
+            probe[idx(r2, k)] = "";
+            if (sofortWeg) break;
+          }
+        }
+        var score = bewerte(probe, farbe, gegner) + (3 - Math.abs(3 - c1)) * 4;
+        if (sofortWeg) score -= 900;
+        if (score > wert) { wert = score; beste = c1; }
+      }
+      return beste;
+    }
+    var besteC = frei[0], besteW = -Infinity;
+    for (var q = 0; q < frei.length; q++) {
+      var cc = frei[q], b = kopieBrett(board), rr = fallZeile(b, cc);
+      b[idx(rr, cc)] = farbe;
+      var w = -suche(b, gegner, farbe, 4, -Infinity, Infinity);
+      w += (3 - Math.abs(3 - cc)) * 2;
+      if (w > besteW) { besteW = w; besteC = cc; }
+    }
+    return besteC;
+  }
+  function gewinnProbe(board, c, farbe) {
+    var r = fallZeile(board, c);
+    if (r < 0) return false;
+    board[idx(r, c)] = farbe;
+    var g = siegerPruefen(board, r, c, farbe);
+    board[idx(r, c)] = "";
+    return !!g;
+  }
+  function suche(board, wer, gegner, tiefe, alpha, beta) {
+    if (tiefe === 0) return bewerte(board, wer, gegner);
+    var zuege = 0, best = -Infinity;
+    for (var c = 0; c < COLS; c++) {
+      if (board[idx(0, c)]) continue;
+      zuege++;
+      var r = fallZeile(board, c);
+      board[idx(r, c)] = wer;
+      var wert;
+      if (siegerPruefen(board, r, c, wer)) wert = 100000 + tiefe;
+      else wert = -suche(board, gegner, wer, tiefe - 1, -beta, -alpha);
+      board[idx(r, c)] = "";
+      if (wert > best) best = wert;
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    return zuege ? best : 0;
+  }
+  function bewerte(board, wer, gegner) {
+    var summe = 0;
+    function fenster(z) {
+      var eigen = 0, fremd = 0;
+      for (var i = 0; i < 4; i++) {
+        var v = board[idx(z[i][0], z[i][1])];
+        if (v === wer) eigen++; else if (v === gegner) fremd++;
+      }
+      if (eigen && fremd) return;
+      if (eigen === 3) summe += 50;
+      else if (eigen === 2) summe += 10;
+      else if (eigen === 1) summe += 1;
+      else if (fremd === 3) summe -= 60;
+      else if (fremd === 2) summe -= 12;
+      else if (fremd === 1) summe -= 1;
+    }
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      if (c + 3 < COLS) fenster([[r, c], [r, c + 1], [r, c + 2], [r, c + 3]]);
+      if (r + 3 < ROWS) fenster([[r, c], [r + 1, c], [r + 2, c], [r + 3, c]]);
+      if (r + 3 < ROWS && c + 3 < COLS) fenster([[r, c], [r + 1, c + 1], [r + 2, c + 2], [r + 3, c + 3]]);
+      if (r + 3 < ROWS && c - 3 >= 0) fenster([[r, c], [r + 1, c - 1], [r + 2, c - 2], [r + 3, c - 3]]);
+    }
+    return summe;
+  }
+
+  /* ---------------------------------------------------------------- Online */
+  function standUebernehmen(d) {
+    if (!istObjekt(d)) return { ok: false, fehler: "daten-muessen-objekt-sein" };
+    var spiel = d.spiel;
+    if (!istObjekt(spiel)) return { ok: false, fehler: "stand-fehlt" };
+    var board = new Array(ZELLEN).fill("");
+    if (Array.isArray(spiel.grid)) {
+      for (var r = 0; r < ROWS; r++) {
+        var zeile = spiel.grid[r] || [];
+        for (var c = 0; c < COLS; c++) {
+          var v = zeile[c];
+          if (v === "red" || v === "blue") board[idx(r, c)] = v;
         }
       }
     }
-  }
-
-  drawBoard();
-
-  if (game.status === "finished") {
-    if (game.winning && Array.isArray(game.winning)) {
-      game.winning.forEach(([r, c]) => {
-        if (board.children[r * COLS + c]) {
-          board.children[r * COLS + c].classList.add("win");
+    S.online = true;
+    if (typeof d.mark === "string" && d.mark) S.mark = d.mark;
+    if (typeof d.gegner === "string") S.gegner = d.gegner;
+    if (typeof d.marke === "string") S.marke = d.marke;
+    S.board = board;
+    S.amZug = spiel.current === "blue" ? "blue" : "red";
+    S.status = typeof spiel.status === "string" ? spiel.status : "active";
+    S.sieger = spiel.winner || "";
+    S.zuege = anzahl();
+    S.gesendet = false;
+    S.hinweis = typeof d.hinweis === "string" ? d.hinweis : "";
+    S.winning = Array.isArray(spiel.winning) ? spiel.winning.map(function (z) { return [Number(z[0]), Number(z[1])]; }) : [];
+    S.letzterZug = null;
+    if (S.status === "invited") {
+      S.startbildschirm = true;
+      S.laeuft = false;
+      el.startWarten.classList.add("an");
+      zeige(el.startWahl, false);
+      zeige(el.knopfStarten, false);
+      zeigeStart(true);
+      return { ok: true, status: S.status };
+    }
+    if (S.status === "declined") {
+      S.startbildschirm = true;
+      S.laeuft = false;
+      el.startWarten.classList.add("an");
+      el.startWarten.innerHTML = "<b>Einladung abgelehnt.</b><br>Der Tisch bleibt frei – im Connector lässt sich eine neue Runde anbieten.";
+      zeige(el.startWahl, false);
+      zeige(el.knopfStarten, false);
+      zeigeStart(true);
+      return { ok: true, status: S.status };
+    }
+    S.startbildschirm = false;
+    S.laeuft = S.status === "active";
+    zeigeStart(false);
+    if (S.status === "finished") {
+      var stellung = "f:" + S.sieger + ":" + S.zuege;
+      if (stellung !== gemeldeteStellung) {
+        gemeldeteStellung = stellung;
+        if (!S.endeGemeldet) {
+          S.endeGemeldet = true;
+          ereignis("viergewinnt:ende", { grund: S.sieger === "draw" ? "remis" : (S.sieger === S.mark ? "gewonnen" : "verloren"), sieger: S.sieger, zuege: S.zuege });
         }
-      });
-    }
-
-    const resetBtn = document.getElementById("resetBtn");
-    resetBtn.disabled = false;
-    resetBtn.textContent = "↻ NOCHMAL SPIELEN";
-
-    if (game.winner === "draw") {
-      document.getElementById("message").textContent = "Unentschieden! Das war knapp.";
-    } else {
-      const winnerName = (game.winner === "red") ? game.redName : game.blueName;
-      if (game.winner === onlineColor) {
-        document.getElementById("message").textContent = "🎉 Du hast gewonnen! 🎉";
-      } else {
-        document.getElementById("message").textContent = "🎉 " + winnerName + " hat gewonnen! 🎉";
+        setTimeout(function () { if (S.status === "finished") zeigeBlatt(); }, 520);
       }
+    } else {
+      gemeldeteStellung = "";
+      S.endeGemeldet = false;
+      blattZu();
     }
-    updateDisplay();
-    return;
+    zeichne();
+    return { ok: true, status: S.status };
   }
 
-  const resetBtn = document.getElementById("resetBtn");
-  resetBtn.disabled = true;
-  resetBtn.textContent = "↻ RUNDE LÄUFT";
-
-  if (game.status !== "active") {
-    document.getElementById("message").textContent = "Warte auf Spielbeginn...";
-    return;
+  /* ---------------------------------------------------------------- API */
+  function start(optionen) {
+    if (optionen !== undefined && optionen !== null && !istObjekt(optionen)) return { ok: false, fehler: "daten-muessen-objekt-sein" };
+    var o = optionen || {};
+    var schluessel = Object.keys(o);
+    for (var i = 0; i < schluessel.length; i++) if (["stil", "online"].indexOf(schluessel[i]) < 0) return { ok: false, fehler: "unbekanntes-feld", feld: schluessel[i] };
+    var stil = typeof o.stil === "string" ? o.stil : S.stil;
+    if (schluessel.length === 1 && schluessel[0] === "stil") {
+      S.stilVorgabe = true;
+      stilSetzen(stil);
+      return { ok: true, gestartet: false, stil: S.stil, online: S.online, mark: S.mark };
+    }
+    if (S.stilVorgabe || o.stil) S.stilVorgabe = true;
+    stilSetzen(stil);
+    if (istObjekt(o.online)) {
+      starteOnline(o.online);
+      return { ok: true, gestartet: false, stil: S.stil, online: true, mark: S.mark, modus: "online" };
+    }
+    if (S.online) {
+      if (S.status === "active" || S.status === "finished") { zeigeStart(false); return { ok: true, gestartet: true, online: true, mark: S.mark }; }
+      return { ok: false, fehler: "spiel-laeuft" };
+    }
+    return startePartie();
   }
 
-  document.getElementById("message").textContent = (current === onlineColor)
-    ? "Du bist dran – tippe auf eine Spalte!"
-    : "Warte auf den Zug deines Gegners...";
-
-  updateDisplay();
-}
-
-async function multiplayerReset() {
-  if (!onlineGame || onlineGame.status !== "finished") return;
-  try {
-    const resp = await fetch("/api/viergewinnt?room=" + encodeURIComponent(onlineRoom) + "&action=reset", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: onlineID })
-    });
-    if (resp.ok) {
-      const data = await resp.json();
-      if (data.game) renderMultiplayer(data.game);
+  function aktion(name, daten) {
+    if (typeof name !== "string") return { ok: false, fehler: "unbekannte-aktion" };
+    if (daten !== undefined && daten !== null && !istObjekt(daten)) return { ok: false, fehler: "daten-muessen-objekt-sein" };
+    var d = daten || {};
+    switch (name) {
+      case "spalte":
+        if (!Object.prototype.hasOwnProperty.call(d, "spalte")) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+        if (!Number.isInteger(d.spalte)) return { ok: false, fehler: "spalte-ungueltig" };
+        if (d.spalte < 0 || d.spalte >= COLS) return { ok: false, fehler: "spalte-ungueltig" };
+        return zugMachen(d.spalte);
+      case "start": return start({});
+      case "neu": return neueRunde();
+      case "pause": return pause();
+      case "weiter": return weiter();
+      case "stand": return standUebernehmen(d);
+      default: return { ok: false, fehler: "unbekannte-aktion" };
     }
-  } catch(e) {}
-}
+  }
 
-async function multiplayerHeartbeat() {
-  if (!onlineRoom || !onlineID) return;
-  try {
-    await fetch("/api/presence", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ room: onlineRoom, id: onlineID, name: onlineName })
+  function einstellungen() {
+    return {
+      stil: S.stil, stile: STILE.slice(), stilWahl: !S.stilVorgabe,
+      modi: MODI.slice(), modus: S.modus,
+      botStufen: STUFEN.slice(), stufe: S.stufe,
+      spalten: COLS, reihen: ROWS, online: S.online, mark: S.mark
+    };
+  }
+  function zustand() {
+    return {
+      laeuft: S.laeuft, pausiert: S.pausiert, startbildschirm: S.startbildschirm,
+      stil: S.stil, stilWahl: !S.stilVorgabe, modus: S.modus, stufe: S.stufe,
+      board: S.board.slice(), amZug: S.amZug, status: S.status, sieger: S.sieger,
+      winning: S.winning.map(function (z) { return z.slice(); }), zuege: S.zuege,
+      online: S.online, mark: S.mark, gegner: S.gegner, marke: S.marke,
+      hinweis: S.hinweis, bilanz: { sieg: S.bilanz.sieg, niederlage: S.bilanz.niederlage, remis: S.bilanz.remis }
+    };
+  }
+
+  /* ---------------------------------------------------------------- Bedienung */
+  [].forEach.call(el.modusKnoepfe.children, function (b) {
+    b.addEventListener("click", function () {
+      if (MODI.indexOf(b.dataset.modus) < 0) return;
+      S.modus = b.dataset.modus;
+      wahlZeichnen();
     });
-  } catch(e) {}
-}
+  });
+  [].forEach.call(el.stufeKnoepfe.children, function (b) {
+    b.addEventListener("click", function () {
+      if (STUFEN.indexOf(b.dataset.stufe) < 0) return;
+      S.stufe = b.dataset.stufe;
+      wahlZeichnen();
+    });
+  });
+  [].forEach.call(el.stilKnoepfe.children, function (b) {
+    b.addEventListener("click", function () {
+      var w = b.dataset.stil;
+      if (STILE.indexOf(w) < 0) return;
+      merkeStil(w);
+      stilSetzen(w);
+    });
+  });
+  el.knopfStarten.addEventListener("click", function () { start({}); });
+  el.knopfNeu.addEventListener("click", function () { neueRunde(); });
+  el.knopfPause.addEventListener("click", function () { if (S.pausiert) weiter(); else pause(); });
+  el.knopfStart.addEventListener("click", function () { zumStart(); });
+  el.blattHaupt.addEventListener("click", function () {
+    if (S.pausiert) weiter();
+    else if (S.online) { blattZu(); ereignis("viergewinnt:neu", {}); S.hinweis = "Neue Runde wird angefragt …"; zeigeStatus(); }
+    else neueRunde();
+  });
+  el.blattZweit.addEventListener("click", function () { zumStart(); });
 
-async function refreshMultiplayer() {
-  if (!onlineRoom || !onlineID) return;
-  try {
-    const resp = await fetch("/api/viergewinnt?room=" + encodeURIComponent(onlineRoom) + "&id=" + encodeURIComponent(onlineID), { cache: "no-store" });
-    if (!resp.ok) return;
-    const data = await resp.json();
-    if (data.game) renderMultiplayer(data.game);
-  } catch(e) {}
-}
+  if (window.TGSpiel && TGSpiel.vollbild) {
+    TGSpiel.vollbild.knopf(el.knopfVollbild, { textAn: "Vollbild aus", textAus: "Vollbild" });
+    TGSpiel.vollbild.beiWechsel(function () { breite = 0; requestAnimationFrame(passeBrett); });
+  }
 
-function leaveGame(){ tgVerlassen(); }
+  document.addEventListener("keydown", function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (S.startbildschirm) return;
+    if (/^[1-7]$/.test(e.key)) { e.preventDefault(); zugMachen(Number(e.key) - 1); return; }
+    if (e.key === "p" || e.key === "P") { e.preventDefault(); if (S.pausiert) weiter(); else pause(); return; }
+    if (e.key === "Escape" && S.pausiert) { e.preventDefault(); weiter(); }
+  });
 
-if (onlineRoom) {
-  document.getElementById("leaveBtn").style.display = "inline-block";
-  document.getElementById("gameHint").textContent = "ONLINE-MULTIPLAYER · " + onlineRoom + " · " + (onlineID ? "Verbunden" : "Spielerkennung fehlt");
-  newGame();
-  setInterval(multiplayerHeartbeat, 5000);
-  setInterval(refreshMultiplayer, 700);
-  // Erst anmelden, dann Spielstand holen.
-  (async () => {
-    await multiplayerHeartbeat();
-    await refreshMultiplayer();
-  })();
-} else {
-  newGame();
-}
+  window.addEventListener("resize", function () { breite = 0; requestAnimationFrame(passeBrett); });
+  window.addEventListener("orientationchange", function () { breite = 0; setTimeout(passeBrett, 80); });
+  if (window.ResizeObserver) new ResizeObserver(function () { if (!S.startbildschirm) passeBrett(); }).observe(el.spiel);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { breite = 0; passeBrett(); });
+
+  /* ---------------------------------------------------------------- Anlauf */
+  var aussen = stilAusUmgebung();
+  if (aussen) { S.stilVorgabe = true; S.stil = aussen; }
+  else S.stil = leseStil() || "normal";
+  stilSetzen(S.stil);
+  baueBrett();
+  zeigeStart(true);
+  schreibeBilanz();
+
+  var api = {
+    version: VERSION, bereit: true,
+    whenReady: function () { return Promise.resolve({ ok: true, version: VERSION }); },
+    start: start, einstellungen: einstellungen, zustand: zustand,
+    startbildschirm: zumStart, stop: zumStart, pause: pause, resume: weiter,
+    aktion: aktion
+  };
+  if (Object.freeze) Object.freeze(api);
+  window.VierGewinnt = api;
+  setTimeout(function () { ereignis("viergewinnt:bereit", { version: VERSION }); }, 0);
+})();
 </script>
-
-<!-- Ergebnis-Sprüche aus den zentralen Connector-Listen -->
-<script src="../../ergebnis.js"></script>
-<script src="../../zurueck.js"></script>
 </body>
 </html>

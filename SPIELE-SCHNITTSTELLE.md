@@ -1113,3 +1113,61 @@ lädt den bestätigten Stand über `laden()`.
 Damit gilt für Skyjo, UNO, Risiko und Mensch dieselbe Regel: Der Client
 entscheidet offline, der Server entscheidet online. Ein Clientstand ist
 höchstens eine Absicht, nie eine Speicheranweisung.
+
+## Vier gewinnt – Startseite, drei Designs, lokale Bots und Schnittstelle 2.0 (28.11.2026)
+
+Die alte Seite (rund 20 KB, direkter `/api/viergewinnt`-Aufruf, Raum und
+Kennung aus der Adresse) ist ersetzt. Das Brett bleibt 7 × 6, die Regeln sind
+unverändert: Stein fällt in die gewählte Spalte, vier gleiche Steine
+waagerecht, senkrecht oder schräg gewinnen, ein volles Brett ist remis.
+
+- **Schnittstelle 2.0:** `window.VierGewinnt`, `version:"2.0.0"`, `bereit`,
+  `whenReady()`, `start()`, `einstellungen()`, `zustand()`,
+  `startbildschirm()`/`stop()`, `pause()`, `resume()` und
+  `aktion(name, daten)`. Aktionen: `spalte {spalte:0…6}`, `start`, `pause`,
+  `weiter`, `neu`, `stand {spiel,mark,gegner,marke,hinweis}`. Ereignisse:
+  `viergewinnt:bereit`, `:zug {spalte}`, `:neu`, `:ende {grund,sieger,zuege}`,
+  `:pausiert`, `:weiter`. Das Spiel ruft kein `/api/` auf und liest weder Raum
+  noch Kennung aus der Adresse.
+- **Startseite:** Einzelspieler gegen den Bot, zwei Spieler am Gerät,
+  Bot-Stufen Leicht/Normal/Schwer, Designwahl vor dem Start und ein großer
+  Startknopf. Die Auswahl bleibt über `localStorage` erhalten; im
+  Connector-Rahmen hat dessen Stilwahl Vorrang.
+- **Bots:** Leicht zieht meist zufällig und sieht nur selten einen direkten
+  Sieg. Normal gewinnt sofort, blockt, meidet Spalten, die dem Gegner den
+  nächsten Sieg schenken, und bewertet die Stellung. Schwer sucht vier Züge
+  voraus (Alpha-Beta) und bewertet alle Viererfenster. Die drei Stufen sind
+  damit nicht nur unterschiedlich schnell, sondern wählen andere Züge.
+- **Drei Designs, nicht nur Farben:** Normal ist grün-goldenes Kasino mit
+  runden Jetons und Goldrand. Mädchen ist creme-rosa mit Herzen, weichen
+  Perlsteinen und rosa Rahmen. Buben ist schwarz-rot-metallisch mit
+  rautenförmigen Steinen, Stahlrahmen und bedrohlicher Schrift. Jede Ansicht
+  hat eigene Brettrahmen, Steinformationen und Startflächen.
+- **Connector:** `VierGewinnt` steht in `SPIEL_API_NAMEN`; die Brücke
+  (`vgBrueckeAn`, Takt 1000 ms) schiebt den Serverstand über
+  `aktion("stand")` hinein und hört auf `viergewinnt:zug|neu`. Der Connector
+  hält Raum, Identität, Transport und Wiederverbindung; Brett, Regeln, Bots
+  und Designs liegen im Spiel. `connector.html` ist in beiden Ablagen
+  byte-gleich.
+- **Geprüft (Chromium, statischer Server und echter Go-Connector):**
+  Direktstart, alle drei Designs (Hintergrund, Rahmen und Steine messbar
+  verschieden), lokale Zwei-Spieler-Partie, Bot-Partie über die sichtbare
+  Startseite. Bot-Messung mit derselben zufälligen Anfänger-Strategie, je
+  fünf Partien: Leicht 3 Siege / 2 Niederlagen, Normal 0/5, Schwer 0/5;
+  Normal und Schwer antworten auf dieselbe Eröffnung ab dem sechsten Zug
+  unterschiedlich. 390 × 844: Brett 374 × 323 px, Seite genau 844 px hoch,
+  `scrollWidth` 390 = kein Querscrollen, Startknopf ohne Scrollen sichtbar.
+  1100 × 800: kein Querscrollen, kein Konsolenfehler.
+- **Online geprüft mit zwei getrennten Browser-Kontexten:** Einladung und
+  Annahme (je 200), beide sehen ihr eigenes Brett (`red`/`blue`), sieben
+  Züge bis zum Sieg, Ergebnis „Gewonnen“/„Verloren“ auf beiden Seiten,
+  „Noch eine Runde“ setzt beide auf 0 Züge zurück. Wiederverbindung: nach
+  Neuladen des blauen Tabs sind Marke `blue`, Status `active`, der gesetzte
+  Stein und der Zugstand wieder da. Keine Konsolenfehler.
+- **Nicht geprüft:** echtes Touch-Gerät, sehr langsames Netz, ein zweiter
+  kompletter Mehrrundenlauf nach der Wiederverbindung.
+- **Dateien:** `spiele/brettspiele/viergewinnt/viergewinnt.html`,
+  `spiele/connector/connector.html` und `spiele/connector-online/connector.html`.
+  Der Go-Server (`viergewinnt.go`, `bot_viergewinnt.go`) blieb unverändert.
+- **Nächstes noch offenes Spiel:** Mastermind (die bestehende Seite nutzt
+  noch den alten Weg und hat keine Schnittstelle 2.0).

@@ -6901,7 +6901,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
@@ -7679,6 +7679,113 @@ function tttTaktStoppen(){
  tttTakt=0;
 }
 
+/* --- Vier gewinnt im Raum --------------------------------------------------
+   Wie bei Tic-Tac-Toe: Der Connector hält Raum, Kennung und Abfrage, das Spiel
+   Brett, Regeln und Bot. Der Stand kommt über aktion("stand") hinein, Züge und
+   neue Runden gehen als Ereignisse viergewinnt:zug|neu hinaus. Die Seite ruft
+   selbst kein /api/ auf und liest keinen Raum aus der Adresse. */
+const VG_TAKT=1000;
+let vgTakt=0, vgZugLaeuft=false;
+const vgGehoert=new WeakSet();
+
+function vgSpiel(){
+ const treffer=apiImRahmen();
+ if(!treffer||treffer.name!=="VierGewinnt")return null;
+ return treffer;
+}
+
+function vgZuhören(spiel){
+ if(!spiel||vgGehoert.has(spiel.fenster))return;
+ vgGehoert.add(spiel.fenster);
+ spiel.fenster.addEventListener("viergewinnt:zug",ev=>{
+  const d=ev&&ev.detail?ev.detail:{};
+  vgZug(Number(d.spalte));
+ });
+ spiel.fenster.addEventListener("viergewinnt:neu",()=>{ vgNeueRunde(); });
+}
+
+function vgSpielstand(game,hinweis){
+ const spiel=vgSpiel();
+ if(!spiel||!activeRoom||!sessionID)return false;
+ if(!game){
+  try{ spiel.api.start({stil:stilFuerSpiel(),online:{}}); }catch(e){ return false; }
+  return true;
+ }
+ const mark=game.redId===sessionID?"red":game.blueId===sessionID?"blue":"";
+ if(!mark)return false;                    // Zuschauer bekommen kein Brett
+ const gegner=mark==="red"?game.blueName:game.redName;
+ try{
+  spiel.api.aktion("stand",{
+   spiel:game,mark:mark,gegner:gegner||"",marke:game.id||"",
+   hinweis:hinweis||""
+  });
+ }catch(e){ return false; }
+ return true;
+}
+
+function vgWarten(){
+ const spiel=vgSpiel();
+ if(!spiel)return false;
+ try{ spiel.api.start({stil:stilFuerSpiel(),online:{}}); }catch(e){ return false; }
+ return true;
+}
+
+function vgZug(spalte){
+ if(!Number.isInteger(spalte)||spalte<0||spalte>6)return;
+ if(vgZugLaeuft||!activeRoom||!sessionID)return;
+ vgZugLaeuft=true;
+ fetch("/api/viergewinnt?room="+encodeURIComponent(activeRoom)+"&action=move",{
+  method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({id:sessionID,column:spalte})
+ }).then(async r=>{
+  const text=r.ok?"":(await r.text()).trim();
+  await refreshVierGewinnt();
+  vgSpielstand(currentVGGame,text);
+ }).catch(()=>{
+  vgSpielstand(currentVGGame,"Verbindung unterbrochen – der Zug wurde nicht gesendet.");
+ }).finally(()=>{ vgZugLaeuft=false; });
+}
+
+function vgNeueRunde(){
+ if(!activeRoom||!sessionID)return;
+ fetch("/api/viergewinnt?room="+encodeURIComponent(activeRoom)+"&action=reset",{
+  method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({id:sessionID})
+ }).then(async r=>{
+  const text=r.ok?"":(await r.text()).trim();
+  await refreshVierGewinnt();
+  vgSpielstand(currentVGGame,text);
+ }).catch(()=>{
+  vgSpielstand(currentVGGame,"Verbindung unterbrochen – die neue Runde wurde nicht angefragt.");
+ });
+}
+
+function vgBrueckeAn(){
+ const spiel=vgSpiel();
+ if(!spiel)return false;
+ vgZuhören(spiel);
+ if(!activeRoom||!sessionID)return false;
+ const meins=currentVGGame&&(currentVGGame.redId===sessionID||currentVGGame.blueId===sessionID);
+ if(meins){ vgSpielstand(currentVGGame,""); return true; }
+ if(framePartie&&framePartie.modus==="online"){ vgWarten(); return true; }
+ refreshVierGewinnt().then(()=>{
+  const g=currentVGGame;
+  if(g&&(g.redId===sessionID||g.blueId===sessionID))vgSpielstand(g,"");
+ }).catch(()=>{});
+ return false;
+}
+
+function vgTaktStarten(){
+ if(vgTakt)return;
+ vgTakt=window.setInterval(()=>{
+  if(document.hidden)return;
+  if(!framePartie||framePartie.gameId!=="viergewinnt")return;
+  refreshVierGewinnt().then(()=>{
+   if(!vgZugLaeuft)vgSpielstand(currentVGGame,"");
+  }).catch(()=>{});
+ },VG_TAKT);
+}
+
 /* --- Mühle im Raum --------------------------------------------------------
    Wie beim Tic-Tac-Toe: Der Connector kennt Raum, Kennung und Abfrage, das
    Spiel Brett, Regeln und Figuren. Der Stand kommt mit aktion("stand") hinein;
@@ -8242,7 +8349,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); goBrueckeAn(); reversiBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); goBrueckeAn(); reversiBrueckeAn(); });
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });
