@@ -101,12 +101,16 @@ input,select{background:var(--c-flaeche-2);color:var(--c-text);max-width:100%;mi
 /* Jede Nachricht sitzt auf einer feinen Goldlinie, die letzte ohne. */
 .msg{padding:9px 0;border-bottom:1px solid var(--c-linie);overflow-wrap:anywhere}
 /* Eigene Zeile, die noch unterwegs ist: bleibt sichtbar, bis der Server sie
-   bestätigt – bei einem Fehler mit Knopf zum erneuten Senden. */
+   bestätigt. Ein Fehler wird nicht hier, sondern unter dem Chat angezeigt. */
 .msg.ausgang{opacity:.7;font-style:italic}
 .msg.ausgang .sende-status{opacity:.85;font-style:normal}
-.msg.ausgang.fehler{opacity:1;font-style:normal}
-.msg.ausgang.fehler .sende-status{font-weight:700}
-.msg.ausgang .erneut-senden{margin-left:8px;padding:2px 8px}
+/* Fehlgeschlagene Nachrichten stehen außerhalb des Chatverlaufs. */
+.sende-ausgang{flex:0 0 auto;margin:0 0 6px;padding:0}
+.sende-fehler{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;
+ padding:7px 9px;margin:4px 0;border:1px solid var(--c-getrennt);border-radius:6px;
+ background:var(--c-flaeche-2);color:var(--c-text);font-size:13px;line-height:1.35}
+.sende-fehler .sende-grund{flex:1 1 220px;min-width:0}
+.sende-fehler button{margin:0;padding:2px 8px}
 .msg:last-child{border-bottom:none;padding-bottom:2px}
 /* Uhrzeit hinter der Nachricht: klein, in Serife, gedämpftes Gold. */
 .msg small{font-family:var(--tg-schrift);font-size:11px;
@@ -851,6 +855,7 @@ body.spiel-offen #uebersicht{display:none}
 <section id="chatbox" hidden>
 <div id="muteOverview" class="mute-list-tag" hidden></div>
 <div id="chat"></div>
+<div id="sendeStatus" class="sende-ausgang" hidden></div>
 <div class="chat-compose">
 <div id="smileyAnhang" class="smiley-anhang" hidden>
 <img id="smileyAnhangBild" alt="">
@@ -1753,7 +1758,7 @@ async function join(roomDisplayName, wieder){
   activeRoom=code;
   // Ein anderer Raum beginnt mit einem leeren Chatverlauf. Beim Wiederverbinden
   // im selben Raum bleibt der bereits gesehene Verlauf dagegen stehen.
-  if(chatRaum!==code){ chatVerlauf=[]; chatRaum=code; }
+  if(chatRaum!==code){ chatVerlauf=[]; chatRaum=code; sendeStatusLeeren(); ausgang=[]; }
   // Kein Raum im Sitzungsspeicher: Nach einem Neuladen landet jeder wieder im
   // gemeinsamen Spielraum, nie in einem privaten.
   try{ sessionStorage.removeItem("tg-room"); }catch(e){}
@@ -1989,6 +1994,8 @@ function serverNeustartGemeldet(){
  // Der Speicher des Servers ist leer: Ein alter lokaler Chatverlauf wäre hier
  // eine Lüge und würde Nachrichten zeigen, die es nicht mehr gibt.
  chatVerlauf=[]; chatRaum=activeRoom||"";
+ sendeStatusLeeren();
+ ausgang=[];
  lastChatSignature="";
  if(framePartie)rahmenLeeren();
  verbindungZeigen("zurueck");
@@ -6211,6 +6218,8 @@ function chatSchluessel(m){
 }
 function chatVerlaufLeeren(){
  chatVerlauf=[]; chatRaum=activeRoom||"";
+ sendeStatusLeeren();
+ ausgang=[];
  lastChatSignature="";
 }
 /* Serverstand und bereits gesehenen Verlauf zusammenführen. Neue Zeilen des
@@ -6520,13 +6529,18 @@ async function refresh(daten){
   // Eigene Zeilen, die noch unterwegs sind: Sie verschwinden erst mit der
   // Bestätigung des Servers – so sieht man sofort, dass etwas läuft, und
   // eine verlorene Nachricht bleibt sichtbar statt unbemerkt zu verschwinden.
-  ausgang.forEach(e=>{
+  ausgang.filter(e=>e.zustand!=="fehler").forEach(e=>{
    const d=document.createElement("div");
-   d.className="msg ausgang"+(e.zustand==="fehler"?" fehler":"");
+   d.className="msg ausgang";
+   d.dataset.msgId=e.msgId;
    const nm=document.createElement("b");
    nm.textContent=playerName()+": ";
    d.appendChild(nm);
-   if(e.text){
+   if(e.befehl==="admin"){
+    const t=document.createElement("span");
+    t.textContent="Admin-Befehl wird geprüft …";
+    d.appendChild(t);
+   }else if(e.text){
     const t=document.createElement("span");
     t.textContent=e.text;
     d.appendChild(t);
@@ -6541,25 +6555,11 @@ async function refresh(daten){
    }
    const st=document.createElement("small");
    st.className="sende-status";
-   st.textContent=e.zustand==="fehler"?"  Nicht gesendet"+(e.grund?" – "+e.grund:"")
-    :(e.zustand==="bestaetigt"?"  gesendet":"  wird gesendet …");
+   st.textContent=e.zustand==="bestaetigt"?"  gesendet":"  wird gesendet …";
    d.appendChild(st);
-   if(e.zustand==="fehler"){
-    const nochmal=document.createElement("button");
-    nochmal.type="button";
-    nochmal.className="erneut-senden";
-    nochmal.textContent="Erneut senden";
-    nochmal.onclick=()=>{
-     if(e.laeuft)return;
-     e.zustand="sendet"; e.grund="";
-     lastChatSignature="";
-     refresh();
-     nachrichtZustellen(e).then(()=>refresh());
-    };
-    d.appendChild(nochmal);
-   }
    box.appendChild(d);
   });
+  sendeStatusZeichnen();
   // Beim ersten Zeichnen nach dem Beitritt immer unten stehen – auch wenn der
   // Kasten beim Aufbau noch keine Höhe hatte. Danach gilt die Regel oben:
   // Wer im Verlauf nach oben gescrollt hat, wird nicht heruntergerissen.
@@ -6740,7 +6740,8 @@ async function send(){
  // Die Nachricht wandert zuerst in den Ausgang: Sie ist damit sofort sichtbar
  // und geht nicht verloren, wenn die Antwort unterwegs verloren geht.
  const eintrag={msgId:neueMsgId(), text, bild, toId, zustand:"sendet", grund:"",
-  befehl:/^\/admin(?:\s|$)/i.test(text)?"admin":""};
+  befehl:/^\/admin(?:\s|$)/i.test(text)?"admin":"",
+  httpStatus:null, wiederholbar:false};
  ausgang.push(eintrag);
  field.value="";
  smileyWahlLoeschen();
@@ -6752,8 +6753,8 @@ async function send(){
 // --- Ausgang: Nachrichten, die noch nicht bestätigt sind -------------------
 // Jede Nachricht trägt eine eigene Kennung. Bleibt die Antwort aus, wird sie
 // genau einmal automatisch wiederholt – der Server legt dieselbe Kennung nicht
-// zweimal an. Danach steht sie sichtbar als "Nicht gesendet" da und lässt sich
-// mit einem Knopf erneut schicken.
+// zweimal an. Danach steht der Fehler unter dem Chat; nur ein Verbindungs- oder
+// Serverfehler lässt sich dort erneut senden.
 function neueMsgId(){
  try{ return crypto.randomUUID(); }catch(e){}
  return "m"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
@@ -6765,24 +6766,36 @@ async function sendeEintrag(eintrag){
    body:JSON.stringify({id:sessionID,text:eintrag.text,toId:eintrag.toId,bild:eintrag.bild,msgId:eintrag.msgId})
   });
   if(r.ok)return true;
+  eintrag.httpStatus=r.status;
   eintrag.grund=(await r.text()).trim();
   return false;
  }catch(e){
+  eintrag.httpStatus=0;
   eintrag.grund="Netzwerkfehler";
   return false;
  }
 }
+/* Nur ein Verbindungs- oder Serverfehler ist wirklich wiederholbar. Eine
+   endgültige Ablehnung (400/403/…) oder ein Admin-Befehl wird nie automatisch
+   wiederholt und bekommt auch keinen Knopf zum erneuten Senden. */
 async function nachrichtZustellen(eintrag){
  if(eintrag.laeuft)return false;
  eintrag.laeuft=true;
  try{
-  if(!await sendeEintrag(eintrag)){
+  let ok=await sendeEintrag(eintrag);
+  const wiederholbar=eintrag.httpStatus===0||eintrag.httpStatus>=500;
+  if(!ok && eintrag.befehl!=="admin" && wiederholbar){
    await new Promise(r=>setTimeout(r,1200));
-   if(!await sendeEintrag(eintrag)){
-    eintrag.zustand="fehler";
-    setRoomStatus("Nachricht nicht gesendet"+(eintrag.grund?" ("+eintrag.grund+")":"")+" – im Chat erneut senden.");
-    return false;
-   }
+   ok=await sendeEintrag(eintrag);
+  }
+  if(!ok){
+   eintrag.zustand="fehler";
+   eintrag.wiederholbar=eintrag.befehl!=="admin" &&
+    (eintrag.httpStatus===0||eintrag.httpStatus>=500);
+   ausgangAusChatEntfernen(eintrag);
+   lastChatSignature="";
+   sendeStatusZeichnen();
+   return false;
   }
   // Ein Admin-Befehl ist keine Chatzeile: Der Server legt nur die Systemzeile
   // "ist jetzt Admin." an. Deshalb verschwindet der Befehl hier sofort und
@@ -6790,6 +6803,8 @@ async function nachrichtZustellen(eintrag){
   // Statusabruf zu warten.
   if(eintrag.befehl==="admin"){
    ausgang=ausgang.filter(x=>x!==eintrag);
+   ausgangAusChatEntfernen(eintrag);
+   sendeStatusZeichnen();
    setRoomStatus("Admin-Status aktiviert.");
    lastChatSignature="";
    await refreshPlayers();
@@ -6805,6 +6820,82 @@ async function nachrichtZustellen(eintrag){
  }finally{
   eintrag.laeuft=false;
  }
+}
+
+function ausgangAusChatEntfernen(eintrag){
+ const box=document.getElementById("chat");
+ if(!box)return;
+ box.querySelectorAll(".msg.ausgang").forEach(d=>{
+  if(d.dataset.msgId===eintrag.msgId)d.remove();
+ });
+}
+function sendeStatusLeeren(){
+ const el=document.getElementById("sendeStatus");
+ if(!el)return;
+ ausgang.forEach(e=>{
+  if(e.autoAus){ clearTimeout(e.autoAus); e.autoAus=null; }
+ });
+ el.innerHTML="";
+ el.hidden=true;
+}
+/* Fehlversuche stehen bewusst unter dem Chat, nicht im gemeinsamen Verlauf.
+   Nur Verbindungs-/Serverfehler bekommen einen Wiederholen-Knopf; endgültige
+   Ablehnungen und Admin-Befehle nie. */
+function sendeStatusZeichnen(){
+ const el=document.getElementById("sendeStatus");
+ if(!el)return;
+ const fehler=ausgang.filter(e=>e.zustand==="fehler");
+ if(!fehler.length){ sendeStatusLeeren(); return; }
+ el.innerHTML="";
+ el.hidden=false;
+ fehler.forEach(e=>{
+  const zeile=document.createElement("div");
+  zeile.className="sende-fehler";
+  const grund=document.createElement("span");
+  grund.className="sende-grund";
+  const art=e.befehl==="admin"?"Admin-Befehl":"Nachricht";
+  grund.textContent=art+" nicht gesendet"+(e.grund?" – "+e.grund:"");
+  zeile.appendChild(grund);
+  // Endgültige Ablehnungen verschwinden von selbst; wiederholbare Fehler
+  // bleiben bis zur Entscheidung stehen.
+  if(!e.wiederholbar&&!e.autoAus){
+   e.autoAus=setTimeout(()=>{
+    e.autoAus=null;
+    if(e.zustand==="fehler"&&ausgang.includes(e)){
+     ausgang=ausgang.filter(x=>x!==e);
+     lastChatSignature="";
+     sendeStatusZeichnen();
+    }
+   },15000);
+  }
+  if(e.wiederholbar&&e.befehl!=="admin"){
+   const nochmal=document.createElement("button");
+   nochmal.type="button";
+   nochmal.textContent="Erneut senden";
+   nochmal.onclick=()=>{
+    if(e.laeuft)return;
+    if(e.autoAus){ clearTimeout(e.autoAus); e.autoAus=null; }
+    e.zustand="sendet"; e.grund=""; e.httpStatus=null; e.wiederholbar=false;
+    lastChatSignature="";
+    sendeStatusZeichnen();
+    refresh();
+    nachrichtZustellen(e).then(()=>refresh());
+   };
+   zeile.appendChild(nochmal);
+  }
+  const weg=document.createElement("button");
+  weg.type="button";
+  weg.textContent="Ausblenden";
+  weg.onclick=()=>{
+   if(e.autoAus){ clearTimeout(e.autoAus); e.autoAus=null; }
+   ausgang=ausgang.filter(x=>x!==e);
+   lastChatSignature="";
+   sendeStatusZeichnen();
+   refresh();
+  };
+  zeile.appendChild(weg);
+  el.appendChild(zeile);
+ });
 }
 
 document.getElementById("message").addEventListener("keydown",e=>{
