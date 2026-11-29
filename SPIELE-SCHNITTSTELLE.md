@@ -1307,6 +1307,6 @@ Treffernde ist noch einmal dran; am Ende gewinnt die Mehrheit der Paare.
 - **Dateien:** `spiele/brettspiele/memory/memory.html`,
   `spiele/connector/connector.html` und `spiele/connector-online/connector.html`.
   Die Go-Dateien (`memory.go`, `bot_memory.go`) blieben unverändert.
-- **Veröffentlicht:** Hashes werden nach dem Push ergänzt.
+- **Veröffentlicht:** Spiel-Hash `eec1370ed2142732b627c27c4be2cb3f04b82ad14e9fb2da6b76b87115ba7103` lokal, auf Render und auf GitHub Pages identisch; der Connector hat lokal, auf Render und auf GitHub Pages den Hash `a4d28e7e6f5f9e0a3d344c9b47123c33d85cb1145615f48da55f05281eb68f26`. Live-Smoke auf Render: Startseite, Bot-Brett, Kartenaufdeckung, keine Konsolenfehler; eine vollständige Online-Partie mit zwei getrennten Kontexten endete 3 : 3 (10 Züge), danach „Noch eine Runde“ auf 0 Paare/0 Züge und blaue Wiederverbindung mit Marke `blue`.
 - **Nächstes noch offenes Spiel:** Backgammon (die bestehende Seite nutzt noch
   den alten `/api/`-Weg und hat keine Schnittstelle 2.0).
