@@ -1690,6 +1690,11 @@ function standUebernehmen(g, ich) {
   standMarke = marke;
   anzeige();
   if (sp.phase === "between" || sp.phase === "fertig") blattZeigen();
+  // Der Server hat die nächste Runde ausgeteilt: Das Blatt der beendeten
+  // Runde muss weg, sonst liegt es über den neuen Karten und fängt jeden
+  // Klick ab. Nur beim Übergang schließen, damit die Regelansicht während
+  // einer laufenden Runde offen bleiben darf.
+  else if (vorher === "between" || vorher === "fertig") blattZu();
   if (sp.phase === "fertig" && endGemeldet !== marke) {
     endGemeldet = marke;
     melde("ende", { grund: "gewonnen", punkte: sp.spieler[meinIndex].punkte, level: sp.runde, levelAnzahl: 1, tick, sieger: sp.sieger });
