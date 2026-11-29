@@ -5357,6 +5357,37 @@ werden, was tatsächlich existiert, was fehlt und warum.
   eine optische Bewertung per Bildschirmfoto. Kein Commit, kein Push und
   kein Deployment ausgeführt; andere Spiele wurden nicht geändert.
 
+## Scherzshow: Startseite mit Solo und Online (29.11.2026)
+
+- **Spielart-Wahl:** Die Startseite hat jetzt oben „Alleine“ und „Online“.
+  Solo ist vorgewählt, sobald kein Connector da ist; Online ist ohne
+  Connector gesperrt und erklärt das. Solo zeigt Modus, Besetzung (0–3 Bots,
+  vorgewählt 1), Schwierigkeit, Kategorie, Fragen und die drei Grafikstile;
+  Online blendet die Bot-Felder aus und zeigt den Raumstatus.
+- **Startseite im Connector:** Der Connector rief beim Laden `start({online})`
+  und schob `{game:null}` hinein – die Seite verschwand dadurch sofort in
+  „Warte auf die Bühne“. Jetzt bleibt die Startseite stehen, solange keine
+  Show läuft; ein laufendes Spiel übernimmt sie nur, wenn „Online“ gewählt ist.
+- **Solo ohne Server:** Ein im Connector gestartetes Solo setzt `lokalSolo`,
+  sendet keine `scherzshow:*`-Ereignisse und ignoriert eintreffende
+  Serverstände; erst die Wahl „Online“ gibt die Verbindung wieder frei. Ohne
+  Connector war Solo schon immer lokal – `quizshow.js` enthält keinen
+  `fetch`-Aufruf.
+- **Geprüft (29.11.2026):** `file://`-Direktstart ohne Connector, Startseite
+  sichtbar, Online gesperrt, 1 Bot vorgewählt, drei Stile, alle drei Stufen
+  (Bot antwortete selbst nach 8,1 s / 3,5 s / 1,6 s und traf), komplette
+  Runde mit 3 Fragen (300 Punkte, Ende, Sieger), **0 Netzwerkzugriffe**.
+  Connector-Kontext simuliert: Startseite bleibt, Solo sendet **0** Ereignisse
+  und wird von einem Serverstand nicht übernommen. Echte Online-Runde mit
+  zwei Chromium-Kontexten über den lokalen Go-Connector (Port 8799): gleiche
+  Frage in beiden, zwei Runden, Punkte 75 / −50, Ende in beiden, Neuladen
+  und Wiederverbindung mit beiden Spielern. Handy 390×844: kein
+  Querscrollen, Startknopf bei y 749 vollständig sichtbar; 320×568: vier
+  Antworten enden bei 523 px. Keine Konsolenfehler.
+- **Dateien:** `spiele/quizshow/quizshow.{html,js,css}`; Katalog
+  `fragen.json` unverändert. Sicherung:
+  `C:\Users\DarkP\Documents\arbeit\sicherung\quizshow-2026-11-29-startseite\`.
+
 ## Scherzshow: 403 Fragen, kuratierte Antworten und zwölf Kategorien (29.11.2026)
 
 - **Katalog:** Der Altbestand bleibt vollständig erhalten: 243 alte Fragen, davon
@@ -5389,12 +5420,18 @@ werden, was tatsächlich existiert, was fehlt und warum.
   390×844 ohne Querscrollen; keine Konsolen- oder Seitenfehler. `node --check`
   für `quizshow.js`; `go test -run TestQuiz` in `connector` grün, inklusive
   neuem `TestQuizKuratierteAntworten`.
-- **Offen:** Die vollständige Go-Suite (`go test ./...`) lief über 20 Minuten
-  ohne Ausgabe und wurde abgebrochen; geprüft ist der Quiz-Teil. Der
-  Connector-Bridge-Test mit zwei Browsern stammt vom 27.11. und wurde nach dem
-  Katalogumbau nicht wiederholt (geändert wurde nur der Optionspfad). Die
-  Render-Veröffentlichung wird nach dem Push geprüft; ein echtes Touch-Gerät
-  stand nicht zur Verfügung.
+- **Go-Suite (29.11.2026):** Der Hänger war `TestBotArschlochUeberDieRoute`.
+  Seit `61bc95a` startet kein Bot mehr die nächste Runde; der Test wartete 240 s
+  auf Runde 2, ohne `action=next` zu senden, und `go test` puffert die Ausgabe –
+  daher sah es wie ein Hänger aus. Der Test drückt jetzt selbst „Nächste
+  Runde“: **63,2 s** statt 240 s. `go test ./... -timeout 480s` endet nach
+  **177 s** (connector) bzw. **217 s** (connector-online) mit **exit 1**. Die
+  sieben Fehler sind vorbestehend und unabhängig von der Scherzshow:
+  doodlejump fehlt in Testtabellen und Raum-Erkennung, menschaerger-Zug 400,
+  Spieleverwaltung 61 statt 71, nur 56 Bot-Spiele gelesen, pig ohne
+  `/api/pig`, spielFeld 60 statt 61. Der Connector-Bridge-Test mit zwei
+  Browsern stammt vom 27.11. und wurde nach dem Katalogumbau nicht wiederholt.
+  Render ist geprüft; ein echtes Touch-Gerät stand nicht zur Verfügung.
 - **Dateien:** `spiele/quizshow/{quizshow.html,quizshow.js,quizshow.css,
   fragen.json,quizshow-fragen.js}`, `spiele/connector/quizfragen.go`,
   `spiele/connector/quiz_test.go` und die gleichen Dateien in

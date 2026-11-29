@@ -46,7 +46,20 @@
         <p>Alles bleibt in diesem Browser.</p>
       </div>
 
-      <fieldset class="abschnitt">
+      <fieldset class="abschnitt" id="artBlock">
+        <legend>Spielart</legend>
+        <div class="arten">
+          <button type="button" class="wahl-karte aktiv" data-art="solo" aria-pressed="true">
+            <span class="karten-symbol">🎯</span><b>Alleine</b><small>Gegen Bots, ohne Server</small>
+          </button>
+          <button type="button" class="wahl-karte" data-art="online" aria-pressed="false">
+            <span class="karten-symbol">🌐</span><b>Online</b><small>Mit anderen im Connector</small>
+          </button>
+        </div>
+        <p class="art-hinweis" id="artHinweis">Offline spielbar – kein Connector, kein Server.</p>
+      </fieldset>
+
+      <fieldset class="abschnitt nur-solo">
         <legend>Spielmodus</legend>
         <div class="modi">
           <button type="button" class="wahl-karte aktiv" data-modus="tempo" aria-pressed="true">
@@ -67,15 +80,15 @@
         </div>
       </fieldset>
 
-      <fieldset class="abschnitt">
+      <fieldset class="abschnitt nur-solo">
         <legend>Besetzung</legend>
         <div class="felder">
           <div class="feld">
             <label for="botenWahl">Computergegner</label>
             <select id="botenWahl">
               <option value="0">Nur ich</option>
-              <option value="1">1 Computer</option>
-              <option value="2" selected>2 Computer</option>
+              <option value="1" selected>1 Computer</option>
+              <option value="2">2 Computer</option>
               <option value="3">3 Computer</option>
             </select>
           </div>
@@ -103,6 +116,11 @@
           </div>
         </div>
       </fieldset>
+
+      <div class="online-panel" id="onlinePanel" hidden>
+        <b>Online-Show</b>
+        <p id="onlineStatus">Noch keine Show im Raum. Eröffne sie im Connector – oder spiele alleine.</p>
+      </div>
 
       <div class="start-unten">
         <button type="button" class="start-knopf" id="startKnopf">Show starten</button>

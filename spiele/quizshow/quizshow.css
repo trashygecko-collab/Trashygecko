@@ -429,3 +429,26 @@ html[data-stil="buben"] .blatt{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14
   .spieler .sp{padding:3px 7px;font-size:10px}
 }
 @media (prefers-reduced-motion:reduce){.start-knopf,.antwort,.host.frisch{animation:none;transition:none}}
+
+/* Spielart: Solo ist immer da, Online nur mit Connector. */
+.arten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.arten .wahl-karte{min-height:72px}
+.wahl-karte:disabled{opacity:.42;cursor:not-allowed}
+.wahl-karte:disabled:hover{transform:none}
+.art-hinweis{margin:8px 0 0;font-size:12px;line-height:1.4;color:var(--muted)}
+.online-panel{margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.online-panel b{display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.online-panel p{margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--ink)}
+@media (max-width:420px){.arten{grid-template-columns:1fr}.arten .wahl-karte{min-height:60px}}
+
+/* Auf kleinen Geräten hat die Startseite viel Inhalt: Bühnenbild und große
+   Titelzeile würden den Startknopf unter die Kante schieben. */
+@media (max-width:620px){
+  .start{gap:8px;padding-top:10px}
+  .hero .buehnenbild{display:none}
+  .hero h1{font-size:clamp(38px,11vw,58px)}
+  .hero .claim{display:none}
+  .hero .live-zeile{display:none}
+  .konfig{padding:12px}
+  .konfig .abschnitt{margin-top:6px}
+}

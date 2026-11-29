@@ -67,8 +67,9 @@
   const Z = {
     laeuft: false, pausiert: false, tick: 0, startbildschirm: true,
     level: 1, punkte: 0, extras: [], richtung: { x: 0, y: 0 },
-    modus: "tempo", stufe: "mittel", boten: 2, kategorie: "", runden: 5,
+    modus: "tempo", stufe: "mittel", boten: 1, kategorie: "", runden: 5,
     stil: "normal", stilExtern: false, online: false, onlineGame: null,
+    art: "solo", onlineKontext: false, lokalSolo: false,
     onlineIch: "", status: "start", frage: null, loesung: null,
     spieler: [], runde: 0, runden: 5, vorrat: [], frageStart: 0,
     restMs: 0, restBis: 0, pauseRest: 0, antwortGesendet: false,
@@ -156,11 +157,34 @@
       b.classList.toggle("aktiv", an);
       b.setAttribute("aria-pressed", an ? "true" : "false");
     });
-    elStilBlock.hidden = Z.stilExtern || Z.online;
-    $("stufeWahl").disabled = Z.boten === 0;
-    elStartHinweis.textContent = Z.boten === 0
-      ? "Solo · " + (Z.kategorie ? KATS[Z.kategorie] : "alle Kategorien") + " · " + Z.runden + " Fragen · " + STUFEN_TEXT[Z.stufe] + "."
-      : Z.boten + " Computer · " + STUFEN_TEXT[Z.stufe] + " · " + (Z.kategorie ? KATS[Z.kategorie] : "alle Kategorien") + " · " + Z.runden + " Fragen.";
+    const onlineArt = Z.art === "online";
+    document.querySelectorAll("[data-art]").forEach(b => {
+      const an = b.dataset.art === Z.art;
+      b.classList.toggle("aktiv", an);
+      b.setAttribute("aria-pressed", an ? "true" : "false");
+    });
+    const onlineKnopf = document.querySelector('[data-art="online"]');
+    const darfOnline = Z.onlineKontext || Z.online;
+    onlineKnopf.disabled = !darfOnline;
+    onlineKnopf.title = darfOnline ? "" : "Online läuft über den Connector.";
+    document.querySelectorAll(".nur-solo").forEach(el => { el.hidden = onlineArt; });
+    $("onlinePanel").hidden = !onlineArt;
+    $("startKnopf").textContent = onlineArt ? "Mitspielen" : "Show starten";
+    $("artHinweis").textContent = onlineArt
+      ? "Raum und Spielstand hält der Connector – hier kommt nur die Bühne an."
+      : "Offline spielbar – kein Connector, kein Server.";
+    elStilBlock.hidden = onlineArt;
+    $("stufeWahl").disabled = !onlineArt && Z.boten === 0;
+    if (onlineArt) {
+      $("onlineStatus").textContent = Z.onlineGame
+        ? "Im Raum läuft eine Show. Beitreten oder im Connector bereit melden."
+        : "Noch keine Show im Raum. Eröffne sie im Connector – oder spiele alleine.";
+      elStartHinweis.textContent = "Online: Raum und Mitspieler verwaltet der Connector.";
+    } else {
+      elStartHinweis.textContent = Z.boten === 0
+        ? "Solo · " + (Z.kategorie ? KATS[Z.kategorie] : "alle Kategorien") + " · " + Z.runden + " Fragen · " + STUFEN_TEXT[Z.stufe] + "."
+        : Z.boten + " Computer · " + STUFEN_TEXT[Z.stufe] + " · " + (Z.kategorie ? KATS[Z.kategorie] : "alle Kategorien") + " · " + Z.runden + " Fragen.";
+    }
   }
 
   function zeichneStart() {
@@ -259,6 +283,7 @@
 
     // Nur Stil: Der Connector richtet die Welt ein, ohne eine Partie zu starten.
     if (k.nurStil) {
+      if (Z.lokalSolo) return { ok: true, ignoriert: true };
       setzeStil(k.stil, false);
       Z.stilExtern = true;
       zeichneStart();
@@ -268,23 +293,25 @@
     if (Z.laeuft && !k.online) return { ok: false, fehler: "spiel-laeuft" };
 
     if (k.online) {
+      Z.onlineKontext = true;
+      Z.onlineIch = String(k.online.ich || k.online.id || "");
+      // Ein laufendes Solo-Spiel bleibt unberührt; der Connector darf es nicht
+      // übernehmen, solange der Spieler nicht selbst auf Online wechselt.
+      if (Z.lokalSolo) return { ok: true, ignoriert: true };
       if (Z.online && Z.laeuft) return { ok: false, fehler: "spiel-laeuft" };
       stoppeAlles();
       Z.online = true;
       Z.stilExtern = true;
-      Z.startbildschirm = false;
-      Z.laeuft = true;
+      Z.startbildschirm = true;
+      Z.laeuft = false;
       Z.pausiert = false;
       Z.status = "warten";
       Z.onlineGame = null;
-      Z.onlineIch = String(k.online.ich || k.online.id || "");
       Z.antwortGesendet = false;
       if (k.stil) setzeStil(k.stil, false);
-      elStart.hidden = true;
-      elSpiel.hidden = false;
-      $("pauseKnopf").hidden = true;
-      zeichneSpiel();
-      return { ok: true, online: true, stil: Z.stil };
+      Z.art = "online";
+      zeigeStartSeite();
+      return { ok: true, online: true, stil: Z.stil, warten: true };
     }
 
     if (Z.laeuft) return { ok: false, fehler: "spiel-laeuft" };
@@ -297,8 +324,12 @@
     if (!frageWaehlen()) {
       return { ok: false, fehler: "keine-fragen", hinweis: "Für diese Auswahl sind keine spielbaren Fragen vorhanden." };
     }
+    // Im Connector gestartetes Solo bleibt lokal: keine Ereignisse an den
+    // Server, keine Übernahme durch den eintreffenden Online-Stand.
+    Z.lokalSolo = Z.lokalSolo || Z.online;
     Z.online = false;
     Z.onlineGame = null;
+    Z.art = "solo";
     Z.startbildschirm = false;
     Z.laeuft = true;
     Z.pausiert = false;
@@ -554,29 +585,47 @@
 
   /* --------------------------------------------------------------- Online */
   function sende(name, detail) {
+    if (Z.lokalSolo) return;
     try {
       window.dispatchEvent(new CustomEvent("scherzshow:" + name, { detail: detail || {} }));
     } catch (e) {}
   }
   function uebernimmStand(daten) {
+    // Ein lokales Solo-Spiel gehört dem Spieler, nicht dem Raum.
+    if (Z.lokalSolo) return;
     const g = daten && (daten.game !== undefined ? daten.game : daten);
     Z.onlineGame = g || null;
+    if (!g) {
+      // Noch keine Show: Die Startseite bleibt stehen, statt auf Mitspieler zu
+      // warten. Solo ist von hier aus jederzeit startbar.
+      Z.online = true;
+      Z.startbildschirm = true;
+      Z.laeuft = false;
+      Z.status = "warten";
+      Z.spieler = [];
+      Z.frage = null;
+      Z.loesung = null;
+      Z.restMs = 0; Z.restBis = 0;
+      stoppeAlles();
+      elStart.hidden = false;
+      elSpiel.hidden = true;
+      elPause.hidden = true;
+      $("pauseKnopf").hidden = true;
+      if (Z.art !== "solo") Z.art = "online";
+      zeichneStart();
+      return;
+    }
+    // Wer gerade Solo einstellt, wird nicht von einer laufenden Online-Show
+    // überrumpelt; der Wechsel passiert nur über die Spielart-Wahl.
+    if (Z.art === "solo") {
+      zeichneStart();
+      return;
+    }
     Z.startbildschirm = false;
     elStart.hidden = true;
     elSpiel.hidden = false;
     elPause.hidden = true;
     $("pauseKnopf").hidden = true;
-    if (!g) {
-      Z.status = "warten";
-      Z.laeuft = false;
-      Z.spieler = [];
-      Z.frage = null;
-      Z.loesung = null;
-      Z.restMs = 0; Z.restBis = 0;
-      hostSage("Warte auf die Bühne …");
-      zeichneSpiel();
-      return;
-    }
     Z.status = g.status || "warten";
     Z.laeuft = Z.status !== "warten";
     Z.modus = g.modus || Z.modus;
@@ -914,8 +963,29 @@
     });
     document.querySelectorAll("[data-stil-wahl]").forEach(b => {
       b.addEventListener("click", () => {
-        if (Z.stilExtern) return;
+        if (Z.art === "online") return;
         setzeStil(b.dataset.stilWahl, true);
+        zeichneStart();
+      });
+    });
+    document.querySelectorAll("[data-art]").forEach(b => {
+      b.addEventListener("click", () => {
+        const art = b.dataset.art;
+        if (art === "online" && !(Z.onlineKontext || Z.online)) return;
+        Z.art = art;
+        if (art === "online") {
+          Z.lokalSolo = false;
+          Z.online = true;
+          Z.startbildschirm = true;
+          Z.status = "warten";
+          elStart.hidden = false;
+          elSpiel.hidden = true;
+          if (Z.onlineGame) uebernimmStand(Z.onlineGame);
+        } else {
+          // Im Connector unterdrückt Solo alle Online-Ereignisse, bis der
+          // Spieler wieder ausdrücklich Online wählt.
+          Z.lokalSolo = Z.onlineKontext || Z.online;
+        }
         zeichneStart();
       });
     });
@@ -924,6 +994,11 @@
     $("kategorieWahl").addEventListener("change", () => { Z.kategorie = $("kategorieWahl").value; setzeStartWerte(); });
     $("rundenWahl").addEventListener("change", () => { Z.runden = Number($("rundenWahl").value) || 5; setzeStartWerte(); });
     $("startKnopf").addEventListener("click", () => {
+      if (Z.art === "online") {
+        sende("beitreten");
+        elStartHinweis.textContent = "Beitritt gesendet – bereit melden und Start im Connector.";
+        return;
+      }
       const r = start();
       if (!r.ok) elStartHinweis.textContent = r.hinweis || "Die Show konnte nicht starten.";
     });
@@ -972,7 +1047,8 @@
     return kopie({
       laeuft: Z.laeuft, pausiert: Z.pausiert, tick: Z.tick,
       richtung: Z.richtung, level: 1, punkte: Z.punkte, extras: [],
-      startbildschirm: Z.startbildschirm, modus: Z.modus, modusName: MODUS_TEXT[Z.modus],
+      startbildschirm: Z.startbildschirm, art: Z.art, lokalSolo: Z.lokalSolo,
+      modus: Z.modus, modusName: MODUS_TEXT[Z.modus],
       stufe: Z.stufe, boten: Z.boten, kategorie: Z.kategorie, runden: Z.runden,
       runde: Z.runde, stil: Z.stil, stilWahl: !Z.stilExtern && !Z.online,
       status: Z.status, frage: Z.frage, loesung: Z.loesung, spieler: Z.spieler,
@@ -986,8 +1062,9 @@
       stufe: Z.stufe, boten: Z.boten, botenWahl: [0, 1, 2, 3],
       runden: Z.runden, rundenWahl: [5, 10, 15], kategorie: Z.kategorie,
       kategorien: KATALOG.kategorien.map(k => ({ id: k.id, name: k.name })),
-      stile: STILE.slice(), stil: Z.stil, stilWahl: !Z.stilExtern && !Z.online,
-      online: Z.online
+      stile: STILE.slice(), stil: Z.stil, stilWahl: Z.art !== "online",
+      arten: ["solo", "online"], art: Z.art,
+      online: Z.online, onlineKontext: Z.onlineKontext
     });
   }
   function wannBereit() { return bereit ? Promise.resolve({ ok: true, version: "2.0.0" }) : readyPromise; }
