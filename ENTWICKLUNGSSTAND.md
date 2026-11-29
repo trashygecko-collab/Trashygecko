@@ -6365,3 +6365,18 @@ beiden Connector-Fassungen und den beiden Go-Dateien.
 
 **Nächstes noch offenes Spiel:** Halma (keine Schnittstelle 2.0). Mahjong
 bleibt ausdrücklich unangetastet.
+
+## 29.11.2026 – Solitär: Spider deckend, Klondike-Folgen
+
+Spider: Kartenflächen und Rückseiten liegen in allen drei Stilen auf einer
+deckenden Grundfarbe; Opacity und Filter der Karten sowie ihrer Dekorationen
+sind ausgeschlossen. Geprüft: 55 Karten je Stil, 0 transparente Flächen,
+Desktop 1280×900 und Handy 390×844.
+
+Klondike: Beim Ziehen wird die gültige Folge unter der gegriffenen Karte als
+gestapelter Geist angehoben und als Ganzes abgelegt. Geprüft mit kontrollierten
+Ständen: Einzelkarte, 2-, 3- und 4-Karten-Folge, Klick, Maus, Touch, Undo,
+verdeckte Karte darunter, ungültige Folge und ungültiges Ziel; keine
+Konsolenfehler.
+
+Sicherung: `sicherung/solitaer-2026-11-29/`.

@@ -819,6 +819,19 @@ html[data-stil] body .bahn .karte.gewaehlt{
   html[data-stil] body .bahn .karte.gewaehlt{transition:none}
 }
 
+/* --- Spider: Kartenflächen und Rückseiten fest deckend ---------------
+   Die Fläche wird unabhängig vom Stil über eine deckende Grundfarbe
+   gehalten. Die Verläufe und Muster liegen darüber; transparente
+   Dekorationen können so keine Tischfläche durchscheinen lassen. */
+.spider .karte{opacity:1!important;filter:none!important;
+  mix-blend-mode:normal!important;isolation:isolate;
+  background-color:var(--karte-1)!important;background-blend-mode:normal!important;
+  background-clip:border-box!important}
+.spider .karte.hinten{background-color:var(--ruecken-2)!important}
+.spider .karte .ecke i,.spider .karte .pip,.spider .karte .bild,
+.spider .karte.hinten::before,.spider .karte.hinten::after{
+  opacity:1!important;filter:none!important}
+
 </style>
 </head>
 <body>

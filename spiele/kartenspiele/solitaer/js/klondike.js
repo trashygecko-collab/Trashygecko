@@ -192,6 +192,24 @@
       }
     },
 
+    /* Beim Ziehen wird die ganze gültige Folge unter der gegriffenen Karte
+       angehoben – nicht nur die eine Karte. Die Shell baut daraus den
+       gestapelten Geist; Einzelkarten bleiben beim bisherigen Verhalten. */
+    ziehfolge: function (was) {
+      if (!z || !was || was.art !== "t") return null;
+      var karten = quelle(was);
+      if (!karten || karten.length < 2) return null;
+      var feld = document.querySelector('.spalte[data-zone="t:' + was.i + '"]');
+      if (!feld) return null;
+      var elemente = [];
+      karten.forEach(function (k) {
+        var el = feld.querySelector('.karte[data-id="' + k.id + '"]');
+        if (el) elemente.push(el);
+      });
+      if (elemente.length !== karten.length) return null;
+      return { was: was, elemente: elemente };
+    },
+
     /* Welche Zonen passen zur Auswahl? (auch für die Markierung) */
     zieleFuer: function (was) {
       var karten = quelle(was);

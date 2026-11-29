@@ -556,6 +556,76 @@
   /* Ziehen: Karte greifen, Geist folgt dem Finger, beim Loslassen entscheidet
      die Zone darunter. Ohne Bewegung bleibt es ein Tippen. */
   var zug = null;
+
+  function ziehfolge(karte) {
+    if (!Shell.spiel || typeof Shell.spiel.ziehfolge !== "function") return null;
+    var folge = Shell.spiel.ziehfolge(wasVon(karte));
+    return folge && folge.elemente && folge.elemente.length ? folge : null;
+  }
+
+  /* Der Geist liegt am body, außerhalb des .bahn. Deshalb werden Farbe,
+     Hintergrund und Deckkraft jeder Karte einzeln übernommen. Bei einer
+     Folge werden alle Karten mit ihren Abständen gestapelt, nicht nur die
+     gegriffene Karte. */
+  function geistBauen(z) {
+    if (!z.karten || !z.karten.length) {
+      /* Einzelkarte: unverändertes Verhalten für alle anderen Modi. */
+      var r = z.karte.getBoundingClientRect();
+      var g = z.karte.cloneNode(true);
+      g.className += " geist";
+      var cs = getComputedStyle(z.karte);
+      g.style.backgroundColor = cs.backgroundColor;
+      g.style.backgroundImage = cs.backgroundImage;
+      g.style.borderColor = cs.borderColor;
+      g.style.color = cs.color;
+      g.style.opacity = "1";
+      g.style.filter = "none";
+      g.style.width = r.width + "px";
+      g.style.height = r.height + "px";
+      g.style.left = r.left + "px";
+      g.style.top = r.top + "px";
+      document.body.appendChild(g);
+      return g;
+    }
+    var karten = z.karten;
+    var basis = z.karte.getBoundingClientRect();
+    var box = document.createElement("div");
+    box.className = "geist";
+    box.style.left = basis.left + "px";
+    box.style.top = basis.top + "px";
+    box.style.width = basis.width + "px";
+
+    var unten = basis.bottom;
+    karten.forEach(function (karte) {
+      var r = karte.getBoundingClientRect();
+      unten = Math.max(unten, r.bottom);
+      var g = karte.cloneNode(true);
+      g.classList.remove("gewaehlt");
+      g.classList.add("geist-karte");
+      var cs = getComputedStyle(karte);
+      g.style.backgroundColor = cs.backgroundColor;
+      g.style.backgroundImage = cs.backgroundImage;
+      g.style.borderColor = cs.borderColor;
+      g.style.color = cs.color;
+      g.style.opacity = "1";
+      g.style.filter = "none";
+      g.style.position = "absolute";
+      g.style.left = "0";
+      g.style.right = "auto";
+      g.style.bottom = "auto";
+      g.style.top = (r.top - basis.top) + "px";
+      g.style.width = r.width + "px";
+      g.style.height = r.height + "px";
+      g.style.margin = "0";
+      g.style.pointerEvents = "none";
+      box.appendChild(g);
+    });
+
+    box.style.height = (unten - basis.top) + "px";
+    document.body.appendChild(box);
+    return box;
+  }
+
   function ziehenStart(ev) {
     if (!Shell.spiel || Shell.pausiert || (ev.button !== undefined && ev.button > 0)) return;
     var karte = ev.target.closest("[data-art]");
@@ -570,8 +640,13 @@
         Shell.spiel.zieleFuer && Shell.spiel.zieleFuer(aus).indexOf(zielZone) >= 0) {
       return;
     }
+    var folge = ziehfolge(karte);
+    var r = karte.getBoundingClientRect();
     zug = {
-      startX: ev.clientX, startY: ev.clientY, karte: karte, was: wasVon(karte),
+      startX: ev.clientX, startY: ev.clientY, karte: karte,
+      was: folge ? folge.was : wasVon(karte),
+      karten: folge ? folge.elemente : null,
+      griffX: ev.clientX - r.left, griffY: ev.clientY - r.top,
       /* Am Finger zittert ein Tippen leicht; erst ab 12 px wird gezogen. */
       schwelle: ev.pointerType === "touch" ? 12 : 6,
       aktiv: false, geist: null, letzte: null
@@ -582,30 +657,17 @@
     var dx = ev.clientX - zug.startX, dy = ev.clientY - zug.startY;
     if (!zug.aktiv && Math.hypot(dx, dy) > zug.schwelle) {
       zug.aktiv = true;
-      var r = zug.karte.getBoundingClientRect();
-      var g = zug.karte.cloneNode(true);
-      g.className += " geist";
-      /* Der Klon hängt am body, nicht mehr im .bahn. Dort greifen die
-         deckenden Flächen- und Stilregeln nicht – ohne diese Übernahme wäre
-         die gezogene Karte durchsichtig. */
-      var cs = getComputedStyle(zug.karte);
-      g.style.backgroundColor = cs.backgroundColor;
-      g.style.backgroundImage = cs.backgroundImage;
-      g.style.borderColor = cs.borderColor;
-      g.style.color = cs.color;
-      g.style.opacity = "1";
-      g.style.filter = "none";
-      g.style.width = r.width + "px";
-      g.style.height = r.height + "px";
-      g.style.left = r.left + "px";
-      g.style.top = r.top + "px";
-      document.body.appendChild(g);
-      zug.geist = g;
+      zug.geist = geistBauen(zug);
       document.body.classList.add("zieht");
     }
     if (!zug.aktiv) return;
-    zug.geist.style.left = (zug.startX + dx - zug.geist.offsetWidth / 2) + "px";
-    zug.geist.style.top = (zug.startY + dy - 18) + "px";
+    if (zug.karten) {
+      zug.geist.style.left = (ev.clientX - zug.griffX) + "px";
+      zug.geist.style.top = (ev.clientY - zug.griffY) + "px";
+    } else {
+      zug.geist.style.left = (zug.startX + dx - zug.geist.offsetWidth / 2) + "px";
+      zug.geist.style.top = (zug.startY + dy - 18) + "px";
+    }
     var ziel = document.elementFromPoint(ev.clientX, ev.clientY);
     if (zug.letzte) zug.letzte.classList.remove("ueber");
     var z = ziel && ziel.closest ? ziel.closest("[data-zone]") : null;
