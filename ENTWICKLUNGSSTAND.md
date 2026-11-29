@@ -5,6 +5,42 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 29.11.2026 · Arschloch auf Schnittstelle 2.0
+
+**Neu:** `spiele/kartenspiele/arschloch/arschloch.html` ist mit eigener
+`arschloch.css` und `arschloch.js` auf die Schnittstelle 2.0 umgestellt
+(`window.Arschloch`, `version: "2.0.0"`). Der Startbildschirm bietet
+„Gegen Computer“ (zwei Bots, drei Stufen) und „Am Gerät“ (3–9 Menschen),
+dazu die drei Stile `normal`, `maedchen`, `buben`. Die Regeln, der
+Kartentausch und die Bots liegen im Spiel; Online bleibt `/api/arschloch`
+die Regelquelle. Der Rahmen ruft selbst kein `/api/` auf, bekommt den Stand
+über `aktion("stand")` und meldet Absichten als
+`arschloch:spielen|passen|next|create|beitreten|bereit|start`.
+
+**Lokal gemessen (Chromium):** API-Vertrag und Fehlerfälle, eingefrorenes
+API-Objekt, `whenReady`, Direktstart, Bots auf Leicht/Mittel/Schwer,
+3 und 9 Menschen (52/104 Karten), eine vollständige Runde mit Rangliste,
+Runde 2 mit Kartentausch, Pause/Resume/Stop, drei Stile und 320/390/1280 px
+ohne horizontalen Überlauf. Genau ein `arschloch:ende`; Pause und Weiter
+feuern nur bei echter Zustandsänderung.
+
+**Online gemessen (drei echte Browser-Kontexte):** Eröffnen, zwei Beitritte,
+Bereit, Start, drei Kartenzüge über die Rahmen-Ereignisse; der Stand kam bei
+allen Clients an. Pause eines Clients über einen Zug eines anderen blieb
+lokal (`pausiert` blieb, `tick` stieg weiter); Reload/Reconnect zeigte die
+Kartenhand erneut. Eine volle Runde bis zur Rangliste und Runde 2 liefen mit
+drei Clients; **0 `/api/`-Aufrufe im Spielrahmen**. Der für die
+Veröffentlichung bestimmte Connector wurde zusätzlich aus dem
+HEAD-Stand nur um die Arschloch-Brücke gebaut und mit drei Clients bis
+Beitritt/Start/drei Zügen geprüft.
+
+**Prüfungen/Grenzen:** `node --check` für `arschloch.js` und beide
+Connector-Skriptblöcke 0 Fehler; HTML ohne doppelte IDs oder fehlende
+Referenzen. Nicht getestet: realer Netzwerkabbruch (nur lokaler Connector),
+Online-Runden mit 4–9 Menschen, die vollständige zweite Online-Runde und
+eine visuelle Abnahme per Screenshot. Keine Änderung an `arschloch.go` oder
+`bot_arschloch.go`.
+
 ## 28.11.2026 · Online-Prüfung Risiko, UNO, Skyjo: drei Einzelursachen
 
 **Risiko:** Ein verspäteter Abgleich konnte einen bestätigten Zug auf den alten

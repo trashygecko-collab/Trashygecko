@@ -4149,32 +4149,166 @@ async function refreshSchwimmen(players){
  }
 }
 
-// Arschloch: bis zu neun Spieler, Karten ablegen und Plätze sammeln.
-async function refreshArschloch(players){
+/* --- Arschloch im Raum ----------------------------------------------------
+   Der Connector hält Raum, Kennung und den Serverstand; Regeln, Karten,
+   Startbildschirm und Bots gehören dem Spiel. Der Stand kommt mit
+   aktion("stand") hinein, Absichten gehen als arschloch:* hinaus. Das Spiel
+   ruft selbst kein /api/ auf und liest keine Kennung aus der Adresse. */
+const ARSCHLOCH_TAKT=1000;
+let arschlochTakt=0, arschlochLaeuft=false;
+const arschlochGehoert=new WeakSet();
+
+function arschlochSpiel(){
+ const treffer=apiImRahmen();
+ if(!treffer||treffer.name!=="Arschloch")return null;
+ return treffer;
+}
+
+function arschlochZuhören(spiel){
+ if(!spiel||arschlochGehoert.has(spiel.fenster.document))return;
+ arschlochGehoert.add(spiel.fenster.document);
+ spiel.fenster.addEventListener("arschloch:spielen",ev=>{
+  const d=ev&&ev.detail?ev.detail:{};
+  const karten=Array.isArray(d.karten)
+   ?d.karten.map(Number).filter(Number.isInteger):[];
+  arschlochAktion("play",{cards:karten},"Verbindung unterbrochen – die Karten wurden nicht gesendet.");
+ });
+ spiel.fenster.addEventListener("arschloch:passen",()=>{
+  arschlochAktion("pass",{},"Verbindung unterbrochen – das Passen wurde nicht gesendet.");
+ });
+ spiel.fenster.addEventListener("arschloch:next",()=>{
+  arschlochAktion("next",{},"Verbindung unterbrochen – die nächste Runde wurde nicht angefragt.");
+ });
+ spiel.fenster.addEventListener("arschloch:create",()=>{
+  arschlochAktion("create",{},"Verbindung unterbrochen – die Runde wurde nicht eröffnet.");
+ });
+ spiel.fenster.addEventListener("arschloch:beitreten",()=>{
+  arschlochAktion("join",{},"Verbindung unterbrochen – der Beitritt wurde nicht gesendet.");
+ });
+ spiel.fenster.addEventListener("arschloch:bereit",()=>{
+  arschlochAktion("ready",{},"Verbindung unterbrochen – die Bereitschaft wurde nicht gesendet.");
+ });
+ spiel.fenster.addEventListener("arschloch:start",()=>{
+  arschlochAktion("start",{},"Verbindung unterbrochen – der Start wurde nicht gesendet.");
+ });
+}
+
+async function arschlochAktion(aktion,daten,fehlertext){
+ if(arschlochLaeuft||!activeRoom||!sessionID)return;
+ arschlochLaeuft=true;
+ let text="";
+ try{
+  const r=await fetch("/api/arschloch?room="+encodeURIComponent(activeRoom)+"&action="+encodeURIComponent(aktion),{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
+  });
+  if(!r.ok)text=(await r.text()).trim();
+ }catch(e){
+  text=fehlertext||"Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
+ }
+ try{ await refreshArschloch(null,text); }
+ catch(e){ arschlochSpielstand(currentArschlochGame,text); }
+ arschlochLaeuft=false;
+}
+
+function arschlochSpielstand(game,hinweis){
+ const spiel=arschlochSpiel();
+ if(!spiel||!activeRoom||!sessionID)return false;
+ arschlochZuhören(spiel);
+ if(!game)return arschlochWarten(hinweis);
+ const seats=Array.isArray(game.seats)?game.seats:[];
+ const ich=seats.find(p=>p.id===sessionID);
+ if(!ich)return false;
+ try{
+  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:ich.name||"",marke:game.id||""}});
+ }catch(e){}
+ try{
+  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
+ }catch(e){ return false; }
+ return true;
+}
+
+function arschlochWarten(hinweis){
+ const spiel=arschlochSpiel();
+ if(!spiel)return false;
+ arschlochZuhören(spiel);
+ try{
+  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}});
+  // Ein alter Stand darf die Lobby nicht überdecken, wenn der Server keine
+  // Partie mehr kennt (z. B. nach einem Serverneustart).
+  spiel.api.aktion("stand",{spiel:null,hinweis:typeof hinweis==="string"?hinweis:""});
+ }catch(e){ return false; }
+ return true;
+}
+
+function arschlochRahmenOffen(){
+ const rahmen=document.getElementById("spielRahmen");
+ return !!rahmen&&/arschloch\/arschloch\.html/.test(rahmen.getAttribute("src")||"");
+}
+
+function arschlochBrueckeAn(){
+ if(!activeRoom||!sessionID||!arschlochRahmenOffen())return false;
+ const spiel=arschlochSpiel();
+ if(!spiel)return false;
+ arschlochZuhören(spiel);
+ arschlochTaktStarten();
+ refreshArschloch().catch(()=>{});
+ return true;
+}
+
+function arschlochTaktStarten(){
+ if(arschlochTakt)return;
+ arschlochTakt=window.setInterval(()=>{
+  if(document.hidden||!framePartie||framePartie.gameId!=="arschloch"||arschlochLaeuft)return;
+  const spiel=arschlochSpiel();
+  if(!spiel)return;
+  arschlochZuhören(spiel);
+  refreshArschloch().catch(()=>{});
+ },ARSCHLOCH_TAKT);
+}
+
+function arschlochTaktStoppen(){
+ if(!arschlochTakt)return;
+ clearInterval(arschlochTakt);
+ arschlochTakt=0;
+}
+
+async function refreshArschloch(players,hinweis){
  let game=null;
  try{
-  const response=await fetch("/api/arschloch?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
+  const response=await fetch("/api/arschloch?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
   if(!response.ok)throw Error();
   game=(await response.json()).game;
  }catch(e){
+  if(framePartie&&framePartie.gameId==="arschloch")arschlochSpielstand(currentArschlochGame,hinweis||"");
   return;
  }
  currentArschlochGame=game;
- if(!game)return;
+ if(framePartie&&framePartie.gameId==="arschloch"){
+  if(game)arschlochSpielstand(game,hinweis||"");
+  else arschlochWarten(hinweis||"");
+ }
+ if(!game){
+  if(framePartie&&framePartie.gameId==="arschloch")return;
+  tttStatus("Arschloch: noch keine Runde im Raum.","arschloch");
+  addStatusButton("Runde eröffnen",async()=>{
+   if(await gameApiAction("arschloch","create"))openGame(gamePath("arschloch"));
+  });
+  return;
+ }
 
- const names=game.seats.map(p=>p.name).join(", ");
+ const seats=Array.isArray(game.seats)?game.seats:[];
+ const names=seats.map(p=>p.name).join(", ");
  if(!names)return;
- const me=game.seats.some(p=>p.id===sessionID);
+ const me=seats.some(p=>p.id===sessionID);
 
  if(game.status==="invited"){
-  tttStatus("Arschloch: "+names+" – "+game.seats.length+" von 9 Plätzen belegt.");
+  tttStatus("Arschloch: "+names+" – "+seats.length+" von 9 Plätzen belegt.");
   if(me){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("arschloch")));
+   addStatusButton("Spiel öffnen",()=>openGame(gamePath("arschloch")));
   }else{
-   addStatusButton("Mitspielen", async()=>{
-    if(await gameApiAction("arschloch", "join")){
-     openGame(gamePath("arschloch"));
-    }
+   addStatusButton("Mitspielen",async()=>{
+    if(await gameApiAction("arschloch","join"))openGame(gamePath("arschloch"));
    });
   }
   return;
@@ -4182,17 +4316,13 @@ async function refreshArschloch(players){
 
  if(game.phase==="between"){
   tttStatus("Arschloch – Runde "+game.round+" beendet, die Platzierungen liegen am Tisch.");
-  if(me){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("arschloch")));
-  }
+  if(me)addStatusButton("Spiel öffnen",()=>openGame(gamePath("arschloch")));
   return;
  }
 
- const dran=game.seats[game.current];
- tttStatus("Arschloch läuft – Runde "+game.round+", "+(dran?dran.name:"jemand")+" ist am Zug.", "arschloch");
- if(me){
-  addStatusButton("Spiel öffnen", ()=>openGame(gamePath("arschloch")));
- }
+ const dran=seats[game.current];
+ tttStatus("Arschloch läuft – Runde "+game.round+", "+(dran?dran.name:"jemand")+" ist am Zug.","arschloch");
+ if(me)addStatusButton("Spiel öffnen",()=>openGame(gamePath("arschloch")));
 }
 
 // 1×1-Rennen: alle lösen dieselben acht Aufgaben, wer mehr richtig hat
@@ -7188,6 +7318,7 @@ function spielOeffnen(name,url,info){
  schiffeTaktStarten();
  chicagoTaktStarten();
  quizshowTaktStarten();
+ arschlochTaktStarten();
  labTaktStarten();   // Labyrinth: Stand und Zugreihenfolge laufen ueber den Connector
  soloAuswahl(false);   // Handy: Liste zuklappen, auch beim Wechsel des Spiels
  // Am Handy meldet sich die zentrale Bedienung an: Knopf, Zähler und
@@ -7207,7 +7338,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Arschloch"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
@@ -8798,6 +8929,7 @@ function rahmenLeeren(){
  doodleTaktStoppen();
  doodleSitzVersucht=false;
  quizshowTaktStoppen();
+ arschlochTaktStoppen();
  document.body.classList.remove("spiel-offen");
  if(window.TGMobil)TGMobil.spielZu();
  const rahmen=document.getElementById("spielRahmen");
@@ -8869,7 +9001,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn(); });
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });
