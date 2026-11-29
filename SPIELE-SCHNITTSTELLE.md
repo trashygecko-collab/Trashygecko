@@ -1239,5 +1239,74 @@ Stifte richtige Farben an falscher Stelle.
 - **Dateien:** `spiele/brettspiele/mastermind/mastermind.html`,
   `spiele/connector/connector.html` und `spiele/connector-online/connector.html`.
   Die Go-Dateien (`mastermind.go`, `bot_mastermind.go`) blieben unverändert.
-- **Nächstes noch offenes Spiel:** Memory (bestehende Seite nutzt noch den
-  alten `/api/`-Weg und hat keine Schnittstelle 2.0).
+- **Nächstes noch offenes Spiel:** Backgammon (die bestehende Seite nutzt noch
+  den alten `/api/`-Weg und hat keine Schnittstelle 2.0).
+
+
+## Memory – Startseite, drei Designs, lokale Bots und Schnittstelle 2.0 (29.11.2026)
+
+Die alte Seite (eigener `/api/memory`-Aufruf, Raum und Kennung aus der
+Adresse, keine Startseite) ist ersetzt. Das Spiel behält seine Regeln: ein
+gemeinsames Brett, abwechselnd zwei Karten, ein Treffer bleibt offen und der
+Treffernde ist noch einmal dran; am Ende gewinnt die Mehrheit der Paare.
+
+- **Schnittstelle 2.0:** `window.Memory`, `version:"2.0.0"`, `bereit`,
+  `whenReady()`, `start()`, `einstellungen()`, `zustand()`,
+  `startbildschirm()`/`stop()`, `pause()`, `resume()` und
+  `aktion(name, daten)`. Aktionen: `flip {feld}`, `start`, `pause`, `weiter`,
+  `neu`, `stand {spiel,mark,gegner,marke,hinweis}`. Ereignisse:
+  `memory:bereit`, `:flip {feld}`, `:neu`, `:ende
+  {grund,sieger,punkte,zuege,brett,stufe,zeit,modus}`, `:pausiert`, `:weiter`.
+  Das Spiel ruft kein `/api/` auf und liest weder Raum noch Kennung aus der
+  Adresse.
+- **Startseite:** Gegen den Bot (Leicht/Normal/Schwer), zwei Personen am Gerät
+  und Online über den Connector. Brett 4 × 3 (6 Paare), 4 × 4 (8 Paare) oder
+  4 × 5 (10 Paare). Designwahl vor dem Start, großer Startknopf, keine
+  zusätzlichen Erklärboxen.
+- **Bots:** Die lokale KI merkt sich aufgedeckte Karten und findet bekannte
+  Paare. Leicht behält nur 3 Karten und irrt zu 35 %, Normal 8 Karten und 8 %,
+  Schwer 99 Karten und 0 %. Gemessen mit derselben zufälligen menschlichen
+  Eröffnung, je drei Partien auf 4 × 4: Leicht fand der Bot im Mittel 5,3
+  Paare (Mensch 2,7), eine Partie endete 4:4; Normal 7,0 (Mensch 1,0); Schwer
+  8,0 (Mensch 0,0). Durchschnittliche Zugzahl 31,7 / 17,0 / 13,7.
+- **Drei Designs, nicht nur Farben:** Normal ist grün-goldenes Kasino mit
+  Goldraute, Papierkarten und Goldrand. Mädchen ist creme-rosa mit
+  Herzkulisse, gepunkteten rosa Kartenrückseiten, weißen Karten und
+  Herzdetails. Buben ist schwarz-rot-metallisch mit Stahlraster, roten
+  Kanten, dunklen Karten und Leuchtzeichen. Jede Ansicht hat eigene Flächen,
+  Karten, Statuszeile und Startseite; Lesbarkeit bleibt vorn.
+- **Connector:** `Memory` steht in `SPIEL_API_NAMEN`; die Brücke
+  (`memBrueckeAn`, Takt 900 ms) schiebt den Serverstand über
+  `aktion("stand")` hinein und hört auf `memory:flip|neu`. `refreshMemory`
+  hält Einladung, laufende Partie und Ergebnis in der Statuszeile. Ein
+  verspäteter leerer Abruf setzt eine laufende Online-Partie nicht zurück.
+  Der Connector hält Raum, Identität, Transport und Wiederverbindung; Brett,
+  Regeln, Bots und Designs liegen im Spiel. `connector.html` ist in beiden
+  Ablagen byte-gleich.
+- **Geprüft (Chromium, statischer Server und echter Go-Connector):**
+  Direktstart, Bot-Partie, lokales Zweierspiel mit Treffer (gleicher Spieler
+  bleibt dran) und Fehlversuch (Wechsel), vollständige Partie bis zum
+  Ergebnisblatt, „Noch eine Runde“ und „Zum Start“, Pause/Weiter auch direkt
+  nach einem Fehlversuch. Alle drei Designs und alle drei Bot-Stufen
+  angesteuert. 390 × 844: Seite genau 844 px hoch, `scrollWidth` 390, Brett
+  345,9 × 456,2 px, Karte 82,7 × 110,3 px. 320 × 568: Startseite 495 px hoch
+  und ohne Scrollen, Brett 210,8 × 276 px. 820 × 1180: Brett 420 × 552 px.
+  1100 × 800: kein Querscrollen. Im Connector-Rahmen bei 390 px: Brett
+  327,8 px breit, Karten 78,2 × 104,3 px (6 Paare), nichts abgeschnitten.
+  Keine Konsolen- oder Seitenfehler.
+- **Online geprüft mit zwei getrennten Browser-Kontexten:** Einladung und
+  Annahme, beide sehen ihr eigenes Brett (`red`/`blue`), abwechselnde Züge,
+  vollständige Partie über 6 Paare (3 : 3, 11 Züge, Unentschieden), beide
+  Ergebnisblätter, „Noch eine Runde“ setzt beide auf 0 Paare/0 Züge und
+  `active`, Wiederverbindung nach Neuladen des blauen Tabs liefert wieder
+  Marke `blue`, Status `active` und den neuen Serverstand. Design aus dem
+  Connector hat Vorrang: Blau bekam Mädchen, Rot Buben, die Designwahl im
+  Spiel war ausgeblendet. Keine Konsolenfehler.
+- **Nicht geprüft:** echtes Touch-Gerät, sehr langsames Netz, mehrere
+  aufeinanderfolgende Online-Runden nach der Wiederverbindung.
+- **Dateien:** `spiele/brettspiele/memory/memory.html`,
+  `spiele/connector/connector.html` und `spiele/connector-online/connector.html`.
+  Die Go-Dateien (`memory.go`, `bot_memory.go`) blieben unverändert.
+- **Veröffentlicht:** Hashes werden nach dem Push ergänzt.
+- **Nächstes noch offenes Spiel:** Backgammon (die bestehende Seite nutzt noch
+  den alten `/api/`-Weg und hat keine Schnittstelle 2.0).
