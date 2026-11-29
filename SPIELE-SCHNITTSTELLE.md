@@ -1233,6 +1233,7 @@ Stifte richtige Farben an falscher Stelle.
   vierten Versuch), „Neue Runde“ setzt beide auf 0 Züge und `active` zurück.
   Wiederverbindung: nach Neuladen des blauen Tabs sind Marke `blue`, Status
   `active` und beide Reihen wieder da. Keine Konsolenfehler.
+- **Veröffentlicht:** Spiel-Hash `f4eed62a82f811adbc067b796cb6cfc373bb19432d17e045aeb439611b827adc` lokal, auf Render und auf GitHub Pages identisch; der Connector auf Render hat denselben Hash wie beide lokalen Kopien (`753b5e471143ee5c6dc1fc0fa375fe92ab115d00b97e7c226c90f91fc2c0210d`). Live-Smoke auf Render: Startseite, Solo-Partie, Code im ersten Versuch geknackt, Status `finished`, keine Konsolenfehler.
 - **Nicht geprüft:** echtes Touch-Gerät, sehr langsames Netz, mehrere
   aufeinanderfolgende Online-Runden nach der Wiederverbindung.
 - **Dateien:** `spiele/brettspiele/mastermind/mastermind.html`,
