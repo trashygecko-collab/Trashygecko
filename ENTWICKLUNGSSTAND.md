@@ -5,6 +5,38 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 29.11.2026 · Baccara auf Schnittstelle 2.0
+
+**Neu:** `spiele/kartenspiele/baccara/baccara.html` ist mit eigener
+`baccara.css` und `baccara.js` auf die Schnittstelle 2.0 umgestellt
+(`window.Baccara`, `version: "2.0.0"`). Der Startbildschirm bietet
+„Gegen Computer“ (ein Bot, drei Stufen) und „Am Gerät“ (2–6 Menschen),
+dazu die drei Stile `normal`, `maedchen`, `buben`. Die Regeln, die Bank,
+die Ponte-Entscheidung und der Bot liegen im Spiel; Online bleibt
+`/api/baccara` die Regelquelle. Der Rahmen ruft selbst kein `/api/` auf,
+bekommt den Stand über `aktion("stand")` und meldet Absichten als
+`baccara:create|beitreten|bereit|start|bank|setzen|banco|geben|karte|stehen|naechste|abgeben|reset`.
+
+**Lokal gemessen (Chromium):** API-Vertrag und Fehlerfälle, eingefrorenes
+API-Objekt, `whenReady`, Direktstart, Computer Leicht/Mittel/Schwer
+(Bank 1,00/1,50/2,50 €), 2 und 6 Menschen, eine vollständige Partie über
+27 Runden mit Sieger Bert und genau einem `baccara:ende`, Pause/Resume/Stop,
+drei Stile und 320/390/1280 px ohne Querscrollen. Der lokale Start über den
+Connector bleibt im Startmenü (`online:false`, `modus:menue`), auch wenn im
+Raum eine fremde Online-Partie liegt.
+
+**Online gemessen (zwei echte Browser-Sitzungen):** Raum `TG-HALLE`, Partie
+`TG-A51A`; Eröffnen, Beitritt, beide Bereit, Start, Bank 500, Einsatz 100,
+Karten geben, Abrechnung, Runde 2 mit Bank 600 und Einsatz 200, Bankwechsel,
+Runde 3/4, Spielende (Host 4,00 €, Gast 0,00 €), „Neue Partie“ → `invited`,
+Reload beider Tabs mit identischem Stand; **0 `/api/`-Aufrufe im Spielrahmen**.
+
+**Prüfungen/Grenzen:** `node --check` für `baccara.js` und beide
+Connector-Skriptblöcke 0 Fehler; HTML ohne doppelte IDs. Nicht getestet:
+realer Netzwerkabbruch (nur lokaler Connector), Online-Runde mit 3–6
+Menschen und eine visuelle Abnahme per Screenshot. Keine Änderung an
+`baccara.go` oder `bot_baccara.go`.
+
 ## 29.11.2026 · Arschloch auf Schnittstelle 2.0
 
 **Neu:** `spiele/kartenspiele/arschloch/arschloch.html` ist mit eigener
