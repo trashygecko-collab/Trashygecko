@@ -3946,6 +3946,17 @@ function unoStandSchieben(game){
  return true;
 }
 
+// Eine ältere Antwort darf keinen neueren Stand überschreiben. Das ist bei
+// UNO wichtig, weil Poll und Zugantwort gleichzeitig eintreffen können: Der
+// Gast bekam sonst wieder den Zug des Gastgebers und konnte nicht legen.
+function unoNeuerStand(game){
+ if(!game) return true;
+ if(!currentUnoGame || currentUnoGame.id!==game.id) return true;
+ const neu=Number(game.seq)||0;
+ const alt=currentUnoGame?Number(currentUnoGame.seq)||0:0;
+ return neu>=alt;
+}
+
 async function unoAktion(aktion, daten){
  const def = SUPPORTED_GAMES.find(g=>g.id==="uno");
  if(!def) return false;
@@ -3967,8 +3978,10 @@ async function unoAktion(aktion, daten){
   const antwort = await response.json().catch(()=>null);
   if(abruf !== unoAbrufNr) return true;
   if(antwort && antwort.game){
-   currentUnoGame = antwort.game;
-   unoStandSchieben(antwort.game);
+   if(unoNeuerStand(antwort.game)){
+    currentUnoGame = antwort.game;
+    unoStandSchieben(antwort.game);
+   }
   }else{
    refreshUno().catch(()=>{});
   }
@@ -4037,6 +4050,7 @@ async function refreshUno(players){
  // Eine verspätete Antwort darf einen bereits nach dem Zug geholten
  // Spielstand nicht wieder auf den alten Stand zurücksetzen.
  if(abruf!==unoAbrufNr)return;
+ if(!unoNeuerStand(game))return;
  currentUnoGame=game;
  if(!game){
   unoStandSchieben(null);

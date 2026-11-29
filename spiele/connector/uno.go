@@ -48,6 +48,7 @@ type UnoChallenge struct {
 
 type UnoGame struct {
 	ID           string        `json:"id"`
+	Seq          int64         `json:"seq"`
 	HostID       string        `json:"hostId"`
 	Players      []*UnoPlayer  `json:"-"`
 	Deck         []UnoCard     `json:"-"`
@@ -86,6 +87,7 @@ type UnoSeatView struct {
 
 type UnoView struct {
 	ID              string        `json:"id"`
+	Seq             int64         `json:"seq"`
 	HostID          string        `json:"hostId"`
 	Status          string        `json:"status"`
 	Phase           string        `json:"phase"`
@@ -266,11 +268,13 @@ func (g *UnoGame) unoAdvance(steps int) {
 // unoExpire räumt abgelaufene Fristen ab: ein vergessenes UNO kostet zwei
 // Karten, eine unbeantwortete +4 wird angenommen.
 func (g *UnoGame) unoExpire(now time.Time) {
+	changed := false
 	if g.PendingUno >= 0 && !g.UnoUntil.IsZero() && now.After(g.UnoUntil) {
 		seat := g.PendingUno
 		g.PendingUno = -1
 		given := unoGive(g, seat, 2)
 		g.Note = g.Players[seat].Name + " hat UNO vergessen und zieht " + unoCountText(given) + "."
+		changed = true
 	}
 	if g.Challenge != nil && !g.Challenge.Until.IsZero() && now.After(g.Challenge.Until) {
 		challenger := g.Challenge.Challenger
@@ -280,6 +284,10 @@ func (g *UnoGame) unoExpire(now time.Time) {
 		g.Current = challenger
 		g.unoAdvance(1)
 		g.Note = g.Players[challenger].Name + " nimmt die +4 und zieht " + unoCountText(given) + "."
+		changed = true
+	}
+	if changed {
+		g.Seq++
 	}
 }
 
@@ -365,6 +373,7 @@ func (g *UnoGame) viewFor(id string) UnoView {
 	g.refreshCounts()
 	view := UnoView{
 		ID:              g.ID,
+		Seq:             g.Seq,
 		HostID:          g.HostID,
 		Status:          g.Status,
 		Phase:           g.Phase,
@@ -623,6 +632,7 @@ func (g *UnoGame) unoAktion(seat int, akt string, index int, color, name string)
 				" zieht " + unoCountText(given) + "."
 		}
 	}
+	g.Seq++
 	return 0, ""
 }
 
@@ -941,6 +951,10 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 
 	room.LastActive = time.Now()
 	if room.Uno != nil {
+		// Lebenszyklus-Aktionen (create/join/ready/start/next/reset) haben
+		// keinen eigenen Spielzug. Jeder erfolgreiche POST bekommt trotzdem
+		// eine neue Revision, damit Polls nicht ältere Stände zurückschreiben.
+		room.Uno.Seq++
 		room.Uno.refreshCounts()
 	}
 	var view *UnoView

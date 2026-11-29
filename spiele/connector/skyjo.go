@@ -148,7 +148,7 @@ func skyjoNameBasis(name string) string {
 // Geräts oder – wenn das Gerät nicht bekannt ist – desselben Namens; Bots und
 // fremde Plätze bleiben unangetastet. Karten, Punkte und Zugfolge bleiben
 // erhalten.
-func (g *SkyjoGame) sitzUebernehmen(id, name, geraet string) bool {
+func (g *SkyjoGame) sitzUebernehmen(id, name, geraet string, aktiv func(string) bool) bool {
 	id = strings.TrimSpace(id)
 	if id == "" || g.indexVon(id) >= 0 {
 		return false
@@ -159,6 +159,12 @@ func (g *SkyjoGame) sitzUebernehmen(id, name, geraet string) bool {
 	for i := range g.Spieler {
 		s := &g.Spieler[i]
 		if s.Bot || strings.TrimSpace(s.ID) == "" {
+			continue
+		}
+		// Ein Platz, dessen Browser noch im Raum ist, gehört nicht einem
+		// zweiten Browser auf demselben Gerät. Sonst verdrängte ein Gast
+		// den Gastgeber, nur weil beide auf einem PC spielen.
+		if aktiv != nil && aktiv(s.ID) {
 			continue
 		}
 		passt := geraet != "" && s.Geraet == geraet
@@ -669,7 +675,10 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if g := room.Skyjo; g != nil && g.indexVon(id) < 0 {
-			g.sitzUebernehmen(id, player.Name, player.Geraet)
+			g.sitzUebernehmen(id, player.Name, player.Geraet, func(alt string) bool {
+				p, da := room.Players[alt]
+				return da && time.Since(p.Last) < presenceTimeout
+			})
 		}
 		if g := room.Skyjo; g != nil && g.indexVon(id) < 0 && g.Status != "invited" {
 			mu.Unlock()
@@ -759,7 +768,10 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 		// Eine neue Sitzungskennung übernimmt ihren vorhandenen Platz, bevor
 		// die laufende Partie weitere Beitritte ablehnt. Sonst bliebe Tanja
 		// nach einem Neuladen im Raum, aber ohne Karten am Tisch.
-		g.sitzUebernehmen(input.ID, player.Name, player.Geraet)
+		g.sitzUebernehmen(input.ID, player.Name, player.Geraet, func(alt string) bool {
+			p, da := room.Players[alt]
+			return da && time.Since(p.Last) < presenceTimeout
+		})
 		// Eine laufende Partie darf niemanden mehr aufnehmen. Die Prüfung
 		// steht vor dem Anhängen: Sonst blieb ein verspäteter Beitritt als
 		// Spieler ohne Karten im aktiven Stand zurück – genau das Bild
