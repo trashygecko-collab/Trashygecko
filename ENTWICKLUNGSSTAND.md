@@ -6190,7 +6190,13 @@ mit rosa Steinen und Schleifen, Buben schwarz-dunkelrot-metallisch mit
 Stahlraster und roten Kanten. Der Connector-Stil hat Vorrang; die Stilwahl im
 Spiel ist online ausgeblendet. Die Bots nutzen alle volle legale Zugfolgen:
 Leicht 55 % Zufall, Normal Stellungsbewertung, Schwer zusätzlich Risiko,
-Blockade und Heimatfeld.
+Blockade und Heimatfeld. Auf einer festen Mittelfeldstellung mit 55 legalen
+Zugfolgen (500 Läufe): Leicht im Mittel −39,6 Punkte der gemeinsamen
+Schwer-Bewertung (Maximum 51,2), 8,8 % riskante Blots, alle 55 Varianten;
+Normal und Schwer 51,2, 0 % riskante Blots, je eine Variante. Auf 80
+zufälligen Stellungen wählten Normal und Schwer in 29 Fällen unterschiedlich;
+in den sechs ausgewerteten Fällen war Schwer unter derselben Bewertung besser
+(z. B. 26,7 statt −37,5; 213,3 statt 156,3).
 
 Der Connector bekam `Backgammon` in `SPIEL_API_NAMEN` und eine Brücke
 (`bgBrueckeAn`, Takt 900 ms): Serverstand über `aktion("stand")` hinein,

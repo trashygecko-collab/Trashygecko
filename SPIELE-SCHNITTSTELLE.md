@@ -1339,9 +1339,17 @@ unverändert die Online-Autorität; die lokale Intelligenz liegt in der Seite.
   im Online-Modus ausgeblendet.
 - **Bots:** Alle drei Stufen nutzen volle legale Zugfolgen, unterscheiden sich
   aber messbar. Leicht wählt zu 55 % zufällig, Normal bewertet die Stellung,
-  Schwer zusätzlich Risiko, Blockade und Heimatfeld. Gemessen in je einem
-  Ausschnitt: Leicht 12 Bot-Züge, Normal 8, Schwer 14 in rund 5–10
-  menschlichen Zügen; alle aktiv, keine Fehler. Vollständige Partien pro Stufe
+  Schwer zusätzlich Risiko, Blockade und Heimatfeld. Auf einer festen
+  Mittelfeldstellung mit 55 legalen Zugfolgen (500 Läufe je Stufe): Leicht
+  erreichte im Mittel −39,6 Punkte der gemeinsamen Schwer-Bewertung (Maximum
+  51,2), ließ in 8,8 % der Läufe einen ungedeckten Stein auf Feld 14 und
+  spielte alle 55 Varianten; Normal und Schwer erreichten beide 51,2, ließen
+  den Stein nie ungedeckt und wählten je eine Variante. Auf 80 zufälligen
+  Stellungen wählten Normal und Schwer in 29 Fällen unterschiedlich; in den
+  sechs ausgewerteten Fällen lag Schwer unter derselben Bewertung vorn (z. B.
+  26,7 statt −37,5 und 213,3 statt 156,3, jeweils mit zwei statt vier
+  ungedeckten Steinen). Zusätzlich liefen je Stufe kurze Ausschnitte mit 12,
+  8 und 14 Bot-Zügen; alle aktiv, keine Fehler. Vollständige Partien pro Stufe
   wurden nicht gemessen.
 - **Drei Designs, nicht nur Farben:** Normal ist grün-golden mit edlen Flächen
   und Goldrand; Mädchen ist creme-rosa/rosé mit weichen Punkten, rosa Steinen
