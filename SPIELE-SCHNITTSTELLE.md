@@ -1164,6 +1164,11 @@ waagerecht, senkrecht oder schräg gewinnen, ein volles Brett ist remis.
   „Noch eine Runde“ setzt beide auf 0 Züge zurück. Wiederverbindung: nach
   Neuladen des blauen Tabs sind Marke `blue`, Status `active`, der gesetzte
   Stein und der Zugstand wieder da. Keine Konsolenfehler.
+- **Veröffentlicht:** Spiel-Hash `284d0d9a72b8…` lokal, auf Render und auf
+  GitHub Pages identisch; der Connector auf Render hat denselben Hash wie
+  lokal. Live-Smoke auf Render: Direktstart (Status `active`, zwei Züge) und
+  eine Online-Partie mit zwei getrennten Kontexten bis „Gewonnen“/„Verloren“,
+  danach „Noch eine Runde“ auf 0 Züge. Keine Konsolenfehler.
 - **Nicht geprüft:** echtes Touch-Gerät, sehr langsames Netz, ein zweiter
   kompletter Mehrrundenlauf nach der Wiederverbindung.
 - **Dateien:** `spiele/brettspiele/viergewinnt/viergewinnt.html`,
