@@ -4292,6 +4292,11 @@ function skyjoTaktStarten(){
  skyjoTakt=window.setInterval(()=>{
   if(document.hidden)return;
   if(!framePartie||framePartie.gameId!=="skyjo")return;
+  // Nach einem Neuladen des Rahmens ist die alte Zuhörerschaft weg. Die
+  // Spiel-API meldet sich erst kurz nach dem load-Ereignis; deshalb hier
+  // nachsichern, statt auf einen einzigen Anlauf zu bauen.
+  const spiel=skyjoSpiel();
+  if(spiel)skyjoZuhören(spiel);
   refreshSkyjo().catch(()=>{});
  },SKYJO_TAKT);
 }
@@ -4343,13 +4348,24 @@ async function refreshSkyjo(players){
   if(skyjoSitzVersucht||!activeRoom||!sessionID)return;
   skyjoSitzVersucht=true;
   if(await gameApiAction("skyjo","join"))refreshSkyjo().catch(()=>{});
+  else skyjoSitzVersucht=false;
+  return;
+ }
+ const spieler=Array.isArray(game.spieler)?game.spieler:[];
+ const ich=spieler.find(s=>s.id===sessionID);
+ // Ein Gast, der einen noch offenen Tisch öffnet, nimmt seinen Platz selbst
+ // ein. Sonst bliebe er Zuschauer und der Gastgeber könnte wegen des
+ // fehlenden zweiten Platzes nicht starten. Nur der offene Tisch wird
+ // automatisch besetzt; laufende Partien bleiben für Zuschauer zu.
+ if(!ich&&game.status==="invited"&&spieler.length<8&&!skyjoSitzVersucht){
+  skyjoSitzVersucht=true;
+  if(await gameApiAction("skyjo","join"))refreshSkyjo().catch(()=>{});
+  else skyjoSitzVersucht=false;
   return;
  }
  currentSkyjoGame=game;
  if(!game)return;
  skyjoStandSchieben(game);
- const spieler=Array.isArray(game.spieler)?game.spieler:[];
- const ich=spieler.find(s=>s.id===sessionID);
  const stand=spieler.map(s=>s.name+" "+s.gesamt).join(" · ");
  if(game.status==="active"){
   const dran=spieler[game.zug];
@@ -4375,10 +4391,18 @@ async function refreshSkyjo(players){
     tttStatus("Skyjo braucht mindestens zwei Spieler am Tisch. Der Gast muss zuerst „Mitspielen“ wählen – oder du startest ausdrücklich mit Bots.","skyjo");
     return;
    }
-   if(await gameApiAction("skyjo","start",{spieler:Math.max(2,spieler.length)}))openGame(gamePath("skyjo"));
+   if(await gameApiAction("skyjo","start",{spieler:Math.max(2,spieler.length)})){
+    // Ist das Spiel schon offen, nur den neuen Stand schieben. Ein erneutes
+    // openGame würde den Rahmen neu laden und die Ereignisbrücke verlieren.
+    if(skyjoSpiel())refreshSkyjo().catch(()=>{});
+    else openGame(gamePath("skyjo"));
+   }
   });
   addStatusButton("Start mit Bots",async()=>{
-   if(await gameApiAction("skyjo","start",{spieler:Math.max(4,spieler.length)}))openGame(gamePath("skyjo"));
+   if(await gameApiAction("skyjo","start",{spieler:Math.max(4,spieler.length)})){
+    if(skyjoSpiel())refreshSkyjo().catch(()=>{});
+    else openGame(gamePath("skyjo"));
+   }
   });
  }
 }
