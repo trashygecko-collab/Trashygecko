@@ -71,23 +71,24 @@ type CaboSpielerSicht struct {
 }
 
 type CaboAnsicht struct {
-	ID           string             `json:"id"`
-	HostID       string             `json:"hostId"`
-	Status       string             `json:"status"`
-	Runde        int                `json:"runde"`
-	Zug          int                `json:"zug"`
-	Start        int                `json:"start"`
-	Spieler      []CaboSpielerSicht `json:"spieler"`
-	AblageOben   *int               `json:"ablageOben"`
-	AblageAnzahl int                `json:"ablageAnzahl"`
-	Stapel       int                `json:"stapel"`
-	Gezogen      *int               `json:"gezogen"`
-	Quelle       string             `json:"quelle"`
-	CaboVon      int                `json:"caboVon"`
-	RestZuege    int                `json:"restZuege"`
-	Note         string             `json:"note"`
-	Sieger       string             `json:"sieger,omitempty"`
-	RundenPunkte []int              `json:"rundenPunkte"`
+	ID               string             `json:"id"`
+	HostID           string             `json:"hostId"`
+	Status           string             `json:"status"`
+	Runde            int                `json:"runde"`
+	Zug              int                `json:"zug"`
+	Start            int                `json:"start"`
+	Spieler          []CaboSpielerSicht `json:"spieler"`
+	AblageOben       *int               `json:"ablageOben"`
+	AblageAnzahl     int                `json:"ablageAnzahl"`
+	Stapel           int                `json:"stapel"`
+	Gezogen          *int               `json:"gezogen"`
+	GezogenVorhanden bool               `json:"gezogenVorhanden"`
+	Quelle           string             `json:"quelle"`
+	CaboVon          int                `json:"caboVon"`
+	RestZuege        int                `json:"restZuege"`
+	Note             string             `json:"note"`
+	Sieger           string             `json:"sieger,omitempty"`
+	RundenPunkte     []int              `json:"rundenPunkte"`
 }
 
 // ---------------------------------------------------------------- Aufbau
@@ -387,7 +388,10 @@ func caboAnsicht(g *CaboGame, id string) *CaboAnsicht {
 		a.AblageOben = &oben
 	}
 	a.AblageAnzahl = len(g.Ablage)
-	if g.Gezogen != nil {
+	// Die gezogene Karte ist privat. Nur der Spieler am Zug darf ihren Wert
+	// sehen; die anderen erfahren lediglich, dass bereits gezogen wurde.
+	a.GezogenVorhanden = g.Gezogen != nil
+	if g.Gezogen != nil && g.Status == "active" && g.Zug >= 0 && g.Zug < len(g.Spieler) && g.Spieler[g.Zug].ID == id {
 		wert := *g.Gezogen
 		a.Gezogen = &wert
 	}
