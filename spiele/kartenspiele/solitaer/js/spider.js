@@ -9,6 +9,7 @@
 
   var z = null;
   var ziele = [];
+  var kartenEl = new Map();
 
   var MOD = MODI.spider = {
     id: "spider",
@@ -90,93 +91,210 @@
     zeichne: function () {
       if (!z) return;
       var brett = document.getElementById("brett");
-      brett.innerHTML = "";
-      var wrap = document.createElement("div");
-      wrap.className = "spider";
+      var wrap = brett.querySelector(":scope > .spider");
+      if (!wrap) {
+        brett.innerHTML = "";
+        kartenEl.clear();
+        wrap = document.createElement("div");
+        wrap.className = "spider";
 
-      var tab = document.createElement("div");
-      tab.className = "tableau zehn";
+        var tab = document.createElement("div");
+        tab.className = "tableau zehn";
+        var felder = [];
+        for (var n = 0; n < 10; n++) {
+          var feld = document.createElement("div");
+          feld.className = "spalte";
+          feld.dataset.zone = "t:" + n;
+          felder.push(feld);
+          tab.appendChild(feld);
+        }
+
+        var fuss = document.createElement("div");
+        fuss.className = "spider-fuss";
+
+        var fertigZone = document.createElement("div");
+        fertigZone.className = "spider-zone spider-zone--ablagen";
+        var fertigTitel = document.createElement("div");
+        fertigTitel.className = "spider-zone-titel";
+        var fertigLabel = document.createElement("span");
+        fertigLabel.textContent = "Ablagen";
+        var fertigZahl = document.createElement("b");
+        fertigTitel.append(fertigLabel, fertigZahl);
+        var fertig = document.createElement("div");
+        fertig.className = "fertige";
+
+        var vorratZone = document.createElement("div");
+        vorratZone.className = "spider-zone spider-zone--vorrat";
+        var vorratTitel = document.createElement("div");
+        vorratTitel.className = "spider-zone-titel";
+        var vorratLabel = document.createElement("span");
+        vorratLabel.textContent = "Vorrat";
+        var vorratZahl = document.createElement("b");
+        vorratTitel.append(vorratLabel, vorratZahl);
+        var vorrat = document.createElement("div");
+        vorrat.className = "vorrat";
+        vorrat.dataset.zone = "stock";
+
+        fertigZone.append(fertigTitel, fertig);
+        vorratZone.append(vorratTitel, vorrat);
+        fuss.append(fertigZone, vorratZone);
+        wrap.append(tab, fuss);
+        brett.appendChild(wrap);
+        wrap._tg = {
+          felder: felder, fertigZone: fertigZone, fertigZahl: fertigZahl, fertig: fertig,
+          vorrat: vorrat, vorratZahl: vorratZahl, ablageAnzahl: -1, stockAnzahl: -1
+        };
+      }
+
+      var teile = wrap._tg;
       var schmal = window.matchMedia("(max-width:520px)").matches;
+      var offenAb = schmal ? 0.22 : 0.30;
+      var zuAb = schmal ? 0.10 : 0.13;
+      var w = teile.felder[0].clientWidth || Sp.breite(teile.felder[0]);
+      var h = w * 1.4;
+      var aus = TG.Shell.auswahl;
+      var gesehen = {};
+
+      /* Karten werden wiederverwendet: Ein Zug ändert nur Reihenfolge, Höhe
+         und Auswahlklassen. Nur neue oder frisch aufgedeckte Karten entstehen. */
       z.t.forEach(function (spalte, i) {
-        var feld = document.createElement("div");
-        feld.className = "spalte";
-        feld.dataset.zone = "t:" + i;
-        var aus = TG.Shell.auswahl;
-        Sp.fuellen(feld, spalte, {
-          art: "t", i: i,
-          abstandOffen: schmal ? 0.22 : 0.30, abstandZu: schmal ? 0.10 : 0.13,
-          auswahl: aus && aus.art === "t" && aus.i === i ? aus.index : undefined
+        var feld = teile.felder[i];
+        var vorhanden = {};
+        feld.classList.toggle("leer", !spalte.length);
+        feld.classList.toggle("moeglich", ziele.indexOf("t:" + i) >= 0);
+        var leerAlt = feld.querySelector(":scope > .leerfeld");
+        if (spalte.length && leerAlt) leerAlt.remove();
+        var y = 0;
+        spalte.forEach(function (k, index) {
+          vorhanden[k.id] = 1;
+          gesehen[k.id] = 1;
+          var el = kartenEl.get(k.id);
+          var offen = k.offen ? "1" : "0";
+          if (!el || el.dataset.offen !== offen) {
+            var frisch = K.el(k, { art: "t", i: i, index: index });
+            if (el && el.parentNode) el.parentNode.replaceChild(frisch, el);
+            el = frisch;
+            kartenEl.set(k.id, el);
+          }
+          if (el.dataset.art !== "t") el.dataset.art = "t";
+          if (el.dataset.i !== String(i)) el.dataset.i = String(i);
+          if (el.dataset.index !== String(index)) el.dataset.index = String(index);
+          if (el.dataset.offen !== offen) el.dataset.offen = offen;
+          if (el.style.position !== "absolute") el.style.position = "absolute";
+          if (el.style.left !== "0px") el.style.left = "0";
+          if (el.style.right !== "0px") el.style.right = "0";
+          var oben = y + "px";
+          if (el.style.top !== oben) el.style.top = oben;
+          var gewaehlt = !!(aus && aus.art === "t" && aus.i === i && index >= aus.index);
+          if (el.classList.contains("gewaehlt") !== gewaehlt) el.classList.toggle("gewaehlt", gewaehlt);
+          if (el.classList.contains("tipp")) el.classList.remove("tipp");
+          /* Nur verschieben, wenn die Karte an dieser Stelle noch nicht liegt. */
+          if (feld.children[index] !== el) feld.insertBefore(el, feld.children[index] || null);
+          y += (k.offen ? offenAb : zuAb) * w;
         });
-        if (ziele.indexOf("t:" + i) >= 0) feld.classList.add("moeglich");
-        tab.appendChild(feld);
+
+        var kind = feld.firstChild;
+        while (kind) {
+          var naechstes = kind.nextSibling;
+          if (kind.classList && kind.classList.contains("karte") && !vorhanden[kind.dataset.id]) feld.removeChild(kind);
+          kind = naechstes;
+        }
+        var leer = feld.querySelector(":scope > .leerfeld");
+        if (!spalte.length) {
+          if (!leer) {
+            leer = document.createElement("div");
+            leer.className = "leerfeld";
+            feld.appendChild(leer);
+          }
+        } else if (leer) {
+          leer.remove();
+        }
+        feld.style.height = (spalte.length
+          ? y - (spalte[spalte.length - 1].offen ? offenAb : zuAb) * w + h
+          : h) + "px";
       });
 
-      var fuss = document.createElement("div");
-      fuss.className = "spider-fuss";
+      kartenEl.forEach(function (el, id) {
+        if (gesehen[id]) return;
+        if (el.parentNode) el.parentNode.removeChild(el);
+        kartenEl.delete(id);
+      });
 
-      var fertigZone = document.createElement("div");
-      fertigZone.className = "spider-zone spider-zone--ablagen";
-      fertigZone.setAttribute("aria-label", "Ablagen: " + z.ablage.length + " von 8 fertigen Folgen");
-      var fertigTitel = document.createElement("div");
-      fertigTitel.className = "spider-zone-titel";
-      fertigTitel.innerHTML = "<span>Ablagen</span><b>" + z.ablage.length + " / 8</b>";
-
-      var fertig = document.createElement("div");
-      fertig.className = "fertige";
-      for (var i = 0; i < 8; i++) {
-        var platz = document.createElement("div");
-        platz.className = "fertigplatz";
-        var farbe = z.ablage[i];
-        if (farbe === undefined) {
-          platz.innerHTML = '<span class="leerzeichen">K</span>';
-          platz.title = "Hierhin wandert eine fertige Folge König bis Ass";
-        } else {
-          platz.className += " voll";
-          platz.appendChild(K.el({ r: 13, f: farbe }, { klasse: "ohne-klick" }));
-          platz.title = "Fertige Folge " + K.farbText(farbe);
+      if (teile.ablageAnzahl !== z.ablage.length) {
+        teile.ablageAnzahl = z.ablage.length;
+        teile.fertig.textContent = "";
+        for (var a = 0; a < 8; a++) {
+          var platz = document.createElement("div");
+          platz.className = "fertigplatz";
+          var farbe = z.ablage[a];
+          if (farbe === undefined) {
+            platz.innerHTML = '<span class="leerzeichen">K</span>';
+            platz.title = "Hierhin wandert eine fertige Folge König bis Ass";
+          } else {
+            platz.className += " voll";
+            platz.appendChild(K.el({ r: 13, f: farbe }, { klasse: "ohne-klick" }));
+            platz.title = "Fertige Folge " + K.farbText(farbe);
+          }
+          teile.fertig.appendChild(platz);
         }
-        fertig.appendChild(platz);
+        teile.fertigZahl.textContent = z.ablage.length + " / 8";
+        teile.fertigZone.setAttribute("aria-label", "Ablagen: " + z.ablage.length + " von 8 fertigen Folgen");
       }
 
-      var vorratZone = document.createElement("div");
-      vorratZone.className = "spider-zone spider-zone--vorrat";
-      var vorratTitel = document.createElement("div");
-      vorratTitel.className = "spider-zone-titel";
-      vorratTitel.innerHTML = "<span>Vorrat</span><b>" + Math.floor(z.stock.length / 10) + " × 10</b>";
-
-      var vorrat = document.createElement("div");
-      vorrat.className = "vorrat" + (z.stock.length ? "" : " leer");
-      vorrat.dataset.zone = "stock";
-      vorrat.setAttribute("aria-label", "Vorrat: " + z.stock.length + " Karten");
-      if (z.stock.length) {
-        vorrat.appendChild(K.el(z.stock[z.stock.length - 1], { hinten: true, klasse: "stapelkarte" }));
-        var zahl = document.createElement("span");
-        zahl.className = "stapelzahl";
-        zahl.textContent = Math.floor(z.stock.length / 10) + "×";
-        vorrat.appendChild(zahl);
-        vorrat.title = "Zehn Karten nachlegen";
-      } else {
-        vorrat.innerHTML = '<span class="leerzeichen">leer</span>';
+      if (teile.stockAnzahl !== z.stock.length) {
+        teile.stockAnzahl = z.stock.length;
+        teile.vorrat.textContent = "";
+        teile.vorrat.classList.toggle("leer", !z.stock.length);
+        if (z.stock.length) {
+          teile.vorrat.appendChild(K.el(z.stock[z.stock.length - 1], { hinten: true, klasse: "stapelkarte" }));
+          var zahl = document.createElement("span");
+          zahl.className = "stapelzahl";
+          zahl.textContent = Math.floor(z.stock.length / 10) + "×";
+          teile.vorrat.appendChild(zahl);
+          teile.vorrat.title = "Zehn Karten nachlegen";
+          teile.vorrat.setAttribute("aria-label", "Vorrat: " + z.stock.length + " Karten");
+        } else {
+          teile.vorrat.innerHTML = '<span class="leerzeichen">leer</span>';
+          teile.vorrat.removeAttribute("title");
+          teile.vorrat.setAttribute("aria-label", "Vorrat leer");
+        }
+        teile.vorratZahl.textContent = Math.floor(z.stock.length / 10) + " × 10";
       }
+    },
 
-      fertigZone.append(fertigTitel, fertig);
-      vorratZone.append(vorratTitel, vorrat);
-      fuss.append(fertigZone, vorratZone);
-      wrap.append(tab, fuss);
-      brett.appendChild(wrap);
+    /* Auswahl und Ziele nur umschalten, statt das ganze Brett neu zu bauen.
+       Das spart bei jedem Antippen 55 Karten samt Innenleben und Layout. */
+    markiere: function () {
+      var brett = document.getElementById("brett");
+      if (!brett) return;
+      brett.querySelectorAll(".karte.gewaehlt").forEach(function (c) { c.classList.remove("gewaehlt"); });
+      brett.querySelectorAll(".spalte.moeglich").forEach(function (s) { s.classList.remove("moeglich"); });
+      var aus = TG.Shell.auswahl;
+      if (aus && aus.art === "t") {
+        var feld = brett.querySelector('.spalte[data-zone="t:' + aus.i + '"]');
+        if (feld) {
+          feld.querySelectorAll(".karte").forEach(function (c) {
+            if (Number(c.dataset.index) >= aus.index) c.classList.add("gewaehlt");
+          });
+        }
+      }
+      ziele.forEach(function (zone) {
+        var ziel = brett.querySelector('.spalte[data-zone="' + zone + '"]');
+        if (ziel) ziel.classList.add("moeglich");
+      });
     },
 
     waehlen: function (was) {
       if (!z || !was) return;
       var folge = quelle(was);
       if (!folge) {
-        TG.Shell.auswahl = null; ziele = []; MOD.zeichne();
-        TG.Shell.hinweis("Nur offene, absteigende Reihen gleicher Farbe lassen sich bewegen.", true);
+        ziele = []; MOD.markiere();
+        TG.Shell.hinweis("Nur offene, absteigende Reihen gleicher Farbe lassen sich bewegen – die Auswahl bleibt.", true);
         return;
       }
       TG.Shell.auswahl = was;
       ziele = MOD.zieleFuer(was);
-      MOD.zeichne();
+      MOD.markiere();
       TG.Shell.hinweis(ziele.length
         ? "Ziel wählen – markierte Spalten sind möglich."
         : "Für diese Reihe ist keine Spalte frei.", !ziele.length);
@@ -212,7 +330,10 @@
       TG.Shell.auswahl = null;
       ziele = [];
       folgenPruefen();
-      var vorher = K.positionen();
+      /* Nur die bewegte Reihe messen – nicht alle 55 Karten. */
+      var bewegt = {};
+      folge.forEach(function (k) { bewegt[String(k.id)] = 1; });
+      var vorher = K.positionen(bewegt);
       MOD.zeichne();
       K.bewege(vorher);
       TG.Shell.zugFertig();
@@ -223,7 +344,7 @@
     zoneKlick: function (zone) {
       if (!z) return;
       if (zone === "stock") { MOD.nachlegen(); return; }
-      TG.Shell.auswahl = null; ziele = []; MOD.zeichne();
+      TG.Shell.auswahl = null; ziele = []; MOD.markiere();
     },
 
     nachlegen: function () {
@@ -243,9 +364,8 @@
       TG.Shell.auswahl = null;
       ziele = [];
       folgenPruefen();
-      var vorher = K.positionen();
+      /* Die zehn neuen Karten haben keine alte Position; nichts gleitet. */
       MOD.zeichne();
-      K.bewege(vorher);
       TG.Shell.zugFertig("Zehn neue Karten liegen auf dem Tisch.");
       pruefeSieg();
     },
@@ -284,7 +404,7 @@
       }
       TG.Shell.auswahl = { art: "t", i: bester.von, index: bester.index };
       ziele = ["t:" + bester.nach];
-      MOD.zeichne();
+      MOD.markiere();
       return "Tipp: die markierte Reihe in die hervorgehobene Spalte legen.";
     }
   };

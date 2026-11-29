@@ -5357,6 +5357,47 @@ werden, was tatsächlich existiert, was fehlt und warum.
   eine optische Bewertung per Bildschirmfoto. Kein Commit, kein Push und
   kein Deployment ausgeführt; andere Spiele wurden nicht geändert.
 
+## Spider-Solitär: flüssige Züge und vollständig deckende Karten (29.11.2026)
+
+- **Ursachen:** Der Einzelklick wartete 240 ms auf einen möglichen Doppelklick –
+  jede Auswahl fühlte sich verzögert an. Jede Auswahl baute außerdem das ganze
+  Brett mit 55 Karten neu auf. Bei jedem Zug wurden alle Karten zweimal
+  vermessen. Die Spaltenbreite wurde vor dem Einhängen ins DOM gemessen und war
+  deshalb immer 0, sodass alle Abstände mit dem Ersatzwert 72 px rechneten.
+  Der Zieh-Geist hängt am `body`, außerhalb von `.bahn`; dort fehlte die
+  deckende Kartenfläche (`background-color: transparent`).
+- **Klick:** Der 240-ms-Timer ist entfernt. Der erste Klick wählt sofort, der
+  zweite Klick bzw. `dblclick` macht weiterhin den Doppelklick (genau ein Zug).
+  Gemessen: **248 ms → 8 ms** bis zur sichtbaren Auswahl (Desktop), 5,5 ms am
+  Handy; spätere Klicks 0,2–2,1 ms.
+- **DOM:** Auswahl und Ziele werden nur noch als Klassen umgeschaltet
+  (`markiere`), ohne Neuaufbau: **0 ChildList-Änderungen, 55 Karten bleiben**.
+  Spider verwendet seine Kartenelemente über `Map` weiter; Züge verschieben
+  nur Knoten, Positionen und Höhen. Nur neue oder aufgedeckte Karten entstehen.
+  Es werden nur die tatsächlich bewegten Karten vor dem Zug vermessen.
+- **Spaltenbreite:** Erst Spalten einhängen, dann messen und die gemessene
+  Breite an alle zehn Spalten geben. Damit stimmen die Abstände auch am Handy.
+- **Messung unter 6-facher CPU-Drosselung, 20 Züge:** vorher 17 lange Aufgaben
+  (54–101 ms, größter Frame-Abstand 133 ms), nachher **0 lange Aufgaben**,
+  größter Frame-Abstand **33 ms**, 92 Frames. Ein Zug selbst dauert 1,6 ms.
+  Animationen laufen als Transform auf dem Compositor; ein Klick während der
+  Animation wählt sofort weiter. Keine Netzwerkzugriffe im Solo-Spiel (`[]`).
+- **Deckkraft:** Vorder- und Rückseiten in allen drei Stilen geprüft:
+  `background-color` voll deckend (Alpha 1), `opacity: 1`, `filter: none`;
+  Pseudoelemente nur als Rahmen ohne Flächenfüllung. Der Zieh-Geist übernimmt
+  die berechneten Farben der Originalkarte und ist damit ebenfalls deckend
+  (gemessen `rgb(255, 253, 247)`, Opazität 1). Die Karten-CSS nutzt getrennte
+  `background-color` und `background-image`; `.verdeckt`, `.bedeckt`,
+  `.geist` und `.waste-rest` haben keine Teiltransparenz mehr.
+- **Geprüft:** Desktop 1280×900 und Handy 390×844/320×568, alle drei Stile,
+  acht Klickzüge, 20-Zug-Stresstest, Touch-Auswahl und Touch-Ziehen, Undo,
+  Nachlegen (55 → 65 Karten), Doppelklick (ein Zug), dazu Klondike und
+  FreeCell als Smoke-Test. Kein Querscrollen (rechts 379 px bei 390 px,
+  309 px bei 320 px), keine Konsolenfehler.
+- **Dateien:** `spiele/kartenspiele/solitaer/js/{spider,shell,karten,tableau}.js`
+  und `solitaer.html` (Kartenflächen/Auswahl). Sicherung:
+  `C:\Users\DarkP\Documents\arbeit\sicherung\solitaer-2026-11-29-performance\`.
+
 ## Scherzshow: Startseite mit Solo und Online (29.11.2026)
 
 - **Spielart-Wahl:** Die Startseite hat jetzt oben „Alleine“ und „Online“.

@@ -21,7 +21,9 @@
      abstandZu,karteKlasse} */
   function fuellen(el, karten, o) {
     o = o || {};
-    var w = breite(el);
+    /* Der Aufrufer darf die gemessene Spaltenbreite mitgeben; bei zehn
+       gleichen Spalten spart das neun Layout-Abfragen pro Neuaufbau. */
+    var w = o.breite > 0 ? o.breite : breite(el);
     var h = w * 1.4;
     var offen = o.abstandOffen !== undefined ? o.abstandOffen : 0.30;
     var zu = o.abstandZu !== undefined ? o.abstandZu : 0.14;

@@ -537,8 +537,9 @@
           Shell.spiel.zieleFuer(aus).indexOf(zielZone) >= 0) {
         if (ablegenSauber(aus, zielZone)) return;
       }
-      Shell.auswahl = wasVon(karte);
-      Shell.spiel.waehlen(Shell.auswahl);
+      /* Erst der Modus entscheidet, ob die angeklickte Karte wählbar ist.
+         So kann ein ungültiger Klick die bestehende Auswahl nicht löschen. */
+      Shell.spiel.waehlen(wasVon(karte));
       Shell.stand(Shell.spiel.info());
       return;
     }
@@ -584,6 +585,16 @@
       var r = zug.karte.getBoundingClientRect();
       var g = zug.karte.cloneNode(true);
       g.className += " geist";
+      /* Der Klon hängt am body, nicht mehr im .bahn. Dort greifen die
+         deckenden Flächen- und Stilregeln nicht – ohne diese Übernahme wäre
+         die gezogene Karte durchsichtig. */
+      var cs = getComputedStyle(zug.karte);
+      g.style.backgroundColor = cs.backgroundColor;
+      g.style.backgroundImage = cs.backgroundImage;
+      g.style.borderColor = cs.borderColor;
+      g.style.color = cs.color;
+      g.style.opacity = "1";
+      g.style.filter = "none";
       g.style.width = r.width + "px";
       g.style.height = r.height + "px";
       g.style.left = r.left + "px";
@@ -681,7 +692,6 @@
       b.addEventListener("click", function () { Shell.stilSetzen(b.dataset.stil, true); });
     });
     var brett = $("brett");
-    var einzelklickTimer = null;
     var doppelklickSchonAusgefuehrt = false;
     function doppelklick(ev) {
       var karte = ev.target.closest("[data-art]");
@@ -690,28 +700,22 @@
       var ok = Shell.spiel.doppelklick(wasVon(karte));
       if (ok) { Shell.auswahl = null; Shell.hinweis(""); Shell.stand(Shell.spiel.info()); }
     }
+    /* Der erste Klick wählt sofort. Früher wartete ein 240-ms-Timer auf einen
+       möglichen Doppelklick – jede Auswahl fühlte sich dadurch verzögert an.
+       Der zweite Klick (detail 2) und dblclick erledigen weiterhin den
+       Doppelklick; der Merker verhindert, dass beide ihn zweimal auslösen. */
     brett.addEventListener("click", function (ev) {
       if (Shell.gezogen) { Shell.gezogen = false; return; }
-      if (ev.detail === 0) { brettKlick(ev); return; }
       if (ev.detail >= 2) {
-        if (einzelklickTimer) clearTimeout(einzelklickTimer);
-        einzelklickTimer = null;
         doppelklickSchonAusgefuehrt = true;
         doppelklick(ev);
         return;
       }
-      if (einzelklickTimer) clearTimeout(einzelklickTimer);
-      var ziel = ev.target;
-      einzelklickTimer = setTimeout(function () {
-        einzelklickTimer = null;
-        brettKlick({ target: ziel });
-      }, 240);
+      brettKlick(ev);
     });
     brett.addEventListener("dblclick", function (ev) {
       ev.preventDefault();
       if (doppelklickSchonAusgefuehrt) { doppelklickSchonAusgefuehrt = false; return; }
-      if (einzelklickTimer) clearTimeout(einzelklickTimer);
-      einzelklickTimer = null;
       doppelklick(ev);
     });
     brett.addEventListener("pointerdown", ziehenStart);

@@ -99,9 +99,11 @@
   /* ---------------------------------------------------------- Bewegung -- */
   /* Vor dem Neuzeichnen die Lage aller Karten merken, danach bewegen() –
      die Karten gleiten dann von ihrer alten an die neue Stelle. */
-  function positionen() {
+  function positionen(nur) {
     var map = new Map();
     document.querySelectorAll(".karte[data-id]").forEach(function (e) {
+      /* Optional nur die Karten messen, die sich wirklich bewegen. */
+      if (nur && !nur[e.dataset.id]) return;
       var r = e.getBoundingClientRect();
       map.set(e.dataset.id, { x: r.left, y: r.top });
     });

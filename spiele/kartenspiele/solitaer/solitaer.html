@@ -19,6 +19,8 @@
   --linie:rgba(255,255,255,.08); --linie-2:rgba(255,255,255,.16);
   --karte-1:#fdfaf1; --karte-2:#efe6d4;
   --karte-rand:#b9a887;
+  /* Auswahlrahmen: dunkler Goldton, damit er auf Elfenbein klar lesbar ist. */
+  --auswahl:#b98a4c; --auswahl-glow:rgba(185,138,76,.38);
   --rot:#b1262a; --schwarz:#232a36;
   --ruecken-1:#1c3d68; --ruecken-2:#0d2038;
   --sfw:82px;
@@ -118,7 +120,8 @@ html[data-stil="buben"]{--neu-1:#e0242f;--neu-2:#c41724;--neu-text:#150a0c;--neu
 
 /* ---------------------------------------------------------------- Karten */
 .karte{position:relative;aspect-ratio:5/7;border-radius:7px;overflow:hidden;
-  background:linear-gradient(165deg,var(--karte-1),var(--karte-2));
+  background-color:var(--karte-1);
+  background-image:linear-gradient(165deg,var(--karte-1),var(--karte-2));
   border:1px solid var(--karte-rand);
   box-shadow:0 2px 5px #00000059,inset 0 1px 0 #ffffff40;
   user-select:none;touch-action:none;-webkit-touch-callout:none;cursor:grab;
@@ -140,7 +143,8 @@ html[data-stil="buben"]{--neu-1:#e0242f;--neu-2:#c41724;--neu-text:#150a0c;--neu
   background:repeating-linear-gradient(45deg,#ffffff0d 0 2px,#00000000 2px 5px)}
 .karte .bild b{font-size:clamp(13px,35cqw,32px);line-height:1}
 .karte .bild i{font-size:clamp(9px,22cqw,20px);font-style:normal;margin-top:.08em}
-.karte.hinten{background:
+.karte.hinten{background-color:var(--ruecken-2);
+  background-image:
     repeating-linear-gradient(45deg,#ffffff14 0 2px,#00000000 2px 8px),
     linear-gradient(160deg,var(--ruecken-1),var(--ruecken-2));
   border-color:#3f5a6b;cursor:default}
@@ -148,11 +152,11 @@ html[data-stil="buben"]{--neu-1:#e0242f;--neu-2:#c41724;--neu-text:#150a0c;--neu
 .karte.gewaehlt{outline:2px solid var(--warm);outline-offset:-2px;box-shadow:0 0 0 1px #000,0 6px 16px -6px #000}
 .karte.tipp{outline:2px solid #9fd3c6;outline-offset:-2px}
 .karte.moeglich{outline:2px dashed var(--warm);outline-offset:-2px;box-shadow:0 0 0 3px #f3c4891f}
-.karte.verdeckt{opacity:.52;cursor:default}
-.karte.bedeckt{opacity:.8;cursor:default}
+.karte.verdeckt{opacity:1;cursor:default}
+.karte.bedeckt{opacity:1;cursor:default}
 .karte.spielbar{box-shadow:0 0 0 1px #ffffff1f,0 2px 6px #0006}
 .karte.ohne-klick{cursor:default;pointer-events:none}
-.geist{position:fixed;z-index:90;pointer-events:none;opacity:.9;transform:rotate(-2deg);
+.geist{position:fixed;z-index:90;pointer-events:none;opacity:1;transform:rotate(-2deg);
   box-shadow:0 14px 28px #000a}
 
 /* Schmale Karten (Handy, Spider mit zehn Spalten): Rang und Farbe nebeneinander,
@@ -192,7 +196,7 @@ html:not([data-stil="maedchen"]):not([data-stil="buben"]) .leerzeichen.farbe.rot
 .stapelzahl{position:absolute;right:-5px;bottom:-5px;min-width:18px;height:18px;border-radius:9px;
   background:var(--chip-bg);border:1px solid var(--chip-rand);color:var(--chip-text);font-size:10.5px;font-weight:600;
   display:flex;align-items:center;justify-content:center;padding:0 4px;font-family:var(--tg-schrift)}
-.waste-rest{position:absolute;left:-6px;top:-4px;width:70%;opacity:.55;pointer-events:none}
+.waste-rest{position:absolute;left:-6px;top:-4px;width:70%;opacity:1;pointer-events:none}
 
 /* ------------------------------------------------------------ Klondike */
 .kopfreihe{display:flex;align-items:flex-start;gap:8px;row-gap:10px;flex-wrap:wrap;margin-bottom:14px}
@@ -491,6 +495,7 @@ html[data-stil="klassisch"]{
   --neu-1:#e3c58c; --neu-2:#b98a4c; --neu-text:#23170a; --neu-rand:#f0d7a6; --neu-1-h:#f0d3a2; --neu-2-h:#c99a5c;
   --bild-flaeche:#f7eedc; --bild-rand:rgba(148,116,64,.55);
   --ziel-glow:rgba(216,184,120,.16); --karte-schatten:rgba(0,0,0,.45);
+  --auswahl:#b98a4c; --auswahl-glow:rgba(185,138,76,.40);
   --vv-flaeche:#0a241c; --vv-karte:#173f32; --vv-rand:#8f7448; --vv-hell:#efe2c8; --vv-rot:#c9705f; --vv-leise:#9fb3a5;
 }
 html[data-stil="maedchen"]{
@@ -512,6 +517,7 @@ html[data-stil="maedchen"]{
   --neu-1:#e8a8c0; --neu-2:#b85b80; --neu-text:#2a0715; --neu-rand:#f4c6d6; --neu-1-h:#f2b8cc; --neu-2-h:#c96a8e;
   --bild-flaeche:#fff2f7; --bild-rand:rgba(196,122,153,.55);
   --ziel-glow:rgba(230,179,198,.16); --karte-schatten:rgba(20,2,10,.50);
+  --auswahl:#b02a5b; --auswahl-glow:rgba(176,42,91,.36);
   --vv-flaeche:#2a0c1e; --vv-karte:#ffeaf3; --vv-rand:#c47a99; --vv-hell:#3a1026; --vv-rot:#b01e55; --vv-leise:#d9a8bf;
 }
 html[data-stil="buben"]{
@@ -533,6 +539,7 @@ html[data-stil="buben"]{
   --neu-1:#2fb9aa; --neu-2:#176f69; --neu-text:#041817; --neu-rand:#5fe0d3; --neu-1-h:#45cfc0; --neu-2-h:#1f8c83;
   --bild-flaeche:#eef7f8; --bild-rand:rgba(47,127,122,.55);
   --ziel-glow:rgba(53,214,196,.16); --karte-schatten:rgba(0,0,0,.55);
+  --auswahl:#1c8f86; --auswahl-glow:rgba(28,143,134,.38);
   --vv-flaeche:#071f2a; --vv-karte:#dceef0; --vv-rand:#2f7f7a; --vv-hell:#e6f4f5; --vv-rot:#ff6b74; --vv-leise:#8fb8be;
 }
 
@@ -796,6 +803,22 @@ html[data-solitaer][data-stil] .spider{justify-content:center}
 html[data-solitaer][data-stil] .spider-fuss{margin-top:30px}
 html[data-solitaer][data-stil] .pyramid,html[data-solitaer][data-stil] .tripeaks{flex:1 1 auto;min-height:0;justify-content:center}
 html[data-solitaer][data-stil="maedchen"]{background-color:#24091a;background-image:none}
+/* --- Auswahl: deutlicher Rahmen, ohne Anhebung, in allen Stilen ---
+   Der Rahmen liegt innen, damit ihn der Kartenrand nicht abschneidet. Die
+   Karte bleibt an ihrem Platz; der frühere 7-px-Versatz und der
+   halbtransparente Schlagschatten ließen die Tischfläche darunter durchscheinen. */
+html[data-stil] body .bahn .karte.gewaehlt{
+  opacity:1;
+  outline:3px solid var(--auswahl);
+  outline-offset:-4px;
+  z-index:4;
+  box-shadow:0 0 0 2px var(--auswahl),0 0 0 5px var(--auswahl-glow);
+  transition:box-shadow .12s ease;
+}
+@media(prefers-reduced-motion:reduce){
+  html[data-stil] body .bahn .karte.gewaehlt{transition:none}
+}
+
 </style>
 </head>
 <body>
