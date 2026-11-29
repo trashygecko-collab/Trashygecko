@@ -835,6 +835,7 @@ function zeichneBrett() {
     var text = "";
     if (p) text = (p.c === "red" ? "Rot" : "Blau") + (p.k ? " Dame" : " Stein") + ", Reihe " + (reihe(i) + 1) + ", Spalte " + (spalte(i) + 1);
     else text = "leeres Feld, Reihe " + (reihe(i) + 1) + ", Spalte " + (spalte(i) + 1);
+    if (ziele[i]) text += ziele[i].schlag !== null && ziele[i].schlag !== undefined ? ", mögliches Schlagziel" : ", mögliches Ziel";
     if (f.getAttribute("aria-label") !== text) f.setAttribute("aria-label", text);
   }
 }
@@ -1034,6 +1035,13 @@ function zugBeenden() {
   Z.auswahl = null; Z.ziele = []; Z.kette = null;
   Z.letzter = Z.letzter;
 
+  // Auch wenn der Gegner danach keine Figur oder keinen Zug mehr hat, muss
+  // das Endbrett im Online-Spiel zum Server. Sonst bliebe die Partie dort
+  // aktiv, während dieser Browser schon das Ergebnis zeigt.
+  if (Z.online && ichFarbe() === zieher) {
+    sende("zug", { brett: serverBrett() });
+  }
+
   if (!hatZug(Z.brett, naechster) || figurZahl(Z.brett, naechster) === 0) {
     zeichne();
     beenden(zieher);
@@ -1043,9 +1051,6 @@ function zugBeenden() {
     zeichne();
     beenden(null);
     return;
-  }
-  if (Z.online && ichFarbe() === zieher) {
-    sende("zug", { brett: serverBrett() });
   }
   hinweisStandard();
   zeichne();
@@ -1250,6 +1255,19 @@ function onlineStand(daten) {
 
   var neuesBrett = ausServer(sp.board);
   var neuerZug = sp.current === "blue" ? "blue" : "red";
+  // Ein begonnener Mehrfachschlag ist lokal schon weitergesprungen, während
+  // der Server das Brett erst nach dem letzten Sprung bekommt. Der Sekundentakt
+  // darf diese Auswahl nicht wegwischen: Sie bleibt sichtbar, bis der Spieler
+  // den nächsten erlaubten Schlag anklickt (oder der Zug abgeschlossen ist).
+  var meineFarbe = sp.redId === Z.onlineId ? "red" : sp.blueId === Z.onlineId ? "blue" : "";
+  if (Z.online && Z.kette !== null && status === "active" && meineFarbe && neuerZug === meineFarbe) {
+    Z.laeuft = true;
+    Z.beendet = false;
+    Z.amZug = meineFarbe;
+    if (typeof daten.hinweis === "string" && daten.hinweis) hinweisSetzen(daten.hinweis, "schlecht");
+    zeichne();
+    return { ok: true, status: status, gehalten: true };
+  }
   // Eine laufende Auswahl bleibt stehen, solange Brett und Zugrecht gleich sind –
   // der Connector schiebt den Stand jede Sekunde erneut hinein.
   if (!Z.brett || JSON.stringify(neuesBrett) !== JSON.stringify(Z.brett) || Z.amZug !== neuerZug) {
