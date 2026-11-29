@@ -1,575 +1,1256 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-stil="normal">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#0b241d">
-<title>Mastermind</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#081e18">
+<title>Mastermind – TrashyGecko</title>
+<link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="../../spiel-start.css">
 <style>
-:root{
-/* Token-Ebene. Klassisch sind genau die alten Farben. */
---text:#efe6d2;--bg-1:#1d4b3e;--bg-2:#123329;--bg-3:#0a211b;
---gold-hell:#f1dca8;--gold:#e8cd8e;--gold-1:#e8cd8e88;--leiste:#0b241d;
---panel:#0f2b23;--flaeche:#0d2a22;--flaeche-hell:#123a2f;--knopf:#12312a;
---kopf:#1e5645;--kopf-2:#144238;--hover:#184536;
---buehne:#08120f;--mulde:#0a201a;--schleier:#04100ccc;
---hell:#f4e6c2;--muted:#a9c3b6;--regeln:#d8d2bf;--meldung-text:#d8edd8;--nummer:#7f9c8f;
---rand:#d9bc7c;--rand-1:#d9bc7c66;--rand-2:#d9bc7c44;--rand-3:#d9bc7c33;--rand-4:#d9bc7c22;
---marke-weiss:#8fb3a6;--marke-weiss-rand:#5d7f73;--marke-schwarz-rand:#c8b489;
---schatten:#00000088;--schatten-2:#00000055;--schatten-3:#00000044;
-/* Spielsteine: reine Farbzuordnung, der Zeichencode liest nur diese Namen. */
---stein-rot:#c2603f;--stein-gelb:var(--gold);--stein-gruen:#4fb3a0;--stein-blau:#6f9fd8;
---stein-lila:#b08bc8;--stein-orange:#d9915c;--stein-grau:#9fb3a6;
+:root,html[data-stil="normal"]{
+  color-scheme:dark;
+  --bg:#061914;--bg2:#0b2a21;--flaeche:#0d3026;--flaeche2:#123b2f;
+  --linie:#2d5c49;--text:#f4ecd8;--muted:#b7c8b7;--gold:#e7c56b;--gold2:#a77d2f;
+  --loch:#07130f;--loch-rand:#24513f;--rot:#dc4a45;--blau:#6f9fd8;--gruen:#4fb3a0;
+  --gelb:#f0c64e;--lila:#b08bc8;--orange:#d9915c;--grau:#9fb3a6;
+  --knopf:#d5b25f;--knopf-text:#241a07;--radius:18px;
+  --kopf-schrift:Georgia,"Times New Roman",serif;
+  --start-bg:linear-gradient(155deg,#123c30,#09251c 55%,#071a14);
+  --start-rand:#a88943;--schatten:#0008;
 }
-
-*{box-sizing:border-box}
-[hidden]{display:none !important}
-body{margin:0;padding:6px 6px 18px;
- background:radial-gradient(circle 900px at 50% -6%,var(--bg-1) 0%,var(--bg-2) 46%,var(--bg-3) 100%) fixed;
- color:var(--text);font:15px var(--tg-schrift);
- -webkit-tap-highlight-color:transparent;user-select:none;overflow-x:hidden}
-main{max-width:760px;margin:auto}
-
-.fenster{border:1px solid var(--rand-1);border-radius:8px;overflow:hidden;background:var(--panel);
- box-shadow:0 6px 18px var(--schatten-2)}
-.titelleiste{display:flex;align-items:center;justify-content:space-between;gap:8px;
- padding:7px 10px;background:linear-gradient(var(--kopf),var(--kopf-2));border-bottom:1px solid var(--rand-2)}
-.titelleiste .titel{color:var(--hell);font-size:14px;letter-spacing:.06em}
-.titelleiste .kreuz{color:var(--gold);border:1px solid var(--rand-1);border-radius:4px;
- width:22px;height:20px;line-height:17px;text-align:center;font-size:12px;background:var(--leiste)}
-
-.menueleiste{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:7px 8px;background:var(--leiste);
- border-bottom:1px solid var(--rand-3)}
-.menueleiste button,.menueleiste select{font-family:inherit;font-size:13px;padding:7px 10px;border-radius:6px;
- border:1px solid var(--rand-1);background:var(--panel);color:var(--gold);cursor:pointer}
-.menueleiste button:hover{background:var(--hover)}
-
-.statuszeile{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;
- padding:6px 10px;font-size:13px;color:var(--muted);background:var(--leiste);border-bottom:1px solid var(--rand-4)}
-.statuszeile b{color:var(--gold);font-weight:normal}
-
-.buehne{position:relative;padding:8px;background:var(--buehne)}
-#reihen{display:flex;flex-direction:column;gap:5px}
-.reihe{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:7px;
- border:1px solid transparent;background:var(--flaeche)}
-.reihe.aktiv{border-color:var(--gold-1);background:var(--flaeche-hell)}
-.reihe .nr{width:20px;font-size:11px;color:var(--nummer);text-align:right}
-.slots{display:flex;gap:5px}
-.slot{width:30px;height:30px;border-radius:50%;border:2px solid var(--kopf);background:var(--mulde);cursor:pointer;
- box-shadow:inset 0 2px 4px var(--schatten)}
-.slot.gefuellt{border-color:var(--schatten-2);box-shadow:inset 0 -2px 4px var(--schatten-2),0 0 6px var(--schatten-3)}
-.rueck{display:grid;grid-template-columns:repeat(2,9px);grid-template-rows:repeat(2,9px);gap:3px;
- margin-left:auto;padding-right:4px}
-.rueck span{width:9px;height:9px;border-radius:50%;background:var(--mulde);border:1px solid var(--kopf)}
-.rueck span.schwarz{background:var(--hell);border-color:var(--marke-schwarz-rand)}
-.rueck span.weiss{background:var(--marke-weiss);border-color:var(--marke-weiss-rand)}
-
-.palette{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:8px;background:var(--buehne)}
-.palette button{aspect-ratio:1/1;border-radius:50%;border:2px solid var(--schatten-2);cursor:pointer;
- box-shadow:inset 0 -3px 6px var(--schatten-2),0 0 0 2px transparent}
-.palette button.gewaehlt{box-shadow:inset 0 -3px 6px var(--schatten-2),0 0 0 3px var(--gold)}
-.palette button:active{transform:scale(.94)}
-
-.aktions{display:flex;gap:8px;padding:0 8px 8px;background:var(--buehne);flex-wrap:wrap}
-.aktions button{flex:1;font-family:inherit;font-size:15px;padding:11px 10px;border-radius:8px;cursor:pointer;
- border:1px solid var(--rand-1);background:var(--knopf);color:var(--gold)}
-.aktions button.haupt{background:var(--gold);color:var(--leiste);border-color:var(--gold);font-weight:bold}
-.aktions button:disabled{opacity:.4;cursor:default}
-
-.meldung{position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;
- background:var(--schleier);border-radius:8px;padding:14px;text-align:center}
-.meldung .kasten{background:var(--panel);border:1px solid var(--rand);border-radius:10px;padding:16px 18px;max-width:320px}
-.meldung h2{margin:0 0 6px;color:var(--gold-hell);font-weight:normal;letter-spacing:.14em;font-size:19px}
-.meldung p{margin:0 0 12px;color:var(--meldung-text);font-size:14px;line-height:1.5}
-.meldung .loesung{display:flex;gap:6px;justify-content:center;margin-bottom:12px}
-.meldung .loesung i{width:22px;height:22px;border-radius:50%;border:2px solid var(--schatten-2)}
-.meldung button{font-family:inherit;font-size:15px;padding:10px 16px;border-radius:7px;cursor:pointer;
- border:1px solid var(--rand);background:var(--gold);color:var(--leiste);font-weight:bold}
-
-.fuss{padding:6px 10px;font-size:13px;color:var(--muted);min-height:28px}
-
-#regeln{margin-top:12px;padding:0 10px 10px}
-#regeln summary{cursor:pointer;color:var(--gold);font-size:14px;padding:6px 0}
-#regeln ol{margin:0;padding-left:18px;line-height:1.55;font-size:13px;color:var(--regeln)}
-#regeln li{margin-bottom:5px}
-#regeln b{color:var(--gold-hell);font-weight:normal}
-.klein{color:var(--muted);font-size:13px}
-a{color:var(--gold)}
-.mitte{text-align:center}
-/* ---- Grafikstil (zentral): Klassisch bleibt unveraendert ---- */
 html[data-stil="maedchen"]{
---text:#3a0f24;--bg-1:#ffe0ef;--bg-2:#f7a6d4;--bg-3:#eb7bc0;
---gold-hell:#5b2340;--gold:#8f2450;--gold-1:#8f245088;--leiste:#ffeaf3;
---panel:#ffe3ef;--flaeche:#fff0f7;--flaeche-hell:var(--leiste);--knopf:var(--leiste);
---kopf:var(--bg-2);--kopf-2:#ef7aa8;--hover:var(--leiste);
---buehne:#fff6fa;--mulde:var(--bg-1);--schleier:#fff6facc;
---hell:var(--text);--muted:#7a2b52;--regeln:var(--text);--meldung-text:var(--text);--nummer:#a2557a;
---rand:var(--kopf-2);--rand-1:#ef7aa866;--rand-2:#ef7aa844;--rand-3:#ef7aa833;--rand-4:#ef7aa822;
---marke-weiss:#b0286a;--marke-weiss-rand:var(--bg-2);--marke-schwarz-rand:var(--gold);
---schatten:#8f245040;--schatten-2:#8f245033;--schatten-3:#8f245026;
---stein-rot:#d81f4f;--stein-gelb:#f2b207;--stein-gruen:#17a06a;--stein-blau:#2f6fd0;
---stein-lila:#8a4bd6;--stein-orange:#f2762e;--stein-grau:#6b5464;
+  color-scheme:light;
+  --bg:#fff7fb;--bg2:#fff0f6;--flaeche:#fffafd;--flaeche2:#ffeaf3;
+  --linie:#efbfd4;--text:#4b2033;--muted:#815069;--gold:#c94d7e;--gold2:#a93b67;
+  --loch:#f6dbe7;--loch-rand:#e9afc8;--rot:#f45f8b;--blau:#8f6bd4;--gruen:#2fa986;
+  --gelb:#e7b526;--lila:#b07adb;--orange:#ec8948;--grau:#8d7281;
+  --knopf:#df6f9b;--knopf-text:#fffafd;--radius:22px;
+  --kopf-schrift:"Trebuchet MS",Verdana,sans-serif;
+  --start-bg:linear-gradient(150deg,#fffafd,#fff1f7 55%,#fbe7f0);
+  --start-rand:#eaa6c1;--schatten:#b75d8422;
 }
 html[data-stil="buben"]{
---text:#e6e9ec;--bg-1:#1c2a3d;--bg-2:#0c1219;--bg-3:#04070b;
---gold-hell:var(--text);--gold:#c8ff3d;--gold-1:#c8ff3d88;--leiste:#0a0d10;
---panel:#111316;--flaeche:#171c22;--flaeche-hell:#20262e;--knopf:var(--flaeche);
---kopf:#1c2530;--kopf-2:#111820;--hover:var(--flaeche-hell);
---buehne:#080b0e;--mulde:#0d1116;--schleier:#04070bcc;
---hell:var(--gold);--muted:#adb4bc;--regeln:#c2c8cf;--meldung-text:#c9d4dc;--nummer:#7e8892;
---rand:#e0242f;--rand-1:#e0242f66;--rand-2:#e0242f44;--rand-3:#e0242f33;--rand-4:#e0242f22;
---marke-weiss:var(--stein-grau);--marke-weiss-rand:#2b3540;--marke-schwarz-rand:#5c7d15;
---schatten:#00000088;--schatten-2:#00000066;--schatten-3:#00000044;
---stein-rot:#ff4b5c;--stein-gelb:#ffe066;--stein-gruen:#6dff4a;--stein-blau:#57c8ff;
---stein-lila:#b98cff;--stein-orange:#ff9f3d;--stein-grau:#8e9aa6;
+  color-scheme:dark;
+  --bg:#05070a;--bg2:#0d1115;--flaeche:#11161b;--flaeche2:#191f25;
+  --linie:#39434b;--text:#e7ebee;--muted:#9ba5ad;--gold:#c8a15d;--gold2:#81562a;
+  --loch:#030507;--loch-rand:#303941;--rot:#c32632;--blau:#9ba8b3;--gruen:#6d9c7e;
+  --gelb:#c8a45b;--lila:#8d6b9e;--orange:#b46c3d;--grau:#737d86;
+  --knopf:#9e1f29;--knopf-text:#fff4f4;--radius:8px;
+  --kopf-schrift:"Arial Narrow",Impact,sans-serif;
+  --start-bg:linear-gradient(145deg,#1b2026,#0d1115 55%,#07090b);
+  --start-rand:#6f161d;--schatten:#000b;
 }
-
-/* Lesbarkeit 4: geprüft 21.11.2026 */
-html[data-stil="klassisch"] .nr{color:#9dbba9}
-html[data-stil="maedchen"] .nr{color:#8f2450}
-html[data-stil="buben"] .nr{color:#aab6c2}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:"Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip;
+  background-image:radial-gradient(circle at 16% 0%,#2b6b4b30,transparent 38%),
+    radial-gradient(circle at 90% 12%,#b88a2830,transparent 30%),
+    linear-gradient(160deg,var(--bg2),var(--bg) 72%);
+}
+html[data-stil="maedchen"] body{
+  background-image:radial-gradient(circle at 8% 4%,#ffd3e4 0,#0000 25%),
+    radial-gradient(circle at 92% 8%,#e8d7ff 0,#0000 24%),
+    linear-gradient(160deg,#fffafd,var(--bg));
+}
+html[data-stil="buben"] body{
+  background-image:repeating-linear-gradient(115deg,#ffffff05 0 1px,#0000 1px 13px),
+    radial-gradient(circle at 12% 0%,#70131c55,transparent 42%),
+    linear-gradient(150deg,#171b20,#05070a 75%);
+}
+[hidden]{display:none!important}
+#buehne{min-height:100dvh;display:flex;flex-direction:column;position:relative;isolation:isolate}
+#buehne::before,#buehne::after{content:"";position:absolute;pointer-events:none;z-index:-1}
+html[data-stil="normal"] #buehne::before{width:42vmin;height:42vmin;left:-12vmin;bottom:0;border:1px solid #d8b45c22;border-radius:50%;box-shadow:0 0 0 5vmin #d8b45c08,0 0 0 10vmin #d8b45c05}
+html[data-stil="normal"] #buehne::after{width:21vmin;height:21vmin;right:6vmin;top:7vmin;border:1px solid #d8b45c16;transform:rotate(35deg)}
+html[data-stil="maedchen"] #buehne::before{content:"♥  ♥  ♥";position:absolute;right:4vw;top:8px;color:#eaa6c1;font-size:18px;letter-spacing:.7em;opacity:.8}
+html[data-stil="maedchen"] #buehne::after{content:"";width:150px;height:150px;right:0;bottom:0;border-radius:50%;background:radial-gradient(circle,#ffd3e4aa,#0000 70%)}
+html[data-stil="buben"] #buehne::before{inset:0;background:linear-gradient(90deg,#b119240f 1px,#0000 1px) 0 0/46px 46px,linear-gradient(#b119240e 1px,#0000 1px) 0 0/46px 46px;mask-image:linear-gradient(#000,transparent 78%)}
+html[data-stil="buben"] #buehne::after{width:2px;top:0;bottom:0;left:12px;background:#7c151c66;box-shadow:calc(100vw - 26px) 0 #7c151c66}
+.kopf{display:flex;align-items:center;gap:14px;padding:12px clamp(14px,3vw,30px) 10px;border-bottom:1px solid #ffffff12}
+html[data-stil="maedchen"] .kopf{border-bottom-color:#f2cadb;background:#fffafdcc}
+html[data-stil="buben"] .kopf{border-bottom:2px solid #681219;background:#0b0e11cc}
+.kopf h1{margin:0;font:600 clamp(17px,2.2vw,24px)/1 var(--kopf-schrift);letter-spacing:.14em;color:var(--gold)}
+html[data-stil="buben"] .kopf h1{letter-spacing:.22em;text-transform:uppercase;color:#d7dde1;text-shadow:0 0 14px #b1192444}
+.kopf h1 span{color:var(--text);font-weight:400;letter-spacing:.03em}
+.kopf-ende{margin-left:auto;display:flex;align-items:center;gap:8px}
+.knopf{
+  appearance:none;border:1px solid var(--linie);background:var(--flaeche2);color:var(--text);
+  font:600 13px/1 "Atkinson Hyperlegible",sans-serif;padding:10px 15px;border-radius:10px;
+  cursor:pointer;transition:transform .15s,filter .15s,border-color .15s;
+}
+.knopf:hover{transform:translateY(-1px);border-color:var(--gold)}
+.knopf:focus-visible,.wahl:focus-visible,.slot:focus-visible,.farbe:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.knopf--haupt{background:var(--knopf);color:var(--knopf-text);border-color:transparent;font-weight:700}
+.knopf--haupt:hover{filter:brightness(1.07)}
+.knopf--zweit{background:transparent}
+.knopf:disabled{opacity:.4;cursor:not-allowed;transform:none}
+main{width:100%;max-width:1060px;margin:0 auto;padding:0 16px;flex:1;display:flex;flex-direction:column;justify-content:center}
+.start{width:min(760px,100%);margin:clamp(10px,3vh,32px) auto;background:var(--start-bg);border:1px solid var(--start-rand);border-radius:calc(var(--radius) + 8px);box-shadow:0 24px 70px var(--schatten),inset 0 1px #ffffff1a;padding:clamp(18px,3.4vw,32px);position:relative;overflow:hidden}
+.start::before{content:"";position:absolute;inset:9px;border:1px solid #ffffff12;border-radius:calc(var(--radius) + 2px);pointer-events:none}
+html[data-stil="maedchen"] .start::before{border-color:#efbfd4}
+html[data-stil="buben"] .start::before{border-color:#6a171d80;border-style:double;border-width:3px}
+.start__kopf{text-align:center;padding:4px 4px 13px}
+.marke{margin:0 0 7px;color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.start h1{margin:0;font:700 clamp(34px,7.2vw,66px)/.94 var(--kopf-schrift);letter-spacing:.035em;color:var(--text);text-shadow:0 3px 0 #0005}
+html[data-stil="normal"] .start h1{color:#f6e5b3;text-shadow:0 2px 0 #6f4d0d,0 0 36px #e8c56a28}
+html[data-stil="maedchen"] .start h1{color:#b93e70;text-shadow:0 2px 0 #fff,0 6px 18px #eaa6c155}
+html[data-stil="buben"] .start h1{color:#dce1e4;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 3px 0 #000,0 0 28px #b1192455}
+.unter{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.4}
+.start__inhalt{display:grid;gap:14px;margin:8px 0 2px}
+.block{border-top:1px solid #ffffff12;padding-top:12px}
+html[data-stil="maedchen"] .block{border-color:#f3d2df}
+html[data-stil="buben"] .block{border-color:#343b42}
+.block__titel{margin:0 0 8px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.wahl-reihe{display:flex;flex-wrap:wrap;gap:8px}
+.wahl{flex:1 1 150px;min-height:52px;appearance:none;cursor:pointer;background:var(--flaeche);color:var(--text);border:1px solid var(--linie);border-radius:12px;padding:9px 11px;text-align:left;transition:.15s}
+.wahl:hover{border-color:var(--gold)}
+.wahl[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold),0 6px 18px #0003;background:var(--flaeche2)}
+.wahl-titel{display:block;font-weight:700;font-size:14px}
+.wahl-text{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+.wahl--klein{flex:0 1 116px;text-align:center;font-weight:700;min-height:40px;padding:9px}
+.wahl--stil{flex:1 1 130px;min-height:54px;position:relative;padding-left:36px}
+.wahl--stil::before{content:"";position:absolute;left:12px;top:50%;width:15px;height:15px;margin-top:-8px;border-radius:50%;background:var(--stil-farbe,#142);box-shadow:0 0 0 2px #ffffff22}
+html[data-stil="maedchen"] .wahl[aria-pressed="true"]{background:#ffe7f1;box-shadow:inset 0 0 0 1px #df6f9b,0 6px 16px #c9648c22}
+html[data-stil="buben"] .wahl{border-radius:5px;text-transform:uppercase;font-size:12px;letter-spacing:.04em}
+html[data-stil="buben"] .wahl[aria-pressed="true"]{background:#261015;border-color:#a52a35;box-shadow:inset 0 0 0 1px #a52a35,0 0 18px #9e1f2933}
+.start__fuss{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:16px}
+#knopfStarten{min-width:min(300px,100%);font-size:17px;padding:15px 28px;border-radius:14px;letter-spacing:.04em;box-shadow:0 10px 24px #0003}
+html[data-stil="normal"] #knopfStarten{background:linear-gradient(#f3d988,#c79b43);color:#241a07;text-shadow:0 1px #fff8}
+html[data-stil="maedchen"] #knopfStarten{background:linear-gradient(#f18eb4,#d45c8d);color:#fff;box-shadow:0 8px 20px #c9648c3d}
+html[data-stil="buben"] #knopfStarten{background:linear-gradient(#b5222e,#741018);color:#fff;border:1px solid #dd5c64;border-radius:4px;text-transform:uppercase;letter-spacing:.12em}
+.start__bilanz{margin:11px 0 0;text-align:center;color:var(--muted);font-size:12px;min-height:15px}
+.warten{display:none;margin:14px 0 0;padding:14px 16px;border:1px dashed var(--linie);border-radius:12px;background:#0002;color:var(--muted);text-align:center;font-size:13px;line-height:1.45}
+.warten b{color:var(--text)}
+.warten.an{display:block}
+.spiel{display:flex;flex-direction:column;min-height:0;align-items:center;justify-content:center;gap:8px;padding:9px 0 11px;flex:1}
+.status{width:min(720px,100%);display:flex;align-items:center;gap:10px;margin:0;padding:8px 13px;border:1px solid var(--linie);border-radius:12px;background:var(--flaeche);font-size:13.5px;box-shadow:0 5px 18px #0002}
+.status__punkt{width:15px;height:15px;border-radius:50%;flex:none;background:var(--rot);box-shadow:inset 0 -2px 0 #0004,0 0 0 2px #ffffff1c}
+.status__punkt.blau{background:var(--blau)}
+.status__punkt.beide{background:conic-gradient(var(--rot) 0 50%,var(--blau) 50%)}
+.status__text{min-width:0;flex:1}
+.status__zahlen{color:var(--muted);font-size:11px;white-space:nowrap}
+.tafeln{display:flex;justify-content:center;align-items:flex-start;gap:12px;width:100%;min-height:0}
+.tafel{flex:1 1 0;width:auto;max-width:420px;min-width:0;background:var(--flaeche);border:1px solid var(--linie);border-radius:var(--radius);padding:10px;box-shadow:0 14px 34px #0003;position:relative}
+html[data-stil="normal"] .tafel{background:linear-gradient(160deg,#123c30,#0a251d);border-color:#6f5a2f}
+html[data-stil="maedchen"] .tafel{background:linear-gradient(160deg,#fffafd,#ffeaf3);border:3px solid #fff;box-shadow:0 0 0 1px #efbfd4,0 14px 34px #b75d8422}
+html[data-stil="buben"] .tafel{background:linear-gradient(150deg,#1a2025,#0b0f12);border:1px solid #59646d;border-radius:5px;box-shadow:0 0 0 3px #06080a,0 0 0 4px #6d7a83,0 16px 34px #000b}
+.tafel.dran{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 14px 34px #0003}
+html[data-stil="buben"] .tafel.dran{box-shadow:0 0 0 3px #06080a,0 0 0 4px var(--gold),0 0 22px #9e1f2944,0 16px 34px #000b}
+.tafel__kopf{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid var(--linie);font-size:13px}
+.tafel__name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tafel__zahl{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
+.tafel__marke{width:13px;height:13px;border-radius:50%;background:var(--rot);flex:none;box-shadow:inset 0 -2px #0004}
+.tafel[data-seite="blue"] .tafel__marke{background:var(--blau)}
+.verlauf{display:flex;flex-direction:column;gap:3px}
+.zug{display:flex;align-items:center;gap:5px;min-height:23px;padding:2px 4px;border-radius:6px;background:#0002;font-size:10.5px;color:var(--muted)}
+html[data-stil="maedchen"] .zug{background:#fff8fb}
+html[data-stil="buben"] .zug{background:#0a0e11;border-radius:2px}
+.zug__nr{width:15px;text-align:right;flex:none}
+.mini{display:flex;gap:3px;flex:none}
+.mini .k{width:13px;height:13px;border-radius:50%;border:1px solid #0005;box-shadow:inset 0 -1px #0004}
+html[data-stil="buben"] .mini .k{border-radius:2px}
+.fb{display:grid;grid-template-columns:repeat(2,8px);gap:2px;flex:none;margin-left:auto;padding-right:2px}
+.fb i{width:8px;height:8px;border-radius:50%;background:var(--loch);border:1px solid var(--loch-rand)}
+.fb i.s{background:#f7f0da;border-color:#c8b489}
+.fb i.w{background:transparent;border:2px solid #aabbaf}
+html[data-stil="maedchen"] .fb i.s{background:#5a2440;border-color:#5a2440}
+html[data-stil="maedchen"] .fb i.w{background:#fff;border-color:#d96a96}
+html[data-stil="buben"] .fb i{border-radius:1px}
+html[data-stil="buben"] .fb i.s{background:#d8dde1;border-color:#d8dde1;box-shadow:0 0 5px #ffffff66}
+html[data-stil="buben"] .fb i.w{background:#8c141c;border-color:#e25b63;box-shadow:0 0 5px #c3263255}
+.zug__text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+.eingabe{margin-top:7px;padding:7px 5px 5px;border:1px dashed var(--linie);border-radius:9px;display:flex;align-items:center;justify-content:center;gap:7px;background:#0002}
+.eingabe.an{border-style:solid;border-color:var(--gold);background:#ffffff08}
+html[data-stil="buben"] .eingabe{border-radius:3px}
+.slots{display:flex;gap:6px}
+.slot{width:clamp(28px,4.3vw,38px);aspect-ratio:1;border-radius:50%;border:2px solid var(--loch-rand);background:var(--loch);cursor:pointer;position:relative;padding:0;appearance:none;box-shadow:inset 0 3px 5px #0008}
+html[data-stil="buben"] .slot{border-radius:3px;transform:rotate(45deg);width:clamp(24px,3.7vw,32px)}
+.slot.gef{box-shadow:inset 0 -3px 5px #0004,0 0 0 2px #ffffff1c}
+.slot.gewaehlt{outline:2px solid var(--gold);outline-offset:2px}
+.eingabe:not(.an) .slot{cursor:default;opacity:.62}
+html[data-stil="buben"] .slot.gef{box-shadow:inset 0 0 0 2px #ffffff2e,0 0 9px #c3263244}
+.hinweis{margin:0;min-height:17px;color:var(--muted);font-size:12px;text-align:center;max-width:720px;line-height:1.35}
+.palette{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:min(720px,100%);padding:2px 0}
+.farbe{width:clamp(34px,5.4vw,46px);aspect-ratio:1;border-radius:50%;border:2px solid #ffffff22;cursor:pointer;position:relative;appearance:none;box-shadow:inset 0 -4px 6px #0004,inset 0 3px 4px #ffffff55,0 4px 8px #0003;transition:transform .12s}
+html[data-stil="buben"] .farbe{border-radius:4px;transform:rotate(45deg)}
+.farbe:hover{transform:translateY(-2px)}
+html[data-stil="buben"] .farbe:hover{transform:rotate(45deg) translate(-2px,-2px)}
+.farbe[aria-pressed="true"]{outline:3px solid var(--gold);outline-offset:3px;transform:translateY(-2px)}
+html[data-stil="buben"] .farbe[aria-pressed="true"]{transform:rotate(45deg) translate(-2px,-2px)}
+.farbe::after{content:"";position:absolute;width:25%;height:17%;border-radius:50%;background:#fff;opacity:.45;left:20%;top:15%;transform:rotate(-24deg)}
+html[data-stil="buben"] .farbe::after{display:none}
+.aktionen{display:flex;gap:8px;width:min(720px,100%)}
+.aktionen .knopf{flex:1;padding:11px 10px}
+.leiste{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:9px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #ffffff12}
+html[data-stil="maedchen"] .leiste{border-color:#f1cada;background:#fffafdcc}
+html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
+.blatt-wrap{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;background:#0009;backdrop-filter:blur(4px)}
+.blatt-wrap[hidden]{display:none}
+.blatt{width:min(410px,100%);background:var(--flaeche);border:1px solid var(--gold);border-radius:var(--radius);padding:22px;text-align:center;box-shadow:0 26px 70px #0008;animation:blattAuf .22s ease-out}
+@keyframes blattAuf{from{transform:translateY(12px) scale(.97);opacity:0}}
+.blatt h2{margin:0 0 7px;font:700 30px/1.05 var(--kopf-schrift);color:var(--gold)}
+.blatt p{margin:0 0 12px;color:var(--muted);font-size:14px;line-height:1.45}
+.blatt__code{display:flex;justify-content:center;gap:7px;margin:0 0 14px;min-height:0}
+.blatt__code i{width:28px;height:28px;border-radius:50%;border:2px solid #ffffff33;box-shadow:inset 0 -3px 5px #0004}
+html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)}
+.blatt__werte{list-style:none;display:flex;justify-content:center;gap:18px;padding:10px 0;margin:0 0 14px;border-top:1px solid var(--linie);border-bottom:1px solid var(--linie)}
+.blatt__werte b{display:block;font-size:18px;color:var(--text)}
+.blatt__werte span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.blatt__knoepfe{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+@media (max-height:650px){
+  .kopf{padding-block:7px}.start{margin-block:6px;padding:14px 18px}.start__kopf{padding-bottom:7px}
+  .start h1{font-size:clamp(27px,6vw,42px)}.start__inhalt{gap:9px}.block{padding-top:8px}
+  .wahl{min-height:42px;padding:6px 9px}.start__fuss{margin-top:10px}#knopfStarten{padding:10px 24px}
+  .spiel{gap:5px;padding:5px 0}.hinweis{display:none}.tafel{padding:7px}
+}
+@media (max-width:620px){
+  .kopf h1{font-size:16px}.kopf h1 span{display:none}.kopf{padding-inline:10px}
+  main{padding-inline:8px}.start{padding:16px 13px;border-radius:18px}.unter{font-size:13px}
+  .wahl--klein{flex:1 1 88px}.wahl--stil{flex-basis:100px;padding-left:31px}
+  .tafeln{gap:5px}.tafel{padding:6px;border-radius:13px}.tafel__kopf{font-size:12px;margin-bottom:5px;padding-bottom:5px}
+  .zug{gap:3px;padding:1px 2px;min-height:20px}.zug__nr{width:12px}
+  .mini{gap:2px}.mini .k{width:11px;height:11px}.fb{grid-template-columns:repeat(2,7px);gap:1px}.fb i{width:7px;height:7px}
+  .zug__text{display:none}.slots{gap:4px}.eingabe{gap:4px;padding:5px 3px}.palette{gap:6px}
+  .status{font-size:12px;padding:7px 9px}.status__zahlen{font-size:10px}
+  .leiste .knopf{flex:1 1 30%;padding:11px 6px;font-size:12px}.aktionen .knopf{font-size:13px;padding:9px 6px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
 </style>
-<script src="../../stil.js"></script>
-<link rel="stylesheet" href="../../schrift.css">
 </head>
 <body>
-<main class="fenster">
+<div id="buehne">
+  <header class="kopf">
+    <h1>MASTERMIND <span>· Farbcode</span></h1>
+    <div class="kopf-ende"><button class="knopf" id="knopfVollbild" type="button">Vollbild</button></div>
+  </header>
 
- <div class="menueleiste">
-  <button id="btnNeu">Neues Spiel</button>
-  <select id="stufe">
-   <option value="leicht">Leicht (4 Farben)</option>
-   <option value="mittel" selected>Mittel (6 Farben)</option>
-   <option value="schwer">Schwer (7 Farben)</option>
-  </select>
- </div>
+  <main>
+    <section class="start" id="startBildschirm" aria-labelledby="startTitel">
+      <div class="start__kopf">
+        <p class="marke" id="startMarke">Denkspiel · 4 Steine</p>
+        <h1 id="startTitel">Mastermind</h1>
+        <p class="unter" id="startUnter">Vier Farben. Zwölf Versuche. Ein geheimer Code.</p>
+      </div>
 
- <div class="statuszeile">
-  <span>Versuch <b id="versuch">1/10</b></span>
-  <span>Farben <b id="farbenAnzahl">6</b></span>
-  <span>Bestwert <b id="bestwert">–</b></span>
- </div>
+      <div class="start__inhalt" id="startWahl">
+        <div class="block" id="modusBlock">
+          <p class="block__titel">Spielmodus</p>
+          <div class="wahl-reihe" id="modusKnoepfe" role="group" aria-label="Spielmodus">
+            <button type="button" class="wahl" data-modus="bot" aria-pressed="true">
+              <span class="wahl-titel">Gegen den Bot</span>
+              <span class="wahl-text">wer den Code zuerst knackt</span>
+            </button>
+            <button type="button" class="wahl" data-modus="solo" aria-pressed="false">
+              <span class="wahl-titel">Code knacken</span>
+              <span class="wahl-text">allein, in zehn Versuchen</span>
+            </button>
+            <button type="button" class="wahl" data-modus="lokal" aria-pressed="false">
+              <span class="wahl-titel">Zwei am Gerät</span>
+              <span class="wahl-text">abwechselnd am selben Code</span>
+            </button>
+          </div>
+        </div>
 
- <div class="buehne">
-  <div id="reihen"></div>
-  <div class="meldung" id="meldung" hidden>
-   <div class="kasten">
-    <h2 id="meldungTitel">Geknackt!</h2>
-    <p id="meldungText">In 3 Versuchen.</p>
-    <div class="loesung" id="meldungLoesung"></div>
-    <button id="meldungKnopf">Neues Spiel</button>
-   </div>
-  </div>
- </div>
+        <div class="block" id="stufeBlock">
+          <p class="block__titel">Schwierigkeit &amp; Farbzahl</p>
+          <div class="wahl-reihe" id="stufeKnoepfe" role="group" aria-label="Schwierigkeit">
+            <button type="button" class="wahl wahl--klein" data-stufe="leicht" aria-pressed="false">Leicht · 4</button>
+            <button type="button" class="wahl wahl--klein" data-stufe="mittel" aria-pressed="true">Normal · 6</button>
+            <button type="button" class="wahl wahl--klein" data-stufe="schwer" aria-pressed="false">Schwer · 7</button>
+          </div>
+        </div>
 
- <div class="palette" id="palette"></div>
+        <div class="block">
+          <p class="block__titel">Design</p>
+          <div class="wahl-reihe" id="stilKnoepfe" role="group" aria-label="Design">
+            <button type="button" class="wahl wahl--stil" data-stil="normal" style="--stil-farbe:#d7b45f" aria-pressed="true">Kasino</button>
+            <button type="button" class="wahl wahl--stil" data-stil="maedchen" style="--stil-farbe:#ee83ab" aria-pressed="false">Mädchen</button>
+            <button type="button" class="wahl wahl--stil" data-stil="buben" style="--stil-farbe:#b8202b" aria-pressed="false">Buben</button>
+          </div>
+        </div>
+      </div>
 
- <div class="aktions">
-  <button id="btnLeeren">Reihe leeren</button>
-  <button id="btnPruefen" class="haupt">Prüfen</button>
- </div>
+      <p class="warten" id="startWarten"><b>Du sitzt am Tisch.</b><br>Sobald jemand mitspielt, geht es hier von selbst los – die Einladung steht im Chat des Connectors.</p>
+      <div class="start__fuss"><button class="knopf knopf--haupt" id="knopfStarten" type="button">Partie starten</button></div>
+      <p class="start__bilanz" id="startBilanz"></p>
+    </section>
 
- <div class="fuss">
-  <span id="hinweis">Farbe wählen, dann in die Steckplätze tippen. Weiße Stifte: Farbe richtig, Platz falsch.</span>
- </div>
+    <section class="spiel" id="spielfeld" hidden aria-label="Mastermind-Spiel">
+      <p class="status" aria-live="polite">
+        <span class="status__punkt" id="statusPunkt" aria-hidden="true"></span>
+        <span class="status__text" id="statusText">Rot ist am Zug.</span>
+        <span class="status__zahlen" id="statusZahlen">1/12</span>
+      </p>
+      <div class="tafeln" id="tafeln"></div>
+      <div class="palette" id="palette" role="group" aria-label="Farben"></div>
+      <div class="aktionen">
+        <button class="knopf knopf--zweit" id="knopfLeeren" type="button">Reihe leeren</button>
+        <button class="knopf knopf--haupt" id="knopfPruefen" type="button">Prüfen</button>
+      </div>
+      <p class="hinweis" id="hinweis">Farbe wählen, dann in die vier Plätze tippen.</p>
+    </section>
+  </main>
 
- <details id="regeln">
-  <summary>Regeln</summary>
-  <ol>
-   <li><b>Ziel:</b> Den geheimen Farbcode aus vier Steinen in höchstens zehn Versuchen erraten. Farben dürfen sich wiederholen.</li>
-   <li><b>Bedienen:</b> Unten eine Farbe antippen, dann in die vier Plätze der aktuellen Reihe tippen – ein zweiter Tipp auf denselben Platz löscht ihn. „Prüfen" wertet die Reihe aus.</li>
-   <li><b>Rückmeldung:</b> Helle Stifte bedeuten „Farbe und Platz richtig", graugrüne Stifte „Farbe richtig, Platz falsch". Die Reihenfolge der Stifte verrät nichts.</li>
-   <li><b>Schwierigkeit:</b> Leicht mit vier, Mittel mit sechs, Schwer mit sieben Farben.</li>
-   <li><b>Bestwert:</b> Die wenigsten Versuche pro Schwierigkeit merkt sich der Browser.</li>
-  </ol>
-  <p class="klein mitte"><a href="../../spiele.html">Zurück zur Spieleübersicht</a></p>
- </details>
-</main>
+  <footer class="leiste" id="leiste">
+    <button class="knopf" id="knopfNeu" type="button">Neue Runde</button>
+    <button class="knopf" id="knopfPause" type="button">Pause</button>
+    <button class="knopf" id="knopfStart" type="button">Zum Start</button>
+  </footer>
+</div>
 
-<script src="../../token.js"></script>
+<div class="blatt-wrap" id="blattWrap" hidden>
+  <section class="blatt" role="dialog" aria-modal="true" aria-labelledby="blattTitel">
+    <h2 id="blattTitel">Geknackt</h2>
+    <p id="blattText"></p>
+    <div class="blatt__code" id="blattCode"></div>
+    <ul class="blatt__werte" id="blattWerte"></ul>
+    <div class="blatt__knoepfe">
+      <button class="knopf knopf--haupt" id="blattHaupt" type="button">Noch eine Runde</button>
+      <button class="knopf knopf--zweit" id="blattZweit" type="button">Zum Start</button>
+    </div>
+  </section>
+</div>
+
+<script src="../../spiel-start.js"></script>
 <script>
-(() => {
-const $=id=>document.getElementById(id);
+/* ===========================================================================
+   MASTERMIND – Spiel und Schnittstelle 2.0.0
+   ---------------------------------------------------------------------------
+   window.Mastermind
+     start()                          Partie im gewählten Modus
+     start({stil})                    nur das Design setzen
+     start({stil,online:{…}})         Online-Partie (Connector)
+     aktion("rate",{rate:[0..6]})     vier Farben prüfen
+     aktion("neu"|"start"|"pause"|"weiter")
+     aktion("stand",{spiel,mark,gegner,marke,hinweis})
 
-const FARBEN=[
- {name:"Rot",   hex:"var(--stein-rot)"},
- {name:"Gelb",  hex:"var(--stein-gelb)"},
- {name:"Grün",  hex:"var(--stein-gruen)"},
- {name:"Blau",  hex:"var(--stein-blau)"},
- {name:"Lila",  hex:"var(--stein-lila)"},
- {name:"Orange",hex:"var(--stein-orange)"},
- {name:"Grau",  hex:"var(--stein-grau)"}
-];
+   Ereignisse
+     mastermind:bereit, :rate, :neu, :ende, :pausiert, :weiter
 
-const STUFEN={
- leicht:{farben:4,reihen:10},
- mittel:{farben:6,reihen:10},
- schwer:{farben:7,reihen:10}
-};
+   Modi
+     solo   einen geheimen Code in zehn Versuchen knacken
+     bot    gegen einen Bot um denselben Code raten
+     lokal  zwei Spieler abwechselnd am selben Gerät
+     online nur über den Connector
 
-const PLATZ=4;
+   Das Spiel kennt keinen Raum und keine Kennung aus der Adresse. Es ruft
+   selbst kein /api/ auf; der Connector schiebt den Serverstand hinein.
+   =========================================================================== */
+(function () {
+  "use strict";
 
-let stufe="mittel";
-let geheim=[];
-let farbZahl=6;
-let reihenZahl=10;
-let raten=[];        // Reihen mit Werten (null = leer)
-let rueckmeldungen=[]; // {schwarz, weiss} je geprüfter Reihe
-let aktuelle=0;
-let gewaehlteFarbe=0;
-let fertig=false;
+  var VERSION = "2.0.0";
+  var PLATZ = 4;
+  var STILE = ["normal", "maedchen", "buben"];
+  var STUFEN = ["leicht", "mittel", "schwer"];
+  var MODI = ["bot", "solo", "lokal"];
+  var STUFEN_TEXT = { leicht: "Leicht", mittel: "Normal", schwer: "Schwer" };
+  var STUFEN_FARBEN = { leicht: 4, mittel: 6, schwer: 7 };
+  var STIL_TEXT = {
+    normal: "Vier Farben. Zwölf Versuche. Ein geheimer Code.",
+    maedchen: "Vier Perlen, ein Geheimnis – ganz sanft geknackt.",
+    buben: "Vier Farben. Ein Code. Kein Pardon."
+  };
+  var STIL_SCHLUESSEL = "mastermindStil";
+  var BEST_SCHLUESSEL = "mastermindBest";
+  var BILANZ_SCHLUESSEL = "mastermindBilanz2";
+  var BOT_DENKZEIT = 650;
 
-// ---------------------------------------------------------------- Logik
+  var FARBEN = [
+    { name: "Rot", css: "var(--rot)" },
+    { name: "Gelb", css: "var(--gelb)" },
+    { name: "Grün", css: "var(--gruen)" },
+    { name: "Blau", css: "var(--blau)" },
+    { name: "Lila", css: "var(--lila)" },
+    { name: "Orange", css: "var(--orange)" },
+    { name: "Grau", css: "var(--grau)" }
+  ];
 
-function neuesSpiel(){
- farbZahl=STUFEN[stufe].farben;
- reihenZahl=STUFEN[stufe].reihen;
- geheim=Array.from({length:PLATZ},()=>Math.floor(Math.random()*farbZahl));
- raten=Array.from({length:reihenZahl},()=>Array(PLATZ).fill(null));
- rueckmeldungen=Array.from({length:reihenZahl},()=>null);
- aktuelle=0;
- gewaehlteFarbe=0;
- fertig=false;
- $("meldung").hidden=true;
- $("farbenAnzahl").textContent=farbZahl;
- $("hinweis").textContent="Farbe wählen, dann in die Steckplätze tippen. Weiße Stifte: Farbe richtig, Platz falsch.";
- paletteBauen();
- reihenBauen();
- statusZeigen();
- bestwertZeigen();
-}
+  var el = {
+    start: document.getElementById("startBildschirm"),
+    startWahl: document.getElementById("startWahl"),
+    startMarke: document.getElementById("startMarke"),
+    startUnter: document.getElementById("startUnter"),
+    startWarten: document.getElementById("startWarten"),
+    startBilanz: document.getElementById("startBilanz"),
+    modusBlock: document.getElementById("modusBlock"),
+    modusKnoepfe: document.getElementById("modusKnoepfe"),
+    stufeBlock: document.getElementById("stufeBlock"),
+    stufeKnoepfe: document.getElementById("stufeKnoepfe"),
+    stilKnoepfe: document.getElementById("stilKnoepfe"),
+    knopfStarten: document.getElementById("knopfStarten"),
+    spiel: document.getElementById("spielfeld"),
+    tafeln: document.getElementById("tafeln"),
+    palette: document.getElementById("palette"),
+    statusPunkt: document.getElementById("statusPunkt"),
+    statusText: document.getElementById("statusText"),
+    statusZahlen: document.getElementById("statusZahlen"),
+    hinweis: document.getElementById("hinweis"),
+    knopfLeeren: document.getElementById("knopfLeeren"),
+    knopfPruefen: document.getElementById("knopfPruefen"),
+    knopfNeu: document.getElementById("knopfNeu"),
+    knopfPause: document.getElementById("knopfPause"),
+    knopfStart: document.getElementById("knopfStart"),
+    knopfVollbild: document.getElementById("knopfVollbild"),
+    blattWrap: document.getElementById("blattWrap"),
+    blattTitel: document.getElementById("blattTitel"),
+    blattText: document.getElementById("blattText"),
+    blattCode: document.getElementById("blattCode"),
+    blattWerte: document.getElementById("blattWerte"),
+    blattHaupt: document.getElementById("blattHaupt"),
+    blattZweit: document.getElementById("blattZweit")
+  };
 
-function auswerten(ratenZeile, code){
- let schwarz=0;
- const restR=[], restC=[];
- for(let i=0;i<PLATZ;i++){
-  if(ratenZeile[i]===code[i])schwarz++;
-  else{ restR.push(ratenZeile[i]); restC.push(code[i]); }
- }
- let weiss=0;
- const zaehler={};
- restC.forEach(c=>zaehler[c]=(zaehler[c]||0)+1);
- restR.forEach(r=>{
-  if(zaehler[r]>0){ weiss++; zaehler[r]--; }
- });
- return {schwarz,weiss};
-}
+  var S = {
+    stil: "normal", stilVorgabe: false,
+    modus: "bot", stufe: "mittel",
+    startbildschirm: true, laeuft: false, pausiert: false,
+    online: false, mark: "", gegner: "", marke: "",
+    farben: 6, max: 12,
+    geheim: [],
+    seiten: { red: { rows: [] }, blue: { rows: [] } },
+    namen: { red: "Rot", blue: "Blau" },
+    turn: "red", status: "idle", winner: "",
+    auswahl: [null, null, null, null], farbwahl: 0,
+    hinweis: "", gesendet: false, endeGemeldet: false,
+    bilanz: leseBilanz()
+  };
+  var botTimer = null;
+  var gemeldeteStellung = "";
 
-// ---------------------------------------------------------------- Aufbau
+  /* ---------------------------------------------------------------- Helfer */
+  function istObjekt(w) { return w !== null && typeof w === "object" && !Array.isArray(w); }
+  function zeige(node, an) { if (!node) return; if (an) node.removeAttribute("hidden"); else node.setAttribute("hidden", ""); }
+  function ereignis(name, detail) {
+    try { window.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (e) {}
+  }
+  function andere(f) { return f === "red" ? "blue" : "red"; }
+  function farbeCss(i) { return FARBEN[i] ? FARBEN[i].css : "var(--grau)"; }
+  function farbeName(i) { return FARBEN[i] ? FARBEN[i].name : "?"; }
+  function kopieRate(r) { return r.slice(0, PLATZ); }
+  function eigeneFarbe() { return S.online ? S.mark : "red"; }
+  function eigeneSeite() { return S.online ? S.mark : "red"; }
+  function istDran() {
+    if (!S.laeuft || S.pausiert || S.status !== "active") return false;
+    if (S.online) return S.turn === S.mark;
+    if (S.modus === "solo") return true;
+    if (S.modus === "bot") return S.turn === "red";
+    return true;
+  }
+  function seiteDran(farbe) {
+    if (!S.laeuft || S.pausiert || S.status !== "active") return false;
+    if (S.online) return S.turn === farbe && farbe === S.mark;
+    if (S.modus === "solo") return farbe === "red";
+    if (S.modus === "bot") return farbe === "red" && S.turn === "red";
+    return S.turn === farbe;
+  }
+  function anzahlZeilen() {
+    return S.seiten.red.rows.length + S.seiten.blue.rows.length;
+  }
+  function alleReihen() {
+    return S.seiten.red.rows.concat(S.seiten.blue.rows);
+  }
 
-function paletteBauen(){
- const p=$("palette");
- p.innerHTML="";
- p.style.gridTemplateColumns="repeat("+Math.min(6,farbZahl)+",1fr)";
- for(let i=0;i<farbZahl;i++){
-  const b=document.createElement("button");
-  b.style.background=FARBEN[i].hex;
-  b.title=FARBEN[i].name;
-  b.dataset.i=i;
-  if(i===gewaehlteFarbe)b.classList.add("gewaehlt");
-  b.addEventListener("click",()=>{
-   gewaehlteFarbe=i;
-   [...p.children].forEach(k=>k.classList.toggle("gewaehlt",Number(k.dataset.i)===i));
+  /* ---------------------------------------------------------------- Design */
+  function leseStil() {
+    try {
+      var zentral = localStorage.getItem("tg-stil");
+      if (zentral === "klassisch") zentral = "normal";
+      if (STILE.indexOf(zentral) >= 0) return zentral;
+      var eigen = localStorage.getItem(STIL_SCHLUESSEL);
+      return STILE.indexOf(eigen) >= 0 ? eigen : "";
+    } catch (e) { return ""; }
+  }
+  function merkeStil(w) { try { localStorage.setItem(STIL_SCHLUESSEL, w); } catch (e) {} }
+  function stilAusUmgebung() {
+    if (window.parent === window) return "";
+    try {
+      var p = window.parent;
+      if (p.TGStil && typeof p.TGStil.lokal === "function") {
+        var w = p.TGStil.lokal({ klassisch: "normal", maedchen: "maedchen", buben: "buben" });
+        if (STILE.indexOf(w) >= 0) return w;
+      }
+      var a = p.document && p.document.documentElement.getAttribute("data-stil");
+      if (a === "klassisch") return "normal";
+      if (STILE.indexOf(a) >= 0) return a;
+    } catch (e) {}
+    return "";
+  }
+  function stilSetzen(w) {
+    var neu = STILE.indexOf(w) >= 0 ? w : "normal";
+    S.stil = neu;
+    document.documentElement.setAttribute("data-stil", neu);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", neu === "maedchen" ? "#fff7fb" : neu === "buben" ? "#05070a" : "#061914");
+    if (el.startUnter) el.startUnter.textContent = STIL_TEXT[neu];
+    wahlZeichnen();
+    zeichne();
+  }
+  function wahlZeichnen() {
+    [].forEach.call(el.modusKnoepfe.children, function (b) { b.setAttribute("aria-pressed", b.dataset.modus === S.modus ? "true" : "false"); });
+    [].forEach.call(el.stufeKnoepfe.children, function (b) { b.setAttribute("aria-pressed", b.dataset.stufe === S.stufe ? "true" : "false"); });
+    [].forEach.call(el.stilKnoepfe.children, function (b) { b.setAttribute("aria-pressed", b.dataset.stil === S.stil ? "true" : "false"); });
+    zeige(el.stufeBlock, S.modus !== "lokal");
+    zeige(el.modusKnoepfe.parentNode, !S.online);
+    zeige(el.stilKnoepfe.parentNode, !S.stilVorgabe);
+    zeige(el.knopfStarten, !(S.online && S.status === "invited"));
+  }
+
+  /* ---------------------------------------------------------------- Bilanz */
+  function leseBilanz() {
+    try {
+      var b = JSON.parse(localStorage.getItem(BILANZ_SCHLUESSEL) || "{}");
+      return { sieg: Number(b.sieg) || 0, niederlage: Number(b.niederlage) || 0, remis: Number(b.remis) || 0 };
+    } catch (e) { return { sieg: 0, niederlage: 0, remis: 0 }; }
+  }
+  function schreibeBilanz() {
+    try { localStorage.setItem(BILANZ_SCHLUESSEL, JSON.stringify(S.bilanz)); } catch (e) {}
+    if (!el.startBilanz) return;
+    var b = S.bilanz, best = bestLesen();
+    var zeile = [];
+    if (b.sieg + b.niederlage + b.remis) zeile.push(b.sieg + " Siege · " + b.niederlage + " Niederlagen · " + b.remis + " Remis");
+    if (best > 0) zeile.push("Bestwert " + best + " Versuche");
+    el.startBilanz.textContent = zeile.join(" · ");
+  }
+  function bestLesen() {
+    try {
+      var b = JSON.parse(localStorage.getItem(BEST_SCHLUESSEL) || "{}");
+      return Number(b[S.stufe]) || 0;
+    } catch (e) { return 0; }
+  }
+  function bestMerken(n) {
+    try {
+      var b = JSON.parse(localStorage.getItem(BEST_SCHLUESSEL) || "{}");
+      if (!b[S.stufe] || n < b[S.stufe]) { b[S.stufe] = n; localStorage.setItem(BEST_SCHLUESSEL, JSON.stringify(b)); }
+    } catch (e) {}
+  }
+
+  /* ---------------------------------------------------------------- Auswertung */
+  function auswerten(rate, code) {
+    var schwarz = 0, restR = [], restC = [];
+    for (var i = 0; i < PLATZ; i++) {
+      if (rate[i] === code[i]) schwarz++;
+      else { restR.push(rate[i]); restC.push(code[i]); }
+    }
+    var weiss = 0, zaehler = {};
+    restC.forEach(function (c) { zaehler[c] = (zaehler[c] || 0) + 1; });
+    restR.forEach(function (r) { if (zaehler[r] > 0) { weiss++; zaehler[r]--; } });
+    return { schwarz: schwarz, weiss: weiss };
+  }
+  function zufallsCode(farben) {
+    var c = [];
+    for (var i = 0; i < PLATZ; i++) c.push(Math.floor(Math.random() * farben));
+    return c;
+  }
+
+  /* ---------------------------------------------------------------- Start */
+  function zeigeStart(an) {
+    S.startbildschirm = an;
+    zeige(el.start, an);
+    zeige(el.spiel, !an);
+    zeige(el.leiste, true);
+    el.knopfPause.textContent = S.pausiert ? "Weiter" : "Pause";
+    zeichne();
+  }
+
+  function startePartie() {
+    if (S.online) {
+      if (S.status === "active" || S.status === "finished") { zeigeStart(false); return { ok: true, gestartet: true }; }
+      return { ok: false, fehler: "spiel-laeuft" };
+    }
+    clearTimeout(botTimer);
+    S.farben = S.modus === "lokal" ? 6 : STUFEN_FARBEN[S.stufe];
+    S.max = S.modus === "solo" ? 10 : 12;
+    S.geheim = zufallsCode(S.farben);
+    S.seiten = { red: { rows: [] }, blue: { rows: [] } };
+    S.namen = S.modus === "bot"
+      ? { red: "Du", blue: "Bot · " + STUFEN_TEXT[S.stufe] }
+      : S.modus === "solo" ? { red: "Du", blue: "" } : { red: "Rot", blue: "Blau" };
+    S.turn = "red";
+    S.status = "active";
+    S.winner = "";
+    S.laeuft = true;
+    S.pausiert = false;
+    S.auswahl = [null, null, null, null];
+    S.gesendet = false;
+    S.endeGemeldet = false;
+    S.hinweis = S.modus === "bot"
+      ? "Du beginnst. Der Bot sieht dieselben Rückmeldungen."
+      : S.modus === "lokal" ? "Rot beginnt. Nach jedem Versuch wechselt der Zug."
+        : "Vier Farben in zehn Versuchen. Farben dürfen sich wiederholen.";
+    blattZu();
+    zeigeStart(false);
+    zeichne();
+    return { ok: true, gestartet: true, stil: S.stil, modus: S.modus, stufe: S.stufe };
+  }
+
+  function starteOnline(info) {
+    clearTimeout(botTimer);
+    S.online = true;
+    S.modus = "online";
+    S.mark = typeof info.mark === "string" ? info.mark : "";
+    S.gegner = typeof info.gegner === "string" ? info.gegner : "";
+    S.marke = typeof info.marke === "string" ? info.marke : "";
+    S.status = S.mark ? "active" : "invited";
+    S.startbildschirm = true;
+    S.laeuft = false;
+    S.pausiert = false;
+    S.seiten = { red: { rows: [] }, blue: { rows: [] } };
+    S.auswahl = [null, null, null, null];
+    S.geheim = [];
+    S.winner = "";
+    S.endeGemeldet = false;
+    blattZu();
+    el.startWarten.innerHTML = "<b>Du sitzt am Tisch.</b><br>Sobald jemand mitspielt, geht es hier von selbst los – die Einladung steht im Chat des Connectors.";
+    if (!S.mark) {
+      el.startWarten.classList.add("an");
+      zeige(el.startWahl, false);
+      zeige(el.knopfStarten, false);
+    } else {
+      el.startWarten.classList.remove("an");
+      zeige(el.startWahl, false);
+      zeige(el.knopfStarten, true);
+      el.knopfStarten.textContent = "Zum Brett";
+    }
+    zeigeStart(true);
+    wahlZeichnen();
+  }
+
+  function zumStart() {
+    clearTimeout(botTimer);
+    S.pausiert = false;
+    S.laeuft = false;
+    S.startbildschirm = true;
+    S.status = S.online && S.mark ? "active" : "idle";
+    blattZu();
+    el.knopfPause.textContent = "Pause";
+    if (S.online) {
+      el.knopfStarten.textContent = "Zum Brett";
+      el.startWarten.classList.remove("an");
+      zeige(el.startWahl, false);
+      zeige(el.knopfStarten, !!S.mark);
+    } else {
+      el.knopfStarten.textContent = "Partie starten";
+      el.startWarten.classList.remove("an");
+      zeige(el.startWahl, true);
+      zeige(el.knopfStarten, true);
+    }
+    zeigeStart(true);
+    schreibeBilanz();
+    return { ok: true };
+  }
+
+  function neueRunde() {
+    if (S.online) {
+      ereignis("mastermind:neu", {});
+      S.hinweis = "Neue Runde wird angefragt …";
+      zeigeStatus();
+      return { ok: true, gesendet: true };
+    }
+    return startePartie();
+  }
+
+  /* ---------------------------------------------------------------- Zeichnen */
+  function zeichne() {
+    if (!el.tafeln) return;
+    var farbenListe = S.modus === "solo" ? ["red"] : ["red", "blue"];
+    el.tafeln.innerHTML = "";
+    farbenListe.forEach(function (farbe) {
+      var seite = S.seiten[farbe] || { rows: [] };
+      var tafel = document.createElement("section");
+      tafel.className = "tafel" + (seiteDran(farbe) ? " dran" : "");
+      tafel.dataset.seite = farbe;
+
+      var kopf = document.createElement("div");
+      kopf.className = "tafel__kopf";
+      var marke = document.createElement("span");
+      marke.className = "tafel__marke";
+      var name = document.createElement("span");
+      name.className = "tafel__name";
+      name.textContent = S.namen[farbe] || (farbe === "red" ? "Rot" : "Blau");
+      var zahl = document.createElement("span");
+      zahl.className = "tafel__zahl";
+      zahl.textContent = seite.rows.length + "/" + S.max;
+      kopf.append(marke, name, zahl);
+      tafel.appendChild(kopf);
+
+      var verlauf = document.createElement("div");
+      verlauf.className = "verlauf";
+      seite.rows.forEach(function (row, i) {
+        var zug = document.createElement("div");
+        zug.className = "zug";
+        var nr = document.createElement("span");
+        nr.className = "zug__nr";
+        nr.textContent = String(i + 1);
+        var mini = document.createElement("div");
+        mini.className = "mini";
+        row.rate.forEach(function (f) {
+          var k = document.createElement("span");
+          k.className = "k";
+          k.style.background = farbeCss(f);
+          k.title = farbeName(f);
+          mini.appendChild(k);
+        });
+        var fb = document.createElement("div");
+        fb.className = "fb";
+        for (var q = 0; q < PLATZ; q++) {
+          var i2 = document.createElement("i");
+          if (q < row.schwarz) i2.className = "s";
+          else if (q < row.schwarz + row.weiss) i2.className = "w";
+          fb.appendChild(i2);
+        }
+        var txt = document.createElement("span");
+        txt.className = "zug__text";
+        txt.textContent = row.schwarz + " s · " + row.weiss + " w";
+        zug.append(nr, mini, fb, txt);
+        verlauf.appendChild(zug);
+      });
+      tafel.appendChild(verlauf);
+
+      if (S.status === "active") {
+        var eingabe = document.createElement("div");
+        eingabe.className = "eingabe" + (seiteDran(farbe) ? " an" : "");
+        var slots = document.createElement("div");
+        slots.className = "slots";
+        for (var k = 0; k < PLATZ; k++) {
+          (function (pos) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "slot";
+            var wert = S.auswahl[pos];
+            if (wert !== null && seiteDran(farbe)) {
+              b.classList.add("gef");
+              b.style.background = farbeCss(wert);
+              b.title = farbeName(wert);
+            }
+            if (S.farbwahl !== null && seiteDran(farbe) && S.auswahl[pos] === S.farbwahl) b.classList.add("gewaehlt");
+            b.disabled = !seiteDran(farbe);
+            b.setAttribute("aria-label", "Platz " + (pos + 1) + (wert !== null && seiteDran(farbe) ? ", " + farbeName(wert) : ", leer"));
+            b.addEventListener("click", function () { platzTippen(pos, farbe); });
+            slots.appendChild(b);
+          })(k);
+        }
+        eingabe.appendChild(slots);
+        tafel.appendChild(eingabe);
+      }
+      el.tafeln.appendChild(tafel);
+    });
+    paletteZeichnen();
+    zeigeStatus();
+  }
+
+  function paletteZeichnen() {
+    el.palette.innerHTML = "";
+    for (var i = 0; i < S.farben; i++) {
+      (function (index) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "farbe";
+        b.dataset.farbe = String(index);
+        b.style.background = farbeCss(index);
+        b.title = farbeName(index);
+        b.setAttribute("aria-label", "Farbe " + farbeName(index));
+        b.setAttribute("aria-pressed", index === S.farbwahl ? "true" : "false");
+        b.addEventListener("click", function () {
+          S.farbwahl = index;
+          paletteZeichnen();
+          zeichne();
+        });
+        el.palette.appendChild(b);
+      })(i);
+    }
+  }
+
+  function zeigeStatus() {
+    var text = "", punkt = "", zahlen = "";
+    if (S.status === "active") {
+      if (S.modus === "solo") {
+        text = "Versuch " + (S.seiten.red.rows.length + 1) + " von " + S.max + ".";
+        punkt = "red";
+        zahlen = S.seiten.red.rows.length + "/" + S.max;
+      } else {
+        var dran = S.turn;
+        text = (S.namen[dran] || dran) + " ist am Zug.";
+        if (S.online) text = dran === S.mark ? "Du bist dran." : (S.gegner || "Der andere Spieler") + " ist am Zug.";
+        if (S.modus === "bot" && dran === "blue") text = "Bot denkt …";
+        punkt = dran;
+        zahlen = S.seiten.red.rows.length + " : " + S.seiten.blue.rows.length;
+      }
+    } else if (S.status === "finished") {
+      text = S.winner === "draw" ? "Unentschieden." : (S.namen[S.winner] || S.winner) + " hat den Code geknackt.";
+      if (S.online) text = S.winner === "draw" ? "Unentschieden." : S.winner === S.mark ? "Du hast gewonnen." : (S.gegner || "Der andere") + " hat gewonnen.";
+      punkt = S.winner === "draw" ? "beide" : S.winner;
+      zahlen = S.seiten.red.rows.length + " : " + S.seiten.blue.rows.length;
+    } else if (S.online && S.status === "invited") {
+      text = "Warte auf den Mitspieler."; punkt = "";
+    } else {
+      text = "Noch keine Partie."; punkt = "";
+    }
+    el.statusText.textContent = text;
+    el.statusPunkt.className = "status__punkt " + (punkt === "blue" ? "blau" : punkt === "beide" ? "beide" : "");
+    el.statusZahlen.textContent = zahlen;
+    el.hinweis.textContent = S.hinweis || (S.status === "active" ? "Farbe wählen, dann in die vier Plätze tippen." : "");
+    var dran = istDran();
+    el.knopfPruefen.disabled = !dran || S.auswahl.some(function (v) { return v === null; });
+    el.knopfLeeren.disabled = !dran;
+    el.knopfPause.style.display = S.online ? "none" : "";
+  }
+
+  /* ---------------------------------------------------------------- Züge */
+  function platzTippen(pos, farbe) {
+    if (!seiteDran(farbe)) return;
+    if (S.auswahl[pos] === S.farbwahl) S.auswahl[pos] = null;
+    else S.auswahl[pos] = S.farbwahl;
+    zeichne();
+  }
+  function leeren() {
+    if (!istDran()) return;
+    S.auswahl = [null, null, null, null];
+    zeichne();
+  }
+
+  function pruefen() {
+    if (!istDran()) return { ok: false, fehler: "nicht-am-zug" };
+    if (S.auswahl.some(function (v) { return v === null; })) {
+      S.hinweis = "Die Reihe ist noch nicht voll – alle vier Plätze füllen.";
+      zeigeStatus();
+      return { ok: false, fehler: "reihe-unvollstaendig" };
+    }
+    var rate = kopieRate(S.auswahl);
+    if (S.online) {
+      if (S.gesendet) return { ok: false, fehler: "zug-laeuft" };
+      S.gesendet = true;
+      S.hinweis = "Zug wird gesendet …";
+      zeigeStatus();
+      ereignis("mastermind:rate", { rate: rate });
+      return { ok: true, gesendet: true, rate: rate };
+    }
+    return rateLokal(eigeneFarbe(), rate);
+  }
+
+  function rateLokal(farbe, rate) {
+    var info = auswerten(rate, S.geheim);
+    var seite = S.seiten[farbe];
+    seite.rows.push({ rate: rate.slice(), schwarz: info.schwarz, weiss: info.weiss });
+    S.auswahl = [null, null, null, null];
+    S.hinweis = rateHinweis(info, farbe);
+    if (info.schwarz === PLATZ) {
+      S.status = "finished";
+      S.winner = farbe;
+      S.laeuft = false;
+      zeichne();
+      spielEnde("gewonnen");
+      return { ok: true, schwarz: info.schwarz, weiss: info.weiss };
+    }
+    if (S.modus === "solo") {
+      if (S.seiten.red.rows.length >= S.max) {
+        S.status = "finished";
+        S.winner = "";
+        S.laeuft = false;
+        zeichne();
+        spielEnde("verloren");
+        return { ok: true, schwarz: info.schwarz, weiss: info.weiss };
+      }
+      S.turn = "red";
+      zeichne();
+      return { ok: true, schwarz: info.schwarz, weiss: info.weiss };
+    }
+    var gegner = andere(farbe);
+    if (S.seiten.red.rows.length >= S.max && S.seiten.blue.rows.length >= S.max) {
+      S.status = "finished";
+      S.winner = bester();
+      S.laeuft = false;
+      zeichne();
+      spielEnde(S.winner === "draw" ? "remis" : "gewonnen");
+      return { ok: true, schwarz: info.schwarz, weiss: info.weiss };
+    }
+    S.turn = gegner;
+    zeichne();
+    if (S.modus === "bot" && S.turn === "blue") {
+      clearTimeout(botTimer);
+      botTimer = setTimeout(botZug, BOT_DENKZEIT);
+    }
+    return { ok: true, schwarz: info.schwarz, weiss: info.weiss };
+  }
+
+  function rateHinweis(info, farbe) {
+    var teile = [];
+    if (info.schwarz) teile.push(info.schwarz + (info.schwarz === 1 ? " richtiger Platz" : " richtige Plätze"));
+    if (info.weiss) teile.push(info.weiss + (info.weiss === 1 ? " Farbe am falschen Platz" : " Farben am falschen Platz"));
+    if (!teile.length) teile.push("Keine Übereinstimmung – andere Farben probieren");
+    else teile.push("weiße Stifte zählen nur Farben, nicht Plätze");
+    return teile.join(" · ");
+  }
+
+  function bester() {
+    var best = { red: -1, blue: -1 };
+    alleReihen().forEach(function (r) {
+      var f = r.farbe || (S.seiten.red.rows.indexOf(r) >= 0 ? "red" : "blue");
+      if (r.schwarz > best[f]) best[f] = r.schwarz;
+    });
+    if (best.red > best.blue) return "red";
+    if (best.blue > best.red) return "blue";
+    if (S.seiten.red.rows.length > 0 && S.seiten.blue.rows.length === 0) return "red";
+    if (S.seiten.blue.rows.length > 0 && S.seiten.red.rows.length === 0) return "blue";
+    return "draw";
+  }
+
+  function spielEnde(grund) {
+    if (S.endeGemeldet) return;
+    S.endeGemeldet = true;
+    if (!S.online) {
+      if (S.modus === "bot") {
+        if (S.winner === "red") { S.bilanz.sieg++; if (S.stufe) bestMerken(S.seiten.red.rows.length); }
+        else if (S.winner === "blue") S.bilanz.niederlage++;
+        else S.bilanz.remis++;
+      } else if (S.modus === "solo") {
+        if (S.winner === "red") { S.bilanz.sieg++; bestMerken(S.seiten.red.rows.length); }
+        else S.bilanz.niederlage++;
+      }
+      schreibeBilanz();
+    }
+    ereignis("mastermind:ende", {
+      grund: grund, sieger: S.winner, versuche: S.seiten.red.rows.length,
+      farben: S.farben, modus: S.modus
+    });
+    setTimeout(zeigeBlatt, 520);
+  }
+
+  function zeigeBlatt() {
+    if (S.status !== "finished") return;
+    var titel = "", text = "";
+    if (S.modus === "solo") {
+      if (S.winner === "red") { titel = "Geknackt!"; text = "Der Code ist in " + S.seiten.red.rows.length + " Versuchen gefallen."; }
+      else { titel = "Code hält stand"; text = "Nach " + S.max + " Versuchen ist der Code noch geheim."; }
+    } else if (S.online) {
+      titel = S.winner === "draw" ? "Unentschieden" : S.winner === S.mark ? "Gewonnen" : "Verloren";
+      text = S.hinweis || "Die Partie ist entschieden.";
+    } else {
+      titel = S.winner === "draw" ? "Unentschieden" : (S.namen[S.winner] || S.winner) + " gewinnt";
+      text = S.winner === "draw" ? "Keiner knackt den Code – gleicher Stand." : "Vier schwarze Stifte – der Code ist geknackt.";
+    }
+    el.blattTitel.textContent = titel;
+    el.blattText.textContent = text;
+    el.blattCode.innerHTML = "";
+    (S.geheim || []).forEach(function (f) {
+      var i = document.createElement("i");
+      i.style.background = farbeCss(f);
+      i.title = farbeName(f);
+      el.blattCode.appendChild(i);
+    });
+    el.blattWerte.innerHTML = "<li><b>" + (S.seiten.red.rows.length + S.seiten.blue.rows.length) + "</b><span>Versuche</span></li>" +
+      "<li><b>" + S.farben + "</b><span>Farben</span></li>";
+    el.blattHaupt.textContent = "Noch eine Runde";
+    el.blattWrap.hidden = false;
+    setTimeout(function () { try { el.blattHaupt.focus({ preventScroll: true }); } catch (e) {} }, 30);
+  }
+  function blattZu() { el.blattWrap.hidden = true; }
+
+  /* ---------------------------------------------------------------- Pause */
+  function pause() {
+    if (S.online) return { ok: false, fehler: "nicht-erlaubt" };
+    if (!S.laeuft || S.status !== "active") return { ok: false, fehler: "spiel-nicht-aktiv" };
+    if (S.pausiert) return { ok: true };
+    clearTimeout(botTimer);
+    S.pausiert = true;
+    el.knopfPause.textContent = "Weiter";
+    el.blattTitel.textContent = "Pause";
+    el.blattText.textContent = "Der Code bleibt geheim. Deine Reihe bleibt stehen.";
+    el.blattCode.innerHTML = "";
+    el.blattWerte.innerHTML = "<li><b>" + (S.seiten.red.rows.length + S.seiten.blue.rows.length) + "</b><span>Versuche</span></li>";
+    el.blattHaupt.textContent = "Weiterspielen";
+    el.blattWrap.hidden = false;
+    ereignis("mastermind:pausiert", { versuche: anzahlZeilen() });
+    zeichne();
+    return { ok: true };
+  }
+  function weiter() {
+    if (!S.pausiert) return { ok: true };
+    S.pausiert = false;
+    el.knopfPause.textContent = "Pause";
+    blattZu();
+    if (S.modus === "bot" && S.turn === "blue") {
+      clearTimeout(botTimer);
+      botTimer = setTimeout(botZug, BOT_DENKZEIT);
+    }
+    ereignis("mastermind:weiter", { versuche: anzahlZeilen() });
+    zeichne();
+    return { ok: true };
+  }
+
+  /* ---------------------------------------------------------------- Bot */
+  function botZug() {
+    if (S.modus !== "bot" || S.status !== "active" || S.turn !== "blue" || S.pausiert) return;
+    var rate = botRate();
+    rateLokal("blue", rate);
+  }
+
+  function alleCodes(farben) {
+    var out = [];
+    for (var a = 0; a < farben; a++) for (var b = 0; b < farben; b++)
+      for (var c = 0; c < farben; c++) for (var d = 0; d < farben; d++) out.push([a, b, c, d]);
+    return out;
+  }
+  function kandidaten(farben, reihen, nurSchwarz) {
+    return alleCodes(farben).filter(function (code) {
+      return reihen.every(function (r) {
+        var w = auswerten(r.rate, code);
+        return w.schwarz === r.schwarz && (nurSchwarz || w.weiss === r.weiss);
+      });
+    });
+  }
+  function botRate() {
+    var farben = S.farben;
+    if (S.stufe === "leicht") return zufallsCode(farben);
+    var liste = kandidaten(farben, alleReihen(), S.stufe === "mittel");
+    if (!liste.length) liste = alleCodes(farben);
+    if (S.stufe === "mittel") {
+      if (Math.random() < 0.18) return zufallsCode(farben);
+      return liste[Math.floor(Math.random() * liste.length)].slice();
+    }
+    if (!S.seiten.blue.rows.length) return [0, 0, 1, 1];
+    if (liste.length <= 1) return liste[0].slice();
+    // Schwer wählt nur noch aus den passenden Codes und minimiert den
+    // schlimmsten verbleibenden Kandidatenrest. So bleibt jeder Versuch
+    // gleichzeitig eine echte Gewinnchance.
+    var best = liste[0], bestWorst = Infinity, bestGroups = -1;
+    liste.forEach(function (versuch) {
+      var gruppen = {}, worst = 0;
+      liste.forEach(function (code) {
+        var w = auswerten(versuch, code);
+        var key = w.schwarz * 10 + w.weiss;
+        gruppen[key] = (gruppen[key] || 0) + 1;
+        if (gruppen[key] > worst) worst = gruppen[key];
+      });
+      var groups = Object.keys(gruppen).length;
+      if (worst < bestWorst || (worst === bestWorst && groups > bestGroups)) {
+        best = versuch; bestWorst = worst; bestGroups = groups;
+      }
+    });
+    return best.slice();
+  }
+
+  /* ---------------------------------------------------------------- Online */
+  function standUebernehmen(d) {
+    if (!istObjekt(d)) return { ok: false, fehler: "daten-muessen-objekt-sein" };
+    var g = d.spiel;
+    if (!istObjekt(g)) return { ok: false, fehler: "stand-fehlt" };
+    var mark = typeof d.mark === "string" && d.mark ? d.mark : S.mark;
+    if (mark !== "red" && mark !== "blue") return { ok: false, fehler: "mark-fehlt" };
+    S.online = true;
+    S.modus = "online";
+    S.mark = mark;
+    S.gegner = typeof d.gegner === "string" ? d.gegner : S.gegner;
+    S.marke = typeof d.marke === "string" ? d.marke : S.marke;
+    S.farben = Math.max(4, Math.min(7, Number(g.farben) || 6));
+    S.max = Number(g.max) || 12;
+    var alteTurn = S.turn;
+    S.turn = g.turn === "blue" ? "blue" : "red";
+    S.status = typeof g.status === "string" ? g.status : "active";
+    S.winner = g.winner || "";
+    S.geheim = Array.isArray(g.geheim) ? g.geheim.slice() : [];
+    S.namen = {
+      red: mark === "red" ? "Du" : (g.redName || S.gegner || "Rot"),
+      blue: mark === "blue" ? "Du" : (g.blueName || S.gegner || "Blau")
+    };
+    S.seiten = { red: { rows: [] }, blue: { rows: [] } };
+    if (Array.isArray(g.reihen)) {
+      g.reihen.forEach(function (r) {
+        var f = r.farbe === "blue" ? "blue" : "red";
+        S.seiten[f].rows.push({
+          rate: Array.isArray(r.rate) ? r.rate.slice() : [],
+          schwarz: Number(r.schwarz) || 0,
+          weiss: Number(r.weiss) || 0
+        });
+      });
+    }
+    if (S.status === "invited") {
+      S.startbildschirm = true;
+      S.laeuft = false;
+      el.startWarten.classList.add("an");
+      zeige(el.startWahl, false);
+      zeige(el.knopfStarten, false);
+      zeigeStart(true);
+      return { ok: true, status: S.status };
+    }
+    if (S.status === "declined") {
+      S.startbildschirm = true;
+      S.laeuft = false;
+      el.startWarten.innerHTML = "<b>Einladung abgelehnt.</b><br>Der Tisch bleibt frei – im Connector lässt sich eine neue Runde anbieten.";
+      el.startWarten.classList.add("an");
+      zeige(el.startWahl, false);
+      zeige(el.knopfStarten, false);
+      zeigeStart(true);
+      return { ok: true, status: S.status };
+    }
+    S.hinweis = typeof d.hinweis === "string" && d.hinweis ? d.hinweis : (g.note || "");
+    if (S.gesendet || alteTurn !== S.turn) { S.auswahl = [null, null, null, null]; S.gesendet = false; }
+    S.startbildschirm = false;
+    S.laeuft = S.status === "active";
+    zeigeStart(false);
+    if (S.status === "finished") {
+      var stellung = "f:" + S.winner + ":" + g.reihen.length;
+      if (stellung !== gemeldeteStellung) {
+        gemeldeteStellung = stellung;
+        if (!S.endeGemeldet) {
+          S.endeGemeldet = true;
+          ereignis("mastermind:ende", {
+            grund: S.winner === "draw" ? "remis" : S.winner === S.mark ? "gewonnen" : "verloren",
+            sieger: S.winner, versuche: g.reihen.length, farben: S.farben, modus: "online"
+          });
+        }
+        setTimeout(function () { if (S.status === "finished") zeigeBlatt(); }, 500);
+      }
+    } else {
+      gemeldeteStellung = "";
+      S.endeGemeldet = false;
+      blattZu();
+    }
+    zeichne();
+    return { ok: true, status: S.status };
+  }
+
+  /* ---------------------------------------------------------------- API */
+  function start(optionen) {
+    if (optionen !== undefined && optionen !== null && !istObjekt(optionen)) return { ok: false, fehler: "daten-muessen-objekt-sein" };
+    var o = optionen || {};
+    var schluessel = Object.keys(o);
+    for (var i = 0; i < schluessel.length; i++) if (["stil", "online"].indexOf(schluessel[i]) < 0) return { ok: false, fehler: "unbekanntes-feld", feld: schluessel[i] };
+    var stil = typeof o.stil === "string" ? o.stil : S.stil;
+    if (schluessel.length === 1 && schluessel[0] === "stil") {
+      S.stilVorgabe = true;
+      stilSetzen(stil);
+      return { ok: true, gestartet: false, stil: S.stil, online: S.online, mark: S.mark };
+    }
+    if (S.stilVorgabe || o.stil) S.stilVorgabe = true;
+    stilSetzen(stil);
+    if (istObjekt(o.online)) {
+      starteOnline(o.online);
+      return { ok: true, gestartet: false, stil: S.stil, online: true, mark: S.mark, modus: "online" };
+    }
+    if (S.online) {
+      if (S.status === "active" || S.status === "finished") { zeigeStart(false); return { ok: true, gestartet: true, online: true, mark: S.mark }; }
+      return { ok: false, fehler: "spiel-laeuft" };
+    }
+    return startePartie();
+  }
+
+  function aktion(name, daten) {
+    if (typeof name !== "string") return { ok: false, fehler: "unbekannte-aktion" };
+    if (daten !== undefined && daten !== null && !istObjekt(daten)) return { ok: false, fehler: "daten-muessen-objekt-sein" };
+    var d = daten || {};
+    switch (name) {
+      case "rate":
+        if (!Array.isArray(d.rate) || d.rate.length !== PLATZ) return { ok: false, fehler: "rate-ungueltig" };
+        for (var i = 0; i < PLATZ; i++) if (!Number.isInteger(d.rate[i]) || d.rate[i] < 0 || d.rate[i] >= S.farben) return { ok: false, fehler: "farbe-ungueltig" };
+        S.auswahl = d.rate.slice();
+        return pruefen();
+      case "start": return start({});
+      case "neu": return neueRunde();
+      case "pause": return pause();
+      case "weiter": return weiter();
+      case "stand": return standUebernehmen(d);
+      default: return { ok: false, fehler: "unbekannte-aktion" };
+    }
+  }
+
+  function einstellungen() {
+    return {
+      stil: S.stil, stile: STILE.slice(), stilWahl: !S.stilVorgabe,
+      modi: MODI.slice(), modus: S.modus, stufen: STUFEN.slice(), stufe: S.stufe,
+      farben: S.farben, plaetze: PLATZ, online: S.online, mark: S.mark
+    };
+  }
+  function zustand() {
+    return {
+      laeuft: S.laeuft, pausiert: S.pausiert, startbildschirm: S.startbildschirm,
+      stil: S.stil, stilWahl: !S.stilVorgabe, modus: S.modus, stufe: S.stufe,
+      farben: S.farben, max: S.max, rate: S.auswahl.slice(),
+      seiten: {
+        red: { rows: S.seiten.red.rows.map(function (r) { return { rate: r.rate.slice(), schwarz: r.schwarz, weiss: r.weiss }; }) },
+        blue: { rows: S.seiten.blue.rows.map(function (r) { return { rate: r.rate.slice(), schwarz: r.schwarz, weiss: r.weiss }; }) }
+      },
+      turn: S.turn, status: S.status, winner: S.winner, geheim: S.geheim.slice(),
+      online: S.online, mark: S.mark, gegner: S.gegner, marke: S.marke,
+      hinweis: S.hinweis, namen: { red: S.namen.red, blue: S.namen.blue },
+      bilanz: { sieg: S.bilanz.sieg, niederlage: S.bilanz.niederlage, remis: S.bilanz.remis }
+    };
+  }
+
+  /* ---------------------------------------------------------------- Bedienung */
+  [].forEach.call(el.modusKnoepfe.children, function (b) {
+    b.addEventListener("click", function () { if (MODI.indexOf(b.dataset.modus) >= 0) { S.modus = b.dataset.modus; wahlZeichnen(); } });
   });
-  p.appendChild(b);
- }
-}
+  [].forEach.call(el.stufeKnoepfe.children, function (b) {
+    b.addEventListener("click", function () { if (STUFEN.indexOf(b.dataset.stufe) >= 0) { S.stufe = b.dataset.stufe; wahlZeichnen(); } });
+  });
+  [].forEach.call(el.stilKnoepfe.children, function (b) {
+    b.addEventListener("click", function () {
+      if (STILE.indexOf(b.dataset.stil) < 0) return;
+      merkeStil(b.dataset.stil);
+      stilSetzen(b.dataset.stil);
+    });
+  });
+  el.knopfStarten.addEventListener("click", function () { start({}); });
+  el.knopfLeeren.addEventListener("click", leeren);
+  el.knopfPruefen.addEventListener("click", pruefen);
+  el.knopfNeu.addEventListener("click", neueRunde);
+  el.knopfPause.addEventListener("click", function () { if (S.pausiert) weiter(); else pause(); });
+  el.knopfStart.addEventListener("click", zumStart);
+  el.blattHaupt.addEventListener("click", function () {
+    if (S.pausiert) weiter();
+    else if (S.online) { blattZu(); ereignis("mastermind:neu", {}); S.hinweis = "Neue Runde wird angefragt …"; zeigeStatus(); }
+    else neueRunde();
+  });
+  el.blattZweit.addEventListener("click", zumStart);
 
-function reihenBauen(){
- const r=$("reihen");
- r.innerHTML="";
- for(let i=0;i<reihenZahl;i++){
-  const zeile=document.createElement("div");
-  zeile.className="reihe"+(i===aktuelle?" aktiv":"");
-  zeile.dataset.i=i;
-
-  const nr=document.createElement("span");
-  nr.className="nr";
-  nr.textContent=i+1;
-  zeile.appendChild(nr);
-
-  const slots=document.createElement("div");
-  slots.className="slots";
-  for(let k=0;k<PLATZ;k++){
-   const s=document.createElement("div");
-   s.className="slot";
-   s.dataset.k=k;
-   const wert=raten[i][k];
-   if(wert!==null){
-    s.classList.add("gefuellt");
-    s.style.background=FARBEN[wert].hex;
-   }
-   s.addEventListener("click",()=>platzTippen(i,k));
-   slots.appendChild(s);
+  if (window.TGSpiel && TGSpiel.vollbild) {
+    TGSpiel.vollbild.knopf(el.knopfVollbild, { textAn: "Vollbild aus", textAus: "Vollbild" });
+    TGSpiel.vollbild.beiWechsel(function () { zeichne(); });
   }
-  zeile.appendChild(slots);
 
-  const rueck=document.createElement("div");
-  rueck.className="rueck";
-  const info=rueckmeldungen[i];
-  for(let k=0;k<PLATZ;k++){
-   const st=document.createElement("span");
-   if(info){
-    if(k<info.schwarz)st.className="schwarz";
-    else if(k<info.schwarz+info.weiss)st.className="weiss";
-   }
-   rueck.appendChild(st);
-  }
-  zeile.appendChild(rueck);
-
-  r.appendChild(zeile);
- }
- $("btnPruefen").disabled=fertig||aktuelle>=reihenZahl;
-}
-
-function statusZeigen(){
- $("versuch").textContent=(Math.min(aktuelle+1,reihenZahl))+"/"+reihenZahl;
-}
-
-function slotZeichnen(i,k){
- const zeile=document.querySelector('.reihe[data-i="'+i+'"]');
- if(!zeile)return;
- const s=zeile.querySelectorAll(".slot")[k];
- if(!s)return;
- const wert=raten[i][k];
- s.classList.toggle("gefuellt",wert!==null&&wert!==undefined);
- s.style.background=(wert!==null&&wert!==undefined)?FARBEN[wert].hex:"";
-}
-
-function platzTippen(i,k){
- if(fertig||i!==aktuelle||rueckmeldungen[i])return;
- if(raten[i][k]!==null&&raten[i][k]===gewaehlteFarbe){
-  raten[i][k]=null;
- }else{
-  raten[i][k]=gewaehlteFarbe;
- }
- slotZeichnen(i,k);
-}
-
-function leeren(){
- if(fertig)return;
- raten[aktuelle]=Array(PLATZ).fill(null);
- reihenBauen();
-}
-
-function pruefen(){
- if(fertig)return;
- const zeile=raten[aktuelle];
- if(zeile.some(w=>w===null)){
-  $("hinweis").textContent="Die Reihe ist noch nicht voll – alle vier Plätze füllen.";
-  return;
- }
- const info=auswerten(zeile,geheim);
- rueckmeldungen[aktuelle]=info;
- if(info.schwarz===PLATZ){
-  gewonnen(aktuelle+1);
-  return;
- }
- aktuelle++;
- statusZeigen();
- reihenBauen();
- if(aktuelle>=reihenZahl){
-  verloren();
-  return;
- }
- const teile=[];
- if(info.schwarz)teile.push(info.schwarz+" richtige"+(info.schwarz===1?"r Platz":" Plätze"));
- if(info.weiss)teile.push(info.weiss+" Farbe"+(info.weiss===1?"":"n")+" am falschen Platz");
- $("hinweis").textContent=teile.length?teile.join(" · "):"Keine Übereinstimmung – andere Farben probieren.";
-}
-
-function gewonnen(versuche){  if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
- fertig=true;
- const best=bestwertLaden();
- let text="In "+versuche+" Versuch"+(versuche===1?"":"en")+".";
- if(!best||versuche<best){
-  try{ localStorage.setItem("mastermind-best-"+stufe,String(versuche)); }catch(e){}
-  text+=" Neuer Bestwert!";
- }
- $("meldungTitel").textContent="Geknackt!";
- $("meldungText").textContent=text;
- loesungZeigen();
- $("meldung").hidden=false;
- $("btnPruefen").disabled=true;
- bestwertZeigen();
-}
-
-function verloren(){  if (window.TGErgebnis) TGErgebnis.verloren(); // zentrale Connector-Texte
- fertig=true;
- $("meldungTitel").textContent="Code nicht geknackt";
- $("meldungText").textContent="Der geheime Code war:";
- loesungZeigen();
- $("meldung").hidden=false;
- $("btnPruefen").disabled=true;
-}
-
-function loesungZeigen(){
- const box=$("meldungLoesung");
- box.innerHTML="";
- geheim.forEach(f=>{
-  const i=document.createElement("i");
-  i.style.background=FARBEN[f].hex;
-  box.appendChild(i);
- });
-}
-
-function bestwertLaden(){
- try{ return Number(localStorage.getItem("mastermind-best-"+stufe)||0); }catch(e){ return 0; }
-}
-function bestwertZeigen(){
- const b=bestwertLaden();
- $("bestwert").textContent=b?b+" Versuche":"–";
-}
-
-// ---------------------------------------------------------------- Start
-
-$("btnNeu").onclick=neuesSpiel;
-$("btnLeeren").onclick=leeren;
-$("btnPruefen").onclick=pruefen;
-$("meldungKnopf").onclick=neuesSpiel;
-$("stufe").onchange=()=>{ stufe=$("stufe").value; neuesSpiel(); };
-
-// ---------------------------------------------------------------- Online
-// Aufruf aus dem Connector: ?room=…&id=… – der Server führt die Partie und
-// prüft die Versuche, die Seite zeigt an und schickt Klicks zurück.
-
-const PARAMS=new URLSearchParams(location.search);
-const RAUM=PARAMS.get("room"), ICH=PARAMS.get("id");
-
-function mastermindOnline(raum,ich){
- const basis="/api/mastermind?room="+encodeURIComponent(raum);
- let stand=null,auswahl=[null,null,null,null],farbe=0,laeuft=false;
-
- const stufenWahl=$("stufe"); if(stufenWahl)stufenWahl.hidden=true;
- const neu=$("btnNeu"); if(neu)neu.hidden=true;
- $("meldung").hidden=true;
- $("hinweis").textContent="Farbe wählen, dann in die vier Plätze tippen. Wer zuerst vier schwarze Stifte hat, gewinnt.";
-
- async function holen(){
-  if(laeuft)return;
-  laeuft=true;
-  try{
-   const r=await fetch(basis+"&id="+encodeURIComponent(ich));
-   if(r.ok)zeigen((await r.json()).game);
-  }catch(e){}
-  laeuft=false;
- }
-
- async function aktion(name,daten={}){
-  try{
-   const r=await fetch(basis+"&action="+encodeURIComponent(name),{
-    method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({id:ich,...daten})
-   });
-   if(r.ok){ auswahl=[null,null,null,null]; zeigen((await r.json()).game); }
-   else{ $("hinweis").textContent=(await r.text()).trim()||"Das ging nicht."; }
-  }catch(e){ $("hinweis").textContent="Verbindung verloren."; }
- }
-
- function stein(feld){
-  const el=document.createElement("span");
-  el.className="stein";
-  if(feld!=null){ el.style.background=FARBEN[feld].hex; el.title=FARBEN[feld].name; }
-  return el;
- }
-
- function zeigen(g){
-  if(!g)return;
-  stand=g;
-  const meinSitz=g.ich===g.redId?0:1;
-  const ichDran=g.turn===(meinSitz===0?"red":"blue")&&g.status==="active";
-
-  $("versuch").textContent=(g.zuege[meinSitz]+1)+"/"+g.max;
-  $("farbenAnzahl").textContent=g.farben;
-  $("bestwert").textContent=g.zuege[meinSitz]+" : "+g.zuege[1-meinSitz];
-
-  const behaelter=$("reihen");
-  behaelter.innerHTML="";
-  g.reihen.forEach(r=>{
-   const zeile=document.createElement("div");
-   zeile.className="reihe"+(r.farbe==="red"?" rot":" blau");
-   const nr=document.createElement("span"); nr.className="nr"; nr.textContent=(r.farbe==="red"?g.redName:g.blueName).slice(0,8);
-   zeile.appendChild(nr);
-   r.rate.forEach(f=>zeile.appendChild(stein(f)));
-   const stift=document.createElement("span"); stift.className="rueckmeldung";
-   stift.textContent=Array(r.schwarz).fill("●").join("")+Array(r.weiss).fill("○").join("")||"–";
-   zeile.appendChild(stift);
-   behaelter.appendChild(zeile);
+  document.addEventListener("keydown", function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (S.startbildschirm) return;
+    if (/^[1-7]$/.test(e.key) && Number(e.key) <= S.farben) {
+      e.preventDefault();
+      S.farbwahl = Number(e.key) - 1;
+      paletteZeichnen();
+      zeichne();
+      return;
+    }
+    if (e.key === "Enter") { e.preventDefault(); pruefen(); return; }
+    if (e.key === "Backspace") { e.preventDefault(); S.auswahl = [null, null, null, null]; zeichne(); return; }
+    if (e.key === "p" || e.key === "P") { if (S.online) return; e.preventDefault(); if (S.pausiert) weiter(); else pause(); return; }
+    if (e.key === "Escape" && S.pausiert) { e.preventDefault(); weiter(); }
   });
 
-  if(g.status==="active"){
-   const zeile=document.createElement("div");
-   zeile.className="reihe aktiv";
-   const nr=document.createElement("span"); nr.className="nr"; nr.textContent="du";
-   zeile.appendChild(nr);
-   auswahl.forEach((f,i)=>{
-    const el=stein(f);
-    el.style.cursor="pointer";
-    el.addEventListener("click",()=>{ auswahl[i]=auswahl[i]===null?farbe:null; zeigen(stand); });
-    zeile.appendChild(el);
-   });
-   behaelter.appendChild(zeile);
-  }
+  window.addEventListener("resize", function () { zeichne(); });
+  window.addEventListener("orientationchange", function () { setTimeout(zeichne, 80); });
 
-  const pal=$("palette");
-  pal.innerHTML="";
-  for(let i=0;i<g.farben;i++){
-   const b=document.createElement("button");
-   b.style.background=FARBEN[i].hex;
-   b.title=FARBEN[i].name;
-   b.className=i===farbe?"gewaehlt":"";
-   b.onclick=()=>{ farbe=i; zeigen(stand); };
-   pal.appendChild(b);
-  }
+  /* ---------------------------------------------------------------- Anlauf */
+  var aussen = stilAusUmgebung();
+  if (aussen) { S.stilVorgabe = true; S.stil = aussen; }
+  else S.stil = leseStil() || "normal";
+  stilSetzen(S.stil);
+  zeigeStart(true);
+  schreibeBilanz();
 
-  $("btnPruefen").disabled=!ichDran||auswahl.some(f=>f===null);
-  $("btnLeeren").disabled=!ichDran;
-  $("hinweis").textContent=g.note||(ichDran?"Du bist dran.":"Der andere ist dran.");
-
-  if(g.status==="finished"){
-   $("meldungTitel").textContent=g.winner==="draw"?"Unentschieden":
-    (g.winner===(meinSitz===0?"red":"blue")?"Gewonnen":"Verloren");
-   $("meldungText").textContent=g.note||"";
-   $("meldungLoesung").innerHTML="";
-   if(g.geheim){(g.geheim||[]).forEach(f=>$("meldungLoesung").appendChild(stein(f)));}
-   $("meldungKnopf").textContent="Nochmal";
-   $("meldungKnopf").onclick=()=>{ aktion("reset"); };
-   $("meldung").hidden=false;
-  }else{
-   $("meldung").hidden=true;
-  }
- }
-
- $("btnLeeren").onclick=()=>{ auswahl=[null,null,null,null]; if(stand)zeigen(stand); };
- $("btnPruefen").onclick=()=>{ if(stand)aktion("rate",{rate:auswahl}); };
-
- setInterval(holen,700);
- holen();
-}
-
-if(RAUM&&ICH){
- mastermindOnline(RAUM,ICH);
- return;
-}
-
-neuesSpiel();
-
+  var api = {
+    version: VERSION, bereit: true,
+    whenReady: function () { return Promise.resolve({ ok: true, version: VERSION }); },
+    start: start, einstellungen: einstellungen, zustand: zustand,
+    startbildschirm: zumStart, stop: zumStart, pause: pause, resume: weiter,
+    aktion: aktion
+  };
+  if (Object.freeze) Object.freeze(api);
+  window.Mastermind = api;
+  setTimeout(function () { ereignis("mastermind:bereit", { version: VERSION }); }, 0);
 })();
 </script>
-<script src="../../zurueck.js" data-ziel=".titelleiste" data-vor=".kreuz"></script>
-<script>
-/* Fensterfarbe des Browsers je Ansicht */
-(function(){
- const setze=function(){
-  const m=document.querySelector('meta[name="theme-color"]');
-  if(!m||!window.TGStil||!TGStil.hole)return;
-  m.content={klassisch:"#0b241d",maedchen:"#eb7bc0",buben:"#04070b"}[TGStil.hole()]||"#0b241d";
- };
- setze();
- if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(setze);
-})();
-</script>
-<!-- Ergebnis-Sprüche aus den zentralen Connector-Listen -->
-<script src="../../ergebnis.js"></script>
 </body>
 </html>

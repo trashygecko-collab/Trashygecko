@@ -2250,6 +2250,7 @@ async function loadMutes(daten){
 let currentTTTGame=null;
 let currentVGGame=null;
 let currentDameGame=null;
+let currentMMGame=null;
 let currentPaareGame=null;
 let currentMaenGame=null;
 let currentKaeseGame=null;
@@ -2497,6 +2498,7 @@ const SPIEL_ABFRAGEN={
  paare:refreshPaare, menschaerger:refreshMaen, kaesekaestche:refreshKaese,
  sim:refreshSim, tetris:refreshTetris, kalaha:refreshKalaha,
  streichholzspiel:refreshStreichholz, muehle:refreshMuehle, reversi:refreshReversi,
+ mastermind:refreshMastermind,
  hold:refreshHold, skyjo:refreshSkyjo, kniffel:refreshKniffel,
  schach:refreshSchach, chicago:refreshChicago, go:refreshGo, backgammon:refreshBackgammon,
  maumau:refreshMauMau, siebzehn:refreshSiebzehn, baccara:refreshBaccara,
@@ -2574,6 +2576,7 @@ async function refreshGames(players){
 // Aktueller Spielstand des jeweiligen Spiels, für die Einladungen im Chat.
 function gameStateFor(gameId){
  if(gameId==="dame")return currentDameGame;
+ if(gameId==="mastermind")return currentMMGame;
  if(gameId==="viergewinnt")return currentVGGame;
  if(gameId==="paare")return currentPaareGame;
  if(gameId==="menschaerger")return currentMaenGame;
@@ -2616,6 +2619,41 @@ function gameStateFor(gameId){
  if(gameId==="quizshow")return currentQuizGame;
  if(gameId==="tictactoe")return currentTTTGame;
  return null;
+}
+
+async function refreshMastermind(players){
+ let game=null;
+ try{
+  const response=await fetch("/api/mastermind?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!response.ok)throw Error();
+  game=(await response.json()).game;
+ }catch(e){ return; }
+ currentMMGame=game;
+ if(!game)return;
+ const meiner=game.redId===sessionID||game.blueId===sessionID;
+ const nameOf=f=>f==="red"?game.redName:game.blueName;
+ const zuege=game.zuege||[0,0];
+ const stand=game.redName+" "+zuege[0]+"/"+game.max+" : "+zuege[1]+"/"+game.max+" "+game.blueName;
+ if(game.status==="active"){
+  tttStatus("Mastermind läuft – "+stand+" · "+nameOf(game.turn)+" ist am Zug.","mastermind");
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("mastermind")));
+  return;
+ }
+ if(game.status==="finished"){
+  const sieger=game.winner==="red"||game.winner==="blue"?nameOf(game.winner)+" gewinnt":"Unentschieden";
+  tttStatus("Mastermind beendet – "+stand+" · "+sieger+".","mastermind");
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("mastermind")));
+  return;
+ }
+ if(game.status==="invited"){
+  tttStatus("Mastermind: "+game.redName+" lädt "+game.blueName+" ein.");
+  if(game.blueId===sessionID){
+   addStatusButton("Einladung annehmen",async()=>{
+    if(await gameApiAction("mastermind","accept"))openGame(gamePath("mastermind"));
+   });
+   addStatusButton("Ablehnen",()=>gameApiAction("mastermind","decline"));
+  }
+ }
 }
 
 async function refreshDame(players){
@@ -6901,7 +6939,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
@@ -7786,6 +7824,113 @@ function vgTaktStarten(){
  },VG_TAKT);
 }
 
+/* --- Mastermind im Raum ----------------------------------------------------
+   Der Connector hält Raum, Kennung und den Serverstand; das Spiel zeigt die
+   Reihen, nimmt Farben an und meldet nur Absichten (mastermind:rate|neu).
+   Der geheime Code bleibt bis zum Spielende auf dem Server. */
+const MM_TAKT=1000;
+let mmTakt=0, mmLaeuft=false;
+const mmGehoert=new WeakSet();
+
+function mmSpiel(){
+ const treffer=apiImRahmen();
+ if(!treffer||treffer.name!=="Mastermind")return null;
+ return treffer;
+}
+
+async function mmHolen(){
+ if(!activeRoom||!sessionID)return null;
+ try{
+  const r=await fetch("/api/mastermind?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!r.ok)return null;
+  return (await r.json()).game||null;
+ }catch(e){ return null; }
+}
+
+function mmSpielstand(game,hinweis){
+ const spiel=mmSpiel();
+ if(!spiel||!activeRoom||!sessionID)return false;
+ if(!game){
+  // Ein verspäteter leerer Abruf darf eine bereits laufende Online-Partie
+  // nicht wieder auf den Wartebildschirm zurücksetzen.
+  try{ if(spiel.api.zustand().online)return true; }catch(e){}
+  try{ spiel.api.start({stil:stilFuerSpiel(),online:{}}); }catch(e){ return false; }
+  return true;
+ }
+ const mark=game.redId===sessionID?"red":game.blueId===sessionID?"blue":"";
+ if(!mark)return false;                 // Zuschauer bekommen kein Brett
+ const gegner=mark==="red"?game.blueName:game.redName;
+ try{
+  spiel.api.aktion("stand",{
+   spiel:game,mark:mark,gegner:gegner||"",marke:game.id||"",
+   hinweis:hinweis||""
+  });
+ }catch(e){ return false; }
+ return true;
+}
+
+function mmWarten(){
+ const spiel=mmSpiel();
+ if(!spiel)return false;
+ try{ if(spiel.api.zustand().online)return true; }catch(e){}
+ try{ spiel.api.start({stil:stilFuerSpiel(),online:{}}); }catch(e){ return false; }
+ return true;
+}
+
+async function mmAktion(aktion,daten){
+ if(mmLaeuft||!activeRoom||!sessionID)return;
+ mmLaeuft=true;
+ let text="";
+ try{
+  const r=await fetch("/api/mastermind?room="+encodeURIComponent(activeRoom)+"&action="+encodeURIComponent(aktion),{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
+  });
+  if(!r.ok)text=(await r.text()).trim();
+  else {
+   const d=await r.json().catch(()=>null);
+   if(d&&d.game){ mmSpielstand(d.game,text); mmLaeuft=false; return; }
+  }
+ }catch(e){ text="Verbindung unterbrochen – die Aktion wurde nicht gesendet."; }
+ const g=await mmHolen();
+ if(g)mmSpielstand(g,text); else mmSpielstand(null,text);
+ mmLaeuft=false;
+}
+
+function mmZug(rate){
+ if(!Array.isArray(rate)||rate.length!==4)return;
+ const sauber=rate.map(Number);
+ if(sauber.some(f=>!Number.isInteger(f)||f<0||f>6))return;
+ mmAktion("rate",{rate:sauber});
+}
+
+function mmNeu(){ mmAktion("reset",{}); }
+
+function mmBrueckeAn(){
+ const spiel=mmSpiel();
+ if(!spiel)return false;
+ if(!mmGehoert.has(spiel.fenster)){
+  mmGehoert.add(spiel.fenster);
+  spiel.fenster.addEventListener("mastermind:rate",ev=>{
+   const d=ev&&ev.detail?ev.detail:{};
+   mmZug(d.rate);
+  });
+  spiel.fenster.addEventListener("mastermind:neu",()=>{ mmNeu(); });
+ }
+ if(!activeRoom||!sessionID)return false;
+ mmHolen().then(g=>{ if(g)mmSpielstand(g,""); else if(framePartie&&framePartie.modus==="online")mmWarten(); }).catch(()=>{});
+ return true;
+}
+
+function mmTaktStarten(){
+ if(mmTakt)return;
+ mmTakt=window.setInterval(()=>{
+  if(document.hidden)return;
+  if(!framePartie||framePartie.gameId!=="mastermind")return;
+  mmHolen().then(g=>{ if(g)mmSpielstand(g,""); }).catch(()=>{});
+ },MM_TAKT);
+}
+
 /* --- Mühle im Raum --------------------------------------------------------
    Wie beim Tic-Tac-Toe: Der Connector kennt Raum, Kennung und Abfrage, das
    Spiel Brett, Regeln und Figuren. Der Stand kommt mit aktion("stand") hinein;
@@ -8349,7 +8494,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); goBrueckeAn(); reversiBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); goBrueckeAn(); reversiBrueckeAn(); });
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });

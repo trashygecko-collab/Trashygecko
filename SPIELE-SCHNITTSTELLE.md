@@ -1176,3 +1176,67 @@ waagerecht, senkrecht oder schräg gewinnen, ein volles Brett ist remis.
   Der Go-Server (`viergewinnt.go`, `bot_viergewinnt.go`) blieb unverändert.
 - **Nächstes noch offenes Spiel:** Mastermind (die bestehende Seite nutzt
   noch den alten Weg und hat keine Schnittstelle 2.0).
+
+
+## Mastermind – Startseite, drei Designs, lokale Bots und Schnittstelle 2.0 (29.11.2026)
+
+Die alte Seite (direkter `/api/mastermind`-Aufruf, Raum und Kennung aus der
+Adresse, keine Startseite) ist ersetzt. Der Code bleibt vier Farbplätze lang,
+Farben dürfen sich wiederholen, schwarze Stifte zählen richtige Plätze, weiße
+Stifte richtige Farben an falscher Stelle.
+
+- **Schnittstelle 2.0:** `window.Mastermind`, `version:"2.0.0"`, `bereit`,
+  `whenReady()`, `start()`, `einstellungen()`, `zustand()`,
+  `startbildschirm()`/`stop()`, `pause()`, `resume()` und
+  `aktion(name, daten)`. Aktionen: `rate {rate:[…]}`, `start`, `pause`,
+  `weiter`, `neu`, `stand {spiel,mark,gegner,marke,hinweis}`. Ereignisse:
+  `mastermind:bereit`, `:rate {rate}`, `:neu`, `:ende
+  {grund,sieger,versuche,farben,modus}`, `:pausiert`, `:weiter`. Das Spiel ruft
+  kein `/api/` auf und liest weder Raum noch Kennung aus der Adresse.
+- **Startseite:** Gegen den Bot (wer den Code zuerst knackt), allein (Code in
+  zehn Versuchen) und zwei Personen am Gerät. Bot-Stufen Leicht/Normal/Schwer
+  steuern Farbzahl und Bot; im lokalen Zweierspiel sind sechs Farben fest.
+  Designwahl vor dem Start, großer Startknopf, keine zusätzlichen Erklärboxen.
+- **Bots:** Leicht rät ohne Rücksicht auf Rückmeldungen. Normal behält nur
+  Codes, die zu den schwarzen Treffern passen, und rät zufällig daraus; damit
+  übersieht sie weiße Treffer bewusst. Schwer filtert mit schwarzen und weißen
+  Treffern und wählt per Minimax den Versuch, der den schlimmsten
+  Kandidatenrest am stärksten verkleinert. Gemessen mit derselben zufälligen
+  menschlichen Eröffnung, je fünf Partien: Leicht brauchte im Mittel über zehn
+  Versuche und gewann zweimal; Normal siegte fünfmal in 4,4 Versuchen; Schwer
+  siegte fünfmal in 3,0 Versuchen.
+- **Drei Designs, nicht nur Farben:** Normal ist grün-goldenes Kasino mit
+  Goldrand und runden Perlen. Mädchen ist creme-rosa mit Herzen, weichen
+  Perlsteinen und rosa Rahmen. Buben ist schwarz-rot-metallisch mit
+  rautenförmigen Steinen, Stahlkanten und bedrohlicher Schrift. Jede Ansicht
+  hat eigene Startfläche, Rahmen, Steine und Statuszeile; Lesbarkeit und
+  Spielbarkeit bleiben vorn.
+- **Connector:** `Mastermind` steht in `SPIEL_API_NAMEN`; die Brücke
+  (`mmBrueckeAn`, Takt 1000 ms) schiebt den Serverstand über
+  `aktion("stand")` hinein und hört auf `mastermind:rate|neu`. Ein verspäteter
+  leerer Abruf setzt eine laufende Partie nicht mehr zurück. `refreshMastermind`
+  hält Einladung, laufende Partie und Ergebnis in der Connector-Statuszeile.
+  Der Connector hält Raum, Identität, Transport und Wiederverbindung; Brett,
+  Regeln, Bots und Designs liegen im Spiel. `connector.html` ist in beiden
+  Ablagen byte-gleich.
+- **Geprüft (Chromium, statischer Server und echter Go-Connector):**
+  Direktstart, Solo-Sieg und -Niederlage, Bot-Partie über die sichtbare
+  Startseite, lokales Zweierspiel mit Zugwechsel, Pause/Weiter, Spielende,
+  Neustart und Rückkehr zur Startseite. Alle drei Designs und alle drei
+  Bot-Stufen angesteuert. 390 × 844: Seite genau 844 px hoch, `scrollWidth`
+  390 = kein Querscrollen, Startknopf sichtbar, neun Reihen 374 × 286 px ohne
+  Überlauf. 820 × 1180: zwei Tafeln à 388 px. 1100 × 800: kein Querscrollen.
+  Keine Konsolen- oder Seitenfehler. `go test -run Mastermind ./...` grün.
+- **Online geprüft mit zwei getrennten Browser-Kontexten:** Einladung und
+  Annahme, beide sehen ihr eigenes Brett (`red`/`blue`), abwechselnde Züge,
+  vollständige Partie bis „Verloren“/„Gewonnen“ (blau knackte den Code im
+  vierten Versuch), „Neue Runde“ setzt beide auf 0 Züge und `active` zurück.
+  Wiederverbindung: nach Neuladen des blauen Tabs sind Marke `blue`, Status
+  `active` und beide Reihen wieder da. Keine Konsolenfehler.
+- **Nicht geprüft:** echtes Touch-Gerät, sehr langsames Netz, mehrere
+  aufeinanderfolgende Online-Runden nach der Wiederverbindung.
+- **Dateien:** `spiele/brettspiele/mastermind/mastermind.html`,
+  `spiele/connector/connector.html` und `spiele/connector-online/connector.html`.
+  Die Go-Dateien (`mastermind.go`, `bot_mastermind.go`) blieben unverändert.
+- **Nächstes noch offenes Spiel:** Memory (bestehende Seite nutzt noch den
+  alten `/api/`-Weg und hat keine Schnittstelle 2.0).
