@@ -5,6 +5,14 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · Kalaha auf Schnittstelle 2.0
+
+**Neu:** `spiele/brettspiele/kalaha/kalaha.html` hat jetzt `window.Kalaha` (`version: "2.0.0"`) mit Startbildschirm (zwei Namensfelder, „Partie starten“), Aktionen `saeen` mit `{mulde}` und `neu`, Ereignissen `kalaha:bereit|pausiert|weiter|ende` sowie Pause/Resume/Stop. Die Namen ersetzen die festen Beschriftungen KUPFER/GOLD (online werden `redName`/`blueName` übernommen); Startaufstellung, Verteilen gegen den Uhrzeigersinn, übersprungenes gegnerisches Sammelbecken, Bonuszug, Fangen, Schlusswertung und die Online-Brücke `/api/kalaha` blieben unverändert. Die alte Seite liegt unter `sicherung/2026-11-30-kalaha-vor-2.0/`.
+
+**Lokal gemessen (Chromium):** `node --check` des Seitenskripts; API-Vertrag und 32 Fehlerprüfungen mit 18 Codes, eingefrorenes API, `whenReady`; drei volle Partien über 10, 20 und 66 Züge (Endstände 12 : 36, 24 : 24, 22 : 26) – nach jedem Zug Mulden, Zugrecht, `tick`, Bonuszug und Fangzahl gegen eine unabhängige Nachrechnung geprüft, 48 Steine als Summe, **0 Abweichungen**, je ein `kalaha:ende`; Klickweg mit Verteil-Animation (859 ms); Pause blockierte den Zug, Resume setzte fort; `neu`/`stop`; drei Stile; Startbildschirm 401 px bei 390×844, Spiel 342 px (Brett 380 px), 320×568 Start 442 px/Spiel 343 px, 1280×800 Spiel 413 px – kein Querscrollen; Online-Ladezustand (`?room=TG-ABCD&id=abc`) mit nur den erwarteten 404 von `/api/kalaha` und `/api/imspiel`.
+
+**Prüfungen/Grenzen:** keine Seitenfehler. Nicht geprüft: eine echte Online-Partie mit zwei Browsern und Wiederverbindung (Brücke unverändert) und eine visuelle Abnahme per Screenshot.
+
 ## 30.11.2026 · Käsekästchen auf Schnittstelle 2.0
 
 **Neu:** `spiele/brettspiele/kaesekaestche/kaesekaestche.html` hat jetzt `window.Kaesekaestchen` (`version: "2.0.0"`) mit Startbildschirm (zwei Namensfelder, „Partie starten“), Aktionen `linie` mit `{art, reihe, spalte}` / `neu` und den Ereignissen `kaesekaestchen:bereit|pausiert|weiter|ende`. Die 5×6-Regeln, die Kästchenwertung und die Online-Brücke (`/api/kaesekaestche`) sind unverändert; lokal spielen zwei Menschen, einen lokalen Bot gibt es nicht. Sicherung: `sicherung/2026-11-30-kaesekaestchen-vor-2.0/`.
