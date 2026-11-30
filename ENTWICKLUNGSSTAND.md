@@ -5,6 +5,16 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · Sechsundsechzig auf Schnittstelle 2.0
+
+**Neu:** `spiele/kartenspiele/sechsundsechzig/sechsundsechzig.html` ist mit eigener `sechsundsechzig.css` und `sechsundsechzig.js` auf die Schnittstelle 2.0 umgestellt (`window.Sechsundsechzig`, `version: "2.0.0"`). Der Startbildschirm bietet „Gegen Computer“ (Leicht/Mittel/Schwer) und „Am Gerät“ (zwei Menschen mit Übergabeschirm), dazu die drei Stile `normal`, `maedchen` und `buben`. Die Regeln (24 Karten, 12er-Talon mit offener Trumpfkarte, Ansagen, Sperren, 66 melden, letzter Stich +10, Bummerl) und die Bots liegen im Spiel; Online bleibt `/api/sechsundsechzig` die Regelquelle. Der Rahmen ruft selbst kein `/api/` auf, bekommt den Stand über `aktion("stand")` und meldet Absichten als `sechsundsechzig:create|beitreten|bereit|start|spielen|heiraten|sperren|melden|naechste|reset`. Die alte Fassung liegt unter `sicherung/2026-11-30-sechsundsechzig-vor-2.0/sechsundsechzig.html`.
+
+**Lokal gemessen (Chromium):** `node --check`, 44 HTML-IDs ohne Doppelung und alle 36 JS-ID-Verweise vorhanden, vollständige API inklusive `whenReady` und Fehlercodes, Direktstart, drei Bot-Stufen, eine vollständige Hotseat-Partie (11 Runden, 264 Kartenzüge, 218 Übergaben, Endstand 0:2), eine Einzelrunde (75:55, `grund:"letzter"`), gültiges 66-Melden mit 69 Augen, falsches Melden mit 0 Augen, Sperren, Ansage, Pause/Resume/Stop und alle drei Stile. Start 390 × 844 ohne Querscrollen; Spiel 390 × 844 ohne Querscrollen (Karten 48 × 68, Startkarte 354 × 470, Atkinson Hyperlegible geladen).
+
+**Online gemessen (zwei echte Browser-Sitzungen, lokaler Connector):** Raum `TG-HALLE`, Spiel `TG-9DDB`, Eröffnen, Beitritt, beide Bereit, Start, Karten ausspielen, Stich, Ansage „Karo +20“, Talon zudrehen, Reload/Wiederverbindung mit erhaltenem Stand, eine volle Runde über 17 Serverzüge bis 79:71 (`grund:"letzter"`) und „Nächste Runde“ mit Geberwechsel; beide Rahmen zeigten den Stand. **Kein `/api/`-Aufruf im Spielrahmen**, sondern nur die Connector-Brücke.
+
+**Prüfungen/Grenzen:** `node --check` grün; beide Connector-Kopien byte-gleich und mit LF-Zeilenenden. Nicht getestet: realer Netzwerkabbruch, eine vollständige Online-Partie bis zum Matchende mit „Neue Partie“ (`reset`), Online-Melden über den sichtbaren Knopf und eine visuelle Abnahme per Screenshot. `sechsundsechzig.go` und `bot_sechsundsechzig.go` blieben unverändert.
+
 ## 30.11.2026 · Poker auf Schnittstelle 2.0
 
 **Neu:** `spiele/kartenspiele/poker/poker.html` ist mit eigener `poker.css`
