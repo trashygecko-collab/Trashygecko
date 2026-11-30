@@ -13,6 +13,8 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 **Prüfungen/Grenzen:** SameGame hat keinen Online-Serverzweig; getestet wurde der Solo-Start im echten Connector-Rahmen samt Stilvorrang, nicht eine Online-Partie. Nicht geprüft: visuelle Abnahme per Screenshot und eine volle Partie auf 12×14/14×16.
 
+**Live auf Render (30.11.2026):** Die nach dem Push ausgelieferte Datei war bytegleich (SHA-256 `016d354e…`); **22 Live-Prüfungen, 0 Fehler**: API/Startbildschirm, Start 10×12, ein Zug, Pause/Resume, Stilwechsel ohne Neustart, Stop, 0 `/api/`-Rufe und 0 Seitenfehler; im echten Connector erkannten `apiImRahmen`/`stilAnSpiel` SameGame, und die Stile `buben`/`maedchen` kamen ohne Neustart an.
+
 ## 30.11.2026 · 15-Puzzle auf Schnittstelle 2.0
 
 **Neu:** `spiele/puzzle15/puzzle15.html` hat jetzt `window.Puzzle15` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Plattenbild, Kurzbeschreibung, drei Hinweise, Größenwahl 3×3/4×4/5×5 mit Rekord, „SPIEL STARTEN“), Aktionen `schieben {feld}`, `neu` und `weiter`, Ereignissen `puzzle15:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Mischen durch echte Züge, Uhr ab dem ersten Zug, Rekorde je Größe (`puzzle15-best-3/4/5`), Bildmodus mit sechs Motiven und die drei Stilansichten blieben unverändert; die Größenknöpfe der Kopfzeile sind im Startbildschirm aufgegangen. Die Seite hat keinen Online-Zweig. Sicherung: `sicherung/2026-11-30-puzzle15-vor-2.0/`.
