@@ -5,6 +5,14 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · 1×1-Training auf Schnittstelle 2.0
+
+**Neu:** `spiele/1x1/1x1.html` hat jetzt `window.EinsMalEins` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Grafik, Kurzbeschreibung, drei Hinweise, „SPIEL STARTEN“, vier Spielarten-Kacheln), Aktionen `tippen {ziffer}`, `loeschen`, `leeren`, `bestaetigen`, `neu`, `weiter`, Ereignissen `einsmaleins:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Die vier Spielarten, drei Stufen, acht bzw. fünf Aufgaben, Auswertung, Endtafel und die Online-Brücke `/api/einsxeins` blieben unverändert; die frühere Startseite ist im Startbildschirm aufgegangen. Sicherung: `sicherung/2026-11-30-1x1-vor-2.0/`.
+
+**Lokal gemessen (Chromium):** `node --check` beider Inline-Skripte; **175 Prüfungen, 0 Fehler** (14 Start-Fehlerfälle, 17 Codes), `whenReady`, unabhängige Kopien; volle Runde Grundrechenarten 8/8 (`tick: 8`, genau ein `:ende`), jede Aufgabe nachgerechnet; Pause hielt den Fragenwechsel an, Resume holte ihn nach; Zahlen merken 5/5 mit sechs Ziffern; Gleichung Stufe 1 gelöst, Kette mit Regel-Hinweis; `weiter`, `neu`, `stop`; drei Stile; Startbildschirm 579 px bei 390×844, 534 px bei 320×568, 758 px bei 1280×800, jeweils ohne Scrollen; Spiel 798/739/812 px, kein Querscrollen; 0 Seitenfehler.
+
+**Prüfungen/Grenzen:** Online-Ladezustand zeigt die Lobby, 2.0-Aktionen antworten `online-nicht-unterstuetzt`, `stop` `{ok:true, ignoriert:true}`, nur die erwarteten `/api/`-404. Nicht geprüft: eine echte Online-Partie mit Wiederverbindung (Brücke unverändert), ein Pause-Knopf in der Oberfläche und eine visuelle Abnahme per Screenshot.
+
 ## 30.11.2026 · Sim auf Schnittstelle 2.0
 
 **Neu:** `spiele/brettspiele/sim/sim.html` hat jetzt `window.Sim` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Sechseck-Grafik, Kurztext, drei Regeln, „SPIEL STARTEN“, eigene Farben für alle drei Ansichten), Aktionen `linie {index}`, `neu`, `weiter`, Ereignissen `sim:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Regel, Zugwechsel, Brett (6 Punkte, 15 Linien), „NEUES SPIEL“ und die Online-Brücke `/api/sim` blieben unverändert; das Spiel beginnt erst nach „SPIEL STARTEN“. Sicherung: `sicherung/2026-11-30-sim-vor-2.0/`.

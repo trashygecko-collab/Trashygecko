@@ -495,6 +495,257 @@ h2 {
     }
 
 }
+/* ---- Startbildschirm ---- */
+
+[hidden] {
+    display: none !important;
+}
+
+.start {
+    width: 100%;
+    max-width: 490px;
+    padding: 22px;
+    background: var(--panel);
+    border: 1px solid var(--rand-2);
+    border-radius: 20px;
+    box-shadow: 0 12px 34px var(--schatten);
+    text-align: center;
+}
+
+.start-dach {
+    margin: 0;
+    font-size: 11px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.start h1 {
+    margin: .15em 0 0;
+    font-size: clamp(28px, 8vw, 38px);
+    font-weight: normal;
+    letter-spacing: .08em;
+    line-height: 1.1;
+    color: var(--gold-hell);
+}
+
+.start-bild {
+    width: min(112px, 30vw);
+    height: auto;
+    margin: 10px auto 12px;
+    display: block;
+    color: var(--muted);
+}
+
+.start-bild .zeichen {
+    stroke: var(--gold);
+}
+
+.start-text {
+    margin: 0 auto 14px;
+    max-width: 40ch;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--muted);
+}
+
+.start-regeln {
+    margin: 0 auto 16px;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 7px;
+    max-width: 42ch;
+    text-align: left;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--muted);
+}
+
+.start-regeln li {
+    position: relative;
+    padding-left: 24px;
+}
+
+.start-regeln li::before {
+    content: "▲";
+    position: absolute;
+    left: 5px;
+    top: 0;
+    font-size: 9px;
+    color: var(--gold);
+}
+
+.start-knopf {
+    padding: 14px 30px;
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    background: var(--gold);
+    color: var(--leiste);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: bold;
+    letter-spacing: .06em;
+    cursor: pointer;
+    box-shadow: 0 6px 16px var(--schatten-3);
+}
+
+.start-knopf:hover {
+    background: var(--gold-hell);
+}
+
+.start-knopf:active {
+    transform: scale(.97);
+}
+
+.start-fehler {
+    min-height: 20px;
+    margin: 8px 0 0;
+    font-size: 12.5px;
+    color: var(--minus);
+}
+
+.start-arten-titel {
+    margin: 18px 0 8px;
+    font-size: 11px;
+    letter-spacing: .18em;
+    color: var(--muted);
+}
+
+.start-arten {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+}
+
+.art-knopf {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 8px;
+    border: 1px solid var(--rand-4);
+    border-radius: 12px;
+    background: var(--flaeche);
+    color: var(--text);
+    font-family: inherit;
+    text-align: center;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+}
+
+.art-knopf:hover {
+    background: var(--flaeche-hell);
+    border-color: var(--rand-1);
+}
+
+.art-knopf:active {
+    transform: scale(.98);
+    border-color: var(--gold);
+}
+
+.art-zeichen {
+    font-size: 17px;
+    font-weight: bold;
+    letter-spacing: .04em;
+    color: var(--gold);
+}
+
+.art-name {
+    font-size: 11px;
+    letter-spacing: .06em;
+    color: var(--karte);
+}
+
+.art-text {
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--muted);
+}
+
+.start .back {
+    margin-top: 14px;
+}
+
+@media (max-width: 430px), (max-height: 640px) {
+    .start {
+        padding: 14px 12px;
+        border-radius: 16px;
+    }
+
+    .start h1 {
+        font-size: 26px;
+    }
+
+    .start-bild {
+        width: 74px;
+        margin: 4px auto 6px;
+    }
+
+    .start-text {
+        font-size: 12.5px;
+        margin-bottom: 8px;
+    }
+
+    .start-regeln {
+        gap: 4px;
+        margin-bottom: 10px;
+        font-size: 11.5px;
+    }
+
+    .start-regeln li {
+        padding-left: 20px;
+    }
+
+    .start-knopf {
+        padding: 11px 24px;
+        font-size: 15px;
+    }
+
+    .start-fehler {
+        min-height: 14px;
+        margin-top: 6px;
+    }
+
+    .start-arten-titel {
+        margin: 10px 0 6px;
+    }
+
+    .art-knopf {
+        padding: 9px 6px;
+    }
+
+    .art-text {
+        display: none;
+    }
+
+    .start .back {
+        margin-top: 10px;
+    }
+}
+
+@media (max-height: 620px) {
+    .start-bild {
+        display: none;
+    }
+
+    .start h1 {
+        font-size: 24px;
+    }
+}
+
+/* Pause: Frage verdecken, Bedienung sperren */
+
+body.pausiert #question {
+    visibility: hidden;
+}
+
+body.pausiert .keypad,
+body.pausiert .submit {
+    opacity: .45;
+    pointer-events: none;
+}
+
 /* --- Online-Rennen im Connector ------------------------------------- */
 
 /* Der Verlassen-Knopf gehört nur in den Online-Betrieb. */
@@ -647,55 +898,72 @@ html[data-stil="maedchen"],html[data-stil="buben"]{--sieger:var(--gold)}
 
 <body>
 
-<div class="game">
+<section class="start" id="startbildschirm">
 
-    <!-- SPIELART AUSWÄHLEN -->
+    <p class="start-dach">Lernspiel · 4 Spielarten</p>
 
-    <div id="startScreen">
+    <h1>1×1-TRAINING</h1>
 
-        <h2>WAS MÖCHTEST DU SPIELEN?</h2>
+    <svg class="start-bild" viewBox="0 0 120 84" aria-hidden="true">
+        <rect x="8" y="8" width="104" height="68" rx="12" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".45"/>
+        <line class="zeichen" x1="38" y1="26" x2="58" y2="46" stroke-width="6" stroke-linecap="round"/>
+        <line class="zeichen" x1="58" y1="26" x2="38" y2="46" stroke-width="6" stroke-linecap="round"/>
+        <line class="zeichen" x1="70" y1="36" x2="90" y2="36" stroke-width="6" stroke-linecap="round"/>
+        <line class="zeichen" x1="70" y1="50" x2="90" y2="50" stroke-width="6" stroke-linecap="round"/>
+    </svg>
 
-        <div class="menu-buttons">
+    <p class="start-text">
+        Kopfrechnen, Gleichungen, Zahlen merken und Zahlenketten –
+        jede Runde zeigt am Ende dein Ergebnis.
+    </p>
 
-            <button class="menu-button" onclick="selectMode('arithmetic')">
-                <span class="menu-title">＋ − × ÷ GRUNDRECHENARTEN</span>
-                <span class="menu-description">
-                    Plus, Minus, Mal und Geteilt.<br>
-                    Acht Aufgaben pro Runde.
-                </span>
-            </button>
+    <ul class="start-regeln">
+        <li>Tippe die Antwort über die Zahlentasten oder die Tastatur ein.</li>
+        <li>Jede richtige Antwort zählt einen Punkt; bei einem Fehler steht die Lösung dabei.</li>
+        <li>Wähle unten eine Spielart – oder starte direkt mit den Grundrechenarten.</li>
+    </ul>
 
-            <button class="menu-button" onclick="selectMode('equations')">
-                <span class="menu-title">x GLEICHUNGEN</span>
-                <span class="menu-description">
-                    Rechne mit Variablen wie a, b und c.<br>
-                    Finde die gesuchte Zahl.
-                </span>
-            </button>
+    <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
 
-            <button class="menu-button" onclick="selectNumbers()">
-                <span class="menu-title">123 ZAHLEN MERKEN</span>
-                <span class="menu-description">
-                    Zahl ansehen, merken und eintippen.<br>
-                    Fünf Zahlen pro Spiel.
-                </span>
-            </button>
+    <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
 
-            <button class="menu-button" onclick="selectSequences()">
-                <span class="menu-title">→ ZAHLENKETTEN</span>
-                <span class="menu-description">
-                    Muster erkennen und die nächste Zahl finden.<br>
-                    Drei Stufen, fünf Ketten pro Spiel.
-                </span>
-            </button>
+    <p class="start-arten-titel">SPIELART</p>
 
-        </div>
+    <div class="start-arten">
 
-        <a class="back nur-lokal" href="../spiele.html">
-            ← ZU DEN SPIELEN
-        </a>
+        <button class="art-knopf" type="button" onclick="selectMode('arithmetic')">
+            <span class="art-zeichen">＋ − × ÷</span>
+            <span class="art-name">GRUNDRECHENARTEN</span>
+            <span class="art-text">Acht Aufgaben je Runde</span>
+        </button>
+
+        <button class="art-knopf" type="button" onclick="selectMode('equations')">
+            <span class="art-zeichen">x</span>
+            <span class="art-name">GLEICHUNGEN</span>
+            <span class="art-text">Mit Variablen a, b und c</span>
+        </button>
+
+        <button class="art-knopf" type="button" onclick="selectNumbers()">
+            <span class="art-zeichen">123</span>
+            <span class="art-name">ZAHLEN MERKEN</span>
+            <span class="art-text">Fünf Zahlen je Spiel</span>
+        </button>
+
+        <button class="art-knopf" type="button" onclick="selectSequences()">
+            <span class="art-zeichen">→</span>
+            <span class="art-name">ZAHLENKETTEN</span>
+            <span class="art-text">Fünf Ketten je Spiel</span>
+        </button>
 
     </div>
+
+    <a class="back nur-lokal" href="../spiele.html">
+        ← ZU DEN SPIELEN
+    </a>
+
+</section>
+
+<main class="game" id="spielFeld" hidden>
 
     <!-- SCHWIERIGKEIT AUSWÄHLEN -->
 
@@ -966,7 +1234,7 @@ html[data-stil="maedchen"],html[data-stil="buben"]{--sieger:var(--gold)}
 
     </div>
 
-</div>
+</main>
 
 <script src="../netz.js"></script>
 <script src="../lob.js"></script>
@@ -992,6 +1260,14 @@ let merkenZahl = "";
 // Zahlenketten
 let ketteRegel = "";
 
+// 2.0: Startbildschirm, Pause und ausstehender Fragenwechsel
+let amStart = true;
+let pausiert = false;
+let endeSichtbar = false;
+let weiterTimer = null;
+let weiterFaellig = false;
+let pauseRueckmeldung = "";
+
 function randomNumber(min, max) {
     return Math.floor(Math.random() * (max - min + 1)) + min;
 }
@@ -1001,9 +1277,11 @@ function randomNumber(min, max) {
 function selectMode(mode) {
 
     currentMode = mode;
+    playing = false;
+    amStart = true;
+    endeSichtbar = false;
 
-    document.getElementById("startScreen").style.display = "none";
-    document.getElementById("levelScreen").style.display = "block";
+    bildschirm("levelScreen");
 
     const heading = document.getElementById("levelHeading");
     const intro = document.getElementById("levelIntro");
@@ -1046,26 +1324,16 @@ function selectMode(mode) {
 
 function showStartScreen() {
 
-    playing = false;
-
-    document.getElementById("startScreen").style.display = "block";
-    document.getElementById("levelScreen").style.display = "none";
-    document.getElementById("gameScreen").style.display = "none";
-    document.getElementById("endScreen").style.display = "none";
-    document.getElementById("zahlenScreen").style.display = "none";
-    document.getElementById("kettenScreen").style.display = "none";
+    return startbildschirmZeigen();
 }
 
 function showLevelScreen() {
 
     playing = false;
+    amStart = true;
+    endeSichtbar = false;
 
-    document.getElementById("startScreen").style.display = "none";
-    document.getElementById("levelScreen").style.display = "block";
-    document.getElementById("gameScreen").style.display = "none";
-    document.getElementById("endScreen").style.display = "none";
-    document.getElementById("zahlenScreen").style.display = "none";
-    document.getElementById("kettenScreen").style.display = "none";
+    bildschirm("levelScreen");
 }
 
 // ZAHLEN MERKEN
@@ -1073,13 +1341,10 @@ function showLevelScreen() {
 function selectNumbers() {
 
     playing = false;
+    amStart = true;
+    endeSichtbar = false;
 
-    document.getElementById("startScreen").style.display = "none";
-    document.getElementById("levelScreen").style.display = "none";
-    document.getElementById("gameScreen").style.display = "none";
-    document.getElementById("endScreen").style.display = "none";
-    document.getElementById("kettenScreen").style.display = "none";
-    document.getElementById("zahlenScreen").style.display = "block";
+    bildschirm("zahlenScreen");
 }
 
 // ZAHLENKETTEN
@@ -1087,13 +1352,10 @@ function selectNumbers() {
 function selectSequences() {
 
     playing = false;
+    amStart = true;
+    endeSichtbar = false;
 
-    document.getElementById("startScreen").style.display = "none";
-    document.getElementById("levelScreen").style.display = "none";
-    document.getElementById("gameScreen").style.display = "none";
-    document.getElementById("endScreen").style.display = "none";
-    document.getElementById("zahlenScreen").style.display = "none";
-    document.getElementById("kettenScreen").style.display = "block";
+    bildschirm("kettenScreen");
 }
 
 function startSequenceGame(stufe) {
@@ -1101,22 +1363,8 @@ function startSequenceGame(stufe) {
     currentMode = "sequences";
     currentLevel = stufe;
     totalQuestions = 5;
-    questionNumber = 0;
-    score = 0;
-    answer = "";
-    answered = false;
-    merkenPhase = false;
-    playing = true;
 
-    document.getElementById("startScreen").style.display = "none";
-    document.getElementById("levelScreen").style.display = "none";
-    document.getElementById("zahlenScreen").style.display = "none";
-    document.getElementById("kettenScreen").style.display = "none";
-    document.getElementById("endScreen").style.display = "none";
-    document.getElementById("gameScreen").style.display = "block";
-
-    document.getElementById("score").textContent = "0";
-
+    rundeVorbereiten();
     createQuestion();
 }
 
@@ -1125,22 +1373,8 @@ function startNumbersGame(ziffern) {
     currentMode = "numbers";
     zahlenLaenge = ziffern;
     totalQuestions = 5;
-    questionNumber = 0;
-    score = 0;
-    answer = "";
-    answered = false;
-    merkenPhase = false;
-    playing = true;
 
-    document.getElementById("startScreen").style.display = "none";
-    document.getElementById("levelScreen").style.display = "none";
-    document.getElementById("zahlenScreen").style.display = "none";
-    document.getElementById("kettenScreen").style.display = "none";
-    document.getElementById("endScreen").style.display = "none";
-    document.getElementById("gameScreen").style.display = "block";
-
-    document.getElementById("score").textContent = "0";
-
+    rundeVorbereiten();
     createQuestion();
 }
 
@@ -1150,20 +1384,8 @@ function startGame(level) {
 
     currentLevel = level;
     totalQuestions = 8;
-    questionNumber = 0;
-    score = 0;
-    answer = "";
-    answered = false;
-    merkenPhase = false;
-    playing = true;
 
-    document.getElementById("levelScreen").style.display = "none";
-    document.getElementById("kettenScreen").style.display = "none";
-    document.getElementById("endScreen").style.display = "none";
-    document.getElementById("gameScreen").style.display = "block";
-
-    document.getElementById("score").textContent = "0";
-
+    rundeVorbereiten();
     createQuestion();
 }
 
@@ -1720,7 +1942,7 @@ function updateDisplay() {
 
 function addNumber(number) {
 
-    if (!playing || answered || merkenPhase) return;
+    if (!playing || answered || merkenPhase || pausiert) return;
 
     const maxZiffern = (currentMode === "numbers" || currentMode === "memory") ? zahlenLaenge : 4;
 
@@ -1737,7 +1959,7 @@ function addNumber(number) {
 
 function clearAnswer() {
 
-    if (!playing || answered) return;
+    if (!playing || answered || pausiert) return;
 
     answer = "";
     updateDisplay();
@@ -1745,7 +1967,7 @@ function clearAnswer() {
 
 function deleteNumber() {
 
-    if (!playing || answered) return;
+    if (!playing || answered || pausiert) return;
 
     answer = answer.slice(0, -1);
     updateDisplay();
@@ -1757,6 +1979,8 @@ function deleteNumber() {
 
 function submitAnswer() {
 
+    if (!playing || pausiert) return;
+
     if (merkenPhase) {
         merkenFertig();
         return;
@@ -1767,7 +1991,7 @@ function submitAnswer() {
 
 function merkenFertig() {
 
-    if (!playing || !merkenPhase) return;
+    if (!playing || !merkenPhase || pausiert) return;
 
     merkenPhase = false;
     answer = "";
@@ -1792,7 +2016,7 @@ function merkenFertig() {
 
 function checkAnswer() {
 
-    if (!playing || answered) return;
+    if (!playing || answered || pausiert) return;
 
     if (answer === "") {
 
@@ -1847,19 +2071,32 @@ function checkAnswer() {
         button.disabled = true;
     });
 
-    setTimeout(() => {
+    weiterTimer = setTimeout(() => {
+
+        weiterTimer = null;
 
         if (!playing) return;
 
-        questionNumber++;
-
-        if (questionNumber >= totalQuestions) {
-            finishGame();
-        } else {
-            createQuestion();
+        // Eine Pause hält auch den Wechsel zur nächsten Frage an.
+        if (pausiert) {
+            weiterFaellig = true;
+            return;
         }
 
+        naechsteFrage();
+
     }, 1200);
+}
+
+function naechsteFrage() {
+
+    questionNumber++;
+
+    if (questionNumber >= totalQuestions) {
+        finishGame();
+    } else {
+        createQuestion();
+    }
 }
 
 // ========================================
@@ -1869,9 +2106,18 @@ function checkAnswer() {
 function finishGame() {
 
     playing = false;
+    endeSichtbar = true;
+    pausiert = false;
+    weiterFaellig = false;
 
-    document.getElementById("gameScreen").style.display = "none";
-    document.getElementById("endScreen").style.display = "block";
+    if (weiterTimer) {
+        clearTimeout(weiterTimer);
+        weiterTimer = null;
+    }
+
+    document.body.classList.remove("pausiert");
+
+    bildschirm("endScreen");
 
     document.getElementById("finalScore").textContent =
         score + " / " + totalQuestions;
@@ -1916,19 +2162,24 @@ function finishGame() {
         currentMode === "numbers" ? "ZIFFERN ÄNDERN"
             : currentMode === "sequences" ? "STUFE ÄNDERN"
             : "SCHWIERIGKEIT ÄNDERN";
+
+    emit("ende", {
+        grund: score === totalQuestions ? "gewonnen" : "verloren",
+        punkte: score,
+        level: currentLevel,
+        levelAnzahl: 3,
+        tick: questionNumber,
+        modus: oeffentlicherModus(currentMode),
+        fragen: totalQuestions,
+        richtig: score
+    });
 }
 
 // NOCH EINE RUNDE / STUFE ÄNDERN
 
 function nochEineRunde() {
 
-    if (currentMode === "numbers") {
-        startNumbersGame(zahlenLaenge);
-    } else if (currentMode === "sequences") {
-        startSequenceGame(currentLevel);
-    } else {
-        startGame(currentLevel);
-    }
+    rundeStarten();
 }
 
 function aendereStufe() {
@@ -1946,7 +2197,7 @@ function aendereStufe() {
 
 document.addEventListener("keydown", function(event) {
 
-    if (!playing) return;
+    if (!playing || pausiert) return;
 
     if (event.key >= "0" && event.key <= "9") {
         addNumber(event.key);
@@ -1985,6 +2236,386 @@ let raceRound = -1;
 let raceClock = null;
 let raceSignatur = "";
 
+/* ---------- Startbildschirm und 2.0-API (nur lokal) ---------- */
+
+const ANSICHTEN = ["levelScreen", "zahlenScreen", "kettenScreen", "gameScreen", "endScreen", "onlineLobby"];
+
+const ARTEN = ["grundrechenarten", "gleichungen", "zahlen-merken", "zahlenketten"];
+
+const MODI = {
+    "grundrechenarten": "arithmetic",
+    "gleichungen": "equations",
+    "zahlen-merken": "numbers",
+    "zahlenketten": "sequences"
+};
+
+const STILE = ["klassisch", "maedchen", "buben"];
+
+function ganzzahl(wert) {
+    return typeof wert === "number" && isFinite(wert) && Math.floor(wert) === wert;
+}
+
+function bildschirm(name) {
+
+    const start = name === "startbildschirm";
+
+    document.getElementById("startbildschirm").hidden = !start;
+    document.getElementById("spielFeld").hidden = start;
+
+    ANSICHTEN.forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.style.display = id === name ? "block" : "none";
+    });
+}
+
+function oeffentlicherModus(mode) {
+    if (mode === "equations") return "gleichungen";
+    if (mode === "numbers") return "zahlen-merken";
+    if (mode === "sequences") return "zahlenketten";
+    return "grundrechenarten";
+}
+
+function startbildschirmZeigen() {
+
+    if (!ONLINE) {
+
+        amStart = true;
+        playing = false;
+        pausiert = false;
+        endeSichtbar = false;
+        merkenPhase = false;
+        answered = false;
+        answer = "";
+        questionNumber = 0;
+        score = 0;
+        weiterFaellig = false;
+
+        if (weiterTimer) {
+            clearTimeout(weiterTimer);
+            weiterTimer = null;
+        }
+
+        document.body.classList.remove("pausiert");
+        bildschirm("startbildschirm");
+    }
+
+    return {ok: true};
+}
+
+function rundeVorbereiten() {
+
+    playing = true;
+    amStart = false;
+    pausiert = false;
+    endeSichtbar = false;
+    questionNumber = 0;
+    score = 0;
+    answer = "";
+    answered = false;
+    merkenPhase = false;
+    weiterFaellig = false;
+
+    if (weiterTimer) {
+        clearTimeout(weiterTimer);
+        weiterTimer = null;
+    }
+
+    document.body.classList.remove("pausiert");
+    document.getElementById("score").textContent = "0";
+    bildschirm("gameScreen");
+}
+
+function rundeStarten() {
+
+    if (currentMode === "numbers") {
+        startNumbersGame(zahlenLaenge);
+    } else if (currentMode === "sequences") {
+        startSequenceGame(currentLevel);
+    } else {
+        startGame(currentLevel);
+    }
+}
+
+function setzeStil(stil) {
+    if (typeof TGStil !== "undefined" && TGStil && typeof TGStil.setze === "function") TGStil.setze(stil);
+}
+
+function aktStil() {
+    const wert = document.documentElement.dataset.stil;
+    return STILE.indexOf(wert) >= 0 ? wert : "klassisch";
+}
+
+function emit(name, detail) {
+    try {
+        window.dispatchEvent(new CustomEvent("einsmaleins:" + name, {detail: detail || {}}));
+    } catch (e) {}
+}
+
+function abweisung(fehler, zusatz) {
+    return Object.assign({ok: false, fehler: fehler}, zusatz || {});
+}
+
+const bereitVersprechen = Promise.resolve({ok: true, version: "2.0.0", name: "EinsMalEins"});
+
+const api = Object.freeze({
+
+    name: "EinsMalEins",
+    version: "2.0.0",
+    bereit: true,
+
+    whenReady: function() {
+        return bereitVersprechen;
+    },
+
+    start: function(konfiguration) {
+
+        if (ONLINE) return abweisung("online-nicht-unterstuetzt");
+
+        const k = (konfiguration === undefined || konfiguration === null) ? {} : konfiguration;
+
+        if (typeof k !== "object" || k === null || Array.isArray(k)) {
+            return abweisung("konfiguration-muss-objekt-sein");
+        }
+
+        for (const feld in k) {
+            if (["modus", "level", "ziffern", "stil"].indexOf(feld) < 0) {
+                return abweisung("unbekanntes-feld", {feld: feld});
+            }
+        }
+
+        let modus = null;
+        let level = null;
+        let ziffern = null;
+        let stil = null;
+
+        if ("modus" in k) {
+            if (typeof k.modus !== "string") return abweisung("modus-muss-text-sein");
+            if (ARTEN.indexOf(k.modus) < 0) return abweisung("unbekannter-modus");
+            modus = k.modus;
+        }
+
+        if ("level" in k) {
+            if (!ganzzahl(k.level) || k.level < 1 || k.level > 3) return abweisung("level-muss-1-bis-3-sein");
+            level = k.level;
+        }
+
+        if ("ziffern" in k) {
+            if (!ganzzahl(k.ziffern) || k.ziffern < 5 || k.ziffern > 10) return abweisung("ziffern-muss-5-bis-10-sein");
+            ziffern = k.ziffern;
+        }
+
+        if ("stil" in k) {
+            if (typeof k.stil !== "string") return abweisung("stil-muss-text-sein");
+            if (STILE.indexOf(k.stil) < 0) return abweisung("unbekannter-stil");
+            stil = k.stil;
+            setzeStil(stil);
+        }
+
+        if (stil && Object.keys(k).length === 1 && amStart) {
+            startbildschirmZeigen();
+            return {ok: true, stil: stil, nurAnsicht: true};
+        }
+
+        if (!amStart) return abweisung("spiel-laeuft");
+
+        if (modus) currentMode = MODI[modus];
+        if (level) currentLevel = level;
+        if (ziffern) zahlenLaenge = ziffern;
+
+        rundeStarten();
+
+        return {
+            ok: true,
+            modus: oeffentlicherModus(currentMode),
+            level: currentLevel,
+            ziffern: zahlenLaenge,
+            fragen: totalQuestions,
+            stil: stil || aktStil()
+        };
+    },
+
+    einstellungen: function() {
+        return {
+            modi: ARTEN.slice(),
+            modus: oeffentlicherModus(currentMode),
+            stufen: [1, 2, 3],
+            level: currentLevel,
+            levelAnzahl: 3,
+            ziffern: [5, 6, 7, 8, 9, 10],
+            ziffernAnzahl: 6,
+            fragen: currentMode === "numbers" || currentMode === "sequences" ? 5 : 8,
+            betrieb: ONLINE ? "online" : "lokal",
+            stil: aktStil(),
+            stile: STILE.slice()
+        };
+    },
+
+    zustand: function() {
+        return {
+            laeuft: playing && !pausiert && !endeSichtbar,
+            pausiert: pausiert,
+            startbildschirm: amStart,
+            beendet: endeSichtbar,
+            modus: oeffentlicherModus(currentMode),
+            level: currentLevel,
+            ziffern: zahlenLaenge,
+            tick: questionNumber,
+            frage: amStart ? 0 : Math.min(questionNumber + 1, totalQuestions),
+            fragen: totalQuestions,
+            punkte: score,
+            richtig: score,
+            eingabe: answer,
+            merken: merkenPhase,
+            stil: aktStil()
+        };
+    },
+
+    startbildschirm: function() {
+
+        if (ONLINE) return {ok: true, ignoriert: true};
+        if (!amStart) return abweisung("spiel-laeuft");
+
+        return startbildschirmZeigen();
+    },
+
+    stop: function() {
+
+        if (ONLINE) return {ok: true, ignoriert: true};
+
+        startbildschirmZeigen();
+        return {ok: true};
+    },
+
+    pause: function() {
+
+        if (ONLINE) return abweisung("online-nicht-unterstuetzt");
+        if (amStart) return abweisung("spiel-laeuft-nicht");
+        if (endeSichtbar) return abweisung("aktion-nicht-erlaubt");
+        if (pausiert) return abweisung("aktion-nicht-erlaubt");
+
+        pausiert = true;
+        document.body.classList.add("pausiert");
+
+        const feld = document.getElementById("feedback");
+        pauseRueckmeldung = feld.textContent;
+        feld.className = "feedback";
+        feld.textContent = "PAUSE – die Partie ist angehalten.";
+
+        emit("pausiert", {tick: questionNumber});
+        return {ok: true, pausiert: true};
+    },
+
+    resume: function() {
+
+        if (ONLINE) return abweisung("online-nicht-unterstuetzt");
+        if (amStart) return abweisung("spiel-laeuft-nicht");
+        if (!pausiert) return abweisung("nicht-pausiert");
+
+        pausiert = false;
+        document.body.classList.remove("pausiert");
+
+        const feld = document.getElementById("feedback");
+        feld.className = "feedback";
+        feld.textContent = pauseRueckmeldung || "Tippe unten deine Antwort ein.";
+
+        emit("weiter", {tick: questionNumber});
+
+        if (weiterFaellig) {
+            weiterFaellig = false;
+            naechsteFrage();
+        }
+
+        return {ok: true, pausiert: false};
+    },
+
+    aktion: function(name, daten) {
+
+        if (ONLINE) return abweisung("online-nicht-unterstuetzt");
+        if (typeof name !== "string" || !name) return abweisung("unbekannte-aktion");
+
+        if (daten !== undefined && (typeof daten !== "object" || daten === null || Array.isArray(daten))) {
+            return abweisung("daten-muessen-objekt-sein");
+        }
+
+        if (name === "tippen") {
+            if (amStart) return abweisung("spiel-laeuft-nicht");
+            if (endeSichtbar || pausiert || answered || merkenPhase) return abweisung("aktion-nicht-erlaubt");
+            const ziffer = daten && daten.ziffer;
+            if (!ganzzahl(ziffer) || ziffer < 0 || ziffer > 9) return abweisung("ziffer-muss-0-bis-9-sein");
+            addNumber(String(ziffer));
+            return {ok: true, eingabe: answer};
+        }
+
+        if (name === "loeschen") {
+            if (amStart) return abweisung("spiel-laeuft-nicht");
+            if (endeSichtbar || pausiert || answered || merkenPhase) return abweisung("aktion-nicht-erlaubt");
+            deleteNumber();
+            return {ok: true, eingabe: answer};
+        }
+
+        if (name === "leeren") {
+            if (amStart) return abweisung("spiel-laeuft-nicht");
+            if (endeSichtbar || pausiert || answered || merkenPhase) return abweisung("aktion-nicht-erlaubt");
+            clearAnswer();
+            return {ok: true, eingabe: answer};
+        }
+
+        if (name === "bestaetigen") {
+            if (amStart) return abweisung("spiel-laeuft-nicht");
+            if (endeSichtbar || pausiert) return abweisung("aktion-nicht-erlaubt");
+
+            if (merkenPhase) {
+                merkenFertig();
+                return {ok: true, merken: false};
+            }
+
+            if (answered) return abweisung("aktion-nicht-erlaubt");
+            if (answer === "") return abweisung("eingabe-fehlt");
+
+            const vorher = score;
+            checkAnswer();
+
+            return {ok: true, richtig: score > vorher, punkte: score, tick: questionNumber};
+        }
+
+        if (name === "neu") {
+            if (amStart) return abweisung("spiel-laeuft-nicht");
+            if (endeSichtbar || pausiert) return abweisung("aktion-nicht-erlaubt");
+            rundeStarten();
+            return {ok: true, neu: true, tick: 0, fragen: totalQuestions};
+        }
+
+        if (name === "weiter") {
+            if (amStart) return abweisung("spiel-laeuft-nicht");
+            if (!endeSichtbar) return abweisung("aktion-nicht-erlaubt");
+            nochEineRunde();
+            return {ok: true, weiter: true, tick: 0, fragen: totalQuestions};
+        }
+
+        return abweisung("unbekannte-aktion");
+    }
+});
+
+window.EinsMalEins = api;
+
+function ausStart(konfiguration) {
+
+    const r = api.start(konfiguration);
+    const feld = document.getElementById("startFehler");
+
+    if (r.ok) {
+        feld.textContent = "";
+    } else {
+        feld.textContent = r.fehler === "unbekannter-stil"
+            ? "Diesen Stil gibt es nicht."
+            : "Start nicht möglich (" + r.fehler + ").";
+    }
+}
+
+document.getElementById("btnStart").addEventListener("click", function() {
+    ausStart({});
+});
+
 function zeitText(ms) {
     if (!ms || ms <= 0) return "0,0 s";
     const sek = ms / 1000;
@@ -1996,13 +2627,6 @@ function zeitText(ms) {
 
 function escapeHtml(s) {
     return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-}
-
-function screens(ids) {
-    ["startScreen", "levelScreen", "zahlenScreen", "kettenScreen", "gameScreen", "endScreen", "onlineLobby"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.style.display = ids.indexOf(id) >= 0 ? "block" : "none";
-    });
 }
 
 async function onlineRejoin() {
@@ -2086,7 +2710,7 @@ function applyOnline(view) {
 }
 
 function showOnlineLobby(view) {
-    screens(["onlineLobby"]);
+    bildschirm("onlineLobby");
     playing = false;
     raceSignatur = "";
 
@@ -2181,7 +2805,7 @@ function onlineStufenFuellen(mode, level) {
 }
 
 function renderRace(view) {
-    screens(["gameScreen"]);
+    bildschirm("gameScreen");
     playing = true;
     answered = false;
     answer = "";
@@ -2298,7 +2922,7 @@ function sendAnswer() {
 }
 
 function renderWaiting(view) {
-    screens(["endScreen"]);
+    bildschirm("endScreen");
     playing = false;
     const me = view.seats.find(s => s.id === PLAYER_ID) || { correct: view.correct, timeMs: 0 };
     document.querySelector("#endScreen h2").textContent = "DU BIST DURCH!";
@@ -2313,7 +2937,7 @@ function renderWaiting(view) {
 }
 
 function renderResult(view) {
-    screens(["endScreen"]);
+    bildschirm("endScreen");
     playing = false;
     const me = view.seats.find(s => s.id === PLAYER_ID) || { correct: 0, timeMs: 0 };
     document.querySelector("#endScreen h2").textContent = "RENNEN BEENDET!";
@@ -2341,7 +2965,7 @@ function leaveOnline() {
 
 if (ONLINE) {
     document.body.classList.add("online");
-    screens(["onlineLobby"]);
+    bildschirm("onlineLobby");
 
     document.getElementById("onlineJoin").onclick = () => { onlineAction("join"); };
     document.getElementById("onlineReady").onclick = () => { onlineAction("ready"); };
@@ -2359,9 +2983,12 @@ if (ONLINE) {
     setInterval(refreshOnline, 1500);
 }
 
+/* Die Schnittstelle steht bereit – Ereignis genau einmal. */
+emit("bereit", {version: "2.0.0"});
+
 </script>
 
-<script src="../zurueck.js" data-ziel="div.game" data-anfang="1" data-auf="karte"></script>
+<script src="../zurueck.js" data-ziel="main.game" data-anfang="1" data-auf="karte"></script>
 <script>
 /* Fensterfarbe des Browsers je Ansicht */
 (function(){
