@@ -26,6 +26,7 @@ body{
   margin:0;min-height:100vh;padding:16px;
   background:linear-gradient(145deg,#12332a,#184536);
   color:var(--text);font-family:var(--tg-schrift);
+  display:flex;flex-direction:column;align-items:center;
 }
 button,input,select{font:inherit}
 button{cursor:pointer}
@@ -33,14 +34,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{
   outline:3px solid var(--accent);outline-offset:3px
 }
 .app{
-  width:min(100%,760px);margin:0 auto;padding:22px;
+  width:min(100%,760px);margin:0 auto;
+  display:flex;flex-direction:column;gap:14px;
+}
+.screen{
+  display:none;padding:22px;
   background:var(--panel);border:1px solid var(--border);
   border-radius:18px;box-shadow:0 12px 35px #0003;
 }
+.screen.active{display:block}
 h2{font-size:20px;text-align:center;margin:10px 0 18px}
 h3{font-size:16px;margin:0 0 12px}
-.screen{display:none}
-.screen.active{display:block}
 .intro{text-align:center;color:var(--muted);line-height:1.55;margin-bottom:20px}
 .section{margin:18px 0}
 .section-label{display:block;font-size:13px;color:var(--muted);margin-bottom:9px}
@@ -107,6 +111,8 @@ input::placeholder{color:#6f8f80}
  font-size:12px;line-height:1;font-weight:normal;color:#b9e3c6}
 .tile.wrong{background:#2c5a49;border:2px solid #e8b3a6;color:#f6edda}
 .tile:disabled{opacity:1;cursor:default}
+body.pausiert .board{opacity:.45}
+body.pausiert .tile{cursor:default}
 .feedback{
   min-height:44px;display:flex;align-items:center;justify-content:center;
   text-align:center;color:var(--muted);font-size:16px;margin:10px 0;
@@ -121,16 +127,53 @@ input::placeholder{color:#6f8f80}
 .result-time{font-size:clamp(38px,10vw,60px);font-weight:bold;margin:15px 0;color:var(--good);font-variant-numeric:tabular-nums}
 .result-text{line-height:1.7;color:var(--muted);white-space:pre-line}
 .hidden{display:none!important}
+[hidden]{display:none!important}
+
+/* ---- Startbildschirm ---- */
+.start{width:100%;max-width:720px;margin:0 auto;padding:18px;text-align:center;
+  background:var(--panel);border:1px solid var(--border);border-radius:18px;
+  box-shadow:0 12px 35px #0003;color:var(--text)}
+.start-dach{margin:0;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.start h1{margin:.15em 0 0;font-size:clamp(24px,6vw,34px);font-weight:normal;
+  letter-spacing:.1em;line-height:1.1;color:var(--accent)}
+.start-bild{width:min(118px,32vw);height:auto;margin:6px auto 10px;display:block}
+.start-text{margin:0 auto 10px;max-width:44ch;font-size:13px;line-height:1.5;color:var(--muted)}
+.start-regeln{margin:0 auto 12px;padding:0;list-style:none;display:grid;gap:5px;
+  max-width:46ch;text-align:left;font-size:12px;line-height:1.4;color:var(--muted)}
+.start-regeln li{position:relative;padding-left:20px}
+.start-regeln li::before{content:"▸";position:absolute;left:3px;top:0;font-size:10px;color:var(--accent)}
+.start .section{margin:12px 0;text-align:left}
+.start .choice{min-height:50px;padding:9px 6px}
+.start .pair-grid{grid-template-columns:repeat(6,1fr);gap:7px}
+.start .pair-grid .choice{min-height:38px;font-size:16px}
+.start-knopf{padding:12px 26px;border:1px solid var(--border);border-radius:12px;
+  background:var(--accent);color:#0b241d;font-family:inherit;font-size:16px;font-weight:bold;
+  letter-spacing:.06em;cursor:pointer;width:100%;max-width:340px;margin:0 auto;display:block}
+.start-knopf:active{transform:scale(.98)}
+.start-fehler{min-height:18px;margin:6px 0 0;font-size:12px;color:var(--bad)}
+@media(max-width:430px),(max-height:640px){
+  .start{padding:10px 10px;border-radius:14px}
+  .start-bild{display:none}
+  .start h1{font-size:23px}
+  .start-text{font-size:11.5px;margin-bottom:6px}
+  .start-regeln{display:none}
+  .start .section{margin:8px 0}
+  .start .choice{min-height:42px;padding:7px 5px}
+  .start .pair-grid .choice{min-height:32px;font-size:15px}
+  .start-knopf{padding:10px 22px;font-size:15px}
+  .start-fehler{min-height:14px;margin-top:4px}
+}
 @media(max-width:420px){
   body{padding:4px}
-  .app{padding:9px;border-radius:13px}
+  .app{padding:0;border-radius:13px}
+  .start,.screen{padding:9px;border-radius:13px}
   .board{gap:5px}
   .tile{border-radius:7px;font-size:clamp(17px,5.7vw,25px)}
   .choice{min-height:52px}
 }
 @media(orientation:landscape) and (max-height:600px){
   body{padding:7px}
-  .app{padding:12px}
+  .start,.screen{padding:12px}
   .board{max-width:430px;gap:5px}
   .tile{font-size:22px}
 }
@@ -147,7 +190,7 @@ small,.muted,.hint{color:#a9c3b6}
 /* ---- Grafikstil (zentral): Klassisch bleibt unverändert ---- */
 html[data-stil="maedchen"]{--bg:#f7a6d4;--panel:#fff6fa;--panel2:#ffeaf3;--tile:#ffffff;--tile-hover:#ffeaf3;--text:#3a0f24;--muted:#8f2450;--accent:#b06bff;--good:#2a8f6a;--bad:#b0286a;--border:#ef7aa8}
 html[data-stil="maedchen"] body{background:radial-gradient(circle 900px at 50% -6%,#ffe0ef 0%,#f7a6d4 42%,#eb7bc0 100%) fixed;color:#3a0f24}
-html[data-stil="maedchen"] .app{box-shadow:0 12px 32px #b52a6340}
+html[data-stil="maedchen"] .start,html[data-stil="maedchen"] .screen{box-shadow:0 12px 32px #b52a6340}
 html[data-stil="maedchen"] h2,html[data-stil="maedchen"] h3{color:#8f2450}
 html[data-stil="maedchen"] .intro{color:#8f2450}
 html[data-stil="maedchen"] .section-label{color:#8f2450}
@@ -175,7 +218,7 @@ html[data-stil="maedchen"] .feedback{color:#8f2450}
 html[data-stil="maedchen"] .result-text{color:#5b2340}
 html[data-stil="buben"]{--bg:#04070b;--panel:#111316;--panel2:#16181c;--tile:#12171d;--tile-hover:#1b2027;--text:#e6e9ec;--muted:#adb4bc;--accent:#c8ff3d;--good:#6dff4a;--bad:#ff5560;--border:#2b3540}
 html[data-stil="buben"] body{background:radial-gradient(circle 900px at 50% -6%,#1c2a3d 0%,#0c1219 46%,#04070b 100%) fixed;color:#e6e9ec}
-html[data-stil="buben"] .app{box-shadow:0 12px 32px #000000aa}
+html[data-stil="buben"] .start,html[data-stil="buben"] .screen{box-shadow:0 12px 32px #000000aa}
 html[data-stil="buben"] h2,html[data-stil="buben"] h3{color:#e6e9ec}
 html[data-stil="buben"] .intro{color:#adb4bc}
 html[data-stil="buben"] .section-label{color:#adb4bc}
@@ -207,9 +250,29 @@ html[data-stil="buben"] .result-text{color:#adb4bc}
 <body>
 <div class="app">
 <!-- START -->
-<section id="setupScreen" class="screen active">
-  <h2>Dein Spiel</h2>
-  <div class="intro">Finde die gleichen Zeichen auf dem Spielfeld.<br>Du hast 25 Felder und kannst bis zu 12 Paare suchen.</div>
+<section class="start" id="startbildschirm">
+  <p class="start-dach">Denkspiel · Paare suchen</p>
+  <h1>PAARE FINDEN</h1>
+  <svg class="start-bild" viewBox="0 0 150 96" aria-hidden="true">
+    <g fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round">
+      <rect x="6" y="8" width="38" height="38" rx="7"/>
+      <rect x="56" y="8" width="38" height="38" rx="7"/>
+      <rect x="106" y="8" width="38" height="38" rx="7"/>
+      <rect x="6" y="54" width="38" height="38" rx="7"/>
+      <rect x="56" y="54" width="38" height="38" rx="7"/>
+      <rect x="106" y="54" width="38" height="38" rx="7"/>
+    </g>
+    <g fill="var(--accent)" font-family="Georgia,serif" font-size="20" text-anchor="middle">
+      <text x="25" y="34">★</text><text x="75" y="34">♣</text><text x="125" y="34">★</text>
+      <text x="25" y="80">♣</text><text x="75" y="80">◆</text><text x="125" y="80">◆</text>
+    </g>
+  </svg>
+  <p class="start-text">Suche die gleichen Zeichen: 25 Felder, bis zu zwölf Paare. Ein Tipp auf zwei Felder deckt sie auf – stimmen sie überein, bleiben sie sichtbar.</p>
+  <ul class="start-regeln">
+    <li>Tippe zwei Felder an – gleiche Zeichen bleiben als gefundenes Paar stehen.</li>
+    <li>Die Spielart bestimmt die Zeichen, die Anzahl die Paare im Feld.</li>
+    <li>Für jede Einstellung merkt sich der Browser deine Bestzeit.</li>
+  </ul>
 
   <div class="section" id="kindSection">
     <span class="section-label">SPIELART</span>
@@ -225,14 +288,16 @@ html[data-stil="buben"] .result-text{color:#adb4bc}
     <div class="pair-grid" id="pairChoices"></div>
   </div>
 
-  <button class="primary" id="soloStartButton" onclick="startSolo()">SPIEL STARTEN</button>
+  <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
 
   <div id="onlineWaiting" class="hidden">
     <div class="status" id="onlineStatus">Verbinde mit dem Connector …</div>
     <button class="secondary" onclick="backToMenu()">SPIEL VERLASSEN</button>
   </div>
+  <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
 </section>
 
+<main id="spielFeld" hidden>
 <!-- SPIEL -->
 <section id="gameScreen" class="screen">
   <div class="stats">
@@ -259,6 +324,7 @@ html[data-stil="buben"] .result-text{color:#adb4bc}
   <button class="primary" onclick="restartGame()">NOCH EINE RUNDE</button>
   <button class="secondary" onclick="backToMenu()">ZUR AUSWAHL</button>
 </section>
+</main>
 
 </div>
 
@@ -308,6 +374,19 @@ let pendingStartAt = 0;
 // Lob für die geschaffte Runde – steht nach dem Abschluss auch im Ergebnis.
 let lobText = "";
 
+/* ------------------- Zustand der Schnittstelle 2.0 ------------------ */
+const PAARE_MIN = 1;
+const PAARE_MAX = 12;
+let runde = 1;            // Runde dieser Partie (startet bei 1, `weiter` zählt hoch)
+let tick = 0;             // geprüfte Feldwahl-Zweier (ein Paarversuch)
+let amStart = true;       // Startbildschirm sichtbar (nur im lokalen Betrieb)
+let pausiert = false;     // über die Schnittstelle angehalten
+let pausenBeginn = 0;
+let pauseGesamt = 0;
+let mismatchEnde = 0;
+let mismatchRest = 0;
+let startAusstehend = false;
+
 const $ = id => document.getElementById(id);
 
 function showScreen(id) {
@@ -319,7 +398,9 @@ function formatTime(ms) {
   return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
 }
 function elapsed() {
-  return startedAt ? Date.now()-startedAt : 0;
+  if (!startedAt) return 0;
+  const ende = pausiert && pausenBeginn ? pausenBeginn : Date.now();
+  return Math.max(0, ende - startedAt - pauseGesamt);
 }
 function randomInt(max) {
   return Math.floor(Math.random()*max);
@@ -442,7 +523,7 @@ function startOnline(){
   playerId=urlParams.get("id")||getPlayerId();
   if($("kindSection"))$("kindSection").classList.add("hidden");
   if($("pairSection"))$("pairSection").classList.add("hidden");
-  if($("soloStartButton"))$("soloStartButton").classList.add("hidden");
+  if($("btnStart"))$("btnStart").classList.add("hidden");
   $("onlineWaiting").classList.remove("hidden");
   // Ohne Presence fliegt man nach 20 Sekunden aus dem Spielraum des Connectors.
   heartbeatInterval=setInterval(()=>postPresence().catch(()=>{}),5000);
@@ -450,14 +531,17 @@ function startOnline(){
   pollInterval=setInterval(pollOnline,700);
   pollOnline();
 }
-function startSolo() {
-  mode = "solo";
-  gameSettings = { kind: kind, pairs: pairCount };
-  launchMatch(
-    "solo-" + Date.now(),
-    gameSettings,
-    Date.now() + 300
-  );
+function starteLauf(id,startAt){
+  if(matchId!==id||!playing)return;
+  if(pausiert){ startAusstehend=true; return; }
+  startAusstehend=false;
+  startedAt=startAt;
+  locked=false;
+  renderBoard(); // Karten jetzt freigeben!
+  $("feedback").textContent="Los! Finde alle Paare.";
+  timerInterval=setInterval(()=>{
+    $("timerDisplay").textContent=formatTime(elapsed())
+  },200);
 }
 function launchMatch(id,settings,startAt){
   stopRoundTimers();
@@ -467,27 +551,27 @@ function launchMatch(id,settings,startAt){
   pairCount=settings.pairs;
   mistakes=0;found=0;selected=[];matched=[];
   myDone=null;
+  tick=0;
+  pausiert=false;
+  pausenBeginn=0;
+  pauseGesamt=0;
+  mismatchRest=0;
+  startAusstehend=false;
+  document.body.classList.remove("pausiert");
   locked=true;playing=true;
   resultShown=false;
   createBoard();
   renderBoard();
   updateStats();
   $("feedback").textContent="Bereit machen ...";
+  $("feedback").className="feedback";
   $("opponentStatus").classList.toggle("hidden",mode!=="multi");
   $("opponentStatus").textContent="Gegen "+(opponentName||"deinen Mitspieler")+": gleiche Zeichen, andere Anordnung.";
+  spielZeigen();
   showScreen("gameScreen");
   pendingStartAt=startAt;
   const wait=Math.max(0,startAt-Date.now());
-  setTimeout(()=>{
-    if(matchId!==id||!playing)return;
-    startedAt=startAt;
-    locked=false;
-    renderBoard(); // Karten jetzt freigeben!
-    $("feedback").textContent="Los! Finde alle Paare.";
-    timerInterval=setInterval(()=>{
-      $("timerDisplay").textContent=formatTime(elapsed())
-    },200);
-  },wait);
+  setTimeout(()=>starteLauf(id,startAt),wait);
 }
 function createBoard(){
   const count=25-pairCount;
@@ -531,13 +615,23 @@ function renderBoard(wrong=[]){
   });
 }
 function chooseTile(index){
-  if(!playing||locked||myDone!==null||matched[index]||selected.includes(index))return;
+  if(!playing||amStart||pausiert||locked||myDone!==null||matched[index]||selected.includes(index))return;
   selected.push(index);
   renderBoard();
   if(selected.length===2)checkPair();
 }
+function naechsterVersuch(){
+  selected=[];
+  locked=false;
+  mismatchTimeout=null;
+  mismatchRest=0;
+  renderBoard();
+  $("feedback").textContent="Versuche es weiter.";
+  $("feedback").className="feedback";
+}
 function checkPair(){
   const [a,b]=selected;
+  tick++;
   if(boardValues[a]===boardValues[b]){
     matched[a]=matched[b]=true;
     found++;
@@ -557,14 +651,9 @@ function checkPair(){
     $("feedback").className="feedback bad";
     renderBoard([a,b]);
     updateStats();
-    mismatchTimeout=setTimeout(()=>{
-      selected=[];
-      locked=false;
-      mismatchTimeout=null;
-      renderBoard();
-      $("feedback").textContent="Versuche es weiter.";
-      $("feedback").className="feedback";
-    },800);
+    mismatchRest=800;
+    mismatchEnde=Date.now()+800;
+    mismatchTimeout=setTimeout(naechsterVersuch,800);
   }
 }
 function updateStats(){
@@ -573,15 +662,22 @@ function updateStats(){
   $("timerDisplay").textContent=formatTime(elapsed());
 }
 async function finishRound(){
+  const zeit=elapsed();
   playing=false;
   locked=true;
   if(timerInterval){clearInterval(timerInterval);timerInterval=null}
-  myDone={time:elapsed(),mistakes};
+  myDone={time:zeit,mistakes};
   // Auch für die geschaffte Runde gibt es ein Lob, nicht nur für einzelne Paare.
   lobText = typeof lobSpruch==="function" ? lobSpruch(false) : "Geschafft!";
   $("feedback").textContent="Alle Paare gefunden – "+lobText;
   $("feedback").className="feedback good";
   renderBoard();
+  if(mode!=="multi"){
+    emit("ende",{
+      grund:"gewonnen", zeit:myDone.time, fehler:mistakes,
+      paare:pairCount, art:kind, runde:runde, tick:tick
+    });
+  }
   if(mode==="multi"){
     try{
       await onlineAction("done",{time:myDone.time,mistakes:myDone.mistakes});
@@ -673,6 +769,7 @@ function showSoloResult(){
 function stopRoundTimers(){
   if(timerInterval){clearInterval(timerInterval);timerInterval=null}
   if(mismatchTimeout){clearTimeout(mismatchTimeout);mismatchTimeout=null}
+  mismatchRest=0;
 }
 function restartGame(){
   if(mode==="multi"){
@@ -686,7 +783,7 @@ function restartGame(){
       alert(e.message);
     });
   }else{
-    launchMatch("solo-"+Date.now(),{kind,pairs:pairCount},Date.now()+300);
+    api.aktion(beendet()?"weiter":"neu");
   }
 }
 function stopConnectorLoops(){
@@ -694,24 +791,343 @@ function stopConnectorLoops(){
   if(pollInterval){clearInterval(pollInterval);pollInterval=null}
 }
 function backToMenu(){
-  stopRoundTimers();
   stopConnectorLoops();
   if(mode==="multi"){
+    stopRoundTimers();
     tgVerlassen();
     return;
   }
-  playing=false;
-  showScreen("setupScreen");
+  startbildschirmZeigen();
 }
-window.addEventListener("beforeunload",()=>{
-  stopConnectorLoops();
+/* --------------------- Startbildschirm und 2.0-API ------------------ */
+const STIL_NAMEN = ["klassisch", "maedchen", "buben"];
+const ART_TITEL = { numbers: "Zahlen", letters: "Buchstaben", symbols: "Sonderzeichen" };
+
+function aktStil(){
+  try{
+    const wert=TGStil.hole();
+    return STIL_NAMEN.indexOf(wert)>=0?wert:"klassisch";
+  }catch(e){ return "klassisch"; }
+}
+function stilSetzen(name){
+  document.documentElement.dataset.stil = STIL_NAMEN.indexOf(name)>=0?name:"klassisch";
+}
+function setzeStil(name){
+  if(window.TGStil&&typeof TGStil.setze==="function") TGStil.setze(name);
+  else stilSetzen(name);
+}
+function emit(name,detail){
+  try{
+    window.dispatchEvent(new CustomEvent("paarefinden:"+name,{detail:detail||{}}));
+  }catch(e){}
+}
+function abweisung(fehler,zusatz){
+  return Object.assign({ok:false,fehler:fehler},zusatz||{});
+}
+function beendet(){ return myDone!==null; }
+function spielZeigen(){
+  document.getElementById("startbildschirm").hidden=true;
+  document.getElementById("spielFeld").hidden=false;
+}
+function startbildschirmZeigen(){
   stopRoundTimers();
+  amStart=true;
+  pausiert=false;
+  pausenBeginn=0;
+  pauseGesamt=0;
+  playing=false;
+  locked=true;
+  selected=[];
+  matched=[];
+  boardValues=[];
+  myDone=null;
+  tick=0;
+  runde=1;
+  document.body.classList.remove("pausiert");
+  $("board").innerHTML="";
+  $("feedback").textContent="Tippe zwei Felder an.";
+  $("feedback").className="feedback";
+  $("timerDisplay").textContent="00:00";
+  $("foundDisplay").textContent="0 / "+pairCount;
+  $("mistakeDisplay").textContent="0";
+  $("startFehler").textContent="";
+  $("startbildschirm").hidden=false;
+  $("spielFeld").hidden=true;
+  buildPairChoices();
+  return {ok:true};
+}
+function rundeStarten(settings,naechsteRunde){
+  const art=ART_TITEL[settings.art]?settings.art:"numbers";
+  const paare=Number.isInteger(settings.paare)&&settings.paare>=PAARE_MIN&&settings.paare<=PAARE_MAX?settings.paare:8;
+  runde=naechsteRunde?runde+1:1;
+  amStart=false;
+  pausiert=false;
+  pausenBeginn=0;
+  pauseGesamt=0;
+  document.body.classList.remove("pausiert");
+  $("startFehler").textContent="";
+  spielZeigen();
+  launchMatch("solo-"+Date.now(),{kind:art,pairs:paare},Date.now()+300);
+}
+function ausStart(konfiguration){
+  const r=api.start(konfiguration===undefined?{}:konfiguration);
+  const feld=$("startFehler");
+  if(r.ok)feld.textContent="";
+  else if(r.fehler==="unbekannter-stil")feld.textContent="Diesen Stil gibt es nicht.";
+  else if(r.fehler==="unbekannte-art")feld.textContent="Diese Spielart gibt es nicht.";
+  else if(r.fehler==="paare-nicht-erlaubt"||r.fehler==="paare-muss-ganzzahl-sein")feld.textContent="Wähle 1 bis 12 Paare.";
+  else feld.textContent="Start nicht möglich ("+r.fehler+").";
+  return r;
+}
+
+const bereitVersprechen = Promise.resolve({ ok:true, version:"2.0.0", name:"PaareFinden" });
+
+const api = Object.freeze({
+
+  name: "PaareFinden",
+  version: "2.0.0",
+  bereit: true,
+
+  whenReady: function(){
+    return bereitVersprechen;
+  },
+
+  start: function(konfiguration){
+
+    if (ONLINE) return abweisung("online-nicht-unterstuetzt");
+
+    const k = (konfiguration===undefined||konfiguration===null) ? {} : konfiguration;
+
+    if (typeof k!=="object"||Array.isArray(k)) return abweisung("konfiguration-muss-objekt-sein");
+
+    for (const feld in k){
+      if (feld!=="stil"&&feld!=="art"&&feld!=="paare") return abweisung("unbekanntes-feld",{feld:feld});
+    }
+
+    let stil=null, art=null, paare=null;
+
+    if ("stil" in k){
+      if (typeof k.stil!=="string") return abweisung("stil-muss-text-sein");
+      if (STIL_NAMEN.indexOf(k.stil)<0) return abweisung("unbekannter-stil");
+      stil=k.stil;
+      setzeStil(stil);
+    }
+
+    if ("art" in k){
+      if (typeof k.art!=="string") return abweisung("art-muss-text-sein");
+      if (!ART_TITEL[k.art]) return abweisung("unbekannte-art");
+      art=k.art;
+    }
+
+    if ("paare" in k){
+      if (typeof k.paare!=="number"||!Number.isInteger(k.paare)) return abweisung("paare-muss-ganzzahl-sein");
+      if (k.paare<PAARE_MIN||k.paare>PAARE_MAX) return abweisung("paare-nicht-erlaubt");
+      paare=k.paare;
+    }
+
+    if (!art&&!paare&&stil&&Object.keys(k).length===1&&amStart){
+      return { ok:true, stil:stil, nurAnsicht:true };
+    }
+
+    if (!amStart) return abweisung("spiel-laeuft");
+
+    const a = art||kind;
+    const p = paare||pairCount;
+
+    if (!ART_TITEL[a]) return abweisung("unbekannte-art");
+    if (!Number.isInteger(p)||p<PAARE_MIN||p>PAARE_MAX) return abweisung("paare-nicht-erlaubt");
+
+    chooseKind(a);
+    pairCount=p;
+    buildPairChoices();
+    rundeStarten({art:a,paare:p},false);
+
+    return {
+      ok:true, art:kind, paare:pairCount, felder:TOTAL_CELLS,
+      runde:runde, stil:stil||aktStil()
+    };
+  },
+
+  einstellungen: function(){
+    return {
+      betrieb: ONLINE?"online":"lokal",
+      art: kind,
+      paare: pairCount,
+      arten: Object.keys(ART_TITEL).map(function(n){
+        return { name:n, titel:ART_TITEL[n] };
+      }),
+      paareMin: PAARE_MIN,
+      paareMax: PAARE_MAX,
+      felder: TOTAL_CELLS,
+      stil: aktStil(),
+      stile: STIL_NAMEN.slice()
+    };
+  },
+
+  zustand: function(){
+
+    if (ONLINE){
+
+      const g=onlineGame;
+
+      return {
+        betrieb: "online",
+        laeuft: !!g&&g.status==="active"&&!myDone,
+        pausiert: false,
+        startbildschirm: false,
+        beendet: !!g&&g.status==="finished"&&!!myDone,
+        runde: 1,
+        art: g?g.kind:"numbers",
+        paare: g?g.pairs:0,
+        gefunden: found,
+        fehler: mistakes,
+        tick: tick,
+        zeit: myDone?myDone.time:elapsed(),
+        status: g?g.status:"",
+        winner: g?g.winner:"",
+        stil: aktStil()
+      };
+    }
+
+    return {
+      betrieb: "lokal",
+      laeuft: !amStart&&playing&&!pausiert&&!beendet(),
+      pausiert: pausiert,
+      startbildschirm: amStart,
+      beendet: beendet(),
+      runde: runde,
+      art: gameSettings.kind,
+      paare: pairCount,
+      feld: boardValues.slice(),
+      aufgedeckt: matched.slice(),
+      auswahl: selected.slice(),
+      gefunden: found,
+      fehler: mistakes,
+      tick: tick,
+      zeit: elapsed(),
+      stil: aktStil()
+    };
+  },
+
+  startbildschirm: function(){
+    if (ONLINE) return { ok:true, ignoriert:true };
+    if (!amStart) return abweisung("spiel-laeuft");
+    return startbildschirmZeigen();
+  },
+
+  stop: function(){
+    if (ONLINE) return { ok:true, ignoriert:true };
+    startbildschirmZeigen();
+    return { ok:true };
+  },
+
+  pause: function(){
+    if (ONLINE) return abweisung("online-nicht-unterstuetzt");
+    if (amStart) return abweisung("spiel-laeuft-nicht");
+    if (beendet()||pausiert) return abweisung("aktion-nicht-erlaubt");
+    pausiert=true;
+    pausenBeginn=Date.now();
+    if (timerInterval){clearInterval(timerInterval);timerInterval=null}
+    if (mismatchTimeout){
+      clearTimeout(mismatchTimeout);
+      mismatchTimeout=null;
+      mismatchRest=Math.max(0,mismatchEnde-Date.now());
+    }
+    document.body.classList.add("pausiert");
+    renderBoard();
+    $("feedback").textContent="PAUSE – die Partie ist angehalten.";
+    $("feedback").className="feedback";
+    emit("pausiert",{runde:runde,tick:tick,zeit:elapsed()});
+    return { ok:true, pausiert:true };
+  },
+
+  resume: function(){
+    if (ONLINE) return abweisung("online-nicht-unterstuetzt");
+    if (amStart) return abweisung("spiel-laeuft-nicht");
+    if (!pausiert) return abweisung("nicht-pausiert");
+    pausiert=false;
+    if (pausenBeginn){ pauseGesamt+=Date.now()-pausenBeginn; pausenBeginn=0; }
+    document.body.classList.remove("pausiert");
+    if (!startedAt&&startAusstehend) starteLauf(matchId,Date.now());
+    else if (startedAt&&!timerInterval){
+      timerInterval=setInterval(()=>{$("timerDisplay").textContent=formatTime(elapsed())},200);
+    }
+    if (mismatchRest>0){
+      locked=true;
+      mismatchEnde=Date.now()+mismatchRest;
+      renderBoard(selected);
+      mismatchTimeout=setTimeout(naechsterVersuch,mismatchRest);
+    }else{
+      renderBoard();
+      if (!beendet()){
+        $("feedback").textContent="Weiter – finde die Paare.";
+        $("feedback").className="feedback";
+      }
+    }
+    emit("weiter",{runde:runde,tick:tick,zeit:elapsed()});
+    return { ok:true, pausiert:false };
+  },
+
+  aktion: function(name,daten){
+
+    if (ONLINE) return abweisung("online-nicht-unterstuetzt");
+    if (typeof name!=="string"||!name) return abweisung("unbekannte-aktion");
+    if (daten!==undefined&&(typeof daten!=="object"||daten===null||Array.isArray(daten))){
+      return abweisung("daten-muessen-objekt-sein");
+    }
+
+    if (name==="waehlen"){
+      if (amStart) return abweisung("spiel-laeuft-nicht");
+      if (pausiert||beendet()||locked) return abweisung("aktion-nicht-erlaubt");
+      if (!daten||typeof daten.index!=="number"||!Number.isInteger(daten.index)) return abweisung("feld-muss-ganzzahl-sein");
+      if (daten.index<0||daten.index>=TOTAL_CELLS) return abweisung("feld-nicht-erlaubt");
+      if (matched[daten.index]) return abweisung("feld-schon-gefunden");
+      if (selected.indexOf(daten.index)>=0) return abweisung("feld-schon-gewaehlt");
+      chooseTile(daten.index);
+      return {
+        ok:true, feld:daten.index, auswahl:selected.slice(),
+        gefunden:found, fehler:mistakes, tick:tick,
+        beendet:beendet(), grund:beendet()?"gewonnen":""
+      };
+    }
+
+    if (name==="neu"){
+      if (amStart) return abweisung("spiel-laeuft-nicht");
+      if (pausiert) return abweisung("aktion-nicht-erlaubt");
+      rundeStarten({art:gameSettings.kind,paare:gameSettings.pairs},false);
+      return { ok:true, neu:true, runde:runde, tick:0 };
+    }
+
+    if (name==="weiter"){
+      if (amStart) return abweisung("spiel-laeuft-nicht");
+      if (!beendet()) return abweisung("aktion-nicht-erlaubt");
+      rundeStarten({art:gameSettings.kind,paare:gameSettings.pairs},true);
+      return { ok:true, weiter:true, runde:runde, tick:0 };
+    }
+
+    return abweisung("unbekannte-aktion");
+  }
 });
+
+window.PaareFinden = api;
+
+document.getElementById("btnStart").addEventListener("click",function(){ ausStart({}); });
+
+stilSetzen(aktStil());
+TGStil.beiWechsel(()=>stilSetzen(TGStil.lokal()));
+
 buildPairChoices();
 
 if(ONLINE){
   startOnline();
 }
+
+emit("bereit",{version:"2.0.0"});
+
+window.addEventListener("beforeunload",()=>{
+  stopConnectorLoops();
+  stopRoundTimers();
+});
 </script>
 <script src="../../zurueck.js" data-ziel="div.app" data-anfang="1" data-auf="karte" data-nur="ohne-room"></script>
 <!-- Ergebnis-Sprüche aus den zentralen Connector-Listen -->

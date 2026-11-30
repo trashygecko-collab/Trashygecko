@@ -5,6 +5,14 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · Paare finden auf Schnittstelle 2.0
+
+**Neu:** `spiele/brettspiele/paare/paare.html` hat jetzt `window.PaareFinden` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Kachelgrafik, Kurzbeschreibung, drei Hinweise, Spielart, Paaranzahl 1–12, „SPIEL STARTEN“), Aktionen `waehlen {index}`, `neu` und `weiter`, Ereignissen `paarefinden:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Die 25 Felder, Mischen, Zeit/Fehler, Bestzeiten je Einstellung und die Online-Brücke (`/api/paare`, `/api/presence`) blieben unverändert. Sicherung: `sicherung/2026-11-30-paare-vor-2.0/`.
+
+**Lokal gemessen (Chromium):** `node --check`; 21 HTML-IDs ohne Doppelung, 18/18 JS-ID-Verweise; **82 Prüfungen, 0 Fehler** (13 Start-Fehlerfälle, 10 Codes; im Spiel 6 weitere), `whenReady`, eingefrorenes API; `start({stil})` stellt nur die Ansicht um; Start mit Sonderzeichen/8 Paaren (25 Felder, 9 Einzelzeichen, 8 doppelte); Fehlgriff gezählt und 800 ms gesperrt; Pause hielt die Uhr 1,2 s an, Resume setzte fort; volle Runde über 8 Paare (`tick: 9`, `zeit: 1993`, genau ein `ende` mit `grund:"gewonnen"`); `weiter` → Runde 2, `neu` → Runde 1, `stop`; echter Klickweg (1 Paar); drei Stile; Start 379/379/653 px bei 390×844 / 320×568 / 1280×800, Knopf sichtbar, kein Querscrollen; Spiel bei 390/320 px ohne Querscrollen; 0 Seitenfehler, 0 `/api/` lokal.
+
+**Prüfungen/Grenzen:** Online (`?room=TG-ABCD&id=abc`) zeigt die Wartekarte ohne Startoptionen, `betrieb` „online“, 2.0-Aktionen antworten `online-nicht-unterstuetzt`, `stop`/`startbildschirm` `{ok:true, ignoriert:true}`, nur die erwarteten `/api/`-404, keine Skriptfehler (15 Prüfungen, 0 Fehler). Nicht geprüft: echte Online-Partie mit zwei Browsern und Wiederverbindung, eine zweite volle Runde mit anderem Verlauf, Bestzeit über zwei Partien, visuelle Abnahme per Screenshot.
+
 ## 30.11.2026 · Galgenmännchen auf Schnittstelle 2.0
 
 **Neu:** `spiele/brettspiele/galgen/galgen.html` hat jetzt `window.Galgenmaennchen` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Galgengrafik, Kurzbeschreibung, drei Hinweise, Variantenwahl, „SPIEL STARTEN“), Aktionen `raten {buchstabe}`, `neu` und `weiter`, Ereignissen `galgenmaennchen:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Wortliste, Kategorie-Hinweis, Tastatur, Galgenzeichnung, Herzen, Punkte, Runden und die Online-Brücke `/api/galgen` blieben unverändert; die frühere Startleiste in der Kopfzeile ist im Startbildschirm aufgegangen. Sicherung: `sicherung/2026-11-30-galgen-vor-2.0/`.
