@@ -26,22 +26,16 @@ body{margin:0;padding:6px 6px 18px;
  background:radial-gradient(circle 900px at 50% -6%,var(--bg-1) 0%,var(--bg-2) 46%,var(--bg-3) 100%) fixed;
  color:var(--text);font:15px var(--tg-schrift);
  -webkit-tap-highlight-color:transparent;user-select:none;overflow-x:hidden}
-main{max-width:760px;margin:auto}
+.app{max-width:760px;margin:auto;display:flex;flex-direction:column;gap:10px}
 
 .fenster{border:1px solid var(--rand-schwach);border-radius:8px;overflow:hidden;background:var(--fenster);
  box-shadow:0 6px 18px #00000055}
-.titelleiste{display:flex;align-items:center;justify-content:space-between;gap:8px;
- padding:7px 10px;background:linear-gradient(var(--titel-1),var(--titel-2));border-bottom:1px solid var(--rand-schwach)}
-.titelleiste .titel{color:var(--titel-text);font-size:14px;letter-spacing:.06em}
-.titelleiste .kreuz{color:var(--gold);border:1px solid var(--rand-schwach);border-radius:4px;
- width:22px;height:20px;line-height:17px;text-align:center;font-size:12px;background:var(--leiste)}
-
-.menueleiste{display:flex;gap:6px;flex-wrap:wrap;padding:7px 8px;background:var(--leiste);
+.menueleiste{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:7px 8px;background:var(--leiste);
  border-bottom:1px solid var(--rand-schwach2)}
 .menueleiste button{font-family:inherit;font-size:13px;padding:7px 10px;border-radius:6px;
  border:1px solid var(--rand-schwach);background:var(--knopf);color:var(--gold);cursor:pointer}
 .menueleiste button:hover{background:var(--knopf-hover)}
-.menueleiste button.aktiv{background:var(--gold);color:var(--leiste);border-color:var(--gold);font-weight:bold}
+.menueleiste .stufeName{margin-left:auto;font-size:12px;color:var(--muted)}
 
 /* Bildwahl: Zahlen oder eines der sechs Bilder aus der Sticker-Collage. */
 .bildwahl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:7px 8px;
@@ -73,6 +67,8 @@ main{max-width:760px;margin:auto}
  border-color:var(--bild-rand)}
 .platte.bild:hover{background-color:var(--brett);filter:brightness(1.06)}
 .platte.bild.richtig{filter:none;border-color:var(--gold)}
+body.pausiert .brett{opacity:.5;pointer-events:none}
+body.pausiert .platte{cursor:default}
 
 .meldung{position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;
  background:var(--schleier);border-radius:8px;padding:14px;text-align:center}
@@ -84,7 +80,7 @@ main{max-width:760px;margin:auto}
 
 .fuss{padding:6px 10px;font-size:13px;color:var(--muted);min-height:28px}
 
-#regeln{margin-top:12px;padding:0 10px 10px}
+#regeln{margin-top:0;padding:0 10px 10px}
 #regeln summary{cursor:pointer;color:var(--gold);font-size:14px;padding:6px 0}
 #regeln ol{margin:0;padding-left:18px;line-height:1.55;font-size:13px;color:var(--regeln-text)}
 #regeln li{margin-bottom:5px}
@@ -92,7 +88,68 @@ main{max-width:760px;margin:auto}
 .klein{color:var(--muted);font-size:13px}
 a{color:var(--gold)}
 .mitte{text-align:center}
-/* ---- Grafikstil (zentral): Klassisch bleibt unveraendert ---- */
+
+/* ---- Startbildschirm ---- */
+.start{width:100%;padding:16px;text-align:center;
+ --s-akzent:var(--gold);--s-text:var(--text);--s-muted:var(--muted);--s-rand:var(--rand-schwach);
+ --s-wahl:var(--knopf);--s-wahlbg:var(--titel-1);--s-knopfschrift:var(--leiste);--s-fehler:#e04b3f;
+ background:linear-gradient(160deg,var(--fenster),var(--bg-3));
+ border:1px solid var(--rand-schwach);border-radius:16px;color:var(--s-text);
+ box-shadow:0 6px 18px #00000055}
+.start-dach{margin:0;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--s-muted)}
+.start h1{margin:.15em 0 0;font-size:clamp(24px,6vw,34px);font-weight:normal;
+ letter-spacing:.1em;line-height:1.1;color:var(--s-akzent)}
+.start-bild{width:min(124px,32vw);height:auto;margin:6px auto 8px;display:block}
+.start-text{margin:0 auto 9px;max-width:46ch;font-size:13px;line-height:1.5;color:var(--s-muted)}
+.start-regeln{margin:0 auto 10px;padding:0;list-style:none;display:grid;gap:4px;
+ max-width:48ch;text-align:left;font-size:12px;line-height:1.4;color:var(--s-muted)}
+.start-regeln li{position:relative;padding-left:20px}
+.start-regeln li::before{content:"▸";position:absolute;left:3px;top:0;font-size:10px;color:var(--s-akzent)}
+.start .section{margin:10px 0;text-align:left}
+.start-label{display:block;font-size:11px;letter-spacing:.12em;color:var(--s-muted);margin-bottom:6px}
+.start-wahl-reihe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.start-wahl{min-height:52px;padding:7px 5px;border:1px solid var(--s-rand);border-radius:10px;
+ background:var(--s-wahl);color:var(--s-text);font-family:inherit;font-weight:bold;
+ font-size:clamp(10.5px,3.1vw,14px);cursor:pointer;line-height:1.1;overflow-wrap:anywhere}
+.start-wahl small{display:block;font-size:10px;font-weight:normal;color:var(--s-muted);margin-top:3px}
+.start-wahl.aktiv{border:2px solid var(--s-akzent);background:var(--s-wahlbg);color:var(--s-akzent)}
+.start-bestzeit{min-height:16px;margin:8px 0 0;font-size:12px;color:var(--s-muted)}
+.start-knopf{padding:12px 26px;border:1px solid var(--s-akzent);border-radius:12px;
+ background:var(--s-akzent);color:var(--s-knopfschrift);font-family:inherit;font-size:16px;font-weight:bold;
+ letter-spacing:.06em;cursor:pointer;width:100%;max-width:340px;margin:8px auto 0;display:block}
+.start-knopf:active{transform:scale(.98)}
+.start-fehler{min-height:18px;margin:6px 0 0;font-size:12px;color:var(--s-fehler)}
+html[data-stil="maedchen"] .start{--s-akzent:#6b0d3b;--s-text:#3a0f24;--s-muted:#5b2340;
+ --s-rand:#ffd0e6;--s-wahl:#fff0f7;--s-wahlbg:#efe2ff;--s-fehler:#7a1145;
+ background:linear-gradient(160deg,#fffafd,#ffeaf3);border-color:#ffd0e6;box-shadow:0 12px 32px #b52a6340}
+html[data-stil="maedchen"] .start-knopf{background:linear-gradient(#ff9ec4,#ff77ad);
+ border-color:#e2537f;color:#3a0f24}
+html[data-stil="buben"] .start{--s-akzent:#e6e9ec;--s-text:#e6e9ec;--s-muted:#adb4bc;
+ --s-rand:#2b3038;--s-wahl:#191c21;--s-wahlbg:#12200f;--s-fehler:#ff8a90;
+ background:linear-gradient(160deg,#14161a,#0b0d10);border-color:#2b3038;box-shadow:0 12px 32px #000000aa}
+html[data-stil="buben"] .start h1,html[data-stil="buben"] .start-wahl.aktiv{color:#ffffff}
+html[data-stil="buben"] .start-knopf{background:#e0242f;border-color:#ff6b74;color:#ffffff}
+html[data-stil="maedchen"] .menueleiste .stufeName{color:#8f2450}
+html[data-stil="buben"] .menueleiste .stufeName{color:#adb4bc}
+@media(max-width:430px),(max-height:660px){
+ .start{padding:10px;border-radius:14px}
+ .start-bild{display:none}
+ .start h1{font-size:23px}
+ .start-text{font-size:11.5px;margin-bottom:6px}
+ .start-regeln{display:none}
+ .start .section{margin:8px 0}
+ .start-wahl{min-height:44px;padding:5px 4px}
+ .start-wahl small{font-size:9px;margin-top:2px}
+ .start-bestzeit{margin-top:5px}
+ .start-knopf{padding:10px 22px;font-size:15px}
+ .start-fehler{min-height:14px;margin-top:4px}
+}
+@media(max-width:430px){
+ .menueleiste button{font-size:12px;padding:6px 8px}
+ .menueleiste .stufeName{font-size:11px}
+}
+
+/* ---- Grafikstil (zentral): Klassisch bleibt unverändert ---- */
 html[data-stil="maedchen"]{
 --bg-1:#ffe0ef;--bg-2:#f7a6d4;--bg-3:#eb7bc0;
 --fenster:#fff6fa;--leiste:#ffeaf3;--buehne:#fff0f7;
@@ -106,6 +163,24 @@ html[data-stil="maedchen"]{
 --platte-text:#3a0f24;--richtig-text:#8f2450;--richtig-schein:#ef7aa833;--bild-rand:#ef7aa8;
 --schleier:#3a0f2473;--meldung-text:#5b2340;--regeln-text:#5b2340;
 }
+html[data-stil="maedchen"] body{background:radial-gradient(circle 900px at 50% -6%,#ffe0ef 0%,#f7a6d4 46%,#eb7bc0 100%) fixed;color:#3a0f24}
+html[data-stil="maedchen"] .fenster{border-color:#ef7aa8;background:#fff6fa;box-shadow:0 6px 18px #b52a6340}
+html[data-stil="maedchen"] .menueleiste{background:#ffeaf3;border-bottom-color:#ef7aa8}
+html[data-stil="maedchen"] .menueleiste button{background:#fff6fa;border-color:#ef7aa8;color:#8f2450}
+html[data-stil="maedchen"] .bildwahl{background:#ffeaf3;border-bottom-color:#ef7aa8}
+html[data-stil="maedchen"] .bildwahl button{background:#fff6fa;border-color:#ef7aa8;color:#8f2450}
+html[data-stil="maedchen"] .bildwahl button.aktiv{background:#8f2450;border-color:#8f2450;color:#fff6fa}
+html[data-stil="maedchen"] .statuszeile{background:#ffeaf3;border-bottom-color:#ef7aa8;color:#8f2450}
+html[data-stil="maedchen"] .statuszeile b{color:#7a2fbf}
+html[data-stil="maedchen"] .buehne{background:#ffd9ec}
+html[data-stil="maedchen"] .brett{background:#ffeaf3;border-color:#ef7aa8}
+html[data-stil="maedchen"] .platte{border-color:#ef7aa8}
+html[data-stil="maedchen"] .fuss{color:#8f2450}
+html[data-stil="maedchen"] #regeln summary{color:#8f2450}
+html[data-stil="maedchen"] #regeln ol{color:#5b2340}
+html[data-stil="maedchen"] #regeln b{color:#3a0f24}
+html[data-stil="maedchen"] .klein{color:#8f2450}
+html[data-stil="maedchen"] a{color:#7a2fbf}
 html[data-stil="buben"]{
 --bg-1:#1c2a3d;--bg-2:#0c1219;--bg-3:#04070b;
 --fenster:#111316;--leiste:#0a0d10;--buehne:#08090b;
@@ -119,19 +194,83 @@ html[data-stil="buben"]{
 --platte-text:#e6e9ec;--richtig-text:#c8ff3d;--richtig-schein:#c8ff3d33;--bild-rand:#e0242f;
 --schleier:#04070bbf;--meldung-text:#adb4bc;--regeln-text:#adb4bc;
 }
+html[data-stil="buben"] body{background:radial-gradient(circle 900px at 50% -6%,#1c2a3d 0%,#0c1219 46%,#04070b 100%) fixed;color:#e6e9ec}
+html[data-stil="buben"] .fenster{border-color:#3a424b;background:#111316;box-shadow:0 6px 18px #000000aa}
+html[data-stil="buben"] .menueleiste{background:#0b0e11;border-bottom-color:#23262c}
+html[data-stil="buben"] .menueleiste button{background:#1b1e23;border-color:#2b3540;color:#e6e9ec}
+html[data-stil="buben"] .bildwahl{background:#0b0e11;border-bottom-color:#23262c}
+html[data-stil="buben"] .bildwahl button{background:#1b1e23;border-color:#2b3540;color:#e6e9ec}
+html[data-stil="buben"] .bildwahl button.aktiv{background:#c8ff3d;border-color:#c8ff3d;color:#0a0d10}
+html[data-stil="buben"] .statuszeile{background:#0b0e11;border-bottom-color:#23262c;color:#adb4bc}
+html[data-stil="buben"] .statuszeile b{color:#c8ff3d}
+html[data-stil="buben"] .buehne{background:#08090b}
+html[data-stil="buben"] .brett{background:#0a0d10;border-color:#23262c}
+html[data-stil="buben"] .platte{border-color:#2b3540}
+html[data-stil="buben"] .fuss{color:#adb4bc}
+html[data-stil="buben"] #regeln summary{color:#c8ff3d}
+html[data-stil="buben"] #regeln ol{color:#adb4bc}
+html[data-stil="buben"] #regeln b{color:#e6e9ec}
+html[data-stil="buben"] .klein{color:#adb4bc}
+html[data-stil="buben"] a{color:#c8ff3d}
 </style>
 
 <script src="../stil.js"></script>
 <link rel="stylesheet" href="../schrift.css">
 </head>
 <body>
-<main class="fenster">
+<div class="app">
+
+<!-- START -->
+<section class="start" id="startbildschirm" aria-label="Startbildschirm 15-Puzzle">
+ <p class="start-dach">Denkspiel · Schiebepuzzle</p>
+ <h1>15-PUZZLE</h1>
+ <svg class="start-bild" viewBox="0 0 132 108" aria-hidden="true">
+  <g stroke="var(--rand-schwach)" stroke-width="1">
+   <rect x="6" y="6" width="30" height="30" rx="2" fill="var(--platte-1)"/>
+   <rect x="38" y="6" width="30" height="30" rx="2" fill="var(--platte-1)"/>
+   <rect x="70" y="6" width="30" height="30" rx="2" fill="var(--platte-1)"/>
+   <rect x="102" y="6" width="24" height="30" rx="2" fill="var(--platte-1)"/>
+   <rect x="6" y="38" width="30" height="30" rx="2" fill="var(--platte-1)"/>
+   <rect x="38" y="38" width="30" height="30" rx="2" fill="var(--platte-1)"/>
+   <rect x="70" y="38" width="30" height="30" rx="2" fill="var(--platte-1)"/>
+   <rect x="102" y="38" width="24" height="30" rx="2" fill="var(--platte-1)"/>
+   <rect x="6" y="70" width="30" height="30" rx="2" fill="var(--platte-1)"/>
+   <rect x="38" y="70" width="30" height="30" rx="2" fill="var(--platte-1)"/>
+   <rect x="70" y="70" width="30" height="30" rx="2" fill="var(--platte-1)"/>
+   <rect x="102" y="70" width="24" height="30" rx="2" fill="var(--platte-1)"/>
+  </g>
+  <g font-family="Georgia,serif" font-size="15" font-weight="bold" text-anchor="middle" dominant-baseline="middle" fill="var(--platte-text)">
+   <text x="21" y="21">1</text><text x="53" y="21">2</text><text x="85" y="21">3</text>
+   <text x="21" y="53">4</text><text x="53" y="53">5</text><text x="85" y="53">6</text>
+   <text x="21" y="85">7</text><text x="53" y="85">8</text><text x="85" y="85">9</text>
+  </g>
+  <text x="114" y="85" font-size="13" text-anchor="middle" fill="var(--gold)">…</text>
+ </svg>
+ <p class="start-text">Schiebe die Platten, bis die Zahlen von 1 bis 15 der Reihe nach liegen und das Loch unten rechts ist. Jede Aufgabe ist durch echte Züge gemischt und damit lösbar.</p>
+ <ul class="start-regeln">
+  <li>Nur Platten direkt neben dem Loch lassen sich hineinschieben.</li>
+  <li>Die Uhr startet mit dem ersten Zug; die wenigsten Züge je Größe bleiben gespeichert.</li>
+  <li>Unter „Bild“ liegt hinter den Platten ein Motiv – Teddy, Fische, Katze, Einhorn, Strand oder Pärchen.</li>
+ </ul>
+ <div class="section">
+  <span class="start-label">GRÖSSE</span>
+  <div class="start-wahl-reihe" id="stufeWahl">
+   <button class="start-wahl" type="button" data-stufe="drei">3 × 3<small>8 Platten</small></button>
+   <button class="start-wahl aktiv" type="button" data-stufe="vier">4 × 4<small>15 Platten</small></button>
+   <button class="start-wahl" type="button" data-stufe="fuenf">5 × 5<small>24 Platten</small></button>
+  </div>
+ </div>
+ <p class="start-bestzeit" id="startBestzeit"></p>
+ <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
+ <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
+</section>
+
+<main class="fenster" id="spielFeld" hidden>
 
  <div class="menueleiste">
+  <button id="btnMenue">Menü</button>
   <button id="btnNeu">Neues Spiel</button>
-  <button id="btn3">3×3</button>
-  <button id="btn4" class="aktiv">4×4</button>
-  <button id="btn5">5×5</button>
+  <span class="stufeName" id="stufeName">4 × 4</span>
  </div>
 
  <div class="bildwahl" id="bildwahl">
@@ -146,11 +285,11 @@ html[data-stil="buben"]{
 
  <div class="buehne">
   <div class="brett" id="brett"></div>
-  <div class="meldung" id="meldung">
+  <div class="meldung" id="meldung" hidden>
    <div class="kasten">
-    <h2 id="meldungTitel">15-PUZZLE</h2>
-    <p id="meldungText">Schiebe die Platten, bis die Zahlen von 1 bis 15 der Reihe nach liegen und das Loch unten rechts ist.</p>
-    <button id="meldungKnopf">Starten</button>
+    <h2 id="meldungTitel">GESCHAFFT</h2>
+    <p id="meldungText"></p>
+    <button id="meldungKnopf">Noch einmal</button>
    </div>
   </div>
  </div>
@@ -174,16 +313,21 @@ html[data-stil="buben"]{
  </details>
 </main>
 
+</div>
+
 <script>
 (() => {
+"use strict";
 const $=id=>document.getElementById(id);
 const brett=$("brett");
 
 const STUFEN={
- drei:{n:3,key:"puzzle15-best-3"},
- vier:{n:4,key:"puzzle15-best-4"},
- fuenf:{n:5,key:"puzzle15-best-5"}
+ drei:{n:3,key:"puzzle15-best-3",name:"3 × 3"},
+ vier:{n:4,key:"puzzle15-best-4",name:"4 × 4"},
+ fuenf:{n:5,key:"puzzle15-best-5",name:"5 × 5"}
 };
+const STUFEN_NAMEN=["drei","vier","fuenf"];
+const STIL_NAMEN=["klassisch","maedchen","buben"];
 
 /* Die sechs Motive stammen aus einer Sticker-Collage und liegen als
    quadratische Ausschnitte (480 × 480) im Ordner „bilder“ – jeweils das
@@ -197,35 +341,121 @@ const MOTIVE=[
  {id:"strand",name:"Strand",bild:"bilder/strand.jpg"},
  {id:"paar",name:"Pärchen",bild:"bilder/paar.jpg"}
 ];
+const MOTIV_NAMEN=MOTIVE.map(m=>m.id);
+
 let motiv="zahlen";
 try{ const gespeichert=localStorage.getItem("puzzle15-motiv"); if(MOTIVE.some(m=>m.id===gespeichert))motiv=gespeichert; }catch(e){}
 const motivJetzt=()=>MOTIVE.find(m=>m.id===motiv)||MOTIVE[0];
 
 let stufe="vier";
 let n=4;
-let feld=[];          // feld[index] = Zahl (1..n²-1) oder 0 für das Loch
+let feld=[];            // feld[index] = Zahl (1..n²-1) oder 0 für das Loch
 let plaetten=new Map(); // DOM-Element je Plattenzahl (1..n²-1)
 let zuege=0;
-let startZeit=0, laeuft=false, uhrTimer=0;
-let fertig=false;
+let startZeit=0, pauseGesamt=0, pausenBeginn=0, endeZeit=0;
+let gestartet=false, laeuft=false, pausiert=false, fertig=false, amStart=true;
+let runde=1;
+let uhr=null;
 
-// ------------------------------------------------------------------ Aufbau
-function neuesSpiel(){
- n=STUFEN[stufe].n;
- feld=Array.from({length:n*n},(_,i)=>(i===n*n-1?0:i+1));
- mischen();
- zuege=0; fertig=false; laeuft=false;
- clearInterval(uhrTimer);
+// ---------------------------------------------------------------- Uhr
+
+function msJetzt(){
+ if(!gestartet)return 0;
+ if(pausiert&&pausenBeginn)return Math.max(0,pausenBeginn-startZeit-pauseGesamt);
+ return Math.max(0,Date.now()-startZeit-pauseGesamt);
+}
+function gesamtMs(){ return (fertig&&endeZeit)?endeZeit:msJetzt(); }
+function sekundenJetzt(){ return Math.floor(gesamtMs()/1000); }
+function zeitText(ms){
+ const s=Math.floor(Math.max(0,ms)/1000);
+ return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+}
+function zeitAnzeigen(){ $("zeit").textContent=zeitText(gesamtMs()); }
+function taktStarten(){
+ if(uhr)clearInterval(uhr);
+ uhr=setInterval(zeitAnzeigen,250);
+}
+function taktStoppen(){
+ if(uhr){clearInterval(uhr);uhr=null}
+}
+
+// ---------------------------------------------------------------- Rekorde
+
+function bestWert(name){
+ const k=STUFEN[name||stufe].key;
+ try{
+  const w=Number(localStorage.getItem(k)||0);
+  return w>0?w:null;
+ }catch(e){ return null; }
+}
+function zeigeRekord(){
+ const w=bestWert(stufe);
+ $("rekord").textContent=w?w+" Züge":"–";
+}
+function bestzeitStartZeigen(){
+ const w=bestWert(stufe);
+ $("startBestzeit").textContent=w?("Rekord: "+w+" Züge"):"Noch kein Rekord";
+}
+
+// ---------------------------------------------------------------- Aufbau
+
+function stufeKnoepfe(){
+ for(const k of document.querySelectorAll("#stufeWahl [data-stufe]")){
+  const an=k.dataset.stufe===stufe;
+  k.classList.toggle("aktiv",an);
+  k.setAttribute("aria-pressed",an?"true":"false");
+ }
+ $("stufeName").textContent=STUFEN[stufe].name;
+}
+function markiereWahl(){
+ document.querySelectorAll("#bildwahl button").forEach(b=>b.classList.toggle("aktiv",b.dataset.motiv===motiv));
+}
+function startbildschirmZeigen(){
+ taktStoppen();
+ amStart=true;
+ fertig=false;
+ pausiert=false;
+ gestartet=false;
+ laeuft=false;
+ startZeit=0; pauseGesamt=0; pausenBeginn=0; endeZeit=0;
+ runde=1;
+ zuege=0;
+ document.body.classList.remove("pausiert");
+ $("meldung").hidden=true;
+ $("startFehler").textContent="";
+ $("startbildschirm").hidden=false;
+ $("spielFeld").hidden=true;
  $("zuege").textContent="0";
  $("zeit").textContent="0:00";
- meldungZu();
-   baue();
-  zeigeRekord();
-  const m=motivJetzt();
-  $("hinweis").textContent=(m.bild?m.name+" – ":"")+"Eine Platte antippen, die neben dem Loch liegt – sie rutscht hinein.";
-  $("meldungText").textContent=m.bild
-   ?"Schiebe die Platten, bis das Bild vollständig ist – das Loch gehört in die Ecke unten rechts."
-   :"Schiebe die Platten, bis die Zahlen von 1 bis "+(n*n-1)+" der Reihe nach liegen und das Loch unten rechts ist.";
+ stufeKnoepfe();
+ bestzeitStartZeigen();
+ return {ok:true};
+}
+
+function spielZeigen(){
+ $("startbildschirm").hidden=true;
+ $("spielFeld").hidden=false;
+ $("meldung").hidden=true;
+}
+
+function neuesSpiel(naechste){
+ amStart=false;
+ n=STUFEN[stufe].n;
+ runde=naechste?runde+1:1;
+ feld=Array.from({length:n*n},(_,i)=>(i===n*n-1?0:i+1));
+ zuege=0;
+ fertig=false; pausiert=false; gestartet=false; laeuft=false;
+ startZeit=0; pauseGesamt=0; pausenBeginn=0; endeZeit=0;
+ taktStoppen();
+ document.body.classList.remove("pausiert");
+ mischen();
+ spielZeigen();
+ $("zuege").textContent="0";
+ $("zeit").textContent="0:00";
+ const m=motivJetzt();
+ $("hinweis").textContent=(m.bild?m.name+" – ":"")+"Eine Platte antippen, die neben dem Loch liegt – sie rutscht hinein.";
+ baue();
+ zeigeRekord();
 }
 
 /** Mischt durch echte Züge – so bleibt jede Aufgabe lösbar. */
@@ -234,7 +464,7 @@ function mischen(){
  let letzte=-1;
  for(let i=0;i<wieviele;i++){
   const loch=feld.indexOf(0);
-  const moeglich=[]; 
+  const moeglich=[];
   const z=Math.floor(loch/n), s=loch%n;
   if(z>0)moeglich.push(loch-n);
   if(z<n-1)moeglich.push(loch+n);
@@ -245,11 +475,11 @@ function mischen(){
   feld[loch]=feld[ziel]; feld[ziel]=0;
   letzte=loch;
  }
- // Nicht schon gelöst dastehen
  if(geloest())mischen();
 }
 
 function geloest(){
+ if(!feld.length)return false;
  for(let i=0;i<n*n-1;i++)if(feld[i]!==i+1)return false;
  return feld[n*n-1]===0;
 }
@@ -257,19 +487,20 @@ function geloest(){
 // Eine Platte gehört zu ihrer Zahl, nicht zu einer Position: Nur so rutscht
 // sie beim Zug sichtbar mit.
 function baue(){
- while (brett.firstChild) brett.removeChild(brett.firstChild);
+ while(brett.firstChild)brett.removeChild(brett.firstChild);
  plaetten=new Map();
  const zelle=100/n;
- for(let wert=1; wert<n*n; wert++){
+ for(let wert=1;wert<n*n;wert++){
   const el=document.createElement("button");
   el.type="button";
   el.className="platte";
   el.dataset.wert=String(wert);
+  el.setAttribute("aria-label","Platte "+wert);
   el.style.width=(zelle-2)+"%";
   el.style.height=(zelle-2)+"%";
   const bild=motivJetzt().bild;
   if(bild){
-   // Jede Platte trägt ihren Ausschnitt des Bildes – sie "weiß", wohin sie gehört.
+   // Jede Platte trägt ihren Ausschnitt des Bildes – sie „weiß“, wohin sie gehört.
    el.classList.add("bild");
    el.title="Platte "+wert;
    const spalte=(wert-1)%n, reihe=Math.floor((wert-1)/n);
@@ -292,6 +523,7 @@ function setzePositionen(){
   const wert=feld[i];
   if(wert===0)continue;
   const el=plaetten.get(wert);
+  if(!el)continue;
   el.style.left=((i%n)*zelle+1)+"%";
   el.style.top=(Math.floor(i/n)*zelle+1)+"%";
   el.style.fontSize=groesse;
@@ -299,80 +531,67 @@ function setzePositionen(){
  }
 }
 
-// ------------------------------------------------------------------ Ziehen
+// ---------------------------------------------------------------- Ziehen
+
 function zug(index){
- if(fertig)return;
+ if(amStart||pausiert||fertig)return {ok:false,fehler:"aktion-nicht-erlaubt"};
  const loch=feld.indexOf(0);
  const z=Math.floor(index/n), s=index%n;
  const lz=Math.floor(loch/n), ls=loch%n;
  const nachbar=(Math.abs(z-lz)+Math.abs(s-ls))===1;
  if(!nachbar){
   const el=plaetten.get(feld[index]);
-  if(el){ el.animate?el.animate([{transform:"translateX(0)"},{transform:"translateX(-2px)"},{transform:"translateX(2px)"},{transform:"translateX(0)"}],{duration:180}):0; }
+  if(el&&el.animate)el.animate([{transform:"translateX(0)"},{transform:"translateX(-2px)"},{transform:"translateX(2px)"},{transform:"translateX(0)"}],{duration:180});
   $("hinweis").textContent="Diese Platte liegt nicht neben dem Loch.";
-  return;
+  return {ok:false,fehler:"feld-nicht-neben-loch"};
  }
  feld[loch]=feld[index];
  feld[index]=0;
  zuege++;
  $("zuege").textContent=zuege;
- if(!laeuft){
-  laeuft=true; startZeit=Date.now();
-  clearInterval(uhrTimer);
-  uhrTimer=setInterval(zeigeZeit,200);
+ if(!gestartet){
+  gestartet=true; laeuft=true; startZeit=Date.now();
+  pauseGesamt=0;
+  taktStarten();
  }
  setzePositionen();
- if(geloest())gewonnen();
-}
-
-function zeigeZeit(){
- if(!laeuft)return;
- const s=Math.floor((Date.now()-startZeit)/1000);
- $("zeit").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+ if(geloest()){
+  gewonnen();
+  return {ok:true,feld:index,loch:feld.indexOf(0),zuege:zuege,geloest:true};
+ }
+ return {ok:true,feld:index,loch:feld.indexOf(0),zuege:zuege,geloest:false};
 }
 
 function gewonnen(){
  fertig=true; laeuft=false;
- clearInterval(uhrTimer);
- zeigeZeit();
- const sekunden=Math.floor((Date.now()-startZeit)/1000);
- const zeitText=Math.floor(sekunden/60)+":"+String(sekunden%60).padStart(2,"0");
- const key=STUFEN[stufe].key;
- const alt=Number(localStorage.getItem(key)||0);
+ taktStoppen();
+ endeZeit=Math.round(msJetzt());
+ zeitAnzeigen();
+ const alt=bestWert(stufe);
  let zusatz="";
- if(alt===0||zuege<alt){
-  try{ localStorage.setItem(key,String(zuege)); }catch(e){}
+ if(!alt||zuege<alt){
+  try{ localStorage.setItem(STUFEN[stufe].key,String(zuege)); }catch(e){}
   zusatz=" Neuer Rekord!";
  }
  zeigeRekord();
- meldung("GESCHAFFT",(motivJetzt().bild?"Das Bild sitzt":"Alle Platten sitzen")+": "+zuege+" Züge in "+zeitText+"."+zusatz,"Noch einmal");
+ const m=motivJetzt();
+ emit("ende",{
+  grund:"gewonnen",punkte:0,level:n,levelAnzahl:3,
+  tick:zuege,zuege:zuege,sekunden:sekundenJetzt(),zeit:endeZeit,
+  stufe:stufe,n:n,motiv:motiv,runde:runde,geloest:true
+ });
+ meldung("GESCHAFFT",(m.bild?"Das Bild sitzt":"Alle Platten sitzen")+": "+zuege+" Züge in "+zeitText(endeZeit)+"."+zusatz,"Noch einmal");
 }
 
-function zeigeRekord(){
- const wert=Number(localStorage.getItem(STUFEN[stufe].key)||0);
- $("rekord").textContent=wert>0?wert+" Züge":"–";
-}
-
-// ------------------------------------------------------------------ Meldung
 function meldung(titel,text,knopf){
  $("meldungTitel").textContent=titel;
  $("meldungText").textContent=text;
  $("meldungKnopf").textContent=knopf;
  $("meldung").hidden=false;
 }
-function meldungZu(){ $("meldung").hidden=true; }
 
-// ------------------------------------------------------------------ Bedienung
-brett.addEventListener("click",e=>{
- const el=e.target.closest(".platte");
- if(!el)return;
- zug(feld.indexOf(Number(el.dataset.wert)));
-});
+// ---------------------------------------------------------------- Bildwahl
 
-$("btnNeu").onclick=()=>neuesSpiel();
-$("meldungKnopf").onclick=()=>neuesSpiel();
-
-// ------------------------------------------------------------ Bildwahl
 const wahl=$("bildwahl");
 MOTIVE.forEach(m=>{
  const b=document.createElement("button");
@@ -383,51 +602,277 @@ MOTIVE.forEach(m=>{
  wahl.appendChild(b);
 });
 
-function markiereWahl(){
- wahl.querySelectorAll("button").forEach(b=>b.classList.toggle("aktiv",b.dataset.motiv===motiv));
-}
-
 function motivSetzen(id){
  if(!MOTIVE.some(m=>m.id===id)||motiv===id)return;
  motiv=id;
  try{ localStorage.setItem("puzzle15-motiv",id); }catch(e){}
  markiereWahl();
- neuesSpiel();
+ if(!amStart)neuesSpiel(true);
 }
 
 markiereWahl();
 
-function stufeWaehlen(name,id){
- if(stufe===name)return;
- stufe=name;
- ["btn3","btn4","btn5"].forEach(k=>$(k).classList.remove("aktiv"));
- $(id).classList.add("aktiv");
- neuesSpiel();
+// ---------------------------------------------------------------- Grafikstil
+
+function aktStil(){
+ try{
+  const wert=TGStil.hole();
+  return STIL_NAMEN.indexOf(wert)>=0?wert:"klassisch";
+ }catch(e){ return "klassisch"; }
 }
-$("btn3").onclick=()=>stufeWaehlen("drei","btn3");
-$("btn4").onclick=()=>stufeWaehlen("vier","btn4");
-$("btn5").onclick=()=>stufeWaehlen("fuenf","btn5");
+function stilSetzen(name){
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.content=name==="maedchen"?"#f7a6d4":name==="buben"?"#0a0d10":"#0b241d";
+}
+function setzeStil(name){
+ if(window.TGStil&&typeof TGStil.setze==="function")TGStil.setze(name);
+ else stilSetzen(name);
+}
+
+// ---------------------------------------------------------------- 2.0-API
+
+function emit(name,detail){
+ try{ window.dispatchEvent(new CustomEvent("puzzle15:"+name,{detail:detail||{}})); }catch(e){}
+}
+function abweisung(fehler,zusatz){
+ return Object.assign({ok:false,fehler:fehler},zusatz||{});
+}
+function feldPruefen(daten){
+ if(!daten||typeof daten.feld!=="number"||!Number.isInteger(daten.feld)){
+  return abweisung("feld-muss-ganzzahl-sein");
+ }
+ if(daten.feld<0||daten.feld>=n*n)return abweisung("feld-nicht-erlaubt");
+ return null;
+}
+function ergebnis(zusatz){
+ return Object.assign({ok:true,stufe:stufe,n:n,runde:runde,zuege:zuege,
+  tick:zuege,loch:feld.indexOf(0),geloest:geloest(),
+  zeit:Math.round(gesamtMs()),sekunden:sekundenJetzt(),motiv:motiv},zusatz||{});
+}
+function ausStart(konfiguration){
+ const r=api.start(konfiguration===undefined?{}:konfiguration);
+ const feldFehler=$("startFehler");
+ if(r.ok)feldFehler.textContent="";
+ else if(r.fehler==="unbekannter-stil")feldFehler.textContent="Diesen Stil gibt es nicht.";
+ else if(r.fehler==="unbekannte-stufe")feldFehler.textContent="Diese Größe gibt es nicht.";
+ else if(r.fehler==="unbekanntes-motiv")feldFehler.textContent="Dieses Bild gibt es nicht.";
+ else feldFehler.textContent="Start nicht möglich ("+r.fehler+").";
+ return r;
+}
+
+const bereitVersprechen=Promise.resolve({ok:true,version:"2.0.0",name:"Puzzle15"});
+
+const api=Object.freeze({
+
+ name:"Puzzle15",
+ version:"2.0.0",
+ bereit:true,
+
+ whenReady:function(){
+  return bereitVersprechen;
+ },
+
+ start:function(konfiguration){
+  const k=(konfiguration===undefined||konfiguration===null)?{}:konfiguration;
+  if(typeof k!=="object"||Array.isArray(k))return abweisung("konfiguration-muss-objekt-sein");
+
+  for(const feldName of Object.keys(k)){
+   if(feldName!=="stil"&&feldName!=="stufe"&&feldName!=="motiv"){
+    return abweisung("unbekanntes-feld",{feld:feldName});
+   }
+  }
+
+  let stil=null, st=null, mo=null;
+
+  if(Object.prototype.hasOwnProperty.call(k,"stil")){
+   if(typeof k.stil!=="string")return abweisung("stil-muss-text-sein");
+   if(STIL_NAMEN.indexOf(k.stil)<0)return abweisung("unbekannter-stil");
+   stil=k.stil;
+   setzeStil(stil);
+  }
+
+  if(Object.prototype.hasOwnProperty.call(k,"stufe")){
+   if(typeof k.stufe!=="string")return abweisung("stufe-muss-text-sein");
+   if(!STUFEN[k.stufe])return abweisung("unbekannte-stufe");
+   st=k.stufe;
+  }
+
+  if(Object.prototype.hasOwnProperty.call(k,"motiv")){
+   if(typeof k.motiv!=="string")return abweisung("motiv-muss-text-sein");
+   if(MOTIV_NAMEN.indexOf(k.motiv)<0)return abweisung("unbekanntes-motiv");
+   mo=k.motiv;
+  }
+
+  if(!st&&!mo&&stil&&Object.keys(k).length===1&&amStart){
+   return {ok:true,stil:stil,nurAnsicht:true};
+  }
+
+  if(!amStart)return abweisung("spiel-laeuft");
+
+  if(st)stufe=st;
+  if(mo){
+   motiv=mo;
+   try{ localStorage.setItem("puzzle15-motiv",mo); }catch(e){}
+   markiereWahl();
+  }
+  stufeKnoepfe();
+  neuesSpiel(false);
+
+  return {ok:true,stufe:stufe,n:n,felder:n*n-1,motiv:motiv,
+   runde:runde,stil:stil||aktStil()};
+ },
+
+ einstellungen:function(){
+  return {
+   betrieb:"lokal",
+   stufe:stufe,
+   stufen:STUFEN_NAMEN.map(function(name){
+    return {name:name,titel:STUFEN[name].name,n:STUFEN[name].n,
+     felder:STUFEN[name].n*STUFEN[name].n-1,rekord:bestWert(name)};
+   }),
+   motiv:motiv,
+   motive:MOTIVE.map(function(m){ return {id:m.id,name:m.name}; }),
+   rekorde:{drei:bestWert("drei"),vier:bestWert("vier"),fuenf:bestWert("fuenf")},
+   stil:aktStil(),
+   stile:STIL_NAMEN.slice()
+  };
+ },
+
+ zustand:function(){
+  const w=bestWert(stufe);
+  return {
+   betrieb:"lokal",
+   laeuft:!amStart&&!pausiert&&!fertig,
+   pausiert:pausiert,
+   startbildschirm:amStart,
+   beendet:!amStart&&fertig,
+   runde:runde,
+   tick:zuege,
+   zuege:zuege,
+   stufe:stufe,
+   n:n,
+   felder:feld.slice(),
+   loch:feld.indexOf(0),
+   geloest:!amStart&&geloest(),
+   motiv:motiv,
+   motivName:motivJetzt().name,
+   bild:!!motivJetzt().bild,
+   gestartet:gestartet,
+   zeit:Math.round(gesamtMs()),
+   sekunden:sekundenJetzt(),
+   bestzeit:w,
+   rekord:w,
+   stil:aktStil()
+  };
+ },
+
+ startbildschirm:function(){
+  if(!amStart)return abweisung("spiel-laeuft");
+  return startbildschirmZeigen();
+ },
+
+ stop:function(){
+  startbildschirmZeigen();
+  return {ok:true};
+ },
+
+ pause:function(){
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(fertig||pausiert)return abweisung("aktion-nicht-erlaubt");
+  pausiert=true;
+  pausenBeginn=Date.now();
+  taktStoppen();
+  document.body.classList.add("pausiert");
+  $("hinweis").textContent="Pause – das Brett ist gesperrt.";
+  zeitAnzeigen();
+  emit("pausiert",{tick:zuege,zeit:Math.round(gesamtMs()),runde:runde});
+  return {ok:true,pausiert:true};
+ },
+
+ resume:function(){
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(!pausiert)return abweisung("nicht-pausiert");
+  pausiert=false;
+  if(pausenBeginn){ pauseGesamt+=Date.now()-pausenBeginn; pausenBeginn=0; }
+  document.body.classList.remove("pausiert");
+  if(gestartet&&!fertig)taktStarten();
+  $("hinweis").textContent="Weiter – schiebe die Platten an ihren Platz.";
+  zeitAnzeigen();
+  emit("weiter",{tick:zuege,zeit:Math.round(gesamtMs()),runde:runde});
+  return {ok:true,pausiert:false};
+ },
+
+ aktion:function(name,daten){
+  if(typeof name!=="string"||!name)return abweisung("unbekannte-aktion");
+  if(daten!==undefined&&(typeof daten!=="object"||daten===null||Array.isArray(daten))){
+   return abweisung("daten-muessen-objekt-sein");
+  }
+
+  if(name==="schieben"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert||fertig)return abweisung("aktion-nicht-erlaubt");
+   const fehler=feldPruefen(daten);
+   if(fehler)return fehler;
+   const r=zug(daten.feld);
+   if(!r.ok)return abweisung(r.fehler);
+   return ergebnis({feld:daten.feld,verschoben:true});
+  }
+
+  if(name==="neu"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert)return abweisung("aktion-nicht-erlaubt");
+   neuesSpiel(true);
+   return {ok:true,neu:true,runde:runde,stufe:stufe,tick:0};
+  }
+
+  if(name==="weiter"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(!fertig)return abweisung("aktion-nicht-erlaubt");
+   neuesSpiel(true);
+   return {ok:true,weiter:true,runde:runde,stufe:stufe,tick:0};
+  }
+
+  return abweisung("unbekannte-aktion");
+ }
+});
+
+window.Puzzle15=api;
+
+// ---------------------------------------------------------------- Bedienung
+
+brett.addEventListener("click",e=>{
+ const el=e.target.closest(".platte");
+ if(!el||amStart||pausiert||fertig)return;
+ zug(feld.indexOf(Number(el.dataset.wert)));
+});
+
+$("btnMenue").onclick=()=>{ startbildschirmZeigen(); };
+$("btnNeu").onclick=()=>{ if(!amStart)neuesSpiel(true); };
+$("meldungKnopf").onclick=()=>{ neuesSpiel(true); };
+
+for(const k of document.querySelectorAll("#stufeWahl [data-stufe]")){
+ k.onclick=()=>{
+  stufe=k.dataset.stufe;
+  stufeKnoepfe();
+  bestzeitStartZeigen();
+  $("startFehler").textContent="";
+ };
+}
+$("btnStart").onclick=()=>{ ausStart({}); };
 
 window.addEventListener("resize",()=>{ setzePositionen(); });
 window.addEventListener("keydown",e=>{
- if(e.key===" "&&!$("meldung").hidden){ $("meldungKnopf").click(); e.preventDefault(); }
+ if(e.key===" "&&!amStart&&!$("meldung").hidden){ $("meldungKnopf").click(); e.preventDefault(); }
 });
 
-neuesSpiel();
+markiereWahl();
+stufeKnoepfe();
+bestzeitStartZeigen();
+startbildschirmZeigen();
+setzeStil(aktStil());
+emit("bereit",{version:"2.0.0"});
 })();
 </script>
-<script>
-/* Fensterfarbe des Browsers je Ansicht */
-(function(){
- const setze=function(){
-  const m=document.querySelector('meta[name="theme-color"]');
-  if(!m||!window.TGStil||!TGStil.hole)return;
-  m.content={klassisch:"#0b241d",maedchen:"#f7a6d4",buben:"#0a0d10"}[TGStil.hole()]||"#0b241d";
- };
- setze();
- if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(setze);
-})();
-</script>
-<script src="../zurueck.js" data-ziel=".titelleiste" data-vor=".kreuz"></script>
+<script src="../zurueck.js" data-ziel="div.app" data-anfang="1" data-auf="karte" data-nur="ohne-room"></script>
 </body>
 </html>
