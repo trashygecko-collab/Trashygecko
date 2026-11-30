@@ -56,6 +56,7 @@ body{margin:0;padding:6px 6px 18px;
  color:var(--ink);font:15px var(--tg-schrift);
  -webkit-tap-highlight-color:transparent;user-select:none;overflow-x:hidden}
 main{max-width:760px;margin:auto}
+.app{max-width:760px;margin:auto}
 
 .fenster{border:1px solid var(--fenster-rand);border-radius:8px;overflow:hidden;background:var(--panel);
  box-shadow:0 6px 18px #00000055}
@@ -125,6 +126,66 @@ body[data-stil="maedchen"] .meldung button{border-color:#c2477f}
 a{color:var(--gold)}
 .mitte{text-align:center}
 
+/* ---- Startbildschirm ---- */
+.start{width:100%;padding:16px;text-align:center;
+ --s-akzent:var(--gold);--s-text:var(--ink);--s-muted:var(--muted);--s-rand:var(--fenster-rand);
+ --s-wahl:var(--taste);--s-wahlbg:var(--titel-bg);--s-knopfschrift:var(--knopf-text);--s-fehler:#ff8a90;
+ background:linear-gradient(160deg,var(--panel),var(--bg3));
+ border:1px solid var(--fenster-rand);border-radius:16px;color:var(--s-text);
+ box-shadow:0 6px 18px #00000055}
+.start-dach{margin:0;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--s-muted)}
+.start h1{margin:.15em 0 0;font-size:clamp(24px,6vw,34px);font-weight:normal;
+ letter-spacing:.1em;line-height:1.1;color:var(--s-akzent)}
+.start-bild{width:min(132px,34vw);height:auto;margin:6px auto 8px;display:block}
+.start-text{margin:0 auto 9px;max-width:46ch;font-size:13px;line-height:1.5;color:var(--s-muted)}
+.start-regeln{margin:0 auto 10px;padding:0;list-style:none;display:grid;gap:4px;
+ max-width:48ch;text-align:left;font-size:12px;line-height:1.4;color:var(--s-muted)}
+.start-regeln li{position:relative;padding-left:20px}
+.start-regeln li::before{content:"▸";position:absolute;left:3px;top:0;font-size:10px;color:var(--s-akzent)}
+.start .section{margin:10px 0;text-align:left}
+.start-label{display:block;font-size:11px;letter-spacing:.12em;color:var(--s-muted);margin-bottom:6px}
+.start-wahl-reihe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.start-wahl{min-height:52px;padding:7px 5px;border:1px solid var(--s-rand);border-radius:10px;
+ background:var(--s-wahl);color:var(--s-text);font-family:inherit;font-weight:bold;
+ font-size:clamp(10.5px,3.1vw,14px);cursor:pointer;line-height:1.1;overflow-wrap:anywhere}
+.start-wahl small{display:block;font-size:10px;font-weight:normal;color:var(--s-muted);margin-top:3px}
+.start-wahl.aktiv{border:2px solid var(--s-akzent);background:var(--s-wahlbg);color:var(--s-akzent)}
+.start-bestzeit{min-height:16px;margin:8px 0 0;font-size:12px;color:var(--s-muted)}
+.start-knopf{padding:12px 26px;border:1px solid var(--s-akzent);border-radius:12px;
+ background:var(--s-akzent);color:var(--s-knopfschrift);font-family:inherit;font-size:16px;font-weight:bold;
+ letter-spacing:.06em;cursor:pointer;width:100%;max-width:340px;margin:8px auto 0;display:block}
+.start-knopf:active{transform:scale(.98)}
+.start-fehler{min-height:18px;margin:6px 0 0;font-size:12px;color:var(--s-fehler)}
+body[data-stil="maedchen"] .start{--s-akzent:#6b0d3b;--s-text:#3a0f24;--s-muted:#5b2340;
+ --s-rand:#ffd0e6;--s-wahl:#fff0f7;--s-wahlbg:#efe2ff;--s-fehler:#7a1145;
+ background:linear-gradient(160deg,#fffafd,#ffeaf3);border-color:#ffd0e6;box-shadow:0 12px 32px #b52a6340}
+body[data-stil="maedchen"] .start-knopf{background:linear-gradient(#ff9ec4,#ff77ad);
+ border-color:#e2537f;color:#3a0f24}
+body[data-stil="buben"] .start{--s-akzent:#e6e9ec;--s-text:#e6e9ec;--s-muted:#adb4bc;
+ --s-rand:#2b3038;--s-wahl:#191c21;--s-wahlbg:#12200f;--s-fehler:#ff8a90;
+ background:linear-gradient(160deg,#14161a,#0b0d10);border-color:#2b3038;box-shadow:0 12px 32px #000000aa}
+body[data-stil="buben"] .start h1,body[data-stil="buben"] .start-wahl.aktiv{color:#ffffff}
+body[data-stil="buben"] .start-knopf{background:#e0242f;border-color:#ff6b74;color:#ffffff}
+@media(max-width:430px),(max-height:660px){
+ .start{padding:10px;border-radius:14px}
+ .start-bild{display:none}
+ .start h1{font-size:23px}
+ .start-text{font-size:11.5px;margin-bottom:6px}
+ .start-regeln{display:none}
+ .start .section{margin:8px 0}
+ .start-wahl{min-height:44px;padding:5px 4px}
+ .start-wahl small{font-size:9px;margin-top:2px}
+ .start-bestzeit{margin-top:5px}
+ .start-knopf{padding:10px 22px;font-size:15px}
+ .start-fehler{min-height:14px;margin-top:4px}
+}
+@media(max-width:430px){
+ .menueleiste button{font-size:12px;padding:6px 8px}
+}
+
+body.pausiert .brett{opacity:.45;pointer-events:none}
+body.pausiert .stein{cursor:default}
+
 /* ---- Red Reactor: Titel in Silber, Rot bleibt der LED-Akzent ------------- */
 body[data-stil="buben"] .titel,
 body[data-stil="buben"] .titelleiste .titel,
@@ -167,11 +228,56 @@ html[data-stil="buben"] .kreuz,body[data-stil="buben"] .kreuz,html[data-stil="bu
 <link rel="stylesheet" href="../schrift.css">
 <script src="../stil.js"></script>
 </head>
-<body data-stil="klassisch">
-<main class="fenster">
+<body data-stil="normal">
+<div class="app">
+
+<section class="start" id="startbildschirm" aria-label="Startbildschirm SameGame">
+ <p class="start-dach">Knobelspiel · Farbflächen</p>
+ <h1>SAMEGAME</h1>
+ <svg class="start-bild" viewBox="0 0 132 88" aria-hidden="true">
+  <g stroke="var(--stein-rand)" stroke-width="1">
+   <rect x="5" y="5" width="22" height="22" rx="4" fill="var(--gold)"/>
+   <rect x="30" y="5" width="22" height="22" rx="4" fill="var(--muted)"/>
+   <rect x="55" y="5" width="22" height="22" rx="4" fill="var(--gold)"/>
+   <rect x="80" y="5" width="22" height="22" rx="4" fill="var(--muted)"/>
+   <rect x="105" y="5" width="22" height="22" rx="4" fill="var(--gold)"/>
+   <rect x="5" y="30" width="22" height="22" rx="4" fill="var(--muted)"/>
+   <rect x="30" y="30" width="22" height="22" rx="4" fill="var(--gold)"/>
+   <rect x="55" y="30" width="22" height="22" rx="4" fill="var(--muted)"/>
+   <rect x="80" y="30" width="22" height="22" rx="4" fill="var(--gold)"/>
+   <rect x="105" y="30" width="22" height="22" rx="4" fill="var(--muted)"/>
+   <rect x="5" y="55" width="22" height="22" rx="4" fill="var(--gold)"/>
+   <rect x="30" y="55" width="22" height="22" rx="4" fill="var(--muted)"/>
+   <rect x="55" y="55" width="22" height="22" rx="4" fill="var(--gold)"/>
+   <rect x="80" y="55" width="22" height="22" rx="4" fill="var(--muted)"/>
+   <rect x="105" y="55" width="22" height="22" rx="4" fill="var(--gold)"/>
+  </g>
+ </svg>
+ <p class="start-text">Tippe auf eine Gruppe gleichfarbiger Steine – mindestens zwei. Die Gruppe verschwindet, der Rest rutscht nach. Je größer die Gruppe, desto mehr Punkte.</p>
+ <ul class="start-regeln">
+  <li>Waagerecht oder senkrecht verbundene Steine gleicher Farbe bilden eine Gruppe.</li>
+  <li>Punkte: (Steine − 2)². Ein leeres Brett bringt 1000 Punkte extra.</li>
+  <li>Der letzte Zug lässt sich zurücknehmen; der Rekord bleibt je Größe gespeichert.</li>
+ </ul>
+ <div class="section">
+  <span class="start-label">GRÖSSE</span>
+  <div class="start-wahl-reihe" id="stufeWahl">
+   <button class="start-wahl" type="button" data-stufe="klein">10 × 12<small>120 Steine</small></button>
+   <button class="start-wahl aktiv" type="button" data-stufe="mittel">12 × 14<small>168 Steine</small></button>
+   <button class="start-wahl" type="button" data-stufe="gross">14 × 16<small>224 Steine</small></button>
+  </div>
+ </div>
+ <p class="start-bestzeit" id="startRekord"></p>
+ <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
+ <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
+</section>
+
+<main class="fenster" id="spielFeld" hidden>
 
  <div class="menueleiste">
+  <button id="btnMenue">Menü</button>
   <button id="btnNeu">Neues Spiel</button>
+  <button id="btnPause">Pause</button>
   <button id="btnKlein">10×12</button>
   <button id="btnMittel" class="aktiv">12×14</button>
   <button id="btnGross">14×16</button>
@@ -185,14 +291,13 @@ html[data-stil="buben"] .kreuz,body[data-stil="buben"] .kreuz,html[data-stil="bu
   <span>Rekord <b id="rekord">–</b></span>
  </div>
 
-
  <div class="buehne">
   <div class="brett" id="brett"></div>
-  <div class="meldung" id="meldung">
+  <div class="meldung" id="meldung" hidden>
    <div class="kasten">
-    <h2 id="meldungTitel">SAMEGAME</h2>
-    <p id="meldungText">Tippe auf eine Gruppe gleichfarbiger Steine – mindestens zwei. Sie verschwindet, der Rest rutscht nach.</p>
-    <button id="meldungKnopf">Starten</button>
+    <h2 id="meldungTitel">GESCHAFFT</h2>
+    <p id="meldungText"></p>
+    <button id="meldungKnopf">Noch einmal</button>
    </div>
   </div>
  </div>
@@ -216,13 +321,18 @@ html[data-stil="buben"] .kreuz,body[data-stil="buben"] .kreuz,html[data-stil="bu
  </details>
 </main>
 
+</div>
+
 <script>
 (() => {
+"use strict";
 const $=id=>document.getElementById(id);
+const brett=$("brett");
 
-// Zwei Töne je Steinfarbe (hell → dunkel) – je Ansicht ein eigener Satz
+// Zwei Töne je Steinfarbe (hell → dunkel) – je Ansicht ein eigener Satz.
+// "normal" ist der Name der Schnittstelle 2.0; "klassisch" bleibt als Alias.
 const PALETTEN={
- klassisch:[["#e8cd8e","#e8cd8eaa"],["#4fb3a0","#4fb3a0aa"],["#6f9fd8","#6f9fd8aa"],
+ normal:   [["#e8cd8e","#e8cd8eaa"],["#4fb3a0","#4fb3a0aa"],["#6f9fd8","#6f9fd8aa"],
             ["#d98b8b","#d98b8baa"],["#a58bd8","#a58bd8aa"]],
  maedchen: [["#ffb3d4","#ff78ad"],["#9defd7","#35c997"],["#cabaff","#8a63ff"],
             ["#ffd39b","#ff9330"],["#a6ddff","#3faee8"]],
@@ -230,14 +340,17 @@ const PALETTEN={
             ["#ffcb96","#ff7a00"],["#cdb6ff","#7a3cff"]]
 };
 const FARBZAHL=5;
-let stil="klassisch";
-function palette(){ return PALETTEN[stil]||PALETTEN.klassisch; }
+const STIL_NAMEN=["normal","maedchen","buben"];
+const STIL_ALIASE={normal:"normal",klassisch:"normal",maedchen:"maedchen",buben:"buben"};
+let stil="normal";
+function palette(){ return PALETTEN[stil]||PALETTEN.normal; }
 
 const STUFEN={
- klein:{sp:10,ze:12,key:"samegame-best-10x12"},
- mittel:{sp:12,ze:14,key:"samegame-best-12x14"},
- gross:{sp:14,ze:16,key:"samegame-best-14x16"}
+ klein:{sp:10,ze:12,key:"samegame-best-10x12",name:"10 × 12"},
+ mittel:{sp:12,ze:14,key:"samegame-best-12x14",name:"12 × 14"},
+ gross:{sp:14,ze:16,key:"samegame-best-14x16",name:"14 × 16"}
 };
+const STUFEN_NAMEN=["klein","mittel","gross"];
 
 let stufe="mittel";
 let spalten=STUFEN.mittel.sp, zeilen=STUFEN.mittel.ze;
@@ -246,20 +359,51 @@ let punkte=0, zuege=0;
 let verlauf=[];         // Schnappschüsse für "Rückgängig"
 let vorbei=false;
 let sperre=false;       // während der Räum-Animation
+let amStart=true;
+let pausiert=false;
+let runde=1;
+let animationen=new Set();
 
-const brett=$("brett");
+function spaeter(fn,ms){
+ const id=setTimeout(()=>{ animationen.delete(id); fn(); },ms);
+ animationen.add(id);
+ return id;
+}
+function animationenStoppen(){
+ for(const id of animationen)clearTimeout(id);
+ animationen.clear();
+ document.querySelectorAll(".punkteflug").forEach(el=>el.remove());
+}
+function hatFokus(el){
+ const tag=(el&&el.tagName?el.tagName:"").toLowerCase();
+ return tag==="button"||tag==="select"||tag==="input"||tag==="textarea"||tag==="a"||!!(el&&el.isContentEditable);
+}
 
 // ---------------------------------------------------------------- Spielfeld
-function neuesSpiel(){
+function neuesSpiel(naechste){
+ animationenStoppen();
+ amStart=false;
+ pausiert=false;
+ vorbei=false;
+ sperre=false;
+ runde=naechste?runde+1:1;
  const s=STUFEN[stufe];
  spalten=s.sp; zeilen=s.ze;
  brett.style.setProperty("--sp",spalten);
  feld=Array.from({length:zeilen},()=>
   Array.from({length:spalten},()=>Math.floor(Math.random()*FARBZAHL)));
- punkte=0; zuege=0; verlauf=[]; vorbei=false; sperre=false;
+ punkte=0; zuege=0; verlauf=[];
+ document.body.classList.remove("pausiert");
+ $("btnPause").textContent="Pause";
+ $("btnPause").classList.remove("aktiv");
+ $("btnPause").disabled=false;
+ $("startbildschirm").hidden=true;
+ $("spielFeld").hidden=false;
  meldungZu();
  zeichne();
  zeigeRekord();
+ $("hinweis").textContent="Große Gruppen bringen viel: Punkte = (Steine − 2)².";
+ $("startFehler").textContent="";
 }
 
 function zeichne(){
@@ -278,18 +422,21 @@ function zeichne(){
     const ton=palette()[farbe];
     stein.style.setProperty("--k1",ton[0]);
     stein.style.setProperty("--k2",ton[1]);
+    stein.setAttribute("aria-label","Stein "+(z+1)+","+(s+1));
    }
    stick.appendChild(stein);
   }
  }
- while (brett.firstChild) brett.removeChild(brett.firstChild); brett.appendChild(stick);
+ while(brett.firstChild)brett.removeChild(brett.firstChild);
+ brett.appendChild(stick);
  $("punkte").textContent=punkte;
  $("zuege").textContent=zuege;
  $("rest").textContent=anzahlSteine();
- $("btnZurueck").disabled=verlauf.length===0||vorbei;
+ $("btnZurueck").disabled=verlauf.length===0||vorbei||pausiert||sperre;
 }
 
 function anzahlSteine(){
+ if(!feld.length)return 0;
  let n=0;
  for(let z=0;z<zeilen;z++)for(let s=0;s<spalten;s++)if(feld[z][s]!==null)n++;
  return n;
@@ -317,6 +464,7 @@ function nachbarn(z,s,farbe,gesehen){
 }
 
 function gruppeBei(z,s){
+ if(z<0||z>=zeilen||s<0||s>=spalten)return [];
  if(feld[z][s]===null)return [];
  return nachbarn(z,s,feld[z][s],new Set());
 }
@@ -362,19 +510,25 @@ function nachrutschen(){
  }
 }
 
-function tippen(z,s){
- if(sperre||vorbei)return;
- const gruppe=gruppeBei(z,s);
- if(gruppe.length===0)return;
+function zugAusfuehren(z,s){
+ if(amStart)return {ok:false,fehler:"spiel-laeuft-nicht"};
+ if(pausiert)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+ if(vorbei)return {ok:false,fehler:"spiel-vorbei"};
+ if(sperre)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+ if(!Number.isInteger(z)||!Number.isInteger(s))return {ok:false,fehler:"feld-muss-ganzzahl-sein"};
+ if(z<0||z>=zeilen||s<0||s>=spalten)return {ok:false,fehler:"feld-nicht-erlaubt"};
 
- const steine=[...brett.children];
+ const gruppe=gruppeBei(z,s);
+ if(gruppe.length===0)return {ok:false,fehler:"feld-leer"};
  if(gruppe.length===1){
-  const ein=steine[z*spalten+s];
-  ein.classList.remove("wackeln");
-  void ein.offsetWidth;
-  ein.classList.add("wackeln");
+  const ein=brett.children[z*spalten+s];
+  if(ein){
+   ein.classList.remove("wackeln");
+   void ein.offsetWidth;
+   ein.classList.add("wackeln");
+  }
   $("hinweis").textContent="Mindestens zwei gleiche Steine – allein passiert nichts.";
-  return;
+  return {ok:false,fehler:"gruppe-zu-klein"};
  }
 
  verlauf.push({feld:feld.map(r=>r.slice()),punkte,zuege});
@@ -382,21 +536,25 @@ function tippen(z,s){
  punkte+=gewinn; zuege++;
 
  sperre=true;
+ const steine=[...brett.children];
  gruppe.forEach(([gz,gs])=>{
   const el=steine[gz*spalten+gs];
-  if(el){ el.classList.add("gruppe"); setTimeout(()=>el.classList.add("weg"),30); }
+  if(el){ el.classList.add("gruppe"); spaeter(()=>el.classList.add("weg"),30); }
  });
 
-  if(gewinn>0)zeigePunkte("+"+gewinn,gruppe);
+ if(gewinn>0)zeigePunkte("+"+gewinn,gruppe);
 
- setTimeout(()=>{
+ spaeter(()=>{
+  if(amStart)return;
   gruppe.forEach(([gz,gs])=>{ feld[gz][gs]=null; });
   nachrutschen();
-  zeichne();
   sperre=false;
+  zeichne();
   $("hinweis").textContent="+"+gewinn+" Punkte für "+gruppe.length+" Steine.";
   pruefeEnde();
  },200);
+
+ return {ok:true,gruppe:gruppe.length,gewinn,punkte,zuege,z,s};
 }
 
 function pruefeEnde(){
@@ -414,18 +572,40 @@ function pruefeEnde(){
  speichereRekord(punkte);
  zeigeRekord();
  zeichne();
+ $("btnPause").disabled=true;
+ $("btnPause").textContent="Pause";
+ $("btnPause").classList.remove("aktiv");
+ $("hinweis").textContent=text;
+ emit("ende",{
+  grund:rest===0?"gewonnen":"verloren",punkte,level:stufe,levelAnzahl:3,
+  tick:zuege,zuege,rest,stufe,stil,runde
+ });
  meldung("GESCHAFFT",text,"Noch einmal");
 }
 
 // ------------------------------------------------------------------ Rekorde
+function bestWert(name){
+ const s=STUFEN[name||stufe];
+ if(!s)return null;
+ try{
+  const wert=Number(localStorage.getItem(s.key)||0);
+  return wert>0?wert:null;
+ }catch(e){ return null; }
+}
 function zeigeRekord(){
- const wert=Number(localStorage.getItem(STUFEN[stufe].key)||0);
- $("rekord").textContent=wert>0?wert:"–";
+ const wert=bestWert(stufe);
+ $("rekord").textContent=wert?wert:"–";
+}
+function startRekordZeigen(){
+ const wert=bestWert(stufe);
+ $("startRekord").textContent=wert
+  ?("Rekord auf "+STUFEN[stufe].name+": "+wert+" Punkte")
+  :("Noch kein Rekord auf "+STUFEN[stufe].name);
 }
 function speichereRekord(wert){
- const key=STUFEN[stufe].key;
- if(wert>Number(localStorage.getItem(key)||0)){
-  try{ localStorage.setItem(key,String(wert)); }catch(e){}
+ const alt=bestWert(stufe);
+ if(!alt||wert>alt){
+  try{ localStorage.setItem(STUFEN[stufe].key,String(wert)); }catch(e){}
  }
 }
 
@@ -438,37 +618,55 @@ function meldung(titel,text,knopf){
 }
 function meldungZu(){ $("meldung").hidden=true; }
 
-// ------------------------------------------------------------------ Bedienung
-brett.addEventListener("click",e=>{
- const stein=e.target.closest(".stein");
- if(!stein)return;
- tippen(Number(stein.dataset.z),Number(stein.dataset.s));
-});
-
-// Vorschau: beim Überfahren leuchten alle Steine der Gruppe, die ein Klick
-// wegräumen würde (am Handy gibt es kein Überfahren – dort zeigt der Klick es).
-function loescheVorschau(){
- brett.querySelectorAll(".stein.vorschau").forEach(el=>el.classList.remove("vorschau"));
-}
-function zeigeVorschau(z,s){
- loescheVorschau();
- if(sperre||vorbei)return;
- const gruppe=gruppeBei(z,s);
- if(gruppe.length<2)return;
- const steine=brett.children;
- for(const [gz,gs] of gruppe){
-  const el=steine[gz*spalten+gs];
-  if(el)el.classList.add("vorschau");
+// ------------------------------------------------------------- Start / Menü
+function stufeKnoepfe(){
+ for(const k of document.querySelectorAll("#stufeWahl [data-stufe]")){
+  const an=k.dataset.stufe===stufe;
+  k.classList.toggle("aktiv",an);
+  k.setAttribute("aria-pressed",an?"true":"false");
+ }
+ const ids={klein:"btnKlein",mittel:"btnMittel",gross:"btnGross"};
+ for(const name of STUFEN_NAMEN){
+  const el=$(ids[name]);
+  if(el)el.classList.toggle("aktiv",name===stufe);
  }
 }
-brett.addEventListener("pointerover",e=>{
- if(e.pointerType==="touch")return;
- const stein=e.target.closest(".stein");
- if(!stein)return;
- zeigeVorschau(Number(stein.dataset.z),Number(stein.dataset.s));
-});
-brett.addEventListener("pointerleave",loescheVorschau);
+function startbildschirmZeigen(){
+ animationenStoppen();
+ amStart=true;
+ pausiert=false;
+ vorbei=false;
+ sperre=false;
+ runde=1;
+ feld=[]; punkte=0; zuege=0; verlauf=[];
+ document.body.classList.remove("pausiert");
+ $("meldung").hidden=true;
+ $("startFehler").textContent="";
+ $("startbildschirm").hidden=false;
+ $("spielFeld").hidden=true;
+ $("punkte").textContent="0";
+ $("zuege").textContent="0";
+ $("rest").textContent="0";
+ $("rekord").textContent="–";
+ $("btnZurueck").disabled=true;
+ $("btnPause").textContent="Pause";
+ $("btnPause").classList.remove("aktiv");
+ $("btnPause").disabled=false;
+ while(brett.firstChild)brett.removeChild(brett.firstChild);
+ stufeKnoepfe();
+ startRekordZeigen();
+ return {ok:true};
+}
 
+function stufeWaehlen(name){
+ if(!STUFEN[name]||stufe===name)return;
+ stufe=name;
+ stufeKnoepfe();
+ startRekordZeigen();
+ if(!amStart)neuesSpiel(true);
+}
+
+// ------------------------------------------------------------------ Punkte
 // Punkte steigen dort auf, wo die Gruppe verschwindet
 function zeigePunkte(text,gruppe){
  const buehne=document.querySelector(".buehne");
@@ -489,54 +687,336 @@ function zeigePunkte(text,gruppe){
  d.style.left=(x/n-rb.left)+"px";
  d.style.top=(y/n-rb.top)+"px";
  buehne.appendChild(d);
- setTimeout(()=>d.remove(),1000);
+ spaeter(()=>d.remove(),1000);
 }
-
-$("btnNeu").onclick=()=>neuesSpiel();
-
-function stufeWaehlen(name,id){
- if(stufe===name)return;
- stufe=name;
- ["btnKlein","btnMittel","btnGross"].forEach(k=>$(k).classList.remove("aktiv"));
- $(id).classList.add("aktiv");
- neuesSpiel();
-}
-$("btnKlein").onclick=()=>stufeWaehlen("klein","btnKlein");
-$("btnMittel").onclick=()=>stufeWaehlen("mittel","btnMittel");
-$("btnGross").onclick=()=>stufeWaehlen("gross","btnGross");
-
-$("btnZurueck").onclick=()=>{
- if(sperre||!verlauf.length)return;
- const alt=verlauf.pop();
- feld=alt.feld; punkte=alt.punkte; zuege=alt.zuege;
- vorbei=false;
- zeichne();
- $("hinweis").textContent="Zug zurückgenommen.";
-};
-
-$("meldungKnopf").onclick=()=>neuesSpiel();
-
-window.addEventListener("keydown",e=>{
- if(e.key===" "&&!$("meldung").hidden){ $("meldungKnopf").click(); e.preventDefault(); }
- if((e.key==="z"||e.key==="Z")&&!$("btnZurueck").disabled)  { $("btnZurueck").click(); }
-});
 
 // ------------------------------------------------------------------ Ansicht
-function stilSetzen(name,merken){
- if(!PALETTEN[name])name="klassisch";
- stil=name;
- document.body.dataset.stil=name;
- const meta=document.querySelector('meta[name="theme-color"]');
- if(meta)meta.content=name==="maedchen"?"#ffe8f2":name==="buben"?"#070c12":"#0b241d";
- if(feld.length)zeichne();
+function stilAusZentral(wert){
+ return STIL_ALIASE[wert]||"normal";
 }
-let startStil=TGStil.lokal();
-stilSetzen(startStil);
-TGStil.beiWechsel(()=>stilSetzen(TGStil.lokal()));
+function stilSetzen(name,merken){
+ stil=stilAusZentral(name);
+ document.body.dataset.stil=stil;
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.content=stil==="maedchen"?"#ffe8f2":stil==="buben"?"#070c12":"#0b241d";
+ if(merken&&window.TGStil&&typeof TGStil.setze==="function"){
+  const zentral=stil==="normal"?"klassisch":stil;
+  try{
+   if(typeof TGStil.hole!=="function"||TGStil.hole()!==zentral)TGStil.setze(zentral);
+  }catch(e){}
+ }
+ if(!amStart&&feld.length&&!sperre)zeichne();
+}
 
-neuesSpiel();
+// ---------------------------------------------------------------- 2.0-API
+function emit(name,detail){
+ try{ window.dispatchEvent(new CustomEvent("samegame:"+name,{detail:detail||{}})); }catch(e){}
+}
+function abweisung(fehler,zusatz){
+ return Object.assign({ok:false,fehler:fehler},zusatz||{});
+}
+function aktStil(){ return stil; }
+function ergebnis(zusatz){
+ return Object.assign({ok:true,stufe,spalten,zeilen,runde,zuege,tick:zuege,punkte,
+  rest:anzahlSteine(),stil},zusatz||{});
+}
+function feldAusDaten(daten){
+ if(!daten||typeof daten!=="object"||Array.isArray(daten))return {fehler:"daten-muessen-objekt-sein"};
+ let z,s;
+ if(Object.prototype.hasOwnProperty.call(daten,"feld")){
+  if(Object.prototype.hasOwnProperty.call(daten,"z")||Object.prototype.hasOwnProperty.call(daten,"s")){
+   return {fehler:"feld-nicht-erlaubt"};
+  }
+  const f=daten.feld;
+  if(Array.isArray(f)){
+   if(f.length!==2)return {fehler:"feld-muss-ganzzahl-sein"};
+   z=f[0]; s=f[1];
+  }else if(typeof f==="number"&&Number.isInteger(f)){
+   if(!spalten||!zeilen)return {fehler:"feld-nicht-erlaubt"};
+   z=Math.floor(f/spalten); s=f%spalten;
+  }else{
+   return {fehler:"feld-muss-ganzzahl-sein"};
+  }
+ }else{
+  z=daten.z; s=daten.s;
+ }
+ if(typeof z!=="number"||!Number.isInteger(z)||typeof s!=="number"||!Number.isInteger(s)){
+  return {fehler:"feld-muss-ganzzahl-sein"};
+ }
+ if(z<0||z>=zeilen||s<0||s>=spalten)return {fehler:"feld-nicht-erlaubt"};
+ return {z,s};
+}
+
+function startPruefen(konfiguration){
+ const k=(konfiguration===undefined||konfiguration===null)?{}:konfiguration;
+ if(typeof k!=="object"||Array.isArray(k))return {fehler:"konfiguration-muss-objekt-sein"};
+
+ for(const name of Object.keys(k)){
+  if(name!=="stil"&&name!=="stufe")return {fehler:"unbekanntes-feld",feld:name};
+ }
+
+ let neuerStil=null,neueStufe=null;
+ if(Object.prototype.hasOwnProperty.call(k,"stil")){
+  if(typeof k.stil!=="string")return {fehler:"stil-muss-text-sein"};
+  neuerStil=STIL_ALIASE[k.stil];
+  if(!neuerStil)return {fehler:"unbekannter-stil"};
+ }
+ if(Object.prototype.hasOwnProperty.call(k,"stufe")){
+  if(typeof k.stufe!=="string")return {fehler:"stufe-muss-text-sein"};
+  if(!STUFEN[k.stufe])return {fehler:"unbekannte-stufe"};
+  neueStufe=k.stufe;
+ }
+ return {ok:true,stil:neuerStil,stufe:neueStufe,leer:Object.keys(k).length===0};
+}
+
+const bereitVersprechen=Promise.resolve({ok:true,version:"2.0.0",name:"SameGame"});
+
+const api=Object.freeze({
+
+ name:"SameGame",
+ version:"2.0.0",
+ bereit:true,
+
+ whenReady:function(){
+  return bereitVersprechen;
+ },
+
+ start:function(konfiguration){
+  const p=startPruefen(konfiguration);
+  if(!p.ok)return abweisung(p.fehler,p.feld?{feld:p.feld}:null);
+
+  // Eine reine Stilvorgabe (Connector) darf eine laufende Partie nicht
+  // neustarten und den Startbildschirm nicht verlassen.
+  if(p.stil&&!p.stufe&&!p.leer){
+   stilSetzen(p.stil,true);
+   return {ok:true,stil,stufe,nurAnsicht:true};
+  }
+  if(!amStart)return abweisung("spiel-laeuft");
+
+  if(p.stil)stilSetzen(p.stil,true);
+  if(p.stufe)stufe=p.stufe;
+  stufeKnoepfe();
+  startRekordZeigen();
+  neuesSpiel(false);
+  return {ok:true,stufe,spalten,zeilen,farben:FARBZAHL,runde,stil};
+ },
+
+ einstellungen:function(){
+  return {
+   betrieb:"lokal",
+   stufe:stufe,
+   stufen:STUFEN_NAMEN.map(function(name){
+    return {name:name,titel:STUFEN[name].name,spalten:STUFEN[name].sp,
+     zeilen:STUFEN[name].ze,steine:STUFEN[name].sp*STUFEN[name].ze,
+     rekord:bestWert(name)};
+   }),
+   rekorde:{klein:bestWert("klein"),mittel:bestWert("mittel"),gross:bestWert("gross")},
+   farben:FARBZAHL,
+   stil:aktStil(),
+   stile:STIL_NAMEN.slice()
+  };
+ },
+
+ zustand:function(){
+  return {
+   betrieb:"lokal",
+   laeuft:!amStart&&!pausiert&&!vorbei,
+   pausiert:pausiert,
+   startbildschirm:amStart,
+   beendet:!amStart&&vorbei,
+   tick:zuege,
+   zuege:zuege,
+   punkte:punkte,
+   level:stufe,
+   levelAnzahl:3,
+   extras:[],
+   richtung:{x:0,y:0},
+   runde:runde,
+   stufe:stufe,
+   spalten:spalten,
+   zeilen:zeilen,
+   feld:feld.map(function(r){return r.slice();}),
+   anzahl:anzahlSteine(),
+   verlauf:verlauf.length,
+   rekord:bestWert(stufe),
+   stil:aktStil()
+  };
+ },
+
+ startbildschirm:function(){
+  return startbildschirmZeigen();
+ },
+
+ stop:function(){
+  return startbildschirmZeigen();
+ },
+
+ pause:function(){
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(vorbei)return abweisung("aktion-nicht-erlaubt");
+  if(sperre)return abweisung("aktion-nicht-erlaubt");
+  if(pausiert)return {ok:true,pausiert:true};
+  pausiert=true;
+  document.body.classList.add("pausiert");
+  $("btnPause").textContent="Weiter";
+  $("btnPause").classList.add("aktiv");
+  $("btnZurueck").disabled=true;
+  $("hinweis").textContent="Pause – das Brett ist gesperrt.";
+  emit("pausiert",{tick:zuege});
+  return {ok:true,pausiert:true};
+ },
+
+ resume:function(){
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(vorbei)return abweisung("aktion-nicht-erlaubt");
+  if(!pausiert)return abweisung("nicht-pausiert");
+  pausiert=false;
+  document.body.classList.remove("pausiert");
+  $("btnPause").textContent="Pause";
+  $("btnPause").classList.remove("aktiv");
+  $("btnZurueck").disabled=verlauf.length===0||vorbei||sperre;
+  $("hinweis").textContent="Weiter – tippe eine Gruppe gleicher Steine an.";
+  emit("weiter",{tick:zuege});
+  return {ok:true,pausiert:false};
+ },
+
+ aktion:function(name,daten){
+  if(typeof name!=="string"||!name)return abweisung("unbekannte-aktion");
+  if(daten!==undefined&&(typeof daten!=="object"||daten===null||Array.isArray(daten))){
+   return abweisung("daten-muessen-objekt-sein");
+  }
+
+  if(name==="tippen"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert)return abweisung("aktion-nicht-erlaubt");
+   if(vorbei)return abweisung("spiel-vorbei");
+   if(sperre)return abweisung("aktion-nicht-erlaubt");
+   const f=feldAusDaten(daten);
+   if(f.fehler)return abweisung(f.fehler);
+   const r=zugAusfuehren(f.z,f.s);
+   if(!r.ok)return abweisung(r.fehler);
+   return ergebnis({z:f.z,s:f.s,gruppe:r.gruppe,gewinn:r.gewinn});
+  }
+
+  if(name==="zurueck"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert)return abweisung("aktion-nicht-erlaubt");
+   if(vorbei)return abweisung("spiel-vorbei");
+   if(sperre)return abweisung("aktion-nicht-erlaubt");
+   if(!verlauf.length)return abweisung("nichts-zurueckzunehmen");
+   const alt=verlauf.pop();
+   feld=alt.feld; punkte=alt.punkte; zuege=alt.zuege;
+   vorbei=false;
+   zeichne();
+   $("hinweis").textContent="Zug zurückgenommen.";
+   return ergebnis({zurueck:true});
+  }
+
+  if(name==="neu"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert)return abweisung("aktion-nicht-erlaubt");
+   neuesSpiel(true);
+   return {ok:true,neu:true,runde:runde,stufe:stufe,tick:0,stil:stil};
+  }
+
+  if(name==="weiter"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(!vorbei)return abweisung("aktion-nicht-erlaubt");
+   neuesSpiel(true);
+   return {ok:true,weiter:true,runde:runde,stufe:stufe,tick:0,stil:stil};
+  }
+
+  return abweisung("unbekannte-aktion");
+ }
+});
+
+window.SameGame=api;
+
+// ---------------------------------------------------------------- Bedienung
+brett.addEventListener("click",e=>{
+ const stein=e.target.closest(".stein");
+ if(!stein)return;
+ const r=zugAusfuehren(Number(stein.dataset.z),Number(stein.dataset.s));
+ if(!r.ok&&r.fehler!=="gruppe-zu-klein"&&r.fehler!=="feld-leer"){
+  if(r.fehler==="spiel-vorbei")$("hinweis").textContent="Die Partie ist vorbei – „Noch einmal“ startet neu.";
+ }
+});
+
+// Vorschau: beim Überfahren leuchten alle Steine der Gruppe, die ein Klick
+// wegräumen würde (am Handy gibt es kein Überfahren – dort zeigt der Klick es).
+function loescheVorschau(){
+ brett.querySelectorAll(".stein.vorschau").forEach(el=>el.classList.remove("vorschau"));
+}
+function zeigeVorschau(z,s){
+ loescheVorschau();
+ if(sperre||vorbei||amStart||pausiert)return;
+ const gruppe=gruppeBei(z,s);
+ if(gruppe.length<2)return;
+ const steine=brett.children;
+ for(const [gz,gs] of gruppe){
+  const el=steine[gz*spalten+gs];
+  if(el)el.classList.add("vorschau");
+ }
+}
+brett.addEventListener("pointerover",e=>{
+ if(e.pointerType==="touch")return;
+ const stein=e.target.closest(".stein");
+ if(!stein)return;
+ zeigeVorschau(Number(stein.dataset.z),Number(stein.dataset.s));
+});
+brett.addEventListener("pointerleave",loescheVorschau);
+
+$("btnNeu").onclick=()=>{ if(!amStart)neuesSpiel(true); };
+$("btnMenue").onclick=()=>{ startbildschirmZeigen(); };
+$("btnPause").onclick=()=>{
+ if(amStart)return;
+ if(pausiert)api.resume();
+ else api.pause();
+};
+$("btnKlein").onclick=()=>stufeWaehlen("klein");
+$("btnMittel").onclick=()=>stufeWaehlen("mittel");
+$("btnGross").onclick=()=>stufeWaehlen("gross");
+$("btnZurueck").onclick=()=>{ api.aktion("zurueck"); };
+$("meldungKnopf").onclick=()=>{ neuesSpiel(true); };
+
+for(const k of document.querySelectorAll("#stufeWahl [data-stufe]")){
+ k.onclick=()=>{
+  stufe=k.dataset.stufe;
+  stufeKnoepfe();
+  startRekordZeigen();
+  $("startFehler").textContent="";
+ };
+}
+$("btnStart").onclick=()=>{
+ const r=api.start({stufe:stufe});
+ if(!r.ok)$("startFehler").textContent="Start nicht möglich ("+r.fehler+").";
+};
+
+window.addEventListener("keydown",e=>{
+ if(hatFokus(e.target))return;
+ if((e.key==="z"||e.key==="Z")&&!amStart&&!pausiert&&!vorbei&&!sperre&&!$("btnZurueck").disabled){
+  api.aktion("zurueck");
+ }
+ if((e.key==="p"||e.key==="P")&&!amStart&&!vorbei){
+  if(pausiert)api.resume();
+  else api.pause();
+ }
+ if(e.key===" "||e.key==="Enter"){
+  if(amStart){ $("btnStart").click(); e.preventDefault(); }
+  else if(!$("meldung").hidden){ $("meldungKnopf").click(); e.preventDefault(); }
+ }
+});
+
+// ---------------------------------------------------------------- Start
+let startStil="normal";
+try{ startStil=TGStil.lokal({klassisch:"normal",maedchen:"maedchen",buben:"buben"}); }catch(e){}
+stilSetzen(startStil,false);
+try{ TGStil.beiWechsel(wert=>stilSetzen(wert,false)); }catch(e){}
+
+startbildschirmZeigen();
+emit("bereit",{version:"2.0.0"});
 })();
 </script>
-<script src="../zurueck.js" data-ziel=".titelleiste" data-vor=".kreuz"></script>
+<script src="../zurueck.js" data-ziel="div.app" data-anfang="1" data-auf="karte" data-nur="ohne-room"></script>
 </body>
 </html>
