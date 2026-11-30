@@ -1009,6 +1009,9 @@
           if (typeof p.raus === "boolean") eintrag.raus = p.raus;
           if (p.aus && typeof p.aus === "object") eintrag.aus = kopie(p.aus);
           if (typeof p.wahl === "number") eintrag.wahl = p.wahl;
+          if (typeof p.zuege === "number") eintrag.zuege = p.zuege;
+          if (typeof p.tipp === "string" || p.tipp === null) eintrag.tipp = p.tipp;
+          if (typeof p.fertig === "boolean") eintrag.fertig = p.fertig;
           return eintrag;
         });
         basis.wuerfel = (z.wuerfel || []).slice();

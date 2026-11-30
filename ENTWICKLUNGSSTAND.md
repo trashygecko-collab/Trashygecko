@@ -5,6 +5,14 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · Unter oder über sieben auf Schnittstelle 2.0
+
+**Neu:** `spiele/wuerfelspiele/unter-oder-ueber.html` hat mit `unter-oder-ueber-2.0.js` ein eigenes 2.0-Global (`window.UnterOderUeber`, `version: "2.0.0"`). Aktionen: `ansage` mit `{tipp}`, `wurf`, `neu`, `zurueck`; Ereignisse: `unter-oder-ueber:bereit|pausiert|weiter|ende`. Der Rahmen liefert zusätzlich `zuege`, `tipp` und `fertig` je Spieler; die übrigen Würfelspiele bleiben unverändert. Lokal spielen 1–6 Menschen (auch solo); Online bleibt die alte Würfelbrücke. Die alte Seite und das Regelmodul liegen unter `sicherung/2026-11-30-unter-oder-ueber-vor-2.0/`.
+
+**Lokal gemessen (Chromium):** `node --check` für Rahmen und Adapter; API-Vertrag und Fehlercodes (`konfiguration-muss-objekt-sein`, `unbekanntes-feld`, `unbekannter-modus`, `spielerzahl-muss-1-bis-6-sein`, `namen-muessen-liste-sein`, `unbekannter-stil`, `daten-muessen-objekt-sein`, `unbekannte-aktion`, `spiel-laeuft-nicht`, `tipp-nicht-erlaubt`), eingefrorenes API, `whenReady`, unabhängige Kopien; Wurf ohne Ansage abgelehnt; eine volle Zweierpartie über 16 Ansagen und 16 Würfe (`tick: 32`, Endstand −15 : 10, Sieger Ben, genau ein `unter-oder-ueber:ende`), alle drei Tipparten gespielt und jede Punkteänderung gegen die Regel (+5/−5, Sieben ±10) nachgerechnet – 0 Abweichungen; eine volle Solo-Partie über 8 Würfe bis 30 Punkte mit genau einem `ende`; Pause blockierte die Ansage, Resume setzte fort; `neu` setzte `tick`, Punkte und Züge zurück, `stop` kehrte zum Startbildschirm; sichtbarer Knopf „Partie starten“; Start mit 1, 2 und 6 Spielern; drei Stile, Buben geprüft (`--bg #04070b`, `--flaeche #12161c`, `--gold #c8ff3d`). Start 390 × 844 844 px, Spiel mit 6 Spielern 1178 px; 320 × 568 Start 836 px, Spiel 1261 px (vertikal scrollbar, kein Querscrollen); 1280 × 800 Spiel 934 px, `scrollWidth` 1265. Keine Seitenfehler.
+
+**Prüfungen/Grenzen:** `node --check` grün; keine Seitenfehler. Nicht geprüft: Online über die 2.0-Schnittstelle (alte Würfelbrücke unverändert), Online-Wiederverbindung, ein Pause-Knopf in der Oberfläche und eine visuelle Abnahme per Screenshot.
+
 ## 30.11.2026 · Teure Sieben auf Schnittstelle 2.0
 
 **Neu:** `spiele/wuerfelspiele/teure-sieben.html` hat mit `teure-sieben-2.0.js` ein eigenes 2.0-Global (`window.TeureSieben`, `version: "2.0.0"`). Aktionen: `wurf`, `waehlen` mit `{zahl}`, `neu`, `zurueck`; Ereignisse: `teure-sieben:bereit|pausiert|weiter|ende`. Der Rahmen liefert zusätzlich `aus` und `wahl` je Spieler; die übrigen Würfelspiele bleiben unverändert. Lokal spielen 2–6 Menschen; Online bleibt die alte Würfelbrücke. Die alte Seite und das Regelmodul liegen unter `sicherung/2026-11-30-teure-sieben-vor-2.0/`.
