@@ -200,6 +200,10 @@
     return c.hoch * 10 + c.tief;
   }
   function comboText(c) { return c ? c.hoch + "-" + c.tief : "—"; }
+  // Der Standardname „Du“ bekommt die zweite Person; alle anderen Namen die dritte.
+  function satzMit(name, duForm, erForm) {
+    return name === "Du" ? duForm : (name || "Jemand") + " " + erForm;
+  }
   function istMax(c) { return !!c && c.hoch === 2 && c.tief === 1; }
   function gueltig(c) {
     return !!c && Number.isInteger(c.hoch) && Number.isInteger(c.tief) &&
@@ -287,7 +291,7 @@
     spiel.dice = [a, b];
     spiel.diceOwner = spiel.players[spiel.current].id;
     spiel.phase = "ansage";
-    spiel.note = spiel.players[spiel.current].name + " hat gewürfelt und überlegt.";
+    spiel.note = satzMit(spiel.players[spiel.current].name, "Du hast", "hat") + " gewürfelt und überlegt.";
     tick++;
     setzeVorschlag();
     render();
@@ -315,8 +319,8 @@
     spiel.phase = "wurf";
     spiel.current = naechsterAktiver(spiel, spiel.current);
     tick++;
-    spiel.note = spiel.ansageVonName + " sagt " + comboText(spiel.ansage) + " an. " +
-      spiel.players[spiel.current].name + " ist dran.";
+    spiel.note = satzMit(spiel.ansageVonName, "Du sagst", "sagt") + " " + comboText(spiel.ansage) + " an. " +
+      satzMit(spiel.players[spiel.current].name, "Du bist", "ist") + " dran.";
     render();
     if (spiel.modus === "lokal") zeigeUebergabe();
     else planeBot();
@@ -369,14 +373,16 @@
       spiel.dice = null;
       spiel.diceOwner = "";
       spiel.wurf = null;
-      spiel.note = spiel.winner + " gewinnt die Partie!";
+      spiel.note = satzMit(spiel.winner, "Du gewinnst", "gewinnt") + " die Partie!";
     } else {
       let start = vIdx;
       if (spiel.players[start].out) start = naechsterAktiver(spiel, start);
       mxNeueRunde(spiel, start);
       spiel.reveal.start = spiel.players[spiel.current].name;
-      spiel.note = (gelogen ? spiel.reveal.vonName + " hat gelogen. " : spiel.reveal.vonName + " war ehrlich. ") +
-        spiel.reveal.verlierer + " zahlt 1 €. Neue Runde: " + spiel.reveal.start + " würfelt.";
+      spiel.note = satzMit(spiel.reveal.vonName, "Du hast", "hat") +
+        (gelogen ? " gelogen. " : " die Wahrheit angesagt. ") +
+        satzMit(spiel.reveal.verlierer, "Du zahlst", "zahlt") + " 1 €. Neue Runde: " +
+        satzMit(spiel.reveal.start, "Du würfelst", "würfelt") + ".";
     }
     if (spiel.status === "finished") meldeEndeLokal();
     render();
@@ -739,7 +745,7 @@
     const ichDran = binIchDran() && g.status === "active" && !pausiert;
     $("rundeText").textContent = g.status === "finished" ? "Partie beendet" : "Runde " + g.runde;
     $("dranText").textContent = g.status === "finished" ? "Partie beendet" :
-      (p ? (online && p.id === onlineInfo.id ? "Du bist dran" : p.name + " ist dran") : "–");
+      (p ? (online && p.id === onlineInfo.id ? "Du bist dran" : satzMit(p.name, "Du bist", "ist") + " dran") : "–");
     $("dranText").classList.toggle("ich", !!ichDran);
     $("notizText").textContent = onlineHinweis || g.note || "";
 
@@ -749,7 +755,7 @@
       const c = combo(w[0], w[1]);
       $("wurfText").innerHTML = "Dein Wurf: <b>" + comboText(c) + "</b> – das sehen nur du.";
     } else if (g.status === "active" && g.phase === "ansage") {
-      $("wurfText").textContent = (p ? p.name : "Jemand") + " hat gewürfelt und überlegt.";
+      $("wurfText").textContent = satzMit(p ? p.name : "Jemand", "Du hast", "hat") + " gewürfelt und überlegt.";
     } else if (g.status === "active") {
       $("wurfText").textContent = "Der Würfelbecher wartet.";
     } else {
@@ -861,7 +867,7 @@
       return;
     }
     const rangListe = g.players.slice().sort((a, b) => b.euro - a.euro);
-    $("endeTitel").textContent = g.winner ? g.winner + " gewinnt" : "Partie beendet";
+    $("endeTitel").textContent = g.winner ? satzMit(g.winner, "Du gewinnst", "gewinnt") : "Partie beendet";
     $("endeUnter").textContent = g.winner
       ? (rangListe[0] ? rangListe[0].euro + " € übrig – alle anderen sind pleite." : "")
       : "Die Partie ist zu Ende.";
@@ -913,13 +919,14 @@
     feld.appendChild(wuerfelBild(r.gewuerfelt.tief));
     const fazit = $("aufdeckFazit");
     fazit.className = "aufdeckFazit " + (r.gelogen ? "luege" : "ehrlich");
-    fazit.textContent = r.gelogen ? r.vonName + " hat gelogen." : r.vonName + " hat die Wahrheit angesagt.";
+    fazit.textContent = satzMit(r.vonName, "Du hast", "hat") + (r.gelogen ? " gelogen." : " die Wahrheit angesagt.");
     $("aufdeckAngesagt").textContent = comboText(r.angesagt);
     $("aufdeckEcht").textContent = comboText(r.gewuerfelt);
     $("aufdeckZahler").textContent = r.verlierer + " (noch " + r.euro + " €)";
     $("aufdeckHinweis").textContent = r.aus
-      ? r.verlierer + " ist bei 0 € und scheidet aus." + (r.start ? " Neue Runde – " + r.start + " beginnt." : "")
-      : "Neue Runde – " + (r.start || r.verlierer) + " beginnt.";
+      ? satzMit(r.verlierer, "Du bist bei 0 € und scheidest aus.", "ist bei 0 € und scheidet aus.") +
+        (r.start ? " Neue Runde – " + satzMit(r.start, "Du beginnst", "beginnt") + "." : "")
+      : "Neue Runde – " + satzMit(r.start || r.verlierer, "Du beginnst", "beginnt") + ".";
     clearTimeout(aufdeckTimer);
     aufdeckTimer = setTimeout(schliesseAufdeck, 4200);
   }
@@ -942,8 +949,10 @@
     const p = spiel.players[spiel.current];
     if (!p) return;
     uebergabeOffen = true;
-    $("uebergabeTitel").textContent = p.name + " ist dran";
-    $("uebergabeText").textContent = "Gib das Gerät an " + p.name + ". Die anderen schauen weg – nur " + p.name + " sieht den Wurf.";
+    $("uebergabeTitel").textContent = satzMit(p.name, "Du bist", "ist") + " dran";
+    const an = p.name === "Du" ? "dich" : p.name;
+    const sieht = p.name === "Du" ? "du siehst" : p.name + " sieht";
+    $("uebergabeText").textContent = "Gib das Gerät an " + an + ". Die anderen schauen weg – nur " + sieht + " den Wurf.";
     $("uebergabeSchleier").hidden = false;
     render();
   }
