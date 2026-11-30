@@ -99,11 +99,64 @@ body[data-stil="maedchen"] .meldung button{border-color:#c2477f}
 a{color:var(--gold)}
 .mitte{text-align:center}
 
+/* ---- Startbildschirm und Pause ------------------------------------------ */
+.app{max-width:760px;margin:auto}
+.start{position:relative;border:1px solid var(--fenster-rand);border-radius:12px;overflow:hidden;
+ background:var(--panel);box-shadow:0 6px 18px #00000055;padding:18px 20px 16px;text-align:center}
+.start .marke{display:flex;align-items:center;justify-content:space-between;gap:10px;
+ color:var(--muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.start .marke .spiel{color:var(--gold)}
+.start h1{margin:6px 0 2px;color:var(--titel);font-size:34px;font-weight:normal;letter-spacing:.18em}
+.start .untertitel{max-width:520px;margin:0 auto 8px;color:var(--kasten-text);font-size:13px;line-height:1.5}
+.start-bild{margin:6px auto 12px;max-width:320px;border:1px solid var(--trenner);border-radius:10px;
+ overflow:hidden;background:var(--buehne);box-shadow:var(--leinwand)}
+.start-bild svg{display:block;width:100%;height:auto}
+.start-punkte{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:460px;margin:0 auto 10px}
+.start-punkte > div{padding:7px 4px;border:1px solid var(--leisten-rand);border-radius:8px;background:var(--taste)}
+.start-punkte b{display:block;color:var(--gold);font-size:17px;font-weight:normal}
+.start-punkte span{display:block;margin-top:2px;color:var(--muted);font-size:10.5px}
+.start-level{display:flex;align-items:center;gap:8px;max-width:460px;margin:0 auto 10px;text-align:left}
+.start-level label{flex:0 0 auto;color:var(--muted);font-size:12px}
+.start-level select{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--knopf-rand);border-radius:7px;
+ background:var(--taste);color:var(--ink);font:14px inherit;font-family:inherit}
+.start .haupt{width:min(100%,460px);padding:12px 18px;border:1px solid var(--meldung-rand);border-radius:8px;
+ background:var(--gold);color:var(--knopf-text);font:bold 16px inherit;font-family:inherit;
+ letter-spacing:.08em;cursor:pointer}
+.start .haupt:hover{filter:brightness(1.06)}
+.start-hinweis{margin:9px 0 0;color:var(--muted);font-size:11.5px;line-height:1.45}
+.start-fuss{margin:8px 0 0;font-size:12px}
+.start-fuss a{color:var(--gold)}
+@media (max-width:420px){
+ .start{padding:14px 12px 12px}
+ .start h1{font-size:29px}
+ .start .untertitel{font-size:12px}
+ .start-bild{max-width:250px;margin-bottom:10px}
+ .start-punkte b{font-size:15px}
+ .start-punkte span{font-size:10px}
+ .start .haupt{font-size:15px;padding:11px 14px}
+}
+@media (max-height:560px){
+ .start{padding:10px 16px 10px}
+ .start-bild{display:none}
+ .start h1{font-size:26px;margin:3px 0 1px}
+ .start .untertitel{margin-bottom:5px;font-size:12px}
+ .start-punkte{margin-bottom:6px}
+ .start-punkte > div{padding:5px 4px}
+ .start-punkte b{font-size:15px}
+ .start-level{margin-bottom:6px}
+ .start .haupt{padding:9px 14px;font-size:15px}
+ .start-hinweis{margin-top:6px}
+ .start-fuss{margin-top:5px}
+}
+.pausiert .pad button,.pausiert canvas{opacity:.55}
+.pausiert .pad button{pointer-events:none}
+
 /* ---- Red Reactor: Titel in Silber, Rot bleibt der LED-Akzent ------------- */
 body[data-stil="buben"] .titel,
 body[data-stil="buben"] .titelleiste .titel,
 body[data-stil="buben"] .fenster .titel,
 body[data-stil="buben"] h2,
+body[data-stil="buben"] .start h1,
 body[data-stil="buben"] .meldung h2,
 body[data-stil="buben"] #regeln summary {
   color: #e6e9ec;
@@ -142,10 +195,52 @@ html[data-stil="buben"] #regeln b,body[data-stil="buben"] #regeln b,html[data-st
 <link rel="stylesheet" href="../schrift.css">
 <script src="../stil.js"></script>
 </head>
-<body data-stil="klassisch">
-<main class="fenster">
+<body data-stil="normal">
+<div class="app">
+<section class="start" id="start" aria-labelledby="startTitel">
+ <div class="marke"><span class="spiel">Sokoban</span><span class="frei">100 Level · Denkspiel</span></div>
+ <h1 id="startTitel">Sokoban</h1>
+ <p class="untertitel">Schiebe jede Kiste auf ein Ziel. Der Arbeiter kann nur schieben, nicht ziehen – und immer nur eine Kiste auf einmal.</p>
+ <div class="start-bild" aria-hidden="true">
+  <svg viewBox="0 0 340 170">
+   <rect width="340" height="170" fill="var(--buehne)"/>
+   <g fill="var(--taste)" stroke="var(--trenner)" stroke-width="1">
+    <rect x="24" y="18" width="40" height="34"/><rect x="64" y="18" width="40" height="34"/><rect x="104" y="18" width="40" height="34"/><rect x="144" y="18" width="40" height="34"/><rect x="184" y="18" width="40" height="34"/><rect x="224" y="18" width="40" height="34"/><rect x="264" y="18" width="52" height="34"/>
+    <rect x="24" y="52" width="40" height="34"/><rect x="64" y="52" width="40" height="34"/><rect x="104" y="52" width="40" height="34"/><rect x="144" y="52" width="40" height="34"/><rect x="184" y="52" width="40" height="34"/><rect x="224" y="52" width="40" height="34"/><rect x="264" y="52" width="52" height="34"/>
+    <rect x="24" y="86" width="40" height="34"/><rect x="64" y="86" width="40" height="34"/><rect x="104" y="86" width="40" height="34"/><rect x="144" y="86" width="40" height="34"/><rect x="184" y="86" width="40" height="34"/><rect x="224" y="86" width="40" height="34"/><rect x="264" y="86" width="52" height="34"/>
+    <rect x="24" y="120" width="40" height="34"/><rect x="64" y="120" width="40" height="34"/><rect x="104" y="120" width="40" height="34"/><rect x="144" y="120" width="40" height="34"/><rect x="184" y="120" width="40" height="34"/><rect x="224" y="120" width="40" height="34"/><rect x="264" y="120" width="52" height="34"/>
+   </g>
+   <g stroke="var(--gold)" stroke-width="2" fill="none" opacity=".7">
+    <circle cx="124" cy="103" r="10"/><circle cx="244" cy="69" r="10"/>
+   </g>
+   <rect x="150" y="52" width="28" height="28" rx="4" fill="var(--gold)" stroke="var(--muted)" stroke-width="2"/>
+   <path d="M154 56 L174 76 M174 56 L154 76" stroke="var(--panel)" stroke-width="2.4" opacity=".55"/>
+   <rect x="218" y="86" width="28" height="28" rx="4" fill="var(--gold)" stroke="var(--muted)" stroke-width="2"/>
+   <path d="M222 90 L242 110 M242 90 L222 110" stroke="var(--panel)" stroke-width="2.4" opacity=".55"/>
+   <circle cx="178" cy="124" r="11" fill="var(--gold)" stroke="var(--muted)" stroke-width="2"/>
+   <circle cx="175" cy="121" r="1.8" fill="var(--panel)"/><circle cx="181" cy="121" r="1.8" fill="var(--panel)"/>
+   <path d="M174 128 Q178 131 182 128" fill="none" stroke="var(--panel)" stroke-width="1.6"/>
+   <path d="M24 18 H316 M24 154 H316 M24 18 V154 M316 18 V154" stroke="var(--gold)" stroke-width="2" opacity=".45"/>
+  </svg>
+ </div>
+ <div class="start-punkte">
+  <div><b id="startFortschritt">0/100</b><span>Level geschafft</span></div>
+  <div><b id="startBestwert">–</b><span id="startBestwertLabel">Bestwert Level 1</span></div>
+  <div><b>100</b><span>Level</span></div>
+ </div>
+ <div class="start-level">
+  <label for="startLevel">Startlevel</label>
+  <select id="startLevel"></select>
+ </div>
+ <button id="startKnopf" class="haupt">SPIEL STARTEN</button>
+ <p class="start-hinweis">Pfeiltasten / W A S D · Wischen · Z = zurück · R = neu</p>
+ <p class="start-fuss"><a href="../spiele.html">Zurück zur Spieleübersicht</a></p>
+</section>
+<main class="fenster" id="spiel" hidden>
 
  <div class="menueleiste">
+  <button id="btnMenu">Menü</button>
+  <button id="btnPause">Pause</button>
   <button id="btnNeu">Neues Spiel</button>
   <select id="levelWahl"></select>
   <button id="btnZurueck">Zurück</button>
@@ -169,6 +264,13 @@ html[data-stil="buben"] #regeln b,body[data-stil="buben"] #regeln b,html[data-st
     <h2 id="meldungTitel">Level geschafft</h2>
     <p id="meldungText">Alle Kisten sind auf ihren Zielen.</p>
     <button id="meldungKnopf">Weiter</button>
+   </div>
+  </div>
+  <div class="meldung" id="pauseMeldung" hidden>
+   <div class="kasten">
+    <h2>Pause</h2>
+    <p>Das Feld ist gesperrt. „Weiter“ setzt die Partie fort.</p>
+    <button id="pauseWeiter">Weiter</button>
    </div>
   </div>
  </div>
@@ -196,6 +298,7 @@ html[data-stil="buben"] #regeln b,body[data-stil="buben"] #regeln b,html[data-st
   <p class="klein mitte"><a href="../spiele.html">Zurück zur Spieleübersicht</a></p>
  </details>
 </main>
+</div>
 
 <script src="level.js"></script>
 <script>
@@ -241,6 +344,8 @@ let spalten=0, zeilen=0;
 let zuege=0, schieben=0;
 let verlauf=[];
 let geloest=false;
+let amStart=true, spielAktiv=false, pausiert=false;
+let letzteRichtung={x:0,y:0};
 
 let Z=40;
 // So viele Pixel wie möglich, aber nie mehr, als auf den Bildschirm passen –
@@ -655,13 +760,16 @@ const STILE={
   }
  }
 };
-let stil="klassisch";
-function stilJetzt(){ return STILE[stil]||STILE.klassisch; }
+STILE.normal=STILE.klassisch;
+const STIL_ALIASE={normal:"normal",klassisch:"normal",maedchen:"maedchen",buben:"buben"};
+let stil="normal";
+function stilJetzt(){ return STILE[stil]||STILE.normal; }
 
 function istWand(x,y){ return waende.includes(x+","+y); }
 function kisteBei(x,y){ return kisten.findIndex(k=>k.x===x&&k.y===y); }
 
 function levelLaden(nummer){
+ if(!Number.isInteger(nummer)||nummer<0||nummer>=LEVEL.length)return false;
  levelNr=nummer;
  const karte=LEVEL[nummer];
  zeilen=karte.length;
@@ -678,16 +786,29 @@ function levelLaden(nummer){
   }
  }
  zuege=0; schieben=0; verlauf=[]; geloest=false;
+ pausiert=false;
+ document.body.classList.remove("pausiert");
+ $("pauseMeldung").hidden=true;
+ $("btnPause").textContent="Pause";
+ $("btnPause").classList.remove("aktiv");
+ $("btnPause").disabled=false;
+ $("btnZurueck").disabled=true;
+ $("levelWahl").disabled=false;
+ bedienungSperren(false);
+ $("btnZurueck").disabled=true;
  feldGroesse();
  canvas.width=spalten*Z;
  canvas.height=zeilen*Z;
  $("meldung").hidden=true;
  $("levelWahl").value=String(nummer);
+ $("startLevel").value=String(nummer);
  zahlenZeigen();
  bestwertZeigen();
  levelAnzeige();
  $("hinweis").textContent="Wischen oder Pfeile: Der Arbeiter geht einen Schritt.";
  zeichne();
+ startWerte();
+ return true;
 }
 
 function levelAnzeige(){
@@ -698,6 +819,13 @@ function levelAnzeige(){
  for(let i=0;i<wahl.options.length&&i<LEVEL.length;i++){
   const nr=String(i+1).padStart(2,"0");
   wahl.options[i].textContent="Level "+nr+(fertig.has(i)?" ✓":"");
+ }
+ const start=$("startLevel");
+ if(start){
+  for(let i=0;i<start.options.length&&i<LEVEL.length;i++){
+   const nr=String(i+1).padStart(2,"0");
+   start.options[i].textContent="Level "+nr+(fertig.has(i)?" ✓":"");
+  }
  }
 }
 
@@ -714,16 +842,17 @@ function bestwertLaden(nr){
 function bestwertZeigen(){
  const b=bestwertLaden(levelNr);
  $("bestwert").textContent=b?b+" Züge":"–";
+ startWerte();
 }
 
 function bewegen(dx,dy){
- if(geloest)return;
+ if(amStart||pausiert||geloest)return false;
  const nx=spieler.x+dx, ny=spieler.y+dy;
- if(istWand(nx,ny))return;
+ if(istWand(nx,ny))return false;
  const k=kisteBei(nx,ny);
  if(k>=0){
   const hx=nx+dx, hy=ny+dy;
-  if(istWand(hx,hy)||kisteBei(hx,hy)>=0)return;
+  if(istWand(hx,hy)||kisteBei(hx,hy)>=0)return false;
   verlauf.push({spieler:{...spieler},kisten:kisten.map(x=>({...x})),zuege,schieben});
   kisten[k]={x:hx,y:hy};
   schieben++;
@@ -731,43 +860,189 @@ function bewegen(dx,dy){
   verlauf.push({spieler:{...spieler},kisten:kisten.map(x=>({...x})),zuege,schieben});
  }
  spieler={x:nx,y:ny};
+ letzteRichtung={x:dx,y:dy};
  zuege++;
+ $("btnZurueck").disabled=false;
  zahlenZeigen();
  zeichne();
  pruefen();
+ return true;
 }
 
 function zurueck(){
- if(geloest||!verlauf.length)return;
+ if(amStart||pausiert||geloest||!verlauf.length)return false;
  const s=verlauf.pop();
  spieler=s.spieler;
  kisten=s.kisten;
  zuege=s.zuege;
  schieben=s.schieben;
+ $("btnZurueck").disabled=!verlauf.length;
  zahlenZeigen();
  zeichne();
+ return true;
 }
 
 function pruefen(){
  const alle=kisten.every(k=>ziele.some(z=>z.x===k.x&&z.y===k.y));
- if(!alle)return;
+ if(!alle||geloest)return;
  geloest=true;
  const best=bestwertLaden(levelNr);
- if(!best||zuege<best){
+ const neuerBestwert=!best||zuege<best;
+ if(neuerBestwert){
   try{ localStorage.setItem("sokoban-best-"+levelNr,String(zuege)); }catch(e){}
   bestwertZeigen();
  }
  geschafftMerken(levelNr);
  levelAnzeige();
  const letztes=levelNr>=LEVEL.length-1;
+ emit("ende",{grund:"gewonnen",punkte:0,level:levelNr+1,levelAnzahl:LEVEL.length,
+  tick:zuege,zuege:zuege,schieben:schieben,bestwert:bestwertLaden(levelNr),
+  neuerBestwert:neuerBestwert,letztesLevel:letztes});
  $("meldungTitel").textContent=letztes?"Alle Level geschafft":"Level "+(levelNr+1)+" geschafft";
  $("meldungText").textContent="Züge: "+zuege+" · Schieben: "+schieben+
    (best&&zuege>=best?" · Bestwert: "+best+" Züge":" · neuer Bestwert!");
  $("meldungKnopf").textContent=letztes?"Von vorn":"Weiter";
  $("meldung").hidden=false;
+ $("btnPause").disabled=true;
+ $("btnZurueck").disabled=true;
+ $("levelWahl").disabled=true;
+ $("btnNochmal").disabled=false;
  $("meldungKnopf").onclick=()=>{
   levelLaden(letztes?0:levelNr+1);
  };
+}
+
+function emit(was,detail){
+ try{ window.dispatchEvent(new CustomEvent("sokoban:"+was,{detail:detail})); }catch(e){}
+}
+function abweisung(fehler,zusatz){
+ return Object.assign({ok:false,fehler:fehler},zusatz||{});
+}
+
+function startWerte(){
+ const wahl=$("startLevel");
+ const nr=wahl&&wahl.options.length?Number(wahl.value):levelNr;
+ const sicher=Number.isInteger(nr)&&nr>=0&&nr<LEVEL.length?nr:levelNr;
+ const fertig=geschafftLaden();
+ $("startFortschritt").textContent=fertig.size+"/"+LEVEL.length;
+ const b=bestwertLaden(sicher);
+ $("startBestwert").textContent=b?b+" Züge":"–";
+ $("startBestwertLabel").textContent="Bestwert Level "+(sicher+1);
+}
+
+function bedienungSperren(sperren){
+ ["btnZurueck","btnNochmal","btnNeu","levelWahl"].forEach(id=>{ if($(id))$(id).disabled=sperren; });
+ document.querySelectorAll(".pad button").forEach(b=>{ b.disabled=sperren; });
+}
+
+function zeigeStart(){
+ amStart=true;
+ spielAktiv=false;
+ pausiert=false;
+ geloest=false;
+ document.body.classList.remove("pausiert");
+ $("start").hidden=false;
+ $("spiel").hidden=true;
+ $("meldung").hidden=true;
+ $("pauseMeldung").hidden=true;
+ $("btnPause").textContent="Pause";
+ $("btnPause").classList.remove("aktiv");
+ $("btnPause").disabled=false;
+ $("startLevel").value=String(levelNr);
+ bedienungSperren(false);
+ startWerte();
+}
+
+function spielStarten(){
+ amStart=false;
+ spielAktiv=true;
+ pausiert=false;
+ $("start").hidden=true;
+ $("spiel").hidden=false;
+ $("btnPause").disabled=false;
+ levelLaden(levelNr);
+}
+
+function weiterLevel(){
+ const letztes=levelNr>=LEVEL.length-1;
+ levelLaden(letztes?0:levelNr+1);
+ return {ok:true,weiter:true,level:levelNr+1,levelAnzahl:LEVEL.length,tick:0};
+}
+
+function startPruefen(konfiguration){
+ const k=(konfiguration===undefined||konfiguration===null)?{}:konfiguration;
+ if(typeof k!=="object"||Array.isArray(k))return {fehler:"konfiguration-muss-objekt-sein"};
+ for(const name of Object.keys(k)){
+  if(name!=="stil"&&name!=="level")return {fehler:"unbekanntes-feld",feld:name};
+ }
+ let neuerStil=null, neuesLevel=null;
+ if(Object.prototype.hasOwnProperty.call(k,"stil")){
+  if(typeof k.stil!=="string")return {fehler:"stil-muss-text-sein"};
+  neuerStil=STIL_ALIASE[k.stil];
+  if(!neuerStil)return {fehler:"unbekannter-stil"};
+ }
+ if(Object.prototype.hasOwnProperty.call(k,"level")){
+  if(!Number.isInteger(k.level)||k.level<1||k.level>LEVEL.length){
+   return {fehler:"level-muss-1-bis-"+LEVEL.length+"-sein"};
+  }
+  neuesLevel=k.level;
+ }
+ return {ok:true,stil:neuerStil,level:neuesLevel,leer:Object.keys(k).length===0};
+}
+
+function aktion(name,daten){
+ if(typeof name!=="string"||!name)return abweisung("unbekannte-aktion");
+ if(daten!==undefined&&daten!==null&&(typeof daten!=="object"||Array.isArray(daten))){
+  return abweisung("daten-muessen-objekt-sein");
+ }
+ daten=daten||{};
+
+ if(name==="richtung"){
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(pausiert||geloest)return abweisung("aktion-nicht-erlaubt");
+  const x=Object.prototype.hasOwnProperty.call(daten,"x")?daten.x:0;
+  const y=Object.prototype.hasOwnProperty.call(daten,"y")?daten.y:0;
+  const gerade=(x===0?0:1)+(y===0?0:1);
+  if(gerade!==1||!Number.isInteger(x)||!Number.isInteger(y)||Math.abs(x)>1||Math.abs(y)>1){
+   return abweisung("aktion-nicht-erlaubt");
+  }
+  if(!bewegen(x,y))return abweisung("aktion-nicht-erlaubt");
+  return {ok:true,x:x,y:y,zuege:zuege,schieben:schieben,geloest:geloest};
+ }
+
+ if(name==="zurueck"){
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(pausiert||geloest)return abweisung("aktion-nicht-erlaubt");
+  if(!verlauf.length)return abweisung("nichts-zurueckzunehmen");
+  zurueck();
+  return {ok:true,zurueck:true,zuege:zuege,schieben:schieben};
+ }
+
+ if(name==="neu"){
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(pausiert)return abweisung("aktion-nicht-erlaubt");
+  levelLaden(levelNr);
+  return {ok:true,neu:true,level:levelNr+1,levelAnzahl:LEVEL.length,tick:0};
+ }
+
+ if(name==="weiter"){
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(pausiert||!geloest)return abweisung("aktion-nicht-erlaubt");
+  return weiterLevel();
+ }
+
+ if(name==="level"){
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(pausiert)return abweisung("aktion-nicht-erlaubt");
+  const nr=daten.level;
+  if(!Number.isInteger(nr)||nr<1||nr>LEVEL.length){
+   return abweisung("level-muss-1-bis-"+LEVEL.length+"-sein");
+  }
+  levelLaden(nr-1);
+  return {ok:true,level:nr,levelAnzahl:LEVEL.length,tick:0};
+ }
+
+ return abweisung("unbekannte-aktion");
 }
 
 // ---------------------------------------------------------------- Zeichnen
@@ -802,7 +1077,11 @@ function zeichne(){
 // ---------------------------------------------------------------- Eingabe
 
 let wischStart=null;
-canvas.addEventListener("pointerdown",e=>{ wischStart={x:e.clientX,y:e.clientY}; e.preventDefault(); });
+canvas.addEventListener("pointerdown",e=>{
+ if(amStart||pausiert||geloest)return;
+ wischStart={x:e.clientX,y:e.clientY};
+ e.preventDefault();
+});
 canvas.addEventListener("pointerup",e=>{
  if(!wischStart)return;
  const dx=e.clientX-wischStart.x, dy=e.clientY-wischStart.y;
@@ -816,6 +1095,7 @@ canvas.addEventListener("pointercancel",()=>{ wischStart=null; });
 
 document.querySelectorAll(".pad button").forEach(b=>{
  b.addEventListener("click",()=>{
+  if(amStart||pausiert||geloest)return;
   const d=b.dataset.dir;
   if(d==="hoch")bewegen(0,-1);
   else if(d==="runter")bewegen(0,1);
@@ -825,13 +1105,16 @@ document.querySelectorAll(".pad button").forEach(b=>{
 });
 
 window.addEventListener("keydown",e=>{
+ const ziel=e.target;
+ if(ziel&&ziel.closest&&ziel.closest("button,select,input,textarea,a[href],[contenteditable]"))return;
+ if(amStart)return;
  const k=e.key;
  if(k==="ArrowUp"||k==="w"||k==="W"){ e.preventDefault(); bewegen(0,-1); }
  else if(k==="ArrowDown"||k==="s"||k==="S"){ e.preventDefault(); bewegen(0,1); }
  else if(k==="ArrowLeft"||k==="a"||k==="A"){ e.preventDefault(); bewegen(-1,0); }
  else if(k==="ArrowRight"||k==="d"||k==="D"){ e.preventDefault(); bewegen(1,0); }
  else if(k==="z"||k==="Z"||k==="Backspace"){ e.preventDefault(); zurueck(); }
- else if(k==="r"||k==="R"){ e.preventDefault(); levelLaden(levelNr); }
+ else if(k==="r"||k==="R"){ e.preventDefault(); if(!pausiert&&!geloest)levelLaden(levelNr); }
  else if((k==="Enter"||k===" ")&&!$("meldung").hidden){ e.preventDefault(); $("meldungKnopf").click(); }
 });
 
@@ -839,6 +1122,15 @@ $("btnNeu").onclick=()=>levelLaden(0);
 $("btnZurueck").onclick=zurueck;
 $("btnNochmal").onclick=()=>levelLaden(levelNr);
 $("levelWahl").onchange=()=>levelLaden(Number($("levelWahl").value));
+$("btnMenu").onclick=()=>api.stop();
+$("btnPause").onclick=()=>{ if(pausiert)api.resume(); else if(!geloest)api.pause(); };
+$("pauseWeiter").onclick=()=>api.resume();
+$("startKnopf").onclick=()=>api.start({level:Number($("startLevel").value)+1});
+$("startLevel").onchange=()=>{
+ const nr=Number($("startLevel").value);
+ if(Number.isInteger(nr)&&nr>=0&&nr<LEVEL.length)levelNr=nr;
+ startWerte();
+};
 
 // Auswahl füllen
 LEVEL.forEach((_,i)=>{
@@ -846,9 +1138,14 @@ LEVEL.forEach((_,i)=>{
  o.value=String(i);
  o.textContent="Level "+String(i+1).padStart(2,"0");
  $("levelWahl").appendChild(o);
+ const s=document.createElement("option");
+ s.value=String(i);
+ s.textContent="Level "+String(i+1).padStart(2,"0");
+ $("startLevel").appendChild(s);
 });
 levelAnzeige();
 window.addEventListener("resize",()=>{
+ if(amStart)return;
  feldGroesse();
  canvas.width=spalten*Z;
  canvas.height=zeilen*Z;
@@ -857,20 +1154,131 @@ window.addEventListener("resize",()=>{
 
 // ------------------------------------------------------------------ Ansicht
 function stilSetzen(name,merken){
- if(!STILE[name])name="klassisch";
+ name=STIL_ALIASE[name]||"normal";
+ if(!STILE[name])name="normal";
  stil=name;
  document.body.dataset.stil=name;
  const meta=document.querySelector('meta[name="theme-color"]');
  if(meta)meta.content=name==="maedchen"?"#ffe8f2":name==="buben"?"#070c12":"#0b241d";
  zeichne();
 }
-let startStil=TGStil.lokal();
-if(!STILE[startStil])startStil="klassisch";
+let startStil=STIL_ALIASE[TGStil.lokal()]||"normal";
+if(!STILE[startStil])startStil="normal";
 stil=startStil;
 document.body.dataset.stil=stil;
 TGStil.beiWechsel(()=>stilSetzen(TGStil.lokal()));
 
+const bereitVersprechen=Promise.resolve({ok:true,version:"2.0.0",name:"Sokoban"});
+const api=Object.freeze({
+ name:"Sokoban",
+ version:"2.0.0",
+ bereit:true,
+
+ whenReady:function(){ return bereitVersprechen; },
+
+ start:function(konfiguration){
+  const p=startPruefen(konfiguration);
+  if(!p.ok)return abweisung(p.fehler,p.feld?{feld:p.feld}:null);
+  // Eine reine Stilvorgabe darf eine laufende Partie nicht neu starten.
+  if(p.stil&&p.level===null&&!p.leer){
+   stilSetzen(p.stil,true);
+   return {ok:true,stil:stil,nurAnsicht:true};
+  }
+  if(!amStart)return abweisung("spiel-laeuft");
+  if(p.stil)stilSetzen(p.stil,true);
+  if(p.level!==null)levelNr=p.level-1;
+  spielStarten();
+  return {ok:true,level:levelNr+1,levelAnzahl:LEVEL.length,stil:stil};
+ },
+
+ einstellungen:function(){
+  return {
+   betrieb:"lokal",
+   level:levelNr+1,
+   levelAnzahl:LEVEL.length,
+   levelBereich:{von:1,bis:LEVEL.length},
+   fortschritt:geschafftLaden().size,
+   bestwert:bestwertLaden(levelNr),
+   stil:stil,
+   stile:["normal","maedchen","buben"],
+   steuerung:["tastatur","wisch","tastenfeld"]
+  };
+ },
+
+ zustand:function(){
+  const aufZiel=kisten.filter(k=>ziele.some(z=>z.x===k.x&&z.y===k.y)).length;
+  return {
+   betrieb:"lokal",
+   laeuft:!amStart&&spielAktiv&&!pausiert&&!geloest,
+   pausiert:pausiert,
+   startbildschirm:amStart,
+   beendet:!amStart&&geloest,
+   tick:zuege,
+   richtung:{x:letzteRichtung.x,y:letzteRichtung.y},
+   level:levelNr+1,
+   levelAnzahl:LEVEL.length,
+   punkte:0,
+   extras:ziele.map(z=>({x:z.x,y:z.y,type:"ziel"})),
+   zuege:zuege,
+   schieben:schieben,
+   kisten:kisten.map(k=>({x:k.x,y:k.y})),
+   ziele:ziele.map(z=>({x:z.x,y:z.y})),
+   spieler:{x:spieler.x,y:spieler.y},
+   kistenAufZiel:aufZiel,
+   geloest:geloest,
+   bestwert:bestwertLaden(levelNr),
+   fortschritt:geschafftLaden().size,
+   stil:stil
+  };
+ },
+
+ startbildschirm:function(){
+  zeigeStart();
+  return {ok:true};
+ },
+
+ stop:function(){
+  zeigeStart();
+  return {ok:true};
+ },
+
+ pause:function(){
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(geloest)return abweisung("aktion-nicht-erlaubt");
+  if(pausiert)return {ok:true,pausiert:true};
+  pausiert=true;
+  document.body.classList.add("pausiert");
+  $("pauseMeldung").hidden=false;
+  $("btnPause").textContent="Weiter";
+  $("btnPause").classList.add("aktiv");
+  $("btnPause").disabled=false;
+  bedienungSperren(true);
+  emit("pausiert",{tick:zuege});
+  return {ok:true,pausiert:true};
+ },
+
+ resume:function(){
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(geloest)return abweisung("aktion-nicht-erlaubt");
+  if(!pausiert)return {ok:true,pausiert:false};
+  pausiert=false;
+  document.body.classList.remove("pausiert");
+  $("pauseMeldung").hidden=true;
+  $("btnPause").textContent="Pause";
+  $("btnPause").classList.remove("aktiv");
+  bedienungSperren(false);
+  $("btnZurueck").disabled=!verlauf.length;
+  emit("weiter",{tick:zuege});
+  return {ok:true,pausiert:false};
+ },
+
+ aktion:aktion
+});
+
 levelLaden(0);
+zeigeStart();
+window.Sokoban=api;
+emit("bereit",{version:"2.0.0"});
 })();
 </script>
 <script src="../zurueck.js" data-ziel=".titelleiste" data-vor=".kreuz"></script>
