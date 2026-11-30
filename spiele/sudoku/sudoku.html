@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0b241d">
+<link rel="icon" href="data:,">
 <title>Sudoku</title>
 <style>
 :root{
@@ -35,8 +36,6 @@ main{max-width:760px;margin:auto}
 .titelleiste{display:flex;align-items:center;justify-content:space-between;gap:8px;
  padding:7px 10px;background:linear-gradient(var(--titel-1),var(--titel-2));border-bottom:1px solid var(--rand-schwach)}
 .titelleiste .titel{color:var(--titel-text);font-size:14px;letter-spacing:.06em}
-.titelleiste .kreuz{color:var(--gold);border:1px solid var(--rand-schwach);border-radius:4px;
- width:22px;height:20px;line-height:17px;text-align:center;font-size:12px;background:var(--leiste)}
 
 .menueleiste{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:7px 8px;background:var(--leiste);
  border-bottom:1px solid var(--rand-schwach)}
@@ -62,13 +61,12 @@ main{max-width:760px;margin:auto}
 .zelle.gegeben{color:var(--zelle-geben-text);background:var(--zelle-geben)}
 .zelle.gleich{background:var(--zelle-gleich)}
 .zelle.gewaehlt{background:var(--zelle-gewaehlt);box-shadow:inset 0 0 0 2px var(--gold)}
-/* Falsche Zahl war vorher nur an der Schriftfarbe zu erkennen, der Grund blieb
-   gleich. Jetzt zusätzlich rot eingetönter Hintergrund. */
 .zelle.fehler{background:var(--fehler-bg);color:var(--fehler-text)}
 .zelle.hinweis{color:var(--hinweis-text)}
 .zelle .notizen{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);
  grid-template-rows:repeat(3,1fr);font-size:9px;color:var(--notiz);line-height:1;padding:1px}
 .zelle .notizen span{display:flex;align-items:center;justify-content:center}
+.pausiert .zelle,.pausiert .pad button{pointer-events:none;opacity:.62}
 
 .pad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px;background:var(--buehne)}
 .pad button{font-family:inherit;font-size:19px;padding:10px 0;border-radius:8px;cursor:pointer;
@@ -80,12 +78,13 @@ main{max-width:760px;margin:auto}
 .fuss{padding:6px 10px;font-size:13px;color:var(--muted);min-height:28px}
 
 .meldung{position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;
- background:var(--schleier);border-radius:8px;padding:14px;text-align:center}
+ background:var(--schleier);border-radius:8px;padding:14px;text-align:center;z-index:3}
 .meldung .kasten{background:var(--fenster);border:1px solid var(--gold-rand);border-radius:10px;padding:16px 18px;max-width:320px}
 .meldung h2{margin:0 0 6px;color:var(--gold-hell);font-weight:normal;letter-spacing:.14em;font-size:19px}
 .meldung p{margin:0 0 12px;color:var(--meldung-text);font-size:14px;line-height:1.5}
 .meldung button{font-family:inherit;font-size:15px;padding:10px 16px;border-radius:7px;cursor:pointer;
- border:1px solid var(--gold-rand);background:var(--gold);color:var(--leiste);font-weight:bold}
+ border:1px solid var(--gold-rand);background:var(--gold);color:var(--leiste);font-weight:bold;margin:3px}
+.meldung button.zweit{background:transparent;color:var(--gold);font-weight:normal}
 
 #regeln{margin-top:12px;padding:0 10px 10px}
 #regeln summary{cursor:pointer;color:var(--gold);font-size:14px;padding:6px 0}
@@ -95,6 +94,62 @@ main{max-width:760px;margin:auto}
 .klein{color:var(--muted);font-size:13px}
 a{color:var(--gold)}
 .mitte{text-align:center}
+
+/* ---- Startbildschirm ---------------------------------------------------- */
+.app{max-width:760px;margin:auto}
+.start{border:1px solid var(--rand-schwach);border-radius:10px;background:var(--fenster);
+ box-shadow:0 6px 18px #00000055;padding:16px 18px 14px;text-align:center}
+.start .marke{display:flex;align-items:center;justify-content:space-between;gap:8px;
+ color:var(--muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.start .marke .spiel{color:var(--gold)}
+.start h1{margin:5px 0 2px;color:var(--titel-text);font-size:36px;font-weight:normal;letter-spacing:.18em}
+.start .untertitel{max-width:520px;margin:0 auto 9px;color:var(--meldung-text);font-size:13px;line-height:1.5}
+.start-bild{max-width:224px;margin:5px auto 10px;border:1px solid var(--gitter-rand);border-radius:8px;
+ overflow:hidden;background:var(--brett);box-shadow:inset 0 0 30px #00000055}
+.start-bild svg{display:block;width:100%;height:auto}
+.start-punkte{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:460px;margin:0 auto 10px}
+.start-punkte>div{padding:6px 4px;border:1px solid var(--rand-schwach);border-radius:7px;background:var(--leiste)}
+.start-punkte b{display:block;color:var(--gold);font-size:16px;font-weight:normal}
+.start-punkte span{display:block;margin-top:2px;color:var(--muted);font-size:10px}
+.start-stufen{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:460px;margin:0 auto 10px}
+.start-stufen button{font-family:inherit;padding:7px 4px;border:1px solid var(--rand-schwach);border-radius:7px;
+ background:var(--knopf);color:var(--text);cursor:pointer;line-height:1.25}
+.start-stufen button b{display:block;color:var(--gold);font-size:13px;font-weight:normal}
+.start-stufen button span{display:block;color:var(--muted);font-size:10px}
+.start-stufen button.aktiv{background:var(--gold);border-color:var(--gold-rand)}
+.start-stufen button.aktiv b,.start-stufen button.aktiv span{color:var(--leiste)}
+.start .haupt{width:min(100%,460px);padding:12px 18px;border:1px solid var(--gold-rand);border-radius:8px;
+ background:var(--gold);color:var(--leiste);font:bold 16px inherit;font-family:inherit;
+ letter-spacing:.08em;cursor:pointer}
+.start .haupt:hover{filter:brightness(1.05)}
+.start-hinweis{margin:8px 0 0;color:var(--muted);font-size:11.5px;line-height:1.45}
+.start-fuss{margin:7px 0 0;font-size:12px}
+@media (max-width:420px){
+ .start{padding:13px 11px 11px}
+ .start h1{font-size:30px}
+ .start .untertitel{font-size:12px}
+ .start-bild{max-width:190px;margin-bottom:8px}
+ .start-punkte>div{padding:5px 3px}
+ .start-punkte b{font-size:14px}
+ .start-stufen button b{font-size:12px}
+ .start-stufen button span{font-size:9.5px}
+ .start .haupt{font-size:15px;padding:11px 14px}
+}
+@media (max-height:660px){
+ .start{padding:10px 14px 9px}
+ .start-bild{display:none}
+ .start h1{font-size:27px;margin:3px 0 1px}
+ .start .untertitel{font-size:12px;margin-bottom:6px}
+ .start-punkte{margin-bottom:6px}
+ .start-punkte>div{padding:4px 3px}
+ .start-punkte b{font-size:14px}
+ .start-stufen{margin-bottom:6px}
+ .start-stufen button{padding:5px 3px}
+ .start .haupt{padding:9px 14px;font-size:15px}
+ .start-hinweis{margin-top:5px}
+ .start-fuss{margin-top:4px}
+}
+
 /* ---- Grafikstil (zentral): Klassisch bleibt unveraendert ---- */
 html[data-stil="maedchen"]{
 --bg-1:#ffe0ef;--bg-2:#f7a6d4;--bg-3:#eb7bc0;
@@ -132,11 +187,56 @@ html[data-stil="buben"]{
 <link rel="stylesheet" href="../schrift.css">
 </head>
 <body>
-<main class="fenster">
+<div class="app">
+<section class="start" id="start" aria-labelledby="startTitel">
+ <div class="marke"><span class="spiel">Sudoku</span><span>Denkspiel · 1 Spieler</span></div>
+ <h1 id="startTitel">SUDOKU</h1>
+ <p class="untertitel">Jede Reihe, jede Spalte und jeder 3×3-Block enthält die Zahlen 1 bis 9 genau einmal. Wähle eine Stufe und fülle das Gitter.</p>
+ <div class="start-bild" aria-hidden="true">
+  <svg viewBox="0 0 180 180">
+   <rect width="180" height="180" fill="var(--brett)"/>
+   <g stroke="var(--gitter)" stroke-width="1">
+    <path d="M0 20H180M0 40H180M0 60H180M0 80H180M0 100H180M0 120H180M0 140H180M0 160H180"/>
+    <path d="M20 0V180M40 0V180M60 0V180M80 0V180M100 0V180M120 0V180M140 0V180M160 0V180"/>
+   </g>
+   <g stroke="var(--gitter-2)" stroke-width="2.5">
+    <path d="M0 60H180M0 120H180M60 0V180M120 0V180"/>
+   </g>
+   <g fill="var(--gold)" font-family="Georgia,serif" font-size="14" text-anchor="middle" dominant-baseline="middle">
+    <text x="30" y="30">5</text><text x="90" y="30">3</text><text x="150" y="30">8</text>
+    <text x="30" y="90">6</text><text x="90" y="90">7</text><text x="150" y="90">2</text>
+    <text x="30" y="150">1</text><text x="90" y="150">9</text><text x="150" y="150">4</text>
+   </g>
+   <g fill="var(--hinweis-text)" font-family="Georgia,serif" font-size="13" text-anchor="middle" dominant-baseline="middle">
+    <text x="60" y="60">8</text><text x="120" y="60">1</text>
+    <text x="60" y="120">4</text><text x="120" y="120">6</text>
+   </g>
+  </svg>
+ </div>
+ <div class="start-punkte">
+  <div><b id="startBest">–</b><span>Bestzeit</span></div>
+  <div><b>3</b><span>Stufen</span></div>
+  <div><b>9×9</b><span>Gitter</span></div>
+ </div>
+ <div class="start-stufen" id="startStufen" role="group" aria-label="Schwierigkeit">
+  <button type="button" data-stufe="leicht"><b>Leicht</b><span>44 Vorgaben</span></button>
+  <button type="button" data-stufe="mittel" class="aktiv"><b>Mittel</b><span>36 Vorgaben</span></button>
+  <button type="button" data-stufe="schwer"><b>Schwer</b><span>29 Vorgaben</span></button>
+ </div>
+ <button id="startKnopf" class="haupt">SPIEL STARTEN</button>
+ <p class="start-hinweis">Zelle antippen, Zahl wählen · Notizen für Merkzahlen · Hinweis kostet 30 Sekunden</p>
+ <p class="start-fuss"><a href="../spiele.html" data-tg-zurueck>Zurück zur Spieleübersicht</a></p>
+</section>
+
+<main class="fenster" id="spiel" hidden>
+
+ <div class="titelleiste"><span class="titel">SUDOKU</span></div>
 
  <div class="menueleiste">
+  <button id="btnMenue">Menü</button>
+  <button id="btnPause">Pause</button>
   <button id="btnNeu">Neues Spiel</button>
-  <select id="stufe">
+  <select id="stufe" aria-label="Schwierigkeit">
    <option value="leicht">Leicht</option>
    <option value="mittel" selected>Mittel</option>
    <option value="schwer">Schwer</option>
@@ -158,7 +258,16 @@ html[data-stil="buben"]{
    <div class="kasten">
     <h2 id="meldungTitel">Geschafft!</h2>
     <p id="meldungText">Zeit: 0:00</p>
-    <button id="meldungKnopf">Neues Spiel</button>
+    <button id="meldungNochmal">NOCHMAL</button>
+    <button id="meldungMenue" class="zweit">MENÜ</button>
+   </div>
+  </div>
+  <div class="meldung" id="pauseMeldung" hidden>
+   <div class="kasten">
+    <h2>Pause</h2>
+    <p>Die Uhr steht. „Weiter“ setzt die Partie fort.</p>
+    <button id="pauseWeiter">WEITER</button>
+    <button id="pauseMenue" class="zweit">MENÜ</button>
    </div>
   </div>
  </div>
@@ -182,6 +291,7 @@ html[data-stil="buben"]{
   <p class="klein mitte"><a href="../spiele.html">Zurück zur Spieleübersicht</a></p>
  </details>
 </main>
+</div>
 
 <script>
 (() => {
@@ -194,6 +304,7 @@ const STUFEN={
  mittel:{geben:36,label:"Mittel"},
  schwer:{geben:29,label:"Schwer"}
 };
+const STIL_ALIASE={normal:"normal",klassisch:"normal",maedchen:"maedchen",buben:"buben"};
 
 let loesung=[];        // vollständige Lösung als 81 Zahlen
 let werte=[];          // aktueller Stand
@@ -206,6 +317,12 @@ let timer=null;
 let notizModus=false;
 let geloest=false;
 let stufe="mittel";
+let amStart=true;
+let spielAktiv=false;
+let pausiert=false;
+let zuege=0;
+let letzterHinweis=-1;
+let stil="normal";
 
 // ---------------------------------------------------------------- Sudoku-Kern
 
@@ -289,9 +406,14 @@ function zelleBauen(i){
  const z=document.createElement("div");
  z.className="zelle";
  z.dataset.i=i;
+ z.setAttribute("role","button");
+ z.tabIndex=0;
  if(indexSpalte(i)%3===2&&indexSpalte(i)<8)z.classList.add("rand-rechts");
  if(indexZeile(i)%3===2&&indexZeile(i)<8)z.classList.add("rand-unten");
  z.addEventListener("click",()=>waehlen(i));
+ z.addEventListener("keydown",e=>{
+  if(e.key==="Enter"||e.key===" "){e.preventDefault();waehlen(i);}
+ });
  return z;
 }
 
@@ -303,12 +425,14 @@ function brettBauen(){
   const b=document.createElement("button");
   b.dataset.zahl=zahl;
   b.innerHTML=zahl+'<span class="rest"></span>';
+  b.setAttribute("aria-label","Zahl "+zahl);
   b.addEventListener("click",()=>zahlSetzen(zahl));
   pad.appendChild(b);
  }
  const weg=document.createElement("button");
  weg.textContent="✕";
  weg.title="Löschen";
+ weg.setAttribute("aria-label","Zahl löschen");
  weg.addEventListener("click",()=>zahlLoeschen());
  pad.appendChild(weg);
 }
@@ -330,6 +454,7 @@ function zeichneZelle(i){
  }
  if(gewaehlt===i)el.classList.add("gewaehlt");
  else if(gewaehlt>=0&&wert&&wert===werte[gewaehlt])el.classList.add("gleich");
+ if(letzterHinweis===i)el.classList.add("hinweis");
  if(notizen[i]&&notizen[i].size&&!wert){
   const kasten=document.createElement("div");
   kasten.className="notizen";
@@ -343,6 +468,8 @@ function zeichneZelle(i){
  }else{
   el.textContent=wert?wert:"";
  }
+ el.setAttribute("aria-label",(wert?("Feld "+(i+1)+", Zahl "+wert):("Feld "+(i+1)+", leer"))+(gegeben[i]?", vorgegeben":""));
+ el.setAttribute("aria-pressed",gewaehlt===i?"true":"false");
 }
 
 function zeichneAlles(){
@@ -384,16 +511,52 @@ function zeitFormat(s){
  return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 }
 
-function bestzeitLaden(){
- try{ return Number(localStorage.getItem("sudoku-best-"+stufe)||0); }catch(e){ return 0; }
+function bestzeitLaden(wert=stufe){
+ try{ return Number(localStorage.getItem("sudoku-best-"+wert)||0); }catch(e){ return 0; }
 }
 
 function bestzeitZeigen(){
  const b=bestzeitLaden();
  $("bestzeit").textContent=b?zeitFormat(b):"–";
+ const s=$("startBest");
+ if(s)s.textContent=b?zeitFormat(b):"–";
 }
 
-// ---------------------------------------------------------------- Spielen
+function timerStoppen(){
+ if(timer){clearInterval(timer);timer=null;}
+}
+
+function timerStarten(){
+ timerStoppen();
+ timer=setInterval(()=>{
+  if(!spielAktiv||amStart||pausiert||geloest)return;
+  sekunden++;
+  $("zeit").textContent=zeitFormat(sekunden);
+ },1000);
+}
+
+// ---------------------------------------------------------------- Start und Partie
+
+function zeigeStart(){
+ timerStoppen();
+ spielAktiv=false;
+ amStart=true;
+ pausiert=false;
+ geloest=false;
+ gewaehlt=-1;
+ notizModus=false;
+ $("btnNotizen").classList.remove("aktiv");
+ $("pauseMeldung").hidden=true;
+ $("meldung").hidden=true;
+ document.body.classList.remove("pausiert");
+ $("btnPause").textContent="Pause";
+ $("btnPause").classList.remove("aktiv");
+ $("start").hidden=false;
+ $("spiel").hidden=true;
+ stufeAnzeigen();
+ bestzeitZeigen();
+ return {ok:true};
+}
 
 function neuesSpiel(){
  const info=STUFEN[stufe];
@@ -406,54 +569,77 @@ function neuesSpiel(){
  fehler=0;
  sekunden=0;
  geloest=false;
+ zuege=0;
+ letzterHinweis=-1;
  notizModus=false;
+ amStart=false;
+ spielAktiv=true;
+ pausiert=false;
+ document.body.classList.remove("pausiert");
+ $("start").hidden=true;
+ $("spiel").hidden=false;
  $("btnNotizen").classList.remove("aktiv");
  $("meldung").hidden=true;
+ $("pauseMeldung").hidden=true;
+ $("btnPause").textContent="Pause";
+ $("btnPause").classList.remove("aktiv");
  $("zeit").textContent="0:00";
  $("hinweis").textContent="Zelle antippen, dann Zahl wählen.";
  zeichneAlles();
  statusZeigen();
  bestzeitZeigen();
+ stufeAnzeigen();
  timerStarten();
+ return {ok:true,stufe:stufe,stufeLabel:info.label,angegeben:info.geben,freie:freiZaehlen()};
 }
 
-function timerStarten(){
- if(timer)clearInterval(timer);
- timer=setInterval(()=>{
-  if(geloest)return;
-  sekunden++;
-  $("zeit").textContent=zeitFormat(sekunden);
- },1000);
+function stufeAnzeigen(){
+ $("stufe").value=stufe;
+ for(const b of document.querySelectorAll("#startStufen button")){
+  b.classList.toggle("aktiv",b.dataset.stufe===stufe);
+ }
+ bestzeitZeigen();
 }
+
+function stufeSetzen(wert,ausSpiel){
+ if(!STUFEN[wert])return false;
+ stufe=wert;
+ stufeAnzeigen();
+ if(ausSpiel&&!amStart)neuesSpiel();
+ return true;
+}
+
+// ---------------------------------------------------------------- Spielen
 
 function waehlen(i){
+ if(amStart)return abweisung("spiel-laeuft-nicht");
+ if(pausiert||geloest)return abweisung("aktion-nicht-erlaubt");
+ if(!Number.isInteger(i)||i<0||i>80)return abweisung("feld-nicht-erlaubt");
  gewaehlt=i;
  zeichneAlles();
+ return {ok:true,feld:i};
 }
 
-function zahlSetzen(zahl){
- if(geloest)return;
- if(gewaehlt<0){
-  $("hinweis").textContent="Erst eine Zelle antippen.";
-  return;
- }
- if(gegeben[gewaehlt]){
-  $("hinweis").textContent="Vorgegebene Zahlen lassen sich nicht ändern.";
-  return;
- }
+function zahlEintragen(i,zahl){
+ if(amStart)return abweisung("spiel-laeuft-nicht");
+ if(pausiert||geloest)return abweisung("aktion-nicht-erlaubt");
+ if(!Number.isInteger(i)||i<0||i>80)return abweisung("feld-nicht-erlaubt");
+ if(!Number.isInteger(zahl)||zahl<1||zahl>9)return abweisung("zahl-muss-1-bis-9-sein");
+ if(gegeben[i])return abweisung("aktion-nicht-erlaubt");
  if(notizModus){
-  if(werte[gewaehlt]){
-   $("hinweis").textContent="Diese Zelle ist schon ausgefüllt.";
-   return;
-  }
-  if(notizen[gewaehlt].has(zahl))notizen[gewaehlt].delete(zahl);
-  else notizen[gewaehlt].add(zahl);
+  if(werte[i])return abweisung("aktion-nicht-erlaubt");
+  if(notizen[i].has(zahl))notizen[i].delete(zahl);else notizen[i].add(zahl);
+  zuege++;
+  letzterHinweis=-1;
   zeichneAlles();
-  return;
+  statusZeigen();
+  return {ok:true,feld:i,zahl:zahl,notiz:notizen[i].has(zahl)};
  }
- werte[gewaehlt]=zahl;
- notizen[gewaehlt].clear();
- if(zahl!==loesung[gewaehlt]){
+ werte[i]=zahl;
+ notizen[i].clear();
+ letzterHinweis=-1;
+ zuege++;
+ if(zahl!==loesung[i]){
   fehler++;
   $("hinweis").textContent="Diese Zahl stimmt hier nicht – rot markiert.";
  }else{
@@ -462,69 +648,326 @@ function zahlSetzen(zahl){
  zeichneAlles();
  statusZeigen();
  pruefeFertig();
+ return {ok:true,feld:i,zahl:zahl,fehler:fehler};
 }
 
-function zahlLoeschen(){
- if(geloest||gewaehlt<0||gegeben[gewaehlt])return;
- werte[gewaehlt]=0;
- notizen[gewaehlt].clear();
+function zahlSetzen(zahl){
+ if(gewaehlt<0){
+  $("hinweis").textContent="Erst eine Zelle antippen.";
+  return abweisung("aktion-nicht-erlaubt");
+ }
+ return zahlEintragen(gewaehlt,zahl);
+}
+
+function zahlLoeschen(i=gewaehlt){
+ if(amStart)return abweisung("spiel-laeuft-nicht");
+ if(pausiert||geloest)return abweisung("aktion-nicht-erlaubt");
+ if(!Number.isInteger(i)||i<0||i>80)return abweisung("feld-nicht-erlaubt");
+ if(gegeben[i])return abweisung("aktion-nicht-erlaubt");
+ if(!werte[i]&&!notizen[i].size)return {ok:true,feld:i,geloescht:false};
+ werte[i]=0;
+ notizen[i].clear();
+ letzterHinweis=-1;
  zeichneAlles();
  statusZeigen();
+ return {ok:true,feld:i,geloescht:true};
+}
+
+function notizenUmschalten(an){
+ if(amStart)return abweisung("spiel-laeuft-nicht");
+ if(pausiert||geloest)return abweisung("aktion-nicht-erlaubt");
+ notizModus=typeof an==="boolean"?an:!notizModus;
+ $("btnNotizen").classList.toggle("aktiv",notizModus);
+ $("hinweis").textContent=notizModus?"Notizen an – Zahlen werden nur klein vermerkt.":"Notizen aus.";
+ return {ok:true,notizen:notizModus};
 }
 
 function hinweisGeben(){
- if(geloest)return;
+ if(amStart)return abweisung("spiel-laeuft-nicht");
+ if(pausiert||geloest)return abweisung("aktion-nicht-erlaubt");
  let ziel=gewaehlt;
  if(ziel<0||gegeben[ziel]||werte[ziel]===loesung[ziel]){
   const offen=[];
   for(let i=0;i<81;i++)if(!gegeben[i]&&werte[i]!==loesung[i])offen.push(i);
-  if(!offen.length)return;
+  if(!offen.length)return {ok:true,fertig:true};
   ziel=offen[Math.floor(Math.random()*offen.length)];
  }
  werte[ziel]=loesung[ziel];
  notizen[ziel].clear();
  gewaehlt=ziel;
+ letzterHinweis=ziel;
+ zuege++;
  sekunden+=30;
  $("zeit").textContent=zeitFormat(sekunden);
- brett.children[ziel].classList.add("hinweis");
  zeichneAlles();
  statusZeigen();
  $("hinweis").textContent="Hinweis gesetzt (+30 Sekunden).";
  pruefeFertig();
+ return {ok:true,feld:ziel,zahl:loesung[ziel],zeit:sekunden};
 }
 
 function pruefeFertig(){
+ if(geloest)return true;
  const voll=werte.every((w,i)=>w===loesung[i]);
- if(!voll)return;
+ if(!voll)return false;
  geloest=true;
- if(timer)clearInterval(timer);
+ timerStoppen();
  const best=bestzeitLaden();
+ let neuBestzeit=false;
  if(!best||sekunden<best){
   try{ localStorage.setItem("sudoku-best-"+stufe,String(sekunden)); }catch(e){}
-  $("meldungTitel").textContent="Geschafft!";
-  $("meldungText").textContent="Neue Bestzeit für "+STUFEN[stufe].label+": "+zeitFormat(sekunden)+" · Fehler: "+fehler;
- }else{
-  $("meldungTitel").textContent="Geschafft!";
-  $("meldungText").textContent="Zeit: "+zeitFormat(sekunden)+" · Fehler: "+fehler+" · Bestzeit: "+zeitFormat(best);
+  neuBestzeit=true;
  }
- $("meldungKnopf").textContent="Neues Spiel";
+ $("zeit").textContent=zeitFormat(sekunden);
+ $("meldungTitel").textContent="Geschafft!";
+ $("meldungText").textContent="Zeit: "+zeitFormat(sekunden)+" · Fehler: "+fehler+
+  (neuBestzeit?" · Neue Bestzeit für "+STUFEN[stufe].label+"!":" · Bestzeit: "+zeitFormat(best));
  $("meldung").hidden=false;
  bestzeitZeigen();
+ emit("ende",{
+  grund:"gewonnen",
+  stufe:stufe,
+  zeit:sekunden,
+  fehler:fehler,
+  tick:zuege,
+  bestzeit:bestzeitLaden(),
+  neuBestzeit:neuBestzeit
+ });
+ return true;
 }
 
-// ---------------------------------------------------------------- Eingabe
+// ---------------------------------------------------------------- API
 
-$("btnNeu").onclick=neuesSpiel;
-$("stufe").onchange=()=>{ stufe=$("stufe").value; neuesSpiel(); };
-$("btnNotizen").onclick=()=>{
- notizModus=!notizModus;
- $("btnNotizen").classList.toggle("aktiv",notizModus);
- $("hinweis").textContent=notizModus?"Notizen an – Zahlen werden nur klein vermerkt.":"Notizen aus.";
+function abweisung(fehler,extra){
+ return Object.assign({ok:false,fehler:fehler},extra||{});
+}
+
+function emit(name,detail){
+ try{
+  document.dispatchEvent(new CustomEvent("sudoku:"+name,{detail:detail||{}}));
+ }catch(e){}
+}
+
+function stilSetzen(name){
+ const wert=STIL_ALIASE[name];
+ if(!wert)return false;
+ stil=wert;
+ document.documentElement.dataset.stil=wert;
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.content=wert==="maedchen"?"#f7a6d4":wert==="buben"?"#0a0d10":"#0b241d";
+ return true;
+}
+
+function startPruefen(konfiguration){
+ if(konfiguration===undefined||konfiguration===null)return {ok:true,leer:true,stufe:null,stil:null};
+ if(typeof konfiguration!=="object"||Array.isArray(konfiguration))return abweisung("konfiguration-muss-objekt-sein");
+ for(const feld of Object.keys(konfiguration)){
+  if(feld!=="stufe"&&feld!=="stil")return abweisung("unbekanntes-feld",{feld:feld});
+ }
+ let neueStufe=null,neuerStil=null;
+ if("stufe" in konfiguration){
+  if(typeof konfiguration.stufe!=="string")return abweisung("stufe-muss-text-sein");
+  if(!STUFEN[konfiguration.stufe])return abweisung("unbekannte-stufe");
+  neueStufe=konfiguration.stufe;
+ }
+ if("stil" in konfiguration){
+  if(typeof konfiguration.stil!=="string")return abweisung("stil-muss-text-sein");
+  if(!STIL_ALIASE[konfiguration.stil])return abweisung("unbekannter-stil");
+  neuerStil=STIL_ALIASE[konfiguration.stil];
+ }
+ return {
+  ok:true,
+  leer:false,
+  stufe:neueStufe,
+  stil:neuerStil,
+  nurStil:neuerStil!==null&&neueStufe===null&&Object.keys(konfiguration).length===1
+ };
+}
+
+function einstellungenKopie(){
+ const best={};
+ for(const key of Object.keys(STUFEN))best[key]=bestzeitLaden(key);
+ return {
+  betrieb:"lokal",
+  stufe:stufe,
+  stufen:Object.keys(STUFEN),
+  stufenInfo:Object.keys(STUFEN).map(key=>({wert:key,label:STUFEN[key].label,geben:STUFEN[key].geben})),
+  stile:["normal","maedchen","buben"],
+  stil:stil,
+  bestzeiten:best,
+  modus:"solo"
+ };
+}
+
+function zustandKopie(){
+ return {
+  betrieb:"lokal",
+  startbildschirm:amStart,
+  laeuft:!amStart&&spielAktiv&&!pausiert&&!geloest,
+  pausiert:pausiert,
+  beendet:!amStart&&geloest,
+  tick:zuege,
+  zuege:zuege,
+  richtung:{x:0,y:0},
+  level:0,
+  punkte:0,
+  extras:[],
+  stufe:stufe,
+  stufeLabel:STUFEN[stufe].label,
+  zeit:sekunden,
+  fehler:fehler,
+  frei:freiZaehlen(),
+  gewaehlt:gewaehlt,
+  brett:werte.slice(),
+  gegeben:gegeben.slice(),
+  notizen:notizen.map(s=>[...s].sort((a,b)=>a-b)),
+  notizModus:notizModus,
+  geloest:geloest,
+  bestzeit:bestzeitLaden(),
+  stil:stil
+ };
+}
+
+function feldAus(daten){
+ if(!daten||typeof daten!=="object")return -1;
+ if(Number.isInteger(daten.feld))return daten.feld;
+ if(Number.isInteger(daten.z)&&Number.isInteger(daten.s))return daten.z*9+daten.s;
+ if(Array.isArray(daten.feld)&&daten.feld.length===2&&Number.isInteger(daten.feld[0])&&Number.isInteger(daten.feld[1]))return daten.feld[0]*9+daten.feld[1];
+ return -1;
+}
+
+function aktion(name,daten){
+ const d=daten===undefined?{}:daten;
+ if(d===null||typeof d!=="object"||Array.isArray(d))return abweisung("daten-muessen-objekt-sein");
+ if(typeof name!=="string")return abweisung("unbekannte-aktion");
+ switch(name){
+  case "waehlen":{
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert||geloest)return abweisung("aktion-nicht-erlaubt");
+   const feld=feldAus(d);
+   if(feld<0||feld>80)return abweisung("feld-nicht-erlaubt");
+   return waehlen(feld);
+  }
+  case "setzen":{
+   const feld=feldAus(d);
+   if(feld<0||feld>80)return abweisung("feld-nicht-erlaubt");
+   return zahlEintragen(feld,d.zahl);
+  }
+  case "zahl":{
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert||geloest)return abweisung("aktion-nicht-erlaubt");
+   if(gewaehlt<0)return abweisung("aktion-nicht-erlaubt");
+   return zahlEintragen(gewaehlt,d.zahl);
+  }
+  case "loeschen":{
+   const feld=feldAus(d);
+   return zahlLoeschen(feld<0?gewaehlt:feld);
+  }
+  case "notizen":{
+   if("an" in d&&typeof d.an!=="boolean")return abweisung("notizen-muss-boolean-sein");
+   return notizenUmschalten(d.an);
+  }
+  case "notiz":{
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert||geloest)return abweisung("aktion-nicht-erlaubt");
+   const feld=feldAus(d);
+   if(feld<0||feld>80)return abweisung("feld-nicht-erlaubt");
+   if(!Number.isInteger(d.zahl)||d.zahl<1||d.zahl>9)return abweisung("zahl-muss-1-bis-9-sein");
+   if(gegeben[feld]||werte[feld])return abweisung("aktion-nicht-erlaubt");
+   if(notizen[feld].has(d.zahl))notizen[feld].delete(d.zahl);else notizen[feld].add(d.zahl);
+   zuege++;
+   zeichneAlles();
+   return {ok:true,feld:feld,zahl:d.zahl,notiz:notizen[feld].has(d.zahl)};
+  }
+  case "hinweis":
+   return hinweisGeben();
+  case "neu":
+   return neuesSpiel();
+  default:
+   return abweisung("unbekannte-aktion");
+ }
+}
+
+const bereitVersprechen=Promise.resolve({ok:true,version:"2.0.0",name:"Sudoku"});
+const api=Object.freeze({
+ name:"Sudoku",
+ version:"2.0.0",
+ bereit:true,
+
+ whenReady:function(){ return bereitVersprechen; },
+
+ start:function(konfiguration){
+  const p=startPruefen(konfiguration);
+  if(!p.ok)return abweisung(p.fehler,p.feld?{feld:p.feld}:null);
+  if(p.stil!==null)stilSetzen(p.stil);
+  if(p.nurStil)return {ok:true,stil:stil,nurAnsicht:true};
+  if(!amStart)return abweisung("spiel-laeuft");
+  if(p.stufe!==null)stufe=p.stufe;
+  const info=neuesSpiel();
+  return Object.assign({ok:true,stil:stil},info);
+ },
+
+ einstellungen:einstellungenKopie,
+
+ zustand:zustandKopie,
+
+ startbildschirm:function(){ return zeigeStart(); },
+
+ stop:function(){ return zeigeStart(); },
+
+ pause:function(){
+  if(amStart||!spielAktiv)return abweisung("spiel-laeuft-nicht");
+  if(geloest)return abweisung("aktion-nicht-erlaubt");
+  if(pausiert)return {ok:true,pausiert:true};
+  pausiert=true;
+  timerStoppen();
+  document.body.classList.add("pausiert");
+  $("pauseMeldung").hidden=false;
+  $("btnPause").textContent="Weiter";
+  $("btnPause").classList.add("aktiv");
+  emit("pausiert",{tick:zuege,zeit:sekunden});
+  return {ok:true,pausiert:true};
+ },
+
+ resume:function(){
+  if(amStart||!spielAktiv)return abweisung("spiel-laeuft-nicht");
+  if(geloest)return abweisung("aktion-nicht-erlaubt");
+  if(!pausiert)return {ok:true,pausiert:false};
+  pausiert=false;
+  document.body.classList.remove("pausiert");
+  $("pauseMeldung").hidden=true;
+  $("btnPause").textContent="Pause";
+  $("btnPause").classList.remove("aktiv");
+  timerStarten();
+  emit("weiter",{tick:zuege,zeit:sekunden});
+  return {ok:true,pausiert:false};
+ },
+
+ aktion:aktion
+});
+
+// ---------------------------------------------------------------- Bedienung
+
+$("btnNeu").onclick=()=>neuesSpiel();
+$("btnMenue").onclick=()=>zeigeStart();
+$("btnPause").onclick=()=>{
+ if(pausiert)api.resume();
+ else if(!amStart&&!geloest)api.pause();
 };
-$("btnHinweis").onclick=hinweisGeben;
-$("meldungKnopf").onclick=neuesSpiel;
+$("btnNotizen").onclick=()=>notizenUmschalten();
+$("btnHinweis").onclick=()=>hinweisGeben();
+$("meldungNochmal").onclick=()=>neuesSpiel();
+$("meldungMenue").onclick=()=>zeigeStart();
+$("pauseWeiter").onclick=()=>api.resume();
+$("pauseMenue").onclick=()=>zeigeStart();
+$("startKnopf").onclick=()=>api.start();
+$("stufe").onchange=()=>stufeSetzen($("stufe").value,true);
+for(const b of document.querySelectorAll("#startStufen button")){
+ b.onclick=()=>stufeSetzen(b.dataset.stufe,false);
+}
 
 window.addEventListener("keydown",e=>{
+ if(amStart||pausiert||geloest)return;
  if(e.key>="1"&&e.key<="9"){ zahlSetzen(Number(e.key)); e.preventDefault(); return; }
  if(e.key==="Backspace"||e.key==="Delete"){ zahlLoeschen(); e.preventDefault(); return; }
  const pfeile={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1};
@@ -541,9 +984,14 @@ window.addEventListener("keydown",e=>{
  }
 });
 
-brettBauen();
-neuesSpiel();
+// ---------------------------------------------------------------- Initialisierung
 
+brettBauen();
+stilSetzen(STIL_ALIASE[window.TGStil&&TGStil.lokal?TGStil.lokal(): "klassisch"]||"normal");
+if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(wert=>stilSetzen(wert));
+zeigeStart();
+window.Sudoku=api;
+emit("bereit",{version:"2.0.0",name:"Sudoku"});
 })();
 </script>
 <script>
@@ -552,12 +1000,12 @@ neuesSpiel();
  const setze=function(){
   const m=document.querySelector('meta[name="theme-color"]');
   if(!m||!window.TGStil||!TGStil.hole)return;
-  m.content={klassisch:"#0b241d",maedchen:"#f7a6d4",buben:"#0a0d10"}[TGStil.hole()]||"#0b241d";
+  m.content={klassisch:"#0b241d",normal:"#0b241d",maedchen:"#f7a6d4",buben:"#0a0d10"}[TGStil.hole()]||"#0b241d";
  };
  setze();
  if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(setze);
 })();
 </script>
-<script src="../zurueck.js" data-ziel=".titelleiste" data-vor=".kreuz"></script>
+<script src="../zurueck.js" data-ziel=".titelleiste"></script>
 </body>
 </html>
