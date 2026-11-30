@@ -5,6 +5,43 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · Mau Mau auf Schnittstelle 2.0
+
+**Neu:** `spiele/kartenspiele/maumau/maumau.html` ist mit eigener
+`maumau.css` und `maumau.js` auf die Schnittstelle 2.0 umgestellt
+(`window.MauMau`, `version: "2.0.0"`). Der Startbildschirm bietet „Gegen
+Computer“ (1–3 Bots, Leicht/Mittel/Schwer) und „Am Gerät“ (2–4 Menschen),
+dazu die drei Stile `normal`, `maedchen` und `buben`. Die Regeln (7/8
+aussetzen, Bube mit Wunschfarbe, Ass als 8, MAU/Erwischt, Sieg bei leerer
+Hand) und die Bots liegen im Spiel; Online bleibt `/api/maumau` die
+Regelquelle. Der Rahmen ruft selbst kein `/api/` auf, bekommt den Stand über
+`aktion("stand")` und meldet Absichten als
+`maumau:create|beitreten|bereit|start|ziehen|legen|behalten|farbe|mau|erwischen`.
+Die Brücke hält den Zug nach der vorletzten Karte bis MAU/Erwischt an, reiht
+schnelle Aktionen ein und startet ihren Takt auch, bevor die Spiel-API
+geladen ist.
+
+**Lokal gemessen (Chromium):** `node --check`, vollständige API und
+Fehlercodes, `whenReady`, Direktstart, Computer Leicht/Mittel/Schwer mit 2
+und 3 Spielern, eine volle Bot-Partie (Sieg Du, 31 `tick`), 2–4 Menschen am
+Gerät mit 28 Übergaben und Sieger Spieler 2, 7-Effekt, Bube/Wunschfarbe,
+MAU ohne Strafe, Erwischt mit zwei Strafkarten, Pause/Resume/Stop und alle
+drei Stile. Startseite 320 × 568 ohne Scrollen (Startknopf sichtbar,
+`scrollWidth` 320), Spiel 390 × 844 ohne Überlauf; bei 320 × 568 scrollt der
+Spieltisch 714 px hoch (kein Querscrollen).
+
+**Online gemessen (zwei echte Browser-Sitzungen, lokaler Connector):**
+Raum `TG-HALLE`, Eröffnen, Beitritt, Bereit, Start, echter Kartenzug,
+Zugwechsel 0 → 1, Reload des Gasts und „Fortsetzen“ mit vollständigem Stand
+(5 Karten, Zug 0). Die automatische Aktualisierung im versteckten Testtab
+war wegen der Timer-Drosselung des Browsers nicht messbar; mit manuellem
+Abruf kam der neue Stand sofort. Nicht getestet: realer Netzwerkabbruch,
+Online mit 3–4 Menschen, eine vollständige Online-Runde bis zum Ende und
+eine visuelle Abnahme per Screenshot. `maumau.go` und `bot_maumau.go`
+blieben unverändert.
+
+---
+
 ## 30.11.2026 · Cabo auf Schnittstelle 2.0
 
 **Neu:** `spiele/kartenspiele/cabo/cabo.html` ist mit eigener `cabo.css` und

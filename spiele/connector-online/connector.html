@@ -1416,7 +1416,7 @@ function zentralePartienZeichnen(){
   const knopf=document.createElement("button");
   knopf.type="button";
   knopf.textContent="Fortsetzen";
-  knopf.onclick=()=>openGame(e.def.path);
+  knopf.onclick=()=>openGame(e.def.path, null, e.def.id === "maumau" ? "online" : undefined);
   zeile.appendChild(knopf);
   box.appendChild(zeile);
  });
@@ -4201,17 +4201,178 @@ async function refreshPoker(players){
 }
 
 // Mau Mau: bis zu sieben Spieler am selben Tisch.
-async function refreshMauMau(players){
+/* --- Mau Mau im Raum ------------------------------------------------------
+   Schnittstelle 2.0: Regeln, Karten, Startbildschirm, Bots und Hotseat liegen
+   im Spiel. Der Connector hält Raum, Kennung, Lobby und Serverstand und nimmt
+   die Absichten als maumau:* entgegen. Das Spiel ruft selbst kein /api/. */
+const MAUMAU_TAKT = 1000;
+let maumauTakt = 0, maumauLaeuft = false, maumauWarteschlange = [];
+const maumauGehoert = new WeakSet();
+
+function maumauSpiel(){
+ const treffer = apiImRahmen();
+ if(!treffer || treffer.name !== "MauMau") return null;
+ return treffer;
+}
+
+function maumauOnlineGewuenscht(){
+ return !!(framePartie && framePartie.gameId === "maumau" &&
+  framePartie.modus === "online");
+}
+
+function maumauZuhören(spiel){
+ if(!spiel || maumauGehoert.has(spiel.fenster.document)) return;
+ maumauGehoert.add(spiel.fenster.document);
+ const an = (ereignis, aktion, daten, text) => {
+  spiel.fenster.addEventListener("maumau:" + ereignis, ev => {
+   const d = ev && ev.detail ? ev.detail : {};
+   const sauber = {};
+   if(daten){
+    for(const feld of daten) if(d[feld] != null) sauber[feld] = d[feld];
+   }
+   maumauAktion(aktion, sauber, text);
+  });
+ };
+ an("create", "create", [], "Verbindung unterbrochen – der Tisch wurde nicht eröffnet.");
+ an("beitreten", "join", [], "Verbindung unterbrochen – der Beitritt wurde nicht gesendet.");
+ an("bereit", "ready", [], "Verbindung unterbrochen – die Bereitschaft wurde nicht gesendet.");
+ an("start", "start", [], "Verbindung unterbrochen – der Start wurde nicht gesendet.");
+ an("ziehen", "draw", [], "Verbindung unterbrochen – die Karte wurde nicht gezogen.");
+ an("legen", "play", ["index"], "Verbindung unterbrochen – die Karte wurde nicht gelegt.");
+ an("behalten", "keep", [], "Verbindung unterbrochen – die Karte wurde nicht behalten.");
+ an("farbe", "suit", ["suit"], "Verbindung unterbrochen – die Wunschfarbe wurde nicht gesendet.");
+ an("mau", "mau", [], "Verbindung unterbrochen – MAU wurde nicht gesendet.");
+ an("erwischen", "catch", [], "Verbindung unterbrochen – der Einspruch wurde nicht gesendet.");
+ an("reset", "reset", [], "Verbindung unterbrochen – die neue Runde wurde nicht angefragt.");
+}
+
+function maumauAktion(aktion, daten, fehlertext){
+ if(!activeRoom || !sessionID) return;
+ if(maumauWarteschlange.length >= 12) maumauWarteschlange.shift();
+ maumauWarteschlange.push({aktion:aktion, daten:daten || {}, fehlertext:fehlertext});
+ maumauNaechsteAktion();
+}
+
+async function maumauNaechsteAktion(){
+ if(maumauLaeuft) return;
+ const eintrag = maumauWarteschlange.shift();
+ if(!eintrag) return;
+ maumauLaeuft = true;
+ let text = "";
+ try{
+  const r = await fetch("/api/maumau?room=" + encodeURIComponent(activeRoom) + "&action=" + encodeURIComponent(eintrag.aktion), {
+   method:"POST", headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({id:sessionID}, eintrag.daten || {}))
+  });
+  if(!r.ok) text = (await r.text()).trim();
+ }catch(e){
+  text = eintrag.fehlertext || "Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
+ }
+ try{ await refreshMauMau(null, text); }
+ catch(e){ maumauSpielstand(currentMauMauGame, text); }
+ maumauLaeuft = false;
+ if(maumauWarteschlange.length) maumauNaechsteAktion();
+}
+
+function maumauSpielstand(game, hinweis){
+ const spiel = maumauSpiel();
+ if(!spiel || !activeRoom || !sessionID) return false;
+ maumauZuhören(spiel);
+ if(!game) return maumauWarten(hinweis);
+ const spieler = Array.isArray(game.seats) ? game.seats : [];
+ const ich = spieler.find(p => p.id === sessionID);
+ let zustand = null;
+ try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
+ if(!zustand || zustand.modus !== "online"){
+  try{
+   spiel.api.start({stil:stilFuerSpiel(), online:{
+    id:sessionID, name:ich ? ich.name : playerName(), marke:game.id || ""
+   }});
+  }catch(e){}
+ }
+ try{ spiel.api.aktion("stand", {spiel:game, hinweis:hinweis || ""}); }
+ catch(e){ return false; }
+ return true;
+}
+
+function maumauWarten(hinweis){
+ const spiel = maumauSpiel();
+ if(!spiel) return false;
+ maumauZuhören(spiel);
+ try{
+  let zustand = null;
+  try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
+  if(!zustand || zustand.modus !== "online"){
+   spiel.api.start({stil:stilFuerSpiel(), online:{
+    id:sessionID, name:playerName(), marke:""
+   }});
+  }
+  spiel.api.aktion("stand", {spiel:null, hinweis:typeof hinweis === "string" ? hinweis : ""});
+ }catch(e){ return false; }
+ return true;
+}
+
+function maumauRahmenOffen(){
+ const rahmen = document.getElementById("spielRahmen");
+ return !!rahmen && /maumau\/maumau\.html/.test(rahmen.getAttribute("src") || "");
+}
+
+function maumauBrueckeAn(){
+ if(!activeRoom || !sessionID || !maumauRahmenOffen() || !maumauOnlineGewuenscht()) return false;
+ // Der Takt läuft auch, solange die Spiel-API noch lädt; er verbindet sich,
+ // sobald window.MauMau bereit ist. Sonst bliebe ein Gast für immer in der
+ // Lobby stehen, wenn der Rahmen vor der Initialisierung geladen wurde.
+ maumauTaktStarten();
+ const spiel = maumauSpiel();
+ if(!spiel) return false;
+ maumauZuhören(spiel);
+ refreshMauMau().catch(() => {});
+ return true;
+}
+
+function maumauTaktStarten(){
+ if(maumauTakt) return;
+ maumauTakt = window.setInterval(() => {
+  if(!framePartie || framePartie.gameId !== "maumau" || maumauLaeuft) return;
+  const spiel = maumauSpiel();
+  if(!spiel) return;
+  maumauZuhören(spiel);
+  refreshMauMau().catch(() => {});
+ }, MAUMAU_TAKT);
+}
+
+// Mau Mau: bis zu sieben Spieler am selben Tisch.
+async function refreshMauMau(players, hinweis){
  let game=null;
  try{
   const response=await fetch("/api/maumau?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
   if(!response.ok)throw Error();
   game=(await response.json()).game;
  }catch(e){
+  if(framePartie && framePartie.gameId === "maumau" && maumauOnlineGewuenscht()){
+   maumauSpielstand(currentMauMauGame, hinweis || "");
+  }
   return;
  }
  currentMauMauGame=game;
- if(!game)return;
+
+ // Im offenen Rahmen gehört der Stand dem Spiel; die Lobby liegt dort im Spiel.
+ if(framePartie && framePartie.gameId === "maumau"){
+  if(!maumauOnlineGewuenscht()) return;
+  if(game) maumauSpielstand(game, hinweis || "");
+  else maumauWarten(hinweis || "");
+  return;
+ }
+
+ if(!game){
+  tttStatus("Mau Mau: noch keine Runde im Raum.", "maumau");
+  addStatusButton("Tisch eröffnen", async()=>{
+   if(await gameApiAction("maumau", "create")){
+    openGame(gamePath("maumau"), null, "online");
+   }
+  });
+  return;
+ }
 
  const names=game.seats.map(p=>p.name).join(", ");
  if(!names)return;
@@ -4220,11 +4381,11 @@ async function refreshMauMau(players){
  if(game.status==="invited"){
   tttStatus("Mau Mau: "+names+" – "+game.seats.length+" von 7 Plätzen belegt.");
   if(me){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("maumau")));
+   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("maumau"), null, "online"));
   }else{
    addStatusButton("Mitspielen", async()=>{
     if(await gameApiAction("maumau", "join")){
-     openGame(gamePath("maumau"));
+     openGame(gamePath("maumau"), null, "online");
     }
    });
   }
@@ -4235,13 +4396,14 @@ async function refreshMauMau(players){
   const dran=game.seats[game.current];
   tttStatus("Mau Mau läuft – "+names+", "+(dran?dran.name:"jemand")+" ist am Zug.", "maumau");
   if(me){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("maumau")));
+   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("maumau"), null, "online"));
   }
   return;
  }
 
  if(game.status==="finished"){
   tttStatus("Mau Mau beendet – "+game.winner+" gewinnt.", "maumau");
+  addStatusButton("Neue Runde", ()=>openGame(gamePath("maumau"), null, "online"));
  }
 }
 
@@ -7658,7 +7820,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Arschloch","Baccara","Cabo"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Arschloch","Baccara","Cabo","MauMau"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
@@ -9323,7 +9485,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn(); });
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });
