@@ -1012,6 +1012,11 @@
           if (typeof p.zuege === "number") eintrag.zuege = p.zuege;
           if (typeof p.tipp === "string" || p.tipp === null) eintrag.tipp = p.tipp;
           if (typeof p.fertig === "boolean") eintrag.fertig = p.fertig;
+          if (typeof p.blatt === "number") eintrag.blatt = p.blatt;
+          if (typeof p.nachwuerfe === "number") eintrag.nachwuerfe = p.nachwuerfe;
+          if (Array.isArray(p.hand)) eintrag.hand = p.hand.slice();
+          if (Array.isArray(p.halten)) eintrag.halten = p.halten.slice();
+          if (Array.isArray(p.haende)) eintrag.haende = kopie(p.haende);
           return eintrag;
         });
         basis.wuerfel = (z.wuerfel || []).slice();
