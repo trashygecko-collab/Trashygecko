@@ -1007,6 +1007,8 @@
           if (typeof p.wuerfe === "number") eintrag.wuerfe = p.wuerfe;
           if (typeof p.hoelzer === "number") eintrag.hoelzer = p.hoelzer;
           if (typeof p.raus === "boolean") eintrag.raus = p.raus;
+          if (p.aus && typeof p.aus === "object") eintrag.aus = kopie(p.aus);
+          if (typeof p.wahl === "number") eintrag.wahl = p.wahl;
           return eintrag;
         });
         basis.wuerfel = (z.wuerfel || []).slice();
