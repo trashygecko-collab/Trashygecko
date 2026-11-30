@@ -2474,7 +2474,7 @@ function openGame(path, art, modus){
  const def=spielDef(path);
  // Läuft im Raum schon eine Mensch-ärgere-dich-nicht-Runde, ist „online“
  // auch ohne ausdrücklichen Wunsch gemeint (Fortsetzen, Kachel, Neuladen).
- const wunsch=modus||(def&&((def.id==="menschaerger"&&currentMaenGame)||(def.id==="schwimmen"&&currentSchwimmenGame)||(def.id==="maexchen"&&currentMaexchenGame)||(def.id==="bingo"&&currentBingoGame))?"online":"");
+ const wunsch=modus||(def&&((def.id==="menschaerger"&&currentMaenGame)||(def.id==="schwimmen"&&currentSchwimmenGame)||(def.id==="maexchen"&&currentMaexchenGame)||(def.id==="bingo"&&currentBingoGame)||(def.id==="streichholzspiel"&&currentStreichholzGame))?"online":"");
  spielOeffnen(spielAnzeigename(path),spielAdresse(path, art, wunsch),{mehrspieler:true,gameId:def?def.id:"",pfad:path,modus:wunsch});
 }
 
@@ -7131,8 +7131,103 @@ async function refreshGaense(players,hinweis){
  }
 }
 
+// Streichhölzer im Rahmen: Schnittstelle 2.0. Der Connector hält den
+// Serverstand und schiebt ihn über aktion("stand") hinein; das Spiel selbst
+// ruft kein /api/ auf. Nehmen und Neustart kommen als Ereignis zurück.
+let streichholzTakt=0;
+let streichholzFenster=null;
+const streichholzGehoert=new WeakSet();
+let streichholzSendet=false;
+
+function streichholzTaktStarten(){
+ if(streichholzTakt)return;
+ streichholzTakt=window.setInterval(()=>{
+  if(document.hidden)return;
+  if(!framePartie||framePartie.gameId!=="streichholzspiel"||framePartie.modus!=="online")return;
+  refreshStreichholz().catch(()=>{});
+ },1500);
+}
+
+function streichholzTaktStoppen(){
+ if(!streichholzTakt)return;
+ clearInterval(streichholzTakt);
+ streichholzTakt=0;
+}
+
+function streichholzImRahmen(){
+ const rahmen=document.getElementById("spielRahmen");
+ if(!rahmen)return null;
+ let innen=null;
+ try{ innen=rahmen.contentWindow; }catch(e){ return null; }
+ const api=innen&&innen.Streichholz;
+ if(!api||typeof api.start!=="function"||!api.bereit)return null;
+ return {api:api,fenster:innen};
+}
+
+function streichholzZuhören(treffer){
+ if(!treffer||!treffer.fenster||streichholzGehoert.has(treffer.fenster))return;
+ streichholzGehoert.add(treffer.fenster);
+ treffer.fenster.addEventListener("streichholz:nehmen",(ereignis)=>{
+  const anzahl=ereignis&&ereignis.detail?Number(ereignis.detail.anzahl):0;
+  if(anzahl>=1&&anzahl<=3)streichholzAktion("take",{amount:anzahl});
+ });
+ treffer.fenster.addEventListener("streichholz:neu",()=>{
+  streichholzAktion("reset",{});
+ });
+}
+
+function streichholzSpielstand(game,hinweis){
+ const treffer=streichholzImRahmen();
+ if(!treffer)return false;
+ streichholzFenster=treffer.fenster;
+ streichholzZuhören(treffer);
+ let stand=null;
+ try{ stand=treffer.api.zustand(); }catch(e){ return false; }
+ try{
+  if(!stand||!stand.online){
+   treffer.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:(game&&game.id)||""}});
+  }else{
+   treffer.api.start({stil:stilFuerSpiel()});
+  }
+  treffer.api.aktion("stand",{spiel:game||null,hinweis:hinweis||""});
+  return true;
+ }catch(e){ return false; }
+}
+
+async function streichholzAktion(aktion, daten){
+ if(streichholzSendet||!activeRoom||!sessionID)return false;
+ streichholzSendet=true;
+ try{
+  const r=await fetch("/api/streichholz?room="+encodeURIComponent(activeRoom)+
+   "&id="+encodeURIComponent(sessionID)+"&action="+encodeURIComponent(aktion),{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
+  });
+  const text=await r.text();
+  if(!r.ok){
+   if(framePartie&&framePartie.gameId==="streichholzspiel"&&framePartie.modus==="online"){
+    streichholzSpielstand(currentStreichholzGame,text.trim()||"Die Aktion ist fehlgeschlagen.");
+   }
+   return false;
+  }
+  const antwort=text?JSON.parse(text):{};
+  if(antwort.game!==undefined)currentStreichholzGame=antwort.game;
+  if(framePartie&&framePartie.gameId==="streichholzspiel"&&framePartie.modus==="online"){
+   streichholzSpielstand(currentStreichholzGame,antwort.hinweis||"");
+  }
+  return true;
+ }catch(e){
+  if(framePartie&&framePartie.gameId==="streichholzspiel"&&framePartie.modus==="online"){
+   streichholzSpielstand(currentStreichholzGame,"Verbindung verloren.");
+  }
+  return false;
+ }finally{
+  streichholzSendet=false;
+ }
+}
+
 // Streichhölzer: abwechselnd 1 bis 3 nehmen, wer das letzte nimmt, verliert.
-async function refreshStreichholz(players){
+async function refreshStreichholz(players,hinweis){
  let game=null;
  try{
   const response=await fetch("/api/streichholz?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
@@ -7142,6 +7237,10 @@ async function refreshStreichholz(players){
   return;
  }
  currentStreichholzGame=game;
+ if(framePartie&&framePartie.gameId==="streichholzspiel"&&framePartie.modus==="online"){
+  streichholzSpielstand(game,hinweis||"");
+  return;
+ }
  if(!game)return;
 
  const nameOf=color=>color==="red"?game.redName:game.blueName;
@@ -7149,11 +7248,13 @@ async function refreshStreichholz(players){
 
  if(game.status==="active"){
   tttStatus("Streichholzspiel läuft – "+standing+", "+nameOf(game.current)+" ist am Zug.", "streichholzspiel");
+  addStatusButton("Zum Spiel",()=>openGame(gamePath("streichholzspiel"),null,"online"));
   return;
  }
 
  if(game.status==="finished"){
   tttStatus("Streichholzspiel beendet – "+nameOf(game.winner)+" gewinnt, "+nameOf(game.loser)+" nahm das letzte Holz.", "streichholzspiel");
+  addStatusButton("Zum Spiel",()=>openGame(gamePath("streichholzspiel"),null,"online"));
   return;
  }
 
@@ -7162,7 +7263,7 @@ async function refreshStreichholz(players){
   if(game.blueId===sessionID){
    addStatusButton("Einladung annehmen", async()=>{
     if(await gameApiAction("streichholzspiel", "accept")){
-     openGame(gamePath("streichholzspiel"));
+     openGame(gamePath("streichholzspiel"),null,"online");
     }
    });
   }
@@ -8042,7 +8143,7 @@ async function botStarten(spiel,stufe){
   });
   if(!r.ok){tttStatus((await r.text()).trim()||"Der Bot konnte nicht Platz nehmen.");return;}
   const def=SUPPORTED_GAMES.find(g=>g.id===spiel);
-  if(def)openGame(def.path);
+  if(def)openGame(def.path,null,spiel==="streichholzspiel"?"online":undefined);
   await refresh();renderGamePicker(currentPlayersList);
  }catch(e){tttStatus("Verbindung verloren.");}
 }
@@ -9238,7 +9339,8 @@ function spielOeffnen(name,url,info){
  arschlochTaktStarten();
  baccaraTaktStarten();
  labTaktStarten();   // Labyrinth: Stand und Zugreihenfolge laufen ueber den Connector
- soloAuswahl(false);   // Handy: Liste zuklappen, auch beim Wechsel des Spiels
+  soloAuswahl(false);   // Handy: Liste zuklappen, auch beim Wechsel des Spiels
+ streichholzTaktStarten();
  // Am Handy meldet sich die zentrale Bedienung an: Knopf, Zähler und
  // der Sprung zum Spielfenster stecken in /spiele/mobil.js.
  if(!istPc()&&window.TGMobil)TGMobil.spielGeoeffnet(url);
@@ -9256,7 +9358,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Halma","Domino","Gaensespiel","Kniffel","ShipCaptainCrew","Arschloch","Baccara","Cabo","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen","Maexchen","Bingo","SameGame","Sokoban","SteineSolitaer"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Halma","Domino","Gaensespiel","Kniffel","ShipCaptainCrew","Arschloch","Baccara","Cabo","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen","Maexchen","Bingo","SameGame","Sokoban","SteineSolitaer","Streichholz"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
@@ -11144,6 +11246,7 @@ function chicagoTaktStoppen(){
 // der Spieler hat sie selbst verlassen.
 function rahmenLeeren(){
  tttTaktStoppen();
+ streichholzTaktStoppen();
  dameTaktStoppen();
  halmaTaktStoppen();
  schachTaktStoppen();

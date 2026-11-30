@@ -40,6 +40,110 @@ body{
   padding:clamp(16px,4vw,30px);
   box-shadow:0 0 25px #a52aff35,inset 0 0 25px #a52aff0c;
 }
+.app{width:min(850px,100%)}
+.game{width:100%}
+.start{
+  background:linear-gradient(145deg,#0a211b,#0a211b);
+  border:2px solid #12332a;
+  border-radius:22px;
+  padding:clamp(18px,4vw,30px);
+  box-shadow:0 0 25px #a52aff35,inset 0 0 25px #a52aff0c;
+  text-align:center;
+}
+.start-kopf{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.start-dach{color:#a9c3b6;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.start-zurueck{color:#e8cd8e;text-decoration:none;border:1px solid #d9bc7c66;border-radius:999px;padding:5px 10px;font-size:12px}
+.start-zurueck:hover,.start-zurueck:focus-visible{background:#184536;color:#fff}
+.start h1{margin:8px 0 10px;font-size:clamp(30px,7vw,48px);letter-spacing:.03em;line-height:1.05;color:#f1dca8}
+.start-bild{display:grid;grid-template-columns:repeat(7,1fr);gap:11px 9px;justify-items:center;width:min(290px,82%);margin:0 auto 16px;padding:14px 18px;border:1px solid #184536;border-radius:18px;background:#0a211b;box-shadow:inset 0 0 18px #0a211b}
+.start-holz{width:8px;height:42px;border-radius:3px;background:linear-gradient(90deg,#5b4a2c,#d9bc7c,#d9bc7c);box-shadow:0 0 8px #ffb13c77;position:relative}
+.start-holz::before{content:"";position:absolute;left:-3px;top:-8px;width:14px;height:15px;border-radius:50% 50% 40% 40%;background:radial-gradient(circle at 35% 30%,#f6edda,#e8cd8e 60%,#a8873f);box-shadow:0 0 9px #d9bc7c}
+.start-text{max-width:620px;margin:0 auto 12px;color:#efe6d2;font-size:15px;line-height:1.5}
+.start-regeln{display:grid;gap:5px;max-width:560px;margin:0 auto 12px;padding-left:20px;text-align:left;color:#efe6d2;font-size:14px;line-height:1.4}
+.start-info{margin:0 0 14px;color:#a9c3b6;font-size:13px}
+.start-info b{color:#e8cd8e}
+.start-knopf{width:min(360px,100%);min-height:52px;border:2px solid #d9bc7c;border-radius:12px;background:#e8cd8e;color:#0b241d;font-size:17px;font-weight:bold;letter-spacing:.04em;cursor:pointer;box-shadow:0 0 16px #d9bc7c55}
+.start-knopf:active{transform:scale(.98)}
+.start-fehler{min-height:18px;margin:9px 0 0;color:#ff9da3;font-size:13px}
+.spielkopf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid #184536;flex-wrap:wrap}
+.spielkopf-titel{font-size:13px;letter-spacing:.12em;color:#a9c3b6;text-transform:uppercase}
+.spielkopf-knoepfe{display:flex;align-items:center;gap:8px}
+.spielkopf button{padding:8px 12px;font-size:14px;cursor:pointer}
+.spielkopf .kreuz{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;border:1px solid #184536;color:#a9c3b6;text-decoration:none;font-size:20px;line-height:1}
+.spielkopf .kreuz:hover{background:#184536;color:#fff}
+.pause-karte{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;background:#050a08cc;backdrop-filter:blur(4px)}
+.pause-karte[hidden]{display:none}
+.pause-inhalt{width:min(390px,100%);padding:24px;border:1px solid #d9bc7c66;border-radius:18px;background:#0f2b23;box-shadow:0 12px 40px #0008;text-align:center}
+.pause-inhalt h2{margin:0 0 8px;color:#f1dca8;font-size:25px;letter-spacing:.08em}
+.pause-inhalt p{margin:0 0 18px;color:#efe6d2;line-height:1.45}
+.pause-knoepfe{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.pause-knoepfe button{min-height:44px;padding:10px 16px;border:1px solid #d9bc7c66;border-radius:9px;background:#12332a;color:#f6edda;font-weight:bold;cursor:pointer}
+.pause-knoepfe button:first-child{background:#e8cd8e;color:#0b241d;border-color:#d9bc7c}
+html[data-stil="maedchen"] .start{background:#fff6fa;border-color:#ef7aa8;box-shadow:0 10px 26px #b52a6340}
+html[data-stil="maedchen"] .start h1{color:#8f2450}
+html[data-stil="maedchen"] .start-dach,html[data-stil="maedchen"] .start-info{color:#8f2450}
+html[data-stil="maedchen"] .start-zurueck{color:#8f2450;border-color:#ef7aa8}
+html[data-stil="maedchen"] .start-zurueck:hover{background:#ffe3ef;color:#3a0f24}
+html[data-stil="maedchen"] .start-bild{background:#fff0f7;border-color:#ef7aa8;box-shadow:none}
+html[data-stil="maedchen"] .start-holz{background:linear-gradient(90deg,#e88fb4,#ffd0e4,#fff6fa);box-shadow:0 0 8px #ef7aa855}
+html[data-stil="maedchen"] .start-holz::before{background:radial-gradient(circle at 35% 30%,#fff,#ff9ec4 60%,#b52a63);box-shadow:none}
+html[data-stil="maedchen"] .start-text,html[data-stil="maedchen"] .start-regeln{color:#3a0f24}
+html[data-stil="maedchen"] .start-info b{color:#8f2450}
+html[data-stil="maedchen"] .start-knopf{background:#ef7aa8;border-color:#b0286a;color:#3a0f24;box-shadow:none}
+html[data-stil="maedchen"] .start-fehler{color:#b0286a}
+html[data-stil="maedchen"] .spielkopf{border-color:#ef7aa8}
+html[data-stil="maedchen"] .spielkopf-titel{color:#8f2450}
+html[data-stil="maedchen"] .spielkopf .kreuz{border-color:#ef7aa8;color:#8f2450}
+html[data-stil="maedchen"] .spielkopf .kreuz:hover{background:#ffe3ef;color:#3a0f24}
+html[data-stil="maedchen"] .pause-karte{background:#b52a6340}
+html[data-stil="maedchen"] .pause-inhalt{background:#fff6fa;border-color:#ef7aa8}
+html[data-stil="maedchen"] .pause-inhalt h2{color:#8f2450}
+html[data-stil="maedchen"] .pause-inhalt p{color:#3a0f24}
+html[data-stil="maedchen"] .pause-knoepfe button{background:#ffe3ef;border-color:#ef7aa8;color:#8f2450}
+html[data-stil="maedchen"] .pause-knoepfe button:first-child{background:#ef7aa8;color:#3a0f24}
+html[data-stil="buben"] .start{background:#111316;border-color:#2b3540;box-shadow:0 10px 26px #000000aa}
+html[data-stil="buben"] .start h1{color:#e6e9ec}
+html[data-stil="buben"] .start-dach,html[data-stil="buben"] .start-info{color:#adb4bc}
+html[data-stil="buben"] .start-zurueck{color:#ff8a90;border-color:#e0242f66}
+html[data-stil="buben"] .start-zurueck:hover{background:#1b1e23;color:#fff}
+html[data-stil="buben"] .start-bild{background:#0a0d10;border-color:#23262c;box-shadow:0 0 22px #e0242f22}
+html[data-stil="buben"] .start-holz{background:linear-gradient(90deg,#5d6670,#c9d1d9,#eef1f3);box-shadow:0 0 8px #c9d1d955}
+html[data-stil="buben"] .start-holz::before{background:radial-gradient(circle at 35% 30%,#ffe0e2,#ff5560 60%,#8f1019);box-shadow:none}
+html[data-stil="buben"] .start-text,html[data-stil="buben"] .start-regeln{color:#e6e9ec}
+html[data-stil="buben"] .start-info b{color:#e6e9ec}
+html[data-stil="buben"] .start-knopf{background:#e0242f;border-color:#ff5560;color:#fff6f7;box-shadow:none}
+html[data-stil="buben"] .start-fehler{color:#ff8a90}
+html[data-stil="buben"] .spielkopf{border-color:#23262c}
+html[data-stil="buben"] .spielkopf-titel{color:#adb4bc}
+html[data-stil="buben"] .spielkopf .kreuz{border-color:#23262c;color:#adb4bc}
+html[data-stil="buben"] .spielkopf .kreuz:hover{background:#1b1e23;color:#fff}
+html[data-stil="buben"] .pause-karte{background:#000000b8}
+html[data-stil="buben"] .pause-inhalt{background:#111316;border-color:#2b3540}
+html[data-stil="buben"] .pause-inhalt h2{color:#e6e9ec}
+html[data-stil="buben"] .pause-inhalt p{color:#e6e9ec}
+html[data-stil="buben"] .pause-knoepfe button{background:#1b1e23;border-color:#e0242f;color:#ff8a90}
+html[data-stil="buben"] .pause-knoepfe button:first-child{background:#e0242f;color:#fff6f7}
+@media(max-width:430px){
+  .start{padding:16px 11px;border-radius:16px}
+  .start h1{font-size:30px}
+  .start-bild{width:min(240px,84%);gap:9px 7px;padding:12px}
+  .start-holz{width:7px;height:36px}
+  .start-text{font-size:14px}
+  .start-regeln{font-size:13px}
+  .start-knopf{min-height:50px;font-size:16px}
+  .spielkopf{gap:7px}
+  .spielkopf-titel{font-size:12px}
+  .spielkopf button{padding:7px 10px;font-size:13px}
+}
+@media(max-height:520px) and (min-width:600px){
+  .start{padding:16px 22px}
+  .start h1{font-size:32px}
+  .start-bild{display:none}
+  .start-text{margin-bottom:8px;font-size:14px}
+  .start-regeln{margin-bottom:8px;font-size:13px}
+  .start-info{margin-bottom:9px}
+  .start-knopf{min-height:44px}
+}
 .players{
   display:grid;
   grid-template-columns:1fr 1fr;
@@ -327,7 +431,37 @@ html[data-stil="maedchen"] .players small{color:#8f2450}
 <link rel="stylesheet" href="../../schrift.css">
 </head>
 <body>
-<main class="game">
+<main class="app">
+
+  <section class="start" id="startbildschirm" aria-label="Startbildschirm 21 Streichhölzer">
+    <div class="start-kopf">
+      <span class="start-dach">Denkspiel · Zwei am Gerät</span>
+      <a class="start-zurueck" data-tg-zurueck href="../../spiele.html">Übersicht</a>
+    </div>
+    <h1>21 STREICHHÖLZER</h1>
+    <div class="start-bild" id="startBild" aria-hidden="true"></div>
+    <p class="start-text">Ein uraltes Nim-Spiel: Nehmt abwechselnd ein bis drei Hölzer. Wer das letzte Holz nimmt, verliert – also immer schön den anderen in die Falle schicken.</p>
+    <ul class="start-regeln">
+      <li>21 Streichhölzer liegen auf dem Tisch.</li>
+      <li>Pro Zug nehmt ihr <b>1, 2 oder 3</b> Hölzer.</li>
+      <li>Danach ist der andere dran.</li>
+      <li>Wer das <b>letzte</b> Holz nimmt, verliert.</li>
+    </ul>
+    <p class="start-info"><b>Für zwei Spieler</b> · Kupfer beginnt · ohne Zeitlimit</p>
+    <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
+    <p class="start-fehler" id="startFehler" role="alert"></p>
+  </section>
+
+  <div class="game" id="spielFeld" hidden>
+
+  <header class="spielkopf">
+    <span class="spielkopf-titel">21 Streichhölzer</span>
+    <div class="spielkopf-knoepfe">
+      <button id="btnMenue" type="button">Menü</button>
+      <button id="btnPause" type="button">Pause</button>
+      <a class="kreuz" data-tg-zurueck href="../../spiele.html" aria-label="Spiel schließen">×</a>
+    </div>
+  </header>
 
   <section class="players">
     <div class="player red active" id="redPlayer">
@@ -356,235 +490,39 @@ html[data-stil="maedchen"] .players small{color:#8f2450}
       Noch verfügbar: <strong id="remaining">21</strong>
     </div>
     <div class="legend">
-      <span><i class="dot red"></i> Von Kupfer genommen</span>
-      <span><i class="dot blue"></i> Von Gold genommen</span>
+      <span><i class="dot red"></i> <span id="legendRed">Von Kupfer genommen</span></span>
+      <span><i class="dot blue"></i> <span id="legendBlue">Von Gold genommen</span></span>
     </div>
   </section>
 
   <div class="bottom">
     <button class="reset" id="restart">↻ NEUES SPIEL</button>
   </div>
+  </div>
+
+  <div class="pause-karte" id="pauseKarte" hidden>
+    <div class="pause-inhalt" role="dialog" aria-modal="true" aria-labelledby="pauseTitel">
+      <h2 id="pauseTitel">PAUSE</h2>
+      <p>Das Spiel ist angehalten. Der Stand bleibt erhalten.</p>
+      <div class="pause-knoepfe">
+        <button id="btnWeiter" type="button">WEITERSPIELEN</button>
+        <button id="btnPauseMenue" type="button">MENÜ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pause-karte" id="endeKarte" hidden>
+    <div class="pause-inhalt" role="dialog" aria-modal="true" aria-labelledby="endeTitel">
+      <h2 id="endeTitel">SPIEL ENDE</h2>
+      <p id="endeText"></p>
+      <div class="pause-knoepfe">
+        <button id="btnNochmal" type="button">NOCHMAL</button>
+        <button id="btnEndeMenue" type="button">MENÜ</button>
+      </div>
+    </div>
+  </div>
 </main>
-
-<script src="../../netz.js"></script>
-<script>
-const TOTAL = 21;
-let remaining = TOTAL;
-let current = "red";
-let gameOver = false;
-let takenBy = Array(TOTAL).fill(null);
-
-const matches = document.getElementById("matches");
-const remainingDisplay = document.getElementById("remaining");
-const statusDisplay = document.getElementById("status");
-const questionDisplay = document.getElementById("question");
-const redPlayer = document.getElementById("redPlayer");
-const bluePlayer = document.getElementById("bluePlayer");
-const takeButtons = document.querySelectorAll(".take");
-
-function drawMatches(){
-  matches.innerHTML = "";
-
-  for(let i = 0; i < TOTAL; i++){
-    const match = document.createElement("div");
-    match.className = "match";
-
-    if(takenBy[i]){
-      match.classList.add("taken", takenBy[i]);
-    }
-
-    match.innerHTML = `
-      <div class="head"></div>
-      <div class="stick"></div>
-      <div class="cross"></div>
-      <div class="match-number">${i+1}</div>
-    `;
-
-    matches.appendChild(match);
-  }
-
-  remainingDisplay.textContent = remaining;
-}
-
-function updateDisplay(){
-  redPlayer.classList.toggle("active", current === "red" && !gameOver);
-  bluePlayer.classList.toggle("active", current === "blue" && !gameOver);
-
-  statusDisplay.className = "status " + (gameOver ? "win" : current);
-  statusDisplay.textContent = gameOver
-    ? (current === "red" ? "GOLD GEWINNT! 🎉" : "KUPFER GEWINNT! 🎉")
-    : (current === "red" ? "KUPFER IST AM ZUG" : "GOLD IST AM ZUG");
-
-  questionDisplay.textContent = gameOver
-    ? (current === "red" ? "Kupfer hat das letzte Streichholz genommen." : "Gold hat das letzte Streichholz genommen.")
-    : "Wie viele möchtest du nehmen?";
-
-  takeButtons.forEach(button => {
-    const amount = Number(button.dataset.take);
-    button.disabled = gameOver || amount > remaining;
-  });
-}
-
-function take(amount){
-  if(ONLINE){ takeOnline(amount); return; }
-  if(gameOver || amount > remaining) return;
-
-  const firstIndex = remaining - amount;
-
-  for(let i = firstIndex; i < remaining; i++){
-    takenBy[i] = current;
-  }
-
-  remaining -= amount;
-  drawMatches();
-
-  if(remaining === 0){
-    gameOver = true;
-    if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
-    updateDisplay();
-    return;
-  }
-
-  current = current === "red" ? "blue" : "red";
-  updateDisplay();
-}
-
-takeButtons.forEach(button => {
-  button.addEventListener("click", () => {
-    take(Number(button.dataset.take));
-  });
-});
-
-document.getElementById("restart").addEventListener("click", () => {
-  if(ONLINE){ resetOnline(); return; }
-  remaining = TOTAL;
-  current = "red";
-  gameOver = false;
-  takenBy = Array(TOTAL).fill(null);
-  drawMatches();
-  updateDisplay();
-});
-
-drawMatches();
-updateDisplay();
-
-// ---- Online über den Connector ----
-const params = new URLSearchParams(location.search);
-const ONLINE = params.has("room") && params.has("id");
-const ROOM = params.get("room") || "";
-const PLAYER_ID = params.get("id") || "";
-const ONLINE_API = "/api/streichholz";
-let onlineBusy = false;
-let onlineGame = null;
-
-function showOnlineState(game){
-  if(!game) return;
-  onlineGame = game;
-  // Namen aus dem Spielstand: bei einer Bot-Partie steht hier „🤖 Robi“.
-  const rotName = document.querySelector("#redPlayer small");
-  const blauName = document.querySelector("#bluePlayer small");
-  if(rotName && game.redName) rotName.textContent = game.redName;
-  if(blauName && game.blueName) blauName.textContent = game.blueName;
-
-  remaining = game.remaining;
-  takenBy = Array.isArray(game.taken) ? game.taken.slice() : Array(TOTAL).fill(null);
-  current = game.current;
-  gameOver = game.status === "finished";
-  drawMatches();
-  updateDisplay();
-
-  if(game.status === "invited"){
-    questionDisplay.textContent = "Warte auf die Antwort von " + game.blueName + " …";
-  }else if(game.note && gameOver){
-    questionDisplay.textContent = game.note;
-  }
-}
-
-async function rejoinRoom(){
-  let name = (typeof params !== "undefined" && params.get("name")) || "Spieler";
-  if (typeof G !== "undefined" && G && G.you >= 0 && G.seats && G.seats[G.you]) {
-    name = G.seats[G.you].name;
-  }
-  try{
-    await fetch("/api/presence",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({room:ROOM,id:PLAYER_ID,name,active:true})
-    });
-  }catch(e){}
-}
-
-async function onlineFetch(url, options){
-  let response = await fetch(url, options);
-  if (response.status === 403) {
-    const text = (await response.text()).trim();
-    // "Bitte zuerst dem Spielraum beitreten" heißt: das Lebenszeichen ist
-    // verloren gegangen (WLAN weg, Handy gesperrt). Einmal neu anmelden und
-    // dieselbe Anfrage wiederholen, statt in einer Sackgasse zu enden.
-    if (!/beitreten/i.test(text)) throw Error(text || "Die Aktion ist fehlgeschlagen.");
-    await rejoinRoom();
-    response = await fetch(url, options);
-  }
-  if (!response.ok) throw Error((await response.text()).trim() || "Die Aktion ist fehlgeschlagen.");
-  return response.json();
-}
-
-
-async function refreshOnline(){
-  if(onlineBusy) return;
-  try{
-    const data = await onlineFetch(ONLINE_API + "?room=" + encodeURIComponent(ROOM) + "&id=" + encodeURIComponent(PLAYER_ID));
-    showOnlineState(data.game);
-  }catch(e){}
-}
-
-async function takeOnline(amount){
-  if(onlineBusy) return;
-  onlineBusy = true;
-  try{
-    const data = await onlineFetch(ONLINE_API + "?room=" + encodeURIComponent(ROOM) + "&action=take", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({id: PLAYER_ID, amount})
-    });
-    showOnlineState(data.game);
-  }catch(e){
-    questionDisplay.textContent = e.message;
-  }finally{
-    onlineBusy = false;
-  }
-}
-
-async function resetOnline(){
-  if(onlineBusy) return;
-  onlineBusy = true;
-  try{
-    const data = await onlineFetch(ONLINE_API + "?room=" + encodeURIComponent(ROOM) + "&action=reset", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({id: PLAYER_ID})
-    });
-    showOnlineState(data.game);
-  }catch(e){
-    questionDisplay.textContent = e.message;
-  }finally{
-    onlineBusy = false;
-  }
-}
-
-if(ONLINE){
-  const bottom = document.querySelector(".bottom");
-  const back = document.createElement("button");
-  back.type = "button";
-  back.className = "reset";
-  back.id = "leaveBtn";
-  back.textContent="Spiel verlassen";
-  back.onclick = () => tgVerlassen();
-  bottom.appendChild(back);
-
-  refreshOnline();
-  setInterval(refreshOnline, 1500);
-}
-</script>
+<script src="streichholzspiel.js"></script>
 <!-- Ergebnis-Sprüche aus den zentralen Connector-Listen -->
 <script src="../../ergebnis.js"></script>
 <script src="../../zurueck.js"></script>
