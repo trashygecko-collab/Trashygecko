@@ -39,7 +39,7 @@ window.TGSpieldaten = (function () {
     /* --- Kartenspiele -------------------------------------------------- */
     ["Arschloch", "kartenspiele/arschloch/arschloch.html", "karten", "lokal"],
     ["Baccara", "kartenspiele/baccara/baccara.html", "karten", "lokal computer", "baccarat"],
-    ["Cabo", "kartenspiele/cabo/cabo.html", "karten", ""],
+    ["Cabo", "kartenspiele/cabo/cabo.html", "karten", "lokal computer"],
     ["Mau Mau", "kartenspiele/maumau/maumau.html", "karten", "lokal zwei", "maumau"],
     ["Poker", "kartenspiele/poker/poker.html", "karten", "", "texas holdem"],
     ["Sechsundsechzig", "kartenspiele/sechsundsechzig/sechsundsechzig.html", "karten", "", "66"],

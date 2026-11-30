@@ -3933,60 +3933,220 @@ async function refreshBaccara(players,hinweis){
  }
 }
 
+/* --- Cabo im Raum ---------------------------------------------------------
+   Der Connector hält Raum, Kennung und den Serverstand; Karten, Regeln,
+   Startbildschirm, Computer und Hotseat gehören dem Spiel. Der Stand kommt
+   über aktion("stand") hinein, Absichten gehen als cabo:* hinaus. Das Spiel
+   ruft selbst kein /api/ auf und liest keine Kennung aus der Adresse. */
+const CABO_TAKT = 1000;
+let caboTakt = 0, caboLaeuft = false, caboWarteschlange = [];
+const caboGehoert = new WeakSet();
+
+function caboSpiel() {
+ const treffer = apiImRahmen();
+ if (!treffer || treffer.name !== "Cabo") return null;
+ return treffer;
+}
+
+function caboOnlineGewuenscht() {
+ return !!(framePartie && framePartie.gameId === "cabo" &&
+  framePartie.modus !== "lokal" && framePartie.modus !== "bot");
+}
+
+function caboZuhören(spiel) {
+ if (!spiel || caboGehoert.has(spiel.fenster.document)) return;
+ caboGehoert.add(spiel.fenster.document);
+ const an = (ereignis, aktion, daten, text) => {
+  spiel.fenster.addEventListener("cabo:" + ereignis, ev => {
+   const d = ev && ev.detail ? ev.detail : {};
+   const sauber = {};
+   if (daten) {
+    for (const feld of daten) if (d[feld] != null) sauber[feld] = d[feld];
+   }
+   caboAktion(aktion, sauber, text);
+  });
+ };
+ an("create", "create", [], "Verbindung unterbrochen – der Tisch wurde nicht eröffnet.");
+ an("beitreten", "join", [], "Verbindung unterbrochen – der Beitritt wurde nicht gesendet.");
+ an("bereit", "ready", [], "Verbindung unterbrochen – die Bereitschaft wurde nicht gesendet.");
+ an("start", "start", [], "Verbindung unterbrochen – der Start wurde nicht gesendet.");
+ an("anschauen", "anschauen", ["pos"], "Verbindung unterbrochen – der Startblick wurde nicht gesendet.");
+ an("nehmen", "nehmen", [], "Verbindung unterbrochen – die Ablagekarte wurde nicht genommen.");
+ an("ziehen", "ziehen", [], "Verbindung unterbrochen – die Karte wurde nicht gezogen.");
+ an("legen", "legen", ["pos"], "Verbindung unterbrochen – der Tausch wurde nicht gesendet.");
+ an("abwerfen", "abwerfen", [], "Verbindung unterbrochen – das Abwerfen wurde nicht gesendet.");
+ an("peek", "peek", ["pos"], "Verbindung unterbrochen – die Kartenaktion wurde nicht gesendet.");
+ an("spy", "spy", ["ziel", "pos"], "Verbindung unterbrochen – die Kartenaktion wurde nicht gesendet.");
+ an("swap", "swap", ["ziel", "pos", "pos2"], "Verbindung unterbrochen – der Tausch wurde nicht gesendet.");
+ an("satz", "satz", ["ziele"], "Verbindung unterbrochen – der Satz wurde nicht gesendet.");
+ an("cabo", "cabo", [], "Verbindung unterbrochen – CABO wurde nicht gesendet.");
+ an("naechste", "naechste", [], "Verbindung unterbrochen – die nächste Runde wurde nicht angefragt.");
+ an("reset", "reset", [], "Verbindung unterbrochen – die neue Partie wurde nicht angefragt.");
+}
+
+function caboAktion(aktion, daten, fehlertext) {
+ if (!activeRoom || !sessionID) return;
+ if (caboWarteschlange.length >= 12) caboWarteschlange.shift();
+ caboWarteschlange.push({ aktion: aktion, daten: daten, fehlertext: fehlertext });
+ caboNaechsteAktion();
+}
+
+async function caboNaechsteAktion() {
+ if (caboLaeuft) return;
+ const eintrag = caboWarteschlange.shift();
+ if (!eintrag) return;
+ caboLaeuft = true;
+ let text = "";
+ try {
+  const r = await fetch("/api/cabo?room=" + encodeURIComponent(activeRoom) + "&action=" + encodeURIComponent(eintrag.aktion), {
+   method: "POST", headers: { "Content-Type": "application/json" },
+   body: JSON.stringify(Object.assign({ id: sessionID }, eintrag.daten || {}))
+  });
+  if (!r.ok) text = (await r.text()).trim();
+ } catch (e) {
+  text = eintrag.fehlertext || "Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
+ }
+ try { await refreshCabo(null, text); }
+ catch (e) { caboSpielstand(currentCaboGame, text); }
+ caboLaeuft = false;
+ if (caboWarteschlange.length) caboNaechsteAktion();
+}
+
+function caboSpielstand(game, hinweis) {
+ const spiel = caboSpiel();
+ if (!spiel || !activeRoom || !sessionID) return false;
+ caboZuhören(spiel);
+ if (!game) return caboWarten(hinweis);
+ const spieler = Array.isArray(game.spieler) ? game.spieler : [];
+ const ich = spieler.find(p => p.id === sessionID);
+ let zustand = null;
+ try { zustand = spiel.api.zustand ? spiel.api.zustand() : null; } catch (e) {}
+ if (!zustand || zustand.modus !== "online") {
+  try {
+   spiel.api.start({ stil: stilFuerSpiel(), online: {
+    id: sessionID, name: ich ? ich.name : playerName(), marke: game.id || ""
+   }});
+  } catch (e) {}
+ }
+ try {
+  spiel.api.aktion("stand", { spiel: game, hinweis: hinweis || "" });
+ } catch (e) { return false; }
+ return true;
+}
+
+function caboWarten(hinweis) {
+ const spiel = caboSpiel();
+ if (!spiel) return false;
+ caboZuhören(spiel);
+ try {
+  let zustand = null;
+  try { zustand = spiel.api.zustand ? spiel.api.zustand() : null; } catch (e) {}
+  if (!zustand || zustand.modus !== "online") {
+   spiel.api.start({ stil: stilFuerSpiel(), online: {
+    id: sessionID, name: playerName(), marke: ""
+   }});
+  }
+  spiel.api.aktion("stand", { spiel: null, hinweis: typeof hinweis === "string" ? hinweis : "" });
+ } catch (e) { return false; }
+ return true;
+}
+
+function caboRahmenOffen() {
+ const rahmen = document.getElementById("spielRahmen");
+ return !!rahmen && /cabo\/cabo\.html/.test(rahmen.getAttribute("src") || "");
+}
+
+function caboBrueckeAn() {
+ if (!activeRoom || !sessionID || !caboRahmenOffen() || !caboOnlineGewuenscht()) return false;
+ const spiel = caboSpiel();
+ if (!spiel) return false;
+ caboZuhören(spiel);
+ caboTaktStarten();
+ refreshCabo().catch(() => {});
+ return true;
+}
+
+function caboTaktStarten() {
+ if (caboTakt) return;
+ caboTakt = window.setInterval(() => {
+  if (document.hidden || !framePartie || framePartie.gameId !== "cabo" || caboLaeuft) return;
+  const spiel = caboSpiel();
+  if (!spiel) return;
+  caboZuhören(spiel);
+  refreshCabo().catch(() => {});
+ }, CABO_TAKT);
+}
+
+function caboTaktStoppen() {
+ if (!caboTakt) return;
+ clearInterval(caboTakt);
+ caboTakt = 0;
+}
+
 // Cabo: zwei bis vier Spieler, vier Karten vor jedem.
-async function refreshCabo(players){
- let game=null;
- try{
-  const response=await fetch("/api/cabo?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){
+async function refreshCabo(players, hinweis) {
+ let game = null;
+ try {
+  const response = await fetch("/api/cabo?room=" + encodeURIComponent(activeRoom) + "&id=" + encodeURIComponent(sessionID));
+  if (!response.ok) throw Error();
+  game = (await response.json()).game;
+ } catch (e) {
+  if (framePartie && framePartie.gameId === "cabo" && caboOnlineGewuenscht()) {
+   caboSpielstand(currentCaboGame, hinweis || "");
+  }
   return;
  }
- currentCaboGame=game;
- if(!game)return;
+ currentCaboGame = game;
+ if (framePartie && framePartie.gameId === "cabo") {
+  const onlineGewuenscht = caboOnlineGewuenscht();
+  const meiner = !!(game && Array.isArray(game.spieler) && game.spieler.some(p => p.id === sessionID));
+  if (onlineGewuenscht) {
+   if (game && (meiner || onlineGewuenscht)) caboSpielstand(game, hinweis || "");
+   else caboWarten(hinweis || "");
+  }
+  return;
+ }
+ if (!game) {
+  tttStatus("Cabo: noch keine Runde im Raum.", "cabo");
+  addStatusButton("Tisch eröffnen", async () => {
+   if (await gameApiAction("cabo", "create")) openGame(gamePath("cabo"), null, "online");
+  });
+  return;
+ }
 
- const namen=game.spieler.map(p=>p.name).join(", ");
- if(!namen)return;
- const meiner=game.spieler.some(p=>p.id===sessionID);
+ const namen = game.spieler.map(p => p.name).join(", ");
+ if (!namen) return;
+ const meiner = game.spieler.some(p => p.id === sessionID);
 
- if(game.status==="invited"){
-  tttStatus("Cabo: "+namen+" – "+game.spieler.length+" von 4 Plätzen belegt.");
-  if(meiner){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("cabo")));
-  }else{
-   addStatusButton("Mitspielen", async()=>{
-    if(await gameApiAction("cabo", "join")){
-     openGame(gamePath("cabo"));
-    }
+ if (game.status === "invited") {
+  tttStatus("Cabo: " + namen + " – " + game.spieler.length + " von 4 Plätzen belegt.");
+  if (meiner) {
+   addStatusButton("Spiel öffnen", () => openGame(gamePath("cabo"), null, "online"));
+  } else {
+   addStatusButton("Mitspielen", async () => {
+    if (await gameApiAction("cabo", "join")) openGame(gamePath("cabo"), null, "online");
    });
   }
   return;
  }
-
- if(game.status==="anschauen"){
-  tttStatus("Cabo: "+namen+" – jeder schaut sich zwei Karten an.", "cabo");
+ if (game.status === "anschauen") {
+  tttStatus("Cabo: " + namen + " – jeder schaut sich zwei Karten an.", "cabo");
   return;
  }
-
- if(game.status==="active"){
-  const dran=game.spieler[game.zug];
-  const cabo=game.caboVon>=0?"Cabo gerufen, ":"";
-  tttStatus("Cabo läuft – "+namen+". "+cabo+(dran?dran.name:"jemand")+" ist dran.", "cabo");
+ if (game.status === "active") {
+  const dran = game.spieler[game.zug];
+  const cabo = game.caboVon >= 0 ? "Cabo gerufen, " : "";
+  tttStatus("Cabo läuft – " + namen + ". " + cabo + (dran ? dran.name : "jemand") + " ist dran.", "cabo");
   return;
  }
-
- if(game.status==="wertung"){
-  tttStatus("Cabo – Runde "+game.runde+" gewertet.", "cabo");
+ if (game.status === "wertung") {
+  tttStatus("Cabo – Runde " + game.runde + " gewertet.", "cabo");
   return;
  }
-
- if(game.status==="ende"){
-  tttStatus("Cabo beendet – "+(game.sieger||"niemand")+" gewinnt.", "cabo");
-  addStatusButton("Neue Partie", async()=>{
-   if(await gameApiAction("cabo", "reset")){
-    openGame(gamePath("cabo"));
-   }
+ if (game.status === "ende") {
+  tttStatus("Cabo beendet – " + (game.sieger || "niemand") + " gewinnt.", "cabo");
+  addStatusButton("Neue Partie", async () => {
+   if (await gameApiAction("cabo", "reset")) openGame(gamePath("cabo"), null, "online");
   });
  }
 }
@@ -7498,7 +7658,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Arschloch","Baccara"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Arschloch","Baccara","Cabo"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
@@ -9091,6 +9251,7 @@ function rahmenLeeren(){
  quizshowTaktStoppen();
  arschlochTaktStoppen();
  baccaraTaktStoppen();
+ caboTaktStoppen();
  document.body.classList.remove("spiel-offen");
  if(window.TGMobil)TGMobil.spielZu();
  const rahmen=document.getElementById("spielRahmen");
@@ -9162,7 +9323,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn(); });
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });

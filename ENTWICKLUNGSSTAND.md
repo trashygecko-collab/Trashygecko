@@ -5,6 +5,45 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · Cabo auf Schnittstelle 2.0
+
+**Neu:** `spiele/kartenspiele/cabo/cabo.html` ist mit eigener `cabo.css` und
+`cabo.js` auf die Schnittstelle 2.0 umgestellt (`window.Cabo`,
+`version: "2.0.0"`). Der Startbildschirm bietet „Gegen Computer“ (1–3 Bots,
+Leicht/Mittel/Schwer) und „Am Gerät“ (2–4 Menschen), dazu die drei Stile
+`normal`, `maedchen` und `buben`. Die Regeln (vier Karten, zwei Startblicke,
+7/8 anschauen, 9/10 spähen, 11/12 tauschen, Sätze, Cabo, Kamikaze, 101
+Punkte) und die Bots liegen im Spiel; Online bleibt `/api/cabo` die
+Regelquelle. Der Rahmen ruft selbst kein `/api/` auf, bekommt den Stand über
+`aktion("stand")` und meldet Absichten als
+`cabo:create|beitreten|bereit|start|anschauen|nehmen|ziehen|legen|abwerfen|peek|spy|swap|satz|cabo|naechste|reset`.
+Die Brücke reiht schnelle Aktionen ein, statt sie zu verwerfen, und setzt den
+Online-Stand nicht bei jedem Abruf zurück.
+
+**Lokal gemessen (Chromium):** API-Vertrag, Fehlercodes (auch
+`unbekannte-aktion`), eingefrorenes API-Objekt, `whenReady`, Direktstart,
+Computer Leicht/Mittel/Schwer mit 2 und 3 Spielern, 2 und 4 Menschen am
+Gerät, Startblicke mit Sitzwechsel (Anna → Ben), Ziehen/Abwerfen, eine volle
+Runde bis zur Wertung und „Neue Partie“, Pause/Resume/Stop mit korrektem
+Knopftext, alle drei Stile (auch Stil-only) und 320/1280 px ohne
+Querscrollen. `zustand()` und `einstellungen()` liefern Kopien.
+
+**Online gemessen (zwei echte Browser-Sitzungen, lokaler Connector):**
+Raum `TG-HALLE`, Eröffnen, Beitritt, beide Bereit, Start, zwei Startblicke je
+Spieler, Ziehen und Abwerfen, Zugwechsel 0 → 1, Pause/Resume im Rahmen,
+Reload des Gasts mit Wiederherstellung von Runde, Zug und den eigenen zwei
+bekannten Karten; **0 `/api/`-Aufrufe im Spielrahmen**.
+
+**Prüfungen/Grenzen:** `node --check` für `cabo.js` und beide
+Connector-Skriptblöcke, HTML ohne doppelte IDs. Nicht getestet: realer
+Netzwerkabbruch, eine vollständige Online-Runde bis Wertung/Ende, Online mit
+3–4 Menschen und eine visuelle Abnahme per Screenshot. `cabo.go` blieb
+unverändert.
+
+---
+
+---
+
 ## 29.11.2026 · Baccara auf Schnittstelle 2.0
 
 **Neu:** `spiele/kartenspiele/baccara/baccara.html` ist mit eigener
