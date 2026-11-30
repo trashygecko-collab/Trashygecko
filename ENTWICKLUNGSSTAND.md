@@ -5,6 +5,46 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · Streichhölzer auswürfeln auf Schnittstelle 2.0
+
+**Neu:** `spiele/wuerfelspiele/streichhoelzer.html` hat mit `streichhoelzer-2.0.js` ein eigenes 2.0-Global (`window.Streichhoelzer`, `version: "2.0.0"`). Aktionen: `wurf`, `neu`, `zurueck`; Ereignisse: `streichhoelzer:bereit|pausiert|weiter|ende`. Der Rahmen liefert zusätzlich `hoelzer` und `raus` je Spieler sowie `mitte`; die übrigen Würfelspiele bleiben unverändert. Lokal spielen 2–6 Menschen; Online bleibt die alte Würfelbrücke. Die alte Seite und das Regelmodul liegen unter `sicherung/2026-11-30-streichhoelzer-vor-2.0/`.
+
+**Lokal gemessen (Chromium):** `node --check` für Rahmen und Adapter; API-Vertrag und Fehlercodes (`konfiguration-muss-objekt-sein`, `unbekanntes-feld`, `unbekannter-modus`, `spielerzahl-muss-2-bis-6-sein`, `namen-muessen-liste-sein`, `unbekannter-stil`, `daten-muessen-objekt-sein`, `unbekannte-aktion`, `spiel-laeuft-nicht`), eingefrorenes API, `whenReady`, unabhängige Kopien; eine volle Dreierpartie über 43 Würfe (43 Aktionen, `tick: 43`, Endstand 0/0/12 Hölzer, 18 in der Mitte, Summe 30, genau ein `streichhoelzer:ende` mit `grund:"gewonnen"` und Siegerin Clara); Zustand nach jedem Wurf geprüft (kein negativer Stand, `raus` genau bei 0 Hölzern, höchstens zwei ausgeschiedene Spieler); Pause blockierte den Wurf, Resume setzte fort (je ein Ereignis); `neu` setzte `tick`, Hölzer und Mitte zurück, `stop` kehrte zum Startbildschirm; sichtbarer Knopf „Partie starten“; Start mit 3 und 6 Spielern; drei Stile, Buben geprüft (`--bg #04070b`, `--flaeche #12161c`, `--gold #c8ff3d`). Start 390 × 844 844 px, Spiel mit 6 Spielern 1079 px; 320 × 568 Start 836 px, Spiel 1161 px (vertikal scrollbar, kein Querscrollen); 1280 × 800 Spiel 952 px, `scrollWidth` 1265. Keine Seitenfehler.
+
+**Prüfungen/Grenzen:** `node --check` grün; keine Seitenfehler. Nicht geprüft: Online über die 2.0-Schnittstelle (alte Würfelbrücke unverändert), Online-Wiederverbindung, ein Pause-Knopf in der Oberfläche und eine visuelle Abnahme per Screenshot.
+
+## 30.11.2026 · Rentmeister auf Schnittstelle 2.0
+
+**Neu:** `spiele/wuerfelspiele/rentmeister.html` hat mit `rentmeister-2.0.js` ein eigenes 2.0-Global (`window.Rentmeister`, `version: "2.0.0"`). Aktionen: `wurf`, `waehlen` mit `{index}`, `neu`, `zurueck`; Ereignisse: `rentmeister:bereit|pausiert|weiter|ende`. Lokal spielen 1–6 Menschen; Online bleibt die alte Würfelbrücke. Die alte Seite und das Regelmodul liegen unter `sicherung/2026-11-30-rentmeister-vor-2.0/`. Der Rahmen zeichnet nach `neu`/`stop` nicht mehr aus einer noch laufenden Würfelanimation (der Fehler trat auch bei Fenster würfeln auf).
+
+**Lokal gemessen (Chromium):** `node --check` für Rahmen und Adapter; API-Vertrag und Fehlercodes (`konfiguration-muss-objekt-sein`, `unbekanntes-feld`, `unbekannter-modus`, `spielerzahl-muss-1-bis-6-sein`, `namen-muessen-liste-sein`, `unbekannter-stil`, `daten-muessen-objekt-sein`, `unbekannte-aktion`, `spiel-laeuft-nicht`, `index-muss-ganzzahl-sein`, `index-nicht-erlaubt`), eingefrorenes API, `whenReady`; eine volle Zweierpartie über 12 Würfe (23 Aktionen, `tick: 24`, alle zwölf Summen `Zahl × Würfel` nachgerechnet, Endstand 153:165, genau ein `rentmeister:ende`); Wählen in der Wurfphase abgelehnt; Pause blockierte den Wurf, Resume setzte fort (je ein Ereignis); `neu` setzte `tick` und Summen zurück, `stop` kehrte zum Startbildschirm; sichtbarer Knopf „Partie starten“; Start mit 2 und 6 Spielern; drei Stile, Buben geprüft (`--bg #04070b`, `--flaeche #12161c`, `--gold #c8ff3d`). Start 390 × 844 844 px, Spiel 963 px; 320 × 568 Start 816 px, Spiel 1062 px (vertikal scrollbar, kein Querscrollen); 1280 × 800 Spiel 934 px, `scrollWidth` 1265. Keine Seitenfehler.
+
+**Prüfungen/Grenzen:** `node --check` grün; keine Seitenfehler. Nicht geprüft: Online über die 2.0-Schnittstelle, ein Pause-Knopf in der Oberfläche und eine visuelle Abnahme per Screenshot. Kein Commit.
+
+## 30.11.2026 · Fenster würfeln auf Schnittstelle 2.0
+
+**Neu:** `spiele/wuerfelspiele/fenster.html` hat mit `fenster-2.0.js` ein eigenes 2.0-Global (`window.Fenster`, `version: "2.0.0"`). Aktionen: `wurf`, `halten`, `neu`, `zurueck`; Ereignisse: `fenster:bereit|pausiert|weiter|ende`. Der gemeinsame Rahmen liefert zusätzlich `wuerfe` je Spieler und `wert`; die übrigen Würfelspiele bleiben unverändert. Lokal spielen 1–6 Menschen; Online bleibt die alte Würfelbrücke. Die alte Seite und das Regelmodul liegen unter `sicherung/2026-11-30-fenster-vor-2.0/`.
+
+**Lokal gemessen (Chromium):** `node --check` für Rahmen und Adapter; API-Vertrag und Fehlercodes (`spielerzahl-muss-1-bis-6-sein`, `spiel-laeuft`, `spiel-laeuft-nicht`, `daten-muessen-objekt-sein`, `unbekannte-aktion`), eingefrorenes API; eine volle Solo-Partie über 63 Würfe bis 32 Punkte (`tick: 63`, genau ein `fenster:ende`); Start mit 1, 2 und 6 Spielern; `halten` nach einem Wurf gab weiter, `halten` ohne Wurf wurde abgelehnt; Pause blockierte den Wurf, Resume setzte fort; `neu` und `stop` kehrten zurück; sichtbarer „Halten“-Knopf; drei Stile, Buben geprüft (`--bg #04070b`, `--flaeche #12161c`, `--gold #c8ff3d`). Start 390 × 844 401 px, Zweierpartie 589 px, Sechserpartie 994 px; 320 × 568 Start 835 px, Zweierpartie 817 px, Sechserpartie 1078 px, jeweils ohne Querscrollen (vertikal scrollbar); 1280 × 800 ohne Querscrollen, Tafel 622 px.
+
+**Prüfungen/Grenzen:** `node --check` grün. Nicht geprüft: eine volle Zweierpartie (nur Solo vollständig), Online über die 2.0-Schnittstelle, ein Pause-Knopf in der Oberfläche und eine visuelle Abnahme per Screenshot. Kein Commit.
+
+## 30.11.2026 · Eins bis Sechzehn auf Schnittstelle 2.0
+
+**Neu:** `spiele/wuerfelspiele/eins-bis-sechzehn.html` hat mit `eins-bis-sechzehn-2.0.js` ein eigenes 2.0-Global (`window.EinsBisSechzehn`, `version: "2.0.0"`). Aktionen: `wurf`, `bilden` mit `{zahl}`, `neu`, `zurueck`; Ereignisse: `eins-bis-sechzehn:bereit|pausiert|weiter|ende`. Der gemeinsame Rahmen liefert dafür zusätzlich `feld`, `rueck`, `gesucht` und `formeln`; die übrigen Würfelspiele bleiben unverändert. Lokal spielen 1–6 Menschen; Online bleibt die alte Würfelbrücke. Die alte Seite und das Regelmodul liegen unter `sicherung/2026-11-30-eins-bis-sechzehn-vor-2.0/`.
+
+**Lokal gemessen (Chromium):** `node --check` für Rahmen und Adapter; API-Vertrag und Fehlercodes (`spielerzahl-muss-1-bis-6-sein`, `spiel-laeuft`, `spiel-laeuft-nicht`, `daten-muessen-objekt-sein`, `unbekannte-aktion`, `zahl-muss-ganzzahl-sein`, `zahl-nicht-erlaubt`), eingefrorenes API, Kopien; eine volle Solo-Partie über 230 Aktionen bis vorwärts und rückwärts alle 16 Zahlen (`tick: 232`, genau ein `eins-bis-sechzehn:ende`); eine ungültige Zahl ließ `tick` und Auswahl unverändert; Start mit 1, 2 und 6 Spielern; sichtbarer Startknopf und Formel-Knopf (`4 − 3 = 1`) im Spielfeld; Pause blockierte den Wurf, Resume setzte fort; `neu` und `stop` kehrten zurück; drei Stile, Buben geprüft (`data-stil="buben"`, `--bg #04070b`, heller Text). Start 390 × 844 625 px, Spiel mit 6 Spielern 933 px; 320 × 568 Start 816 px, Zweierpartie 946 px, Sechserpartie 1207 px, jeweils ohne Querscrollen (vertikal scrollbar); 1280 × 800 ohne Querscrollen, Sechserpartie 854 px hoch.
+
+**Prüfungen/Grenzen:** `node --check` grün. Nicht geprüft: eine volle Zweierpartie (nur Solo vollständig), Online über die 2.0-Schnittstelle, ein Pause-Knopf in der Oberfläche und eine visuelle Abnahme per Screenshot. Kein Commit.
+
+## 30.11.2026 · Der Turm auf Schnittstelle 2.0
+
+**Neu:** `spiele/wuerfelspiele/der-turm.html` hat mit `der-turm-2.0.js` ein eigenes 2.0-Global (`window.DerTurm`, `version: "2.0.0"`) bekommen. Der gemeinsame Würfelrahmen `rahmen.js` stellt dafür einen kleinen generischen Haken bereit (Start mit Namen, Pause/Resume, Zustand, Aktionen, Startbildschirm, Ereignisse); die übrigen sieben Würfelspiele bleiben ohne eigenes 2.0-Global und unverändert bedienbar. Aktionen: `wurf`, `neu`, `zurueck`; Ereignisse: `der-turm:bereit|pausiert|weiter|ende`. Der Turm bleibt lokal für 2–6 Menschen am Gerät (Stichzahl, gemeinsamer Turm aus drei Steinen je Spieler, Treffer nehmen Steine, bei leerem Turm weitergeben, Sieg bei null Steinen und leerem Turm). Online bleibt die alte Würfelbrücke `/api/wuerfel`; sie ist nicht Teil der 2.0-Schnittstelle. Die alte Seite und der alte Rahmen liegen unter `sicherung/2026-11-30-der-turm-vor-2.0/`.
+
+**Lokal gemessen (Chromium):** `node --check` für `rahmen.js` und `der-turm-2.0.js`; API-Vertrag inklusive `whenReady`, eingefrorenem `window.DerTurm`, unabhängigen Kopien und Fehlercodes (`konfiguration-muss-objekt-sein`, `unbekanntes-feld`, `spielerzahl-muss-2-bis-6-sein`, `unbekannter-modus`, `spiel-laeuft`, `spiel-laeuft-nicht`, `daten-muessen-objekt-sein`, `unbekannte-aktion`); Start über API und sichtbaren Knopf, Startbildschirm mit 2 und 6 Plätzen; eine volle Zweierpartie mit 65 Würfen und `tick: 65` bis zum Sieg von Anna, genau ein `der-turm:ende`; Pause blockierte den Wurf, Resume setzte fort; `neu`, `stop` und „Neu aufstellen“ kehrten sauber zum Startbildschirm zurück; Pause-/Weiter-Ereignisse je einmal; alle drei Stile über `TGStil`. Start 390 × 844 (401 px) und Spiel 390 × 844 (607 px) ohne Querscrollen; 320 × 568 mit vertikalem Scrollen (Start 611 px, Spiel 834 px), `scrollWidth` jeweils gleich der Fensterbreite. Die andere Würfelseite Rentmeister lud und startete unverändert.
+
+**Prüfungen/Grenzen:** `node --check` grün; beide Ablagen byte-gleich. Nicht geprüft: Online über die 2.0-Schnittstelle (die alte Brücke bleibt), ein Pause-Knopf in der Oberfläche, eine volle Partie mit 3–6 Menschen und eine visuelle Abnahme per Screenshot. Kein Commit.
+
 ## 30.11.2026 · Lügen Mäxchen auf Schnittstelle 2.0
 
 **Neu:** `spiele/brettspiele/maexchen/maexchen.html` ist mit eigener `maexchen.css` und `maexchen.js` auf die Schnittstelle 2.0 umgestellt (`window.Maexchen`, `version: "2.0.0"`). Der Startbildschirm bietet „Gegen Computer“ (Lotte/Emil, Leicht/Mittel/Schwer) und „Am Gerät“ (2–6 Menschen mit Übergabeschirm), dazu die drei Stile `normal`, `maedchen` und `buben`. Die Regeln (3 € Startgeld, zwei Würfel, Ansage, Lüge oder Wahrheit, Aufdecken, 1 € Strafe, Ausscheiden bei 0 €, neue Runde beim Verlierer, Rangfolge Mäxchen > Pasch > Augenzahl) und die Bots liegen im Spiel; Online bleibt `/api/maexchen` die Regelquelle. Der Rahmen ruft selbst kein `/api/` auf, bekommt den Stand über `aktion("stand")` und meldet Absichten als `maexchen:create|beitreten|bereit|start|roll|ansage|aufdecken|reset`. Die alte Inline-Seite mit bloßem Connector-Hinweis liegt unter `sicherung/2026-11-30-maexchen-vor-2.0/maexchen.html`.
@@ -161,8 +201,6 @@ unverändert.
 
 ---
 
----
-
 ## 29.11.2026 · Baccara auf Schnittstelle 2.0
 
 **Neu:** `spiele/kartenspiele/baccara/baccara.html` ist mit eigener
@@ -195,41 +233,118 @@ realer Netzwerkabbruch (nur lokaler Connector), Online-Runde mit 3–6
 Menschen und eine visuelle Abnahme per Screenshot. Keine Änderung an
 `baccara.go` oder `bot_baccara.go`.
 
-## 29.11.2026 · Arschloch auf Schnittstelle 2.0
+## 29.11.2026 · Ship Captain Crew auf Schnittstelle 2.0
 
-**Neu:** `spiele/kartenspiele/arschloch/arschloch.html` ist mit eigener
-`arschloch.css` und `arschloch.js` auf die Schnittstelle 2.0 umgestellt
-(`window.Arschloch`, `version: "2.0.0"`). Der Startbildschirm bietet
-„Gegen Computer“ (zwei Bots, drei Stufen) und „Am Gerät“ (3–9 Menschen),
-dazu die drei Stile `normal`, `maedchen`, `buben`. Die Regeln, der
-Kartentausch und die Bots liegen im Spiel; Online bleibt `/api/arschloch`
-die Regelquelle. Der Rahmen ruft selbst kein `/api/` auf, bekommt den Stand
-über `aktion("stand")` und meldet Absichten als
-`arschloch:spielen|passen|next|create|beitreten|bereit|start`.
+**Neu:** `spiele/brettspiele/shipcrew/shipcrew.html` nutzt jetzt
+`shipcrew.js` mit einem eigenen `window.ShipCaptainCrew` (`2.0.0`). Die alte
+Inline-Fernbedienung und `token.js` sind entfernt; die Seite startet ohne
+Connector. Der Startbildschirm bietet Computergegner (1–5 Bots, drei Stufen)
+oder 2–6 Menschen am Gerät, 1/3/5/10 Runden und die drei Stile `normal`,
+`maedchen`, `buben`. Die Regeln (Schiff 6, Kapitän 5, Maat 4, drei Würfe,
+Ladungssumme) liegen lokal; Online bleibt `/api/shipcrew` die Regelquelle.
+Der Connector schiebt den Stand über `aktion("stand")` hinein, das Spiel
+meldet Würfe, Sicherungen, Bestätigungen und Lobby-Absichten als
+`shipcaptaincrew:*`-Ereignisse. Pause/Resume/Stop funktionieren lokal; die
+Online-Pause hält nur die lokale Anzeige an, weil der Server keinen Pausenknopf
+kennt.
 
-**Lokal gemessen (Chromium):** API-Vertrag und Fehlerfälle, eingefrorenes
-API-Objekt, `whenReady`, Direktstart, Bots auf Leicht/Mittel/Schwer,
-3 und 9 Menschen (52/104 Karten), eine vollständige Runde mit Rangliste,
-Runde 2 mit Kartentausch, Pause/Resume/Stop, drei Stile und 320/390/1280 px
-ohne horizontalen Überlauf. Genau ein `arschloch:ende`; Pause und Weiter
-feuern nur bei echter Zustandsänderung.
+**Lokal gemessen (headless Chromium):** Drei Runden mit einem Menschen und
+zwei Bots liefen bis zum Ende (18 Aktionen, `tick` 23, Endstand 1:0:2, genau ein
+`shipcaptaincrew:ende` mit `verloren`); danach war der Startbildschirm wieder
+da. Ein gezielter Lauf mit Schiff/Kapitän/Maat nach zwei Würfen und Ladung 2
+endete 2:0 mit genau einem `shipcaptaincrew:ende` und `grund:"gewonnen"`.
+Pause hielt `tick` bei 1 über 1,8 s, Resume setzte fort; drei Menschen am
+Gerät starteten und würfelten über die sichtbaren Knöpfe. API-Fehlerfälle:
+Start ohne Objekt, unbekannte Felder/Stufe/Runden/Modus, Aktionen ohne Partie
+und ungültige Datentypen wurden abgelehnt; `zustand()` liefert Kopien.
 
-**Online gemessen (drei echte Browser-Kontexte):** Eröffnen, zwei Beitritte,
-Bereit, Start, drei Kartenzüge über die Rahmen-Ereignisse; der Stand kam bei
-allen Clients an. Pause eines Clients über einen Zug eines anderen blieb
-lokal (`pausiert` blieb, `tick` stieg weiter); Reload/Reconnect zeigte die
-Kartenhand erneut. Eine volle Runde bis zur Rangliste und Runde 2 liefen mit
-drei Clients; **0 `/api/`-Aufrufe im Spielrahmen**. Der für die
-Veröffentlichung bestimmte Connector wurde zusätzlich aus dem
-HEAD-Stand nur um die Arschloch-Brücke gebaut und mit drei Clients bis
-Beitritt/Start/drei Zügen geprüft.
+**Online gemessen (zwei echte Browser-Kontexte):** Raum `TG-HALLE`, Partie
+eröffnet/beigetreten, beide Rahmen zeigten `invited` mit zwei Plätzen; Start
+über den Rahmen, beide Spieler würfelten und beendeten die Runde. Beide
+Rahmen hatten danach `finished`, je genau ein Ende-Ereignis, **0 `/api/`-Aufrufe
+im Spielrahmen**; Neustart setzte beide auf `invited`, Reload von B blieb
+online mit zwei Plätzen. Die Online-Pause blieb lokal (`tick` 0, B aktiv);
+beim ersten Lauf erzeugte das Resume-Ereignis `weiter` einen 409, weil der
+Connector es als Serveraktion sandte. Der Connector prüft jetzt den Status
+`runde` und sendet `weiter` nur aus der Rundenübersicht. Danach: keine Seiten-
+oder Konsolenfehler.
 
-**Prüfungen/Grenzen:** `node --check` für `arschloch.js` und beide
-Connector-Skriptblöcke 0 Fehler; HTML ohne doppelte IDs oder fehlende
-Referenzen. Nicht getestet: realer Netzwerkabbruch (nur lokaler Connector),
-Online-Runden mit 4–9 Menschen, die vollständige zweite Online-Runde und
-eine visuelle Abnahme per Screenshot. Keine Änderung an `arschloch.go` oder
-`bot_arschloch.go`.
+**Prüfungen:** `node --check` für `shipcrew.js` 0 Fehler, `go vet ./...` und
+`go test -run Shipcrew ./...` in beiden Connector-Fassungen PASS (Serverregeln
+unverändert). Grenze: headless Chromium, kein echtes Handy; `go test -race`
+bleibt ohne CGO/gcc nicht möglich. Kein Commit, keine Veröffentlichung.
+
+## 29.11.2026 · Kniffel-Nachprüfung: harte Regeln, Pause und Online-Ende
+
+**Server gehärtet:** `score` übernimmt keinen frei gesetzten Punktwert mehr;
+allein `0` ist als ausdrückliches Streichen erlaubt, alles andere antwortet mit
+400. Der erste Wurf ignoriert ein mitgeschicktes `kept` und würfelt immer alle
+fünf Würfel – vorher konnten fünf `true`-Werte fünf Nullwürfel einfrieren. Zwei
+Regressionstests in `kniffel_regel_test.go` decken beides ab.
+
+**Client aufgeräumt:** Die toten Felder `S.modus` und `S.dialogOffen` sind weg,
+die doppelte Bot-Planung nach einem Eintrag ebenfalls. Ein neuer Online-Stand
+setzt `onlineEnde` zurück; `kniffelWarten` löscht einen alten Rahmenstand, wenn
+der Server keine Partie mehr kennt. Nach dem Schließen des Ergebnisdialogs
+bleibt oben „Neu“ sichtbar, sodass eine neue Runde erreichbar ist.
+
+**Lokal gemessen (headless Chromium, echte 2.0-API):** Volle Partie gegen einen
+Bot bis **13/13 Feldern**, Endstand **111 : 173**, `tick` 76, genau ein
+`kniffel:ende`, Ergebnisdialog, 0 Seitenfehler. Pause während des Bot-Zugs:
+`tick` blieb **3** über 1,8 s, nach Resume lief es auf **6** und der Bot trug ein.
+
+**Online gemessen (zwei getrennte Browser-Kontexte):** Start `TG-7B15`, Anna
+und Ben aktiv; A würfelte und trug ein (12), Zug 0 → 1; B lud den Rahmen neu
+und blieb online bei `current:1`; Pause war lokal `true`, nach Weiter `false`;
+B trug 15 ein, Zug zurück auf 0. **0 `/api/`-Aufrufe** im Spielrahmen, keine
+Seitenfehler. Der Ergebnisdialog zeigt nach dem Schließen den „Neu“-Knopf.
+
+**Prüfungen:** `node --check` 0 Fehler, Connector-Inline-Skripte 2/2 gültig,
+`go vet ./...` in beiden Connector-Fassungen 0, `go test -run Kniffel ./...` in
+beiden Fassungen PASS. Kein Commit, keine Veröffentlichung. Grenze: die Tests
+liefen headless, nicht auf einem echten Handy; `go test -race` bleibt ohne
+CGO/gcc nicht möglich.
+
+## 29.11.2026 · Kniffel auf Schnittstelle 2.0
+
+**Neu:** `spiele/brettspiele/kniffel/kniffel.html` ist mit eigener
+`css/kniffel.css` und `js/kniffel.js` auf die Schnittstelle 2.0 umgestellt
+(`window.Kniffel`, `version: "2.0.0"`). Der Startbildschirm bietet 1–3 lokale
+Bots in drei Stufen, 2–6 Menschen am Gerät und Online über den Connector; die
+drei Stilansichten `normal`, `maedchen` und `buben` haben einen eigenen
+Speicher (`kniffel-stil`) und übernehmen ohne eigene Wahl den zentralen Stil.
+Der Server bleibt die Regelquelle: Die Seite ruft selbst kein `/api/` auf,
+sondern meldet Würfe, Einträge, Neustart, Beitritt, Bereitschaft und Start als
+`kniffel:*`-Ereignisse; der Connector schiebt den Stand mit `aktion("stand")`
+zurück.
+
+**Geprüft lokal (Chromium, 29.11.2026):** API eingefroren, `whenReady` grün,
+falsche Modi/Felder und Pause ohne Partie abgelehnt; 1–3 Bots und 2–6 Menschen
+gestartet; Halten, Würfeln und Eintragen ausgeführt; Pause/Resume/Stop und
+Stil-only ohne Fehler. Eine volle Partie gegen einen Bot lief bis 13/13
+Feldern (118 : 103, `tick` 61), genau ein `kniffel:ende`, Ergebnisdialog
+vorhanden. Startseite und Spieltisch passen bei 320 × 568 und 1280 × 800 ohne
+horizontalen oder vertikalen Überlauf.
+
+**Geprüft online (zwei echte Browser-Kontexte im selben Raum):** Die Brücke
+übernahm den Serverstand, Anna und Ben würfelten und trugen ein (23 bzw. 19);
+der Zug wechselte 0 → 1 → 0. Die volle 13-Runden-Partie wurde mit einem
+Browser-Client und dem zweiten Teilnehmer über die Server-API bis zum Ende
+gespielt (115 : 111, ein Ende-Ereignis, Ergebnisdialog); Neustart, Bereit und
+Start wurden anschließend über die Rahmen-Ereignisse ausgelöst. Der
+Spielrahmen machte **0 `/api/`-Aufrufe**.
+
+**Behoben:** Der Bot blieb nach dem ersten menschlichen Eintrag stehen, weil
+`eintragenIntern` den nächsten Zug nicht plante; `planBot()` läuft jetzt nach
+dem Zugwechsel. `uebernehmen` setzt bei einem neuen Serverstand auch die
+`marke`; die Connector-Zuhörer hängen jetzt am Dokument statt am Fenster,
+damit ein Rahmen-Reload die Brücke nicht verliert.
+
+**Grenzen:** `go test -race` ist weiterhin nicht möglich (CGO/gcc fehlt). Das
+Layout wurde über DOM-Maße und Scrollgrenzen geprüft, nicht per Screenshot
+beurteilt. Die Online-Vollpartie lief mit einem Browser plus API-Gegenprobe;
+die zwei Browser deckten den laufenden Zugwechsel ab. Kein Commit, keine
+Veröffentlichung.
 
 ## 28.11.2026 · Online-Prüfung Risiko, UNO, Skyjo: drei Einzelursachen
 
@@ -6592,17 +6707,44 @@ beiden Connector-Fassungen und den beiden Go-Dateien.
 **Nächstes noch offenes Spiel:** Halma (keine Schnittstelle 2.0). Mahjong
 bleibt ausdrücklich unangetastet.
 
-## 29.11.2026 – Solitär: Spider deckend, Klondike-Folgen
 
-Spider: Kartenflächen und Rückseiten liegen in allen drei Stilen auf einer
-deckenden Grundfarbe; Opacity und Filter der Karten sowie ihrer Dekorationen
-sind ausgeschlossen. Geprüft: 55 Karten je Stil, 0 transparente Flächen,
-Desktop 1280×900 und Handy 390×844.
+## Gänsespiel auf Schnittstelle 2.0 (29.11.2026)
 
-Klondike: Beim Ziehen wird die gültige Folge unter der gegriffenen Karte als
-gestapelter Geist angehoben und als Ganzes abgelegt. Geprüft mit kontrollierten
-Ständen: Einzelkarte, 2-, 3- und 4-Karten-Folge, Klick, Maus, Touch, Undo,
-verdeckte Karte darunter, ungültige Folge und ungültiges Ziel; keine
-Konsolenfehler.
+**Ursache:** Die alte Seite hatte keinen Startbildschirm, keine lokalen Bots und
+rief `/api/gaensespiel` selbst auf; Raum und Kennung kamen aus der Adresse.
 
-Sicherung: `sicherung/solitaer-2026-11-29/`.
+**Geändert:** `spiele/brettspiele/gaensespiel/gaensespiel.html` ist mit
+`css/gaensespiel.css` und `js/gaensespiel.js` neu geschrieben. Startseite mit
+zwei Spielarten (1–3 Bots oder 2–4 Menschen am Gerät), drei Designansichten und
+großem Startknopf; Spielbrett mit 63 Feldern, zwei Würfeln, Würfelanimation,
+Spielerliste, Verlauf, Pause, Regeln, Ergebnis und Neustart. Die Regeln und
+Sonderfelder (Brücke, Gänsefelder, Gasthaus, Brunnen, Labyrinth, Gefängnis,
+Tod, Rücklauf über 63) bleiben inhaltlich wie zuvor. Schnittstelle **2.0.0**
+mit `window.Gaensespiel`, `whenReady`, `start`, `einstellungen`, `zustand`,
+`startbildschirm`/`stop`, `pause`/`resume`, `aktion` und Ereignissen
+`gaensespiel:bereit|pausiert|weiter|ende`. Lokale Bots würfeln automatisch;
+das reine Würfelspiel hat bewusst keine vorgetäuschten Bot-Stufen. Die Seite
+ruft kein `/api/` auf und liest nichts aus der Adresse.
+
+Der Connector bekam `Gaensespiel` in `SPIEL_API_NAMEN`,
+`gaensespiel:refreshGaense` in `SPIEL_ABFRAGEN` und eine Brücke
+(`gaenseBrueckeAn`, Takt 1200 ms): Serverstand über `aktion("stand")` hinein,
+`gaensespiel:wuerfeln|neu|create|beitreten|bereit|start` hinaus. `connector.html`
+ist in `spiele/connector` und `spiele/connector-online` byte-gleich; die
+Go-Datei `gaensespiel.go` wurde bei der Nachprüfung am 29.11.2026 angefasst: Prüfung vor dem Wurf, additives Feld `zuege` für den Tick über die Verlaufskappung, Brücke mit einmaligem Hinweis und Abfragenummer und Standvergleich gegen zurückrollende Antworten; `bot_gaensespiel.go` blieb unverändert.
+
+**Getestet (Chromium, statischer Server und echter Go-Connector):** API-Fehler,
+Start mit 1 und 3 Bots, 2 und 4 Menschen am Gerät, Stil-only, Pause/Resume,
+volle lokale Runde gegen den Computer (Sieg Bot 1 auf Feld 63, genau ein
+`gaensespiel:ende`), „Nächste Runde“, dreimal `stop`, 0 `/api/`-Aufrufe,
+0 Seitenfehler; Startseite und Brett ohne Querscrollen bei 320 × 568 bis
+1280 × 800. Zwei echte Online-Clients: Eröffnen, Beitritt, Bereit, Start,
+zwei Züge (Brücke 6 → 12), Pause von A während B zieht (`pausiert:true` bleibt,
+Dialog nur „Weiterspielen“), Weiter, UI-Wurf, volle Runde bis Feld 63, genau
+je ein `gaensespiel:ende`, „Nächste Runde“ auf `tick:0`, 0 Fehler.
+
+**Nachprüfung (29.11.2026):** Vier echte Browser-Kontexte im selben Raum: Eröffnen, drei Beitritte, vier Bereit, Start; vier Figuren je Rahmen. B pausierte während A zog und blieb pausiert; auf seinem Zug verweigerte das Spiel den Wurf (`spiel-laeuft-nicht`), nach „Weiterspielen“ lief es weiter. Die volle Partie (langer Lauf 38 Würfe) endete auf Feld 63 mit genau einem `gaensespiel:ende` je Client; `tick` stand auf 38, obwohl der Verlauf bei 10 gekappt ist. „Nächste Runde“ setzte alle auf `runde:2`, `tick:0`, Feld 0. 0 `/api/`-Aufrufe im Spielrahmen, 0 Seitenfehler (eine erwartete 409-Konsole des absichtlich abgelehnten Beitritts ausgenommen).
+
+**Nicht geprüft:** vollständige Online-Partie mit 3–4 Spielern, echtes
+Touch-Gerät, Wiederverbindung nach Netzabbruch und eine lange
+Mehrrundenfolge online; die lokale Volldauer nur mit zwei Bots.

@@ -228,6 +228,21 @@
   var ERGEBNIS_DAUER = 2000;
   // Sieg-/Trostspruch aus den zentralen Connector-Listen nur einmal je Partie.
   var endeGemeldet = false;
+  // Zustand der 2.0-Schnittstelle (gilt für die Spiele, die sie einbinden).
+  var pausiert = false;
+  var startOffen = true;
+  var endeAusgeloest = false;
+  var seiteBereit = false;
+  var seiteLoeser = null;
+  var seiteVersprechen = new Promise(function (aufloesen) { seiteLoeser = aufloesen; });
+
+  function ereignis(name, detail) {
+    if (!spiel) return;
+    try {
+      window.dispatchEvent(new CustomEvent(spiel.id + ":" + name, { detail: detail || {} }));
+    } catch (e) { /* ein älterer Browser ohne CustomEvent stoppt das Spiel nicht */ }
+  }
+  function kopie(wert) { return JSON.parse(JSON.stringify(wert)); }
 
   function neuerZustand(namen, varianten, saat) {
     var zustand = {
@@ -236,6 +251,7 @@
       wuerfel: [],
       ende: null,
       log: [],
+      tick: 0,
       varianten: varianten || {},
       rng: rngAus(saat)
     };
@@ -261,24 +277,39 @@
     return werte;
   }
 
-  function startePartie() {
-    var namen = namenAusFeld();
+  function setzeNamen(namen) {
+    if (!el.namen) return;
+    while (el.namen.firstChild) el.namen.removeChild(el.namen.firstChild);
+    namen.forEach(function (name, i) {
+      el.namen.appendChild(namensZeile(i, name));
+    });
+  }
+
+  function starteMit(namen, varianten) {
     try { localStorage.setItem("tg-wuerfel-namen", JSON.stringify(namen)); } catch (e) { /* egal */ }
     ergebnisText = null;
     endeGemeldet = false;
+    endeAusgeloest = false;
+    pausiert = false;
     gesperrt = false;
+    startOffen = false;
     if (ergebnisTimer) { clearTimeout(ergebnisTimer); ergebnisTimer = null; }
     var altBand = document.getElementById("tg-ergebnis");
     if (altBand) altBand.hidden = true;
-    z = neuerZustand(namen, variantenAusFeld(), (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0);
+    z = neuerZustand(namen, varianten || {}, (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0);
     spiel.start(z);
     el.einrichten.hidden = true;
     el.tafel.hidden = false;
     zeichne();
   }
 
+  function startePartie() {
+    starteMit(namenAusFeld(), variantenAusFeld());
+  }
+
   /* --- Zeichnen -------------------------------------------------------- */
   function zeichne() {
+    if (!z) return;   // eine laufende Würfelanimation darf nach Startbildschirm/Neu nicht zeichnen
     var s = spiel.sicht(z) || {};
 
     /* Spielerleiste */
@@ -463,6 +494,19 @@
 
     /* Ergebnis des letzten Zuges, wenn es eines zu erklären gibt. */
     zeigeErgebnis(s);
+
+    /* Genau ein Ende je Partie – auch ohne Connector. */
+    if (z && z.ende && !endeAusgeloest) {
+      endeAusgeloest = true;
+      ereignis("ende", {
+        grund: "gewonnen",
+        punkte: 0,
+        level: 1,
+        levelAnzahl: 1,
+        tick: z.tick || 0,
+        sieger: z.ende.sieger.map(function (i) { return z.spieler[i] ? z.spieler[i].name : ""; })
+      });
+    }
   }
 
   /* --- Ergebnisanzeige -------------------------------------------------
@@ -518,19 +562,21 @@
   function druecken(art, daten) {
     /* Während der Ergebnisanzeige ruht die Bedienung – sonst würde der
        Nächste den Grund des Wechsels überspringen. */
-    if (gesperrt) return;
+    if (gesperrt || pausiert) return false;
     /* Online zählt allein der Server: online.js schickt den Zug dorthin und
        zeichnet danach den Stand, den er zurückgibt. */
-    if (TGW.online) { TGW.online.aktion(art, daten); return; }
-    if (art === "neu") { startePartie(); return; }
-    if (!z || z.ende) return;
+    if (TGW.online) { TGW.online.aktion(art, daten); return true; }
+    if (art === "neu") { startePartie(); return true; }
+    if (!z || z.ende) return false;
     var ergebnis = spiel.aktion(z, art, daten);
-    if (ergebnis === false) return;
+    if (ergebnis === false) return false;
+    z.tick = (z.tick || 0) + 1;
     if (art === "wurf" && !ruhig) {
       animiere();          // kurz rollen lassen, dann den echten Stand zeigen
-      return;
+      return true;
     }
     zeichne();
+    return true;
   }
 
   function animiere() {
@@ -814,8 +860,11 @@
       neu.className = "knopf";
       neu.textContent = "Neu aufstellen";
       neu.addEventListener("click", function () {
-        el.tafel.hidden = true;
-        el.einrichten.hidden = false;
+        if (TGW.schnittstelle) TGW.schnittstelle.startbildschirm();
+        else {
+          el.tafel.hidden = true;
+          el.einrichten.hidden = false;
+        }
       });
       fuss.appendChild(neu);
       rahmen.appendChild(fuss);
@@ -874,6 +923,11 @@
     }
     document.title = spiel.titel + " – TrashyGecko";
     baueSeite();
+    seiteBereit = true;
+    if (seiteLoeser) {
+      seiteLoeser({ ok: true });
+      seiteLoeser = null;
+    }
   }
 
   /* --- Für die Online-Runde (online.js) --------------------------------
@@ -887,6 +941,118 @@
     if (el.einrichten) el.einrichten.hidden = true;
     if (el.tafel) el.tafel.hidden = false;
     zeichne();
+  };
+
+  /* --- Haken für die 2.0-Schnittstelle der einzelnen Spiele ------------ */
+  TGW.schnittstelle = {
+    istBereit: function () { return seiteBereit; },
+    whenReady: function () {
+      return seiteBereit ? Promise.resolve({ ok: true }) : seiteVersprechen;
+    },
+    start: function (namen) {
+      if (!seiteBereit || !spiel || !el.einrichten) return false;
+      if (z && !z.ende && !startOffen) return false;
+      setzeNamen(namen);
+      starteMit(namen, variantenAusFeld());
+      return true;
+    },
+    pause: function () {
+      if (!z || z.ende || pausiert || startOffen) return false;
+      pausiert = true;
+      ereignis("pausiert", { tick: z.tick || 0 });
+      zeichne();
+      return true;
+    },
+    resume: function () {
+      if (!z || z.ende || !pausiert || startOffen) return false;
+      pausiert = false;
+      ereignis("weiter", { tick: z.tick || 0 });
+      zeichne();
+      return true;
+    },
+    startbildschirm: function () {
+      if (!seiteBereit) return false;
+      clearTimeout(ergebnisTimer);
+      ergebnisTimer = null;
+      var altBand = document.getElementById("tg-ergebnis");
+      if (altBand) altBand.hidden = true;
+      z = null;
+      pausiert = false;
+      startOffen = true;
+      endeAusgeloest = false;
+      endeGemeldet = false;
+      ergebnisText = null;
+      if (el.tafel) el.tafel.hidden = true;
+      if (el.einrichten) el.einrichten.hidden = false;
+      if (el.sieg) el.sieg.innerHTML = "";
+      return true;
+    },
+    zustand: function () {
+      var basis = {
+        laeuft: !!(z && !startOffen && !z.ende),
+        pausiert: pausiert,
+        tick: z ? (z.tick || 0) : 0,
+        richtung: { x: 0, y: 0 },
+        level: 1,
+        punkte: 0,
+        extras: [],
+        startbildschirm: startOffen
+      };
+      if (z) {
+        basis.dran = z.dran;
+        basis.spieler = z.spieler.map(function (p) {
+          var eintrag = { name: p.name, punkte: p.punkte, steine: p.steine, stich: p.stich };
+          if (p.feld) eintrag.feld = p.feld.slice();
+          if (typeof p.rueck === "boolean") eintrag.rueck = p.rueck;
+          if (typeof p.wuerfe === "number") eintrag.wuerfe = p.wuerfe;
+          if (typeof p.hoelzer === "number") eintrag.hoelzer = p.hoelzer;
+          if (typeof p.raus === "boolean") eintrag.raus = p.raus;
+          return eintrag;
+        });
+        basis.wuerfel = (z.wuerfel || []).slice();
+        basis.ende = z.ende ? kopie(z.ende) : null;
+        basis.log = (z.log || []).slice();
+        basis.phase = z.phase || "";
+        if (typeof z.mitte === "number") basis.mitte = z.mitte;
+        basis.turm = z.turm;
+        basis.formeln = z.formeln ? kopie(z.formeln) : [];
+        if (typeof spiel.ziel === "function" && z.spieler[z.dran]) {
+          basis.gesucht = spiel.ziel(z.spieler[z.dran]);
+        }
+        if (typeof spiel.wert === "function" && z.wuerfel && z.wuerfel.length) {
+          basis.wert = spiel.wert(z.wuerfel);
+        }
+      }
+      return kopie(basis);
+    },
+    einstellungen: function () {
+      var min = spiel && spiel.spieler ? (spiel.spieler.min || 2) : 2;
+      var max = spiel && spiel.spieler ? (spiel.spieler.max || 6) : 6;
+      var zahl = min;
+      if (el.namen) zahl = el.namen.querySelectorAll(".namenszeile").length || min;
+      var zahlen = [];
+      for (var i = min; i <= max; i++) zahlen.push(i);
+      return {
+        modi: ["lokal"],
+        spielerzahlen: zahlen,
+        spielerzahl: zahl,
+        stil: window.TGStil ? TGStil.hole() : "klassisch",
+        stile: ["klassisch", "maedchen", "buben"],
+        stilWahl: false
+      };
+    },
+    aktion: function (art, daten) {
+      if (art === "zurueck") return TGW.schnittstelle.startbildschirm();
+      if (art === "neu") {
+        if (!z || startOffen) return false;
+        var namen = z.spieler.map(function (p) { return p.name; });
+        setzeNamen(namen);
+        starteMit(namen, z.varianten || {});
+        return true;
+      }
+      if (!z || z.ende || pausiert || startOffen) return false;
+      return druecken(art, daten) !== false;
+    }
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", los);
