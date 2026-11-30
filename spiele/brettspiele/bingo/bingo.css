@@ -1,0 +1,91 @@
+/* Bingo – Startbildschirm und Bedienrahmen für Schnittstelle 2.0 */
+
+[hidden]{display:none!important}
+
+.vollbildKnopf{
+  font:inherit;font-size:13px;padding:7px 10px;border-radius:8px;cursor:pointer;
+  background:#14382d;color:var(--ink);border:1px solid var(--line);
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.vollbildKnopf:hover{background:#1b4a3a}
+.vollbildKnopf[aria-pressed="true"]{background:var(--gold);color:#0a211b;border-color:var(--gold)}
+.vb-symbol{font-size:15px;line-height:1}
+
+body.zeigt-start .mitte{display:none}
+body.zeigt-start .app{height:100%}
+
+.start{
+  flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
+  padding:clamp(8px,2vh,22px) 0}
+.startKarte{
+  width:min(760px,100%);max-height:100%;overflow:auto;
+  background:linear-gradient(165deg,#123328,#0a211b);
+  border:1px solid var(--line);border-radius:18px;
+  padding:clamp(14px,2.6vh,26px) clamp(14px,3vw,28px);
+  box-shadow:0 18px 44px #00000055;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,14px)}
+.startKarte .marke{display:block;margin:0;color:var(--muted);font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+.startKarte h1{margin:0;color:var(--gold);font-size:clamp(30px,7vh,54px);line-height:1;letter-spacing:.12em}
+.startKarte .startText{margin:0;color:var(--ink);font-size:clamp(13px,1.8vh,16px);line-height:1.55;max-width:62ch}
+.startBlock h2{margin:0 0 6px;color:var(--muted);font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:normal}
+.startBlock .wahl{display:flex;flex-wrap:wrap;gap:7px}
+.startBlock .wahl button{
+  font:inherit;font-size:13px;padding:8px 13px;border-radius:8px;cursor:pointer;
+  background:#14382d;color:var(--ink);border:1px solid var(--line)}
+.startBlock .wahl button[aria-pressed="true"]{background:var(--gold);color:#0a211b;border-color:var(--gold);font-weight:bold}
+.startBlock .hinweis{margin:7px 0 0;color:var(--muted);font-size:12px;line-height:1.45}
+.startKarte .startKnopf{
+  font:inherit;font-size:clamp(15px,2.2vh,18px);font-weight:bold;letter-spacing:.04em;
+  padding:13px 22px;border-radius:10px;cursor:pointer;
+  background:linear-gradient(100deg,#f1dca8,var(--gold));color:#0a211b;border:1px solid #d9bc7c;
+  box-shadow:0 4px 0 #00000055}
+.startKarte .startKnopf:active{transform:translateY(2px);box-shadow:0 2px 0 #00000055}
+.startKarte .startFehler{min-height:16px;margin:0;color:#ffb4aa;font-size:12px}
+.startKarte details{border-top:1px solid var(--line);padding-top:9px;color:var(--muted);font-size:12px}
+.startKarte summary{cursor:pointer;color:var(--gold);letter-spacing:.04em}
+.startKarte details ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;line-height:1.45}
+.startKarte details b{color:var(--ink)}
+
+.pauseSchleier{
+  position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+  background:#02080799;backdrop-filter:blur(4px);padding:16px}
+.pauseKarte{
+  width:min(360px,100%);padding:22px;border-radius:14px;text-align:center;
+  background:linear-gradient(165deg,#123328,#0a211b);border:1px solid var(--gold);
+  box-shadow:0 18px 44px #00000088}
+.pauseKarte h2{margin:0 0 6px;color:var(--gold);font-size:22px;letter-spacing:.12em}
+.pauseKarte p{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.5}
+.pauseKarte .leiste{justify-content:center}
+
+html[data-stil="maedchen"] .startKarte{background:linear-gradient(165deg,#fff6fa,#ffeaf3);border-color:#ef7aa8;box-shadow:0 18px 44px #b52a6333}
+html[data-stil="maedchen"] .startKarte h1,html[data-stil="maedchen"] .startKarte summary{color:#8f2450}
+html[data-stil="maedchen"] .startKarte .startText,html[data-stil="maedchen"] .startKarte details b{color:#3a0f24}
+html[data-stil="maedchen"] .startKarte .marke,html[data-stil="maedchen"] .startBlock h2,html[data-stil="maedchen"] .startBlock .hinweis,html[data-stil="maedchen"] .startKarte details{color:#8f2450}
+html[data-stil="maedchen"] .startBlock .wahl button,html[data-stil="maedchen"] .vollbildKnopf{background:#fff6fa;border-color:#ef7aa8;color:#5b2340}
+html[data-stil="maedchen"] .startBlock .wahl button[aria-pressed="true"]{background:#eb7bc0;border-color:#ef7aa8;color:#3a0f24}
+html[data-stil="maedchen"] .pauseKarte{background:linear-gradient(165deg,#fff6fa,#ffeaf3);border-color:#ef7aa8}
+html[data-stil="maedchen"] .pauseKarte h2{color:#8f2450}
+html[data-stil="maedchen"] .pauseKarte p{color:#5b2340}
+
+html[data-stil="buben"] .startKarte{background:linear-gradient(165deg,#141a21,#0a0d10);border-color:#2b3540;box-shadow:0 18px 44px #000000aa}
+html[data-stil="buben"] .startKarte h1,html[data-stil="buben"] .startKarte summary{color:#c8ff3d}
+html[data-stil="buben"] .startKarte .startText,html[data-stil="buben"] .startKarte details b{color:#e6e9ec}
+html[data-stil="buben"] .startKarte .marke,html[data-stil="buben"] .startBlock h2,html[data-stil="buben"] .startBlock .hinweis,html[data-stil="buben"] .startKarte details{color:#adb4bc}
+html[data-stil="buben"] .startBlock .wahl button,html[data-stil="buben"] .vollbildKnopf{background:#12161a;border-color:#2b3540;color:#e6e9ec}
+html[data-stil="buben"] .startBlock .wahl button[aria-pressed="true"]{background:#c8ff3d;border-color:#6dff4a;color:#0b241d}
+html[data-stil="buben"] .pauseKarte{background:linear-gradient(165deg,#141a21,#0a0d10);border-color:#2b3540}
+html[data-stil="buben"] .pauseKarte h2{color:#c8ff3d}
+html[data-stil="buben"] .pauseKarte p{color:#adb4bc}
+
+@media (max-width:760px){
+  .start{align-items:stretch;padding:0}
+  .startKarte{border-radius:12px}
+  body.zeigt-start .app{gap:6px}
+}
+@media (max-height:620px){
+  .startKarte{gap:6px;padding:9px 14px}
+  .startKarte h1{font-size:28px}
+  .startKarte .startText{font-size:12px;line-height:1.35}
+  .startBlock h2{margin-bottom:3px}
+  .startBlock .wahl button{padding:6px 10px;font-size:12px}
+  .startKarte .startKnopf{padding:9px 18px}
+  .startKarte details{font-size:11px}
+}

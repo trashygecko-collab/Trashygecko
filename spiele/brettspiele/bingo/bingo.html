@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-stil="normal">
 <head>
-<script src="../../token.js"></script>
 <script src="../../stil.js"></script>
-<script src="../../brettspiele/wuerfel-common.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Bingo</title>
 <link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="bingo.css">
+<script src="../../spiel-start.js" defer></script>
+<script src="bingo.js" defer></script>
 <style>
 :root{
   --bg:#081d18; --panel:#0f2b23; --panel2:#0b241d; --line:#1d4a3a; --gold:#e8cd8e;
@@ -216,15 +217,15 @@ html[data-stil="klassisch"] #kugelBuchstabe{color:#d9ffe6}
 html[data-stil="maedchen"] #kugelBuchstabe{color:#5b0f2e}
 </style>
 </head>
-<body>
-<main class="app">
-  <header class="kopf">
+<body class="zeigt-start">
+<main class="app" id="app">
+
+  <header class="kopf" id="kopf">
     <div class="marke"><small>75 Kugeln · 5×5</small></div>
     <div class="kopfRechts">
       <span class="lage" id="lage">Bereit</span>
-      <div class="leiste" id="startLeiste">
-        <button class="aktion haupt" id="btnStart">Runde starten</button>
-      </div>
+      <button type="button" class="vollbildKnopf" id="btnVollbild" aria-pressed="false"><span class="vb-symbol" aria-hidden="true">⛶</span> <span class="vb-text">Vollbild</span></button>
+      <button type="button" class="aktion" id="btnPause" hidden>Pause</button>
       <div class="leiste versteckt" id="onlineLeiste">
         <button class="aktion haupt" id="btnErstellen">Runde eröffnen</button>
         <button class="aktion" id="btnBereit">Bereit</button>
@@ -233,7 +234,41 @@ html[data-stil="maedchen"] #kugelBuchstabe{color:#5b0f2e}
     </div>
   </header>
 
-  <section class="mitte">
+  <section class="start" id="start" aria-labelledby="startTitel">
+    <div class="startKarte">
+      <p class="marke">Brettspiel · 75 Kugeln · 5×5</p>
+      <h1 id="startTitel">Bingo</h1>
+      <p class="startText">Zieh die Zahlen aus dem Beutel und markiere sie auf deiner Karte. Wer zuerst eine volle Reihe, Spalte oder Diagonale hat und Bingo ruft, gewinnt. Online spielst du über den Connector.</p>
+      <div class="startBlock">
+        <h2>Spielart</h2>
+        <div class="wahl" id="modusWahl" role="group" aria-label="Spielart">
+          <button type="button" data-modus="solo" aria-pressed="true">Solo</button>
+        </div>
+        <p class="hinweis" id="startHinweis">Eine Karte, ein Beutel mit 75 Zahlen. Die Zahlen werden ohne Wiederholung gezogen.</p>
+      </div>
+      <div class="startBlock" id="stilFeld">
+        <h2>Ansicht</h2>
+        <div class="wahl" id="stilWahl" role="group" aria-label="Ansicht">
+          <button type="button" data-stilwahl="normal" aria-pressed="true">Normal</button>
+          <button type="button" data-stilwahl="maedchen" aria-pressed="false">Mädchen</button>
+          <button type="button" data-stilwahl="buben" aria-pressed="false">Buben</button>
+        </div>
+      </div>
+      <button type="button" class="startKnopf" id="btnStart">Runde starten</button>
+      <p class="startFehler" id="startFehler" role="alert"></p>
+      <details>
+        <summary>Spielregeln</summary>
+        <ul>
+          <li>Jede Karte hat 24 Zahlen und ein freies Mittelfeld.</li>
+          <li>Reihum zieht ein Spieler eine Zahl; alle markieren sie auf ihrer Karte.</li>
+          <li>Eine volle Reihe, Spalte oder Diagonale genügt. Dann <b>Bingo!</b> rufen.</li>
+          <li>Ein falsches Bingo beendet die Runde. Sind alle 75 Zahlen gezogen, ist die Runde vorbei.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <section class="mitte" id="spielflaeche">
     <div class="karte-flaeche">
       <div class="ziehen">
         <div class="kugel leer" id="kugel">
@@ -278,449 +313,18 @@ html[data-stil="maedchen"] #kugelBuchstabe{color:#5b0f2e}
       </div>
     </aside>
   </section>
+  <div class="pauseSchleier" id="pauseSchleier" hidden role="dialog" aria-modal="true" aria-labelledby="pauseTitel">
+    <div class="pauseKarte">
+      <h2 id="pauseTitel">Pause</h2>
+      <p>Die Runde steht. Deine Karte und alle Marken bleiben, wie sie sind.</p>
+      <div class="leiste">
+        <button type="button" class="aktion haupt" id="btnWeiter">Weiterspielen</button>
+        <button type="button" class="aktion" id="btnPauseStop">Zum Start</button>
+      </div>
+    </div>
+  </div>
 </main>
 
-<script>
-(() => {
-"use strict";
-/* Online oder lokal: gleiche Oberfläche, zwei Antriebe. Die lokale Runde
-   führt dieselben Regeln wie der Server nach, damit sich nichts anders
-   anfühlt – gezogen wird ohne Wiederholung, ein Bingo prüft die Marken. */
-const P = new URLSearchParams(location.search);
-const ROOM = (P.get("room") || "").trim().toUpperCase();
-const ONLINE = /^TG-[A-F0-9]{4}$/.test(ROOM);
-const MYID = (P.get("id") || "").trim();
-const MYNAME = (P.get("name") || "").trim() || "Spieler";
-
-const BUCHSTABEN = ["B", "I", "N", "G", "O"];
-const SPALTEN = 15, FELDER = 25, FREI = 12, MAXZAHL = 75;
-
-const $ = (id) => document.getElementById(id);
-const elKarte = $("karte"), elZahlen = $("zahlen"), elSpieler = $("spieler"),
-      elLog = $("log"), elNotiz = $("notiz"), elLage = $("lage"), elZug = $("zugText"),
-      elRunde = $("rundenTitel"), elEnde = $("ende"), elKugel = $("kugel"),
-      elKugelB = $("kugelBuchstabe"), elKugelZahl = $("kugelZahl"),
-      elBalken = $("balken"), elBeutel = $("beutel"), elJubel = $("jubel");
-
-const zahlText = (zahl) => zahl < 1 || zahl > MAXZAHL ? String(zahl)
-  : BUCHSTABEN[Math.floor((zahl - 1) / SPALTEN)] + zahl;
-const zahlBuchstabe = (zahl) => zahl < 1 || zahl > MAXZAHL ? "?" : BUCHSTABEN[Math.floor((zahl - 1) / SPALTEN)];
-
-let autoMarkieren = false;
-let frischeZahl = 0;        // zuletzt gezogene Zahl (für die Hervorhebung)
-let frischeMarke = null;    // Feld, das gerade automatisch markiert wurde
-
-/* ---------------------------- lokal ------------------------------- */
-function karteBauen() {
-  const karte = new Array(FELDER);
-  for (let spalte = 0; spalte < 5; spalte++) {
-    const zahlen = [];
-    for (let i = 0; i < SPALTEN; i++) zahlen.push(spalte * SPALTEN + i + 1);
-    for (let i = zahlen.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [zahlen[i], zahlen[j]] = [zahlen[j], zahlen[i]];
-    }
-    for (let zeile = 0; zeile < 5; zeile++) karte[zeile * 5 + spalte] = zahlen[zeile];
-  }
-  karte[FREI] = 0;
-  return karte;
-}
-function linienZaehlen(marken) {
-  let linien = 0;
-  for (let zeile = 0; zeile < 5; zeile++) {
-    let voll = true;
-    for (let spalte = 0; spalte < 5; spalte++) if (!marken[zeile * 5 + spalte]) voll = false;
-    if (voll) linien++;
-  }
-  for (let spalte = 0; spalte < 5; spalte++) {
-    let voll = true;
-    for (let zeile = 0; zeile < 5; zeile++) if (!marken[zeile * 5 + spalte]) voll = false;
-    if (voll) linien++;
-  }
-  let abwaerts = true, aufwaerts = true;
-  for (let i = 0; i < 5; i++) {
-    if (!marken[i * 5 + i]) abwaerts = false;
-    if (!marken[i * 5 + (4 - i)]) aufwaerts = false;
-  }
-  if (abwaerts) linien++;
-  if (aufwaerts) linien++;
-  return linien;
-}
-
-let lokal = null;
-
-function lokalNeueRunde(weiter) {
-  const marken = new Array(FELDER).fill(false);
-  marken[FREI] = true;
-  lokal = lokal && weiter ? lokal : { id: MYID || "ich", name: MYNAME, runde: 0 };
-  lokal.runde++;
-  lokal.karte = karteBauen();
-  lokal.marken = marken;
-  lokal.gezogen = [];
-  lokal.letzte = [];
-  lokal.fehlgriff = 0;
-  lokal.verpasst = false;
-  lokal.gewonnen = false;
-  lokal.status = "spiel";
-  lokal.note = "Neue Karte – zieh die erste Zahl.";
-  lokal.sieger = "";
-  frischeZahl = 0;
-  frischeMarke = null;
-  lokalAuffrischen();
-}
-function lokalAuffrischen() {
-  if (!lokal) return;
-  lokal.anzahl = lokal.marken.filter(Boolean).length;
-  lokal.linien = linienZaehlen(lokal.marken);
-  lokal.rest = MAXZAHL - lokal.gezogen.length;
-}
-function lokalMarkeSetzen(feld) {
-  lokal.marken[feld] = true;
-  frischeMarke = feld;
-}
-function lokalZiehen() {
-  if (!lokal || lokal.status !== "spiel") return;
-  const offen = [];
-  for (let zahl = 1; zahl <= MAXZAHL; zahl++) if (!lokal.gezogen.includes(zahl)) offen.push(zahl);
-  if (!offen.length) {
-    lokal.status = "ende";
-    lokal.note = "Alle 75 Zahlen sind gezogen – kein Bingo.";
-    return;
-  }
-  const zahl = offen[Math.floor(Math.random() * offen.length)];
-  lokal.gezogen.push(zahl);
-  frischeZahl = zahl;
-  lokal.letzte.push(zahlText(zahl));
-  if (lokal.letzte.length > 8) lokal.letzte = lokal.letzte.slice(-8);
-
-  // Auto-Markieren: die gezogene Zahl wird gleich auf der Karte abgehakt.
-  const feld = lokal.karte.indexOf(zahl);
-  if (autoMarkieren && feld >= 0 && feld !== FREI && !lokal.marken[feld]) {
-    lokalMarkeSetzen(feld);
-    lokal.note = zahlText(zahl) + " gezogen und markiert.";
-  } else {
-    lokal.note = "Gezogen: " + zahlText(zahl) + ".";
-  }
-  lokalAuffrischen();
-}
-
-function lokalMarkieren(zahl) {
-  if (!lokal || lokal.status !== "spiel" || lokal.verpasst) return;
-  const feld = lokal.karte.indexOf(zahl);
-  if (feld < 0 || feld === FREI) return;
-  lokal.marken[feld] = !lokal.marken[feld];
-  frischeMarke = null;
-  lokalAuffrischen();
-  zeichne();
-}
-function lokalBingo() {
-  if (!lokal || lokal.status !== "spiel" || lokal.verpasst) return;
-  if (lokal.linien === 0) {
-    lokal.verpasst = true;
-    lokal.fehlgriff++;
-    lokal.note = "Bingo – daneben: noch keine volle Reihe.";
-    lokal.status = "ende";
-    return;
-  }
-  const offen = lokal.karte.find((zahl, feld) => lokal.marken[feld] && feld !== FREI && !lokal.gezogen.includes(zahl));
-  if (offen !== undefined) {
-    lokal.verpasst = true;
-    lokal.fehlgriff++;
-    lokal.note = "Bingo – daneben: " + zahlText(offen) + " wurde noch nicht gezogen.";
-    lokal.status = "ende";
-    return;
-  }
-  lokal.status = "ende";
-  lokal.gewonnen = true;  if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
-  lokal.sieger = lokal.id;
-  lokal.note = "Bingo! Alle Marken waren gezogen – gewonnen.";
-}
-
-/* ---------------------------- gemeinsam --------------------------- */
-let onlineGame = null, onlineBusy = false;
-
-async function api(aktion, koerper) {
-  const url = "/api/bingo?room=" + encodeURIComponent(ROOM) +
-    (aktion ? "&action=" + encodeURIComponent(aktion) : "&id=" + encodeURIComponent(MYID));
-  const r = await fetch(url, aktion ? {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(Object.assign({ id: MYID }, koerper || {}))
-  } : { cache: "no-store" });
-  if (!r.ok) throw new Error((await r.text()).trim() || "Aktion fehlgeschlagen.");
-  return r.json();
-}
-
-// Eine offene Runde tritt jedem bei, der die Seite im Raum oeffnet. Der
-// Server kennt "join"; hier wird es einmal je Seitenaufruf geschickt.
-let beitrittVersucht = false;
-
-async function hole() {
-  if (!ONLINE || onlineBusy) return;
-  onlineBusy = true;
-  let beitreten = false;
-  try {
-    const d = await api(null);
-    onlineGame = d.game || null;
-    const g = onlineGame;
-    beitreten = !!(g && g.status === "invited" && !beitrittVersucht &&
-      !(g.spieler || []).some((s) => s.id === MYID));
-    if (beitreten) beitrittVersucht = true;
-    zeichne();
-  } catch (e) {
-    elLage.textContent = e.message;
-  } finally {
-    onlineBusy = false;
-  }
-  if (beitreten) schicke("join");
-}
-
-async function schicke(aktion, koerper) {
-  if (onlineBusy) return false;
-  onlineBusy = true;
-  try {
-    const d = await api(aktion, koerper);
-    onlineGame = d.game || null;
-    zeichne();
-    return true;
-  } catch (e) {
-    elNotiz.textContent = e.message;
-    return false;
-  } finally {
-    onlineBusy = false;
-  }
-}
-
-/* ---------------------------- Zeichnen ---------------------------- */
-function zelleKlickbar() {
-  if (ONLINE) {
-    const g = onlineGame;
-    return !!(g && g.status === "spiel" && g.spieler.some((s) => s.id === MYID && !s.verpasst));
-  }
-  return !!(lokal && lokal.status === "spiel" && !lokal.verpasst);
-}
-
-function zeichneKarte(karte, marken) {
-  elKarte.innerHTML = "";
-  elKarte.classList.toggle("aus", !zelleKlickbar());
-  (karte || []).forEach((zahl, feld) => {
-    const z = document.createElement("button");
-    z.type = "button";
-    z.className = "zelle";
-    z.dataset.feld = feld;
-    if (feld === FREI || zahl === 0) {
-      z.classList.add("frei");
-      z.textContent = "FREI";
-      z.disabled = true;
-      elKarte.appendChild(z);
-      return;
-    }
-    z.dataset.zahl = zahl;
-    z.textContent = zahl;
-    if (marken && marken[feld]) z.classList.add("markiert");
-    if (zahl === frischeZahl) z.classList.add("gerufen");
-    if (frischeMarke === feld) z.classList.add("frisch");
-    z.disabled = !zelleKlickbar();
-    elKarte.appendChild(z);
-  });
-}
-
-function zeigeKugel(gezogen) {
-  const zahl = (gezogen || []).slice(-1)[0];
-  if (!zahl) {
-    elKugel.className = "kugel leer";
-    elKugelB.textContent = "?";
-    elKugelZahl.textContent = "–";
-    return;
-  }
-  if (elKugelZahl.textContent !== String(zahl)) {
-    elKugel.className = "kugel plopp";
-    setTimeout(() => { elKugel.className = "kugel"; }, 200);
-  }
-  elKugelB.textContent = zahlBuchstabe(zahl);
-  elKugelZahl.textContent = String(zahl);
-}
-
-function zeichneAlles({ status, runde, gezogen, rest, spieler, note, letzte, zug, sieger }) {
-  elRunde.textContent = "Runde " + runde;
-  elLage.textContent = status === "invited" ? "Warte auf Mitspieler"
-    : status === "ende" ? (sieger ? "Gewonnen" : "Runde vorbei") : "Läuft";
-  elLage.className = "lage" + (status === "ende" ? " ende" : status === "spiel" ? " lauft" : "");
-  elNotiz.textContent = note || "";
-
-  zeigeKugel(gezogen);
-
-  const anzahl = (gezogen || []).length;
-  elBalken.style.width = Math.round((anzahl / MAXZAHL) * 100) + "%";
-  elBeutel.textContent = anzahl + " von " + MAXZAHL + " gezogen" +
-    (typeof rest === "number" ? " · " + rest + " im Beutel" : "");
-
-  elZahlen.innerHTML = "";
-  const neueste = (gezogen || []).slice(-1)[0];
-  (gezogen || []).forEach((zahl) => {
-    const c = document.createElement("span");
-    c.className = "chip" + (zahl === neueste ? " neu" : "");
-    c.textContent = zahlText(zahl);
-    elZahlen.appendChild(c);
-  });
-  if (!anzahl) {
-    const c = document.createElement("span");
-    c.className = "notiz";
-    c.textContent = "Noch keine Zahl gezogen.";
-    elZahlen.appendChild(c);
-  }
-
-  elSpieler.innerHTML = "";
-  (spieler || []).forEach((s, i) => {
-    const p = document.createElement("p");
-    p.className = "sp" + (status === "spiel" && i === zug ? " dran" : "") +
-      (s.verpasst ? " raus" : "");
-    const n = document.createElement("span");
-    n.textContent = s.name + (s.id === MYID ? " (du)" : "") +
-      (s.gewonnen ? " · Bingo!" : s.verpasst ? " · daneben" : "");
-    const b = document.createElement("b");
-    b.textContent = s.anzahl + " Marken · " + s.linien + " Linien";
-    p.append(n, b);
-    elSpieler.appendChild(p);
-  });
-
-  elLog.innerHTML = "";
-  (letzte || []).forEach((z) => {
-    const d = document.createElement("div");
-    d.textContent = z;
-    elLog.appendChild(d);
-  });
-
-  const ich = (spieler || []).find((s) => s.id === MYID || (!ONLINE && s.id === (lokal && lokal.id)));
-  const dran = status === "spiel" && (ONLINE ? spieler[zug] && spieler[zug].id === MYID : true);
-  $("btnZiehen").disabled = !(status === "spiel" && dran);
-  $("btnBingo").disabled = !(status === "spiel" && ich && !ich.verpasst);
-  // Volle Reihe da? Dann leuchtet der Bingo-Knopf.
-  $("btnBingo").classList.toggle("bereit", !!(ich && ich.linien > 0 && status === "spiel"));
-  elZug.textContent = status === "spiel"
-    ? (ONLINE ? (dran ? "Du ziehst als Nächstes" : spieler[zug].name + " zieht als Nächstes")
-              : (ich && ich.linien > 0 ? "Reihe voll – Bingo drücken!" : "Du bist dran"))
-    : "";
-  elEnde.classList.toggle("versteckt", status !== "ende");
-  elJubel.hidden = !(ich && ich.gewonnen);
-  // Auto-Markieren gibt es nur in der lokalen Runde – online entscheidet der Server.
-  $("autoFeld").classList.toggle("versteckt", ONLINE);
-  return ich;
-}
-
-function zeichneLokal() {
-  const markiert = lokal.karte.map((_, feld) => lokal.marken[feld]);
-  zeichneAlles({
-    status: lokal.status, runde: lokal.runde, gezogen: lokal.gezogen, rest: lokal.rest,
-    spieler: [{
-      id: lokal.id, name: lokal.id === (MYID || "ich") ? MYNAME : lokal.name,
-      anzahl: lokal.anzahl, linien: lokal.linien, verpasst: lokal.verpasst,
-      gewonnen: lokal.gewonnen, fehlgriff: lokal.fehlgriff
-    }],
-    note: lokal.note, letzte: lokal.letzte, zug: 0, sieger: lokal.sieger
-  });
-  zeichneKarte(lokal.karte, markiert);
-}
-
-function zeichneOnline() {
-  const g = onlineGame;
-  $("startLeiste").classList.add("versteckt");
-  $("onlineLeiste").classList.remove("versteckt");
-  if (!g) {
-    elLage.textContent = "Keine Runde";
-    elRunde.textContent = "—";
-    elKarte.innerHTML = "";
-    elKarte.classList.add("aus");
-    elZahlen.innerHTML = "";
-    elSpieler.innerHTML = "";
-    elLog.innerHTML = "";
-    elNotiz.textContent = "Eröffne eine Runde – Mitspieler treten im Raum bei.";
-    elEnde.classList.add("versteckt");
-    elJubel.hidden = true;
-    $("btnZiehen").disabled = true;
-    $("btnBingo").disabled = true;
-    $("btnErstellen").classList.remove("versteckt");
-    $("btnBereit").classList.add("versteckt");
-    $("btnLos").classList.add("versteckt");
-    zeigeKugel([]);
-    elBalken.style.width = "0";
-    elBeutel.textContent = "Beutel voll";
-    return;
-  }
-  const ich = zeichneAlles(g);
-  // Vor dem Start (Status "invited") gibt es noch keine Karten: Der Server
-  // laesst das Feld dann ganz weg.
-  const karte = (ich && ich.karte) || [];
-  zeichneKarte(karte, karte.map((zahl) => ((ich && ich.markiert) || []).includes(zahl)));
-  $("btnErstellen").classList.toggle("versteckt", true);
-  $("btnBereit").classList.toggle("versteckt", g.status !== "invited");
-  $("btnLos").classList.toggle("versteckt", g.status !== "invited");
-  if (g.status === "invited") {
-    $("btnBereit").textContent = ich && ich.ready ? "Nicht bereit" : "Bereit";
-    $("btnLos").textContent = "Los (" + g.spieler.filter((s) => s.ready).length + "/" + g.spieler.length + " bereit)";
-  }
-}
-
-function zeichne() {
-  if (ONLINE) zeichneOnline();
-  else if (lokal) zeichneLokal();
-}
-
-/* ---------------------------- Bedienung --------------------------- */
-elKarte.addEventListener("click", (e) => {
-  const z = e.target.closest(".zelle");
-  if (!z || z.disabled) return;
-  const zahl = Number(z.dataset.zahl);
-  if (!zahl) return;
-  if (ONLINE) schicke("markieren", { zahl });
-  else lokalMarkieren(zahl);
-});
-
-$("btnZiehen").addEventListener("click", () => {
-  if (ONLINE) schicke("ziehen");
-  else { lokalZiehen(); zeichne(); }
-});
-$("btnBingo").addEventListener("click", () => {
-  if (ONLINE) schicke("bingo");
-  else { lokalBingo(); zeichne(); }
-});
-$("btnStart").addEventListener("click", () => { lokalNeueRunde(false); zeichne(); });
-$("btnNochmal").addEventListener("click", () => {
-  if (ONLINE) schicke("naechste");
-  else { lokalNeueRunde(true); zeichne(); }
-});
-$("btnNeu").addEventListener("click", () => {
-  if (ONLINE) schicke("reset");
-  else { lokal = null; frischeZahl = 0; zeichne(); $("startLeiste").classList.remove("versteckt"); }
-});
-$("btnErstellen").addEventListener("click", () => schicke("create"));
-$("btnBereit").addEventListener("click", () => schicke("ready"));
-$("btnLos").addEventListener("click", () => schicke("start"));
-$("auto").addEventListener("change", (e) => {
-  autoMarkieren = e.target.checked;
-  // Schon gezogene Zahlen gleich mit abhaken, damit es sofort wirkt.
-  if (autoMarkieren && lokal && lokal.status === "spiel") {
-    lokal.karte.forEach((zahl, feld) => {
-      if (feld !== FREI && zahl && lokal.gezogen.includes(zahl)) lokal.marken[feld] = true;
-    });
-    frischeMarke = null;
-    lokalAuffrischen();
-    zeichne();
-  }
-});
-
-if (ONLINE) {
-  // Lebenszeichen: Der Raum beendet eine Partie nach 90 s ohne Meldung. Die
-  // Connector-Seite allein reicht am Handy nicht – dort liegt sie im
-  // Hintergrund und meldet sich nur als "nicht aktiv".
-  WG.leben({ room: ROOM, id: MYID, name: MYNAME }).then(hole);
-  setInterval(hole, 1500);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) hole(); });
-} else {
-  zeichneKarte([], []);
-  elNotiz.textContent = "Starte eine Runde – die Karte wird gemischt.";
-}
-})();
-</script>
 <!-- Ergebnis-Sprüche aus den zentralen Connector-Listen -->
 <script src="../../ergebnis.js"></script>
 <script src="../../zurueck.js"></script>
