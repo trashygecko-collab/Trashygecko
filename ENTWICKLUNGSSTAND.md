@@ -5,6 +5,16 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · Käsekästchen auf Schnittstelle 2.0
+
+**Neu:** `spiele/brettspiele/kaesekaestche/kaesekaestche.html` hat jetzt `window.Kaesekaestchen` (`version: "2.0.0"`) mit Startbildschirm (zwei Namensfelder, „Partie starten“), Aktionen `linie` mit `{art, reihe, spalte}` / `neu` und den Ereignissen `kaesekaestchen:bereit|pausiert|weiter|ende`. Die 5×6-Regeln, die Kästchenwertung und die Online-Brücke (`/api/kaesekaestche`) sind unverändert; lokal spielen zwei Menschen, einen lokalen Bot gibt es nicht. Sicherung: `sicherung/2026-11-30-kaesekaestchen-vor-2.0/`.
+
+**Lokal gemessen (Chromium):** `node --check` des Seitenskripts; API-Vertrag und **22 Fehlerfälle mit 18 Codes** (`konfiguration-muss-objekt-sein`, `unbekanntes-feld`, `unbekannter-modus`, `spielerzahl-muss-2-sein`, `namen-muessen-liste-sein`, `namen-muessen-zwei-sein`, `namen-muessen-text-sein`, `stil-muss-text-sein`, `unbekannter-stil`, `daten-muessen-objekt-sein`, `unbekannte-aktion`, `spiel-laeuft`, `spiel-laeuft-nicht`, `spiel-beendet`, `nicht-pausiert`, `aktion-nicht-erlaubt`, `linie-nicht-erlaubt`, `linie-schon-gesetzt`), eingefrorenes API, `whenReady`; Startbildschirm sichtbar/Spiel versteckt; Start mit „Anna“/„Bert“ (ANNA/BERT, 71 freie Linien, 30 offene Kästchen), Start doppelt abgelehnt; ein echter Klick auf eine Linie färbt sie und übergibt den Zug; doppelte Linie, Reihen außerhalb 0–6/0–5, halbe Werte und unbekannte Art abgelehnt; **drei volle Partien** über je 71 Linien – 15 : 15 (Unentschieden), 21 : 9 und 17 : 13 (Siegerin Anna); alle 30 Kästchenfarben je Partie unabhängig aus der Zugfolge nachgerechnet – **0 Abweichungen**, je genau ein `kaesekaestchen:ende`, `sieger`/`siegerName` passend; nach dem Ende Linie und Pause abgelehnt; Pause blockierte die Linie („Pausiert – …“), Resume setzte fort (je ein Ereignis); `neu` setzte Zugzahl und Kästchen zurück, `stop` kehrte zum Startbildschirm; drei Stile, Buben geprüft (`#111316`). Startbildschirm 390×844 403 px, Spiel 818 px; 320×568 Start 425 px, Spiel 612 px (vertikal scrollbar, kein Querscrollen); 1280×800 Spiel 846 px, `scrollWidth` 1265. Keine Seitenfehler.
+
+**Online:** Seite mit `?room=TG-ABCD&id=abc` geladen – Startbildschirm aus, Spiel sichtbar, `einstellungen().modus` „online“, 2.0-Aktionen mit `online-nicht-unterstuetzt` abgelehnt, „Spiel verlassen“ vorhanden, nur die erwarteten 404 von `/api/presence`, `/api/kaesekaestche` und `/api/imspiel`, keine Skriptfehler.
+
+**Prüfungen/Grenzen:** `node --check` grün; keine Seitenfehler. Nicht geprüft: eine echte Online-Partie mit zwei Browsern und Wiederverbindung (Brücke unverändert) und eine visuelle Abnahme per Screenshot.
+
 ## 30.11.2026 · Hold the Line auf Schnittstelle 2.0
 
 **Neu:** `spiele/brettspiele/hold/holdtheline.html` hat jetzt `window.HoldTheLine` (`version: "2.0.0"`) mit Startbildschirm (zwei Namensfelder, „Partie starten“), Aktionen `linie` mit `{a, b}` / `zurueck` / `neu` und den Ereignissen `holdtheline:bereit|pausiert|weiter|ende`. Die 5×5-Regeln, die Linienprüfung, „Zug zurück“ und die Online-Brücke (`/api/hold`) sind unverändert; lokal spielen zwei Menschen, einen lokalen Bot gibt es nicht. Sicherung: `sicherung/2026-11-30-hold-vor-2.0/`.

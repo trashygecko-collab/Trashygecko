@@ -278,6 +278,32 @@ html[data-stil="buben"] .dot{background:#c9d1d9;border:1px solid #12200f;box-sha
 html[data-stil="buben"] .message{color:#adb4bc}
 html[data-stil="buben"] .reset{background:#1b1e23;border-color:#e0242f;color:#ff8a90;box-shadow:none}
 
+/* ---- Startbildschirm ---- */
+[hidden]{display:none!important}
+.start{
+  max-width:620px;margin:auto;padding:26px 20px 22px;
+  background:rgba(15,43,35,.96);border:1px solid #2c5a49;border-radius:18px;
+  box-shadow:0 0 30px #184536;
+}
+.start h1{margin:0 0 4px;font-size:clamp(24px,6vw,34px);letter-spacing:.14em;color:#f1dca8;font-weight:normal}
+.start .unter{color:#e8cd8e;font-size:12px;letter-spacing:.18em;text-transform:uppercase;margin:0 0 14px}
+.start p{color:#a9c3b6;font-size:14px;line-height:1.6;margin:0 auto 16px;max-width:46ch}
+.start label{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:13px;color:#e8cd8e;margin:10px auto}
+.start input{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid #d9bc7c66;background:#0b241d;color:#f4e8cd;width:180px;max-width:62vw}
+.start .reset{margin-top:8px}
+.startfehler{min-height:18px;color:#ffb4a8;font-size:12px;margin:8px 0 0}
+html[data-stil="maedchen"] .start{background:#fff6fa;border-color:#ef7aa8;box-shadow:0 10px 26px #b52a6340}
+html[data-stil="maedchen"] .start h1{color:#a11e57}
+html[data-stil="maedchen"] .start .unter{color:#8f2450}
+html[data-stil="maedchen"] .start p,html[data-stil="maedchen"] .start label{color:#5b2340}
+html[data-stil="maedchen"] .start input{background:#ffffff;border-color:#ef7aa8;color:#3a0f24}
+html[data-stil="maedchen"] .startfehler{color:#a1132f}
+html[data-stil="buben"] .start{background:#111316;border-color:#2b3540;box-shadow:0 10px 26px #000000aa}
+html[data-stil="buben"] .start h1{color:#c8ff3d}
+html[data-stil="buben"] .start .unter{color:#adb4bc}
+html[data-stil="buben"] .start p,html[data-stil="buben"] .start label{color:#adb4bc}
+html[data-stil="buben"] .start input{background:#0a0d10;border-color:#6dff4a66;color:#e6e9ec}
+
 /* Lesbarkeit 3: geprüft 21.11.2026 */
 body[data-stil="maedchen"] .marke small,body[data-stil="maedchen"] #lage,body[data-stil="maedchen"] .kopf small,body[data-stil="maedchen"] .kopf span,body[data-stil="maedchen"] #status,body[data-stil="maedchen"] .vs,body[data-stil="maedchen"] p.schmuck,body[data-stil="maedchen"] #message{color:#5b0f2e}
 
@@ -292,13 +318,24 @@ html[data-stil="maedchen"] #message{color:#5b0f2e}
 </head>
 
 <body>
-<div class="game">
+
+<section class="start" id="startbildschirm" aria-label="Startbildschirm Käsekästchen">
+  <h1>KÄSEKÄSTCHEN</h1>
+  <p class="unter">Fünf mal sechs Kästchen · zwei Spieler</p>
+  <p>Setzt abwechselnd eine Linie. Wer ein Kästchen schließt, färbt es und darf noch einmal. Am Ende gewinnt, wer mehr Kästchen hat.</p>
+  <label for="name1">Spieler 1 <input id="name1" maxlength="14" autocomplete="off" value="Kupfer"></label>
+  <label for="name2">Spieler 2 <input id="name2" maxlength="14" autocomplete="off" value="Gold"></label>
+  <button type="button" class="reset" id="btnStart">Partie starten</button>
+  <p class="startfehler" id="startFehler" role="status"></p>
+</section>
+
+<div class="game" id="spielFeld" hidden>
 
   <div class="turn" id="turn">Kupfer ist am Zug</div>
 
   <div class="scores">
-    <div class="score red">KUPFER<br><span id="redScore">0</span></div>
-    <div class="score blue">GOLD<br><span id="blueScore">0</span></div>
+    <div class="score red"><span id="redName">KUPFER</span><br><span id="redScore">0</span></div>
+    <div class="score blue"><span id="blueName">GOLD</span><br><span id="blueScore">0</span></div>
   </div>
 
   <div id="board">
@@ -333,6 +370,10 @@ let redScore;
 let blueScore;
 let moves;
 let gameOver;
+let namen = ["Kupfer", "Gold"];
+let paused = false;
+let amStart = false;
+let spielEnde = null;
 
 /* Über den Connector geöffnet (?room=TG-XXXX&name=...&id=...) spielt man gegen
    einen zweiten Spieler. Ohne diese Parameter bleibt alles lokal. */
@@ -355,6 +396,11 @@ const edgesLayer = document.getElementById("edgesLayer");
 
 function newGame() {
   if (ONLINE) { resetOnline(); return; }
+
+  amStart = false;
+  paused = false;
+  spielEnde = null;
+  namenZeigen();
 
   horizontal = Array.from(
     {length:ROWS+1},
@@ -468,25 +514,28 @@ function isComplete(r,c) {
 }
 
 function chooseEdge(type,r,c) {
-  if (gameOver) return;
+  if (gameOver || paused || amStart) return;
   if (ONLINE) { chooseEdgeOnline(type,r,c); return; }
+  setzeLinie(type,r,c);
+}
 
-  if (type === "h") {
-    if (horizontal[r][c] !== null) return;
-    horizontal[r][c] = current;
-  } else {
-    if (vertical[r][c] !== null) return;
-    vertical[r][c] = current;
-  }
+/* Setzt eine Linie; gibt null bei Erfolg zurück, sonst einen Fehlercode. */
+function setzeLinie(type,r,c) {
+  const grid = type === "h" ? horizontal : vertical;
+  if (!grid || !grid[r] || grid[r][c] === undefined) return "linie-nicht-erlaubt";
+  if (grid[r][c] !== null) return "linie-schon-gesetzt";
 
+  grid[r][c] = current;
   moves++;
 
   const btn = edgesLayer.querySelector(
     `.edge[data-type="${type}"][data-row="${r}"][data-col="${c}"]`
   );
 
-  btn.classList.add(current);
-  btn.disabled = true;
+  if (btn) {
+    btn.classList.add(current);
+    btn.disabled = true;
+  }
 
   let completed = 0;
 
@@ -534,6 +583,7 @@ function chooseEdge(type,r,c) {
   if (redScore + blueScore === COLS*ROWS) {
     finishGame();
   }
+  return null;
 }
 
 function updateBoxes() {
@@ -552,9 +602,11 @@ function updateBoxes() {
 
 function updateDisplay() {
   const turn = document.getElementById("turn");
+  const name = namen[current === "red" ? 0 : 1];
 
-  turn.textContent =
-    current === "red" ? "Kupfer ist am Zug" : "Gold ist am Zug";
+  turn.textContent = paused
+    ? "Pausiert – " + name + " ist am Zug"
+    : name + " ist am Zug";
 
   turn.style.color =
     current === "red" ? "var(--red)" : "var(--blue)";
@@ -569,22 +621,37 @@ function finishGame() {
   const turn = document.getElementById("turn");
   const message = document.getElementById("message");
 
+  let sieger = null;
   if (redScore > blueScore) {
-    turn.textContent = "KUPFER HAT GEWONNEN!";
+    turn.textContent = namen[0].toUpperCase()+" HAT GEWONNEN!";
     turn.style.color = "var(--red)";
+    sieger = 0;
   } else if (blueScore > redScore) {
-    turn.textContent = "GOLD HAT GEWONNEN!";
+    turn.textContent = namen[1].toUpperCase()+" HAT GEWONNEN!";
     turn.style.color = "var(--blue)";
+    sieger = 1;
   } else {
     turn.textContent = "UNENTSCHIEDEN!";
     turn.style.color = "white";
   }
 
   message.textContent =
-    "Endstand: Kupfer "+redScore+" : "+blueScore+" Gold";
+    "Endstand: "+namen[0]+" "+redScore+" : "+blueScore+" "+namen[1];
 
   document.getElementById("resetBtn").textContent =
     "↻ NOCHMAL SPIELEN";
+
+  if (!spielEnde) {
+    spielEnde = {
+      kaestchen: [redScore, blueScore],
+      sieger: sieger,
+      siegerName: sieger === null ? null : namen[sieger],
+      unentschieden: sieger === null,
+      zuege: moves,
+      tick: moves
+    };
+    emit("ende", spielEnde);
+  }
 }
 
 /* ---------- Online über den Connector ---------- */
@@ -645,6 +712,11 @@ function syncBoard(){
 }
 function applyOnlineState(game){
   onlineGame=game||null;
+  if(game){
+    if(game.redName) namen[0]=game.redName;
+    if(game.blueName) namen[1]=game.blueName;
+    namenZeigen();
+  }
   const waiting=!game||(game.status!=="active"&&game.status!=="finished");
 
   if(waiting){
@@ -745,10 +817,253 @@ function startOnlineTable(){
 }
 
 if (ONLINE) {
+  // Online läuft ohne Startbildschirm; das Brett wird sofort als leeres Feld gebaut.
+  document.getElementById("startbildschirm").hidden=true;
+  document.getElementById("spielFeld").hidden=false;
+  horizontal=emptyGrid(ROWS+1,COLS);
+  vertical=emptyGrid(ROWS,COLS+1);
+  boxes=emptyGrid(ROWS,COLS);
+  redScore=0;
+  blueScore=0;
+  current="red";
+  moves=0;
+  gameOver=false;
+  if(!boardBuilt){drawBoard();boardBuilt=true;}
   startOnlineTable();
 } else {
   newGame();
+  startbildschirmZeigen();
 }
+
+// ---------------------------------------------------------- Schnittstelle 2.0
+function ok(zusatz){ return Object.assign({ ok:true }, zusatz||{}); }
+function fehler(code, zusatz){ return Object.assign({ ok:false, fehler:code }, zusatz||{}); }
+function emit(name, detail){
+  try{
+    window.dispatchEvent(new CustomEvent("kaesekaestchen:"+name,{detail:detail||{}}));
+  }catch(e){ /* ohne CustomEvent bleibt das Spiel bedienbar */ }
+}
+
+function namenZeigen(){
+  const a=document.getElementById("redName");
+  const b=document.getElementById("blueName");
+  if(a) a.textContent=namen[0].toUpperCase();
+  if(b) b.textContent=namen[1].toUpperCase();
+}
+
+function startbildschirmZeigen(){
+  amStart=true;
+  paused=false;
+  gameOver=false;
+  spielEnde=null;
+  document.getElementById("spielFeld").hidden=true;
+  document.getElementById("startbildschirm").hidden=false;
+  const fehlerEl=document.getElementById("startFehler");
+  if(fehlerEl) fehlerEl.textContent="";
+  return ok({ startbildschirm:true });
+}
+
+function spielZeigen(){
+  amStart=false;
+  document.getElementById("startbildschirm").hidden=true;
+  document.getElementById("spielFeld").hidden=false;
+}
+
+function setzeNamen(liste){
+  namen=[
+    String(liste[0]||"Kupfer").trim().slice(0,14)||"Kupfer",
+    String(liste[1]||"Gold").trim().slice(0,14)||"Gold"
+  ];
+  const f1=document.getElementById("name1"), f2=document.getElementById("name2");
+  if(f1) f1.value=namen[0];
+  if(f2) f2.value=namen[1];
+  namenZeigen();
+}
+
+function start(konfiguration){
+  if(!bereit) return fehler("spiel-nicht-bereit");
+  if(ONLINE) return fehler("online-nicht-unterstuetzt");
+  let k=konfiguration;
+  if(k===undefined||k===null) k={};
+  if(typeof k!=="object"||Array.isArray(k)) return fehler("konfiguration-muss-objekt-sein");
+
+  const erlaubt=["modus","spielerzahl","namen","stil"];
+  for(const feld in k){
+    if(Object.prototype.hasOwnProperty.call(k,feld)&&erlaubt.indexOf(feld)<0){
+      return fehler("unbekanntes-feld",{ feld:feld });
+    }
+  }
+  if(k.modus!==undefined&&k.modus!=="lokal") return fehler("unbekannter-modus");
+  if(k.spielerzahl!==undefined&&k.spielerzahl!==2) return fehler("spielerzahl-muss-2-sein");
+  if(k.namen!==undefined){
+    if(!Array.isArray(k.namen)) return fehler("namen-muessen-liste-sein");
+    if(k.namen.length!==2) return fehler("namen-muessen-zwei-sein");
+    for(const n of k.namen) if(typeof n!=="string") return fehler("namen-muessen-text-sein");
+  }
+  if(k.stil!==undefined){
+    if(typeof k.stil!=="string") return fehler("stil-muss-text-sein");
+    if(["klassisch","maedchen","buben"].indexOf(k.stil)<0) return fehler("unbekannter-stil");
+  }
+  if(!amStart) return fehler("spiel-laeuft");
+
+  if(k.namen!==undefined){
+    setzeNamen(k.namen);
+  }else{
+    const f1=document.getElementById("name1"), f2=document.getElementById("name2");
+    setzeNamen([f1?f1.value:namen[0], f2?f2.value:namen[1]]);
+  }
+  if(k.stil!==undefined&&window.TGStil) TGStil.setze(k.stil);
+
+  spielZeigen();
+  newGame();
+  return ok({
+    modus:"lokal",
+    spielerzahl:2,
+    stil:window.TGStil?TGStil.hole():"klassisch",
+    namen:namen.slice()
+  });
+}
+
+function einstellungen(){
+  return {
+    modus: ONLINE?"online":"lokal",
+    spielerzahl: 2,
+    stil: window.TGStil?TGStil.hole():"klassisch",
+    namen: namen.slice()
+  };
+}
+
+function freieLinien(){
+  if(!horizontal||!vertical) return [];
+  const out=[];
+  for(let r=0;r<=ROWS;r++) for(let c=0;c<COLS;c++) if(horizontal[r][c]===null) out.push({art:"h",reihe:r,spalte:c});
+  for(let r=0;r<ROWS;r++) for(let c=0;c<=COLS;c++) if(vertical[r][c]===null) out.push({art:"v",reihe:r,spalte:c});
+  return out;
+}
+
+function zustand(){
+  const laeuft = ONLINE ? !!(onlineGame&&onlineGame.status!=="finished") : !amStart;
+  const frei = (ONLINE||amStart)?[]:freieLinien();
+  const zuege = moves||0;
+  return {
+    laeuft: laeuft,
+    pausiert: paused,
+    tick: zuege,
+    startbildschirm: amStart,
+    modus: ONLINE?"online":"lokal",
+    dran: current==="red"?0:1,
+    spieler:[0,1].map(function(i){
+      return {
+        name: namen[i],
+        kaestchen: i===0?redScore:blueScore,
+        aktiv: !amStart&&!gameOver&&!paused&&current===(i===0?"red":"blue")
+      };
+    }),
+    kaestchen: { rot:redScore, blau:blueScore },
+    offen: COLS*ROWS-redScore-blueScore,
+    zuege: zuege,
+    moeglicheZuege: frei.length,
+    moeglich: frei,
+    ende: spielEnde?Object.assign({},spielEnde):null
+  };
+}
+
+function pause(){
+  if(!bereit) return fehler("spiel-nicht-bereit");
+  if(ONLINE) return fehler("online-nicht-unterstuetzt");
+  if(amStart) return fehler("spiel-laeuft-nicht");
+  if(gameOver) return fehler("spiel-beendet");
+  if(paused) return fehler("aktion-nicht-erlaubt");
+  paused=true;
+  updateDisplay();
+  document.getElementById("message").textContent="Pausiert.";
+  emit("pausiert",{ tick:moves });
+  return ok({ pausiert:true });
+}
+
+function resume(){
+  if(!bereit) return fehler("spiel-nicht-bereit");
+  if(ONLINE) return fehler("online-nicht-unterstuetzt");
+  if(amStart) return fehler("spiel-laeuft-nicht");
+  if(!paused) return fehler("nicht-pausiert");
+  paused=false;
+  updateDisplay();
+  document.getElementById("message").textContent="Weiter geht's!";
+  emit("weiter",{ tick:moves });
+  return ok({ pausiert:false });
+}
+
+function aktion(name, daten){
+  if(!bereit) return fehler("spiel-nicht-bereit");
+  if(typeof name!=="string"||!name) return fehler("unbekannte-aktion");
+  let d=daten;
+  if(d===undefined) d={};
+  if(d===null||typeof d!=="object"||Array.isArray(d)) return fehler("daten-muessen-objekt-sein");
+  if(ONLINE) return fehler("online-nicht-unterstuetzt");
+
+  if(name==="neu"){
+    if(amStart) return fehler("spiel-laeuft-nicht");
+    newGame();
+    return ok({ neu:true, tick:moves });
+  }
+  if(name==="linie"){
+    if(amStart) return fehler("spiel-laeuft-nicht");
+    if(paused) return fehler("aktion-nicht-erlaubt");
+    if(gameOver) return fehler("spiel-beendet");
+    if(d.art!=="h"&&d.art!=="v") return fehler("linie-nicht-erlaubt");
+    if(!Number.isInteger(d.reihe)||!Number.isInteger(d.spalte)) return fehler("linie-nicht-erlaubt");
+    const rmax = d.art==="h"?ROWS:ROWS-1;
+    const cmax = d.art==="h"?COLS-1:COLS;
+    if(d.reihe<0||d.reihe>rmax||d.spalte<0||d.spalte>cmax) return fehler("linie-nicht-erlaubt");
+    const code = setzeLinie(d.art,d.reihe,d.spalte);
+    if(code) return fehler(code);
+    return ok({
+      zuege:moves,
+      tick:moves,
+      kaestchen:{ rot:redScore, blau:blueScore },
+      ende: spielEnde
+    });
+  }
+  return fehler("unbekannte-aktion");
+}
+
+const startKnopf=document.getElementById("btnStart");
+if(startKnopf) startKnopf.addEventListener("click",()=>{
+  const r=start();
+  if(!r.ok){ document.getElementById("startFehler").textContent="Die Partie konnte nicht gestartet werden."; }
+});
+
+const VERSION="2.0.0";
+let bereit=false;
+let bereitLoeser=null;
+const bereitVersprechen=new Promise(function(aufloesen){ bereitLoeser=aufloesen; });
+
+const api={
+  name:"Käsekästchen",
+  version:VERSION,
+  get bereit(){ return bereit; },
+  whenReady:function(){
+    return bereit ? Promise.resolve({ ok:true, version:VERSION }) : bereitVersprechen;
+  },
+  start:start,
+  einstellungen:einstellungen,
+  zustand:zustand,
+  startbildschirm:startbildschirmZeigen,
+  stop:startbildschirmZeigen,
+  pause:pause,
+  resume:resume,
+  aktion:aktion
+};
+Object.freeze(api);
+window.Kaesekaestchen=api;
+
+function meldeBereit(){
+  if(bereit) return;
+  bereit=true;
+  emit("bereit", { version:VERSION });
+  if(bereitLoeser){ bereitLoeser({ ok:true, version:VERSION }); bereitLoeser=null; }
+}
+meldeBereit();
 </script>
 <!-- Ergebnis-Sprüche aus den zentralen Connector-Listen -->
 <script src="../../ergebnis.js"></script>
