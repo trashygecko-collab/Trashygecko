@@ -5,6 +5,14 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · Wortsuche auf Schnittstelle 2.0
+
+**Neu:** `spiele/brettspiele/wortsuche/wortsuche.html` hat jetzt `window.Wortsuche` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Buchstabengrafik, Kurzbeschreibung, drei Hinweise, Feldgröße Automatisch/8 × 8/10 × 10, Wortzahl 4–8, „SPIEL STARTEN“), Aktionen `waehlen {index}`, `neu` und `weiter`, Ereignissen `wortsuche:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Gitter, Wortliste, Ziehen/Tippen, drei Minuten, Punkte je Buchstabe und die Online-Brücke (`/api/wortsuche`, `WG`) blieben unverändert; die frühere Startleiste in der Kopfzeile ist im Startbildschirm aufgegangen. Sicherung: `sicherung/2026-11-30-wortsuche-vor-2.0/`.
+
+**Lokal gemessen (Chromium):** `node --check`; 27 HTML-IDs ohne Doppelung, 48/48 JS-ID-Verweise; **102 Prüfungen, 0 Fehler** (11 Start-Fehlerfälle mit 10 Codes, im Spiel 7 weitere), `whenReady`, eingefrorenes API, `bereit`-Ereignis; `start({stil})` stellt nur die Ansicht um; Start mit Feld 10 und 8 Wörtern (100 Zellen, alle Wörter im Gitter nachgerechnet); Index als Text, 1,5, −1 und 100 abgelehnt; schiefe Linie und falsches Wort als Fehlversuch; volle Runde über 8 Wörter (430 Punkte, 41 Zellen, genau ein `ende` mit `grund:"gewonnen"`); Pause hielt die Uhr 1,2 s bei 2 s an, Resume setzte fort (809 ms); `weiter` → Runde 2, `neu` → Runde 3, `stop` ohne zweites `ende`; echter Klick auf „SPIEL STARTEN“; drei Stile; Start 316/316/564 px bei 390×844 / 320×568 / 1280×800, Knopf sichtbar, kein Querscrollen; Spiel mit 100 Zellen (Gitter 370/285/570 px) ohne Querscrollen; 0 Seitenfehler, 0 `/api/` lokal.
+
+**Prüfungen/Grenzen:** Online (`?room=TG-ABCD&id=abc`) zeigt das Spiel ohne Startbildschirm, `betrieb` „online“, 2.0-Aktionen antworten `online-nicht-unterstuetzt`, `stop`/`startbildschirm` `{ok:true, ignoriert:true}`, nur die erwarteten `/api/`-404, kein Rückweg-Knopf, keine Skriptfehler. Ein echter Fehler behoben: Der Startknopf setzte Feldgröße und Wortzahl auf „Automatisch“ zurück. Nicht geprüft: Zeitablauf nach 180 s, echte Online-Partie mit zwei Browsern und Wiederverbindung, Ziehgeste mit Maus/Finger, visuelle Abnahme per Screenshot.
+
 ## 30.11.2026 · Paare finden auf Schnittstelle 2.0
 
 **Neu:** `spiele/brettspiele/paare/paare.html` hat jetzt `window.PaareFinden` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Kachelgrafik, Kurzbeschreibung, drei Hinweise, Spielart, Paaranzahl 1–12, „SPIEL STARTEN“), Aktionen `waehlen {index}`, `neu` und `weiter`, Ereignissen `paarefinden:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Die 25 Felder, Mischen, Zeit/Fehler, Bestzeiten je Einstellung und die Online-Brücke (`/api/paare`, `/api/presence`) blieben unverändert. Sicherung: `sicherung/2026-11-30-paare-vor-2.0/`.
