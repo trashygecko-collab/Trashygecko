@@ -5,6 +5,14 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · Lights Out auf Schnittstelle 2.0
+
+**Neu:** `spiele/lightsout/lightsout.html` hat jetzt `window.LightsOut` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Lichtergrafik, Kurzbeschreibung, drei Hinweise, Stufenwahl Leicht/Mittel/Schwer, „SPIEL STARTEN“), Aktionen `druecken {feld}`, `hinweis`, `neu` und `weiter`, Ereignissen `lightsout:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Das 5×5-Brett, die Zugwirkung (Feld plus vier Nachbarn), der GF(2)-Löser mit der kürzesten Lösung, die 15-Sekunden-Strafe je Hinweis, die Rekorde je Stufe und die drei Stilansichten blieben unverändert; die Stufenauswahl der Kopfzeile ist im Startbildschirm aufgegangen. Die Seite hat keinen Online-Zweig. Sicherung: `sicherung/2026-11-30-lightsout-vor-2.0/`.
+
+**Lokal gemessen (Chromium):** `node --check`; 23 HTML-IDs ohne Doppelung, 18/18 JS-ID-Verweise; **103 Prüfungen, 0 Fehler** (28 Fehlerfälle, 13 vor dem Start, 14 von 15 Codes), `whenReady`, eingefrorenes API, `bereit`-Ereignis; `start({stil})` stellt nur die Ansicht um; Start mit 25 Lichtern, mindestens 4 an; zwei volle Runden über 4 und 12 Züge mit unabhängigem Chase-Löser und Brettvergleich nach jedem Zug, je genau ein `ende` mit `grund:"gewonnen"`; nach dem Ende Uhr eingefroren, Zug/Pause/Hinweis abgelehnt; `weiter` → Runde 2, `neu` → Runde 3, `stop`; Hinweis markiert ein Feld der kürzesten Lösung und kostet 15 s; Pause hielt die Uhr 1,2 s an, Resume setzte fort (+800 ms), je ein Ereignis; echter Klick auf Feld, Hinweis und Meldungsknopf, echter Startknopf übernimmt die Stufe; drei Stile; Startbildschirm 231/249/510 px bei 390×844 / 320×568 / 1280×800, Knopf sichtbar, kein Querscrollen; Brett 356/286/420 px, Seite 844/568/800 px, kein Querscrollen; 0 Seitenfehler, 0 `/api/`-Rufe.
+
+**Prüfungen/Grenzen:** `?room=TG-ABCD&id=abc` ändert nichts (kein Online-Zweig): `betrieb` „lokal“, Start läuft, kein Rückweg-Knopf im Raum, keine Skriptfehler. Ein echter Fehler behoben: Nach dem Sieg lief `zustand().zeit` weiter; jetzt wird die Endzeit festgehalten. Nicht geprüft: alle drei Mischzugzahlen über viele Partien, ein dritter Durchlauf nach `neu`/`stop`, visuelle Abnahme per Screenshot.
+
 ## 30.11.2026 · Wortsuche auf Schnittstelle 2.0
 
 **Neu:** `spiele/brettspiele/wortsuche/wortsuche.html` hat jetzt `window.Wortsuche` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Buchstabengrafik, Kurzbeschreibung, drei Hinweise, Feldgröße Automatisch/8 × 8/10 × 10, Wortzahl 4–8, „SPIEL STARTEN“), Aktionen `waehlen {index}`, `neu` und `weiter`, Ereignissen `wortsuche:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Gitter, Wortliste, Ziehen/Tippen, drei Minuten, Punkte je Buchstabe und die Online-Brücke (`/api/wortsuche`, `WG`) blieben unverändert; die frühere Startleiste in der Kopfzeile ist im Startbildschirm aufgegangen. Sicherung: `sicherung/2026-11-30-wortsuche-vor-2.0/`.
