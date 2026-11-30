@@ -51,7 +51,7 @@ Geprüft wurden **86 Seiten**: 84 Katalogspiele aus `spieldaten.js` sowie `malen
 
 ## 3. Spiele mit 2.0-Schnittstelle
 
-Alle 39 Seiten melden `version: "2.0.0"`, `bereit: true` und ein Promise aus `whenReady()`. Die Spalte „fehlend/Fehler“ nennt nur Abweichungen, die im Laufzeit-Contract-Test tatsächlich beobachtet wurden.
+Alle 40 Seiten melden `version: "2.0.0"`, `bereit: true` und ein Promise aus `whenReady()`. Die Spalte „fehlend/Fehler“ nennt nur Abweichungen, die im Laufzeit-Contract-Test tatsächlich beobachtet wurden.
 
 | Spiel | Pfad | Status | API | Startbild | Online | Bots | Direktstart | Fehlend/Fehler | Tests |
 |---|---|---|---|---|---|---|---|---|---|
