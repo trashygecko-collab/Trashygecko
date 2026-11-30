@@ -24,7 +24,7 @@ body{margin:0;padding:10px 8px 20px;
   linear-gradient(180deg,var(--bg1),var(--bg2) 55%,var(--bg3)) fixed;
  color:var(--text);font:15px var(--tg-schrift);
  -webkit-tap-highlight-color:transparent;user-select:none;overflow-x:hidden}
-main{max-width:760px;margin:auto}
+.app{max-width:760px;margin:auto}
 
 .fenster{border:1px solid var(--linie);border-radius:18px;overflow:hidden;
  background:linear-gradient(180deg,var(--panel),var(--panel-2));
@@ -36,6 +36,7 @@ main{max-width:760px;margin:auto}
  width:26px;height:26px;line-height:24px;text-align:center;font-size:13px;
  background:rgba(255,255,255,.04);transition:background .15s,color .15s}
 .titelleiste .kreuz:hover{background:rgba(255,255,255,.1);color:#fff}
+.titelleiste .kreuz{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 
 .menueleiste{display:flex;gap:8px;flex-wrap:wrap;padding:11px 12px;
  border-bottom:1px solid var(--linie)}
@@ -109,6 +110,85 @@ main{max-width:760px;margin:auto}
 
 .fuss{padding:9px 14px;font-size:12.5px;color:var(--muted);min-height:34px;
  border-top:1px solid var(--linie);line-height:1.5}
+
+/* ---- Startbildschirm ---------------------------------------------------- */
+.start{max-width:760px;margin:auto;padding:18px 20px 20px;border:1px solid var(--linie);
+ border-radius:18px;background:linear-gradient(180deg,var(--panel),var(--panel-2));
+ box-shadow:inset 0 1px 0 #ffffff14,0 28px 60px -26px #000000,0 2px 10px #00000055;
+ color:var(--text)}
+.start-kopf{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.start-dach{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent)}
+.start-zurueck{font-size:12px;color:var(--akzent);text-decoration:none;border:1px solid var(--linie-2);
+ border-radius:999px;padding:5px 10px;line-height:1.2}
+.start-zurueck:hover,.start-zurueck:focus-visible{background:rgba(255,255,255,.1);color:var(--text)}
+.start h1{margin:0 0 4px;font-size:clamp(25px,7vw,38px);line-height:1.05;letter-spacing:.06em;
+ color:var(--warm);font-weight:650}
+.start-bild{display:block;width:min(38vw,148px);height:auto;margin:4px auto 8px}
+.start-bild svg{display:block;width:100%;height:auto}
+.start-bild .loch{fill:var(--panel-2);stroke:var(--linie-2);stroke-width:1}
+.start-bild .stein{fill:var(--warm);stroke:var(--linie-2);stroke-width:1}
+.start-bild .mitte{fill:none;stroke:var(--akzent);stroke-width:2.2}
+.start-text{margin:0 auto 8px;max-width:560px;color:var(--muted);font-size:13.5px;line-height:1.55;text-align:center}
+.start-regeln{display:grid;gap:4px;margin:0 auto 8px;padding:0;max-width:560px;list-style:none;
+ color:var(--muted);font-size:12.5px;line-height:1.45}
+.start-regeln li{position:relative;padding-left:15px}
+.start-regeln li::before{content:"·";position:absolute;left:2px;color:var(--akzent);font-weight:700}
+.start-info{margin:0 0 10px;text-align:center;color:var(--muted);font-size:12.5px}
+.start-info b{color:var(--text);font-weight:600}
+.start-knopf{display:block;width:100%;max-width:330px;margin:0 auto;font:inherit;font-size:15px;
+ letter-spacing:.08em;font-weight:650;padding:13px 20px;border-radius:12px;cursor:pointer;
+ border:1px solid #f9dcb0;background:linear-gradient(180deg,#f9d6a6,#e3a565);color:#2b1a0c;
+ box-shadow:0 8px 20px -10px #f0b978}
+.start-knopf:hover{background:linear-gradient(180deg,#ffe1b8,#eab072)}
+.start-fehler{min-height:17px;margin:6px 0 0;text-align:center;color:var(--warm);font-size:12px}
+body[data-stil="maedchen"] .start-knopf{border-color:#f0509f;background:linear-gradient(#ff9ecb,#f0509f);color:#3a0f24}
+body[data-stil="maedchen"] .start-knopf:hover{background:linear-gradient(#ffb0d5,#f260a9)}
+body[data-stil="buben"] .start-knopf{border-color:#e0242f;background:linear-gradient(#e0242f,#c41724);color:#fff6f7}
+body[data-stil="buben"] .start-knopf:hover{background:linear-gradient(#ff6a73,#d81c2a)}
+body[data-stil="buben"] .start h1{color:#e6e9ec}
+
+/* ---- Pause -------------------------------------------------------------- */
+.pause{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;
+ background:rgba(5,9,13,.62);backdrop-filter:blur(5px);padding:14px;text-align:center}
+.pause .kasten{background:linear-gradient(180deg,#172531,#0d151d);border:1px solid #ffffff1c;
+ border-radius:18px;padding:22px 22px 20px;max-width:330px;
+ box-shadow:inset 0 1px 0 #ffffff16,0 28px 54px -20px #000000}
+.pause h2{margin:0 0 8px;color:var(--warm);font-weight:600;letter-spacing:.2em;
+ text-transform:uppercase;font-size:13px}
+.pause p{margin:0 0 14px;color:#b7c6d3;font-size:13px;line-height:1.55}
+.pause-knoepfe{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pause button{font:inherit;font-size:13px;padding:10px 16px;border-radius:10px;cursor:pointer;
+ border:1px solid #f9dcb0;background:linear-gradient(180deg,#f9d6a6,#e3a565);color:#2b1a0c;font-weight:600}
+.pause button.zweit{border-color:var(--linie-2);background:rgba(255,255,255,.06);color:var(--text);font-weight:500}
+body[data-stil="maedchen"] .pause{background:#3a1030a6}
+body[data-stil="maedchen"] .pause .kasten{background:linear-gradient(180deg,#fff,#ffeef7);border-color:#f0a9d3}
+body[data-stil="maedchen"] .pause p{color:#6b3a5e}
+body[data-stil="buben"] .pause{background:#0a0909b0}
+body[data-stil="buben"] .pause .kasten{background:linear-gradient(180deg,#181b1f,#100f0f);border-color:#3a4048}
+body[data-stil="buben"] .pause p{color:#aab1b9}
+body[data-stil="buben"] .pause button{background:linear-gradient(#e0242f,#c41724);border-color:#e0242f;color:#fff6f7}
+body[data-stil="buben"] .pause button.zweit{background:rgba(255,255,255,.06);border-color:#3a4048;color:#e6e9ec}
+body.pausiert .brett{pointer-events:none;filter:brightness(.82)}
+.menueleiste button.aktiv{background:rgba(255,255,255,.14);border-color:var(--akzent);color:var(--text)}
+
+@media (max-height:620px){
+ .start{padding:12px 16px 14px}
+ .start-bild{width:min(24vw,108px);margin:2px auto 4px}
+ .start h1{font-size:24px}
+ .start-text{font-size:12.5px;margin-bottom:5px}
+ .start-regeln{font-size:12px;gap:2px;margin-bottom:5px}
+ .start-info{margin-bottom:7px;font-size:12px}
+ .start-knopf{padding:10px 18px;font-size:14px}
+}
+@media (max-height:480px){
+ .start{padding:10px 14px 12px}
+ .start-bild,.start-regeln{display:none}
+ .start h1{font-size:22px}
+ .start-text{margin-bottom:4px;line-height:1.4}
+ .start-info{margin-bottom:6px}
+ .start-kopf{margin-bottom:3px}
+}
+
 
 #regeln{margin-top:12px;padding:0 14px 14px}
 #regeln summary{cursor:pointer;color:var(--akzent);font-size:13px;letter-spacing:.04em;padding:8px 0}
@@ -249,50 +329,89 @@ html[data-stil="buben"] #btnNeu{background:#c2182e;color:#fff6f7}
 <link rel="stylesheet" href="../../schrift.css">
 </head>
 <body>
-<main class="fenster">
+<main class="app">
 
- <div class="menueleiste">
-  <button id="btnNeu">Neues Spiel</button>
-  <button id="btnZurueck" disabled>Rückgängig</button>
- </div>
+ <section class="start" id="startbildschirm" aria-label="Startbildschirm Steine-Solitär">
+  <div class="start-kopf">
+   <span class="start-dach">Denkspiel · 33 Löcher</span>
+   <a class="start-zurueck" data-tg-zurueck href="../../spiele.html">Übersicht</a>
+  </div>
+  <h1>STEINE-SOLITÄR</h1>
+  <div class="start-bild" id="startBild" aria-hidden="true"></div>
+  <p class="start-text">Ein Stein springt über einen Nachbarn in das freie Loch dahinter. Der übersprungene Stein verschwindet – am Ende soll genau einer übrig bleiben, am schönsten in der Mitte.</p>
+  <ul class="start-regeln">
+   <li>33 Löcher, 32 Steine: die Mitte ist zu Beginn frei.</li>
+   <li>Springe waagerecht oder senkrecht über einen Stein, nie diagonal.</li>
+   <li>Rückgängig und der Rekord der wenigsten Reststeine bleiben erhalten.</li>
+  </ul>
+  <p class="start-info">Rekord <b id="startRekord">–</b> · 33 Löcher · 32 Steine</p>
+  <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
+  <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
+ </section>
 
- <div class="statuszeile">
-  <span>Steine <b id="steine">32</b></span>
-  <span>Züge <b id="zuege">0</b></span>
-  <span>Rekord <b id="rekord">–</b></span>
- </div>
+ <div class="fenster" id="spielFeld" hidden>
 
- <div class="buehne">
-  <div class="brett" id="brett"></div>
-  <div class="meldung" id="meldung" hidden>
-   <div class="kasten">
-    <h2 id="meldungTitel">GESCHAFFT</h2>
-    <p id="meldungText"></p>
-    <button id="meldungKnopf">Noch einmal</button>
+  <div class="titelleiste">
+   <span class="titel">STEINE-SOLITÄR</span>
+   <a class="kreuz" data-tg-zurueck href="../../spiele.html" aria-label="Spiel verlassen" title="Spiel verlassen">×</a>
+  </div>
+
+  <div class="menueleiste">
+   <button id="btnMenue">Menü</button>
+   <button id="btnNeu">Neues Spiel</button>
+   <button id="btnPause">Pause</button>
+   <button id="btnZurueck" disabled>Rückgängig</button>
+  </div>
+
+  <div class="statuszeile">
+   <span>Steine <b id="steine">32</b></span>
+   <span>Züge <b id="zuege">0</b></span>
+   <span>Rekord <b id="rekord">–</b></span>
+  </div>
+
+  <div class="buehne">
+   <div class="brett" id="brett"></div>
+   <div class="meldung" id="meldung" hidden>
+    <div class="kasten">
+     <h2 id="meldungTitel">GESCHAFFT</h2>
+     <p id="meldungText"></p>
+     <button id="meldungKnopf">Noch einmal</button>
+    </div>
+   </div>
+   <div class="pause" id="pauseKarte" hidden>
+    <div class="kasten">
+     <h2>PAUSE</h2>
+     <p>Das Brett ist gesperrt. Dein Spielstand bleibt stehen.</p>
+     <div class="pause-knoepfe">
+      <button id="btnWeiter">WEITERSPIELEN</button>
+      <button id="btnPauseMenue" class="zweit">MENÜ</button>
+     </div>
+    </div>
    </div>
   </div>
- </div>
 
- <div class="fuss">
-  <span id="hinweis">Einen Stein antippen, dann das Loch zwei Schritte weiter – der übersprungene Stein verschwindet.</span>
- </div>
+  <div class="fuss">
+   <span id="hinweis">Einen Stein antippen, dann das Loch zwei Schritte weiter – der übersprungene Stein verschwindet.</span>
+  </div>
 
- <details id="regeln">
-  <summary>Regeln</summary>
-  <ol>
-   <li><b>Ziel:</b> Am Ende soll genau ein Stein übrig bleiben – am schönsten in der Mitte.</li>
-   <li><b>Zug:</b> Ein Stein springt waagerecht oder senkrecht über einen direkt benachbarten Stein in das freie Loch dahinter. Der übersprungene Stein wird entfernt.</li>
-   <li><b>Bedienung:</b> Stein antippen – die erreichbaren Löcher leuchten auf – dann das Zielloch antippen.</li>
-   <li><b>Start:</b> Alle 33 Löcher sind besetzt außer der Mitte.</li>
-   <li><b>Ende:</b> Das Spiel ist vorbei, wenn kein Sprung mehr möglich ist. Bleibt ein Stein übrig, ist die Partie gelöst.</li>
-   <li><b>Rekord:</b> Die wenigsten übrig gebliebenen Steine merkt sich der Browser.</li>
-  </ol>
-  <p class="klein mitte"><a href="../../spiele.html">Zurück zur Spieleübersicht</a></p>
- </details>
+  <details id="regeln">
+   <summary>Regeln</summary>
+   <ol>
+    <li><b>Ziel:</b> Am Ende soll genau ein Stein übrig bleiben – am schönsten in der Mitte.</li>
+    <li><b>Zug:</b> Ein Stein springt waagerecht oder senkrecht über einen direkt benachbarten Stein in das freie Loch dahinter. Der übersprungene Stein wird entfernt.</li>
+    <li><b>Bedienung:</b> Stein antippen – die erreichbaren Löcher leuchten auf – dann das Zielloch antippen.</li>
+    <li><b>Start:</b> Alle 33 Löcher sind besetzt außer der Mitte.</li>
+    <li><b>Ende:</b> Das Spiel ist vorbei, wenn kein Sprung mehr möglich ist. Bleibt ein Stein übrig, ist die Partie gelöst.</li>
+    <li><b>Rekord:</b> Die wenigsten übrig gebliebenen Steine merkt sich der Browser.</li>
+   </ol>
+   <p class="klein mitte"><a href="../../spiele.html">Zurück zur Spieleübersicht</a></p>
+  </details>
+ </div>
 </main>
 
 <script>
 (() => {
+"use strict";
 const $=id=>document.getElementById(id);
 const brett=$("brett");
 
@@ -307,6 +426,8 @@ const GUELTIG=[
  [0,0,1,1,1,0,0]
 ];
 const MITTE=3*7+3;
+const RICHTUNGEN=[[-1,0],[1,0],[0,-1],[0,1]];
+const STIL_ALIASE={normal:"normal",klassisch:"normal",maedchen:"maedchen",buben:"buben"};
 
 let feld=[];          // 1 = Stein, 0 = leer, -1 = kein Loch
 let zellen=[];
@@ -314,9 +435,68 @@ let gewaehlt=-1;
 let zuege=0;
 let verlauf=[];
 let vorbei=false;
+let amStart=true;
+let pausiert=false;
+let letzteRichtung={x:0,y:0};
+let endeGemeldet=false;
+let stil="normal";
+const bereitVersprechen=Promise.resolve({ok:true,version:"2.0.0",name:"SteineSolitaer"});
+
+// ------------------------------------------------------------------ 2.0-Hilfen
+function emit(name,detail){
+ try{ window.dispatchEvent(new CustomEvent("steine-solitaer:"+name,{detail:detail||{}})); }catch(e){}
+}
+function abweisung(fehler,zusatz){
+ return Object.assign({ok:false,fehler:fehler},zusatz||{});
+}
+function bestwertLaden(){
+ try{ return Number(localStorage.getItem("solitaer-best")||0)||0; }catch(e){ return 0; }
+}
+function rekordText(){
+ const wert=bestwertLaden();
+ return wert>0?wert+(wert===1?" Stein":" Steine"):"–";
+}
+
+// ------------------------------------------------------------------ Ansicht
+function stilSetzen(name){
+ name=STIL_ALIASE[name]||"normal";
+ if(name!=="normal"&&name!=="maedchen"&&name!=="buben")name="normal";
+ stil=name;
+ document.body.dataset.stil=name;
+ document.documentElement.dataset.stil=name;
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.content=name==="maedchen"?"#f3a6d5":name==="buben"?"#0b1420":"#0b131b";
+ if(!amStart&&zellen.length)male();
+}
+
+function startBildBauen(){
+ const ziel=$("startBild");
+ if(!ziel)return;
+ const NS="http://www.w3.org/2000/svg";
+ const svg=document.createElementNS(NS,"svg");
+ svg.setAttribute("viewBox","0 0 154 154");
+ svg.setAttribute("aria-hidden","true");
+ const grund=document.createElementNS(NS,"rect");
+ grund.setAttribute("x","2"); grund.setAttribute("y","2");
+ grund.setAttribute("width","150"); grund.setAttribute("height","150");
+ grund.setAttribute("rx","20");
+ grund.setAttribute("fill","var(--panel-2)");
+ grund.setAttribute("stroke","var(--linie-2)");
+ svg.appendChild(grund);
+ for(let i=0;i<49;i++){
+  if(!GUELTIG[Math.floor(i/7)][i%7])continue;
+  const kreis=document.createElementNS(NS,"circle");
+  kreis.setAttribute("cx",String(14+(i%7)*20));
+  kreis.setAttribute("cy",String(14+Math.floor(i/7)*20));
+  kreis.setAttribute("r",i===MITTE?"6.2":"7.2");
+  kreis.setAttribute("class",i===MITTE?"mitte":"stein");
+  svg.appendChild(kreis);
+ }
+ ziel.appendChild(svg);
+}
 
 // ------------------------------------------------------------------ Aufbau
-function neuesSpiel(){
+function feldZuruecksetzen(){
  feld=[];
  for(let r=0;r<7;r++){
   for(let s=0;s<7;s++){
@@ -324,8 +504,14 @@ function neuesSpiel(){
   }
  }
  feld[MITTE]=0;
- zuege=0; gewaehlt=-1; verlauf=[]; vorbei=false;
+ zuege=0; gewaehlt=-1; verlauf=[]; vorbei=false; endeGemeldet=false;
+ letzteRichtung={x:0,y:0}; pausiert=false;
+ document.body.classList.remove("pausiert");
+ $("btnPause").textContent="Pause";
+ $("btnPause").classList.remove("aktiv");
+ $("btnPause").disabled=false;
  meldungZu();
+ pauseZu();
  baue();
  zeigeZahlen();
  zeigeRekord();
@@ -333,7 +519,7 @@ function neuesSpiel(){
 }
 
 function baue(){
- while (brett.firstChild) brett.removeChild(brett.firstChild);
+ while(brett.firstChild)brett.removeChild(brett.firstChild);
  zellen=[];
  for(let i=0;i<49;i++){
   const z=document.createElement("button");
@@ -348,6 +534,7 @@ function baue(){
 }
 
 function male(){
+ if(!zellen.length)return;
  for(let i=0;i<49;i++){
   if(feld[i]===-1)continue;
   const z=zellen[i];
@@ -360,16 +547,14 @@ function male(){
  }
  $("steine").textContent=steine();
  $("zuege").textContent=zuege;
- $("btnZurueck").disabled=verlauf.length===0;
+ $("btnZurueck").disabled=verlauf.length===0||pausiert||amStart;
 }
 
 function steine(){ return feld.filter(v=>v===1).length; }
 
 // ------------------------------------------------------------------ Züge
-const RICHTUNGEN=[[-1,0],[1,0],[0,-1],[0,1]];
-
 function nachbar(i,dr,ds){
- const r=Math.floor(i/7)+dr, s=(i%7)+ds;
+ const r=Math.floor(i/7)+dr,s=(i%7)+ds;
  if(r<0||r>6||s<0||s>6)return -1;
  return r*7+s;
 }
@@ -393,8 +578,14 @@ function zuegeMoeglich(){
  return false;
 }
 
+function zugGueltig(von,ziel){
+ return Number.isInteger(von)&&Number.isInteger(ziel)&&
+  von>=0&&von<49&&ziel>=0&&ziel<49&&
+  feld[von]===1&&zieleVon(von).includes(ziel);
+}
+
 function klick(i){
- if(vorbei||feld[i]===-1)return;
+ if(amStart||pausiert||vorbei||feld[i]===-1)return;
 
  // Zweiter Klick: auf ein leuchtendes Zielloch springen
  if(gewaehlt>=0&&zieleVon(gewaehlt).includes(i)){
@@ -421,15 +612,39 @@ function klick(i){
 }
 
 function springe(von,ziel){
+ if(!zugGueltig(von,ziel))return false;
  verlauf.push({feld:feld.slice(),zuege});
- const r1=Math.floor(von/7), s1=von%7, r2=Math.floor(ziel/7), s2=ziel%7;
+ const r1=Math.floor(von/7),s1=von%7,r2=Math.floor(ziel/7),s2=ziel%7;
  const mitte=(r1+r2)/2*7+(s1+s2)/2;
  feld[ziel]=1; feld[von]=0; feld[mitte]=0;
  zuege++;
+ letzteRichtung={x:Math.sign(s2-s1),y:Math.sign(r2-r1)};
  gewaehlt=-1;
  male();
  $("hinweis").textContent="Stein übersprungen – "+steine()+(steine()===1?" Stein bleibt.":" Steine bleiben.");
  pruefeEnde();
+ return true;
+}
+
+function zeigeEnde(titel,text,grund,rest){
+ if(!endeGemeldet){
+  endeGemeldet=true;
+  emit("ende",{
+   grund:grund,
+   punkte:grund==="gewonnen"?1:0,
+   level:1,
+   levelAnzahl:1,
+   tick:zuege,
+   zuege:zuege,
+   steine:rest,
+   rest:rest,
+   mitte:feld[MITTE]===1,
+   stil:stil
+  });
+ }
+ meldung(titel,text,"Noch einmal");
+ $("btnPause").disabled=true;
+ $("btnPause").classList.remove("aktiv");
 }
 
 function pruefeEnde(){
@@ -438,28 +653,44 @@ function pruefeEnde(){
   vorbei=true;
   speichereRekord(1);
   const mitteFrei=feld[MITTE]===1;
-  meldung("GESCHAFFT",
+  zeigeEnde("GESCHAFFT",
    "Ein einzelner Stein ist übrig – in "+zuege+" Zügen."+
    (mitteFrei?" Und er steht genau in der Mitte: perfekt!":" Tipp: Die Mitte ist die schönste Endstation."),
-   "Noch einmal");
+   "gewonnen",rest);
   return;
  }
  if(!zuegeMoeglich()){
   vorbei=true;
   speichereRekord(rest);
-  meldung("KEINE ZÜGE MEHR",
+  zeigeEnde("KEINE ZÜGE MEHR",
    rest+" Steine sind übrig, kein Sprung geht mehr. In "+zuege+" Zügen so weit gekommen.",
-   "Noch einmal");
+   "verloren",rest);
  }
+}
+
+function zuruecknehmen(){
+ if(amStart||pausiert||!verlauf.length)return false;
+ const alt=verlauf.pop();
+   feld=alt.feld; zuege=alt.zuege;
+  gewaehlt=-1; vorbei=false;
+  meldungZu();
+  $("btnPause").disabled=false;
+  $("btnPause").textContent="Pause";
+  $("btnPause").classList.remove("aktiv");
+  male();
+ $("hinweis").textContent="Zug zurückgenommen.";
+ return true;
 }
 
 // ------------------------------------------------------------------ Rekord
 function zeigeRekord(){
- const wert=Number(localStorage.getItem("solitaer-best")||0);
- $("rekord").textContent=wert>0?wert+(wert===1?" Stein":" Steine"):"–";
+ const text=rekordText();
+ $("rekord").textContent=text;
+ const start=$("startRekord");
+ if(start)start.textContent=text;
 }
 function speichereRekord(wert){
- const alt=Number(localStorage.getItem("solitaer-best")||0);
+ const alt=bestwertLaden();
  if(alt===0||wert<alt){
   try{ localStorage.setItem("solitaer-best",String(wert)); }catch(e){}
  }
@@ -471,7 +702,7 @@ function zeigeZahlen(){
  $("zuege").textContent=zuege;
 }
 
-// ------------------------------------------------------------------ Meldung
+// ------------------------------------------------------------------ Meldung/Pause
 function meldung(titel,text,knopf){
  $("meldungTitel").textContent=titel;
  $("meldungText").textContent=text;
@@ -479,39 +710,253 @@ function meldung(titel,text,knopf){
  $("meldung").hidden=false;
 }
 function meldungZu(){ $("meldung").hidden=true; }
+function pauseZu(){
+ $("pauseKarte").hidden=true;
+ document.body.classList.remove("pausiert");
+}
+
+function pauseSpiel(){
+ if(amStart)return abweisung("spiel-laeuft-nicht");
+ if(vorbei)return abweisung("aktion-nicht-erlaubt");
+ if(pausiert)return {ok:true,pausiert:true};
+ pausiert=true;
+ document.body.classList.add("pausiert");
+ $("pauseKarte").hidden=false;
+ $("btnPause").textContent="Weiter";
+ $("btnPause").classList.add("aktiv");
+ $("btnZurueck").disabled=true;
+ $("hinweis").textContent="Pause – das Brett ist gesperrt.";
+ emit("pausiert",{tick:zuege});
+ return {ok:true,pausiert:true};
+}
+
+function resumeSpiel(){
+ if(amStart)return abweisung("spiel-laeuft-nicht");
+ if(vorbei)return abweisung("aktion-nicht-erlaubt");
+ if(!pausiert)return {ok:true,pausiert:false};
+ pausiert=false;
+ pauseZu();
+ $("btnPause").textContent="Pause";
+ $("btnPause").classList.remove("aktiv");
+ $("btnZurueck").disabled=verlauf.length===0;
+ $("hinweis").textContent="Weiter – antippe einen Stein, dann sein Zielloch.";
+ emit("weiter",{tick:zuege});
+ return {ok:true,pausiert:false};
+}
+
+// ------------------------------------------------------------------ Start/Spiel
+function zeigeSpiel(){
+ amStart=false;
+ $("startbildschirm").hidden=true;
+ $("spielFeld").hidden=false;
+ $("startFehler").textContent="";
+}
+
+function zeigeStart(){
+ feldZuruecksetzen();
+ amStart=true;
+ pausiert=false;
+ $("startbildschirm").hidden=false;
+ $("spielFeld").hidden=true;
+ $("startRekord").textContent=rekordText();
+ $("startFehler").textContent="";
+}
+
+function neuesSpiel(){
+ feldZuruecksetzen();
+ zeigeSpiel();
+}
+
+// ------------------------------------------------------------------ 2.0-API
+function startPruefen(konfiguration){
+ const k=(konfiguration===undefined||konfiguration===null)?{}:konfiguration;
+ if(typeof k!=="object"||Array.isArray(k))return {fehler:"konfiguration-muss-objekt-sein"};
+ for(const name of Object.keys(k)){
+  if(name!=="stil")return {fehler:"unbekanntes-feld",feld:name};
+ }
+ let neuerStil=null;
+ if(Object.prototype.hasOwnProperty.call(k,"stil")){
+  if(typeof k.stil!=="string")return {fehler:"stil-muss-text-sein"};
+  neuerStil=STIL_ALIASE[k.stil];
+  if(!neuerStil)return {fehler:"unbekannter-stil"};
+ }
+ return {ok:true,stil:neuerStil,leer:Object.keys(k).length===0};
+}
+
+function zustandJetzt(){
+ const rest=steine();
+ return {
+  betrieb:"lokal",
+  laeuft:!amStart&&!pausiert&&!vorbei,
+  pausiert:pausiert,
+  startbildschirm:amStart,
+  beendet:!amStart&&vorbei,
+  tick:zuege,
+  richtung:{x:letzteRichtung.x,y:letzteRichtung.y},
+  level:1,
+  levelAnzahl:1,
+  punkte:rest===1?1:0,
+  extras:[],
+  zuege:zuege,
+  steine:rest,
+  rest:rest,
+  feld:feld.slice(),
+  gewaehlt:gewaehlt,
+  verlauf:verlauf.length,
+  geloest:vorbei&&rest===1,
+  rekord:bestwertLaden(),
+  bestwert:bestwertLaden(),
+  stil:stil
+ };
+}
+
+function alsIndex(wert){
+ if(Number.isInteger(wert)&&wert>=0&&wert<49)return wert;
+ if(Array.isArray(wert)&&wert.length===2&&Number.isInteger(wert[0])&&Number.isInteger(wert[1])){
+  const x=wert[0],y=wert[1];
+  if(x>=0&&x<7&&y>=0&&y<7&&GUELTIG[y][x])return y*7+x;
+ }
+ if(wert&&typeof wert==="object"&&Number.isInteger(wert.x)&&Number.isInteger(wert.y)){
+  const x=wert.x,y=wert.y;
+  if(x>=0&&x<7&&y>=0&&y<7&&GUELTIG[y][x])return y*7+x;
+ }
+ return -1;
+}
+
+function aktionJetzt(name,daten){
+ if(typeof name!=="string"||!name)return abweisung("unbekannte-aktion");
+ if(daten!==undefined&&daten!==null&&(typeof daten!=="object"||Array.isArray(daten))){
+  return abweisung("daten-muessen-objekt-sein");
+ }
+ const d=daten||{};
+
+ if(name==="springen"){
+  if(amStart||pausiert||vorbei)return abweisung("aktion-nicht-erlaubt");
+  const von=alsIndex(d.von),nach=alsIndex(d.nach);
+  if(von<0||nach<0||!zugGueltig(von,nach))return abweisung("aktion-nicht-erlaubt");
+  springe(von,nach);
+  return {ok:true,von:von,nach:nach,tick:zuege,zuege:zuege,steine:steine(),geloest:vorbei&&steine()===1,beendet:vorbei};
+ }
+
+ if(name==="zurueck"){
+  if(amStart)return abweisung("aktion-nicht-erlaubt");
+  if(!verlauf.length)return abweisung("nichts-zurueckzunehmen");
+  if(pausiert)return abweisung("aktion-nicht-erlaubt");
+  zuruecknehmen();
+  return {ok:true,tick:zuege,zuege:zuege,steine:steine(),beendet:vorbei};
+ }
+
+ if(name==="neu"){
+  if(amStart)return abweisung("aktion-nicht-erlaubt");
+  neuesSpiel();
+  return {ok:true,level:1,levelAnzahl:1,steine:steine(),tick:zuege,stil:stil};
+ }
+
+ if(name==="weiter"){
+  if(pausiert)return resumeSpiel();
+  if(vorbei){
+   neuesSpiel();
+   return {ok:true,level:1,levelAnzahl:1,steine:steine(),tick:zuege,stil:stil};
+  }
+  return abweisung("aktion-nicht-erlaubt");
+ }
+
+ return abweisung("unbekannte-aktion");
+}
+
+const api=Object.freeze({
+ name:"SteineSolitaer",
+ version:"2.0.0",
+ bereit:true,
+ whenReady:function(){ return bereitVersprechen; },
+
+ start:function(konfiguration){
+  const p=startPruefen(konfiguration);
+  if(!p.ok)return abweisung(p.fehler,p.feld?{feld:p.feld}:null);
+  // Eine reine Stilvorgabe (Connector) darf eine laufende Partie nicht
+  // neu starten und den Startbildschirm nicht verlassen.
+  if(p.stil&&!p.leer){
+   stilSetzen(p.stil);
+   return {ok:true,stil:stil,nurAnsicht:true};
+  }
+  if(!amStart&&!vorbei)return abweisung("spiel-laeuft");
+  if(p.stil)stilSetzen(p.stil);
+  neuesSpiel();
+  return {ok:true,level:1,levelAnzahl:1,loecher:33,steine:steine(),stil:stil};
+ },
+
+ einstellungen:function(){
+  return {
+   betrieb:"lokal",
+   level:1,
+   levelAnzahl:1,
+   levelBereich:{von:1,bis:1},
+   loecher:33,
+   steine:32,
+   startloch:{x:3,y:3},
+   startlochIndex:MITTE,
+   rekord:bestwertLaden(),
+   stil:stil,
+   stile:["normal","maedchen","buben"],
+   steuerung:["zeiger","tastatur"]
+  };
+ },
+
+ zustand:function(){ return zustandJetzt(); },
+
+ startbildschirm:function(){ zeigeStart(); return {ok:true}; },
+ stop:function(){ zeigeStart(); return {ok:true}; },
+ pause:function(){ return pauseSpiel(); },
+ resume:function(){ return resumeSpiel(); },
+ aktion:function(name,daten){ return aktionJetzt(name,daten); }
+});
+
+window.SteineSolitaer=api;
 
 // ------------------------------------------------------------------ Bedienung
+$("btnStart").onclick=()=>neuesSpiel();
+$("btnMenue").onclick=()=>zeigeStart();
 $("btnNeu").onclick=()=>neuesSpiel();
+$("btnPause").onclick=()=>{ if(pausiert)resumeSpiel(); else pauseSpiel(); };
+$("btnWeiter").onclick=()=>resumeSpiel();
+$("btnPauseMenue").onclick=()=>zeigeStart();
 $("meldungKnopf").onclick=()=>neuesSpiel();
-$("btnZurueck").onclick=()=>{
- if(!verlauf.length)return;
- const alt=verlauf.pop();
- feld=alt.feld; zuege=alt.zuege;
- gewaehlt=-1; vorbei=false;
- meldungZu();
- male();
- $("hinweis").textContent="Zug zurückgenommen.";
-};
+$("btnZurueck").onclick=()=>zuruecknehmen();
+
 window.addEventListener("keydown",e=>{
+ const ziel=e.target;
+ const bedienung=ziel&&ziel.closest&&ziel.closest("button,select,input,textarea,a[href],[contenteditable]");
+ if(bedienung&&(e.key===" "||e.key==="Enter"))return;
  if(e.key==="z"||e.key==="Z"){
   if(!$("btnZurueck").disabled)$("btnZurueck").click();
  }
- if(e.key===" "&&!$("meldung").hidden){ $("meldungKnopf").click(); e.preventDefault(); }
+ if((e.key==="p"||e.key==="P")&&!amStart&&!vorbei){
+  e.preventDefault();
+  if(pausiert)resumeSpiel(); else pauseSpiel();
+ }
+ if(e.key==="Escape"&&pausiert){
+  e.preventDefault();
+  resumeSpiel();
+ }
+ if(e.key===" "&&!$("meldung").hidden){
+  $("meldungKnopf").click();
+  e.preventDefault();
+ }
 });
 
-// Grafikstil: zentral aus /spiele/stil.js, nur die Farben des Bretts.
-function stilAnwenden(){
- const s=TGStil.hole();
- document.body.dataset.stil=s;
- const meta=document.querySelector('meta[name="theme-color"]');
- if(meta)meta.content=s==="maedchen"?"#f3a6d5":s==="buben"?"#0b1420":"#0b131b";
+// Grafikstil: zentral aus /spiele/stil.js; der Connector übergibt ihn über
+// start({stil}) und hat damit Vorrang.
+const startStil=STIL_ALIASE[(window.TGStil&&typeof TGStil.lokal==="function")?TGStil.lokal():"klassisch"]||"normal";
+stilSetzen(startStil);
+if(window.TGStil&&typeof TGStil.beiWechsel==="function"){
+ TGStil.beiWechsel(()=>stilSetzen(TGStil.lokal()));
 }
-stilAnwenden();
-TGStil.beiWechsel(stilAnwenden);
 
-neuesSpiel();
+startBildBauen();
+zeigeStart();
+emit("bereit",{version:"2.0.0"});
 })();
 </script>
-<script src="../../zurueck.js" data-ziel=".titelleiste" data-vor=".kreuz"></script>
+<script src="../../zurueck.js" data-kein-knopf="1"></script>
 </body>
 </html>
