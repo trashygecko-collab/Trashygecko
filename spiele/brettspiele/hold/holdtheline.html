@@ -243,16 +243,52 @@ html[data-stil="buben"] .rules{background:#16181c;border-color:#23262c;color:#ad
 html[data-stil="buben"] .rules strong{color:#e6e9ec}
 /* Lesbarkeit: geprüft 21.11.2026 */
 html[data-stil="klassisch"] .players div{color:#c2d8cb}
+
+/* ---- Startbildschirm ---- */
+[hidden]{display:none!important}
+.start{
+  max-width:620px;margin:auto;padding:26px 20px 22px;
+  background:rgba(15,43,35,.96);border:1px solid #2c5a49;border-radius:18px;
+  box-shadow:0 0 30px #184536;
+}
+.start h1{margin:0 0 4px;font-size:clamp(24px,6vw,34px);letter-spacing:.14em;color:#f1dca8;font-weight:normal}
+.start .unter{color:#e8cd8e;font-size:12px;letter-spacing:.18em;text-transform:uppercase;margin:0 0 14px}
+.start p{color:#a9c3b6;font-size:14px;line-height:1.6;margin:0 auto 16px;max-width:46ch}
+.start label{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:13px;color:#e8cd8e;margin:10px auto}
+.start input{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid #d9bc7c66;background:#0b241d;color:#f4e8cd;width:180px;max-width:62vw}
+.start .control{margin-top:8px}
+.startfehler{min-height:18px;color:#ffb4a8;font-size:12px;margin:8px 0 0}
+html[data-stil="maedchen"] .start{background:#fff6fa;border-color:#ef7aa8;box-shadow:0 10px 26px #b52a6340}
+html[data-stil="maedchen"] .start h1{color:#a11e57}
+html[data-stil="maedchen"] .start .unter{color:#8f2450}
+html[data-stil="maedchen"] .start p,html[data-stil="maedchen"] .start label{color:#5b2340}
+html[data-stil="maedchen"] .start input{background:#ffffff;border-color:#ef7aa8;color:#3a0f24}
+html[data-stil="maedchen"] .startfehler{color:#a1132f}
+html[data-stil="buben"] .start{background:#111316;border-color:#2b3540;box-shadow:0 10px 26px #000000aa}
+html[data-stil="buben"] .start h1{color:#c8ff3d}
+html[data-stil="buben"] .start .unter{color:#adb4bc}
+html[data-stil="buben"] .start p,html[data-stil="buben"] .start label{color:#adb4bc}
+html[data-stil="buben"] .start input{background:#0a0d10;border-color:#6dff4a66;color:#e6e9ec}
 </style>
 <link rel="stylesheet" href="../../schrift.css">
 </head>
 <body>
 
-<div class="game">
+<section class="start" id="startbildschirm" aria-label="Startbildschirm Hold the Line">
+  <h1>HOLD THE LINE</h1>
+  <p class="unter">Fünf mal fünf Punkte · zwei Spieler</p>
+  <p>Verbinde abwechselnd zwei Punkte, ohne eine bestehende Linie zu kreuzen oder zu berühren. Wer keinen gültigen Zug mehr hat, verliert.</p>
+  <label for="name1">Spieler 1 <input id="name1" maxlength="14" autocomplete="off" value="Spieler 1"></label>
+  <label for="name2">Spieler 2 <input id="name2" maxlength="14" autocomplete="off" value="Spieler 2"></label>
+  <button type="button" class="control primary" id="btnStart">Partie starten</button>
+  <p class="startfehler" id="startFehler" role="status"></p>
+</section>
+
+<div class="game" id="spielFeld" hidden>
 
   <div class="players">
-    <div class="player cyan active" id="player1">● SPIELER 1</div>
-    <div class="player violet" id="player2">● SPIELER 2</div>
+    <div class="player cyan active" id="player1">● Spieler 1</div>
+    <div class="player violet" id="player2">● Spieler 2</div>
   </div>
 
   <div id="status">Spieler 1 beginnt!</div>
@@ -303,6 +339,11 @@ let turn = 0;
 let selected = null;
 let history = [];
 let gameOver = false;
+let paused = false;
+let amStart = true;
+let tick = 0;
+let spielEnde = null;
+let namen = ["Spieler 1", "Spieler 2"];
 
 const board = document.getElementById("board");
 const statusEl = document.getElementById("status");
@@ -320,8 +361,16 @@ function playerClass(player) {
 }
 
 function playerName(player) {
-  if (onlineNames.length === 2) return onlineNames[player];
-  return player === 0 ? "Spieler 1" : "Spieler 2";
+  if (ONLINE && onlineNames.length === 2) return onlineNames[player];
+  return namen[player] || (player === 0 ? "Spieler 1" : "Spieler 2");
+}
+
+function ok(zusatz) { return Object.assign({ ok: true }, zusatz || {}); }
+function fehler(code, zusatz) { return Object.assign({ ok: false, fehler: code }, zusatz || {}); }
+function emit(name, detail) {
+  try {
+    window.dispatchEvent(new CustomEvent("holdtheline:" + name, { detail: detail || {} }));
+  } catch (e) { /* ohne CustomEvent bleibt das Spiel bedienbar */ }
 }
 
 function cross(a,b,c) {
@@ -464,14 +513,14 @@ function drawBoard() {
 }
 
 function updatePlayers() {
-  document.getElementById("player1").classList.toggle(
-    "active",turn===0&&!gameOver
-  );
-  document.getElementById("player2").classList.toggle(
-    "active",turn===1&&!gameOver
-  );
+  const p1 = document.getElementById("player1");
+  const p2 = document.getElementById("player2");
+  p1.textContent = "● " + playerName(0);
+  p2.textContent = "● " + playerName(1);
+  p1.classList.toggle("active", turn===0 && !gameOver && !paused && !amStart);
+  p2.classList.toggle("active", turn===1 && !gameOver && !paused && !amStart);
 
-  document.getElementById("undo").disabled=history.length===0;
+  document.getElementById("undo").disabled = history.length===0 || paused || amStart;
 }
 
 function updateInfo() {
@@ -482,7 +531,7 @@ function updateInfo() {
 function handlePoint(index) {
   if(ONLINE){ handlePointOnline(index); return; }
 
-  if(gameOver) return;
+  if(gameOver || paused || amStart) return;
 
   if(selected===null) {
     selected=index;
@@ -499,10 +548,15 @@ function handlePoint(index) {
     return;
   }
 
-  if(!canDraw(selected,index)) {
+  if(!setzeLinie(selected,index)) {
     statusEl.textContent="Diese Linie ist nicht erlaubt!";
-    return;
   }
+}
+
+// Zeichnet eine Linie für den Spieler, der am Zug ist, und prüft das Ende.
+function setzeLinie(a,b) {
+  if(ONLINE || paused || amStart || gameOver) return false;
+  if(a===b || !canDraw(a,b)) return false;
 
   // Zustand für Rückgängig sichern
   history.push({
@@ -511,44 +565,52 @@ function handlePoint(index) {
     gameOver:gameOver
   });
 
-  lines.push({
-    a:selected,
-    b:index,
-    player:turn
-  });
-
+  lines.push({ a:a, b:b, player:turn });
   selected=null;
   turn=1-turn;
+  tick++;
+  spielEnde=null;
 
   const possible=getLegalMoves();
 
   if(possible.length===0) {
     gameOver=true;
-    statusEl.textContent=
-      "🏆 "+playerName(1-turn)+" GEWINNT!";  if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
-    infoEl.textContent=
-      playerName(turn)+" hat keinen gültigen Zug mehr!";
+    spielEnde={
+      gewinner:1-turn,
+      verlierer:turn,
+      gewinnerName:playerName(1-turn),
+      verliererName:playerName(turn),
+      linien:lines.length,
+      tick:tick
+    };
+    statusEl.textContent="🏆 "+playerName(1-turn)+" GEWINNT!";
+    if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
+    infoEl.textContent=playerName(turn)+" hat keinen gültigen Zug mehr!";
+    emit("ende", spielEnde);
   } else {
     statusEl.textContent=playerName(turn)+" ist am Zug.";
     infoEl.textContent=possible.length+" mögliche Züge";
   }
 
   drawBoard();
+  return true;
 }
 
 function undo() {
-  if(ONLINE) return;
-  if(history.length===0) return;
+  if(ONLINE || paused || history.length===0) return false;
 
   const previous=history.pop();
   lines=previous.lines;
   turn=previous.turn;
   gameOver=previous.gameOver;
   selected=null;
+  spielEnde=null;
+  tick++;
 
   statusEl.textContent=playerName(turn)+" ist am Zug.";
   drawBoard();
   updateInfo();
+  return true;
 }
 
 function restart() {
@@ -557,16 +619,198 @@ function restart() {
   selected=null;
   history=[];
   gameOver=false;
+  paused=false;
+  spielEnde=null;
+  tick=0;
 
-  statusEl.textContent="Spieler 1 beginnt!";
+  statusEl.textContent=playerName(0)+" beginnt!";
   drawBoard();
   updateInfo();
 }
 
+// ---------------------------------------------------------------- Startbildschirm
+function startbildschirmZeigen() {
+  amStart=true;
+  paused=false;
+  gameOver=false;
+  selected=null;
+  spielEnde=null;
+  document.getElementById("spielFeld").hidden=true;
+  document.getElementById("startbildschirm").hidden=false;
+  const fehlerEl=document.getElementById("startFehler");
+  if (fehlerEl) fehlerEl.textContent="";
+  drawBoard();
+  return ok({ startbildschirm:true });
+}
+
+function spielZeigen() {
+  amStart=false;
+  document.getElementById("startbildschirm").hidden=true;
+  document.getElementById("spielFeld").hidden=false;
+}
+
+function setzeNamen(liste) {
+  namen=[
+    String(liste[0] || "Spieler 1").trim().slice(0,14) || "Spieler 1",
+    String(liste[1] || "Spieler 2").trim().slice(0,14) || "Spieler 2"
+  ];
+  const f1=document.getElementById("name1"), f2=document.getElementById("name2");
+  if (f1) f1.value=namen[0];
+  if (f2) f2.value=namen[1];
+}
+
+function start(konfiguration) {
+  if (!bereit) return fehler("spiel-nicht-bereit");
+  if (ONLINE) return fehler("online-nicht-unterstuetzt");
+  let k=konfiguration;
+  if (k===undefined || k===null) k={};
+  if (typeof k!=="object" || Array.isArray(k)) return fehler("konfiguration-muss-objekt-sein");
+
+  const erlaubt=["modus","spielerzahl","namen","stil"];
+  for (const feld in k) {
+    if (Object.prototype.hasOwnProperty.call(k,feld) && erlaubt.indexOf(feld)<0) {
+      return fehler("unbekanntes-feld", { feld:feld });
+    }
+  }
+  if (k.modus!==undefined && k.modus!=="lokal") return fehler("unbekannter-modus");
+  if (k.spielerzahl!==undefined && k.spielerzahl!==2) return fehler("spielerzahl-muss-2-sein");
+  if (k.namen!==undefined) {
+    if (!Array.isArray(k.namen)) return fehler("namen-muessen-liste-sein");
+    if (k.namen.length!==2) return fehler("namen-muessen-zwei-sein");
+    for (const n of k.namen) if (typeof n!=="string") return fehler("namen-muessen-text-sein");
+  }
+  if (k.stil!==undefined) {
+    if (typeof k.stil!=="string") return fehler("stil-muss-text-sein");
+    if (["klassisch","maedchen","buben"].indexOf(k.stil)<0) return fehler("unbekannter-stil");
+  }
+  if (!amStart) return fehler("spiel-laeuft");
+
+  if (k.namen!==undefined) {
+    setzeNamen(k.namen);
+  } else {
+    const f1=document.getElementById("name1"), f2=document.getElementById("name2");
+    setzeNamen([f1 ? f1.value : namen[0], f2 ? f2.value : namen[1]]);
+  }
+  if (k.stil!==undefined && window.TGStil) TGStil.setze(k.stil);
+
+  spielZeigen();
+  restart();
+  return ok({
+    modus:"lokal",
+    spielerzahl:2,
+    stil:window.TGStil ? TGStil.hole() : "klassisch",
+    namen:namen.slice()
+  });
+}
+
+function einstellungen() {
+  return {
+    modus: ONLINE ? "online" : "lokal",
+    spielerzahl: 2,
+    stil: window.TGStil ? TGStil.hole() : "klassisch",
+    namen: namen.slice()
+  };
+}
+
+function zustand() {
+  const laeuft = ONLINE
+    ? !!(onlineGame && onlineGame.status !== "finished")
+    : (!amStart && !ONLINE);
+  const moeglich = (ONLINE || amStart) ? [] : getLegalMoves();
+  return {
+    laeuft: laeuft,
+    pausiert: paused,
+    tick: tick,
+    startbildschirm: amStart,
+    modus: ONLINE ? "online" : "lokal",
+    dran: turn,
+    spieler: [0,1].map(function (i) {
+      return {
+        name: playerName(i),
+        linien: lines.filter(function (l) { return l.player===i; }).length,
+        aktiv: !amStart && !gameOver && !paused && turn===i
+      };
+    }),
+    linien: lines.map(function (l) { return { a:l.a, b:l.b, spieler:l.player }; }),
+    zuege: lines.length,
+    moeglicheZuege: moeglich.length,
+    moeglich: moeglich.map(function (m) { return [m.a, m.b]; }),
+    ende: spielEnde ? Object.assign({}, spielEnde) : null,
+    gewinner: spielEnde ? spielEnde.gewinner : null
+  };
+}
+
+function pause() {
+  if (!bereit) return fehler("spiel-nicht-bereit");
+  if (ONLINE) return fehler("online-nicht-unterstuetzt");
+  if (amStart) return fehler("spiel-laeuft-nicht");
+  if (gameOver) return fehler("spiel-beendet");
+  if (paused) return fehler("aktion-nicht-erlaubt");
+  paused=true;
+  statusEl.textContent="Pausiert – "+playerName(turn)+" ist am Zug.";
+  drawBoard();
+  emit("pausiert", { tick:tick });
+  return ok({ pausiert:true });
+}
+
+function resume() {
+  if (!bereit) return fehler("spiel-nicht-bereit");
+  if (ONLINE) return fehler("online-nicht-unterstuetzt");
+  if (amStart) return fehler("spiel-laeuft-nicht");
+  if (!paused) return fehler("nicht-pausiert");
+  paused=false;
+  statusEl.textContent=playerName(turn)+" ist am Zug.";
+  drawBoard();
+  updateInfo();
+  emit("weiter", { tick:tick });
+  return ok({ pausiert:false });
+}
+
+function aktion(name, daten) {
+  if (!bereit) return fehler("spiel-nicht-bereit");
+  if (typeof name!=="string" || !name) return fehler("unbekannte-aktion");
+  let d=daten;
+  if (d===undefined) d={};
+  if (d===null || typeof d!=="object" || Array.isArray(d)) return fehler("daten-muessen-objekt-sein");
+  if (ONLINE) return fehler("online-nicht-unterstuetzt");
+
+  if (name==="zurueck") {
+    if (amStart) return fehler("spiel-laeuft-nicht");
+    if (paused) return fehler("aktion-nicht-erlaubt");
+    if (!undo()) return fehler("aktion-nicht-erlaubt");
+    return ok({ zurueck:true, zuege:lines.length, tick:tick });
+  }
+  if (name==="neu") {
+    if (amStart) return fehler("spiel-laeuft-nicht");
+    restart();
+    return ok({ neu:true, tick:tick });
+  }
+  if (name==="linie") {
+    if (amStart) return fehler("spiel-laeuft-nicht");
+    if (paused) return fehler("aktion-nicht-erlaubt");
+    if (gameOver) return fehler("spiel-beendet");
+    if (!Number.isInteger(d.a) || !Number.isInteger(d.b) || d.a<0 || d.a>24 || d.b<0 || d.b>24) {
+      return fehler("punkt-nicht-erlaubt");
+    }
+    if (d.a===d.b) return fehler("linie-nicht-erlaubt");
+    if (!canDraw(d.a,d.b)) return fehler("linie-nicht-erlaubt");
+    if (!setzeLinie(d.a,d.b)) return fehler("aktion-nicht-erlaubt");
+    return ok({ spieler:lines[lines.length-1].player, zuege:lines.length, tick:tick, ende:spielEnde });
+  }
+  return fehler("unbekannte-aktion");
+}
+
 document.getElementById("undo").addEventListener("click",undo);
+
+const startKnopf=document.getElementById("btnStart");
+if (startKnopf) startKnopf.addEventListener("click",()=>{
+  const r=start();
+  if(!r.ok){ document.getElementById("startFehler").textContent="Die Partie konnte nicht gestartet werden."; }
+});
 
 document.getElementById("restart").addEventListener("click",()=>{
   if(ONLINE){ holdAction("reset",{}); return; }
+  if(amStart) return;
   if(confirm("Möchtest du wirklich ein neues Spiel starten?")) {
     restart();
   }
@@ -703,6 +947,9 @@ function handlePointOnline(index) {
 }
 
 if (ONLINE) {
+  amStart = false;
+  document.getElementById("startbildschirm").hidden = true;
+  document.getElementById("spielFeld").hidden = false;
   lines = [];
   turn = 0;
   selected = null;
@@ -727,7 +974,41 @@ if (ONLINE) {
   setInterval(refreshOnline, 1500);
 } else {
   restart();
+  startbildschirmZeigen();
 }
+
+// ---- Schnittstelle 2.0 ------------------------------------------------
+const VERSION="2.0.0";
+let bereit=false;
+let bereitLoeser=null;
+const bereitVersprechen=new Promise(function(aufloesen){ bereitLoeser=aufloesen; });
+
+const api={
+  name:"Hold the Line",
+  version:VERSION,
+  get bereit(){ return bereit; },
+  whenReady:function(){
+    return bereit ? Promise.resolve({ ok:true, version:VERSION }) : bereitVersprechen;
+  },
+  start:start,
+  einstellungen:einstellungen,
+  zustand:zustand,
+  startbildschirm:startbildschirmZeigen,
+  stop:startbildschirmZeigen,
+  pause:pause,
+  resume:resume,
+  aktion:aktion
+};
+Object.freeze(api);
+window.HoldTheLine=api;
+
+function meldeBereit(){
+  if (bereit) return;
+  bereit=true;
+  emit("bereit", { version:VERSION });
+  if (bereitLoeser) { bereitLoeser({ ok:true, version:VERSION }); bereitLoeser=null; }
+}
+meldeBereit();
 </script>
 <!-- Ergebnis-Sprüche aus den zentralen Connector-Listen -->
 <script src="../../ergebnis.js"></script>

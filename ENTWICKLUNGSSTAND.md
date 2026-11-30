@@ -5,6 +5,16 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · Hold the Line auf Schnittstelle 2.0
+
+**Neu:** `spiele/brettspiele/hold/holdtheline.html` hat jetzt `window.HoldTheLine` (`version: "2.0.0"`) mit Startbildschirm (zwei Namensfelder, „Partie starten“), Aktionen `linie` mit `{a, b}` / `zurueck` / `neu` und den Ereignissen `holdtheline:bereit|pausiert|weiter|ende`. Die 5×5-Regeln, die Linienprüfung, „Zug zurück“ und die Online-Brücke (`/api/hold`) sind unverändert; lokal spielen zwei Menschen, einen lokalen Bot gibt es nicht. Sicherung: `sicherung/2026-11-30-hold-vor-2.0/`.
+
+**Lokal gemessen (Chromium):** `node --check` des Seitenskripts; API-Vertrag und Fehlercodes (`konfiguration-muss-objekt-sein`, `unbekanntes-feld`, `unbekannter-modus`, `spielerzahl-muss-2-sein`, `namen-muessen-liste-sein`, `namen-muessen-zwei-sein`, `namen-muessen-text-sein`, `stil-muss-text-sein`, `unbekannter-stil`, `daten-muessen-objekt-sein`, `unbekannte-aktion`, `spiel-laeuft`, `spiel-laeuft-nicht`, `spiel-beendet`, `nicht-pausiert`, `punkt-nicht-erlaubt`, `linie-nicht-erlaubt`), eingefrorenes API, `whenReady`; Startbildschirm sichtbar/Spiel versteckt; Start mit Namen (25 Punkte, „Anna“/„Bert“), Start doppelt abgelehnt; echter Klickweg (Punkt 0 → 24) zeichnet genau eine Linie; Pause blockierte die Linie, Resume setzte fort (je ein Ereignis); Kreuzung, gleicher Punkt und Punkt außerhalb 0–24 abgelehnt; `zurueck` nahm die Linie zurück; volle Partie bis zum Ende: **12 Linien** (6 : 6), `tick: 12`, Sieger Bert (Spieler des letzten Zuges), genau ein `holdtheline:ende`; alle **66 Linienpaare** unabhängig auf Kreuzung/Berührung geprüft – **0 Verstöße**; `neu` setzte auf 0 Züge/300 mögliche Züge, `stop` zeigte den Startbildschirm; drei Stile (Klassisch, Mädchen, Buben) inkl. `--cyan`/`--status`. Start 390 × 844 844 px, Spiel 844 px; 320 × 568 Start 568 px, Spiel 765 px (vertikal scrollbar, kein Querscrollen); 1280 × 800 Spiel 939 px, `scrollWidth` 1265. Keine Seitenfehler.
+
+**Online:** Seite mit `?room=TEST&id=abc` geladen – Startbildschirm aus, Spiel sichtbar, `einstellungen().modus` „online“, 2.0-Aktionen mit `online-nicht-unterstuetzt` abgelehnt, „Spiel verlassen“ vorhanden, nur die erwarteten 404 von `/api/hold` und `/api/imspiel`, keine Skriptfehler.
+
+**Prüfungen/Grenzen:** `node --check` grün; keine Seitenfehler. Nicht geprüft: eine echte Online-Partie mit zwei Browsern und Wiederverbindung (Brücke unverändert), der Online-Bot und eine visuelle Abnahme per Screenshot.
+
 ## 30.11.2026 · Würfelpoker auf Schnittstelle 2.0
 
 **Neu:** `spiele/wuerfelspiele/wuerfelpoker.html` hat mit `wuerfelpoker-2.0.js` ein eigenes 2.0-Global (`window.Wuerfelpoker`, `version: "2.0.0"`). Aktionen: `wurf`, `halten` mit `{index}`, `nochmal`, `werten`, `neu`, `zurueck`; Ereignisse: `wuerfelpoker:bereit|pausiert|weiter|ende`. Der Rahmen liefert zusätzlich `blatt`, `nachwuerfe`, `hand`, `halten` und `haende` je Spieler; die übrigen Würfelspiele bleiben unverändert. Lokal spielen 1–6 Menschen (auch solo); Online bleibt die alte Würfelbrücke. Damit sind alle acht Würfelspiele der Sammlung auf 2.0. Die alte Seite und das Regelmodul liegen unter `sicherung/2026-11-30-wuerfelpoker-vor-2.0/`.
