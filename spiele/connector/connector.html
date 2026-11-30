@@ -3950,7 +3950,7 @@ function caboSpiel() {
 
 function caboOnlineGewuenscht() {
  return !!(framePartie && framePartie.gameId === "cabo" &&
-  framePartie.modus !== "lokal" && framePartie.modus !== "bot");
+  framePartie.modus === "online");
 }
 
 function caboZuhören(spiel) {
