@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -223,6 +222,96 @@ small,.muted,.hint{color:#a9c3b6}
 .edge{stroke:#3f7360;stroke-width:3}
 .status{box-shadow:none}
 
+/* ---- Startbildschirm ---- */
+[hidden]{display:none!important}
+.start{
+  width:min(680px,100%);
+  padding:clamp(20px,4vw,32px) clamp(16px,4vw,32px);
+  border:2px solid #d9bc7c44;
+  border-radius:22px;
+  background:linear-gradient(145deg,#0a211b,#0a211b);
+  box-shadow:0 8px 22px #00000066;
+  text-align:center;
+}
+.start-dach{
+  margin:0;
+  font-size:12px;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:#a9c3b6;
+}
+.start h1{
+  margin:.12em 0 0;
+  font-size:clamp(44px,9vw,64px);
+  letter-spacing:.16em;
+  line-height:1.05;
+}
+.start-bild{
+  width:min(148px,40vw);
+  height:auto;
+  margin:8px auto 12px;
+  display:block;
+  color:#a9c3b6;
+}
+.start-bild .dreieck{stroke:#c2765c}
+.start-bild .start-punkt{fill:#0b241d;stroke:#d9bc7c;stroke-width:2.5}
+.start-text{
+  margin:0 auto 16px;
+  max-width:46ch;
+  font-size:15px;
+  line-height:1.55;
+  color:#efe6d2;
+}
+.start-regeln{
+  margin:0 auto 20px;
+  padding:0;
+  list-style:none;
+  display:grid;
+  gap:8px;
+  max-width:48ch;
+  text-align:left;
+  font-size:13.5px;
+  line-height:1.45;
+  color:#a9c3b6;
+}
+.start-regeln li{position:relative;padding-left:26px}
+.start-regeln li::before{
+  content:"▲";
+  position:absolute;
+  left:6px;
+  top:0;
+  font-size:10px;
+  color:#d9bc7c;
+}
+.start-knopf{
+  padding:14px 30px;
+  border:2px solid #d9bc7c;
+  border-radius:12px;
+  background:#e8cd8e;
+  color:#0b241d;
+  font-family:inherit;
+  font-size:16px;
+  font-weight:bold;
+  letter-spacing:.06em;
+  cursor:pointer;
+}
+.start-knopf:active{transform:scale(.97)}
+.start-fehler{
+  min-height:20px;
+  margin:10px 0 0;
+  font-size:13px;
+  color:#ffb3a7;
+}
+@media(max-width:430px),(max-height:640px){
+  .start{padding:14px 12px;border-radius:16px}
+  .start-bild{width:96px;margin:4px auto 8px}
+  .start h1{font-size:40px}
+  .start-text{font-size:13.5px;line-height:1.45;margin-bottom:10px}
+  .start-regeln{font-size:12.5px;gap:6px;margin-bottom:14px}
+  .start-knopf{padding:12px 26px;font-size:15px}
+  .start-fehler{min-height:16px;margin-top:8px}
+}
+
 /* ---- Grafikstil (zentral): Klassisch bleibt unverändert ---- */
 html[data-stil="maedchen"]{--red:#ef7aa8;--blue:#b06bff;--purple:#b06bff;--text:#3a0f24}
 html[data-stil="maedchen"] body{background:radial-gradient(circle 900px at 50% -6%,#ffe0ef 0%,#f7a6d4 42%,#eb7bc0 100%) fixed;color:#3a0f24}
@@ -247,6 +336,17 @@ html[data-stil="maedchen"] .dot.blue{background:#b06bff;box-shadow:none}
 html[data-stil="maedchen"] .counter{color:#5b2340}
 html[data-stil="maedchen"] .counter strong{color:#b06bff}
 html[data-stil="maedchen"] .reset{border-color:#ef7aa8;background:#ffe3ef;color:#8f2450;box-shadow:none}
+html[data-stil="maedchen"] .start{background:#fff6fa;border-color:#ef7aa8;box-shadow:0 10px 26px #b52a6340}
+html[data-stil="maedchen"] .start h1{color:#8f2450}
+html[data-stil="maedchen"] .start-dach,
+html[data-stil="maedchen"] .start-bild{color:#8f2450}
+html[data-stil="maedchen"] .start-bild .dreieck{stroke:#ef7aa8}
+html[data-stil="maedchen"] .start-bild .start-punkt{fill:#fff6fa;stroke:#ef7aa8}
+html[data-stil="maedchen"] .start-text{color:#3a0f24}
+html[data-stil="maedchen"] .start-regeln{color:#5b2340}
+html[data-stil="maedchen"] .start-regeln li::before{color:#b06bff}
+html[data-stil="maedchen"] .start-knopf{background:#ef7aa8;border-color:#b0286a;color:#fff6fa}
+html[data-stil="maedchen"] .start-fehler{color:#b0286a}
 html[data-stil="buben"]{--red:#ff5560;--blue:#6dff4a;--purple:#c9d1d9;--text:#e6e9ec}
 html[data-stil="buben"] body{background:radial-gradient(circle 900px at 50% -6%,#1c2a3d 0%,#0c1219 46%,#04070b 100%) fixed;color:#e6e9ec}
 html[data-stil="buben"] .game{background:#111316;border-color:#2b3540;box-shadow:0 10px 26px #000000aa}
@@ -270,6 +370,17 @@ html[data-stil="buben"] .dot.blue{background:#6dff4a;box-shadow:none}
 html[data-stil="buben"] .counter{color:#adb4bc}
 html[data-stil="buben"] .counter strong{color:#6dff4a}
 html[data-stil="buben"] .reset{border-color:#e0242f;background:#1b1e23;color:#ff8a90;box-shadow:none}
+html[data-stil="buben"] .start{background:#111316;border-color:#2b3540;box-shadow:0 10px 26px #000000aa}
+html[data-stil="buben"] .start h1{color:#e6e9ec}
+html[data-stil="buben"] .start-dach,
+html[data-stil="buben"] .start-bild{color:#adb4bc}
+html[data-stil="buben"] .start-bild .dreieck{stroke:#ff5560}
+html[data-stil="buben"] .start-bild .start-punkt{fill:#12171d;stroke:#c9d1d9}
+html[data-stil="buben"] .start-text{color:#e6e9ec}
+html[data-stil="buben"] .start-regeln{color:#adb4bc}
+html[data-stil="buben"] .start-regeln li::before{color:#6dff4a}
+html[data-stil="buben"] .start-knopf{background:#6dff4a;border-color:#3fa32a;color:#04070b}
+html[data-stil="buben"] .start-fehler{color:#ff8a90}
 /* Lesbarkeit: geprüft 21.11.2026 */
 html[data-stil="maedchen"] .players small{color:#8f2450}
 html[data-stil="maedchen"] .players strong{color:#b0286a}
@@ -278,7 +389,32 @@ html[data-stil="maedchen"] .players strong{color:#b0286a}
 </head>
 <body>
 
-<main class="game">
+<section class="start" id="startbildschirm">
+  <p class="start-dach">Brettspiel · 2 Spieler</p>
+  <h1>SIM</h1>
+  <svg class="start-bild" viewBox="0 0 120 108" aria-hidden="true">
+    <polygon points="60,8 106,34 106,86 60,104 14,86 14,34" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".45"/>
+    <line class="dreieck" x1="60" y1="8" x2="106" y2="34" stroke-width="4" stroke-linecap="round"/>
+    <line class="dreieck" x1="106" y1="34" x2="14" y2="34" stroke-width="4" stroke-linecap="round"/>
+    <line class="dreieck" x1="14" y1="34" x2="60" y2="8" stroke-width="4" stroke-linecap="round"/>
+    <circle class="start-punkt" cx="60" cy="8" r="7"/>
+    <circle class="start-punkt" cx="106" cy="34" r="7"/>
+    <circle class="start-punkt" cx="106" cy="86" r="7"/>
+    <circle class="start-punkt" cx="60" cy="104" r="7"/>
+    <circle class="start-punkt" cx="14" cy="86" r="7"/>
+    <circle class="start-punkt" cx="14" cy="34" r="7"/>
+  </svg>
+  <p class="start-text">Sechs Punkte, fünfzehn Linien. Wer zuerst ein Dreieck in der eigenen Farbe schließt, hat die Runde verloren.</p>
+  <ul class="start-regeln">
+    <li>Ihr setzt abwechselnd je eine freie Linie in eurer Farbe – Kupfer beginnt.</li>
+    <li>Drei eigene Linien um einen Punkt bilden ein Dreieck: Wer es schließt, verliert.</li>
+    <li>Nach dem Ende startet „NEUES SPIEL“ die nächste Runde.</li>
+  </ul>
+  <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
+  <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
+</section>
+
+<main class="game" id="spielFeld">
 
   <section class="players">
     <div class="player red active" id="redPlayer">
@@ -332,6 +468,14 @@ let current = "red";
 let gameOver = false;
 let moveCount = 0;
 let winningEdges = [];
+let amStart = true;
+let pausiert = false;
+let runde = 1;
+let sieger = null;
+let siegerName = "";
+
+const NAMEN = { red: "KUPFER", blue: "GOLD" };
+const SPIELER_IDS = { red: "s0", blue: "s1" };
 
 /* Über den Connector geöffnet (?room=TG-XXXX&name=...&id=...) spielt man gegen
    einen zweiten Spieler. Ohne diese Parameter bleibt alles lokal. */
@@ -438,32 +582,10 @@ function findEdge(a,b){
   );
 }
 
-function selectEdge(index){
-  if(gameOver || edges[index].color) return;
-  if(ONLINE){ selectEdgeOnline(index); return; }
-
-  edges[index].color=current;
-  moveCount++;
-
-  const triangle=findTriangle(current);
-
-  if(triangle){
-    winningEdges=triangle;
-    gameOver=true;  if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
-
-    const winner=current==="red" ? "blue" : "red";
-
-    drawBoard();
-    updateCounter();
-    showWinner(current,winner);
-    return;
-  }
-
-  current=current==="red" ? "blue" : "red";
-
-  drawBoard();
-  updateCounter();
-  updateDisplay();
+function emit(name,detail){
+  try{
+    window.dispatchEvent(new CustomEvent("sim:"+name,{detail:detail||{}}));
+  }catch(e){}
 }
 
 function updateCounter(){
@@ -475,6 +597,13 @@ function updateDisplay(){
   const red=document.getElementById("redPlayer");
   const blue=document.getElementById("bluePlayer");
   const status=document.getElementById("status");
+
+  if(pausiert){
+    status.className="status";
+    status.textContent="PAUSE";
+    document.getElementById("info").textContent="Die Partie ist pausiert.";
+    return;
+  }
 
   red.classList.toggle("active",current==="red");
   blue.classList.toggle("active",current==="blue");
@@ -502,18 +631,255 @@ function showWinner(loser,winner){
     " hat ein eigenes Dreieck gebildet und verloren!";
 }
 
-document.getElementById("restart").addEventListener("click",()=>{
-  if(ONLINE){ restartOnline(); return; }
+function beende(dreieck){
+  winningEdges=dreieck;
+  gameOver=true;
+  const verlierer=current;
+  const gewinner=verlierer==="red" ? "blue" : "red";
+  sieger=SPIELER_IDS[gewinner];
+  siegerName=NAMEN[gewinner];
+  if(window.TGErgebnis&&window.TGErgebnis.gewonnen)TGErgebnis.gewonnen();
+
+  drawBoard();
+  updateCounter();
+  showWinner(verlierer,gewinner);
+  emit("ende",{
+    grund:"gewonnen",
+    punkte:0,
+    level:runde,
+    levelAnzahl:1,
+    tick:moveCount,
+    sieger:sieger,
+    siegerName:siegerName,
+    dreieck:dreieck.slice()
+  });
+}
+
+function lokalLinie(index){
+  edges[index].color=current;
+  moveCount++;
+
+  const triangle=findTriangle(current);
+
+  if(triangle){
+    beende(triangle);
+    return true;
+  }
+
+  current=current==="red" ? "blue" : "red";
+
+  drawBoard();
+  updateCounter();
+  updateDisplay();
+  return false;
+}
+
+function selectEdge(index){
+  if(amStart || pausiert || gameOver || edges[index].color) return;
+  if(ONLINE){ selectEdgeOnline(index); return; }
+  lokalLinie(index);
+}
+
+function neueRunde(naechsteRunde){
   edges.forEach(e=>e.color=null);
   current="red";
   gameOver=false;
   moveCount=0;
   winningEdges=[];
+  sieger=null;
+  siegerName="";
+  runde=naechsteRunde;
 
   drawBoard();
   updateCounter();
   updateDisplay();
+}
+
+function lokalNeu(){
+  if(amStart||pausiert)return;
+  neueRunde(1);
+}
+
+document.getElementById("restart").addEventListener("click",()=>{
+  if(ONLINE){ restartOnline(); return; }
+  lokalNeu();
 });
+
+/* ---------- Startbildschirm und 2.0-API (nur lokal) ---------- */
+const STILE = ["klassisch","maedchen","buben"];
+
+function startbildschirmZeigen(){
+  if(!ONLINE){
+    amStart=true;
+    pausiert=false;
+    document.getElementById("startbildschirm").hidden=false;
+    document.getElementById("spielFeld").hidden=true;
+  }
+  return {ok:true};
+}
+
+function spielZeigen(){
+  document.getElementById("startbildschirm").hidden=true;
+  document.getElementById("spielFeld").hidden=false;
+}
+
+function setzeStil(stil){
+  if(typeof TGStil!=="undefined"&&TGStil&&typeof TGStil.setze==="function")TGStil.setze(stil);
+}
+
+function aktStil(){
+  const wert=document.documentElement.dataset.stil;
+  return STILE.indexOf(wert)>=0 ? wert : "klassisch";
+}
+
+function abweisung(fehler,zusatz){
+  return Object.assign({ok:false,fehler:fehler},zusatz||{});
+}
+
+const bereitVersprechen=Promise.resolve({ok:true,version:"2.0.0",name:"Sim"});
+
+const api = Object.freeze({
+  name:"Sim",
+  version:"2.0.0",
+  bereit:true,
+  whenReady:function(){ return bereitVersprechen; },
+  start:function(konfiguration){
+    if(ONLINE)return abweisung("online-nicht-unterstuetzt");
+    let stil=null;
+    const k=konfiguration===undefined ? {} : konfiguration;
+    if(typeof k!=="object"||k===null||Array.isArray(k))return abweisung("konfiguration-muss-objekt-sein");
+    for(const feld in k){
+      if(feld!=="stil")return abweisung("unbekanntes-feld",{feld:feld});
+    }
+    if("stil" in k){
+      if(typeof k.stil!=="string")return abweisung("stil-muss-text-sein");
+      if(STILE.indexOf(k.stil)<0)return abweisung("unbekannter-stil");
+      stil=k.stil;
+      setzeStil(stil);
+    }
+    if(stil&&Object.keys(k).length===1&&amStart)return {ok:true,stil:stil,nurAnsicht:true};
+    if(!amStart)return abweisung("spiel-laeuft");
+    amStart=false;
+    neueRunde(1);
+    spielZeigen();
+    return {ok:true,spielerzahl:2,runde:1,stil:stil||aktStil()};
+  },
+  einstellungen:function(){
+    return {
+      modus:ONLINE ? "online" : "lokal",
+      spielerzahl:2,
+      stil:aktStil(),
+      stile:STILE.slice(),
+      punkte:6,
+      linien:15,
+      spieler:[{id:"s0",name:"KUPFER"},{id:"s1",name:"GOLD"}]
+    };
+  },
+  zustand:function(){
+    const zuege={red:0,blue:0};
+    edges.forEach(e=>{ if(e.color)zuege[e.color]++; });
+    return {
+      laeuft:!amStart&&!gameOver&&!pausiert,
+      pausiert:pausiert,
+      startbildschirm:amStart,
+      beendet:gameOver,
+      runde:runde,
+      tick:moveCount,
+      dran:current==="red" ? 0 : 1,
+      sieger:sieger,
+      siegerName:siegerName,
+      dreieck:winningEdges.slice(),
+      linien:edges.map((e,i)=>({index:i,von:e.a+1,bis:e.b+1,farbe:e.color})),
+      spieler:[
+        {id:"s0",name:"KUPFER",farbe:"red",zuege:zuege.red,dran:current==="red"},
+        {id:"s1",name:"GOLD",farbe:"blue",zuege:zuege.blue,dran:current==="blue"}
+      ],
+      belegt:edges.filter(e=>e.color).length
+    };
+  },
+  startbildschirm:function(){
+    if(ONLINE)return {ok:true,ignoriert:true};
+    if(!amStart)return abweisung("spiel-laeuft");
+    return startbildschirmZeigen();
+  },
+  stop:function(){
+    if(ONLINE)return {ok:true,ignoriert:true};
+    startbildschirmZeigen();
+    neueRunde(1);
+    return {ok:true};
+  },
+  pause:function(){
+    if(ONLINE)return abweisung("online-nicht-unterstuetzt");
+    if(amStart)return abweisung("spiel-laeuft-nicht");
+    if(gameOver)return abweisung("aktion-nicht-erlaubt");
+    if(pausiert)return abweisung("aktion-nicht-erlaubt");
+    pausiert=true;
+    updateDisplay();
+    emit("pausiert",{runde:runde,tick:moveCount});
+    return {ok:true,pausiert:true};
+  },
+  resume:function(){
+    if(ONLINE)return abweisung("online-nicht-unterstuetzt");
+    if(amStart)return abweisung("spiel-laeuft-nicht");
+    if(!pausiert)return abweisung("nicht-pausiert");
+    pausiert=false;
+    updateDisplay();
+    emit("weiter",{runde:runde,tick:moveCount});
+    return {ok:true,pausiert:false};
+  },
+  aktion:function(name,daten){
+    if(ONLINE)return abweisung("online-nicht-unterstuetzt");
+    if(typeof name!=="string"||!name)return abweisung("unbekannte-aktion");
+    if(daten!==undefined&&(typeof daten!=="object"||daten===null||Array.isArray(daten)))return abweisung("daten-muessen-objekt-sein");
+    if(name==="linie"){
+      if(amStart)return abweisung("spiel-laeuft-nicht");
+      if(gameOver)return abweisung("aktion-nicht-erlaubt");
+      if(pausiert)return abweisung("aktion-nicht-erlaubt");
+      const index=daten&&daten.index;
+      if(typeof index!=="number"||!isFinite(index)||Math.floor(index)!==index)return abweisung("index-muss-ganzzahl-sein");
+      if(index<0||index>=edges.length)return abweisung("unbekannte-linie",{index:index});
+      if(edges[index].color)return abweisung("linie-schon-belegt",{index:index,farbe:edges[index].color});
+      const beendet=lokalLinie(index);
+      return {
+        ok:true,
+        index:index,
+        beendet:beendet,
+        dran:current==="red" ? 0 : 1,
+        tick:moveCount,
+        sieger:sieger,
+        siegerName:siegerName
+      };
+    }
+    if(name==="neu"){
+      if(amStart)return abweisung("spiel-laeuft-nicht");
+      if(gameOver)return abweisung("aktion-nicht-erlaubt");
+      if(pausiert)return abweisung("aktion-nicht-erlaubt");
+      neueRunde(1);
+      return {ok:true,neu:true,runde:1,tick:0};
+    }
+    if(name==="weiter"){
+      if(amStart)return abweisung("spiel-laeuft-nicht");
+      if(!gameOver)return abweisung("aktion-nicht-erlaubt");
+      neueRunde(runde+1);
+      return {ok:true,weiter:true,runde:runde,tick:0};
+    }
+    return abweisung("unbekannte-aktion");
+  }
+});
+window.Sim=api;
+
+function ausStart(konfiguration){
+  const r=api.start(konfiguration);
+  const feld=document.getElementById("startFehler");
+  if(r.ok){
+    feld.textContent="";
+  }else{
+    feld.textContent=r.fehler==="unbekannter-stil"
+      ? "Diesen Stil gibt es nicht."
+      : "Start nicht möglich ("+r.fehler+").";
+  }
+}
+document.getElementById("btnStart").addEventListener("click",()=>ausStart({}));
 
 /* ---------- Online über den Connector ---------- */
 function myTurnOnline(){
@@ -632,11 +998,15 @@ function startOnlineTable(){
 }
 
 if(ONLINE){
+  amStart=false;
+  spielZeigen();
   startOnlineTable();
 }else{
+  startbildschirmZeigen();
   drawBoard();
   updateCounter();
   updateDisplay();
+  emit("bereit",{version:"2.0.0"});
 }
 </script>
 <!-- Ergebnis-Sprüche aus den zentralen Connector-Listen -->

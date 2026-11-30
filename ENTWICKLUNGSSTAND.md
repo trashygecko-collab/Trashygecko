@@ -5,6 +5,14 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · Sim auf Schnittstelle 2.0
+
+**Neu:** `spiele/brettspiele/sim/sim.html` hat jetzt `window.Sim` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Sechseck-Grafik, Kurztext, drei Regeln, „SPIEL STARTEN“, eigene Farben für alle drei Ansichten), Aktionen `linie {index}`, `neu`, `weiter`, Ereignissen `sim:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Regel, Zugwechsel, Brett (6 Punkte, 15 Linien), „NEUES SPIEL“ und die Online-Brücke `/api/sim` blieben unverändert; das Spiel beginnt erst nach „SPIEL STARTEN“. Sicherung: `sicherung/2026-11-30-sim-vor-2.0/`.
+
+**Lokal gemessen (Chromium):** `node --check`; API-Vertrag, **26 Fehlerprüfungen mit 14 Codes**, `whenReady`, unabhängige Kopien, Startbildschirm mit 15 Linien und 6 Punkten; `start({stil})` allein stellt nur die Ansicht um; fünf Probezüge und eine **volle Partie über 7 Züge** (Kupfer schließt ein Dreieck, GOLD gewinnt, Züge 4 : 3, `tick: 7`, genau ein `ende`) – nach jedem Zug Farbe, `belegt`, `zuege`, Dreieck, Sieger und Zugrecht unabhängig nachgerechnet, **0 Abweichungen**; danach `weiter` auf Runde 2, `neu`, `stop`; Pause blockierte die Linie, Status „PAUSE“, Resume setzte fort; drei Stile; Startbildschirm 445 px bei 390×844, 465 px bei 320×568, 588 px bei 1280×800, jeweils ohne Scrollen; Brett 342 × 351 / 272 × 279 / 598 × 613, kein Querscrollen; 0 Seitenfehler.
+
+**Prüfungen/Grenzen:** Online-Ladezustand (`?room=TG-ABCD&id=abc`) zeigt das Spiel ohne Startbildschirm, Aktion/Pause/Resume/Start antworten `online-nicht-unterstuetzt`, `stop` und `startbildschirm` `{ok:true, ignoriert:true}`, nur die erwarteten `/api/`-404, keine Skriptfehler. Nicht geprüft: eine echte Online-Partie mit zwei Browsern und Wiederverbindung (Brücke unverändert), eine zweite volle Partie mit anderem Verlauf und eine visuelle Abnahme per Screenshot.
+
 ## 30.11.2026 · Schlangen und Leitern auf Schnittstelle 2.0
 
 **Neu:** `spiele/brettspiele/schlangen/schlangen.html` hat jetzt `window.SchlangenUndLeitern` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Würfelgrafik, Kurzbeschreibung, Hinweise, Spielerzahl 2–4, „SPIEL STARTEN“), Aktionen `wurf`, `weiter` und `neu`, Ereignissen `schlangenundleitern:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Regeln, Zufallsbrett (6 Leitern, 6 Schlangen), „zu weit“, Feld 100 genau, Würfelanimation und die Online-Brücke `/api/schlangen` blieben unverändert; die alten Startknöpfe in der Kopfzeile sind entfallen. Sicherung: `sicherung/2026-11-30-schlangen-vor-2.0/`.
