@@ -49,7 +49,7 @@ Geprüft wurden **86 Seiten**: 84 Katalogspiele aus `spieldaten.js` sowie `malen
 
 ## 3. Spiele mit 2.0-Schnittstelle
 
-Alle 38 Seiten melden `version: "2.0.0"`, `bereit: true` und ein Promise aus `whenReady()`. Die Spalte „fehlend/Fehler“ nennt nur Abweichungen, die im Laufzeit-Contract-Test tatsächlich beobachtet wurden.
+Alle 39 Seiten melden `version: "2.0.0"`, `bereit: true` und ein Promise aus `whenReady()`. Die Spalte „fehlend/Fehler“ nennt nur Abweichungen, die im Laufzeit-Contract-Test tatsächlich beobachtet wurden.
 
 | Spiel | Pfad | Status | API | Startbild | Online | Bots | Direktstart | Fehlend/Fehler | Tests |
 |---|---|---|---|---|---|---|---|---|---|
@@ -279,7 +279,7 @@ Geprüft wurden alle **53 ALT-Seiten** (Stand vor der Gänsespiel- und Kniffel-M
 
 1. **Offene 2.0-Tests:** Pac-Man, Super Pimmelchen, Voigt Zone und Einzeldatei bis Level/Game-over testen; erst danach FERTIG.
 2. **Labyrinth:** `online-sync.js` wieder einbinden und Online-Raum/Reconnect prüfen; aktuell nicht verdrahtet.
-3. **ALT:** die 48 Seiten priorisiert migrieren; die 8 Würfelspiele zuerst als gemeinsamen Rahmen oder bewusst ALT belassen.
+3. **ALT:** die 47 Seiten priorisiert migrieren; die 8 Würfelspiele zuerst als gemeinsamen Rahmen oder bewusst ALT belassen.
 4. **Optional:** den Test-Helfer `Risiko.karte()` prüfen; er wirft in der aktuellen Datei (`g.p` fehlt), die UI nutzt ihn nicht.
 
 ## 9. Pflege
