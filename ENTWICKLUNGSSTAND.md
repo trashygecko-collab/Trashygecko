@@ -13,6 +13,8 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 **Connector (echter lokaler Rahmen):** `apiImRahmen` erkennt `Streichholz`; Stil `buben` kommt an, Wechsel auf `maedchen` ohne Neustart; Bot-Partie gegen „Brunhilde“ (Klick 1 → 20, Bot antwortet, Ende, Neustart 21); zwei echte Spieler (Namenloser 1 und Bert) über Einladung/Annahme, Host-Zug 21→20, Bert-Zug 20→19, gemeinsame Partie bis zum Ende und Neustart auf 21; 0 Ausnahmen.
 
+**Live auf Render (30.11.2026):** Spielseite und JS-Datei waren nach rund einer Minute live und bytegleich (SHA-256 `19b7305…`, 22.367 B; `836deb6…`, 18.571 B; HTTP 200). Live-Spielseite: 0 Netzwerkfehler, Startbildschirm, volle 8-Zug-Partie mit Ergebniskarte, „NOCHMAL“, Pause/Resume, drei Stile, 390×844 ohne Querscrollen, 0 direkte `/api/`-Rufe. Live-Connector: `buben` kam im Rahmen an, Bot-Partie gegen „Resi“ (Klick 1 → 20), Wechsel auf `maedchen` ohne Neustart, Ende, Ergebniskarte, Neustart auf 21; 0 Netzwerkfehler, 0 Ausnahmen.
+
 **Prüfungen/Grenzen:** Der lokale Modus hat wie zuvor keinen eigenen Offline-Bot; Bots laufen serverseitig über den Connector. Nicht geprüft: Touch-Gesten, eine zweite volle Partie mit anderem Verlauf und eine visuelle Abnahme per Screenshot.
 
 ## 30.11.2026 · Steine-Solitär auf Schnittstelle 2.0
