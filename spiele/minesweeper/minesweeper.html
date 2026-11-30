@@ -13,7 +13,7 @@ body{margin:0;padding:6px 6px 20px;
  background:radial-gradient(circle 900px at 50% -6%,#1d4b3e 0%,#123329 46%,#0a211b 100%) fixed;
  color:#efe6d2;font:15px var(--tg-schrift);
  -webkit-tap-highlight-color:transparent;user-select:none}
-main{max-width:760px;margin:auto}
+.app{max-width:760px;margin:auto;display:flex;flex-direction:column;gap:10px}
 
 /* Fensterrahmen im XP-Look */
 .fenster{border:1px solid #d9bc7c66;border-radius:8px;overflow:hidden;background:#0f2b23;
@@ -24,13 +24,12 @@ main{max-width:760px;margin:auto}
 .titelleiste .kreuz{color:#e8cd8e;border:1px solid #d9bc7c66;border-radius:4px;
  width:22px;height:20px;line-height:17px;text-align:center;font-size:12px;background:#0b241d}
 
-.menueleiste{display:flex;gap:6px;flex-wrap:wrap;padding:7px 8px;background:#0b241d;
+.menueleiste{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:7px 8px;background:#0b241d;
  border-bottom:1px solid #d9bc7c33}
 .menueleiste button{font-family:inherit;font-size:13px;padding:7px 10px;border-radius:6px;
  border:1px solid #d9bc7c66;background:#0f2b23;color:#e8cd8e;cursor:pointer}
 .menueleiste button:hover{background:#184536}
-.menueleiste .stufen{display:flex;gap:4px;margin-left:auto}
-.menueleiste .stufen button.aktiv{border-color:#e8cd8e;color:#0b241d;background:#e8cd8e;font-weight:bold}
+.menueleiste .stufeName{margin-left:auto;font-size:12px;color:#a9c3b6}
 .menueleiste #btnFlagge.an{border-color:#c2765c;color:#f7d9c9;background:#3a2018}
 
 /* Der graue Spielkasten wie im Original */
@@ -72,12 +71,14 @@ main{max-width:760px;margin:auto}
 .zelle.falsch{background:#e6b0a8}
 .zelle.n1{color:#0000ff}.zelle.n2{color:#008000}.zelle.n3{color:#ff0000}.zelle.n4{color:#000080}
 .zelle.n5{color:#800000}.zelle.n6{color:#008080}.zelle.n7{color:#000000}.zelle.n8{color:#808080}
+body.pausiert .brett{opacity:.5;pointer-events:none}
+body.pausiert .zelle{cursor:default}
 
 .fuss{display:flex;justify-content:space-between;align-items:center;gap:10px;
  padding:6px 8px;font-size:13px;color:#a9c3b6;min-height:30px}
 .fuss .zeitgut{color:#e8cd8e}
 
-#regeln{margin-top:12px;padding:0 10px 10px}
+#regeln{margin-top:0;padding:0 10px 10px}
 #regeln summary{cursor:pointer;color:#e8cd8e;font-size:14px;padding:6px 0}
 #regeln ol{margin:0;padding-left:18px;line-height:1.55;font-size:13px;color:#d8d2bf}
 #regeln li{margin-bottom:5px}
@@ -86,8 +87,62 @@ main{max-width:760px;margin:auto}
 a{color:#e8cd8e}
 .mitte{text-align:center}
 
+/* ---- Startbildschirm ---- */
+.start{width:100%;padding:16px;text-align:center;
+ --s-akzent:#e8cd8e;--s-text:#efe6d2;--s-muted:#a9c3b6;--s-rand:#d9bc7c66;
+ --s-wahl:#0f2b23;--s-wahlbg:#3b3221;--s-knopfschrift:#0b241d;--s-fehler:#e04b3f;
+ background:linear-gradient(160deg,#0f2b23,#0a211b);
+ border:1px solid #d9bc7c66;border-radius:16px;color:var(--s-text);
+ box-shadow:0 6px 18px #00000055}
+.start-dach{margin:0;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--s-muted)}
+.start h1{margin:.15em 0 0;font-size:clamp(24px,6vw,34px);font-weight:normal;
+ letter-spacing:.1em;line-height:1.1;color:var(--s-akzent)}
+.start-bild{width:min(124px,32vw);height:auto;margin:6px auto 8px;display:block}
+.start-text{margin:0 auto 9px;max-width:46ch;font-size:13px;line-height:1.5;color:var(--s-muted)}
+.start-regeln{margin:0 auto 10px;padding:0;list-style:none;display:grid;gap:4px;
+ max-width:48ch;text-align:left;font-size:12px;line-height:1.4;color:var(--s-muted)}
+.start-regeln li{position:relative;padding-left:20px}
+.start-regeln li::before{content:"▸";position:absolute;left:3px;top:0;font-size:10px;color:var(--s-akzent)}
+.start .section{margin:10px 0;text-align:left}
+.start-label{display:block;font-size:11px;letter-spacing:.12em;color:var(--s-muted);margin-bottom:6px}
+.start-wahl-reihe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.start-wahl{min-height:52px;padding:7px 5px;border:1px solid var(--s-rand);border-radius:10px;
+ background:var(--s-wahl);color:var(--s-text);font-family:inherit;font-weight:bold;
+ font-size:clamp(10.5px,3.1vw,14px);cursor:pointer;line-height:1.1;overflow-wrap:anywhere}
+.start-wahl small{display:block;font-size:10px;font-weight:normal;color:var(--s-muted);margin-top:3px}
+.start-wahl.aktiv{border:2px solid var(--s-akzent);background:var(--s-wahlbg);color:var(--s-akzent)}
+.start-bestzeit{min-height:16px;margin:8px 0 0;font-size:12px;color:var(--s-muted)}
+.start-knopf{padding:12px 26px;border:1px solid var(--s-akzent);border-radius:12px;
+ background:var(--s-akzent);color:var(--s-knopfschrift);font-family:inherit;font-size:16px;font-weight:bold;
+ letter-spacing:.06em;cursor:pointer;width:100%;max-width:340px;margin:8px auto 0;display:block}
+.start-knopf:active{transform:scale(.98)}
+.start-fehler{min-height:18px;margin:6px 0 0;font-size:12px;color:var(--s-fehler)}
+html[data-stil="maedchen"] .start{--s-akzent:#6b0d3b;--s-text:#3a0f24;--s-muted:#5b2340;
+ --s-rand:#ffd0e6;--s-wahl:#fff0f7;--s-wahlbg:#efe2ff;--s-fehler:#7a1145;
+ background:linear-gradient(160deg,#fffafd,#ffeaf3);border-color:#ffd0e6;box-shadow:0 12px 32px #b52a6340}
+html[data-stil="maedchen"] .start-knopf{background:linear-gradient(#ff9ec4,#ff77ad);
+ border-color:#e2537f;color:#3a0f24}
+html[data-stil="buben"] .start{--s-akzent:#e6e9ec;--s-text:#e6e9ec;--s-muted:#adb4bc;
+ --s-rand:#2b3038;--s-wahl:#191c21;--s-wahlbg:#12200f;--s-fehler:#ff8a90;
+ background:linear-gradient(160deg,#14161a,#0b0d10);border-color:#2b3038;box-shadow:0 12px 32px #000000aa}
+html[data-stil="buben"] .start h1,html[data-stil="buben"] .start-wahl.aktiv{color:#ffffff}
+html[data-stil="buben"] .start-knopf{background:#e0242f;border-color:#ff6b74;color:#ffffff}
+@media(max-width:430px),(max-height:660px){
+ .start{padding:10px;border-radius:14px}
+ .start-bild{display:none}
+ .start h1{font-size:23px}
+ .start-text{font-size:11.5px;margin-bottom:6px}
+ .start-regeln{display:none}
+ .start .section{margin:8px 0}
+ .start-wahl{min-height:44px;padding:5px 4px}
+ .start-wahl small{font-size:9px;margin-top:2px}
+ .start-bestzeit{margin-top:5px}
+ .start-knopf{padding:10px 22px;font-size:15px}
+ .start-fehler{min-height:14px;margin-top:4px}
+}
 @media(max-width:430px){
  .menueleiste button{font-size:12px;padding:6px 8px}
+ .menueleiste .stufeName{font-size:11px}
  .led{font-size:18px;min-width:52px}
 }
 
@@ -99,7 +154,7 @@ html[data-stil="maedchen"] .titelleiste .titel{color:#fff}
 html[data-stil="maedchen"] .titelleiste .kreuz{color:#8f2450;border-color:#ef7aa8;background:#ffe3ef}
 html[data-stil="maedchen"] .menueleiste{background:#ffeaf3;border-bottom-color:#ef7aa8}
 html[data-stil="maedchen"] .menueleiste button{background:#fff6fa;border-color:#ef7aa8;color:#8f2450}
-html[data-stil="maedchen"] .menueleiste .stufen button.aktiv{border-color:#ef7aa8;color:#3a0f24;background:#ff9ec4}
+html[data-stil="maedchen"] .menueleiste .stufeName{color:#8f2450}
 html[data-stil="maedchen"] .menueleiste #btnFlagge.an{border-color:#b06bff;color:#7a2fbf;background:#ffe3ef}
 html[data-stil="maedchen"] .kasten{background:#ffd9ec}
 html[data-stil="maedchen"] .spiel{background:#ffeaf3;border-top-color:#fff;border-left-color:#fff;border-right-color:#ef7aa8;border-bottom-color:#ef7aa8}
@@ -134,7 +189,7 @@ html[data-stil="buben"] .titelleiste .titel{color:#ff8a90}
 html[data-stil="buben"] .titelleiste .kreuz{color:#ff8a90;border-color:#e0242f;background:#1b1e23}
 html[data-stil="buben"] .menueleiste{background:#0b0e11;border-bottom-color:#23262c}
 html[data-stil="buben"] .menueleiste button{background:#1b1e23;border-color:#2b3540;color:#e6e9ec}
-html[data-stil="buben"] .menueleiste .stufen button.aktiv{border-color:#6dff4a;color:#0b241d;background:#c8ff3d}
+html[data-stil="buben"] .menueleiste .stufeName{color:#adb4bc}
 html[data-stil="buben"] .menueleiste #btnFlagge.an{border-color:#e0242f;color:#ff8a90;background:#2a1418}
 html[data-stil="buben"] .kasten{background:#0a0d10}
 html[data-stil="buben"] .spiel{background:#16181c;border-top-color:#3a424b;border-left-color:#3a424b;border-right-color:#0a0d10;border-bottom-color:#0a0d10}
@@ -171,16 +226,64 @@ html[data-stil="maedchen"] .titelleiste .titel{color:#3a0f24}
 <link rel="stylesheet" href="../schrift.css">
 </head>
 <body>
-<main class="fenster">
+<div class="app">
+
+<!-- START -->
+<section class="start" id="startbildschirm" aria-label="Startbildschirm Minensucher">
+ <p class="start-dach">Denkspiel · Minen räumen</p>
+ <h1>MINENSUCHER</h1>
+ <svg class="start-bild" viewBox="0 0 132 108" aria-hidden="true">
+  <g stroke="var(--s-rand)" stroke-width="1">
+   <rect x="6" y="6" width="30" height="30" rx="2" fill="var(--s-wahl)"/>
+   <rect x="38" y="6" width="30" height="30" rx="2" fill="var(--s-wahl)"/>
+   <rect x="70" y="6" width="30" height="30" rx="2" fill="var(--s-wahl)"/>
+   <rect x="102" y="6" width="24" height="30" rx="2" fill="var(--s-akzent)" opacity=".18"/>
+   <rect x="6" y="38" width="30" height="30" rx="2" fill="var(--s-akzent)" opacity=".18"/>
+   <rect x="38" y="38" width="30" height="30" rx="2" fill="var(--s-wahl)"/>
+   <rect x="70" y="38" width="30" height="30" rx="2" fill="var(--s-wahl)"/>
+   <rect x="102" y="38" width="24" height="30" rx="2" fill="var(--s-wahl)"/>
+   <rect x="6" y="70" width="30" height="30" rx="2" fill="var(--s-wahl)"/>
+   <rect x="38" y="70" width="30" height="30" rx="2" fill="var(--s-akzent)" opacity=".18"/>
+   <rect x="70" y="70" width="30" height="30" rx="2" fill="var(--s-wahl)"/>
+   <rect x="102" y="70" width="24" height="30" rx="2" fill="var(--s-akzent)" opacity=".18"/>
+  </g>
+  <g font-family="Georgia,serif" font-size="16" font-weight="bold" text-anchor="middle" dominant-baseline="middle">
+   <text x="53" y="53" fill="var(--s-akzent)">1</text>
+   <text x="85" y="21" fill="var(--s-akzent)">2</text>
+   <text x="21" y="85" fill="var(--s-akzent)">3</text>
+  </g>
+  <g fill="var(--s-akzent)" font-size="15" text-anchor="middle" dominant-baseline="middle">
+   <text x="114" y="21">🚩</text>
+   <text x="85" y="85">💣</text>
+   <text x="21" y="21">💣</text>
+  </g>
+ </svg>
+ <p class="start-text">Decke alle sicheren Felder auf, ohne eine Mine zu treffen. Die Zahlen zeigen, wie viele Minen an ein Feld grenzen – der erste Tipp ist immer sicher.</p>
+ <ul class="start-regeln">
+  <li>Tippe ein Feld auf; leere Felder decken ihre Umgebung gleich mit auf.</li>
+  <li>Flaggen setzt du per Rechtsklick, langem Druck oder dem Flaggen-Knopf.</li>
+  <li>Die Uhr startet mit dem ersten Feld; je Stufe merkt sich der Browser die Bestzeit.</li>
+ </ul>
+ <div class="section">
+  <span class="start-label">STUFE</span>
+  <div class="start-wahl-reihe" id="stufeWahl">
+   <button class="start-wahl aktiv" type="button" data-stufe="anfaenger">Anfänger<small>9 × 9 · 10 Minen</small></button>
+   <button class="start-wahl" type="button" data-stufe="fortgeschritten">Fortgeschritten<small>16 × 16 · 40 Minen</small></button>
+   <button class="start-wahl" type="button" data-stufe="experte">Experte<small>30 × 16 · 99 Minen</small></button>
+  </div>
+ </div>
+ <p class="start-bestzeit" id="startBestzeit"></p>
+ <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
+ <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
+</section>
+
+<main class="fenster" id="spielFeld" hidden>
 
  <div class="menueleiste">
+  <button id="btnMenue">Menü</button>
   <button id="btnNeu">Neues Spiel</button>
   <button id="btnFlagge" title="Zum Setzen von Flaggen">🚩 Flaggen</button>
-  <span class="stufen" id="stufen">
-   <button data-stufe="anfaenger" class="aktiv">Anfänger</button>
-   <button data-stufe="fortgeschritten">Fortgeschritten</button>
-   <button data-stufe="experte">Experte</button>
-  </span>
+  <span class="stufeName" id="stufeName">Anfänger</span>
  </div>
 
  <div class="kasten">
@@ -215,28 +318,42 @@ html[data-stil="maedchen"] .titelleiste .titel{color:#3a0f24}
  </details>
 </main>
 
+</div>
+
 <script>
 (() => {
+"use strict";
 const STUFEN={
  anfaenger:{spalten:9,reihen:9,mienen:10,name:"Anfänger"},
  fortgeschritten:{spalten:16,reihen:16,mienen:40,name:"Fortgeschritten"},
  experte:{spalten:30,reihen:16,mienen:99,name:"Experte"}
 };
+const STUFEN_NAMEN=["anfaenger","fortgeschritten","experte"];
 const BEST_KEY="minensucher-beste";
 const ZAHLEN=["","1","2","3","4","5","6","7","8"];
+const STIL_NAMEN=["klassisch","maedchen","buben"];
 
 let stufe="anfaenger";
 let spalten=9, reihen=9, mienen=10;
 let felder=[];
 let gelegt=false;
-let zustand="bereit";   // bereit, laeuft, gewonnen, verloren
+let phase="bereit";        // bereit, laeuft, gewonnen, verloren
 let flaggenModus=false;
-let sekunden=0;
+let runde=1;
+let amStart=true;
+let fertig=false;
+let pausiert=false;
+let gestartet=false;
+let startZeit=0;
+let pauseGesamt=0;
+let pausenBeginn=0;
+let endeZeit=0;
 let uhr=null;
 let langdruckTimer=null;
 let klickUnterdruecken=false;
 
 const $=id=>document.getElementById(id);
+const brett=$("brett");
 
 function led(wert){
  const n=Math.max(0,Math.min(999,wert));
@@ -250,23 +367,92 @@ function bestzeitZeigen(){
  const b=bestzeitenLaden()[stufe];
  $("bestzeit").textContent=(typeof b==="number")?("Bestzeit "+b+" s"):"";
 }
+function bestzeitStartZeigen(){
+ const b=bestzeitenLaden()[stufe];
+ $("startBestzeit").textContent=(typeof b==="number")?("Bestzeit "+b+" s"):"Noch keine Bestzeit";
+}
+
+// ---------------------------------------------------------------- Uhr
+
+function msJetzt(){
+ if(!gestartet)return 0;
+ if(pausiert&&pausenBeginn)return Math.max(0,pausenBeginn-startZeit-pauseGesamt);
+ return Math.max(0,Date.now()-startZeit-pauseGesamt);
+}
+function gesamtMs(){ return (fertig&&endeZeit)?endeZeit:msJetzt(); }
+function sekundenJetzt(){ return Math.min(999,Math.floor(gesamtMs()/1000)); }
+function zeitAnzeigen(){ $("zeitAnzeige").textContent=led(sekundenJetzt()); }
+function taktStarten(){
+ if(uhr)clearInterval(uhr);
+ uhr=setInterval(zeitAnzeigen,250);
+}
+function taktStoppen(){
+ if(uhr){clearInterval(uhr);uhr=null}
+}
 
 // ---------------------------------------------------------------- Aufbau
 
-function neuesSpiel(){
+function brettVorbereiten(){
  const s=STUFEN[stufe];
  spalten=s.spalten; reihen=s.reihen; mienen=s.mienen;
  felder=Array.from({length:spalten*reihen},()=>({mine:false,offen:false,flagge:false,nachbarn:0}));
  gelegt=false;
- zustand="bereit";
- sekunden=0;
- if(uhr)clearInterval(uhr);
- uhr=null;
+ phase="bereit";
+ document.documentElement.style.setProperty("--spalten",spalten);
+}
+
+function spielZeigen(){
+ $("startbildschirm").hidden=true;
+ $("spielFeld").hidden=false;
+}
+
+function startbildschirmZeigen(){
+ taktStoppen();
+ amStart=true;
+ fertig=false;
+ pausiert=false;
+ gestartet=false;
+ startZeit=0;
+ pauseGesamt=0;
+ pausenBeginn=0;
+ endeZeit=0;
+ runde=1;
+ flaggenModus=false;
+ document.body.classList.remove("pausiert");
+ $("btnFlagge").classList.remove("an");
+ $("btnFlagge").textContent="🚩 Flaggen";
+ $("startFehler").textContent="";
+ brettVorbereiten();
+ $("startbildschirm").hidden=false;
+ $("spielFeld").hidden=true;
  $("zeitAnzeige").textContent=led(0);
  $("mienenAnzeige").textContent=led(mienen);
  $("smiley").textContent="🙂";
  $("hinweis").textContent="Erstes Feld antippen – die Minen kommen danach.";
- document.documentElement.style.setProperty("--spalten",spalten);
+ stufeKnoepfe();
+ bestzeitStartZeigen();
+ zeichne();
+ return {ok:true};
+}
+
+function rundeStarten(naechste){
+ runde=naechste?runde+1:1;
+ amStart=false;
+ fertig=false;
+ pausiert=false;
+ gestartet=false;
+ startZeit=0;
+ pauseGesamt=0;
+ pausenBeginn=0;
+ endeZeit=0;
+ document.body.classList.remove("pausiert");
+ $("startFehler").textContent="";
+ brettVorbereiten();
+ spielZeigen();
+ $("zeitAnzeige").textContent=led(0);
+ $("mienenAnzeige").textContent=led(mienen);
+ $("smiley").textContent="🙂";
+ $("hinweis").textContent="Erstes Feld antippen – die Minen kommen danach.";
  zeichne();
  bestzeitZeigen();
 }
@@ -301,28 +487,18 @@ function minenLegen(start){
 
 // ---------------------------------------------------------------- Spielzüge
 
-function uhrStarten(){
- if(uhr)return;
- uhr=setInterval(()=>{
-  sekunden=Math.min(999,sekunden+1);
-  $("zeitAnzeige").textContent=led(sekunden);
- },1000);
-}
-
-function zeitStoppen(){
- if(uhr)clearInterval(uhr);
- uhr=null;
-}
-
 function aufdecken(i){
- if(zustand==="gewonnen"||zustand==="verloren")return;
+ if(amStart||pausiert||fertig)return;
  const feld=felder[i];
- if(feld.offen||feld.flagge)return;
+ if(!feld||feld.offen||feld.flagge)return;
 
  if(!gelegt){
   minenLegen(i);
-  zustand="laeuft";
-  uhrStarten();
+  gestartet=true;
+  startZeit=Date.now();
+  pauseGesamt=0;
+  phase="laeuft";
+  taktStarten();
   $("hinweis").textContent="Viel Glück.";
  }
 
@@ -348,56 +524,82 @@ function aufdecken(i){
 }
 
 function flaggeUmschalten(i){
- if(zustand==="gewonnen"||zustand==="verloren")return;
+ if(amStart||pausiert||fertig)return;
  const feld=felder[i];
- if(feld.offen)return;
+ if(!feld||feld.offen)return;
  feld.flagge=!feld.flagge;
  zeichne();
 }
 
 function zahlOeffnen(i){
+ if(amStart||pausiert||fertig)return;
  const feld=felder[i];
- if(!feld.offen||feld.nachbarn===0)return;
+ if(!feld||!feld.offen||feld.nachbarn===0)return;
  const umfeld=nachbarn(i);
  const flaggen=umfeld.filter(n=>felder[n].flagge).length;
  if(flaggen!==feld.nachbarn)return;
  umfeld.forEach(n=>{ if(!felder[n].offen&&!felder[n].flagge)aufdecken(n); });
 }
 
+function offeneSichere(){
+ return felder.filter(f=>f.offen&&!f.mine).length;
+}
+function flaggenAnzahl(){
+ return felder.filter(f=>f.flagge&&!f.offen).length;
+}
+
 function verloren(explodiert){
- zustand="verloren";
- zeitStoppen();
+ if(fertig)return;
+ endeZeit=Math.round(msJetzt());
+ fertig=true;
+ phase="verloren";
+ taktStoppen();
  $("smiley").textContent="😵";
  $("hinweis").textContent="Mine getroffen – neues Spiel über den Smiley.";
  felder.forEach(f=>{ if(f.mine)f.offen=true; });
  zeichne(explodiert);
+ zeitAnzeigen();
+ const best=bestzeitenLaden()[stufe];
+ emit("ende",{grund:"verloren",stufe:stufe,runde:runde,sekunden:Math.floor(endeZeit/1000),
+  zeit:endeZeit,feld:explodiert,tick:offeneSichere(),offen:offeneSichere(),
+  flaggen:flaggenAnzahl(),mienen:mienen,bestzeit:typeof best==="number"?best:null,
+  neueBestzeit:false});
 }
 
 function pruefeSieg(){
  const offen=felder.filter(f=>f.offen&&!f.mine).length;
  if(offen<felder.length-mienen)return;
- zustand="gewonnen";
- zeitStoppen();
+ if(fertig)return;
+ endeZeit=Math.round(msJetzt());
+ fertig=true;
+ phase="gewonnen";
+ taktStoppen();
  $("smiley").textContent="😎";
  felder.forEach(f=>{ if(f.mine)f.flagge=true; });
  zeichne();
  $("mienenAnzeige").textContent=led(0);
+ const sek=Math.floor(endeZeit/1000);
  const best=bestzeitenLaden();
  const alt=best[stufe];
- if(!alt||sekunden<alt){
-  best[stufe]=sekunden;
+ let neu=false;
+ if(!alt||sek<alt){
+  best[stufe]=sek;
   try{ localStorage.setItem(BEST_KEY,JSON.stringify(best)); }catch(e){}
-  $("hinweis").textContent="Gewonnen in "+sekunden+" Sekunden – neue Bestzeit!";
+  neu=true;
+  $("hinweis").textContent="Gewonnen in "+sek+" Sekunden – neue Bestzeit!";
  }else{
-  $("hinweis").textContent="Gewonnen in "+sekunden+" Sekunden (Bestzeit "+alt+" s).";
+  $("hinweis").textContent="Gewonnen in "+sek+" Sekunden (Bestzeit "+alt+" s).";
  }
  bestzeitZeigen();
+ zeitAnzeigen();
+ emit("ende",{grund:"gewonnen",stufe:stufe,runde:runde,sekunden:sek,zeit:endeZeit,
+  feld:null,tick:offeneSichere(),offen:offeneSichere(),flaggen:flaggenAnzahl(),
+  mienen:mienen,bestzeit:best[stufe],neueBestzeit:neu});
 }
 
 // ---------------------------------------------------------------- Zeichnen
 
 function zeichne(explodiert){
- const brett=$("brett");
  brett.innerHTML="";
  const fragment=document.createDocumentFragment();
  felder.forEach((feld,i)=>{
@@ -417,17 +619,15 @@ function zeichne(explodiert){
    }
   }else if(feld.flagge){
    el.textContent="🚩";
-   if(zustand==="verloren"&&!feld.mine)el.classList.add("falsch");
+   if(phase==="verloren"&&!feld.mine)el.classList.add("falsch");
   }
   fragment.appendChild(el);
  });
  brett.appendChild(fragment);
- $("mienenAnzeige").textContent=led(mienen-felder.filter(f=>f.flagge&&!f.offen).length);
+ $("mienenAnzeige").textContent=led(mienen-flaggenAnzahl());
 }
 
 // ---------------------------------------------------------------- Bedienung
-
-const brett=$("brett");
 
 brett.addEventListener("contextmenu",e=>{
  const el=e.target.closest(".zelle");
@@ -465,25 +665,302 @@ brett.addEventListener("click",e=>{
  else aufdecken(i);
 });
 
-$("btnNeu").onclick=()=>neuesSpiel();
-$("smiley").onclick=()=>neuesSpiel();
-$("btnFlagge").onclick=()=>{
+// ---------------------------------------------------------------- Grafikstil
+
+function aktStil(){
+ try{
+  const wert=TGStil.hole();
+  return STIL_NAMEN.indexOf(wert)>=0?wert:"klassisch";
+ }catch(e){ return "klassisch"; }
+}
+function stilSetzen(name){
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.content=name==="maedchen"?"#f39bd1":name==="buben"?"#070c12":"#0b241d";
+}
+function setzeStil(name){
+ if(window.TGStil&&typeof TGStil.setze==="function")TGStil.setze(name);
+ else stilSetzen(name);
+}
+
+// ---------------------------------------------------------------- 2.0-API
+
+function emit(name,detail){
+ try{
+  window.dispatchEvent(new CustomEvent("minensucher:"+name,{detail:detail||{}}));
+ }catch(e){}
+}
+function abweisung(fehler,zusatz){
+ return Object.assign({ok:false,fehler:fehler},zusatz||{});
+}
+function stufeKnoepfe(){
+ for(const k of document.querySelectorAll("#stufeWahl [data-stufe]")){
+  const an=k.dataset.stufe===stufe;
+  k.classList.toggle("aktiv",an);
+  k.setAttribute("aria-pressed",an?"true":"false");
+ }
+}
+function stufeAnzeigen(){
+ $("stufeName").textContent=STUFEN[stufe].name;
+}
+function ausStart(konfiguration){
+ const r=api.start(konfiguration===undefined?{}:konfiguration);
+ const feld=$("startFehler");
+ if(r.ok)feld.textContent="";
+ else if(r.fehler==="unbekannter-stil")feld.textContent="Diesen Stil gibt es nicht.";
+ else if(r.fehler==="unbekannte-stufe")feld.textContent="Diese Stufe gibt es nicht.";
+ else feld.textContent="Start nicht möglich ("+r.fehler+").";
+ return r;
+}
+
+function feldPruefen(daten){
+ if(!daten||typeof daten.feld!=="number"||!Number.isInteger(daten.feld)){
+  return abweisung("feld-muss-ganzzahl-sein");
+ }
+ if(daten.feld<0||daten.feld>=felder.length)return abweisung("feld-nicht-erlaubt");
+ return null;
+}
+function ergebnis(zusatz){
+ return Object.assign({ok:true,stufe:stufe,runde:runde,offen:offeneSichere(),
+  flaggen:flaggenAnzahl(),tick:offeneSichere(),beendet:fertig,
+  grund:fertig?phase:""},zusatz||{});
+}
+
+const bereitVersprechen=Promise.resolve({ok:true,version:"2.0.0",name:"Minensucher"});
+
+const api=Object.freeze({
+
+ name:"Minensucher",
+ version:"2.0.0",
+ bereit:true,
+
+ whenReady:function(){
+  return bereitVersprechen;
+ },
+
+ start:function(konfiguration){
+  const k=(konfiguration===undefined||konfiguration===null)?{}:konfiguration;
+  if(typeof k!=="object"||Array.isArray(k))return abweisung("konfiguration-muss-objekt-sein");
+
+  for(const feld in k){
+   if(feld!=="stil"&&feld!=="stufe")return abweisung("unbekanntes-feld",{feld:feld});
+  }
+
+  let stil=null, st=null;
+
+  if("stil" in k){
+   if(typeof k.stil!=="string")return abweisung("stil-muss-text-sein");
+   if(STIL_NAMEN.indexOf(k.stil)<0)return abweisung("unbekannter-stil");
+   stil=k.stil;
+   setzeStil(stil);
+  }
+
+  if("stufe" in k){
+   if(typeof k.stufe!=="string")return abweisung("stufe-muss-text-sein");
+   if(!STUFEN[k.stufe])return abweisung("unbekannte-stufe");
+   st=k.stufe;
+  }
+
+  if(!st&&stil&&Object.keys(k).length===1&&amStart){
+   return {ok:true,stil:stil,nurAnsicht:true};
+  }
+
+  if(!amStart)return abweisung("spiel-laeuft");
+
+  const s=st||stufe;
+  if(!STUFEN[s])return abweisung("unbekannte-stufe");
+
+  stufe=s;
+  stufeKnoepfe();
+  stufeAnzeigen();
+  bestzeitStartZeigen();
+  rundeStarten(false);
+
+  return {ok:true,stufe:stufe,runde:runde,spalten:spalten,reihen:reihen,
+   mienen:mienen,felder:spalten*reihen,stil:stil||aktStil()};
+ },
+
+ einstellungen:function(){
+  return {
+   betrieb:"lokal",
+   stufe:stufe,
+   stufen:STUFEN_NAMEN.map(function(n){
+    return {name:n,titel:STUFEN[n].name,spalten:STUFEN[n].spalten,
+     reihen:STUFEN[n].reihen,mienen:STUFEN[n].mienen};
+   }),
+   ersteBeruehrungSicher:true,
+   flaggenModus:flaggenModus,
+   bestzeiten:bestzeitenLaden(),
+   stil:aktStil(),
+   stile:STIL_NAMEN.slice()
+  };
+ },
+
+ zustand:function(){
+  const best=bestzeitenLaden()[stufe];
+  return {
+   betrieb:"lokal",
+   laeuft:!amStart&&!pausiert&&!fertig,
+   pausiert:pausiert,
+   startbildschirm:amStart,
+   beendet:!amStart&&fertig,
+   runde:runde,
+   stufe:stufe,
+   spalten:spalten,
+   reihen:reihen,
+   mienen:mienen,
+   felder:felder.map(function(f){
+    return {mine:f.mine,offen:f.offen,flagge:f.flagge,nachbarn:f.nachbarn};
+   }),
+   offen:offeneSichere(),
+   sicher:felder.length-mienen,
+   flaggen:flaggenAnzahl(),
+   anzeige:mienen-flaggenAnzahl(),
+   gestartet:gestartet,
+   zeit:Math.round(gesamtMs()),
+   sekunden:sekundenJetzt(),
+   bestzeit:typeof best==="number"?best:null,
+   flaggenModus:flaggenModus,
+   stil:aktStil()
+  };
+ },
+
+ startbildschirm:function(){
+  if(!amStart)return abweisung("spiel-laeuft");
+  return startbildschirmZeigen();
+ },
+
+ stop:function(){
+  startbildschirmZeigen();
+  return {ok:true};
+ },
+
+ pause:function(){
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(fertig||pausiert)return abweisung("aktion-nicht-erlaubt");
+  pausiert=true;
+  pausenBeginn=Date.now();
+  taktStoppen();
+  document.body.classList.add("pausiert");
+  $("hinweis").textContent="Pause – das Feld ist gesperrt.";
+  zeitAnzeigen();
+  emit("pausiert",{runde:runde,tick:offeneSichere(),zeit:Math.round(gesamtMs())});
+  return {ok:true,pausiert:true};
+ },
+
+ resume:function(){
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(!pausiert)return abweisung("nicht-pausiert");
+  pausiert=false;
+  if(pausenBeginn){ pauseGesamt+=Date.now()-pausenBeginn; pausenBeginn=0; }
+  document.body.classList.remove("pausiert");
+  if(gestartet&&!fertig)taktStarten();
+  $("hinweis").textContent="Weiter – decke die sicheren Felder auf.";
+  zeitAnzeigen();
+  emit("weiter",{runde:runde,tick:offeneSichere(),zeit:Math.round(gesamtMs())});
+  return {ok:true,pausiert:false};
+ },
+
+ aktion:function(name,daten){
+
+  if(typeof name!=="string"||!name)return abweisung("unbekannte-aktion");
+  if(daten!==undefined&&(typeof daten!=="object"||daten===null||Array.isArray(daten))){
+   return abweisung("daten-muessen-objekt-sein");
+  }
+
+  if(name==="oeffnen"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert||fertig)return abweisung("aktion-nicht-erlaubt");
+   const fehler=feldPruefen(daten);
+   if(fehler)return fehler;
+   if(felder[daten.feld].offen)return abweisung("feld-bereits-offen");
+   if(felder[daten.feld].flagge)return abweisung("feld-markiert");
+   aufdecken(daten.feld);
+   return ergebnis({feld:daten.feld,an:felder[daten.feld].nachbarn});
+  }
+
+  if(name==="flagge"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert||fertig)return abweisung("aktion-nicht-erlaubt");
+   const fehler=feldPruefen(daten);
+   if(fehler)return fehler;
+   if(felder[daten.feld].offen)return abweisung("feld-bereits-offen");
+   flaggeUmschalten(daten.feld);
+   return ergebnis({feld:daten.feld,gesetzt:felder[daten.feld].flagge});
+  }
+
+  if(name==="nachbarn"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert||fertig)return abweisung("aktion-nicht-erlaubt");
+   const fehler=feldPruefen(daten);
+   if(fehler)return fehler;
+   const feld=felder[daten.feld];
+   if(!feld.offen)return abweisung("feld-nicht-offen");
+   if(feld.nachbarn===0)return abweisung("feld-ohne-zahl");
+   const umfeld=nachbarn(daten.feld);
+   const flaggen=umfeld.filter(n=>felder[n].flagge).length;
+   if(flaggen!==feld.nachbarn)return abweisung("flaggen-passen-nicht",{flaggen:flaggen,erwartet:feld.nachbarn});
+   umfeld.forEach(n=>{ if(!felder[n].offen&&!felder[n].flagge)aufdecken(n); });
+   return ergebnis({feld:daten.feld});
+  }
+
+  if(name==="neu"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert)return abweisung("aktion-nicht-erlaubt");
+   rundeStarten(true);
+   return {ok:true,neu:true,runde:runde,stufe:stufe,tick:0};
+  }
+
+  if(name==="weiter"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(!fertig)return abweisung("aktion-nicht-erlaubt");
+   rundeStarten(true);
+   return {ok:true,weiter:true,runde:runde,stufe:stufe,tick:0};
+  }
+
+  return abweisung("unbekannte-aktion");
+ }
+});
+
+window.Minensucher=api;
+
+// ---------------------------------------------------------------- Knöpfe
+
+$("btnStart").addEventListener("click",function(){ ausStart({}); });
+$("btnNeu").addEventListener("click",function(){ api.aktion("neu"); });
+$("btnMenue").addEventListener("click",function(){ api.stop(); });
+$("btnFlagge").addEventListener("click",function(){
  flaggenModus=!flaggenModus;
  $("btnFlagge").classList.toggle("an",flaggenModus);
  $("btnFlagge").textContent=flaggenModus?"🚩 Flaggen an":"🚩 Flaggen";
-};
-
-document.querySelectorAll("#stufen button").forEach(b=>{
- b.onclick=()=>{
-  stufe=b.dataset.stufe;
-  document.querySelectorAll("#stufen button").forEach(x=>x.classList.toggle("aktiv",x===b));
-  neuesSpiel();
- };
 });
+$("smiley").addEventListener("click",function(){ api.aktion("neu"); });
 
-neuesSpiel();
+for(const k of document.querySelectorAll("#stufeWahl [data-stufe]")){
+ k.addEventListener("click",function(){
+  stufe=k.dataset.stufe;
+  stufeKnoepfe();
+  brettVorbereiten();
+  $("startBestzeit").textContent="";
+  bestzeitStartZeigen();
+  $("mienenAnzeige").textContent=led(mienen);
+  $("zeitAnzeige").textContent=led(0);
+  zeichne();
+ });
+}
+
+stilSetzen(aktStil());
+if(window.TGStil&&typeof TGStil.beiWechsel==="function"){
+ TGStil.beiWechsel(function(){ stilSetzen(aktStil()); });
+}
+
+stufeAnzeigen();
+startbildschirmZeigen();
+
+emit("bereit",{version:"2.0.0"});
+
+window.addEventListener("beforeunload",taktStoppen);
 })();
 </script>
-<script src="../zurueck.js" data-ziel=".titelleiste" data-vor=".kreuz"></script>
+<script src="../zurueck.js" data-ziel="div.app" data-anfang="1" data-auf="karte" data-nur="ohne-room"></script>
 </body>
 </html>
