@@ -157,12 +157,62 @@ html[data-stil="buben"] #regeln b,body[data-stil="buben"] #regeln b,html[data-st
 
 /* Lesbarkeit 3: geprüft 21.11.2026 */
 body[data-stil="maedchen"] #meldungKnopf,html[data-stil="maedchen"] #meldungKnopf{color:#3a0f24}
+/* ---- Startbildschirm ---- */
+
+.start{width:100%;max-width:760px;margin:auto;padding:22px;text-align:center;
+ background:var(--fenster-bg);border:1px solid var(--fenster-rand);
+ border-radius:var(--radius);box-shadow:var(--schatten);color:var(--text)}
+.start-dach{margin:0;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--fuss-text)}
+.start h1{margin:.15em 0 0;font-size:clamp(30px,8vw,42px);font-weight:normal;
+ letter-spacing:.12em;line-height:1.1;color:var(--titel-text)}
+.start-bild{width:min(132px,34vw);height:auto;margin:10px auto 12px;display:block}
+.start-bild .zeichen{stroke:var(--kreuz-text)}
+.start-bild .stein{stroke:var(--titel-text)}
+.start-text{margin:0 auto 14px;max-width:42ch;font-size:13.5px;line-height:1.55;color:var(--regeln-text)}
+.start-regeln{margin:0 auto 16px;padding:0;list-style:none;display:grid;gap:7px;
+ max-width:44ch;text-align:left;font-size:12.5px;line-height:1.45;color:var(--regeln-text)}
+.start-regeln li{position:relative;padding-left:24px}
+.start-regeln li::before{content:"▲";position:absolute;left:5px;top:0;font-size:9px;color:var(--regeln-titel)}
+.start-knopf{padding:14px 30px;border:1px solid var(--meldung-knopf-rand);border-radius:12px;
+ background:var(--meldung-knopf-bg);color:var(--meldung-knopf-text);font-family:inherit;
+ font-size:16px;font-weight:bold;letter-spacing:.06em;cursor:pointer}
+.start-knopf:active{transform:scale(.97)}
+.start-fehler{min-height:20px;margin:8px 0 0;font-size:12.5px;color:var(--titel-text)}
+body.pausiert canvas{opacity:.35}
+@media (max-width:430px),(max-height:640px){
+ .start{padding:14px 12px;border-radius:12px}
+ .start-bild{width:82px;margin:4px auto 6px}
+ .start h1{font-size:28px}
+ .start-text{font-size:12.5px;margin-bottom:8px}
+ .start-regeln{gap:4px;margin-bottom:10px;font-size:11.5px}
+ .start-knopf{padding:11px 24px;font-size:15px}
+ .start-fehler{min-height:14px;margin-top:6px}
+}
 </style>
 <link rel="stylesheet" href="../schrift.css">
 <script src="../stil.js"></script>
 </head>
 <body data-stil="klassisch">
-<main class="fenster">
+
+<section class="start" id="startbildschirm">
+ <p class="start-dach">Denkspiel · 60 Sekunden</p>
+ <h1>BEJEWELED</h1>
+ <svg class="start-bild" viewBox="0 0 148 96" aria-hidden="true">
+  <polygon class="stein" points="34,14 52,36 34,74 16,36" fill="none" stroke-width="3" stroke-linejoin="round"/>
+  <polygon class="zeichen" points="74,14 102,30 102,62 74,78 46,62 46,30" fill="none" stroke-width="3" stroke-linejoin="round"/>
+  <rect class="stein" x="104" y="28" width="34" height="34" rx="8" transform="rotate(45 121 45)" fill="none" stroke-width="3"/>
+ </svg>
+ <p class="start-text">Tausche zwei benachbarte Steine, damit drei oder mehr gleiche in einer Reihe liegen – und sammle in 60 Sekunden so viele Punkte wie möglich.</p>
+ <ul class="start-regeln">
+  <li>Stein antippen, dann einen Nachbarn antippen – oder gleich hinüberziehen.</li>
+  <li>Jede Reihe gibt 20 Punkte je Stein und etwas Zeit zurück; Ketten zählen doppelt so viel wie die vorige.</li>
+  <li>Läuft die Zeit ab, ist die Runde vorbei. Den Rekord merkt sich der Browser.</li>
+ </ul>
+ <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
+ <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
+</section>
+
+<main class="fenster" id="spielFeld" hidden>
 
  <div class="menueleiste">
   <button id="btnNeu">Neues Spiel</button>
@@ -236,6 +286,10 @@ let blitzTimer=0;
 let auswahl=null;          // {r,c}
 let zeigerStart=null;
 let letzteZeit=0;
+let zuege=0;               // erfolgreiche Tauschzüge (2.0: tick)
+let amStart=true;          // Startbildschirm sichtbar
+let pausiert=false;
+let pauseRueckmeldung="";
 
 const rndInt=n=>Math.floor(Math.random()*n);
 
@@ -262,6 +316,7 @@ function neuesSpiel(){
  neuesBrett();
  zustand="start";
  punkte=0;
+ zuege=0;
  zeit=STARTZEIT;
  kaskade=1;
  blinken=[];
@@ -366,16 +421,18 @@ function tauscheZellen(a,b){
 // ---------------------------------------------------------------- Ablauf
 
 function tauschVersuchen(a,b){
- if(zustand!=="ruhe")return;
+ if(zustand!=="ruhe"||pausiert)return false;
  auswahl=null;
  tauscheZellen(a,b);
  const treffer=gleicheReihen();
  if(!treffer.length){
   tauscheZellen(a,b);
-  return;
+  return false;
  }
  kaskade=1;
+ zuege++;
  punkteTreffer(treffer);
+ return true;
 }
 
 function punkteTreffer(treffer){
@@ -447,8 +504,11 @@ function ende(){
  $("meldungTitel").textContent="Vorbei";
  $("meldungText").textContent="Punkte: "+punkte+" · Rekord: "+Math.max(rekord,rekordLaden());
  $("meldungKnopf").textContent="Nochmal";
- $("meldungKnopf").onclick=()=>{ neuesSpiel(); starten(); };
+ $("meldungKnopf").onclick=rundeStarten;
  $("meldung").hidden=false;
+ auswahl=null;
+ zeigerStart=null;
+ emit("ende",{grund:"zeit-um",punkte:punkte,rekord:Math.max(rekord,rekordLaden()),zuege:zuege,tick:zuege});
 }
 
 // ---------------------------------------------------------------- Zeichnen
@@ -803,6 +863,7 @@ function zeichne(){
 // ---------------------------------------------------------------- Schleife
 
 function schritt(dt){
+ if(pausiert)return;
  if(zustand==="ruhe"){
   zeit-=dt;
   if(zeit<=0){ zeit=0; aktualisiere(); ende(); return; }
@@ -820,7 +881,7 @@ function schleife(zeitpunkt){
  const dt=Math.min(0.05,(zeitpunkt-letzteZeit)/1000||0.016);
  letzteZeit=zeitpunkt;
  schritt(dt);
- zeichne();
+ if(!pausiert)zeichne();
  requestAnimationFrame(schleife);
 }
 
@@ -837,6 +898,7 @@ function zelleAusEvent(e){
 }
 
 canvas.addEventListener("pointerdown",e=>{
+ if(amStart||pausiert)return;
  if(zustand==="start"){ starten(); return; }
  if(zustand!=="ruhe")return;
  const z=zelleAusEvent(e);
@@ -855,7 +917,7 @@ canvas.addEventListener("pointerdown",e=>{
 });
 
 canvas.addEventListener("pointerup",e=>{
- if(zustand!=="ruhe"||!zeigerStart)return;
+ if(amStart||pausiert||zustand!=="ruhe"||!zeigerStart)return;
  const z=zelleAusEvent(e);
  if(z&&(z[0]!==zeigerStart[0]||z[1]!==zeigerStart[1])&&tauschMoeglich(zeigerStart,z)){
   auswahl=null;
@@ -867,12 +929,14 @@ canvas.addEventListener("pointerup",e=>{
 canvas.addEventListener("pointercancel",()=>{ zeigerStart=null; });
 
 window.addEventListener("keydown",e=>{
- if(e.key===" "&&zustand==="start"){ starten(); e.preventDefault(); }
+ if(e.key!==" ")return;
+ if(amStart){ ausStart({}); e.preventDefault(); return; }
+ if(zustand==="start"&&!pausiert){ starten(); e.preventDefault(); }
 });
 
-$("btnNeu").onclick=neuesSpiel;
+$("btnNeu").onclick=()=>{ if(!amStart&&!pausiert)rundeStarten(); };
 $("btnMischen").onclick=()=>{
- if(zustand!=="ruhe")return;
+ if(amStart||pausiert||zustand!=="ruhe")return;
  mischen();
  $("hinweis").textContent="Feld neu gemischt.";
 };
@@ -883,9 +947,266 @@ stilSetzen(stilWahl);
 TGStil.beiWechsel(()=>stilSetzen(TGStil.lokal()));
 requestAnimationFrame(schleife);
 
+/* ---------- Startbildschirm und 2.0-API ---------- */
+
+const STIL_NAMEN=["klassisch","maedchen","buben"];
+
+function ganzzahl(wert){
+ return typeof wert==="number"&&isFinite(wert)&&Math.floor(wert)===wert;
+}
+
+function zelleGueltig(z){
+ return Boolean(z)&&typeof z==="object"&&!Array.isArray(z)
+  &&ganzzahl(z.r)&&ganzzahl(z.c)&&z.r>=0&&z.r<N&&z.c>=0&&z.c<N;
+}
+
+function aktStil(){
+ const wert=document.body.dataset.stil;
+ return STIL_NAMEN.indexOf(wert)>=0?wert:"klassisch";
+}
+
+function setzeStil(stil){
+ if(typeof TGStil!=="undefined"&&TGStil&&typeof TGStil.setze==="function")TGStil.setze(stil);
+ else stilSetzen(stil);
+}
+
+function emit(name,detail){
+ try{
+  window.dispatchEvent(new CustomEvent("bejeweled:"+name,{detail:detail||{}}));
+ }catch(e){}
+}
+
+function abweisung(fehler,zusatz){
+ return Object.assign({ok:false,fehler:fehler},zusatz||{});
+}
+
+function rundeStarten(){
+ amStart=false;
+ pausiert=false;
+ pauseRueckmeldung="";
+ document.body.classList.remove("pausiert");
+ $("startFehler").textContent="";
+ document.getElementById("startbildschirm").hidden=true;
+ document.getElementById("spielFeld").hidden=false;
+ neuesSpiel();
+ starten();
+}
+
+function startbildschirmZeigen(){
+ neuesSpiel();
+ amStart=true;
+ pausiert=false;
+ auswahl=null;
+ zeigerStart=null;
+ blinken=[];
+ document.body.classList.remove("pausiert");
+ $("meldung").hidden=true;
+ $("hinweis").textContent="Stein antippen, dann einen Nachbarn antippen – oder gleich hinüberziehen.";
+ document.getElementById("startbildschirm").hidden=false;
+ document.getElementById("spielFeld").hidden=true;
+ return {ok:true};
+}
+
+function ausStart(konfiguration){
+
+ const r=api.start(konfiguration===undefined?{}:konfiguration);
+ const feld=$("startFehler");
+
+ if(r.ok){
+  feld.textContent="";
+ }else{
+  feld.textContent=r.fehler==="unbekannter-stil"
+   ?"Diesen Stil gibt es nicht."
+   :"Start nicht möglich ("+r.fehler+").";
+ }
+
+ return r;
+}
+
+const bereitVersprechen=Promise.resolve({ok:true,version:"2.0.0",name:"Bejeweled"});
+
+const api=Object.freeze({
+
+ name:"Bejeweled",
+ version:"2.0.0",
+ bereit:true,
+
+ whenReady:function(){
+  return bereitVersprechen;
+ },
+
+ start:function(konfiguration){
+
+  const k=(konfiguration===undefined||konfiguration===null)?{}:konfiguration;
+
+  if(typeof k!=="object"||k===null||Array.isArray(k)){
+   return abweisung("konfiguration-muss-objekt-sein");
+  }
+
+  for(const feld in k){
+   if(feld!=="stil")return abweisung("unbekanntes-feld",{feld:feld});
+  }
+
+  let stil=null;
+
+  if("stil" in k){
+   if(typeof k.stil!=="string")return abweisung("stil-muss-text-sein");
+   if(STIL_NAMEN.indexOf(k.stil)<0)return abweisung("unbekannter-stil");
+   stil=k.stil;
+   setzeStil(stil);
+  }
+
+  if(stil&&Object.keys(k).length===1&&amStart){
+   startbildschirmZeigen();
+   return {ok:true,stil:stil,nurAnsicht:true};
+  }
+
+  if(!amStart)return abweisung("spiel-laeuft");
+
+  rundeStarten();
+
+  return {
+   ok:true,
+   feld:N,
+   steinsorten:ARTEN,
+   startzeit:STARTZEIT,
+   stil:stil||aktStil()
+  };
+ },
+
+ einstellungen:function(){
+  return {
+   feld:N,
+   steinsorten:ARTEN,
+   startzeit:STARTZEIT,
+   punkteJeStein:20,
+   zeitJeStein:0.55,
+   betrieb:"lokal",
+   stil:aktStil(),
+   stile:STIL_NAMEN.slice()
+  };
+ },
+
+ zustand:function(){
+  return {
+   laeuft:!amStart&&zustand==="ruhe"&&!pausiert,
+   pausiert:pausiert,
+   startbildschirm:amStart,
+   beendet:zustand==="ende",
+   punkte:punkte,
+   zeit:Math.max(0,Math.ceil(zeit)),
+   zeitgenau:Math.round(zeit*10)/10,
+   rekord:Math.max(rekord,rekordLaden()),
+   zuege:zuege,
+   tick:zuege,
+   auswahl:auswahl?{r:auswahl[0],c:auswahl[1]}:null,
+   feld:feld.map(reihe=>reihe.slice()),
+   stil:aktStil()
+  };
+ },
+
+ startbildschirm:function(){
+  if(!amStart)return abweisung("spiel-laeuft");
+  return startbildschirmZeigen();
+ },
+
+ stop:function(){
+  startbildschirmZeigen();
+  return {ok:true};
+ },
+
+ pause:function(){
+
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(zustand==="ende")return abweisung("aktion-nicht-erlaubt");
+  if(pausiert)return abweisung("aktion-nicht-erlaubt");
+
+  pausiert=true;
+  auswahl=null;
+  zeigerStart=null;
+  document.body.classList.add("pausiert");
+
+  pauseRueckmeldung=$("hinweis").textContent;
+  $("hinweis").textContent="PAUSE – die Partie ist angehalten.";
+  $("meldungTitel").textContent="PAUSE";
+  $("meldungText").textContent="Die Zeit steht. Tippe auf WEITERSPIELEN, um fortzusetzen.";
+  $("meldungKnopf").textContent="WEITERSPIELEN";
+  $("meldungKnopf").onclick=()=>api.resume();
+  $("meldung").hidden=false;
+
+  emit("pausiert",{punkte:punkte,zeit:Math.max(0,Math.ceil(zeit)),zuege:zuege,tick:zuege});
+  return {ok:true,pausiert:true};
+ },
+
+ resume:function(){
+
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(!pausiert)return abweisung("nicht-pausiert");
+
+  pausiert=false;
+  document.body.classList.remove("pausiert");
+  $("hinweis").textContent=pauseRueckmeldung||"Stein antippen, dann einen Nachbarn antippen – oder gleich hinüberziehen.";
+  $("meldung").hidden=true;
+  zeichne();
+
+  emit("weiter",{punkte:punkte,zeit:Math.max(0,Math.ceil(zeit)),zuege:zuege,tick:zuege});
+  return {ok:true,pausiert:false};
+ },
+
+ aktion:function(name,daten){
+
+  if(typeof name!=="string"||!name)return abweisung("unbekannte-aktion");
+
+  if(daten!==undefined&&(typeof daten!=="object"||daten===null||Array.isArray(daten))){
+   return abweisung("daten-muessen-objekt-sein");
+  }
+
+  if(name==="tauschen"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert||zustand!=="ruhe")return abweisung("aktion-nicht-erlaubt");
+   const von=daten&&daten.von, nach=daten&&daten.nach;
+   if(!zelleGueltig(von)||!zelleGueltig(nach))return abweisung("zelle-nicht-erlaubt");
+   if(!tauschMoeglich([von.r,von.c],[nach.r,nach.c]))return abweisung("tausch-nicht-benachbart");
+   if(!tauschVersuchen([von.r,von.c],[nach.r,nach.c]))return abweisung("tausch-ohne-reihe");
+   return {ok:true,punkte:punkte,zuege:zuege,tick:zuege};
+  }
+
+  if(name==="mischen"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert||zustand!=="ruhe")return abweisung("aktion-nicht-erlaubt");
+   mischen();
+   $("hinweis").textContent="Feld neu gemischt.";
+   return {ok:true,punkte:punkte,zuege:zuege,tick:zuege};
+  }
+
+  if(name==="neu"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert||zustand==="ende")return abweisung("aktion-nicht-erlaubt");
+   rundeStarten();
+   return {ok:true,neu:true,punkte:punkte,zuege:0,tick:0};
+  }
+
+  if(name==="weiter"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(zustand!=="ende")return abweisung("aktion-nicht-erlaubt");
+   rundeStarten();
+   return {ok:true,weiter:true,punkte:punkte,zuege:0,tick:0};
+  }
+
+  return abweisung("unbekannte-aktion");
+ }
+});
+
+window.Bejeweled=api;
+
+document.getElementById("btnStart").addEventListener("click",function(){
+ ausStart({});
+});
+
+emit("bereit",{version:"2.0.0"});
 
 })();
 </script>
-<script src="../zurueck.js" data-ziel=".titelleiste" data-vor=".kreuz"></script>
+<script src="../zurueck.js" data-ziel=".menueleiste"></script>
 </body>
 </html>

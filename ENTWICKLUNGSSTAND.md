@@ -5,6 +5,14 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · Bejeweled auf Schnittstelle 2.0
+
+**Neu:** `spiele/bejeweled/bejeweled.html` hat jetzt `window.Bejeweled` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Steingrafik, Kurzbeschreibung, drei Hinweise, „SPIEL STARTEN“), Aktionen `tauschen {von, nach}`, `mischen`, `neu` und `weiter`, Ereignissen `bejeweled:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Brett (8×8, sechs Steinsorten), 60 Sekunden, 20 Punkte je Stein, Ketten, automatisches Mischen, Rekord und die drei Stilansichten blieben unverändert; der Rückweg sitzt jetzt in der Menüleiste. Sicherung: `sicherung/2026-11-30-bejeweled-vor-2.0/`.
+
+**Lokal gemessen (Chromium):** `node --check`; 17 HTML-IDs ohne Doppelung; **77 Prüfungen, 0 Fehler** (13 Codes), `whenReady`, eingefrorenes API; drei echte Tauschzüge (60 → 240 → 300 Punkte, `tick` 1–3), ungültige Züge abgelehnt; volle Runde bis Zeitablauf (genau ein `ende` mit `grund:"zeit-um"`), danach `weiter` mit `tick: 0`; Pause hielt die Zeit 1,6 s an, Resume setzte fort; drei Stile; Startbildschirm 387 px bei 390×844, 404 px bei 320×568, 513 px bei 1280×800, jeweils ohne Scrollen; Spiel 595/525/581 px, Leinwand 360/290/400 px, kein Querscrollen; 0 Seitenfehler, 0 `/api/`.
+
+**Prüfungen/Grenzen:** Kein Online-Zweig. Drei Verdrahtungsfehler behoben (Startwechsel blendete die Bildschirme nicht um, `neu` nach Ende nicht gesperrt, `stop` ließ Punkte/Restzeit stehen). Nicht geprüft: eine echte Zeiger-/Ziehgeste auf der Leinwand, eine zweite volle Runde und eine visuelle Abnahme per Screenshot.
+
 ## 30.11.2026 · 1×1-Training auf Schnittstelle 2.0
 
 **Neu:** `spiele/1x1/1x1.html` hat jetzt `window.EinsMalEins` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Grafik, Kurzbeschreibung, drei Hinweise, „SPIEL STARTEN“, vier Spielarten-Kacheln), Aktionen `tippen {ziffer}`, `loeschen`, `leeren`, `bestaetigen`, `neu`, `weiter`, Ereignissen `einsmaleins:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Die vier Spielarten, drei Stufen, acht bzw. fünf Aufgaben, Auswertung, Endtafel und die Online-Brücke `/api/einsxeins` blieben unverändert; die frühere Startseite ist im Startbildschirm aufgegangen. Sicherung: `sicherung/2026-11-30-1x1-vor-2.0/`.
