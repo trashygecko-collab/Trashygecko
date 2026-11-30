@@ -2287,6 +2287,7 @@ let currentBackgammonGame=null;
 let currentMauMauGame=null;
 let currentUnoGame=null;
 let currentSchwimmenGame=null;
+let currentMaexchenGame=null;
 let currentArschlochGame=null;
 let currentEinsxeinsGame=null;
 let currentSechsundsechzigGame=null;
@@ -2463,7 +2464,7 @@ function openGame(path, art, modus){
  const def=spielDef(path);
  // Läuft im Raum schon eine Mensch-ärgere-dich-nicht-Runde, ist „online“
  // auch ohne ausdrücklichen Wunsch gemeint (Fortsetzen, Kachel, Neuladen).
- const wunsch=modus||(def&&((def.id==="menschaerger"&&currentMaenGame)||(def.id==="schwimmen"&&currentSchwimmenGame))?"online":"");
+ const wunsch=modus||(def&&((def.id==="menschaerger"&&currentMaenGame)||(def.id==="schwimmen"&&currentSchwimmenGame)||(def.id==="maexchen"&&currentMaexchenGame))?"online":"");
  spielOeffnen(spielAnzeigename(path),spielAdresse(path, art, wunsch),{mehrspieler:true,gameId:def?def.id:"",pfad:path,modus:wunsch});
 }
 
@@ -2512,7 +2513,7 @@ const SPIEL_ABFRAGEN={
  maumau:refreshMauMau, siebzehn:refreshSiebzehn, baccara:refreshBaccara,
  schiffe:refreshSchiffe, pong:refreshPong, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  cabo:refreshCabo, poker:refreshPoker,
- uno:refreshUno, schwimmen:refreshSchwimmen, arschloch:refreshArschloch,
+ uno:refreshUno, schwimmen:refreshSchwimmen, maexchen:refreshMaexchen, arschloch:refreshArschloch,
  einsxeins:refreshEinsxeins, sechsundsechzig:refreshSechsundsechzig, galgen:refreshGalgen,
  bingo:refreshBingo, wortsuche:refreshWortsuche, domino:refreshDomino,
  schlangen:refreshSchlangen, pig:refreshPig, gaensespiel:refreshGaense,
@@ -2615,6 +2616,7 @@ function gameStateFor(gameId){
  if(gameId==="maumau")return currentMauMauGame;
  if(gameId==="uno")return currentUnoGame;
  if(gameId==="schwimmen")return currentSchwimmenGame;
+ if(gameId==="maexchen")return currentMaexchenGame;
  if(gameId==="arschloch")return currentArschlochGame;
  if(gameId==="einsxeins")return currentEinsxeinsGame;
  if(gameId==="sechsundsechzig")return currentSechsundsechzigGame;
@@ -5296,6 +5298,219 @@ async function refreshSchwimmen(players, hinweis){
   addStatusButton("Neue Partie", async () => {
    if (await gameApiAction("schwimmen", "reset")) {
     openGame(gamePath("schwimmen"), null, "online");
+   }
+  });
+ }
+}
+
+/* --- Lügen Mäxchen im Raum ------------------------------------------------
+   Der Connector hält Raum, Kennung, Lobby und den Serverstand. Regeln,
+   Startbildschirm, Bots und Hotseat liegen im Spiel. Das Spiel ruft selbst
+   kein /api/ auf; es bekommt den Stand über aktion("stand") und meldet
+   Absichten als maexchen:create|beitreten|bereit|start|roll|ansage|
+   aufdecken|reset. */
+const MAEXCHEN_TAKT = 1000;
+let maexchenTakt = 0, maexchenLaeuft = false, maexchenWarteschlange = [];
+const maexchenGehoert = new WeakSet();
+
+function maexchenSpiel(){
+ const treffer = apiImRahmen();
+ if(!treffer || treffer.name !== "Maexchen") return null;
+ return treffer;
+}
+
+function maexchenOnlineGewuenscht(){
+ return !!(framePartie && framePartie.gameId === "maexchen" &&
+  framePartie.modus === "online");
+}
+
+function maexchenZuhören(spiel){
+ if(!spiel || maexchenGehoert.has(spiel.fenster.document)) return;
+ maexchenGehoert.add(spiel.fenster.document);
+ const an = (ereignis, aktion, text) => {
+  spiel.fenster.addEventListener("maexchen:" + ereignis, ev => {
+   const d = ev && ev.detail ? ev.detail : {};
+   let daten = {};
+   if(ereignis === "ansage"){
+    const hoch = Number(d.hoch), tief = Number(d.tief);
+    if(!Number.isInteger(hoch) || !Number.isInteger(tief) || hoch < 1 || hoch > 6 || tief < 1 || tief > 6){
+     return;
+    }
+    daten = {ansage:{hoch:Math.max(hoch,tief),tief:Math.min(hoch,tief)}};
+   }
+   maexchenAktion(aktion, daten, text);
+  });
+ };
+ an("create", "create", "Verbindung unterbrochen – der Tisch wurde nicht eröffnet.");
+ an("beitreten", "join", "Verbindung unterbrochen – der Beitritt wurde nicht gesendet.");
+ an("bereit", "ready", "Verbindung unterbrochen – die Bereitschaft wurde nicht gesendet.");
+ an("start", "start", "Verbindung unterbrochen – der Start wurde nicht gesendet.");
+ an("roll", "roll", "Verbindung unterbrochen – der Wurf wurde nicht gesendet.");
+ an("ansage", "ansage", "Verbindung unterbrochen – die Ansage wurde nicht gesendet.");
+ an("aufdecken", "aufdecken", "Verbindung unterbrochen – das Aufdecken wurde nicht gesendet.");
+ an("reset", "reset", "Verbindung unterbrochen – die neue Partie wurde nicht angefragt.");
+}
+
+function maexchenAktion(aktion, daten, fehlertext){
+ if(!activeRoom || !sessionID) return;
+ if(maexchenWarteschlange.length >= 12) maexchenWarteschlange.shift();
+ maexchenWarteschlange.push({aktion:aktion, daten:daten || {}, fehlertext:fehlertext});
+ maexchenNaechsteAktion();
+}
+
+async function maexchenNaechsteAktion(){
+ if(maexchenLaeuft) return;
+ const eintrag = maexchenWarteschlange.shift();
+ if(!eintrag) return;
+ maexchenLaeuft = true;
+ let text = "";
+ try{
+  const r = await fetch("/api/maexchen?room=" + encodeURIComponent(activeRoom) +
+   "&action=" + encodeURIComponent(eintrag.aktion), {
+   method:"POST", headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({id:sessionID}, eintrag.daten || {}))
+  });
+  if(!r.ok) text = (await r.text()).trim();
+ }catch(e){
+  text = eintrag.fehlertext || "Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
+ }
+ try{ await refreshMaexchen(null, text); }
+ catch(e){ maexchenSpielstand(currentMaexchenGame, text); }
+ maexchenLaeuft = false;
+ if(maexchenWarteschlange.length) maexchenNaechsteAktion();
+}
+
+function maexchenSpielstand(game, hinweis){
+ const spiel = maexchenSpiel();
+ if(!spiel || !activeRoom || !sessionID) return false;
+ maexchenZuhören(spiel);
+ if(!game) return maexchenWarten(hinweis);
+ const spieler = Array.isArray(game.players) ? game.players : [];
+ const ich = spieler.find(p => p.id === sessionID);
+ let zustand = null;
+ try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
+ if(!zustand || zustand.modus !== "online"){
+  try{
+   spiel.api.start({stil:stilFuerSpiel(), online:{
+    id:sessionID, name:ich ? ich.name : playerName(), marke:game.id || ""
+   }});
+  }catch(e){}
+ }
+ try{ spiel.api.aktion("stand", {spiel:game, hinweis:hinweis || ""}); }
+ catch(e){ return false; }
+ return true;
+}
+
+function maexchenWarten(hinweis){
+ const spiel = maexchenSpiel();
+ if(!spiel) return false;
+ maexchenZuhören(spiel);
+ try{
+  let zustand = null;
+  try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
+  if(!zustand || zustand.modus !== "online"){
+   spiel.api.start({stil:stilFuerSpiel(), online:{
+    id:sessionID, name:playerName(), marke:""
+   }});
+  }
+  spiel.api.aktion("stand", {spiel:null, hinweis:typeof hinweis === "string" ? hinweis : ""});
+ }catch(e){ return false; }
+ return true;
+}
+
+function maexchenRahmenOffen(){
+ const rahmen = document.getElementById("spielRahmen");
+ return !!rahmen && /maexchen\/maexchen\.html/.test(rahmen.getAttribute("src") || "");
+}
+
+function maexchenBrueckeAn(){
+ if(!activeRoom || !sessionID || !maexchenRahmenOffen() || !maexchenOnlineGewuenscht()) return false;
+ maexchenTaktStarten();
+ const spiel = maexchenSpiel();
+ if(!spiel) return false;
+ maexchenZuhören(spiel);
+ refreshMaexchen().catch(() => {});
+ return true;
+}
+
+function maexchenTaktStarten(){
+ if(maexchenTakt) return;
+ maexchenTakt = window.setInterval(() => {
+  if(document.hidden || !maexchenRahmenOffen() || !maexchenOnlineGewuenscht() || maexchenLaeuft) return;
+  const spiel = maexchenSpiel();
+  if(!spiel) return;
+  maexchenZuhören(spiel);
+  refreshMaexchen().catch(() => {});
+ }, MAEXCHEN_TAKT);
+}
+
+function maexchenTaktStoppen(){
+ if(!maexchenTakt) return;
+ clearInterval(maexchenTakt);
+ maexchenTakt = 0;
+}
+
+async function refreshMaexchen(players, hinweis){
+ let game = null;
+ try {
+  const response = await fetch("/api/maexchen?room=" + encodeURIComponent(activeRoom) +
+   "&id=" + encodeURIComponent(sessionID), {cache:"no-store"});
+  if (!response.ok) throw Error();
+  game = (await response.json()).game;
+ } catch (e) {
+  if (framePartie && framePartie.gameId === "maexchen" && maexchenOnlineGewuenscht()) {
+   maexchenSpielstand(currentMaexchenGame, hinweis || "");
+  }
+  return;
+ }
+ currentMaexchenGame = game;
+
+ if (framePartie && framePartie.gameId === "maexchen") {
+  if (!maexchenOnlineGewuenscht()) return;
+  if (game) maexchenSpielstand(game, hinweis || "");
+  else maexchenWarten(hinweis || "");
+  return;
+ }
+
+ if (!game) {
+  tttStatus("Mäxchen: noch kein Tisch im Raum – zwei bis sechs Spieler, drei Euro Startgeld.", "maexchen");
+  addStatusButton("Tisch eröffnen", async () => {
+   if (await gameApiAction("maexchen", "create")) {
+    openGame(gamePath("maexchen"), null, "online");
+   }
+  });
+  return;
+ }
+
+ const namen = (game.players || []).map(p => p.name).join(", ");
+ const meiner = (game.players || []).some(p => p.id === sessionID);
+
+ if (game.status === "invited") {
+  tttStatus("Mäxchen: " + namen + " – " + game.players.length + " von 6 Plätzen belegt.", "maexchen");
+  if (meiner) {
+   addStatusButton("Spiel öffnen", () => openGame(gamePath("maexchen"), null, "online"));
+  } else if (game.players.length < 6) {
+   addStatusButton("Mitspielen", async () => {
+    if (await gameApiAction("maexchen", "join")) {
+     openGame(gamePath("maexchen"), null, "online");
+    }
+   });
+  }
+  return;
+ }
+
+ if (game.status === "active") {
+  const dran = game.players && game.players[game.current];
+  tttStatus("Mäxchen läuft – Runde " + game.runde + ": " + (dran ? dran.name : "jemand") + " ist am Zug.", "maexchen");
+  if (meiner) addStatusButton("Spiel öffnen", () => openGame(gamePath("maexchen"), null, "online"));
+  return;
+ }
+
+ if (game.status === "finished") {
+  tttStatus("Mäxchen beendet – " + (game.winner || "niemand") + " gewinnt.", "maexchen");
+  addStatusButton("Neue Partie", async () => {
+   if (await gameApiAction("maexchen", "reset")) {
+    openGame(gamePath("maexchen"), null, "online");
    }
   });
  }
@@ -10083,6 +10298,7 @@ function rahmenLeeren(){
  doodleSitzVersucht=false;
  quizshowTaktStoppen();
  arschlochTaktStoppen();
+ maexchenTaktStoppen();
  baccaraTaktStoppen();
  caboTaktStoppen();
  pokerTaktStoppen();
@@ -10157,7 +10373,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); schwimmenBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); schwimmenBrueckeAn(); maexchenBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn(); });
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });
