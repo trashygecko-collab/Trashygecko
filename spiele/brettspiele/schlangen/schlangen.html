@@ -73,21 +73,79 @@ html[data-stil="klassisch"] .feld{color:#9dbba9}
 /* Lesbarkeit 2: geprüft 21.11.2026 */
 html[data-stil="klassisch"] body{--nummer:#a5c3b1}
 html[data-stil="maedchen"] body{--nummer:#8f2450}
+
+/* ===================== Startbildschirm ===================== */
+[hidden]{display:none!important}
+.start-rahmen{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;
+  padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.start{width:min(34rem,100%);padding:1.5rem 1.375rem 1.25rem;text-align:center;
+  background:rgba(15,43,35,.96);border:1px solid #2c5a49;border-radius:1.125rem;box-shadow:0 0 30px #12332a}
+.start h1{margin:0;font-size:clamp(1.55rem,6.2vw,2.05rem);line-height:1.18;letter-spacing:.14em;
+  font-weight:400;color:#f1dca8}
+.start-unter{margin:.35rem 0 .8rem;font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;color:#e8cd8e}
+.start-grafik{display:flex;justify-content:center;gap:.45rem;margin:0 0 .8rem;font-size:2.1rem;line-height:1;color:#e8cd8e}
+.start p{margin:0 auto .7rem;max-width:44ch;font-size:.875rem;line-height:1.55;color:#a9c3b6}
+.start-liste{margin:0 auto .75rem;padding:0;max-width:44ch;list-style:none;font-size:.8125rem;line-height:1.5;color:#a9c3b6}
+.start-liste li+li{margin-top:.125rem}
+.start-wahl{display:flex;align-items:center;justify-content:center;gap:.375rem;margin:0 0 .875rem}
+.start-wahl-titel{font-size:.75rem;letter-spacing:.14em;color:#e8cd8e;margin-right:.25rem}
+.start-wahl button{min-width:2.6rem;padding:.4rem .5rem;font-size:.9375rem;color:#e8cd8e;
+  background:rgba(255,255,255,.06);border:1px solid #7c5c2e;border-radius:.5rem;cursor:pointer}
+.start-wahl button[aria-pressed="true"]{background:#f0dca8;color:#0b241d;border-color:#f0dca8;font-weight:bold}
+.start-knopf{padding:.75rem 1.75rem;font-size:1rem;font-weight:bold;letter-spacing:.1em;color:#0b241d;
+  background:linear-gradient(180deg,#f0d79c,#d9bc7c);border:1px solid #f0d79c;border-radius:.625rem;
+  box-shadow:0 4px 0 #8f7233;cursor:pointer}
+.start-knopf:hover,.start-knopf:focus-visible{background:linear-gradient(180deg,#ffe8b8,#e4c98b)}
+.startfehler{min-height:1.125rem;margin:.5rem 0 0!important;font-size:.75rem!important;color:#ffb4a8}
+html[data-stil="maedchen"] .start{background:#fff6fa;border-color:#ef7aa8;box-shadow:0 10px 26px rgba(181,42,99,.25)}
+html[data-stil="maedchen"] .start h1{color:#a11e57}
+html[data-stil="maedchen"] .start-unter,html[data-stil="maedchen"] .start-wahl-titel{color:#8f2450}
+html[data-stil="maedchen"] .start p,html[data-stil="maedchen"] .start-liste{color:#5b2340}
+html[data-stil="maedchen"] .start-grafik{color:#a11e57}
+html[data-stil="maedchen"] .start-wahl button{color:#5b2340;background:#fff;border-color:#ef7aa8}
+html[data-stil="maedchen"] .start-wahl button[aria-pressed="true"]{background:#ef7aa8;color:#fff;border-color:#ef7aa8}
+html[data-stil="maedchen"] .start-knopf{color:#fff;background:linear-gradient(180deg,#ff9ec4,#ef6fa0);border-color:#d94f86;box-shadow:0 4px 0 #b52a63}
+html[data-stil="maedchen"] .startfehler{color:#a1132f}
+html[data-stil="buben"] .start{background:#111316;border-color:#2b3540;box-shadow:0 10px 26px rgba(0,0,0,.67)}
+html[data-stil="buben"] .start h1{color:#c8ff3d}
+html[data-stil="buben"] .start-unter,html[data-stil="buben"] .start-wahl-titel{color:#adb4bc}
+html[data-stil="buben"] .start p,html[data-stil="buben"] .start-liste{color:#8b96a1}
+html[data-stil="buben"] .start-grafik{color:#c8ff3d}
+html[data-stil="buben"] .start-wahl button{color:#ff8a90;background:#141a1f;border-color:#e0242f}
+html[data-stil="buben"] .start-wahl button[aria-pressed="true"]{background:#c8ff3d;color:#0a0d10;border-color:#c8ff3d}
+html[data-stil="buben"] .start-knopf{color:#0a0d10;background:linear-gradient(180deg,#d6ff6a,#a7e02a);border-color:#c8ff3d;box-shadow:0 4px 0 #4f7a12}
+html[data-stil="buben"] .startfehler{color:#ff6b74}
+@media (max-width:380px){.start{padding:1.125rem 1rem 1rem}.start-grafik{font-size:1.8rem}.start p{font-size:.8125rem}}
 </style>
 
 </head>
 <body>
-<main class="wg-app">
+<section id="startbildschirm" class="start-rahmen" aria-label="Startbildschirm Schlangen und Leitern">
+  <div class="start">
+    <h1>SCHLANGEN<br>&amp; LEITERN</h1>
+    <p class="start-unter">100 Felder · ein Würfel · 2–4 Spieler</p>
+    <div class="start-grafik" aria-hidden="true"><span>⚀</span><span>⚂</span><span>⚄</span></div>
+    <p>Würfelt reihum und zieht eure Figur vorwärts. Leitern tragen hinauf,
+       Schlangen ziehen hinunter – wer Feld 100 genau erreicht, gewinnt.</p>
+    <ul class="start-liste">
+      <li>Zu weit gewürfelt? Dann bleibt die Figur auf ihrem Feld stehen.</li>
+      <li>Sechs Leitern hinauf, sechs Schlangen hinunter.</li>
+      <li>Gespielt wird an einem Gerät, reihum.</li>
+    </ul>
+    <div class="start-wahl" role="group" aria-label="Spielerzahl">
+      <span class="start-wahl-titel">SPIELER</span>
+      <button type="button" data-anzahl="2" aria-pressed="true">2</button>
+      <button type="button" data-anzahl="3" aria-pressed="false">3</button>
+      <button type="button" data-anzahl="4" aria-pressed="false">4</button>
+    </div>
+    <button type="button" class="start-knopf" id="btnStart">SPIEL STARTEN</button>
+    <p class="startfehler" id="startFehler" role="status"></p>
+  </div>
+</section>
+
+<main class="wg-app" id="spielFeld">
   <header class="wg-kopf">
     <small id="lage">Bereit</small>
-    <div class="wg-leiste" id="startLeiste">
-      <select class="wg-btn" id="anzahl" aria-label="Spielerzahl">
-        <option value="2">2 Spieler</option>
-        <option value="3">3 Spieler</option>
-        <option value="4">4 Spieler</option>
-      </select>
-      <button class="wg-btn haupt" id="btnLokal">Lokal starten</button>
-    </div>
     <div class="wg-leiste wg-versteckt" id="onlineLeiste">
       <button class="wg-btn haupt" id="btnErstellen">Runde eröffnen</button>
       <button class="wg-btn" id="btnBereit">Bereit</button>
@@ -151,6 +209,14 @@ let anzeige = [0, 0, 0, 0];
 let sperre = false;
 let brettStand = "";
 
+// Schnittstelle 2.0: Auswahl, Pause und Ergebnis.
+let startAnzahl = 2;
+let startNamen = null;
+let apiBereit = false;
+let amStart = true;
+let pausiert = false;
+let spielEnde = null;
+
 const warte = WG.warte;
 const fehler = (text) => { elFehler.textContent = text || ""; };
 const notiz = (text) => { elNotiz.textContent = text || ""; };
@@ -196,14 +262,16 @@ function brettMachen() {
   return { leitern, schlangen };
 }
 
-function neuerStand(anzahl) {
+function neuerStand(anzahl, namen) {
   const { leitern, schlangen } = brettMachen();
   return {
     runde: 1, zug: 0, wurf: 0, status: "spiel", sieger: "",
     leitern: leitern.map((p) => p.slice()),
     schlangen: schlangen.map((p) => p.slice()),
     spieler: Array.from({ length: anzahl }, (_, i) => ({
-      id: "s" + i, name: "Spieler " + (i + 1), farbe: i, pos: 0, zuege: 0
+      id: "s" + i,
+      name: (namen && namen[i]) || ("Spieler " + (i + 1)),
+      farbe: i, pos: 0, zuege: 0
     })),
     verlauf: [],
     note: "Wer Feld 100 genau erreicht, gewinnt. Leitern hoch, Schlangen hinunter."
@@ -237,6 +305,16 @@ function zugMachen(sp, sitz, wurf) {
     sp.status = "ende";
     sp.sieger = sp1.id;
     sp.note = sp1.name + " erreicht Feld 100 und gewinnt.";  if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
+    spielEnde = {
+      grund: "gewonnen",
+      punkte: 0,
+      level: sp.runde,
+      levelAnzahl: 1,
+      tick: zuegeGesamt(sp),
+      sieger: sp.sieger,
+      siegerName: sp1.name
+    };
+    emit("ende", Object.assign({}, spielEnde));
     return "";
   }
   sp.zug = (sp.zug + 1) % sp.spieler.length;
@@ -411,7 +489,7 @@ function kopfZeichnen(sp) {
   const meinZug = ONLINE
     ? !!(sp.status === "spiel" && sp.spieler[sp.zug] && sp.spieler[sp.zug].id === MYID)
     : sp.status === "spiel";
-  btnWuerfeln.disabled = sperre || !meinZug;
+  btnWuerfeln.disabled = sperre || pausiert || !meinZug;
 }
 
 async function bewegen(sp, sitz, ziel, wurf) {
@@ -457,19 +535,24 @@ async function standZeigen(sp, wuerfeln) {
 
 /* -------------------------------- lokal -------------------------------- */
 async function lokalWuerfeln() {
-  if (sperre || !lokal || lokal.sp.status !== "spiel") return;
+  if (sperre || pausiert || !lokal || lokal.sp.status !== "spiel") return;
+  sperre = true;
   const sp = lokal.sp;
   const sitz = sp.zug;
   const wurf = 1 + Math.floor(Math.random() * 6);
   await WG.wuerfeln(dice, wurf, 560);
   fehler(zugMachen(sp, sitz, wurf));
   await standZeigen(sp, false);
+  sperre = false;
+  kopfZeichnen(sp);
 }
 
 function lokalStarten(weiter) {
-  const anzahl = Number($("anzahl").value) || 2;
+  const anzahl = startAnzahl;
   const vorher = weiter && lokal ? lokal.sp.runde : 0;
-  lokal = { sp: neuerStand(anzahl) };
+  pausiert = false;
+  spielEnde = null;
+  lokal = { sp: neuerStand(anzahl, startNamen) };
   if (vorher) lokal.sp.runde = vorher + 1;
   anzeige = [0, 0, 0, 0];
   brettStand = "";
@@ -510,7 +593,8 @@ async function uebernehmen(g) {
 }
 
 function leisteOnline(g) {
-  $("startLeiste").classList.add("wg-versteckt");
+  const sl = $("startLeiste");
+  if (sl) sl.classList.add("wg-versteckt");
   $("onlineLeiste").classList.remove("wg-versteckt");
   const ich = g ? g.spieler.find((s) => s.id === MYID) : null;
   $("btnErstellen").classList.toggle("wg-versteckt", !!g);
@@ -534,7 +618,6 @@ async function onlineWuerfeln() {
   if (r.ok && r.game) await uebernehmen(r.game);
 }
 
-$("btnLokal").addEventListener("click", lokalStarten);
 $("btnNochmal").addEventListener("click", async () => {
   if (!ONLINE) { lokalStarten(true); return; }
   const r = await netz.schicke("naechste");
@@ -556,7 +639,11 @@ $("btnLos").addEventListener("click", async () => {
 rasterBauen();
 
 if (ONLINE) {
-  $("startLeiste").classList.add("wg-versteckt");
+  amStart = false;
+  $("startbildschirm").hidden = true;
+  $("spielFeld").hidden = false;
+  const sl = $("startLeiste");
+  if (sl) sl.classList.add("wg-versteckt");
   const hohle = async () => {
     const r = await netz.hole();
     if (r.ok) { fehler(""); await uebernehmen(r.game); }
@@ -570,10 +657,305 @@ if (ONLINE) {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) hohle(); });
   window.addEventListener("focus", hohle);
 } else {
-  notiz("Wähle oben die Spielerzahl und starte am selben Gerät.");
   spielerZeichnen({ spieler: [], status: "", zug: -1 });
   elZug.textContent = "";
+  startbildschirmZeigen();
 }
+
+/* --------------------------- Schnittstelle 2.0 -------------------------- */
+const VERSION = "2.0.0";
+const STILE = ["klassisch", "maedchen", "buben"];
+
+function antwort(z) { return Object.assign({ ok: true }, z || {}); }
+function abweisung(code, z) { return Object.assign({ ok: false, fehler: code }, z || {}); }
+
+function emit(name, detail) {
+  try {
+    window.dispatchEvent(
+      new CustomEvent("schlangenundleitern:" + name, { detail: detail || {} })
+    );
+  } catch (e) {
+    // Ohne CustomEvent bleibt das Spiel bedienbar.
+  }
+}
+
+function aktuellerStil() { return window.TGStil ? TGStil.hole() : "klassisch"; }
+
+// Züge seit Partiebeginn: die Summe der Würfe aller Spieler.
+function zuegeGesamt(sp) {
+  return (sp.spieler || []).reduce((summe, s) => summe + (s.zuege || 0), 0);
+}
+
+function laufenderStand() { return ONLINE ? onlineGame : (lokal ? lokal.sp : null); }
+
+function setzeAnzahl(wert) {
+  document.querySelectorAll("#startbildschirm .start-wahl button").forEach((knopf) => {
+    const an = Number(knopf.dataset.anzahl) === wert;
+    knopf.classList.toggle("aktiv", an);
+    knopf.setAttribute("aria-pressed", an ? "true" : "false");
+  });
+}
+
+function startbildschirmZeigen() {
+  if (ONLINE) return antwort({ ignoriert: true });
+  amStart = true;
+  pausiert = false;
+  spielEnde = null;
+  $("spielFeld").hidden = true;
+  $("startbildschirm").hidden = false;
+  fehler("");
+  const sf = $("startFehler");
+  if (sf) sf.textContent = "";
+  spielerZeichnen({ spieler: [], status: "", zug: -1 });
+  elZug.textContent = "";
+  setzeAnzahl(startAnzahl);
+  return antwort({ startbildschirm: true });
+}
+
+function spielZeigen() {
+  amStart = false;
+  $("startbildschirm").hidden = true;
+  $("spielFeld").hidden = false;
+}
+
+function start(konfiguration) {
+  if (!apiBereit) return abweisung("spiel-nicht-bereit");
+  if (ONLINE) return abweisung("online-nicht-unterstuetzt");
+
+  let k = konfiguration;
+  if (k === undefined || k === null) k = {};
+  if (typeof k !== "object" || Array.isArray(k)) {
+    return abweisung("konfiguration-muss-objekt-sein");
+  }
+
+  const erlaubt = ["spielerzahl", "namen", "stil"];
+  for (const feld in k) {
+    if (Object.prototype.hasOwnProperty.call(k, feld) && erlaubt.indexOf(feld) < 0) {
+      return abweisung("unbekanntes-feld", { feld: feld });
+    }
+  }
+
+  if (k.spielerzahl !== undefined) {
+    if (
+      typeof k.spielerzahl !== "number" ||
+      !Number.isInteger(k.spielerzahl) ||
+      k.spielerzahl < 2 ||
+      k.spielerzahl > 4
+    ) {
+      return abweisung("spielerzahl-muss-2-bis-4-sein");
+    }
+  }
+
+  if (k.stil !== undefined) {
+    if (typeof k.stil !== "string") return abweisung("stil-muss-text-sein");
+    if (STILE.indexOf(k.stil) < 0) return abweisung("unbekannter-stil");
+  }
+
+  const zielAnzahl = k.spielerzahl !== undefined ? k.spielerzahl : startAnzahl;
+
+  if (k.namen !== undefined) {
+    if (!Array.isArray(k.namen)) return abweisung("namen-muessen-liste-sein");
+    if (k.namen.length !== zielAnzahl) {
+      return abweisung("namen-muessen-zur-spielerzahl-passen", { spielerzahl: zielAnzahl });
+    }
+    for (const n of k.namen) {
+      if (typeof n !== "string") return abweisung("namen-muessen-text-sein");
+    }
+  }
+
+  // Nur der Stil: Ansicht umstellen, Auswahl bleibt stehen.
+  const nurStil =
+    k.stil !== undefined && k.spielerzahl === undefined && k.namen === undefined;
+
+  if (nurStil) {
+    if (window.TGStil) TGStil.setze(k.stil);
+    return antwort({ stil: aktuellerStil() });
+  }
+
+  if (!amStart) return abweisung("spiel-laeuft");
+
+  if (window.TGStil && k.stil !== undefined) TGStil.setze(k.stil);
+
+  startAnzahl = zielAnzahl;
+  startNamen = k.namen !== undefined
+    ? k.namen.map((n) => String(n).trim().slice(0, 14))
+    : null;
+
+  setzeAnzahl(startAnzahl);
+  spielZeigen();
+  lokalStarten(false);
+
+  return antwort({
+    spielerzahl: startAnzahl,
+    spieler: lokal.sp.spieler.map((s) => s.name),
+    runde: lokal.sp.runde,
+    stil: aktuellerStil()
+  });
+}
+
+function einstellungen() {
+  return {
+    modus: ONLINE ? "online" : "lokal",
+    spielerzahl: startAnzahl,
+    spielerzahlen: [2, 3, 4],
+    stil: aktuellerStil(),
+    stile: STILE.slice(),
+    felder: FELDER,
+    leitern: LEITERN,
+    schlangen: SCHLANGEN
+  };
+}
+
+function zustand() {
+  const sp = laufenderStand();
+  const spieler = sp
+    ? sp.spieler.map((s, i) => ({
+        name: s.name,
+        pos: s.pos,
+        zuege: s.zuege,
+        farbe: s.farbe,
+        dran: !!(sp.status === "spiel" && sp.zug === i)
+      }))
+    : [];
+
+  return {
+    laeuft: !!(sp && sp.status === "spiel" && !amStart && !pausiert),
+    pausiert: pausiert,
+    tick: sp ? zuegeGesamt(sp) : 0,
+    startbildschirm: amStart,
+    modus: ONLINE ? "online" : "lokal",
+    runde: sp ? sp.runde : 0,
+    status: sp ? sp.status : "start",
+    dran: sp && sp.status === "spiel" ? sp.zug : -1,
+    spielerzahl: sp ? sp.spieler.length : startAnzahl,
+    spieler: spieler,
+    wurf: sp ? sp.wurf : 0,
+    leitern: sp ? sp.leitern.map((p) => p.slice()) : [],
+    schlangen: sp ? sp.schlangen.map((p) => p.slice()) : [],
+    verlauf: sp ? (sp.verlauf || []).slice() : [],
+    note: sp ? sp.note : "",
+    sieger: sp ? sp.sieger : "",
+    beendet: !!(sp && sp.status === "ende"),
+    ende: spielEnde ? Object.assign({}, spielEnde) : null,
+    sperre: sperre,
+    stil: aktuellerStil()
+  };
+}
+
+function pause() {
+  if (!apiBereit) return abweisung("spiel-nicht-bereit");
+  if (ONLINE) return abweisung("online-nicht-unterstuetzt");
+  if (amStart) return abweisung("spiel-laeuft-nicht");
+  if (!lokal || lokal.sp.status !== "spiel") return abweisung("aktion-nicht-erlaubt");
+  if (pausiert || sperre) return abweisung("aktion-nicht-erlaubt");
+  pausiert = true;
+  notiz("Pausiert – Weiter setzt fort.");
+  emit("pausiert", { tick: zuegeGesamt(lokal.sp) });
+  kopfZeichnen(lokal.sp);
+  return antwort({ pausiert: true });
+}
+
+function resume() {
+  if (!apiBereit) return abweisung("spiel-nicht-bereit");
+  if (ONLINE) return abweisung("online-nicht-unterstuetzt");
+  if (amStart) return abweisung("spiel-laeuft-nicht");
+  if (!pausiert) return abweisung("nicht-pausiert");
+  pausiert = false;
+  notiz(lokal.sp.note);
+  emit("weiter", { tick: zuegeGesamt(lokal.sp) });
+  kopfZeichnen(lokal.sp);
+  return antwort({ pausiert: false });
+}
+
+function aktion(name, daten) {
+  if (!apiBereit) return abweisung("spiel-nicht-bereit");
+  if (typeof name !== "string" || !name) return abweisung("unbekannte-aktion");
+
+  let d = daten === undefined ? {} : daten;
+  if (d === null || typeof d !== "object" || Array.isArray(d)) {
+    return abweisung("daten-muessen-objekt-sein");
+  }
+
+  if (ONLINE) return abweisung("online-nicht-unterstuetzt");
+
+  if (name === "wurf") {
+    if (amStart) return abweisung("spiel-laeuft-nicht");
+    if (!lokal || lokal.sp.status !== "spiel") return abweisung("aktion-nicht-erlaubt");
+    if (pausiert || sperre) return abweisung("aktion-nicht-erlaubt");
+    lokalWuerfeln();
+    return antwort({ geworfen: true, spieler: lokal.sp.zug, tick: zuegeGesamt(lokal.sp) });
+  }
+
+  if (name === "weiter") {
+    if (amStart) return abweisung("spiel-laeuft-nicht");
+    if (!lokal || lokal.sp.status !== "ende") return abweisung("aktion-nicht-erlaubt");
+    lokalStarten(true);
+    return antwort({ runde: lokal.sp.runde, tick: 0 });
+  }
+
+  if (name === "neu") {
+    if (amStart) return abweisung("spiel-laeuft-nicht");
+    if (!lokal || lokal.sp.status !== "spiel") return abweisung("aktion-nicht-erlaubt");
+    if (pausiert) return abweisung("aktion-nicht-erlaubt");
+    lokalStarten(false);
+    return antwort({ neu: true, runde: 1, tick: 0 });
+  }
+
+  return abweisung("unbekannte-aktion");
+}
+
+const api = {
+  name: "SchlangenUndLeitern",
+  version: VERSION,
+  get bereit() { return apiBereit; },
+  whenReady: function () {
+    return apiBereit ? Promise.resolve({ ok: true, version: VERSION }) : bereitVersprechen;
+  },
+  start: start,
+  einstellungen: einstellungen,
+  zustand: zustand,
+  startbildschirm: startbildschirmZeigen,
+  stop: startbildschirmZeigen,
+  pause: pause,
+  resume: resume,
+  aktion: aktion
+};
+Object.freeze(api);
+window.SchlangenUndLeitern = api;
+
+const bereitVersprechen = new Promise(function (aufloesen) {
+  window.__schlBereitLoeser = aufloesen;
+});
+
+const startKnopf = $("btnStart");
+if (startKnopf) {
+  startKnopf.addEventListener("click", () => {
+    const r = start();
+    if (!r.ok) {
+      const sf = $("startFehler");
+      if (sf) sf.textContent = "Die Partie konnte nicht gestartet werden.";
+    }
+  });
+}
+
+document.querySelectorAll("#startbildschirm .start-wahl button").forEach((knopf) => {
+  knopf.addEventListener("click", () => {
+    startAnzahl = Number(knopf.dataset.anzahl) || 2;
+    setzeAnzahl(startAnzahl);
+  });
+});
+
+function meldeBereit() {
+  if (apiBereit) return;
+  apiBereit = true;
+  emit("bereit", { version: VERSION });
+  if (window.__schlBereitLoeser) {
+    window.__schlBereitLoeser({ ok: true, version: VERSION });
+    window.__schlBereitLoeser = null;
+  }
+}
+
+meldeBereit();
 })();
 </script>
 <script>

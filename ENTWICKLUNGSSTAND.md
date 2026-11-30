@@ -5,6 +5,14 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · Schlangen und Leitern auf Schnittstelle 2.0
+
+**Neu:** `spiele/brettspiele/schlangen/schlangen.html` hat jetzt `window.SchlangenUndLeitern` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Würfelgrafik, Kurzbeschreibung, Hinweise, Spielerzahl 2–4, „SPIEL STARTEN“), Aktionen `wurf`, `weiter` und `neu`, Ereignissen `schlangenundleitern:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Regeln, Zufallsbrett (6 Leitern, 6 Schlangen), „zu weit“, Feld 100 genau, Würfelanimation und die Online-Brücke `/api/schlangen` blieben unverändert; die alten Startknöpfe in der Kopfzeile sind entfallen. Sicherung: `sicherung/2026-11-30-schlangen-vor-2.0/`.
+
+**Lokal gemessen (Chromium):** `node --check` beider Inline-Skripte; API-Vertrag, **30 Fehlerprüfungen mit 14 Codes**, `whenReady`, unabhängige Kopien, Startbildschirm mit 100 Feldern; Start mit 2/3/4 Spielern und Namen; sechs Probezüge und eine **volle Zweierpartie über 89 Würfe** (Augen 19/14/14/14/12/16, 2 Leitern, 8 Schlangen, einmal zu weit, Endstand 100 : 67, `tick: 89`, genau ein `ende`) – nach jedem Wurf Position, Zugrecht und `zuege` unabhängig nachgerechnet, **0 Abweichungen**; danach `weiter` auf Runde 2, `neu`, `stop`; Pause blockierte den Wurf, Resume setzte fort (je ein Ereignis); drei Stile; Startbildschirm 494 px bei 390×844, 512 px bei 320×568, 472 px bei 1280×800, jeweils ohne Scrollen; Brett 356/286/550 px, kein Querscrollen; 0 Seitenfehler.
+
+**Prüfungen/Grenzen:** Online-Ladezustand (`?room=TG-ABCD&id=abc`) zeigt das Spiel ohne Startbildschirm, Aktionen antworten `online-nicht-unterstuetzt`, `stop` `{ok:true, ignoriert:true}`, nur die erwarteten `/api/`-404, keine Skriptfehler. Nicht geprüft: eine echte Online-Partie mit zwei Browsern und Wiederverbindung (Brücke unverändert), ein zweiter voller Durchgang mit 3–4 Spielern und eine visuelle Abnahme per Screenshot.
+
 ## 30.11.2026 · Mahjong auf Schnittstelle 2.0
 
 **Neu:** `spiele/brettspiele/mahjong/mahjong.html` hat jetzt `window.Mahjong` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Steingrafik, Kurzbeschreibung, Hinweise, Level-/Rundenzeile, „SPIEL STARTEN“), Aktionen `stein` mit `{id}`, `tipp`, `mischen`, `weiter` und `neu`, Ereignissen `mahjong:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Die neue Datei `js/schnittstelle.js` trägt die Schnittstelle; `js/main.js` führt Züge, Pause und Ergebnis. Levelauswahl, Einstellungen, Fortschritt, Bestzeiten, Punkte, Tipp, Mischen, 100 Formen, zehn Farbrunden und die drei Stilansichten blieben unverändert. Die alte Seite liegt unter `sicherung/2026-11-30-mahjong-vor-2.0/`.
