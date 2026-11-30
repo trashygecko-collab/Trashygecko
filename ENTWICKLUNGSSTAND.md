@@ -5,6 +5,48 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · Poker auf Schnittstelle 2.0
+
+**Neu:** `spiele/kartenspiele/poker/poker.html` ist mit eigener `poker.css`
+und `poker.js` auf die Schnittstelle 2.0 umgestellt (`window.Poker`,
+`version: "2.0.0"`). Der Startbildschirm bietet „Gegen Computer“ (1–5 Bots,
+Leicht/Mittel/Schwer) und „Am Gerät“ (2–6 Menschen mit Übergabeschirm),
+dazu die drei Stile `normal`, `maedchen` und `buben`. Die Regeln (1000
+Chips, Blinds 10/20 ct, 10-ct-Schritte, Flop/Turn/River, Seitenpötze,
+Showdown) und die Bots liegen im Spiel; Online bleibt `/api/poker` die
+Regelquelle. Der Rahmen ruft selbst kein `/api/` auf, bekommt den Stand über
+`aktion("stand")` und meldet Absichten als
+`poker:create|beitreten|bereit|start|fold|check|call|raise|allin|naechste|reset`.
+Die Connector-Brücke in beiden Kopien reiht Aktionen ein, hält den Online-Stand
+bei Polls stabil und startet ihren Takt erst nach `pokerBrueckeAn()`.
+
+**Lokal gemessen (Chromium):** `node --check`, HTML-IDs ohne Doppelung,
+vollständige API und Fehlercodes (u. a. `spielerzahl-muss-2-bis-6-sein`,
+unbekannter Modus/Stufe, Stil-only, Zustand nach fehlerhaftem Start
+unverändert), `whenReady`, eingefrorenes API-Objekt, Direktstart,
+Computer-Leicht/Mittel/Schwer je eine Hand, eine volle 6er-Bot-Partie über
+180 Hände und 1688 Aktionen bis zum Sieger Computer 4 (6000 Chips erhalten),
+eine 4-Menschen-Hotseat-Runde mit Übergaben, eine volle Zweierpartie bis
+`ende` und `reset` (59 Aktionen, 2000:0), Pause/Resume/Stop und alle drei
+Stile. Start 320 × 568 und 390 × 844 ohne Scrollen; Desktop 1280 × 800 exakt
+im Viewport; Spiel 320/390/1280 px ohne Querscrollen.
+
+**Online gemessen (zwei echte Browser-Sitzungen, lokaler Connector):** Raum
+`TG-HALLE`, Spiel `TG-5469`, Eröffnen, Beitritt, beide Bereit, Start,
+Call/Raise/Check/Fold, Showdown, „Nächste Hand“, Pause/Resume, Reload des
+ersten Clients mit eigenem Blatt und vollständigem Stand, Connector-Stilwechsel
+`maedchen`/`buben`/`klassisch`; **0 `/api/`-Aufrufe im Spielrahmen** und der
+Fehlertext „Du bist nicht an der Reihe.“ sichtbar.
+
+**Prüfungen/Grenzen:** `node --check` für `poker.js` und beide
+Connector-Skriptblöcke; `go test -run 'Poker' ./...` grün (3,783 s). Nicht
+getestet: realer Netzwerkabbruch, eine vollständige Online-Partie bis
+`ende`/`reset`, Online mit 3–6 Menschen und eine visuelle Abnahme per
+Screenshot. `poker.go` und `bot_poker.go` blieben unverändert. Die alte
+Online-Fassung liegt unter `sicherung/2026-11-30-poker-vor-2.0/poker.html`.
+
+---
+
 ## 30.11.2026 · Mau Mau auf Schnittstelle 2.0
 
 **Neu:** `spiele/kartenspiele/maumau/maumau.html` ist mit eigener

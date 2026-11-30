@@ -1,0 +1,226 @@
+:root{
+/* Token-Ebene. Klassisch sind genau die alten Farben. */
+--text:#efe6d2;--bg-1:#1d4b3e;--bg-2:#123329;--bg-3:#0a211b;
+--gold-hell:#f1dca8;--gold:#e8cd8e;--leiste:#0b241d;
+--panel:#0f2b23;--panel-trans:#12332ae8;--panel-2:#0f2b23b0;
+--rand:#d9bc7c;--rand-1:#d9bc7c59;--rand-3:#d9bc7c33;--rand-4:#d9bc7c26;
+--rand-6:#d9bc7c66;--rand-leer:#d9bc7c3d;
+--karte:#f6edda;--karte-text:#17251e;--karte-rot:#a6332a;--karten-schatten:#00000045;
+/* Ring am Sitz, der dran ist */
+--dran-ring:#e8cd8e40;
+--muted:#a9c3b6;--fehler:#f0b3a4;--regeln:#d8d2bf;
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{margin:0;padding:0;color:var(--text);
+ background:radial-gradient(circle 900px at 50% -6%,var(--bg-1) 0%,var(--bg-2) 46%,var(--bg-3) 100%) fixed;
+ font:16px var(--tg-schrift)}
+main{max-width:720px;margin:auto}
+h1{color:var(--gold-hell);text-align:center;font-size:clamp(19px,4.4vw,26px);
+ font-weight:normal;letter-spacing:.14em;margin:6px 0 16px}
+h2{font-size:17px;margin:0 0 10px;color:var(--gold-hell);font-weight:normal;letter-spacing:.08em}
+section{background:var(--panel-trans);border:1px solid var(--rand-1);border-radius:8px;padding:15px;margin:10px 0}
+button{font-family:inherit;font-size:15px;padding:10px 14px;border-radius:7px;cursor:pointer;
+ border:1px solid var(--rand);background:var(--gold);color:var(--leiste);font-weight:bold}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.4;cursor:default;filter:none}
+button.still{background:var(--panel);color:var(--gold);border:1px solid var(--rand-6);font-weight:normal}
+.zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mitte{text-align:center}
+small,.klein{color:var(--muted);font-size:13px}
+a{color:var(--gold)}
+
+/* ---------- Karten ---------- */
+.karten{display:flex;gap:7px;flex-wrap:wrap}
+.karte{width:52px;height:72px;border-radius:7px;background:var(--karte);color:var(--karte-text);
+ border:1px solid var(--rand);display:flex;flex-direction:column;justify-content:space-between;
+ align-items:center;padding:5px 4px;font-weight:bold;line-height:1;box-shadow:0 2px 5px var(--karten-schatten)}
+.karte .oben{font-size:16px}
+.karte .unten{font-size:15px;align-self:flex-end}
+.karte .mitte{font-size:19px}
+.karte.rot{color:var(--karte-rot)}
+.karte.leer{background:var(--panel);border:1px dashed var(--rand-leer);box-shadow:none}
+
+/* ---------- Tisch ---------- */
+.tisch{border:1px solid var(--rand-3);border-radius:8px;background:var(--panel-2);padding:12px}
+.strasse{text-align:center;color:var(--muted);font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.tischkarten{justify-content:center;margin:10px 0}
+.pot{text-align:center;margin:6px 0 12px;color:var(--muted)}
+.pot b{color:var(--gold-hell);font-size:19px;letter-spacing:.04em}
+.gegner{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}
+.sitz{border:1px solid var(--rand-3);border-radius:7px;padding:8px 9px;background:var(--leiste)}
+.sitz.dran{border-color:var(--gold);box-shadow:0 0 0 1px var(--dran-ring)}
+.sitz.raus{opacity:.42}
+.sitz .name{color:var(--gold-hell);overflow-wrap:anywhere}
+.sitz .chips{font-size:13px;color:var(--muted)}
+.sitz .einsatz{font-size:12px;color:var(--gold)}
+.sitz .hand{display:flex;gap:4px;margin-top:6px}
+.sitz .hand .karte{width:30px;height:42px;padding:2px;font-size:10px;border-radius:4px}
+.sitz .hand .karte .oben,.sitz .hand .karte .unten{font-size:10px}
+.sitz .hand .karte .mitte{font-size:11px}
+.meine{margin-top:12px;text-align:center}
+.meine .karten{justify-content:center;margin:8px 0}
+#meinName{color:var(--muted);font-size:13px}
+
+/* ---------- Züge ---------- */
+.zug{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.zug button{flex:1 1 120px}
+.erhoehen{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.erhoehen .betrag{min-width:92px;text-align:center;color:var(--gold-hell);font-size:18px}
+.note{margin-top:10px;color:var(--muted);font-style:italic;font-size:14px}
+.fehler{color:var(--fehler);font-size:14px;margin-top:8px}
+
+/* ---------- Lobby ---------- */
+.lobby-liste{display:grid;gap:7px;margin:0 0 12px}
+.lobby-liste div{display:flex;justify-content:space-between;gap:10px;
+ border-bottom:1px solid var(--rand-4);padding:6px 0;font-size:15px}
+.lobby-liste div:last-child{border-bottom:none}
+.lobby-liste .bereit{color:var(--gold);font-size:13px}
+
+/* ---------- Regeln ---------- */
+#regeln{margin-top:22px}
+#regeln h2{font-size:16px;letter-spacing:.12em;text-transform:uppercase}
+#regeln ol{margin:0;padding-left:20px;line-height:1.65;font-size:14px;color:var(--regeln)}
+#regeln li{margin-bottom:7px}
+#regeln b{color:var(--gold-hell);font-weight:normal}
+/* ---- Grafikstil (zentral): Klassisch bleibt unveraendert ---- */
+html[data-stil="maedchen"]{
+--text:#3a0f24;--bg-1:#ffe0ef;--bg-2:#f7a6d4;--bg-3:#eb7bc0;
+--gold-hell:#5b2340;--gold:#8f2450;--leiste:#ffeaf3;
+--panel:#ffe3ef;--panel-trans:#fff6fae8;--panel-2:#ffe3efb0;
+--rand:#ef7aa8;--rand-1:#ef7aa859;--rand-3:#ef7aa833;--rand-4:#ef7aa826;
+--rand-6:#ef7aa866;--rand-leer:#ef7aa83d;
+--karte:#ffffff;--karte-rot:#b0286a;--karten-schatten:var(--dran-ring);
+--dran-ring:#8f245040;
+--muted:var(--gold);--fehler:#b0283a;--regeln:var(--gold-hell);
+}
+html[data-stil="buben"]{
+--text:#e6e9ec;--bg-1:#1c2a3d;--bg-2:#0c1219;--bg-3:#04070b;
+--gold-hell:var(--text);--gold:#c8ff3d;--leiste:#0a0d10;
+--panel:#111316;--panel-trans:#111316e8;--panel-2:#16181cb0;
+--rand:#e0242f;--rand-1:#e0242f59;--rand-3:#e0242f33;--rand-4:#e0242f26;
+--rand-6:#e0242f66;--rand-leer:#e0242f3d;
+--karte:#1e252d;--karte-rot:#ff6b74;--karten-schatten:#00000080;
+--dran-ring:#c8ff3d40;
+--muted:#adb4bc;--fehler:#ff8a90;--regeln:var(--muted);
+}
+/* Kartenschrift folgt in beiden neuen Stilen dem Seitentext */
+html[data-stil="maedchen"],html[data-stil="buben"]{--karte-text:var(--text)}
+
+/* ---------- Startbildschirm 2.0 ---------- */
+#huelle{padding:10px 12px 26px}
+.start{min-height:calc(100dvh - 36px);display:grid;place-items:center;background:transparent;border:0;margin:0;padding:12px 0}
+.startKarte{width:min(820px,100%);display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;
+ background:var(--panel-trans);border:1px solid var(--rand-1);border-radius:16px;padding:24px;box-shadow:0 18px 50px #0005}
+.startSzene{display:grid;place-items:center;min-height:260px}
+.szeneFilz{position:relative;width:100%;max-width:310px;aspect-ratio:1.15;border-radius:50%;
+ background:radial-gradient(ellipse at 50% 35%,#2d6b59 0%,#174738 55%,#0b2d23 100%);
+ border:3px solid #b9975b;box-shadow:inset 0 0 35px #0008,0 10px 24px #0006;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;overflow:hidden}
+.szeneFilz:after{content:"";position:absolute;inset:10px;border:1px solid #ffffff1c;border-radius:50%}
+.szeneMarke{position:relative;z-index:1;font-size:10px;letter-spacing:.18em;color:#f1dca8cc;border:1px solid #f1dca855;border-radius:99px;padding:4px 9px}
+.szeneKarten{position:relative;z-index:1;display:flex;padding-left:12px}
+.szeneKarte{width:41px;height:58px;margin-left:-12px;border-radius:5px;background:#f6edda;color:#17251e;border:1px solid #d9bc7c;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;font:bold 15px/1 Georgia,serif;box-shadow:0 4px 8px #0005;transform:rotate(-7deg)}
+.szeneKarte:nth-child(2){transform:rotate(4deg) translateY(-4px)}
+.szeneKarte:nth-child(3){transform:rotate(-2deg) translateY(-7px)}
+.szeneKarte:nth-child(4){transform:rotate(6deg) translateY(-4px)}
+.szeneKarte:nth-child(5){transform:rotate(-5deg)}
+.szeneKarte span{font-size:16px;margin-top:2px}
+.szeneKarte.rot{color:#a6332a}
+.szenePot{position:relative;z-index:1;font-size:11px;color:#efe6d2cc;letter-spacing:.08em}
+.szenePot b{color:#f1dca8;font-weight:normal}
+.szeneChips{position:relative;z-index:1;display:flex;gap:3px}
+.szeneChips i{display:block;width:15px;height:15px;border-radius:50%;background:#e8cd8e;border:3px dashed #7a5a24;box-shadow:0 2px 3px #0006}
+.szeneChips i:nth-child(2n){background:#c96b5e;border-color:#f0b3a4}
+.szeneChips i:nth-child(3n){background:#7da8c9;border-color:#d8e8f4}
+.startInhalt{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.augenbraue{margin:0;text-transform:uppercase;letter-spacing:.2em;font-size:10px;color:var(--gold);opacity:.85}
+h1{margin:4px 0 8px;text-align:left;font-size:clamp(42px,7vw,64px);letter-spacing:.02em;line-height:.95}
+.untertitel{margin:0 0 16px;color:var(--muted);font-size:14px;line-height:1.5;max-width:34em}
+.startWahl{display:grid;gap:11px}
+.feld{display:block}
+.feldTitel{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.knopfReihe{display:flex;gap:6px;flex-wrap:wrap}
+.knopfReihe button{flex:1 1 auto;min-width:64px;padding:8px 9px;font-size:13px;font-weight:normal;background:var(--panel);color:var(--gold);border:1px solid var(--rand-6)}
+.knopfReihe button[aria-pressed="true"]{background:var(--gold);color:var(--leiste);border-color:var(--gold);font-weight:bold}
+.startKnopf{width:100%;margin-top:15px;min-height:50px;font-size:17px;letter-spacing:.03em}
+.hilfe{margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.45}
+.start .hilfe{min-height:16px}
+.feld[hidden]{display:none!important}
+
+/* ---------- Spielkopf, Ergebnis, Pause ---------- */
+#spiel{margin-top:4px}
+.spielKopf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;padding:0 2px}
+.titelBlock .augenbraue{font-size:9px}
+.titelBlock h2{margin:2px 0 0;font-size:22px;letter-spacing:.08em}
+.spielKnoepfe{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.spielKnoepfe button{padding:7px 9px;font-size:12px}
+.ende{margin:12px 0;padding:16px;border:1px solid var(--rand);border-radius:10px;background:var(--panel);text-align:center}
+.ende h2{margin-top:0}
+.ende p{color:var(--muted);line-height:1.5}
+.ende .zeile{justify-content:center}
+.schleier{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:#020406d9;backdrop-filter:blur(4px)}
+.schleier[hidden]{display:none!important}
+.blatt{width:min(420px,100%);background:var(--panel);border:1px solid var(--rand);border-radius:14px;padding:22px;box-shadow:0 20px 60px #0008;text-align:center}
+.blatt h2{margin-top:0}
+.blatt p{color:var(--muted)}
+.blatt .zeile{justify-content:center}
+#pauseBlatt .zeile button{flex:1 1 120px}
+
+/* ---------- Responsiv ---------- */
+#start:not([hidden]) ~ #regeln{display:none}
+@media (max-width:720px) and (max-height:700px){
+ body{padding:0}
+}
+@media (max-width:720px){
+ body{padding:0}
+ #huelle{padding:0}
+ .start{min-height:100dvh;padding:4px 0}
+ .startKarte{grid-template-columns:1fr;gap:12px;padding:16px;border-radius:14px}
+ .startSzene{min-height:120px}
+ .szeneFilz{max-width:220px}
+ .szeneKarte{width:34px;height:48px;font-size:12px}
+ .szeneKarte span{font-size:13px}
+ h1{font-size:clamp(38px,12vw,52px)}
+ .untertitel{font-size:13px;margin-bottom:12px}
+ .knopfReihe button{min-height:38px;padding:7px 8px;font-size:12.5px}
+ .startKnopf{min-height:46px;font-size:16px}
+ .tisch{padding:9px}
+ .gegner{grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px}
+ .sitz{padding:6px}
+ .karte{width:44px;height:61px;padding:4px}
+ .karte .oben{font-size:14px}.karte .unten{font-size:12px}.karte .mitte{font-size:16px}
+ .tischkarten{gap:4px}
+ .sitz .hand .karte{width:26px;height:36px}
+ .zug button{flex:1 1 92px;font-size:13px;padding:9px 8px}
+ .erhoehen{gap:5px}.erhoehen .betrag{min-width:75px;font-size:16px}
+ .erhoehen button{font-size:12px;padding:8px 9px}
+ .spielKopf h2{font-size:20px}
+}
+@media (max-width:390px){
+ .startKarte{padding:12px;gap:9px}
+ .startSzene{display:none}
+ .startWahl{gap:9px}
+ .feldTitel{margin-bottom:4px;font-size:10px}
+ .knopfReihe button{min-width:52px;font-size:12px;padding:6px 6px}
+ .spielKnoepfe button{font-size:11px;padding:6px 7px}
+ .gegner{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .karte{width:38px;height:54px;padding:3px}
+ .karte .mitte{font-size:14px}
+ .meine .karten{gap:4px}
+}
+@media (max-width:720px) and (max-height:700px){
+ #huelle{padding:0}
+ .start{min-height:100dvh;padding:2px}
+ .startKarte{padding:12px 11px;gap:8px}
+ .startSzene{display:none}
+ h1{font-size:clamp(34px,11vw,44px);margin-bottom:5px}
+ .untertitel{font-size:12px;margin-bottom:8px;line-height:1.4}
+ .startWahl{gap:8px}
+ .startKnopf{margin-top:9px;min-height:44px;font-size:15px}
+ .hilfe{font-size:11px;margin-top:5px}
+}
+@media (prefers-reduced-motion:reduce){
+ *{scroll-behavior:auto!important}
+}

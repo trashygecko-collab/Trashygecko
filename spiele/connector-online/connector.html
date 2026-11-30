@@ -1416,7 +1416,7 @@ function zentralePartienZeichnen(){
   const knopf=document.createElement("button");
   knopf.type="button";
   knopf.textContent="Fortsetzen";
-  knopf.onclick=()=>openGame(e.def.path, null, e.def.id === "maumau" ? "online" : undefined);
+  knopf.onclick=()=>openGame(e.def.path, null, (e.def.id === "maumau" || e.def.id === "poker") ? "online" : undefined);
   zeile.appendChild(knopf);
   box.appendChild(zeile);
  });
@@ -4151,56 +4151,214 @@ async function refreshCabo(players, hinweis) {
  }
 }
 
-// Poker: Texas Hold'em für zwei bis sechs Spieler, jeder mit 10 Euro.
-async function refreshPoker(players){
- let game=null;
+/* --- Poker im Raum -------------------------------------------------------
+   Schnittstelle 2.0: Regeln, Karten, Startbildschirm, Bots und Hotseat liegen
+   im Spiel. Der Connector hält Raum, Kennung, Lobby und Serverstand und nimmt
+   die Absichten als poker:* entgegen. Das Spiel ruft selbst kein /api/. */
+const POKER_TAKT = 1000;
+let pokerTakt = 0, pokerLaeuft = false, pokerWarteschlange = [];
+const pokerGehoert = new WeakSet();
+
+function pokerSpiel(){
+ const treffer = apiImRahmen();
+ if(!treffer || treffer.name !== "Poker") return null;
+ return treffer;
+}
+
+function pokerOnlineGewuenscht(){
+ return !!(framePartie && framePartie.gameId === "poker" &&
+  framePartie.modus === "online");
+}
+
+function pokerZuhören(spiel){
+ if(!spiel || pokerGehoert.has(spiel.fenster.document)) return;
+ pokerGehoert.add(spiel.fenster.document);
+ const an = (ereignis, aktion, daten, text) => {
+  spiel.fenster.addEventListener("poker:" + ereignis, ev => {
+   const d = ev && ev.detail ? ev.detail : {};
+   const sauber = {};
+   if(daten){
+    for(const feld of daten) if(d[feld] != null) sauber[feld] = d[feld];
+   }
+   pokerAktion(aktion, sauber, text);
+  });
+ };
+ an("create", "create", [], "Verbindung unterbrochen – der Tisch wurde nicht eröffnet.");
+ an("beitreten", "join", [], "Verbindung unterbrochen – der Beitritt wurde nicht gesendet.");
+ an("bereit", "ready", [], "Verbindung unterbrochen – die Bereitschaft wurde nicht gesendet.");
+ an("start", "start", [], "Verbindung unterbrochen – der Start wurde nicht gesendet.");
+ an("fold", "fold", [], "Verbindung unterbrochen – das Passen wurde nicht gesendet.");
+ an("check", "check", [], "Verbindung unterbrochen – das Schieben wurde nicht gesendet.");
+ an("call", "call", [], "Verbindung unterbrochen – das Mitgehen wurde nicht gesendet.");
+ an("raise", "raise", ["betrag"], "Verbindung unterbrochen – die Erhöhung wurde nicht gesendet.");
+ an("allin", "allin", [], "Verbindung unterbrochen – All-In wurde nicht gesendet.");
+ an("naechste", "naechste", [], "Verbindung unterbrochen – die nächste Hand wurde nicht angefragt.");
+ an("reset", "reset", [], "Verbindung unterbrochen – die neue Partie wurde nicht angefragt.");
+}
+
+function pokerAktion(aktion, daten, fehlertext){
+ if(!activeRoom || !sessionID) return;
+ if(pokerWarteschlange.length >= 12) pokerWarteschlange.shift();
+ pokerWarteschlange.push({aktion:aktion, daten:daten || {}, fehlertext:fehlertext});
+ pokerNaechsteAktion();
+}
+
+async function pokerNaechsteAktion(){
+ if(pokerLaeuft) return;
+ const eintrag = pokerWarteschlange.shift();
+ if(!eintrag) return;
+ pokerLaeuft = true;
+ let text = "";
  try{
-  const response=await fetch("/api/poker?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
+  const r = await fetch("/api/poker?room=" + encodeURIComponent(activeRoom) + "&action=" + encodeURIComponent(eintrag.aktion), {
+   method:"POST", headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({id:sessionID}, eintrag.daten || {}))
+  });
+  if(!r.ok) text = (await r.text()).trim();
  }catch(e){
+  text = eintrag.fehlertext || "Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
+ }
+ try{ await refreshPoker(null, text); }
+ catch(e){ pokerSpielstand(currentPokerGame, text); }
+ pokerLaeuft = false;
+ if(pokerWarteschlange.length) pokerNaechsteAktion();
+}
+
+function pokerSpielstand(game, hinweis){
+ const spiel = pokerSpiel();
+ if(!spiel || !activeRoom || !sessionID) return false;
+ pokerZuhören(spiel);
+ if(!game) return pokerWarten(hinweis);
+ const spieler = Array.isArray(game.spieler) ? game.spieler : [];
+ const ich = spieler.find(p => p.id === sessionID);
+ let zustand = null;
+ try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
+ if(!zustand || zustand.modus !== "online"){
+  try{
+   spiel.api.start({stil:stilFuerSpiel(), online:{
+    id:sessionID, name:ich ? ich.name : playerName(), marke:game.id || ""
+   }});
+  }catch(e){}
+ }
+ try{ spiel.api.aktion("stand", {spiel:game, hinweis:hinweis || ""}); }
+ catch(e){ return false; }
+ return true;
+}
+
+function pokerWarten(hinweis){
+ const spiel = pokerSpiel();
+ if(!spiel) return false;
+ pokerZuhören(spiel);
+ try{
+  let zustand = null;
+  try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
+  if(!zustand || zustand.modus !== "online"){
+   spiel.api.start({stil:stilFuerSpiel(), online:{
+    id:sessionID, name:playerName(), marke:""
+   }});
+  }
+  spiel.api.aktion("stand", {spiel:null, hinweis:typeof hinweis === "string" ? hinweis : ""});
+ }catch(e){ return false; }
+ return true;
+}
+
+function pokerRahmenOffen(){
+ const rahmen = document.getElementById("spielRahmen");
+ return !!rahmen && /poker\/poker\.html/.test(rahmen.getAttribute("src") || "");
+}
+
+function pokerBrueckeAn(){
+ if(!activeRoom || !sessionID || !pokerRahmenOffen() || !pokerOnlineGewuenscht()) return false;
+ pokerTaktStarten();
+ const spiel = pokerSpiel();
+ if(!spiel) return false;
+ pokerZuhören(spiel);
+ refreshPoker().catch(() => {});
+ return true;
+}
+
+function pokerTaktStarten(){
+ if(pokerTakt) return;
+ pokerTakt = window.setInterval(() => {
+  if(!framePartie || framePartie.gameId !== "poker" || pokerLaeuft) return;
+  const spiel = pokerSpiel();
+  if(!spiel) return;
+  pokerZuhören(spiel);
+  refreshPoker().catch(() => {});
+ }, POKER_TAKT);
+}
+
+function pokerTaktStoppen(){
+ if(!pokerTakt) return;
+ clearInterval(pokerTakt);
+ pokerTakt = 0;
+}
+
+// Poker: Texas Hold'em für zwei bis sechs Spieler, jeder mit 10 Euro.
+async function refreshPoker(players, hinweis){
+ let game = null;
+ try {
+  const response = await fetch("/api/poker?room=" + encodeURIComponent(activeRoom) + "&id=" + encodeURIComponent(sessionID));
+  if (!response.ok) throw Error();
+  game = (await response.json()).game;
+ } catch (e) {
+  if (framePartie && framePartie.gameId === "poker" && pokerOnlineGewuenscht()) {
+   pokerSpielstand(currentPokerGame, hinweis || "");
+  }
   return;
  }
- currentPokerGame=game;
- if(!game)return;
+ currentPokerGame = game;
 
- const namen=game.spieler.map(p=>p.name).join(", ");
- if(!namen)return;
- const meiner=game.spieler.some(p=>p.id===sessionID);
+ // Im offenen Rahmen gehört der Stand dem Spiel; die Lobby liegt dort im Spiel.
+ if (framePartie && framePartie.gameId === "poker") {
+  if (!pokerOnlineGewuenscht()) return;
+  if (game) pokerSpielstand(game, hinweis || "");
+  else pokerWarten(hinweis || "");
+  return;
+ }
 
- if(game.status==="invited"){
-  tttStatus("Poker: "+namen+" – "+game.spieler.length+" von 6 Plätzen belegt.");
-  if(meiner){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("poker")));
-  }else{
-   addStatusButton("Mitspielen", async()=>{
-    if(await gameApiAction("poker", "join")){
-     openGame(gamePath("poker"));
-    }
+ if (!game) {
+  tttStatus("Poker: noch keine Runde im Raum.", "poker");
+  addStatusButton("Tisch eröffnen", async () => {
+   if (await gameApiAction("poker", "create")) openGame(gamePath("poker"), null, "online");
+  });
+  return;
+ }
+
+ const namen = game.spieler.map(p => p.name).join(", ");
+ if (!namen) return;
+ const meiner = game.spieler.some(p => p.id === sessionID);
+
+ if (game.status === "invited") {
+  tttStatus("Poker: " + namen + " – " + game.spieler.length + " von 6 Plätzen belegt.");
+  if (meiner) {
+   addStatusButton("Spiel öffnen", () => openGame(gamePath("poker"), null, "online"));
+  } else {
+   addStatusButton("Mitspielen", async () => {
+    if (await gameApiAction("poker", "join")) openGame(gamePath("poker"), null, "online");
    });
   }
   return;
  }
 
- if(game.status==="active"){
-  const dran=game.spieler[game.amZug];
-  const pot=(game.pot/100).toFixed(2).replace(".",",")+" Euro";
-  const zug=game.runde==="showdown"?"Showdown":((dran?dran.name:"jemand")+" ist dran");
-  tttStatus("Poker läuft – "+namen+". "+zug+", Pot "+pot+".", "poker");
+ if (game.status === "active") {
+  const dran = game.spieler[game.amZug];
+  const betraege = game.spieler.reduce((summe, p) => summe + (Number(p.einsatz) || 0), Number(game.pot) || 0);
+  const pot = (betraege / 100).toFixed(2).replace(".", ",") + " Euro";
+  const zug = game.runde === "showdown" ? "Showdown" : ((dran ? dran.name : "jemand") + " ist dran");
+  tttStatus("Poker läuft – " + namen + ". " + zug + ", Pot " + pot + ".", "poker");
+  if (meiner) addStatusButton("Spiel öffnen", () => openGame(gamePath("poker"), null, "online"));
   return;
  }
 
- if(game.status==="ende"){
-  tttStatus("Poker beendet – "+(game.gewinner||"niemand")+" hat den Tisch abgeräumt.", "poker");
-  addStatusButton("Neue Partie", async()=>{
-   if(await gameApiAction("poker", "reset")){
-    openGame(gamePath("poker"));
-   }
+ if (game.status === "ende") {
+  tttStatus("Poker beendet – " + (game.gewinner || "niemand") + " hat den Tisch abgeräumt.", "poker");
+  addStatusButton("Neue Partie", async () => {
+   if (await gameApiAction("poker", "reset")) openGame(gamePath("poker"), null, "online");
   });
  }
 }
 
-// Mau Mau: bis zu sieben Spieler am selben Tisch.
 /* --- Mau Mau im Raum ------------------------------------------------------
    Schnittstelle 2.0: Regeln, Karten, Startbildschirm, Bots und Hotseat liegen
    im Spiel. Der Connector hält Raum, Kennung, Lobby und Serverstand und nimmt
@@ -7820,7 +7978,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Arschloch","Baccara","Cabo","MauMau"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Arschloch","Baccara","Cabo","MauMau","Poker"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
@@ -9414,6 +9572,7 @@ function rahmenLeeren(){
  arschlochTaktStoppen();
  baccaraTaktStoppen();
  caboTaktStoppen();
+ pokerTaktStoppen();
  document.body.classList.remove("spiel-offen");
  if(window.TGMobil)TGMobil.spielZu();
  const rahmen=document.getElementById("spielRahmen");
@@ -9485,7 +9644,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn(); });
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });
