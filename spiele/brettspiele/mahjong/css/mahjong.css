@@ -2430,3 +2430,198 @@ html[data-stil="buben"] .speicher-hinweis{background:#12181d;border-color:#2b354
         gap: 0.125rem;
     }
 }
+
+/* =====================================
+   STARTBILDSCHIRM
+===================================== */
+
+/* Ein ausgeschalteter Bereich bleibt aus - auch dort, wo eine Regel ihm sonst
+   ein display gibt (.game-container ist flex). */
+[hidden] {
+    display: none !important;
+}
+
+.start-rahmen {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding:
+        max(14px, env(safe-area-inset-top))
+        calc(14px + env(safe-area-inset-right))
+        max(14px, env(safe-area-inset-bottom))
+        calc(14px + env(safe-area-inset-left));
+}
+
+.start {
+    width: min(34rem, 100%);
+    padding: 1.5rem 1.375rem 1.25rem;
+    text-align: center;
+    background: rgba(15, 43, 35, 0.96);
+    border: 1px solid #2c5a49;
+    border-radius: 1.125rem;
+    box-shadow: 0 0 30px #12332a;
+}
+
+.start h1 {
+    margin: 0;
+    font-size: clamp(1.75rem, 7vw, 2.25rem);
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    color: #f1dca8;
+}
+
+.start-unter {
+    margin: 0.25rem 0 0.875rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+}
+
+.start-grafik {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+}
+
+.start-grafik img {
+    width: 3rem;
+    height: auto;
+    border-radius: 0.5rem;
+    box-shadow:
+        0 5px 0 #0b241d,
+        0 8px 14px rgba(0, 0, 0, 0.4);
+}
+
+.start p {
+    margin: 0 auto 0.75rem;
+    max-width: 44ch;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--muted);
+}
+
+.start-liste {
+    margin: 0 auto 0.875rem;
+    padding: 0;
+    max-width: 44ch;
+    list-style: none;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--muted);
+}
+
+.start-liste li + li {
+    margin-top: 0.125rem;
+}
+
+.start-info {
+    margin: 0 0 0.875rem !important;
+    font-size: 0.8125rem !important;
+    letter-spacing: 0.04em;
+    color: var(--gold) !important;
+}
+
+.start-knopf {
+    padding: 0.75rem 1.75rem;
+    font-size: 1rem;
+    font-weight: bold;
+    letter-spacing: 0.1em;
+    color: #0b241d;
+    background: linear-gradient(180deg, #f0d79c, var(--gold));
+    border: 1px solid #f0d79c;
+    border-radius: 0.625rem;
+    box-shadow: 0 4px 0 #8f7233;
+}
+
+.start-knopf:hover,
+.start-knopf:focus-visible {
+    background: linear-gradient(180deg, #ffe8b8, #e4c98b);
+}
+
+.startfehler {
+    min-height: 1.125rem;
+    margin: 0.5rem 0 0 !important;
+    font-size: 0.75rem !important;
+    color: #ffb4a8;
+}
+
+/* Drei Ansichten: dieselben Tokens wie Tisch und Dialoge. */
+html[data-stil="maedchen"] .start {
+    background: #fff6fa;
+    border-color: #ef7aa8;
+    box-shadow: 0 10px 26px rgba(181, 42, 99, 0.25);
+}
+
+html[data-stil="maedchen"] .start h1 {
+    color: #a11e57;
+}
+
+html[data-stil="maedchen"] .start-unter,
+html[data-stil="maedchen"] .start-info {
+    color: #8f2450 !important;
+}
+
+html[data-stil="maedchen"] .start p,
+html[data-stil="maedchen"] .start-liste {
+    color: #5b2340;
+}
+
+html[data-stil="maedchen"] .start-knopf {
+    color: #ffffff;
+    background: linear-gradient(180deg, #ff9ec4, #ef6fa0);
+    border-color: #d94f86;
+    box-shadow: 0 4px 0 #b52a63;
+}
+
+html[data-stil="maedchen"] .startfehler {
+    color: #a1132f;
+}
+
+html[data-stil="buben"] .start {
+    background: #111316;
+    border-color: #2b3540;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.67);
+}
+
+html[data-stil="buben"] .start h1 {
+    color: #c8ff3d;
+}
+
+html[data-stil="buben"] .start-unter,
+html[data-stil="buben"] .start-info {
+    color: #adb4bc !important;
+}
+
+html[data-stil="buben"] .start p,
+html[data-stil="buben"] .start-liste {
+    color: #8b96a1;
+}
+
+html[data-stil="buben"] .start-knopf {
+    color: #0a0d10;
+    background: linear-gradient(180deg, #d6ff6a, #a7e02a);
+    border-color: #c8ff3d;
+    box-shadow: 0 4px 0 #4f7a12;
+}
+
+html[data-stil="buben"] .startfehler {
+    color: #ff6b74;
+}
+
+@media (max-width: 380px) {
+    .start {
+        padding: 1.125rem 1rem 1rem;
+    }
+
+    .start-grafik img {
+        width: 2.375rem;
+    }
+
+    .start p {
+        font-size: 0.8125rem;
+    }
+}

@@ -5,6 +5,14 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 30.11.2026 · Mahjong auf Schnittstelle 2.0
+
+**Neu:** `spiele/brettspiele/mahjong/mahjong.html` hat jetzt `window.Mahjong` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Steingrafik, Kurzbeschreibung, Hinweise, Level-/Rundenzeile, „SPIEL STARTEN“), Aktionen `stein` mit `{id}`, `tipp`, `mischen`, `weiter` und `neu`, Ereignissen `mahjong:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Die neue Datei `js/schnittstelle.js` trägt die Schnittstelle; `js/main.js` führt Züge, Pause und Ergebnis. Levelauswahl, Einstellungen, Fortschritt, Bestzeiten, Punkte, Tipp, Mischen, 100 Formen, zehn Farbrunden und die drei Stilansichten blieben unverändert. Die alte Seite liegt unter `sicherung/2026-11-30-mahjong-vor-2.0/`.
+
+**Lokal gemessen (Chromium):** `node --check` für `js/main.js` und `js/schnittstelle.js` sowie beide Inline-Skripte; API-Vertrag, **43 Fehlerprüfungen mit 19 Codes**, eingefrorenes API, `whenReady`, unabhängige Kopien; volle Partie über **144 Züge** (72 Paare, `tick: 144`, 8.200 Punkte, genau ein `mahjong:ende` mit `grund: "gewonnen"`, `level: 1`, `levelAnzahl: 1000`), danach `weiter` auf Level 2; Pause hielt die Uhr an und blockierte Zug, Tipp, Mischen und `neu`, Resume setzte fort (je ein Ereignis); Tipp kostete 200 Punkte, Mischen nur in Schwer, `neu` und `stop` kehrten sauber zurück; drei Stile; Startbildschirm 493 px bei 390×844, 418 px bei 320×568, 749 px bei 1280×800, jeweils ohne Scrollen; Brett bei 390 px 752 px hoch, kein Querscrollen bei 320/390/1280; 0 Seitenfehler, kein `/api/`-Aufruf.
+
+**Prüfungen/Grenzen:** Mahjong hat keinen Online-Zweig (kein `/api/`, kein Raum in der Adresse). Nicht geprüft: eine visuelle Abnahme per Screenshot, eine zweite volle Partie in Schwer, ein echter Zeigerklick auf einen gerenderten Stein (die Aktion ruft dieselbe Funktion wie der Klick) und eine Connector-Einbindung.
+
 ## 30.11.2026 · Kalaha auf Schnittstelle 2.0
 
 **Neu:** `spiele/brettspiele/kalaha/kalaha.html` hat jetzt `window.Kalaha` (`version: "2.0.0"`) mit Startbildschirm (zwei Namensfelder, „Partie starten“), Aktionen `saeen` mit `{mulde}` und `neu`, Ereignissen `kalaha:bereit|pausiert|weiter|ende` sowie Pause/Resume/Stop. Die Namen ersetzen die festen Beschriftungen KUPFER/GOLD (online werden `redName`/`blueName` übernommen); Startaufstellung, Verteilen gegen den Uhrzeigersinn, übersprungenes gegnerisches Sammelbecken, Bonuszug, Fangen, Schlusswertung und die Online-Brücke `/api/kalaha` blieben unverändert. Die alte Seite liegt unter `sicherung/2026-11-30-kalaha-vor-2.0/`.

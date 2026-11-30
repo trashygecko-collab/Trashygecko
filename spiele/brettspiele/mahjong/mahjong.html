@@ -32,7 +32,38 @@
 </head>
 <body>
 
-    <main class="game-container">
+    <!-- Startbildschirm: eigenständiger Bereich vor dem Spiel.  Das Spiel
+         beginnt erst mit „SPIEL STARTEN“ bzw. window.Mahjong.start(). -->
+    <section id="startbildschirm" class="start-rahmen" aria-label="Startbildschirm Mahjong">
+        <div class="start">
+            <h1>MAHJONG</h1>
+            <p class="start-unter">144 Steine · 72 Paare · 100 Formen</p>
+
+            <div class="start-grafik" aria-hidden="true">
+                <img src="assets/stein (5).webp" alt="">
+                <img src="assets/stein (16).webp" alt="">
+                <img src="assets/stein (27).webp" alt="">
+            </div>
+
+            <p>Räume das Brett ab, indem du zwei freie Steine mit demselben
+               Motiv antippst. Frei ist ein Stein, wenn nichts darauf liegt und
+               links oder rechts daneben kein Stein mehr steht.</p>
+
+            <ul class="start-liste">
+                <li>Paar gefunden: +100 Punkte · Fehlgriff: −100 Punkte</li>
+                <li>TIPP markiert ein Paar und kostet 200 Punkte; MISCHEN gibt es in Schwer</li>
+                <li>Brett verschieben: ziehen · Zoomen: zwei Finger oder Mausrad</li>
+            </ul>
+
+            <p class="start-info" id="startInfo">–</p>
+
+            <button type="button" class="start-knopf" id="btnStart">SPIEL STARTEN</button>
+
+            <p class="startfehler" id="startFehler" role="status"></p>
+        </div>
+    </section>
+
+    <main class="game-container" id="spielFeld">
 
         <header class="topbar">
             <div class="stats">
@@ -221,7 +252,8 @@
                 "../../gewonnen.js",
                 "js/pech.js",
                 "js/gewonnen.js",
-                "js/main.js"
+                "js/main.js",
+                "js/schnittstelle.js"
             ];
 
             dateien.forEach(function (pfad) {

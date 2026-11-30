@@ -41,6 +41,15 @@ let laufendeStufe = "leicht";
 let levelWechselTimer = null;
 let hinweisTiles = [];
 
+// Schnittstelle 2.0: Züge seit Partiebeginn, Pause, Auswahl und Ergebnis.
+// Sie stehen hier, weil die Mechanik selbst sie führt – die öffentliche
+// Schnittstelle (js/schnittstelle.js) liest und ändert sie nur über die
+// vorhandenen Spielfunktionen.
+let zuege = 0;
+let pausiert = false;
+let amStart = true;
+let spielEnde = null;
+
 // Zeichnet das bestehende Brett neu, ohne alle Steine zu ersetzen.
 function aktualisiereBrett() {
     updateBoardView(currentBoard, selectedTile, hinweisTiles, handleTileClick);
@@ -267,6 +276,9 @@ function startGame() {
     mistakes = 0;
     gameSeconds = 0;
     score = 0;
+    zuege = 0;
+    pausiert = false;
+    spielEnde = null;
 
     if (gameData) {
         laufendeStufe = spielModus;
@@ -334,13 +346,16 @@ function startGame() {
 // --------------------------------------------------
 
 function handleTileClick(tileId) {
-    if (!gameRunning) return;
+    if (!gameRunning || pausiert) return;
 
     const tile = currentBoard.find(
         item => item.id === tileId && !item.removed
     );
 
     if (!tile || !isTileFree(tile, currentBoard)) return;
+
+    // Jeder angenommene Tipp ist ein Zug.
+    zuege++;
 
     if (selectedTile === null) {
         selectedTile = tileId;
@@ -569,17 +584,20 @@ function aktualisiereMixKnopf() {
 // Mischen: Motive der restlichen Steine neu verteilen.  Positionen, entfernte
 // Steine, Punkte und Zeit bleiben, wie sie sind - nur die Motive wandern.
 function mischeMotive() {
-    if (!gameRunning || spielModus !== "schwer") return;
+    if (!gameRunning || spielModus !== "schwer" || pausiert) return false;
 
     if (!verteileMotiveNeu()) {
         setMessage("Die Motive liessen sich nicht neu mischen.");
 
-        return;
+        return false;
     }
 
+    zuege++;
     updateStats();
     aktualisiereMixKnopf();
     setMessage("Motive neu gemischt.");
+
+    return true;
 }
 
 
@@ -588,7 +606,7 @@ function mischeMotive() {
 // --------------------------------------------------
 
 function showHint() {
-    if (!gameRunning) return;
+    if (!gameRunning || pausiert) return;
 
     // Ein Tipp kostet 200 Punkte - darunter gibt es keinen mehr.
     if (score < TIPP_KOSTEN) {
@@ -608,6 +626,7 @@ function showHint() {
                 // Beide Steine des Paares markieren - nicht nur einen.
                 selectedTile = null;
                 hinweisTiles = [freeTiles[i].id, freeTiles[j].id];
+                zuege++;
 
                 aktualisiereBrett();
 
@@ -645,6 +664,17 @@ function finishGame() {
     score = Math.max(0, score + timeBonus - mistakePenalty);
 
     updateStats();
+
+    // Ergebnis melden, bevor Tafel und Spruch den Blick binden.
+    spielEnde = {
+        grund: "gewonnen",
+        punkte: score,
+        level: geschafftesLevel,
+        levelAnzahl: hoechstesLevelGesamt(FORMEN_SATZ),
+        tick: zuege
+    };
+
+    if (typeof emit === "function") emit("ende", Object.assign({}, spielEnde));
 
     setMessage(
         `GEWONNEN! Glückwunsch! ${score} Punkte – Zeit: ${formatTime(gameSeconds)}`
@@ -959,7 +989,13 @@ function initializeGame() {
 
     updateStats();
 
-    startGame();
+    // Beim Öffnen steht der Startbildschirm; die Partie beginnt erst über
+    // „SPIEL STARTEN“ oder window.Mahjong.start().
+    if (typeof startbildschirmZeigen === "function") {
+        startbildschirmZeigen();
+    } else {
+        startGame();
+    }
 }
 
 // --------------------------------------------------
@@ -974,7 +1010,7 @@ document.addEventListener("visibilitychange", () => {
         return;
     }
 
-    if (gameRunning) {
+    if (gameRunning && !pausiert) {
         startGameTimer();
     }
 });
