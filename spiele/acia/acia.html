@@ -161,13 +161,90 @@ a{color:var(--gold)}
  border-radius:10px;border:1px solid var(--kante-stark);background:var(--flaeche-2);
  color:var(--knopf-text);margin-top:8px}
 
-/* Lesbarkeit 4: geprüft 21.11.2026 */
-html[data-stil="maedchen"] #farbe b,body[data-stil="maedchen"] #farbe b{color:#4a4fb5}
-
-/* Lesbarkeit 5: geprüft 21.11.2026 */
+/* Lesbarkeit: kräftiges Rosa, Farbname bleibt lesbar */
 html[data-stil="maedchen"] #farbe b,body[data-stil="maedchen"] #farbe b{color:#4a4fb5 !important}
+
+/* Startbildschirm und Titelzeile */
+.titelleiste{flex-wrap:wrap}
+.titelleiste .vollbild-knopf{font-family:inherit;font-size:12px;font-weight:500;padding:6px 10px;
+ border:1px solid var(--kante-stark);border-radius:9px;background:var(--flaeche);
+ color:var(--knopf-text);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.titelleiste .vollbild-knopf:hover{background:var(--flaeche-hover)}
+.vollbild-knopf .vb-symbol{font-size:15px;line-height:1}
+.startbildschirm{padding:18px 20px 22px;background:radial-gradient(520px 220px at 14% 0%,var(--akzent-flaeche),transparent 70%)}
+.startkopf{max-width:760px;margin:0 auto 14px;text-align:center}
+.startmarke{display:block;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.startkopf h1{margin:0;font-size:34px;line-height:1;letter-spacing:.16em;color:var(--titel)}
+.startunter{margin:5px 0 0;font-size:13px;letter-spacing:.08em;color:var(--gold)}
+.startraster{max-width:760px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:18px;align-items:start}
+.startvorschau{min-width:0}
+#startVorschau{display:block;width:100%;height:auto;border:1px solid var(--kante-mittel);border-radius:12px;
+ background:var(--ac-c64-0);image-rendering:pixelated;image-rendering:crisp-edges;box-shadow:0 14px 30px var(--schatten-2)}
+.startvorschaufuss{display:flex;justify-content:space-between;gap:10px;padding:7px 3px 0;font-size:11.5px;color:var(--muted)}
+#startFeldName{color:var(--hell);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.startoptionen{min-width:0}
+.starttext{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--weich)}
+.startblock{margin:0 0 10px}
+.startlabel{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.startlevel{display:flex;flex-wrap:wrap;gap:5px}
+.startlevel button{font-family:inherit;font-size:12px;min-width:30px;padding:5px 8px;border-radius:7px;
+ border:1px solid var(--kante-stark);background:var(--flaeche);color:var(--knopf-text);cursor:pointer}
+.startlevel button:hover{background:var(--flaeche-hover)}
+.startlevel button.aktiv{background:linear-gradient(180deg,var(--akzent-1),var(--akzent-2));color:var(--akzent-text);border-color:transparent;font-weight:700}
+.startmodus{display:flex;gap:6px}
+.startmodus button,#startStil button{font-family:inherit;font-size:12px;padding:6px 11px;border-radius:999px;
+ border:1px solid var(--kante-stark);background:var(--flaeche);color:var(--knopf-text);cursor:pointer}
+.startmodus button.aktiv,#startStil button.aktiv{background:linear-gradient(180deg,var(--akzent-1),var(--akzent-2));
+ color:var(--akzent-text);border-color:transparent;font-weight:700}
+#startStil{display:flex;flex-wrap:wrap;gap:6px}
+.startlos{width:100%;margin-top:4px;padding:12px 16px;border:0;border-radius:11px;cursor:pointer;
+ font-family:inherit;font-size:14px;font-weight:800;letter-spacing:.09em;
+ background:linear-gradient(180deg,var(--akzent-1),var(--akzent-2));color:var(--akzent-text);
+ box-shadow:0 8px 20px var(--schatten-2)}
+.startlos:hover{filter:brightness(1.06)}
+.starthinweis{margin:8px 0 0;font-size:11px;line-height:1.4;color:var(--fuss);text-align:center}
+body.ist-vollbild main.fenster{max-width:none;border-radius:0;min-height:100dvh}
+body.ist-vollbild{padding:0}
+@media(max-width:760px){
+ .startbildschirm{padding:14px 14px 18px}
+ .startraster{grid-template-columns:1fr;gap:12px}
+ .startkopf{margin-bottom:10px}
+ .startkopf h1{font-size:28px}
+ .starttext{font-size:12.5px}
+}
+/* Kurze Handys: die Bedienung hat Vorrang, die Vorschau waere sonst im Weg. */
+@media(max-width:760px) and (max-height:700px){
+ .startbildschirm{padding:8px 12px 10px}
+ .startraster{grid-template-columns:1fr;gap:8px}
+ .startkopf{margin-bottom:6px}
+ .startkopf h1{font-size:26px}
+ .startmarke{font-size:9px;margin-bottom:2px}
+ .startunter{margin-top:3px;font-size:12px}
+ .startvorschau{display:none}
+ .starttext{margin:0 0 8px;font-size:12px;line-height:1.35}
+ .startblock{margin-bottom:6px}
+ .startlabel{margin-bottom:3px;font-size:9px}
+ .startlevel{gap:4px}
+ .startlevel button{min-width:26px;padding:3px 6px;font-size:11px}
+ .startmodus button,#startStil button{padding:4px 8px;font-size:11px}
+ .startlos{padding:8px;font-size:13px}
+ .starthinweis{margin-top:3px;font-size:9px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ .startbildschirm{padding:8px 14px 10px}
+ .startkopf{margin-bottom:6px}
+ .startkopf h1{font-size:24px}
+ .startmarke,.startunter{display:none}
+ .startraster{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+ .starttext{display:none}
+ .startoptionen{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+ .startblock{margin:0}
+ .startlos{grid-column:1/-1;padding:9px}
+ .starthinweis{grid-column:1/-1;margin:0}
+}
 </style>
 <script src="../stil.js"></script>
+<script src="../spiel-start.js"></script>
 <script>
 /* Fensterfarbe des Browsers je Ansicht */
 (function(){
@@ -186,10 +263,57 @@ html[data-stil="maedchen"] #farbe b,body[data-stil="maedchen"] #farbe b{color:#4
 </head>
 <body>
 <main class="fenster">
+ <div class="titelleiste">
+  <span class="titel">Acia · Farben und Blöcke</span>
+  <button id="vollbild" class="vollbild-knopf" type="button" aria-pressed="false">
+   <span class="vb-symbol">⛶</span><span class="vb-text">Vollbild</span>
+  </button>
+ </div>
 
+ <section id="startbildschirm" class="startbildschirm" aria-labelledby="startTitel">
+  <div class="startkopf">
+   <span class="startmarke">CP Verlag · 1990 · Nachbau</span>
+   <h1 id="startTitel">ACIA</h1>
+   <p class="startunter">Farben und Blöcke</p>
+  </div>
+  <div class="startraster">
+   <div class="startvorschau">
+    <canvas id="startVorschau" width="480" height="384" aria-label="Vorschau des gewählten Feldes"></canvas>
+    <div class="startvorschaufuss"><span id="startFeldName">Feld 1 · Rauten</span><span id="startFeldZeit">65 s</span></div>
+   </div>
+   <div class="startoptionen">
+    <p class="starttext">Fahr durch das Feld, zerspringe die farbigen Blöcke und finde den Ausgang. Dein Fahrzeug fährt immer weiter – du steuerst nur die Richtung.</p>
+    <div class="startblock">
+     <span class="startlabel">Feld</span>
+     <div id="startLevel" class="startlevel" role="group" aria-label="Startfeld"></div>
+    </div>
+    <div class="startblock">
+     <span class="startlabel">Spieler</span>
+     <div id="startModus" class="startmodus" role="group" aria-label="Spieleranzahl">
+      <button type="button" data-start-modus="1" class="aktiv">1 Spieler</button>
+      <button type="button" data-start-modus="2">2 Spieler am Gerät</button>
+     </div>
+    </div>
+    <div class="startblock" id="stilBlock">
+     <span class="startlabel">Grafikstil</span>
+     <div id="startStil" role="group" aria-label="Grafikstil">
+      <button type="button" data-wert="normal" class="aktiv">Normal</button>
+      <button type="button" data-wert="maedchen">Mädchen</button>
+      <button type="button" data-wert="buben">Buben</button>
+     </div>
+    </div>
+    <button id="startLos" class="startlos" type="button">SPIEL STARTEN</button>
+    <p class="starthinweis">Pfeiltasten steuern Spieler 1 · W A S D Spieler 2 · P pausiert</p>
+   </div>
+  </div>
+ </section>
+
+ <div id="spielbereich" hidden>
  <div class="menueleiste">
   <button id="btnNeu">Level neu</button>
   <button id="btnReset">Von vorn</button>
+  <button id="btnPause">Pause</button>
+  <button id="btnMenue">Menü</button>
   <button id="btnEditor">Level-Editor</button>
   <button id="ton" aria-pressed="true">Ton an</button>
   <span style="width:10px"></span>
@@ -269,6 +393,7 @@ html[data-stil="maedchen"] #farbe b,body[data-stil="maedchen"] #farbe b{color:#4
   </ol>
   <p class="klein mitte"><a href="../spiele.html">Zurück zur Spieleübersicht</a></p>
  </details>
+ </div>
 </main>
 
 <script>
@@ -580,6 +705,7 @@ function alleLevel(){ return LEVELS.concat(eigene); }
 // ---------------------------------------------------------------- Zustand
 let feld=[];            // {basis, farbe, rolle, weg}
 let levelNr=0, zustand="start", modus=1;
+let tick=0, endeGemeldet=false, stilWahl=true, stilExtern=false;
 let punkte=[0,0], leben=[3,3];
 // Schild wie im Original: $2B1F startet mit 3, $2B21 zaehlt die Hunderter
 // des Punktestands und springt bei 15 auf 0 - dann ein Schild mehr (max $99).
@@ -678,7 +804,7 @@ function feldAusKarte(karte){
  return feldAusZellen(idsAusKarte(karte).map(zelleAusId));
 }
 
-function levelLaden(nr){
+function levelLaden(nr, leise){
  const alle=alleLevel();
  levelNr=Math.max(0,Math.min(nr,alle.length-1));
  const L=alle[levelNr];
@@ -702,7 +828,26 @@ function levelLaden(nr){
  grundNeu();
  $("levelName").textContent="Level "+(levelNr+1)+" · "+(L.name||"Eigenes");
  zeigeStatus();
- tonSpielen("level");
+ if(!leise)tonSpielen("level");
+}
+function startVorschauZeichnen(){
+ const c=$("startVorschau"); if(!c)return;
+ const g=c.getContext("2d");
+ if(!g)return;
+ g.setTransform(1,0,0,1,0,0);
+ g.imageSmoothingEnabled=false;
+ g.fillStyle=C64[0]; g.fillRect(0,0,c.width,c.height);
+ for(let ty=0;ty<ZEILEN;ty++)for(let tx=0;tx<SPALTEN;tx++){
+  const z=feld[ty*SPALTEN+tx];
+  if(!z)continue;
+  g.save(); g.translate(tx*32,ty*32);
+  kachelMalen(g,z.weg?0x40:z.basis,z.weg?15:z.farbe,32,z.weg?null:z.id);
+  g.restore();
+ }
+ const st=startOrt();
+ g.save(); g.scale(2,2);
+ spriteZeichnen(g,Math.round(st.x*16-12),Math.round(st.y*16-10),44,startFarbe());
+ g.restore();
 }
 function startOrt(){
  // Eine Quelle: die gemessene Startkachel aus dumps/startwerte.json.  Die Lage
@@ -1055,6 +1200,15 @@ function punkteAdd(w,s){
  zeigeStatus();
 }
 
+function aciaEreignis(was, detail){
+ try{ window.dispatchEvent(new CustomEvent("acia:"+was,{detail:detail})); }catch(e){}
+}
+function spielEnde(grund){
+ if(endeGemeldet||zustand==="start")return;
+ endeGemeldet=true;
+ aciaEreignis("ende",{grund:grund,punkte:punkte[0],level:levelNr+1,
+  levelAnzahl:alleLevel().length,tick:tick,modus:modus});
+}
 function getroffen(s){
  const i=schiffe.indexOf(s);
  s.treffer=TREFFER_DAUER; s.trefferRest=0;   // Treffer-Animation ($1BF6,X) starten
@@ -1078,7 +1232,8 @@ function getroffen(s){
    zeigeStatus();
    return;
   }
-  zustand="ende"; tonSpielen("ende"); meldung("VORBEI",
+  zustand="ende"; tonSpielen("ende"); spielEnde("verloren"); meldung(
+   "VORBEI",
    "Alle Leben verspielt – bis Level "+(levelNr+1)+". Punkte: "+punkte[0],"Von vorn"); return;
  }
  // neu starten
@@ -1117,6 +1272,7 @@ function levelGeschafft(){
  const alle=alleLevel();
  if(levelNr+1>=alle.length){
   zustand="fertig";
+  spielEnde("gewonnen");
   meldung("GESCHAFFT!","Alle "+alle.length+" Felder geschafft. Endstand: "+punkte[0]+" Punkte.","Noch einmal");
   return;
  }
@@ -1128,6 +1284,7 @@ function levelGeschafft(){
 }
 
 function update(dt){
+ if(zustand==="pausiert")return;      // Pause friert Feld, Zeit und Effekte ein
  if(levelWechsel)levelWechsel=false;   // Feldwechsel ist abgeschlossen
  for(let i=teilchen.length-1;i>=0;i--){
   const t=teilchen[i]; t.x+=t.vx*dt; t.y+=t.vy*dt; t.leben-=dt;
@@ -1137,6 +1294,7 @@ function update(dt){
  if(wackeln>0)wackeln=Math.max(0,wackeln-dt*2);
  if(zustand!=="spiel")return;
  takt++;
+ tick++;
 
  // Gegner fahren ihre Bahnen und boesen aus
  for(const g of gegner){
@@ -1158,7 +1316,7 @@ function update(dt){
 
  if(zeitMax>0){
   zeit-=dt;
-  if(zeit<=0){ zeit=0; zustand="ende"; tonSpielen("ende");
+  if(zeit<=0){ zeit=0; zustand="ende"; tonSpielen("ende"); spielEnde("verloren");
    meldung("ZEIT UM","Die Zeit ist abgelaufen – bis Level "+(levelNr+1)+". Punkte: "+punkte[0],"Von vorn");
    zeigeStatus(); return; }
   if(Math.ceil(zeit)!==Math.ceil(zeit+dt))zeigeStatus();
@@ -1212,12 +1370,22 @@ function loslassen(i,dx,dy){
 }
 const TASTEN1={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
 const TASTEN2={w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0]};
+function istEingabefeld(el){
+ return !!el&&/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(el.tagName||"");
+}
 window.addEventListener("keydown",e=>{
  const k=e.key;
+ if((k==="p"||k==="P")&&!istEingabefeld(e.target)){
+  e.preventDefault();
+  if(zustand==="spiel")pause(); else if(zustand==="pausiert")resume();
+  return;
+ }
  if(TASTEN1[k]){ e.preventDefault(); halte(0,...TASTEN1[k]); return; }
  if(TASTEN2[k]&&modus===2){ e.preventDefault(); halte(1,...TASTEN2[k]); return; }
- if(k===" "||k==="Enter"){ e.preventDefault();
-  if(!$("meldung").hidden)$("meldungKnopf").click(); }
+ if((k===" "||k==="Enter")&&!istEingabefeld(e.target)){
+  if(zustand==="start"){ e.preventDefault(); start(); return; }
+  if(!$("meldung").hidden){ e.preventDefault(); $("meldungKnopf").click(); }
+ }
 });
 window.addEventListener("keyup",e=>{
  const k=e.key;
@@ -1262,9 +1430,10 @@ function meldungZu(){ $("meldung").hidden=true; }
 function allesNeu(){ punkte=[0,0]; leben=[3,3]; schildNeu(); levelLaden(0); zustand="spiel"; }
 
 $("meldungKnopf").onclick=()=>{
- meldungZu();
  const t=$("meldungTitel").textContent;
- if(t==="VORBEI"||t==="ZEIT UM"||t==="GESCHAFFT!"){ allesNeu(); }
+ if(t==="PAUSE"){ resume(); return; }
+ meldungZu();
+ if(t==="VORBEI"||t==="ZEIT UM"||t==="GESCHAFFT!"){ levelNr=0; spielStartIntern(); }
  else { zustand="spiel"; }
  zeigeStatus();
 };
@@ -1495,14 +1664,243 @@ $("btnEditor").onclick=()=>{
 edPaletteBauen();
 edOriginalBauen();
 
-// ---------------------------------------------------------------- Start
-levelLaden(0);
-zustand="start";
-edZeichnen();
-meldung("ACIA",
- "Zehn Felder aus dem Original: Das Fahrzeug fährt immer weiter – du steuerst nur die Richtung. "+
- "Blöcke zerspringen nur in deiner Farbe, die Kreise färben dich um. Pfeiltasten oder A/D/W/S.",
- "Los");
+// ---------------------------------------------------------------- Start / 2.0
+const API_VERSION="2.0.0";
+const API_STILE=["normal","maedchen","buben"];
+let apiBereit=false;
+
+function stilIntern(wert){
+ if(wert==="normal"||wert==="klassisch")return "klassisch";
+ if(wert==="maedchen"||wert==="buben")return wert;
+ return null;
+}
+function stilApi(){
+ const wert=document.documentElement.dataset.stil;
+ return wert==="maedchen"?"maedchen":wert==="buben"?"buben":"normal";
+}
+function stilSetzen(wert,speichern){
+ const intern=stilIntern(wert);
+ if(!intern)return false;
+ document.documentElement.dataset.stil=intern;
+ document.documentElement.style.colorScheme=intern==="buben"?"dark":"light";
+ const m=document.querySelector('meta[name="theme-color"]');
+ if(m)m.content={klassisch:"#0b1020",maedchen:"#eb7bc0",buben:"#04070b"}[intern]||"#0b1020";
+ if(speichern&&window.TGStil&&TGStil.setze)TGStil.setze(intern);
+ else{ paletteLaden(); neuZeichnen(); }
+ startAnzeigen();
+ return true;
+}
+function startLevelBauen(){
+ const box=document.getElementById("startLevel");
+ if(!box)return;
+ while(box.firstChild)box.removeChild(box.firstChild);
+ const alle=alleLevel();
+ for(let i=0;i<alle.length;i++){
+  const b=document.createElement("button");
+  b.type="button"; b.dataset.level=String(i); b.textContent=String(i+1);
+  b.title=(i+1)+": "+(alle[i].name||"Feld");
+  b.setAttribute("aria-label","Feld "+(i+1)+" "+(alle[i].name||""));
+  b.onclick=()=>startLevelWaehlen(i);
+  box.appendChild(b);
+ }
+}
+function startAnzeigen(){
+ const box=document.getElementById("startLevel");
+ if(box&&box.children.length!==alleLevel().length)startLevelBauen();
+ const alle=alleLevel(), lv=alle[levelNr]||{};
+ if(box)for(let i=0;i<box.children.length;i++)box.children[i].classList.toggle("aktiv",i===levelNr);
+ const fn=document.getElementById("startFeldName");
+ if(fn)fn.textContent="Feld "+(levelNr+1)+" · "+(lv.name||"Eigenes");
+ const fz=document.getElementById("startFeldZeit");
+ if(fz)fz.textContent=(lv.zeit===0?"–":(lv.zeit||200))+" s";
+ document.querySelectorAll("#startModus [data-start-modus]").forEach(b=>{
+  b.classList.toggle("aktiv",Number(b.dataset.startModus)===modus);
+  b.setAttribute("aria-pressed",Number(b.dataset.startModus)===modus?"true":"false");
+ });
+ document.querySelectorAll("[data-modus]").forEach(b=>{
+  b.classList.toggle("aktiv",Number(b.dataset.modus)===modus);
+  b.setAttribute("aria-pressed",Number(b.dataset.modus)===modus?"true":"false");
+ });
+ const wert=stilApi();
+ document.querySelectorAll("#startStil [data-wert]").forEach(b=>{
+  b.classList.toggle("aktiv",b.dataset.wert===wert);
+  b.setAttribute("aria-pressed",b.dataset.wert===wert?"true":"false");
+ });
+ const block=document.getElementById("stilBlock");
+ if(block)block.hidden=!(stilWahl&&!stilExtern);
+}
+function startLevelWaehlen(n){
+ if(zustand==="spiel"||zustand==="pausiert")return;
+ levelNr=Math.max(0,Math.min(Number(n)||0,alleLevel().length-1));
+ levelLaden(levelNr,true);
+ zustand="start";
+ startbildschirmAn(true);
+}
+function startbildschirmAn(an){
+ const start=document.getElementById("startbildschirm");
+ const spiel=document.getElementById("spielbereich");
+ if(start)start.hidden=!an;
+ if(spiel)spiel.hidden=an;
+ document.body.classList.toggle("zeigt-start",an);
+ if(an){
+  const ed=document.getElementById("editor");
+  if(ed)ed.hidden=true;
+  const be=document.getElementById("btnEditor");
+  if(be)be.classList.remove("aktiv");
+  meldungZu();
+  startLevelBauen(); startAnzeigen(); startVorschauZeichnen();
+ }
+}
+function modusSetzen(m){
+ if(m!==1&&m!==2)return false;
+ modus=m;
+ const p2=document.getElementById("pad2");
+ if(p2)p2.hidden=modus!==2;
+ startAnzeigen();
+ return true;
+}
+function spielStartIntern(){
+ punkte=[0,0]; leben=[3,3]; schildNeu();
+ tick=0; endeGemeldet=false; levelWechsel=false;
+ modusSetzen(modus);
+ levelLaden(levelNr);
+ zustand="spiel";
+ startbildschirmAn(false);
+ meldungZu();
+ zeigeStatus();
+}
+function start(konfiguration){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(konfiguration===undefined||konfiguration===null)konfiguration={};
+ if(typeof konfiguration!=="object"||Array.isArray(konfiguration))return {ok:false,fehler:"konfiguration-muss-objekt-sein"};
+ const erlaubt=["level","stil","spieler"];
+ const keys=Object.keys(konfiguration);
+ for(const k of keys)if(erlaubt.indexOf(k)<0)return {ok:false,fehler:"unbekanntes-feld",feld:k};
+ const hatLevel=Object.prototype.hasOwnProperty.call(konfiguration,"level");
+ const hatStil=Object.prototype.hasOwnProperty.call(konfiguration,"stil");
+ const hatSpieler=Object.prototype.hasOwnProperty.call(konfiguration,"spieler");
+ let neuerLevel=levelNr;
+ if(hatLevel){
+  const n=konfiguration.level;
+  if(!Number.isInteger(n)||n<1||n>alleLevel().length)return {ok:false,fehler:"level-muss-1-bis-"+alleLevel().length+"-sein"};
+  neuerLevel=n-1;
+ }
+ if(hatSpieler&&konfiguration.spieler!==1&&konfiguration.spieler!==2)return {ok:false,fehler:"spieler-muss-1-oder-2-sein"};
+ if(hatStil){
+  if(typeof konfiguration.stil!=="string")return {ok:false,fehler:"stil-muss-text-sein"};
+  if(!stilIntern(konfiguration.stil))return {ok:false,fehler:"unbekannter-stil"};
+ }
+ const nurStil=keys.length===1&&hatStil;
+ if((zustand==="spiel"||zustand==="pausiert")&&!nurStil)return {ok:false,fehler:"spiel-laeuft"};
+ if(nurStil){
+  stilSetzen(konfiguration.stil,false);
+  stilWahl=false; stilExtern=true; startAnzeigen();
+  return {ok:true,stil:stilApi(),level:levelNr+1,levelAnzahl:alleLevel().length};
+ }
+ if(hatStil){ stilSetzen(konfiguration.stil,false); stilWahl=false; stilExtern=true; }
+ if(hatSpieler)modus=konfiguration.spieler;
+ levelNr=neuerLevel;
+ spielStartIntern();
+ return {ok:true,level:levelNr+1,levelAnzahl:alleLevel().length,spieler:modus,stil:stilApi()};
+}
+function startbildschirm(){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ zustand="start";
+ startbildschirmAn(true);
+ startAnzeigen();
+ return {ok:true};
+}
+function stop(){ return startbildschirm(); }
+function pause(){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(zustand==="pausiert")return {ok:true,pausiert:true};
+ if(zustand!=="spiel")return {ok:false,fehler:"spiel-laeuft-nicht"};
+ for(const s of schiffe)s.taste=null;
+ zustand="pausiert";
+ meldung("PAUSE","Die Partie steht. Feld, Zeit und Effekte sind angehalten.","WEITERSPIELEN");
+ aciaEreignis("pausiert",{tick:tick});
+ return {ok:true,pausiert:true};
+}
+function resume(){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(zustand!=="pausiert")return {ok:false,fehler:"spiel-laeuft-nicht"};
+ meldungZu();
+ zustand="spiel";
+ aciaEreignis("weiter",{tick:tick});
+ return {ok:true,pausiert:false};
+}
+function einstellungen(){
+ return {level:levelNr+1,levelAnzahl:alleLevel().length,
+  levelNamen:alleLevel().map(l=>l.name||"Feld"),
+  spieler:modus,modi:[1,2],stufen:[],
+  stile:API_STILE.slice(),stil:stilApi(),stilWahl:stilWahl&&!stilExtern};
+}
+function zustandApi(){
+ const s=schiffe[0]||{dx:0,dy:0};
+ return {laeuft:zustand==="spiel",pausiert:zustand==="pausiert",tick:tick,
+  richtung:{x:s.dx,y:s.dy},level:levelNr+1,levelAnzahl:alleLevel().length,
+  punkte:punkte[0],punkteP2:punkte[1],extras:[],startbildschirm:zustand==="start",
+  beendet:zustand==="ende"||zustand==="fertig",modus:modus,spieler:modus,
+  stil:stilApi(),bloecke:blockGesamt-blockWeg,gesamt:blockGesamt,
+  zeit:Math.ceil(zeit),leben:leben.slice(),schild:schild.slice(),
+  name:(alleLevel()[levelNr]||{}).name||""};
+}
+function aktion(name,daten){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(daten===undefined||daten===null)daten={};
+ if(typeof daten!=="object"||Array.isArray(daten))return {ok:false,fehler:"daten-muessen-objekt-sein"};
+ if(name==="richtung"){
+  if(zustand!=="spiel")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  const sp=daten.spieler==null?1:daten.spieler;
+  if(sp!==1&&sp!==2)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  if(sp===2&&modus!==2)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  const x=daten.x,y=daten.y;
+  if(!Number.isInteger(x)||!Number.isInteger(y)||Math.abs(x)+Math.abs(y)!==1)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  richtung(sp-1,x,y);
+  return {ok:true,spieler:sp,richtung:{x:x,y:y}};
+ }
+ if(name==="start"){
+  if(zustand==="spiel"||zustand==="pausiert")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  return start();
+ }
+ if(name==="pause"){
+  const r=pause(); return r.ok?r:{ok:false,fehler:"aktion-nicht-erlaubt"};
+ }
+ if(name==="weiter"){
+  if(zustand==="pausiert")return resume();
+  if(zustand==="ende"||zustand==="fertig")return start();
+  return {ok:true};
+ }
+ if(name==="neu"){
+  if(zustand==="spiel"||zustand==="pausiert")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  return start({level:levelNr+1});
+ }
+ if(name==="level"){
+  if(zustand==="spiel"||zustand==="pausiert")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  if(!Object.prototype.hasOwnProperty.call(daten,"level"))return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  const n=daten.level;
+  if(!Number.isInteger(n)||n<1||n>alleLevel().length)return {ok:false,fehler:"level-muss-1-bis-"+alleLevel().length+"-sein"};
+  levelNr=n-1; levelLaden(levelNr,true); zustand="start"; startbildschirmAn(true); return {ok:true,level:levelNr+1};
+ }
+ if(name==="modus"){
+  if(zustand==="spiel"||zustand==="pausiert")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  if(!modusSetzen(daten.spieler))return {ok:false,fehler:"spieler-muss-1-oder-2-sein"};
+  return {ok:true,spieler:modus};
+ }
+ if(name==="ton"){
+  if(typeof daten.an!=="boolean")return {ok:false,fehler:"ton-muss-boolean-sein"};
+  tonAn=daten.an; tonAnzeigen(); return {ok:true,ton:tonAn};
+ }
+ return {ok:false,fehler:"unbekannte-aktion"};
+}
+
+window.Acia=Object.freeze({
+ version:API_VERSION,
+ bereit:true,
+ whenReady:()=>Promise.resolve({ok:true,version:API_VERSION}),
+ start:start,einstellungen:einstellungen,zustand:zustandApi,
+ startbildschirm:startbildschirm,stop:stop,pause:pause,resume:resume,aktion:aktion
+});
 
 window.__acia={
  stand:()=>({zustand,levelNr,modus,punkte:punkte.slice(),leben:leben.slice(),
@@ -1511,7 +1909,7 @@ window.__acia={
    dx:s.dx,dy:s.dy,farbe:s.farbe})),name:alleLevel()[levelNr]&&alleLevel()[levelNr].name,
   gegner:gegner.map(g=>({x:Math.round(g.x),y:Math.round(g.y),dx:g.dx,dy:g.dy,farbe:g.farbe}))}),
  levelLaden:(n)=>{levelLaden(n);},
- starten:()=>{zustand="spiel";meldungZu();},
+ starten:()=>{zustand="spiel";startbildschirmAn(false);meldungZu();},
  schritt:(n,dt)=>{for(let i=0;i<(n||1);i++)update(dt||1/50);},
  richtung:(i,dx,dy)=>richtung(i,dx,dy),
  setze:(i,x,y,farbe)=>{const s=schiffe[i];s.x=x;s.y=y;s.schutz=0;s.portalSperre=0;
@@ -1530,6 +1928,36 @@ window.__acia={
  leben:(n)=>{leben=[n||3,n||3];punkte=[0,0];schildNeu();},
  rolle:(basis)=>rolleVon(basis)
 };
+
+// Startbildschirm, Modus, Stil und Pause an die sichtbaren Knöpfe binden
+startLevelBauen();
+document.querySelectorAll("#startModus [data-start-modus]").forEach(b=>{
+ b.onclick=()=>modusSetzen(Number(b.dataset.startModus));
+});
+document.querySelectorAll("#startStil [data-wert]").forEach(b=>{
+ b.onclick=()=>{ if(!stilExtern)stilSetzen(b.dataset.wert,true); };
+});
+document.getElementById("startLos").onclick=()=>start();
+document.getElementById("btnPause").onclick=()=>{ if(zustand==="spiel")pause(); else if(zustand==="pausiert")resume(); };
+document.getElementById("btnMenue").onclick=()=>startbildschirm();
+document.getElementById("btnNeu").onclick=()=>{ levelLaden(levelNr); zustand="spiel"; tick=0; meldungZu(); startbildschirmAn(false); };
+document.getElementById("btnReset").onclick=()=>{ levelNr=0; spielStartIntern(); };
+document.querySelectorAll("[data-modus]").forEach(b=>{
+ b.onclick=()=>{
+  modusSetzen(Number(b.dataset.modus));
+  if(zustand==="spiel"||zustand==="pausiert")spielStartIntern();
+ };
+});
+if(window.TGSpiel&&TGSpiel.vollbild)TGSpiel.vollbild.knopf(document.getElementById("vollbild"),{textAn:"Vollbild beenden",textAus:"Vollbild"});
+if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(()=>startAnzeigen());
+
+levelLaden(0,true);
+zustand="start";
+edZeichnen();
+startbildschirmAn(true);
+startAnzeigen();
+apiBereit=true;
+aciaEreignis("bereit",{version:API_VERSION});
 
 requestAnimationFrame(j=>{ letzte=j; schleife(j); });
 })();
