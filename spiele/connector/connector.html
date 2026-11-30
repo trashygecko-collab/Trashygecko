@@ -1416,7 +1416,7 @@ function zentralePartienZeichnen(){
   const knopf=document.createElement("button");
   knopf.type="button";
   knopf.textContent="Fortsetzen";
-  knopf.onclick=()=>openGame(e.def.path, null, (e.def.id === "maumau" || e.def.id === "poker" || e.def.id === "siebzehn") ? "online" : undefined);
+  knopf.onclick=()=>openGame(e.def.path, null, (e.def.id === "maumau" || e.def.id === "poker" || e.def.id === "siebzehn" || e.def.id === "schwimmen") ? "online" : undefined);
   zeile.appendChild(knopf);
   box.appendChild(zeile);
  });
@@ -2463,7 +2463,7 @@ function openGame(path, art, modus){
  const def=spielDef(path);
  // Läuft im Raum schon eine Mensch-ärgere-dich-nicht-Runde, ist „online“
  // auch ohne ausdrücklichen Wunsch gemeint (Fortsetzen, Kachel, Neuladen).
- const wunsch=modus||(def&&def.id==="menschaerger"&&currentMaenGame?"online":"");
+ const wunsch=modus||(def&&((def.id==="menschaerger"&&currentMaenGame)||(def.id==="schwimmen"&&currentSchwimmenGame))?"online":"");
  spielOeffnen(spielAnzeigename(path),spielAdresse(path, art, wunsch),{mehrspieler:true,gameId:def?def.id:"",pfad:path,modus:wunsch});
 }
 
@@ -5082,51 +5082,222 @@ async function refreshUno(players){
 }
 
 // 31 Schwimmen: bis zu neun Spieler, jeder mit drei Leben.
-async function refreshSchwimmen(players){
- let game=null;
+// Schnittstelle 2.0: Regeln, Startbildschirm, Bots und Hotseat liegen im Spiel.
+// Der Connector hält Raum, Kennung, Lobby und Serverstand und nimmt die
+// Absichten des Spiels als schwimmen:* entgegen. Das Spiel ruft selbst kein
+// /api/ auf und liest keinen Raum aus der Adresse.
+const SCHWIMMEN_TAKT = 1000;
+let schwimmenTakt = 0, schwimmenLaeuft = false, schwimmenWarteschlange = [];
+const schwimmenGehoert = new WeakSet();
+
+function schwimmenSpiel(){
+ const treffer = apiImRahmen();
+ if(!treffer || treffer.name !== "Schwimmen") return null;
+ return treffer;
+}
+
+function schwimmenOnlineGewuenscht(){
+ return !!(framePartie && framePartie.gameId === "schwimmen" &&
+  framePartie.modus === "online");
+}
+
+function schwimmenZuhören(spiel){
+ if(!spiel || schwimmenGehoert.has(spiel.fenster.document)) return;
+ schwimmenGehoert.add(spiel.fenster.document);
+ const an = (ereignis, aktion, daten, text) => {
+  spiel.fenster.addEventListener("schwimmen:" + ereignis, ev => {
+   const d = ev && ev.detail ? ev.detail : {};
+   const sauber = {};
+   if(daten){
+    for(const feld of daten){
+     if(d[feld] != null && d[feld] !== "") sauber[feld] = d[feld];
+    }
+   }
+   schwimmenAktion(aktion, sauber, text);
+  });
+ };
+ an("create", "create", [], "Verbindung unterbrochen – der Tisch wurde nicht eröffnet.");
+ an("beitreten", "join", [], "Verbindung unterbrochen – der Beitritt wurde nicht gesendet.");
+ an("bereit", "ready", [], "Verbindung unterbrochen – die Bereitschaft wurde nicht gesendet.");
+ an("start", "start", [], "Verbindung unterbrochen – der Start wurde nicht gesendet.");
+ an("swap", "swap", ["handIndex", "tableIndex"], "Verbindung unterbrochen – der Tausch wurde nicht gesendet.");
+ an("swapall", "swapall", [], "Verbindung unterbrochen – der Tausch wurde nicht gesendet.");
+ an("pass", "pass", [], "Verbindung unterbrochen – das Schieben wurde nicht gesendet.");
+ an("knock", "knock", [], "Verbindung unterbrochen – das Klopfen wurde nicht gesendet.");
+ an("next", "next", [], "Verbindung unterbrochen – die nächste Runde wurde nicht angefragt.");
+ an("reset", "reset", [], "Verbindung unterbrochen – die neue Partie wurde nicht angefragt.");
+}
+
+function schwimmenAktion(aktion, daten, fehlertext){
+ if(!activeRoom || !sessionID) return;
+ if(schwimmenWarteschlange.length >= 12) schwimmenWarteschlange.shift();
+ schwimmenWarteschlange.push({aktion:aktion, daten:daten || {}, fehlertext:fehlertext});
+ schwimmenNaechsteAktion();
+}
+
+async function schwimmenNaechsteAktion(){
+ if(schwimmenLaeuft) return;
+ const eintrag = schwimmenWarteschlange.shift();
+ if(!eintrag) return;
+ schwimmenLaeuft = true;
+ let text = "";
  try{
-  const response=await fetch("/api/schwimmen?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
+  const r = await fetch("/api/schwimmen?room=" + encodeURIComponent(activeRoom) +
+   "&action=" + encodeURIComponent(eintrag.aktion), {
+   method:"POST", headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({id:sessionID}, eintrag.daten || {}))
+  });
+  if(!r.ok) text = (await r.text()).trim();
  }catch(e){
+  text = eintrag.fehlertext || "Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
+ }
+ try{ await refreshSchwimmen(null, text); }
+ catch(e){ schwimmenSpielstand(currentSchwimmenGame, text); }
+ schwimmenLaeuft = false;
+ if(schwimmenWarteschlange.length) schwimmenNaechsteAktion();
+}
+
+function schwimmenSpielstand(game, hinweis){
+ const spiel = schwimmenSpiel();
+ if(!spiel || !activeRoom || !sessionID) return false;
+ schwimmenZuhören(spiel);
+ if(!game) return schwimmenWarten(hinweis);
+ const spieler = Array.isArray(game.seats) ? game.seats : [];
+ const ich = spieler.find(p => p.id === sessionID);
+ let zustand = null;
+ try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
+ if(!zustand || zustand.modus !== "online"){
+  try{
+   spiel.api.start({stil:stilFuerSpiel(), online:{
+    id:sessionID, name:ich ? ich.name : playerName(), marke:game.id || ""
+   }});
+  }catch(e){}
+ }
+ try{ spiel.api.aktion("stand", {spiel:game, hinweis:hinweis || ""}); }
+ catch(e){ return false; }
+ return true;
+}
+
+function schwimmenWarten(hinweis){
+ const spiel = schwimmenSpiel();
+ if(!spiel) return false;
+ schwimmenZuhören(spiel);
+ try{
+  let zustand = null;
+  try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
+  if(!zustand || zustand.modus !== "online"){
+   spiel.api.start({stil:stilFuerSpiel(), online:{
+    id:sessionID, name:playerName(), marke:""
+   }});
+  }
+  spiel.api.aktion("stand", {spiel:null, hinweis:typeof hinweis === "string" ? hinweis : ""});
+ }catch(e){ return false; }
+ return true;
+}
+
+function schwimmenRahmenOffen(){
+ const rahmen = document.getElementById("spielRahmen");
+ return !!rahmen && /schwimmen\/schwimmen\.html/.test(rahmen.getAttribute("src") || "");
+}
+
+function schwimmenBrueckeAn(){
+ if(!activeRoom || !sessionID || !schwimmenRahmenOffen() || !schwimmenOnlineGewuenscht()) return false;
+ schwimmenTaktStarten();
+ const spiel = schwimmenSpiel();
+ if(!spiel) return false;
+ schwimmenZuhören(spiel);
+ refreshSchwimmen().catch(() => {});
+ return true;
+}
+
+function schwimmenTaktStarten(){
+ if(schwimmenTakt) return;
+ schwimmenTakt = window.setInterval(() => {
+  if(document.hidden || !schwimmenRahmenOffen() || !schwimmenOnlineGewuenscht() || schwimmenLaeuft) return;
+  const spiel = schwimmenSpiel();
+  if(!spiel) return;
+  schwimmenZuhören(spiel);
+  refreshSchwimmen().catch(() => {});
+ }, SCHWIMMEN_TAKT);
+}
+
+function schwimmenTaktStoppen(){
+ if(!schwimmenTakt) return;
+ clearInterval(schwimmenTakt);
+ schwimmenTakt = 0;
+}
+
+// Chatstatus und Serverstand. Im offenen Rahmen gehört der Stand dem Spiel;
+// die Lobby liegt dort im Spiel, nicht als zweite Bedienfläche im Connector.
+async function refreshSchwimmen(players, hinweis){
+ let game = null;
+ try {
+  const response = await fetch("/api/schwimmen?room=" + encodeURIComponent(activeRoom) +
+   "&id=" + encodeURIComponent(sessionID), {cache:"no-store"});
+  if (!response.ok) throw Error();
+  game = (await response.json()).game;
+ } catch (e) {
+  if (framePartie && framePartie.gameId === "schwimmen" && schwimmenOnlineGewuenscht()) {
+   schwimmenSpielstand(currentSchwimmenGame, hinweis || "");
+  }
   return;
  }
- currentSchwimmenGame=game;
- if(!game)return;
+ currentSchwimmenGame = game;
 
- const names=game.seats.map(p=>p.name).join(", ");
- if(!names)return;
- const me=game.seats.some(p=>p.id===sessionID);
+ if (framePartie && framePartie.gameId === "schwimmen") {
+  if (!schwimmenOnlineGewuenscht()) return;
+  if (game) schwimmenSpielstand(game, hinweis || "");
+  else schwimmenWarten(hinweis || "");
+  return;
+ }
 
- if(game.status==="invited"){
-  tttStatus("31: "+names+" – "+game.seats.length+" von 9 Plätzen belegt.");
-  if(me){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("schwimmen")));
-  }else{
-   addStatusButton("Mitspielen", async()=>{
-    if(await gameApiAction("schwimmen", "join")){
-     openGame(gamePath("schwimmen"));
+ if (!game) {
+  tttStatus("31: noch kein Tisch im Raum – bis zu neun Spieler, jeder mit drei Leben.", "schwimmen");
+  addStatusButton("Tisch eröffnen", async () => {
+   if (await gameApiAction("schwimmen", "create")) {
+    openGame(gamePath("schwimmen"), null, "online");
+   }
+  });
+  return;
+ }
+
+ const namen = (game.seats || []).map(p => p.name).join(", ");
+ const meiner = (game.seats || []).some(p => p.id === sessionID);
+
+ if (game.status === "invited") {
+  tttStatus("31: " + namen + " – " + game.seats.length + " von 9 Plätzen belegt.", "schwimmen");
+  if (meiner) {
+   addStatusButton("Spiel öffnen", () => openGame(gamePath("schwimmen"), null, "online"));
+  } else if (game.seats.length < 9) {
+   addStatusButton("Mitspielen", async () => {
+    if (await gameApiAction("schwimmen", "join")) {
+     openGame(gamePath("schwimmen"), null, "online");
     }
    });
   }
   return;
  }
 
- if(game.status==="active"){
-  const dran=game.seats[game.current];
-  if(game.phase==="between"){
-   tttStatus("31 – Runde "+game.round+" beendet, die Auswertung liegt am Tisch.");
-  }else{
-   tttStatus("31 läuft – Runde "+game.round+", "+(dran?dran.name:"jemand")+" ist am Zug.", "schwimmen");
+ if (game.status === "active") {
+  const dran = game.seats[game.current];
+  if (game.phase === "between") {
+   tttStatus("31 – Runde " + game.round + " beendet, die Auswertung liegt am Tisch.", "schwimmen");
+  } else {
+   tttStatus("31 läuft – Runde " + game.round + ": " + (dran ? dran.name : "jemand") + " ist am Zug.", "schwimmen");
   }
-  if(me){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("schwimmen")));
+  if (meiner) {
+   addStatusButton("Spiel öffnen", () => openGame(gamePath("schwimmen"), null, "online"));
   }
   return;
  }
 
- if(game.status==="finished"){
-  tttStatus("31 beendet – "+game.winner+" gewinnt.", "schwimmen");
+ if (game.status === "finished") {
+  tttStatus("31 beendet – " + (game.winner || "niemand") + " gewinnt.", "schwimmen");
+  addStatusButton("Neue Partie", async () => {
+   if (await gameApiAction("schwimmen", "reset")) {
+    openGame(gamePath("schwimmen"), null, "online");
+   }
+  });
  }
 }
 
@@ -8320,7 +8491,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Arschloch","Baccara","Cabo","MauMau","Poker","Sechsundsechzig","Siebzehn"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Arschloch","Baccara","Cabo","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
@@ -9986,7 +10157,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); schwimmenBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn(); });
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });
