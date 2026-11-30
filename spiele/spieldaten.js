@@ -43,7 +43,7 @@ window.TGSpieldaten = (function () {
     ["Mau Mau", "kartenspiele/maumau/maumau.html", "karten", "lokal zwei", "maumau"],
     ["Poker", "kartenspiele/poker/poker.html", "karten", "", "texas holdem"],
     ["Sechsundsechzig", "kartenspiele/sechsundsechzig/sechsundsechzig.html", "karten", "lokal bot zwei computer", "66"],
-    ["17 und 4", "kartenspiele/siebzehn/siebzehn.html", "karten", "", "blackjack siebzehn"],
+    ["17 und 4", "kartenspiele/siebzehn/siebzehn.html", "karten", "lokal bot computer", "blackjack siebzehn"],
     ["SKYJO", "kartenspiele/skyjo/skyjo.html", "karten", "lokal zwei"],
     ["Solitär", "kartenspiele/solitaer/solitaer.html", "karten", "solo", "klondike spider freecell pyramid tripeaks patience solitaire"],
     ["31 Schwimmen", "kartenspiele/schwimmen/schwimmen.html", "karten", "lokal zwei", "einunddreissig knack"],

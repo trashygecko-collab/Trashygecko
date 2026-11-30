@@ -1,0 +1,181 @@
+:root{
+  --text:#efe6d2; --bg-1:#1d4b3e; --bg-2:#123329; --bg-3:#0a211b;
+  --gold-hell:#f1dca8; --gold:#e8cd8e; --leiste:#0b241d;
+  --panel:#0f2b23; --panel-trans:#12332ae8; --panel-trans-2:#0f2b23aa;
+  --rand:#d9bc7c; --rand-1:#d9bc7c59; --rand-2:#d9bc7c44; --rand-3:#d9bc7c33;
+  --rand-4:#d9bc7c26; --rand-5:#d9bc7c55; --rand-6:#d9bc7c66;
+  --schein-gold:#e8cd8e88; --schein-gold-2:#e8cd8e33;
+  --karte:#f7efdd; --karte-text:#173028; --karte-rot:#a6332a;
+  --zu-1:#18402f; --zu-2:#12332a;
+  --muted:#a9c3b6; --sitz-ich:#103027;
+  --fehler:#f0b3a4; --plus:#b9e3c6; --minus:#e8b6a6; --regeln:#d8d2bf;
+  --schatten:#00000045;
+}
+html[data-stil="maedchen"]{
+  --text:#3a0f24; --bg-1:#ffe0ef; --bg-2:#f7a6d4; --bg-3:#eb7bc0;
+  --gold-hell:#5b2340; --gold:#8f2450; --leiste:#ffeaf3;
+  --panel:#fff6fa; --panel-trans:#fff6fae8; --panel-trans-2:#ffe3efaa;
+  --rand:#ef7aa8; --rand-1:#ef7aa859; --rand-2:#ef7aa844; --rand-3:#ef7aa833;
+  --rand-4:#ef7aa826; --rand-5:#ef7aa855; --rand-6:#ef7aa866;
+  --schein-gold:#8f245088; --schein-gold-2:#8f245033;
+  --karte:#ffffff; --karte-text:#3a0f24; --karte-rot:#b0286a;
+  --zu-1:#ffd0e4; --zu-2:#ffb8d4;
+  --muted:#8f2450; --sitz-ich:#ffe3ef;
+  --fehler:#b0283a; --plus:#2a8f6a; --minus:#b0286a; --regeln:#5b2340;
+  --schatten:#7a20402b;
+}
+html[data-stil="buben"]{
+  --text:#e6e9ec; --bg-1:#1c2a3d; --bg-2:#0c1219; --bg-3:#04070b;
+  --gold-hell:#e6e9ec; --gold:#c8ff3d; --leiste:#0a0d10;
+  --panel:#111316; --panel-trans:#111316e8; --panel-trans-2:#16181caa;
+  --rand:#e0242f; --rand-1:#e0242f59; --rand-2:#e0242f44; --rand-3:#e0242f33;
+  --rand-4:#e0242f26; --rand-5:#e0242f55; --rand-6:#e0242f66;
+  --schein-gold:#c8ff3d88; --schein-gold-2:#c8ff3d33;
+  --karte:#1e252d; --karte-text:#e6e9ec; --karte-rot:#ff6b74;
+  --zu-1:#2a1418; --zu-2:#3a1a1e;
+  --muted:#adb4bc; --sitz-ich:#171c22;
+  --fehler:#ff8a90; --plus:#6dff4a; --minus:#ff8a90; --regeln:#adb4bc;
+  --schatten:#00000077;
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{min-height:100%}
+body{
+  margin:0; padding:8px 10px 24px;
+  color:var(--text);
+  background:radial-gradient(circle 900px at 50% -6%,var(--bg-1) 0%,var(--bg-2) 46%,var(--bg-3) 100%) fixed;
+  font:16px/1.35 var(--tg-schrift),system-ui,sans-serif;
+}
+main{max-width:680px;margin:auto}
+h1{color:var(--gold-hell);text-align:center;font-size:clamp(20px,5vw,28px);font-weight:normal;letter-spacing:.12em;margin:4px 0 8px}
+h2{font-size:16px;margin:0 0 8px;color:var(--gold-hell);font-weight:normal;letter-spacing:.08em}
+p{margin:0 0 8px}
+button{
+  font-family:inherit;font-size:15px;padding:9px 12px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--rand);background:var(--gold);color:var(--leiste);font-weight:bold;
+}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.4;cursor:default;filter:none}
+button.still{background:var(--panel);color:var(--gold);border:1px solid var(--rand-6);font-weight:normal}
+button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--schein-gold) inset}
+a{color:var(--gold)}
+.augenbraue{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-align:center;margin-bottom:3px}
+.klein,.startText{color:var(--muted);font-size:13px;line-height:1.45}
+.mitte{text-align:center}
+.zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fehler{color:var(--fehler);font-size:13px;min-height:1.1em;margin:6px 0 0}
+.note{color:var(--muted);font-style:italic;font-size:13px;margin:8px 0 0;min-height:1.2em}
+
+/* Startbildschirm */
+.start{min-height:calc(100dvh - 32px);display:flex;align-items:center;justify-content:center}
+.startKarte{
+  width:100%;max-width:430px;padding:18px 16px 14px;border:1px solid var(--rand-2);
+  border-radius:16px;background:var(--panel-trans);box-shadow:0 18px 45px var(--schatten);
+}
+.startKarte h1{margin:2px 0 8px}
+.startText{text-align:center;margin-bottom:12px}
+.wahlBlock{margin:9px 0}
+.wahlLabel{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.wahlReihe{display:flex;gap:6px;flex-wrap:wrap}
+.wahlReihe button{flex:1 1 80px;padding:8px 5px;font-size:13px}
+.startHinweis{font-size:12px;color:var(--muted);text-align:center;margin:10px 0 8px;min-height:1.2em}
+.startKnopf{display:block;width:100%;padding:12px;font-size:16px}
+.zurueckZeile{text-align:center;margin:12px 0 0;font-size:13px}
+
+/* Gemeinsame Kopfzeile */
+.kopfLeiste{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin:0 0 8px}
+.kopfLeiste h1{text-align:left;margin:0;font-size:clamp(18px,4.5vw,24px)}
+.kopfAktionen{display:flex;gap:6px;flex-shrink:0}
+.kopfAktionen button{padding:7px 9px;font-size:12px}
+
+/* Karten */
+.karten{display:flex;gap:5px;flex-wrap:wrap;align-items:flex-end}
+.karte{
+  position:relative;width:clamp(38px,12.4vw,52px);aspect-ratio:5/7;border-radius:7px;
+  background:var(--karte);color:var(--karte-text);border:1px solid var(--rand);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-weight:bold;line-height:1;box-shadow:0 2px 5px var(--schatten);padding:0;
+  font-family:inherit;cursor:default;
+}
+.karte .rang{font-size:clamp(16px,5vw,22px)}
+.karte .farbe{font-size:clamp(12px,3.6vw,16px);margin-top:2px}
+.karte.rot{color:var(--karte-rot)}
+.karte.zu{
+  background:repeating-linear-gradient(45deg,var(--zu-1) 0 6px,var(--zu-2) 6px 12px);
+  border:1px solid var(--rand-5);color:var(--rand-6);box-shadow:none;font-size:15px;
+}
+.karte.leer{background:transparent;border:1px dashed var(--rand-4);box-shadow:none}
+
+/* Bank */
+.bankbox{border:1px solid var(--rand-2);border-radius:10px;background:var(--panel-trans-2);padding:10px;margin-bottom:9px}
+.bankkopf{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.bankkopf .wer{color:var(--gold-hell);font-size:15px}
+.bankkopf .summe{color:var(--gold);font-size:18px}
+.betrag{min-width:92px;text-align:center;color:var(--gold-hell);font-size:18px}
+#bankAktion{border:1px solid var(--rand-3);border-radius:9px;background:var(--leiste);padding:9px;margin-bottom:9px}
+
+/* Sitze */
+.sitze{display:grid;gap:7px;margin-bottom:8px}
+.sitz{border:1px solid var(--rand-3);border-radius:8px;padding:7px 9px;background:var(--leiste)}
+.sitz.dran{border-color:var(--gold);box-shadow:0 0 0 1px var(--schein-gold-2)}
+.sitz.ich{background:var(--sitz-ich)}
+.sitz.raus{opacity:.55}
+.sitz .kopf{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.sitz .name{color:var(--gold-hell);font-size:14px}
+.sitz .info{font-size:12px;color:var(--muted)}
+.sitz .karten{margin-top:6px}
+.sitz .marke{font-size:11px;color:var(--gold);margin-top:4px}
+.sitz .zeile{margin-top:6px}
+.sitz .zeile button{flex:0 1 auto;font-size:12px;padding:6px 8px}
+
+/* Einsätze und Aktionen */
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 7px}
+.chips button{flex:1 1 70px;font-size:13px;padding:8px 6px}
+.aktionen{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px}
+.aktionen button{flex:0 1 auto;font-size:13px;padding:9px 12px}
+
+/* Lobby und Wertung */
+.lobbyKarte{border:1px solid var(--rand-2);border-radius:12px;background:var(--panel-trans);padding:13px;margin-top:7px}
+.lobbyKarte .sitze{margin-top:8px}
+.zeileWert{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--rand-4);font-size:14px}
+.zeileWert:last-of-type{border-bottom:none}
+.zeileWert b{color:var(--gold-hell);font-weight:normal}
+.plus{color:var(--plus)}
+.minus{color:var(--minus)}
+
+/* Regeln */
+#regeln{margin:14px 0 0;border-top:1px solid var(--rand-3);padding-top:8px;color:var(--regeln)}
+#regeln summary{cursor:pointer;color:var(--gold);font-size:14px;letter-spacing:.06em}
+#regeln ol{margin:8px 0 0;padding-left:18px;line-height:1.5;font-size:13px}
+#regeln li{margin-bottom:5px}
+#regeln b{color:var(--gold-hell);font-weight:normal}
+
+/* Pause */
+.blatt{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:#020906cc;backdrop-filter:blur(4px)}
+.blattKarte{width:min(360px,100%);border:1px solid var(--rand);border-radius:16px;background:var(--panel);padding:18px;box-shadow:0 20px 60px var(--schatten);text-align:center}
+.blattKarte h2{font-size:20px;margin-bottom:10px}
+.blattKarte .aktionen{justify-content:center}
+.blattKarte button{min-width:130px}
+
+/* Schmale Geräte */
+@media(max-width:380px){
+  button{min-height:38px}
+  body{padding:6px 7px 18px}
+  .startKarte{padding:14px 11px 10px}
+  .wahlReihe button{font-size:12px;padding:7px 4px}
+  .karte{width:clamp(36px,12.8vw,48px)}
+  .sitz{padding:6px 7px}
+  .sitz .karte{width:34px}
+  .blattKarte{padding:15px}
+}
+@media(max-height:640px) and (max-width:520px){
+  .start{min-height:auto;padding-top:4px}
+  .startKarte{padding:10px 12px}
+  .startText{display:none}
+  .wahlBlock{margin:5px 0}
+  .zurueckZeile{margin-top:6px}
+}
+@media(prefers-reduced-motion:reduce){
+  *{scroll-behavior:auto !important}
+}

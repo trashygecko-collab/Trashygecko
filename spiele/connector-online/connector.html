@@ -1416,7 +1416,7 @@ function zentralePartienZeichnen(){
   const knopf=document.createElement("button");
   knopf.type="button";
   knopf.textContent="Fortsetzen";
-  knopf.onclick=()=>openGame(e.def.path, null, (e.def.id === "maumau" || e.def.id === "poker") ? "online" : undefined);
+  knopf.onclick=()=>openGame(e.def.path, null, (e.def.id === "maumau" || e.def.id === "poker" || e.def.id === "siebzehn") ? "online" : undefined);
   zeile.appendChild(knopf);
   box.appendChild(zeile);
  });
@@ -3276,64 +3276,237 @@ async function refreshKniffel(players){
 }
 
 // 17 und 4: einer ist die Bank, alle anderen spielen dagegen.
-async function refreshSiebzehn(players){
- let game=null;
+// Schnittstelle 2.0: Regeln, Startbildschirm, Bots und Hotseat liegen im Spiel.
+// Der Connector hält Raum, Kennung, Lobby und Serverstand und nimmt die
+// Absichten des Spiels als siebzehn:* entgegen. Das Spiel ruft selbst kein
+// /api/ auf und liest keinen Raum aus der Adresse.
+const SIEBZEHN_TAKT = 1000;
+let siebzehnTakt = 0, siebzehnLaeuft = false, siebzehnWarteschlange = [];
+const siebzehnGehoert = new WeakSet();
+
+function siebzehnSpiel(){
+ const treffer = apiImRahmen();
+ if(!treffer || treffer.name !== "Siebzehn") return null;
+ return treffer;
+}
+
+function siebzehnOnlineGewuenscht(){
+ return !!(framePartie && framePartie.gameId === "siebzehn" &&
+  framePartie.modus === "online");
+}
+
+function siebzehnZuhören(spiel){
+ if(!spiel || siebzehnGehoert.has(spiel.fenster.document)) return;
+ siebzehnGehoert.add(spiel.fenster.document);
+ const an = (ereignis, aktion, daten, text) => {
+  spiel.fenster.addEventListener("siebzehn:" + ereignis, ev => {
+   const d = ev && ev.detail ? ev.detail : {};
+   const sauber = {};
+   if(daten){
+    for(const feld of daten){
+     if(d[feld] != null && d[feld] !== "") sauber[feld] = d[feld];
+    }
+   }
+   siebzehnAktion(aktion, sauber, text);
+  });
+ };
+ an("create", "create", [], "Verbindung unterbrochen – der Tisch wurde nicht eröffnet.");
+ an("beitreten", "join", [], "Verbindung unterbrochen – der Beitritt wurde nicht gesendet.");
+ an("bereit", "ready", [], "Verbindung unterbrochen – die Bereitschaft wurde nicht gesendet.");
+ an("start", "start", [], "Verbindung unterbrochen – der Start wurde nicht gesendet.");
+ an("bank", "bank", ["betrag"], "Verbindung unterbrochen – die Bank wurde nicht gelegt.");
+ an("setzen", "setzen", ["betrag"], "Verbindung unterbrochen – der Einsatz wurde nicht gesendet.");
+ an("banco", "banco", [], "Verbindung unterbrochen – Banco wurde nicht gesendet.");
+ an("geben", "geben", [], "Verbindung unterbrochen – das Geben wurde nicht gesendet.");
+ an("ziehen", "ziehen", [], "Verbindung unterbrochen – die Karte wurde nicht gezogen.");
+ an("halten", "halten", [], "Verbindung unterbrochen – Halten wurde nicht gesendet.");
+ an("naechste", "naechste", [], "Verbindung unterbrochen – die nächste Runde wurde nicht angefragt.");
+ an("abgeben", "abgeben", [], "Verbindung unterbrochen – die Bankübergabe wurde nicht gesendet.");
+ an("reset", "reset", [], "Verbindung unterbrochen – die neue Partie wurde nicht angefragt.");
+}
+
+function siebzehnAktion(aktion, daten, fehlertext){
+ if(!activeRoom || !sessionID) return;
+ if(siebzehnWarteschlange.length >= 12) siebzehnWarteschlange.shift();
+ siebzehnWarteschlange.push({aktion:aktion, daten:daten || {}, fehlertext:fehlertext});
+ siebzehnNaechsteAktion();
+}
+
+async function siebzehnNaechsteAktion(){
+ if(siebzehnLaeuft) return;
+ const eintrag = siebzehnWarteschlange.shift();
+ if(!eintrag) return;
+ siebzehnLaeuft = true;
+ let text = "";
  try{
-  const response=await fetch("/api/siebzehn?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
+  const r = await fetch("/api/siebzehn?room=" + encodeURIComponent(activeRoom) +
+   "&action=" + encodeURIComponent(eintrag.aktion), {
+   method:"POST", headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({id:sessionID}, eintrag.daten || {}))
+  });
+  if(!r.ok) text = (await r.text()).trim();
  }catch(e){
+  text = eintrag.fehlertext || "Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
+ }
+ try{ await refreshSiebzehn(null, text); }
+ catch(e){ siebzehnSpielstand(currentSiebzehnGame, text); }
+ siebzehnLaeuft = false;
+ if(siebzehnWarteschlange.length) siebzehnNaechsteAktion();
+}
+
+function siebzehnSpielstand(game, hinweis){
+ const spiel = siebzehnSpiel();
+ if(!spiel || !activeRoom || !sessionID) return false;
+ siebzehnZuhören(spiel);
+ if(!game) return siebzehnWarten(hinweis);
+ const spieler = Array.isArray(game.spieler) ? game.spieler : [];
+ const ich = spieler.find(p => p.id === sessionID);
+ let zustand = null;
+ try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
+ if(!zustand || zustand.modus !== "online"){
+  try{
+   spiel.api.start({stil:stilFuerSpiel(), online:{
+    id:sessionID, name:ich ? ich.name : playerName(), marke:game.id || ""
+   }});
+  }catch(e){}
+ }
+ try{ spiel.api.aktion("stand", {spiel:game, hinweis:hinweis || ""}); }
+ catch(e){ return false; }
+ return true;
+}
+
+function siebzehnWarten(hinweis){
+ const spiel = siebzehnSpiel();
+ if(!spiel) return false;
+ siebzehnZuhören(spiel);
+ try{
+  let zustand = null;
+  try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
+  if(!zustand || zustand.modus !== "online"){
+   spiel.api.start({stil:stilFuerSpiel(), online:{
+    id:sessionID, name:playerName(), marke:""
+   }});
+  }
+  spiel.api.aktion("stand", {spiel:null, hinweis:typeof hinweis === "string" ? hinweis : ""});
+ }catch(e){ return false; }
+ return true;
+}
+
+function siebzehnRahmenOffen(){
+ const rahmen = document.getElementById("spielRahmen");
+ return !!rahmen && /siebzehn\/siebzehn\.html/.test(rahmen.getAttribute("src") || "");
+}
+
+function siebzehnBrueckeAn(){
+ if(!activeRoom || !sessionID || !siebzehnRahmenOffen() || !siebzehnOnlineGewuenscht()) return false;
+ siebzehnTaktStarten();
+ const spiel = siebzehnSpiel();
+ if(!spiel) return false;
+ siebzehnZuhören(spiel);
+ refreshSiebzehn().catch(() => {});
+ return true;
+}
+
+function siebzehnTaktStarten(){
+ if(siebzehnTakt) return;
+ siebzehnTakt = window.setInterval(() => {
+  if(document.hidden || !siebzehnRahmenOffen() || !siebzehnOnlineGewuenscht() || siebzehnLaeuft) return;
+  const spiel = siebzehnSpiel();
+  if(!spiel) return;
+  siebzehnZuhören(spiel);
+  refreshSiebzehn().catch(() => {});
+ }, SIEBZEHN_TAKT);
+}
+
+function siebzehnTaktStoppen(){
+ if(!siebzehnTakt) return;
+ clearInterval(siebzehnTakt);
+ siebzehnTakt = 0;
+}
+
+// Chatstatus und Serverstand. Im offenen Rahmen gehört der Stand dem Spiel;
+// die Lobby liegt dort im Spiel, nicht als zweite Bedienfläche im Connector.
+async function refreshSiebzehn(players, hinweis){
+ let game = null;
+ try {
+  const response = await fetch("/api/siebzehn?room=" + encodeURIComponent(activeRoom) +
+   "&id=" + encodeURIComponent(sessionID), {cache:"no-store"});
+  if (!response.ok) throw Error();
+  game = (await response.json()).game;
+ } catch (e) {
+  if (framePartie && framePartie.gameId === "siebzehn" && siebzehnOnlineGewuenscht()) {
+   siebzehnSpielstand(currentSiebzehnGame, hinweis || "");
+  }
   return;
  }
- currentSiebzehnGame=game;
- if(!game)return;
+ currentSiebzehnGame = game;
 
- const namen=game.spieler.map(p=>p.name).join(", ");
- if(!namen)return;
- const meiner=game.spieler.some(p=>p.id===sessionID);
- const bank=game.spieler[game.bankSitz]?game.spieler[game.bankSitz].name:"die Bank";
- const euro=betrag=>((betrag/100).toFixed(2).replace(".",",")+" Euro");
+ if (framePartie && framePartie.gameId === "siebzehn") {
+  if (!siebzehnOnlineGewuenscht()) return;
+  if (game) siebzehnSpielstand(game, hinweis || "");
+  else siebzehnWarten(hinweis || "");
+  return;
+ }
 
- if(game.status==="invited"){
-  tttStatus("17 und 4: "+namen+" – "+game.spieler.length+" Plätze belegt.");
-  if(meiner){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("siebzehn")));
-  }else{
-   addStatusButton("Mitspielen", async()=>{
-    if(await gameApiAction("siebzehn", "join")){
-     openGame(gamePath("siebzehn"));
+ if (!game) {
+  tttStatus("17 und 4: noch kein Tisch im Raum.", "siebzehn");
+  addStatusButton("Tisch eröffnen", async () => {
+   if (await gameApiAction("siebzehn", "create")) {
+    openGame(gamePath("siebzehn"), null, "online");
+   }
+  });
+  return;
+ }
+
+ const namen = game.spieler.map(p => p.name).join(", ");
+ const meiner = game.spieler.some(p => p.id === sessionID);
+ const bank = game.spieler[game.bankSitz] ? game.spieler[game.bankSitz].name : "die Bank";
+ const euro = betrag => ((betrag / 100).toFixed(2).replace(".", ",") + " Euro");
+
+ if (game.status === "invited") {
+  tttStatus("17 und 4: " + namen + " – " + game.spieler.length + " Plätze belegt.", "siebzehn");
+  if (meiner) {
+   addStatusButton("Spiel öffnen", () => openGame(gamePath("siebzehn"), null, "online"));
+  } else if (game.spieler.length < 6) {
+   addStatusButton("Mitspielen", async () => {
+    if (await gameApiAction("siebzehn", "join")) {
+     openGame(gamePath("siebzehn"), null, "online");
     }
    });
   }
   return;
  }
 
- if(game.status==="bank"){
-  tttStatus("17 und 4: "+bank+" legt die Bank.", "siebzehn");
+ if (game.status === "bank") {
+  tttStatus("17 und 4: " + bank + " legt die Bank.", "siebzehn");
+  if (meiner) addStatusButton("Zum Spiel", () => openGame(gamePath("siebzehn"), null, "online"));
   return;
  }
 
- if(game.status==="setzen"){
-  tttStatus("17 und 4 – Bank "+euro(game.bank)+", Einsätze "+euro(game.belegt)+" ("+namen+").", "siebzehn");
+ if (game.status === "setzen") {
+  tttStatus("17 und 4 – Bank " + euro(game.bank) + ", Einsätze " + euro(game.belegt) + " (" + namen + ").", "siebzehn");
+  if (meiner) addStatusButton("Zum Spiel", () => openGame(gamePath("siebzehn"), null, "online"));
   return;
  }
 
- if(game.status==="spiel"){
-  const dran=game.spieler[game.zug];
-  tttStatus("17 und 4 läuft – "+(dran?dran.name:"jemand")+" ist dran. Bank "+bank+".", "siebzehn");
+ if (game.status === "spiel") {
+  const dran = game.spieler[game.zug];
+  tttStatus("17 und 4 läuft – " + (dran ? dran.name : "jemand") + " ist dran. Bank " + bank + ".", "siebzehn");
+  if (meiner) addStatusButton("Zum Spiel", () => openGame(gamePath("siebzehn"), null, "online"));
   return;
  }
 
- if(game.status==="runde"){
-  tttStatus("17 und 4 – Runde "+game.runde+" abgerechnet.", "siebzehn");
+ if (game.status === "runde") {
+  tttStatus("17 und 4 – Runde " + game.runde + " abgerechnet.", "siebzehn");
+  if (meiner) addStatusButton("Zum Spiel", () => openGame(gamePath("siebzehn"), null, "online"));
   return;
  }
 
- if(game.status==="ende"){
-  tttStatus("17 und 4 beendet – "+(game.sieger||"niemand")+" gewinnt.", "siebzehn");
-  addStatusButton("Neue Partie", async()=>{
-   if(await gameApiAction("siebzehn", "reset")){
-    openGame(gamePath("siebzehn"));
+ if (game.status === "ende") {
+  tttStatus("17 und 4 beendet – " + (game.sieger || "niemand") + " gewinnt.", "siebzehn");
+  addStatusButton("Neue Partie", async () => {
+   if (await gameApiAction("siebzehn", "reset")) {
+    openGame(gamePath("siebzehn"), null, "online");
    }
   });
  }
@@ -8147,7 +8320,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Arschloch","Baccara","Cabo","MauMau","Poker","Sechsundsechzig"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Arschloch","Baccara","Cabo","MauMau","Poker","Sechsundsechzig","Siebzehn"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
@@ -9813,7 +9986,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn(); });
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });
