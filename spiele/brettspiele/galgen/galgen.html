@@ -58,7 +58,7 @@ body[data-stil="buben"]{
 html,body{height:100%}
 body{
   margin:0;padding:10px;background:var(--glanz),var(--bg);
-  color:var(--ink);font-family:var(--tg-schrift);display:flex;justify-content:center;
+  color:var(--ink);font-family:var(--tg-schrift);display:flex;flex-direction:column;align-items:center;
   overflow-y:auto;
 }
 .app{width:min(1120px,100%);display:flex;flex-direction:column;gap:10px;min-height:100%}
@@ -104,6 +104,38 @@ button.aktion.haupt{background:var(--gold);color:#0a211b;border-color:#d9bc7c;fo
 .log .nein{color:var(--rot)}
 .ende{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .versteckt{display:none!important}
+[hidden]{display:none!important}
+
+/* ---- Startbildschirm ---- */
+.start{width:100%;max-width:720px;margin:0 auto;padding:22px;text-align:center;
+  background:var(--karte);border:1px solid var(--line);border-radius:14px;color:var(--ink)}
+.start-dach{margin:0;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.start h1{margin:.15em 0 0;font-size:clamp(26px,7vw,40px);font-weight:normal;
+  letter-spacing:.1em;line-height:1.1;color:var(--gold)}
+.start-bild{width:min(140px,38vw);height:auto;margin:10px auto 12px;display:block}
+.start-text{margin:0 auto 14px;max-width:42ch;font-size:13.5px;line-height:1.55;color:var(--muted)}
+.start-regeln{margin:0 auto 16px;padding:0;list-style:none;display:grid;gap:7px;
+  max-width:44ch;text-align:left;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.start-regeln li{position:relative;padding-left:22px}
+.start-regeln li::before{content:"▸";position:absolute;left:4px;top:0;font-size:11px;color:var(--gold)}
+.start-wahl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:0 0 14px}
+.start-wahl label{color:var(--muted);font-size:13px}
+.start-knopf{padding:14px 30px;border:1px solid var(--line);border-radius:12px;
+  background:var(--gold);color:#0a211b;font-family:inherit;font-size:16px;font-weight:bold;
+  letter-spacing:.06em;cursor:pointer}
+.start-knopf:active{transform:scale(.97)}
+.start-fehler{min-height:20px;margin:8px 0 0;font-size:12.5px;color:var(--rot)}
+body[data-stil="maedchen"] .start-knopf{color:#fff6fa}
+body.pausiert .zeichnung,body.pausiert .tastatur{opacity:.4}
+@media (max-width:430px),(max-height:640px){
+  .start{padding:14px 12px;border-radius:12px}
+  .start-bild{width:84px;margin:4px auto 6px}
+  .start h1{font-size:26px}
+  .start-text{font-size:12.5px;margin-bottom:8px}
+  .start-regeln{gap:4px;margin-bottom:10px;font-size:11.5px}
+  .start-knopf{padding:11px 24px;font-size:15px}
+  .start-fehler{min-height:14px;margin-top:6px}
+}
 
 /* ---- Red Reactor: Titel in Silber, Rot bleibt der LED-Akzent ------------- */
 body[data-stil="buben"] .titel,
@@ -167,19 +199,38 @@ html[data-stil="maedchen"] #btnStart{color:#fff6fa}
 <script src="../../stil.js"></script>
 </head>
 <body data-stil="klassisch">
-<main class="app">
+
+<section class="start" id="startbildschirm">
+  <p class="start-dach">Wortspiel · Buchstaben raten</p>
+  <h1>GALGENMÄNNCHEN</h1>
+  <svg class="start-bild" viewBox="0 0 120 96" aria-hidden="true">
+    <g fill="none" stroke="var(--gold)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 84h56"/><path d="M44 84V18"/><path d="M44 18h40"/><path d="M84 18v10"/>
+      <circle cx="84" cy="34" r="3.4"/>
+    </g>
+  </svg>
+  <p class="start-text">Errate das Wort Buchstabe für Buchstabe. Jeder Fehlgriff bringt die Figur ein Stück weiter – sind die Leben aufgebraucht, ist die Runde verloren.</p>
+  <ul class="start-regeln">
+    <li>Tippe die Buchstaben auf der Tastatur an – Treffer erscheinen im Wort.</li>
+    <li>Jeder Trefferbuchstabe gibt einen Punkt; die Kategorie hilft beim Raten.</li>
+    <li>Ist das Wort gelöst, geht es mit der nächsten Runde weiter.</li>
+  </ul>
+  <div class="start-wahl">
+    <label for="variante">Variante</label>
+    <select id="variante">
+      <option value="klassisch">Klassisch (8 Fehler)</option>
+      <option value="streng">Streng (6 Fehler)</option>
+      <option value="ohnehilfe">Ohne Hinweis</option>
+      <option value="leicht">Leicht (kurze Wörter)</option>
+    </select>
+  </div>
+  <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
+  <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
+</section>
+
+<main class="app" id="spielFeld" hidden>
   <header class="kopf">
     <small id="lage">Bereit</small>
-    <div class="leiste" id="startLeiste">
-      <label for="variante">Variante</label>
-      <select id="variante">
-        <option value="klassisch">Klassisch (8 Fehler)</option>
-        <option value="streng">Streng (6 Fehler)</option>
-        <option value="ohnehilfe">Ohne Hinweis</option>
-        <option value="leicht">Leicht (kurze Wörter)</option>
-      </select>
-      <button class="aktion haupt" id="btnStart">Spiel starten</button>
-    </div>
     <div class="leiste versteckt" id="onlineLeiste">
       <button class="aktion haupt" id="btnErstellen">Runde eröffnen</button>
       <select id="varianteLokal" class="versteckt" aria-label="Variante im lokalen Raum">
@@ -335,6 +386,8 @@ const elWort = $("wort"), elTastatur = $("tastatur"), elSpieler = $("spieler"),
 
 /* ---------------------------- lokal ------------------------------- */
 let lokal = null;
+let amStart = !GEMEINSAM;   // Startbildschirm sichtbar (nur im lokalen Betrieb)
+let pausiert = false;       // über die Schnittstelle angehalten
 
 function localNeueRunde(variante) {
   const v = VARIANTEN[variante] || VARIANTEN.klassisch;
@@ -347,32 +400,50 @@ function localNeueRunde(variante) {
   };
 }
 function localRaten(b) {
-  if (!lokal || lokal.geloest || lokal.verloren) return;
-  if (lokal.buchstaben.includes(b)) return;
-  lokal.buchstaben.push(b);
   let n = 0;
+  lokal.buchstaben.push(b);
   for (let i = 0; i < lokal.wort.length; i++) {
     if (lokal.wort[i] === b) { lokal.anzeige[i] = b; n++; }
   }
   if (n > 0) {
-    lokal.punkte += n; lokal.treffer++;
+    lokal.punkte += n;
+    lokal.treffer++;
     lokal.letzte.push("✔ " + b.toUpperCase() + " – " + n + " Buchstabe(n)");
     if (lokal.anzeige.every((x) => x !== "")) lokal.geloest = true;
-  if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
   } else {
     lokal.fehler++;
     lokal.letzte.push("✖ " + b.toUpperCase() + " – daneben");
     if (lokal.fehler >= lokal.maxFehler) lokal.verloren = true;
-  if (window.TGErgebnis) TGErgebnis.verloren(); // zentrale Connector-Texte
   }
   if (lokal.letzte.length > 8) lokal.letzte = lokal.letzte.slice(-8);
   zeichne();
+  if (lokal.geloest) {
+    if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
+    emit("ende", endeDaten());
+  } else if (lokal.verloren) {
+    if (window.TGErgebnis) TGErgebnis.verloren(); // zentrale Connector-Texte
+    emit("ende", endeDaten());
+  }
+  return { anzahl: n };
+}
+
+function endeDaten() {
+  return {
+    grund: lokal.geloest ? "gewonnen" : "verloren",
+    wort: lokal.wort,
+    runde: lokal.runde,
+    variante: lokal.variante,
+    punkte: lokal.punkte,
+    treffer: lokal.treffer,
+    fehler: lokal.fehler,
+    tick: lokal.buchstaben.length
+  };
 }
 
 function zeichneLokal() {
   const w = lokal;
   elRunde.textContent = "Runde " + w.runde;
-  elLage.textContent = w.geloest ? "Gelöst!" : w.verloren ? "Verloren" : "Läuft";
+  elLage.textContent = pausiert ? "Pausiert" : w.geloest ? "Gelöst!" : w.verloren ? "Verloren" : "Läuft";
   elHerzen.textContent = "♥".repeat(Math.max(0, w.maxFehler - w.fehler)) +
     "♡".repeat(Math.min(w.maxFehler, w.fehler));
   elHinweis.textContent = w.hinweis ? "Kategorie: " + w.kategorie : "Ohne Hinweis";
@@ -392,7 +463,8 @@ function zeichneLokal() {
     d.textContent = z;
     elLog.appendChild(d);
   });
-  elNotiz.textContent = w.geloest ? "Geschafft – " + w.punkte + " Punkte." : "";
+  elNotiz.textContent = pausiert ? "PAUSE – die Partie ist angehalten."
+    : w.geloest ? "Geschafft – " + w.punkte + " Punkte." : "";
   elEnde.classList.toggle("versteckt", !(w.geloest || w.verloren));
   $("btnNochmal").textContent = "Nächste Runde";
   zeichneWort(w.anzeige);
@@ -471,7 +543,7 @@ function lanZug(aktion, koerper) {
   });
 }
 
-async function api(aktion, koerper) {
+async function apiNetz(aktion, koerper) {
   if (LOKAL) {
     if (!aktion) return JSON.parse(window.TGLokal.hole() || "{\"game\":null}");
     return lanZug(aktion, koerper);
@@ -492,7 +564,7 @@ async function hole() {
   if (!GEMEINSAM || onlineBusy) return;
   onlineBusy = true;
   try {
-    const d = await api(null);
+    const d = await apiNetz(null);
     onlineGame = d.game || null;
     zeichneOnline();
   } catch (e) {
@@ -506,7 +578,7 @@ async function schicke(aktion, koerper) {
   if (onlineBusy) return false;
   onlineBusy = true;
   try {
-    const d = await api(aktion, koerper);
+    const d = await apiNetz(aktion, koerper);
     onlineGame = d.game || null;
     zeichneOnline();
     return true;
@@ -520,7 +592,6 @@ async function schicke(aktion, koerper) {
 
 function zeichneOnline() {
   const g = onlineGame;
-  $("startLeiste").classList.add("versteckt");
   $("onlineLeiste").classList.remove("versteckt");
   if (!g) {
     elLage.textContent = "Keine Runde";
@@ -595,21 +666,17 @@ elTastatur.addEventListener("click", (e) => {
   const t = e.target.closest(".taste");
   if (!t || t.disabled) return;
   const b = t.dataset.b;
-  if (GEMEINSAM) { schicke("raten", { buchstabe: b }); }
-  else { localRaten(b); }
+  if (GEMEINSAM) schicke("raten", { buchstabe: b });
+  else api.aktion("raten", { buchstabe: b });
 });
 
-$("btnStart").addEventListener("click", () => {
-  localNeueRunde($("variante").value);
-  zeichne();
-});
 $("btnNochmal").addEventListener("click", () => {
   if (GEMEINSAM) schicke("naechste");
-  else { const v = lokal.variante; localNeueRunde(v); lokal.runde++; zeichne(); }
+  else api.aktion("weiter");
 });
 $("btnNeu").addEventListener("click", () => {
   if (GEMEINSAM) schicke("reset");
-  else { const v = $("variante").value; localNeueRunde(v); zeichne(); }
+  else api.aktion("neu");
 });
 $("btnErstellen").addEventListener("click", () => schicke("create", { variante: LOKAL ? $("varianteLokal").value : $("variante").value }));
 $("btnBeitreten").addEventListener("click", () => schicke("join"));
@@ -617,21 +684,20 @@ $("btnBereit").addEventListener("click", () => schicke("ready"));
 $("btnLos").addEventListener("click", () => schicke("start"));
 
 function zeichne() {
-  if (GEMEINSAM) zeichneOnline();
-  else if (lokal) zeichneLokal();
-  else {
-    /* Vor dem ersten Start: leeres Gerüst mit Hinweis. */
-    elWort.innerHTML = "";
-    zeichneTastatur([], [], true);
-    elHerzen.textContent = "";
-    elHinweis.textContent = "Wähle eine Variante und starte.";
-    elNotiz.textContent = "";
-    elSpieler.innerHTML = "";
-    elLog.innerHTML = "";
-    elEnde.classList.add("versteckt");
-    elLage.textContent = GEMEINSAM ? "Verbinde …" : "Bereit";
-    zeichneGalgen(0, 1);
-  }
+  if (GEMEINSAM) { zeichneOnline(); return; }
+  if (amStart) return;
+  if (lokal) { zeichneLokal(); return; }
+  /* Vor dem ersten Start: leeres Gerüst mit Hinweis. */
+  elWort.innerHTML = "";
+  zeichneTastatur([], [], true);
+  elHerzen.textContent = "";
+  elHinweis.textContent = "Wähle eine Variante und starte.";
+  elNotiz.textContent = "";
+  elSpieler.innerHTML = "";
+  elLog.innerHTML = "";
+  elEnde.classList.add("versteckt");
+  elLage.textContent = "Bereit";
+  zeichneGalgen(0, 1);
 }
 
 /* ---------------------------- Ansicht ----------------------------- */
@@ -639,11 +705,290 @@ function stilSetzen(name, merken) {
   if (!["klassisch", "maedchen", "buben"].includes(name)) name = "klassisch";
   document.body.dataset.stil = name;
 }
+/* --------------------- Startbildschirm und 2.0-API ------------------ */
+const STIL_NAMEN = ["klassisch", "maedchen", "buben"];
+const VARIANTEN_TITEL = {
+  klassisch: "Klassisch (8 Fehler)",
+  streng: "Streng (6 Fehler)",
+  ohnehilfe: "Ohne Hinweis",
+  leicht: "Leicht (kurze Wörter)"
+};
+
+function aktStil() {
+  const wert = document.body.dataset.stil;
+  return STIL_NAMEN.indexOf(wert) >= 0 ? wert : "klassisch";
+}
+
+function setzeStil(stil) {
+  if (typeof TGStil !== "undefined" && TGStil && typeof TGStil.setze === "function") TGStil.setze(stil);
+  else stilSetzen(stil);
+}
+
+function emit(name, detail) {
+  try {
+    window.dispatchEvent(new CustomEvent("galgenmaennchen:" + name, { detail: detail || {} }));
+  } catch (e) {}
+}
+
+function abweisung(fehler, zusatz) {
+  return Object.assign({ ok: false, fehler: fehler }, zusatz || {});
+}
+
+function beendet() {
+  return !!(lokal && (lokal.geloest || lokal.verloren));
+}
+
+function startbildschirmZeigen() {
+  amStart = true;
+  pausiert = false;
+  lokal = null;
+  document.body.classList.remove("pausiert");
+  document.getElementById("startFehler").textContent = "";
+  document.getElementById("startbildschirm").hidden = false;
+  document.getElementById("spielFeld").hidden = true;
+  return { ok: true };
+}
+
+function rundeStarten(variante, naechsteRunde) {
+  const v = VARIANTEN[variante] ? variante : ($("variante").value || "klassisch");
+  const runde = naechsteRunde && lokal ? lokal.runde + 1 : 1;
+  localNeueRunde(v);
+  lokal.runde = runde;
+  amStart = false;
+  pausiert = false;
+  document.body.classList.remove("pausiert");
+  $("startFehler").textContent = "";
+  document.getElementById("startbildschirm").hidden = true;
+  document.getElementById("spielFeld").hidden = false;
+  zeichne();
+}
+
+function ausStart(konfiguration) {
+  const r = api.start(konfiguration === undefined ? {} : konfiguration);
+  const feld = $("startFehler");
+  if (r.ok) feld.textContent = "";
+  else if (r.fehler === "unbekannter-stil") feld.textContent = "Diesen Stil gibt es nicht.";
+  else if (r.fehler === "unbekannte-variante") feld.textContent = "Diese Variante gibt es nicht.";
+  else feld.textContent = "Start nicht möglich (" + r.fehler + ").";
+  return r;
+}
+
+const bereitVersprechen = Promise.resolve({ ok: true, version: "2.0.0", name: "Galgenmännchen" });
+
+const api = Object.freeze({
+
+  name: "Galgenmännchen",
+  version: "2.0.0",
+  bereit: true,
+
+  whenReady: function () {
+    return bereitVersprechen;
+  },
+
+  start: function (konfiguration) {
+
+    if (GEMEINSAM) return abweisung("online-nicht-unterstuetzt");
+
+    const k = (konfiguration === undefined || konfiguration === null) ? {} : konfiguration;
+
+    if (typeof k !== "object" || Array.isArray(k)) return abweisung("konfiguration-muss-objekt-sein");
+
+    for (const feld in k) {
+      if (feld !== "stil" && feld !== "variante") return abweisung("unbekanntes-feld", { feld: feld });
+    }
+
+    let stil = null, variante = null;
+
+    if ("stil" in k) {
+      if (typeof k.stil !== "string") return abweisung("stil-muss-text-sein");
+      if (STIL_NAMEN.indexOf(k.stil) < 0) return abweisung("unbekannter-stil");
+      stil = k.stil;
+      setzeStil(stil);
+    }
+
+    if ("variante" in k) {
+      if (typeof k.variante !== "string") return abweisung("variante-muss-text-sein");
+      if (!VARIANTEN[k.variante]) return abweisung("unbekannte-variante");
+      variante = k.variante;
+    }
+
+    if (!variante && stil && Object.keys(k).length === 1 && amStart) {
+      startbildschirmZeigen();
+      return { ok: true, stil: stil, nurAnsicht: true };
+    }
+
+    if (!amStart) return abweisung("spiel-laeuft");
+
+    const v = variante || $("variante").value || "klassisch";
+    if (VARIANTEN[v]) $("variante").value = v;
+    rundeStarten(v, false);
+
+    return {
+      ok: true,
+      variante: lokal.variante,
+      maxFehler: lokal.maxFehler,
+      hinweis: lokal.hinweis,
+      wortLaenge: lokal.wort.length,
+      runde: lokal.runde,
+      stil: stil || aktStil()
+    };
+  },
+
+  einstellungen: function () {
+    return {
+      betrieb: GEMEINSAM ? "online" : "lokal",
+      variante: lokal ? lokal.variante : ($("variante").value || "klassisch"),
+      varianten: Object.keys(VARIANTEN).map(function (n) {
+        return {
+          name: n,
+          titel: VARIANTEN_TITEL[n],
+          maxFehler: VARIANTEN[n].fehler,
+          hinweis: VARIANTEN[n].hinweis
+        };
+      }),
+      alphabet: ALPHABET.slice(),
+      punktregel: "ein Punkt je Trefferbuchstabe",
+      wortLaengen: { min: 4, max: 13 },
+      stil: aktStil(),
+      stile: STIL_NAMEN.slice()
+    };
+  },
+
+  zustand: function () {
+
+    if (GEMEINSAM) {
+      const g = onlineGame;
+      return {
+        betrieb: "online",
+        laeuft: !!g && g.status === "spiel",
+        pausiert: false,
+        startbildschirm: false,
+        beendet: !!g && g.status === "ende",
+        runde: g ? g.runde : 0,
+        tick: g && g.buchstaben ? g.buchstaben.length : 0,
+        fehler: g ? g.fehler : 0,
+        maxFehler: g ? g.maxFehler : 0,
+        buchstaben: g && g.buchstaben ? g.buchstaben.slice() : [],
+        anzeige: g && g.anzeige ? g.anzeige.slice() : [],
+        spieler: g && g.spieler ? g.spieler.map(function (s) {
+          return { id: s.id, name: s.name, punkte: s.punkte };
+        }) : []
+      };
+    }
+
+    return {
+      betrieb: "lokal",
+      laeuft: !amStart && !beendet() && !pausiert,
+      pausiert: pausiert,
+      startbildschirm: amStart,
+      beendet: beendet(),
+      runde: lokal ? lokal.runde : 0,
+      variante: lokal ? lokal.variante : ($("variante").value || "klassisch"),
+      wort: lokal ? lokal.wort : "",
+      kategorie: lokal ? lokal.kategorie : "",
+      anzeige: lokal ? lokal.anzeige.slice() : [],
+      buchstaben: lokal ? lokal.buchstaben.slice() : [],
+      fehler: lokal ? lokal.fehler : 0,
+      maxFehler: lokal ? lokal.maxFehler : 0,
+      punkte: lokal ? lokal.punkte : 0,
+      treffer: lokal ? lokal.treffer : 0,
+      tick: lokal ? lokal.buchstaben.length : 0,
+      stil: aktStil()
+    };
+  },
+
+  startbildschirm: function () {
+    if (GEMEINSAM) return { ok: true, ignoriert: true };
+    if (!amStart) return abweisung("spiel-laeuft");
+    return startbildschirmZeigen();
+  },
+
+  stop: function () {
+    if (GEMEINSAM) return { ok: true, ignoriert: true };
+    startbildschirmZeigen();
+    return { ok: true };
+  },
+
+  pause: function () {
+    if (GEMEINSAM) return abweisung("online-nicht-unterstuetzt");
+    if (amStart) return abweisung("spiel-laeuft-nicht");
+    if (beendet() || pausiert) return abweisung("aktion-nicht-erlaubt");
+    pausiert = true;
+    document.body.classList.add("pausiert");
+    zeichne();
+    emit("pausiert", { runde: lokal.runde, tick: lokal.buchstaben.length, punkte: lokal.punkte });
+    return { ok: true, pausiert: true };
+  },
+
+  resume: function () {
+    if (GEMEINSAM) return abweisung("online-nicht-unterstuetzt");
+    if (amStart) return abweisung("spiel-laeuft-nicht");
+    if (!pausiert) return abweisung("nicht-pausiert");
+    pausiert = false;
+    document.body.classList.remove("pausiert");
+    zeichne();
+    emit("weiter", { runde: lokal.runde, tick: lokal.buchstaben.length, punkte: lokal.punkte });
+    return { ok: true, pausiert: false };
+  },
+
+  aktion: function (name, daten) {
+
+    if (GEMEINSAM) return abweisung("online-nicht-unterstuetzt");
+    if (typeof name !== "string" || !name) return abweisung("unbekannte-aktion");
+    if (daten !== undefined && (typeof daten !== "object" || daten === null || Array.isArray(daten))) {
+      return abweisung("daten-muessen-objekt-sein");
+    }
+
+    if (name === "raten") {
+      if (amStart) return abweisung("spiel-laeuft-nicht");
+      if (pausiert || beendet()) return abweisung("aktion-nicht-erlaubt");
+      if (!daten || typeof daten.buchstabe !== "string") return abweisung("buchstabe-muss-text-sein");
+      const b = daten.buchstabe.trim().toLowerCase();
+      if (b.length !== 1 || ALPHABET.indexOf(b) < 0) return abweisung("buchstabe-nicht-erlaubt");
+      if (lokal.buchstaben.indexOf(b) >= 0) return abweisung("buchstabe-schon-geraten", { buchstabe: b });
+      const r = localRaten(b);
+      return {
+        ok: true,
+        buchstabe: b,
+        treffer: r.anzahl > 0,
+        anzahl: r.anzahl,
+        fehler: lokal.fehler,
+        punkte: lokal.punkte,
+        tick: lokal.buchstaben.length,
+        beendet: beendet()
+      };
+    }
+
+    if (name === "neu") {
+      if (amStart) return abweisung("spiel-laeuft-nicht");
+      if (pausiert) return abweisung("aktion-nicht-erlaubt");
+      rundeStarten(lokal.variante, false);
+      return { ok: true, neu: true, runde: lokal.runde, tick: 0 };
+    }
+
+    if (name === "weiter") {
+      if (amStart) return abweisung("spiel-laeuft-nicht");
+      if (!beendet()) return abweisung("aktion-nicht-erlaubt");
+      rundeStarten(lokal.variante, true);
+      return { ok: true, weiter: true, runde: lokal.runde, tick: 0 };
+    }
+
+    return abweisung("unbekannte-aktion");
+  }
+});
+
+window.Galgenmaennchen = api;
+
+document.getElementById("btnStart").addEventListener("click", function () { ausStart({}); });
+
 let startStil = TGStil.lokal();
 stilSetzen(startStil);
 TGStil.beiWechsel(() => stilSetzen(TGStil.lokal()));
 
 if (GEMEINSAM) {
+  amStart = false;
+  document.getElementById("startbildschirm").hidden = true;
+  document.getElementById("spielFeld").hidden = false;
   if (ONLINE) {
     // Lebenszeichen: Der Raum beendet eine Partie nach 90 s ohne Meldung. Die
     // Connector-Seite allein reicht am Handy nicht – dort liegt sie im
@@ -658,6 +1003,8 @@ if (GEMEINSAM) {
 } else {
   zeichne();
 }
+
+emit("bereit", { version: "2.0.0" });
 })();
 </script>
 <!-- Ergebnis-Sprüche aus den zentralen Connector-Listen -->
