@@ -51,6 +51,64 @@ main{max-width:760px;margin:auto}
 .titelleiste .titel{color:var(--titel);font-size:14px;letter-spacing:.06em}
 .titelleiste .kreuz{color:var(--gold);border:1px solid var(--knopf-rand);border-radius:4px;
  width:22px;height:20px;line-height:17px;text-align:center;font-size:12px;background:var(--taste)}
+.titelleiste .titel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vollbild-knopf{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;font-family:inherit;font-size:12px;
+ padding:6px 9px;border:1px solid var(--knopf-rand);border-radius:6px;background:var(--taste);
+ color:var(--gold);cursor:pointer}
+.vollbild-knopf:hover{background:var(--taste-hover)}
+.vollbild-knopf .vb-symbol{font-size:15px;line-height:1}
+
+/* Startbildschirm: eigene Auswahlfläche, nicht das Spielfeld mit Knopf. */
+.startbildschirm{padding:16px 18px 18px;
+ background:radial-gradient(520px 230px at 12% 0%,color-mix(in srgb,var(--gold) 16%,transparent),transparent 72%)}
+.startkopf{max-width:700px;margin:0 auto 13px;text-align:center}
+.startmarke{display:block;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.startkopf h1{margin:0;font-size:34px;line-height:1.02;letter-spacing:.12em;color:var(--titel);font-weight:normal}
+.startunter{margin:5px 0 0;font-size:13px;color:var(--gold);letter-spacing:.06em}
+.startraster{max-width:700px;margin:0 auto;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:18px;align-items:start}
+.startvorschau{min-width:0}
+#startVorschau{display:block;width:100%;height:auto;border:1px solid var(--knopf-rand);border-radius:8px;
+ background:var(--buehne);touch-action:none;box-shadow:0 14px 30px #00000055}
+.startvorschaufuss{display:flex;justify-content:space-between;gap:8px;padding:7px 2px 0;font-size:11px;color:var(--muted)}
+.startvorschaufuss b{color:var(--gold);font-weight:normal}
+.startoptionen{min-width:0}
+.starttext{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--ink)}
+.startblock{margin:0 0 10px}
+.startlabel{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.startstil{display:flex;flex-wrap:wrap;gap:6px}
+.startstil button{font-family:inherit;font-size:12px;padding:6px 10px;border-radius:999px;
+ border:1px solid var(--knopf-rand);background:var(--taste);color:var(--gold);cursor:pointer}
+.startstil button:hover{background:var(--taste-hover)}
+.startstil button.aktiv{background:var(--gold);color:var(--knopf-text);border-color:var(--gold);font-weight:bold}
+.startinfo{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);
+ padding:6px 0 0;border-top:1px solid var(--trenner)}
+.startinfo b{color:var(--gold);font-weight:normal;text-align:right}
+.startlos{display:block;width:100%;margin-top:10px;padding:12px 16px;border:1px solid var(--meldung-rand);
+ border-radius:8px;background:var(--gold);color:var(--knopf-text);font-family:inherit;font-size:15px;
+ font-weight:bold;letter-spacing:.12em;cursor:pointer}
+.startlos:hover{filter:brightness(1.08)}
+.startzweit{display:block;width:100%;margin-top:7px;padding:9px 14px;border:1px solid var(--still-rand);
+ border-radius:8px;background:var(--panel);color:var(--gold);font-family:inherit;font-size:13px;cursor:pointer}
+.startzweit:hover{background:var(--taste-hover)}
+.starthinweis{margin:8px 0 0;font-size:11px;line-height:1.4;color:var(--muted);text-align:center}
+@media(max-width:760px){
+ .startbildschirm{padding:12px 13px 15px}
+ .startraster{grid-template-columns:1fr;gap:10px}
+ .startkopf{margin-bottom:8px}
+ .startkopf h1{font-size:28px}
+ .startvorschau{display:none}
+ .starttext{font-size:12.5px;margin-bottom:8px}
+}
+@media(max-height:560px) and (min-width:761px){
+ .startbildschirm{padding:10px 14px 12px}
+ .startvorschau{display:none}
+ .startraster{grid-template-columns:1fr}
+ .startkopf{margin-bottom:6px}.startkopf h1{font-size:27px}
+ .startraster{gap:12px}.starttext{font-size:12px;margin-bottom:7px}
+ .startblock{margin-bottom:6px}.starthinweis{display:none}
+}
+.pauseKarte{z-index:25}
+.meldung button.still{background:var(--panel);color:var(--gold);border-color:var(--still-rand)}
 
 .menueleiste{display:flex;gap:6px;flex-wrap:wrap;padding:7px 8px;background:var(--taste);
  border-bottom:1px solid var(--leisten-rand)}
@@ -65,7 +123,7 @@ main{max-width:760px;margin:auto}
 .buehne{position:relative;padding:8px;display:flex;justify-content:center;background:var(--buehne)}
 /* Spielfeld: Seitenverhaeltnis 21:23 bleibt, die Hoehe passt sich dem
    Fenster an, damit am PC nicht gescrollt werden muss. */
-canvas{display:block;margin:0 auto;height:auto;aspect-ratio:21/23;
+#feld{display:block;margin:0 auto;height:auto;aspect-ratio:21/23;
  width:min(100%,calc((100vh - 200px) * 21 / 23));border-radius:8px;touch-action:none;
  box-shadow:inset 0 0 40px #00000088}
 
@@ -135,13 +193,53 @@ html[data-stil="buben"] #regeln b,body[data-stil="buben"] #regeln b,html[data-st
 <script src="../token.js"></script>
 <script src="../brettspiele/wuerfel-common.js"></script>
 <script src="../stil.js"></script>
+<script src="../spiel-start.js"></script>
 </head>
 <body data-stil="klassisch">
 <main class="fenster">
 
+ <div class="titelleiste">
+  <span class="titel">Snake</span>
+  <button type="button" class="vollbild-knopf" id="btnVollbild" aria-pressed="false" title="Vollbild einschalten">
+   <span class="vb-symbol" aria-hidden="true">⛶</span><span class="vb-text">Vollbild</span>
+  </button>
+ </div>
+
+ <section class="startbildschirm" id="startbildschirm">
+  <div class="startkopf">
+   <span class="startmarke">TrashyGecko</span>
+   <h1>SNAKE</h1>
+   <p class="startunter">Fressen, wachsen, nicht anstoßen.</p>
+  </div>
+  <div class="startraster">
+   <div class="startvorschau">
+    <canvas id="startVorschau" width="210" height="230" aria-label="Vorschau des Snake-Feldes"></canvas>
+    <div class="startvorschaufuss"><span>Feld 21 × 23</span><b>Einzelspieler</b></div>
+   </div>
+   <div class="startoptionen">
+    <p class="starttext">Führe die Schlange zu den Äpfeln. Jeder Apfel gibt Punkte, macht sie länger und etwas schneller. Wer den Rand oder die eigene Spur berührt, verliert.</p>
+    <div class="startblock" id="startStilBlock">
+     <span class="startlabel">Ansicht</span>
+     <div class="startstil" id="startStil" role="group" aria-label="Grafikstil">
+      <button type="button" data-start-stil="normal" class="aktiv" aria-pressed="true">Klassisch</button>
+      <button type="button" data-start-stil="maedchen" aria-pressed="false">Mädchen</button>
+      <button type="button" data-start-stil="buben" aria-pressed="false">Buben</button>
+     </div>
+    </div>
+    <div class="startinfo"><span>Rekord</span><b id="startRekord">0</b></div>
+    <div class="startinfo"><span>Steuerung</span><b>Wischen oder Pfeiltasten</b></div>
+    <button type="button" class="startlos" id="startLos">SPIEL STARTEN</button>
+    <button type="button" class="startzweit" id="startDuell" hidden>Duell im Raum</button>
+    <p class="starthinweis">Im Spiel: Wischen, Pfeiltasten oder W A S D. P pausiert. Jeder Apfel zählt 10 Punkte.</p>
+   </div>
+  </div>
+ </section>
+
+ <div id="spielbereich" hidden>
  <div class="menueleiste" id="menueleiste">
   <button id="btnNeu">Neues Spiel</button>
   <button id="btnPause">Pause</button>
+  <button id="btnStartseite">Startseite</button>
  </div>
 
  <div class="statuszeile">
@@ -150,7 +248,6 @@ html[data-stil="buben"] #regeln b,body[data-stil="buben"] #regeln b,html[data-st
   <span>Tempo <b id="tempo">1</b></span>
   <span>Rekord <b id="rekord">0</b></span>
  </div>
-
 
  <div class="buehne">
   <canvas id="feld" width="420" height="460"></canvas>
@@ -162,10 +259,19 @@ html[data-stil="buben"] #regeln b,body[data-stil="buben"] #regeln b,html[data-st
     <div class="meldung-knoepfe" id="meldungKnoepfe" hidden></div>
    </div>
   </div>
+  <div class="meldung pauseKarte" id="pauseKarte" hidden>
+   <div class="kasten">
+    <h2>PAUSE</h2>
+    <p>Die Schlange steht. Weiter, Neustart oder zurück zur Auswahl.</p>
+    <button id="pauseWeiter">Weiter</button>
+    <button class="still" id="pauseStart" type="button">Startseite</button>
+   </div>
+  </div>
  </div>
 
  <div class="fuss">
   <span id="hinweis">Wischen lenkt die Schlange. Jeder Apfel macht sie länger und schneller.</span>
+ </div>
  </div>
 
  <details id="regeln">
@@ -176,7 +282,8 @@ html[data-stil="buben"] #regeln b,body[data-stil="buben"] #regeln b,html[data-st
    <li><b>Steuern:</b> Mit dem Finger über das Feld wischen – nach oben, unten, links oder rechts. Am PC gehen auch die Pfeiltasten und W A S D.</li>
    <li><b>Vorsicht:</b> Die Schlange darf weder den Rand noch sich selbst berühren. Umkehren geht nicht, Richtungswechsel werden gesammelt und nacheinander ausgeführt.</li>
    <li><b>Rekord:</b> Die höchste Punktzahl merkt sich der Browser.</li>
-   <li><b>Zu zweit:</b> Der Einzelspieler ist der Standard. Ein Duell gegen einen zweiten Spieler gibt es zusätzlich über den Connector – auf dieser Seite über „Duell im Raum“, wenn Raum und Kennung in der Adresse stehen.</li>
+   <li><b>Ansicht:</b> Klassisch, Mädchen und Buben ändern nur die Grafik. Eine Stilvorgabe aus dem Connector hat Vorrang vor der lokalen Auswahl.</li>
+   <li><b>Zu zweit:</b> Der Einzelspieler ist der Standard. Ein Duell gegen einen zweiten Spieler oder den Server-Bot gibt es zusätzlich über den Connector – auf dieser Seite über „Duell im Raum“, wenn Raum und Kennung in der Adresse stehen.</li>
   </ol>
   <p class="klein mitte"><a href="../spiele.html">Zurück zur Spieleübersicht</a></p>
  </details>
@@ -199,7 +306,7 @@ const ROOM=(params.get("room")||"").toUpperCase();
 const ID=params.get("id")||"";
 const NAME=params.get("name")||"Spieler";
 const ART=params.get("art")||"";
-const ONLINE=!!(ROOM&&ID&&ART==="duell");
+const ONLINE=!!(ROOM&&ID&&(ART==="duell"||params.get("modus")==="online"));
 
 const SPALTEN=21, ZEILEN=23;
 const ZELLE=20;
@@ -399,7 +506,12 @@ const START_TEMPO=240;
 const MIN_TEMPO=100;
 const TEMPO_JE_APFEL=5;  // wird es schneller
 
-let zustand="start";     // start, laeuft, pause, ende
+const API_VERSION="2.0.0";
+let apiBereit=false;
+let zustand="wahl";     // wahl, start, laeuft, pause, ende, runde
+let startbildschirmOffen=true;
+let stilVonAussen=false;
+let endeGemeldet=false;
 let schlange=[];
 let richtung={x:1,y:0};
 let warteschlange=[];
@@ -422,9 +534,10 @@ function zahlenZeigen(){
  $("punkte").textContent=punkte;
  $("laenge").textContent=schlange.length;
  $("tempo").textContent=Math.floor(gefressen/5)+1;
+ $("rekord").textContent=Math.max(punkte,rekordLaden());
 }
 
-function neuesSpiel(){
+function spielZuruecksetzen(){
  punkte=0;
  gefressen=0;
  takt=0;
@@ -435,12 +548,47 @@ function neuesSpiel(){
  apfelSetzen();
  zahlenZeigen();
  $("rekord").textContent=rekordLaden();
-   zustand="start";
-  $("btnPause").textContent="Pause";
-  zeigeMeldung("SNAKE · EINZELSPIELER","Allein gegen die eigene Bestleistung: wische über das Feld oder nimm die Pfeiltasten.","Starten");
- $("meldungKnopf").onclick=starten;
+ zustand="start";
+ endeGemeldet=false;
+ $("btnPause").textContent="Pause";
+ $("pauseKarte").hidden=true;
+ $("meldung").hidden=true;
+ $("meldungKnoepfe").hidden=true;
+ $("meldungKnoepfe").innerHTML="";
+ $("meldungKnopf").hidden=false;
  zeichne();
 }
+
+function startAnzeigen(){
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ startbildschirmOffen=true;
+ spielZuruecksetzen();
+ zustand="wahl";
+ $("startbildschirm").hidden=false;
+ $("spielbereich").hidden=true;
+ $("startRekord").textContent=Math.max(punkte,rekordLaden());
+ startStilMarkieren();
+ startVorschauZeichnen();
+ return {ok:true};
+}
+
+function neuePartie(){
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ spielZuruecksetzen();
+ startbildschirmOffen=false;
+ zustand="laeuft";
+ $("startbildschirm").hidden=true;
+ $("spielbereich").hidden=false;
+ $("meldung").hidden=true;
+ $("pauseKarte").hidden=true;
+ $("btnPause").textContent="Pause";
+ letzteZeit=performance.now();
+ schrittRest=0;
+ $("hinweis").textContent="Wischen lenkt die Schlange. Jeder Apfel macht sie länger und schneller.";
+ return {ok:true};
+}
+
+function starten(){ return neuePartie(); }
 
 function apfelSetzen(){
  const frei=[];
@@ -448,14 +596,6 @@ function apfelSetzen(){
   if(!schlange.some(s=>s.x===x&&s.y===y))frei.push({x,y});
  }
  apfel=frei[Math.floor(Math.random()*frei.length)]||{x:0,y:0};
-}
-
-function starten(){
- zustand="laeuft";
- $("meldung").hidden=true;
- letzteZeit=performance.now();
- schrittRest=0;
- $("hinweis").textContent="Wischen lenkt die Schlange. Jeder Apfel macht sie länger und schneller.";
 }
 
 function richtungSetzen(dx,dy){
@@ -497,9 +637,13 @@ function schritt(){
 }
 
 function verlieren(){
+ if(endeGemeldet)return;
+ endeGemeldet=true;
  zustand="ende";
+ try{ if(punkte>rekordLaden())localStorage.setItem("snake-rekord",String(punkte)); }catch(e){}
+ apiEreignis("ende",{grund:"verloren",punkte:punkte,level:1,levelAnzahl:1,tick:takt,laenge:schlange.length,rekord:Math.max(punkte,rekordLaden())});
  zeigeMeldung("GAME OVER","Punkte: "+punkte+" · Länge "+schlange.length,"Nochmal");
- $("meldungKnopf").onclick=neuesSpiel;
+ $("meldungKnopf").onclick=neuePartie;
 }
 
 // ---------------------------------------------------------------- Zeichnen
@@ -529,6 +673,221 @@ function zeigeMeldung(titel,text,knopf){
  $("meldungKnoepfe").innerHTML="";
  $("meldung").hidden=false;
 }
+
+/* ---------------------------------------------------------------- Schnittstelle 2.0 */
+
+/* Aktionen: start, richtung {x,y}, pause, weiter, neu, startseite, stil {stil},
+   modus {modus}. `start({stil})` allein stellt nur die Ansicht um; erst der
+   Aufruf ohne Konfiguration oder mit `modus:"solo"` beginnt eine Partie. */
+
+function apiEreignis(was,detail){
+ try{ window.dispatchEvent(new CustomEvent("snake:"+was,{detail:detail||{}})); }catch(e){}
+}
+
+function apiStilIntern(name){
+ return name==="normal"?"klassisch":name;
+}
+function apiStil(){ return stil==="klassisch"?"normal":stil; }
+function apiStilPruefen(name){
+ return name==="normal"||name==="klassisch"||name==="maedchen"||name==="buben";
+}
+function istObjekt(v){ return !!v&&typeof v==="object"&&!Array.isArray(v); }
+function istBedienziel(ziel){
+ return !!(ziel&&(ziel.tagName==="BUTTON"||ziel.tagName==="SELECT"||ziel.tagName==="INPUT"||
+  ziel.tagName==="TEXTAREA"||ziel.tagName==="A"||ziel.isContentEditable));
+}
+
+function pauseSpiel(){
+ if(ONLINE||startbildschirmOffen||zustand==="ende")return {ok:false,fehler:"spiel-laeuft-nicht"};
+ if(zustand==="pause")return {ok:true,pausiert:true};
+ if(zustand!=="laeuft")return {ok:false,fehler:"spiel-laeuft-nicht"};
+ zustand="pause";
+ $("btnPause").textContent="Weiter";
+ $("pauseKarte").hidden=false;
+ $("hinweis").textContent="Pause – tippe auf Weiter.";
+ apiEreignis("pausiert",{tick:takt});
+ return {ok:true,pausiert:true};
+}
+
+function weiterSpiel(){
+ if(ONLINE||startbildschirmOffen||zustand==="ende")return {ok:false,fehler:"spiel-laeuft-nicht"};
+ if(zustand==="laeuft")return {ok:true,pausiert:false};
+ if(zustand!=="pause")return {ok:false,fehler:"spiel-laeuft-nicht"};
+ zustand="laeuft";
+ $("btnPause").textContent="Pause";
+ $("pauseKarte").hidden=true;
+ letzteZeit=performance.now();
+ $("hinweis").textContent="Wischen lenkt die Schlange. Jeder Apfel macht sie länger und schneller.";
+ apiEreignis("weiter",{tick:takt});
+ return {ok:true,pausiert:false};
+}
+
+function pauseUmschalten(){
+ if(zustand==="pause")return weiterSpiel();
+ return pauseSpiel();
+}
+
+function apiStart(konfiguration){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ let k=konfiguration;
+ if(k===undefined||k===null)k={};
+ if(!istObjekt(k))return {ok:false,fehler:"konfiguration-muss-objekt-sein"};
+ const erlaubt=["stil","modus"];
+ for(const feld of Object.keys(k)){
+  if(erlaubt.indexOf(feld)<0)return {ok:false,fehler:"unbekanntes-feld",feld:feld};
+ }
+ let neuerStil=null;
+ if(Object.prototype.hasOwnProperty.call(k,"stil")){
+  if(typeof k.stil!=="string"||!apiStilPruefen(k.stil))return {ok:false,fehler:"unbekanntes-feld",feld:"stil"};
+  neuerStil=k.stil;
+ }
+ let neuerModus=null;
+ if(Object.prototype.hasOwnProperty.call(k,"modus")){
+  if(typeof k.modus!=="string"||k.modus!==((ONLINE)?"online":"solo"))
+   return {ok:false,fehler:"unbekanntes-feld",feld:"modus"};
+  neuerModus=k.modus;
+ }
+ // Die Connector-Stilvorgabe darf eine laufende Partie nur umfärben.
+ if(Object.keys(k).length===1&&neuerStil!==null){
+  stilVonAussen=true;
+  stilSetzen(neuerStil);
+  return {ok:true,gestartet:false,stil:apiStil(),modus:ONLINE?"online":"solo",online:ONLINE};
+ }
+ if(ONLINE)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+ if(!startbildschirmOffen&&(zustand==="laeuft"||zustand==="pause"||zustand==="runde"))
+  return {ok:false,fehler:"spiel-laeuft"};
+ if(neuerStil!==null){ stilVonAussen=true; stilSetzen(neuerStil); }
+ const r=neuePartie();
+ if(!r.ok)return r;
+ return {ok:true,gestartet:true,stil:apiStil(),modus:"solo",online:false,level:1,levelAnzahl:1};
+}
+
+function apiPause(){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ return pauseSpiel();
+}
+
+function apiResume(){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ return weiterSpiel();
+}
+
+function apiStop(){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+ startAnzeigen();
+ return {ok:true};
+}
+
+function apiRichtung(x,y){
+ return Math.abs(x)+Math.abs(y)===1&&Number.isInteger(x)&&Number.isInteger(y);
+}
+
+function apiAktion(name,daten){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(typeof name!=="string")return {ok:false,fehler:"unbekannte-aktion"};
+ if(daten!==undefined&&daten!==null&&!istObjekt(daten))return {ok:false,fehler:"daten-muessen-objekt-sein"};
+ const d=daten||{};
+ if(name==="start")return apiStart({});
+ if(name==="pause")return apiPause();
+ if(name==="weiter")return apiResume();
+ if(name==="startseite")return apiStop();
+ if(name==="neu"){
+  if(ONLINE||startbildschirmOffen)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  neuePartie();
+  return {ok:true,modus:"solo"};
+ }
+ if(name==="richtung"){
+  if(!apiRichtung(d.x,d.y))return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  if(ONLINE){
+   if(!fern||fern.status!=="spiel")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+   lenkenOnline(d.y<0?"hoch":d.y>0?"runter":d.x<0?"links":"rechts");
+   return {ok:true,richtung:{x:d.x,y:d.y}};
+  }
+  if(startbildschirmOffen||zustand!=="laeuft")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  richtungSetzen(d.x,d.y);
+  return {ok:true,richtung:{x:d.x,y:d.y}};
+ }
+ if(name==="stil"){
+  if(typeof d.stil!=="string"||!apiStilPruefen(d.stil))return {ok:false,fehler:"unbekanntes-feld",feld:"stil"};
+  stilVonAussen=true;
+  stilSetzen(d.stil);
+  return {ok:true,stil:apiStil(),stilWahl:false};
+ }
+ if(name==="modus"){
+  if(ONLINE||!startbildschirmOffen)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  if(d.modus!=="solo")return {ok:false,fehler:"unbekanntes-feld",feld:"modus"};
+  return {ok:true,modus:"solo"};
+ }
+ return {ok:false,fehler:"unbekannte-aktion"};
+}
+
+function apiZustand(){
+ const meiner=ONLINE&&fern&&fern.du>=0?fern.spieler[fern.du]:null;
+ const onlineRichtung=meiner?meiner.richtung:"rechts";
+ const blick={hoch:{x:0,y:-1},runter:{x:0,y:1},links:{x:-1,y:0},rechts:{x:1,y:0}}[onlineRichtung]||{x:1,y:0};
+ const extras=[];
+ if(ONLINE&&fernApfel)extras.push({x:fernApfel.x,y:fernApfel.y,type:"apfel"});
+ if(!ONLINE&&apfel)extras.push({x:apfel.x,y:apfel.y,type:"apfel"});
+ const spielfeld=[];
+ if(ONLINE&&fernSpieler.length){
+  fernSpieler.forEach(p=>spielfeld.push({name:p.name,punkte:p.punkte,laenge:p.laenge,sieg:p.sieg,tot:!!p.tot,richtung:p.richtung||""}));
+ }else{
+  schlange.forEach(s=>spielfeld.push({x:s.x,y:s.y}));
+ }
+ return {
+  laeuft:ONLINE?!!(fern&&fern.status==="spiel"):(zustand==="laeuft"),
+  pausiert:ONLINE?false:zustand==="pause",
+  tick:ONLINE?Number(fern&&fern.tick)||0:takt,
+  richtung:ONLINE?blick:{x:richtung.x,y:richtung.y},
+  level:1,
+  levelAnzahl:1,
+  punkte:ONLINE?(meiner?meiner.punkte:0):punkte,
+  extras:extras,
+  startbildschirm:ONLINE?(!fern||fern.status==="invited"):startbildschirmOffen,
+  beendet:ONLINE?!!(fern&&fern.status==="ende"):zustand==="ende",
+  status:ONLINE?(fern?fern.status:""):zustand,
+  runde:ONLINE?(fern?fern.runde:0):1,
+  ziel:ONLINE?(fern?fern.ziel:3):0,
+  spieler:ONLINE?spielfeld:undefined,
+  schlange:ONLINE?undefined:spielfeld,
+  laenge:ONLINE?(meiner?meiner.laenge:0):schlange.length,
+  rekord:Math.max(punkte,rekordLaden()),
+  stil:apiStil(),
+  stilWahl:!stilVonAussen,
+  modus:ONLINE?"online":"solo",
+  online:ONLINE,
+  name:"Snake"
+ };
+}
+
+function apiEinstellungen(){
+ return {
+  stile:["normal","maedchen","buben"],
+  stil:apiStil(),
+  stilWahl:!stilVonAussen,
+  modi:ONLINE?["online"]:["solo"],
+  modus:ONLINE?"online":"solo",
+  online:ONLINE,
+  level:1,
+  levelAnzahl:1
+ };
+}
+
+const schnittstelle={
+ version:API_VERSION,
+ get bereit(){ return apiBereit; },
+ whenReady(){ return Promise.resolve({ok:true,version:API_VERSION}); },
+ start:apiStart,
+ einstellungen:apiEinstellungen,
+ zustand:apiZustand,
+ startbildschirm:apiStop,
+ stop:apiStop,
+ pause:apiPause,
+ resume:apiResume,
+ aktion:apiAktion
+};
+if(Object.freeze)Object.freeze(schnittstelle);
 
 /* ---------------------------------------------------------------- Online */
 
@@ -634,6 +993,10 @@ function uebernehmen(g){
   const kennung=g.id+"|"+g.runde+"|"+g.sieger;
   if(kennung!==letzterEndstand){
    letzterEndstand=kennung;
+   let grund="unentschieden";
+   const gegner=g.spieler.find(p=>p.id!==ID);
+   if(meiner&&gegner){ if(meiner.sieg>gegner.sieg)grund="gewonnen"; else if(meiner.sieg<gegner.sieg)grund="verloren"; }
+   apiEreignis("ende",{grund:grund,punkte:meiner?meiner.punkte:0,level:1,levelAnzahl:1,tick:Number(g.tick)||0,runde:g.runde,sieger:g.sieger||"",online:true});
    onlineMeldung("MATCH VORBEI",(g.meldung||"")+" Endstand "+stand+".",[
     {label:"Neue Partie",haupt:true,aktion:()=>tu("reset")}
    ]);
@@ -754,6 +1117,7 @@ function schleife(zeit){
 let wischStart=null;
 
 canvas.addEventListener("pointerdown",e=>{
+ if(!ONLINE&&zustand!=="laeuft")return;
  wischStart={x:e.clientX,y:e.clientY};
  e.preventDefault();
 });
@@ -767,11 +1131,7 @@ canvas.addEventListener("pointerup",e=>{
   e.preventDefault();
   return;
  }
- if(Math.hypot(dx,dy)<16){
-  if(zustand==="start")starten();
-  return;
- }
- if(zustand!=="laeuft")return;
+ if(zustand!=="laeuft"||Math.hypot(dx,dy)<16)return;
  if(Math.abs(dx)>Math.abs(dy))richtungSetzen(dx>0?1:-1,0);
  else richtungSetzen(0,dy>0?1:-1);
  e.preventDefault();
@@ -779,6 +1139,7 @@ canvas.addEventListener("pointerup",e=>{
 canvas.addEventListener("pointercancel",()=>{ wischStart=null; });
 
 window.addEventListener("keydown",e=>{
+ if(istBedienziel(e.target))return;
  const k=e.key;
  if(ONLINE){
   const richtung={
@@ -789,50 +1150,141 @@ window.addEventListener("keydown",e=>{
   if(k===" "){ e.preventDefault(); hauptKnopf(); }
   return;
  }
+ if(startbildschirmOffen){
+  if(k===" "||k==="Enter"){ e.preventDefault(); neuePartie(); }
+  return;
+ }
+ if(k==="p"||k==="P"){ e.preventDefault(); pauseUmschalten(); return; }
+ if(k==="Escape"&&zustand==="pause"&&!(window.TGSpiel&&TGSpiel.vollbild&&TGSpiel.vollbild.ist())){
+  e.preventDefault(); weiterSpiel(); return;
+ }
  const map={
   ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],
   w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0]
  };
  if(map[k]){
   e.preventDefault();
-  if(zustand==="start")starten();
   if(zustand!=="laeuft")return;
   richtungSetzen(map[k][0],map[k][1]);
  }else if(k===" "){
   e.preventDefault();
-  if(zustand==="start")starten();
  }
 });
 
-$("btnNeu").onclick=neuesSpiel;
-$("btnPause").onclick=()=>{
- if(zustand==="laeuft"){
-  zustand="pause";
-  $("btnPause").textContent="Weiter";
-  $("hinweis").textContent="Pause – tippe auf Weiter.";
- }else if(zustand==="pause"){
-  zustand="laeuft";
-  $("btnPause").textContent="Pause";
-  letzteZeit=performance.now();
-  $("hinweis").textContent="Wischen lenkt die Schlange. Jeder Apfel macht sie länger und schneller.";
- }
-};
+$("btnNeu").onclick=()=>{ if(ONLINE||startbildschirmOffen)return; neuePartie(); };
+$("btnPause").onclick=pauseUmschalten;
+$("btnStartseite").onclick=()=>{ apiStop(); };
+$("pauseWeiter").onclick=weiterSpiel;
+$("pauseStart").onclick=startAnzeigen;
+$("startLos").onclick=()=>{ neuePartie(); };
+$("startStil").addEventListener("click",e=>{
+ const b=e.target.closest("[data-start-stil]");
+ if(!b||stilVonAussen)return;
+ const intern=apiStilIntern(b.dataset.startStil);
+ if(!STILE[intern])return;
+ if(window.TGStil&&typeof TGStil.setze==="function")TGStil.setze(intern);
+ else stilSetzen(intern);
+ startStilMarkieren();
+});
 
 // ------------------------------------------------------------------ Ansicht
 function stilSetzen(name,merken){
- if(!STILE[name])name="klassisch";
- stil=name;
- document.body.dataset.stil=name;
+ const intern=apiStilIntern(name);
+ if(!STILE[intern])return false;
+ stil=intern;
+ document.documentElement.dataset.stil=intern;
+ document.body.dataset.stil=intern;
  const meta=document.querySelector('meta[name="theme-color"]');
- if(meta)meta.content=name==="maedchen"?"#ffe8f2":name==="buben"?"#070c12":"#0b241d";
- if(ONLINE)zeichneOnline(); else zeichne();
+ if(meta)meta.content=intern==="maedchen"?"#ffe8f2":intern==="buben"?"#070c12":"#0b241d";
+ if(ONLINE)zeichneOnline(); else if(schlange.length)zeichne();
+ startStilMarkieren();
+ startVorschauZeichnen();
+ return true;
 }
+
+function startStilMarkieren(){
+ const block=$("startStilBlock");
+ if(block)block.hidden=stilVonAussen;
+ const aktuell=apiStil();
+ document.querySelectorAll("[data-start-stil]").forEach(b=>{
+  const an=b.dataset.startStil===aktuell;
+  b.classList.toggle("aktiv",an);
+  b.setAttribute("aria-pressed",an?"true":"false");
+ });
+}
+
+function startVorschauZeichnen(){
+ const c=$("startVorschau");
+ if(!c)return;
+ const g=c.getContext("2d");
+ if(!g)return;
+ const w=c.width, h=c.height;
+ const p={
+  klassisch:{a:"#0d3a2c",b:"#061a14",raster:"#ffffff12",rand:"#d9bc7c77",
+   koerper:"#3f7d67",kopf:"#d9bc7c",apfel:"#c2603f",blatt:"#4fb3a0"},
+  maedchen:{a:"#fff5fa",b:"#ffdcec",raster:"#f7c9de",rand:"#e88ab2",
+   koerper:"#ff77ad",kopf:"#ffdceb",apfel:"#ff5f92",blatt:"#63c98a"},
+  buben:{a:"#090808",b:"#060708",raster:"#ef374d1c",rand:"#e0242f",
+   koerper:"#706966",kopf:"#f47b89",apfel:"#ff3355",blatt:"#d3d0cf"}
+ }[stil]||{};
+ const grad=g.createLinearGradient(0,0,0,h);
+ grad.addColorStop(0,p.a); grad.addColorStop(1,p.b);
+ g.fillStyle=grad; g.fillRect(0,0,w,h);
+
+ const cw=w/SPALTEN, ch=h/ZEILEN;
+ g.strokeStyle=p.raster; g.lineWidth=1;
+ for(let x=0;x<=SPALTEN;x++){ g.beginPath(); g.moveTo(x*cw+.5,0); g.lineTo(x*cw+.5,h); g.stroke(); }
+ for(let y=0;y<=ZEILEN;y++){ g.beginPath(); g.moveTo(0,y*ch+.5); g.lineTo(w,y*ch+.5); g.stroke(); }
+
+ g.strokeStyle=p.rand; g.lineWidth=2; g.strokeRect(1,1,w-2,h-2);
+
+ // Apfel und Schlange als ruhige Feldvorschau.
+ const ax=(14+.5)*cw, ay=(6+.5)*ch;
+ g.fillStyle=p.apfel; g.beginPath(); g.arc(ax,ay,cw*.36,0,Math.PI*2); g.fill();
+ g.fillStyle=p.blatt; g.beginPath(); g.ellipse(ax+cw*.2,ay-ch*.28,cw*.18,ch*.1,-.5,0,Math.PI*2); g.fill();
+
+ const teile=[[4,12],[5,12],[6,12]];
+ teile.forEach((t,i)=>{
+  const px=t[0]*cw, py=t[1]*ch;
+  g.fillStyle=i===2?p.kopf:p.koerper;
+  g.fillRect(px+cw*.12,py+ch*.12,cw*.76,ch*.76);
+  g.strokeStyle=p.a; g.lineWidth=1;
+  g.strokeRect(px+cw*.12,py+ch*.12,cw*.76,ch*.76);
+ });
+ const hx=6*cw, hy=12*ch;
+ g.fillStyle="#0b241d";
+ g.beginPath(); g.arc(hx+cw*.62,hy+ch*.36,Math.max(1.5,cw*.09),0,Math.PI*2); g.fill();
+ g.beginPath(); g.arc(hx+cw*.62,hy+ch*.64,Math.max(1.5,cw*.09),0,Math.PI*2); g.fill();
+}
+
 let startStil=TGStil.lokal();
 stilSetzen(startStil);
-TGStil.beiWechsel(()=>stilSetzen(TGStil.lokal()));
+TGStil.beiWechsel(()=>{ if(!stilVonAussen)stilSetzen(TGStil.lokal()); });
+
+/* Aus der Spielhalle kommt Snake mit Raum und Kennung in der Adresse. Der
+   Einzelspieler läuft trotzdem; wer das Duell will, kann hier umschalten. */
+function duellAdresse(){
+ const u=new URL(location.href);
+ u.searchParams.set("art","duell");
+ return u.toString();
+}
+if(!ONLINE&&ROOM&&ID){
+ const s=$("startDuell");
+ if(s){ s.hidden=false; s.onclick=()=>{ location.href=duellAdresse(); }; }
+ const b=document.createElement("button");
+ b.id="btnDuell";
+ b.textContent="Duell im Raum";
+ b.title="Gegen einen zweiten Spieler im Raum antreten";
+ b.onclick=()=>{ location.href=duellAdresse(); };
+ $("menueleiste").appendChild(b);
+}
 
 if(ONLINE){
- // Menü weg, Stand vom Server.
+ // Menü weg, Stand vom Server; die Lobby ist der Startbildschirm des Duells.
+ startbildschirmOffen=false;
+ zustand="start";
+ $("startbildschirm").hidden=true;
+ $("spielbereich").hidden=false;
  $("menueleiste").hidden=true;
  fernRaster=new Uint8Array(SPALTEN*ZEILEN);
  fernApfel=null;
@@ -843,22 +1295,15 @@ if(ONLINE){
  // Hintergrund und meldet sich nur als „nicht aktiv“.
  WG.leben({room:ROOM,id:ID,name:NAME}).then(holen);
 }else{
- neuesSpiel();
- /* Aus der Spielhalle kommt Snake mit Raum und Kennung in der Adresse. Der
-    Einzelspieler läuft trotzdem; wer das Duell will, schaltet hier um. */
- if(ROOM&&ID){
-  const b=document.createElement("button");
-  b.id="btnDuell";
-  b.textContent="Duell im Raum";
-  b.title="Gegen einen zweiten Spieler im Raum antreten";
-  b.onclick=()=>{
-   const u=new URL(location.href);
-   u.searchParams.set("art","duell");
-   location.href=u.toString();
-  };
-  $("menueleiste").appendChild(b);
- }
+ startAnzeigen();
 }
+
+if(window.TGSpiel&&TGSpiel.vollbild&&$("btnVollbild")){
+ TGSpiel.vollbild.knopf($("btnVollbild"),{textAn:"Vollbild beenden",textAus:"Vollbild"});
+}
+window.Snake=schnittstelle;
+apiBereit=true;
+apiEreignis("bereit",{version:API_VERSION});
 requestAnimationFrame(schleife);
 
 })();
