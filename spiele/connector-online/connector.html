@@ -4340,11 +4340,11 @@ async function refreshBubble(players){
  if(game.status==="invited"){
   tttStatus("Bubble Shooter: "+namen+" – "+game.spieler.length+" von 2 Plätzen belegt.");
   if(meiner){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("bubble")));
+   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("bubble"),null,"online"));
   }else{
    addStatusButton("Mitspielen", async()=>{
     if(await gameApiAction("bubble","join")){
-     openGame(gamePath("bubble"));
+     openGame(gamePath("bubble"),null,"online");
     }
    });
   }
@@ -4360,7 +4360,7 @@ async function refreshBubble(players){
   tttStatus("Bubble Shooter – "+(game.sieger||"niemand")+" gewinnt, Punkte "+stand+".", "bubble");
   addStatusButton("Neues Duell", async()=>{
    if(await gameApiAction("bubble","reset")){
-    openGame(gamePath("bubble"));
+    openGame(gamePath("bubble"),null,"online");
    }
   });
  }
@@ -8144,7 +8144,7 @@ async function botStarten(spiel,stufe){
   });
   if(!r.ok){tttStatus((await r.text()).trim()||"Der Bot konnte nicht Platz nehmen.");return;}
   const def=SUPPORTED_GAMES.find(g=>g.id===spiel);
-  if(def)openGame(def.path,null,spiel==="streichholzspiel"?"online":undefined);
+  if(def)openGame(def.path,null,(spiel==="streichholzspiel"||spiel==="bubble")?"online":undefined);
   await refresh();renderGamePicker(currentPlayersList);
  }catch(e){tttStatus("Verbindung verloren.");}
 }
@@ -9359,7 +9359,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Halma","Domino","Gaensespiel","Kniffel","ShipCaptainCrew","Arschloch","Baccara","Cabo","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen","Maexchen","Bingo","SameGame","Sokoban","Sudoku","SteineSolitaer","Streichholz","Acia"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Halma","Domino","Gaensespiel","Kniffel","ShipCaptainCrew","Arschloch","Baccara","Cabo","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen","Maexchen","Bingo","SameGame","Sokoban","Sudoku","SteineSolitaer","Streichholz","Acia","BubbleShooter"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");

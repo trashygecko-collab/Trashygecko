@@ -46,6 +46,72 @@ body{margin:0;padding:6px 6px 18px;
  -webkit-tap-highlight-color:transparent;user-select:none;overflow-x:hidden}
 main{max-width:760px;margin:auto}
 
+/* Titelzeile: Zurück und Vollbild bleiben auch im Spiel erreichbar. */
+.titelleiste{display:flex;align-items:center;gap:8px;padding:7px 10px;
+ background:linear-gradient(var(--bg1),var(--bg2));border-bottom:1px solid var(--rahmen)}
+.titelleiste .titel{color:var(--titel);font-size:14px;letter-spacing:var(--titel-weite);text-transform:uppercase;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vollbild-knopf{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;font-family:inherit;font-size:12px;
+ padding:6px 9px;border:1px solid var(--rahmen);border-radius:var(--radius-klein);background:var(--leiste);
+ color:var(--akzent);cursor:pointer}
+.vollbild-knopf:hover{filter:brightness(1.12);border-color:var(--rahmen-hell)}
+.vollbild-knopf .vb-symbol{font-size:15px;line-height:1}
+
+/* Startbildschirm: eigene Auswahlfläche, nicht das Spielfeld mit Knopf. */
+.startbildschirm{padding:18px 20px 20px;
+ background:radial-gradient(520px 230px at 12% 0%,color-mix(in srgb,var(--akzent) 18%,transparent),transparent 72%)}
+.startkopf{max-width:700px;margin:0 auto 13px;text-align:center}
+.startmarke{display:block;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--text-leise);margin-bottom:4px}
+.startkopf h1{margin:0;font-size:34px;line-height:1.02;letter-spacing:.12em;color:var(--titel);font-weight:normal}
+.startunter{margin:5px 0 0;font-size:13px;color:var(--akzent);letter-spacing:.06em}
+.startraster{max-width:700px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:18px;align-items:start}
+.startvorschau{min-width:0}
+#startVorschau{display:block;width:100%;height:auto;border:1px solid var(--rahmen);border-radius:var(--radius);
+ background:var(--feld-dunkel);box-shadow:0 14px 30px var(--buehne-schatten)}
+.startvorschaufuss{display:flex;justify-content:space-between;gap:8px;padding:7px 2px 0;font-size:11px;color:var(--text-leise)}
+.startvorschaufuss b{color:var(--akzent);font-weight:normal}
+.startoptionen{min-width:0}
+.starttext{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--text)}
+.startblock{margin:0 0 10px}
+.startlabel{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-leise);margin-bottom:5px}
+.startmodus,#startStil{display:flex;flex-wrap:wrap;gap:6px}
+.startmodus button,#startStil button{font-family:inherit;font-size:12px;padding:6px 10px;border-radius:999px;
+ border:1px solid var(--rahmen);background:var(--feld);color:var(--akzent);cursor:pointer}
+.startmodus button:hover,#startStil button:hover{filter:brightness(1.1);border-color:var(--rahmen-hell)}
+.startmodus button.aktiv,#startStil button.aktiv{background:var(--akzent);color:var(--akzent-text);border-color:var(--akzent);font-weight:bold}
+.startinfo{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-leise);
+ padding:8px 0 0;border-top:1px solid var(--rahmen)}
+.startinfo b{color:var(--akzent);font-weight:normal}
+.startlos{display:block;width:100%;margin-top:10px;padding:12px 16px;border:1px solid var(--rahmen-hell);
+ border-radius:calc(var(--radius) + 1px);background:var(--akzent);color:var(--akzent-text);
+ font-family:inherit;font-size:15px;font-weight:bold;letter-spacing:.12em;cursor:pointer}
+.startlos:hover{filter:brightness(1.08)}
+.starthinweis{margin:8px 0 0;font-size:11px;line-height:1.4;color:var(--text-leise);text-align:center}
+@media(max-width:760px){
+ .startbildschirm{padding:13px 13px 16px}
+ .startraster{grid-template-columns:1fr;gap:12px}
+ .startkopf{margin-bottom:9px}
+ .startkopf h1{font-size:28px}
+ .starttext{font-size:12.5px}
+}
+@media(max-width:760px) and (max-height:700px), (max-height:620px){
+ .startbildschirm{padding:8px 12px 10px}
+ .startraster{grid-template-columns:1fr;gap:7px}
+ .startkopf{margin-bottom:5px}
+ .startkopf h1{font-size:26px}
+ .startmarke{font-size:9px;margin-bottom:2px}
+ .startunter{margin-top:3px;font-size:12px}
+ .startvorschau{display:none}
+ .starttext{margin:0 0 7px;font-size:12px;line-height:1.35}
+ .startblock{margin-bottom:6px}
+ .startlabel{margin-bottom:3px;font-size:9px}
+ .startmodus button,#startStil button{padding:4px 8px;font-size:11px}
+ .startlos{margin-top:6px;padding:9px;font-size:13px}
+ .starthinweis{margin-top:4px;font-size:9px}
+}
+@media(max-width:560px){
+ .startvorschau{display:none}
+}
+
 .fenster{border:1px solid var(--rahmen);border-radius:var(--radius);overflow:hidden;background:var(--feld);
  box-shadow:0 6px 18px #00000055}
 .titelleiste{display:flex;align-items:center;justify-content:space-between;gap:8px;
@@ -199,14 +265,60 @@ html[data-stil="maedchen"] .statuszeile,html[data-stil="maedchen"] .fuss,html[da
 <script src="../token.js"></script>
 <script src="../brettspiele/wuerfel-common.js"></script>
 <script src="../stil.js"></script>
+<script src="../spiel-start.js"></script>
 </head>
 <body data-stil="schlicht">
 <main class="fenster">
 
+ <div class="titelleiste">
+  <span class="titel">Bubble Shooter</span>
+  <button type="button" class="vollbild-knopf" id="btnVollbild" aria-pressed="false" title="Vollbild einschalten">
+   <span class="vb-symbol" aria-hidden="true">⛶</span><span class="vb-text">Vollbild</span>
+  </button>
+ </div>
+
+ <section class="startbildschirm" id="startbildschirm">
+  <div class="startkopf">
+   <span class="startmarke">TrashyGecko</span>
+   <h1>Bubble Shooter</h1>
+   <p class="startunter">Farben verbinden. Reihen sprengen.</p>
+  </div>
+  <div class="startraster">
+   <div class="startvorschau">
+    <canvas id="startVorschau" width="400" height="600" aria-label="Vorschau des Kugelfeldes"></canvas>
+    <div class="startvorschaufuss"><span>Feldvorschau</span><b id="startFeldName">Kugelfeld</b></div>
+   </div>
+   <div class="startoptionen">
+    <p class="starttext">Ziele mit dem Finger oder der Maus und schieße farbige Kugeln in die Reihen. Drei gleiche Farben platzen, was keinen Halt mehr hat, fällt herunter.</p>
+    <div class="startblock">
+     <span class="startlabel">Spieler</span>
+     <div id="startModus" class="startmodus" role="group" aria-label="Spieleranzahl">
+      <button type="button" data-start-modus="solo" class="aktiv" aria-pressed="true">1 Spieler</button>
+      <button type="button" data-start-modus="duell" aria-pressed="false">2 Spieler am Gerät</button>
+     </div>
+    </div>
+    <div class="startblock" id="startStilBlock">
+     <span class="startlabel">Ansicht</span>
+     <div id="startStil" role="group" aria-label="Grafikstil">
+      <button type="button" data-start-stil="normal" class="aktiv" aria-pressed="true">Schlicht</button>
+      <button type="button" data-start-stil="maedchen" aria-pressed="false">Süß</button>
+      <button type="button" data-start-stil="buben" aria-pressed="false">Hart</button>
+     </div>
+    </div>
+    <div class="startinfo"><span>Rekord</span><b id="startRekord">0</b></div>
+    <button type="button" class="startlos" id="startLos">SPIEL STARTEN</button>
+    <p class="starthinweis">Im Spiel: Feld antippen oder ziehen zum Zielen, SCHIESSEN zum Abfeuern. P pausiert.</p>
+   </div>
+  </div>
+ </section>
+
+ <div id="spielbereich" hidden>
  <div class="menueleiste" id="menueleiste">
   <button id="btnNeu">Neues Spiel</button>
   <button id="btnSolo" class="aktiv">1 Spieler</button>
   <button id="btnDuell">2 Spieler</button>
+  <button id="btnPause">Pause</button>
+  <button id="btnStartseite">Startseite</button>
  </div>
 
 
@@ -238,6 +350,7 @@ html[data-stil="maedchen"] .statuszeile,html[data-stil="maedchen"] .fuss,html[da
 
  <div class="fuss">
   <span id="hinweis">Ins Feld tippen oder ziehen: Richtung einstellen – sie bleibt, bis du neu ziehst. Geschossen wird mit SCHIESSEN darunter.</span>
+ </div>
  </div>
 
  <details id="regeln">
@@ -696,16 +809,67 @@ const STILE={
 };
 
 let stilWahl="schlicht";
+let stilVonAussen=false;
+const STIL_API={normal:"schlicht",maedchen:"suess",buben:"hart"};
+const STIL_API_VON={schlicht:"normal",suess:"maedchen",hart:"buben"};
 stilWahl=TGStil.lokal({ klassisch: "schlicht", maedchen: "suess", buben: "hart" });
 const STIL=()=>STILE[stilWahl]||STILE.schlicht;
 
 function stilSetzen(neu){
- if(!STILE[neu])return;
- stilWahl=neu;
- document.body.dataset.stil=neu;
+ const intern=STIL_API[neu]||neu;
+ if(!STILE[intern])return false;
+ stilWahl=intern;
+ document.body.dataset.stil=intern;
+ document.documentElement.dataset.stil=STIL_API_VON[intern]||intern;
  const meta=document.querySelector('meta[name="theme-color"]');
- if(meta)meta.content=STILE[neu].farbe;
+ if(meta)meta.content=STILE[intern].farbe;
  bretter.forEach(({brett})=>brett.zeichne());
+ startStilMarkieren();
+ startVorschauZeichnen();
+ return true;
+}
+
+function startModusMarkieren(){
+ const box=$("startModus");
+ if(!box)return;
+ box.querySelectorAll("[data-start-modus]").forEach(b=>{
+  const an=b.dataset.startModus===modus;
+  b.classList.toggle("aktiv",an);
+  b.setAttribute("aria-pressed",an?"true":"false");
+ });
+}
+
+function startStilMarkieren(){
+ const box=$("startStil");
+ if(!box)return;
+ box.querySelectorAll("[data-start-stil]").forEach(b=>{
+  const an=b.dataset.startStil===STIL_API_VON[stilWahl];
+  b.classList.toggle("aktiv",an);
+  b.setAttribute("aria-pressed",an?"true":"false");
+ });
+ if($("startStilBlock"))$("startStilBlock").hidden=stilVonAussen;
+}
+
+/* Vorschau auf der Startseite: dieselben Kugeln, nur ohne Spiellogik. */
+function startVorschauZeichnen(){
+ const c=$("startVorschau");
+ if(!c||!c.getContext)return;
+ const g=c.getContext("2d"), st=STIL(), W=c.width, H=c.height, R=18;
+ st.hintergrund(g,W,H,R,performance.now()/1000);
+ const reihen=5, sp=Math.floor((W-2)/(2*R));
+ for(let r=0;r<reihen;r++){
+  const v=r%2;
+  for(let col=0;col<sp;col++){
+   if((r+col)%7===3)continue;
+   const x=R+2*R*col+(v?R:0), y=R+R*Math.sqrt(3)*r;
+   st.kugel(g,x,y,R-1,st.farben[(r*3+col)%st.farben.length]);
+  }
+ }
+ g.save();
+ g.setLineDash([8,6]);g.strokeStyle=st.farben[1];g.globalAlpha=.45;g.lineWidth=2;
+ g.beginPath();g.moveTo(0,H-48);g.lineTo(W,H-48);g.stroke();g.restore();
+ st.kanone(g,W/2,H-24,R,.12);
+ st.kugel(g,W/2+4,H-52,R*.72,st.farben[0]);
 }
 const TEMPO=8.5;          // Kugelgeschwindigkeit pro Frame
 const WINKEL_MAX=1.32;    // maximale Neigung in Radiant
@@ -717,7 +881,10 @@ const params=new URLSearchParams(location.search);
 const ROOM=(params.get("room")||"").toUpperCase();
 const ID=params.get("id")||"";
 const NAME=params.get("name")||"Spieler";
-const ONLINE=!!(ROOM&&ID);
+// Nur der ausdrückliche Online-Modus verbindet. Der Connector setzt modus=online
+// für „Online spielen“ und für die Bot-Partie; „Spielen“ bleibt am Gerät, auch
+// wenn Raum und Kennung für das spätere Umschalten in der Adresse stehen.
+const ONLINE=params.get("modus")==="online"&&!!(ROOM&&ID);
 
 // ---------------------------------------------------------------- Hilfen
 
@@ -1106,6 +1273,11 @@ function Brett(canvas,opt){
 let modus="solo";           // solo, duell
 let bretter=[];             // [{brett, canvas, kopf, punkteEl, name}]
 let rekord=0;
+let startbildschirmOffen=true;
+let pausiert=false;
+let tick=0;
+let endeGemeldet=false;
+let spielBeendet=false;
 
 function rekordLaden(){
  try{ return Number(localStorage.getItem("bubble-rekord")||0); }catch(e){ return 0; }
@@ -1116,9 +1288,18 @@ function rekordSpeichern(v){
 }
 
 function spielAufbauen(){
- // aufräumen
+ // aufräumen und vom Startbildschirm auf den Tisch wechseln
  bretter=[];
- $("meldung").hidden=false;
+ $("startbildschirm").hidden=true;
+ $("spielbereich").hidden=false;
+ startbildschirmOffen=false;
+ pausiert=false;
+ spielBeendet=false;
+ endeGemeldet=false;
+ tick=0;
+ $("meldungKnoepfe").hidden=true;
+ $("meldungKnopf").hidden=false;
+ $("meldung").hidden=true;
 
  if(ONLINE){
   // Ein Feld in den Maßen des Servers (196 × 560, Kugelradius 13).
@@ -1138,8 +1319,10 @@ function spielAufbauen(){
   $("meldungTitel").textContent="BUBBLE SHOOTER";
   $("meldungText").textContent="Spielstand wird geladen …";
   $("meldungKnopf").textContent="Starten";
-  verbinden();
+  $("meldungKnopf").hidden=true;
   $("meldungKnopf").onclick=()=>{};
+  $("meldung").hidden=false;
+  verbinden();
   return;
  }
 
@@ -1163,6 +1346,7 @@ function spielAufbauen(){
   $("meldungText").textContent="Ziele mit dem Finger im Feld und schieße mit dem Knopf darunter. Drei gleiche Farben platzen.";
   $("meldungKnopf").textContent="Starten";
   $("hinweis").textContent="Ins Feld tippen oder ziehen: Richtung einstellen – sie bleibt, bis du neu ziehst. Geschossen wird mit SCHIESSEN darunter.";
+  $("meldung").hidden=true;
  }else{
   $("buehne").classList.add("duell");
   $("wrap1").hidden=false;
@@ -1188,11 +1372,12 @@ function spielAufbauen(){
   $("meldungText").textContent="Zwei Felder: Spieler 1 links, Spieler 2 rechts. Jeder zielt in seinem Feld und schießt mit seinem Knopf darunter.";
   $("meldungKnopf").textContent="Duell starten";
   $("hinweis").textContent="Spieler 1 links, Spieler 2 rechts – jeder zielt in seinem Feld und schießt mit dem Knopf darunter.";
+  $("meldung").hidden=true;
  }
 
- $("meldungKnopf").onclick=starten;
  verbinden();
  passeAn();
+ if($("startRekord"))$("startRekord").textContent=Math.max(rekord,rekordLaden());
 }
 
 function verbinden(){
@@ -1209,6 +1394,7 @@ function verbinden(){
   // Geschossen wird ausschließlich mit dem Knopf unter dem eigenen Feld.
   let zieht=false;
   canvas.onpointerdown=e=>{
+   if(startbildschirmOffen||pausiert||spielBeendet)return;
    zieht=true;
    try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
    const p=zeigerPos(e);
@@ -1229,6 +1415,7 @@ function verbinden(){
   canvas.onpointerleave=e=>{ if(!zieht)return; };
   const knopf=$("schuss"+(i+1));
   if(knopf)knopf.onpointerdown=e=>{
+   if(startbildschirmOffen||pausiert||spielBeendet)return;
    e.preventDefault();
    brett.schiessen();
   };
@@ -1278,50 +1465,141 @@ function gesamtZustand(){
  return bretter[0].brett.stand().zustand;
 }
 
+function apiEreignis(was,detail){
+ try{ window.dispatchEvent(new CustomEvent("bubbleshooter:"+was,{detail:detail})); }catch(e){}
+}
+
+function startAnzeigen(){
+ startbildschirmOffen=true;
+ pausiert=false;
+ spielBeendet=false;
+ endeGemeldet=false;
+ bretter=[];
+ $("startbildschirm").hidden=false;
+ $("spielbereich").hidden=true;
+ $("meldung").hidden=true;
+ $("meldungKnoepfe").hidden=true;
+ $("meldungKnopf").hidden=false;
+ $("startRekord").textContent=Math.max(rekord,rekordLaden());
+ startModusMarkieren();
+ startStilMarkieren();
+ startVorschauZeichnen();
+ return {ok:true};
+}
+
 function starten(){
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(!bretter.length)spielAufbauen();
+ startbildschirmOffen=false;
+ pausiert=false;
+ spielBeendet=false;
+ endeGemeldet=false;
+ tick=0;
+ $("startbildschirm").hidden=true;
+ $("spielbereich").hidden=false;
  bretter.forEach(({brett})=>brett.los());
  $("meldung").hidden=true;
+ $("meldungKnoepfe").hidden=true;
+ $("meldungKnopf").hidden=false;
+ return {ok:true};
 }
 
 function neuStart(){
+ if(!bretter.length)return;
+ bretter.forEach(({brett})=>brett.neu());
+ tick=0;
+ pausiert=false;
+ spielBeendet=false;
+ endeGemeldet=false;
  if(modus==="solo"){
-  bretter[0].brett.neu();
-  $("punkte").textContent="0";
+  const el=$("punkte"); if(el)el.textContent="0";
  }else{
-  bretter.forEach(({brett})=>brett.neu());
-  $("k1").textContent="0";
-  $("k2").textContent="0";
+  const k1=$("k1"), k2=$("k2"); if(k1)k1.textContent="0"; if(k2)k2.textContent="0";
  }
- $("meldungTitel").textContent="BUBBLE SHOOTER";
- $("meldungText").textContent=modus==="solo"
-  ?"Ziele mit dem Finger im Feld und schieße mit dem Knopf darunter. Drei gleiche Farben platzen."
-  :"Zwei Felder: Spieler 1 links, Spieler 2 rechts. Jeder zielt in seinem Feld und schießt mit seinem Knopf darunter.";
- $("meldungKnopf").textContent=modus==="solo"?"Starten":"Duell starten";
- $("meldungKnopf").onclick=starten;
+ $("meldung").hidden=true;
+ $("meldungKnoepfe").hidden=true;
+ $("meldungKnopf").hidden=false;
+}
+
+function pauseSpiel(){
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(startbildschirmOffen||spielBeendet)return {ok:false, fehler:"spiel-laeuft-nicht"};
+ if(pausiert)return {ok:true, pausiert:true};
+ if(gesamtZustand()!=="laeuft")return {ok:false, fehler:"spiel-laeuft-nicht"};
+ pausiert=true;
+ $("meldungTitel").textContent="PAUSE";
+ $("meldungText").textContent="Das Spiel steht. Weiter, Neustart oder zurück zur Auswahl.";
+ $("meldungKnopf").textContent="Weiter";
+ $("meldungKnopf").hidden=false;
+ $("meldungKnopf").onclick=weiterSpiel;
+ meldungKnoepfeSetzen([
+  {label:"Neustart",aktion:()=>{ neuStart(); starten(); }},
+  {label:"Startseite",aktion:startAnzeigen}
+ ]);
  $("meldung").hidden=false;
+ apiEreignis("pausiert",{tick:tick});
+ return {ok:true, pausiert:true};
+}
+
+function weiterSpiel(){
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(!pausiert)return {ok:false, fehler:"spiel-laeuft-nicht"};
+ pausiert=false;
+ $("meldung").hidden=true;
+ $("meldungKnoepfe").hidden=true;
+ apiEreignis("weiter",{tick:tick});
+ return {ok:true, pausiert:false};
+}
+
+function meldungKnoepfeSetzen(liste){
+ const box=$("meldungKnoepfe");
+ if(!box)return;
+ box.innerHTML="";
+ box.hidden=!liste||!liste.length;
+ (liste||[]).forEach(k=>{
+  const b=document.createElement("button");
+  b.type="button";
+  b.textContent=k.label;
+  b.onclick=()=>{ if(k.aktion)k.aktion(); };
+  box.appendChild(b);
+ });
 }
 
 function endeSolo(p){
+ if(spielBeendet||endeGemeldet)return;
+ spielBeendet=true;
+ endeGemeldet=true;
+ pausiert=false;
  if(p>rekordLaden()){
   rekordSpeichern(p);
   const el=$("rekord");
   if(el)el.textContent=p;
  }
+ apiEreignis("ende",{grund:"verloren", punkte:p, level:1, levelAnzahl:1, tick:tick});
  $("meldungTitel").textContent="Vorbei";
  $("meldungText").textContent="Punkte: "+p+" · Rekord: "+Math.max(rekord,rekordLaden());
  $("meldungKnopf").textContent="Nochmal";
+ $("meldungKnopf").hidden=false;
  $("meldungKnopf").onclick=()=>{ neuStart(); starten(); };
+ meldungKnoepfeSetzen([{label:"Startseite",aktion:startAnzeigen}]);
  $("meldung").hidden=false;
 }
 
 function endeDuell(verlierer,punkte){
+ if(spielBeendet||endeGemeldet)return;
+ spielBeendet=true;
+ endeGemeldet=true;
+ pausiert=false;
  const gewinner=verlierer===1?2:1;
  const p1=bretter[0].brett.stand().punkte;
  const p2=bretter[1].brett.stand().punkte;
+ apiEreignis("ende",{grund:"gewonnen", punkte:gewinner===1?p1:p2, level:1, levelAnzahl:1, tick:tick, verlierer:verlierer});
  $("meldungTitel").textContent="Spieler "+gewinner+" gewinnt";
  $("meldungText").textContent="Spieler 1: "+p1+" Punkte · Spieler 2: "+p2+" Punkte";
  $("meldungKnopf").textContent="Nochmal";
+ $("meldungKnopf").hidden=false;
  $("meldungKnopf").onclick=()=>{ neuStart(); starten(); };
+ meldungKnoepfeSetzen([{label:"Startseite",aktion:startAnzeigen}]);
  $("meldung").hidden=false;
 }
 
@@ -1329,6 +1607,25 @@ function endeDuell(verlierer,punkte){
 
 window.addEventListener("keydown",e=>{
  const k=e.key;
+ if(!ONLINE){
+  if(k==="p"||k==="P"){
+   if(startbildschirmOffen)return;
+   e.preventDefault();
+   if(pausiert)weiterSpiel(); else pauseSpiel();
+   return;
+  }
+  if(startbildschirmOffen){
+   if((k===" "||k==="Enter")&&!istBedienziel(e.target)){
+    e.preventDefault();
+    starten();
+   }
+   return;
+  }
+  if(pausiert){
+   if(k==="Escape"){ e.preventDefault(); weiterSpiel(); }
+   return;
+  }
+ }
  if(ONLINE){
   if(!bretter.length)return;
   if(k==="ArrowLeft"||k==="a"||k==="A"){ bretter[0].brett.winkelAendern(-0.06); e.preventDefault(); }
@@ -1517,6 +1814,181 @@ function onlineMeldung(titel,text,knoepfe){
  $("meldung").hidden=false;
 }
 
+/* ---------------------------------------------------------------- Schnittstelle 2.0 */
+
+const API_VERSION="2.0.0";
+let apiBereit=false;
+
+function istObjekt(v){ return !!v && typeof v==="object" && !Array.isArray(v); }
+function istBedienziel(ziel){
+ return !!(ziel&&(ziel.tagName==="BUTTON"||ziel.tagName==="SELECT"||ziel.tagName==="INPUT"||
+  ziel.tagName==="TEXTAREA"||ziel.tagName==="A"||ziel.isContentEditable));
+}
+function apiStil(){ return STIL_API_VON[stilWahl]||"normal"; }
+function apiModusMarkieren(){
+ const s=$("btnSolo"), d=$("btnDuell");
+ if(!s||!d)return;
+ s.classList.toggle("aktiv",modus==="solo");
+ d.classList.toggle("aktiv",modus==="duell");
+ s.setAttribute("aria-pressed",modus==="solo"?"true":"false");
+ d.setAttribute("aria-pressed",modus==="duell"?"true":"false");
+}
+function apiStart(konfiguration){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ let k=konfiguration;
+ if(k===undefined||k===null)k={};
+ if(!istObjekt(k))return {ok:false, fehler:"konfiguration-muss-objekt-sein"};
+ const erlaubt=["stil","modus"];
+ for(const feld of Object.keys(k)){
+  if(erlaubt.indexOf(feld)<0)return {ok:false, fehler:"unbekanntes-feld", feld:feld};
+ }
+ let neuerStil=apiStil(), stilGesetzt=false;
+ if(Object.prototype.hasOwnProperty.call(k,"stil")){
+  if(typeof k.stil!=="string"||!STIL_API[k.stil])return {ok:false, fehler:"unbekanntes-feld", feld:"stil"};
+  neuerStil=k.stil; stilGesetzt=true;
+ }
+ let neuerModus=modus, modusGesetzt=false;
+ if(Object.prototype.hasOwnProperty.call(k,"modus")){
+  if(typeof k.modus!=="string"||(k.modus!=="solo"&&k.modus!=="duell"))
+   return {ok:false, fehler:"unbekanntes-feld", feld:"modus"};
+  neuerModus=k.modus; modusGesetzt=true;
+ }
+
+ // Die Connector-Stilvorgabe darf eine laufende Partie nur umfärben.
+ if(Object.keys(k).length===1&&stilGesetzt){
+  stilVonAussen=true;
+  stilSetzen(neuerStil);
+  return {ok:true, gestartet:false, stil:apiStil(), modus:modus, online:ONLINE};
+ }
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(!startbildschirmOffen&&!spielBeendet)return {ok:false, fehler:"spiel-laeuft"};
+ if(stilGesetzt){ stilVonAussen=true; stilSetzen(neuerStil); }
+ if(modusGesetzt){ modus=neuerModus; apiModusMarkieren(); }
+ spielAufbauen();
+ starten();
+ return {ok:true, gestartet:true, modus:modus, stil:apiStil(), level:1, levelAnzahl:1, online:false};
+}
+
+function apiPause(){ return pauseSpiel(); }
+function apiResume(){ return weiterSpiel(); }
+function apiStop(){
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ startAnzeigen();
+ return {ok:true};
+}
+
+function apiAktion(name,daten){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(typeof name!=="string")return {ok:false, fehler:"unbekannte-aktion"};
+ if(daten!==undefined&&daten!==null&&!istObjekt(daten))return {ok:false, fehler:"daten-muessen-objekt-sein"};
+ const d=daten||{};
+ if(name==="start")return apiStart({});
+ if(name==="pause")return apiPause();
+ if(name==="weiter")return apiResume();
+ if(name==="startseite")return apiStop();
+ if(name==="neu"){
+  if(ONLINE||startbildschirmOffen)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  neuStart(); starten();
+  return {ok:true, modus:modus};
+ }
+ if(name==="zielen"){
+  if(startbildschirmOffen||pausiert||spielBeendet||!bretter.length||gesamtZustand()!=="laeuft")
+   return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  if(typeof d.x!=="number"||!Number.isFinite(d.x)||typeof d.y!=="number"||!Number.isFinite(d.y))
+   return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  bretter[0].brett.zielen(d.x,d.y);
+  return {ok:true};
+ }
+ if(name==="schiessen"){
+  if(startbildschirmOffen||pausiert||spielBeendet||!bretter.length||gesamtZustand()!=="laeuft")
+   return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  bretter[0].brett.schiessen();
+  return {ok:true};
+ }
+ if(name==="modus"){
+  if(!startbildschirmOffen||ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  if(typeof d.modus!=="string"||(d.modus!=="solo"&&d.modus!=="duell"))
+   return {ok:false, fehler:"unbekanntes-feld", feld:"modus"};
+  modus=d.modus; apiModusMarkieren(); startModusMarkieren();
+  return {ok:true, modus:modus};
+ }
+ if(name==="stil"){
+  if(typeof d.stil!=="string"||!STIL_API[d.stil])return {ok:false, fehler:"unbekanntes-feld", feld:"stil"};
+  stilVonAussen=true;
+  stilSetzen(d.stil);
+  return {ok:true, stil:apiStil(), stilWahl:false};
+ }
+ return {ok:false, fehler:"unbekannte-aktion"};
+}
+
+function apiZustand(){
+ const s=bretter[0]?bretter[0].brett.stand():null;
+ const s2=bretter[1]?bretter[1].brett.stand():null;
+ const richtung=s?{x:Number(Math.sin(s.winkel).toFixed(3)),y:Number(-Math.cos(s.winkel).toFixed(3))}:{x:0,y:-1};
+ const spieler=[];
+ if(ONLINE&&fern&&Array.isArray(fern.spieler)){
+  fern.spieler.forEach(p=>spieler.push({name:p.name,punkte:p.punkte,ready:!!p.ready,verloren:!!p.verloren}));
+ }else{
+  spieler.push({name:"Spieler 1",punkte:s?s.punkte:0});
+  if(modus==="duell"||bretter.length>1)spieler.push({name:"Spieler 2",punkte:s2?s2.punkte:0});
+ }
+ return {
+  laeuft:!!s&&s.zustand==="laeuft"&&!pausiert&&!spielBeendet&&
+   !(ONLINE&&fern&&fern.status==="ende")&&(ONLINE||!startbildschirmOffen),
+  pausiert:pausiert,
+  tick:tick,
+  richtung:richtung,
+  level:1,
+  levelAnzahl:1,
+  punkte:s?s.punkte:0,
+  punkteP2:s2?s2.punkte:0,
+  extras:[],
+  startbildschirm:startbildschirmOffen,
+  beendet:spielBeendet||!!(ONLINE&&fern&&fern.status==="ende"),
+  modus:modus,
+  stil:apiStil(),
+  stilWahl:!stilVonAussen,
+  online:ONLINE,
+  spieler:spieler,
+  kugeln:s?s.kugeln:0,
+  schuesse:s?s.schuesse:0,
+  reihen:s?s.reihen:0,
+  schuss:s?s.schuss:null,
+  winkel:s?s.winkel:0,
+  rekord:Math.max(rekord,rekordLaden()),
+  name:"Bubble Shooter"
+ };
+}
+
+function apiEinstellungen(){
+ return {
+  modi:["solo","duell"],
+  modus:modus,
+  stile:["normal","maedchen","buben"],
+  stil:apiStil(),
+  stilWahl:!stilVonAussen,
+  online:ONLINE,
+  level:1,
+  levelAnzahl:1,
+  farben:4
+ };
+}
+
+const schnittstelle={
+ version:API_VERSION,
+ get bereit(){ return apiBereit; },
+ whenReady(){ return Promise.resolve({ok:true, version:API_VERSION}); },
+ start:apiStart,
+ einstellungen:apiEinstellungen,
+ zustand:apiZustand,
+ startbildschirm:apiStop,
+ stop:apiStop,
+ pause:apiPause,
+ resume:apiResume,
+ aktion:apiAktion
+};
+if(Object.freeze)Object.freeze(schnittstelle);
+
 // ---------------------------------------------------------------- Schleife
 
 let letzteZeit=0, akku=0;
@@ -1528,7 +2000,10 @@ function schleife(zeit){
  let schutz=0;
  while(akku>=1/60&&schutz<5){
   akku-=1/60;
-  if(!ONLINE)bretter.forEach(({brett})=>brett.schritt());
+  if(!ONLINE&&!pausiert&&!startbildschirmOffen&&!spielBeendet&&gesamtZustand()==="laeuft"){
+   bretter.forEach(({brett})=>brett.schritt());
+   tick++;
+  }
   schutz++;
  }
  bretter.forEach(({brett})=>brett.zeichne());
@@ -1537,35 +2012,69 @@ function schleife(zeit){
 
 // ---------------------------------------------------------------- Start
 
-$("btnNeu").onclick=()=>{ neuStart(); };
+$("btnNeu").onclick=()=>{
+ if(ONLINE||startbildschirmOffen)return;
+ neuStart(); starten();
+};
 $("btnSolo").onclick=()=>{
- if(modus==="solo")return;
+ if(ONLINE||modus==="solo")return;
  modus="solo";
- $("btnSolo").classList.add("aktiv");
- $("btnDuell").classList.remove("aktiv");
- spielAufbauen();
+ apiModusMarkieren();
+ spielAufbauen(); starten();
 };
 $("btnDuell").onclick=()=>{
- if(modus==="duell")return;
+ if(ONLINE||modus==="duell")return;
  modus="duell";
- $("btnDuell").classList.add("aktiv");
- $("btnSolo").classList.remove("aktiv");
- spielAufbauen();
+ apiModusMarkieren();
+ spielAufbauen(); starten();
 };
+$("btnPause").onclick=()=>{ if(pausiert)weiterSpiel(); else pauseSpiel(); };
+$("btnStartseite").onclick=()=>startAnzeigen();
+
+$("startModus").addEventListener("click",e=>{
+ const b=e.target.closest("[data-start-modus]");
+ if(!b||ONLINE)return;
+ modus=b.dataset.startModus==="duell"?"duell":"solo";
+ $("startModus").querySelectorAll("[data-start-modus]").forEach(k=>{
+  const an=k===b; k.classList.toggle("aktiv",an); k.setAttribute("aria-pressed",an?"true":"false");
+ });
+ apiModusMarkieren();
+});
+$("startStil").addEventListener("click",e=>{
+ const b=e.target.closest("[data-start-stil]");
+ if(!b||stilVonAussen)return;
+ if(window.TGStil&&typeof TGStil.setze==="function")TGStil.setze(b.dataset.startStil);
+ else stilSetzen(b.dataset.startStil);
+});
+$("startLos").onclick=()=>{
+ if(ONLINE)return;
+ spielAufbauen(); starten();
+};
+if(window.TGSpiel&&TGSpiel.vollbild&&$("btnVollbild")){
+ TGSpiel.vollbild.knopf($("btnVollbild"),{textAn:"Vollbild beenden",textAus:"Vollbild"});
+}
 
 stilSetzen(stilWahl);
-TGStil.beiWechsel(()=>stilSetzen(TGStil.lokal({ klassisch: "schlicht", maedchen: "suess", buben: "hart" })));
+TGStil.beiWechsel(()=>{
+ if(stilVonAussen)return;
+ stilSetzen(TGStil.lokal({ klassisch: "schlicht", maedchen: "suess", buben: "hart" }));
+});
 
 rekord=rekordLaden();
-spielAufbauen();
 if(ONLINE){
+ spielAufbauen();
  $("menueleiste").hidden=true;
  $("hinweis").textContent="Spielstand wird geladen …";
  // Lebenszeichen: Der Raum beendet eine Partie nach 90 s ohne Meldung. Die
  // Connector-Seite allein reicht am Handy nicht – dort liegt sie im
  // Hintergrund und meldet sich nur als „nicht aktiv“.
  WG.leben({room:ROOM,id:ID,name:NAME}).then(holen);
+}else{
+ startAnzeigen();
 }
+window.BubbleShooter=schnittstelle;
+apiBereit=true;
+apiEreignis("bereit",{version:API_VERSION});
 requestAnimationFrame(schleife);
 
 
