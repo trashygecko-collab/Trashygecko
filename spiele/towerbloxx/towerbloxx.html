@@ -79,6 +79,10 @@ canvas{display:block;width:100%;height:100%;touch-action:manipulation;user-selec
 .meldung p{margin:0 0 12px;color:var(--meldung-text);font-size:14px;line-height:1.5}
 .meldung button{font-family:inherit;font-size:15px;padding:10px 16px;border-radius:7px;cursor:pointer;
  border:1px solid var(--rand);background:var(--gold);color:var(--leiste);font-weight:bold}
+.meldung .stilwahl{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 0 10px}
+.meldung .stilwahl button{font-size:13px;padding:6px 10px;border-radius:6px;font-weight:normal;
+ background:var(--leiste);color:var(--gold);border-color:var(--rand-1)}
+.meldung .stilwahl button.aktiv{background:var(--gold);color:var(--leiste);border-color:var(--rand);font-weight:bold}
 
 .fuss{padding:6px 10px;font-size:13px;color:var(--muted);min-height:28px}
 
@@ -159,6 +163,11 @@ html[data-stil="buben"]{
    <div class="kasten">
     <h2 id="meldungTitel">TOWER BLOXX</h2>
     <p id="meldungText">Der Block schwingt am Kran. Tippe, wenn er über dem Turm hängt – je genauer, desto mehr Punkte.</p>
+    <div class="stilwahl" id="stilWahlStart" role="group" aria-label="Ansicht">
+     <button type="button" data-start-stil="normal">Klassisch</button>
+     <button type="button" data-start-stil="maedchen">Mädchen</button>
+     <button type="button" data-start-stil="buben">Buben</button>
+    </div>
     <button id="meldungKnopf">Starten</button>
    </div>
   </div>
@@ -308,7 +317,7 @@ function start(){
  bloecke=[];versatz=0;versatzZiel=0;punkte=0;etage=0;zeit=0;serie=0;besteSerie=0;stabil=100;turmNeigung=0;neigungsDrift=0;treffertyp="Bereit";
  teilchen=[];schwebetexte=[];truemmer=[];einsturzZeit=0;pausiert=false;$("btnPause").textContent="Pause";
  const fw=Math.min(144,BW*1.72);bloecke.push({x:W/2-fw/2,y:grundY()-BH,w:fw,h:BH,ton:-1,seed:0});
- neuerBlock();meldungZu();zeigeZahlen();
+ neuerBlock();meldungZu();$("stilWahlStart").hidden=true;endeGemeldet=false;zeigeZahlen();
 }
 
 function ablegen(){if(pausiert||zustand!=="schwingen")return;zustand="fallen";block.vy=0;}
@@ -345,12 +354,14 @@ function einsturzStarten(){
 }
 
 function vorbei(){
+ if(zustand==="vorbei")return;
  zustand="vorbei";
  if(etage>rekord){
   rekord=etage;
   try{ localStorage.setItem("towerbloxx-best",String(rekord)); }catch(e){}
  }
  $("rekord").textContent=rekord>0?rekord:"–";
+ if(!endeGemeldet){endeGemeldet=true;apiEreignis("ende",{punkte:punkte,etage:etage,rekord:rekord,besteSerie:besteSerie,grund:"eingestuerzt"});}
  meldung("EINGESTÜRZT",
   "Der Turm steht bei "+etage+(etage===1?" Etage":" Etagen")+" und "+punkte+" Punkten."+
   (besteSerie>1?" Beste Serie: "+besteSerie+".":"")+" Rekord: "+rekord+".",
@@ -395,12 +406,25 @@ function schritt(ms){
  requestAnimationFrame(schritt);
 }
 
-function pauseUmschalten(){
- if(zustand==="vorbei"||zustand==="wartet"||zustand==="einsturz")return;
- pausiert=!pausiert;
- $("btnPause").textContent=pausiert?"Weiter":"Pause";
- $("hinweis").textContent=pausiert?"Pause – der Block wartet.":"Tippen oder Leertaste legt den Block ab.";
+function pausieren(){
+ if(zustand!=="schwingen"&&zustand!=="fallen"&&zustand!=="pause")return {ok:false,fehler:"spiel-laeuft-nicht"};
+ if(pausiert)return {ok:true,pausiert:true};
+ pausiert=true;
+ $("btnPause").textContent="Weiter";
+ $("hinweis").textContent="Pause – der Block wartet.";
+ apiEreignis("pausiert",{etage:etage,punkte:punkte});
+ return {ok:true,pausiert:true};
 }
+function fortsetzen(){
+ if(zustand!=="schwingen"&&zustand!=="fallen"&&zustand!=="pause")return {ok:false,fehler:"spiel-laeuft-nicht"};
+ if(!pausiert)return {ok:true,pausiert:false};
+ pausiert=false;
+ $("btnPause").textContent="Pause";
+ $("hinweis").textContent="Tippen oder Leertaste legt den Block ab.";
+ apiEreignis("weiter",{etage:etage,punkte:punkte});
+ return {ok:true,pausiert:false};
+}
+function pauseUmschalten(){ return pausiert?fortsetzen():pausieren(); }
 
 // ------------------------------------------------------------------ Meldung
 function meldung(titel,text,knopf){
@@ -408,11 +432,181 @@ function meldung(titel,text,knopf){
  $("meldungText").textContent=text;
  $("meldungKnopf").textContent=knopf;
  $("meldung").hidden=false;
+ $("stilWahlStart").hidden=true;
 }
 function meldungZu(){ $("meldung").hidden=true; }
 
 // ------------------------------------------------------------------ Lokale Synthese-Töne, keine externen Dateien
 function ton(art){if(!tonAn)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();if(audio.state==="suspended")audio.resume();const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain(),p={bewegung:[420,.045,"sine"],aufprall:[155,.11,"triangle"],perfekt:[720,.2,"sine"],knarren:[92,.16,"sawtooth"],einsturz:[68,.42,"triangle"]}[art]||[220,.08,"sine"];o.type=p[2];o.frequency.setValueAtTime(p[0],t);if(art==="perfekt")o.frequency.exponentialRampToValueAtTime(1080,t+.16);else if(art==="einsturz")o.frequency.exponentialRampToValueAtTime(34,t+.38);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(art==="einsturz"?.11:.045,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+p[1]);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+p[1]+.02);}catch(e){}}
+
+
+// ------------------------------------------------------------------ Schnittstelle 2.0
+const API_VERSION="2.0.0";
+let apiBereit=false,stilVonAussen=false,endeGemeldet=false;
+
+function apiEreignis(was,detail){
+ try{ window.dispatchEvent(new CustomEvent("towerbloxx:"+was,{detail:detail||{}})); }catch(e){}
+}
+function apiStilIntern(name){ return name==="normal"?"klassisch":name; }
+function apiStilPruefen(name){ return name==="normal"||name==="klassisch"||name==="maedchen"||name==="buben"; }
+function stilName(){ const s=document.documentElement.dataset.stil; return s==="maedchen"||s==="buben"?s:"klassisch"; }
+function apiStil(){ return stilName()==="klassisch"?"normal":stilName(); }
+function apiStilSetzen(name,merken){
+ if(!apiStilPruefen(name))return false;
+ const intern=apiStilIntern(name);
+ if(merken&&window.TGStil&&TGStil.setze){ TGStil.setze(intern); }
+ else {
+  document.documentElement.dataset.stil=intern;
+  document.documentElement.style.colorScheme=intern==="buben"?"dark":"light";
+  paletteLaden();
+ }
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.content={klassisch:"#0b241d",maedchen:"#eb7bc0",buben:"#04070b"}[intern]||"#0b241d";
+ startStilMarkieren();
+ return true;
+}
+function startStilMarkieren(){
+ const block=$("stilWahlStart");
+ if(block)block.hidden=stilVonAussen;
+ const aktuell=apiStil();
+ document.querySelectorAll("[data-start-stil]").forEach(b=>{
+  const an=b.dataset.startStil===aktuell;
+  b.classList.toggle("aktiv",an);
+  b.setAttribute("aria-pressed",an?"true":"false");
+ });
+}
+function istObjekt(v){ return !!v&&typeof v==="object"&&!Array.isArray(v); }
+
+/* Zurück zur Auswahl, ohne Ende-Ereignis und ohne Rekordschreiben. */
+function startAnzeigen(){
+ zustand="wartet";pausiert=false;bloecke=[];block=null;truemmer=[];teilchen=[];schwebetexte=[];
+ versatz=0;versatzZiel=0;punkte=0;etage=0;serie=0;stabil=100;turmNeigung=0;neigungsDrift=0;treffertyp="Bereit";
+ $("btnPause").textContent="Pause";
+ $("rekord").textContent=rekord>0?rekord:"–";
+ $("hinweis").textContent="Tippen oder Leertaste legt den Block ab.";
+ meldung("TOWER BLOXX","Der Block schwingt am Kran. Tippe, wenn er über dem Turm hängt – je genauer, desto mehr Punkte.","Starten");
+ $("stilWahlStart").hidden=stilVonAussen;
+ zeigeZahlen();
+ zeichne();
+ return {ok:true};
+}
+
+function apiStart(konfiguration){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ let k=konfiguration;
+ if(k===undefined||k===null)k={};
+ if(!istObjekt(k))return {ok:false,fehler:"konfiguration-muss-objekt-sein"};
+ for(const feld of Object.keys(k)){
+  if(feld!=="stil")return {ok:false,fehler:"unbekanntes-feld",feld:feld};
+ }
+ let neuerStil=null;
+ if(Object.prototype.hasOwnProperty.call(k,"stil")){
+  if(typeof k.stil!=="string")return {ok:false,fehler:"stil-muss-text-sein"};
+  if(!apiStilPruefen(k.stil))return {ok:false,fehler:"unbekannter-stil"};
+  neuerStil=k.stil;
+ }
+ /* Connector-Vorgabe allein: nur umfärben, Startbildschirm bleibt stehen. */
+ if(Object.keys(k).length===1&&neuerStil!==null){
+  stilVonAussen=true;apiStilSetzen(neuerStil,false);
+  return {ok:true,gestartet:false,stil:apiStil(),stilWahl:false};
+ }
+ if(zustand!=="wartet"&&zustand!=="vorbei")return {ok:false,fehler:"spiel-laeuft"};
+ if(neuerStil!==null){ stilVonAussen=true;apiStilSetzen(neuerStil,false); }
+ start();
+ return {ok:true,gestartet:true,stil:apiStil(),etage:etage,level:1};
+}
+
+function apiPause(){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ return pausieren();
+}
+function apiResume(){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ return fortsetzen();
+}
+function apiStop(){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ return startAnzeigen();
+}
+
+function apiZustand(){
+ return {
+  laeuft:zustand!=="wartet"&&zustand!=="vorbei",
+  pausiert:!!pausiert,
+  startbildschirm:zustand==="wartet",
+  beendet:zustand==="vorbei",
+  status:zustand,
+  etage:etage,
+  stufe:stufeJetzt(),
+  punkte:punkte,
+  serie:serie,
+  besteSerie:besteSerie,
+  stabilitaet:Math.round(stabil),
+  treffertyp:treffertyp,
+  rekord:rekord,
+  grund:zustand==="vorbei"?"eingestuerzt":"",
+  level:1,
+  stil:apiStil(),
+  stilWahl:!stilVonAussen,
+  name:"Tower Bloxx"
+ };
+}
+
+function apiEinstellungen(){
+ return {
+  stile:["normal","maedchen","buben"],
+  stil:apiStil(),
+  stilWahl:!stilVonAussen,
+  rekord:rekord,
+  level:1,
+  levelAnzahl:1
+ };
+}
+
+function apiAktion(name,daten){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(typeof name!=="string")return {ok:false,fehler:"unbekannte-aktion"};
+ if(daten!==undefined&&daten!==null&&!istObjekt(daten))return {ok:false,fehler:"daten-muessen-objekt-sein"};
+ const d=daten||{};
+ if(name==="start")return apiStart({});
+ if(name==="pause")return apiPause();
+ if(name==="weiter"||name==="resume"||name==="fortsetzen")return apiResume();
+ if(name==="startseite"||name==="stop")return apiStop();
+ if(name==="neu"){
+  if(zustand==="wartet")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  start();
+  return {ok:true};
+ }
+ if(name==="ablegen"||name==="fallen"){
+  if(zustand!=="schwingen"||pausiert)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  ablegen();
+  return {ok:true};
+ }
+ if(name==="stil"){
+  if(typeof d.stil!=="string")return {ok:false,fehler:"stil-muss-text-sein"};
+  if(!apiStilPruefen(d.stil))return {ok:false,fehler:"unbekannter-stil"};
+  stilVonAussen=true;
+  apiStilSetzen(d.stil,false);
+  return {ok:true,stil:apiStil(),stilWahl:false};
+ }
+ return {ok:false,fehler:"unbekannte-aktion"};
+}
+
+const schnittstelle={
+ version:API_VERSION,
+ get bereit(){ return apiBereit; },
+ whenReady(){ return Promise.resolve({ok:true,version:API_VERSION}); },
+ start:apiStart,
+ einstellungen:apiEinstellungen,
+ zustand:apiZustand,
+ startbildschirm:apiStop,
+ stop:apiStop,
+ pause:apiPause,
+ resume:apiResume,
+ aktion:apiAktion
+};
+if(Object.freeze)Object.freeze(schnittstelle);
+window.TowerBloxx=schnittstelle;
 
 // ------------------------------------------------------------------ Bedienung
 flaeche.addEventListener("pointerdown",e=>{ e.preventDefault(); ablegen(); });
@@ -421,6 +615,7 @@ $("btnPause").onclick=()=>pauseUmschalten();
 $("btnTon").onclick=()=>{tonAn=!tonAn;$("btnTon").textContent=tonAn?"Ton: An":"Ton: Aus";$("btnTon").setAttribute("aria-pressed",String(tonAn));if(tonAn)ton("bewegung");};
 $("btnNeu").onclick=()=>start();
 $("meldungKnopf").onclick=()=>start();
+document.querySelectorAll("[data-start-stil]").forEach(b=>b.onclick=()=>apiStilSetzen(b.dataset.startStil,true));
 window.addEventListener("keydown",e=>{
  if(e.key===" "||e.key==="Enter"){
   if(!$("meldung").hidden)$("meldungKnopf").click();
@@ -436,6 +631,9 @@ $("rekord").textContent=rekord>0?rekord:"–";
 
 messen();
 zeichne();
+startStilMarkieren();
+apiBereit=true;
+apiEreignis("bereit",{version:API_VERSION});
 requestAnimationFrame(ms=>{ letzteZeit=ms; requestAnimationFrame(schritt); });
 
 })();

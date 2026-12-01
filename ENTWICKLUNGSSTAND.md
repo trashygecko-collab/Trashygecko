@@ -5,6 +5,18 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 01.12.2026 · Tower Bloxx auf Schnittstelle 2.0
+
+**Neu:** `spiele/towerbloxx/towerbloxx.html` besitzt jetzt `window.TowerBloxx` (**2.0.0**, eingefroren) mit `version`, `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`; Ereignisse `towerbloxx:bereit|ende|pausiert|weiter`. Aktionen: `start`, `ablegen`/`fallen`, `pause`, `weiter`/`resume`/`fortsetzen`, `neu`, `startseite`/`stop` und `stil {stil}`. Der vorhandene Startkasten ist der Startbildschirm und hat jetzt die drei Stilknöpfe (Klassisch/Mädchen/Buben); im Spiel bleiben Menüleiste (Neues Spiel, Ablegen, Pause, Ton), Statuszeile, Regeln und die Einsturzkarte. Die Mechanik blieb vollständig erhalten: schwingender Kranblock, Auflage ab 34 %, Perfekt/Sehr gut/Gut/Knapp mit 25/50/75 … Serienbonus, Stabilität und Neigung, Stufe alle fünf Etagen, Einsturz, Rekord `towerbloxx-best`, lokale Töne. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein färbt nur um, lässt den Startbildschirm stehen und verbirgt die lokale Stilwahl (`stilWahl:false`). `TowerBloxx` steht in `SPIEL_API_NAMEN` beider Connector-Kopien (bytegleich, 455.689 B, SHA-256 `084fa133…`). Sicherung: `sicherung/2026-12-01-towerbloxx-vor-2.0/` (Spiel und beide Connectoren). Die Datei hat **36.231 B / 655 Zeilen**, `node --check` des Inline-Skripts ist grün, 19 HTML-IDs ohne Doppelung, alle JS-ID-Verweise vorhanden.
+
+**Lokal (Chromium, 16/16 + 3/3, 0 JS-Ausnahmen):** eingefrorenes API, `whenReady`, Startbildschirm mit Stilwahl, Style-only ohne Start, sieben Fehlerfälle (`konfiguration-muss-objekt-sein`, `unbekanntes-feld` mit `feld`, `stil-muss-text-sein`, `unbekannter-stil`, `spiel-laeuft-nicht`, `unbekannte-aktion`, `daten-muessen-objekt-sein`) ohne Zustandsänderung, Start per API, Start während der Partie abgewiesen (`spiel-laeuft`), Pause/Resume mit genau je einem Ereignis, Ablegen baut eine Etage (Punkte > 0), Stilwechsel bei laufender Partie, `zustand()` als Kopie, echtes Spielende mit genau einem `:ende` (`grund: "eingestuerzt"`), Neustart, Stop zurück zum Startbildschirm; Startseite 390×844 Kasten **219 px** (Stilzeile 30 px), 360×640 **219 px**, 320×568 **219 px**, 1280×800 **219 px**, jeweils ohne Querscrollen und mit sichtbarem Startknopf; drei Stile verschieden (`klassisch` Verlauf `rgb(29,75,62)`, Mädchen `#eb7bc0`, Buben `#04070b`), `theme-color` zieht mit. `file://` startet direkt.
+
+**Connector (echter lokaler Rahmen, 8/8, 0 Ausnahmen):** `SPIEL_API_NAMEN` enthält `TowerBloxx`, `apiImRahmen` erkennt das Spiel, Stil `maedchen` kommt an, `stilWahl:false`, Stilkachel verborgen, Start im Rahmen, Pause/Resume, Wechsel auf `buben` ohne Neustart, Stop zurück zum Startbildschirm.
+
+**Grenzen:** kein Vollbild (unverändert), keine Touch-Gesten separat geprüft, keine visuelle Screenshot-Abnahme, kein Online-Zweig und keine Bots vorhanden.
+
+---
+
 ## 01.12.2026 · Projektabgleich Homepage ↔ GitHub ↔ piloarbeit
 
 **Ausgangslage:** 2765 Dateien in `Documents\Homepage` (D), 2650 in `Documents\GitHub\Homepage` (G), 1543 in `Documents\piloarbeit` (P, nur `spiele/`). Verglichen per SHA-256, Text zusätzlich CRLF-normalisiert; Zeitstempel nur als Zusatzsignal. Keine Löschungen.
