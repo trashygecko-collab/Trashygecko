@@ -75,6 +75,11 @@ func TestDoodleRennenUeberDieRoute(t *testing.T) {
 	if r := ruf("b", "hoehe", map[string]any{"hoehe": 999999}); r.Code != http.StatusBadRequest {
 		t.Fatalf("unplausibel: %d", r.Code)
 	}
+	// Auch ein sofortiger, nur unter der absoluten Grenze liegender Wert
+	// ist unplausibel: 5000 m in der ersten Sekunde sind nicht möglich.
+	if r := ruf("b", "hoehe", map[string]any{"hoehe": 5000, "punkte": 5000}); r.Code != http.StatusBadRequest {
+		t.Fatalf("unplausible 5000 m: %d", r.Code)
+	}
 
 	stand := sicht("b")
 	if stand == nil || stand["status"] != "spiel" {
@@ -93,6 +98,9 @@ func TestDoodleRennenUeberDieRoute(t *testing.T) {
 		t.Fatalf("Wiederverbindung: %v", wieder)
 	}
 
+	if r := ruf("b", "ende", map[string]any{"hoehe": 999999, "punkte": 999999}); r.Code != http.StatusBadRequest {
+		t.Fatalf("unplausibles Ende: %d", r.Code)
+	}
 	if r := ruf("a", "ende", map[string]any{"hoehe": 130, "punkte": 140}); r.Code != http.StatusOK {
 		t.Fatalf("ende a: %d %s", r.Code, r.Body.String())
 	}

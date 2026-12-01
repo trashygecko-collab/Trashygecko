@@ -137,8 +137,9 @@ func galgenBotBuchstabe(g *GalgenGame) string {
 	return frei[0]
 }
 
-// galgenBotTreiben lässt den Bot nach der Denkpause raten oder die nächste
-// Runde starten. Aufgerufen wird es beim Abholen des Spielstands (GET).
+// galgenBotTreiben lässt den Bot nach der Denkpause raten. Nach dem Ergebnis
+// rührt er sich nicht: Gewonnen/Verloren bleibt stehen, bis ein Mensch „Neue
+// Runde eröffnen“ drückt. Aufgerufen wird es beim Abholen des Spielstands.
 func galgenBotTreiben(g *GalgenGame, jetzt time.Time) bool {
 	if g == nil || g.BotID == "" {
 		return false
@@ -147,32 +148,21 @@ func galgenBotTreiben(g *GalgenGame, jetzt time.Time) bool {
 	if sitz < 0 {
 		return false
 	}
-	switch g.Status {
-	case "spiel":
-		if g.Zug != sitz {
-			return false
-		}
-	case "ende":
-		// nächste Runde anstoßen
-	default:
+	if g.Status != "spiel" {
+		// Die Abrechnung gehört dem Menschen: Der Bot eröffnet keine neue Runde.
+		return false
+	}
+	if g.Zug != sitz {
 		return false
 	}
 	if g.BotFrist.IsZero() {
-		warte := botWartezeit(g.BotStufe)
-		if g.Status == "ende" {
-			warte *= 2
-		}
-		g.BotFrist = jetzt.Add(warte)
+		g.BotFrist = jetzt.Add(botWartezeit(g.BotStufe))
 		return false
 	}
 	if jetzt.Before(g.BotFrist) {
 		return false
 	}
 	g.BotFrist = time.Time{}
-	if g.Status == "ende" {
-		status, _ := g.galgenNaechste(sitz)
-		return status == 0
-	}
 	b := galgenBotBuchstabe(g)
 	if b == "" {
 		return false

@@ -1,7 +1,5 @@
-//go:build connector_uncommitted
-
-// Diese Tests setzen die noch nicht committeten Spieländerungen aus D voraus.
-// Nach deren Übernahme: go test -tags connector_uncommitted ./...
+// Diese Tests prüfen die aus D übernommenen Spieländerungen.
+// Sie laufen ohne Build-Tag mit go test ./...
 
 package main
 
@@ -49,7 +47,7 @@ func skyjoRuf(t *testing.T, code, id, aktion string, koerper map[string]any) (in
 	rec := httptest.NewRecorder()
 	skyjoHandler(rec, req)
 	var antwort map[string]any
-	if rec.Body.Len() > 0 {
+	if rec.Body.Len() > 0 && strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
 		if err := json.Unmarshal(rec.Body.Bytes(), &antwort); err != nil {
 			t.Fatalf("Antwort nicht lesbar: %v", err)
 		}
@@ -64,7 +62,7 @@ func skyjoHol(t *testing.T, code, id string) (int, map[string]any) {
 	rec := httptest.NewRecorder()
 	skyjoHandler(rec, req)
 	var antwort map[string]any
-	if rec.Body.Len() > 0 {
+	if rec.Body.Len() > 0 && strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
 		if err := json.Unmarshal(rec.Body.Bytes(), &antwort); err != nil {
 			t.Fatalf("Antwort nicht lesbar: %v", err)
 		}

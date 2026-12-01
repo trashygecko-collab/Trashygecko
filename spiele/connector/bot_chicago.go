@@ -45,7 +45,9 @@ func chicagoBotAuftrag(g *ChicagoGame) (string, []int, bool) {
 	}
 	switch g.Status {
 	case "runde":
-		return "weiter", nil, true
+		// Nach der Abrechnung wartet der Bot auf einen Menschen: Die nächste
+		// Runde beginnt erst auf „Weiter“, damit das Ergebnis stehen bleibt.
+		return "", nil, false
 	case "active":
 	default:
 		return "", nil, false

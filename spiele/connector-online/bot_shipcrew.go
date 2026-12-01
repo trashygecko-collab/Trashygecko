@@ -55,11 +55,9 @@ func shipcrewBotAuftrag(g *ShipCrewGame) (string, int, bool) {
 	if sitz < 0 {
 		return "", 0, false
 	}
-	switch g.Status {
-	case "runde":
-		return "weiter", 0, true
-	case "active":
-	default:
+	// Nach der Abrechnung wartet der Bot auf einen Menschen: Die nächste
+	// Runde beginnt erst auf „Weiter“, damit das Ergebnis stehen bleibt.
+	if g.Status != "active" {
 		return "", 0, false
 	}
 	if g.Current != sitz {

@@ -525,24 +525,12 @@ func bomberBotZug(g *BomberGame) (int, int, bool, bool) {
 }
 
 // bomberBotTreiben lässt den Bot entscheiden (über GET aufgerufen). In der
-// Rundenpause blättert er weiter, sonst setzt er Richtung und Bombe.
+// Rundenpause rührt er sich nicht – die Ergebnisübersicht bleibt stehen, bis
+// ein Mensch „Weiter“ drückt. Im Spiel setzt er Richtung und Bombe.
 func bomberBotTreiben(room *Room, jetzt time.Time) bool {
 	g := room.Bomberman
 	if g == nil || len(g.Bots) == 0 {
 		return false
-	}
-
-	if g.Status == "runde" {
-		if g.BotFrist.IsZero() {
-			g.BotFrist = jetzt.Add(botWartezeit(g.BotStufe))
-			return false
-		}
-		if jetzt.Before(g.BotFrist) {
-			return false
-		}
-		g.BotFrist = time.Time{}
-		_, meldung := bomberAktion(room, g.Bots[0], "weiter", 0, 0)
-		return meldung == ""
 	}
 
 	if g.Status != "spiel" {

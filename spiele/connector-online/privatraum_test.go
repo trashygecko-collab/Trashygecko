@@ -82,8 +82,8 @@ func TestPrivaterRaumEinladungAnnahmeRejoinUndUngueltigerCode(t *testing.T) {
 		t.Fatalf("privater Raum %q fehlt", privCode)
 	}
 	mu.Unlock()
-	if len(privCode) != 19 {
-		t.Fatalf("privater Code %q hat Länge %d, erwartet 19", privCode, len(privCode))
+	if len(privCode) != 35 {
+		t.Fatalf("privater Code %q hat Länge %d, erwartet 35", privCode, len(privCode))
 	}
 	defer func() {
 		mu.Lock()

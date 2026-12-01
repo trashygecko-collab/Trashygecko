@@ -12,7 +12,7 @@ import (
 
 func pruefeCode(t *testing.T, code string) {
 	t.Helper()
-	if len(code) != 19 || !strings.HasPrefix(code, "TG-") {
+	if len(code) != 35 || !strings.HasPrefix(code, "TG-") {
 		t.Fatalf("ungültiger Code %q", code)
 	}
 	if _, err := hex.DecodeString(code[3:]); err != nil {

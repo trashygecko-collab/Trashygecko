@@ -223,14 +223,16 @@ func kniffelRemaining(p KniffelPlayer) int {
 	return count
 }
 
-// kniffelWurf würfelt alle nicht gehaltenen Würfel neu. Die Prüfungen
-// (Reihenfolge, Anzahl) bleiben im Handler; der Bot nutzt dieselbe Mechanik.
+// kniffelWurf würfelt alle nicht gehaltenen Würfel neu. Beim ersten Wurf
+// werden alle fünf Würfel geworfen; Halten ist erst danach erlaubt. Die
+// Prüfungen (Reihenfolge, Anzahl) bleiben im Handler; der Bot nutzt dieselbe
+// Mechanik.
 func kniffelWurf(g *KniffelGame, kept []bool) {
-	if g.Rolls == 0 {
+	if len(g.Dice) != 5 {
 		g.Dice = make([]int, 5)
 	}
-	for i := 0; i < 5 && i < len(kept); i++ {
-		if !kept[i] {
+	for i := range g.Dice {
+		if g.Rolls == 0 || i >= len(kept) || !kept[i] {
 			g.Dice[i] = rand.Intn(6) + 1
 		}
 	}
@@ -558,6 +560,13 @@ func kniffelHandler(w http.ResponseWriter, r *http.Request) {
 		if game.Rolls == 0 {
 			mu.Unlock()
 			http.Error(w, "Du musst zuerst würfeln.", http.StatusConflict)
+			return
+		}
+		// Punkte kommen aus den Würfeln. Nur die Null ist als ausdrückliches
+		// Streichen erlaubt; freie Werte wären ein Punkte-Schummelweg.
+		if input.Value != nil && *input.Value != 0 {
+			mu.Unlock()
+			http.Error(w, "Punkte werden aus den Würfeln berechnet.", http.StatusBadRequest)
 			return
 		}
 

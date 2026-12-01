@@ -17,6 +17,13 @@ import (
 // übernimmt nur Raum, Identität, Transport und Stil.
 const doodleMaxSpieler = 6
 
+const (
+	doodleMaxHoehe           = 100000
+	doodleMaxMeterProSekunde = 45
+	doodleStartToleranz      = 200
+	doodlePunkteToleranz     = 10000
+)
+
 type DoodleSpieler struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
@@ -60,6 +67,30 @@ func (g *DoodleGame) doodleAlleFertig() bool {
 		}
 	}
 	return len(g.Spieler) > 0
+}
+
+// doodleGrenze ist die großzügige Obergrenze für eine glaubwürdige
+// Höhenmeldung. Sie wächst mit der Zeit seit dem Start; die echte Physik
+// kennt der Connector nicht. So fallen sofortige Fantasiewerte auf, ohne
+// lange, ehrliche Läufe oder Verbindungsunterbrechungen abzulehnen.
+func (g *DoodleGame) doodleGrenze(jetzt time.Time) int {
+	start := g.Gestartet
+	if start.IsZero() {
+		start = jetzt
+	}
+	sekunden := jetzt.Sub(start).Seconds()
+	if sekunden < 0 {
+		sekunden = 0
+	}
+	return doodleStartToleranz + int(sekunden*doodleMaxMeterProSekunde)
+}
+
+func (g *DoodleGame) doodlePlausibel(hoehe, punkte int, jetzt time.Time) bool {
+	if hoehe < 0 || punkte < 0 || hoehe > doodleMaxHoehe || punkte > doodleMaxHoehe {
+		return false
+	}
+	grenze := g.doodleGrenze(jetzt)
+	return hoehe <= grenze && punkte <= grenze+doodlePunkteToleranz
 }
 
 // doodleAbschluss setzt die Sieger: die größte gemeldete Höhe, bei Gleichstand
@@ -272,7 +303,7 @@ func doodleHandler(w http.ResponseWriter, r *http.Request) {
 			fail("Du spielst nicht mit.", http.StatusForbidden)
 			return
 		}
-		if input.Hoehe < 0 || input.Hoehe > 100000 || input.Punkte < 0 || input.Punkte > 100000 {
+		if !g.doodlePlausibel(input.Hoehe, input.Punkte, time.Now()) {
 			fail("Unplausible Höhe.", http.StatusBadRequest)
 			return
 		}
@@ -291,6 +322,10 @@ func doodleHandler(w http.ResponseWriter, r *http.Request) {
 		sitz := g.doodleSitz(input.ID)
 		if sitz < 0 {
 			fail("Du spielst nicht mit.", http.StatusForbidden)
+			return
+		}
+		if !g.doodlePlausibel(input.Hoehe, input.Punkte, time.Now()) {
+			fail("Unplausible Höhe.", http.StatusBadRequest)
 			return
 		}
 		if input.Hoehe > g.Spieler[sitz].Hoehe {

@@ -626,7 +626,7 @@ func risikoSpeichern(room *Room) {
 	}
 	daten, err := json.MarshalIndent(risikoStand{Code: room.Code, Name: room.Name, Spiel: room.Risiko}, "", " ")
 	if err != nil {
-		log.Printf("WARNUNG: Risiko-Spielstand %s nicht serialisierbar: %v", room.Code, err)
+		log.Printf("WARNUNG: Risiko-Spielstand %s nicht serialisierbar: %v", raumCodeLog(room.Code), err)
 		return
 	}
 	// Erst eine vollständige Nachbardatei schreiben, dann umbenennen. Ein
@@ -634,22 +634,22 @@ func risikoSpeichern(room *Room) {
 	// die .tmp-Datei wird von risikoStaendeLaden ignoriert.
 	tmp, err := os.CreateTemp(risikoStaendeOrdner, "risiko-*.tmp")
 	if err != nil {
-		log.Printf("WARNUNG: Risiko-Spielstand %s nicht anlegbar: %v", room.Code, err)
+		log.Printf("WARNUNG: Risiko-Spielstand %s nicht anlegbar: %v", raumCodeLog(room.Code), err)
 		return
 	}
 	name := tmp.Name()
 	defer func() { _ = os.Remove(name) }()
 	if _, err := tmp.Write(daten); err != nil {
 		_ = tmp.Close()
-		log.Printf("WARNUNG: Risiko-Spielstand %s nicht schreibbar: %v", room.Code, err)
+		log.Printf("WARNUNG: Risiko-Spielstand %s nicht schreibbar: %v", raumCodeLog(room.Code), err)
 		return
 	}
 	if err := tmp.Close(); err != nil {
-		log.Printf("WARNUNG: Risiko-Spielstand %s nicht abschließbar: %v", room.Code, err)
+		log.Printf("WARNUNG: Risiko-Spielstand %s nicht abschließbar: %v", raumCodeLog(room.Code), err)
 		return
 	}
 	if err := os.Rename(name, risikoStandPfad(room.Code)); err != nil {
-		log.Printf("WARNUNG: Risiko-Spielstand %s nicht austauschbar: %v", room.Code, err)
+		log.Printf("WARNUNG: Risiko-Spielstand %s nicht austauschbar: %v", raumCodeLog(room.Code), err)
 	}
 }
 

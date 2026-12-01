@@ -1028,6 +1028,13 @@ func (r *Room) aktivesSpiel(id string) string {
 			return s
 		}
 	}
+	if g := r.Doodle; g != nil && g.Status == "spiel" {
+		for _, p := range g.Spieler {
+			if p.ID == id {
+				return "doodlejump"
+			}
+		}
+	}
 	if g := r.Quiz; g != nil {
 		if s := fuerSitz("quizshow", g.Status, quizIDs(g)); s != "" {
 			return s
@@ -1302,6 +1309,13 @@ func (r *Room) playerInGame(id string) bool {
 		}
 	}
 	if g := r.Galgen; g != nil {
+		for _, p := range g.Spieler {
+			if p.ID == id {
+				return true
+			}
+		}
+	}
+	if g := r.Doodle; g != nil {
 		for _, p := range g.Spieler {
 			if p.ID == id {
 				return true

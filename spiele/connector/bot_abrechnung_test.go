@@ -1,7 +1,5 @@
-//go:build connector_uncommitted
-
-// Diese Tests setzen die noch nicht committeten Spieländerungen aus D voraus.
-// Nach deren Übernahme: go test -tags connector_uncommitted ./...
+// Diese Tests prüfen die aus D übernommenen Spieländerungen.
+// Sie laufen ohne Build-Tag mit go test ./...
 
 package main
 

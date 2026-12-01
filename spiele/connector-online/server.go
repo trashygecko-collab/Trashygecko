@@ -39,18 +39,29 @@ func randomCode() string {
 	return randomCodeMit(rand.Read)
 }
 
-// randomCodeMit liest acht Zufallsbytes (64 Bit). Schlägt die Quelle fehl,
-// wird der beim Start gesicherte Schlüssel mit einem Zähler gehasht; der Code
-// bleibt dadurch unvorhersehbar. Ein leerer oder konstanter Code entsteht nie.
+// randomCodeMit liest sechzehn Zufallsbytes (128 Bit). Schlägt die Quelle
+// fehl, wird der beim Start gesicherte Schlüssel mit einem Zähler gehasht;
+// der Code bleibt dadurch unvorhersehbar. Ein leerer oder konstanter Code
+// entsteht nie.
 func randomCodeMit(quelle func([]byte) (int, error)) string {
-	b := make([]byte, 8)
+	b := make([]byte, 16)
 	if n, err := quelle(b); err != nil || n != len(b) {
 		var zaehler [8]byte
 		binary.LittleEndian.PutUint64(zaehler[:], codeZaehler.Add(1))
 		sum := sha256.Sum256(append(codeGeheimnis[:], zaehler[:]...))
-		copy(b, sum[:8])
+		copy(b, sum[:16])
 	}
 	return "TG-" + strings.ToUpper(hex.EncodeToString(b))
+}
+
+// raumCodeLog redigiert einen Raumcode für Warnungen. Der vollständige Code
+// ist ein Zugangsmittel und gehört nicht in Protokolle.
+func raumCodeLog(code string) string {
+	code = strings.ToUpper(strings.TrimSpace(code))
+	if len(code) <= 4 {
+		return "…"
+	}
+	return code[:3] + "…" + code[len(code)-4:]
 }
 
 // serverFristen bündelt die HTTP-Fristen. Der Connector pollt regelmäßig
