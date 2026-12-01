@@ -13,6 +13,8 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 **Connector (lokale Seite, echter iframe, 18/18, 0 Fehler):** `apiImRahmen` erkennt `Snake`, Stil `maedchen` kommt an und `stilWahl` ist `false`, Start/Pause/Resume/Stop im lokalen Rahmen, Stilwechsel auf `buben` während der Partie. Online mit zwei echten Clients im Raum `TG-HALLE`: Tisch, Beitritt, beide Bereit, Start, Richtung über die 2.0-API, Runde 1 endet mit Rundensieg des Gasts, „Nächste Runde“ startet Runde 2; 0 JS-Ausnahmen. **Grenzen:** keine vollständige Online-Partie bis drei Rundensiege, der Server-Bot wurde nicht separat durchgespielt, Touch-Gesten und eine visuelle Screenshot-Abnahme wurden nicht geprüft.
 
+**Live auf Render (01.12.2026):** Spielseite HTTP 200, **52.238 B**, SHA-256 `66a7a011…`, bytegleich; Connector HTTP 200, **457.907 B**, SHA-256 `ffb48761…`, bytegleich. Der vollständige Connector-Test lief live **18/18** mit 0 JS-Ausnahmen, inklusive lokalem Rahmen, Stil `maedchen`, Start/Pause/Resume/Stop, zwei echten Online-Clients, Rundensieg des Gasts und Runde 2. Code-Commit `07045c2`, Push `9a89eaf..07045c2`.
+
 ---
 
 ## 01.12.2026 · Flappy Bird auf Schnittstelle 2.0
