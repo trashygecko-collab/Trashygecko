@@ -711,7 +711,11 @@ const imageNames={1:'mauer',2:'sand',3:'stein',4:'gegner',5:'spieler',6:'bier',7
 /* Die Bildchen sind gemalte Kacheln – ihre Formen bleiben, die Farben kommen
    aus der gewählten Ansicht. Der Tint wird über die Kachel gelegt, ohne sie
    auszutauschen; klassisch wird gar nicht eingefärbt. */
-function stilName(){ return (window.TGStil&&TGStil.hole)?TGStil.hole():'klassisch'; }
+function stilName(){
+ const s=document.documentElement.dataset.stil;
+ if(s==='maedchen'||s==='buben')return s;
+ return (window.TGStil&&TGStil.hole)?TGStil.hole():'klassisch';
+}
 const TINTEN={
  maedchen:{1:'#ef7aa8',2:'#ffc2da',3:'#b06bff',4:'#8f2450',5:'#3a0f24',6:'#7be0b0',7:'#b06bff'},
  buben:{1:'#e0242f',2:'#2a3138',3:'#57f0ff',4:'#ff5560',5:'#c9d1d9',6:'#c8ff3d',7:'#e0242f'}
@@ -900,7 +904,7 @@ function drawTile(v,x,y){
   maedchen:{1:'#ff9ec4',2:'#ffd0e4',3:'#b06bff',4:'#e0242f',5:'#ffd23f',6:'#7be0b0',7:'#b06bff'},
   buben:{1:'#1b2128',2:'#5b4a2c',3:'#57f0ff',4:'#ff5560',5:'#c8ff3d',6:'#c9d1d9',7:'#e0242f'}
  };
- const colors=paletten[(window.TGStil&&TGStil.hole)?TGStil.hole():'klassisch']||paletten.klassisch;
+ const colors=paletten[stilName()]||paletten.klassisch;
 
  ctx.fillStyle=portal?colors[7]:(colors[v]||'#0a211b');
  ctx.fillRect(px+1,py+1,TILE-2,TILE-2);
@@ -936,6 +940,7 @@ function start(){
 
  running=true;
  paused=false;
+ endeGemeldet=false;
  lastStep=performance.now();
  startClock();
  $('status').textContent='Los geht’s!';
@@ -952,11 +957,23 @@ function startClock(){
  },1000);
 }
 
-function togglePause(){
- if(!running||dead||won)return;
- paused=!paused;
- $('status').textContent=paused?'PAUSE – P zum Weiterspielen':'Weiter geht’s!';
+function pausieren(){
+ if(!running||dead||won)return {ok:false,fehler:"spiel-laeuft-nicht"};
+ if(paused)return {ok:true,pausiert:true};
+ paused=true;
+ $('status').textContent='PAUSE – P zum Weiterspielen';
+ apiEreignis("pausiert",{level:levelIndex+1,zeit:timeLeft});
+ return {ok:true,pausiert:true};
 }
+function fortsetzen(){
+ if(!running||dead||won)return {ok:false,fehler:"spiel-laeuft-nicht"};
+ if(!paused)return {ok:true,pausiert:false};
+ paused=false;
+ $('status').textContent='Weiter geht’s!';
+ apiEreignis("weiter",{level:levelIndex+1,zeit:timeLeft});
+ return {ok:true,pausiert:false};
+}
+function togglePause(){ return paused?fortsetzen():pausieren(); }
 
 function die(reason){
  // Nur während eines laufenden Spiels gültig.
@@ -965,6 +982,7 @@ function die(reason){
  running=false;
  lives--;
  updateHud();
+ if(lives<=0)endeMelden('verloren');
  $('dialogTitle').textContent='AU — VERLOREN!';
  $('dialogText').textContent=reason+
   (lives>0?' Noch ein Versuch?':' Keine Leben mehr. Wähle ein Level und starte neu.');
@@ -978,6 +996,7 @@ function win(){
  running=false;
  lives++;
  updateHud();
+ if(levelIndex>=LEVELS.length-1)endeMelden('gewonnen');
  $('dialogTitle').textContent='BIER GEFUNDEN!';
  $('dialogText').textContent='Level geschafft! Du bekommst ein zusätzliches Leben.';
  $('dialogBtn').textContent=levelIndex<LEVELS.length-1?'NÄCHSTES LEVEL':'ZUR LEVELAUSWAHL';
@@ -1521,7 +1540,192 @@ function init(){
  setInterval(tick,STEP);
 }
 
+
+/* ----------------------------------------------------------------- */
+/* SCHNITTSTELLE 2.0                                                 */
+/* ----------------------------------------------------------------- */
+const API_VERSION="2.0.0";
+let apiBereit=false,stilVonAussen=false,endeGemeldet=false;
+
+function apiEreignis(was,detail){
+ try{ window.dispatchEvent(new CustomEvent("durst:"+was,{detail:detail||{}})); }catch(e){}
+}
+function apiStilIntern(name){ return name==="normal"?"klassisch":name; }
+function apiStilPruefen(name){ return name==="normal"||name==="klassisch"||name==="maedchen"||name==="buben"; }
+function apiStil(){ const s=stilName(); return s==="klassisch"?"normal":s; }
+function apiStilSetzen(name,merken){
+ if(!apiStilPruefen(name))return false;
+ const intern=apiStilIntern(name);
+ if(merken&&window.TGStil&&TGStil.setze){ TGStil.setze(intern); }
+ else {
+  document.documentElement.dataset.stil=intern;
+  document.documentElement.style.colorScheme=intern==="buben"?"dark":"light";
+ }
+ draw();
+ return true;
+}
+function istObjekt(v){ return !!v&&typeof v==="object"&&!Array.isArray(v); }
+
+function endeMelden(grund){
+ if(endeGemeldet)return;
+ endeGemeldet=true;
+ apiEreignis("ende",{grund:grund,level:levelIndex+1,levelAnzahl:LEVELS.length,leben:lives,zeit:timeLeft});
+}
+
+function zurueckZurAuswahl(){
+ clearInterval(clockTimer);
+ running=false;paused=false;dead=false;won=false;lives=3;
+ hideDialog();
+ loadLevel(levelIndex);
+ updateHud();
+ $('status').textContent='Finde das Bier! Du hast 2 Minuten.';
+ draw();
+ return {ok:true,startbildschirm:true};
+}
+
+function apiStart(konfiguration){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ let k=konfiguration;
+ if(k===undefined||k===null)k={};
+ if(!istObjekt(k))return {ok:false,fehler:"konfiguration-muss-objekt-sein"};
+ for(const feld of Object.keys(k)){
+  if(feld!=="stil"&&feld!=="level")return {ok:false,fehler:"unbekanntes-feld",feld:feld};
+ }
+ let neuerStil=null;
+ if(Object.prototype.hasOwnProperty.call(k,"stil")){
+  if(typeof k.stil!=="string")return {ok:false,fehler:"stil-muss-text-sein"};
+  if(!apiStilPruefen(k.stil))return {ok:false,fehler:"unbekannter-stil"};
+  neuerStil=k.stil;
+ }
+ let neuesLevel=null;
+ if(Object.prototype.hasOwnProperty.call(k,"level")){
+  if(!Number.isInteger(k.level)||k.level<1||k.level>LEVELS.length)
+   return {ok:false,fehler:"level-muss-1-bis-"+LEVELS.length+"-sein"};
+  neuesLevel=k.level;
+ }
+ if(Object.keys(k).length===1&&neuerStil!==null){
+  stilVonAussen=true;
+  apiStilSetzen(neuerStil,false);
+  return {ok:true,gestartet:false,stil:apiStil(),level:levelIndex+1,levelAnzahl:LEVELS.length};
+ }
+ if(running&&!dead&&!won)return {ok:false,fehler:"spiel-laeuft"};
+ if(neuerStil!==null){ stilVonAussen=true; apiStilSetzen(neuerStil,false); }
+ if(neuesLevel!==null){ lives=3; loadLevel(neuesLevel-1); }
+ start();
+ return {ok:true,gestartet:true,stil:apiStil(),level:levelIndex+1,levelAnzahl:LEVELS.length};
+}
+function apiPause(){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ return pausieren();
+}
+function apiResume(){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ return fortsetzen();
+}
+function apiStop(){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ return zurueckZurAuswahl();
+}
+function apiZustand(){
+ return {
+  laeuft:!!running,
+  pausiert:!!paused,
+  startbildschirm:!running&&!dead&&!won,
+  beendet:(dead&&lives<=0)||(won&&levelIndex>=LEVELS.length-1),
+  gewonnen:!!won,
+  grund:dead?"verloren":(won?"gewonnen":""),
+  level:levelIndex+1,
+  levelAnzahl:LEVELS.length,
+  zeit:timeLeft,
+  leben:lives,
+  spieler:{x:player.x,y:player.y},
+  stil:apiStil(),
+  stilWahl:!stilVonAussen,
+  name:"Durst"
+ };
+}
+function apiEinstellungen(){
+ return {
+  stile:["normal","maedchen","buben"],
+  stil:apiStil(),
+  stilWahl:!stilVonAussen,
+  level:levelIndex+1,
+  levelAnzahl:LEVELS.length,
+  leben:lives
+ };
+}
+function apiAktion(name,daten){
+ if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(typeof name!=="string")return {ok:false,fehler:"unbekannte-aktion"};
+ if(daten!==undefined&&daten!==null&&!istObjekt(daten))return {ok:false,fehler:"daten-muessen-objekt-sein"};
+ const d=daten||{};
+ if(name==="start")return apiStart({});
+ if(name==="pause")return apiPause();
+ if(name==="weiter"||name==="resume"||name==="fortsetzen")return apiResume();
+ if(name==="startseite"||name==="stop")return apiStop();
+ if(name==="neu"){
+  if(!running&&!dead&&!won)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  lives=3; loadLevel(levelIndex); start();
+  return {ok:true};
+ }
+ if(name==="aufgeben"){
+  if(!running||dead||won)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  die('Du hast aufgegeben.');
+  return {ok:true};
+ }
+ if(name==="naechstes"){
+  if(!won||levelIndex>=LEVELS.length-1)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  hideDialog(); loadLevel(levelIndex+1); start();
+  return {ok:true,level:levelIndex+1};
+ }
+ if(name==="level"){
+  if(running||dead||won)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  if(!Number.isInteger(d.level)||d.level<1||d.level>LEVELS.length)
+   return {ok:false,fehler:"level-muss-1-bis-"+LEVELS.length+"-sein"};
+  lives=3; loadLevel(d.level-1);
+  return {ok:true,level:levelIndex+1};
+ }
+ if(name==="richtung"){
+  const dx=Number(d.x),dy=Number(d.y);
+  if(!Number.isInteger(dx)||!Number.isInteger(dy)||Math.abs(dx)+Math.abs(dy)!==1)
+   return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  if(!running||paused||dead||won)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  queueMove(dx,dy);
+  return {ok:true,richtung:{x:dx,y:dy}};
+ }
+ if(name==="links"||name==="rechts"||name==="hoch"||name==="runter"){
+  const dir={links:[-1,0],rechts:[1,0],hoch:[0,-1],runter:[0,1]}[name];
+  return apiAktion("richtung",{x:dir[0],y:dir[1]});
+ }
+ if(name==="stil"){
+  if(typeof d.stil!=="string")return {ok:false,fehler:"stil-muss-text-sein"};
+  if(!apiStilPruefen(d.stil))return {ok:false,fehler:"unbekannter-stil"};
+  stilVonAussen=true;
+  apiStilSetzen(d.stil,false);
+  return {ok:true,stil:apiStil(),stilWahl:false};
+ }
+ return {ok:false,fehler:"unbekannte-aktion"};
+}
+
+const schnittstelle={
+ version:API_VERSION,
+ get bereit(){ return apiBereit; },
+ whenReady(){ return Promise.resolve({ok:true,version:API_VERSION}); },
+ start:apiStart,
+ einstellungen:apiEinstellungen,
+ zustand:apiZustand,
+ startbildschirm:apiStop,
+ stop:apiStop,
+ pause:apiPause,
+ resume:apiResume,
+ aktion:apiAktion
+};
+if(Object.freeze)Object.freeze(schnittstelle);
+window.Durst=schnittstelle;
+
 init();
+apiBereit=true;
+apiEreignis("bereit",{version:API_VERSION});
 </script>
 <script src="../zurueck.js" data-ziel="#hud"></script>
 </body>
