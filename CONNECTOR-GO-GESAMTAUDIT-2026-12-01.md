@@ -389,6 +389,8 @@ Die 112 Testdateien sind durch die bestehende Projektregel (`*_test.go` in `spie
 | `go vet ./...` (Online) | **Exit 0** | `sync.py` prüft denselben Baum |
 | `go build ./...` (D) | **Exit 0** | alle 128 Produktionsdateien |
 | `go build ./...` (Online) | **Exit 0** | inklusive eigener `main.go` |
+| Crossbuild Linux/amd64 (`GOOS=linux`, `CGO_ENABLED=0`) | **Exit 0** | lokal und Online; Online-Binary ist statisch gelinkt (ELF x86-64) |
+| Crossbuild Windows/amd64 (`CGO_ENABLED=0`) | **Exit 0** | Online-Binary erzeugt |
 | `go test ./...` (D) | **ok, 177,800 s, Exit 0** | vollständiger Lauf nach dem Privatfilter; 454 Testfunktionen |
 | `go test ./...` (Online) | **ok, 132,357 s, Exit 0** | derselbe gemeinsame Testbaum |
 | `go test -run Risiko ./...` (D) | **ok, 3,943 s, Exit 0** | nach der letzten toten Branch-Entfernung |
