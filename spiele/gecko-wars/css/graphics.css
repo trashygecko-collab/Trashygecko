@@ -1,0 +1,378 @@
+/* ============================================================
+   GECKO WARS - Grafiksystem, HUD und Steuerdock
+   Wird nach style.css geladen. Die Mechanik bleibt unberuehrt.
+   ============================================================ */
+
+/* Das Spielfeld bekommt auf dem PC die ganze Breite, die Steuerung
+   liegt als kompaktes Dock darunter. */
+.game-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+}
+
+.stage-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px;
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 16px 38px rgba(0,0,0,.18);
+}
+
+.stage-heading {
+  align-items: center;
+  padding: 2px 5px 6px;
+}
+
+.stage-heading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stage-toggle {
+  min-height: 27px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: rgba(255,255,255,.05);
+  color: var(--bar-ink);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+.stage-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+.start-footer .start-back-link {
+  color: var(--accent);
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.start-footer .start-back-link:hover,
+.start-footer .start-back-link:focus-visible {
+  text-decoration: underline;
+}
+
+.game-screen.controls-collapsed .control-panel { display: none; }
+.game-screen.controls-collapsed .canvas-wrap { flex: 1 1 auto; }
+.game-screen.controls-collapsed .game-layout { gap: 0; }
+.game-screen.controls-collapsed .stage-panel { flex: 1 1 auto; }
+
+/* Das untere Steuerdock: vier kompakte Bereiche statt eines hohen
+   rechten Seitenfensters. */
+.control-panel {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(195px, 1.05fr) minmax(315px, 1.55fr) minmax(325px, 1.6fr) minmax(145px, .72fr) minmax(88px, .42fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 6px;
+  padding: 0;
+  overflow: visible;
+  align-items: stretch;
+}
+
+.control-panel .panel-section {
+  min-width: 0;
+  margin: 0;
+  padding: 7px;
+  border-radius: 8px;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.045), transparent 55%),
+    color-mix(in srgb, var(--panel) 96%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+.control-panel .squad-section { grid-column: 1; }
+.control-panel .weapon-section { grid-column: 2; }
+.control-panel .aim-section { grid-column: 3; }
+.control-panel .move-section { grid-column: 4; }
+.control-panel .panel-bottom-actions {
+  grid-column: 5;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.control-panel .panel-bottom-actions .small-ghost {
+  width: 100%;
+  min-height: 27px;
+  padding: 3px 4px;
+  font-size: 7px;
+  white-space: normal;
+}
+
+.control-panel .section-title { margin-bottom: 4px; }
+.control-panel .aim-head { margin-bottom: 0; }
+.control-panel .range { height: 21px; }
+.control-panel .fire-button { min-height: 32px; margin-top: 3px; padding: 4px 8px; }
+.control-panel .fire-hint { display: none; }
+.control-panel .fighter-cards { grid-template-columns: 1fr 1fr; }
+.control-panel .fighter-card { min-height: 51px; padding: 3px 4px; }
+.control-panel .fighter-avatar { flex-basis: 36px; width: 36px; height: 36px; }
+.control-panel .fighter-name { font-size: 9.5px; }
+.control-panel .fighter-role { font-size: 6.8px; }
+.control-panel .weapon-list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+.control-panel .weapon-button { flex-direction: column; align-items: flex-start; gap: 1px; min-height: 42px; padding: 2px 3px; }
+.control-panel .weapon-icon { width: 24px; height: 24px; flex-basis: 24px; }
+.control-panel .weapon-name { font-size: 7.5px; white-space: normal; line-height: 1.02; }
+.control-panel .weapon-ammo { margin: 0; font-size: 6.8px; }
+.control-panel .weapon-info { display: none; }
+.control-panel .move-hint { display: none; }
+.control-panel .panel-bottom-actions { padding: 0; }
+.control-panel .panel-bottom-actions .small-ghost { font-size: 8px; }
+
+/* Die Zielsteuerung steht im Dock zweispaltig: links Winkel, rechts Kraft,
+   darunter der grosse Feuerschalter. */
+.control-panel .aim-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto auto auto auto;
+  column-gap: 8px;
+  align-content: start;
+}
+.control-panel .aim-head { grid-column: 1 / -1; grid-row: 1; gap: 10px; }
+.control-panel .aim-section .range-angle { grid-column: 1; grid-row: 2; }
+.control-panel .aim-section .range-angle + .aim-adjust-row { grid-column: 1; grid-row: 3; }
+.control-panel .aim-section .range-power { grid-column: 2; grid-row: 2; }
+.control-panel .aim-section .range-power + .aim-adjust-row { grid-column: 2; grid-row: 3; }
+.control-panel .aim-section .fire-button { grid-column: 1 / -1; grid-row: 4; }
+.control-panel .aim-section .fire-hint { grid-column: 1 / -1; grid-row: 5; }
+.control-panel .aim-adjust-row { min-height: 19px; }
+.control-panel .aim-adjust-row .small-control { min-height: 19px; padding: 1px 4px; font-size: 7px; }
+.control-panel .aim-scale { font-size: 6.2px; }
+.control-panel .aim-stat span { font-size: 7px; }
+.control-panel .aim-stat output { font-size: 17px; }
+
+/* Figurenkarten mit echtem Portraet, Rolle und kompakter HP-Zeile. */
+.fighter-cards { gap: 4px; }
+.fighter-card {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 53px;
+  padding: 4px 5px;
+  border-radius: 5px;
+}
+.fighter-card::before { width: 2px; }
+.fighter-avatar {
+  flex: 0 0 39px;
+  width: 39px;
+  height: 39px;
+  overflow: hidden;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--fighter-color) 45%, var(--line));
+  background: rgba(255,255,255,.05);
+}
+.fighter-portrait { display: block; width: 100%; height: 100%; }
+.fighter-main { min-width: 0; flex: 1; padding-left: 1px; }
+.fighter-name { font-size: 9px; }
+.fighter-role {
+  display: block;
+  margin-top: 1px;
+  color: var(--accent-strong);
+  font-size: 6px;
+  font-weight: 900;
+  letter-spacing: .12em;
+}
+body[data-stil="buben"] .fighter-role { color: var(--accent-2); }
+.fighter-hp { margin-top: 3px; gap: 3px; }
+.hp-value { font-size: 7px; }
+.fighter-status { top: 4px; right: 5px; font-size: 7px; }
+
+/* Waffen mit gezeichnetem Icon. */
+.weapon-button {
+  gap: 5px;
+  min-height: 36px;
+  padding: 3px 5px;
+}
+.weapon-icon {
+  display: block;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--panel-deep) 8%, transparent);
+}
+.weapon-name { font-size: 8px; }
+.weapon-ammo { font-size: 7px; }
+
+/* Stilabhaengige Materialkanten im HUD. */
+body[data-stil="normal"] .game-bar {
+  background:
+    linear-gradient(90deg, rgba(38, 72, 43, .98), rgba(16, 31, 24, .98)),
+    var(--bar);
+  border-bottom-color: rgba(158, 207, 101, .25);
+}
+body[data-stil="normal"] .stage-panel {
+  background:
+    linear-gradient(160deg, rgba(42, 74, 45, .75), rgba(12, 28, 22, .92));
+}
+body[data-stil="maedchen"] .game-bar {
+  background: linear-gradient(90deg, rgba(255, 241, 249, .98), rgba(246, 222, 241, .98));
+  border-bottom-color: rgba(222, 137, 186, .3);
+}
+body[data-stil="maedchen"] .stage-panel {
+  background: linear-gradient(160deg, rgba(255, 244, 250, .94), rgba(242, 213, 235, .94));
+  box-shadow: inset 0 1px 0 #fff, 0 16px 38px rgba(112, 47, 95, .18);
+}
+body[data-stil="maedchen"] .control-panel .panel-section {
+  border-color: rgba(184, 92, 146, .26);
+  box-shadow: inset 0 1px 0 #fff, 0 7px 18px rgba(131, 55, 111, .1);
+}
+body[data-stil="buben"] .game-bar {
+  background: linear-gradient(90deg, rgba(19, 13, 14, .99), rgba(46, 15, 18, .98));
+  border-bottom-color: rgba(190, 61, 49, .4);
+}
+body[data-stil="buben"] .stage-panel {
+  background: linear-gradient(160deg, rgba(33, 23, 24, .96), rgba(8, 7, 8, .98));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 16px 40px rgba(0,0,0,.5);
+}
+body[data-stil="buben"] .control-panel .panel-section {
+  border-color: rgba(171, 75, 61, .28);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 7px 18px rgba(0,0,0,.24);
+}
+
+/* Das Spielfeld bleibt in allen Groessen sichtbar und behaelt 16:9.
+   Die Flaeche neben dem 16:9-Bild gehoert zur jeweiligen Welt, damit keine
+   fremde Blauflaeche stehen bleibt. */
+.canvas-wrap {
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line));
+  background: radial-gradient(circle at 50% 55%, #294a31, #0c1c16 72%);
+}
+body[data-stil="normal"] .canvas-wrap {
+  background-image:
+    linear-gradient(90deg, rgba(9, 24, 15, .88), rgba(9, 24, 15, .18) 15%, rgba(9, 24, 15, .18) 85%, rgba(9, 24, 15, .88)),
+    url("../assets/backgrounds/normal.webp");
+  background-size: auto, cover;
+  background-position: center, center;
+}
+body[data-stil="maedchen"] .canvas-wrap {
+  background-image:
+    linear-gradient(90deg, rgba(255, 244, 250, .9), rgba(255, 244, 250, .2) 18%, rgba(255, 244, 250, .2) 82%, rgba(255, 244, 250, .9)),
+    url("../assets/backgrounds/maedchen.webp");
+  background-size: auto, cover;
+  background-position: center, center;
+}
+body[data-stil="buben"] .canvas-wrap {
+  background-image:
+    linear-gradient(90deg, rgba(3, 4, 5, .92), rgba(3, 4, 5, .25) 16%, rgba(3, 4, 5, .25) 84%, rgba(3, 4, 5, .92)),
+    url("../assets/backgrounds/buben.webp");
+  background-size: auto, cover;
+  background-position: center, center;
+  background-blend-mode: normal, multiply;
+}
+#gameCanvas { max-width: 100%; max-height: 100%; }
+
+@media (max-width: 1180px) {
+  .game-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 8px;
+    padding: 8px;
+  }
+  .control-panel {
+    display: block;
+    overflow-y: auto;
+    padding: 1px 2px 1px 0;
+  }
+  .control-panel .panel-section { margin-bottom: 7px; }
+  .control-panel .panel-bottom-actions { display: flex; }
+}
+
+@media (max-width: 860px) {
+  .game-layout {
+    display: flex;
+    flex-direction: column;
+    padding: 6px;
+    gap: 6px;
+  }
+  .control-panel {
+    display: block;
+    overflow: visible;
+    width: 100%;
+    padding: 0;
+  }
+  .control-panel .panel-section { margin-bottom: 8px; }
+  .control-panel .fighter-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .control-panel .weapon-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .control-panel .weapon-button { flex-direction: column; align-items: flex-start; gap: 3px; min-height: 58px; }
+  .control-panel .weapon-icon { width: 28px; height: 28px; flex-basis: 28px; }
+  .control-panel .weapon-name { font-size: 9px; white-space: normal; line-height: 1.05; }
+  .control-panel .weapon-ammo { margin-left: 31px; margin-top: -14px; font-size: 8px; }
+  .control-panel .range { height: 34px; }
+  .control-panel .aim-adjust-row { min-height: 40px; }
+  .control-panel .aim-adjust-row .small-control { min-height: 38px; padding: 5px 9px; font-size: 10px; }
+  .control-panel .aim-scale { font-size: 7px; }
+  .control-panel .fire-button { min-height: 48px; font-size: 14px; }
+  .control-panel .aim-head { min-height: 38px; }
+  .control-panel .aim-stat span { font-size: 8px; }
+  .control-panel .aim-stat output { font-size: 21px; }
+  .control-panel .move-button { min-width: 48px; min-height: 48px; font-size: 18px; }
+  .control-panel .move-row { min-height: 50px; }
+  .fighter-card { min-height: 58px; }
+  .fighter-avatar { flex-basis: 40px; width: 40px; height: 40px; }
+  .fighter-name { font-size: 10px; }
+  .fighter-role { font-size: 7.5px; }
+  .stage-toggle { min-height: 40px; font-size: 8.5px; padding: 5px 8px; }
+  .canvas-wrap { height: auto; min-height: 0; aspect-ratio: 16 / 9; flex: 0 0 auto; }
+  /* Eingeklappt bleibt nur das Spielfeld stehen, kein leerer Bildschirmrest. */
+  .game-screen.controls-collapsed { height: auto; min-height: 0; }
+  .game-screen.controls-collapsed .game-layout { flex: 0 0 auto; }
+  .game-screen.controls-collapsed .stage-panel { flex: 0 0 auto; }
+}
+
+@media (max-width: 560px) {
+  .game-layout { padding: 4px; gap: 4px; }
+  .stage-panel { padding: 5px; }
+  .stage-heading-actions { gap: 4px; }
+  .stage-toggle { min-height: 40px; padding: 5px 7px; font-size: 8.5px; }
+  .control-panel .fighter-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .control-panel .weapon-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .control-panel .weapon-button { flex-direction: row; min-height: 46px; align-items: center; }
+  .control-panel .weapon-icon { flex-basis: 28px; width: 28px; height: 28px; }
+  .control-panel .weapon-ammo { margin: 0; }
+  .fighter-card { min-height: 56px; }
+  .fighter-avatar { flex-basis: 38px; width: 38px; height: 38px; }
+  .fighter-name { font-size: 9.5px; }
+  .fighter-role { font-size: 7px; }
+  .fighter-status { font-size: 7px; }
+  .canvas-wrap { height: auto; min-height: 0; aspect-ratio: 16 / 9; }
+  .control-panel .aim-section { column-gap: 10px; }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  /* Die Kopfzeile bleibt in einer Zeile, damit das Spielfeld die Hoehe bekommt. */
+  .game-bar { flex-wrap: nowrap; gap: 7px; padding: 5px 8px; }
+  .game-bar .turn-block { order: 0; flex: 1 1 auto; min-width: 0; }
+  .game-bar .turn-hint { display: none; }
+  .game-bar .game-meta { order: 0; flex: 0 0 auto; gap: 5px; }
+  .game-bar .game-actions { order: 0; flex: 0 0 auto; margin-left: 0; }
+  .game-bar .bar-button { min-height: 29px; padding: 3px 7px; }
+  .game-bar .meta-pill { padding: 3px 5px; font-size: 8px; }
+  .game-bar .turn-banner { font-size: 10px; }
+  .game-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 315px);
+    padding: 4px;
+    gap: 4px;
+  }
+  .control-panel {
+    display: block;
+    overflow-y: auto;
+  }
+  .control-panel .panel-section { margin-bottom: 5px; padding: 6px; }
+  .control-panel .fighter-cards { grid-template-columns: 1fr 1fr; }
+  .control-panel .weapon-list { grid-template-columns: 1fr 1fr; }
+  /* Im Querformat gibt die Hoehe den Ausschlag, nicht die 16:9-Breite. */
+  .canvas-wrap { height: 0; flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
+  .game-screen.controls-collapsed .game-layout { grid-template-columns: 1fr; }
+  .game-screen.controls-collapsed { height: auto; min-height: 0; }
+  .game-screen.controls-collapsed .stage-panel { flex: 0 0 auto; }
+  .game-screen.controls-collapsed .canvas-wrap { height: auto; aspect-ratio: 16 / 9; }
+}

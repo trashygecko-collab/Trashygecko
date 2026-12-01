@@ -132,9 +132,11 @@ window.TGSpieldaten = (function () {
     ["Tower Bloxx", "towerbloxx/towerbloxx.html", "arcade", "solo highscore", "turm stapeln"],
     ["Doodle Jump", "doodlejump/doodlejump.html", "arcade", "solo highscore", "springen plattformen"],
     ["Durst", "durst/durst.html", "arcade", "solo", "bier level abenteuer"],
-    ["Rotlicht", "rotlicht/rotlicht.html", "arcade", "solo", "idle clicker wirtschaft imperium"]
+    ["Rotlicht", "rotlicht/rotlicht.html", "arcade", "solo", "idle clicker wirtschaft imperium"],
+    ["Gecko Wars", "gecko-wars/index.html", "arcade", "lokal zwei computer", "gecko artillerie kanone panzer explosions"]
   ];
  var TEXTE = {
+    "gecko-wars/index.html": "Rundenbasierte Artillerie: Winkel, Kraft und Gelände im Duell der Geckos.",
     "kartenspiele/arschloch/arschloch.html": "Karten abwerfen und am Ende die Plätze tauschen.",
     "kartenspiele/baccara/baccara.html": "Auf Spieler oder Bank setzen – näher an neun gewinnt.",
     "kartenspiele/cabo/cabo.html": "Vier verdeckte Karten tauschen und möglichst niedrig bleiben.",

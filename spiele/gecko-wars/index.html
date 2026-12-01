@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="de" data-stil="normal">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#17251f">
+  <title>GECKO WARS - Artillerie mit Geckos</title>
+  <link rel="stylesheet" href="css/style.css?v=2.0.0">
+  <link rel="stylesheet" href="css/graphics.css?v=2.0.0">
+</head>
+<body data-stil="normal">
+  <div id="app">
+    <section id="startScreen" class="screen start-screen" aria-labelledby="gameTitle">
+      <div class="start-glow start-glow-a" aria-hidden="true"></div>
+      <div class="start-glow start-glow-b" aria-hidden="true"></div>
+
+      <header class="start-header">
+        <div class="brand-mark"><span class="brand-dot"></span> TRASHY GECKO <span class="brand-dot"></span></div>
+        <div class="build-stamp">ARTILLERY DIVISION · BUILD 1.0</div>
+      </header>
+
+      <main class="start-grid">
+        <section class="hero-panel">
+          <div class="eyebrow"><span class="eyebrow-line"></span> RUNDENBASIERTES ARTILLERIE-GEFECHT</div>
+          <h1 id="gameTitle" class="game-title">GECKO <em>WARS</em></h1>
+          <p class="hero-copy">Winzige Geckos. Grosses Gelände. Sehr viel Explosivstoff. Wähle deinen Stil, stelle Winkel und Kraft ein und hinterlasse einen Krater, den man aus dem Orbit sieht.</p>
+          <div class="hero-art">
+            <canvas id="heroPreview" width="720" height="405" aria-label="Vorschau der gewählten Spielwelt"></canvas>
+            <div class="hero-art-frame" aria-hidden="true"></div>
+            <div class="hero-art-label"><span id="heroStyleLabel">NORMAL</span><span>·</span><span id="heroModeLabel">GECKO WARFARE</span></div>
+          </div>
+          <div class="feature-row" aria-label="Spielmerkmale">
+            <span><b>01</b> Zerstörbares Gelände</span>
+            <span><b>02</b> Acht Waffen</span>
+            <span><b>03</b> Drei Welten</span>
+          </div>
+        </section>
+
+        <section class="setup-panel" aria-labelledby="setupTitle">
+          <div class="panel-kicker">MISSION CONTROL</div>
+          <div class="setup-heading">
+            <h2 id="setupTitle">Schlacht vorbereiten</h2>
+            <span class="status-chip"><span class="status-led"></span> BEREIT</span>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>Spieler</span>
+              <select id="playerCount" aria-label="Anzahl Spieler">
+                <option value="2" selected>2 Spieler</option>
+                <option value="3">3 Spieler</option>
+                <option value="4">4 Spieler</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Gegner</span>
+              <select id="mode" aria-label="Spielmodus">
+                <option value="local" selected>Lokaler Mehrspieler</option>
+                <option value="bots">Einzelspieler gegen Bots</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Gefechtsart</span>
+              <select id="battle" aria-label="Gefechtsart">
+                <option value="ffa" selected>Freies Gefecht</option>
+                <option value="team">Teamkampf</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Kämpfer pro Team</span>
+              <select id="fightersPerPlayer" aria-label="Anzahl Kämpfer pro Team">
+                <option value="1">1 Kämpfer</option>
+                <option value="2" selected>2 Kämpfer</option>
+                <option value="3">3 Kämpfer</option>
+                <option value="4">4 Kämpfer</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Bot-Schwierigkeit</span>
+              <select id="difficulty" aria-label="Bot-Schwierigkeit">
+                <option value="easy">Leicht</option>
+                <option value="normal" selected>Normal</option>
+                <option value="hard">Schwer</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Karte</span>
+              <select id="map" aria-label="Karte">
+                <option value="zufall" selected>Zufallskarte</option>
+                <option value="huegel">Grüne Hügel</option>
+                <option value="canyon">Roter Canyon</option>
+                <option value="inseln">Inselbogen</option>
+                <option value="festung">Alte Festung</option>
+              </select>
+            </label>
+            <label class="field field-wide">
+              <span>Waffenarsenal</span>
+              <select id="arsenal" aria-label="Waffenarsenal">
+                <option value="standard" selected>Standard · ausgewogen</option>
+                <option value="heavy">Schwer · mehr Sprengkraft</option>
+                <option value="chaos">Chaos · viel von allem</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="style-section">
+            <div class="section-label"><span>Designstil</span><span class="muted-label">Wähle deine Welt</span></div>
+            <div id="styleCards" class="style-cards" role="radiogroup" aria-label="Designstil">
+              <button type="button" class="style-card is-selected" data-style="normal" role="radio" aria-checked="true">
+                <canvas data-style-preview="normal" width="260" height="150" aria-hidden="true"></canvas>
+                <span class="style-card-text"><strong>NORMAL</strong><span>Gecko Warfare</span></span>
+              </button>
+              <button type="button" class="style-card" data-style="maedchen" role="radio" aria-checked="false">
+                <canvas data-style-preview="maedchen" width="260" height="150" aria-hidden="true"></canvas>
+                <span class="style-card-text"><strong>MÄDCHEN</strong><span>Sugar Chaos</span></span>
+              </button>
+              <button type="button" class="style-card" data-style="buben" role="radio" aria-checked="false">
+                <canvas data-style-preview="buben" width="260" height="150" aria-hidden="true"></canvas>
+                <span class="style-card-text"><strong>BUBEN</strong><span>Bloody Warfare</span></span>
+              </button>
+            </div>
+          </div>
+
+          <p id="setupHint" class="setup-hint">Tipp: Im freien Gefecht ist wirklich jeder dein Gegner. Auch der mit dem niedlichen Helm.</p>
+          <div class="start-actions">
+            <button id="startButton" class="primary-button" type="button"><span class="button-icon">▶</span> SPIEL STARTEN</button>
+            <button id="quickHelpButton" class="ghost-button" type="button">So wird gespielt</button>
+          </div>
+          <div class="micro-copy">Kein Login · lokal spielbar · Maus, Tastatur und Touch</div>
+        </section>
+      </main>
+
+      <footer class="start-footer">
+        <span>GECKO WARS · ein eigenständiges Artillerie-Spiel</span>
+        <span class="footer-rule"></span>
+        <span>2–4 Teams · 8 Waffen · 3 Stile</span>
+        <a class="start-back-link" href="../spiele.html" data-tg-zurueck>← Spieleübersicht</a>
+      </footer>
+    </section>
+
+    <section id="gameScreen" class="screen game-screen" hidden aria-label="GECKO WARS Spiel">
+      <header class="game-bar">
+        <button id="menuButton" class="bar-button" type="button" title="Zurück zum Start">◀ START</button>
+        <div class="turn-block">
+          <div id="turnBanner" class="turn-banner">Runde 1 · Spieler 1</div>
+          <div id="turnHint" class="turn-hint">Wähle eine Figur und stelle deinen Schuss ein.</div>
+        </div>
+        <div class="game-meta">
+          <span id="roundLabel" class="meta-pill">RUNDE 1</span>
+          <span id="windLabel" class="meta-pill wind-pill">WIND 0.0 →</span>
+          <span id="styleBadge" class="meta-pill style-pill">NORMAL</span>
+        </div>
+        <div class="game-actions">
+          <button id="pauseButton" class="bar-button" type="button">PAUSE</button>
+          <button id="helpButton" class="bar-button icon-button" type="button" aria-label="Hilfe">?</button>
+        </div>
+      </header>
+
+      <main class="game-layout">
+        <section class="stage-panel" aria-label="Spielfeld">
+          <div class="stage-heading">
+            <div>
+              <span class="stage-kicker">AKTIVER ZUG</span>
+              <strong id="activePlayerLabel">Spieler 1</strong>
+            </div>
+            <div class="stage-heading-actions">
+              <div id="ammoSummary" class="ammo-summary">Bazooka ∞</div>
+              <button id="controlsToggle" class="stage-toggle" type="button" aria-expanded="true" aria-controls="controlPanel">STEUERUNG ▲</button>
+            </div>
+          </div>
+          <div id="canvasWrap" class="canvas-wrap">
+            <canvas id="gameCanvas" width="1280" height="720" aria-label="GECKO WARS Spielfeld"></canvas>
+            <div id="canvasToast" class="canvas-toast" aria-live="polite"></div>
+            <div id="botBadge" class="bot-badge" hidden><span class="bot-spinner"></span> BOT RECHNET …</div>
+          </div>
+          <div class="stage-footer">
+            <span><kbd>←</kbd><kbd>→</kbd> Winkel · <kbd>↑</kbd><kbd>↓</kbd> Kraft · <kbd>A</kbd><kbd>D</kbd> Bewegen</span>
+            <span><kbd>LEER</kbd> Feuer · <kbd>1–8</kbd> Waffe · <kbd>ESC</kbd> Pause</span>
+          </div>
+        </section>
+
+        <aside id="controlPanel" class="control-panel" aria-label="Spielsteuerung">
+          <section class="panel-section squad-section">
+            <div class="section-title"><span>DEIN TRUPP</span><span id="squadOwner" class="section-owner">Spieler 1</span></div>
+            <div id="fighterCards" class="fighter-cards"></div>
+          </section>
+
+          <section class="panel-section weapon-section">
+            <div class="section-title"><span>WAFFEN</span><span id="ammoHint" class="section-owner">Bazooka ∞</span></div>
+            <div id="weaponList" class="weapon-list"></div>
+            <div id="weaponInfo" class="weapon-info">Klassisches Geschoss. Zuverlässig, unbegrenzt und gutmütig.</div>
+            <div id="fuseRow" class="fuse-row" hidden>
+              <span class="fuse-label">ZÜNDZEIT</span>
+              <div class="fuse-options" role="group" aria-label="Zündzeit der Granate">
+                <button type="button" class="fuse-option" data-fuse="1.4" aria-pressed="false">1,4 s</button>
+                <button type="button" class="fuse-option" data-fuse="2.7" aria-pressed="true">2,7 s</button>
+                <button type="button" class="fuse-option" data-fuse="4" aria-pressed="false">4,0 s</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-section aim-section">
+            <div class="aim-head">
+              <div class="aim-stat"><span>WINKEL</span><output id="angleValue">45°</output></div>
+              <div class="aim-stat"><span>KRAFT</span><output id="powerValue">62%</output></div>
+            </div>
+            <label class="sr-only" for="angleRange">Winkel in Grad</label>
+            <input id="angleRange" class="range range-angle" type="range" min="0" max="180" step="1" value="45">
+            <div class="aim-adjust-row">
+              <button type="button" class="small-control" data-adjust="angle" data-delta="-5">−5°</button>
+              <span class="aim-scale"><span>0°</span><span>90°</span><span>180°</span></span>
+              <button type="button" class="small-control" data-adjust="angle" data-delta="5">+5°</button>
+            </div>
+            <label class="sr-only" for="powerRange">Schusskraft in Prozent</label>
+            <input id="powerRange" class="range range-power" type="range" min="10" max="100" step="1" value="62">
+            <div class="aim-adjust-row">
+              <button type="button" class="small-control" data-adjust="power" data-delta="-5">−5%</button>
+              <span class="aim-scale"><span>10%</span><span>55%</span><span>100%</span></span>
+              <button type="button" class="small-control" data-adjust="power" data-delta="5">+5%</button>
+            </div>
+            <button id="fireButton" class="fire-button" type="button"><span>➤</span> FEUER!</button>
+            <div id="fireHint" class="fire-hint">Wähle Waffe, Winkel und Kraft. Der Wind lügt nie.</div>
+          </section>
+
+          <section class="panel-section move-section">
+            <div class="section-title"><span>BEWEGUNG</span><span id="moveValue" class="section-owner">120 px</span></div>
+            <div class="move-row">
+              <button type="button" id="moveLeftButton" class="move-button" aria-label="Nach links bewegen">◀</button>
+              <div class="move-track"><span id="moveTrackFill"></span></div>
+              <button type="button" id="moveRightButton" class="move-button" aria-label="Nach rechts bewegen">▶</button>
+            </div>
+            <p class="move-hint">Klicke auf den Boden oder nutze <kbd>A</kbd>/<kbd>D</kbd>. pro Zug sind 120 Pixel erlaubt.</p>
+          </section>
+
+          <div class="panel-bottom-actions">
+            <button id="restartButton" class="ghost-button small-ghost" type="button">Neu starten</button>
+            <button id="stopButton" class="ghost-button small-ghost" type="button">Spiel beenden</button>
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <div id="toastRegion" class="toast-region" aria-live="polite"></div>
+
+    <div id="modalLayer" class="modal-layer" hidden>
+      <div id="helpModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+        <div class="modal-head"><span class="panel-kicker">FELDHANDBUCH</span><button type="button" class="modal-close" data-close-modal="helpModal" aria-label="Schließen">×</button></div>
+        <h2 id="helpTitle">So gewinnt man ein Gecko-Gefecht</h2>
+        <div class="help-grid">
+          <div>
+            <h3>Ziel</h3>
+            <p>Besiege alle gegnerischen Kämpfer. Im Teamkampf gewinnt die Allianz, die als letzte noch jemanden im Feld hat.</p>
+            <h3>Dein Zug</h3>
+            <p>Wähle eine eigene Figur, bewege sie innerhalb der Reichweite, wähle eine Waffe und stelle Winkel und Kraft ein. Danach feuert sie.</p>
+          </div>
+          <div>
+            <h3>Ballistik</h3>
+            <p>Jedes Geschoss folgt einer echten Flugkurve. Schwerkraft, Wind und das verwendete Gewicht entscheiden über die Bahn. Die gepunktete Linie ist eine echte Vorschau.</p>
+            <h3>Gelände</h3>
+            <p>Explosionen reißen Krater in die Pixelmaske. Figuren können fallen, weggeschleudert werden und in Löchern verschwinden. Kein Zug ist ohne Konsequenzen.</p>
+          </div>
+        </div>
+        <div class="control-cheatsheet">
+          <div><kbd>←</kbd><kbd>→</kbd><span>Winkel</span></div>
+          <div><kbd>↑</kbd><kbd>↓</kbd><span>Kraft</span></div>
+          <div><kbd>A</kbd><kbd>D</kbd><span>Bewegen</span></div>
+          <div><kbd>1–8</kbd><span>Waffe</span></div>
+          <div><kbd>LEER</kbd><span>Feuer</span></div>
+          <div><kbd>ESC</kbd><span>Pause</span></div>
+        </div>
+        <button type="button" class="primary-button modal-ok" data-close-modal="helpModal">Alles klar</button>
+      </div>
+
+      <div id="pauseModal" class="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" hidden>
+        <div class="modal-head"><span class="panel-kicker">GEFECHT UNTERBROCHEN</span></div>
+        <h2 id="pauseTitle">Pause</h2>
+        <p class="modal-copy">Die Geckos halten kurz die Luft an. Das Gelände bleibt, wie es ist.</p>
+        <div class="modal-actions">
+          <button type="button" id="resumeButton" class="primary-button">Weiterspielen</button>
+          <button type="button" id="pauseRestartButton" class="ghost-button">Neu starten</button>
+          <button type="button" id="pauseMenuButton" class="ghost-button">Zum Start</button>
+        </div>
+      </div>
+
+      <div id="gameoverModal" class="modal gameover-modal" role="dialog" aria-modal="true" aria-labelledby="gameoverTitle" hidden>
+        <div class="modal-head"><span class="panel-kicker">SCHLACHTFELD-BERICHT</span></div>
+        <div id="gameoverEmblem" class="gameover-emblem" aria-hidden="true">✦</div>
+        <h2 id="gameoverTitle">Sieg!</h2>
+        <p id="gameoverText" class="modal-copy"></p>
+        <div id="gameoverStats" class="gameover-stats"></div>
+        <div class="modal-actions">
+          <button type="button" id="gameoverRestartButton" class="primary-button">Noch eine Runde</button>
+          <button type="button" id="gameoverMenuButton" class="ghost-button">Zum Start</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../stil.js"></script>
+  <script src="js/config.js?v=2.0.0" defer></script>
+  <script src="js/terrain.js?v=2.0.0" defer></script>
+  <script src="js/entities.js?v=2.0.0" defer></script>
+  <script src="js/art.js?v=2.0.0" defer></script>
+  <script src="js/styles.js?v=2.0.0" defer></script>
+  <script src="js/renderer.js?v=2.0.0" defer></script>
+  <script src="js/bot.js?v=2.0.0" defer></script>
+  <script src="js/game.js?v=2.0.0" defer></script>
+  <script src="js/ui.js?v=2.0.0" defer></script>
+  <script src="js/api.js?v=2.0.0" defer></script>
+  <script src="js/main.js?v=2.0.0" defer></script>
+  <script src="../zurueck.js" data-ziel=".game-actions" data-vor="#helpButton"></script>
+</body>
+</html>

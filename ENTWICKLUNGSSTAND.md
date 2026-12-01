@@ -7197,3 +7197,48 @@ je ein `gaensespiel:ende`, „Nächste Runde“ auf `tick:0`, 0 Fehler.
 **Nicht geprüft:** vollständige Online-Partie mit 3–4 Spielern, echtes
 Touch-Gerät, Wiederverbindung nach Netzabbruch und eine lange
 Mehrrundenfolge online; die lokale Volldauer nur mit zwei Bots.
+
+## GECKO WARS in die Homepage integriert (01.12.2026)
+
+**Quelle:** `Documents/arbeit/gecko-wars` (neueste Freebuff-Fassung, 22 Dateien,
+ca. 653 kB in der Zielkopie). `piloarbeit/gecko-wars` blieb unangetastet.
+**Ziel:** `spiele/gecko-wars`; Eintrag in `spiele/spieldaten.js` und
+`spiele/spiele.html`; Vorschaugrafik `spiele/bilder/highlights/gecko-wars.jpg`
+(1392×752, aus der Spielvorschau erzeugt). Der Kartenlink führt direkt auf
+`gecko-wars/index.html`, nicht in den Connector. `HIGHLIGHTS` in
+`spieldaten.js` blieb unverändert, damit der Connector das Spiel nicht
+einbettet.
+
+**Größenfehler:** `Renderer.fit()` maß den Elternrahmen mit
+`getBoundingClientRect()` inklusive Rahmen, war nicht idempotent und wurde
+beim Start, über `requestAnimationFrame`, ResizeObserver und die
+Render-Schleife mehrfach aufgerufen. Jetzt werden nur die Innenmaße
+(`clientWidth/clientHeight` minus Padding) verwendet; eine Kante gibt das
+Maß vor, die andere wird daraus gerundet. `fit()` merkt sich die zuletzt
+gesetzten Maße und fasst den Canvas nur bei einer echten Änderung an. Ein
+gemeinsamer Resize-Pfad bündelt Fenster-, Orientierungs- und
+Behälteränderungen; der Renderer ruft `fit()` nicht mehr pro Frame auf.
+
+**Schnittstelle 2.0:** Nur noch `window.GeckoWars` (kein
+`window.GeckoWarsAPI`), `version: '2.0.0'`, `bereit`, `whenReady`, synchrones
+`start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`,
+`resume` und `aktion(name, daten)`. Ereignisse `geckowars:bereit`,
+`:pausiert`, `:weiter` und `:ende`; Ergebnisdetails als Kopien. `start`
+während einer laufenden Partie wird abgelehnt, nach Gameover oder `stop`
+startet es neu. Der Rückweg und die Stilwahl laufen über
+`spiele/zurueck.js` und `spiele/stil.js`.
+
+**Getestet (Chromium, lokaler statischer Server `127.0.0.1:8766`):**
+Einstieg über `spiele/spiele.html` per Klick auf das GECKO-WARS-Highlight,
+direkte URL, Start über den sichtbaren Startknopf, vollständige lokale
+Partie mit 2 Spielern und je 1 Figur (10 Schüsse, Gameover, HP 0/50),
+genau ein `geckowars:ende` in einer separaten Partie, Pause/Resume,
+Stilwechsel über API und `TGStil`, Start nach Gameover und nach `stop`,
+Fehlerantworten und Kopien. Feld: 919×517 bei 1280×800, 352×198 bei
+390×844, 489×275 bei 844×390; kein horizontales Scrollen; 22 Größenproben
+über 1,8 s bei ruhigem Fenster ohne Änderung. Während des Spiels keine
+Konsolenfehler und keine fehlgeschlagenen lokalen Anfragen.
+
+**Nicht geprüft:** echtes Touch-Gerät, sehr langsames Netz, Render-Deploy
+nach dem Push (wird dort kontrolliert). Die lokale Sicherung
+`sicherung/2026-12-01-gecko-wars-vor-integration/` bleibt lokal.
