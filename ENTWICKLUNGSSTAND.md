@@ -19,7 +19,7 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 **Sicherung:** `sicherung/2026-12-01-labyrinth-online/` (Spiel und beide Connectoren). Seite **143.213 B / 3.497 Zeilen**, `node --check` grün.
 
-**Live-Prüfung:** folgt nach dem Push.
+**Live auf Render und GitHub Pages (01.12.2026):** beide **143.213 B**, SHA-256 `27853139…`, bytegleich; Connector **458.067 B**, SHA-256 `79e9e98c…`, bytegleich. **9/9 Live-Prüfungen, 0 JS-Ausnahmen:** API eingefroren, Startbildschirm, Style-only, Start 7×7, Einschub + Zug, Pause/Resume, Canvas, Stop. Im Live-Rahmen keine Partie gestartet, um den gemeinsamen Raum nicht zu belegen; der Connector-Ablauf lief lokal vollständig. Code-Commit `88bed3e`, Push `cc735dd..88bed3e`.
 
 **Grenzen:** kein kompletter natürlicher Durchspiel-Sieg (Sieg kontrolliert über `laden` + `beenden`), keine Touch-Gesten und keine Screenshot-Abnahme; Online mit einem Menschen + Server-Bot, nicht mit zwei Menschen.
 
