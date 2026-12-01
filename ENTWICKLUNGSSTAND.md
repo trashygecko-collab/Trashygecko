@@ -17,7 +17,9 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 **Connector (echter lokaler Rahmen):** `VoigtZone` erkannt, Stil `buben` kommt an, Wechsel auf `maedchen` ohne Neustart, lokale Stilwahl unsichtbar, Start/Pause/Resume/Stop im Rahmen; 0 Spielausnahmen (ein 409 `/api/presence` des Connector-Testfensters).
 
-**Sicherung:** `sicherung/2026-12-01-voigtzone-vor-nachtest/voigtzone.html`. Datei **925.855 B / 2.802 Zeilen**, `node --check` grün.
+**Sicherung:** `sicherung/2026-12-01-voigtzone-vor-nachtest/voigtzone.html`. Datei **925.854 B / 2.802 Zeilen**, `node --check` grün.
+
+**Live auf Render und GitHub Pages (01.12.2026):** beide **925.854 B** (LF), SHA-256 `5521dd31…`, bytegleich; **11/11 Live-Prüfungen, 0 JS-Ausnahmen** – API eingefroren, `whenReady`, 17 Level, Startbildschirm, Style-only, Start Level 1, Pause, Resume, Ziel gefüllt → `levelcomplete`, Level 2 mit Ziel 76 %, Stop. Code-Commit `71d088b`, Push `2f3fc15..71d088b`.
 
 **Grenzen:** kein kompletter 17-Level-Durchlauf, keine Touch-Gesten und keine Screenshot-Abnahme.
 
