@@ -17,6 +17,8 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 **Connector (echter lokaler Rahmen):** `SuperPimmelchen` erkannt, Stil `buben` kommt an, Wechsel auf `maedchen` ohne Neustart, lokale Stilwahl bei Connector-Vorgabe unsichtbar (Elternteil `hidden`), Start/Pause/Resume/Stop im Rahmen; 0 Spielausnahmen (ein 409 `/api/presence` des Connector-Testfensters, kein Spielruf).
 
+**Live auf Render und GitHub Pages (01.12.2026):** beide **157.947 B** (LF), SHA-256 `a8295818…`, bytegleich; **11/11 Live-Prüfungen, 0 JS-Ausnahmen** – API 2.0.0 eingefroren, `whenReady`, Startbildschirm, Style-only mit unsichtbarer lokaler Stilwahl, Start (99 Pillen), Schritt (`tick 1`), Pause, Resume, Stil `buben`, Stop. Code-Commit `509d957`, Push `efc706c..509d957`.
+
 **Sicherung:** `sicherung/2026-12-01-super-pimmelchen-vor-nachtest/spimmel.html`. Datei **157.947 B / 3.962 Zeilen**, `node --check` grün.
 
 **Grenzen:** kein natürlicher kompletter Leveldurchlauf und kein natürlicher Kollisionstod (Restfeld und Uhr wurden für den Test kontrolliert gesetzt), keine Touch-Gesten und keine Screenshot-Abnahme.
