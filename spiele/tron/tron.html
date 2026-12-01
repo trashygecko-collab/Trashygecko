@@ -80,6 +80,59 @@ canvas{display:block;border-radius:8px;border:1px solid var(--rand-3);
 
 .fuss{padding:6px 10px 10px;font-size:13px;color:var(--muted);min-height:24px}
 
+/* Startbildschirm nach Standard 2.0. Das Spielfenster bleibt im DOM,
+   wird aber bis zum Start ausgeblendet. */
+.startbildschirm{display:flex;flex-direction:column;gap:clamp(8px,2vh,14px);
+ padding:clamp(12px,2.8vh,24px) clamp(12px,3vw,26px);
+ background:linear-gradient(180deg,var(--panel),var(--bg-3))}
+.startkopf{text-align:center}
+.startmarke{display:block;font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--muted)}
+.startbildschirm h1{margin:2px 0;font:700 clamp(38px,9vh,64px)/1 Georgia,serif;letter-spacing:.08em;
+ color:var(--gold-hell);text-shadow:0 2px 0 var(--schatten),0 0 24px var(--rand-2)}
+.startunter{margin:0;font-size:clamp(12px,1.8vh,14px);color:var(--gold);letter-spacing:.04em}
+.startraster{display:grid;grid-template-columns:minmax(92px,.72fr) minmax(0,1.28fr);
+ gap:clamp(10px,2.4vw,22px);align-items:center;min-width:0}
+.startvorschau{min-width:0}
+.startvorschau canvas{display:block;width:100%;height:auto;aspect-ratio:32/44;background:var(--tief);
+ border:1px solid var(--rand-2);border-radius:8px;box-shadow:0 0 18px var(--rand-4)}
+.startfuss{display:flex;justify-content:space-between;gap:4px;margin-top:4px;font-size:9px;
+ letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.startfuss b{color:var(--gold);font-weight:normal}
+.startoptionen{min-width:0;display:flex;flex-direction:column;gap:7px}
+.starttext{margin:0;font-size:clamp(11px,1.7vh,14px);line-height:1.45;color:var(--text)}
+.startblock{display:flex;flex-direction:column;gap:4px}
+.startlabel{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.startstil{display:flex;flex-wrap:wrap;gap:4px}
+.startstil button{padding:4px 9px;border-radius:999px;border:1px solid var(--rand-1);
+ background:var(--leiste);color:var(--gold);font:inherit;font-size:11px;cursor:pointer}
+.startstil button:hover{background:var(--hover)}
+.startstil button.aktiv{background:var(--gold);border-color:var(--gold);color:var(--leiste);font-weight:bold}
+.startinfos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.startinfos div{display:flex;flex-direction:column;gap:1px;padding:4px 6px;border:1px solid var(--rand-3);
+ border-radius:6px;background:var(--leiste)}
+.startinfos span{font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.startinfos b{font-size:11px;color:var(--hell);font-weight:normal}
+.startlos{width:100%;padding:11px 14px;border-radius:8px;border:1px solid var(--gold-hell);
+ background:linear-gradient(180deg,var(--gold-hell),var(--gold));color:var(--leiste);
+ font:inherit;font-size:14px;font-weight:bold;letter-spacing:.12em;cursor:pointer}
+.startlos:hover{filter:brightness(1.06)}
+.starthinweis{margin:0;font-size:10px;line-height:1.45;color:var(--muted);text-align:center}
+@media(max-width:430px){
+ .startraster{grid-template-columns:minmax(76px,.62fr) minmax(0,1.38fr)}
+ .startbildschirm{padding:10px 9px}
+ .startbildschirm h1{font-size:clamp(34px,10vw,48px)}
+ .startinfos{grid-template-columns:1fr}
+}
+@media(max-height:560px){
+ .startvorschau{display:none}
+ .startraster{grid-template-columns:1fr}
+ .startbildschirm h1{font-size:clamp(30px,8vh,46px)}
+ .starthinweis{display:none}
+ .startbildschirm{gap:5px;padding:8px 10px}
+ .starttext{font-size:11px}
+ .startlos{padding:8px 12px;font-size:13px}
+}
+
 /* Auf flachen Bildschirmen (Handy quer) bleibt mehr Platz fürs Feld. */
 @media (max-height:560px){
  .tasten{display:none}
@@ -133,8 +186,42 @@ html[data-stil="buben"]{
 <body>
 <main class="fenster">
 
+ <section class="startbildschirm" id="startbildschirm" aria-label="Tron – Start">
+  <div class="startkopf">
+   <span class="startmarke">TrashyGecko · Arcade</span>
+   <h1>TRON</h1>
+   <p class="startunter">Lichtrennen · Duell am selben Gerät</p>
+  </div>
+  <div class="startraster">
+   <div class="startvorschau">
+    <canvas id="startVorschau" width="176" height="242" aria-label="Vorschau der Lichtspuren"></canvas>
+    <div class="startfuss"><span>Feld 32 × 44</span><b>Ziel 3</b></div>
+   </div>
+   <div class="startoptionen">
+    <p class="starttext">Zwei Lichtrenner, zwei Spuren. Wer an eine Wand oder in eine Spur fährt, verliert die Runde. Drei Rundensiege gewinnen das Match.</p>
+    <div class="startblock" id="startStilBlock">
+     <span class="startlabel">Ansicht</span>
+     <div class="startstil" id="startStil">
+      <button type="button" data-stil="normal">Normal</button>
+      <button type="button" data-stil="maedchen">Mädchen</button>
+      <button type="button" data-stil="buben">Buben</button>
+     </div>
+    </div>
+    <div class="startinfos">
+     <div><span>Spieler 1</span><b>W A S D · links wischen</b></div>
+     <div><span>Spieler 2</span><b>Pfeile · rechts wischen</b></div>
+    </div>
+    <button type="button" class="startlos" id="startLos">SPIEL STARTEN</button>
+   </div>
+  </div>
+  <p class="starthinweis">Im Spiel: rechtswinklige Kurven, Umdrehen ist verboten. P pausiert.</p>
+ </section>
+
+ <div id="spielbereich" hidden>
+
  <div class="menueleiste" id="menueleiste">
   <button id="btnNeu">Neue Partie</button>
+  <button id="btnPause">Pause</button>
  </div>
 
  <div class="statuszeile">
@@ -178,6 +265,7 @@ html[data-stil="buben"]{
   </ol>
   <p class="klein mitte"><a href="../spiele.html">Zurück zur Spieleübersicht</a></p>
  </details>
+ </div>
 </main>
 
 <script>
@@ -185,6 +273,14 @@ html[data-stil="buben"]{
 const $=id=>document.getElementById(id);
 const leinwand=$("leinwand");
 const ctx=leinwand.getContext("2d");
+const startFeld=$("startbildschirm");
+const spielBereich=$("spielbereich");
+const startLos=$("startLos");
+const startStilBlock=$("startStilBlock");
+const startStilFeld=$("startStil");
+const startVorschauCanvas=$("startVorschau");
+const startVorschauCtx=startVorschauCanvas.getContext("2d");
+const pauseKnopf=$("btnPause");
 
 /* Über den Connector: Raum, Kennung und Name stehen in der Adresse. Dann
    führt der Server Raster, Spuren und Runden – hier wird nur gelenkt und
@@ -211,6 +307,16 @@ let runde=1, sieg1=0, sieg2=0, unentschieden=false;
 let sammler=0, letzte=0, rundenEnde=null;
 let staub=[];
 
+/* ---------- Schnittstelle 2.0 ---------- */
+const API_VERSION="2.0.0";
+let startbildschirmOffen=true;
+let pausiert=false;
+let tick=0;
+let beendet=false;
+let ergebnisGemeldet=false;
+let stilVonAussen=false;
+let apiBereit=false;
+
 /* Die Feld-Farben stehen als Tokens im Stylesheet (dieselben, die auch die
    Statuszeile faerbt). Einmal lesen, bei Stilwechsel neu lesen. */
 const tok=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -227,6 +333,7 @@ function paletteLaden(){
   spieler[0].farbe=F.p1; spieler[0].farbe2=F.p1Hell;
   spieler[1].farbe=F.p2; spieler[1].farbe2=F.p2Hell;
  }
+ try{ startVorschauZeichnen(); }catch(e){ /* vor dem ersten Bild */ }
 }
 paletteLaden();
 if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(paletteLaden);
@@ -263,6 +370,7 @@ function neueRunde(){
 
 function neuePartie(){
  runde=1; sieg1=0; sieg2=0;
+ tick=0; pausiert=false; beendet=false; ergebnisGemeldet=false;
  zeigeStand();
  neueRunde();
  meldungZu();
@@ -276,17 +384,243 @@ function zeigeStand(){
  $("ziel").textContent=ZIEL;
 }
 
+// ---------------------------------------------------------- Startbildschirm
+function startVorschauZeichnen(){
+ if(!startVorschauCtx)return;
+ const c=startVorschauCanvas, x=startVorschauCtx;
+ const spalten=22, zeilen=30, z=8;
+ const w=spalten*z, h=zeilen*z, ox=Math.round((c.width-w)/2), oy=Math.round((c.height-h)/2);
+ x.clearRect(0,0,c.width,c.height);
+ const g=x.createRadialGradient(c.width/2,c.height/2,20,c.width/2,c.height/2,c.width*.8);
+ g.addColorStop(0,F.grund1||"#07201f");
+ g.addColorStop(1,F.grund2||"#02080a");
+ x.fillStyle=g; x.fillRect(0,0,c.width,c.height);
+ x.strokeStyle=F.gitter||"rgba(90,220,220,.07)"; x.lineWidth=1;
+ x.beginPath();
+ for(let i=1;i<spalten;i++){ x.moveTo(ox+i*z+.5,oy); x.lineTo(ox+i*z+.5,oy+h); }
+ for(let i=1;i<zeilen;i++){ x.moveTo(ox,oy+i*z+.5); x.lineTo(ox+w,oy+i*z+.5); }
+ x.stroke();
+ const spur=(farbe,cx,cy)=>{ x.fillStyle=farbe; x.fillRect(ox+cx*z+1,oy+cy*z+1,z-2,z-2); };
+ for(let i=0;i<9;i++) spur(F.p1Spur||"#ff8a5c",2+i,20);
+ for(let i=0;i<7;i++) spur(F.p2Spur||"#5ce0ff",10+i,20);
+ for(let i=0;i<5;i++) spur(F.p1Spur||"#ff8a5c",10,20-i);
+ for(let i=0;i<6;i++) spur(F.p2Spur||"#5ce0ff",11,20-i);
+ const kopf=(farbe,cx,cy)=>{ x.fillStyle=farbe||"#fff"; x.beginPath(); x.arc(ox+cx*z+z/2,oy+cy*z+z/2,z*.38,0,Math.PI*2); x.fill();
+  x.fillStyle=F.kern||"#fff"; x.beginPath(); x.arc(ox+cx*z+z/2,oy+cy*z+z/2,z*.16,0,Math.PI*2); x.fill(); };
+ kopf(F.p1,11,15); kopf(F.p2,11,14);
+ x.strokeStyle=F.rahmen||"#e8cd8e"; x.lineWidth=2; x.strokeRect(1,1,c.width-2,c.height-2);
+}
+
+function startAnsicht(){
+ startbildschirmOffen=false;
+ startFeld.hidden=true;
+ spielBereich.hidden=false;
+ document.body.classList.remove("zeigt-start");
+ pauseKnopf.textContent=pausiert?"Weiter":"Pause";
+ try{ passeAn(); }catch(e){}
+}
+
+function zeigeStart(){
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ startbildschirmOffen=true;
+ pausiert=false;
+ beendet=false;
+ zustand="bereit";
+ meldungZu();
+ startFeld.hidden=false;
+ spielBereich.hidden=true;
+ document.body.classList.add("zeigt-start");
+ pauseKnopf.textContent="Pause";
+ startStilBlock.hidden=stilVonAussen;
+ stilKnoepfeMarkieren();
+ try{ startVorschauZeichnen(); }catch(e){}
+ return {ok:true};
+}
+
+// ------------------------------------------------------ Schnittstelle 2.0
+function istObjekt(v){ return !!v&&typeof v==="object"&&!Array.isArray(v); }
+function istBedienziel(ziel){
+ return !!(ziel&&(ziel.tagName==="BUTTON"||ziel.tagName==="SELECT"||ziel.tagName==="INPUT"||
+  ziel.tagName==="TEXTAREA"||ziel.tagName==="A"||ziel.isContentEditable));
+}
+function apiEreignis(was,detail){
+ try{ window.dispatchEvent(new CustomEvent("tron:"+was,{detail:detail||{}})); }catch(e){}
+}
+function apiStilIntern(name){ return name==="normal"?"klassisch":name; }
+function apiStil(){
+ const intern=window.TGStil?TGStil.hole():(document.documentElement.dataset.stil||"klassisch");
+ return intern==="klassisch"?"normal":intern;
+}
+function apiStilPruefen(name){ return name==="normal"||name==="klassisch"||name==="maedchen"||name==="buben"; }
+function stilKnoepfeMarkieren(){
+ if(!startStilFeld)return;
+ for(const b of startStilFeld.querySelectorAll("button[data-stil]")){
+  const an=b.dataset.stil===apiStil();
+  b.classList.toggle("aktiv",an); b.setAttribute("aria-pressed",an?"true":"false");
+ }
+}
+function stilSetzen(name,extern){
+ const intern=apiStilIntern(name);
+ if(window.TGStil)TGStil.setze(intern);
+ else{ document.documentElement.dataset.stil=intern; document.documentElement.style.colorScheme=intern==="buben"?"dark":"light"; }
+ if(extern)stilVonAussen=true;
+ startStilBlock.hidden=stilVonAussen;
+ stilKnoepfeMarkieren();
+ paletteLaden();
+ try{ zeichne(); startVorschauZeichnen(); }catch(e){}
+}
+
+function apiStart(konfiguration){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(konfiguration!==undefined&&konfiguration!==null&&!istObjekt(konfiguration))return {ok:false, fehler:"konfiguration-muss-objekt-sein"};
+ const d=konfiguration||{};
+ for(const feld of Object.keys(d)){
+  if(feld!=="stil")return {ok:false, fehler:"unbekanntes-feld", feld:feld};
+ }
+ if(Object.prototype.hasOwnProperty.call(d,"stil")){
+  if(typeof d.stil!=="string")return {ok:false, fehler:"stil-muss-text-sein"};
+  if(!apiStilPruefen(d.stil))return {ok:false, fehler:"unbekannter-stil"};
+  stilSetzen(d.stil,true);
+  return {ok:true, gestartet:false, stil:apiStil(), stilWahl:false};
+ }
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(!startbildschirmOffen&&zustand!=="match")return {ok:false, fehler:"spiel-laeuft"};
+ neuePartie();
+ starteRunde();
+ return {ok:true, gestartet:true, stil:apiStil(), stilWahl:!stilVonAussen, level:1, levelAnzahl:1};
+}
+
+function apiPause(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(startbildschirmOffen||zustand!=="laeuft")return {ok:false, fehler:"spiel-laeuft-nicht"};
+ if(pausiert)return {ok:true, pausiert:true};
+ pausiert=true;
+ pauseKnopf.textContent="Weiter";
+ meldung("PAUSE","Die Renner stehen.","Weiter");
+ apiEreignis("pausiert",{tick:tick});
+ return {ok:true, pausiert:true};
+}
+
+function apiResume(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(startbildschirmOffen||zustand!=="laeuft")return {ok:false, fehler:"spiel-laeuft-nicht"};
+ if(!pausiert)return {ok:true, pausiert:false};
+ pausiert=false;
+ pauseKnopf.textContent="Pause";
+ meldungZu();
+ letzte=performance.now();
+ apiEreignis("weiter",{tick:tick});
+ return {ok:true, pausiert:false};
+}
+
+function apiStop(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:true, ignoriert:true};
+ neuePartie();
+ zeigeStart();
+ return {ok:true};
+}
+
+function apiNeu(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:true, ignoriert:true};
+ neuePartie();
+ starteRunde();
+ return {ok:true, gestartet:true};
+}
+
+function richtungAusDaten(d){
+ if(!d||typeof d.x!=="number"||typeof d.y!=="number")return "";
+ if(d.x===1&&d.y===0)return "rechts";
+ if(d.x===-1&&d.y===0)return "links";
+ if(d.x===0&&d.y===-1)return "hoch";
+ if(d.x===0&&d.y===1)return "runter";
+ return "";
+}
+function apiRichtung(richtung){
+ if(startbildschirmOffen||pausiert||zustand!=="laeuft")return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(ONLINE)return lenkenOnline(richtung)?{ok:true,tick:tick}:{ok:false, fehler:"aktion-nicht-erlaubt"};
+ return lenke(1,richtung)?{ok:true,tick:tick}:{ok:false, fehler:"aktion-nicht-erlaubt"};
+}
+function apiAktion(name,daten){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(typeof name!=="string")return {ok:false, fehler:"unbekannte-aktion"};
+ if(daten!==undefined&&daten!==null&&!istObjekt(daten))return {ok:false, fehler:"daten-muessen-objekt-sein"};
+ const d=daten||{};
+ if(name==="start")return apiStart(d);
+ if(name==="pause")return apiPause();
+ if(name==="weiter"||name==="resume")return apiResume();
+ if(name==="startseite")return apiStop();
+ if(name==="neu")return apiNeu();
+ if(name==="naechste"||name==="naechste-runde"){
+  if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  if(zustand==="runde"){ weiter(); return {ok:true, runde:runde}; }
+  if(zustand==="match")return apiStart({});
+  return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ }
+ if(name==="stil")return apiStart({stil:d.stil});
+ if(name==="richtung"){
+  const r=richtungAusDaten(d);
+  if(!r)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  return apiRichtung(r);
+ }
+ if(["links","rechts","hoch","runter"].includes(name))return apiRichtung(name);
+ return {ok:false, fehler:"unbekannte-aktion"};
+}
+
+function apiZustand(){
+ const s=spieler[0];
+ return {
+  laeuft:zustand==="laeuft", pausiert:pausiert, tick:tick,
+  richtung:{x:s?s.dx:0,y:s?s.dy:1}, level:1, levelAnzahl:1,
+  punkte:sieg1+sieg2, extras:[], startbildschirm:startbildschirmOffen,
+  beendet:beendet, runde:runde, sieg1:sieg1, sieg2:sieg2, ziel:ZIEL,
+  unentschieden:unentschieden, online:ONLINE, stil:apiStil(), stilWahl:!stilVonAussen,
+  gewinner:zustand==="match"?(sieg1>sieg2?1:2):0
+ };
+}
+
+function apiEinstellungen(){
+ return {
+  stile:["normal","maedchen","buben"], stil:apiStil(), stilWahl:!stilVonAussen,
+  level:1, levelAnzahl:1, spieler:2, ziel:ZIEL,
+  modi:ONLINE?["online"]:["duell"], modus:ONLINE?"online":"duell", online:ONLINE
+ };
+}
+
+const schnittstelle={
+ version:API_VERSION, name:"Tron",
+ get bereit(){ return apiBereit; },
+ whenReady(){ return Promise.resolve({ok:true,version:API_VERSION}); },
+ start:apiStart, einstellungen:apiEinstellungen, zustand:apiZustand,
+ startbildschirm:apiStop, stop:apiStop, pause:apiPause, resume:apiResume, aktion:apiAktion
+};
+if(Object.freeze)Object.freeze(schnittstelle);
+window.Tron=schnittstelle;
+
+startLos.addEventListener("click",()=>apiStart({}));
+startStilFeld.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-stil]");
+ if(b&&!stilVonAussen)stilSetzen(b.dataset.stil,false);
+});
+stilKnoepfeMarkieren();
+apiBereit=true;
+apiEreignis("bereit",{version:API_VERSION});
+
 // ------------------------------------------------------------------ Lenken
 const RICHTUNGEN={hoch:[0,-1],runter:[0,1],links:[-1,0],rechts:[1,0]};
 
 function lenke(nr,richtung){
- if(zustand!=="bereit"&&zustand!=="laeuft")return;
+ if(zustand!=="bereit"&&zustand!=="laeuft")return false;
  const s=spieler[nr-1];
- if(!s||s.tot)return;
+ if(!s||s.tot)return false;
  const [dx,dy]=RICHTUNGEN[richtung];
- if(dx===-s.dx&&dy===-s.dy)return;      // umdrehen verboten
- if(dx===s.dx&&dy===s.dy)return;        // schon in die Richtung
+ if(dx===-s.dx&&dy===-s.dy)return false; // umdrehen verboten
+ if(dx===s.dx&&dy===s.dy)return false;   // schon in die Richtung
  s.naechste=[dx,dy];
+ return true;
 }
 
 // ------------------------------------------------------------------ Ablauf
@@ -294,6 +628,7 @@ function feldFrei(x,y){ return x>=0&&x<SPALTEN&&y>=0&&y<ZEILEN; }
 
 function takt(){
  if(zustand!=="laeuft")return;
+ tick++;
 
  for(const s of spieler){
   if(s.naechste){ s.dx=s.naechste[0]; s.dy=s.naechste[1]; s.naechste=null; }
@@ -336,12 +671,15 @@ function rundeVorbei(gewinner){
  const steht=sieg1>=ZIEL||sieg2>=ZIEL;
  if(steht){
   zustand="match";
+  beendet=true;
   const wer=sieg1>sieg2?1:2;
+  apiEreignis("ende",{grund:"gewonnen",punkte:sieg1+sieg2,level:1,levelAnzahl:1,tick:tick});
   meldung("PARTIE VORBEI",
    "Spieler "+wer+" gewinnt das Match mit "+Math.max(sieg1,sieg2)+" zu "+Math.min(sieg1,sieg2)+" Runden.",
    "Neue Partie");
   $("hinweis").textContent="Tippen oder Leertaste startet eine neue Partie.";
  } else {
+  beendet=false;
   const text=gewinner===0
    ? "Kopf an Kopf – beide Renner sind gestorben. Runde "+runde+" wird wiederholt."
    : "Spieler "+gewinner+" gewinnt die Runde "+runde+".";
@@ -351,6 +689,7 @@ function rundeVorbei(gewinner){
 }
 
 function weiter(){
+ if(pausiert)return apiResume();
  if(zustand==="match"){ neuePartie(); starteRunde(); return; }
  if(zustand==="runde"){
   if(!unentschieden)runde++;
@@ -365,7 +704,10 @@ function weiter(){
 
 function starteRunde(){
  meldungZu();
+ startAnsicht();
  zustand="laeuft";
+ pausiert=false;
+ beendet=false;
  sammler=0;
  $("hinweis").textContent="Los!";
 }
@@ -538,19 +880,25 @@ function uebernehmen(g){
 
  if(g.status==="spiel"){
   zustand="laeuft";
+  beendet=false;
   meldungZu();
   $("hinweis").textContent=g.note||"Los! Nur rechtswinklige Kurven.";
  }else if(g.status==="runde"){
   zustand="runde";
+  beendet=false;
   onlineMeldung("RUNDE "+g.runde,(g.meldung||"")+" Stand "+sieg1+" : "+sieg2+".",[
    {label:"Nächste Runde",haupt:true,aktion:()=>tu("weiter")}
   ]);
   $("hinweis").textContent=g.note||"";
  }else if(g.status==="ende"){
   zustand="match";
+  beendet=true;
   const kennung=g.id+"|"+g.runde+"|"+g.sieger;
   if(kennung!==letzterEndstand){
    letzterEndstand=kennung;
+   const ich=g.du>=0?g.spieler[g.du]:null;
+   const grund=g.gewinner===0?"unentschieden":(ich&&ich.sieg>=g.ziel?"gewonnen":"verloren");
+   apiEreignis("ende",{grund:grund,punkte:ich?ich.sieg:0,level:1,levelAnzahl:1,tick:tick});
    onlineMeldung("PARTIE VORBEI",(g.meldung||"")+" Endstand "+sieg1+" : "+sieg2+".",[
     {label:"Neue Partie",haupt:true,aktion:()=>tu("reset")}
    ]);
@@ -586,12 +934,13 @@ function zeigeLobby(g){
 
 // Lenken über den Server: gleiche Richtung kurz hintereinander nicht spammen.
 function lenkenOnline(richtung){
- if(!fern||fern.status!=="spiel")return;
+ if(!fern||fern.status!=="spiel")return false;
  const jetzt=performance.now();
- if(richtung===letzteRichtung&&jetzt-letzteLenkung<150)return;
+ if(richtung===letzteRichtung&&jetzt-letzteLenkung<150)return false;
  letzteLenkung=jetzt;
  letzteRichtung=richtung;
  tu("richtung",{dir:richtung});
+ return true;
 }
 
 // Hauptknopf im Meldungsfenster (für Tippen und Leertaste).
@@ -608,7 +957,7 @@ function hauptKnopf(){
 function schleife(zeit){
  const dt=Math.min(0.1,(zeit-letzte)/1000||0);
  letzte=zeit;
- if(!ONLINE&&zustand==="laeuft"){
+ if(!ONLINE&&zustand==="laeuft"&&!pausiert){
   sammler+=dt;
   let schutz=0;
   while(sammler>=TAKT&&schutz<4){ takt(); sammler-=TAKT; schutz++; }
@@ -625,6 +974,16 @@ const TASTEN={
 
 window.addEventListener("keydown",e=>{
  const t=TASTEN[e.code];
+ if(!ONLINE&&(e.code==="KeyP"||e.key==="p")&&!istBedienziel(e.target)){
+  e.preventDefault();
+  if(pausiert)apiResume(); else apiPause();
+  return;
+ }
+ if(!ONLINE&&startbildschirmOffen&&(e.code==="Space"||e.code==="Enter")&&!istBedienziel(e.target)){
+  e.preventDefault();
+  apiStart({});
+  return;
+ }
  if(ONLINE){
   // WASD wie Pfeiltasten lenken den eigenen Renner.
   if(t){ e.preventDefault(); lenkenOnline(t[1]); return; }
@@ -726,15 +1085,21 @@ function onlineMeldung(titel,text,knoepfe){
  $("meldung").hidden=false;
 }
 $("meldungKnopf").onclick=()=>{
+ if(pausiert){ apiResume(); return; }
  if(zustand==="bereit")starteRunde();
  else weiter();
 };
-$("btnNeu").onclick=()=>{ neuePartie(); meldung("TRON","Neue Partie – drei Runden gewinnen das Match.","Starten"); };
+$("btnNeu").onclick=()=>{ apiStart({}); };
+pauseKnopf.onclick=()=>{ if(pausiert)apiResume(); else apiPause(); };
 
 passeAn();
 if(ONLINE){
  // Über den Connector: Menü und Tastenlegende der lokalen Fassung weg,
  // dafür der Stand vom Server.
+ startbildschirmOffen=false;
+ startFeld.hidden=true;
+ spielBereich.hidden=false;
+ document.body.classList.remove("zeigt-start");
  $("menueleiste").hidden=true;
  const tasten=document.querySelector(".tasten");
  if(tasten)tasten.hidden=true;
@@ -745,7 +1110,7 @@ if(ONLINE){
  WG.leben({room:ROOM,id:ID,name:NAME}).then(holen);
 }else{
  neuePartie();
- meldung("TRON","Zwei Lichtrenner, zwei Spuren – wer an eine Wand oder in eine Spur fährt, verliert die Runde. Drei Runden gewinnen die Partie.","Starten");
+ zeigeStart();
 }
 requestAnimationFrame(zeit=>{ letzte=zeit; schleife(zeit); });
 })();
