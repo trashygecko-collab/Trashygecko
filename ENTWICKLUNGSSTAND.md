@@ -5,6 +5,26 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 01.12.2026 · Das verrückte Labyrinth auf Schnittstelle 2.0 nachgetestet
+
+**Neu:** `spiele/brettspiele/verruecktes-labyrinth/verruecktes-labyrinth.html` bleibt eigenständig: Startbildschirm, 5×5/7×7, drei Aufgaben, Pause/Resume/Stop, Einschub, Drehung, Figurenzug, Schatz und die drei Ansichten `klassisch`/`maedchen`/`buben`. `window.Labyrinth` (**2.0.0**) ist jetzt eingefroren.
+
+**Vier echte 2.0-Fehler behoben:** Das API-Objekt war nicht eingefroren; `start({stil})` startete eine Partie statt nur umzufärben; `normal` fehlte als Alias für `klassisch`; ein Stilwechsel bei laufender Partie zeichnete das Brett nicht neu. Style-only färbt jetzt nur um, startet nicht, ist während einer Partie erlaubt und speichert die externe Wahl nicht lokal; `stil:5` meldet `stil-muss-text-sein`, ein unbekannter Stil `ungueltiger-wert`.
+
+**Connector-Brücke:** `Labyrinth` steht in `SPIEL_API_NAMEN` beider Kopien; `labAufbau`/`labSenden` senden jetzt `version: game.version`. Vorher antwortete der Server auf `stand`/`zug` mit 409 „Die Spielstand-Version fehlt“. Beide Connectoren sind bytegleich **458.067 B**, SHA-256 `79e9e98c…`. `online-sync.js` bleibt unnötig, die eigene Brücke `/api/labyrinth` ist die Online-Anbindung.
+
+**Lokal (Chromium, 0 JS-Ausnahmen):** eingefrorenes API, `whenReady`, Style-only ohne Start, `normal`-Alias, Fehlercodes, voller Start 5×5/3, gültiger Einschub + Figurenzug, Pause/Resume, drei Stilbilder (Canvas-Prüfsummen **67172008 / 100986264 / 595027905**), kontrollierter Sieg mit genau einem `labyrinth:ende` `{grund:"gewonnen"}`, Bot-Leicht/Mittel/Schwer je mit echtem Zug, Direktstart per Klick, 390×844 (Brett 320×320), 1280×800 (Brett 530×530), `file://` ohne `/api/`-Aufruf.
+
+**Connector (echter lokaler Rahmen, 0 Spielausnahmen):** Lobby 1/2, Bereit, + Computer, Lobby 2/2, Start; Serverstand `version 5`, `zuege 0`; echter Einschub + Zug → `version 8`, `zuege 2`; Stil `maedchen`/`buben` ohne Neustart; Reload exakt mit `zuege 2`, `tick 2`, Figuren `[1,38]`, `thema:"buben"`. Ein 409 ist der erwartete erste `rejoin` ohne Partie.
+
+**Sicherung:** `sicherung/2026-12-01-labyrinth-online/` (Spiel und beide Connectoren). Seite **143.213 B / 3.497 Zeilen**, `node --check` grün.
+
+**Live-Prüfung:** folgt nach dem Push.
+
+**Grenzen:** kein kompletter natürlicher Durchspiel-Sieg (Sieg kontrolliert über `laden` + `beenden`), keine Touch-Gesten und keine Screenshot-Abnahme; Online mit einem Menschen + Server-Bot, nicht mit zwei Menschen.
+
+**Nächstes noch offenes Spiel:** keines; mit Labyrinth stehen **86 FERTIG / 0 UNGETESTET / 0 ALT**. Mahjong bleibt unangetastet.
+
 ## 01.12.2026 · Voigt Zone auf Schnittstelle 2.0 nachgetestet
 
 **Neu:** `spiele/zone/voigtzone.html` bleibt bei `window.VoigtZone` (**2.0.0**) mit 17 Leveln, drei Leben, Ziel 75–90 %, zwei bis fünf Gegnern, Startbildschirm, Pause/Resume/Neu/Stop und allen drei Stilen.

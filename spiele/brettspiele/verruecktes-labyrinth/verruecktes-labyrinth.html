@@ -3135,6 +3135,7 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
     apiEreignis("bereit", { version: API_VERSION });
     apiWarten.forEach(function (f) { f({ ok: true, version: API_VERSION }); });
     apiWarten.length = 0;
+    try { Object.freeze(window.Labyrinth); } catch (e) {}
   }
 
   /* =====================================================================
@@ -3162,6 +3163,21 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
 
   function apiKopie(d) {
     return JSON.parse(JSON.stringify(d));
+  }
+
+  function themaAnwenden(id) {
+    if (!THEMEN[id]) return false;
+    S.thema = id;
+    document.body.dataset.thema = id;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      var farben = { klassisch: "#0d241d", maedchen: "#330d26", buben: "#0e171f", schloss: "#1c1630", dungeon: "#191410", wald: "#102318", eis: "#102534" };
+      meta.setAttribute("content", farben[id] || "#0d241d");
+    }
+    document.querySelectorAll("#themenLeiste .wahl").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.thema === id ? "true" : "false");
+    });
+    return true;
   }
 
   function apiStand() {
@@ -3261,14 +3277,27 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
         if (!Object.prototype.hasOwnProperty.call(k, f)) continue;
         if (erlaubt.indexOf(f) === -1) return { ok: false, fehler: "unbekanntes-feld", feld: f };
       }
-      if (!startOffen && !S.vorbei) return { ok: false, fehler: "spiel-laeuft" };
-
       var stil = k.stil != null ? k.stil : k.thema;
+      if (stil === "normal") stil = "klassisch";
       /* Eigener Fehlercode für Werte ohne Level-Bedeutung (groesse, stil …) –
          die Level-Codes der Vorlage greifen hier nicht. */
-      if (stil != null && (typeof stil !== "string" || !THEMEN[stil])) {
+      if (stil != null && typeof stil !== "string") {
+        return { ok: false, fehler: "stil-muss-text-sein" };
+      }
+      if (stil != null && !THEMEN[stil]) {
         return { ok: false, fehler: "ungueltiger-wert", feld: "stil" };
       }
+      var nurStil = (k.stil != null || k.thema != null) &&
+        ["groesse", "aufgaben", "spielerzahl", "modus", "stufe", "kreuze", "namen", "online"].every(function (f) {
+          return k[f] == null;
+        });
+      if (nurStil) {
+        if (stil) themaAnwenden(stil);
+        if (!startOffen) zeichneAlles();
+        return { ok: true, stil: S.thema, startbildschirm: startOffen, gestartet: false };
+      }
+      if (!startOffen && !S.vorbei) return { ok: false, fehler: "spiel-laeuft" };
+
       if (k.groesse != null && [5, 7, 9].indexOf(k.groesse) === -1) {
         return { ok: false, fehler: "ungueltiger-wert", feld: "groesse" };
       }
@@ -3294,7 +3323,7 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
         return { ok: false, fehler: "ungueltiger-wert", feld: "namen" };
       }
 
-      if (stil) S.thema = stil;
+      if (stil) themaAnwenden(stil);
       if (k.groesse != null) S.groesse = k.groesse;
       if (k.aufgaben != null) S.aufgaben = k.aufgaben;
       if (k.spielerzahl != null) S.spielerzahl = k.spielerzahl;
@@ -3313,8 +3342,6 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
       document.querySelectorAll("#themenLeiste .wahl").forEach(function (b) {
         b.setAttribute("aria-pressed", b.dataset.thema === S.thema ? "true" : "false");
       });
-      try { localStorage.setItem("labyrinth-thema", S.thema); } catch (e) {}
-
       starteSpiel({
         modus: S.modus, spielerzahl: S.spielerzahl, groesse: S.groesse,
         aufgaben: S.aufgaben, kreuze: S.kreuze, stufe: S.stufe, namen: k.namen
@@ -3389,9 +3416,7 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
         return { ok: true, platz: S.platz };
       }
       if (name === "thema") {
-        if (typeof d.thema !== "string" || !THEMEN[d.thema]) return { ok: false, fehler: "ungueltiger-wert", feld: "thema" };
-        S.thema = d.thema;
-        document.body.dataset.thema = S.thema;
+        if (typeof d.thema !== "string" || !themaAnwenden(d.thema)) return { ok: false, fehler: "ungueltiger-wert", feld: "thema" };
         zeichneAlles();
         return { ok: true, thema: S.thema };
       }

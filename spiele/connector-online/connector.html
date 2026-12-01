@@ -9359,7 +9359,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Halma","Domino","Gaensespiel","Kniffel","ShipCaptainCrew","Arschloch","Baccara","Cabo","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen","Maexchen","Bingo","SameGame","Sokoban","Sudoku","SteineSolitaer","Streichholz","Acia","BubbleShooter","FlappyBird","Snake","SpaceInvaders","Tetris","Tron","Flipper","Bomberman","LabyrinthPlus","TowerBloxx","Durst","Rotlicht"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Halma","Domino","Gaensespiel","Kniffel","ShipCaptainCrew","Arschloch","Baccara","Cabo","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen","Maexchen","Bingo","SameGame","Sokoban","Sudoku","SteineSolitaer","Streichholz","Acia","BubbleShooter","FlappyBird","Snake","SpaceInvaders","Tetris","Tron","Flipper","Bomberman","Labyrinth","LabyrinthPlus","TowerBloxx","Durst","Rotlicht"];
 
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
@@ -9542,7 +9542,7 @@ async function labAufbau(game) {
     const stand = labStandAus(z);
     labStandText = JSON.stringify(stand);
     labGezeigt = game.version;
-    await labRuf("stand", { stand: stand, weiter: z.amZug, ende: false });
+    await labRuf("stand", { stand: stand, weiter: z.amZug, ende: false, version: game.version });
   } catch (e) {
     labMeldung = "";
     labZeige("Labyrinth: " + e.message, []);
@@ -9567,7 +9567,7 @@ async function labSenden(game, platz) {
   if (text === labStandText) return;
   labStandText = text;
   try {
-    const d = await labRuf("zug", { stand: stand, weiter: z.amZug, ende: z.vorbei });
+    const d = await labRuf("zug", { stand: stand, weiter: z.amZug, ende: z.vorbei, version: game.version });
     if (d && d.game) { labGezeigt = d.game.version; labUebernehmen(d.game); }
   } catch (e) {
     labStandText = "";    // beim nächsten Takt erneut versuchen
