@@ -27,7 +27,7 @@ Der Connector ist für die geprüften Wege **funktionsfähig und überwiegend st
 
 Vor dem Audit waren die Go-Bäume von D und G inhaltlich gleich (0 Unterschiede). Die geprüften Änderungen wurden in beide Ablagen übernommen; die SHA-256-Werte der betroffenen Dateien stimmen überein. P enthält weder `spiele/connector` noch `spiele/connector-online`.
 
-Die veröffentlichte Render-Fassung ist **nicht** automatisch identisch mit dem Arbeitsbaum: Render baut aus dem Dockerfile im Repo. Der Abgleich erfolgt nach Commit/Push in Abschnitt 10.
+Die veröffentlichte Render-Fassung ist **nicht** automatisch identisch mit dem Arbeitsbaum: Render baut aus dem Dockerfile im Repo. Nach dem Push (`620ba1d`) wurde sie geprüft; Einzelheiten in Abschnitt 10.
 
 ## 3. Architektur – tatsächlicher Ablauf
 
@@ -335,7 +335,7 @@ Alle 112 Testdateien liegen lokal und sind durch die bestehende Ignore-Regel nic
 | F1 | **HOCH** | `lobby.go:117` (`roomsHandler`) | `GET /api/rooms` listete **alle** Räume samt Code, auch private Einladungsräume. Der Code ist das einzige Geheimnis dieser Räume; damit war die Einladung wertlos. | Private Räume (`room.Privat`) werden übersprungen. | Neuer Test `privatraum_test.go`: privater Code fehlt in der Liste, Hauptraum bleibt sichtbar. |
 | F2 | **HOCH** | `moderation.go:78` (`GET /api/moderation`) | Jeder, der den Raumcode kannte, konnte die Stummschaltungsliste abrufen; die Besitzerprüfung fehlte. | Kennung aus `kennung(r)`; nur `room.OwnerID` darf lesen, sonst 403. | Laufzeittest: Besitzer 200, fremder Spieler 403. |
 | F3 | **HOCH** | `connector.html:2221` (beide Kopien) | Der Stummschaltungs-POST sendete nur `ownerId`, aber nicht die geprüfte Kennung `id`; `token.js` hängte dadurch kein Token an. Der Server antwortete mit 400 „Parameter fehlen“. | POST sendet `id:sessionID`; GET-Fallback sendet `&id=` mit. | Laufzeittest: Besitzer 204, fremder Nutzer 403; HTML in D/G byte-gleich. |
-| F4 | **HOCH** | Online-`main.go` (HEAD) | Die Online-Fassung ignorierte `PORT` und `ADDR`, suchte lokale Ports 8765–8785 und startete unter Windows `rundll32` zum Browseröffnen. Docker/Render setzen `PORT=8080`; die Live-Statusantwort meldete `port:"8765"`, der Render-Port wäre nicht gebunden worden. | `PORT` (Fallback `TG_CONNECTOR_PORT`), `ADDR` oder `:PORT`, Standard 8080; kein Portsuchen, kein Browserstart. | Online-Build auf 18080: `/api/status` meldet `port:"18080"`, `/connector` 200. |
+| F4 | **HOCH** | Online-`main.go` (HEAD) | Die Online-Fassung ignorierte `PORT` und `ADDR`, suchte lokale Ports 8765–8785 und startete unter Windows `rundll32` zum Browseröffnen. Docker/Render setzen einen Hoster-Port; die Live-Statusantwort meldete vor dem Fix `port:"8765"`. | `PORT` (Fallback `TG_CONNECTOR_PORT`), `ADDR` oder `:PORT`, Standard 8080; kein Portsuchen, kein Browserstart. | Online-Build auf 18080: `port:"18080"`, `/connector` 200; live auf Render nach dem Push: `port:"10000"`, 200. |
 | F5 | **MITTEL** | `risiko_raum.go:636` | Der Risiko-Spielstand wurde direkt in die Zieldatei geschrieben; ein Abbruch konnte eine halbe JSON-Datei hinterlassen, Schreibfehler wurden verschluckt. | Vollständige `.tmp`-Datei, `Close`, atomisches `Rename`; Fehler werden geloggt. | Fokustests `go test -run Risiko` grün; vollständiger Lauf grün. |
 | F6 | **NIEDRIG** | `risiko_raum.go:236` | Leerer `if`-Block ohne Wirkung („Anzahl sitzt in der Lobby“) – toter Code. | Entfernt. | `go vet` und Risiko-Tests grün. |
 | F7 | **MITTEL** | `spiele/connector/uno_lifecycle_test.go` und Online-Kopie | Die zwei Testdateien waren in Git eingecheckt, ihr Helfer `mpRuf` liegt aber in der ignorierten `alle_spiele_test.go`. Ein frischer Checkout konnte deshalb `go vet ./...` und `go test ./...` nicht kompilieren. | Per `git rm --cached` aus dem Repo genommen; die Dateien bleiben lokal erhalten (Projektregel: keine Tests im Repo). | Commit-Baum neu gebaut: `go vet` grün, `go test` meldet `[no test files]` mit Exit 0. |
@@ -402,7 +402,7 @@ Die 112 Testdateien sind durch die bestehende Projektregel (`*_test.go` in `spie
 | WebSocket | **keine vorhanden** | `grep` nach `WebSocket`, `ws://`, `Upgrade` in Go/HTML/JS: 0 Treffer |
 | Echter Browser-Klickweg der Moderation | **nicht geprüft** | API und HTML-Verdrahtung geprüft, nicht der Klick im Browser |
 | Commit-Baum (frischer Checkout) | **bestanden** | `go vet` und `go build` in beiden Ordnern grün; `go test` ohne Testdateien `[no test files]`, Exit 0 |
-| Render/Pages nach diesem Commit | **wird in Abschnitt 10 nachgetragen** | vor Veröffentlichung nicht als bestanden behaupten |
+| Render/Pages nach Commit `620ba1d` | **bestanden** | Render `/api/status` meldet `port:"10000"` (von Render gesetzt), `/connector` 200; GitHub Pages 200; beide Connector-Dateien 459.706 B, SHA-256 `36d5bf34…` wie lokal |
 
 ## 9. Was sicher entfernt werden könnte – und was nicht
 
@@ -429,7 +429,14 @@ Die 112 Testdateien sind durch die bestehende Projektregel (`*_test.go` in `spie
 | P (`Documents\piloarbeit`) | kein Connector; unverändert |
 | `sync.py --pruefen` | 240 gemeinsame Dateien synchron, 4 Online-Dateien vorhanden |
 
-**Veröffentlichung:** Der Commit enthält nur die Audit-Dateien; fremde Arbeitsbaumänderungen bleiben uncommittet. Nach dem Push wird der Render-Deployment-Status und GitHub Pages geprüft. Bis dahin gilt: **nicht veröffentlicht**.
+**Veröffentlichung (geprüft am 01.12.2026):** Commit `620ba1d` ist auf `origin/main` gepusht. Render baute neu und lieferte ab ca. 16:23 den neuen Stand:
+
+- `https://trashygecko.onrender.com/api/status` → `200`, `{"port":"10000","online":true,...}` (Render setzt `PORT=10000`, der Code übernimmt ihn).
+- `https://trashygecko.onrender.com/connector` → `200`, **459.706 B**, SHA-256 `36d5bf34…`.
+- GitHub Pages `.../spiele/connector/connector.html` → `200`, **459.706 B**, derselbe SHA-256; der Auditbericht ist unter `.../CONNECTOR-GO-GESAMTAUDIT-2026-12-01.md` mit `200` erreichbar.
+- **Privatfilter live:** Zwei frische Spieler im Hauptraum, Einladung erzeugte den privaten Raum `TG-864F`; `GET /api/rooms` listete **nur** `TG-HALLE`, nicht den privaten Code. Danach wurden Einladung und beide Plätze aufgeräumt; `/api/players` ist leer.
+
+Damit ist die **Code-Fassung** veröffentlicht. Ein späterer reiner Doku-Commit kann Render erneut bauen lassen, ändert aber den Connector-Code nicht.
 
 ## 11. Gesamtbewertung
 

@@ -13,7 +13,7 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 **Offen:** fehlende HTTP-Server-Timeouts, nur zwei Zufallsbytes für private Raumcodes, unbegrenzte Mute-Ziele, Server-Spielregeln für über 40 Spiele (Widerspruch zu Interface 2.0), 29 ungenutzte Funktionen und mehrere Lint-Befunde. Keine ganze Go-Datei ist nachweislich unbenutzt; die Kandidatenliste steht im Bericht. Keine Spielregeln wurden geändert.
 
-**Geprüft:** Inventar aller Dateien, Build beider Fassungen, 177,8 s / 132,4 s vollständige Tests, `sync.py --pruefen` (240 gemeinsame Dateien), Laufzeit auf Port 18080 (Beitritt, TicTacToe, Verlassen/Rejoin, Fehlercodes), parallele gleiche Züge mit `X-Aktion-Wiederholt`, Moderations-API. **Nicht geprüft:** echter Browser-Klickweg, Race-Test, Langzeit-/Lasttest.
+**Geprüft:** Inventar aller Dateien, Build beider Fassungen, 177,8 s / 132,4 s vollständige Tests, `sync.py --pruefen` (240 gemeinsame Dateien), Laufzeit auf Port 18080 (Beitritt, TicTacToe, Verlassen/Rejoin, Fehlercodes), parallele gleiche Züge mit `X-Aktion-Wiederholt`, Moderations-API. **Live nach Push `620ba1d`:** Render meldet `port:"10000"`, `/connector` 200; Pages und Render liefern 459.706 B / SHA-256 `36d5bf34…`; eine echte Einladung erzeugte `TG-864F`, der private Code fehlte in `/api/rooms`. **Nicht geprüft:** echter Browser-Klickweg, Race-Test, Langzeit-/Lasttest.
 
 ## 01.12.2026 · Das verrückte Labyrinth auf Schnittstelle 2.0 nachgetestet
 
