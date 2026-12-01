@@ -5,6 +5,20 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 01.12.2026 · Space Invaders auf Schnittstelle 2.0
+
+**Neu:** `spiele/invaders/invaders.html` hat jetzt `window.SpaceInvaders` (**2.0.0**, eingefroren) mit `version`, `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`. Aktionen: `start`, `richtung {x,y}`, `feuer`, `nova`, `pause`, `weiter`, `neu`, `startseite`, `stil {stil}`; Ereignisse: `spaceinvaders:bereit|ende|pausiert|weiter`. Neu ist ein Startbildschirm mit Titel, gezeichneter Feldvorschau, Steuerung, Level/Rekord, drei Ansichten und „SPIEL STARTEN“; im Spiel stehen Titelzeile mit Vollbild, Menü, Pause als Karte, Neustart, Startseite und Regeln. Die Mechanik blieb erhalten: 440×520, 20 Level, 27 Gegner in Level 1, alle fünf Level ein Boss (`waechter`, `zerstoerer`, `koloss`, `herzogin`), drei Leben, Waffen `blaster/doppel/streu/laser/schnell`, Kapseln, Rekord `invaders-rekord` und Lautstärke `invaders-laut`. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein färbt nur um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat. Die Seite hat keinen Online-Zweig und keinen Bot; der Connector öffnet sie solo. `SpaceInvaders` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Sicherung: `sicherung/2026-12-01-space-invaders-vor-2.0/` (Spiel und beide Connectoren).
+
+**Lokal gemessen (Chromium, 63/63 Prüfungen, 0 Fehler, 0 JS-Ausnahmen):** `node --check` des Inline-Skripts grün, 29 HTML-IDs ohne Doppelung, 24/24 JS-ID-Verweise. Geprüft: eingefrorenes API, `whenReady`, 11 Fehlerfälle ohne Zustandsänderung, Style-only ohne Start, Start Level 1/2, Richtung/Schuss/Nova über API, echte Maus und Tastatur (Startknopf, Pfeiltaste, Leertaste, X, P), Pause mit stehendem Tick, drei Stile, Startvorschau, `file://` und Rückwegknopf. Drei Schüsse töteten zwei Gegner (45 Punkte, 27 → 25), Game over nach `tick: 1377` mit genau einem `spaceinvaders:ende` (`grund:"verloren"`), sichtbarer Endkarte und Neustart; Level 5/10/15/20 starten mit Boss. Startbildschirm 390×844 **645 px**, 360×640 **528 px**, 844×390 **264 px**, 1280×800 **503 px**, STARTEN jeweils sichtbar und ohne Querscrollen; Spiel 390×844 Feld **340×402 px**, Seite 844 px hoch.
+
+**Connector (echter lokaler Rahmen, 8/8, 0 Ausnahmen):** `apiImRahmen` erkennt `SpaceInvaders`; die drei Stile `klassisch`/`maedchen`/`buben` kommen als `normal`/`maedchen`/`buben` an; Start/Pause/Resume im Rahmen; der Rückwegknopf sitzt im `.titelleiste`-Ziel.
+
+**Grenzen:** Kein Online-Zweig/Bot vorhanden; nicht durchgespielt wurden alle 20 Level bis zum Sieg, Kapseln/Waffenwechsel im freien Spiel, Touch-Gesten und eine visuelle Screenshot-Abnahme.
+
+Code-Commit: `0b436df`; Push und Render-Prüfung folgen.
+
+---
+
 ## 01.12.2026 · Snake auf Schnittstelle 2.0
 
 **Neu:** `spiele/snake/snake.html` hat jetzt `window.Snake` (**2.0.0**) mit `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`. Aktionen: `start`, `richtung {x,y}`, `pause`, `weiter`, `neu`, `startseite`, `stil {stil}` und `modus {modus}`; Ereignisse: `snake:bereit|ende|pausiert|weiter`. Neu ist ein Startbildschirm mit Titel, Feldvorschau, Rekord, drei Stilen und „SPIEL STARTEN“; im Spiel stehen Menü, Pause als Karte, Neustart, Startseite und Vollbild. Die Mechanik (21×23, 240 ms Starttakt, maximal 100 ms, +10 Punkte je Apfel, Rekord `snake-rekord`), Tastatur/Wischen und die bestehende Online-Brücke `/api/snake` mit Tisch eröffnen/beitreten/Bereit/Start, Server-Bot, Runden und Endstand blieben erhalten. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein färbt nur um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat. `Snake` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Sicherung: `sicherung/2026-12-01-snake-vor-2.0/`.
