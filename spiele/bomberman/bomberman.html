@@ -210,6 +210,81 @@ body[data-stil="buben"] .meldung button {
 
 /* Lesbarkeit 3: geprüft 21.11.2026 */
 html[data-stil="buben"] .menueleiste button.aktiv,html[data-stil="buben"] #meldungKnopf{color:#1b0508}
+
+/* ================= Startbildschirm und 2.0-Spielrahmen ================= */
+#app{width:100%;max-width:880px}
+.startbildschirm{
+ display:flex;flex-direction:column;gap:clamp(8px,2vh,16px);
+ padding:clamp(12px,2.8vh,24px) clamp(12px,3vw,26px);
+ background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 58%,var(--bg3) 100%);
+}
+.startkopf{text-align:center}
+.startmarke{display:block;font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--tasten-text)}
+.startbildschirm h1{margin:2px 0;font:700 clamp(38px,9vh,64px)/1 Georgia,serif;letter-spacing:.08em;
+ color:var(--kasten-titel);text-shadow:0 2px 0 #00000055,0 0 24px var(--fenster-rand)}
+.startunter{margin:0;font-size:clamp(12px,1.8vh,14px);color:var(--pi-text);letter-spacing:.04em}
+.startraster{display:grid;grid-template-columns:minmax(92px,.72fr) minmax(0,1.28fr);gap:clamp(10px,2.4vw,22px);align-items:center;min-width:0}
+.startvorschau{min-width:0}
+.startvorschau canvas{display:block;width:100%;height:auto;aspect-ratio:15/13;background:var(--leinwand-bg);
+ border:1px solid var(--leinwand-rand);border-radius:8px;box-shadow:0 0 18px #00000033}
+.startfuss{display:flex;justify-content:space-between;gap:4px;margin-top:4px;font-size:9px;
+ letter-spacing:.08em;text-transform:uppercase;color:var(--tasten-text)}
+.startfuss b{color:var(--pi-text);font-weight:normal}
+.startoptionen{min-width:0;display:flex;flex-direction:column;gap:7px}
+.starttext{margin:0;font-size:clamp(11px,1.7vh,14px);line-height:1.45;color:var(--text)}
+.startblock{display:flex;flex-direction:column;gap:4px}
+.startlabel{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--tasten-text)}
+.startstil{display:flex;flex-wrap:wrap;gap:4px}
+.startstil button{padding:4px 9px;border-radius:999px;border:1px solid var(--knopf-rand);
+ background:var(--knopf-bg);color:var(--knopf-text);font:inherit;font-size:11px;cursor:pointer}
+.startstil button:hover{background:var(--knopf-hover)}
+.startstil button.aktiv{background:var(--aktiv-bg);border-color:var(--aktiv-bg);color:var(--aktiv-text);font-weight:bold}
+.startspieler{display:flex;flex-wrap:wrap;gap:4px}
+.startspieler button{min-width:42px;padding:5px 10px;border-radius:7px;border:1px solid var(--knopf-rand);
+ background:var(--knopf-bg);color:var(--knopf-text);font:inherit;font-size:12px;cursor:pointer}
+.startspieler button:hover{background:var(--knopf-hover)}
+.startspieler button.aktiv{background:var(--aktiv-bg);border-color:var(--aktiv-bg);color:var(--aktiv-text);font-weight:bold}
+.startinfos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.startinfos div{display:flex;flex-direction:column;gap:1px;padding:4px 6px;border:1px solid var(--leisten-rand);
+ border-radius:6px;background:var(--leiste-bg)}
+.startinfos span{font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--tasten-text)}
+.startinfos b{font-size:11px;color:var(--kasten-titel);font-weight:normal}
+.startlos{width:100%;padding:11px 14px;border-radius:8px;border:1px solid var(--kasten-rand);
+ background:linear-gradient(180deg,var(--aktiv-bg),var(--aktiv-bg));color:var(--aktiv-text);
+ font:inherit;font-size:14px;font-weight:bold;letter-spacing:.12em;cursor:pointer}
+.startlos:hover{filter:brightness(1.07)}
+.starthinweis{margin:0;font-size:10px;line-height:1.45;color:var(--tasten-text);text-align:center}
+#spielbereich{width:100%}
+.pause{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+ padding:12px;border-radius:8px;background:var(--meldung-schleier);text-align:center}
+.pause span{font-size:18px;font-weight:bold;letter-spacing:.2em;color:var(--kasten-titel)}
+.pause button{padding:9px 16px;border:1px solid var(--kasten-rand);border-radius:8px;
+ background:var(--kasten-bg);color:var(--kasten-titel);font:inherit;font-size:13px;font-weight:bold;letter-spacing:.1em;cursor:pointer}
+@media(max-width:560px){
+ .startbildschirm{padding:10px 9px;gap:7px}
+ .startraster{grid-template-columns:minmax(76px,.62fr) minmax(0,1.38fr);gap:9px}
+ .startbildschirm h1{font-size:clamp(32px,9vw,46px)}
+ .starttext{font-size:11px;line-height:1.35}
+ .startinfos{grid-template-columns:1fr}
+ .startlos{padding:9px 12px;font-size:13px}
+ .starthinweis{font-size:9px}
+}
+@media(max-width:380px){
+ .startraster{grid-template-columns:1fr}
+ .startvorschau{display:none}
+}
+@media(max-height:560px) and (orientation:landscape){
+ body{padding:3px}
+ .startbildschirm{padding:7px 10px;gap:4px}
+ .startraster{grid-template-columns:1fr;gap:8px}
+ .startvorschau{display:none}
+ .startbildschirm h1{font-size:30px}
+ .startunter{font-size:10px}
+ .starttext{font-size:11px;line-height:1.3}
+ .startinfos{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .startlos{padding:7px 10px;font-size:12px}
+ .starthinweis{display:none}
+}
 </style>
 <link rel="stylesheet" href="../schrift.css">
 <script src="../token.js"></script>
@@ -217,10 +292,49 @@ html[data-stil="buben"] .menueleiste button.aktiv,html[data-stil="buben"] #meldu
 <script src="../stil.js"></script>
 </head>
 <body>
-<main class="fenster">
+<main class="fenster" id="app">
+
+ <section class="startbildschirm" id="startbildschirm" aria-label="Bomberman – Start">
+  <div class="startkopf">
+   <span class="startmarke">TrashyGecko · Arcade</span>
+   <h1>BOMBERMAN</h1>
+   <p class="startunter">Kisten sprengen · letzter Bomber gewinnt</p>
+  </div>
+  <div class="startraster">
+   <div class="startvorschau">
+    <canvas id="startVorschau" width="180" height="156" aria-label="Vorschau des Bomberman-Feldes"></canvas>
+    <div class="startfuss"><span>Feld 15 × 13</span><b id="startSpielerFuss">2 Spieler</b></div>
+   </div>
+   <div class="startoptionen">
+    <p class="starttext">Zwei bis vier Bomber, ein Tisch voller Kisten. Wer zuerst drei Runden gewinnt, gewinnt das Match. Flammen sprengen Kisten und treffen jeden, der nicht rechtzeitig weg ist.</p>
+    <div class="startblock" id="startSpielerBlock">
+     <span class="startlabel">Spieler</span>
+     <div class="startspieler" id="startSpieler">
+      <button type="button" data-startspieler="2" class="aktiv">2</button>
+      <button type="button" data-startspieler="3">3</button>
+      <button type="button" data-startspieler="4">4</button>
+     </div>
+    </div>
+    <div class="startblock" id="startStilBlock">
+     <span class="startlabel">Ansicht</span>
+     <div class="startstil" id="startStil" data-tg-stil></div>
+    </div>
+    <div class="startinfos">
+     <div><span>Steuerung</span><b>WASD / Pfeile / Touch</b></div>
+     <div><span>Match</span><b>Ziel 3 Runden</b></div>
+    </div>
+    <button type="button" class="startlos" id="startLos">SPIEL STARTEN</button>
+   </div>
+  </div>
+  <p class="starthinweis">Im Spiel: Bombe legen, weggehen, Extras einsammeln. P pausiert.</p>
+ </section>
+
+ <div id="spielbereich" hidden>
 
  <div class="menueleiste" id="menueleiste">
   <button id="btnNeu">Neue Partie</button>
+  <button id="btnPause">Pause</button>
+  <button id="btnStartseite">Startseite</button>
   <span style="width:10px"></span>
   <button data-spieler="2" class="aktiv">2 Spieler</button>
   <button data-spieler="3">3 Spieler</button>
@@ -241,6 +355,10 @@ html[data-stil="buben"] .menueleiste button.aktiv,html[data-stil="buben"] #meldu
      <button id="meldungKnopf">Los geht's</button>
      <div class="meldung-knoepfe" id="meldungKnoepfe" hidden></div>
     </div>
+   </div>
+   <div class="pause" id="pauseFeld" hidden>
+    <span>PAUSE</span>
+    <button type="button" id="weiterKnopf">Weiter</button>
    </div>
   </div>
   <div class="pads" id="padsUnten"></div>
@@ -269,6 +387,7 @@ html[data-stil="buben"] .menueleiste button.aktiv,html[data-stil="buben"] #meldu
   </ol>
   <p class="klein mitte"><a href="../spiele.html">Zurück zur Spieleübersicht</a></p>
  </details>
+ </div>
 </main>
 
 <script>
@@ -276,6 +395,17 @@ html[data-stil="buben"] .menueleiste button.aktiv,html[data-stil="buben"] #meldu
 const $=id=>document.getElementById(id);
 const leinwand=$("leinwand");
 const ctx=leinwand.getContext("2d");
+const startFeld=$("startbildschirm");
+const spielBereich=$("spielbereich");
+const startLos=$("startLos");
+const startStilBlock=$("startStilBlock");
+const startStilFeld=$("startStil");
+const startSpielerFeld=$("startSpieler");
+const startSpielerFuss=$("startSpielerFuss");
+const startVorschauCanvas=$("startVorschau");
+const startVorschauCtx=startVorschauCanvas.getContext("2d");
+const pauseFeld=$("pauseFeld");
+const pauseKnopf=$("btnPause");
 
 /* Über den Connector: Raum, Kennung und Name stehen in der Adresse. Dann
    führt der Server Karte, Bomben, Flammen und Runden – hier wird nur gelenkt
@@ -317,6 +447,15 @@ let anzahl=2;
 let runde=1, zustand="start", vorlauf=0, rundenEnde=false, unentschieden=false;
 let siegesZiel=ZIEL;
 let letzte=0;
+
+/* ---------- Schnittstelle 2.0 ---------- */
+const API_VERSION="2.0.0";
+let startbildschirmOffen=true;
+let pausiert=false;
+let tick=0;
+let matchGemeldet=false;
+let stilVonAussen=false;
+let apiBereit=false;
 
 // ------------------------------------------------------------------ Aufbau
 function neueKarten(){
@@ -382,15 +521,106 @@ function startRunde(){
  $("hinweis").textContent="Achtung, gleich geht's los …";
 }
 
+function starteSpiel(){
+ if(ONLINE)return false;
+ runde=1; pausiert=false; tick=0; matchGemeldet=false;
+ letzte=performance.now();
+ spieler=[];
+ neuesSpiel();
+ startbildschirmOffen=false;
+ startFeld.hidden=true;
+ spielBereich.hidden=false;
+ pauseFeld.hidden=true;
+ pauseKnopf.textContent="Pause";
+ bauePads();
+ zeigeStand();
+ return true;
+}
+
+function zeigeStart(){
+ startbildschirmOffen=true;
+ pausiert=false;
+ zustand="start";
+ tick=0;
+ runde=1;
+ matchGemeldet=false;
+ letzte=performance.now();
+ spieler=[]; bomben=[]; flammen=[]; powerups=[]; trümmer=[]; eingabe={};
+ meldungZu();
+ pauseFeld.hidden=true;
+ pauseKnopf.textContent="Pause";
+ startFeld.hidden=false;
+ spielBereich.hidden=true;
+ startStilBlock.hidden=stilVonAussen;
+ aktualisiereSpielerWahl();
+ stilKnoepfeMarkieren();
+ const box=$("status");
+ while(box.firstChild)box.removeChild(box.firstChild);
+ try{ startVorschauZeichnen(); }catch(e){}
+ return {ok:true};
+}
+
+function aktualisiereSpielerWahl(){
+ document.querySelectorAll("[data-spieler]").forEach(b=>b.classList.toggle("aktiv",Number(b.dataset.spieler)===anzahl));
+ document.querySelectorAll("[data-startspieler]").forEach(b=>b.classList.toggle("aktiv",Number(b.dataset.startspieler)===anzahl));
+ if(startSpielerFuss)startSpielerFuss.textContent=anzahl+" Spieler";
+ try{ startVorschauZeichnen(); }catch(e){}
+}
+
+const PV_FARBEN={
+ klassisch:{boden1:"#1b3a2c",boden2:"#204634",wand:"#55656f",wandRand:"#222b31",kiste:"#a2642f",kisteRand:"#5d3517"},
+ maedchen:{boden1:"#fff0f7",boden2:"#ffe1ee",wand:"#fff6fa",wandRand:"#eda2c2",kiste:"#ffc2da",kisteRand:"#e86aa2"},
+ jungs:{boden1:"#141312",boden2:"#181716",wand:"#2b2826",wandRand:"#c9d1d9",kiste:"#3a2a1a",kisteRand:"#e0242f"}
+};
+function startVorschauZeichnen(){
+ if(!startVorschauCtx)return;
+ const c=startVorschauCanvas, x=startVorschauCtx;
+ const z=10, ox=Math.round((c.width-SPALTEN*z)/2), oy=Math.round((c.height-ZEILEN*z)/2);
+ const f=PV_FARBEN[stil]||PV_FARBEN.klassisch;
+ x.clearRect(0,0,c.width,c.height);
+ x.fillStyle=f.boden1; x.fillRect(0,0,c.width,c.height);
+ for(let y=0;y<ZEILEN;y++){
+  for(let px=0;px<SPALTEN;px++){
+   const rand=(px===0||y===0||px===SPALTEN-1||y===ZEILEN-1);
+   const pfeiler=(px%2===0&&y%2===0);
+   const kiste=!rand&&!pfeiler&&((px*7+y*13)%11<2)&&!(px<3&&y<3)&&!(px>SPALTEN-4&&y>ZEILEN-4);
+   if(rand||pfeiler){
+    x.fillStyle=f.wand; x.fillRect(ox+px*z,oy+y*z,z,z);
+    x.strokeStyle=f.wandRand; x.lineWidth=1; x.strokeRect(ox+px*z+.5,oy+y*z+.5,z-1,z-1);
+   } else if(kiste){
+    x.fillStyle=f.kiste; x.fillRect(ox+px*z+1,oy+y*z+1,z-2,z-2);
+    x.strokeStyle=f.kisteRand; x.strokeRect(ox+px*z+2.5,oy+y*z+2.5,z-5,z-5);
+   } else {
+    x.fillStyle=(px+y)%2===0?f.boden1:f.boden2; x.fillRect(ox+px*z,oy+y*z,z,z);
+   }
+  }
+ }
+ for(let nr=1;nr<=anzahl;nr++){
+  const [sx,sy]=ECKEN[nr-1];
+  const cx=ox+sx*z+z/2, cy=oy+sy*z+z/2;
+  x.fillStyle=FARBEN[nr].haupt;
+  x.beginPath(); x.arc(cx,cy,z*.38,0,Math.PI*2); x.fill();
+  x.strokeStyle="rgba(0,0,0,.45)"; x.lineWidth=1; x.stroke();
+  x.fillStyle="#fff";
+  x.beginPath(); x.arc(cx-z*.12,cy-z*.06,z*.1,0,Math.PI*2); x.fill();
+  x.beginPath(); x.arc(cx+z*.12,cy-z*.06,z*.1,0,Math.PI*2); x.fill();
+  x.fillStyle="#101820";
+  x.beginPath(); x.arc(cx-z*.12,cy-z*.06,z*.045,0,Math.PI*2); x.fill();
+  x.beginPath(); x.arc(cx+z*.12,cy-z*.06,z*.045,0,Math.PI*2); x.fill();
+ }
+ x.strokeStyle=f.wandRand; x.lineWidth=2; x.strokeRect(1,1,c.width-2,c.height-2);
+}
+
 // ------------------------------------------------------------------ Bombe legen
 function legeBombe(nr){
- if(zustand!=="laeuft"||vorlauf>0)return;
+ if(zustand!=="laeuft"||vorlauf>0)return false;
  const s=spieler.find(p=>p.nr===nr);
- if(!s||!s.leben)return;
+ if(!s||!s.leben)return false;
  const bx=Math.floor(s.x), by=Math.floor(s.y);
- if(bomben.some(b=>b.x===bx&&b.y===by))return;
- if(bomben.filter(b=>b.nr===nr).length>=s.bombenMax)return;
+ if(bomben.some(b=>b.x===bx&&b.y===by))return false;
+ if(bomben.filter(b=>b.nr===nr).length>=s.bombenMax)return false;
  bomben.push({x:bx,y:by,nr,zeit:BOMBENZEIT,radius:s.feuer,explodiert:false,phase:Math.random()*6,freiFuer:nr});
+ return true;
 }
 
 // ------------------------------------------------------------------ Physik
@@ -484,7 +714,8 @@ function explo(b){
 }
 
 function update(dt){
- if(zustand!=="laeuft")return;
+ if(zustand!=="laeuft"||pausiert)return;
+ tick++;
  if(vorlauf>0){ vorlauf-=dt; if(vorlauf<=0)$("hinweis").textContent="Los!"; }
 
  for(const s of spieler)bewege(s,dt);
@@ -532,6 +763,11 @@ function update(dt){
      NAMEN[gewinner.nr]+" gewinnt das Match mit "+gewinner.sieg+" Rundensiegen.",
      "Neue Partie");
     $("hinweis").textContent="Tippen oder Leertaste startet eine neue Partie.";
+    if(!matchGemeldet){
+     matchGemeldet=true;
+     apiEreignis("ende",{grund:"gewonnen",punkte:gewinner.sieg,level:1,levelAnzahl:1,
+      tick:tick,runde:runde,sieger:gewinner.nr,spielerzahl:anzahl});
+    }
    } else {
     zustand="runde";
     meldung("RUNDE "+runde,
@@ -551,9 +787,9 @@ function update(dt){
 }
 
 function weiter(){
- if(zustand==="match"){ runde=1; spieler.forEach(s=>s.sieg=0); neuesSpiel(); return; }
+ if(zustand==="match"){ starteSpiel(); return; }
  if(zustand==="runde"){ if(!unentschieden)runde++; unentschieden=false; startRunde(); return; }
- if(zustand==="start"){ neuesSpiel(); }
+ if(zustand==="start"){ starteSpiel(); }
 }
 
 // ------------------------------------------------------------------ Zeichnen
@@ -1061,13 +1297,43 @@ const ANSICHTEN={
 };
 
 let stil="klassisch";
-function stilSetzen(name,merken){
- if(!ANSICHTEN[name])name="klassisch";
- stil=name;
- document.body.dataset.stil=name;
+function apiEreignis(was,detail){
+ try{ window.dispatchEvent(new CustomEvent("bomberman:"+was,{detail:detail||{}})); }catch(e){}
+}
+function apiStilIntern(name){
+ if(name==="normal"||name==="klassisch")return "klassisch";
+ if(name==="buben")return "jungs";
+ return name;
+}
+function apiStilZentral(name){
+ if(name==="normal"||name==="klassisch")return "klassisch";
+ if(name==="buben"||name==="jungs")return "buben";
+ return "maedchen";
+}
+function apiStil(){
+ const intern=window.TGStil?TGStil.hole():(document.documentElement.dataset.stil||"klassisch");
+ return intern==="klassisch"?"normal":intern;
+}
+function apiStilPruefen(name){ return name==="normal"||name==="klassisch"||name==="maedchen"||name==="buben"; }
+function stilKnoepfeMarkieren(){
+ if(!startStilFeld)return;
+ const soll=apiStil()==="normal"?"klassisch":apiStil();
+ for(const b of startStilFeld.querySelectorAll("button[data-stil]")){
+  const an=b.dataset.stil===soll;
+  b.classList.toggle("aktiv",an);
+  b.setAttribute("aria-pressed",an?"true":"false");
+ }
+}
+function stilSetzen(name){
+ let intern=apiStilIntern(name);
+ if(!ANSICHTEN[intern])intern="klassisch";
+ stil=intern;
+ document.body.dataset.stil=intern;
  const meta=document.querySelector('meta[name="theme-color"]');
- if(meta)meta.content=name==="maedchen"?"#eb7bc0":name==="jungs"?"#04070b":"#0b241d";
- try{ zeichne(); }catch(e){}
+ if(meta)meta.content=intern==="maedchen"?"#eb7bc0":intern==="jungs"?"#04070b":"#0b241d";
+ if(startStilBlock)startStilBlock.hidden=stilVonAussen;
+ stilKnoepfeMarkieren();
+ try{ zeichne(); startVorschauZeichnen(); }catch(e){}
 }
 let startStil=TGStil.lokal({ klassisch: "klassisch", maedchen: "maedchen", buben: "jungs" });
 stilSetzen(startStil);
@@ -1119,6 +1385,212 @@ function zeichne(){
  // Rahmen
  A.rahmen();
 }
+
+// ------------------------------------------------------ Schnittstelle 2.0
+function istObjekt(v){ return !!v&&typeof v==="object"&&!Array.isArray(v); }
+function istBedienziel(ziel){
+ return !!(ziel&&(ziel.tagName==="BUTTON"||ziel.tagName==="SELECT"||ziel.tagName==="INPUT"||
+  ziel.tagName==="TEXTAREA"||ziel.tagName==="A"||ziel.isContentEditable));
+}
+function apiStart(konfiguration){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(konfiguration!==undefined&&konfiguration!==null&&!istObjekt(konfiguration)){
+  return {ok:false, fehler:"konfiguration-muss-objekt-sein"};
+ }
+ const d=konfiguration||{};
+ for(const feld of Object.keys(d)){
+  if(feld!=="stil"&&feld!=="spielerzahl")return {ok:false, fehler:"unbekanntes-feld", feld:feld};
+ }
+ if(Object.prototype.hasOwnProperty.call(d,"stil")){
+  if(typeof d.stil!=="string")return {ok:false, fehler:"stil-muss-text-sein"};
+  if(!apiStilPruefen(d.stil))return {ok:false, fehler:"unbekannter-stil"};
+ }
+ if(Object.prototype.hasOwnProperty.call(d,"spielerzahl")){
+  if(!Number.isInteger(d.spielerzahl)||d.spielerzahl<2||d.spielerzahl>4){
+   return {ok:false, fehler:"spielerzahl-muss-2-bis-4-sein"};
+  }
+ }
+ const nurStil=Object.prototype.hasOwnProperty.call(d,"stil")&&
+  !Object.prototype.hasOwnProperty.call(d,"spielerzahl");
+ if(nurStil){
+  stilVonAussen=true;
+  if(window.TGStil&&typeof TGStil.setze==="function")TGStil.setze(apiStilZentral(d.stil));
+  else stilSetzen(d.stil);
+  startStilBlock.hidden=true;
+  return {ok:true, gestartet:false, stil:apiStil(), stilWahl:false};
+ }
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(!startbildschirmOffen&&zustand!=="match")return {ok:false, fehler:"spiel-laeuft"};
+ if(Object.prototype.hasOwnProperty.call(d,"stil")){
+  stilVonAussen=true;
+  if(window.TGStil&&typeof TGStil.setze==="function")TGStil.setze(apiStilZentral(d.stil));
+  else stilSetzen(d.stil);
+  startStilBlock.hidden=true;
+ }
+ if(Object.prototype.hasOwnProperty.call(d,"spielerzahl")){
+  anzahl=d.spielerzahl;
+  aktualisiereSpielerWahl();
+ }
+ starteSpiel();
+ return {ok:true, gestartet:true, stil:apiStil(), stilWahl:!stilVonAussen,
+  spielerzahl:anzahl, level:1, levelAnzahl:1};
+}
+
+function apiPause(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(startbildschirmOffen||zustand!=="laeuft")return {ok:false, fehler:"spiel-laeuft-nicht"};
+ if(pausiert)return {ok:true, pausiert:true};
+ pausiert=true;
+ pauseFeld.hidden=false;
+ pauseKnopf.textContent="Weiter";
+ apiEreignis("pausiert",{tick:tick});
+ return {ok:true, pausiert:true};
+}
+
+function apiResume(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(startbildschirmOffen||zustand!=="laeuft")return {ok:false, fehler:"spiel-laeuft-nicht"};
+ if(!pausiert)return {ok:true, pausiert:false};
+ pausiert=false;
+ pauseFeld.hidden=true;
+ pauseKnopf.textContent="Pause";
+ letzte=performance.now();
+ apiEreignis("weiter",{tick:tick});
+ return {ok:true, pausiert:false};
+}
+
+function apiStop(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:true, ignoriert:true};
+ zeigeStart();
+ return {ok:true};
+}
+
+function apiNeu(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ starteSpiel();
+ return {ok:true, gestartet:true};
+}
+
+function apiNaechste(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(ONLINE){
+  if(!fern)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  if(fern.status==="runde"){ tu("weiter"); return {ok:true, runde:fern.runde}; }
+  if(fern.status==="ende"){ tu("reset"); return {ok:true, gestartet:true}; }
+  return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ }
+ if(startbildschirmOffen)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(zustand==="runde"){ weiter(); return {ok:true, runde:runde}; }
+ if(zustand==="match"){ starteSpiel(); return {ok:true, gestartet:true}; }
+ return {ok:false, fehler:"aktion-nicht-erlaubt"};
+}
+
+function apiRichtung(d){
+ if(!d||typeof d.x!=="number"||typeof d.y!=="number")return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(!Number.isFinite(d.x)||!Number.isFinite(d.y))return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(d.x!==0&&d.y!==0)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(Math.abs(d.x)+Math.abs(d.y)>1)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ const nr=d.spieler===undefined?1:d.spieler;
+ if(!Number.isInteger(nr)||nr<1||nr>anzahl)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(ONLINE){
+  if(!lenkenOnline(d.x,d.y))return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  return {ok:true, tick:tick};
+ }
+ if(startbildschirmOffen||pausiert||zustand!=="laeuft")return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ const s=spieler.find(p=>p.nr===nr);
+ if(!s||!s.leben)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ setzeRichtung(nr,d.x,d.y);
+ return {ok:true, tick:tick};
+}
+
+function apiBombe(d){
+ const nr=d&&d.spieler!==undefined?d.spieler:1;
+ if(!Number.isInteger(nr)||nr<1||nr>anzahl)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(ONLINE){
+  if(!bombeOnline())return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  return {ok:true, tick:tick};
+ }
+ if(startbildschirmOffen||pausiert||zustand!=="laeuft")return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(!legeBombe(nr))return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ return {ok:true, tick:tick};
+}
+
+function apiAktion(name,daten){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(typeof name!=="string")return {ok:false, fehler:"unbekannte-aktion"};
+ if(daten!==undefined&&daten!==null&&!istObjekt(daten))return {ok:false, fehler:"daten-muessen-objekt-sein"};
+ const d=daten||{};
+ if(name==="start")return apiStart(d);
+ if(name==="pause")return apiPause();
+ if(name==="weiter"||name==="resume")return apiResume();
+ if(name==="naechste"||name==="naechste-runde")return apiNaechste();
+ if(name==="startseite")return apiStop();
+ if(name==="neu")return apiNeu();
+ if(name==="stil")return apiStart({stil:d.stil});
+ if(name==="spielerzahl")return apiStart({spielerzahl:d.spielerzahl});
+ if(name==="richtung")return apiRichtung(d);
+ if(name==="bombe")return apiBombe(d);
+ return {ok:false, fehler:"unbekannte-aktion"};
+}
+
+function apiZustand(){
+ const e=eingabe[1]||{dx:0,dy:0};
+ return {
+  laeuft:zustand==="laeuft", pausiert:pausiert, tick:tick,
+  richtung:{x:e.dx||0,y:e.dy||0}, level:1, levelAnzahl:1,
+  punkte:Math.max(0,...spieler.map(s=>s.sieg)),
+  extras:powerups.map(p=>({x:p.x,y:p.y,type:p.art})),
+  startbildschirm:ONLINE?false:startbildschirmOffen,
+  beendet:zustand==="match", runde:runde, ziel:siegesZiel,
+  spielerzahl:anzahl, online:ONLINE, stil:apiStil(), stilWahl:!stilVonAussen,
+  spieler:spieler.map(s=>({nr:s.nr,x:s.x,y:s.y,leben:!!s.leben,sieg:s.sieg,
+   bombenMax:s.bombenMax,feuer:s.feuer,tempo:s.tempo})),
+  bomben:bomben.map(b=>({x:b.x,y:b.y,nr:b.nr,zeit:b.zeit,radius:b.radius})),
+  flammen:flammen.map(f=>({x:f.x,y:f.y,leben:f.leben}))
+ };
+}
+
+function apiEinstellungen(){
+ return {
+  stile:["normal","maedchen","buben"], stil:apiStil(), stilWahl:!stilVonAussen,
+  level:1, levelAnzahl:1, spielerzahlen:[2,3,4], spielerzahl:anzahl,
+  modi:ONLINE?["online"]:["lokal"], modus:ONLINE?"online":"lokal", online:ONLINE
+ };
+}
+
+const schnittstelle={
+ version:API_VERSION, name:"Bomberman",
+ get bereit(){ return apiBereit; },
+ whenReady(){ return Promise.resolve({ok:true,version:API_VERSION}); },
+ start:apiStart, einstellungen:apiEinstellungen, zustand:apiZustand,
+ startbildschirm:apiStop, stop:apiStop, pause:apiPause, resume:apiResume, aktion:apiAktion
+};
+if(Object.freeze)Object.freeze(schnittstelle);
+window.Bomberman=schnittstelle;
+
+startLos.addEventListener("click",()=>{ apiStart({}); });
+startStilFeld.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-stil]");
+ if(!b||stilVonAussen)return;
+ if(window.TGStil&&typeof TGStil.setze==="function")TGStil.setze(b.dataset.stil);
+ else stilSetzen(b.dataset.stil);
+});
+startSpielerFeld.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-startspieler]");
+ if(!b)return;
+ anzahl=Number(b.dataset.startspieler);
+ aktualisiereSpielerWahl();
+});
+pauseKnopf.addEventListener("click",()=>{ if(pausiert)apiResume(); else apiPause(); });
+$("weiterKnopf").addEventListener("click",()=>{ apiResume(); });
+$("btnStartseite").addEventListener("click",()=>{
+ if(ONLINE&&typeof window.tgVerlassen==="function"){ window.tgVerlassen(); return; }
+ apiStop();
+});
 
 /* ---------------------------------------------------------------- Online */
 
@@ -1230,6 +1702,9 @@ function uebernehmen(g){
   const kennung=g.id+"|"+g.runde+"|"+g.sieger;
   if(kennung!==letzterEndstand){
    letzterEndstand=kennung;
+   const sieger=g.spieler.find(p=>p.name===g.sieger);
+   apiEreignis("ende",{grund:"gewonnen",punkte:sieger?sieger.sieg:0,level:1,levelAnzahl:1,
+    tick:tick,runde:g.runde,sieger:g.sieger,spielerzahl:(g.spieler||[]).length});
    onlineMeldung("MATCH VORBEI",(g.meldung||"")+" Endstand "+stand+".",[
     {label:"Neue Partie",haupt:true,aktion:()=>tu("reset")}
    ]);
@@ -1264,17 +1739,19 @@ function zeigeLobby(g){
 
 // Lenken und Bombe über den Server: gleiche Richtung kurz hintereinander nicht spammen.
 function lenkenOnline(dx,dy){
- if(!fern||fern.status!=="spiel")return;
+ if(!fern||fern.status!=="spiel")return false;
  const kennung=dx+","+dy, jetzt=performance.now();
- if(kennung===letzteRichtung&&jetzt-letzteLenkung<120)return;
+ if(kennung===letzteRichtung&&jetzt-letzteLenkung<120)return true;
  letzteLenkung=jetzt;
  letzteRichtung=kennung;
  tu("richtung",{dx:dx,dy:dy});
+ return true;
 }
 
 function bombeOnline(){
- if(!fern||fern.status!=="spiel")return;
+ if(!fern||fern.status!=="spiel")return false;
  tu("bombe");
+ return true;
 }
 
 // Steuerkreuz für den eigenen Bomber (Handy).
@@ -1340,7 +1817,7 @@ function schleife(zeit){
  const dt=Math.min(0.05,(zeit-letzte)/1000||0);
  letzte=zeit;
  if(!ONLINE){
-  update(dt);
+  if(!pausiert&&!startbildschirmOffen)update(dt);
   spieler.forEach(s=>{ if(!s.leben)s.totSeit+=dt; });
  }
  zeichne();
@@ -1374,10 +1851,20 @@ window.addEventListener("keydown",e=>{
   if(r){ e.preventDefault(); lenkenOnline(r[0],r[1]); }
   return;
  }
+ if(startbildschirmOffen&&(e.code==="Space"||e.code==="Enter")&&!istBedienziel(e.target)){
+  e.preventDefault();
+  apiStart({});
+  return;
+ }
+ if(e.code==="KeyP"&&!startbildschirmOffen){
+  e.preventDefault();
+  if(pausiert)apiResume(); else apiPause();
+  return;
+ }
  if(e.code==="Space"){
   e.preventDefault();
   if(!$("meldung").hidden)$("meldungKnopf").click();
-  else weiter();
+  else if(!startbildschirmOffen)weiter();
   return;
  }
  const t=TASTEN[e.code];
@@ -1458,21 +1945,17 @@ function meldung(titel,text,knopf){
 }
 function meldungZu(){ $("meldung").hidden=true; }
 $("meldungKnopf").onclick=()=>{
- if(zustand==="start"){ neuesSpiel(); return; }
+ if(zustand==="start"||zustand==="match"){ starteSpiel(); return; }
  weiter();
 };
 
-$("btnNeu").onclick=()=>{ runde=1; spieler.forEach(s=>s.sieg=0); neuesSpiel(); };
+$("btnNeu").onclick=()=>{ starteSpiel(); };
 
 document.querySelectorAll("[data-spieler]").forEach(b=>{
  b.onclick=()=>{
   anzahl=Number(b.dataset.spieler);
-  document.querySelectorAll("[data-spieler]").forEach(x=>x.classList.remove("aktiv"));
-  b.classList.add("aktiv");
-  bauePads();
-  runde=1;
-  spieler.forEach(s=>s.sieg=0);
-  neuesSpiel();
+  aktualisiereSpielerWahl();
+  starteSpiel();
   $("hinweis").textContent=anzahl+" Spieler sind bereit.";
  };
 });
@@ -1480,6 +1963,9 @@ document.querySelectorAll("[data-spieler]").forEach(b=>{
 // Start
 if(ONLINE){
  // Menü und Tastenlegende der lokalen Fassung weg, dafür der Stand vom Server.
+ startbildschirmOffen=false;
+ startFeld.hidden=true;
+ spielBereich.hidden=false;
  $("menueleiste").hidden=true;
  const tasten=document.querySelector(".tasten");
  if(tasten)tasten.hidden=true;
@@ -1493,14 +1979,10 @@ if(ONLINE){
  // Hintergrund und meldet sich nur als „nicht aktiv“.
  WG.leben({room:ROOM,id:ID,name:NAME}).then(holen);
 }else{
- bauePads();
- spieler=[neuerSpieler(1),neuerSpieler(2)];
- neueKarten();
- zeigeStand();
- meldung("BOMBERMAN",
-  "Zwei bis vier Bomber, ein Tisch voller Kisten. Wer zuerst drei Runden gewinnt, gewinnt das Match.",
-  "Los geht's");
+ zeigeStart();
 }
+apiBereit=true;
+apiEreignis("bereit",{version:API_VERSION});
 requestAnimationFrame(zeit=>{ letzte=zeit; schleife(zeit); });
 })();
 </script>
