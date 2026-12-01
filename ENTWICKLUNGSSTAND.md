@@ -5,6 +5,34 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 01.12.2026 · Projektabgleich Homepage ↔ GitHub ↔ piloarbeit
+
+**Ausgangslage:** 2765 Dateien in `Documents\Homepage` (D), 2650 in `Documents\GitHub\Homepage` (G), 1543 in `Documents\piloarbeit` (P, nur `spiele/`). Verglichen per SHA-256, Text zusätzlich CRLF-normalisiert; Zeitstempel nur als Zusatzsignal. Keine Löschungen.
+
+**Übernommen (60 Dateien, jede Quelle→Ziel hashgeprüft):**
+
+- **G→D: 16 Connector-Testdateien** (`*_test.go`, Stand 01.12. 09:15–09:23) – D hatte die Fassungen vom 22.–29.11. und damit die Tests der 435cada-Korrekturen nicht.
+- **D→G: 7 Testdateien**, die nur in D lagen (`dame_kette_test.go`, `doodle_test.go`, `maen_regeln_test.go`, `maen_konfiguration_test.go`) – beide Pakete haben jetzt denselben Testsatz.
+- **D→G: `spiele/ARCHITEKTUR-AUDIT-2026-11-28.md`** – G's Arbeitsdatei war der 11,9-KB-Entwurf vom 28.11., D und HEAD haben die 18,2-KB-Fassung vom 29.11. (Nachtrag UNO/Skyjo/Risiko/Mensch).
+- **D→P: 20 veraltete Dateien** (17 Go/JS, 2× `connector.html`, `labyrinth.html`) **und 16 Testdateien** – P ist damit auf dem Stand von D, bleibt aber unmaßgeblich.
+
+Sicherung der ersetzten Fassungen: `C:\Users\DarkP\Documents\sicherung\abgleich-2026-12-01`.
+
+**Stand danach:** D und G sind in allen produktiven Dateien inhaltsgleich. Verbleibende Unterschiede:
+
+- Laufzeit-Spielstände `spiele/connector*/risiko-staende/*.json` (je Baum eigene Testläufe, kein Quellcode),
+- die beiden Connector-Binaries (D 29.11. 23:26 / G 30.11. 07:36; online D 29.11. 23:44 / G 28.11. 17:16 – **beide älter als die Go-Quellen vom 01.12., Neubau offen**),
+- bewusst einseitige Artefakte: D `extra/geckohub/`, `spiele/android/keystore.properties`, `connector-test.exe`, Root-Dubletten `spiele.html`/`spieldaten.js`; G `risiko-staende/TG-*.json`, `connector/log`, `quiz-server.log`, `_shots/`, `start.json`, Smiley `034-…png`, alte `menschaerger`-Connector-Dateien,
+- in D gelöschte Bestände (12 `sicherung/2026-11-25-*`, `maexchen`-Backup, ein Smiley) bleiben unangetastet.
+
+**Schnittstelle 2.0** (geprüft am 01.12.2026 über die Marker `2.0.0` bzw. `whenReady` + `startbildschirm`/`aktion` in der Seite oder einem geladenen Skript): **78 Seiten mit 2.0**. Ohne Marker: `mahjong` (bewusst unangetastet), `durst` (+ Leveleditor), `ios`, `maumau`, `poker`, `sechsundsechzig`, `siebzehn`, `towerbloxx`, `wuerfel`; dazu Werkzeuge und Sammlungen (`spiele.html`, `wuerfelspiele/index.html`, `quizshow/fragen.html`, `rechner`, `sanduhr`, `rotlicht`, `zoll`, Leveleditoren).
+
+**Connector:** `spiele/connector/connector.html` = `spiele/connector-online/connector.html` = 457.977 B, SHA-256 `68d3343d…`, in D und G identisch. Go-Quellen unverändert auf Commit `c86f084`.
+
+**Hinweis:** `*_test.go` ist per `spiele/.gitignore` nicht im Repo, gehört aber zum lokalen Prüfstand und wird beim Abgleich mitgeführt.
+
+---
+
 ## 01.12.2026 · Bomberman auf Schnittstelle 2.0
 
 **Neu:** `spiele/bomberman/bomberman.html` besitzt jetzt `window.Bomberman` (**2.0.0**, eingefroren) mit `version`, `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`; Ereignisse `bomberman:bereit|ende|pausiert|weiter`. Der neue Startbildschirm enthält Titel, gezeichnete Feldvorschau, Spielerwahl 2–4, die drei Stile, „SPIEL STARTEN“ und die lokale Stilwahl. Im Spiel bleiben Menüleiste, Pause als Karte, Startseite, Neustart, Rundenstand und die bisherige Meldungs-/Endkarte. Die Mechanik blieb erhalten: Feld 15×13, Bombe nach 2,4 s, Flamme 0,62 s, Ziel 3 Rundensiege, lokale Spieler 2–4, Power-ups und die alte Online-Brücke `/api/bomberman` samt Server-Bot. Aktionen: `start`, `pause`, `weiter`/`resume`, `naechste`/`naechste-runde`, `neu`, `startseite`, `stil`, `spielerzahl`, `richtung {x,y,spieler?}`, `bombe {spieler?}`; `richtung {0,0}` stoppt. `start({stil})` allein stellt nur die Ansicht um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat; `buben` wird intern als `jungs` dargestellt, nach außen aber als `buben` gemeldet. `Bomberman` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Sicherung: `sicherung/2026-12-01-bomberman-vor-2.0/` (Spiel und beide Connectoren).
