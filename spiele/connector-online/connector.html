@@ -1289,6 +1289,48 @@ async function mitWiederholung(anfrage,versuche=3){
  throw letzterFehler||Error("Der Connector ist nicht erreichbar.");
 }
 
+// Nach einem Neuladen einen aktiven privaten Tisch aus der Sitzung holen.
+// Der Raumcode steht bewusst nicht in der Adresse und nicht im Sitzungsspeicher;
+// /api/ich nennt die Tische, in denen diese Kennung gerade sitzt.
+async function privaterRaumAusSitzung(){
+ try{
+  const r=await fetch("/api/ich?id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!r.ok)return "";
+  const d=await r.json();
+  const t=(d.tische||[]).find(t=>t&&t.privat&&t.raum);
+  return t?t.raum:"";
+ }catch(e){ return ""; }
+}
+
+function hatRaumToken(){
+ try{
+  for(let i=0;i<localStorage.length;i++){
+   const k=localStorage.key(i);
+   if(k&&k.indexOf("tg-token:")===0)return true;
+  }
+ }catch(e){}
+ return false;
+}
+
+async function startRaum(){
+ const code=hatRaumToken()?await privaterRaumAusSitzung():"";
+ if(code){
+  privatRaum={code:code,partner:"Mitspieler"};
+  privatSeit=Date.now();
+  document.getElementById("room").value=code;
+  await join("Privater Raum", true);
+  if(activeRoom===code){
+   const anderer=(currentPlayersList||[]).find(p=>p&&p.id!==sessionID);
+   if(anderer&&anderer.name)privatRaum.partner=anderer.name;
+   zentraleZeichnen();
+   tttStatus("Privater Raum wiederhergestellt.");
+   return;
+  }
+  privatRaum=null;
+ }
+ await joinSingleRoom();
+}
+
 async function joinSingleRoom(){
  const input=document.getElementById("player");
  const name=input.value.trim();
@@ -11471,9 +11513,9 @@ if(eigeneDateienFehlen()){
  setRoomStatus("Die Seite lädt ihre eigenen Dateien nicht: /spiele/token.js fehlt. Ohne Token weist der Server jede Anfrage ab - das liegt an der Auslieferung, nicht an der Verbindung.");
 }
 // Ohne gespeicherten Raum direkt hinein – ohne Klick und ohne Namen.
-// Jeder landet im gemeinsamen Spielraum – ein privater Raum wird nie
-// wiederhergestellt.
-joinSingleRoom();
+// Ein aktiver privater Tisch wird über die Sitzung wiedergefunden; sonst
+// landet man im gemeinsamen Spielraum.
+startRaum();
 // Im Hintergrund (Handy in der Tasche, anderer Tab) laufen die schnellen
 // Abfragen nicht mit – das kostet Akku und Daten. Der Herzschlag bleibt
 // gedrosselt, damit der Platz nicht verfällt.
