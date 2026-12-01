@@ -143,7 +143,9 @@ func TestBotSchachWacheGibtHaengendeSucheFrei(t *testing.T) {
 
 	altRechnen := chessBotRechnen
 	block := make(chan struct{})
+	rechnungGestartet := make(chan struct{})
 	chessBotRechnen = func(*ChessGame, string, string) (chessMove, bool) {
+		close(rechnungGestartet)
 		<-block
 		return chessMove{}, false
 	}
@@ -165,6 +167,7 @@ func TestBotSchachWacheGibtHaengendeSucheFrei(t *testing.T) {
 	if !gestartet {
 		t.Fatal("Rechnung wurde nicht gestartet")
 	}
+	<-rechnungGestartet
 
 	time.Sleep(120 * time.Millisecond)
 	mu.Lock()

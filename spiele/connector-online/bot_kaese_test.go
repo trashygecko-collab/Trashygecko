@@ -63,27 +63,34 @@ func TestBotKaeseRechnetNichtUnterDerSperre(t *testing.T) {
 	dauerSuchen := time.Since(rechne)
 	dauerRechnung := dauerSuchen / laeufe
 
+	mu.Lock()
 	g.BotFrist = time.Now().Add(-time.Second)
+	mu.Unlock()
 	start := time.Now()
+	mu.Lock()
 	kaeseBotTreiben(room, time.Now())
+	startetNur := g.BotRechnet == g && g.BotZug == nil
+	mu.Unlock()
 	dauerAufruf := time.Since(start)
 	if dauerAufruf >= dauerSuchen {
 		t.Fatalf("Aufruf %v, %d reine Suchen %v – die Suche läuft unter der Sperre",
 			dauerAufruf, laeufe, dauerSuchen)
 	}
-	if g.BotRechnet != g || g.BotZug != nil {
-		t.Fatalf("Aufruf hat nicht nur die Rechnung gestartet: Rechnet %v, Zug %v",
-			g.BotRechnet, g.BotZug)
+	if !startetNur {
+		t.Fatal("Aufruf hat nicht nur die Rechnung gestartet")
 	}
 
 	gezogen := false
 	for i := 0; i < 60 && !gezogen; i++ {
 		time.Sleep(25 * time.Millisecond)
+		mu.Lock()
 		gezogen = kaeseBotTreiben(room, time.Now())
+		mu.Unlock()
 	}
 	if !gezogen {
 		t.Fatal("der Bot zieht die fertig gerechnete Linie nicht")
 	}
+	mu.Lock()
 	linien := 0
 	for _, v := range g.H {
 		if v != "" {
@@ -95,6 +102,7 @@ func TestBotKaeseRechnetNichtUnterDerSperre(t *testing.T) {
 			linien++
 		}
 	}
+	mu.Unlock()
 	if linien != 1 {
 		t.Fatalf("nach dem Zug sind %d Linien auf dem Brett, erwartet 1", linien)
 	}
