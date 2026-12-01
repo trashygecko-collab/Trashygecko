@@ -5,6 +5,24 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 01.12.2026 · Super Pimmelchen auf Schnittstelle 2.0 nachgetestet
+
+**Neu:** `spiele/pimmel/spimmel.html` bleibt bei `window.SuperPimmelchen` (**2.0.0**, eingefroren); `zustand()` nennt zusätzlich `pillen: pellets.size`. Startbildschirm, drei Stufen, 61 Level, drei Stile, Pause/Resume/Neu/Stop und das Touch-Pad bleiben erhalten.
+
+**Zustandsfehler behoben:** Nach dem letzten Level meldete `zustand().level` **62** statt 61; der Wert ist jetzt auf `LEVEL_COUNT` geklammert.
+
+**Lokal (Chromium, 0 JS-Ausnahmen):** API/`whenReady`, fünf Fehlercodes, Style-only ohne Start, Start/Pause/Resume/Stop, ein echter Schritt (`tick 1`, Kopf 9/9 → 10/9), drei klar verschiedene Stilbilder (Canvas-Prüfsummen 415504177 / 3459452894 / 2400796324). **Level/Ende kontrolliert** (Testhaken für Restfeld und Sekunden, danach entfernt): Level 1 mit einem Restpunkt → Level 2 mit 105 Pillen; drei Lebensverluste über die echte Uhr → `leben 0`, genau ein `:ende` `{grund:"verloren",level:2}`; Level 61 mit einem Restpunkt → genau ein `:ende` `{grund:"gewonnen",level:61}`, `pillen` 0.
+
+**Mobil:** 390×844, 360×640 und 1280×800 ohne Querscrollen; Spielfeld **364×200 / 334×183 / 800×440**, Startblatt **364×562 / 334×557 / 934×580**.
+
+**Connector (echter lokaler Rahmen):** `SuperPimmelchen` erkannt, Stil `buben` kommt an, Wechsel auf `maedchen` ohne Neustart, lokale Stilwahl bei Connector-Vorgabe unsichtbar (Elternteil `hidden`), Start/Pause/Resume/Stop im Rahmen; 0 Spielausnahmen (ein 409 `/api/presence` des Connector-Testfensters, kein Spielruf).
+
+**Sicherung:** `sicherung/2026-12-01-super-pimmelchen-vor-nachtest/spimmel.html`. Datei **157.947 B / 3.962 Zeilen**, `node --check` grün.
+
+**Grenzen:** kein natürlicher kompletter Leveldurchlauf und kein natürlicher Kollisionstod (Restfeld und Uhr wurden für den Test kontrolliert gesetzt), keine Touch-Gesten und keine Screenshot-Abnahme.
+
+---
+
 ## 01.12.2026 · Pac-Man auf Schnittstelle 2.0 nachgetestet
 
 **Neu:** `spiele/pacman/pacman.html` bleibt bei `window.PacMan` (**2.0.0**, eingefroren); `zustand()` nennt zusätzlich `pillen: offenePillen`. Die Seite hat Startbildschirm, drei Stile, Pause/Resume/Neu, Touch-Pad und bleibt ohne Online-Zweig und ohne Bots.
