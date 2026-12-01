@@ -2183,6 +2183,13 @@ async function refreshPlayers(daten){
    list=await res.json();
   }
   currentPlayersList=list;
+  // Im privaten Raum ist der andere anwesende Spieler der Partner. Der Name
+  // aus der Einladung kann veraltet sein (Neuladen, Umbenennen).
+  if(privatRaum){
+   const partner=list.find(p=>p&&p.id!==sessionID&&p.anwesend!==false)||
+    list.find(p=>p&&p.id!==sessionID);
+   if(partner&&partner.name)privatRaum.partner=partner.name;
+  }
   // Wurde der eigene Name vom Admin geändert, zieht das Feld sofort nach.
   // Solange jemand gerade tippt, bleibt seine Eingabe stehen; der blur-Handler
   // setzt danach wieder den Namen, der wirklich gilt.
