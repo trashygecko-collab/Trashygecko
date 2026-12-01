@@ -57,9 +57,13 @@ func TestBotMuehleRechnetNichtUnterDerSperre(t *testing.T) {
 	muehleBotZug(g, "blue", botSchwer)
 	dauerRechnung := time.Since(rechne)
 
+	mu.Lock()
 	g.BotFrist = time.Now().Add(-time.Second)
+	mu.Unlock()
 	start := time.Now()
+	mu.Lock()
 	muehleBotTreiben(room, time.Now())
+	mu.Unlock()
 	dauerAufruf := time.Since(start)
 	if dauerAufruf >= dauerRechnung {
 		t.Fatalf("Aufruf %v, reine Rechnung %v – die Suche läuft unter der Sperre",
@@ -69,12 +73,17 @@ func TestBotMuehleRechnetNichtUnterDerSperre(t *testing.T) {
 	gespielt := false
 	for i := 0; i < 60 && !gespielt; i++ {
 		time.Sleep(25 * time.Millisecond)
+		mu.Lock()
 		gespielt = muehleBotTreiben(room, time.Now())
+		mu.Unlock()
 	}
 	if !gespielt {
 		t.Fatal("der Bot spielt die fertig gerechnete Aktion nicht")
 	}
-	if g.PlacedBlue == 0 {
+	mu.Lock()
+	plaziert := g.PlacedBlue
+	mu.Unlock()
+	if plaziert == 0 {
 		t.Fatal("der Bot hat keinen Stein gesetzt")
 	}
 	t.Logf("Aufruf %v, reine Rechnung %v", dauerAufruf.Round(time.Millisecond),

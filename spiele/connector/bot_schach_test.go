@@ -51,15 +51,19 @@ func TestBotSchachRechnetNichtUnterDerSperre(t *testing.T) {
 	g := chessNewGame("m", "Mensch", botID(1), testBotName(1), "S-BOT")
 	g.Status, g.BotID, g.BotStufe = "active", botID(1), botSchwer
 	g.State.Turn = "b"
+	mu.Lock()
 	g.BotFrist = time.Now().Add(-time.Second)
 	room.Schach = g
+	mu.Unlock()
 
 	rechne := time.Now()
 	chessBotZug(g, "b", botSchwer)
 	dauerRechnung := time.Since(rechne)
 
 	start := time.Now()
+	mu.Lock()
 	chessBotTreiben(room, time.Now())
+	mu.Unlock()
 	dauerAufruf := time.Since(start)
 	if dauerAufruf >= dauerRechnung {
 		t.Fatalf("Aufruf %v, reine Rechnung %v – die Suche läuft unter der Sperre",
@@ -69,10 +73,10 @@ func TestBotSchachRechnetNichtUnterDerSperre(t *testing.T) {
 	gespielt := false
 	for i := 0; i < 40 && !gespielt; i++ {
 		time.Sleep(50 * time.Millisecond)
+		mu.Lock()
 		chessBotTreiben(room, time.Now())
-		if len(g.Moves) > 0 {
-			gespielt = true
-		}
+		gespielt = len(g.Moves) > 0
+		mu.Unlock()
 	}
 	if !gespielt {
 		t.Fatal("der Bot spielt den fertig gerechneten Zug nicht")

@@ -122,24 +122,38 @@ func TestBotDenkpause(t *testing.T) {
 		Messages: []Message{}, Mutes: map[string]time.Time{}, MsgTimes: map[string][]time.Time{}}
 	room.Muehle = g
 	jetzt := time.Now()
-	if muehleBotTreiben(room, jetzt) {
+	mu.Lock()
+	sofort := muehleBotTreiben(room, jetzt)
+	mu.Unlock()
+	if sofort {
 		t.Fatal("Bot zog sofort ohne Denkpause")
 	}
-	if g.BotFrist.IsZero() {
+	mu.Lock()
+	keineFrist := g.BotFrist.IsZero()
+	mu.Unlock()
+	if keineFrist {
 		t.Fatal("keine Frist gesetzt")
 	}
-	if muehleBotTreiben(room, jetzt.Add(2*time.Second)) {
+	mu.Lock()
+	unterSperre := muehleBotTreiben(room, jetzt.Add(2*time.Second))
+	mu.Unlock()
+	if unterSperre {
 		t.Fatal("Bot zog unter der Sperre statt im Hintergrund")
 	}
 	gespielt := false
 	for i := 0; i < 40 && !gespielt; i++ {
 		time.Sleep(25 * time.Millisecond)
+		mu.Lock()
 		gespielt = muehleBotTreiben(room, time.Now())
+		mu.Unlock()
 	}
 	if !gespielt {
 		t.Fatal("Bot zog auch nach der Denkpause nicht")
 	}
-	if g.PlacedRed+g.PlacedBlue != 1 {
-		t.Fatalf("nach dem Zug sind %d Steine gesetzt", g.PlacedRed+g.PlacedBlue)
+	mu.Lock()
+	steine := g.PlacedRed + g.PlacedBlue
+	mu.Unlock()
+	if steine != 1 {
+		t.Fatalf("nach dem Zug sind %d Steine gesetzt", steine)
 	}
 }
