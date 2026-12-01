@@ -72,9 +72,77 @@ main{max-width:760px;margin:auto}
  box-shadow:0 6px 18px var(--schatten)}
 .titelleiste{display:flex;align-items:center;justify-content:space-between;gap:8px;
  padding:7px 10px;background:linear-gradient(var(--kopf),var(--kopf-2));border-bottom:1px solid var(--rand-2)}
-.titelleiste .titel{color:var(--hell);font-size:14px;letter-spacing:.06em}
+.titelleiste .titel{color:var(--hell);font-size:14px;letter-spacing:.06em;min-width:0;overflow:hidden;
+ text-overflow:ellipsis;white-space:nowrap}
 .titelleiste .kreuz{color:var(--gold);border:1px solid var(--rand-1);border-radius:4px;
  width:22px;height:20px;line-height:17px;text-align:center;font-size:12px;background:var(--leiste)}
+.vollbild-knopf{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;font-family:inherit;font-size:12px;
+ padding:6px 9px;border:1px solid var(--rand-1);border-radius:6px;background:var(--leiste);
+ color:var(--gold);cursor:pointer}
+.vollbild-knopf:hover{background:var(--hover);border-color:var(--rand)}
+.vollbild-knopf .vb-symbol{font-size:15px;line-height:1}
+
+/* Startbildschirm: eigene Auswahlfläche mit Level und Ansicht. */
+.startbildschirm{padding:16px 18px 18px;
+ background:radial-gradient(520px 230px at 12% 0%,color-mix(in srgb,var(--gold) 16%,transparent),transparent 72%)}
+.startkopf{max-width:700px;margin:0 auto 13px;text-align:center}
+.startmarke{display:block;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.startkopf h1{margin:0;font-size:34px;line-height:1.02;letter-spacing:.12em;color:var(--gold-hell);font-weight:normal}
+.startunter{margin:5px 0 0;font-size:13px;color:var(--gold);letter-spacing:.06em}
+.startraster{max-width:700px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:18px;align-items:start}
+.startvorschau{min-width:0}
+.startvorschau svg{display:block;width:100%;height:auto;border:1px solid var(--rand-1);border-radius:8px;
+ background:var(--buehne);box-shadow:0 14px 30px var(--schatten)}
+.sv-himmel{fill:var(--fb-himmel-1)}.sv-huegel{fill:var(--fb-huegel)}
+.sv-rohr{fill:var(--fb-rohr-2);stroke:var(--fb-rohr-rand);stroke-width:2}
+.sv-rohr-schatten{fill:var(--fb-rohr-3)}
+.sv-kappe{fill:var(--fb-rohr-gold);stroke:var(--fb-rohr-gold-rand);stroke-width:2}
+.sv-vogel{fill:var(--fb-vogel-1);stroke:var(--fb-vogel-rand);stroke-width:2}
+.sv-fluegel{fill:var(--fb-fluegel);stroke:var(--fb-vogel-rand);stroke-width:1.5}
+.sv-auge{fill:var(--fb-auge)}.sv-pupille{fill:var(--fb-pupille)}
+.sv-schnabel{fill:var(--fb-schnabel);stroke:var(--fb-schnabel-rand);stroke-width:1.4}
+.startvorschaufuss{display:flex;justify-content:space-between;gap:8px;padding:7px 2px 0;font-size:11px;color:var(--muted)}
+.startvorschaufuss b{color:var(--gold);font-weight:normal}
+.startoptionen{min-width:0}
+.starttext{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--text)}
+.startblock{margin:0 0 10px}
+.startlabel{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.startlevel{display:flex;gap:6px;align-items:stretch}
+.startlevel button{font-family:inherit;font-size:17px;line-height:1;width:34px;border-radius:6px;
+ border:1px solid var(--rand-1);background:var(--panel);color:var(--gold);cursor:pointer}
+.startlevel button:hover{background:var(--hover)}
+.startlevel select{flex:1;min-width:0;font-family:inherit;font-size:13px;padding:7px 8px;border-radius:6px;
+ border:1px solid var(--rand-1);background:var(--leiste);color:var(--text);cursor:pointer}
+#startLevelInfo{margin:5px 0 0;font-size:11px;line-height:1.35;color:var(--muted)}
+.startstil{display:flex;flex-wrap:wrap;gap:6px}
+.startstil button{font-family:inherit;font-size:12px;padding:6px 10px;border-radius:999px;
+ border:1px solid var(--rand-1);background:var(--leiste);color:var(--gold);cursor:pointer}
+.startstil button:hover{background:var(--hover);border-color:var(--rand)}
+.startstil button.aktiv{background:var(--gold);color:var(--leiste);border-color:var(--gold);font-weight:bold}
+.startinfo{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);
+ padding:6px 0 0;border-top:1px solid var(--rand-3)}
+.startinfo b{color:var(--gold);font-weight:normal}
+.startlos{display:block;width:100%;margin-top:10px;padding:12px 16px;border:1px solid var(--rand);
+ border-radius:8px;background:var(--gold);color:var(--leiste);font-family:inherit;font-size:15px;
+ font-weight:bold;letter-spacing:.12em;cursor:pointer}
+.startlos:hover{filter:brightness(1.08)}
+.starthinweis{margin:8px 0 0;font-size:11px;line-height:1.4;color:var(--muted);text-align:center}
+@media(max-width:760px){
+ .startbildschirm{padding:12px 13px 15px}
+ .startraster{grid-template-columns:1fr;gap:10px}
+ .startkopf{margin-bottom:8px}
+ .startkopf h1{font-size:28px}
+ .startvorschau{display:none}
+ .starttext{font-size:12.5px;margin-bottom:8px}
+}
+@media(max-height:560px) and (min-width:761px){
+ .startbildschirm{padding:10px 14px 12px}
+ .startkopf{margin-bottom:6px}.startkopf h1{font-size:27px}
+ .startraster{gap:12px}.starttext{font-size:12px;margin-bottom:7px}
+ .startblock{margin-bottom:6px}.starthinweis{display:none}
+}
+#spielbereich[hidden]{display:none !important}
+.pauseKarte{z-index:25}
 
 .menueleiste{display:flex;gap:6px;flex-wrap:wrap;padding:7px 8px;background:var(--leiste);
  border-bottom:1px solid var(--rand-3)}
@@ -126,6 +194,7 @@ canvas{display:block;width:auto;max-width:100%;max-height:calc(100dvh - 150px);a
  border:1px solid var(--rand);background:var(--gold);color:var(--leiste);font-weight:bold}
 .meldung button.zweit{background:var(--panel);color:var(--gold);font-weight:normal;margin-left:6px}
 .meldung .kasten{max-width:350px}
+.pauseKarte .kasten{max-width:320px}
 @media (max-width:520px){
  #levelGitter{grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px}
  .levelKachel{min-height:76px;padding:6px}
@@ -151,14 +220,89 @@ a{color:var(--gold)}
 .mitte{text-align:center}
 </style>
 <script src="../stil.js"></script>
+<script src="../spiel-start.js"></script>
 <link rel="stylesheet" href="../schrift.css">
 </head>
 <body>
 <main class="fenster">
 
+ <div class="titelleiste">
+  <span class="titel">Flappy Bird</span>
+  <button type="button" class="vollbild-knopf" id="btnVollbild" aria-pressed="false" title="Vollbild einschalten">
+   <span class="vb-symbol" aria-hidden="true">⛶</span><span class="vb-text">Vollbild</span>
+  </button>
+ </div>
+
+ <section class="startbildschirm" id="startbildschirm">
+  <div class="startkopf">
+   <span class="startmarke">TrashyGecko</span>
+   <h1>FLAPPY BIRD</h1>
+   <p class="startunter">Durch die Lücken. Level für Level.</p>
+  </div>
+  <div class="startraster">
+   <div class="startvorschau" aria-hidden="true">
+    <svg viewBox="0 0 360 240" role="img" aria-label="Vogel zwischen zwei Rohren">
+     <rect class="sv-himmel" width="360" height="240" rx="8"></rect>
+     <path class="sv-huegel" d="M0 201c38-13 61 2 93-9 31-11 54-2 88 5 38 8 65-9 96-4 32 5 59 9 83 3v44H0Z"></path>
+     <g transform="translate(36 0)">
+      <rect class="sv-rohr" x="0" y="0" width="58" height="86" rx="2"></rect>
+      <rect class="sv-rohr-schatten" x="43" y="0" width="15" height="86"></rect>
+      <rect class="sv-kappe" x="-7" y="78" width="72" height="18" rx="6"></rect>
+      <rect class="sv-rohr" x="0" y="176" width="58" height="64" rx="2"></rect>
+      <rect class="sv-rohr-schatten" x="43" y="176" width="15" height="64"></rect>
+      <rect class="sv-kappe" x="-7" y="170" width="72" height="18" rx="6"></rect>
+     </g>
+     <g transform="translate(266 0)">
+      <rect class="sv-rohr" x="0" y="0" width="58" height="130" rx="2"></rect>
+      <rect class="sv-rohr-schatten" x="43" y="0" width="15" height="130"></rect>
+      <rect class="sv-kappe" x="-7" y="122" width="72" height="18" rx="6"></rect>
+      <rect class="sv-rohr" x="0" y="220" width="58" height="20" rx="2"></rect>
+      <rect class="sv-kappe" x="-7" y="214" width="72" height="18" rx="6"></rect>
+     </g>
+     <g transform="translate(178 112) rotate(-8)">
+      <ellipse class="sv-vogel" cx="0" cy="0" rx="20" ry="17"></ellipse>
+      <ellipse class="sv-fluegel" cx="-7" cy="4" rx="10" ry="6.5" transform="rotate(18 -7 4)"></ellipse>
+      <circle class="sv-auge" cx="8" cy="-5" r="6"></circle>
+      <circle class="sv-pupille" cx="10" cy="-5" r="2.6"></circle>
+      <path class="sv-schnabel" d="M19 1 31 5 19 9Z"></path>
+     </g>
+     <path d="M178 198c9-6 20-6 29 0" fill="none" stroke="var(--fb-boden-linie)" stroke-width="3" stroke-linecap="round"></path>
+    </svg>
+    <div class="startvorschaufuss"><span>30 Level</span><b id="startFeldName">Erster Flug</b></div>
+   </div>
+   <div class="startoptionen">
+    <p class="starttext">Tippe ins Feld oder drücke die Leertaste, um zu flattern. Fliege durch jede Rohrlücke, ohne Rohr oder Boden zu berühren. Jedes geschaffte Level schaltet das nächste frei.</p>
+    <div class="startblock">
+     <label class="startlabel" for="startLevel">Level</label>
+     <div class="startlevel">
+      <button type="button" id="startLevelZurueck" aria-label="Vorheriges Level">‹</button>
+      <select id="startLevel" aria-label="Startlevel"></select>
+      <button type="button" id="startLevelVor" aria-label="Nächstes Level">›</button>
+     </div>
+     <p id="startLevelInfo"></p>
+    </div>
+    <div class="startblock" id="startStilBlock">
+     <span class="startlabel">Ansicht</span>
+     <div class="startstil" id="startStil" role="group" aria-label="Grafikstil">
+      <button type="button" data-start-stil="normal" class="aktiv" aria-pressed="true">Klassisch</button>
+      <button type="button" data-start-stil="maedchen" aria-pressed="false">Mädchen</button>
+      <button type="button" data-start-stil="buben" aria-pressed="false">Buben</button>
+     </div>
+    </div>
+    <div class="startinfo"><span>Fortschritt</span><b id="startFortschritt">0 von 30</b></div>
+    <div class="startinfo"><span>Rekord</span><b id="startRekord">0</b></div>
+    <button type="button" class="startlos" id="startLos">SPIEL STARTEN</button>
+    <p class="starthinweis">Im Spiel: Feld antippen, Leertaste oder ↑ zum Flattern. P pausiert.</p>
+   </div>
+  </div>
+ </section>
+
+ <div id="spielbereich" hidden>
  <div class="menueleiste">
   <button id="btnLevel">Levelwahl</button>
   <button id="btnNeu">Neustart</button>
+  <button id="btnPause">Pause</button>
+  <button id="btnStartseite">Startseite</button>
  </div>
 
  <div class="statuszeile">
@@ -186,10 +330,19 @@ a{color:var(--gold)}
     <div id="levelGitter" aria-label="Levelauswahl"></div>
    </div>
   </div>
+  <div class="meldung pauseKarte" id="pauseKarte" hidden>
+   <div class="kasten">
+    <h2>PAUSE</h2>
+    <p>Der Flug steht. Punkte, Rohre und Zeit warten auf dich.</p>
+    <button id="pauseWeiter">Weiter</button>
+    <button class="zweit" id="pauseStart" type="button">Startseite</button>
+   </div>
+  </div>
  </div>
 
  <div class="fuss">
   <span id="hinweis">Tippen oder Leertaste: ein Flügelschlag.</span>
+ </div>
  </div>
 
  <details id="regeln">
@@ -290,6 +443,15 @@ const MAX_FALL=9.5;       // maximale Sinkgeschwindigkeit
 const VOGEL_X=112;
 const VOGEL_R=14;
 
+const API_VERSION="2.0.0";
+let apiBereit=false;
+let startbildschirmOffen=true;
+let pausiert=false;
+let tick=0;
+let endeGemeldet=false;
+let stilVonAussen=false;
+let auswahlLevel=1;
+
 let zustand="wahl";       // wahl, start, laeuft, ende, geschafft
 let vogel={y:H*0.42,vy:0,drall:0,fluegel:0};
 let rohre=[];
@@ -345,12 +507,89 @@ function rekordMerken(){
  }
 }
 
+// ---------------------------------------------------------------- Stil und Startseite
+
+function apiStil(){
+ return stilArt==="jungs"?"buben":(stilArt==="maedchen"?"maedchen":"normal");
+}
+
+function stilSetzen(name){
+ const intern=name==="normal"?"klassisch":name;
+ if(intern!=="klassisch"&&intern!=="maedchen"&&intern!=="buben")return false;
+ if(window.TGStil&&typeof TGStil.setze==="function")TGStil.setze(intern);
+ else document.documentElement.dataset.stil=intern;
+ stilArt=stilName();
+ paletteLaden();
+ stilTexte();
+ stilButtonsAktualisieren();
+ zeichne();
+ return true;
+}
+
+function stilButtonsAktualisieren(){
+ const aktuell=apiStil();
+ document.querySelectorAll("[data-start-stil]").forEach(b=>{
+  const an=b.dataset.startStil===aktuell;
+  b.classList.toggle("aktiv",an);
+  b.setAttribute("aria-pressed",an?"true":"false");
+ });
+}
+
+function startAuswahlAktualisieren(){
+ const f=fortschrittLaden();
+ if(!Number.isInteger(auswahlLevel)||auswahlLevel<1)auswahlLevel=1;
+ if(auswahlLevel>LEVELS.length)auswahlLevel=LEVELS.length;
+ if(auswahlLevel>f.frei)auswahlLevel=Math.min(f.frei,LEVELS.length);
+ const wahl=$("startLevel");
+ if(wahl){
+  wahl.innerHTML=LEVELS.map(l=>'<option value="'+l.n+'"'+(l.n>f.frei?" disabled":"")+'>'+String(l.n).padStart(2,"0")+' · '+l.name+'</option>').join("");
+  wahl.value=String(auswahlLevel);
+ }
+ let fertig=0;
+ LEVELS.forEach(l=>{ if(f.geschafft[l.n])fertig++; });
+ const l=LEVELS[auswahlLevel-1]||LEVELS[0];
+ $("startFortschritt").textContent=fertig+" von "+LEVELS.length+" geschafft · "+f.frei+" frei";
+ $("startRekord").textContent=Math.max(rekord,rekordLaden());
+ $("startFeldName").textContent=l.name;
+ $("startLevelInfo").textContent="Ziel: "+l.ziel+" Lücken · "+l.hint;
+ $("startLevelZurueck").disabled=auswahlLevel<=1;
+ $("startLevelVor").disabled=auswahlLevel>=LEVELS.length;
+ $("startStilBlock").hidden=stilVonAussen;
+}
+
+function startAnzeigen(){
+ pausiert=false;
+ zustand="wahl";
+ startbildschirmOffen=true;
+ vorWahl=null;
+ $("startbildschirm").hidden=false;
+ $("spielbereich").hidden=true;
+ $("levelWahl").hidden=true;
+ $("pauseKarte").hidden=true;
+ $("wahlSchliessen").hidden=true;
+ $("btnPause").textContent="Pause";
+ $("btnPause").disabled=true;
+ startAuswahlAktualisieren();
+ zahlenZeigen();
+ stilButtonsAktualisieren();
+ zeichne();
+}
+
+function levelAuswahlSetzen(n){
+ if(!Number.isInteger(n)||n<1||n>LEVELS.length)return false;
+ auswahlLevel=n;
+ startAuswahlAktualisieren();
+ return true;
+}
+
 function zahlenZeigen(){
  $("levelNr").textContent=levelNr||"–";
  $("punkte").textContent=punkte;
  $("ziel").textContent=cfg?cfg.ziel:"–";
  $("rekord").textContent=Math.max(rekord,rekordLaden());
  $("btnLevel").disabled=zustand==="laeuft";
+ $("btnPause").disabled=zustand!=="laeuft";
+ $("btnPause").textContent=pausiert?"Weiter":"Pause";
 }
 
 // ---------------------------------------------------------------- Levelwahl
@@ -405,12 +644,20 @@ function levelStarten(n){
  const l=LEVELS[n-1];
  if(!l)return;
  levelNr=n;
+ auswahlLevel=n;
  cfg=l;
  tempo=l.tempo;
  ROHR_W=l.rohr;
  ABSTAND=l.abstand;
  LUECKE=l.luecke;
  zustand="start";
+ startbildschirmOffen=false;
+ pausiert=false;
+ tick=0;
+ endeGemeldet=false;
+ $("startbildschirm").hidden=true;
+ $("spielbereich").hidden=false;
+ $("pauseKarte").hidden=true;
  vogel={y:H*0.42,vy:0,drall:0,fluegel:0};
  rohre=[];
  punkte=0;
@@ -442,11 +689,19 @@ function levelStarten(n){
 
 function starten(){
  zustand="laeuft";
+ pausiert=false;
+ startbildschirmOffen=false;
  akku=0;
+ tick=0;
+ endeGemeldet=false;
  letzteZeit=performance.now();
+ $("startbildschirm").hidden=true;
+ $("spielbereich").hidden=false;
+ $("pauseKarte").hidden=true;
  $("meldung").hidden=true;
  $("btnLevel").disabled=true;
  $("meldungZweit").hidden=true;
+ zahlenZeigen();
  flattern();
 }
 
@@ -486,14 +741,47 @@ function rohreAktualisieren(){
 // ---------------------------------------------------------------- Physik
 
 function flattern(){
+ if(pausiert)return;
  if(zustand==="start"){ starten(); return; }
  if(zustand!=="laeuft")return;
  vogel.vy=FLUEGEL;
  vogel.fluegel=1;
 }
 
+function apiEreignis(was,detail){
+ try{
+  window.dispatchEvent(new CustomEvent("flappybird:"+was,{detail:detail||{}}));
+ }catch(e){}
+}
+
+function pauseSpiel(){
+ if(zustand!=="laeuft")return {ok:false,fehler:"spiel-laeuft-nicht"};
+ if(pausiert)return {ok:true,pausiert:true};
+ pausiert=true;
+ $("pauseKarte").hidden=false;
+ zahlenZeigen();
+ apiEreignis("pausiert",{tick:tick});
+ return {ok:true,pausiert:true};
+}
+
+function weiterSpiel(){
+ if(zustand!=="laeuft")return {ok:false,fehler:"spiel-laeuft-nicht"};
+ if(!pausiert)return {ok:true,pausiert:false};
+ pausiert=false;
+ $("pauseKarte").hidden=true;
+ letzteZeit=performance.now();
+ zahlenZeigen();
+ apiEreignis("weiter",{tick:tick});
+ return {ok:true,pausiert:false};
+}
+
+function pauseUmschalten(){
+ if(pausiert)weiterSpiel(); else pauseSpiel();
+}
+
 function schritt(){
  flugZeit+=1/60;
+ tick++;
  // Vogel
  vogel.fluegel=Math.max(0,vogel.fluegel-0.06);
  vogel.vy=Math.min(MAX_FALL,vogel.vy+GRAV);
@@ -549,6 +837,7 @@ function kreisRechteck(cx,cy,cr,rx,ry,rw,rh){
 }
 
 function update(dt){
+ if(pausiert)return;
  funkenUpdate(dt);
  wetterUpdate(dt);
  zahlPuls=Math.max(0,zahlPuls-dt*3.2);
@@ -581,8 +870,14 @@ function update(dt){
 function ende(){
  if(zustand!=="laeuft")return;
  zustand="ende";
+ pausiert=false;
+ $("pauseKarte").hidden=true;
  funkenStoss(VOGEL_X,vogel.y,10,"tod");
  rekordMerken();
+ if(!endeGemeldet){
+  endeGemeldet=true;
+  apiEreignis("ende",{grund:"verloren",punkte:punkte,level:levelNr,levelAnzahl:LEVELS.length,tick:tick});
+ }
  $("rekord").textContent=Math.max(rekord,rekordLaden());
  $("meldungTitel").textContent=stilArt==="jungs"?"ABGESCHOSSEN":(stilArt==="maedchen"?"AUTSCH!":"Vorbei");
  $("meldungText").textContent="Level "+levelNr+" · "+punkte+" von "+cfg.ziel+" Lücken · Rekord: "+Math.max(rekord,rekordLaden());
@@ -593,18 +888,27 @@ function ende(){
  $("meldungZweit").textContent="Levelwahl";
  $("meldungZweit").onclick=()=>zeigeLevelWahl(true);
  $("btnLevel").disabled=false;
+ $("btnPause").disabled=true;
+ $("btnPause").textContent="Pause";
  $("hinweis").textContent="Nochmal startet das Level neu, Levelwahl zeigt alle 30.";
 }
 
 function levelGeschafft(){
  if(zustand!=="laeuft"||!cfg)return;
  zustand="geschafft";
+ pausiert=false;
+ $("pauseKarte").hidden=true;
  rekordMerken();
  const f=fortschrittLaden();
  f.geschafft[levelNr]=true;
  f.frei=Math.max(f.frei,Math.min(LEVELS.length,levelNr+1));
  f.beste[levelNr]=Math.max(f.beste[levelNr]||0,punkte);
  fortschrittSpeichern(f);
+ if(!endeGemeldet){
+  endeGemeldet=true;
+  apiEreignis("ende",{grund:"gewonnen",punkte:punkte,level:levelNr,levelAnzahl:LEVELS.length,tick:tick});
+ }
+ startAuswahlAktualisieren();
  funkenStoss(VOGEL_X,vogel.y,16,"punkt");
  $("meldungTitel").textContent="LEVEL GESCHAFFT";
  $("meldungText").textContent="Level "+levelNr+" · "+punkte+" Lücken. "+(levelNr<LEVELS.length?"Level "+(levelNr+1)+" ist freigeschaltet.":"Alle 30 Level geschafft!");
@@ -615,6 +919,8 @@ function levelGeschafft(){
  $("meldungZweit").onclick=levelNr<LEVELS.length?()=>zeigeLevelWahl(true):()=>{ levelStarten(levelNr); starten(); };
  $("meldung").hidden=false;
  $("btnLevel").disabled=false;
+ $("btnPause").disabled=true;
+ $("btnPause").textContent="Pause";
  $("rekord").textContent=Math.max(rekord,rekordLaden());
  $("hinweis").textContent="Level "+levelNr+" geschafft – Fortschritt gespeichert.";
 }
@@ -1555,6 +1861,164 @@ function zeichne(){
  stil.rahmen(ctx,t);
 }
 
+// ---------------------------------------------------------------- Schnittstelle 2.0
+
+/* Aktionen: start, fliegen, pause, weiter, neu, startseite, level {level}, stil {stil}.
+   `start({stil})` allein stellt nur die Ansicht um; erst ein Levelangabe oder
+   der Aufruf ohne Konfiguration beginnt einen Flug. */
+
+function istObjekt(v){ return !!v && typeof v==="object" && !Array.isArray(v); }
+function istBedienziel(ziel){
+ return !!(ziel&&(ziel.tagName==="BUTTON"||ziel.tagName==="SELECT"||ziel.tagName==="INPUT"||
+  ziel.tagName==="TEXTAREA"||ziel.tagName==="A"||ziel.isContentEditable));
+}
+function apiStilPruefen(name){
+ return name==="normal"||name==="klassisch"||name==="maedchen"||name==="buben";
+}
+function apiStart(konfiguration){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ let k=konfiguration;
+ if(k===undefined||k===null)k={};
+ if(!istObjekt(k))return {ok:false, fehler:"konfiguration-muss-objekt-sein"};
+ const erlaubt=["stil","level"];
+ for(const feld of Object.keys(k)){
+  if(erlaubt.indexOf(feld)<0)return {ok:false, fehler:"unbekanntes-feld", feld:feld};
+ }
+ let neuerStil=null;
+ if(Object.prototype.hasOwnProperty.call(k,"stil")){
+  if(typeof k.stil!=="string"||!apiStilPruefen(k.stil))return {ok:false, fehler:"unbekanntes-feld", feld:"stil"};
+  neuerStil=k.stil;
+ }
+ let neuesLevel=null;
+ if(Object.prototype.hasOwnProperty.call(k,"level")){
+  if(!Number.isInteger(k.level)||k.level<1||k.level>LEVELS.length)
+   return {ok:false, fehler:"level-muss-1-bis-"+LEVELS.length+"-sein"};
+  neuesLevel=k.level;
+ }
+ // Die Connector-Stilvorgabe darf eine laufende Partie nur umfärben.
+ if(Object.keys(k).length===1&&neuerStil!==null){
+  stilVonAussen=true;
+  stilSetzen(neuerStil);
+  startAuswahlAktualisieren();
+  return {ok:true, gestartet:false, level:auswahlLevel, levelAnzahl:LEVELS.length, stil:apiStil()};
+ }
+ if(zustand==="laeuft")return {ok:false, fehler:"spiel-laeuft"};
+ if(neuerStil!==null){ stilVonAussen=true; stilSetzen(neuerStil); }
+ if(neuesLevel!==null)auswahlLevel=neuesLevel;
+ levelStarten(auswahlLevel);
+ starten();
+ return {ok:true, gestartet:true, level:levelNr, levelAnzahl:LEVELS.length, ziel:cfg?cfg.ziel:0, stil:apiStil()};
+}
+
+function apiPause(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ return pauseSpiel();
+}
+
+function apiResume(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ return weiterSpiel();
+}
+
+function apiStop(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ startAnzeigen();
+ return {ok:true};
+}
+
+function apiAktion(name,daten){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(typeof name!=="string")return {ok:false, fehler:"unbekannte-aktion"};
+ if(daten!==undefined&&daten!==null&&!istObjekt(daten))return {ok:false, fehler:"daten-muessen-objekt-sein"};
+ const d=daten||{};
+ if(name==="start")return apiStart({});
+ if(name==="pause")return apiPause();
+ if(name==="weiter")return apiResume();
+ if(name==="startseite")return apiStop();
+ if(name==="neu"){
+  if(startbildschirmOffen||!cfg)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  levelStarten(levelNr);
+  starten();
+  return {ok:true, level:levelNr};
+ }
+ if(name==="fliegen"){
+  if(startbildschirmOffen||pausiert||(zustand!=="start"&&zustand!=="laeuft"))
+   return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  flattern();
+  return {ok:true, level:levelNr||auswahlLevel};
+ }
+ if(name==="level"){
+  if(!startbildschirmOffen)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  if(!Number.isInteger(d.level)||d.level<1||d.level>LEVELS.length)
+   return {ok:false, fehler:"level-muss-1-bis-"+LEVELS.length+"-sein"};
+  if(!levelAuswahlSetzen(d.level))return {ok:false, fehler:"level-muss-1-bis-"+LEVELS.length+"-sein"};
+  return {ok:true, level:auswahlLevel};
+ }
+ if(name==="stil"){
+  if(typeof d.stil!=="string"||!apiStilPruefen(d.stil))return {ok:false, fehler:"unbekanntes-feld", feld:"stil"};
+  stilVonAussen=true;
+  stilSetzen(d.stil);
+  startAuswahlAktualisieren();
+  return {ok:true, stil:apiStil(), stilWahl:false};
+ }
+ return {ok:false, fehler:"unbekannte-aktion"};
+}
+
+function apiZustand(){
+ const extras=[];
+ if(!startbildschirmOffen){
+  rohre.forEach(r=>extras.push({x:Math.round(r.x),y:Math.round(r.y),type:"luecke",breite:ROHR_W}));
+ }
+ return {
+  laeuft:zustand==="laeuft"&&!pausiert,
+  pausiert:pausiert,
+  tick:tick,
+  richtung:{x:0,y:vogel.vy<0?-1:1},
+  level:levelNr||auswahlLevel,
+  levelAnzahl:LEVELS.length,
+  levelName:cfg?cfg.name:LEVELS[auswahlLevel-1].name,
+  punkte:punkte,
+  ziel:cfg?cfg.ziel:0,
+  extras:extras,
+  startbildschirm:startbildschirmOffen,
+  beendet:zustand==="ende"||zustand==="geschafft",
+  gewonnen:zustand==="geschafft",
+  rekord:Math.max(rekord,rekordLaden()),
+  vogel:{x:VOGEL_X,y:Math.round(vogel.y)},
+  stil:apiStil(),
+  stilWahl:!stilVonAussen,
+  online:false,
+  name:"Flappy Bird"
+ };
+}
+
+function apiEinstellungen(){
+ return {
+  level:auswahlLevel,
+  levelAnzahl:LEVELS.length,
+  levelNamen:LEVELS.map(l=>l.name),
+  stile:["normal","maedchen","buben"],
+  stil:apiStil(),
+  stilWahl:!stilVonAussen,
+  online:false
+ };
+}
+
+const schnittstelle={
+ version:API_VERSION,
+ get bereit(){ return apiBereit; },
+ whenReady(){ return Promise.resolve({ok:true, version:API_VERSION}); },
+ start:apiStart,
+ einstellungen:apiEinstellungen,
+ zustand:apiZustand,
+ startbildschirm:apiStop,
+ stop:apiStop,
+ pause:apiPause,
+ resume:apiResume,
+ aktion:apiAktion
+};
+if(Object.freeze)Object.freeze(schnittstelle);
+
 // ---------------------------------------------------------------- Schleife
 
 function schleife(zeit){
@@ -1572,17 +2036,48 @@ canvas.addEventListener("pointerdown",e=>{
  e.preventDefault();
 });
 window.addEventListener("keydown",e=>{
+ if(istBedienziel(e.target))return;
  if(e.code==="Space"||e.key==="ArrowUp"||e.key==="w"||e.key==="W"){
   flattern();
   e.preventDefault();
+ }else if(e.code==="KeyP"||e.key==="p"||e.key==="P"){
+  if(zustand==="laeuft"){ pauseUmschalten(); e.preventDefault(); }
  }
 });
 $("btnNeu").onclick=()=>{ if(levelNr){ levelStarten(levelNr); starten(); } else zeigeLevelWahl(false); };
 $("btnLevel").onclick=()=>{ if(zustand!=="laeuft")zeigeLevelWahl(!!cfg); };
+$("btnPause").onclick=pauseUmschalten;
+$("btnStartseite").onclick=startAnzeigen;
+$("pauseWeiter").onclick=weiterSpiel;
+$("pauseStart").onclick=startAnzeigen;
 $("wahlSchliessen").onclick=wahlSchliessen;
 
+$("startLevel").onchange=()=>{
+ const n=Number($("startLevel").value);
+ if(!levelAuswahlSetzen(n))startAuswahlAktualisieren();
+};
+$("startLevelZurueck").onclick=()=>{ if(levelAuswahlSetzen(auswahlLevel-1))$("startLevel").value=String(auswahlLevel); };
+$("startLevelVor").onclick=()=>{ if(levelAuswahlSetzen(auswahlLevel+1))$("startLevel").value=String(auswahlLevel); };
+$("startStil").addEventListener("click",e=>{
+ const b=e.target.closest("[data-start-stil]");
+ if(!b||stilVonAussen)return;
+ if(!stilSetzen(b.dataset.startStil))return;
+ startAuswahlAktualisieren();
+});
+$("startLos").onclick=()=>{
+ if(!startbildschirmOffen)return;
+ levelStarten(auswahlLevel);
+ starten();
+};
+if(window.TGSpiel&&TGSpiel.vollbild&&$("btnVollbild")){
+ TGSpiel.vollbild.knopf($("btnVollbild"),{textAn:"Vollbild beenden",textAus:"Vollbild"});
+}
+
 rekord=rekordLaden();
-zeigeLevelWahl(false);
+startAnzeigen();
+window.FlappyBird=schnittstelle;
+apiBereit=true;
+apiEreignis("bereit",{version:API_VERSION});
 requestAnimationFrame(schleife);
 
 
