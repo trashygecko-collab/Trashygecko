@@ -13,6 +13,8 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 **Connector (echter lokaler Rahmen, 5/5, 0 Ausnahmen):** `SPIEL_API_NAMEN` enthält `Rotlicht`, `apiImRahmen` erkennt das Spiel, der Startbildschirm bleibt stehen, der Connector-Stil `buben` kommt mit `stilWahl:false` an, Start/Pause/Weiter/Stop funktionieren im Rahmen.
 
+**Live auf Render (01.12.2026):** Spielseite HTTP 200, **38.487 B**, SHA-256 `8f4f6505…`, bytegleich zur lokalen Datei; Oberfläche HTTP 200, **36.686 B**, SHA-256 `891adfa4…`, bytegleich; Connector HTTP 200, **458.009 B**, SHA-256 `f4f40202…`, bytegleich. **8/8 Live-Prüfungen, 0 JS-Ausnahmen:** API 2.0.0 eingefroren, Startbildschirm mit drei Stilen, Style-only, Start, Handarbeit 30 €, Pause hielt das Einkommen, Stil `buben`, Stop; der Connector erkennt Rotlicht, Stil `buben` kommt mit `stilWahl:false` an, Start/Pause/Weiter/Stop im Live-Rahmen. GitHub Pages liefert Spiel, Oberfläche und Connector je HTTP 200. Code-Commit `a3a8a9c`, Push `0b1c71c..a3a8a9c`.
+
 **Grenzen:** Das Idle-Spiel hat kein Spielende, daher kein `:ende`; es wurde nicht bis Stufe 10 durchgespielt, es gibt keine Bots und keinen Online-Zweig, Touch-Gesten und eine visuelle Screenshot-Abnahme wurden nicht geprüft.
 
 ---
