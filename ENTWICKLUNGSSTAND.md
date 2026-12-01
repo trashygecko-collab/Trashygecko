@@ -13,6 +13,8 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 **Lokal (Chromium, 9/9, 0 JS-Ausnahmen):** eingefrorenes API, Startbildschirm und drei Stile, Style-only, Start/Pause/Resume, Stilwechsel im Lauf, echtes Game-over nach drei Leben (120 Punkte, genau ein `pacman:ende`, GAME OVER, `neu` mit drei Leben). Der Levelwechsel wurde kontrolliert mit einem Restpunkt auf dem Startfeld geprüft: `Level 1 geschafft`, Meldung und „Weiter“, Klick → Level 2 mit **169 Pillen und 3 Leben**, 0 Ausnahmen.
 
+**Live auf Render und GitHub Pages (01.12.2026):** beide **88.441 B** (LF), SHA-256 `b599ee22…`, nach CRLF-Normalisierung bytegleich; **5/5 Live-Prüfungen, 0 JS-Ausnahmen** – API 2.0.0 eingefroren, Style-only mit `stilWahl:false`, Start (`tick` 54), Pause, Resume, Stil `buben` ohne Neustart, Stop. Code-Commit `f0d1d85`, Push `7fdfdca..f0d1d85`.
+
 **Sicherung:** `sicherung/2026-12-01-pacman-vor-nachtest/pacman.html` (vor Nachtest und Fix). Datei **91.012 B / 2.571 Zeilen**, `node --check` grün.
 
 **Grenzen:** Der Auto-Spieler schaffte den natürlichen Leveldurchlauf nicht (starb an den letzten zwei Punkten im Geisterbereich), daher kein vollständiger Level ausgespielt; Connector, Touch-Gesten und Screenshots nicht separat geprüft.
