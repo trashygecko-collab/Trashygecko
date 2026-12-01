@@ -5,6 +5,20 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 01.12.2026 · Pac-Man auf Schnittstelle 2.0 nachgetestet
+
+**Neu:** `spiele/pacman/pacman.html` bleibt bei `window.PacMan` (**2.0.0**, eingefroren); `zustand()` nennt zusätzlich `pillen: offenePillen`. Die Seite hat Startbildschirm, drei Stile, Pause/Resume/Neu, Touch-Pad und bleibt ohne Online-Zweig und ohne Bots.
+
+**Gefundener Regelblocker:** Die vier Kraftpillen wuchsen alle 8 Sekunden nach. Die vier Ecken liegen weiter auseinander, als Pac-Man in 8 Sekunden abfahren kann – `offenePillen` erreichte dadurch nie 0, **Level 1 war unschaffbar**. Jetzt zählt `normalePillen` die einfachen Punkte; sind alle gefressen, wächst keine Kraftpille mehr nach (`bonusUpdate` steigt vorher aus).
+
+**Lokal (Chromium, 9/9, 0 JS-Ausnahmen):** eingefrorenes API, Startbildschirm und drei Stile, Style-only, Start/Pause/Resume, Stilwechsel im Lauf, echtes Game-over nach drei Leben (120 Punkte, genau ein `pacman:ende`, GAME OVER, `neu` mit drei Leben). Der Levelwechsel wurde kontrolliert mit einem Restpunkt auf dem Startfeld geprüft: `Level 1 geschafft`, Meldung und „Weiter“, Klick → Level 2 mit **169 Pillen und 3 Leben**, 0 Ausnahmen.
+
+**Sicherung:** `sicherung/2026-12-01-pacman-vor-nachtest/pacman.html` (vor Nachtest und Fix). Datei **91.012 B / 2.571 Zeilen**, `node --check` grün.
+
+**Grenzen:** Der Auto-Spieler schaffte den natürlichen Leveldurchlauf nicht (starb an den letzten zwei Punkten im Geisterbereich), daher kein vollständiger Level ausgespielt; Connector, Touch-Gesten und Screenshots nicht separat geprüft.
+
+---
+
 ## 01.12.2026 · Rotlicht auf Schnittstelle 2.0
 
 **Neu:** `spiele/rotlicht/rotlicht.html` besitzt jetzt `window.Rotlicht` (**2.0.0**, eingefroren) mit `version`, `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`; Ereignisse `rotlicht:bereit|pausiert|weiter`. Aktionen: `start`, `pause`, `weiter`/`resume`/`fortsetzen`, `startseite`/`stop`, `neu`, `klick {art}` bzw. `hand`/`extra`, `kondome`, `personal {id,anzahl}`, `upgrade {id}`, `stufe`, `standort` und `stil {stil}`. Neu sind ein eigener Startbildschirm mit Titel, Kurzbeschreibung, Stufe/Geld/Personal, den drei Stilknöpfen und „Spiel starten“/„Neu anfangen“, ein Pause-Knopf im Kopf mit Pausekarte sowie drei vollständige Ansichten (`normal`, `maedchen`, `buben`) über `stil.js`. Die Mechanik blieb vollständig erhalten: zehn Stufen, 14 Personalrollen, Upgrades, Erfolge, Chronik, Kondome, Handarbeit/Zusatzgeschäft, Offline-Bericht und Autosave `tg-rotlicht-1`; `rotlicht-kern.js` wurde nicht verändert. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein färbt nur um, lässt den Startbildschirm stehen und verbirgt die lokale Stilwahl (`stilWahl:false`), `start({stil,online})` startet dagegen für den Connector. `Rotlicht` steht in `SPIEL_API_NAMEN` beider Connector-Kopien (bytegleich, 458.009 B, SHA-256 `f4f40202…`). Sicherung: `sicherung/2026-12-01-rotlicht-vor-2.0/` (Seite, Kern, Oberfläche). Seite **38.487 B / 616 Zeilen**, Oberfläche **36.686 B / 891 Zeilen**, Kern unverändert **30.404 B / 658 Zeilen**; `node --check` für beide JS-Dateien grün, 51 HTML-IDs ohne Doppelung.

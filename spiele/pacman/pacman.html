@@ -431,6 +431,7 @@ let stilApi="normal", stilVorgabe=false;
 let pillen=[];             // 0 leer, 1 Punkt, 2 Kraftpille
 let bonusTimer=[];         // vier Eckpillen, jede mit eigenem Respawn-Timer
 let offenePillen=0;
+let normalePillen=0;   // nur die einfachen Punkte; Kraftpillen wachsen sonst ewig nach
 let pac=null;
 let geister=[];
 let angstZeit=0;           // Restzeit Kraftpille
@@ -472,11 +473,12 @@ function pillenLaden(){
  pillen=[];
  bonusTimer=[];
  offenePillen=0;
+ normalePillen=0;
  for(let y=0;y<ZEILEN;y++){
   const zeile=[];
   for(let x=0;x<SPALTEN;x++){
    const c=MAZE[y][x];
-   if(c==="."){ zeile.push(1); offenePillen++; }
+   if(c==="."){ zeile.push(1); offenePillen++; normalePillen++; }
    else if(c==="o"){
     zeile.push(2); offenePillen++;
     bonusTimer.push({x:x,y:y,rest:0});
@@ -846,6 +848,7 @@ function munchPruefen(){
   funkenStoss(c.x,c.y,stilWahl==="jungs"?"#ff5a1e":"#ffc6e6",14,110);
  }else{
   punkte+=10;
+  normalePillen=Math.max(0,normalePillen-1);
   funkenStoss(c.x,c.y,stilWahl==="jungs"?"#ff9a3c":"#ffffff",3,45);
  }
  fruchtPruefen();
@@ -855,6 +858,10 @@ function munchPruefen(){
 }
 
 function bonusUpdate(dt){
+ /* Sind alle einfachen Punkte weg, bleiben die vier Kraftpillen liegen.
+    Vorher wuchsen sie alle 8 s nach; die Ecken liegen weiter auseinander,
+    als man in 8 s abfahren kann – das Level war damit unschaffbar. */
+ if(normalePillen<=0)return;
  for(const b of bonusTimer){
   if(b.rest<=0)continue;
   b.rest-=dt;
@@ -2486,7 +2493,7 @@ function apiZustand(){
  return {
   laeuft:zustand==="laeuft",pausiert:zustand==="pause",tick:tick,
   richtung:pac?{x:pac.dir.x,y:pac.dir.y}:{x:0,y:0},
-  level:level,punkte:punkte,
+  level:level,punkte:punkte,pillen:offenePillen,
   extras:frucht?[{x:Math.round(frucht.x),y:Math.round(frucht.y),type:"frucht"}]:[],
   startbildschirm:zustand==="start",stil:stilApi,stilWahl:!stilVorgabe,
   leben:leben,phase:zustand,levelAnzahl:0,pac:p,
