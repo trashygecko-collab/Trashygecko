@@ -15,7 +15,7 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 **Grenzen:** Kein Online-Zweig/Bot vorhanden; nicht durchgespielt wurden alle 20 Level bis zum Sieg, Kapseln/Waffenwechsel im freien Spiel, Touch-Gesten und eine visuelle Screenshot-Abnahme.
 
-Code-Commit: `0b436df`; Push und Render-Prüfung folgen.
+Code-Commit: `0b436df`. Push: `5b2d432..4c6df9b`. Render live (01.12.2026): Spiel HTTP 200, **93.595 B**, SHA-256 `28701f59…` (nach CRLF-Normalisierung bytegleich zur lokalen Datei); Connector HTTP 200, **457.923 B**, SHA-256 `31003bf0…`, exakt bytegleich; **10/10 Live-Prüfungen, 0 JS-Ausnahmen** – API 2.0.0, Start/Pause/Resume, drei Connector-Stile, Start im Live-Rahmen.
 
 ---
 
