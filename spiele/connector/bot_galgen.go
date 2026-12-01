@@ -65,7 +65,7 @@ func galgenBotBuchstabe(g *GalgenGame) string {
 	case botLeicht:
 		return frei[rand.Intn(len(frei))]
 	case botMittel:
-		for _, b := range []rune(galgenHaeufig) {
+		for _, b := range galgenHaeufig {
 			if !belegt[string(b)] {
 				return string(b)
 			}
@@ -129,7 +129,7 @@ func galgenBotBuchstabe(g *GalgenGame) string {
 	if best != "" {
 		return best
 	}
-	for _, b := range []rune(galgenHaeufig) {
+	for _, b := range galgenHaeufig {
 		if !belegt[string(b)] {
 			return string(b)
 		}

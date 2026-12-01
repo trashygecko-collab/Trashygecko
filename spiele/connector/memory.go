@@ -77,18 +77,6 @@ func memoryNewGame(hostID, hostName, guestID, guestName, id string, paare int) *
 	}
 }
 
-func cloneMemory(g *MemoryGame) *MemoryGame {
-	if g == nil {
-		return nil
-	}
-	c := *g
-	c.Karten = append([]int(nil), g.Karten...)
-	c.Besitzer = append([]int(nil), g.Besitzer...)
-	c.Offen = append([]int(nil), g.Offen...)
-	c.Letzte = append([]int(nil), g.Letzte...)
-	return &c
-}
-
 func memorySitz(g *MemoryGame, id string) int {
 	switch id {
 	case g.RedID:

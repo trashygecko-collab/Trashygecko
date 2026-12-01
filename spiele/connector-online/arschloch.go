@@ -569,16 +569,6 @@ func (g *ArschlochGame) viewFor(id string) ArschlochView {
 	return view
 }
 
-func (g *ArschlochGame) allGone(r *Room) bool {
-	present := 0
-	for _, p := range g.Players {
-		if _, ok := r.Players[p.ID]; ok {
-			present++
-		}
-	}
-	return present == 0
-}
-
 func cloneArschloch(g *ArschlochGame) *ArschlochGame {
 	if g == nil {
 		return nil

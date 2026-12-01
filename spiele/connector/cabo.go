@@ -93,6 +93,15 @@ type CaboAnsicht struct {
 
 // ---------------------------------------------------------------- Aufbau
 
+// caboZufallIntn und caboZufallShuffle sind die Zufallsquellen des Spiels.
+// In Produktion sind es die Funktionen des math/rand-Pakets; Tests ersetzen
+// sie kurzzeitig durch einen lokal gesäten Generator, damit ein Vergleich
+// reproduzierbar ist, ohne den globalen Zufall neu zu säen.
+var (
+	caboZufallIntn    = rand.Intn
+	caboZufallShuffle = rand.Shuffle
+)
+
 func caboDeck() []int {
 	deck := []int{0, 0}
 	for wert := 1; wert <= 12; wert++ {
@@ -101,7 +110,7 @@ func caboDeck() []int {
 		}
 	}
 	deck = append(deck, 13, 13)
-	rand.Shuffle(len(deck), func(i, j int) { deck[i], deck[j] = deck[j], deck[i] })
+	caboZufallShuffle(len(deck), func(i, j int) { deck[i], deck[j] = deck[j], deck[i] })
 	return deck
 }
 
@@ -207,7 +216,7 @@ func caboNachziehen(g *CaboGame) {
 		// Ablage bis auf die oberste Karte neu mischen – die bleibt liegen.
 		oben := g.Ablage[len(g.Ablage)-1]
 		rest := append([]int{}, g.Ablage[:len(g.Ablage)-1]...)
-		rand.Shuffle(len(rest), func(i, j int) { rest[i], rest[j] = rest[j], rest[i] })
+		caboZufallShuffle(len(rest), func(i, j int) { rest[i], rest[j] = rest[j], rest[i] })
 		g.Ablage = []int{oben}
 		g.Stapel = rest
 	}
@@ -258,7 +267,7 @@ func caboWertung(g *CaboGame) {
 	}
 
 	rundenPunkte := make([]int, len(g.Spieler))
-	sieger := -1
+	var sieger int
 
 	if kamikaze >= 0 {
 		for i := range g.Spieler {
@@ -837,9 +846,9 @@ func caboBotUnbekannt(p *CaboSpieler, sitz, ausser int) int {
 		if len(alle) == 0 {
 			return 0
 		}
-		return alle[rand.Intn(len(alle))]
+		return alle[caboZufallIntn(len(alle))]
 	}
-	return frei[rand.Intn(len(frei))]
+	return frei[caboZufallIntn(len(frei))]
 }
 
 // caboBotRuftCabo: Der Computer ruft, wenn seine Auslage nach eigener Schätzung
@@ -862,7 +871,7 @@ func caboBotRuftCabo(p *CaboSpieler, sitz int, stufe string) bool {
 
 func caboBotNimmtAblage(p *CaboSpieler, sitz, oben int, stufe string) bool {
 	if stufe == "leicht" {
-		return oben == 0 || (oben <= 2 && rand.Intn(100) < 40)
+		return oben == 0 || (oben <= 2 && caboZufallIntn(100) < 40)
 	}
 	bester := -1
 	for pos := 0; pos < len(p.Karten); pos++ {
@@ -890,7 +899,7 @@ func caboBotAktion(p *CaboSpieler, g *CaboGame, sitz, wert int, stufe string) (s
 		if pos < 0 {
 			return "", 0, 0, 0, false
 		}
-		if stufe == "leicht" && rand.Intn(100) < 35 {
+		if stufe == "leicht" && caboZufallIntn(100) < 35 {
 			return "", 0, 0, 0, false
 		}
 		return "peek", 0, pos, 0, true
@@ -914,7 +923,7 @@ func caboBotAktion(p *CaboSpieler, g *CaboGame, sitz, wert int, stufe string) (s
 		if ziel < 0 {
 			return "", 0, 0, 0, false
 		}
-		if stufe == "leicht" && rand.Intn(100) < 35 {
+		if stufe == "leicht" && caboZufallIntn(100) < 35 {
 			return "", 0, 0, 0, false
 		}
 		return "spy", ziel, pos, 0, true
@@ -961,9 +970,9 @@ func caboBotAktion(p *CaboSpieler, g *CaboGame, sitz, wert int, stufe string) (s
 			if ziel < 0 {
 				return "", 0, 0, 0, false
 			}
-			pos = rand.Intn(len(g.Spieler[ziel].Karten))
+			pos = caboZufallIntn(len(g.Spieler[ziel].Karten))
 		}
-		if stufe == "leicht" && rand.Intn(100) < 40 {
+		if stufe == "leicht" && caboZufallIntn(100) < 40 {
 			return "", 0, 0, 0, false
 		}
 		return "swap", ziel, eigen, pos, true
@@ -974,7 +983,7 @@ func caboBotAktion(p *CaboSpieler, g *CaboGame, sitz, wert int, stufe string) (s
 // caboBotSatzWahl sucht einen Satz aus Karten, deren Wert der Computer kennt –
 // ein falscher Satz würde den Zug beenden, das riskiert er nicht.
 func caboBotSatzWahl(p *CaboSpieler, sitz, wert int, stufe string) ([]int, bool) {
-	if stufe == "leicht" && rand.Intn(100) >= 40 {
+	if stufe == "leicht" && caboZufallIntn(100) >= 40 {
 		return nil, false
 	}
 	gruppen := map[int][]int{}
@@ -1019,7 +1028,7 @@ func caboBotLegen(p *CaboSpieler, sitz, wert int, stufe string) (int, bool) {
 			return pos, true
 		}
 	}
-	if stufe == "leicht" && rand.Intn(100) < 45 {
+	if stufe == "leicht" && caboZufallIntn(100) < 45 {
 		return caboBotUnbekannt(p, sitz, -1), true
 	}
 	return 0, false

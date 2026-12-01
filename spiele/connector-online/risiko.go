@@ -368,17 +368,6 @@ func risikoGebieteVon(g *RisikoSpiel, k int) []string {
 	return aus
 }
 
-func risikoArmeenGesamt(g *RisikoSpiel, k int) int {
-	summe := 0
-	for _, def := range risikoGebiete {
-		f := g.Gebiete[def.ID]
-		if f != nil && f.Besitzer == k {
-			summe += f.Armeen
-		}
-	}
-	return summe
-}
-
 func risikoKontinentVoll(g *RisikoSpiel, kont string, k int) bool {
 	for _, def := range risikoGebiete {
 		if def.Kont == kont && g.Gebiete[def.ID].Besitzer != k {
@@ -443,29 +432,6 @@ func risikoNachbar(von, nach string) bool {
 		}
 	}
 	return false
-}
-
-func risikoPhaseText(g *RisikoSpiel) string {
-	switch g.Phase {
-	case risikoPhaseAufstellen:
-		return "Aufstellen"
-	case risikoPhaseVerstaerken:
-		return "Verstärken"
-	case risikoPhaseAngreifen:
-		return "Angreifen"
-	case risikoPhaseVerschieben:
-		return "Verschieben"
-	}
-	return g.Phase
-}
-
-func risikoSpielerIndex(g *RisikoSpiel, id string) int {
-	for i := range g.Spieler {
-		if g.Spieler[i].ID == id {
-			return i
-		}
-	}
-	return -1
 }
 
 func risikoLog(g *RisikoSpiel, text string) {
@@ -571,10 +537,8 @@ func risikoSetzeArmee(g *RisikoSpiel, k int, gebiet string) error {
 	if g.Phase == risikoPhaseVerstaerken && g.Pool <= 0 {
 		return errors.New("Der Vorrat ist leer.")
 	}
-	pool := g.Pool
 	if g.Phase == risikoPhaseAufstellen {
-		pool = g.Spieler[k].StartPool
-		if pool <= 0 {
+		if g.Spieler[k].StartPool <= 0 {
 			return errors.New("Dieser Spieler hat keine Startarmeen mehr.")
 		}
 		g.Spieler[k].StartPool--

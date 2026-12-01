@@ -96,10 +96,6 @@ type SnakeAnsicht struct {
 	Tick     int64               `json:"tick"`
 }
 
-func snaName(p SnaPunkt) string {
-	return strconv.Itoa(p.X) + "," + strconv.Itoa(p.Y)
-}
-
 func snakeSitz(g *SnakeGame, id string) int {
 	for i, p := range g.Spieler {
 		if p.ID == id {

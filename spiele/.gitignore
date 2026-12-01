@@ -14,8 +14,7 @@ gewonnen_js_bauen.py
 lob_js_bauen.py
 pruefe-spieldaten.py
 
-# Go-Tests bleiben lokal (GitHub ist das Endprodukt)
-*_test.go
+# Go-Tests sind versioniert: Ein frischer Checkout muss testbar sein.
 
 # Spielstaende des Risiko-Servers (entstehen beim Spielen)
 connector/risiko-staende/

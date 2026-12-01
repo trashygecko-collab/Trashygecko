@@ -294,9 +294,9 @@ func goBotZug(g *GoGame, farbe string) (r, c int, pass bool, ok bool) {
 	// Schwer zieht die beste Schlag-Antwort des Gegners ab. Über das Passen
 	// entscheidet die Bewertung ohne Abzug – sonst passt der Bot zu früh.
 	if stufe == botSchwer {
-		rohBest := best
-		best, br, bc = goBotMitAntwort(g, farbe, best, br, bc, grenze)
-		best = rohBest
+		// Der Zug wird mit der gegnerischen Antwort bewertet; die Bewertung
+		// ohne Abzug entscheidet weiterhin über das Passen.
+		_, br, bc = goBotMitAntwort(g, farbe, best, br, bc, grenze)
 	}
 
 	// Nichts mehr zu holen: passen (zwei Pässe beenden die Partie).

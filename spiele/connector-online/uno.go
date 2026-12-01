@@ -176,16 +176,6 @@ func unoSeat(g *UnoGame, id string) int {
 	return -1
 }
 
-// unoIDs listet die Plätze einer Runde – damit lässt sich prüfen, ob ein neues
-// Spiel den Tisch übernehmen darf (gameSlotFree).
-func unoIDs(g *UnoGame) []string {
-	ids := make([]string, 0, len(g.Players))
-	for _, p := range g.Players {
-		ids = append(ids, p.ID)
-	}
-	return ids
-}
-
 func unoNext(g *UnoGame, seat int) int {
 	n := len(g.Players)
 	if n == 0 {
@@ -421,16 +411,6 @@ func (g *UnoGame) viewFor(id string) UnoView {
 		}
 	}
 	return view
-}
-
-func (g *UnoGame) allGone(r *Room) bool {
-	present := 0
-	for _, p := range g.Players {
-		if _, ok := r.Players[p.ID]; ok {
-			present++
-		}
-	}
-	return present == 0
 }
 
 func cloneUno(g *UnoGame) *UnoGame {
@@ -909,7 +889,6 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 				SenderID: input.ID,
 			})
 		} else {
-			game = room.Uno
 			room.addMessage(Message{
 				Name:     player.Name,
 				Text:     "verlässt den UNO-Tisch.",

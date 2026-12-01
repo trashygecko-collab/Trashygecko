@@ -52,24 +52,6 @@ func risikoBotStufeText(stufe string) string {
 	return "mittel"
 }
 
-func risikoBotWesenText(wesen string) string {
-	switch risikoBotWesen(wesen) {
-	case "aggressiv":
-		return "aggressiv"
-	case "defensiv":
-		return "defensiv"
-	case "expansion":
-		return "expansionsorientiert"
-	case "kontinent":
-		return "Kontinentjäger"
-	case "taktiker":
-		return "Taktiker"
-	case "risikofreudig":
-		return "risikofreudig"
-	}
-	return "ausgewogen"
-}
-
 // risikoBotGewicht sind die Stellschrauben einer Persönlichkeit. Sie ändern
 // nur die Bewertung, nie die Regeln.
 type risikoBotGewicht struct {

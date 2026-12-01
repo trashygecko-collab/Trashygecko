@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"math/rand"
 	"net/http"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -158,17 +157,6 @@ func chSicht(g *ChicagoGame) *ChicagoGame {
 		c.Letzte = &l
 	}
 	return &c
-}
-
-// chAktiv sind die Spieler, die in dieser Runde noch würfeln müssen.
-func chAktiv(g *ChicagoGame) []int {
-	var out []int
-	for i, p := range g.Players {
-		if !p.Raus {
-			out = append(out, i)
-		}
-	}
-	return out
 }
 
 // chMaxWuerfe: wie viele Würfe der aktuelle Spieler noch hat.
@@ -710,17 +698,6 @@ func chNaechsterOderAuswerten(g *ChicagoGame, ab int) {
 	if n := chNaechster(g, ab); n >= 0 {
 		g.Current = n
 	}
-}
-
-// chSortiert liefert die Ergebnisse einer Runde nach Wert (absteigend).
-func chSortiert(g *ChicagoGame) []ChErgebnis {
-	out := []ChErgebnis{}
-	if g.Letzte == nil {
-		return out
-	}
-	out = append(out, g.Letzte.Ergebnisse...)
-	sort.SliceStable(out, func(i, j int) bool { return out[i].Wert > out[j].Wert })
-	return out
 }
 
 // chicagoAktion führt einen Spielzug aus – für Menschen und Bots dieselbe

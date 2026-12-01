@@ -22,11 +22,6 @@ import (
 	"time"
 )
 
-// baccaraBotIstBot sagt, ob diese Kennung ein Bot ist.
-func baccaraBotIstBot(id string) bool {
-	return id == botID(1)
-}
-
 // baccaraBotSitz liefert den Sitz des Bots (-1, wenn keiner).
 func baccaraBotSitz(g *BaccaraGame) int {
 	if g == nil || len(g.Bots) == 0 {

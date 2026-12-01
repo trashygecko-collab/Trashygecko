@@ -112,7 +112,7 @@ func siebzehnAlleGesetzt(g *SiebzehnGame) bool {
 // und Kasse, immer in 10-Cent-Schritten.
 func siebzehnBotBankBetrag(g *SiebzehnGame, sitz int) int {
 	kasse := (g.Spieler[sitz].Kasse / siebzehnSchritt) * siebzehnSchritt
-	betrag := siebzehnBankMin
+	var betrag int
 	switch botStufe(g.BotStufe) {
 	case botLeicht:
 		betrag = siebzehnBankMin
@@ -142,7 +142,7 @@ func siebzehnBotEinsatz(g *SiebzehnGame, sitz int) int {
 	if max < siebzehnSchritt {
 		return siebzehnSchritt
 	}
-	betrag := siebzehnSchritt
+	var betrag int
 	spanne := func(grenze int) int {
 		if grenze > max {
 			grenze = max

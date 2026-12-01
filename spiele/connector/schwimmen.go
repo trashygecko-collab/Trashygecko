@@ -461,16 +461,6 @@ func (g *SchwimmenGame) viewFor(id string) SchwimmenView {
 	return view
 }
 
-func (g *SchwimmenGame) allGone(r *Room) bool {
-	present := 0
-	for _, p := range g.Players {
-		if _, ok := r.Players[p.ID]; ok {
-			present++
-		}
-	}
-	return present == 0
-}
-
 func cloneSchwimmen(g *SchwimmenGame) *SchwimmenGame {
 	if g == nil {
 		return nil

@@ -1,0 +1,14 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard
+  settings:
+    staticcheck:
+      # Nur die Bug-Prüfungen; Stilvorschläge würden den Altbestand unnötig
+      # überdecken. Die Standard-Linter (errcheck, govet, ineffassign, unused)
+      # bleiben aktiv.
+      checks:
+        - "SA*"

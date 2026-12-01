@@ -43,11 +43,13 @@ type GaenseSpieler struct {
 }
 
 type GaenseGame struct {
-	ID       string          `json:"id"`
-	HostID   string          `json:"hostId"`
-	Status   string          `json:"status"` // invited, spiel, ende
-	Runde    int             `json:"runde"`
-	Zug      int             `json:"zug"`
+	ID     string `json:"id"`
+	HostID string `json:"hostId"`
+	Status string `json:"status"` // invited, spiel, ende
+	Runde  int    `json:"runde"`
+	Zug    int    `json:"zug"`
+	// Zuege zählt die gültigen Würfe; der Verlauf ist auf zehn gekappt.
+	Zuege    int             `json:"zuege"`
 	Spieler  []GaenseSpieler `json:"spieler"`
 	Wuerfel  [2]int          `json:"wuerfel"`
 	Letzte   string          `json:"letzte,omitempty"`
@@ -86,6 +88,7 @@ func (g *GaenseGame) gaenseRunde() {
 	g.Verlauf = []string{}
 	g.Sieger = ""
 	g.Zug = 0
+	g.Zuege = 0
 	for i := range g.Spieler {
 		g.Spieler[i].Pos = 0
 		g.Spieler[i].Aussetzen = 0
@@ -139,8 +142,27 @@ func (g *GaenseGame) gaenseNaechster() {
 	}
 }
 
+// gaensePruefen sagt, warum dieser Sitz gerade nicht würfeln darf.
+func (g *GaenseGame) gaensePruefen(sitz int) string {
+	if g.Status != "spiel" {
+		return "Gerade läuft keine Runde."
+	}
+	if sitz < 0 || sitz >= len(g.Spieler) {
+		return "Du spielst nicht mit."
+	}
+	if sitz != g.Zug {
+		return "Du bist nicht an der Reihe."
+	}
+	return ""
+}
+
 // gaenseWuerfeln zieht und löst alle Sonderfelder der Reihe nach aus.
 func (g *GaenseGame) gaenseWuerfeln(sitz int) string {
+	// Erst prüfen, dann würfeln: ein Wurf außer der Reihe darf den Stand
+	// nicht verändern.
+	if text := g.gaensePruefen(sitz); text != "" {
+		return text
+	}
 	a, b := 1+rand.Intn(6), 1+rand.Intn(6)
 	g.Wuerfel = [2]int{a, b}
 	return g.gaenseZug(sitz, a+b)
@@ -148,12 +170,10 @@ func (g *GaenseGame) gaenseWuerfeln(sitz int) string {
 
 // gaenseZug rechnet einen Zug mit vorgegebener Augensumme.
 func (g *GaenseGame) gaenseZug(sitz, summe int) string {
-	if g.Status != "spiel" {
-		return "Gerade läuft keine Runde."
+	if text := g.gaensePruefen(sitz); text != "" {
+		return text
 	}
-	if sitz != g.Zug {
-		return "Du bist nicht an der Reihe."
-	}
+	g.Zuege++
 	sp := &g.Spieler[sitz]
 	a, b := g.Wuerfel[0], g.Wuerfel[1]
 	if a == 0 && b == 0 {

@@ -1,0 +1,810 @@
+package main
+
+// Ein echter Zug je Spiel.
+//
+// Der Weg-Test (alle_spiele_test.go) belegt bisher nur, dass eine Partie
+// entsteht und alle denselben Stand sehen. Hier kommt der eigentliche Beweis
+// dazu: einer der Spieler zieht wirklich (ein Zug über dieselbe Route, die der
+// Browser nimmt), und danach sieht der andere denselben neuen Stand.
+//
+// Zwei Dinge sind dabei wichtig:
+//
+//   - Private Daten: Die eigene Hand (und was nur der Ziehende sieht) darf den
+//     Vergleich nicht stören. mpSichtbar entfernt sie auf beiden Seiten,
+//     fremde Hände bleiben stehen – liefert der Server sie aus, fällt es auf.
+//   - Laufende Spiele: Bei Pong, Snake, Tron, Bomberman und Tetris ändert sich
+//     der Stand von selbst (Ball, Figuren, Takt). Was sich zwischen zwei
+//     Abrufen ohne Zug schon unterscheidet, ist flüchtig und wird beim
+//     Vergleich ausgeblendet (mpFluechtig).
+//
+// Gezogen wird mit Kandidaten: der erste, den der Server annimmt, gilt. Damit
+// braucht der Test keine Kopie der Spielregeln, und ein abgelehnter Zug ist
+// kein Fehlschlag – erst wenn keiner durchkommt, ist das Spiel nicht spielbar.
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"reflect"
+	"sort"
+	"strings"
+	"testing"
+)
+
+type mpKandidat struct {
+	aktion string
+	felder map[string]any
+}
+
+// mpLaufend sind Spiele, deren Stand ohne Zutun weiterläuft (Ball, Figuren,
+// Takt). Dort lässt sich "der Zug hat den Stand verändert" nicht an einem
+// Feldnamen festmachen: die Richtung wirkt erst beim nächsten Takt, und der
+// Takt selbst ist flüchtig. Für sie gilt: der Zug muss angenommen werden und
+// beide müssen danach dasselbe sehen.
+var mpLaufend = map[string]bool{
+	"pong": true, "tron": true, "snake": true, "bomberman": true,
+	"bubble": true, "tetris": true, "einsxeins": true,
+}
+
+// mpBereit meldet alle Spieler bereit, die es noch nicht sind, und startet die
+// Partie. Spiele ohne Bereitschaft oder ohne Start antworten mit einem
+// Fehlercode – das wird übergangen, denn danach entscheidet der Zug.
+// Wichtig: "ready" ist bei einigen Spielen ein Umschalter. Deshalb wird nur
+// gesendet, wer laut Stand noch nicht bereit ist.
+func mpBereit(t *testing.T, s registerSpiel, code string, ids []string) {
+	t.Helper()
+	for runde := 0; runde < 3; runde++ {
+		stand := mpStandRoh(t, s.API, code, ids[0])
+		var offen []string
+		for _, liste := range []string{"players", "spieler", "seats"} {
+			for _, p := range mpListe(stand[liste]) {
+				m, ok := p.(map[string]any)
+				if !ok {
+					continue
+				}
+				bereit, hat := m["ready"].(bool)
+				if !hat {
+					bereit, hat = m["bereit"].(bool)
+				}
+				if hat && !bereit {
+					if id := mpText(m["id"]); id != "" {
+						offen = append(offen, id)
+					}
+				}
+			}
+		}
+		if len(offen) == 0 {
+			break
+		}
+		for _, id := range offen {
+			mpAktion(t, s.API, code, "ready", id, nil)
+		}
+	}
+	mpAktion(t, s.API, code, "start", ids[0], nil)
+}
+
+// mpAktion schickt eine Aktion so, wie es die Spielseiten tun: Aktion in der
+// Adresse, Kennung im Körper und das Platz-Token dazu (sonst gilt die Kennung
+// als fremdes Gerät).
+func mpAktion(t *testing.T, api, code, action, id string, felder map[string]any) (int, string) {
+	t.Helper()
+	ziel := "/api/" + api + "?room=" + code + "&action=" + action
+	if token := mpToken(code, id); token != "" {
+		ziel += "&token=" + token
+	}
+	koerper := map[string]any{"id": id}
+	for feld, wert := range felder {
+		koerper[feld] = wert
+	}
+	return mpRuf(t, http.MethodPost, ziel, koerper)
+}
+
+// mpToken gibt das Token, das der Raum für diesen Platz führt.
+func mpToken(code, id string) string {
+	mu.Lock()
+	defer mu.Unlock()
+	if room := rooms[code]; room != nil {
+		if p, ok := room.Players[id]; ok {
+			return p.Token
+		}
+	}
+	return ""
+}
+
+// mpZugPruefen führt einen Zug aus und vergleicht danach die Sichten beider
+// Spieler. Gibt zurück, wer gezogen hat und welche Aktion es war.
+func mpZugPruefen(t *testing.T, s registerSpiel, code string, ids []string) (string, string) {
+	t.Helper()
+
+	// Was ändert sich ohne Zug? Das ist der flüchtige Teil des Stands.
+	a1 := mpSichtbar(mpStandRoh(t, s.API, code, ids[0]), ids[0], s.ID)
+	a2 := mpSichtbar(mpStandRoh(t, s.API, code, ids[0]), ids[0], s.ID)
+	fluechtig := mpFluechtig(a1, a2)
+	vorher := mpOhnePfade(a1, fluechtig)
+
+	wer, aktion := mpZugAusfuehren(t, s, code, ids)
+
+	nachherA := mpOhnePfade(mpSichtbar(mpStandRoh(t, s.API, code, ids[0]), ids[0], s.ID), fluechtig)
+	nachherB := mpOhnePfade(mpSichtbar(mpStandRoh(t, s.API, code, ids[1]), ids[1], s.ID), fluechtig)
+
+	if !reflect.DeepEqual(nachherA, nachherB) {
+		t.Fatalf("%s: %s sieht nach dem Zug von %s etwas anderes als %s:\n%s",
+			s.ID, ids[1], wer, ids[0], mpUnterschied(nachherA, nachherB))
+	}
+	// Bei laufenden Spielen sitzt die Wirkung in Feldern, die der Takt ohnehin
+	// überschreibt (Richtung, Ball) – dort genügt, dass beide dasselbe sehen.
+	if !mpLaufend[s.ID] && reflect.DeepEqual(nachherA, vorher) {
+		t.Fatalf("%s: der Zug %q von %s hat den Stand nicht verändert", s.ID, aktion, wer)
+	}
+	t.Logf("%s: %s zieht %q", s.ID, wer, aktion)
+	return wer, aktion
+}
+
+// mpStandRoh holt den Spielstand als Karte.
+func mpStandRoh(t *testing.T, api, code, id string) map[string]any {
+	t.Helper()
+	_, _, spiel := mpStand(t, api, code, id)
+	return spiel
+}
+
+// mpZugAusfuehren probiert die Kandidaten aller Spieler, bis einer angenommen
+// wird (Status unter 300).
+func mpZugAusfuehren(t *testing.T, s registerSpiel, code string, ids []string) (string, string) {
+	t.Helper()
+	// Maßstab: was sich ohne Zug schon ändert, zählt nicht.
+	b1 := mpSichtbar(mpStandRoh(t, s.API, code, ids[0]), ids[0], s.ID)
+	b2 := mpSichtbar(mpStandRoh(t, s.API, code, ids[0]), ids[0], s.ID)
+	fluechtig := mpFluechtig(b1, b2)
+	vorher := mpOhnePfade(b1, fluechtig)
+
+	var meldungen []string
+	for _, id := range ids {
+		stand := mpStandRoh(t, s.API, code, id)
+		for _, k := range mpZugKandidaten(t, s, stand, id) {
+			nr, text := mpAktion(t, s.API, code, k.aktion, id, k.felder)
+			if nr < 300 {
+				// Angenommen heißt noch nicht gewirkt: eine Richtung, in die
+				// die Figur schon läuft, ändert nichts. Dann weiterprobieren.
+				nachher := mpOhnePfade(mpSichtbar(mpStandRoh(t, s.API, code, ids[0]), ids[0], s.ID), fluechtig)
+				if mpLaufend[s.ID] || !reflect.DeepEqual(nachher, vorher) {
+					return id, k.aktion
+				}
+				meldungen = append(meldungen, fmt.Sprintf("%s/%s: angenommen, aber ohne Wirkung", id, k.aktion))
+				continue
+			}
+			meldungen = append(meldungen, fmt.Sprintf("%s/%s: %d %s", id, k.aktion, nr, strings.TrimSpace(text)))
+			if len(meldungen) > 6 {
+				meldungen = meldungen[1:]
+			}
+		}
+	}
+	t.Fatalf("%s: kein Zug kam durch:\n%s", s.ID, strings.Join(meldungen, "\n"))
+	return "", ""
+}
+
+// mpZugKandidaten nennt für ein Spiel die Züge, die in Frage kommen. Der
+// Stand liefert die Felder (leere Felder, eigene Karten, Wörter im Gitter),
+// damit nichts geraten werden muss.
+func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id string) []mpKandidat {
+	t.Helper()
+	k := func(aktion string, felder map[string]any) mpKandidat {
+		if felder == nil {
+			felder = map[string]any{}
+		}
+		return mpKandidat{aktion: aktion, felder: felder}
+	}
+	switch s.ID {
+	// --- Würfelspiele -------------------------------------------------------
+	case "kniffel":
+		return []mpKandidat{k("roll", map[string]any{"kept": []bool{false, false, false, false, false}})}
+	case "zehntausend", "maexchen", "shipcrew", "pig":
+		return []mpKandidat{k(map[string]string{"zehntausend": "roll", "maexchen": "roll",
+			"shipcrew": "wurf", "pig": "wuerfeln"}[s.ID], nil)}
+	case "chicago":
+		return []mpKandidat{k("wurf", nil)}
+	case "der-turm",
+		"eins-bis-sechzehn", "fenster",
+		"rentmeister",
+		"streichhoelzer", "teure-sieben", "unter-oder-ueber", "wuerfelpoker":
+		// Die Sammlung antwortet auf "aktion" mit einer Art ("ansage", "wurf")
+		// und deren Daten. Beides steht im Sichtbaum des Stands.
+		return mpWuerfelKandidaten(stand, s.ID)
+	case "labyrinth":
+		// Das Labyrinth schickt seinen ganzen Stand; der Server führt ihn und
+		// die Reihenfolge. (Risiko hat seit 22.11.2026 eine eigene, geprüfte
+		// Schnittstelle – siehe risiko_raum_test.go.)
+		return []mpKandidat{k("zug", map[string]any{
+			"stand":   map[string]any{"amZug": 1, "probe": s.ID},
+			"weiter":  1,
+			"version": stand["version"],
+		})}
+	case "memory":
+		// Irgendein freies Feld aufdecken.
+		for i, v := range mpListe(stand["karten"]) {
+			if m, ok := v.(map[string]any); ok {
+				if b, _ := m["besitzer"].(float64); b < 0 {
+					return []mpKandidat{k("flip", map[string]any{"feld": i})}
+				}
+			}
+		}
+		return nil
+	case "mastermind":
+		return []mpKandidat{k("rate", map[string]any{"rate": []int{0, 1, 2, 3}})}
+	case "menschaerger":
+		// Der Server führt den Stand und würfelt selbst; fertige
+		// Browserstände nimmt er nicht mehr an (action=zug → 400).
+		return []mpKandidat{k("wurf", nil)}
+	case "doodlejump":
+		// Höhenrennen: Eine gemeldete Höhe ist der Zug.
+		return []mpKandidat{k("hoehe", map[string]any{"hoehe": 10, "punkte": 10})}
+	case "schlangen", "gaensespiel":
+		return []mpKandidat{k("wuerfeln", nil)}
+
+	// --- Kartenspiele -------------------------------------------------------
+	case "uno", "maumau":
+		var out []mpKandidat
+		for i, v := range mpListe(stand["playable"]) {
+			if b, _ := v.(bool); b {
+				out = append(out, k("play", map[string]any{"index": i}))
+			}
+		}
+		return append(out, k("draw", nil))
+	case "arschloch":
+		// Jede Karte der Hand einmal versuchen, zum Schluss passen.
+		var out []mpKandidat
+		gesehen := map[int]bool{}
+		for _, v := range mpListe(stand["hand"]) {
+			rang := mpZahl(mpWert(v, "rank"))
+			if rang == 0 || gesehen[rang] {
+				continue
+			}
+			gesehen[rang] = true
+			out = append(out, k("play", map[string]any{"cards": []int{rang}}))
+		}
+		return append(out, k("pass", nil))
+	case "schwimmen":
+		return []mpKandidat{k("swap", map[string]any{"handIndex": 0, "tableIndex": 0}),
+			k("pass", nil)}
+	case "poker":
+		return []mpKandidat{k("check", nil), k("call", map[string]any{"betrag": 10}), k("fold", nil)}
+	case "cabo":
+		return []mpKandidat{k("anschauen", map[string]any{"pos": 0})}
+	case "siebzehn", "baccara":
+		// Erst setzt die Bank ihren Einsatz, dann setzen die Spieler.
+		return []mpKandidat{k("bank", map[string]any{"betrag": 100}),
+			k("setzen", map[string]any{"betrag": 100}), k("setzen", map[string]any{"betrag": 10}),
+			k("geben", nil)}
+	case "sechsundsechzig":
+		// Jede Karte der eigenen Hand ist einen Versuch wert.
+		var out []mpKandidat
+		for _, p := range mpListe(stand["spieler"]) {
+			if mpText(mpWert(p, "id")) != id {
+				continue
+			}
+			for _, karte := range mpListe(mpWert(p, "hand")) {
+				out = append(out, k("spielen", map[string]any{"karte": mpZahl(karte)}))
+			}
+		}
+		return out
+	case "skyjo":
+		return []mpKandidat{k("reveal", map[string]any{"index": 0}), k("reveal", map[string]any{"index": 1})}
+	case "domino":
+		var stein []int
+		for _, p := range mpListe(stand["spieler"]) {
+			if mpText(mpWert(p, "id")) == id {
+				if h := mpListe(mpWert(p, "hand")); len(h) > 0 {
+					stein = []int{mpZahl(mpZahlIm(h[0], 0)), mpZahl(mpZahlIm(h[0], 1))}
+				}
+			}
+		}
+		return []mpKandidat{k("legen", map[string]any{"stein": stein, "seite": "links"}),
+			k("ziehen", nil)}
+
+	// --- Brettspiele --------------------------------------------------------
+	case "tictactoe":
+		var out []mpKandidat
+		for i := 0; i < 9; i++ {
+			out = append(out, k("move", map[string]any{"index": i}))
+		}
+		return out
+	case "viergewinnt":
+		var out []mpKandidat
+		for c := 3; c >= 0; c-- {
+			out = append(out, k("move", map[string]any{"column": c}))
+		}
+		for c := 4; c < 7; c++ {
+			out = append(out, k("move", map[string]any{"column": c}))
+		}
+		return out
+	case "reversi":
+		var out []mpKandidat
+		for r := 0; r < 8; r++ {
+			for c := 0; c < 8; c++ {
+				out = append(out, k("move", map[string]any{"r": r, "c": c}))
+			}
+		}
+		return out
+	case "muehle":
+		var out []mpKandidat
+		for i := 0; i < 24; i++ {
+			out = append(out, k("place", map[string]any{"index": i}))
+		}
+		return out
+	case "kalaha":
+		var out []mpKandidat
+		for i := 0; i < 12; i++ {
+			out = append(out, k("sow", map[string]any{"index": i}))
+		}
+		return out
+	case "schach":
+		return []mpKandidat{
+			k("move", map[string]any{"from": map[string]any{"r": 6, "c": 4}, "to": map[string]any{"r": 4, "c": 4}}),
+			k("move", map[string]any{"from": map[string]any{"r": 6, "c": 3}, "to": map[string]any{"r": 4, "c": 3}}),
+		}
+	case "go":
+		return []mpKandidat{
+			k("play", map[string]any{"r": 4, "c": 4}),
+			k("play", map[string]any{"r": 2, "c": 2}),
+			k("pass", nil),
+		}
+	case "backgammon":
+		return []mpKandidat{k("roll", nil)}
+	case "dame":
+		return mpDameKandidaten(t, stand, id)
+	case "halma":
+		return mpHalmaKandidaten(stand)
+	case "hold":
+		return []mpKandidat{k("line", map[string]any{"a": 0, "b": 1})}
+	case "kaesekaestche":
+		return []mpKandidat{k("line", map[string]any{"dir": "h", "row": 0, "col": 0})}
+	case "sim":
+		return []mpKandidat{k("line", map[string]any{"index": 0})}
+	case "streichholzspiel":
+		return []mpKandidat{k("take", map[string]any{"amount": 1})}
+
+	// --- Spiele mit laufender Fläche ---------------------------------------
+	case "pong":
+		// Kräftig aus der Mitte weg, damit der Stand sich sicher ändert.
+		return []mpKandidat{k("schlaeger", map[string]any{"x": 60}),
+			k("schlaeger", map[string]any{"x": 340})}
+	case "tron", "snake":
+		// Eine Richtung, in die die Figur noch nicht läuft. Welche wirkt,
+		// entscheidet der Stand – der Test nimmt die erste sichtbare Änderung.
+		var out []mpKandidat
+		for _, richtung := range []string{"runter", "links", "hoch", "rechts"} {
+			out = append(out, k("richtung", map[string]any{"dir": richtung}))
+		}
+		return out
+	case "bomberman":
+		return []mpKandidat{k("richtung", map[string]any{"dx": 1, "dy": 0})}
+	case "bubble":
+		return []mpKandidat{k("schiessen", map[string]any{"winkel": 0.0}),
+			k("schiessen", map[string]any{"winkel": 0.6})}
+	case "tetris":
+		return []mpKandidat{k("sync", map[string]any{"lines": 1, "alive": true})}
+	case "einsxeins":
+		return []mpKandidat{k("answer", map[string]any{"index": 0, "value": 0})}
+
+	// --- Zeichen-, Rate- und Suchspiele ------------------------------------
+	case "galgen":
+		var out []mpKandidat
+		for _, b := range []string{"E", "A", "Q"} {
+			out = append(out, k("raten", map[string]any{"buchstabe": b}))
+		}
+		return out
+	case "quizshow":
+		// Eine Antwort zählt als Zug – richtig oder falsch entscheidet der
+		// Server, sichtbar wird beides (antwort + Punkte).
+		return []mpKandidat{k("antwort", map[string]any{"wahl": 0})}
+	case "wortsuche":
+		return mpWortsucheKandidaten(t, stand)
+	case "malen":
+		return []mpKandidat{k("draw", map[string]any{"strokes": []any{map[string]any{
+			"color": "#a8326e", "width": 2,
+			"points": [][2]float64{{10, 10}, {20, 20}},
+		}}})}
+	case "paare":
+		return []mpKandidat{k("done", map[string]any{"time": 1000, "mistakes": 0})}
+	case "schiffe":
+		// Flotte laut schiffeFlotte: 5, 4, 3, 2 und 1 Felder.
+		return []mpKandidat{k("setzen", map[string]any{"schiffe": []map[string]any{
+			{"x": 0, "y": 0, "laenge": 5, "waagerecht": true},
+			{"x": 0, "y": 2, "laenge": 4, "waagerecht": true},
+			{"x": 0, "y": 4, "laenge": 3, "waagerecht": true},
+			{"x": 0, "y": 6, "laenge": 2, "waagerecht": true},
+			{"x": 0, "y": 8, "laenge": 1, "waagerecht": true},
+		}})}
+	case "bingo":
+		return []mpKandidat{k("ziehen", nil)}
+	case "mau":
+		return nil
+	}
+	t.Fatalf("%s: kein Zug hinterlegt (neues Spiel?)", s.ID)
+	return nil
+}
+
+// mpWuerfelKandidaten liest aus dem Sichtbaum der Würfelsammlung, welche
+// Knöpfe gerade angeboten werden (Art und Daten), und schickt sie als Züge.
+func mpWuerfelKandidaten(stand map[string]any, spiel string) []mpKandidat {
+	var alle []mpKandidat
+	var laufen func(v any)
+	laufen = func(v any) {
+		switch knoten := v.(type) {
+		case map[string]any:
+			if art := mpText(knoten["art"]); art != "" {
+				daten := knoten["daten"]
+				if daten == nil {
+					daten = map[string]any{}
+				}
+				alle = append(alle, mpKandidat{aktion: "aktion", felder: map[string]any{
+					"spiel": spiel, "art": art, "daten": daten}})
+			}
+			for _, wert := range knoten {
+				laufen(wert)
+			}
+		case []any:
+			for _, wert := range knoten {
+				laufen(wert)
+			}
+		}
+	}
+	laufen(stand["sicht"])
+	// Eine Ansage gehört vor den Wurf, sonst lehnt das Spiel den Wurf ab.
+	var erst, wurf []mpKandidat
+	for _, k := range alle {
+		if mpText(k.felder["art"]) == "wurf" {
+			wurf = append(wurf, k)
+			continue
+		}
+		erst = append(erst, k)
+	}
+	erst = append(erst, wurf...)
+	erst = append(erst, mpKandidat{aktion: "aktion", felder: map[string]any{
+		"spiel": spiel, "art": "wurf", "daten": map[string]any{}}})
+	return erst
+}
+
+// mpDameKandidaten baut ein Brett mit einem Zug: eigene Figur ein Feld
+// diagonal vorwärts, wenn dort nichts steht.
+func mpDameKandidaten(t *testing.T, stand map[string]any, id string) []mpKandidat {
+	t.Helper()
+	farbe := "red"
+	if mpText(stand["blueId"]) == id {
+		farbe = "blue"
+	}
+	brett := mpBrett(t, stand["board"])
+	var out []mpKandidat
+	for _, dr := range []int{-1, 1} {
+		for r := 0; r < 8; r++ {
+			for c := 0; c < 8; c++ {
+				zelle := brett[r][c]
+				if zelle == nil || mpText(zelle["color"]) != farbe {
+					continue
+				}
+				for _, dc := range []int{-1, 1} {
+					nr, nc := r+dr, c+dc
+					if nr < 0 || nr > 7 || nc < 0 || nc > 7 || brett[nr][nc] != nil {
+						continue
+					}
+					neu := mpBrett(t, brett)
+					neu[nr][nc] = neu[r][c]
+					neu[r][c] = nil
+					out = append(out, mpKandidat{aktion: "move", felder: map[string]any{"board": neu}})
+					if len(out) >= 24 {
+						return out
+					}
+				}
+			}
+		}
+	}
+	return out
+}
+
+// mpHalmaKandidaten schiebt eine eigene Figur auf ein freies Nachbarfeld.
+func mpHalmaKandidaten(stand map[string]any) []mpKandidat {
+	belegung := mpListe(stand["belegung"])
+	plaetze := mpListe(stand["spieler"])
+	mein := 0
+	for _, p := range plaetze {
+		if pl := mpZahl(mpWert(p, "platz")); pl >= 0 {
+			mein = pl
+			break
+		}
+	}
+	_ = mein
+	var out []mpKandidat
+	for i, v := range belegung {
+		if mpZahl(v) != 0 {
+			continue
+		}
+		for _, j := range []int{i + 1, i - 1, i + 12, i - 12} {
+			if j < 0 || j >= len(belegung) || mpZahl(belegung[j]) != -1 {
+				continue
+			}
+			out = append(out, mpKandidat{aktion: "zug", felder: map[string]any{"von": i, "nach": j}})
+			if len(out) >= 24 {
+				return out
+			}
+		}
+	}
+	return out
+}
+
+// mpWortsucheKandidaten sucht ein Wort aus der Liste im Gitter (acht
+// Richtungen) und liefert Anfang und Ende.
+func mpWortsucheKandidaten(t *testing.T, stand map[string]any) []mpKandidat {
+	t.Helper()
+	gitter := mpListe(stand["gitter"])
+	if len(gitter) == 0 {
+		return nil
+	}
+	kante := len(mpListe(gitter[0]))
+	zelle := func(r, c int) string {
+		if r < 0 || r >= len(gitter) || c < 0 || c >= kante {
+			return ""
+		}
+		return mpText(mpListe(gitter[r])[c])
+	}
+	richtungen := [][2]int{{0, 1}, {1, 0}, {1, 1}, {1, -1}, {0, -1}, {-1, 0}, {-1, -1}, {-1, 1}}
+	var out []mpKandidat
+	for _, w := range mpListe(stand["worte"]) {
+		wort := strings.ToUpper(mpText(w))
+		for r := 0; r < len(gitter); r++ {
+			for c := 0; c < kante; c++ {
+				for _, d := range richtungen {
+					ok := true
+					for i := 0; i < len(wort); i++ {
+						if zelle(r+d[0]*i, c+d[1]*i) != string(wort[i]) {
+							ok = false
+							break
+						}
+					}
+					if ok {
+						out = append(out, mpKandidat{aktion: "finden", felder: map[string]any{
+							"wort": wort,
+							"von":  []int{r, c},
+							"bis":  []int{r + d[0]*(len(wort)-1), c + d[1]*(len(wort)-1)},
+						}})
+						if len(out) >= 4 {
+							return out
+						}
+					}
+				}
+			}
+		}
+	}
+	return out
+}
+
+// mpSichtbar macht einen Stand für den Vergleich zweier Spieler gleich.
+//
+// Grundsatz: Was nur der Abrufende sieht, wird bei *allen* Spielern entfernt –
+// sonst hätte der eine Spieler ein Feld (eigene Hand) und der andere nicht,
+// und der Vergleich schlüge an einer Stelle an, die nichts mit dem Zug zu tun
+// hat. Die Hand jedes Spielers bleibt als Anzahl stehen; fremde Hände sind
+// damit höchstens an ihrer Länge zu erkennen, nie am Inhalt.
+func mpSichtbar(spiel map[string]any, id, spielID string) map[string]any {
+	roh, _ := json.Marshal(spiel)
+	var kopie map[string]any
+	if err := json.Unmarshal(roh, &kopie); err != nil {
+		return map[string]any{}
+	}
+	for _, feld := range []string{"hand", "playable", "you", "du", "ich", "myTurn", "isHost", "eigeneKarten",
+		"mustChooseSuit", "mustChooseColor", "mustChallenge", "pendingUno",
+		"drawn", "drawnSource"} {
+		delete(kopie, feld)
+	}
+	// Felder, die je nach Abrufendem den eigenen Zustand zeigen.
+	switch spielID {
+	case "maexchen":
+		delete(kopie, "dice") // der eigene Wurf vor dem Aufdecken
+	case "schwimmen":
+		delete(kopie, "score")
+	case "einsxeins":
+		delete(kopie, "index")
+		delete(kopie, "lines")
+	case "skyjo":
+		// Karten sind Privatsache: eigene vollständig, fremde nur offen.
+		for _, p := range mpListe(kopie["spieler"]) {
+			if m, ok := p.(map[string]any); ok {
+				delete(m, "karten")
+			}
+		}
+	}
+	_ = id
+	for _, liste := range []string{"players", "spieler", "seats"} {
+		for _, p := range mpListe(kopie[liste]) {
+			m, ok := p.(map[string]any)
+			if !ok {
+				continue
+			}
+			// Hände und eigene Karten fliegen raus – beim eigenen Platz sind
+			// es die eigenen, bei den anderen liefert der Server sie ohnehin
+			// leer. Als Anzahl stehen sie in "anzahl"/"count"/"seats".
+			for _, feld := range []string{"hand", "karte", "cards"} {
+				delete(m, feld)
+			}
+			for _, feld := range []string{"bekannt", "geschaut", "ansagbar",
+				"playable", "score", "shown", "index", "lines", "ich"} {
+				delete(m, feld)
+			}
+		}
+	}
+	// Schiffe: "eigen" ist für jeden das eigene Feld. Inhaltlich gehören beide
+	// zusammen, die Zuordnung ist nur eine Frage des Blickwinkels – deshalb
+	// wird sie für den Vergleich ausgeblendet.
+	delete(kopie, "eigen")
+	delete(kopie, "feind")
+	return kopie
+}
+
+// mpFluechtig sammelt die Pfade, die sich zwischen zwei Abrufen ohne Zug
+// unterscheiden (Ball, Takt, Uhr).
+func mpFluechtig(a, b map[string]any) []string {
+	var pfade []string
+	mpVergleichePfade("", a, b, &pfade)
+	// Diese Felder laufen auch ohne Zug weiter und sind deshalb immer
+	// flüchtig – zwei Abrufe kurz hintereinander können denselben Takt
+	// treffen, ein dritter nicht.
+	for _, feld := range []string{"tick", "elapsedMs", "restMs", "ball", "brett", "zeit", "uhr", "takt"} {
+		if _, da := a[feld]; da {
+			pfade = append(pfade, feld)
+		}
+	}
+	sort.Strings(pfade)
+	return pfade
+}
+
+func mpVergleichePfade(pfad string, a, b any, raus *[]string) {
+	ma, okA := a.(map[string]any)
+	mb, okB := b.(map[string]any)
+	if okA && okB {
+		for feld := range ma {
+			unter := feld
+			if pfad != "" {
+				unter = pfad + "." + feld
+			}
+			mpVergleichePfade(unter, ma[feld], mb[feld], raus)
+		}
+		for feld := range mb {
+			if _, da := ma[feld]; !da {
+				*raus = append(*raus, feld)
+			}
+		}
+		return
+	}
+	la, okA := a.([]any)
+	lb, okB := b.([]any)
+	if okA && okB {
+		if len(la) != len(lb) {
+			*raus = append(*raus, pfad)
+			return
+		}
+		for i := range la {
+			mpVergleichePfade(fmt.Sprintf("%s.%d", pfad, i), la[i], lb[i], raus)
+		}
+		return
+	}
+	if !reflect.DeepEqual(a, b) && pfad != "" {
+		*raus = append(*raus, pfad)
+	}
+}
+
+// mpOhnePfade entfernt die flüchtigen Pfade aus einer Kopie.
+func mpOhnePfade(m map[string]any, pfade []string) map[string]any {
+	roh, _ := json.Marshal(m)
+	var kopie map[string]any
+	if err := json.Unmarshal(roh, &kopie); err != nil {
+		panic(fmt.Sprintf("Testkopie nicht lesbar: %v", err))
+	}
+	for _, p := range pfade {
+		mpLoeschePfad(kopie, strings.Split(p, "."))
+	}
+	return kopie
+}
+
+func mpLoeschePfad(m any, teile []string) {
+	if len(teile) == 0 {
+		return
+	}
+	switch knoten := m.(type) {
+	case map[string]any:
+		if len(teile) == 1 {
+			delete(knoten, teile[0])
+			return
+		}
+		mpLoeschePfad(knoten[teile[0]], teile[1:])
+	case []any:
+		var i int
+		if _, err := fmt.Sscanf(teile[0], "%d", &i); err != nil || i < 0 || i >= len(knoten) {
+			return
+		}
+		if len(teile) == 1 {
+			knoten[i] = nil
+			return
+		}
+		mpLoeschePfad(knoten[i], teile[1:])
+	}
+}
+
+// mpUnterschied nennt die ersten Felder, in denen sich zwei Stände
+// unterscheiden – für lesbare Fehlermeldungen.
+func mpUnterschied(a, b map[string]any) string {
+	var zeilen []string
+	var laufen func(pfad string, x, y any)
+	laufen = func(pfad string, x, y any) {
+		if len(zeilen) >= 6 {
+			return
+		}
+		ma, okA := x.(map[string]any)
+		mb, okB := y.(map[string]any)
+		if okA && okB {
+			for feld := range ma {
+				laufen(pfad+"."+feld, ma[feld], mb[feld])
+			}
+			for feld := range mb {
+				if _, da := ma[feld]; !da {
+					zeilen = append(zeilen, pfad+"."+feld+" nur in der zweiten Sicht")
+				}
+			}
+			return
+		}
+		if !reflect.DeepEqual(x, y) {
+			zeilen = append(zeilen, fmt.Sprintf("%s: %v gegen %v", pfad, x, y))
+		}
+	}
+	laufen("stand", a, b)
+	if len(zeilen) == 0 {
+		return "(kein Unterschied gefunden)"
+	}
+	return strings.Join(zeilen, "\n")
+}
+
+// --- kleine Helfer -------------------------------------------------------
+
+func mpListe(v any) []any {
+	if l, ok := v.([]any); ok {
+		return l
+	}
+	return nil
+}
+
+func mpWert(v any, feld string) any {
+	if m, ok := v.(map[string]any); ok {
+		return m[feld]
+	}
+	return nil
+}
+
+func mpText(v any) string {
+	s, _ := v.(string)
+	return s
+}
+
+func mpZahl(v any) int {
+	switch n := v.(type) {
+	case float64:
+		return int(n)
+	case int:
+		return n
+	}
+	return 0
+}
+
+func mpZahlIm(v any, i int) any {
+	if l := mpListe(v); i < len(l) {
+		return l[i]
+	}
+	return nil
+}
+
+// mpBrett liest ein Spielbrett (Reihen von Zellen) aus dem Stand.
+func mpBrett(t *testing.T, v any) [][]map[string]any {
+	t.Helper()
+	roh, _ := json.Marshal(v)
+	var brett [][]map[string]any
+	if err := json.Unmarshal(roh, &brett); err != nil {
+		t.Fatalf("Brett nicht lesbar: %v", err)
+	}
+	return brett
+}

@@ -13,7 +13,6 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
 	"sort"
@@ -153,13 +152,6 @@ func syncSitzOrdnung(g *SyncGame) {
 		return
 	}
 	sort.SliceStable(g.Spieler, func(a, b int) bool { return g.Spieler[a].Platz < g.Spieler[b].Platz })
-}
-
-func syncName(art string) string {
-	if a, ok := syncArten[art]; ok {
-		return a.Name
-	}
-	return art
 }
 
 func labyrinthHandler(w http.ResponseWriter, r *http.Request) { syncHandler(w, r, "labyrinth") }
@@ -758,15 +750,4 @@ func syncStandUebernehmen(g *SyncGame, stand json.RawMessage, weiter int, ende, 
 		g.Note = g.Spieler[weiter].Name + " gewinnt."
 	}
 	return true
-}
-
-// syncFehlerText macht aus einem Fehler einen kurzen Satz für den Client.
-func syncFehlerText(err error) string {
-	if err == nil {
-		return ""
-	}
-	if errors.Is(err, io.EOF) {
-		return "Keine Antwort"
-	}
-	return err.Error()
 }

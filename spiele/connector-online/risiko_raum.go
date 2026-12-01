@@ -604,18 +604,6 @@ func risikoSitzIDs(g *RisikoSpiel) []string {
 	return ids
 }
 
-func risikoSitzUmbenennen(g *RisikoSpiel, id, name string) {
-	if g == nil || name == "" {
-		return
-	}
-	for i := range g.Spieler {
-		if g.Spieler[i].ID == id {
-			g.Spieler[i].Name = name
-			g.Version++
-		}
-	}
-}
-
 // ---------- Spielstände ----------------------------------------------------
 
 type risikoStand struct {

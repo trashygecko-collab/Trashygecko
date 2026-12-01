@@ -3,7 +3,6 @@ package main
 import (
 	"log"
 	"net"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -149,5 +148,5 @@ func main() {
 	if info, statErr := os.Stat(filepath.Join(home, "spiele")); statErr != nil || !info.IsDir() {
 		log.Printf("WARNUNG: %s enthält keinen spiele-Ordner – die Spielseiten werden nicht gefunden.", home)
 	}
-	log.Fatal(http.ListenAndServe(":"+port, routes()))
+	log.Fatal(neuerHTTPServer(":"+port, routes()).ListenAndServe())
 }

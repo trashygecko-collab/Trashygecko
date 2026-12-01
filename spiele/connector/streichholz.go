@@ -45,13 +45,6 @@ func streichholzNewGame(hostID, hostName, guestID, guestName, id string) *Streic
 	}
 }
 
-func streichholzName(g *StreichholzGame, color string) string {
-	if color == "red" {
-		return g.RedName
-	}
-	return g.BlueName
-}
-
 func streichholzColorOf(g *StreichholzGame, id string) string {
 	if g.RedID == id {
 		return "red"

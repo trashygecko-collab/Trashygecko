@@ -187,19 +187,6 @@ func pokerBest(karten []string) int64 {
 	return best
 }
 
-func pokerName(codes []string) string {
-	namen := map[byte]string{'s': "♠", 'h': "♥", 'd': "♦", 'c': "♣"}
-	teile := make([]string, 0, len(codes))
-	for _, karte := range codes {
-		rang := karte[:1]
-		if rang == "T" {
-			rang = "10"
-		}
-		teile = append(teile, rang+namen[karte[1]])
-	}
-	return strings.Join(teile, " ")
-}
-
 // ---------------------------------------------------------------- Tisch
 
 func pokerNeuerSpieler(id, name string) PokerSpieler {

@@ -914,17 +914,6 @@ func einsxeinsHandler(w http.ResponseWriter, r *http.Request) {
 	antwort(nil)
 }
 
-// allGone meldet, dass niemand mehr am Tisch sitzt.
-func (g *RechenGame) allGone(r *Room) bool {
-	present := 0
-	for _, p := range g.Players {
-		if _, ok := r.Players[p.ID]; ok {
-			present++
-		}
-	}
-	return present == 0
-}
-
 // removeSeat nimmt einen Spieler aus dem Rennen (für /api/leave).
 func rechenRemoveSeat(g *RechenGame, id, name string) (bool, bool, int) {
 	seat := rechenSeat(g, id)

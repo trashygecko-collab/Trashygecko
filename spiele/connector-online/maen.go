@@ -327,6 +327,7 @@ func maenBotWahl(z *maenStand, liste []maenZug, stufe string) int {
 		for _, k := range liste {
 			if k.Ziel <= 39 {
 				feld := maenFeldVon(z, z.AmZug, k.Ziel)
+			suche:
 				for oi := range z.Spieler {
 					if oi == z.AmZug {
 						continue
@@ -334,8 +335,7 @@ func maenBotWahl(z *maenStand, liste []maenZug, stufe string) int {
 					for _, wert := range z.Spieler[oi].Figuren {
 						if wert >= 0 && wert <= 39 && maenFeldVon(z, oi, wert) == feld {
 							schlag = append(schlag, k)
-							oi = len(z.Spieler)
-							break
+							break suche
 						}
 					}
 				}

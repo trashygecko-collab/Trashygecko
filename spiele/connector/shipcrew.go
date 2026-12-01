@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"math/rand"
 	"net/http"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -344,17 +343,6 @@ func scRaus(g *ShipCrewGame, id, name string) (bool, bool, int) {
 	}
 	g.Note = name + " ist raus – es geht mit " + strconv.Itoa(len(g.Players)) + " Spielern weiter."
 	return true, false, len(g.Players)
-}
-
-// scSortiert liefert die Ergebnisse einer Runde (beste Ladung zuerst).
-func scSortiert(g *ShipCrewGame) []ScErgebnis {
-	out := []ScErgebnis{}
-	if g.Letzte == nil {
-		return out
-	}
-	out = append(out, g.Letzte.Ergebnisse...)
-	sort.SliceStable(out, func(i, j int) bool { return out[i].Wert > out[j].Wert })
-	return out
 }
 
 func shipcrewHandler(w http.ResponseWriter, r *http.Request) {

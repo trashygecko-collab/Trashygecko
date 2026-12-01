@@ -70,5 +70,7 @@ func spielRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	io.WriteString(w, objekt)
+	if _, err := io.WriteString(w, objekt); err != nil {
+		return
+	}
 }

@@ -531,24 +531,6 @@ func (r *Room) namenlosName(id string) string {
 	}
 }
 
-// freierName findet den ersten freien Namen der Form "Spieler1", "Spieler2", …
-func (r *Room) freierName(basis string) string {
-	belegt := func(kandidat string) bool {
-		for _, p := range r.Players {
-			if strings.EqualFold(p.Name, kandidat) {
-				return true
-			}
-		}
-		return false
-	}
-	for i := 1; i < 100; i++ {
-		if kandidat := basis + strconv.Itoa(i); !belegt(kandidat) {
-			return kandidat
-		}
-	}
-	return basis
-}
-
 // warnIdle meldet Spieler, die seit über einer Minute nichts getan haben. Der
 // Admin bleibt außen vor: er sitzt am Server und schaut oft nur zu.
 func (r *Room) warnIdle(now time.Time) {

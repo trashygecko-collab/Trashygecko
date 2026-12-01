@@ -144,5 +144,7 @@ func smiliesHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	json.NewEncoder(w).Encode(smileyListe())
+	if err := json.NewEncoder(w).Encode(smileyListe()); err != nil {
+		return
+	}
 }

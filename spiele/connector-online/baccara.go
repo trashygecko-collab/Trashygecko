@@ -118,25 +118,6 @@ func baccaraPunkte(karten []int) int {
 	return summe % 10
 }
 
-func baccaraName(karten []int) string {
-	teile := make([]string, 0, len(karten))
-	for _, karte := range karten {
-		switch karte {
-		case 1:
-			teile = append(teile, "A")
-		case 11:
-			teile = append(teile, "B")
-		case 12:
-			teile = append(teile, "D")
-		case 13:
-			teile = append(teile, "K")
-		default:
-			teile = append(teile, strconv.Itoa(karte))
-		}
-	}
-	return strings.Join(teile, " ")
-}
-
 func baccaraEuro(cent int) string {
 	v := cent
 	zeichen := ""

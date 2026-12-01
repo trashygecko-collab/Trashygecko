@@ -148,6 +148,9 @@ func botID(n int) string {
 // streut ein wenig, damit sich die Züge nicht im Takt anfühlen: lang genug,
 // dass man den Zug sieht, kurz genug, dass niemand wartet.
 func botWartezeit(stufe string) time.Duration {
+	if d := time.Duration(botWartezeitTest.Load()); d > 0 {
+		return d
+	}
 	base := 620 * time.Millisecond
 	switch botStufe(stufe) {
 	case botLeicht:
@@ -220,6 +223,9 @@ func botWacheStarten(frist time.Duration, nochAktuell func() bool, freigeben fun
 var botSaat atomic.Int64
 
 var botZaehler atomic.Int64
+
+// botWartezeitTest kürzt die Denkpause in Tests (0 = normale Zeit).
+var botWartezeitTest atomic.Int64
 
 func botZufall() *rand.Rand {
 	if s := botSaat.Load(); s != 0 {

@@ -87,15 +87,6 @@ func aktionAufraeumen(jetzt time.Time) {
 	}
 }
 
-func aktionHolen(schluessel string) (aktionsAntwort, bool) {
-	jetzt := time.Now()
-	aktionen.Lock()
-	defer aktionen.Unlock()
-	aktionAufraeumen(jetzt)
-	a, da := aktionen.m[schluessel]
-	return a, da
-}
-
 // aktionBeginnen prüft und setzt den In-Flight-Marker in einem Schritt. Der
 // erste Ruf für einen Schlüssel wird Führer; alle gleichzeitigen gleichen Rufe
 // bekommen dessen fertig-Kanal und warten, statt den Zug parallel auszuführen.
@@ -128,12 +119,6 @@ func aktionBeenden(schluessel string, code int, rumpf []byte) {
 		delete(aktionen.laufend, schluessel)
 		close(lauf.fertig)
 	}
-}
-
-func aktionMerken(schluessel string, code int, rumpf []byte) {
-	aktionen.Lock()
-	defer aktionen.Unlock()
-	aktionMerkenLocked(schluessel, code, rumpf)
 }
 
 func aktionMerkenLocked(schluessel string, code int, rumpf []byte) {
@@ -187,7 +172,9 @@ func mitIdempotenz(next http.Handler) http.Handler {
 				w.Header().Set("Content-Type", "application/json; charset=utf-8")
 				w.Header().Set("X-Aktion-Wiederholt", "1")
 				w.WriteHeader(antwort.code)
-				w.Write(antwort.rumpf)
+				if _, err := w.Write(antwort.rumpf); err != nil {
+					return
+				}
 				return
 			}
 			if warte == nil {

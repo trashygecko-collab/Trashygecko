@@ -24,19 +24,6 @@ import (
 	"time"
 )
 
-// sechsundsechzigBotIstBot sagt, ob diese Kennung ein Bot ist.
-func sechsundsechzigBotIstBot(g *SechsundsechzigGame, id string) bool {
-	if g == nil || id == "" {
-		return false
-	}
-	for _, b := range g.Bots {
-		if b == id {
-			return true
-		}
-	}
-	return false
-}
-
 // sechsundsechzigBotSitz liefert den Sitz des ersten Bots (-1, wenn keiner).
 func sechsundsechzigBotSitz(g *SechsundsechzigGame) int {
 	if g == nil || len(g.Bots) == 0 {

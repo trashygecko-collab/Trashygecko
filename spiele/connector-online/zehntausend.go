@@ -132,14 +132,6 @@ func ztFindPlayer(g *ZehnTausendGame, id string) int {
 	return -1
 }
 
-func ztIDs(g *ZehnTausendGame) []string {
-	ids := make([]string, 0, len(g.Players))
-	for _, p := range g.Players {
-		ids = append(ids, p.ID)
-	}
-	return ids
-}
-
 func ztNeuerZug(g *ZehnTausendGame) {
 	g.Wuerfel = make([]int, 6)
 	g.Gesichert = make([]bool, 6)

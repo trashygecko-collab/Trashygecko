@@ -4,11 +4,15 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"log"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -17,10 +21,69 @@ import (
 // Fassungen rufen routes() auf – ein neues Spiel taucht dadurch automatisch in
 // beiden auf.
 
+// codeGeheimnis wird beim Start aus crypto/rand gefüllt. Fällt die
+// Zufallsquelle später aus, entstehen daraus mit einem Zähler weitere
+// unvorhersehbare Codes – nie ein Code ohne Zufallsanteil.
+var (
+	codeGeheimnis [32]byte
+	codeZaehler   atomic.Uint64
+)
+
+func init() {
+	if _, err := rand.Read(codeGeheimnis[:]); err != nil {
+		log.Fatalf("crypto/rand ist nicht verfügbar – sichere Raumcodes sind nicht möglich: %v", err)
+	}
+}
+
 func randomCode() string {
-	b := make([]byte, 2)
-	_, _ = rand.Read(b)
+	return randomCodeMit(rand.Read)
+}
+
+// randomCodeMit liest acht Zufallsbytes (64 Bit). Schlägt die Quelle fehl,
+// wird der beim Start gesicherte Schlüssel mit einem Zähler gehasht; der Code
+// bleibt dadurch unvorhersehbar. Ein leerer oder konstanter Code entsteht nie.
+func randomCodeMit(quelle func([]byte) (int, error)) string {
+	b := make([]byte, 8)
+	if n, err := quelle(b); err != nil || n != len(b) {
+		var zaehler [8]byte
+		binary.LittleEndian.PutUint64(zaehler[:], codeZaehler.Add(1))
+		sum := sha256.Sum256(append(codeGeheimnis[:], zaehler[:]...))
+		copy(b, sum[:8])
+	}
 	return "TG-" + strings.ToUpper(hex.EncodeToString(b))
+}
+
+// serverFristen bündelt die HTTP-Fristen. Der Connector pollt regelmäßig
+// (etwa alle fünf Sekunden), einzelne Rufe sind aber normale, kurze Anfragen.
+// Die Schreibfrist liegt über der 10-Sekunden-Grenze der Oberfläche, damit
+// langsame, aber legitime Aktionen nicht vorzeitig abbrechen.
+type serverFristen struct {
+	ReadHeaderTimeout time.Duration
+	ReadTimeout       time.Duration
+	WriteTimeout      time.Duration
+	IdleTimeout       time.Duration
+}
+
+var standardFristen = serverFristen{
+	ReadHeaderTimeout: 5 * time.Second,
+	ReadTimeout:       30 * time.Second,
+	WriteTimeout:      30 * time.Second,
+	IdleTimeout:       120 * time.Second,
+}
+
+func neuerHTTPServer(addr string, handler http.Handler) *http.Server {
+	return neuerHTTPServerMit(addr, handler, standardFristen)
+}
+
+func neuerHTTPServerMit(addr string, handler http.Handler, fristen serverFristen) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           handler,
+		ReadHeaderTimeout: fristen.ReadHeaderTimeout,
+		ReadTimeout:       fristen.ReadTimeout,
+		WriteTimeout:      fristen.WriteTimeout,
+		IdleTimeout:       fristen.IdleTimeout,
+	}
 }
 
 // zufallsToken erzeugt das Geheimnis, das ein Spieler beim Beitritt bekommt.
@@ -81,6 +144,7 @@ func withIdentity(next http.Handler) http.Handler {
 		// Kennung danach aus dem Kontext (kennung(r)) und nicht mehr aus dem
 		// Rumpf – ein Rumpf kann also keine fremde Aktion mehr auslösen.
 		rumpfID, rumpfRoom := "", ""
+		bodyOK := false
 		if r.Method == http.MethodPost {
 			body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
 			if err == nil {
@@ -92,6 +156,7 @@ func withIdentity(next http.Handler) http.Handler {
 					Geraet string `json:"geraet"`
 				}
 				if json.Unmarshal(body, &probe) == nil {
+					bodyOK = true
 					rumpfID = strings.TrimSpace(probe.ID)
 					rumpfRoom = strings.ToUpper(strings.TrimSpace(probe.Room))
 					if code == "" {
@@ -105,12 +170,6 @@ func withIdentity(next http.Handler) http.Handler {
 					}
 					if geraet == "" {
 						geraet = strings.TrimSpace(probe.Geraet)
-					}
-					// Lebenszeichen und der zentrale Statusruf melden selbst, ob
-					// der Spieler etwas getan hat (Feld active). Würden sie hier
-					// als Aktion zählen, bliebe die „eingeschlafen“-Meldung aus.
-					if r.URL.Path != "/api/presence" && r.URL.Path != "/api/zustand" && id != "" {
-						noteActivity(code, id)
 					}
 				}
 			}
@@ -145,6 +204,14 @@ func withIdentity(next http.Handler) http.Handler {
 					return
 				}
 			}
+		}
+		// Erst nach der Token-Prüfung zählt der Rumpf als Aktivität. Sonst
+		// könnte ein fremdes Token den Platz eines anderen wach halten.
+		// Lebenszeichen und der zentrale Statusruf melden selbst, ob der
+		// Spieler etwas getan hat (Feld active). Würden sie hier als Aktion
+		// zählen, bliebe die „eingeschlafen“-Meldung aus.
+		if bodyOK && r.URL.Path != "/api/presence" && r.URL.Path != "/api/zustand" && id != "" {
+			noteActivity(code, id)
 		}
 		// Geprüfte Identität an die Handler: Sie lesen Kennung und Raum nur
 		// noch von hier, nie aus dem Rumpf.

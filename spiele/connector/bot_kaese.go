@@ -283,23 +283,19 @@ func kaeseBotStellung(g *KaeseGame, farbe string, tiefe int) int {
 		return wert
 	}
 	// Der Gegner schließt, was er schließen kann; jedes Kästchen gibt ihm
-	// einen weiteren Zug.
-	for i := 0; i < tiefe; i++ {
-		gewinn := 0
-		for _, linie := range kaeseBotLinien(g) {
-			probe := cloneKaese(g)
-			vorher := probe.RedScore + probe.BlueScore
-			kaeseBotAnwenden(probe, g.Current, linie)
-			if probe.RedScore+probe.BlueScore > vorher {
-				gewinn++
-			}
+	// einen weiteren Zug. Für die Bewertung zählt nur die Zahl der möglichen
+	// Kästchen, nicht der Zug selbst.
+	gewinn := 0
+	for _, linie := range kaeseBotLinien(g) {
+		probe := cloneKaese(g)
+		vorher := probe.RedScore + probe.BlueScore
+		kaeseBotAnwenden(probe, g.Current, linie)
+		if probe.RedScore+probe.BlueScore > vorher {
+			gewinn++
 		}
-		if gewinn == 0 {
-			break
-		}
-		// Nur die Zahl der möglichen Kästchen zählt hier, nicht der Zug selbst.
+	}
+	if gewinn > 0 {
 		wert -= gewinn * 40
-		break
 	}
 	return wert
 }

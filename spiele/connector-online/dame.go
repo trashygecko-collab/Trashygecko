@@ -330,31 +330,23 @@ func dameHasAnyMove(board [][]map[string]any, color string) bool {
 			if dameColor(board[r][c]) != color {
 				continue
 			}
-			king := dameIsKing(board[r][c])
-			maxStep := 1
-			if king {
-				maxStep = 7
-			}
 			for _, d := range [][2]int{{1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
-				for step := 1; step <= maxStep; step++ {
-					nr, nc := r+d[0]*step, c+d[1]*step
-					if nr < 0 || nr > 7 || nc < 0 || nc > 7 {
-						break
-					}
-					cell := board[nr][nc]
-					if cell == nil {
-						// Ein Schritt auf ein freies Feld ist immer ein Zug.
-						return true
-					}
-					if dameColor(cell) == color {
-						break
-					}
-					// Gegnerische Figur: schlagen, wenn dahinter ein Feld frei ist.
-					lr, lc := nr+d[0], nc+d[1]
-					if lr >= 0 && lr <= 7 && lc >= 0 && lc <= 7 && board[lr][lc] == nil {
-						return true
-					}
-					break
+				nr, nc := r+d[0], c+d[1]
+				if nr < 0 || nr > 7 || nc < 0 || nc > 7 {
+					continue
+				}
+				cell := board[nr][nc]
+				if cell == nil {
+					// Ein Schritt auf ein freies Feld ist immer ein Zug.
+					return true
+				}
+				if dameColor(cell) == color {
+					continue
+				}
+				// Gegnerische Figur: schlagen, wenn dahinter ein Feld frei ist.
+				lr, lc := nr+d[0], nc+d[1]
+				if lr >= 0 && lr <= 7 && lc >= 0 && lc <= 7 && board[lr][lc] == nil {
+					return true
 				}
 			}
 		}

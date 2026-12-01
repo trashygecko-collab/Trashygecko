@@ -333,16 +333,6 @@ func (g *MauMauGame) viewFor(id string) MauMauView {
 	return view
 }
 
-func (g *MauMauGame) allGone(r *Room) bool {
-	present := 0
-	for _, p := range g.Players {
-		if _, ok := r.Players[p.ID]; ok {
-			present++
-		}
-	}
-	return present == 0
-}
-
 func cloneMauMau(g *MauMauGame) *MauMauGame {
 	if g == nil {
 		return nil

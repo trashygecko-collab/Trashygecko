@@ -284,10 +284,6 @@ func labKarte(st *labStand, von, ausser int, mitFiguren bool) map[int]int {
 	return dist
 }
 
-// labZielFeld ist das Feld des gesuchten Gegenstands; -1, wenn er im freien
-// Stein liegt (dann hilft nur ein Einschub).
-func labZielFeld(st *labStand) int { return labZielFuer(st, st.Figuren[st.AmZug]) }
-
 func labZielFuer(st *labStand, f labFigur) int {
 	if f.Erledigt >= len(f.Auf) {
 		return f.Heim

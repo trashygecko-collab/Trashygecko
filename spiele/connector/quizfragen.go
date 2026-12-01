@@ -330,12 +330,12 @@ func quizBankSpeichern(bank QuizBank) error {
 	}
 	name := tmp.Name()
 	if _, err := tmp.Write(daten); err != nil {
-		tmp.Close()
-		os.Remove(name)
+		_ = tmp.Close()
+		_ = os.Remove(name)
 		return err
 	}
 	if err := tmp.Close(); err != nil {
-		os.Remove(name)
+		_ = os.Remove(name)
 		return err
 	}
 	return os.Rename(name, pfad)
@@ -504,11 +504,6 @@ func quizOptionen(f QuizFrage, pool map[string][]string) ([]string, string, erro
 	optionen := append([]string{richtig}, kandidaten[:quizAntwortMind]...)
 	rand.Shuffle(len(optionen), func(i, j int) { optionen[i], optionen[j] = optionen[j], optionen[i] })
 	return optionen, typ, nil
-}
-
-// quizAntworten ist die bequeme Fassung für eine einzelne Frage.
-func quizAntworten(f QuizFrage, bank QuizBank) ([]string, string, error) {
-	return quizOptionen(f, quizAntwortPool(bank))
 }
 
 // quizFrageAnzeigen räumt den Platzhalter für fehlende Namen auf: Die Lücke
