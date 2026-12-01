@@ -39,7 +39,7 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 **Sicherung:** `sicherung/2026-12-01-super-pimmelchen-einzeldatei-vor-nachtest/`. Datei **525.774 B / 4.459 Zeilen**, SHA-256 `1dde66ad…`, `node --check` grün.
 
-**Grenzen:** kein natürlicher kompletter 61-Level-Durchlauf, keine Touch-Gesten und keine Screenshot-Abnahme.
+**Live (01.12.2026):** Render und GitHub Pages liefern die neue Fassung inhaltlich bytegleich; 10/10 Live-Prüfungen (eingefroren, 61 Level, Startbild, Stil `buben`, Start, 99 Pillen, Schritt `tick 1`, Pause, Resume, Stop), 0 JS-Ausnahmen. **Grenzen:** kein natürlicher kompletter 61-Level-Durchlauf, keine Touch-Gesten und keine Screenshot-Abnahme.
 
 ---
 
