@@ -21,9 +21,15 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 **Live auf Render und GitHub Pages (01.12.2026):** beide **143.213 B**, SHA-256 `27853139…`, bytegleich; Connector **458.067 B**, SHA-256 `79e9e98c…`, bytegleich. **9/9 Live-Prüfungen, 0 JS-Ausnahmen:** API eingefroren, Startbildschirm, Style-only, Start 7×7, Einschub + Zug, Pause/Resume, Canvas, Stop. Im Live-Rahmen keine Partie gestartet, um den gemeinsamen Raum nicht zu belegen; der Connector-Ablauf lief lokal vollständig. Code-Commit `88bed3e`, Push `cc735dd..88bed3e`.
 
-**Grenzen:** kein kompletter natürlicher Durchspiel-Sieg (Sieg kontrolliert über `laden` + `beenden`), keine Touch-Gesten und keine Screenshot-Abnahme; Online mit einem Menschen + Server-Bot, nicht mit zwei Menschen.
+**Grenzen:** kein kompletter natürlicher Durchspiel-Sieg (Sieg kontrolliert über `laden` + `beenden`), keine Touch-Gesten und keine Screenshot-Abnahme; Online zunächst mit einem Menschen + Server-Bot. Der Zwei-Menschen-Test steht im folgenden Nachtrag.
 
 **Nächstes noch offenes Spiel:** keines; mit Labyrinth stehen **86 FERTIG / 0 UNGETESTET / 0 ALT**. Mahjong bleibt unangetastet.
+
+**Nachtrag Zwei-Menschen-Private-Raum (01.12.2026):** Zwei getrennte Chromium-Kontexte mit eigenen CDP-Browserkontexten traten über echte Connector-Einladungen vom gemeinsamen `TG-HALLE` in den privaten Raum **`TG-FA65`**. Lobby **2/2**, beide bereit, Start; Server `version 6`, `zuege 0`; ein gültiger Einschub und Figurenzug von Feld 0 nach 1 ergaben `version 7`, `zuege 1`, `current 1`, beide Clients synchron. Frame-Reloads von B und A erhielten `zuege 1`, `tick 1`, Figuren `[1,48]` und Serverversion 7.
+
+**Echter Fehler behoben:** Ein vollständiges Neuladen des Connectors setzte `activeRoom` auf `TG-HALLE` und verlor den privaten Raum, weil der Code ihn bewusst nie speicherte. `startRaum`/`privaterRaumAusSitzung` holt jetzt über `/api/ich` die aktiven Tische der Sitzung und betritt einen laufenden privaten Tisch erneut; ohne aktiven Tisch bleibt der gemeinsame Raum. `refreshPlayers` zieht außerdem den Partnernamen aus der aktuellen Spielerliste nach. Nach dem Vollreload war `activeRoom`/`privatRaum` wieder **`TG-FA65`**; nach erneutem Öffnen des Labyrinths standen `zuege 1`, `tick 1`, Figuren `[1,48]`, Version 7 und beide Spieler wieder da. Der Rahmen wird nach dem Vollreload nicht automatisch geöffnet (`spiel:null` direkt danach). Einziger Netzwerkfehler war der erwartete **409** auf dem ersten `action=rejoin` vor dem Anlegen der Partie; keine Spielausnahme.
+
+**Stand:** Beide Connectoren bytegleich **459.674 B**, SHA-256 `1a8edece…`; Commits `b126250` und `b4d6045`, Push `212737d..b4d6045`; Render lieferte dieselbe Datei. **Grenzen:** kein echter Netzwerkabbruch, keine Touch-Gesten, keine Screenshot-Abnahme; in der 1-Sekunden-Momentaufnahme nach dem Raumwechsel hatte B nur sich selbst in der Spielerliste, die Lobby zeigte danach beide.
 
 ## 01.12.2026 · Voigt Zone auf Schnittstelle 2.0 nachgetestet
 
