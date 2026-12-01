@@ -2504,9 +2504,7 @@ function boot() {
     elLevel.textContent = "1 / " + levels.length;
     updateHUD();
     state = "boot";
-    schnittstelle.bereit = true;
-    bereitAufloesen({ ok: true, version: SCHNITTSTELLE_VERSION });
-    ereignis("bereit", { version: SCHNITTSTELLE_VERSION });
+    markiereBereit();
     console.log("Level geladen:", found.length);
   }).catch((err) => {
     console.error("Level-Suche fehlgeschlagen:", err);
@@ -2514,9 +2512,7 @@ function boot() {
     $("startLoading").style.display = "none";
     $("startReady").style.display = "flex";
     $("startLevelCount").textContent = "1 Level (Platzhalter)";
-    schnittstelle.bereit = true;
-    bereitAufloesen({ ok: true, version: SCHNITTSTELLE_VERSION });
-    ereignis("bereit", { version: SCHNITTSTELLE_VERSION });
+    markiereBereit();
     updateHUD();
   });
 }
@@ -2633,6 +2629,13 @@ function pruefeStart(konfiguration) {
 
 let bereitAufloesen = () => {};
 const bereitVersprechen = new Promise((resolve) => { bereitAufloesen = resolve; });
+
+function markiereBereit() {
+  schnittstelle.bereit = true;
+  Object.freeze(schnittstelle);
+  bereitAufloesen({ ok: true, version: SCHNITTSTELLE_VERSION });
+  ereignis("bereit", { version: SCHNITTSTELLE_VERSION });
+}
 
 const schnittstelle = {
   version: SCHNITTSTELLE_VERSION,

@@ -5,6 +5,24 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 01.12.2026 · Voigt Zone auf Schnittstelle 2.0 nachgetestet
+
+**Neu:** `spiele/zone/voigtzone.html` bleibt bei `window.VoigtZone` (**2.0.0**) mit 17 Leveln, drei Leben, Ziel 75–90 %, zwei bis fünf Gegnern, Startbildschirm, Pause/Resume/Neu/Stop und allen drei Stilen.
+
+**API-Fehler behoben:** Das 2.0-Objekt war nicht eingefroren. Es wird jetzt in `markiereBereit()` erst nach dem Setzen von `bereit` eingefroren; ein frühes Einfrieren brach den Bootvorgang mit „Cannot assign to read only property 'bereit'“ ab. `whenReady`, Boot und Direktstart laufen danach.
+
+**Lokal (Chromium, 0 JS-Ausnahmen):** `whenReady`, eingefrorenes API, 17 Level, fünf Fehlercodes (`konfiguration-muss-objekt-sein`, `unbekanntes-feld`, `level-muss-1-bis-17-sein`, `aktion-nicht-erlaubt`, `unbekannte-aktion`), Style-only ohne Start, Start/Pause/Resume/Stop, natürlicher Bereichsschluss (0,3 %), Level 1 → 2 (Ziel 76 %), Level 17 gewonnen (genau ein `voigtzone:ende` `{grund:"gewonnen",level:17}`), Game-over bei `leben 0` (genau ein `:ende` `{grund:"verloren"}`), drei klar verschiedene Stilbilder (Canvas-Prüfsummen 831643262 / 2375333569 / 903404432). **Level/Ende kontrolliert** über den vorhandenen Debug-Helfer `NQ.fillTo` (`?debug=1`), danach kein Testhaken im Spiel.
+
+**Mobil:** 390×844, 360×640 und 1280×800 ohne Quer- oder Innenrollen; Canvas **390×219 / 360×203 / 1280×720**.
+
+**Connector (echter lokaler Rahmen):** `VoigtZone` erkannt, Stil `buben` kommt an, Wechsel auf `maedchen` ohne Neustart, lokale Stilwahl unsichtbar, Start/Pause/Resume/Stop im Rahmen; 0 Spielausnahmen (ein 409 `/api/presence` des Connector-Testfensters).
+
+**Sicherung:** `sicherung/2026-12-01-voigtzone-vor-nachtest/voigtzone.html`. Datei **925.855 B / 2.802 Zeilen**, `node --check` grün.
+
+**Grenzen:** kein kompletter 17-Level-Durchlauf, keine Touch-Gesten und keine Screenshot-Abnahme.
+
+---
+
 ## 01.12.2026 · Super Pimmelchen auf Schnittstelle 2.0 nachgetestet
 
 **Neu:** `spiele/pimmel/spimmel.html` bleibt bei `window.SuperPimmelchen` (**2.0.0**, eingefroren); `zustand()` nennt zusätzlich `pillen: pellets.size`. Startbildschirm, drei Stufen, 61 Level, drei Stile, Pause/Resume/Neu/Stop und das Touch-Pad bleiben erhalten.
