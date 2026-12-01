@@ -599,6 +599,10 @@ func skyjoSicht(g *SkyjoGame, id string) map[string]any {
 	if g == nil {
 		return nil
 	}
+	// Die Antwort wird nach dem Freigeben von mu kodiert. Gezogen und
+	// LetzteRunde sind Zeiger; deshalb stammt die gesamte Sicht aus einer
+	// tiefen Kopie und teilt keine Daten mehr mit dem laufenden Spiel.
+	g = g.clone()
 	me := g.indexVon(id)
 	spieler := make([]map[string]any, len(g.Spieler))
 	for i, s := range g.Spieler {
@@ -887,7 +891,7 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 			frisch := skyjoNeu(g.ID, g.HostID, g.name(0), g.Sitze)
 			frisch.Spieler = make([]SkyjoSpieler, len(g.Spieler))
 			for i, s := range g.Spieler {
-				frisch.Spieler[i] = SkyjoSpieler{ID: s.ID, Name: s.Name, Bot: s.Bot, Stufe: s.Stufe}
+				frisch.Spieler[i] = SkyjoSpieler{ID: s.ID, Name: s.Name, Bot: s.Bot, Stufe: s.Stufe, Geraet: s.Geraet}
 			}
 			frisch.Status = "active"
 			skyjoAusteilen(frisch)

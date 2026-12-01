@@ -189,7 +189,7 @@
         letzterStand = JSON.stringify(stand);
         gezeigt = spiel.version;
         gestartet = true;
-        ruf("stand", { stand: stand, weiter: anbindung.dran(stand) }).then(function (d) {
+        ruf("stand", { stand: stand, weiter: anbindung.dran(stand), version: spiel.version }).then(function (d) {
           if (d && d.game) spiel = d.game;
         }).catch(function (e) { melde(e.message); }).then(function () { laeuft = false; });
       } else if (!gestartet) {
@@ -232,7 +232,8 @@
     ruf("zug", {
       stand: stand,
       weiter: anbindung.dran(stand),
-      ende: anbindung.vorbei(stand)
+      ende: anbindung.vorbei(stand),
+      version: spiel.version
     }).then(function (d) {
       if (d && d.game) {
         spiel = d.game;
@@ -240,7 +241,10 @@
         zeichneLeiste();
       }
     }).catch(function (e) {
-      letzterStand = "";   // beim nächsten Takt noch einmal versuchen
+      // Bei einem veralteten Stand nicht denselben Zug wiederholen: erst den
+      // Serverstand holen und den lokalen Stand darauf neu aufbauen.
+      gezeigt = -1;
+      letzterStand = "";
       melde(e.message);
     });
   }

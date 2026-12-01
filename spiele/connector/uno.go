@@ -877,9 +877,15 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 			fail("Du gehörst nicht zu dieser Partie.", http.StatusForbidden)
 			return
 		}
-		fresh := &UnoGame{ID: game.ID, HostID: game.HostID, Status: "invited", Phase: "lobby", Direction: 1, PendingUno: -1}
+		fresh := &UnoGame{
+			ID: game.ID, HostID: game.HostID, Status: "invited", Phase: "lobby",
+			Direction: 1, PendingUno: -1, BotID: game.BotID, BotStufe: game.BotStufe,
+		}
 		for _, p := range game.Players {
-			fresh.Players = append(fresh.Players, &UnoPlayer{ID: p.ID, Name: p.Name, Ready: p.ID == game.HostID})
+			// Der Bot gehört wie der Gastgeber zum neuen Tisch und ist sofort
+			// bereit; sonst könnte der Gastgeber nach dem Reset nicht starten.
+			bereit := p.ID == game.HostID || (game.BotID != "" && p.ID == game.BotID)
+			fresh.Players = append(fresh.Players, &UnoPlayer{ID: p.ID, Name: p.Name, Ready: bereit})
 		}
 		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
 		room.Uno = fresh

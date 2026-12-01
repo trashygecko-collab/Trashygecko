@@ -1162,6 +1162,9 @@ func risikoKopie(g *RisikoSpiel) *RisikoSpiel {
 	}
 	c.Hauptstaedte = append([]string(nil), g.Hauptstaedte...)
 	c.Missionen = append([]RisikoMission(nil), g.Missionen...)
+	for i := range c.Missionen {
+		c.Missionen[i].Kont = append([]string(nil), g.Missionen[i].Kont...)
+	}
 	c.Teams = append([]int(nil), g.Teams...)
 	c.Stapel = append([]RisikoKarte(nil), g.Stapel...)
 	c.Ablage = append([]RisikoKarte(nil), g.Ablage...)
@@ -1172,7 +1175,15 @@ func risikoKopie(g *RisikoSpiel) *RisikoSpiel {
 	}
 	if g.LetzterKampf != nil {
 		kampf := *g.LetzterKampf
+		kampf.AW = append([]int(nil), g.LetzterKampf.AW...)
+		kampf.DW = append([]int(nil), g.LetzterKampf.DW...)
 		c.LetzterKampf = &kampf
+	}
+	if g.offen != nil {
+		c.offen = make(map[string]bool, len(g.offen))
+		for k, v := range g.offen {
+			c.offen[k] = v
+		}
 	}
 	c.BotPlan = nil
 	c.BotRechnet = nil

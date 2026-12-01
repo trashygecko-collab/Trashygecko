@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 )
 
 func unoTestAntwort(t *testing.T, code, id string) map[string]any {
@@ -67,6 +68,69 @@ func TestUnoTischNimmtBotAufUndStartet(t *testing.T) {
 	stand = unoTestAntwort(t, code, ids[0])["game"].(map[string]any)
 	if status, _ := stand["status"].(string); status != "active" {
 		t.Fatalf("nach start: Status %q", status)
+	}
+}
+
+// TestUnoResetBehaeltBotUndStartet prüft den Reset nach einer Vs-Bot-Partie:
+// Botkennung und Stufe müssen im neuen Zustand bleiben, der Bot muss bereit
+// sein, und der Gastgeber muss die neue Runde starten und weiterspielen können.
+func TestUnoResetBehaeltBotUndStartet(t *testing.T) {
+	code, ids := mpRaum(t, "uno-reset", 1)
+	if nr, text := mpRuf(t, http.MethodPost, "/api/uno?room="+code+"&action=bot",
+		map[string]any{"id": ids[0], "stufe": "mittel"}); nr != 200 {
+		t.Fatalf("bot: %d %.200s", nr, text)
+	}
+
+	mu.Lock()
+	rooms[code].Uno.Status = "finished"
+	rooms[code].Uno.Winner = rooms[code].Uno.Players[0].Name
+	mu.Unlock()
+	if nr, text := mpRuf(t, http.MethodPost, "/api/uno?room="+code+"&action=reset",
+		map[string]any{"id": ids[0]}); nr != 200 {
+		t.Fatalf("reset: %d %.200s", nr, text)
+	}
+
+	mu.Lock()
+	g := rooms[code].Uno
+	if g == nil {
+		mu.Unlock()
+		t.Fatal("reset hat den Tisch entfernt")
+	}
+	if g.BotID != botID(1) || g.BotStufe != botMittel {
+		mu.Unlock()
+		t.Fatalf("Botdaten nach Reset: id=%q stufe=%q", g.BotID, g.BotStufe)
+	}
+	botSitz := unoSeat(g, g.BotID)
+	if botSitz < 0 || !g.Players[botSitz].Ready {
+		mu.Unlock()
+		t.Fatal("Bot ist nach dem Reset nicht bereit")
+	}
+	mu.Unlock()
+
+	if nr, text := mpRuf(t, http.MethodPost, "/api/uno?room="+code+"&action=start",
+		map[string]any{"id": ids[0]}); nr != 200 {
+		t.Fatalf("start nach Reset: %d %.200s", nr, text)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	g = rooms[code].Uno
+	botZog := false
+	for i := 0; i < 40 && g.Status == "active"; i++ {
+		if g.Current == botSitz {
+			g.BotFrist = time.Now().Add(-time.Second)
+			if unoBotTreiben(g, time.Now()) {
+				botZog = true
+				break
+			}
+			continue
+		}
+		if !unoTestMensch(g) {
+			break
+		}
+	}
+	if !botZog {
+		t.Fatalf("Bot hat nach Reset nicht gezogen (Status %q, Zug %d)", g.Status, g.Current)
 	}
 }
 

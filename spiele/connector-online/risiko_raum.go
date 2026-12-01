@@ -512,20 +512,21 @@ func risikoNamenAuffrischen(room *Room) {
 }
 
 // risikoSichtFuer baut den Stand für einen bestimmten Spieler: Die eigenen
-// Karten sind sichtbar, fremde Hände und der Nachziehstapel nicht.
+// Karten sind sichtbar, fremde Hände und der Nachziehstapel nicht. Die Antwort
+// entsteht aus einer tiefen Kopie; sie wird erst nach dem Freigeben von mu
+// kodiert und darf deshalb keine Maps oder Slices mit dem Spielstand teilen.
 func risikoSichtFuer(g *RisikoSpiel, id string) *RisikoSpiel {
 	if g == nil {
 		return nil
 	}
-	sicht := *g
-	sicht.Spieler = append([]RisikoSpieler(nil), g.Spieler...)
+	sicht := risikoKopie(g)
 	for i := range sicht.Spieler {
 		if sicht.Spieler[i].ID != id {
 			sicht.Spieler[i].Hand = nil
 		}
 	}
 	sicht.Stapel = nil
-	return &sicht
+	return sicht
 }
 
 func risikoPauseWert(pause string) string {

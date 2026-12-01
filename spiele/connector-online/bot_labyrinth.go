@@ -567,7 +567,9 @@ func labyrinthBotTreiben(room *Room, g *SyncGame, jetzt time.Time) {
 	if err != nil {
 		return
 	}
-	syncStandUebernehmen(g, roh, st.AmZug, st.Vorbei, true)
+	if !syncStandUebernehmen(g, roh, st.AmZug, st.Vorbei, true, g.Version) {
+		return
+	}
 	if st.Vorbei {
 		g.Note = g.Spieler[st.AmZug].Name + " gewinnt."
 	}

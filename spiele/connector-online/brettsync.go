@@ -222,6 +222,10 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 		Platz    int             `json:"platz"`
 		Figur    int             `json:"figur"`
 		Stand    json.RawMessage `json:"stand"`
+		// Version ist die Version, auf der der eingereichte Stand beruht.
+		// Der Client sendet sie; fehlt sie, lässt sich kein veralteter Stand
+		// erkennen und der Ruf wird abgelehnt.
+		Version *int `json:"version"`
 	}
 	roh, err := io.ReadAll(io.LimitReader(r.Body, syncStandMax+4096))
 	if err != nil {
@@ -680,7 +684,14 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 		}
 		// Mensch und Bot setzen ihren Stand über dieselbe Stelle: Reihenfolge,
 		// Version, Zugnummer und „beendet“ prüft der Server für beide gleich.
-		syncStandUebernehmen(g, input.Stand, weiter, input.Ende, action == "zug")
+		if input.Version == nil {
+			fehler(http.StatusConflict, "Die Spielstand-Version fehlt – bitte den aktuellen Stand laden.")
+			return
+		}
+		if !syncStandUebernehmen(g, input.Stand, weiter, input.Ende, action == "zug", *input.Version) {
+			fehler(http.StatusConflict, "Der Spielstand ist veraltet – bitte den aktuellen Stand laden.")
+			return
+		}
 		if action == "stand" && !input.Ende {
 			g.Note = "Aufstellung steht."
 		}
@@ -724,9 +735,12 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 // Spieler am Zug, neue Version. neuerZug zählt die Zugnummer hoch (ein Zug),
 // sonst handelt es sich um die Aufstellung. ende beendet die Partie und
 // erklärt den Spieler am Zug zum Sieger.
-func syncStandUebernehmen(g *SyncGame, stand json.RawMessage, weiter int, ende, neuerZug bool) {
+func syncStandUebernehmen(g *SyncGame, stand json.RawMessage, weiter int, ende, neuerZug bool, erwartet int) bool {
 	if g == nil || len(g.Spieler) == 0 {
-		return
+		return false
+	}
+	if erwartet != g.Version {
+		return false
 	}
 	if weiter < 0 || weiter >= len(g.Spieler) {
 		weiter = (g.Current + 1) % len(g.Spieler)
@@ -743,6 +757,7 @@ func syncStandUebernehmen(g *SyncGame, stand json.RawMessage, weiter int, ende, 
 		g.Sieger = weiter
 		g.Note = g.Spieler[weiter].Name + " gewinnt."
 	}
+	return true
 }
 
 // syncFehlerText macht aus einem Fehler einen kurzen Satz für den Client.
