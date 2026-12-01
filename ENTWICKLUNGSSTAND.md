@@ -7239,6 +7239,12 @@ Fehlerantworten und Kopien. Feld: 919×517 bei 1280×800, 352×198 bei
 über 1,8 s bei ruhigem Fenster ohne Änderung. Während des Spiels keine
 Konsolenfehler und keine fehlgeschlagenen lokalen Anfragen.
 
-**Nicht geprüft:** echtes Touch-Gerät, sehr langsames Netz, Render-Deploy
-nach dem Push (wird dort kontrolliert). Die lokale Sicherung
+**Nicht geprüft:** echtes Touch-Gerät, sehr langsames Netz.
+
+**Veröffentlicht (Commit `4f3de6f`):** Push auf `origin/main`; die lokale
+Homepage und `GitHub/Homepage` stehen auf demselben Commit. Render hat den
+Docker-Neubau ausgelöst und liefert die Spielseite unter
+`https://trashygecko.onrender.com/spiele/gecko-wars/` (HTTP 200), die
+Katalogseite mit GECKO WARS und den Assets `api.js`, `graphics.css` und
+`gecko-wars.jpg` (alle HTTP 200). Die lokale Sicherung
 `sicherung/2026-12-01-gecko-wars-vor-integration/` bleibt lokal.
