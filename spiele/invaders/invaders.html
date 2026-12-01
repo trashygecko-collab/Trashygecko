@@ -40,6 +40,27 @@ main{max-width:760px;margin:auto}
 .fenster{border:1px solid var(--linie-3);border-radius:16px;overflow:hidden;
  background:linear-gradient(180deg,var(--fenster-1),var(--fenster-2));
  box-shadow:0 18px 44px var(--schatten),0 0 60px var(--schein),inset 0 1px 0 var(--linie-2)}
+.titelleiste .kopf-rechts{display:flex;align-items:center;gap:6px}
+.titelleiste button{font-family:inherit;font-size:12px;padding:6px 10px;border-radius:999px;
+ border:1px solid var(--linie-6);background:var(--knopf);color:var(--knopf-text);cursor:pointer}
+.titelleiste button:hover{background:var(--knopf-hell);color:var(--titel)}
+.vollbild{display:inline-flex;align-items:center;gap:5px;min-height:28px}
+.vollbild .vb-symbol{font-size:14px;line-height:1}
+#startbildschirm{position:relative;inset:auto;overflow:visible;border-radius:12px;
+ padding:clamp(8px,1.8vh,16px) clamp(10px,2.2vw,20px);gap:clamp(4px,1.2vh,10px)}
+#startbildschirm .arcade-start__titel{font-size:clamp(32px,7vh,58px)}
+#startbildschirm .arcade-start__text{font-size:clamp(12px,1.6vh,14px);line-height:1.4}
+#startVorschau{max-height:18vh;width:min(100%,440px);margin:0 auto}
+.start-stil{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.start-stil h2{margin:0 4px 0 0}
+.start-stil button{font:inherit;font-size:12px;padding:6px 12px;border-radius:999px;cursor:pointer;
+ border:1px solid var(--linie-6);background:var(--knopf);color:var(--knopf-text)}
+.start-stil button[aria-pressed="true"]{border-color:var(--gruen);color:var(--gruen);
+ background:var(--gruen-1);box-shadow:0 0 12px var(--gruen-1)}
+body.zeigt-start #spielbereich{display:none}
+body.zeigt-start #meldung{display:none}
+@media (max-height:700px){#startVorschau{display:none}#startbildschirm .arcade-start__kopf{padding-top:0}}
+@media (max-width:430px){#startbildschirm{padding-left:8px;padding-right:8px}}
 .titelleiste{display:flex;align-items:center;justify-content:space-between;gap:8px;
  padding:10px 12px;background:linear-gradient(90deg,var(--kopf-1),var(--kopf-2));border-bottom:1px solid var(--linie-2)}
 .titelleiste .titel{font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:var(--titel);
@@ -178,9 +199,63 @@ html[data-stil="buben"] .statuszeile b{text-shadow:0 0 10px #ff4a1e66}
 </style>
 <script src="../stil.js"></script>
 <link rel="stylesheet" href="../schrift.css">
+<link rel="stylesheet" href="../spiel-start.css">
+<script src="../spiel-start.js"></script>
 </head>
 <body>
-<main class="fenster">
+<main class="fenster" id="app">
+
+ <div class="titelleiste">
+  <span class="titel">Space Invaders</span>
+  <div class="kopf-rechts">
+   <button type="button" class="vollbild" id="btnVollbild" aria-label="Vollbild">
+    <span class="vb-symbol" aria-hidden="true">⛶</span><span class="vb-text">Vollbild</span>
+   </button>
+  </div>
+ </div>
+
+ <section class="startbildschirm arcade-start" id="startbildschirm" aria-label="Startbildschirm">
+  <div class="arcade-start__kopf">
+   <p class="arcade-start__marke">Arcade · 1 Spieler · 20 Level</p>
+   <h1 class="arcade-start__titel">Space Invaders</h1>
+   <p class="arcade-start__unterzeile">Die Flotte kommt näher</p>
+  </div>
+  <div class="arcade-start__inhalt">
+   <figure class="start-bild">
+    <canvas id="startVorschau" width="440" height="120" class="start-szene" role="img" aria-label="Vorschau der Raumflotte und des eigenen Schiffes"></canvas>
+   </figure>
+   <div>
+    <h2 class="arcade-start__abschnitt">So wird gespielt</h2>
+    <ul class="arcade-start__steuerung">
+     <li><span class="taste">←</span><span class="taste">→</span> oder <span class="taste">A</span><span class="taste">D</span> steuern</li>
+     <li><span class="taste">Leer</span> schießt · <span class="taste">X</span> ist die Nova</li>
+     <li><span class="taste">P</span> Pause · am Handy über das Feld ziehen</li>
+    </ul>
+   </div>
+   <div>
+    <h2 class="arcade-start__abschnitt">Auf einen Blick</h2>
+    <ul class="arcade-start__infos">
+     <li><span class="wert" id="startLevel">Level 1</span><span class="was">Startlevel</span></li>
+     <li><span class="wert">20</span><span class="was">Level</span></li>
+     <li><span class="wert">3</span><span class="was">Leben</span></li>
+     <li><span class="wert" id="startRekord">0</span><span class="was">Rekord</span></li>
+    </ul>
+   </div>
+  </div>
+  <p class="arcade-start__text">Zwanzig Level und vier Bosse: Weiche den Salven aus, sammle Kapseln und halte die Flotte oben auf. Alle fünf Level wartet ein Boss.</p>
+  <div class="start-stil" id="startStilBlock">
+   <h2 class="arcade-start__abschnitt">Ansicht</h2>
+   <button type="button" data-start-stil="klassisch" aria-pressed="true">Normal</button>
+   <button type="button" data-start-stil="maedchen" aria-pressed="false">Mädchen</button>
+   <button type="button" data-start-stil="buben" aria-pressed="false">Buben</button>
+  </div>
+  <div class="arcade-start__knoepfe">
+   <button type="button" class="arcade-knopf arcade-knopf--haupt" id="btnStart">Spiel starten</button>
+  </div>
+  <p class="arcade-start__fussnote" id="startFussnote">Pfeiltasten oder A/D steuern, Leertaste schießt, X feuert die Nova.</p>
+ </section>
+
+ <div id="spielbereich" hidden>
 
  <div class="menueleiste">
   <button id="btnNeu">Neues Spiel</button>
@@ -234,12 +309,15 @@ html[data-stil="buben"] .statuszeile b{text-shadow:0 0 10px #ff4a1e66}
   </ol>
   <p class="klein mitte"><a href="../spiele.html">Zurück zur Spieleübersicht</a></p>
  </details>
+ </div>
 </main>
 
 <script>
 (() => {
 const canvas=document.getElementById("feld");
 const ctx=canvas.getContext("2d");
+const startVorschau=document.getElementById("startVorschau");
+const startCtx=startVorschau?startVorschau.getContext("2d"):null;
 const $=id=>document.getElementById(id);
 
 const W=440, H=520;
@@ -348,6 +426,8 @@ let laser=null, novaBlitz=0;
 let sterne=[], nebel=[], objekte=[], teilchen=[], ringe=[], wackeln=0;
 let levelStart=0, letzteZeit=0, siege=0, angreiferZeit=2, sturzZeit=3.2;
 let letzterTrefferText="";
+let tick=0, endeGemeldet=false, letzteRichtung={x:0,y:0}, stilWahl=true;
+let effektTimer=[];
 
 const rnd=Math.random;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -529,8 +609,64 @@ function bossBauen(typ){
  Sound.boss();
 }
 
-function neuesSpiel(){
+function startStilMarkieren(){
+ const block=$("startStilBlock");
+ if(block)block.hidden=!stilWahl;
+ const intern=stilName();
+ document.querySelectorAll("[data-start-stil]").forEach(b=>{
+  const soll=b.dataset.startStil==="buben"?"jungs":b.dataset.startStil;
+  b.setAttribute("aria-pressed",soll===intern?"true":"false");
+ });
+}
+
+function startVorschauZeichnen(){
+ if(!startCtx)return;
+ const g=startCtx, S=stil(), t=jetzt();
+ g.clearRect(0,0,440,120);
+ const gr=g.createLinearGradient(0,0,0,120);
+ gr.addColorStop(0,F.himmel1); gr.addColorStop(0.62,F.himmel2); gr.addColorStop(1,F.himmel3);
+ g.fillStyle=gr; g.fillRect(0,0,440,120);
+ for(let i=0;i<34;i++){
+  const x=(i*97+31)%440, y=(i*53+17)%108;
+  g.globalAlpha=0.35+((i*7)%60)/100;
+  g.fillStyle=i%5===0?F.sternHell:F.stern;
+  g.fillRect(x,y,i%7===0?2:1.4,i%7===0?2:1.4);
+ }
+ g.globalAlpha=1;
+ g.fillStyle=F.trenner; g.fillRect(0,20,440,1);
+ S.gegner(g,"drohne",62,26,0,0,1,1);
+ S.gegner(g,"jaeger",174,30,1,0.7,2,2);
+ S.gegner(g,"schwarm",286,28,0,1.3,1,1);
+ S.gegner(g,"tank",360,24,1,0.2,5,5);
+ S.schiff(g,203,88,false,false,t);
+ g.fillStyle=F.welle; g.font="bold 10px "+schrift(); g.textAlign="center";
+ g.fillText("SPACE INVADERS · "+stil().titel,220,113);
+ g.textAlign="left";
+}
+
+function startAnzeigen(){
+ document.body.classList.add("zeigt-start");
+ $("startbildschirm").hidden=false;
+ $("spielbereich").hidden=true;
+ $("meldung").hidden=true;
+ $("startLevel").textContent="Level "+level;
+ $("startRekord").textContent=String(Math.max(rekordLaden(),punkte));
+ startStilMarkieren();
+ startVorschauZeichnen();
+}
+
+function spielAnzeigen(){
+ document.body.classList.remove("zeigt-start");
+ $("startbildschirm").hidden=true;
+ $("spielbereich").hidden=false;
+ $("meldung").hidden=true;
+ passeAn();
+}
+
+function neuesSpiel(sofort){
+ effektTimer.forEach(id=>clearTimeout(id)); effektTimer=[];
  punkte=0; level=1; leben=3; schild=0; nova=1; waffe="blaster"; waffeRest=0; feuerCd=0;
+ tick=0; endeGemeldet=false; letzteRichtung={x:0,y:0};
  kanone={x:START_KANONE,y:SPIELER_Y}; schutz=0; levelPause=0; teilchen=[]; ringe=[]; wackeln=0;
  bunker=bunkerBauen(); weltBauen(); levelBauen();
  levelStart=jetzt();
@@ -538,9 +674,9 @@ function neuesSpiel(){
  zustand="start";
  $("btnPause").textContent="Pause";
  $("hinweis").textContent="Pfeiltasten oder A/D steuern, Leertaste schießt, X ist die Nova.";
- zeigeMeldung(stil().titel,"Zwanzig Level, vier Bosse. Weiche den Salven aus und sammle die Kapseln ein.","Starten");
- $("meldungKnopf").onclick=starten;
+ startAnzeigen();
  zeichne();
+ if(sofort)starten();
 }
 
 function rekordLaden(){ try{ return Number(localStorage.getItem("invaders-rekord")||0); }catch(e){ return 0; } }
@@ -559,12 +695,26 @@ function zahlenZeigen(){
  $("extras").textContent=ex.length?ex.join(" · "):"–";
 }
 
+function kanoneBewegen(dx){
+ if(zustand!=="laeuft"||levelPause>0)return false;
+ const alt=kanone.x;
+ kanone.x=clamp(kanone.x+dx,4,W-4-SPIELER_B);
+ if(kanone.x!==alt&&dx)letzteRichtung={x:Math.sign(dx),y:0};
+ return kanone.x!==alt;
+}
+
 function starten(){
+ if(zustand!=="start"&&zustand!=="ende")return;
  zustand="laeuft";
  levelStart=jetzt();
- $("meldung").hidden=true;
+ spielAnzeigen();
  letzteZeit=performance.now();
+ $("btnPause").textContent="Pause";
+ $("hinweis").textContent="Pfeiltasten oder A/D steuern, Leertaste schießt, X ist die Nova.";
+ const fokus=document.activeElement;
+ if(fokus&&fokus.tagName==="BUTTON"&&fokus.blur)fokus.blur();
  Sound.bereit();
+ startVorschauZeichnen();
 }
 
 /* ---------------------------------------------------------------- Effekte */
@@ -670,7 +820,8 @@ function bossTod(){
  rekordPruefen();
  for(let k=0;k<7;k++){
   const w=rnd()*Math.PI*2, d=rnd()*70;
-  setTimeout(()=>{ if(document.body)explosion(b.x+Math.cos(w)*d,b.y+Math.sin(w)*d*0.6,stil().novaFarbe,true); },k*90);
+  const id=setTimeout(()=>{ if(document.body)explosion(b.x+Math.cos(w)*d,b.y+Math.sin(w)*d*0.6,stil().novaFarbe,true); },k*90);
+  effektTimer.push(id);
  }
  ring(b.x,b.y,"#ffffff",10,150,0.9);
  wackeln=1;
@@ -693,11 +844,20 @@ function spielerTreffer(){
  if(leben<=0)ende("GAME OVER","Level "+level+" · "+punkte+" Punkte");
 }
 
+function ereignis(was,detail){
+ try{ window.dispatchEvent(new CustomEvent("spaceinvaders:"+was,{detail:detail})); }catch(e){}
+}
+
 function ende(titel,text){
+ if(zustand==="ende"&&endeGemeldet)return;
  zustand="ende";
  rekordPruefen();
+ if(!endeGemeldet){
+  endeGemeldet=true;
+  ereignis("ende",{grund:"verloren",punkte:punkte,level:level,levelAnzahl:LEV_ANZ,tick:tick});
+ }
  zeigeMeldung(titel,text,"Nochmal");
- $("meldungKnopf").onclick=neuesSpiel;
+ $("meldungKnopf").onclick=()=>neuesSpiel(true);
 }
 
 function levelGeschafft(){
@@ -713,8 +873,12 @@ function levelGeschafft(){
 function sieg(){
  zustand="ende";
  rekordPruefen();
+ if(!endeGemeldet){
+  endeGemeldet=true;
+  ereignis("ende",{grund:"gewonnen",punkte:punkte,level:level,levelAnzahl:LEV_ANZ,tick:tick});
+ }
  zeigeMeldung("GALAXIE GERETTET","Alle zwanzig Level geschafft. Punkte: "+punkte+" · Rekord: "+Math.max(rekordLaden(),punkte),"Nochmal");
- $("meldungKnopf").onclick=neuesSpiel;
+ $("meldungKnopf").onclick=()=>neuesSpiel(true);
 }
 
 /* ---------------------------------------------------------------- Kapseln */
@@ -822,6 +986,7 @@ function update(dt){
   if(levelPause<=0){ bunker=level%5===1?bunkerBauen():bunker; levelBauen(); levelStart=jetzt(); }
   return;
  }
+ tick++;
 
  if(schutz>0)schutz=Math.max(0,schutz-dt);
  if(schild>0)schild=Math.max(0,schild-dt);
@@ -838,7 +1003,7 @@ function update(dt){
   const d=ziel-kanone.x;
   if(Math.abs(d)>1.5)richtungX=Math.sign(d);
  }
- kanone.x=clamp(kanone.x+richtungX*240*dt,4,W-4-SPIELER_B);
+ if(richtungX)kanoneBewegen(richtungX*240*dt);
 
  /* Schüsse */
  schuesse.forEach(s=>{ s.x+=s.vx*dt; s.y+=s.vy*dt; });
@@ -1118,9 +1283,14 @@ function schleife(zeitJetzt){
 
 const tasten={links:false,rechts:false};
 let ziehZiel=null;
+function istBedienziel(el){
+ try{ return !!(el&&el.matches&&el.matches("button,select,input,textarea,a[href],[contenteditable]")); }
+ catch(e){ return false; }
+}
 
 window.addEventListener("keydown",e=>{
  const k=e.key;
+ if((k===" "||k==="Enter")&&istBedienziel(e.target))return;
  if(k==="ArrowLeft"||k==="a"||k==="A"){ tasten.links=true; e.preventDefault(); }
  else if(k==="ArrowRight"||k==="d"||k==="D"){ tasten.rechts=true; e.preventDefault(); }
  else if(k===" "||k==="ArrowUp"||k==="w"||k==="W"){
@@ -1128,7 +1298,8 @@ window.addEventListener("keydown",e=>{
   if(zustand==="start")starten();
   else if(zustand==="ende")neuesSpiel();
   else schiessen();
- }else if(k==="x"||k==="X"){ e.preventDefault(); novaFeuer(); }
+ } else if(k==="Enter"&&zustand==="start"){ e.preventDefault(); starten(); }
+ else if(k==="x"||k==="X"){ e.preventDefault(); novaFeuer(); }
  else if(k==="p"||k==="P")pauseUmschalten();
 });
 window.addEventListener("keyup",e=>{
@@ -1173,18 +1344,42 @@ $("btnSpezial").addEventListener("click",()=>{
  novaFeuer();
 });
 
+function pausieren(){
+ if(zustand!=="laeuft")return;
+ zustand="pause";
+ $("btnPause").textContent="Weiter";
+ $("hinweis").textContent="Pause – tippe auf Weiter.";
+ ereignis("pausiert",{tick:tick});
+ zeigeMeldung("PAUSE","Die Partie steht. Das Feld bleibt, wo es ist.","Weiter");
+ $("meldungKnopf").onclick=weiter;
+}
+
+function weiter(){
+ if(zustand!=="pause")return;
+ zustand="laeuft";
+ $("btnPause").textContent="Pause";
+ letzteZeit=performance.now();
+ $("meldung").hidden=true;
+ $("hinweis").textContent="Pfeiltasten oder A/D steuern, Leertaste schießt, X ist die Nova.";
+ ereignis("weiter",{tick:tick});
+}
+
 function pauseUmschalten(){
- if(zustand==="laeuft"){
-  zustand="pause"; $("btnPause").textContent="Weiter";
-  $("hinweis").textContent="Pause – tippe auf Weiter.";
- }else if(zustand==="pause"){
-  zustand="laeuft"; $("btnPause").textContent="Pause";
-  letzteZeit=performance.now();
-  $("hinweis").textContent="Pfeiltasten oder A/D steuern, Leertaste schießt, X ist die Nova.";
- }
+ if(zustand==="laeuft")pausieren();
+ else if(zustand==="pause")weiter();
 }
 $("btnPause").onclick=pauseUmschalten;
-$("btnNeu").onclick=neuesSpiel;
+$("btnNeu").onclick=()=>neuesSpiel(true);
+$("btnStart").onclick=starten;
+document.querySelectorAll("[data-start-stil]").forEach(knopf=>{
+ knopf.addEventListener("click",()=>{
+  const s=knopf.dataset.startStil;
+  stilWahl=true;
+  if(window.TGStil&&TGStil.setze)TGStil.setze(s);
+  else document.documentElement.dataset.stil=s;
+  stilArt=stilName(); paletteLaden(); startStilMarkieren(); startVorschauZeichnen(); zeichne();
+ });
+});
 document.addEventListener("visibilitychange",()=>{ if(document.hidden&&zustand==="laeuft")pauseUmschalten(); });
 
 $("btnTon").onclick=()=>{
@@ -1196,7 +1391,11 @@ $("laut").oninput=e=>{ Sound.laut=Number(e.target.value)/100; };
 try{ const l=localStorage.getItem("invaders-laut"); if(l!==null){ $("laut").value=l; Sound.laut=Number(l)/100; } }catch(e){}
 $("laut").onchange=e=>{ try{ localStorage.setItem("invaders-laut",e.target.value); }catch(err){} };
 
-if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(()=>{ stilArt=stilName(); paletteLaden(); zeichne(); });
+if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(()=>{ stilArt=stilName(); paletteLaden(); startStilMarkieren(); startVorschauZeichnen(); zeichne(); });
+if(window.TGSpiel){
+ if($("btnVollbild"))TGSpiel.vollbild.knopf($("btnVollbild"),{textAn:"Vollbild beenden",textAus:"Vollbild"});
+ TGSpiel.vollbild.beiWechsel(()=>passeAn());
+}
 
 /* Spielfeld so groß wie möglich, aber immer ganz sichtbar (Hoch- und Querformat). */
 function passeAn(){
@@ -1871,14 +2070,202 @@ const jungs={
 
 const STILE={klassisch:klassisch,maedchen:maedchen,jungs:jungs};
 
+/* ---------------------------------------------------------------- Schnittstelle 2.0 */
+
+const API_VERSION="2.0.0";
+const API_STILE=["normal","maedchen","buben"];
+let bereit=false;
+
+function apiStilWert(wert){
+ if(wert==="normal"||wert==="klassisch")return "klassisch";
+ if(wert==="maedchen")return "maedchen";
+ if(wert==="buben"||wert==="jungs")return "buben";
+ return null;
+}
+
+function apiStil(){
+ const s=stilName();
+ return s==="jungs"?"buben":(s==="klassisch"?"normal":s);
+}
+
+function apiStilSetzen(wert){
+ const intern=apiStilWert(wert);
+ if(!intern)return null;
+ stilWahl=false;
+ if(window.TGStil&&TGStil.setze)TGStil.setze(intern);
+ else document.documentElement.dataset.stil=intern;
+ stilArt=stilName(); paletteLaden(); startStilMarkieren();
+ const block=$("startStilBlock");
+ if(block)block.hidden=true;
+ startVorschauZeichnen(); zeichne();
+ return apiStil();
+}
+
+function apiEinstellungen(){
+ return {level:level,levelAnzahl:LEV_ANZ,stufen:[],stil:apiStil(),stile:API_STILE.slice()};
+}
+
+function apiZustand(){
+ const extras=inv.filter(i=>i.lebt).map(i=>({x:i.x,y:i.y,type:i.art}));
+ if(boss)extras.push({x:boss.x,y:boss.y,type:boss.typ});
+ return {
+  laeuft:zustand==="laeuft",
+  pausiert:zustand==="pause",
+  tick:tick,
+  richtung:{x:letzteRichtung.x,y:letzteRichtung.y},
+  level:level,
+  levelAnzahl:LEV_ANZ,
+  punkte:punkte,
+  extras:extras,
+  startbildschirm:zustand==="start",
+  beendet:zustand==="ende",
+  leben:Math.max(0,leben),
+  waffe:WAFFEN[waffe].name,
+  waffeRest:Math.max(0,Math.round(waffeRest*10)/10),
+  nova:nova,
+  schild:Math.max(0,Math.round(schild*10)/10),
+  schutz:Math.max(0,Math.round(schutz*10)/10),
+  boss:boss?boss.name:null,
+  schuesse:schuesse.length,
+  bomben:bomben.length,
+  modus:"solo",
+  online:false,
+  stil:apiStil(),
+  stilWahl:stilWahl,
+  name:"Space Invaders"
+ };
+}
+
+function apiStart(konfig){
+ if(!bereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(konfig===undefined||konfig===null)konfig={};
+ if(typeof konfig!=="object"||Array.isArray(konfig))return {ok:false,fehler:"konfiguration-muss-objekt-sein"};
+ const felder=Object.keys(konfig);
+ for(const feld of felder){
+  if(feld!=="level"&&feld!=="stil")return {ok:false,fehler:"unbekanntes-feld",feld:feld};
+ }
+ let levelWunsch=null;
+ if(Object.prototype.hasOwnProperty.call(konfig,"level")){
+  const l=konfig.level;
+  if(typeof l!=="number"||!Number.isInteger(l)||l<1||l>LEV_ANZ)return {ok:false,fehler:"level-muss-1-bis-"+LEV_ANZ+"-sein"};
+  levelWunsch=l;
+ }
+ let stilWunsch=null;
+ if(Object.prototype.hasOwnProperty.call(konfig,"stil")){
+  if(typeof konfig.stil!=="string")return {ok:false,fehler:"stil-muss-text-sein"};
+  stilWunsch=apiStilWert(konfig.stil);
+  if(!stilWunsch)return {ok:false,fehler:"unbekannter-stil"};
+ }
+ if(levelWunsch===null&&stilWunsch!==null){
+  const s=apiStilSetzen(stilWunsch);
+  return {ok:true,stil:s,level:level,levelAnzahl:LEV_ANZ};
+ }
+ if(zustand!=="start"&&zustand!=="ende")return {ok:false,fehler:"spiel-laeuft"};
+ if(stilWunsch!==null)apiStilSetzen(stilWunsch);
+ neuesSpiel();
+ if(levelWunsch!==null){level=levelWunsch;levelBauen();zahlenZeigen();}
+ starten();
+ return {ok:true,level:level,levelAnzahl:LEV_ANZ,stil:apiStil()};
+}
+
+function apiStartbildschirm(){
+ if(!bereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ neuesSpiel();
+ return {ok:true};
+}
+
+function apiPause(){
+ if(!bereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(zustand==="start"||zustand==="ende")return {ok:false,fehler:"spiel-laeuft-nicht"};
+ if(zustand==="laeuft")pausieren();
+ return {ok:true,pausiert:zustand==="pause"};
+}
+
+function apiResume(){
+ if(!bereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(zustand==="start"||zustand==="ende")return {ok:false,fehler:"spiel-laeuft-nicht"};
+ if(zustand==="pause")weiter();
+ return {ok:true,pausiert:zustand==="pause"};
+}
+
+function apiAktion(name,daten){
+ if(!bereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(typeof name!=="string")return {ok:false,fehler:"unbekannte-aktion"};
+ if(daten!==undefined&&daten!==null&&(typeof daten!=="object"||Array.isArray(daten)))return {ok:false,fehler:"daten-muessen-objekt-sein"};
+ daten=daten||{};
+ if(name==="start"){
+  if(zustand!=="start")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  starten(); return {ok:true};
+ }
+ if(name==="pause"){
+  if(zustand!=="laeuft")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  pausieren(); return {ok:true};
+ }
+ if(name==="weiter"){
+  if(zustand!=="pause")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  weiter(); return {ok:true};
+ }
+ if(name==="neu"){
+  neuesSpiel(true); return {ok:true};
+ }
+ if(name==="startseite"){
+  neuesSpiel(); return {ok:true};
+ }
+ if(name==="richtung"){
+  const x=Object.prototype.hasOwnProperty.call(daten,"x")?daten.x:0;
+  const y=Object.prototype.hasOwnProperty.call(daten,"y")?daten.y:0;
+  const achsen=(x===0?0:1)+(y===0?0:1);
+  if(achsen!==1||!Number.isInteger(x)||!Number.isInteger(y)||Math.abs(x)>1||Math.abs(y)>1)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  if(zustand!=="laeuft")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  return {ok:true,schritt:kanoneBewegen(x*12)};
+ }
+ if(name==="feuer"){
+  if(zustand!=="laeuft")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  schiessen(); return {ok:true};
+ }
+ if(name==="nova"){
+  if(zustand!=="laeuft")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  novaFeuer(); return {ok:true,nova:nova};
+ }
+ if(name==="stil"){
+  if(typeof daten.stil!=="string")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  const s=apiStilSetzen(daten.stil);
+  if(!s)return {ok:false,fehler:"unbekannter-stil"};
+  return {ok:true,stil:s};
+ }
+ return {ok:false,fehler:"unbekannte-aktion"};
+}
+
+const schnittstelle={
+ version:API_VERSION,
+ get bereit(){return bereit;},
+ whenReady(){
+  return new Promise(aufloesen=>{
+   if(bereit){aufloesen({ok:true,version:API_VERSION});return;}
+   window.addEventListener("spaceinvaders:bereit",()=>aufloesen({ok:true,version:API_VERSION}),{once:true});
+  });
+ },
+ start(konfig){return apiStart(konfig);},
+ einstellungen(){return apiEinstellungen();},
+ zustand(){return apiZustand();},
+ startbildschirm(){return apiStartbildschirm();},
+ stop(){return apiStartbildschirm();},
+ pause(){return apiPause();},
+ resume(){return apiResume();},
+ aktion(name,daten){return apiAktion(name,daten);}
+};
+Object.freeze(schnittstelle);
+window.SpaceInvaders=schnittstelle;
 
 neuesSpiel();
 requestAnimationFrame(schleife);
+bereit=true;
+ereignis("bereit",{version:API_VERSION});
 
 })();
 </script>
 
-<script src="../zurueck.js" data-ziel=".titelleiste" data-vor=".kreuz"></script>
+<script src="../zurueck.js" data-ziel=".titelleiste" data-vor=".kopf-rechts"></script>
 <script>
 (function(){const setze=function(){const m=document.querySelector('meta[name="theme-color"]');if(!m||!window.TGStil||!TGStil.hole)return;m.content={klassisch:"#0b241d",maedchen:"#eb7bc0",buben:"#04070b"}[TGStil.hole()]||"#0b241d";};setze();if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(setze);})();
 </script>
