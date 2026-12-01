@@ -254,11 +254,96 @@ a{color:var(--gold)}
  .fluegel button.stift .kraft{font-size:10.5px;min-width:34px}
  .fuss,#regeln{display:none}
 }
+
+/* ------------------------------------------------------- Startbildschirm 2.0 */
+.startbildschirm{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;
+ gap:clamp(8px,1.6vh,14px);padding:clamp(10px,2vh,20px) clamp(12px,2.6vw,24px);
+ background:radial-gradient(720px 380px at 15% 0%,color-mix(in srgb,var(--gold) 13%,transparent),transparent 74%);
+ border-top:1px solid var(--rand-3)}
+.startkopf{text-align:center}
+.startmarke{display:block;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.startkopf h1{margin:0;font-size:clamp(30px,5.2vh,48px);line-height:1;letter-spacing:.13em;
+ color:var(--gold-hell);font-weight:normal;text-shadow:0 2px 0 var(--schatten-tief)}
+.startunter{margin:5px 0 0;font-size:13px;color:var(--gold);letter-spacing:.05em}
+.startraster{width:100%;max-width:900px;margin:0 auto;display:grid;
+ grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:16px;align-items:start}
+.startvorschau{min-width:0}
+.startvorschau svg{display:block;width:100%;height:auto;border:1px solid var(--rand-1);border-radius:9px;
+ background:var(--tief);box-shadow:0 12px 28px var(--schatten)}
+.sv-grund{fill:var(--fl-t1-grund-2)}.sv-feld{fill:var(--fl-t1-grund-1);stroke:var(--fl-t1-wand);stroke-width:3}
+.sv-bahn{fill:none;stroke:var(--fl-t1-licht);stroke-width:3;opacity:.7}
+.sv-bumper{fill:var(--fl-t1-bumper-1);stroke:var(--fl-t1-bumper-2);stroke-width:3}
+.sv-ziel{fill:var(--fl-t1-ziel)}.sv-kugel{fill:var(--fl-t1-kugel);stroke:var(--fl-kugel-ende);stroke-width:2}
+.sv-arm{fill:none;stroke:var(--fl-arm-2);stroke-width:8;stroke-linecap:round}
+.sv-stift{stroke:var(--fl-stange-2);stroke-width:5;stroke-linecap:round}
+.startvorschaufuss{display:flex;justify-content:space-between;gap:8px;padding:7px 2px 0;font-size:11px;color:var(--muted)}
+.startvorschaufuss b{color:var(--gold);font-weight:normal;text-align:right}
+.startoptionen{min-width:0;display:flex;flex-direction:column;gap:8px}
+.starttext{margin:0;font-size:12.5px;line-height:1.45;color:var(--text)}
+.startblock{min-width:0}
+.startlabel{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.starttische{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.starttisch{min-width:0;text-align:left;font-family:inherit;cursor:pointer;color:var(--text);
+ padding:7px 8px;border-radius:7px;border:1px solid var(--rand-2);background:var(--panel)}
+.starttisch:hover{background:var(--hover);border-color:var(--rand)}
+.starttisch b{display:block;font-size:12px;color:var(--gold);font-weight:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.starttisch span{display:block;font-size:10px;color:var(--muted);line-height:1.25;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.starttisch.aktiv{border-color:var(--gold);background:var(--hover);box-shadow:inset 0 0 0 1px var(--gold)55,0 0 13px var(--gold)18}
+.starttisch.aktiv b{color:var(--gold-hell)}
+.startinfos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.startinfo{padding:5px 7px;border-radius:6px;border:1px solid var(--rand-3);background:var(--tief);min-width:0}
+.startinfo span{display:block;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.startinfo b{display:block;font-size:13px;color:var(--hell);font-weight:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.startlos{align-self:stretch;font-family:inherit;font-size:16px;font-weight:bold;letter-spacing:.1em;cursor:pointer;
+ padding:11px 18px;border-radius:9px;border:1px solid var(--gold-hell);color:var(--leiste);
+ background:linear-gradient(var(--gold-hell),var(--gold));box-shadow:0 4px 0 var(--schatten-tief)}
+.startlos:hover{filter:brightness(1.06)}
+.startlos:active{transform:translateY(2px);box-shadow:0 1px 0 var(--schatten-tief)}
+.starthinweis{margin:0;font-size:10.5px;line-height:1.35;color:var(--muted);text-align:center}
+body.zeigt-start main{max-width:920px;display:flex;flex-direction:column}
+body.zeigt-start .menueleiste,body.zeigt-start .statuszeile,body.zeigt-start .extras,
+body.zeigt-start .tisch,body.zeigt-start .fluegel,body.zeigt-start .fuss,body.zeigt-start #regeln{display:none}
+body.zeigt-start .startbildschirm{display:flex}
+.menueleiste .tischwahl{display:flex;gap:5px;flex-wrap:wrap;min-width:0}
+.menueleiste .leiste-rechts{display:flex;gap:5px;margin-left:auto}
+.menueleiste .leiste-rechts button{font-size:11.5px}
+.meldung button.zweit{background:transparent;color:var(--gold);border-color:var(--rand-1);margin-left:6px}
+#pauseKarte{z-index:3}
+#pauseKarte .kasten{max-width:280px}
+@media (max-width:760px){
+ .startraster{grid-template-columns:1fr;gap:9px}
+ .startvorschau svg{max-height:180px}
+ .startkopf h1{font-size:clamp(28px,7vh,40px)}
+ .startbildschirm{padding:9px 12px 11px}
+ .starttext{font-size:12px}
+}
+@media (orientation:portrait) and (max-height:660px){
+ .startbildschirm{gap:5px;padding:7px 10px 8px}
+ .startvorschau{display:none}
+ .startkopf h1{font-size:26px}
+ .startmarke{margin-bottom:1px}
+ .startunter{font-size:11px;margin-top:2px}
+ .starttext{display:none}
+ .starttisch{padding:5px 7px}
+ .startinfos{gap:4px}.startinfo{padding:4px 6px}
+ .startlos{padding:9px 14px;font-size:14px}
+ .starthinweis{font-size:10px}
+}
+@media (orientation:landscape) and (max-height:620px){
+ body.zeigt-start main{max-width:none}
+ .startbildschirm{padding:6px 12px 7px;gap:5px;overflow:hidden}
+ .startkopf h1{font-size:26px}.startmarke{margin-bottom:1px}.startunter{font-size:11px;margin-top:2px}
+ .startraster{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px}
+ .startvorschau{display:none}.starttext{display:none}
+ .starttische{gap:4px}.starttisch{padding:4px 7px}
+ .startinfos{gap:4px}.startinfo{padding:3px 6px}.startinfo b{font-size:12px}
+ .startlos{padding:7px 12px;font-size:13px}.starthinweis{font-size:9.5px}
+}
 </style>
 <script src="../stil.js"></script>
 <link rel="stylesheet" href="../schrift.css">
 </head>
-<body>
+<body class="zeigt-start">
 <main class="fenster">
  <div class="titelleiste">
   <span style="display:flex;gap:6px;align-items:center">
@@ -267,7 +352,58 @@ a{color:var(--gold)}
   </span>
  </div>
 
- <div class="menueleiste" id="automatLeiste"></div>
+ <section class="startbildschirm" id="startbildschirm" aria-label="Flipper – Startbildschirm">
+  <div class="startkopf">
+   <span class="startmarke">TrashyGecko · Arcade</span>
+   <h1>FLIPPER</h1>
+   <p class="startunter">Vier Tische. Drei Kugeln. Ein Oberdeck.</p>
+  </div>
+  <div class="startraster">
+   <div class="startvorschau" aria-hidden="true">
+    <svg viewBox="0 0 360 230" role="img" aria-label="Flippertisch mit Kugel und zwei Flippern">
+     <rect class="sv-grund" width="360" height="230" rx="10"></rect>
+     <path class="sv-feld" d="M28 196V36c0-9 7-16 16-16h272c9 0 16 7 16 16v160c0 11-9 20-20 20H48c-11 0-20-9-20-20Z"></path>
+     <path class="sv-bahn" d="M298 34v93c0 25-17 43-43 43"></path>
+     <path class="sv-bahn" d="M62 34v93c0 25 17 43 43 43"></path>
+     <circle class="sv-bumper" cx="124" cy="92" r="18"></circle>
+     <circle class="sv-bumper" cx="180" cy="117" r="21"></circle>
+     <circle class="sv-bumper" cx="236" cy="92" r="18"></circle>
+     <rect class="sv-ziel" x="70" y="138" width="42" height="8" rx="4"></rect>
+     <rect class="sv-ziel" x="70" y="151" width="42" height="8" rx="4"></rect>
+     <rect class="sv-ziel" x="248" y="138" width="42" height="8" rx="4"></rect>
+     <path class="sv-arm" d="M115 184 73 201"></path>
+     <path class="sv-arm" d="M245 184 287 201"></path>
+     <path class="sv-stift" d="M320 95v86"></path>
+     <circle class="sv-kugel" cx="320" cy="169" r="8"></circle>
+     <circle class="sv-kugel" cx="180" cy="61" r="7"></circle>
+     <path d="M88 215h184" stroke="var(--fl-t1-licht)" stroke-width="3" stroke-linecap="round" opacity=".45"></path>
+    </svg>
+    <div class="startvorschaufuss"><span id="startTischName">Zwergenwerk</span><b id="startTischRekord">Noch kein Rekord</b></div>
+   </div>
+   <div class="startoptionen">
+    <p class="starttext">Halte die Kugel mit den beiden Flippern im Spiel, triff Bumper, Ziele und Rampen und sammle Punkte. Jeder Tisch hat ein eigenes Oberdeck, eigene Rampen und einen eigenen Rekord.</p>
+    <div class="startblock">
+     <span class="startlabel" id="startTischLabel">Tisch wählen</span>
+     <div class="starttische" id="startTische" role="group" aria-labelledby="startTischLabel"></div>
+    </div>
+    <div class="startinfos" aria-label="Spielinformationen">
+     <div class="startinfo"><span>Modus</span><b>Einzelspieler</b></div>
+     <div class="startinfo"><span>Kugeln</span><b>3</b></div>
+     <div class="startinfo"><span>Ziel</span><b>Rekord</b></div>
+    </div>
+    <button class="startlos" id="startLos" type="button">SPIEL STARTEN</button>
+    <p class="starthinweis">Leertaste oder Abschuss halten startet die Kugel. ←/A und →/D bewegen die Flipper. P pausiert.</p>
+   </div>
+  </div>
+ </section>
+
+ <div class="menueleiste" id="automatLeiste">
+  <span class="tischwahl" id="tischwahl"></span>
+  <span class="leiste-rechts">
+   <button id="pauseKnopf" type="button" aria-pressed="false">Pause</button>
+   <button id="startseiteKnopf" type="button">Startseite</button>
+  </span>
+ </div>
 
  <div class="statuszeile">
   <span id="automatName">–</span>
@@ -287,6 +423,14 @@ a{color:var(--gold)}
      <div class="zahl" id="meldungZahl" hidden></div>
      <p id="meldungText"></p>
      <button id="meldungKnopf">Start</button>
+    </div>
+   </div>
+   <div class="meldung" id="pauseKarte" hidden>
+    <div class="kasten">
+     <h2>PAUSE</h2>
+     <p>Die Kugel wartet. Punkte, Kugeln und der Tisch bleiben, wie sie sind.</p>
+     <button id="pauseWeiter" type="button">Weiterspielen</button>
+     <button class="zweit" id="pauseStart" type="button">Startseite</button>
     </div>
    </div>
   </div>

@@ -4,6 +4,13 @@
    ========================================================================== */
 "use strict";
 (function () {
+  var API_VERSION = "2.0.0";
+  /* Der Kern übergibt sich einmal an den Zeichner; danach bleibt nur noch
+     window.Flipper als 2.0-Schnittstelle übrig. */
+  var FL = window.FlipperKern;
+  try { delete window.FlipperKern; } catch (e) { window.FlipperKern = undefined; }
+  if (!FL) throw new Error("Flipper-Kern fehlt");
+
   var $ = function (id) { return document.getElementById(id); };
   var leinwand = $("leinwand");
   var ctx = leinwand.getContext("2d");
@@ -18,6 +25,12 @@
   var dpr = 1;
   var rueck = 0;              // Nachlauf des Kolbens nach dem Schuss
   var spur = {};              // Kugelindex → letzte Punkte
+  var bereit = false;
+  var startbildschirmOffen = true;
+  var pausiert = false;
+  var stilVonAussen = false;
+  var endeGemeldet = false;
+  var partieLauf = 0;
 
   /* ---------------------------------------------------------------- Farben */
   function tok(n) {
@@ -170,9 +183,10 @@
       (sp.kickback ? " · Kickback" : "");
     $("extras").className = sp.bonusZeit > 0 ? "extras bonus" : "extras";
   }
-  function rekordHolen() {
+  function rekordHolen(tischId) {
     var w = 0;
-    try { w = Number(localStorage.getItem("flipper-best-" + sp.tisch.id) || 0); } catch (e) { }
+    var id = tischId || (sp && sp.tisch ? sp.tisch.id : "");
+    try { w = Number(localStorage.getItem("flipper-best-" + id) || 0); } catch (e) { }
     return w;
   }
   function zeigeRekord() {
@@ -187,15 +201,90 @@
     zeigeRekord();
     zeigeZahlen();
   }
+  function startAuswahlAktualisieren() {
+    var liste = $("startTische");
+    if (liste) {
+      liste.innerHTML = "";
+      FL.TISCHE.forEach(function (t, i) {
+        var knopf = document.createElement("button");
+        knopf.type = "button";
+        knopf.className = "starttisch" + (i === sp.tischNr ? " aktiv" : "");
+        knopf.dataset.tisch = String(i);
+        knopf.setAttribute("aria-pressed", i === sp.tischNr ? "true" : "false");
+        knopf.title = t.tipp;
+        var name = document.createElement("b");
+        name.textContent = t.name;
+        var wert = document.createElement("span");
+        var rekord = rekordHolen(t.id);
+        wert.textContent = "Tisch " + (i + 1) + " · " + (rekord > 0 ? rekord.toLocaleString("de-DE") + " P" : "noch kein Rekord");
+        knopf.appendChild(name);
+        knopf.appendChild(wert);
+        knopf.addEventListener("click", function () { tischWaehlen(i); });
+        liste.appendChild(knopf);
+      });
+    }
+    if ($("startTischName")) $("startTischName").textContent = sp.tisch.name;
+    if ($("startTischRekord")) {
+      var r = rekordHolen();
+      $("startTischRekord").textContent = r > 0 ? "Rekord " + r.toLocaleString("de-DE") : "Noch kein Rekord";
+    }
+    markiereTisch();
+  }
+  function pauseKnopfAktualisieren() {
+    var b = $("pauseKnopf");
+    if (!b) return;
+    b.textContent = pausiert ? "Weiter" : "Pause";
+    b.setAttribute("aria-pressed", pausiert ? "true" : "false");
+  }
+  function pauseKarteZeigen() {
+    if ($("pauseKarte")) $("pauseKarte").hidden = false;
+    pauseKnopfAktualisieren();
+  }
+  function pauseKarteZu() {
+    if ($("pauseKarte")) $("pauseKarte").hidden = true;
+    pauseKnopfAktualisieren();
+  }
+  /* Startfläche zeigen, ohne die gewählte Tischpartie neu aufzusetzen. */
+  function zeigeStart() {
+    laeuft = false;
+    pausiert = false;
+    startbildschirmOffen = true;
+    pauseKarteZu();
+    document.body.classList.add("zeigt-start");
+    $("startbildschirm").hidden = false;
+    meldungZu();
+    farbenLaden();
+    tischInfo();
+    startAuswahlAktualisieren();
+    zeichne();
+  }
+  function tischWaehlen(nr) {
+    if (laeuft && !startbildschirmOffen) {
+      $("hinweis").textContent = "Tischwechsel erst nach der Partie – jetzt läuft die Kugel.";
+      return false;
+    }
+    if (!Number.isInteger(nr) || nr < 0 || nr >= FL.TISCHE.length) return false;
+    sp = FL.neuesSpiel(nr);
+    zeigeStart();
+    return true;
+  }
   function partieStarten(nr) {
-    sp = FL.neuesSpiel(typeof nr === "number" ? nr : sp.tischNr);
+    var tischNr = (Number.isInteger(nr) && nr >= 0 && nr < FL.TISCHE.length) ? nr : sp.tischNr;
+    sp = FL.neuesSpiel(tischNr);
     FL.partieStarten(sp);
     laeuft = true;
+    startbildschirmOffen = false;
+    pausiert = false;
+    endeGemeldet = false;
+    partieLauf++;
     pause = 0; spur = {}; blitz = 0; meldungZeit = 0;
     ladung = null; feldLadung = null; flipperZeiger = {};
     $("links").classList.remove("drueckt");
     $("rechts").classList.remove("drueckt");
     $("stift").classList.remove("drueckt");
+    document.body.classList.remove("zeigt-start");
+    $("startbildschirm").hidden = true;
+    pauseKarteZu();
     farbenLaden();
     tischInfo();
     meldungZu();
@@ -203,29 +292,66 @@
     audioHolen();
   }
   function startbildschirm() {
-    laeuft = false;
-    var r = rekordHolen();
-    meldung("FLIPPER", sp.tisch.name + "\n" + sp.tisch.tipp +
-      "\n\nDrei Kugeln, zwei Flipper, ein Oberdeck.\n" +
-      (r > 0 ? "Rekord: " + r.toLocaleString("de-DE") + " Punkte" : "Noch kein Rekord auf diesem Tisch."),
-      "Start", "");
+    sp = FL.neuesSpiel(sp.tischNr);
+    zeigeStart();
+    return { ok: true };
   }
   function spielEnde() {
+    if (endeGemeldet) return;
+    endeGemeldet = true;
     laeuft = false;
-    var alt = rekordHolen();
-    var neu = sp.punkte > alt;
-    if (neu) { try { localStorage.setItem("flipper-best-" + sp.tisch.id, String(sp.punkte)); } catch (e) { } }
+    pausiert = false;
+    pauseKarteZu();
+    var endeSp = sp;
+    var marke = partieLauf;
+    var alt = rekordHolen(endeSp.tisch.id);
+    var neu = endeSp.punkte > alt;
+    if (neu) { try { localStorage.setItem("flipper-best-" + endeSp.tisch.id, String(endeSp.punkte)); } catch (e) { } }
     zeigeRekord();
-    var text = sp.tisch.name + "\n" + sp.zuege + " Abschüsse, " + sp.verloren + " Kugeln verloren, " +
-      sp.mission.fertig + " Missionen, " + sp.multiball + " Multiball.\n" +
-      (neu ? "\nNeuer Rekord!" : "\nRekord: " + Math.max(alt, sp.punkte).toLocaleString("de-DE"));
-    meldung("PARTIE VORBEI", text, "Noch einmal", sp.punkte.toLocaleString("de-DE") + " Punkte");
+    startAuswahlAktualisieren();
+    sendeEreignis("flipper:ende", {
+      grund: "verloren", punkte: endeSp.punkte, level: endeSp.tischNr + 1,
+      levelAnzahl: FL.TISCHE.length, tick: endeSp.zuege, tisch: endeSp.tisch.id,
+      tischName: endeSp.tisch.name, kugeln: endeSp.verloren, missionen: endeSp.mission.fertig
+    });
+    /* Ein Zuhörer darf sofort eine neue Partie starten; dann bleibt die alte
+       Ergebniskarte aus. */
+    if (marke !== partieLauf || sp !== endeSp) return;
+    var text = endeSp.tisch.name + "\n" + endeSp.zuege + " Abschüsse, " + endeSp.verloren + " Kugeln verloren, " +
+      endeSp.mission.fertig + " Missionen, " + endeSp.multiball + " Multiball.\n" +
+      (neu ? "\nNeuer Rekord!" : "\nRekord: " + Math.max(alt, endeSp.punkte).toLocaleString("de-DE"));
+    meldung("PARTIE VORBEI", text, "Noch einmal", endeSp.punkte.toLocaleString("de-DE") + " Punkte");
   }
 
   /* ------------------------------------------------------------ Steuerung */
+  function sendeEreignis(name, detail) {
+    try {
+      window.dispatchEvent(new CustomEvent(name, { detail: detail || {} }));
+    } catch (e) { /* Ereignisse dürfen das Spiel nie anhalten */ }
+  }
   function fluegelSetzen(links, an) {
+    if (an && (pausiert || startbildschirmOffen || sp.zustand === "vorbei")) return;
     FL.fluegel(sp, links, an);
     $(links ? "links" : "rechts").classList.toggle("drueckt", !!an && sp.zustand !== "vorbei");
+  }
+  function pauseSpiel() {
+    if (!bereit) return { ok: false, fehler: "spiel-nicht-bereit" };
+    if (startbildschirmOffen || !laeuft || sp.zustand === "vorbei") return { ok: false, fehler: "spiel-laeuft-nicht" };
+    if (pausiert) return { ok: true, pausiert: true };
+    allesLos();
+    pausiert = true;
+    pauseKarteZeigen();
+    sendeEreignis("flipper:pausiert", { tick: sp.zuege });
+    return { ok: true, pausiert: true };
+  }
+  function resumeSpiel() {
+    if (!bereit) return { ok: false, fehler: "spiel-nicht-bereit" };
+    if (startbildschirmOffen || !laeuft || sp.zustand === "vorbei") return { ok: false, fehler: "spiel-laeuft-nicht" };
+    if (!pausiert) return { ok: true, pausiert: false };
+    pausiert = false;
+    pauseKarteZu();
+    sendeEreignis("flipper:weiter", { tick: sp.zuege });
+    return { ok: true, pausiert: false };
   }
   /* ------------------------------------------------------------ Abschuss
      Genau ein Zeiger lädt die Feder, alle anderen lösen nichts aus. Loslassen
@@ -234,27 +360,31 @@
      zünden, und nach dem Drehen des Geräts bleibt nichts hängen. */
   var ladung = null;
   function ladungStarten(id, quelle) {
-    if (sp.zustand !== "bereit" || ladung !== null) return false;
+    if (pausiert || startbildschirmOffen || sp.zustand !== "bereit" || ladung !== null) return false;
     ladung = { id: String(id), quelle: quelle };
     FL.abschussLaden(sp, true);
     $("stift").classList.add("drueckt");
     return true;
   }
-  function ladungBeenden(id, schiessen) {
+  function schiessen(kraft) {
+    if (!bereit) return { ok: false, fehler: "spiel-nicht-bereit" };
+    if (pausiert || startbildschirmOffen || sp.zustand !== "bereit") return { ok: false, fehler: "aktion-nicht-erlaubt" };
+    var k = Math.max(0.28, Math.min(1, typeof kraft === "number" && isFinite(kraft) ? kraft : sp.abschuss.kraft));
+    if (!FL.abschuss(sp, k)) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+    spur = {}; rueck = 1; klaenge.abschuss();
+    $("hinweis").textContent = k > 0.88 ? "Voller Schuss!" :
+      (k > 0.5 ? "Kräftiger Schuss." : "Kugel im Spiel.");
+    return { ok: true, kraft: k, tick: sp.zuege };
+  }
+  function ladungBeenden(id, abschiessen) {
     if (ladung === null) return false;
     if (id !== undefined && String(id) !== ladung.id) return false;
     ladung = null;
     FL.abschussLaden(sp, false);
     $("stift").classList.remove("drueckt");
     var kraft = sp.abschuss.kraft;
-    if (schiessen === false) { sp.abschuss.kraft = 0; return false; }
-    if (FL.abschuss(sp, Math.max(0.28, kraft))) {
-      spur = {}; rueck = 1; klaenge.abschuss();
-      $("hinweis").textContent = kraft > 0.88 ? "Voller Schuss!" :
-        (kraft > 0.5 ? "Kräftiger Schuss." : "Kugel im Spiel.");
-      return true;
-    }
-    return false;
+    if (abschiessen === false) { sp.abschuss.kraft = 0; return false; }
+    return !!schiessen(kraft).ok;
   }
   /* Alles loslassen, ohne zu schießen. */
   function allesLos() {
@@ -265,20 +395,40 @@
     fluegelSetzen(true, false);
     fluegelSetzen(false, false);
   }
+  function istBedienziel(ziel) {
+    return !!(ziel && (ziel.tagName === "BUTTON" || ziel.tagName === "SELECT" || ziel.tagName === "INPUT" ||
+      ziel.tagName === "TEXTAREA" || ziel.tagName === "A" || ziel.isContentEditable));
+  }
   var tasten = {};
   window.addEventListener("keydown", function (e) {
     var t = e.key;
-    if (t === "ArrowLeft" || t === "a" || t === "A") { fluegelSetzen(true, true); e.preventDefault(); }
-    if (t === "ArrowRight" || t === "d" || t === "D") { fluegelSetzen(false, true); e.preventDefault(); }
     if (t === " " || t === "Spacebar") {
-      if ($("meldung").hidden === false) { $("meldungKnopf").click(); }
-      else if (!tasten[" "]) { tasten[" "] = true; ladungStarten("taste", "taste"); }
+      if (istBedienziel(e.target)) return;
+      if (!$("meldung").hidden) { $("meldungKnopf").click(); e.preventDefault(); return; }
+      if (!$("pauseKarte").hidden) { resumeSpiel(); e.preventDefault(); return; }
+      if (startbildschirmOffen) { $("startLos").click(); e.preventDefault(); return; }
+      if (!tasten[" "] && !pausiert) { tasten[" "] = true; ladungStarten("taste", "taste"); }
       e.preventDefault();
+      return;
     }
     if (t === "Enter") {
+      if (istBedienziel(e.target)) return;
       if (!$("meldung").hidden) $("meldungKnopf").click();
+      else if (!$("pauseKarte").hidden) resumeSpiel();
+      else if (startbildschirmOffen) $("startLos").click();
+      else return;
       e.preventDefault();
+      return;
     }
+    if (t === "p" || t === "P") {
+      if (startbildschirmOffen || istBedienziel(e.target)) return;
+      if (pausiert) resumeSpiel(); else pauseSpiel();
+      e.preventDefault();
+      return;
+    }
+    if (startbildschirmOffen || pausiert) return;
+    if (t === "ArrowLeft" || t === "a" || t === "A") { fluegelSetzen(true, true); e.preventDefault(); }
+    if (t === "ArrowRight" || t === "d" || t === "D") { fluegelSetzen(false, true); e.preventDefault(); }
   });
   window.addEventListener("keyup", function (e) {
     var t = e.key;
@@ -367,29 +517,29 @@
   leinwand.addEventListener("lostpointercapture", feldAbbrechen);
 
   function baueTischLeiste() {
-    var leiste = $("automatLeiste");
+    var leiste = $("tischwahl");
+    if (!leiste) return;
     leiste.innerHTML = "";
     FL.TISCHE.forEach(function (t, i) {
       var b = document.createElement("button");
       b.type = "button";
       b.textContent = t.name;
       b.dataset.auto = t.id;
+      b.dataset.tischNr = String(i);
       if (i === sp.tischNr) b.classList.add("aktiv");
       b.addEventListener("click", function () {
-        if (laeuft) {
-          $("hinweis").textContent = "Tischwechsel erst nach der Partie – jetzt läuft die Kugel.";
-          return;
-        }
-        document.querySelectorAll("#automatLeiste button").forEach(function (x) { x.classList.remove("aktiv"); });
+        if (!tischWaehlen(i)) return;
+        leiste.querySelectorAll("button").forEach(function (x) { x.classList.remove("aktiv"); });
         b.classList.add("aktiv");
-        sp = FL.neuesSpiel(i);
-        laeuft = false;
-        spur = {};
-        farbenLaden();
-        tischInfo();
-        startbildschirm();
       });
       leiste.appendChild(b);
+    });
+  }
+  function markiereTisch() {
+    var leiste = $("tischwahl");
+    if (!leiste) return;
+    leiste.querySelectorAll("button").forEach(function (x) {
+      x.classList.toggle("aktiv", Number(x.dataset.tischNr) === sp.tischNr);
     });
   }
 
@@ -407,6 +557,13 @@
   $("meldungKnopf").addEventListener("click", function () {
     if (sp.zustand === "vorbei" || !laeuft) partieStarten(sp.tischNr);
     else meldungZu();
+  });
+  $("startLos").addEventListener("click", function () { partieStarten(sp.tischNr); });
+  $("pauseWeiter").addEventListener("click", resumeSpiel);
+  $("pauseStart").addEventListener("click", startbildschirm);
+  $("startseiteKnopf").addEventListener("click", startbildschirm);
+  $("pauseKnopf").addEventListener("click", function () {
+    if (pausiert) resumeSpiel(); else pauseSpiel();
   });
 
   /* ==================================================================== Zeichnen */
@@ -1259,7 +1416,7 @@
     if (!letzte) letzte = zeit;
     var dt = Math.min(0.06, (zeit - letzte) / 1000 || 0);
     letzte = zeit;
-    if (!document.hidden) {
+    if (!document.hidden && !pausiert) {
       if (pause > 0) pause -= dt;
       else if (laeuft) {
         if (sp.zustand === "bereit") {
@@ -1282,10 +1439,10 @@
       verarbeite();
       if (sp.meldung && sp.meldung !== "") { meldungZeit = 2.2; sp.meldung = ""; }
       meldungZeit = Math.max(0, meldungZeit - dt);
-      ziehStand();
-      zeichne();
-      zeigeZahlen();
     }
+    ziehStand();
+    zeichne();
+    zeigeZahlen();
     requestAnimationFrame(schleife);
   }
 
@@ -1332,8 +1489,199 @@
   if (window.ResizeObserver) new ResizeObserver(function () { passeTisch(); }).observe(document.querySelector(".tisch"));
   document.getElementById("regeln").addEventListener("toggle", passeTisch);
 
-  function stilNeu() { farbenLaden(); zeichne(); }
+  function stilNeu() { farbenLaden(); zeichne(); startAuswahlAktualisieren(); }
   if (window.TGStil && TGStil.beiWechsel) TGStil.beiWechsel(stilNeu);
+
+  /* ------------------------------------------------------- Schnittstelle 2.0 */
+  function istObjekt(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
+  function hatFeld(o, name) { return Object.prototype.hasOwnProperty.call(o, name); }
+  function apiStil() {
+    var s = document.documentElement.dataset.stil;
+    return s === "maedchen" || s === "buben" ? s : "normal";
+  }
+  function stilNameGueltig(name) {
+    return name === "normal" || name === "klassisch" || name === "maedchen" || name === "buben";
+  }
+  function stilSetzen(name, extern) {
+    if (!stilNameGueltig(name)) return false;
+    var intern = name === "normal" ? "klassisch" : name;
+    if (extern) stilVonAussen = true;
+    document.documentElement.dataset.stil = intern;
+    document.documentElement.style.colorScheme = intern === "buben" ? "dark" : "light";
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.content = { klassisch: "#0b241d", maedchen: "#eb7bc0", buben: "#04070b" }[intern] || "#0b241d";
+    farbenLaden();
+    zeichne();
+    startAuswahlAktualisieren();
+    return true;
+  }
+  function apiEinstellungen() {
+    return {
+      modi: ["solo"],
+      modus: "solo",
+      bots: [],
+      stufen: [],
+      stile: ["normal", "maedchen", "buben"],
+      stil: apiStil(),
+      stilWahl: !stilVonAussen,
+      level: sp.tischNr + 1,
+      levelName: sp.tisch.name,
+      levelAnzahl: FL.TISCHE.length,
+      levelNamen: FL.TISCHE.map(function (t) { return t.name; }),
+      kugeln: 3,
+      online: false
+    };
+  }
+  function apiZustand() {
+    var extras = [];
+    if (sp && sp.kugeln) {
+      sp.kugeln.forEach(function (k) {
+        if (!k || k.zustand === "weg" || k.zustand === "schloss") return;
+        extras.push({
+          x: Math.round(k.x * 10) / 10, y: Math.round(k.y * 10) / 10,
+          type: k.ebene === "deck" ? "oberdeck" : "kugel"
+        });
+      });
+    }
+    return {
+      laeuft: !startbildschirmOffen && laeuft && !pausiert && sp.zustand !== "vorbei",
+      pausiert: pausiert,
+      tick: sp.zuege,
+      richtung: { x: 0, y: 0 },
+      level: sp.tischNr + 1,
+      levelName: sp.tisch.name,
+      levelAnzahl: FL.TISCHE.length,
+      punkte: sp.punkte,
+      extras: extras,
+      startbildschirm: startbildschirmOffen,
+      beendet: !startbildschirmOffen && sp.zustand === "vorbei",
+      spielzustand: sp.zustand,
+      tisch: sp.tisch.id,
+      tischName: sp.tisch.name,
+      kugeln: {
+        gesamt: sp.kugelnGesamt,
+        uebrig: sp.kugelnUebrig,
+        imSpiel: FL.imSpiel(sp),
+        verloren: sp.verloren
+      },
+      fluegel: { links: !!sp.flipper[0].an, rechts: !!sp.flipper[1].an },
+      multi: FL.multiWert(sp),
+      mission: { stand: sp.mission.stand, fertig: sp.mission.fertig, anzahl: sp.mission.folge.length },
+      schloss: sp.schloss.length,
+      jackpot: !!sp.jackpot,
+      bonus: sp.bonusZeit,
+      kickback: !!sp.kickback,
+      multiball: sp.multiball,
+      rekord: rekordHolen(),
+      stil: apiStil(),
+      stilWahl: !stilVonAussen,
+      online: false,
+      name: "Flipper"
+    };
+  }
+  function apiStart(konfiguration) {
+    if (!bereit) return { ok: false, fehler: "spiel-nicht-bereit" };
+    var k = konfiguration;
+    if (k === undefined || k === null) k = {};
+    if (!istObjekt(k)) return { ok: false, fehler: "konfiguration-muss-objekt-sein" };
+    var erlaubt = ["stil", "level", "online"];
+    var felder = Object.keys(k);
+    for (var i = 0; i < felder.length; i++) {
+      if (erlaubt.indexOf(felder[i]) < 0) return { ok: false, fehler: "unbekanntes-feld", feld: felder[i] };
+    }
+    var hatStil = hatFeld(k, "stil");
+    var hatLevel = hatFeld(k, "level");
+    var neuerStil = null;
+    var neuesLevel = null;
+    if (hatStil) {
+      if (typeof k.stil !== "string" || !stilNameGueltig(k.stil)) return { ok: false, fehler: "unbekanntes-feld", feld: "stil" };
+      neuerStil = k.stil;
+    }
+    if (hatLevel) {
+      if (!Number.isInteger(k.level) || k.level < 1 || k.level > FL.TISCHE.length) {
+        return { ok: false, fehler: "level-muss-1-bis-" + FL.TISCHE.length + "-sein" };
+      }
+      neuesLevel = k.level;
+    }
+    var willStarten = !hatStil || hatLevel || hatFeld(k, "online");
+    if (willStarten && !startbildschirmOffen && laeuft && sp.zustand !== "vorbei") {
+      return { ok: false, fehler: "spiel-laeuft" };
+    }
+    if (neuerStil !== null) stilSetzen(neuerStil, true);
+    if (!willStarten) {
+      startAuswahlAktualisieren();
+      return { ok: true, gestartet: false, level: sp.tischNr + 1, levelAnzahl: FL.TISCHE.length, stil: apiStil(), online: false };
+    }
+    partieStarten(neuesLevel === null ? sp.tischNr : neuesLevel - 1);
+    return {
+      ok: true, gestartet: true, level: sp.tischNr + 1, levelName: sp.tisch.name,
+      levelAnzahl: FL.TISCHE.length, stil: apiStil(), online: false, tick: 0
+    };
+  }
+  function apiStop() {
+    if (!bereit) return { ok: false, fehler: "spiel-nicht-bereit" };
+    return startbildschirm();
+  }
+  function apiPause() { return pauseSpiel(); }
+  function apiResume() { return resumeSpiel(); }
+  function apiAktion(name, daten) {
+    if (!bereit) return { ok: false, fehler: "spiel-nicht-bereit" };
+    if (typeof name !== "string") return { ok: false, fehler: "unbekannte-aktion" };
+    if (daten !== undefined && daten !== null && !istObjekt(daten)) return { ok: false, fehler: "daten-muessen-objekt-sein" };
+    var d = daten || {};
+    if (name === "start") return apiStart({});
+    if (name === "pause") return apiPause();
+    if (name === "weiter") return apiResume();
+    if (name === "startseite") return apiStop();
+    if (name === "neu") {
+      partieStarten(sp.tischNr);
+      return { ok: true, level: sp.tischNr + 1, tick: 0 };
+    }
+    if (name === "abschuss") {
+      if (d.kraft !== undefined && (typeof d.kraft !== "number" || !isFinite(d.kraft) || d.kraft < 0 || d.kraft > 1)) {
+        return { ok: false, fehler: "aktion-nicht-erlaubt" };
+      }
+      return schiessen(d.kraft);
+    }
+    if (name === "fluegel") {
+      if (typeof d.links !== "boolean" || typeof d.an !== "boolean" || startbildschirmOffen || pausiert) {
+        return { ok: false, fehler: "aktion-nicht-erlaubt" };
+      }
+      fluegelSetzen(d.links, d.an);
+      return { ok: true, links: d.links, an: d.an };
+    }
+    if (name === "tisch" || name === "level") {
+      if (!startbildschirmOffen) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+      var nr = d.level !== undefined ? d.level : d.tisch;
+      if (!Number.isInteger(nr) || nr < 1 || nr > FL.TISCHE.length) {
+        return { ok: false, fehler: "level-muss-1-bis-" + FL.TISCHE.length + "-sein" };
+      }
+      tischWaehlen(nr - 1);
+      return { ok: true, level: nr, levelName: sp.tisch.name, levelAnzahl: FL.TISCHE.length };
+    }
+    if (name === "stil") {
+      if (typeof d.stil !== "string" || !stilNameGueltig(d.stil)) return { ok: false, fehler: "unbekanntes-feld", feld: "stil" };
+      stilSetzen(d.stil, true);
+      return { ok: true, stil: apiStil(), stilWahl: false };
+    }
+    return { ok: false, fehler: "unbekannte-aktion" };
+  }
+
+  var schnittstelle = {
+    version: API_VERSION,
+    get bereit() { return bereit; },
+    whenReady: function () { return Promise.resolve({ ok: true, version: API_VERSION }); },
+    start: apiStart,
+    einstellungen: apiEinstellungen,
+    zustand: apiZustand,
+    startbildschirm: apiStop,
+    stop: apiStop,
+    pause: apiPause,
+    resume: apiResume,
+    aktion: apiAktion
+  };
+  if (Object.freeze) Object.freeze(schnittstelle);
+  window.Flipper = schnittstelle;
 
   /* ------------------------------------------------------------------ Start */
   farbenLaden();
@@ -1342,6 +1690,8 @@
   passeTisch();
   startbildschirm();
   zeichne();
+  bereit = true;
+  sendeEreignis("flipper:bereit", { version: API_VERSION });
   requestAnimationFrame(schleife);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { letzte = 0; sammler = 0; } });
 })();

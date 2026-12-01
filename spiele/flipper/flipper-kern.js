@@ -1,7 +1,7 @@
 /* ==========================================================================
    TrashyGecko – Arcade Flipper · Kern
    Reine Spiellogik ohne DOM: Tische, Physik, Punkte, Spielablauf.
-   Läuft im Browser (window.FL) und in Node (module.exports).
+   Läuft im Browser (Übergabe als window.FlipperKern) und in Node (module.exports).
    ========================================================================== */
 (function (root) {
   "use strict";
@@ -1289,6 +1289,8 @@
     rettungAn: function (an) { rettungAktiv = !!an; }, sichererPunkt: sichererPunkt,
     freiheit: function (t, x, y) { return freiheit(t, x, y); }
   };
-  root.FL = FL;
+  /* Übergabe an den Zeichner; der Zeichner löscht den Namen wieder und
+     veröffentlicht danach nur noch die eingefrorene 2.0-Schnittstelle. */
+  root.FlipperKern = FL;
   if (typeof module === "object" && module.exports) module.exports = FL;
 })(typeof window !== "undefined" ? window : globalThis);
