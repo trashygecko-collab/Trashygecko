@@ -114,6 +114,12 @@ func roomsHandler(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		list := []RoomInfo{}
 		for code, room := range rooms {
+			// Private Einladungsräume sind kein Aushang: Ihr Code darf nur
+			// über die Einladung zu den beiden Beteiligten gelangen. Eine
+			// öffentliche Raumliste würde die Einladung wertlos machen.
+			if room.Privat {
+				continue
+			}
 			room.cleanPlayers()
 			// Determine status
 			status := room.gameStatus()

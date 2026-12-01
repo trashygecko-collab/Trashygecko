@@ -5,15 +5,13 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 )
 
-// port wird beim Start ermittelt, damit ein belegter Port die App nicht lahmlegt.
-var port = "8765"
+// port ist in der Online-Fassung der vom Hoster vorgegebene Port.
+var port = "8080"
 
 var (
 	home string
@@ -129,25 +127,27 @@ func main() {
 	ensureMainRoom()
 	startRoomJanitor()
 
-	port = freePort()
-	// Für Tests und mehrere Instanzen lässt sich der Port fest vorgeben.
-	if p := strings.TrimSpace(os.Getenv("TG_CONNECTOR_PORT")); p != "" {
+	// Die Online-Fassung hört auf dem vom Hoster vorgegebenen Port. PORT ist
+	// bei Render und Docker gesetzt; ADDR darf die Bindeadresse eingrenzen.
+	// Anders als die lokale Fassung wird hier kein Port gesucht und kein
+	// Browser geöffnet: Auf einem Server gibt es keinen Bildschirm.
+	port = "8080"
+	if p := strings.TrimSpace(os.Getenv("PORT")); p != "" {
+		port = p
+	} else if p := strings.TrimSpace(os.Getenv("TG_CONNECTOR_PORT")); p != "" {
 		port = p
 	}
-	addr := "http://localhost:" + port + "/connector"
-	go func() {
-		time.Sleep(700 * time.Millisecond)
-		if openErr := exec.Command("rundll32", "url.dll,FileProtocolHandler", addr).Start(); openErr != nil {
-			log.Printf("Browser konnte nicht automatisch geöffnet werden: %v", openErr)
-		}
-	}()
+	bind := ":" + port
+	if host := strings.TrimSpace(os.Getenv("ADDR")); host != "" {
+		bind = host + ":" + port
+	}
 
-	log.Printf("TrashyGecko Connector startet: %s", addr)
+	log.Printf("TrashyGecko Connector startet: http://localhost:%s/connector (Bindeadresse %s)", port, bind)
 	log.Printf("Homepage: %s", home)
 	// Ohne spiele-Ordner läuft der Chat, aber jede Spielseite wäre ein 404 –
 	// das ist beim Kopieren der schnellste Weg in die Verzweiflung.
 	if info, statErr := os.Stat(filepath.Join(home, "spiele")); statErr != nil || !info.IsDir() {
 		log.Printf("WARNUNG: %s enthält keinen spiele-Ordner – die Spielseiten werden nicht gefunden.", home)
 	}
-	log.Fatal(http.ListenAndServe(":"+port, routes()))
+	log.Fatal(http.ListenAndServe(bind, routes()))
 }

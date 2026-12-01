@@ -78,11 +78,19 @@ func moderationHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Raum‑Code fehlt", http.StatusBadRequest)
 			return
 		}
+		id := kennung(r)
 		mu.Lock()
 		room := rooms[roomCode]
 		if room == nil {
 			mu.Unlock()
 			http.Error(w, "Spielraum nicht gefunden", http.StatusNotFound)
+			return
+		}
+		// Die Verwaltungsansicht gehört nur dem Besitzer. Die Kennung kommt
+		// aus der geprüften Hülle, nie aus dem Rumpf oder der Adresse allein.
+		if id == "" || room.OwnerID != id {
+			mu.Unlock()
+			http.Error(w, "Nur der Raum‑Besitzer sieht die Stummschaltungen", http.StatusForbidden)
 			return
 		}
 		list := mutesListe(room, time.Now())

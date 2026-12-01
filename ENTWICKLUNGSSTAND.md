@@ -5,6 +5,16 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 01.12.2026 · Connector-Go-Gesamtaudit
+
+**Ergebnis:** 240 Go-Dateien (128 Produktion, 112 Tests), vollständiger Build, `go vet`, `go test` in beiden Fassungen grün; `go test -race` scheitert an fehlendem `gcc`. Der vollständige Lint-Lauf meldet 63 Befunde (u. a. 29 ungenutzte Funktionen). Der Bericht steht in [`CONNECTOR-GO-GESAMTAUDIT-2026-12-01.md`](CONNECTOR-GO-GESAMTAUDIT-2026-12-01.md).
+
+**Behoben:** `GET /api/rooms` gab private Einladungsräume samt Code aus (jetzt gefiltert); `GET /api/moderation` war ohne Besitzerprüfung lesbar (jetzt 403); der Moderations-POST der Oberfläche sendete kein `id` (jetzt 204/403 wie vorgesehen); die Online-`main.go` ignorierte `PORT`/`ADDR` und startete einen Browser (jetzt Hoster-Port, kein Browser); der Risiko-Spielstand wird atomar geschrieben; ein toter Branch in `risiko_raum.go` ist entfernt; zwei eingecheckte Testdateien ohne ihren Helfer wurden aus Git genommen (lokal erhalten).
+
+**Offen:** fehlende HTTP-Server-Timeouts, nur zwei Zufallsbytes für private Raumcodes, unbegrenzte Mute-Ziele, Server-Spielregeln für über 40 Spiele (Widerspruch zu Interface 2.0), 29 ungenutzte Funktionen und mehrere Lint-Befunde. Keine ganze Go-Datei ist nachweislich unbenutzt; die Kandidatenliste steht im Bericht. Keine Spielregeln wurden geändert.
+
+**Geprüft:** Inventar aller Dateien, Build beider Fassungen, 177,8 s / 132,4 s vollständige Tests, `sync.py --pruefen` (240 gemeinsame Dateien), Laufzeit auf Port 18080 (Beitritt, TicTacToe, Verlassen/Rejoin, Fehlercodes), parallele gleiche Züge mit `X-Aktion-Wiederholt`, Moderations-API. **Nicht geprüft:** echter Browser-Klickweg, Race-Test, Langzeit-/Lasttest.
+
 ## 01.12.2026 · Das verrückte Labyrinth auf Schnittstelle 2.0 nachgetestet
 
 **Neu:** `spiele/brettspiele/verruecktes-labyrinth/verruecktes-labyrinth.html` bleibt eigenständig: Startbildschirm, 5×5/7×7, drei Aufgaben, Pause/Resume/Stop, Einschub, Drehung, Figurenzug, Schatz und die drei Ansichten `klassisch`/`maedchen`/`buben`. `window.Labyrinth` (**2.0.0**) ist jetzt eingefroren.

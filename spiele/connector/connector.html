@@ -2220,7 +2220,7 @@ async function mutePlayer(targetId, minutes){
  try{
   const r=await fetch("/api/moderation",{
    method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({room:activeRoom,ownerId:sessionID,targetId,minutes})
+   body:JSON.stringify({room:activeRoom,id:sessionID,targetId,minutes})
   });
   if(r.ok){
    selectedMuteSender=null;
@@ -2293,7 +2293,7 @@ async function loadMutes(daten){
  }
  try{
   const list=(daten&&Array.isArray(daten.mutes))?daten.mutes
-   :await fetch("/api/moderation?room="+encodeURIComponent(activeRoom)).then(r=>r.json());
+   :await fetch("/api/moderation?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID)).then(r=>r.json());
   if(!list.length){
    overview.hidden=true;
    overview.textContent="";

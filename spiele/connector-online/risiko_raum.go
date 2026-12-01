@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"math/rand"
 	"net/http"
 	"os"
@@ -231,9 +232,6 @@ func risikoSpielHandler(w http.ResponseWriter, r *http.Request) {
 		if g != nil && g.Status != risikoStatusBeendet {
 			fehler(http.StatusConflict, errors.New("In diesem Spielraum läuft bereits eine Risiko-Partie."))
 			return
-		}
-		if input.Anzahl >= risikoMinSpieler && input.Anzahl <= risikoMaxSpieler {
-			// Anzahl sitzt in der Lobby, nicht im Spielstand.
 		}
 		lobby := risikoNeueLobby(input.ID, player.Name, input.Anzahl)
 		if _, bekannt := risikoModi[input.Modus]; bekannt {
@@ -635,13 +633,36 @@ func risikoSpeichern(room *Room) {
 		return
 	}
 	if err := os.MkdirAll(risikoStaendeOrdner, 0o755); err != nil {
+		log.Printf("WARNUNG: Risiko-Spielstand-Ordner %q nicht anlegbar: %v", risikoStaendeOrdner, err)
 		return
 	}
 	daten, err := json.MarshalIndent(risikoStand{Code: room.Code, Name: room.Name, Spiel: room.Risiko}, "", " ")
 	if err != nil {
+		log.Printf("WARNUNG: Risiko-Spielstand %s nicht serialisierbar: %v", room.Code, err)
 		return
 	}
-	_ = os.WriteFile(risikoStandPfad(room.Code), daten, 0o644)
+	// Erst eine vollständige Nachbardatei schreiben, dann umbenennen. Ein
+	// Absturz mitten im Schreiben hinterlässt so keinen halben Spielstand;
+	// die .tmp-Datei wird von risikoStaendeLaden ignoriert.
+	tmp, err := os.CreateTemp(risikoStaendeOrdner, "risiko-*.tmp")
+	if err != nil {
+		log.Printf("WARNUNG: Risiko-Spielstand %s nicht anlegbar: %v", room.Code, err)
+		return
+	}
+	name := tmp.Name()
+	defer func() { _ = os.Remove(name) }()
+	if _, err := tmp.Write(daten); err != nil {
+		_ = tmp.Close()
+		log.Printf("WARNUNG: Risiko-Spielstand %s nicht schreibbar: %v", room.Code, err)
+		return
+	}
+	if err := tmp.Close(); err != nil {
+		log.Printf("WARNUNG: Risiko-Spielstand %s nicht abschließbar: %v", room.Code, err)
+		return
+	}
+	if err := os.Rename(name, risikoStandPfad(room.Code)); err != nil {
+		log.Printf("WARNUNG: Risiko-Spielstand %s nicht austauschbar: %v", room.Code, err)
+	}
 }
 
 func risikoStandWeg(code string) {
