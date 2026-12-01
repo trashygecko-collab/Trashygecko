@@ -203,9 +203,9 @@ b,strong{font-weight:700}
   cursor:pointer;transition:background .15s,border-color .15s,transform .1s,opacity .2s}
 .knopf:hover{background:#3a0f26;border-color:#ffcf5c99}
 .knopf:active{transform:translateY(1px)}
-.knopf.kauf{background:linear-gradient(#ff4f95,#c2175f);border-color:#ff9ec4;color:#fff;
+.knopf.kauf{background:linear-gradient(#e0246f,#a3104f);border-color:#ff9ec4;color:#fff;
   box-shadow:0 6px 16px #ff3d8a33}
-.knopf.kauf:hover{background:linear-gradient(#ff68a5,#d42069)}
+.knopf.kauf:hover{background:linear-gradient(#ef3a80,#b5165a)}
 .knopf.zu-teuer{opacity:.5;cursor:not-allowed}
 .knopf:disabled{opacity:.45;cursor:not-allowed}
 .knopf.klein{min-height:34px;padding:5px 9px;font-size:12px}
@@ -362,6 +362,121 @@ b,strong{font-weight:700}
   .fortschritt span{line-height:16px;font-size:10px}
   .fortschritt{height:18px}
 }
+/* ------------------------------------------------------------- Grafikstile */
+html[data-stil="maedchen"]{
+  --bg:#fff3f8;--bg2:#ffe1ee;--pink:#c92a63;--pink-hell:#e8618f;
+  --gold:#8f6110;--gold-tief:#754e0c;--ink:#3a0f24;--muted:#7d4a61;
+  --flaeche:rgba(255,248,251,.94);--flaeche-hell:#fff;
+  --rand:rgba(201,42,99,.3);--rand-gold:rgba(143,97,16,.3);
+  --gut:#1c7a4c;--schlecht:#b02a37;
+}
+html[data-stil="maedchen"] body{background:radial-gradient(900px 500px at 82% -10%,#ffd8e9 0%,rgba(255,216,233,0) 62%),radial-gradient(760px 460px at -8% 108%,#ffc9de 0%,rgba(255,201,222,0) 60%),linear-gradient(#fff8fb,#ffe6f0 62%,#ffd7e6);background-attachment:fixed}
+html[data-stil="maedchen"] .kopf{background:linear-gradient(180deg,#fff,#ffeaf3);box-shadow:0 12px 28px #b3476b26,inset 0 1px 0 #fff}
+html[data-stil="maedchen"] .geld{background:linear-gradient(#8f2450,#c92a63 58%,#8f6110);filter:none}
+html[data-stil="maedchen"] .logo span{text-shadow:0 0 10px #e8618f66}
+html[data-stil="maedchen"] .aktion:hover,html[data-stil="maedchen"] .karte:hover{border-color:#c92a6399}
+html[data-stil="maedchen"] .kopf .tg-zurueck{color:#7d2a4c !important;background:#fff !important;border-color:#e8618f88 !important}
+html[data-stil="maedchen"] .buehne{background:#ffeaf3}
+html[data-stil="maedchen"] .himmel{background:linear-gradient(#ffd9e8 0%,#ffb3d0 42%,#f278a8 76%,#d94f86 100%)}
+html[data-stil="maedchen"] .sk{background:linear-gradient(#e7a9c3,#cf83a6)}
+html[data-stil="maedchen"] .strasse{background:linear-gradient(#d9a3ba,#c78ba6 70%)}
+html[data-stil="maedchen"] .haus{background:linear-gradient(180deg,#fff4f8,#ffe3ef 70%);border-color:#e8618f88;box-shadow:0 0 26px #e8618f40,inset 0 0 22px #ffffffaa}
+html[data-stil="maedchen"] .haus .dach{background:linear-gradient(#ff8fb8,#c92a63);box-shadow:0 0 16px #e8618f88}
+html[data-stil="maedchen"] .fenster{background:#fff6d8;box-shadow:0 0 9px #e8b45a88}
+html[data-stil="maedchen"] .fenster.aus{background:#f3cadb}
+html[data-stil="maedchen"] .fenster.rot{background:#ff7fae}
+html[data-stil="maedchen"] .schild{background:#fff;color:#a3245a;border-color:#e8618f;text-shadow:0 0 8px #ff9ec4;box-shadow:0 0 18px #e8618f55}
+html[data-stil="maedchen"] .vordach{background:repeating-linear-gradient(90deg,#ffb3d0 0 7px,#c92a63 7px 14px)}
+html[data-stil="maedchen"] .laterne{background:#b8869a}
+html[data-stil="maedchen"] .laterne::before{background:#e3b7c8;border-color:#c92a6355}
+html[data-stil="maedchen"] .laterne::after{background:#ffe9a8;box-shadow:0 0 18px #ffd98a99,0 0 44px #ffd98a55}
+html[data-stil="maedchen"] .auto{background:linear-gradient(#ff8fb8,#c92a63);box-shadow:0 0 16px #e8618f66}
+html[data-stil="maedchen"] .mensch,html[data-stil="maedchen"] .mensch::before{background:#7d3a55}
+html[data-stil="maedchen"] .buehne-unten{background:linear-gradient(transparent,#ffeaf3ee 45%)}
+html[data-stil="maedchen"] .stufe-chip{background:#fff8fbee}
+html[data-stil="maedchen"] .fortschritt{background:#ffe1eecc}
+html[data-stil="maedchen"] .fortschritt span{color:#3a0f24;text-shadow:0 1px 2px #fff}
+html[data-stil="maedchen"] .aktion{background:linear-gradient(158deg,#fff,#ffeaf3 78%);box-shadow:inset 0 1px 0 #fff,0 8px 20px #b3476b1f}
+html[data-stil="maedchen"] .aktion.bereit{border-color:#c92a6399;box-shadow:inset 0 1px 0 #fff,0 0 20px #e8618f2e}
+html[data-stil="maedchen"] .kondom-leiste{background:#fff8fbcc}
+html[data-stil="maedchen"] .knopf{background:#fff;border-color:#e8618f88}
+html[data-stil="maedchen"] .knopf:hover{background:#ffeaf3}
+html[data-stil="maedchen"] .knopf.kauf{background:linear-gradient(#e0246f,#a3104f);border-color:#c92a63;color:#fff}
+html[data-stil="maedchen"] .knopf.kauf:hover{background:linear-gradient(#ef3a80,#b5165a)}
+html[data-stil="maedchen"] .reiter button{background:#fff;border-color:#e8618f44}
+html[data-stil="maedchen"] .reiter button.aktiv{color:#3a0f24;background:linear-gradient(#ffe6a8,#ffb4d2);border-color:#c92a63}
+html[data-stil="maedchen"] .karte.fertig{background:linear-gradient(180deg,#fff,#ffeaf3)}
+html[data-stil="maedchen"] .stufe-karte{background:radial-gradient(120% 140% at 100% 0%,#fff 0%,#ffeaf3 60%)}
+html[data-stil="maedchen"] .bericht{background:linear-gradient(180deg,#fff,#ffeaf3)}
+html[data-stil="maedchen"] .toast{background:#fff8fbf2;box-shadow:0 10px 28px #b3476b33}
+html[data-stil="maedchen"] .toast.gut{color:#1c7a4c}
+html[data-stil="maedchen"] .toast.gold{color:#7a5308}
+html[data-stil="maedchen"] .schleier{background:#ffeaf3cc}
+
+html[data-stil="buben"]{
+  --bg:#04070b;--bg2:#0b1520;--pink:#c8ff3d;--pink-hell:#e2ff8f;
+  --gold:#4de0ff;--gold-tief:#2aa9c9;--ink:#e6edf3;--muted:#93a4b3;
+  --flaeche:rgba(12,22,30,.92);--flaeche-hell:rgba(20,34,44,.94);
+  --rand:rgba(77,224,255,.28);--rand-gold:rgba(200,255,61,.3);
+  --gut:#7ef0b0;--schlecht:#ff7b7b;
+}
+html[data-stil="buben"] body{background:radial-gradient(900px 520px at 82% -10%,#12303d 0%,rgba(18,48,61,0) 62%),radial-gradient(760px 480px at -8% 108%,#0a2230 0%,rgba(10,34,48,0) 60%),linear-gradient(#071019,#02050a 72%);background-attachment:fixed}
+html[data-stil="buben"] .kopf{background:linear-gradient(180deg,#0e1720,#070d13);box-shadow:0 12px 28px #000a,inset 0 1px 0 #ffffff10}
+html[data-stil="buben"] .geld{background:linear-gradient(#eaffc0,#c8ff3d 55%,#4de0ff);filter:drop-shadow(0 0 10px #4de0ff40)}
+html[data-stil="buben"] .logo span{text-shadow:0 0 12px #c8ff3dcc,0 0 34px #c8ff3d55}
+html[data-stil="buben"] .aktion:hover,html[data-stil="buben"] .karte:hover{border-color:#4de0ff88}
+html[data-stil="buben"] .knopf:hover{border-color:#4de0ff99}
+html[data-stil="buben"] .reiter button .zahl-reiter{background:#4de0ff33}
+html[data-stil="buben"] .knopf.kauf{background:linear-gradient(#e2ff8f,#a8e02a);border-color:#c8ff3d;color:#04121a}
+html[data-stil="buben"] .knopf.kauf:hover{background:linear-gradient(#efffb8,#b8ee3a)}
+html[data-stil="buben"] .kopf .tg-zurueck{color:#bfefff !important;background:#08141c !important;border-color:#4de0ff66 !important}
+html[data-stil="buben"] .buehne{background:#03090d}
+html[data-stil="buben"] .himmel{background:linear-gradient(#061019 0%,#0b2230 42%,#124654 76%,#1b6b7a 100%)}
+html[data-stil="buben"] .sk{background:linear-gradient(#102632,#081319)}
+html[data-stil="buben"] .strasse{background:linear-gradient(#0d1b22,#050b0f 70%)}
+html[data-stil="buben"] .haus{background:linear-gradient(180deg,#0e1a22,#0a1218 70%);border-color:#4de0ff66;box-shadow:0 0 26px #4de0ff33,inset 0 0 22px #00000088}
+html[data-stil="buben"] .haus .dach{background:linear-gradient(#4de0ff,#1a7f8f);box-shadow:0 0 16px #4de0ff88}
+html[data-stil="buben"] .fenster{background:#d6ff7a;box-shadow:0 0 9px #c8ff3d99}
+html[data-stil="buben"] .fenster.aus{background:#0c1a22}
+html[data-stil="buben"] .fenster.rot{background:#4de0ff}
+html[data-stil="buben"] .schild{background:#04121a;color:#c8ff3d;border-color:#4de0ff;text-shadow:0 0 8px #4de0ff;box-shadow:0 0 18px #4de0ff66}
+html[data-stil="buben"] .vordach{background:repeating-linear-gradient(90deg,#c8ff3d 0 7px,#1a7f8f 7px 14px)}
+html[data-stil="buben"] .laterne{background:#2c3a42}
+html[data-stil="buben"] .laterne::before{background:#3a4a52;border-color:#4de0ff55}
+html[data-stil="buben"] .laterne::after{background:#4de0ff;box-shadow:0 0 18px #4de0ff99,0 0 44px #4de0ff55}
+html[data-stil="buben"] .auto{background:linear-gradient(#4de0ff,#1a7f8f);box-shadow:0 0 16px #4de0ff66}
+html[data-stil="buben"] .mensch,html[data-stil="buben"] .mensch::before{background:#040a0e}
+html[data-stil="buben"] .buehne-unten{background:linear-gradient(transparent,#03090dee 45%)}
+html[data-stil="buben"] .stufe-chip{background:#07141cee}
+html[data-stil="buben"] .fortschritt{background:#07141ccc}
+html[data-stil="buben"] .aktion{background:linear-gradient(158deg,#0d1a24,#071015 78%)}
+html[data-stil="buben"] .aktion.bereit{border-color:#c8ff3d99;box-shadow:inset 0 1px 0 #ffffff10,0 0 24px #c8ff3d2e}
+html[data-stil="buben"] .kondom-leiste{background:#07141ccc}
+html[data-stil="buben"] .knopf{background:#0a141b}
+html[data-stil="buben"] .knopf:hover{background:#10202a}
+html[data-stil="buben"] .reiter button{background:#0a141b;border-color:#4de0ff33}
+html[data-stil="buben"] .reiter button.aktiv{color:#04121a;background:linear-gradient(#e2ff8f,#c8ff3d);border-color:#4de0ff}
+html[data-stil="buben"] .karte.fertig{background:linear-gradient(180deg,#0f2230,#0a1620)}
+html[data-stil="buben"] .stufe-karte{background:radial-gradient(120% 140% at 100% 0%,#12303d 0%,#08131a 60%)}
+html[data-stil="buben"] .bericht{background:linear-gradient(180deg,#0f1c26,#070d13)}
+html[data-stil="buben"] .toast{background:#07141cf2}
+html[data-stil="buben"] .schleier{background:#02060ae0}
+
+/* ------------------------------------------------------ Start und Pause */
+.kopf-pause{align-self:center;margin-left:2px}
+.startkarte{width:min(92vw,460px);max-height:92vh;overflow:auto;text-align:left}
+.start-marke{text-align:center;font-size:27px;font-weight:900;letter-spacing:.15em;line-height:1.05;color:var(--pink);text-shadow:0 0 16px #ff3d8a88}
+.startkarte h2{margin:6px 0 4px;font-size:17px;text-align:center;letter-spacing:.01em}
+.startkarte .starttext{margin:0;font-size:13px;color:var(--muted);text-align:center}
+.startstand{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 10px}
+.startstand div{padding:8px 10px;border-radius:12px;background:var(--flaeche);border:1px solid var(--rand);text-align:center}
+.startstand span{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.startstand b{display:block;font-size:16px;font-variant-numeric:tabular-nums;color:var(--gold);overflow-wrap:anywhere}
+.startstil{display:flex;justify-content:center;margin:10px 0 2px;color:var(--ink)}
+.startkarte .knopf{width:100%;margin-top:8px}
+.startfuss{margin:10px 0 0 !important;font-size:11px !important;text-align:center;color:var(--muted)}
+body.pausiert .buehne{filter:saturate(.7)}
+
 </style>
 </head>
 <body>
@@ -383,6 +498,7 @@ b,strong{font-weight:700}
         <b id="stufeName">Straßenarbeit</b>
       </div>
     </div>
+    <button class="knopf klein kopf-pause" id="pauseKnopf" type="button" aria-pressed="false" hidden>Pause</button>
   </header>
 
   <section class="buehne" aria-label="Dein Viertel">
@@ -454,6 +570,31 @@ b,strong{font-weight:700}
   </p>
 </main>
 
+<div class="schleier" id="startSchleier">
+  <div class="bericht startkarte" role="dialog" aria-modal="true" aria-labelledby="startTitel">
+    <div class="start-marke">ROT<span style="color:var(--gold)">LICHT</span></div>
+    <h2 id="startTitel">Vom Straßenstrich zum Luxusimperium</h2>
+    <p class="starttext">Ein Laternenpfahl, eine Decke, große Träume. Baue aus einer Straßenecke ein Imperium – Klick für Klick, Stufe für Stufe.</p>
+    <div class="startstand">
+      <div><span>Stufe</span><b id="startStufe">1</b></div>
+      <div><span>Geld</span><b id="startGeld">0,00 €</b></div>
+      <div><span>Personal</span><b id="startPersonal">0</b></div>
+    </div>
+    <div class="startstil" id="startStil" data-tg-stil></div>
+    <button class="knopf kauf" id="startLos" type="button">Spiel starten</button>
+    <button class="knopf klein" id="startNeu" type="button">Neu anfangen</button>
+    <p class="startfuss">Der Spielstand bleibt in diesem Browser. Alle Personen sind erwachsen, alle Tätigkeiten freiwillig.</p>
+  </div>
+</div>
+
+<div class="schleier" id="pauseSchleier" hidden>
+  <div class="bericht" role="dialog" aria-modal="true" aria-labelledby="pauseTitel">
+    <h2 id="pauseTitel">Pause</h2>
+    <p>Das Geschäft ruht. Personal, Einnahmen und Ereignisse warten auf dich.</p>
+    <button class="knopf kauf" id="pauseWeiter" type="button">Weiterspielen</button>
+  </div>
+</div>
+
 <div class="flieger" id="flieger" aria-hidden="true"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
@@ -467,6 +608,7 @@ b,strong{font-weight:700}
   </div>
 </div>
 
+<script src="../stil.js"></script>
 <script src="../zurueck.js" data-ziel=".kopf"></script>
 <script src="rotlicht-kern.js"></script>
 <script src="rotlicht-oberflaeche.js"></script>

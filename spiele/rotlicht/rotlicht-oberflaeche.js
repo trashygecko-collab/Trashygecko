@@ -28,6 +28,9 @@
   ];
 
   var s = null;
+  var gestartet = false;
+  var pausiert = false;
+  var stilVonAussen = false;
   var tab = "personal";
   var e = {};
   var letzteAnsicht = { tab: "", stand: "" };
@@ -71,10 +74,21 @@
       berichtSumme: document.getElementById("berichtSumme"),
       berichtHinweis: document.getElementById("berichtHinweis"),
       berichtKnopf: document.getElementById("berichtKnopf"),
-      neuAnfangen: document.getElementById("neuAnfangen")
+      neuAnfangen: document.getElementById("neuAnfangen"),
+      pauseKnopf: document.getElementById("pauseKnopf"),
+      startSchleier: document.getElementById("startSchleier"),
+      startStufe: document.getElementById("startStufe"),
+      startGeld: document.getElementById("startGeld"),
+      startPersonal: document.getElementById("startPersonal"),
+      startLos: document.getElementById("startLos"),
+      startNeu: document.getElementById("startNeu"),
+      startStil: document.getElementById("startStil"),
+      pauseSchleier: document.getElementById("pauseSchleier"),
+      pauseWeiter: document.getElementById("pauseWeiter")
     };
 
     s = lade();
+    if (window.TGStil) TGStil.beiWechsel(function (w) { stilGemalt(w); });
 
     baueSterne();
     baueSzene();
@@ -82,13 +96,14 @@
     zeigeTab("personal");
     zeichneKopf();
     zeichneAktionen();
-    pruefeBericht();
+    stilGemalt(window.TGStil ? TGStil.hole() : "klassisch");
+    startAnzeigen();
 
     setInterval(takt, 250);
     setInterval(speichern, 5000);
     document.addEventListener("visibilitychange", function () {
       if (document.hidden) speichern();
-      else { takt(); pruefeBericht(); }
+      else { takt(); if (gestartet) pruefeBericht(); }
     });
     window.addEventListener("pagehide", speichern);
   }
@@ -110,6 +125,7 @@
   /* --------------------------------------------------------------- Takt */
   function takt() {
     var jetzt = Date.now();
+    if (!gestartet || pausiert) return;
     RL.abrechnen(s, jetzt);
 
     var neueErfolge = RL.erfolgePruefen(s, jetzt);
@@ -208,6 +224,14 @@
     e.aktionExtra.addEventListener("click", function (ev) { tueKlick("extra", ev); });
     e.kondomeKaufen.addEventListener("click", kaufeKondome);
     e.neuAnfangen.addEventListener("click", neuAnfangen);
+    e.pauseKnopf.addEventListener("click", function () { if (pausiert) spielWeiter(); else spielPause(); });
+    e.pauseWeiter.addEventListener("click", spielWeiter);
+    e.startLos.addEventListener("click", function () { spielStarten(); });
+    e.startNeu.addEventListener("click", function () {
+      neuReset();
+      startAnzeigen();
+      toast("Neue Straße, neues Glück. Viel Erfolg.", "gold");
+    });
     e.berichtKnopf.addEventListener("click", function () {
       e.schleier.hidden = true;
       s.bericht = null;
@@ -514,8 +538,8 @@
     speichern();
   }
 
-  function neuAnfangen() {
-    if (!window.confirm("Wirklich neu anfangen? Der Spielstand in diesem Browser wird gelöscht.")) return;
+  var neuArm = 0;
+  function neuReset() {
     try { localStorage.removeItem(SCHLUESSEL); } catch (fehler) { /* egal */ }
     s = RL.neuerStand(Date.now());
     baueSzene();
@@ -523,6 +547,21 @@
     zeichneKopf();
     zeichneAktionen();
     speichern();
+    if (!gestartet) startWerte();
+  }
+
+  function neuAnfangen() {
+    if (Date.now() - neuArm > 4000) {
+      neuArm = Date.now();
+      e.neuAnfangen.textContent = "Wirklich? Nochmal tippen";
+      setTimeout(function () {
+        if (Date.now() - neuArm >= 4000) e.neuAnfangen.textContent = "Neu anfangen";
+      }, 4200);
+      return;
+    }
+    neuArm = 0;
+    e.neuAnfangen.textContent = "Neu anfangen";
+    neuReset();
     toast("Neue Straße, neues Glück. Viel Erfolg.", "gold");
   }
 
@@ -614,6 +653,223 @@
     }, 3800);
   }
 
+  /* ------------------------------------------------------- Start und Pause */
+  function startWerte() {
+    if (!s || !e.startStufe) return;
+    var w = RL.werte(s);
+    e.startStufe.textContent = RL.formatZahl(s.stufe);
+    e.startGeld.textContent = RL.formatGeld(s.geld);
+    e.startPersonal.textContent = RL.formatZahl(w.mitarbeiter);
+  }
+
+  function startAnzeigen() {
+    gestartet = false;
+    pausiert = false;
+    if (e.startSchleier) e.startSchleier.hidden = false;
+    if (e.pauseSchleier) e.pauseSchleier.hidden = true;
+    if (e.pauseKnopf) {
+      e.pauseKnopf.hidden = true;
+      e.pauseKnopf.textContent = "Pause";
+      e.pauseKnopf.setAttribute("aria-pressed", "false");
+    }
+    document.body.classList.remove("pausiert");
+    startWerte();
+  }
+
+  function stilGemalt(wert) {
+    var farbe = wert === "maedchen" ? "#ffe3ef" : (wert === "buben" ? "#04070b" : "#12040c");
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", farbe);
+    if (s) { baueSzene(); zeichneKopf(); }
+    if (!gestartet) startWerte();
+  }
+
+  function spielStarten(konfig) {
+    if (gestartet) return { ok: false, grund: "laeuft" };
+    gestartet = true;
+    pausiert = false;
+    s.letzte = Date.now();
+    if (e.startSchleier) e.startSchleier.hidden = true;
+    if (e.pauseKnopf) e.pauseKnopf.hidden = false;
+    pruefeBericht();
+    speichern();
+    return { ok: true, gestartet: true, stil: apiStil(), stufe: s.stufe, geld: s.geld };
+  }
+
+  function spielPause() {
+    if (!gestartet || pausiert) return { ok: false, grund: "laeuft-nicht" };
+    RL.abrechnen(s, Date.now());
+    s.letzte = Date.now();
+    pausiert = true;
+    if (e.pauseSchleier) e.pauseSchleier.hidden = false;
+    if (e.pauseKnopf) {
+      e.pauseKnopf.textContent = "Weiter";
+      e.pauseKnopf.setAttribute("aria-pressed", "true");
+    }
+    document.body.classList.add("pausiert");
+    speichern();
+    window.dispatchEvent(new CustomEvent("rotlicht:pausiert"));
+    return { ok: true, pausiert: true };
+  }
+
+  function spielWeiter() {
+    if (!gestartet) return { ok: false, grund: "laeuft-nicht" };
+    if (!pausiert) return { ok: true, pausiert: false };
+    pausiert = false;
+    s.letzte = Date.now();
+    if (e.pauseSchleier) e.pauseSchleier.hidden = true;
+    if (e.pauseKnopf) {
+      e.pauseKnopf.textContent = "Pause";
+      e.pauseKnopf.setAttribute("aria-pressed", "false");
+    }
+    document.body.classList.remove("pausiert");
+    speichern();
+    window.dispatchEvent(new CustomEvent("rotlicht:weiter"));
+    return { ok: true, pausiert: false };
+  }
+
+  function spielStop() {
+    if (gestartet) { RL.abrechnen(s, Date.now()); speichern(); }
+    startAnzeigen();
+    return { ok: true, startbildschirm: true, stufe: s.stufe, geld: s.geld };
+  }
+
+  function apiStilIntern(wert) { return wert === "normal" ? "klassisch" : wert; }
+  function apiStil() {
+    var wert = document.documentElement.dataset.stil || "klassisch";
+    return wert === "klassisch" ? "normal" : wert;
+  }
+
+  function stilSetzen(wert) {
+    if (["normal", "klassisch", "maedchen", "buben"].indexOf(wert) < 0) return { ok: false, grund: "stil" };
+    var intern = apiStilIntern(wert);
+    if (window.TGStil) TGStil.setze(intern);
+    else { document.documentElement.dataset.stil = intern; stilGemalt(intern); }
+    return { ok: true, stil: apiStil() };
+  }
+
+  function zustandsBild() {
+    var w = RL.werte(s);
+    return {
+      laeuft: gestartet && !pausiert,
+      pausiert: pausiert,
+      startbildschirm: !gestartet,
+      geld: s.geld,
+      proStunde: w.proStunde,
+      stufe: s.stufe,
+      stufeName: w.stufe.name,
+      personal: w.mitarbeiter,
+      upgrades: RL.anzahlUpgrades(s),
+      erfolge: Object.keys(s.erfolge).length,
+      kondome: s.kondome,
+      klicks: s.klicks,
+      gespielt: s.gespielt,
+      stil: apiStil(),
+      stilWahl: !stilVonAussen
+    };
+  }
+
+  function aktion(name, daten) {
+    if (!name) return { ok: false, grund: "aktion" };
+    if (name === "start") return spielStarten(daten || {});
+    if (name === "pause") return spielPause();
+    if (name === "weiter" || name === "resume" || name === "fortsetzen") return spielWeiter();
+    if (name === "startseite" || name === "stop") return spielStop();
+    if (name === "neu") { neuReset(); return { ok: true, neu: true, startbildschirm: !gestartet }; }
+    if (name === "stil") {
+      if (!daten || !daten.stil) return { ok: false, grund: "stil" };
+      return stilSetzen(daten.stil);
+    }
+    if (!gestartet || pausiert) return { ok: false, grund: "laeuft-nicht" };
+
+    daten = daten || {};
+    if (name === "klick" || name === "hand" || name === "extra") {
+      var art = name === "klick" ? (daten.art || "hand") : name;
+      if (art !== "hand" && art !== "extra") return { ok: false, grund: "art" };
+      var rk = tueKlick(art, null);
+      if (!rk || !rk.ok) return rk || { ok: false, grund: "klick" };
+      return { ok: true, betrag: rk.betrag, geld: s.geld, art: art };
+    }
+    if (name === "kondome") { kaufeKondome(); return { ok: true, kondome: s.kondome, geld: s.geld }; }
+    if (name === "personal") {
+      if (!daten.id) return { ok: false, grund: "personal" };
+      var p = RL.personalDef(daten.id);
+      if (!p) return { ok: false, grund: "personal" };
+      var n = daten.anzahl === "max" ? RL.maxPersonal(s, p) : Math.max(1, parseInt(daten.anzahl, 10) || 1);
+      var rp = RL.personalKaufen(s, daten.id, n, Date.now());
+      if (!rp.ok) return rp;
+      speichern(); zeichneKopf(); neuZeichnen();
+      return { ok: true, personal: s.personal[daten.id] || 0, preis: rp.preis, geld: s.geld };
+    }
+    if (name === "upgrade") {
+      if (!daten.id) return { ok: false, grund: "upgrade" };
+      var ru = RL.upgradeKaufen(s, daten.id, Date.now());
+      if (!ru.ok) return ru;
+      speichern(); zeichneKopf(); neuZeichnen();
+      return { ok: true, geld: s.geld, preis: ru.preis };
+    }
+    if (name === "stufe") {
+      var rs = RL.stufeKaufen(s, Date.now());
+      if (!rs.ok) return rs;
+      baueSzene(); speichern(); zeichneKopf(); neuZeichnen();
+      return { ok: true, stufe: rs.stufe, name: rs.name, preis: rs.preis, geld: s.geld };
+    }
+    if (name === "standort") {
+      var rz = RL.standortKaufen(s, Date.now());
+      if (!rz.ok) return rz;
+      speichern(); zeichneKopf(); neuZeichnen();
+      return { ok: true, standorte: rz.standorte, preis: rz.preis, geld: s.geld };
+    }
+    return { ok: false, grund: "aktion" };
+  }
+
+  function baueSchnittstelle() {
+    window.Rotlicht = Object.freeze({
+      version: "2.0.0",
+      bereit: true,
+      whenReady: function () { return Promise.resolve(zustandsBild()); },
+      einstellungen: function () {
+        return {
+          stile: ["normal", "maedchen", "buben"],
+          stil: apiStil(),
+          stilWahl: !stilVonAussen,
+          stufe: s.stufe,
+          stufen: RL.STUFEN.length,
+          personal: RL.PERSONAL.length
+        };
+      },
+      zustand: zustandsBild,
+      start: function (konfig) {
+        konfig = konfig || {};
+        for (var k in konfig) {
+          if (k !== "stil" && k !== "online") return { ok: false, grund: "konfig" };
+        }
+        if (konfig.stil !== undefined) {
+          var rs = stilSetzen(konfig.stil);
+          if (!rs.ok) return rs;
+          stilVonAussen = true;
+          if (e.startStil) e.startStil.hidden = true;
+          if (!gestartet && konfig.online === undefined) {
+            startWerte();
+            return { ok: true, gestartet: false, startbildschirm: true, stil: rs.stil, grund: "stil" };
+          }
+          if (!gestartet) {
+            var rb = spielStarten();
+            rb.stil = rs.stil;
+            return rb;
+          }
+          return { ok: true, gestartet: true, stil: rs.stil };
+        }
+        return spielStarten();
+      },
+      aktion: aktion,
+      stop: spielStop,
+      pause: spielPause,
+      resume: spielWeiter
+    });
+    window.dispatchEvent(new CustomEvent("rotlicht:bereit", { detail: { version: "2.0.0" } }));
+  }
+
   /* ------------------------------------------------------------ Prüfhaken */
   window.RLSpiel = {
     stand: function () { return s; },
@@ -630,6 +886,6 @@
     standort: function () { return location.origin + location.pathname; }
   };
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
+  start();
+  baueSchnittstelle();
 })();
