@@ -25,6 +25,24 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 01.12.2026 · Super-Pimmelchen-Einzeldatei auf Schnittstelle 2.0 nachgetestet
+
+**Neu:** `spiele/pimmel/Super-Pimmelchen-61-Level-Einzeldatei.html` bleibt eigenständig (eingebettete Schriften, kein CDN) und behält `window.SuperPimmelchen` (**2.0.0**, eingefroren), 61 Level, drei Stufen, drei Stile, Startbildschirm, Pause/Resume/Neu/Stop.
+
+**Zustand ergänzt:** `zustand()` nennt `pillen: pellets.size`; nach Level 61 wird `level` auf `LEVEL_COUNT` geklammert (vorher 62).
+
+**Lokal (Chromium, 0 JS-Ausnahmen):** `whenReady`, eingefrorenes API, 61 Level, fünf Fehlercodes, Style-only, Start Level 1 (99 Pillen), echter Schritt (`tick 1`), Pause/Resume/Stop, drei verschiedene Stilbilder (Canvas-Prüfsummen 681670894 / 791096217 / 4215490606), Level 1 → 2 (105 Pillen), Level 61 gewonnen (genau ein `:ende` `{grund:"gewonnen",level:61}`), Game-over bei `leben 0` (genau ein `:ende` `{grund:"verloren"}`). **Level/Ende kontrolliert** über einen danach entfernten Testhaken.
+
+**Mobil:** 390×844, 360×640 und 1280×800 ohne Quer- oder Innenrollen; Spielfeld **364×200 / 334×183 / 800×440**.
+
+**Connector (echter lokaler Rahmen):** `SuperPimmelchen` erkannt, Stil `buben` kommt an, Wechsel auf `maedchen` ohne Neustart, Stilblock verborgen (`#stil-wahl` ohne Rect), Start/Pause/Resume/Stop im Rahmen; 0 Spielausnahmen (ein 409 `/api/presence` des Connector-Testfensters).
+
+**Sicherung:** `sicherung/2026-12-01-super-pimmelchen-einzeldatei-vor-nachtest/`. Datei **525.774 B / 4.459 Zeilen**, SHA-256 `1dde66ad…`, `node --check` grün.
+
+**Grenzen:** kein natürlicher kompletter 61-Level-Durchlauf, keine Touch-Gesten und keine Screenshot-Abnahme.
+
+---
+
 ## 01.12.2026 · Super Pimmelchen auf Schnittstelle 2.0 nachgetestet
 
 **Neu:** `spiele/pimmel/spimmel.html` bleibt bei `window.SuperPimmelchen` (**2.0.0**, eingefroren); `zustand()` nennt zusätzlich `pillen: pellets.size`. Startbildschirm, drei Stufen, 61 Level, drei Stile, Pause/Resume/Neu/Stop und das Touch-Pad bleiben erhalten.

@@ -3918,8 +3918,9 @@ function getLevelMap(levelIndex) {
           richtung: { x: dir.x, y: dir.y },
           stufe,
           stil,
-          level: stage + 1,
+          level: Math.min(stage + 1, LEVEL_COUNT),
           punkte: score,
+          pillen: pellets.size,
           leben: lives,
           sekunden: seconds,
           specials: extras.length,
@@ -4026,7 +4027,7 @@ function getLevelMap(levelIndex) {
     Object.freeze(schnittstelle);
   })();
   </script>
-<script data-ziel="main.cabinet >
+<script data-ziel="main.cabinet">
 /*
  * TRASHYGECKO – Rückweg für Spiele (zentrale Navigation)
  *
@@ -4045,8 +4046,8 @@ function getLevelMap(levelIndex) {
  *
  * Einbau: eine Zeile vor </body>, Pfad je nach Tiefe der Spielseite:
  *
- *   <script src="../zurueck.js"></script>
- *   <script src="../../zurueck.js"></script>
+ *   <script src="../zurueck.js"><\/script>
+ *   <script src="../../../zurueck.js"><\/script>
  *
  * Platzwahl über data-Attribute am Script-Tag (alle freiwillig):
  *
