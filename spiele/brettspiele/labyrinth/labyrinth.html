@@ -68,66 +68,233 @@ html[data-stil="buben"]{
 
 *{box-sizing:border-box}
 [hidden]{display:none !important}
-body{margin:0;padding:6px 6px 18px;
+html,body{height:100%}
+body{margin:0;padding:5px 5px 6px;display:flex;flex-direction:column;
  background:radial-gradient(circle 900px at 50% -6%,var(--bg-1) 0%,var(--bg-2) 46%,var(--bg-3) 100%) fixed;
  color:var(--text);font:15px var(--tg-schrift);
- -webkit-tap-highlight-color:transparent;user-select:none;overflow-x:hidden}
-main{max-width:760px;margin:auto}
+ -webkit-tap-highlight-color:transparent;user-select:none;overflow:hidden}
 
 .fenster{border:1px solid var(--rand-1);border-radius:8px;overflow:hidden;background:var(--panel);
- box-shadow:0 6px 18px var(--schatten)}
-.titelleiste{display:flex;align-items:center;justify-content:space-between;gap:8px;
- padding:7px 10px;background:linear-gradient(var(--kopf),var(--kopf-2));border-bottom:1px solid var(--rand-2)}
-.titelleiste .titel{color:var(--hell);font-size:14px;letter-spacing:.06em}
+ box-shadow:0 6px 18px var(--schatten);max-width:820px;width:100%;margin:0 auto;
+ display:flex;flex-direction:column;min-height:0;height:100%}
+.titelleiste{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto;
+ padding:6px 10px;background:linear-gradient(var(--kopf),var(--kopf-2));border-bottom:1px solid var(--rand-2)}
+.titelleiste .titel{color:var(--hell);font-size:13.5px;letter-spacing:.06em}
 .titelleiste .kreuz{color:var(--gold);border:1px solid var(--rand-1);border-radius:4px;
  width:22px;height:20px;line-height:17px;text-align:center;font-size:12px;background:var(--leiste)}
 
-.menueleiste{display:flex;gap:6px;flex-wrap:wrap;padding:7px 8px;background:var(--leiste);
- border-bottom:1px solid var(--rand-3)}
-.menueleiste button{font-family:inherit;font-size:13px;padding:7px 10px;border-radius:6px;
+.menueleiste{display:flex;gap:5px;flex-wrap:wrap;padding:6px 8px;background:var(--leiste);
+ border-bottom:1px solid var(--rand-3);flex:0 0 auto}
+.menueleiste button{font-family:inherit;font-size:12px;padding:6px 8px;border-radius:6px;
  border:1px solid var(--rand-1);background:var(--panel);color:var(--gold);cursor:pointer}
 .menueleiste button:hover{background:var(--hover)}
-.menueleiste .rechts{display:flex;gap:4px;margin-left:auto}
+.menueleiste button[aria-pressed="true"]{background:var(--gold);color:var(--leiste);border-color:var(--gold);font-weight:bold}
+.menueleiste .rechts{display:flex;gap:5px;margin-left:auto}
 
-.statuszeile{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;
- padding:6px 10px;font-size:13px;color:var(--muted);background:var(--leiste);border-bottom:1px solid var(--rand-4)}
+.statuszeile{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;
+ padding:5px 10px;font-size:12.5px;color:var(--muted);background:var(--leiste);
+ border-bottom:1px solid var(--rand-4);flex:0 0 auto}
 .statuszeile b{color:var(--gold);font-weight:normal}
 .leben span{letter-spacing:2px;color:var(--gold)}
 
-.buehne{position:relative;padding:8px;display:flex;justify-content:center;background:var(--buehne)}
-canvas{display:block;border-radius:10px;touch-action:none;width:100%;height:auto;max-width:100%}
+.buehne{position:relative;padding:6px;display:flex;align-items:center;justify-content:center;
+ background:var(--buehne);flex:1 1 auto;min-height:0;overflow:hidden}
+canvas{display:block;border-radius:10px;touch-action:none;width:100%;height:auto;
+ max-width:100%;max-height:100%}
 
-.meldung{position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;
- background:#08211acc;border-radius:10px;padding:16px;text-align:center}
-.meldung .kasten{background:var(--panel);border:1px solid var(--rand);border-radius:10px;padding:16px 18px;max-width:320px}
-.meldung h2{margin:0 0 6px;color:var(--gold-hell);font-weight:normal;letter-spacing:.12em;font-size:18px}
-.meldung p{margin:0 0 12px;color:var(--meldung-text);font-size:14px;line-height:1.5}
-.meldung button{font-family:inherit;font-size:15px;padding:10px 16px;border-radius:7px;cursor:pointer;
+.meldung{position:absolute;inset:6px;display:flex;align-items:center;justify-content:center;
+ background:var(--schleier);border-radius:10px;padding:14px;text-align:center;z-index:2}
+.meldung .kasten{background:var(--panel);border:1px solid var(--rand);border-radius:10px;
+ padding:14px 16px;max-width:330px;box-shadow:0 6px 20px var(--schatten-tief)}
+.meldung h2{margin:0 0 6px;color:var(--gold-hell);font-weight:normal;letter-spacing:.12em;font-size:17px}
+.meldung p{margin:0 0 12px;color:var(--meldung-text);font-size:13.5px;line-height:1.5}
+.meldung button{font-family:inherit;font-size:15px;padding:9px 15px;border-radius:7px;cursor:pointer;
  border:1px solid var(--rand);background:var(--gold);color:var(--leiste);font-weight:bold}
+.meldung button.zweit{background:transparent;color:var(--gold);border-color:var(--rand-1);margin-left:6px}
+#pauseKarte{z-index:3}
 
-.fuss{padding:6px 10px;font-size:13px;color:var(--muted);min-height:28px}
+.fuss{padding:4px 10px 6px;font-size:12px;color:var(--muted);min-height:22px;flex:0 0 auto}
 .fuss .gut{color:var(--gold)}
-
-#regeln{margin-top:12px;padding:0 10px 10px}
-#regeln summary{cursor:pointer;color:var(--gold);font-size:14px;padding:6px 0}
-#regeln ol{margin:0;padding-left:18px;line-height:1.55;font-size:13px;color:var(--regeln)}
-#regeln li{margin-bottom:5px}
+#regeln{margin:0 8px 8px;padding:0 2px 4px;flex:0 0 auto;max-height:24vh;overflow:auto}
+#regeln summary{cursor:pointer;color:var(--gold);font-size:12.5px;padding:4px 0}
+#regeln ol{margin:0;padding-left:18px;line-height:1.5;font-size:12px;color:var(--regeln)}
+#regeln li{margin-bottom:4px}
 #regeln b{color:var(--gold-hell);font-weight:normal}
-.klein{color:var(--muted);font-size:13px}
+.klein{color:var(--muted);font-size:12px}
 a{color:var(--gold)}
 .mitte{text-align:center}
 
-@media(max-width:430px){ .menueleiste button{font-size:12px;padding:6px 8px} }
+/* ------------------------------------------------------- Startbildschirm 2.0 */
+.startbildschirm{flex:1 1 auto;min-height:0;overflow:auto;display:none;flex-direction:column;
+ gap:clamp(7px,1.5vh,13px);padding:clamp(9px,1.9vh,18px) clamp(11px,2.4vw,22px);
+ background:radial-gradient(680px 340px at 16% 0%,color-mix(in srgb,var(--gold) 13%,transparent),transparent 74%);
+ border-top:1px solid var(--rand-3)}
+body.zeigt-start .startbildschirm{display:flex}
+body.zeigt-start .menueleiste,body.zeigt-start .statuszeile,body.zeigt-start .buehne,
+body.zeigt-start .fuss,body.zeigt-start #regeln{display:none}
+.startkopf{text-align:center;flex:0 0 auto}
+.startmarke{display:block;font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.startkopf h1{margin:0;font-size:clamp(28px,5vh,44px);line-height:1;letter-spacing:.12em;
+ color:var(--gold-hell);font-weight:normal;text-shadow:0 2px 0 var(--schatten-tief)}
+.startunter{margin:4px 0 0;font-size:12.5px;color:var(--gold);letter-spacing:.05em}
+.startraster{width:100%;max-width:760px;margin:0 auto;display:grid;
+ grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:15px;align-items:start}
+.startvorschau{min-width:0}
+.startvorschau svg{display:block;width:100%;height:auto;border:1px solid var(--rand-1);border-radius:9px;
+ background:var(--buehne);box-shadow:0 10px 24px var(--schatten)}
+.startvorschaufuss{display:flex;justify-content:space-between;gap:8px;padding:6px 2px 0;font-size:11px;color:var(--muted)}
+.startvorschaufuss b{color:var(--gold);font-weight:normal;text-align:right}
+.sv-holz{fill:var(--la-holz-2);stroke:var(--la-holz-rand);stroke-width:3}
+.sv-flaeche{fill:var(--la-flaeche-1);stroke:var(--la-flaeche-2);stroke-width:2}
+.sv-wand{fill:var(--la-wand-1);stroke:var(--la-wand-rand);stroke-width:1.5}
+.sv-loch{fill:var(--la-loch-1);stroke:var(--la-loch-rand);stroke-width:2}
+.sv-diamant{fill:var(--la-diamant);stroke:var(--la-diamant-rand);stroke-width:2}
+.sv-pokal{fill:var(--la-pokal-2);stroke:var(--la-pokal-rand);stroke-width:1.6}
+.sv-kugel{fill:var(--la-kugel-2);stroke:var(--la-kugel-rand);stroke-width:2}
+.startoptionen{min-width:0;display:flex;flex-direction:column;gap:7px}
+.starttext{margin:0;font-size:12.5px;line-height:1.45;color:var(--text)}
+.startblock{min-width:0}
+.startlabel{display:block;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.startlevel{display:flex;align-items:center;gap:6px}
+.startlevel button{width:34px;height:32px;font-family:inherit;font-size:17px;line-height:1;cursor:pointer;
+ border-radius:7px;border:1px solid var(--rand-2);background:var(--panel);color:var(--gold)}
+.startlevel button:hover{background:var(--hover);border-color:var(--rand)}
+.startlevel .zahl{display:flex;align-items:baseline;gap:5px;min-width:96px;justify-content:center;
+ padding:4px 10px;border-radius:7px;border:1px solid var(--rand-3);background:var(--buehne)}
+.startlevel .zahl b{font-size:18px;color:var(--gold-hell);font-weight:normal;font-variant-numeric:tabular-nums}
+.startlevel .zahl small{font-size:10.5px;color:var(--muted)}
+.startstile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.startstile button{font-family:inherit;font-size:11.5px;padding:7px 6px;border-radius:7px;cursor:pointer;
+ border:1px solid var(--rand-2);background:var(--panel);color:var(--text);
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.startstile button:hover{background:var(--hover);border-color:var(--rand)}
+.startstile button.aktiv{border-color:var(--gold);background:var(--hover);color:var(--gold-hell);
+ box-shadow:inset 0 0 0 1px var(--gold)55}
+.startinfos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.startinfo{padding:5px 7px;border-radius:6px;border:1px solid var(--rand-3);background:var(--buehne);min-width:0}
+.startinfo span{display:block;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.startinfo b{display:block;font-size:12.5px;color:var(--hell);font-weight:normal;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis}
+.startlos{align-self:stretch;font-family:inherit;font-size:16px;font-weight:bold;letter-spacing:.1em;cursor:pointer;
+ padding:10px 18px;border-radius:9px;border:1px solid var(--gold-hell);color:var(--leiste);
+ background:linear-gradient(var(--gold-hell),var(--gold));box-shadow:0 4px 0 var(--schatten-tief)}
+.startlos:hover{filter:brightness(1.06)}
+.startlos:active{transform:translateY(2px);box-shadow:0 1px 0 var(--schatten-tief)}
+.starthinweis{margin:0;font-size:10.5px;line-height:1.35;color:var(--muted);text-align:center}
+
+@media(max-width:720px){
+ .startraster{grid-template-columns:1fr;gap:8px}
+ .startvorschau svg{max-height:160px}
+ .startkopf h1{font-size:clamp(26px,6vh,38px)}
+ .startbildschirm{padding:8px 11px 10px}
+}
+@media(orientation:portrait) and (max-height:700px){
+ .startbildschirm{gap:5px;padding:7px 10px 8px}
+ .startvorschau{display:none}
+ .startkopf h1{font-size:25px}
+ .startmarke{margin-bottom:1px}
+ .startunter{font-size:11px;margin-top:2px}
+ .starttext{display:none}
+ .startstile button{padding:6px 4px}
+ .startinfos{gap:4px}.startinfo{padding:4px 6px}
+ .startlos{padding:8px 12px;font-size:14px}
+ .starthinweis{font-size:9.5px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ .startbildschirm{padding:6px 12px 7px;gap:5px;overflow:hidden}
+ .startkopf h1{font-size:24px}.startmarke{margin-bottom:1px}.startunter{font-size:11px;margin-top:2px}
+ .startraster{grid-template-columns:minmax(0,1fr);gap:8px}
+ .startvorschau{display:none}.starttext{display:none}
+ .startoptionen{max-width:520px;margin:0 auto;gap:5px}
+ .startlevel .zahl{padding:2px 8px}
+ .startlevel button{height:28px}
+ .startinfos{gap:4px}.startinfo{padding:3px 6px}.startinfo b{font-size:11.5px}
+ .startlos{padding:7px 12px;font-size:13px}.starthinweis{font-size:9.5px}
+}
 </style>
 <script src="../../stil.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
 </head>
-<body>
+<body class="zeigt-start">
 <main class="fenster">
 
- <div class="menueleiste">
+ <div class="titelleiste">
+  <span class="titel">Labyrinth Plus!</span>
+  <span class="kreuz" aria-hidden="true"></span>
+ </div>
+
+ <section class="startbildschirm" id="startbildschirm" aria-label="Labyrinth Plus! – Startbildschirm">
+  <div class="startkopf">
+   <span class="startmarke">TrashyGecko · Geschick</span>
+   <h1>LABYRINTH PLUS!</h1>
+   <p class="startunter">Ein Brett. Eine Kugel. Vierzig Irrgärten.</p>
+  </div>
+  <div class="startraster">
+   <div class="startvorschau" aria-hidden="true">
+    <svg viewBox="0 0 360 250" role="img" aria-label="Labyrinthbrett mit Kugel und goldenem Pokal">
+     <rect class="sv-holz" x="0" y="0" width="360" height="250" rx="12"></rect>
+     <rect class="sv-flaeche" x="12" y="12" width="336" height="226" rx="8"></rect>
+     <g class="sv-wand">
+      <rect x="36" y="34" width="132" height="10" rx="2"></rect>
+      <rect x="36" y="34" width="10" height="86" rx="2"></rect>
+      <rect x="36" y="110" width="170" height="10" rx="2"></rect>
+      <rect x="196" y="34" width="10" height="128" rx="2"></rect>
+      <rect x="96" y="78" width="10" height="78" rx="2"></rect>
+      <rect x="96" y="146" width="132" height="10" rx="2"></rect>
+      <rect x="218" y="146" width="10" height="58" rx="2"></rect>
+      <rect x="36" y="194" width="238" height="10" rx="2"></rect>
+      <rect x="296" y="34" width="10" height="112" rx="2"></rect>
+      <rect x="262" y="136" width="44" height="10" rx="2"></rect>
+      <rect x="262" y="136" width="10" height="68" rx="2"></rect>
+     </g>
+     <circle class="sv-loch" cx="150" cy="70" r="9"></circle>
+     <circle class="sv-loch" cx="252" cy="86" r="9"></circle>
+     <circle class="sv-loch" cx="70" cy="160" r="9"></circle>
+     <rect class="sv-diamant" x="118" y="168" width="12" height="12" transform="rotate(45 124 174)"></rect>
+     <rect class="sv-diamant" x="236" y="168" width="12" height="12" transform="rotate(45 242 174)"></rect>
+     <g class="sv-pokal" transform="translate(310 214)">
+      <path d="M-10-15h20l-4 11h-12z"></path>
+      <rect x="-2.5" y="-4" width="5" height="9"></rect>
+      <rect x="-9" y="4.5" width="18" height="4.5" rx="1"></rect>
+     </g>
+     <circle class="sv-kugel" cx="62" cy="62" r="9"></circle>
+    </svg>
+    <div class="startvorschaufuss"><span id="startBestwert">Noch kein Level geschafft</span><b>40 Level</b></div>
+   </div>
+   <div class="startoptionen">
+    <p class="starttext">Kippe das Brett mit Finger, Maus oder Pfeiltasten und rolle die Kugel zum goldenen Pokal. Diamanten unterwegs bringen 25 Punkte, offene Löcher kosten einen Ball.</p>
+    <div class="startblock">
+     <span class="startlabel" id="levelLabel">Startlevel</span>
+     <div class="startlevel" role="group" aria-labelledby="levelLabel">
+      <button id="levelMinus" type="button" aria-label="Level zurück">−</button>
+      <span class="zahl"><b id="startLevel">1</b><small>von 40</small></span>
+      <button id="levelPlus" type="button" aria-label="Level vor">+</button>
+     </div>
+    </div>
+    <div class="startblock" id="stilBlock">
+     <span class="startlabel">Grafikstil</span>
+     <div class="startstile" id="startStile" role="group" aria-label="Grafikstil">
+      <button type="button" data-stil="normal">Normal</button>
+      <button type="button" data-stil="maedchen">Mädchen</button>
+      <button type="button" data-stil="buben">Buben</button>
+     </div>
+    </div>
+    <div class="startinfos" aria-label="Spielinformationen">
+     <div class="startinfo"><span>Modus</span><b>Einzelspieler</b></div>
+     <div class="startinfo"><span>Bälle</span><b>3 je Level</b></div>
+     <div class="startinfo"><span>Ziel</span><b>Pokal</b></div>
+    </div>
+    <button class="startlos" id="startLos" type="button">SPIEL STARTEN</button>
+    <p class="starthinweis">Ziehen kippt das Brett, Pfeiltasten am PC. P pausiert. Leertaste startet.</p>
+   </div>
+  </div>
+ </section>
+
+ <div class="menueleiste" id="spielleiste">
   <button id="btnNeu">Neues Spiel</button>
   <button id="btnNochmal">Level neu</button>
+  <button id="btnPause" aria-pressed="false">Pause</button>
+  <button id="btnStartseite">Startseite</button>
   <span class="rechts">
    <button id="btnZurueck">◀ Level</button>
    <button id="btnVor">Level ▶</button>
@@ -150,6 +317,14 @@ a{color:var(--gold)}
     <button id="meldungKnopf">Weiter</button>
    </div>
   </div>
+  <div class="meldung" id="pauseKarte" hidden>
+   <div class="kasten">
+    <h2>PAUSE</h2>
+    <p>Die Kugel wartet. Punkte, Bälle und Zeit bleiben, wie sie sind.</p>
+    <button id="pauseWeiter" type="button">Weiterspielen</button>
+    <button class="zweit" id="pauseStart" type="button">Startseite</button>
+   </div>
+  </div>
  </div>
 
  <div class="fuss">
@@ -158,14 +333,15 @@ a{color:var(--gold)}
  </div>
 
  <details id="regeln">
-  <summary>Regeln</summary>
+  <summary>Regeln &amp; Steuerung</summary>
   <ol>
    <li><b>Ziel:</b> Bringe die Kugel zum goldenen Pokal am Ende des Labyrinths. Wer den Pokal berührt, ist durch.</li>
-   <li><b>Steuern:</b> Finger (oder Maus) aufs Brett legen und in die Richtung ziehen, in die die Kugel rollen soll – das Brett kippt dorthin. Am PC gehen auch die Pfeiltasten.</li>
+   <li><b>Steuern:</b> Finger (oder Maus) aufs Brett legen und in die Richtung ziehen, in die die Kugel rollen soll – das Brett kippt dorthin. Am PC gehen auch die Pfeiltasten. <b>P</b> pausiert.</li>
    <li><b>Löcher:</b> Fällt die Kugel hinein, ist ein Ball weg und du startest wieder am Anfang. Drei Bälle pro Level.</li>
    <li><b>Bewegliche Löcher:</b> Ab Level 5 öffnen und schließen sich manche Löcher im Takt – nur über geschlossene Löcher rollen.</li>
    <li><b>Diamanten:</b> Unterwegs liegen kleine Steine, jeder bringt 25 Punkte extra.</li>
    <li><b>Punkte:</b> Jedes geschaffte Level gibt 100 Punkte, jeder übrige Ball 50. Die Level werden größer und enger, je weiter du kommst.</li>
+   <li><b>Ende:</b> Sind alle drei Bälle in einem Level verloren, ist die Partie vorbei. Nach Level 40 hast du alle Irrgärten geschafft.</li>
   </ol>
   <p class="klein mitte"><a href="../../spiele.html">Zurück zur Spieleübersicht</a></p>
  </details>
@@ -173,39 +349,44 @@ a{color:var(--gold)}
 
 <script>
 (() => {
-const canvas=document.getElementById("brett");
-const ctx=canvas.getContext("2d");
-const $=id=>document.getElementById(id);
+"use strict";
 
-const MAX_LEVEL=40;
-const ZELLE=64;        // Grundgröße einer Zelle im Rechenraum
-const WAND=12;         // Wandstärke
-const KUGEL=ZELLE*0.30;
-const KUGEL_MAX=ZELLE*0.30;
-const BESCHL=1.5;      // Beschleunigung bei voller Neigung
-const REIBUNG=0.995;
-const MAX_TEMPO=ZELLE*0.62;
+const API_VERSION = "2.0.0";
+const MAX_LEVEL = 40;
+const ZELLE = 64;        // Grundgröße einer Zelle im Rechenraum
+const WAND = 12;         // Wandstärke
+const KUGEL = ZELLE * 0.30;
+const BESCHL = 1.5;      // Beschleunigung bei voller Neigung
+const REIBUNG = 0.995;
+const MAX_TEMPO = ZELLE * 0.62;
 
-let level=1, punkte=0, leben=3;
-let maze=null;
-let kugel={x:0,y:0,vx:0,vy:0};
-let neigung={x:0,y:0};
-let tasten={links:false,rechts:false,oben:false,unten:false};
-let zeigerAktiv=false, zeiger={x:0,y:0};
-let steine=[];
-let loecher=[];
-let pokal={x:0,y:0};
-let skala=1, offsetX=0, offsetY=0;
-let letzteZeit=0;
-let laeuft=false;
-let levelZeit=0, uhr=null;
-let gesperrt=false;
+const canvas = document.getElementById("brett");
+const ctx = canvas.getContext("2d");
+const $ = id => document.getElementById(id);
+
+let level = 1, startLevel = 1, punkte = 0, leben = 3;
+let maze = null;
+let kugel = {x:0,y:0,vx:0,vy:0};
+let neigung = {x:0,y:0};
+let tasten = {links:false,rechts:false,oben:false,unten:false};
+let zeigerAktiv = false, zeiger = {x:0,y:0};
+let fernNeigung = null;
+let skala = 1;
+let letzteZeit = 0;
+let laeuft = false, pausiert = false, gesperrt = false;
+let startbildschirmOffen = true, beendet = false, grund = null;
+let tick = 0;
+let levelZeit = 0, uhr = null;
+let bestwert = {};
+let stilVonAussen = false;
+let bereit = false;
+
 /* Die Feld-Farben stehen als Tokens im Stylesheet. Einmal lesen, bei
    Stilwechsel neu lesen - alles Gezeichnete faerbt mit. */
-const tok=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-let F={};
+const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let F = {};
 function paletteLaden(){
- F={
+ F = {
   holz1:tok("--la-holz-1"), holz2:tok("--la-holz-2"), holz3:tok("--la-holz-3"),
   holz4:tok("--la-holz-4"), holzRand:tok("--la-holz-rand"),
   flaeche1:tok("--la-flaeche-1"), flaeche2:tok("--la-flaeche-2"),
@@ -222,169 +403,179 @@ function paletteLaden(){
 }
 function neuZeichnen(){
  paletteLaden();
- const c=document.querySelector("canvas");
- if(c){const x=c.getContext("2d");if(x)x.clearRect(0,0,c.width,c.height);}
- zeichne();
+ if(maze) zeichne();
 }
 paletteLaden();
-if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(neuZeichnen);
-/* stil.js setzt den Stil erst nach dem Parsen - danach einmal frisch zeichnen. */
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",neuZeichnen);
+if(window.TGStil && TGStil.beiWechsel) TGStil.beiWechsel(() => { neuZeichnen(); startAuswahlAktualisieren(); });
+if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", neuZeichnen);
 
+// ---------------------------------------------------------------- Ereignisse
+
+function sendeEreignis(name, detail){
+ try{ window.dispatchEvent(new CustomEvent(name, {detail})); }catch(e){ }
+}
 
 // ---------------------------------------------------------------- Zufall
 
 function rng(seed){
- let s=seed>>>0;
- return ()=>{
-  s=(s+0x6D2B79F5)>>>0;
-  let t=s;
-  t=Math.imul(t^(t>>>15),t|1);
-  t=(t+Math.imul(t^(t>>>7),t|61))^t;
-  return ((t^(t>>>14))>>>0)/4294967296;
+ let s = seed >>> 0;
+ return () => {
+  s = (s + 0x6D2B79F5) >>> 0;
+  let t = s;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t = (t + Math.imul(t ^ (t >>> 7), t | 61)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
  };
 }
 
 // ---------------------------------------------------------------- Labyrinth
 
 function baueMaze(stufe){
- const rnd=rng(stufe*7919+101);
- const spalten=Math.min(11,5+Math.floor((stufe-1)/6));
- const reihen=Math.min(13,spalten+2);
- const einheit=ZELLE+WAND;
+ const rnd = rng(stufe * 7919 + 101);
+ const spalten = Math.min(11, 5 + Math.floor((stufe - 1) / 6));
+ const reihen = Math.min(13, spalten + 2);
+ const einheit = ZELLE + WAND;
 
  // Wände: horizontal zwischen (c,r) und (c,r+1), vertikal zwischen (c,r) und (c+1,r)
- const hWand=Array.from({length:spalten},()=>Array(reihen+1).fill(true));
- const vWand=Array.from({length:spalten+1},()=>Array(reihen).fill(true));
- const besucht=Array.from({length:spalten},()=>Array(reihen).fill(false));
+ const hWand = Array.from({length:spalten}, () => Array(reihen + 1).fill(true));
+ const vWand = Array.from({length:spalten + 1}, () => Array(reihen).fill(true));
+ const besucht = Array.from({length:spalten}, () => Array(reihen).fill(false));
 
- const stos=[[0,0]];
- besucht[0][0]=true;
+ const stos = [[0,0]];
+ besucht[0][0] = true;
  while(stos.length){
-  const [c,r]=stos[stos.length-1];
-  const nachbarn=[];
-  if(r>0&&!besucht[c][r-1])nachbarn.push([c,r-1,"n"]);
-  if(r<reihen-1&&!besucht[c][r+1])nachbarn.push([c,r+1,"s"]);
-  if(c>0&&!besucht[c-1][r])nachbarn.push([c-1,r,"w"]);
-  if(c<spalten-1&&!besucht[c+1][r])nachbarn.push([c+1,r,"o"]);
+  const [c,r] = stos[stos.length - 1];
+  const nachbarn = [];
+  if(r > 0 && !besucht[c][r - 1]) nachbarn.push([c, r - 1, "n"]);
+  if(r < reihen - 1 && !besucht[c][r + 1]) nachbarn.push([c, r + 1, "s"]);
+  if(c > 0 && !besucht[c - 1][r]) nachbarn.push([c - 1, r, "w"]);
+  if(c < spalten - 1 && !besucht[c + 1][r]) nachbarn.push([c + 1, r, "o"]);
   if(!nachbarn.length){ stos.pop(); continue; }
-  const [nc,nr,richtung]=nachbarn[Math.floor(rnd()*nachbarn.length)];
-  if(richtung==="n")hWand[c][r]=false;
-  if(richtung==="s")hWand[c][r+1]=false;
-  if(richtung==="w")vWand[c][r]=false;
-  if(richtung==="o")vWand[c+1][r]=false;
-  besucht[nc][nr]=true;
+  const [nc,nr,richtung] = nachbarn[Math.floor(rnd() * nachbarn.length)];
+  if(richtung === "n") hWand[c][r] = false;
+  if(richtung === "s") hWand[c][r + 1] = false;
+  if(richtung === "w") vWand[c][r] = false;
+  if(richtung === "o") vWand[c + 1][r] = false;
+  besucht[nc][nr] = true;
   stos.push([nc,nr]);
  }
 
  // Ein paar zusätzliche Öffnungen, damit es nicht nur einen Weg gibt.
- for(let i=0;i<Math.max(2,Math.floor(spalten*reihen/14));i++){
-  const c=Math.floor(rnd()*spalten), r=Math.floor(rnd()*reihen);
-  if(rnd()<0.5&&r>0)hWand[c][r]=false;
-  else if(c<spalten-1)vWand[c+1][r]=false;
+ for(let i = 0; i < Math.max(2, Math.floor(spalten * reihen / 14)); i++){
+  const c = Math.floor(rnd() * spalten), r = Math.floor(rnd() * reihen);
+  if(rnd() < 0.5 && r > 0) hWand[c][r] = false;
+  else if(c < spalten - 1) vWand[c + 1][r] = false;
  }
 
- const breite=2*WAND+(spalten-1)*einheit+ZELLE;
- const hoehe=2*WAND+(reihen-1)*einheit+ZELLE;
+ const breite = 2 * WAND + (spalten - 1) * einheit + ZELLE;
+ const hoehe = 2 * WAND + (reihen - 1) * einheit + ZELLE;
 
- const mitte=(c,r)=>({
-  x:WAND+c*einheit+ZELLE/2,
-  y:WAND+r*einheit+ZELLE/2
+ const mitte = (c,r) => ({
+  x: WAND + c * einheit + ZELLE / 2,
+  y: WAND + r * einheit + ZELLE / 2
  });
 
  // Wandstücke als Rechtecke
- const waende=[];
- for(let c=0;c<spalten;c++){
-  for(let r=0;r<=reihen;r++){
-   if(!hWand[c][r])continue;
-   waende.push({
-    x:c*einheit,
-    y:r*einheit,
-    w:ZELLE+WAND,
-    h:WAND
-   });
+ const waende = [];
+ for(let c = 0; c < spalten; c++){
+  for(let r = 0; r <= reihen; r++){
+   if(!hWand[c][r]) continue;
+   waende.push({x:c * einheit, y:r * einheit, w:ZELLE + WAND, h:WAND});
   }
  }
- for(let c=0;c<=spalten;c++){
-  for(let r=0;r<reihen;r++){
-   if(!vWand[c][r])continue;
-   waende.push({
-    x:c*einheit,
-    y:r*einheit,
-    w:WAND,
-    h:ZELLE+WAND
-   });
+ for(let c = 0; c <= spalten; c++){
+  for(let r = 0; r < reihen; r++){
+   if(!vWand[c][r]) continue;
+   waende.push({x:c * einheit, y:r * einheit, w:WAND, h:ZELLE + WAND});
   }
  }
 
  // Löcher: nicht auf Start, Ziel und den ersten Nachbarzellen
- const start={c:0,r:0};
- const ziel={c:spalten-1,r:reihen-1};
- const lochZahl=Math.min(spalten*reihen-4,3+Math.floor(stufe*0.8));
- const belegt=new Set([`${start.c},${start.r}`,`${ziel.c},${ziel.r}`,
-  `${start.c+1},${start.r}`,`${start.c},${start.r+1}`]);
- const frei=[];
- for(let c=0;c<spalten;c++)for(let r=0;r<reihen;r++){
-  const key=`${c},${r}`;
-  if(!belegt.has(key))frei.push({c,r});
+ const start = {c:0,r:0};
+ const ziel = {c:spalten - 1,r:reihen - 1};
+ const lochZahl = Math.min(spalten * reihen - 4, 3 + Math.floor(stufe * 0.8));
+ const belegt = new Set([`${start.c},${start.r}`, `${ziel.c},${ziel.r}`,
+  `${start.c + 1},${start.r}`, `${start.c},${start.r + 1}`]);
+ const frei = [];
+ for(let c = 0; c < spalten; c++) for(let r = 0; r < reihen; r++){
+  const key = `${c},${r}`;
+  if(!belegt.has(key)) frei.push({c,r});
  }
- for(let i=frei.length-1;i>0;i--){
-  const j=Math.floor(rnd()*(i+1));
-  [frei[i],frei[j]]=[frei[j],frei[i]];
+ for(let i = frei.length - 1; i > 0; i--){
+  const j = Math.floor(rnd() * (i + 1));
+  [frei[i],frei[j]] = [frei[j],frei[i]];
  }
 
- const loecher=[];
- for(let i=0;i<lochZahl&&i<frei.length;i++){
-  const zelle=frei[i];
-  const p=mitte(zelle.c,zelle.r);
-  const bewegt=stufe>=5&&rnd()<0.35;
+ const loecher = [];
+ for(let i = 0; i < lochZahl && i < frei.length; i++){
+  const zelle = frei[i];
+  const p = mitte(zelle.c, zelle.r);
+  const bewegt = stufe >= 5 && rnd() < 0.35;
   loecher.push({
-   x:p.x,y:p.y,r:ZELLE*0.30,
+   x:p.x, y:p.y, r:ZELLE * 0.30,
    bewegt:bewegt,
-   phase:rnd()*Math.PI*2,
-   takt:1.6+rnd()*1.2
+   phase:rnd() * Math.PI * 2,
+   takt:1.6 + rnd() * 1.2
   });
  }
 
  // Diamanten
- const steine=[];
- const steinZahl=2+Math.floor(stufe/4);
- for(let i=lochZahl;i<lochZahl+steinZahl&&i<frei.length;i++){
-  const p=mitte(frei[i].c,frei[i].r);
-  steine.push({x:p.x,y:p.y,r:ZELLE*0.14,weg:false});
+ const steine = [];
+ const steinZahl = 2 + Math.floor(stufe / 4);
+ for(let i = lochZahl; i < lochZahl + steinZahl && i < frei.length; i++){
+  const p = mitte(frei[i].c, frei[i].r);
+  steine.push({x:p.x, y:p.y, r:ZELLE * 0.14, weg:false});
  }
 
- const startPunkt=mitte(start.c,start.r);
- const zielPunkt=mitte(ziel.c,ziel.r);
+ const startPunkt = mitte(start.c, start.r);
+ const zielPunkt = mitte(ziel.c, ziel.r);
 
- return {spalten,reihen,breite,hoehe,waende,loecher,steine,start:startPunkt,ziel:zielPunkt};
+ return {spalten, reihen, breite, hoehe, waende, loecher, steine, start:startPunkt, ziel:zielPunkt};
 }
 
 // ---------------------------------------------------------------- Level
 
+function zeitText(){
+ return Math.floor(levelZeit / 60) + ":" + String(levelZeit % 60).padStart(2, "0");
+}
+function uhrStoppen(){
+ if(uhr){ clearInterval(uhr); uhr = null; }
+}
+function uhrStarten(){
+ uhrStoppen();
+ uhr = setInterval(() => {
+  if(!laeuft || pausiert || gesperrt) return;
+  levelZeit++;
+  $("zeit").textContent = zeitText();
+ }, 1000);
+}
+
 function levelLaden(nummer,zuruecksetzen){
- level=Math.max(1,Math.min(MAX_LEVEL,nummer));
- if(zuruecksetzen!==false){ leben=3; }
- maze=baueMaze(level);
- kugel={x:maze.start.x,y:maze.start.y,vx:0,vy:0};
- neigung={x:0,y:0};
- zeigerAktiv=false;
- gesperrt=false;
- $("meldung").hidden=true;
- $("level").textContent=level;
- levelZeit=0;
- $("zeit").textContent="0:00";
+ level = Math.max(1, Math.min(MAX_LEVEL, nummer));
+ if(zuruecksetzen !== false){ leben = 3; }
+ maze = baueMaze(level);
+ kugel = {x:maze.start.x, y:maze.start.y, vx:0, vy:0};
+ neigung = {x:0, y:0};
+ fernNeigung = null;
+ zeigerAktiv = false;
+ tasten = {links:false, rechts:false, oben:false, unten:false};
+ gesperrt = false;
+ pausiert = false;
+ beendet = false;
+ grund = null;
+ $("meldung").hidden = true;
+ $("pauseKarte").hidden = true;
+ $("btnPause").textContent = "Pause";
+ $("btnPause").setAttribute("aria-pressed", "false");
+ $("level").textContent = level;
+ levelZeit = 0;
+ $("zeit").textContent = "0:00";
  zeigeLeben();
  passeCanvasAn();
- laeuft=true;
- letzteZeit=performance.now();
- if(uhr)clearInterval(uhr);
- uhr=setInterval(()=>{
-  if(!laeuft)return;
-  levelZeit++;
-  $("zeit").textContent=Math.floor(levelZeit/60)+":"+String(levelZeit%60).padStart(2,"0");
- },1000);
- $("hinweis").textContent="Ziehe mit dem Finger über das Brett – es kippt dorthin, wo du hinzeigst.";
+ laeuft = true;
+ letzteZeit = performance.now();
+ uhrStarten();
+ $("hinweis").textContent = "Ziehe mit dem Finger über das Brett – es kippt dorthin, wo du hinzeigst.";
  zeigeBestwert();
  // Einmal sofort zeichnen, damit das Brett auch ohne den ersten
  // Animationsschritt schon steht.
@@ -392,121 +583,136 @@ function levelLaden(nummer,zuruecksetzen){
 }
 
 function zeigeLeben(){
- $("leben").textContent="●".repeat(leben)+"○".repeat(3-leben);
+ $("leben").textContent = "●".repeat(leben) + "○".repeat(3 - leben);
 }
 function zeigePunkte(){
- $("punkte").textContent=punkte;
+ $("punkte").textContent = punkte;
+}
+function bestwertHolen(){
+ try{
+  const b = JSON.parse(localStorage.getItem("labyrinth-beste") || "{}");
+  return b && typeof b === "object" ? b : {};
+ }catch(e){ return {}; }
 }
 function zeigeBestwert(){
- let best={};
- try{ best=JSON.parse(localStorage.getItem("labyrinth-beste")||"{}"); }catch(e){}
- $("bestwert").textContent=best.level?("Bestes Level "+best.level):"";
+ bestwert = bestwertHolen();
+ $("bestwert").textContent = bestwert.level ? ("Bestes Level " + bestwert.level) : "";
+ $("startBestwert").textContent = bestwert.level ? ("Bestes Level: " + bestwert.level) : "Noch kein Level geschafft";
 }
 
 function passeCanvasAn(){
- const box=canvas.parentElement;
- const verhaeltnis=maze.hoehe/maze.breite;
- // Breite aus dem Platz im Fenster, Höhe aus dem, was der Bildschirm hergibt –
- // so passt das Brett auch auf ein Handy ohne Scrollen.
- const platzBreite=Math.max(220,Math.min(box.clientWidth-16,620));
- const platzHoehe=Math.max(240,window.innerHeight-300);
- const breite=Math.round(Math.min(platzBreite,platzHoehe/verhaeltnis));
- const hoehe=Math.round(breite*verhaeltnis);
- const dpr=Math.min(2,window.devicePixelRatio||1);
- canvas.style.width=breite+"px";
- canvas.style.height=hoehe+"px";
- canvas.width=Math.round(breite*dpr);
- canvas.height=Math.round(hoehe*dpr);
- skala=(breite*dpr)/maze.breite;
- offsetX=0;
- offsetY=0;
- ctx.setTransform(skala,0,0,skala,0,0);
+ if(!maze) return;
+ const box = canvas.parentElement;
+ if(!box || !box.clientWidth || !box.clientHeight) return;
+ const st = getComputedStyle(box);
+ const padX = parseFloat(st.paddingLeft) + parseFloat(st.paddingRight);
+ const padY = parseFloat(st.paddingTop) + parseFloat(st.paddingBottom);
+ const platzBreite = Math.max(140, box.clientWidth - padX - 2);
+ const platzHoehe = Math.max(160, box.clientHeight - padY - 2);
+ const verhaeltnis = maze.hoehe / maze.breite;
+ let breite = Math.min(platzBreite, platzHoehe / verhaeltnis);
+ breite = Math.round(breite);
+ let hoehe = Math.round(breite * verhaeltnis);
+ const dpr = Math.min(2, window.devicePixelRatio || 1);
+ canvas.style.width = breite + "px";
+ canvas.style.height = hoehe + "px";
+ const bw = Math.round(breite * dpr), bh = Math.round(hoehe * dpr);
+ if(canvas.width !== bw) canvas.width = bw;
+ if(canvas.height !== bh) canvas.height = bh;
+ skala = bw / maze.breite;
+ ctx.setTransform(skala, 0, 0, bh / maze.hoehe, 0, 0);
 }
 
 // ---------------------------------------------------------------- Physik
 
 function kollision(kugel,rechteck){
- const nahX=Math.max(rechteck.x,Math.min(kugel.x,rechteck.x+rechteck.w));
- const nahY=Math.max(rechteck.y,Math.min(kugel.y,rechteck.y+rechteck.h));
- const dx=kugel.x-nahX, dy=kugel.y-nahY;
- const abstand=Math.hypot(dx,dy);
- if(abstand>=KUGEL)return null;
+ const nahX = Math.max(rechteck.x, Math.min(kugel.x, rechteck.x + rechteck.w));
+ const nahY = Math.max(rechteck.y, Math.min(kugel.y, rechteck.y + rechteck.h));
+ const dx = kugel.x - nahX, dy = kugel.y - nahY;
+ const abstand = Math.hypot(dx, dy);
+ if(abstand >= KUGEL) return null;
  // Überlappung auflösen: bei Kreismittelpunkt im Rechteck die kleinere Achse nehmen
- if(abstand===0){
-  const links=kugel.x-rechteck.x, rechts=rechteck.x+rechteck.w-kugel.x;
-  const oben=kugel.y-rechteck.y, unten=rechteck.y+rechteck.h-kugel.y;
-  const min=Math.min(links,rechts,oben,unten);
-  if(min===links)return {dx:-1,dy:0,tiefe:links+KUGEL};
-  if(min===rechts)return {dx:1,dy:0,tiefe:rechts+KUGEL};
-  if(min===oben)return {dx:0,dy:-1,tiefe:oben+KUGEL};
-  return {dx:0,dy:1,tiefe:unten+KUGEL};
+ if(abstand === 0){
+  const links = kugel.x - rechteck.x, rechts = rechteck.x + rechteck.w - kugel.x;
+  const oben = kugel.y - rechteck.y, unten = rechteck.y + rechteck.h - kugel.y;
+  const min = Math.min(links, rechts, oben, unten);
+  if(min === links) return {dx:-1, dy:0, tiefe:links + KUGEL};
+  if(min === rechts) return {dx:1, dy:0, tiefe:rechts + KUGEL};
+  if(min === oben) return {dx:0, dy:-1, tiefe:oben + KUGEL};
+  return {dx:0, dy:1, tiefe:unten + KUGEL};
  }
- return {dx:dx/abstand,dy:dy/abstand,tiefe:KUGEL-abstand};
+ return {dx:dx / abstand, dy:dy / abstand, tiefe:KUGEL - abstand};
 }
 
 function schritt(dt){
- if(!laeuft||gesperrt)return;
+ if(!laeuft || pausiert || gesperrt) return;
+ tick++;
 
- // Neigung aus Zeiger oder Tasten
- let nx=0, ny=0;
- if(zeigerAktiv){
-  const mx=maze.breite/2, my=maze.hoehe/2;
-  nx=(zeiger.x-mx)/(maze.breite/2);
-  ny=(zeiger.y-my)/(maze.hoehe/2);
-  const l=Math.hypot(nx,ny);
-  if(l>1){ nx/=l; ny/=l; }
+ // Neigung aus externer Vorgabe, Zeiger oder Tasten
+ let nx = 0, ny = 0;
+ if(fernNeigung){
+  nx = fernNeigung.x;
+  ny = fernNeigung.y;
+ }else if(zeigerAktiv){
+  const mx = maze.breite / 2, my = maze.hoehe / 2;
+  nx = (zeiger.x - mx) / (maze.breite / 2);
+  ny = (zeiger.y - my) / (maze.hoehe / 2);
+  const l = Math.hypot(nx, ny);
+  if(l > 1){ nx /= l; ny /= l; }
  }else{
-  if(tasten.links)nx-=1;
-  if(tasten.rechts)nx+=1;
-  if(tasten.oben)ny-=1;
-  if(tasten.unten)ny+=1;
-  const l=Math.hypot(nx,ny);
-  if(l>1){ nx/=l; ny/=l; }
+  if(tasten.links) nx -= 1;
+  if(tasten.rechts) nx += 1;
+  if(tasten.oben) ny -= 1;
+  if(tasten.unten) ny += 1;
+  const l = Math.hypot(nx, ny);
+  if(l > 1){ nx /= l; ny /= l; }
  }
- kugel.vx+=nx*BESCHL*ZELLE*dt;
- kugel.vy+=ny*BESCHL*ZELLE*dt;
- kugel.vx*=Math.pow(REIBUNG,dt*60);
- kugel.vy*=Math.pow(REIBUNG,dt*60);
+ neigung = {x:Math.round(nx * 100) / 100, y:Math.round(ny * 100) / 100};
 
- const tempo=Math.hypot(kugel.vx,kugel.vy);
- if(tempo>MAX_TEMPO){
-  kugel.vx=kugel.vx/tempo*MAX_TEMPO;
-  kugel.vy=kugel.vy/tempo*MAX_TEMPO;
+ kugel.vx += nx * BESCHL * ZELLE * dt;
+ kugel.vy += ny * BESCHL * ZELLE * dt;
+ kugel.vx *= Math.pow(REIBUNG, dt * 60);
+ kugel.vy *= Math.pow(REIBUNG, dt * 60);
+
+ const tempo = Math.hypot(kugel.vx, kugel.vy);
+ if(tempo > MAX_TEMPO){
+  kugel.vx = kugel.vx / tempo * MAX_TEMPO;
+  kugel.vy = kugel.vy / tempo * MAX_TEMPO;
  }
 
- kugel.x+=kugel.vx*dt;
- kugel.y+=kugel.vy*dt;
+ kugel.x += kugel.vx * dt;
+ kugel.y += kugel.vy * dt;
 
  // Wände
  for(const wand of maze.waende){
   // grobe Vorprüfung, spart Rechenzeit
-  if(kugel.x+KUGEL<wand.x||kugel.x-KUGEL>wand.x+wand.w)continue;
-  if(kugel.y+KUGEL<wand.y||kugel.y-KUGEL>wand.y+wand.h)continue;
-  const k=kollision(kugel,wand);
-  if(!k)continue;
-  kugel.x+=k.dx*k.tiefe;
-  kugel.y+=k.dy*k.tiefe;
-  const prall=0.35;
-  if(Math.abs(k.dx)>Math.abs(k.dy)){
-   kugel.vx=-kugel.vx*prall;
+  if(kugel.x + KUGEL < wand.x || kugel.x - KUGEL > wand.x + wand.w) continue;
+  if(kugel.y + KUGEL < wand.y || kugel.y - KUGEL > wand.y + wand.h) continue;
+  const k = kollision(kugel, wand);
+  if(!k) continue;
+  kugel.x += k.dx * k.tiefe;
+  kugel.y += k.dy * k.tiefe;
+  const prall = 0.35;
+  if(Math.abs(k.dx) > Math.abs(k.dy)){
+   kugel.vx = -kugel.vx * prall;
   }else{
-   kugel.vy=-kugel.vy*prall;
+   kugel.vy = -kugel.vy * prall;
   }
  }
 
  // Rand
- const rand=WAND;
- if(kugel.x<KUGEL+rand){ kugel.x=KUGEL+rand; kugel.vx=Math.abs(kugel.vx)*0.3; }
- if(kugel.y<KUGEL+rand){ kugel.y=KUGEL+rand; kugel.vy=Math.abs(kugel.vy)*0.3; }
- if(kugel.x>maze.breite-KUGEL-rand){ kugel.x=maze.breite-KUGEL-rand; kugel.vx=-Math.abs(kugel.vx)*0.3; }
- if(kugel.y>maze.hoehe-KUGEL-rand){ kugel.y=maze.hoehe-KUGEL-rand; kugel.vy=-Math.abs(kugel.vy)*0.3; }
+ const rand = WAND;
+ if(kugel.x < KUGEL + rand){ kugel.x = KUGEL + rand; kugel.vx = Math.abs(kugel.vx) * 0.3; }
+ if(kugel.y < KUGEL + rand){ kugel.y = KUGEL + rand; kugel.vy = Math.abs(kugel.vy) * 0.3; }
+ if(kugel.x > maze.breite - KUGEL - rand){ kugel.x = maze.breite - KUGEL - rand; kugel.vx = -Math.abs(kugel.vx) * 0.3; }
+ if(kugel.y > maze.hoehe - KUGEL - rand){ kugel.y = maze.hoehe - KUGEL - rand; kugel.vy = -Math.abs(kugel.vy) * 0.3; }
 
  // Diamanten
  for(const stein of maze.steine){
-  if(stein.weg)continue;
-  if(Math.hypot(kugel.x-stein.x,kugel.y-stein.y)<KUGEL+stein.r){
-   stein.weg=true;
-   punkte+=25;
+  if(stein.weg) continue;
+  if(Math.hypot(kugel.x - stein.x, kugel.y - stein.y) < KUGEL + stein.r){
+   stein.weg = true;
+   punkte += 25;
    zeigePunkte();
   }
  }
@@ -515,20 +721,20 @@ function schritt(dt){
  for(const loch of maze.loecher){
   if(loch.bewegt){
    // geschlossen, wenn sin positiv ist
-   const t=performance.now()/1000;
-   loch.offen=Math.sin(t*Math.PI/loch.takt+loch.phase)>0;
+   const t = performance.now() / 1000;
+   loch.offen = Math.sin(t * Math.PI / loch.takt + loch.phase) > 0;
   }else{
-   loch.offen=true;
+   loch.offen = true;
   }
-  if(!loch.offen)continue;
-  if(Math.hypot(kugel.x-loch.x,kugel.y-loch.y)<loch.r*0.62){
+  if(!loch.offen) continue;
+  if(Math.hypot(kugel.x - loch.x, kugel.y - loch.y) < loch.r * 0.62){
    gefallen();
    return;
   }
  }
 
  // Pokal
- if(Math.hypot(kugel.x-maze.ziel.x,kugel.y-maze.ziel.y)<KUGEL+ZELLE*0.22){
+ if(Math.hypot(kugel.x - maze.ziel.x, kugel.y - maze.ziel.y) < KUGEL + ZELLE * 0.22){
   levelGeschafft();
  }
 }
@@ -536,260 +742,623 @@ function schritt(dt){
 function gefallen(){
  leben--;
  zeigeLeben();
- if(leben<=0){
-  gesperrt=true;
-  laeuft=false;
-  $("meldungTitel").textContent="Keine Bälle mehr";
-  $("meldungText").textContent="Level "+level+" wird mit drei neuen Bällen noch einmal gestartet.";
-  $("meldungKnopf").textContent="Nochmal";
-  $("meldungKnopf").onclick=()=>{ levelLaden(level,true); };
-  $("meldung").hidden=false;
+ if(leben <= 0){
+  gesperrt = true;
+  laeuft = false;
+  beendet = true;
+  grund = "verloren";
+  uhrStoppen();
+  // Das Ergebnis zuerst, damit der Konnektor es vor der Karte erhält.
+  sendeEreignis("labyrinthplus:ende", {
+   grund:"verloren", punkte:punkte, level:level, levelAnzahl:MAX_LEVEL, tick:tick
+  });
+  $("meldungTitel").textContent = "Keine Bälle mehr";
+  $("meldungText").textContent = "Level " + level + " wird mit drei neuen Bällen noch einmal gestartet.";
+  const knopf = $("meldungKnopf");
+  knopf.textContent = "Nochmal";
+  knopf.onclick = () => {
+   tick = 0;
+   beendet = false;
+   grund = null;
+   levelLaden(level, true);
+  };
+  $("meldung").hidden = false;
   return;
  }
  // Zurück zum Anfang, kurz unverwundbar zentriert
- kugel={x:maze.start.x,y:maze.start.y,vx:0,vy:0};
- $("hinweis").textContent="Ball verloren – noch "+leben+(leben===1?" Ball":" Bälle")+" in diesem Level.";
+ kugel = {x:maze.start.x, y:maze.start.y, vx:0, vy:0};
+ $("hinweis").textContent = "Ball verloren – noch " + leben + (leben === 1 ? " Ball" : " Bälle") + " in diesem Level.";
 }
 
 function levelGeschafft(){
- laeuft=false;
- gesperrt=true;
- const bonus=100+leben*50;
- punkte+=bonus;
+ laeuft = false;
+ gesperrt = true;
+ uhrStoppen();
+ const bonus = 100 + leben * 50;
+ punkte += bonus;
  zeigePunkte();
- let best={};
- try{ best=JSON.parse(localStorage.getItem("labyrinth-beste")||"{}"); }catch(e){}
- if(!best.level||level>best.level){
-  best.level=level;
-  try{ localStorage.setItem("labyrinth-beste",JSON.stringify(best)); }catch(e){}
+ bestwert = bestwertHolen();
+ if(!bestwert.level || level > bestwert.level){
+  bestwert.level = level;
+  try{ localStorage.setItem("labyrinth-beste", JSON.stringify(bestwert)); }catch(e){ }
  }
- const letztes=level>=MAX_LEVEL;
- $("meldungTitel").textContent=letztes?"Alle Level geschafft":"Level "+level+" geschafft";
- $("meldungText").textContent=letztes
-  ? ("Punkte: "+punkte+" · Zeit: "+Math.floor(levelZeit/60)+":"+String(levelZeit%60).padStart(2,"0"))
-  : ("+"+bonus+" Punkte · gesamte Punkte: "+punkte);
- $("meldungKnopf").textContent=letztes?"Nochmal von vorn":"Weiter zu Level "+(level+1);
- $("meldungKnopf").onclick=()=>{
-  if(letztes){ punkte=0; zeigePunkte(); levelLaden(1,true); }
-  else{ levelLaden(level+1,true); }
+ const letztes = level >= MAX_LEVEL;
+ if(letztes){
+  beendet = true;
+  grund = "gewonnen";
+  sendeEreignis("labyrinthplus:ende", {
+   grund:"gewonnen", punkte:punkte, level:level, levelAnzahl:MAX_LEVEL, tick:tick
+  });
+ }
+ $("meldungTitel").textContent = letztes ? "Alle Level geschafft" : "Level " + level + " geschafft";
+ $("meldungText").textContent = letztes
+  ? ("Punkte: " + punkte + " · Zeit: " + zeitText())
+  : ("+" + bonus + " Punkte · gesamte Punkte: " + punkte);
+ const knopf = $("meldungKnopf");
+ knopf.textContent = letztes ? "Nochmal von vorn" : "Weiter zu Level " + (level + 1);
+ knopf.onclick = () => {
+  if(letztes){
+   punkte = 0;
+   tick = 0;
+   zeigePunkte();
+   beendet = false;
+   grund = null;
+   levelLaden(1, true);
+  }else{
+   levelLaden(level + 1, true);
+  }
  };
- $("meldung").hidden=false;
+ $("meldung").hidden = false;
  zeigeBestwert();
 }
 
 // ---------------------------------------------------------------- Zeichnen
 
 function zeichne(){
- if(!maze)return;
- const w=maze.breite, h=maze.hoehe;
+ if(!maze) return;
+ const w = maze.breite, h = maze.hoehe;
 
  // Holzrahmen
- ctx.fillStyle=F.holz1;
- ctx.fillRect(0,0,w,h);
- const holz=ctx.createLinearGradient(0,0,w,h);
- holz.addColorStop(0,F.holz2);
- holz.addColorStop(.5,F.holz3);
- holz.addColorStop(1,F.holz4);
- ctx.fillStyle=holz;
- ctx.fillRect(0,0,w,h);
- ctx.strokeStyle=F.holzRand;
- ctx.lineWidth=4;
- ctx.strokeRect(2,2,w-4,h-4);
+ ctx.fillStyle = F.holz1;
+ ctx.fillRect(0, 0, w, h);
+ const holz = ctx.createLinearGradient(0, 0, w, h);
+ holz.addColorStop(0, F.holz2);
+ holz.addColorStop(.5, F.holz3);
+ holz.addColorStop(1, F.holz4);
+ ctx.fillStyle = holz;
+ ctx.fillRect(0, 0, w, h);
+ ctx.strokeStyle = F.holzRand;
+ ctx.lineWidth = 4;
+ ctx.strokeRect(2, 2, w - 4, h - 4);
 
  // Spielflaeche
- const innen={x:WAND/2,y:WAND/2,w:w-WAND,h:h-WAND};
- const flaeche=ctx.createLinearGradient(0,0,0,h);
- flaeche.addColorStop(0,F.flaeche1);
- flaeche.addColorStop(1,F.flaeche2);
- ctx.fillStyle=flaeche;
- ctx.fillRect(innen.x,innen.y,innen.w,innen.h);
+ const innen = {x:WAND / 2, y:WAND / 2, w:w - WAND, h:h - WAND};
+ const flaeche = ctx.createLinearGradient(0, 0, 0, h);
+ flaeche.addColorStop(0, F.flaeche1);
+ flaeche.addColorStop(1, F.flaeche2);
+ ctx.fillStyle = flaeche;
+ ctx.fillRect(innen.x, innen.y, innen.w, innen.h);
 
  // Waende
  for(const wand of maze.waende){
-  const g=ctx.createLinearGradient(wand.x,wand.y,wand.x+wand.w,wand.y+wand.h);
-  g.addColorStop(0,F.wand1);
-  g.addColorStop(1,F.wand2);
-  ctx.fillStyle=g;
-  ctx.fillRect(wand.x,wand.y,wand.w,wand.h);
-  ctx.strokeStyle=F.wandRand;
-  ctx.lineWidth=1;
-  ctx.strokeRect(wand.x+.5,wand.y+.5,wand.w-1,wand.h-1);
+  const g = ctx.createLinearGradient(wand.x, wand.y, wand.x + wand.w, wand.y + wand.h);
+  g.addColorStop(0, F.wand1);
+  g.addColorStop(1, F.wand2);
+  ctx.fillStyle = g;
+  ctx.fillRect(wand.x, wand.y, wand.w, wand.h);
+  ctx.strokeStyle = F.wandRand;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(wand.x + .5, wand.y + .5, wand.w - 1, wand.h - 1);
  }
 
  // Loecher
  for(const loch of maze.loecher){
-  if(loch.offen===false){
+  if(loch.offen === false){
    // geschlossen: Metallplatte
    ctx.beginPath();
-   ctx.arc(loch.x,loch.y,loch.r,0,Math.PI*2);
-   ctx.fillStyle=F.platte;
+   ctx.arc(loch.x, loch.y, loch.r, 0, Math.PI * 2);
+   ctx.fillStyle = F.platte;
    ctx.fill();
-   ctx.strokeStyle=F.platteRand;
-   ctx.lineWidth=2;
+   ctx.strokeStyle = F.platteRand;
+   ctx.lineWidth = 2;
    ctx.stroke();
    ctx.beginPath();
-   ctx.arc(loch.x,loch.y,loch.r*0.5,0,Math.PI*2);
-   ctx.strokeStyle=F.platteRing;
+   ctx.arc(loch.x, loch.y, loch.r * 0.5, 0, Math.PI * 2);
+   ctx.strokeStyle = F.platteRing;
    ctx.stroke();
    continue;
   }
-  const schacht=ctx.createRadialGradient(loch.x,loch.y,loch.r*0.2,loch.x,loch.y,loch.r);
-  schacht.addColorStop(0,F.loch1);
-  schacht.addColorStop(.75,F.loch2);
-  schacht.addColorStop(1,F.loch3);
+  const schacht = ctx.createRadialGradient(loch.x, loch.y, loch.r * 0.2, loch.x, loch.y, loch.r);
+  schacht.addColorStop(0, F.loch1);
+  schacht.addColorStop(.75, F.loch2);
+  schacht.addColorStop(1, F.loch3);
   ctx.beginPath();
-  ctx.arc(loch.x,loch.y,loch.r,0,Math.PI*2);
-  ctx.fillStyle=schacht;
+  ctx.arc(loch.x, loch.y, loch.r, 0, Math.PI * 2);
+  ctx.fillStyle = schacht;
   ctx.fill();
-  ctx.strokeStyle=F.lochRand;
-  ctx.lineWidth=2;
+  ctx.strokeStyle = F.lochRand;
+  ctx.lineWidth = 2;
   ctx.stroke();
  }
 
  // Diamanten
  for(const stein of maze.steine){
-  if(stein.weg)continue;
+  if(stein.weg) continue;
   ctx.save();
-  ctx.translate(stein.x,stein.y);
-  ctx.rotate(Math.PI/4);
-  ctx.fillStyle=F.diamant;
-  ctx.strokeStyle=F.diamantRand;
-  ctx.lineWidth=2;
-  ctx.fillRect(-stein.r,-stein.r,stein.r*2,stein.r*2);
-  ctx.strokeRect(-stein.r,-stein.r,stein.r*2,stein.r*2);
+  ctx.translate(stein.x, stein.y);
+  ctx.rotate(Math.PI / 4);
+  ctx.fillStyle = F.diamant;
+  ctx.strokeStyle = F.diamantRand;
+  ctx.lineWidth = 2;
+  ctx.fillRect(-stein.r, -stein.r, stein.r * 2, stein.r * 2);
+  ctx.strokeRect(-stein.r, -stein.r, stein.r * 2, stein.r * 2);
   ctx.restore();
  }
 
  // Pokal
- const ziel=maze.ziel;
+ const ziel = maze.ziel;
  ctx.save();
- ctx.translate(ziel.x,ziel.y);
- ctx.scale(1.45,1.45);
- const gold=ctx.createLinearGradient(0,-ZELLE*0.2,0,ZELLE*0.2);
- gold.addColorStop(0,F.pokal1);
- gold.addColorStop(.55,F.pokal2);
- gold.addColorStop(1,F.pokal3);
- ctx.fillStyle=gold;
- ctx.strokeStyle=F.pokalRand;
- ctx.lineWidth=1.6;
+ ctx.translate(ziel.x, ziel.y);
+ ctx.scale(1.45, 1.45);
+ const gold = ctx.createLinearGradient(0, -ZELLE * 0.2, 0, ZELLE * 0.2);
+ gold.addColorStop(0, F.pokal1);
+ gold.addColorStop(.55, F.pokal2);
+ gold.addColorStop(1, F.pokal3);
+ ctx.fillStyle = gold;
+ ctx.strokeStyle = F.pokalRand;
+ ctx.lineWidth = 1.6;
  ctx.beginPath();
- ctx.moveTo(-ZELLE*0.16,-ZELLE*0.18);
- ctx.lineTo(ZELLE*0.16,-ZELLE*0.18);
- ctx.lineTo(ZELLE*0.10,ZELLE*0.02);
- ctx.lineTo(-ZELLE*0.10,ZELLE*0.02);
+ ctx.moveTo(-ZELLE * 0.16, -ZELLE * 0.18);
+ ctx.lineTo(ZELLE * 0.16, -ZELLE * 0.18);
+ ctx.lineTo(ZELLE * 0.10, ZELLE * 0.02);
+ ctx.lineTo(-ZELLE * 0.10, ZELLE * 0.02);
  ctx.closePath();
  ctx.fill();
  ctx.stroke();
- ctx.fillRect(-ZELLE*0.03,ZELLE*0.02,ZELLE*0.06,ZELLE*0.10);
- ctx.fillRect(-ZELLE*0.10,ZELLE*0.12,ZELLE*0.20,ZELLE*0.05);
+ ctx.fillRect(-ZELLE * 0.03, ZELLE * 0.02, ZELLE * 0.06, ZELLE * 0.10);
+ ctx.fillRect(-ZELLE * 0.10, ZELLE * 0.12, ZELLE * 0.20, ZELLE * 0.05);
  ctx.beginPath();
- ctx.arc(-ZELLE*0.16,-ZELLE*0.10,ZELLE*0.05,Math.PI*0.5,Math.PI*1.5);
- ctx.arc(ZELLE*0.16,-ZELLE*0.10,ZELLE*0.05,-Math.PI*0.5,Math.PI*0.5);
- ctx.strokeStyle=F.pokalHenkel;
- ctx.lineWidth=3;
+ ctx.arc(-ZELLE * 0.16, -ZELLE * 0.10, ZELLE * 0.05, Math.PI * 0.5, Math.PI * 1.5);
+ ctx.arc(ZELLE * 0.16, -ZELLE * 0.10, ZELLE * 0.05, -Math.PI * 0.5, Math.PI * 0.5);
+ ctx.strokeStyle = F.pokalHenkel;
+ ctx.lineWidth = 3;
  ctx.stroke();
  ctx.restore();
 
  // Kugel
  ctx.save();
  ctx.beginPath();
- ctx.ellipse(kugel.x+3,kugel.y+KUGEL*0.75,KUGEL*0.95,KUGEL*0.45,0,0,Math.PI*2);
- ctx.fillStyle=F.kugelSch;
+ ctx.ellipse(kugel.x + 3, kugel.y + KUGEL * 0.75, KUGEL * 0.95, KUGEL * 0.45, 0, 0, Math.PI * 2);
+ ctx.fillStyle = F.kugelSch;
  ctx.fill();
- const kugelFarbe=ctx.createRadialGradient(
-  kugel.x-KUGEL*0.35,kugel.y-KUGEL*0.4,KUGEL*0.2,
-  kugel.x,kugel.y,KUGEL);
- kugelFarbe.addColorStop(0,F.kugel1);
- kugelFarbe.addColorStop(.35,F.kugel2);
- kugelFarbe.addColorStop(1,F.kugel3);
+ const kugelFarbe = ctx.createRadialGradient(
+  kugel.x - KUGEL * 0.35, kugel.y - KUGEL * 0.4, KUGEL * 0.2,
+  kugel.x, kugel.y, KUGEL);
+ kugelFarbe.addColorStop(0, F.kugel1);
+ kugelFarbe.addColorStop(.35, F.kugel2);
+ kugelFarbe.addColorStop(1, F.kugel3);
  ctx.beginPath();
- ctx.arc(kugel.x,kugel.y,KUGEL,0,Math.PI*2);
- ctx.fillStyle=kugelFarbe;
+ ctx.arc(kugel.x, kugel.y, KUGEL, 0, Math.PI * 2);
+ ctx.fillStyle = kugelFarbe;
  ctx.fill();
- ctx.strokeStyle=F.kugelRand;
- ctx.lineWidth=1.5;
+ ctx.strokeStyle = F.kugelRand;
+ ctx.lineWidth = 1.5;
  ctx.stroke();
  ctx.restore();
 }
 
 function schleife(zeit){
- const dt=Math.min(0.05,(zeit-letzteZeit)/1000||0.016);
- letzteZeit=zeit;
- schritt(dt);
- zeichne();
+ const dt = Math.min(0.05, (zeit - letzteZeit) / 1000 || 0.016);
+ letzteZeit = zeit;
+ if(!startbildschirmOffen){
+  schritt(dt);
+  zeichne();
+ }
  requestAnimationFrame(schleife);
 }
 
 // ---------------------------------------------------------------- Eingabe
 
 function zeigerPosition(e){
- const r=canvas.getBoundingClientRect();
- const x=(e.clientX-r.left)/r.width*maze.breite;
- const y=(e.clientY-r.top)/r.height*maze.hoehe;
+ const r = canvas.getBoundingClientRect();
+ const x = (e.clientX - r.left) / r.width * maze.breite;
+ const y = (e.clientY - r.top) / r.height * maze.hoehe;
  return {x,y};
 }
 
-canvas.addEventListener("pointerdown",e=>{
- if(e.button&&e.button!==0)return;
- zeigerAktiv=true;
- zeiger=zeigerPosition(e);
- try{ canvas.setPointerCapture&&canvas.setPointerCapture(e.pointerId); }catch(_){ }
+canvas.addEventListener("pointerdown", e => {
+ if(e.button && e.button !== 0) return;
+ if(startbildschirmOffen || pausiert) return;
+ if(!maze) return;
+ fernNeigung = null;
+ zeigerAktiv = true;
+ zeiger = zeigerPosition(e);
+ try{ canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); }catch(_){ }
  e.preventDefault();
 });
-canvas.addEventListener("pointermove",e=>{
- if(!zeigerAktiv)return;
- zeiger=zeigerPosition(e);
+canvas.addEventListener("pointermove", e => {
+ if(!zeigerAktiv) return;
+ zeiger = zeigerPosition(e);
  e.preventDefault();
 });
-function zeigerLos(){ zeigerAktiv=false; }
-canvas.addEventListener("pointerup",zeigerLos);
-canvas.addEventListener("pointercancel",zeigerLos);
-canvas.addEventListener("pointerleave",e=>{ if(e.pointerType==="mouse")zeigerLos(); });
+function zeigerLos(){ zeigerAktiv = false; }
+canvas.addEventListener("pointerup", zeigerLos);
+canvas.addEventListener("pointercancel", zeigerLos);
+canvas.addEventListener("pointerleave", e => { if(e.pointerType === "mouse") zeigerLos(); });
 
-window.addEventListener("keydown",e=>{
- const k=e.key;
- if(k==="ArrowLeft")tasten.links=true;
- else if(k==="ArrowRight")tasten.rechts=true;
- else if(k==="ArrowUp")tasten.oben=true;
- else if(k==="ArrowDown")tasten.unten=true;
+function fokussiert(){
+ const el = document.activeElement;
+ if(!el) return false;
+ return el.tagName === "BUTTON" || el.tagName === "SELECT" || el.tagName === "INPUT" ||
+  el.tagName === "TEXTAREA" || el.tagName === "A" || el.isContentEditable === true;
+}
+
+window.addEventListener("keydown", e => {
+ const k = e.key;
+ if(k === "p" || k === "P"){
+  if(!startbildschirmOffen && !beendet){
+   if(pausiert) apiResume(); else apiPause();
+  }
+  e.preventDefault();
+  return;
+ }
+ if(k === "Escape"){
+  if(pausiert){ apiResume(); e.preventDefault(); }
+  return;
+ }
+ if(startbildschirmOffen){
+  if((k === "Enter" || k === " ") && !fokussiert()){
+   partieStarten(startLevel);
+   e.preventDefault();
+  }
+  return;
+ }
+ if(k === "ArrowLeft") tasten.links = true;
+ else if(k === "ArrowRight") tasten.rechts = true;
+ else if(k === "ArrowUp") tasten.oben = true;
+ else if(k === "ArrowDown") tasten.unten = true;
  else return;
- zeigerAktiv=false;
+ fernNeigung = null;
+ zeigerAktiv = false;
  e.preventDefault();
 });
-window.addEventListener("keyup",e=>{
- const k=e.key;
- if(k==="ArrowLeft")tasten.links=false;
- else if(k==="ArrowRight")tasten.rechts=false;
- else if(k==="ArrowUp")tasten.oben=false;
- else if(k==="ArrowDown")tasten.unten=false;
+window.addEventListener("keyup", e => {
+ const k = e.key;
+ if(k === "ArrowLeft") tasten.links = false;
+ else if(k === "ArrowRight") tasten.rechts = false;
+ else if(k === "ArrowUp") tasten.oben = false;
+ else if(k === "ArrowDown") tasten.unten = false;
 });
 
-window.addEventListener("resize",()=>{ if(maze)passeCanvasAn(); });
+window.addEventListener("resize", () => { passeCanvasAn(); });
+window.addEventListener("orientationchange", () => setTimeout(passeCanvasAn, 120));
+if(window.ResizeObserver) new ResizeObserver(() => passeCanvasAn()).observe(document.querySelector(".buehne"));
+$("regeln").addEventListener("toggle", () => passeCanvasAn());
 
-$("btnNeu").onclick=()=>{ punkte=0; zeigePunkte(); levelLaden(1,true); };
-$("btnNochmal").onclick=()=>levelLaden(level,true);
-$("btnZurueck").onclick=()=>{ if(level>1)levelLaden(level-1,true); };
-$("btnVor").onclick=()=>{ if(level<MAX_LEVEL)levelLaden(level+1,true); };
+// ---------------------------------------------------------------- Bedienung
 
-zeigePunkte();
-levelLaden(1,true);
-requestAnimationFrame(schleife);
+function partieStarten(nummer){
+ startbildschirmOffen = false;
+ document.body.classList.remove("zeigt-start");
+ punkte = 0;
+ tick = 0;
+ beendet = false;
+ grund = null;
+ pausiert = false;
+ zeigePunkte();
+ levelLaden(nummer, true);
+}
 
-})();
-</script>
-<script src="../../zurueck.js" data-ziel=".titelleiste" data-vor=".kreuz"></script>
+function pauseSpiel(){
+ if(startbildschirmOffen || !laeuft || beendet) return {ok:false, fehler:"spiel-laeuft-nicht"};
+ if(pausiert) return {ok:true, pausiert:true};
+ pausiert = true;
+ zeigerAktiv = false;
+ fernNeigung = null;
+ tasten = {links:false, rechts:false, oben:false, unten:false};
+ $("pauseKarte").hidden = false;
+ $("btnPause").textContent = "Weiter";
+ $("btnPause").setAttribute("aria-pressed", "true");
+ sendeEreignis("labyrinthplus:pausiert", {tick:tick});
+ return {ok:true, pausiert:true};
+}
 
-<script>
-/* Fensterfarbe des Browsers je Ansicht */
-(function(){
- const setze=function(){
-  const m=document.querySelector('meta[name="theme-color"]');
-  if(!m||!window.TGStil||!TGStil.hole)return;
-  m.content={klassisch:"#0b241d",maedchen:"#eb7bc0",buben:"#04070b"}[TGStil.hole()]||"#0b241d";
+function resumeSpiel(){
+ if(startbildschirmOffen || !laeuft || beendet) return {ok:false, fehler:"spiel-laeuft-nicht"};
+ if(!pausiert) return {ok:true, pausiert:false};
+ pausiert = false;
+ $("pauseKarte").hidden = true;
+ $("btnPause").textContent = "Pause";
+ $("btnPause").setAttribute("aria-pressed", "false");
+ letzteZeit = performance.now();
+ sendeEreignis("labyrinthplus:weiter", {tick:tick});
+ return {ok:true, pausiert:false};
+}
+
+function startseite(){
+ uhrStoppen();
+ laeuft = false;
+ pausiert = false;
+ gesperrt = false;
+ beendet = false;
+ grund = null;
+ zeigerAktiv = false;
+ fernNeigung = null;
+ tasten = {links:false, rechts:false, oben:false, unten:false};
+ startbildschirmOffen = true;
+ document.body.classList.add("zeigt-start");
+ $("meldung").hidden = true;
+ $("pauseKarte").hidden = true;
+ $("btnPause").textContent = "Pause";
+ $("btnPause").setAttribute("aria-pressed", "false");
+ zeigeBestwert();
+ startAuswahlAktualisieren();
+ passeCanvasAn();
+ return {ok:true, startbildschirm:true};
+}
+
+function startAuswahlAktualisieren(){
+ $("startLevel").textContent = startLevel;
+ const block = $("stilBlock");
+ if(block) block.hidden = stilVonAussen;
+ const aktuell = apiStil();
+ const knoepfe = document.querySelectorAll("#startStile button");
+ for(const b of knoepfe){
+  const an = b.dataset.stil === aktuell;
+  b.classList.toggle("aktiv", an);
+  b.setAttribute("aria-pressed", an ? "true" : "false");
+ }
+}
+
+$("btnNeu").onclick = () => partieStarten(startLevel);
+$("btnNochmal").onclick = () => { if(maze) levelLaden(level, true); };
+$("btnPause").onclick = () => { if(pausiert) apiResume(); else apiPause(); };
+$("btnStartseite").onclick = () => apiStop();
+$("btnZurueck").onclick = () => { if(maze && level > 1) levelLaden(level - 1, true); };
+$("btnVor").onclick = () => { if(maze && level < MAX_LEVEL) levelLaden(level + 1, true); };
+$("pauseWeiter").onclick = () => apiResume();
+$("pauseStart").onclick = () => apiStop();
+$("startLos").onclick = () => partieStarten(startLevel);
+$("levelMinus").onclick = () => { startLevel = Math.max(1, startLevel - 1); merkenLevel(); startAuswahlAktualisieren(); };
+$("levelPlus").onclick = () => { startLevel = Math.min(MAX_LEVEL, startLevel + 1); merkenLevel(); startAuswahlAktualisieren(); };
+for(const b of document.querySelectorAll("#startStile button")){
+ b.onclick = () => { stilSetzen(b.dataset.stil, false); startAuswahlAktualisieren(); };
+}
+
+function merkenLevel(){
+ try{ localStorage.setItem("labyrinthplus-level", String(startLevel)); }catch(e){ }
+}
+
+// ---------------------------------------------------------------- Schnittstelle 2.0
+
+function istObjekt(v){ return !!v && typeof v === "object" && !Array.isArray(v); }
+function hatFeld(o, name){ return Object.prototype.hasOwnProperty.call(o, name); }
+function stilGueltig(name){
+ return name === "normal" || name === "klassisch" || name === "maedchen" || name === "buben";
+}
+function apiStil(){
+ const s = document.documentElement.dataset.stil;
+ return s === "maedchen" || s === "buben" ? s : "normal";
+}
+function stilSetzen(name, extern, speichern){
+ if(!stilGueltig(name)) return false;
+ if(extern) stilVonAussen = true;
+ const intern = name === "klassisch" ? "klassisch" : name;
+ document.documentElement.dataset.stil = intern;
+ document.documentElement.style.colorScheme = intern === "buben" ? "dark" : "light";
+ const m = document.querySelector('meta[name="theme-color"]');
+ if(m) m.content = {klassisch:"#0b241d", maedchen:"#eb7bc0", buben:"#04070b"}[intern] || "#0b241d";
+ if(speichern !== false && !extern){
+  try{ localStorage.setItem("labyrinthplus-stil", name); }catch(e){ }
+ }
+ paletteLaden();
+ zeichne();
+ startAuswahlAktualisieren();
+ return true;
+}
+
+function apiEinstellungen(){
+ return {
+  modi:["solo"],
+  modus:"solo",
+  bots:[],
+  stufen:[],
+  stile:["normal", "maedchen", "buben"],
+  stil:apiStil(),
+  stilWahl:!stilVonAussen,
+  level:startLevel,
+  levelAnzahl:MAX_LEVEL,
+  kugeln:3,
+  online:false
  };
- setze();
- if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(setze);
+}
+
+function apiZustand(){
+ const steine = [];
+ const loecher = [];
+ if(maze){
+  for(const s of maze.steine){
+   if(!s.weg) steine.push({x:Math.round(s.x), y:Math.round(s.y), type:"diamant"});
+  }
+  for(const l of maze.loecher){
+   loecher.push({
+    x:Math.round(l.x), y:Math.round(l.y),
+    offen:l.bewegt ? l.offen !== false : true,
+    bewegt:!!l.bewegt
+   });
+  }
+ }
+ return {
+  laeuft:!startbildschirmOffen && laeuft && !pausiert && !beendet,
+  pausiert:pausiert,
+  tick:tick,
+  richtung:{x:neigung.x, y:neigung.y},
+  level:level,
+  levelAnzahl:MAX_LEVEL,
+  punkte:punkte,
+  extras:steine,
+  startbildschirm:startbildschirmOffen,
+  leben:leben,
+  zeit:levelZeit,
+  bestwert:bestwert.level || 0,
+  startLevel:startLevel,
+  beendet:beendet,
+  grund:grund,
+  loecher:loecher,
+  diamanten:steine.length,
+  kugel:maze ? {x:Math.round(kugel.x), y:Math.round(kugel.y)} : {x:0, y:0},
+  ziel:maze ? {x:Math.round(maze.ziel.x), y:Math.round(maze.ziel.y)} : {x:0, y:0},
+  start:maze ? {x:Math.round(maze.start.x), y:Math.round(maze.start.y)} : {x:0, y:0},
+  stil:apiStil(),
+  stilWahl:!stilVonAussen,
+  online:false,
+  name:"Labyrinth Plus!"
+ };
+}
+
+function apiStart(konfiguration){
+ if(!bereit) return {ok:false, fehler:"spiel-nicht-bereit"};
+ let k = konfiguration;
+ if(k === undefined || k === null) k = {};
+ if(!istObjekt(k)) return {ok:false, fehler:"konfiguration-muss-objekt-sein"};
+ const erlaubt = ["stil", "level"];
+ const felder = Object.keys(k);
+ for(const feld of felder){
+  if(erlaubt.indexOf(feld) < 0) return {ok:false, fehler:"unbekanntes-feld", feld:feld};
+ }
+ const hatStil = hatFeld(k, "stil");
+ const hatLevel = hatFeld(k, "level");
+ let neuerStil = null;
+ let neuesLevel = null;
+ if(hatStil){
+  if(typeof k.stil !== "string") return {ok:false, fehler:"stil-muss-text-sein"};
+  if(!stilGueltig(k.stil)) return {ok:false, fehler:"unbekannter-stil"};
+  neuerStil = k.stil;
+ }
+ if(hatLevel){
+  if(!Number.isInteger(k.level) || k.level < 1 || k.level > MAX_LEVEL){
+   return {ok:false, fehler:"level-muss-1-bis-" + MAX_LEVEL + "-sein"};
+  }
+  neuesLevel = k.level;
+ }
+ // Nur eine Stilvorgabe stellt die Ansicht um und lässt die Auswahl stehen.
+ const willStarten = !hatStil || hatLevel;
+ if(willStarten && !startbildschirmOffen && laeuft && !beendet){
+  return {ok:false, fehler:"spiel-laeuft"};
+ }
+ if(neuerStil !== null) stilSetzen(neuerStil, true);
+ if(!willStarten){
+  startAuswahlAktualisieren();
+  return {ok:true, gestartet:false, level:startLevel, levelAnzahl:MAX_LEVEL, stil:apiStil()};
+ }
+ if(neuesLevel !== null) startLevel = neuesLevel;
+ partieStarten(startLevel);
+ return {
+  ok:true, gestartet:true, level:level, levelAnzahl:MAX_LEVEL,
+  stil:apiStil(), tick:0
+ };
+}
+
+function apiStop(){
+ if(!bereit) return {ok:false, fehler:"spiel-nicht-bereit"};
+ return startseite();
+}
+
+function apiPause(){
+ if(!bereit) return {ok:false, fehler:"spiel-nicht-bereit"};
+ return pauseSpiel();
+}
+
+function apiResume(){
+ if(!bereit) return {ok:false, fehler:"spiel-nicht-bereit"};
+ return resumeSpiel();
+}
+
+function apiAktion(name, daten){
+ if(!bereit) return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(typeof name !== "string") return {ok:false, fehler:"unbekannte-aktion"};
+ if(daten !== undefined && daten !== null && !istObjekt(daten)) return {ok:false, fehler:"daten-muessen-objekt-sein"};
+ const d = daten || {};
+ if(name === "start") return apiStart({});
+ if(name === "pause") return apiPause();
+ if(name === "weiter" || name === "resume" || name === "fortsetzen") return apiResume();
+ if(name === "startseite" || name === "stop") return apiStop();
+ if(name === "neu"){
+  if(startbildschirmOffen) return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  partieStarten(startLevel);
+  return {ok:true, level:level, tick:0};
+ }
+ if(name === "level"){
+  if(!startbildschirmOffen) return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  if(!Number.isInteger(d.level) || d.level < 1 || d.level > MAX_LEVEL){
+   return {ok:false, fehler:"level-muss-1-bis-" + MAX_LEVEL + "-sein"};
+  }
+  startLevel = d.level;
+  merkenLevel();
+  startAuswahlAktualisieren();
+  return {ok:true, level:startLevel, levelAnzahl:MAX_LEVEL};
+ }
+ if(name === "neigung"){
+  if(startbildschirmOffen || pausiert || beendet || gesperrt) return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  if(typeof d.x !== "number" || typeof d.y !== "number" || !isFinite(d.x) || !isFinite(d.y) ||
+     d.x < -1 || d.x > 1 || d.y < -1 || d.y > 1){
+   return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  }
+  if(d.x === 0 && d.y === 0){
+   fernNeigung = null;
+   return {ok:true, x:0, y:0, geloest:true};
+  }
+  fernNeigung = {x:d.x, y:d.y};
+  return {ok:true, x:d.x, y:d.y};
+ }
+ if(name === "stil"){
+  if(typeof d.stil !== "string") return {ok:false, fehler:"stil-muss-text-sein"};
+  if(!stilGueltig(d.stil)) return {ok:false, fehler:"unbekannter-stil"};
+  stilSetzen(d.stil, true);
+  return {ok:true, stil:apiStil(), stilWahl:false};
+ }
+ return {ok:false, fehler:"unbekannte-aktion"};
+}
+
+const schnittstelle = {
+ version:API_VERSION,
+ get bereit(){ return bereit; },
+ whenReady:function(){ return Promise.resolve({ok:true, version:API_VERSION}); },
+ start:apiStart,
+ einstellungen:apiEinstellungen,
+ zustand:apiZustand,
+ startbildschirm:apiStop,
+ stop:apiStop,
+ pause:apiPause,
+ resume:apiResume,
+ aktion:apiAktion
+};
+if(Object.freeze) Object.freeze(schnittstelle);
+window.LabyrinthPlus = schnittstelle;
+
+// ---------------------------------------------------------------- Start
+
+(function vorbereiten(){
+ try{
+  const st = localStorage.getItem("labyrinthplus-stil");
+  if(st && stilGueltig(st)){ stilSetzen(st, false, false); }
+  else { stilSetzen(apiStil(), false, false); }
+ }catch(e){ stilSetzen(apiStil(), false, false); }
+ try{
+  const lv = parseInt(localStorage.getItem("labyrinthplus-level"), 10);
+  if(Number.isInteger(lv) && lv >= 1 && lv <= MAX_LEVEL) startLevel = lv;
+ }catch(e){ }
+ zeigePunkte();
+ zeigeBestwert();
+ startAuswahlAktualisieren();
+ passeCanvasAn();
+ bereit = true;
+ sendeEreignis("labyrinthplus:bereit", {version:API_VERSION});
+ requestAnimationFrame(schleife);
+})();
+
 })();
 </script>
+<script src="../../zurueck.js" data-ziel=".titelleiste" data-vor=".titel"></script>
 </body>
 </html>
