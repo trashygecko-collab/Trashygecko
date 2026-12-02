@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="160" viewBox="0 0 320 160"><defs><linearGradient id="stahl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f5"/><stop offset="1" stop-color="#7b8794"/></linearGradient><linearGradient id="griff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4e2b"/><stop offset="1" stop-color="#3f2614"/></linearGradient></defs><g transform="translate(12 18) rotate(-4 150 70)">
+    <path d="M56 57h176c20 0 34 11 38 27l-5 15H90c-25 0-42-12-44-28z" fill="url(#stahl)" stroke="#3d4a55" stroke-width="4"/>
+    <rect x="143" y="35" width="118" height="24" rx="8" fill="#aab6c1" stroke="#3d4a55" stroke-width="4"/>
+    <path d="M258 44h27v20h-27z" fill="#596773" stroke="#333f48" stroke-width="3"/>
+    <path d="M78 56l21-18h48l8 18z" fill="#c7d1d9" stroke="#3d4a55" stroke-width="4"/>
+    <path d="M91 58l-22 57c-4 10-1 17 8 19l35 5 16-58z" fill="url(#griff)" stroke="#382113" stroke-width="4"/>
+    <path d="M95 114l13-43M120 126l10-39" stroke="#a7774c" stroke-width="3" opacity=".5"/>
+    <path d="M152 92c20 4 31 1 42-9" stroke="#4c5a66" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M143 80h44v13h-44z" fill="#54626d" stroke="#333f48" stroke-width="3"/>
+    <circle cx="190" cy="63" r="7" fill="#f0c14b" stroke="#7f5e17" stroke-width="2"/>
+    <path d="M226 60h50" stroke="#f1f7fa" stroke-width="3" opacity=".6"/>
+    <path d="M72 53h67" stroke="#f7fbfd" stroke-width="3" opacity=".7"/>
+    </g></svg>

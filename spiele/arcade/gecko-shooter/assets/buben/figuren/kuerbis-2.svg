@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160" viewBox="0 0 200 160"><defs><linearGradient id="kuerbis" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb340"/><stop offset="1" stop-color="#d26917"/></linearGradient></defs><g transform="translate(0 -7)">
+  <path d="M100 74C70 74 43 49 22 19c34 4 57 20 69 39 4-18 8-28 16-38 8 12 10 25 8 38 17-18 39-30 63-34-14 31-39 52-78 50z" fill="#4a3668"/>
+  <path d="M100 72C75 72 53 55 39 33c24 4 42 16 53 31 5-12 9-19 15-25 5 8 7 16 6 26 13-13 29-22 48-26-12 22-31 33-61 33z" fill="#6d4b92"/>
+  <path d="M71 94c-1-27 11-45 30-45 20 0 33 18 31 45-2 30-13 48-31 48-19 0-29-18-30-48z" fill="url(#kuerbis)"/>
+  <path d="M83 57c-7 12-9 28-7 46M99 50c-4 18-4 37-2 56M116 55c5 13 8 28 7 45" stroke="#b95b12" stroke-width="3" fill="none" opacity=".5"/>
+  <path d="M98 54c1-12 3-19 8-25l7 5c-4 6-5 12-4 20z" fill="#55793a"/>
+  <path d="M108 30c9-7 23-8 28-3-8 7-17 10-28 3z" fill="#6f954b"/>
+  <path d="M80 78l18 7-5 9-17-5zM123 77l-19 8 5 9 17-5z" fill="#2d1b21"/>
+  <path d="M78 109c7-7 14-10 22-10s16 3 23 10c-3 11-11 18-23 18s-19-7-22-18z" fill="#2d1b21"/>
+  <path d="M83 111l8-4 3 7-8 4zM111 107l8 4-2 7-8-4z" fill="#f5c34c"/>
+  <path d="M92 86c5 4 11 4 16 0" stroke="#9f4710" stroke-width="2" fill="none"/>
+  </g></svg>

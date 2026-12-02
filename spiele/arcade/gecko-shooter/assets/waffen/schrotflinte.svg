@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="160" viewBox="0 0 320 160"><defs><linearGradient id="lauf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe7ed"/><stop offset="1" stop-color="#667480"/></linearGradient><linearGradient id="holz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b87333"/><stop offset="1" stop-color="#5a2f16"/></linearGradient></defs><g transform="translate(4 26) rotate(-3 160 55)">
+    <rect x="92" y="27" width="200" height="26" rx="10" fill="url(#lauf)" stroke="#39444d" stroke-width="4"/>
+    <rect x="92" y="54" width="200" height="25" rx="10" fill="#a7b3bd" stroke="#39444d" stroke-width="4"/>
+    <rect x="280" y="25" width="20" height="56" rx="6" fill="#4b5863" stroke="#2c353c" stroke-width="3"/>
+    <path d="M40 49c14-14 48-17 69-6l15 53H63C36 95 26 67 40 49z" fill="url(#holz)" stroke="#3a2012" stroke-width="4"/>
+    <path d="M51 57c14-8 33-10 47-5M58 72c15-6 31-7 44-3M64 88c13-4 26-4 36-1" stroke="#d9a16a" stroke-width="2" opacity=".55"/>
+    <path d="M110 73l-12 43c-4 13 3 22 15 23l27 1 12-56z" fill="url(#holz)" stroke="#3a2012" stroke-width="4"/>
+    <path d="M118 103c13 4 24 3 33-3" stroke="#4f2b15" stroke-width="3" opacity=".5"/>
+    <path d="M117 84l40 8" stroke="#4b5863" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="170" cy="45" r="5" fill="#e9bd52" stroke="#7a5b17" stroke-width="2"/>
+    <path d="M206 32h68M206 62h68" stroke="#f7fbfd" stroke-width="2.5" opacity=".55"/>
+    </g></svg>

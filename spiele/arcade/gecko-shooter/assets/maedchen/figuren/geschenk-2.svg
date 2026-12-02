@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160" viewBox="0 0 200 160"><defs><linearGradient id="geschenk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb5e2"/><stop offset="1" stop-color="#d44c9d"/></linearGradient></defs><g transform="rotate(-3 100 100)">
+  <rect x="38" y="58" width="124" height="92" rx="9" fill="url(#geschenk)" stroke="#aa4b91" stroke-width="3"/>
+  <rect x="30" y="48" width="140" height="26" rx="7" fill="#ffc3eb" stroke="#aa4b91" stroke-width="3"/>
+  <rect x="88" y="48" width="24" height="102" fill="#ffe27b"/>
+  <rect x="88" y="48" width="24" height="102" fill="none" stroke="#d6a72e" stroke-width="2"/>
+  <path d="M100 49c-17-33-43-25-34-8 5 10 19 11 34 8zM100 49c17-33 43-25 34-8-5 10-19 11-34 8z" fill="#ffe27b" stroke="#d6a72e" stroke-width="2"/>
+  <circle cx="100" cy="49" r="7" fill="#ffd04e"/>
+  <circle cx="100" cy="112" r="27" fill="#fff0fb" stroke="#bd6aa1" stroke-width="3"/>
+  <text x="100" y="123" text-anchor="middle" font-family="Trebuchet MS,Arial,sans-serif" font-size="34" font-weight="700" fill="#a34a86">?</text>
+  <path d="M156 76Q157.44 82.56 164 84Q157.44 85.44 156 92Q154.56 85.44 148 84Q154.56 82.56 156 76z" fill="#fff3b6"/>
+  <path transform="translate(45 78) scale(0.3333333333333333)" d="M12 21C7 17.2 2 13.6 2 8.9 2 5.6 4.5 3.2 7.7 3.2c1.8 0 3.3.9 4.3 2.4 1-1.5 2.5-2.4 4.3-2.4C19.5 3.2 22 5.6 22 8.9c0 4.7-5 8.3-10 12.1z" fill="#ff9fce" opacity="0.9"/>
+  </g></svg>

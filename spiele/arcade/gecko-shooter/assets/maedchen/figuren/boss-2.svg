@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160" viewBox="0 0 200 160"><defs><linearGradient id="pelz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd2e8"/><stop offset="1" stop-color="#e88abc"/></linearGradient></defs><g transform="translate(0 -6)">
+  <path d="M44 116C19 132 16 158 30 174c10 11 27 8 39-7l15-27z" fill="#d99be8" opacity=".85"/>
+  <path d="M156 116c25 16 28 42 14 58-10 11-27 8-39-7l-15-27z" fill="#d99be8" opacity=".85"/>
+  <ellipse cx="100" cy="119" rx="57" ry="49" fill="url(#pelz)"/>
+  <circle cx="58" cy="71" r="24" fill="url(#pelz)"/><circle cx="142" cy="71" r="24" fill="url(#pelz)"/>
+  <circle cx="58" cy="71" r="13" fill="#ffc0e0"/><circle cx="142" cy="71" r="13" fill="#ffc0e0"/>
+  <circle cx="100" cy="83" r="43" fill="url(#pelz)"/>
+  <ellipse cx="100" cy="93" rx="25" ry="20" fill="#ffe3f1"/>
+  <ellipse cx="84" cy="74" rx="6.2" ry="6.944000000000001" fill="#fff"/><circle cx="84" cy="74.62" r="3.224" fill="#1d232b"/><circle cx="82.946" cy="72.76" r="1.1159999999999999" fill="#fff"/><ellipse cx="116" cy="74" rx="6.2" ry="6.944000000000001" fill="#fff"/><circle cx="116" cy="74.62" r="3.224" fill="#1d232b"/><circle cx="114.946" cy="72.76" r="1.1159999999999999" fill="#fff"/>
+  <ellipse cx="100" cy="90" rx="6" ry="4.5" fill="#a93c6c"/>
+  <path d="M92 101c5 5 11 5 16 0" stroke="#943760" stroke-width="2.6" fill="none"/>
+  <ellipse cx="70" cy="89" rx="9" ry="5" fill="#ff93c2" opacity=".7"/><ellipse cx="130" cy="89" rx="9" ry="5" fill="#ff93c2" opacity=".7"/>
+  <path transform="translate(100 123) scale(1.2083333333333333)" d="M12 21C7 17.2 2 13.6 2 8.9 2 5.6 4.5 3.2 7.7 3.2c1.8 0 3.3.9 4.3 2.4 1-1.5 2.5-2.4 4.3-2.4C19.5 3.2 22 5.6 22 8.9c0 4.7-5 8.3-10 12.1z" fill="#ff73ae" opacity="1"/>
+  <path d="M90 49l-6-25 19 10 11-20 12 20 19-11-5 26z" fill="#ffd75e" stroke="#c59624" stroke-width="2.4"/>
+  <circle cx="94" cy="27" r="4" fill="#ff7fb6"/><circle cx="120" cy="26" r="4" fill="#8fd8e8"/><circle cx="106" cy="20" r="3" fill="#fff1b0"/>
+  <path d="M151 108l22-45" stroke="#d9ac47" stroke-width="5" stroke-linecap="round"/>
+  <path d="M176 42l4.5 9.9 10.5 .04-8.100000000000001 6.75 3 12.299999999999999-9.9-5.7-9.9 5.7 3-12.299999999999999-8.100000000000001-6.75 10.5-.04z" fill="#ffd45e" opacity="1"/>
+  <path d="M45 35Q46.62 42.38 54 44Q46.62 45.62 45 53Q43.38 45.62 36 44Q43.38 42.38 45 35z" fill="#fff4bd"/>
+  </g></svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160" viewBox="0 0 200 160"><defs><linearGradient id="hemd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#73618c"/><stop offset="1" stop-color="#42364f"/></linearGradient><linearGradient id="haut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9d08a"/><stop offset="1" stop-color="#5c8d5f"/></linearGradient></defs><g transform="translate(0 0)">
+  <path d="M65 137l-8 27M115 137l7 27" stroke="#425b3c" stroke-width="10" stroke-linecap="round"/>
+  <path d="M47 166l14-5 9 6M112 166l14-5 8 6" stroke="#293d30" stroke-width="5" fill="none"/>
+  <path d="M62 93c-6-2-11 1-13 8l-8 36 25 3 4-33z" fill="#5a7160"/>
+  <path d="M40 116L8 124l4 15 34-9z" fill="#7a8f70"/>
+  <path d="M130 99l25-9 7 14-27 13z" fill="#7a8f70"/>
+  <path d="M56 99c6-18 26-25 44-20 20 5 31 20 31 40l-2 27H63z" fill="url(#hemd)"/>
+  <path d="M78 148l-2 18M103 148l2 18" stroke="#3d394a" stroke-width="2" fill="none" opacity=".6"/>
+  <path d="M83 84c-2-20 9-33 26-33 17 0 28 13 26 32-1 16-12 26-26 26-15 0-25-10-26-25z" fill="url(#haut)"/>
+  <path d="M79 75c8-18 26-25 43-19 7 2 12 7 15 13-8-5-17-6-26-3-12 4-20 11-23 22-4-2-7-7-9-13z" fill="#37452d" opacity=".75"/>
+  <ellipse cx="100" cy="94" rx="6" ry="6.720000000000001" fill="#fff"/><circle cx="101" cy="94.6" r="3.12" fill="#1d232b"/><circle cx="99.98" cy="92.8" r="1.08" fill="#fff"/><circle cx="126" cy="96" r="6" fill="#f6efb8"/><circle cx="128" cy="97" r="2.7" fill="#29301f"/>
+  <path d="M123 102l8-2" stroke="#40533a" stroke-width="2"/>
+  <path d="M98 113c10 6 20 5 28-2" stroke="#3e4c32" stroke-width="3" fill="none"/>
+  <path d="M101 116l9 3M112 116l8 2" stroke="#e8ddc8" stroke-width="2"/>
+  <path d="M149 92l12 4M154 85l2 12" stroke="#42553a" stroke-width="2"/>
+  <path d="M72 87l-5 24M78 82l-1 18" stroke="#40533a" stroke-width="2" opacity=".7"/>
+  <path d="M45 112l-17 9" stroke="#536b52" stroke-width="4" stroke-linecap="round"/>
+  <path d="M42 127l4 15 32-8" fill="#8b9f82"/>
+  <path d="M143 107l4 12 26-7-2-12z" fill="#8b9f82"/>
+  </g></svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160" viewBox="0 0 200 160"><defs><linearGradient id="sud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8cffb4"/><stop offset="1" stop-color="#2f9b59"/></linearGradient></defs><g transform="translate(0 2)">
+  <path d="M78 48h44l10 16v80c0 7-6 12-13 12H81c-7 0-13-5-13-12V64z" fill="#b7e5cf" opacity=".75" stroke="#315747" stroke-width="3"/>
+  <path d="M71 92h58v52c0 7-6 12-13 12H84c-7 0-13-5-13-12z" fill="url(#sud)" opacity=".9"/>
+  <rect x="84" y="33" width="32" height="18" rx="6" fill="#527260" stroke="#315747" stroke-width="3"/>
+  <path d="M88 33v-9h24v9" fill="#8eb8a3" stroke="#315747" stroke-width="3"/>
+  <circle cx="85" cy="105" r="4" fill="#d7ffe9" opacity=".7"/><circle cx="116" cy="120" r="3" fill="#d7ffe9" opacity=".55"/>
+  <text x="100" y="118" text-anchor="middle" font-family="Trebuchet MS,Arial,sans-serif" font-size="29" font-weight="700" fill="#e9ffcf">x2</text>
+  <path d="M100 132l-8 10h16z" fill="#315747"/>
+  <path d="M48 66Q49.44 72.56 56 74Q49.44 75.44 48 82Q46.56 75.44 40 74Q46.56 72.56 48 66z" fill="#b9ff8a"/>
+  <path d="M58 66l-20 8M142 66l20 8" stroke="#6f9d84" stroke-width="3" stroke-linecap="round"/>
+  </g></svg>

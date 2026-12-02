@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160" viewBox="0 0 200 160"><defs><linearGradient id="koerper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf2"/><stop offset="1" stop-color="#d8e1e4"/></linearGradient><linearGradient id="fluegel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb7cc"/><stop offset="1" stop-color="#3d7995"/></linearGradient><linearGradient id="kopf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6dbb88"/><stop offset="1" stop-color="#2f7d59"/></linearGradient></defs><g transform="translate(0 -6)">
+  <ellipse cx="96" cy="100" rx="61" ry="37" fill="url(#koerper)"/>
+  <path d="M48 96C19 77 20 45 41 36c4 16 14 27 29 32z" fill="#d9e2e7"/>
+  <ellipse cx="78" cy="98" rx="35" ry="22" transform="rotate(-22 78 98)" fill="url(#fluegel)"/>
+  <path d="M51 94c10-7 26-8 43-3" stroke="rgba(50,84,112,.42)" stroke-width="2.3" fill="none"/>
+  <path d="M119 96c12 14 37 6 48-17-3 27-21 46-44 47-18 1-29-11-23-23 5-8 13-11 19-7z" fill="url(#koerper)"/>
+  <path d="M126 64c-5-13 2-24 14-27 15-4 28 6 29 20 1 15-12 26-27 25-9-1-14-8-16-18z" fill="url(#kopf)"/>
+  <path d="M169 56c15-3 25 2 26 8 1 7-11 12-25 8z" fill="#eea321"/>
+  <path d="M171 65c9 1 16 1 22-1" stroke="#c87d17" stroke-width="2" fill="none"/>
+  <ellipse cx="151" cy="50" rx="5.5" ry="6.16" fill="#fff"/><circle cx="151" cy="50.55" r="2.8600000000000003" fill="#1d232b"/><circle cx="150.065" cy="48.9" r="0.99" fill="#fff"/><path d="M132 49c7-4 13-3 17 1" stroke="#244a36" stroke-width="2.4" fill="none"/>
+  <path d="M59 139c11 5 21 5 31 0" stroke="#c9d5dc" stroke-width="4" fill="none" opacity=".6"/>
+  </g></svg>

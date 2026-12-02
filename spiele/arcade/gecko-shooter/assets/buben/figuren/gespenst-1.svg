@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160" viewBox="0 0 200 160"><defs><linearGradient id="spuk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2fbf6"/><stop offset="1" stop-color="#9ecbd4"/></linearGradient></defs><g transform="translate(0 0)">
+  <path d="M70 67c0-31 13-51 31-51 19 0 32 20 32 51v59c0 12-13 18-21 10l-8-8-9 12c-4 5-11 5-15 0l-8-12-8 9c-8 8-20 2-20-10z" fill="url(#spuk)" opacity=".92"/>
+  <path d="M76 69c0-25 10-42 25-42 16 0 26 17 26 42v41c-7-2-13-7-17-14-5 8-12 12-19 12-9 0-15-7-15-17z" fill="#d9f4f3" opacity=".5"/>
+  <ellipse cx="92" cy="63" rx="7" ry="10" fill="#2e3b48"/><ellipse cx="111" cy="63" rx="7" ry="10" fill="#2e3b48"/>
+  <circle cx="94" cy="60" r="2.5" fill="#fff"/><circle cx="113" cy="60" r="2.5" fill="#fff"/>
+  <ellipse cx="102" cy="82" rx="8" ry="10" fill="#2e3b48"/>
+  <path d="M74 91c-15-4-25 2-27 12" stroke="#d9f4f3" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M130 91c15-4 25 2 27 12" stroke="#d9f4f3" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <g transform="rotate(8 100 118)"><path d="M82 118c9 7 27 7 36 0" stroke="#a9d7d9" stroke-width="3" fill="none" opacity=".6"/></g>
+  </g></svg>

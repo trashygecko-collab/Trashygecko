@@ -134,7 +134,8 @@ window.TGSpieldaten = (function () {
     ["Doodle Jump", "doodlejump/doodlejump.html", "arcade", "solo highscore", "springen plattformen"],
     ["Durst", "durst/durst.html", "arcade", "solo", "bier level abenteuer"],
     ["Rotlicht", "rotlicht/rotlicht.html", "arcade", "solo", "idle clicker wirtschaft imperium"],
-    ["Gecko Wars", "gecko-wars/index.html", "arcade", "lokal zwei computer", "gecko artillerie kanone panzer explosions"]
+    ["Gecko Wars", "gecko-wars/index.html", "arcade", "lokal zwei computer", "gecko artillerie kanone panzer explosions"],
+    ["Gecko Shooter", "arcade/gecko-shooter/gecko-shooter.html", "arcade", "solo highscore", "moorhuhn vogel schiessen arcade drei welten"]
   ];
  var TEXTE = {
     "gecko-wars/index.html": "Rundenbasierte Artillerie: Winkel, Kraft und Gelände im Duell der Geckos.",
@@ -227,7 +228,8 @@ window.TGSpieldaten = (function () {
     "towerbloxx/towerbloxx.html": "Stockwerke stapeln, bis der Turm wächst.",
     "doodlejump/doodlejump.html": "Plattform für Plattform nach oben springen.",
     "durst/durst.html": "Level-Abenteuer – Flaschen sammeln und weiterkommen.",
-    "rotlicht/rotlicht.html": "Vom Straßenstrich zum Luxusimperium – Idle-Clicker mit Personal, Ausbau und Offline-Ertrag."
+    "rotlicht/rotlicht.html": "Vom Straßenstrich zum Luxusimperium – Idle-Clicker mit Personal, Ausbau und Offline-Ertrag.",
+    "arcade/gecko-shooter/gecko-shooter.html": "Drei Welten, fünf Modi, vier Waffen – Moorhuhn-Jagd mit eigenen Figuren."
   };
  var HIGHLIGHTS = [
     { pfad: "brettspiele/mahjong/mahjong.html", bild: "bilder/highlights/mahjong.jpg",

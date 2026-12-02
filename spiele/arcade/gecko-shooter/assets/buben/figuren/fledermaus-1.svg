@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160" viewBox="0 0 200 160"><defs><linearGradient id="fluegel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b438d"/><stop offset="1" stop-color="#35204b"/></linearGradient><linearGradient id="fell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8e64b1"/><stop offset="1" stop-color="#4f2f68"/></linearGradient></defs><g transform="translate(0 0)">
+  <path d="M82 84C58 60 25 47 8 64c9 4 13 12 12 22 9-3 14 1 16 10 5-2 9 1 11 7 9-5 21-3 32 6z" fill="url(#fluegel)"/>
+  <path d="M118 84c24-24 57-37 74-20-9 4-13 12-12 22-9-3-14 1-16 10-5-2-9 1-11 7-9-5-21-3-32 6z" fill="url(#fluegel)"/>
+  <path d="M73 82C52 63 29 55 18 68c8 3 11 9 10 18 7-2 12 1 13 8 5-2 10 1 12 5 8-4 17-3 26 3z" fill="#8b5ab8" opacity=".5"/>
+  <path d="M127 82c21-19 44-27 55-14-8 3-11 9-10 18-7-2-12 1-13 8-5-2-10 1-12 5-8-4-17-3-26 3z" fill="#8b5ab8" opacity=".5"/>
+  <ellipse cx="100" cy="98" rx="23" ry="34" fill="url(#fell)"/>
+  <ellipse cx="100" cy="78" rx="22" ry="20" fill="url(#fell)"/>
+  <path d="M82 67l-8-25 22 11zM118 67l8-25-22 11z" fill="#4c2e68"/>
+  <path d="M82 65l-4-14 11 6zM118 65l4-14-11 6z" fill="#b77bd8"/>
+  <circle cx="91" cy="78" r="4.5" fill="#ffdf79"/><circle cx="109" cy="78" r="4.5" fill="#ffdf79"/>
+  <circle cx="91" cy="78" r="1.8" fill="#33203f"/><circle cx="109" cy="78" r="1.8" fill="#33203f"/>
+  <path d="M94 88l6 5 6-5M100 93v7" stroke="#f2e6ff" stroke-width="2" fill="none"/>
+  <path d="M84 104c10 6 22 6 32 0M86 116c9 4 19 4 28 0" stroke="#b77bd8" stroke-width="2" fill="none" opacity=".45"/>
+  </g></svg>

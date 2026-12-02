@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160" viewBox="0 0 200 160"><defs><linearGradient id="koerper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9bd75"/><stop offset="1" stop-color="#b97735"/></linearGradient><linearGradient id="fluegel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b4f2a"/><stop offset="1" stop-color="#5d3119"/></linearGradient></defs><g transform="translate(0 -4)">
+  <path d="M64 128L55 151M98 129L97 151" stroke="#d18a2d" stroke-width="7" stroke-linecap="round"/>
+  <path d="M44 152l11-3 9 3M86 152l11-3 9 3" stroke="#bc711f" stroke-width="4" fill="none"/>
+  <path d="M64 100C22 86 16 43 35 26c2 20 11 28 23 34-4-18 0-28 9-36 4 17 13 28 23 35z" fill="#176b63"/>
+  <path d="M51 96C20 80 23 45 43 37c-2 15 5 24 16 30-2-11 1-18 7-25 2 12 7 18 14 23z" fill="#22a091"/>
+  <path d="M64 73c-12-18 5-30 18-22-8-13 6-22 15-10 8-11 19-1 11 11 10 5 5 19-6 18z" fill="#c8a94b" opacity=".72"/>
+  <ellipse cx="100" cy="96" rx="58" ry="42" fill="url(#koerper)"/>
+  <ellipse cx="84" cy="101" rx="34" ry="22" transform="rotate(-20 84 101)" fill="url(#fluegel)"/>
+  <path d="M56 97c12-7 27-7 40-1" stroke="rgba(97,52,24,.45)" stroke-width="2.4" fill="none"/>
+  <circle cx="138" cy="55" r="30" fill="url(#koerper)"/>
+  <path d="M119 52c-4-12 1-21 12-21 8 0 14 6 16 12-10 1-19 4-28 9z" fill="#b63232"/>
+  <path d="M131 27c-3-8 3-13 9-7 1-8 8-10 12-3 5-6 11-1 8 7-8 4-19 5-29 3z" fill="#cf3e36"/>
+  <path d="M161 51l31 8-31 11z" fill="#f0a629"/><path d="M162 62l23 2-23 8z" fill="#d2811a"/>
+  <ellipse cx="160" cy="75" rx="8" ry="11" fill="#b63232"/>
+  <ellipse cx="147" cy="48" rx="6.5" ry="7.280000000000001" fill="#fff"/><circle cx="147" cy="48.65" r="3.38" fill="#1d232b"/><circle cx="145.895" cy="46.7" r="1.17" fill="#fff"/><path d="M139 38c5-4 12-3 16 2" stroke="#5e2d1b" stroke-width="2.6" fill="none"/>
+  <path d="M124 62c5 4 10 5 15 4" stroke="rgba(90,45,20,.6)" stroke-width="2" fill="none"/>
+  </g></svg>

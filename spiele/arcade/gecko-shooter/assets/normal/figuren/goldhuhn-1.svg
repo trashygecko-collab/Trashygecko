@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160" viewBox="0 0 200 160"><defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff5b8"/><stop offset="1" stop-color="#d89412"/></linearGradient><linearGradient id="goldwing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#c58510"/></linearGradient></defs><g transform="translate(0 0)">
+  <path d="M38 35Q39.62 42.38 47 44Q39.62 45.62 38 53Q36.38 45.62 29 44Q36.38 42.38 38 35z" fill="#ffe88a"/><path d="M169 88Q170.26 93.74 176 95Q170.26 96.26 169 102Q167.74 96.26 162 95Q167.74 93.74 169 88z" fill="#fff3b0"/><path d="M58 13l3.3 7.260000000000001 7.699999999999999 .04-5.94 4.95 2.2 9.02-7.260000000000001-4.18-7.260000000000001 4.18 2.2-9.02-5.94-4.95 7.699999999999999-.04z" fill="#ffd95e" opacity="1"/>
+  <path d="M70 128L62 151M104 128L104 151" stroke="#d89b21" stroke-width="6" stroke-linecap="round"/>
+  <path d="M54 151l10-3 9 3M94 151l10-3 9 3" stroke="#bb7c12" stroke-width="4" fill="none"/>
+  <path d="M55 96C25 80 22 50 38 33c5 20 16 26 27 30z" fill="#e3a91c"/>
+  <ellipse cx="96" cy="92" rx="58" ry="43" fill="url(#gold)"/>
+  <ellipse cx="82" cy="96" rx="33" ry="23" transform="rotate(8 82 96)" fill="url(#goldwing)"/>
+  <path d="M57 92c10-8 26-9 40-3M58 102c12-5 25-5 36 0" stroke="rgba(150,94,10,.4)" stroke-width="2.2" fill="none"/>
+  <circle cx="133" cy="57" r="31" fill="url(#gold)"/>
+  <path d="M112 55c-5-12 0-22 11-22 8 0 14 6 16 13-9 1-17 5-22 12z" fill="#b8452c"/>
+  <path d="M119 30l-5-17 13 8 10-14 5 18 14-6-7 17z" fill="#ffe27a" stroke="#c58d16" stroke-width="2"/>
+  <circle cx="127" cy="22" r="3" fill="#d64a54"/><circle cx="147" cy="19" r="3" fill="#6fc0b0"/>
+  <path d="M156 52l27 8-27 10z" fill="#ffb52c"/><path d="M157 62l21 2-21 8z" fill="#dc8d12"/>
+  <ellipse cx="154" cy="75" rx="7" ry="9" fill="#b8452c"/>
+  <ellipse cx="142" cy="50" rx="6" ry="6.720000000000001" fill="#fff"/><circle cx="142" cy="50.6" r="3.12" fill="#1d232b"/><circle cx="140.98" cy="48.8" r="1.08" fill="#fff"/><ellipse cx="148" cy="69" rx="8" ry="4" fill="#f5a25d" opacity=".7"/>
+  <path d="M167 34l2.4 5.28 5.6 .04-4.32 3.6 1.6 6.56-5.28-3.04-5.28 3.04 1.6-6.56-4.32-3.6 5.6-.04z" fill="#fff4b8" opacity="0.9"/>
+  </g></svg>

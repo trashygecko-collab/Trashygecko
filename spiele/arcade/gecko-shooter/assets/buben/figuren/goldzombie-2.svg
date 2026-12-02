@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160" viewBox="0 0 200 160"><defs><linearGradient id="goldhemd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dd86"/><stop offset="1" stop-color="#b27a15"/></linearGradient><linearGradient id="goldhaut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#c9941c"/></linearGradient></defs><g transform="translate(0 -5)">
+  <path d="M34 28Q35.62 35.38 43 37Q35.62 38.62 34 46Q32.38 38.62 25 37Q32.38 35.38 34 28z" fill="#ffe88a"/><path d="M162 36l3 6.6000000000000005 7 .04-5.4 4.5 2 8.2-6.6000000000000005-3.8-6.6000000000000005 3.8 2-8.2-5.4-4.5 7-.04z" fill="#ffd95e" opacity="1"/><path d="M171 113Q172.26 118.74 178 120Q172.26 121.26 171 127Q169.74 121.26 164 120Q169.74 118.74 171 113z" fill="#fff3b0"/>
+  <path d="M65 137l-8 27M115 137l7 27" stroke="#b58a14" stroke-width="10" stroke-linecap="round"/>
+  <path d="M47 166l14-5 9 6M112 166l14-5 8 6" stroke="#8d6710" stroke-width="5" fill="none"/>
+  <path d="M56 99c6-18 26-25 44-20 20 5 31 20 31 40l-2 27H63z" fill="url(#goldhemd)"/>
+  <path d="M40 116L8 124l4 15 34-9z" fill="url(#goldhaut)"/>
+  <path d="M130 99l25-9 7 14-27 13z" fill="url(#goldhaut)"/>
+  <path d="M83 84c-2-20 9-33 26-33 17 0 28 13 26 32-1 16-12 26-26 26-15 0-25-10-26-25z" fill="url(#goldhaut)"/>
+  <ellipse cx="100" cy="94" rx="6" ry="6.720000000000001" fill="#fff"/><circle cx="100" cy="94.6" r="3.12" fill="#1d232b"/><circle cx="98.98" cy="92.8" r="1.08" fill="#fff"/><circle cx="126" cy="96" r="6" fill="#fff4bd"/><circle cx="128" cy="97" r="2.7" fill="#69500d"/>
+  <path d="M98 113c10 6 20 5 28-2" stroke="#7f5b10" stroke-width="3" fill="none"/>
+  <path d="M78 42l-4-16 13 7 9-14 7 16 13-6-4 16z" fill="#ffe27a" stroke="#b98a15" stroke-width="2"/>
+  <path d="M72 123l6 18M127 121l4 19" stroke="#b88d1b" stroke-width="2" opacity=".7"/>
+  <ellipse cx="150" cy="126" rx="21" ry="12" fill="#ffdc64" opacity=".2"/>
+  </g></svg>

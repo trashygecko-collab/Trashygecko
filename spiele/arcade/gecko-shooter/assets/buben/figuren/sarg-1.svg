@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160" viewBox="0 0 200 160"><defs><linearGradient id="holz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b57d43"/><stop offset="1" stop-color="#6c421f"/></linearGradient></defs><g transform="rotate(2 100 100)">
+  <path d="M70 35h60l18 29-14 28 16 53-15 22H65l-15-22 16-53-14-28z" fill="url(#holz)" stroke="#5d3d1c" stroke-width="4"/>
+  <path d="M76 45h48l12 20-11 20 14 49-11 13H72l-11-13 14-49-11-20z" fill="#9a6730" stroke="#70481f" stroke-width="2.5"/>
+  <path d="M100 58v80M78 95h44" stroke="#5c3c1c" stroke-width="5" opacity=".55"/>
+  <circle cx="100" cy="93" r="24" fill="#f1d17a" stroke="#6f4a1c" stroke-width="3"/>
+  <text x="100" y="104" text-anchor="middle" font-family="Trebuchet MS,Arial,sans-serif" font-size="32" font-weight="700" fill="#6b4516">?</text>
+  <path d="M61 120h10M129 120h10M61 132h10M129 132h10" stroke="#e1b757" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="78" cy="45" r="3" fill="#d8aa51"/><circle cx="122" cy="45" r="3" fill="#d8aa51"/>
+  </g></svg>

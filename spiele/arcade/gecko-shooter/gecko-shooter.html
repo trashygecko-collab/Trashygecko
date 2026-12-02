@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1e18">
+<title>Gecko Shooter – TrashyGecko Arcade</title>
+<link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="../../spiel-start.css">
+<link rel="stylesheet" href="gecko-shooter.css">
+</head>
+<body class="zeigt-start" data-welt="normal">
+<div class="seitenrahmen">
+  <header class="kopf">
+    <a class="zurueck" href="../spiele.html" data-tg-zurueck aria-label="Zurück zur Spieleübersicht"><span aria-hidden="true">‹</span> Spiele</a>
+    <div class="kopf-titel">
+      <span class="kopf-marke">TRASHYGECKO · ARCADE</span>
+      <span class="kopf-name">GECKO SHOOTER</span>
+    </div>
+    <div class="kopf-knoepfe">
+      <button type="button" id="soundKnopf" class="knopf knopf--klein" aria-pressed="true">Ton an</button>
+      <button type="button" id="vollbildKnopf" class="knopf knopf--klein knopf--vollbild">Vollbild</button>
+    </div>
+  </header>
+
+  <main class="app">
+    <section id="startBildschirm" class="start" aria-label="Startbildschirm">
+      <div class="start-hero">
+        <div class="start-hero__text">
+          <p class="start-marke">DREI WELTEN · EIN BLASTER</p>
+          <h1 class="start-titel">GECKO<br><em>SHOOTER</em></h1>
+          <p class="start-claim">Drei Welten. Ein Blaster. Kein Federvieh ist sicher.</p>
+          <p class="start-text">Moorhühner am Bauernhof, schräge Zombies auf dem Friedhof und flauschige Traumwesen über den Wolken. Triff, kombiniere, lade nach – und hol dir den Rekord.</p>
+          <div class="start-chips" aria-label="Spielumfang">
+            <span>3 Welten</span><span>5 Modi</span><span>4 Waffen</span><span>offline</span>
+          </div>
+        </div>
+        <div class="start-hero__bild">
+          <img id="startSzene" alt="Vorschau der gewählten Welt">
+          <img id="startHeld" class="start-held" alt="Figurenvorschau der gewählten Welt">
+          <div class="start-hero__stempel">GECKO<br>APPROVED</div>
+        </div>
+      </div>
+
+      <div class="start-raster">
+        <div class="start-spalte">
+          <p class="abschnitt">Welt wählen</p>
+          <div id="weltWahl" class="welt-wahl" role="group" aria-label="Spielwelt"></div>
+          <p id="weltFest" class="welt-fest" hidden></p>
+          <div class="rekord-panel">
+            <div class="rekord-kopf">
+              <span class="abschnitt">Highscore</span>
+              <strong id="startRekord">Noch kein Rekord</strong>
+            </div>
+            <ol id="rekordListe" class="rekord-liste"></ol>
+          </div>
+        </div>
+
+        <div class="start-spalte start-spalte--breit">
+          <div class="start-block">
+            <p class="abschnitt">Spielmodus</p>
+            <div id="modusWahl" class="modus-wahl" role="group" aria-label="Spielmodus"></div>
+          </div>
+          <div class="start-block start-block--zwei">
+            <div>
+              <p class="abschnitt">Schwierigkeit</p>
+              <div id="stufenWahl" class="stufen-wahl" role="group" aria-label="Schwierigkeit"></div>
+            </div>
+            <div>
+              <p class="abschnitt">Waffe</p>
+              <div id="waffenWahl" class="waffen-wahl" role="group" aria-label="Waffe"></div>
+            </div>
+          </div>
+          <div class="start-start">
+            <button type="button" id="startKnopf" class="knopf knopf--start">Jagd starten <span aria-hidden="true">›</span></button>
+            <p id="startStatus" class="start-status">Moor &amp; Huhn · 60 Sekunden · Pistole</p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="start-fuss">
+        <p><b>PC:</b> Maus links schießen · <b>R</b> nachladen · <b>1–4</b> Waffe · <b>Esc</b> Pause</p>
+        <p><b>Handy/Tablet:</b> tippen, große Waffenknöpfe unten – Hoch- und Querformat.</p>
+      </footer>
+    </section>
+
+    <section id="spielBereich" class="spiel" hidden aria-label="Spielfeld">
+      <div class="hud" aria-label="Spielstand">
+        <div class="hud-block hud-block--zeit"><span class="hud-was">Zeit</span><strong id="hudZeit">1:00</strong></div>
+        <div class="hud-block hud-block--punkte"><span class="hud-was">Punkte</span><strong id="hudPunkte">0</strong></div>
+        <div class="hud-block hud-block--combo"><span class="hud-was">Serie</span><strong id="hudCombo">x1</strong></div>
+        <div class="hud-block hud-block--leben"><span class="hud-was">Leben</span><strong id="hudLeben">–</strong></div>
+        <div class="hud-block hud-block--munition"><span class="hud-was">Munition</span><strong id="hudMunition">12 / 48</strong></div>
+        <div class="hud-block hud-block--waffe"><span class="hud-was">Waffe</span><strong id="hudWaffe">Pistole</strong></div>
+        <div class="hud-block hud-block--multi"><span class="hud-was">Bonus</span><strong id="hudMulti">×1</strong></div>
+        <div class="hud-block hud-block--ziel"><span class="hud-was">Ziel</span><strong id="hudZiel">Jagd</strong></div>
+        <div class="hud-knoepfe">
+          <button type="button" id="pauseKnopf" class="knopf knopf--klein">Pause</button>
+          <button type="button" id="stopKnopf" class="knopf knopf--klein knopf--zweit">Beenden</button>
+        </div>
+      </div>
+      <div id="buehne" class="buehne">
+        <canvas id="feld" aria-label="Schießfeld: Ziele mit Maus oder Finger treffen"></canvas>
+      </div>
+      <div class="steuerung">
+        <div id="steuerungWaffen" class="steuerung-waffen" role="group" aria-label="Waffenauswahl"></div>
+        <button type="button" id="nachladenKnopf" class="knopf knopf--nachladen">Nachladen</button>
+        <p class="steuerung-hinweis">Treffer bringen Punkte · Serien erhöhen den Multiplikator · Kisten bringen Munition</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="overlay" class="overlay" hidden>
+    <section id="overlayBlatt" class="blatt" role="dialog" aria-modal="true" aria-label="Spielmeldung"></section>
+  </div>
+</div>
+
+<script src="../../stil.js"></script>
+<script src="../../spiel-start.js"></script>
+<script src="js/kern.js"></script>
+<script src="js/welten/normal.js"></script>
+<script src="js/welten/buben.js"></script>
+<script src="js/welten/maedchen.js"></script>
+<script src="js/waffen.js"></script>
+<script src="js/ton.js"></script>
+<script src="js/lader.js"></script>
+<script src="js/spiel.js"></script>
+<script src="../../zurueck.js" data-kein-knopf="1"></script>
+</body>
+</html>

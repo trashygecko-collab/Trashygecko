@@ -1,0 +1,635 @@
+/* ============================================================================
+   GECKO SHOOTER – eigene Oberfläche
+   Eigenständig, ohne externe Schriften oder Bilder. Die Farben der gewählten
+   Welt setzt spiel.js als CSS-Variablen; hier stehen nur Aufbau und Typografie.
+   ========================================================================== */
+:root {
+  --akzent: #f0c96b;
+  --akzent2: #d9853f;
+  --dunkel: #0c211a;
+  --panel: #123329;
+  --hell: #f6e8c4;
+  --text: #eee6d4;
+  --muted: #a7c0b0;
+  --schatten: #00000088;
+  --seiten-grund: #07110e;
+  --linie: #ffffff1c;
+  --blatt: #0e201a;
+  --tg-schrift: "Atkinson Hyperlegible", "Segoe UI", Tahoma, Verdana, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--seiten-grund) !important;
+  color: var(--text);
+  font-family: var(--tg-schrift);
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+html[data-stil="maedchen"], html[data-stil="maedchen"] body { background: var(--seiten-grund) !important; }
+body {
+  min-height: 100svh;
+  min-height: 100dvh;
+  background:
+    radial-gradient(1100px 760px at 82% -8%, color-mix(in srgb, var(--akzent) 16%, transparent), transparent 68%),
+    radial-gradient(800px 620px at 0% 108%, color-mix(in srgb, var(--akzent2) 12%, transparent), transparent 70%),
+    var(--seiten-grund) !important;
+  color-scheme: dark;
+}
+body[data-welt="maedchen"] { --seiten-grund: #1a1020; --blatt: #2a1730; }
+body[data-welt="buben"] { --seiten-grund: #080e0b; --blatt: #101b16; }
+body[data-welt="normal"] { --seiten-grund: #08130f; --blatt: #10261e; }
+
+button, a { -webkit-tap-highlight-color: transparent; }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+
+.seitenrahmen {
+  height: 100svh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding-top: env(safe-area-inset-top);
+  background:
+    linear-gradient(90deg, #ffffff08 1px, transparent 1px) 0 0 / 72px 72px,
+    linear-gradient(#ffffff08 1px, transparent 1px) 0 0 / 72px 72px;
+  background-blend-mode: soft-light;
+}
+
+/* ------------------------------------------------------------------ Kopf */
+.kopf {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px clamp(10px, 2.2vw, 26px);
+  border-bottom: 1px solid var(--linie);
+  background: color-mix(in srgb, var(--dunkel) 82%, transparent);
+  backdrop-filter: blur(10px);
+  z-index: 10;
+}
+.zurueck {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  color: var(--hell);
+  text-decoration: none;
+  font-size: 12.5px;
+  letter-spacing: .03em;
+  border: 1px solid var(--linie);
+  background: #ffffff0a;
+  white-space: nowrap;
+}
+.zurueck:hover { background: #ffffff14; border-color: var(--akzent); }
+.zurueck span { font-size: 21px; line-height: .7; color: var(--akzent); }
+.kopf-titel { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
+.kopf-marke { font-size: 8px; letter-spacing: .22em; color: var(--muted); text-transform: uppercase; }
+.kopf-name { font-size: clamp(13px, 1.6vw, 17px); letter-spacing: .16em; color: var(--hell); font-weight: 700; white-space: nowrap; }
+.kopf-knoepfe { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+
+/* ------------------------------------------------------------------ Knöpfe */
+.knopf {
+  min-height: 36px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--akzent) 52%, transparent);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  color: var(--hell);
+  font-weight: 700;
+  letter-spacing: .06em;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 #ffffff16, 0 2px 0 #00000040;
+}
+.knopf:hover { border-color: var(--akzent); background: color-mix(in srgb, var(--panel) 74%, var(--akzent)); }
+.knopf:active { transform: translateY(1px); box-shadow: inset 0 1px 5px #00000055; }
+.knopf--klein { min-height: 32px; padding: 6px 10px; font-size: 11.5px; letter-spacing: .03em; }
+.knopf--zweit { background: transparent; border-color: var(--linie); box-shadow: none; color: var(--muted); font-weight: 400; }
+.knopf--vollbild[aria-pressed="true"] { background: var(--akzent); color: #172018; }
+.knopf--start {
+  width: 100%;
+  min-height: 58px;
+  border: 0;
+  border-radius: 12px;
+  font-size: clamp(16px, 2vw, 21px);
+  letter-spacing: .12em;
+  color: #172018;
+  background: linear-gradient(105deg, var(--hell), var(--akzent) 58%, var(--akzent2));
+  box-shadow: 0 5px 0 #00000055, 0 0 28px color-mix(in srgb, var(--akzent) 38%, transparent), inset 0 1px 0 #ffffffa0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.knopf--start span { font-size: 28px; line-height: .6; }
+.knopf--start:hover { filter: brightness(1.06); }
+.knopf--nachladen { flex: 0 0 auto; min-width: 104px; min-height: 48px; font-size: 12px; }
+
+/* ------------------------------------------------------------------ App */
+.app { min-height: 0; position: relative; }
+
+/* ------------------------------------------------------------------ Start */
+.start {
+  height: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(7px, 1.4vh, 15px) clamp(10px, 2.2vw, 24px) 6px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(5px, 1.15vh, 11px);
+  overflow: hidden;
+}
+.start-hero {
+  flex: 0 0 auto;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(210px, .82fr);
+  gap: 14px;
+  min-height: 0;
+  padding: clamp(12px, 2vh, 22px) clamp(14px, 2.4vw, 26px);
+  border: 1px solid color-mix(in srgb, var(--akzent) 32%, transparent);
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 130% at 100% 0%, color-mix(in srgb, var(--akzent) 18%, transparent), transparent 58%),
+    linear-gradient(120deg, color-mix(in srgb, var(--panel) 86%, #000) 0%, color-mix(in srgb, var(--dunkel) 88%, #000) 100%);
+  box-shadow: inset 0 1px 0 #ffffff12, 0 12px 30px #00000033;
+}
+.start-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, transparent 0 3px, #00000016 3px 4px);
+  opacity: .45;
+}
+.start-hero__text { position: relative; z-index: 1; min-width: 0; align-self: center; }
+.start-marke { margin: 0 0 5px; color: var(--akzent); font-size: 9px; letter-spacing: .24em; text-transform: uppercase; }
+.start-titel {
+  margin: 0;
+  font-size: clamp(36px, 6.5vw, 76px);
+  line-height: .84;
+  letter-spacing: .035em;
+  color: var(--hell);
+  font-weight: 700;
+  text-shadow: 0 3px 0 #00000066, 0 0 34px color-mix(in srgb, var(--akzent) 25%, transparent);
+}
+.start-titel em { color: var(--akzent); font-style: normal; letter-spacing: .09em; }
+.start-claim { margin: 8px 0 0; color: var(--hell); font-size: clamp(12px, 1.45vw, 16px); font-weight: 700; letter-spacing: .02em; }
+.start-text { margin: 5px 0 0; max-width: 58ch; color: var(--muted); font-size: clamp(11px, 1.1vw, 13.5px); line-height: 1.45; }
+.start-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+.start-chips span {
+  padding: 3px 8px; border: 1px solid color-mix(in srgb, var(--akzent) 34%, transparent);
+  border-radius: 999px; color: var(--hell); font-size: 9px; letter-spacing: .08em; text-transform: uppercase;
+  background: #ffffff08;
+}
+.start-hero__bild {
+  position: relative;
+  min-height: 140px;
+  border-radius: 13px;
+  overflow: hidden;
+  border: 1px solid #ffffff1c;
+  background: var(--dunkel);
+  box-shadow: inset 0 0 40px #00000055;
+}
+#startSzene { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .9; }
+.start-held {
+  position: absolute;
+  right: 6%;
+  bottom: -4%;
+  width: min(42%, 170px);
+  max-height: 86%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 10px #00000066);
+  animation: heldWippe 3.8s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+@keyframes heldWippe { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(2deg); } }
+.start-hero__stempel {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  padding: 6px 8px;
+  border: 1px solid #ffe7a4aa;
+  color: #ffe7a4;
+  font-size: 8px;
+  line-height: 1.2;
+  letter-spacing: .14em;
+  text-align: center;
+  transform: rotate(-7deg);
+  background: #111b1588;
+  border-radius: 4px;
+  opacity: .75;
+}
+
+.start-raster {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, .96fr) minmax(0, 1.16fr);
+  gap: clamp(7px, 1.3vw, 14px);
+}
+.start-spalte { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.start-spalte--breit { justify-content: flex-start; }
+.abschnitt { margin: 0 0 4px; color: var(--muted); font-size: 8.5px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+.start-block { min-width: 0; }
+
+.welt-wahl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-height: 0; }
+.welt-karte {
+  position: relative;
+  min-width: 0;
+  min-height: 106px;
+  padding: 0;
+  border: 1px solid var(--linie);
+  border-radius: 11px;
+  overflow: hidden;
+  background: var(--dunkel);
+  color: var(--hell);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 #ffffff16;
+}
+.welt-karte:hover { border-color: color-mix(in srgb, var(--akzent) 65%, transparent); }
+.welt-karte.aktiv { border-color: var(--akzent); box-shadow: 0 0 0 1px var(--akzent), 0 0 22px color-mix(in srgb, var(--akzent) 22%, transparent), inset 0 0 0 1px #00000055; }
+.welt-karte__bild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .8; }
+.welt-karte::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #05110d12 10%, #05110dde 100%); }
+.welt-karte__held { position: absolute; right: 4px; bottom: 24px; width: 46%; height: 46%; object-fit: contain; z-index: 1; filter: drop-shadow(0 4px 5px #00000088); }
+.welt-karte__inhalt { position: absolute; left: 7px; right: 5px; bottom: 5px; z-index: 2; display: flex; flex-direction: column; gap: 1px; }
+.welt-karte__marke { color: var(--akzent); font-size: 7px; letter-spacing: .12em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.welt-karte__name { color: #fff8e3; font-size: 12px; line-height: 1.1; }
+.welt-karte__text { display: none; color: var(--muted); font-size: 9px; line-height: 1.2; }
+.welt-fest { margin: 2px 0; color: var(--akzent); font-size: 11px; }
+
+.rekord-panel {
+  margin-top: auto;
+  min-height: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  background: #ffffff08;
+}
+.rekord-kopf { display: flex; align-items: baseline; gap: 7px; }
+.rekord-kopf .abschnitt { margin: 0; }
+.rekord-kopf strong { margin-left: auto; color: var(--akzent); font-size: 11px; font-variant-numeric: tabular-nums; }
+.rekord-liste { margin: 3px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1px; }
+.rekord-zeile { display: flex; align-items: baseline; gap: 6px; color: var(--muted); font-size: 9.5px; white-space: nowrap; }
+.rekord-rang { color: var(--akzent); width: 16px; }
+.rekord-punkte { color: var(--hell); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.rekord-meta { overflow: hidden; text-overflow: ellipsis; }
+.rekord-leer { color: var(--muted); font-size: 9.5px; }
+
+.modus-wahl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.modus-karte {
+  min-width: 0;
+  min-height: 67px;
+  padding: 7px 6px;
+  border: 1px solid var(--linie);
+  border-radius: 9px;
+  background: #ffffff08;
+  color: var(--hell);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.modus-karte:hover { border-color: color-mix(in srgb, var(--akzent) 64%, transparent); }
+.modus-karte.aktiv { border-color: var(--akzent); background: color-mix(in srgb, var(--panel) 70%, var(--akzent)); box-shadow: inset 0 0 18px color-mix(in srgb, var(--akzent) 12%, transparent); }
+.modus-karte__kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 2px; }
+.modus-karte__kurz { color: var(--akzent); font-size: 21px; line-height: .9; font-weight: 700; letter-spacing: -.02em; }
+.modus-karte__einheit { color: var(--muted); font-size: 6.5px; letter-spacing: .08em; }
+.modus-karte__name { display: block; color: var(--hell); font-size: 10.5px; line-height: 1.1; margin-top: 3px; }
+.modus-karte__text { display: block; color: var(--muted); font-size: 8px; line-height: 1.2; margin-top: 2px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+
+.start-block--zwei { display: grid; grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); gap: 8px; align-items: end; }
+.stufen-wahl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.stufe-knopf {
+  min-height: 28px;
+  padding: 4px 5px;
+  border: 1px solid var(--linie);
+  border-radius: 7px;
+  background: #ffffff08;
+  color: var(--muted);
+  font-size: 10px;
+  cursor: pointer;
+}
+.stufe-knopf.aktiv { color: #152018; background: var(--akzent); border-color: var(--akzent); font-weight: 700; }
+.waffen-wahl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.waffe-karte {
+  position: relative;
+  min-width: 0;
+  min-height: 63px;
+  padding: 4px 4px 3px;
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  background: #ffffff08;
+  color: var(--hell);
+  text-align: left;
+  cursor: pointer;
+}
+.waffe-karte.aktiv { border-color: var(--akzent); background: color-mix(in srgb, var(--panel) 72%, var(--akzent)); }
+.waffe-karte__bild { display: block; width: 100%; height: 28px; object-fit: contain; object-position: left center; }
+.waffe-karte__name { display: block; font-size: 9px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.waffe-karte__text { display: block; color: var(--muted); font-size: 7.5px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.waffe-karte__taste { position: absolute; right: 4px; top: 3px; color: var(--akzent); font-size: 8px; font-weight: 700; }
+.start-start { display: flex; flex-direction: column; gap: 4px; margin-top: auto; }
+.start-status { margin: 0; color: var(--muted); font-size: 9.5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.start-fuss {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 1px;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.3;
+}
+.start-fuss p { margin: 0; }
+.start-fuss b { color: var(--hell); }
+
+/* ------------------------------------------------------------------ Spiel */
+.spiel {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  padding: 6px clamp(6px, 1.3vw, 14px) calc(6px + env(safe-area-inset-bottom));
+}
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 42px;
+  padding: 4px 5px;
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--dunkel) 78%, transparent);
+  box-shadow: inset 0 1px 0 #ffffff12;
+}
+.hud-block { min-width: 45px; padding: 2px 7px; border-right: 1px solid var(--linie); line-height: 1.1; }
+.hud-block:last-of-type { border-right: 0; }
+.hud-was { display: block; color: var(--muted); font-size: 7px; letter-spacing: .12em; text-transform: uppercase; }
+.hud-block strong { display: block; color: var(--hell); font-size: 14px; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.hud-block--zeit strong { color: var(--akzent); }
+.hud-block--combo strong, .hud-block--multi strong { color: #ffd978; }
+.hud-block--munition strong { color: #bdf3d0; }
+.hud-block--waffe { min-width: 75px; }
+.hud-block--waffe strong { font-size: 11px; }
+.hud-block--ziel { min-width: 84px; margin-right: auto; }
+.hud-block--ziel strong { font-size: 10px; color: var(--akzent); }
+.hud-knoepfe { margin-left: 4px; display: flex; gap: 4px; }
+
+.buehne {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--akzent) 28%, transparent);
+  background: var(--dunkel);
+  box-shadow: inset 0 0 30px #00000088, 0 10px 26px #00000033;
+}
+#feld { display: block; width: 100%; height: 100%; touch-action: none; cursor: none; }
+.buehne::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 12px;
+  box-shadow: inset 0 0 80px #0000004d;
+}
+
+.steuerung {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 50px;
+}
+.steuerung-waffen { display: flex; flex: 1 1 auto; gap: 5px; min-width: 0; }
+.waffe-knopf {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 46px;
+  max-width: 150px;
+  padding: 3px 7px;
+  border: 1px solid var(--linie);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--panel) 68%, transparent);
+  color: var(--hell);
+  cursor: pointer;
+  overflow: hidden;
+}
+.waffe-knopf img { display: block; width: 100%; height: 27px; object-fit: contain; object-position: left center; }
+.waffe-knopf__nr {
+  position: absolute; right: 5px; top: 2px; color: var(--akzent); font-size: 9px; font-weight: 700;
+}
+.waffe-knopf.aktiv { border-color: var(--akzent); background: color-mix(in srgb, var(--panel) 58%, var(--akzent)); box-shadow: 0 0 0 1px var(--akzent); }
+.waffe-knopf.leer { opacity: .48; }
+.waffe-knopf.leer::after {
+  content: "leer"; position: absolute; inset: auto 4px 2px auto; color: #ffb9a4; font-size: 8px; font-weight: 700;
+}
+.steuerung-hinweis { flex: 0 1 310px; margin: 0; padding-left: 5px; color: var(--muted); font-size: 9px; line-height: 1.3; }
+
+/* ------------------------------------------------------------------ Overlay */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: #030806cc;
+  backdrop-filter: blur(5px);
+}
+.blatt {
+  width: min(440px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+  padding: clamp(15px, 2.5vh, 24px);
+  border: 1px solid var(--akzent);
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 130% at 50% -10%, color-mix(in srgb, var(--akzent) 10%, transparent), transparent 55%),
+    linear-gradient(180deg, color-mix(in srgb, var(--blatt) 94%, #000), var(--dunkel));
+  box-shadow: 0 22px 60px #00000099, inset 0 1px 0 #ffffff16;
+  text-align: center;
+}
+.blatt-marke { margin: 0 0 4px; color: var(--akzent); font-size: 8px; letter-spacing: .18em; text-transform: uppercase; }
+.blatt-titel { margin: 0 0 7px; color: var(--hell); font-size: clamp(24px, 3.4vw, 34px); line-height: 1; letter-spacing: .08em; text-transform: uppercase; }
+.blatt-text { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.blatt-werte { margin: 0 0 13px; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.blatt-werte li { display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border: 1px solid var(--linie); border-radius: 7px; background: #ffffff08; }
+.blatt-wert { color: var(--muted); font-size: 8px; letter-spacing: .1em; text-transform: uppercase; }
+.blatt-werte strong { color: var(--hell); font-size: 15px; font-variant-numeric: tabular-nums; }
+.blatt-knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+.blatt-knoepfe .knopf--haupt {
+  color: #152018;
+  background: linear-gradient(105deg, var(--hell), var(--akzent));
+  border-color: var(--akzent);
+}
+.blatt-knoepfe .knopf { min-height: 40px; }
+
+/* ----------------------------------------------------------- Schmale Geräte */
+@media (max-width: 900px) {
+  .start-hero { grid-template-columns: minmax(0, 1fr) minmax(150px, .54fr); }
+  .start-hero__bild { min-height: 110px; }
+  .start-held { width: 48%; }
+  .start-text { display: none; }
+  .start-chips { margin-top: 6px; }
+  .start-fuss p:last-child { display: none; }
+}
+@media (max-width: 720px) {
+  .kopf { min-height: 48px; padding: 5px 8px; gap: 7px; }
+  .kopf-marke { display: none; }
+  .kopf-name { font-size: 12px; letter-spacing: .1em; }
+  .zurueck { min-height: 32px; padding: 5px 7px; font-size: 11px; }
+  .zurueck span { font-size: 18px; }
+  .kopf-knoepfe .knopf { min-height: 30px; padding: 5px 7px; font-size: 10px; }
+  .start { padding: 5px 7px 3px; gap: 5px; }
+  .start-hero { grid-template-columns: minmax(0, 1fr) 92px; gap: 7px; padding: 8px 9px; border-radius: 12px; }
+  .start-hero__bild { min-height: 76px; border-radius: 9px; }
+  .start-held { width: 74%; right: 1%; bottom: -9%; }
+  .start-hero__stempel { display: none; }
+  .start-titel { font-size: clamp(30px, 10.2vw, 48px); }
+  .start-marke { font-size: 7px; letter-spacing: .13em; margin-bottom: 2px; }
+  .start-claim { margin-top: 4px; font-size: 9.5px; line-height: 1.2; }
+  .start-chips { display: none; }
+  .start-raster { display: flex; flex-direction: column; gap: 4px; align-content: start; flex: 1 1 auto; }
+  .start-spalte { gap: 4px; }
+  .start-spalte--breit { gap: 4px; justify-content: flex-start; flex: 1 1 auto; }
+  .abschnitt { font-size: 7.5px; margin-bottom: 3px; }
+  .welt-karte { min-height: 57px; border-radius: 8px; }
+  .welt-karte__held { width: 43%; height: 46%; bottom: 12px; right: 1px; }
+  .welt-karte__inhalt { left: 4px; right: 3px; bottom: 3px; }
+  .welt-karte__marke { font-size: 5.7px; letter-spacing: .06em; }
+  .welt-karte__name { font-size: 9px; }
+  .welt-karte__text { display: none; }
+  .rekord-panel { display: flex; align-items: baseline; gap: 6px; padding: 4px 7px; margin-top: 0; }
+  .rekord-kopf { flex: 1 1 auto; }
+  .rekord-kopf strong { font-size: 10px; }
+  .rekord-liste { flex: 0 1 auto; flex-direction: row; gap: 7px; overflow: hidden; }
+  .rekord-zeile { font-size: 8px; }
+  .rekord-rang { width: auto; }
+  .rekord-punkte { font-size: 8.5px; }
+  .rekord-meta { display: none; }
+  .rekord-leer { font-size: 8px; }
+  #modusWahl .modus-karte { min-height: 52px !important; padding: 4px !important; border-radius: 7px; font-size: 8px !important; }
+  #modusWahl .modus-karte__kopf { justify-content: flex-start; }
+  #modusWahl .modus-karte .modus-karte__kurz { font-size: 17px !important; line-height: .9 !important; }
+  #modusWahl .modus-karte .modus-karte__einheit { display: none !important; }
+  #modusWahl .modus-karte .modus-karte__name { font-size: 8px !important; margin-top: 1px; line-height: 1.1 !important; }
+  #modusWahl .modus-karte .modus-karte__text { display: none !important; }
+  #rekordListe .rekord-leer { display: none !important; }
+  #startStatus.start-status { font-size: 8px !important; line-height: 1.2 !important; }
+  .start-block--zwei { grid-template-columns: 1fr; gap: 5px; }
+  .stufen-wahl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .stufe-knopf { min-height: 24px; font-size: 8.5px; padding: 2px; }
+  .waffen-wahl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #waffenWahl .waffe-karte { min-height: 62px !important; padding: 3px 4px !important; font-size: 9px !important; }
+  #waffenWahl .waffe-karte .waffe-karte__bild { height: 26px !important; max-height: none !important; width: 100% !important; }
+  #waffenWahl .waffe-karte .waffe-karte__name { font-size: 9.5px !important; white-space: normal !important; line-height: 1.1 !important; overflow: visible !important; }
+  #waffenWahl .waffe-karte .waffe-karte__text { font-size: 7.5px !important; white-space: normal !important; line-height: 1.1 !important; overflow: visible !important; }
+  .knopf--start { min-height: 47px; font-size: 15px; border-radius: 9px; }
+  .start-status { font-size: 8px; }
+  .start-fuss { display: none; }
+  .spiel { padding: 4px 5px calc(4px + env(safe-area-inset-bottom)); gap: 4px; }
+  .hud {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px 0;
+    padding: 3px 3px;
+    min-height: 45px;
+  }
+  .hud-block { min-width: 0; padding: 1px 5px; }
+  .hud-was { font-size: 6.5px; }
+  .hud-block strong { font-size: 12px; }
+  .hud-block--waffe, .hud-block--multi, .hud-block--leben { display: none; }
+  .hud-block--zeit, .hud-block--punkte, .hud-block--combo, .hud-block--munition { border-right: 1px solid var(--linie); }
+  .hud-block--munition { border-right: 0; }
+  .hud-block--ziel { grid-column: 1 / 3; grid-row: 2; margin: 0; border-right: 0; }
+  .hud-block--ziel strong { font-size: 9px; }
+  .hud-knoepfe { grid-column: 3 / 5; grid-row: 2; margin: 0; justify-content: flex-end; }
+  .hud-knoepfe .knopf { min-height: 24px; padding: 3px 6px; font-size: 9px; }
+  .steuerung { min-height: 54px; gap: 4px; }
+  .steuerung-waffen { gap: 3px; }
+  .waffe-knopf { min-height: 50px; padding: 3px 4px; border-radius: 8px; }
+  .waffe-knopf img { height: 30px; }
+  .waffe-knopf__nr { font-size: 8px; }
+  .knopf--nachladen { min-width: 76px; min-height: 50px; font-size: 10px; padding: 4px; }
+  .steuerung-hinweis { display: none; }
+}
+@media (max-height: 730px) and (min-width: 721px) {
+  .start-hero { padding: 9px 14px; grid-template-columns: minmax(0, 1.3fr) minmax(150px, .7fr); }
+  .start-hero__bild { min-height: 92px; }
+  .start-held { width: 38%; }
+  .start-text { display: none; }
+  .start-titel { font-size: clamp(34px, 5.4vw, 58px); }
+  .welt-karte { min-height: 78px; }
+  .modus-karte { min-height: 58px; }
+  .modus-karte__text { display: none; }
+  .waffe-karte { min-height: 52px; }
+  .waffe-karte__text { display: none; }
+  .rekord-panel { padding: 5px 7px; }
+  .start-fuss { display: none; }
+}
+@media (max-height: 700px) {
+  .start { padding-top: 4px; gap: 4px; }
+  #waffenWahl .waffe-karte { min-height: 43px !important; padding: 2px 3px !important; }
+  #waffenWahl .waffe-karte .waffe-karte__bild { height: 17px !important; }
+  .start-hero { padding: 6px 9px; }
+  .start-hero__bild { min-height: 64px; }
+  .start-titel { font-size: clamp(28px, 8.5vw, 40px); }
+  .start-claim { font-size: 9px; }
+  .start-text, .start-chips { display: none; }
+  .welt-karte { min-height: 52px; }
+  .modus-karte { min-height: 47px; padding: 3px 4px; }
+  .modus-karte__text { display: none; }
+  .waffe-karte { min-height: 43px; }
+  .waffe-karte__text { display: none; }
+  .rekord-panel { padding: 4px 7px; }
+  .rekord-liste { display: none; }
+  .start-fuss { display: none; }
+}
+@media (max-height: 520px) {
+  .start { padding: 2px 7px; gap: 2px; }
+  .start-hero { grid-template-columns: 1fr; padding: 2px 8px; min-height: 0; }
+  .start-hero__bild { display: none; }
+  .start-hero__text { align-self: center; }
+  .start-marke { display: none; }
+  .start-titel { font-size: 24px; line-height: .8; }
+  .start-claim { display: none; }
+  .start-raster { grid-template-columns: .9fr 1.1fr; }
+  .start-spalte { gap: 2px; }
+  .start-spalte--breit { gap: 2px; }
+  .welt-karte { min-height: 43px; }
+  .rekord-panel { display: none; }
+  .modus-karte { min-height: 42px; }
+  .modus-karte__einheit { display: none; }
+  .start-block--zwei { grid-template-columns: 1fr 1fr; }
+  .waffen-wahl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .waffe-karte { min-height: 38px; }
+  .waffe-karte__bild { height: 17px; }
+  .knopf--start { min-height: 40px; font-size: 13px; }
+  .start-status { display: none; }
+}
+@media (max-width: 380px) {
+  .start-titel { font-size: 30px; }
+  .start-claim { font-size: 8.5px; }
+  .kopf-knoepfe .knopf { padding: 4px 5px; font-size: 9px; }
+  .welt-karte { min-height: 51px; }
+  .modus-karte { min-height: 48px; }
+  .modus-karte__name { font-size: 7.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .start-held { animation: none; }
+  * { scroll-behavior: auto !important; }
+}
