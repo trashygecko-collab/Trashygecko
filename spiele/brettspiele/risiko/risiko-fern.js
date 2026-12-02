@@ -59,6 +59,7 @@
   // bereits bestätigten Zug nicht wieder auf den alten Stand zurückdrehen.
   var standId = "";
   var standVersion = -1;
+  var letztesLebenszeichen = 0;
 
   /* ------------------------------------------------------------------ Leiste */
   var leiste = document.createElement("div");
@@ -324,11 +325,8 @@
           // Das Feld wird auch ohne Schmuck aufgebaut; der Stand kommt gleich.
           console.error("Spielfeld:", e);
         }
-        // Auf dem Handy ist die Welt in Originalgröße zu klein: gleich die
-        // große Karte zeigen (seitlich schieben).
-        if (window.innerWidth < 620 && SP.zoom) {
-          try { SP.zoom(true); } catch (e) {}
-        }
+        /* Kein erzwungenes Zoomen: Die Karte startet in Normalgröße, ihre
+           Trefferflächen sind auch auf dem Handy groß genug. */
       }
       SP.fernStand(spiel);
     } else {
@@ -395,8 +393,10 @@
     zeichneLeiste();
   });
 
-  // Lebenszeichen: Wer nur den Stand abruft, bleibt sonst nach 150 s nicht
-  // als Spieler erkannt, und der Raum räumt seinen Platz weg.
+  /* Lebenszeichen: Wer nur den Stand abruft, bleibt sonst nach 150 s nicht
+     als Spieler erkannt, und der Raum räumt seinen Platz weg. Der Takt ist
+     bewusst kurz: Ein Handy drosselt Hintergrund-Timer, aber ein sichtbarer
+     Tab darf nie als „keine Spielseite“ gelten. */
   window.setInterval(function () {
     fetch("/api/presence", {
       method: "POST",
@@ -404,7 +404,8 @@
       body: JSON.stringify({ room: RAUM, id: ICH, name: MEIN_NAME, active: true })
     }).catch(function () {});
     if (document.visibilityState === "hidden") verstecktMelden();
-  }, 45000);
+    else wiederSichtbar();
+  }, 20000);
 
   /* Ein Hintergrund-Tab meldet sich als versteckt: Der Server hält Sitz und
      Partie dann bis zu fünf Minuten stehen, statt sie nach 90 s zu beenden.
@@ -416,16 +417,45 @@
   }
   function wiederSichtbar() {
     if (document.visibilityState === "hidden") return;
-    fetch("/api/imspiel?room=" + encodeURIComponent(RAUM) + "&id=" + encodeURIComponent(ICH))
-      .catch(function () {});
+    fetch("/api/imspiel?room=" + encodeURIComponent(RAUM) + "&id=" + encodeURIComponent(ICH),
+      { cache: "no-store" }).catch(function () {});
+  }
+  /* Jede echte Spielaktion – Tippen, Klicken, Taste – ist ein Lebenszeichen.
+     Der Takt verhindert nur, dass ein Finger-Scroll viele Rufe auslöst. */
+  function lebenszeichen() {
+    var jetzt = Date.now();
+    if (jetzt - letztesLebenszeichen < 4000) return;
+    letztesLebenszeichen = jetzt;
+    wiederSichtbar();
   }
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "hidden") {
       verstecktMelden();
     } else {
       wiederSichtbar();
+      abrufLaeuft = false;
+      abholen();
     }
   });
+  /* „freeze“ kommt auf modernen Handys kurz vor dem Einfrieren; „resume“
+     danach. So bleibt die Partie auch dann stehen, wenn der Bildschirm
+     gesperrt wird, ohne dass noch ein Timer laufen kann. */
+  document.addEventListener("freeze", verstecktMelden);
+  document.addEventListener("resume", function () {
+    wiederSichtbar();
+    abrufLaeuft = false;
+    abholen();
+  });
+  window.addEventListener("pagehide", verstecktMelden);
+  window.addEventListener("pageshow", function () {
+    wiederSichtbar();
+    abrufLaeuft = false;
+    abholen();
+  });
+  ["pointerdown", "touchstart", "keydown"].forEach(function (ereignis) {
+    document.addEventListener(ereignis, lebenszeichen, { passive: true });
+  });
+  window.addEventListener("risiko:aktivitaet", lebenszeichen);
   if (document.visibilityState === "hidden") {
     verstecktMelden();
   } else {

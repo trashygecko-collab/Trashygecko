@@ -72,6 +72,31 @@ func risikoApiRaum(t *testing.T) *Room {
 	return room
 }
 
+// Jeder Abruf der Spielseite muss als offene Seite zählen. Vorher erneuerte
+// der GET-Handler nur Last; nach 90 s hielt seitenAlleWeg die Partie für
+// zurückgelassen und löschte sie mitten in der Aufstellung.
+func TestRisikoAbrufErneuertSpielseite(t *testing.T) {
+	room := risikoApiRaum(t)
+	g := risikoApiSpiel(t)
+	g.Spieler[1].Bot = true
+	p := room.Players["anna"]
+	p.Last = time.Now().Add(-4 * time.Minute)
+	p.ImSpiel = time.Time{}
+	room.Players["anna"] = p
+
+	code, antwort := risikoApiRuf(t, "TG-API", "anna", "", nil)
+	if code != http.StatusOK || antwort["game"] == nil {
+		t.Fatalf("Abruf: %d %v", code, antwort)
+	}
+	frisch := room.Players["anna"].ImSpiel
+	if frisch.IsZero() || time.Since(frisch) > 5*time.Second {
+		t.Fatalf("ImSpiel wurde beim Abruf nicht erneuert: %v", frisch)
+	}
+	if room.Risiko == nil {
+		t.Fatal("Partie wurde beim Abruf gelöscht")
+	}
+}
+
 func risikoApiSpiel(t *testing.T) *RisikoSpiel {
 	t.Helper()
 	_, antwort := risikoApiRuf(t, "TG-API", "anna", "create", map[string]any{"anzahl": 3})

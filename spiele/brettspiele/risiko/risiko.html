@@ -208,6 +208,9 @@ html[data-risiko-stil="buben"] .wuerfel.sieg{box-shadow:0 0 0 2px #ff5a4a,0 0 15
 .gebiet.gewaehlt{filter:brightness(1.16) drop-shadow(0 0 3px #f2e2b8aa)}
 .gebiet.ziel{filter:brightness(1.1) drop-shadow(0 0 3px #d98b72aa)}
 .gebiet.nachbar{filter:brightness(1.1)}
+/* Kleine Inseln bekommen einen Rand in ihrer eigenen Farbe. Er vergrößert
+   die sichtbare Fläche leicht, ohne die Küstenlinie zu verschieben. */
+.hof{pointer-events:none;stroke-linejoin:round}
 
 /* ---------- Kampf auf der Karte (nur während eines Angriffs sichtbar) ---------- */
 .buehne{position:relative}
@@ -250,6 +253,9 @@ html[data-risiko-stil="buben"] .hinweisToast{background:#16181bf2;border-color:#
  body{padding:6px 5px 18px}
  .buehne{padding:7px;gap:8px}
  .seitenleiste{grid-template-columns:1fr}
+ .karteZoom .knopf{min-width:44px;height:44px}
+ .aktionen .knopf{min-height:44px}
+ .kartenListe .karte{width:44px;height:58px}
  .einrichtung{padding:14px 11px 16px}
  .einrichtung h1{font-size:19px}
  .reihe > .etikett{min-width:100%}
@@ -1890,6 +1896,8 @@ function tgBotNamenZiehen(anzahl, belegt) {
   var kartenTipp = null;
   var kartenKlickSperre = 0;
   var kartenZoomBereit = false;
+  var trefferPunkte = {};
+  var trefferBereit = false;
   var einst = { modus: "welt", anzahl: 2, menschen: 1, stufe: "mittel",
     namen: ["Du"].concat(tgBotNamenZiehen(5)) };
 
@@ -1919,6 +1927,83 @@ function tgBotNamenZiehen(anzahl, belegt) {
   function chipPunkt(g) {
     var m = KARTE[g.id].m, v = CHIP_VERSATZ[g.id];
     return v ? [m[0] + v[0], m[1] + v[1]] : m;
+  }
+
+  /* Die Karte bekommt für jedes Gebiet eine unsichtbare Trefferfläche.
+     Zuerst zählt der echte Umriss (isPointInFill). Liegt der Finger im Meer,
+     gewinnt der nächstgelegene Küstenpunkt – nie zwei Flächen gleichzeitig.
+     Der Abstand wird in Bildschirmpixeln gemessen, damit die Fläche beim
+     Zoomen nicht mitwächst. Kleine Inseln sind dadurch ohne Zoom erreichbar. */
+  function kartenTrefferVorbereiten() {
+    trefferPunkte = {};
+    GEBIETE.forEach(function (g) {
+      var e = elem[g.id];
+      if (!e || !e.poly) return;
+      var pts = [];
+      try {
+        var len = e.poly.getTotalLength();
+        var schritt = Math.max(1.1, len / 900);
+        for (var d = 0; d <= len; d += schritt) {
+          var q = e.poly.getPointAtLength(d);
+          pts.push([q.x, q.y]);
+        }
+        var ende = e.poly.getPointAtLength(len);
+        pts.push([ende.x, ende.y]);
+      } catch (err) {}
+      /* Der Mittelpunkt hilft bei sehr kleinen, zerstreuten Inseln, deren
+         Umriss aus vielen winzigen Teilpfaden besteht. */
+      var m = KARTE[g.id].m;
+      pts.push([m[0], m[1]]);
+      trefferPunkte[g.id] = pts;
+    });
+    trefferBereit = true;
+  }
+
+  function kartenWeltPunkt(clientX, clientY) {
+    if (!svgEl) return null;
+    var ctm = svgEl.getScreenCTM();
+    if (!ctm) return null;
+    var p = svgEl.createSVGPoint();
+    p.x = clientX; p.y = clientY;
+    var w = p.matrixTransform(ctm.inverse());
+    return [w.x, w.y];
+  }
+
+  function gebietAusPunkt(clientX, clientY, grob) {
+    if (!svgEl || !trefferBereit) return null;
+    var w = kartenWeltPunkt(clientX, clientY);
+    if (!w) return null;
+    var punkt = svgEl.createSVGPoint();
+    punkt.x = w[0]; punkt.y = w[1];
+    var direkt = [];
+    GEBIETE.forEach(function (g) {
+      var e = elem[g.id];
+      if (!e || !e.poly) return;
+      try {
+        if (e.poly.isPointInFill(punkt)) direkt.push(g);
+      } catch (err) {}
+    });
+    if (direkt.length) {
+      /* Bei einer Grenze gewinnt das kleinere Gebiet: So verschwindet eine
+         Insel nicht unter dem Festland, wenn beide Kanten sich berühren. */
+      direkt.sort(function (a, b) { return KARTE[a.id].fl - KARTE[b.id].fl; });
+      return direkt[0].id;
+    }
+    var r = svgEl.getBoundingClientRect();
+    var g = kartenGrenzen();
+    if (!r.width || !g.w) return null;
+    var maxWelt = (grob ? 30 : 16) / (r.width / g.w);
+    var maxQ = maxWelt * maxWelt;
+    var best = Infinity, bestId = null;
+    Object.keys(trefferPunkte).forEach(function (id) {
+      var pts = trefferPunkte[id];
+      for (var i = 0; i < pts.length; i++) {
+        var dx = pts[i][0] - w[0], dy = pts[i][1] - w[1];
+        var q = dx * dx + dy * dy;
+        if (q < best) { best = q; bestId = id; }
+      }
+    });
+    return best <= maxQ ? bestId : null;
   }
 
   function baueKarte() {
@@ -1978,17 +2063,22 @@ function tgBotNamenZiehen(anzahl, belegt) {
       t.textContent = n[0];
     });
 
+    /* Alle Höfe liegen unter allen Ländern, damit der Rand einer Insel nie
+       ein Nachbargebiet überdeckt. */
+    var hofGruppe = el("g", {"class": "landHof"}, svgEl);
     var land = el("g", {"class": "land"}, svgEl);
 
     GEBIETE.forEach(function (g) {
-      var poly = el("path", {d: KARTE[g.id].d, "class": "gebiet", "data-id": g.id,
+      var def = KARTE[g.id];
+      /* Der Hof ist nur Optik: Er liegt unter dem Gebiet und macht kleine
+         Inseln sichtbar größer. Angetippt wird weiterhin das Gebiet selbst
+         beziehungsweise die gemeinsame Trefferprüfung darunter. */
+      var hof = def.fl < 600 ? el("path", {d: def.d, "class": "hof", "data-id": g.id,
+        "aria-hidden": "true"}, hofGruppe) : null;
+      var poly = el("path", {d: def.d, "class": "gebiet", "data-id": g.id,
         "stroke-linejoin": "round"}, land);
-      poly.addEventListener("click", function (ev) {
-        if (performance.now() < kartenKlickSperre) { ev.preventDefault(); ev.stopPropagation(); return; }
-        klickGebiet(g.id);
-      });
 
-      var m = KARTE[g.id].m, cp = chipPunkt(g);
+      var m = def.m, cp = chipPunkt(g);
       var chip = el("g", {"class": "armeeChip"}, svgEl);
       var strich = el("line", {x1: m[0].toFixed(1), y1: m[1].toFixed(1),
         x2: cp[0].toFixed(1), y2: cp[1].toFixed(1), "class": "chipStrich"}, chip);
@@ -2001,8 +2091,11 @@ function tgBotNamenZiehen(anzahl, belegt) {
       var name = el("text", {x: cp[0].toFixed(1), y: cp[1].toFixed(1), "text-anchor": "middle",
         "class": "gebietsName", fill: "#eef5f8"}, svgEl);
       name.textContent = KURZ[g.id] || g.name;
-      elem[g.id] = {poly: poly, chip: chip, ring: ring, kreis: kreis, txt: txt, name: name, strich: strich};
+      elem[g.id] = {poly: poly, hof: hof, chip: chip, ring: ring, kreis: kreis, txt: txt,
+        name: name, strich: strich};
     });
+
+    kartenTrefferVorbereiten();
 
     /* Randschmuck der beiden neuen Welten: Krone und Herzen im Mädchen-Bild,
        Klingen, Blutspritzer und Totenkopf im Buben-Bild. Liegt über dem Land,
@@ -2072,12 +2165,17 @@ function tgBotNamenZiehen(anzahl, belegt) {
 
     var h = document.getElementById("zoomHinweis");
     if (h) {
+      var grob = !!(window.matchMedia && window.matchMedia("(pointer:coarse)").matches);
       if (kartenZoom > 1.0001) {
         h.hidden = false;
         h.textContent = "Zoom " + Math.round(kartenZoom * 100) + " % · " +
-          ((window.matchMedia && window.matchMedia("(pointer:coarse)").matches)
-            ? "Zwei Finger zum Zoomen, ziehen zum Verschieben"
+          (grob ? "Zwei Finger zum Zoomen, ziehen zum Verschieben"
             : "Mausrad oder +/− zum Zoomen, ziehen zum Verschieben");
+      } else if (grob) {
+        /* Kein erzwungenes Zoomen mehr: Der Hinweis erklärt, dass die
+           Tippflächen auch ohne Vergrößerung groß genug sind. */
+        h.hidden = false;
+        h.textContent = "Tippe ein Land an – kleine Inseln haben eine größere Trefferfläche.";
       } else {
         h.hidden = true;
       }
@@ -2207,12 +2305,11 @@ function tgBotNamenZiehen(anzahl, belegt) {
     }
     if (tipp && tipp.id === ev.pointerId) kartenTipp = null;
     if (tipp && !tipp.moved && !warPinch && ev.type === "pointerup" && ev.pointerType !== "mouse") {
-      var ziel = document.elementFromPoint(ev.clientX, ev.clientY);
-      var pfad = ziel && ziel.closest ? ziel.closest("path.gebiet") : null;
-      if (pfad && !sperre) {
+      var zielId = gebietAusPunkt(ev.clientX, ev.clientY, true);
+      if (zielId && !sperre) {
         /* Den nativen click danach ignorieren; er käme sonst doppelt an. */
         kartenKlickSperre = performance.now() + 450;
-        klickGebiet(pfad.getAttribute("data-id"));
+        klickGebiet(zielId);
       }
     }
   }
@@ -2232,6 +2329,14 @@ function tgBotNamenZiehen(anzahl, belegt) {
     window.addEventListener("pointermove", kartenZeigerBewegen, { passive: false });
     window.addEventListener("pointerup", kartenZeigerHoch, { passive: false });
     window.addEventListener("pointercancel", kartenZeigerHoch, { passive: false });
+    /* Ein Klick auf die Karte – ob Maus oder (nach einem Tipp) der native
+       Browser-Klick – läuft durch dieselbe Trefferprüfung. Dadurch zählen
+       auch Armeezahlen, Namen und die vergrößerten Inselflächen. */
+    svgEl.addEventListener("click", function (ev) {
+      if (performance.now() < kartenKlickSperre) { ev.preventDefault(); ev.stopPropagation(); return; }
+      var id = gebietAusPunkt(ev.clientX, ev.clientY, false);
+      if (id) klickGebiet(id);
+    });
     svgEl.addEventListener("wheel", kartenRad, { passive: false });
     window.addEventListener("resize", function () {
       if (svgEl && !document.getElementById("spiel").hidden) {
@@ -2246,9 +2351,9 @@ function tgBotNamenZiehen(anzahl, belegt) {
     var w = (svgEl && svgEl.getBoundingClientRect().width) || karteBox.clientWidth || 850;
     skala = Math.max(0.2, w / 850);
     /* Die Chips wachsen mit, damit die Zahlen am Handy lesbar bleiben. */
-    var r = Math.min(13.2, Math.max(6.2, 8.9 / skala));
-    var fs = Math.min(16.5, Math.max(7.4, 9.7 / skala));
-    var nfs = Math.min(11.6, Math.max(6.2, 8.3 / skala));
+    var r = Math.min(15, Math.max(6.8, 9.8 / skala));
+    var fs = Math.min(18.5, Math.max(7.4, 10.8 / skala));
+    var nfs = Math.min(12.4, Math.max(6.4, 8.8 / skala));
     var namenAn = skala >= 0.34;
     var belegt = [];
 
@@ -2271,6 +2376,11 @@ function tgBotNamenZiehen(anzahl, belegt) {
       e.strich.setAttribute("opacity", versetzt ? 0.55 : 0);
       e.strich.setAttribute("stroke-width", Math.max(0.5, 0.9 / skala).toFixed(2));
       e.poly.setAttribute("stroke-width", Math.max(0.5, 0.95 / skala).toFixed(2));
+      if (e.hof) {
+        /* Der Rand wächst auf dem Handy mit: rund 3,5 px sichtbare
+           Vergrößerung je Seite, ohne die Karte insgesamt zu skalieren. */
+        e.hof.setAttribute("stroke-width", Math.min(16, Math.max(7, 8 / skala)).toFixed(2));
+      }
       belegt.push([cp[0] - r - 1, cp[1] - r - 1, cp[0] + r + 1, cp[1] + r + 1]);
     });
 
@@ -2318,6 +2428,12 @@ function tgBotNamenZiehen(anzahl, belegt) {
       var farbe = b >= 0 ? S.spieler[b].farbe : KONT[g.k].farbe;
       e.poly.setAttribute("fill", farbe);
       e.poly.setAttribute("fill-opacity", b < 0 ? 0.62 : (b === S.amZug ? 0.97 : 0.86));
+      if (e.hof) {
+        e.hof.setAttribute("fill", farbe);
+        e.hof.setAttribute("fill-opacity", b < 0 ? 0.62 : (b === S.amZug ? 0.97 : 0.86));
+        e.hof.setAttribute("stroke", farbe);
+        e.hof.setAttribute("stroke-opacity", b < 0 ? 0.55 : 0.9);
+      }
       e.kreis.setAttribute("stroke", farbe);
       e.txt.textContent = z.armeen;
       e.ring.setAttribute("opacity", S.hauptstaedte && S.hauptstaedte.indexOf(g.id) >= 0 ? 0.95 : 0);
@@ -2516,10 +2632,15 @@ function tgBotNamenZiehen(anzahl, belegt) {
   /* =====================================================================
      10. EINGABE
      ===================================================================== */
+  function aktivitaetMelden() {
+    try { window.dispatchEvent(new CustomEvent("risiko:aktivitaet")); } catch (e) {}
+  }
+
   function klickGebiet(id) {
     if (S.vorbei || sperre) return;
     if (FERN && !FERN.dran()) return;
     if (S.spieler[S.amZug].ki) return;
+    aktivitaetMelden();
     S.auswahl = S.auswahl || null;
     if (S.phase === "aufstellen" || S.phase === "verstaerken") {
       /* Nach der letzten Startarmee drehte bisher erst ein Timer (260 ms)
@@ -2805,6 +2926,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
   function aktion(akt) {
     if (S.vorbei && akt !== "neu") return;
     if (akt === "neu") { zurueckZurEinrichtung(); return; }
+    aktivitaetMelden();
     if (akt === "aufstellenFertig") { aufstellenFertig(S.amZug); return; }
     if (FERN && (akt === "restHier" || akt === "alleHier")) {
       var rest = akt === "restHier" ? (S.spieler[S.amZug].startPool || 0) : S.pool;
@@ -2919,9 +3041,8 @@ function tgBotNamenZiehen(anzahl, belegt) {
     document.getElementById("sieg").hidden = true;
     document.getElementById("btnNeu").hidden = !!FERN;
     baueKarte();
-    /* Am Handy ist die ganze Welt zu klein zum Antippen – dort startet die
-       Karte vergrößert und lässt sich seitlich schieben. */
-    setzeZoom(window.innerWidth < 620);
+    /* Bewusst normale Ansicht: Die Trefferflächen machen auch kleine Inseln
+       ohne Zoom erreichbar. Zoomen bleibt eine freie Entscheidung. */
     aktualisiere();
     if (S.spieler[S.amZug] && S.spieler[S.amZug].ki) kiZug(S.amZug);
     return { ok: true, gestartet: true, stil: STIL, modus: einst.modus, anzahl: n, menschen: menschen, stufe: stufe };
@@ -3149,7 +3270,6 @@ function tgBotNamenZiehen(anzahl, belegt) {
     document.getElementById("btnNeu").hidden = !!FERN;
     if (!document.getElementById("weltkarte").childNodes.length) {
       baueKarte();
-      setzeZoom(window.innerWidth < 620);
     }
     aktualisiere();
   }
@@ -3182,7 +3302,6 @@ function tgBotNamenZiehen(anzahl, belegt) {
         document.getElementById("btnNeu").hidden = true;
         if (!document.getElementById("weltkarte").childNodes.length) {
           baueKarte();
-          setzeZoom(window.innerWidth < 620);
         }
       }
     },

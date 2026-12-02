@@ -132,8 +132,11 @@ func risikoSpielHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		// Wer den Stand abruft, ist da: ohne dieses Lebenszeichen würde der
-		// Sitz nach 150 s verfallen und die Partie verschwinden.
+		// Sitz nach 150 s verfallen und die Partie verschwinden. Der Abruf
+		// zählt zugleich als offene Spielseite; sonst hielte seitenAlleWeg
+		// eine völlig aktive Partie nach 90 s für zurückgelassen.
 		p.Last = time.Now()
+		p.ImSpiel = p.Last
 		room.Players[id] = p
 		risikoNamenAuffrischen(room)
 		risikoBotTreiben(room, time.Now())
@@ -180,6 +183,9 @@ func risikoSpielHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	player.Last = time.Now()
+	player.ImSpiel = player.Last
+	player.LastAction = player.Last
+	player.AfkWarned = false
 	room.Players[input.ID] = player
 	risikoNamenAuffrischen(room)
 	jetzt := time.Now()
@@ -588,6 +594,38 @@ func risikoBotTreiben(room *Room, jetzt time.Time) {
 	if len(g.BotPlan) > 0 {
 		g.BotFrist = jetzt.Add(risikoTakt(g.Pause)).UnixMilli()
 	}
+}
+
+// risikoBotPartieAktiv meldet, ob eine laufende Risiko-Partie mindestens
+// einen Bot und einen noch spielenden Menschen am Tisch hat. Nur für diese
+// Partien gelten die langen Schonfristen in cleanPlayers.
+func (r *Room) risikoBotPartieAktiv() bool {
+	g := r.Risiko
+	if g == nil || g.Status != risikoStatusAktiv {
+		return false
+	}
+	hatBot, hatMensch := false, false
+	for _, sp := range g.Spieler {
+		if sp.Ausgeschieden {
+			continue
+		}
+		if sp.Bot {
+			hatBot = true
+		} else {
+			hatMensch = true
+		}
+	}
+	return hatBot && hatMensch
+}
+
+// risikoBotPartieFuer meldet, ob genau dieser menschliche Sitz in einer
+// laufenden Mensch-gegen-Bots-Partie sitzt.
+func (r *Room) risikoBotPartieFuer(id string) bool {
+	if id == "" || !r.risikoBotPartieAktiv() {
+		return false
+	}
+	k := risikoSitzVon(r.Risiko, id)
+	return k >= 0 && !r.Risiko.Spieler[k].Bot && !r.Risiko.Spieler[k].Ausgeschieden
 }
 
 // risikoSitzIDs werden beim Verlassen eines Raums gebraucht.

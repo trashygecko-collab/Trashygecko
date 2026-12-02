@@ -55,6 +55,14 @@ const wegHinweisNach = 60 * time.Second
 // für immer stehen und würde jede neue Runde blockieren.
 const spielSeiteFrist = 90 * time.Second
 
+// Eine Risiko-Partie Mensch gegen Bots darf nicht an einer starren
+// Inaktivitätsuhr enden: Auf dem Handy wird der Bildschirm gesperrt, ein Tab
+// eingefroren oder eine Aktion erst nach längerem Überlegen ausgeführt. Für
+// genau diese Partien gelten deutlich längere Fristen. Erst danach räumt der
+// normale Weg den Platz auf; ein ausdrückliches „Aufgeben“ beendet sofort.
+const risikoBotSpielFrist = 6 * time.Hour
+const risikoBotSeitenFrist = 30 * time.Minute
+
 // verstecktFrist: Ein Spieltab, der in den Hintergrund geht, meldet sich mit
 // seite=versteckt. Solange dieses Signal nicht älter als die Frist ist, bleibt
 // der Spieler im Raum und seine Partie stehen – ein eingefrorener Tab ist von
@@ -348,6 +356,12 @@ func (r *Room) cleanPlayers() {
 			if p.verstecktAktiv(now) {
 				continue
 			}
+			/* Mensch gegen Bots: Der eine menschliche Sitz bleibt stehen, auch
+			   wenn das Handy länger stumm ist. Sonst würde die Partie genau
+			   während des Überlegens oder beim kurzen App-Wechsel gelöscht. */
+			if r.risikoBotPartieFuer(id) && now.Sub(p.Last) <= risikoBotSpielFrist {
+				continue
+			}
 			// Wer den Raum verlässt, darf keine Partie offen lassen. Der Weg
 			// ist derselbe wie beim Schließen des Tabs (spielerGeht).
 			r.spielerGeht(id, "verbindung")
@@ -381,6 +395,11 @@ func (r *Room) cleanPlayers() {
 		// Liegt der Tab im Hintergrund, ist Stille erwartbar: Die Partie
 		// bleibt bis zum Ende der Versteckt-Frist stehen.
 		if p.verstecktAktiv(now) {
+			continue
+		}
+		/* Bei einer Bot-Partie gibt es keinen Mitspieler, der unnötig wartet.
+		   Deshalb bleibt sie stehen, statt nach 150 s gelöscht zu werden. */
+		if r.risikoBotPartieFuer(id) && now.Sub(p.Last) <= risikoBotSpielFrist {
 			continue
 		}
 		// Erst nach der vollen Schonfrist endet die Partie. Zwischendurch wird
@@ -610,6 +629,23 @@ func (r *Room) hatLaufendesSpiel() bool {
 // keine Spielseite mehr geöffnet haben. Wer nie gespielt hat (Zuschauer),
 // zählt nicht mit; gab es noch nie eine Spielseite, bleibt alles stehen.
 func (r *Room) seitenAlleWeg(now time.Time) bool {
+	/* Mensch gegen Bots: Hier wartet kein Mensch auf ein stummes Gerät. Die
+	   Partie bleibt deshalb viel länger stehen als die üblichen 90 s. */
+	if r.risikoBotPartieAktiv() {
+		frisch := false
+		for _, p := range r.Players {
+			/* Last deckt den Fall ab, dass eine Spielseite zwar Aktionen
+			   schickt, aber (noch) keinen GET-Abruf gemacht hat. */
+			if now.Sub(p.Last) < risikoBotSeitenFrist ||
+				(!p.ImSpiel.IsZero() && now.Sub(p.ImSpiel) < risikoBotSeitenFrist) {
+				frisch = true
+				break
+			}
+		}
+		if frisch {
+			return false
+		}
+	}
 	gespielt := false
 	for _, p := range r.Players {
 		// Wer im Hintergrund sitzt, ist nicht "zurück im Raum": Die Partie
