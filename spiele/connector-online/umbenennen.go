@@ -83,6 +83,7 @@ func umbenennenHandler(w http.ResponseWriter, r *http.Request) {
 		// Partien tragen den Namen mit: Die Spielseiten fragen im Sekundentakt
 		// und zeigen ihn damit sofort, ohne dass die Partie neu beginnt.
 		room.spielerUmbenennen(input.TargetID, neu)
+		einladungenUmbenennen(input.TargetID, neu)
 		// Der Chatverlauf bleibt derselbe – nur der Name an den alten Zeilen
 		// wird nachgezogen, damit nicht zwei Namen für einen Spieler stehen.
 		room.messagesUmbenennen(input.TargetID, alt, neu)

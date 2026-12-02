@@ -1026,8 +1026,10 @@ let gespeicherterName="";
 try{ gespeicherterName=sessionStorage.getItem("tg-player-name")||""; }catch(e){}
 if(!gespeicherterName){ try{ gespeicherterName=localStorage.getItem("tg-player-name")||""; }catch(e){} }
 if(gespeicherterName)nameField.value=gespeicherterName;
-// Sobald ein Name bekannt ist, verschwindet das Eingabefeld und es bleibt nur
-// eine Zeile übrig – wie eine einmalige Namensabfrage.
+// Der zuletzt vom Server bestätigte Name. Solange im Feld ein ungespeicherter
+// Entwurf steht (nameGeaendert), überschreibt ihn keine Statusabfrage.
+let letzterServerName=nameField.value.trim();
+let nameGeaendert=false;
 let nameFixiert=false;
 function zeigeNamen(fixiert){
  if(fixiert!==undefined)nameFixiert=fixiert;
@@ -1038,11 +1040,15 @@ function zeigeNamen(fixiert){
  document.getElementById("nameKnown").hidden=!wert;
  // In der Namensansicht steht, wie man gerade heißt.
  const eigener=document.getElementById("eigenerName");
- if(eigener&&eigener.textContent!==wert)eigener.textContent=wert||"…";
+ // Bei einem ungespeicherten Entwurf zeigt die Zeile weiter den Namen, der
+ // für die anderen wirklich gilt – nicht schon die getippte Änderung.
+ const anzeige=nameGeaendert?(letzterServerName||"…"):(wert||"…");
+ if(eigener&&eigener.textContent!==anzeige)eigener.textContent=anzeige;
 }
 nameField.addEventListener("input",()=>{
+ nameGeaendert=true;
  nameMerken(nameField.value.trim());
- if(nameFixiert)zeigeNamen();
+ zeigeNamen();
 });
 zeigeNamen(!!nameField.value.trim());
 
@@ -1243,20 +1249,48 @@ async function einladungTeilen(){
 // Namen übernehmen: der Server trägt ihn sofort ein und schreibt die
 // Chatzeile "alter Name: heißt jetzt neuer Name." Ist das Feld leer,
 // vergibt er wieder "Namenloser".
-async function nameUebernehmen(mitFokus){
- if(!activeRoom||!sessionID)return;
+// Meldet den Namen aus dem Feld an den Server. Liefert true, wenn er dort
+// angekommen ist. Der Server kann ihn wegen Dopplung nummerieren – deshalb
+// gilt immer der zurückgegebene Name, nie blind die eigene Eingabe.
+async function nameAnServerSenden(){
+ if(!activeRoom||!sessionID)return false;
+ const wert=playerName();
+ nameMerken(wert);
  try{
   const p=await fetch("/api/presence",{
    method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({room:activeRoom,id:sessionID,name:playerName(),umbenennen:true})
+   body:JSON.stringify({room:activeRoom,id:sessionID,name:wert,umbenennen:true})
   });
+  if(!p.ok)return false;
   const vergeben=await p.json().catch(()=>({}));
-  if(p.ok&&vergeben&&vergeben.name){
-   nameField.value=vergeben.name;
+  if(vergeben&&vergeben.name){
+   letzterServerName=vergeben.name;
+   if(nameField.value!==vergeben.name)nameField.value=vergeben.name;
    nameMerken(vergeben.name);
   }
- }catch(e){}
- zeigeNamen(true);
+  nameGeaendert=false;
+  zeigeNamen(true);
+  return true;
+ }catch(e){ return false; }
+}
+
+// Namen übernehmen: der Server trägt ihn sofort ein und schreibt die
+// Chatzeile "alter Name: heißt jetzt neuer Name." Ist das Feld leer,
+// vergibt er wieder "Namenloser".
+async function nameUebernehmen(mitFokus){
+ // Vor dem Beitritt gibt es noch keinen Raum. Der Entwurf bleibt im Feld und
+ // wird nach dem Beitritt übertragen; join() schickt ihn schon mit.
+ if(!activeRoom||!sessionID){
+  nameGeaendert=true;
+  nameMerken(playerName());
+  zeigeNamen(true);
+  return;
+ }
+ if(!await nameAnServerSenden()){
+  setRoomStatus("Der Name konnte nicht geändert werden. Bitte noch einmal versuchen.");
+  zeigeNamen(true);
+  return;
+ }
  setModus(modusDavor||"multi", false);
  await refresh();
  await refreshPlayers();
@@ -1377,12 +1411,12 @@ async function sitzungWiederherstellen(){
  }
 }
 
-function presenceRufen(code, neu){
+function presenceRufen(code, neu, umbenennen){
  // Ohne Netz ist jeder Versuch sofort verloren – dann nicht dreimal warten,
  // sonst dauert es über eine Minute, bis „Verbindung verloren“ dasteht.
  return mitWiederholung(()=>fetch("/api/presence",{
   method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({room:code,id:sessionID,name:playerName(),neu:!!neu})
+  body:JSON.stringify({room:code,id:sessionID,name:playerName(),neu:!!neu,umbenennen:!!umbenennen})
  }), navigator.onLine===false?1:3);
 }
 
@@ -1753,14 +1787,19 @@ async function zurueckInHauptraum(){
 async function join(roomDisplayName, wieder){
  const code=document.getElementById("room").value.trim().toUpperCase();
  if(!code)return "fehler";
+ // Nur eine ausdrückliche Eingabe ändert den Namen. Ein bloßer Seitenaufruf
+ // oder eine Wiederverbindung lässt den Server-Namen stehen – sonst würde
+ // der gespeicherte Name eine Änderung des Admins zurücksetzen. Ein neuer
+ // Platz übernimmt den Feldnamen ohnehin, weil der Server ihn noch nicht kennt.
+ const nameMitgeben=nameGeaendert;
  try{
-  let p=await presenceRufen(code, !!wieder);
+  let p=await presenceRufen(code, !!wieder, nameMitgeben);
   // 409: Der Server kennt den Platz nicht mehr (Neustart). Denselben Platz
   // mit derselben Kennung anlegen – kein zweiter Spieler, kein neuer Name.
   // 409: Der Server kennt den Platz nicht mehr (Neustart) – auch bei einer
   // Wiederverbindung. Denselben Platz mit derselben Kennung anlegen.
   if(p.status===409){
-   p=await presenceRufen(code, true);
+   p=await presenceRufen(code, true, nameMitgeben);
   }
   // 403: Dieser Platz hängt an einem anderen Gerät – dem Browser fehlt sein
   // Token (Speicher geleert, anderer Browser, privater Modus).
@@ -1775,11 +1814,11 @@ async function join(roomDisplayName, wieder){
     if(!await sitzungWiederherstellen()){
      return "fremdes-geraet";
     }
-    p=await presenceRufen(code, false);
+    p=await presenceRufen(code, false, nameGeaendert);
    }else{
     if(!neuversuchErlaubt())throw Error("Dieser Platz gehört zu einem anderen Gerät.");
     neuerSpieler();
-    p=await presenceRufen(code, true);
+    p=await presenceRufen(code, true, nameMitgeben);
    }
   }
   if(!p.ok){
@@ -1792,13 +1831,22 @@ async function join(roomDisplayName, wieder){
    throw Error(text||(p.status===404?"Spielraum nicht gefunden.":"Beitritt fehlgeschlagen."));
   }
   // Der Server vergibt einen Namen, wenn keiner eingetragen ist
-  // ("Namenloser"). Den zeigen wir an und behalten ihn.
+  // ("Namenloser"). Den zeigen wir an und behalten ihn. Ein Entwurf, der
+  // während des Beitritts getippt wurde, bleibt stehen und wird gleich
+  // nachgereicht; sonst überschriebe ihn die Antwort mit dem alten Namen.
   const vergeben=await p.json().catch(()=>({}));
-  if(vergeben&&vergeben.name&&vergeben.name!==nameField.value.trim()){
-   nameField.value=vergeben.name;
-   nameMerken(vergeben.name);
+  if(vergeben&&vergeben.name){
+   letzterServerName=vergeben.name;
+   if(!nameGeaendert||vergeben.name===nameField.value.trim()){
+    if(nameField.value!==vergeben.name)nameField.value=vergeben.name;
+    nameMerken(vergeben.name);
+    nameGeaendert=false;
+   }
   }
   activeRoom=code;
+  // Nach dem Beitritt den vorher getippten Namen übertragen (Enter vor dem
+  // Login, Feld während des Verbindungsaufbaus geändert).
+  if(nameGeaendert)await nameAnServerSenden();
   // Ein anderer Raum beginnt mit einem leeren Chatverlauf. Beim Wiederverbinden
   // im selben Raum bleibt der bereits gesehene Verlauf dagegen stehen.
   if(chatRaum!==code){ chatVerlauf=[]; chatRaum=code; sendeStatusLeeren(); ausgang=[]; }
@@ -2133,9 +2181,10 @@ async function synchronisieren(){
  // Der Admin darf mitten in der Partie umbenennen: Der Name vom Server gilt.
  // Nicht dazwischenfunken, solange der Name gerade eingetippt wird.
  const nameOffen=!document.getElementById("nameRow").hidden||document.activeElement===nameField;
- if(d.name&&d.name!==nameField.value&&!nameOffen){
+ if(d.name&&d.name!==nameField.value&&!nameOffen&&!nameGeaendert){
   nameField.value=d.name;
   nameMerken(d.name);
+  letzterServerName=d.name;
   zeigeNamen();
  }
  if(d.hinweis)setRoomStatus(d.hinweis);
@@ -2191,12 +2240,12 @@ async function refreshPlayers(daten){
    if(partner&&partner.name)privatRaum.partner=partner.name;
   }
   // Wurde der eigene Name vom Admin geändert, zieht das Feld sofort nach.
-  // Solange jemand gerade tippt, bleibt seine Eingabe stehen; der blur-Handler
-  // setzt danach wieder den Namen, der wirklich gilt.
+  // Ein ungespeicherter Entwurf bleibt stehen, bis der Spieler ihn übernimmt.
   const eigener=list.find(p=>p&&p.id===sessionID);
-  if(eigener&&eigener.name&&document.activeElement!==nameField&&nameField.value!==eigener.name){
+  if(eigener&&eigener.name&&document.activeElement!==nameField&&!nameGeaendert&&nameField.value!==eigener.name){
    nameField.value=eigener.name;
    nameMerken(eigener.name);
+   letzterServerName=eigener.name;
   }
   // Spieler stehen sofort beim Betreten des Raums im Chat.
   renderGamePicker(list);
@@ -11611,25 +11660,17 @@ document.getElementById("player").addEventListener("keydown",e=>{
   nameUebernehmen(true);
  }else if(e.key==="Escape"){
   e.preventDefault();
+  // Escape verwirft den Entwurf und zeigt wieder den geltenden Namen.
+  nameField.value=letzterServerName;
+  nameGeaendert=false;
+  nameMerken(nameField.value);
   zeigeNamen(true);
  }
 });
-// Wegtippen übernimmt keinen Namen: am Handy steht schnell etwas Halbfertiges
-// im Feld, und der Name soll nur auf ausdrücklichen Wunsch wechseln. blur
-// schließt deshalb nur das Feld – übernommen wird per Enter oder Speichern.
-document.getElementById("player").addEventListener("blur",()=>{
- setTimeout(()=>{
-  if(document.activeElement===document.getElementById("nameSpeichern"))return;
-  // Halbfertiges verwerfen: das Feld zeigt wieder den Namen, der wirklich
-  // gilt (der Server kennt ihn, die Spielerliste bringt ihn mit).
-  const eigener=(currentPlayersList||[]).find(p=>p.id===sessionID);
-  if(eigener&&eigener.name){
-   document.getElementById("player").value=eigener.name;
-   nameMerken(eigener.name);
-  }
-  zeigeNamen(true);
- },150);
-});
+// Wegtippen verwirft nichts: Ein halb getippter Name bleibt stehen, bis
+// Enter oder „Speichern“ ihn übernimmt. Automatisches Zurücksetzen würde die
+// Eingabe genau dann löschen, wenn man sie übernehmen will (Handy: blur vor
+// dem Klick auf den Knopf).
 document.getElementById("nameSpeichern").onclick=()=>nameUebernehmen(true);
 
 // Spielzentrale einmal aufbauen (Raumcode, Einladung, Raumwechsel, Partien).

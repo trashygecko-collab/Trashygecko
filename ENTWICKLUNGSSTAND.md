@@ -5,6 +5,18 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 02.12.2026 · Connector: Eigener Spielername wieder änderbar
+
+**Ursache:** Beim Beitritt schickte die Seite den Feldnamen ohne `umbenennen`. Der Server behielt für eine bekannte Kennung den alten Namen, und die Beitrittsantwort schrieb ihn wieder ins Feld – ein vor oder während des Logins getippter Name ging verloren. Der Selbst-Weg `/api/presence` mit `umbenennen:true` änderte außerdem nur Raum und Chat: laufende Partien, offene Tische und Einladungen behielten den alten Namen, der Raumtitel des Besitzers blieb stehen. Ein `blur`-Handler verwarf halb getippte Namen.
+
+**Behoben:** Nur eine ausdrückliche Eingabe setzt jetzt `umbenennen`; ein Entwurf bleibt beim Beitritt und bei Statusabrufen stehen und wird nach dem Login nachgereicht. Enter vor dem Login merkt den Namen vor, „Speichern“/Enter übertragen ihn, Esc verwirft ihn. Der Blur-Handler verwirft nichts mehr. Serverseitig ruft `/api/presence` beim Selbst-Umbenennen `spielerUmbenennen` (alle Partien und Angebote), `messagesUmbenennen` (Chatverlauf) und `einladungenUmbenennen` (offene Einladungen) auf; der Besitzer aktualisiert `OwnerName` und Raumtitel. Die Admin-Route zieht Einladungen ebenfalls nach. 24-Zeichen-Grenze und Namenlos-Logik bleiben.
+
+**Geprüft:** 27 Browser-Prüfungen in Chromium gegen einen lokalen Server (Desktop, 390×844, 820×1180): Name vor dem Login getippt (mit und ohne Enter) übernommen; Umbenennen nach dem Login; Reload und Offline/Online ohne Rücksetzer; Admin-Umbenennung zieht ins Feld und überlebt den Reload; Handy-/Tablet-Speichern; 24 Zeichen; leerer Name → „Namenloser N“; 0 JS-Fehler, kein Querscrollen. Go: `go vet` und `go test ./...` in `spiele/connector` (74,75 s) und `spiele/connector-online` (93,53 s) grün, inklusive neuer Tests für Chat, Partien, Angebote, Einladungen, Besitzer, Wiederverbindung und 24-Zeichen-Grenze. `sync.py --pruefen`: 239 gemeinsame Dateien synchron.
+
+**Geändert:** `spiele/connector/{connector.html,lobby.go,einladung.go,umbenennen.go,selbstumbenennen_test.go}` und bytegleich `spiele/connector-online/…` (beide Ablagen). Sicherung: `sicherung/2026-12-02-connector-name/`.
+
+---
+
 ## 02.12.2026 · Zehntausend: Bot-Zug entblockt und Bot-Namen vereinheitlicht
 
 **Gefundene Namen:** Die 65 vereinbarten Namen aus dem bisherigen Projektbestand (`spiele/connector/bot.go`, `bot_namen_test.go`) stehen wieder vollständig in der lokalen `BOT_NAMEN`-Liste – von **Klappstuhl**, **Denkpause** und **Toastbrot** bis **Sitzpinkler**, **Pantoffelheld**, **Schmuddelkind** und **Lustknabe**. Es wurden keine neuen Namen erfunden.

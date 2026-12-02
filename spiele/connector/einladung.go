@@ -90,6 +90,25 @@ func einladungenFuer(ich string) ([]Einladung, []Einladung) {
 	return eingehend, ausgehend
 }
 
+// einladungenUmbenennen zieht einen neuen Namen durch offene Einladungen.
+// Muss unter mu laufen; die Aufrufer halten die Sperre bereits.
+func einladungenUmbenennen(id, neu string) {
+	if id == "" || neu == "" {
+		return
+	}
+	for _, e := range einladungen {
+		if e == nil {
+			continue
+		}
+		if e.VonID == id {
+			e.VonName = neu
+		}
+		if e.ZielID == id {
+			e.ZielName = neu
+		}
+	}
+}
+
 // einladungHandler: GET liefert meine Einladungen (eingehend und ausgehend),
 // POST sendet, nimmt an, lehnt ab oder führt zurück in den Hauptraum.
 func einladungHandler(w http.ResponseWriter, r *http.Request) {

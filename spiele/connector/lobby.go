@@ -378,10 +378,22 @@ func presence(w http.ResponseWriter, r *http.Request) {
 			Whisper: true,
 		})
 	} else if player.Name != "" && player.Name != name {
+		alt := player.Name
+		// Der neue Name gilt auch in allen laufenden Partien und offenen
+		// Tischen; Spielstand und Sitzplätze bleiben unverändert.
+		room.spielerUmbenennen(input.ID, name)
+		// Chatverlauf und offene Einladungen ziehen mit, damit nicht zwei
+		// Namen für denselben Spieler stehen.
+		room.messagesUmbenennen(input.ID, alt, name)
+		einladungenUmbenennen(input.ID, name)
+		if room.OwnerID == input.ID {
+			room.OwnerName = name
+			room.Name = roomTitle(name)
+		}
 		// Umbenennen einmal im Chat bekanntgeben – mit dem alten Namen als
 		// Absender, damit die Zeile "Anna: heißt jetzt Alex." lesbar bleibt.
 		room.addMessage(Message{
-			Name:     player.Name,
+			Name:     alt,
 			Text:     "heißt jetzt " + name + ".",
 			Time:     uhrzeit(time.Now()),
 			SenderID: input.ID,
