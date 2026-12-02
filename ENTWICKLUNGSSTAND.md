@@ -7471,6 +7471,11 @@ und der Katalog mit der neuen Kachel antworten mit HTTP 200.
   gemeinsame Dateien, 4 Online-Dateien)**. Beide geänderten Spiele sind in
   beiden Ablagen inhaltlich gleich (nur Zeilenenden wie bisher).
 
+- **Online-Fassung:** Nach dem Push auf `origin/main` hat Render die Seite
+  neu gebaut. `mastermind.html` und `memory.html` antworten live mit HTTP
+  200; auf der Live-Seite wechselt Mastermind nach einem Rateversuch zu
+  Blau, Memory weist `999` und eine bereits offene Karte ab.
+
 **Offen / bewusst nicht umgebaut:**
 
 - Ein echter Mehrpersonen-Test mit zwei getrennten Personen, private
