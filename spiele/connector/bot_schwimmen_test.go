@@ -8,7 +8,6 @@ package main
    Klopfen richtig auslöst. */
 
 import (
-	"net/http"
 	"testing"
 	"time"
 )
@@ -161,38 +160,4 @@ func TestBotSchwimmenKlopftUndFeuer(t *testing.T) {
 	if g.Players[0].Lives != vorher-1 {
 		t.Fatalf("Feuer: Leben %d statt %d", g.Players[0].Lives, vorher-1)
 	}
-}
-
-// Über die echte Route: action=bot, der Mensch schiebt, der Bot antwortet.
-func TestBotSchwimmenUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "schwimmen", 1)
-	if nr, text := mpRuf(t, http.MethodPost, "/api/schwimmen?room="+code+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "mittel"}); nr != 200 {
-		t.Fatalf("action=bot: %d %.200s", nr, text)
-	}
-	status, _, stand := mpStand(t, "schwimmen", code, ids[0])
-	if status != "active" {
-		t.Fatalf("nach action=bot: Status %q", status)
-	}
-	if cur, _ := stand["current"].(float64); int(cur) != 0 {
-		t.Fatalf("der Mensch soll beginnen (current %v)", stand["current"])
-	}
-	if nr, text := mpRuf(t, http.MethodPost, "/api/schwimmen?room="+code+"&action=pass",
-		map[string]any{"id": ids[0]}); nr != 200 {
-		t.Fatalf("Mensch schiebt: %d %.200s", nr, text)
-	}
-	zuvor := -1
-	for i := 0; i < 50; i++ {
-		time.Sleep(120 * time.Millisecond)
-		_, _, neu := mpStand(t, "schwimmen", code, ids[0])
-		if cur, _ := neu["current"].(float64); int(cur) == 0 {
-			return // der Bot ist fertig
-		}
-		log, _ := neu["log"].([]any)
-		if zuvor >= 0 && len(log) != zuvor {
-			return
-		}
-		zuvor = len(log)
-	}
-	t.Fatal("der Bot hat über die Route nicht gezogen")
 }

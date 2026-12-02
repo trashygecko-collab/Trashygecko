@@ -678,7 +678,10 @@
     if (name === "setzen" || name === "banco") {
       if (g.status !== "setzen") return fehler("aktion-nicht-erlaubt");
       var sitz = -1;
-      if (Number.isInteger(d.spieler)) sitz = d.spieler;
+      /* Bot-Aufträge kommen ohne "spieler"; sie gehören dem Bot-Sitz, nicht
+         dem zuletzt aktiven Menschen (sonst blockiert der Bankhalter). */
+      if (d.vonBot && Number.isInteger(g.botSitz)) sitz = g.botSitz;
+      else if (Number.isInteger(d.spieler)) sitz = d.spieler;
       else if (Number.isInteger(S.lokalSpieler)) sitz = S.lokalSpieler;
       if (sitz < 0 || sitz >= g.spieler.length || sitz === g.bankSitz) return fehler("aktion-nicht-erlaubt");
       var p = g.spieler[sitz];
@@ -699,7 +702,7 @@
       p.einsatz = einsatz;
       p.status = "setzt";
       g.note = p.name + (name === "banco" ? " ruft BANCO – " : " setzt ") + euro(einsatz) + (name === "banco" ? " auf die ganze Bank." : ".");
-      S.lokalSpieler = sitz;
+      if (!d.vonBot) S.lokalSpieler = sitz;
       S.letzterFehler = "";
       return abschluss();
     }

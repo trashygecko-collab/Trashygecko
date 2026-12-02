@@ -140,10 +140,6 @@
         (meinPlatz < 0 ? " – du sitzt noch nicht" : "");
       if (meinPlatz >= 0) knopf("Bereit", function () { aktion("ready"); });
       if (meinPlatz === 0) {
-        // Das Labyrinth wird auf dem Server gespielt (bot_labyrinth.go).
-        if (spiel.spieler.length < spiel.anzahl) {
-          knopf("+ Computer", function () { aktion("botadd", { stufe: "mittel" }); });
-        }
         knopf("Start", function () { aktion("start"); });
       }
       sperren("Warten auf den Start – " + spiel.spieler.length + " von " + anzahl + " sitzen am Tisch.");

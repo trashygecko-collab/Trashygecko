@@ -379,29 +379,6 @@ func wortsucheHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
-	case "bot":
-		// Mensch gegen Computer: beide sitzen, die Runde läuft sofort.
-		room.botNamenNeu()
-		if room.Wortsuche != nil && !room.gameSlotFree(room.Wortsuche.Status, wortsucheIDs(room.Wortsuche)...) {
-			fail("In diesem Spielraum läuft bereits eine Wortsuche.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		g := wortsucheNeuesSpiel(input.ID, player.Name, randomCode())
-		g.Spieler[0].Ready = true
-		g.Spieler = append(g.Spieler, WortsucheSpieler{ID: botID(1), Name: room.botName(1), Ready: true})
-		g.BotID, g.BotStufe = botID(1), stufe
-		g.Runde = 1
-		g.wortsucheRunde()
-		g.BotFrist = time.Now().Add(wortsucheBotPause(stufe))
-		g.Note = player.Name + " spielt gegen " + room.botName(1) + " (" + botStufeText(stufe) + "). " + g.Note
-		room.Wortsuche = g
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Wortsuche gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
 	case "create":
 		if room.Wortsuche != nil && !room.gameSlotFree(room.Wortsuche.Status, wortsucheIDs(room.Wortsuche)...) {
 			fail("In diesem Spielraum läuft bereits eine Wortsuche.", http.StatusConflict)

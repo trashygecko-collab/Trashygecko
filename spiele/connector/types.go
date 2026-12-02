@@ -229,10 +229,7 @@ type Room struct {
 	// EmptySince merkt sich, seit wann niemand mehr im Raum ist. Solange das
 	// nicht lange her ist, bleiben laufende Partien liegen (Handy gesperrt,
 	// Rechner zu, kurze Pause).
-	EmptySince time.Time
-	// botNamen hält die Namen der laufenden Partie (Bot-Nummer → Name), damit
-	// ein Bot bei jedem Abruf gleich heißt. Vor jeder neuen Partie geleert.
-	botNamen        map[string]string
+	EmptySince      time.Time
 	Name            string // e.g. "Spielername Raum"
 	Created         time.Time
 	LastActive      time.Time

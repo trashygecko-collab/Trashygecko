@@ -1,25 +1,28 @@
 package main
 
 import (
+	"fmt"
+	"strconv"
 	"testing"
 	"time"
 )
 
-// testBotRaum ist der Raum, aus dem die Tests ihre Bot-Namen ziehen. Ein
-// gemeinsamer Raum sorgt dafür, dass zwei Bots im selben Test verschiedene
-// Namen bekommen – so wie am echten Tisch.
-var testBotRaum = &Room{}
+// testBotName und botID liefern nur noch Prüfdaten für die Spiel-KI. Der
+// Connector selbst vergibt keine Bot-Namen und keine Computersitze mehr.
+func testBotName(n int) string { return fmt.Sprintf("Testbot %d", n) }
 
-func testBotName(n int) string { return testBotRaum.botName(n) }
+func botID(n int) string {
+	if n < 1 {
+		n = 1
+	}
+	return "bot-" + strconv.Itoa(n)
+}
 
-/* Tests für die zentrale Bot-Schicht und die drei ersten Spiele.
+/* Tests für die Spiel-KI und die drei ersten Spiele.
    Sie spielen ganze Partien Bot gegen Bot und prüfen dabei, dass jeder Zug
    durch dieselbe Prüfung geht wie ein menschlicher Zug. */
 
-func TestBotNamenUndStufen(t *testing.T) {
-	if testBotName(1) == testBotName(2) {
-		t.Fatal("Bots brauchen unterscheidbare Namen")
-	}
+func TestBotStufenUndKennungen(t *testing.T) {
 	if botID(1) == botID(2) {
 		t.Fatal("Bots brauchen unterscheidbare Kennungen")
 	}

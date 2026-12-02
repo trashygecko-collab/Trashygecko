@@ -344,27 +344,6 @@ func mastermindHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
-	case "bot":
-		room.botNamenNeu()
-		if room.Mastermind != nil && !room.gameSlotFree(room.Mastermind.Status, room.Mastermind.RedID, room.Mastermind.BlueID) {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine Mastermind-Partie.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		game := mastermindNewGame(input.ID, player.Name, botID(1), room.botName(1), randomCode(), input.Farben)
-		game.Bots, game.BotStufe = []string{botID(1)}, stufe
-		game.BotFrist = time.Now().Add(botWartezeit(stufe))
-		game.Note = player.Name + " spielt gegen " + room.botName(1) +
-			" (" + botStufeText(stufe) + ") – " + player.Name + " beginnt."
-		room.Mastermind = game
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Mastermind gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
-
 	case "invite":
 		target, ok := room.Players[input.ToID]
 		if !ok || input.ToID == input.ID {

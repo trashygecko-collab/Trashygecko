@@ -2,7 +2,6 @@ package main
 
 import (
 	"math/rand"
-	"net/http"
 	"testing"
 	"time"
 )
@@ -228,50 +227,4 @@ func TestBotGoStufenUnterscheidenSich(t *testing.T) {
 		t.Fatalf("schwer spielt nicht besser als mittel (%d/%d gewonnen, Ø %+.1f)",
 			siege, partien, summe/partien)
 	}
-}
-
-// TestBotGoUeberDieRoute startet eine Partie über die Route und prüft, dass
-// der Bot nach dem Antrieb einen Stein setzt.
-func TestBotGoUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "go", 1)
-	ziel := "/api/go?room=" + code
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "mittel"}); nr != 200 {
-		t.Fatalf("Bot-Partie nicht gestartet (%d): %.200s", nr, text)
-	}
-	mu.Lock()
-	game := rooms[code].Go
-	mu.Unlock()
-	if game == nil || len(game.Bots) != 1 || game.BotStufe != botMittel {
-		t.Fatalf("Bot sitzt nicht am Brett (%v)", game)
-	}
-	if game.Status != "active" {
-		t.Fatalf("Start falsch: Status %q", game.Status)
-	}
-
-	// Der Mensch setzt einen Stein, dann muss der Bot antworten.
-	gross := 0
-	for r := 0; r < goSize && gross == 0; r++ {
-		for c := 0; c < goSize && gross == 0; c++ {
-			if nr, _ := mpRuf(t, http.MethodPost, ziel+"&action=play",
-				map[string]any{"id": ids[0], "r": r, "c": c}); nr == 200 {
-				gross = 1
-			}
-		}
-	}
-	geantwortet := false
-	for i := 0; i < 12 && !geantwortet; i++ {
-		time.Sleep(300 * time.Millisecond)
-		mpStand(t, "go", code, ids[0])
-		mu.Lock()
-		g := rooms[code].Go
-		if g != nil && g.Turn == "B" {
-			geantwortet = true
-		}
-		mu.Unlock()
-	}
-	if !geantwortet {
-		t.Fatal("der Bot hat nach der Denkpause nicht geantwortet")
-	}
-	t.Log("Bot antwortet nach der Denkpause über die Route")
 }

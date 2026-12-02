@@ -428,35 +428,6 @@ func kniffelHandler(w http.ResponseWriter, r *http.Request) {
 			SenderID: input.ID,
 		})
 
-	case "bot":
-		room.botNamenNeu()
-		if room.Kniffel != nil && room.Kniffel.Status != "finished" {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine Kniffel-Runde.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		g := &KniffelGame{
-			ID:       randomCode(),
-			HostID:   input.ID,
-			Status:   "active",
-			Dice:     make([]int, 5),
-			BotID:    botID(1),
-			BotStufe: stufe,
-		}
-		g.Players = append(g.Players, kniffelNewPlayer(input.ID, player.Name, 0))
-		g.Players = append(g.Players, kniffelNewPlayer(g.BotID, room.botName(1), 1))
-		g.Players[0].Ready = true
-		g.Players[1].Ready = true
-		g.Note = player.Name + " spielt gegen " + room.botName(1) + " (" + botStufeText(stufe) + ")."
-		room.Kniffel = g
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Kniffel gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
-
 	case "start":
 		game := room.Kniffel
 		if game == nil || game.Status != "invited" {
@@ -637,6 +608,26 @@ func kniffelHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
 		room.Kniffel = fresh
+		// Reine Bot-Partie: sofort weiter, ohne erneute Bereitschaftsrunde.
+		if fresh.BotID != "" {
+			menschen := 0
+			for _, p := range fresh.Players {
+				if p.ID != fresh.BotID {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for i := range fresh.Players {
+					fresh.Players[i].Ready = true
+				}
+				fresh.Status = "active"
+				fresh.Current = 0
+				fresh.Dice = make([]int, 5)
+				fresh.Rolls = 0
+				fresh.BotFrist = time.Time{}
+				fresh.Note = "Neue Runde gegen den Computer. " + fresh.Players[0].Name + " würfelt zuerst."
+			}
+		}
 
 	default:
 		mu.Unlock()

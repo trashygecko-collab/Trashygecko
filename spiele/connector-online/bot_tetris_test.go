@@ -9,7 +9,6 @@ package main
    und der Weg über action=bot samt angetriebenem Zug. */
 
 import (
-	"net/http"
 	"testing"
 	"time"
 )
@@ -228,57 +227,6 @@ func TestBotTetrisStufen(t *testing.T) {
 	if linienSchwer <= linienLeicht {
 		t.Fatalf("schwer räumt nicht mehr Linien als leicht (%d : %d)", linienLeicht, linienSchwer)
 	}
-}
-
-// TestBotTetrisRoute: action=bot legt die Partie an, ein Abruf lässt den Bot
-// seinen ersten Stein setzen.
-func TestBotTetrisRoute(t *testing.T) {
-	code, ids := mpRaum(t, "tetbot", 1)
-	nr, text := mpAktion(t, "tetris", code, "bot", ids[0], map[string]any{"stufe": "schwer"})
-	if nr != http.StatusOK {
-		t.Fatalf("action=bot: %d %s", nr, text)
-	}
-	g := rooms[code].Tetris
-	if g == nil || g.Status != "active" {
-		t.Fatalf("keine laufende Partie nach action=bot")
-	}
-	if g.BotID == "" || g.BlueID != g.BotID || g.RedID != ids[0] {
-		t.Fatalf("Sitze: rot %q, blau %q (BotID %q)", g.RedID, g.BlueID, g.BotID)
-	}
-	if g.BlueName == "" || g.BlueName == "Computer" {
-		t.Fatalf("Bot ohne Namen aus der Liste: %q", g.BlueName)
-	}
-	if g.Seed == 0 {
-		t.Fatal("Partie ohne Seed")
-	}
-	g.BotFrist = time.Now().Add(-time.Second)
-	_, _, roh := mpStand(t, "tetris", code, ids[0])
-	blau, ok := roh["blueLines"]
-	if !ok {
-		t.Fatalf("Stand ohne blueLines: %v", roh)
-	}
-	if _, versteckt := roh["botFeld"]; versteckt {
-		t.Fatal("Bot-Feld wird übertragen")
-	}
-	if g.BotFeld == nil || g.BotFeld.Nummer < 1 {
-		t.Fatalf("Bot hat keinen Stein gesetzt (Feld %v)", g.BotFeld)
-	}
-	belegt := 0
-	for _, reihe := range g.BotFeld.Z {
-		for _, wert := range reihe {
-			if wert != 0 {
-				belegt++
-			}
-		}
-	}
-	if belegt == 0 {
-		t.Fatal("Bot-Feld nach dem Zug leer")
-	}
-	if g.BlueAlive != true {
-		t.Fatal("Bot nach dem ersten Stein schon tot")
-	}
-	t.Logf("Bot %q: Stein %d, %d Felder belegt, blueLines %v",
-		g.BlueName, g.BotFeld.Nummer, belegt, blau)
 }
 
 // TestBotTetrisMuellToetet: Müll, nach dem der Stein oben nicht mehr passt,

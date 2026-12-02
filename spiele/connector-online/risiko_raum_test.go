@@ -61,11 +61,11 @@ func risikoApiRaum(t *testing.T) *Room {
 	room := &Room{
 		Code: "TG-API", Name: "Api-Raum", Created: time.Now(), LastActive: time.Now(),
 		Players: map[string]Player{
-			"anna": {Name: "Anna", Last: time.Now()},
-			"ben":  {Name: "Ben", Last: time.Now()},
+			"anna":  {Name: "Anna", Last: time.Now()},
+			"ben":   {Name: "Ben", Last: time.Now()},
+			"carla": {Name: "Carla", Last: time.Now()},
 		},
 		Messages: []Message{}, Mutes: map[string]time.Time{}, MsgTimes: map[string][]time.Time{},
-		botNamen: map[string]string{},
 	}
 	rooms["TG-API"] = room
 	t.Cleanup(func() { delete(rooms, "TG-API") })
@@ -77,8 +77,7 @@ func risikoApiRaum(t *testing.T) *Room {
 // zurückgelassen und löschte sie mitten in der Aufstellung.
 func TestRisikoAbrufErneuertSpielseite(t *testing.T) {
 	room := risikoApiRaum(t)
-	g := risikoApiSpiel(t)
-	g.Spieler[1].Bot = true
+	risikoApiSpiel(t)
 	p := room.Players["anna"]
 	p.Last = time.Now().Add(-4 * time.Minute)
 	p.ImSpiel = time.Time{}
@@ -103,9 +102,10 @@ func risikoApiSpiel(t *testing.T) *RisikoSpiel {
 	if _, ok := antwort["game"]; !ok {
 		t.Fatalf("create ohne Spiel: %v", antwort)
 	}
-	risikoApiRuf(t, "TG-API", "ben", "join", nil)
-	risikoApiRuf(t, "TG-API", "ben", "ready", nil)
-	risikoApiRuf(t, "TG-API", "anna", "botadd", map[string]any{"stufe": "experte", "wesen": "kontinent"})
+	for _, id := range []string{"ben", "carla"} {
+		risikoApiRuf(t, "TG-API", id, "join", nil)
+		risikoApiRuf(t, "TG-API", id, "ready", nil)
+	}
 	code, antwort := risikoApiRuf(t, "TG-API", "anna", "start", nil)
 	if code != 200 {
 		t.Fatalf("start: %d %v", code, antwort)
@@ -126,15 +126,9 @@ func TestRisikoApiLobbyUndStart(t *testing.T) {
 	if len(g.Spieler) != 3 {
 		t.Fatalf("%d Sitze", len(g.Spieler))
 	}
-	if !g.Spieler[2].Bot || g.Spieler[2].Stufe != "experte" || g.Spieler[2].Wesen != "kontinent" {
-		t.Fatalf("Bot-Sitz: %+v", g.Spieler[2])
-	}
-	if g.Spieler[2].Name == "" || g.Spieler[2].Name == "Spieler 3" {
-		t.Fatalf("Bot ohne Namen aus dem Pool: %q", g.Spieler[2].Name)
-	}
 	for _, sp := range g.Spieler {
-		if sp.Name == "" {
-			t.Fatal("Sitz ohne Namen")
+		if sp.Bot || sp.Name == "" {
+			t.Fatalf("kein menschlicher Sitz: %+v", sp)
 		}
 	}
 }
@@ -211,7 +205,7 @@ func TestRisikoApiGetUndWiederverbindung(t *testing.T) {
 		t.Fatal("rejoin hat einen Sitz doppelt angelegt")
 	}
 	// Ein Fremder ohne Platz kommt nicht in die laufende Partie.
-	if code, _ := risikoApiRuf(t, "TG-API", "carla", "rejoin", nil); code != http.StatusForbidden {
+	if code, _ := risikoApiRuf(t, "TG-API", "dora", "rejoin", nil); code != http.StatusForbidden {
 		t.Fatalf("unbekannter Spieler: %d", code)
 	}
 }
@@ -398,7 +392,7 @@ func TestRisikoBotTreibenAmRaum(t *testing.T) {
 	}
 }
 
-func TestRisikoRevancheGastgeberBereit(t *testing.T) {
+func TestRisikoRevancheOhneAutomatischeBereitschaft(t *testing.T) {
 	risikoApiRaum(t)
 	g := risikoApiSpiel(t)
 	g.Status = risikoStatusBeendet
@@ -410,16 +404,23 @@ func TestRisikoRevancheGastgeberBereit(t *testing.T) {
 	if g.Status != risikoStatusLobby {
 		t.Fatalf("nach neu: Status %q", g.Status)
 	}
-	if !g.Spieler[0].Bereit {
-		t.Fatal("Gastgeber ist nach der Revanche nicht bereit")
-	}
-	if g.Spieler[1].Bereit {
-		t.Fatal("Gast soll sich nach der Revanche neu bereit schalten")
+	// In einer Runde mit drei Menschen darf niemand automatisch bereit sein –
+	// auch der Gastgeber nicht. Alle bestätigen selbst.
+	for _, p := range g.Spieler {
+		if p.Bereit {
+			t.Fatalf("automatische Bereitschaft nach Revanche: %+v", p)
+		}
 	}
 	if code, antwort := risikoApiRuf(t, "TG-API", "anna", "start", nil); code != http.StatusConflict {
-		t.Fatalf("start ohne Gast-Bereitschaft: %d %v", code, antwort)
+		t.Fatalf("start ohne Bereitschaft: %d %v", code, antwort)
 	}
-	risikoApiRuf(t, "TG-API", "ben", "ready", nil)
+	for _, id := range []string{"ben", "carla"} {
+		risikoApiRuf(t, "TG-API", id, "ready", nil)
+	}
+	if code, antwort := risikoApiRuf(t, "TG-API", "anna", "start", nil); code != http.StatusConflict {
+		t.Fatalf("start ohne Gastgeber-Bereitschaft: %d %v", code, antwort)
+	}
+	risikoApiRuf(t, "TG-API", "anna", "ready", nil)
 	if code, antwort := risikoApiRuf(t, "TG-API", "anna", "start", nil); code != 200 {
 		t.Fatalf("start nach Revanche: %d %v", code, antwort)
 	}

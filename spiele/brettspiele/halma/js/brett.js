@@ -121,7 +121,9 @@
       }
     }
     for (d = 0; d < 6; d++) {
-      var b = R6[d], u = R6[(d + 1) % 6];
+      /* Die Zacke liegt an der Seite des Mittelhexagons, nicht an seiner
+         Ecke: Der Tangentialvektor zeigt entgegen der Drehrichtung. */
+      var b = R6[d], u = R6[(d + 4) % 6];
       for (i = 0; i < 4; i++) {
         for (j = 0; j <= 3 - i; j++) {
           add(5 * b[0] + i * b[0] + j * u[0],

@@ -9,7 +9,6 @@ package main
    über die Route. */
 
 import (
-	"net/http"
 	"testing"
 	"time"
 )
@@ -210,52 +209,6 @@ func TestBotHalmaNurErlaubteZuege(t *testing.T) {
 	if _, gut := halmaZiehen(g2, 0, von, nach); gut {
 		t.Fatalf("Zug auf eine fremde Figur wurde angenommen")
 	}
-}
-
-// TestBotHalmaRoute: action=bot legt die Partie an, der Mensch zieht, und der
-// Abruf lässt den Computer antworten.
-func TestBotHalmaRoute(t *testing.T) {
-	code, ids := mpRaum(t, "halma", 1)
-	if nr, text := mpRuf(t, http.MethodPost, "/api/halma?room="+code+"&action=bot",
-		map[string]any{"id": ids[0], "variante": "klassisch", "stufe": "schwer"}); nr != 200 {
-		t.Fatalf("action=bot: %d %.200s", nr, text)
-	}
-	stand := halmaStand(t, code, ids[0])
-	if status, _ := stand["status"].(string); status != "active" {
-		t.Fatalf("Status nach action=bot: %q", status)
-	}
-	spieler, _ := stand["spieler"].([]any)
-	if len(spieler) != 2 {
-		t.Fatalf("%d Sitze, erwartet 2", len(spieler))
-	}
-	bot, _ := spieler[1].(map[string]any)
-	if bot == nil {
-		t.Fatalf("kein zweiter Sitz")
-	}
-	if name, _ := bot["name"].(string); name == "" || name == "Computer" {
-		t.Fatalf("Computer ohne Namen: %q", name)
-	}
-	// Der Mensch zieht einen erlaubten Zug (erste Figur, erstes freies
-	// Nachbarfeld aus der Zugliste des Servers).
-	g := halmaSpielAusStand(t, stand)
-	zug := halmaBotZuege(g, g.Spieler[0].Platz)[0]
-	if nr, text := mpRuf(t, http.MethodPost, "/api/halma?room="+code+"&action=zug",
-		map[string]any{"id": ids[0], "von": zug.von, "nach": zug.nach}); nr != 200 {
-		t.Fatalf("zug: %d %.200s", nr, text)
-	}
-	// Jetzt muss der Computer nach seiner Denkpause antworten.
-	frist := time.Now().Add(20 * time.Second)
-	for time.Now().Before(frist) {
-		stand = halmaStand(t, code, ids[0])
-		zuege, _ := stand["zugNr"].(float64)
-		current, _ := stand["current"].(float64)
-		if int(zuege) >= 3 && int(current) == 0 {
-			t.Logf("Computer hat geantwortet (Zug %d), wieder am Zug: Sitz %d", int(zuege), int(current))
-			return
-		}
-		time.Sleep(200 * time.Millisecond)
-	}
-	t.Fatalf("Computer hat in 20 s nicht geantwortet")
 }
 
 // halmaSpielAusStand baut aus dem JSON-Stand ein Spiel für die Zugliste.

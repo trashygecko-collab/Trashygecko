@@ -9,7 +9,6 @@ package main
    ein Ergebnis hat. */
 
 import (
-	"encoding/json"
 	"testing"
 	"time"
 )
@@ -82,75 +81,5 @@ func TestWuerfelbotSpieltAlleWuerfelspiele(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-// Über die echte Route: action=bot setzt Mensch und Bot an einen Tisch, die
-// Runde läuft sofort, und der Bot zieht beim Abruf von selbst.
-func TestWuerfelbotUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "wuerfelpoker", 1)
-
-	nr, text := wuerfelRuf(t, code, ids[0], "bot", map[string]any{"stufe": "schwer", "spiel": "wuerfelpoker"})
-	if nr != 200 {
-		t.Fatalf("action=bot: %d %.200s", nr, text)
-	}
-	stand := wuerfelStand(t, code, ids[0])
-	if stand["status"] != "active" {
-		t.Fatalf("nach action=bot: Status %v", stand["status"])
-	}
-	spieler, _ := stand["spieler"].([]any)
-	if len(spieler) != 2 {
-		t.Fatalf("nach action=bot: %d Mitspieler", len(spieler))
-	}
-	botDa := false
-	for _, s := range spieler {
-		if m, _ := s.(map[string]any); m["id"] == botID(1) {
-			botDa = true
-		}
-	}
-	if !botDa {
-		t.Fatalf("der Bot sitzt nicht am Tisch: %v", spieler)
-	}
-
-	// Bis zu 20 s: Mensch zieht, der Bot antwortet beim nächsten Abruf.
-	botZuege := 0
-	vorher := ""
-	for i := 0; i < 200; i++ {
-		stand = wuerfelStand(t, code, ids[0])
-		if stand["status"] == "finished" {
-			break
-		}
-		zustand, _ := json.Marshal(stand["zustand"])
-		dranID, _ := stand["dranId"].(string)
-		if dranID == botID(1) {
-			time.Sleep(120 * time.Millisecond)
-			weiter := wuerfelStand(t, code, ids[0])
-			neu, _ := json.Marshal(weiter["zustand"])
-			if string(neu) != string(zustand) {
-				botZuege++
-			}
-			continue
-		}
-		if string(zustand) == vorher {
-			time.Sleep(50 * time.Millisecond)
-			continue
-		}
-		vorher = string(zustand)
-		art, daten, ok := wuerfelZug(alsDaten(stand["sicht"]))
-		if !ok {
-			t.Fatalf("kein menschlicher Zug möglich: %v", stand["sicht"])
-		}
-		if nr, text := wuerfelRuf(t, code, ids[0], "aktion", map[string]any{"art": art, "daten": daten}); nr != 200 {
-			t.Fatalf("menschlicher Zug %q: %d %.200s", art, nr, text)
-		}
-	}
-	if botZuege == 0 {
-		t.Fatal("der Bot hat über die Route nie gezogen")
-	}
-
-	// Ein unbekanntes Spiel wird abgewiesen, bevor ein Tisch entsteht.
-	code2, ids2 := mpRaum(t, "wuerfelpoker-neu", 1)
-	if nr, _ := wuerfelRuf(t, code2, ids2[0], "bot", map[string]any{"spiel": "gibtsnicht"}); nr != 400 {
-		t.Fatalf("unbekanntes Spiel: %d statt 400", nr)
 	}
 }

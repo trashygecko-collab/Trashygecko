@@ -515,44 +515,6 @@ func shipcrewHandler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-	case "bot":
-		room.botNamenNeu()
-		if room.ShipCrew != nil && room.ShipCrew.Status != "finished" {
-			fehler(http.StatusConflict, "In diesem Spielraum laeuft bereits eine Runde Ship Captain Crew.")
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		// Standard sind fünf Runden. Der Connector schickt seine Wahl mit;
-		// ohne Angabe bleibt es bei fünf.
-		runden := 5
-		switch input.Runden {
-		case 1, 3, 5, 10:
-			runden = input.Runden
-		}
-		game := &ShipCrewGame{
-			ID: randomCode(), HostID: input.ID, Status: "invited",
-			Runde: 1, Runden: runden,
-			BotID: botID(1), Bots: []string{botID(1)}, BotStufe: stufe,
-		}
-		game.Players = append(game.Players, scNewPlayer(input.ID, player.Name, 0))
-		game.Players = append(game.Players, scNewPlayer(botID(1), room.botName(1), 1))
-		for i := range game.Players {
-			game.Players[i].Ready = true
-		}
-		game.Note = player.Name + " spielt gegen " + room.botName(1) +
-			" (" + botStufeText(stufe) + ")."
-		room.ShipCrew = game
-		if status, meldung := shipcrewAktion(room, input.ID, "start", 0); meldung != "" {
-			fehler(status, meldung)
-			return
-		}
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Ship Captain Crew gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
-
 	default:
 		if status, meldung := shipcrewAktion(room, input.ID, action, input.Index); meldung != "" {
 			fehler(status, meldung)
@@ -704,12 +666,46 @@ func shipcrewAktion(room *Room, id, aktion string, index int) (int, string) {
 		if scFind(game, id) < 0 {
 			return http.StatusForbidden, "Du gehörst nicht zu dieser Partie."
 		}
-		fresh := &ShipCrewGame{ID: game.ID, HostID: game.HostID, Status: "invited", Runde: 1, Runden: game.Runden}
+		fresh := &ShipCrewGame{
+			ID: game.ID, HostID: game.HostID, Status: "invited", Runde: 1, Runden: game.Runden,
+			BotID: game.BotID, Bots: append([]string(nil), game.Bots...), BotStufe: game.BotStufe,
+		}
 		for i, p := range game.Players {
-			fresh.Players = append(fresh.Players, scNewPlayer(p.ID, p.Name, i))
+			neu := scNewPlayer(p.ID, p.Name, i)
+			if p.ID == fresh.BotID {
+				neu.Ready = true
+			}
+			for _, bot := range fresh.Bots {
+				if p.ID == bot {
+					neu.Ready = true
+				}
+			}
+			fresh.Players = append(fresh.Players, neu)
 		}
 		fresh.Note = "Neue Partie – alle drücken BEREIT, dann startet der Gastgeber."
 		room.ShipCrew = fresh
+		// Gegen Computer beginnt die Revanche sofort; Menschen drücken nur
+		// in gemischten Runden selbst.
+		if fresh.BotID != "" || len(fresh.Bots) > 0 {
+			menschen := 0
+			for _, p := range fresh.Players {
+				istBot := p.ID == fresh.BotID
+				for _, bot := range fresh.Bots {
+					if p.ID == bot {
+						istBot = true
+					}
+				}
+				if !istBot {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for i := range fresh.Players {
+					fresh.Players[i].Ready = true
+				}
+				shipcrewAktion(room, fresh.HostID, "start", 0)
+			}
+		}
 
 	default:
 		return http.StatusBadRequest, "Unbekannte Aktion für Ship Captain Crew."

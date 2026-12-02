@@ -750,43 +750,6 @@ func einsxeinsHandler(w http.ResponseWriter, r *http.Request) {
 	game := room.Rechen
 
 	switch action {
-	case "bot":
-		room.botNamenNeu()
-		if game != nil && game.Status != "finished" {
-			fail("In diesem Spielraum läuft schon ein 1×1-Rennen.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		mode := "arithmetic"
-		if rechenModeGueltig(input.Mode) {
-			mode = input.Mode
-		}
-		level := rechenLevelNormal(mode, input.Level)
-		if input.Level == 0 {
-			level = rechenLevelNormal(mode, 2)
-		}
-		g := rechenNewGame(input.ID, player.Name)
-		g.Mode, g.Level = mode, level
-		g.BotID, g.Bots, g.BotStufe = botID(1), []string{botID(1)}, stufe
-		g.Players = append(g.Players, &RechenPlayer{ID: botID(1), Name: room.botName(1), Ready: true})
-		for _, p := range g.Players {
-			p.Ready = true
-		}
-		g.Note = player.Name + " spielt 1×1-Rennen gegen " + room.botName(1) +
-			" (" + botStufeText(stufe) + ")."
-		room.Rechen = g
-		if status, meldung := rechenStart(room, g, input.ID); meldung != "" {
-			fail(meldung, status)
-			return
-		}
-		g.BotFrist = time.Now().Add(rechenBotDenkzeit(stufe))
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt 1×1-Rennen gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
-
 	case "create":
 		if game != nil && game.Status != "finished" {
 			fail("In diesem Spielraum läuft schon ein 1×1-Rennen.", http.StatusConflict)

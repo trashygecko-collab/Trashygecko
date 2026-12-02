@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"net/http"
 	"testing"
 	"time"
 )
@@ -210,42 +209,4 @@ func TestBotChicagoStufenUnterscheidenSich(t *testing.T) {
 		t.Fatalf("schwer verliert nicht seltener als leicht (%d vs %d von %d)",
 			verloren[botSchwer], verloren[botLeicht], partien)
 	}
-}
-
-// TestBotChicagoUeberDieRoute startet eine Partie über die Route und wartet,
-// bis der Bot gewürfelt hat.
-func TestBotChicagoUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "chicago", 1)
-	ziel := "/api/chicago?room=" + code
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "schwer"}); nr != 200 {
-		t.Fatalf("Bot-Partie nicht gestartet (%d): %.200s", nr, text)
-	}
-	mu.Lock()
-	game := rooms[code].Chicago
-	mu.Unlock()
-	if game == nil || len(game.Bots) != 1 || game.BotStufe != botSchwer {
-		t.Fatalf("Bot sitzt nicht am Tisch (%v)", game)
-	}
-	if game.Status != "active" || game.Phase != 1 {
-		t.Fatalf("Start falsch: Status %q, Phase %d", game.Status, game.Phase)
-	}
-	// Der Mensch legt vor: würfeln, Würfel liegen lassen, ansagen.
-	mpRuf(t, http.MethodPost, ziel+"&action=wurf", map[string]any{"id": ids[0]})
-	mpRuf(t, http.MethodPost, ziel+"&action=halten", map[string]any{"id": ids[0], "indizes": []int{0, 1, 2}})
-	gewuerfelt := false
-	for i := 0; i < 10 && !gewuerfelt; i++ {
-		time.Sleep(700 * time.Millisecond)
-		mpStand(t, "chicago", code, ids[0])
-		mu.Lock()
-		g := rooms[code].Chicago
-		if g != nil && g.Players[1].Wuerfe > 0 {
-			gewuerfelt = true
-		}
-		mu.Unlock()
-	}
-	if !gewuerfelt {
-		t.Fatal("der Bot hat nach dem menschlichen Zug nicht gewürfelt")
-	}
-	t.Log("Bot würfelt nach der Denkpause über die Route")
 }

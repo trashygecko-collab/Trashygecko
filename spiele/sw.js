@@ -10,7 +10,7 @@
  * nichts, bleibt sie gleich und die App behält ihre Kopie.
  */
 
-const VERSION = "96403815";
+const VERSION = "06a483a7";
 const CACHE = "tspiele-" + VERSION;
 const START = "ios/ios.html";
 

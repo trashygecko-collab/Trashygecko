@@ -145,6 +145,13 @@ func withIdentity(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		// Online-Räume verbinden nur noch Menschen. Die früheren Bot-Aktionen
+		// sind gesperrt, damit auch ein alter Client oder ein direkter Aufruf
+		// keinen Computersitz mehr anlegen kann.
+		if aktion := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("action"))); aktion == "bot" || aktion == "botadd" || aktion == "botremove" {
+			http.Error(w, "Bot-Partien sind im Online-Raum nicht verfügbar.", http.StatusBadRequest)
+			return
+		}
 		code := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("room")))
 		id := strings.TrimSpace(r.URL.Query().Get("id"))
 		token := strings.TrimSpace(r.URL.Query().Get("token"))

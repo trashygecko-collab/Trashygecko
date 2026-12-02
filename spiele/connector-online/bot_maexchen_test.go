@@ -1,8 +1,6 @@
 package main
 
 import (
-	"encoding/json"
-	"net/http"
 	"testing"
 	"time"
 )
@@ -148,64 +146,4 @@ func TestBotMaexchenStufenUnterscheidenSich(t *testing.T) {
 		t.Fatalf("leicht ist nicht der schwächste Platz (%d gegen %d und %d)",
 			siege[botLeicht], siege[botMittel], siege[botSchwer])
 	}
-}
-
-// TestBotMaexchenUeberDieRoute startet eine Partie gegen zwei Bots über die
-// echte Route und prüft, dass die Bots nach der menschlichen Ansage antworten.
-func TestBotMaexchenUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "mxbot", 1)
-	ziel := "/api/maexchen?room=" + code
-
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=bot", map[string]any{"id": ids[0], "stufe": "schwer"}); nr != 200 {
-		t.Fatalf("Bot-Partie nicht gestartet (%d): %.200s", nr, text)
-	}
-	mu.Lock()
-	game := rooms[code].Maexchen
-	mu.Unlock()
-	if game == nil || game.Status != "active" {
-		t.Fatalf("keine aktive Mäxchen-Partie")
-	}
-	if len(game.Bots) != 2 || len(game.Players) != 3 {
-		t.Fatalf("erwartet 2 Bots an 3 Plätzen, gefunden %d Bots an %d Plätzen", len(game.Bots), len(game.Players))
-	}
-	if game.Current != 0 {
-		t.Fatalf("der Mensch sollte beginnen, beginnt aber Platz %d", game.Current)
-	}
-
-	// Der Mensch würfelt und sagt seine eigenen Würfel an.
-	_, text := mpRuf(t, http.MethodPost, ziel+"&action=roll", map[string]any{"id": ids[0]})
-	var antwort struct {
-		Game struct {
-			Dice []int `json:"dice"`
-		} `json:"game"`
-	}
-	if err := json.Unmarshal([]byte(text), &antwort); err != nil || len(antwort.Game.Dice) != 2 {
-		t.Fatalf("Wurf nicht lesbar: %.200s", text)
-	}
-	ansage := map[string]any{"hoch": antwort.Game.Dice[0], "tief": antwort.Game.Dice[1]}
-	if ansage["tief"].(int) > ansage["hoch"].(int) {
-		ansage["hoch"], ansage["tief"] = ansage["tief"], ansage["hoch"]
-	}
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=ansage",
-		map[string]any{"id": ids[0], "ansage": ansage}); nr != 200 {
-		t.Fatalf("Ansage abgelehnt (%d): %.200s", nr, text)
-	}
-
-	// Jetzt muss ein Bot antworten: entweder aufdecken oder eine höhere Ansage.
-	geantwortet := false
-	for i := 0; i < 8 && !geantwortet; i++ {
-		time.Sleep(900 * time.Millisecond)
-		mpStand(t, "maexchen", code, ids[0])
-		mu.Lock()
-		game = rooms[code].Maexchen
-		if game != nil && game.Status == "active" && game.AnsageVon != "" {
-			idx := mxFind(game, game.AnsageVon)
-			geantwortet = idx >= 0 && mxBotIstBot(game, idx)
-		}
-		mu.Unlock()
-	}
-	if !geantwortet {
-		t.Fatalf("kein Bot hat innerhalb von 8 Sekunden geantwortet")
-	}
-	t.Logf("Bot hat geantwortet, Partie läuft weiter")
 }

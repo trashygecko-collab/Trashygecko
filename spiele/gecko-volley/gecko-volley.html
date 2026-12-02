@@ -153,7 +153,10 @@ html[data-stil="buben"] .anzeige{border-radius:3px;border-color:var(--rand-1)}
   color:var(--gold-hell);font-variant-numeric:tabular-nums;
   min-width:1.2em;text-align:center;
   text-shadow:0 2px 0 var(--schatten-tief);
+  transform-origin:50% 70%;
 }
+.team-punkt.bump{animation:punktBump .4s cubic-bezier(.2,1.5,.4,1)}
+@keyframes punktBump{0%{transform:scale(1)}35%{transform:scale(1.2);color:#fff}100%{transform:scale(1)}}
 .team-daten{display:flex;flex-direction:column;min-width:0;gap:2px}
 .team-name{font-size:clamp(11px,1.7vh,15px);font-weight:700;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .team-rolle{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);white-space:nowrap}

@@ -644,38 +644,6 @@ func chicagoHandler(w http.ResponseWriter, r *http.Request) {
 			SenderID: input.ID,
 		})
 
-	case "bot":
-		room.botNamenNeu()
-		if room.Chicago != nil && room.Chicago.Status != "finished" {
-			fehler(http.StatusConflict, "In diesem Spielraum läuft bereits eine Chicago-Runde.")
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		game := &ChicagoGame{
-			ID: randomCode(), HostID: input.ID, Status: "invited",
-			Phase: 1, Runde: 1,
-			BotID: botID(1), Bots: []string{botID(1)}, BotStufe: stufe,
-		}
-		game.Players = append(game.Players, chNewPlayer(input.ID, player.Name, 0))
-		game.Players = append(game.Players, chNewPlayer(botID(1), room.botName(1), 1))
-		for i := range game.Players {
-			game.Players[i].Ready = true
-		}
-		game.FilzeMax = len(game.Players) + 1
-		game.Note = player.Name + " spielt gegen " + room.botName(1) +
-			" (" + botStufeText(stufe) + ")."
-		room.Chicago = game
-		if status, meldung := chicagoAktion(room, input.ID, "start", nil); meldung != "" {
-			fehler(status, meldung)
-			return
-		}
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Chicago gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
-
 	default:
 		if status, meldung := chicagoAktion(room, input.ID, action, input.Indizes); meldung != "" {
 			fehler(status, meldung)

@@ -325,24 +325,6 @@ func kaesekaestcheHandler(w http.ResponseWriter, r *http.Request) {
 			game.Note = "Endstand: " + game.RedName + " " + kaeseScore(game.RedScore) + " : " + kaeseScore(game.BlueScore) + " " + game.BlueName
 		}
 
-	case "bot":
-		room.botNamenNeu()
-		stufe := botStufe(input.Stufe)
-		if room.Kaese != nil && !room.gameSlotFree(room.Kaese.Status, room.Kaese.RedID, room.Kaese.BlueID) {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine Käsekästchen-Partie oder Einladung.", http.StatusConflict)
-			return
-		}
-		room.Kaese = kaeseNewGame(input.ID, player.Name, botID(1), room.botName(1), randomCode())
-		room.Kaese.Status = "active"
-		room.Kaese.BotID = botID(1)
-		room.Kaese.BotStufe = stufe
-		room.Kaese.Note = player.Name + " beginnt gegen " + room.botName(1) + " (" + botStufeText(stufe) + ")."
-		room.addMessage(Message{
-			Name: player.Name, Time: uhrzeit(time.Now()), SenderID: input.ID,
-			Text: "spielt Käsekästchen gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-		})
-
 	case "reset":
 		game := room.Kaese
 		if game == nil || game.Status != "finished" || (input.ID != game.RedID && input.ID != game.BlueID) {

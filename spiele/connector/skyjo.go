@@ -736,32 +736,6 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
-	case "bot":
-		// Ein Mensch gegen mehrere Bots, direkt startklar.
-		room.botNamenNeu()
-		if room.Skyjo != nil && room.Skyjo.Status == "active" {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine Skyjo-Partie.", http.StatusConflict)
-			return
-		}
-		bots := input.Bots
-		if bots < 1 {
-			bots = 1
-		}
-		if bots > skyjoMax-1 {
-			bots = skyjoMax - 1
-		}
-		g := skyjoNeu(randomCode(), input.ID, player.Name, bots+1)
-		for i := 1; i <= bots; i++ {
-			g.Spieler = append(g.Spieler, SkyjoSpieler{
-				ID: botID(i), Name: room.botName(i), Bot: true, Stufe: botStufe(input.Stufe),
-			})
-		}
-		g.Status = "active"
-		skyjoAusteilen(g)
-		g.Notiz = player.Name + " spielt gegen " + itoa(bots) + " Bots. Decke zwei Karten auf."
-		room.Skyjo = g
-
 	case "create", "join":
 		g := room.Skyjo
 		if g == nil || g.Status == "finished" {
@@ -808,38 +782,12 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Die Partie läuft schon.", http.StatusConflict)
 			return
 		}
-		ziel := input.Sitze
-		if ziel == 0 {
-			ziel = input.Anzahl
-		}
-		if ziel == 0 {
-			ziel = input.Max
-		}
-		// Ein normales „Start“ darf keinen fehlenden Gast still durch einen
-		// Bot ersetzen: Der Gast käme sonst zu spät und sähe keine Karten.
-		// „Start mit Bots“ meldet ausdrücklich vier Plätze.
-		if len(g.Spieler) < 2 && ziel < 4 {
+		if len(g.Spieler) < 2 {
 			mu.Unlock()
 			http.Error(w, "Skyjo braucht mindestens zwei Spieler am Tisch.", http.StatusConflict)
 			return
 		}
-		if ziel < len(g.Spieler) {
-			ziel = len(g.Spieler)
-		}
-		if ziel < 2 {
-			ziel = 2
-		}
-		if ziel > skyjoMax {
-			ziel = skyjoMax
-		}
-		room.botNamenNeu()
-		for len(g.Spieler) < ziel {
-			i := len(g.Spieler)
-			g.Spieler = append(g.Spieler, SkyjoSpieler{
-				ID: botID(i), Name: room.botName(i), Bot: true, Stufe: botStufe(input.Stufe),
-			})
-		}
-		g.Sitze = ziel
+		g.Sitze = len(g.Spieler)
 		g.Status = "active"
 		skyjoAusteilen(g)
 		g.Notiz = "Los geht's – jeder deckt zwei Karten auf."

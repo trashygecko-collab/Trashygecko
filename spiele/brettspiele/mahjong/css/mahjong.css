@@ -1980,7 +1980,7 @@ body[data-form="eckig"] .mahjong-tile::before {
 [data-zustand="alt"] .tile-wear {
     display: block;
     z-index: 2;
-    background-image: url("../assets/stein-alt-kanten-hell.webp");
+    background-image: url("../assets/stein-alt-kanten-hell.png");
     /* Schmutz in den Poren statt aufgemalter Flecken: multiplizieren und
        abschwaechen, dazu leicht weichzeichnen - harte Kanten wirken digital. */
     mix-blend-mode: multiply;
@@ -1991,15 +1991,39 @@ body[data-form="eckig"] .mahjong-tile::before {
 [data-zustand="alt"] .tile-risse {
     display: block;
     z-index: 3;
-    background-image: url("../assets/stein-alt-hell.webp");
-    /* Feine Haarrisse, nicht schwarze Linien; in der Mitte ausgeduennt, weil
-       echte Kratzer an Kanten und Ecken sitzen.  Die -webkit-Fassung braucht
-       nur noch ein aelteres Android-WebView. */
+    background-image: url("../assets/stein-alt-hell.png");
+    background-size: 150% 150%;
+    /* Feine Kratzer, Haarrisse und Ablagerungen, nicht schwarze Linien; in
+       der Mitte ausgeduennt, weil echte Spuren an Kanten und Ecken sitzen.
+       Die -webkit-Fassung braucht nur noch ein aelteres Android-WebView. */
     mix-blend-mode: multiply;
     opacity: 0.85;
     filter: blur(0.5px);
     -webkit-mask-image: radial-gradient(ellipse 92% 96% at 50% 50%, transparent 0%, #000 65%);
     mask-image: radial-gradient(ellipse 92% 96% at 50% 50%, transparent 0%, #000 65%);
+}
+
+/* Vier versetzte Ausschnitte und vier Staerken: sonst laege auf jedem Stein
+   dieselbe Kratzspur.  Der Rand bleibt bei 100 %, damit die Ausbrueche an
+   der Kante sitzen; nur die Flaeche wandert. */
+[data-zustand="alt"] .mahjong-tile:nth-child(4n+1) .tile-risse {
+    background-position: 0% 0%;
+    opacity: 0.76;
+}
+
+[data-zustand="alt"] .mahjong-tile:nth-child(4n+2) .tile-risse {
+    background-position: 100% 0%;
+    opacity: 0.88;
+}
+
+[data-zustand="alt"] .mahjong-tile:nth-child(4n+3) .tile-risse {
+    background-position: 0% 100%;
+    opacity: 0.70;
+}
+
+[data-zustand="alt"] .mahjong-tile:nth-child(4n+4) .tile-risse {
+    background-position: 100% 100%;
+    opacity: 0.82;
 }
 
 /* Koernung: 50 % Grau mit Rauschen (werkzeuge/korn-erzeugen.mjs), weich
@@ -2020,20 +2044,20 @@ body[data-form="eckig"] .mahjong-tile::before {
 /* Runde 4-6 sind kuehl (Jade, Azur, Amethyst) - dort wirkt der warme braune
    Bruch wie Schmutz, also gibt es eine graugruene Variante. */
 body[data-zustand="alt"]:is([data-runde="4"], [data-runde="5"], [data-runde="6"]) .tile-wear {
-    background-image: url("../assets/stein-alt-kanten-kuehl.webp");
+    background-image: url("../assets/stein-alt-kanten-kuehl.png");
 }
 
 /* Runde 7-9: auf dunklen Steinen braucht es den harten Ausbruch und helle
    Risse, sonst ist die Alterung unsichtbar.  Multiplizieren wuerde dort
    verschwinden, deshalb bleibt der Ausbruch dort deckend. */
 body[data-zustand="alt"]:is([data-runde="7"], [data-runde="8"], [data-runde="9"]) .tile-wear {
-    background-image: url("../assets/stein-alt-kanten.webp");
+    background-image: url("../assets/stein-alt-kanten.png");
     mix-blend-mode: normal;
     opacity: 0.8;
 }
 
 body[data-zustand="alt"]:is([data-runde="7"], [data-runde="8"], [data-runde="9"]) .tile-risse {
-    background-image: url("../assets/stein-alt-dunkel.webp");
+    background-image: url("../assets/stein-alt-dunkel.png");
     mix-blend-mode: screen;
 }
 
@@ -2156,15 +2180,15 @@ body[data-zustand="alt"]:is([data-runde="7"], [data-runde="8"], [data-runde="9"]
    nur, welche Bilder zu welcher Steinfarbe gehoeren.  Die hellen Farben 1-6
    brauchen nichts - sie bekommen schon die Vorgabe. */
 body[data-zustand="alt"] .mahjong-tile:is([data-farbe="4"], [data-farbe="5"], [data-farbe="6"]) .tile-wear {
-    background-image: url("../assets/stein-alt-kanten-kuehl.webp");
+    background-image: url("../assets/stein-alt-kanten-kuehl.png");
 }
 
 body[data-zustand="alt"] .mahjong-tile:is([data-farbe="7"], [data-farbe="8"], [data-farbe="9"]) .tile-wear {
-    background-image: url("../assets/stein-alt-kanten.webp");
+    background-image: url("../assets/stein-alt-kanten.png");
 }
 
 body[data-zustand="alt"] .mahjong-tile:is([data-farbe="7"], [data-farbe="8"], [data-farbe="9"]) .tile-risse {
-    background-image: url("../assets/stein-alt-dunkel.webp");
+    background-image: url("../assets/stein-alt-dunkel.png");
     mix-blend-mode: screen;
 }
 

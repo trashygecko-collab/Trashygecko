@@ -146,48 +146,6 @@ func paareHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
-	case "bot":
-		room.botNamenNeu()
-		if room.Paare != nil && !room.gameSlotFree(room.Paare.Status, room.Paare.RedID, room.Paare.BlueID) {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine Paare-Partie oder Einladung.", http.StatusConflict)
-			return
-		}
-		pairs := input.Pairs
-		if pairs < 1 {
-			pairs = 8
-		}
-		if pairs > 12 {
-			pairs = 12
-		}
-		kind := strings.ToLower(strings.TrimSpace(input.Kind))
-		if !paareKindValid(kind) {
-			// Ohne Angabe gilt der festgelegte Standard: Zahlen.
-			kind = "numbers"
-		}
-		stufe := botStufe(input.Stufe)
-		game := &PaareGame{
-			ID:       randomCode(),
-			RedID:    input.ID,
-			RedName:  player.Name,
-			BlueID:   botID(1),
-			BlueName: room.botName(1),
-			Kind:     kind,
-			Pairs:    pairs,
-			Status:   "active",
-			Bots:     []string{botID(1)},
-			BotStufe: stufe,
-		}
-		game.BotPlan = paareBotPlan(game, stufe)
-		game.BotFrist = time.Now().Add(time.Duration(game.BotPlan.Time) * time.Millisecond)
-		room.Paare = game
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Paare finden gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
-
 	case "invite":
 		target, ok := room.Players[input.ToID]
 		if !ok || input.ToID == input.ID {

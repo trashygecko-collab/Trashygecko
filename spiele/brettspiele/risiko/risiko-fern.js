@@ -244,7 +244,7 @@
         knopf(ichBereit ? "Doch nicht bereit" : "Bereit", function () { sende("ready", { bereit: !ichBereit }); });
         return;
       }
-      // Gastgeber: Modus, Tempo, Bots, Start.
+      // Gastgeber: Modus, Tempo, Start.
       var modus = auswahl([["welt", "Weltherrschaft"], ["schnell", "Schnellspiel"],
         ["kontinent", "Kontinentkrieg"], ["mission", "Geheime Mission"],
         ["hauptstadt", "Hauptstadtkrieg"], ["team", "Teamkrieg"]], "Spielmodus");
@@ -253,21 +253,6 @@
       var tempo = auswahl([["schnell", "Tempo schnell"], ["normal", "Tempo normal"], ["langsam", "Tempo langsam"]], "Tempo");
       tempo.value = spiel.pause || "normal";
       tempo.addEventListener("change", function () { sende("pause", { pause: tempo.value }); });
-      var stufe = auswahl([["leicht", "Bot leicht"], ["mittel", "Bot mittel"],
-        ["schwer", "Bot schwer"], ["experte", "Bot experte"]], "Bot-Stärke");
-      var wesen = auswahl([["ausgewogen", "ausgewogen"], ["aggressiv", "aggressiv"],
-        ["defensiv", "defensiv"], ["expansion", "Expansion"], ["kontinent", "Kontinentjäger"],
-        ["taktiker", "Taktiker"], ["risikofreudig", "risikofreudig"]], "Bot-Persönlichkeit");
-      if (spiel.spieler.length < spiel.anzahl) {
-        knopf("Bot hinzufügen", function () {
-          sende("botadd", { stufe: stufe.value, wesen: wesen.value });
-        });
-      }
-      var botPlatz = -1;
-      (spiel.spieler || []).forEach(function (p, i) { if (p.bot) botPlatz = i; });
-      if (botPlatz >= 0) {
-        knopf("Bot entfernen", function () { sende("botremove", { platz: botPlatz }); });
-      }
       knopf("Partie starten", function () { sende("start"); }, "haupt");
       return;
     }

@@ -118,32 +118,3 @@ func TestRisikoBotPlantNurErlaubtes(t *testing.T) {
 		}
 	}
 }
-
-func TestRisikoBotNamenAusDemPool(t *testing.T) {
-	alt := risikoStaendeOrdner
-	risikoStaendeOrdner = t.TempDir()
-	defer func() { risikoStaendeOrdner = alt }()
-
-	room := &Room{Code: "TG-NAMEN", Players: map[string]Player{}, Messages: []Message{},
-		Mutes: map[string]time.Time{}, MsgTimes: map[string][]time.Time{}, botNamen: map[string]string{}}
-	lobby := risikoNeueLobby("mensch", "Anna", 4)
-	room.Risiko = lobby
-	namen := map[string]bool{}
-	for i := 0; i < 3; i++ {
-		n := 1
-		for _, sp := range lobby.Spieler {
-			if sp.Bot {
-				n++
-			}
-		}
-		name := room.botName(n)
-		if namen[name] {
-			t.Fatalf("Name %s doppelt", name)
-		}
-		namen[name] = true
-		lobby.Spieler = append(lobby.Spieler, RisikoSpieler{ID: botID(n), Name: name, Bot: true, Bereit: true})
-	}
-	if len(namen) != 3 {
-		t.Fatal("nicht alle Bots haben Namen")
-	}
-}

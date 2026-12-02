@@ -800,24 +800,6 @@ func chessHandler(w http.ResponseWriter, r *http.Request) {
 			game.Note = word + " ist am Zug."
 		}
 
-	case "bot":
-		room.botNamenNeu()
-		stufe := botStufe(input.Stufe)
-		if room.Schach != nil && !room.gameSlotFree(room.Schach.Status, room.Schach.RedID, room.Schach.BlueID) {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine Schach-Partie oder Einladung.", http.StatusConflict)
-			return
-		}
-		room.Schach = chessNewGame(input.ID, player.Name, botID(1), room.botName(1), randomCode())
-		room.Schach.Status = "active"
-		room.Schach.BotID = botID(1)
-		room.Schach.BotStufe = stufe
-		room.Schach.Note = player.Name + " beginnt gegen " + room.botName(1) + " (" + botStufeText(stufe) + ")."
-		room.addMessage(Message{
-			Name: player.Name, Time: uhrzeit(time.Now()), SenderID: input.ID,
-			Text: "spielt Schach gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-		})
-
 	case "reset":
 		game := room.Schach
 		if game == nil || game.Status != "finished" || (input.ID != game.RedID && input.ID != game.BlueID) {

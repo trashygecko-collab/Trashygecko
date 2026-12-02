@@ -581,20 +581,6 @@ func maumauHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
-	case "bot":
-		room.botNamenNeu()
-		stufe := botStufe(input.Stufe)
-		if room.MauMau != nil && !room.gameSlotFree(room.MauMau.Status, maumauIDs(room.MauMau)...) {
-			fail("In diesem Spielraum läuft bereits eine Mau-Mau-Runde.", http.StatusConflict)
-			return
-		}
-		g := maumauNewGame(input.ID, player.Name, randomCode())
-		g.Players = append(g.Players, &MauPlayer{ID: botID(1), Name: room.botName(1), Ready: true})
-		g.Players[0].Ready = true
-		g.BotID, g.BotStufe = botID(1), stufe
-		maumauDeal(g)
-		g.Note = player.Name + " spielt gegen " + room.botName(1) + " (" + botStufeText(stufe) + ")."
-		room.MauMau = g
 	case "create":
 		if game != nil && game.Status != "finished" {
 			fail("An diesem Tisch läuft schon eine Mau-Mau-Runde.", http.StatusConflict)
@@ -696,6 +682,22 @@ func maumauHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
 		room.MauMau = fresh
+		// Gegen Computer teilt der Server sofort neu aus; niemand wartet auf
+		// eine Bereitschaftsbestätigung des Bots.
+		if fresh.BotID != "" {
+			menschen := 0
+			for _, p := range fresh.Players {
+				if p.ID != fresh.BotID {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for _, p := range fresh.Players {
+					p.Ready = true
+				}
+				maumauDeal(fresh)
+			}
+		}
 
 	case "draw", "play", "keep", "suit", "mau", "catch":
 		if game == nil || game.Status != "active" {

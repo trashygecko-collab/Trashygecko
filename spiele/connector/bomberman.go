@@ -664,34 +664,6 @@ func bomberHandler(w http.ResponseWriter, r *http.Request) {
 	zeit := uhrzeit(time.Now())
 
 	switch action {
-	case "bot":
-		room.botNamenNeu()
-		if room.Bomberman != nil && room.Bomberman.Status != "ende" {
-			mu.Unlock()
-			http.Error(w, "Es läuft schon eine Partie Bomberman.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		game := bomberNeu(randomCode(), input.ID, []BomberSpieler{
-			bomberNeuerSpieler(1, input.ID, player.Name),
-			bomberNeuerSpieler(2, botID(1), room.botName(1)),
-		})
-		game.Bots, game.BotStufe = []string{botID(1)}, stufe
-		for i := range game.Spieler {
-			game.Spieler[i].Ready = true
-		}
-		bomberStarten(game)
-		game.Note = player.Name + " spielt gegen " + room.botName(1) +
-			" (" + botStufeText(stufe) + ")."
-		game.BotFrist = time.Now().Add(botWartezeit(stufe))
-		room.Bomberman = game
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Bomberman gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     zeit,
-			SenderID: input.ID,
-		})
-
 	case "create":
 		if room.Bomberman != nil && room.Bomberman.Status != "ende" {
 			mu.Unlock()

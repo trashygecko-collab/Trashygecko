@@ -18,6 +18,7 @@
  let sendeLaeuft = false;
  let wartendeEingabe = null;
  let letzteFehlermeldung = "";
+ let letzteRichtung = 0;
  let gehoert = new WeakSet();
 
  function raumId() {
@@ -106,6 +107,7 @@
   try {
    const z = ziel.api.zustand();
    if (!z.online) ziel.api.start({ stil: thema(), online: {} });
+   if (game.status !== "spiel" && game.status !== "serve") letzteRichtung = 0;
    ziel.api.aktion("stand", game);
    letzteFehlermeldung = "";
   } catch (e) {
@@ -124,9 +126,21 @@
   return true;
  }
 
- function erzeuge(spiel) {
+ function zielWahl(spiel, gewuenscht) {
+  const gewaehlt = Number(gewuenscht);
+  if (gewaehlt === 10 || gewaehlt === 15 || gewaehlt === 21) return gewaehlt;
+  try {
+   const e = spiel && spiel.api && typeof spiel.api.einstellungen === "function" ? spiel.api.einstellungen() : null;
+   const gespeichert = e ? Number(e.ziel) : 0;
+   if (gespeichert === 10 || gespeichert === 15 || gespeichert === 21) return gespeichert;
+  } catch (e) {}
+  return 15;
+ }
+
+ function erzeuge(spiel, gewuenscht) {
   if (!spiel) return;
-  ruf("create", { ziel: 15 }).then(d => {
+  const ziel = zielWahl(spiel, gewuenscht);
+  ruf("create", { ziel }).then(d => {
    if (d && d.game) uebernehmen(d.game, spiel);
    else naechster(TAKT_LOBBY);
   }).catch(e => {
@@ -212,6 +226,7 @@
 
  function eingabe(x, sprung) {
   const richtung = x === -1 || x === 1 ? x : 0;
+  letzteRichtung = richtung;
   // Die letzte Richtung gewinnt; eine Sprungflanke bleibt erhalten, bis sie
   // tatsächlich gesendet wurde.
   wartendeEingabe = {
@@ -227,7 +242,7 @@
  function zuhoeren(spiel) {
   if (!spiel || gehoert.has(spiel.fenster)) return;
   gehoert.add(spiel.fenster);
-  spiel.fenster.addEventListener("geckovolley:create", () => erzeuge(spiel));
+  spiel.fenster.addEventListener("geckovolley:create", ev => erzeuge(spiel, ev && ev.detail ? ev.detail.ziel : 0));
   spiel.fenster.addEventListener("geckovolley:beitreten", () => aktion("join", {}, spiel));
   spiel.fenster.addEventListener("geckovolley:bereit", () => aktion("ready", {}, spiel));
   spiel.fenster.addEventListener("geckovolley:start", () => aktion("start", {}, spiel));
@@ -237,6 +252,19 @@
    const x = Number(d.x);
    if (x === -1 || x === 0 || x === 1) eingabe(x, !!d.sprung);
   });
+ }
+
+ function richtungHalten() {
+  if (wartendeEingabe || sendeTimer || sendeLaeuft) return;
+  const spiel = geckoVolleySpiel();
+  if (!spiel) return;
+  try {
+   const z = spiel.api.zustand();
+   if (!z.online || z.status !== "spiel" && z.status !== "serve") return;
+  } catch (e) { return; }
+  // Eine verlorene POST-Anfrage darf den Gecko weder weiterlaufen lassen noch
+  // stoppen: Auch die Ruhelage 0 wird regelmäßig bestätigt.
+  eingabe(letzteRichtung, false);
  }
 
  function brueckeAn() {
@@ -249,5 +277,9 @@
 
  const r = rahmen();
  if (r) r.addEventListener("load", () => setTimeout(brueckeAn, 80));
+ document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { letzteRichtung = 0; eingabe(0, false); }
+ });
+ setInterval(richtungHalten, 300);
  setTimeout(brueckeAn, 250);
 })();

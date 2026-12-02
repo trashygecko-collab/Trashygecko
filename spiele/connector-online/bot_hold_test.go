@@ -2,7 +2,6 @@ package main
 
 import (
 	"math/rand"
-	"net/http"
 	"testing"
 	"time"
 )
@@ -194,49 +193,4 @@ func TestBotHoldStufenUnterscheidenSich(t *testing.T) {
 			t.Fatalf("%s gewinnt nicht gegen %s (%d von 20)", paar[0], paar[1], rot)
 		}
 	}
-}
-
-// TestBotHoldUeberDieRoute startet eine Partie über die Route und prüft, dass
-// der Bot nach der Denkpause antwortet.
-func TestBotHoldUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "hold", 1)
-	ziel := "/api/hold?room=" + code
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "schwer"}); nr != 200 {
-		t.Fatalf("Bot-Partie nicht gestartet (%d): %.200s", nr, text)
-	}
-	mu.Lock()
-	game := rooms[code].Hold
-	mu.Unlock()
-	if game == nil || len(game.Bots) != 1 || game.BotStufe != botSchwer {
-		t.Fatalf("Bot sitzt nicht am Brett (%v)", game)
-	}
-	if game.Status != "active" || game.Current != "red" {
-		t.Fatalf("Start falsch: Status %q, Current %q", game.Status, game.Current)
-	}
-
-	// Der Mensch zieht, dann muss der Bot nach der Denkpause antworten.
-	zuege := holdBotZuege(game.Lines)
-	if len(zuege) == 0 {
-		t.Fatal("keine Linie für den Menschen")
-	}
-	if nr, _ := mpRuf(t, http.MethodPost, ziel+"&action=line",
-		map[string]any{"id": ids[0], "a": zuege[0][0], "b": zuege[0][1]}); nr != 200 {
-		t.Fatalf("Mensch: Zug %d", nr)
-	}
-	geantwortet := false
-	for i := 0; i < 12 && !geantwortet; i++ {
-		time.Sleep(200 * time.Millisecond)
-		mpStand(t, "hold", code, ids[0])
-		mu.Lock()
-		g := rooms[code].Hold
-		if g != nil && len(g.Lines) >= 2 {
-			geantwortet = true
-		}
-		mu.Unlock()
-	}
-	if !geantwortet {
-		t.Fatal("der Bot hat nach der Denkpause nicht geantwortet")
-	}
-	t.Log("Bot antwortet nach der Denkpause über die Route")
 }

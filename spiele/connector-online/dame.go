@@ -536,25 +536,6 @@ func dameHandler(w http.ResponseWriter, r *http.Request) {
 			game.Winner = "draw"
 		}
 
-	case "bot":
-		room.botNamenNeu()
-		stufe := botStufe(input.Stufe)
-		if room.Dame != nil && !room.gameSlotFree(room.Dame.Status, room.Dame.RedID, room.Dame.BlueID) {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine Dame-Partie oder Einladung.", http.StatusConflict)
-			return
-		}
-		room.Dame = &DameGame{
-			ID: randomCode(), RedID: input.ID, RedName: player.Name,
-			BlueID: botID(1), BlueName: room.botName(1),
-			Board: newDameBoard(), Current: "red", Status: "active",
-			BotID: botID(1), BotStufe: stufe,
-		}
-		room.addMessage(Message{
-			Name: player.Name, Time: uhrzeit(time.Now()), SenderID: input.ID,
-			Text: "spielt Dame gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-		})
-
 	case "reset":
 		game := room.Dame
 		if game == nil || game.Status != "finished" || (input.ID != game.RedID && input.ID != game.BlueID) {

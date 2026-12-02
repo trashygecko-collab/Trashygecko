@@ -480,8 +480,11 @@
       sp.result.push(p.rank + ". " + rangName(p.rank, sp.players.length) + " – " + p.name);
     });
     sp.winner = sortiert.length ? sortiert[0].name : "";
+    var letzter = sortiert.length ? sortiert[sortiert.length - 1].name : "";
     sp.note = sortiert.length
-      ? sortiert[sortiert.length - 1].name + " ist Arschloch und gibt in der nächsten Runde die besten Karten ab."
+      ? (letzter === "Du"
+        ? "Du bist Arschloch und gibst in der nächsten Runde die besten Karten ab."
+        : letzter + " ist Arschloch und gibt in der nächsten Runde die besten Karten ab.")
       : "Die Runde ist zu Ende.";
     S.handOffen = false;
     S.wahl = [];

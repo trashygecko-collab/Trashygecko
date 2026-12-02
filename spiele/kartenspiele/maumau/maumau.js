@@ -439,7 +439,11 @@
   function lokalMau() {
     if (!spiel || spiel.status !== "active") return fehler("spiel-laeuft-nicht");
     if (spiel.pendingMau < 0) return fehler("aktion-nicht-erlaubt");
-    if (spiel.modus === "bot" && spiel.pendingMau !== 0) return fehler("aktion-nicht-erlaubt");
+    /* Auch der Bot muss seine eigene MAU-Ansage abschließen dürfen; sonst
+       bleibt die Partie mit pendingMau auf seinem Sitz für immer stehen. */
+    if (spiel.modus === "bot" && spiel.pendingMau !== 0 && !spiel.players[spiel.pendingMau].bot) {
+      return fehler("aktion-nicht-erlaubt");
+    }
     const karte = spiel.pendingKarte;
     const name = spiel.players[spiel.pendingMau].name;
     spiel.pendingMau = -1;

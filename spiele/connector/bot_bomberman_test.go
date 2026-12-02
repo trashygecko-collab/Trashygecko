@@ -1,7 +1,6 @@
 package main
 
 import (
-	"net/http"
 	"testing"
 	"time"
 )
@@ -196,41 +195,4 @@ func TestBotBombermanStufenUnterscheidenSich(t *testing.T) {
 	if siege[botMittel] < runden/2 {
 		t.Fatalf("mittel gewinnt zu selten: %d von %d", siege[botMittel], runden)
 	}
-}
-
-// TestBotBombermanUeberDieRoute startet eine Partie über die Route und prüft,
-// dass der Bot nach dem Antrieb wirklich läuft.
-func TestBotBombermanUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "bomberman", 1)
-	ziel := "/api/bomberman?room=" + code
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "mittel"}); nr != 200 {
-		t.Fatalf("Bot-Partie nicht gestartet (%d): %.200s", nr, text)
-	}
-	mu.Lock()
-	game := rooms[code].Bomberman
-	mu.Unlock()
-	if game == nil || len(game.Bots) != 1 || game.BotStufe != botMittel {
-		t.Fatalf("Bot sitzt nicht am Tisch (%v)", game)
-	}
-	if game.Status != "spiel" {
-		t.Fatalf("Start falsch: Status %q", game.Status)
-	}
-
-	start := [2]float64{game.Spieler[1].X, game.Spieler[1].Y}
-	bewegt := false
-	for i := 0; i < 40 && !bewegt; i++ {
-		time.Sleep(120 * time.Millisecond)
-		mpStand(t, "bomberman", code, ids[0])
-		mu.Lock()
-		g := rooms[code].Bomberman
-		if g != nil && (g.Spieler[1].X != start[0] || g.Spieler[1].Y != start[1] || g.Spieler[1].DX != 0 || g.Spieler[1].DY != 0) {
-			bewegt = true
-		}
-		mu.Unlock()
-	}
-	if !bewegt {
-		t.Fatal("der Bot hat sich nach dem Antrieb nicht gerührt")
-	}
-	t.Log("Bot läuft nach dem GET-Abruf los")
 }

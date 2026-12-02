@@ -178,119 +178,6 @@ func TestSkyjoAktiverSitzWirdNichtVerdraengt(t *testing.T) {
 	}
 }
 
-func TestSkyjoRouteBotsUndSicht(t *testing.T) {
-	code := "TG-SKT"
-	skyjoTestRaum(code, "anna", "bert")
-	defer func() {
-		mu.Lock()
-		delete(rooms, code)
-		mu.Unlock()
-	}()
-
-	if status, _ := skyjoRuf(t, code, "anna", "bot", map[string]any{"bots": 2, "stufe": "schwer"}); status != http.StatusOK {
-		t.Fatalf("Bot-Partie startet nicht: %d", status)
-	}
-	if status, _ := skyjoHol(t, code, "bert"); status != http.StatusForbidden {
-		t.Fatalf("Nicht-Sitzender bekommt %d statt 403", status)
-	}
-	status, antwort := skyjoHol(t, code, "anna")
-	if status != http.StatusOK {
-		t.Fatalf("Stand nicht abrufbar: %d", status)
-	}
-	spiel := skyjoSpielAus(antwort)
-	if spiel["status"] != "active" {
-		t.Fatalf("Status %v", spiel["status"])
-	}
-	spieler, _ := spiel["spieler"].([]any)
-	if len(spieler) != 3 {
-		t.Fatalf("%d Plätze statt 3", len(spieler))
-	}
-	eigene, _ := spiel["eigeneKarten"].([]any)
-	if len(eigene) != skyjoKarten {
-		t.Fatalf("eigene Karten: %d", len(eigene))
-	}
-	for _, eintrag := range eigene {
-		karte, _ := eintrag.(map[string]any)
-		if _, ok := karte["wert"].(float64); !ok {
-			t.Fatalf("eigene Karte ohne Wert: %v", karte)
-		}
-	}
-	for i, eintrag := range spieler {
-		p, _ := eintrag.(map[string]any)
-		karten, _ := p["karten"].([]any)
-		if i == 0 {
-			continue
-		}
-		for _, ke := range karten {
-			karte, _ := ke.(map[string]any)
-			if karte["offen"] == true {
-				continue
-			}
-			if karte["wert"] != nil {
-				t.Fatalf("%v: verdeckte Karte von %v ist sichtbar", p["name"], karte)
-			}
-		}
-	}
-
-	// Der Mensch deckt seine zwei Startkarten auf, dann spielen die Bots.
-	for runde := 0; runde < 2; runde++ {
-		stand := skyjoSpielAus(antwort)
-		karten, _ := stand["eigeneKarten"].([]any)
-		index := -1
-		for i, ke := range karten {
-			karte, _ := ke.(map[string]any)
-			if karte["offen"] != true && karte["weg"] != true {
-				index = i
-				break
-			}
-		}
-		if index < 0 {
-			t.Fatal("keine verdeckte eigene Karte mehr")
-		}
-		if status, antwort = skyjoRuf(t, code, "anna", "reveal", map[string]any{"index": index}); status != http.StatusOK {
-			t.Fatalf("Aufdecken: %d", status)
-		}
-	}
-	// Bots über den Abruf weiterspielen lassen, bis der Mensch wieder dran ist.
-	for schritt := 0; schritt < 80; schritt++ {
-		mu.Lock()
-		if g := rooms[code].Skyjo; g != nil {
-			g.BotFrist = time.Time{}
-		}
-		mu.Unlock()
-		status, antwort = skyjoHol(t, code, "anna")
-		if status != http.StatusOK {
-			t.Fatalf("Stand: %d", status)
-		}
-		spiel = skyjoSpielAus(antwort)
-		if spiel["phase"] == "play" && spiel["zug"] == float64(0) {
-			break
-		}
-		if spiel["phase"] == "between" {
-			break
-		}
-		for i, eintrag := range spiel["spieler"].([]any) {
-			if i == 0 {
-				continue
-			}
-			p, _ := eintrag.(map[string]any)
-			for _, ke := range p["karten"].([]any) {
-				karte, _ := ke.(map[string]any)
-				if karte["offen"] != true && karte["wert"] != nil {
-					t.Fatalf("Bot-Karte verrät sich: %v", karte)
-				}
-			}
-		}
-	}
-	if spiel["phase"] != "play" || spiel["zug"] != float64(0) {
-		t.Fatalf("Mensch kommt nicht wieder dran: Phase %v, Zug %v", spiel["phase"], spiel["zug"])
-	}
-	notiz, _ := spiel["notiz"].(string)
-	if notiz == "" {
-		t.Fatal("kein Hinweis zum Zug")
-	}
-}
-
 // TestSkyjoResetBehaeltGeraetFuerReconnect prüft den Reset nach Spielende:
 // Die Gerätekennung ist die einzige sichere Zuordnung, wenn der Browser unter
 // neuer Kennung und mit geändertem Namen zurückkommt.
@@ -369,24 +256,20 @@ func TestSkyjoRouteTischUndStart(t *testing.T) {
 	if status, _ := skyjoRuf(t, code, "bert", "start", map[string]any{"spieler": 3}); status != http.StatusForbidden {
 		t.Fatalf("Gastgeberrecht: %d statt 403", status)
 	}
-	status, antwort := skyjoRuf(t, code, "anna", "start", map[string]any{"spieler": 4, "stufe": "normal"})
+	status, antwort := skyjoRuf(t, code, "anna", "start", map[string]any{"spieler": 4})
 	if status != http.StatusOK {
 		t.Fatalf("Start: %d", status)
 	}
 	spiel := skyjoSpielAus(antwort)
 	spieler, _ := spiel["spieler"].([]any)
-	if len(spieler) != 4 {
-		t.Fatalf("%d Plätze statt 4", len(spieler))
+	if len(spieler) != 2 {
+		t.Fatalf("%d Plätze statt 2", len(spieler))
 	}
-	bots := 0
 	for _, eintrag := range spieler {
 		p, _ := eintrag.(map[string]any)
 		if p["bot"] == true {
-			bots++
+			t.Fatalf("unerwarteter Computer: %v", p)
 		}
-	}
-	if bots != 2 {
-		t.Fatalf("%d Bots statt 2", bots)
 	}
 	if status, _ := skyjoRuf(t, code, "anna", "start", map[string]any{"spieler": 4}); status == http.StatusOK {
 		t.Fatal("zweiter Start wurde angenommen")

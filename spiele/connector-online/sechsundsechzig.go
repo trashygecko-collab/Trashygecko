@@ -536,43 +536,6 @@ func sechsundsechzigHandler(w http.ResponseWriter, r *http.Request) {
 		game.Spieler = append(game.Spieler, sechsundsechzigNeuerSpieler(input.ID, player.Name))
 		game.Note = player.Name + " sitzt jetzt mit am Tisch."
 
-	case "bot":
-		room.botNamenNeu()
-		if room.Sechsundsechzig != nil && room.Sechsundsechzig.Status != "ende" {
-			mu.Unlock()
-			http.Error(w, "Es läuft schon eine Runde Sechsundsechzig.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		spiel := &SechsundsechzigGame{
-			ID:       randomCode(),
-			HostID:   input.ID,
-			Status:   "invited",
-			Zug:      -1,
-			Sperrer:  -1,
-			BotID:    botID(1),
-			Bots:     []string{botID(1)},
-			BotStufe: stufe,
-			Note:     room.botName(1) + " sitzt bereit am Tisch (" + botStufeText(stufe) + ").",
-		}
-		spiel.Spieler = append(spiel.Spieler, sechsundsechzigNeuerSpieler(input.ID, player.Name))
-		spiel.Spieler = append(spiel.Spieler, sechsundsechzigNeuerSpieler(botID(1), room.botName(1)))
-		for i := range spiel.Spieler {
-			spiel.Spieler[i].Ready = true
-		}
-		room.Sechsundsechzig = spiel
-		if status, meldung := sechsundsechzigAktion(room, input.ID, "start", 0, 0); meldung != "" {
-			mu.Unlock()
-			http.Error(w, meldung, status)
-			return
-		}
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Sechsundsechzig gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     zeit,
-			SenderID: input.ID,
-		})
-
 	default:
 		if status, meldung := sechsundsechzigAktion(room, input.ID, action, input.Karte, input.Farbe); meldung != "" {
 			mu.Unlock()
@@ -823,17 +786,51 @@ func sechsundsechzigAktion(room *Room, id, aktion string, karte, farbe int) (int
 			return http.StatusForbidden, "Du gehörst nicht zu dieser Runde."
 		}
 		frisch := &SechsundsechzigGame{
-			ID:      game.ID,
-			HostID:  game.HostID,
-			Status:  "invited",
-			Zug:     -1,
-			Sperrer: -1,
-			Note:    "Neue Partie – erst BEREIT drücken.",
+			ID:       game.ID,
+			HostID:   game.HostID,
+			Status:   "invited",
+			Zug:      -1,
+			Sperrer:  -1,
+			BotID:    game.BotID,
+			Bots:     append([]string(nil), game.Bots...),
+			BotStufe: game.BotStufe,
+			Note:     "Neue Partie – erst BEREIT drücken.",
 		}
 		for _, p := range game.Spieler {
-			frisch.Spieler = append(frisch.Spieler, sechsundsechzigNeuerSpieler(p.ID, p.Name))
+			neu := sechsundsechzigNeuerSpieler(p.ID, p.Name)
+			if p.ID == frisch.BotID {
+				neu.Ready = true
+			}
+			for _, bot := range frisch.Bots {
+				if p.ID == bot {
+					neu.Ready = true
+				}
+			}
+			frisch.Spieler = append(frisch.Spieler, neu)
 		}
 		room.Sechsundsechzig = frisch
+		// Gegen Computer beginnt die Revanche sofort; Menschen drücken nur
+		// in gemischten Runden selbst.
+		if frisch.BotID != "" || len(frisch.Bots) > 0 {
+			menschen := 0
+			for _, p := range frisch.Spieler {
+				istBot := p.ID == frisch.BotID
+				for _, bot := range frisch.Bots {
+					if p.ID == bot {
+						istBot = true
+					}
+				}
+				if !istBot {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for i := range frisch.Spieler {
+					frisch.Spieler[i].Ready = true
+				}
+				sechsundsechzigAktion(room, frisch.HostID, "start", 0, 0)
+			}
+		}
 		room.LastActive = time.Now()
 		return 0, ""
 

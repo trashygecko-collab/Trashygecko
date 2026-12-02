@@ -667,21 +667,6 @@ func schwimmenHandler(w http.ResponseWriter, r *http.Request) {
 	game := room.Schwimmen
 
 	switch action {
-	case "bot":
-		room.botNamenNeu()
-		stufe := botStufe(input.Stufe)
-		if room.Schwimmen != nil && !room.gameSlotFree(room.Schwimmen.Status, schwimmIDs(room.Schwimmen)...) {
-			fail("In diesem Spielraum läuft bereits eine Runde 31.", http.StatusConflict)
-			return
-		}
-		g := schwimmNewGame(input.ID, player.Name, randomCode())
-		g.Players = append(g.Players, &SchwimmPlayer{ID: botID(1), Name: room.botName(1), Lives: schwimmLives, Ready: true})
-		g.Players[0].Ready = true
-		g.BotID, g.BotStufe = botID(1), stufe
-		g.Current = 0
-		schwimmDeal(g)
-		g.Note = player.Name + " spielt gegen " + room.botName(1) + " (" + botStufeText(stufe) + ")."
-		room.Schwimmen = g
 	case "create":
 		if game != nil && game.Status != "finished" {
 			fail("An diesem Tisch läuft schon eine Runde 31.", http.StatusConflict)
@@ -780,6 +765,22 @@ func schwimmenHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
 		room.Schwimmen = fresh
+		// Gegen Computer beginnt die Revanche ohne zweite Bereit-Runde.
+		if fresh.BotID != "" {
+			menschen := 0
+			for _, p := range fresh.Players {
+				if p.ID != fresh.BotID {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for _, p := range fresh.Players {
+					p.Ready = true
+				}
+				fresh.Current = 0
+				schwimmDeal(fresh)
+			}
+		}
 
 	case "swap", "swapall", "pass", "knock", "next":
 		if game == nil {

@@ -755,46 +755,6 @@ func wuerfelHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if aktion == "bot" {
-		room.botNamenNeu()
-		// Gegen den Computer: Der Mensch sitzt, der Bot nimmt den zweiten
-		// Platz, dann läuft die Runde sofort los. Der Bot muss nicht
-		// beitreten – er sitzt schon.
-		spiel := strings.ToLower(strings.TrimSpace(input.Spiel))
-		if !wuerfelBekannt(spiel) {
-			fehler("Dieses Würfelspiel gibt es nicht.", http.StatusBadRequest)
-			return
-		}
-		if tisch != nil && tisch.Status != "finished" {
-			fehler("Es läuft schon eine Würfelrunde.", http.StatusConflict)
-			return
-		}
-		reg, err := wuerfelRegelnHolen(spiel)
-		if err != nil {
-			fehler("Dieses Würfelspiel lässt sich nicht öffnen: "+err.Error(), http.StatusInternalServerError)
-			return
-		}
-		p := &wuerfelPartie{
-			ID:    randomCode(),
-			Spiel: spiel,
-			Host:  sitz.ID,
-			Sitze: []wuerfelSitz{sitz, wuerfelSitz{ID: botID(1), Name: room.botName(1)}},
-			// Der Status wird von starten() auf „active“ gesetzt.
-			Status:   "invited",
-			reg:      reg,
-			BotID:    botID(1),
-			BotStufe: botStufe(input.Stufe),
-		}
-		p.setzeVarianten(input.Varianten)
-		if err := p.starten(nil); err != nil {
-			fehler("Das Spiel lässt sich gerade nicht starten.", http.StatusInternalServerError)
-			return
-		}
-		room.Wuerfel = p
-		sende()
-		return
-	}
-
 	if tisch == nil {
 		fehler("Es läuft keine Würfelrunde. Biete im Connector eine Runde an.", http.StatusNotFound)
 		return

@@ -628,44 +628,6 @@ func pokerHandler(w http.ResponseWriter, r *http.Request) {
 			SenderID: input.ID,
 		})
 
-	case "bot":
-		room.botNamenNeu()
-		if room.Poker != nil && room.Poker.Status != "ende" {
-			mu.Unlock()
-			http.Error(w, "An diesem Tisch läuft schon eine Partie.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		spiel := &PokerGame{
-			ID:       randomCode(),
-			HostID:   input.ID,
-			Status:   "invited",
-			Blinds:   []int{pokerKleinerBB, pokerGrosserBB},
-			BotID:    botID(1),
-			Bots:     []string{botID(1), botID(2)},
-			BotStufe: stufe,
-			Note:     "Tisch eröffnet – " + player.Name + " und zwei Bots (" + botStufeText(stufe) + ").",
-		}
-		spiel.Spieler = append(spiel.Spieler, pokerNeuerSpieler(input.ID, player.Name))
-		for n := 1; n <= 2; n++ {
-			spiel.Spieler = append(spiel.Spieler, pokerNeuerSpieler(botID(n), room.botName(n)))
-		}
-		for i := range spiel.Spieler {
-			spiel.Spieler[i].Ready = true
-		}
-		room.Poker = spiel
-		if status, meldung := pokerAktion(room, input.ID, "start", 0); meldung != "" {
-			mu.Unlock()
-			http.Error(w, meldung, status)
-			return
-		}
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Poker gegen " + room.botName(1) + " und " + room.botName(2) + " (" + botStufeText(stufe) + ").",
-			Time:     zeit,
-			SenderID: input.ID,
-		})
-
 	default:
 		if status, meldung := pokerAktion(room, input.ID, action, input.Betrag); meldung != "" {
 			mu.Unlock()

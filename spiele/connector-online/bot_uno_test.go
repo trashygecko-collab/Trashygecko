@@ -10,7 +10,6 @@ package main
 
 import (
 	"encoding/json"
-	"net/http"
 	"testing"
 	"time"
 )
@@ -182,91 +181,6 @@ func TestBotUnoHaeltFarbenZusammen(t *testing.T) {
 	if wahl := unoBotKarte(g, sitz); wahl < 0 {
 		t.Fatal("keine wilde Karte gewählt")
 	}
-}
-
-// Über die echte Route: action=bot setzt Mensch und Bot an einen Tisch, der
-// Mensch zieht, und beim nächsten Abruf antwortet der Bot von selbst.
-func TestBotUnoUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "uno", 1)
-	nr, text := mpRuf(t, http.MethodPost, "/api/uno?room="+code+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "mittel"})
-	if nr != 200 {
-		t.Fatalf("action=bot: %d %.200s", nr, text)
-	}
-	status, _, stand := mpStand(t, "uno", code, ids[0])
-	if status != "active" {
-		t.Fatalf("nach action=bot: Status %q", status)
-	}
-	seats, _ := stand["seats"].([]any)
-	if len(seats) != 2 {
-		t.Fatalf("nach action=bot: %d Plätze", len(seats))
-	}
-	botSitz, menschSitz := -1, 0
-	for i, s := range seats {
-		if m, _ := s.(map[string]any); m["id"] == botID(1) {
-			botSitz = i
-			menschSitz = 1 - i
-		}
-	}
-	if botSitz < 0 {
-		t.Fatalf("der Bot sitzt nicht am Tisch: %v", seats)
-	}
-
-	// Der Mensch legt eine passende Karte, damit der Bot dran ist.
-	hand, _ := stand["hand"].([]any)
-	passend, _ := stand["playable"].([]any)
-	gelegt := false
-	for i, p := range passend {
-		if ok, _ := p.(bool); ok {
-			karte, _ := hand[i].(map[string]any)
-			koerper := map[string]any{"id": ids[0], "index": i}
-			nr, text := mpRuf(t, http.MethodPost, "/api/uno?room="+code+"&action=play", koerper)
-			if nr != 200 {
-				t.Fatalf("Mensch legt %v: %d %.200s", karte, nr, text)
-			}
-			gelegt = true
-			break
-		}
-	}
-	if !gelegt {
-		// Keine passende Karte: ziehen und passen ist auch ein Zug.
-		if nr, text := mpRuf(t, http.MethodPost, "/api/uno?room="+code+"&action=draw",
-			map[string]any{"id": ids[0]}); nr != 200 {
-			t.Fatalf("Mensch zieht: %d %.200s", nr, text)
-		}
-		if nr, text := mpRuf(t, http.MethodPost, "/api/uno?room="+code+"&action=pass",
-			map[string]any{"id": ids[0]}); nr != 200 {
-			t.Fatalf("Mensch passt: %d %.200s", nr, text)
-		}
-	}
-
-	// Bis zu 4 s: Der Bot zieht nach der Denkpause beim Abruf.
-	zuvor := -1
-	for i := 0; i < 40; i++ {
-		time.Sleep(120 * time.Millisecond)
-		status, _, neu := mpStand(t, "uno", code, ids[0])
-		if status != "active" {
-			break
-		}
-		seats, _ = neu["seats"].([]any)
-		if botSitz < len(seats) {
-			if m, _ := seats[botSitz].(map[string]any); m != nil {
-				if n, _ := m["count"].(float64); int(n) != zuvor {
-					if zuvor >= 0 && int(n) < zuvor {
-						return // Bot hat gespielt
-					}
-					zuvor = int(n)
-				}
-			}
-		}
-		if current, _ := neu["current"].(float64); int(current) == menschSitz {
-			// Der Bot ist fertig; seine Kartenzahl prüfen.
-			if zuvor >= 0 {
-				return
-			}
-		}
-	}
-	t.Fatal("der Bot hat über die Route nicht gezogen")
 }
 
 func TestBotUnoCloneBehaeltFristen(t *testing.T) {

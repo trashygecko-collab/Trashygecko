@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"math/rand"
-	"net/http"
 	"testing"
 	"time"
 )
@@ -276,42 +275,4 @@ func TestBotBaccaraStufenUnterscheidenSich(t *testing.T) {
 		t.Fatalf("Einsätze fallen nicht mit der Stufe (%.1f/%.1f/%.1f)",
 			einsatz[botLeicht], einsatz[botMittel], einsatz[botSchwer])
 	}
-}
-
-// TestBotBaccaraUeberDieRoute startet die Partie über die echte Route und
-// wartet, bis der Bot seine Bank gelegt hat.
-func TestBotBaccaraUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "baccara", 1)
-	ziel := "/api/baccara?room=" + code
-
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=bot", map[string]any{"id": ids[0], "stufe": "schwer"}); nr != 200 {
-		t.Fatalf("Bot-Partie nicht gestartet (%d): %.200s", nr, text)
-	}
-	mu.Lock()
-	game := rooms[code].Baccara
-	mu.Unlock()
-	if game == nil {
-		t.Fatal("keine Baccara-Partie angelegt")
-	}
-	if len(game.Bots) != 1 || game.BotID == "" || game.BotStufe != botSchwer {
-		t.Fatalf("Bot sitzt nicht am Tisch (%v, Stufe %q)", game.Bots, game.BotStufe)
-	}
-	if game.Status != "bank" || game.BankSitz != 1 {
-		t.Fatalf("Start falsch: Status %q, BankSitz %d", game.Status, game.BankSitz)
-	}
-
-	gelegt := false
-	for i := 0; i < 8 && !gelegt; i++ {
-		time.Sleep(900 * time.Millisecond)
-		mpStand(t, "baccara", code, ids[0])
-		mu.Lock()
-		if g := rooms[code].Baccara; g != nil && g.Bank > 0 {
-			gelegt = true
-		}
-		mu.Unlock()
-	}
-	if !gelegt {
-		t.Fatal("der Bot hat innerhalb von 8 Sekunden keine Bank gelegt")
-	}
-	t.Logf("Bot hat die Bank gelegt")
 }

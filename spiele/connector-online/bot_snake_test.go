@@ -8,9 +8,7 @@ package main
    Stufenvergleich und der Weg über action=bot. */
 
 import (
-	"net/http"
 	"testing"
-	"time"
 )
 
 // snaTestMatch spielt ein Match Bot gegen Bot und liefert Sieger (1/2, 0 =
@@ -94,33 +92,4 @@ func TestBotSnakeStufen(t *testing.T) {
 	if schwer <= leicht {
 		t.Fatalf("schwer gewinnt nicht mehr als leicht (%d : %d)", leicht, schwer)
 	}
-}
-
-// TestBotSnakeRoute: action=bot startet das Match, und der Takt lässt den Bot
-// ziehen, ohne dass ein Mensch eine Richtung schickt.
-func TestBotSnakeRoute(t *testing.T) {
-	code, ids := mpRaum(t, "snabot", 1)
-	nr, text := mpAktion(t, "snake", code, "bot", ids[0], map[string]any{"stufe": "schwer"})
-	if nr != http.StatusOK {
-		t.Fatalf("action=bot: %d %s", nr, text)
-	}
-	g := rooms[code].Snake
-	if g == nil || g.Status != "spiel" {
-		t.Fatalf("kein laufendes Match nach action=bot")
-	}
-	if g.BotID == "" || len(g.Spieler) != 2 || g.Spieler[1].ID != g.BotID {
-		t.Fatalf("Sitze: %+v (BotID %q)", g.Spieler, g.BotID)
-	}
-	if g.Spieler[1].Name == "" || g.Spieler[1].Name == "Computer" {
-		t.Fatalf("Bot ohne Namen aus der Liste: %q", g.Spieler[1].Name)
-	}
-	vorher := g.Spieler[1].Segmente[0]
-	g.Zuletzt = time.Now().Add(-time.Second)
-	_, _, _ = mpStand(t, "snake", code, ids[0])
-	nachher := g.Spieler[1].Segmente[0]
-	if nachher == vorher && g.Spieler[1].Leben {
-		t.Fatalf("Bot hat sich nicht bewegt (Kopf %v)", vorher)
-	}
-	t.Logf("Bot %q: Kopf %v → %v, Punkte %d, Runde %d",
-		g.Spieler[1].Name, vorher, nachher, g.Spieler[1].Punkte, g.Runde)
 }

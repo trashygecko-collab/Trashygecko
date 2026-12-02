@@ -701,45 +701,6 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
-	case "bot":
-		room.botNamenNeu()
-		stufe := botStufe(input.Stufe)
-		if room.Uno != nil {
-			g := room.Uno
-			if g.Status != "invited" {
-				fail("Ein Bot kann nur vor dem Spielstart dazukommen.", http.StatusConflict)
-				return
-			}
-			if g.HostID != input.ID {
-				fail("Nur der Gastgeber kann einen Bot dazuholen.", http.StatusForbidden)
-				return
-			}
-			if len(g.Players) >= unoMaxPlayers {
-				fail("Diese UNO-Runde ist mit 4 Spielern voll.", http.StatusConflict)
-				return
-			}
-			if unoSeat(g, botID(1)) >= 0 {
-				fail("Es sitzt bereits ein Bot an diesem Tisch.", http.StatusConflict)
-				return
-			}
-			g.Players = append(g.Players, &UnoPlayer{ID: botID(1), Name: room.botName(1), Ready: true})
-			g.BotID, g.BotStufe = botID(1), stufe
-			g.Note = room.botName(1) + " setzt sich als Bot dazu (" + botStufeText(stufe) + ")."
-			room.addMessage(Message{
-				Name:     player.Name,
-				Text:     "holt " + room.botName(1) + " als Bot an den UNO-Tisch.",
-				Time:     uhrzeit(time.Now()),
-				SenderID: input.ID,
-			})
-			break
-		}
-		g := unoNewGame(input.ID, player.Name, randomCode())
-		g.Players = append(g.Players, &UnoPlayer{ID: botID(1), Name: room.botName(1), Ready: true})
-		g.Players[0].Ready = true
-		g.BotID, g.BotStufe = botID(1), stufe
-		unoDeal(g)
-		g.Note = player.Name + " spielt gegen " + room.botName(1) + " (" + botStufeText(stufe) + ")."
-		room.Uno = g
 	case "create":
 		if game != nil && game.Status != "finished" {
 			fail("An diesem Tisch läuft schon eine UNO-Runde.", http.StatusConflict)

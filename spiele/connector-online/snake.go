@@ -478,36 +478,6 @@ func snakeHandler(w http.ResponseWriter, r *http.Request) {
 
 	switch action {
 	// Gegen den Server-Bot: Mensch links, Computer rechts, beide bereit.
-	case "bot":
-		if room.Snake != nil && room.Snake.Status != "ende" {
-			mu.Unlock()
-			http.Error(w, "Es läuft schon eine Partie Snake.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		room.botNamenNeu()
-		spiel := snakeNeu(randomCode(), input.ID, []SnakeSpieler{
-			snakeNeuerSpieler(1, input.ID, player.Name),
-			snakeNeuerSpieler(2, botID(1), room.botName(1)),
-		}, time.Now().UnixNano())
-		spiel.BotID, spiel.BotStufe = botID(1), stufe
-		for i := range spiel.Spieler {
-			spiel.Spieler[i].Ready = true
-			spiel.Spieler[i].Sieg = 0
-		}
-		spiel.Runde = 1
-		spiel.Status = "spiel"
-		spiel.snakeNeueRunde()
-		spiel.Note = player.Name + " spielt gegen " + room.botName(1) +
-			" (" + botStufeText(stufe) + ")."
-		room.Snake = spiel
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Snake gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     zeit,
-			SenderID: input.ID,
-		})
-
 	case "create":
 		if room.Snake != nil && room.Snake.Status != "ende" {
 			mu.Unlock()

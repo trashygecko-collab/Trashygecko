@@ -515,44 +515,6 @@ func shipcrewHandler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-	case "bot":
-		room.botNamenNeu()
-		if room.ShipCrew != nil && room.ShipCrew.Status != "finished" {
-			fehler(http.StatusConflict, "In diesem Spielraum laeuft bereits eine Runde Ship Captain Crew.")
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		// Standard sind fünf Runden. Der Connector schickt seine Wahl mit;
-		// ohne Angabe bleibt es bei fünf.
-		runden := 5
-		switch input.Runden {
-		case 1, 3, 5, 10:
-			runden = input.Runden
-		}
-		game := &ShipCrewGame{
-			ID: randomCode(), HostID: input.ID, Status: "invited",
-			Runde: 1, Runden: runden,
-			BotID: botID(1), Bots: []string{botID(1)}, BotStufe: stufe,
-		}
-		game.Players = append(game.Players, scNewPlayer(input.ID, player.Name, 0))
-		game.Players = append(game.Players, scNewPlayer(botID(1), room.botName(1), 1))
-		for i := range game.Players {
-			game.Players[i].Ready = true
-		}
-		game.Note = player.Name + " spielt gegen " + room.botName(1) +
-			" (" + botStufeText(stufe) + ")."
-		room.ShipCrew = game
-		if status, meldung := shipcrewAktion(room, input.ID, "start", 0); meldung != "" {
-			fehler(status, meldung)
-			return
-		}
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Ship Captain Crew gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
-
 	default:
 		if status, meldung := shipcrewAktion(room, input.ID, action, input.Index); meldung != "" {
 			fehler(status, meldung)

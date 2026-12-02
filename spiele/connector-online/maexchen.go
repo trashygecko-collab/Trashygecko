@@ -445,36 +445,6 @@ func maexchenHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
-	case "bot":
-		room.botNamenNeu()
-		if room.Maexchen != nil && room.Maexchen.Status != "finished" {
-			fehler(http.StatusConflict, "In diesem Spielraum läuft bereits eine Mäxchen-Runde.")
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		game := &MaexchenGame{ID: randomCode(), HostID: input.ID, Status: "active", Phase: "wurf"}
-		mensch := mxNewPlayer(input.ID, player.Name, 0)
-		mensch.Ready = true
-		game.Players = append(game.Players, mensch)
-		for n := 1; n <= 2; n++ {
-			bot := mxNewPlayer(botID(n), room.botName(n), n)
-			bot.Ready = true
-			game.Players = append(game.Players, bot)
-			game.Bots = append(game.Bots, botID(n))
-			game.BotStufen = append(game.BotStufen, stufe)
-		}
-		game.BotID, game.BotStufe = botID(1), stufe
-		mxNeueRunde(game, 0)
-		game.Note = player.Name + " spielt gegen " + room.botName(1) + " und " + room.botName(2) +
-			" (" + botStufeText(stufe) + ")."
-		room.Maexchen = game
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Lügen Mäxchen gegen zwei Bots (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
-
 	case "create":
 		if room.Maexchen != nil && room.Maexchen.Status != "finished" {
 			fehler(http.StatusConflict, "In diesem Spielraum läuft bereits eine Mäxchen-Runde.")
@@ -596,12 +566,49 @@ func maexchenHandler(w http.ResponseWriter, r *http.Request) {
 			fehler(http.StatusForbidden, "Du gehörst nicht zu dieser Partie.")
 			return
 		}
-		fresh := &MaexchenGame{ID: game.ID, HostID: game.HostID, Status: "invited", Phase: "wurf", Runde: 1}
+		fresh := &MaexchenGame{
+			ID: game.ID, HostID: game.HostID, Status: "invited", Phase: "wurf", Runde: 1,
+			BotID: game.BotID, Bots: append([]string(nil), game.Bots...),
+			BotStufen: append([]string(nil), game.BotStufen...), BotStufe: game.BotStufe,
+		}
 		for i, p := range game.Players {
-			fresh.Players = append(fresh.Players, mxNewPlayer(p.ID, p.Name, i))
+			neu := mxNewPlayer(p.ID, p.Name, i)
+			if p.ID == fresh.BotID {
+				neu.Ready = true
+			}
+			for _, bot := range fresh.Bots {
+				if p.ID == bot {
+					neu.Ready = true
+				}
+			}
+			fresh.Players = append(fresh.Players, neu)
 		}
 		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
 		room.Maexchen = fresh
+		// Gegen Computer geht die Revanche ohne Wartezeit direkt los.
+		if len(fresh.Bots) > 0 {
+			menschen := 0
+			for _, p := range fresh.Players {
+				istBot := p.ID == fresh.BotID
+				for _, bot := range fresh.Bots {
+					if p.ID == bot {
+						istBot = true
+					}
+				}
+				if !istBot {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for i := range fresh.Players {
+					fresh.Players[i].Ready = true
+				}
+				fresh.Status = "active"
+				fresh.Runde = 0
+				mxNeueRunde(fresh, 0)
+				fresh.Note = "Neue Runde gegen den Computer: " + fresh.Players[0].Name + " würfelt zuerst."
+			}
+		}
 
 	default:
 		fehler(http.StatusBadRequest, "Unbekannte Mäxchen-Aktion.")

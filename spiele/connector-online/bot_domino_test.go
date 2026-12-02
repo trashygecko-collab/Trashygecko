@@ -8,7 +8,6 @@ package main
    die Stufen sich unterscheiden und dass der Weg über die Route läuft. */
 
 import (
-	"net/http"
 	"testing"
 	"time"
 )
@@ -177,103 +176,4 @@ func TestBotDominoStufen(t *testing.T) {
 	if c <= d {
 		t.Fatalf("schwer gewinnt nicht gegen mittel (%d : %d)", c, d)
 	}
-}
-
-// TestBotDominoRoute: action=bot legt die Runde an, der Bot legt nach seiner
-// Denkpause, und eine ganze Runde kommt über die Route zu Ende.
-func TestBotDominoRoute(t *testing.T) {
-	code, ids := mpRaum(t, "domino", 1)
-	if nr, text := mpRuf(t, http.MethodPost, "/api/domino?room="+code+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "schwer"}); nr != 200 {
-		t.Fatalf("action=bot: %d %.200s", nr, text)
-	}
-	status, _, _ := mpStand(t, "domino", code, ids[0])
-	if status != "spiel" {
-		t.Fatalf("Status nach action=bot: %q", status)
-	}
-	var stand map[string]any
-	botZuege := 0
-	frist := time.Now().Add(120 * time.Second)
-	for time.Now().Before(frist) {
-		status, _, stand = mpStand(t, "domino", code, ids[0])
-		kette, _ := stand["kette"].([]any)
-		zug, _ := stand["zug"].(float64)
-		if len(kette) >= 2 {
-			botZuege = len(kette)
-		}
-		if status == "ende" {
-			if botZuege == 0 {
-				t.Fatalf("Runde beendet, ohne dass der Bot gelegt hat")
-			}
-			note, _ := stand["note"].(string)
-			t.Logf("Runde über die Route beendet, Kette %d Steine, %s", len(kette), note)
-			return
-		}
-		if int(zug) != 0 {
-			time.Sleep(150 * time.Millisecond)
-			continue
-		}
-		// Mensch ist am Zug: passenden Stein legen, sonst ziehen/passen.
-		spieler, _ := stand["spieler"].([]any)
-		hand := []any{}
-		if len(spieler) > 0 {
-			if m, _ := spieler[0].(map[string]any); m != nil {
-				hand, _ = m["hand"].([]any)
-			}
-		}
-		enden, _ := stand["enden"].([]any)
-		links, rechts := -1, -1
-		if len(enden) == 2 {
-			if f, ok := enden[0].(float64); ok {
-				links = int(f)
-			}
-			if f, ok := enden[1].(float64); ok {
-				rechts = int(f)
-			}
-		}
-		gelegt := false
-		for _, k := range hand {
-			paar, _ := k.([]any)
-			if len(paar) != 2 {
-				continue
-			}
-			a, _ := paar[0].(float64)
-			b, _ := paar[1].(float64)
-			stein := []int{int(a), int(b)}
-			seite := ""
-			switch {
-			case len(kette) == 0:
-				seite = "rechts"
-			case stein[0] == links || stein[1] == links:
-				seite = "links"
-			case stein[0] == rechts || stein[1] == rechts:
-				seite = "rechts"
-			}
-			if seite == "" {
-				continue
-			}
-			if nr, text := mpRuf(t, http.MethodPost, "/api/domino?room="+code+"&action=legen",
-				map[string]any{"id": ids[0], "stein": stein, "seite": seite}); nr != 200 {
-				t.Fatalf("legen: %d %.200s", nr, text)
-			}
-			gelegt = true
-			break
-		}
-		if gelegt {
-			continue
-		}
-		talon, _ := stand["talon"].(float64)
-		if int(talon) > 0 {
-			if nr, text := mpRuf(t, http.MethodPost, "/api/domino?room="+code+"&action=ziehen",
-				map[string]any{"id": ids[0]}); nr != 200 {
-				t.Fatalf("ziehen: %d %.200s", nr, text)
-			}
-			continue
-		}
-		if nr, text := mpRuf(t, http.MethodPost, "/api/domino?room="+code+"&action=passen",
-			map[string]any{"id": ids[0]}); nr != 200 {
-			t.Fatalf("passen: %d %.200s", nr, text)
-		}
-	}
-	t.Fatalf("Runde über die Route kam nicht zum Ende")
 }

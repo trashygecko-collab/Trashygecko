@@ -26,18 +26,74 @@
     };
   }
 
+  /* Wie tief liegt ein Zielfeld im Ziel? Felder an der Öffnung haben 0,
+     die Spitze den größten Wert. So wird das Ziel von hinten gefüllt und
+     die Öffnung bleibt für die übrigen Figuren frei. */
+  function zielTiefen(brett, platz) {
+    if (!brett.__halmaTiefen) brett.__halmaTiefen = {};
+    if (brett.__halmaTiefen[platz]) return brett.__halmaTiefen[platz];
+    var zone = HB.Regeln.zielZone(brett, platz);
+    var drin = {};
+    zone.forEach(function (f) { drin[f] = true; });
+    var tiefe = {}, rand = [];
+    zone.forEach(function (f) {
+      if (brett.nachbar[f].some(function (n) { return !drin[n]; })) {
+        tiefe[f] = 0;
+        rand.push(f);
+      }
+    });
+    while (rand.length) {
+      var naechste = [];
+      rand.forEach(function (f) {
+        brett.nachbar[f].forEach(function (n) {
+          if (!drin[n] || tiefe[n] !== undefined) return;
+          tiefe[n] = tiefe[f] + 1;
+          naechste.push(n);
+        });
+      });
+      rand = naechste;
+    }
+    brett.__halmaTiefen[platz] = tiefe;
+    return tiefe;
+  }
+
+  function feldAbstand(brett, a, b) {
+    var f = brett.felder[a], g = brett.felder[b];
+    if (brett.art === "stern") {
+      var dq = f.q - g.q, dr = f.r - g.r;
+      return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+    }
+    return Math.max(Math.abs(f.x - g.x), Math.abs(f.y - g.y));
+  }
+
+  /* Abstand zum nächsten freien Zielfeld. Besetzte Felder zählen nicht:
+     sonst steht die KI vor einer geschlossenen Zielöffnung und pendelt. */
+  function freierZielAbstand(brett, belegung, feld, spieler) {
+    var zone = HB.Regeln.zielZone(brett, spieler);
+    var best = Infinity;
+    for (var i = 0; i < zone.length; i++) {
+      if (belegung[zone[i]] >= 0) continue;
+      var d = feldAbstand(brett, feld, zone[i]);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+
   /* Bewertung einer Stellung aus Sicht von spieler (höher ist besser). */
   function bewerten(brett, belegung, spieler) {
     var R = HB.Regeln;
     var wert = 0;
     var drin = 0;
+    var tiefen = zielTiefen(brett, spieler);
     for (var f = 0; f < belegung.length; f++) {
       if (belegung[f] !== spieler) continue;
       var d = R.zielAbstand(brett, f, spieler);
-      wert -= d * 6;
       if (d === 0) {
         drin++;
-        wert += 14;                       // im Ziel stehen ist mehr als nur nah dran
+        wert += 14 + (tiefen[f] || 0) * 10;   // tiefe Ziele zuerst füllen
+      } else {
+        var frei = freierZielAbstand(brett, belegung, f, spieler);
+        wert -= (frei === Infinity ? d : frei) * 6;
       }
     }
     wert += drin * drin * 2;              // geschlossene Reihe im Ziel zählt extra
@@ -46,7 +102,9 @@
 
   function zugWert(brett, vorher, nachher, spieler, zug) {
     var w = bewerten(brett, nachher, spieler) - bewerten(brett, vorher, spieler);
-    if (zug.art === "sprung") w += 4 + zug.weg.length * 2;   // Ketten lohnen
+    /* Ketten nur belohnen, wenn sie wirklich vorankommen. Sonst springt die
+       KI im Ziel endlos zwischen zwei Feldern hin und her. */
+    if (zug.art === "sprung" && w > 0) w += 4 + zug.weg.length * 2;
     return w;
   }
 

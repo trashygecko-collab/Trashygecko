@@ -536,43 +536,6 @@ func sechsundsechzigHandler(w http.ResponseWriter, r *http.Request) {
 		game.Spieler = append(game.Spieler, sechsundsechzigNeuerSpieler(input.ID, player.Name))
 		game.Note = player.Name + " sitzt jetzt mit am Tisch."
 
-	case "bot":
-		room.botNamenNeu()
-		if room.Sechsundsechzig != nil && room.Sechsundsechzig.Status != "ende" {
-			mu.Unlock()
-			http.Error(w, "Es läuft schon eine Runde Sechsundsechzig.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		spiel := &SechsundsechzigGame{
-			ID:       randomCode(),
-			HostID:   input.ID,
-			Status:   "invited",
-			Zug:      -1,
-			Sperrer:  -1,
-			BotID:    botID(1),
-			Bots:     []string{botID(1)},
-			BotStufe: stufe,
-			Note:     room.botName(1) + " sitzt bereit am Tisch (" + botStufeText(stufe) + ").",
-		}
-		spiel.Spieler = append(spiel.Spieler, sechsundsechzigNeuerSpieler(input.ID, player.Name))
-		spiel.Spieler = append(spiel.Spieler, sechsundsechzigNeuerSpieler(botID(1), room.botName(1)))
-		for i := range spiel.Spieler {
-			spiel.Spieler[i].Ready = true
-		}
-		room.Sechsundsechzig = spiel
-		if status, meldung := sechsundsechzigAktion(room, input.ID, "start", 0, 0); meldung != "" {
-			mu.Unlock()
-			http.Error(w, meldung, status)
-			return
-		}
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Sechsundsechzig gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     zeit,
-			SenderID: input.ID,
-		})
-
 	default:
 		if status, meldung := sechsundsechzigAktion(room, input.ID, action, input.Karte, input.Farbe); meldung != "" {
 			mu.Unlock()

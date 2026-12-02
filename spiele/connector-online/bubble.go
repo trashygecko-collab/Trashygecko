@@ -712,30 +712,6 @@ func bubbleHandler(w http.ResponseWriter, r *http.Request) {
 	switch action {
 	// Gegen den Server-Bot: der Mensch bleibt Gastgeber, der Computer sitzt
 	// bereit am zweiten Feld, und das Duell startet sofort.
-	case "bot":
-		if room.Bubble != nil && room.Bubble.Status != "ende" {
-			mu.Unlock()
-			http.Error(w, "Es läuft schon ein Bubble-Shooter-Duell.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		room.botNamenNeu()
-		spiel := bubbleNeu(randomCode(), input.ID, []BubbleSpieler{
-			{ID: input.ID, Name: player.Name, Nr: 1, Ready: true},
-			{ID: botID(1), Name: room.botName(1), Nr: 2, Ready: true},
-		})
-		spiel.BotID, spiel.BotStufe = botID(1), stufe
-		spiel.starten()
-		spiel.Note = player.Name + " spielt gegen " + room.botName(1) +
-			" (" + botStufeText(stufe) + ")."
-		room.Bubble = spiel
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Bubble Shooter gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     zeit,
-			SenderID: input.ID,
-		})
-
 	case "create":
 		if room.Bubble != nil && room.Bubble.Status != "ende" {
 			mu.Unlock()

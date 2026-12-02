@@ -204,42 +204,6 @@ func TestBotEinsxeinsStufenUnterscheidenSich(t *testing.T) {
 	}
 }
 
-// TestBotEinsxeinsUeberDieRoute startet das Rennen über die Route und wartet,
-// bis der Bot eine Aufgabe beantwortet hat.
-func TestBotEinsxeinsUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "einsxeins", 1)
-	ziel := "/api/einsxeins?room=" + code
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "schwer", "mode": "arithmetic", "level": 2}); nr != 200 {
-		t.Fatalf("Bot-Rennen nicht gestartet (%d): %.200s", nr, text)
-	}
-	mu.Lock()
-	game := rooms[code].Rechen
-	mu.Unlock()
-	if game == nil || len(game.Bots) != 1 || game.BotStufe != botSchwer {
-		t.Fatalf("Bot sitzt nicht am Tisch (%v)", game)
-	}
-	if game.Status != "active" {
-		t.Fatalf("Start falsch: Status %q", game.Status)
-	}
-
-	geantwortet := false
-	for i := 0; i < 12 && !geantwortet; i++ {
-		time.Sleep(400 * time.Millisecond)
-		mpStand(t, "einsxeins", code, ids[0])
-		mu.Lock()
-		g := rooms[code].Rechen
-		if g != nil && g.Players[1].Index > 0 {
-			geantwortet = true
-		}
-		mu.Unlock()
-	}
-	if !geantwortet {
-		t.Fatal("der Bot hat nach der Denkpause nicht geantwortet")
-	}
-	t.Log("Bot antwortet nach der Denkpause über die Route")
-}
-
 // TestRechenGETOhnePartie: ein GET ohne laufende Partie darf den Server nicht
 // abstürzen lassen (der Bot-Treiber lief früher in einen nil-Zeiger).
 func TestRechenGETOhnePartie(t *testing.T) {

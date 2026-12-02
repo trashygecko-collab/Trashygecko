@@ -10,9 +10,7 @@ package main
 
 import (
 	"math/rand"
-	"net/http"
 	"testing"
-	"time"
 )
 
 func tronTestSpiel(stufe string) *TronGame {
@@ -127,48 +125,5 @@ func TestBotTronLaesstRundeStehen(t *testing.T) {
 	tronNaechsteRunde(g)
 	if g.Status != "spiel" || g.Runde != runde+1 {
 		t.Fatalf("nach dem Klick: Status %q, Runde %d", g.Status, g.Runde)
-	}
-}
-
-// Über die echte Route: action=bot startet das Match, der Bot überlebt die
-// erste Runde und gewinnt sie, weil der Mensch nicht lenkt.
-func TestBotTronUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "tron", 1)
-	if nr, text := mpRuf(t, http.MethodPost, "/api/tron?room="+code+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "schwer"}); nr != 200 {
-		t.Fatalf("action=bot: %d %.200s", nr, text)
-	}
-	status, _, stand := mpStand(t, "tron", code, ids[0])
-	if status != "spiel" {
-		t.Fatalf("nach action=bot: Status %q", status)
-	}
-	spieler, _ := stand["spieler"].([]any)
-	if len(spieler) != 2 {
-		t.Fatalf("nach action=bot: %d Spieler", len(spieler))
-	}
-	gesehen := false
-	for i := 0; i < 60; i++ {
-		time.Sleep(120 * time.Millisecond)
-		status, _, neu := mpStand(t, "tron", code, ids[0])
-		spieler, _ = neu["spieler"].([]any)
-		if len(spieler) == 2 {
-			if bot, _ := spieler[1].(map[string]any); bot != nil {
-				if tot, _ := bot["tot"].(bool); tot {
-					t.Fatalf("Bot ist gestorben (Runde %v)", neu["runde"])
-				}
-				if sieg, _ := bot["sieg"].(float64); int(sieg) > 0 {
-					gesehen = true
-				}
-			}
-		}
-		if gesehen {
-			return
-		}
-		if status == "ende" {
-			break
-		}
-	}
-	if !gesehen {
-		t.Fatalf("Bot hat keine Runde gewonnen (Status %q)", status)
 	}
 }

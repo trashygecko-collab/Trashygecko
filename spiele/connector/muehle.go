@@ -486,24 +486,6 @@ func muehleHandler(w http.ResponseWriter, r *http.Request) {
 			muehleAdvance(game, color)
 		}
 
-	case "bot":
-		room.botNamenNeu()
-		stufe := botStufe(input.Stufe)
-		if room.Muehle != nil && !room.gameSlotFree(room.Muehle.Status, room.Muehle.RedID, room.Muehle.BlueID) {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine Mühle-Partie oder Einladung.", http.StatusConflict)
-			return
-		}
-		room.Muehle = muehleNewGame(input.ID, player.Name, botID(1), room.botName(1), randomCode())
-		room.Muehle.Status = "active"
-		room.Muehle.BotID = botID(1)
-		room.Muehle.BotStufe = stufe
-		room.Muehle.Note = player.Name + " beginnt gegen " + room.botName(1) + " (" + botStufeText(stufe) + ")."
-		room.addMessage(Message{
-			Name: player.Name, Time: uhrzeit(time.Now()), SenderID: input.ID,
-			Text: "spielt Mühle gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-		})
-
 	case "reset":
 		game := room.Muehle
 		if game == nil || game.Status != "finished" || (input.ID != game.RedID && input.ID != game.BlueID) {

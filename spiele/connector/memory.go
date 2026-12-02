@@ -314,36 +314,6 @@ func memoryHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
-	case "bot":
-		room.botNamenNeu()
-		if room.Memory != nil && !room.gameSlotFree(room.Memory.Status, room.Memory.RedID, room.Memory.BlueID) {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine Memory-Partie.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		paare := input.Paare
-		if paare == 0 {
-			paare = 8
-		}
-		game := memoryNewGame(input.ID, player.Name, botID(1), room.botName(1), randomCode(), paare)
-		game.Bots, game.BotStufe = []string{botID(1)}, stufe
-		game.BotFrist = time.Now().Add(botWartezeit(stufe))
-		game.Note = player.Name + " spielt gegen " + room.botName(1) +
-			" (" + botStufeText(stufe) + ") – " + player.Name + " beginnt."
-		room.Memory = game
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Memory gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
-		room.LastActive = time.Now()
-		sicht := memorySicht(room.Memory, input.ID)
-		mu.Unlock()
-		jsonResponse(w, map[string]any{"game": sicht})
-		return
-
 	case "invite":
 		target, ok := room.Players[input.ToID]
 		if !ok || input.ToID == input.ID {

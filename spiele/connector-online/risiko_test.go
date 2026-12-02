@@ -392,7 +392,7 @@ func TestRisikoLobbyUndStart(t *testing.T) {
 
 	rooms["TG-LOBBY"] = &Room{Code: "TG-LOBBY", Created: time.Now(), LastActive: time.Now(),
 		Players: map[string]Player{}, Messages: []Message{}, Mutes: map[string]time.Time{},
-		MsgTimes: map[string][]time.Time{}, botNamen: map[string]string{}}
+		MsgTimes: map[string][]time.Time{}}
 	defer delete(rooms, "TG-LOBBY")
 
 	lobby := risikoNeueLobby("mensch", "Anna", 4)

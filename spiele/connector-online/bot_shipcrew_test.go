@@ -6,7 +6,6 @@ package main
 import (
 	"fmt"
 	"math/rand"
-	"net/http"
 	"strconv"
 	"testing"
 	"time"
@@ -262,42 +261,4 @@ func TestBotShipcrewStufenUnterscheidenSich(t *testing.T) {
 				stufe, ladung[stufe], ladung[botLeicht])
 		}
 	}
-}
-
-// TestBotShipcrewUeberDieRoute startet eine Partie über die Route und wartet,
-// bis der Bot gewürfelt hat.
-func TestBotShipcrewUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "shipcrew", 1)
-	ziel := "/api/shipcrew?room=" + code
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "schwer"}); nr != 200 {
-		t.Fatalf("Bot-Partie nicht gestartet (%d): %.200s", nr, text)
-	}
-	mu.Lock()
-	game := rooms[code].ShipCrew
-	mu.Unlock()
-	if game == nil || len(game.Bots) != 1 || game.BotStufe != botSchwer {
-		t.Fatalf("Bot sitzt nicht am Tisch (%v)", game)
-	}
-	if game.Status != "active" {
-		t.Fatalf("Start falsch: Status %q", game.Status)
-	}
-	// Der Mensch beginnt: würfeln und bestätigen.
-	mpRuf(t, http.MethodPost, ziel+"&action=wurf", map[string]any{"id": ids[0]})
-	mpRuf(t, http.MethodPost, ziel+"&action=bestaetigen", map[string]any{"id": ids[0]})
-	gewuerfelt := false
-	for i := 0; i < 10 && !gewuerfelt; i++ {
-		time.Sleep(700 * time.Millisecond)
-		mpStand(t, "shipcrew", code, ids[0])
-		mu.Lock()
-		g := rooms[code].ShipCrew
-		if g != nil && g.Players[1].Wuerfe > 0 {
-			gewuerfelt = true
-		}
-		mu.Unlock()
-	}
-	if !gewuerfelt {
-		t.Fatal("der Bot hat nach dem menschlichen Zug nicht gewürfelt")
-	}
-	t.Log("Bot würfelt nach der Denkpause über die Route")
 }

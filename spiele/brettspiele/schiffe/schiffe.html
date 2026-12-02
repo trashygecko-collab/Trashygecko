@@ -1096,7 +1096,7 @@ function lokalEnde(gewonnen){
  ereignis("ende",{
   grund:gewonnen?"gewonnen":"verloren",
   tick:tick,
-  schuesse:game.spieler[0].treffer+wasserZellen(game.feind.beschuss),
+  schuesse:game.spieler[1].treffer+wasserZellen(game.feind.beschuss),
   versenkt:game.spieler[1].versenkt,
   stufe:lokalStufe,
   stil:stilWahl
@@ -2701,7 +2701,7 @@ function schnittstelleZustand(){
   uebergabe:!!(hs&&hs.verdeckt),
   eigen:game?{fertig:!!game.eigen.fertig,schiffe:kopie(game.eigen.schiffe),beschuss:kopie(game.eigen.beschuss)}:null,
   feind:game?{name:game.feind.name,beschuss:kopie(game.feind.beschuss)}:null,
-  treffer:game?game.spieler[0].treffer:0,
+  treffer:game?game.spieler[1].treffer:0,
   versenkt:game?game.spieler[1].versenkt:0,
   eigeneVerluste:game?game.spieler[0].versenkt:0,
   sieger:game?game.sieger:""

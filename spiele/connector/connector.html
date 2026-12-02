@@ -6360,18 +6360,12 @@ async function refreshSkyjo(players){
  }else if(ich.id===game.hostId){
   addStatusButton("Start",async()=>{
    if(spieler.length<2){
-    tttStatus("Skyjo braucht mindestens zwei Spieler am Tisch. Der Gast muss zuerst „Mitspielen“ wählen – oder du startest ausdrücklich mit Bots.","skyjo");
+    tttStatus("Skyjo braucht mindestens zwei Spieler am Tisch. Der Gast muss zuerst „Mitspielen“ wählen.","skyjo");
     return;
    }
    if(await gameApiAction("skyjo","start",{spieler:Math.max(2,spieler.length)})){
     // Ist das Spiel schon offen, nur den neuen Stand schieben. Ein erneutes
     // openGame würde den Rahmen neu laden und die Ereignisbrücke verlieren.
-    if(skyjoSpiel())refreshSkyjo().catch(()=>{});
-    else openGame(gamePath("skyjo"));
-   }
-  });
-  addStatusButton("Start mit Bots",async()=>{
-   if(await gameApiAction("skyjo","start",{spieler:Math.max(4,spieler.length)})){
     if(skyjoSpiel())refreshSkyjo().catch(()=>{});
     else openGame(gamePath("skyjo"));
    }
@@ -7497,19 +7491,16 @@ async function refreshMaen(players){
     bleibt die gewohnte Form mit players/hostId/winner erhalten. */
  const game=roh?{
   status:roh.status, current:roh.current, maxPlayers:roh.anzahl,
-  humanSeats:roh.menschSitze||roh.anzahl, botStufe:roh.botStufe||"mittel",
   winner:roh.sieger>=0&&roh.spieler[roh.sieger]?roh.spieler[roh.sieger].id:"",
   hostId:roh.spieler&&roh.spieler[0]?roh.spieler[0].id:"",
-  players:(roh.spieler||[]).map(p=>({id:p.id,name:p.name,ready:p.bereit,bot:!!p.bot,color:"",pieces:[]}))
+  players:(roh.spieler||[]).map(p=>({id:p.id,name:p.name,ready:p.bereit,color:"",pieces:[]}))
  }:null;
  currentMaenGame=game;
  if(!game)return;
 
- const seats=game.players.map(p=>p.name+(p.bot?" (KI)":"")+(p.ready?"":" (wartet)")).join(", ");
+ const seats=game.players.map(p=>p.name+(p.ready?"":" (wartet)")).join(", ");
  const ready=game.players.filter(p=>p.ready).length;
- const menschen=game.players.filter(p=>!p.bot);
- const bots=game.maxPlayers-game.humanSeats;
- const configText=menschen.length+"/"+game.humanSeats+" Menschen"+(bots?" + "+bots+" Computer ("+({leicht:"leicht",mittel:"mittel",schwer:"schwer"}[game.botStufe]||game.botStufe)+")":"");
+ const configText=game.players.length+"/"+game.maxPlayers+" Menschen";
 
  if(game.status==="active"){
   tttStatus((game.players.some(p=>p.id===sessionID)?"Du spielst mit: ":"Mensch ärgere dich nicht läuft: ")+seats+".", "menschaerger");
@@ -7536,9 +7527,7 @@ async function refreshMaen(players){
    });
   }
   if(game.hostId===sessionID){
-   /* Computer sind ganz normale Sitze: Der Server spielt sie seit dem
-      28.11.2026 selbst (maen.go), deshalb darf der Connector sie anbieten. */
-   if(menschen.length>=game.humanSeats && menschen.every(p=>p.ready)){
+   if(game.players.length>=game.maxPlayers && game.players.every(p=>p.ready)){
     addStatusButton("Spiel starten", async()=>{
      if(await gameApiAction("menschaerger", "start")){
       openGame(gamePath("menschaerger"), null, "online");
@@ -7639,7 +7628,6 @@ function spielEintraege() {
     return {
       name: z[0], pfad: pfad, kat: z[2], merk: merk,
       text: texte[pfad] || "", online: on,
-      bot: on && BOTS_SPIELE[on.id] ? on.id : "",
       solo: merk.indexOf("solo") >= 0,
       zwei: merk.indexOf("zwei") >= 0,
       lokal: merk.indexOf("lokal") >= 0,
@@ -7652,7 +7640,7 @@ function spielEintraege() {
     if (liste.some(function (e) { return "/spiele/" + e.pfad === g.path; })) return;
     liste.push({
       name: g.name, pfad: g.path.replace(/^\/spiele\//, ""), kat: "", merk: [],
-      text: g.text || "", online: g, bot: "", solo: false, zwei: false,
+      text: g.text || "", online: g, solo: false, zwei: false,
       lokal: false, highscore: false
     });
   });
@@ -7718,10 +7706,6 @@ function ueberKarte(e, akzent) {
     modi.appendChild(uModusZeile(wie,
       function () { openGame("/spiele/" + e.pfad); }, !e.online));
   }
-  if (e.bot) {
-    modi.appendChild(uModusZeile("Gegen Computer",
-      function () { botStarten(e.bot, botStufeWahl()); }, false));
-  }
   if (e.online) {
     const d = e.online;
     modi.appendChild(uModusZeile("Online spielen",
@@ -7761,8 +7745,8 @@ function spielKartenId(pfad) {
 }
 
 // Eine Favoriten-Kachel startet kein Spiel mehr auf eigene Faust: Sie holt die
-// Spielkarte in den Blick, und dort stehen alle Modi (am Gerät, gegen Computer,
-// online). Damit gilt für Kachel und Karte dieselbe Startlogik.
+// Spielkarte in den Blick, und dort stehen alle Modi (am Gerät oder online).
+// Damit gilt für Kachel und Karte dieselbe Startlogik.
 function zeigeSpielKarte(pfad) {
   const gesucht = String(pfad || "")
     .replace(/^\.?\/?/, "")
@@ -7796,7 +7780,7 @@ function zeigeSpielKarte(pfad) {
   const knopf = karte.querySelector(".u-knopf.haupt") || karte.querySelector(".u-knopf");
   if (knopf) setTimeout(function () { try { knopf.focus({ preventScroll: true }); } catch (e) {} }, 350);
   const name = (karte.querySelector(".u-name") || {}).textContent || "Das Spiel";
-  zentraleMeldung(name + " – Modus wählen: am Gerät, gegen Computer oder online mit Einladung.");
+  zentraleMeldung(name + " – Modus wählen: am Gerät oder online mit Einladung.");
 }
 
 // Zeichnet die Übersicht in ein Ziel. filter ist der Startfilter
@@ -8049,28 +8033,6 @@ function renderGamePicker(players){
  }
 }
 
-// Spiele, deren Server Bots kennt: Kennung aus der Spieleliste → API-Pfad.
-// Namen, Avatare und Stufe vergibt der Server; hier steht nur die Auswahl.
-const BOTS_SPIELE={
- tictactoe:"tictactoe",viergewinnt:"viergewinnt",streichholzspiel:"streichholz",
- muehle:"muehle",reversi:"reversi",dame:"dame",kalaha:"kalaha",
- kaesekaestche:"kaesekaestche",schach:"schach",backgammon:"backgammon",
- pig:"pig",schlangen:"schlangen",kniffel:"kniffel",zehntausend:"zehntausend",gaensespiel:"gaensespiel",schiffe:"schiffe",uno:"uno",maumau:"maumau",skyjo:"skyjo",schwimmen:"schwimmen",pong:"pong",tron:"tron",galgen:"galgen",arschloch:"arschloch",maexchen:"maexchen",sim:"sim",siebzehn:"siebzehn",sechsundsechzig:"sechsundsechzig",baccara:"baccara",poker:"poker",chicago:"chicago",shipcrew:"shipcrew",einsxeins:"einsxeins",bomberman:"bomberman",go:"go",paare:"paare",hold:"hold",memory:"memory",mastermind:"mastermind",cabo:"cabo",wortsuche:"wortsuche",domino:"domino",halma:"halma",risiko:"risiko",labyrinth:"labyrinth",bubble:"bubble",snake:"snake",tetris:"tetris",
- // Die 13 Würfelspiele laufen alle über dieselbe Regelmaschine (/api/wuerfel).
- "der-turm":"wuerfel",
- "eins-bis-sechzehn":"wuerfel",fenster:"wuerfel",
- 
-rentmeister:"wuerfel",
- streichhoelzer:"wuerfel","teure-sieben":"wuerfel","unter-oder-ueber":"wuerfel",
- wuerfelpoker:"wuerfel"};
-
-// Gewählte Stufe gehört dem Spieler, nicht dem Raum.
-function botStufeWahl(){
- let s="mittel";
- try{s=localStorage.getItem("tg-bot-stufe")||"mittel"}catch(e){}
- return ["leicht","mittel","schwer"].includes(s)?s:"mittel";
-}
-
 // Reihenfolge der Tische: erst, was mich einlädt, dann meine, dann die
 // übrigen – bei Gleichstand nach Spielnamen.
 function tischeSortiert(){
@@ -8230,23 +8192,6 @@ function rundeInhalt(box,players){
 
 }
 
-// Eine Partie gegen den Server-Bot eröffnen. Der Bot sitzt danach als
-// eigener Spieler am Tisch („🤖 Robi“) und zieht nach kurzer Denkpause.
-async function botStarten(spiel,stufe){
- const api=BOTS_SPIELE[spiel];
- if(!api||!activeRoom||!sessionID)return;
- try{
-  const r=await fetch("/api/"+api+"?room="+encodeURIComponent(activeRoom)+"&action=bot",{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID,stufe,spiel}, spielParameter(spiel,true)))
-  });
-  if(!r.ok){tttStatus((await r.text()).trim()||"Der Bot konnte nicht Platz nehmen.");return;}
-  const def=SUPPORTED_GAMES.find(g=>g.id===spiel);
-  if(def)openGame(def.path,null,(spiel==="streichholzspiel"||spiel==="bubble")?"online":undefined);
-  await refresh();renderGamePicker(currentPlayersList);
- }catch(e){tttStatus("Verbindung verloren.");}
-}
-
 // Offene Spieltische abfragen. Kommen sie aus dem zentralen Ruf, entfällt der Ruf.
 async function ladeAngebote(daten){
  if(!activeRoom)return;
@@ -8261,13 +8206,12 @@ async function ladeAngebote(daten){
  }catch(e){}
 }
 
-// Die Spielparameter, die der Connector beim Start mitschickt: eine Stelle für
-// Angebot und Bot-Partie. Die Bot-Schwierigkeit (stufe) kommt getrennt dazu.
-// Die Sitzzahl gilt nur für Einladungen; gegen den Computer ist es ein Duell.
-function spielParameter(spielId,fuerBot){
+// Die Spielparameter, die der Connector beim Start mitschickt. Die Sitzzahl
+// gilt nur für Einladungen an menschliche Mitspieler.
+function spielParameter(spielId){
  const p={};
  if(spielId==="paare")Object.assign(p,{pairs:selectedPairs,kind:selectedKind});
- if(spielId==="menschaerger"&&!fuerBot)Object.assign(p,{maxPlayers:selectedSeats});
+ if(spielId==="menschaerger")Object.assign(p,{maxPlayers:selectedSeats});
  if(spielId==="halma")Object.assign(p,{variante:selectedHalmaVariante,anzahl:selectedHalmaAnzahl});
  if(spielId==="shipcrew")Object.assign(p,{runden:selectedRunden});
  return p;
@@ -9608,17 +9552,14 @@ async function labAktion(name, daten) {
   }
 }
 
-/* Lobby: Sitze, Bereit, Computer und Start liegen beim Connector. */
+/* Lobby: Sitze, Bereit und Start liegen beim Connector. */
 function labLobby(game, platz) {
   const namen = (game.spieler || []).map(function (p) {
-    return p.name + (p.bot ? " (Computer)" : "") + (p.bereit ? " ✓" : "");
+    return p.name + (p.bereit ? " ✓" : "");
   }).join(" · ");
   const knoepfe = [];
   if (platz >= 0) knoepfe.push(["Bereit", function () { labAktion("ready"); }]);
   if (platz === 0) {
-    if ((game.spieler || []).length < game.anzahl) {
-      knoepfe.push(["+ Computer", function () { labAktion("botadd", { stufe: "mittel" }); }]);
-    }
     knoepfe.push(["Start", function () { labAktion("start"); }]);
   }
   labZeige("Lobby " + (game.spieler || []).length + "/" + game.anzahl + ": " + namen +

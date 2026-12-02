@@ -554,49 +554,6 @@ func baccaraHandler(w http.ResponseWriter, r *http.Request) {
 		game.Spieler = append(game.Spieler, baccaraNeuerSpieler(input.ID, player.Name))
 		game.Note = player.Name + " setzt sich dazu."
 
-	case "bot":
-		room.botNamenNeu()
-		if room.Baccara != nil && room.Baccara.Status != "ende" {
-			mu.Unlock()
-			http.Error(w, "Es läuft schon eine Runde Baccara.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		spiel := &BaccaraGame{
-			ID:        randomCode(),
-			HostID:    input.ID,
-			Status:    "invited",
-			BankSitz:  0,
-			PonteSitz: -1,
-			Zug:       -1,
-			BotID:     botID(1),
-			Bots:      []string{botID(1)},
-			BotStufe:  stufe,
-			Note:      room.botName(1) + " sitzt bereit am Tisch (" + botStufeText(stufe) + ").",
-		}
-		spiel.Spieler = append(spiel.Spieler, baccaraNeuerSpieler(input.ID, player.Name))
-		spiel.Spieler = append(spiel.Spieler, baccaraNeuerSpieler(botID(1), room.botName(1)))
-		for i := range spiel.Spieler {
-			spiel.Spieler[i].Ready = true
-		}
-		room.Baccara = spiel
-		if status, meldung := baccaraAktion(room, input.ID, "start", 0); meldung != "" {
-			mu.Unlock()
-			http.Error(w, meldung, status)
-			return
-		}
-		// Der Bot legt zuerst die Bank, damit der Mensch als Ponte setzt.
-		room.Baccara.BankSitz = 1
-		room.Baccara.Bank = 0
-		room.Baccara.Status = "bank"
-		room.Baccara.Note = room.botName(1) + " hat die Bank – wie viel legt er auf den Tisch?"
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Baccara gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     zeit,
-			SenderID: input.ID,
-		})
-
 	default:
 		if status, meldung := baccaraAktion(room, input.ID, action, input.Betrag); meldung != "" {
 			mu.Unlock()

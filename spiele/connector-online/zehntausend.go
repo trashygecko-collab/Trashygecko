@@ -386,35 +386,6 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
-	case "bot":
-		room.botNamenNeu()
-		if room.ZehnTausend != nil && room.ZehnTausend.Status != "finished" {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine 10.000-Runde.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		g := &ZehnTausendGame{
-			ID:       randomCode(),
-			HostID:   input.ID,
-			Status:   "active",
-			BotID:    botID(1),
-			BotStufe: stufe,
-		}
-		ztNeuerZug(g)
-		g.Players = append(g.Players, ztNewPlayer(input.ID, player.Name, 0))
-		g.Players = append(g.Players, ztNewPlayer(g.BotID, room.botName(1), 1))
-		g.Players[0].Ready = true
-		g.Players[1].Ready = true
-		g.Note = player.Name + " spielt gegen " + room.botName(1) + " (" + botStufeText(stufe) + ")."
-		room.ZehnTausend = g
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt 10.000 gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
-
 	case "create":
 		if room.ZehnTausend != nil && room.ZehnTausend.Status != "finished" {
 			mu.Unlock()
@@ -677,6 +648,25 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
 		room.ZehnTausend = fresh
+		// Gegen Computer beginnt die Revanche ohne zweite Bereit-Runde.
+		if fresh.BotID != "" {
+			menschen := 0
+			for _, p := range fresh.Players {
+				if p.ID != fresh.BotID {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for i := range fresh.Players {
+					fresh.Players[i].Ready = true
+				}
+				fresh.Status = "active"
+				fresh.Current = 0
+				fresh.BotFrist = time.Time{}
+				ztNeuerZug(fresh)
+				fresh.Note = "Neue Runde gegen den Computer. " + fresh.Players[0].Name + " würfelt zuerst."
+			}
+		}
 
 	default:
 		mu.Unlock()

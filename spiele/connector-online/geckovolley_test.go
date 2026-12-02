@@ -254,6 +254,40 @@ func TestGeckoVolleyAufschlagKommtInsSpiel(t *testing.T) {
 	}
 }
 
+func TestGeckoVolleyAufschlagSchwebtUeberSpieler(t *testing.T) {
+	g := geckoTestSpiel()
+	g.Spieler[0].X = 300
+	g.Aufschlag = 0
+	g.Pause = geckoServePause
+	geckoBallAufschlag(g)
+	if math.Abs(g.BallX-345) > 0.01 || math.Abs(g.BallY-(geckoSpielerY-geckoSpielerRY-18)) > 0.01 {
+		t.Fatalf("Aufschlag liegt nicht über dem Spieler: (%.1f, %.1f)", g.BallX, g.BallY)
+	}
+}
+
+func TestGeckoVolleyNetzEckeIstKeinTreffer(t *testing.T) {
+	g := geckoTestSpiel()
+	g.BallX = 478
+	g.BallY = 318
+	g.BallVX = 0
+	g.BallVY = 0
+	geckoNetzKollision(g)
+	if g.BallX != 478 || g.BallY != 318 || g.BallVX != 0 {
+		t.Fatalf("Ball an der Netzecke wurde fälschlich abgewiesen: %.1f/%.1f vx=%.1f", g.BallX, g.BallY, g.BallVX)
+	}
+}
+
+func TestGeckoVolleySiegerSitz(t *testing.T) {
+	g := geckoTestSpiel()
+	g.Ziel = 15
+	g.Punkte = [2]int{14, 14}
+	geckoPunkt(g, 1)
+	geckoPunkt(g, 1)
+	if g.Status != "ende" || g.SiegerSitz != 1 || g.Sieger != "Ben" {
+		t.Fatalf("Siegersitz fehlt: status=%s siegerSitz=%d sieger=%q", g.Status, g.SiegerSitz, g.Sieger)
+	}
+}
+
 func TestGeckoVolleyZielWirdValidiert(t *testing.T) {
 	_, ruf, _ := geckoTestRaum(t)
 	if rec := ruf("a", "create", map[string]any{"ziel": 12}); rec.Code != http.StatusBadRequest {

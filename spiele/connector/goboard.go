@@ -346,28 +346,6 @@ func goHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
-	case "bot":
-		room.botNamenNeu()
-		if room.Go != nil && !room.gameSlotFree(room.Go.Status, room.Go.RedID, room.Go.BlueID) {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine Go-Partie oder Einladung.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		spiel := goNewGame(input.ID, player.Name, botID(1), room.botName(1), randomCode())
-		spiel.Bots, spiel.BotStufe = []string{botID(1)}, stufe
-		spiel.Status = "active"
-		spiel.Note = player.Name + " spielt gegen " + room.botName(1) +
-			" (" + botStufeText(stufe) + ")."
-		spiel.BotFrist = time.Now().Add(botWartezeit(stufe))
-		room.Go = spiel
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Go gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
-
 	case "invite":
 		target, ok := room.Players[input.ToID]
 		if !ok || input.ToID == input.ID {

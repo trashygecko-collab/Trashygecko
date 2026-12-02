@@ -172,30 +172,6 @@ func tetrisHandler(w http.ResponseWriter, r *http.Request) {
 			GameID:     room.Tetris.ID,
 		})
 
-	case "bot":
-		if room.Tetris != nil && (room.Tetris.Status == "invited" || room.Tetris.Status == "active") {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine Tetris-Partie oder Einladung.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		room.botNamenNeu()
-		game := tetrisNewGame(input.ID, player.Name, botID(1), room.botName(1), randomCode())
-		game.Status = "active"
-		game.Seed = rand.Int63n(1 << 30)
-		game.RedAlive = true
-		game.BlueAlive = true
-		game.BotID, game.BotStufe = botID(1), stufe
-		game.Note = player.Name + " spielt gegen " + room.botName(1) +
-			" (" + botStufeText(stufe) + ")."
-		room.Tetris = game
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Tetris gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
-
 	case "accept":
 		game := room.Tetris
 		if game == nil || game.Status != "invited" || game.BlueID != input.ID {

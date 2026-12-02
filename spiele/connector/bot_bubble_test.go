@@ -8,9 +8,7 @@ package main
    Linie, der Stufenvergleich und der Weg über action=bot. */
 
 import (
-	"net/http"
 	"testing"
-	"time"
 )
 
 // bubBotLauf lässt den Bot allein eine feste Zahl Schüsse machen (der Bot
@@ -107,34 +105,4 @@ func TestBotBubbleStufen(t *testing.T) {
 	if schwerP <= leichtP {
 		t.Fatalf("schwer holt nicht mehr Punkte als leicht (%d : %d)", leichtP, schwerP)
 	}
-}
-
-// TestBotBubbleRoute: action=bot legt das Duell an, der Abruf lässt den Bot
-// seinen ersten Schuss machen.
-func TestBotBubbleRoute(t *testing.T) {
-	code, ids := mpRaum(t, "bubbot", 1)
-	nr, text := mpAktion(t, "bubble", code, "bot", ids[0], map[string]any{"stufe": "schwer"})
-	if nr != http.StatusOK {
-		t.Fatalf("action=bot: %d %s", nr, text)
-	}
-	g := rooms[code].Bubble
-	if g == nil || g.Status != "spiel" {
-		t.Fatalf("kein laufendes Duell nach action=bot")
-	}
-	if len(g.Spieler) != 2 || g.BotID == "" || g.Spieler[1].ID != g.BotID {
-		t.Fatalf("Sitze: %+v (BotID %q)", g.Spieler, g.BotID)
-	}
-	if g.Spieler[1].Name == "" || g.Spieler[1].Name == "Computer" {
-		t.Fatalf("Bot ohne Namen aus der Liste: %q", g.Spieler[1].Name)
-	}
-	b := g.Spieler[1].Brett
-	if b == nil {
-		t.Fatal("Bot ohne Brett")
-	}
-	g.BotFrist = time.Now().Add(-time.Second)
-	_, _, _ = mpStand(t, "bubble", code, ids[0])
-	if b.Schuesse != 1 {
-		t.Fatalf("Bot hat %d mal geschossen, erwartet 1", b.Schuesse)
-	}
-	t.Logf("Bot %q: Schuss %d, Kugeln %d, Punkte %d", g.Spieler[1].Name, b.Schuesse, b.kugeln(), b.Punkte)
 }

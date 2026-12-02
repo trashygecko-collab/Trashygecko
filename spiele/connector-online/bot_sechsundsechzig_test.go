@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"math/rand"
-	"net/http"
 	"testing"
 	"time"
 )
@@ -214,53 +213,4 @@ func TestBotSechsundsechzigStufenUnterscheidenSich(t *testing.T) {
 		t.Fatalf("schwer gewinnt nicht deutlich mehr Runden als leicht (%.1f %% vs %.1f %%)",
 			100*quote(botSchwer), 100*quote(botLeicht))
 	}
-}
-
-// TestBotSechsundsechzigUeberDieRoute startet die Partie über die echte Route,
-// spielt eine menschliche Karte und wartet auf die Antwort des Bots.
-func TestBotSechsundsechzigUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "sechsundsechzig", 1)
-	ziel := "/api/sechsundsechzig?room=" + code
-
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=bot", map[string]any{"id": ids[0], "stufe": "schwer"}); nr != 200 {
-		t.Fatalf("Bot-Partie nicht gestartet (%d): %.200s", nr, text)
-	}
-	mu.Lock()
-	game := rooms[code].Sechsundsechzig
-	mu.Unlock()
-	if game == nil {
-		t.Fatal("keine Sechsundsechzig-Partie angelegt")
-	}
-	if len(game.Bots) != 1 || game.BotID == "" || game.BotStufe != botSchwer {
-		t.Fatalf("Bot sitzt nicht richtig am Tisch (%v, Stufe %q)", game.Bots, game.BotStufe)
-	}
-	if game.Status != "spiel" || len(game.Spieler[0].Hand) != 6 {
-		t.Fatalf("Start falsch: Status %q, %d Karten", game.Status, len(game.Spieler[0].Hand))
-	}
-
-	mu.Lock()
-	karte := sechsundsechzigBotErlaubte(game, 0)[0]
-	mu.Unlock()
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=spielen", map[string]any{"id": ids[0], "karte": karte}); nr != 200 {
-		t.Fatalf("menschliche Karte abgelehnt (%d): %.200s", nr, text)
-	}
-
-	geantwortet := false
-	for i := 0; i < 8 && !geantwortet; i++ {
-		time.Sleep(900 * time.Millisecond)
-		mpStand(t, "sechsundsechzig", code, ids[0])
-		mu.Lock()
-		if g := rooms[code].Sechsundsechzig; g != nil {
-			// Ein Stich ist gespielt, sobald jemand einen Stich hat oder die
-			// Runde schon weiter ist.
-			if g.Spieler[0].Stiche+g.Spieler[1].Stiche > 0 || g.Status == "runde" || g.Runde > 1 {
-				geantwortet = true
-			}
-		}
-		mu.Unlock()
-	}
-	if !geantwortet {
-		t.Fatal("der Bot hat innerhalb von 8 Sekunden nicht geantwortet")
-	}
-	t.Logf("Bot hat auf die menschliche Karte geantwortet")
 }

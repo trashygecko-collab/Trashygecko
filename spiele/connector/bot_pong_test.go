@@ -10,9 +10,7 @@ package main
 import (
 	"math"
 	"math/rand"
-	"net/http"
 	"testing"
-	"time"
 )
 
 func pongTestSpiel(stufe string) *PongGame {
@@ -96,47 +94,5 @@ func TestBotPongTrifftBall(t *testing.T) {
 	}
 	if math.Abs(g.Spieler[1].X-200) > 40 {
 		t.Fatalf("Schläger steht bei %.1f statt bei 200", g.Spieler[1].X)
-	}
-}
-
-// Über die echte Route: action=bot startet die Partie, der Schläger des Bots
-// bewegt sich beim Abruf mit.
-func TestBotPongUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "pong", 1)
-	if nr, text := mpRuf(t, http.MethodPost, "/api/pong?room="+code+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "schwer"}); nr != 200 {
-		t.Fatalf("action=bot: %d %.200s", nr, text)
-	}
-	status, _, stand := mpStand(t, "pong", code, ids[0])
-	if status != "spiel" {
-		t.Fatalf("nach action=bot: Status %q", status)
-	}
-	spieler, _ := stand["spieler"].([]any)
-	if len(spieler) != 2 {
-		t.Fatalf("nach action=bot: %d Spieler", len(spieler))
-	}
-	schlaeger, _ := stand["schlaeger"].([]any)
-	if len(schlaeger) != 2 {
-		t.Fatalf("keine zwei Schläger: %v", stand["schlaeger"])
-	}
-	start, _ := schlaeger[1].(float64)
-	bewegt := false
-	for i := 0; i < 12; i++ {
-		time.Sleep(180 * time.Millisecond)
-		_, _, neu := mpStand(t, "pong", code, ids[0])
-		schlaeger, _ = neu["schlaeger"].([]any)
-		if len(schlaeger) == 2 {
-			if x, _ := schlaeger[1].(float64); math.Abs(x-start) > 4 {
-				bewegt = true
-				break
-			}
-		}
-	}
-	if !bewegt {
-		ball, _ := stand["ball"].(map[string]any)
-		t.Fatalf("Bot-Schläger bewegt sich nicht (Start %.1f, Ball %v)", start, ball)
-	}
-	if status, _, _ := mpStand(t, "pong", code, ids[0]); status != "spiel" && status != "ende" {
-		t.Fatalf("unerwarteter Status %q", status)
 	}
 }

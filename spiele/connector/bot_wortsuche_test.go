@@ -9,7 +9,6 @@ package main
    Weg über die Route (action=bot, GET treibt den Bot) funktioniert. */
 
 import (
-	"net/http"
 	"testing"
 	"time"
 )
@@ -172,35 +171,4 @@ func TestBotWortsucheNurEchteLinien(t *testing.T) {
 			t.Fatalf("Bot findet ein Wort, das nicht im Gitter steht")
 		}
 	}
-}
-
-// TestBotWortsucheRoute: action=bot legt die Partie an, der Abruf treibt den
-// Bot nach seiner Denkpause.
-func TestBotWortsucheRoute(t *testing.T) {
-	code, ids := mpRaum(t, "wortsuche", 1)
-	if nr, text := mpRuf(t, http.MethodPost, "/api/wortsuche?room="+code+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "schwer"}); nr != 200 {
-		t.Fatalf("action=bot: %d %.200s", nr, text)
-	}
-	status, _, stand := mpStand(t, "wortsuche", code, ids[0])
-	if status != "spiel" {
-		t.Fatalf("Status nach action=bot: %q", status)
-	}
-	spieler, _ := stand["spieler"].([]any)
-	if len(spieler) != 2 {
-		t.Fatalf("%d Sitze, erwartet 2", len(spieler))
-	}
-	if stand["botId"] == nil || stand["botId"] == "" {
-		t.Fatalf("kein Bot am Tisch")
-	}
-	frist := time.Now().Add(20 * time.Second)
-	for time.Now().Before(frist) {
-		_, _, stand = mpStand(t, "wortsuche", code, ids[0])
-		if funde, _ := stand["funde"].([]any); len(funde) > 0 {
-			t.Logf("Bot hat nach dem Aufruf gefunden: %v", funde[0])
-			return
-		}
-		time.Sleep(400 * time.Millisecond)
-	}
-	t.Fatalf("Bot hat in 20 s nichts gefunden")
 }

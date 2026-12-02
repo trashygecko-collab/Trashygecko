@@ -57,15 +57,11 @@ const syncStandMax = 256 * 1024 // ein Stand bleibt weit darunter
 type syncArt struct {
 	Name     string
 	Min, Max int
-	// ServerBot: Der Server spielt Computersitze selbst. Beim Labyrinth steht
-	// das Regelwerk in bot_labyrinth.go, bei Mensch ärgere dich nicht in
-	// maen.go.
-	ServerBot bool
 }
 
 var syncArten = map[string]syncArt{
-	"labyrinth":    {Name: "Das verrückte Labyrinth", Min: 2, Max: 4, ServerBot: true},
-	"menschaerger": {Name: "Mensch ärgere dich nicht", Min: 2, Max: 4, ServerBot: true},
+	"labyrinth":    {Name: "Das verrückte Labyrinth", Min: 2, Max: 4},
+	"menschaerger": {Name: "Mensch ärgere dich nicht", Min: 2, Max: 4},
 }
 
 // syncFeld liefert den Platz im Raum, an dem die Partie dieser Art liegt.
@@ -253,140 +249,6 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 	g := *feld
 
 	switch action {
-	// Gegen Bots: der Mensch eröffnet, die übrigen Plätze gehören dem Server.
-	// Die erste Seite baut die Aufstellung wie bei jeder Partie und schickt
-	// sie als Stand; ab dem zweiten Zug spielt der Bot.
-	case "bot":
-		if !regeln.ServerBot {
-			fehler(http.StatusBadRequest, "In "+regeln.Name+" setzt der Server keine Computer ein – die Züge kommen aus dem Browser.")
-			return
-		}
-		if g != nil && g.Status != "finished" {
-			fehler(http.StatusConflict, "In diesem Spielraum läuft bereits eine "+regeln.Name+"-Partie.")
-			return
-		}
-		anzahl := input.Anzahl
-		if anzahl < regeln.Min || anzahl > regeln.Max {
-			anzahl = regeln.Min
-		}
-		stufe := botStufe(input.Stufe)
-		room.botNamenNeu()
-		neu := &SyncGame{
-			ID: randomCode(), Status: "active", Anzahl: anzahl, Current: 0,
-			Sieger: -1, ZugNr: 1, Version: 1, HostID: input.ID,
-			Spieler:  []SyncSpieler{{ID: input.ID, Name: player.Name, Platz: 0}},
-			BotStufe: stufe,
-		}
-		var namen []string
-		for n := 1; n < anzahl; n++ {
-			neu.Spieler = append(neu.Spieler, SyncSpieler{
-				ID: botID(n), Name: room.botName(n), Platz: n, Bereit: true, Bot: true,
-			})
-			namen = append(namen, room.botName(n))
-		}
-		neu.Note = player.Name + " spielt gegen " + strings.Join(namen, " und ") +
-			" (" + botStufeText(stufe) + ")."
-		if art == "menschaerger" {
-			if err := maenStarten(neu); err != nil {
-				fehler(http.StatusBadRequest, err.Error())
-				return
-			}
-		}
-		*feld = neu
-		room.addMessage(Message{
-			Name: player.Name,
-			Text: "spielt " + regeln.Name + " gegen " + strings.Join(namen, " und ") +
-				" (" + botStufeText(stufe) + ").",
-			Time: uhrzeit(time.Now()), SenderID: input.ID,
-		})
-
-	// botadd setzt einen Computer auf einen freien Platz, solange die Partie
-	// noch nicht laeuft. Damit lassen sich gemischte Runden bauen (zwei
-	// Menschen und zwei Computer): der Computer ist einfach ein Sitz wie jeder
-	// andere, gespielt wird er vom Server (bot_labyrinth.go).
-	case "botadd":
-		if !regeln.ServerBot {
-			fehler(http.StatusBadRequest, "In "+regeln.Name+" setzt der Server keine Computer ein – die Züge kommen aus dem Browser.")
-			return
-		}
-		if g == nil || g.Status != "invited" {
-			fehler(http.StatusConflict, "Computer lassen sich nur vor dem Start setzen.")
-			return
-		}
-		if syncPlatzVon(g, input.ID) != 0 {
-			fehler(http.StatusForbidden, "Nur der Gastgeber setzt Computer.")
-			return
-		}
-		if len(g.Spieler) >= g.Anzahl {
-			fehler(http.StatusConflict, "Es ist kein Platz mehr frei.")
-			return
-		}
-		frei := -1
-		for p := 0; p < g.Anzahl; p++ {
-			belegt := false
-			for _, s := range g.Spieler {
-				if s.Platz == p {
-					belegt = true
-					break
-				}
-			}
-			if !belegt {
-				frei = p
-				break
-			}
-		}
-		if frei < 0 {
-			fehler(http.StatusConflict, "Es ist kein Platz mehr frei.")
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		if g.BotStufe == "" {
-			g.BotStufe = stufe
-		}
-		bot := SyncSpieler{ID: botID(frei), Name: room.botName(frei), Platz: frei, Bereit: true, Bot: true}
-		g.Spieler = append(g.Spieler, bot)
-		// Wer ausdrücklich einen Computer setzt, ersetzt damit einen noch freien
-		// menschlichen Platz. Sonst würde der Start weiter auf einen Menschen
-		// warten, obwohl der Gastgeber schon einen Computer gewählt hat.
-		if g.MenschSitze > syncMenschen(g) && syncMenschen(g) >= 2 {
-			g.MenschSitze = syncMenschen(g)
-		}
-		syncSitzOrdnung(g)
-		g.Version++
-		g.Note = bot.Name + " (" + botStufeText(stufe) + ") setzt sich dazu."
-
-	case "botremove":
-		if !regeln.ServerBot {
-			fehler(http.StatusBadRequest, "In "+regeln.Name+" setzt der Server keine Computer ein.")
-			return
-		}
-		if g == nil || g.Status != "invited" {
-			fehler(http.StatusConflict, "Computer lassen sich nur vor dem Start entfernen.")
-			return
-		}
-		if syncPlatzVon(g, input.ID) != 0 {
-			fehler(http.StatusForbidden, "Nur der Gastgeber entfernt Computer.")
-			return
-		}
-		weg := -1
-		for i, s := range g.Spieler {
-			if s.Bot && (input.Platz < 0 || s.Platz == input.Platz) {
-				weg = i
-				if input.Platz >= 0 {
-					break
-				}
-			}
-		}
-		if weg < 0 {
-			fehler(http.StatusConflict, "Kein Computer an diesem Platz.")
-			return
-		}
-		name := g.Spieler[weg].Name
-		g.Spieler = append(g.Spieler[:weg], g.Spieler[weg+1:]...)
-		syncSitzOrdnung(g)
-		g.Version++
-		g.Note = name + " verlässt den Tisch."
-
 	case "create":
 		if g != nil && g.Status != "finished" {
 			fehler(http.StatusConflict, "In diesem Spielraum läuft bereits eine "+regeln.Name+"-Partie.")
@@ -396,24 +258,11 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 		if anzahl < regeln.Min || anzahl > regeln.Max {
 			anzahl = regeln.Min
 		}
-		menschen := input.Menschen
-		if menschen == 0 {
-			// Alte Connector-Seiten schicken keine Menschenzahl: Dann bleiben
-			// alle Sitze für Menschen reserviert.
-			menschen = anzahl
-		}
-		if menschen < 2 {
-			menschen = 2
-		}
-		if menschen > anzahl {
-			menschen = anzahl
-		}
 		neu := &SyncGame{
-			ID: randomCode(), Status: "invited", Anzahl: anzahl, MenschSitze: menschen, Current: 0,
+			ID: randomCode(), Status: "invited", Anzahl: anzahl, MenschSitze: anzahl, Current: 0,
 			Sieger: -1, ZugNr: 0, Version: 1, HostID: input.ID,
-			Spieler:  []SyncSpieler{{ID: input.ID, Name: player.Name, Platz: 0}},
-			BotStufe: botStufe(input.Stufe),
-			Note:     player.Name + " eröffnet " + regeln.Name + ".",
+			Spieler: []SyncSpieler{{ID: input.ID, Name: player.Name, Platz: 0}},
+			Note:    player.Name + " eröffnet " + regeln.Name + ".",
 		}
 		*feld = neu
 		room.addMessage(Message{
@@ -441,10 +290,6 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 		}
 		if len(g.Spieler) >= g.Anzahl {
 			fehler(http.StatusConflict, "Diese Partie ist schon voll.")
-			return
-		}
-		if action == "join" && syncMenschen(g) >= g.MenschSitze {
-			fehler(http.StatusConflict, "Alle menschlichen Plätze sind besetzt – die übrigen Sitze gehören den Computern.")
 			return
 		}
 		frei := syncFreierPlatz(g)
@@ -492,34 +337,15 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 			fehler(http.StatusBadRequest, "Die Spielerzahl muss zwischen "+strconv.Itoa(regeln.Min)+" und "+strconv.Itoa(regeln.Max)+" liegen.")
 			return
 		}
-		menschen := input.Menschen
-		if menschen < 2 || menschen > anzahl {
-			fehler(http.StatusBadRequest, "Es müssen zwei bis "+strconv.Itoa(anzahl)+" Menschen mitspielen.")
-			return
-		}
-		if syncMenschen(g) > menschen {
-			fehler(http.StatusConflict, "Es sitzen bereits mehr Menschen am Tisch.")
-			return
-		}
 		if len(g.Spieler) > anzahl {
 			fehler(http.StatusConflict, "Es sitzen bereits mehr Spieler am Tisch.")
 			return
 		}
-		// Computer sind nur eine Ergänzung beim Start; eine geänderte
-		// Konfiguration beginnt ohne sie.
-		menschenAmTisch := make([]SyncSpieler, 0, len(g.Spieler))
-		for _, s := range g.Spieler {
-			if !s.Bot {
-				menschenAmTisch = append(menschenAmTisch, s)
-			}
-		}
-		g.Spieler = menschenAmTisch
 		g.Anzahl = anzahl
-		g.MenschSitze = menschen
-		g.BotStufe = botStufe(input.Stufe)
+		g.MenschSitze = anzahl
+		g.BotStufe = ""
 		g.Version++
-		g.Note = "Tisch: " + strconv.Itoa(menschen) + " Menschen + " +
-			strconv.Itoa(anzahl-menschen) + " Computer (" + botStufeText(g.BotStufe) + ")."
+		g.Note = "Tisch: " + strconv.Itoa(syncMenschen(g)) + " von " + strconv.Itoa(anzahl) + " Plätzen besetzt."
 
 	case "start":
 		if g == nil || g.Status != "invited" {
@@ -534,25 +360,7 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 			fehler(http.StatusConflict, regeln.Name+" braucht mindestens "+strconv.Itoa(regeln.Min)+" Spieler.")
 			return
 		}
-		if art == "menschaerger" {
-			if syncMenschen(g) < g.MenschSitze {
-				fehler(http.StatusConflict, "Es fehlen noch "+strconv.Itoa(g.MenschSitze-syncMenschen(g))+" menschliche Spieler.")
-				return
-			}
-			// Die konfigurierten Computer füllen die restlichen Plätze. Sie sind
-			// keine Menschen und warten deshalb nicht auf einen Beitritt.
-			room.botNamenNeu()
-			for len(g.Spieler) < g.Anzahl {
-				platz := syncFreierPlatz(g)
-				if platz < 0 {
-					break
-				}
-				g.Spieler = append(g.Spieler, SyncSpieler{
-					ID: botID(platz), Name: room.botName(platz), Platz: platz,
-					Bereit: true, Bot: true,
-				})
-			}
-		} else if len(g.Spieler) < g.Anzahl {
+		if len(g.Spieler) < g.Anzahl {
 			fehler(http.StatusConflict, "Es fehlen noch Spieler: "+strconv.Itoa(len(g.Spieler))+" von "+strconv.Itoa(g.Anzahl)+" Plätzen besetzt.")
 			return
 		}

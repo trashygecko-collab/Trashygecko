@@ -176,26 +176,6 @@ func ticTacToeHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, text, nr)
 			return
 		}
-	case "bot":
-		room.botNamenNeu()
-		stufe := botStufe(input.Stufe)
-		if room.TicTacToe != nil && !room.gameSlotFree(room.TicTacToe.Status, room.TicTacToe.XID, room.TicTacToe.OID) {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine Tic-Tac-Toe-Partie oder Einladung.", http.StatusConflict)
-			return
-		}
-		room.TicTacToe = &TicTacToeGame{
-			ID: randomCode(), XID: input.ID, XName: player.Name,
-			OID: botID(1), OName: room.botName(1),
-			Board: make([]string, 9), Current: "X", Status: "active",
-			BotID: botID(1), BotStufe: stufe,
-		}
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
 	case "reset":
 		game := room.TicTacToe
 		if game == nil || game.Status != "finished" || (input.ID != game.XID && input.ID != game.OID) {

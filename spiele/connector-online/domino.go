@@ -434,35 +434,6 @@ func dominoHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
-	case "bot":
-		// Mensch gegen Computer: beide sitzen, die Runde läuft sofort.
-		room.botNamenNeu()
-		if room.Domino != nil {
-			slot := room.Domino.Status
-			if slot == "spiel" {
-				slot = "active"
-			}
-			if !room.gameSlotFree(slot, dominoIDs(room.Domino)...) {
-				fail("In diesem Spielraum läuft bereits eine Runde Domino.", http.StatusConflict)
-				return
-			}
-		}
-		stufe := botStufe(input.Stufe)
-		g := dominoNeuesSpiel(input.ID, player.Name, randomCode())
-		g.Spieler[0].Ready = true
-		g.Spieler = append(g.Spieler, DominoSpieler{ID: botID(1), Name: room.botName(1), Ready: true})
-		g.BotID, g.BotStufe = botID(1), stufe
-		g.Runde = 1
-		g.dominoRunde()
-		g.BotFrist = time.Now().Add(botWartezeit(stufe))
-		g.Note = player.Name + " spielt gegen " + room.botName(1) + " (" + botStufeText(stufe) + "). " + g.Note
-		room.Domino = g
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Domino gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
 	case "create":
 		if room.Domino != nil {
 			slot := room.Domino.Status

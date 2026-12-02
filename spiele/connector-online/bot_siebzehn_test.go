@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"math/rand"
-	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -257,42 +256,4 @@ func TestBotSiebzehnNurDerBankhalterLegt(t *testing.T) {
 	if _, meldung := siebzehnAktion(g, g.Spieler[1].ID, "setzen", 10); meldung == "" {
 		t.Fatal("die Bank durfte gegen sich selbst setzen")
 	}
-}
-
-// TestBotSiebzehnUeberDieRoute startet die Partie über die echte Route und
-// wartet, bis der Bot seine Bank gelegt hat.
-func TestBotSiebzehnUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "siebzehn", 1)
-	ziel := "/api/siebzehn?room=" + code
-
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=bot", map[string]any{"id": ids[0], "stufe": "schwer"}); nr != 200 {
-		t.Fatalf("Bot-Partie nicht gestartet (%d): %.200s", nr, text)
-	}
-	mu.Lock()
-	game := rooms[code].Siebzehn
-	mu.Unlock()
-	if game == nil {
-		t.Fatal("keine 17-und-4-Partie angelegt")
-	}
-	if len(game.Bots) != 2 || game.BotID == "" {
-		t.Fatalf("Bots sitzen nicht am Tisch (%v)", game.Bots)
-	}
-	if game.Status != "bank" || game.BankSitz != 1 {
-		t.Fatalf("Start falsch: Status %q, BankSitz %d", game.Status, game.BankSitz)
-	}
-
-	gelegt := false
-	for i := 0; i < 8 && !gelegt; i++ {
-		time.Sleep(900 * time.Millisecond)
-		mpStand(t, "siebzehn", code, ids[0])
-		mu.Lock()
-		if g := rooms[code].Siebzehn; g != nil && g.Bank > 0 {
-			gelegt = true
-		}
-		mu.Unlock()
-	}
-	if !gelegt {
-		t.Fatal("der Bot hat innerhalb von 8 Sekunden keine Bank gelegt")
-	}
-	t.Logf("Bot hat die Bank gelegt")
 }

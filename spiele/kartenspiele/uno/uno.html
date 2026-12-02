@@ -1271,7 +1271,7 @@ function onlineLage(){
   g:g,seats:seats,sitz:sitz,drin:!!sitz,
   host:!!(sitz&&g&&sitz.id===g.hostId),bereit:!!(sitz&&sitz.ready),
   anzahl:seats.length,alleBereit:seats.length>=2&&seats.every(x=>!!x.ready),
-  status:g?g.status:"",botDa:seats.some(x=>!!x.bot)
+  status:g?g.status:""
  };
 }
 function onlineHinweisText(l){
@@ -1279,7 +1279,7 @@ function onlineHinweisText(l){
  if(!l.g)return "Noch kein Tisch. Eröffne eine Runde; Mitspieler kommen über dieselbe UNO-Spielkarte dazu.";
  if(!l.drin)return l.status==="invited"?"Der Tisch ist offen. Tritt bei und drücke danach BEREIT.":"Am Tisch läuft bereits eine Runde.";
  if(l.status==="invited"){
-  if(l.host&&l.anzahl<2)return "Du bist Gastgeber. Lade mindestens eine Person ein oder hole einen Bot dazu.";
+  if(l.host&&l.anzahl<2)return "Du bist Gastgeber. Lade mindestens eine Person ein.";
   if(l.host&&!l.alleBereit)return "Du bist Gastgeber. Sobald alle BEREIT sind, kannst du starten.";
   if(l.host)return "Alle sind bereit. Du startest die Runde.";
   if(!l.bereit)return "Drücke BEREIT, dann kann der Gastgeber starten.";
@@ -1401,7 +1401,6 @@ function zeichneStart(s){
   b.textContent=text; b.onclick=fn; knoepfe.appendChild(b);
  };
  if(g&&l.drin){
-  if(l.status==="invited"&&l.host&&!l.botDa&&l.anzahl<4)add("Bot hinzufügen",()=>sende("bot",{stufe:botStufe}));
   if(l.host)add("Tisch auflösen",onlineAufloesen);
   else add("Tisch verlassen",onlineVerlassen);
  }
@@ -1731,7 +1730,6 @@ function aktionApi(name,daten){
  if(name==="eröffnen"||name==="eroeffnen"||name==="create")return sende("create",{});
  if(name==="bereit")return sende("ready",{});
  if(name==="runde")return sende("start",{});
- if(name==="bot")return sende("bot",{stufe:daten.stufe||botStufe});
  if(name==="neu"){ if(modus==="online")return sende("reset",{}); neuesLokalesSpiel(); return {ok:true}; }
  return fehler("unbekannte-aktion");
 }

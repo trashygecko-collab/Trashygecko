@@ -754,38 +754,6 @@ func siebzehnHandler(w http.ResponseWriter, r *http.Request) {
 			SenderID: input.ID,
 		})
 
-	case "bot":
-		room.botNamenNeu()
-		if room.Siebzehn != nil && room.Siebzehn.Status != "ende" {
-			mu.Unlock()
-			http.Error(w, "Es läuft schon eine Runde 17 und 4.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		spiel := &SiebzehnGame{
-			ID:        randomCode(),
-			HostID:    input.ID,
-			Status:    "bank",
-			BankSitz:  1,
-			Spieler:   []SiebzehnSpieler{},
-			FeuerSitz: -1,
-			BotID:     botID(1),
-			Bots:      []string{botID(1), botID(2)},
-			BotStufe:  stufe,
-		}
-		spiel.Spieler = append(spiel.Spieler, siebzehnNeuerSpieler(input.ID, player.Name))
-		for n := 1; n <= 2; n++ {
-			spiel.Spieler = append(spiel.Spieler, siebzehnNeuerSpieler(botID(n), room.botName(n)))
-		}
-		spiel.Note = room.botName(1) + " hat die Bank – wie viel Geld legt er auf den Tisch?"
-		room.Siebzehn = spiel
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt 17 und 4 gegen " + room.botName(1) + " und " + room.botName(2) + " (" + botStufeText(stufe) + ").",
-			Time:     zeit,
-			SenderID: input.ID,
-		})
-
 	case "join":
 		game := room.Siebzehn
 		if game == nil || game.Status != "invited" {

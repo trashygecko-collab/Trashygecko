@@ -1,8 +1,6 @@
 package main
 
 import (
-	"encoding/json"
-	"net/http"
 	"testing"
 )
 
@@ -75,69 +73,5 @@ func TestMaenDreiFehlversucheDannWeiter(t *testing.T) {
 	}
 	if z.AmZug != 1 {
 		t.Fatalf("Nach drei Fehlversuchen muss B am Zug sein: %d", z.AmZug)
-	}
-}
-
-func TestMaenApiNimmtNurAbsichten(t *testing.T) {
-	code, ids := mpRaum(t, "maenneu", 2)
-	ziel := "/api/maensync?room=" + code + "&id=" + ids[0]
-	post := func(pfad string, daten map[string]any) (int, string) {
-		return mpRuf(t, http.MethodPost, pfad, daten)
-	}
-	if nr, text := post(ziel+"&action=create", map[string]any{"id": ids[0], "anzahl": 3}); nr != http.StatusOK {
-		t.Fatalf("create: %d %.160s", nr, text)
-	}
-	if nr, text := post("/api/maensync?room="+code+"&id="+ids[1]+"&action=join", map[string]any{"id": ids[1]}); nr != http.StatusOK {
-		t.Fatalf("join: %d %.160s", nr, text)
-	}
-	if nr, text := post(ziel+"&action=botadd", map[string]any{"id": ids[0], "stufe": "schwer"}); nr != http.StatusOK {
-		t.Fatalf("botadd: %d %.160s", nr, text)
-	}
-	for _, id := range ids {
-		if nr, text := post("/api/maensync?room="+code+"&id="+id+"&action=ready", map[string]any{"id": id}); nr != http.StatusOK {
-			t.Fatalf("ready %s: %d %.160s", id, nr, text)
-		}
-	}
-	if nr, text := post(ziel+"&action=start", map[string]any{"id": ids[0]}); nr != http.StatusOK {
-		t.Fatalf("start: %d %.160s", nr, text)
-	}
-	nr, text := mpRuf(t, http.MethodGet, "/api/maensync?room="+code+"&id="+ids[0], nil)
-	if nr != http.StatusOK {
-		t.Fatalf("GET: %d %.160s", nr, text)
-	}
-	var antwort struct {
-		Game struct {
-			Status string          `json:"status"`
-			Stand  json.RawMessage `json:"stand"`
-		} `json:"game"`
-	}
-	if err := json.Unmarshal([]byte(text), &antwort); err != nil {
-		t.Fatal(err)
-	}
-	if antwort.Game.Status != "active" || len(antwort.Game.Stand) == 0 {
-		t.Fatalf("Stand fehlt: %.200s", text)
-	}
-
-	// Ein beliebiger Browserstand darf die Figuren nicht setzen.
-	nr, _ = post(ziel+"&action=zug", map[string]any{"id": ids[0], "stand": map[string]any{
-		"spieler": []any{map[string]any{"figuren": []int{43, 43, 43, 43}}},
-	}, "weiter": 1, "ende": true})
-	if nr != http.StatusBadRequest {
-		t.Fatalf("freier Stand wurde angenommen: %d", nr)
-	}
-
-	// Eine Figur außerhalb 1..4 wird abgelehnt, ebenso ein Zug ohne Wurf.
-	nr, _ = post(ziel+"&action=figur", map[string]any{"id": ids[0], "figur": 9})
-	if nr != http.StatusBadRequest && nr != http.StatusConflict {
-		t.Fatalf("ungültige Figur: erwartet 400/409, bekommen %d", nr)
-	}
-	// Jeder darf nur für sich würfeln.
-	nr, _ = post("/api/maensync?room="+code+"&id="+ids[1]+"&action=wurf", map[string]any{"id": ids[1]})
-	if nr != http.StatusConflict {
-		t.Fatalf("fremder Wurf: erwartet 409, bekommen %d", nr)
-	}
-	nr, text = post(ziel+"&action=wurf", map[string]any{"id": ids[0]})
-	if nr != http.StatusOK {
-		t.Fatalf("Wurf: %d %.160s", nr, text)
 	}
 }

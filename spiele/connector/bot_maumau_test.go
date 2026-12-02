@@ -10,7 +10,6 @@ package main
 
 import (
 	"encoding/json"
-	"net/http"
 	"testing"
 	"time"
 )
@@ -201,94 +200,6 @@ func TestBotMauMauErwischtVergessenesMau(t *testing.T) {
 	if maumauBotTreiben(g, time.Now().Add(4*time.Second)) {
 		t.Fatal("Bot hat zweimal für dieselbe Frist gestraft")
 	}
-}
-
-// Über die echte Route: action=bot setzt Mensch und Bot an einen Tisch, der
-// Mensch zieht, und beim nächsten Abruf antwortet der Bot von selbst.
-func TestBotMauMauUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "maumau", 1)
-	nr, text := mpRuf(t, http.MethodPost, "/api/maumau?room="+code+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "mittel"})
-	if nr != 200 {
-		t.Fatalf("action=bot: %d %.200s", nr, text)
-	}
-	status, _, stand := mpStand(t, "maumau", code, ids[0])
-	if status != "active" {
-		t.Fatalf("nach action=bot: Status %q", status)
-	}
-	seats, _ := stand["seats"].([]any)
-	if len(seats) != 2 {
-		t.Fatalf("nach action=bot: %d Plätze", len(seats))
-	}
-	botSitz := -1
-	for i, s := range seats {
-		if m, _ := s.(map[string]any); m["id"] == botID(1) {
-			botSitz = i
-		}
-	}
-	if botSitz < 0 {
-		t.Fatalf("der Bot sitzt nicht am Tisch: %v", seats)
-	}
-
-	// Der Mensch legt eine unverfängliche Zahl, damit der Bot sicher dran ist.
-	hand, _ := stand["hand"].([]any)
-	passend, _ := stand["playable"].([]any)
-	gelegt := false
-	for i, p := range passend {
-		if ok, _ := p.(bool); !ok {
-			continue
-		}
-		karte, _ := hand[i].(map[string]any)
-		wert, _ := karte["value"].(string)
-		if wert == "7" || wert == "8" || wert == "B" {
-			continue
-		}
-		if nr, text := mpRuf(t, http.MethodPost, "/api/maumau?room="+code+"&action=play",
-			map[string]any{"id": ids[0], "index": i}); nr != 200 {
-			t.Fatalf("Mensch legt %v: %d %.200s", karte, nr, text)
-		}
-		gelegt = true
-		break
-	}
-	if !gelegt {
-		// Sonst ziehen und behalten – in beiden Fällen geht der Zug weiter.
-		if nr, text := mpRuf(t, http.MethodPost, "/api/maumau?room="+code+"&action=draw",
-			map[string]any{"id": ids[0]}); nr != 200 {
-			t.Fatalf("Mensch zieht: %d %.200s", nr, text)
-		}
-		_, _, neu := mpStand(t, "maumau", code, ids[0])
-		if cur, _ := neu["current"].(float64); int(cur) == 0 {
-			if nr, text := mpRuf(t, http.MethodPost, "/api/maumau?room="+code+"&action=keep",
-				map[string]any{"id": ids[0]}); nr != 200 {
-				t.Fatalf("Mensch behält: %d %.200s", nr, text)
-			}
-		}
-	}
-
-	// Bis zu 4 s: Der Bot zieht nach der Denkpause beim Abruf.
-	zuvor := -1
-	for i := 0; i < 40; i++ {
-		time.Sleep(120 * time.Millisecond)
-		status, _, neu := mpStand(t, "maumau", code, ids[0])
-		if status != "active" {
-			return
-		}
-		seats, _ = neu["seats"].([]any)
-		if botSitz < len(seats) {
-			if m, _ := seats[botSitz].(map[string]any); m != nil {
-				if n, _ := m["count"].(float64); int(n) != zuvor {
-					if zuvor >= 0 && int(n) < zuvor {
-						return // Bot hat gespielt
-					}
-					zuvor = int(n)
-				}
-			}
-		}
-		if cur, _ := neu["current"].(float64); int(cur) == 0 && zuvor >= 0 {
-			return // der Bot ist fertig, der Mensch ist wieder dran
-		}
-	}
-	t.Fatal("der Bot hat über die Route nicht gezogen")
 }
 
 func TestBotMauMauCloneBehaeltFristen(t *testing.T) {

@@ -252,26 +252,6 @@ func vierGewinntHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-	case "bot":
-		room.botNamenNeu()
-		stufe := botStufe(input.Stufe)
-		if room.VierGewinnt != nil && !room.gameSlotFree(room.VierGewinnt.Status, room.VierGewinnt.RedID, room.VierGewinnt.BlueID) {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine Vier-gewinnt-Partie oder Einladung.", http.StatusConflict)
-			return
-		}
-		room.VierGewinnt = &VierGewinntGame{
-			ID: randomCode(), RedID: input.ID, RedName: player.Name,
-			BlueID: botID(1), BlueName: room.botName(1),
-			Grid: newVierGewinntGrid(), Current: "red", Status: "active",
-			BotID: botID(1), BotStufe: stufe,
-		}
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
 	case "reset":
 		game := room.VierGewinnt
 		if game == nil || game.Status != "finished" || (input.ID != game.RedID && input.ID != game.BlueID) {

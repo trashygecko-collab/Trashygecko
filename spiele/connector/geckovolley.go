@@ -18,45 +18,49 @@ import (
 // vorbei mogeln. Regeln, Grafik, Bots und Startbildschirm bleiben im Spiel.
 
 const (
-	geckoBreite       = 1000.0
-	geckoHoehe        = 600.0
-	geckoBoden        = 540.0
-	geckoNetzX        = 500.0
-	geckoNetzOben     = 330.0
-	geckoNetzBreite   = 12.0
-	geckoWandLinks    = 20.0
-	geckoWandRechts   = 980.0
-	geckoDecke        = 20.0
-	geckoSpielerRX    = 44.0
-	geckoSpielerRY    = 54.0
-	geckoSpielerY     = geckoBoden - geckoSpielerRY
-	geckoBallR        = 19.0
-	geckoMaxSpieler   = 2
-	geckoZielStandard = 15
-	geckoTakt         = 1.0 / 120.0
-	geckoMaxVorsprung = 0.10
-	geckoAufschlagX   = 300.0
-	geckoAufschlagY   = 345.0
-	geckoLaufTempo    = 360.0
-	geckoSprungTempo  = -760.0
-	geckoSchwerkraft  = 1900.0
-	geckoBallFall     = 1050.0
-	geckoBallTempoMax = 1500.0
-	geckoServePause   = 1.0
-	geckoTrefferPause = 0.18
-	geckoMaxRallye    = 12.0
+	geckoBreite        = 1000.0
+	geckoHoehe         = 600.0
+	geckoBoden         = 540.0
+	geckoNetzX         = 500.0
+	geckoNetzOben      = 330.0
+	geckoNetzBreite    = 12.0
+	geckoWandLinks     = 20.0
+	geckoWandRechts    = 980.0
+	geckoDecke         = 20.0
+	geckoSpielerRX     = 44.0
+	geckoSpielerRY     = 54.0
+	geckoSpielerY      = geckoBoden - geckoSpielerRY
+	geckoBallR         = 19.0
+	geckoMaxSpieler    = 2
+	geckoZielStandard  = 15
+	geckoTakt          = 1.0 / 120.0
+	geckoMaxVorsprung  = 0.10
+	geckoAufschlagX    = 305.0
+	geckoAufschlagY    = 414.0
+	geckoLaufTempo     = 360.0
+	geckoLaufAnlauf    = 4200.0
+	geckoLaufAbbremsen = 5600.0
+	geckoSprungTempo   = -760.0
+	geckoSprungPuffer  = 0.14
+	geckoSchwerkraft   = 1900.0
+	geckoBallFall      = 1050.0
+	geckoBallTempoMax  = 1500.0
+	geckoServePause    = 1.0
+	geckoTrefferPause  = 0.18
+	geckoMaxRallye     = 12.0
 )
 
 type GeckoVolleySpieler struct {
-	ID       string  `json:"id"`
-	Name     string  `json:"name"`
-	Ready    bool    `json:"ready"`
-	X        float64 `json:"x"`
-	Y        float64 `json:"y"`
-	VX       float64 `json:"-"`
-	VY       float64 `json:"-"`
-	Richtung int     `json:"-"`
-	AmBoden  bool    `json:"-"`
+	ID           string  `json:"id"`
+	Name         string  `json:"name"`
+	Ready        bool    `json:"ready"`
+	X            float64 `json:"x"`
+	Y            float64 `json:"y"`
+	VX           float64 `json:"-"`
+	VY           float64 `json:"-"`
+	Richtung     int     `json:"-"`
+	AmBoden      bool    `json:"-"`
+	SprungPuffer float64 `json:"-"`
 }
 
 type GeckoVolleyGame struct {
@@ -76,6 +80,7 @@ type GeckoVolleyGame struct {
 	Runde           int                  `json:"-"`
 	Pause           float64              `json:"-"`
 	Sieger          string               `json:"sieger"`
+	SiegerSitz      int                  `json:"-"`
 	Meldung         string               `json:"meldung"`
 	Note            string               `json:"note"`
 	Zuletzt         time.Time            `json:"-"`
@@ -83,6 +88,7 @@ type GeckoVolleyGame struct {
 	LetzterTreffer  int                  `json:"-"`
 	SeitAufschlag   float64              `json:"-"`
 	TrefferCooldown [2]float64           `json:"-"`
+	SprungPuffer    float64              `json:"-"`
 }
 
 type GeckoVolleyBall struct {
@@ -93,12 +99,15 @@ type GeckoVolleyBall struct {
 }
 
 type GeckoVolleySpielerSicht struct {
-	ID     string  `json:"id"`
-	Name   string  `json:"name"`
-	Ready  bool    `json:"ready"`
-	X      float64 `json:"x"`
-	Y      float64 `json:"y"`
-	Punkte int     `json:"punkte"`
+	ID      string  `json:"id"`
+	Name    string  `json:"name"`
+	Ready   bool    `json:"ready"`
+	X       float64 `json:"x"`
+	Y       float64 `json:"y"`
+	VX      float64 `json:"vx"`
+	VY      float64 `json:"vy"`
+	AmBoden bool    `json:"amBoden"`
+	Punkte  int     `json:"punkte"`
 }
 
 type GeckoVolleyAnsicht struct {
@@ -116,6 +125,7 @@ type GeckoVolleyAnsicht struct {
 	Runde        int                       `json:"runde"`
 	Pause        float64                   `json:"pause"`
 	Sieger       string                    `json:"sieger"`
+	SiegerSitz   int                       `json:"siegerSitz"`
 	Meldung      string                    `json:"meldung"`
 	Note         string                    `json:"note"`
 	Tick         int64                     `json:"tick"`
@@ -140,6 +150,7 @@ func geckoAufStartplatz(p *GeckoVolleySpieler, sitz int) {
 	p.VY = 0
 	p.Richtung = 0
 	p.AmBoden = true
+	p.SprungPuffer = 0
 }
 
 func geckoSitz(g *GeckoVolleyGame, id string) int {
@@ -164,12 +175,22 @@ func geckoIDs(g *GeckoVolleyGame) []string {
 
 func geckoBallAufschlag(g *GeckoVolleyGame) {
 	links := g.Aufschlag == 0
+	seite := 1.0
+	if !links {
+		seite = -1
+	}
 	x := geckoAufschlagX
 	if !links {
 		x = geckoBreite - geckoAufschlagX
 	}
+	y := geckoAufschlagY
+	if g.Aufschlag >= 0 && g.Aufschlag < len(g.Spieler) {
+		p := g.Spieler[g.Aufschlag]
+		x = p.X + seite*45
+		y = p.Y - geckoSpielerRY - 18
+	}
 	g.BallX = x
-	g.BallY = geckoAufschlagY
+	g.BallY = y
 	g.BallVX = 0
 	g.BallVY = 0
 }
@@ -185,6 +206,7 @@ func geckoNeu(ID, hostID string, spieler []GeckoVolleySpieler) *GeckoVolleyGame 
 		Zuletzt:        time.Now(),
 		Note:           "Tisch eröffnet – gesucht wird ein zweiter Spieler.",
 		LetzterTreffer: -1,
+		SiegerSitz:     -1,
 	}
 	for i := range g.Spieler {
 		geckoAufStartplatz(&g.Spieler[i], i)
@@ -198,6 +220,7 @@ func geckoNeu(ID, hostID string, spieler []GeckoVolleySpieler) *GeckoVolleyGame 
 func geckoStart(g *GeckoVolleyGame) {
 	g.Punkte = [2]int{}
 	g.Sieger = ""
+	g.SiegerSitz = -1
 	g.Meldung = ""
 	g.Status = "spiel"
 	g.Runde = 1
@@ -240,6 +263,7 @@ func geckoPunkt(g *GeckoVolleyGame, wer int) {
 	if g.Punkte[wer] >= g.Ziel && g.Punkte[wer]-g.Punkte[1-wer] >= 2 {
 		g.Status = "ende"
 		g.Sieger = g.Spieler[wer].Name
+		g.SiegerSitz = wer
 		g.Pause = 0
 		g.Meldung = g.Spieler[wer].Name + " gewinnt mit " +
 			strconv.Itoa(g.Punkte[wer]) + " : " + strconv.Itoa(g.Punkte[1-wer]) + "."
@@ -271,9 +295,23 @@ func geckoSpielerGrenzen(sitz int) (float64, float64) {
 
 func geckoSpielerSchritt(p *GeckoVolleySpieler, sitz int, dt float64) {
 	min, max := geckoSpielerGrenzen(sitz)
-	p.X += float64(p.Richtung) * geckoLaufTempo * dt
+	zielVX := float64(p.Richtung) * geckoLaufTempo
+	rate := geckoLaufAbbremsen
+	if p.Richtung != 0 {
+		rate = geckoLaufAnlauf
+	}
+	diff := zielVX - p.VX
+	if diff > rate*dt {
+		diff = rate * dt
+	} else if diff < -rate*dt {
+		diff = -rate * dt
+	}
+	p.VX += diff
+	p.X += p.VX * dt
 	p.X = geckoClamp(p.X, min, max)
-	p.VX = float64(p.Richtung) * geckoLaufTempo
+	if (p.X <= min && p.VX < 0) || (p.X >= max && p.VX > 0) {
+		p.VX = 0
+	}
 	p.VY += geckoSchwerkraft * dt
 	p.Y += p.VY * dt
 	if p.Y >= geckoSpielerY {
@@ -287,6 +325,19 @@ func geckoSpielerSchritt(p *GeckoVolleySpieler, sitz int, dt float64) {
 		p.Y = geckoDecke + geckoSpielerRY
 		if p.VY < 0 {
 			p.VY = 0
+		}
+	}
+	if p.AmBoden {
+		if p.SprungPuffer > 0 {
+			p.VY = geckoSprungTempo
+			p.AmBoden = false
+			p.SprungPuffer = 0
+			p.Y -= 0.01
+		}
+	} else if p.SprungPuffer > 0 {
+		p.SprungPuffer -= dt
+		if p.SprungPuffer < 0 {
+			p.SprungPuffer = 0
 		}
 	}
 }
@@ -307,10 +358,14 @@ func geckoEingabe(g *GeckoVolleyGame, sitz int, x float64, sprung bool) bool {
 	}
 	p := &g.Spieler[sitz]
 	p.Richtung = int(x)
-	if sprung && p.AmBoden {
-		p.VY = geckoSprungTempo
-		p.AmBoden = false
-		p.Y -= 0.01
+	if sprung {
+		p.SprungPuffer = geckoSprungPuffer
+		if p.AmBoden {
+			p.VY = geckoSprungTempo
+			p.AmBoden = false
+			p.SprungPuffer = 0
+			p.Y -= 0.01
+		}
 	}
 	return true
 }
@@ -335,23 +390,29 @@ func geckoNetzKollision(g *GeckoVolleyGame) {
 		g.BallY+geckoBallR <= geckoNetzOben || g.BallY-geckoBallR >= geckoBoden {
 		return
 	}
+	cx := geckoClamp(g.BallX, links, rechts)
+	cy := geckoClamp(g.BallY, geckoNetzOben, geckoBoden)
+	dx := g.BallX - cx
+	dy := g.BallY - cy
+	if dx*dx+dy*dy > geckoBallR*geckoBallR {
+		return
+	}
 	if g.BallY < geckoNetzOben {
-		// Von oben auf das Netzband.
-		g.BallY = geckoNetzOben - geckoBallR
 		if g.BallVY > 0 {
-			g.BallVY = -g.BallVY * 0.72
+			g.BallY = geckoNetzOben - geckoBallR
+			g.BallVY = -math.Abs(g.BallVY) * 0.72
 		}
 		return
 	}
 	if g.BallX < geckoNetzX {
 		g.BallX = links - geckoBallR
 		if g.BallVX > 0 {
-			g.BallVX = -g.BallVX * 0.72
+			g.BallVX = -math.Abs(g.BallVX) * 0.72
 		}
 	} else {
 		g.BallX = rechts + geckoBallR
 		if g.BallVX < 0 {
-			g.BallVX = -g.BallVX * 0.72
+			g.BallVX = math.Abs(g.BallVX) * 0.72
 		}
 	}
 }
@@ -509,7 +570,8 @@ func geckoSchritt(g *GeckoVolleyGame, dt float64) {
 			return
 		}
 		g.Pause = 0
-		geckoBallAufschlag(g)
+		// Der Ball bleibt beim Lösen dort, wo er während der Pause über dem
+		// Aufschläger schwebte; kein Sprung zur alten Mittelmarke.
 		links := g.Aufschlag == 0
 		if links {
 			g.BallVX = 560
@@ -572,13 +634,15 @@ func geckoAnsicht(g *GeckoVolleyGame, id string) *GeckoVolleyAnsicht {
 		Runde:        g.Runde,
 		Pause:        g.Pause,
 		Sieger:       g.Sieger,
+		SiegerSitz:   g.SiegerSitz,
 		Meldung:      g.Meldung,
 		Note:         g.Note,
 		Tick:         time.Now().UnixMilli(),
 	}
 	for i, p := range g.Spieler {
 		a.Spieler = append(a.Spieler, GeckoVolleySpielerSicht{
-			ID: p.ID, Name: p.Name, Ready: p.Ready, X: p.X, Y: p.Y, Punkte: g.Punkte[i],
+			ID: p.ID, Name: p.Name, Ready: p.Ready, X: p.X, Y: p.Y,
+			VX: p.VX, VY: p.VY, AmBoden: p.AmBoden, Punkte: g.Punkte[i],
 		})
 	}
 	return a

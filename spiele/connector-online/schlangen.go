@@ -270,28 +270,6 @@ func schlangenHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
-	case "bot":
-		room.botNamenNeu()
-		stufe := botStufe(input.Stufe)
-		if room.Schlangen != nil {
-			slot := room.Schlangen.Status
-			if slot == "spiel" {
-				slot = "active"
-			}
-			if !room.gameSlotFree(slot, schlangenIDs(room.Schlangen)...) {
-				fail("In diesem Spielraum läuft bereits eine Runde Schlangen.", http.StatusConflict)
-				return
-			}
-		}
-		g := schlangenNeuesSpiel(input.ID, player.Name, randomCode())
-		g.Spieler = append(g.Spieler, SchlangenSpieler{ID: botID(1), Name: room.botName(1), Farbe: 1, Ready: true})
-		g.Spieler[0].Ready = true
-		g.Runde = 1
-		g.schlangenRunde()
-		g.BotID, g.BotStufe = botID(1), stufe
-		g.Note = player.Name + " beginnt gegen " + room.botName(1) + " (" + botStufeText(stufe) + ")."
-		room.Schlangen = g
-
 	case "create":
 		if room.Schlangen != nil {
 			slot := room.Schlangen.Status

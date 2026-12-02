@@ -10,7 +10,6 @@ package main
    Buchstaben rät und der schwere Bot das Muster nutzt. */
 
 import (
-	"net/http"
 	"testing"
 	"time"
 )
@@ -143,46 +142,4 @@ func TestBotGalgenLaesstErgebnisStehen(t *testing.T) {
 	if g.Status != "spiel" || g.Runde != 2 {
 		t.Fatalf("nach dem Klick: Status %q, Runde %d", g.Status, g.Runde)
 	}
-}
-
-// Über die echte Route: action=bot setzt den Bot an den Tisch; nach einem
-// menschlichen Zug antwortet er beim Abruf.
-func TestBotGalgenUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "galgen", 1)
-	if nr, text := mpRuf(t, http.MethodPost, "/api/galgen?room="+code+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "schwer", "variante": "klassisch"}); nr != 200 {
-		t.Fatalf("action=bot: %d %.200s", nr, text)
-	}
-	status, _, stand := mpStand(t, "galgen", code, ids[0])
-	if status != "spiel" {
-		t.Fatalf("nach action=bot: Status %q", status)
-	}
-	spieler, _ := stand["spieler"].([]any)
-	if len(spieler) != 2 {
-		t.Fatalf("nach action=bot: %d Spieler", len(spieler))
-	}
-	zug, _ := stand["zug"].(float64)
-	gewuenscht := 1
-	if int(zug) != 1 {
-		// Der Mensch ist zuerst dran und rät einen häufigen Buchstaben.
-		if nr, text := mpRuf(t, http.MethodPost, "/api/galgen?room="+code+"&action=raten",
-			map[string]any{"id": ids[0], "buchstabe": "e"}); nr != 200 {
-			t.Fatalf("Mensch rät: %d %.200s", nr, text)
-		}
-		gewuenscht = 2
-	}
-	zuvor := 0
-	for i := 0; i < 50; i++ {
-		time.Sleep(120 * time.Millisecond)
-		_, _, neu := mpStand(t, "galgen", code, ids[0])
-		buchstaben, _ := neu["buchstaben"].([]any)
-		if len(buchstaben) >= gewuenscht {
-			return
-		}
-		zuvor = len(buchstaben)
-		if st, _ := neu["status"].(string); st == "ende" {
-			return
-		}
-	}
-	t.Fatalf("der Bot hat nicht geraten (%d Buchstaben)", zuvor)
 }

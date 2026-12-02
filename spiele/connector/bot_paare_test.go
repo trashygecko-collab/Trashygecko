@@ -1,7 +1,6 @@
 package main
 
 import (
-	"net/http"
 	"testing"
 	"time"
 )
@@ -133,53 +132,4 @@ func TestBotPaareStufenUnterscheidenSich(t *testing.T) {
 		t.Fatalf("Fehlversuche nicht gestaffelt: leicht %.1f, schwer %.1f",
 			fehler[botLeicht], fehler[botSchwer])
 	}
-}
-
-// TestBotPaareUeberDieRoute startet eine Partie über die Route und prüft, dass
-// der Bot sein Ergebnis über den GET-Weg meldet.
-func TestBotPaareUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "paare", 1)
-	ziel := "/api/paare?room=" + code
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "schwer", "pairs": 8}); nr != 200 {
-		t.Fatalf("Bot-Partie nicht gestartet (%d): %.200s", nr, text)
-	}
-	mu.Lock()
-	game := rooms[code].Paare
-	mu.Unlock()
-	if game == nil || len(game.Bots) != 1 || game.BotStufe != botSchwer {
-		t.Fatalf("Bot sitzt nicht am Brett (%v)", game)
-	}
-	if game.Status != "active" || game.BotPlan == nil {
-		t.Fatalf("Start falsch: Status %q, Plan %v", game.Status, game.BotPlan)
-	}
-
-	// Ohne abgelaufene Zeit passiert nichts.
-	if nr, _ := mpRuf(t, http.MethodGet, ziel+"&id="+ids[0], nil); nr != 200 {
-		t.Fatalf("GET vor der Zeit: %d", nr)
-	}
-	mu.Lock()
-	nochOffen := rooms[code].Paare.BlueDone == nil
-	rooms[code].Paare.BotFrist = time.Now().Add(-time.Second)
-	mu.Unlock()
-	if !nochOffen {
-		t.Fatal("Bot hat vor seiner Zeit gemeldet")
-	}
-
-	_, _, spiel := mpStand(t, "paare", code, ids[0])
-	if spiel == nil || spiel["redId"] != ids[0] {
-		t.Fatalf("kein Spielstand über die Route: %v", spiel)
-	}
-	if spiel["status"] != "active" && spiel["status"] != "finished" {
-		t.Fatalf("unerwarteter Stand: %v", spiel["status"])
-	}
-	mu.Lock()
-	g := rooms[code].Paare
-	gemeldet := g.BlueDone != nil
-	mu.Unlock()
-	if !gemeldet {
-		t.Fatal("der Bot hat nach seiner Zeit nicht gemeldet")
-	}
-	t.Logf("Bot meldet über die Route: %.1f s, %d Fehlversuche",
-		float64(game.BotPlan.Time)/1000, game.BotPlan.Mistakes)
 }

@@ -125,7 +125,7 @@ func halmaBrettBauen(art string, anzahl int) *HalmaBrett {
 		}
 		for d := 0; d < 6; d++ {
 			bx, by := halmaR6[d][0], halmaR6[d][1]
-			ux, uy := halmaR6[(d+1)%6][0], halmaR6[(d+1)%6][1]
+			ux, uy := halmaR6[(d+4)%6][0], halmaR6[(d+4)%6][1]
 			for i := 0; i < 4; i++ {
 				for j := 0; j <= 3-i; j++ {
 					add(5*bx+i*bx+j*ux, 5*by+i*by+j*uy, d)
@@ -628,54 +628,6 @@ func halmaHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
-	case "bot":
-		// Mensch gegen Computer: der Computer sitzt im Gegenhaus, die Partie
-		// läuft sofort. Gerechnet wird er im GET, damit auch eine Seite ohne
-		// offenes Fenster weiterkommt.
-		room.botNamenNeu()
-		if room.Halma != nil && room.Halma.Status != "finished" {
-			fehler(http.StatusConflict, "In diesem Spielraum läuft bereits eine Halma-Partie.")
-			return
-		}
-		// Der Bot rechnet mit Abständen zum Zielhaus. Auf dem Sternbrett
-		// verkeilen sich zwei so rechnende Spieler im Gedränge vor den Häusern
-		// (gemessen: 1200 Züge ohne Sieger), deshalb spielt er die beiden
-		// Brettarten, die zuverlässig zu Ende gehen.
-		variante := input.Variante
-		if variante != halmaKlassisch && variante != halmaSprung {
-			variante = halmaKlassisch
-		}
-		anzahl := input.Anzahl
-		if !halmaEnthaelt(halmaSpielerzahlen(variante), anzahl) {
-			anzahl = 2
-		}
-		stufe := botStufe(input.Stufe)
-		g := halmaNeu(input.ID, player.Name, variante, anzahl)
-		b := halmaBrettFuer(g)
-		frei := halmaFreierPlatz(g)
-		if frei < 0 {
-			fehler(http.StatusConflict, "Kein freies Haus für den Computer.")
-			return
-		}
-		g.Spieler[0].Bereit = true
-		g.Spieler = append(g.Spieler, HalmaSpieler{ID: botID(1), Name: room.botName(1), Platz: frei, Art: "bot", Bereit: true})
-		g.Plaetze = halmaSitzplaetze(g)
-		g.Belegung = halmaAufstellung(b, g.Plaetze)
-		g.BotID, g.BotStufe = botID(1), stufe
-		g.Status = "active"
-		g.Current = 0
-		g.ZugNr = 1
-		g.Sieger = -1
-		g.BotFrist = time.Now().Add(botWartezeit(stufe))
-		g.Note = player.Name + " spielt gegen " + room.botName(1) + " (" + botStufeText(stufe) + "). " + player.Name + " beginnt."
-		room.Halma = g
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Halma gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
-
 	case "create":
 		if room.Halma != nil && room.Halma.Status != "finished" {
 			fehler(http.StatusConflict, "In diesem Spielraum läuft bereits eine Halma-Partie.")

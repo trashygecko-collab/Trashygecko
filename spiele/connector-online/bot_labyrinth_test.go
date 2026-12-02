@@ -11,12 +11,10 @@ package main
        danach zieht der Bot beim nächsten Abruf. */
 
 import (
-	"encoding/json"
 	"fmt"
 	"math/rand"
 	"net/http"
 	"testing"
-	"time"
 )
 
 // labTestSpiel baut einen Stand wie die Spielseite: zufällige Gänge (jede
@@ -383,81 +381,4 @@ func TestBotLabyrinthStufen(t *testing.T) {
 	if schwer <= leicht {
 		t.Fatalf("schwer gewinnt nicht mehr als leicht (%d : %d)", leicht, schwer)
 	}
-}
-
-// TestBotLabyrinthRoute geht den Weg des Knopfes „Gegen Bot spielen“:
-// action=bot legt die Partie an, der Mensch schickt Aufstellung und einen Zug,
-// der nächste Abruf lässt den Bot ziehen.
-func TestBotLabyrinthRoute(t *testing.T) {
-	code, ids := mpRaum(t, "labbot", 1)
-	nr, text := mpAktion(t, "labyrinth", code, "bot", ids[0],
-		map[string]any{"anzahl": 2, "stufe": "schwer"})
-	if nr != 200 {
-		t.Fatalf("action=bot: %d %s", nr, text)
-	}
-	g := rooms[code].Labyrinth
-	if g == nil || g.Status != "active" {
-		t.Fatalf("keine aktive Partie nach action=bot")
-	}
-	if len(g.Spieler) != 2 || !g.Spieler[1].Bot {
-		t.Fatalf("Sitze: %+v", g.Spieler)
-	}
-	if g.Spieler[1].Name == "" || g.Spieler[1].Name == "Computer" {
-		t.Fatalf("Bot ohne Namen aus der Liste: %q", g.Spieler[1].Name)
-	}
-	if g.BotStufe != botSchwer {
-		t.Fatalf("Stufe %q", g.BotStufe)
-	}
-
-	// Aufstellung wie die erste Seite: der Mensch legt das Brett an.
-	st := labTestSpiel(7, 2, 3, 99)
-	nr, text = mpAktion(t, "labyrinth", code, "stand", ids[0],
-		map[string]any{"stand": st, "weiter": 0, "version": g.Version})
-	if nr != 200 {
-		t.Fatalf("Aufstellung: %d %s", nr, text)
-	}
-
-	// Mensch schiebt und zieht.
-	w, ok := labyrinthWahl(st, botMittel)
-	if !ok || !labyrinthSchieben(&st, w.Achse, w.Index, w.Seite, w.Drehung) {
-		t.Fatal("menschlicher Einschub nicht möglich")
-	}
-	if ziel := labyrinthZiel(&st, botMittel); ziel >= 0 {
-		labyrinthZiehen(&st, ziel)
-	} else {
-		labAbschluss(&st)
-	}
-	vorVersion := g.Version
-	nr, text = mpAktion(t, "labyrinth", code, "zug", ids[0],
-		map[string]any{"stand": st, "weiter": st.AmZug, "version": vorVersion})
-	if nr != 200 {
-		t.Fatalf("menschlicher Zug: %d %s", nr, text)
-	}
-	if g.Current != 1 {
-		t.Fatalf("nach dem Zug ist Sitz %d am Zug, erwartet 1", g.Current)
-	}
-
-	// Denkpause abkürzen, dann treibt der Abruf den Bot.
-	g.BotFrist = time.Time{}
-	_, _, spiel := mpStand(t, "labyrinth", code, ids[0])
-	if spiel == nil {
-		t.Fatal("kein Spielstand")
-	}
-	roh, _ := json.Marshal(spiel["stand"])
-	var nach labStand
-	if err := json.Unmarshal(roh, &nach); err != nil {
-		t.Fatalf("Stand nicht lesbar: %v", err)
-	}
-	if g.Version == vorVersion {
-		t.Fatal("Stand nach dem Bot-Zug unverändert")
-	}
-	if !nach.Vorbei && nach.AmZug != 0 {
-		t.Fatalf("nach dem Bot ist Sitz %d am Zug, erwartet 0", nach.AmZug)
-	}
-	if nach.Zuege != st.Zuege+1 {
-		t.Fatalf("%d Einschübe, erwartet %d", nach.Zuege, st.Zuege+1)
-	}
-	labTestZaehlen(t, nach)
-	t.Logf("Bot %q: Zug %d, %d Einschübe, AmZug %d, vorbei %v",
-		g.Spieler[1].Name, g.ZugNr, nach.Zuege, nach.AmZug, nach.Vorbei)
 }

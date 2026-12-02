@@ -607,7 +607,7 @@ section[aria-labelledby="spielerTitel"]>.reihe:first-of-type .etikett{display:no
       <span class="etikett">Ziel</span>
       <div class="auswahl" id="wahlModus" role="group" aria-label="Spielmodus">
        <button class="wahl" type="button" data-modus="welt" aria-pressed="true" title="Alle Gebiete erobern">Weltherrschaft</button>
-       <button class="wahl" type="button" data-modus="schnell" aria-pressed="false" title="Sieger bei 24 Gebieten">Schnellspiel</button>
+       <button class="wahl" type="button" data-modus="schnell" aria-pressed="false" title="Sieger bei 24 Gebieten (zu zweit 30)">Schnellspiel</button>
        <button class="wahl" type="button" data-modus="kontinent" aria-pressed="false" title="Drei ganze Kontinente halten">Kontinentkrieg</button>
        <button class="wahl" type="button" data-modus="mission" aria-pressed="false" title="Geheimes persönliches Ziel">Geheime Mission</button>
        <button class="wahl" type="button" data-modus="hauptstadt" aria-pressed="false" title="Alle Hauptstädte halten">Hauptstadtkrieg</button>
@@ -661,7 +661,7 @@ section[aria-labelledby="spielerTitel"]>.reihe:first-of-type .etikett{display:no
     <article><b>Welt erobern</b><p>Verstärken, benachbarte Gebiete angreifen, würfeln und nachrücken. Eine Armee bleibt immer zurück.</p></article>
     <article><b>Karten &amp; Kontinente</b><p>Eroberungen bringen Gebietskarten. Drei passende Karten geben zusätzliche Armeen; vollständige Kontinente bringen jede Runde Bonus.</p></article>
     <article><b>Solo &amp; online</b><p>Gegen Bots, mit mehreren Menschen am Gerät oder im Spielraum mit Einladung – direkt im Browser.</p></article>
-    <div class="startRegeln"><p><b>Kurz:</b> Ziel ist je nach Modus die ganze Welt, 24 Gebiete, drei Kontinente, alle Hauptstädte oder das gegnerische Team.</p><button class="knopf" id="btnRegelnStart" type="button">Alle Regeln</button></div>
+    <div class="startRegeln"><p><b>Kurz:</b> Ziel ist je nach Modus die ganze Welt, 24 Gebiete (zu zweit 30), drei Kontinente, alle Hauptstädte oder das gegnerische Team.</p><button class="knopf" id="btnRegelnStart" type="button">Alle Regeln</button></div>
    </div>
   </div>
 
@@ -753,7 +753,7 @@ section[aria-labelledby="spielerTitel"]>.reihe:first-of-type .etikett{display:no
  <div class="karteGross" style="max-width:520px;text-align:left;max-height:82vh;overflow:auto">
   <h2 style="text-align:left">Regeln</h2>
   <div class="text" style="font-size:13px;color:#cfdbe1;display:grid;gap:8px">
-   <p><b>Ziel:</b> je nach Modus die ganze Welt, 24 Gebiete, drei Kontinente, alle Hauptstädte oder das gegnerische Team besiegen.</p>
+   <p><b>Ziel:</b> je nach Modus die ganze Welt, 24 Gebiete (zu zweit 30), drei Kontinente, alle Hauptstädte oder das gegnerische Team besiegen.</p>
    <p><b>Verstärken:</b> Armeen = Gebiete ÷ 3 (mindestens 3) + Bonus für vollständig gehaltene Kontinente + getauschte Kartensätze. Armeen werden auf eigene Gebiete gesetzt.</p>
    <p><b>Angreifen:</b> nur benachbarte feindliche Gebiete. Angreifer würfelt mit 1–3 Würfeln (höchstens so viele, wie Armeen im Gebiet stehen, eine muss bleiben), Verteidiger mit 1–2. Die höchsten Würfel werden verglichen: höher gewinnt, bei Gleichstand gewinnt die Verteidigung. Jede Niederlage kostet eine Armee.</p>
    <p><b>Eroberung:</b> Fällt die letzte Verteidigungsarmee, wechselt das Gebiet den Besitzer; der Angreifer zieht Armeen nach (mindestens so viele, wie er gewürfelt hat, höchstens alle bis auf eine).</p>
@@ -964,7 +964,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
   var SYMBOLNAMEN = { infanterie: "Infanterie", kavallerie: "Kavallerie", artillerie: "Artillerie", joker: "Joker" };
   var MODI = {
     welt:      { name: "Weltherrschaft", kurz: "Alle 47 Gebiete erobern." },
-    schnell:   { name: "Schnellspiel",    kurz: "Wer zuerst 24 Gebiete hält, gewinnt." },
+    schnell:   { name: "Schnellspiel",    kurz: "Wer zuerst 24 Gebiete hält, gewinnt (zu zweit 30)." },
     kontinent: { name: "Kontinentkrieg",  kurz: "Drei vollständige Kontinente halten." },
     mission:   { name: "Geheime Mission", kurz: "Jeder hat ein persönliches Ziel." },
     hauptstadt:{ name: "Hauptstadtkrieg", kurz: "Alle Hauptstädte halten." },
@@ -1442,6 +1442,23 @@ function tgBotNamenZiehen(anzahl, belegt) {
     return Object.keys(KONT).filter(function (kont) { return kontinentVoll(kont, k); });
   }
 
+  function schnellZiel() {
+    var einrichtung = document.getElementById("einrichtung");
+    var amStart = einrichtung && !einrichtung.hidden;
+    var n = amStart ? einst.anzahl : (S.spieler && S.spieler.length ? S.spieler.length : einst.anzahl);
+    /* Bei zwei Spielern sind 47 Gebiete 24:23 verteilt. Das Ziel 24 wäre
+       damit schon vor dem ersten Zug erreicht; zu zweit gewinnt deshalb
+       erst, wer 30 Gebiete hält. */
+    return n === 2 ? 30 : 24;
+  }
+
+  function modusKurz(id) {
+    if (id === "schnell") {
+      return "Wer zuerst " + schnellZiel() + " Gebiete hält, gewinnt.";
+    }
+    return MODI[id].kurz;
+  }
+
   function siegText(k) {
     var sp = S.spieler[k];
     var meine = gebieteVon(k).length;
@@ -1450,7 +1467,8 @@ function tgBotNamenZiehen(anzahl, belegt) {
       return meine === GEBIETE.length ? sp.name + " beherrscht die ganze Welt." : null;
     }
     if (S.modus === "schnell") {
-      return meine >= 24 ? sp.name + " hält " + meine + " Gebiete (Ziel 24)." : null;
+      var ziel = schnellZiel();
+      return meine >= ziel ? sp.name + " hält " + meine + " Gebiete (Ziel " + ziel + ")." : null;
     }
     if (S.modus === "kontinent") {
       var vk = volleKontinente(k);
@@ -1496,6 +1514,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     }
     if (sieger >= 0) {
       S.vorbei = true;
+      S.phase = "vorbei";
       S.sieger = sieger;
       S.siegGrund = text;
       log("SIEG: " + text);
@@ -1853,8 +1872,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
   /* Geometrie-Hilfen für die Karte, auch für Tests. */
   function kartenDaten() {
     return GEBIETE.map(function (g) {
-      var m = mitte(g);
-      return { id: g.id, name: g.name, kont: g.k, nach: NACH[g.id].slice(), punkte: punkte(g), mitte: m };
+      return { id: g.id, name: g.name, kont: g.k, nach: NACH[g.id].slice(), punkte: KARTE[g.id].d, mitte: KARTE[g.id].m.slice() };
     });
   }
 
@@ -2450,7 +2468,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
   /* =====================================================================
      9. OBERFLÄCHE
      ===================================================================== */
-  var PHASEN = { aufstellen: "Aufstellen", verstaerken: "Verstärken", angreifen: "Angreifen", verschieben: "Verschieben" };
+  var PHASEN = { aufstellen: "Aufstellen", verstaerken: "Verstärken", angreifen: "Angreifen", verschieben: "Verschieben", vorbei: "Vorbei" };
 
   function setzeTexte() {
     var sp = S.spieler[S.amZug];
@@ -3130,7 +3148,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     });
     document.getElementById("modusPill").textContent = MODI[einst.modus].name;
     var startKurz = document.getElementById("startModusKurz");
-    if (startKurz) startKurz.textContent = MODI[einst.modus].kurz;
+    if (startKurz) startKurz.textContent = modusKurz(einst.modus);
     vorschau();
   });
 
@@ -3142,6 +3160,8 @@ function tgBotNamenZiehen(anzahl, belegt) {
     Array.prototype.forEach.call(this.querySelectorAll(".wahl"), function (x) {
       x.setAttribute("aria-pressed", x === b ? "true" : "false");
     });
+    var startKurz = document.getElementById("startModusKurz");
+    if (startKurz) startKurz.textContent = modusKurz(einst.modus);
     vorschau();
   });
 
@@ -3557,7 +3577,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
   stilWenden(startWahl);
   vorschau();
   var startKurz = document.getElementById("startModusKurz");
-  if (startKurz) startKurz.textContent = MODI.welt.kurz;
+  if (startKurz) startKurz.textContent = modusKurz("welt");
   document.getElementById("modusPill").textContent = MODI.welt.name;
   var kartenFeld = document.getElementById("weltkarte");
   if (kartenFeld) kartenFeld.addEventListener("dblclick", vollbildUmschalten);

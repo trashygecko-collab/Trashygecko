@@ -2,7 +2,6 @@ package main
 
 import (
 	"math/rand"
-	"net/http"
 	"testing"
 	"time"
 )
@@ -274,61 +273,4 @@ func TestBotMemoryStufenUnterscheidenSich(t *testing.T) {
 	if siege[botSchwer] < siege[botLeicht]+5 {
 		t.Fatalf("schwer kaum besser als leicht: %d gegen %d", siege[botSchwer], siege[botLeicht])
 	}
-}
-
-// TestBotMemoryUeberDieRoute startet eine Partie über die Route und prüft,
-// dass der Bot nach der Denkpause aufdeckt.
-func TestBotMemoryUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "memory", 1)
-	ziel := "/api/memory?room=" + code
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "schwer", "pairs": 6}); nr != 200 {
-		t.Fatalf("Bot-Partie nicht gestartet (%d): %.200s", nr, text)
-	}
-	mu.Lock()
-	game := rooms[code].Memory
-	mu.Unlock()
-	if game == nil || len(game.Bots) != 1 || game.BotStufe != botSchwer || game.Paare != 6 {
-		t.Fatalf("Bot sitzt nicht am Brett (%v)", game)
-	}
-
-	// Der Mensch deckt Karten auf, bis der Bot an der Reihe ist; findet der
-	// Mensch ein Paar, bleibt er dran. Danach muss der Bot aufdecken.
-	zuegeDesBots := func() int {
-		mu.Lock()
-		defer mu.Unlock()
-		if g := rooms[code].Memory; g != nil {
-			return g.Zuege[1]
-		}
-		return -1
-	}
-	for versuch := 0; versuch < 30 && zuegeDesBots() == 0; versuch++ {
-		mu.Lock()
-		g := rooms[code].Memory
-		meinZug := g != nil && g.Status == "active" && g.Turn == "red"
-		var feld int = -1
-		if meinZug {
-			for _, kandidat := range memoryBotFrei(g) {
-				if !memoryBotOffen(g, kandidat) {
-					feld = kandidat
-					break
-				}
-			}
-		}
-		mu.Unlock()
-		if feld >= 0 {
-			if nr, _ := mpRuf(t, http.MethodPost, ziel+"&action=flip",
-				map[string]any{"id": ids[0], "feld": feld}); nr != 200 {
-				t.Fatalf("Mensch: Feld %d (%d)", feld, nr)
-			}
-		}
-		time.Sleep(250 * time.Millisecond)
-		if feld < 0 {
-			mpStand(t, "memory", code, ids[0])
-		}
-	}
-	if zuegeDesBots() <= 0 {
-		t.Fatal("der Bot hat nach der Denkpause nicht aufgedeckt")
-	}
-	t.Log("Bot deckt nach der Denkpause über die Route auf")
 }

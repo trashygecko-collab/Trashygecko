@@ -701,45 +701,6 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
-	case "bot":
-		room.botNamenNeu()
-		stufe := botStufe(input.Stufe)
-		if room.Uno != nil {
-			g := room.Uno
-			if g.Status != "invited" {
-				fail("Ein Bot kann nur vor dem Spielstart dazukommen.", http.StatusConflict)
-				return
-			}
-			if g.HostID != input.ID {
-				fail("Nur der Gastgeber kann einen Bot dazuholen.", http.StatusForbidden)
-				return
-			}
-			if len(g.Players) >= unoMaxPlayers {
-				fail("Diese UNO-Runde ist mit 4 Spielern voll.", http.StatusConflict)
-				return
-			}
-			if unoSeat(g, botID(1)) >= 0 {
-				fail("Es sitzt bereits ein Bot an diesem Tisch.", http.StatusConflict)
-				return
-			}
-			g.Players = append(g.Players, &UnoPlayer{ID: botID(1), Name: room.botName(1), Ready: true})
-			g.BotID, g.BotStufe = botID(1), stufe
-			g.Note = room.botName(1) + " setzt sich als Bot dazu (" + botStufeText(stufe) + ")."
-			room.addMessage(Message{
-				Name:     player.Name,
-				Text:     "holt " + room.botName(1) + " als Bot an den UNO-Tisch.",
-				Time:     uhrzeit(time.Now()),
-				SenderID: input.ID,
-			})
-			break
-		}
-		g := unoNewGame(input.ID, player.Name, randomCode())
-		g.Players = append(g.Players, &UnoPlayer{ID: botID(1), Name: room.botName(1), Ready: true})
-		g.Players[0].Ready = true
-		g.BotID, g.BotStufe = botID(1), stufe
-		unoDeal(g)
-		g.Note = player.Name + " spielt gegen " + room.botName(1) + " (" + botStufeText(stufe) + ")."
-		room.Uno = g
 	case "create":
 		if game != nil && game.Status != "finished" {
 			fail("An diesem Tisch läuft schon eine UNO-Runde.", http.StatusConflict)
@@ -862,13 +823,34 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 			Direction: 1, PendingUno: -1, BotID: game.BotID, BotStufe: game.BotStufe,
 		}
 		for _, p := range game.Players {
-			// Der Bot gehört wie der Gastgeber zum neuen Tisch und ist sofort
-			// bereit; sonst könnte der Gastgeber nach dem Reset nicht starten.
-			bereit := p.ID == game.HostID || (game.BotID != "" && p.ID == game.BotID)
+			// Nur der Bot ist automatisch bereit. Menschen bestätigen auch
+			// nach einer Revanche selbst – außer die Partie läuft ohne sie
+			// sofort als reine Bot-Runde weiter.
+			bereit := game.BotID != "" && p.ID == game.BotID
 			fresh.Players = append(fresh.Players, &UnoPlayer{ID: p.ID, Name: p.Name, Ready: bereit})
 		}
 		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
 		room.Uno = fresh
+		// Gegen Computer beginnt die Revanche ohne zweite Bereit-Runde.
+		if fresh.BotID != "" {
+			menschen := 0
+			for _, p := range fresh.Players {
+				if p.ID != fresh.BotID {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for _, p := range fresh.Players {
+					p.Ready = true
+				}
+				unoDeal(fresh)
+				for _, p := range fresh.Players {
+					if p.ID == fresh.BotID {
+						p.Ready = true
+					}
+				}
+			}
+		}
 
 	case "leave":
 		if game == nil {

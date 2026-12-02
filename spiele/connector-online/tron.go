@@ -485,22 +485,6 @@ func tronHandler(w http.ResponseWriter, r *http.Request) {
 	zeit := uhrzeit(time.Now())
 
 	switch action {
-	case "bot":
-		room.botNamenNeu()
-		if room.Tron != nil && !room.gameSlotFree(room.Tron.Status, tronIDs(room.Tron)...) {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine Partie Tron.", http.StatusConflict)
-			return
-		}
-		g := tronNeu(randomCode(), input.ID, []TronSpieler{
-			tronNeuerSpieler(1, input.ID, player.Name),
-			tronNeuerSpieler(2, botID(1), room.botName(1)),
-		})
-		g.Spieler[0].Ready, g.Spieler[1].Ready = true, true
-		g.BotID, g.BotStufe = botID(1), botStufe(input.Stufe)
-		tronStart(g)
-		g.Note = player.Name + " spielt gegen " + room.botName(1) + " (" + botStufeText(g.BotStufe) + ")."
-		room.Tron = g
 	case "create":
 		if room.Tron != nil && room.Tron.Status != "ende" {
 			mu.Unlock()
@@ -639,9 +623,29 @@ func tronHandler(w http.ResponseWriter, r *http.Request) {
 			if p.Spur == 2 {
 				nr = 2
 			}
-			frisch.Spieler = append(frisch.Spieler, tronNeuerSpieler(nr, p.ID, p.Name))
+			neu := tronNeuerSpieler(nr, p.ID, p.Name)
+			if p.ID == frisch.BotID {
+				neu.Ready = true
+			}
+			frisch.Spieler = append(frisch.Spieler, neu)
 		}
 		room.Tron = frisch
+		// Gegen Computer beginnt die Revanche sofort; Menschen bestätigen
+		// weiterhin selbst, wenn weitere Menschen mitspielen.
+		if frisch.BotID != "" {
+			menschen := 0
+			for _, p := range frisch.Spieler {
+				if p.ID != frisch.BotID {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for i := range frisch.Spieler {
+					frisch.Spieler[i].Ready = true
+				}
+				tronStart(frisch)
+			}
+		}
 
 	default:
 		mu.Unlock()

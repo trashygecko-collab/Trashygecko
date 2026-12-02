@@ -525,7 +525,7 @@ function passZug(mensch){
     return {ok:true,gesendet:true};
   }
   if(Z.pausiert)return {ok:false,fehler:"pausiert"};
-  if(Z.modus==="bot"&&Z.amZug!=="B")return {ok:false,fehler:"nicht-am-zug"};
+  if(mensch && Z.modus==="bot"&&Z.amZug!=="B")return {ok:false,fehler:"nicht-am-zug"};
   const farbe=Z.amZug;
   Z.verlauf.push({
     brett:kopie(Z.brett),amZug:farbe,gefangen:{...Z.gefangen},paesse:Z.paesse,
@@ -647,6 +647,11 @@ function botWahl(){
   const farbe="W";
   const zuege=alleZuege(Z.brett,Z.positionen,farbe);
   if(!zuege.length)return null;
+
+  /* Nach einem menschlichen Pass nimmt der Bot den Pass an, sobald genug
+     Steine auf dem Brett liegen. Ohne diese Regel fängt der Bot immer wieder
+     neu gefangene Steine und die Partie findet nie ein Ende. */
+  if(Z.paesse>0 && Z.brett.flat().filter(Boolean).length>=40)return null;
 
   if(Z.stufe==="leicht"){
     // Leicht: sieht Schlagen und die eigene Luft, würfelt aber kräftig mit.

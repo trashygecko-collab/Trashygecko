@@ -423,24 +423,6 @@ func pongHandler(w http.ResponseWriter, r *http.Request) {
 	zeit := uhrzeit(time.Now())
 
 	switch action {
-	case "bot":
-		room.botNamenNeu()
-		if room.Pong != nil && !room.gameSlotFree(room.Pong.Status, pongIDs(room.Pong)...) {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine Partie Pong.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		g := pongNeu(randomCode(), input.ID, []PongSpieler{
-			pongNeuerSpieler(input.ID, player.Name),
-			pongNeuerSpieler(botID(1), room.botName(1)),
-		})
-		g.Spieler[0].Ready = true
-		g.Spieler[1].Ready = true
-		g.BotID, g.BotStufe = botID(1), stufe
-		pongStart(g)
-		g.Note = player.Name + " spielt gegen " + room.botName(1) + " (" + botStufeText(stufe) + ")."
-		room.Pong = g
 	case "create":
 		if room.Pong != nil && room.Pong.Status != "ende" {
 			mu.Unlock()
@@ -562,9 +544,28 @@ func pongHandler(w http.ResponseWriter, r *http.Request) {
 		frisch.BotID, frisch.BotStufe = game.BotID, game.BotStufe
 		frisch.Note = "Neue Partie – erst BEREIT drücken."
 		for _, p := range game.Spieler {
-			frisch.Spieler = append(frisch.Spieler, pongNeuerSpieler(p.ID, p.Name))
+			neu := pongNeuerSpieler(p.ID, p.Name)
+			if p.ID == frisch.BotID {
+				neu.Ready = true
+			}
+			frisch.Spieler = append(frisch.Spieler, neu)
 		}
 		room.Pong = frisch
+		// Ein Mensch gegen den Server-Bot spielt sofort weiter.
+		if frisch.BotID != "" {
+			menschen := 0
+			for _, p := range frisch.Spieler {
+				if p.ID != frisch.BotID {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for i := range frisch.Spieler {
+					frisch.Spieler[i].Ready = true
+				}
+				pongStart(frisch)
+			}
+		}
 
 	default:
 		mu.Unlock()

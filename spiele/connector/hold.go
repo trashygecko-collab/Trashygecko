@@ -221,28 +221,6 @@ func holdHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
-	case "bot":
-		room.botNamenNeu()
-		if room.Hold != nil && !room.gameSlotFree(room.Hold.Status, room.Hold.RedID, room.Hold.BlueID) {
-			mu.Unlock()
-			http.Error(w, "In diesem Spielraum läuft bereits eine Hold-the-Line-Partie oder Einladung.", http.StatusConflict)
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		game := holdNewGame(input.ID, player.Name, botID(1), room.botName(1), randomCode())
-		game.Bots, game.BotStufe = []string{botID(1)}, stufe
-		game.Status = "active"
-		game.Note = player.Name + " spielt gegen " + room.botName(1) +
-			" (" + botStufeText(stufe) + ")."
-		game.BotFrist = time.Now().Add(botWartezeit(stufe))
-		room.Hold = game
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Hold the Line gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
-
 	case "invite":
 		target, ok := room.Players[input.ToID]
 		if !ok || input.ToID == input.ID {

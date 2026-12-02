@@ -644,38 +644,6 @@ func chicagoHandler(w http.ResponseWriter, r *http.Request) {
 			SenderID: input.ID,
 		})
 
-	case "bot":
-		room.botNamenNeu()
-		if room.Chicago != nil && room.Chicago.Status != "finished" {
-			fehler(http.StatusConflict, "In diesem Spielraum läuft bereits eine Chicago-Runde.")
-			return
-		}
-		stufe := botStufe(input.Stufe)
-		game := &ChicagoGame{
-			ID: randomCode(), HostID: input.ID, Status: "invited",
-			Phase: 1, Runde: 1,
-			BotID: botID(1), Bots: []string{botID(1)}, BotStufe: stufe,
-		}
-		game.Players = append(game.Players, chNewPlayer(input.ID, player.Name, 0))
-		game.Players = append(game.Players, chNewPlayer(botID(1), room.botName(1), 1))
-		for i := range game.Players {
-			game.Players[i].Ready = true
-		}
-		game.FilzeMax = len(game.Players) + 1
-		game.Note = player.Name + " spielt gegen " + room.botName(1) +
-			" (" + botStufeText(stufe) + ")."
-		room.Chicago = game
-		if status, meldung := chicagoAktion(room, input.ID, "start", nil); meldung != "" {
-			fehler(status, meldung)
-			return
-		}
-		room.addMessage(Message{
-			Name:     player.Name,
-			Text:     "spielt Chicago gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
-
 	default:
 		if status, meldung := chicagoAktion(room, input.ID, action, input.Indizes); meldung != "" {
 			fehler(status, meldung)
@@ -857,13 +825,47 @@ func chicagoAktion(room *Room, id, aktion string, indizes []int) (int, string) {
 		if chFind(game, id) < 0 {
 			return http.StatusForbidden, "Du gehörst nicht zu dieser Partie."
 		}
-		fresh := &ChicagoGame{ID: game.ID, HostID: game.HostID, Status: "invited", Phase: 1, Runde: 1}
+		fresh := &ChicagoGame{
+			ID: game.ID, HostID: game.HostID, Status: "invited", Phase: 1, Runde: 1,
+			BotID: game.BotID, Bots: append([]string(nil), game.Bots...), BotStufe: game.BotStufe,
+		}
 		for i, p := range game.Players {
-			fresh.Players = append(fresh.Players, chNewPlayer(p.ID, p.Name, i))
+			neu := chNewPlayer(p.ID, p.Name, i)
+			if p.ID == fresh.BotID {
+				neu.Ready = true
+			}
+			for _, bot := range fresh.Bots {
+				if p.ID == bot {
+					neu.Ready = true
+				}
+			}
+			fresh.Players = append(fresh.Players, neu)
 		}
 		fresh.FilzeMax = len(fresh.Players) + 1
 		fresh.Note = "Neue Partie – alle drücken BEREIT, dann startet der Gastgeber."
 		room.Chicago = fresh
+		// Ein einzelner Mensch gegen Computer startet die Revanche sofort;
+		// bei mehreren Menschen bleibt die Bereitschaftsrunde erhalten.
+		if fresh.BotID != "" || len(fresh.Bots) > 0 {
+			menschen := 0
+			for _, p := range fresh.Players {
+				istBot := p.ID == fresh.BotID
+				for _, bot := range fresh.Bots {
+					if p.ID == bot {
+						istBot = true
+					}
+				}
+				if !istBot {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for i := range fresh.Players {
+					fresh.Players[i].Ready = true
+				}
+				chicagoAktion(room, fresh.HostID, "start", nil)
+			}
+		}
 
 	default:
 		return http.StatusBadRequest, "Unbekannte Chicago-Aktion."

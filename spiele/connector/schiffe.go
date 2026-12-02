@@ -556,36 +556,6 @@ func schiffeHandler(w http.ResponseWriter, r *http.Request) {
 			game.Zug = 1 - sitz
 		}
 
-	case "bot":
-		room.botNamenNeu()
-		stufe := botStufe(input.Stufe)
-		if room.Schiffe != nil && room.Schiffe.Status != "ende" {
-			mu.Unlock()
-			http.Error(w, "Es läuft schon eine Partie Schiffe versenken.", http.StatusConflict)
-			return
-		}
-		game := &SchiffeGame{
-			ID: randomCode(), HostID: input.ID, Status: "setzen", Zug: -1,
-			Spieler: []SchiffeSpieler{
-				schiffeNeuerSpieler(input.ID, player.Name),
-				schiffeNeuerSpieler(botID(1), room.botName(1)),
-			},
-			BotID: botID(1), BotStufe: stufe,
-		}
-		game.Spieler[0].Ready = true
-		game.Spieler[1].Ready = true
-		if fehler := schiffeSetzen(game, 1, schiffeBotFlotte()); fehler != "" {
-			mu.Unlock()
-			http.Error(w, fehler, http.StatusInternalServerError)
-			return
-		}
-		game.Note = player.Name + " setzt gegen " + room.botName(1) + " (" + botStufeText(stufe) + ") die eigene Flotte."
-		room.Schiffe = game
-		room.addMessage(Message{
-			Name: player.Name, Time: zeit, SenderID: input.ID,
-			Text: "spielt Schiffe versenken gegen " + room.botName(1) + " (" + botStufeText(stufe) + ").",
-		})
-
 	case "reset":
 		game := room.Schiffe
 		if game == nil || game.Status != "ende" {

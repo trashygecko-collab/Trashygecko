@@ -19,7 +19,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -198,42 +197,6 @@ func risikoSpielHandler(w http.ResponseWriter, r *http.Request) {
 	g := room.Risiko
 
 	switch action {
-	case "bot":
-		// Mensch gegen Computer in einem Aufruf: Lobby anlegen, die übrigen
-		// Plätze mit Bots füllen, Partie starten. Der Abruf treibt sie danach
-		// über risikoBotTreiben – dieselbe Stelle wie bei „botadd“.
-		if g != nil && g.Status != risikoStatusBeendet {
-			fehler(http.StatusConflict, errors.New("In diesem Spielraum läuft bereits eine Risiko-Partie."))
-			return
-		}
-		anzahl := input.Anzahl
-		if anzahl < risikoMinSpieler || anzahl > risikoMaxSpieler {
-			anzahl = risikoMinSpieler
-		}
-		room.botNamenNeu()
-		lobby := risikoNeueLobby(input.ID, player.Name, anzahl)
-		if _, bekannt := risikoModi[input.Modus]; bekannt {
-			lobby.Modus = input.Modus
-		}
-		lobby.Pause = risikoPauseWert(input.Pause)
-		stufe := risikoBotStufe(input.Stufe)
-		wesen := risikoBotWesen(input.Wesen)
-		for i := len(lobby.Spieler); i < anzahl; i++ {
-			n := i
-			lobby.Spieler = append(lobby.Spieler, RisikoSpieler{
-				ID: botID(n), Name: room.botName(n), Farbe: risikoFarben[i%len(risikoFarben)],
-				Bot: true, Stufe: stufe, Wesen: wesen, Team: -1, Bereit: true,
-			})
-		}
-		if err := risikoStarten(lobby, input.ID, jetzt); err != nil {
-			fehler(http.StatusConflict, err)
-			return
-		}
-		room.Risiko = lobby
-		room.addMessage(Message{Name: player.Name,
-			Text: "spielt Risiko gegen " + strconv.Itoa(anzahl-1) + " Computer (" + risikoBotStufeText(stufe) + ").",
-			Time: uhrzeit(jetzt), SenderID: input.ID})
-
 	case "create":
 		if g != nil && g.Status != risikoStatusBeendet {
 			fehler(http.StatusConflict, errors.New("In diesem Spielraum läuft bereits eine Risiko-Partie."))
@@ -245,7 +208,6 @@ func risikoSpielHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		lobby.Pause = risikoPauseWert(input.Pause)
 		room.Risiko = lobby
-		room.botNamenNeu()
 		room.addMessage(Message{Name: player.Name, Text: "eröffnet Risiko.",
 			Time: uhrzeit(jetzt), SenderID: input.ID})
 
@@ -301,41 +263,6 @@ func risikoSpielHandler(w http.ResponseWriter, r *http.Request) {
 			g.Modus = input.Modus
 			g.Version++
 		}
-
-	case "botadd":
-		if g == nil || g.Status != risikoStatusLobby || input.ID != g.HostID {
-			fehler(http.StatusForbidden, errors.New("Nur der Gastgeber fügt Bots hinzu."))
-			return
-		}
-		if len(g.Spieler) >= g.Anzahl {
-			fehler(http.StatusConflict, errors.New("Der Tisch ist voll."))
-			return
-		}
-		n := 1
-		for _, sp := range g.Spieler {
-			if sp.Bot {
-				n++
-			}
-		}
-		name := room.botName(n)
-		g.Spieler = append(g.Spieler, RisikoSpieler{
-			ID: botID(n), Name: name, Farbe: risikoFarben[len(g.Spieler)%len(risikoFarben)],
-			Bot: true, Stufe: risikoBotStufe(input.Stufe), Wesen: risikoBotWesen(input.Wesen),
-			Team: -1, Bereit: true,
-		})
-		g.Version++
-
-	case "botremove":
-		if g == nil || g.Status != risikoStatusLobby || input.ID != g.HostID {
-			fehler(http.StatusForbidden, errors.New("Nur der Gastgeber entfernt Bots."))
-			return
-		}
-		if input.Platz < 0 || input.Platz >= len(g.Spieler) || !g.Spieler[input.Platz].Bot {
-			fehler(http.StatusBadRequest, errors.New("Dort sitzt kein Bot."))
-			return
-		}
-		g.Spieler = append(g.Spieler[:input.Platz], g.Spieler[input.Platz+1:]...)
-		g.Version++
 
 	case "pause":
 		if g == nil || g.Status != risikoStatusLobby || input.ID != g.HostID {
@@ -742,7 +669,6 @@ func risikoStaendeLaden() {
 			Messages:   []Message{},
 			Mutes:      map[string]time.Time{},
 			MsgTimes:   map[string][]time.Time{},
-			botNamen:   map[string]string{},
 			Risiko:     stand.Spiel,
 		}
 	}

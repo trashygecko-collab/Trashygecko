@@ -2,7 +2,6 @@ package main
 
 import (
 	"math/rand"
-	"net/http"
 	"testing"
 	"time"
 )
@@ -149,93 +148,6 @@ func TestBotMastermindStufenUnterscheidenSich(t *testing.T) {
 		t.Fatalf("Versuche sinken nicht: leicht %d, mittel %d, schwer %d",
 			versuche[botLeicht], versuche[botMittel], versuche[botSchwer])
 	}
-}
-
-// TestBotMastermindUeberDieRoute startet eine Partie über die Route und prüft,
-// dass der Bot nach der Denkpause rät.
-func TestBotMastermindUeberDieRoute(t *testing.T) {
-	code, ids := mpRaum(t, "mastermind", 1)
-	ziel := "/api/mastermind?room=" + code
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "schwer", "farben": 6}); nr != 200 {
-		t.Fatalf("Bot-Partie nicht gestartet (%d): %.200s", nr, text)
-	}
-	mu.Lock()
-	game := rooms[code].Mastermind
-	mu.Unlock()
-	if game == nil || len(game.Bots) != 1 || game.BotStufe != botSchwer {
-		t.Fatalf("Bot sitzt nicht am Tisch (%v)", game)
-	}
-	if nr, _ := mpRuf(t, http.MethodPost, ziel+"&action=rate",
-		map[string]any{"id": ids[0], "rate": []int{0, 1, 2, 3}}); nr != 200 {
-		t.Fatalf("Mensch: Rateversuch %d", nr)
-	}
-	geantwortet := false
-	for i := 0; i < 12 && !geantwortet; i++ {
-		time.Sleep(200 * time.Millisecond)
-		mpStand(t, "mastermind", code, ids[0])
-		mu.Lock()
-		g := rooms[code].Mastermind
-		if g != nil && g.Zuege[1] > 0 {
-			geantwortet = true
-		}
-		mu.Unlock()
-	}
-	if !geantwortet {
-		t.Fatal("der Bot hat nach der Denkpause nicht geraten")
-	}
-	t.Log("Bot rät nach der Denkpause über die Route")
-}
-
-// TestBotMastermindRechnetNichtUnterDerSperre prüft, dass der Abruf nicht auf
-// die Minimax-Suche wartet: die Suche läuft im Hintergrund, der Versuch wird
-// gemerkt und beim nächsten Abruf gespielt.
-func TestBotMastermindRechnetNichtUnterDerSperre(t *testing.T) {
-	code, ids := mpRaum(t, "mastermind", 1)
-	ziel := "/api/mastermind?room=" + code
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=bot",
-		map[string]any{"id": ids[0], "stufe": "schwer", "farben": 6}); nr != 200 {
-		t.Fatalf("Bot-Partie nicht gestartet (%d): %.200s", nr, text)
-	}
-	if nr, _ := mpRuf(t, http.MethodPost, ziel+"&action=rate",
-		map[string]any{"id": ids[0], "rate": []int{0, 1, 2, 3}}); nr != 200 {
-		t.Fatalf("Mensch: Rateversuch %d", nr)
-	}
-
-	// Der teuerste Fall: der erste Zug ohne jede Rückmeldung (alle 1.296
-	// Codes sind Kandidaten). Daran wird gemessen, was ein blockierender
-	// Abruf kosten würde.
-	leer := mastermindNewGame("r", "Rot", "b", "Blau", "LEER", 6)
-	leer.BotStufe = botSchwer
-	rechne := time.Now()
-	_ = mastermindBotRate(leer)
-	dauerRechnung := time.Since(rechne)
-
-	time.Sleep(botWartezeit(botSchwer) + 100*time.Millisecond)
-	start := time.Now()
-	mpStand(t, "mastermind", code, ids[0])
-	dauerAbruf := time.Since(start)
-
-	if dauerAbruf >= dauerRechnung {
-		t.Fatalf("Abruf %v, reine Rechnung %v – der Abruf wartet auf die Suche",
-			dauerAbruf, dauerRechnung)
-	}
-
-	geantwortet := false
-	for i := 0; i < 20 && !geantwortet; i++ {
-		time.Sleep(150 * time.Millisecond)
-		mpStand(t, "mastermind", code, ids[0])
-		mu.Lock()
-		if g := rooms[code].Mastermind; g != nil && g.Zuege[1] > 0 {
-			geantwortet = true
-		}
-		mu.Unlock()
-	}
-	if !geantwortet {
-		t.Fatal("der Bot rät nach der Hintergrundrechnung nicht")
-	}
-	t.Logf("Abruf %v, reine Rechnung %v, Bot rät danach", dauerAbruf.Round(time.Millisecond),
-		dauerRechnung.Round(time.Millisecond))
 }
 
 // TestBotMastermindAltesErgebnisNachReset prüft, dass ein verspätetes Ergebnis
