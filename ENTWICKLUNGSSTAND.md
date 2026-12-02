@@ -7270,3 +7270,53 @@ Docker-Neubau ausgelöst und liefert die Spielseite unter
 Katalogseite mit GECKO WARS und den Assets `api.js`, `graphics.css` und
 `gecko-wars.jpg` (alle HTTP 200). Die lokale Sicherung
 `sicherung/2026-12-01-gecko-wars-vor-integration/` bleibt lokal.
+
+## GECKO REBORN als Arcade-Spiel ergänzt (02.12.2026)
+
+**Spiel:** `spiele/arcade/gecko-reborn/` mit eigener HTML-Seite, CSS,
+`js/grafik.js` und `js/spiel.js`; Grafik und Mechanik liegen vollständig
+im Spiel, keine CDNs. Eine Welt mit Lager, Flüsterwald, Truhen, vier
+Gegnertypen und Endboss; Skilltree für Leben, Angriff, Verteidigung,
+Bewegung und Beute; Buffer, Heiler und Beschützer werden per Fortschritt
+freigeschaltet. Drei Stile (`normal`, `maedchen`, `buben`) und drei
+Schwierigkeitsgrade (Gemütlich, Normal, Herausfordernd) sind auch während
+der Partie umstellbar. Steuerung: WASD, Maus/Leertaste, Q, E, Touch.
+
+**Schnittstelle 2.0:** `window.GeckoReborn` mit `version`, `bereit`,
+`whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`,
+`pause`, `resume` und `aktion`; Ereignisse `geckoreborn:bereit`,
+`:pausiert`, `:weiter` und `:ende`. Der Einzelspielermodus läuft ohne
+Connector; der Connector vermittelt nur Tisch, Identität und Snapshots.
+Online ist host-autoritativ: Der Host simuliert beide Figuren, der Gast
+sendet nur Eingaben. Jeder bringt eigene Skills und einen Begleiter mit;
+Wiederbelebung und gemeinsames Ergebnis sind enthalten, veraltete
+Snapshots werden am Seed abgelehnt.
+
+**Integration:** Eintrag in `spiele/multiplayer-register.js` und
+`spiele/spieldaten.js`, Kachel und Zähler in `spiele/spiele.html`,
+Arcade-Zähler in `spiele/android/start/app.html` (88 offline, 63 mit
+mehreren, 8 Würfelspiele), Brücke `spiele/gecko-reborn-bruecke.js` sowie
+`geckoreborn.go` in beiden Connector-Bäumen. `spiele.html` nennt jetzt 25
+Arcade-Spiele.
+
+**Getestet (Chromium/Playwright, lokaler Connector):** Solo Start,
+Bewegung, Kampf, Treffer, Beute, Tod, Ergebnis, Lager, Skillkauf und
+Persistenz; Heiler, Pause/Resume, Schwierigkeitswechsel, alle drei Stile
+und mobile Ansicht. Ein assistierter Boss-Sieg lieferte `sieg:true`. Online
+mit zwei Kontexten: Erstellung, Skills und Begleiter, beidseitige Bewegung,
+Tod, Wiederbelebung, Ergebnis auf beiden Seiten, „Nochmal“ mit neuem Seed
+sowie Verlassen durch Host und Gast. `node --check` für Spiel, Grafik und
+Brücke grün; fokussierte Go-Tests und `go build ./...` in beiden
+Connector-Bäumen grün.
+
+**Offen / nicht geprüft:** kein echtes Touch-Gerät und kein Online-Lauf
+über zwei getrennte physische Geräte (nur zwei Browser-Kontexte am lokalen
+Connector). Der volle `go test ./...`-Lauf traf den unabhängigen, flaky
+Test `TestBotDominoStufen` (196 : 201); die Gecko-Reborn-Tests waren grün.
+`python spiele/pruefe-spieldaten.py` meldet weiterhin 29 vorbestehende
+Abweichungen anderer Spiele, keine zu Gecko Reborn.
+
+**Veröffentlicht (Commit `d5661db`):** Push auf `origin/main`; die lokale
+Homepage und `GitHub/Homepage` stehen auf demselben Commit. Die Live-Seite
+`https://trashygecko.onrender.com/spiele/arcade/gecko-reborn/gecko-reborn.html`
+und der Katalog mit der neuen Kachel antworten mit HTTP 200.
