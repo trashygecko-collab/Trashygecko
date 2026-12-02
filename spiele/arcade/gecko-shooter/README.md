@@ -48,13 +48,14 @@ keine Reserve und keine Munitionskisten.
 Alle Figuren und Hintergründe sind eigene SVG-Zeichnungen. Es werden keine
 geschützten Figuren aus Moorhuhn, Glücksbärchis oder anderen Spielen verwendet.
 
-- **`normal` – Moor & Huhn:** Huhn, Hahn, Ente, Gans, goldenes Huhn, Heukiste,
-  Multiplikator und der große Farmhahn als Boss. Hintergrund: Bauernhof.
-- **`buben` – Zombie-Welt:** Zombie, Skelett, Kürbiskopf, Monster, goldener
-  Zombie, Sargkiste, Multiplikator und ein Boss. Hintergrund: Friedhof.
-- **`maedchen` – Glücksbärchen-Welt:** Wolkenwesen, Plüschhase, Plüschbär,
-  Einhorn, Regenbogenwesen, Geschenkkiste, Multiplikator und ein Boss.
-  Hintergrund: Fantasiewolken.
+- **`normal` – Moor & Huhn:** Huhn, Hahn, Ente, Gans, Goldenes Huhn, Heukiste,
+  Multiplikator und der Große Farmhahn als Boss. Hintergrund: Bauernhof.
+- **`buben` – Zombie-Welt:** Zombie, Skelett, Kürbiskopf, Gespenst, Fledermaus,
+  Goldener Zombie, Sargkiste, Multiplikator und der Friedhofsboss.
+  Hintergrund: Friedhof.
+- **`maedchen` – Glücksbärchen-Welt:** Plüschbär, Zauberhase, Sternenwesen,
+  Herzflügel, Wolkenwesen, Regenbogenwesen, Geschenkbox, Multiplikator und
+  die Traumkönigin als Boss. Hintergrund: Fantasiewolken.
 
 Jede Welt hat zwei Animationsbilder je Figur (im Wechsel über die Zeit),
 eigene Treffer-Effekte, Umgebungspartikel und eine eigene Musikschleife.
