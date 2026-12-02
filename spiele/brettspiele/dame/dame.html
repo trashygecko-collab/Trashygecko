@@ -390,6 +390,7 @@ html[data-stil="buben"] .figur.dame::after{content:"✦";color:#1a1d22;text-shad
   *,*::before,*::after{animation:none !important;transition:none !important}
 }
 </style>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 
@@ -441,7 +442,7 @@ html[data-stil="buben"] .figur.dame::after{content:"✦";color:#1a1d22;text-shad
       <div class="feldchen" id="feldModus">
         <span class="marke">Spielmodus</span>
         <div class="segmente" id="segModus">
-          <button type="button" class="seg" data-modus="bot" aria-pressed="true">Gegen den Computer</button>
+          <button type="button" class="seg" data-modus="bot" aria-pressed="true">Gegen Bot</button>
           <button type="button" class="seg" data-modus="lokal" aria-pressed="false">Zwei am Gerät</button>
         </div>
       </div>
@@ -450,7 +451,7 @@ html[data-stil="buben"] .figur.dame::after{content:"✦";color:#1a1d22;text-shad
         <div class="online-hinweis"><b>Online über den Connector</b><span id="onlineText">Warte auf eine Partie im Spielraum.</span></div>
       </div>
       <div class="feldchen" id="feldStufe">
-        <span class="marke">Stärke des Computers</span>
+        <span class="marke">Stärke des Bots</span>
         <div class="segmente" id="segStufe">
           <button type="button" class="seg" data-stufe="leicht" aria-pressed="false">Leicht</button>
           <button type="button" class="seg" data-stufe="mittel" aria-pressed="true">Normal</button>
@@ -551,6 +552,33 @@ var endeGemeldet = false;
 var apiWarten = [];
 var Z = null;
 
+/* 65 eigene Bot-Namen – nur für dieses Spiel, keine gemeinsame Quelle. */
+var BOT_NAMEN = [
+  "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+  "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+  "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+  "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+  "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+  "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+  "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+  "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+  "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+  "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+  "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+  "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+  "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+];
+function botNamenZiehen(anzahl, belegt) {
+  var besetzt = {};
+  (belegt || []).forEach(function (n) { var s = String(n || "").trim(); if (s) besetzt[s] = true; });
+  var frei = BOT_NAMEN.filter(function (n) { return !besetzt[n]; });
+  for (var i = frei.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
+
 function $(id) { return document.getElementById(id); }
 function fehler(code, extra) {
   var a = { ok: false, fehler: code };
@@ -569,7 +597,7 @@ function zustandNeu() {
     modus: "bot", stufe: "mittel", stil: "normal", stilWahl: true,
     brett: null, amZug: "red", auswahl: null, ziele: [], kette: null,
     letzter: null, blitz: null, tick: 0, ruhe: 0, gewinner: null,
-    botDenkt: false, botWeg: null,
+    botDenkt: false, botWeg: null, botName: "",
     online: false, onlineId: "", onlineName: "", onlineSpiel: null, gesendet: false,
     hinweis: "", hinweisArt: ""
   };
@@ -842,7 +870,7 @@ function zeichneBrett() {
 
 function nameVon(f) {
   if (Z.online) return f === "red" ? (Z.onlineSpiel && Z.onlineSpiel.redName) || "Rot" : (Z.onlineSpiel && Z.onlineSpiel.blueName) || "Blau";
-  if (Z.modus === "bot") return f === "red" ? "Du" : "Computer";
+  if (Z.modus === "bot") return f === "red" ? "Du" : (Z.botName || "Gegner");
   return f === "red" ? "Rot" : "Blau";
 }
 
@@ -918,7 +946,7 @@ function hinweisStandard() {
     return;
   }
   if (Z.auswahl !== null) { hinweisSetzen("Wähle ein leuchtendes Zielfeld.", ""); return; }
-  hinweisSetzen((Z.modus === "bot" && Z.amZug === "blue") ? "Der Computer überlegt …" : (Z.amZug === "red" ? "Du bist am Zug – wähle einen Stein." : nameVon(Z.amZug) + " ist am Zug – wähle einen Stein."), "");
+  hinweisSetzen((Z.modus === "bot" && Z.amZug === "blue") ? nameVon("blue") + " überlegt …" : (Z.amZug === "red" ? "Du bist am Zug – wähle einen Stein." : nameVon(Z.amZug) + " ist am Zug – wähle einen Stein."), "");
 }
 
 function zeichneStart() {
@@ -947,6 +975,7 @@ function zeichneStart() {
    ============================================================ */
 function neuePartie() {
   loescheBot();
+  Z.botName = Z.modus === "bot" && !Z.online ? botNamenZiehen(1, ["Du"])[0] : "";
   Z.brett = neuesBrett();
   Z.amZug = "red";
   Z.auswahl = null; Z.ziele = []; Z.kette = null;
@@ -1089,7 +1118,7 @@ function zeigeEnde(sieger) {
     titel = me && sieger === me ? "Gewonnen!" : (nameVon(sieger) + " gewinnt");
     text = "Der Gegner hat keine Steine oder keinen Zug mehr.";
   } else if (Z.modus === "bot") {
-    titel = sieger === "red" ? "Gewonnen!" : "Der Computer gewinnt";
+    titel = sieger === "red" ? "Gewonnen!" : nameVon("blue") + " gewinnt";
     text = sieger === "red" ? "Blau hat keine Steine oder keinen Zug mehr." : "Rot hat keine Steine oder keinen Zug mehr.";
   } else {
     titel = nameVon(sieger) + " gewinnt!";
@@ -1415,7 +1444,7 @@ function apiPause() {
   Z.pausiert = true;
   loescheBot();
   ereignis("dame:pausiert", { tick: Z.tick });
-  blattAuf({ titel: "Pause", text: "Das Brett ist gesperrt – der Computer wartet, bis es weitergeht.", bild: "Ⅱ", haupt: "Weiterspielen", zweit: Z.online ? "" : "Zum Start", hauptAktion: function () { apiResume(); }, zweitAktion: function () { blattZu(); apiStop(); } });
+  blattAuf({ titel: "Pause", text: "Das Brett ist gesperrt – " + nameVon("blue") + " wartet, bis es weitergeht.", bild: "Ⅱ", haupt: "Weiterspielen", zweit: Z.online ? "" : "Zum Start", hauptAktion: function () { apiResume(); }, zweitAktion: function () { blattZu(); apiStop(); } });
   zeichne();
   return { ok: true, pausiert: true };
 }

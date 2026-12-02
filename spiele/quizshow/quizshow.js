@@ -28,11 +28,30 @@
   const MODUS_TEXT = { tempo: "Geschwindigkeitsquiz", punkte: "Punktequiz" };
   const STILE = ["normal", "maedchen", "buben"];
   const STIL_TEXT = { normal: "Normal", maedchen: "Mädchen", buben: "Buben" };
-  const BOT_NAMEN = {
-    normal: ["Lina", "Mo", "Toni"],
-    maedchen: ["Mia", "Luna", "Fee"],
-    buben: ["Neo", "Kai", "Rex"]
-  };
+  const BOT_NAMEN = [
+    "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+    "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+    "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+    "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+    "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+    "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+    "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+    "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+    "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+    "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+    "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+    "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+    "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+  ];
+  function botNamenZiehen(anzahl, belegt) {
+    const besetzt = new Set((belegt || []).map(n => String(n || "").trim()).filter(Boolean));
+    const frei = BOT_NAMEN.filter(n => !besetzt.has(n));
+    for (let i = frei.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+    }
+    return frei.slice(0, Math.max(0, anzahl));
+  }
 
   const $ = id => document.getElementById(id);
   const elStart = $("startScreen");
@@ -260,14 +279,14 @@
 
   /* --------------------------------------------------------------- Start */
   function neueSpieler() {
-    const namen = BOT_NAMEN[Z.stil] || BOT_NAMEN.normal;
+    const namen = botNamenZiehen(Z.boten);
     const liste = [{
       id: "du", name: "Du", punkte: 0, antwort: null, antwortZeit: 0,
       punkteRunde: 0, richtig: false, bot: false
     }];
     for (let i = 0; i < Z.boten; i++) {
       liste.push({
-        id: "bot-" + (i + 1), name: namen[i] || ("Bot " + (i + 1)), punkte: 0,
+        id: "bot-" + (i + 1), name: namen[i] || botNamenZiehen(1)[0], punkte: 0,
         antwort: null, antwortZeit: 0, punkteRunde: 0, richtig: false,
         bot: true, stufe: Z.stufe
       });

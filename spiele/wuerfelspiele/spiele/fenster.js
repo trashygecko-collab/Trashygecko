@@ -1,8 +1,94 @@
 /* Fenster würfeln – drei Würfel, nur Zweien zählen (1 / 4 / 9), Ziel 30. */
+/* Eigene lokale Bot-Namen – nur für dieses Spiel, keine gemeinsame Datei. */
+var BOT_NAMEN = [
+  "Klappstuhl",
+  "Denkpause",
+  "Toastbrot",
+  "BinGleichWeg",
+  "WarIchNicht",
+  "KeinPlan",
+  "FastWach",
+  "Huch",
+  "Gießkanne",
+  "GuckNurZu",
+  "Blumentopf",
+  "BisschenMüde",
+  "Büroklammer",
+  "SendHelp",
+  "Oopsie",
+  "Kunibert",
+  "Rüdiger",
+  "Gottfried",
+  "Detlef",
+  "Waltraud",
+  "Brunhilde",
+  "Kunigunde",
+  "Gertrud",
+  "Pumpernickel",
+  "Bimmel",
+  "Schimmelpfennig",
+  "Krawinkel",
+  "Mumpitz",
+  "Kevin",
+  "Chantal",
+  "Jacqueline",
+  "Bärbel",
+  "Horst",
+  "Karlheinz",
+  "Herbert",
+  "Dieter",
+  "Willi",
+  "Hannelore",
+  "Anneliese",
+  "Ingeborg",
+  "Brigitte",
+  "Hanspeter",
+  "Klausdieter",
+  "Annegret",
+  "Lieselotte",
+  "Sepp",
+  "Schorsch",
+  "Vroni",
+  "Resi",
+  "Zensi",
+  "Traudl",
+  "Frauke",
+  "Poppo",
+  "Busenwunder",
+  "Kurvenwunder",
+  "Schürzenjäger",
+  "Lustmolch",
+  "Fummel-Vroni",
+  "Nippel-Norbert",
+  "Betthupferl",
+  "Pralle-Resi",
+  "Sitzpinkler",
+  "Pantoffelheld",
+  "Schmuddelkind",
+  "Lustknabe"
+];
+
+function botNamenZiehen(anzahl, belegt) {
+  var besetzt = {};
+  (belegt || []).forEach(function (n) { var t = String(n || "").trim(); if (t) besetzt[t] = true; });
+  var frei = BOT_NAMEN.filter(function (n) { return !besetzt[n]; });
+  for (var i = frei.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tausch = frei[i]; frei[i] = frei[j]; frei[j] = tausch;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
+
 TGW.anmelden({
   id: "fenster",
   titel: "Fenster würfeln",
   unter: "Drei Würfel · bis zu drei Würfe · nur Zweien zählen · Ziel 30",
+  botNamen: BOT_NAMEN,
+  botNamenZiehen: botNamenZiehen,
+  bot: function (z) {
+    var p = z.spieler[z.dran];
+    return p.wuerfe < 3 ? { art: "wurf" } : { art: "halten" };
+  },
   spieler: { min: 1, max: 6, standard: 2 },
   kurz: "Drei Würfel, nur Zweien zählen: eine = 1, zwei = 4, drei = 9. Ziel sind 30.",
   erklaerung: {

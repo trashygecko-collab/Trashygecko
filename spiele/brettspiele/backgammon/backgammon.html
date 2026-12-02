@@ -321,6 +321,7 @@ button:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
  *,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}
 }
 </style>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <main class="app" id="app">
@@ -495,6 +496,31 @@ const STILE = ['normal', 'maedchen', 'buben'];
 const STUFEN = ['leicht', 'normal', 'schwer'];
 const STUFEN_TEXT = { leicht: 'Leicht', normal: 'Normal', schwer: 'Schwer' };
 const $ = id => document.getElementById(id);
+/* 65 eigene Bot-Namen – nur für dieses Spiel, keine gemeinsame Quelle. */
+const BOT_NAMEN = [
+  "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+  "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+  "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+  "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+  "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+  "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+  "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+  "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+  "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+  "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+  "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+  "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+  "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+];
+function botNamenZiehen(anzahl, belegt) {
+  const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
+  const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
+  for (let i = frei.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
 const el = {
  start: $('start'), startInhalt: $('startInhalt'), startBtn: $('startBtn'), startHinweis: $('startHinweis'),
  modusBlock: $('modusBlock'), stufeBlock: $('stufeBlock'), stilBlock: $('stilBlock'),
@@ -525,7 +551,7 @@ const S = {
  modus: 'bot', stufe: 'normal',
  startbildschirm: true, laeuft: false, pausiert: false,
  online: false, id: '', mark: '', marke: '', gegner: '',
- namen: { red: 'Spieler 1', blue: 'Spieler 2' },
+ namen: { red: 'Spieler 1', blue: 'Gegner' },
  state: initial(), player: 0, dice: [], selectedDie: null, selectedFrom: null,
  rolled: false, gameOver: false, rolling: false, zuege: 0,
  status: 'idle', winner: '', multiplier: 0, hinweis: '',
@@ -938,7 +964,7 @@ function lokalerZug(m, bot) {
  naechsterWuerfel();
  draw();
  if (hit) setHinweis('Treffer! Der Stein muss von der Bar zurück.', 'gut');
- else setHinweis(bot ? 'Bot zieht …' : 'Guter Zug. Wähle den nächsten Würfel oder Stein.');
+ else setHinweis(bot ? S.namen.blue + ' zieht …' : 'Guter Zug. Wähle den nächsten Würfel oder Stein.');
  setStatus('Noch ' + rest.length + ' Zug' + (rest.length === 1 ? '' : 'züge') + ' möglich.');
  return true;
 }
@@ -957,7 +983,7 @@ function naechsterZug() {
  setStatus(S.namen[S.player === 0 ? 'red' : 'blue'] + ' ist am Zug.');
  zugHilfe(S.player === 0 || S.modus === 'lokal'
   ? 'Tippe <b>Würfeln</b>, dann einen Würfel, deinen Stein und das Ziel.'
-  : 'Der Bot würfelt gleich.');
+  : S.namen.blue + ' würfelt gleich.');
  draw();
  if (S.modus === 'bot' && S.player === 1 && !S.online && !S.pausiert) scheduleBot(520);
 }
@@ -1030,7 +1056,7 @@ function botSchritt() {
  if (!S.rolled) { wuerfeln(true); return; }
  const seq = botWaehle();
  if (!seq.length) {
-  setHinweis('Bot kann nicht ziehen.', 'schlecht');
+  setHinweis(S.namen.blue + ' kann nicht ziehen.', 'schlecht');
   timer(naechsterZug, 650);
   return;
  }
@@ -1232,7 +1258,7 @@ function starteLokal() {
  S.zuege = 0; S.status = 'active'; S.winner = ''; S.multiplier = 0; S.endeGemeldet = false;
  S.laeuft = true; S.startbildschirm = false;
  S.namen.red = S.modus === 'lokal' ? 'Spieler 1' : 'Du';
- S.namen.blue = S.modus === 'lokal' ? 'Spieler 2' : 'Bot · ' + STUFEN_TEXT[S.stufe];
+ S.namen.blue = S.modus === 'lokal' ? 'Spieler 2' : botNamenZiehen(1, ['Du'])[0];
  cache.clear();
  zeigeSpiel();
  setHinweis('Du beginnst. Würfle mit beiden Würfeln.');

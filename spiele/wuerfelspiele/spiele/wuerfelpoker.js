@@ -1,8 +1,108 @@
 /* Würfelpoker – fünf Würfel, zwei Nachwürfe, drei Blätter je Spieler. */
+/* Eigene lokale Bot-Namen – nur für dieses Spiel, keine gemeinsame Datei. */
+var BOT_NAMEN = [
+  "Klappstuhl",
+  "Denkpause",
+  "Toastbrot",
+  "BinGleichWeg",
+  "WarIchNicht",
+  "KeinPlan",
+  "FastWach",
+  "Huch",
+  "Gießkanne",
+  "GuckNurZu",
+  "Blumentopf",
+  "BisschenMüde",
+  "Büroklammer",
+  "SendHelp",
+  "Oopsie",
+  "Kunibert",
+  "Rüdiger",
+  "Gottfried",
+  "Detlef",
+  "Waltraud",
+  "Brunhilde",
+  "Kunigunde",
+  "Gertrud",
+  "Pumpernickel",
+  "Bimmel",
+  "Schimmelpfennig",
+  "Krawinkel",
+  "Mumpitz",
+  "Kevin",
+  "Chantal",
+  "Jacqueline",
+  "Bärbel",
+  "Horst",
+  "Karlheinz",
+  "Herbert",
+  "Dieter",
+  "Willi",
+  "Hannelore",
+  "Anneliese",
+  "Ingeborg",
+  "Brigitte",
+  "Hanspeter",
+  "Klausdieter",
+  "Annegret",
+  "Lieselotte",
+  "Sepp",
+  "Schorsch",
+  "Vroni",
+  "Resi",
+  "Zensi",
+  "Traudl",
+  "Frauke",
+  "Poppo",
+  "Busenwunder",
+  "Kurvenwunder",
+  "Schürzenjäger",
+  "Lustmolch",
+  "Fummel-Vroni",
+  "Nippel-Norbert",
+  "Betthupferl",
+  "Pralle-Resi",
+  "Sitzpinkler",
+  "Pantoffelheld",
+  "Schmuddelkind",
+  "Lustknabe"
+];
+
+function botNamenZiehen(anzahl, belegt) {
+  var besetzt = {};
+  (belegt || []).forEach(function (n) { var t = String(n || "").trim(); if (t) besetzt[t] = true; });
+  var frei = BOT_NAMEN.filter(function (n) { return !besetzt[n]; });
+  for (var i = frei.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tausch = frei[i]; frei[i] = frei[j]; frei[j] = tausch;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
+
 TGW.anmelden({
   id: "wuerfelpoker",
   titel: "Würfelpoker",
   unter: "Fünf Würfel · zwei Nachwürfe · drei Blätter je Spieler",
+  botNamen: BOT_NAMEN,
+  botNamenZiehen: botNamenZiehen,
+  bot: function (z) {
+    var p = z.spieler[z.dran];
+    if (!p.hand || !p.hand.length) return { art: "wurf" };
+    if (p.nachwuerfe >= this.NACHWUERFE) return { art: "fertig" };
+    var blatt = this.werten(p.hand);
+    if (blatt.rang >= 4 || (blatt.rang >= 3 && p.nachwuerfe >= 1)) return { art: "fertig" };
+    var zaehl = {};
+    p.hand.forEach(function (x) { zaehl[x] = (zaehl[x] || 0) + 1; });
+    var best = p.hand[0], n = -1;
+    Object.keys(zaehl).map(Number).sort(function (a, b) { return b - a; }).forEach(function (x) {
+      if (zaehl[x] > n) { n = zaehl[x]; best = x; }
+    });
+    var soll = p.hand.map(function (x) { return x === best; });
+    for (var i = 0; i < 5; i++) {
+      if (p.halten[i] !== soll[i]) return { art: "wuerfel", daten: { index: i } };
+    }
+    return { art: "nochmal" };
+  },
   spieler: { min: 1, max: 6, standard: 2 },
   kurz: "Fünf Würfel, zwei Nachwürfe, drei Blätter – volle Pokerwertung, höchste Summe gewinnt.",
   erklaerung: {

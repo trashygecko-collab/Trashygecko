@@ -19,7 +19,31 @@
   const STUFEN = ["leicht", "mittel", "schwer"];
   const AUGEN = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
   const FARBEN = ["#e8cd8e", "#7fb98a", "#d98878", "#8aa9d6", "#b18cff", "#ff985e"];
-  const BOT_NAMEN = ["Lotte", "Emil"];
+  /* Eigene Bot-Namen dieses Spiels – bewusst hier und nicht im Connector. */
+  const BOT_NAMEN = [
+    "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+    "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+    "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+    "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+    "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+    "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+    "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+    "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+    "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+    "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+    "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+    "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+    "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+  ];
+  function botNamenZiehen(anzahl, belegt) {
+    const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
+    const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
+    for (let i = frei.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+    }
+    return frei.slice(0, Math.max(0, anzahl));
+  }
 
   const $ = (id) => document.getElementById(id);
   const hat = (objekt, feld) => Object.prototype.hasOwnProperty.call(objekt, feld);
@@ -126,9 +150,10 @@
     const spieler = [];
     if (modus === "bot") {
       const meinName = (namensliste && namensliste[0]) || "Du";
+      const botNamen = botNamenZiehen(2, [meinName]);
       spieler.push(neuerSpieler("p0", meinName, 0, false, ""));
-      spieler.push(neuerSpieler("bot-1", BOT_NAMEN[0], 1, true, stufe));
-      spieler.push(neuerSpieler("bot-2", BOT_NAMEN[1], 2, true, stufe));
+      spieler.push(neuerSpieler("bot-1", botNamen[0] || "Klappstuhl", 1, true, stufe));
+      spieler.push(neuerSpieler("bot-2", botNamen[1] || "Denkpause", 2, true, stufe));
     } else {
       for (let i = 0; i < anzahl; i++) {
         const name = (namensliste && namensliste[i]) || (i === 0 ? "Du" : "Spieler " + (i + 1));
@@ -159,7 +184,7 @@
     };
     mxNeueRunde(g, 0);
     g.note = modus === "bot"
-      ? "Du spielst gegen " + BOT_NAMEN[0] + " und " + BOT_NAMEN[1] + " (" + stufe + ")."
+      ? "Du spielst gegen " + spieler[1].name + " und " + spieler[2].name + " (" + stufe + ")."
       : "Alle geben das Gerät weiter und würfeln geheim.";
     return g;
   }

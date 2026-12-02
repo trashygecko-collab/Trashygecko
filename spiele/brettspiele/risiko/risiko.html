@@ -513,18 +513,48 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
  .startRaster{grid-template-columns:1fr}
  .startFuss{grid-template-columns:1fr 1fr}
 }
-@media (max-width:620px){
- .startseite{padding:14px 11px 16px;gap:14px}
- .stilKarten{grid-template-columns:1fr}
- .stilKarte{display:grid;grid-template-columns:96px minmax(0,1fr)}
- .stilKarte .stilBild{height:100%;min-height:78px;border-bottom:0;border-right:1px solid var(--linie)}
- .stilKarte .stilText{padding:8px 10px}
- .startFuss{grid-template-columns:1fr}
- .startFuss .startRegeln{flex-direction:column;align-items:flex-start}
- .startFuss .startRegeln .knopf{width:100%}
+@media (max-width:900px){
+ .startseite{padding:10px 9px 12px;gap:8px}
+ .startMarke{display:none}
+ .startKopf h1{font-size:30px;line-height:1.05}
+ .startKopf h1 span{font-size:16px;letter-spacing:.08em;margin-top:2px}
+ .startKopf .unter{font-size:16px;margin-top:4px;line-height:1.35}
+ .startAbschnitt h2,.startBlock h2{font-size:16px;letter-spacing:.04em;line-height:1.2;margin:0 0 5px}
+ .startAbschnitt h2{display:none}
+ section[aria-labelledby="modusTitel"] .etikett,
+section[aria-labelledby="spielerTitel"]>.reihe:first-of-type .etikett{display:none}
+ .startKopf .unter{margin:3px 0 0}
+ #startModusKurz{display:none}
+ /* Die drei Stile bleiben wählbar, aber ohne große Vorschaubilder. */
+ .stilKarten{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .stilKarte{display:block;padding:0;min-height:48px;text-align:center}
+ .stilKarte .stilBild,.stilKarte .stilText small{display:none}
+ .stilKarte .stilText{padding:0}
+ .stilKarte .stilText b{font-size:16px;margin:0;line-height:48px}
+ .startRaster{gap:6px}
+ .startBlock{padding:9px}
+ .startBlock .reihe{gap:6px;margin-bottom:7px}
+ .startBlock .etikett{min-width:0;font-size:16px}
+ .startBlock .wahl{font-size:16px;padding:9px 7px;min-height:48px}
+ #wahlModus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #wahlModus .wahl{width:100%;min-width:0;line-height:1.2}
+ #wahlSpieler{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ #wahlSpieler .wahl{padding:9px 2px}
+ .weitere>summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;
+  padding:8px 10px;border:1px solid var(--linie);border-radius:9px;background:#ffffff06;font-size:16px;cursor:pointer}
+ .weitere>summary::after{content:"+";font-size:22px;line-height:1}
+ .weitere[open]>summary::after{content:"–"}
+ .weitere[open]>summary{margin-bottom:8px}
+ .weitere .startSpielerzeilen{margin:8px 0}
+ .startBlock select{font-size:16px;min-height:48px;max-width:100%}
+ .hinweiszeile{font-size:16px!important;line-height:1.3}
+ .startKnopf{width:100%;min-height:48px;font-size:16px}
+ /* Die erklärenden Fußkarten wiederholen nur den Text oben. */
+ .startFuss{display:none}
 }
 
 </style>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <main>
@@ -542,8 +572,8 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
   <div class="startseite" id="einrichtung">
    <header class="startKopf">
     <div class="startMarke">TrashyGecko · Brettspiel</div>
-    <h1>RISIKO<span>Welt erobern</span></h1>
-    <p class="unter">47 Gebiete, 6 Kontinente. Verstärken, angreifen, verschieben – bis die Weltkarte in einer Farbe leuchtet. Wähle zuerst deine Welt.</p>
+    <h1>RISIKO</h1>
+    <p class="unter">47 Gebiete, 6 Kontinente.</p>
    </header>
 
    <section class="startAbschnitt" aria-labelledby="stilTitel">
@@ -593,28 +623,31 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
        <button class="wahl" type="button" data-n="6" aria-pressed="false">6</button>
       </div>
      </div>
-     <div class="reihe">
-      <label class="etikett" for="selMenschen">Menschen</label>
-      <select id="selMenschen" aria-label="Anzahl menschlicher Spieler">
-       <option value="1" selected>1 Mensch</option>
-       <option value="2">2 Menschen</option>
-       <option value="3">3 Menschen</option>
-       <option value="4">4 Menschen</option>
-       <option value="5">5 Menschen</option>
-       <option value="6">6 Menschen</option>
-      </select>
-      <span class="hinweiszeile" id="rollenHinweis">1 Mensch · 1 Bot</span>
-     </div>
-     <div class="reihe">
-      <label class="etikett" for="selStufe">Bot-Stärke</label>
-      <select id="selStufe" aria-label="Schwierigkeit der Computergegner">
-       <option value="leicht">Leicht – macht Fehler</option>
-       <option value="mittel" selected>Mittel – spielt solide</option>
-       <option value="schwer">Schwer – plant langfristig</option>
-      </select>
-     </div>
-     <div class="startSpielerzeilen" id="spielerVorschau"></div>
      <button class="knopf haupt startKnopf" id="btnStart" type="button">Partie starten</button>
+     <details class="weitere">
+      <summary>Weitere Einstellungen</summary>
+      <div class="reihe">
+       <label class="etikett" for="selMenschen">Menschen</label>
+       <select id="selMenschen" aria-label="Anzahl menschlicher Spieler">
+        <option value="1" selected>1 Mensch</option>
+        <option value="2">2 Menschen</option>
+        <option value="3">3 Menschen</option>
+        <option value="4">4 Menschen</option>
+        <option value="5">5 Menschen</option>
+        <option value="6">6 Menschen</option>
+       </select>
+       <span class="hinweiszeile" id="rollenHinweis">1 Mensch · 1 Bot</span>
+      </div>
+      <div class="reihe">
+       <label class="etikett" for="selStufe">Bot-Stärke</label>
+       <select id="selStufe" aria-label="Schwierigkeit der Computergegner">
+        <option value="leicht">Leicht – macht Fehler</option>
+        <option value="mittel" selected>Mittel – spielt solide</option>
+        <option value="schwer">Schwer – plant langfristig</option>
+       </select>
+      </div>
+      <div class="startSpielerzeilen" id="spielerVorschau"></div>
+     </details>
     </section>
    </div>
 
@@ -731,6 +764,31 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
 <script>
 (function () {
   "use strict";
+
+const BOT_NAMEN = [
+  "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+  "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+  "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+  "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+  "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+  "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+  "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+  "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+  "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+  "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+  "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+  "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+  "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+];
+function tgBotNamenZiehen(anzahl, belegt) {
+  const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
+  const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
+  for (let i = frei.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
 
   /* =====================================================================
      1. WELTKARTE
@@ -1833,7 +1891,7 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
   var kartenKlickSperre = 0;
   var kartenZoomBereit = false;
   var einst = { modus: "welt", anzahl: 2, menschen: 1, stufe: "mittel",
-    namen: ["Du", "Computer 1", "Computer 2", "Computer 3", "Computer 4", "Computer 5"] };
+    namen: ["Du"].concat(tgBotNamenZiehen(5)) };
 
   /* Chips sehr kleiner Gebiete rücken etwas ab, damit sie sich in Europa
      und bei Inseln nicht überdecken; ein dünner Strich zeigt den Bezug. */
@@ -2281,7 +2339,7 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
   function setzeTexte() {
     var sp = S.spieler[S.amZug];
     if (!sp) return;
-    document.getElementById("werZug").textContent = sp.name + (sp.ki ? " (Computer)" : "");
+    document.getElementById("werZug").textContent = sp.name + (sp.ki ? " (KI)" : "");
     document.getElementById("punktZug").style.background = sp.farbe;
     document.getElementById("phaseText").textContent = PHASEN[S.phase] || S.phase;
     document.getElementById("gebietZahl").textContent = gebieteVon(S.amZug).length;
@@ -2391,7 +2449,7 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
     if (S.vorbei) {
       html = '<button class="knopf haupt" data-akt="neu" type="button">Neue Partie</button>';
     } else if (sp.ki) {
-      html = '<span class="pill">Computer spielt …</span>';
+      html = '<span class="pill">KI spielt …</span>';
     } else if (sperre) {
       html = '<span class="pill">Würfel rollen …</span>';
     } else if (S.phase === "aufstellen") {
@@ -2811,10 +2869,10 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
     var zeilen = [];
     for (var i = 0; i < n; i++) {
       var mensch = i < menschen;
-      var standard = mensch ? (i === 0 ? "Du" : "Spieler " + (i + 1)) : "Computer " + (i - menschen + 1);
+      var standard = mensch ? (i === 0 ? "Du" : "Spieler " + (i + 1)) : tgBotNamenZiehen(1)[0];
       var name = (einst.namen[i] || standard);
       var team = einst.modus === "team" ? " · Team " + (i % 2 === 0 ? "A" : "B") : "";
-      var rolle = mensch ? "Mensch" : "Computer (" + stufe + " · " +
+      var rolle = mensch ? "Mensch" : "KI (" + stufe + " · " +
         CHARAKTER_TEXT[CHARAKTER[(i - menschen) % CHARAKTER.length]] + ")";
       zeilen.push('<div class="spielerZeile"><span class="farbe" style="background:' + FARBEN[i % FARBEN.length] + '"></span>' +
         '<input type="text" class="nameFeld" data-i="' + i + '" maxlength="14" value="' +
@@ -2844,7 +2902,7 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
     var namen = [], ki = [];
     for (var i = 0; i < n; i++) {
       var mensch = i < menschen;
-      var standard = mensch ? (i === 0 ? "Du" : "Spieler " + (i + 1)) : "Computer " + (i - menschen + 1);
+      var standard = mensch ? (i === 0 ? "Du" : "Spieler " + (i + 1)) : tgBotNamenZiehen(1)[0];
       namen.push(((konfig.namen && konfig.namen[i]) || einst.namen[i] || standard).trim() || standard);
       ki.push(!mensch);
     }

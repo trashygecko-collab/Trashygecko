@@ -1,5 +1,17 @@
 "use strict";
 
+// Eigene Bot-Namen dieses Spiels (keine gemeinsame Datei, kein Connector).
+const BOT_NAMEN = "Klappstuhl|Denkpause|Toastbrot|BinGleichWeg|WarIchNicht|KeinPlan|FastWach|Huch|Gießkanne|GuckNurZu|Blumentopf|BisschenMüde|Büroklammer|SendHelp|Oopsie|Kunibert|Rüdiger|Gottfried|Detlef|Waltraud|Brunhilde|Kunigunde|Gertrud|Pumpernickel|Bimmel|Schimmelpfennig|Krawinkel|Mumpitz|Kevin|Chantal|Jacqueline|Bärbel|Horst|Karlheinz|Herbert|Dieter|Willi|Hannelore|Anneliese|Ingeborg|Brigitte|Hanspeter|Klausdieter|Annegret|Lieselotte|Sepp|Schorsch|Vroni|Resi|Zensi|Traudl|Frauke|Poppo|Busenwunder|Kurvenwunder|Schürzenjäger|Lustmolch|Fummel-Vroni|Nippel-Norbert|Betthupferl|Pralle-Resi|Sitzpinkler|Pantoffelheld|Schmuddelkind|Lustknabe".split("|");
+function botNamenZiehen(anzahl, belegt) {
+ const besetzt = new Set((belegt || []).map(n => String(n || "").trim()).filter(Boolean));
+ const frei = BOT_NAMEN.filter(n => !besetzt.has(n));
+ for (let i = frei.length - 1; i > 0; i--) {
+  const j = Math.floor(Math.random() * (i + 1));
+  const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+ }
+ return frei.slice(0, Math.max(0, anzahl));
+}
+
 /* =====================================================================
    Cabo – Spiele-Schnittstelle 2.0
    Das Spiel rechnet lokal (gegen Computer oder am Gerät). Online kommt der
@@ -463,7 +475,7 @@ function fremdKlick(ziel,pos){
 }
 
 function stufeName(stufe){
- return {leicht:"Bot · leicht",mittel:"Bot · mittel",schwer:"Bot · schwer"}[stufe]||"Bot";
+ return {leicht:"leicht",mittel:"mittel",schwer:"schwer"}[stufe]||"";
 }
 
 function zeichneWertung(){
@@ -482,8 +494,8 @@ function zeichneWertung(){
   const gegner=game.spieler.filter(p=>p.bot);
   const ichGewinne=meinSitz()>=0&&game.spieler[meinSitz()].name===game.sieger;
   sieg.hidden=false;
-  if(gegner.length&&ichGewinne)sieg.textContent="Du gewinnst gegen den Computer.";
-  else if(gegner.length)sieg.textContent="Der Computer gewinnt – "+(game.spieler[meinSitz()]?game.spieler[meinSitz()].punkte:0)+" zu "+gegner[0].punkte+" Punkte.";
+  if(gegner.length&&ichGewinne)sieg.textContent="Du gewinnst gegen " + gegner.map(p=>p.name).join(", ") + ".";
+  else if(gegner.length)sieg.textContent=gegner[0].name + " gewinnt – "+(game.spieler[meinSitz()]?game.spieler[meinSitz()].punkte:0)+" zu "+gegner[0].punkte+" Punkte.";
   else sieg.textContent=game.sieger+" gewinnt die Partie.";
  }else{
   sieg.hidden=true;
@@ -565,9 +577,11 @@ function lokalNeuePartie(gewaehlteStufe) {
  lokalEndeGemeldet = false;
  lokalSitz = 0;
  const namen = [];
- for (let i = 0; i < lokalSpielerzahl; i++) {
-  if (lokalModus === "bot") namen.push(i === 0 ? "Du" : "Computer " + i);
-  else namen.push((lokalNamen[i] || ("Spieler " + (i + 1))).trim() || ("Spieler " + (i + 1)));
+ if (lokalModus === "bot") {
+  namen.push("Du");
+  namen.push(...botNamenZiehen(lokalSpielerzahl - 1, ["Du"]));
+ } else {
+  for (let i = 0; i < lokalSpielerzahl; i++) namen.push((lokalNamen[i] || ("Spieler " + (i + 1))).trim() || ("Spieler " + (i + 1)));
  }
  lokal = {
   runde: 0, zug: 0, start: 0, status: "anschauen", tick: 0,

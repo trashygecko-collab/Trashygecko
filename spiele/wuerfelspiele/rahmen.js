@@ -162,7 +162,7 @@
   /* Ein Zug in zwei Schritten: erst würfeln, dann genau eine Möglichkeit aus
      der Auswahl nehmen (Rentmeister). Das Modul liefert
      start, sicht, wahl, wurf und setze; die Aktionen heißen „wurf“ und
-     „waehlen“. */
+     „waehlen“. Die Bot-Felder des Moduls werden unverändert durchgereicht. */
   TGW.wurfDannWahl = function (def) {
     return {
       id: def.id,
@@ -171,6 +171,9 @@
       regeln: def.regeln,
       kurz: def.kurz,
       erklaerung: def.erklaerung,
+      botNamen: def.botNamen,
+      botNamenZiehen: def.botNamenZiehen,
+      bot: def.bot,
       spieler: { min: 1, max: 6, standard: 2 },
       start: function (z) {
         def.start(z);
@@ -231,6 +234,9 @@
   // Zustand der 2.0-Schnittstelle (gilt für die Spiele, die sie einbinden).
   var pausiert = false;
   var startOffen = true;
+  var botModus = true;
+  var botStufe = "mittel";
+  var botTimer = null;
   var endeAusgeloest = false;
   var seiteBereit = false;
   var seiteLoeser = null;
@@ -246,12 +252,14 @@
 
   function neuerZustand(namen, varianten, saat) {
     var zustand = {
-      spieler: namen.map(function (n) { return { name: n, punkte: 0 }; }),
+      spieler: namen.map(function (n) { return { name: n, punkte: 0, bot: false, stufe: "" }; }),
       dran: 0,
       wuerfel: [],
       ende: null,
       log: [],
       tick: 0,
+      botModus: false,
+      botStufe: "",
       varianten: varianten || {},
       rng: rngAus(saat)
     };
@@ -285,7 +293,29 @@
     });
   }
 
-  function starteMit(namen, varianten) {
+  function setzeBotModus(an) {
+    botModus = !!an;
+    if (botModus && el.namen && el.namen.querySelectorAll(".namenszeile").length < 2) {
+      el.namen.appendChild(namensZeile(1, ""));
+    }
+    if (el.namen) {
+      var zeilen = el.namen.querySelectorAll(".namenszeile");
+      for (var i = 0; i < zeilen.length; i++) {
+        var feld = zeilen[i].querySelector("input");
+        if (!feld) continue;
+        feld.disabled = botModus && i > 0;
+        feld.placeholder = botModus && i > 0 ? "Name wird gezogen" : "Name";
+        if (botModus && i > 0) feld.value = "";
+      }
+    }
+    if (el.stufe) el.stufe.hidden = !botModus;
+    if (el.botKnopf) el.botKnopf.setAttribute("aria-pressed", botModus ? "true" : "false");
+    if (el.lokalKnopf) el.lokalKnopf.setAttribute("aria-pressed", botModus ? "false" : "true");
+  }
+
+  function starteMit(namen, varianten, botDaten) {
+    clearTimeout(botTimer);
+    botTimer = null;
     try { localStorage.setItem("tg-wuerfel-namen", JSON.stringify(namen)); } catch (e) { /* egal */ }
     ergebnisText = null;
     endeGemeldet = false;
@@ -297,14 +327,32 @@
     var altBand = document.getElementById("tg-ergebnis");
     if (altBand) altBand.hidden = true;
     z = neuerZustand(namen, varianten || {}, (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0);
+    if (botDaten) {
+      z.botModus = true;
+      z.botStufe = botDaten.stufe || "mittel";
+      z.spieler.forEach(function (p, i) {
+        p.bot = i > 0;
+        p.stufe = p.bot ? z.botStufe : "";
+      });
+    }
     spiel.start(z);
     el.einrichten.hidden = true;
     el.tafel.hidden = false;
+    if (el.fussNeu) el.fussNeu.hidden = false;
     zeichne();
   }
 
   function startePartie() {
-    starteMit(namenAusFeld(), variantenAusFeld());
+    var anzahl = el.namen ? el.namen.querySelectorAll(".namenszeile").length : 2;
+    var namen = namenAusFeld();
+    var botDaten = null;
+    if (botModus) {
+      var mensch = String(namen[0] || "").trim() || "Du";
+      var bots = spiel.botNamenZiehen ? spiel.botNamenZiehen(Math.max(1, anzahl - 1), [mensch]) : [];
+      namen = [mensch].concat(bots);
+      botDaten = { stufe: botStufe, anzahl: bots.length };
+    }
+    starteMit(namen, variantenAusFeld(), botDaten);
   }
 
   /* --- Zeichnen -------------------------------------------------------- */
@@ -507,6 +555,7 @@
         sieger: z.ende.sieger.map(function (i) { return z.spieler[i] ? z.spieler[i].name : ""; })
       });
     }
+    planeBot();
   }
 
   /* --- Ergebnisanzeige -------------------------------------------------
@@ -555,6 +604,7 @@
       gesperrt = false;
       var b = document.getElementById("tg-ergebnis");
       if (b) b.hidden = true;
+      planeBot();
     }, ERGEBNIS_DAUER);
   }
 
@@ -577,6 +627,27 @@
     }
     zeichne();
     return true;
+  }
+
+  function planeBot() {
+    clearTimeout(botTimer);
+    botTimer = null;
+    if (!z || z.ende || startOffen || pausiert || gesperrt || !z.botModus) return;
+    var p = z.spieler[z.dran];
+    if (!p || !p.bot) return;
+    botTimer = setTimeout(function () {
+      botTimer = null;
+      if (!z || z.ende || startOffen || pausiert || gesperrt || !z.botModus) return;
+      var s = spiel.sicht(z) || {};
+      var zug = null;
+      try { zug = spiel.bot ? spiel.bot(z, s) : null; } catch (e) { zug = null; }
+      if (!zug) {
+        if (s.knopf && s.knopf.an !== false) zug = { art: s.knopf.art, daten: s.knopf.daten };
+        else if (s.auswahl && s.auswahl.length) zug = { art: s.auswahl[0].art, daten: s.auswahl[0].daten };
+      }
+      if (!zug) return;
+      druecken(zug.art, zug.daten);
+    }, 650);
   }
 
   function animiere() {
@@ -702,8 +773,10 @@
   function baueSeite() {
     var kopf = document.createElement("header");
     kopf.className = "kopf";
-    kopf.innerHTML = '<div><marke>TrashyGecko Würfelspiele</marke><p></p></div>' +
+    kopf.innerHTML = '<div class="rahmen-kopf"><marke>TrashyGecko Würfelspiele</marke>' +
+      '<h1 class="rahmen-titel"></h1><p></p></div>' +
       '<div class="zurueck"><a href="../spiele.html" data-tg-zurueck>← alle Spiele</a></div>';
+    kopf.querySelector(".rahmen-titel").textContent = spiel.titel || "Würfelspiel";
     kopf.querySelector("p").textContent = spiel.unter || "";
 
     /* Grafikstil: keine eigene Auswahl im Spiel. Die Wahl trifft allein der
@@ -728,9 +801,10 @@
     /* Einrichten */
     el.einrichten = document.createElement("section");
     el.einrichten.className = "tafel einrichten";
+    el.einrichten.setAttribute("aria-label", (spiel.titel || "Würfelspiel") + " – Start");
     var titel = document.createElement("div");
     titel.className = "mini-titel";
-    titel.textContent = "Mitspieler";
+    titel.textContent = "Wer spielt mit?";
     el.einrichten.appendChild(titel);
 
     el.namen = document.createElement("div");
@@ -741,24 +815,77 @@
     for (var i = 0; i < anzahl; i++) el.namen.appendChild(namensZeile(i, gespeichert[i] || ""));
     el.einrichten.appendChild(el.namen);
 
+    var modusBox = document.createElement("div");
+    modusBox.className = "rundenzahl";
+    modusBox.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0";
+    var modusTitel = document.createElement("span");
+    modusTitel.textContent = "Spielart:";
+    modusTitel.style.color = "var(--matt)";
+    el.botKnopf = document.createElement("button");
+    el.botKnopf.type = "button";
+    el.botKnopf.className = "knopf";
+    el.botKnopf.textContent = "Gegen Bots";
+    el.botKnopf.addEventListener("click", function () { setzeBotModus(true); });
+    el.lokalKnopf = document.createElement("button");
+    el.lokalKnopf.type = "button";
+    el.lokalKnopf.className = "knopf";
+    el.lokalKnopf.textContent = "Am Gerät";
+    el.lokalKnopf.addEventListener("click", function () { setzeBotModus(false); });
+    modusBox.append(modusTitel, el.botKnopf, el.lokalKnopf);
+    el.einrichten.insertBefore(modusBox, el.namen);
+
+    el.stufe = document.createElement("div");
+    el.stufe.className = "rundenzahl";
+    el.stufe.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px";
+    var stufeTitel = document.createElement("span");
+    stufeTitel.textContent = "Bot-Stufe:";
+    stufeTitel.style.color = "var(--matt)";
+    el.stufe.appendChild(stufeTitel);
+    ["leicht", "mittel", "schwer"].forEach(function (stufe) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "knopf";
+      b.textContent = stufe.charAt(0).toUpperCase() + stufe.slice(1);
+      b.setAttribute("data-stufe", stufe);
+      b.addEventListener("click", function () {
+        botStufe = stufe;
+        el.stufe.querySelectorAll("button").forEach(function (x) {
+          x.setAttribute("aria-pressed", x === b ? "true" : "false");
+        });
+      });
+      el.stufe.appendChild(b);
+    });
+    el.einrichten.insertBefore(el.stufe, el.namen);
+    setzeBotModus(botModus);
+    el.stufe.querySelectorAll("button").forEach(function (x) {
+      x.setAttribute("aria-pressed", x.getAttribute("data-stufe") === botStufe ? "true" : "false");
+    });
+
     var steuerung = document.createElement("div");
     steuerung.className = "tasten";
     steuerung.style.justifyContent = "flex-start";
     var weniger = document.createElement("button");
     weniger.type = "button";
     weniger.className = "knopf";
-    weniger.textContent = "− Spieler";
+    weniger.textContent = "Spieler entfernen";
     weniger.addEventListener("click", function () {
       var felder = el.namen.querySelectorAll(".namenszeile").length;
-      if (felder > (spiel.spieler.min || 1)) el.namen.lastChild.remove();
+      var minimum = botModus ? Math.max(2, spiel.spieler.min || 1) : (spiel.spieler.min || 1);
+      if (felder > minimum) {
+        el.namen.lastChild.remove();
+        setzeBotModus(botModus);
+      }
     });
     var mehr = document.createElement("button");
     mehr.type = "button";
     mehr.className = "knopf";
-    mehr.textContent = "+ Spieler";
+    mehr.textContent = "Spieler hinzufügen";
     mehr.addEventListener("click", function () {
       var felder = el.namen.querySelectorAll(".namenszeile").length;
-      if (felder < (spiel.spieler.max || 6)) el.namen.appendChild(namensZeile(felder, ""));
+      if (felder < (spiel.spieler.max || 6)) {
+        el.namen.appendChild(namensZeile(felder, ""));
+        setzeBotModus(botModus);
+      }
     });
     var los = document.createElement("button");
     los.type = "button";
@@ -853,8 +980,10 @@
        startet der Gastgeber die nächste Runde über online.js. */
     if (!TGW.online) {
       var fuss = document.createElement("div");
-      fuss.className = "tasten";
+      fuss.className = "tasten fuss-neu";
+      fuss.hidden = true;
       fuss.style.marginTop = "12px";
+      el.fussNeu = fuss;
       var neu = document.createElement("button");
       neu.type = "button";
       neu.className = "knopf";
@@ -959,6 +1088,8 @@
     pause: function () {
       if (!z || z.ende || pausiert || startOffen) return false;
       pausiert = true;
+      clearTimeout(botTimer);
+      botTimer = null;
       ereignis("pausiert", { tick: z.tick || 0 });
       zeichne();
       return true;
@@ -968,10 +1099,13 @@
       pausiert = false;
       ereignis("weiter", { tick: z.tick || 0 });
       zeichne();
+      planeBot();
       return true;
     },
     startbildschirm: function () {
       if (!seiteBereit) return false;
+      clearTimeout(botTimer);
+      botTimer = null;
       clearTimeout(ergebnisTimer);
       ergebnisTimer = null;
       var altBand = document.getElementById("tg-ergebnis");
@@ -983,6 +1117,7 @@
       endeGemeldet = false;
       ergebnisText = null;
       if (el.tafel) el.tafel.hidden = true;
+      if (el.fussNeu) el.fussNeu.hidden = true;
       if (el.einrichten) el.einrichten.hidden = false;
       if (el.sieg) el.sieg.innerHTML = "";
       return true;
@@ -1043,7 +1178,10 @@
       var zahlen = [];
       for (var i = min; i <= max; i++) zahlen.push(i);
       return {
-        modi: ["lokal"],
+        modi: ["bot", "lokal"],
+        modus: botModus ? "bot" : "lokal",
+        botStufen: ["leicht", "mittel", "schwer"],
+        botStufe: botStufe,
         spielerzahlen: zahlen,
         spielerzahl: zahl,
         stil: window.TGStil ? TGStil.hole() : "klassisch",
@@ -1056,8 +1194,15 @@
       if (art === "neu") {
         if (!z || startOffen) return false;
         var namen = z.spieler.map(function (p) { return p.name; });
+        var botDaten = null;
+        if (z.botModus) {
+          var mensch = namen[0] || "Du";
+          var bots = spiel.botNamenZiehen ? spiel.botNamenZiehen(Math.max(1, namen.length - 1), [mensch]) : [];
+          namen = [mensch].concat(bots);
+          botDaten = { stufe: z.botStufe || botStufe, anzahl: bots.length };
+        }
         setzeNamen(namen);
-        starteMit(namen, z.varianten || {});
+        starteMit(namen, z.varianten || {}, botDaten);
         return true;
       }
       if (!z || z.ende || pausiert || startOffen) return false;

@@ -13,6 +13,18 @@
 (function () {
   "use strict";
 
+  // Eigene Bot-Namen dieses Spiels (keine gemeinsame Datei, kein Connector).
+  const BOT_NAMEN = "Klappstuhl|Denkpause|Toastbrot|BinGleichWeg|WarIchNicht|KeinPlan|FastWach|Huch|Gießkanne|GuckNurZu|Blumentopf|BisschenMüde|Büroklammer|SendHelp|Oopsie|Kunibert|Rüdiger|Gottfried|Detlef|Waltraud|Brunhilde|Kunigunde|Gertrud|Pumpernickel|Bimmel|Schimmelpfennig|Krawinkel|Mumpitz|Kevin|Chantal|Jacqueline|Bärbel|Horst|Karlheinz|Herbert|Dieter|Willi|Hannelore|Anneliese|Ingeborg|Brigitte|Hanspeter|Klausdieter|Annegret|Lieselotte|Sepp|Schorsch|Vroni|Resi|Zensi|Traudl|Frauke|Poppo|Busenwunder|Kurvenwunder|Schürzenjäger|Lustmolch|Fummel-Vroni|Nippel-Norbert|Betthupferl|Pralle-Resi|Sitzpinkler|Pantoffelheld|Schmuddelkind|Lustknabe".split("|");
+  function botNamenZiehen(anzahl, belegt) {
+    const besetzt = new Set((belegt || []).map(n => String(n || "").trim()).filter(Boolean));
+    const frei = BOT_NAMEN.filter(n => !besetzt.has(n));
+    for (let i = frei.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+    }
+    return frei.slice(0, Math.max(0, anzahl));
+  }
+
   const VERSION = "2.0.0";
   const SUITS = ["♥", "♦", "♠", "♣"];
   const VALUES = ["7", "8", "9", "10", "B", "D", "K", "A"];
@@ -184,7 +196,7 @@
       }
     } else {
       namen.push("Du");
-      for (let i = 1; i < neueSpielerzahl; i++) namen.push("Computer " + i);
+      namen.push(...botNamenZiehen(neueSpielerzahl - 1, ["Du"]));
     }
 
     spiel = {
@@ -634,7 +646,7 @@
       el.style.setProperty("--spielerFarbe", (farben || SPIELER_FARBEN)[i % SPIELER_FARBEN.length]);
       const name = document.createElement("span");
       name.className = "playerName";
-      name.textContent = p.name + (p.bot ? " · Bot" : "");
+      name.textContent = p.name;
       const zahl = document.createElement("span");
       zahl.className = "playerZahl";
       zahl.textContent = p.count;

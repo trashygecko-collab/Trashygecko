@@ -1,8 +1,91 @@
 /* Streichhölzer auswürfeln – zehn Hölzer, Einsen wandern nach links, Sechsen in die Mitte. */
+/* Eigene lokale Bot-Namen – nur für dieses Spiel, keine gemeinsame Datei. */
+var BOT_NAMEN = [
+  "Klappstuhl",
+  "Denkpause",
+  "Toastbrot",
+  "BinGleichWeg",
+  "WarIchNicht",
+  "KeinPlan",
+  "FastWach",
+  "Huch",
+  "Gießkanne",
+  "GuckNurZu",
+  "Blumentopf",
+  "BisschenMüde",
+  "Büroklammer",
+  "SendHelp",
+  "Oopsie",
+  "Kunibert",
+  "Rüdiger",
+  "Gottfried",
+  "Detlef",
+  "Waltraud",
+  "Brunhilde",
+  "Kunigunde",
+  "Gertrud",
+  "Pumpernickel",
+  "Bimmel",
+  "Schimmelpfennig",
+  "Krawinkel",
+  "Mumpitz",
+  "Kevin",
+  "Chantal",
+  "Jacqueline",
+  "Bärbel",
+  "Horst",
+  "Karlheinz",
+  "Herbert",
+  "Dieter",
+  "Willi",
+  "Hannelore",
+  "Anneliese",
+  "Ingeborg",
+  "Brigitte",
+  "Hanspeter",
+  "Klausdieter",
+  "Annegret",
+  "Lieselotte",
+  "Sepp",
+  "Schorsch",
+  "Vroni",
+  "Resi",
+  "Zensi",
+  "Traudl",
+  "Frauke",
+  "Poppo",
+  "Busenwunder",
+  "Kurvenwunder",
+  "Schürzenjäger",
+  "Lustmolch",
+  "Fummel-Vroni",
+  "Nippel-Norbert",
+  "Betthupferl",
+  "Pralle-Resi",
+  "Sitzpinkler",
+  "Pantoffelheld",
+  "Schmuddelkind",
+  "Lustknabe"
+];
+
+function botNamenZiehen(anzahl, belegt) {
+  var besetzt = {};
+  (belegt || []).forEach(function (n) { var t = String(n || "").trim(); if (t) besetzt[t] = true; });
+  var frei = BOT_NAMEN.filter(function (n) { return !besetzt[n]; });
+  for (var i = frei.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tausch = frei[i]; frei[i] = frei[j]; frei[j] = tausch;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
+
 TGW.anmelden({
   id: "streichhoelzer",
   titel: "Streichhölzer auswürfeln",
   unter: "Drei Würfel · zehn Hölzer je Spieler · Einsen und Sechsen wandern",
+  botNamen: BOT_NAMEN,
+  botNamenZiehen: botNamenZiehen,
+  bot: function () { return { art: "wurf" }; },
   spieler: { min: 2, max: 6, standard: 3 },
   kurz: "Zehn Hölzer: Einsen wandern nach links, Sechsen in die Mitte. Wer zuletzt Hölzer hat, gewinnt.",
   erklaerung: {

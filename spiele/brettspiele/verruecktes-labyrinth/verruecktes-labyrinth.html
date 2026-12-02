@@ -216,7 +216,25 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
 @media (prefers-reduced-motion:reduce){
  .knopf,.pfeil,.wahl{transition:none}
 }
+
+/* Mobil: Einrichtung kompakt, Startknopf und Themen ohne Abschneiden */
+@media (max-width:900px){
+ .einrichtung{padding:8px 10px 10px}
+ .einrichtung>.unter{display:none}
+ .einrichtung .reihe{margin:0 0 6px;gap:5px;align-items:center;flex-wrap:wrap}
+ .einrichtung .reihe>.etikett{min-width:0;flex:0 0 auto;font-size:13px;letter-spacing:.04em}
+ .einrichtung .auswahl{flex:1 1 auto;min-width:0}
+ body:has(#einrichtung:not([hidden])) #btnNeu{display:none}
+ .einrichtung .wahl{font-size:16px;min-height:48px;padding:8px 12px}
+ .einrichtung #btnStart{width:100%;min-height:48px;font-size:17px;padding:10px 12px}
+ .hinweiszeile{display:none}
+ .einrichtung .schalter{min-height:48px;font-size:15px;display:flex;align-items:center;gap:8px}
+ .menueleiste{padding:6px 8px;gap:6px}
+ #themenLeiste{flex-wrap:nowrap;overflow-x:auto;width:auto;padding-bottom:0}
+ .menueleiste .etikett{font-size:12px}
+}
 </style>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body data-thema="klassisch">
 <main>
@@ -369,6 +387,31 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
 <script>
 (function () {
   "use strict";
+
+const BOT_NAMEN = [
+  "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+  "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+  "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+  "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+  "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+  "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+  "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+  "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+  "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+  "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+  "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+  "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+  "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+];
+function tgBotNamenZiehen(anzahl, belegt) {
+  const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
+  const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
+  for (let i = frei.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
 
   /* =====================================================================
      1. THEMENWELTEN
@@ -1194,6 +1237,7 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
     mische(vorrat);
 
     S.figuren = [];
+    var botNamen = S.modus === "solo" ? tgBotNamenZiehen(Math.max(0, S.spielerzahl - 1), [einst && einst.namen ? einst.namen[0] : "Du"]) : [];
     var proSpieler = S.spielerzahl * S.aufgaben;
     for (k = 0; k < S.spielerzahl; k++) {
       var auf = [];
@@ -1203,7 +1247,7 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
         heim: starts[k],
         farbe: FIGURFARBEN[k % 4],
         name: (einst && einst.namen && einst.namen[k]) ? einst.namen[k]
-          : (S.modus === "solo" ? (k === 0 ? "Du" : "Computer " + k) : "Spieler " + (k + 1)),
+          : (S.modus === "solo" ? (k === 0 ? "Du" : (botNamen[k - 1] || "Gegner")) : "Spieler " + (k + 1)),
         ki: S.modus === "solo" && k > 0,
         auf: auf,
         erledigt: 0

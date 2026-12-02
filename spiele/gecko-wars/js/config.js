@@ -10,6 +10,31 @@
 
   var GW = window.GeckoWars = window.GeckoWars || {};
 
+  var BOT_NAMEN = [
+    'Klappstuhl', 'Denkpause', 'Toastbrot', 'BinGleichWeg', 'WarIchNicht',
+    'KeinPlan', 'FastWach', 'Huch', 'Gießkanne', 'GuckNurZu',
+    'Blumentopf', 'BisschenMüde', 'Büroklammer', 'SendHelp', 'Oopsie',
+    'Kunibert', 'Rüdiger', 'Gottfried', 'Detlef', 'Waltraud',
+    'Brunhilde', 'Kunigunde', 'Gertrud', 'Pumpernickel', 'Bimmel',
+    'Schimmelpfennig', 'Krawinkel', 'Mumpitz', 'Kevin', 'Chantal',
+    'Jacqueline', 'Bärbel', 'Horst', 'Karlheinz', 'Herbert',
+    'Dieter', 'Willi', 'Hannelore', 'Anneliese', 'Ingeborg',
+    'Brigitte', 'Hanspeter', 'Klausdieter', 'Annegret', 'Lieselotte',
+    'Sepp', 'Schorsch', 'Vroni', 'Resi', 'Zensi',
+    'Traudl', 'Frauke', 'Poppo', 'Busenwunder', 'Kurvenwunder',
+    'Schürzenjäger', 'Lustmolch', 'Fummel-Vroni', 'Nippel-Norbert', 'Betthupferl',
+    'Pralle-Resi', 'Sitzpinkler', 'Pantoffelheld', 'Schmuddelkind', 'Lustknabe'
+  ];
+  function botNamenZiehen(anzahl, belegt) {
+    var besetzt = new Set((belegt || []).map(function (n) { return String(n || '').trim(); }).filter(Boolean));
+    var frei = BOT_NAMEN.filter(function (n) { return !besetzt.has(n); });
+    for (var i = frei.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+    }
+    return frei.slice(0, Math.max(0, anzahl));
+  }
+
   GW.VERSION = '2.0.0';
   GW.WORLD = Object.freeze({ width: 1280, height: 720, gravity: 900 });
 
@@ -343,12 +368,13 @@
   function createDefaultPlayers(config) {
     var players = [];
     var humanCount = config.mode === 'local' ? config.playerCount : 1;
+    var botNamen = config.mode === 'bots' ? botNamenZiehen(config.playerCount - humanCount, ['Du']) : [];
     for (var i = 0; i < config.playerCount; i++) {
       var isBot = config.mode === 'bots' ? i >= humanCount : false;
       players.push({
         id: 'player-' + (i + 1),
         name: config.mode === 'bots'
-          ? (i === 0 ? 'Du' : 'Bot ' + (i + 1))
+          ? (i === 0 ? 'Du' : botNamen[i - humanCount])
           : 'Spieler ' + (i + 1),
         isBot: isBot,
         colorIndex: i

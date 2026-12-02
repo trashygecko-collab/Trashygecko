@@ -152,6 +152,7 @@ html[data-stil="buben"] .blattKnopf .primary{background:var(--steinB);color:#fff
   .steuer button{padding:8px 10px;font-size:12px}
 }
 </style>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 
@@ -209,7 +210,7 @@ html[data-stil="buben"] .blattKnopf .primary{background:var(--steinB);color:#fff
     <div class="mitte">8 × 8</div>
     <div class="spieler rechts" id="karteW">
       <span class="punkt w"></span>
-      <span class="wer"><b>Weiß</b><small id="nameW">Computer</small></span>
+      <span class="wer"><b>Weiß</b><small id="nameW">Gegner</small></span>
       <span class="zahl" id="zahlW">2</span>
     </div>
   </div>
@@ -255,6 +256,31 @@ html[data-stil="buben"] .blattKnopf .primary{background:var(--steinB);color:#fff
 <script>
 "use strict";
 
+const BOT_NAMEN = [
+  "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+  "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+  "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+  "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+  "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+  "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+  "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+  "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+  "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+  "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+  "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+  "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+  "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+];
+function tgBotNamenZiehen(anzahl, belegt) {
+  const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
+  const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
+  for (let i = frei.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
+
 const VERSION="2.0.0";
 const N=8;
 const STUFEN=["leicht","mittel","schwer"];
@@ -273,7 +299,7 @@ const FELD_WERT=[
 const Z={
   laeuft:false,startbildschirm:true,modus:"bot",stufe:"mittel",stil:"normal",
   brett:startBrett(),amZug:"B",beendet:false,tick:0,gesendet:false,
-  online:false,onlineId:"",marke:"",ich:"",nameB:"Du",nameW:"Computer",
+  online:false,onlineId:"",marke:"",ich:"",nameB:"Du",nameW:"Gegner",
   letzter:null,verlauf:[],pausiert:false,botTimer:0,aussetzTimer:0,
   aussetzen:false,endeGemeldet:false,sieger:"",hinweis:"",flips:0
 };
@@ -367,7 +393,7 @@ function beginn(modus,stufe,stil){
   Z.endeGemeldet=false;Z.sieger="";Z.hinweis="";Z.flips=0;
   Z.startbildschirm=false;Z.laeuft=true;Z.online=false;Z.ich="";
   Z.nameB=modus==="bot"?"Du":"Spieler 1";
-  Z.nameW=modus==="bot"?("Computer · "+stufentext(Z.stufe)):"Spieler 2";
+  Z.nameW=modus==="bot"?tgBotNamenZiehen(1)[0]:"Spieler 2";
   stilSetzen(stil||wahlStil,true);
   startBild.hidden=true;spielBild.hidden=false;$("endeBlatt").hidden=true;
   setStatus("Schwarz beginnt.");setInfo("Setze auf ein markiertes Feld und drehe Steine um.");
@@ -411,7 +437,7 @@ function nachZug(){
   if(Z.beendet)return;
   if(zuege(Z.brett,Z.amZug).length){
     setStatus(wort(Z.amZug)+" ist am Zug.");
-    setInfo(Z.modus==="bot"&&Z.amZug==="W"?"Der Computer überlegt …":"Setze auf ein markiertes Feld.");
+    setInfo(Z.modus==="bot"&&Z.amZug==="W"?Z.nameW+" überlegt …":"Setze auf ein markiertes Feld.");
     render();botPlanen();return;
   }
   if(!zuege(Z.brett,anderer(Z.amZug)).length){endeLokal();return;}

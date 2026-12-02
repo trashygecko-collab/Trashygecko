@@ -426,9 +426,24 @@ html[data-stil="buben"] .schaden i::after{box-shadow:0 0 10px #ff6a2fcc}
  .wellen,.wellen::after,.schaden i::after,.fx *,.schiff.untergehend,.schmuck span{animation:none!important}
 }
 
+
+/* Mobil: Startauswahl kompakt, Startknopf im ersten Bild */
+@media (max-width:900px){
+ #startwahl{padding:8px 10px 12px}
+ .start-titel{font-size:22px;margin:0 0 4px;letter-spacing:.06em}
+ .start-flotte{display:none}
+ .start-wahl{gap:6px}
+ .wahl-block{padding:7px 9px}
+ .wahl-block h3{margin:0 0 5px;font-size:12px}
+ .wahl-knopf{font-size:16px;min-height:48px;padding:8px}
+ .wahl-hinweis{margin-top:4px;min-height:0;font-size:13px;line-height:1.35}
+ .start-gross{margin-top:8px;min-height:48px;padding:10px}
+ .start-fuss{margin-top:6px;font-size:13px}
+}
 </style>
 <script src="../../stil.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <main>
@@ -597,6 +612,31 @@ html[data-stil="buben"] .schaden i::after{box-shadow:0 0 10px #ff6a2fcc}
    schiffe:setzen (Flotte) und schiffe:neu. Die Seite liest keine Adresse und
    ruft selbst kein /api/ auf. Lokal spielt man gegen den Bot. */
 let ONLINE=false;
+
+const BOT_NAMEN = [
+  "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+  "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+  "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+  "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+  "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+  "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+  "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+  "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+  "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+  "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+  "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+  "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+  "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+];
+function tgBotNamenZiehen(anzahl, belegt) {
+  const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
+  const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
+  for (let i = frei.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
 let ICH="lokal";
 let NAME="Spieler";
 let onlineMarke="";
@@ -921,6 +961,7 @@ function feldName(x,y){ return SPALTEN[x]+(y+1); }
 function lokalNeuePartie(stufe){
  if(BOT_STUFEN.indexOf(stufe)<0)stufe=lokalStufe;
  lokalStufe=stufe;
+ const botName=tgBotNamenZiehen(1)[0];
  const ueberBox=$("uebergabe"); if(ueberBox)ueberBox.hidden=true;
  aufraeumen();
  pausiert=false;
@@ -936,10 +977,10 @@ function lokalNeuePartie(stufe){
   sieger:"",
   spieler:[
    {id:ICH,name:NAME||"Du",ready:true,fertig:false,treffer:0,versenkt:0},
-   {id:BOT_ID,name:"Bot ("+BOT_STUFE_TEXT[stufe]+")",ready:true,fertig:true,treffer:0,versenkt:0}
+   {id:BOT_ID,name:botName,ready:true,fertig:true,treffer:0,versenkt:0}
   ],
   eigen:{fertig:false,schiffe:[],beschuss:botFeld(0)},
-  feind:{name:"Bot ("+BOT_STUFE_TEXT[stufe]+")",beschuss:botFeld(0),schiffe:botFlotte}
+  feind:{name:botName,beschuss:botFeld(0),schiffe:botFlotte}
  };
  untergegangen=new Set();
  effektStand={eigen:null,feind:null};
@@ -987,7 +1028,7 @@ function lokalSchuss(x,y){
    game.art="treffer";
   }
  }else{
-  game.meldung="Wasser bei "+feldName(x,y)+". Der Bot ist dran.";
+  game.meldung="Wasser bei "+feldName(x,y)+". "+game.spieler[1].name+" ist dran.";
   game.art="wasser";
  }
  if(geg.versenkt>=SCHIFFE.length){ lokalEnde(true); return true; }
@@ -1021,14 +1062,14 @@ function botSchuss(){
   me.treffer++;
   if(r.versenkt){
    me.versenkt++;
-   game.meldung="Der Bot trifft "+feldName(x,y)+" – deine "+schiffName(r.versenkt.laenge)+" ist versenkt.";
+   game.meldung=game.spieler[1].name+" trifft "+feldName(x,y)+" – deine "+schiffName(r.versenkt.laenge)+" ist versenkt.";
    game.art="eigenversenkt";
   }else{
-   game.meldung="Der Bot trifft "+feldName(x,y)+" und schießt weiter.";
+   game.meldung=game.spieler[1].name+" trifft "+feldName(x,y)+" und schießt weiter.";
    game.art="eigentreffer";
   }
  }else{
-  game.meldung="Der Bot schießt auf "+feldName(x,y)+" – Wasser. Du bist wieder dran.";
+  game.meldung=game.spieler[1].name+" schießt auf "+feldName(x,y)+" – Wasser. Du bist wieder dran.";
   game.art="wasser";
  }
  if(me.versenkt>=SCHIFFE.length){ botDenkt=false; lokalEnde(false); return; }
@@ -1048,7 +1089,7 @@ function lokalEnde(gewonnen){
  game.zugId=null;
  game.zug=gewonnen?0:1;
  game.sieger=gewonnen?(game.spieler[0].name):game.spieler[1].name;
- game.meldung=gewonnen?"Alle fünf Schiffe des Bots sind versenkt.":"Der Bot hat deine ganze Flotte versenkt.";
+ game.meldung=gewonnen?"Alle fünf Schiffe von "+game.spieler[1].name+" sind versenkt.":game.spieler[1].name+" hat deine ganze Flotte versenkt.";
  game.art=gewonnen?"versenkt":"wasser";
  game.note="Partie gegen "+game.spieler[1].name+" · "+schussZahl(tick);
  zeichne();
@@ -1876,7 +1917,7 @@ function zeichneSpiel(){
  if(eigenName)eigenName.textContent=zweiSpieler?NAME:"Dein Feld";
  $("feindInfo").textContent=zweiSpieler
   ?(zug?NAME+" ist dran – klick auf ein Feld":"Gerät wird übergeben …")
-  :(zug?"Du bist dran – klick auf ein Feld":(botDenkt?"Der Bot zielt …":"Der Gegner ist dran"));
+  :(zug?"Du bist dran – klick auf ein Feld":(botDenkt?(game.spieler[1].name+" zielt …"):"Der Gegner ist dran"));
  $("spiel").classList.toggle("dran",zug);
  const treffer=(game.eigen.beschuss||[]).reduce((n,zeile)=>n+zeile.filter(v=>v>0).length,0);
  $("eigenInfo").textContent="Treffer am eigenen Feld: "+treffer;

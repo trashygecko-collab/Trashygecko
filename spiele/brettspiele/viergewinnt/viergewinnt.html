@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#081e18">
 <title>Vier gewinnt – TrashyGecko</title>
 <link rel="stylesheet" href="../../schrift.css">
-<link rel="stylesheet" href="../../spiel-start.css">
+<link rel="stylesheet" href="../../spiel-start.css?v=2.0.6">
 <style>
 :root,html[data-stil="normal"]{
   color-scheme:dark;
@@ -347,6 +347,31 @@ html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
 (function () {
   "use strict";
 
+const BOT_NAMEN = [
+  "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+  "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+  "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+  "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+  "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+  "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+  "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+  "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+  "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+  "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+  "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+  "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+  "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+];
+function tgBotNamenZiehen(anzahl, belegt) {
+  const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
+  const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
+  for (let i = frei.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
+
   var VERSION = "2.0.0";
   var COLS = 7, ROWS = 6, ZELLEN = COLS * ROWS;
   var STILE = ["normal", "maedchen", "buben"];
@@ -395,6 +420,7 @@ html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
     stil: "normal",
     stilVorgabe: false,
     modus: "bot",
+    botName: "",
     stufe: "mittel",
     startbildschirm: true,
     laeuft: false,
@@ -434,7 +460,7 @@ html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
       if (S.gegner && f !== S.mark) return S.gegner;
       return f === "red" ? "Rot" : "Gelb";
     }
-    if (S.modus === "bot") return f === "red" ? "Du" : "Bot";
+    if (S.modus === "bot") return f === "red" ? "Du" : (S.botName || "Gegner");
     return f === "red" ? "Rot" : "Gelb";
   }
   function andere(f) { return f === "red" ? "blue" : "red"; }
@@ -613,7 +639,8 @@ html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
       stein = S.amZug;
       if (S.online && S.amZug === S.mark) text += " Du bist dran.";
       else if (S.online) text += " Bitte warten.";
-      else if (botAmZug()) text = "Bot denkt …";
+      else if (S.modus === "bot" && S.amZug === "red") text = "Du bist am Zug – gegen " + (S.botName || "Gegner") + ".";
+      else if (botAmZug()) text = (S.botName || "Gegner") + " denkt …";
     } else if (S.online && S.status === "invited") {
       text = "Warte auf den Mitspieler.";
     } else {
@@ -679,10 +706,11 @@ html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
     S.amZug = "red";
     S.status = "active";
     S.sieger = "";
+    if (S.modus === "bot") S.botName = tgBotNamenZiehen(1)[0];
     S.winning = [];
     S.zuege = 0;
     S.letzterZug = null;
-    S.hinweis = S.modus === "bot" ? "Du spielst Rot und beginnst." : "Rot beginnt.";
+    S.hinweis = S.modus === "bot" ? "Du spielst gegen " + (S.botName || "den Gegner") + " – du spielst Rot und beginnst." : "Rot beginnt.";
     S.endeGemeldet = false;
     blattZu();
     zeigeStart(false);
@@ -802,8 +830,8 @@ html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
       titel = S.sieger === S.mark ? "Gewonnen" : "Verloren";
       text = S.sieger === S.mark ? "Vier in einer Reihe – der Tisch gehört dir." : farbeText(S.sieger) + " hat vier in einer Reihe.";
     } else if (S.modus === "bot") {
-      titel = S.sieger === "red" ? "Gewonnen" : "Der Bot gewinnt";
-      text = S.sieger === "red" ? "Du hast den Bot auf " + STUFEN_TEXT[S.stufe] + " geschlagen." : "Der Bot auf " + STUFEN_TEXT[S.stufe] + " hatte die bessere Reihe.";
+      titel = S.sieger === "red" ? "Gewonnen" : (S.botName || "Gegner") + " gewinnt";
+      text = S.sieger === "red" ? "Du hast " + (S.botName || "den Gegner") + " auf " + STUFEN_TEXT[S.stufe] + " geschlagen." : (S.botName || "Der Gegner") + " auf " + STUFEN_TEXT[S.stufe] + " hatte die bessere Reihe.";
     } else {
       titel = farbeText(S.sieger) + " gewinnt";
       text = "Vier in einer Reihe – die Partie ist entschieden.";

@@ -15,6 +15,18 @@
 (function () {
   "use strict";
 
+  // Eigene Bot-Namen dieses Spiels (keine gemeinsame Datei, kein Connector).
+  var BOT_NAMEN = "Klappstuhl|Denkpause|Toastbrot|BinGleichWeg|WarIchNicht|KeinPlan|FastWach|Huch|Gießkanne|GuckNurZu|Blumentopf|BisschenMüde|Büroklammer|SendHelp|Oopsie|Kunibert|Rüdiger|Gottfried|Detlef|Waltraud|Brunhilde|Kunigunde|Gertrud|Pumpernickel|Bimmel|Schimmelpfennig|Krawinkel|Mumpitz|Kevin|Chantal|Jacqueline|Bärbel|Horst|Karlheinz|Herbert|Dieter|Willi|Hannelore|Anneliese|Ingeborg|Brigitte|Hanspeter|Klausdieter|Annegret|Lieselotte|Sepp|Schorsch|Vroni|Resi|Zensi|Traudl|Frauke|Poppo|Busenwunder|Kurvenwunder|Schürzenjäger|Lustmolch|Fummel-Vroni|Nippel-Norbert|Betthupferl|Pralle-Resi|Sitzpinkler|Pantoffelheld|Schmuddelkind|Lustknabe".split("|");
+  function botNamenZiehen(anzahl, belegt) {
+    var besetzt = new Set((belegt || []).map(function (n) { return String(n || "").trim(); }).filter(Boolean));
+    var frei = BOT_NAMEN.filter(function (n) { return !besetzt.has(n); });
+    for (var i = frei.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+    }
+    return frei.slice(0, Math.max(0, anzahl));
+  }
+
   var API_VERSION = "2.0.0";
   var STILE = ["normal", "maedchen", "buben"];
   var STUFEN = ["leicht", "mittel", "schwer"];
@@ -585,10 +597,12 @@
   function lokalStarten() {
     var istComputer = S.modus === "computer";
     var anzahl = istComputer ? 2 : S.anzahl;
+    var menschName = String(S.namen[0] || "").trim() || "Du";
+    var botName = istComputer ? botNamenZiehen(1, [menschName])[0] : "";
     var spieler = [];
     for (var i = 0; i < anzahl; i++) {
       var istBot = istComputer && i === 1;
-      var name = istBot ? "Computer" : (String(S.namen[i] || "").trim() || (i === 0 ? "Du" : "Spieler " + (i + 1)));
+      var name = istBot ? botName : (String(S.namen[i] || "").trim() || (i === 0 ? "Du" : "Spieler " + (i + 1)));
       spieler.push({
         id: "p" + i,
         name: name.substring(0, 18),
@@ -1395,7 +1409,6 @@
       if (p.einsatz > 0) marken.push("Einsatz " + euro(p.einsatz));
       if (!istBank && i === g.ponteSitz) marken.push("bekommt Karten");
       if (p.status === "pleite") marken.push("Kasse leer");
-      if (p.bot) marken.push("Computer");
       return '<div class="sitz' + (dran ? " aktiv" : "") + (ich ? " ich" : "") + (p.status === "pleite" ? " raus" : "") + '">' +
         '<span class="name">' + escapeHtml(p.name) + (ich ? " (du)" : "") + "</span>" +
         '<span class="zahl">Kasse ' + euro(p.kasse) + "</span>" +

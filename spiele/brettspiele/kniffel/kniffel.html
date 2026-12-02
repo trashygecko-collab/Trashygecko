@@ -98,6 +98,12 @@ select {
 }
 .bigbtn:disabled { opacity:.35; cursor:not-allowed; }
 .setup .bigbtn { width:100%; margin-top:20px; }
+.modusWahl { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px; }
+.modusWahl button { min-height:64px; padding:9px; border:2px solid var(--cyan); border-radius:9px; background:#184536; color:var(--cyan); font:bold 15px "Courier New",monospace; }
+.modusWahl button[aria-pressed="true"] { background:var(--cyan); color:#184536; box-shadow:0 0 14px #42f5ff55; }
+.modusWahl button[aria-pressed="true"] small { color:#184536; opacity:.78; }
+.modusWahl small { display:block; margin-top:4px; font:12px var(--tg-schrift); opacity:.9; }
+.bot-stufe { margin-top:3px; color:var(--pink); font-size:11px; letter-spacing:.04em; }
 .topbar {
   display:flex;
   justify-content:center;
@@ -391,6 +397,7 @@ html[data-stil="buben"] .score-total{color:#c8ff3d}
 html[data-stil="maedchen"] #setup label{color:#7a2fbf}
 </style>
 <link rel="stylesheet" href="../../schrift.css">
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 
 <body>
@@ -398,14 +405,27 @@ html[data-stil="maedchen"] #setup label{color:#7a2fbf}
 <section class="panel setup" id="setup">
   <h2 id="setupTitle">NEUES SPIEL</h2>
   <div id="kniffelLobby" class="hidden"></div>
-  <label for="playerCount">WIE VIELE SPIELER?</label>
+  <div id="modusBlock">
+    <label>SPIELART</label>
+    <div class="modusWahl" id="modusWahl" role="group" aria-label="Spielart">
+      <button type="button" data-modus="bot" aria-pressed="true">GEGEN BOTS<small>Du gegen 1–5 Bots</small></button>
+      <button type="button" data-modus="lokal" aria-pressed="false">AM GERÄT<small>Abwechselnd am Gerät</small></button>
+    </div>
+  </div>
+  <label for="playerCount" id="spielerLabel">WIE VIELE SPIELER? (DU + BOTS)</label>
   <select id="playerCount">
     <option value="1">1 SPIELER</option>
-    <option value="2">2 SPIELER</option>
+    <option value="2" selected>2 SPIELER</option>
     <option value="3">3 SPIELER</option>
     <option value="4">4 SPIELER</option>
     <option value="5">5 SPIELER</option>
     <option value="6">6 SPIELER</option>
+  </select>
+  <label for="botStufe" id="botStufeLabel">SCHWIERIGKEIT DER BOTS</label>
+  <select id="botStufe">
+    <option value="leicht">LEICHT – spielt auch mal daneben</option>
+    <option value="mittel" selected>MITTEL – nimmt die beste Kategorie</option>
+    <option value="schwer">SCHWER – rechnet und sichert den Bonus</option>
   </select>
   <button class="bigbtn" id="readyBtn" type="button" style="display:none">BEREIT</button>
   <button class="bigbtn primary" id="startBtn">SPIEL STARTEN</button>
@@ -512,6 +532,33 @@ const categories = [
 const colors=["#e8cd8e","#a9c3b6","#d9bc7c","#b9e3c6","#a9c3b6","#d9bc7c"];
 const $=id=>document.getElementById(id);
 
+/* Eigene, lokale Bot-Namen für Kniffel. Keine gemeinsame Datei, keine API. */
+const BOT_NAMEN = [
+  "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+  "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+  "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+  "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+  "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+  "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+  "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+  "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+  "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+  "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+  "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+  "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+  "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+];
+
+function botNamenZiehen(anzahl, belegt) {
+  const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
+  const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
+  for (let i = frei.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
+
 let players=[];
 let currentPlayer=0;
 let dice=[0,0,0,0,0];
@@ -519,6 +566,12 @@ let kept=[false,false,false,false,false];
 let rolls=0;
 let finished=false;
 let endeGemeldet=false;   // Ergebnis-Spruch nur einmal je Partie
+let apiPausiert=false, apiTick=0, apiEndeGemeldet=false;
+let apiEndeMelden=function(){};
+let spielModus="bot";       // bot | lokal
+let botStufe="mittel";
+let botLauf=0;             // macht alte Bot-Timer ungültig
+let botTimer=null;
 
 function sum(v){return v.reduce((a,b)=>a+b,0)}
 function sumFace(v,n){return v.filter(x=>x===n).length*n}
@@ -557,28 +610,152 @@ function remaining(player){
 function current(){return players[currentPlayer]}
 function setStatus(text){$("status").textContent=text}
 
+function modusSetzen(modus) {
+  spielModus = modus === "lokal" ? "lokal" : "bot";
+  document.querySelectorAll("#modusWahl button").forEach((b) => {
+    b.setAttribute("aria-pressed", b.dataset.modus === spielModus ? "true" : "false");
+  });
+  const bot = spielModus === "bot";
+  $("botStufe").hidden = !bot;
+  $("botStufeLabel").hidden = !bot;
+  $("spielerLabel").textContent = bot ? "WIE VIELE SPIELER? (DU + BOTS)" : "WIE VIELE SPIELER?";
+  if (bot && Number($("playerCount").value) < 2) $("playerCount").value = "2";
+}
+
 function startGame(){
   if(ONLINE){ kniffelAction("start",{}); return; }
-  const count=Number($("playerCount").value);
+  let count=Number($("playerCount").value)||1;
+  if(spielModus==="bot" && count<2) count=2;
+  if(spielModus==="bot") $("playerCount").value=String(count);
+  botStufe=$("botStufe").value||"mittel";
+  const botAnzahl=spielModus==="bot"?count-1:0;
+  const namen=botNamenZiehen(botAnzahl,["Du"]);
   players=Array.from({length:count},(_,i)=>({
-    name:"SPIELER "+(i+1),
+    name:spielModus==="bot"?(i===0?"Du":namen[i-1]):("Spieler "+(i+1)),
+    bot:spielModus==="bot"&&i>0,
+    stufe:spielModus==="bot"&&i>0?botStufe:"",
     color:colors[i],
     scores:Object.fromEntries(categories.map(c=>[c.id,null])),
     kniffelBonus:0
   }));
   currentPlayer=0;
   finished=false;
+  endeGemeldet=false;
+  apiPausiert=false;
+  apiTick=0;
+  apiEndeGemeldet=false;
+  clearTimeout(botTimer);
+  botLauf++;
+  document.body.classList.remove("api-pausiert");
   resetTurn();
   $("setup").classList.add("hidden");
   $("result").classList.add("hidden");
   $("game").classList.remove("hidden");
-  setStatus("Das Spiel beginnt! Viel Glück!");
+  setStatus(spielModus==="bot"
+    ? "Du gegen "+botAnzahl+" "+(botAnzahl===1?"Bot":"Bots")+" · Stufe "+botStufe
+    : "Das Spiel beginnt! Viel Glück!");
   render();
+  botPruefen();
 }
 function resetTurn(){
   dice=[0,0,0,0,0];
   kept=[false,false,false,false,false];
   rolls=0;
+}
+
+/* ------------------------- lokale Kniffel-Bots ------------------------- */
+function botPruefen(){
+  if(ONLINE||finished||apiPausiert||!players.length)return;
+  const p=current();
+  if(!p||!p.bot)return;
+  const token=++botLauf;
+  clearTimeout(botTimer);
+  setStatus(p.name+" · "+p.stufe+" überlegt …");
+  botTimer=setTimeout(()=>botZug(token),600);
+}
+
+function botZug(token){
+  if(token!==botLauf||ONLINE||finished||apiPausiert)return;
+  const p=current();
+  if(!p||!p.bot)return;
+  if(rolls>=3){ botEintrag(); return; }
+  if(rolls>0) botHalten();
+  renderDice();
+  botTimer=setTimeout(()=>{
+    if(token!==botLauf||ONLINE||finished||apiPausiert)return;
+    rollDice(true);
+    botTimer=setTimeout(()=>botZug(token),650);
+  },450);
+}
+
+function botKategorie(p){
+  const offen=categories.filter(c=>p.scores[c.id]===null);
+  if(!offen.length)return null;
+  const werte=offen.map(c=>({c:c,punkte:c.score(dice)}));
+  if(p.stufe==="leicht")return werte[Math.floor(Math.random()*werte.length)].c;
+  if(p.stufe==="schwer" && !werte.some(w=>w.punkte>0)){
+    return offen.find(c=>c.id==="ones")||offen.find(c=>c.id==="twos")||offen[0];
+  }
+  werte.sort((a,b)=>{
+    let aw=a.punkte,bw=b.punkte;
+    if(p.stufe==="schwer"){
+      const bonus=upperTotal(p)<63?4:0;
+      if(categories.indexOf(a.c)<6)aw+=bonus;
+      if(categories.indexOf(b.c)<6)bw+=bonus;
+    }
+    return bw-aw || categories.indexOf(a.c)-categories.indexOf(b.c);
+  });
+  return werte[0].c;
+}
+
+function laengsteFolge(werte){
+  const s=[...new Set(werte)].sort((a,b)=>a-b);
+  let beste=[],lauf=[];
+  for(const w of s){
+    if(!lauf.length||w===lauf[lauf.length-1]+1)lauf.push(w);
+    else lauf=[w];
+    if(lauf.length>beste.length)beste=lauf.slice();
+  }
+  return beste;
+}
+
+function botHalten(){
+  const p=current();
+  if(!p)return;
+  if(p.stufe==="leicht"){
+    kept=dice.map(()=>Math.random()<0.35);
+    return;
+  }
+  const cat=botKategorie(p);
+  const k=[false,false,false,false,false];
+  if(!cat){ kept=k; return; }
+  const id=cat.id;
+  if(["ones","twos","threes","fours","fives","sixes"].includes(id)){
+    const ziel=["ones","twos","threes","fours","fives","sixes"].indexOf(id)+1;
+    dice.forEach((w,i)=>{ if(w===ziel)k[i]=true; });
+  }else if(id==="three"||id==="four"||id==="kniffel"){
+    let ziel=0,best=0;
+    for(let a=1;a<=6;a++){ const n=dice.filter(w=>w===a).length; if(n>best){best=n;ziel=a;} }
+    dice.forEach((w,i)=>{ if(w===ziel)k[i]=true; });
+  }else if(id==="full"){
+    const zaehl={};
+    dice.forEach(w=>{zaehl[w]=(zaehl[w]||0)+1;});
+    const paare=Object.keys(zaehl).map(Number).sort((a,b)=>zaehl[b]-zaehl[a]).slice(0,2);
+    dice.forEach((w,i)=>{ if(paare.includes(w))k[i]=true; });
+  }else if(id==="small"||id==="large"){
+    const folge=laengsteFolge(dice);
+    dice.forEach((w,i)=>{ if(folge.includes(w))k[i]=true; });
+  }else if(id==="chance"){
+    dice.forEach((w,i)=>{ if(w>=4)k[i]=true; });
+  }
+  kept=k;
+}
+
+function botEintrag(){
+  const p=current();
+  if(!p)return;
+  const cat=botKategorie(p);
+  if(cat)enterScore(cat,null,true);
 }
 function renderPlayers(){
   const area=$("players");
@@ -590,6 +767,7 @@ function renderPlayers(){
     const done=13-remaining(p);
     div.innerHTML=
       `<strong>${p.name}</strong>`+
+      (p.bot?`<div class="bot-stufe">${p.stufe}</div>`:"")+
       `<div class="points">${playerTotal(p)} P.</div>`+
       `<div>${done}/13 Felder</div>`;
     area.appendChild(div);
@@ -597,12 +775,14 @@ function renderPlayers(){
 }
 function renderDice(){
   const area=$("diceArea");
+  const p=current();
+  const menschDran=!!p&&!p.bot&&!finished&&!apiPausiert;
   area.innerHTML="";
   dice.forEach((value,i)=>{
     const b=document.createElement("button");
     b.className="die"+(kept[i]?" kept":"");
     b.textContent=value?["","⚀","⚁","⚂","⚃","⚄","⚅"][value]:"–";
-    b.disabled=rolls===0||finished;
+    b.disabled=!menschDran||rolls===0;
     b.setAttribute("aria-label",`Würfel ${i+1}: ${value}`);
     b.addEventListener("click",()=>{
       kept[i]=!kept[i];
@@ -612,9 +792,9 @@ function renderDice(){
   });
   $("rollLabel").textContent=`WÜRFE: ${rolls} / 3`;
   $("keepLabel").textContent=`GEHALTEN: ${kept.filter(Boolean).length}`;
-  $("rollBtn").disabled=rolls>=3||finished;
-  $("finishBtn").disabled=rolls===0||finished;
-  $("strikeBtn").disabled=rolls===0||finished;
+  $("rollBtn").disabled=!menschDran||rolls>=3;
+  $("finishBtn").disabled=!menschDran||rolls===0;
+  $("strikeBtn").disabled=!menschDran||rolls===0;
 }
 function renderScore(){
   const p=current();
@@ -643,7 +823,7 @@ function renderScore(){
       (p.scores[c.id]!==null?" done":(rolls>0?" ready":""));
     btn.textContent=p.scores[c.id]===null
       ?(rolls>0?c.score(dice)+" P.":"—"):"✓";
-    btn.disabled=p.scores[c.id]!==null||rolls===0||finished;
+    btn.disabled=p.scores[c.id]!==null||rolls===0||finished||p.bot||apiPausiert;
     btn.addEventListener("click",()=>enterScore(c));
     cell.appendChild(btn);
     tr.appendChild(cell);
@@ -665,18 +845,20 @@ function render(){
   renderDice();
   renderScore();
 }
-function rollDice(){
+function rollDice(vonBot){
   if(ONLINE){ if(rolls<3&&!finished) kniffelAction("roll",{kept}); return; }
-  if(rolls>=3||finished)return;
+  if(!vonBot&&current()&&current().bot)return;
+  if(apiPausiert||rolls>=3||finished)return;
   dice=dice.map((v,i)=>kept[i]?v:1+Math.floor(Math.random()*6));
   rolls++;
+  apiTick++;
   render();
   setStatus(rolls===3
     ?"Dritter Wurf! Jetzt Punkte eintragen."
     :`Wurf ${rolls} von 3. Behalte Würfel durch Antippen.`
   );
 }
-function enterScore(category,festWert){
+function enterScore(category,festWert,vonBot){
   if(ONLINE){
     if(rolls>0&&!finished&&category){
       kniffelAction("score",typeof festWert==="number"
@@ -686,7 +868,8 @@ function enterScore(category,festWert){
     return;
   }
   const p=current();
-  if(p.scores[category.id]!==null||rolls===0||finished)return;
+  if(p.bot&&!vonBot)return;
+  if(apiPausiert||p.scores[category.id]!==null||rolls===0||finished)return;
   const points=typeof festWert==="number"?festWert:category.score(dice);
   p.scores[category.id]=points;
 
@@ -698,6 +881,7 @@ function enterScore(category,festWert){
   }
 
   setStatus(`${p.name}: ${category.name} – ${points} Punkte.`);
+  apiTick++;
   resetTurn();
 
   if(players.every(p=>remaining(p)===0)){
@@ -716,10 +900,12 @@ function enterScore(category,festWert){
 
   render();
   setView("dice");
+  botPruefen();
 }
 // Streichen: das offene Feld, das am wenigsten Punkte bringt, auf 0 setzen.
 function strikeRound(){
   if(ONLINE){ if(rolls>0&&!finished) kniffelAction("score",{category:"",value:0}); return; }
+  if(current()&&current().bot)return;
   if(rolls===0||finished)return;
   let schlechteste=null;
   let wenigste=Infinity;
@@ -735,6 +921,7 @@ function strikeRound(){
 }
 function finishRound(){
   if(ONLINE){ if(rolls>0&&!finished) kniffelAction("score",{category:""}); return; }
+  if(current()&&current().bot)return;
   if(rolls===0||finished)return;
   // Ohne Auswahl landet der Wurf dort, wo er am meisten Punkte bringt.
   let beste=null;
@@ -751,6 +938,9 @@ function finishRound(){
 }
 function endGame(){
   finished=true;
+  clearTimeout(botTimer);
+  botLauf++;
+  apiEndeMelden();
   // Ergebnis-Spruch aus den zentralen Connector-Listen (einmal je Partie).
   // Online bekommt jeder seinen eigenen Platz, lokal gilt der Sieger.
   if (window.TGErgebnis && !endeGemeldet) {
@@ -785,6 +975,12 @@ function setView(view){
 }
 
 $("startBtn").addEventListener("click",startGame);
+$("modusWahl").addEventListener("click",(e)=>{
+  const b=e.target.closest("button[data-modus]");
+  if(b)modusSetzen(b.dataset.modus);
+});
+$("botStufe").addEventListener("change",()=>{botStufe=$("botStufe").value;});
+modusSetzen("bot");
 $("readyBtn").addEventListener("click",()=>{
  if(ONLINE){ kniffelAction("ready",{}); return; }
 });
@@ -871,6 +1067,9 @@ function applyOnlineState(game){
     $("result").classList.add("hidden");
     finished=false;
     select.style.display="none";
+    $("modusBlock").classList.add("hidden");
+    $("botStufe").classList.add("hidden");
+    $("botStufeLabel").classList.add("hidden");
     label.textContent="AM TISCH: "+game.players.length+" VON 6";
 
     // Wer sitzt am Tisch und wer hat schon BEREIT gedrückt?
@@ -1038,6 +1237,9 @@ if(ONLINE){
   rolls=0;
   setStatus("Verbinde mit dem Spielraum …");
   $("setup").classList.remove("hidden");
+  $("modusBlock").classList.add("hidden");
+  $("botStufe").classList.add("hidden");
+  $("botStufeLabel").classList.add("hidden");
   $("game").classList.add("hidden");
   $("result").classList.add("hidden");
 
@@ -1056,6 +1258,306 @@ if(ONLINE){
   setInterval(postPresence,5000);
   setInterval(refreshOnline,1500);
 }
+
+/* ------------------------- Schnittstelle 2.0 ------------------------- */
+const KNIFFEL_STILE = ["klassisch", "maedchen", "buben"];
+const kniffelBereit = Promise.resolve({ ok: true, version: "2.0.0" });
+
+function kniffelStil() {
+  try { return TGStil.hole(); } catch (e) { return "klassisch"; }
+}
+function kniffelStilSetzen(stil) {
+  try { TGStil.setze(stil); } catch (e) { document.documentElement.dataset.stil = stil; }
+}
+function kniffelEmit(was, detail) {
+  try { window.dispatchEvent(new CustomEvent("kniffel:" + was, { detail: detail || {} })); } catch (e) {}
+}
+function kniffelAbweisung(fehler, zusatz) {
+  return Object.assign({ ok: false, fehler: fehler }, zusatz || {});
+}
+function kniffelLaeuft() {
+  return players.length > 0 && !finished && !$("game").classList.contains("hidden");
+}
+function kniffelBeendet() {
+  return players.length > 0 && finished;
+}
+function kniffelPauseCss() {
+  if (document.getElementById("kniffel-api-pause")) return;
+  const st = document.createElement("style");
+  st.id = "kniffel-api-pause";
+  st.textContent = "body.api-pausiert .app{pointer-events:none;opacity:.72}";
+  document.head.appendChild(st);
+}
+function kniffelStartbildschirm() {
+  if (ONLINE) return { ok: true, ignoriert: true };
+  clearTimeout(botTimer);
+  botLauf++;
+  players = [];
+  currentPlayer = 0;
+  dice = [0, 0, 0, 0, 0];
+  kept = [false, false, false, false, false];
+  rolls = 0;
+  finished = false;
+  endeGemeldet = false;
+  apiPausiert = false;
+  apiTick = 0;
+  apiEndeGemeldet = false;
+  document.body.classList.remove("api-pausiert");
+  $("game").classList.add("hidden");
+  $("result").classList.add("hidden");
+  $("setup").classList.remove("hidden");
+  setStatus("Viel Glück! Drei Würfe pro Runde.");
+  setView("dice");
+  return { ok: true };
+}
+
+apiEndeMelden = function () {
+  if (ONLINE || apiEndeGemeldet || !players.length || !finished) return;
+  apiEndeGemeldet = true;
+  const ranking = players.map((p, i) => ({ i: i, punkte: playerTotal(p) }))
+    .sort((a, b) => b.punkte - a.punkte);
+  const bester = ranking[0];
+  const gleichstand = ranking.length > 1 && ranking[1].punkte === bester.punkte;
+  kniffelEmit("ende", {
+    grund: gleichstand ? "unentschieden" : (bester.i === 0 ? "gewonnen" : "verloren"),
+    punkte: bester.punkte, level: 1, levelAnzahl: 1, tick: apiTick,
+    spieler: players.length, gewinner: bester.i
+  });
+};
+
+const kniffelApi = Object.freeze({
+
+  name: "Kniffel",
+  version: "2.0.0",
+  bereit: true,
+
+  whenReady: function () { return kniffelBereit; },
+
+  start: function (konfiguration) {
+    const k = (konfiguration === undefined || konfiguration === null) ? {} : konfiguration;
+    if (typeof k !== "object" || Array.isArray(k)) return kniffelAbweisung("konfiguration-muss-objekt-sein");
+    for (const feld of Object.keys(k)) {
+      if (["stil", "spieler", "online", "modus", "stufe"].indexOf(feld) < 0) {
+        return kniffelAbweisung("unbekanntes-feld", { feld: feld });
+      }
+    }
+
+    let stil = null;
+    if (Object.prototype.hasOwnProperty.call(k, "stil")) {
+      if (typeof k.stil !== "string") return kniffelAbweisung("stil-muss-text-sein");
+      if (KNIFFEL_STILE.indexOf(k.stil) < 0) return kniffelAbweisung("unbekannter-stil");
+      stil = k.stil;
+    }
+
+    let modus = null;
+    if (Object.prototype.hasOwnProperty.call(k, "modus")) {
+      if (k.modus !== "bot" && k.modus !== "lokal") return kniffelAbweisung("unbekannter-modus");
+      modus = k.modus;
+    }
+    let stufe = null;
+    if (Object.prototype.hasOwnProperty.call(k, "stufe")) {
+      if (["leicht", "mittel", "schwer"].indexOf(k.stufe) < 0) return kniffelAbweisung("unbekannte-stufe");
+      stufe = k.stufe;
+    }
+
+    if (ONLINE) {
+      if (stil) kniffelStilSetzen(stil);
+      return { ok: true, betrieb: "online", gestartet: false, stil: stil || kniffelStil() };
+    }
+
+    const hatSpieler = Object.prototype.hasOwnProperty.call(k, "spieler");
+    if (Object.prototype.hasOwnProperty.call(k, "stil") && !hatSpieler) {
+      if (stil) kniffelStilSetzen(stil);
+      return { ok: true, stil: stil || kniffelStil(), nurAnsicht: true };
+    }
+
+    const anzahl = hatSpieler ? k.spieler : (Number($("playerCount").value) || 1);
+    if (!Number.isInteger(anzahl) || anzahl < 1 || anzahl > 6) {
+      return kniffelAbweisung("spieler-muessen-1-bis-6-sein");
+    }
+    /* Ein einzelner Spieler ist am Gerät ein Solo-Test; gegen Bots gilt 2–6. */
+    if (modus === null && hatSpieler && anzahl === 1) modus = "lokal";
+    if (modus === null) modus = spielModus;
+    if (modus === "bot" && anzahl < 2) return kniffelAbweisung("spieler-muessen-2-bis-6-sein");
+    if (kniffelLaeuft()) return kniffelAbweisung("spiel-laeuft");
+
+    if (stil) kniffelStilSetzen(stil);
+    spielModus = modus;
+    modusSetzen(modus);
+    if (stufe) { botStufe = stufe; $("botStufe").value = stufe; }
+    $("playerCount").value = String(anzahl);
+    startGame();
+    return {
+      ok: true, betrieb: "lokal", gestartet: true, spieler: anzahl,
+      modus: spielModus, stufe: botStufe,
+      level: 1, levelAnzahl: 1, stil: stil || kniffelStil()
+    };
+  },
+
+  einstellungen: function () {
+    return {
+      betrieb: ONLINE ? "online" : "lokal",
+      modi: ["bot", "lokal", "online"],
+      modus: spielModus, stufe: botStufe,
+      botStufen: ["leicht", "mittel", "schwer"],
+      spieler: players.length || Number($("playerCount").value) || 1,
+      spielerAnzahl: [1, 2, 3, 4, 5, 6],
+      level: 1, levelAnzahl: 1,
+      stil: kniffelStil(), stile: KNIFFEL_STILE.slice(),
+      kategorien: categories.map((c) => c.id)
+    };
+  },
+
+  zustand: function () {
+    if (ONLINE) {
+      const g = onlineGame;
+      return {
+        betrieb: "online", laeuft: !!g && g.status === "active", pausiert: false,
+        tick: g && Number.isInteger(g.turn) ? g.turn : (g ? (g.rolls || 0) : 0),
+        richtung: { x: 0, y: 0 }, level: 1,
+        punkte: g && Array.isArray(g.players) && g.players[g.current]
+          ? playerTotal({ scores: g.players[g.current].scores || {}, kniffelBonus: g.players[g.current].kniffelBonus || 0 })
+          : 0,
+        extras: [], startbildschirm: false, ende: !!g && g.status === "finished",
+        runde: g && Array.isArray(g.players) && g.players[g.current]
+          ? 14 - remaining({ scores: g.players[g.current].scores || {} }) : 0,
+        zug: g ? g.current : 0, status: g ? g.status : "leer",
+        wuerfel: g && Array.isArray(g.dice) ? g.dice.slice() : [0, 0, 0, 0, 0],
+        wuerfe: g ? (g.rolls || 0) : 0,
+        spieler: g && Array.isArray(g.players) ? g.players.map((p, i) => ({
+          name: p.name, punkte: playerTotal({ scores: p.scores || {}, kniffelBonus: p.kniffelBonus || 0 }),
+          scores: Object.assign({}, p.scores || {}), dran: i === g.current, ready: !!p.ready
+        })) : [],
+        stil: kniffelStil()
+      };
+    }
+    const p = players[currentPlayer];
+    return {
+      betrieb: "lokal", laeuft: kniffelLaeuft(), pausiert: apiPausiert,
+      modus: spielModus, stufe: botStufe,
+      tick: apiTick, richtung: { x: 0, y: 0 }, level: 1,
+      punkte: p ? playerTotal(p) : 0, extras: [],
+      startbildschirm: !kniffelLaeuft() && !kniffelBeendet(),
+      ende: kniffelBeendet(), runde: p ? 14 - remaining(p) : 0,
+      zug: currentPlayer, status: finished ? "ende" : (players.length ? "spiel" : "start"),
+      wuerfel: dice.slice(), halten: kept.slice(), wuerfe: rolls,
+      spieler: players.map((sp, i) => ({
+        name: sp.name, punkte: playerTotal(sp), scores: Object.assign({}, sp.scores),
+        bot: !!sp.bot, stufe: sp.stufe || "",
+        dran: i === currentPlayer && !finished, gesamt: sp.kniffelBonus || 0
+      })),
+      stil: kniffelStil()
+    };
+  },
+
+  startbildschirm: function () { return kniffelStartbildschirm(); },
+
+  stop: function () {
+    kniffelStartbildschirm();
+    return { ok: true };
+  },
+
+  pause: function () {
+    if (ONLINE) return kniffelAbweisung("online-nicht-unterstuetzt");
+    if (!kniffelLaeuft()) return kniffelAbweisung("spiel-laeuft-nicht");
+    if (apiPausiert || kniffelBeendet()) return kniffelAbweisung("aktion-nicht-erlaubt");
+    kniffelPauseCss();
+    apiPausiert = true;
+    document.body.classList.add("api-pausiert");
+    kniffelEmit("pausiert", { tick: apiTick, runde: 14 - remaining(current()) });
+    return { ok: true, pausiert: true };
+  },
+
+  resume: function () {
+    if (ONLINE) return kniffelAbweisung("online-nicht-unterstuetzt");
+    if (!kniffelLaeuft()) return kniffelAbweisung("spiel-laeuft-nicht");
+    if (!apiPausiert) return kniffelAbweisung("nicht-pausiert");
+    apiPausiert = false;
+    document.body.classList.remove("api-pausiert");
+    kniffelEmit("weiter", { tick: apiTick, runde: 14 - remaining(current()) });
+    botPruefen();
+    return { ok: true, pausiert: false };
+  },
+
+  aktion: function (name, daten) {
+    if (typeof name !== "string" || !name) return kniffelAbweisung("unbekannte-aktion");
+    if (daten !== undefined && (typeof daten !== "object" || daten === null || Array.isArray(daten))) {
+      return kniffelAbweisung("daten-muessen-objekt-sein");
+    }
+
+    if (ONLINE) {
+      if (name === "stand") {
+        if (daten && daten.spiel) {
+          onlineGame = daten.spiel;
+          applyOnlineState(daten.spiel);
+        }
+        return { ok: true, betrieb: "online" };
+      }
+      return kniffelAbweisung("online-nicht-unterstuetzt");
+    }
+
+    if (name === "wurf" || name === "roll") {
+      if (!kniffelLaeuft()) return kniffelAbweisung("spiel-laeuft-nicht");
+      if (current().bot) return kniffelAbweisung("aktion-nicht-erlaubt");
+      if (apiPausiert || rolls >= 3 || finished) return kniffelAbweisung("aktion-nicht-erlaubt");
+      if (daten && daten.kept !== undefined) {
+        if (!Array.isArray(daten.kept) || daten.kept.length !== 5 ||
+            daten.kept.some((x) => typeof x !== "boolean")) {
+          return kniffelAbweisung("halten-muss-fuenf-wahrheitswerte-sein");
+        }
+        kept = daten.kept.slice();
+      }
+      rollDice();
+      return { ok: true, wuerfel: dice.slice(), wuerfe: rolls, tick: apiTick };
+    }
+
+    if (name === "eintrag" || name === "score") {
+      if (!kniffelLaeuft()) return kniffelAbweisung("spiel-laeuft-nicht");
+      if (current().bot) return kniffelAbweisung("aktion-nicht-erlaubt");
+      if (apiPausiert || rolls === 0 || finished) return kniffelAbweisung("aktion-nicht-erlaubt");
+      const id = daten && daten.kategorie;
+      const cat = categories.find((c) => c.id === id);
+      if (!cat) return kniffelAbweisung("unbekannte-kategorie");
+      if (current().scores[cat.id] !== null) return kniffelAbweisung("aktion-nicht-erlaubt");
+      if (daten.wert !== undefined && (!Number.isInteger(daten.wert) || daten.wert < 0)) {
+        return kniffelAbweisung("wert-muss-zahl-sein");
+      }
+      const eintragender = current();
+      const vorherPunkte = playerTotal(eintragender);
+      enterScore(cat, daten.wert);
+      return { ok: true, tick: apiTick, punkte: playerTotal(eintragender), vorherPunkte: vorherPunkte };
+    }
+
+    if (name === "streichen") {
+      if (!kniffelLaeuft()) return kniffelAbweisung("spiel-laeuft-nicht");
+      if (current().bot) return kniffelAbweisung("aktion-nicht-erlaubt");
+      if (apiPausiert || rolls === 0 || finished) return kniffelAbweisung("aktion-nicht-erlaubt");
+      strikeRound();
+      return { ok: true, tick: apiTick };
+    }
+
+    if (name === "neu" || name === "weiter") {
+      if (apiPausiert) return kniffelAbweisung("aktion-nicht-erlaubt");
+      if (kniffelLaeuft()) return kniffelAbweisung("aktion-nicht-erlaubt");
+      if (name === "weiter" && !kniffelBeendet()) return kniffelAbweisung("aktion-nicht-erlaubt");
+      startGame();
+      return { ok: true, neu: true, spieler: players.length };
+    }
+
+    if (name === "stil") {
+      if (!daten || typeof daten.stil !== "string") return kniffelAbweisung("stil-muss-text-sein");
+      if (KNIFFEL_STILE.indexOf(daten.stil) < 0) return kniffelAbweisung("unbekannter-stil");
+      kniffelStilSetzen(daten.stil);
+      return { ok: true, stil: daten.stil };
+    }
+
+    return kniffelAbweisung("unbekannte-aktion");
+  }
+});
+
+window.Kniffel = kniffelApi;
+kniffelEmit("bereit", { version: "2.0.0" });
+
 </script>
 <!-- Ergebnis-Sprüche aus den zentralen Connector-Listen -->
 <script src="../../ergebnis.js"></script>

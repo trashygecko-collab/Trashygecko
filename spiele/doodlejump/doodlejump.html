@@ -223,6 +223,7 @@ body.vollbild-an #app{max-width:none;width:100vw;height:100vh;border:0;border-ra
 </style>
 <script src="../stil.js"></script>
 <link rel="stylesheet" href="../schrift.css">
+  <link rel="stylesheet" href="../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <main id="app" class="zeigt-start">
@@ -815,14 +816,35 @@ const BOT_STUFEN={
  normal:{name:"Normal",tempo:[9,12.5],ziel:[140,300]},
  schwer:{name:"Schwer",tempo:[13,17],ziel:[300,520]}
 };
-const BOT_NAMEN=["Mika","Nova","Kiki"];
+const BOT_NAMEN=[
+ "Klappstuhl","Denkpause","Toastbrot","BinGleichWeg","WarIchNicht",
+ "KeinPlan","FastWach","Huch","Gießkanne","GuckNurZu",
+ "Blumentopf","BisschenMüde","Büroklammer","SendHelp","Oopsie",
+ "Kunibert","Rüdiger","Gottfried","Detlef","Waltraud",
+ "Brunhilde","Kunigunde","Gertrud","Pumpernickel","Bimmel",
+ "Schimmelpfennig","Krawinkel","Mumpitz","Kevin","Chantal",
+ "Jacqueline","Bärbel","Horst","Karlheinz","Herbert",
+ "Dieter","Willi","Hannelore","Anneliese","Ingeborg",
+ "Brigitte","Hanspeter","Klausdieter","Annegret","Lieselotte",
+ "Sepp","Schorsch","Vroni","Resi","Zensi",
+ "Traudl","Frauke","Poppo","Busenwunder","Kurvenwunder",
+ "Schürzenjäger","Lustmolch","Fummel-Vroni","Nippel-Norbert","Betthupferl",
+ "Pralle-Resi","Sitzpinkler","Pantoffelheld","Schmuddelkind","Lustknabe"
+];
+function botNamenZiehen(anzahl,belegt){
+ const besetzt=new Set((belegt||[]).map(n=>String(n||"").trim()).filter(Boolean));
+ const frei=BOT_NAMEN.filter(n=>!besetzt.has(n));
+ for(let i=frei.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=frei[i];frei[i]=frei[j];frei[j]=t;}
+ return frei.slice(0,Math.max(0,anzahl));
+}
 
 function botsStarten(){
  bots=[];
  if(modus!=="bot")return;
  const s=BOT_STUFEN[botStufe]||BOT_STUFEN.normal;
+ const namen=botNamenZiehen(botAnzahl);
  for(let i=0;i<botAnzahl;i++){
-  bots.push({name:BOT_NAMEN[i]||("Bot "+(i+1)),tempo:rnd(s.tempo[0],s.tempo[1]),
+  bots.push({name:namen[i]||botNamenZiehen(1)[0],tempo:rnd(s.tempo[0],s.tempo[1]),
    ziel:Math.round(rnd(s.ziel[0],s.ziel[1])),hoehe:0,punkte:0,tot:false,pause:rnd(0.3,1.6)});
  }
 }

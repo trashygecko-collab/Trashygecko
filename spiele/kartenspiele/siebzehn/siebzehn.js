@@ -64,6 +64,32 @@
     return FEHLER_TEXT[r.fehler] || ("Das hat nicht geklappt (" + r.fehler + ").");
   }
 
+  /* Eigene Bot-Namen dieses Spiels – bewusst hier und nicht im Connector. */
+  const BOT_NAMEN = [
+    "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+    "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+    "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+    "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+    "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+    "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+    "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+    "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+    "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+    "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+    "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+    "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+    "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+  ];
+  function botNamenZiehen(anzahl, belegt) {
+    const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
+    const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
+    for (let i = frei.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+    }
+    return frei.slice(0, Math.max(0, anzahl));
+  }
+
   const $ = (id) => document.getElementById(id);
   const hat = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
   const kopie = (wert) => JSON.parse(JSON.stringify(wert));
@@ -589,9 +615,10 @@
     const zahl = bot ? 3 : Math.max(2, Math.min(MAX_SPIELER, anzahl || 2));
     const spieler = [];
     if (bot) {
+      const botNamen = botNamenZiehen(2, ["Du"]);
       spieler.push(neueSpieler("du", "Du", false));
-      spieler.push(neueSpieler("computer-1", "Computer 1", true));
-      spieler.push(neueSpieler("computer-2", "Computer 2", true));
+      spieler.push(neueSpieler("computer-1", botNamen[0] || "Klappstuhl", true));
+      spieler.push(neueSpieler("computer-2", botNamen[1] || "Denkpause", true));
     } else {
       for (let i = 0; i < zahl; i++) spieler.push(neueSpieler("mensch-" + (i + 1), "Spieler " + (i + 1), false));
     }

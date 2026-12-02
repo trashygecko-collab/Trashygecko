@@ -157,6 +157,7 @@ html[data-stil="buben"] .blatt .schliessen{background:#e0242f;border-color:#ff52
 }
 
 </style>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <div class="start" id="start">
@@ -271,6 +272,31 @@ html[data-stil="buben"] .blatt .schliessen{background:#e0242f;border-color:#ff52
 <script>
 "use strict";
 
+const BOT_NAMEN = [
+  "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+  "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+  "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+  "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+  "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+  "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+  "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+  "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+  "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+  "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+  "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+  "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+  "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+];
+function tgBotNamenZiehen(anzahl, belegt) {
+  const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
+  const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
+  for (let i = frei.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
+
 const symbols={
   w:{K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙"},
   b:{K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"}
@@ -286,7 +312,7 @@ const Z={
   modus:"bot", stufe:"mittel", stil:"normal",
   online:false, onlineId:"", onlineName:"", onlineSpiel:null,
   laeuft:false, pausiert:false, gesendet:false, startbildschirm:true,
-  botDenkt:false, botTimer:0, endeGemeldet:false
+  botDenkt:false, botTimer:0, endeGemeldet:false, botName:"Gegner"
 };
 
 const $=id=>document.getElementById(id);
@@ -638,6 +664,8 @@ function render(){
     boardEl.appendChild(sq);
   }
 
+  $("whitePlayer").textContent="● "+(Z.modus==="bot"?"DU (WEISS)":"WEISS");
+  $("blackPlayer").textContent="● "+(Z.modus==="bot"?Z.botName:"SCHWARZ");
   $("whitePlayer").classList.toggle("active",state.turn==="w"&&!gameOver);
   $("blackPlayer").classList.toggle("active",state.turn==="b"&&!gameOver);
   $("undo").disabled=history.length===0||Z.online;
@@ -662,6 +690,7 @@ function renderMoves(){
   el.scrollTop=el.scrollHeight;
 }
 function setMessage(text){ $("message").textContent=text; }
+function farbName(c){ return c==="w"?"Weiß":(Z.modus==="bot"?Z.botName:"Schwarz"); }
 
 function spielfeldZeigen(){
   $("start").hidden=true;
@@ -710,10 +739,10 @@ function handleSquare(r,c){
   if(p&&p.color===state.turn){
     selected={r,c};
     legalForSelected=legalMoves(state,r,c);
-    setMessage((state.turn==="w"?"Weiß":"Schwarz")+" ist am Zug – "+names[p.type]+" ausgewählt.");
+    setMessage(farbName(state.turn)+" ist am Zug – "+names[p.type]+" ausgewählt.");
   }else{
     selected=null;legalForSelected=[];
-    setMessage((state.turn==="w"?"Weiß":"Schwarz")+" ist am Zug.");
+    setMessage(farbName(state.turn)+" ist am Zug.");
   }
   render();
 }
@@ -781,18 +810,18 @@ function pruefeEnde(byColor){
   if(moves.length===0){
     gameOver=true;Z.laeuft=false;
     if(check){
-      setMessage("SCHACHMATT! "+(byColor==="w"?"Weiß":"Schwarz")+" gewinnt!");
+      setMessage("SCHACHMATT! "+farbName(byColor)+" gewinnt!");
       ereignis("schach:ende",{grund:"schachmatt",sieger:byColor,tick:history.length});
-      zeigeEnde((byColor==="w"?"Weiß":"Schwarz")+" gewinnt durch Schachmatt.");
+      zeigeEnde(farbName(byColor)+" gewinnt durch Schachmatt.");
     }else{
       setMessage("PATT! Die Partie endet unentschieden.");
       ereignis("schach:ende",{grund:"patt",sieger:"",tick:history.length});
       zeigeEnde("Patt – die Partie ist unentschieden.");
     }
   }else if(check){
-    setMessage("SCHACH! "+(state.turn==="w"?"Weiß":"Schwarz")+" muss reagieren!");
+    setMessage("SCHACH! "+farbName(state.turn)+" muss reagieren!");
   }else{
-    setMessage((state.turn==="w"?"Weiß":"Schwarz")+" ist am Zug.");
+    setMessage(farbName(state.turn)+" ist am Zug.");
   }
 }
 
@@ -813,7 +842,7 @@ function undoMove(){
   selected=null;legalForSelected=[];
   clearTimeout(Z.botTimer);Z.botDenkt=false;
   $("promotion").classList.remove("show");
-  setMessage((state.turn==="w"?"Weiß":"Schwarz")+" ist am Zug.");
+  setMessage(farbName(state.turn)+" ist am Zug.");
   blattZu("endeBlatt");
   render();
 }
@@ -824,6 +853,7 @@ function restartGame(starten){
   pendingPromotion=null;gameOver=false;Z.endeGemeldet=false;Z.gesendet=false;
   clearTimeout(Z.botTimer);Z.botDenkt=false;
   Z.laeuft=starten!==false;
+  if(starten!==false&&Z.modus==="bot")Z.botName=tgBotNamenZiehen(1)[0];
   $("promotion").classList.remove("show");
   blattZu("endeBlatt");
   setMessage("Weiß beginnt – wähle eine Figur.");
@@ -908,7 +938,7 @@ function botWahl(){
 function botPruefen(){
   if(Z.online||Z.modus!=="bot"||Z.pausiert||gameOver||state.turn!=="b")return;
   Z.botDenkt=true;
-  setMessage("Der Computer denkt …");
+  setMessage((Z.botName||"Gegner")+" denkt …");
   clearTimeout(Z.botTimer);
   Z.botTimer=setTimeout(()=>{
     if(Z.online||Z.modus!=="bot"||Z.pausiert||gameOver||state.turn!=="b"){Z.botDenkt=false;return;}
@@ -916,7 +946,7 @@ function botPruefen(){
     Z.botDenkt=false;
     if(!move){pruefeEnde("w");render();return;}
     makeMove(move,move.promotion?"Q":undefined);
-    if(!gameOver)setMessage((state.turn==="w"?"Weiß":"Schwarz")+" ist am Zug.");
+    if(!gameOver)setMessage(farbName(state.turn)+" ist am Zug.");
     render();
   },320);
 }
@@ -960,7 +990,7 @@ function onlineStand(daten){
   if(g.status==="invited"){
     setMessage("Warte auf die Annahme der Einladung …");
   }else{
-    setMessage(g.note||((state.turn==="w"?"Weiß":"Schwarz")+" ist am Zug."));
+    setMessage(g.note||(farbName(state.turn)+" ist am Zug."));
   }
   if(!gameOver){blattZu("endeBlatt");Z.endeGemeldet=false;}
   if(gameOver&&!Z.endeGemeldet){
@@ -1108,9 +1138,9 @@ function apiAktion(name,daten){
     if(Z.online)return fehler("aktion-nicht-erlaubt");
     if(!Z.laeuft||gameOver)return fehler("spiel-laeuft-nicht");
     gameOver=true;Z.laeuft=false;
-    setMessage("Aufgegeben – "+(state.turn==="w"?"Schwarz":"Weiß")+" gewinnt.");
+    setMessage("Aufgegeben – "+farbName(state.turn==="w"?"b":"w")+" gewinnt.");
     ereignis("schach:ende",{grund:"aufgegeben",sieger:state.turn==="w"?"b":"w",tick:history.length});
-    zeigeEnde("Aufgegeben – "+(state.turn==="w"?"Schwarz":"Weiß")+" gewinnt.");
+    zeigeEnde("Aufgegeben – "+farbName(state.turn==="w"?"b":"w")+" gewinnt.");
     render();
     return {ok:true};
   }

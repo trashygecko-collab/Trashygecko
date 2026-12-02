@@ -193,10 +193,16 @@ html[data-stil="buben"] .blatt h2{color:#f0f2f4}
 @media (max-width:640px){
  .kopf{padding:9px 11px}.kopf h1{font-size:16px}.kopf h1 span{display:none}.kopf .knopf{padding:8px 11px;font-size:12px}
  main{padding:8px}
- .start{padding:14px}.start h1{font-size:44px}.unter{font-size:12px}
- .block{padding:9px 0}.wahl{min-height:48px;padding:7px 9px;flex-basis:130px}.wahl-text{font-size:10.5px}
- .stil-knopf{min-height:40px;flex-basis:92px;font-size:12px}
- .start__knopf{padding:13px;font-size:15px}
+ .start{padding:14px}.start h1{font-size:40px}.unter{font-size:16px;margin-top:4px}
+ .marke,.start__bilanz{display:none}
+ .start__kopf{margin-bottom:8px}
+ .block{padding:7px 0}.block__titel{font-size:16px;letter-spacing:.04em;margin-bottom:5px}
+ .wahl{min-width:0;flex:1 1 calc(50% - 4px);min-height:48px;padding:8px 6px;text-align:center}
+ .wahl-text{display:none}.wahl-titel{font-size:16px}
+ #stufeKnoepfe .wahl,#brettKnoepfe .wahl{flex:1 1 calc(33.333% - 5px)}
+ .stil-wahl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .stil-knopf{min-height:48px;min-width:0;font-size:16px;padding:7px 3px}
+ .start__knopf{padding:12px;font-size:16px;min-height:48px;margin-top:8px}
  .status{font-size:11.5px;padding:6px 8px;min-height:34px}.status__zahlen{font-size:10.5px}
  .partie{gap:5px}.spieler{padding:5px 7px;font-size:10.5px}.spieler b{font-size:11px}
  .brett-rahmen{height:clamp(250px,55vh,500px)}.brett{gap:5px}
@@ -218,6 +224,7 @@ html[data-stil="buben"] .blatt h2{color:#f0f2f4}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
 </style>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <div id="buehne">
@@ -279,7 +286,7 @@ html[data-stil="buben"] .blatt h2{color:#f0f2f4}
    </div>
    <div class="partie">
     <div class="spieler" id="spielerRot"><b id="nameRot">Du</b><span id="punkteRot">0 Paare</span></div>
-    <div class="spieler rechts" id="spielerBlau"><b id="nameBlau">Bot</b><span id="punkteBlau">0 Paare</span></div>
+    <div class="spieler rechts" id="spielerBlau"><b id="nameBlau">Gegner</b><span id="punkteBlau">0 Paare</span></div>
    </div>
    <div class="statistik"><span>Züge <b id="zuege">0</b></span><span>Zeit <b id="zeit">0,0 s</b></span><span>Bestzeit <b id="best">–</b></span></div>
    <div class="brett-rahmen" id="brettRahmen"><div class="brett" id="brett"></div></div>
@@ -330,6 +337,32 @@ var BEST_SCHLUESSEL = "memoryBest2";
 var BILANZ_SCHLUESSEL = "memoryBilanz2";
 var BOT_DENKZEIT = 680;
 var BOT_ZWISCHENZEIT = 520;
+/* 65 eigene Bot-Namen – nur für dieses Spiel, keine gemeinsame Quelle. */
+var BOT_NAMEN = [
+ "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+ "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+ "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+ "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+ "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+ "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+ "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+ "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+ "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+ "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+ "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+ "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+ "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+];
+function botNamenZiehen(anzahl, belegt) {
+ var besetzt = {};
+ (belegt || []).forEach(function (n) { var s = String(n || "").trim(); if (s) besetzt[s] = true; });
+ var frei = BOT_NAMEN.filter(function (n) { return !besetzt[n]; });
+ for (var i = frei.length - 1; i > 0; i--) {
+  var j = Math.floor(Math.random() * (i + 1));
+  var t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+ }
+ return frei.slice(0, Math.max(0, anzahl));
+}
 
 var el = {
  start: document.getElementById("startBildschirm"),
@@ -381,7 +414,7 @@ var S = {
  startbildschirm: true, laeuft: false, pausiert: false,
  online: false, mark: "", gegner: "", marke: "",
  karten: [], offen: [], letzte: [], zuege: 0, punkte: { red: 0, blue: 0 },
- turn: "red", status: "idle", winner: "", namen: { red: "Du", blue: "Bot" },
+ turn: "red", status: "idle", winner: "", namen: { red: "Du", blue: "Gegner" },
  botWeiss: {}, botReihe: [], gesperrt: false, gesendet: false,
  hinweis: "", endeGemeldet: false, gesamt: 0, startZeit: 0, timer: null,
  bilanz: bilanzLesen()
@@ -525,7 +558,7 @@ function zeigeStart(an) {
 function namenSetzen() {
  if (S.online) return;
  S.namen.red = "Du";
- S.namen.blue = S.modus === "bot" ? "Bot · " + STUFEN_TEXT[S.stufe] : "Spieler 2";
+ S.namen.blue = S.modus === "bot" ? botNamenZiehen(1, ["Du"])[0] : "Spieler 2";
 }
 
 function neuesBrett() {
@@ -678,7 +711,7 @@ function schreibeStatus() {
  var dran = S.online ? (S.turn === S.mark) : (S.modus === "lokal" || S.turn === "red");
  var text = S.hinweis;
  if (!text) {
-  text = S.status === "finished" ? "Partie beendet." : dran ? "Du bist dran." : (S.modus === "bot" ? "Bot ist dran." : "Spieler 2 ist dran.");
+  text = S.status === "finished" ? "Partie beendet." : dran ? "Du bist dran." : (S.modus === "bot" ? S.namen.blue + " ist dran." : "Spieler 2 ist dran.");
  }
  el.statusText.textContent = text;
  var punkt = S.status === "finished" ? "fertig" : S.turn === "blue" ? "blau" : "";

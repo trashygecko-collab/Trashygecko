@@ -1,5 +1,85 @@
 /* Rentmeister – sechs Zahlen von 3 bis 8, jede mit einem Wurf multipliziert.
    Der Ablauf „würfeln, dann einen Würfel wählen“ steckt in TGW.wurfDannWahl. */
+/* Eigene lokale Bot-Namen – nur für dieses Spiel, keine gemeinsame Datei. */
+var BOT_NAMEN = [
+  "Klappstuhl",
+  "Denkpause",
+  "Toastbrot",
+  "BinGleichWeg",
+  "WarIchNicht",
+  "KeinPlan",
+  "FastWach",
+  "Huch",
+  "Gießkanne",
+  "GuckNurZu",
+  "Blumentopf",
+  "BisschenMüde",
+  "Büroklammer",
+  "SendHelp",
+  "Oopsie",
+  "Kunibert",
+  "Rüdiger",
+  "Gottfried",
+  "Detlef",
+  "Waltraud",
+  "Brunhilde",
+  "Kunigunde",
+  "Gertrud",
+  "Pumpernickel",
+  "Bimmel",
+  "Schimmelpfennig",
+  "Krawinkel",
+  "Mumpitz",
+  "Kevin",
+  "Chantal",
+  "Jacqueline",
+  "Bärbel",
+  "Horst",
+  "Karlheinz",
+  "Herbert",
+  "Dieter",
+  "Willi",
+  "Hannelore",
+  "Anneliese",
+  "Ingeborg",
+  "Brigitte",
+  "Hanspeter",
+  "Klausdieter",
+  "Annegret",
+  "Lieselotte",
+  "Sepp",
+  "Schorsch",
+  "Vroni",
+  "Resi",
+  "Zensi",
+  "Traudl",
+  "Frauke",
+  "Poppo",
+  "Busenwunder",
+  "Kurvenwunder",
+  "Schürzenjäger",
+  "Lustmolch",
+  "Fummel-Vroni",
+  "Nippel-Norbert",
+  "Betthupferl",
+  "Pralle-Resi",
+  "Sitzpinkler",
+  "Pantoffelheld",
+  "Schmuddelkind",
+  "Lustknabe"
+];
+
+function botNamenZiehen(anzahl, belegt) {
+  var besetzt = {};
+  (belegt || []).forEach(function (n) { var t = String(n || "").trim(); if (t) besetzt[t] = true; });
+  var frei = BOT_NAMEN.filter(function (n) { return !besetzt[n]; });
+  for (var i = frei.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tausch = frei[i]; frei[i] = frei[j]; frei[j] = tausch;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
+
 TGW.anmelden(TGW.wurfDannWahl({
   id: "rentmeister",
   titel: "Rentmeister",
@@ -22,6 +102,18 @@ TGW.anmelden(TGW.wurfDannWahl({
     "Die feste Zahl wird mit dem gewählten Würfel multipliziert; das Ergebnis wird addiert.",
     "Nach sechs Würfen steht die Gesamtsumme. Wer die höchste hat, gewinnt."
   ],
+  botNamen: BOT_NAMEN,
+  botNamenZiehen: botNamenZiehen,
+  bot: function (z, s) {
+    if (z.phase === "wurf") return { art: "wurf" };
+    var beste = null, wert = -1;
+    (s.auswahl || []).forEach(function (w) {
+      var m = /=\s*(\d+)/.exec(w.text || "");
+      var v = m ? Number(m[1]) : 0;
+      if (v > wert) { wert = v; beste = w; }
+    });
+    return beste ? { art: beste.art, daten: beste.daten } : null;
+  },
   ZAHLEN: [3, 4, 5, 6, 7, 8],
   start: function (z) {
     z.spieler.forEach(function (p) { p.stelle = 0; p.summe = 0; p.fertig = false; });

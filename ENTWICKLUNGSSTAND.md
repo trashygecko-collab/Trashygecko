@@ -5,6 +5,16 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 02.12.2026 · Alle Spiele: lokale Bots und eigene Bot-Namen
+
+**Umgestellt:** 43 Spiele/Dateien führen die 65 vereinbarten Bot-Namen jetzt als **eigene lokale Liste** (keine gemeinsame JS-Datei, keine Namens-API, kein Connector-Import). Die Namen werden je neuer Partie zufällig und ohne Dopplung gezogen, im Spielstand gehalten und bleiben während der Partie stabil; sichtbare Namen „Bot 1“/„Computer 1“ sind in den lokalen Bot-Spielen entfernt. Betroffen sind 16 Brett-, 12 Karten-, 5 Arcade- und 8 Würfelspiele sowie Kniffel und Shipcrew.
+
+**Neu lokal spielbar:** Kniffel (Gegen Bots, 1–5 Bots, drei Stufen, eigene Bot-Züge), Shipcrew (vollständige lokale 5-Würfel-Mechanik, 1–5 Bots, drei Stufen, 1/3/5/10 Runden) und alle acht Würfelspiele der Sammlung (Gegen Bots/Am Gerät, 1–5 Bots, drei Stufen, eigene `bot(z)`-Entscheidung je Regelmodul). Die lokalen Partien erzeugen **keine `/api/`-Aufrufe**; die Online-Brücken bleiben unverändert.
+
+**Geprüft:** 91 Spielseiten geladen, **0 JS-Fehler, 0 `/api/`-Aufrufe** beim Bot-Start; 44 Bot-Seiten mit sichtbarem kanonischem Namen geprüft; Brett 7/7 + 9/9, Karten 5/5 + 7/7, Arcade 5/5, Würfel 8/8; Kniffel-Botpartie mit drei Spielern, Shipcrew **3 komplette Runden** gegen drei Bots. `node --check` für alle geänderten JS-Dateien grün, `git diff --check` sauber. **Nicht geprüft:** vollständige Partien aller 43 Spiele bis zum Ende, Mobilansichten und eine visuelle Abnahme aller Seiten.
+
+**Connector:** Die Online-Bot-Räume und ihre zentrale Serververwaltung (`bot.go`, `BOTS_SPIELE`) bleiben für den Connector bestehen; die lokalen Spiele hängen nicht davon ab. Keine Go-Datei in diesem Arbeitsschritt geändert.
+
 ## 01.12.2026 · Connector-Go-Gesamtaudit
 
 **Ergebnis:** 240 Go-Dateien (128 Produktion, 112 Tests), vollständiger Build, `go vet`, `go test` in beiden Fassungen grün; `go test -race` scheitert an fehlendem `gcc`. Der vollständige Lint-Lauf meldet 63 Befunde (u. a. 29 ungenutzte Funktionen). Der Bericht steht in [`CONNECTOR-GO-GESAMTAUDIT-2026-12-01.md`](CONNECTOR-GO-GESAMTAUDIT-2026-12-01.md).

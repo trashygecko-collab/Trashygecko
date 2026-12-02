@@ -476,6 +476,7 @@ html[data-stil="buben"] #spieltisch::after{border-color:#c9a22722;box-shadow:ins
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <main id="app" class="zeigt-start">
@@ -611,7 +612,28 @@ const LOKAL_FARBE={red:"rot",blue:"blau",green:"gruen",yellow:"gelb"};
 const FARB_TEXT={rot:"Rot",blau:"Blau",gruen:"Grün",gelb:"Gelb"};
 const WERT_TEXT={skip:"Aussetzen",reverse:"Richtungswechsel",draw2:"Zieh zwei",wild:"Farbwahl",wild4:"Zieh vier"};
 const STILE=["normal","maedchen","buben"];
-const BOT_NAMEN=["Nova","Rex","Mika"];
+/* Eigene Bot-Namen dieses Spiels – bewusst hier und nicht im Connector. */
+const BOT_NAMEN=[
+ "Klappstuhl","Denkpause","Toastbrot","BinGleichWeg","WarIchNicht",
+ "KeinPlan","FastWach","Huch","Gießkanne","GuckNurZu",
+ "Blumentopf","BisschenMüde","Büroklammer","SendHelp","Oopsie",
+ "Kunibert","Rüdiger","Gottfried","Detlef","Waltraud",
+ "Brunhilde","Kunigunde","Gertrud","Pumpernickel","Bimmel",
+ "Schimmelpfennig","Krawinkel","Mumpitz","Kevin","Chantal",
+ "Jacqueline","Bärbel","Horst","Karlheinz","Herbert",
+ "Dieter","Willi","Hannelore","Anneliese","Ingeborg",
+ "Brigitte","Hanspeter","Klausdieter","Annegret","Lieselotte",
+ "Sepp","Schorsch","Vroni","Resi","Zensi",
+ "Traudl","Frauke","Poppo","Busenwunder","Kurvenwunder",
+ "Schürzenjäger","Lustmolch","Fummel-Vroni","Nippel-Norbert","Betthupferl",
+ "Pralle-Resi","Sitzpinkler","Pantoffelheld","Schmuddelkind","Lustknabe"
+];
+function botNamenZiehen(anzahl,belegt){
+ const besetzt=new Set((belegt||[]).map(n=>String(n||"").trim()).filter(Boolean));
+ const frei=BOT_NAMEN.filter(n=>!besetzt.has(n));
+ for(let i=frei.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=frei[i];frei[i]=frei[j];frei[j]=t;}
+ return frei.slice(0,Math.max(0,anzahl));
+}
 const BOT_STUFEN={leicht:{name:"Leicht"},normal:{name:"Normal"},schwer:{name:"Schwer"}};
 // Die statische GitHub-Pages-Fassung hat keinen eigenen Go-Server; dort zeigt
 // der Online-Weg auf den öffentlichen Connector. Lokal und auf Render bleibt
@@ -764,7 +786,8 @@ function neuesLokalesSpiel(){
   for(let i=0;i<menschen;i++)namen.push({name:"Spieler "+(i+1),bot:false});
  }else{
   namen.push({name:"Du",bot:false});
-  for(let i=0;i<botAnzahl;i++)namen.push({name:BOT_NAMEN[i],bot:true,stufe:botStufe});
+  const botNamen=botNamenZiehen(botAnzahl,["Du"]);
+  for(let i=0;i<botAnzahl;i++)namen.push({name:botNamen[i]||"Klappstuhl",bot:true,stufe:botStufe});
  }
  spiel={
   spieler:namen.map(p=>({name:p.name,bot:!!p.bot,stufe:p.stufe||botStufe,hand:[],punkte:0})),
@@ -1136,7 +1159,7 @@ function zeichne(){
   const el=document.createElement("div");
   el.className="gegner"+(p.aktiv?" aktiv":"")+(i===s.ich?" ich":"")+(p.count===1?" unoChip":"");
   el.innerHTML='<div class="mini">'+'<i></i>'.repeat(Math.min(4,Math.max(1,p.count)))+'</div>'+
-   '<div><div class="name">'+esc(p.name)+'</div><div class="zahl">'+p.count+' Karten'+(p.bot?" · Bot":"")+'</div></div>'+
+   '<div><div class="name">'+esc(p.name)+'</div><div class="zahl">'+p.count+' Karten</div></div>'+
    '<div class="punkte">'+p.punkte+' P.</div>';
   box.appendChild(el);
  });
@@ -1158,7 +1181,7 @@ function zeichne(){
  reihe.textContent="";
  const ichS=s.seats[s.ich];
  $("handName").textContent=ichS?ichS.name:"Du";
- $("handInfo").textContent=ichS?(ichS.count+" Karten · "+ichS.punkte+" P."+(ichS.bot?" · Bot":"")):"deine Hand";
+ $("handInfo").textContent=ichS?(ichS.count+" Karten · "+ichS.punkte+" P."):"deine Hand";
  const zeigen=!abdeckung&&!(s.seats[s.ich]&&s.seats[s.ich].bot);
  if(zeigen){
   s.hand.forEach((k,i)=>{
@@ -1275,7 +1298,7 @@ function zeichneSpielerListe(s){
   const g=onlineStand;
   if(g){
    zeilen=(g.seats||[]).map((p,i)=>({
-    name:p.name,label:p.bot?"Bot":"Mensch",
+    name:p.name,label:p.bot?(BOT_STUFEN[p.stufe]||BOT_STUFEN[botStufe]).name:"Mensch",
     badges:[i===g.you?"DU":"", i===g.you&&p.id===g.hostId?"Gastgeber":"", p.ready?"Bereit":""].filter(Boolean),
     bot:!!p.bot
    }));
@@ -1287,7 +1310,8 @@ function zeichneSpielerListe(s){
   for(let i=0;i<menschen;i++)zeilen.push({name:"Spieler "+(i+1),label:"Mensch am Gerät",badges:i===0?["DU"]:[],bot:false});
  }else{
   zeilen.push({name:"Du",label:"Mensch",badges:["DU"],bot:false});
-  for(let i=0;i<botAnzahl;i++)zeilen.push({name:BOT_NAMEN[i],label:"Bot · "+BOT_STUFEN[botStufe].name,badges:["BOT"],bot:true});
+  const vorschauNamen=botNamenZiehen(botAnzahl);
+  for(let i=0;i<botAnzahl;i++)zeilen.push({name:vorschauNamen[i]||"Klappstuhl",label:BOT_STUFEN[botStufe].name,badges:["BOT"],bot:true});
  }
  zeilen.forEach(z=>{
   const el=document.createElement("div"); el.className="spielerZeile";
@@ -1363,7 +1387,7 @@ function zeichneStart(s){
   (g.seats||[]).forEach(se=>{
    const el=document.createElement("span");
    el.className="sitzPille"+(se.id===g.you?" ich":"")+(se.ready?" bereit":"");
-   el.textContent=se.name+(se.bot?" · Bot":"")+" · "+(se.punkte||0)+" P.";
+   el.textContent=se.name+" · "+(se.punkte||0)+" P.";
    $("onlineSitze").appendChild(el);
   });
  }else{

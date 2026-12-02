@@ -11,6 +11,18 @@
 (function () {
   "use strict";
 
+  // Eigene Bot-Namen dieses Spiels (keine gemeinsame Datei, kein Connector).
+  const BOT_NAMEN = "Klappstuhl|Denkpause|Toastbrot|BinGleichWeg|WarIchNicht|KeinPlan|FastWach|Huch|Gießkanne|GuckNurZu|Blumentopf|BisschenMüde|Büroklammer|SendHelp|Oopsie|Kunibert|Rüdiger|Gottfried|Detlef|Waltraud|Brunhilde|Kunigunde|Gertrud|Pumpernickel|Bimmel|Schimmelpfennig|Krawinkel|Mumpitz|Kevin|Chantal|Jacqueline|Bärbel|Horst|Karlheinz|Herbert|Dieter|Willi|Hannelore|Anneliese|Ingeborg|Brigitte|Hanspeter|Klausdieter|Annegret|Lieselotte|Sepp|Schorsch|Vroni|Resi|Zensi|Traudl|Frauke|Poppo|Busenwunder|Kurvenwunder|Schürzenjäger|Lustmolch|Fummel-Vroni|Nippel-Norbert|Betthupferl|Pralle-Resi|Sitzpinkler|Pantoffelheld|Schmuddelkind|Lustknabe".split("|");
+  function botNamenZiehen(anzahl, belegt) {
+    const besetzt = new Set((belegt || []).map(n => String(n || "").trim()).filter(Boolean));
+    const frei = BOT_NAMEN.filter(n => !besetzt.has(n));
+    for (let i = frei.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+    }
+    return frei.slice(0, Math.max(0, anzahl));
+  }
+
   const VERSION = "2.0.0";
   const STILE = ["normal", "maedchen", "buben"];
   const START_CHIPS = 1000;
@@ -510,7 +522,8 @@
     const spieler = [];
     if (modus === "bot") {
       spieler.push(neuerSpieler("du", "Du", false));
-      for (let i = 1; i < anzahl; i++) spieler.push(neuerSpieler("bot-" + i, "Computer " + i, true));
+      const botNamen = botNamenZiehen(anzahl - 1, ["Du"]);
+      for (let i = 1; i < anzahl; i++) spieler.push(neuerSpieler("bot-" + i, botNamen[i - 1], true));
     } else {
       for (let i = 0; i < anzahl; i++) spieler.push(neuerSpieler("spieler-" + (i + 1), "Spieler " + (i + 1), false));
     }

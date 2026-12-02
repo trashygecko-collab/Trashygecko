@@ -1,8 +1,94 @@
 /* Eins bis sechzehn – Zahlen 1…16 vorwärts und wieder zurück bilden. */
+/* Eigene lokale Bot-Namen – nur für dieses Spiel, keine gemeinsame Datei. */
+var BOT_NAMEN = [
+  "Klappstuhl",
+  "Denkpause",
+  "Toastbrot",
+  "BinGleichWeg",
+  "WarIchNicht",
+  "KeinPlan",
+  "FastWach",
+  "Huch",
+  "Gießkanne",
+  "GuckNurZu",
+  "Blumentopf",
+  "BisschenMüde",
+  "Büroklammer",
+  "SendHelp",
+  "Oopsie",
+  "Kunibert",
+  "Rüdiger",
+  "Gottfried",
+  "Detlef",
+  "Waltraud",
+  "Brunhilde",
+  "Kunigunde",
+  "Gertrud",
+  "Pumpernickel",
+  "Bimmel",
+  "Schimmelpfennig",
+  "Krawinkel",
+  "Mumpitz",
+  "Kevin",
+  "Chantal",
+  "Jacqueline",
+  "Bärbel",
+  "Horst",
+  "Karlheinz",
+  "Herbert",
+  "Dieter",
+  "Willi",
+  "Hannelore",
+  "Anneliese",
+  "Ingeborg",
+  "Brigitte",
+  "Hanspeter",
+  "Klausdieter",
+  "Annegret",
+  "Lieselotte",
+  "Sepp",
+  "Schorsch",
+  "Vroni",
+  "Resi",
+  "Zensi",
+  "Traudl",
+  "Frauke",
+  "Poppo",
+  "Busenwunder",
+  "Kurvenwunder",
+  "Schürzenjäger",
+  "Lustmolch",
+  "Fummel-Vroni",
+  "Nippel-Norbert",
+  "Betthupferl",
+  "Pralle-Resi",
+  "Sitzpinkler",
+  "Pantoffelheld",
+  "Schmuddelkind",
+  "Lustknabe"
+];
+
+function botNamenZiehen(anzahl, belegt) {
+  var besetzt = {};
+  (belegt || []).forEach(function (n) { var t = String(n || "").trim(); if (t) besetzt[t] = true; });
+  var frei = BOT_NAMEN.filter(function (n) { return !besetzt[n]; });
+  for (var i = frei.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tausch = frei[i]; frei[i] = frei[j]; frei[j] = tausch;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
+
 TGW.anmelden({
   id: "eins-bis-sechzehn",
   titel: "Eins bis Sechzehn",
   unter: "Drei Würfel · Zahlen 1–16 vorwärts und rückwärts",
+  botNamen: BOT_NAMEN,
+  botNamenZiehen: botNamenZiehen,
+  bot: function (z) {
+    if (z.phase === "wurf") return { art: "wurf" };
+    return { art: "bilden", daten: { zahl: this.ziel(z.spieler[z.dran]) } };
+  },
   spieler: { min: 1, max: 6, standard: 2 },
   kurz: "Bilde die Zahlen 1 bis 16 aus drei Würfeln – erst vorwärts, dann rückwärts.",
   erklaerung: {

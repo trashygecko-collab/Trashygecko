@@ -50,6 +50,32 @@
     return FEHLER_TEXT[r.fehler] || ("Das hat nicht geklappt (" + r.fehler + ").");
   }
 
+  /* Eigene Bot-Namen dieses Spiels – bewusst hier und nicht im Connector. */
+  const BOT_NAMEN = [
+    "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+    "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+    "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+    "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+    "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+    "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+    "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+    "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+    "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+    "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+    "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+    "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+    "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+  ];
+  function botNamenZiehen(anzahl, belegt) {
+    const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
+    const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
+    for (let i = frei.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+    }
+    return frei.slice(0, Math.max(0, anzahl));
+  }
+
   const $ = (id) => document.getElementById(id);
   const hat = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
   const kopie = (wert) => JSON.parse(JSON.stringify(wert));
@@ -334,7 +360,9 @@
     tick = 0;
 
     const bot = modus === "bot";
-    const namen = bot ? ["Du", "Computer"] : ["Spieler 1", "Spieler 2"];
+    const namen = bot
+      ? ["Du", botNamenZiehen(1, ["Du"])[0] || "Klappstuhl"]
+      : ["Spieler 1", "Spieler 2"];
     const ids = bot ? ["du", "computer"] : ["mensch-1", "mensch-2"];
     spiel = {
       id: "", hostId: ids[0], status: "spiel", runde: 0, geber: 1, vorhand: 0,

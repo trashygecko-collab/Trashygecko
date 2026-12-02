@@ -196,7 +196,19 @@ body[data-stil="maedchen"] .marke small,body[data-stil="maedchen"] #lage,body[da
 /* Lesbarkeit 4: geprüft 21.11.2026 */
 html[data-stil="maedchen"] header.kopf .marke small,html[data-stil="maedchen"] header.kopf .marke b,html[data-stil="maedchen"] header.kopf #lage{color:#5b0f2e}
 html[data-stil="klassisch"] .ende-knopf small{color:#9dbba9}
+
+/* Mobil: Modus groß und klar, Rückweg eigene Zeile */
+@media (max-width:900px){
+ .kopf{gap:6px;align-items:stretch}
+ .kopf .marke{flex:1 1 auto}
+ .kopf .lage{font-size:13px;align-self:center}
+ .kopf .tg-zurueck{flex:1 1 100%;order:5;min-height:48px;font-size:14px!important;padding:8px 10px!important}
+ #startLeiste,#onlineLeiste{width:100%;gap:8px}
+ #startLeiste .aktion{flex:1 1 100%;min-height:48px;font-size:16px}
+ #onlineLeiste .aktion{flex:1 1 45%;min-height:48px;font-size:16px}
+}
 </style>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <main class="app">
@@ -204,7 +216,7 @@ html[data-stil="klassisch"] .ende-knopf small{color:#9dbba9}
     <div class="marke"><small>Doppelsechs · 2 Spieler</small></div>
     <span class="lage" id="lage">Bereit</span>
     <div class="leiste" id="startLeiste">
-      <button class="aktion haupt" id="btnComputer">Gegen Computer</button>
+      <button class="aktion haupt" id="btnComputer">Gegen Bot</button>
       <button class="aktion" id="btnZweit">Zu zweit</button>
     </div>
     <div class="leiste versteckt" id="onlineLeiste">
@@ -275,6 +287,31 @@ const MYID = (P.get("id") || "").trim();
 const MYNAME = (P.get("name") || "").trim() || "Spieler";
 
 const HAND = 7, AUGEN = 6;
+/* 65 eigene Bot-Namen – nur für dieses Spiel, keine gemeinsame Quelle. */
+const BOT_NAMEN = [
+  "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+  "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+  "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+  "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+  "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+  "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+  "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+  "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+  "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+  "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+  "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+  "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+  "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+];
+function botNamenZiehen(anzahl, belegt) {
+  const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
+  const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
+  for (let i = frei.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
 const PUNKTE = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 
 const $ = (id) => document.getElementById(id);
@@ -409,8 +446,10 @@ function passenRegel(sp, sitz) {
 /* -------------------------------- lokal -------------------------------- */
 let lokal = null;   // { sp, modus, handOffen, runde }
 let wahl = null;    // gewählter Stein, wenn beide Seiten passen
+let apiPausiert = false, apiTick = 0, apiEndeGemeldet = false;
+let apiEndeMelden = function () {};
 
-const lokalNamen = () => lokal.modus === "computer" ? ["Du", "Computer"] : ["Spieler 1", "Spieler 2"];
+const lokalNamen = () => lokal.modus === "computer" ? ["Du", lokal.botName || "Gegner"] : ["Spieler 1", "Spieler 2"];
 
 function lokalStarten(modus) {
   // Punkte und Rundensiege bleiben beim Weiterspielen im selben Modus stehen.
@@ -418,8 +457,15 @@ function lokalStarten(modus) {
   const runde = alt ? alt.runde + 1 : 1;
   const sp = neuerStand(2);
   if (alt) { sp.punkte = alt.sp.punkte.slice(); sp.runden = alt.sp.runden.slice(); }
-  lokal = { sp, modus, handOffen: true, runde, ergebnisRunde: 0 };
+  lokal = { sp, modus, handOffen: true, runde, ergebnisRunde: 0,
+    botName: modus === "computer" ? botNamenZiehen(1, ["Du"])[0] : "" };
   wahl = null;
+  apiPausiert = false;
+  apiTick = 0;
+  apiEndeGemeldet = false;
+  document.body.classList.remove("api-pausiert");
+  $("startLeiste").classList.add("versteckt");
+  $("onlineLeiste").classList.add("versteckt");
   melde("");
   lokal.sp.note = modus === "computer" ? "Du fängst an." : "Spieler 1 fängt an.";
   zeichne();
@@ -435,6 +481,7 @@ function endePruefen() {
   // Ein Spruch je Runde; im Spiel gegen den Computer ist dessen Sieg Pech.
   if (lokal.ergebnisRunde !== lokal.runde) {
     lokal.ergebnisRunde = lokal.runde;
+    apiEndeMelden();
     if (window.TGErgebnis) {
       if (sp.gewinner < 0) TGErgebnis.lob();
       else if (lokal.modus === "computer" && sp.gewinner === 1) TGErgebnis.verloren();
@@ -444,11 +491,13 @@ function endePruefen() {
 }
 
 function lokalSpielen(stein, seite) {
+  if (apiPausiert) return;
   const sp = lokal.sp;
   const fehler = legenRegel(sp, sp.zug, stein, seite);
   if (fehler) { melde(fehler); return; }
   wahl = null;
   melde("");
+  apiTick++;
   endePruefen();
   if (lokal.modus === "zweit" && sp.status === "spiel") lokal.handOffen = false;
   zeichne();
@@ -456,18 +505,22 @@ function lokalSpielen(stein, seite) {
 }
 
 function lokalZiehen() {
+  if (apiPausiert) return;
   const fehler = ziehenRegel(lokal.sp, lokal.sp.zug);
   if (fehler) { melde(fehler); return; }
   melde("");
+  apiTick++;
   endePruefen();
   zeichne();
   if (lokal.modus === "computer") computerZug();
 }
 
 function lokalPassen() {
+  if (apiPausiert) return;
   const fehler = passenRegel(lokal.sp, lokal.sp.zug);
   if (fehler) { melde(fehler); return; }
   melde("");
+  apiTick++;
   endePruefen();
   zeichne();
   if (lokal.modus === "computer" && lokal.sp.status === "spiel") computerZug();
@@ -677,7 +730,7 @@ function zeichneLokal() {
   notiz(sp.note);
   elTalon.textContent = "Vorrat: " + sp.vorrat.length;
   elHandTitel.textContent = lokal.modus === "computer"
-    ? "Deine Steine" + (sp.zug === 1 && sp.status === "spiel" ? " – der Computer ist dran" : "")
+    ? "Deine Steine" + (sp.zug === 1 && sp.status === "spiel" ? " – " + lokalNamen()[1] + " ist dran" : "")
     : "Steine von " + wer[sp.zug];
   zeichneHand(sichtbar ? sp.haende[lokal.modus === "computer" ? 0 : sp.zug] : [], darf, (k) => passtAn(sp, k),
     "Hand verdeckt – Gerät weitergeben.");
@@ -871,8 +924,299 @@ if (ONLINE) {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) hole(); });
 } else {
   zeichne();
-  notiz("Wähle oben: gegen den Computer oder zu zweit an diesem Gerät.");
+  notiz("Wähle oben: gegen den Bot oder zu zweit an diesem Gerät.");
 }
+
+/* ------------------------- Schnittstelle 2.0 ------------------------- */
+const DOMINO_STILE = ["klassisch", "maedchen", "buben"];
+const dominoBereit = Promise.resolve({ ok: true, version: "2.0.0" });
+
+function dominoStil() {
+  try { return TGStil.hole(); } catch (e) { return "klassisch"; }
+}
+function dominoStilSetzen(stil) {
+  try { TGStil.setze(stil); } catch (e) { document.documentElement.dataset.stil = stil; }
+}
+function dominoEmit(was, detail) {
+  try { window.dispatchEvent(new CustomEvent("domino:" + was, { detail: detail || {} })); } catch (e) {}
+}
+function dominoAbweisung(fehler, zusatz) {
+  return Object.assign({ ok: false, fehler: fehler }, zusatz || {});
+}
+function dominoLaeuft() {
+  return !!(lokal && lokal.sp && lokal.sp.status === "spiel");
+}
+function dominoBeendet() {
+  return !!(lokal && lokal.sp && lokal.sp.status === "ende");
+}
+function dominoPauseCss() {
+  if (document.getElementById("domino-api-pause")) return;
+  const st = document.createElement("style");
+  st.id = "domino-api-pause";
+  st.textContent = "body.api-pausiert main{pointer-events:none;opacity:.72}";
+  document.head.appendChild(st);
+}
+function dominoStartbildschirm() {
+  if (ONLINE) return { ok: true, ignoriert: true };
+  lokal = null;
+  wahl = null;
+  apiPausiert = false;
+  apiTick = 0;
+  apiEndeGemeldet = false;
+  document.body.classList.remove("api-pausiert");
+  melde("");
+  notiz("Wähle oben: gegen den Bot oder zu zweit an diesem Gerät.");
+  elSpieler.innerHTML = "";
+  elHand.innerHTML = "";
+  elRunde.textContent = "Runde 1";
+  elZug.textContent = "";
+  elEnde.classList.add("versteckt");
+  elGabe.classList.add("versteckt");
+  elStand.classList.add("aus");
+  $("startLeiste").classList.remove("versteckt");
+  $("onlineLeiste").classList.add("versteckt");
+  zeichneKette([]);
+  kappenSetzen(null, null);
+  btnZiehen.disabled = true;
+  btnPassen.disabled = true;
+  return { ok: true };
+}
+
+apiEndeMelden = function () {
+  if (ONLINE || apiEndeGemeldet || !lokal || lokal.sp.status !== "ende") return;
+  apiEndeGemeldet = true;
+  const sp = lokal.sp;
+  const grund = sp.gewinner < 0 ? "unentschieden" : (sp.gewinner === 0 ? "gewonnen" : "verloren");
+  dominoEmit("ende", {
+    grund: grund,
+    punkte: sp.punkte && sp.punkte[0] ? sp.punkte[0] : 0,
+    level: 1, levelAnzahl: 1, tick: apiTick,
+    runde: lokal.runde, gewinner: sp.gewinner
+  });
+};
+
+const dominoApi = Object.freeze({
+
+  name: "Domino",
+  version: "2.0.0",
+  bereit: true,
+
+  whenReady: function () { return dominoBereit; },
+
+  start: function (konfiguration) {
+    const k = (konfiguration === undefined || konfiguration === null) ? {} : konfiguration;
+    if (typeof k !== "object" || Array.isArray(k)) return dominoAbweisung("konfiguration-muss-objekt-sein");
+    for (const feld of Object.keys(k)) {
+      if (["stil", "modus", "online"].indexOf(feld) < 0) {
+        return dominoAbweisung("unbekanntes-feld", { feld: feld });
+      }
+    }
+
+    let stil = null;
+    if (Object.prototype.hasOwnProperty.call(k, "stil")) {
+      if (typeof k.stil !== "string") return dominoAbweisung("stil-muss-text-sein");
+      if (DOMINO_STILE.indexOf(k.stil) < 0) return dominoAbweisung("unbekannter-stil");
+      stil = k.stil;
+    }
+
+    if (ONLINE) {
+      if (stil) dominoStilSetzen(stil);
+      return { ok: true, betrieb: "online", gestartet: false, stil: stil || dominoStil() };
+    }
+
+    let modus = null;
+    if (Object.prototype.hasOwnProperty.call(k, "modus")) {
+      if (typeof k.modus !== "string") return dominoAbweisung("modus-muss-text-sein");
+      if (["computer", "zweit"].indexOf(k.modus) < 0) return dominoAbweisung("unbekannter-modus");
+      modus = k.modus;
+    } else if (Object.keys(k).length === 0) {
+      modus = "computer";
+    }
+
+    if (!modus) {
+      if (stil) dominoStilSetzen(stil);
+      return { ok: true, stil: stil || dominoStil(), nurAnsicht: true };
+    }
+    if (dominoLaeuft()) return dominoAbweisung("spiel-laeuft");
+
+    if (stil) dominoStilSetzen(stil);
+    lokalStarten(modus);
+    return {
+      ok: true, betrieb: "lokal", gestartet: true, modus: modus,
+      runde: lokal.runde, stil: stil || dominoStil()
+    };
+  },
+
+  einstellungen: function () {
+    return {
+      betrieb: ONLINE ? "online" : "lokal",
+      modi: ["computer", "zweit", "online"],
+      modus: lokal ? lokal.modus : "computer",
+      spieler: 2,
+      level: 1, levelAnzahl: 1,
+      stil: dominoStil(), stile: DOMINO_STILE.slice()
+    };
+  },
+
+  zustand: function () {
+    if (ONLINE) {
+      const g = onlineGame;
+      return {
+        betrieb: "online", laeuft: !!g && g.status === "spiel", pausiert: false,
+        tick: g && Number.isInteger(g.zuege) ? g.zuege
+          : (g && Array.isArray(g.kette) ? g.kette.length : 0),
+        richtung: { x: 0, y: 0 }, level: 1,
+        punkte: g && Array.isArray(g.spieler) && g.spieler[0] ? (g.spieler[0].punkte || 0) : 0,
+        extras: [], startbildschirm: false, ende: !!g && g.status === "ende",
+        runde: g ? g.runde : 0, zug: g ? g.zug : 0,
+        kette: g && Array.isArray(g.kette) ? g.kette.map((k) => k.slice()) : [],
+        enden: g && Array.isArray(g.enden) ? g.enden.slice() : [-1, -1],
+        vorrat: g && Array.isArray(g.vorrat) ? g.vorrat.length
+          : (g && Number.isInteger(g.talon) ? g.talon : 0),
+        status: g ? g.status : "leer", note: g ? (g.note || "") : "",
+        spieler: g && Array.isArray(g.spieler) ? g.spieler.map((x) => ({
+          id: x.id, name: x.name, punkte: x.punkte || 0,
+          steine: Array.isArray(x.hand) ? x.hand.length : (x.anzahl || 0),
+          ready: !!x.ready
+        })) : [],
+        stil: dominoStil()
+      };
+    }
+    const sp = lokal && lokal.sp;
+    return {
+      betrieb: "lokal", laeuft: !!sp && sp.status === "spiel", pausiert: apiPausiert,
+      tick: apiTick, richtung: { x: 0, y: 0 }, level: 1,
+      punkte: sp && sp.punkte && sp.punkte[0] ? sp.punkte[0] : 0,
+      extras: [], startbildschirm: !lokal, ende: dominoBeendet(),
+      modus: lokal ? lokal.modus : "computer", runde: lokal ? lokal.runde : 0,
+      zug: sp ? sp.zug : 0, status: sp ? sp.status : "start",
+      kette: sp && Array.isArray(sp.kette) ? sp.kette.map((k) => k.slice()) : [],
+      enden: sp && Array.isArray(sp.enden) ? sp.enden.slice() : [-1, -1],
+      vorrat: sp && Array.isArray(sp.vorrat) ? sp.vorrat.length : 0,
+      hand: sp ? sp.haende[sp.zug].map((k) => k.slice()) : [],
+      handAnzahl: sp ? sp.haende.map((h) => h.length) : [],
+      punkteRunden: sp && Array.isArray(sp.punkte) ? sp.punkte.slice() : [],
+      gewinner: sp ? sp.gewinner : -1, note: sp ? (sp.note || "") : "",
+      stil: dominoStil()
+    };
+  },
+
+  startbildschirm: function () { return dominoStartbildschirm(); },
+
+  stop: function () {
+    dominoStartbildschirm();
+    return { ok: true };
+  },
+
+  pause: function () {
+    if (ONLINE) return dominoAbweisung("online-nicht-unterstuetzt");
+    if (!dominoLaeuft()) return dominoAbweisung("spiel-laeuft-nicht");
+    if (apiPausiert || dominoBeendet()) return dominoAbweisung("aktion-nicht-erlaubt");
+    dominoPauseCss();
+    apiPausiert = true;
+    document.body.classList.add("api-pausiert");
+    dominoEmit("pausiert", { tick: apiTick, runde: lokal.runde });
+    return { ok: true, pausiert: true };
+  },
+
+  resume: function () {
+    if (ONLINE) return dominoAbweisung("online-nicht-unterstuetzt");
+    if (!dominoLaeuft()) return dominoAbweisung("spiel-laeuft-nicht");
+    if (!apiPausiert) return dominoAbweisung("nicht-pausiert");
+    apiPausiert = false;
+    document.body.classList.remove("api-pausiert");
+    dominoEmit("weiter", { tick: apiTick, runde: lokal.runde });
+    return { ok: true, pausiert: false };
+  },
+
+  aktion: function (name, daten) {
+    if (typeof name !== "string" || !name) return dominoAbweisung("unbekannte-aktion");
+    if (daten !== undefined && (typeof daten !== "object" || daten === null || Array.isArray(daten))) {
+      return dominoAbweisung("daten-muessen-objekt-sein");
+    }
+
+    if (ONLINE) {
+      if (name === "stand") {
+        const g = daten && Object.prototype.hasOwnProperty.call(daten, "spiel") ? daten.spiel : null;
+        onlineGame = g || null;
+        wahl = null;
+        if (daten && daten.hinweis) melde(daten.hinweis);
+        zeichneOnline();
+        return { ok: true, betrieb: "online" };
+      }
+      return dominoAbweisung("online-nicht-unterstuetzt");
+    }
+
+    if (name === "legen") {
+      if (!dominoLaeuft()) return dominoAbweisung("spiel-laeuft-nicht");
+      if (apiPausiert || !lokal) return dominoAbweisung("aktion-nicht-erlaubt");
+      const stein = daten && daten.stein;
+      if (!Array.isArray(stein) || stein.length !== 2 ||
+          !Number.isInteger(stein[0]) || !Number.isInteger(stein[1]) ||
+          stein[0] < 0 || stein[0] > 6 || stein[1] < 0 || stein[1] > 6) {
+        return dominoAbweisung("stein-muss-zwei-augen-sein");
+      }
+      if (daten.seite !== undefined && ["links", "rechts", ""].indexOf(daten.seite) < 0) {
+        return dominoAbweisung("unbekannte-seite");
+      }
+      const sitz = lokal.sp.zug;
+      if (!lokal.sp.haende[sitz].some((k) => gleich(k, stein))) {
+        return dominoAbweisung("aktion-nicht-erlaubt");
+      }
+      const moeglich = seiten(lokal.sp, stein);
+      if (!moeglich.length) return dominoAbweisung("aktion-nicht-erlaubt");
+      if (daten.seite && moeglich.indexOf(daten.seite) < 0) {
+        return dominoAbweisung("aktion-nicht-erlaubt");
+      }
+      lokalSpielen(stein, daten.seite || "");
+      return { ok: true, tick: apiTick, ende: dominoBeendet() };
+    }
+
+    if (name === "ziehen") {
+      if (!dominoLaeuft()) return dominoAbweisung("spiel-laeuft-nicht");
+      if (apiPausiert || !lokal || kannLegen(lokal.sp, lokal.sp.zug)) return dominoAbweisung("aktion-nicht-erlaubt");
+      lokalZiehen();
+      return { ok: true, tick: apiTick };
+    }
+
+    if (name === "passen") {
+      if (!dominoLaeuft()) return dominoAbweisung("spiel-laeuft-nicht");
+      if (apiPausiert || !lokal || kannLegen(lokal.sp, lokal.sp.zug) || lokal.sp.vorrat.length) {
+        return dominoAbweisung("aktion-nicht-erlaubt");
+      }
+      lokalPassen();
+      return { ok: true, tick: apiTick, ende: dominoBeendet() };
+    }
+
+    if (name === "neu") {
+      if (!lokal) return dominoAbweisung("spiel-laeuft-nicht");
+      if (apiPausiert || lokal.sp.status !== "ende") return dominoAbweisung("aktion-nicht-erlaubt");
+      lokalStarten(lokal.modus);
+      return { ok: true, runde: lokal.runde };
+    }
+
+    if (name === "gabe") {
+      if (!lokal || lokal.modus !== "zweit" || lokal.handOffen) return dominoAbweisung("aktion-nicht-erlaubt");
+      lokal.handOffen = true;
+      elGabe.classList.add("versteckt");
+      zeichne();
+      return { ok: true };
+    }
+
+    if (name === "stil") {
+      if (!daten || typeof daten.stil !== "string") return dominoAbweisung("stil-muss-text-sein");
+      if (DOMINO_STILE.indexOf(daten.stil) < 0) return dominoAbweisung("unbekannter-stil");
+      dominoStilSetzen(daten.stil);
+      return { ok: true, stil: daten.stil };
+    }
+
+    return dominoAbweisung("unbekannte-aktion");
+  }
+});
+
+window.Domino = dominoApi;
+dominoEmit("bereit", { version: "2.0.0" });
+
 })();
 </script>
 <!-- Ergebnis-Sprüche aus den zentralen Connector-Listen -->

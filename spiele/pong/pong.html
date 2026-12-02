@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b241d">
 <title>Pong</title>
 <link rel="stylesheet" href="../schrift.css">
-<link rel="stylesheet" href="../spiel-start.css">
+<link rel="stylesheet" href="../spiel-start.css?v=2.0.6">
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -376,10 +376,35 @@ const STIL_TEXT = {
  buben: "Buben · Neon & Stahl"
 };
 const BOT = {
- leicht: { name: "Robby", tempo: 250, fehler: 55, vorhersage: false },
- mittel: { name: "Mika", tempo: 350, fehler: 26, vorhersage: false },
- schwer: { name: "Volt", tempo: 480, fehler: 8, vorhersage: true }
+ leicht: { tempo: 250, fehler: 55, vorhersage: false },
+ mittel: { tempo: 350, fehler: 26, vorhersage: false },
+ schwer: { tempo: 480, fehler: 8, vorhersage: true }
 };
+const BOT_NAMEN = [
+ "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+ "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+ "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+ "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+ "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+ "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+ "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+ "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+ "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+ "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+ "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+ "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+ "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+];
+function botNamenZiehen(anzahl, belegt) {
+ const besetzt = new Set((belegt || []).map(n => String(n || "").trim()).filter(Boolean));
+ const frei = BOT_NAMEN.filter(n => !besetzt.has(n));
+ for (let i = frei.length - 1; i > 0; i--) {
+  const j = Math.floor(Math.random() * (i + 1));
+  const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+ }
+ return frei.slice(0, Math.max(0, anzahl));
+}
+let botName = botNamenZiehen(1)[0];
 const STUFEN_TEXT = {
  leicht: "Leicht – gemütlich, große Lücken.",
  mittel: "Mittel – wacher Gegner, kleine Lücken.",
@@ -791,7 +816,7 @@ function wahlAktualisieren() {
 
 function namenLokal() {
  if (modus === "duell") return ["Spieler 1", "Spieler 2"];
- return ["Du", BOT[stufe].name];
+ return ["Du", botName];
 }
 
 /* ---------------------------------------------------------------- Zeichnen */
@@ -917,6 +942,7 @@ function neueLokalePartie(neuerModus, neueStufe) {
  O = null;
  if (MODI.indexOf(neuerModus) >= 0 && neuerModus !== "online") modus = neuerModus;
  if (STUFEN.indexOf(neueStufe) >= 0) stufe = neueStufe;
+ if (modus === "bot") botName = botNamenZiehen(1)[0];
  zustand = "laeuft";
  punkte = [0, 0];
  rallye = 0;

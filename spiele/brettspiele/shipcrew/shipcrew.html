@@ -13,7 +13,8 @@
    Ship Captain Crew – drei Ansichten über
    body[data-stil]. Fünf Würfel, drei Würfe; gesucht werden 6
    (Schiff), 5 (Kapitän) und 4 (Maat), danach zählt die Ladung.
-   Der Server würfelt und führt den Stand.
+   Lokal würfelt und führt den Stand die Seite selbst; nur der
+   Online-Zweig ?room&id spricht weiter mit /api/shipcrew.
    --------------------------------------------------------------- */
 :root{ --tg-schrift:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif; }
 *{box-sizing:border-box}
@@ -296,6 +297,15 @@ button{cursor:pointer;touch-action:manipulation}
   box-shadow:var(--haupt-schatten,none);
 }
 .modus .wahl button.gewaehlt b{color:inherit}
+.modus .wahl.zwei{grid-template-columns:repeat(2,1fr)}
+.lokalzeile{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 0;text-align:left}
+.lokalzeile label{display:flex;flex-direction:column;gap:4px;flex:1 1 130px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lokalzeile select{
+  min-height:40px;padding:7px 9px;border-radius:var(--knopf-radius,10px);
+  border:var(--knopf-rand,1px solid transparent);background:var(--knopf-bg);
+  color:var(--knopf-text);font-size:clamp(12px,1.4vw,14px);
+}
+.lokalzeile select:focus{outline:2px solid var(--gut);outline-offset:1px}
 
 .ergebnis{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:6px}
 .ergebnis li{
@@ -553,6 +563,7 @@ html[data-stil="buben"] span.leerstrich{color:#8b939c}
 html[data-stil="buben"] #einsatzText,html[data-stil="buben"] #dranText,html[data-stil="buben"] #wurfzahlText,html[data-stil="buben"] #stufeText{color:#ff7b84}
 </style>
 <script src="../../stil.js"></script>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 
 <body data-stil="normal">
@@ -653,6 +664,31 @@ html[data-stil="buben"] #einsatzText,html[data-stil="buben"] #dranText,html[data
   <div class="karte">
     <h2 id="startTitel">Ship Captain Crew</h2>
     <p class="unter" id="startUnter">2 bis 6 Spieler, fünf Würfel, drei Würfe.</p>
+    <div class="modus" id="lokalBlock" hidden>
+      <div class="titel">Spielart</div>
+      <div class="wahl zwei" id="lokalWahl">
+        <button type="button" data-lokal="bot" class="gewaehlt">Gegen Bot</button>
+        <button type="button" data-lokal="lokal">Am Gerät</button>
+      </div>
+      <div class="lokalzeile">
+        <label>Mitspieler
+          <select id="lokalSpieler">
+            <option value="2">2 Spieler</option>
+            <option value="3">3 Spieler</option>
+            <option value="4">4 Spieler</option>
+            <option value="5">5 Spieler</option>
+            <option value="6">6 Spieler</option>
+          </select>
+        </label>
+        <label id="lokalStufeWrap">Bot-Stufe
+          <select id="lokalStufe">
+            <option value="leicht">Leicht</option>
+            <option value="mittel" selected>Mittel</option>
+            <option value="schwer">Schwer</option>
+          </select>
+        </label>
+      </div>
+    </div>
     <div class="modus" id="modusBlock" hidden>
       <div class="titel">Spielmodus</div>
       <div class="wahl" id="modusWahl">
@@ -697,27 +733,62 @@ html[data-stil="buben"] #einsatzText,html[data-stil="buben"] #dranText,html[data
 "use strict";
 
 /* ============================================================
-   Ship Captain Crew – Anzeige. Der Server
-   würfelt und führt den Stand; diese Seite zeigt ihn und
-   schickt die Aktionen.
+   Ship Captain Crew – Anzeige und lokale Regel-Engine.
+   Ohne ?room&id würfelt und führt die Seite den Stand selbst;
+   mit ?room&id zeigt sie den Serverstand und schickt Aktionen.
    ============================================================ */
 const $ = (id) => document.getElementById(id);
 const AUGEN = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 const WUERFE = 3;
 const SONDER = [6, 5, 4];
 
+/* Die vereinbarten Bot-Namen leben absichtlich in dieser Datei – keine
+   gemeinsame Namensliste, keine API und keine Connector-Abhängigkeit. */
+const BOT_NAMEN = [
+  "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+  "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+  "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+  "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+  "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+  "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+  "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+  "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+  "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+  "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+  "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+  "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+  "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+];
+
+function botNamenZiehen(anzahl, belegt) {
+  const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
+  const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
+  for (let i = frei.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
+
 const PARAMS = new URLSearchParams(location.search);
 const ONLINE = PARAMS.has("room") && PARAMS.has("id");
 const ROOM = PARAMS.get("room") || "";
-const ICH = PARAMS.get("id") || "";
+const ICH = ONLINE ? (PARAMS.get("id") || "") : "mensch";
 const API = "/api/shipcrew";
 
 let G = null;
 let busy = false;
+let apiEndeGemeldet = false;
 let modus = 3;
 let hinweisText = "";
 let hinweisArt = "";
 let blitzUhr = null;
+
+/* Lokale Partie: eigener Zustand, eigene Namensziehung, eigener Bot. */
+let lokalModus = "bot";
+let lokalSpielerZahl = 2;
+let lokalStufe = "mittel";
+let botUhr = 0;
 
 /* ---- Ansichten ---- */
 function stilSetzen(stil) {
@@ -737,6 +808,7 @@ document.querySelectorAll("#modusWahl button").forEach((b) => {
     modusZeigen();
     // In einer offenen Runde stellt der Gastgeber den Modus direkt um.
     if (ONLINE && G && G.status === "invited" && G.hostId === ICH) aktion("modus", { runden: modus });
+    else if (!ONLINE && !G) lokalHinweisAktualisieren();
   });
 });
 
@@ -770,11 +842,16 @@ function wurfelElement(wert, klasse) {
 }
 
 function ichDran() {
-  return !!(G && G.status === "active" && G.players[G.current] && G.players[G.current].id === ICH);
+  if (!G || G.status !== "active" || !G.players[G.current]) return false;
+  const p = G.players[G.current];
+  if (p.bot) return false;
+  return ONLINE ? p.id === ICH : true;
 }
 
 function meinSpieler() {
-  return G && G.players ? G.players.find((p) => p.id === ICH) : null;
+  if (!G || !G.players) return null;
+  if (ONLINE) return G.players.find((p) => p.id === ICH) || null;
+  return G.players[G.current] || null;
 }
 
 // Der nächste Wert, der gesichert werden darf (0 = alles gesichert).
@@ -865,7 +942,9 @@ function zeichneBecher() {
       const gueltig = ichDran() && ziel === wert;
       const w = wurfelElement(wert, "klickbar" + (gueltig ? " klick" : "") + (gueltig ? "" : " verdeckt"));
       if (gueltig) {
-        w.addEventListener("click", () => aktion("sichern", { index: i }));
+        w.addEventListener("click", () => {
+          if (ONLINE) aktion("sichern", { index: i }); else lokalSichern(i);
+        });
       } else {
         w.title = ziel
           ? "Zählt erst, wenn die " + ziel + " gesichert ist"
@@ -976,7 +1055,8 @@ function zeichneSpieler() {
 
     const name = document.createElement("span");
     name.className = "name";
-    name.textContent = p.name + (p.id === ICH ? " (Du)" : "");
+    name.textContent = p.name + (p.bot && p.stufe ? " · " + p.stufe : "") +
+      (p.id === ICH && p.name !== "Du" ? " (Du)" : "");
 
     const siege = document.createElement("span");
     siege.className = "siege";
@@ -1011,6 +1091,263 @@ function zeichneSpieler() {
     liste.appendChild(li);
   });
 }
+
+/* ============================================================
+   Lokale Partie – eigener Zustand, eigene Namensziehung, eigener Bot.
+   Der Online-Zweig oben bleibt unverändert und wird nur mit ?room&id aktiv.
+   ============================================================ */
+function lokalModusSetzen(neu) {
+  lokalModus = neu === "lokal" ? "lokal" : "bot";
+  document.querySelectorAll("#lokalWahl button").forEach((b) => {
+    b.classList.toggle("gewaehlt", b.dataset.lokal === lokalModus);
+  });
+  $("lokalStufeWrap").hidden = lokalModus !== "bot";
+  lokalHinweisAktualisieren();
+}
+
+function modusBeschriftung() {
+  document.querySelectorAll("#modusWahl button").forEach((b) => {
+    const n = Number(b.dataset.runden) || 3;
+    b.textContent = n + (n === 1 ? " Runde" : " Runden");
+    b.classList.toggle("gewaehlt", n === modus);
+  });
+}
+
+function lokalHinweisAktualisieren() {
+  if (ONLINE || G) return;
+  const n = Number($("lokalSpieler").value) || 2;
+  if (lokalModus === "bot") {
+    $("lobbyHinweis").textContent = "1 Mensch · " + (n - 1) +
+      (n - 1 === 1 ? " Bot" : " Bots") + " · Stufe " + lokalStufe +
+      " · neue Namen jede Partie.";
+  } else {
+    $("lobbyHinweis").textContent = n + " Menschen am selben Gerät · " +
+      "jeder Zug wird nacheinander gespielt.";
+  }
+}
+
+function lokalLobbyZeigen() {
+  if (ONLINE) return;
+  clearTimeout(botUhr);
+  G = null;
+  apiEndeGemeldet = false;
+  $("startSchleier").hidden = false;
+  $("ergebnisSchleier").hidden = true;
+  $("endeSchleier").hidden = true;
+  $("startTitel").textContent = "Ship Captain Crew";
+  $("startUnter").textContent = "Fünf Würfel, drei Würfe – 6, 5, 4 und Ladung.";
+  $("lokalBlock").hidden = false;
+  $("modusBlock").hidden = false;
+  $("lobbyListe").innerHTML = "";
+  $("bereitKnopf").hidden = true;
+  $("neuKnopf").hidden = true;
+  $("startKnopf").hidden = false;
+  $("startKnopf").disabled = false;
+  $("startKnopf").textContent = "Partie starten";
+  $("lokalSpieler").value = String(lokalSpielerZahl);
+  $("lokalStufe").value = lokalStufe;
+  modusBeschriftung();
+  lokalModusSetzen(lokalModus);
+  lokalHinweisAktualisieren();
+  zeichne();
+}
+
+function lokalNeueSpieler() {
+  const gesamt = Math.max(2, Math.min(6, Number($("lokalSpieler").value) || 2));
+  lokalSpielerZahl = gesamt;
+  const botAnzahl = lokalModus === "bot" ? gesamt - 1 : 0;
+  const botNamen = botAnzahl > 0 ? botNamenZiehen(botAnzahl, ["Du"]) : [];
+  const namen = lokalModus === "bot"
+    ? ["Du"].concat(botNamen)
+    : Array.from({ length: gesamt }, (_, i) => "Spieler " + (i + 1));
+  return namen.map((name, i) => ({
+    id: i === 0 ? "mensch" : (lokalModus === "bot" ? "bot-" + i : "p" + i),
+    name: name,
+    bot: lokalModus === "bot" && i > 0,
+    stufe: lokalModus === "bot" && i > 0 ? lokalStufe : "",
+    ready: true,
+    halten: [],
+    wuerfel: [],
+    wuerfe: 0,
+    fertig: false,
+    wert: 0,
+    siege: 0,
+    punkte: 0
+  }));
+}
+
+function lokalStart() {
+  if (ONLINE) return;
+  clearTimeout(botUhr);
+  lokalSpielerZahl = Math.max(2, Math.min(6, Number($("lokalSpieler").value) || 2));
+  lokalStufe = $("lokalStufe").value || "mittel";
+  modus = Number(document.querySelector("#modusWahl button.gewaehlt")?.dataset.runden) || modus || 3;
+  const players = lokalNeueSpieler();
+  G = {
+    id: "lokal", hostId: "mensch", lokal: true, modus: lokalModus,
+    status: "active", players: players, current: 0,
+    runde: 1, runden: modus, wer: "", wurfNr: 0,
+    note: "Runde 1 beginnt. " + players[0].name + " würfelt zuerst.",
+    letzte: null, siegerNamen: [], gewinner: []
+  };
+  apiEndeGemeldet = false;
+  $("startSchleier").hidden = true;
+  $("ergebnisSchleier").hidden = true;
+  $("endeSchleier").hidden = true;
+  setzeHinweis("", "");
+  zeichne();
+}
+
+function lokalWurf() {
+  if (ONLINE || !G || G.status !== "active") return false;
+  const p = G.players[G.current];
+  if (!p || p.fertig || p.wuerfe >= WUERFE) return false;
+  const frei = 5 - (p.halten || []).length;
+  if (frei <= 0) return false;
+  p.wuerfel = Array.from({ length: frei }, () => 1 + Math.floor(Math.random() * 6));
+  p.wuerfe += 1;
+  G.wurfNr += 1;
+  G.wer = p.id;
+  G.note = p.name + " würfelt (" + p.wuerfe + "/" + WUERFE + ").";
+  zeichne();
+  if (p.bot) lokalBotPlanen();
+  return true;
+}
+
+function lokalSichern(index) {
+  if (ONLINE || !G || G.status !== "active") return false;
+  const p = G.players[G.current];
+  if (!p || p.fertig || !Array.isArray(p.wuerfel)) return false;
+  const ziel = SONDER[(p.halten || []).length];
+  if (!ziel || p.wuerfel[index] !== ziel) return false;
+  p.halten.push(ziel);
+  p.wuerfel.splice(index, 1);
+  G.note = p.name + " sichert die " + ziel + " (" + p.halten.length + "/3).";
+  zeichne();
+  if (p.bot) lokalBotPlanen();
+  return true;
+}
+
+function lokalBestaetigen() {
+  if (ONLINE || !G || G.status !== "active") return false;
+  const p = G.players[G.current];
+  if (!p || p.fertig || p.wuerfe === 0) return false;
+  const voll = (p.halten || []).length >= 3;
+  p.wert = voll ? (p.wuerfel || []).reduce((a, b) => a + b, 0) : 0;
+  p.fertig = true;
+  p.punkte = (p.punkte || 0) + p.wert;
+  if (!voll) {
+    zeigeBlitz("KEIN SCHIFF IN SICHT!", (p.wuerfel || []).join(" · "));
+  }
+  G.note = p.name + (voll ? " landet mit Ladung " + p.wert + "." : " hat kein Schiff in Sicht – 0 Punkte.");
+  const offen = G.players.filter((q) => !q.fertig);
+  if (!offen.length) {
+    lokalRundeBeenden();
+    return true;
+  }
+  let naechster = G.current;
+  for (let schritt = 1; schritt <= G.players.length; schritt++) {
+    const i = (G.current + schritt) % G.players.length;
+    if (!G.players[i].fertig) { naechster = i; break; }
+  }
+  G.current = naechster;
+  G.wer = "";
+  zeichne();
+  if (G.players[G.current].bot) lokalBotPlanen();
+  return true;
+}
+
+function lokalRundeBeenden() {
+  if (ONLINE || !G) return;
+  const best = Math.max(...G.players.map((p) => Number(p.wert) || 0));
+  const sieger = best > 0 ? G.players.filter((p) => p.wert === best) : [];
+  sieger.forEach((p) => { p.siege = (p.siege || 0) + 1; });
+  G.status = "runde";
+  G.wer = "";
+  G.letzte = {
+    nr: G.runde,
+    best: best,
+    sieger: sieger.map((p) => p.name),
+    ergebnisse: G.players.map((p) => ({
+      id: p.id, name: p.name, wert: Number(p.wert) || 0,
+      ladung: (p.wuerfel || []).slice(), voll: (p.halten || []).length >= 3
+    }))
+  };
+  G.note = sieger.length
+    ? sieger.map((p) => p.name).join(" und ") + " gewinnt die Runde mit Ladung " + best + "."
+    : "Keine Ladung – diese Runde bekommt niemand einen Siegpunkt.";
+  zeichne();
+}
+
+function lokalWeiter() {
+  if (ONLINE || !G || G.status !== "runde") return false;
+  if (G.runde >= G.runden) {
+    G.status = "finished";
+    const max = Math.max(...G.players.map((p) => p.siege || 0));
+    const sieger = max > 0 ? G.players.filter((p) => p.siege === max) : [];
+    G.siegerNamen = sieger.map((p) => p.name);
+    G.gewinner = sieger.map((p) => p.id);
+    G.note = sieger.length ? "Partie beendet." : "Partie beendet – kein Siegpunkt.";
+    zeichne();
+    apiEndeMelden();
+    return true;
+  }
+  G.runde += 1;
+  G.status = "active";
+  G.current = 0;
+  G.wer = "";
+  G.wurfNr = 0;
+  G.letzte = null;
+  G.players.forEach((p) => {
+    p.halten = []; p.wuerfel = []; p.wuerfe = 0;
+    p.fertig = false; p.wert = 0;
+  });
+  G.note = "Runde " + G.runde + " von " + G.runden + " beginnt.";
+  zeichne();
+  return true;
+}
+
+function lokalBotPlanen(verzoegerung) {
+  if (ONLINE || !G || G.status !== "active") return;
+  clearTimeout(botUhr);
+  botUhr = setTimeout(lokalBotSchritt, verzoegerung == null ? 620 : verzoegerung);
+}
+
+function lokalBotSchritt() {
+  if (ONLINE || !G || G.status !== "active") return;
+  const p = G.players[G.current];
+  if (!p || !p.bot || p.fertig) return;
+
+  if (p.wuerfe === 0) { lokalWurf(); return; }
+
+  if ((p.halten || []).length >= 3) {
+    const nochEinWurf = lokalStufe === "leicht" && p.wuerfe < WUERFE && Math.random() < 0.35;
+    if (!nochEinWurf) { lokalBestaetigen(); return; }
+  }
+
+  const ziel = SONDER[(p.halten || []).length];
+  if (ziel) {
+    const index = (p.wuerfel || []).indexOf(ziel);
+    const chance = lokalStufe === "leicht" ? 0.55 : (lokalStufe === "schwer" ? 1 : 0.9);
+    if (index >= 0 && Math.random() < chance) { lokalSichern(index); return; }
+  }
+
+  if (p.wuerfe < WUERFE) { lokalWurf(); return; }
+  lokalBestaetigen();
+}
+
+function lokalNeuePartie() {
+  lokalLobbyZeigen();
+}
+
+document.querySelectorAll("#lokalWahl button").forEach((b) => {
+  b.addEventListener("click", () => lokalModusSetzen(b.dataset.lokal));
+});
+$("lokalSpieler").addEventListener("change", lokalHinweisAktualisieren);
+$("lokalStufe").addEventListener("change", () => {
+  lokalStufe = $("lokalStufe").value || "mittel";
+  lokalHinweisAktualisieren();
+});
 
 /* ---- Lobby ---- */
 function zeigeLobby() {
@@ -1084,7 +1421,7 @@ function zeigeErgebnis() {
     a.textContent = (platz + 1) + ".";
     const b = document.createElement("span");
     b.className = "nm";
-    b.textContent = e.name + (e.id === ICH ? " (Du)" : "");
+    b.textContent = e.name + (e.id === ICH && e.name !== "Du" ? " (Du)" : "");
     const klein = document.createElement("span");
     klein.className = "klein";
     if (e.voll) {
@@ -1121,8 +1458,9 @@ function zeigeEnde() {
   $("endeTitel").textContent = sieger.length > 1
     ? "Geteilte Sieger"
     : (sieger[0] ? sieger[0] + " gewinnt" : "Partie beendet");
-  /* Ergebnis-Spruch aus den zentralen Connector-Listen. */
-  if (window.TGErgebnis) {
+  /* Ergebnis-Spruch aus den zentralen Connector-Listen – einmal je Partie. */
+  if (window.TGErgebnis && !G.endeGemeldet) {
+    G.endeGemeldet = true;
     const eigen = (G.players || []).find((p) => p.id === ICH);
     if (eigen && sieger.length && sieger.indexOf(eigen.name) < 0) TGErgebnis.verloren();
     else TGErgebnis.gewonnen();
@@ -1142,7 +1480,7 @@ function zeigeEnde() {
     a.textContent = (platz + 1) + ".";
     const b = document.createElement("span");
     b.className = "nm";
-    b.textContent = p.name + (p.id === ICH ? " (Du)" : "");
+    b.textContent = p.name + (p.id === ICH && p.name !== "Du" ? " (Du)" : "");
     const c = document.createElement("span");
     c.className = "summe";
     c.textContent = p.siege + (p.siege === 1 ? " Sieg" : " Siege");
@@ -1243,6 +1581,7 @@ function uebernehme(game) {
   if (G.status === "finished") $("ergebnisSchleier").hidden = true;
 
   zeichne();
+  apiEndeMelden();
 }
 
 let rejoinLaeuft = false;
@@ -1290,13 +1629,23 @@ async function aktion(name, zusatz) {
 }
 
 /* ---- Knöpfe ---- */
-$("wuerfelnKnopf").addEventListener("click", () => aktion("wurf"));
-$("bestaetigenKnopf").addEventListener("click", () => aktion("bestaetigen"));
-$("bereitKnopf").addEventListener("click", () => aktion("ready"));
-$("startKnopf").addEventListener("click", () => aktion("start"));
-$("weiterKnopf").addEventListener("click", () => aktion("weiter"));
-$("nochmalKnopf").addEventListener("click", () => aktion("reset"));
-$("neuKnopf").addEventListener("click", () => aktion("create", { runden: modus }));
+$("wuerfelnKnopf").addEventListener("click", () => {
+  if (ONLINE) aktion("wurf"); else lokalWurf();
+});
+$("bestaetigenKnopf").addEventListener("click", () => {
+  if (ONLINE) aktion("bestaetigen"); else lokalBestaetigen();
+});
+$("bereitKnopf").addEventListener("click", () => { if (ONLINE) aktion("ready"); });
+$("startKnopf").addEventListener("click", () => {
+  if (ONLINE) aktion("start"); else lokalStart();
+});
+$("weiterKnopf").addEventListener("click", () => {
+  if (ONLINE) aktion("weiter"); else lokalWeiter();
+});
+$("nochmalKnopf").addEventListener("click", () => {
+  if (ONLINE) aktion("reset"); else lokalNeuePartie();
+});
+$("neuKnopf").addEventListener("click", () => { if (ONLINE) aktion("create", { runden: modus }); });
 
 /* ---- Start ---- */
 let gespeicherterStil = "normal";
@@ -1316,26 +1665,224 @@ if (ONLINE) {
   setInterval(nachAnmelden, 5000);
   setInterval(hole, 1200);
 } else {
-  $("startSchleier").hidden = false;
-  $("startTitel").textContent = "Ship Captain Crew";
-  $("startUnter").textContent = "Dieses Spiel läuft im Spielraum: Connector öffnen, " +
-    "Ship Captain Crew anbieten, mitspielen. Gewürfelt wird immer auf dem Server.";
-  $("lobbyListe").innerHTML = "";
-  $("lobbyHinweis").textContent = "";
-  $("modusBlock").hidden = true;
-  $("neuKnopf").hidden = true;
-  $("bereitKnopf").hidden = true;
-  $("startKnopf").hidden = true;
-  zeichne();
+  lokalLobbyZeigen();
 }
 
-/* Prüfhaken für die Werkzeuge. */
-window.TGSC = {
-  zustand: () => G,
-  ichDran: ichDran,
-  ladung: () => { const p = G && G.players ? G.players[G.current] : null; return ladungVon(p); },
-  erwartet: () => erwartet(meinSpieler())
-};
+
+/* ------------------------- Schnittstelle 2.0 ------------------------- */
+const SHIPCREW_STILE = ["normal", "maedchen", "buben"];
+const shipcrewBereit = Promise.resolve({ ok: true, version: "2.0.0" });
+
+function shipcrewStil() {
+  const wert = document.body.dataset.stil;
+  return SHIPCREW_STILE.indexOf(wert) >= 0 ? wert : "normal";
+}
+function shipcrewStilSetzen(stil) {
+  if (stil === "klassisch") stil = "normal";
+  if (SHIPCREW_STILE.indexOf(stil) < 0) return false;
+  stilSetzen(stil);
+  try {
+    if (window.TGStil && typeof TGStil.setze === "function") {
+      TGStil.setze(stil === "normal" ? "klassisch" : stil);
+    }
+  } catch (e) {}
+  return true;
+}
+function shipcrewEmit(was, detail) {
+  try { window.dispatchEvent(new CustomEvent("shipcaptaincrew:" + was, { detail: detail || {} })); } catch (e) {}
+}
+function shipcrewAbweisung(fehler, zusatz) {
+  return Object.assign({ ok: false, fehler: fehler }, zusatz || {});
+}
+function shipcrewLaeuft() {
+  return !!G && (G.status === "active" || G.status === "runde");
+}
+function shipcrewStartbildschirm() {
+  if (ONLINE) return { ok: true, ignoriert: true };
+  lokalLobbyZeigen();
+  return { ok: true, betrieb: "lokal" };
+}
+function apiEndeMelden() {
+  if (!G || G.status !== "finished" || apiEndeGemeldet) return;
+  apiEndeGemeldet = true;
+  const punkte = Array.isArray(G.players)
+    ? Math.max(0, ...G.players.map((p) => Number(p.punkte) || 0))
+    : 0;
+  const sieger = Array.isArray(G.gewinner) ? G.gewinner : [];
+  const ichGewinne = sieger.indexOf(ICH) >= 0;
+  shipcrewEmit("ende", {
+    grund: sieger.length ? (ichGewinne ? "gewonnen" : "verloren") : "unentschieden",
+    punkte: punkte, level: 1, levelAnzahl: 1,
+    tick: Number(G.wurfNr) || 0, runde: Number(G.runde) || 0
+  });
+}
+
+const shipcrewApi = Object.freeze({
+
+  name: "ShipCaptainCrew",
+  version: "2.0.0",
+  bereit: true,
+
+  whenReady: function () { return shipcrewBereit; },
+
+  start: function (konfiguration) {
+    const k = (konfiguration === undefined || konfiguration === null) ? {} : konfiguration;
+    if (typeof k !== "object" || Array.isArray(k)) return shipcrewAbweisung("konfiguration-muss-objekt-sein");
+    for (const feld of Object.keys(k)) {
+      if (["stil", "online", "runden", "modus", "spielerzahl", "stufe"].indexOf(feld) < 0) {
+        return shipcrewAbweisung("unbekanntes-feld", { feld: feld });
+      }
+    }
+
+    let stil = null;
+    if (Object.prototype.hasOwnProperty.call(k, "stil")) {
+      if (typeof k.stil !== "string") return shipcrewAbweisung("stil-muss-text-sein");
+      if (!shipcrewStilSetzen(k.stil)) return shipcrewAbweisung("unbekannter-stil");
+      stil = k.stil === "klassisch" ? "normal" : k.stil;
+    }
+
+    if (Object.keys(k).length === 1 && stil) {
+      return { ok: true, stil: stil, nurAnsicht: true };
+    }
+    if (ONLINE) return { ok: true, betrieb: "online", gestartet: false, stil: stil || shipcrewStil() };
+
+    if (Object.prototype.hasOwnProperty.call(k, "runden")) {
+      const r = Number(k.runden);
+      if (![1, 3, 5, 10].includes(r)) return shipcrewAbweisung("runden-muss-1-3-5-10-sein");
+      modus = r;
+    }
+    if (Object.prototype.hasOwnProperty.call(k, "modus")) {
+      if (k.modus !== "bot" && k.modus !== "lokal") return shipcrewAbweisung("unbekannter-modus");
+      lokalModus = k.modus;
+    }
+    if (Object.prototype.hasOwnProperty.call(k, "spielerzahl")) {
+      if (!Number.isInteger(k.spielerzahl) || k.spielerzahl < 2 || k.spielerzahl > 6) {
+        return shipcrewAbweisung("spielerzahl-muss-2-bis-6-sein");
+      }
+      lokalSpielerZahl = k.spielerzahl;
+    }
+    if (Object.prototype.hasOwnProperty.call(k, "stufe")) {
+      if (["leicht", "mittel", "schwer"].indexOf(k.stufe) < 0) return shipcrewAbweisung("unbekannte-stufe");
+      lokalStufe = k.stufe;
+    }
+
+    if (Object.keys(k).length === 0) {
+      shipcrewStartbildschirm();
+      return { ok: true, betrieb: "lokal", startbildschirm: true, stil: shipcrewStil() };
+    }
+
+    $("lokalSpieler").value = String(lokalSpielerZahl);
+    $("lokalStufe").value = lokalStufe;
+    lokalModusSetzen(lokalModus);
+    modusBeschriftung();
+    lokalStart();
+    return { ok: true, betrieb: "lokal", gestartet: true, modus: lokalModus, runden: modus, stil: shipcrewStil() };
+  },
+
+  einstellungen: function () {
+    const e = {
+      betrieb: ONLINE ? "online" : "lokal",
+      modi: ONLINE ? ["online"] : ["bot", "lokal"],
+      runden: [1, 3, 5, 10],
+      spieler: 6,
+      level: 1, levelAnzahl: 1,
+      stil: shipcrewStil(), stile: SHIPCREW_STILE.slice()
+    };
+    if (!ONLINE) e.stufen = ["leicht", "mittel", "schwer"];
+    return e;
+  },
+
+  zustand: function () {
+    if (!G) {
+      return {
+        betrieb: ONLINE ? "online" : "lokal", laeuft: false, pausiert: false, tick: 0,
+        richtung: { x: 0, y: 0 }, level: 1, punkte: 0, extras: [],
+        startbildschirm: true, ende: false, runde: 0, zug: 0,
+        status: "leer", wuerfel: [], spieler: [], stil: shipcrewStil()
+      };
+    }
+    const akt = G.players && G.players[G.current] ? G.players[G.current] : null;
+    const spielerListe = Array.isArray(G.players) ? G.players.map((p, i) => {
+      const eintrag = {
+        id: p.id, name: p.name, punkte: Number(p.punkte) || 0,
+        siegpunkte: ONLINE ? (Number(p.siegpunkte) || 0) : (Number(p.siege) || 0),
+        dran: i === G.current, ready: !!p.ready
+      };
+      /* Nur die lokale Anzeige braucht Bot-Kennzeichen und Stufe. */
+      if (!ONLINE) { eintrag.bot = !!p.bot; eintrag.stufe = p.stufe || ""; }
+      return eintrag;
+    }) : [];
+    return {
+      betrieb: ONLINE ? "online" : "lokal", laeuft: shipcrewLaeuft(), pausiert: false,
+      tick: Number(G.wurfNr) || 0, richtung: { x: 0, y: 0 }, level: 1,
+      punkte: Array.isArray(G.players) ? Math.max(0, ...G.players.map((p) => Number(p.punkte) || 0)) : 0,
+      extras: (!ONLINE && G.lokal) ? [{ modus: G.modus, stufe: lokalStufe }] : [],
+      startbildschirm: false, ende: G.status === "finished",
+      runde: Number(G.runde) || 0, zug: Number(G.current) || 0,
+      status: G.status || "leer",
+      wuerfel: ONLINE
+        ? (Array.isArray(G.wuerfel) ? G.wuerfel.slice() : [])
+        : (akt && Array.isArray(akt.wuerfel) ? akt.wuerfel.slice() : []),
+      spieler: spielerListe,
+      stil: shipcrewStil()
+    };
+  },
+
+  startbildschirm: function () { return shipcrewStartbildschirm(); },
+
+  stop: function () {
+    if (ONLINE) return { ok: true, ignoriert: true };
+    return shipcrewStartbildschirm();
+  },
+
+  pause: function () {
+    if (ONLINE) return shipcrewAbweisung("online-nicht-unterstuetzt");
+    return shipcrewAbweisung("spiel-laeuft-nicht");
+  },
+
+  resume: function () {
+    if (ONLINE) return shipcrewAbweisung("online-nicht-unterstuetzt");
+    return shipcrewAbweisung("spiel-laeuft-nicht");
+  },
+
+  aktion: function (name, daten) {
+    if (typeof name !== "string" || !name) return shipcrewAbweisung("unbekannte-aktion");
+    if (daten !== undefined && (typeof daten !== "object" || daten === null || Array.isArray(daten))) {
+      return shipcrewAbweisung("daten-muessen-objekt-sein");
+    }
+
+    if (ONLINE && name === "stand") {
+      const g = daten && Object.prototype.hasOwnProperty.call(daten, "spiel") ? daten.spiel : null;
+      uebernehme(g || null);
+      if (daten && typeof daten.hinweis === "string") setzeHinweis(daten.hinweis, "");
+      return { ok: true, betrieb: "online" };
+    }
+
+    if (name === "stil") {
+      if (!daten || typeof daten.stil !== "string") return shipcrewAbweisung("stil-muss-text-sein");
+      if (!shipcrewStilSetzen(daten.stil)) return shipcrewAbweisung("unbekannter-stil");
+      return { ok: true, stil: daten.stil === "klassisch" ? "normal" : daten.stil };
+    }
+
+    if (!ONLINE) {
+      if (name === "wurf") return lokalWurf() ? { ok: true } : shipcrewAbweisung("aktion-nicht-erlaubt");
+      if (name === "sichern") {
+        if (!daten || !Number.isInteger(daten.index)) return shipcrewAbweisung("index-muss-zahl-sein");
+        return lokalSichern(daten.index) ? { ok: true } : shipcrewAbweisung("aktion-nicht-erlaubt");
+      }
+      if (name === "bestaetigen") return lokalBestaetigen() ? { ok: true } : shipcrewAbweisung("aktion-nicht-erlaubt");
+      if (name === "weiter") return lokalWeiter() ? { ok: true } : shipcrewAbweisung("aktion-nicht-erlaubt");
+      if (name === "neu" || name === "startbildschirm") { lokalLobbyZeigen(); return { ok: true }; }
+      if (name === "start") return shipcrewApi.start(daten || {});
+    }
+
+    return shipcrewAbweisung(ONLINE ? "online-nicht-unterstuetzt" : "spiel-laeuft-nicht");
+  }
+});
+
+window.ShipCaptainCrew = shipcrewApi;
+shipcrewEmit("bereit", { version: "2.0.0" });
+
 </script>
 <!-- Ergebnis-Sprüche aus den zentralen Connector-Listen -->
 <script src="../../ergebnis.js"></script>

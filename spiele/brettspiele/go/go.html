@@ -156,6 +156,7 @@ html[data-stil="buben"] .blattKnopf .primary{background:var(--steinB);color:#fff
   .startKnopf{margin-top:10px;padding:11px}
 }
 </style>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 
@@ -169,7 +170,7 @@ html[data-stil="buben"] .blattKnopf .primary{background:var(--steinB);color:#fff
     <div class="block">
       <h2>Spielart</h2>
       <div class="seg" id="modusWahl" role="group" aria-label="Spielart">
-        <button type="button" data-modus="bot" class="aktiv">Gegen Computer</button>
+        <button type="button" data-modus="bot" class="aktiv">Gegen Bot</button>
         <button type="button" data-modus="lokal">Zwei am Gerät</button>
       </div>
     </div>
@@ -213,7 +214,7 @@ html[data-stil="buben"] .blattKnopf .primary{background:var(--steinB);color:#fff
     <div class="mitte">9 × 9</div>
     <div class="spieler rechts" id="karteW">
       <span class="punkt w"></span>
-      <span class="wer"><b>Weiß</b><small id="nameW">Computer</small></span>
+      <span class="wer"><b>Weiß</b><small id="nameW">Gegner</small></span>
       <span class="zahl" id="gefW">0</span>
     </div>
   </div>
@@ -266,11 +267,36 @@ const VERSION="2.0.0";
 const N=9, PAD=30, STEP=60, KOMI=6.5;
 const STUFEN=["leicht","mittel","schwer"];
 const STILNAMEN={normal:"Normal",maedchen:"Mädchen",buben:"Buben"};
+/* 65 eigene Bot-Namen – nur für dieses Spiel, keine gemeinsame Quelle. */
+const BOT_NAMEN = [
+  "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+  "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+  "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+  "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+  "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+  "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+  "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+  "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+  "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+  "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+  "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+  "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+  "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+];
+function botNamenZiehen(anzahl, belegt) {
+  const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
+  const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
+  for (let i = frei.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
 
 const Z={
   laeuft:false, startbildschirm:true, modus:"bot", stufe:"mittel", stil:"normal",
   brett:leer(), amZug:"B", gefangen:{B:0,W:0}, paesse:0, beendet:false, tick:0,
-  gesendet:false, online:false, onlineId:"", marke:"", nameB:"Du", nameW:"Computer",
+  gesendet:false, online:false, onlineId:"", marke:"", nameB:"Du", nameW:"Gegner",
   letzter:null, positionen:[], verlauf:[], pausiert:false, botTimer:0,
   endeGemeldet:false, punkte:null, sieger:"", hinweis:""
 };
@@ -432,7 +458,7 @@ function beginn(modus,stufe,stil){
   Z.verlauf=[]; Z.pausiert=false; Z.endeGemeldet=false; Z.punkte=null; Z.sieger="";
   Z.startbildschirm=false; Z.laeuft=true; Z.online=false; Z.hinweis="";
   Z.nameB=modus==="bot"?"Du":"Spieler 1";
-  Z.nameW=modus==="bot"?("Computer · "+stufentext(Z.stufe)):"Spieler 2";
+  Z.nameW=modus==="bot"?(botNamenZiehen(1,["Du"])[0]+" · "+stufentext(Z.stufe)):"Spieler 2";
   stilSetzen(stil||wahlStil,true);
   startBild.hidden=true; spielBild.hidden=false;
   $("endeBlatt").hidden=true;
@@ -482,7 +508,7 @@ function zugMachen(r,c,mensch){
     setInfo(wort(Z.amZug)+" ist am Zug.");
   }else{
     setStatus(wort(Z.amZug)+" ist am Zug.");
-    setInfo(Z.modus==="bot"&&Z.amZug==="W"?"Der Computer überlegt …":"Setze einen Stein auf eine freie Kreuzung.");
+    setInfo(Z.modus==="bot"&&Z.amZug==="W"?Z.nameW+" überlegt …":"Setze einen Stein auf eine freie Kreuzung.");
   }
   melde("go:zug",{r,c,farbe,gefangen:v.gefangen});
   botPlanen();

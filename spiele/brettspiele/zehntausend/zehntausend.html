@@ -1121,6 +1121,7 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
   .kopf .rechts .leise{padding:7px 8px}
 }
 </style>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 
 <body data-stil="normal">
@@ -1277,6 +1278,31 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
 (function () {
 "use strict";
 
+const BOT_NAMEN = [
+  "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+  "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+  "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+  "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+  "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+  "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+  "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+  "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+  "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+  "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+  "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+  "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+  "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+];
+function tgBotNamenZiehen(anzahl, belegt) {
+  const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
+  const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
+  for (let i = frei.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+  }
+  return frei.slice(0, Math.max(0, anzahl));
+}
+
 /* ============================================================
    Regeln – reine Rechenfunktionen, unabhängig von der Anzeige.
    Diese Wertung ist fest und wird während einer Partie nicht
@@ -1337,7 +1363,7 @@ const REGELN = {
 // Bestehender Schlüssel bleibt erhalten, damit laufende Partien nicht weg sind.
 const SPEICHER_SPIEL = "tg-zehntausend-spiel";
 const STIL_SCHLUESSEL = "zehntausendStil";
-const FIGUR_BOT = "Bot";
+const FIGUR_BOT = "KI";
 let stilVonAussen = false;
 
 let zufall = () => 1 + Math.floor(Math.random() * 6);
@@ -1372,7 +1398,7 @@ function neuerZustand(spieler, modus) {
 
 let S = neuerZustand([
   { name: "Spieler 1", bot: false },
-  { name: "Bot 1", bot: true }
+  { name: tgBotNamenZiehen(1)[0], bot: true }
 ], "bot");
 
 function aktiverSpieler() {
@@ -1495,9 +1521,9 @@ function pulsieren(el) {
 function zeichne() {
   const p = aktiverSpieler();
   const bot = istBot(p);
-  $("werDran").textContent = p ? p.name + (bot ? " · Bot" : "") : "–";
+  $("werDran").textContent = p ? p.name : "–";
   $("wurfStand").textContent = S.laeuft
-    ? (S.pausiert ? "Pause" : S.beendet ? "Partie beendet" : bot && S.botDenkt ? "Bot überlegt …" :
+    ? (S.pausiert ? "Pause" : S.beendet ? "Partie beendet" : bot && S.botDenkt ? (aktiverSpieler() ? aktiverSpieler().name + " überlegt …" : "KI überlegt …") :
       "Wurf " + Math.max(S.wuerfe, 0) + " · " + (S.wuerfe === 0 ? "noch nicht gewürfelt" : "im Zug"))
     : "kein Spiel";
 
@@ -1574,7 +1600,7 @@ function zeichneSpieler() {
     if (sp.bot) {
       const marke = document.createElement("i");
       marke.className = "bot-marke";
-      marke.textContent = "BOT";
+      marke.textContent = "KI";
       who.appendChild(marke);
     }
     const punkte = document.createElement("span");
@@ -2148,6 +2174,7 @@ function namensZeilen() {
     name: z.querySelector("input") ? z.querySelector("input").value : "",
     bot: z.querySelector("select") ? z.querySelector("select").value === "bot" : false
   }));
+  const botNamen = modus === "bot" ? tgBotNamenZiehen(Math.max(0, anzahl - 1), [alt[0] && alt[0].name]) : [];
   liste.innerHTML = "";
   for (let i = 0; i < anzahl; i++) {
     const zeile = document.createElement("div");
@@ -2158,7 +2185,7 @@ function namensZeilen() {
     const feld = document.createElement("input");
     feld.type = "text";
     feld.maxLength = 14;
-    const vorgabe = i === 0 ? "Spieler 1" : (modus === "bot" ? "Bot " + i : "Spieler " + (i + 1));
+    const vorgabe = i === 0 ? "Spieler 1" : (modus === "bot" ? (botNamen[i - 1] || "Gegner") : "Spieler " + (i + 1));
     feld.value = (alt[i] && alt[i].name) || vorgabe;
     feld.setAttribute("aria-label", "Name von Spieler " + (i + 1));
     const botWahl = document.createElement("select");
@@ -2344,7 +2371,7 @@ const API = {
     } else {
       const n = hatAnzahl ? anzahl : 2;
       spieler = Array.from({ length: n }, (_, i) => ({
-        name: i === 0 ? "Spieler 1" : (modus === "bot" ? "Bot " + i : "Spieler " + (i + 1)),
+        name: i === 0 ? "Spieler 1" : (modus === "bot" ? tgBotNamenZiehen(1)[0] : "Spieler " + (i + 1)),
         bot: modus === "bot" && i > 0
       }));
     }

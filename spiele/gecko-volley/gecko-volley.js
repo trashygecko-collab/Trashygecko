@@ -21,6 +21,7 @@
   const WALL_L = 20, WALL_R = 980, CEIL = 20;
   const PRX = 44, PRY = 54, BALL_R = 19, PLAYER_Y = FLOOR - PRY;
   const SPEED = 360, JUMP = -760, GRAV = 1900;
+  const ACCEL = 4200, DECEL = 5600, JUMP_BUFFER = 0.12, COYOTE = 0.09;
   const BALL_G = 1050, BALL_MAX = 1500, SERVE_TIME = 1.0, HIT_COOLDOWN = 0.18;
   const MODI = ["computer", "lokal", "online"];
   const STUFEN = ["leicht", "normal", "schwer"];
@@ -28,6 +29,31 @@
   const STEUERUNGEN = ["links-wasd", "links-pfeile"];
   const STILE = ["normal", "maedchen", "buben"];
   const SPEICHER = "gecko-volley-einstellungen";
+  const BOT_NAMEN = [
+    "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+    "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+    "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+    "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+    "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+    "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+    "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+    "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+    "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+    "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+    "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+    "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+    "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+  ];
+  function botNamenZiehen(anzahl, belegt) {
+    const besetzt = new Set((belegt || []).map(n => String(n || "").trim()).filter(Boolean));
+    const frei = BOT_NAMEN.filter(n => !besetzt.has(n));
+    for (let i = frei.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+    }
+    return frei.slice(0, Math.max(0, anzahl));
+  }
+  let botName = botNamenZiehen(1)[0];
 
   const $ = (id) => document.getElementById(id);
   const feld = $("feld");
@@ -61,6 +87,8 @@
   let eigeneRichtung = 0;
   let touchDir = [0, 0];
   let blinkUhr = 0;
+  let hudSignatur = "";
+  let hudPunkte = [0, 0];
 
   const STILBILDER = {
     normal: {
@@ -226,7 +254,7 @@
     const hinweis = $("startHinweis");
     if (modus === "online") {
       knopf.textContent = "Zum Connector";
-      hinweis.textContent = "Online spielst du über den TrashyGecko-Connector – Raum, Einladung und Wiederverbindung übernimmt er.";
+      hinweis.textContent = "Online spielst du über den TrashyGecko-Connector – Raum, Einladung und Wiederverbindung übernimmt er, das gewählte Spielziel geht mit.";
     } else if (modus === "lokal") {
       knopf.textContent = "Zu zweit starten";
       hinweis.textContent = "Beide Geckos an einem Gerät – links WASD oder Pfeile, rechts die andere Tastaturhälfte.";
@@ -240,6 +268,7 @@
   }
 
   function zeigeStart() {
+    tastenLoslassen(false);
     startbildschirm = true;
     G = null;
     onlineView = null;
@@ -262,10 +291,21 @@
   function neuerSpieler(seite, name) {
     return {
       seite, name, x: seite === 0 ? 260 : 740, y: PLAYER_Y,
-      vy: 0, dir: 0, onGround: true, jumpQueued: false,
+      vx: 0, vy: 0, dir: 0, onGround: true, jumpQueued: false,
+      jumpBuffer: 0, coyote: COYOTE, runPhase: Math.random() * 6.28,
       squash: 1, stretch: 1, hitT: 0, face: "idle", blink: Math.random() * 2.4,
-      speed: SPEED, aiZiel: seite === 0 ? 260 : 740, aiTimer: 0
+      speed: SPEED, aiZiel: seite === 0 ? 260 : 740, aiTimer: 0,
+      aiFehler: 0, aiSprung: 0, aiBereit: false
     };
+  }
+
+  function aufStartplatz(p, seite) {
+    p.x = seite === 0 ? 260 : 740;
+    p.y = PLAYER_Y;
+    p.vx = 0; p.vy = 0; p.dir = 0;
+    p.onGround = true; p.jumpQueued = false; p.jumpBuffer = 0; p.coyote = COYOTE;
+    p.aiBereit = false;
+    p.squash = 1; p.stretch = 1; p.face = "idle"; p.hitT = 0;
   }
 
   function neuesSpiel(m, s, z) {
@@ -273,18 +313,19 @@
       modus: m, stufe: s, ziel: z, steuerung,
       laeuft: false, paused: false, status: "start", startbildschirm: false,
       online: false, onlineId: "", onlineDu: -1,
-      players: [neuerSpieler(0, "Du"), neuerSpieler(1, m === "lokal" ? "Spieler 2" : "Computer")],
+      players: [neuerSpieler(0, "Du"), neuerSpieler(1, m === "lokal" ? "Spieler 2" : botName)],
       ball: { x: 260, y: 414, vx: 0, vy: 0, rotation: 0, trail: [] },
       punkte: [0, 0], aufschlag: 0, beruehrungen: [0, 0], rallye: 0, runde: 1,
       tick: 0, aufschlaege: 0, serveTimer: SERVE_TIME, pointTimer: 0, punktWer: 0, punktGrund: "",
       message: "", winner: -1, endeGemeldet: false, lastHit: -1,
       effects: [], shake: 0, flash: 0, aiSeed: Math.random() * 10,
-      seitAufschlag: 0, ballHit: 0, netHit: false, statusVorPause: "play"
+      seitAufschlag: 0, ballHit: 0, netzT: 0, statusVorPause: "play"
     };
     return g;
   }
 
   function starteLokal(m, s, z) {
+    tastenLoslassen(false);
     startbildschirm = false;
     if (startBildschirm) startBildschirm.hidden = true;
     if (blatt) blatt.hidden = true;
@@ -295,8 +336,11 @@
     G.serveTimer = SERVE_TIME;
     G.startbildschirm = false;
     G.endeGemeldet = false;
+    if (m === "computer") botName = botNamenZiehen(1)[0];
     G.players[0].name = m === "lokal" ? "Spieler 1" : "Du";
-    G.players[1].name = m === "lokal" ? "Spieler 2" : "Computer · " + s;
+    G.players[1].name = m === "lokal" ? "Spieler 2" : botName;
+    dokumentFokusLoesen();
+    hudSignatur = ""; hudPunkte = [0, 0];
     document.body.classList.remove("zeigt-start", "online", "du-links", "du-rechts");
     document.body.classList.toggle("ein-spieler", m === "computer");
     eigeneRichtung = 0;
@@ -309,6 +353,7 @@
   }
 
   function starteOnline() {
+    tastenLoslassen(false);
     startbildschirm = false;
     if (startBildschirm) startBildschirm.hidden = true;
     if (blatt) blatt.hidden = true;
@@ -324,6 +369,8 @@
     onlineRender = null;
     onlineEndGemeldet = false;
     onlineSignatur = "";
+    dokumentFokusLoesen();
+    hudSignatur = ""; hudPunkte = [0, 0];
     document.body.classList.remove("zeigt-start", "ein-spieler", "du-links", "du-rechts");
     document.body.classList.add("online");
     eigeneRichtung = 0;
@@ -335,26 +382,48 @@
   }
 
   /* ---------------------------------------------------------------- Score */
+  function dokumentFokusLoesen() {
+    try {
+      const a = document.activeElement;
+      if (a && a !== document.body && typeof a.blur === "function") a.blur();
+    } catch (e) {}
+  }
+  function punkteBump(el) {
+    if (!el) return;
+    el.classList.remove("bump");
+    void el.offsetWidth;
+    el.classList.add("bump");
+    setTimeout(() => el.classList.remove("bump"), 420);
+  }
   function aktualisiereHud() {
     if (!G) return;
-    let links = "Du", rechts = "Computer";
+    let links = "Du", rechts = botName;
     let punkte = [0, 0];
     let auf = 0;
+    let aufschlag = false;
     if (G.online && onlineView) {
       const sp = Array.isArray(onlineView.spieler) ? onlineView.spieler : [];
       links = sp[0] ? sp[0].name : "Spieler 1";
       rechts = sp[1] ? sp[1].name : "Spieler 2";
       punkte = Array.isArray(onlineView.punkte) ? onlineView.punkte : [0, 0];
       auf = Number(onlineView.aufschlag) || 0;
+      aufschlag = onlineView.status === "spiel" && Number(onlineView.pause) > 0;
     } else {
       links = G.players[0].name;
       rechts = G.players[1].name;
       punkte = G.punkte;
       auf = G.aufschlag;
+      aufschlag = G.status === "serve";
     }
+    const sign = [links, rechts, punkte[0], punkte[1], auf, aufschlag, G.status, G.rallye, G.paused, G.online, onlineDu, G.ziel, G.laeuft].join("|");
+    if (sign === hudSignatur) return;
+    hudSignatur = sign;
     const pl = $("punkteLinks"), pr = $("punkteRechts");
     if (pl) pl.textContent = String(punkte[0] || 0);
     if (pr) pr.textContent = String(punkte[1] || 0);
+    if (punkte[0] !== hudPunkte[0]) punkteBump(pl);
+    if (punkte[1] !== hudPunkte[1]) punkteBump(pr);
+    hudPunkte = [punkte[0] || 0, punkte[1] || 0];
     if ($("nameLinks")) $("nameLinks").textContent = links;
     if ($("nameRechts")) $("nameRechts").textContent = rechts;
     if ($("rolleLinks")) $("rolleLinks").textContent = (G.online && onlineDu === 0) ? "DU" : "links";
@@ -365,7 +434,7 @@
     if (at) {
       at.classList.toggle("links", auf === 0);
       at.classList.toggle("rechts", auf === 1);
-      $("aufschlagWort").textContent = G.status === "serve" ? "Aufschlag " + (auf === 0 ? "links" : "rechts") : "Rallye " + (G.rallye || 0);
+      $("aufschlagWort").textContent = aufschlag ? "Aufschlag " + (auf === 0 ? "links" : "rechts") : "Rallye " + (G.rallye || 0);
     }
     const p = $("btnPause");
     if (p) {
@@ -409,6 +478,7 @@
     if (G.paused) return { ok: true, pausiert: true };
     G.paused = true;
     G.statusVorPause = G.status;
+    tastenLoslassen();
     emit("pausiert", { tick: G.tick });
     blattZeigen("Pause", "Der Ball steht. Dein Gecko wartet.", [
       { was: "Stand", wert: G.punkte[0] + " : " + G.punkte[1] },
@@ -426,6 +496,7 @@
     if (!G || G.startbildschirm || G.status === "end") return fehler("spiel-laeuft-nicht");
     if (!G.paused) return { ok: true, pausiert: false };
     G.paused = false;
+    tastenLoslassen();
     blattZu();
     emit("weiter", { tick: G.tick });
     aktualisiereHud();
@@ -442,6 +513,7 @@
   }
   function endeLokal(wer, grund) {
     if (!G) return;
+    tastenLoslassen();
     G.status = "end";
     G.laeuft = false;
     G.paused = false;
@@ -478,6 +550,7 @@
     G.punktGrund = grund || "";
     G.message = (wer === 0 ? "Punkt links" : "Punkt rechts");
     G.effects.push({ type: "flash", x: NET_X, y: 410, t: 0, d: 0.5, color: STILBILDER[stil].particle });
+    if (G.ball) G.effects.push({ type: "burst", x: G.ball.x, y: G.ball.y, t: 0, d: 0.62, color: STILBILDER[stil].particle });
     G.shake = Math.max(G.shake, 5);
     ton("point");
     if (siegPruefen(wer)) {
@@ -505,12 +578,13 @@
     G.lastHit = -1;
     G.winner = -1;
     G.message = "";
-    G.players[0].x = 260; G.players[0].y = PLAYER_Y; G.players[0].vy = 0; G.players[0].onGround = true;
-    G.players[1].x = 740; G.players[1].y = PLAYER_Y; G.players[1].vy = 0; G.players[1].onGround = true;
+    aufStartplatz(G.players[0], 0);
+    aufStartplatz(G.players[1], 1);
     const p = G.players[wer];
     G.ball.x = p.x + (wer === 0 ? 45 : -45);
     G.ball.y = p.y - PRY - 18;
-    G.ball.vx = 0; G.ball.vy = 0; G.ball.trail = [];
+    G.ball.vx = 0; G.ball.vy = 0; G.ball.rotation = 0; G.ball.trail = [];
+    G.netzT = 0;
   }
   function aufschlagLoesen() {
     if (!G || G.status !== "serve") return false;
@@ -531,28 +605,44 @@
   }
   function spielerSchritt(p, dt) {
     const [min, max] = seitlicheGrenzen(p.seite);
-    p.x = clamp(p.x + p.dir * SPEED * dt, min, max);
+    const zielVX = (p.dir || 0) * (p.speed || SPEED);
+    const rate = p.dir ? ACCEL : DECEL;
+    p.vx += clamp(zielVX - p.vx, -rate * dt, rate * dt);
+    if (!p.dir && Math.abs(p.vx) < 5) p.vx = 0;
+    p.x = clamp(p.x + p.vx * dt, min, max);
+    if ((p.x <= min && p.vx < 0) || (p.x >= max && p.vx > 0)) p.vx = 0;
+
     p.vy += GRAV * dt;
     p.y += p.vy * dt;
     if (p.y >= PLAYER_Y) {
-      if (!p.onGround && p.vy > 200) { p.squash = 0.76; }
+      if (!p.onGround && p.vy > 200) {
+        p.squash = 0.76;
+        G.effects.push({ type: "dust", x: p.x - 12, y: PLAYER_Y + 2, t: 0, d: 0.34, color: STILBILDER[stil].line });
+        G.effects.push({ type: "dust", x: p.x + 12, y: PLAYER_Y + 2, t: 0, d: 0.4, color: STILBILDER[stil].line });
+      }
       p.y = PLAYER_Y; p.vy = 0; p.onGround = true;
     } else p.onGround = false;
     if (p.y < CEIL + PRY) { p.y = CEIL + PRY; if (p.vy < 0) p.vy = 0; }
-    p.squash = lerp(p.squash, 1, dt * 9);
-    p.stretch = lerp(p.stretch, p.onGround ? 1 : clamp(1 + p.vy / 2600, 0.88, 1.08), dt * 8);
+
+    if (p.onGround) p.coyote = COYOTE;
+    else p.coyote = Math.max(0, p.coyote - dt);
+    if (p.jumpQueued) { p.jumpBuffer = JUMP_BUFFER; p.jumpQueued = false; }
+    else p.jumpBuffer = Math.max(0, p.jumpBuffer - dt);
+    if (p.jumpBuffer > 0 && (p.onGround || p.coyote > 0)) {
+      p.vy = JUMP;
+      p.onGround = false;
+      p.coyote = 0;
+      p.jumpBuffer = 0;
+      p.stretch = 1.08;
+      p.squash = 1;
+      ton("jump");
+    }
+    p.squash = lerp(p.squash, 1, dt * 10);
+    p.stretch = lerp(p.stretch, p.onGround ? 1 : (p.vy < 0 ? 1.06 : 1.025), dt * 8);
+    p.runPhase += Math.abs(p.vx) * dt * 0.065;
     p.hitT = Math.max(0, p.hitT - dt);
     p.blink -= dt;
     if (p.blink < -0.12) p.blink = 1.8 + Math.random() * 2.7;
-    if (p.jumpQueued && p.onGround) {
-      p.vy = JUMP;
-      p.onGround = false;
-      p.jumpQueued = false;
-      p.stretch = 1.07;
-      p.squash = 0.86;
-      ton("jump");
-    }
-    p.jumpQueued = false;
   }
   function ballSpielerTreffer(p) {
     if (!G.ball || G.status !== "play") return false;
@@ -573,8 +663,8 @@
     if (p.seite === 1 && G.ball.x < NET_X + BALL_R + 2) G.ball.x = NET_X + BALL_R + 2;
     G.ball.x = clamp(G.ball.x, WALL_L + BALL_R, WALL_R - BALL_R);
     G.ball.y = Math.min(G.ball.y, p.y);
-    G.ball.vx = richtung * (520 + Math.abs(p.dir) * 30 + 80 * hoehe);
-    G.ball.vy = -450 - 220 * hoehe - (p.vy < 0 ? 75 : 0);
+    G.ball.vx = richtung * (520 + Math.abs(p.vx) * 0.18 + 70 * hoehe);
+    G.ball.vy = -430 - 220 * hoehe - (p.vy < 0 ? 90 : 0);
     const tempo = Math.hypot(G.ball.vx, G.ball.vy);
     if (tempo > BALL_MAX) { G.ball.vx *= BALL_MAX / tempo; G.ball.vy *= BALL_MAX / tempo; }
     G.beruehrungen[p.seite]++;
@@ -588,6 +678,7 @@
     p.face = "hit";
     G.shake = Math.max(G.shake, 3.5);
     G.effects.push({ type: "ring", x: G.ball.x, y: G.ball.y, t: 0, d: 0.28, color: STILBILDER[stil].particle });
+    G.effects.push({ type: "burst", x: G.ball.x, y: G.ball.y, t: 0, d: 0.3, color: STILBILDER[stil].line });
     ton("hit");
     return true;
   }
@@ -596,19 +687,33 @@
     const links = NET_X - 6, rechts = NET_X + 6, r = BALL_R;
     const b = G.ball;
     if (b.x + r <= links || b.x - r >= rechts || b.y + r <= NET_TOP || b.y - r >= FLOOR) return false;
+    // Kreis gegen das Netzrechteck: nur echte Berührung zählt, nicht die
+    // breite Bounding-Box an den oberen Ecken.
+    const cx = clamp(b.x, links, rechts), cy = clamp(b.y, NET_TOP, FLOOR);
+    const dx = b.x - cx, dy = b.y - cy;
+    if (dx * dx + dy * dy > r * r) return false;
     if (b.y < NET_TOP) {
-      b.y = NET_TOP - r;
-      if (b.vy > 0) b.vy = -b.vy * 0.72;
+      if (b.vy > 0) {
+        b.y = NET_TOP - r;
+        b.vy = -Math.abs(b.vy) * 0.72;
+        netzEffekt(b.x);
+      }
       return true;
     }
     if (b.x < NET_X) {
       b.x = links - r;
-      if (b.vx > 0) b.vx = -b.vx * 0.72;
+      if (b.vx > 0) { b.vx = -Math.abs(b.vx) * 0.72; netzEffekt(NET_X - 18); }
     } else {
       b.x = rechts + r;
-      if (b.vx < 0) b.vx = -b.vx * 0.72;
+      if (b.vx < 0) { b.vx = Math.abs(b.vx) * 0.72; netzEffekt(NET_X + 18); }
     }
     return true;
+  }
+  function netzEffekt(x) {
+    if (!G || G.netzT > 0.12) return;
+    G.netzT = 0.18;
+    G.shake = Math.max(G.shake, 1.4);
+    G.effects.push({ type: "ring", x: x, y: NET_TOP + 38, t: 0, d: 0.26, color: STILBILDER[stil].accent });
   }
   function ballSchritt(dt) {
     const b = G.ball;
@@ -617,6 +722,7 @@
     if (b.trail.length > 11) b.trail.shift();
     b.vx *= 0.9995;
     b.vy = b.vy * 0.9995 + BALL_G * dt;
+    b.rotation = (b.rotation || 0) + (b.vx / BALL_R) * dt * 0.8;
     const tempo = Math.hypot(b.vx, b.vy);
     if (tempo > BALL_MAX) { b.vx *= BALL_MAX / tempo; b.vy *= BALL_MAX / tempo; }
     b.x += b.vx * dt;
@@ -642,39 +748,73 @@
     }
   }
 
-  function botZiel() {
-    const cfg = stufe === "leicht" ? { fehler: 52, tempo: 0.34, reichweite: 430 }
-      : stufe === "schwer" ? { fehler: 8, tempo: 0.07, reichweite: 650 }
-      : { fehler: 25, tempo: 0.16, reichweite: 540 };
+  const BOTEN = {
+    leicht: { reaktion: 0.42, tempo: 0.68, fehler: 78, sprung: 0.45, sprungLead: 0.16, reichweite: 420, vorhersage: 0.55, pause: 0.30 },
+    normal: { reaktion: 0.22, tempo: 0.86, fehler: 34, sprung: 0.78, sprungLead: 0.30, reichweite: 540, vorhersage: 0.82, pause: 0.12 },
+    schwer: { reaktion: 0.10, tempo: 1.00, fehler: 12, sprung: 0.98, sprungLead: 0.46, reichweite: 650, vorhersage: 1.00, pause: 0.00 }
+  };
+  function botConfig() { return BOTEN[stufe] || BOTEN.normal; }
+  function botZiel(p) {
+    const cfg = botConfig();
     const b = G.ball;
     let x = 740;
     if (b) {
       const t = Math.max(0, (-b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 2 * BALL_G * Math.max(0, FLOOR - b.y)))) / BALL_G);
-      const landung = b.x + b.vx * t;
-      if (b.x > NET_X - 80 && b.vx > -20) x = landung;
+      let landung = b.x + b.vx * t;
+      if (landung < WALL_L + BALL_R) landung = 2 * (WALL_L + BALL_R) - landung;
+      if (landung > WALL_R - BALL_R) landung = 2 * (WALL_R - BALL_R) - landung;
+      if (b.x > NET_X - 70 && b.vx > -40) x = lerp(b.x, landung, cfg.vorhersage);
       else if (b.x > NET_X) x = b.x;
-      x += cfg.fehler * Math.sin((G.aiSeed + G.tick * 0.37) * 2.1);
+      x += p.aiFehler;
       x = clamp(x, NET_X + PRX + 12, WALL_R - PRX - 12);
       if (Math.abs(b.x - x) > cfg.reichweite) x = 740;
     }
-    return { x, tempo: cfg.tempo };
+    return x;
   }
   function botSteuern(dt) {
-    if (!G || G.modus !== "computer" || G.paused || G.status !== "play") return;
+    if (!G || G.modus !== "computer") return;
     const p = G.players[1];
+    const cfg = botConfig();
+    p.speed = SPEED * cfg.tempo;
+    if (G.paused || G.status !== "play") {
+      p.dir = 0;
+      p.jumpQueued = false;
+      p.aiSprung = Math.max(0, p.aiSprung - dt);
+      return;
+    }
     p.aiTimer -= dt;
+    p.aiSprung = Math.max(0, p.aiSprung - dt);
+    // Ein kurzer Bereitschaftssprung, sobald der Aufschlag des Gegners läuft.
+    // Er sieht lebendig aus und kostet keine Reaktionszeit, weil der Ball noch
+    // auf der anderen Seite ist.
+    if (G.status === "play" && G.rallye === 0 && !p.aiBereit && p.onGround && G.ball.x < NET_X - 60) {
+      p.jumpQueued = true;
+      p.aiSprung = 0.75;
+      p.aiBereit = true;
+    }
     if (p.aiTimer <= 0) {
-      const z = botZiel();
-      p.aiZiel = z.x;
-      p.aiTimer = z.tempo;
+      p.aiZiel = botZiel(p);
+      p.aiTimer = cfg.reaktion * (0.82 + Math.random() * 0.36) + cfg.pause;
+      const streuung = cfg.fehler * (Math.random() * 2 - 1);
+      p.aiFehler = stufe === "leicht" && Math.random() < 0.16 ? streuung * 1.8 : streuung;
     }
     const dx = p.aiZiel - p.x;
-    p.dir = Math.abs(dx) > 16 ? Math.sign(dx) : 0;
+    p.dir = Math.abs(dx) > 14 ? Math.sign(dx) : 0;
     const b = G.ball;
-    if (p.onGround && b.x > NET_X - 70 && Math.abs(b.x - p.x) < 150 &&
-        b.y < PLAYER_Y - 25 && b.y > 210 && b.vy > -220) {
-      const chance = stufe === "leicht" ? 0.43 : stufe === "schwer" ? 0.96 : 0.76;
-      if (Math.sin((G.aiSeed + G.tick) * 3.7) * 0.5 + 0.5 < chance) p.jumpQueued = true;
+    if (!b || b.x < NET_X - 60) return;
+    // Nur hohe Bälle springen. Ein Sprung unter einen flachen Ball lässt ihn
+    // unter dem angehobenen Körper durchfallen – der häufigste Bot-Fehler.
+    if (p.onGround && p.aiSprung <= 0 && Math.abs(b.x - p.x) < 165 && b.vy > 0) {
+      // Nicht der aktuelle, sondern der Ball beim Ankommen zählt. Sonst springt
+      // der Bot unter einen hohen Ball, der längst flach herunterkommt.
+      const ankunft = Math.abs(b.x - p.x) / Math.max(Math.abs(b.vx), 120);
+      const yAnkunft = b.y + b.vy * ankunft + 0.5 * BALL_G * ankunft * ankunft;
+      const nah = 1 - clamp(Math.abs(b.x - p.x) / 165, 0, 1);
+      if (ankunft < cfg.sprungLead && yAnkunft > p.y - 330 && yAnkunft < p.y - PRY - 8 &&
+          Math.random() < cfg.sprung * (0.72 + 0.28 * nah)) {
+        p.jumpQueued = true;
+        p.aiSprung = 0.55;
+      }
     }
   }
 
@@ -682,11 +822,13 @@
     if (!G || G.paused) return;
     if (G.status === "end") return;
     G.ballHit = Math.max(0, G.ballHit - dt);
+    G.netzT = Math.max(0, G.netzT - dt);
+    if (G.modus === "computer") botSteuern(dt);
     for (const p of G.players) {
       if (G.modus === "computer" && p.seite === 1) continue;
       spielerSchritt(p, dt);
     }
-    if (G.modus === "computer") { botSteuern(dt); const p = G.players[1]; spielerSchritt(p, dt); }
+    if (G.modus === "computer") spielerSchritt(G.players[1], dt);
     if (G.status === "serve") {
       const p = G.players[G.aufschlag];
       G.ball.x = p.x + (G.aufschlag === 0 ? 45 : -45);
@@ -713,7 +855,7 @@
       const box = $("lobbyKnoepfe"); box.textContent = "";
       const b = document.createElement("button");
       b.type = "button"; b.className = "lobby-knopf haupt"; b.textContent = "Tisch eröffnen";
-      b.addEventListener("click", () => emit("create", {}));
+      b.addEventListener("click", () => emit("create", { ziel: ziel }));
       box.appendChild(b);
       return;
     }
@@ -722,13 +864,14 @@
     const sp = Array.isArray(view.spieler) ? view.spieler : [];
     const du = Number.isInteger(view.du) ? view.du : -1;
     const alle = sp.length >= 2 && sp.every((p) => p.ready);
-    $("lobbyText").textContent = du < 0
+    const zielHinweis = Number(view.ziel) ? " Ziel: " + Number(view.ziel) + " Punkte." : "";
+    $("lobbyText").textContent = (du < 0
       ? "Ein Platz ist noch frei. Tritt bei, sobald der Tisch offen ist."
       : sp.length < 2
         ? "Warte auf den zweiten Spieler. Der Tisch ist offen."
         : alle
           ? "Beide sind bereit. Der Gastgeber startet."
-          : "Beide drücken Bereit, dann startet der Gastgeber.";
+          : "Beide drücken Bereit, dann startet der Gastgeber.") + zielHinweis;
     const liste = $("lobbyListe"); liste.textContent = "";
     sp.forEach((p, i) => {
       const li = document.createElement("li");
@@ -764,22 +907,48 @@
       return;
     }
     const altId = onlineView && onlineView.id;
+    const altStatus = G.status;
+    const neuesSpiel = !onlineView || altId !== view.id;
     onlineView = view;
     onlineDu = Number.isInteger(view.du) ? view.du : -1;
     onlineSeen = performance.now();
+    if (neuesSpiel) {
+      onlineEndGemeldet = false;
+      if (blatt) blatt.hidden = true;
+    }
+    // Beim Ende und beim Zurückwechseln in die Lobby darf keine gehaltene
+    // Richtung in die nächste Partie hineinlaufen.
+    if ((view.status === "ende" && altStatus !== "end") ||
+        (view.status !== "spiel" && view.status !== "ende" && altStatus !== "online")) {
+      tastenLoslassen(false);
+    }
     G.ziel = Number(view.ziel) || G.ziel;
+    const punkteAlt = G.punkte.slice();
     G.punkte = Array.isArray(view.punkte) ? view.punkte.slice(0, 2) : [0, 0];
+    const punkteGeaendert = G.punkte[0] !== punkteAlt[0] || G.punkte[1] !== punkteAlt[1];
+    // Nach einem Punkt setzt der Server beide Geckos zurück. Ohne diesen
+    // Neuanfang würde eine gehaltene Richtung den lokalen Gecko an der alten
+    // Stelle weiterlaufen lassen, während der Server schon neu aufschlägt.
+    if (punkteGeaendert) onlineRender = null;
+    if (view.status === "spiel" && punkteGeaendert) {
+      const b = view.ball || {};
+      if (Number.isFinite(b.x) && Number.isFinite(b.y)) {
+        G.effects.push({ type: "burst", x: b.x, y: b.y, t: 0, d: 0.34, color: STILBILDER[stil].line });
+        G.shake = Math.max(G.shake || 0, 3);
+      }
+    }
     G.rallye = Number(view.rallye) || 0;
     G.tick = Number(view.tick) || G.tick;
     G.aufschlag = Number(view.aufschlag) || 0;
     G.beruehrungen = Array.isArray(view.beruehrungen) ? view.beruehrungen.slice(0, 2) : [0, 0];
     G.players = (Array.isArray(view.spieler) ? view.spieler : []).map((p, i) => ({
       ...neuerSpieler(i, p.name), x: Number(p.x) || (i === 0 ? 260 : 740), y: Number(p.y) || PLAYER_Y,
+      vx: Number(p.vx) || 0, vy: Number(p.vy) || 0, onGround: p.amBoden !== false,
       name: String(p.name || (i === 0 ? "Spieler 1" : "Spieler 2"))
     }));
     if (!onlineRender || altId !== view.id || onlineRender.players.length !== G.players.length) {
       onlineRender = {
-        players: G.players.map((p) => ({ x: p.x, y: p.y, seite: p.seite, name: p.name })),
+        players: G.players.map((p) => ({ x: p.x, y: p.y, vx: p.vx, vy: p.vy, onGround: p.onGround, seite: p.seite, name: p.name })),
         ball: { x: Number(view.ball?.x) || 500, y: Number(view.ball?.y) || 300, vx: Number(view.ball?.vx) || 0, vy: Number(view.ball?.vy) || 0, trail: [] }
       };
     }
@@ -788,9 +957,11 @@
     document.body.classList.toggle("du-rechts", onlineDu === 1);
     document.body.classList.remove("ein-spieler");
     if (view.status === "spiel") {
-      G.status = "play"; G.laeuft = true; G.paused = false; G.startbildschirm = false;
+      onlineEndGemeldet = false;
+      G.status = Number(view.pause) > 0 ? "serve" : "play";
+      G.laeuft = true; G.paused = false; G.startbildschirm = false;
       if (onlineLobby) onlineLobby.hidden = true;
-      if (blatt && !onlineEndGemeldet) blatt.hidden = true;
+      if (blatt) blatt.hidden = true;
     } else if (view.status === "ende") {
       G.status = "end"; G.laeuft = false; G.paused = false; G.winner = -1;
       G.message = view.meldung || "Partie beendet.";
@@ -799,6 +970,8 @@
     } else {
       G.status = "online"; G.laeuft = false;
       G.startbildschirm = false;
+      onlineEndGemeldet = false;
+      if (blatt) blatt.hidden = true;
       zeigeOnlineLobby(view, hinweis || "");
     }
     aktualisiereHud();
@@ -812,13 +985,13 @@
     const gegner = onlineDu >= 0 && sp[1 - onlineDu] ? sp[1 - onlineDu] : null;
     const eigenPunkte = eigen ? (Number(eigen.punkte) || 0) : 0;
     const gegnerPunkte = gegner ? (Number(gegner.punkte) || 0) : 0;
-    const gewonnen = eigen && view.sieger === eigen.name;
+    const gewonnen = eigen && (Number.isInteger(view.siegerSitz) ? view.siegerSitz === onlineDu : view.sieger === eigen.name);
     emit("ende", {
       grund: gewonnen ? "gewonnen" : "verloren",
       punkte: eigenPunkte, punkteLinks: sp[0] ? sp[0].punkte : 0, punkteRechts: sp[1] ? sp[1].punkte : 0,
       sieger: view.sieger || "", level: 1, levelAnzahl: 1, tick: G.tick, modus: "online"
     });
-    blattZeigen(gewonnen ? "Gewonnen!" : "Partie beendet", view.meldung || (view.sieger ? view.sieger + " gewinnt." : "Die Partie ist zu Ende."), [
+    blattZeigen(gewonnen ? "Gewonnen!" : (view.sieger ? "Verloren" : "Partie beendet"), view.meldung || (view.sieger ? view.sieger + " gewinnt." : "Die Partie ist zu Ende."), [
       { was: "Du", wert: eigenPunkte },
       { was: "Gegner", wert: gegnerPunkte },
       { was: "Ziel", wert: view.ziel || G.ziel },
@@ -837,15 +1010,26 @@
       const p = onlineRender.players[i], z = sp[i];
       if (!z) continue;
       let tx = Number(z.x) || p.x, ty = Number(z.y) || p.y;
+      p.vx = Number(z.vx) || 0; p.vy = Number(z.vy) || 0;
+      p.onGround = z.amBoden !== false;
       if (i === onlineDu && view.status === "spiel") {
         const dir = eigeneRichtung;
+        const zielVX = dir * SPEED;
+        const rate = dir ? ACCEL : DECEL;
+        p.vx += clamp(zielVX - p.vx, -rate * dt, rate * dt);
         if (dir) {
           const [min, max] = seitlicheGrenzen(i);
-          p.x = clamp(p.x + dir * SPEED * dt, min, max);
-        }
+          p.x = clamp(p.x + p.vx * dt, min, max);
+          tx = p.x;
+        } else if (Math.abs(tx - p.x) > 135) tx = p.x;
+      } else {
+        const e2 = clamp((performance.now() - onlineSeen) / 1000, 0, 0.12);
+        tx += (Number(z.vx) || 0) * e2;
       }
-      p.x = lerp(p.x, tx, clamp(dt * (i === onlineDu ? 10 : 20), 0, 1));
+      const folgen = i === onlineDu ? (eigeneRichtung ? 0 : 7) : 20;
+      p.x = lerp(p.x, tx, clamp(dt * folgen, 0, 1));
       p.y = lerp(p.y, ty, clamp(dt * 20, 0, 1));
+      p.runPhase = (p.runPhase || 0) + Math.abs(p.vx) * dt * 0.065;
     }
     const b = onlineRender.ball;
     const vb = view.ball || { x: 500, y: 300, vx: 0, vy: 0 };
@@ -870,7 +1054,9 @@
     const a = document.activeElement;
     if (!a) return false;
     const tag = (a.tagName || "").toLowerCase();
-    return tag === "button" || tag === "select" || tag === "input" || tag === "textarea" || a.isContentEditable || (a.getAttribute && a.getAttribute("href"));
+    // Buttons dürfen P, A/D und W nicht blockieren: Nach dem Startknopf bleibt
+    // sonst der Fokus auf einem versteckten Knopf, und Pause reagiert nicht.
+    return tag === "select" || tag === "input" || tag === "textarea" || a.isContentEditable;
   }
   function seiteFuerTaste(code) {
     const w = steuerung === "links-wasd";
@@ -907,31 +1093,60 @@
     G.players[seite].jumpQueued = true;
     return true;
   }
-  function tastenLoslassen() {
-    for (const p of G ? G.players : []) p.dir = 0;
+  const tastaturGehalten = [new Set(), new Set()];
+  function tastaturRichtung(seite) {
+    const s = tastaturGehalten[seite] || new Set();
+    return (s.has(-1) ? -1 : 0) + (s.has(1) ? 1 : 0);
+  }
+  function tasteMerken(seite, art, gedrueckt) {
+    if (seite !== 0 && seite !== 1) return;
+    const s = tastaturGehalten[seite];
+    if (gedrueckt) s.add(art); else s.delete(art);
+  }
+  function tastenLoslassen(melden = true) {
+    for (const s of tastaturGehalten) s.clear();
+    for (const p of G ? G.players : []) {
+      p.dir = 0;
+      p.vx = 0;
+      p.jumpQueued = false;
+      p.jumpBuffer = 0;
+    }
     eigeneRichtung = 0;
-    if (G && G.online && onlineDu >= 0) emit("eingabe", { x: 0, sprung: false });
+    if (melden && G && G.online && onlineDu >= 0) emit("eingabe", { x: 0, sprung: false });
   }
 
   window.addEventListener("keydown", (e) => {
     if (startbildschirm || !G) return;
     if (e.key === "p" || e.key === "P") {
-      if (!bedienfeldAktiv()) { e.preventDefault(); if (G.paused) weiterSpiel(); else pauseSpiel(); }
+      if (!e.repeat && !bedienfeldAktiv()) { e.preventDefault(); if (G.paused) weiterSpiel(); else pauseSpiel(); }
       return;
     }
+    if (e.key === "Escape" && !G.online) {
+      if (!e.repeat) { e.preventDefault(); if (G.paused) weiterSpiel(); else pauseSpiel(); }
+      return;
+    }
+    if (bedienfeldAktiv()) return;
     const t = seiteFuerTaste(e.code);
     if (!t) return;
-    if (bedienfeldAktiv() && (e.code === "Space" || e.code === "Enter")) return;
     e.preventDefault();
     if (t.art === "sprung") { if (!e.repeat) sprung(t.seite); }
-    else if (!e.repeat) setDir(t.seite, t.art, "tastatur");
+    else if (!e.repeat) {
+      tasteMerken(t.seite, t.art, true);
+      setDir(t.seite, tastaturRichtung(t.seite), "tastatur");
+    }
   });
   window.addEventListener("keyup", (e) => {
     if (startbildschirm || !G) return;
     const t = seiteFuerTaste(e.code);
     if (!t) return;
     e.preventDefault();
-    if (t.art !== "sprung") setDir(t.seite, 0, "tastatur");
+    if (t.art !== "sprung") {
+      tasteMerken(t.seite, t.art, false);
+      setDir(t.seite, tastaturRichtung(t.seite), "tastatur");
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) tastenLoslassen();
   });
   window.addEventListener("blur", tastenLoslassen);
 
@@ -1085,7 +1300,7 @@
       c.save(); c.globalAlpha = 0.18 - bh * 0.1; c.fillStyle = p.shadow;
       c.beginPath(); c.ellipse(snap.ball.x, FLOOR + 2, BALL_R * (1.15 - bh * 0.35), 5, 0, 0, Math.PI * 2); c.fill(); c.restore();
     }
-    for (const pl of snap.players || []) drawGecko(c, pl, p, t, pl.seite);
+    for (const pl of snap.players || []) drawGecko(c, pl, p, t, pl.seite, snap.ball);
     if (snap.ball) drawBall(c, snap.ball, p, t);
     drawEffects(c, snap.effects || [], p);
     if (!preview) drawStatusText(c, snap, p);
@@ -1111,26 +1326,33 @@
     c.restore();
   }
 
-  function drawGecko(c, pl, p, t, seite) {
+  function drawGecko(c, pl, p, t, seite, ball) {
     const pal = seite === 0 ? p.left : p.right;
     const sq = clamp(pl.squash || 1, 0.65, 1.18);
     const st = clamp(pl.stretch || 1, 0.86, 1.12);
     const dir = seite === 0 ? 1 : -1;
-    const bob = Math.sin(t * 0.004 + (pl.seite || 0) * 2) * 1.7;
+    const lauf = clamp(Math.abs(pl.vx || 0) / SPEED, 0, 1);
+    const phase = pl.runPhase || 0;
+    const bob = Math.sin(t * 0.004 + seite * 2) * (1.7 + lauf * 1.3);
+    // Squash macht breiter und flacher, Stretch schmaler und höher.
+    const squashX = 1 + (1 - sq) * 0.55;
+    const squashY = 1 - (1 - sq) * 0.45;
     c.save();
     c.translate(pl.x, pl.y + bob);
-    c.scale(1 / st, st * (2 - sq) / 1.04);
+    c.scale(squashX / st, squashY * st);
     // Schwanz
     c.fillStyle = pal.body2;
     c.beginPath();
     c.moveTo(-dir * 29, 20);
-    c.bezierCurveTo(-dir * 68, 29, -dir * 78, -9, -dir * 46, -24);
+    c.bezierCurveTo(-dir * 68, 29 + Math.sin(t * 0.005 + phase * 0.4) * 4, -dir * 78, -9, -dir * 46, -24);
     c.bezierCurveTo(-dir * 63, -4, -dir * 52, 16, -dir * 25, 13);
     c.closePath(); c.fill();
-    // Füße
+    // Füße: im Laufen abwechselnd vorn und hinten, beim Sprung angezogen.
     c.fillStyle = pal.foot;
-    for (const fx of [-25, 23]) {
-      c.beginPath(); c.ellipse(fx, 50, 14, 7, fx < 0 ? -0.15 : 0.15, 0, Math.PI * 2); c.fill();
+    const fussWippe = pl.onGround === false ? 0 : Math.sin(phase) * 5 * lauf;
+    for (const [i, fx] of [-25, 23].entries()) {
+      const versatz = pl.onGround === false ? -5 : fussWippe * (i === 0 ? 1 : -1);
+      c.beginPath(); c.ellipse(fx + versatz, 50 + (pl.onGround === false ? -4 : 0), 14, 7, fx < 0 ? -0.15 : 0.15, 0, Math.PI * 2); c.fill();
     }
     // Körper
     const body = c.createLinearGradient(-30, -50, 28, 48);
@@ -1157,9 +1379,11 @@
         c.beginPath(); c.ellipse(-dir * (21 - i * 17), -48 - (i % 2) * 3, 9, 12, -dir * 0.25, 0, Math.PI * 2); c.fill();
       }
     }
-    // Augen
+    // Augen schauen zum Ball, solange er in der Nähe ist.
     const augenX = dir * 7;
     const augenY = -17;
+    const blickX = ball ? clamp((ball.x - pl.x) / 180, -1, 1) * 1.8 : 0;
+    const blickY = ball ? clamp((ball.y - pl.y) / 220, -1, 1) * 1.2 : 0;
     const blinzeln = (pl.blink || 0) < 0;
     c.fillStyle = "#fffdf4";
     for (const ax of [-dir * 12, dir * 12]) {
@@ -1168,8 +1392,8 @@
     if (!blinzeln) {
       c.fillStyle = pal.eye;
       for (const ax of [-dir * 12, dir * 12]) {
-        c.beginPath(); c.arc(ax + augenX * 0.15 + dir * 1.8, augenY + 1, 3.6, 0, Math.PI * 2); c.fill();
-        c.fillStyle = "#ffffff"; c.beginPath(); c.arc(ax + augenX * 0.15 + dir * 2.8, augenY - 1.4, 1.1, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(ax + augenX * 0.15 + dir * 1.8 + blickX, augenY + 1 + blickY, 3.6, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "#ffffff"; c.beginPath(); c.arc(ax + augenX * 0.15 + dir * 2.8 + blickX, augenY - 1.4 + blickY, 1.1, 0, Math.PI * 2); c.fill();
         c.fillStyle = pal.eye;
       }
     }
@@ -1238,6 +1462,16 @@
         c.fillStyle = g; c.fillRect(0, 0, W, H);
       } else if (e.type === "dust") {
         c.fillStyle = e.color || p.line; c.beginPath(); c.arc(e.x, e.y, 5 * a, 0, Math.PI * 2); c.fill();
+      } else if (e.type === "burst") {
+        const radius = 10 + (1 - a) * 40;
+        c.strokeStyle = e.color || p.particle; c.lineWidth = 2 + a * 2;
+        for (let i = 0; i < 10; i++) {
+          const w = i / 10 * Math.PI * 2;
+          c.beginPath();
+          c.moveTo(e.x + Math.cos(w) * radius * 0.45, e.y + Math.sin(w) * radius * 0.45);
+          c.lineTo(e.x + Math.cos(w) * radius, e.y + Math.sin(w) * radius);
+          c.stroke();
+        }
       }
       c.restore();
     }
@@ -1249,10 +1483,11 @@
     c.save(); c.globalAlpha = a;
     c.strokeStyle = p.accent; c.lineWidth = 2;
     c.setLineDash([8, 9]);
-    c.beginPath(); c.arc(snap.aufschlag === 0 ? 300 : 700, 400, 95, 0, Math.PI * 2); c.stroke();
+    const bx = snap.ball ? snap.ball.x : (snap.aufschlag === 0 ? 300 : 700);
+    c.beginPath(); c.arc(bx, 400, 95, 0, Math.PI * 2); c.stroke();
     c.setLineDash([]);
     c.fillStyle = p.line; c.font = "700 13px 'Atkinson Hyperlegible',sans-serif"; c.textAlign = "center";
-    c.fillText("AUFSCHLAG", snap.aufschlag === 0 ? 300 : 700, 296);
+    c.fillText("AUFSCHLAG", bx, 296);
     c.restore();
   }
 
@@ -1271,12 +1506,16 @@
     if (G && G.online && onlineView && onlineRender) {
       return {
         players: onlineRender.players.map((p, i) => ({
-          x: p.x, y: p.y, seite: i, squash: 1, stretch: 1, blink: 1, face: onlineView.status === "ende" ? "happy" : "focus", hitT: 0
+          x: p.x, y: p.y, seite: i, vx: p.vx, vy: p.vy, onGround: p.onGround, runPhase: p.runPhase || 0,
+          squash: 1, stretch: p.onGround === false ? 1.06 : 1, blink: 1,
+          face: onlineView.status === "ende"
+            ? ((Number(onlineView.siegerSitz) === -1 || Number(onlineView.siegerSitz) === i) ? "happy" : "sad")
+            : "focus", hitT: 0
         })),
         ball: { ...onlineRender.ball, rotation: now * 0.004 },
         punkte: G.punkte, aufschlag: G.aufschlag, beruehrungen: G.beruehrungen,
-        status: onlineView.status === "spiel" ? "play" : onlineView.status === "ende" ? "end" : "online",
-        message: onlineView.note || "", effects: [], ziel: G.ziel
+        status: onlineView.status === "spiel" ? (Number(onlineView.pause) > 0 ? "serve" : "play") : onlineView.status === "ende" ? "end" : "online",
+        message: onlineView.note || "", effects: G.effects || [], ziel: G.ziel
       };
     }
     if (G) {
@@ -1427,7 +1666,7 @@
     let auf = 0, ber = [0, 0], rallye = 0, runde = 1, tick = 0, sieger = "";
     if (view) {
       punkte = Array.isArray(view.punkte) ? view.punkte.slice(0, 2) : [0, 0];
-      spieler = (Array.isArray(view.spieler) ? view.spieler : []).map((p, i) => ({ id: p.id, name: p.name, punkte: Number(p.punkte) || 0, ready: !!p.ready, x: Number(p.x) || 0, y: Number(p.y) || 0, seite: i }));
+      spieler = (Array.isArray(view.spieler) ? view.spieler : []).map((p, i) => ({ id: p.id, name: p.name, punkte: Number(p.punkte) || 0, ready: !!p.ready, x: Number(p.x) || 0, y: Number(p.y) || 0, vx: Number(p.vx) || 0, vy: Number(p.vy) || 0, amBoden: p.amBoden !== false, seite: i }));
       ball = { x: Number(view.ball?.x) || 0, y: Number(view.ball?.y) || 0, vx: Number(view.ball?.vx) || 0, vy: Number(view.ball?.vy) || 0, r: BALL_R };
       auf = Number(view.aufschlag) || 0; ber = Array.isArray(view.beruehrungen) ? view.beruehrungen.slice(0, 2) : [0, 0];
       rallye = Number(view.rallye) || 0; runde = Number(view.runde) || 1; tick = Number(view.tick) || 0; sieger = view.sieger || "";
@@ -1445,7 +1684,8 @@
       extras: G ? G.effects.map((e) => ({ x: Math.round(e.x), y: Math.round(e.y), type: e.type })) : [],
       startbildschirm, modus, stufe, ziel, steuerung, stil, online,
       spieler, ball, punkteStand: punkte.slice(), aufschlag: auf, beruehrungen: ber.slice(),
-      rallye, runde, sieger, zielAnzahl: 3, status: G ? G.status : "start", du: onlineDu
+      rallye, runde, sieger, zielAnzahl: 3, status: G ? G.status : "start", du: onlineDu,
+      pause: view ? Number(view.pause) || 0 : 0, serverStatus: view ? view.status : ""
     };
   }
 
@@ -1531,6 +1771,7 @@
     steuerung = b.dataset.steuerung; einstellungenSpeichern(); wahlAktualisieren();
   });
   $("btnStarten").addEventListener("click", () => {
+    dokumentFokusLoesen();
     if (modus === "online") {
       const adresse = (window.TGNAV && typeof TGNAV.connectorZiel === "function")
         ? TGNAV.connectorZiel()
@@ -1542,6 +1783,7 @@
   });
   $("btnPause").addEventListener("click", () => {
     if (G && G.paused) weiterSpiel(); else pauseSpiel();
+    setTimeout(() => dokumentFokusLoesen(), 0);
   });
   $("btnTon").addEventListener("click", () => {
     tonAn = !tonAn;

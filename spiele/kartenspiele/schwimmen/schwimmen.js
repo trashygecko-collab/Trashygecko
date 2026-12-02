@@ -16,6 +16,32 @@
     "#6f8f80", "#f1dca8", "#b6cbbd", "#e8b3a6"
   ];
 
+  /* Eigene Bot-Namen dieses Spiels – bewusst hier und nicht im Connector. */
+  const BOT_NAMEN = [
+    "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
+    "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
+    "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
+    "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
+    "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
+    "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
+    "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
+    "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
+    "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
+    "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
+    "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
+    "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
+    "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
+  ];
+  function botNamenZiehen(anzahl, belegt) {
+    const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
+    const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
+    for (let i = frei.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
+    }
+    return frei.slice(0, Math.max(0, anzahl));
+  }
+
   const $ = (id) => document.getElementById(id);
   const hat = (objekt, feld) => Object.prototype.hasOwnProperty.call(objekt, feld);
 
@@ -157,8 +183,9 @@
     const liste = [];
     if (modus === "bot") {
       const namenBot = leseNamen(namen, 1, "bot");
+      const botName = botNamenZiehen(1, namenBot)[0] || "Klappstuhl";
       liste.push({ id: "mensch", name: namenBot[0], lives: LEBEN, hand: [], out: false, bot: false, ready: false });
-      liste.push({ id: "computer-1", name: "Computer", lives: LEBEN, hand: [], out: false, bot: true, ready: false });
+      liste.push({ id: "computer-1", name: botName, lives: LEBEN, hand: [], out: false, bot: true, ready: false });
       return liste;
     }
     const namenLokal = leseNamen(namen, anzahl, "lokal");
