@@ -352,7 +352,7 @@ func TestZehnTausendHTTP(t *testing.T) {
 		}
 	}
 	if !gelungen {
-		t.Fatalf("kein gültiger Wurf in 40 Versuchen")
+		t.Fatalf("kein gültiger Wurf in 200 Versuchen")
 	}
 
 	// Sichern unter 350 Punkten: nur wenn der Wurf überhaupt Punkte hat.

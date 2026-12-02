@@ -10,7 +10,7 @@
  * nichts, bleibt sie gleich und die App behält ihre Kopie.
  */
 
-const VERSION = "f2a2373c";
+const VERSION = "96403815";
 const CACHE = "tspiele-" + VERSION;
 const START = "ios/ios.html";
 
@@ -88,10 +88,15 @@ const DATEIEN = [
     "brettspiele/mahjong/assets/stein (72).webp",
     "brettspiele/mahjong/assets/stein (8).webp",
     "brettspiele/mahjong/assets/stein (9).webp",
+    "brettspiele/mahjong/assets/stein-alt-dunkel.png",
     "brettspiele/mahjong/assets/stein-alt-dunkel.webp",
+    "brettspiele/mahjong/assets/stein-alt-hell.png",
     "brettspiele/mahjong/assets/stein-alt-hell.webp",
+    "brettspiele/mahjong/assets/stein-alt-kanten-hell.png",
     "brettspiele/mahjong/assets/stein-alt-kanten-hell.webp",
+    "brettspiele/mahjong/assets/stein-alt-kanten-kuehl.png",
     "brettspiele/mahjong/assets/stein-alt-kanten-kuehl.webp",
+    "brettspiele/mahjong/assets/stein-alt-kanten.png",
     "brettspiele/mahjong/assets/stein-alt-kanten.webp",
     "brettspiele/mahjong/assets/stein-alt-korn.png",
     "brettspiele/mahjong/css/fonts/atkinson-hyperlegible-400.woff2",
@@ -110,16 +115,29 @@ const DATEIEN = [
     "brettspiele/mahjong/js/main.js",
     "brettspiele/mahjong/js/pech.js",
     "brettspiele/mahjong/js/renderer.js",
+    "brettspiele/mahjong/js/schnittstelle.js",
     "brettspiele/mahjong/js/storage.js",
     "brettspiele/mahjong/mahjong.html",
     "brettspiele/risiko/risiko-fern.js",
     "brettspiele/risiko/risiko.html",
+    "ergebnis.js",
+    "gewonnen.js",
     "ios/app.webmanifest",
     "ios/icons/icon-180.png",
     "ios/icons/icon-192.png",
     "ios/icons/icon-512.png",
     "ios/ios.html",
-    "lob.js"
+    "lob.js",
+    "pech.js",
+    "schrift.css",
+    "schrift/atkinson-hyperlegible-400-latin-ext.woff2",
+    "schrift/atkinson-hyperlegible-400-latin.woff2",
+    "schrift/atkinson-hyperlegible-700-latin-ext.woff2",
+    "schrift/atkinson-hyperlegible-700-latin.woff2",
+    "spiel-start.css",
+    "stil.js",
+    "token.js",
+    "zurueck.js"
 ];
 // <<< DATEIEN
 

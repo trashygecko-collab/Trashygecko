@@ -482,8 +482,15 @@ func TestChicagoHTTPPartie(t *testing.T) {
 	if ende["phase"].(float64) != 2 {
 		t.Fatalf("Partie endet nicht in Phase 2: %v", ende["phase"])
 	}
-	if ende["verlierer"].(string) == "" {
-		t.Fatalf("kein Verlierer")
+	// Ein Chic kann in Phase 2 alle Filze vom Tisch nehmen; dann endet die
+	// Partie laut chicago.go ohne Verlierer. Das ist kein Fehler, muss aber
+	// begründet sein.
+	if v, ok := ende["verlierer"].(string); ok {
+		if v == "" {
+			t.Fatalf("leerer Verlierer")
+		}
+	} else if note, _ := ende["note"].(string); !strings.Contains(note, "ohne Verlierer") {
+		t.Fatalf("kein Verlierer ohne Begründung: %v", ende)
 	}
 	// Phase 1 hat bei zwei Spielern genau drei Filzrunden (n+1). Phase 2 kann
 	// ausfallen: Hat nach Phase 1 nur einer Filze (etwa 3:0), ist die Partie
@@ -499,8 +506,12 @@ func TestChicagoHTTPPartie(t *testing.T) {
 			mitFilz++
 		}
 	}
-	if mitFilz != 1 {
-		t.Fatalf("am Ende dürfen nur einen Filz haben, es sind %d", mitFilz)
+	if _, hatVerlierer := ende["verlierer"].(string); hatVerlierer {
+		if mitFilz != 1 {
+			t.Fatalf("am Ende dürfen nur einen Filz haben, es sind %d", mitFilz)
+		}
+	} else if mitFilz != 0 {
+		t.Fatalf("ohne Verlierer dürfen keine Filze übrig sein, es sind %d", mitFilz)
 	}
 	if runden != phasen1Runden+phasen2Runden {
 		t.Fatalf("Rundenzähler: %d statt %d", runden, phasen1Runden+phasen2Runden)

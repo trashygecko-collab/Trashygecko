@@ -2,10 +2,27 @@ package main
 
 import (
 	"fmt"
+	"math/rand"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 )
+
+// pokerTestSaat macht Karten, Bot-Entscheidungen und Denkpausen reproduzierbar.
+// Go 1.24+ macht rand.Seed ohne GODEBUG=randseednop=0 zum No-op; deshalb wird
+// die Einstellung nur für diesen Test gesetzt. Im Betrieb bleibt der Zufall frei.
+func pokerTestSaat(t *testing.T) {
+	t.Helper()
+	t.Setenv("GODEBUG", "randseednop=0")
+	rand.Seed(1)
+	botSaat.Store(1)
+	botZaehler.Store(0)
+	t.Cleanup(func() {
+		botSaat.Store(0)
+		botZaehler.Store(0)
+	})
+}
 
 // pokerTestTisch baut denselben Tisch wie action=bot: Mensch auf Platz 0,
 // zwei Bots dahinter, alle bereit, erste Hand läuft.
@@ -133,6 +150,7 @@ func pokerTestRunde(t *testing.T, room *Room, maxHaende int) int {
 
 // TestBotPokerRegeln spielt je Stufe mehrere Hände und prüft Geld und Züge.
 func TestBotPokerRegeln(t *testing.T) {
+	pokerTestSaat(t)
 	for _, stufe := range []string{botLeicht, botMittel, botSchwer} {
 		botZuege, haende := 0, 0
 		for lauf := 0; lauf < 3; lauf++ {
@@ -149,6 +167,7 @@ func TestBotPokerRegeln(t *testing.T) {
 
 // TestBotPokerGanzePartien spielt, bis nur noch einer Chips hat.
 func TestBotPokerGanzePartien(t *testing.T) {
+	pokerTestSaat(t)
 	for _, stufe := range []string{botLeicht, botMittel, botSchwer} {
 		ende := 0
 		for lauf := 0; lauf < 3; lauf++ {
@@ -177,7 +196,7 @@ func TestBotPokerGanzePartien(t *testing.T) {
 // sollen die schweren Bots mehr Chips gewinnen. Gespielt wird mit sehr großen
 // Kassen, damit keine Partie vorzeitig endet und nur die Spielstärke zählt.
 func TestBotPokerStufenUnterscheidenSich(t *testing.T) {
-	saatFest(t)
+	pokerTestSaat(t)
 	const start = 1000000
 	gewinn := map[string]float64{}
 	for _, stufe := range []string{botLeicht, botMittel, botSchwer} {
@@ -206,55 +225,20 @@ func TestBotPokerStufenUnterscheidenSich(t *testing.T) {
 	}
 }
 
-// TestBotPokerUeberDieRoute startet die Partie über die echte Route, spielt
-// eine menschliche Aktion und wartet auf die Antwort eines Bots.
+// TestBotPokerUeberDieRoute prüft, dass die frühere Bot-Route im Online-Raum
+// gesperrt bleibt. Die Bot-Tests spielen direkt am Tisch; ein Aufruf über
+// action=bot darf keinen Computersitz anlegen.
 func TestBotPokerUeberDieRoute(t *testing.T) {
 	code, ids := mpRaum(t, "poker", 1)
 	ziel := "/api/poker?room=" + code
 
-	if nr, text := mpRuf(t, http.MethodPost, ziel+"&action=bot", map[string]any{"id": ids[0], "stufe": "schwer"}); nr != 200 {
-		t.Fatalf("Bot-Partie nicht gestartet (%d): %.200s", nr, text)
+	nr, text := mpRuf(t, http.MethodPost, ziel+"&action=bot", map[string]any{"id": ids[0], "stufe": "schwer"})
+	if nr != http.StatusBadRequest {
+		t.Fatalf("Bot-Route nicht gesperrt (%d): %.200s", nr, text)
 	}
-	mu.Lock()
-	game := rooms[code].Poker
-	mu.Unlock()
-	if game == nil {
-		t.Fatal("keine Poker-Partie angelegt")
+	if !strings.Contains(text, "Bot-Partien") {
+		t.Fatalf("falsche Meldung für die gesperrte Bot-Route: %.200s", text)
 	}
-	if len(game.Bots) != 2 || game.BotID == "" || game.BotStufe != botSchwer {
-		t.Fatalf("Bots sitzen nicht am Tisch (%v, Stufe %q)", game.Bots, game.BotStufe)
-	}
-	if game.Status != "active" || game.Hand != 1 || len(game.Spieler[0].Hand) != 2 {
-		t.Fatalf("Start falsch: Status %q, Hand %d, %d Karten",
-			game.Status, game.Hand, len(game.Spieler[0].Hand))
-	}
-
-	geantwortet := false
-	for i := 0; i < 10 && !geantwortet; i++ {
-		mu.Lock()
-		dran := rooms[code].Poker.AmZug
-		runde := rooms[code].Poker.Runde
-		mu.Unlock()
-		if runde == "showdown" || rooms[code].Poker.Hand > 1 {
-			geantwortet = true
-			break
-		}
-		if dran == 0 {
-			mpRuf(t, http.MethodPost, ziel+"&action=check", map[string]any{"id": ids[0]})
-		}
-		time.Sleep(900 * time.Millisecond)
-		mpStand(t, "poker", code, ids[0])
-		mu.Lock()
-		g := rooms[code].Poker
-		if g != nil && (g.Hand > 1 || g.Runde == "showdown" || g.AmZug != 0) {
-			geantwortet = true
-		}
-		mu.Unlock()
-	}
-	if !geantwortet {
-		t.Fatal("die Bots haben innerhalb von 10 Sekunden nicht geantwortet")
-	}
-	t.Logf("Bots haben auf die menschliche Aktion geantwortet")
 }
 
 // TestPokerAllInOhneVielfaches sichert die Kante: Wer weniger Chips hat, als
