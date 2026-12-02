@@ -698,8 +698,9 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 			return
 		}
 		// Dieselben Sitze, neuer Stand: die Reihenfolge beginnt wieder vorn.
+		// Computer sind sofort bereit; Menschen bestätigen weiterhin selbst.
 		for i := range g.Spieler {
-			g.Spieler[i].Bereit = false
+			g.Spieler[i].Bereit = g.Spieler[i].Bot
 		}
 		g.Status = "invited"
 		g.Stand = nil
@@ -708,6 +709,37 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 		g.ZugNr = 0
 		g.Version++
 		g.Note = "Neue Runde – bitte bereit drücken."
+
+		menschen, bots := 0, 0
+		for _, p := range g.Spieler {
+			if p.Bot {
+				bots++
+			} else {
+				menschen++
+			}
+		}
+		if menschen == 1 && bots > 0 {
+			// Reine Bot-Partie: der eine Mensch startet die Revanche sofort,
+			// ohne eine zweite Bereit-Runde.
+			for i := range g.Spieler {
+				if !g.Spieler[i].Bot {
+					g.Spieler[i].Bereit = true
+				}
+			}
+			g.Status = "active"
+			g.Current = 0
+			g.ZugNr = 1
+			if art == "menschaerger" {
+				if err := maenStarten(g); err != nil {
+					g.Status = "invited"
+					g.ZugNr = 0
+				}
+			} else {
+				g.Stand = nil
+				g.Version++
+				g.Note = "Los geht's – " + g.Spieler[0].Name + " beginnt."
+			}
+		}
 
 	default:
 		fehler(http.StatusBadRequest, "Unbekannte Aktion.")

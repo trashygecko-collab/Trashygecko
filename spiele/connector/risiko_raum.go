@@ -388,10 +388,26 @@ func risikoSpielHandler(w http.ResponseWriter, r *http.Request) {
 		g.LetzterKampf = nil
 		// Der Gastgeber hat in der Leiste keinen Bereit-Knopf; ohne das hier
 		// bliebe die Revanche für immer in der Lobby hängen.
-		if k := risikoSitzVon(g, g.HostID); k >= 0 {
-			g.Spieler[k].Bereit = true
-		}
 		g.Version++
+		// Reine Bot-Partie: der Gastgeber startet die Revanche sofort. In
+		// gemischten Runden bleiben die menschlichen Sitze unbereit, bis sie
+		// selbst bestätigen.
+		menschen, bots := 0, 0
+		for _, sp := range g.Spieler {
+			if sp.Bot {
+				bots++
+			} else {
+				menschen++
+			}
+		}
+		if menschen == 1 && bots > 0 {
+			for i := range g.Spieler {
+				if !g.Spieler[i].Bot {
+					g.Spieler[i].Bereit = true
+				}
+			}
+			_ = risikoStarten(g, g.HostID, jetzt)
+		}
 
 	default:
 		if g == nil || g.Status != risikoStatusAktiv {

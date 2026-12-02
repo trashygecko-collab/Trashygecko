@@ -867,7 +867,36 @@ func bomberAktion(room *Room, id, aktion string, dx, dy int) (int, string) {
 		frisch.Bots, frisch.BotStufe = g.Bots, g.BotStufe
 		frisch.Note = "Neue Partie – erst BEREIT drücken."
 		for _, p := range g.Spieler {
-			frisch.Spieler = append(frisch.Spieler, bomberNeuerSpieler(p.Nr, p.ID, p.Name))
+			neu := bomberNeuerSpieler(p.Nr, p.ID, p.Name)
+			for _, bot := range frisch.Bots {
+				if p.ID == bot {
+					neu.Ready = true
+				}
+			}
+			frisch.Spieler = append(frisch.Spieler, neu)
+		}
+		// Ein einzelner Mensch gegen Computer beginnt sofort; gemischte
+		// Runden warten weiterhin auf die Bereitschaft der Menschen.
+		menschen := 0
+		for _, p := range frisch.Spieler {
+			istBot := false
+			for _, bot := range frisch.Bots {
+				if p.ID == bot {
+					istBot = true
+					break
+				}
+			}
+			if !istBot {
+				menschen++
+			}
+		}
+		if len(frisch.Bots) > 0 && menschen == 1 {
+			for i := range frisch.Spieler {
+				frisch.Spieler[i].Ready = true
+			}
+			bomberStarten(frisch)
+			frisch.BotFrist = time.Now().Add(botWartezeit(frisch.BotStufe))
+			frisch.Note = frisch.Spieler[0].Name + " spielt gegen " + frisch.Spieler[1].Name + " (" + botStufeText(frisch.BotStufe) + ")."
 		}
 		room.Bomberman = frisch
 

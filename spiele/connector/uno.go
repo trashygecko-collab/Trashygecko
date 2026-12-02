@@ -862,13 +862,34 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 			Direction: 1, PendingUno: -1, BotID: game.BotID, BotStufe: game.BotStufe,
 		}
 		for _, p := range game.Players {
-			// Der Bot gehört wie der Gastgeber zum neuen Tisch und ist sofort
-			// bereit; sonst könnte der Gastgeber nach dem Reset nicht starten.
-			bereit := p.ID == game.HostID || (game.BotID != "" && p.ID == game.BotID)
+			// Nur der Bot ist automatisch bereit. Menschen bestätigen auch
+			// nach einer Revanche selbst – außer die Partie läuft ohne sie
+			// sofort als reine Bot-Runde weiter.
+			bereit := game.BotID != "" && p.ID == game.BotID
 			fresh.Players = append(fresh.Players, &UnoPlayer{ID: p.ID, Name: p.Name, Ready: bereit})
 		}
 		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
 		room.Uno = fresh
+		// Gegen Computer beginnt die Revanche ohne zweite Bereit-Runde.
+		if fresh.BotID != "" {
+			menschen := 0
+			for _, p := range fresh.Players {
+				if p.ID != fresh.BotID {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for _, p := range fresh.Players {
+					p.Ready = true
+				}
+				unoDeal(fresh)
+				for _, p := range fresh.Players {
+					if p.ID == fresh.BotID {
+						p.Ready = true
+					}
+				}
+			}
+		}
 
 	case "leave":
 		if game == nil {

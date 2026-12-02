@@ -780,6 +780,22 @@ func schwimmenHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
 		room.Schwimmen = fresh
+		// Gegen Computer beginnt die Revanche ohne zweite Bereit-Runde.
+		if fresh.BotID != "" {
+			menschen := 0
+			for _, p := range fresh.Players {
+				if p.ID != fresh.BotID {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for _, p := range fresh.Players {
+					p.Ready = true
+				}
+				fresh.Current = 0
+				schwimmDeal(fresh)
+			}
+		}
 
 	case "swap", "swapall", "pass", "knock", "next":
 		if game == nil {

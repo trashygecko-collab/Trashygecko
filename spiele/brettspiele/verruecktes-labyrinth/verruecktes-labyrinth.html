@@ -2969,6 +2969,15 @@ function tgBotNamenZiehen(anzahl, belegt) {
     });
   }
 
+  /* Nach einer Partie sofort mit denselben Einstellungen weiterspielen.
+     Gegen Computer werden die Bots dabei neu angelegt und sind automatisch
+     bereit – die Einrichtung und eine Bereit-Abfrage entfallen. */
+  function nochmalSpielen() {
+    if (S.modus === "mehrspieler") return; // online führt die Leiste „Nochmal“
+    if (!S.figuren || !S.figuren.length) { einrichtungZeigen(); return; }
+    starteSpiel();
+  }
+
   function einrichtungZeigen() {
     stoppeAnimation();
     S.vorbei = true;
@@ -3014,7 +3023,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
   function verdrahte() {
     el("btnStart").addEventListener("click", function () { starteSpiel(); });
     el("btnNeu").addEventListener("click", einrichtungZeigen);
-    el("btnNochmal").addEventListener("click", einrichtungZeigen);
+    el("btnNochmal").addEventListener("click", nochmalSpielen);
 
     document.querySelectorAll("#wahlModus .wahl").forEach(function (b) {
       b.addEventListener("click", function () {

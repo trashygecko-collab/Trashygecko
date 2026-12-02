@@ -857,13 +857,47 @@ func chicagoAktion(room *Room, id, aktion string, indizes []int) (int, string) {
 		if chFind(game, id) < 0 {
 			return http.StatusForbidden, "Du gehörst nicht zu dieser Partie."
 		}
-		fresh := &ChicagoGame{ID: game.ID, HostID: game.HostID, Status: "invited", Phase: 1, Runde: 1}
+		fresh := &ChicagoGame{
+			ID: game.ID, HostID: game.HostID, Status: "invited", Phase: 1, Runde: 1,
+			BotID: game.BotID, Bots: append([]string(nil), game.Bots...), BotStufe: game.BotStufe,
+		}
 		for i, p := range game.Players {
-			fresh.Players = append(fresh.Players, chNewPlayer(p.ID, p.Name, i))
+			neu := chNewPlayer(p.ID, p.Name, i)
+			if p.ID == fresh.BotID {
+				neu.Ready = true
+			}
+			for _, bot := range fresh.Bots {
+				if p.ID == bot {
+					neu.Ready = true
+				}
+			}
+			fresh.Players = append(fresh.Players, neu)
 		}
 		fresh.FilzeMax = len(fresh.Players) + 1
 		fresh.Note = "Neue Partie – alle drücken BEREIT, dann startet der Gastgeber."
 		room.Chicago = fresh
+		// Ein einzelner Mensch gegen Computer startet die Revanche sofort;
+		// bei mehreren Menschen bleibt die Bereitschaftsrunde erhalten.
+		if fresh.BotID != "" || len(fresh.Bots) > 0 {
+			menschen := 0
+			for _, p := range fresh.Players {
+				istBot := p.ID == fresh.BotID
+				for _, bot := range fresh.Bots {
+					if p.ID == bot {
+						istBot = true
+					}
+				}
+				if !istBot {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for i := range fresh.Players {
+					fresh.Players[i].Ready = true
+				}
+				chicagoAktion(room, fresh.HostID, "start", nil)
+			}
+		}
 
 	default:
 		return http.StatusBadRequest, "Unbekannte Chicago-Aktion."

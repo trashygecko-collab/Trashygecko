@@ -398,7 +398,7 @@ func TestRisikoBotTreibenAmRaum(t *testing.T) {
 	}
 }
 
-func TestRisikoRevancheGastgeberBereit(t *testing.T) {
+func TestRisikoRevancheOhneAutomatischeBereitschaft(t *testing.T) {
 	risikoApiRaum(t)
 	g := risikoApiSpiel(t)
 	g.Status = risikoStatusBeendet
@@ -410,16 +410,19 @@ func TestRisikoRevancheGastgeberBereit(t *testing.T) {
 	if g.Status != risikoStatusLobby {
 		t.Fatalf("nach neu: Status %q", g.Status)
 	}
-	if !g.Spieler[0].Bereit {
-		t.Fatal("Gastgeber ist nach der Revanche nicht bereit")
-	}
-	if g.Spieler[1].Bereit {
-		t.Fatal("Gast soll sich nach der Revanche neu bereit schalten")
+	// In einer Runde mit zwei Menschen darf niemand automatisch bereit sein –
+	// auch der Gastgeber nicht. Beide bestätigen selbst.
+	if g.Spieler[0].Bereit || g.Spieler[1].Bereit {
+		t.Fatalf("automatische Bereitschaft nach Revanche: %v", []bool{g.Spieler[0].Bereit, g.Spieler[1].Bereit})
 	}
 	if code, antwort := risikoApiRuf(t, "TG-API", "anna", "start", nil); code != http.StatusConflict {
-		t.Fatalf("start ohne Gast-Bereitschaft: %d %v", code, antwort)
+		t.Fatalf("start ohne Bereitschaft: %d %v", code, antwort)
 	}
 	risikoApiRuf(t, "TG-API", "ben", "ready", nil)
+	if code, antwort := risikoApiRuf(t, "TG-API", "anna", "start", nil); code != http.StatusConflict {
+		t.Fatalf("start ohne Gastgeber-Bereitschaft: %d %v", code, antwort)
+	}
+	risikoApiRuf(t, "TG-API", "anna", "ready", nil)
 	if code, antwort := risikoApiRuf(t, "TG-API", "anna", "start", nil); code != 200 {
 		t.Fatalf("start nach Revanche: %d %v", code, antwort)
 	}

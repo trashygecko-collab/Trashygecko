@@ -696,6 +696,22 @@ func maumauHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
 		room.MauMau = fresh
+		// Gegen Computer teilt der Server sofort neu aus; niemand wartet auf
+		// eine Bereitschaftsbestätigung des Bots.
+		if fresh.BotID != "" {
+			menschen := 0
+			for _, p := range fresh.Players {
+				if p.ID != fresh.BotID {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for _, p := range fresh.Players {
+					p.Ready = true
+				}
+				maumauDeal(fresh)
+			}
+		}
 
 	case "draw", "play", "keep", "suit", "mau", "catch":
 		if game == nil || game.Status != "active" {

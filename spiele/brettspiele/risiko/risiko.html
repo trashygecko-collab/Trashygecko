@@ -3048,6 +3048,19 @@ function tgBotNamenZiehen(anzahl, belegt) {
     return { ok: true, gestartet: true, stil: STIL, modus: einst.modus, anzahl: n, menschen: menschen, stufe: stufe };
   }
 
+  /* Revanche ohne Umweg über die Einrichtung. Gegen Computer bleiben die
+     bisherigen Namen, Menschensitze und die Bot-Stärke erhalten; die Bots
+     werden beim Start neu angelegt. Online entscheidet der Server. */
+  function nochmalPartie() {
+    if (FERN) { FERN.sende("neu"); return; }
+    if (!S.spieler.length) { zurueckZurEinrichtung(); return; }
+    var namen = S.spieler.map(function (p) { return p.name; });
+    var menschen = 0;
+    S.spieler.forEach(function (p) { if (!p.ki) menschen++; });
+    starteSpiel({ anzahl: S.spieler.length, modus: einst.modus,
+      menschen: menschen, stufe: einst.stufe, namen: namen });
+  }
+
   function zurueckZurEinrichtung(zeigeStilwahl) {
     if (kiTimer) { window.clearTimeout(kiTimer); kiTimer = 0; }
     kampfLeeren();
@@ -3163,7 +3176,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
 
   document.getElementById("btnStart").addEventListener("click", function () { starteSpiel(); });
   document.getElementById("btnNeu").addEventListener("click", zurueckZurEinrichtung);
-  document.getElementById("btnNochmal").addEventListener("click", zurueckZurEinrichtung);
+  document.getElementById("btnNochmal").addEventListener("click", nochmalPartie);
   function regelnZeigen() { document.getElementById("regelnBox").hidden = false; }
   function regelnSchliessen() { document.getElementById("regelnBox").hidden = true; }
   document.getElementById("btnRegeln").addEventListener("click", regelnZeigen);

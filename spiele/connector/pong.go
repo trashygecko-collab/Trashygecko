@@ -562,9 +562,28 @@ func pongHandler(w http.ResponseWriter, r *http.Request) {
 		frisch.BotID, frisch.BotStufe = game.BotID, game.BotStufe
 		frisch.Note = "Neue Partie – erst BEREIT drücken."
 		for _, p := range game.Spieler {
-			frisch.Spieler = append(frisch.Spieler, pongNeuerSpieler(p.ID, p.Name))
+			neu := pongNeuerSpieler(p.ID, p.Name)
+			if p.ID == frisch.BotID {
+				neu.Ready = true
+			}
+			frisch.Spieler = append(frisch.Spieler, neu)
 		}
 		room.Pong = frisch
+		// Ein Mensch gegen den Server-Bot spielt sofort weiter.
+		if frisch.BotID != "" {
+			menschen := 0
+			for _, p := range frisch.Spieler {
+				if p.ID != frisch.BotID {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for i := range frisch.Spieler {
+					frisch.Spieler[i].Ready = true
+				}
+				pongStart(frisch)
+			}
+		}
 
 	default:
 		mu.Unlock()

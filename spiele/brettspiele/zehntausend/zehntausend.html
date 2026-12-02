@@ -1983,6 +1983,15 @@ function beenden(sieger) {
   $("endeSchleier").hidden = false;
 }
 
+/* Revanche mit denselben Spielern und derselben Bot-Auswahl – ohne erneute
+   Einrichtung und ohne Bereit-Abfrage. */
+function nochmalSpiel() {
+  if (!S.spieler || S.spieler.length < 2) { zeigeStart(); return; }
+  starteSpiel(S.spieler.map(function (sp) {
+    return { name: sp.name, bot: !!sp.bot };
+  }), S.modus);
+}
+
 function starteSpiel(spieler, modus) {
   spielLauf++;
   botTimerLoeschen();
@@ -2602,7 +2611,7 @@ function initialisieren() {
 
   $("nochmalKnopf").addEventListener("click", () => {
     $("endeSchleier").hidden = true;
-    zeigeStart();
+    nochmalSpiel();
   });
   $("wuerfelnKnopf").addEventListener("click", wuerfelnOderWeiter);
   $("sichernKnopf").addEventListener("click", sichern);

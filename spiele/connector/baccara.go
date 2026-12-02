@@ -789,12 +789,49 @@ func baccaraAktion(room *Room, id, aktion string, betrag int) (int, string) {
 			PonteSitz: -1,
 			Zug:       -1,
 			Spieler:   []BaccaraSpieler{},
+			BotID:     game.BotID,
+			Bots:      append([]string(nil), game.Bots...),
+			BotStufe:  game.BotStufe,
 			Note:      "Neue Partie – erst BEREIT drücken.",
 		}
 		for _, p := range game.Spieler {
-			frisch.Spieler = append(frisch.Spieler, baccaraNeuerSpieler(p.ID, p.Name))
+			neu := baccaraNeuerSpieler(p.ID, p.Name)
+			for _, bot := range frisch.Bots {
+				if p.ID == bot {
+					neu.Ready = true
+				}
+			}
+			frisch.Spieler = append(frisch.Spieler, neu)
 		}
 		room.Baccara = frisch
+		// Gegen Computer ist die Revanche sofort spielbar: Bots bleiben
+		// bereit, der einzige Mensch muss nicht noch einmal drücken.
+		menschen := 0
+		for _, p := range frisch.Spieler {
+			istBot := false
+			for _, bot := range frisch.Bots {
+				if p.ID == bot {
+					istBot = true
+					break
+				}
+			}
+			if !istBot {
+				menschen++
+			}
+		}
+		if len(frisch.Bots) > 0 && menschen == 1 {
+			for i := range frisch.Spieler {
+				frisch.Spieler[i].Ready = true
+			}
+			if _, meldung := baccaraAktion(room, frisch.HostID, "start", 0); meldung == "" {
+				if botSitz := baccaraSitz(frisch, frisch.Bots[0]); botSitz >= 0 {
+					frisch.BankSitz = botSitz
+					frisch.Bank = 0
+					frisch.Status = "bank"
+					frisch.Note = frisch.Spieler[botSitz].Name + " hat die Bank – wie viel legt er auf den Tisch?"
+				}
+			}
+		}
 		room.LastActive = time.Now()
 		return 0, ""
 

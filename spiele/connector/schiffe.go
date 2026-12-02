@@ -599,17 +599,37 @@ func schiffeHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		frisch := &SchiffeGame{
-			ID:      game.ID,
-			HostID:  game.HostID,
-			Status:  "invited",
-			Zug:     -1,
-			Spieler: []SchiffeSpieler{},
-			Note:    "Neue Partie – erst BEREIT drücken.",
+			ID:       game.ID,
+			HostID:   game.HostID,
+			Status:   "invited",
+			Zug:      -1,
+			Spieler:  []SchiffeSpieler{},
+			BotID:    game.BotID,
+			BotStufe: game.BotStufe,
+			Note:     "Neue Partie – erst BEREIT drücken.",
 		}
 		for _, p := range game.Spieler {
-			frisch.Spieler = append(frisch.Spieler, schiffeNeuerSpieler(p.ID, p.Name))
+			neu := schiffeNeuerSpieler(p.ID, p.Name)
+			if p.ID == frisch.BotID {
+				neu.Ready = true
+			}
+			frisch.Spieler = append(frisch.Spieler, neu)
 		}
 		room.Schiffe = frisch
+		// Gegen Computer entfällt die Bereit-Abfrage: der Bot hat seine
+		// Flotte sofort gesetzt, der Mensch setzt nur noch seine eigene.
+		if frisch.BotID != "" {
+			if botSitz := schiffeSitz(frisch, frisch.BotID); botSitz >= 0 {
+				for i := range frisch.Spieler {
+					frisch.Spieler[i].Ready = true
+				}
+				frisch.Status = "setzen"
+				frisch.Zug = -1
+				if fehler := schiffeSetzen(frisch, botSitz, schiffeBotFlotte()); fehler == "" {
+					frisch.Note = frisch.Spieler[0].Name + " setzt gegen " + frisch.Spieler[botSitz].Name + " die eigene Flotte."
+				}
+			}
+		}
 
 	default:
 		mu.Unlock()

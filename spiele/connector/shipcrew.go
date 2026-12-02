@@ -704,12 +704,46 @@ func shipcrewAktion(room *Room, id, aktion string, index int) (int, string) {
 		if scFind(game, id) < 0 {
 			return http.StatusForbidden, "Du gehörst nicht zu dieser Partie."
 		}
-		fresh := &ShipCrewGame{ID: game.ID, HostID: game.HostID, Status: "invited", Runde: 1, Runden: game.Runden}
+		fresh := &ShipCrewGame{
+			ID: game.ID, HostID: game.HostID, Status: "invited", Runde: 1, Runden: game.Runden,
+			BotID: game.BotID, Bots: append([]string(nil), game.Bots...), BotStufe: game.BotStufe,
+		}
 		for i, p := range game.Players {
-			fresh.Players = append(fresh.Players, scNewPlayer(p.ID, p.Name, i))
+			neu := scNewPlayer(p.ID, p.Name, i)
+			if p.ID == fresh.BotID {
+				neu.Ready = true
+			}
+			for _, bot := range fresh.Bots {
+				if p.ID == bot {
+					neu.Ready = true
+				}
+			}
+			fresh.Players = append(fresh.Players, neu)
 		}
 		fresh.Note = "Neue Partie – alle drücken BEREIT, dann startet der Gastgeber."
 		room.ShipCrew = fresh
+		// Gegen Computer beginnt die Revanche sofort; Menschen drücken nur
+		// in gemischten Runden selbst.
+		if fresh.BotID != "" || len(fresh.Bots) > 0 {
+			menschen := 0
+			for _, p := range fresh.Players {
+				istBot := p.ID == fresh.BotID
+				for _, bot := range fresh.Bots {
+					if p.ID == bot {
+						istBot = true
+					}
+				}
+				if !istBot {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for i := range fresh.Players {
+					fresh.Players[i].Ready = true
+				}
+				shipcrewAktion(room, fresh.HostID, "start", 0)
+			}
+		}
 
 	default:
 		return http.StatusBadRequest, "Unbekannte Aktion für Ship Captain Crew."

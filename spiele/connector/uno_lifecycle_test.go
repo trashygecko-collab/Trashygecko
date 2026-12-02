@@ -73,7 +73,7 @@ func TestUnoTischNimmtBotAufUndStartet(t *testing.T) {
 
 // TestUnoResetBehaeltBotUndStartet prüft den Reset nach einer Vs-Bot-Partie:
 // Botkennung und Stufe müssen im neuen Zustand bleiben, der Bot muss bereit
-// sein, und der Gastgeber muss die neue Runde starten und weiterspielen können.
+// sein, und die neue Runde läuft ohne zusätzliche Bereit-Runde direkt.
 func TestUnoResetBehaeltBotUndStartet(t *testing.T) {
 	code, ids := mpRaum(t, "uno-reset", 1)
 	if nr, text := mpRuf(t, http.MethodPost, "/api/uno?room="+code+"&action=bot",
@@ -105,12 +105,11 @@ func TestUnoResetBehaeltBotUndStartet(t *testing.T) {
 		mu.Unlock()
 		t.Fatal("Bot ist nach dem Reset nicht bereit")
 	}
-	mu.Unlock()
-
-	if nr, text := mpRuf(t, http.MethodPost, "/api/uno?room="+code+"&action=start",
-		map[string]any{"id": ids[0]}); nr != 200 {
-		t.Fatalf("start nach Reset: %d %.200s", nr, text)
+	if g.Status != "active" {
+		mu.Unlock()
+		t.Fatalf("Reset startet die Bot-Partie nicht direkt: Status %q", g.Status)
 	}
+	mu.Unlock()
 
 	mu.Lock()
 	defer mu.Unlock()

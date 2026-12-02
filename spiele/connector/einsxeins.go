@@ -900,11 +900,40 @@ func einsxeinsHandler(w http.ResponseWriter, r *http.Request) {
 		game.StartedAt = time.Time{}
 		game.Winner = ""
 		for _, p := range game.Players {
-			p.Ready = false
+			p.Ready = p.ID == game.BotID
+			for _, bot := range game.Bots {
+				if p.ID == bot {
+					p.Ready = true
+				}
+			}
 			p.Index, p.Correct, p.Done, p.Finished = 0, 0, false, time.Time{}
 		}
 		game.Tasks = nil
 		game.Note = player.Name + " will noch eine Runde – alle bitte BEREIT drücken."
+		// Gegen Computer entfällt die zweite Bereit-Runde: der eine Mensch
+		// und alle Bots sind sofort bereit, das Rennen startet direkt.
+		if game.BotID != "" || len(game.Bots) > 0 {
+			menschen := 0
+			for _, p := range game.Players {
+				istBot := p.ID == game.BotID
+				for _, bot := range game.Bots {
+					if p.ID == bot {
+						istBot = true
+					}
+				}
+				if !istBot {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for _, p := range game.Players {
+					p.Ready = true
+				}
+				if _, meldung := rechenStart(room, game, game.HostID); meldung == "" {
+					game.BotFrist = time.Now().Add(rechenBotDenkzeit(game.BotStufe))
+				}
+			}
+		}
 
 	default:
 		fail("Unbekannte Aktion.", http.StatusBadRequest)

@@ -873,12 +873,54 @@ func siebzehnHandler(w http.ResponseWriter, r *http.Request) {
 			BankSitz:  0,
 			Spieler:   []SiebzehnSpieler{},
 			FeuerSitz: -1,
+			BotID:     game.BotID,
+			Bots:      append([]string(nil), game.Bots...),
+			BotStufe:  game.BotStufe,
 			Note:      "Neue Partie – erst BEREIT drücken.",
 		}
 		for _, p := range game.Spieler {
-			frisch.Spieler = append(frisch.Spieler, siebzehnNeuerSpieler(p.ID, p.Name))
+			neu := siebzehnNeuerSpieler(p.ID, p.Name)
+			if p.ID == frisch.BotID {
+				neu.Ready = true
+			}
+			for _, bot := range frisch.Bots {
+				if p.ID == bot {
+					neu.Ready = true
+				}
+			}
+			frisch.Spieler = append(frisch.Spieler, neu)
 		}
 		room.Siebzehn = frisch
+		// Gegen Computer startet die Revanche direkt in der Bankphase; der
+		// Bot legt seine Bank, der Mensch setzt ohne Bereit-Abfrage.
+		if len(frisch.Bots) > 0 {
+			menschen := 0
+			for _, p := range frisch.Spieler {
+				istBot := p.ID == frisch.BotID
+				for _, bot := range frisch.Bots {
+					if p.ID == bot {
+						istBot = true
+					}
+				}
+				if !istBot {
+					menschen++
+				}
+			}
+			if botSitz := siebzehnSitz(frisch, frisch.Bots[0]); menschen == 1 && botSitz >= 0 {
+				for i := range frisch.Spieler {
+					frisch.Spieler[i].Ready = true
+				}
+				frisch.Status = "bank"
+				frisch.BankSitz = botSitz
+				frisch.Bank = 0
+				frisch.Runde = 0
+				frisch.BankKarten = nil
+				frisch.Stapel = nil
+				frisch.FeuerSitz = -1
+				frisch.BotFrist = time.Time{}
+				frisch.Note = frisch.Spieler[botSitz].Name + " hat die Bank – wie viel Geld legt er auf den Tisch?"
+			}
+		}
 
 	case "bank", "setzen", "banco", "geben", "ziehen", "halten", "naechste", "abgeben":
 		if status, meldung := siebzehnAktion(room.Siebzehn, input.ID, action, input.Betrag); meldung != "" {

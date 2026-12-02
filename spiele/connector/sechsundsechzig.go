@@ -823,17 +823,51 @@ func sechsundsechzigAktion(room *Room, id, aktion string, karte, farbe int) (int
 			return http.StatusForbidden, "Du gehörst nicht zu dieser Runde."
 		}
 		frisch := &SechsundsechzigGame{
-			ID:      game.ID,
-			HostID:  game.HostID,
-			Status:  "invited",
-			Zug:     -1,
-			Sperrer: -1,
-			Note:    "Neue Partie – erst BEREIT drücken.",
+			ID:       game.ID,
+			HostID:   game.HostID,
+			Status:   "invited",
+			Zug:      -1,
+			Sperrer:  -1,
+			BotID:    game.BotID,
+			Bots:     append([]string(nil), game.Bots...),
+			BotStufe: game.BotStufe,
+			Note:     "Neue Partie – erst BEREIT drücken.",
 		}
 		for _, p := range game.Spieler {
-			frisch.Spieler = append(frisch.Spieler, sechsundsechzigNeuerSpieler(p.ID, p.Name))
+			neu := sechsundsechzigNeuerSpieler(p.ID, p.Name)
+			if p.ID == frisch.BotID {
+				neu.Ready = true
+			}
+			for _, bot := range frisch.Bots {
+				if p.ID == bot {
+					neu.Ready = true
+				}
+			}
+			frisch.Spieler = append(frisch.Spieler, neu)
 		}
 		room.Sechsundsechzig = frisch
+		// Gegen Computer beginnt die Revanche sofort; Menschen drücken nur
+		// in gemischten Runden selbst.
+		if frisch.BotID != "" || len(frisch.Bots) > 0 {
+			menschen := 0
+			for _, p := range frisch.Spieler {
+				istBot := p.ID == frisch.BotID
+				for _, bot := range frisch.Bots {
+					if p.ID == bot {
+						istBot = true
+					}
+				}
+				if !istBot {
+					menschen++
+				}
+			}
+			if menschen == 1 {
+				for i := range frisch.Spieler {
+					frisch.Spieler[i].Ready = true
+				}
+				sechsundsechzigAktion(room, frisch.HostID, "start", 0, 0)
+			}
+		}
 		room.LastActive = time.Now()
 		return 0, ""
 
