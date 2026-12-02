@@ -7332,3 +7332,70 @@ Abweichungen anderer Spiele, keine zu Gecko Reborn.
 Homepage und `GitHub/Homepage` stehen auf demselben Commit. Die Live-Seite
 `https://trashygecko.onrender.com/spiele/arcade/gecko-reborn/gecko-reborn.html`
 und der Katalog mit der neuen Kachel antworten mit HTTP 200.
+
+## 2./3.12.2026 – Nachtschicht: Qualitätskontrolle, Schnittstelle 2.0, mobile Fixes
+
+**Gefunden und behoben (beide Ablagen):**
+
+- **Würfelspiele-Zähler:** `spiele/spiele.html` nannte bei den Würfelspielen
+  an vier Stellen **19**, im Raster stehen **14** Karten. Jetzt überall 14
+  (aria-label, Kategoriezahl, Abschnittszahl, „Alle 14 ansehen“).
+- **Toter Rückweg:** `spiele/arcade/gecko-shooter/gecko-shooter.html` zeigte
+  mit `../spiele.html` eine Ebene zu hoch; jetzt `../../spiele.html`.
+- **Connector-Ziel:** `spiele/1x1/1x1.html` springt über `TGNAV.connectorZiel()`
+  mit Rückfall auf `/connector`, damit der Pfad auch auf GitHub Pages stimmt.
+- **Startseite am Handy:** Die ASCII-Tabelle war 399 px breit. Über
+  `table.ascii-rahmen` und eine 480-px-Regel in `main.css` ist die Seite bei
+  390 px genau **390 px** breit; die Grafik scrollt in ihrem eigenen Kasten
+  (Tabelle 374 px, sichtbar 372 px, Inhalt 389 px), statt die Seite zu ziehen.
+- **Fragenseite am Handy:** `.editor .reihe > *` und die Auswahlfelder haben
+  `min-width:0`; `spiele/quizshow/fragen.html` ist bei 390 px genau **390 px**
+  breit (vorher 417 px).
+- **Doppelte Überschriften:** Pig (Kopf), TicTacToe und Frogger (Startblatt)
+  hatten je zwei sichtbare `h1`. Pig trägt den Kopftitel jetzt als `p.pk-titel`,
+  die beiden Startblätter als `div.arcade-start__titel`; je Seite bleibt genau
+  **eine** sichtbare `h1`, die Darstellung ist unverändert.
+- **Schnittstelle 2.0:** Go und Reversi lehnen unbekannte Startfelder jetzt mit
+  `unbekanntes-feld` ab. Mastermind, Memory und VierGewinnt melden bei
+  `start(5)` den vereinbarten Code `konfiguration-muss-objekt-sein`. Memory,
+  Risiko und der GeckoWars-Namensraum werden nach dem Aufbau eingefroren
+  (`Object.freeze`), ohne spätere Zuweisungen zu blockieren.
+- **Connector am Handy:** Die Modusknöpfe („Am Gerät spielen“ / „Online
+  spielen“) waren 25 px hoch bei 11 px Schrift. Unter 1024 px sind sie jetzt
+  **32 px** hoch bei 12,5 px Schrift; am PC bleibt es bei 25 px.
+
+**Geprüft (echte Messungen):**
+
+- Vollständiger Browser-Smoke über **97 Seiten × 3 Größen = 291 Messungen**
+  (390×844, 820×1180, 1280×800, lokaler Connector auf Port 8799):
+  **0 HTTP-Fehler, 0 JS-/Konsolenfehler, 0 Querüberlauf, 0 doppelte sichtbare
+  h1**. Drei „kaputte Bilder“ sind das absichtlich versteckte Platzhalterbild
+  `#smileyAnhangBild` ohne `src` in der Anhang-Leiste des Connectors; sichtbar
+  ist nichts.
+- Fokussierte Nachprüfung der geänderten Seiten in allen drei Größen:
+  21 Messungen, 0 Überlauf, 0 doppelte h1, 0 JS-Fehler; Connector-Knöpfe
+  32 px (390/820) bzw. 25 px (1280).
+- Vertragsprüfung 2.0 über **61 Seiten mit „2.0.0“: 0 Befunde** (vorher 7).
+- `node --check` der geänderten Inline-Skripte und `spiele/gecko-wars/js/api.js`
+  grün; statische Prüfung: **0 JS-Syntaxfehler**. Die drei weiterhin
+  gemeldeten doppelten Funktionsnamen (Arkanoid, Doodle Jump, Super
+  Pimmelchen) sind unverändert und ohne Wirkung.
+- `go vet ./...` und `go test ./...` in `spiele/connector`: **exit 0**
+  (`ok trashygecko-connector (cached)`).
+- `python sync.py --pruefen`: **synchron (239 gemeinsame Dateien, 4
+  Online-Dateien)**. Alle geänderten Dateien sind in beiden Ablagen
+  inhaltlich gleich (nur Zeilenenden unterscheiden sich wie bisher).
+
+**Offen / nicht angefasst:**
+
+- Signaturschlüssel `apps/t-spiele/schluessel.jks` liegt weiter im Repo
+  (bekanntes Sicherheitsthema, nicht Teil dieser Runde).
+- Die Connector-Binaries und die APK sind älter als einzelne Go-Quellen bzw.
+  weichen von den Assets ab; das war schon vor dieser Runde so und wurde
+  nicht neu gebaut, weil in dieser Runde kein Go-Code geändert wurde.
+- `stand_pruefen.py` meldet weiterhin die bekannten **32 Fehler / 12
+  Warnungen** (Binaries, APK, Altlasten), keine neuen durch diese Runde.
+- Der vollständige 291er-Lauf des ersten Prüfskripts blieb nach 20 Minuten
+  ohne Ausgabe stehen und wurde abgebrochen; der zweite Lauf mit
+  Fortschrittsausgabe lief dieselben 291 Messungen in gut drei Minuten
+  vollständig durch (Ergebnis oben).

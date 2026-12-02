@@ -404,6 +404,7 @@
       window.dispatchEvent(new CustomEvent('geckowars:bereit', { detail: { version: VERSION } }));
     } catch (ignore) {}
     try { Object.freeze(api); } catch (ignore) {}
+    try { Object.freeze(GW); } catch (ignore) {}
   };
 
   // Ein oeffentlicher Namensraum: window.GeckoWars. Kein zweiter Alias.

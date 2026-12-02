@@ -680,6 +680,12 @@ body.griff-aktiv iframe{pointer-events:none}
  border:1px solid var(--c-rahmen);background:var(--c-flaeche-3);color:var(--c-text);cursor:pointer}
 .u-knopf.haupt{border-color:var(--c-akzent);color:var(--c-akzent);font-weight:600}
 .u-knopf:hover{border-color:var(--c-akzent)}
+/* Am Handy und Tablet sind die Modusknöpfe die Hauptaktion jeder Karte.
+   Mit 11 px Schrift und 25 px Höhe waren sie zu klein zum sicheren Tippen. */
+@media (max-width:1023px){
+ .u-knopf{font-size:12.5px;padding:7px 8px;min-height:32px}
+ .u-text{font-size:11.5px}
+}
 .ueber-leer{padding:10px 12px;border:1px dashed var(--c-rahmen);border-radius:10px;color:var(--c-leise);font-size:12.5px;text-align:center}
 @media (max-width:1200px){
  .ueber-highlights{grid-template-columns:repeat(3,minmax(0,1fr))}

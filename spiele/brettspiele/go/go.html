@@ -761,6 +761,8 @@ function melde(name,detail){window.dispatchEvent(new CustomEvent(name,{detail:de
 function apiStart(d){
   if(d===undefined||d===null)d={};
   if(typeof d!=="object"||Array.isArray(d))return {ok:false,fehler:"konfiguration-muss-objekt-sein"};
+  const erlaubt=["stil","modus","online","stufe"];
+  for(const k of Object.keys(d))if(!erlaubt.includes(k))return {ok:false,fehler:"unbekanntes-feld",feld:k};
   if(d.stil&&!/^(normal|klassisch|maedchen|buben)$/.test(String(d.stil)))return {ok:false,fehler:"unbekannter-stil"};
   const nurStil=d.stil&&!d.modus&&!d.online&&!d.stufe;
   if(nurStil){stilSetzen(d.stil==="klassisch"?"normal":d.stil,true);return {ok:true,stil:Z.stil};}

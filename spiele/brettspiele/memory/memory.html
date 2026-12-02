@@ -1085,7 +1085,7 @@ function starteOnline(info) {
 
 /* ---------------------------------------------------------------- API */
 function start(optionen) {
- if (optionen !== undefined && optionen !== null && !istObjekt(optionen)) return { ok: false, fehler: "daten-muessen-objekt-sein" };
+ if (optionen !== undefined && optionen !== null && !istObjekt(optionen)) return { ok: false, fehler: "konfiguration-muss-objekt-sein" };
  var o = optionen || {};
  var schluessel = Object.keys(o);
  for (var i = 0; i < schluessel.length; i++) if (["stil", "online"].indexOf(schluessel[i]) < 0) return { ok: false, fehler: "unbekanntes-feld", feld: schluessel[i] };
@@ -1200,6 +1200,7 @@ window.Memory = {
  start: start, aktion: aktion, einstellungen: einstellungen, zustand: zustand,
  startbildschirm: zumStart, stop: zumStart, pause: pause, resume: weiter
 };
+Object.freeze(window.Memory);
 setTimeout(function () { ereignis("memory:bereit", { version: VERSION }); }, 0);
 
 })();

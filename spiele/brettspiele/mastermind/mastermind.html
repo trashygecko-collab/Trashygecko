@@ -1158,7 +1158,7 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
 
   /* ---------------------------------------------------------------- API */
   function start(optionen) {
-    if (optionen !== undefined && optionen !== null && !istObjekt(optionen)) return { ok: false, fehler: "daten-muessen-objekt-sein" };
+    if (optionen !== undefined && optionen !== null && !istObjekt(optionen)) return { ok: false, fehler: "konfiguration-muss-objekt-sein" };
     var o = optionen || {};
     var schluessel = Object.keys(o);
     for (var i = 0; i < schluessel.length; i++) if (["stil", "online"].indexOf(schluessel[i]) < 0) return { ok: false, fehler: "unbekanntes-feld", feld: schluessel[i] };

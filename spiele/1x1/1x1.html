@@ -2963,7 +2963,8 @@ function leaveOnline() {
         tgVerlassen();
         return;
     }
-    location.href = "/connector?room=" + encodeURIComponent(ROOM);
+    const zumConnector = (window.TGNAV && TGNAV.connectorZiel) ? TGNAV.connectorZiel() : "/connector";
+    location.href = zumConnector + "?room=" + encodeURIComponent(ROOM);
 }
 
 if (ONLINE) {

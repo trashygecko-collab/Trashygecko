@@ -67,6 +67,14 @@ a.class1:link, a.class1:active, a.class1:visited {
 a.class1:hover, a.class1:focus { border-color: #ff4966; background: #210008; color: #ff7185; text-shadow: 0 0 8px #ff0033; box-shadow: 0 0 13px #ff003399; }
 a.class1:focus-visible { outline-color: #fff; }
 
+/* Die ASCII-Grafik der Startseite ist breiter als ein Handy. Am schmalen
+   Bildschirm bekommt die Tabelle eine feste Breite; die Grafik scrollt dann
+   in ihrem eigenen Kasten waagerecht, statt die ganze Seite zu verbreitern. */
+@media (max-width: 480px) {
+  table.ascii-rahmen { width: 100% !important; table-layout: fixed; }
+  table.ascii-rahmen pre { width: 100%; overflow-x: auto; }
+}
+
 /* 5. Tabellen und Inhaltsrahmen
    Tabellen behalten ihre flexible Breite für alte Layouts. Lesbare Rahmen
    werden nur dort eingesetzt, wo Tabellen Inhalte und Übersichten enthalten. */

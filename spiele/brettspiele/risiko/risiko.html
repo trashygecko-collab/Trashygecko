@@ -3510,6 +3510,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     hand: function (k) { return S.spieler[k].hand.slice(); },
     missionen: function () { return S.missionen.slice(); }
   };
+  try { Object.freeze(window.Risiko); } catch (e) {}
 
   /* Vollbild ohne zusätzlichen Bedienknopf im unveränderten Normal-Spiel:
      F schaltet um, Escape verlässt es, ein Doppelklick auf die Karte ebenso. */
