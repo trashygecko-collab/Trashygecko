@@ -5,6 +5,18 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 02.12.2026 · Zehntausend: Bot-Zug entblockt und Bot-Namen vereinheitlicht
+
+**Gefundene Namen:** Die 65 vereinbarten Namen aus dem bisherigen Projektbestand (`spiele/connector/bot.go`, `bot_namen_test.go`) stehen wieder vollständig in der lokalen `BOT_NAMEN`-Liste – von **Klappstuhl**, **Denkpause** und **Toastbrot** bis **Sitzpinkler**, **Pantoffelheld**, **Schmuddelkind** und **Lustknabe**. Es wurden keine neuen Namen erfunden.
+
+**Ursache des Hängens:** `botZug()` setzte `botLaeuft = true`; der nach dem ersten Wurf aufgerufene `botPruefen()` verwarf seinen Timer wegen genau dieser Sperre. Zusätzlich verlangten `darfWeiter()` und `darfSichern()` mit `menschDran()` immer einen Menschen, sodass der Bot nach dem Wurf weder weiterwürfeln noch sichern konnte. Der Zug endete daher sichtbar bei „Bot überlegt“.
+
+**Behoben:** Der Bot-Zug ist jetzt eine zusammenhängende asynchrone Schleife mit einer eigenen `vonBot`-Berechtigung für `weiterwuerfeln()`/`sichern()`, sauberem `finally` für `botLaeuft` und `botDenkt` sowie einer Spielgeneration gegen alte Läufe nach Neustart. `naechsterSpieler()` gibt die Sperre frei; der nächste Bot wird erst nach dem Ende des laufenden Zuges eingeplant. Namen werden im Startformular, bei API-Aufrufen unsauberer Altnamen und beim Laden alter Spielstände aus der kanonischen Liste gezogen; „Bot 1“/„Bot 2“ erscheinen nicht mehr als Spielernamen.
+
+**Geprüft (Chromium, statischer Server):** deterministische vollständige Partie mit drei Spielern bis zum Sieg (Mensch 12.000, Bots je 9.600; 0 JS-Fehler, 0 `/api/`-Aufrufe); vollständige Bot-Sieg-Partie (Bot 12.000, Mensch 9.600, Ergebnis „Siegerbot gewinnt“); erzwungener Fehlwurf mit Pech-Anzeige und Übergabe an den Menschen; zufällige Partie mit 12 Spielerwechseln, 19 menschlichen Aktionen, maximal 418 ms „Bot überlegt“, 0 Hängern; Pause/Fortsetzen während laufender Bot-Phase; Startformular mit vier Plätzen und drei eindeutigen kanonischen Bot-Namen. `git diff --check` sauber. **Nicht geprüft:** kompletter natürlicher Zufallsdurchlauf bis 10.000, Touch-Bedienung und visuelle Abnahme aller drei Grafikstile.
+
+**Geändert:** `spiele/brettspiele/zehntausend/zehntausend.html` (aktive Homepage-Fassung und bytegleiche GitHub-Kopie), `ENTWICKLUNGSSTAND.md`. Keine Connector- oder API-Abhängigkeit; die Bot-Logik liegt vollständig im Spiel.
+
 ## 02.12.2026 · Alle Spiele: lokale Bots und eigene Bot-Namen
 
 **Umgestellt:** 43 Spiele/Dateien führen die 65 vereinbarten Bot-Namen jetzt als **eigene lokale Liste** (keine gemeinsame JS-Datei, keine Namens-API, kein Connector-Import). Die Namen werden je neuer Partie zufällig und ohne Dopplung gezogen, im Spielstand gehalten und bleiben während der Partie stabil; sichtbare Namen „Bot 1“/„Computer 1“ sind in den lokalen Bot-Spielen entfernt. Betroffen sind 16 Brett-, 12 Karten-, 5 Arcade- und 8 Würfelspiele sowie Kniffel und Shipcrew.

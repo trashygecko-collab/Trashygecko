@@ -1303,6 +1303,31 @@ function tgBotNamenZiehen(anzahl, belegt) {
   return frei.slice(0, Math.max(0, anzahl));
 }
 
+function tgIstBotPlatzhalter(name) {
+  return /^(Bot|Computer|Spieler)\s*\d*$/i.test(String(name || "").trim());
+}
+
+// Auch Aufrufe über die Schnittstelle und alte Spielstände dürfen keine
+// sichtbaren Platzhalter wie „Bot 1“ in die Partie bringen.
+function tgBotNamenSauber(spieler) {
+  const liste = (spieler || []).map((s) => ({
+    ...s,
+    name: String(s && s.name ? s.name : "").trim(),
+    bot: !!(s && s.bot)
+  }));
+  const belegt = liste
+    .filter((s) => s.name && !(s.bot && tgIstBotPlatzhalter(s.name)))
+    .map((s) => s.name);
+  return liste.map((s) => {
+    let name = s.name;
+    if (s.bot && (!name || tgIstBotPlatzhalter(name))) {
+      name = tgBotNamenZiehen(1, belegt)[0] || "Gegner";
+      belegt.push(name);
+    }
+    return { ...s, name: name, bot: s.bot };
+  });
+}
+
 /* ============================================================
    Regeln – reine Rechenfunktionen, unabhängig von der Anzeige.
    Diese Wertung ist fest und wird während einer Partie nicht
@@ -1458,13 +1483,21 @@ function allesVerbraucht() {
   return S.gesichert.every(Boolean);
 }
 
-function darfWeiter() {
-  if (!menschDran() || S.gesperrt || S.wuerfe === 0) return false;
+// Menschliche Bedienung und Bot teilen dieselben Regeln, aber nicht dieselbe
+// Berechtigung: Ohne `vonBot` bleibt die Schnittstelle für Menschen gesperrt.
+function handelnErlaubt(vonBot) {
+  if (!S.laeuft || S.beendet || S.pausiert || S.gesperrt) return false;
+  if (vonBot) return istBot(aktiverSpieler());
+  return menschDran();
+}
+
+function darfWeiter(vonBot) {
+  if (!handelnErlaubt(vonBot) || S.wuerfe === 0) return false;
   return allesVerbraucht() || freieWuerfel().length > 0;
 }
 
-function darfSichern() {
-  if (!menschDran() || S.gesperrt || S.wuerfe === 0) return false;
+function darfSichern(vonBot) {
+  if (!handelnErlaubt(vonBot) || S.wuerfe === 0) return false;
   return S.zugPunkte >= EINSTIEG;
 }
 
@@ -1708,6 +1741,7 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 async function wuerfeln() {
   if (!menschDran() && !(istBot(aktiverSpieler()) && S.laeuft && !S.beendet && !S.pausiert)) return;
   if (!S.laeuft || S.beendet || S.pausiert || S.gesperrt) return;
+  const lauf = spielLauf;
   const ziele = freieWuerfel();
   if (!ziele.length) return;
 
@@ -1723,6 +1757,7 @@ async function wuerfeln() {
   if (ruhig) {
     ziele.forEach((i, k) => { S.wuerfel[i] = ergebnis[k]; setzeAugen(i, ergebnis[k]); });
     await warte(90);
+    if (lauf !== spielLauf) return;
   } else {
     ziele.forEach((i, k) => {
       knoepfe[i].style.animationDelay = (k * 28) + "ms";
@@ -1730,6 +1765,7 @@ async function wuerfeln() {
     });
     const ende = Date.now() + 500;
     while (Date.now() < ende) {
+      if (lauf !== spielLauf) return;
       ziele.forEach((i) => setzeAugen(i, 1 + Math.floor(Math.random() * 6)));
       await warte(65);
     }
@@ -1737,6 +1773,7 @@ async function wuerfeln() {
       knoepfe[i].classList.remove("rollt");
       knoepfe[i].style.animationDelay = "";
     });
+    if (lauf !== spielLauf) return;
     ziele.forEach((i, k) => { S.wuerfel[i] = ergebnis[k]; setzeAugen(i, ergebnis[k]); });
   }
 
@@ -1762,6 +1799,7 @@ async function wuerfeln() {
     const danach = S.spieler[(S.dran + 1) % S.spieler.length].name;
     zeigePech(geworfen, verloren, danach);
     await warte(PECH_DAUER);
+    if (lauf !== spielLauf) return;
     versteckePech();
     S.gesperrt = false;
     naechsterSpieler("Jetzt ist " + danach + " an der Reihe!", "gut");
@@ -1812,8 +1850,8 @@ function wuerfelnOderWeiter() {
   else wuerfeln();
 }
 
-async function weiterwuerfeln() {
-  if (!darfWeiter()) return;
+async function weiterwuerfeln(vonBot) {
+  if (!darfWeiter(vonBot)) return;
   const p = sichereAuswahl();
   const alleWeg = S.gesichert.every(Boolean);
 
@@ -1844,8 +1882,8 @@ async function weiterwuerfeln() {
   await wuerfeln();
 }
 
-async function sichern() {
-  if (!darfSichern()) return;
+async function sichern(vonBot) {
+  if (!darfSichern(vonBot)) return;
   sichereAuswahl();
   const summe = S.zugPunkte;
   if (summe < EINSTIEG) {
@@ -1882,6 +1920,7 @@ async function sichern() {
 
 function naechsterSpieler(text, art) {
   S.dran = (S.dran + 1) % S.spieler.length;
+  S.gesperrt = false;
   S.wuerfel = [0, 0, 0, 0, 0, 0];
   S.gesichert = [false, false, false, false, false, false];
   S.auswahl = [false, false, false, false, false, false];
@@ -1945,8 +1984,9 @@ function beenden(sieger) {
 }
 
 function starteSpiel(spieler, modus) {
+  spielLauf++;
   botTimerLoeschen();
-  S = neuerZustand(spieler, modus);
+  S = neuerZustand(tgBotNamenSauber(spieler), modus);
   S.laeuft = true;
   letzteWerte = { wurf: 0, zug: 0, konto: 0 };
   $("startSchleier").hidden = true;
@@ -1971,6 +2011,7 @@ function starteSpiel(spieler, modus) {
    ============================================================ */
 let botTimer = null;
 let botLaeuft = false;
+let spielLauf = 0;
 
 function botTimerLoeschen() {
   clearTimeout(botTimer);
@@ -2009,52 +2050,68 @@ async function botZug() {
   botTimer = null;
   if (botLaeuft) return;
   if (!S.laeuft || S.beendet || S.pausiert || !istBot(aktiverSpieler())) return;
+  const lauf = spielLauf;
+  const startDran = S.dran;
+  const darfWeiterlaufen = () =>
+    lauf === spielLauf && S.laeuft && !S.beendet && !S.pausiert &&
+    !S.gesperrt && S.dran === startDran && istBot(aktiverSpieler());
   botLaeuft = true;
   try {
-  const ich = aktiverSpieler();
+    while (darfWeiterlaufen()) {
+      const ich = aktiverSpieler();
 
-  if (S.wuerfe === 0) {
-    S.botDenkt = true;
-    hinweis(ich.name + " würfelt …", "");
-    zeichne();
-    await wuerfeln();
-    S.botDenkt = false;
-    if (S.laeuft && !S.beendet && !S.pausiert && istBot(aktiverSpieler()) && S.wuerfe > 0) {
-      botPruefen(500);
+      if (S.wuerfe === 0) {
+        S.botDenkt = true;
+        hinweis(ich.name + " würfelt …", "");
+        zeichne();
+        await wuerfeln();
+        S.botDenkt = false;
+        if (!darfWeiterlaufen()) break;
+        await warte(500);
+        continue;
+      }
+
+      const raus = botAuswahl();
+      if (!raus.length) {
+        // Kein wertbarer Würfel: Der Fehlwurfpfad hat bereits übernommen.
+        // Falls doch noch ein Zug offen ist, wird er hier normal fortgesetzt.
+        await weiterwuerfeln(true);
+        if (!darfWeiterlaufen()) break;
+        await warte(500);
+        continue;
+      }
+
+      S.botDenkt = true;
+      S.auswahl = [false, false, false, false, false, false];
+      raus.forEach((i) => { S.auswahl[i] = true; });
+      hinweis(ich.name + " legt " + raus.length + " Würfel beiseite.", "");
+      zeichne();
+      await warte(480);
+      if (!darfWeiterlaufen()) break;
+      sichereAuswahl();
+      zeichne();
+      await warte(320);
+      if (!darfWeiterlaufen()) break;
+
+      const sichernJetzt = botSichert();
+      S.botDenkt = false;
+      if (sichernJetzt) {
+        hinweis(ich.name + " sichert " + S.zugPunkte.toLocaleString("de-DE") + " Punkte.", "");
+        await sichern(true);
+        break;
+      }
+      hinweis(ich.name + " würfelt weiter (" + S.zugPunkte.toLocaleString("de-DE") + " im Zug).", "");
+      await weiterwuerfeln(true);
+      if (!darfWeiterlaufen()) break;
+      await warte(600);
     }
-    return;
-  }
-
-  const raus = botAuswahl();
-  if (!raus.length) {
-    // Kein wertbarer Würfel: Der Fehlwurfpfad hat bereits übernommen.
-    S.botDenkt = false;
-    return;
-  }
-  S.botDenkt = true;
-  S.auswahl = [false, false, false, false, false, false];
-  raus.forEach((i) => { S.auswahl[i] = true; });
-  hinweis(ich.name + " legt " + raus.length + " Würfel beiseite.", "");
-  zeichne();
-  await warte(480);
-  if (!S.laeuft || S.beendet || S.pausiert) { S.botDenkt = false; return; }
-  sichereAuswahl();
-  zeichne();
-  await warte(320);
-  if (!S.laeuft || S.beendet || S.pausiert) { S.botDenkt = false; return; }
-
-  const sichernJetzt = botSichert();
-  S.botDenkt = false;
-  if (sichernJetzt) {
-    hinweis(ich.name + " sichert " + S.zugPunkte.toLocaleString("de-DE") + " Punkte.", "");
-    await sichern();
-  } else {
-    hinweis(ich.name + " würfelt weiter (" + S.zugPunkte.toLocaleString("de-DE") + " im Zug).", "");
-    await weiterwuerfeln();
-  }
-  if (S.laeuft && !S.beendet && !S.pausiert && istBot(aktiverSpieler())) botPruefen(600);
   } finally {
     botLaeuft = false;
+    S.botDenkt = false;
+    zeichne();
+    if (S.laeuft && !S.beendet && !S.pausiert && istBot(aktiverSpieler())) {
+      botPruefen(600);
+    }
   }
 }
 
@@ -2104,11 +2161,11 @@ function laden() {
     if (!roh) return null;
     const d = JSON.parse(roh);
     if (!d || !Array.isArray(d.spieler) || d.spieler.length < 2 || d.spieler.length > 6) return null;
-    const z = neuerZustand(d.spieler.map((s) => ({
+    const z = neuerZustand(tgBotNamenSauber(d.spieler.map((s) => ({
       name: String(s.name || "Spieler"),
       punkte: Number(s.punkte) || 0,
       bot: !!s.bot
-    })), d.modus);
+    }))), d.modus);
     z.dran = Number(d.dran) || 0;
     if (z.dran >= z.spieler.length) z.dran = 0;
     z.wuerfel = Array.isArray(d.wuerfel) && d.wuerfel.length === 6 ? d.wuerfel.map(Number) : [0, 0, 0, 0, 0, 0];
@@ -2174,7 +2231,15 @@ function namensZeilen() {
     name: z.querySelector("input") ? z.querySelector("input").value : "",
     bot: z.querySelector("select") ? z.querySelector("select").value === "bot" : false
   }));
-  const botNamen = modus === "bot" ? tgBotNamenZiehen(Math.max(0, anzahl - 1), [alt[0] && alt[0].name]) : [];
+  const botFlags = [];
+  for (let i = 0; i < anzahl; i++) {
+    botFlags[i] = alt[i] ? alt[i].bot : (modus === "bot" && i > 0);
+  }
+  const menschNamen = alt
+    .filter((a, i) => !botFlags[i] && a.name.trim())
+    .map((a) => a.name.trim());
+  const botNamen = tgBotNamenZiehen(botFlags.filter(Boolean).length, menschNamen);
+  let botIndex = 0;
   liste.innerHTML = "";
   for (let i = 0; i < anzahl; i++) {
     const zeile = document.createElement("div");
@@ -2185,15 +2250,18 @@ function namensZeilen() {
     const feld = document.createElement("input");
     feld.type = "text";
     feld.maxLength = 14;
-    const vorgabe = i === 0 ? "Spieler 1" : (modus === "bot" ? (botNamen[i - 1] || "Gegner") : "Spieler " + (i + 1));
-    feld.value = (alt[i] && alt[i].name) || vorgabe;
+    const istBot = botFlags[i];
+    const vorgabe = istBot
+      ? (botNamen[botIndex++] || "Gegner")
+      : (i === 0 ? "Spieler 1" : "Spieler " + (i + 1));
+    feld.value = istBot ? vorgabe : ((alt[i] && alt[i].name) || vorgabe);
     feld.setAttribute("aria-label", "Name von Spieler " + (i + 1));
     const botWahl = document.createElement("select");
     botWahl.className = "bot-wahl";
     botWahl.setAttribute("aria-label", "Spieler " + (i + 1) + ": Mensch oder Bot");
     botWahl.innerHTML = '<option value="mensch">Mensch</option><option value="bot">Bot</option>';
-    const bot = alt[i] ? alt[i].bot : (modus === "bot" && i > 0);
-    botWahl.value = bot ? "bot" : "mensch";
+    botWahl.value = istBot ? "bot" : "mensch";
+    botWahl.addEventListener("change", () => namensZeilen());
     zeile.append(nr, feld, botWahl);
     liste.appendChild(zeile);
   }
@@ -2210,6 +2278,7 @@ function spielerAusFormular() {
 }
 
 function zeigeStart() {
+  spielLauf++;
   botTimerLoeschen();
   versteckePech();
   // Die Auswahl steht vor der Partie: Ein laufendes Spiel wird nicht mehr
@@ -2387,7 +2456,7 @@ const API = {
       ok: true,
       modus: modus,
       stil: document.body.dataset.stil || "normal",
-      spieler: spieler.map((s) => ({ name: s.name, bot: !!s.bot }))
+      spieler: S.spieler.map((s) => ({ name: s.name, bot: !!s.bot }))
     };
   },
   einstellungen() {
@@ -2483,17 +2552,13 @@ function initialisieren() {
 
   $("anzahl").addEventListener("change", namensZeilen);
   $("modus").addEventListener("change", () => {
-    if ($("modus").value === "bot") {
-      namensZeilen();
-      [...$("namensListe").querySelectorAll(".zeile")].forEach((z, i) => {
-        z.querySelector("select").value = i === 0 ? "mensch" : "bot";
-      });
-    } else {
-      namensZeilen();
-      [...$("namensListe").querySelectorAll(".zeile")].forEach((z) => {
-        z.querySelector("select").value = "mensch";
-      });
-    }
+    const bot = $("modus").value === "bot";
+    [...$("namensListe").querySelectorAll(".zeile")].forEach((z, i) => {
+      z.querySelector("select").value = bot && i > 0 ? "bot" : "mensch";
+      if (bot && i > 0) z.querySelector("input").value = "";
+      if (!bot) z.querySelector("input").value = "Spieler " + (i + 1);
+    });
+    namensZeilen();
   });
 
   const stile = $("stilKnoepfe");
