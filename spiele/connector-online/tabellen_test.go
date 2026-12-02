@@ -50,6 +50,7 @@ var spielFeld = map[string]string{
 	"baccara":          "Baccara",
 	"schiffe":          "Schiffe",
 	"pong":             "Pong",
+	"geckovolley":      "GeckoVolley",
 	"tron":             "Tron",
 	"bomberman":        "Bomberman",
 	"bubble":           "Bubble",

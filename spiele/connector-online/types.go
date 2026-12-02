@@ -261,11 +261,12 @@ type Room struct {
 	Siebzehn        *SiebzehnGame
 	Baccara         *BaccaraGame
 	Schiffe         *SchiffeGame
-	Pong            *PongGame   // Pong (Online-Duell)
-	Tron            *TronGame   // Tron (Lichtrennen online)
-	Bomberman       *BomberGame // Bomberman (Bomben-Duell online)
-	Bubble          *BubbleGame // Bubble Shooter (Duell online)
-	Snake           *SnakeGame  // Snake (Duell online)
+	Pong            *PongGame        // Pong (Online-Duell)
+	GeckoVolley     *GeckoVolleyGame // Gecko Volley (Online-Duell)
+	Tron            *TronGame        // Tron (Lichtrennen online)
+	Bomberman       *BomberGame      // Bomberman (Bomben-Duell online)
+	Bubble          *BubbleGame      // Bubble Shooter (Duell online)
+	Snake           *SnakeGame       // Snake (Duell online)
 	Schwimmen       *SchwimmenGame
 	Arschloch       *ArschlochGame
 	Sechsundsechzig *SechsundsechzigGame

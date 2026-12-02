@@ -1,0 +1,287 @@
+package main
+
+import (
+	"encoding/json"
+	"math"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+func geckoTestRaum(t *testing.T) (*Room, func(id, aktion string, koerper map[string]any) *httptest.ResponseRecorder, func(id string) *GeckoVolleyAnsicht) {
+	t.Helper()
+	now := time.Now()
+	room := &Room{
+		Code: "TG-GKV1", OwnerID: "a", OwnerName: "Anna", Name: roomTitle("Anna"),
+		Created: now, LastActive: now,
+		Players: map[string]Player{
+			"a": {Name: "Anna", Token: "ta", Last: now, LastAction: now},
+			"b": {Name: "Ben", Token: "tb", Last: now, LastAction: now},
+		},
+		Mutes: map[string]time.Time{}, MsgTimes: map[string][]time.Time{},
+	}
+	mu.Lock()
+	rooms[room.Code] = room
+	mu.Unlock()
+	t.Cleanup(func() {
+		mu.Lock()
+		delete(rooms, room.Code)
+		mu.Unlock()
+	})
+
+	ruf := func(id, aktion string, koerper map[string]any) *httptest.ResponseRecorder {
+		if koerper == nil {
+			koerper = map[string]any{}
+		}
+		koerper["id"] = id
+		rumpf, _ := json.Marshal(koerper)
+		req := httptest.NewRequest(http.MethodPost, mitToken(room.Code, id, "/api/geckovolley?room="+room.Code+"&action="+aktion), strings.NewReader(string(rumpf)))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		withIdentity(http.HandlerFunc(geckoVolleyHandler)).ServeHTTP(rec, req)
+		return rec
+	}
+	sicht := func(id string) *GeckoVolleyAnsicht {
+		req := httptest.NewRequest(http.MethodGet, mitToken(room.Code, id, "/api/geckovolley?room="+room.Code+"&id="+id), nil)
+		rec := httptest.NewRecorder()
+		withIdentity(http.HandlerFunc(geckoVolleyHandler)).ServeHTTP(rec, req)
+		var antwort struct {
+			Game *GeckoVolleyAnsicht `json:"game"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &antwort); err != nil {
+			t.Fatalf("Antwort unlesbar: %v (%s)", err, rec.Body.String())
+		}
+		return antwort.Game
+	}
+	return room, ruf, sicht
+}
+
+func geckoTestSpiel() *GeckoVolleyGame {
+	g := geckoNeu("TG-GKV-SPIEL", "a", []GeckoVolleySpieler{
+		geckoNeuerSpieler("a", "Anna", 0),
+		geckoNeuerSpieler("b", "Ben", 1),
+	})
+	geckoStart(g)
+	g.Pause = 0
+	return g
+}
+
+func TestGeckoVolleyTischUndStart(t *testing.T) {
+	_, ruf, sicht := geckoTestRaum(t)
+
+	if rec := ruf("a", "create", nil); rec.Code != http.StatusOK {
+		t.Fatalf("create: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := ruf("b", "join", nil); rec.Code != http.StatusOK {
+		t.Fatalf("join: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := ruf("a", "start", nil); rec.Code != http.StatusConflict {
+		t.Fatalf("start ohne bereit: erwartet 409, war %d", rec.Code)
+	}
+	if rec := ruf("a", "ready", nil); rec.Code != http.StatusOK {
+		t.Fatalf("ready Anna: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := ruf("b", "ready", nil); rec.Code != http.StatusOK {
+		t.Fatalf("ready Ben: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := ruf("b", "start", nil); rec.Code != http.StatusForbidden {
+		t.Fatalf("start durch Gast: erwartet 403, war %d", rec.Code)
+	}
+	if rec := ruf("a", "start", nil); rec.Code != http.StatusOK {
+		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
+	}
+
+	a := sicht("a")
+	if a == nil || a.Status != "spiel" || a.Ziel != 15 {
+		t.Fatalf("Ansicht nach Start: %+v", a)
+	}
+	if len(a.Spieler) != 2 || len(a.Punkte) != 2 || len(a.Beruehrungen) != 2 {
+		t.Fatalf("Ansicht unvollständig: %+v", a)
+	}
+	if a.Du != 0 || sicht("b").Du != 1 {
+		t.Fatalf("Sitze falsch: %+v", a)
+	}
+	if a.Aufschlag != 0 || a.Pause <= 0 || a.Ball.X != geckoAufschlagX {
+		t.Fatalf("Aufschlag fehlt: %+v", a)
+	}
+	if math.Abs(a.Spieler[0].Y-geckoSpielerY) > 0.01 {
+		t.Fatalf("Startposition links: %.1f", a.Spieler[0].Y)
+	}
+}
+
+func TestGeckoVolleyEingabeUndGrenzen(t *testing.T) {
+	_, ruf, sicht := geckoTestRaum(t)
+	ruf("a", "create", nil)
+	ruf("b", "join", nil)
+	ruf("a", "ready", nil)
+	ruf("b", "ready", nil)
+	ruf("a", "start", nil)
+
+	if rec := ruf("a", "input", map[string]any{"x": 5, "sprung": true}); rec.Code != http.StatusOK {
+		t.Fatalf("input: %d %s", rec.Code, rec.Body.String())
+	}
+	// x wird auf 1 geklemmt; danach wieder anhalten. Der Sprung wird im
+	// nächsten Physikschritt sichtbar, die Antwort wartet nicht auf einen Timer.
+	ruf("a", "input", map[string]any{"x": 0})
+	g := sicht("a")
+	xVorher := g.Spieler[0].X
+	direkt := geckoTestSpiel()
+	if !geckoEingabe(direkt, 0, 0, true) {
+		t.Fatal("Sprung wurde abgelehnt")
+	}
+	geckoSchritt(direkt, geckoTakt)
+	if direkt.Spieler[0].Y >= geckoSpielerY-1 {
+		t.Fatalf("Sprung fehlt: y=%.2f", direkt.Spieler[0].Y)
+	}
+	// Ben darf Annas Spieler nicht bewegen.
+	ruf("b", "input", map[string]any{"x": -1})
+	g = sicht("a")
+	if math.Abs(g.Spieler[0].X-xVorher) > 0.01 {
+		t.Fatalf("Annas Spieler wurde durch Ben bewegt: x=%.1f", g.Spieler[0].X)
+	}
+	if rec := ruf("a", "input", map[string]any{"x": 1}); rec.Code != http.StatusOK {
+		t.Fatalf("input x: %d", rec.Code)
+	}
+}
+
+func TestGeckoVolleyBallAufBoden(t *testing.T) {
+	g := geckoTestSpiel()
+	// Beide Spieler aus dem Weg, damit nur der Boden zählt.
+	g.Spieler[0].X = 120
+	g.Spieler[1].X = 900
+	g.BallX = 300
+	g.BallY = 500
+	g.BallVX = 0
+	g.BallVY = 300
+	g.Pause = 0
+
+	for i := 0; i < 30 && g.Punkte[1] == 0; i++ {
+		geckoSchritt(g, geckoTakt)
+	}
+	if g.Punkte[1] != 1 {
+		t.Fatalf("Punkt für rechts fehlt: punkte=%v ball=(%.1f,%.1f)", g.Punkte, g.BallX, g.BallY)
+	}
+	if g.Aufschlag != 1 || g.Pause <= 0 {
+		t.Fatalf("Aufschlag nach Punkt: aufschlag=%d pause=%.2f", g.Aufschlag, g.Pause)
+	}
+	if g.Beruehrungen != [2]int{} || g.Rallye != 0 {
+		t.Fatalf("Ballkontakte nach Punkt nicht geleert: %v rallye=%d", g.Beruehrungen, g.Rallye)
+	}
+}
+
+func TestGeckoVolleyDreiKontakteSindFehler(t *testing.T) {
+	g := geckoTestSpiel()
+	g.BallX = 260
+	g.BallY = 430
+	g.BallVX = 100
+	g.BallVY = 0
+	g.Beruehrungen[0] = 3
+	g.TrefferCooldown[0] = 0
+
+	if !geckoSpielerTreffer(g, 0) {
+		t.Fatal("Treffer am dritten Kontakt wurde nicht erkannt")
+	}
+	if g.Punkte[1] != 1 || g.Status != "spiel" {
+		t.Fatalf("4. Kontakt muss Punkt für rechts geben: punkte=%v status=%s", g.Punkte, g.Status)
+	}
+}
+
+func TestGeckoVolleyTrefferUndNetz(t *testing.T) {
+	g := geckoTestSpiel()
+	g.BallX = 260
+	g.BallY = 425
+	g.BallVX = 0
+	g.BallVY = 0
+	if !geckoSpielerTreffer(g, 0) {
+		t.Fatal("Treffer am linken Spieler wurde nicht erkannt")
+	}
+	if g.BallVX <= 0 || g.BallVY >= 0 {
+		t.Fatalf("Ball fliegt nach Treffer nicht nach rechts oben: vx=%.1f vy=%.1f", g.BallVX, g.BallVY)
+	}
+	if g.Beruehrungen[0] != 1 || g.Rallye != 1 {
+		t.Fatalf("Treffer nicht gezählt: beruehrungen=%v rallye=%d", g.Beruehrungen, g.Rallye)
+	}
+
+	// Ein Ball unterhalb des Netzes wird abgewiesen, nicht hindurchgelassen.
+	g = geckoTestSpiel()
+	g.BallX = 480
+	g.BallY = 410
+	g.BallVX = 500
+	g.BallVY = 0
+	geckoSchritt(g, geckoTakt)
+	if g.BallX > geckoNetzX {
+		t.Fatalf("Ball ist durch das Netz gegangen: x=%.1f", g.BallX)
+	}
+
+	// Ein hoher Ball darf über das Netz fliegen.
+	g = geckoTestSpiel()
+	g.BallX = 470
+	g.BallY = 240
+	g.BallVX = 500
+	g.BallVY = -50
+	for i := 0; i < 12; i++ {
+		geckoSchritt(g, geckoTakt)
+	}
+	if g.BallX <= geckoNetzX {
+		t.Fatalf("hoher Ball wurde vom Netz aufgehalten: x=%.1f y=%.1f", g.BallX, g.BallY)
+	}
+}
+
+func TestGeckoVolleyZielUndVorsprung(t *testing.T) {
+	g := geckoTestSpiel()
+	g.Ziel = 15
+	g.Punkte = [2]int{14, 14}
+	geckoPunkt(g, 0)
+	if g.Status != "spiel" || g.Punkte != [2]int{15, 14} {
+		t.Fatalf("15:14 darf nicht beenden: status=%s punkte=%v", g.Status, g.Punkte)
+	}
+	geckoPunkt(g, 0)
+	if g.Status != "ende" || g.Sieger != "Anna" || g.Punkte != [2]int{16, 14} {
+		t.Fatalf("16:14 muss beenden: status=%s sieger=%s punkte=%v", g.Status, g.Sieger, g.Punkte)
+	}
+}
+
+func TestGeckoVolleyAufschlagKommtInsSpiel(t *testing.T) {
+	g := geckoTestSpiel()
+	g.Pause = geckoServePause
+	for i := 0; i < 130; i++ {
+		geckoSchritt(g, geckoTakt)
+	}
+	if g.Pause != 0 || g.BallVX <= 0 || g.BallX <= geckoAufschlagX {
+		t.Fatalf("Aufschlag wurde nicht ausgeführt: pause=%.2f ball=(%.1f,%.1f) vx=%.1f", g.Pause, g.BallX, g.BallY, g.BallVX)
+	}
+}
+
+func TestGeckoVolleyZielWirdValidiert(t *testing.T) {
+	_, ruf, _ := geckoTestRaum(t)
+	if rec := ruf("a", "create", map[string]any{"ziel": 12}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("ungültiges Ziel: erwartet 400, war %d", rec.Code)
+	}
+	if rec := ruf("a", "create", map[string]any{"ziel": 21}); rec.Code != http.StatusOK {
+		t.Fatalf("Ziel 21: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestGeckoVolleyNeuePartieNachEnde(t *testing.T) {
+	room, ruf, sicht := geckoTestRaum(t)
+	ruf("a", "create", map[string]any{"ziel": 21})
+	ruf("b", "join", nil)
+	mu.Lock()
+	room.GeckoVolley.Status = "ende"
+	room.GeckoVolley.Sieger = "Anna"
+	mu.Unlock()
+	if rec := ruf("b", "reset", nil); rec.Code != http.StatusOK {
+		t.Fatalf("reset: %d %s", rec.Code, rec.Body.String())
+	}
+	g := sicht("a")
+	if g.Status != "invited" || g.Ziel != 21 || len(g.Spieler) != 2 {
+		t.Fatalf("neue Partie: %+v", g)
+	}
+	for _, p := range g.Spieler {
+		if p.Ready {
+			t.Fatalf("Spieler nach Reset noch bereit: %+v", p)
+		}
+	}
+}

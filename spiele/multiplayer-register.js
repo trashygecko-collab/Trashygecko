@@ -163,6 +163,8 @@ window.TGMultiplayer = {
 
     { "id": "pong", "name": "Pong", "kat": "weitere", "pfad": "/spiele/pong/pong.html", "api": "pong", "min": 2, "max": 2, "art": "tisch",
       "text": "Pong: Schläger unten und oben, der Ball wird mit jedem Schlag schneller." },
+    { "id": "geckovolley", "name": "Gecko Volley", "kat": "weitere", "pfad": "/spiele/gecko-volley/gecko-volley.html", "api": "geckovolley", "min": 2, "max": 2, "art": "tisch",
+      "text": "Gecko Volley: elastische Geckos, Netz und Ball – Volleyball für zwei." },
     { "id": "tron", "name": "Tron", "kat": "weitere", "pfad": "/spiele/tron/tron.html", "api": "tron", "min": 2, "max": 2, "art": "tisch",
       "text": "Tron: Lichtspuren ziehen – wer anstößt, verliert die Runde." },
     { "id": "bomberman", "name": "Bomberman", "kat": "weitere", "pfad": "/spiele/bomberman/bomberman.html", "api": "bomberman", "min": 2, "max": 2, "art": "tisch",

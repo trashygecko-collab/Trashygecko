@@ -35,6 +35,7 @@ var bereitSpiele = map[string]bool{
 	"einsxeins":       true,
 	"gaensespiel":     true,
 	"galgen":          true,
+	"geckovolley":     true,
 	"halma":           true,
 	"kniffel":         true,
 	"labyrinth":       true,

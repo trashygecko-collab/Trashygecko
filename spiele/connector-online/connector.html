@@ -2333,6 +2333,7 @@ let currentSiebzehnGame=null;
 let currentBaccaraGame=null;
 let currentSchiffeGame=null;
 let currentPongGame=null;
+let currentGeckoVolleyGame=null;
 let currentTronGame=null;
 let currentBombermanGame=null;
 let currentBubbleGame=null;
@@ -2572,7 +2573,7 @@ const SPIEL_ABFRAGEN={
  shipcrew:refreshShipcrew,
  schach:refreshSchach, chicago:refreshChicago, go:refreshGo, backgammon:refreshBackgammon,
  maumau:refreshMauMau, siebzehn:refreshSiebzehn, baccara:refreshBaccara,
- schiffe:refreshSchiffe, pong:refreshPong, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
+ schiffe:refreshSchiffe, pong:refreshPong, geckovolley:refreshGeckoVolley, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  cabo:refreshCabo, poker:refreshPoker,
  uno:refreshUno, schwimmen:refreshSchwimmen, maexchen:refreshMaexchen, arschloch:refreshArschloch,
  einsxeins:refreshEinsxeins, sechsundsechzig:refreshSechsundsechzig, galgen:refreshGalgen,
@@ -2668,6 +2669,7 @@ function gameStateFor(gameId){
  if(gameId==="baccara")return currentBaccaraGame;
  if(gameId==="schiffe")return currentSchiffeGame;
  if(gameId==="pong")return currentPongGame;
+ if(gameId==="geckovolley")return currentGeckoVolleyGame;
  if(gameId==="tron")return currentTronGame;
  if(gameId==="bomberman")return currentBombermanGame;
  if(gameId==="bubble")return currentBubbleGame;
@@ -4205,6 +4207,53 @@ async function refreshSchiffe(players){
   addStatusButton("Neue Partie", async()=>{
    if(await gameApiAction("schiffe", "reset")){
     openGame(gamePath("schiffe"));
+   }
+  });
+ }
+}
+
+// Gecko Volley: Ball und Figuren führt der Server, damit beide dieselbe Partie sehen.
+async function refreshGeckoVolley(players){
+ let game=null;
+ try{
+  const response=await fetch("/api/geckovolley?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!response.ok)throw Error();
+  game=(await response.json()).game;
+ }catch(e){
+  return;
+ }
+ currentGeckoVolleyGame=game;
+ if(!game)return;
+
+ const namen=game.spieler.map(p=>p.name).join(" gegen ");
+ const meiner=game.du>=0;
+
+ if(game.status==="invited"){
+  tttStatus("Gecko Volley: "+namen+" – "+game.spieler.length+" von 2 Plätzen belegt.");
+  if(meiner){
+   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("geckovolley"), null, "online"));
+  }else{
+   addStatusButton("Mitspielen", async()=>{
+    if(await gameApiAction("geckovolley","join")){
+     openGame(gamePath("geckovolley"), null, "online");
+    }
+   });
+  }
+  return;
+ }
+
+ if(game.status==="spiel"){
+  const stand=game.spieler.map(p=>p.name+" "+p.punkte).join(" : ");
+  tttStatus("Gecko Volley läuft – "+stand+" · Rallye "+game.rallye+" · Ziel "+game.ziel+".", "geckovolley");
+  return;
+ }
+
+ if(game.status==="ende"){
+  const stand=game.spieler.map(p=>p.punkte).join(" : ");
+  tttStatus("Gecko Volley beendet – "+(game.sieger||"niemand")+" gewinnt "+stand+".", "geckovolley");
+  addStatusButton("Neue Partie", async()=>{
+   if(await gameApiAction("geckovolley","reset")){
+    openGame(gamePath("geckovolley"), null, "online");
    }
   });
  }
@@ -11609,5 +11658,6 @@ zentraleAufbau();
 // den gemeinsamen Spielraum, wer hier ankommt landet dort (joinSingleRoom).
 </script>
 <script src="/spiele/pong-bruecke.js"></script>
+<script src="/spiele/gecko-volley-bruecke.js"></script>
 </body>
 </html>

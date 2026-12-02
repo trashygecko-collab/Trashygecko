@@ -493,6 +493,14 @@ func (r *Room) partien() []partie {
 				return nil
 			},
 			func() { r.Pong = nil }),
+		ohneSitz("Gecko Volley",
+			func() []string {
+				if g := r.GeckoVolley; g != nil {
+					return geckoIDs(g)
+				}
+				return nil
+			},
+			func() { r.GeckoVolley = nil }),
 		ohneSitz("Schiffe versenken",
 			func() []string {
 				if g := r.Schiffe; g != nil {
@@ -1008,6 +1016,11 @@ func (r *Room) aktivesSpiel(id string) string {
 			return s
 		}
 	}
+	if g := r.GeckoVolley; g != nil {
+		if s := fuerSitz("geckovolley", g.Status, idsVon(g.Spieler, func(p GeckoVolleySpieler) string { return p.ID })); s != "" {
+			return s
+		}
+	}
 	if g := r.Schiffe; g != nil {
 		if s := fuerSitz("schiffe", g.Status, idsVon(g.Spieler, func(p SchiffeSpieler) string { return p.ID })); s != "" {
 			return s
@@ -1188,6 +1201,12 @@ func (r *Room) playerInGame(id string) bool {
 		func() []string {
 			if g := r.Pong; g != nil {
 				return idsVon(g.Spieler, func(p PongSpieler) string { return p.ID })
+			}
+			return nil
+		},
+		func() []string {
+			if g := r.GeckoVolley; g != nil {
+				return idsVon(g.Spieler, func(p GeckoVolleySpieler) string { return p.ID })
 			}
 			return nil
 		},
