@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#17251f">
   <title>GECKO WARS - Artillerie mit Geckos</title>
-  <link rel="stylesheet" href="css/style.css?v=2.0.0">
-  <link rel="stylesheet" href="css/graphics.css?v=2.0.0">
+  <link rel="stylesheet" href="css/style.css?v=2.0.3">
+  <link rel="stylesheet" href="css/graphics.css?v=2.0.3">
+  <link rel="stylesheet" href="../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body data-stil="normal">
   <div id="app">
@@ -60,22 +61,6 @@
               </select>
             </label>
             <label class="field">
-              <span>Gefechtsart</span>
-              <select id="battle" aria-label="Gefechtsart">
-                <option value="ffa" selected>Freies Gefecht</option>
-                <option value="team">Teamkampf</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Kämpfer pro Team</span>
-              <select id="fightersPerPlayer" aria-label="Anzahl Kämpfer pro Team">
-                <option value="1">1 Kämpfer</option>
-                <option value="2" selected>2 Kämpfer</option>
-                <option value="3">3 Kämpfer</option>
-                <option value="4">4 Kämpfer</option>
-              </select>
-            </label>
-            <label class="field">
               <span>Bot-Schwierigkeit</span>
               <select id="difficulty" aria-label="Bot-Schwierigkeit">
                 <option value="easy">Leicht</option>
@@ -83,45 +68,67 @@
                 <option value="hard">Schwer</option>
               </select>
             </label>
-            <label class="field">
-              <span>Karte</span>
-              <select id="map" aria-label="Karte">
-                <option value="zufall" selected>Zufallskarte</option>
-                <option value="huegel">Grüne Hügel</option>
-                <option value="canyon">Roter Canyon</option>
-                <option value="inseln">Inselbogen</option>
-                <option value="festung">Alte Festung</option>
-              </select>
-            </label>
-            <label class="field field-wide">
-              <span>Waffenarsenal</span>
-              <select id="arsenal" aria-label="Waffenarsenal">
-                <option value="standard" selected>Standard · ausgewogen</option>
-                <option value="heavy">Schwer · mehr Sprengkraft</option>
-                <option value="chaos">Chaos · viel von allem</option>
-              </select>
-            </label>
           </div>
 
-          <div class="style-section">
-            <div class="section-label"><span>Designstil</span><span class="muted-label">Wähle deine Welt</span></div>
-            <div id="styleCards" class="style-cards" role="radiogroup" aria-label="Designstil">
-              <button type="button" class="style-card is-selected" data-style="normal" role="radio" aria-checked="true">
-                <canvas data-style-preview="normal" width="260" height="150" aria-hidden="true"></canvas>
-                <span class="style-card-text"><strong>NORMAL</strong><span>Gecko Warfare</span></span>
-              </button>
-              <button type="button" class="style-card" data-style="maedchen" role="radio" aria-checked="false">
-                <canvas data-style-preview="maedchen" width="260" height="150" aria-hidden="true"></canvas>
-                <span class="style-card-text"><strong>MÄDCHEN</strong><span>Sugar Chaos</span></span>
-              </button>
-              <button type="button" class="style-card" data-style="buben" role="radio" aria-checked="false">
-                <canvas data-style-preview="buben" width="260" height="150" aria-hidden="true"></canvas>
-                <span class="style-card-text"><strong>BUBEN</strong><span>Bloody Warfare</span></span>
-              </button>
+          <details class="setup-more">
+            <summary>Weitere Einstellungen</summary>
+            <div class="form-grid form-grid--mehr">
+              <label class="field">
+                <span>Gefechtsart</span>
+                <select id="battle" aria-label="Gefechtsart">
+                  <option value="ffa" selected>Freies Gefecht</option>
+                  <option value="team">Teamkampf</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Kämpfer pro Team</span>
+                <select id="fightersPerPlayer" aria-label="Anzahl Kämpfer pro Team">
+                  <option value="1">1 Kämpfer</option>
+                  <option value="2" selected>2 Kämpfer</option>
+                  <option value="3">3 Kämpfer</option>
+                  <option value="4">4 Kämpfer</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Karte</span>
+                <select id="map" aria-label="Karte">
+                  <option value="zufall" selected>Zufallskarte</option>
+                  <option value="huegel">Grüne Hügel</option>
+                  <option value="canyon">Roter Canyon</option>
+                  <option value="inseln">Inselbogen</option>
+                  <option value="festung">Alte Festung</option>
+                </select>
+              </label>
+              <label class="field field-wide">
+                <span>Waffenarsenal</span>
+                <select id="arsenal" aria-label="Waffenarsenal">
+                  <option value="standard" selected>Standard · ausgewogen</option>
+                  <option value="heavy">Schwer · mehr Sprengkraft</option>
+                  <option value="chaos">Chaos · viel von allem</option>
+                </select>
+              </label>
             </div>
-          </div>
 
-          <p id="setupHint" class="setup-hint">Tipp: Im freien Gefecht ist wirklich jeder dein Gegner. Auch der mit dem niedlichen Helm.</p>
+            <div class="style-section">
+              <div class="section-label"><span>Designstil</span><span class="muted-label">Wähle deine Welt</span></div>
+              <div id="styleCards" class="style-cards" role="radiogroup" aria-label="Designstil">
+                <button type="button" class="style-card is-selected" data-style="normal" role="radio" aria-checked="true">
+                  <canvas data-style-preview="normal" width="260" height="150" aria-hidden="true"></canvas>
+                  <span class="style-card-text"><strong>NORMAL</strong><span>Gecko Warfare</span></span>
+                </button>
+                <button type="button" class="style-card" data-style="maedchen" role="radio" aria-checked="false">
+                  <canvas data-style-preview="maedchen" width="260" height="150" aria-hidden="true"></canvas>
+                  <span class="style-card-text"><strong>MÄDCHEN</strong><span>Sugar Chaos</span></span>
+                </button>
+                <button type="button" class="style-card" data-style="buben" role="radio" aria-checked="false">
+                  <canvas data-style-preview="buben" width="260" height="150" aria-hidden="true"></canvas>
+                  <span class="style-card-text"><strong>BUBEN</strong><span>Bloody Warfare</span></span>
+                </button>
+              </div>
+            </div>
+          </details>
+
+          <p id="setupHint" class="setup-hint">Tipp: Im freien Gefecht ist jeder dein Gegner.</p>
           <div class="start-actions">
             <button id="startButton" class="primary-button" type="button"><span class="button-icon">▶</span> SPIEL STARTEN</button>
             <button id="quickHelpButton" class="ghost-button" type="button">So wird gespielt</button>

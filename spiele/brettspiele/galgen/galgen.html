@@ -197,6 +197,7 @@ html[data-stil="maedchen"] #btnStart{color:#fff6fa}
 }
 </style>
 <script src="../../stil.js"></script>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body data-stil="klassisch">
 
@@ -210,11 +211,14 @@ html[data-stil="maedchen"] #btnStart{color:#fff6fa}
     </g>
   </svg>
   <p class="start-text">Errate das Wort Buchstabe für Buchstabe. Jeder Fehlgriff bringt die Figur ein Stück weiter – sind die Leben aufgebraucht, ist die Runde verloren.</p>
-  <ul class="start-regeln">
+  <details class="start-hilfe">
+    <summary>So geht's</summary>
+    <ul class="start-regeln">
     <li>Tippe die Buchstaben auf der Tastatur an – Treffer erscheinen im Wort.</li>
     <li>Jeder Trefferbuchstabe gibt einen Punkt; die Kategorie hilft beim Raten.</li>
     <li>Ist das Wort gelöst, geht es mit der nächsten Runde weiter.</li>
   </ul>
+  </details>
   <div class="start-wahl">
     <label for="variante">Variante</label>
     <select id="variante">

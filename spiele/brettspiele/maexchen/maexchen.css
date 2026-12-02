@@ -338,6 +338,24 @@ html[data-stil="buben"] .karte h2{font-weight:600;letter-spacing:.2em}
   .ansagebanner{margin-bottom:5px}
   .ansagewahl{margin-bottom:5px}
 }
+/* Handy: eine Spalte, große Beschriftungen, keine doppelten Erkläungen. */
+@media(max-width:900px){
+  .startRaster{grid-template-columns:minmax(0,1fr)!important;gap:6px!important}
+  .startBlock{padding:8px!important}
+  /* Der Name ist am Handy vorbelegt („Du“); im Connector kommt er ohnehin vom Platz. */
+  .startBlock:has(#nameMensch){display:none}
+  .startBlock h2{font-size:16px!important;letter-spacing:.03em!important;margin:0 0 5px!important}
+  .startBlock .wahl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
+  #stufeFeld .wahl,#stilFeld .wahl,#spielerFeld .wahl{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .wahl button{min-height:48px!important;font-size:16px!important;padding:8px 4px!important}
+  .hinweis,.augenbraue{display:none!important}
+  .start{gap:7px!important;padding:0 0 6px!important}
+  .startText{font-size:16px!important;line-height:1.35!important;margin-top:4px!important}
+  .start h1{font-size:30px!important}
+  .namenFeld input{min-height:48px!important;font-size:16px!important}
+  .startKnopf{min-height:48px!important;font-size:16px!important}
+  .regelnStart ul{font-size:16px!important}
+}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;transition-duration:.001ms !important}
 }

@@ -191,6 +191,7 @@ body.pausiert canvas{opacity:.35}
 </style>
 <link rel="stylesheet" href="../schrift.css">
 <script src="../stil.js"></script>
+  <link rel="stylesheet" href="../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body data-stil="klassisch">
 
@@ -203,11 +204,14 @@ body.pausiert canvas{opacity:.35}
   <rect class="stein" x="104" y="28" width="34" height="34" rx="8" transform="rotate(45 121 45)" fill="none" stroke-width="3"/>
  </svg>
  <p class="start-text">Tausche zwei benachbarte Steine, damit drei oder mehr gleiche in einer Reihe liegen – und sammle in 60 Sekunden so viele Punkte wie möglich.</p>
- <ul class="start-regeln">
+ <details class="start-hilfe">
+   <summary>So geht's</summary>
+   <ul class="start-regeln">
   <li>Stein antippen, dann einen Nachbarn antippen – oder gleich hinüberziehen.</li>
   <li>Jede Reihe gibt 20 Punkte je Stein und etwas Zeit zurück; Ketten zählen doppelt so viel wie die vorige.</li>
   <li>Läuft die Zeit ab, ist die Runde vorbei. Den Rekord merkt sich der Browser.</li>
  </ul>
+ </details>
  <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
  <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
 </section>

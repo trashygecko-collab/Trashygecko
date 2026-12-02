@@ -443,7 +443,7 @@ html[data-stil="buben"] .blatt{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14
 
 /* Auf kleinen Geräten hat die Startseite viel Inhalt: Bühnenbild und große
    Titelzeile würden den Startknopf unter die Kante schieben. */
-@media (max-width:620px){
+@media (max-width:900px){
   .start{gap:8px;padding-top:10px}
   .hero .buehnenbild{display:none}
   .hero h1{font-size:clamp(38px,11vw,58px)}
@@ -451,4 +451,16 @@ html[data-stil="buben"] .blatt{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14
   .hero .live-zeile{display:none}
   .konfig{padding:12px}
   .konfig .abschnitt{margin-top:6px}
+  /* Keine Mindestbreiten aus zweispaltigen Karten: eine Spalte passt bei 320 px. */
+  .start{grid-template-columns:minmax(0,1fr);min-width:0}
+  .hero,.konfig{min-width:0;max-width:100%}
+  .modi,.felder{grid-template-columns:minmax(0,1fr)}
+  .wahl-karte{min-width:0}
+  .wahl-karte b,.wahl-karte small,.stil-knopf,.abschnitt>legend,.feld label,.feld select,.konfig-kopf p,.start-hinweis{font-size:16px}
+  .wahl-karte small{line-height:1.35}
+  .konfig-kopf p,.start-hinweis,.regeln-kurz{display:none}
+  .stil-reihe{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stil-knopf{min-width:0;padding-left:3px;padding-right:3px}
+  .feld select{min-height:48px}
+  .start-knopf{width:100%;font-size:16px}
 }

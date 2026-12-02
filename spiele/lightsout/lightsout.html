@@ -216,6 +216,7 @@ html[data-stil="buben"] .kreuz,body[data-stil="buben"] .kreuz,html[data-stil="bu
 html[data-stil="buben"] .titelleiste .kreuz,body[data-stil="buben"] .titelleiste .kreuz,html[data-stil="buben"] .statuszeile b,body[data-stil="buben"] .statuszeile b,html[data-stil="buben"] #regeln a,body[data-stil="buben"] a{color:#ff7b84}
 </style>
 <link rel="stylesheet" href="../schrift.css">
+  <link rel="stylesheet" href="../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <div class="app">
@@ -249,11 +250,14 @@ html[data-stil="buben"] .titelleiste .kreuz,body[data-stil="buben"] .titelleiste
   </g>
  </svg>
  <p class="start-text">Schalte alle 25 Lichter aus. Ein Tipp auf ein Feld wechselt es selbst und seine vier Nachbarn – jede Stellung ist lösbar.</p>
- <ul class="start-regeln">
+ <details class="start-hilfe">
+   <summary>So geht's</summary>
+   <ul class="start-regeln">
   <li>Tippe ein Feld an: es und die Nachbarn oben, unten, links und rechts wechseln.</li>
   <li>Leicht mischt vier Züge, Mittel sechs, Schwer neun.</li>
   <li>Ein Hinweis markiert ein Feld der kürzesten Lösung und kostet 15 Sekunden.</li>
  </ul>
+ </details>
  <div class="section">
   <span class="start-label">STUFE</span>
   <div class="start-wahl-reihe" id="stufeWahl">

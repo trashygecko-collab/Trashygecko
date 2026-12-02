@@ -6,8 +6,9 @@
 <meta name="theme-color" content="#0b241d">
 <title>Cabo – Kartenspiel</title>
 <link rel="stylesheet" href="../../schrift.css">
-<link rel="stylesheet" href="cabo.css">
+<link rel="stylesheet" href="cabo.css?v=2.0.3">
 <script src="../../stil.js"></script>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <main>
@@ -15,26 +16,27 @@
  <div class="start-kopf">
   <span class="start-kicker">Kartenspiel für 2–4</span>
   <h1>CABO</h1>
-  <p class="start-unter">Vier verdeckte Karten, zwei Startblicke und ein Ziel: am Ende die wenigsten Punkte in der Auslage haben. Spiele gegen den Computer oder mit mehreren Personen am selben Gerät.</p>
+  <p class="start-unter">Vier verdeckte Karten – am Ende gewinnt, wer die wenigsten Punkte hat.</p>
  </div>
- <div class="start-erklaerung">
+ <details class="start-hilfe">
+  <summary>So geht's</summary>
+  <div class="start-erklaerung">
   <b>So läuft ein Zug</b>
   <ol class="mini-flow">
    <li><span>1</span> Karte vom Nachziehstapel ziehen oder die oberste Ablagekarte nehmen.</li>
    <li><span>2</span> Entscheiden: tauschen, abwerfen oder die Kartenaktion nutzen.</li>
    <li><span>3</span> Eigene Karte wählen und den Tausch bestätigen – fertig.</li>
   </ol>
- </div>
+  </div>
+ </details>
  <div id="wahl">
   <h2>Spielmodus</h2>
   <div class="modi-wahl" id="modusWahl">
    <button type="button" class="modus-karte" data-modus="bot" aria-pressed="true">
     <b>Gegen Computer</b>
-    <small>Du gegen 1–3 Computer mit drei Schwierigkeitsstufen.</small>
    </button>
    <button type="button" class="modus-karte" data-modus="lokal" aria-pressed="false">
     <b>Am Gerät</b>
-    <small>2–4 Personen spielen nacheinander am selben Bildschirm.</small>
    </button>
   </div>
   <p class="klein" id="startText"></p>

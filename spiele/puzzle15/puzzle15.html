@@ -216,6 +216,7 @@ html[data-stil="buben"] a{color:#c8ff3d}
 
 <script src="../stil.js"></script>
 <link rel="stylesheet" href="../schrift.css">
+  <link rel="stylesheet" href="../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <div class="app">
@@ -247,11 +248,14 @@ html[data-stil="buben"] a{color:#c8ff3d}
   <text x="114" y="85" font-size="13" text-anchor="middle" fill="var(--gold)">…</text>
  </svg>
  <p class="start-text">Schiebe die Platten, bis die Zahlen von 1 bis 15 der Reihe nach liegen und das Loch unten rechts ist. Jede Aufgabe ist durch echte Züge gemischt und damit lösbar.</p>
- <ul class="start-regeln">
+ <details class="start-hilfe">
+   <summary>So geht's</summary>
+   <ul class="start-regeln">
   <li>Nur Platten direkt neben dem Loch lassen sich hineinschieben.</li>
   <li>Die Uhr startet mit dem ersten Zug; die wenigsten Züge je Größe bleiben gespeichert.</li>
   <li>Unter „Bild“ liegt hinter den Platten ein Motiv – Teddy, Fische, Katze, Einhorn, Strand oder Pärchen.</li>
  </ul>
+ </details>
  <div class="section">
   <span class="start-label">GRÖSSE</span>
   <div class="start-wahl-reihe" id="stufeWahl">

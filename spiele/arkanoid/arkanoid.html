@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#081f1a">
 <title>Arkanoid – TrashyGecko Arcade</title>
 <link rel="stylesheet" href="../schrift.css">
-<link rel="stylesheet" href="../spiel-start.css">
+<link rel="stylesheet" href="../spiel-start.css?v=2.0.6">
 <script src="../stil.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -237,6 +237,14 @@ body[data-stil="buben"] .meldung-knoepfe button{color:#fff}
  .taste{min-width:17px;height:17px;font-size:8px;padding:0 3px}
  .start-fuss{display:none}
 }
+@media(max-width:900px){
+ /* Auf dem Handy zählt die Auswahl, nicht die Dekoration. */
+ .marke,.merkmale{display:none}
+ .unterzeile{display:block;overflow:visible;font-size:16px;line-height:1.35}
+ .stil-knopf span:not(.stil-punkt),.stufe-knopf span{display:none}
+ .stil-knopf,.stufe-knopf{min-height:48px;padding:6px 3px;font-size:16px}
+ .start-block:has(.steuer-raster){display:none}
+}
 @media(orientation:landscape) and (max-height:620px){
  #app{padding:5px 10px;gap:4px}
  .kopf{min-height:28px}
@@ -297,8 +305,8 @@ body[data-stil="buben"] .meldung-knoepfe button{color:#fff}
  <section class="startbereich" id="startbereich" aria-labelledby="startTitel">
   <div class="start-hero">
    <p class="marke">50 Level · drei Welten · elf Extras</p>
-   <h1 class="start-titel" id="startTitel">ARKANOID<span>BREAK THE WALL</span></h1>
-   <p class="unterzeile">Halte die Kugel im Spiel, zerschlage jede Wand und sammle die Kapseln ein. Zwei Kanonen, die richtige Länge und ein gutes Auge bringen dich durch 50 Level.</p>
+   <h1 class="start-titel" id="startTitel">ARKANOID</h1>
+   <p class="unterzeile">Halte die Kugel im Spiel und zerschlage jede Wand.</p>
    <div class="start-bild">
     <canvas id="startSzene" width="480" height="260" aria-label="Vorschau des Arkanoid-Spielfelds"></canvas>
     <div class="start-badge">REKORD <b id="rekordStart">0</b></div>

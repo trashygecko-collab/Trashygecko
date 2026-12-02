@@ -224,6 +224,7 @@ html[data-stil="buben"] .kopf button{color:#e6e9ec}
 html[data-stil="maedchen"] .titelleiste .titel{color:#3a0f24}
 </style>
 <link rel="stylesheet" href="../schrift.css">
+  <link rel="stylesheet" href="../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <div class="app">
@@ -259,11 +260,14 @@ html[data-stil="maedchen"] .titelleiste .titel{color:#3a0f24}
   </g>
  </svg>
  <p class="start-text">Decke alle sicheren Felder auf, ohne eine Mine zu treffen. Die Zahlen zeigen, wie viele Minen an ein Feld grenzen – der erste Tipp ist immer sicher.</p>
- <ul class="start-regeln">
+ <details class="start-hilfe">
+   <summary>So geht's</summary>
+   <ul class="start-regeln">
   <li>Tippe ein Feld auf; leere Felder decken ihre Umgebung gleich mit auf.</li>
   <li>Flaggen setzt du per Rechtsklick, langem Druck oder dem Flaggen-Knopf.</li>
   <li>Die Uhr startet mit dem ersten Feld; je Stufe merkt sich der Browser die Bestzeit.</li>
  </ul>
+ </details>
  <div class="section">
   <span class="start-label">STUFE</span>
   <div class="start-wahl-reihe" id="stufeWahl">

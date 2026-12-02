@@ -894,6 +894,7 @@ html[data-stil="maedchen"],html[data-stil="buben"]{--sieger:var(--gold)}
 </style>
 <script src="../stil.js"></script>
 <link rel="stylesheet" href="../schrift.css">
+  <link rel="stylesheet" href="../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 
 <body>
@@ -913,21 +914,19 @@ html[data-stil="maedchen"],html[data-stil="buben"]{--sieger:var(--gold)}
     </svg>
 
     <p class="start-text">
-        Kopfrechnen, Gleichungen, Zahlen merken und Zahlenketten –
-        jede Runde zeigt am Ende dein Ergebnis.
+        Kopfrechnen, Gleichungen, Zahlen merken und Zahlenketten.
     </p>
 
-    <ul class="start-regeln">
-        <li>Tippe die Antwort über die Zahlentasten oder die Tastatur ein.</li>
-        <li>Jede richtige Antwort zählt einen Punkt; bei einem Fehler steht die Lösung dabei.</li>
-        <li>Wähle unten eine Spielart – oder starte direkt mit den Grundrechenarten.</li>
-    </ul>
+    <details class="start-hilfe">
+        <summary>So geht's</summary>
+        <ul class="start-regeln">
+            <li>Tippe die Antwort über die Zahlentasten oder die Tastatur ein.</li>
+            <li>Jede richtige Antwort zählt einen Punkt; bei einem Fehler steht die Lösung dabei.</li>
+            <li>Wähle unten eine Spielart – oder starte direkt mit den Grundrechenarten.</li>
+        </ul>
+    </details>
 
-    <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
-
-    <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
-
-    <p class="start-arten-titel">SPIELART</p>
+    <p class="start-arten-titel">SPIELART WÄHLEN</p>
 
     <div class="start-arten">
 
@@ -956,6 +955,10 @@ html[data-stil="maedchen"],html[data-stil="buben"]{--sieger:var(--gold)}
         </button>
 
     </div>
+
+    <button class="start-knopf" id="btnStart" type="button">SCHNELLSTART: GRUNDRECHENARTEN</button>
+
+    <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
 
     <a class="back nur-lokal" href="../spiele.html">
         ← ZU DEN SPIELEN

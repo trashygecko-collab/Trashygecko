@@ -264,7 +264,23 @@ html[data-stil="buben"]{
 .spiel-dach-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 #btnPause{flex:0 0 auto;min-height:34px;padding:5px 10px;font-size:12px}
 @media (max-width:480px){
+ /* Startseite: Modus zweispaltig, Stufen und Stil in einer Reihe. */
+ #start .modi-wahl{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #start .stufen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #start [data-tg-stil]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #start .start-kopf{margin-bottom:8px}
+ #start .start-kicker{display:none}
  .modi-wahl{grid-template-columns:1fr}
  .namen-felder{grid-template-columns:1fr}
  .spiel-dach-top{gap:5px}
+}
+
+@media (max-width:767px){
+ #start:not([hidden]) ~ #regeln{display:none!important}
+ #start .start-unter{font-size:16px;line-height:1.45}
+ #start #startText,#start #stufeText,#start #spielerzahlText{display:none}
+ #start .start-erklaerung{padding:0 12px 10px}
+ #start .wahl{margin-top:10px}
+ #start .modus-karte{min-height:48px;font-size:16px}
+ #start .modus-karte b{font-size:16px}
 }

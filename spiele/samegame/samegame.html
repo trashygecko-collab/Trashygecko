@@ -227,6 +227,7 @@ html[data-stil="buben"] .kreuz,body[data-stil="buben"] .kreuz,html[data-stil="bu
 </style>
 <link rel="stylesheet" href="../schrift.css">
 <script src="../stil.js"></script>
+  <link rel="stylesheet" href="../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body data-stil="normal">
 <div class="app">
@@ -254,11 +255,14 @@ html[data-stil="buben"] .kreuz,body[data-stil="buben"] .kreuz,html[data-stil="bu
   </g>
  </svg>
  <p class="start-text">Tippe auf eine Gruppe gleichfarbiger Steine – mindestens zwei. Die Gruppe verschwindet, der Rest rutscht nach. Je größer die Gruppe, desto mehr Punkte.</p>
- <ul class="start-regeln">
+ <details class="start-hilfe">
+   <summary>So geht's</summary>
+   <ul class="start-regeln">
   <li>Waagerecht oder senkrecht verbundene Steine gleicher Farbe bilden eine Gruppe.</li>
   <li>Punkte: (Steine − 2)². Ein leeres Brett bringt 1000 Punkte extra.</li>
   <li>Der letzte Zug lässt sich zurücknehmen; der Rekord bleibt je Größe gespeichert.</li>
  </ul>
+ </details>
  <div class="section">
   <span class="start-label">GRÖSSE</span>
   <div class="start-wahl-reihe" id="stufeWahl">

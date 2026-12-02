@@ -102,6 +102,34 @@ html[data-stil="buben"]{--neu-1:#e0242f;--neu-2:#c41724;--neu-text:#150a0c;--neu
 .modus-quote{grid-column:1/-1;color:var(--muted);font-size:11.5px;min-height:0}
 .modus-quote:empty{display:none}
 
+/* Jede Variante ist eine Zeile, die sich erst auf Wunsch öffnet. Damit steht
+   auf dem Handy die ganze Auswahl im Blick, statt fünf langer Karten. */
+details.modus{display:block;padding:0;min-width:0}
+details.modus>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-height:56px;padding:10px 16px;cursor:pointer;list-style:none;font-size:17px;font-weight:600}
+details.modus>summary::-webkit-details-marker{display:none}
+details.modus>summary::after{content:"+";font-size:24px;line-height:1;color:var(--muted)}
+details.modus[open]>summary::after{content:"–"}
+details.modus[open]>summary{border-bottom:1px solid var(--linie)}
+.modus-kopf h3{margin:0;font-size:17px;font-weight:600;line-height:1.25}
+.modus-inhalt{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px 11px;
+  padding:12px 13px 14px;align-items:start;min-width:0}
+.modus-inhalt .modus-vorschau{grid-row:span 3;width:78px}
+.modus-inhalt .modus-text{min-width:0;overflow-wrap:anywhere}
+.modus-inhalt .start{grid-column:2;justify-self:stretch}
+.modus-option{flex-wrap:wrap;justify-content:space-between}
+.modus-liste,.auswahl,main{min-width:0;max-width:100%}
+.modus-liste{grid-template-columns:minmax(0,1fr)!important;min-width:0}
+@media(max-width:420px){
+  .modus-inhalt{grid-template-columns:52px minmax(0,1fr);gap:8px 9px;padding:10px 12px 12px}
+  .modus-inhalt .modus-vorschau{width:52px}
+  details.modus>summary{padding:10px 12px}
+  .modus-option{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-bottom:10px}
+  .modus-option select{width:100%}
+  .stil-knoepfe{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .stil-knopf{padding-left:6px;padding-right:6px;font-size:15px}
+}
+
 /* ------------------------------------------------------------ Spielfenster */
 .fenster{border:1px solid var(--linie);border-radius:16px;overflow:hidden;
   background:linear-gradient(180deg,var(--panel),var(--panel-2));
@@ -833,6 +861,7 @@ html[data-stil] body .bahn .karte.gewaehlt{
   opacity:1!important;filter:none!important}
 
 </style>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <main class="seite">
@@ -842,7 +871,7 @@ html[data-stil] body .bahn .karte.gewaehlt{
   </header>
 
   <section class="auswahl" id="modusAuswahl" aria-label="Spielmodus wählen">
-    <p class="start-text">Fünf Varianten, drei Grafikstile. Wähle Stil und Variante – Start, Einstellungen und Bedienung liegen vollständig im Spiel.</p>
+    <p class="start-text">Stil wählen, Variante antippen – fertig.</p>
     <div class="stil-wahl" id="stilWahl" aria-label="Grafikstil wählen">
       <span class="stil-titel">Grafikstil</span>
       <div class="stil-knoepfe" id="stilKnoepfe">
@@ -901,7 +930,7 @@ html[data-stil] body .bahn .karte.gewaehlt{
 <script src="js/freecell.js"></script>
 <script src="js/pyramid.js"></script>
 <script src="js/tripeaks.js"></script>
-<script src="js/shell.js"></script>
+<script src="js/shell.js?v=2.0.1"></script>
 <script src="js/schnittstelle.js"></script>
 <script src="../../zurueck.js" data-kein-knopf="1"></script>
 </body>

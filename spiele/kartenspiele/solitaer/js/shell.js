@@ -164,9 +164,18 @@
     liste.innerHTML = "";
     Object.keys(TG.MODI).forEach(function (id) {
       var m = TG.MODI[id];
-      var karte = document.createElement("article");
+      var karte = document.createElement("details");
       karte.className = "modus";
       karte.dataset.modus = id;
+
+      var kopf = document.createElement("summary");
+      kopf.className = "modus-kopf";
+      var h = document.createElement("h3");
+      h.textContent = m.name;
+      kopf.appendChild(h);
+
+      var inhalt = document.createElement("div");
+      inhalt.className = "modus-inhalt";
 
       var vorschau = document.createElement("div");
       vorschau.className = "modus-vorschau";
@@ -174,11 +183,9 @@
 
       var text = document.createElement("div");
       text.className = "modus-text";
-      var h = document.createElement("h3");
-      h.textContent = m.name;
       var p = document.createElement("p");
       p.textContent = m.kurz;
-      text.append(h, p);
+      text.append(p);
 
       if (m.optionen && m.optionen.length) {
         m.optionen.forEach(function (o) {
@@ -215,7 +222,8 @@
         Shell.starten(id, opt);
       });
 
-      karte.append(vorschau, text, knopf, quote);
+      inhalt.append(vorschau, text, knopf, quote);
+      karte.append(kopf, inhalt);
       liste.appendChild(karte);
     });
   }

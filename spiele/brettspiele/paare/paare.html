@@ -163,6 +163,15 @@ body.pausiert .tile{cursor:default}
   .start-knopf{padding:10px 22px;font-size:15px}
   .start-fehler{min-height:14px;margin-top:4px}
 }
+@media(max-width:430px){
+  .start h1{font-size:28px}
+  .start-text,.start .choice small,.section-label,.start-fehler{font-size:16px}
+  .choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .choice-grid .choice:last-child{grid-column:1/-1}
+  .start .pair-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+  .start .pair-grid .choice{font-size:16px}
+  .start-knopf{font-size:16px}
+}
 @media(max-width:420px){
   body{padding:4px}
   .app{padding:0;border-radius:13px}
@@ -246,6 +255,7 @@ html[data-stil="buben"] .feedback{color:#adb4bc}
 html[data-stil="buben"] .result-text{color:#adb4bc}
 </style>
 <link rel="stylesheet" href="../../schrift.css">
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <div class="app">
@@ -268,11 +278,14 @@ html[data-stil="buben"] .result-text{color:#adb4bc}
     </g>
   </svg>
   <p class="start-text">Suche die gleichen Zeichen: 25 Felder, bis zu zwölf Paare. Ein Tipp auf zwei Felder deckt sie auf – stimmen sie überein, bleiben sie sichtbar.</p>
-  <ul class="start-regeln">
+  <details class="start-hilfe">
+    <summary>So geht's</summary>
+    <ul class="start-regeln">
     <li>Tippe zwei Felder an – gleiche Zeichen bleiben als gefundenes Paar stehen.</li>
     <li>Die Spielart bestimmt die Zeichen, die Anzahl die Paare im Feld.</li>
     <li>Für jede Einstellung merkt sich der Browser deine Bestzeit.</li>
   </ul>
+  </details>
 
   <div class="section" id="kindSection">
     <span class="section-label">SPIELART</span>

@@ -141,7 +141,22 @@ html[data-stil="buben"] .feld .nr,body[data-stil="buben"] .feld .nr{color:#aab4b
 
 /* Lesbarkeit 11: geprüft 21.11.2026 */
 html[data-stil="klassisch"] .feld.sonder .nr{color:#ffd8cf}
+
+
+/* Mobil: Lokal- und Online-Start getrennt, 48-px-Bedienung, Rückweg im Kopf */
+@media (max-width:900px){
+ .wg-kopf{gap:6px;align-items:stretch}
+ .wg-kopf .wg-titel{flex:1 1 auto;font-size:19px;letter-spacing:1px;align-self:center}
+ .wg-kopf #lage{font-size:13px;align-self:center}
+ .wg-kopf .tg-zurueck{flex:1 1 100%;min-height:48px;font-size:14px!important;padding:8px 10px!important}
+ #startLeiste,#onlineLeiste{width:100%;gap:8px}
+ #startLeiste #anzahl{flex:1 1 100%;min-height:48px;font-size:16px;padding:8px 10px}
+ #startLeiste .wg-btn,#onlineLeiste .wg-btn{min-height:48px;font-size:16px;padding:10px 14px}
+ #startLeiste .wg-btn{flex:1 1 100%}
+ #onlineLeiste .wg-btn{flex:1 1 45%}
+}
 </style>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <svg style="display:none" aria-hidden="true">
@@ -157,6 +172,7 @@ html[data-stil="klassisch"] .feld.sonder .nr{color:#ffd8cf}
 
 <main class="wg-app">
   <header class="wg-kopf">
+    <b class="wg-titel">Gänsespiel</b>
     <small id="lage">Bereit</small>
     <div class="wg-leiste" id="startLeiste">
       <select class="wg-btn" id="anzahl" aria-label="Spielerzahl">

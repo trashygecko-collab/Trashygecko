@@ -118,6 +118,7 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
 @media (max-width:380px){.start{padding:1.125rem 1rem 1rem}.start-grafik{font-size:1.8rem}.start p{font-size:.8125rem}}
 </style>
 
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <section id="startbildschirm" class="start-rahmen" aria-label="Startbildschirm Schlangen und Leitern">
@@ -127,11 +128,14 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
     <div class="start-grafik" aria-hidden="true"><span>⚀</span><span>⚂</span><span>⚄</span></div>
     <p>Würfelt reihum und zieht eure Figur vorwärts. Leitern tragen hinauf,
        Schlangen ziehen hinunter – wer Feld 100 genau erreicht, gewinnt.</p>
-    <ul class="start-liste">
+    <details class="start-hilfe">
+      <summary>So geht's</summary>
+      <ul class="start-liste">
       <li>Zu weit gewürfelt? Dann bleibt die Figur auf ihrem Feld stehen.</li>
       <li>Sechs Leitern hinauf, sechs Schlangen hinunter.</li>
       <li>Gespielt wird an einem Gerät, reihum.</li>
     </ul>
+    </details>
     <div class="start-wahl" role="group" aria-label="Spielerzahl">
       <span class="start-wahl-titel">SPIELER</span>
       <button type="button" data-anzahl="2" aria-pressed="true">2</button>

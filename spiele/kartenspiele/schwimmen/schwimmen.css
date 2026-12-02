@@ -551,9 +551,16 @@ html[data-stil="buben"] input { background: #0e1115; color: #e6e9ec; border-colo
 
 @media (max-width: 620px) {
   main { padding-top: 8px; padding-bottom: 24px; }
-  .panel, .startBlock { padding: 11px; }
-  .startKopf { padding-top: 10px; }
-  .wahl button { flex: 1 1 86px; min-height: 42px; }
+  .panel, .startBlock { padding: 10px; }
+  .startBlock { margin: 5px 0; padding: 9px; }
+  .startBlock h2 { margin-bottom: 6px; }
+  #stilFeld h2 { display: none; }
+  .startKopf { padding-top: 6px; }
+  .augenbraue, #modusHinweis, #stufeFeld .hinweis { display: none; }
+  .startText { font-size: 16px; line-height: 1.4; margin: 4px 0 0; }
+  #stilWahl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  #stilWahl button { min-width: 0; padding: 8px 4px; }
+  .wahl button { flex: 1 1 86px; min-height: 48px; }
   .table { gap: 9px; }
   .card { width: 66px; height: 94px; }
   .card .rank { font-size: 28px; }
@@ -580,4 +587,16 @@ html[data-stil="buben"] input { background: #0e1115; color: #e6e9ec; border-colo
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+
+/* Tablet: Startseite so kompakt wie am Handy, Spielfeld bleibt unberührt. */
+@media (max-width:900px){
+  .startKopf { padding-top: 6px; }
+  .augenbraue, #modusHinweis, #stufeFeld .hinweis { display: none; }
+  .startBlock { margin: 5px 0; padding: 9px; }
+  .startBlock h2 { margin-bottom: 6px; }
+  #stilFeld h2 { display: none; }
+  .startText { font-size: 16px; line-height: 1.4; margin: 4px 0 0; }
+  #stilWahl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  #stilWahl button { min-width: 0; padding: 8px 4px; }
 }

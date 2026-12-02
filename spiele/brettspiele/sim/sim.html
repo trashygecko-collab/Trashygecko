@@ -386,6 +386,7 @@ html[data-stil="maedchen"] .players small{color:#8f2450}
 html[data-stil="maedchen"] .players strong{color:#b0286a}
 </style>
 <link rel="stylesheet" href="../../schrift.css">
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 
@@ -405,11 +406,14 @@ html[data-stil="maedchen"] .players strong{color:#b0286a}
     <circle class="start-punkt" cx="14" cy="34" r="7"/>
   </svg>
   <p class="start-text">Sechs Punkte, fünfzehn Linien. Wer zuerst ein Dreieck in der eigenen Farbe schließt, hat die Runde verloren.</p>
-  <ul class="start-regeln">
+  <details class="start-hilfe">
+    <summary>So geht's</summary>
+    <ul class="start-regeln">
     <li>Ihr setzt abwechselnd je eine freie Linie in eurer Farbe – Kupfer beginnt.</li>
     <li>Drei eigene Linien um einen Punkt bilden ein Dreieck: Wer es schließt, verliert.</li>
     <li>Nach dem Ende startet „NEUES SPIEL“ die nächste Runde.</li>
   </ul>
+  </details>
   <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
   <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
 </section>

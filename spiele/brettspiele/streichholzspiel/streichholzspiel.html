@@ -429,6 +429,7 @@ html[data-stil="buben"] .reset{background:#1b1e23;border-color:#e0242f;color:#ff
 html[data-stil="maedchen"] .players small{color:#8f2450}
 </style>
 <link rel="stylesheet" href="../../schrift.css">
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <main class="app">
@@ -441,12 +442,15 @@ html[data-stil="maedchen"] .players small{color:#8f2450}
     <h1>21 STREICHHÖLZER</h1>
     <div class="start-bild" id="startBild" aria-hidden="true"></div>
     <p class="start-text">Ein uraltes Nim-Spiel: Nehmt abwechselnd ein bis drei Hölzer. Wer das letzte Holz nimmt, verliert – also immer schön den anderen in die Falle schicken.</p>
-    <ul class="start-regeln">
+    <details class="start-hilfe">
+      <summary>So geht's</summary>
+      <ul class="start-regeln">
       <li>21 Streichhölzer liegen auf dem Tisch.</li>
       <li>Pro Zug nehmt ihr <b>1, 2 oder 3</b> Hölzer.</li>
       <li>Danach ist der andere dran.</li>
       <li>Wer das <b>letzte</b> Holz nimmt, verliert.</li>
     </ul>
+    </details>
     <p class="start-info"><b>Für zwei Spieler</b> · Kupfer beginnt · ohne Zeitlimit</p>
     <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
     <p class="start-fehler" id="startFehler" role="alert"></p>

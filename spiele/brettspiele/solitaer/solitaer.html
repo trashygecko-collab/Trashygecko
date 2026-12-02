@@ -327,6 +327,7 @@ html[data-stil="maedchen"] #regeln summary,html[data-stil="maedchen"] #regeln a,
 html[data-stil="buben"] #btnNeu{background:#c2182e;color:#fff6f7}
 </style>
 <link rel="stylesheet" href="../../schrift.css">
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <main class="app">
@@ -339,11 +340,14 @@ html[data-stil="buben"] #btnNeu{background:#c2182e;color:#fff6f7}
   <h1>STEINE-SOLITÄR</h1>
   <div class="start-bild" id="startBild" aria-hidden="true"></div>
   <p class="start-text">Ein Stein springt über einen Nachbarn in das freie Loch dahinter. Der übersprungene Stein verschwindet – am Ende soll genau einer übrig bleiben, am schönsten in der Mitte.</p>
-  <ul class="start-regeln">
+  <details class="start-hilfe">
+    <summary>So geht's</summary>
+    <ul class="start-regeln">
    <li>33 Löcher, 32 Steine: die Mitte ist zu Beginn frei.</li>
    <li>Springe waagerecht oder senkrecht über einen Stein, nie diagonal.</li>
    <li>Rückgängig und der Rekord der wenigsten Reststeine bleiben erhalten.</li>
   </ul>
+  </details>
   <p class="start-info">Rekord <b id="startRekord">–</b> · 33 Löcher · 32 Steine</p>
   <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
   <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>

@@ -131,8 +131,9 @@ a{color:var(--gold)}
  .start-bild{max-width:190px;margin-bottom:8px}
  .start-punkte>div{padding:5px 3px}
  .start-punkte b{font-size:14px}
- .start-stufen button b{font-size:12px}
- .start-stufen button span{font-size:9.5px}
+ .start-stufen{grid-template-columns:1fr;gap:6px}
+ .start-stufen button{display:flex;justify-content:space-between;align-items:center;min-width:0;min-height:48px;padding:8px 12px}
+ .start-stufen button b,.start-stufen button span{display:inline;font-size:16px}
  .start .haupt{font-size:15px;padding:11px 14px}
 }
 @media (max-height:660px){
@@ -185,6 +186,7 @@ html[data-stil="buben"]{
 
 <script src="../stil.js"></script>
 <link rel="stylesheet" href="../schrift.css">
+  <link rel="stylesheet" href="../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <div class="app">

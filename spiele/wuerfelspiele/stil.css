@@ -51,6 +51,8 @@ body {
 
 /* --- Kopf ------------------------------------------------------------- */
 .kopf { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin: 4px 0 12px; }
+.kopf .rahmen-kopf { min-width: 0; flex: 1 1 260px; }
+.kopf .rahmen-titel { margin: 2px 0 0; font-size: clamp(24px, 4.8vw, 34px); line-height: 1.08; letter-spacing: .02em; color: var(--gold); overflow-wrap: anywhere; }
 .kopf p { margin: 2px 0 0; color: var(--matt); font-size: 13px; }
 .kopf .zurueck { margin-left: auto; }
 .kopf .zurueck a {
@@ -166,6 +168,20 @@ marke {
 
 /* --- Aufbau der Partie ------------------------------------------------ */
 .einrichten { display: grid; gap: 12px; }
+.einrichten .mini-titel { font-size: 17px; font-weight: 600; color: var(--text); }
+.einrichten .namenszeile input { width: 100%; height: 48px; font-size: 16px; }
+.einrichten .tasten { justify-content: stretch; }
+.einrichten .tasten .knopf { flex: 1 1 140px; }
+
+@media (max-width: 560px) {
+  .kopf .rahmen-titel { font-size: 26px; }
+  .kopf .zurueck { margin-left: 0; }
+  .einrichten { gap: 10px; padding: 14px; }
+  .einrichten .tasten { flex-direction: column; height: auto; align-items: stretch; }
+  .einrichten .tasten .knopf { flex: 0 0 auto; width: 100%; min-height: 48px; }
+  .einrichten .namenszeile { display: grid; grid-template-columns: 1fr; gap: 5px; }
+  .einrichten .namenszeile > span { font-size: 16px !important; }
+}
 .namenszeile { display: flex; gap: 8px; align-items: center; }
 .namenszeile input {
   flex: 1; min-width: 0; height: 44px; padding: 0 12px; border-radius: 10px;
