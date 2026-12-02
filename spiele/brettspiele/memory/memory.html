@@ -1117,7 +1117,9 @@ function aktion(name, daten) {
  var d = daten || {};
  switch (name) {
   case "flip":
-   if (!Number.isInteger(d.feld)) return { ok: false, fehler: "feld-ungueltig" };
+   if (!Number.isInteger(d.feld) || d.feld < 0 || d.feld >= S.karten.length) return { ok: false, fehler: "feld-ungueltig" };
+   if (!istDran() || (S.online && S.gesendet)) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+   if (S.karten[d.feld].auf || S.karten[d.feld].gefunden) return { ok: false, fehler: "karte-nicht-verfuegbar" };
    klick(d.feld);
    return { ok: true };
   case "start": return start({});

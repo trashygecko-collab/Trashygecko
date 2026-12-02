@@ -7404,3 +7404,90 @@ und der Katalog mit der neuen Kachel antworten mit HTTP 200.
   lesbar), Anwesenheit und Sitzungswiederherstellung je 200. Private
   Einladungen, Flüstern und eine komplette Mehrspieler-Partie wurden in
   dieser Runde nicht erneut gespielt; die Mechanik blieb unverändert.
+
+## 3.12.2026 – Praxisrunde: Connector, vollständige Partien, Optik
+
+**Gefunden und behoben (beide Ablagen):**
+
+- **Memory, Schnittstelle 2.0:** `aktion("flip")` nahm `999`, `-1` und `1.5`
+  als Feld an und meldete auch für eine bereits offene oder gefundene Karte
+  `{ok:true}`, obwohl nichts geschah. Jetzt kommen `feld-ungueltig`,
+  `karte-nicht-verfuegbar` bzw. `aktion-nicht-erlaubt`; gültige Züge und die
+  Oberfläche bleiben unverändert.
+- **Mastermind, lokales Zwei-Spieler-Spiel:** Jeder Rateversuch wurde
+  unabhängig vom tatsächlichen Zug immer als Rot gewertet. Blau kam dadurch
+  nie an die Reihe, Rot konnte über `max` hinaus weiterraten, und eine
+  Niederlage war nicht erreichbar. Die Auswertung nimmt jetzt die tatsächlich
+  am Zug befindliche Seite; ein erschöpfter Spieler wird übersprungen. Damit
+  wechseln sich Rot und Blau ab, Blau kann gewinnen, und nach 12 Versuchen je
+  Seite endet die Partie mit Vergleich bzw. Unentschieden.
+- Beim Testen zusätzlich bestätigt: `start(5)` wird weiterhin mit
+  `konfiguration-muss-objekt-sein` abgelehnt; ungültige Rate- und Farbwerte
+  werden weiterhin abgewiesen.
+
+**Geprüft (echte Messungen, lokaler Connector auf Port 8799):**
+
+- **Connector-Stresstest:** 8 verschiedene Spiele schnell geöffnet und
+  geschlossen; nie mehr als ein iframe, keine JS-Fehler, kein Querüberlauf.
+  Timer stiegen von 3 auf höchstens 18 und pendelten sich auf 13–15 ein; pro
+  weitere Runde kein Wachstum. Reload während Mahjong: 0 iframes. Größenwechsel
+  844×390, 1280×800 und 390×844 ohne Überlauf, iframe-Quelle bleibt erhalten.
+- **Chat und Namen:** leerer Name bleibt unverändert; Sonderzeichen
+  (`<b>Anna & "Bert"</b>`) und `<img onerror>` werden escaped dargestellt
+  (kein XSS); leere Nachricht wird nicht gesendet; 1000 Zeichen kommen an;
+  5 schnelle Nachrichten: 3 gesendet, 2 mit HTTP 429 abgewiesen und im Ausgang
+  mit „Erneut senden“ sichtbar; Name mitten im Chat änderbar.
+- **Zwei Tabs und Offline:** beide Tabs teilen dieselbe Sitzung; Nachrichten
+  erscheinen in beiden Richtungen. Offline zeigt der Connector
+  „Wiederverbindung läuft (Versuch 2 von 6)“ bzw. „Verbindung unterbrochen –
+  Wiederherstellung läuft“; die Nachricht landet mit „Netzwerkfehler“ im
+  Ausgang. Nach dem Wiederverbinden: „Verbunden“, neue Nachricht kommt an.
+- **Alle 61 Seiten mit Schnittstelle 2.0:** je Start, Stop und drei Zyklen;
+  `FERTIG 61 Seiten | Timer-Verdacht 0 | JS 0 | ungueltige Aktion ohne Fehler 0`.
+- **Vollständige Partien und Grenzfälle (2.0-API, zusätzlich UI-Stichproben):**
+  - TicTacToe: X gewinnt, O gewinnt, belegtes und außerhalb liegendes Feld
+    werden abgelehnt, Neustart; Bot antwortet nach einem echten UI-Klick;
+    alle drei Grafikstile setzen `data-stil` korrekt.
+  - Memory: vollständige Partie mit allen 8 Paaren gewonnen (8:0), Neustart;
+    ungültige Felder und wiederholtes Aufdecken werden abgelehnt.
+  - Mastermind: Sieg durch den geheimen Code; Solo-Niederlage nach 10 falschen
+    Versuchen (`bilanz.niederlage` 1); lokales Rot/Blau wechselt korrekt,
+    Blau gewinnt; Bot antwortet; ungültige Eingaben werden abgelehnt.
+  - Galgen: Niederlage nach 8 Fehlern, vollständiger Gewinn, doppelter
+    Buchstabe und ungültige Eingabe werden abgelehnt, Neustart.
+  - Snake: Fahrt in die Wand → „GAME OVER“, Neustart, Pause/Weiter,
+    ungültige Richtungen werden abgelehnt.
+  - VierGewinnt: X- und O-Sieg, ungültige Spalten (`7`, `-1`, `1.5`) werden
+    abgelehnt.
+- **Optik:** 25 Seiten × 2 Größen (390×844, 1280×800) = **50 Messungen**:
+  **0 Querüberlauf, 0 abgeschnittener Text, 0 Bedienelemente außerhalb des
+  Viewports, 0 JS-Fehler**. 12 Bildhinweise waren ausschließlich die
+  Empfehlungsstreifen im Connector; sie nutzen `object-fit:cover` und werden
+  absichtlich beschnitten, nicht verzerrt. Zusätzlich 25 Seiten bei 320×568:
+  0 Überlauf, 0 Elemente außerhalb. Größenwechsel und Hoch-/Querformat während
+  laufender Partien ohne Überlauf; zehn schnelle TicTacToe-Klicks ergeben genau
+  einen Zug; wiederholte Memory-Klicks werden jetzt sauber abgewiesen.
+- `python spiele/connector-online/sync.py --pruefen`: **synchron (239
+  gemeinsame Dateien, 4 Online-Dateien)**. Beide geänderten Spiele sind in
+  beiden Ablagen inhaltlich gleich (nur Zeilenenden wie bisher).
+
+**Offen / bewusst nicht umgebaut:**
+
+- Ein echter Mehrpersonen-Test mit zwei getrennten Personen, private
+  Einladungen, Flüstern und eine komplette Online-Partie wurden in dieser
+  Runde **nicht** erneut durchgeführt. Die vorhandenen Prüfungen decken
+  Chat/Präsenz/Sitzungswiederherstellung und lokale Partien ab, nicht einen
+  vollständigen Online-Spielverlauf.
+- Nicht alle 88 Spiele wurden vollständig durchgespielt. Vollständig geprüft
+  wurden die oben genannten sechs; die übrigen 55 Seiten mit 2.0-Schnittstelle
+  liefen durch den Start-/Stop-/Timer-Stresstest.
+- Kleine Zusatzschaltflächen (23–29 px) in Pacman, Skyjo und Backgammon bleiben
+  unter der 32-px-Konvention des Connectors. Sie sind erreichbar und wurden
+  nicht umgebaut; das ist eine offene Optik-/Touch-Aufgabe, kein neuer Fehler.
+- Service Worker und Browsercache wurden nur gesichtet: `spiele/sw.js` ist ein
+  Cache-first-Speicher für die iOS-/Mahjong-/Risiko-Teilmenge. Die geänderten
+  Spiele Memory und Mastermind liegen nicht in diesem Cache; ein vollständiger
+  Offline-Test des Service Workers war nicht Teil dieser Runde.
+- APK und Connector-Binaries wurden nicht neu gebaut, weil kein Go-Code
+  geändert wurde. Die bekannten Themen (Signaturschlüssel im Repo,
+  `stand_pruefen.py`-Altlasten) bleiben unverändert.

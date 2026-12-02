@@ -871,7 +871,7 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
       ereignis("mastermind:rate", { rate: rate });
       return { ok: true, gesendet: true, rate: rate };
     }
-    return rateLokal(eigeneFarbe(), rate);
+    return rateLokal(S.online ? eigeneFarbe() : S.turn, rate);
   }
 
   function rateLokal(farbe, rate) {
@@ -910,6 +910,7 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
       spielEnde(S.winner === "draw" ? "remis" : "gewonnen");
       return { ok: true, schwarz: info.schwarz, weiss: info.weiss };
     }
+    if (S.seiten[gegner].rows.length >= S.max) gegner = farbe;
     S.turn = gegner;
     zeichne();
     if (S.modus === "bot" && S.turn === "blue") {
