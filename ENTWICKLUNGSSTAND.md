@@ -7399,3 +7399,8 @@ und der Katalog mit der neuen Kachel antworten mit HTTP 200.
   ohne Ausgabe stehen und wurde abgebrochen; der zweite Lauf mit
   Fortschrittsausgabe lief dieselben 291 Messungen in gut drei Minuten
   vollständig durch (Ergebnis oben).
+- Live-API-Test am lokalen Connector: zwei Sitzungen (Anna-Nacht, Bert-Nacht),
+  Beitritt zum Raum TG-HALLE, Chat (Senden 200, Nachricht für den anderen
+  lesbar), Anwesenheit und Sitzungswiederherstellung je 200. Private
+  Einladungen, Flüstern und eine komplette Mehrspieler-Partie wurden in
+  dieser Runde nicht erneut gespielt; die Mechanik blieb unverändert.
