@@ -2334,6 +2334,7 @@ let currentBaccaraGame=null;
 let currentSchiffeGame=null;
 let currentPongGame=null;
 let currentGeckoVolleyGame=null;
+let currentGeckoRebornGame=null;
 let currentTronGame=null;
 let currentBombermanGame=null;
 let currentBubbleGame=null;
@@ -2525,7 +2526,7 @@ function openGame(path, art, modus){
  const def=spielDef(path);
  // Läuft im Raum schon eine Mensch-ärgere-dich-nicht-Runde, ist „online“
  // auch ohne ausdrücklichen Wunsch gemeint (Fortsetzen, Kachel, Neuladen).
- const wunsch=modus||(def&&((def.id==="menschaerger"&&currentMaenGame)||(def.id==="schwimmen"&&currentSchwimmenGame)||(def.id==="maexchen"&&currentMaexchenGame)||(def.id==="bingo"&&currentBingoGame)||(def.id==="streichholzspiel"&&currentStreichholzGame))?"online":"");
+ const wunsch=modus||(def&&((def.id==="menschaerger"&&currentMaenGame)||(def.id==="schwimmen"&&currentSchwimmenGame)||(def.id==="maexchen"&&currentMaexchenGame)||(def.id==="bingo"&&currentBingoGame)||(def.id==="streichholzspiel"&&currentStreichholzGame)||(def.id==="geckoreborn"&&currentGeckoRebornGame))?"online":"");
  spielOeffnen(spielAnzeigename(path),spielAdresse(path, art, wunsch),{mehrspieler:true,gameId:def?def.id:"",pfad:path,modus:wunsch});
 }
 
@@ -2573,7 +2574,7 @@ const SPIEL_ABFRAGEN={
  shipcrew:refreshShipcrew,
  schach:refreshSchach, chicago:refreshChicago, go:refreshGo, backgammon:refreshBackgammon,
  maumau:refreshMauMau, siebzehn:refreshSiebzehn, baccara:refreshBaccara,
- schiffe:refreshSchiffe, pong:refreshPong, geckovolley:refreshGeckoVolley, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
+ schiffe:refreshSchiffe, pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  cabo:refreshCabo, poker:refreshPoker,
  uno:refreshUno, schwimmen:refreshSchwimmen, maexchen:refreshMaexchen, arschloch:refreshArschloch,
  einsxeins:refreshEinsxeins, sechsundsechzig:refreshSechsundsechzig, galgen:refreshGalgen,
@@ -4256,6 +4257,45 @@ async function refreshGeckoVolley(players){
     openGame(gamePath("geckovolley"), null, "online");
    }
   });
+ }
+}
+
+// Gecko Reborn: Der Host rechnet die Welt, der Server trägt nur Tisch und
+// Stand. Die Brücke im Spielrahmen schickt Snapshot und Eingabe.
+async function refreshGeckoReborn(players){
+ let game=null;
+ try{
+  const response=await fetch("/api/geckoreborn?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!response.ok)throw Error();
+  game=(await response.json()).game;
+ }catch(e){
+  return;
+ }
+ currentGeckoRebornGame=game;
+ if(!game)return;
+ const meiner=game.hostId===sessionID||game.guestId===sessionID;
+ const namen=game.hostName+(game.guestName?" und "+game.guestName:"");
+ if(game.status==="invited"){
+  tttStatus("Gecko Reborn: "+namen+(game.guestName?" – Tisch bereit.":" – sucht noch einen Mitspieler."));
+  if(meiner){
+   addStatusButton("Spiel öffnen",()=>openGame(gamePath("geckoreborn"),null,"online"));
+  }else{
+   addStatusButton("Mitspielen",async()=>{
+    if(await gameApiAction("geckoreborn","join")){
+     openGame(gamePath("geckoreborn"),null,"online");
+    }
+   });
+  }
+  return;
+ }
+ if(game.status==="spiel"){
+  tttStatus("Gecko Reborn läuft – "+namen+" sind im Flüsterwald unterwegs.","geckoreborn");
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("geckoreborn"),null,"online"));
+  return;
+ }
+ if(game.status==="ergebnis"){
+  tttStatus("Gecko Reborn beendet – zurück ins Lager.","geckoreborn");
+  if(meiner)addStatusButton("Zum Ergebnis",()=>openGame(gamePath("geckoreborn"),null,"online"));
  }
 }
 
@@ -11600,5 +11640,6 @@ zentraleAufbau();
 </script>
 <script src="/spiele/pong-bruecke.js"></script>
 <script src="/spiele/gecko-volley-bruecke.js"></script>
+<script src="/spiele/gecko-reborn-bruecke.js"></script>
 </body>
 </html>

@@ -86,6 +86,7 @@ var spielApi = map[string]string{
 	"schiffe":           "schiffe",
 	"pong":              "pong",
 	"geckovolley":       "geckovolley",
+	"geckoreborn":       "geckoreborn",
 	"tron":              "tron",
 	"bomberman":         "bomberman",
 	"bubble":            "bubble",
@@ -152,6 +153,7 @@ var spielAnzeige = map[string]string{
 	"schiffe":           "Schiffe versenken",
 	"pong":              "Pong",
 	"geckovolley":       "Gecko Volley",
+	"geckoreborn":       "Gecko Reborn",
 	"tron":              "Tron",
 	"bomberman":         "Bomberman",
 	"bubble":            "Bubble Shooter",
@@ -195,6 +197,7 @@ var tischspiel = map[string]bool{
 	"schiffe":           true,
 	"pong":              true,
 	"geckovolley":       true,
+	"geckoreborn":       true,
 	"tron":              true,
 	"bomberman":         true,
 	"bubble":            true,
@@ -297,6 +300,10 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		}
 	case "geckovolley":
 		if g := r.GeckoVolley; g != nil {
+			return g.Status, true
+		}
+	case "geckoreborn":
+		if g := r.GeckoReborn; g != nil {
 			return g.Status, true
 		}
 	case "tron":

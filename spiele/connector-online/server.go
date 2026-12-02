@@ -321,6 +321,7 @@ func routes() http.Handler {
 	mux.HandleFunc("/api/schiffe", schiffeHandler)
 	mux.HandleFunc("/api/pong", pongHandler)
 	mux.HandleFunc("/api/geckovolley", geckoVolleyHandler)
+	mux.HandleFunc("/api/geckoreborn", geckoRebornHandler)
 	mux.HandleFunc("/api/tron", tronHandler)
 	mux.HandleFunc("/api/bomberman", bomberHandler)
 	mux.HandleFunc("/api/bubble", bubbleHandler)

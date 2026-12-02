@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1e18">
+<title>Gecko Reborn – TrashyGecko Arcade</title>
+<link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="../../spiel-start.css">
+<link rel="stylesheet" href="gecko-reborn.css">
+</head>
+<body data-reborn-stil="normal" data-tg-online="geckoreborn">
+<!-- Connector-Anbindung: /api/geckoreborn. Dieses Spiel ruft den Endpunkt nie selbst auf; die Brücke im Connector vermittelt. -->
+<div class="reborn-seite">
+  <header class="reborn-kopf">
+    <a class="reborn-zurueck" href="../../spiele.html" data-tg-zurueck aria-label="Zurück zur Spieleübersicht"><span aria-hidden="true">‹</span> Spiele</a>
+    <div class="reborn-kopf__titel">
+      <span class="reborn-kopf__marke">TRASHYGECKO · ARCADE</span>
+      <span class="reborn-kopf__name">GECKO REBORN</span>
+    </div>
+    <div class="reborn-kopf__knoepfe">
+      <button type="button" id="lagerKnopfOben" class="arcade-knopf reborn-klein">Lager</button>
+      <button type="button" id="vollbildKnopf" class="arcade-knopf reborn-klein arcade-vollbild" aria-pressed="false"><span class="vb-symbol" aria-hidden="true">⛶</span> <span class="vb-text">Vollbild</span></button>
+      <button type="button" id="pauseKnopf" class="arcade-knopf reborn-klein" hidden>Pause</button>
+    </div>
+  </header>
+
+  <main id="buehne" class="buehne" aria-label="Gecko Reborn">
+    <canvas id="feld" width="960" height="540" tabindex="0" aria-label="Pixelwelt: mit WASD laufen, mit Maus oder Leertaste angreifen"></canvas>
+
+    <!-- Startbildschirm -->
+    <section id="startBildschirm" class="reborn-start" aria-label="Startbildschirm">
+      <div class="start-held">
+        <div class="start-held__text">
+          <p class="start-marke">KLEINES ROGUELITE · GROSSE RÜCKKEHR</p>
+          <h1 class="start-titel">GECKO <em>REBORN</em></h1>
+          <p class="start-claim">Ein Wald, ein Lager, ein ewiger Kreis aus Scheitern und Wachsen.</p>
+          <p class="start-text">Kämpfe dich durch den Flüsterwald, sammle Beute und stelle dich dem Wurzelkönig. Stirbst du, behältst du Glut und Gold – und kommst stärker zurück.</p>
+        </div>
+        <div class="start-held__bild">
+          <canvas id="startVorschau" width="390" height="190" aria-label="Vorschau der gewählten Welt"></canvas>
+          <span class="start-stempel">PLATZHALTER<br>PIXEL-ART</span>
+        </div>
+      </div>
+
+      <div class="start-raster">
+        <div class="start-spalte">
+          <div class="start-block">
+            <p class="abschnitt">Spielmodus</p>
+            <div id="modusWahl" class="reborn-wahl" role="group" aria-label="Spielmodus"></div>
+            <p id="modusHinweis" class="reborn-hinweis">Einzelspieler – läuft vollständig offline.</p>
+          </div>
+          <div class="start-block">
+            <p class="abschnitt">Schwierigkeit</p>
+            <div id="stufenWahl" class="reborn-wahl reborn-wahl--stufe" role="group" aria-label="Schwierigkeit"></div>
+            <p id="stufenHinweis" class="reborn-hinweis">Ausgewogen. Mehr Gegner, mehr Belohnung – jederzeit im Lager änderbar.</p>
+          </div>
+          <div class="start-block start-extra">
+            <p class="abschnitt">Dein Lauf</p>
+            <div class="start-weg">
+              <div class="start-weg__schritt"><span>1</span><b>Lager</b><small>Glut ausgeben, Begleiter wählen.</small></div>
+              <div class="start-weg__schritt"><span>2</span><b>Flüsterwald</b><small>Kämpfen, Truhen öffnen, Tor aufstoßen.</small></div>
+              <div class="start-weg__schritt"><span>3</span><b>Wurzelarena</b><small>Den Wurzelkönig bezwingen.</small></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="start-spalte start-spalte--breit">
+          <div class="start-block">
+            <div class="start-block__kopf">
+              <p class="abschnitt">Dein Fortschritt</p>
+              <button type="button" id="lagerKnopfStart" class="reborn-textknopf">Lager &amp; Talente ›</button>
+            </div>
+            <div id="startWerte" class="reborn-werte" aria-live="polite"></div>
+          </div>
+          <div class="start-block start-block--zwei">
+            <div>
+              <p class="abschnitt">Grafikstil</p>
+              <div id="stilWahl" class="reborn-wahl reborn-wahl--stil" role="group" aria-label="Grafikstil"></div>
+            </div>
+            <div>
+              <p class="abschnitt">Begleiter</p>
+              <div id="begleiterWahl" class="reborn-wahl reborn-wahl--begleiter" role="group" aria-label="Begleiter"></div>
+            </div>
+          </div>
+          <div class="start-block start-extra">
+            <p class="abschnitt">Was bleibt</p>
+            <p class="start-extra__text">Glut und Gold bleiben nach jedem Tod. Im Lager kaufst du dauerhafte Talente – aus jedem Scheitern wird ein stärkerer nächster Lauf.</p>
+            <div class="start-skillchips">
+              <span>❤️ Leben</span><span>⚔️ Angriff</span><span>🛡️ Verteidigung</span><span>👟 Bewegung</span><span>🍀 Beute</span>
+            </div>
+          </div>
+          <div class="start-start">
+            <button type="button" id="startKnopf" class="arcade-knopf arcade-knopf--haupt">Abenteuer starten <span aria-hidden="true">›</span></button>
+            <p id="startStatus" class="start-status">Normal · Solo · Flüsterwald</p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="start-fuss">
+        <p><b>PC</b> WASD laufen · Maus/Leertaste angreifen · Q Spezial · E ausweichen · Esc Pause</p>
+        <p><b>Handy</b> Steuerkreuz links, drei große Knöpfe rechts. Keine Tastenkombinationen.</p>
+      </footer>
+    </section>
+
+    <!-- HUD -->
+    <div id="hud" class="hud" hidden aria-label="Spielstand">
+      <div class="hud-block hud-block--leben">
+        <div class="hud-kopf"><span id="hudName">Gecko</span><span id="hudStufe">Stufe 1</span></div>
+        <div class="hud-leiste"><span id="hudLebenBalken"></span></div>
+        <div class="hud-zeile"><strong id="hudLeben">80 / 80</strong><span id="hudGold">◈ 0</span></div>
+      </div>
+      <div class="hud-mitte">
+        <div id="bossLeiste" class="boss-leiste" hidden>
+          <span id="bossName">Wurzelkönig</span>
+          <div><i id="bossBalken"></i></div>
+        </div>
+        <p id="zielText" class="hud-ziel">Sammle Glut im Flüsterwald</p>
+      </div>
+      <div class="hud-block hud-block--rechts">
+        <div class="hud-zeile"><span id="hudZone">Lager</span><strong id="hudGlut">✦ 0</strong></div>
+        <div class="hud-zeile hud-zeile--klein"><span id="hudGefaehrten">Solo</span><span id="hudKills">0 besiegt</span></div>
+        <div class="hud-faehigkeiten">
+          <span id="hudQ" class="hud-faehigkeit">Q <b>Ruf</b></span>
+          <span id="hudE" class="hud-faehigkeit">E <b>Ausweichen</b></span>
+        </div>
+      </div>
+      <div id="onlineHinweis" class="online-hinweis" hidden></div>
+    </div>
+
+    <!-- Touchsteuerung -->
+    <div id="touchSteuerung" class="touch" hidden aria-label="Touch-Steuerung">
+      <div id="stickFeld" class="stick-feld" aria-label="Virtuelles Steuerkreuz">
+        <span id="stickNabe" class="stick-nabe"></span>
+      </div>
+      <div class="touch-knoepfe">
+        <button type="button" id="touchSpezial" class="touch-knopf touch-knopf--spezial" aria-label="Spezialfähigkeit">Q<span>Ruf</span></button>
+        <button type="button" id="touchAusweichen" class="touch-knopf touch-knopf--ausweichen" aria-label="Ausweichen">E<span>Weg</span></button>
+        <button type="button" id="touchAngriff" class="touch-knopf touch-knopf--angriff" aria-label="Angreifen">⚔<span>Schlag</span></button>
+      </div>
+    </div>
+
+    <!-- Overlays -->
+    <div id="pauseBlatt" class="reborn-schleier" hidden>
+      <section class="reborn-blatt" role="dialog" aria-modal="true" aria-labelledby="pauseTitel">
+        <p class="blatt-marke">VERSCHNAUFEN</p>
+        <h2 id="pauseTitel">Pause</h2>
+        <p class="blatt-text">Der Wald wartet. Ändere die Schwierigkeit oder schau im Lager vorbei.</p>
+        <div class="blatt-abschnitt"><p class="abschnitt">Schwierigkeit</p><div id="pauseStufen" class="reborn-wahl reborn-wahl--stufe" role="group" aria-label="Schwierigkeit ändern"></div></div>
+        <div class="blatt-knoepfe">
+          <button type="button" id="weiterKnopf" class="arcade-knopf arcade-knopf--haupt">Weiterspielen</button>
+          <button type="button" id="pauseLagerKnopf" class="arcade-knopf">Ins Lager</button>
+          <button type="button" id="pauseStopKnopf" class="arcade-knopf arcade-knopf--zweit">Zum Start</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="lagerBlatt" class="reborn-schleier" hidden>
+      <section class="reborn-blatt reborn-blatt--lager" role="dialog" aria-modal="true" aria-labelledby="lagerTitel">
+        <div class="lager-kopf">
+          <div>
+            <p class="blatt-marke">ZWISCHEN DEN VERSUCHEN</p>
+            <h2 id="lagerTitel">Das Lager</h2>
+            <p id="lagerText" class="blatt-text">Hier wird aus jedem Tod ein neuer Anfang.</p>
+          </div>
+          <div class="lager-werte">
+            <span><b id="lagerStufe">Stufe 1</b> Gecko</span>
+            <span><b id="lagerGlut">0</b> Glut</span>
+            <span><b id="lagerGold">0</b> Gold</span>
+          </div>
+        </div>
+        <div class="lager-tabs" role="tablist" aria-label="Lagerbereiche">
+          <button type="button" class="lager-tab aktiv" data-lager-tab="talente" role="tab" aria-selected="true">Talente</button>
+          <button type="button" class="lager-tab" data-lager-tab="begleiter" role="tab" aria-selected="false">Begleiter</button>
+          <button type="button" class="lager-tab" data-lager-tab="einstellungen" role="tab" aria-selected="false">Einstellungen</button>
+        </div>
+        <div id="lagerTalente" class="lager-inhalt">
+          <p class="lager-hinweis">Jede Stufe kostet Gold und wirkt dauerhaft. Fünf Wege, vier Stufen – mehr braucht es nicht.</p>
+          <div id="skillBaum" class="skill-baum"></div>
+        </div>
+        <div id="lagerBegleiter" class="lager-inhalt" hidden>
+          <p class="lager-hinweis">Begleiter helfen von selbst. Einen kannst du mitnehmen; freischalten sich mit deiner Gecko-Stufe.</p>
+          <div id="lagerGefaehrten" class="gefaehrten-liste"></div>
+        </div>
+        <div id="lagerEinstellungen" class="lager-inhalt" hidden>
+          <div class="lager-einstellung">
+            <p class="abschnitt">Schwierigkeit</p>
+            <div id="lagerStufen" class="reborn-wahl reborn-wahl--stufe" role="group" aria-label="Schwierigkeit"></div>
+            <p id="lagerStufenHinweis" class="lager-hinweis"></p>
+          </div>
+          <div class="lager-einstellung">
+            <p class="abschnitt">Grafikstil</p>
+            <div id="lagerStile" class="reborn-wahl reborn-wahl--stil" role="group" aria-label="Grafikstil"></div>
+          </div>
+        </div>
+        <div class="blatt-knoepfe lager-knoepfe">
+          <button type="button" id="lagerStartKnopf" class="arcade-knopf arcade-knopf--haupt">Neuer Versuch</button>
+          <button type="button" id="lagerSchliessen" class="arcade-knopf arcade-knopf--zweit">Zum Startbildschirm</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="ergebnisBlatt" class="reborn-schleier" hidden>
+      <section class="reborn-blatt reborn-blatt--ergebnis" role="dialog" aria-modal="true" aria-labelledby="ergebnisTitel">
+        <p id="ergebnisMarke" class="blatt-marke">DER WALD HAT GEWONNEN</p>
+        <h2 id="ergebnisTitel">Zurück ins Lager</h2>
+        <p id="ergebnisText" class="blatt-text">Deine Glut bleibt. Beim nächsten Mal wird es leichter.</p>
+        <div id="ergebnisWerte" class="ergebnis-werte"></div>
+        <p id="ergebnisLevel" class="ergebnis-level"></p>
+        <div class="blatt-knoepfe">
+          <button type="button" id="ergebnisLagerKnopf" class="arcade-knopf arcade-knopf--haupt">Ins Lager</button>
+          <button type="button" id="ergebnisNochmalKnopf" class="arcade-knopf">Sofort nochmal</button>
+          <button type="button" id="ergebnisStartKnopf" class="arcade-knopf arcade-knopf--zweit">Zum Start</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="wartenBlatt" class="reborn-schleier" hidden>
+      <section class="reborn-blatt">
+        <p class="blatt-marke">ONLINE-KOOP</p>
+        <h2>Gemeinsam unterwegs</h2>
+        <p id="wartenText" class="blatt-text">Warte auf den zweiten Gecko …</p>
+        <div class="warten-punkte" aria-hidden="true"><i></i><i></i><i></i></div>
+      </section>
+    </div>
+
+    <div id="hinweis" class="reborn-toast" hidden aria-live="polite"></div>
+  </main>
+
+  <p class="reborn-fussnote">Pixel-Platzhalter · Grafik, Effekte und Welten liegen getrennt in <code>js/grafik.js</code> und lassen sich austauschen.</p>
+</div>
+
+<script src="../../stil.js"></script>
+<script src="../../spiel-start.js"></script>
+<script src="js/grafik.js"></script>
+<script src="js/spiel.js"></script>
+<script src="../../zurueck.js" data-kein-knopf="1"></script>
+</body>
+</html>

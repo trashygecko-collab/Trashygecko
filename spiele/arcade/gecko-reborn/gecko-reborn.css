@@ -1,0 +1,472 @@
+/* ===========================================================================
+   GECKO REBORN – Gestaltung
+   Farben und Formen je Stil. Die Spielmechanik kennt keine Farben; sie liest
+   nur die Palette aus js/grafik.js. Diese Datei gestaltet Oberfläche, HUD,
+   Startbildschirm, Lager und Touchsteuerung.
+   ========================================================================= */
+
+:root{
+  --reborn-schrift:"Atkinson Hyperlegible","Segoe UI",Tahoma,sans-serif;
+}
+html[data-reborn-stil="normal"]{
+  --rb-bg:#071711;--rb-bg2:#0d2a20;--rb-panel:#0c241c;--rb-panel2:#123327;
+  --rb-line:#d9bc7c;--rb-line-soft:#d9bc7c55;--rb-gold:#e8cd8e;--rb-gold2:#c9a95f;
+  --rb-text:#f4ead6;--rb-muted:#a9c3b6;--rb-accent:#8fd0a8;--rb-danger:#e0705f;
+  --rb-shadow:#00000088;--rb-knopftext:#0b241d;--rb-stark:#ffffff;
+}
+html[data-reborn-stil="maedchen"]{
+  --rb-bg:#f7e6ee;--rb-bg2:#fdf3f8;--rb-panel:#fff8fb;--rb-panel2:#ffeaf3;
+  --rb-line:#df8eb1;--rb-line-soft:#df8eb166;--rb-gold:#b0476d;--rb-gold2:#d76994;
+  --rb-text:#3e1c2c;--rb-muted:#8b5a70;--rb-accent:#c94d86;--rb-danger:#c4395e;
+  --rb-shadow:#7b335a33;--rb-knopftext:#fff8fb;--rb-stark:#4a1430;
+}
+html[data-reborn-stil="buben"]{
+  --rb-bg:#090a0d;--rb-bg2:#16191f;--rb-panel:#14171c;--rb-panel2:#1e2229;
+  --rb-line:#5b626e;--rb-line-soft:#5b626e77;--rb-gold:#e0242f;--rb-gold2:#ff5560;
+  --rb-text:#eff1f3;--rb-muted:#9aa3b2;--rb-accent:#c7ced8;--rb-danger:#ff3946;
+  --rb-shadow:#000000cc;--rb-knopftext:#ffffff;--rb-stark:#ffffff;
+}
+
+*{box-sizing:border-box}
+::selection{background:var(--rb-gold);color:var(--rb-knopftext)}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:var(--reborn-schrift);
+  color:var(--rb-text);
+  background:
+    radial-gradient(1100px 650px at 50% -20%,var(--rb-bg2),transparent 70%),
+    radial-gradient(900px 700px at 96% 100%,var(--rb-panel2),transparent 65%),
+    var(--rb-bg);
+  background-attachment:fixed;
+  overflow-x:hidden;
+  overscroll-behavior:none;
+}
+html[data-reborn-stil="maedchen"] body{
+  background:
+    radial-gradient(circle at 12% 18%,#ffd9e9 0 2px,transparent 3px),
+    radial-gradient(circle at 84% 64%,#e7b9ff 0 2px,transparent 3px),
+    radial-gradient(1100px 650px at 50% -20%,#ffffff,transparent 70%),
+    radial-gradient(900px 700px at 96% 100%,#f6cfe2,transparent 65%),
+    linear-gradient(150deg,#fffafc,#f7e4ed 60%,#efd1df);
+  background-size:130px 130px,180px 180px,auto,auto,auto;
+}
+html[data-reborn-stil="buben"] body{
+  background:
+    repeating-linear-gradient(135deg,#ffffff05 0 1px,transparent 1px 14px),
+    radial-gradient(900px 600px at 50% -20%,#272b34,transparent 70%),
+    linear-gradient(160deg,#090a0d,#101318 60%,#08090b);
+}
+[hidden]{display:none!important}
+button{font-family:inherit}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--rb-gold);outline-offset:2px}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.9em;color:var(--rb-gold)}
+
+.reborn-seite{
+  width:min(1240px,100%);height:100dvh;min-height:0;
+  margin:0 auto;padding:8px clamp(8px,2vw,16px) 6px;
+  display:flex;flex-direction:column;gap:7px;
+}
+.reborn-kopf{display:flex;align-items:center;gap:10px;min-height:38px;flex:0 0 auto}
+.reborn-zurueck{
+  display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:4px 10px;
+  border:1px solid var(--rb-line-soft);border-radius:7px;background:var(--rb-panel);
+  color:var(--rb-gold);text-decoration:none;font-size:12px;white-space:nowrap
+}
+.reborn-zurueck:hover{background:var(--rb-panel2);border-color:var(--rb-line)}
+.reborn-kopf__titel{display:flex;flex-direction:column;line-height:1;min-width:0}
+.reborn-kopf__marke{font-size:8px;letter-spacing:.26em;color:var(--rb-muted);white-space:nowrap}
+.reborn-kopf__name{font-size:clamp(14px,2vw,19px);letter-spacing:.13em;color:var(--rb-gold);font-weight:700;white-space:nowrap}
+.reborn-kopf__knoepfe{display:flex;gap:6px;margin-left:auto;align-items:center}
+.reborn-klein{font-size:11px!important;padding:7px 10px!important;letter-spacing:.05em!important;text-transform:none!important}
+.reborn-klein .vb-symbol{margin-right:3px}
+
+.buehne{
+  position:relative;flex:1 1 auto;min-height:0;width:100%;
+  border:1px solid var(--rb-line-soft);border-radius:12px;overflow:hidden;
+  background:var(--rb-bg);
+  box-shadow:0 16px 50px var(--rb-shadow),inset 0 1px 0 #ffffff12;
+  isolation:isolate;
+}
+#feld{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;background:var(--rb-bg)}
+
+.reborn-fussnote{margin:0;text-align:center;font-size:10px;line-height:1.3;color:var(--rb-muted);flex:0 0 auto}
+
+/* ------------------------------------------------------------------ Start */
+.reborn-start{
+  position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:clamp(5px,1.2vh,12px);
+  padding:clamp(10px,2vh,20px) clamp(12px,2.4vw,24px);
+  overflow:hidden;
+  background:
+    radial-gradient(100% 80% at 50% -10%,var(--rb-panel2),transparent 68%),
+    radial-gradient(80% 70% at 100% 100%,var(--rb-bg2),transparent 70%),
+    linear-gradient(160deg,var(--rb-bg),var(--rb-bg2));
+}
+.reborn-start::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.4;
+  background:repeating-linear-gradient(180deg,transparent 0 3px,#00000014 3px 4px);
+}
+.reborn-start>*{position:relative;z-index:1}
+.start-held{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.72fr);align-items:center;gap:14px}
+.start-marke{margin:0 0 3px;font-size:9px;letter-spacing:.27em;color:var(--rb-muted);text-transform:uppercase}
+.start-titel{margin:0;font-size:clamp(36px,7.4vh,72px);line-height:.9;letter-spacing:.04em;font-weight:700;color:var(--rb-text);text-shadow:0 3px 0 var(--rb-shadow)}
+.start-titel em{font-style:normal;color:var(--rb-gold);display:inline-block}
+html[data-reborn-stil="buben"] .start-titel em{color:var(--rb-gold);text-shadow:0 0 25px #e0242f66}
+.start-claim{margin:7px 0 0;font-size:clamp(12px,1.8vh,15px);color:var(--rb-gold);letter-spacing:.025em}
+.start-text{margin:6px 0 0;max-width:56ch;font-size:clamp(11px,1.55vh,14px);line-height:1.42;color:var(--rb-text);opacity:.9;text-wrap:pretty}
+.start-held__bild{position:relative;min-width:0}
+#startVorschau{width:100%;height:auto;aspect-ratio:390/190;display:block;border-radius:10px;border:1px solid var(--rb-line-soft);background:var(--rb-bg2);image-rendering:pixelated;box-shadow:0 8px 24px var(--rb-shadow)}
+.start-stempel{
+  position:absolute;right:7px;bottom:7px;padding:3px 7px;border-radius:4px;
+  font-size:8px;line-height:1.15;letter-spacing:.13em;text-align:center;
+  color:var(--rb-gold);background:var(--rb-panel)c9;border:1px solid var(--rb-line-soft)
+}
+.start-weg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.start-weg__schritt{display:flex;flex-direction:column;gap:2px;padding:7px 8px;border:1px solid var(--rb-line-soft);border-radius:7px;background:var(--rb-panel)66;min-width:0}
+.start-weg__schritt span{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--rb-gold);color:var(--rb-bg2);font-size:10px;font-weight:700}
+.start-weg__schritt b{font-size:11px;color:var(--rb-text)}
+.start-weg__schritt small{font-size:9px;line-height:1.3;color:var(--rb-muted)}
+.start-extra__text{margin:0;font-size:10px;line-height:1.4;color:var(--rb-muted)}
+.start-skillchips{display:flex;flex-wrap:wrap;gap:4px}
+.start-skillchips span{padding:3px 6px;border:1px solid var(--rb-line-soft);border-radius:999px;font-size:9px;color:var(--rb-text);background:var(--rb-panel)55}
+.start-raster{display:grid;flex:1 1 auto;min-height:0;grid-template-columns:minmax(0,1.03fr) minmax(0,1fr);gap:clamp(8px,1.8vw,18px);align-items:stretch}
+.start-spalte{display:flex;flex-direction:column;gap:clamp(6px,1.1vh,10px);min-width:0}
+.start-spalte--breit{justify-content:flex-start;gap:clamp(8px,1.6vh,14px)}
+.start-start{margin-top:auto}
+.start-block{display:flex;flex-direction:column;gap:5px;min-width:0}
+.start-block--zwei{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.start-block__kopf{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.abschnitt{margin:0;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--rb-muted)}
+.reborn-textknopf{border:0;background:transparent;color:var(--rb-gold);font:inherit;font-size:11px;padding:4px 0;cursor:pointer;text-align:right}
+.reborn-textknopf:hover{text-decoration:underline}
+.reborn-werte{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.reborn-werte .wert{
+  padding:5px 7px;border-radius:7px;border:1px solid var(--rb-line-soft);background:var(--rb-panel);
+  display:flex;flex-direction:column;min-width:0
+}
+.reborn-werte b{font-size:clamp(13px,1.9vh,17px);line-height:1.1;color:var(--rb-stark);font-variant-numeric:tabular-nums}
+.reborn-werte span{font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--rb-muted);white-space:nowrap}
+.reborn-werte .fortschritt{grid-column:1/-1;height:4px;border-radius:2px;background:var(--rb-panel);overflow:hidden;border:0;padding:0}
+.reborn-werte .fortschritt i{display:block;height:100%;background:linear-gradient(90deg,var(--rb-gold2),var(--rb-gold))}
+
+.reborn-wahl{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.reborn-wahl button{
+  flex:1 1 auto;min-width:0;min-height:30px;padding:5px 7px;border-radius:7px;
+  border:1px solid var(--rb-line-soft);background:var(--rb-panel);color:var(--rb-text);
+  font-size:clamp(10px,1.5vh,12px);line-height:1.15;cursor:pointer;
+  transition:background .15s,border-color .15s,transform .08s
+}
+.reborn-wahl button:hover{background:var(--rb-panel2);border-color:var(--rb-line)}
+.reborn-wahl button.aktiv{background:var(--rb-gold);border-color:var(--rb-gold);color:var(--rb-knopftext);font-weight:700}
+.reborn-wahl button:disabled{opacity:.55;cursor:not-allowed}
+.reborn-wahl button{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+.reborn-wahl--stufe button{flex-direction:column;display:flex;gap:1px}
+.reborn-wahl--stufe small{display:block;font-size:8px;font-weight:400;opacity:.75}
+.reborn-wahl--stil button[data-wert="normal"].aktiv{background:#8fd0a8;border-color:#8fd0a8;color:#092219}
+.reborn-wahl--stil button[data-wert="maedchen"].aktiv{background:#f3a7c4;border-color:#f3a7c4;color:#45172c}
+.reborn-wahl--stil button[data-wert="buben"].aktiv{background:#e0242f;border-color:#e0242f;color:#fff}
+.reborn-wahl--begleiter button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px;padding:4px 5px}
+.reborn-wahl--begleiter .bg-symbol{font-size:15px;line-height:1}
+.reborn-wahl--begleiter small{font-size:7px;opacity:.7;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.reborn-wahl--begleiter button.aktiv{background:var(--rb-panel2);border-color:var(--rb-gold);color:var(--rb-gold);box-shadow:inset 0 0 0 1px var(--rb-gold-soft,transparent)}
+.reborn-wahl--begleiter button:disabled{opacity:.45}
+.reborn-hinweis{margin:0;font-size:10px;line-height:1.3;color:var(--rb-muted);min-height:1.3em}
+.start-start{display:flex;flex-direction:column;gap:4px;align-items:stretch}
+#startKnopf{width:100%}
+.start-status{margin:0;text-align:center;font-size:10px;color:var(--rb-muted);letter-spacing:.025em}
+.start-fuss{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;border-top:1px solid var(--rb-line-soft);padding-top:5px;flex:0 0 auto}
+.start-fuss p{margin:0;font-size:9px;line-height:1.25;color:var(--rb-muted);text-align:center}
+.start-fuss b{color:var(--rb-gold);font-weight:700}
+
+/* ------------------------------------------------------------------ HUD */
+.hud{
+  position:absolute;top:0;left:0;right:0;z-index:2;pointer-events:none;
+  display:grid;grid-template-columns:minmax(160px,.8fr) minmax(120px,1.3fr) minmax(170px,.8fr);
+  gap:8px;padding:8px;align-items:start;
+  background:linear-gradient(180deg,#00000073,transparent);
+}
+.hud-block{
+  background:color-mix(in srgb,var(--rb-panel) 88%,transparent);
+  border:1px solid var(--rb-line-soft);border-radius:8px;padding:6px 8px;
+  box-shadow:0 4px 14px var(--rb-shadow)
+}
+.hud-kopf,.hud-zeile{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.hud-kopf{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--rb-muted);margin-bottom:3px}
+.hud-kopf #hudName{color:var(--rb-gold);font-weight:700}
+.hud-leiste{height:7px;border-radius:4px;background:#00000055;overflow:hidden;border:1px solid #ffffff1c}
+.hud-leiste i,.hud-leiste span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#d95361,#f08a7b);transition:width .15s}
+html[data-reborn-stil="normal"] .hud-leiste span{background:linear-gradient(90deg,#d75a62,#9fd98d)}
+html[data-reborn-stil="maedchen"] .hud-leiste span{background:linear-gradient(90deg,#c94d86,#ff9dc2)}
+.hud-zeile{font-size:10px;margin-top:3px;color:var(--rb-text)}
+.hud-zeile strong{color:var(--rb-stark);font-variant-numeric:tabular-nums}
+.hud-zeile--klein{font-size:9px;color:var(--rb-muted)}
+.hud-faehigkeiten{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
+.hud-faehigkeit{font-size:8px;padding:2px 5px;border-radius:4px;border:1px solid var(--rb-line-soft);color:var(--rb-muted);white-space:nowrap}
+.hud-faehigkeit b{color:var(--rb-gold);font-weight:700}
+.hud-faehigkeit.bereit{color:var(--rb-text);border-color:var(--rb-gold2)}
+.hud-mitte{display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:3px}
+.hud-ziel{
+  margin:0;padding:4px 10px;border-radius:999px;border:1px solid var(--rb-line-soft);
+  background:color-mix(in srgb,var(--rb-panel) 88%,transparent);
+  font-size:10px;color:var(--rb-gold);text-align:center;text-wrap:balance;max-width:100%
+}
+.boss-leiste{width:min(450px,100%);border:1px solid var(--rb-line);border-radius:7px;padding:5px 7px;background:var(--rb-panel)}
+.boss-leiste>span{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--rb-gold)}
+.boss-leiste>div{height:7px;margin-top:3px;border-radius:4px;background:#00000066;overflow:hidden}
+.boss-leiste i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#862735,var(--rb-gold))}
+.online-hinweis{
+  grid-column:1/-1;justify-self:center;padding:3px 10px;border-radius:999px;
+  background:var(--rb-panel);border:1px solid var(--rb-accent);color:var(--rb-accent);
+  font-size:10px;letter-spacing:.04em
+}
+.hud .hud-block--rechts{justify-self:stretch}
+
+/* --------------------------------------------------------------- Touch */
+.touch{
+  position:absolute;left:0;right:0;bottom:0;z-index:3;pointer-events:none;
+  display:none;justify-content:space-between;align-items:flex-end;
+  padding:0 clamp(12px,4vw,28px) calc(10px + env(safe-area-inset-bottom)) ;
+}
+.touch>*{pointer-events:auto}
+.stick-feld{
+  width:clamp(104px,28vw,132px);aspect-ratio:1;border-radius:50%;
+  border:2px solid #ffffff40;background:radial-gradient(circle,#00000030,#0000005c);
+  box-shadow:inset 0 0 22px #00000055,0 4px 20px #00000055;position:relative;touch-action:none
+}
+.stick-feld::before,.stick-feld::after{content:"";position:absolute;background:#ffffff20}
+.stick-feld::before{left:16%;right:16%;top:50%;height:1px}
+.stick-feld::after{top:16%;bottom:16%;left:50%;width:1px}
+.stick-nabe{
+  position:absolute;left:50%;top:50%;width:43%;aspect-ratio:1;border-radius:50%;
+  transform:translate(-50%,-50%);background:color-mix(in srgb,var(--rb-gold) 84%,#000);
+  box-shadow:0 3px 0 #00000066,inset 0 1px 0 #ffffff77;border:1px solid var(--rb-line)
+}
+.touch-knoepfe{display:flex;align-items:flex-end;gap:clamp(7px,2vw,12px)}
+.touch-knopf{
+  border-radius:50%;border:2px solid #ffffff40;color:#fff;background:#00000055;
+  font-family:inherit;font-weight:700;touch-action:manipulation;user-select:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;
+  box-shadow:0 4px 15px #00000055,inset 0 1px 0 #ffffff2e
+}
+.touch-knopf span{font-size:8px;font-weight:400;margin-top:2px;letter-spacing:.05em;opacity:.9}
+.touch-knopf--angriff{width:clamp(76px,20vw,96px);aspect-ratio:1;font-size:clamp(22px,5vw,28px);background:color-mix(in srgb,var(--rb-gold) 82%,#000);color:var(--rb-knopftext);border-color:var(--rb-gold)}
+.touch-knopf--spezial,.touch-knopf--ausweichen{width:clamp(58px,15vw,70px);aspect-ratio:1;font-size:clamp(16px,4vw,20px);background:#00000055}
+.touch-knopf:active,.touch-knopf.gedrueckt{transform:translateY(2px) scale(.97);filter:brightness(1.15)}
+.touch-knopf:disabled{opacity:.4}
+
+/* ------------------------------------------------------------- Overlays */
+.reborn-schleier{
+  position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;
+  padding:12px;background:#0000009e;backdrop-filter:blur(3px);overflow:auto;
+  animation:rb-ein .18s ease both
+}
+@keyframes rb-ein{from{opacity:0}to{opacity:1}}
+.reborn-blatt{
+  width:min(460px,100%);max-height:calc(100dvh - 30px);overflow:auto;
+  border:1px solid var(--rb-line);border-radius:13px;
+  background:linear-gradient(180deg,var(--rb-panel),var(--rb-bg2));
+  color:var(--rb-text);padding:clamp(14px,3vh,24px);
+  box-shadow:0 20px 65px #000000a8,inset 0 1px 0 #ffffff16;text-align:center
+}
+.reborn-blatt h2{margin:0 0 6px;font-size:clamp(24px,4.5vh,34px);letter-spacing:.07em;line-height:1.05;color:var(--rb-gold)}
+.blatt-marke{margin:0 0 4px;font-size:8px;letter-spacing:.25em;text-transform:uppercase;color:var(--rb-muted)}
+.blatt-text{margin:0 auto 12px;max-width:43ch;font-size:clamp(12px,1.8vh,14px);line-height:1.45;color:var(--rb-text);opacity:.9;text-wrap:pretty}
+.blatt-abschnitt{margin:0 0 12px;padding:9px 10px;border-radius:8px;border:1px solid var(--rb-line-soft);background:var(--rb-panel2)}
+.blatt-abschnitt .reborn-wahl{margin-top:5px}
+.blatt-knoepfe{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.blatt-knoepfe .arcade-knopf{flex:1 1 auto;min-width:110px;font-size:12px;padding:9px 12px}
+.reborn-blatt .arcade-knopf{--gold:var(--rb-gold);--gold-hell:var(--rb-gold);--gold-2:var(--rb-gold2);--panel:var(--rb-panel);--rand:var(--rb-line);--hell:var(--rb-text);--text:var(--rb-text);--muted:var(--rb-muted);--knopf-text:var(--rb-knopftext);--schatten-tief:var(--rb-shadow)}
+.reborn-blatt--lager{width:min(960px,100%);text-align:left;max-height:calc(100dvh - 24px)}
+.reborn-blatt--lager h2{margin-bottom:2px}
+.lager-kopf{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.lager-kopf .blatt-text{margin:3px 0 0;max-width:52ch}
+.lager-werte{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.lager-werte span{padding:5px 8px;border-radius:6px;border:1px solid var(--rb-line-soft);background:var(--rb-panel);font-size:9px;line-height:1.1;color:var(--rb-muted);white-space:nowrap}
+.lager-werte b{display:block;font-size:14px;color:var(--rb-gold)}
+.lager-tabs{display:flex;gap:4px;margin:10px 0 8px;border-bottom:1px solid var(--rb-line-soft);padding-bottom:5px}
+.lager-tab{border:0;background:transparent;color:var(--rb-muted);font:inherit;font-size:12px;padding:6px 12px;border-radius:6px 6px 0 0;cursor:pointer}
+.lager-tab.aktiv{background:var(--rb-panel);color:var(--rb-gold);border:1px solid var(--rb-line-soft);border-bottom-color:transparent;font-weight:700}
+.lager-hinweis{margin:2px 0 8px;font-size:11px;line-height:1.4;color:var(--rb-muted)}
+.skill-baum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.skill-zweig{border:1px solid var(--rb-line-soft);border-radius:9px;background:var(--rb-panel);padding:8px;min-width:0}
+.skill-kopf{display:flex;align-items:center;gap:5px;margin-bottom:3px;min-width:0}
+.skill-kopf .symbol{font-size:17px;flex:0 0 auto}
+.skill-kopf strong{font-size:11px;line-height:1.1;color:var(--rb-stark);overflow-wrap:anywhere}
+.skill-kopf span{display:block;font-size:8px;color:var(--rb-muted);letter-spacing:.05em}
+.skill-text{margin:0 0 6px;font-size:9px;line-height:1.35;color:var(--rb-muted);min-height:3.7em}
+.skill-punkte{display:flex;gap:2px;margin:0 0 6px}
+.skill-punkte i{flex:1;height:4px;border-radius:2px;background:var(--rb-panel2);border:1px solid var(--rb-line-soft)}
+.skill-punkte i.an{background:var(--rb-gold);border-color:var(--rb-gold)}
+.skill-kauf{
+  width:100%;border:1px solid var(--rb-line-soft);border-radius:6px;background:var(--rb-panel2);
+  color:var(--rb-text);font:inherit;font-size:9px;line-height:1.2;padding:5px 4px;cursor:pointer
+}
+.skill-kauf b{display:block;font-size:11px;color:var(--rb-gold)}
+.skill-kauf:hover:not(:disabled){border-color:var(--rb-gold);background:var(--rb-panel)}
+.skill-kauf:disabled{opacity:.5;cursor:not-allowed}
+.skill-kauf.max{border-color:var(--rb-gold);color:var(--rb-gold)}
+.gefaehrten-liste{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gefaehrte{border:1px solid var(--rb-line-soft);border-radius:9px;background:var(--rb-panel);padding:9px;display:flex;flex-direction:column;gap:4px}
+.gefaehrte__kopf{display:flex;align-items:center;gap:7px}
+.gefaehrte__symbol{font-size:26px;line-height:1}
+.gefaehrte__kopf strong{display:block;font-size:13px;color:var(--rb-gold)}
+.gefaehrte__kopf small{font-size:9px;color:var(--rb-muted)}
+.gefaehrte p{margin:0;font-size:10px;line-height:1.4;color:var(--rb-text);min-height:3.9em}
+.gefaehrte .skill-kauf{margin-top:auto}
+.gefaehrte.gesperrt{opacity:.72}
+.gefaehrte.gewaehlt{border-color:var(--rb-gold);box-shadow:inset 0 0 0 1px var(--rb-gold)}
+.lager-einstellung{margin:0 0 12px;border:1px solid var(--rb-line-soft);border-radius:8px;padding:9px;background:var(--rb-panel)}
+.lager-einstellung .reborn-wahl{margin-top:6px}
+.lager-knoepfe{justify-content:flex-end;margin-top:12px}
+.lager-knoepfe .arcade-knopf{flex:0 1 auto}
+
+.ergebnis-werte{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 9px}
+.ergebnis-werte div{padding:6px;border-radius:7px;border:1px solid var(--rb-line-soft);background:var(--rb-panel)}
+.ergebnis-werte b{display:block;font-size:20px;color:var(--rb-gold);line-height:1}
+.ergebnis-werte span{font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--rb-muted)}
+.ergebnis-level{margin:0 0 12px;font-size:11px;color:var(--rb-accent);min-height:1em}
+.reborn-blatt--ergebnis h2{font-size:clamp(23px,4.2vh,32px)}
+.warten-punkte{display:flex;justify-content:center;gap:6px;margin:15px 0 4px}
+.warten-punkte i{width:9px;height:9px;border-radius:50%;background:var(--rb-gold);animation:rb-warten 1s infinite alternate}
+.warten-punkte i:nth-child(2){animation-delay:.2s}.warten-punkte i:nth-child(3){animation-delay:.4s}
+@keyframes rb-warten{from{opacity:.25;transform:translateY(0)}to{opacity:1;transform:translateY(-4px)}}
+
+.reborn-toast{
+  position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;
+  max-width:min(92%,520px);padding:6px 13px;border-radius:999px;
+  background:var(--rb-panel);border:1px solid var(--rb-line);color:var(--rb-text);
+  font-size:11px;line-height:1.3;text-align:center;box-shadow:0 8px 24px #00000088;
+  pointer-events:none;animation:rb-toast .2s ease both
+}
+@keyframes rb-toast{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* ------------------------------------------------------------- responsive */
+@media (max-width:980px){
+  .start-held{grid-template-columns:minmax(0,1fr) minmax(190px,.55fr)}
+  .start-held__bild{display:none}
+  .start-raster{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)}
+}
+@media (max-width:760px){
+  .reborn-seite{padding:5px 7px 4px;gap:5px}
+  .reborn-kopf__marke{display:none}
+  .reborn-kopf__name{font-size:13px;letter-spacing:.09em}
+  .reborn-kopf{gap:5px;min-height:34px}
+  .reborn-zurueck{min-height:30px;padding:3px 7px;font-size:10px}
+  .reborn-kopf__knoepfe{gap:4px}
+  .reborn-klein{font-size:9px!important;padding:5px 6px!important}
+  .buehne{border-radius:9px;height:calc(100dvh - 82px);min-height:360px;flex:1 1 auto}
+  .reborn-fussnote{display:none}
+  .reborn-start{padding:9px 10px 7px;gap:5px;overflow:hidden}
+  .start-titel{font-size:clamp(28px,9vw,40px)}
+  .start-marke{font-size:7px;letter-spacing:.18em}
+  .start-claim{font-size:11px;margin-top:4px}
+  .start-text{display:none}
+  .start-held{display:block}
+  .start-held__bild{display:block;height:84px;margin-top:6px;overflow:hidden;border-radius:8px;border:1px solid var(--rb-line-soft);box-shadow:0 5px 14px var(--rb-shadow)}
+  #startVorschau{height:100%;aspect-ratio:auto;object-fit:cover;border:0;border-radius:0;box-shadow:none}
+  .start-stempel{display:none}
+  .reborn-start{justify-content:center}
+  .start-raster{grid-template-columns:1fr;gap:6px;flex:0 0 auto;align-content:start}
+  .start-spalte{gap:5px}
+  .start-block{gap:3px}
+  .start-block--zwei{grid-template-columns:1.1fr 1fr;gap:7px}
+  .start-extra{display:none}
+  .start-block__kopf .abschnitt{font-size:8px}
+  .reborn-textknopf{font-size:10px}
+  .reborn-werte{gap:3px}
+  .reborn-werte .wert{padding:3px 5px;border-radius:5px}
+  .reborn-werte b{font-size:13px}
+  .reborn-werte span{font-size:7px}
+  .reborn-wahl button{min-height:28px;font-size:10px;padding:3px 4px}
+  .reborn-wahl--begleiter .bg-symbol{font-size:12px}
+  .reborn-wahl--begleiter small{font-size:6px}
+  .reborn-hinweis{font-size:9px;line-height:1.2}
+  .start-status{font-size:9px}
+  .start-fuss{display:none}
+  .start-start{margin-top:4px}
+  .start-start .arcade-knopf--haupt{font-size:13px;padding:9px 14px;min-height:40px}
+  .hud{grid-template-columns:1.1fr .9fr;padding:5px;gap:4px}
+  .hud-block{padding:4px 6px;border-radius:6px}
+  .hud-mitte{grid-column:1/-1;grid-row:2;padding-top:0}
+  .hud-ziel{font-size:8px;padding:2px 7px}
+  .hud-kopf{font-size:7px;margin-bottom:2px}
+  .hud-zeile{font-size:8px}
+  .hud-zeile--klein{font-size:7px}
+  .hud-faehigkeiten{display:none}
+  .boss-leiste{width:100%}
+  .boss-leiste>span{font-size:7px}
+  .online-hinweis{font-size:8px}
+  .touch{display:flex}
+  .reborn-blatt{padding:12px;max-height:calc(100dvh - 14px)}
+  .reborn-blatt h2{font-size:23px}
+  .lager-kopf{flex-direction:column;gap:6px}
+  .lager-werte{justify-content:flex-start}
+  .skill-baum{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gefaehrten-liste{grid-template-columns:1fr}
+  .lager-tab{flex:1;padding:6px 4px;font-size:11px}
+  .lager-blatt .blatt-knoepfe{position:sticky;bottom:0;background:var(--rb-bg2);padding-top:7px}
+  .reborn-schleier{padding:7px;align-items:flex-start}
+  .wartenBlatt{align-items:center}
+}
+@media (max-width:420px){
+  .reborn-kopf__knoepfe .reborn-klein:first-child{display:none}
+  .start-titel{font-size:30px}
+  .start-block--zwei{grid-template-columns:1fr 1fr;gap:6px}
+  .start-status{display:none}
+  .reborn-wahl--stufe button small{display:none}
+}
+@media (orientation:portrait) and (max-height:700px){
+  .reborn-start{gap:3px;padding:6px 9px}
+  .start-titel{font-size:26px}
+  .start-held__bild{height:62px;margin-top:3px}
+  .start-marke{display:none}
+  .start-claim{font-size:10px;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .start-block{gap:2px}
+  .start-raster{gap:3px}
+  .start-spalte{gap:3px}
+  .start-block__kopf{min-height:14px}
+  .reborn-werte .wert{padding:2px 4px}
+  .reborn-werte b{font-size:12px}
+  .reborn-werte span{font-size:6px}
+  .reborn-wahl button{min-height:26px;font-size:9px;padding:2px 3px}
+  .reborn-hinweis{display:none}
+  .start-start{gap:2px}
+  .start-start .arcade-knopf--haupt{padding:7px 12px;font-size:12px;min-height:36px}
+  .start-status{display:none}
+  .reborn-werte .fortschritt{height:3px}
+  .touch{padding-bottom:6px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  .reborn-seite{padding:4px 6px;gap:3px}
+  .reborn-kopf{min-height:28px}
+  .reborn-kopf__marke{display:none}
+  .reborn-zurueck{min-height:26px;padding:2px 6px;font-size:9px}
+  .reborn-kopf__name{font-size:12px}
+  .reborn-klein{font-size:9px!important;padding:4px 6px!important}
+  .reborn-start{padding:6px 10px;display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);grid-template-rows:1fr auto;grid-template-areas:"held raster" "fuss raster";gap:4px 12px}
+  .start-held{grid-area:held;display:flex;align-items:center}
+  .start-held__bild{display:none}
+  .start-titel{font-size:clamp(26px,7vw,40px)}
+  .start-marke{display:none}
+  .start-claim{margin-top:3px;font-size:10px}
+  .start-text{margin-top:3px;font-size:9px;line-height:1.25}
+  .start-raster{grid-area:raster;grid-template-columns:1fr 1.05fr;gap:8px}
+  .start-fuss{grid-area:fuss;display:none}
+  .start-block--zwei{grid-template-columns:1fr 1fr}
+  .start-extra{display:none}
+  .start-status{font-size:9px}
+  .start-start .arcade-knopf--haupt{padding:7px 12px;font-size:12px;min-height:34px}
+  .start-titel{font-size:34px}
+  .reborn-hinweis{font-size:9px}
+  .buehne{height:calc(100dvh - 38px)}
+  .reborn-blatt--lager{width:min(900px,100%)}
+  .touch{display:flex;padding-bottom:6px}
+  .stick-feld{width:90px}
+  .touch-knopf--angriff{width:66px}
+  .touch-knopf--spezial,.touch-knopf--ausweichen{width:52px}
+}
+@media (hover:none) and (pointer:coarse){
+  .touch{display:flex}
+}
+.ist-vollbild .reborn-seite{width:100%;height:100dvh;padding:2px}
+.ist-vollbild .reborn-kopf{min-height:28px}
+.ist-vollbild .reborn-fussnote{display:none}

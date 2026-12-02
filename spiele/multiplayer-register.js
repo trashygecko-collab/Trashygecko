@@ -165,6 +165,8 @@ window.TGMultiplayer = {
       "text": "Pong: Schläger unten und oben, der Ball wird mit jedem Schlag schneller." },
     { "id": "geckovolley", "name": "Gecko Volley", "kat": "weitere", "pfad": "/spiele/gecko-volley/gecko-volley.html", "api": "geckovolley", "min": 2, "max": 2, "art": "tisch",
       "text": "Gecko Volley: elastische Geckos, Netz und Ball – Volleyball für zwei." },
+    { "id": "geckoreborn", "name": "Gecko Reborn", "kat": "weitere", "pfad": "/spiele/arcade/gecko-reborn/gecko-reborn.html", "api": "geckoreborn", "min": 2, "max": 2, "art": "tisch",
+      "text": "Gecko Reborn: gemeinsames Pixel-Roguelite – zu zweit durch den Flüsterwald bis zum Wurzelkönig." },
     { "id": "tron", "name": "Tron", "kat": "weitere", "pfad": "/spiele/tron/tron.html", "api": "tron", "min": 2, "max": 2, "art": "tisch",
       "text": "Tron: Lichtspuren ziehen – wer anstößt, verliert die Runde." },
     { "id": "bomberman", "name": "Bomberman", "kat": "weitere", "pfad": "/spiele/bomberman/bomberman.html", "api": "bomberman", "min": 2, "max": 2, "art": "tisch",
