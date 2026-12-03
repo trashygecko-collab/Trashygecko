@@ -286,6 +286,23 @@ func risikoSpielHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+	case "leave":
+		// „Lobby verlassen“ nimmt nur den eigenen Platz heraus. In einer
+		// laufenden Partie bleibt es beim Aufgeben, damit niemand mitten im
+		// Spiel unbemerkt den Tisch sprengt.
+		if g != nil && g.Status == risikoStatusAktiv {
+			fehler(http.StatusConflict, errors.New("Eine laufende Partie gibst du über „Aufgeben“ auf."))
+			return
+		}
+		// spielerGeht entfernt den Platz aus dem Raum und ruft dabei
+		// abgangBeenden; die Risiko-Regel dort nimmt den Sitz aus der Lobby.
+		// Der Aufruf darf den Raum löschen, deshalb danach nicht mehr room
+		// benutzen.
+		room.spielerGeht(input.ID, "verlassen")
+		mu.Unlock()
+		jsonResponse(w, map[string]any{"ok": true, "left": true})
+		return
+
 	case "neu":
 		if g == nil || g.Status != risikoStatusBeendet {
 			fehler(http.StatusConflict, errors.New("Eine neue Runde geht erst nach dem Spielende."))
@@ -571,18 +588,49 @@ func (r *Room) risikoBotPartieFuer(id string) bool {
 	return k >= 0 && !r.Risiko.Spieler[k].Bot && !r.Risiko.Spieler[k].Ausgeschieden
 }
 
-// risikoSitzIDs werden beim Verlassen eines Raums gebraucht.
-func risikoSitzIDs(g *RisikoSpiel) []string {
+// risikoSitzWeg nimmt einen Spieler aus einer Lobby. In einer laufenden oder
+// beendeten Partie bleibt es beim bisherigen Verhalten: Sie endet ganz, weil
+// ein fehlender Sitz Reihenfolge, Teams und Hauptstädte nicht weiter tragen
+// kann. In der Lobby bleibt der Tisch für die anderen stehen; der Host geht an
+// den nächsten Menschen, und ohne Menschen wird er über ende() gelöscht.
+func risikoSitzWeg(g *RisikoSpiel, id, _ string) (bool, bool, int) {
 	if g == nil {
-		return nil
+		return false, false, 0
 	}
-	ids := make([]string, 0, len(g.Spieler))
-	for _, sp := range g.Spieler {
-		if !sp.Bot {
-			ids = append(ids, sp.ID)
+	k := risikoSitzVon(g, id)
+	if k < 0 {
+		return false, false, len(g.Spieler)
+	}
+	if g.Status != risikoStatusLobby {
+		return true, true, len(g.Spieler)
+	}
+	g.Spieler = append(g.Spieler[:k], g.Spieler[k+1:]...)
+
+	// Ohne Menschen hat die Lobby keinen Gastgeber mehr; sie wird wie eine
+	// beendete Partie abgeräumt. Bots allein können keine Runde eröffnen.
+	mensch := -1
+	for i := range g.Spieler {
+		if !g.Spieler[i].Bot {
+			mensch = i
+			break
 		}
 	}
-	return ids
+	if mensch < 0 {
+		return true, true, 0
+	}
+	if g.HostID == id || g.HostID == "" {
+		g.HostID = g.Spieler[mensch].ID
+		// Der Gastgeber hat in der Leiste keinen Bereit-Knopf; ohne das hier
+		// bliebe der Start nach einer Hostübergabe für immer gesperrt.
+		g.Spieler[mensch].Bereit = true
+	}
+	// Farben werden aus der Reihenfolge neu vergeben, damit nach dem
+	// Herausnehmen keine doppelte Farbe stehen bleibt.
+	for i := range g.Spieler {
+		g.Spieler[i].Farbe = risikoFarben[i%len(risikoFarben)]
+	}
+	g.Version++
+	return true, false, len(g.Spieler)
 }
 
 // ---------- Spielstände ----------------------------------------------------

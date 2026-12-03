@@ -474,3 +474,184 @@ func TestApiFremdeKennungImRumpfWirdIgnoriert(t *testing.T) {
 		t.Fatalf("fremdes Token: %d statt 403", code)
 	}
 }
+
+func risikoApiLobby(t *testing.T, anzahl int) *RisikoSpiel {
+	t.Helper()
+	risikoApiRaum(t)
+	if code, antwort := risikoApiRuf(t, "TG-API", "anna", "create", map[string]any{"anzahl": anzahl}); code != http.StatusOK {
+		t.Fatalf("create: %d %v", code, antwort)
+	}
+	g := rooms["TG-API"].Risiko
+	if g == nil || g.Status != risikoStatusLobby {
+		t.Fatalf("keine Lobby: %+v", g)
+	}
+	return g
+}
+
+// Der Gast bricht nur seine eigene Warteanfrage ab: Die Lobby bleibt für den
+// Gastgeber stehen, der Sitz verschwindet aus dem Spiel und aus dem Raum.
+func TestRisikoLobbyVerlassenGastBleibtFuerHost(t *testing.T) {
+	g := risikoApiLobby(t, 2)
+	if code, antwort := risikoApiRuf(t, "TG-API", "ben", "join", nil); code != http.StatusOK {
+		t.Fatalf("join: %d %v", code, antwort)
+	}
+	version := g.Version
+	code, antwort := risikoApiRuf(t, "TG-API", "ben", "leave", nil)
+	if code != http.StatusOK || antwort["left"] != true {
+		t.Fatalf("leave: %d %v", code, antwort)
+	}
+	room := rooms["TG-API"]
+	if room == nil || room.Risiko == nil {
+		t.Fatal("Lobby wurde beim Verlassen des Gasts gelöscht")
+	}
+	spiel := room.Risiko
+	if spiel.Status != risikoStatusLobby || len(spiel.Spieler) != 1 {
+		t.Fatalf("Lobby: %s, %d Sitze", spiel.Status, len(spiel.Spieler))
+	}
+	if spiel.Spieler[0].ID != "anna" || spiel.HostID != "anna" {
+		t.Fatalf("Host oder Sitz verändert: %+v", spiel)
+	}
+	if spiel.Version <= version {
+		t.Fatalf("Version nicht erhöht: %d", spiel.Version)
+	}
+	if _, da := room.Players["ben"]; da {
+		t.Fatal("Ben blieb im Raum")
+	}
+}
+
+// Geht der Gastgeber, übernimmt der nächste Mensch; die anderen bleiben in
+// ihrer Lobby und müssen nicht neu beitreten.
+func TestRisikoLobbyVerlassenHostUebergibt(t *testing.T) {
+	g := risikoApiLobby(t, 3)
+	for _, id := range []string{"ben", "carla"} {
+		if code, antwort := risikoApiRuf(t, "TG-API", id, "join", nil); code != http.StatusOK {
+			t.Fatalf("join %s: %d %v", id, code, antwort)
+		}
+	}
+	version := g.Version
+	if code, antwort := risikoApiRuf(t, "TG-API", "anna", "leave", nil); code != http.StatusOK {
+		t.Fatalf("leave: %d %v", code, antwort)
+	}
+	room := rooms["TG-API"]
+	if room == nil || room.Risiko == nil {
+		t.Fatal("Lobby wurde trotz verbleibender Spieler gelöscht")
+	}
+	spiel := room.Risiko
+	if len(spiel.Spieler) != 2 || spiel.Spieler[0].ID != "ben" || spiel.Spieler[1].ID != "carla" {
+		t.Fatalf("Sitze nach Hostabgang: %+v", spiel.Spieler)
+	}
+	if spiel.HostID != "ben" || !spiel.Spieler[0].Bereit {
+		t.Fatalf("Hostübergabe fehlt: %+v", spiel.Spieler)
+	}
+	if spiel.Spieler[0].Farbe != risikoFarben[0] || spiel.Spieler[1].Farbe != risikoFarben[1] {
+		t.Fatalf("Farben nicht neu vergeben: %+v", spiel.Spieler)
+	}
+	if spiel.Version <= version {
+		t.Fatalf("Version nicht erhöht: %d", spiel.Version)
+	}
+	if _, da := room.Players["anna"]; da {
+		t.Fatal("Anna blieb im Raum")
+	}
+}
+
+// Der letzte Mensch nimmt die Lobby mit: Raum, Spielstand und Datei sind weg.
+func TestRisikoLobbyVerlassenLetzterLoeschtPartie(t *testing.T) {
+	risikoApiLobby(t, 2)
+	datei := risikoStandPfad("TG-API")
+	if _, err := os.Stat(datei); err != nil {
+		t.Fatalf("create hat keinen Stand gespeichert: %v", err)
+	}
+	if code, antwort := risikoApiRuf(t, "TG-API", "anna", "leave", nil); code != http.StatusOK {
+		t.Fatalf("leave: %d %v", code, antwort)
+	}
+	room := rooms["TG-API"]
+	if room == nil {
+		t.Fatal("Raum wurde gelöscht, obwohl noch Zuschauer darin sind")
+	}
+	if room.Risiko != nil {
+		t.Fatalf("leere Lobby blieb stehen: %+v", room.Risiko)
+	}
+	if _, da := room.Players["anna"]; da {
+		t.Fatal("Anna blieb im Raum")
+	}
+	if _, err := os.Stat(datei); !os.IsNotExist(err) {
+		t.Fatalf("Spielstand blieb liegen: %v", err)
+	}
+}
+
+// Ein Tab, der geschlossen wird, meldet sich über /api/raum/verlassen. Nach
+// der Schonfrist räumt cleanPlayers den Platz über denselben Lobby-Weg auf.
+func TestRisikoLobbyTabSchliessenRaeumtSitzAuf(t *testing.T) {
+	risikoApiLobby(t, 2)
+	risikoApiRuf(t, "TG-API", "ben", "join", nil)
+	room := rooms["TG-API"]
+	p := room.Players["ben"]
+	p.WegSeit = time.Now().Add(-abgangFrist - time.Second)
+	p.Last = p.WegSeit.Add(-time.Second)
+	room.Players["ben"] = p
+	room.cleanPlayers()
+	if room.Risiko == nil || len(room.Risiko.Spieler) != 1 || room.Risiko.Spieler[0].ID != "anna" {
+		t.Fatalf("geschlossener Tab nicht aufgeräumt: %+v", room.Risiko)
+	}
+	if _, da := room.Players["ben"]; da {
+		t.Fatal("Ben blieb nach geschlossenem Tab im Raum")
+	}
+}
+
+// Auch ein stiller Verbindungsverlust räumt den Lobby-Sitz weg, ohne die
+// verbliebenen Spieler zu treffen.
+func TestRisikoLobbyVerbindungRaeumtSitzAuf(t *testing.T) {
+	risikoApiLobby(t, 2)
+	risikoApiRuf(t, "TG-API", "ben", "join", nil)
+	room := rooms["TG-API"]
+	p := room.Players["ben"]
+	p.Last = time.Now().Add(-presenceTimeout - time.Second)
+	p.WegSeit = time.Time{}
+	room.Players["ben"] = p
+	room.cleanPlayers()
+	if room.Risiko == nil || len(room.Risiko.Spieler) != 1 || room.Risiko.Spieler[0].ID != "anna" {
+		t.Fatalf("Verbindungsverlust nicht aufgeräumt: %+v", room.Risiko)
+	}
+	if _, da := room.Players["ben"]; da {
+		t.Fatal("Ben blieb nach Verbindungsverlust im Raum")
+	}
+}
+
+// In einer laufenden Partie bleibt „Aufgeben“ der richtige Weg; ein Abbruch
+// darf die anderen nicht mitten im Spiel aus dem Tisch werfen.
+func TestRisikoLobbyVerlassenAktivePartieAbgelehnt(t *testing.T) {
+	risikoApiRaum(t)
+	g := risikoApiSpiel(t)
+	version := g.Version
+	code, _ := risikoApiRuf(t, "TG-API", "ben", "leave", nil)
+	if code != http.StatusConflict {
+		t.Fatalf("leave in aktiver Partie: %d statt 409", code)
+	}
+	room := rooms["TG-API"]
+	if room == nil || room.Risiko == nil || len(room.Risiko.Spieler) != 3 {
+		t.Fatalf("aktive Partie wurde verändert: %+v", room)
+	}
+	if room.Risiko.Version != version {
+		t.Fatalf("Version der aktiven Partie geändert: %d", room.Risiko.Version)
+	}
+	if _, da := room.Players["ben"]; !da {
+		t.Fatal("Ben wurde aus dem Raum geworfen")
+	}
+}
+
+// Wer nur im Raum steht und noch nicht am Tisch sitzt, kann den Raum trotzdem
+// sauber verlassen; eine bestehende Lobby bleibt unberührt.
+func TestRisikoRaumVerlassenOhneSitz(t *testing.T) {
+	risikoApiLobby(t, 2)
+	room := rooms["TG-API"]
+	room.Players["dora"] = Player{Name: "Dora", Last: time.Now()}
+	if code, antwort := risikoApiRuf(t, "TG-API", "dora", "leave", nil); code != http.StatusOK {
+		t.Fatalf("leave ohne Sitz: %d %v", code, antwort)
+	}
+	if room.Risiko == nil || len(room.Risiko.Spieler) != 1 || room.Risiko.Spieler[0].ID != "anna" {
+		t.Fatalf("Lobby nach Raumverlassen verändert: %+v", room.Risiko)
+	}
+	if _, da := room.Players["dora"]; da {
+		t.Fatal("Dora blieb im Raum")
+	}
+}

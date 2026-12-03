@@ -61,6 +61,8 @@
   var standId = "";
   var standVersion = -1;
   var letztesLebenszeichen = 0;
+  var verlasse = false;      // Lobby-Abbruch läuft: keine Lebenszeichen mehr
+  var lebensTakt = 0;
 
   /* ------------------------------------------------------------------ Leiste */
   var leiste = document.createElement("div");
@@ -89,6 +91,9 @@
     if (art === "haupt") {
       stil.push("background:linear-gradient(180deg,#f1dca8,#c9a95f)", "color:#221a0b",
         "font-weight:700", "border-color:#f1dca8");
+    } else if (art === "gefahr") {
+      stil.push("background:#5a2020", "color:#ffe9e3", "border-color:#e39a8b",
+        "font-weight:700");
     } else {
       stil.push("background:#17362b", "color:#e6eef2");
     }
@@ -148,8 +153,8 @@
   var warteschlange = [];
   var sendetGerade = false;
 
-  function sende(aktion, daten) {
-    warteschlange.push([aktion, daten || {}]);
+  function sende(aktion, daten, danach) {
+    warteschlange.push([aktion, daten || {}, danach]);
     sendeNaechste();
   }
 
@@ -157,15 +162,20 @@
     if (sendetGerade || !warteschlange.length) return;
     sendetGerade = true;
     var auftrag = warteschlange.shift();
+    var danach = auftrag[2];
     ruf(auftrag[0], auftrag[1]).then(function (d) {
       letzterFehler = "";
       if (d && d.game) uebernehmen(d.game);
+      if (danach) danach(true, d);
     }).catch(function (e) {
       letzterFehler = e.message;
+      if (danach) danach(false, e);
     }).then(function () {
       sendetGerade = false;
-      zeichneLeiste();
-      sendeNaechste();
+      if (!verlasse) {
+        zeichneLeiste();
+        sendeNaechste();
+      }
     });
   }
 
@@ -215,6 +225,31 @@
     });
   }
 
+  /* ------------------------------------------------------- Lobby verlassen */
+  function raumVerlassen() {
+    if (verlasse) return;
+    // Ab jetzt keine Lebenszeichen und keine Abrufe mehr: Sonst könnte der
+    // 20-Sekunden-Takt den gerade entfernten Platz wieder anlegen, bevor die
+    // Seite zum Startbildschirm wechselt.
+    verlasse = true;
+    letzterFehler = "";
+    standText.textContent = "Lobby wird verlassen …";
+    sende("leave", {}, function (ok, d) {
+      if (ok) {
+        window.clearInterval(takt);
+        window.clearInterval(lebensTakt);
+        // Ohne Raumangabe startet dieselbe Seite wieder im Einzelbetrieb.
+        window.location.replace(location.pathname);
+        return;
+      }
+      // Der Server hat nicht aufgeräumt (etwa weil die Partie schon läuft):
+      // Der Platz bleibt, die Leiste erklärt warum und nimmt weiter teil.
+      verlasse = false;
+      letzterFehler = (d && d.message) || "Lobby verlassen fehlgeschlagen.";
+      zeichneLeiste();
+    });
+  }
+
   /* ---------------------------------------------------------------- Anzeigen */
   function namen() {
     return (spiel.spieler || []).map(function (p) {
@@ -225,6 +260,7 @@
   function zeichneLeiste() {
     steuerung.innerHTML = "";
     if (!spiel) {
+      knopf("Raum verlassen", raumVerlassen, "gefahr");
       nameFeld();
       standText.textContent = "Raum " + RAUM + " – noch keine Partie." + (letzterFehler ? " " + letzterFehler : "");
       var zahl = auswahl([[2, "2 Spieler"], [3, "3 Spieler"], [4, "4 Spieler"],
@@ -236,6 +272,7 @@
       return;
     }
     if (spiel.status === "invited") {
+      knopf("Lobby verlassen", raumVerlassen, "gefahr");
       nameFeld();
       linkKnopf();
       standText.textContent = "Lobby " + spiel.spieler.length + "/" + spiel.anzahl + ": " + namen() +
@@ -350,6 +387,7 @@
 
   /* --------------------------------------------------------------- Abgleich */
   function abholen() {
+    if (verlasse) return;
     // Ein hängender Ruf darf den Takt nicht für immer blockieren.
     if (abrufLaeuft) {
       if (Date.now() - laeuftSeit < 6000) return;
@@ -390,7 +428,8 @@
      als Spieler erkannt, und der Raum räumt seinen Platz weg. Der Takt ist
      bewusst kurz: Ein Handy drosselt Hintergrund-Timer, aber ein sichtbarer
      Tab darf nie als „keine Spielseite“ gelten. */
-  window.setInterval(function () {
+  lebensTakt = window.setInterval(function () {
+    if (verlasse) return;
     fetch("/api/presence", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -407,6 +446,19 @@
   function verstecktMelden() {
     fetch("/api/imspiel?room=" + encodeURIComponent(RAUM) + "&id=" + encodeURIComponent(ICH) +
       "&seite=versteckt", { keepalive: true }).catch(function () {});
+  }
+  /* Ein geschlossener Tab meldet sich ab; der Server gibt dem Platz zehn
+     Sekunden Schonfrist (Neuladen) und räumt ihn danach über denselben
+     Lobby-Weg wie „Lobby verlassen“ auf. Bei bfcache-Rückkehr bleibt der
+     Platz stehen. */
+  function wegMelden() {
+    if (verlasse) return;
+    fetch("/api/raum/verlassen?room=" + encodeURIComponent(RAUM) + "&id=" + encodeURIComponent(ICH), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: ICH }),
+      keepalive: true
+    }).catch(function () {});
   }
   function wiederSichtbar() {
     if (document.visibilityState === "hidden") return;
@@ -439,7 +491,20 @@
     abrufLaeuft = false;
     abholen();
   });
-  window.addEventListener("pagehide", verstecktMelden);
+  window.addEventListener("pagehide", function (ev) {
+    // Eine laufende Partie behält die lange Schonfrist: Ein versehentlich
+    // geschlossener Tab darf sie nicht nach zehn Sekunden beenden. In der
+    // Lobby zählt das Schließen dagegen als Gehen; dort bleibt der Platz nur
+    // die Neulade-Frist stehen.
+    if (ev.persisted || (spiel && spiel.status === "active")) {
+      verstecktMelden();
+      return;
+    }
+    // Kein zweites Lebenszeichen neben dem Abmelden: /api/imspiel setzt Last
+    // auf jetzt, /api/raum/verlassen setzt WegSeit. Kamen beide gleichzeitig
+    // an, sah der geschlossene Tab wie ein Neuladen aus und blieb stehen.
+    wegMelden();
+  });
   window.addEventListener("pageshow", function () {
     wiederSichtbar();
     abrufLaeuft = false;

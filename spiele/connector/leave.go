@@ -101,8 +101,17 @@ func (r *Room) partien() []partie {
 	}
 
 	return []partie{
-		ohneSitz("Risiko",
-			func() []string { return risikoSitzIDs(r.Risiko) },
+		sitz("Risiko",
+			func(id, n string) (bool, bool, int) {
+				drin, fertig, anzahl := risikoSitzWeg(r.Risiko, id, n)
+				// Bleibt die Lobby bestehen, muss der neue Stand sofort auf die
+				// Platte – sonst käme nach einem Neustart der alte Sitz zurück.
+				// Endet sie, räumt ende() die Datei ab.
+				if drin && !fertig {
+					risikoSpeichern(r)
+				}
+				return drin, fertig, anzahl
+			},
 			func() { r.Risiko = nil; risikoStandWeg(r.Code) }),
 		ohneSitz("Das verrückte Labyrinth",
 			func() []string { return syncIDs(r.Labyrinth) },
