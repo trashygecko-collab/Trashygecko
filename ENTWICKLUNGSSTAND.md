@@ -5,6 +5,20 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 03.12.2026 · Grafikstil: Spielerwahl bleibt stehen
+
+**Ursache:** Die Online-Brücken im Connector riefen `start({stil})` nicht nur beim Öffnen, sondern bei jeder Zustandsaktualisierung erneut auf (Scherzshow-Takt 1000 ms). Die Spiele übernahmen den Stil bei jedem Aufruf. Zusätzlich setzte `stil.js` die gespeicherte Vorgabe nach `DOMContentLoaded` noch einmal und überschrieb damit eine Stilwahl, die das Spiel beim Initialisieren gesetzt hatte.
+
+**Behoben:** Beide Connectoren haben jetzt eine zentrale Stilsperre (`spielApiMitStilSperre`) für alle Spiele der Schnittstelle 2.0, auch für die direkten APIs von Labyrinth, Malen und Streichholz. Pro bewusst geöffneter Spielsitzung nimmt sie `stil` genau einmal an; spätere Status-, Rejoin- und Taktaufrufe verlieren das Feld. Eine reine Stilvorgabe nach der Sperre wird ganz verworfen, damit aus `start({stil})` nicht `start({})` und damit eine neue Partie wird. `spielOeffnen` mit anderer Adresse oder nach dem Schließen öffnet die Vorgabe wieder; ein Reload des Rahmens nicht. `stil.js` wendet die gespeicherte Vorgabe nach dem Aufbau nur noch an, wenn das Spiel nicht selbst eine andere Ansicht gesetzt hat.
+
+**Geprüft (Chromium, lokaler Connector 8771, 0 JS-Fehler):** Scherzshow mit Connector-Vorgabe `klassisch`/`maedchen`/`buben` → jeweils korrekt übernommen; Wechsel im Spiel auf einen anderen Stil bleibt nach 3 Takten (3 s) stehen; Reload behält die Spielerwahl; bewusstes Schließen und Neuöffnen übernimmt wieder die aktuelle Connector-Vorgabe (`maedchen`). Labyrinth: Vorgabe `buben` → `buben`, Wahl `maedchen` bleibt nach 1,6 s und nach Reload, neue Sitzung mit Connector `maedchen` → `maedchen`. Tic Tac Toe: Vorgabe `buben` bleibt nach 3 Takten. `stil.js` unverändert in Kniffel direkt: global `buben` → `html[data-stil=buben]`. `sync.py --pruefen`: 239 Dateien synchron.
+
+**Geändert:** `spiele/connector/connector.html`, `spiele/connector-online/connector.html` (bytegleich), `spiele/stil.js`, `SPIELE-SCHNITTSTELLE.md` (Abschnitt 3.4), beide Ablagen.
+
+**Nicht geprüft:** komplette Partien in allen drei Ansichten, Touch-Bedienung, echter Mehrspielerbetrieb mit zwei Geräten.
+
+---
+
 ## 03.12.2026 · Labyrinth startet nicht mehr automatisch online
 
 **Ursache:** Der Connector rief beim bloßen Öffnen des Labyrinths `rejoin` und danach `create` auf; `labSpiel()` erkannte das Spiel nur an der Rahmen-URL. Damit entstand ohne Klick eine Lobby 1/2 und das Spiel wartete. `online-sync.js` ist dagegen von keiner Spielseite geladen; die automatische Lobby kam aus der Connector-Brücke. Risiko hatte denselben Einstieg: `risiko-fern.js` aktivierte sich bei `?room&id` ohne `modus=online`.

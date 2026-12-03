@@ -135,6 +135,25 @@ Regeln für die Prüfung:
   auf Figuren, Spielfeld, Timer, Canvas oder Konfigurationsobjekte.
 - Interne Namen bleiben intern; nur die Tabelle oben ist Zusage.
 
+### 3.4 Grafikstil als Startvorgabe
+
+`start({stil})` ist eine **Vorgabe für den ersten Aufbau**, keine dauerhafte
+Einstellung. Der Connector übergibt den Stil genau einmal je bewusst geöffneter
+Spielsitzung; Zustands-, Rejoin- und Synchronisationsaufrufe enthalten keinen
+Stil mehr. Ein Reload des Rahmens ist keine neue Sitzung und setzt eine
+Spielerwahl deshalb nicht zurück.
+
+- Werte sind `normal`, `maedchen` und `buben`; ein Spiel mit eigenem
+  Themenkatalog darf `normal` als `klassisch` verstehen.
+- Das Spiel wendet den Stil beim ersten `start` an, solange der Spieler in
+  dieser Sitzung noch nichts gewählt hat.
+- Eine spätere Wahl im Spiel (`TGStil.setze` oder die eigene Themenauswahl)
+  hat Vorrang und wird vom Connector nicht erneut überschrieben.
+- Erst ein neues `spielOeffnen` (andere Adresse oder nach dem Schließen) nimmt
+  den dann aktuellen Connector-Stil wieder als Vorgabe.
+- Der Stil gehört nie in `zustand()` oder den Spielstand: Jeder Spieler sieht
+  seine eigene Ansicht.
+
 ## 4. Ereignisse
 
 Ereignisse laufen als `CustomEvent` auf `window`. Name: `<spiel>:<was>`, alles

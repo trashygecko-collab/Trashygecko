@@ -30,6 +30,7 @@
   var SCHLUESSEL = "tg-stil";
   var WERTE = ["klassisch", "maedchen", "buben"];
   var TEXTE = { klassisch: "Klassisch", maedchen: "Mädchen", buben: "Buben" };
+  var zuletztAngewendet = null;
 
   function gueltig(wert) {
     return WERTE.indexOf(wert) >= 0 ? wert : "klassisch";
@@ -57,6 +58,7 @@
   }
 
   function anwenden(wert) {
+    zuletztAngewendet = wert;
     document.documentElement.dataset.stil = wert;
     /* Natives Erscheinungsbild mitführen: Auswahlfelder, Kontrollkästchen und
        Bildlaufleisten zeichnet der Browser sonst nach dem Betriebssystem.
@@ -189,12 +191,26 @@
     steuerung: steuerung
   };
 
+  /* Einmal vor dem Spielaufbau anwenden. Nach DOMContentLoaded nur dann
+     erneut, wenn das Spiel die Ansicht nicht selbst gesetzt hat: Eine eigene
+     Stilwahl beim Initialisieren hat Vorrang und darf nicht von der
+     gespeicherten Vorgabe überschrieben werden. Die Knöpfe holen ihren
+     Zustand in montiere(). */
   anwenden(hole());
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { montiere(); schmuck(); anwenden(hole()); });
-  } else {
+  function nachAufbau() {
     montiere();
     schmuck();
+    var jetzt = document.documentElement.dataset.stil;
+    if (!jetzt || jetzt === zuletztAngewendet) {
+      anwenden(hole());
+    } else {
+      document.documentElement.style.colorScheme = jetzt === "buben" ? "dark" : "light";
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", nachAufbau);
+  } else {
+    nachAufbau();
   }
   window.addEventListener("storage", function (e) {
     if (e.key === SCHLUESSEL) anwenden(hole());

@@ -7349,7 +7349,7 @@ function streichholzImRahmen(){
  try{ innen=rahmen.contentWindow; }catch(e){ return null; }
  const api=innen&&innen.Streichholz;
  if(!api||typeof api.start!=="function"||!api.bereit)return null;
- return {api:api,fenster:innen};
+ return {api:spielApiMitStilSperre(api),fenster:innen};
 }
 
 function streichholzZuhören(treffer){
@@ -9461,6 +9461,10 @@ function istPc(){
 
 // Welche Partie steckt gerade im Rahmen? null = Einzelspieler oder zu.
 let framePartie=null;
+// Der Connector-Stil gilt als Vorgabe nur einmal je bewusst geöffneter
+// Spielsitzung. Ein Reload des Rahmens ist keine neue Sitzung und darf eine
+// Spielerwahl deshalb nicht zurücksetzen.
+let spielStilVorgabeOffen=true;
 
 /* Das Spiel bekommt beim Start den Weg zurück mit: die eigene Adresse
    des Connectors samt Raum. Damit findet es auch dann zurück, wenn es nicht
@@ -9477,11 +9481,12 @@ function mitHerkunft(url){
 
 function spielOeffnen(name,url,info){
  const rahmen=document.getElementById("spielRahmen");
+ url=mitHerkunft(url);
+ if(rahmen.getAttribute("src")!==url||!document.body.classList.contains("spiel-offen"))spielStilVorgabeOffen=true;
  document.getElementById("spielName").textContent=name;
  const rechtsTitel=document.getElementById("rechtsTitel");
  if(rechtsTitel)rechtsTitel.textContent=name;
  framePartie=info&&info.mehrspieler?{name:name,gameId:info.gameId||"",pfad:info.pfad||"",modus:(info&&info.modus)||""}:null;
- url=mitHerkunft(url);
  if(rahmen.getAttribute("src")!==url)rahmen.src=url;
  document.body.classList.add("spiel-offen");
  tttTaktStarten();   // 1-s-Takt nur fuer das Tic-Tac-Toe-Brett im Rahmen
@@ -9514,6 +9519,45 @@ function stilFuerSpiel(){
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
 const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Halma","Domino","Gaensespiel","Kniffel","ShipCaptainCrew","Arschloch","Baccara","Cabo","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen","Maexchen","Bingo","SameGame","Sokoban","Sudoku","SteineSolitaer","Streichholz","Acia","BubbleShooter","FlappyBird","Snake","SpaceInvaders","Tetris","Tron","Flipper","Bomberman","Labyrinth","LabyrinthPlus","TowerBloxx","Durst","Rotlicht"];
 
+/* Der Stil ist nur die Startvorgabe des Connectors. Die Online-Brücken rufen
+   start({stil}) bei jeder Zustandsaktualisierung erneut auf; ohne diese Sperre
+   würde eine Wahl, die der Spieler im Spiel trifft, beim nächsten Takt wieder
+   überschrieben. Pro bewusst geöffneter Spielsitzung wird der Stil deshalb
+   genau einmal angenommen; ein Reload des Rahmens zählt nicht als neue
+   Sitzung. Erst spielOeffnen mit einer anderen Adresse öffnet die Vorgabe
+   wieder. */
+const spielApiHullen=new WeakMap();
+const spielStilGesetzt=new WeakSet();
+
+function spielApiMitStilSperre(api){
+ if(!api||typeof api.start!=="function")return api;
+ if(spielApiHullen.has(api))return spielApiHullen.get(api);
+ const start=function(konfiguration){
+  let k=konfiguration;
+  if(k&&typeof k==="object"&&!Array.isArray(k)&&Object.prototype.hasOwnProperty.call(k,"stil")){
+   if(!spielStilVorgabeOffen||spielStilGesetzt.has(api)){
+    k=Object.assign({},k);
+    delete k.stil;
+    // Eine reine Stilvorgabe darf nach der Sperre nicht als start({}) beim
+    // Spiel ankommen: start() ohne Angaben würde eine neue Partie beginnen.
+    if(!Object.keys(k).length)return {ok:true,ignoriert:true};
+   }else{
+    spielStilGesetzt.add(api);
+    spielStilVorgabeOffen=false;
+   }
+  }
+  return api.start(k);
+ };
+ const huelle={};
+ for(const name of Object.getOwnPropertyNames(api)){
+  const wert=api[name];
+  huelle[name]=typeof wert==="function"?wert.bind(api):wert;
+ }
+ huelle.start=start;
+ spielApiHullen.set(api,huelle);
+ return huelle;
+}
+
 function apiImRahmen(){
  const rahmen=document.getElementById("spielRahmen");
  if(!rahmen)return null;
@@ -9521,7 +9565,7 @@ function apiImRahmen(){
  try{ innen=rahmen.contentWindow; }catch(e){ return null; }   // fremde Seite: nicht anfassen
  for(const name of SPIEL_API_NAMEN){
   const api=innen&&innen[name];
-  if(api&&typeof api.start==="function"&&api.bereit)return {api:api,fenster:innen,name:name};
+  if(api&&typeof api.start==="function"&&api.bereit)return {api:spielApiMitStilSperre(api),fenster:innen,name:name};
  }
  return null;
 }
@@ -9561,7 +9605,7 @@ function labSpiel() {
   try { innen = rahmen.contentWindow; } catch (e) { return null; }
   const api = innen && innen.Labyrinth;
   if (!api || !api.bereit) return null;
-  return { api: api, fenster: innen };
+  return { api: spielApiMitStilSperre(api), fenster: innen };
 }
 
 function labThema() {
@@ -9862,7 +9906,7 @@ function malSpiel() {
   try { innen = rahmen.contentWindow; } catch (e) { return null; }
   const api = innen && innen.Malen;
   if (!api || !api.bereit) return null;
-  return { api: api, fenster: innen };
+  return { api: spielApiMitStilSperre(api), fenster: innen };
 }
 
 function malAktion(spiel, name, daten) {
