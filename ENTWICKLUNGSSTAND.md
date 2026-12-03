@@ -5,6 +5,20 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 03.12.2026 · Labyrinth startet nicht mehr automatisch online
+
+**Ursache:** Der Connector rief beim bloßen Öffnen des Labyrinths `rejoin` und danach `create` auf; `labSpiel()` erkannte das Spiel nur an der Rahmen-URL. Damit entstand ohne Klick eine Lobby 1/2 und das Spiel wartete. `online-sync.js` ist dagegen von keiner Spielseite geladen; die automatische Lobby kam aus der Connector-Brücke. Risiko hatte denselben Einstieg: `risiko-fern.js` aktivierte sich bei `?room&id` ohne `modus=online`.
+
+**Behoben:** `labSpiel()`/`labBrueckeAn()` arbeiten nur noch bei `framePartie.modus === "online"`; „Am Gerät spielen“ öffnet ausschließlich den Startbildschirm. „Online spielen“ setzt den Modus und öffnet eine vorhandene Labyrinth-Partie, statt sie erneut anzubieten. Risiko lädt die Online-Brücke nur noch mit `modus=online`, Einladungslinks tragen den Parameter. Lokale Partien und Direktaufrufe bleiben ohne `/api/`-Ruf.
+
+**Geprüft:** Chromium gegen lokalen Connector: lokal 0 `/api/labyrinth`-Rufe, Startbildschirm sichtbar, lokale Partie startbar; bewusst online 1/2-Lobby, zweiter Client 2/2, beide bereit, Start, beide Bretter synchron; Schließen und erneutes „Online spielen“ öffnet dieselbe Partie; lokal trotz laufender Onlinepartie ohne Schleier. Risiko mit `?room&id` ohne Modus: kein `onlineLobby`, Startknopf sichtbar, 0 `/api/risiko`- und `/api/presence`-Rufe. Direktaufruf Labyrinth ohne Connector: Startbildschirm, lokale Partie, 0 `/api/labyrinth`-Rufe; 0 JS-Fehler. Go: `go vet` und `go test -count=1 ./...` in beiden Connector-Bäumen grün (80,75 s / 82,45 s). `sync.py --pruefen`: 239 Dateien synchron. `node --check risiko-fern.js`, `git diff --check` sauber.
+
+**Geändert:** `spiele/connector/connector.html`, `spiele/connector-online/connector.html` (bytegleich), `spiele/brettspiele/risiko/risiko-fern.js`; beide Ablagen.
+
+**Nicht geprüft:** Touch-Bedienung, echter Netzwerkabbruch, visuelle Abnahme auf Handy/Tablet.
+
+---
+
 ## 02.12.2026 · Connector: Eigener Spielername wieder änderbar
 
 **Ursache:** Beim Beitritt schickte die Seite den Feldnamen ohne `umbenennen`. Der Server behielt für eine bekannte Kennung den alten Namen, und die Beitrittsantwort schrieb ihn wieder ins Feld – ein vor oder während des Logins getippter Name ging verloren. Der Selbst-Weg `/api/presence` mit `umbenennen:true` änderte außerdem nur Raum und Chat: laufende Partien, offene Tische und Einladungen behielten den alten Namen, der Raumtitel des Besitzers blieb stehen. Ein `blur`-Handler verwarf halb getippte Namen.

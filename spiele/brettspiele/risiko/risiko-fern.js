@@ -11,7 +11,11 @@
 
   var frage = new URLSearchParams(location.search);
   var RAUM = (frage.get("room") || "").toUpperCase();
-  if (!RAUM) return;
+  /* Raum und Kennung allein starten keine Online-Runde. Die Brücke wird nur
+     über den ausdrücklichen Online-Weg geöffnet; sonst bleibt der lokale
+     Startbildschirm stehen. */
+  var MODUS = (frage.get("modus") || "").trim();
+  if (!RAUM || MODUS !== "online") return;
   document.body.classList.add("onlineLobby");
 
   /* Ein Einladungslink trägt nur den Raum. Wer ihn öffnet, bekommt hier eine
@@ -37,6 +41,7 @@
       u.searchParams.set("room", RAUM);
       u.searchParams.set("id", ICH);
       u.searchParams.set("name", MEIN_NAME);
+      u.searchParams.set("modus", "online");
       history.replaceState(null, "", u.toString());
     } catch (e) {}
   }
@@ -205,7 +210,7 @@
   }
 
   function einladungsLink() {
-    return location.origin + location.pathname + "?room=" + encodeURIComponent(RAUM);
+    return location.origin + location.pathname + "?room=" + encodeURIComponent(RAUM) + "&modus=online";
   }
 
   function linkKnopf() {

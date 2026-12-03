@@ -7823,10 +7823,26 @@ function spielAnbieten(id) {
   if (!def) return;
   selectedGame = id;
   renderGamePicker(currentPlayersList);
+  if (id === "labyrinth") {
+    labyrinthOnlineOeffnen(def);
+    return;
+  }
   angebotAktion("bieten", id).then(function (ok) {
     if (!ok) return;
     if (id === "malen") openMalen();
     else openGame(def.path, null, "online");
+  });
+}
+
+/* Labyrinth: Ein offener Tisch wird fortgesetzt, statt ihn erneut anzubieten.
+   Nur wenn noch keine Partie im Raum liegt, wird eine eröffnet. */
+function labyrinthOnlineOeffnen(def) {
+  const oeffnen = function () { openGame(def.path, null, "online"); };
+  labRuf().then(function (d) {
+    if (d && d.game) { oeffnen(); return; }
+    angebotAktion("bieten", "labyrinth").then(function (ok) { if (ok) oeffnen(); });
+  }).catch(function () {
+    angebotAktion("bieten", "labyrinth").then(function (ok) { if (ok) oeffnen(); });
   });
 }
 
@@ -9528,7 +9544,16 @@ let labTakt = 0, labZugLaeuft = false, labStandText = "", labGezeigt = -1;
 let labApi = null, labSchleier = null, labMeldung = "", labKnoepfe = [];
 let labAufbauFuer = "";
 
+function labOnlineGewuenscht() {
+  /* Nur der ausdrückliche Online-Weg („Online spielen“) darf die Brücke
+     starten. Ein Klick auf das Spiel öffnet sonst ausschließlich den
+     Startbildschirm des Spiels – ohne Lobby, Sitz oder Spielersuche. */
+  return !!(framePartie && framePartie.gameId === "labyrinth" &&
+    framePartie.modus === "online");
+}
+
 function labSpiel() {
+  if (!labOnlineGewuenscht()) return null;
   const rahmen = document.getElementById("spielRahmen");
   if (!rahmen) return null;
   if ((rahmen.getAttribute("src") || "").indexOf("/verruecktes-labyrinth/") === -1) return null;
@@ -9768,10 +9793,13 @@ async function labAbgleich() {
 /* Beim Öffnen: Platz sichern, sonst Partie eröffnen. */
 async function labBrueckeAn() {
   const spiel = labSpiel();
+  /* Lokal geöffnet: einen stehengebliebenen Online-Schleier sofort entfernen,
+     damit der Startbildschirm frei bedienbar ist. */
+  if (!spiel) { labVerstecken(); return; }
   /* Nicht am Fenster erkennen: Der Rahmen behält beim Spielwechsel dasselbe
      Fenster-Objekt, nur das Spiel darin ist neu. Nach „anderes Spiel und
      zurück“ bliebe der Stand sonst auf dem Startbildschirm stehen. */
-  if (!spiel || labApi === spiel.api) return;
+  if (labApi === spiel.api) return;
   labApi = spiel.api;
   labStandText = ""; labGezeigt = -1; labMeldung = ""; labKnoepfe = []; labAufbauFuer = "";
   try { spiel.api.aktion("thema", { thema: labThema() }); } catch (e) {}
