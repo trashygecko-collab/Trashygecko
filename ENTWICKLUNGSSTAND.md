@@ -5,6 +5,18 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 03.12.2026 · Adventskalender-Gewinnspiele: 555 Einträge übernommen
+
+**Fundort:** Die gestrige Recherche lag außerhalb des Repos unter `Documents\arbeit\adventskalender-gewinnspiele-2026.html` (1,3 MB, Stand 2. Dezember 2026), die Arbeitsdaten unter `Documents\arbeit\adventskalender-work`. Die alte Seite wurde vor dem Umbau vollständig nach `sicherung/2026-12-03-gewinnspiele/Gewinnspiele.html` gesichert (SHA-256 `e3035f18…`).
+
+**Übernommen:** 555 eindeutige Gewinnspiele, alphabetisch nach Veranstalter (A–Z, Zahlen unter `#`), mit Beschreibung, Gewinn, Teilnahmeschluss, Bedingungen und direktem Original-Link. 10 Einträge mit nachgewiesener Telefonpflicht sind separat dokumentiert und aus der Liste entfernt (8 alte + 2 neue). 75 Einträge mit nicht prüfbarer Telefonanforderung bleiben mit dem Badge „Manuell prüfen“. Eine SMS-Pflicht oder telefonische Bestätigung war bei keinem Eintrag nachweisbar; PRISMA nennt SMS nur als alternativen Teilnahmeweg. Die alte Liste hatte 69 Gewinnspiel-Links; 19 stehen exakt in der neuen Liste, die übrigen 50 bleiben als Archiv erreichbar. Google-Suche, Zurück-Links, Datum/Uhrzeit und die alten Vermerke wurden erhalten.
+
+**Geprüft (Chromium, 1366×900 und 390×844):** 555 Karten, 26 Gruppen, 555 eindeutige Links, keine fehlenden `href`, keine Duplikate, Sortierung je Gruppe und gesamt korrekt; 10 Ausschlüsse, 75 manuell; 50 Archiv-Links; 0 Telefon-/SMS-Treffer in den Karten; kein Querscrollen; Suche „Sparkasse“ 94 Treffer und danach wieder 555; 0 JS-Fehler; Atkinson-Schrift geladen. Statisch: 69 alte Links vollständig vorhanden, 555/555 Recherche-Links übernommen, `git diff --check` sauber.
+
+**Geändert:** `seiten/Gewinnspiele.html`, `ENTWICKLUNGSSTAND.md`; beide Ablagen bytegleich. **Nicht geprüft:** jeder einzelne der 555 Veranstalter-Links live im Browser (498 antworten 2xx/3xx, 53 unbestätigt, 4 HTTP 404) und die Teilnahmebedingungen hinter Logins/JavaScript.
+
+---
+
 ## 03.12.2026 · Grafikstil: Spielerwahl bleibt stehen
 
 **Ursache:** Die Online-Brücken im Connector riefen `start({stil})` nicht nur beim Öffnen, sondern bei jeder Zustandsaktualisierung erneut auf (Scherzshow-Takt 1000 ms). Die Spiele übernahmen den Stil bei jedem Aufruf. Zusätzlich setzte `stil.js` die gespeicherte Vorgabe nach `DOMContentLoaded` noch einmal und überschrieb damit eine Stilwahl, die das Spiel beim Initialisieren gesetzt hatte.
