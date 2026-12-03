@@ -2614,7 +2614,7 @@ function initialisieren() {
     nochmalSpiel();
   });
   $("wuerfelnKnopf").addEventListener("click", wuerfelnOderWeiter);
-  $("sichernKnopf").addEventListener("click", sichern);
+  $("sichernKnopf").addEventListener("click", () => sichern(false));
 
   document.addEventListener("keydown", (e) => {
     const fokus = document.activeElement;
