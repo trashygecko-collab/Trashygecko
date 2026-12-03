@@ -274,23 +274,19 @@ html[data-risiko-stil="buben"] .hinweisToast{background:#16181bf2;border-color:#
 /* =====================================================================
    Startseite (darf sich ändern; der Normal-Spielstil bleibt unberührt)
    ===================================================================== */
-.startseite{padding:18px 16px 20px;display:flex;flex-direction:column;gap:18px}
-.startKopf{position:relative;padding:2px 2px 0}
-.startMarke{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
-.startKopf h1{margin:0;font-size:clamp(34px,6vw,56px);line-height:.92;letter-spacing:.09em;font-weight:700;color:var(--gold)}
-.startKopf h1 span{display:block;margin-top:7px;font-size:clamp(12px,2vw,16px);line-height:1.4;letter-spacing:.18em;text-transform:uppercase;color:var(--text);font-weight:500;opacity:.82}
-.startKopf .unter{max-width:720px;margin:9px 0 0;color:var(--muted);font-size:13.5px;line-height:1.55}
-.startAbschnitt h2{margin:0 0 9px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.stilKarten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.stilKarte{position:relative;text-align:left;font-family:inherit;color:var(--text);cursor:pointer;overflow:hidden;
- padding:0;border:1px solid var(--linie2);border-radius:14px;background:#ffffff08;transition:transform .15s,border-color .15s,box-shadow .15s}
-.stilKarte:hover{transform:translateY(-2px);border-color:#ffffff52}
-.stilKarte[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 2px #dcc08a55,0 12px 28px -18px #000}
-.stilKarte .stilBild{display:block;height:102px;overflow:hidden;border-bottom:1px solid var(--linie)}
+.startseite{padding:20px 16px 22px;display:flex;flex-direction:column;gap:14px;max-width:720px;margin:0 auto;width:100%}
+.startKopf{padding:0 2px}
+.startKopf h1{margin:0;font-size:clamp(34px,6vw,50px);line-height:1;letter-spacing:.1em;font-weight:700;color:var(--gold)}
+.startAbschnitt h2{margin:0 0 7px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.stilKarten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stilKarte{display:flex;align-items:center;gap:9px;text-align:left;font-family:inherit;color:var(--text);cursor:pointer;min-width:0;
+ padding:5px;border:1px solid var(--linie2);border-radius:11px;background:#ffffff08;transition:transform .15s,border-color .15s,box-shadow .15s}
+.stilKarte:hover{transform:translateY(-1px);border-color:#ffffff52}
+.stilKarte[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 2px #dcc08a55,0 8px 20px -16px #000}
+.stilKarte .stilBild{display:block;flex:0 0 56px;height:42px;overflow:hidden;border:1px solid var(--linie);border-radius:7px}
 .stilKarte .stilBild svg{display:block;width:100%;height:100%}
-.stilKarte .stilText{display:block;padding:9px 11px 10px}
-.stilKarte .stilText b{display:block;font-size:14px;margin-bottom:2px}
-.stilKarte .stilText small{display:block;color:var(--muted);font-size:11.5px;line-height:1.35}
+.stilKarte .stilText{display:block;min-width:0;padding-right:4px}
+.stilKarte .stilText b{display:block;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stilKarte[data-stil="maedchen"] .stilText b{color:#c05f88}
 .stilKarte[data-stil="buben"] .stilText b{color:#e4525b}
 .stilKarte[data-stil="normal"] .stilText b{color:#dcc08a}
@@ -307,25 +303,36 @@ html[data-risiko-stil="buben"] .stilEmblem.buben{display:block;fill:#e0414a}
 html[data-risiko-stil="maedchen"] .spielerZeileKlein .punkt{box-shadow:0 0 0 3px #fff,0 0 0 5px #e9b9cf}
 html[data-risiko-stil="buben"] .spielerZeileKlein .punkt{box-shadow:0 0 0 3px #111,0 0 0 4px #b7323b}
 
-.startRaster{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);gap:12px;align-items:start}
-.startBlock{border:1px solid var(--linie);border-radius:14px;background:#ffffff06;padding:12px 13px}
-.startBlock h2{margin:0 0 9px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.startBlock .reihe{gap:7px;margin:0 0 9px}
-.startBlock .reihe:last-child{margin-bottom:0}
-.startBlock .etikett{min-width:88px;font-size:11px}
-.startBlock .wahl{font-size:12.5px;padding:7px 10px}
-.startBlock select{max-width:100%}
-.startSpielerzeilen{display:grid;gap:6px;margin:2px 0 12px}
+.modusWahl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.modusWahl .wahl{width:100%;min-width:0;padding:9px 8px;font-size:12.5px;line-height:1.2}
+#startModusKurz{margin:8px 0 0;min-height:18px;font-size:12px;color:var(--muted)}
+.spielerWahl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:320px}
+.spielerWahl .wahl{padding:8px 0;font-size:13px}
+.startKlappe{border:1px solid var(--linie);border-radius:12px;background:#ffffff05}
+.startKlappe>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;
+ padding:11px 13px;cursor:pointer;font-size:12.5px;font-weight:600;letter-spacing:.03em}
+.startKlappe>summary::-webkit-details-marker{display:none}
+.startKlappe>summary::after{content:"+";font-size:20px;line-height:1;color:var(--muted)}
+.startKlappe[open]>summary::after{content:"–"}
+.startKlappe[open]>summary{border-bottom:1px solid var(--linie)}
+.startKlappe .klappeInhalt{padding:11px 13px 12px;display:grid;gap:9px}
+.einstellungReihe{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px}
+.einstellungReihe label{min-width:88px;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em}
+.einstellungReihe select{flex:1 1 180px;max-width:260px}
+.einstellungReihe .hinweiszeile{font-size:11.5px}
+.startSpielerzeilen{display:grid;gap:6px;margin-top:2px}
 .startSpielerzeilen .spielerZeile{font-size:12.5px}
 .startSpielerzeilen .nameFeld{width:112px;font-size:12.5px;padding:6px 8px}
-.startKnopf{width:100%;font-size:14px;padding:11px 14px}
-.startFuss{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;border-top:1px solid var(--linie);padding-top:14px}
-.startFuss article{border:1px solid var(--linie);border-radius:12px;background:#ffffff05;padding:10px 11px}
-.startFuss article b{display:block;font-size:12.5px;margin-bottom:3px;color:var(--text)}
-.startFuss article p{margin:0;color:var(--muted);font-size:11.5px;line-height:1.45}
-.startFuss .startRegeln{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;background:none;padding:4px 0 0}
-.startFuss .startRegeln p{margin:0;max-width:760px;font-size:12px}
-.startFuss .startRegeln .knopf{flex:0 0 auto}
+.hilfeGitter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hilfeGitter article{border:1px solid var(--linie);border-radius:9px;background:#ffffff04;padding:8px 9px}
+.hilfeGitter article b{display:block;font-size:12px;margin-bottom:2px;color:var(--text)}
+.hilfeGitter article p{margin:0;color:var(--muted);font-size:11px;line-height:1.4}
+.startRegeln{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--linie);padding-top:9px}
+.startRegeln p{margin:0;max-width:560px;font-size:11.5px;color:var(--muted)}
+.startRegeln .knopf{flex:0 0 auto}
+.startKnopf{width:100%;font-size:15px;padding:13px 16px;border-radius:12px;letter-spacing:.05em}
+body.onlineLobby #einrichtung{padding-bottom:14px}
+body.onlineLobby #einrichtung>:not(.startKopf){display:none!important}
 
 /* Vorschauen: drei klar verschiedene Welten, unabhängig vom Spielstil. */
 .stilKarte[data-stil="normal"] .stilBild{background:linear-gradient(180deg,#193f54,#081923)}
@@ -516,47 +523,47 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
 @media (prefers-reduced-motion:reduce){html[data-risiko-stil] .karteBox::after{animation:none}}
 
 @media (max-width:900px){
- .startRaster{grid-template-columns:1fr}
- .startFuss{grid-template-columns:1fr 1fr}
+ .startseite{padding:12px 10px 14px;gap:11px}
+ .startKopf h1{font-size:30px}
+ .startAbschnitt h2{font-size:13px;letter-spacing:.1em;margin:0 0 6px}
+ .stilKarten{gap:6px}
+ .stilKarte{gap:7px;padding:4px}
+ .stilKarte .stilBild{flex-basis:46px;height:38px}
+ .stilKarte .stilText b{font-size:12px}
+ .modusWahl{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .modusWahl .wahl{font-size:12px;padding:8px 4px;min-height:40px}
+ #startModusKurz{font-size:12.5px}
+ .spielerWahl .wahl{min-height:42px;font-size:14px}
+ .startKlappe>summary{min-height:44px;padding:9px 11px;font-size:13px}
+ .startKlappe .klappeInhalt{padding:10px 11px 11px}
+ .hilfeGitter{grid-template-columns:1fr}
+ .startRegeln{flex-wrap:wrap}
+ .startKnopf{min-height:48px;font-size:15px}
 }
-@media (max-width:900px){
- .startseite{padding:10px 9px 12px;gap:8px}
- .startMarke{display:none}
- .startKopf h1{font-size:30px;line-height:1.05}
- .startKopf h1 span{font-size:16px;letter-spacing:.08em;margin-top:2px}
- .startKopf .unter{font-size:16px;margin-top:4px;line-height:1.35}
- .startAbschnitt h2,.startBlock h2{font-size:16px;letter-spacing:.04em;line-height:1.2;margin:0 0 5px}
- .startAbschnitt h2{display:none}
- section[aria-labelledby="modusTitel"] .etikett,
-section[aria-labelledby="spielerTitel"]>.reihe:first-of-type .etikett{display:none}
- .startKopf .unter{margin:3px 0 0}
- #startModusKurz{display:none}
- /* Die drei Stile bleiben wählbar, aber ohne große Vorschaubilder. */
- .stilKarten{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
- .stilKarte{display:block;padding:0;min-height:48px;text-align:center}
- .stilKarte .stilBild,.stilKarte .stilText small{display:none}
+@media (max-width:767px){
+ #einrichtung .startKopf h1{font-size:30px!important;line-height:1.05!important;margin:0 0 2px!important}
+ #einrichtung .startAbschnitt h2{font-size:13px!important;line-height:1.2!important;letter-spacing:.1em!important;margin:0 0 6px!important}
+ #einrichtung .stilKarten .stilKarte{min-height:52px!important;padding:4px!important;font-size:12px!important}
+ #einrichtung .stilKarte .stilBild{flex-basis:38px!important;height:34px!important}
+ #einrichtung .stilKarte .stilText b{font-size:12px!important}
+ #einrichtung .modusWahl .wahl{min-height:44px!important;font-size:12px!important;padding:6px 3px!important}
+ #einrichtung .spielerWahl .wahl{min-height:44px!important;font-size:14px!important;padding:6px 0!important}
+ #einrichtung #startModusKurz{font-size:13.5px!important;line-height:1.35!important;margin:7px 0 0!important}
+ #einrichtung .startKlappe>summary{min-height:46px!important;font-size:13.5px!important;padding:9px 12px!important}
+ #einrichtung .einstellungReihe label{font-size:12.5px!important}
+ #einrichtung .einstellungReihe .hinweiszeile{font-size:12.5px!important}
+ #einrichtung .hilfeGitter article p{font-size:13px!important;line-height:1.4!important}
+ #einrichtung .startRegeln p{font-size:13px!important;line-height:1.4!important}
+ #einrichtung .startKnopf{font-size:15px!important;min-height:50px!important}
+}
+@media (max-width:380px){
+ .stilKarte{justify-content:center;min-height:44px;padding:6px}
+ .stilKarte .stilBild{display:none}
  .stilKarte .stilText{padding:0}
- .stilKarte .stilText b{font-size:16px;margin:0;line-height:48px}
- .startRaster{gap:6px}
- .startBlock{padding:9px}
- .startBlock .reihe{gap:6px;margin-bottom:7px}
- .startBlock .etikett{min-width:0;font-size:16px}
- .startBlock .wahl{font-size:16px;padding:9px 7px;min-height:48px}
- #wahlModus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
- #wahlModus .wahl{width:100%;min-width:0;line-height:1.2}
- #wahlSpieler{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
- #wahlSpieler .wahl{padding:9px 2px}
- .weitere>summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;
-  padding:8px 10px;border:1px solid var(--linie);border-radius:9px;background:#ffffff06;font-size:16px;cursor:pointer}
- .weitere>summary::after{content:"+";font-size:22px;line-height:1}
- .weitere[open]>summary::after{content:"–"}
- .weitere[open]>summary{margin-bottom:8px}
- .weitere .startSpielerzeilen{margin:8px 0}
- .startBlock select{font-size:16px;min-height:48px;max-width:100%}
- .hinweiszeile{font-size:16px!important;line-height:1.3}
- .startKnopf{width:100%;min-height:48px;font-size:16px}
- /* Die erklärenden Fußkarten wiederholen nur den Text oben. */
- .startFuss{display:none}
+ .stilKarte .stilText b{font-size:12px}
+}
+@media (max-width:340px){
+ .modusWahl{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 </style>
@@ -569,17 +576,9 @@ section[aria-labelledby="spielerTitel"]>.reihe:first-of-type .etikett{display:no
    <a class="kreuz" href="../../spiele.html" title="Zurück zur Spieleübersicht" aria-label="Zurück zur Spieleübersicht">×</a>
   </div>
 
-  <div class="menueleiste">
-   <button class="knopf haupt" id="btnNeu" type="button">Neues Spiel</button>
-   <span class="pill" id="modusPill">Welt erobern</span>
-   <button class="knopf" id="btnRegeln" type="button">Regeln</button>
-  </div>
-
   <div class="startseite" id="einrichtung">
    <header class="startKopf">
-    <div class="startMarke">TrashyGecko · Brettspiel</div>
     <h1>RISIKO</h1>
-    <p class="unter">47 Gebiete, 6 Kontinente.</p>
    </header>
 
    <section class="startAbschnitt" aria-labelledby="stilTitel">
@@ -587,85 +586,94 @@ section[aria-labelledby="spielerTitel"]>.reihe:first-of-type .etikett{display:no
     <div class="stilKarten" id="wahlStil" role="group" aria-label="Grafikstil">
      <button class="stilKarte" type="button" data-stil="normal" aria-pressed="true">
       <span class="stilBild" aria-hidden="true"><svg viewBox="0 0 240 110" preserveAspectRatio="xMidYMid slice"><rect class="meer" width="240" height="110"/><path class="land" d="M8 35 38 18 76 26 82 48 55 58 28 50 12 62 4 48Zm68 3 34-12 31 8 18 18-10 17-28 5-22-8-17-15Zm82 27 28-8 19 10-4 17-28 5-19-10Zm-32 5 18-2 13 10-8 13-22 2-8-11Z"/><circle class="chip" cx="48" cy="37" r="4"/><circle class="chip" cx="102" cy="41" r="4"/><circle class="chip" cx="165" cy="64" r="4"/><circle class="chip" cx="73" cy="72" r="4"/><path class="stern" d="m205 14 1.8 4 4.3.5-3.2 3 .9 4.3-3.8-2.2-3.8 2.2.9-4.3-3.2-3 4.3-.5Z"/></svg></span>
-      <span class="stilText"><b>Normal</b><small>Die klassische, klare Weltkarte – unverändert.</small></span>
+      <span class="stilText"><b>Normal</b></span>
      </button>
      <button class="stilKarte" type="button" data-stil="maedchen" aria-pressed="false">
       <span class="stilBild" aria-hidden="true"><svg viewBox="0 0 240 110" preserveAspectRatio="xMidYMid slice"><rect class="meer" width="240" height="110"/><path class="land" d="M8 35 38 18 76 26 82 48 55 58 28 50 12 62 4 48Zm68 3 34-12 31 8 18 18-10 17-28 5-22-8-17-15Zm82 27 28-8 19 10-4 17-28 5-19-10Zm-32 5 18-2 13 10-8 13-22 2-8-11Z"/><circle class="chip" cx="48" cy="37" r="4"/><circle class="chip" cx="102" cy="41" r="4"/><circle class="chip" cx="165" cy="64" r="4"/><circle class="chip" cx="73" cy="72" r="4"/><path class="stern" d="M29 76c-4-3-8-6-8-10 0-3 2-5 5-5 1 0 2 .5 3 1.5C30 61 31 60 33 60c3 0 5 2 5 5 0 4-4 7-9 11Zm170-58 2 4 4 .5-3 3 1 4-4-2-4 2 1-4-3-3 4-.5Z"/></svg></span>
-      <span class="stilText"><b>Mädchen</b><small>Pastell, Kronen und Herzen – eine märchenhafte Welt.</small></span>
+      <span class="stilText"><b>Mädchen</b></span>
      </button>
      <button class="stilKarte" type="button" data-stil="buben" aria-pressed="false">
       <span class="stilBild" aria-hidden="true"><svg viewBox="0 0 240 110" preserveAspectRatio="xMidYMid slice"><rect class="meer" width="240" height="110"/><path class="land" d="M8 35 38 18 76 26 82 48 55 58 28 50 12 62 4 48Zm68 3 34-12 31 8 18 18-10 17-28 5-22-8-17-15Zm82 27 28-8 19 10-4 17-28 5-19-10Zm-32 5 18-2 13 10-8 13-22 2-8-11Z"/><circle class="chip" cx="48" cy="37" r="4"/><circle class="chip" cx="102" cy="41" r="4"/><circle class="chip" cx="165" cy="64" r="4"/><circle class="chip" cx="73" cy="72" r="4"/><path class="stern" d="m205 13 8 4-3 3 3 2-8 4-8-4 3-2-3-3Z"/></svg></span>
-      <span class="stilText"><b>Buben</b><small>Stahl, Asche und Belagerung – eine dunkle Schlachtenwelt.</small></span>
+      <span class="stilText"><b>Buben</b></span>
      </button>
     </div>
    </section>
 
-   <div class="startRaster">
-    <section class="startBlock" aria-labelledby="modusTitel">
-     <h2 id="modusTitel">Spielmodus</h2>
-     <div class="reihe">
-      <span class="etikett">Ziel</span>
-      <div class="auswahl" id="wahlModus" role="group" aria-label="Spielmodus">
-       <button class="wahl" type="button" data-modus="welt" aria-pressed="true" title="Alle Gebiete erobern">Weltherrschaft</button>
-       <button class="wahl" type="button" data-modus="schnell" aria-pressed="false" title="Sieger bei 24 Gebieten (zu zweit 30)">Schnellspiel</button>
-       <button class="wahl" type="button" data-modus="kontinent" aria-pressed="false" title="Drei ganze Kontinente halten">Kontinentkrieg</button>
-       <button class="wahl" type="button" data-modus="mission" aria-pressed="false" title="Geheimes persönliches Ziel">Geheime Mission</button>
-       <button class="wahl" type="button" data-modus="hauptstadt" aria-pressed="false" title="Alle Hauptstädte halten">Hauptstadtkrieg</button>
-       <button class="wahl" type="button" data-modus="team" aria-pressed="false" title="Zwei Teams, ein Ziel">Teamkrieg</button>
-      </div>
-     </div>
-     <p class="hinweiszeile" id="startModusKurz">Alle 47 Gebiete erobern.</p>
-    </section>
+   <section class="startAbschnitt" aria-labelledby="modusTitel">
+    <h2 id="modusTitel">Spielmodus</h2>
+    <div class="auswahl modusWahl" id="wahlModus" role="group" aria-label="Spielmodus">
+     <button class="wahl" type="button" data-modus="welt" aria-pressed="true" title="Alle Gebiete erobern">Weltherrschaft</button>
+     <button class="wahl" type="button" data-modus="schnell" aria-pressed="false" title="Sieger bei 24 Gebieten (zu zweit 30)">Schnellspiel</button>
+     <button class="wahl" type="button" data-modus="kontinent" aria-pressed="false" title="Drei ganze Kontinente halten">Kontinentkrieg</button>
+     <button class="wahl" type="button" data-modus="mission" aria-pressed="false" title="Geheimes persönliches Ziel">Geheime Mission</button>
+     <button class="wahl" type="button" data-modus="hauptstadt" aria-pressed="false" title="Alle Hauptstädte halten">Hauptstadtkrieg</button>
+     <button class="wahl" type="button" data-modus="team" aria-pressed="false" title="Zwei Teams, ein Ziel">Teamkrieg</button>
+    </div>
+    <p class="hinweiszeile" id="startModusKurz">Alle 47 Gebiete erobern.</p>
+   </section>
 
-    <section class="startBlock" aria-labelledby="spielerTitel">
-     <h2 id="spielerTitel">Spieler &amp; Computer</h2>
-     <div class="reihe">
-      <span class="etikett">Spielerzahl</span>
-      <div class="auswahl" id="wahlSpieler" role="group" aria-label="Anzahl Spieler">
-       <button class="wahl" type="button" data-n="2" aria-pressed="true">2</button>
-       <button class="wahl" type="button" data-n="3" aria-pressed="false">3</button>
-       <button class="wahl" type="button" data-n="4" aria-pressed="false">4</button>
-       <button class="wahl" type="button" data-n="5" aria-pressed="false">5</button>
-       <button class="wahl" type="button" data-n="6" aria-pressed="false">6</button>
-      </div>
-     </div>
-     <button class="knopf haupt startKnopf" id="btnStart" type="button">Partie starten</button>
-     <details class="weitere">
-      <summary>Weitere Einstellungen</summary>
-      <div class="reihe">
-       <label class="etikett" for="selMenschen">Menschen</label>
-       <select id="selMenschen" aria-label="Anzahl menschlicher Spieler">
-        <option value="1" selected>1 Mensch</option>
-        <option value="2">2 Menschen</option>
-        <option value="3">3 Menschen</option>
-        <option value="4">4 Menschen</option>
-        <option value="5">5 Menschen</option>
-        <option value="6">6 Menschen</option>
-       </select>
-       <span class="hinweiszeile" id="rollenHinweis">1 Mensch · 1 Bot</span>
-      </div>
-      <div class="reihe">
-       <label class="etikett" for="selStufe">Bot-Stärke</label>
-       <select id="selStufe" aria-label="Schwierigkeit der Computergegner">
-        <option value="leicht">Leicht – macht Fehler</option>
-        <option value="mittel" selected>Mittel – spielt solide</option>
-        <option value="schwer">Schwer – plant langfristig</option>
-       </select>
-      </div>
-      <div class="startSpielerzeilen" id="spielerVorschau"></div>
-     </details>
-    </section>
-   </div>
+   <section class="startAbschnitt" aria-labelledby="spielerTitel">
+    <h2 id="spielerTitel">Spielerzahl</h2>
+    <div class="auswahl spielerWahl" id="wahlSpieler" role="group" aria-label="Anzahl Spieler">
+     <button class="wahl" type="button" data-n="2" aria-pressed="true">2</button>
+     <button class="wahl" type="button" data-n="3" aria-pressed="false">3</button>
+     <button class="wahl" type="button" data-n="4" aria-pressed="false">4</button>
+     <button class="wahl" type="button" data-n="5" aria-pressed="false">5</button>
+     <button class="wahl" type="button" data-n="6" aria-pressed="false">6</button>
+    </div>
+   </section>
 
-   <div class="startFuss">
-    <article><b>Welt erobern</b><p>Verstärken, benachbarte Gebiete angreifen, würfeln und nachrücken. Eine Armee bleibt immer zurück.</p></article>
-    <article><b>Karten &amp; Kontinente</b><p>Eroberungen bringen Gebietskarten. Drei passende Karten geben zusätzliche Armeen; vollständige Kontinente bringen jede Runde Bonus.</p></article>
-    <article><b>Solo &amp; online</b><p>Gegen Bots, mit mehreren Menschen am Gerät oder im Spielraum mit Einladung – direkt im Browser.</p></article>
-    <div class="startRegeln"><p><b>Kurz:</b> Ziel ist je nach Modus die ganze Welt, 24 Gebiete (zu zweit 30), drei Kontinente, alle Hauptstädte oder das gegnerische Team.</p><button class="knopf" id="btnRegelnStart" type="button">Alle Regeln</button></div>
-   </div>
+   <details class="startKlappe weitere" id="weitereEinstellungen">
+    <summary>Weitere Einstellungen</summary>
+    <div class="klappeInhalt">
+     <div class="einstellungReihe">
+      <label for="selMenschen">Menschen</label>
+      <select id="selMenschen" aria-label="Anzahl menschlicher Spieler">
+       <option value="1" selected>1 Mensch</option>
+       <option value="2">2 Menschen</option>
+       <option value="3">3 Menschen</option>
+       <option value="4">4 Menschen</option>
+       <option value="5">5 Menschen</option>
+       <option value="6">6 Menschen</option>
+      </select>
+      <span class="hinweiszeile" id="rollenHinweis">1 Mensch · 1 Bot</span>
+     </div>
+     <div class="einstellungReihe">
+      <label for="selStufe">Bot-Stärke</label>
+      <select id="selStufe" aria-label="Schwierigkeit der Computergegner">
+       <option value="leicht">Leicht – macht Fehler</option>
+       <option value="mittel" selected>Mittel – spielt solide</option>
+       <option value="schwer">Schwer – plant langfristig</option>
+      </select>
+     </div>
+     <div class="startSpielerzeilen" id="spielerVorschau"></div>
+    </div>
+   </details>
+
+   <details class="startKlappe startHilfe" id="regelnHilfe">
+    <summary>Regeln &amp; Hilfe</summary>
+    <div class="klappeInhalt">
+     <div class="hilfeGitter">
+      <article><b>Welt erobern</b><p>Verstärken, benachbarte Gebiete angreifen, würfeln und nachrücken. Eine Armee bleibt immer zurück.</p></article>
+      <article><b>Karten &amp; Kontinente</b><p>Eroberungen bringen Gebietskarten. Drei passende Karten geben zusätzliche Armeen; vollständige Kontinente bringen jede Runde Bonus.</p></article>
+      <article><b>Solo &amp; online</b><p>Gegen Bots, mit mehreren Menschen am Gerät oder im Spielraum mit Einladung – direkt im Browser.</p></article>
+     </div>
+     <div class="startRegeln">
+      <p><b>Kurz:</b> Ziel ist je nach Modus die ganze Welt, 24 Gebiete (zu zweit 30), drei Kontinente, alle Hauptstädte oder das gegnerische Team.</p>
+      <button class="knopf" id="btnRegelnStart" type="button">Alle Regeln</button>
+     </div>
+    </div>
+   </details>
+
+   <button class="knopf haupt startKnopf" id="btnStart" type="button">PARTIE STARTEN</button>
   </div>
 
   <div id="spiel" hidden>
+   <div class="menueleiste">
+    <button class="knopf haupt" id="btnNeu" type="button">Neues Spiel</button>
+    <span class="pill" id="modusPill">Welt erobern</span>
+    <button class="knopf" id="btnRegeln" type="button">Regeln</button>
+   </div>
    <div class="statuszeile">
     <span class="pill"><span class="punkt" id="punktZug"></span><span id="werZug">–</span></span>
     <span class="pill">Phase <b id="phaseText">Verstärken</b></span>

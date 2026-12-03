@@ -12,6 +12,7 @@
   var frage = new URLSearchParams(location.search);
   var RAUM = (frage.get("room") || "").toUpperCase();
   if (!RAUM) return;
+  document.body.classList.add("onlineLobby");
 
   /* Ein Einladungslink trägt nur den Raum. Wer ihn öffnet, bekommt hier eine
      eigene Kennung und einen eigenen Namen – nie die des Einladenden. */
@@ -77,15 +78,22 @@
   steuerung.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center";
   leiste.appendChild(steuerung);
 
-  function knopf(text, aktion, art) {
+  function knopf(text, aktion, art, breit) {
     var b = document.createElement("button");
     b.type = "button";
     b.textContent = text;
-    b.style.cssText = [
+    var stil = [
       "font:inherit", "padding:7px 13px", "border-radius:9px", "cursor:pointer",
-      "border:1px solid #ffffff33",
-      art === "haupt" ? "background:#2c6b4f;color:#ffffff" : "background:#17362b;color:#e6eef2"
-    ].join(";");
+      "border:1px solid #ffffff33"
+    ];
+    if (art === "haupt") {
+      stil.push("background:linear-gradient(180deg,#f1dca8,#c9a95f)", "color:#221a0b",
+        "font-weight:700", "border-color:#f1dca8");
+    } else {
+      stil.push("background:#17362b", "color:#e6eef2");
+    }
+    if (breit) stil.push("flex:1 1 100%", "min-height:44px", "font-size:15px");
+    b.style.cssText = stil.join(";");
     b.addEventListener("click", function () { aktion(); });
     steuerung.appendChild(b);
     return b;
@@ -253,7 +261,7 @@
       var tempo = auswahl([["schnell", "Tempo schnell"], ["normal", "Tempo normal"], ["langsam", "Tempo langsam"]], "Tempo");
       tempo.value = spiel.pause || "normal";
       tempo.addEventListener("change", function () { sende("pause", { pause: tempo.value }); });
-      knopf("Partie starten", function () { sende("start"); }, "haupt");
+      knopf("Partie starten", function () { sende("start"); }, "haupt", true);
       return;
     }
 
