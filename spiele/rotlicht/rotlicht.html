@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#12040c">
-<title>Rotlicht – vom Straßenstrich zum Luxusimperium</title>
+<title>Rotlicht – Chaos im Sexshop</title>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -35,7 +35,7 @@ b,strong{font-weight:700}
 .geld-zahl,.zahl{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
 
 /* ------------------------------------------------------------- Grundgerüst */
-.fenster{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.seite{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
 
 .kopf{
   position:sticky; top:6px; z-index:30;
@@ -164,6 +164,386 @@ b,strong{font-weight:700}
   background:linear-gradient(90deg,#ff3d8a,#ffcf5c);transition:transform .25s linear}
 .fortschritt span{position:relative;z-index:1;display:block;text-align:center;font-size:11px;line-height:20px;
   font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
+.chef-streifen{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 0;padding:8px 12px;
+  border-radius:14px;background:linear-gradient(100deg,#240d18,#180711 62%,#240d18);
+  border:1px solid #ffcf5c33;font-size:12px;line-height:1.4}
+.chef-marke{font-size:9px;font-weight:900;letter-spacing:.14em;color:var(--gold)}
+.chef-name{color:var(--ink);font-size:13px}
+.chef-faehig{color:var(--muted);flex:1 1 200px;min-width:0}
+.chef-fortschritt{position:relative;flex:0 0 110px;height:8px;border-radius:999px;
+  background:#1a0612;border:1px solid #ff3d8a33;overflow:hidden}
+.chef-fortschritt i{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);
+  background:linear-gradient(90deg,#ff3d8a,#ffcf5c);transition:transform .3s linear}
+.chef-xp{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:700;white-space:nowrap}
+.chef-fehlt{color:var(--muted);font-size:11px;flex:1 1 100%}
+.chef-streifen .knopf[hidden]{display:none}
+html[data-stil="maedchen"] .chef-streifen{background:linear-gradient(100deg,#fff,#ffeaf3);border-color:#e8618f55}
+html[data-stil="maedchen"] .chef-name{color:#3a0f24}
+html[data-stil="maedchen"] .chef-faehig,html[data-stil="maedchen"] .chef-fehlt{color:#5b2340}
+html[data-stil="buben"] .chef-streifen{background:linear-gradient(100deg,#0b1b24e8,#040a0fe8);border-color:#4de0ff55}
+
+
+
+/* ------------------------------------------------------- Laden & Bernd */
+.laden-buehne{position:relative;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(220px,.85fr);gap:10px;
+  padding:28px 12px 12px;border-radius:16px;overflow:hidden;border:1px solid var(--rand);
+  background:linear-gradient(145deg,#1d0716f2,#070105f5 74%),
+    repeating-linear-gradient(90deg,#ff3d8a0b 0 1px,transparent 1px 24px);
+  box-shadow:inset 0 1px 0 #ffffff0d,0 12px 30px #0007}
+.laden-buehne::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(70% 90% at 78% 8%,#ff3d8a16,transparent 62%),
+    linear-gradient(transparent 96%,#ff3d8a55 96.5%,transparent 97.5%)}
+.laden-schild{position:absolute;top:7px;left:13px;z-index:2;font-size:10px;font-weight:900;letter-spacing:.18em;
+  color:var(--muted);white-space:nowrap}
+.laden-schild b{color:var(--pink);text-shadow:0 0 8px var(--pink),0 0 24px var(--pink);animation:neon 5.5s ease-in-out infinite}
+.laden-regale{display:flex;flex-direction:column;gap:5px;min-width:0;z-index:1}
+.regal{position:relative;display:flex;align-items:flex-end;gap:9px;min-height:44px;padding:12px 8px 6px;
+  border:1px solid #ff3d8a26;border-radius:7px;overflow:hidden;
+  background:linear-gradient(180deg,#2e0b1ecc,#13030bd9)}
+.regal::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,#ff3d8a0f,transparent 28%,transparent 72%,#ff3d8a0f)}
+.regal::after{content:"";position:absolute;left:5px;right:5px;bottom:4px;height:3px;border-radius:2px;
+  background:linear-gradient(90deg,#4d182b,#c18a5f,#4d182b);box-shadow:0 1px 3px #0008}
+.regal-titel{position:absolute;top:2px;left:7px;font-size:8.5px;font-weight:800;letter-spacing:.11em;
+  color:var(--muted);opacity:.9}
+.regal-waren{display:flex;align-items:flex-end;gap:9px;min-height:26px;padding-left:3px}
+.regal-stand{position:absolute;top:2px;right:7px;z-index:1;padding:0 4px;border-radius:999px;
+  border:1px solid #ffffff10;background:#00000026;color:var(--muted);font-size:8.5px;font-weight:800;
+  line-height:1.45;letter-spacing:.03em;white-space:nowrap}
+.regal.leer{border-style:dashed;border-color:#ffffff1f;
+  background:linear-gradient(180deg,#1a0711cc,#0c0207d9)}
+.regal.leer .regal-titel{opacity:.42}
+.regal.leer .regal-stand{color:var(--schlecht);border-color:#ff7b7b44;background:#ff7b7b12}
+.regal.knapp .regal-stand{color:var(--gold);border-color:#ffcf5c44;background:#ffcf5c12}
+.regal.leer .regal-waren{min-height:26px}
+.p-flasche{position:relative;width:10px;height:24px;border-radius:3px 3px 2px 2px;flex:0 0 auto;
+  background:linear-gradient(90deg,#ffb3d0,#ff3d8a 55%,#a3104f);box-shadow:0 0 9px #ff3d8a55;margin-left:3px}
+.p-flasche::before{content:"";position:absolute;top:-5px;left:3px;width:4px;height:5px;border-radius:1px;
+  background:var(--gold)}
+.p-flasche::after{content:"";position:absolute;left:2px;bottom:6px;width:6px;height:6px;border-radius:1px;
+  background:#fff4c9aa}
+.p-tiegel{position:relative;width:17px;height:17px;border-radius:3px 3px 6px 6px;flex:0 0 auto;
+  background:linear-gradient(#ffe6a8,#ffcf5c 65%,#c18a5f);box-shadow:0 0 8px #ffcf5c44}
+.p-tiegel::before{content:"";position:absolute;top:-4px;left:1px;width:15px;height:4px;border-radius:2px;
+  background:#fff3c9}
+.p-toy{position:relative;width:26px;height:10px;border-radius:8px;flex:0 0 auto;margin-left:2px;
+  background:linear-gradient(90deg,#ff8dbb,#ffcf5c);box-shadow:0 0 10px #ff8dbb55}
+.p-toy::before{content:"";position:absolute;right:-5px;top:-3px;width:10px;height:10px;border-radius:50%;
+  border:2px solid #ff3d8a;background:#2a0416}
+.p-toy::after{content:"";position:absolute;left:4px;top:3px;width:10px;height:3px;border-radius:3px;background:#fff7d9aa}
+.p-dessous{position:relative;width:25px;height:15px;border-radius:9px 9px 3px 3px;flex:0 0 auto;
+  background:linear-gradient(135deg,#ff8dbb,#8d1140);box-shadow:0 0 10px #ff3d8a44;margin-left:2px}
+.p-dessous::before{content:"";position:absolute;left:5px;top:15px;width:1px;height:8px;background:var(--gold);
+  box-shadow:14px 0 0 var(--gold)}
+.p-dessous::after{content:"";position:absolute;left:10px;top:4px;width:5px;height:5px;border-radius:50%;
+  border:1px solid #ffcf5c99}
+.laden-theke{position:relative;display:flex;align-items:flex-end;gap:7px;min-width:0;padding:8px 7px 24px;
+  border:1px solid #ff3d8a33;border-radius:10px;overflow:hidden;
+  background:linear-gradient(180deg,#3a0d24dd,#14030be8 68%);
+  box-shadow:inset 0 0 28px #0008}
+.laden-theke::before{content:"";position:absolute;left:6px;right:6px;bottom:5px;height:9px;border-radius:4px;
+  background:linear-gradient(#8f5a38,#4a2516);border-top:2px solid #c18a5f88}
+.bernd-figur{position:relative;width:42px;height:81px;flex:0 0 auto;z-index:1}
+.bernd-kopf{position:absolute;left:11px;top:1px;width:20px;height:20px;border-radius:50%;
+  background:radial-gradient(circle at 36% 32%,#f0c9ab,#b97b5e 72%);box-shadow:0 0 10px #0006}
+.bernd-kopf::before{content:"";position:absolute;left:2px;top:-3px;width:16px;height:7px;border-radius:9px 9px 3px 3px;
+  background:#2b1713}
+.bernd-koerper{position:absolute;left:5px;top:20px;width:32px;height:50px;border-radius:13px 13px 5px 5px;
+  background:linear-gradient(90deg,#2b2030,#59405c 52%,#241a2a);border:1px solid #ff3d8a22}
+.bernd-koerper::before{content:"";position:absolute;left:7px;top:8px;width:18px;height:27px;border-radius:6px 6px 2px 2px;
+  background:linear-gradient(#5b0f2e,#2a0416);border:1px solid #ff3d8a55}
+.bernd-koerper::after{content:"";position:absolute;left:14px;top:0;width:4px;height:12px;background:#f0c9ab;transform:rotate(3deg)}
+.bernd-badge{position:absolute;left:13px;top:37px;z-index:2;display:grid;place-items:center;width:16px;height:12px;
+  border-radius:2px;background:var(--gold);color:#2a0416;font-size:8px;font-weight:900;transform:rotate(-5deg)}
+.bernd-blase{position:relative;flex:1 1 0;min-width:0;z-index:1;padding:7px 8px 6px;border-radius:9px;
+  border:1px solid #ffcf5c55;background:#1b0712e8;box-shadow:0 4px 14px #0007}
+.bernd-blase::before{content:"";position:absolute;left:-5px;bottom:20px;width:8px;height:8px;transform:rotate(45deg);
+  background:#1b0712;border-left:1px solid #ffcf5c55;border-bottom:1px solid #ffcf5c55}
+.blase-name{display:block;font-size:8.5px;letter-spacing:.09em;font-weight:800;color:var(--gold);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.bernd-blase p{margin:4px 0 5px;font-size:11.5px;line-height:1.36;color:var(--ink)}
+.laune-zeile{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--muted)}
+.laune-zeile i{flex:1 1 auto;height:4px;border-radius:2px;background:#ffffff14;overflow:hidden;font-style:normal}
+.laune-zeile i b{display:block;height:100%;width:72%;background:linear-gradient(90deg,#ff3d8a,#ffcf5c);transition:width .3s}
+.laune-zeile em{font-style:normal;font-weight:800;color:var(--ink);white-space:nowrap}
+.laden-angebot{position:absolute;right:5px;bottom:4px;z-index:2;font-size:8px;font-weight:900;letter-spacing:.08em;
+  color:#2a0416;background:linear-gradient(#ffe6a8,#ffcf5c);padding:1px 5px;border-radius:2px;transform:rotate(-2deg);
+  box-shadow:0 2px 8px #0006}
+.bernd-hinweis{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:12px;
+  border:1px solid #ffcf5c44;background:linear-gradient(120deg,#351027cc,#1b0712dd);font-size:12px}
+.bernd-mini-avatar{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;flex:0 0 auto;
+  background:linear-gradient(145deg,var(--gold),#b97b5e);color:#2a0416;font-weight:900}
+.bernd-hinweis small{display:block;color:var(--muted);font-size:10px}
+.bernd-mini-zitat{display:block;margin-top:2px;color:var(--ink);font-size:11px;line-height:1.3;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:58ch}
+.bernd-hinweis .k-badge{margin-left:auto}
+.bernd-karte{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:12px;border-radius:14px;
+  border:1px solid var(--rand-gold);background:linear-gradient(135deg,#3a0d24e8,#17040de8);
+  box-shadow:inset 0 1px 0 #ffffff0a,0 8px 20px #0005}
+.bernd-portrait{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  border-radius:10px;background:linear-gradient(160deg,#ffcf5c,#b97b5e);color:#2a0416;
+  box-shadow:inset 0 1px 0 #fff8,0 0 18px #ffcf5c22}
+.bernd-portrait span{font-size:24px;font-weight:900;line-height:1}
+.bernd-portrait b{font-size:7px;letter-spacing:.13em}
+.bernd-inhalt{min-width:0}
+.bernd-name{font-size:15px;font-weight:900}
+.bernd-name small{font-size:10px;color:var(--muted);font-weight:600}
+.bernd-zitat{margin:4px 0 7px;font-size:12px;line-height:1.4;color:var(--ink)}
+.bernd-werte{display:grid;gap:4px;grid-template-columns:1fr 1fr}
+.bernd-wert{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);min-width:0}
+.bernd-wert span{flex:0 0 auto}
+.bernd-wert .mini-balken{flex:1 1 auto;height:5px;border-radius:3px;background:#ffffff14;overflow:hidden;font-style:normal}
+.mini-balken b{display:block;height:100%;background:linear-gradient(90deg,#ff3d8a,#ffcf5c);transition:width .3s}
+.bernd-wert em{font-style:normal;color:var(--ink);font-weight:800;white-space:nowrap}
+/* ------------------------------------------------- Sexshop als Geschaeftszweig */
+.laden-kasse{padding:12px;border-radius:14px;border:1px solid var(--rand-gold);
+  background:linear-gradient(135deg,#430f2bf0,#16040cf5);
+  box-shadow:inset 0 1px 0 #ffffff0a,0 10px 24px #0006}
+.laden-kopf{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.laden-kopf h3{margin:2px 0 3px;font-size:19px;letter-spacing:.02em}
+.laden-kopf p{margin:0;font-size:11.5px;line-height:1.45;color:var(--muted);max-width:62ch}
+.laden-auge{display:inline-block;font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.laden-kasse .einkunft-zeile{margin:9px 0 8px}
+.laden-bestell{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:8px 10px;border-radius:10px;border:1px dashed #ff3d8a55;background:#ff3d8a0f}
+.laden-bestell b{display:block;font-size:12px}
+.laden-bestell small{display:block;color:var(--muted);font-size:10.5px;line-height:1.35}
+.laden-bestell.ruhig{border-style:solid;border-color:#ffffff14;background:#ffffff08}
+.laden-bestell .knopf{flex:0 0 auto}
+html[data-stil="maedchen"] .laden-kasse{background:linear-gradient(135deg,#fff,#ffeff6);border-color:#e8618f66}
+html[data-stil="buben"] .laden-kasse{background:linear-gradient(135deg,#0b1e28,#040a0f);border-color:#4de0ff44}
+@media (max-width:520px){
+  .laden-bestell{flex-direction:column;align-items:stretch}
+  .laden-bestell .knopf{width:100%}
+}
+.lager-tipp{margin:8px 2px 0;font-size:11px;line-height:1.45;color:var(--muted)}
+.lager-balken{height:8px;border-radius:4px;background:#ffffff12;overflow:hidden;border:1px solid #ffffff0d}
+.lager-balken i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#ff3d8a,#ffcf5c);transition:width .3s}
+.lager-karte .k-rolle{line-height:1.35}
+.lager-karte .k-badge{background:#ff3d8a18;border-color:#ff3d8a44;color:var(--pink-hell)}
+.wunsch-karte{margin-bottom:8px;border-color:var(--rand-gold);background:linear-gradient(135deg,var(--flaeche),var(--flaeche-hell))}
+.wunsch-karte .k-name{font-size:15px}
+.wunsch-karte .wunsch-text{margin:0;font-size:12px;line-height:1.45;color:var(--ink)}
+.wunsch-bernd{margin:0 0 5px;font-size:11px;line-height:1.4;color:var(--muted);font-style:italic}
+.wunsch-karte .k-kauf .knopf{flex:1 1 45%}
+.wunsch-selten{background:#ffcf5c18;border-color:#ffcf5c55;color:var(--gold)}
+.regal-sortiment{margin-top:2px;padding-top:5px;border-top:1px solid #ffffff14}
+.regal-sortiment summary{cursor:pointer;font-size:10px;font-weight:700;color:var(--muted)}
+.regal-sortiment ul{list-style:none;margin:5px 0 0;padding:0;display:grid;gap:4px}
+.regal-sortiment li{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10px;line-height:1.3;color:var(--muted)}
+.regal-sortiment li > span:first-child{min-width:0}
+.regal-sortiment li > span:last-child{text-align:right;white-space:nowrap;margin-left:auto}
+.regal-sortiment li b{color:var(--ink);font-weight:700}
+.regal-sortiment li small{font-size:9px;color:var(--muted)}
+.regal-sortiment li em{color:var(--gold);font-style:normal;font-weight:800}
+.sortiment-kategorien{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 8px}
+.sortiment-kategorien span{font-size:9px;line-height:1.2;padding:2px 6px;border:1px solid var(--rand);border-radius:999px;background:#ffffff08;color:var(--muted)}
+
+
+/* ----------------------------------------------------- Produkte & Boni */
+.angebot-leiste{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:9px 12px;border-radius:13px;border:1px solid #ffcf5c77;
+  background:linear-gradient(100deg,#4a1227,#7a1838 55%,#3a0d22);color:#fff3d0;
+  box-shadow:inset 0 1px 0 #ffffff1a,0 8px 22px #0004}
+.angebot-leiste > div{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;line-height:1.4}
+.angebot-leiste b{color:#ffe6a8}
+.angebot-tag{font-size:9px;font-weight:900;letter-spacing:.12em;padding:2px 6px;border-radius:999px;
+  color:#2a0416;background:linear-gradient(#ffe6a8,#ffcf5c)}
+.angebot-rest{font-size:11px;color:#ffd9ea;white-space:nowrap}
+.angebot-rest b{font-variant-numeric:tabular-nums}
+
+.bonus-panel{display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:15px;
+  border:1px solid #ffcf5c66;background:linear-gradient(145deg,#3a0d24e8,#18040dE8);
+  box-shadow:inset 0 1px 0 #ffffff0f,0 8px 22px #0005}
+.bonus-kopf{display:flex;align-items:flex-start;gap:9px}
+.bonus-kopf > div{min-width:0}
+.bonus-eyebrow{display:block;font-size:8.5px;letter-spacing:.16em;font-weight:900;color:var(--gold)}
+.bonus-kopf h3{margin:1px 0 2px;font-size:16px}
+.bonus-kopf p{margin:0;font-size:11px;line-height:1.4;color:var(--muted)}
+.bonus-kopf .k-badge{margin-left:auto}
+.bonus-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.bonus-stat{padding:7px 8px;border-radius:9px;background:#ffffff0a;border:1px solid #ffffff12;min-width:0}
+.bonus-stat span{display:block;font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.bonus-stat b{display:block;font-size:16px;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.25}
+.bonus-stat em{display:block;font-size:9px;color:#ffffff77;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bonus-zeiten{display:flex;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+.bonus-zeiten span{padding:5px 7px;border-radius:8px;background:#ffffff08;border:1px solid #ffffff12}
+.bonus-zeiten b{color:var(--ink);font-variant-numeric:tabular-nums}
+.bonus-zeiten em{font-style:normal;color:var(--gut);font-weight:800;margin-left:4px}
+.bonus-chips{display:flex;flex-wrap:wrap;gap:4px}
+.bonus-chip{display:inline-flex;align-items:baseline;gap:4px;padding:3px 7px;border-radius:999px;
+  font-size:10px;line-height:1.3;border:1px solid #ff3d8a33;background:#ff3d8a0f;color:var(--ink)}
+.bonus-chip small{font-size:9px;color:var(--muted)}
+.bonus-chip.neuheit{border-color:#ffcf5c77;background:#ffcf5c12}
+.bonus-chip em{font-style:normal;font-size:9px;color:var(--gold);white-space:nowrap}
+.bonus-chip em i{font-style:normal}
+.bonus-sets{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:10px;color:var(--muted)}
+.bonus-sets b{padding:2px 6px;border-radius:999px;background:#ffcf5c16;border:1px solid #ffcf5c44;color:var(--gold)}
+
+.produkt-gruppe{margin:10px 0 4px}
+.produkt-gruppe > h3{margin:0 0 5px;font-size:13px;letter-spacing:.06em;color:var(--ink);display:flex;gap:7px;align-items:baseline}
+.produkt-gruppe > h3 span{font-size:9px;font-weight:600;letter-spacing:0;color:var(--muted)}
+.produkt-karten{grid-template-columns:repeat(auto-fill,minmax(245px,1fr))}
+.produkt-karte{gap:5px;position:relative;overflow:hidden}
+.produkt-karte.aktiv{border-color:#ffcf5c55}
+.produkt-karte.aktiv::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:linear-gradient(#ff3d8a,#ffcf5c)}
+.produkt-marken{display:flex;gap:4px;flex-wrap:wrap}
+.p-marke{font-size:8.5px;line-height:1.5;font-weight:800;letter-spacing:.04em;padding:1px 5px;border-radius:999px;
+  border:1px solid #ffffff1c;background:#ffffff08;color:var(--muted)}
+.p-marke.an{color:var(--gut);border-color:#7ef0b044;background:#7ef0b00f}
+.p-marke.selten{color:var(--gold);border-color:#ffcf5c55;background:#ffcf5c12}
+.p-marke.angebot{color:#2a0416;border-color:#ffe6a8;background:linear-gradient(#ffe6a8,#ffcf5c)}
+.p-marke.gesperrt{color:var(--schlecht);border-color:#ff7b7b44;background:#ff7b7b0f}
+.produkt-text{margin:1px 0 0;font-size:11px;line-height:1.35;color:var(--muted);font-style:italic}
+.produkt-boni{font-size:10.5px;line-height:1.35;color:var(--ink)}
+.produkt-boni span{font-weight:800;color:var(--gold)}
+.produkt-dauer{font-size:9px;line-height:1.35;color:var(--muted);opacity:.85}
+.produkt-sets{font-size:9.5px;line-height:1.35;color:var(--muted)}
+.produkt-sets::before{content:"◇ ";color:var(--pink)}
+.produkt-preise{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:10px;color:var(--muted);
+  padding-top:5px;border-top:1px solid #ffffff10}
+.produkt-preise b{color:var(--ink);font-variant-numeric:tabular-nums}
+.produkt-preise s{color:var(--muted);opacity:.7}
+.produkt-lager{display:flex;justify-content:space-between;gap:6px;font-size:10px;color:var(--muted)}
+.produkt-lager b{color:var(--ink);font-variant-numeric:tabular-nums}
+.produkt-balken{height:5px;border-radius:3px;background:#ffffff12;overflow:hidden;border:1px solid #ffffff0d}
+.produkt-balken i{display:block;height:100%;background:linear-gradient(90deg,#ff3d8a,#ffcf5c);transition:width .25s}
+.produkt-neuheit,.produkt-lieferung{font-size:10px;color:var(--gold);font-weight:700;line-height:1.35}
+.produkt-neuheit b,.produkt-lieferung b{font-variant-numeric:tabular-nums}
+.produkt-lieferung{color:var(--muted)}
+.produkt-karte .k-kauf{margin-top:2px}
+
+.set-grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.set-karte{padding:10px;border-radius:12px;border:1px solid #ffffff16;background:#1b0712aa}
+.set-karte.aktiv{border-color:#ffcf5c66;background:linear-gradient(145deg,#351027cc,#1b0712dd)}
+.set-kopf{display:flex;align-items:baseline;justify-content:space-between;gap:7px}
+.set-kopf b{font-size:13px}
+.set-kopf span{font-size:8.5px;font-weight:900;letter-spacing:.08em;color:var(--muted)}
+.set-karte.aktiv .set-kopf span{color:var(--gut)}
+.set-karte p{margin:4px 0;font-size:11px;line-height:1.4;color:var(--muted)}
+.set-teile{font-size:10px;color:var(--ink);font-weight:700}
+.set-wirkung{font-size:10px;line-height:1.35;color:var(--gold);margin-top:3px}
+.set-fehlt{font-size:10px;color:var(--schlecht);margin-top:3px}
+
+.wunsch-artikel{display:flex;flex-wrap:wrap;gap:4px}
+.wunsch-teil{font-size:10px;line-height:1.5;padding:2px 6px;border-radius:999px;border:1px solid #ffffff1c;background:#ffffff08;color:var(--muted)}
+.wunsch-teil b{color:var(--gold)}
+.wunsch-teil.fehlt{border-color:#ff7b7b55;color:var(--schlecht)}
+.wunsch-teil.fehlt b{color:var(--schlecht)}
+.wunsch-quellen{margin-top:5px;font-size:10px;line-height:1.5;font-weight:600}
+.wunsch-quellen-kopf{color:var(--gut);font-weight:700}
+.wunsch-quellen-kopf b,.wunsch-quelle b{font-variant-numeric:tabular-nums}
+.wunsch-quellen-kopf i{font-style:normal;color:var(--muted);font-weight:600}
+.wunsch-quelle{display:flex;justify-content:space-between;gap:10px;color:var(--muted)}
+.wunsch-quelle b{color:var(--gold)}
+
+/* ----------------------------------------------------------- ROSA Pictures */
+.film-kopf{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 12px;border-radius:12px;
+  border:1px solid var(--rand-gold);background:linear-gradient(100deg,var(--flaeche-hell),var(--flaeche));
+  font-size:12px;line-height:1.4;color:var(--muted)}
+.film-kopf b{letter-spacing:.12em;color:var(--gold)}
+.film-liste{display:flex;flex-direction:column;gap:8px}
+.film-lauf{border-color:var(--rand-gold)}
+.film-balken{height:9px;border-radius:5px;background:#ffffff14;overflow:hidden;border:1px solid #ffffff1a}
+.film-balken i{display:block;width:100%;height:100%;transform-origin:left center;
+  background:linear-gradient(90deg,var(--pink),var(--gold));transition:transform .35s linear}
+.film-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;font-size:11px;color:var(--muted)}
+.film-zeile b{color:var(--ink);font-variant-numeric:tabular-nums}
+.film-daten{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--muted);
+  padding-top:6px;border-top:1px solid #ffffff10}
+.film-daten b{color:var(--ink);font-variant-numeric:tabular-nums}
+.film-status{font-size:10px;font-weight:800;letter-spacing:.03em;padding:2px 8px;border-radius:999px;
+  border:1px solid #ffffff1f;background:#ffffff08;color:var(--muted)}
+.film-status.laeuft{color:var(--gut);border-color:#7ef0b055;background:#7ef0b012}
+.film-status.fertig{color:var(--gold);border-color:var(--rand-gold);background:#ffcf5c14}
+.film-erfolg{color:var(--gold);font-weight:800}
+.film-leer{margin:0;padding:12px;border-radius:12px;border:1px dashed #ffffff1f;
+  font-size:12px;line-height:1.5;color:var(--muted)}
+.film-ruf{border-color:var(--rand-gold)}
+.film-ruf .k-rolle{max-width:64ch}
+.film-start{border-color:var(--rand-gold)}
+.film-genres{grid-template-columns:repeat(auto-fill,minmax(258px,1fr))}
+.film-genre .k-text{min-height:2.9em}
+.film-genre.gesperrt{opacity:.74}
+.film-genre.gesperrt .k-name{color:var(--muted)}
+.film-studio{grid-template-columns:repeat(auto-fill,minmax(238px,1fr))}
+.film-studio .k-text{min-height:2.6em}
+.film-req-karten{grid-template-columns:repeat(auto-fill,minmax(248px,1fr))}
+.film-req.da{border-color:#7ef0b055}
+.film-req .k-text{min-height:2.6em}
+html[data-stil="maedchen"] .film-balken{background:#e8618f22;border-color:#e8618f44}
+html[data-stil="maedchen"] .film-kopf{background:linear-gradient(100deg,#fff,#ffeaf3);border-color:#e8618f55}
+html[data-stil="buben"] .film-balken{background:#4de0ff1a;border-color:#4de0ff33}
+html[data-stil="buben"] .film-kopf{background:linear-gradient(100deg,#0b1b24e8,#040a0fe8);border-color:#4de0ff55}
+
+.wunsch-match{margin-top:4px;font-size:10px;line-height:1.4;color:var(--gut);font-weight:700}
+.wunsch-match.leer{color:var(--muted);font-weight:600}
+.wunsch-stamm{margin-top:3px;font-size:10px;line-height:1.4;color:var(--muted)}
+.wunsch-stamm b{color:var(--gold);font-variant-numeric:tabular-nums}
+
+html[data-stil="maedchen"] .angebot-leiste{background:linear-gradient(100deg,#fff6fa,#ffe0ee 55%,#ffd3e7);color:#5c1635;border-color:#e8618f66}
+html[data-stil="maedchen"] .angebot-leiste b,html[data-stil="maedchen"] .angebot-leiste strong{color:#a3104f}
+html[data-stil="maedchen"] .angebot-rest{color:#8d3a5e}
+html[data-stil="maedchen"] .bonus-panel{background:linear-gradient(145deg,#fff,#ffeaf3);border-color:#e8618f55}
+html[data-stil="maedchen"] .bonus-stat{background:#ffffffb0;border-color:#e8618f33}
+html[data-stil="maedchen"] .bonus-chip{background:#fff5f9;border-color:#e8618f44}
+html[data-stil="maedchen"] .produkt-karte.aktiv{background:linear-gradient(180deg,#fff,#fff0f6)}
+html[data-stil="maedchen"] .set-karte{background:#fff8fb}
+html[data-stil="maedchen"] .set-karte.aktiv{background:linear-gradient(145deg,#fff,#ffeaf3)}
+html[data-stil="buben"] .angebot-leiste{background:linear-gradient(100deg,#0b1b24,#122a33 55%,#07141c);color:#d8fffb;border-color:#4de0ff66}
+html[data-stil="buben"] .angebot-leiste b{color:#c8ff3d}
+html[data-stil="buben"] .bonus-panel{background:linear-gradient(145deg,#0b1b24e8,#040a0fe8);border-color:#4de0ff55}
+html[data-stil="buben"] .bonus-stat{background:#ffffff08;border-color:#4de0ff22}
+html[data-stil="buben"] .produkt-karte.aktiv{border-color:#4de0ff55}
+html[data-stil="buben"] .set-karte{background:#06131b}
+html[data-stil="buben"] .set-karte.aktiv{background:linear-gradient(145deg,#0b1e28,#06131b)}
+
+@media (max-width:640px){
+  .bonus-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .produkt-karten{grid-template-columns:1fr}
+  .angebot-leiste{align-items:flex-start;flex-direction:column;gap:3px}
+  .bonus-zeiten{flex-direction:column;align-items:flex-start}
+  .bonus-zeiten span{width:100%}
+}
+
+@media (max-width:640px){
+  .laden-buehne{grid-template-columns:1fr;padding:24px 9px 9px;gap:7px}
+  .regal{min-height:39px;padding-top:11px}
+  .laden-theke{min-height:104px;padding-bottom:24px}
+  .bernd-figur{width:36px;height:72px}
+  .bernd-kopf{left:8px;width:19px;height:19px}
+  .bernd-koerper{left:3px;top:19px;width:29px;height:44px}
+  .bernd-badge{left:11px;top:34px}
+  .bernd-blase p{font-size:11.5px}
+  .bernd-karte{grid-template-columns:48px minmax(0,1fr);padding:10px}
+  .bernd-werte{grid-template-columns:1fr}
+  .bernd-mini-zitat{max-width:40ch}
+}
+
+html[data-stil="maedchen"] .laden-buehne{background:linear-gradient(145deg,#fff8fbf5,#ffe6f0f5 74%),
+  repeating-linear-gradient(90deg,#e8618f0b 0 1px,transparent 1px 24px);border-color:#e8618f55}
+html[data-stil="maedchen"] .regal{background:linear-gradient(180deg,#fffafce8,#ffeaf3ee);border-color:#e8618f33}
+html[data-stil="maedchen"] .regal::after{background:linear-gradient(90deg,#e7a9c3,#c18a5f,#e7a9c3)}
+html[data-stil="maedchen"] .laden-theke{background:linear-gradient(180deg,#fff4f8ee,#ffe3efee);border-color:#e8618f44}
+html[data-stil="maedchen"] .bernd-blase{background:#fffdfeee;border-color:#e8618f66;box-shadow:0 4px 14px #b3476b22}
+html[data-stil="maedchen"] .bernd-blase::before{background:#fffdfe;border-left-color:#e8618f66;border-bottom-color:#e8618f66}
+html[data-stil="maedchen"] .bernd-hinweis{background:linear-gradient(120deg,#fff,#ffeaf3);border-color:#e8618f55}
+html[data-stil="maedchen"] .bernd-karte{background:linear-gradient(135deg,#fff,#ffeaf3);border-color:#e8618f66}
+html[data-stil="buben"] .laden-buehne{background:linear-gradient(145deg,#07141cf5,#02050af7 74%),
+  repeating-linear-gradient(90deg,#4de0ff0b 0 1px,transparent 1px 24px);border-color:#4de0ff44}
+html[data-stil="buben"] .regal{background:linear-gradient(180deg,#0b1a24e8,#03080de8);border-color:#4de0ff2e}
+html[data-stil="buben"] .regal::after{background:linear-gradient(90deg,#1a3a46,#4de0ff66,#1a3a46)}
+html[data-stil="buben"] .laden-theke{background:linear-gradient(180deg,#0a1820ee,#03080dee);border-color:#4de0ff44}
+html[data-stil="buben"] .bernd-blase{background:#06131bee;border-color:#c8ff3d55}
+html[data-stil="buben"] .bernd-blase::before{background:#06131b;border-left-color:#c8ff3d55;border-bottom-color:#c8ff3d55}
+html[data-stil="buben"] .bernd-hinweis{background:linear-gradient(120deg,#0a1a22,#040a0f);border-color:#4de0ff44}
+html[data-stil="buben"] .bernd-karte{background:linear-gradient(135deg,#0b1e28,#040a0f);border-color:#4de0ff44}
+html[data-stil="buben"] .p-flasche{background:linear-gradient(90deg,#bffcff,#4de0ff 55%,#1a7f8f)}
+html[data-stil="buben"] .p-toy{background:linear-gradient(90deg,#e2ff8f,#4de0ff)}
+html[data-stil="buben"] .p-toy::before{border-color:#c8ff3d}
+html[data-stil="buben"] .p-dessous{background:linear-gradient(135deg,#4de0ff,#1a7f8f)}
+html[data-stil="buben"] .laden-schild b{color:#c8ff3d;text-shadow:0 0 8px #c8ff3d,0 0 24px #4de0ff}
 
 /* ---------------------------------------------------------------- Aktionen */
 .aktionen{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -221,6 +601,95 @@ b,strong{font-weight:700}
   border-color:#ffcf5c;box-shadow:0 0 20px #ff3d8a44}
 .reiter button .zahl-reiter{display:inline-block;margin-left:5px;padding:0 5px;border-radius:8px;
   background:#ff3d8a33;font-size:11px}
+.entscheidung{border-color:var(--rand-gold);box-shadow:0 0 0 1px #ffcf5c22,0 10px 26px #0007}
+.entscheidung-text{margin:2px 0 4px;font-size:14px;line-height:1.5;color:var(--ink)}
+.entscheidung-option{display:flex;flex-direction:column;gap:3px;margin:2px 0 8px}
+.entscheidung-option .knopf{width:100%;justify-content:flex-start;text-align:left}
+.entscheidung-option small{font-size:11px;line-height:1.45;color:var(--muted)}
+.chronik-art{display:inline-block;margin-right:6px;padding:1px 5px;border-radius:6px;
+  background:#ff3d8a1f;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--pink-hell)}
+.chronik li.art-meldung{opacity:.84}
+.chronik li.art-chef{background:#2a0d1f;border-color:#ffcf5c44}
+.char-eig{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;font-size:11.5px;line-height:1.4}
+.char-eig b{color:var(--gold);letter-spacing:.03em}
+.char-eig span{color:var(--muted)}
+.char-macke{margin:0;font-size:11.5px;line-height:1.45;color:#ff9dbb}
+.char-zitat{margin:0;padding-left:9px;border-left:2px solid #ff3d8a55;font-size:12px;
+  font-style:italic;line-height:1.5;color:var(--muted)}
+.bez-liste{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(258px,1fr))}
+.bez-paar{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:12px;
+  background:#1b0712aa;border:1px solid #ffffff12;font-size:12px;line-height:1.5}
+.bez-paar b{font-size:12.5px;color:var(--ink)}
+.bez-paar span{color:var(--muted)}
+.bez-paar.streit{border-color:#ff3d8a3d}
+.bez-paar.warm{border-color:#ffcf5c3d}
+.p-rang{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:7px;background:#ffcf5c1f;
+  color:var(--gold);font-size:10px;font-weight:700;letter-spacing:.02em;vertical-align:1px}
+.p-rolle{color:var(--pink-hell);font-weight:700}
+.char-zeile.karriere{align-items:center;flex-wrap:wrap;gap:6px;border-color:#ffcf5c26}
+.bernd-rolle{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;margin:0 0 4px;
+  border-radius:12px;background:#240d18;border:1px solid #ffcf5c33;font-size:12px;line-height:1.45}
+.bernd-rolle b{color:var(--gold)}
+.bernd-rolle span{color:var(--muted);flex:1 1 220px}
+.schwarz-karte{border-color:#ffcf5c40;background:linear-gradient(160deg,#1e0a15,#160610 70%)}
+.schwarz-karte.zu{opacity:.92}
+.schwarz-text{margin:4px 0 10px;font-size:12px;line-height:1.5;color:var(--muted)}
+.schwarz-fehlt{margin:4px 0 10px;font-size:12px;line-height:1.5;color:var(--muted)}
+.schwarz-fehlt b{color:var(--gold)}
+.schwarz-daten{display:flex;flex-wrap:wrap;gap:6px 10px;margin:2px 0 8px}
+.schwarz-omi{margin:0 0 8px;font-size:11.5px;color:var(--pink-hell)}
+.schwarz-knoepfe{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.schwarz-post{border:1px solid #ffcf5c26;border-radius:12px;padding:8px 10px;margin:0 0 7px;
+  background:#1a0712}
+.schwarz-post.da{border-color:#ff3d8a44;background:#220b17}
+.schwarz-post.gesperrt{opacity:.55}
+.szene-werte{display:flex;flex-direction:column;gap:8px}
+.szene-wert .sw-kopf{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.szene-wert .sw-kopf b{font-size:12.5px}
+.szene-wert .sw-kopf span{font-size:10.5px;color:var(--muted);flex:1 1 150px}
+.szene-wert .sw-kopf em{font-style:normal;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--gold)}
+.szene-wert .sw-balken{display:block;position:relative;height:7px;margin-top:4px;border-radius:999px;
+  background:#1a0612;border:1px solid #ff3d8a26;overflow:hidden}
+.szene-wert .sw-balken b{position:absolute;inset:0;transform-origin:left;border-radius:999px;
+  background:linear-gradient(90deg,#ff3d8a,#ffcf5c)}
+.szene-wert.einfluss .sw-balken b{background:linear-gradient(90deg,#7ad7ff,#4a9dff)}
+.szene-wert.schrecken .sw-balken b{background:linear-gradient(90deg,#b06bff,#ff3d5a)}
+.szene-laufend{margin:8px 0 0;font-size:11.5px;color:var(--gold)}
+.szene-aktion{border:1px solid #ffcf5c26;border-radius:12px;padding:8px 10px;margin:0 0 7px;background:#1a0712}
+.szene-aktion.gesperrt{opacity:.6}
+.szene-aktion .sa-kopf{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.szene-aktion .sa-kopf b{font-size:12.5px}
+.szene-aktion .sa-kopf span{font-size:9.5px;font-weight:900;letter-spacing:.08em;color:var(--muted)}
+.szene-aktion .sa-kopf em{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;color:var(--gold);
+  font-variant-numeric:tabular-nums}
+.szene-aktion .sa-text{margin:3px 0 6px;font-size:11px;line-height:1.45;color:var(--muted)}
+.szene-aktion .sa-fuss{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.szene-aktion .sa-fuss > span{font-size:10.5px;color:var(--muted);flex:1 1 180px}
+html[data-stil="maedchen"] .szene-aktion{background:#fff6fa;border-color:#e8618f44}
+html[data-stil="buben"] .szene-aktion{background:#07141c;border-color:#4de0ff33}
+
+.sp-kopf{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.sp-kopf b{font-size:12.5px}
+.sp-kopf span{font-size:9.5px;font-weight:900;letter-spacing:.08em;color:var(--muted)}
+.sp-kopf em{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;color:var(--gold);
+  font-variant-numeric:tabular-nums}
+.sp-text{margin:3px 0 6px;font-size:11px;line-height:1.45;color:var(--muted)}
+.sp-fuss{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.sp-fuss > span{font-size:10.5px;color:var(--muted);flex:1 1 190px}
+.sp-hinweis{font-style:normal;font-size:10.5px;color:var(--gold)}
+html[data-stil="maedchen"] .schwarz-karte{background:linear-gradient(160deg,#fff,#ffeaf3);border-color:#e8618f66}
+html[data-stil="maedchen"] .schwarz-post{background:#fff6fa;border-color:#e8618f44}
+html[data-stil="maedchen"] .schwarz-post.da{background:#ffe1ee}
+html[data-stil="buben"] .schwarz-karte{background:linear-gradient(160deg,#0b1b24f0,#040a0fF0);border-color:#4de0ff66}
+html[data-stil="buben"] .schwarz-post{background:#07141c;border-color:#4de0ff33}
+html[data-stil="buben"] .schwarz-post.da{background:#0d2430}
+
+
+
+.film-kritik{margin:2px 0 0;padding-left:9px;border-left:2px solid var(--rand-gold);
+  font-size:12px;line-height:1.5;font-style:italic;color:var(--muted)}
+.reiter button .zahl-reiter.wichtig{background:var(--gold);color:#2a0416;font-weight:800}
+
 
 /* ------------------------------------------------------------------ Karten */
 .inhalt{min-height:220px}
@@ -239,6 +708,7 @@ b,strong{font-weight:700}
 .k-badge{margin-left:auto;flex:0 0 auto;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;
   background:#ffcf5c22;color:var(--gold);border:1px solid #ffcf5c55;white-space:nowrap}
 .k-badge.aus{background:#ffffff0d;color:var(--muted);border-color:#ffffff1a}
+.k-badge.k-preis{white-space:normal;text-align:right;line-height:1.15;overflow-wrap:anywhere}
 .k-text{margin:0;font-size:12px;color:var(--muted);line-height:1.4}
 .k-werte{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);
   padding:6px 0 0;border-top:1px solid #ffffff10;margin-top:auto}
@@ -246,6 +716,98 @@ b,strong{font-weight:700}
 .k-kauf{display:flex;gap:6px;flex-wrap:wrap}
 .k-kauf .knopf{flex:1 1 30%}
 .k-sperre{font-size:11px;color:var(--gold);font-weight:700}
+
+/* ------------------------------------------------------- Personalausbildung */
+.personal-karten{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
+.personal-karte{gap:7px}
+.p-kopf{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:9px}
+.p-avatar{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;flex:0 0 auto;
+  font-size:23px;line-height:1;background:linear-gradient(145deg,#4b1630,#240814);
+  border:1px solid #ffcf5c55;box-shadow:inset 0 1px 0 #ffffff1a,0 5px 14px #0005}
+.p-ident{min-width:0}
+.p-level{display:inline-block;margin-left:4px;padding:1px 5px;border-radius:999px;vertical-align:2px;
+  font-size:9px;letter-spacing:.06em;color:#2a0416;background:linear-gradient(#ffe6a8,#ffcf5c)}
+.p-spezial{padding:7px 8px;border-radius:9px;border:1px solid #ffffff12;background:#ffffff08}
+.p-spezial span{display:block;font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.p-spezial b{display:block;font-size:12px;color:var(--gold);line-height:1.25}
+.p-spezial small{display:block;margin-top:1px;font-size:10px;line-height:1.3;color:var(--muted)}
+.p-spezial-werte{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:5px;padding-top:4px;
+  border-top:1px solid #ffffff12;font-size:9.5px;line-height:1.35;color:var(--muted)}
+.p-spezial-werte b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:800}
+.p-spezial-werte em{font-style:normal;color:var(--gold);font-variant-numeric:tabular-nums}
+.p-match{padding:7px 8px;border-radius:9px;border:1px solid #ff3d8a2e;background:linear-gradient(135deg,#ff3d8a12,#ffcf5c0a)}
+.p-match span{display:block;font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--pink-hell)}
+.p-match b{display:block;font-size:12px;color:var(--ink);line-height:1.3;font-variant-numeric:tabular-nums}
+.p-match small{display:block;margin-top:1px;font-size:9.5px;line-height:1.35;color:var(--muted)}
+.stamm-karte{gap:8px;border-color:var(--rand-gold);background:linear-gradient(135deg,#2a0a19e8,#15040be8)}
+.stamm-kopf{display:flex;align-items:flex-start;gap:8px}
+.stamm-kopf > div{min-width:0;flex:1}
+.stamm-kopf b{display:block;font-size:13px;color:var(--ink)}
+.stamm-kopf small{display:block;margin-top:2px;font-size:10px;line-height:1.35;color:var(--muted)}
+.stamm-kopf .k-badge{margin-left:auto}
+.stamm-balken{height:8px;border-radius:4px;background:#ffffff12;overflow:hidden;border:1px solid #ffffff0d}
+.stamm-balken i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#ff3d8a,#ffcf5c);transition:width .3s}
+.stamm-hinweis{margin:0;font-size:10px;line-height:1.45;color:var(--muted)}
+.stamm-chips{display:flex;flex-wrap:wrap;gap:5px}
+.stamm-chip{display:flex;flex-direction:column;gap:1px;padding:5px 8px;border-radius:8px;
+  border:1px solid #ffcf5c2e;background:#ffcf5c0a;min-width:0}
+.stamm-chip b{font-size:11px;color:var(--gold);line-height:1.25}
+.stamm-chip small{font-size:9px;color:var(--muted);line-height:1.3}
+.p-lohn{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.p-lohn > div{padding:7px 8px;border-radius:9px;border:1px solid #ffcf5c22;background:#1b0712aa;min-width:0}
+.p-lohn span{display:block;font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.p-lohn b{display:block;font-size:15px;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.25}
+.p-lohn small{display:block;font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-lohn .p-ertrag{color:var(--gut);font-weight:700;margin-top:1px}
+.p-level-zeile{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding-top:5px;
+  border-top:1px solid #ffffff10;font-size:11px;color:var(--muted)}
+.p-level-zeile b{color:var(--ink)}
+.p-level-zeile small{font-size:10px}
+.p-level-zeile .knopf{margin-left:auto}
+.p-details{margin-top:1px;border-top:1px solid #ffffff12;padding-top:4px}
+.p-details summary{cursor:pointer;list-style:none;font-size:11px;font-weight:800;color:var(--gold);
+  display:flex;align-items:center;gap:6px;padding:4px 0}
+.p-details summary::-webkit-details-marker{display:none}
+.p-details summary::before{content:"›";display:inline-block;font-size:16px;line-height:1;transform:rotate(0);transition:transform .15s}
+.p-details[open] summary::before{transform:rotate(90deg)}
+.p-details summary span{margin-left:auto;font-size:9px;color:var(--muted);font-weight:600}
+.p-crew-hinweis{margin:3px 0 7px;font-size:10px;line-height:1.35;color:var(--muted);font-style:italic}
+.p-einarbeitung{margin:2px 0 5px;padding:5px 7px;border-radius:7px;border:1px solid #ffcf5c33;
+  background:#ffcf5c0d;font-size:10px;line-height:1.35;color:var(--muted)}
+.p-einarbeitung b{color:var(--gold);font-variant-numeric:tabular-nums}
+.p-aktiv{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px;margin-bottom:7px}
+.p-aktiv b{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-right:2px}
+.p-aktiv.leer b{color:var(--muted)}
+.p-bonus{font-size:10px;line-height:1.35;padding:3px 6px;border-radius:7px;border:1px solid #7ef0b044;
+  background:#7ef0b00d;color:var(--ink)}
+.p-bonus small{color:var(--muted);font-size:9px}
+.p-upgrade-gruppe{margin:5px 0 3px}
+.p-upgrade-gruppe h4{margin:0 0 4px;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.p-upgrade{padding:7px 8px;border-radius:9px;border:1px solid #ffffff12;background:#1b0712aa;margin-bottom:5px}
+.p-upgrade.aktiv{border-color:#7ef0b055;background:#7ef0b00d}
+.p-upgrade.gesperrt{opacity:.62}
+.p-up-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.p-up-top b{font-size:11.5px;line-height:1.25}
+.p-up-top span{font-size:8.5px;color:var(--muted);white-space:nowrap}
+.p-upgrade p{margin:2px 0 4px;font-size:10px;line-height:1.35;color:var(--muted)}
+.p-up-fuss{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:9.5px;color:var(--gold)}
+.p-up-fuss .knopf{margin-left:auto;min-height:30px;padding:4px 8px;font-size:11px}
+.p-up-aktiv{font-style:normal;color:var(--gut);font-weight:900;font-size:9px;letter-spacing:.06em;margin-left:auto}
+.p-up-gesperrt{font-style:normal;color:var(--muted);font-size:9px;margin-left:auto}
+html[data-stil="maedchen"] .p-avatar{background:linear-gradient(145deg,#ffe6f1,#ffc4dd);border-color:#e8618f66}
+html[data-stil="maedchen"] .p-spezial,html[data-stil="maedchen"] .p-lohn > div{background:#fff7fb;border-color:#e8618f33}
+html[data-stil="maedchen"] .p-upgrade{background:#fff8fb;border-color:#e8618f2e}
+html[data-stil="buben"] .p-avatar{background:linear-gradient(145deg,#102a35,#040a0f);border-color:#4de0ff66}
+html[data-stil="buben"] .p-spezial,html[data-stil="buben"] .p-lohn > div{background:#06131b;border-color:#4de0ff22}
+html[data-stil="buben"] .p-upgrade{background:#06131b;border-color:#4de0ff1f}
+html[data-stil="buben"] .p-level{color:#07130b;background:linear-gradient(#d8ff9a,#c8ff3d)}
+@media (max-width:640px){
+  .personal-karten{grid-template-columns:1fr}
+  .p-kopf{grid-template-columns:40px minmax(0,1fr) auto}
+  .p-avatar{width:40px;height:40px;font-size:20px;border-radius:12px}
+  .p-lohn{grid-template-columns:1fr}
+  .p-lohn small{white-space:normal}
+}
 
 .abschnitt{display:flex;align-items:baseline;gap:8px;margin:4px 0 2px}
 .abschnitt h2{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
@@ -372,7 +934,7 @@ html[data-stil="maedchen"]{
 }
 html[data-stil="maedchen"] body{background:radial-gradient(900px 500px at 82% -10%,#ffd8e9 0%,rgba(255,216,233,0) 62%),radial-gradient(760px 460px at -8% 108%,#ffc9de 0%,rgba(255,201,222,0) 60%),linear-gradient(#fff8fb,#ffe6f0 62%,#ffd7e6);background-attachment:fixed}
 html[data-stil="maedchen"] .kopf{background:linear-gradient(180deg,#fff,#ffeaf3);box-shadow:0 12px 28px #b3476b26,inset 0 1px 0 #fff}
-html[data-stil="maedchen"] .geld{background:linear-gradient(#8f2450,#c92a63 58%,#8f6110);filter:none}
+html[data-stil="maedchen"] .geld{background-image:linear-gradient(#8f2450,#c92a63 58%,#8f6110);filter:none}
 html[data-stil="maedchen"] .logo span{text-shadow:0 0 10px #e8618f66}
 html[data-stil="maedchen"] .aktion:hover,html[data-stil="maedchen"] .karte:hover{border-color:#c92a6399}
 html[data-stil="maedchen"] .kopf .tg-zurueck{color:#7d2a4c !important;background:#fff !important;border-color:#e8618f88 !important}
@@ -422,7 +984,7 @@ html[data-stil="buben"]{
 }
 html[data-stil="buben"] body{background:radial-gradient(900px 520px at 82% -10%,#12303d 0%,rgba(18,48,61,0) 62%),radial-gradient(760px 480px at -8% 108%,#0a2230 0%,rgba(10,34,48,0) 60%),linear-gradient(#071019,#02050a 72%);background-attachment:fixed}
 html[data-stil="buben"] .kopf{background:linear-gradient(180deg,#0e1720,#070d13);box-shadow:0 12px 28px #000a,inset 0 1px 0 #ffffff10}
-html[data-stil="buben"] .geld{background:linear-gradient(#eaffc0,#c8ff3d 55%,#4de0ff);filter:drop-shadow(0 0 10px #4de0ff40)}
+html[data-stil="buben"] .geld{background-image:linear-gradient(#eaffc0,#c8ff3d 55%,#4de0ff);filter:drop-shadow(0 0 10px #4de0ff40)}
 html[data-stil="buben"] .logo span{text-shadow:0 0 12px #c8ff3dcc,0 0 34px #c8ff3d55}
 html[data-stil="buben"] .aktion:hover,html[data-stil="buben"] .karte:hover{border-color:#4de0ff88}
 html[data-stil="buben"] .knopf:hover{border-color:#4de0ff99}
@@ -477,32 +1039,272 @@ html[data-stil="buben"] .schleier{background:#02060ae0}
 .startfuss{margin:10px 0 0 !important;font-size:11px !important;text-align:center;color:var(--muted)}
 body.pausiert .buehne{filter:saturate(.7)}
 
+/* ------------------------------------------- Personalmarkt, Zimmer & Cast */
+.bernd-hinweis{flex-wrap:wrap}
+.bernd-hinweis .k-badge{margin-left:auto}
+.char-karten{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.char-karte{gap:7px}
+.char-karte.gesperrt{opacity:.62}
+.char-karte.im-dreh{border-color:var(--rand-gold)}
+.char-karte.char-neu,.personal-planer-zeile.char-neu{border-color:var(--gold);animation:char-neu-puls 1.2s ease-in-out 2}
+@keyframes char-neu-puls{
+  0%,100%{box-shadow:0 0 0 2px #ffcf5c66,0 0 20px #ffcf5c40}
+  50%{box-shadow:0 0 0 3px #ffcf5c99,0 0 28px #ffcf5c66}
+}
+@media (prefers-reduced-motion:reduce){.char-karte.char-neu,.personal-planer-zeile.char-neu{animation:none}}
+.char-daten{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:10.5px;color:var(--muted);
+  padding-top:6px;border-top:1px solid #ffffff12}
+.char-daten b{color:var(--ink);font-variant-numeric:tabular-nums}
+.char-zeile{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:10.5px;color:var(--muted)}
+.char-zeile b{color:var(--ink)}
+.char-zeile .knopf{margin-left:auto}
+.char-ups{display:flex;flex-direction:column;gap:5px}
+.char-up{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:6px 8px;border-radius:9px;
+  border:1px solid #ffffff12;background:#ffffff06;font-size:10.5px;line-height:1.3;color:var(--muted)}
+.char-up b{color:var(--ink);font-size:11px}
+.char-up small{flex:1 1 60%;min-width:0}
+.char-up.aktiv{border-color:#7ef0b044;background:#7ef0b00c}
+.char-up.gesperrt{opacity:.6}
+.char-up .knopf{margin-left:auto}
+.char-fuss{display:block;font-size:10px;line-height:1.35;color:var(--muted)}
+.zimmer-karte{border-color:var(--rand-gold)}
+.zimmer-balken{height:8px;border-radius:4px;background:#ffffff12;overflow:hidden;border:1px solid #ffffff0d}
+.zimmer-balken i{display:block;height:100%;border-radius:4px;
+  background:linear-gradient(90deg,#ff3d8a,#ffcf5c);transition:width .3s}
+.stamm-alt{padding:8px 10px;border-radius:12px;border:1px dashed #ffffff1f;background:#ffffff05}
+.stamm-alt summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--muted)}
+.stamm-alt summary span{display:block;font-weight:500;font-size:10px;margin-top:2px}
+.stamm-alt .karten{margin-top:8px}
+.char-gruppe{margin:12px 2px 0;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.personal-lage{margin:0 0 6px}
+.personal-sprung{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.personal-sprung a{font-size:11px;font-weight:800;color:var(--gold);text-decoration:none;
+  border:1px solid #ffcf5c44;border-radius:999px;padding:4px 10px;background:#ffcf5c0d}
+.personal-sprung a:hover{color:var(--ink);border-color:#ffcf5c88}
+#personal-einstellen,#personal-leute{scroll-margin-top:86px}
+.personal-markt-kopf{flex-wrap:wrap;row-gap:2px}
+.personal-markt-kopf h2{font-size:15px;color:var(--ink)}
+.personal-hinweis{margin:0 2px 8px;font-size:11px;line-height:1.45;color:var(--muted)}
+.personal-filter{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.personal-filter .knopf{flex:0 1 auto}
+.personal-cockpit{margin:0 0 6px}
+.personal-sort{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;
+  font-size:11px;color:var(--muted)}
+.personal-sort select{min-width:150px;padding:6px 8px;border-radius:9px;border:1px solid var(--rand);
+  background:var(--flaeche);color:var(--ink);font:inherit;font-size:11px}
+.personal-ansicht{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.personal-entwicklung-kopf{margin-top:8px}
+.personal-entwicklung{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.personal-entwicklung .knopf{max-width:100%;text-align:left;white-space:normal;line-height:1.3}
+.personal-mehr{font-size:10px;color:var(--muted);align-self:center}
+.char-eignung{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:10px;line-height:1.35;
+  color:var(--muted);padding-top:5px;border-top:1px solid #ffffff10}
+.char-eignung b{color:var(--ink);font-variant-numeric:tabular-nums}
+.personal-planer{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
+.personal-planer-zeile{display:grid;grid-template-columns:minmax(150px,1.4fr) minmax(130px,1fr) minmax(90px,.8fr) auto;
+  grid-template-areas:"person status netto aktion";gap:8px;align-items:center;padding:9px 10px;
+  border:1px solid #ffffff14;border-radius:11px;background:#ffffff06}
+.personal-planer-zeile.im-dreh{border-color:var(--rand-gold)}
+.planer-person{grid-area:person;min-width:0}
+.planer-person b{display:block;font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.planer-person small{display:block;font-size:10px;color:var(--muted)}
+.planer-status{grid-area:status;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.planer-status .k-badge{margin-left:0;white-space:normal}
+.planer-status small{font-size:10px;color:var(--muted)}
+.planer-status small b{color:var(--gold)}
+.planer-netto{grid-area:netto;font-size:11px;font-weight:800;color:var(--gut);text-align:right;
+  white-space:nowrap;font-variant-numeric:tabular-nums}
+.planer-netto.minus{color:var(--pink-hell)}
+.planer-aktion{grid-area:aktion;min-width:150px}
+.planer-aktion .knopf{width:100%;min-height:32px;font-size:11px}
+.personal-gesperrt{margin-top:10px}
+.einkunft-zeile{margin:0 0 2px;padding:8px 10px;border:1px solid #ffffff14;border-radius:10px;
+  background:#ffffff06}
+.film-cast{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted);padding-top:6px}
+.film-cast select{flex:1 1 220px;padding:6px 8px;border-radius:9px;border:1px solid var(--rand);
+  background:var(--flaeche);color:var(--ink);font:inherit;font-size:11px}
+@media (max-width:640px){
+  .char-karte{padding:10px;gap:5px}
+  .char-karte .p-kopf{grid-template-columns:38px minmax(0,1fr) auto;gap:7px}
+  .char-karte .p-avatar{width:38px;height:38px;font-size:19px;border-radius:11px}
+  .char-karte .k-name{font-size:14px}
+  .char-karte .char-kurz{font-size:10.5px}
+  .char-karte .char-status{font-size:10px;line-height:1.35}
+  .char-karte .k-kauf .knopf{width:100%}
+  .personal-sort{width:100%}
+  .personal-sort select{flex:1 1 auto}
+  .personal-cockpit{font-size:10px}
+  .personal-planer-zeile{grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"person netto" "status status" "aktion aktion";gap:5px 8px;padding:8px 9px}
+  .planer-status{flex-direction:row;align-items:center;flex-wrap:wrap}
+  .planer-aktion{min-width:0}
+}
+
+
+/* ---- Grafikbibliothek Rohfassung: Bilder, Figuren, Symbole ---- */
+.rg-strip{display:flex;gap:12px;align-items:center;margin:10px 0;padding:10px;border-radius:14px;
+  background:var(--flaeche);border:1px solid var(--rand)}
+.rg-strip .rg-bild{flex:1 1 62%;min-width:0}
+.rg-strip .rg-text{flex:1 1 38%;min-width:0;font-size:12.5px;color:var(--muted);line-height:1.35}
+.rg-strip .rg-text b{display:block;color:var(--ink);font-size:13px;margin-bottom:3px}
+.rg-svg{display:block;width:100%;height:auto;max-height:180px;border-radius:10px}
+.rg-fig{display:block;width:100%;height:auto}
+.rg-portrait{display:block;width:100%;height:100%;border-radius:inherit}
+.rg-ware{display:block;width:100%;height:100%}
+.produkt-symbol{display:inline-block;width:22px;height:22px;margin-right:6px;vertical-align:-5px}
+.sp-bild{display:inline-block;width:26px;height:26px;margin-right:8px;align-self:center}
+.p-avatar{padding:0;overflow:hidden}
+.p-avatar .rg-portrait{width:100%;height:100%}
+.bernd-portrait .rg-portrait{width:64px;height:64px;border-radius:14px}
+@media(max-width:520px){.rg-strip{flex-direction:column;align-items:stretch}.rg-strip .rg-text{font-size:12px}
+  .rg-svg{max-height:150px}}
+
+/* --------------------------------------------------- UX-Umbau: Kopfzone */
+.kopf{order:1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;
+  grid-template-areas:"marke konto pause" "status status status" "karriere karriere karriere" "warnungen warnungen warnungen";
+  gap:6px 12px;padding:10px 12px;align-items:center}
+.kopf .marke{grid-area:marke}
+.kopf .konto{grid-area:konto;margin-left:0;align-items:flex-end}
+.kopf .kopf-pause{grid-area:pause;align-self:start}
+.kopf .geld{font-size:26px;line-height:1.05}
+.kopf .geld-neben{font-size:11px}
+.kopf-status{grid-area:status;display:flex;align-items:center;gap:8px;min-width:0}
+.kopf-status .chip{display:flex;align-items:center;gap:6px;padding:3px 9px 3px 3px;border-radius:999px;
+  background:#1c0713ee;border:1px solid var(--rand);font-size:11px;font-weight:700;white-space:nowrap;max-width:45vw;overflow:hidden}
+.kopf-status .chip span{overflow:hidden;text-overflow:ellipsis}
+.kopf-status .fortschritt{flex:1 1 auto;height:18px}
+.kopf-status .fortschritt span{font-size:10px;line-height:16px}
+.karriere{grid-area:karriere;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;
+  padding:4px 8px;border-radius:9px;background:#ffffff07;border:1px solid #ffcf5c26;font-size:11px;line-height:1.3}
+.karriere-marke{font-size:8.5px;font-weight:900;letter-spacing:.14em;color:var(--gold)}
+.karriere b{font-size:12px}
+.karriere-faehig{color:var(--muted);max-width:34ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.karriere-balken{position:relative;flex:0 0 90px;height:6px;border-radius:999px;background:#1a0612;border:1px solid #ff3d8a33;overflow:hidden}
+.karriere-balken b{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#ff3d8a,#ffcf5c)}
+.karriere em{color:var(--gold);font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.karriere-hinweis{color:var(--muted);flex:1 1 180px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.karriere .knopf[hidden]{display:none}
+.warnungen{grid-area:warnungen;display:flex;gap:6px;flex-wrap:wrap}
+.warn-chip{border:1px solid #ffcf5c55;background:#ffcf5c14;color:var(--gold);border-radius:999px;
+  padding:3px 9px;font-size:10.5px;font-weight:700;font-family:inherit;cursor:pointer;line-height:1.3}
+.warn-chip.wichtig{border-color:#ff3d8a88;background:#ff3d8a18;color:var(--pink-hell)}
+.warn-chip:hover{background:#ffcf5c22}
+
+/* --------------------------------------------------- UX-Umbau: Dauerflächen */
+.aktionen{order:2;grid-template-columns:1fr 1fr;gap:8px}
+.aktion{min-height:0;padding:7px 10px;gap:1px}
+.aktion .a-name{font-size:12.5px}
+.aktion .a-betrag{font-size:13px}
+.aktion .a-status{font-size:10.5px}
+.aktion .a-vorrat{font-size:10px}
+.kondom-leiste{margin-top:0;padding:3px 8px;font-size:10px;gap:6px}
+.kondom-leiste .knopf{padding:3px 8px;font-size:10.5px}
+.reiter{order:3}
+.untertabs{order:3;display:flex;gap:6px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
+.untertabs[hidden]{display:none}
+.untertabs::-webkit-scrollbar{display:none}
+.untertabs button{flex:0 0 auto;border:1px solid var(--rand);background:#ffffff08;color:var(--muted);
+  border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer}
+.untertabs button.aktiv{background:#ff3d8a1f;border-color:#ff3d8a77;color:var(--pink-hell)}
+.buehne{order:4}
+.laden-buehne{order:5}
+.inhalt{order:6}
+.fussnote{order:7}
+.buehne[hidden],.laden-buehne[hidden],.archiv[hidden],.archiv-schleier[hidden],.warnungen[hidden]{display:none}
+.ux-sec[hidden]{display:none}
+
+/* --------------------------------------------------- UX-Umbau: Akten */
+.akte{margin:6px 0 0;border-top:1px dashed #ffffff1f;padding-top:4px}
+.akte>summary{cursor:pointer;font-size:11px;color:var(--muted);font-weight:700;list-style:none;padding:2px 0}
+.akte>summary::-webkit-details-marker{display:none}
+.akte>summary::before{content:"\25B8  ";color:var(--gold)}
+.akte[open]>summary::before{content:"\25BE  "}
+.akte[open]>summary{margin-bottom:4px}
+.produkt-kurz{font-size:11px;color:var(--muted);margin:2px 0 0}
+.char-kurz{font-size:11px;color:var(--muted);margin:2px 0 0}
+.char-status.dreh{color:var(--gold);font-weight:700}
+.produkt-karte .k-kauf,.char-karte .k-kauf{margin-top:6px}
+.produkt-gruppe{margin:6px 0;padding:5px 8px;border:1px solid #ffffff12;border-radius:12px;background:#ffffff05}
+.produkt-gruppe>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:3px 1px;font-size:13px}
+.produkt-gruppe>summary::-webkit-details-marker{display:none}
+.produkt-gruppe>summary b{color:var(--gold);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.produkt-gruppe>summary span{color:var(--muted);font-size:11px;font-weight:600}
+.produkt-gruppe[open]>summary{margin-bottom:6px}
+.produkt-gruppe[open]>summary b{color:var(--pink-hell)}
+
+/* --------------------------------------------------- UX-Umbau: Archiv */
+.archiv-schleier{position:fixed;inset:0;z-index:60;background:#000000b8}
+.archiv{position:fixed;top:0;right:0;bottom:0;z-index:61;width:min(560px,94vw);
+  display:flex;flex-direction:column;gap:8px;padding:14px 14px 10px;
+  background:linear-gradient(160deg,var(--flaeche-hell),var(--bg2));border-left:1px solid var(--rand-gold);
+  box-shadow:-18px 0 48px #000a}
+.archiv-kopf{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.archiv-kopf b{display:block;font-size:11px;letter-spacing:.16em;color:var(--gold)}
+.archiv-kopf span{font-size:11px;color:var(--muted)}
+.archiv-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.archiv-tabs button{flex:0 0 auto;border:1px solid var(--rand);background:#ffffff08;color:var(--muted);
+  border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer}
+.archiv-tabs button.aktiv{background:#ff3d8a1f;border-color:#ff3d8a77;color:var(--pink-hell)}
+.archiv-inhalt{flex:1 1 auto;overflow:auto;padding-right:2px;min-height:0}
+.archiv-inhalt .abschnitt:first-child{margin-top:0}
+
+@media(max-width:640px){
+  .kopf{grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"marke pause" "konto konto" "status status" "karriere karriere" "warnungen warnungen";
+    padding:8px 10px;gap:5px 8px}
+  .kopf .konto{align-items:flex-start}
+  .kopf .geld{font-size:24px}
+  .kopf .kopf-pause{align-self:center}
+  .kopf-status .chip{max-width:52vw}
+  .karriere{gap:3px 7px;font-size:10.5px}
+  .karriere-faehig{display:block;flex:1 1 100%;max-width:none;white-space:normal;font-size:10px}
+  .karriere-hinweis{flex:1 1 100%;white-space:normal}
+  .aktion{min-height:0;padding:6px 9px}
+  .aktion .a-status{font-size:10px}
+  .aktion .a-text{display:none}
+  .kondom-leiste span{font-size:9.5px;line-height:1.3}
+  .untertabs button{padding:5px 10px}
+  .archiv{top:6%;width:100%;border-radius:18px 18px 0 0;border-left:0;border-top:1px solid var(--rand-gold);padding:12px 11px 8px}
+  .archiv-inhalt{padding-bottom:8px}
+}
 </style>
   <link rel="stylesheet" href="../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 
-<main class="fenster">
+<main class="seite">
 
   <header class="kopf">
     <div class="marke">
       <div class="logo">ROT<span>LICHT</span></div>
-      <div class="unter">Vom Straßenstrich zum Luxusimperium</div>
+      <div class="unter">Vom Straßenstrich zum Sexshop-Imperium</div>
     </div>
     <div class="konto">
       <div class="geld" id="geld">0,00 €</div>
       <div class="geld-neben">
         <span id="proStunde">0,00 €/h</span>
         <span class="punkt">·</span>
-        <span>Stufe <b id="stufeNr">1</b></span>
-        <span class="punkt">·</span>
-        <b id="stufeName">Straßenarbeit</b>
+        <span>Ruf <b id="kopfRuf">0</b></span>
       </div>
     </div>
     <button class="knopf klein kopf-pause" id="pauseKnopf" type="button" aria-pressed="false" hidden>Pause</button>
+    <div class="kopf-status">
+      <div class="chip"><b class="stufe-nr" id="stufeNr">1</b><span id="stufeName">Straßenarbeit</span></div>
+      <div class="fortschritt" id="fortschritt"><i id="fortschrittBalken"></i><span id="fortschrittText">Nächste Stufe: 500 €</span></div>
+    </div>
+    <div class="karriere">
+      <span class="karriere-marke">KARRIERE</span>
+      <b id="chefName">Straßenneuling</b>
+      <span class="karriere-faehig" id="chefFaehig"></span>
+      <i class="karriere-balken"><b id="chefBalken"></b></i>
+      <em id="chefXp">0 XP</em>
+      <span class="karriere-hinweis" id="chefFehlt"></span>
+      <button class="knopf klein kauf" id="chefAufstieg" type="button" hidden>Aufsteigen</button>
+    </div>
+    <div class="warnungen" id="warnungen" hidden></div>
   </header>
 
-  <section class="buehne" aria-label="Dein Viertel">
+  <section class="buehne" id="buehneBlock" aria-label="Dein Viertel">
     <div class="szene" id="szene" data-s="1">
       <div class="himmel"></div>
       <div class="sterne" id="sterne"></div>
@@ -522,12 +1324,44 @@ body.pausiert .buehne{filter:saturate(.7)}
       <div class="hubschrauber"></div>
       <div class="volk" id="volk"></div>
     </div>
-    <div class="buehne-unten">
-      <div class="stufe-chip"><span class="stufe-nr" id="stufeChipNr">1</span><span id="stufeKurz">Straßenarbeit</span></div>
-      <div class="fortschritt" id="fortschritt">
-        <i id="fortschrittBalken"></i>
-        <span id="fortschrittText">Nächste Stufe: 500 €</span>
+  </section>
+
+  <section class="laden-buehne" id="ladenBuehneBlock" aria-label="Verkaufsraum">
+    <div class="laden-schild"><span>SEXSHOP</span> <b>ROSA</b></div>
+    <div class="laden-regale" aria-hidden="true">
+      <div class="regal" data-regal="gleit">
+        <span class="regal-titel">GLEITMITTEL</span>
+        <span class="regal-stand">4 / 12</span>
+        <span class="regal-waren"></span>
       </div>
+      <div class="regal" data-regal="spielzeug">
+        <span class="regal-titel">SPIELZEUG</span>
+        <span class="regal-stand">3 / 12</span>
+        <span class="regal-waren"></span>
+      </div>
+      <div class="regal" data-regal="dessous">
+        <span class="regal-titel">DESSOUS</span>
+        <span class="regal-stand">2 / 12</span>
+        <span class="regal-waren"></span>
+      </div>
+      <div class="regal" data-regal="pflege">
+        <span class="regal-titel">PFLEGE</span>
+        <span class="regal-stand">3 / 12</span>
+        <span class="regal-waren"></span>
+      </div>
+    </div>
+    <div class="laden-theke">
+      <div class="bernd-figur" aria-hidden="true">
+        <span class="bernd-kopf"></span>
+        <span class="bernd-koerper"></span>
+        <span class="bernd-badge">B</span>
+      </div>
+      <div class="bernd-blase">
+        <span class="blase-name">BERND · LAGER & VERKAUF</span>
+        <p id="berndSpruch">Chef, wir haben kein Gleitmittel. Die Kundschaft rutscht nur noch auf Ausreden aus.</p>
+        <div class="laune-zeile"><span>Laune</span><i><b id="berndLauneBalken"></b></i><em id="berndLaune">72 %</em></div>
+      </div>
+      <span class="laden-angebot">3 FÜR 2 · NUR HEUTE · DISKRET VERPACKT</span>
     </div>
   </section>
 
@@ -535,7 +1369,7 @@ body.pausiert .buehne{filter:saturate(.7)}
     <button class="aktion bereit" id="aktionHand" type="button">
       <span class="a-symbol" aria-hidden="true">✋</span>
       <span class="a-kopf"><span class="a-name">Handarbeit</span><span class="a-betrag" id="betragHand">20 €</span></span>
-      <span class="a-text">Einmal je Spielstunde. Mit den eigenen Händen, ohne Personal.</span>
+      <span class="a-text">Wenn's ohne Personal laufen soll, legt der Chef eben selbst Hand an!</span>
       <span class="a-status frei" id="statusHand"><span class="punkt"></span><span id="statusHandText">Bereit</span></span>
       <i class="takt-balken" id="balkenHand" style="transform:scaleX(0)"></i>
     </button>
@@ -543,30 +1377,50 @@ body.pausiert .buehne{filter:saturate(.7)}
     <button class="aktion bereit" id="aktionExtra" type="button">
       <span class="a-symbol" aria-hidden="true">💶</span>
       <span class="a-kopf"><span class="a-name">Zusatzgeschäft</span><span class="a-betrag" id="betragExtra">50 €</span></span>
-      <span class="a-text">Einmal je Spielstunde, verbraucht ein Kondom.</span>
+      <span class="a-text">Ob Mundwerk oder Handarbeit – hier bleibt kein Wunsch unerfüllt!</span>
       <span class="a-status frei" id="statusExtra"><span class="punkt"></span><span id="statusExtraText">Bereit</span></span>
       <span class="a-vorrat">Vorrat: <b id="kondome">0</b> Kondome</span>
       <i class="takt-balken" id="balkenExtra" style="transform:scaleX(0)"></i>
     </button>
 
     <div class="kondom-leiste">
-      <span>Viererpack <b>5 €</b> · ein Zusatzgeschäft = ein Kondom</span>
+      <span>Viererpack <b>5 €</b> · ein Zusatzgeschäft, ein Kondom – Sicherheit macht erst richtig Spaß</span>
       <button class="knopf klein" id="kondomeKaufen" type="button">Nachkaufen</button>
     </div>
   </section>
 
   <nav class="reiter" id="reiter" role="tablist" aria-label="Bereiche">
-    <button type="button" role="tab" data-tab="personal" class="aktiv">Personal</button>
-    <button type="button" role="tab" data-tab="ausbau">Ausbau</button>
-    <button type="button" role="tab" data-tab="erfolge">Erfolge</button>
-    <button type="button" role="tab" data-tab="chronik">Chronik</button>
+    <button type="button" role="tab" data-bereich="haus" class="aktiv">Haus</button>
+    <button type="button" role="tab" data-bereich="sexshop">Sexshop</button>
+    <button type="button" role="tab" data-bereich="rosa">ROSA Pictures</button>
+    <button type="button" role="tab" data-bereich="schwarz">Schwarzmarkt</button>
+    <button type="button" role="tab" data-bereich="szene">Szene</button>
+    <button type="button" role="tab" data-bereich="personal">Personal</button>
+    <button type="button" role="tab" id="archivKnopf" class="archiv-knopf">Archiv</button>
   </nav>
+
+  <div class="untertabs" id="untertabs" hidden></div>
 
   <section class="inhalt" id="inhalt" role="tabpanel"></section>
 
+  <div class="archiv-schleier" id="archivSchleier" hidden></div>
+  <aside class="archiv" id="archiv" hidden aria-label="Archiv">
+    <div class="archiv-kopf">
+      <div><b>ARCHIV</b><span>Chronik, Entscheidungen, Erfolge, Zahlen</span></div>
+      <button class="knopf klein" id="archivZu" type="button">Schließen</button>
+    </div>
+    <div class="archiv-tabs" id="archivTabs">
+      <button type="button" data-archiv-tab="chronik" class="aktiv">Chronik</button>
+      <button type="button" data-archiv-tab="entscheidungen">Entscheidungen</button>
+      <button type="button" data-archiv-tab="erfolge">Erfolge</button>
+      <button type="button" data-archiv-tab="zahlen">Zahlen</button>
+    </div>
+    <div class="archiv-inhalt" id="archivInhalt"></div>
+  </aside>
+
   <p class="fussnote">
     Alle Personen sind erwachsen, alle Tätigkeiten freiwillig. Die Handlung ist erfunden,
-    übertrieben und nicht grafisch. Der Spielstand liegt nur in diesem Browser.
+    übertrieben und nicht grafisch. Der Spielstand liegt nur in diesem Browser – im Lager findet ihn keiner.
     <button type="button" id="neuAnfangen">Neu anfangen</button>
   </p>
 </main>
@@ -574,25 +1428,25 @@ body.pausiert .buehne{filter:saturate(.7)}
 <div class="schleier" id="startSchleier">
   <div class="bericht startkarte" role="dialog" aria-modal="true" aria-labelledby="startTitel">
     <div class="start-marke">ROT<span style="color:var(--gold)">LICHT</span></div>
-    <h2 id="startTitel">Vom Straßenstrich zum Luxusimperium</h2>
-    <p class="starttext">Ein Laternenpfahl, eine Decke, große Träume. Baue aus einer Straßenecke ein Imperium – Klick für Klick, Stufe für Stufe.</p>
+    <h2 id="startTitel">Vom Straßenstrich zum Sexshop-Imperium</h2>
+    <p class="starttext">Ein Laternenpfahl, eine Decke und große Träume – mehr braucht es nicht, um aus einer Straßenecke ein Sexshop-Imperium zu machen. Bernd hält das Lager, du hältst die Nerven, und irgendwo zwischen Gleitgel und Glitzer wartet der nächste Kunde mit einem sehr speziellen Wunsch.</p>
     <div class="startstand">
       <div><span>Stufe</span><b id="startStufe">1</b></div>
       <div><span>Geld</span><b id="startGeld">0,00 €</b></div>
       <div><span>Personal</span><b id="startPersonal">0</b></div>
     </div>
     <div class="startstil" id="startStil" data-tg-stil></div>
-    <button class="knopf kauf" id="startLos" type="button">Spiel starten</button>
+    <button class="knopf kauf" id="startLos" type="button">Laden aufschließen</button>
     <button class="knopf klein" id="startNeu" type="button">Neu anfangen</button>
-    <p class="startfuss">Der Spielstand bleibt in diesem Browser. Alle Personen sind erwachsen, alle Tätigkeiten freiwillig.</p>
+    <p class="startfuss">Der Spielstand bleibt in diesem Browser. Alle Personen sind erwachsen, alle Tätigkeiten freiwillig – und alle Ausreden sind erfunden.</p>
   </div>
 </div>
 
 <div class="schleier" id="pauseSchleier" hidden>
   <div class="bericht" role="dialog" aria-modal="true" aria-labelledby="pauseTitel">
     <h2 id="pauseTitel">Pause</h2>
-    <p>Das Geschäft ruht. Personal, Einnahmen und Ereignisse warten auf dich.</p>
-    <button class="knopf kauf" id="pauseWeiter" type="button">Weiterspielen</button>
+    <p>Pause. Die Betten sind frisch bezogen, das Personal steht bereit – nur du gönnst dir kurz Luft.</p>
+    <button class="knopf kauf" id="pauseWeiter" type="button">Weitermachen</button>
   </div>
 </div>
 
@@ -601,16 +1455,17 @@ body.pausiert .buehne{filter:saturate(.7)}
 
 <div class="schleier" id="berichtSchleier" hidden>
   <div class="bericht" role="dialog" aria-modal="true" aria-labelledby="berichtTitel">
-    <h2 id="berichtTitel">Willkommen zurück</h2>
-    <p id="berichtZeit">Du warst kurz weg.</p>
+    <h2 id="berichtTitel">Willkommen zurück im Getümmel</h2>
+    <p id="berichtZeit">Du warst kurz weg – die Betten waren nicht kalt.</p>
     <div class="summe" id="berichtSumme">0 €</div>
-    <p id="berichtHinweis">Das Personal hat ohne dich weitergearbeitet.</p>
-    <button class="knopf kauf" id="berichtKnopf" type="button">Weiter im Geschäft</button>
+    <p id="berichtHinweis">Das Personal hat ohne dich weitergearbeitet – und ohne zu fragen, ob es Spaß gemacht hat.</p>
+    <button class="knopf kauf" id="berichtKnopf" type="button">Zurück ins Getümmel</button>
   </div>
 </div>
 
 <script src="../stil.js"></script>
 <script src="../zurueck.js" data-ziel=".kopf"></script>
+<script src="rotlicht-grafik.js"></script>
 <script src="rotlicht-kern.js"></script>
 <script src="rotlicht-oberflaeche.js"></script>
 </body>
