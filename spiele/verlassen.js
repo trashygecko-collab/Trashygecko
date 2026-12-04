@@ -5,12 +5,13 @@
 
    Wird von Spielseiten geladen, die keinen eigenen Platz für den Knopf haben:
    <script src="/spiele/verlassen.js"></script>
-   Ohne room+id in der Adresse (Einzelspiel) passiert nichts. */
+   Ohne room+id und modus=online in der Adresse (Einzelspiel) passiert nichts. */
 (function () {
   var p = new URLSearchParams(location.search);
   var raum = p.get("room") || "";
   var id = p.get("id") || "";
-  if (!raum || !id) return;
+  var modus = (p.get("modus") || "").toLowerCase();
+  if (!raum || !id || modus !== "online") return;
   /* Im Spielrahmen des Connectors (PC) wird kein zweiter Connector geladen:
      die Seite meldet sich beim Rahmen, der schließt sie. */
   var imRahmen = false;

@@ -290,7 +290,7 @@ const params=new URLSearchParams(location.search);
 const ROOM=(params.get("room")||"").toUpperCase();
 const ID=params.get("id")||"";
 const NAME=params.get("name")||"Spieler";
-const ONLINE=!!(ROOM&&ID);
+const ONLINE=params.get("modus")==="online"&&!!(ROOM&&ID);
 
 /* Hochkant-Handy: hohes Feld (32 × 44), sonst das breite (44 × 32). Startplätze
    und Zeichnen rechnen überall mit SPALTEN/ZEILEN, darum reicht das Umschalten. */

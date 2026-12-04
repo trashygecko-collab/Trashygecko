@@ -140,11 +140,11 @@ html[data-stil="buben"]{
 /* ---- 27.11.2026: großes PC-Feld, Startbildschirm, Daumensteuerung ---- */
 main{width:100%;max-width:1440px;height:calc(100dvh - 24px);display:flex;flex-direction:column;gap:8px}
 .titelleiste{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;
- padding:4px 8px;background:linear-gradient(var(--kopf),var(--kopf-2));border:1px solid var(--rand-1);
+ padding:0 8px;background:linear-gradient(var(--kopf),var(--kopf-2));border:1px solid var(--rand-1);
  border-radius:8px;box-shadow:0 4px 12px var(--schatten)}
 .titelleiste .titel{color:var(--hell);font-size:14px;letter-spacing:.14em;font-weight:bold;white-space:nowrap}
 .titel-aktionen{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px}
-.titel-aktionen button{font-family:inherit;font-size:12px;padding:5px 8px;border-radius:6px;cursor:pointer;
+.titel-aktionen button{font-family:inherit;font-size:12px;padding:0 8px;min-height:32px;border-radius:6px;cursor:pointer;
  border:1px solid var(--rand-1);background:var(--leiste);color:var(--gold);white-space:nowrap}
 .titel-aktionen button:hover{background:var(--hover)}
 .titel-aktionen button:disabled{opacity:.55;cursor:default}
@@ -233,13 +233,13 @@ html[data-stil="maedchen"] #leben{color:#ffb3d0;text-shadow:0 0 8px #00000066}
 @media (max-width:820px) and (orientation:portrait){
  body:not(.zeigt-start){padding-bottom:calc(6px + env(safe-area-inset-bottom));overflow:hidden}
  body:not(.zeigt-start) main{height:calc(100dvh - 12px - env(safe-area-inset-bottom));max-width:none;gap:5px}
- .titelleiste{min-height:32px;padding:3px 6px}
+ .titelleiste{min-height:32px;padding:0 6px}
  .titelleiste .titel{font-size:12px;letter-spacing:.08em}
  .titel-aktionen{gap:3px}
- .titel-aktionen button{font-size:11px;padding:4px 6px}
+ .titel-aktionen button{font-size:11px;padding:0 6px;min-height:32px}
  /* Der Zurueck-Knopf des Connectors wird am Handy zum kurzen "Zurueck",
     sonst draengt sein langer Text die uebrigen Knoepfe in eine zweite Zeile. */
- body .titelleiste .tg-zurueck{font-size:0;min-height:0;line-height:1;padding:5px 7px;
+ body .titelleiste .tg-zurueck{font-size:0;min-height:32px;line-height:1;padding:0 7px;
   color:var(--gold);background:var(--leiste);border-color:var(--rand-1);opacity:.9}
  body .titelleiste .tg-zurueck::after{content:"Zurück";font-size:10px;letter-spacing:.02em}
  .spielbereich{display:flex;flex-direction:column;gap:4px;min-height:0}
@@ -257,9 +257,9 @@ html[data-stil="maedchen"] #leben{color:#ffb3d0;text-shadow:0 0 8px #00000066}
 @media (max-width:820px) and (orientation:landscape), (max-height:560px) and (orientation:landscape){
  body{padding:4px}
  main{max-width:100%;height:calc(100dvh - 8px);gap:4px}
- .titelleiste{min-height:28px;padding:2px 6px}
+ .titelleiste{min-height:32px;padding:0 6px}
  .titelleiste .titel{font-size:12px}
- .titel-aktionen button{font-size:10px;padding:3px 5px}
+ .titel-aktionen button{font-size:10px;padding:0 5px;min-height:32px}
  .spielbereich{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:3px}
  .statuszeile{font-size:12px;padding:3px 7px}
  .hinweiszeile{min-height:0;font-size:11px}

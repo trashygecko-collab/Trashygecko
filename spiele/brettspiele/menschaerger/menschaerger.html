@@ -2321,7 +2321,7 @@ function start(konfiguration){
   if (felder.includes("stil")) stilSetzen(konfiguration.stil, true);
 
   /* Nur der Stil (Konnektor beim Öffnen): Welt einfärben, Auswahl stehen lassen. */
-  const nurStil = felder.every(f => f === "stil");
+  const nurStil = felder.length > 0 && felder.every(f => f === "stil");
   if (nurStil){
     return {ok:true, gestartet:false, stil:S.stil, anzahl:S.anzahl, modus:S.modus, stufe:S.stufe};
   }

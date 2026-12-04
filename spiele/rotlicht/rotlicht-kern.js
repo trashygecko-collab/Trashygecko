@@ -1430,11 +1430,11 @@
           { text: "Handeln", kosten: 8000, wirkung: { schwarz: { "wunder-plus": 1 }, ruf: 1 }, folge: "Du handelst ihn herunter. Er respektiert das. Er sagt, du hättest das Zeug zum Lieferanten." },
           { text: "Ablehnen", wirkung: { laune: 1 }, folge: "Du lehnst ab. Er nickt, nimmt die Kiste und trägt sie zu Bernd, der schon nickt." }
         ] } },
-    { id: "c01", art: "chef", ab: 3, brauchtChef: 2,
+    { id: "ch01", art: "chef", ab: 3, brauchtChef: 2,
       text: "Ein Kunde nennt dich „Chef“. Du drehst dich um. Es war Bernd, der dich meinte. Er meint es ernst.", laune: 2 },
-    { id: "c02", art: "chef", ab: 5, brauchtChef: 4,
+    { id: "ch02", art: "chef", ab: 5, brauchtChef: 4,
       text: "Die Konkurrenz von der anderen Straßenseite schickt einen Boten: Man wolle verhandeln. Der Bote ist betrunken. Das Angebot ist es auch.", ruf: 1, laune: 1 },
-    { id: "c03", art: "chef", ab: 5, brauchtChef: 5, selten: true,
+    { id: "ch03", art: "chef", ab: 5, brauchtChef: 5, selten: true,
       text: "Jemand hat „König der Nacht“ an die Wand gesprüht. Du weißt, wer. Du lässt es stehen – die Wand ist jetzt Immobilie.", laune: 3, ruf: 2 },
     { id: "k12", art: "personal", ab: 3, brauchtBernd: true, selten: true,
       text: "Bernd hat eine Fortbildung gemacht: „Führen lernen“. Er hat sie geleitet und ist durchgefallen. Er nennt es „Praxis“ und hat sich eine Urkunde gedruckt.", laune: 2 },
@@ -1564,6 +1564,557 @@
     return Math.max(min, Math.min(max, zahl(x, min)));
   }
 
+  /* --------------------------------------------------------------- Aufträge
+     Kleine Gelegenheiten aus vorhandenen Werten. Ein Auftrag ist kein neues
+     Wirtschaftssystem: Er liest Umsatz, Verkäufe, Filme, Personal und Ruf und
+     zahlt am Ende aus der normalen Kasse. Fristen laufen in Spielstunden
+     (1 Spielstunde = 60 Sekunden); 24 Stunden sind also 24 echte Minuten. */
+  var AUFTRAG_MAX_ANGEBOTE = 3;
+  var AUFTRAG_MAX_AKTIV = 3;
+  var AUFTRAG_STUNDE_MS = STUNDE_SEK * 1000;
+
+  var AUFTRAG_VORLAGEN = {
+    umsatz: [
+      { geber: "Frau Krüger, Buchhaltung", titel: "Zeile 47 – Sonstiges",
+        text: "Die Buchhaltung braucht dringend eine Zeile, die nach „Sonstiges“ aussieht. Erwirtschafte {zielText}, dann fragt hoffentlich niemand nach dem Beleg." },
+      { geber: "Herr Kellers, Steuerprüfer", titel: "Betriebsausgabe mit Vibrationsschaden",
+        text: "Ein Prüfer mit Aktentasche und schlechter Haltung will {zielText} sehen. Er nennt es „Nachweis der Werbewirksamkeit“. Du nennst es Arbeit." },
+      { geber: "Die Nachbarschaftsinitiative", titel: "Weniger reden, mehr Umsatz",
+        text: "Die Anwohner wollen endlich Zahlen sehen, damit sie über etwas anderes reden können. {zielText} sollten reichen – und sei es nur, damit der Stammtisch neue Themen hat." }
+    ],
+    verkauf: [
+      { geber: "Bernd, Lager & Verkauf", titel: "Regal der Schande",
+        text: "{produkt} liegt seit Wochen im Regal und schaut traurig. Verkaufe {zielText}, bevor Bernd ihm einen Namen gibt und es adoptiert." },
+      { geber: "Eine Kundin mit Sonnenbrille", titel: "Diskrete Lieferung",
+        text: "Sie will {zielText} von {produkt} – ohne Tüte, ohne Quittung, ohne dass ihr Ex es auf Facebook sieht. Der Ex steht übrigens draußen." },
+      { geber: "Bernds Einkaufsberater", titel: "Mengenrabatt mit Bauchgefühl",
+        text: "Der Großhandel hatte {produkt} im Sonderangebot. Bernd hat trotzdem zu viel bestellt. Verkaufe {zielText}, dann darf er wieder an die Kasse." }
+    ],
+    film: [
+      { geber: "Ein Filmkritiker mit Rückenschmerzen", titel: "Sitzfleisch für die Kunst",
+        text: "Drehe einen Film. Er muss nicht gut sein, aber lang genug, dass der Kritiker seinen Sitz nicht umsonst reserviert hat. {zielText} genügt – der Abspann darf ruhig ehrlich sein." },
+      { geber: "Die Filmförderung", titel: "Gesellschaftlich relevant",
+        text: "Die Förderung verlangt einen Beitrag über „die Nacht als Ort der Begegnung“. Dreh einen Film, {zielText}. Ein Bordell ist auch Gesellschaft, nur mit besserer Beleuchtung." },
+      { geber: "ROSA Pictures, Rechtsabteilung", titel: "Der Verleih wartet",
+        text: "Der Verleih hat schon Popcorn bestellt. Bring {zielText} ins Archiv, bevor das Popcorn kalt wird und die Anwälte warm." }
+    ],
+    personalLevel: [
+      { geber: "Omi, Personalleitung", titel: "Nachwuchsförderung mit Kaffee",
+        text: "Omi will, dass {person} {level} erreicht. Sie nennt es Fortbildung, meint aber, dass jemand ihren Kaffee nachfüllt und dabei bitte etwas lernt." },
+      { geber: "Die Berufsgenossenschaft", titel: "Zertifikat mit Vibrationsschutz",
+        text: "Für die Versicherung braucht {person} {level}. Der Kurs heißt „Kundenorientierte Körperarbeit“ und findet hinter dem Vorhang statt." },
+      { geber: "Ein Headhunter ohne Termin", titel: "Besser qualifiziert als die Konkurrenz",
+        text: "Der Headhunter hat {person} schon dreimal angerufen. Bring {person} auf {level}, dann bleibt vielleicht {person} – und der Headhunter muss sich einen anderen Stuhl suchen." }
+    ],
+    charLevel: [
+      { geber: "Desiree, Garderobe", titel: "Die Hauptrolle ist besetzt",
+        text: "Desiree will {level}. Sie hat schon das Kostüm, die Beleuchtung und eine Meinung. Zieh {char} auf {level}, dann darf sie endlich die Hauptrolle spielen – oder zumindest so tun." },
+      { geber: "Ein Stammgast mit Karte", titel: "Level für die Stammkundin",
+        text: "Ein Stammgast sammelt Level wie andere Briefmarken. {char} soll {level} erreichen. Er bringt auch einen Gutschein mit, den er selbst gemalt hat." },
+      { geber: "Die Konkurrenz von gegenüber", titel: "Personal mit Strahlkraft",
+        text: "Drüben steht jemand mit mehr Lametta. Bring {char} auf {level}, damit dein Schaufenster nicht wie ein Beichtstuhl wirkt." }
+    ],
+    ruf: [
+      { geber: "Die Lokalzeitung", titel: "Stadtkultur mit roter Laterne",
+        text: "Ein Journalist sucht eine Geschichte über „das ehrliche Gewerbe“. Erreiche {zielText}, dann nennt er dich „Stadtkultur“ und nicht „Problemviertel“." },
+      { geber: "Die Nachbarschaft", titel: "Beschwerde mit Termin",
+        text: "Die Nachbarschaft beschwert sich über den Lärm, den Geruch und die Tatsache, dass es bei dir besser aussieht. Erreiche {zielText}, damit sie sich über etwas anderes beschweren kann." },
+      { geber: "Ein PR-Berater im Ruhestand", titel: "Ruft mal wieder an",
+        text: "Der PR-Berater sagt, du brauchst {zielText}. Er sagt das zu jedem, aber diesmal hat er recht. Vielleicht." }
+    ],
+    ladenUmsatz: [
+      { geber: "Bernd, hinter der Theke", titel: "Der Umsatz mit dem Summen",
+        text: "Im Laden summt etwas, und es ist nicht der Kühlschrank. Erwirtschafte {zielText}, dann kann Bernd das Summen als „Kundenbindung“ verbuchen." },
+      { geber: "Eine Lieferantin mit Klemmbrett", titel: "Regal voll, Kasse leer",
+        text: "Die Lieferantin will {zielText} im Laden sehen, sonst nimmt sie die Gummihandschuhe wieder mit. Verkaufe etwas, bevor sie mit den Handschuhen spricht." }
+    ],
+    filmUmsatz: [
+      { geber: "Der Verleih", titel: "Lizenz zum Klingeln",
+        text: "Der Verleih will {zielText} aus deinen Filmrechten sehen. Er nennt es „Backend“, du nennst es „die Kasse klingelt im Abspann“." },
+      { geber: "ROSA Pictures, Buchhaltung", titel: "Der Film, der weiter zahlt",
+        text: "Ein Film ist fertig, aber die Buchhaltung will {zielText} aus Lizenzen. Solange das Standbild läuft, läuft auch der Zähler." }
+    ]
+  };
+
+  var AUFTRAG_TROPHAEEN = {
+    umsatz: ["Goldener Korken", "Buchhaltungsorden", "Schuhkarton mit Schleife"],
+    verkauf: ["Bernds Ehrenurkunde", "Regalpokal", "Gummihandschuh in Bronze"],
+    film: ["Goldene Klappe", "Kritiker-Sitzkissen", "Popcorneimer mit Widmung"],
+    personalLevel: ["Opi-Zertifikat", "Kaffeetassen-Diplom", "Fortbildungsstern"],
+    charLevel: ["Garderoben-Stern", "Laufsteg-Pin", "Stammgast-Gutschein"],
+    ruf: ["Zeitungsausschnitt", "Nachbarschafts-Medaille", "Roter Teppich aus Pappe"],
+    ladenUmsatz: ["Summender Kassenzettel", "Theken-Trophäe", "Bernds Lieblingskugel"],
+    filmUmsatz: ["Lizenz-Klingel", "Verleih-Pokal", "Abspann-Stern"]
+  };
+
+  function auftragNeuerStand(jetzt) {
+    return { nr: 0, angebote: [], aktiv: [], erledigt: [], trophaeen: [], seit: zahl(jetzt, Date.now()) };
+  }
+
+  function auftragKopie(a) {
+    if (!a) return null;
+    return JSON.parse(JSON.stringify(a));
+  }
+
+  function auftragIndex(liste, id) {
+    for (var i = 0; i < liste.length; i++) if (liste[i].id === id) return i;
+    return -1;
+  }
+
+  function auftragGeldZiel(wert, dauer, bezeichnung) {
+    var ziel = Math.max(100, Math.round(zahl(wert, 0) * (2 + Math.random() * 2)));
+    return { ziel: ziel, dauer: dauer, extra: {}, zielText: formatGeld(ziel) + " " + bezeichnung };
+  }
+
+  function auftragLevelZiel(kandidaten, feld, dauer) {
+    if (!kandidaten.length) return null;
+    var k = kandidaten[Math.floor(Math.random() * kandidaten.length)];
+    var extra = { level: k.level + 1 };
+    extra[feld] = k.id;
+    extra[feld + "Name"] = k.name;
+    return { ziel: 1, dauer: dauer, extra: extra,
+      zielText: "Level " + (k.level + 1) + " für " + k.name };
+  }
+
+  function auftragBelohnungSauber(b) {
+    if (!b || typeof b !== "object") return null;
+    var o = {
+      geld: Math.max(0, zahl(b.geld, 0)),
+      ruf: begrenze(ganz(b.ruf), 0, 10),
+      xp: Math.max(0, ganz(b.xp)),
+      buff: null,
+      trophae: typeof b.trophae === "string" ? b.trophae.slice(0, 60) : ""
+    };
+    if (b.buff && typeof b.buff === "object") {
+      o.buff = {
+        name: typeof b.buff.name === "string" ? b.buff.name.slice(0, 40) : "Auftragsrausch",
+        minuten: begrenze(ganz(b.buff.minuten), 1, 120),
+        einnahmen: begrenze(zahl(b.buff.einnahmen, 0), 0, 0.2)
+      };
+    }
+    return o;
+  }
+
+  function auftragBelohnungText(b) {
+    if (!b) return "keine Belohnung";
+    var teile = [];
+    if (b.geld > 0) teile.push("+" + formatGeld(b.geld));
+    if (b.ruf > 0) teile.push("Ruf +" + b.ruf);
+    if (b.xp > 0) teile.push("+" + b.xp + " Erfahrung");
+    if (b.buff) teile.push(b.buff.minuten + " min +" + Math.round(b.buff.einnahmen * 100) + " % Einnahmen");
+    if (b.trophae) teile.push("Trophäe: " + b.trophae);
+    return teile.join(" · ") || "keine Belohnung";
+  }
+
+  function auftragSauber(a) {
+    if (!a || typeof a !== "object" ||
+        !Object.prototype.hasOwnProperty.call(AUFTRAG_VORLAGEN, a.typ)) return null;
+    var ziel = zahl(a.ziel, 0);
+    if (!(ziel > 0)) return null;
+    var roh = a.extra && typeof a.extra === "object" ? a.extra : {};
+    var extra = {
+      produkt: typeof roh.produkt === "string" ? roh.produkt.slice(0, 40) : "",
+      produktName: typeof roh.produktName === "string" ? roh.produktName.slice(0, 80) : "",
+      person: typeof roh.person === "string" ? roh.person.slice(0, 40) : "",
+      personName: typeof roh.personName === "string" ? roh.personName.slice(0, 80) : "",
+      char: typeof roh.char === "string" ? roh.char.slice(0, 40) : "",
+      charName: typeof roh.charName === "string" ? roh.charName.slice(0, 80) : "",
+      level: Math.max(1, ganz(roh.level))
+    };
+    if (a.typ === "verkauf" && !sortimentDef(extra.produkt)) return null;
+    if (a.typ === "personalLevel" && !personalDef(extra.person)) return null;
+    if (a.typ === "charLevel" && !charakterDef(extra.char)) return null;
+    var belohnung = auftragBelohnungSauber(a.belohnung);
+    if (!belohnung) belohnung = { geld: 0, ruf: 0, xp: 0, buff: null, trophae: "" };
+    return {
+      id: typeof a.id === "string" && a.id ? a.id.slice(0, 40) : "",
+      typ: a.typ,
+      titel: typeof a.titel === "string" && a.titel ? a.titel.slice(0, 100) : "Auftrag",
+      geber: typeof a.geber === "string" && a.geber ? a.geber.slice(0, 100) : "Unbekannt",
+      text: typeof a.text === "string" ? a.text.slice(0, 700) : "",
+      zielText: typeof a.zielText === "string" && a.zielText ? a.zielText.slice(0, 140) : "",
+      ziel: ziel,
+      extra: extra,
+      dauer: begrenze(zahl(a.dauer, 24), 1, 120),
+      seit: zahl(a.seit, Date.now()),
+      bis: Math.max(0, zahl(a.bis, 0)),
+      baseline: Math.max(0, zahl(a.baseline, 0)),
+      belohnung: belohnung,
+      belohnungText: typeof a.belohnungText === "string" && a.belohnungText ? a.belohnungText.slice(0, 220) : auftragBelohnungText(belohnung)
+    };
+  }
+
+  function auftragSpeicher(a) {
+    if (!a) return auftragNeuerStand(Date.now());
+    return {
+      nr: Math.max(0, ganz(a.nr)),
+      angebote: Array.isArray(a.angebote) ? a.angebote : [],
+      aktiv: Array.isArray(a.aktiv) ? a.aktiv : [],
+      erledigt: Array.isArray(a.erledigt) ? a.erledigt.slice(0, 12) : [],
+      trophaeen: Array.isArray(a.trophaeen) ? a.trophaeen.slice(0, 12) : [],
+      seit: zahl(a.seit, Date.now())
+    };
+  }
+
+  function auftragStandSauber(roh, jetzt) {
+    var a = auftragNeuerStand(jetzt);
+    if (!roh || typeof roh !== "object") return a;
+    a.nr = Math.max(0, ganz(roh.nr));
+    a.seit = zahl(roh.seit, jetzt);
+    function sammle(liste, max) {
+      var o = [];
+      if (!Array.isArray(liste)) return o;
+      for (var i = 0; i < liste.length && o.length < max; i++) {
+        var eintrag = auftragSauber(liste[i]);
+        if (eintrag) o.push(eintrag);
+      }
+      return o;
+    }
+    a.angebote = sammle(roh.angebote, AUFTRAG_MAX_ANGEBOTE);
+    a.aktiv = sammle(roh.aktiv, AUFTRAG_MAX_AKTIV);
+    for (var j = 0; j < a.aktiv.length; j++) {
+      if (!(a.aktiv[j].bis > 0)) a.aktiv[j].bis = jetzt + a.aktiv[j].dauer * AUFTRAG_STUNDE_MS;
+    }
+    a.erledigt = [];
+    if (Array.isArray(roh.erledigt)) {
+      for (var k = 0; k < roh.erledigt.length && a.erledigt.length < 12; k++) {
+        var e = roh.erledigt[k];
+        if (!e || typeof e !== "object" || typeof e.titel !== "string") continue;
+        a.erledigt.push({
+          titel: e.titel.slice(0, 100),
+          geber: typeof e.geber === "string" ? e.geber.slice(0, 100) : "",
+          fertig: zahl(e.fertig, 0),
+          belohnungText: typeof e.belohnungText === "string" ? e.belohnungText.slice(0, 220) : ""
+        });
+      }
+    }
+    a.trophaeen = [];
+    if (Array.isArray(roh.trophaeen)) {
+      for (var l = 0; l < roh.trophaeen.length && a.trophaeen.length < 12; l++) {
+        if (typeof roh.trophaeen[l] === "string") a.trophaeen.push(roh.trophaeen[l].slice(0, 60));
+      }
+    }
+    var alle = a.angebote.concat(a.aktiv);
+    for (var m = 0; m < alle.length; m++) {
+      var treffer = /^a(\d+)$/.exec(alle[m].id || "");
+      if (treffer) a.nr = Math.max(a.nr, parseInt(treffer[1], 10) || 0);
+    }
+    return a;
+  }
+
+  function auftragPersonalKandidaten(s) {
+    var o = [];
+    for (var i = 0; i < PERSONAL.length; i++) {
+      var p = PERSONAL[i];
+      if (ganz(s.personal && s.personal[p.id]) < 1) continue;
+      var lvl = personalLevelWert(s, p.id);
+      if (lvl >= LEVEL_MAX) continue;
+      o.push({ id: p.id, name: p.name, level: lvl });
+    }
+    return o;
+  }
+
+  function auftragCharKandidaten(s) {
+    var liste = charakterListe(s), o = [];
+    for (var i = 0; i < liste.length; i++) {
+      if (liste[i].level >= CHARAKTERE_MAX) continue;
+      o.push({ id: liste[i].def.id, name: liste[i].def.name, level: liste[i].level });
+    }
+    return o;
+  }
+
+  function auftragFilmMoeglich(s) {
+    if (!charakterListe(s).length) return false;
+    var genres = filmGenres(s);
+    for (var i = 0; i < genres.length; i++) if (genres[i].frei) return true;
+    return false;
+  }
+
+  function auftragLadenMoeglich(s) {
+    if (zahl(s.ladenEinnahmen, 0) > 0) return true;
+    for (var i = 0; i < SORTIMENT.length; i++) {
+      if (produktBestand(s, SORTIMENT[i].id) > 0) return true;
+    }
+    return false;
+  }
+
+  function auftragTypen(s) {
+    var typen = ["umsatz", "verkauf"];
+    if (firmenRuf(s) < 100) typen.push("ruf");
+    if (auftragPersonalKandidaten(s).length) typen.push("personalLevel");
+    if (auftragCharKandidaten(s).length) typen.push("charLevel");
+    if (auftragFilmMoeglich(s)) typen.push("film");
+    if (auftragLadenMoeglich(s)) typen.push("ladenUmsatz");
+    if (filmLizenzAnzahl(s) > 0) typen.push("filmUmsatz");
+    return typen;
+  }
+
+  function auftragZiel(s, typ) {
+    if (typ === "umsatz") return auftragGeldZiel(werte(s).proStunde, 24, "Umsatz");
+    if (typ === "ladenUmsatz") return auftragGeldZiel(werte(s).ladenStunde, 24, "Ladenumsatz");
+    if (typ === "filmUmsatz") return auftragGeldZiel(werte(s).filmStunde, 24, "Filmumsatz");
+    if (typ === "film") return { ziel: 1, dauer: 36, extra: {}, zielText: "1 fertiger Film" };
+    if (typ === "personalLevel") return auftragLevelZiel(auftragPersonalKandidaten(s), "person", 30);
+    if (typ === "charLevel") return auftragLevelZiel(auftragCharKandidaten(s), "char", 30);
+    if (typ === "ruf") {
+      var ruf = firmenRuf(s);
+      var ziel = Math.min(8, 4 + Math.floor(Math.random() * 5), 100 - ruf);
+      if (ziel < 1) return null;
+      return { ziel: ziel, dauer: 36, extra: {},
+        zielText: "Ruf +" + ziel + " (auf " + (ruf + ziel) + ")" };
+    }
+    if (typ === "verkauf") {
+      var kandidaten = [], alle = [], i;
+      for (i = 0; i < SORTIMENT.length; i++) {
+        var p = SORTIMENT[i];
+        if (p.ab && s.stufe < p.ab) continue;
+        alle.push(p);
+        if (produktBestand(s, p.id) > 0) kandidaten.push(p);
+      }
+      if (!kandidaten.length) kandidaten = alle;
+      if (!kandidaten.length) return null;
+      p = kandidaten[Math.floor(Math.random() * kandidaten.length)];
+      var anzahl = p.selten ? 1 + Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * 5);
+      return { ziel: anzahl, dauer: 18, extra: { produkt: p.id, produktName: p.name },
+        zielText: anzahl + " × " + p.name };
+    }
+    return null;
+  }
+
+  function auftragBelohnung(s, typ, ziel, extra) {
+    extra = extra || {};
+    var b = { geld: 0, ruf: 0, xp: 0, buff: null, trophae: "" };
+    var stufe = Math.max(1, ganz(s.stufe)), level = begrenze(ganz(extra.level), 1, 50);
+    if (typ === "umsatz") { b.geld = Math.max(80, Math.round(ziel * 0.3)); b.xp = 20 + stufe * 5; }
+    else if (typ === "verkauf") {
+      var p = sortimentDef(extra.produkt);
+      b.geld = Math.max(80, Math.round(ziel * (p ? p.verkauf : 30) * 0.35));
+      b.xp = 25 + stufe * 3;
+    } else if (typ === "film") { b.geld = 800 + stufe * 100; b.ruf = 2; b.xp = 60; }
+    else if (typ === "personalLevel") { b.geld = 200 + level * 100; b.xp = 30; }
+    else if (typ === "charLevel") { b.geld = 250 + level * 120; b.xp = 35; }
+    else if (typ === "ruf") { b.geld = 300 + stufe * 80; b.xp = 40; }
+    else if (typ === "ladenUmsatz") { b.geld = Math.max(80, Math.round(ziel * 0.2)); b.xp = 25; }
+    else if (typ === "filmUmsatz") { b.geld = Math.max(100, Math.round(ziel * 0.15)); b.xp = 30; }
+    if (typ !== "ruf" && Math.random() < 0.45) b.ruf = 1;
+    if (Math.random() < 0.3) b.buff = { name: "Auftragsrausch", minuten: 20, einnahmen: 0.03 };
+    var liste = AUFTRAG_TROPHAEEN[typ];
+    if (Math.random() < 0.5 && liste && liste.length) {
+      b.trophae = liste[Math.floor(Math.random() * liste.length)];
+    }
+    return b;
+  }
+
+  function auftragNeu(s, typ, jetzt) {
+    var info = auftragZiel(s, typ);
+    if (!info) return null;
+    var vorlagen = AUFTRAG_VORLAGEN[typ];
+    if (!vorlagen || !vorlagen.length) return null;
+    var v = vorlagen[Math.floor(Math.random() * vorlagen.length)];
+    var extra = info.extra || {};
+    var map = {
+      zielText: info.zielText,
+      produkt: extra.produktName || "der Artikel",
+      person: extra.personName || "die Kraft",
+      char: extra.charName || "die Hauptdarstellerin",
+      level: "Level " + (extra.level || 1)
+    };
+    var text = String(v.text).replace(/\{(\w+)\}/g, function (treffer, key) {
+      return map[key] !== undefined ? map[key] : treffer;
+    });
+    s.auftraege.nr = Math.max(0, ganz(s.auftraege.nr)) + 1;
+    var belohnung = auftragBelohnung(s, typ, info.ziel, extra);
+    return {
+      id: "a" + s.auftraege.nr,
+      typ: typ,
+      titel: v.titel,
+      geber: v.geber,
+      text: text.slice(0, 700),
+      zielText: info.zielText,
+      ziel: info.ziel,
+      extra: extra,
+      dauer: info.dauer,
+      seit: jetzt,
+      bis: 0,
+      baseline: 0,
+      belohnung: belohnung,
+      belohnungText: auftragBelohnungText(belohnung)
+    };
+  }
+
+  function auftragAngeboteFuellen(s, jetzt) {
+    var a = s.auftraege, typen = auftragTypen(s), versuche = 0;
+    while (a.angebote.length < AUFTRAG_MAX_ANGEBOTE && versuche < 24) {
+      var belegt = {};
+      for (var i = 0; i < a.angebote.length; i++) belegt[a.angebote[i].typ] = true;
+      var frei = [];
+      for (i = 0; i < typen.length; i++) if (!belegt[typen[i]]) frei.push(typen[i]);
+      var pool = frei.length ? frei : typen;
+      var typ = pool[Math.floor(Math.random() * pool.length)];
+      var neu = auftragNeu(s, typ, jetzt);
+      if (neu) a.angebote.push(neu);
+      versuche++;
+    }
+    /* Falls eine Produkt- oder Filmaufgabe gerade nicht möglich ist, liegt
+       wenigstens noch ein zweites Umsatzangebot auf dem Tisch. */
+    while (a.angebote.length < 2) {
+      var ersatz = auftragNeu(s, "umsatz", jetzt);
+      if (!ersatz) break;
+      a.angebote.push(ersatz);
+    }
+  }
+
+  function auftragSicherstellen(s, jetzt) {
+    var t = zahl(jetzt, Date.now());
+    if (!s) return auftragNeuerStand(t);
+    if (!s.auftraege) s.auftraege = auftragNeuerStand(t);
+    auftragAngeboteFuellen(s, t);
+    return s.auftraege;
+  }
+
+  function auftragBasis(s, a) {
+    if (!a) return 0;
+    if (a.typ === "umsatz") return Math.max(0, zahl(s.gesamtEinnahmen, 0));
+    if (a.typ === "verkauf") return Math.max(0, ganz(s.verkauft && s.verkauft[a.extra.produkt]));
+    if (a.typ === "film") return filmArchivAnzahl(s);
+    if (a.typ === "personalLevel") return personalLevelWert(s, a.extra.person);
+    if (a.typ === "charLevel") return charakterLevel(s, a.extra.char);
+    if (a.typ === "ruf") return firmenRuf(s);
+    if (a.typ === "ladenUmsatz") return Math.max(0, zahl(s.ladenEinnahmen, 0));
+    if (a.typ === "filmUmsatz") return Math.max(0, filmGesamtEinnahmen(s));
+    return 0;
+  }
+
+  function auftragWert(s, a) {
+    if (!a) return 0;
+    return Math.max(0, auftragBasis(s, a) - zahl(a.baseline, 0));
+  }
+
+  function auftragFortschrittText(a, wert) {
+    var n = Math.round(wert);
+    if (a.typ === "umsatz" || a.typ === "ladenUmsatz" || a.typ === "filmUmsatz") {
+      return formatGeld(wert) + " / " + formatGeld(a.ziel);
+    }
+    if (a.typ === "ruf") return "Ruf +" + n + " / +" + a.ziel;
+    if (a.typ === "verkauf") return n + " / " + a.ziel + " verkauft";
+    if (a.typ === "film") return n + " / " + a.ziel + " Film" + (a.ziel === 1 ? "" : "e");
+    if (a.typ === "personalLevel" || a.typ === "charLevel") return "Level +" + n + " / +" + a.ziel;
+    return n + " / " + a.ziel;
+  }
+
+  function auftraegeInfo(s, jetzt) {
+    var t = zahl(jetzt, Date.now());
+    var a = auftragSicherstellen(s, t);
+    var info = {
+      maxAngebote: AUFTRAG_MAX_ANGEBOTE, maxAktiv: AUFTRAG_MAX_AKTIV,
+      angebote: [], aktiv: [], erledigt: [], trophaeen: a.trophaeen.slice(0, 12)
+    };
+    function aufbereiten(roh, istAktiv) {
+      var o = auftragKopie(roh);
+      o.fortschritt = istAktiv ? auftragWert(s, roh) : 0;
+      o.pct = istAktiv ? Math.max(0, Math.min(100, Math.round(o.fortschritt / Math.max(1, roh.ziel) * 100))) : 0;
+      o.fortschrittText = istAktiv ? auftragFortschrittText(roh, o.fortschritt) : roh.zielText;
+      o.fristText = roh.dauer + " Spielstunden";
+      o.restText = istAktiv && roh.bis > 0 ? formatDauer((roh.bis - t) / 1000) : "";
+      return o;
+    }
+    for (var i = 0; i < a.angebote.length; i++) info.angebote.push(aufbereiten(a.angebote[i], false));
+    for (i = 0; i < a.aktiv.length; i++) info.aktiv.push(aufbereiten(a.aktiv[i], true));
+    info.erledigt = a.erledigt.slice(0, 6);
+    return info;
+  }
+
+  function auftragAnnehmen(s, id, jetzt) {
+    var t = zahl(jetzt, Date.now()), a = auftragSicherstellen(s, t);
+    if (a.aktiv.length >= AUFTRAG_MAX_AKTIV) return { ok: false, grund: "voll" };
+    var index = auftragIndex(a.angebote, id);
+    if (index < 0) return { ok: false, grund: "weg" };
+    var auftrag = auftragKopie(a.angebote[index]);
+    a.angebote.splice(index, 1);
+    auftrag.seit = t;
+    auftrag.bis = t + auftrag.dauer * AUFTRAG_STUNDE_MS;
+    auftrag.baseline = auftragBasis(s, auftrag);
+    a.aktiv.push(auftrag);
+    auftragAngeboteFuellen(s, t);
+    return { ok: true, auftrag: auftrag };
+  }
+
+  function auftragAblehnen(s, id, jetzt) {
+    var t = zahl(jetzt, Date.now()), a = auftragSicherstellen(s, t);
+    var index = auftragIndex(a.angebote, id);
+    if (index < 0) return { ok: false, grund: "weg" };
+    var weg = a.angebote.splice(index, 1)[0];
+    auftragAngeboteFuellen(s, t);
+    return { ok: true, auftrag: weg };
+  }
+
+  function auftragWechseln(s, id, jetzt) {
+    var t = zahl(jetzt, Date.now()), a = auftragSicherstellen(s, t);
+    var index = auftragIndex(a.angebote, id);
+    if (index < 0) return { ok: false, grund: "weg" };
+    var alt = a.angebote.splice(index, 1)[0];
+    var typen = auftragTypen(s), pool = [];
+    for (var i = 0; i < typen.length; i++) if (typen[i] !== alt.typ) pool.push(typen[i]);
+    if (!pool.length) pool = typen;
+    var neu = auftragNeu(s, pool[Math.floor(Math.random() * pool.length)], t);
+    if (neu) a.angebote.splice(index, 0, neu);
+    auftragAngeboteFuellen(s, t);
+    return neu ? { ok: true, auftrag: neu } : { ok: false, grund: "keiner" };
+  }
+
+  function auftragAbbrechen(s, id, jetzt) {
+    var a = auftragSicherstellen(s, jetzt);
+    var index = auftragIndex(a.aktiv, id);
+    if (index < 0) return { ok: false, grund: "weg" };
+    var weg = a.aktiv.splice(index, 1)[0];
+    return { ok: true, auftrag: weg };
+  }
+
+  function auftragBelohnungAnwenden(s, a, jetzt) {
+    var b = a.belohnung || {};
+    if (b.geld > 0) {
+      s.geld += b.geld;
+      s.gesamtEinnahmen += b.geld;
+    }
+    if (b.ruf > 0) firmenRufAendern(s, b.ruf);
+    if (b.xp > 0) chefXpGeben(s, b.xp);
+    if (b.buff) szeneBuffGeben(s, b.buff, jetzt);
+    if (b.trophae) {
+      if (s.auftraege.trophaeen.indexOf(b.trophae) < 0) s.auftraege.trophaeen.unshift(b.trophae);
+      s.auftraege.trophaeen = s.auftraege.trophaeen.slice(0, 12);
+    }
+    return a.belohnungText || auftragBelohnungText(b);
+  }
+
+  function auftraegePruefen(s, jetzt) {
+    var t = zahl(jetzt, Date.now()), a = auftragSicherstellen(s, t);
+    var erledigt = [], verfallen = [];
+    for (var i = a.aktiv.length - 1; i >= 0; i--) {
+      var akt = a.aktiv[i];
+      if (akt.bis > 0 && t > akt.bis) {
+        a.aktiv.splice(i, 1);
+        verfallen.push(akt);
+        chronik(s, "Auftrag „" + akt.titel + "“ ist ohne Folgen verfallen. " +
+          akt.geber + " hat es gesehen und schweigt – das ist fast schlimmer.", t);
+        continue;
+      }
+      if (auftragWert(s, akt) >= akt.ziel) {
+        var belohnungText = auftragBelohnungAnwenden(s, akt, t);
+        a.aktiv.splice(i, 1);
+        a.erledigt.unshift({
+          titel: akt.titel, geber: akt.geber, fertig: t,
+          belohnungText: belohnungText
+        });
+        a.erledigt = a.erledigt.slice(0, 12);
+        erledigt.push({ titel: akt.titel, geber: akt.geber, belohnungText: belohnungText });
+        chronik(s, "Auftrag erledigt: „" + akt.titel + "“ – " + akt.geber +
+          " zahlt mit einem Grinsen, das später Ärger macht. " + belohnungText, t);
+      }
+    }
+    auftragAngeboteFuellen(s, t);
+    return { erledigt: erledigt, verfallen: verfallen };
+  }
+
   function neuerStand(jetzt) {
     var t = zahl(jetzt, Date.now());
     var s = {
@@ -1601,6 +2152,7 @@
       bereit: { hand: 0, extra: 0 },
       letzte: t,
       start: t,
+      pausiert: false,
       berndRang: 0,
       chefRang: 0,
       chefXp: 0,
@@ -1626,6 +2178,7 @@
       meldungGesehen: [],
       chronikNeu: 0,
       chronik: [],
+      auftraege: auftragNeuerStand(t),
       bericht: null
     };
     for (var i = 0; i < PERSONAL.length; i++) {
@@ -1633,6 +2186,7 @@
       s.personalLevel[PERSONAL[i].id] = 1;
       s.personalUpgrades[PERSONAL[i].id] = {};
     }
+    auftragAngeboteFuellen(s, t);
     return s;
   }
 
@@ -1923,6 +2477,7 @@
     if (e.aktion) teile.push("+" + prozentText(e.aktion) + " auf Aktionen");
     if (e.cooldown) teile.push("−" + prozentText(e.cooldown) + " Abklingzeit");
     if (e.trinkgeld) teile.push("+" + prozentText(e.trinkgeld) + " Trinkgeld");
+    if (e.laune) teile.push("+" + Math.round(e.laune * 10) / 10 + " Laune pro Aktion");
     if (e.kunden) teile.push("+" + Math.round(e.kunden * 10) / 10 + " Kundenlaune pro Wunsch");
     if (e.paar) teile.push("+" + prozentText(e.paar) + " Paar-Chance");
     if (e.zusatz) teile.push(prozentText(e.zusatz) + " Zusatzverkauf-Chance");
@@ -2082,12 +2637,13 @@
       anzahl += n;
     }
     /* Charaktere: Gage läuft immer, Verdienst nur außerhalb eines Drehs. */
-    var charaktere = charakterListe(s), imHausAnzahl = 0, imDrehN = 0;
+    var charaktere = charakterListe(s), imHausAnzahl = 0, imDrehN = 0, strasseN = 0;
     var charakterLohn = 0, zimmerStunde = 0, strasseStunde = 0;
     for (i = 0; i < charaktere.length; i++) {
       anzahl += 1;
       if (charaktere[i].imHaus) imHausAnzahl++;
       if (charaktere[i].imDreh) { imDrehN++; continue; }
+      if (!charaktere[i].imHaus) strasseN++;
       charakterLohn += charaktere[i].ertrag;
       if (charaktere[i].imHaus) zimmerStunde += charaktere[i].ertrag;
       else strasseStunde += charaktere[i].ertrag;
@@ -2117,7 +2673,7 @@
     for (var id in s.erfolge) if (s.erfolge[id] && ERFOLG_BONUS[id]) erfolg += ERFOLG_BONUS[id];
     var regalFaktor = 1;
     for (i = 0; i < LAGER.length; i++) regalFaktor += lagerBonus(s.lager && s.lager[LAGER[i].id]);
-    var stimmungFaktor = 0.92 + begrenze(zahl(s.laune, 72) + rollen.laune, 0, 100) * 0.0016;
+    var stimmungFaktor = 0.92 + begrenze(zahl(s.laune, 72) + rollen.laune + szene.laune, 0, 100) * 0.0016;
     var rufFaktor = firmenRufFaktor(s);
     var kundenFaktor = (0.94 + begrenze(zahl(s.kundenzufriedenheit, 68), 0, 100) * 0.0012) *
       (1 + pers.kundenFaktor) * (1 - schrecken(s) * 0.0004 + szene.kunden);
@@ -2159,6 +2715,7 @@
       gesamtFaktor: gesamt,
       proStunde: proStunde,
       filmStunde: filmStunde,
+      filmLizenzFaktor: rollen.lizenz,
       gehaltStunde: gehaltStunde,
       charakterLohn: runde(charakterLohn * gesamt),
       zimmerStunde: runde(zimmerStunde * gesamt),
@@ -2174,7 +2731,7 @@
       rufFaktor: rufFaktor,
       kapazitaet: personalKapazitaet(s),
       belegt: imHausAnzahl,
-      strasse: charaktere.length - imHausAnzahl - imDrehN,
+      strasse: strasseN,
       proSekunde: proStunde / STUNDE_SEK,
       tempoFaktor: tempo,
       cooldown: cooldownHand,
@@ -2225,7 +2782,7 @@
     /* Der Filmanteil steckt bereits in proSekunde. Hier wird er nur den
        einzelnen Filmen zugeordnet – kein zweites Geld. */
     if (s.film && Array.isArray(s.film.archiv)) {
-      var filmFaktor = (fern ? w.offlineBonus : 1) * filmSchubFaktor(s, t) * sek / STUNDE_SEK;
+      var filmFaktor = (fern ? w.offlineBonus : 1) * filmSchubFaktor(s, t) * sek / STUNDE_SEK * w.filmLizenzFaktor;
       for (var fi = 0; fi < s.film.archiv.length; fi++) {
         var filmEintrag = s.film.archiv[fi];
         if (!filmEintrag || filmEintrag.modus !== "lizenz") continue;
@@ -2427,6 +2984,10 @@
     }
     s.geld += preisInfo.gesamt;
     s.gesamtEinnahmen += preisInfo.gesamt;
+    /* Ein Wunsch ist ein Ladenverkauf und muss in derselben Kasse landen wie
+       die Laufkundschaft. Sonst bleiben Ladenumsatz-Aufträge und die
+       Kassenanzeige hinter dem tatsächlichen Erlös zurück. */
+    s.ladenEinnahmen = zahl(s.ladenEinnahmen, 0) + preisInfo.gesamt;
     var pb = produktBoni(s, jetzt);
     var pers = personalBoni(s);
     s.laune = begrenze(zahl(s.laune, 72) + (set ? 2 : (liste[0].selten ? 2 : 1)) + pb.laune * 0.4 + pers.laune * 0.5, 0, 100);
@@ -3052,7 +3613,7 @@
         id: String(f.id || "f" + i), titel: String(f.titel || FILM_TITEL),
         genre: String(f.genre || FILM_GENRE), genreId: String(f.genreId || ""),
         castName: String(f.castName || ""), crewName: String(f.crewName || ""), qualitaet: ganz(f.qualitaet),
-        ruf: ganz(f.ruf), kosten: zahl(f.kosten, 0), fertig: zahl(f.fertig, 0),
+        ruf: begrenze(Math.floor(zahl(f.ruf, 0)), -20, 20), kosten: zahl(f.kosten, 0), fertig: zahl(f.fertig, 0),
         modus: f.modus === "verkauft" || f.modus === "lizenz" ? f.modus : null,
         stunde: zahl(f.stunde, 0), erloes: zahl(f.erloes, 0),
         gesamt: runde(Math.max(0, zahl(f.gesamt, 0))),
@@ -3791,6 +4352,10 @@
     if (schwarzAlarm(s) >= 2) r *= 0.72;
     if (rolleAktiv(s, "opi")) r *= 0.80;
     if (rolleAktiv(s, "hilde")) r *= 0.85;
+    /* Opis Sicherheitslösung und ähnliche Vorteile senken das Risiko, solange
+       der Buff läuft. Der Schutz wird bei 60 % gedeckelt. */
+    var szeneSchutz = szeneBoni(s).schutz;
+    if (szeneSchutz > 0) r *= Math.max(0, 1 - szeneSchutz);
     if (rolleAktiv(s, "omi")) r *= (s && s.schwarzOmi === "verbieten") ? 0.70 : 1.15;
     if (rolleAktiv(s, "rico")) r *= 1.10;
     r *= 1 - schrecken(s) * 0.0015;
@@ -4040,7 +4605,7 @@
   }
 
   function szeneKritiker(s) {
-    var k = ganz(s && s.szeneKritiker);
+    var k = Math.floor(zahl(s && s.szeneKritiker, 0));
     return k === 1 ? 1 : (k === -1 ? -1 : 0);
   }
 
@@ -4064,6 +4629,8 @@
     }
     o.einnahmen = Math.min(0.12, o.einnahmen);
     o.kunden = Math.min(0.10, o.kunden);
+    o.laune = Math.max(0, Math.min(10, o.laune));
+    o.schutz = Math.max(0, Math.min(0.6, o.schutz));
     return o;
   }
 
@@ -4117,7 +4684,7 @@
 
   function szeneInfo(s, jetzt) {
     var t = zahl(jetzt, Date.now());
-    if (!Array.isArray(s.szeneBis)) s.szeneBis = {};
+    if (!s.szeneBis || typeof s.szeneBis !== "object" || Array.isArray(s.szeneBis)) s.szeneBis = {};
     var liste = [];
     for (var i = 0; i < SZENE_AKTIONEN.length; i++) {
       var def = SZENE_AKTIONEN[i];
@@ -4138,7 +4705,7 @@
   function szeneAktion(s, id, jetzt) {
     var t = zahl(jetzt, Date.now());
     abrechnen(s, t);
-    if (!Array.isArray(s.szeneBis)) s.szeneBis = {};
+    if (!s.szeneBis || typeof s.szeneBis !== "object" || Array.isArray(s.szeneBis)) s.szeneBis = {};
     var def = szeneAktionDef(id);
     if (!def) return { ok: false, grund: "unbekannt" };
     var rest = Math.ceil((zahl(s.szeneBis[id], 0) - t) / 1000);
@@ -4165,7 +4732,7 @@
     /* Der Straßen-Einstieg verliert mit wachsendem Einfluss an Wirkung:
        +4 bis 10, +2 bis 20, ab 20 nichts mehr. Die höheren Schwellen
        gehören den richtigen Aktionen, nicht dem Keller. */
-    var einflussGewinn = ganz(aus.einfluss);
+    var einflussGewinn = Math.floor(zahl(aus.einfluss, 0));
     if (def.id === "strassenkontakt" && einflussGewinn > 0) {
       var eJetzt = einfluss(s);
       einflussGewinn = eJetzt >= 20 ? 0 : (eJetzt >= 10 ? 2 : Math.min(4, einflussGewinn));
@@ -4179,7 +4746,7 @@
     }
     if (aus.schrecken) {
       var sAlt = schrecken(s);
-      s.schrecken = begrenze(sAlt + ganz(aus.schrecken), 0, 100);
+      s.schrecken = begrenze(sAlt + Math.floor(zahl(aus.schrecken, 0)), 0, 100);
       teile.push("Schrecken " + (s.schrecken >= sAlt ? "+" : "−") + Math.abs(s.schrecken - sAlt));
     }
     if (aus.kunden) {
@@ -4197,7 +4764,7 @@
       }
     }
     if (aus.kontakt) {
-      var kNeu = begrenze(szeneKontakte(s) + ganz(aus.kontakt), 0, 5);
+      var kNeu = begrenze(szeneKontakte(s) + Math.floor(zahl(aus.kontakt, 0)), 0, 5);
       if (kNeu !== szeneKontakte(s)) {
         s.szeneKontakte = kNeu;
         teile.push("Kontakt " + kNeu + " / 5");
@@ -4783,8 +5350,17 @@
   function wirkungAnwenden(s, w, jetzt) {
     var t = zahl(jetzt, Date.now()), teile = [], geld = 0, i;
     if (!w) return { geld: 0, teile: teile };
-    if (w.geldStunden) geld += runde(werte(s).proStunde * zahl(w.geldStunden, 0));
-    if (w.geld) geld += runde(zahl(w.geld, 0));
+    var pbEvent = produktBoni(s, t).event + personalBoni(s).event;
+    if (w.geldStunden) {
+      var stundenGeld = runde(werte(s).proStunde * zahl(w.geldStunden, 0));
+      if (stundenGeld > 0) stundenGeld = runde(stundenGeld * (1 + pbEvent));
+      geld += stundenGeld;
+    }
+    if (w.geld) {
+      var direktGeld = runde(zahl(w.geld, 0));
+      if (direktGeld > 0) direktGeld = runde(direktGeld * (1 + pbEvent));
+      geld += direktGeld;
+    }
     if (geld < 0) geld = -Math.min(-geld, Math.max(0, zahl(s.geld, 0)));
     if (geld) {
       s.geld = Math.max(0, zahl(s.geld, 0) + geld);
@@ -4828,7 +5404,7 @@
         var pdef = sortimentDef(pid);
         if (!pdef) continue;
         var pAlt = ganz(s.sortiment[pid]);
-        var pNeu = Math.max(0, pAlt + zahl(w.bestand[pid], 0));
+        var pNeu = Math.max(0, Math.min(produktMax(pdef), pAlt + zahl(w.bestand[pid], 0)));
         s.sortiment[pid] = pNeu;
         if (pNeu !== pAlt) teile.push(pdef.name + " " + (pNeu > pAlt ? "+" : "−") + Math.abs(pNeu - pAlt));
       }
@@ -4845,7 +5421,7 @@
         var swDef = schwarzDef(swId);
         if (!swDef) continue;
         var swAlt = schwarzBestand(s, swId);
-        var swNeu = begrenze(swAlt + ganz(w.schwarz[swId]), 0, schwarzLagerMax(s));
+        var swNeu = begrenze(swAlt + Math.floor(zahl(w.schwarz[swId], 0)), 0, schwarzLagerMax(s));
         s.schwarz.bestand[swId] = swNeu;
         if (swNeu !== swAlt) teile.push(swDef.name + " " + (swNeu > swAlt ? "+" : "−") +
           Math.abs(swNeu - swAlt));
@@ -4869,12 +5445,12 @@
     }
     if (w.einfluss) {
       var eiAlt = einfluss(s);
-      s.einfluss = begrenze(eiAlt + ganz(w.einfluss), 0, 100);
+      s.einfluss = begrenze(eiAlt + Math.floor(zahl(w.einfluss, 0)), 0, 100);
       if (s.einfluss !== eiAlt) teile.push("Einfluss " + (s.einfluss > eiAlt ? "+" : "−") + Math.abs(s.einfluss - eiAlt));
     }
     if (w.schrecken) {
       var scAlt = schrecken(s);
-      s.schrecken = begrenze(scAlt + ganz(w.schrecken), 0, 100);
+      s.schrecken = begrenze(scAlt + Math.floor(zahl(w.schrecken, 0)), 0, 100);
       if (s.schrecken !== scAlt) teile.push("Schrecken " + (s.schrecken > scAlt ? "+" : "−") + Math.abs(s.schrecken - scAlt));
     }
     if (w.schwarzOmi === "dulden" || w.schwarzOmi === "verbieten") {
@@ -5096,6 +5672,7 @@
       bereit: s.bereit,
       letzte: s.letzte,
       start: s.start,
+      pausiert: !!s.pausiert,
       berndRang: ganz(s.berndRang),
       chefRang: chefRang(s),
       chefXp: Math.round(Math.max(0, zahl(s.chefXp, 0))),
@@ -5120,7 +5697,8 @@
       ereignisGesehen: s.ereignisGesehen,
       meldungGesehen: s.meldungGesehen,
       chronikNeu: s.chronikNeu,
-      chronik: s.chronik
+      chronik: s.chronik,
+      auftraege: auftragSpeicher(s.auftraege)
     });
   }
 
@@ -5163,13 +5741,15 @@
     s.stammpunkte = begrenze(ganz(o.stammpunkte), 0, STAMM_PUNKTE_PRO_KUNDE - 1);
     for (var li = 0; li < LAGER.length; li++) {
       var lid = LAGER[li].id;
-      s.lager[lid] = begrenze(o.lager && typeof o.lager[lid] === "number" ? o.lager[lid] : s.lager[lid], 0, lagerMax(s));
+      /* Überbestand aus alten Ereignisständen beim Laden nicht vernichten; neue Ware bleibt am Regalmaximum. */
+      s.lager[lid] = begrenze(o.lager && typeof o.lager[lid] === "number" ? o.lager[lid] : s.lager[lid], 0, 9999);
     }
     s.sortiment = {};
     for (var si = 0; si < SORTIMENT.length; si++) {
       var sd = SORTIMENT[si];
       var sb = o.sortiment && typeof o.sortiment[sd.id] === "number" ? o.sortiment[sd.id] : 0;
-      s.sortiment[sd.id] = begrenze(sb, 0, produktMax(sd));
+      /* Alte Ereignisstände können über dem Einkaufsmaximum liegen; nicht beim Laden wegwerfen. */
+      s.sortiment[sd.id] = begrenze(sb, 0, 9999);
     }
     s.verkauft = {};
     if (o.verkauft && typeof o.verkauft === "object") {
@@ -5199,6 +5779,7 @@
     s.standorte = ganz(o.standorte);
     s.start = zahl(o.start, jetzt);
     s.letzte = zahl(o.letzte, jetzt);
+    s.pausiert = o.pausiert === true;
     s.berndRang = begrenze(ganz(o.berndRang), 0, 1);
     /* Eigene Karriere: alte Stände ohne Feld bekommen ihre Klicks als
        Erfahrung gutgeschrieben, dazu die schon erreichten Meilensteine. */
@@ -5264,7 +5845,11 @@
     if (Array.isArray(o.chronik)) {
       for (i = 0; i < o.chronik.length && i < 40; i++) {
         var z = o.chronik[i];
-        if (z && typeof z.text === "string") s.chronik.push({ t: zahl(z.t, jetzt), text: z.text.slice(0, 300) });
+        if (z && typeof z.text === "string") {
+          var eintrag = { t: zahl(z.t, jetzt), text: z.text.slice(0, 300) };
+          if (typeof z.art === "string" && z.art) eintrag.art = z.art.slice(0, 20);
+          s.chronik.push(eintrag);
+        }
       }
     }
     /* ROSA Pictures: alte Spielstände starten mit leerer Abteilung; Filme aus
@@ -5347,7 +5932,7 @@
             castName: typeof fa.castName === "string" ? fa.castName.slice(0, 60) : "",
             crewName: typeof fa.crewName === "string" ? fa.crewName.slice(0, 60) : "",
             qualitaet: faQ,
-            ruf: typeof fa.ruf === "number" ? begrenze(ganz(fa.ruf), -20, 20) : 0,
+            ruf: typeof fa.ruf === "number" ? begrenze(Math.floor(zahl(fa.ruf, 0)), -20, 20) : 0,
             kosten: Math.max(0, zahl(fa.kosten, 0)),
             fertig: zahl(fa.fertig, jetzt),
             modus: faModus,
@@ -5413,7 +5998,8 @@
     s.einfluss = begrenze(ganz(o.einfluss), 0, 100);
     s.schrecken = begrenze(ganz(o.schrecken), 0, 100);
     s.szeneKontakte = begrenze(ganz(o.szeneKontakte), 0, 5);
-    s.szeneKritiker = ganz(o.szeneKritiker) === 1 ? 1 : (ganz(o.szeneKritiker) === -1 ? -1 : 0);
+    var krit = Math.floor(zahl(o.szeneKritiker, 0));
+    s.szeneKritiker = krit === 1 ? 1 : (krit === -1 ? -1 : 0);
     s.szeneBiker = begrenze(ganz(o.szeneBiker), 0, 3);
     s.szeneBuffs = [];
     if (Array.isArray(o.szeneBuffs)) {
@@ -5438,6 +6024,10 @@
     }
     /* Schon erreichte Meilensteine einmalig gutschreiben. */
     chefXpPruefen(s);
+    /* Alte Stände haben noch keine Aufträge. Die neuen Angebote entstehen aus
+       dem bereits geladenen Stand, damit Umsatz- und Personalziele stimmen. */
+    s.auftraege = auftragStandSauber(o.auftraege, jetzt);
+    auftragAngeboteFuellen(s, jetzt);
     return s;
   }
 
@@ -5521,6 +6111,12 @@
     entscheidungWaehlen: entscheidungWaehlen,
     meldung: meldung,
     neuerStand: neuerStand,
+    auftraegeInfo: auftraegeInfo,
+    auftragAnnehmen: auftragAnnehmen,
+    auftragAblehnen: auftragAblehnen,
+    auftragWechseln: auftragWechseln,
+    auftragAbbrechen: auftragAbbrechen,
+    auftraegePruefen: auftraegePruefen,
     werte: werte,
     abrechnen: abrechnen,
     aktionsBetrag: aktionsBetrag,

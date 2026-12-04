@@ -193,7 +193,7 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
    Gerät oder über den Connector mit bis zu vier Spielern. */
 const P = new URLSearchParams(location.search);
 const ROOM = (P.get("room") || "").trim().toUpperCase();
-const ONLINE = /^TG-[A-F0-9]{4}$/.test(ROOM);
+const ONLINE = P.get("modus") === "online" && /^TG-[A-F0-9]{4}$/.test(ROOM);
 const MYID = (P.get("id") || "").trim();
 const MYNAME = (P.get("name") || "").trim() || "Spieler";
 

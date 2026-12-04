@@ -307,7 +307,7 @@ const ROOM=(params.get("room")||"").toUpperCase();
 const ID=params.get("id")||"";
 const NAME=params.get("name")||"Spieler";
 const ART=params.get("art")||"";
-const ONLINE=!!(ROOM&&ID&&(ART==="duell"||params.get("modus")==="online"));
+const ONLINE=!!(ROOM&&ID&&params.get("modus")==="online");
 
 const SPALTEN=21, ZEILEN=23;
 const ZELLE=20;
@@ -1267,6 +1267,7 @@ TGStil.beiWechsel(()=>{ if(!stilVonAussen)stilSetzen(TGStil.lokal()); });
 function duellAdresse(){
  const u=new URL(location.href);
  u.searchParams.set("art","duell");
+ u.searchParams.set("modus","online");
  return u.toString();
 }
 if(!ONLINE&&ROOM&&ID){

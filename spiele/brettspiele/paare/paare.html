@@ -354,7 +354,7 @@ const TOTAL_CELLS = 25;
 // immer zu zweit. Ohne diese Parameter bleibt es reines Einzelspieler-Spiel.
 const urlParams = new URLSearchParams(location.search);
 const onlineRoom = (urlParams.get("room")||"").trim().toUpperCase();
-const ONLINE = /^TG-[A-F0-9]{4}$/.test(onlineRoom);
+const ONLINE = urlParams.get("modus") === "online" && /^TG-[A-F0-9]{4}$/.test(onlineRoom);
 const onlinePlayerName = (urlParams.get("name")||"").trim().slice(0,24) || "Spieler";
 const SYMBOLS = ["★","☆","♣","♠","♥","♦","●","■","▲","◆","✚","✿","☀","☂","♫","☯","☘","✦","✧","⬟","⬢","☕","⚙","✈","♬","❖"];
 let kind = "numbers";

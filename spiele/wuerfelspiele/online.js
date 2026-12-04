@@ -1,7 +1,8 @@
 /* online.js – gemeinsame Runde für alle Würfelspiele.
  *
- * Die Seite bekommt vom Connector ?room=…&id=… . Nur dann mischt sich dieses
- * Skript ein; ohne Raum bleibt das Spiel die lokale Partie wie bisher.
+ * Die Seite bekommt vom Connector ?room=…&id=…&modus=online . Nur bei
+ * ausdrücklichem Online-Wunsch mischt sich dieses Skript ein; ohne Raum oder
+ * ohne modus=online bleibt das Spiel die lokale Partie wie bisher.
  *
  * Gezogen wird immer auf dem Server: Ein Klick geht als Aktion dorthin, der
  * Server führt das Regelmodul aus (also auch die Würfel) und schickt den
@@ -11,8 +12,9 @@
 (function () {
   var frage = new URLSearchParams(location.search);
   var raum = (frage.get("room") || "").trim().toUpperCase();
-  if (!raum) {
-    return; // lokale Partie
+  var modus = (frage.get("modus") || "").trim().toLowerCase();
+  if (!raum || modus !== "online") {
+    return; // lokale Partie – auch mit Raumkennung in der Adresse
   }
   var kennung = (frage.get("id") || "").trim();
   var spielId = window.TGW_SPIEL || "";

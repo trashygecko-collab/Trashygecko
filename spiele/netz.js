@@ -43,6 +43,7 @@
   var params = new URLSearchParams(location.search);
   var room = params.get("room") || "";
   var id = params.get("id") || "";
+  var modus = (params.get("modus") || "").toLowerCase();
 
   var unterwegs = false; // Rückleitung läuft
 
@@ -121,7 +122,7 @@
     });
   };
 
-  if (!room || !id) {
+  if (!room || !id || modus !== "online") {
     return; // Connector-Seite oder lokales Spiel: kein Wächter nötig
   }
 

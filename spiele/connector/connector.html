@@ -834,7 +834,6 @@ body.spiel-offen #uebersicht{display:none}
 </div>
 <div id="nameKnown" class="name-known">
 <strong id="eigenerName" title="So siehst du für die anderen aus">…</strong>
-<small class="name-tipp">Neuen Namen tippen, Enter oder „Speichern“ übernimmt. Feld leeren heißt: der Raum vergibt einen Namen.</small>
 </div>
 </section>
 <div class="stil-zeile">
@@ -1499,7 +1498,7 @@ function zentralePartienZeichnen(){
   const knopf=document.createElement("button");
   knopf.type="button";
   knopf.textContent="Fortsetzen";
-  knopf.onclick=()=>openGame(e.def.path, null, (e.def.id === "maumau" || e.def.id === "poker" || e.def.id === "siebzehn" || e.def.id === "schwimmen") ? "online" : undefined);
+  knopf.onclick=()=>openGame(e.def.path, null, "online");
   zeile.appendChild(knopf);
   box.appendChild(zeile);
  });
@@ -2116,7 +2115,7 @@ function serverNeustartGemeldet(){
   }
   if(framePartie&&framePartie.pfad){ openGame(framePartie.pfad, null, framePartie.modus||""); return; }
   const def=SUPPORTED_GAMES.find(g=>g.id===aktivesSpielId);
-  if(def){ openGame(def.path); return; }
+  if(def){ openGame(def.path, null, "online"); return; }
   wiederLaeuft=false;
   wiederAnlaufen();
  });
@@ -2524,7 +2523,7 @@ function statusAnzeigen(meldung){
   open.type="button";
   open.className="open-game";
   open.textContent="Spiel öffnen";
-  open.onclick=()=>openGame(def.path);
+  open.onclick=()=>openGame(def.path, null, "online");
   box.appendChild(open);
  }
  meldung.knoepfe.forEach(k=>{
@@ -2579,9 +2578,9 @@ function spielDef(path){
 // PC: rechts neben dem Chat. Handy: unter dem Chat, in derselben Seite.
 function openGame(path, art, modus){
  const def=spielDef(path);
- // Läuft im Raum schon eine Mensch-ärgere-dich-nicht-Runde, ist „online“
- // auch ohne ausdrücklichen Wunsch gemeint (Fortsetzen, Kachel, Neuladen).
- const wunsch=modus||(def&&((def.id==="menschaerger"&&currentMaenGame)||(def.id==="schwimmen"&&currentSchwimmenGame)||(def.id==="maexchen"&&currentMaexchenGame)||(def.id==="bingo"&&currentBingoGame)||(def.id==="streichholzspiel"&&currentStreichholzGame)||(def.id==="geckoreborn"&&currentGeckoRebornGame))?"online":"");
+ // Online nur bei ausdrücklichem Wunsch. Die Kachel "Am Gerät spielen"
+ // öffnet dieselbe Seite ebenfalls mit room/id und muss lokal bleiben.
+ const wunsch=modus||"";
  spielOeffnen(spielAnzeigename(path),spielAdresse(path, art, wunsch),{mehrspieler:true,gameId:def?def.id:"",pfad:path,modus:wunsch});
 }
 
@@ -2767,20 +2766,20 @@ async function refreshMastermind(players){
  const stand=game.redName+" "+zuege[0]+"/"+game.max+" : "+zuege[1]+"/"+game.max+" "+game.blueName;
  if(game.status==="active"){
   tttStatus("Mastermind läuft – "+stand+" · "+nameOf(game.turn)+" ist am Zug.","mastermind");
-  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("mastermind")));
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("mastermind"), null, "online"));
   return;
  }
  if(game.status==="finished"){
   const sieger=game.winner==="red"||game.winner==="blue"?nameOf(game.winner)+" gewinnt":"Unentschieden";
   tttStatus("Mastermind beendet – "+stand+" · "+sieger+".","mastermind");
-  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("mastermind")));
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("mastermind"), null, "online"));
   return;
  }
  if(game.status==="invited"){
   tttStatus("Mastermind: "+game.redName+" lädt "+game.blueName+" ein.");
   if(game.blueId===sessionID){
    addStatusButton("Einladung annehmen",async()=>{
-    if(await gameApiAction("mastermind","accept"))openGame(gamePath("mastermind"));
+    if(await gameApiAction("mastermind","accept"))openGame(gamePath("mastermind"), null, "online");
    });
    addStatusButton("Ablehnen",()=>gameApiAction("mastermind","decline"));
   }
@@ -2802,20 +2801,20 @@ async function refreshMemory(players){
  const stand=game.redName+" "+punkte[0]+" : "+punkte[1]+" "+game.blueName;
  if(game.status==="active"){
   tttStatus("Memory läuft – "+stand+" · "+nameOf(game.turn)+" ist am Zug.","memory");
-  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("memory")));
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("memory"), null, "online"));
   return;
  }
  if(game.status==="finished"){
   const sieger=game.winner==="red"||game.winner==="blue"?nameOf(game.winner)+" gewinnt":"Unentschieden";
   tttStatus("Memory beendet – "+stand+" · "+sieger+".","memory");
-  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("memory")));
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("memory"), null, "online"));
   return;
  }
  if(game.status==="invited"){
   tttStatus("Memory: "+game.redName+" lädt "+game.blueName+" ein.");
   if(game.blueId===sessionID){
    addStatusButton("Einladung annehmen",async()=>{
-    if(await gameApiAction("memory","accept"))openGame(gamePath("memory"));
+    if(await gameApiAction("memory","accept"))openGame(gamePath("memory"), null, "online");
    });
    addStatusButton("Ablehnen",()=>gameApiAction("memory","decline"));
   }
@@ -2844,13 +2843,13 @@ async function refreshDame(players){
 
  if(game.status==="active"){
   tttStatus("Dame läuft – "+stand+" · "+nameOf(game.current)+" ist am Zug.","dame");
-  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("dame")));
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("dame"), null, "online"));
   return;
  }
  if(game.status==="finished"){
   const sieger=game.winner==="red"||game.winner==="blue"?nameOf(game.winner)+" gewinnt":"Remis";
   tttStatus("Dame beendet – "+stand+" · "+sieger+".","dame");
-  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("dame")));
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("dame"), null, "online"));
   return;
  }
  if(game.status==="invited"){
@@ -2858,7 +2857,7 @@ async function refreshDame(players){
   if(game.blueId===sessionID){
    addStatusButton("Einladung annehmen", async()=>{
     if(await gameApiAction("dame","accept")){
-     openGame(gamePath("dame"));
+     openGame(gamePath("dame"), null, "online");
     }
    });
   }
@@ -2890,14 +2889,14 @@ async function refreshHalma(){
  if(game.status==="active"){
   const dran=game.spieler[game.current]?game.spieler[game.current].name:"–";
   tttStatus("Halma läuft – Zug "+game.zugNr+" · "+dran+" ist am Zug.","halma");
-  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("halma")));
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("halma"), null, "online"));
   return;
  }
  if(game.status==="finished"){
   const sieger=game.sieger>=0&&game.spieler[game.sieger]?game.spieler[game.sieger].name:"";
   tttStatus("Halma beendet – "+(sieger?sieger+" gewinnt":"kein Sieger")+".","halma");
   if(meiner){
-   addStatusButton("Zum Spiel",()=>openGame(gamePath("halma")));
+   addStatusButton("Zum Spiel",()=>openGame(gamePath("halma"), null, "online"));
    addStatusButton("Nochmal",()=>halmaAktion("reset",{}));
   }
   return;
@@ -2911,7 +2910,7 @@ async function refreshHalma(){
   }
   addStatusButton(ich&&ich.bereit?"Doch nicht bereit":"Bereit",()=>halmaAktion("ready",{}));
   if(game.hostId===sessionID)addStatusButton("Spiel starten",()=>halmaAktion("start",{}));
-  addStatusButton("Zum Spiel",()=>openGame(gamePath("halma")));
+  addStatusButton("Zum Spiel",()=>openGame(gamePath("halma"), null, "online"));
  }
 }
 
@@ -2982,7 +2981,7 @@ async function refreshKalaha(players){
   if(game.blueId===sessionID){
    addStatusButton("Einladung annehmen", async()=>{
     if(await gameApiAction("kalaha", "accept")){
-     openGame(gamePath("kalaha"));
+     openGame(gamePath("kalaha"), null, "online");
     }
    });
   }
@@ -3027,7 +3026,7 @@ async function refreshBackgammon(players){
   if(game.blueId===sessionID){
    addStatusButton("Einladung annehmen", async()=>{
     if(await gameApiAction("backgammon", "accept")){
-     openGame(gamePath("backgammon"));
+     openGame(gamePath("backgammon"), null, "online");
     }
    });
   }
@@ -3061,6 +3060,7 @@ function bgZuhören(spiel){
 }
 
 function bgSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=bgSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  if(!game)return bgWarten();
@@ -3076,6 +3076,7 @@ function bgSpielstand(game,hinweis){
 }
 
 function bgWarten(){
+ if(!onlineModusAktiv())return false;
  const spiel=bgSpiel();
  if(!spiel)return false;
  try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
@@ -3106,6 +3107,7 @@ function bgRahmenOffen(){
 }
 
 function bgBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom||!sessionID||!bgRahmenOffen())return false;
  const spiel=bgSpiel();
  if(spiel)bgZuhören(spiel);
@@ -3149,14 +3151,14 @@ async function refreshGo(players){
   const wer=game.turn==="B"?game.redName:game.blueName;
   const fangen="Schwarz fängt "+game.capturedB+", Weiß fängt "+game.capturedW;
   tttStatus("Go läuft – "+game.redName+" (Schwarz) gegen "+game.blueName+" (Weiß), "+wer+" ist am Zug. "+fangen+".", "go");
-  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("go")));
+  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("go"), null, "online"));
   return;
  }
 
  if(game.status==="finished"){
   const sieger=game.winner==="B"?game.redName:game.blueName;
   tttStatus("Go beendet – Schwarz "+game.scoreBlack+" : "+game.scoreWhite+" Weiß (mit 6,5 Ausgleich), "+sieger+" gewinnt.", "go");
-  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("go")));
+  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("go"), null, "online"));
   return;
  }
 
@@ -3165,7 +3167,7 @@ async function refreshGo(players){
   if(game.blueId===sessionID){
    addStatusButton("Einladung annehmen", async()=>{
     if(await gameApiAction("go", "accept")){
-     openGame(gamePath("go"));
+     openGame(gamePath("go"), null, "online");
     }
    });
   }
@@ -3198,6 +3200,7 @@ function goZuhören(spiel){
 }
 
 function goSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=goSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  if(!game)return goWarten();
@@ -3213,6 +3216,7 @@ function goSpielstand(game,hinweis){
 }
 
 function goWarten(){
+ if(!onlineModusAktiv())return false;
  const spiel=goSpiel();
  if(!spiel)return false;
  try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
@@ -3243,6 +3247,7 @@ function goRahmenOffen(){
 }
 
 function goBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom||!sessionID||!goRahmenOffen())return false;
  goTaktStarten();
  return true;
@@ -3285,14 +3290,14 @@ async function refreshSchach(players){
   const wer=game.state.turn==="w"?game.redName:game.blueName;
   tttStatus("Schach läuft – "+game.redName+" (Weiß) gegen "+game.blueName+" (Schwarz), "+wer+" ist am Zug.", "schach");
   void zug;
-  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("schach")));
+  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("schach"), null, "online"));
   return;
  }
 
  if(game.status==="finished"){
   const text=game.winner?((game.winner==="w"?game.redName:game.blueName)+" gewinnt") : "Unentschieden (Patt)";
   tttStatus("Schach beendet – "+text+".", "schach");
-  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("schach")));
+  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("schach"), null, "online"));
   return;
  }
 
@@ -3301,7 +3306,7 @@ async function refreshSchach(players){
   if(game.blueId===sessionID){
    addStatusButton("Einladung annehmen", async()=>{
     if(await gameApiAction("schach", "accept")){
-     openGame(gamePath("schach"));
+     openGame(gamePath("schach"), null, "online");
     }
    });
   }
@@ -3333,6 +3338,7 @@ function schachZuhören(spiel){
 }
 
 function schachSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=schachSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  if(!game)return schachWarten();
@@ -3348,6 +3354,7 @@ function schachSpielstand(game,hinweis){
 }
 
 function schachWarten(){
+ if(!onlineModusAktiv())return false;
  const spiel=schachSpiel();
  if(!spiel)return false;
  try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
@@ -3378,6 +3385,7 @@ function schachRahmenOffen(){
 }
 
 function schachBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom||!sessionID||!schachRahmenOffen())return false;
  schachTaktStarten();
  return true;
@@ -3426,11 +3434,11 @@ async function refreshKniffel(){
   tttStatus("Kniffel: "+names+" – "+game.players.length+" von 6 Plätzen belegt.");
   const me=game.players.some(p=>p.id===sessionID);
   if(me){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("kniffel")));
+   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("kniffel"), null, "online"));
   }else{
    addStatusButton("Mitspielen", async()=>{
     if(await gameApiAction("kniffel", "join")){
-     openGame(gamePath("kniffel"));
+     openGame(gamePath("kniffel"), null, "online");
     }
    });
   }
@@ -3441,7 +3449,7 @@ async function refreshKniffel(){
   const dran=game.players[game.current];
   tttStatus("Kniffel läuft – "+names+", "+(dran?dran.name:"jemand")+" ist am Zug.", "kniffel");
   if(game.players.some(p=>p.id===sessionID)){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("kniffel")));
+   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("kniffel"), null, "online"));
   }
   return;
  }
@@ -3497,6 +3505,7 @@ function kniffelZuhören(spiel){
 }
 
 function kniffelSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=kniffelSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  kniffelZuhören(spiel);
@@ -3514,6 +3523,7 @@ function kniffelSpielstand(game,hinweis){
 }
 
 function kniffelWarten(hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=kniffelSpiel();
  if(!spiel)return false;
  kniffelZuhören(spiel);
@@ -3545,6 +3555,7 @@ async function kniffelAktion(aktion,daten,fehlertext){
 }
 
 function kniffelBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  const spiel=kniffelSpiel();
  if(!spiel)return false;
  kniffelZuhören(spiel);
@@ -3612,14 +3623,14 @@ async function refreshShipcrew(players,hinweis){
  if(game.status==="invited"){
   tttStatus("Ship Captain Crew: "+namen+" – "+(game.players.length)+" von 6 Plätzen belegt.");
   if(ich){
-   addStatusButton("Spiel öffnen",()=>openGame(gamePath("shipcrew")));
+   addStatusButton("Spiel öffnen",()=>openGame(gamePath("shipcrew"), null, "online"));
    if(!ich.ready){
     addStatusButton("Bereit",async()=>{ if(await gameApiAction("shipcrew","ready"))await refreshPlayers(); });
    }else if(game.hostId===sessionID&&game.players.length>=2&&game.players.every(p=>p.ready)){
-    addStatusButton("Spiel starten",async()=>{ if(await gameApiAction("shipcrew","start"))openGame(gamePath("shipcrew")); });
+    addStatusButton("Spiel starten",async()=>{ if(await gameApiAction("shipcrew","start"))openGame(gamePath("shipcrew"), null, "online"); });
    }
   }else{
-   addStatusButton("Mitspielen",async()=>{ if(await gameApiAction("shipcrew","join"))openGame(gamePath("shipcrew")); });
+   addStatusButton("Mitspielen",async()=>{ if(await gameApiAction("shipcrew","join"))openGame(gamePath("shipcrew"), null, "online"); });
   }
   return;
  }
@@ -3627,20 +3638,20 @@ async function refreshShipcrew(players,hinweis){
  if(game.status==="active"){
   const dran=game.players[game.current];
   tttStatus("Ship Captain Crew läuft – "+namen+", "+(dran?dran.name:"jemand")+" ist am Zug.","shipcrew");
-  if(ich)addStatusButton("Spiel öffnen",()=>openGame(gamePath("shipcrew")));
+  if(ich)addStatusButton("Spiel öffnen",()=>openGame(gamePath("shipcrew"), null, "online"));
   return;
  }
 
  if(game.status==="runde"){
   tttStatus("Ship Captain Crew – Runde "+game.runde+" von "+game.runden+" abgerechnet.","shipcrew");
-  if(ich)addStatusButton("Spiel öffnen",()=>openGame(gamePath("shipcrew")));
+  if(ich)addStatusButton("Spiel öffnen",()=>openGame(gamePath("shipcrew"), null, "online"));
   return;
  }
 
  if(game.status==="finished"){
   const sieger=(game.siegerNamen||[]).join(" und ")||"niemand";
   tttStatus("Ship Captain Crew beendet – "+sieger+" gewinnt.","shipcrew");
-  if(ich)addStatusButton("Ergebnis öffnen",()=>openGame(gamePath("shipcrew")));
+  if(ich)addStatusButton("Ergebnis öffnen",()=>openGame(gamePath("shipcrew"), null, "online"));
  }
 }
 
@@ -3679,6 +3690,7 @@ function shipcrewZuhören(spiel){
 }
 
 function shipcrewSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=shipcrewSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  shipcrewZuhören(spiel);
@@ -3693,6 +3705,7 @@ function shipcrewSpielstand(game,hinweis){
 }
 
 function shipcrewWarten(hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=shipcrewSpiel();
  if(!spiel)return false;
  shipcrewZuhören(spiel);
@@ -3727,6 +3740,7 @@ function shipcrewRahmenOffen(){
 }
 
 function shipcrewBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom||!sessionID||!shipcrewRahmenOffen())return false;
  const spiel=shipcrewSpiel();
  if(spiel)shipcrewZuhören(spiel);
@@ -3832,6 +3846,7 @@ async function siebzehnNaechsteAktion(){
 }
 
 function siebzehnSpielstand(game, hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel = siebzehnSpiel();
  if(!spiel || !activeRoom || !sessionID) return false;
  siebzehnZuhören(spiel);
@@ -3853,6 +3868,7 @@ function siebzehnSpielstand(game, hinweis){
 }
 
 function siebzehnWarten(hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel = siebzehnSpiel();
  if(!spiel) return false;
  siebzehnZuhören(spiel);
@@ -3875,6 +3891,7 @@ function siebzehnRahmenOffen(){
 }
 
 function siebzehnBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom || !sessionID || !siebzehnRahmenOffen() || !siebzehnOnlineGewuenscht()) return false;
  siebzehnTaktStarten();
  const spiel = siebzehnSpiel();
@@ -4066,6 +4083,7 @@ async function sechsundsechzigNaechsteAktion(){
 }
 
 function sechsundsechzigSpielstand(game, hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel = sechsundsechzigSpiel();
  if(!spiel || !activeRoom || !sessionID) return false;
  sechsundsechzigZuhören(spiel);
@@ -4087,6 +4105,7 @@ function sechsundsechzigSpielstand(game, hinweis){
 }
 
 function sechsundsechzigWarten(hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel = sechsundsechzigSpiel();
  if(!spiel) return false;
  sechsundsechzigZuhören(spiel);
@@ -4109,6 +4128,7 @@ function sechsundsechzigRahmenOffen(){
 }
 
 function sechsundsechzigBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom || !sessionID || !sechsundsechzigRahmenOffen() || !sechsundsechzigOnlineGewuenscht()) return false;
  sechsundsechzigTaktStarten();
  const spiel = sechsundsechzigSpiel();
@@ -4235,11 +4255,11 @@ async function refreshSchiffe(players){
  if(game.status==="invited"){
   tttStatus("Schiffe versenken: "+namen+" – "+game.spieler.length+" von 2 Plätzen belegt.");
   if(meiner){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("schiffe")));
+   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("schiffe"), null, "online"));
   }else{
    addStatusButton("Mitspielen", async()=>{
     if(await gameApiAction("schiffe", "join")){
-     openGame(gamePath("schiffe"));
+     openGame(gamePath("schiffe"), null, "online");
     }
    });
   }
@@ -4262,7 +4282,7 @@ async function refreshSchiffe(players){
   tttStatus("Schiffe versenken beendet – "+(game.sieger||"niemand")+" gewinnt.", "schiffe");
   addStatusButton("Neue Partie", async()=>{
    if(await gameApiAction("schiffe", "reset")){
-    openGame(gamePath("schiffe"));
+    openGame(gamePath("schiffe"), null, "online");
    }
   });
  }
@@ -4421,11 +4441,11 @@ async function refreshTron(players){
  if(game.status==="invited"){
   tttStatus("Tron: "+namen+" – "+game.spieler.length+" von 2 Plätzen belegt.");
   if(meiner){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("tron")));
+   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("tron"), null, "online"));
   }else{
    addStatusButton("Mitspielen", async()=>{
     if(await gameApiAction("tron","join")){
-     openGame(gamePath("tron"));
+     openGame(gamePath("tron"), null, "online");
     }
    });
   }
@@ -4441,7 +4461,7 @@ async function refreshTron(players){
   tttStatus("Tron – Runde "+game.runde+" vorbei: "+(game.meldung||"")+" Stand "+stand+".", "tron");
   addStatusButton("Nächste Runde", async()=>{
    if(await gameApiAction("tron","weiter")){
-    openGame(gamePath("tron"));
+    openGame(gamePath("tron"), null, "online");
    }
   });
   return;
@@ -4451,7 +4471,7 @@ async function refreshTron(players){
   tttStatus("Tron beendet – "+(game.sieger||"niemand")+" gewinnt "+stand+".", "tron");
   addStatusButton("Neue Partie", async()=>{
    if(await gameApiAction("tron","reset")){
-    openGame(gamePath("tron"));
+    openGame(gamePath("tron"), null, "online");
    }
   });
  }
@@ -4477,11 +4497,11 @@ async function refreshBomberman(players){
  if(game.status==="invited"){
   tttStatus("Bomberman: "+namen+" – "+game.spieler.length+" von 2 Plätzen belegt.");
   if(meiner){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("bomberman")));
+   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("bomberman"), null, "online"));
   }else{
    addStatusButton("Mitspielen", async()=>{
     if(await gameApiAction("bomberman","join")){
-     openGame(gamePath("bomberman"));
+     openGame(gamePath("bomberman"), null, "online");
     }
    });
   }
@@ -4497,7 +4517,7 @@ async function refreshBomberman(players){
   tttStatus("Bomberman – Runde "+game.runde+" vorbei: "+(game.meldung||"")+" Stand "+stand+".", "bomberman");
   addStatusButton("Nächste Runde", async()=>{
    if(await gameApiAction("bomberman","weiter")){
-    openGame(gamePath("bomberman"));
+    openGame(gamePath("bomberman"), null, "online");
    }
   });
   return;
@@ -4507,7 +4527,7 @@ async function refreshBomberman(players){
   tttStatus("Bomberman beendet – "+(game.sieger||"niemand")+" gewinnt "+stand+".", "bomberman");
   addStatusButton("Neue Partie", async()=>{
    if(await gameApiAction("bomberman","reset")){
-    openGame(gamePath("bomberman"));
+    openGame(gamePath("bomberman"), null, "online");
    }
   });
  }
@@ -4580,11 +4600,11 @@ async function refreshSnake(players){
  if(game.status==="invited"){
   tttStatus("Snake: "+namen+" – "+game.spieler.length+" von 2 Plätzen belegt.");
   if(meiner){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("snake"), "duell"));
+   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("snake"), "duell", "online"));
   }else{
    addStatusButton("Mitspielen", async()=>{
     if(await gameApiAction("snake","join")){
-     openGame(gamePath("snake"), "duell");
+     openGame(gamePath("snake"), "duell", "online");
     }
    });
   }
@@ -4600,7 +4620,7 @@ async function refreshSnake(players){
   tttStatus("Snake – Runde "+game.runde+" vorbei: "+(game.meldung||"")+" Stand "+stand+".", "snake");
   addStatusButton("Nächste Runde", async()=>{
    if(await gameApiAction("snake","weiter")){
-    openGame(gamePath("snake"), "duell");
+    openGame(gamePath("snake"), "duell", "online");
    }
   });
   return;
@@ -4610,7 +4630,7 @@ async function refreshSnake(players){
   tttStatus("Snake beendet – "+(game.sieger||"niemand")+" gewinnt "+stand+".", "snake");
   addStatusButton("Neue Partie", async()=>{
    if(await gameApiAction("snake","reset")){
-    openGame(gamePath("snake"), "duell");
+    openGame(gamePath("snake"), "duell", "online");
    }
   });
  }
@@ -4698,6 +4718,7 @@ async function baccaraAktion(aktion,daten,fehlertext){
 }
 
 function baccaraSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=baccaraSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  baccaraZuhören(spiel);
@@ -4714,6 +4735,7 @@ function baccaraSpielstand(game,hinweis){
 }
 
 function baccaraWarten(hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=baccaraSpiel();
  if(!spiel)return false;
  baccaraZuhören(spiel);
@@ -4732,6 +4754,7 @@ function baccaraRahmenOffen(){
 }
 
 function baccaraBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom||!sessionID||!baccaraRahmenOffen())return false;
  const spiel=baccaraSpiel();
  if(!spiel)return false;
@@ -4783,7 +4806,7 @@ async function refreshBaccara(players,hinweis){
   if(framePartie&&framePartie.gameId==="baccara")return;
   tttStatus("Baccara: noch keine Runde im Raum.","baccara");
   addStatusButton("Tisch eröffnen",async()=>{
-   if(await gameApiAction("baccara","create"))openGame(gamePath("baccara"));
+   if(await gameApiAction("baccara","create"))openGame(gamePath("baccara"), null, "online");
   });
   return;
  }
@@ -4797,11 +4820,11 @@ async function refreshBaccara(players,hinweis){
  if(game.status==="invited"){
   tttStatus("Baccara: "+namen+" – "+game.spieler.length+" Plätze belegt.");
   if(meiner){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("baccara")));
+   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("baccara"), null, "online"));
   }else{
    addStatusButton("Mitspielen", async()=>{
     if(await gameApiAction("baccara", "join")){
-     openGame(gamePath("baccara"));
+     openGame(gamePath("baccara"), null, "online");
     }
    });
   }
@@ -4833,7 +4856,7 @@ async function refreshBaccara(players,hinweis){
   tttStatus("Baccara beendet – "+(game.sieger||"niemand")+" gewinnt.", "baccara");
   addStatusButton("Neue Partie", async()=>{
    if(await gameApiAction("baccara", "reset")){
-    openGame(gamePath("baccara"));
+    openGame(gamePath("baccara"), null, "online");
    }
   });
  }
@@ -4920,6 +4943,7 @@ async function caboNaechsteAktion() {
 }
 
 function caboSpielstand(game, hinweis) {
+ if(!onlineModusAktiv())return false;
  const spiel = caboSpiel();
  if (!spiel || !activeRoom || !sessionID) return false;
  caboZuhören(spiel);
@@ -4942,6 +4966,7 @@ function caboSpielstand(game, hinweis) {
 }
 
 function caboWarten(hinweis) {
+ if(!onlineModusAktiv())return false;
  const spiel = caboSpiel();
  if (!spiel) return false;
  caboZuhören(spiel);
@@ -4964,6 +4989,7 @@ function caboRahmenOffen() {
 }
 
 function caboBrueckeAn() {
+ if(!onlineModusAktiv())return false;
  if (!activeRoom || !sessionID || !caboRahmenOffen() || !caboOnlineGewuenscht()) return false;
  const spiel = caboSpiel();
  if (!spiel) return false;
@@ -5132,6 +5158,7 @@ async function pokerNaechsteAktion(){
 }
 
 function pokerSpielstand(game, hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel = pokerSpiel();
  if(!spiel || !activeRoom || !sessionID) return false;
  pokerZuhören(spiel);
@@ -5153,6 +5180,7 @@ function pokerSpielstand(game, hinweis){
 }
 
 function pokerWarten(hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel = pokerSpiel();
  if(!spiel) return false;
  pokerZuhören(spiel);
@@ -5175,6 +5203,7 @@ function pokerRahmenOffen(){
 }
 
 function pokerBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom || !sessionID || !pokerRahmenOffen() || !pokerOnlineGewuenscht()) return false;
  pokerTaktStarten();
  const spiel = pokerSpiel();
@@ -5340,6 +5369,7 @@ async function maumauNaechsteAktion(){
 }
 
 function maumauSpielstand(game, hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel = maumauSpiel();
  if(!spiel || !activeRoom || !sessionID) return false;
  maumauZuhören(spiel);
@@ -5361,6 +5391,7 @@ function maumauSpielstand(game, hinweis){
 }
 
 function maumauWarten(hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel = maumauSpiel();
  if(!spiel) return false;
  maumauZuhören(spiel);
@@ -5383,6 +5414,7 @@ function maumauRahmenOffen(){
 }
 
 function maumauBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom || !sessionID || !maumauRahmenOffen() || !maumauOnlineGewuenscht()) return false;
  // Der Takt läuft auch, solange die Spiel-API noch lädt; er verbindet sich,
  // sobald window.MauMau bereit ist. Sonst bliebe ein Gast für immer in der
@@ -5491,6 +5523,7 @@ function unoSpiel(){
 }
 
 function unoStandSchieben(game){
+ if(!onlineModusAktiv())return false;
  const spiel = unoSpiel();
  if(!spiel) return false;
  // Auch "kein Tisch" weitergeben: Nach Auflösen/Verlassen muss die
@@ -5503,6 +5536,7 @@ function unoStandSchieben(game){
 // UNO wichtig, weil Poll und Zugantwort gleichzeitig eintreffen können: Der
 // Gast bekam sonst wieder den Zug des Gastgebers und konnte nicht legen.
 function unoNeuerStand(game){
+ if(!onlineModusAktiv())return false;
  if(!game) return true;
  if(!currentUnoGame || currentUnoGame.id!==game.id) return true;
  const neu=Number(game.seq)||0;
@@ -5577,6 +5611,7 @@ function unoTaktStoppen(){
 }
 
 async function unoBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  const spiel = unoSpiel();
  if(!spiel) return false;
  unoZuhoeren(spiel);
@@ -5620,11 +5655,11 @@ async function refreshUno(players){
  if(game.status==="invited"){
   tttStatus("UNO: "+names+" – "+game.seats.length+" von 4 Plätzen belegt.");
   if(me){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("uno")));
+   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("uno"), null, "online"));
   }else{
    addStatusButton("Mitspielen", async()=>{
     if(await gameApiAction("uno", "join")){
-     openGame(gamePath("uno"));
+     openGame(gamePath("uno"), null, "online");
     }
    });
   }
@@ -5635,14 +5670,14 @@ async function refreshUno(players){
   const dran=game.seats[game.current];
   tttStatus("UNO läuft – Runde "+game.runde+": "+punkte+". Am Zug: "+(dran?dran.name:"jemand")+".", "uno");
   if(me){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("uno")));
+   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("uno"), null, "online"));
   }
   return;
  }
 
  if(game.status==="finished"){
   tttStatus("UNO – "+(game.matchSieger?game.matchSieger+" gewinnt die Partie":game.winner+" gewinnt die Runde")+": "+punkte+".", "uno");
-  addStatusButton("Zum Spiel", ()=>openGame(gamePath("uno")));
+  addStatusButton("Zum Spiel", ()=>openGame(gamePath("uno"), null, "online"));
  }
 }
 
@@ -5723,6 +5758,7 @@ async function schwimmenNaechsteAktion(){
 }
 
 function schwimmenSpielstand(game, hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel = schwimmenSpiel();
  if(!spiel || !activeRoom || !sessionID) return false;
  schwimmenZuhören(spiel);
@@ -5744,6 +5780,7 @@ function schwimmenSpielstand(game, hinweis){
 }
 
 function schwimmenWarten(hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel = schwimmenSpiel();
  if(!spiel) return false;
  schwimmenZuhören(spiel);
@@ -5766,6 +5803,7 @@ function schwimmenRahmenOffen(){
 }
 
 function schwimmenBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom || !sessionID || !schwimmenRahmenOffen() || !schwimmenOnlineGewuenscht()) return false;
  schwimmenTaktStarten();
  const spiel = schwimmenSpiel();
@@ -5944,6 +5982,7 @@ async function maexchenNaechsteAktion(){
 }
 
 function maexchenSpielstand(game, hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel = maexchenSpiel();
  if(!spiel || !activeRoom || !sessionID) return false;
  maexchenZuhören(spiel);
@@ -5965,6 +6004,7 @@ function maexchenSpielstand(game, hinweis){
 }
 
 function maexchenWarten(hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel = maexchenSpiel();
  if(!spiel) return false;
  maexchenZuhören(spiel);
@@ -5987,6 +6027,7 @@ function maexchenRahmenOffen(){
 }
 
 function maexchenBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom || !sessionID || !maexchenRahmenOffen() || !maexchenOnlineGewuenscht()) return false;
  maexchenTaktStarten();
  const spiel = maexchenSpiel();
@@ -6142,6 +6183,7 @@ async function arschlochAktion(aktion,daten,fehlertext){
 }
 
 function arschlochSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=arschlochSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  arschlochZuhören(spiel);
@@ -6159,6 +6201,7 @@ function arschlochSpielstand(game,hinweis){
 }
 
 function arschlochWarten(hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=arschlochSpiel();
  if(!spiel)return false;
  arschlochZuhören(spiel);
@@ -6177,6 +6220,7 @@ function arschlochRahmenOffen(){
 }
 
 function arschlochBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom||!sessionID||!arschlochRahmenOffen())return false;
  const spiel=arschlochSpiel();
  if(!spiel)return false;
@@ -6222,7 +6266,7 @@ async function refreshArschloch(players,hinweis){
   if(framePartie&&framePartie.gameId==="arschloch")return;
   tttStatus("Arschloch: noch keine Runde im Raum.","arschloch");
   addStatusButton("Runde eröffnen",async()=>{
-   if(await gameApiAction("arschloch","create"))openGame(gamePath("arschloch"));
+   if(await gameApiAction("arschloch","create"))openGame(gamePath("arschloch"), null, "online");
   });
   return;
  }
@@ -6235,10 +6279,10 @@ async function refreshArschloch(players,hinweis){
  if(game.status==="invited"){
   tttStatus("Arschloch: "+names+" – "+seats.length+" von 9 Plätzen belegt.");
   if(me){
-   addStatusButton("Spiel öffnen",()=>openGame(gamePath("arschloch")));
+   addStatusButton("Spiel öffnen",()=>openGame(gamePath("arschloch"), null, "online"));
   }else{
    addStatusButton("Mitspielen",async()=>{
-    if(await gameApiAction("arschloch","join"))openGame(gamePath("arschloch"));
+    if(await gameApiAction("arschloch","join"))openGame(gamePath("arschloch"), null, "online");
    });
   }
   return;
@@ -6246,13 +6290,13 @@ async function refreshArschloch(players,hinweis){
 
  if(game.phase==="between"){
   tttStatus("Arschloch – Runde "+game.round+" beendet, die Platzierungen liegen am Tisch.");
-  if(me)addStatusButton("Spiel öffnen",()=>openGame(gamePath("arschloch")));
+  if(me)addStatusButton("Spiel öffnen",()=>openGame(gamePath("arschloch"), null, "online"));
   return;
  }
 
  const dran=seats[game.current];
  tttStatus("Arschloch läuft – Runde "+game.round+", "+(dran?dran.name:"jemand")+" ist am Zug.","arschloch");
- if(me)addStatusButton("Spiel öffnen",()=>openGame(gamePath("arschloch")));
+ if(me)addStatusButton("Spiel öffnen",()=>openGame(gamePath("arschloch"), null, "online"));
 }
 
 // 1×1-Rennen: alle lösen dieselben acht Aufgaben, wer mehr richtig hat
@@ -6276,11 +6320,11 @@ async function refreshEinsxeins(players){
  if(game.status==="invited"){
   tttStatus("1×1-Rennen: "+names+" – "+game.seats.length+" von 7 Plätzen belegt.");
   if(me){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("einsxeins")));
+   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("einsxeins"), null, "online"));
   }else{
    addStatusButton("Mitspielen", async()=>{
     if(await gameApiAction("einsxeins", "join")){
-     openGame(gamePath("einsxeins"));
+     openGame(gamePath("einsxeins"), null, "online");
     }
    });
   }
@@ -6289,7 +6333,7 @@ async function refreshEinsxeins(players){
 
  if(game.status==="finished"){
   tttStatus("1×1-Rennen beendet"+(game.winner?" – "+game.winner+" gewinnt.":"."), "einsxeins");
-  if(me) addStatusButton("Spiel öffnen", ()=>openGame(gamePath("einsxeins")));
+  if(me) addStatusButton("Spiel öffnen", ()=>openGame(gamePath("einsxeins"), null, "online"));
   return;
  }
 
@@ -6298,7 +6342,7 @@ async function refreshEinsxeins(players){
  const fertig=game.seats.filter(p=>p.done).length;
  tttStatus("1×1-Rennen läuft ("+art+", "+stufe+") – "+fertig+" von "+game.seats.length+" fertig.", "einsxeins");
  if(me){
-  addStatusButton("Spiel öffnen", ()=>openGame(gamePath("einsxeins")));
+  addStatusButton("Spiel öffnen", ()=>openGame(gamePath("einsxeins"), null, "online"));
  }
 }
 
@@ -6323,6 +6367,7 @@ function skyjoSpiel(){
 }
 
 function skyjoStandSchieben(game){
+ if(!onlineModusAktiv())return false;
  const spiel=skyjoSpiel();
  if(!spiel||!game)return false;
  try{ spiel.api.aktion("stand",{spiel:game, ich:{id:sessionID}}); }catch(e){ return false; }
@@ -6376,6 +6421,7 @@ function skyjoTaktStoppen(){
 
 // Beim Öffnen des Rahmens: Zuhören, Online-Modus anmelden, Takt starten.
 async function skyjoBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  const spiel=skyjoSpiel();
  if(!spiel)return false;
  skyjoZuhören(spiel);
@@ -6439,13 +6485,13 @@ async function refreshSkyjo(players){
   tttStatus(game.phase==="between"
    ? "Skyjo – Runde "+game.runde+" beendet: "+stand+". "+(game.notiz||"")
    : "Skyjo läuft – Runde "+game.runde+": "+stand+". Am Zug: "+(dran?dran.name:"—")+".","skyjo");
-  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("skyjo")));
+  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("skyjo"), null, "online"));
   else tttStatus("Skyjo läuft bereits – du bist nicht am Tisch. Der Gastgeber kann eine neue Runde eröffnen.","skyjo");
   return;
  }
  if(game.status==="finished"){
   tttStatus("Skyjo beendet – "+stand+". "+(game.notiz||""),"skyjo");
-  addStatusButton("Zum Spiel",()=>openGame(gamePath("skyjo")));
+  addStatusButton("Zum Spiel",()=>openGame(gamePath("skyjo"), null, "online"));
   return;
  }
  tttStatus("Skyjo: "+spieler.map(s=>s.name).join(", ")+" am Tisch – "
@@ -6462,7 +6508,7 @@ async function refreshSkyjo(players){
     // Ist das Spiel schon offen, nur den neuen Stand schieben. Ein erneutes
     // openGame würde den Rahmen neu laden und die Ereignisbrücke verlieren.
     if(skyjoSpiel())refreshSkyjo().catch(()=>{});
-    else openGame(gamePath("skyjo"));
+    else openGame(gamePath("skyjo"), null, "online");
    }
   });
  }
@@ -6487,6 +6533,7 @@ function doodleSpiel(){
 }
 
 function doodleStandSchieben(game){
+ if(!onlineModusAktiv())return false;
  const spiel = doodleSpiel();
  if(!spiel || !game) return false;
  try{
@@ -6533,6 +6580,7 @@ function doodleTaktStoppen(){
 
 // Beim Öffnen des Rahmens: zuhören, Online-Modus anmelden, Takt starten.
 function doodleBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  const spiel = doodleSpiel();
  if(!spiel) return false;
  doodleZuoeren(spiel);
@@ -6577,7 +6625,7 @@ async function refreshDoodleJump(players){
   .map(s=>s.name+" "+(s.hoehe||0)+" m").join(" · ");
  if(game.status === "spiel"){
   tttStatus("Doodle Jump läuft – "+stand+". "+(game.note||""), "doodlejump");
-  addStatusButton("Zum Spiel", ()=>openGame(gamePath("doodlejump")));
+  addStatusButton("Zum Spiel", ()=>openGame(gamePath("doodlejump"), null, "online"));
   // Der Gastgeber hat gestartet: Der Rahmen springt vom Startbildschirm ins Rennen.
   const spiel = doodleSpiel();
   if(spiel && ich){
@@ -6590,7 +6638,7 @@ async function refreshDoodleJump(players){
  }
  if(game.status === "ende"){
   tttStatus("Doodle Jump beendet – "+stand+". "+(game.note||""), "doodlejump");
-  addStatusButton("Zum Spiel", ()=>openGame(gamePath("doodlejump")));
+  addStatusButton("Zum Spiel", ()=>openGame(gamePath("doodlejump"), null, "online"));
   return;
  }
  tttStatus("Doodle Jump: "+spieler.map(s=>s.name).join(", ")+" am Start – "
@@ -6599,7 +6647,7 @@ async function refreshDoodleJump(players){
   addStatusButton("Mitspielen", async()=>{ if(await gameApiAction("doodlejump","join")) await refreshPlayers(); });
  }else if(ich.id === game.hostId){
   addStatusButton("Start", async()=>{
-   if(await gameApiAction("doodlejump","start",{spieler:Math.max(2,spieler.length)})) openGame(gamePath("doodlejump"));
+   if(await gameApiAction("doodlejump","start",{spieler:Math.max(2,spieler.length)})) openGame(gamePath("doodlejump"), null, "online");
   });
  }
 }
@@ -6624,14 +6672,14 @@ async function refreshReversi(players){
  if(game.status==="active"){
   const zug=game.turn===1?game.redName:game.blueName;
   tttStatus("Reversi läuft – "+standing+", "+zug+" ist am Zug.", "reversi");
-  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("reversi")));
+  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("reversi"), null, "online"));
   return;
  }
 
  if(game.status==="finished"){
   const text=game.winner==="draw"?"Unentschieden":(game.winner==="black"?game.redName:game.blueName)+" hat gewonnen";
   tttStatus("Reversi beendet – "+standing+" · "+text+".", "reversi");
-  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("reversi")));
+  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("reversi"), null, "online"));
   return;
  }
 
@@ -6640,7 +6688,7 @@ async function refreshReversi(players){
   if(game.blueId===sessionID){
    addStatusButton("Einladung annehmen", async()=>{
     if(await gameApiAction("reversi", "accept")){
-     openGame(gamePath("reversi"));
+     openGame(gamePath("reversi"), null, "online");
     }
    });
   }
@@ -6673,6 +6721,7 @@ function reversiZuhören(spiel){
 }
 
 function reversiSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=reversiSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  if(!game)return reversiWarten();
@@ -6688,6 +6737,7 @@ function reversiSpielstand(game,hinweis){
 }
 
 function reversiWarten(){
+ if(!onlineModusAktiv())return false;
  const spiel=reversiSpiel();
  if(!spiel)return false;
  try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
@@ -6718,6 +6768,7 @@ function reversiRahmenOffen(){
 }
 
 function reversiBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom||!sessionID||!reversiRahmenOffen())return false;
  reversiTaktStarten();
  return true;
@@ -6772,7 +6823,7 @@ async function refreshHold(players){
   if(game.blueId===sessionID){
    addStatusButton("Einladung annehmen", async()=>{
     if(await gameApiAction("hold", "accept")){
-     openGame(gamePath("hold"));
+     openGame(gamePath("hold"), null, "online");
     }
    });
   }
@@ -6814,7 +6865,7 @@ async function refreshMuehle(players){
   if(game.blueId===sessionID){
    addStatusButton("Einladung annehmen", async()=>{
     if(await gameApiAction("muehle", "accept")){
-     openGame(gamePath("muehle"));
+     openGame(gamePath("muehle"), null, "online");
     }
    });
   }
@@ -6838,7 +6889,7 @@ async function refreshGalgen(players){
   tttStatus(game.status==="spiel"
    ? "Galgenmännchen läuft – "+game.spieler[game.zug].name+" rät, "+game.fehler+"/"+game.maxFehler+" Fehler."
    : (game.note||"Galgenmännchen beendet."),"galgen");
-  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("galgen")));
+  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("galgen"), null, "online"));
   return;
  }
  tttStatus("Galgenmännchen: "+game.spieler.length+" am Tisch ("+game.varianteName+") – warte auf Bereitschaft.","galgen");
@@ -6847,7 +6898,7 @@ async function refreshGalgen(players){
  }else if(!ich.ready){
   addStatusButton("Bereit",async()=>{ if(await gameApiAction("galgen","ready"))await refreshPlayers(); });
  }else{
-  addStatusButton("Los",async()=>{ if(await gameApiAction("galgen","start"))openGame(gamePath("galgen")); });
+  addStatusButton("Los",async()=>{ if(await gameApiAction("galgen","start"))openGame(gamePath("galgen"), null, "online"); });
  }
 }
 
@@ -6869,7 +6920,7 @@ async function refreshQuiz(players){
   tttStatus(game.status==="ende"
    ? (game.note||"Scherzshow beendet.")
    : "Scherzshow: Frage "+game.runde+" von "+game.runden+" – "+game.modusName+".","quizshow");
-  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("quizshow")));
+  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("quizshow"), null, "online"));
   return;
  }
  tttStatus("Scherzshow: "+game.spieler.length+" auf der Bühne ("+game.modusName+") – warte auf Bereitschaft.","quizshow");
@@ -6878,7 +6929,7 @@ async function refreshQuiz(players){
  }else if(!ich.ready){
   addStatusButton("Bereit",async()=>{ if(await gameApiAction("quizshow","ready"))await refreshPlayers(); });
  }else{
-  addStatusButton("Los",async()=>{ if(await gameApiAction("quizshow","start"))openGame(gamePath("quizshow")); });
+  addStatusButton("Los",async()=>{ if(await gameApiAction("quizshow","start"))openGame(gamePath("quizshow"), null, "online"); });
  }
 }
 
@@ -6958,6 +7009,7 @@ async function bingoNaechsteAktion(){
 }
 
 function bingoSpielstand(game, hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel = bingoSpiel();
  if(!spiel || !activeRoom || !sessionID) return false;
  bingoZuhören(spiel);
@@ -6979,6 +7031,7 @@ function bingoSpielstand(game, hinweis){
 }
 
 function bingoWarten(hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel = bingoSpiel();
  if(!spiel) return false;
  bingoZuhören(spiel);
@@ -7001,6 +7054,7 @@ function bingoRahmenOffen(){
 }
 
 function bingoBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom || !sessionID || !bingoRahmenOffen() || !bingoOnlineGewuenscht()) return false;
  bingoTaktStarten();
  const spiel = bingoSpiel();
@@ -7084,7 +7138,7 @@ async function refreshWortsuche(players){
   tttStatus(game.status==="spiel"
    ? "Wortsuche läuft – "+game.funde.length+"/"+game.worte.length+" Wörter, noch "+game.rest+" s."
    : "Wortsuche beendet – "+game.funde.length+"/"+game.worte.length+" Wörter. "+(game.note||""),"wortsuche");
-  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("wortsuche")));
+  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("wortsuche"), null, "online"));
   return;
  }
  tttStatus("Wortsuche: "+game.spieler.length+" am Tisch – warte auf Bereitschaft.","wortsuche");
@@ -7093,7 +7147,7 @@ async function refreshWortsuche(players){
  }else if(!ich.ready){
   addStatusButton("Bereit",async()=>{ if(await gameApiAction("wortsuche","ready"))await refreshPlayers(); });
  }else{
-  addStatusButton("Los",async()=>{ if(await gameApiAction("wortsuche","start"))openGame(gamePath("wortsuche")); });
+  addStatusButton("Los",async()=>{ if(await gameApiAction("wortsuche","start"))openGame(gamePath("wortsuche"), null, "online"); });
  }
 }
 
@@ -7123,7 +7177,7 @@ async function refreshDomino(players){
   tttStatus(game.status==="spiel"
    ? "Domino läuft – "+game.spieler.map(s=>s.name+": "+s.anzahl+" Steine").join(", ")+". Am Zug: "+(amZug?amZug.name:"—")+"."
    : "Domino beendet. "+(game.note||""),"domino");
-  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("domino")));
+  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("domino"), null, "online"));
   return;
  }
  tttStatus("Domino: "+game.spieler.length+" am Tisch – warte auf Bereitschaft.","domino");
@@ -7132,7 +7186,7 @@ async function refreshDomino(players){
  }else if(!ich.ready){
   addStatusButton("Bereit",async()=>{ if(await gameApiAction("domino","ready"))await refreshPlayers(); });
  }else{
-  addStatusButton("Los",async()=>{ if(await gameApiAction("domino","start"))openGame(gamePath("domino")); });
+  addStatusButton("Los",async()=>{ if(await gameApiAction("domino","start"))openGame(gamePath("domino"), null, "online"); });
  }
 }
 
@@ -7154,7 +7208,7 @@ async function refreshSchlangen(players){
   tttStatus(game.status==="spiel"
    ? "Schlangen und Leitern läuft – "+game.spieler.map(s=>s.name+": Feld "+(s.pos||"Start")).join(", ")+". Am Zug: "+(dran?dran.name:"—")+"."
    : (game.note||"Runde beendet."),"schlangen");
-  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("schlangen")));
+  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("schlangen"), null, "online"));
   return;
  }
  tttStatus("Schlangen und Leitern: "+game.spieler.length+" am Tisch – warte auf Bereitschaft.","schlangen");
@@ -7163,7 +7217,7 @@ async function refreshSchlangen(players){
  }else if(!ich.ready){
   addStatusButton("Bereit",async()=>{ if(await gameApiAction("schlangen","ready"))await refreshPlayers(); });
  }else{
-  addStatusButton("Los",async()=>{ if(await gameApiAction("schlangen","start"))openGame(gamePath("schlangen")); });
+  addStatusButton("Los",async()=>{ if(await gameApiAction("schlangen","start"))openGame(gamePath("schlangen"), null, "online"); });
  }
 }
 
@@ -7185,6 +7239,7 @@ function pigSpiel(){
 }
 
 function pigStandSchieben(game){
+ if(!onlineModusAktiv())return false;
  const spiel=pigSpiel();
  if(!spiel||!game)return false;
  try{ spiel.api.aktion("stand",{spiel:game, ich:{id:sessionID}}); }catch(e){ return false; }
@@ -7228,6 +7283,7 @@ function pigTaktStoppen(){
 
 // Beim Öffnen des Rahmens: Zuhoeren, Online-Modus anmelden, Takt starten.
 function pigBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  const spiel=pigSpiel();
  if(!spiel)return false;
  pigZuhören(spiel);
@@ -7259,7 +7315,7 @@ async function refreshPig(players){
   tttStatus(game.status==="spiel"
    ? "Pig läuft – "+game.spieler.map(s=>s.name+": "+s.punkte).join(", ")+". Am Zug: "+(dran?dran.name:"—")+(dran&&dran.runde?" ("+dran.runde+" im Zug)":"")+"."
    : (game.note||"Runde beendet."),"pig");
-  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("pig")));
+  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("pig"), null, "online"));
   return;
  }
  tttStatus("Pig: "+game.spieler.length+" am Tisch – warte auf Bereitschaft.","pig");
@@ -7268,7 +7324,7 @@ async function refreshPig(players){
  }else if(!ich.ready){
   addStatusButton("Bereit",async()=>{ if(await gameApiAction("pig","ready"))await refreshPlayers(); });
  }else{
-  addStatusButton("Los",async()=>{ if(await gameApiAction("pig","start"))openGame(gamePath("pig")); });
+  addStatusButton("Los",async()=>{ if(await gameApiAction("pig","start"))openGame(gamePath("pig"), null, "online"); });
  }
 }
 
@@ -7306,7 +7362,7 @@ async function refreshGaense(players,hinweis){
   tttStatus(game.status==="spiel"
    ? "Gänsespiel läuft – "+game.spieler.map(s=>s.name+": "+(s.pos?"Feld "+s.pos:"Start")).join(", ")+". Am Zug: "+(dran?dran.name:"—")+"."
    : (game.note||"Runde beendet."),"gaensespiel");
-  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("gaensespiel")));
+  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("gaensespiel"), null, "online"));
   return;
  }
  tttStatus("Gänsespiel: "+game.spieler.length+" am Tisch – warte auf Bereitschaft.","gaensespiel");
@@ -7315,7 +7371,7 @@ async function refreshGaense(players,hinweis){
  }else if(!ich.ready){
   addStatusButton("Bereit",async()=>{ if(await gameApiAction("gaensespiel","ready"))await refreshPlayers(); });
  }else{
-  addStatusButton("Los",async()=>{ if(await gameApiAction("gaensespiel","start"))openGame(gamePath("gaensespiel")); });
+  addStatusButton("Los",async()=>{ if(await gameApiAction("gaensespiel","start"))openGame(gamePath("gaensespiel"), null, "online"); });
  }
 }
 
@@ -7365,6 +7421,7 @@ function streichholzZuhören(treffer){
 }
 
 function streichholzSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const treffer=streichholzImRahmen();
  if(!treffer)return false;
  streichholzFenster=treffer.fenster;
@@ -7488,7 +7545,7 @@ async function refreshSim(players){
   if(game.blueId===sessionID){
    addStatusButton("Einladung annehmen", async()=>{
     if(await gameApiAction("sim", "accept")){
-     openGame(gamePath("sim"));
+     openGame(gamePath("sim"), null, "online");
     }
    });
   }
@@ -7524,7 +7581,7 @@ async function refreshTetris(players){
   if(game.blueId===sessionID){
    addStatusButton("Einladung annehmen", async()=>{
     if(await gameApiAction("tetris", "accept")){
-     openGame(gamePath("tetris"));
+     openGame(gamePath("tetris"), null, "online");
     }
    });
   }
@@ -7564,7 +7621,7 @@ async function refreshKaese(players){
   if(game.blueId===sessionID){
    addStatusButton("Einladung annehmen", async()=>{
     if(await gameApiAction("kaesekaestche", "accept")){
-     openGame(gamePath("kaesekaestche"));
+     openGame(gamePath("kaesekaestche"), null, "online");
     }
    });
   }
@@ -8231,7 +8288,7 @@ function tischKarte(tisch,players){
   oeffnen.textContent="Spiel öffnen";
   oeffnen.onclick=()=>{
    if(tisch.game==="malen")openMalen();
-   else{const def=SUPPORTED_GAMES.find(g=>g.id===tisch.game);if(def)openGame(def.path);}
+   else{const def=SUPPORTED_GAMES.find(g=>g.id===tisch.game);if(def)openGame(def.path, null, "online");}
   };
   knoepfe.appendChild(oeffnen);
  }else if(!tisch.zielId||mirGilt){
@@ -8693,7 +8750,7 @@ async function refresh(daten){
       accept.textContent="Annehmen";
       accept.onclick=async()=>{
        if(await gameApiAction(m.game, "accept")){
-        openGame(gameDef.path);
+        openGame(gameDef.path, null, "online");
        }
       };
 
@@ -9461,6 +9518,11 @@ function istPc(){
 
 // Welche Partie steckt gerade im Rahmen? null = Einzelspieler oder zu.
 let framePartie=null;
+// Online nur auf ausdruecklichen Wunsch: Die Spielkachel oeffnet eine
+// Seite ebenfalls mit room+id, dort muss sie aber lokal bleiben.
+function onlineModusAktiv(){
+ return !!(framePartie && framePartie.modus === "online");
+}
 // Der Connector-Stil gilt als Vorgabe nur einmal je bewusst geöffneter
 // Spielsitzung. Ein Reload des Rahmens ist keine neue Sitzung und darf eine
 // Spielerwahl deshalb nicht zurücksetzen.
@@ -9479,6 +9541,26 @@ function mitHerkunft(url){
  }catch(fehler){ return url; }
 }
 
+
+// Alle Online-Takte anhalten. Beim Wechsel von einer Online-Partie auf
+// "Am Gerät spielen" darf kein alter Takt den lokalen Rahmen überschreiben.
+function onlineTaktsStoppen(){
+ bgTaktStoppen(); goTaktStoppen(); schachTaktStoppen();
+ tttTaktStoppen(); schiffeTaktStoppen(); chicagoTaktStoppen();
+ kniffelTaktStoppen(); shipcrewTaktStoppen(); siebzehnTaktStoppen();
+ sechsundsechzigTaktStoppen(); baccaraTaktStoppen(); caboTaktStoppen();
+ pokerTaktStoppen();
+ if(maumauTakt){clearInterval(maumauTakt);maumauTakt=0;maumauLaeuft=false;}
+ unoTaktStoppen(); schwimmenTaktStoppen();
+ maexchenTaktStoppen(); arschlochTaktStoppen(); skyjoTaktStoppen(); doodleTaktStoppen();
+ reversiTaktStoppen(); bingoTaktStoppen(); pigTaktStoppen(); quizshowTaktStoppen();
+ streichholzTaktStoppen(); muehleTaktStoppen(); dameTaktStoppen(); halmaTaktStoppen();
+ dominoTaktStoppen(); gaenseTaktStoppen();
+ if(typeof labTakt!=="undefined"&&labTakt){clearInterval(labTakt);labTakt=0;}
+ if(typeof malTakt!=="undefined"&&malTakt){clearInterval(malTakt);malTakt=0;}
+ if(typeof malSpielerTakt!=="undefined"&&malSpielerTakt){clearInterval(malSpielerTakt);malSpielerTakt=0;}
+}
+
 function spielOeffnen(name,url,info){
  const rahmen=document.getElementById("spielRahmen");
  url=mitHerkunft(url);
@@ -9489,17 +9571,23 @@ function spielOeffnen(name,url,info){
  framePartie=info&&info.mehrspieler?{name:name,gameId:info.gameId||"",pfad:info.pfad||"",modus:(info&&info.modus)||""}:null;
  if(rahmen.getAttribute("src")!==url)rahmen.src=url;
  document.body.classList.add("spiel-offen");
- tttTaktStarten();   // 1-s-Takt nur fuer das Tic-Tac-Toe-Brett im Rahmen
- schiffeTaktStarten();
-   chicagoTaktStarten();
+ const online=!!(info&&info.modus==="online");
+ if(online){
+  tttTaktStarten();   // 1-s-Takt nur fuer das Tic-Tac-Toe-Brett im Rahmen
+  schiffeTaktStarten();
+  chicagoTaktStarten();
   kniffelTaktStarten();
   shipcrewTaktStarten();
   quizshowTaktStarten();
- arschlochTaktStarten();
- baccaraTaktStarten();
- labTaktStarten();   // Labyrinth: Stand und Zugreihenfolge laufen ueber den Connector
+  arschlochTaktStarten();
+  baccaraTaktStarten();
+  labTaktStarten();   // Labyrinth: Stand und Zugreihenfolge laufen ueber den Connector
+  streichholzTaktStarten();
+ }else{
+  // Ein Klick auf "Am Gerät spielen" schaltet jeden Online-Takt ab.
+  onlineTaktsStoppen();
+ }
   soloAuswahl(false);   // Handy: Liste zuklappen, auch beim Wechsel des Spiels
- streichholzTaktStarten();
  // Am Handy meldet sich die zentrale Bedienung an: Knopf, Zähler und
  // der Sprung zum Spielfenster stecken in /spiele/mobil.js.
  if(!istPc()&&window.TGMobil)TGMobil.spielGeoeffnet(url);
@@ -10154,6 +10242,7 @@ async function quizshowHolen(){
 // Spielstand und Stil in die Seite. start({stil}) ist die einzige Stilquelle;
 // die Online-Kennung kommt aus dem Connector, nie aus der Adresse.
 function quizshowStand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=quizshowSpiel();
  if(!spiel)return false;
  quizshowZuhören(spiel);
@@ -10169,6 +10258,7 @@ function quizshowStand(game,hinweis){
 }
 
 function quizshowWarten(hinweis){
+ if(!onlineModusAktiv())return false;
  return quizshowStand(null,hinweis||"");
 }
 
@@ -10193,6 +10283,7 @@ async function quizshowAktion(aktion,daten,fehlertext){
 
 // Nach jedem Laden des Rahmens: Zuhörer anmelden, Stil und Stand schieben.
 async function quizshowBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  const spiel=quizshowSpiel();
  if(!spiel)return false;
  quizshowZuhören(spiel);
@@ -10255,6 +10346,7 @@ function tttZuhören(spiel){
 
 // Spielstand in das Spiel: Marke, Gegner, Brett, wer dran ist, Ergebnis.
 function tttSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=tttSpiel();
  if(!spiel||!game||!activeRoom||!sessionID)return false;
  const mark=game.xId===sessionID?"X":game.oId===sessionID?"O":"";
@@ -10276,6 +10368,7 @@ function tttSpielstand(game,hinweis){
 
 // Noch keine Partie: Der Tisch steht, das Brett wartet.
 function tttWarten(){
+ if(!onlineModusAktiv())return false;
  const spiel=tttSpiel();
  if(!spiel)return false;
  try{ spiel.api.start({stil:stilFuerSpiel(),online:{}}); }catch(e){ return false; }
@@ -10315,6 +10408,7 @@ function tttNeueRunde(){
 
 // Nach jedem Laden des Rahmens: Stil setzen, Zuhörer anmelden, Stand schieben.
 function tttBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  const spiel=tttSpiel();
  if(!spiel)return false;
  tttZuhören(spiel);
@@ -10374,6 +10468,7 @@ function vgZuhören(spiel){
 }
 
 function vgSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=vgSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  if(!game){
@@ -10393,6 +10488,7 @@ function vgSpielstand(game,hinweis){
 }
 
 function vgWarten(){
+ if(!onlineModusAktiv())return false;
  const spiel=vgSpiel();
  if(!spiel)return false;
  try{ spiel.api.start({stil:stilFuerSpiel(),online:{}}); }catch(e){ return false; }
@@ -10430,6 +10526,7 @@ function vgNeueRunde(){
 }
 
 function vgBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  const spiel=vgSpiel();
  if(!spiel)return false;
  vgZuhören(spiel);
@@ -10479,6 +10576,7 @@ async function mmHolen(){
 }
 
 function mmSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=mmSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  if(!game){
@@ -10501,6 +10599,7 @@ function mmSpielstand(game,hinweis){
 }
 
 function mmWarten(){
+ if(!onlineModusAktiv())return false;
  const spiel=mmSpiel();
  if(!spiel)return false;
  try{ if(spiel.api.zustand().online)return true; }catch(e){}
@@ -10538,6 +10637,7 @@ function mmZug(rate){
 function mmNeu(){ mmAktion("reset",{}); }
 
 function mmBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  const spiel=mmSpiel();
  if(!spiel)return false;
  if(!mmGehoert.has(spiel.fenster)){
@@ -10586,6 +10686,7 @@ async function memHolen(){
 }
 
 function memSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=memSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  if(!game){
@@ -10608,6 +10709,7 @@ function memSpielstand(game,hinweis){
 }
 
 function memWarten(){
+ if(!onlineModusAktiv())return false;
  const spiel=memSpiel();
  if(!spiel)return false;
  try{ if(spiel.api.zustand().online)return true; }catch(e){}
@@ -10644,6 +10746,7 @@ function memFlip(feld){
 function memNeu(){ memAktion("reset",{}); }
 
 function memBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  const spiel=memSpiel();
  if(!spiel)return false;
  if(!memGehoert.has(spiel.fenster)){
@@ -10703,6 +10806,7 @@ function muehleZuhören(spiel){
 
 // Spielstand in das Spiel: Kennung, Name, Gegner und der Stand des Servers.
 function muehleSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=muehleSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  if(!game)return muehleWarten();
@@ -10719,6 +10823,7 @@ function muehleSpielstand(game,hinweis){
 
 // Noch keine Partie: Das Brett wartet.
 function muehleWarten(){
+ if(!onlineModusAktiv())return false;
  const spiel=muehleSpiel();
  if(!spiel)return false;
  try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
@@ -10750,6 +10855,7 @@ function muehleNeueRunde(){
 
 // Nach jedem Laden des Rahmens: Zuhörer anmelden, Stand schieben.
 function muehleBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  const spiel=muehleSpiel();
  if(!spiel)return false;
  muehleZuhören(spiel);
@@ -10809,6 +10915,7 @@ function dameZuhören(spiel){
 }
 
 function dameSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=dameSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  if(!game)return dameWarten();
@@ -10824,6 +10931,7 @@ function dameSpielstand(game,hinweis){
 }
 
 function dameWarten(){
+ if(!onlineModusAktiv())return false;
  const spiel=dameSpiel();
  if(!spiel)return false;
  try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
@@ -10854,6 +10962,7 @@ function dameRahmenOffen(){
 }
 
 function dameBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom||!sessionID||!dameRahmenOffen())return false;
  // API und Stand können später kommen als der Rahmen: Der Takt sieht
  // jede Sekunde nach und verbindet sich, sobald die Spiel-API bereit ist.
@@ -10914,6 +11023,7 @@ function halmaZuhören(spiel){
 }
 
 function halmaSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=halmaSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  if(!game)return halmaWarten();
@@ -10927,6 +11037,7 @@ function halmaSpielstand(game,hinweis){
 }
 
 function halmaWarten(){
+ if(!onlineModusAktiv())return false;
  const spiel=halmaSpiel();
  if(!spiel)return false;
  try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
@@ -10957,6 +11068,7 @@ function halmaRahmenOffen(){
 }
 
 function halmaBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom||!sessionID||!halmaRahmenOffen())return false;
  halmaTaktStarten();
  return true;
@@ -11011,6 +11123,7 @@ function dominoZuhören(spiel){
 }
 
 function dominoSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=dominoSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  if(!game)return dominoWarten();
@@ -11024,6 +11137,7 @@ function dominoSpielstand(game,hinweis){
 }
 
 function dominoWarten(){
+ if(!onlineModusAktiv())return false;
  const spiel=dominoSpiel();
  if(!spiel)return false;
  try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
@@ -11057,6 +11171,7 @@ function dominoRahmenOffen(){
 }
 
 function dominoBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom||!sessionID||!dominoRahmenOffen())return false;
  dominoTaktStarten();
  return true;
@@ -11116,6 +11231,7 @@ function gaenseZuhören(spiel){
 }
 
 function gaenseSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=gaenseSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  if(!game)return gaenseWarten();
@@ -11129,6 +11245,7 @@ function gaenseSpielstand(game,hinweis){
 }
 
 function gaenseWarten(){
+ if(!onlineModusAktiv())return false;
  const spiel=gaenseSpiel();
  if(!spiel)return false;
  try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
@@ -11162,6 +11279,7 @@ function gaenseRahmenOffen(){
 }
 
 function gaenseBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  if(!activeRoom||!sessionID||!gaenseRahmenOffen())return false;
  const spiel=gaenseSpiel();
  if(spiel)gaenseZuhören(spiel);
@@ -11218,6 +11336,7 @@ function schiffeZuhören(spiel){
 
 // Spielstand in das Spiel: Kennung, Name, Gegner und der Stand des Servers.
 function schiffeSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=schiffeSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  if(!game)return schiffeWarten();
@@ -11234,6 +11353,7 @@ function schiffeSpielstand(game,hinweis){
 
 // Noch keine Partie: Das Brett wartet.
 function schiffeWarten(){
+ if(!onlineModusAktiv())return false;
  const spiel=schiffeSpiel();
  if(!spiel)return false;
  try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:"",gegner:"",marke:""}}); }catch(e){ return false; }
@@ -11277,6 +11397,7 @@ function schiffeNeuePartie(){
 
 // Nach jedem Laden des Rahmens: Zuhörer anmelden, Stand schieben.
 function schiffeBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  const spiel=schiffeSpiel();
  if(!spiel)return false;
  schiffeZuhören(spiel);
@@ -11373,6 +11494,7 @@ async function refreshChicago(){
 
 // Spielstand in das Spiel: Kennung, Name und der Stand des Servers.
 function chicagoSpielstand(game,hinweis){
+ if(!onlineModusAktiv())return false;
  const spiel=chicagoSpiel();
  if(!spiel||!activeRoom||!sessionID)return false;
  if(!game)return chicagoWarten();
@@ -11390,6 +11512,7 @@ function chicagoSpielstand(game,hinweis){
 
 // Noch keine Partie: Der Tisch wartet auf eine Runde im Raum.
 function chicagoWarten(){
+ if(!onlineModusAktiv())return false;
  const spiel=chicagoSpiel();
  if(!spiel)return false;
  try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:"",marke:""}}); }catch(e){ return false; }
@@ -11417,6 +11540,7 @@ async function chicagoAktion(aktion,daten,fehlertext){
 
 // Nach jedem Laden des Rahmens: Zuhoerer anmelden, Stand schieben.
 function chicagoBrueckeAn(){
+ if(!onlineModusAktiv())return false;
  const spiel=chicagoSpiel();
  if(!spiel)return false;
  chicagoZuhören(spiel);
@@ -11549,7 +11673,16 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
-document.getElementById("spielRahmen").addEventListener("load", () => { stilAnSpiel(); tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); kniffelBrueckeAn(); kniffelTaktStarten(); shipcrewBrueckeAn(); shipcrewTaktStarten(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); schwimmenBrueckeAn(); maexchenBrueckeAn(); bingoBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); malBrueckeAn(); dameBrueckeAn(); halmaBrueckeAn(); dominoBrueckeAn(); gaenseBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn(); });
+document.getElementById("spielRahmen").addEventListener("load", () => {
+ stilAnSpiel();
+ if(onlineModusAktiv()){
+  tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); kniffelBrueckeAn(); kniffelTaktStarten(); shipcrewBrueckeAn(); shipcrewTaktStarten(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); schwimmenBrueckeAn(); maexchenBrueckeAn(); bingoBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); dameBrueckeAn(); halmaBrueckeAn(); dominoBrueckeAn(); gaenseBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn();
+ }else{
+  // Lokal: kein Online-Takt darf im Hintergrund weiterfragen.
+  onlineTaktsStoppen();
+ }
+ malBrueckeAn();
+});
 window.addEventListener("tg-stil", () => {
  if(document.body.classList.contains("spiel-offen"))stilAnSpiel();
 });

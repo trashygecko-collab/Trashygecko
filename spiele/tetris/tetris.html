@@ -528,7 +528,7 @@ const ALLE_STEINE = ["I","O","T","S","Z","J","L"];
 /* ---------- Online (nur über den Connector) ---------- */
 const params = new URLSearchParams(location.search);
 const onlineRoom = (params.get("room") || "").trim().toUpperCase();
-const online = onlineRoom !== "";
+const online = params.get("modus") === "online" && onlineRoom !== "";
 let onlineID = (params.get("id") || "").trim();
 if (!onlineID){
   try {

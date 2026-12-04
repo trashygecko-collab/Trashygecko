@@ -2228,7 +2228,7 @@ document.addEventListener("keydown", function(event) {
 const urlParams = new URLSearchParams(location.search);
 const ROOM = urlParams.get("room") || "";
 const PLAYER_ID = urlParams.get("id") || "";
-const ONLINE = !!(ROOM && PLAYER_ID);
+const ONLINE = urlParams.get("modus") === "online" && !!(ROOM && PLAYER_ID);
 
 let onlineGame = null;
 let onlineBusy = false;

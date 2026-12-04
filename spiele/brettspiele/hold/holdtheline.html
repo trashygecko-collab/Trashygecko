@@ -819,7 +819,7 @@ document.getElementById("restart").addEventListener("click",()=>{
 
 // ---- Online über den Connector ----
 const params = new URLSearchParams(location.search);
-const ONLINE = params.has("room") && params.has("id");
+const ONLINE = params.get("modus") === "online" && params.has("room") && params.has("id");
 const ROOM = params.get("room") || "";
 const PLAYER_ID = params.get("id") || "";
 const ONLINE_API = "/api/hold";

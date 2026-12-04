@@ -984,7 +984,7 @@ modusSetzen("bot");
 $("readyBtn").addEventListener("click",()=>{
  if(ONLINE){ kniffelAction("ready",{}); return; }
 });
-$("rollBtn").addEventListener("click",rollDice);
+$("rollBtn").addEventListener("click",()=>rollDice(false));
 $("finishBtn").addEventListener("click",finishRound);
 $("strikeBtn").addEventListener("click",strikeRound);
 $("newGameBtn").addEventListener("click",()=>{
@@ -998,7 +998,7 @@ document.querySelectorAll(".tab").forEach(b=>{
 
 // ---- Online über den Connector ----
 const params=new URLSearchParams(location.search);
-const ONLINE=params.has("room")&&params.has("id");
+const ONLINE=params.get("modus")==="online"&&params.has("room")&&params.has("id");
 const ROOM=params.get("room")||"";
 const PLAYER_ID=params.get("id")||"";
 const ONLINE_API="/api/kniffel";

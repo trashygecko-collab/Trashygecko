@@ -380,7 +380,7 @@ let spielEnde = null;
    einen zweiten Spieler. Ohne diese Parameter bleibt alles lokal. */
 const onlineParams=new URLSearchParams(location.search);
 const onlineRoom=(onlineParams.get("room")||"").trim().toUpperCase();
-const ONLINE=/^TG-[A-F0-9]{4}$/.test(onlineRoom);
+const ONLINE=onlineParams.get("modus")==="online"&&/^TG-[A-F0-9]{4}$/.test(onlineRoom);
 const onlineName=(onlineParams.get("name")||"").trim()||"Spieler";
 let onlineID=(onlineParams.get("id")||"").trim();
 if(ONLINE&&!onlineID){

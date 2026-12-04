@@ -14,7 +14,7 @@
   /* Sechs Bereiche. Ausbau ist ein Unterbereich des Hauses, das Archiv
      liegt als Schublade darüber. Die alten Reiternamen bleiben als Alias. */
   var BEREICHE = {
-    haus: { name: "Haus", unter: [["betrieb", "Betrieb"], ["zimmer", "Zimmer"], ["beziehungen", "Beziehungen"], ["ausbau", "Ausbau"]] },
+    haus: { name: "Haus", unter: [["betrieb", "Betrieb"], ["zimmer", "Zimmer"], ["beziehungen", "Beziehungen"], ["auftraege", "Aufträge"], ["ausbau", "Ausbau"]] },
     sexshop: { name: "Sexshop", unter: [["theke", "Theke"], ["sortiment", "Sortiment"], ["sets", "Sets"], ["grundware", "Grundware"]] },
     rosa: { name: "ROSA Pictures", unter: [["dreh", "Dreh"], ["requisiten", "Requisiten"], ["archiv", "Archiv"], ["studio", "Studio"]] },
     schwarz: { name: "Schwarzmarkt", unter: [["ware", "Ware"], ["sicherheit", "Sicherheit"]] },
@@ -158,6 +158,9 @@
     var roh = null;
     try { roh = localStorage.getItem(SCHLUESSEL); } catch (fehler) { roh = null; }
     var st = RL.laden(roh);
+    /* Eine Pause ist kein Offline-Betrieb: Beim Neuladen aus der Pause
+       wird die Pausenzeit nicht als verdientes Geld nachgebucht. */
+    if (st.pausiert) st.letzte = Date.now();
     RL.abrechnen(st, Date.now());
     return st;
   }
@@ -172,6 +175,22 @@
     var jetzt = Date.now();
     if (!gestartet || pausiert) return;
     RL.abrechnen(s, jetzt);
+
+    /* Aufträge laufen in derselben Schleife wie die Wirtschaft. Ein Verfall
+       wird nur gemeldet; es gibt keine Abzüge und keinen verlorenen Einsatz. */
+    var auftragLage = RL.auftraegePruefen(s, jetzt);
+    if (auftragLage.erledigt.length || auftragLage.verfallen.length) {
+      for (var ai = 0; ai < auftragLage.erledigt.length; ai++) {
+        toast("Auftrag erledigt: „" + auftragLage.erledigt[ai].titel + "“ · " +
+          auftragLage.erledigt[ai].belohnungText, "gold");
+      }
+      for (ai = 0; ai < auftragLage.verfallen.length; ai++) {
+        toast("Auftrag verfallen: „" + auftragLage.verfallen[ai].titel +
+          "“. Keine Strafe, keine Nachzahlung – nur ein leerer Stuhl.", "");
+      }
+      speichern();
+      neuZeichnen();
+    }
 
     var neueErfolge = RL.erfolgePruefen(s, jetzt);
     if (neueErfolge.length) {
@@ -436,7 +455,7 @@
       neuZeichnen();
     });
 
-    e.inhalt.addEventListener("click", function (ev) {
+    function klickBehandeln(ev) {
       var knopf = ev.target.closest("button");
       if (!knopf || knopf.disabled) return;
       var pAnsicht = knopf.getAttribute("data-personal-ansicht");
@@ -453,6 +472,44 @@
           personalMarktFilter = pFilter;
           neuZeichnen();
         }
+        return;
+      }
+      var auftragAnnehmenId = knopf.getAttribute("data-auftrag-annehmen");
+      if (auftragAnnehmenId) {
+        var raa = RL.auftragAnnehmen(s, auftragAnnehmenId, Date.now());
+        if (!raa.ok) {
+          toast(raa.grund === "voll"
+            ? "Mehr als drei laufende Aufträge nimmt selbst Bernd nicht an. Erst einen zurücklegen."
+            : "Der Auftrag ist weg – wie die letzte Ausrede.", "");
+          return;
+        }
+        toast("Auftrag angenommen: „" + raa.auftrag.titel + "“ · " + raa.auftrag.geber +
+          " nickt. Das ist selten ein gutes Zeichen.", "gold");
+        speichern(); neuZeichnen();
+        return;
+      }
+      var auftragAblehnenId = knopf.getAttribute("data-auftrag-ablehnen");
+      if (auftragAblehnenId) {
+        var ral = RL.auftragAblehnen(s, auftragAblehnenId, Date.now());
+        if (!ral.ok) { toast("Der Auftrag ist schon vom Tisch.", ""); return; }
+        toast("Abgelehnt: „" + ral.auftrag.titel + "“. Keine Strafe, keine Szene, nur ein neuer Stapel Papier.", "");
+        speichern(); neuZeichnen();
+        return;
+      }
+      var auftragWechselnId = knopf.getAttribute("data-auftrag-wechseln");
+      if (auftragWechselnId) {
+        var raw = RL.auftragWechseln(s, auftragWechselnId, Date.now());
+        if (!raw.ok) { toast("Es liegt gerade kein anderer Auftrag auf dem Tisch. Morgen vielleicht.", ""); return; }
+        toast("Neuer Auftrag auf dem Tisch: „" + raw.auftrag.titel + "“ · " + raw.auftrag.geber + " tut so, als wäre nichts gewesen.", "gold");
+        speichern(); neuZeichnen();
+        return;
+      }
+      var auftragAbbrechenId = knopf.getAttribute("data-auftrag-abbrechen");
+      if (auftragAbbrechenId) {
+        var rab = RL.auftragAbbrechen(s, auftragAbbrechenId, Date.now());
+        if (!rab.ok) { toast("Dieser Auftrag läuft nicht mehr.", ""); return; }
+        toast("Zurückgelegt: „" + rab.auftrag.titel + "“. Kein Verlust, keine Strafe – nur ein offener Reißverschluss.", "");
+        speichern(); neuZeichnen();
         return;
       }
       var entIndex = knopf.getAttribute("data-entscheidung");
@@ -763,7 +820,9 @@
           " · −" + RL.formatGeld(rz.preis), "gut");
         speichern(); zeichneKopf(); neuZeichnen();
       }
-    });
+    }
+    e.inhalt.addEventListener("click", klickBehandeln);
+    if (e.archivInhalt) e.archivInhalt.addEventListener("click", klickBehandeln);
   }
 
   function kaufFehler(r) {
@@ -807,6 +866,7 @@
 
   function baueHausBereich() {
     return bauePersonal() +
+      "<div class='ux-sec' data-ux-sec='auftraege'>" + baueAuftraege() + "</div>" +
       "<div class='ux-sec' data-ux-sec='ausbau'>" + baueAusbau() + "</div>";
   }
 
@@ -2079,6 +2139,98 @@
     return teile.join("");
   }
 
+  /* ------------------------------------------------------------- Aufträge
+     Drei Angebote liegen immer auf dem Tisch. Annehmen verschiebt eine Karte
+     nach „läuft“, Ablehnen und Wechseln tauschen nur das Angebot. Fristen und
+     Fortschritt kommen aus dem Kern; hier wird nichts doppelt gerechnet. */
+  function baueAuftraege() {
+    var jetzt = Date.now();
+    var info = RL.auftraegeInfo(s, jetzt);
+    var teile = [];
+    teile.push("<div class='abschnitt'><h2>Aufträge & dreckige Deals</h2><span>" +
+      info.aktiv.length + " / " + info.maxAktiv + " laufend · " + info.angebote.length +
+      " Angebote · " + info.erledigt.length + " zuletzt erledigt</span></div>");
+    teile.push("<p class='lager-tipp'>Zwei bis drei Angebote liegen immer auf dem Tisch. " +
+      "Annehmen, ablehnen oder wechseln kostet nichts; ein abgelehnter oder verfallener Auftrag " +
+      "bestraft dich nicht. Die Fristen laufen in Spielstunden – 24 Stunden sind 24 echte Minuten. " +
+      "Bezahlt wird aus der normalen Kasse, nicht aus einer zweiten Währung.</p>");
+
+    if (info.aktiv.length) {
+      teile.push("<div class='abschnitt'><h2>Läuft gerade</h2><span>Frist im Blick behalten · " +
+        "zurücklegen ist jederzeit ohne Strafe möglich</span></div>");
+      teile.push("<div class='karten auftrag-karten'>");
+      for (var i = 0; i < info.aktiv.length; i++) teile.push(baueAuftragKarte(info.aktiv[i], true));
+      teile.push("</div>");
+    } else {
+      teile.push("<p class='auftrag-leer'>Noch kein Auftrag angenommen. Die Angebote unten warten schon – " +
+        "und einer davon riecht nach Ärger.</p>");
+    }
+
+    teile.push("<div class='abschnitt'><h2>Angebote auf dem Tisch</h2><span>" +
+      (info.aktiv.length >= info.maxAktiv ? "alle Plätze belegt – erst einen Auftrag zurücklegen" :
+        "annehmen, ablehnen oder gegen einen neuen tauschen") + "</span></div>");
+    teile.push("<div class='karten auftrag-karten'>");
+    for (var j = 0; j < info.angebote.length; j++) {
+      teile.push(baueAuftragKarte(info.angebote[j], false, info.aktiv.length >= info.maxAktiv));
+    }
+    teile.push("</div>");
+
+    if (info.erledigt.length || info.trophaeen.length) {
+      teile.push("<div class='abschnitt'><h2>Erledigt & eingerahmt</h2><span>" +
+        "keine Punkte, keine Rangliste – nur Beweise</span></div>");
+      if (info.erledigt.length) {
+        teile.push("<ul class='auftrag-historie'>");
+        for (var k = 0; k < info.erledigt.length; k++) {
+          var e = info.erledigt[k];
+          teile.push("<li><b>" + esc(e.titel) + "</b><span>" + esc(e.geber) + " · " +
+            esc(e.belohnungText || "ohne Beleg") + "</span></li>");
+        }
+        teile.push("</ul>");
+      }
+      if (info.trophaeen.length) {
+        teile.push("<p class='auftrag-trophaeen'><b>Trophäen:</b> " +
+          info.trophaeen.map(esc).join(" · ") + "</p>");
+      }
+    }
+    return teile.join("");
+  }
+
+  function baueAuftragKarte(a, istAktiv, voll) {
+    var teile = [];
+    teile.push("<article class='karte auftrag-karte" + (istAktiv ? " laeuft" : "") + "'>");
+    teile.push("<div class='k-kopf'><div><div class='k-name'>" + esc(a.titel) + "</div>" +
+      "<span class='k-rolle'>" + esc(a.geber) + "</span></div>" +
+      "<span class='k-badge" + (istAktiv ? "" : " aus") + "'>" +
+      (istAktiv ? "läuft" : "Angebot") + "</span></div>");
+    teile.push("<p class='k-text'>" + esc(a.text) + "</p>");
+    teile.push("<div class='k-werte auftrag-ziel'><span>Ziel</span><span><b>" +
+      esc(a.zielText) + "</b></span></div>");
+    if (istAktiv) {
+      teile.push("<div class='auftrag-fortschritt'><i style='width:" + a.pct + "%'></i></div>");
+      teile.push("<div class='k-werte'><span>" + esc(a.fortschrittText) + "</span><span>noch " +
+        esc(a.restText) + "</span></div>");
+    } else {
+      teile.push("<div class='k-werte'><span>Frist nach Annahme</span><span><b>" +
+        esc(a.fristText) + "</b></span></div>");
+    }
+    teile.push("<div class='k-werte auftrag-belohnung'><span>Belohnung</span><span><b>" +
+      esc(a.belohnungText) + "</b></span></div>");
+    teile.push("<div class='k-kauf auftrag-knoepfe'>");
+    if (istAktiv) {
+      teile.push("<button class='knopf klein' type='button' data-auftrag-abbrechen='" +
+        esc(a.id) + "'>Zurücklegen · ohne Strafe</button>");
+    } else {
+      teile.push("<button class='knopf klein kauf' type='button' data-auftrag-annehmen='" +
+        esc(a.id) + "'" + (voll ? " disabled" : "") + ">Annehmen</button>");
+      teile.push("<button class='knopf klein' type='button' data-auftrag-ablehnen='" +
+        esc(a.id) + "'>Ablehnen</button>");
+      teile.push("<button class='knopf klein' type='button' data-auftrag-wechseln='" +
+        esc(a.id) + "'>Wechseln</button>");
+    }
+    teile.push("</div></article>");
+    return teile.join("");
+  }
+
   function wirkungText(u) {
     if (u.art === "einnahme") return "+" + Math.round((u.faktor - 1) * 100) + " % Einnahmen";
     if (u.art === "tempo") return "−" + Math.round((1 - u.faktor) * 100) + " % Wartezeit";
@@ -2869,6 +3021,7 @@
     if (gestartet) return { ok: false, grund: "laeuft" };
     gestartet = true;
     pausiert = false;
+    s.pausiert = false;
     s.letzte = Date.now();
     if (e.startSchleier) e.startSchleier.hidden = true;
     if (e.pauseKnopf) e.pauseKnopf.hidden = false;
@@ -2881,6 +3034,7 @@
     if (!gestartet || pausiert) return { ok: false, grund: "laeuft-nicht" };
     RL.abrechnen(s, Date.now());
     s.letzte = Date.now();
+    s.pausiert = true;
     pausiert = true;
     if (e.pauseSchleier) e.pauseSchleier.hidden = false;
     if (e.pauseKnopf) {
@@ -2897,6 +3051,7 @@
     if (!gestartet) return { ok: false, grund: "laeuft-nicht" };
     if (!pausiert) return { ok: true, pausiert: false };
     pausiert = false;
+    s.pausiert = false;
     s.letzte = Date.now();
     if (e.pauseSchleier) e.pauseSchleier.hidden = true;
     if (e.pauseKnopf) {
@@ -2910,7 +3065,12 @@
   }
 
   function spielStop() {
-    if (gestartet) { RL.abrechnen(s, Date.now()); speichern(); }
+    if (gestartet) {
+      if (!pausiert) RL.abrechnen(s, Date.now());
+      s.letzte = Date.now();
+      s.pausiert = false;
+      speichern();
+    }
     startAnzeigen();
     return { ok: true, startbildschirm: true, stufe: s.stufe, geld: s.geld };
   }

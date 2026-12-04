@@ -314,7 +314,8 @@ const ROOM = (P.get("room") || "").trim().toUpperCase();
    das Spiel so. Wer allein spielen will, schaltet unten jederzeit um – der
    Einzelspieler braucht weder Raum noch Lobby und schickt keine Anfrage. */
 const IM_RAUM = /^TG-[A-F0-9]{4}$/.test(ROOM);
-let ONLINE = IM_RAUM;
+const ONLINE_WUNSCH = P.get("modus") === "online";
+let ONLINE = IM_RAUM && ONLINE_WUNSCH;
 const MYID = (P.get("id") || "").trim();
 const MYNAME = (P.get("name") || "").trim() || "Spieler";
 
@@ -1254,7 +1255,7 @@ wahlKnoepfeZeigen();
 
 KANTE = feldWahl || kanteFuerGeraet();
 zeichneGitter([], []);
-modusSetzen(IM_RAUM, false);
+modusSetzen(IM_RAUM && ONLINE_WUNSCH, false);
 
 if (ONLINE) {
   $("startbildschirm").hidden = true;
