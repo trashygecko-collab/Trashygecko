@@ -530,6 +530,7 @@ const BUCHT_SPALTEN=[1,3,5,7,9];
 const STANDARD_HINWEIS="Wischen, Pfeile oder WASD: ein Satz pro Feld.";
 
 let zustand="start";        // start, laeuft, pause, level, ende
+let apiTick=0, apiEndeGemeldet=false;
 let punkte=0, level=1, leben=3;
 let zeit=ZEIT_PRO_LEBEN;
 let frosch={x:0,y:0,zielX:0,zielY:0,huepfend:false,t:0};
@@ -723,6 +724,8 @@ function startbildschirmAktualisieren(){
 
 function levelStarten(n){
  if(weiterTimer){clearTimeout(weiterTimer);weiterTimer=null;}
+ apiTick=0;
+ apiEndeGemeldet=false;
  level=Math.min(LEVEL_DEFS.length,Math.max(1,n));
  punkte=0; leben=3;
  buchten=[false,false,false,false,false];
@@ -740,6 +743,8 @@ function levelStarten(n){
 
 function neuesSpiel(sofort){
  if(weiterTimer){clearTimeout(weiterTimer);weiterTimer=null;}
+ apiTick=0;
+ apiEndeGemeldet=false;
  punkte=0; level=1; leben=3;
  buchten=[false,false,false,false,false];
  neueBahnen();
@@ -773,6 +778,7 @@ function starten(){
 function pausieren(){
  if(zustand!=="laeuft")return;
  zustand="pause";
+ apiEmit("pausiert", {tick:apiTick, punkte:punkte, level:level});
  $("btnPause").textContent="Weiter";
  hinweis("Pause – „Weiter“ setzt fort.");
  meldungZeigen("Pause","Die Partie steht. Das Feld bleibt, wo es ist.",[
@@ -787,6 +793,7 @@ function pausieren(){
 function weiter(){
  if(zustand!=="pause")return;
  zustand="laeuft";
+ apiEmit("weiter", {tick:apiTick, punkte:punkte, level:level});
  $("btnPause").textContent="Pause";
  letzteZeit=performance.now();
  meldungAus();
@@ -899,6 +906,10 @@ function sterben(grund){
 function gameOver(){
  zustand="ende";
  rekordPruefen();
+ if(!apiEndeGemeldet){
+  apiEndeGemeldet=true;
+  apiEmit("ende", {grund:"verloren", punkte:punkte, level:level, levelAnzahl:LEVEL_DEFS.length, tick:apiTick});
+ }
  $("btnPause").textContent="Pause";
  hinweis("Spiel vorbei – Rekord "+rekordLaden()+".");
  meldungZeigen("Game over","Der Frosch hat kein Leben mehr. Neuer Versuch?",[
@@ -956,6 +967,7 @@ function weiterLevel(){
 
 function update(dt){
  if(zustand!=="laeuft")return;
+ apiTick++;
  if(blitz>0)blitz=Math.max(0,blitz-dt);
 
  bahnen.forEach(b=>{
@@ -1725,6 +1737,133 @@ TGSpiel.vollbild.beiWechsel(()=>{ if(feldAnpassung)feldAnpassung.anstossen(); })
 /* Das Feld bekommt genau den Platz, der zwischen Kopf, Spielstand, Menü und
    Steuerung übrig bleibt – quadratisch und ohne Verzerrung. */
 feldAnpassung=TGSpiel.feldPassen(canvas,buehne,{rand:34,verhaeltnis:1,beiGroesse:leinwandSetzen});
+
+// ---------------------------------------------------------------- API 2.0
+
+function apiEmit(was, detail){
+ try{ window.dispatchEvent(new CustomEvent("frogger:"+was,{detail:detail||{}})); }catch(e){}
+}
+function apiFehler(code, feld){
+ const a={ok:false,fehler:code};
+ if(feld)a.feld=feld;
+ return a;
+}
+function apiStilAktuell(){
+ const s=document.documentElement.dataset.stil;
+ return s==="maedchen"||s==="buben" ? s : "klassisch";
+}
+function apiStilSetzen(stil){
+ if(typeof stil!=="string")return null;
+ if(stil==="normal")stil="klassisch";
+ if(["klassisch","maedchen","buben"].indexOf(stil)<0)return null;
+ document.documentElement.dataset.stil=stil;
+ document.documentElement.style.colorScheme=stil==="buben"?"dark":"light";
+ neuZeichnen();
+ return stil;
+}
+function apiZustand(){
+ return {
+  laeuft:zustand==="laeuft", pausiert:zustand==="pause",
+  startbildschirm:zustand==="start", beendet:zustand==="ende",
+  grund:zustand==="ende"?"verloren":"", tick:apiTick,
+  level:level, levelAnzahl:LEVEL_DEFS.length, punkte:punkte, leben:Math.max(0,leben),
+  zeit:Math.max(0,Math.ceil(zeit)), buchten:buchten.filter(Boolean).length, buchtenGesamt:5,
+  frosch:{x:frosch.x,y:frosch.y,zielX:frosch.zielX,zielY:frosch.zielY,huepfend:!!frosch.huepfend},
+  richtung:{x:0,y:0}, extras:[], startLevel:level,
+  stil:apiStilAktuell(), stilWahl:false
+ };
+}
+function apiEinstellungen(){
+ return {
+  stile:["klassisch","maedchen","buben"], stil:apiStilAktuell(), stilWahl:false,
+  level:level, levelAnzahl:LEVEL_DEFS.length, levelWahl:true, version:"2.0.0"
+ };
+}
+function apiStart(konfiguration){
+ const k=(konfiguration===undefined||konfiguration===null)?{}:konfiguration;
+ if(typeof k!=="object"||Array.isArray(k))return apiFehler("konfiguration-muss-objekt-sein");
+ const erlaubt=["stil","level"];
+ for(const feld of Object.keys(k)){
+  if(erlaubt.indexOf(feld)<0)return apiFehler("unbekanntes-feld",feld);
+ }
+ if(Object.prototype.hasOwnProperty.call(k,"stil")){
+  if(!apiStilSetzen(k.stil))return apiFehler("unbekannter-stil","stil");
+ }
+ const startet=Object.prototype.hasOwnProperty.call(k,"level");
+ if(Object.keys(k).length===0||startet){
+  if(zustand==="laeuft"||zustand==="pause"||zustand==="level")return apiFehler("spiel-laeuft");
+  const nr=startet?Number(k.level):1;
+  if(!Number.isInteger(nr)||nr<1||nr>LEVEL_DEFS.length){
+   return apiFehler("level-muss-1-bis-"+LEVEL_DEFS.length+"-sein","level");
+  }
+  levelStarten(nr);
+  return {ok:true,gestartet:true,level:level,levelAnzahl:LEVEL_DEFS.length,stil:apiStilAktuell()};
+ }
+ return {ok:true,gestartet:false,stil:apiStilAktuell(),nurAnsicht:true};
+}
+function apiPause(){
+ if(zustand!=="laeuft")return apiFehler("spiel-laeuft-nicht");
+ pausieren();
+ return {ok:true,pausiert:true};
+}
+function apiResume(){
+ if(zustand!=="pause")return apiFehler("spiel-laeuft-nicht");
+ weiter();
+ return {ok:true,pausiert:false};
+}
+function apiAktion(name,daten){
+ if(daten!==undefined&&(typeof daten!=="object"||daten===null||Array.isArray(daten))){
+  return apiFehler("daten-muessen-objekt-sein");
+ }
+ daten=daten||{};
+ if(name==="start")return apiStart(daten);
+ if(name==="pause")return apiPause();
+ if(name==="weiter"||name==="resume"||name==="fortsetzen")return apiResume();
+ if(name==="startseite"||name==="stop") { neuesSpiel(); return {ok:true,startbildschirm:true}; }
+ if(name==="neu") { neuesSpiel(true); return {ok:true,gestartet:true,level:level}; }
+ if(name==="stil"){
+  const s=apiStilSetzen(daten.stil);
+  return s?{ok:true,stil:s,nurAnsicht:true}:apiFehler("unbekannter-stil","stil");
+ }
+ if(name==="level"){
+  const nr=Number(daten.level);
+  if(!Number.isInteger(nr)||nr<1||nr>LEVEL_DEFS.length){
+   return apiFehler("level-muss-1-bis-"+LEVEL_DEFS.length+"-sein","level");
+  }
+  levelStarten(nr);
+  return {ok:true,level:level,levelAnzahl:LEVEL_DEFS.length};
+ }
+ if(name==="richtung"){
+  const x=Number(daten.x), y=Number(daten.y);
+  if(!Number.isInteger(x)||!Number.isInteger(y)||Math.abs(x)>1||Math.abs(y)>1||(x===0&&y===0)){
+   return apiFehler("richtung-ungueltig");
+  }
+  if(zustand!=="laeuft")return apiFehler("aktion-nicht-erlaubt");
+  huepfen(x,y);
+  return {ok:true};
+ }
+ const richtungen={links:[-1,0],rechts:[1,0],hoch:[0,-1],runter:[0,1]};
+ if(richtungen[name]){
+  if(zustand!=="laeuft")return apiFehler("aktion-nicht-erlaubt");
+  huepfen(richtungen[name][0],richtungen[name][1]);
+  return {ok:true};
+ }
+ return apiFehler("unbekannte-aktion");
+}
+
+window.Frogger=Object.freeze({
+ name:"Frogger", version:"2.0.0", bereit:true,
+ whenReady:function(){ return Promise.resolve({ok:true,version:"2.0.0"}); },
+ start:apiStart,
+ einstellungen:apiEinstellungen,
+ zustand:apiZustand,
+ startbildschirm:function(){ neuesSpiel(); return {ok:true,startbildschirm:true}; },
+ stop:function(){ neuesSpiel(); return {ok:true}; },
+ pause:apiPause,
+ resume:apiResume,
+ aktion:apiAktion
+});
+apiEmit("bereit",{version:"2.0.0"});
 
 // ---------------------------------------------------------------- Start
 

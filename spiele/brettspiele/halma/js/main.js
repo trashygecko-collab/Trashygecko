@@ -11,7 +11,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var PARAMS = new URLSearchParams(location.search);
-  var ONLINE = PARAMS.has("room") && PARAMS.has("id");
+  var ONLINE = PARAMS.get("modus") === "online" && PARAMS.has("room") && PARAMS.has("id");
   var API = "/api/halma";
 
   var S = {
@@ -29,6 +29,7 @@
     online: false, room: PARAMS.get("room") || "", ich: PARAMS.get("id") || "",
     game: null, busy: false, lernUhr: null, kiUhr: null, pollUhr: null,
     lupeWahl: null, lupeMitte: -1, lupePunkt: { x: 0, y: 0 },
+    pausiert: false, apiEndeGemeldet: false,
     seite: 1
   };
 
@@ -226,6 +227,8 @@
   }
 
   function lokalStarten(varianteId, anzahl, gegner, solo) {
+    S.pausiert = false;
+    S.apiEndeGemeldet = false;
     S.modus = solo ? "solo" : "lokal";
     S.raetsel = null;
     S.brett = varianteId === "stern" ? HB.Brett.stern() : HB.Brett.klassisch(anzahl);
@@ -233,6 +236,7 @@
     S.belegung = HB.Regeln.startAufstellung(S.brett, varianteId, anzahl);
     S.variante = varianteId;
     S.anzahl = anzahl;
+    S.gegner = gegner;
     S.farben = HB.Design.aktuell().figuren;
     S.spieler = S.plaetze.map(function (p, k) {
       var computer = (gegner === "computer" && k > 0) || (solo && k === 1);
@@ -249,6 +253,8 @@
 
   function raetselStarten(id) {
     var a = HB.Raetsel.nachId(id || S.raetselId) || HB.Raetsel.AUFGABEN[0];
+    S.pausiert = false;
+    S.apiEndeGemeldet = false;
     S.raetsel = a;
     S.modus = "raetsel";
     S.variante = a.variante;
@@ -607,6 +613,7 @@
 
   /* ------------------------------------------------------------ Züge -- */
   function feldKlick(i) {
+    if (S.pausiert) return;
     if (S.sieger >= 0 || S.online) {
       if (S.online) return onlineKlick(i);
       return;
@@ -646,6 +653,7 @@
   }
 
   function macheZug(von, nach) {
+    if (S.pausiert) return;
     var zuege = HB.Regeln.zuegeVon(S.brett, S.belegung, S.variante, von);
     var zug = null;
     for (var i = 0; i < zuege.length; i++) if (zuege[i].nach === nach) { zug = zuege[i]; break; }
@@ -688,6 +696,7 @@
 
   function sieg(platz) {
     S.sieger = platz;
+    apiEnde(S.spieler[platz] && S.spieler[platz].art === "computer" ? "verloren" : "gewonnen");
     /* Ergebnis-Spruch aus den zentralen Connector-Listen. Am selben Gerät
        gewinnt ein Mensch; nur ein Computer-Sieg ist Pech. */
     if (window.TGErgebnis) {
@@ -713,7 +722,7 @@
 
   function naechsterZugFallsComputer() {
     clearTimeout(S.kiUhr);
-    if (S.sieger >= 0) return;
+    if (S.sieger >= 0 || S.pausiert) return;
     var p = S.spieler[S.current];
     if (!p || p.art !== "computer") return;
     S.kiUhr = setTimeout(function () {
@@ -738,6 +747,7 @@
     var a = S.raetsel;
     if (HB.Raetsel.erfuellt(a, S.brett, S.belegung)) {
       S.sieger = 0;
+      apiEnde("gewonnen");
       bestwertSetzen(a.id, S.raetselZuege);
       var best = bestwert(a.id);
       var lob = S.raetselZuege <= (a.min || a.maxZuege) ? "Genau die Mindestzahl!" : "Geschafft!";
@@ -752,6 +762,7 @@
     }
     if (S.raetselZuege >= S.zugLimit) {
       S.sieger = 0;
+      apiEnde("verloren");
       dialog("Zuglimit erreicht",
         "<p>Die Aufgabe war in " + S.zugLimit + " Zügen nicht geschafft. " +
         "Versuch es noch einmal – oder schau dir den Tipp an.</p>",
@@ -1025,6 +1036,7 @@
     clearTimeout(S.kiUhr);
     clearInterval(S.pollUhr);
     S.modus = "menue";
+    S.pausiert = false;
     S.sieger = -1;
     S.online = false;
     S.endeGezeigt = false;
@@ -1141,6 +1153,201 @@
     }
   }
 
+  /* ------------------------------------------------------------- API 2.0 */
+  function apiEmit(was, detail) {
+    try { window.dispatchEvent(new CustomEvent("halma:" + was, { detail: detail || {} })); } catch (e) {}
+  }
+  function apiFehler(code, feld) {
+    var a = { ok: false, fehler: code };
+    if (feld) a.feld = feld;
+    return a;
+  }
+  function apiEnde(grund) {
+    if (S.online || S.apiEndeGemeldet) return;
+    S.apiEndeGemeldet = true;
+    apiEmit("ende", {
+      grund: grund, punkte: 0, level: 1, levelAnzahl: 5,
+      tick: Math.max(0, (S.zugNr || 1) - 1), sieger: S.sieger,
+      variante: S.variante
+    });
+  }
+  function apiStil(stil) {
+    if (typeof stil !== "string") return null;
+    if (stil === "klassisch") stil = "normal";
+    if (!HB.Design.STILE[stil]) return null;
+    HB.Design.stilSetzen(stil);
+    return stil;
+  }
+  function apiZustand() {
+    return {
+      version: "2.0.0",
+      laeuft: S.modus !== "menue",
+      pausiert: !!S.pausiert,
+      startbildschirm: S.modus === "menue",
+      tick: Math.max(0, (S.zugNr || 1) - 1),
+      level: 1, levelAnzahl: 5, punkte: 0, extras: [],
+      richtung: { x: 0, y: 0 },
+      modus: S.modus, variante: S.variante, anzahl: S.anzahl,
+      gegner: S.gegner, stufe: S.stufe, zugNr: S.zugNr || 0,
+      current: S.current || 0, sieger: typeof S.sieger === "number" ? S.sieger : -1,
+      auswahl: S.auswahl, ziele: Array.isArray(S.ziele) ? S.ziele.slice() : [],
+      zug: S.letzterZug ? Object.assign({}, S.letzterZug) : null,
+      spieler: (S.spieler || []).map(function (p) {
+        return { name: p.name, art: p.art, bot: p.art === "computer", stufe: p.stufe || S.stufe };
+      }),
+      belegung: Array.isArray(S.belegung) ? S.belegung.slice() : [],
+      plaetze: Array.isArray(S.plaetze) ? S.plaetze.slice() : [],
+      stil: HB.Design.aktuell().id, stilWahl: true
+    };
+  }
+  function apiEinstellungen() {
+    return {
+      stile: ["normal", "maedchen", "buben"], stil: HB.Design.aktuell().id, stilWahl: true,
+      varianten: VARIANTEN.map(function (v) {
+        return { id: v.id, name: v.titel, spielerzahlen: v.spielerzahlen.slice(), art: v.art };
+      }),
+      variante: S.variante, anzahl: S.anzahl, gegner: S.gegner,
+      stufen: ["leicht", "mittel", "schwer"], stufe: S.stufe,
+      soloArt: S.soloArt || "klassisch", levelAnzahl: 5, version: "2.0.0"
+    };
+  }
+  function apiStart(konfiguration) {
+    var k = (konfiguration === undefined || konfiguration === null) ? {} : konfiguration;
+    if (typeof k !== "object" || Array.isArray(k)) return apiFehler("konfiguration-muss-objekt-sein");
+    var erlaubt = ["stil", "variante", "modus", "anzahl", "gegner", "stufe", "level", "raetsel", "lernen"];
+    var schluessel = Object.keys(k);
+    for (var i = 0; i < schluessel.length; i++) {
+      if (erlaubt.indexOf(schluessel[i]) < 0) return apiFehler("unbekanntes-feld", schluessel[i]);
+    }
+    if (k.stil !== undefined) {
+      var neuerStil = apiStil(k.stil);
+      if (!neuerStil) return apiFehler("unbekannter-stil", "stil");
+    }
+    if (schluessel.length === 0) {
+      if (S.modus !== "menue") return apiFehler("spiel-laeuft");
+      lokalStarten("klassisch", 2, "mensch", false);
+      return { ok: true, gestartet: true, modus: S.modus, variante: S.variante, anzahl: S.anzahl, stil: HB.Design.aktuell().id };
+    }
+    var startet = schluessel.some(function (x) {
+      return ["variante", "modus", "anzahl", "gegner", "stufe", "level", "raetsel"].indexOf(x) >= 0;
+    });
+    if (!startet) return { ok: true, gestartet: false, stil: HB.Design.aktuell().id, nurAnsicht: true };
+    if (S.modus !== "menue") return apiFehler("spiel-laeuft");
+
+    var variante = k.variante !== undefined ? k.variante : S.variante;
+    if (typeof variante !== "string" || !VARIANTEN.some(function (x) { return x.id === variante; })) {
+      return apiFehler("unbekannte-variante", "variante");
+    }
+    var modus = k.modus !== undefined ? k.modus : "";
+    if (modus !== "" && ["lokal", "solo", "raetsel", "knobeln", "online"].indexOf(modus) < 0) {
+      return apiFehler("unbekannter-modus", "modus");
+    }
+    if (modus === "online") {
+      if (!ONLINE) return apiFehler("online-nicht-verbunden");
+      return { ok: true, gestartet: false, modus: "online", online: true, stil: HB.Design.aktuell().id };
+    }
+    var istSolo = modus === "solo" || variante === "solo";
+    var v = varianteById(istSolo ? (S.soloArt || "klassisch") : variante);
+    var anzahl = k.anzahl !== undefined ? Number(k.anzahl) : (istSolo ? 2 : (v.art === "raetsel" ? 1 : S.anzahl));
+    if (!Number.isInteger(anzahl)) return apiFehler("anzahl-muss-ganzzahl-sein", "anzahl");
+    if (v.art === "raetsel") anzahl = 1;
+    if (v.spielerzahlen.indexOf(anzahl) < 0) return apiFehler("anzahl-nicht-erlaubt", "anzahl");
+    var gegner = k.gegner !== undefined ? k.gegner : S.gegner;
+    if (gegner !== "mensch" && gegner !== "computer") return apiFehler("unbekannter-gegner", "gegner");
+    if (k.stufe !== undefined) {
+      if (["leicht", "mittel", "schwer"].indexOf(k.stufe) < 0) return apiFehler("unbekannte-stufe", "stufe");
+      S.stufe = k.stufe;
+    }
+    if (k.lernen !== undefined) S.lernen = !!k.lernen;
+
+    if (k.raetsel !== undefined) {
+      if (typeof k.raetsel !== "string" || !HB.Raetsel.nachId(k.raetsel)) return apiFehler("unbekanntes-raetsel", "raetsel");
+      S.raetselId = k.raetsel;
+      raetselStarten(k.raetsel);
+      return { ok: true, gestartet: true, modus: "raetsel", raetsel: k.raetsel, stil: HB.Design.aktuell().id };
+    }
+    if (k.level !== undefined) {
+      var nr = Number(k.level);
+      if (!Number.isInteger(nr) || nr < 1 || nr > HB.Raetsel.AUFGABEN.length) {
+        return apiFehler("level-muss-1-bis-" + HB.Raetsel.AUFGABEN.length + "-sein", "level");
+      }
+      S.raetselId = HB.Raetsel.AUFGABEN[nr - 1].id;
+      raetselStarten(S.raetselId);
+      return { ok: true, gestartet: true, modus: "raetsel", level: nr, levelAnzahl: HB.Raetsel.AUFGABEN.length, stil: HB.Design.aktuell().id };
+    }
+    if (modus === "raetsel" || modus === "knobeln" || variante === "knobel") {
+      raetselStarten(S.raetselId);
+      return { ok: true, gestartet: true, modus: "raetsel", stil: HB.Design.aktuell().id };
+    }
+    if (modus === "solo" || variante === "solo") {
+      lokalStarten(S.soloArt || "klassisch", 2, "computer", true);
+      return { ok: true, gestartet: true, modus: "solo", variante: S.variante, anzahl: 2, stufe: S.stufe, stil: HB.Design.aktuell().id };
+    }
+    lokalStarten(variante, anzahl, gegner, false);
+    return { ok: true, gestartet: true, modus: S.modus, variante: S.variante, anzahl: S.anzahl, gegner: S.gegner, stufe: S.stufe, stil: HB.Design.aktuell().id };
+  }
+  function apiPause() {
+    if (S.modus === "menue" || !S.spieler.length || S.sieger >= 0) return apiFehler("spiel-laeuft-nicht");
+    if (!S.pausiert) {
+      S.pausiert = true;
+      clearTimeout(S.kiUhr);
+      apiEmit("pausiert", { tick: Math.max(0, (S.zugNr || 1) - 1) });
+    }
+    return { ok: true, pausiert: true };
+  }
+  function apiResume() {
+    if (S.modus === "menue" || !S.spieler.length || S.sieger >= 0) return apiFehler("spiel-laeuft-nicht");
+    if (S.pausiert) {
+      S.pausiert = false;
+      apiEmit("weiter", { tick: Math.max(0, (S.zugNr || 1) - 1) });
+      naechsterZugFallsComputer();
+    }
+    return { ok: true, pausiert: false };
+  }
+  function apiAktion(name, daten) {
+    if (daten !== undefined && (typeof daten !== "object" || daten === null || Array.isArray(daten))) {
+      return apiFehler("daten-muessen-objekt-sein");
+    }
+    daten = daten || {};
+    if (name === "start") return apiStart(daten);
+    if (name === "pause") return apiPause();
+    if (name === "weiter" || name === "resume" || name === "fortsetzen") return apiResume();
+    if (name === "startseite" || name === "stop") { zumMenue(); return { ok: true }; }
+    if (name === "neu") {
+      if (S.modus === "menue") return apiFehler("spiel-laeuft-nicht");
+      if (S.modus === "raetsel") raetselStarten(S.raetselId);
+      else if (S.online) aktion("reset");
+      else spielStarten();
+      return { ok: true };
+    }
+    if (name === "stil") {
+      var s = apiStil(daten.stil);
+      return s ? { ok: true, stil: s, nurAnsicht: true } : apiFehler("unbekannter-stil", "stil");
+    }
+    if (name === "variante") {
+      if (S.modus !== "menue") return apiFehler("aktion-nicht-erlaubt");
+      if (typeof daten.variante !== "string" || !varianteById(daten.variante)) return apiFehler("unbekannte-variante", "variante");
+      varianteWaehlen(daten.variante);
+      return { ok: true, variante: S.variante };
+    }
+    if (name === "waehle") {
+      if (S.modus === "menue" || S.pausiert || S.sieger >= 0 || S.online) return apiFehler("aktion-nicht-erlaubt");
+      var feld = Number(daten.feld);
+      if (!Number.isInteger(feld) || feld < 0 || feld >= (S.belegung || []).length) return apiFehler("feld-ungueltig", "feld");
+      feldKlick(feld);
+      return { ok: true };
+    }
+    if (name === "zug") {
+      if (S.modus === "menue" || S.pausiert || S.sieger >= 0 || S.online) return apiFehler("aktion-nicht-erlaubt");
+      var von = Number(daten.von), nach = Number(daten.nach);
+      if (!Number.isInteger(von) || !Number.isInteger(nach)) return apiFehler("zug-braucht-von-und-nach");
+      if (von < 0 || nach < 0 || von >= S.belegung.length || nach >= S.belegung.length) return apiFehler("feld-ungueltig");
+      macheZug(von, nach);
+      return { ok: true };
+    }
+    return apiFehler("unbekannte-aktion");
+  }
+
   HB.Main = {
     stilGewechselt: function () {
       S.farben = HB.Design.aktuell().figuren;
@@ -1148,6 +1355,22 @@
     },
     zustand: function () { return S; }
   };
+
+  window.Halma = Object.freeze({
+    name: "Halma",
+    version: "2.0.0",
+    bereit: true,
+    whenReady: function () { return Promise.resolve({ ok: true, version: "2.0.0" }); },
+    start: apiStart,
+    einstellungen: apiEinstellungen,
+    zustand: apiZustand,
+    startbildschirm: function () { zumMenue(); return { ok: true, startbildschirm: true }; },
+    stop: function () { zumMenue(); return { ok: true }; },
+    pause: apiPause,
+    resume: apiResume,
+    aktion: apiAktion
+  });
+  apiEmit("bereit", { version: "2.0.0" });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialisieren);
   else initialisieren();

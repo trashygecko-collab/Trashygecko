@@ -43,7 +43,7 @@ html[data-stil="buben"] body{background:radial-gradient(120% 72% at 50% -12%,#1d
 #buehne > *{min-width:0}
 .kopf{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .kopf h1{margin:0;font-size:16px;letter-spacing:5px;color:var(--gold);font-family:Georgia,serif;font-weight:700;text-shadow:0 1px 0 #00000066}
-.kopf .kn{padding:5px 11px;font-size:12px}
+.kopf .kn{padding:0 11px;font-size:12px;min-height:32px}
 button{
   font-family:inherit;font-size:14px;border-radius:9px;padding:8px 12px;cursor:pointer;
   background:linear-gradient(180deg,#163c30,#0d2b23);color:var(--text);
@@ -180,7 +180,7 @@ html[data-stil="buben"] .card.weg{border-color:#ffffff22}
 .feld select{font-family:inherit;font-size:14px;padding:6px;border-radius:8px;border:1px solid var(--rand);background:var(--panel2);color:var(--text)}
 .stilwahl{display:flex;gap:6px;flex-wrap:wrap}
 .felder .feld:nth-child(4){grid-column:1/-1}
-.stilwahl button{padding:6px 10px;font-size:12px}
+.stilwahl button{padding:0 10px;font-size:12px;min-height:32px}
 .stilwahl button[aria-pressed="true"]{outline:2px solid var(--gold);outline-offset:1px}
 #start .regeln-kurz{font-size:12px;line-height:1.45;color:var(--muted);margin:6px 0 10px}
 #startKnopf{width:100%;font-size:17px;padding:11px}
@@ -315,7 +315,7 @@ html[data-stil="buben"] .tz{background:#ffffff07;border-color:#ffffff10}
   :root{--karte:min(22.3vw,12vh,96px);--mini:clamp(18px,5.9vw,26px)}
   #buehne{padding:3px;gap:3px}
   .kopf h1{font-size:14px;letter-spacing:3px}
-  .kopf .kn{padding:4px 8px;font-size:11px}
+  .kopf .kn{padding:0 8px;font-size:11px;min-height:32px}
   #gegner{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;
     scroll-snap-type:x proximity;scrollbar-width:thin;padding-bottom:2px}
   .gegner{scroll-snap-align:center;flex:0 0 auto}
@@ -1527,6 +1527,19 @@ function einstellungen() {
 function starten(konf) {
   const k = konf === undefined || konf === null ? {} : konf;
   if (typeof k !== "object" || Array.isArray(k)) return { ok: false, fehler: "konfiguration-muss-objekt-sein" };
+  /* Reine Stilübergabe stellt nur die Ansicht ein – auch während einer
+     laufenden Partie und ohne eine neue Partie zu beginnen. */
+  const nurStil = Object.prototype.hasOwnProperty.call(k, "stil") &&
+    Object.keys(k).every((feld) => feld === "stil" || feld === "stilVonAussen");
+  if (nurStil) {
+    if (typeof k.stil !== "string") return { ok: false, fehler: "stil-muss-text-sein" };
+    if (!STILE.includes(k.stil)) return { ok: false, fehler: "unbekannter-stil" };
+    auswahl.stil = k.stil;
+    if (k.stilVonAussen) stilVonAussen = true;
+    stilAnwenden();
+    if (sp) anzeige(); else auswahlAnzeigen();
+    return { ok: true, gestartet: false, nurAnsicht: true, stil: auswahl.stil };
+  }
   if (k.online) {
     if (typeof k.online !== "object" || typeof k.online.id !== "string" || !k.online.id) {
       return { ok: false, fehler: "online-muss-id-haben" };

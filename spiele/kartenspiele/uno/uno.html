@@ -1629,6 +1629,10 @@ function startApi(config){
  const erlaubt=["stil","modus","bots","stufe","menschen","online"];
  for(const k of Object.keys(config))if(erlaubt.indexOf(k)<0)return fehler("unbekanntes-feld",k);
  if(phase==="spielen"||phase==="farbe"||phase==="challenge")return fehler("spiel-laeuft");
+ if(Object.keys(config).length===0){
+  modusAnwenden("bot"); startenLokal();
+  return {ok:true,gestartet:true,modus:modus,stil:stil};
+ }
  const spielStart=["modus","bots","stufe","menschen"].some(k=>Object.prototype.hasOwnProperty.call(config,k));
  if(Object.prototype.hasOwnProperty.call(config,"stil")){
   if(typeof config.stil!=="string")return fehler("stil-muss-text-sein","stil");
@@ -1679,6 +1683,7 @@ function zustandApi(){
  const s=sicht();
  return {
   laeuft:!!s&&s.status==="active"&&(s.phase==="spielen"||s.phase==="farbe"||s.phase==="challenge"),
+  startbildschirm:!s||s.status==="invited"||s.phase==="start",
   pausiert:pausiert,phase:s?s.phase:phase,modus:modus,rundenPhase:s?s.phase:"start",
   runde:s?s.runde:1,ziel:ZIEL,punkte:s?s.punkte:0,
   spieler:s?s.seats:[],zug:s?s.zug:0,richtung:s?s.richtung:1,

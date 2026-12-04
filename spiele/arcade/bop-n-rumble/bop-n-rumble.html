@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071113">
+<title>Bop 'n Rumble – TrashyGecko Arcade</title>
+<link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="../../spiel-start.css">
+<link rel="stylesheet" href="bop-n-rumble.css">
+</head>
+<body>
+<div class="rahmen">
+  <header class="kopf">
+    <a class="zurueck" href="../../spiele.html" data-tg-zurueck aria-label="Zurück zur Spieleübersicht"><span aria-hidden="true">‹</span> Spiele</a>
+    <div class="kopf-titel">
+      <span class="kopf-marke">TRASHYGECKO · ARCADE</span>
+      <span class="kopf-name">BOP 'N RUMBLE</span>
+    </div>
+    <div class="kopf-knoepfe">
+      <button type="button" id="tonKnopf" class="knopf" aria-pressed="true">Ton an</button>
+      <button type="button" id="vollbildKnopf" class="knopf">Vollbild</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ---------------------------------------------------------- Start -->
+    <section id="startBildschirm" class="start" aria-label="Startbildschirm">
+      <div class="start-held">
+        <div class="start-copy">
+          <p class="kicker">MELBOURNE · 1987 · NEU GEBOPPT</p>
+          <h1>BOP <span>'N</span><br>RUMBLE</h1>
+          <p class="claim">Neun Straßen. Fünf Leben. Ein Gecko, der nur nach Hause will.</p>
+          <p class="start-text">Der Boxgecko hat Feierabend – doch zwischen Hinterhof und Innenstadt will jeder noch eine Runde mitmischen. Keulen, Gorillas, Handtaschen und ein sehr großer Basketballer. Zeig ihnen, was ein ordentlicher Bop ist.</p>
+          <div class="chips" aria-label="Spielumfang">
+            <span>9 Bühnen</span><span>5 Leben</span><span>1 Spezialmove je Straße</span><span>offline</span>
+          </div>
+        </div>
+        <div class="start-bild">
+          <canvas id="startFigur" width="460" height="330" aria-label="Der Boxgecko vor der nächtlichen Stadt"></canvas>
+          <span class="stempel">GECKO<br>APPROVED</span>
+        </div>
+      </div>
+
+      <div class="start-raster">
+        <div>
+          <p class="abschnitt">Bühne wählen</p>
+          <div id="buehnenWahl" class="buehnen-wahl" role="group" aria-label="Bühne"></div>
+          <p id="buehnenInfo" class="buehnen-info"></p>
+        </div>
+
+        <div class="start-rechts">
+          <div class="start-block">
+            <p class="abschnitt">So wird gebopt</p>
+            <ul class="regeln">
+              <li><b><kbd>←</kbd> <kbd>→</kbd></b><span>gehen, <kbd>↑</kbd> springen, <kbd>↓</kbd> ducken</span></li>
+              <li><b><kbd>Leertaste</kbd></b><span>Jab – schnell und kurz</span></li>
+              <li><b><kbd>K</kbd></b><span>Tritt – weiter und härter</span></li>
+              <li><b><kbd>↑</kbd> + <kbd>Leertaste</kbd></b><span>Spezialmove der Bühne</span></li>
+              <li><b><kbd>↓</kbd> + <kbd>Leertaste</kbd></b><span>Bombe entschärfen</span></li>
+              <li><b><kbd>Esc</kbd></b><span>Pause</span></li>
+            </ul>
+          </div>
+
+          <div class="start-block">
+            <p class="abschnitt">Bestenliste</p>
+            <ol id="rekordListe" class="rekord-liste"></ol>
+          </div>
+
+          <div class="start-start">
+            <button type="button" id="startKnopf" class="start-knopf">Bühne 1 starten <span>5 Leben</span></button>
+            <p id="startStatus" class="start-status">Hinterhof · Der Ohrwutzler</p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="start-fuss">
+        <p><b>Handy:</b> Tasten unter dem Feld – links/rechts, springen, ducken, Jab, Tritt, Spezial.</p>
+        <p><b>Ton:</b> eigener Chiptune, keine Originalmusik.</p>
+        <p class="recht">Eigenständiger Nachbau nach der C64-Vorlage von 1987. Keine Originalgrafik, kein Originalsound.</p>
+      </footer>
+    </section>
+
+    <!-- ---------------------------------------------------------- Spiel -->
+    <section id="spielBereich" class="spiel" hidden aria-label="Spielfeld">
+      <div class="hud" aria-label="Spielstand">
+        <div class="hud-block level"><span>Bühne</span><strong id="hudLevel">1 · Hinterhof</strong></div>
+        <div class="hud-block zeit"><span>Zeit</span><strong id="hudZeit">1:40</strong></div>
+        <div class="hud-block punkte"><span>Punkte</span><strong id="hudPunkte">0</strong></div>
+        <div class="hud-block leben"><span>Leben</span><strong id="hudLeben">●●●●●</strong></div>
+        <div class="hud-energie"><span>Energie</span><div class="balken"><i id="hudEnergie"></i></div></div>
+        <div class="hud-gegner" id="hudGegner"><span>Gegner</span><div class="balken"><i id="hudGegnerFuell"></i></div></div>
+        <div class="hud-block combo"><span>Serie</span><strong id="hudCombo">×1</strong></div>
+        <div class="hud-block spezial"><span>Spezial</span><strong id="hudSpezial">bereit</strong></div>
+        <div class="hud-knoepfe">
+          <button type="button" id="pauseKnopf" class="hud-knopf">Pause</button>
+          <button type="button" id="stopKnopf" class="hud-knopf">Beenden</button>
+        </div>
+      </div>
+      <div class="fortschritt" aria-hidden="true"><i id="hudFortschritt"></i><span class="tuer" id="hudTuer">▮</span></div>
+
+      <div id="buehne" class="buehne">
+        <canvas id="feld" width="960" height="540" tabindex="0" aria-label="Straße: mit Pfeiltasten laufen und springen, mit Leertaste zuschlagen"></canvas>
+        <div id="overlay" class="overlay" hidden>
+          <section id="blatt" class="blatt" role="dialog" aria-modal="true" aria-label="Spielmeldung"></section>
+        </div>
+      </div>
+
+      <div class="mobil-info">
+        <p class="mi-kicker">Bühne <span id="mobilBuehneNr">1</span> von 9</p>
+        <p class="mi-name" id="mobilBuehneName">Hinterhof</p>
+        <div class="mi-punkte" id="mobilDots">
+          <i class="an"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <p class="mi-spezial"><span>Spezial</span><b id="mobilSpezial">Der Ohrwutzler</b></p>
+        <p class="mi-tipp">★ ist der Spezialmove · ↓ + BOP entschärft Bomben.</p>
+      </div>
+
+      <div class="touch" aria-label="Touch-Steuerung">
+        <div class="pad">
+          <button type="button" class="taste taste--klein" data-halt="links" aria-label="Nach links gehen">◀</button>
+          <button type="button" class="taste taste--klein" data-halt="rechts" aria-label="Nach rechts gehen">▶</button>
+          <button type="button" class="taste taste--klein" data-halt="ducken" aria-label="Ducken">▼</button>
+        </div>
+        <div class="pad-rechts">
+          <button type="button" class="taste taste--klein" data-tipp="springen" aria-label="Springen">▲</button>
+          <button type="button" class="taste taste--schlag" data-tipp="schlag" aria-label="Schlagen">BOP</button>
+          <button type="button" class="taste" data-tipp="tritt" aria-label="Treten">KICK</button>
+          <button type="button" class="taste taste--spezial" data-tipp="spezial" aria-label="Spezialmove">★</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="../../spiel-start.js"></script>
+<script src="js/level.js"></script>
+<script src="js/grafik.js"></script>
+<script src="js/spiel.js"></script>
+<script src="../../zurueck.js" data-kein-knopf="1"></script>
+</body>
+</html>

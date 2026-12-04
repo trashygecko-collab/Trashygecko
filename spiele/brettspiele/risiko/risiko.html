@@ -3384,6 +3384,10 @@ function tgBotNamenZiehen(anzahl, belegt) {
       var startet = ["modus", "anzahl", "menschen", "stufe", "namen", "online"].some(function (x) {
         return Object.prototype.hasOwnProperty.call(k, x);
       });
+      if (Object.keys(k).length === 0) {
+        if (!document.getElementById("spiel").hidden && !S.vorbei) return { ok: false, fehler: "spiel-laeuft" };
+        return starteSpiel();
+      }
       if (!startet) return { ok: true, gestartet: false, stil: STIL };
       if (!document.getElementById("spiel").hidden && !S.vorbei) return { ok: false, fehler: "spiel-laeuft" };
       if (k.online && FERN) { spielFeldZeigen(); return { ok: true, gestartet: false, online: true, stil: STIL }; }
