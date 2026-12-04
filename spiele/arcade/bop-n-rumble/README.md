@@ -15,8 +15,9 @@ Server.
 - **Bombe:** `↓` + `Leertaste` entschärft eine liegende Bombe in Reichweite
   (+300 Punkte). Wer sie anfasst, verliert ein Leben.
 - **Smartphone/Tablet:** Tasten unter dem Feld (links, rechts, ducken,
-  springen, BOP, KICK, ★). Hoch- und Querformat werden unterstützt; im
-  Querformat liegen die Tasten über dem unteren Bildrand.
+  springen, BOP, KICK, ★), im Querformat in den Seitenrändern. Auf schmalen
+  Seiten steht der Startknopf fest am unteren Bildschirmrand; Intro-, Pause-
+  und Ergebnis-Karten nutzen den ganzen Bildschirm.
 - **Vollbild:** Knopf im Kopf; nutzt `spiel-start.js` (`TGSpiel`), wenn die
   Seite in der Sammlung läuft.
 
@@ -151,22 +152,60 @@ js/spiel.js            Mechanik, Gegner-KI, Ton, Eingaben, Schnittstelle
   Diskettenverzeichnis, dem C64-Wiki und GameFAQs belegt. Originalgrafik und
   -sound sind nicht enthalten.
 
-## Geprüft (4.12.2026)
+## Geprüft (4.12.2026, Android-Emulation mit echten Touch-Events)
 
-- Alle neun Bühnen starten im echten Chromium ohne Seitenfehler; die
-  Zeichenfläche liefert in jeder Bühne ein gefülltes Bild.
-- Bühne 1 mit echter Tastatur in 15,8 s durchgespielt: 4851 Punkte, 5 Leben,
-  alle vier Wellen, Ausgang, Bühnenblatt „Straße frei!“.
-- Kampf: Jab/Tritt/Spezial, Treffer, K.O., Serie, Punkte; Gegnerangriff
-  kostet 8 Energie, das kleine Mädchen 6.
-- Herz +35 Energie, Bombe fangen kostet ein Leben, `↓` + `Leertaste`
-  entschärft (+300), Zeitablauf kostet ein Leben, Game over und Sieg
-  inklusive Ereignis und Rekord.
-- Handy 390 × 844: kein Querscrollen, Seite genau 844 px, Feld 390 × 219,
-  Tasten 56/64 px; Touch läuft und schlägt. 320 × 568: 320/568 px, Feld
-  320 × 180, Tasten 50/58 px. Querformat 844 × 390: Feld 562 × 316, Tasten
-  in den Seitenrändern und nicht über der Straße.
-- `file://` startet ohne externe Anfragen.
-- Freier Bot-Durchlauf über alle neun Bühnen: 250,4 s, 65.942 Punkte,
-  Game over auf Bühne 9. Sieg, Zeitablauf, Herz, Bombe und Entschärfen
-  wurden zusätzlich über die Spielzustände geprüft.
+**Gefundene Startursache:** Auf 390 × 844 lag der Startknopf bei y = 1251
+(unteres Bildende 844) und war erst nach 770 px Scrollen sichtbar. Nach dem
+Start lief die Phase zwar auf `intro`, aber das Intro-Overlay war auf die
+16:9-Bühne (219 px) begrenzt: Die Karte endete bei y = 330, der einzige
+Weiter-Knopf „Los geht’s“ lag bei y = 381–420 und war damit abgeschnitten.
+Das erklärt sowohl „bleibt im Startbildschirm“ als auch „Level startet nicht“.
+
+**Behoben:** Auf ≤ 900 px ist die Startleiste mit dem Startknopf fest am
+unteren Rand (inkl. Safe-Area) und sofort sichtbar. Intro-, Pause-,
+Bühnenende-, Game-over- und Sieg-Overlays sind bildschirmfüllend; die Karte
+scrollt bei Bedarf, die Aktionsknöpfe bleiben sichtbar. Die Touchgruppen sind
+neu geordnet: links ◀ ▶ mit ▼ darunter, rechts ▲/★ oben und BOP/KICK unten,
+mit sichtbaren Labels für Sprung, Ducken und Spezial. Keine API- oder
+Offline-Änderungen, keine anderen Spiele berührt.
+
+**Gemessen (Chromium, Android-Emulation, echte CDP-Touch-Events):**
+
+- 390 × 844: Startknopf y = 759–807, sofort sichtbar; Intro-Karte 263–581,
+  „Los geht’s“ 522–566; Tasten 56/64 px, sieben Tasten ohne Überlappung oder
+  Abschneiden; Seite 390 px breit, kein Querscrollen.
+- 320 × 568: Startknopf y = 483–531; Intro-Karte 125–443, „Los geht’s“
+  384–428; Tasten 50/58 px; alle sieben Tasten enden spätestens bei y = 560.
+- 320 × 480 (sichtbare Höhe mit Android-Adressleiste): Startknopf 395–443,
+  Intro 340–384; Infozeile auf den Bühnenamen reduziert, alle Tasten enden
+  bei y = 479; nichts abgeschnitten.
+- 844 × 390 (Querformat): Startknopf y = 305–353; Intro-Karte 49–341,
+  „Los geht’s“ 283–327; Tasten 48/54 px in den schwarzen Seitenrändern,
+  nicht über der Straße.
+- Pause, Beenden, Vollbild und die Knöpfe in den Overlays sind mindestens
+  44 px hoch; die sieben Spieltasten 48–64 px.
+- Startablauf per Touch: Startbildschirm → Bühne wählen → Start → `intro` →
+  „Los geht’s“ → `spiel`, ohne JS-Fehler; „Zur Auswahl“ im Intro führt
+  zurück. Drehung 390 × 844 → 844 × 390 → 390 × 844 lässt die Partie
+  weiterlaufen, alle Tasten bleiben im Bild.
+- Bewegung 207 px in 0,8 s; BOP, KICK, Sprung, Ducken und Spezial lösen aus;
+  gleichzeitiges Halten von „rechts“ und Tippen auf BOP funktioniert
+  (Mehrfinger-Touch). Treffer senken Energie von 100 auf 1 und kosten ein
+  Leben (5 → 4).
+- Bühne 1 mit reinen Touch-Eingaben in 16,2 s auf 390 × 844 (2308 Punkte)
+  und in 15,7 s auf 320 × 568 (2550 Punkte): vier Wellen, 5 Leben, Ausgang,
+  Bühnenblatt, Weiter zu Bühne 2; Pause/Weiter und „Beenden“ zurück zum
+  Startbildschirm funktionieren.
+- Bühne 9: vier Wellen, Boss „Der Bop-König“ (398 HP) besiegt, `sieg` nach
+  32,7 s, 19.966 Punkte, 5 Leben; Sieg-Overlay vollständig sichtbar,
+  „Zur Auswahl“ führt zurück.
+- Game-over-Overlay auf 320 × 568 (Endzustand für die Layoutmessung gesetzt):
+  Karte 121–447, beide Knöpfe 386–430 und 44 px hoch; „Nochmal“ → `intro`,
+  „Zur Auswahl“ → `start`. Auf 320 × 480 liegt die Karte 77–403, die Knöpfe
+  342–386.
+
+**Nicht geprüft (wichtig):** Es stand kein physisches Android-Gerät zur
+Verfügung. Die Prüfung lief in Chromium mit Android-Viewports, `hasTouch` und
+echten Touch-Events, ersetzt aber **keine** Handyprüfung mit echtem Finger,
+Android-Chrome-Adressleiste, Notch/Safe-Area, Lautsprecherausgabe, Vollbild
+oder Geräteleistung. Diese Punkte bleiben offen.
