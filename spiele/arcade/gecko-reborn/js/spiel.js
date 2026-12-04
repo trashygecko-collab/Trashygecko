@@ -18,10 +18,9 @@
   var GRAFIK = window.TGGeckoRebornGrafik;
   try { delete window.TGGeckoRebornGrafik; } catch (e) { /* nur aufräumen */ }
 
-  var VERSION = "2.0.0";
+  var VERSION = "2.1.0";
   var SPEICHER = "gecko-reborn-spielstand";
-  var BOSS_SCHWELLE = 9;
-  var BAU = 1;
+  var BAU = 2;
 
   var STUFEN_XP = [0, 40, 110, 220, 380, 600, 900, 1300, 1800, 2400, 3100, 3900, 4800];
   var STUFEN = {
@@ -71,12 +70,85 @@
     { name: "Drachenschuppe", schutz: 0.23 }
   ];
 
+  /* Glut ist die zweite Währung: dauerhafte Schmiedearbeit statt Talenten.
+     Jede Stufe wirkt sofort und bleibt über alle Läufe erhalten. */
+  var SCHMIEDE = [
+    { id: "klinge", symbol: "⚔", name: "Klinge", max: 5, kosten: [35, 75, 130, 200, 290],
+      text: "Jede Stufe schärft das Schwert um 10 % Schaden.",
+      wert: function (n) { return "+" + (n * 10) + " % Schwertschaden"; } },
+    { id: "wucht", symbol: "◎", name: "Wucht", max: 3, kosten: [55, 115, 190],
+      text: "Weiterer Rundumschlag: Der Kreis wird größer und trifft früher.",
+      wert: function (n) { return "+" + (n * 12) + " % Schlagradius"; } },
+    { id: "tempo", symbol: "⚡", name: "Tempo", max: 3, kosten: [60, 125, 205],
+      text: "Schnellere Schläge. Zwischen zwei Hieben bleibt weniger Pause.",
+      wert: function (n) { return "−" + (n * 7) + " % Abklingzeit"; } },
+    { id: "herz", symbol: "❤", name: "Herzkern", max: 4, kosten: [45, 95, 160, 245],
+      text: "Mehr Lebensenergie für lange Kämpfe.",
+      wert: function (n) { return "+" + (n * 16) + " max. Leben"; } },
+    { id: "haut", symbol: "🛡", name: "Schuppenhaut", max: 3, kosten: [50, 110, 185],
+      text: "Härtet die Haut gegen jeden Treffer.",
+      wert: function (n) { return "−" + (n * 5) + " % erlittener Schaden"; } },
+    { id: "krit", symbol: "✦", name: "Glutblick", max: 3, kosten: [70, 145, 230],
+      text: "Findet die Lücke: höhere Chance auf kritische Treffer.",
+      wert: function (n) { return (8 + n * 5) + " % kritische Chance"; } },
+    { id: "raub", symbol: "🩸", name: "Lebensraub", max: 2, kosten: [140, 260],
+      text: "Jeder Treffer gibt ein wenig Leben zurück.",
+      wert: function (n) { return "Heilung von " + (n * 3.5) + " % des Schadens"; } },
+    { id: "aufladung", symbol: "☄", name: "Aufladung", max: 1, kosten: [170],
+      text: "Halte den Angriff: Das Schwert lädt sich auf und entfesselt einen Donnerhieb.",
+      wert: function () { return "Donnerhieb freigeschaltet"; } },
+    { id: "schock", symbol: "◉", name: "Schockwelle", max: 3, kosten: [110, 210, 330],
+      text: "Die Spezialfähigkeit wird größer und härter.",
+      wert: function (n) { return "+" + (n * 14) + " % Radius · +" + (n * 22) + " % Schaden"; } },
+    { id: "wind", symbol: "➤", name: "Windschritt", max: 2, kosten: [90, 180],
+      text: "Der Ausweichschritt ist schneller wieder bereit.",
+      wert: function (n) { return "−" + (n * 0.24).toFixed(2).replace(".", ",") + " s Abklingzeit"; } }
+  ];
+
+  /* Drei Gebiete, die in einem Lauf nacheinander erobert werden. Jedes hat
+     eigene Gegner, einen Wächter und ein Tor zum nächsten Abschnitt. */
+  var GEBIETE = [
+    {
+      id: "fluesterwald", name: "Flüsterwald", breite: 2400, hoehe: 1500,
+      lager: { x: 300, y: 790 }, arena: { x: 2110, y: 750 }, start: { x: 475, y: 900 },
+      tor: { x: 2310, y: 750 }, schwelle: 8, anzahl: 12,
+      gegner: ["schleim", "flatter", "pilz", "wolf", "geist"],
+      boss: { art: "hueter", name: "Wurzelwächter", hp: 250, tempo: 34, schaden: 13, r: 44, groesse: 116 },
+      torText: "Das Tor zur Glutschlucht ist offen.",
+      ziel: "Besiege den Wurzelwächter im Osten"
+    },
+    {
+      id: "glutschlucht", name: "Glutschlucht", breite: 2800, hoehe: 1700,
+      lager: { x: 200, y: 900 }, arena: { x: 2460, y: 850 }, start: { x: 300, y: 960 },
+      tor: { x: 2700, y: 850 }, schwelle: 10, anzahl: 15,
+      gegner: ["glutling", "aschefliege", "golem", "schleim", "wolf"],
+      boss: { art: "koloss", name: "Glutkoloss", hp: 430, tempo: 26, schaden: 17, r: 52, groesse: 138 },
+      torText: "Der Weg zum Wurzelthron ist frei.",
+      ziel: "Zerschlage den Glutkoloss in der Schlucht"
+    },
+    {
+      id: "wurzelthron", name: "Wurzelthron", breite: 1800, hoehe: 1400,
+      lager: { x: 160, y: 700 }, arena: { x: 1220, y: 700 }, start: { x: 230, y: 780 },
+      tor: { x: 1700, y: 700 }, schwelle: 0, anzahl: 6,
+      gegner: ["geist", "flatter", "wolf", "golem"],
+      boss: { art: "koenig", name: "Wurzelkönig", hp: 760, tempo: 30, schaden: 18, r: 54, groesse: 158 },
+      torText: "",
+      ziel: "Stürze den Wurzelkönig"
+    }
+  ];
+
   var TYPEN = {
     schleim: { name: "Moos-Schleim", sprite: "schleim", hp: 30, tempo: 42, r: 17, groesse: 36, schaden: 8, glut: 5, gold: [2, 4] },
     flatter: { name: "Flaumflatterer", sprite: "flatter", hp: 23, tempo: 78, r: 14, groesse: 32, schaden: 6, glut: 5, gold: [2, 4] },
     pilz: { name: "Sporenpilz", sprite: "pilz", hp: 38, tempo: 28, r: 17, groesse: 40, schaden: 7, glut: 6, gold: [3, 5] },
     wolf: { name: "Waldwölfchen", sprite: "wolf", hp: 52, tempo: 54, r: 20, groesse: 48, schaden: 11, glut: 8, gold: [3, 6] },
-    geist: { name: "Nebelgeist", sprite: "geist", hp: 34, tempo: 42, r: 16, groesse: 42, schaden: 9, glut: 7, gold: [3, 5] }
+    geist: { name: "Nebelgeist", sprite: "geist", hp: 34, tempo: 42, r: 16, groesse: 42, schaden: 9, glut: 7, gold: [3, 5] },
+    glutling: { name: "Glutling", sprite: "glutling", hp: 34, tempo: 96, r: 15, groesse: 34, schaden: 9, glut: 7, gold: [3, 6], feuer: true },
+    aschefliege: { name: "Aschefliege", sprite: "aschefliege", hp: 28, tempo: 86, r: 14, groesse: 32, schaden: 7, glut: 6, gold: [2, 5], feuer: true },
+    golem: { name: "Steinwächter", sprite: "golem", hp: 92, tempo: 26, r: 21, groesse: 52, schaden: 14, glut: 12, gold: [5, 9], haerte: 0.82 },
+    hueter: { name: "Wurzelwächter", sprite: "hueter", hp: 250, tempo: 34, r: 44, groesse: 116, schaden: 13, glut: 30, gold: [14, 22] },
+    koloss: { name: "Glutkoloss", sprite: "koloss", hp: 430, tempo: 26, r: 52, groesse: 138, schaden: 17, glut: 45, gold: [22, 34] },
+    koenig: { name: "Wurzelkönig", sprite: "boss", hp: 760, tempo: 30, r: 54, groesse: 158, schaden: 18, glut: 70, gold: [30, 45] }
   };
 
   var dom = {};
@@ -94,6 +166,9 @@
   var AUSWAHL = { modus: "solo", stufe: "normal", stil: "normal", begleiter: "" };
   var lagerKontext = "start";
   var campTab = "talente";
+  var TOUCH_MODUS = "direkt";
+  var touchHinweisTimer = 0;
+  try { if (localStorage.getItem("gecko-reborn-touch") === "tasten") TOUCH_MODUS = "tasten"; } catch (e) { /* optional */ }
   var sharedStilAktiv = false;
 
   var S = {
@@ -113,6 +188,13 @@
     effekte: [],
     texte: [],
     flaechen: [],
+    gebiet: 0,
+    schwelle: 8,
+    hitstop: 0,
+    lade: 0,
+    ladeAktiv: false,
+    geheim: 0,
+    torUebergang: 0,
     boss: null,
     bossAktiv: false,
     kills: 0,
@@ -127,6 +209,11 @@
     mausAktiv: false,
     tasten: {},
     stick: { aktiv: false, x: 0, y: 0, id: null },
+    weg: null,
+    autoZiel: null,
+    autoHalten: false,
+    autoHaltenZeit: 0,
+    wegZeiger: null,
     online: {
       aktiv: false, rolle: "", partnerName: "", partnerBegleiter: "",
       seed: 0, remote: { x: 0, y: 0 }, ausgang: { angriff: false, spezial: false, ausweichen: false },
@@ -179,14 +266,20 @@
 
   /* ---------------------------------------------------------- Fortschritt */
   function standardMeta() {
+    var schmiede = {};
+    SCHMIEDE.forEach(function (s) { schmiede[s.id] = 0; });
     return {
-      v: 1,
+      v: 2,
       glut: 0,
+      erfahrung: 0,
       gold: 0,
       siege: 0,
       laeufe: 0,
       besteKills: 0,
+      bestesGebiet: 0,
+      geheimnisse: 0,
       skills: { leben: 0, angriff: 0, verteidigung: 0, bewegung: 0, beute: 0 },
+      schmiede: schmiede,
       stufe: "normal",
       stil: "normal",
       begleiter: ""
@@ -205,9 +298,22 @@
           m.siege = Math.max(0, Math.floor(Number(d.siege) || 0));
           m.laeufe = Math.max(0, Math.floor(Number(d.laeufe) || 0));
           m.besteKills = Math.max(0, Math.floor(Number(d.besteKills) || 0));
+          m.bestesGebiet = Math.max(0, Math.floor(Number(d.bestesGebiet) || 0));
+          m.geheimnisse = Math.max(0, Math.floor(Number(d.geheimnisse) || 0));
+          // Fassung 1 hatte Glut nur als Erfahrung. Sie bleibt als Erfahrung
+          // erhalten und wird zusätzlich als Startguthaben ausgegeben, damit
+          // alte Spielstände weder Stufen noch gesammelte Glut verlieren.
+          m.erfahrung = d.v >= 2
+            ? Math.max(0, Math.floor(Number(d.erfahrung) || 0))
+            : m.glut;
           if (d.skills && typeof d.skills === "object") {
             SKILLS.forEach(function (s) {
               m.skills[s.id] = clamp(Math.floor(Number(d.skills[s.id]) || 0), 0, 4);
+            });
+          }
+          if (d.schmiede && typeof d.schmiede === "object") {
+            SCHMIEDE.forEach(function (s) {
+              m.schmiede[s.id] = clamp(Math.floor(Number(d.schmiede[s.id]) || 0), 0, s.max);
             });
           }
           if (STUFEN[d.stufe]) m.stufe = d.stufe;
@@ -221,6 +327,7 @@
 
   function metaSpeichern() {
     try {
+      meta.v = 2;
       meta.stufe = AUSWAHL.stufe;
       meta.stil = AUSWAHL.stil;
       localStorage.setItem(SPEICHER, JSON.stringify(meta));
@@ -256,14 +363,14 @@
   }
 
   function fortschrittProzent() {
-    var jetzt = stufeVonGlut(meta.glut);
-    var a = stufenStart(jetzt), b = naechsteGlut(meta.glut);
-    return Math.max(3, Math.min(100, Math.round((meta.glut - a) / Math.max(1, b - a) * 100)));
+    var jetzt = stufeVonGlut(meta.erfahrung);
+    var a = stufenStart(jetzt), b = naechsteGlut(meta.erfahrung);
+    return Math.max(3, Math.min(100, Math.round((meta.erfahrung - a) / Math.max(1, b - a) * 100)));
   }
 
   function gefaehrteFrei(id) {
     var g = GEFAHRTEN.find(function (x) { return x.id === id; });
-    return Boolean(g && stufeVonGlut(meta.glut) >= g.stufe);
+    return Boolean(g && stufeVonGlut(meta.erfahrung) >= g.stufe);
   }
 
   // Jeder Spieler bringt seine eigenen dauerhaften Verbesserungen mit. Im
@@ -272,15 +379,22 @@
   function spielerSkills(p) {
     return p && p.skills ? p.skills : meta.skills;
   }
+  function schmiedeWert(id) { return meta.schmiede[id] || 0; }
   function maxLebenMit(skills) {
-    return 80 + ((skills && skills.leben) || 0) * 18;
+    return 80 + ((skills && skills.leben) || 0) * 18 + schmiedeWert("herz") * 16;
   }
   function maxLeben() { return maxLebenMit(meta.skills); }
-  function schadensFaktor(p) { return 1 + (spielerSkills(p).angriff || 0) * 0.12; }
-  function abwehrFaktor(p) { return 1 - (spielerSkills(p).verteidigung || 0) * 0.07; }
+  function schadensFaktor(p) { return 1 + (spielerSkills(p).angriff || 0) * 0.12 + schmiedeWert("klinge") * 0.10; }
+  function abwehrFaktor(p) { return (1 - (spielerSkills(p).verteidigung || 0) * 0.07) * (1 - schmiedeWert("haut") * 0.05); }
   function tempoFaktor(p) { return 1 + (spielerSkills(p).bewegung || 0) * 0.07; }
   function beuteFaktor() { return 1 + (meta.skills.beute || 0) * 0.12; }
-  function ausweichZeit(p) { return Math.max(1.15, 2.2 - (spielerSkills(p).bewegung || 0) * 0.14); }
+  function ausweichZeit(p) { return Math.max(0.9, 2.2 - (spielerSkills(p).bewegung || 0) * 0.14 - schmiedeWert("wind") * 0.24); }
+  function kritChance() { return 0.08 + schmiedeWert("krit") * 0.05; }
+  function lebensraub(p, schaden) {
+    var anteil = schmiedeWert("raub") * 0.035;
+    if (anteil <= 0 || !p || p.down || p.hp >= p.maxHp) return;
+    p.hp = Math.min(p.maxHp, p.hp + schaden * anteil);
+  }
 
   function stufeWerte() { return STUFEN[AUSWAHL.stufe] || STUFEN.normal; }
 
@@ -325,7 +439,7 @@
     return { art: "baum", x: x, y: y, r: r, kollision: Math.max(10, r * 0.38), fest: true };
   }
 
-  function baueWelt(seed) {
+  function baueWaldWelt(seed) {
     seed = (seed >>> 0) || 1;
     var r = rng(seed);
     var w = {
@@ -339,7 +453,9 @@
         { x: 870, y: 540, offen: false },
         { x: 1480, y: 1050, offen: false },
         { x: 1720, y: 530, offen: false },
-        { x: 1060, y: 1230, offen: false }
+        { x: 1060, y: 1230, offen: false },
+        { x: 1220, y: 320, offen: false, geheim: true },
+        { x: 2180, y: 1290, offen: false, geheim: true }
       ]
     };
     // Bäume im Flüsterwald: nicht auf dem Weg, nicht im Lager, nicht in der Arena.
@@ -385,6 +501,142 @@
     return w;
   }
 
+  function wegMitteVon(punkte, x) {
+    if (!punkte || !punkte.length) return 700;
+    if (x <= punkte[0][0]) return punkte[0][1];
+    for (var i = 1; i < punkte.length; i++) {
+      if (x <= punkte[i][0]) {
+        var a = punkte[i - 1], b = punkte[i];
+        return a[1] + (b[1] - a[1]) * ((x - a[0]) / Math.max(1, b[0] - a[0]));
+      }
+    }
+    return punkte[punkte.length - 1][1];
+  }
+
+  function inLava(w, x, y, pad) {
+    return (w.lava || []).some(function (l) {
+      return Math.hypot(x - l.x, y - l.y) < Math.max(l.rx, l.ry) + (pad || 0);
+    });
+  }
+
+  function baueWelt(seed, gebiet) {
+    var g = clamp(gebiet || 0, 0, GEBIETE.length - 1);
+    if (g === 0) {
+      var w = baueWaldWelt(seed);
+      w.gebiet = 0;
+      w.name = GEBIETE[0].name;
+      w.wegPunkte = WEG_PUNKTE;
+      w.sperreX = 1840;
+      w.tor = { x: GEBIETE[0].tor.x, y: GEBIETE[0].tor.y, offen: false };
+      w.torOffen = false;
+      return w;
+    }
+    if (g === 1) return baueSchluchtWelt(seed);
+    return baueThronWelt(seed);
+  }
+
+  function baueSchluchtWelt(seed) {
+    seed = (seed >>> 0) || 1;
+    var r = rng(seed ^ 0x5c41);
+    var geb = GEBIETE[1];
+    var w = {
+      breite: geb.breite, hoehe: geb.hoehe, seed: seed, gebiet: 1, name: geb.name,
+      lager: { x: geb.lager.x, y: geb.lager.y },
+      arena: { x: geb.arena.x, y: geb.arena.y },
+      tor: { x: geb.tor.x, y: geb.tor.y, offen: false },
+      sperreX: 2160,
+      wegPunkte: [[200, 900], [650, 880], [1150, 940], [1650, 870], [2100, 900], [2460, 850]],
+      objekte: [], chests: [], lava: [], geheim: [],
+      chestsOffen: 0, torOffen: false
+    };
+    w.lava = [
+      { x: 780, y: 1290, rx: 120, ry: 70 },
+      { x: 1300, y: 420, rx: 100, ry: 62 },
+      { x: 1680, y: 1300, rx: 140, ry: 78 },
+      { x: 2060, y: 470, rx: 110, ry: 64 },
+      { x: 2260, y: 1190, rx: 92, ry: 56 },
+      { x: 980, y: 610, rx: 82, ry: 50 },
+      { x: 420, y: 1320, rx: 70, ry: 44 }
+    ];
+    var i, x, y;
+    for (i = 0; i < 78; i++) {
+      x = 120 + r() * (w.breite - 240);
+      y = 180 + r() * (w.hoehe - 320);
+      if (Math.abs(y - wegMitteVon(w.wegPunkte, x)) < 128) continue;
+      if (Math.hypot(x - w.lager.x, y - w.lager.y) < 330) continue;
+      if (Math.hypot(x - w.arena.x, y - w.arena.y) < 380) continue;
+      if (inLava(w, x, y, 60)) continue;
+      w.objekte.push(festesObjekt(x, y, 26 + r() * 24));
+    }
+    for (i = 0; i < 26; i++) {
+      x = 200 + r() * (w.breite - 400);
+      y = 240 + r() * (w.hoehe - 480);
+      if (Math.abs(y - wegMitteVon(w.wegPunkte, x)) < 120) continue;
+      if (inLava(w, x, y, 40)) continue;
+      var rr = 20 + r() * 18;
+      w.objekte.push({ art: "stein", x: x, y: y, r: rr, kollision: rr * 0.62, fest: true });
+    }
+    w.chests = [
+      { x: 720, y: 560, offen: false },
+      { x: 1510, y: 1230, offen: false },
+      { x: 1980, y: 1080, offen: false, geheim: true },
+      { x: 1120, y: 1370, offen: false },
+      { x: 2380, y: 430, offen: false, geheim: true },
+      { x: 2080, y: 700, offen: false }
+    ];
+    w.chests.forEach(function (c) {
+      for (var k = 0; k < 24; k++) {
+        if (positionFreiIn(w, c.x, c.y, 28) && !inLava(w, c.x, c.y, 30)) break;
+        c.x += 30; c.y += 22;
+      }
+    });
+    return w;
+  }
+
+  function baueThronWelt(seed) {
+    seed = (seed >>> 0) || 1;
+    var r = rng(seed ^ 0x7a11);
+    var geb = GEBIETE[2];
+    var w = {
+      breite: geb.breite, hoehe: geb.hoehe, seed: seed, gebiet: 2, name: geb.name,
+      lager: { x: geb.lager.x, y: geb.lager.y },
+      arena: { x: geb.arena.x, y: geb.arena.y },
+      tor: { x: geb.tor.x, y: geb.tor.y, offen: false },
+      sperreX: 0,
+      wegPunkte: [[160, 700], [600, 700], [900, 700], [1220, 700], [1700, 700]],
+      objekte: [], chests: [], lava: [], geheim: [],
+      chestsOffen: 0, torOffen: false
+    };
+    var i, x, y;
+    for (i = 0; i < 42; i++) {
+      x = 90 + r() * (w.breite - 180);
+      y = 150 + r() * (w.hoehe - 300);
+      if (Math.abs(y - 700) < 150 && x < 1500) continue;
+      if (Math.hypot(x - w.lager.x, y - w.lager.y) < 300) continue;
+      if (Math.hypot(x - w.arena.x, y - w.arena.y) < 380) continue;
+      w.objekte.push(festesObjekt(x, y, 28 + r() * 22));
+    }
+    for (i = 0; i < 16; i++) {
+      x = 120 + r() * (w.breite - 240);
+      y = 180 + r() * (w.hoehe - 360);
+      if (Math.abs(y - 700) < 130 && x < 1500) continue;
+      var rr = 20 + r() * 16;
+      w.objekte.push({ art: "stein", x: x, y: y, r: rr, kollision: rr * 0.62, fest: true });
+    }
+    w.chests = [
+      { x: 620, y: 1120, offen: false },
+      { x: 980, y: 300, offen: false },
+      { x: 1460, y: 1160, offen: false, geheim: true }
+    ];
+    w.chests.forEach(function (c) {
+      for (var k = 0; k < 24; k++) {
+        if (positionFreiIn(w, c.x, c.y, 28)) break;
+        c.x += 28; c.y += 20;
+      }
+    });
+    return w;
+  }
+
   function positionFreiIn(w, x, y, radius, ignoriert) {
     if (!w) return false;
     if (x - radius < 24 || y - radius < 24 || x + radius > w.breite - 24 || y + radius > w.hoehe - 24) return false;
@@ -410,7 +662,8 @@
     if (!w) return;
     var nx = clamp(o.x + dx, o.r + 20, w.breite - o.r - 20);
     var ny = clamp(o.y + dy, o.r + 20, w.hoehe - o.r - 20);
-    if (istSpieler && S.kills < BOSS_SCHWELLE && o.x <= 1814 && nx > 1814) nx = 1814;
+    var sperre = w.sperreX || 0;
+    if (istSpieler && sperre && S.kills < S.schwelle && o.x <= sperre && nx > sperre) nx = sperre;
     if (!positionFreiIn(w, nx, o.y, o.r)) nx = o.x;
     if (!positionFreiIn(w, nx, ny, o.r)) ny = o.y;
     o.x = nx; o.y = ny;
@@ -461,8 +714,8 @@
     var waffe = WAFFEN[p.waffe] || WAFFEN[0];
     return {
       schaden: 11 * schadensFaktor(p) * waffe.schaden * (p.buff > 0 ? 1.24 : 1),
-      reichweite: waffe.reichweite,
-      takt: waffe.takt
+      reichweite: waffe.reichweite * (1 + schmiedeWert("wucht") * 0.12),
+      takt: waffe.takt * (1 - schmiedeWert("tempo") * 0.07)
     };
   }
 
@@ -487,6 +740,126 @@
     return p.schauWinkel;
   }
 
+  /* ------------------------------------------------ Direkte Touchsteuerung */
+  function effektiverTouchModus() {
+    if (TOUCH_MODUS === "tasten") return "tasten";
+    if (S.online.aktiv && S.online.rolle === "guest") return "tasten";
+    return "direkt";
+  }
+  function direkteSteuerungAktiv() {
+    return effektiverTouchModus() === "direkt" && S.phase === "spiel" && S.laeuft && !S.pausiert;
+  }
+  function stoppeDirekt() {
+    S.weg = null;
+    S.autoZiel = null;
+    S.autoHalten = false;
+    S.autoHaltenZeit = 0;
+    S.wegZeiger = null;
+  }
+  function gegnerAmPunkt(z) {
+    if (!S.welt) return null;
+    var best = null, bd = Infinity;
+    var liste = S.gegner.slice();
+    if (S.boss && !S.boss.tot) liste.push(S.boss);
+    liste.forEach(function (g) {
+      if (!g || g.tot) return;
+      // Großzügiger Griff: der Finger trifft selten die Mitte des Sprites.
+      var d = Math.hypot(z.x - g.x, z.y - (g.y - 12));
+      var griff = Math.max(28, (g.r || 18) + 20);
+      if (d <= griff && d < bd) { bd = d; best = g; }
+    });
+    return best;
+  }
+  function setzeWeg(ziel) {
+    if (!S.welt) return;
+    S.weg = {
+      x: clamp(ziel.x, 26, S.welt.breite - 26),
+      y: clamp(ziel.y, 26, S.welt.hoehe - 26)
+    };
+    S.autoZiel = null;
+    S.autoHalten = false;
+    S.autoHaltenZeit = 0;
+  }
+  function beruehreFeld(clientX, clientY, pointerId) {
+    if (!direkteSteuerungAktiv()) return;
+    S.mausAktiv = false;
+    S.wegZeiger = pointerId;
+    var z = zielImBild(clientX, clientY);
+    var g = gegnerAmPunkt(z);
+    if (g) {
+      // Ein Gegner ist ein Angriffsziel, kein Bewegungspunkt.
+      S.autoZiel = g;
+      S.weg = null;
+      S.autoHalten = true;
+      S.autoHaltenZeit = 0;
+    } else {
+      setzeWeg(z);
+    }
+    if (dom.touchHinweis) dom.touchHinweis.hidden = true;
+  }
+  function direkteRichtung(p, dt) {
+    if (S.autoZiel) {
+      var g = S.autoZiel;
+      var nochDa = g && !g.tot && g.hp > 0 && (g === S.boss || S.gegner.indexOf(g) >= 0);
+      if (!nochDa) { S.autoZiel = null; S.autoHalten = false; return null; }
+      var dx = g.x - p.x, dy = g.y - p.y;
+      var d = Math.hypot(dx, dy);
+      var w = spielerWerte(p);
+      var stopp = w.reichweite * 0.82 + (g.r || 18) * 0.5;
+      if (d > stopp) {
+        if (d < 1) return null;
+        return { x: dx / d, y: dy / d };
+      }
+      var wa = Math.atan2(g.y - 6 - p.y, g.x - p.x);
+      p.schauWinkel = wa;
+      if (p.angriffCd <= 0) {
+        if (S.autoHalten && schmiedeWert("aufladung") > 0) {
+          // Halten lädt auf; kurzes Tippen schlägt sofort zu.
+          S.autoHaltenZeit += dt;
+          if (S.autoHaltenZeit >= 0.5) {
+            spielerAngriff(p, wa, true);
+            S.autoHalten = false;
+            S.autoHaltenZeit = 0;
+          }
+        } else {
+          spielerAngriff(p, wa, false);
+        }
+      }
+      return { x: 0, y: 0 };
+    }
+    if (S.weg) {
+      var wx = S.weg.x - p.x, wy = S.weg.y - p.y;
+      var wd = Math.hypot(wx, wy);
+      if (wd <= 7) { S.weg = null; return null; }
+      return { x: wx / wd, y: wy / wd };
+    }
+    return null;
+  }
+  function zeichneDirektZiele(zeit) {
+    if (!direkteSteuerungAktiv()) return;
+    if (S.weg) {
+      var puls = 7 + Math.sin(zeit * 6) * 2.5;
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,226,154,.9)";
+      ctx.fillStyle = "rgba(255,226,154,.16)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(S.weg.x, S.weg.y, puls, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    if (S.autoZiel && !S.autoZiel.tot) {
+      var g = S.autoZiel;
+      var gr = (g.r || 20) + 10 + Math.sin(zeit * 8) * 2;
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,110,90,.95)";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.ellipse(g.x, g.y, gr, gr * 0.62, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   function spielerAktualisieren(p, dt, netz) {
     if (!p || p.down) return;
     p.angriffCd = Math.max(0, p.angriffCd - dt);
@@ -498,8 +871,25 @@
     p.invuln = Math.max(0, p.invuln - dt);
     p.flash = Math.max(0, p.flash - dt);
     p.buff = Math.max(0, p.buff - dt);
+    // Aufladen: Halten lädt den Donnerhieb auf, sobald er freigeschaltet ist.
+    if (p === S.spieler) {
+      if (S.ladeAktiv) {
+        S.lade = Math.min(1, S.lade + dt / 0.55);
+        if (S.lade >= 1 && schmiedeWert("aufladung") > 0 && p.angriffCd <= 0) {
+          spielerAngriff(p, blickWinkel(p), true);
+          S.lade = 0;
+          S.ladeAktiv = false;
+        }
+      } else if (S.lade > 0) {
+        S.lade = Math.max(0, S.lade - dt * 4);
+      }
+    }
 
     var r = netz ? (S.online.remote || { x: 0, y: 0 }) : richtungLokal();
+    if (!netz && p === S.spieler && Math.abs(r.x) + Math.abs(r.y) <= 0.04) {
+      var direkt = direkteRichtung(p, dt);
+      if (direkt) r = direkt;
+    }
     var x = Number(r.x), y = Number(r.y);
     if (!isFinite(x)) x = 0; if (!isFinite(y)) y = 0;
     var l = Math.hypot(x, y);
@@ -534,46 +924,66 @@
     }
   }
 
-  function spielerAngriff(p, winkel) {
+  function spielerAngriff(p, winkel, aufgeladen) {
     if (!p || p.down || p.angriffCd > 0) return false;
     var werte = spielerWerte(p);
     var w = winkel == null ? blickWinkel(p) : winkel;
-    p.angriffCd = werte.takt;
-    p.angriffAnim = 0.22;
+    var ladung = Boolean(aufgeladen);
+    p.angriffCd = werte.takt * (ladung ? 1.4 : 1);
+    p.angriffAnim = ladung ? 0.36 : 0.24;
     p.angriffWinkel = w;
     p.schauWinkel = w;
     p.richtung = Math.cos(w) < -0.05 ? -1 : 1;
-    S.effekte.push({ art: "hieb", x: p.x, y: p.y - 26, winkel: w, leben: 0.2, max: 0.2, farbe: S.stil === "buben" ? "#ff5560" : S.stil === "maedchen" ? "#ffc6dc" : "#ffe4a3" });
+    var radius = werte.reichweite * (ladung ? 1.5 : 1.18);
+    var farbe = S.stil === "buben" ? "#ff5560" : S.stil === "maedchen" ? "#ffc6dc" : "#ffe4a3";
+    S.effekte.push({
+      art: "wirbel", x: p.x, y: p.y - 14, radius: radius * 0.5, zielRadius: radius + 18,
+      winkel: w, leben: ladung ? 0.34 : 0.24, max: ladung ? 0.34 : 0.24,
+      farbe: farbe, ladung: ladung
+    });
+    // Der Rundumschlag trifft in alle Richtungen. Die Blickrichtung bestimmt
+    // nur, wie das Schwert geführt wird, nie die Trefferfläche.
     var gegner = S.gegner.slice();
     if (S.boss && S.boss.aktiv && !S.boss.tot) gegner.push(S.boss);
-    var getroffen = 0;
+    var getroffen = 0, summe = 0;
     gegner.forEach(function (g) {
       if (!g || g.tot) return;
-      var dx = g.x - p.x, dy = g.y - (p.y - 18);
-      var d = Math.hypot(dx, dy);
-      if (d > werte.reichweite + (g.r || 18)) return;
-      var a = Math.atan2(dy, dx);
-      if (Math.abs(winkelDiff(a, w)) > 1.13) return;
-      var krit = Math.random() < 0.08;
-      var schaden = werte.schaden * zufall(0.92, 1.08) * (krit ? 1.75 : 1);
-      schadenGegner(g, schaden, krit);
+      var d = Math.hypot(g.x - p.x, g.y - (p.y - 10));
+      if (d > radius + (g.r || 18)) return;
+      var krit = Math.random() < kritChance();
+      var schaden = werte.schaden * zufall(0.92, 1.08) * (krit ? 1.75 : 1) * (ladung ? 2.3 : 1);
+      schadenGegner(g, schaden, krit, { x: p.x, y: p.y, kraft: ladung ? 340 : 165 });
       getroffen++;
+      summe += schaden;
     });
     if (getroffen) {
-      S.shake = Math.max(S.shake, 3.5);
-      funken(p.x + Math.cos(w) * 48, p.y - 26 + Math.sin(w) * 34, GRAFIK.partikelfarbe(S.stil, "schaden"), 5, "span");
+      S.hitstop = Math.max(S.hitstop, ladung ? 0.09 : 0.045);
+      S.shake = Math.max(S.shake, ladung ? 7.5 : 3.5);
+      funken(p.x + Math.cos(w) * 34, p.y - 24 + Math.sin(w) * 26, GRAFIK.partikelfarbe(S.stil, "schaden"), ladung ? 14 : 6, "span");
+      lebensraub(p, summe);
+    }
+    if (ladung) {
+      S.effekte.push({ art: "ring", x: p.x, y: p.y - 18, radius: radius * 0.6, zielRadius: radius * 1.55, leben: 0.5, max: 0.5, farbe: farbe });
+      var stossRadius = radius * 1.5;
+      gegner.forEach(function (g) {
+        if (!g || g.tot) return;
+        if (Math.hypot(g.x - p.x, g.y - (p.y - 10)) > stossRadius + (g.r || 18)) return;
+        schadenGegner(g, werte.schaden * 0.7, false, { x: p.x, y: p.y, kraft: 240 });
+      });
+      S.shake = Math.max(S.shake, 9);
+      funken(p.x, p.y - 18, farbe, 22, "puff");
     }
     return true;
   }
 
   function spielerSpezial(p) {
     if (!p || p.down || p.spezialCd > 0) return false;
-    p.spezialCd = 9;
+    p.spezialCd = Math.max(4.5, 9 - schmiedeWert("schock") * 0.7);
     p.spezialAnim = 0.45;
     p.invuln = Math.max(p.invuln, 0.3);
-    var radius = 158;
+    var radius = 158 * (1 + schmiedeWert("schock") * 0.14);
     S.effekte.push({ art: "ring", x: p.x, y: p.y - 22, radius: 20, zielRadius: radius, leben: 0.45, max: 0.45, farbe: S.stil === "buben" ? "#ff3946" : S.stil === "maedchen" ? "#ffadd0" : "#a7e8c8" });
-    var schaden = spielerWerte(p).schaden * 1.75;
+    var schaden = spielerWerte(p).schaden * (1.75 + schmiedeWert("schock") * 0.35);
     var liste = S.gegner.slice();
     if (S.boss && S.boss.aktiv && !S.boss.tot) liste.push(S.boss);
     liste.forEach(function (g) {
@@ -614,28 +1024,35 @@
       glut: t.glut, gold: t.gold,
       richtung: 1, laufFrame: 0, flash: 0, hitCd: 0, schussCd: zufall(0.7, 2.2),
       zustand: "wandern", zustandZeit: 0, zielWinkel: 0, taunt: 0,
-      tot: false, alpha: 1, teleportCd: zufall(2, 5), seil: 0
+      tot: false, alpha: 1, teleportCd: zufall(2, 5), seil: 0,
+      kbx: 0, kby: 0, haerte: t.haerte || 0, feuer: Boolean(t.feuer)
     }, extra || {});
   }
 
   function spawneGegner() {
-    var orte = [
-      [730, 830, "schleim"], [820, 600, "flatter"], [930, 1010, "pilz"],
-      [1030, 710, "wolf"], [1140, 510, "geist"], [1260, 900, "schleim"],
-      [1390, 610, "flatter"], [1490, 1020, "pilz"], [1580, 780, "wolf"],
-      [1660, 520, "geist"], [1760, 940, "schleim"], [1750, 670, "flatter"],
-      [1120, 1210, "wolf"], [1370, 1160, "geist"], [1670, 1130, "pilz"],
-      [960, 870, "schleim"], [1240, 780, "flatter"]
-    ];
+    var geb = GEBIETE[S.gebiet] || GEBIETE[0];
     var wert = stufeWerte();
-    var anzahl = clamp(Math.round(wert.anzahl), 7, orte.length);
+    var anzahl = clamp(Math.round(wert.anzahl * (S.gebiet === 0 ? 1 : 1.12)), 6, 22);
     var r = rng(S.welt.seed ^ 0x9e3779b9);
-    var liste = orte.slice(0, anzahl);
-    // leichte Variation der Positionen, aber immer frei
-    S.gegner = liste.map(function (o, i) {
-      var f = freierPunkt(S.welt, o[0] + (r() - 0.5) * 50, o[1] + (r() - 0.5) * 50, 22);
-      return neuerGegner(o[2], f.x, f.y);
-    });
+    var liste = [];
+    for (var i = 0; i < anzahl; i++) {
+      var typ = geb.gegner[Math.floor(r() * geb.gegner.length)] || "schleim";
+      var t = TYPEN[typ] || TYPEN.schleim;
+      var x = 0, y = 0, versuche = 0;
+      do {
+        x = 380 + r() * Math.max(200, S.welt.breite - 760);
+        y = 160 + r() * Math.max(200, S.welt.hoehe - 320);
+        versuche++;
+      } while (versuche < 24 && (
+        !positionFreiIn(S.welt, x, y, t.r + 8) ||
+        Math.hypot(x - S.welt.lager.x, y - S.welt.lager.y) < 350 ||
+        Math.hypot(x - S.welt.arena.x, y - S.welt.arena.y) < 300 ||
+        Math.abs(y - wegMitteVon(S.welt.wegPunkte, x)) < 58 ||
+        inLava(S.welt, x, y, 40)
+      ));
+      liste.push(neuerGegner(typ, x, y));
+    }
+    S.gegner = liste;
   }
 
   function zielFuerGegner(g) {
@@ -662,6 +1079,15 @@
     g.teleportCd = Math.max(0, g.teleportCd - dt);
     if (g.zustandZeit > 0) g.zustandZeit = Math.max(0, g.zustandZeit - dt);
     if (g.laufFrame != null) g.laufFrame += dt * 6;
+    // Rückstoß aus dem Treffer: kurzer, schnell abklingender Schub.
+    if (g.kbx || g.kby) {
+      var kb = Math.hypot(g.kbx, g.kby);
+      if (kb > 8) bewegeKoerper(g, g.kbx * dt, g.kby * dt);
+      var daempfer = Math.exp(-8.5 * dt);
+      g.kbx *= daempfer; g.kby *= daempfer;
+      if (Math.abs(g.kbx) < 7) g.kbx = 0;
+      if (Math.abs(g.kby) < 7) g.kby = 0;
+    }
 
     var ziel = zielFuerGegner(g);
     if (!ziel) return;
@@ -737,10 +1163,62 @@
       }
     }
 
-    // Kontakt
-    if (d < g.r + (ziel.r || 15) + 2 && g.hitCd <= 0 && ziel.hp != null) {
-      g.hitCd = 0.95;
-      schadeSpieler(ziel, g.schaden, g);
+    if (g.typ === "glutling") {
+      if (g.zustand === "sprung") {
+        bewegeKoerper(g, Math.cos(g.zielWinkel) * 300 * dt, Math.sin(g.zielWinkel) * 300 * dt);
+        if (g.zustandZeit <= 0) { g.zustand = "wandern"; g.zustandZeit = 0; }
+      } else if (d < 300 && g.zustandZeit <= 0) {
+        g.zustand = "sprung"; g.zustandZeit = 0.32; g.zielWinkel = Math.atan2(dy, dx);
+        effekt(g.x, g.y - 10, "puff", 1, { farbe: "#ffb347" });
+      } else {
+        bewegeKoerper(g, dx / d * g.tempo * dt, dy / d * g.tempo * dt);
+      }
+      if (Math.random() < dt * 7) {
+        S.partikel.push({ x: g.x + zufall(-8, 8), y: g.y - 16, vx: zufall(-8, 8), vy: -26, leben: 0.5, max: 0.5, farbe: "#ffb347", groesse: 2, art: "feder" });
+      }
+    } else if (g.typ === "aschefliege") {
+      var wob2 = Math.sin(g.laufFrame * 2.4) * 34;
+      var nx2 = g.x + (dx / d * g.tempo + -dy / d * wob2) * dt;
+      var ny2 = g.y + (dy / d * g.tempo + dx / d * wob2) * dt;
+      g.x = clamp(nx2, 30, S.welt.breite - 30);
+      g.y = clamp(ny2, 30, S.welt.hoehe - 30);
+    } else if (g.typ === "golem") {
+      if (g.zustand === "schlag") {
+        if (g.zustandZeit <= 0) {
+          var gr = 96;
+          [S.spieler, S.partner].forEach(function (p) {
+            if (p && !p.down && Math.hypot(p.x - g.x, p.y - g.y) < gr + p.r) schadeSpieler(p, g.schaden * 1.6, g);
+          });
+          S.effekte.push({ art: "ring", x: g.x, y: g.y, radius: 20, zielRadius: gr, leben: 0.45, max: 0.45, farbe: "#d0b48a" });
+          S.flaechen.push({ x: g.x, y: g.y, radius: gr, leben: 0.32 });
+          S.shake = Math.max(S.shake, 6);
+          g.zustand = "wandern";
+          g.zustandZeit = 1.15;
+        }
+      } else if (d < 120 && g.zustandZeit <= 0) {
+        g.zustand = "schlag"; g.zustandZeit = 0.7;
+        effekt(g.x, g.y - 26, "ring", 1, { farbe: "#e0c48a", radius: 12, ziel: 52 });
+      } else {
+        bewegeKoerper(g, dx / d * g.tempo * dt, dy / d * g.tempo * dt);
+      }
+    }
+
+    // Körperkontakt: Schaden und echter Abstand, damit Gegner nicht einfach
+    // durch die Figur hindurchlaufen.
+    var kontakt = g.r + (ziel.r || 15);
+    if (d < kontakt) {
+      // Bei exakt gleicher Position gibt es keine Richtung: dann wird die
+      // Figur zur Seite geschoben statt den Gegner in ihr stehen zu lassen.
+      var roh = Math.hypot(g.x - ziel.x, g.y - ziel.y);
+      var nx3 = roh > 0.01 ? (g.x - ziel.x) / roh : 1;
+      var ny3 = roh > 0.01 ? (g.y - ziel.y) / roh : 0;
+      var schieb = Math.min(16, (kontakt - roh) * 0.62);
+      g.x = clamp(g.x + nx3 * schieb, g.r + 20, S.welt.breite - g.r - 20);
+      g.y = clamp(g.y + ny3 * schieb, g.r + 20, S.welt.hoehe - g.r - 20);
+      if (g.hitCd <= 0 && ziel.hp != null && !ziel.invuln) {
+        g.hitCd = 1.05;
+        schadeSpieler(ziel, g.schaden, g);
+      }
     }
     // leichte Trennung von anderen Gegnern
     for (var i = 0; i < S.gegner.length; i++) {
@@ -755,10 +1233,17 @@
     }
   }
 
-  function schadenGegner(g, menge, kritisch) {
+  function schadenGegner(g, menge, kritisch, stoss) {
     if (!g || g.tot) return;
+    if (g.haerte) menge *= g.haerte;
     g.hp -= menge;
     g.flash = 0.14;
+    if (stoss) {
+      var sa = Math.atan2(g.y - stoss.y, g.x - stoss.x);
+      var kraft = Math.min(360, Number(stoss.kraft) || 160) * (g.boss ? 0.22 : 1);
+      g.kbx = (g.kbx || 0) + Math.cos(sa) * kraft;
+      g.kby = (g.kby || 0) + Math.sin(sa) * kraft;
+    }
     S.shake = Math.max(S.shake, g === S.boss ? 5 : 2.5);
     texte(g.x, g.y - (g.groesse || 34) - 10, Math.round(menge) + (kritisch ? "!" : ""), kritisch ? "#ffe29a" : "#fff2d8");
     funken(g.x, g.y - 14, g === S.boss ? GRAFIK.partikelfarbe(S.stil, "magie") : GRAFIK.partikelfarbe(S.stil, "schaden"), kritisch ? 9 : 5, "span");
@@ -775,10 +1260,10 @@
       gegnerBeute(g);
       funken(g.x, g.y - 16, GRAFIK.partikelfarbe(S.stil, "magie"), 12, "puff");
       S.shake = Math.max(S.shake, 4);
-      if (S.kills === BOSS_SCHWELLE) {
-        toast("Das Waldtor ist offen. Der Wurzelkönig wartet.");
-        S.effekte.push({ art: "ring", x: 1840, y: 730, radius: 20, zielRadius: 180, leben: 0.8, max: 0.8, farbe: S.stil === "buben" ? "#ff3946" : "#ffe29a" });
-        funken(1840, 730, "#ffe29a", 20, "feder");
+      if (S.schwelle > 0 && S.kills === S.schwelle && S.welt.tor) {
+        toast(S.gebiet === 0 ? "Das Waldtor ist offen. Der Wächter wartet." : "Das Tor ist entriegelt. Der Wächter wartet.");
+        S.effekte.push({ art: "ring", x: S.welt.tor.x, y: S.welt.tor.y, radius: 20, zielRadius: 180, leben: 0.8, max: 0.8, farbe: S.stil === "buben" ? "#ff3946" : "#ffe29a" });
+        funken(S.welt.tor.x, S.welt.tor.y, "#ffe29a", 20, "feder");
       }
     }
   }
@@ -803,14 +1288,17 @@
   }
 
   /* ------------------------------------------------------------------ Boss */
-  function neuerBoss() {
+  function neuerBoss(gebiet) {
+    var geb = GEBIETE[gebiet == null ? (S.gebiet || 0) : gebiet] || GEBIETE[0];
+    var art = geb.boss;
+    var hp = art.hp * stufeWerte().hp;
     return {
-      id: "wurzelkoenig", boss: true, name: "Wurzelkönig", typ: "boss", sprite: "boss",
-      x: 2110, y: 690, r: 54, groesse: 150, hp: 500 * stufeWerte().hp,
-      maxHp: 500 * stufeWerte().hp, tempo: 30, schaden: 15,
+      id: "boss-" + art.art, boss: true, art: art.art, name: art.name, typ: "boss", sprite: art.art,
+      x: geb.arena.x, y: geb.arena.y - 34, r: art.r, groesse: art.groesse,
+      hp: hp, maxHp: hp, tempo: art.tempo, schaden: art.schaden,
       aktiv: false, tot: false, flash: 0, laufFrame: 0, attackCd: 2.4,
       zustand: "schlaf", zustandZeit: 0, richtung: -1, anger: 0,
-      flaeche: null, summonCd: 9
+      flaeche: null, summonCd: 9, phase2: false
     };
   }
 
@@ -820,7 +1308,7 @@
     b.flash = Math.max(0, b.flash - dt);
     b.laufFrame += dt * 3;
     if (!b.aktiv) {
-      if (S.spieler && S.spieler.x > 1880 && S.kills >= BOSS_SCHWELLE) {
+      if (S.spieler && S.spieler.x > b.x - 250 && S.kills >= S.schwelle) {
         b.aktiv = true;
         b.zustand = "ruhig";
         toast("Der Wurzelkönig erwacht!");
@@ -845,7 +1333,7 @@
       if (b.zustandZeit <= 0) {
         var fx = b.flaeche ? b.flaeche.x : b.x;
         var fy = b.flaeche ? b.flaeche.y : b.y;
-        var radius = 135;
+        var radius = b.art === "koloss" ? 176 : b.art === "koenig" ? 152 : 132;
         [S.spieler, S.partner].forEach(function (p) {
           if (p && !p.down && Math.hypot(p.x - fx, p.y - fy) < radius + p.r) schadeSpieler(p, b.schaden * 1.7, b);
         });
@@ -867,16 +1355,17 @@
     }
     if (b.attackCd <= 0) {
       b.attackCd = zufall(2.2, 3.2);
-      if (d < 285) {
+      if (d < (b.art === "koloss" ? 330 : 285)) {
         b.zustand = "windup";
-        b.zustandZeit = 0.9;
-        var f = { x: ziel.x, y: ziel.y, radius: 135, leben: 0.9 };
+        b.zustandZeit = b.art === "koenig" ? 0.82 : 0.96;
+        var fRadius = b.art === "koloss" ? 176 : b.art === "koenig" ? 152 : 132;
+        var f = { x: ziel.x, y: ziel.y, radius: fRadius, leben: 0.96 };
         b.flaeche = f;
         S.flaechen.push(f);
         S.shake = 4;
       } else {
         // Wurzelring
-        var anzahl = b.hp < b.maxHp * 0.55 ? 12 : 8;
+        var anzahl = (b.art === "koloss" ? 10 : 8) + (b.hp < b.maxHp * 0.55 ? 4 : 0);
         for (var i = 0; i < anzahl; i++) {
           var a = i / anzahl * Math.PI * 2 + b.laufFrame * 0.1;
           S.projektile.push({
@@ -888,7 +1377,7 @@
         S.shake = 5;
       }
     }
-    if (b.summonCd <= 0 && b.hp < b.maxHp * 0.72 && S.gegner.filter(function (g) { return !g.tot; }).length < 9) {
+    if (b.art === "koenig" && b.summonCd <= 0 && b.hp < b.maxHp * 0.72 && S.gegner.filter(function (g) { return !g.tot; }).length < 9) {
       b.summonCd = 12;
       for (var k = 0; k < 2; k++) {
         var p = freierPunkt(S.welt, b.x + zufall(-140, 140), b.y + zufall(-90, 90), 22);
@@ -911,23 +1400,77 @@
     if (!b || b.tot) return;
     b.tot = true;
     b.hp = 0;
-    S.siegTimer = 1.7;
+    var letzter = S.gebiet >= GEBIETE.length - 1;
     S.shake = 18;
     funken(b.x, b.y - 70, "#ffe29a", 46, "puff");
     funken(b.x, b.y - 40, S.stil === "buben" ? "#ff3946" : "#ffb4cf", 30, "feder");
     for (var i = 0; i < 10; i++) {
       werfeBeute(b.x + zufall(-70, 70), b.y + zufall(-50, 50), "gold", ganz(3, 8), null, zufall(-150, 150), zufall(-150, 150));
     }
-    var bonusGold = Math.round(55 * stufeWerte().gold);
-    var bonusGlut = Math.round(80 * stufeWerte().glut);
+    var bonusGold = Math.round((48 + S.gebiet * 24) * stufeWerte().gold);
+    var bonusGlut = Math.round((60 + S.gebiet * 40) * stufeWerte().glut);
     meta.gold += bonusGold;
     meta.glut += bonusGlut;
+    meta.erfahrung += bonusGlut;
     S.belohnung.gold += bonusGold;
     S.belohnung.glut += bonusGlut;
     texte(b.x, b.y - 140, "+" + bonusGlut + " Glut", "#ffe29a");
-    toast("Der Wurzelkönig ist gefallen!");
+    meta.bestesGebiet = Math.max(meta.bestesGebiet, S.gebiet);
+    if (letzter) {
+      S.siegTimer = 1.9;
+      toast("Der Wurzelkönig ist gefallen!");
+    } else {
+      S.welt.torOffen = true;
+      if (S.welt.tor) S.welt.tor.offen = true;
+      toast(GEBIETE[S.gebiet].torText);
+      var t = S.welt.tor;
+      S.effekte.push({ art: "ring", x: t.x, y: t.y, radius: 24, zielRadius: 220, leben: 1.1, max: 1.1, farbe: "#ffe29a" });
+      funken(t.x, t.y - 40, "#ffe29a", 26, "feder");
+    }
     sparenVerzoegert();
     pruefeStufe(null);
+  }
+
+  /* Das Tor führt in das nächste Gebiet: neue Welt, neue Gegner, ein neuer
+     Wächter. Leben wird teilweise aufgefüllt, der Fortschritt bleibt. */
+  function naechstesGebiet() {
+    if (!S.laeuft || !S.welt || !S.welt.torOffen) return false;
+    if (S.gebiet >= GEBIETE.length - 1) return false;
+    var p = S.spieler;
+    if (!p || Math.hypot(p.x - S.welt.tor.x, p.y - S.welt.tor.y) > 68) return false;
+    S.gebiet++;
+    S.schwelle = GEBIETE[S.gebiet].schwelle;
+    var seed = (S.welt.seed ^ (0x51ed * (S.gebiet + 1))) >>> 0;
+    S.welt = baueWelt(seed, S.gebiet);
+    S.boss = neuerBoss(S.gebiet);
+    S.gegner = [];
+    S.loot = [];
+    S.projektile = [];
+    S.effekte = [];
+    S.flaechen = [];
+    S.partikel = [];
+    S.texte = [];
+    S.kills = 0;
+    S.geheim = 0;
+    stoppeDirekt();
+    p.x = S.welt.lager.x + 70;
+    p.y = S.welt.lager.y + 110;
+    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.35);
+    p.invuln = Math.max(p.invuln, 1.4);
+    if (S.partner) {
+      S.partner.x = p.x + 64;
+      S.partner.y = p.y;
+      S.partner.hp = Math.min(S.partner.maxHp, S.partner.hp + S.partner.maxHp * 0.3);
+      S.partner.invuln = Math.max(S.partner.invuln, 1.4);
+    }
+    spawneGegner();
+    baueGefaehrten();
+    S.kamera = neueKameraZiel(p);
+    S.torUebergang = 1.6;
+    meta.bestesGebiet = Math.max(meta.bestesGebiet, S.gebiet);
+    metaSpeichern();
+    toast("Neues Gebiet: " + S.welt.name + ". " + GEBIETE[S.gebiet].ziel + ".", 3600);
+    return true;
   }
 
   /* ------------------------------------------------------------ Schaden/Tod */
@@ -1027,10 +1570,12 @@
 
   function beuteNehmen(l, p) {
     if (l.art === "glut") {
-      var alt = stufeVonGlut(meta.glut);
-      meta.glut += l.wert;
-      S.belohnung.glut += l.wert;
-      texte(p.x, p.y - 66, "+" + l.wert + " Glut", "#ffe29a");
+      var alt = stufeVonGlut(meta.erfahrung);
+      var menge = Math.max(1, Math.round(l.wert));
+      meta.glut += menge;
+      meta.erfahrung += menge;
+      S.belohnung.glut += menge;
+      texte(p.x, p.y - 66, "+" + menge + " Glut", "#ffe29a");
       funken(p.x, p.y - 24, "#ffe29a", 4, "feder");
       pruefeStufe(alt);
       sparenVerzoegert();
@@ -1064,12 +1609,24 @@
       for (var i = 0; i < spieler.length; i++) {
         if (Math.hypot(spieler[i].x - c.x, spieler[i].y - c.y) < 47) {
           c.offen = true;
-          toast("Truhe geöffnet – Beute für den Aufstieg.");
-          for (var k = 0; k < 4; k++) {
+          if (c.geheim) {
+            S.geheim++;
+            meta.geheimnisse++;
+            meta.glut += 25;
+            meta.erfahrung += 25;
+            S.belohnung.glut += 25;
+            toast("Geheimnis gefunden: +25 Glut und seltene Beute.");
+            werfeBeute(c.x, c.y, "waffe", 0, 2, 0, -110);
+            werfeBeute(c.x, c.y, "ruestung", 0, 2, 24, -100);
+          } else {
+            toast("Truhe geöffnet – Beute für den Aufstieg.");
+          }
+          var stuecke = c.geheim ? 8 : 4;
+          for (var k = 0; k < stuecke; k++) {
             werfeBeute(c.x + zufall(-18, 18), c.y - 4, "gold", Math.max(1, Math.round(ganz(3, 7) * beuteFaktor())), null, zufall(-120, 120), zufall(-120, -30));
           }
-          if (Math.random() < 0.75) werfeBeute(c.x, c.y, "heilung", 0.3, null, 0, -80);
-          if (Math.random() < 0.55) {
+          if (c.geheim || Math.random() < 0.75) werfeBeute(c.x, c.y, "heilung", 0.3, null, 0, -80);
+          if (Math.random() < (c.geheim ? 0.9 : 0.55)) {
             var art = Math.random() < 0.5 ? "waffe" : "ruestung";
             werfeBeute(c.x, c.y, art, 0, Math.random() < 0.5 ? 1 : 2, 0, -100);
           }
@@ -1223,22 +1780,27 @@
 
   /* --------------------------------------------------------------- Mission */
   function zoneVon(x) {
-    if (x < 600) return "Lager";
-    if (x < 1850) return "Flüsterwald";
-    return "Wurzelarena";
+    if (!S.welt) return "Lager";
+    var p = S.spieler;
+    if (p && Math.hypot(p.x - S.welt.lager.x, p.y - S.welt.lager.y) < 330) return "Lager · " + S.welt.name;
+    return S.welt.name;
   }
 
   function zielText() {
     if (!S.welt) return "";
-    if (S.boss && S.boss.tot) return "Der Wurzelkönig ist besiegt";
-    if (S.boss && S.boss.aktiv) return "Besiege den Wurzelkönig";
-    if (S.kills >= BOSS_SCHWELLE) return "Das Waldtor ist offen – nach Osten zur Arena";
-    if (S.kills > 0) return "Noch " + (BOSS_SCHWELLE - S.kills) + " Gegner bis zum Waldtor";
-    return "Erkunde den Flüsterwald nach Osten";
+    var geb = GEBIETE[S.gebiet] || GEBIETE[0];
+    if (S.boss && S.boss.tot) {
+      return S.gebiet >= GEBIETE.length - 1 ? "Der Wurzelkönig ist besiegt" : "Das Tor ist offen – nach Osten";
+    }
+    if (S.boss && S.boss.aktiv) return "Besiege " + S.boss.name;
+    if (S.schwelle > 0 && S.kills < S.schwelle) {
+      return "Noch " + (S.schwelle - S.kills) + " Gegner bis zum " + (S.gebiet === 0 ? "Waldtor" : "Tor");
+    }
+    return geb.ziel;
   }
 
   function pruefeStufe(alt) {
-    var neu = stufeVonGlut(meta.glut);
+    var neu = stufeVonGlut(meta.erfahrung);
     if (alt != null && neu > alt) {
       toast("Gecko-Stufe " + neu + " erreicht!");
       var g = GEFAHRTEN.find(function (x) { return x.stufe === neu; });
@@ -1266,8 +1828,10 @@
       empfang: 0
     };
     if (S.online.aktiv && !S.online.partnerName) S.online.partnerName = "Mitspieler";
+    S.gebiet = 0;
+    S.schwelle = GEBIETE[0].schwelle;
     var seed = S.online.seed || (Date.now() >>> 0);
-    S.welt = baueWelt(seed);
+    S.welt = baueWelt(seed, 0);
     S.spieler = neuerSpieler(475, 900, "Gecko", meta.begleiter && gefaehrteFrei(meta.begleiter) ? meta.begleiter : "", meta.skills);
     S.spieler.schauWinkel = 0;
     S.partner = null;
@@ -1288,9 +1852,14 @@
     S.effekte = [];
     S.texte = [];
     S.flaechen = [];
-    S.boss = neuerBoss();
+    S.boss = neuerBoss(0);
     S.bossAktiv = false;
     S.kills = 0;
+    S.hitstop = 0;
+    S.lade = 0;
+    S.ladeAktiv = false;
+    S.geheim = 0;
+    S.torUebergang = 0;
     S.siegTimer = 0;
     S.belohnung = { glut: 0, gold: 0, kills: 0 };
     S.ergebnis = null;
@@ -1305,6 +1874,7 @@
     S.rot = 0;
     S.tasten = {};
     S.stick = { aktiv: false, x: 0, y: 0, id: null };
+    stoppeDirekt();
     if (!S.online.aktiv || S.online.rolle === "host") spawneGegner();
     baueGefaehrten();
     S.kamera = neueKameraZiel(S.spieler);
@@ -1317,6 +1887,12 @@
     dom.lagerKnopfOben.hidden = true;
     dom.pauseKnopf.hidden = false;
     dom.touch.hidden = !("ontouchstart" in window || navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches);
+    aktualisiereTouchDarstellung();
+    if (dom.touchHinweis) {
+      dom.touchHinweis.hidden = effektiverTouchModus() !== "direkt";
+      clearTimeout(touchHinweisTimer);
+      touchHinweisTimer = setTimeout(function () { if (dom.touchHinweis) dom.touchHinweis.hidden = true; }, 9000);
+    }
     if (canvas && canvas.focus) {
       try { canvas.focus({ preventScroll: true }); } catch (e) { canvas.focus(); }
     }
@@ -1334,6 +1910,7 @@
     S.phase = "ergebnis";
     S.laeuft = false;
     S.pausiert = false;
+    stoppeDirekt();
     S.endeGesendet = true;
     meta.laeufe++;
     meta.besteKills = Math.max(meta.besteKills, S.kills);
@@ -1348,6 +1925,8 @@
       siege: meta.siege,
       stufe: AUSWAHL.stufe,
       stil: AUSWAHL.stil,
+      gebiet: S.gebiet,
+      geheim: S.geheim,
       online: S.online.aktiv
     };
     zeigeErgebnis(S.ergebnis);
@@ -1361,9 +1940,10 @@
     S.laeuft = false;
     S.pausiert = false;
     S.phase = "ergebnis";
-    var alt = stufeVonGlut(meta.glut);
+    var alt = stufeVonGlut(meta.erfahrung);
     var b = d.belohnung && typeof d.belohnung === "object" ? d.belohnung : { glut: 0, gold: 0 };
     meta.glut += Math.max(0, Math.floor(Number(b.glut) || 0));
+    meta.erfahrung += Math.max(0, Math.floor(Number(b.glut) || 0));
     meta.gold += Math.max(0, Math.floor(Number(b.gold) || 0));
     meta.laeufe++;
     meta.besteKills = Math.max(meta.besteKills, S.kills);
@@ -1378,6 +1958,8 @@
       siege: meta.siege,
       stufe: AUSWAHL.stufe,
       stil: AUSWAHL.stil,
+      gebiet: S.gebiet,
+      geheim: S.geheim,
       online: true
     };
     S.ergebnis = ergebnis;
@@ -1412,14 +1994,17 @@
   function baueStand() {
     if (!S.welt) return null;
     return {
-      v: 1,
+      v: 2,
       seed: S.welt.seed,
+      gebiet: S.gebiet,
       tick: S.tick,
       phase: S.phase,
       grund: S.ergebnis ? S.ergebnis.grund : "",
       stufe: S.stufe || AUSWAHL.stufe,
       kills: S.kills,
-      bossSchwelle: BOSS_SCHWELLE,
+      schwelle: S.schwelle,
+      torOffen: Boolean(S.welt.torOffen),
+      geheim: S.geheim,
       siegTimer: S.siegTimer,
       spieler: [S.spieler ? spielerStand(S.spieler) : null, S.partner ? spielerStand(S.partner) : null],
       gegner: S.gegner.filter(function (g) { return !g.tot; }).map(function (g) {
@@ -1432,6 +2017,7 @@
         };
       }),
       boss: S.boss ? {
+        art: S.boss.art, name: S.boss.name,
         x: Math.round(S.boss.x * 10) / 10, y: Math.round(S.boss.y * 10) / 10,
         hp: Math.round(S.boss.hp * 10) / 10, maxHp: S.boss.maxHp,
         aktiv: S.boss.aktiv, tot: S.boss.tot, flash: Math.round(S.boss.flash * 100) / 100,
@@ -1486,10 +2072,16 @@
       dom.lagerBlatt.hidden = true;
       dom.wartenBlatt.hidden = true;
     }
-    if (!S.welt || S.welt.seed !== neuerSeed) {
-      S.welt = baueWelt(neuerSeed || 1);
-      S.boss = neuerBoss();
+    var neuesGebiet = clamp(Number(d.gebiet) || 0, 0, GEBIETE.length - 1);
+    if (!S.welt || S.welt.seed !== neuerSeed || S.gebiet !== neuesGebiet) {
+      S.gebiet = neuesGebiet;
+      S.schwelle = clamp(Number(d.schwelle) || GEBIETE[neuesGebiet].schwelle, 0, 999);
+      S.welt = baueWelt(neuerSeed || 1, neuesGebiet);
+      S.boss = neuerBoss(neuesGebiet);
     }
+    S.welt.torOffen = Boolean(d.torOffen);
+    if (S.welt.tor) S.welt.tor.offen = Boolean(d.torOffen);
+    S.geheim = Math.max(0, Number(d.geheim) || 0);
     S.online.empfang = performance.now();
     S.stufe = STUFEN[d.stufe] ? d.stufe : AUSWAHL.stufe;
     S.kills = Math.max(0, Number(d.kills) || 0);
@@ -1520,7 +2112,9 @@
       });
     });
     if (d.boss) {
-      S.boss = Object.assign(neuerBoss(), d.boss, { groesse: 150, r: 54 });
+      S.boss = Object.assign(neuerBoss(S.gebiet), d.boss, {
+        groesse: d.boss.groesse || 150, r: d.boss.r || 54, art: d.boss.art || neuerBoss(S.gebiet).art
+      });
     } else {
       S.boss = null;
     }
@@ -1570,6 +2164,12 @@
       gastEingabeSenden(false);
       return;
     }
+    // Trefferstopp: ein Hauch Stillstand macht den Schlag spürbar.
+    if (S.hitstop > 0) {
+      S.hitstop = Math.max(0, S.hitstop - dt);
+      effekteAktualisieren(dt * 0.3);
+      return;
+    }
     if (S.siegTimer > 0) {
       S.siegTimer -= dt;
       if (S.siegTimer <= 0) beenden("gewonnen");
@@ -1586,15 +2186,22 @@
     projektileAktualisieren(dt);
     beuteAktualisieren(dt);
     truhenAktualisieren();
+    if (S.welt.lava && S.welt.lava.length) {
+      [S.spieler, S.partner].forEach(function (p) {
+        if (p && !p.down && inLava(S.welt, p.x, p.y, -6)) schadeSpieler(p, 9, null);
+      });
+    }
     effekteAktualisieren(dt);
     if (S.spieler) {
       var ziel = neueKameraZiel(S.spieler);
       S.kamera.x = lerp(S.kamera.x, ziel.x, Math.min(1, dt * 5));
       S.kamera.y = lerp(S.kamera.y, ziel.y, Math.min(1, dt * 5));
     }
-    if (S.spieler && S.spieler.x > 1885 && S.kills >= BOSS_SCHWELLE && S.boss && !S.boss.aktiv && !S.boss.tot) {
+    if (S.spieler && S.boss && !S.boss.aktiv && !S.boss.tot && S.spieler.x > S.boss.x - 260 && S.kills >= S.schwelle) {
       // bossAktualisieren übernimmt das Erwachen
     }
+    naechstesGebiet();
+    if (S.torUebergang > 0) S.torUebergang = Math.max(0, S.torUebergang - dt);
   }
 
   /* ------------------------------------------------------- Online-Eingabe */
@@ -1668,6 +2275,7 @@
     var kamX = Math.round(S.kamera.x), kamY = Math.round(S.kamera.y);
     ctx.translate(-kamX + sx, -kamY + sy);
     GRAFIK.zeichneHintergrund(ctx, S.welt, S.stil, { x: kamX, y: kamY, b: sicht.b, h: sicht.h });
+    zeichneLava(zeit);
     zeichneLagerfeuer(zeit);
     zeichneTor(zeit);
     zeichneTruhen(zeit);
@@ -1690,6 +2298,7 @@
     zeichneEffekte();
     zeichnePartikel();
     zeichneTexte();
+    zeichneDirektZiele(zeit);
     ctx.restore();
 
     zeichneAmbiente(zeit);
@@ -1710,6 +2319,25 @@
       ctx.fillRect(0, 0, sicht.b, sicht.h);
       ctx.restore();
     }
+  }
+
+  function zeichneLava(zeit) {
+    if (!S.welt || !S.welt.lava) return;
+    S.welt.lava.forEach(function (l, i) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      var gl = ctx.createRadialGradient(l.x, l.y, 2, l.x, l.y, Math.max(l.rx, l.ry));
+      gl.addColorStop(0, "rgba(255,150,60," + (0.14 + Math.sin(zeit * 2 + i) * 0.05) + ")");
+      gl.addColorStop(1, "rgba(255,150,60,0)");
+      ctx.fillStyle = gl;
+      ctx.beginPath();
+      ctx.ellipse(l.x, l.y, l.rx, l.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      if (Math.random() < 0.035) {
+        S.partikel.push({ x: l.x + zufall(-l.rx, l.rx), y: l.y, vx: zufall(-6, 6), vy: -24, leben: 0.7, max: 0.7, farbe: "#ffb347", groesse: 2, art: "feder" });
+      }
+    });
   }
 
   function zeichneLagerfeuer(zeit) {
@@ -1749,13 +2377,16 @@
   }
 
   function zeichneTor(zeit) {
-    var offen = S.kills >= BOSS_SCHWELLE;
-    var x = 1840;
+    if (!S.welt || !S.welt.tor) return;
+    var offen = Boolean(S.welt.torOffen);
+    var x = S.welt.tor.x;
+    var oben = S.welt.tor.y - 300;
+    var hoehe = 600;
     ctx.save();
     if (!offen) {
       ctx.globalAlpha = 0.82;
-      for (var i = 0; i < 13; i++) {
-        var y = 480 + i * 34;
+      for (var i = 0; i < 15; i++) {
+        var y = oben + i * 40;
         var wob = Math.sin(zeit * 1.4 + i) * 4;
         ctx.strokeStyle = i % 2 ? (S.stil === "buben" ? "#8c2d34" : S.stil === "maedchen" ? "#b96d95" : "#4f7c44") : (S.stil === "buben" ? "#c33a43" : S.stil === "maedchen" ? "#d694b4" : "#6f9d53");
         ctx.lineWidth = 5;
@@ -1768,29 +2399,41 @@
       }
       ctx.globalAlpha = 0.4;
       ctx.fillStyle = S.stil === "buben" ? "#e0242f" : S.stil === "maedchen" ? "#ffc2d9" : "#d9e7a7";
-      ctx.fillRect(x - 10, 460, 20, 430);
+      ctx.fillRect(x - 10, oben, 20, hoehe);
       ctx.globalAlpha = 1;
       ctx.fillStyle = S.stil === "buben" ? "#2c171a" : S.stil === "maedchen" ? "#ffeef6" : "#2f432c";
-      ctx.fillRect(x - 25, 460, 6, 430);
-      ctx.fillRect(x + 19, 460, 6, 430);
-    } else {
-      ctx.globalAlpha = 0.8;
-      ctx.fillStyle = S.stil === "buben" ? "#3d3134" : S.stil === "maedchen" ? "#b98ca6" : "#445b3d";
-      ctx.fillRect(x - 25, 430, 9, 480);
-      ctx.fillRect(x + 16, 430, 9, 480);
-      ctx.fillStyle = S.stil === "buben" ? "#e0242f" : S.stil === "maedchen" ? "#ffd0e3" : "#e8cd8e";
-      ctx.fillRect(x - 26, 430, 11, 9);
-      ctx.fillRect(x + 15, 430, 11, 9);
-      ctx.globalAlpha = 0.35 + Math.sin(zeit * 3) * 0.1;
+      ctx.fillRect(x - 25, oben, 6, hoehe);
+      ctx.fillRect(x + 19, oben, 6, hoehe);
       ctx.fillStyle = S.stil === "buben" ? "#ff3946" : "#ffe29a";
-      ctx.fillRect(x - 5, 470, 10, 4);
-      ctx.fillRect(x - 5, 580, 10, 4);
+      ctx.font = "bold 11px Atkinson Hyperlegible, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(S.schwelle > 0 ? S.kills + " / " + S.schwelle : "WÄCHTER", x, oben - 12);
+    } else {
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = S.stil === "buben" ? "#3d3134" : S.stil === "maedchen" ? "#b98ca6" : "#445b3d";
+      ctx.fillRect(x - 25, oben - 26, 9, hoehe + 40);
+      ctx.fillRect(x + 16, oben - 26, 9, hoehe + 40);
+      ctx.fillStyle = S.stil === "buben" ? "#e0242f" : S.stil === "maedchen" ? "#ffd0e3" : "#e8cd8e";
+      ctx.fillRect(x - 26, oben - 26, 11, 9);
+      ctx.fillRect(x + 15, oben - 26, 11, 9);
+      ctx.globalAlpha = 0.32 + Math.sin(zeit * 3) * 0.12;
+      ctx.fillStyle = S.stil === "buben" ? "#ff3946" : "#ffe29a";
+      ctx.fillRect(x - 8, oben, 16, hoehe);
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = S.stil === "buben" ? "#ff3946" : "#ffe29a";
+      ctx.font = "bold 12px Atkinson Hyperlegible, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("NACH OSTEN", x, oben - 38);
     }
     ctx.restore();
   }
 
   function zeichneTruhen(zeit) {
     S.welt.chests.forEach(function (c) {
+      if (c.geheim && !c.offen) {
+        var pp = S.spieler;
+        if (!pp || Math.hypot(pp.x - c.x, pp.y - c.y) > 250) return;
+      }
       if (c.offen) {
         ctx.save();
         ctx.globalAlpha = 0.7;
@@ -1836,7 +2479,7 @@
       ctx.globalAlpha = 0.7;
       ctx.translate(p.x, p.y - 5);
       ctx.rotate(-Math.PI / 2);
-      GRAFIK.zeichneFigur(ctx, "gecko", S.stil, 0, 0, 48, { frame: 0, zeit: zeit, ohneSchmuck: true });
+      GRAFIK.zeichneHeld(ctx, S.stil, 0, 0, 48, { laufFrame: 0, zeit: zeit, bewegung: false, richtung: -1, waffe: "holzschwert" });
       ctx.restore();
       ctx.fillStyle = S.stil === "buben" ? "#ff5560" : "#ffe29a";
       ctx.font = "bold 12px Atkinson Hyperlegible, sans-serif";
@@ -1858,18 +2501,20 @@
       ctx.beginPath(); ctx.arc(p.x, p.y - 2, 22, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
       ctx.restore();
     }
-    GRAFIK.zeichneFigur(ctx, "gecko", S.stil, p.x, y, 50, {
-      frame: frame, zeit: zeit, richtung: p.richtung, flash: p.flash > 0
+    var dauer = p.angriffAnim > 0.3 ? 0.36 : 0.24;
+    var angriffPhase = p.angriffAnim > 0 ? clamp(1 - p.angriffAnim / dauer, 0, 1) : 0;
+    var klingenIndex = Math.max(0, Math.min(2, Math.max(p.waffe, Math.floor(schmiedeWert("klinge") / 2))));
+    GRAFIK.zeichneHeld(ctx, S.stil, p.x, y, 54, {
+      laufFrame: p.laufFrame,
+      bewegung: p.bewegung,
+      richtung: p.richtung,
+      angriff: angriffPhase,
+      aufladen: p === S.spieler ? S.lade : 0,
+      waffe: (WAFFEN[klingenIndex] || WAFFEN[0]).art,
+      zeit: zeit,
+      flash: p.flash > 0
     });
     ctx.globalAlpha = 1;
-    // Waffe: beim Schlag schwingt sie sichtbar durch den Bogen.
-    var angriff = p.angriffAnim || 0;
-    var angle = p.schauWinkel || 0;
-    if (angriff > 0) {
-      var t = 1 - angriff / 0.22;
-      angle = (p.angriffWinkel || 0) - 0.95 + t * 1.9;
-    }
-    GRAFIK.zeichneWaffe(ctx, (WAFFEN[p.waffe] || WAFFEN[0]).art, p.x + Math.cos(angle) * 9, y - 30 + Math.sin(angle) * 9, angle, 22, S.stil);
     if (p.spezialAnim > 0) {
       ctx.save();
       ctx.globalAlpha = p.spezialAnim;
@@ -1923,7 +2568,7 @@
     GRAFIK.zeichneSchatten(ctx, b.x, b.y + 2, 62, 12, { alpha: 0.38 });
     if (!b.aktiv) {
       ctx.save(); ctx.globalAlpha = 0.7;
-      GRAFIK.zeichneFigur(ctx, "boss", S.stil, b.x, b.y, 142, { frame: 0, zeit: zeit, richtung: b.richtung });
+      GRAFIK.zeichneFigur(ctx, b.sprite || "boss", S.stil, b.x, b.y, b.groesse || 142, { frame: 0, zeit: zeit, richtung: b.richtung });
       ctx.restore();
       return;
     }
@@ -1936,17 +2581,17 @@
       ctx.restore();
     }
     var wob = b.zustand === "windup" ? Math.sin(zeit * 40) * 2 : Math.sin(zeit * 1.4) * 1.5;
-    GRAFIK.zeichneFigur(ctx, "boss", S.stil, b.x + wob, b.y, 158, {
+    GRAFIK.zeichneFigur(ctx, b.sprite || "boss", S.stil, b.x + wob, b.y, b.groesse || 158, {
       frame: Math.floor(b.laufFrame || 0) % 2, zeit: zeit, richtung: b.richtung, flash: b.flash > 0
     });
     ctx.fillStyle = "#f7e7c8";
     ctx.font = "bold 11px Atkinson Hyperlegible, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("WURZELKÖNIG", b.x, b.y - 169);
-    var bw = 150;
-    ctx.fillStyle = "#00000099"; ctx.fillRect(b.x - bw / 2, b.y - 162, bw, 6);
-    ctx.fillStyle = wut ? "#e0242f" : "#d8a05c";
-    ctx.fillRect(b.x - bw / 2, b.y - 162, bw * clamp(b.hp / b.maxHp, 0, 1), 6);
+    ctx.fillText(String(b.name || "WÄCHTER").toUpperCase(), b.x, b.y - (b.groesse || 158) - 11);
+          var bw = 150;
+      ctx.fillStyle = "#00000099"; ctx.fillRect(b.x - bw / 2, b.y - (b.groesse || 158) - 4, bw, 6);
+      ctx.fillStyle = wut ? "#e0242f" : "#d8a05c";
+      ctx.fillRect(b.x - bw / 2, b.y - (b.groesse || 158) - 4, bw * clamp(b.hp / b.maxHp, 0, 1), 6);
   }
 
   function zeichneGefaehrten(zeit) {
@@ -2040,7 +2685,28 @@
       var t = 1 - e.leben / e.max;
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - t);
-      if (e.art === "hieb") {
+      if (e.art === "wirbel") {
+        var r0 = lerp(e.radius, e.zielRadius, t);
+        var dreh = (e.winkel || 0) + t * Math.PI * 1.8;
+        var bogen = Math.PI * 0.62;
+        ctx.globalAlpha = Math.max(0, 1 - t) * 0.9;
+        ctx.strokeStyle = e.farbe;
+        ctx.lineWidth = (e.ladung ? 10 : 6) * (1 - t * 0.45);
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, r0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = Math.max(0, 1 - t) * 0.9;
+        ctx.lineWidth = e.ladung ? 13 : 9;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, r0 * 0.88, dreh - bogen, dreh + bogen);
+        ctx.stroke();
+        ctx.strokeStyle = "#ffffff";
+        ctx.globalAlpha *= 0.5;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, r0 * 0.8, dreh - bogen * 0.7, dreh + bogen * 0.7);
+        ctx.stroke();
+      } else if (e.art === "hieb") {
         ctx.strokeStyle = e.farbe;
         ctx.lineWidth = 5 - t * 3;
         ctx.beginPath();
@@ -2118,18 +2784,22 @@
   function anzeigeGlut() {
     return meta.glut + (S.online.rolle === "guest" && S.phase === "spiel" ? S.belohnung.glut : 0);
   }
+  function anzeigeErfahrung() {
+    return meta.erfahrung + (S.online.rolle === "guest" && S.phase === "spiel" ? S.belohnung.glut : 0);
+  }
   function anzeigeGold() {
     return meta.gold + (S.online.rolle === "guest" && S.phase === "spiel" ? S.belohnung.gold : 0);
   }
 
   function aktualisiereHud(force) {
     if (!dom.hud || dom.hud.hidden) return;
+    if (effektiverTouchModus() !== document.body.dataset.touch) aktualisiereTouchDarstellung();
     var jetzt = performance.now();
     if (!force && jetzt - letzteHudZeit < 90) return;
     letzteHudZeit = jetzt;
     var p = S.spieler;
     if (!p) return;
-    var level = stufeVonGlut(anzeigeGlut());
+    var level = stufeVonGlut(anzeigeErfahrung());
     dom.hudName.textContent = p.name || "Gecko";
     dom.hudStufe.textContent = "Stufe " + level;
     dom.hudLebenBalken.style.width = clamp(p.hp / Math.max(1, p.maxHp) * 100, 0, 100) + "%";
@@ -2137,6 +2807,7 @@
     dom.hudGold.textContent = "◈ " + anzeigeGold();
     dom.hudGlut.textContent = "✦ " + anzeigeGlut();
     dom.hudZone.textContent = S.welt ? zoneVon(p.x) : "Lager";
+    if (dom.bossName && S.boss) dom.bossName.textContent = S.boss.name;
     dom.hudKills.textContent = S.kills + " besiegt";
     dom.hudGefaehrten.textContent = S.online.aktiv ? (S.online.rolle === "host" ? "mit " + (S.online.partnerName || "Mitspieler") : "Koop") : (p.begleiter ? GEFAHRTEN.find(function (g) { return g.id === p.begleiter; }).name : "Solo");
     dom.zielText.textContent = zielText();
@@ -2227,6 +2898,20 @@
     toast(id ? GEFAHRTEN.find(function (g) { return g.id === id; }).name + " begleitet dich." : "Du gehst allein.");
   }
 
+  function setzeTouchModus(wert) {
+    TOUCH_MODUS = wert === "tasten" ? "tasten" : "direkt";
+    try { localStorage.setItem("gecko-reborn-touch", TOUCH_MODUS); } catch (e) { /* optional */ }
+    stoppeDirekt();
+    aktualisiereTouchDarstellung();
+    alleWahlenBauen();
+    toast(TOUCH_MODUS === "direkt" ? "Spielfeld-Steuerung: tippen und wischen." : "Tasten-Steuerung: Steuerkreuz und Schaltflächen.");
+  }
+  function aktualisiereTouchDarstellung() {
+    var m = effektiverTouchModus();
+    if (document.body) document.body.dataset.touch = m;
+    if (m !== "direkt" && dom.touchHinweis) dom.touchHinweis.hidden = true;
+  }
+
   function alleWahlenBauen() {
     if (!dom.start) return;
     wahlGruppe(dom.modusWahl, [
@@ -2243,6 +2928,10 @@
     wahlGruppe(dom.stilWahl, stilEintraege(), AUSWAHL.stil, function (w) { stilSetzen(w, false); });
     wahlGruppe(dom.lagerStile, stilEintraege(), AUSWAHL.stil, function (w) { stilSetzen(w, false); });
     wahlGruppe(dom.begleiterWahl, begleiterEintraege(), meta.begleiter, function (w) { waehleBegleiter(w); });
+    wahlGruppe(dom.lagerTouch, [
+      { wert: "direkt", label: "Spielfeld", symbol: "◎", klein: "tippen" },
+      { wert: "tasten", label: "Tasten", symbol: "✚", klein: "Steuerkreuz" }
+    ], TOUCH_MODUS, function (w) { setzeTouchModus(w); });
     renderStartWerte();
     renderLager();
   }
@@ -2260,9 +2949,9 @@
 
   function renderStartWerte() {
     if (!dom.startWerte) return;
-    var level = stufeVonGlut(meta.glut);
-    var naechste = naechsteGlut(meta.glut);
-    var fehlt = Math.max(0, naechste - meta.glut);
+    var level = stufeVonGlut(meta.erfahrung);
+    var naechste = naechsteGlut(meta.erfahrung);
+    var fehlt = Math.max(0, naechste - meta.erfahrung);
     dom.startWerte.innerHTML =
       '<div class="wert"><b>Stufe ' + level + '</b><span>Gecko</span></div>' +
       '<div class="wert"><b>' + meta.glut + '</b><span>Glut</span></div>' +
@@ -2291,15 +2980,17 @@
 
   function renderLager() {
     if (!dom.lagerBlatt || dom.lagerBlatt.hidden) return;
-    var level = stufeVonGlut(meta.glut);
+    var level = stufeVonGlut(meta.erfahrung);
     if (dom.lagerStufe) dom.lagerStufe.textContent = "Stufe " + level;
     if (dom.lagerGlut) dom.lagerGlut.textContent = String(meta.glut);
     if (dom.lagerGold) dom.lagerGold.textContent = String(meta.gold);
-    if (dom.lagerText) dom.lagerText.textContent = "Hier wird aus jedem Tod ein neuer Anfang. Talente kosten Gold und bleiben für immer.";
+    if (dom.lagerText) dom.lagerText.textContent = "Talente kosten Gold, die Schmiede nimmt Glut. Beides bleibt für immer – auch nach einem Tod.";
     renderSkillBaum();
+    renderSchmiede();
     renderLagerGefaehrten();
     if (dom.lagerStufenHinweis) dom.lagerStufenHinweis.textContent = STUFEN[AUSWAHL.stufe].name + ": " + STUFEN[AUSWAHL.stufe].kurz + ".";
     dom.lagerTalente.hidden = campTab !== "talente";
+    dom.lagerSchmiede.hidden = campTab !== "schmiede";
     dom.lagerBegleiter.hidden = campTab !== "begleiter";
     dom.lagerEinstellungen.hidden = campTab !== "einstellungen";
     [].forEach.call(dom.lagerBlatt.querySelectorAll("[data-lager-tab]"), function (b) {
@@ -2331,10 +3022,47 @@
     });
   }
 
+  function renderSchmiede() {
+    if (!dom.schmiedeListe) return;
+    dom.schmiedeListe.innerHTML = "";
+    SCHMIEDE.forEach(function (s) {
+      var n = schmiedeWert(s.id);
+      var max = n >= s.max;
+      var kosten = max ? 0 : s.kosten[n];
+      var karte = document.createElement("div");
+      karte.className = "skill-zweig";
+      var punkte = "";
+      for (var i = 0; i < s.max; i++) punkte += '<i class="' + (i < n ? "an" : "") + '"></i>';
+      karte.innerHTML =
+        '<div class="skill-kopf"><span class="symbol">' + s.symbol + '</span><div><strong>' + s.name + '</strong><span>' + n + " / " + s.max + '</span></div></div>' +
+        '<p class="skill-text">' + (n ? s.wert(n) : s.text) + '</p>' +
+        '<div class="skill-punkte">' + punkte + '</div>' +
+        '<button type="button" class="skill-kauf' + (max ? " max" : "") + '" data-schmiede="' + s.id + '"' + (max || meta.glut < kosten ? " disabled" : "") + '>' +
+        (max ? "Maximal" : 'Schmieden<b>✦ ' + kosten + '</b>') + '</button>';
+      dom.schmiedeListe.appendChild(karte);
+    });
+  }
+
+  function kaufeSchmiede(id) {
+    var s = SCHMIEDE.find(function (x) { return x.id === id; });
+    if (!s) return;
+    var n = schmiedeWert(id);
+    if (n >= s.max) return;
+    var kosten = s.kosten[n];
+    if (meta.glut < kosten) { toast("Dafür fehlt Glut. Kämpfe dich weiter durch die Gebiete."); return; }
+    meta.glut -= kosten;
+    meta.schmiede[id] = n + 1;
+    metaSpeichern();
+    renderLager();
+    alleWahlenBauen();
+    toast(s.name + " verbessert: " + s.wert(n + 1) + ".");
+    if (id === "aufladung") toast("Halte jetzt den Angriff gedrückt, um den Donnerhieb aufzuladen.", 4200);
+  }
+
   function renderLagerGefaehrten() {
     if (!dom.lagerGefaehrten) return;
     dom.lagerGefaehrten.innerHTML = "";
-    var level = stufeVonGlut(meta.glut);
+    var level = stufeVonGlut(meta.erfahrung);
     GEFAHRTEN.forEach(function (g) {
       var frei = level >= g.stufe;
       var gewaehlt = meta.begleiter === g.id;
@@ -2355,6 +3083,7 @@
   function oeffneLager(kontext) {
     lagerKontext = kontext || "start";
     campTab = "talente";
+    stoppeDirekt();
     if (S.laeuft) {
       S.laeuft = false;
       S.phase = "lager";
@@ -2396,6 +3125,7 @@
     S.online.aktiv = false;
     S.tasten = {};
     S.stick = { aktiv: false, x: 0, y: 0, id: null };
+    stoppeDirekt();
     dom.start.hidden = false;
     dom.hud.hidden = true;
     dom.pauseBlatt.hidden = true;
@@ -2424,15 +3154,15 @@
     dom.ergebnisMarke.textContent = gewonnen ? "DER WALD ATMET AUF" : "DER WALD HAT GEWONNEN";
     dom.ergebnisTitel.textContent = gewonnen ? "Der König fällt" : "Zurück ins Lager";
     dom.ergebnisText.textContent = gewonnen
-      ? "Der Wurzelkönig ist besiegt. Deine Glut und dein Gold bleiben – und der nächste Lauf kann noch weiter gehen."
-      : "Deine Glut bleibt. Beim nächsten Mal wird es leichter.";
+      ? "Flüsterwald, Glutschlucht und Wurzelthron sind bezwungen. Deine Glut und dein Gold bleiben – die Schmiede wartet auf den nächsten Lauf."
+      : "Deine Glut bleibt. Die Schmiede macht daraus dauerhafte Stärke – beim nächsten Mal wird es leichter.";
     dom.ergebnisWerte.innerHTML =
       '<div><b>' + e.kills + '</b><span>Gegner</span></div>' +
       '<div><b>' + e.glut + '</b><span>Glut</span></div>' +
       '<div><b>' + e.gold + '</b><span>Gold</span></div>';
-    var level = stufeVonGlut(meta.glut);
-    var naechste = naechsteGlut(meta.glut);
-    dom.ergebnisLevel.textContent = "Gecko-Stufe " + level + " · noch " + Math.max(0, naechste - meta.glut) + " Glut bis zur nächsten Stufe";
+    var level = stufeVonGlut(meta.erfahrung);
+    var naechste = naechsteGlut(meta.erfahrung);
+    dom.ergebnisLevel.textContent = "Gecko-Stufe " + level + " · " + ((e.gebiet || 0) + 1) + " / " + GEBIETE.length + " Gebiete · " + (e.geheim || 0) + " Geheimnisse · noch " + Math.max(0, naechste - meta.erfahrung) + " Glut bis zur nächsten Stufe";
   }
 
   /* --------------------------------------------------------------- Pause */
@@ -2440,6 +3170,7 @@
     if (S.phase !== "spiel" || !S.laeuft) return false;
     if (S.pausiert) return true;
     S.pausiert = true;
+    stoppeDirekt();
     dom.pauseBlatt.hidden = false;
     dom.touch.hidden = true;
     dom.pauseKnopf.textContent = "Weiter";
@@ -2455,6 +3186,7 @@
     dom.pauseBlatt.hidden = true;
     dom.pauseKnopf.textContent = "Pause";
     if ("ontouchstart" in window || navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches) dom.touch.hidden = false;
+    aktualisiereTouchDarstellung();
     dispatch("geckoreborn:weiter", { tick: S.tick });
     return true;
   }
@@ -2505,9 +3237,13 @@
       if (k === "w" || k === "a" || k === "s" || k === "d" || k.startsWith("arrow")) {
         S.tasten[k] = true;
         S.mausAktiv = false;
+        stoppeDirekt();
         e.preventDefault();
       } else if (e.code === "Space") {
-        if (!e.repeat) aktionLokal("angriff");
+        if (!e.repeat) {
+          var gestartet = aktionLokal("angriff");
+          if (gestartet && schmiedeWert("aufladung") > 0) { S.ladeAktiv = true; S.lade = 0; }
+        }
         e.preventDefault();
       } else if (k === "q") {
         if (!e.repeat) aktionLokal("spezial");
@@ -2519,10 +3255,12 @@
     });
     document.addEventListener("keyup", function (e) {
       S.tasten[e.key.toLowerCase()] = false;
+      if (e.code === "Space") { S.ladeAktiv = false; S.lade = 0; }
     });
     window.addEventListener("blur", function () {
       S.tasten = {};
       stoppeStick();
+      stoppeDirekt();
     });
     canvas.addEventListener("pointermove", function (e) {
       if (e.pointerType === "touch") return;
@@ -2534,8 +3272,13 @@
       if (e.button !== 0) return;
       S.mausWelt = zielImBild(e.clientX, e.clientY);
       S.mausAktiv = true;
-      aktionLokal("angriff");
+      var gestartet = aktionLokal("angriff");
+      if (gestartet && schmiedeWert("aufladung") > 0) { S.ladeAktiv = true; S.lade = 0; }
       e.preventDefault();
+    });
+    window.addEventListener("pointerup", function () {
+      S.ladeAktiv = false;
+      S.lade = 0;
     });
     canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
@@ -2583,6 +3326,11 @@
       if (!b || b.disabled) return;
       kaufeSkill(b.dataset.skill);
     });
+    if (dom.schmiedeListe) dom.schmiedeListe.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-schmiede]");
+      if (!b || b.disabled) return;
+      kaufeSchmiede(b.dataset.schmiede);
+    });
     dom.lagerGefaehrten.addEventListener("click", function (e) {
       var b = e.target.closest("[data-gefaehrte]");
       if (!b || b.disabled) return;
@@ -2620,6 +3368,28 @@
   /* --------------------------------------------------------------- Touch */
   function bindeTouch() {
     var feld = dom.stickFeld, nabe = dom.stickNabe;
+    // Das Spielfeld ist der Standard auf dem Handy: tippen, wischen, Gegner
+    // antippen. Mehrere Finger dürfen gleichzeitig bedienen.
+    canvas.addEventListener("pointerdown", function (e) {
+      if (e.pointerType !== "touch" || !direkteSteuerungAktiv()) return;
+      e.preventDefault();
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* optional */ }
+      beruehreFeld(e.clientX, e.clientY, e.pointerId);
+    });
+    canvas.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "touch" || e.pointerId !== S.wegZeiger || !direkteSteuerungAktiv()) return;
+      if (S.autoZiel) return;
+      e.preventDefault();
+      setzeWeg(zielImBild(e.clientX, e.clientY));
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (art) {
+      canvas.addEventListener(art, function (e) {
+        if (e.pointerId !== S.wegZeiger) return;
+        S.wegZeiger = null;
+        S.autoHalten = false;
+        S.autoHaltenZeit = 0;
+      });
+    });
     function setzeStick(clientX, clientY) {
       var r = feld.getBoundingClientRect();
       var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -2633,6 +3403,7 @@
     }
     feld.addEventListener("pointerdown", function (e) {
       e.preventDefault();
+      stoppeDirekt();
       S.stick.id = e.pointerId;
       try { feld.setPointerCapture(e.pointerId); } catch (err) {}
       setzeStick(e.clientX, e.clientY);
@@ -2653,7 +3424,14 @@
       if (nabe) nabe.style.transform = "translate(-50%,-50%)";
     }
     window.stoppeStickIntern = stoppeStick;
-    dom.touchAngriff.addEventListener("pointerdown", function (e) { e.preventDefault(); aktionLokal("angriff"); });
+    dom.touchAngriff.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      var gestartet = aktionLokal("angriff");
+      if (gestartet && schmiedeWert("aufladung") > 0) { S.ladeAktiv = true; S.lade = 0; }
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (art) {
+      dom.touchAngriff.addEventListener(art, function () { S.ladeAktiv = false; S.lade = 0; });
+    });
     dom.touchSpezial.addEventListener("pointerdown", function (e) { e.preventDefault(); aktionLokal("spezial"); });
     dom.touchAusweichen.addEventListener("pointerdown", function (e) { e.preventDefault(); aktionLokal("ausweichen"); });
     [dom.touchAngriff, dom.touchSpezial, dom.touchAusweichen].forEach(function (b) {
@@ -2754,7 +3532,11 @@
       }),
       modi: ["solo", "online"],
       onlineMoeglich: true,
-      level: stufeVonGlut(meta.glut),
+      level: stufeVonGlut(meta.erfahrung),
+      erfahrung: meta.erfahrung,
+      glut: meta.glut,
+      schmiede: kopie(meta.schmiede),
+      gebiete: GEBIETE.map(function (g) { return g.name; }),
       stufeMax: 20,
       version: VERSION
     });
@@ -2764,6 +3546,7 @@
     if (!bereit) return fehler("spiel-nicht-bereit");
     var p = S.spieler;
     var r = richtungLokal();
+    if (dom.touchAngriff) dom.touchAngriff.style.setProperty("--lade", Math.round(S.lade * 100));
     var extras = S.loot.slice(0, 60).map(function (l) {
       return { x: Math.round(l.x), y: Math.round(l.y), type: l.art };
     });
@@ -2772,7 +3555,11 @@
       pausiert: Boolean(S.pausiert),
       tick: S.tick,
       richtung: { x: r.x, y: r.y },
-      level: stufeVonGlut(meta.glut),
+      level: stufeVonGlut(meta.erfahrung),
+      gebiet: S.gebiet,
+      gebietName: S.welt ? S.welt.name : "Lager",
+      geheim: S.geheim,
+      schmiede: kopie(meta.schmiede),
       punkte: meta.glut + meta.gold,
       extras: extras,
       startbildschirm: S.phase === "start",
@@ -2782,7 +3569,7 @@
       zone: S.welt && p ? zoneVon(p.x) : "Lager",
       spieler: p ? { x: Math.round(p.x), y: Math.round(p.y), hp: Math.ceil(p.hp), maxHp: Math.ceil(p.maxHp), down: p.down } : null,
       partner: S.partner ? { x: Math.round(S.partner.x), y: Math.round(S.partner.y), hp: Math.ceil(S.partner.hp), down: S.partner.down, name: S.partner.name } : null,
-      meta: { glut: meta.glut, gold: meta.gold, stufe: stufeVonGlut(meta.glut), siege: meta.siege, begleiter: meta.begleiter || "", skills: einstellungenFuerBruecke().skills },
+      meta: { glut: meta.glut, erfahrung: meta.erfahrung, gold: meta.gold, stufe: stufeVonGlut(meta.erfahrung), siege: meta.siege, begleiter: meta.begleiter || "", skills: einstellungenFuerBruecke().skills, schmiede: kopie(meta.schmiede) },
       kills: S.kills,
       bossAktiv: Boolean(S.boss && S.boss.aktiv && !S.boss.tot),
       boss: S.boss && S.boss.aktiv && !S.boss.tot ? {
@@ -2930,14 +3717,16 @@
       hudLeben: $("hudLeben"), hudGold: $("hudGold"), hudGlut: $("hudGlut"),
       hudZone: $("hudZone"), hudGefaehrten: $("hudGefaehrten"), hudKills: $("hudKills"),
       hudQ: $("hudQ"), hudE: $("hudE"), zielText: $("zielText"),
-      bossLeiste: $("bossLeiste"), bossBalken: $("bossBalken"),
+      bossLeiste: $("bossLeiste"), bossBalken: $("bossBalken"), bossName: $("bossName"),
       onlineHinweis: $("onlineHinweis"), hinweis: $("hinweis"),
       pauseBlatt: $("pauseBlatt"), weiterKnopf: $("weiterKnopf"),
       pauseLagerKnopf: $("pauseLagerKnopf"), pauseStopKnopf: $("pauseStopKnopf"),
       lagerBlatt: $("lagerBlatt"), lagerText: $("lagerText"), lagerStufe: $("lagerStufe"),
       lagerGlut: $("lagerGlut"), lagerGold: $("lagerGold"),
-      lagerTalente: $("lagerTalente"), lagerBegleiter: $("lagerBegleiter"),
+      lagerTalente: $("lagerTalente"), lagerSchmiede: $("lagerSchmiede"),
+      lagerBegleiter: $("lagerBegleiter"),
       lagerEinstellungen: $("lagerEinstellungen"), skillBaum: $("skillBaum"),
+      schmiedeListe: $("schmiedeListe"),
       lagerGefaehrten: $("lagerGefaehrten"), lagerStufenHinweis: $("lagerStufenHinweis"),
       lagerStartKnopf: $("lagerStartKnopf"), lagerSchliessen: $("lagerSchliessen"),
       lagerKnopfStart: $("lagerKnopfStart"), lagerKnopfOben: $("lagerKnopfOben"),
@@ -2949,7 +3738,8 @@
       wartenBlatt: $("wartenBlatt"), wartenText: $("wartenText"),
       pauseKnopf: $("pauseKnopf"), vollbild: $("vollbildKnopf"),
       stickFeld: $("stickFeld"), stickNabe: $("stickNabe"),
-      touchAngriff: $("touchAngriff"), touchSpezial: $("touchSpezial"), touchAusweichen: $("touchAusweichen")
+      touchAngriff: $("touchAngriff"), touchSpezial: $("touchSpezial"), touchAusweichen: $("touchAusweichen"),
+      touchHinweis: $("touchHinweis"), lagerTouch: $("lagerTouch")
     };
     canvas = $("feld");
     ctx = canvas.getContext("2d");
@@ -2984,6 +3774,7 @@
     dom.touch.hidden = true;
     dom.pauseKnopf.hidden = true;
     dom.start.hidden = false;
+    aktualisiereTouchDarstellung();
     if (S.phase === "start") {
       // Startansicht ist bereits sichtbar.
     }

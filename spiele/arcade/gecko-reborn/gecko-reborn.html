@@ -35,11 +35,11 @@
           <p class="start-marke">KLEINES ROGUELITE · GROSSE RÜCKKEHR</p>
           <h1 class="start-titel">GECKO <em>REBORN</em></h1>
           <p class="start-claim">Ein Wald, ein Lager, ein ewiger Kreis aus Scheitern und Wachsen.</p>
-          <p class="start-text">Kämpfe dich durch den Flüsterwald, sammle Beute und stelle dich dem Wurzelkönig. Stirbst du, behältst du Glut und Gold – und kommst stärker zurück.</p>
+          <p class="start-text">Drei Gebiete, ein Weg: Flüsterwald, Glutschlucht und Wurzelthron. Sammle Glut, schmiede dein Schwert und stelle dich dem Wurzelkönig. Stirbst du, behältst du Glut und Gold – und kommst stärker zurück.</p>
         </div>
         <div class="start-held__bild">
           <canvas id="startVorschau" width="390" height="190" aria-label="Vorschau der gewählten Welt"></canvas>
-          <span class="start-stempel">PLATZHALTER<br>PIXEL-ART</span>
+          <span class="start-stempel">DREI GEBIETE<br>EIN WEG</span>
         </div>
       </div>
 
@@ -98,8 +98,8 @@
       </div>
 
       <footer class="start-fuss">
-        <p><b>PC</b> WASD laufen · Maus/Leertaste angreifen · Q Spezial · E ausweichen · Esc Pause</p>
-        <p><b>Handy</b> Steuerkreuz links, drei große Knöpfe rechts. Keine Tastenkombinationen.</p>
+        <p><b>PC</b> WASD laufen · Maus/Leertaste angreifen (halten lädt auf) · Q Spezial · E ausweichen · Esc Pause</p>
+        <p><b>Handy</b> Spielfeld tippen oder ziehen · Gegner antippen · Schock und Ausweichen unten rechts · Tastenmodus im Lager.</p>
       </footer>
     </section>
 
@@ -121,7 +121,7 @@
         <div class="hud-zeile"><span id="hudZone">Lager</span><strong id="hudGlut">✦ 0</strong></div>
         <div class="hud-zeile hud-zeile--klein"><span id="hudGefaehrten">Solo</span><span id="hudKills">0 besiegt</span></div>
         <div class="hud-faehigkeiten">
-          <span id="hudQ" class="hud-faehigkeit">Q <b>Ruf</b></span>
+          <span id="hudQ" class="hud-faehigkeit">Q <b>Schock</b></span>
           <span id="hudE" class="hud-faehigkeit">E <b>Ausweichen</b></span>
         </div>
       </div>
@@ -130,13 +130,14 @@
 
     <!-- Touchsteuerung -->
     <div id="touchSteuerung" class="touch" hidden aria-label="Touch-Steuerung">
+      <p id="touchHinweis" class="touch-hinweis">Tippen: laufen · Gegner antippen: kämpfen</p>
       <div id="stickFeld" class="stick-feld" aria-label="Virtuelles Steuerkreuz">
         <span id="stickNabe" class="stick-nabe"></span>
       </div>
       <div class="touch-knoepfe">
-        <button type="button" id="touchSpezial" class="touch-knopf touch-knopf--spezial" aria-label="Spezialfähigkeit">Q<span>Ruf</span></button>
-        <button type="button" id="touchAusweichen" class="touch-knopf touch-knopf--ausweichen" aria-label="Ausweichen">E<span>Weg</span></button>
-        <button type="button" id="touchAngriff" class="touch-knopf touch-knopf--angriff" aria-label="Angreifen">⚔<span>Schlag</span></button>
+        <button type="button" id="touchSpezial" class="touch-knopf touch-knopf--spezial" aria-label="Schockwelle">Q<span>Schock</span></button>
+        <button type="button" id="touchAusweichen" class="touch-knopf touch-knopf--ausweichen" aria-label="Ausweichen">E<span>Ausweichen</span></button>
+        <button type="button" id="touchAngriff" class="touch-knopf touch-knopf--angriff" aria-label="Angreifen, halten lädt auf">⚔<span>Schlag</span><i class="touch-lade" aria-hidden="true"></i></button>
       </div>
     </div>
 
@@ -171,12 +172,17 @@
         </div>
         <div class="lager-tabs" role="tablist" aria-label="Lagerbereiche">
           <button type="button" class="lager-tab aktiv" data-lager-tab="talente" role="tab" aria-selected="true">Talente</button>
+          <button type="button" class="lager-tab" data-lager-tab="schmiede" role="tab" aria-selected="false">Schmiede</button>
           <button type="button" class="lager-tab" data-lager-tab="begleiter" role="tab" aria-selected="false">Begleiter</button>
           <button type="button" class="lager-tab" data-lager-tab="einstellungen" role="tab" aria-selected="false">Einstellungen</button>
         </div>
         <div id="lagerTalente" class="lager-inhalt">
           <p class="lager-hinweis">Jede Stufe kostet Gold und wirkt dauerhaft. Fünf Wege, vier Stufen – mehr braucht es nicht.</p>
           <div id="skillBaum" class="skill-baum"></div>
+        </div>
+        <div id="lagerSchmiede" class="lager-inhalt" hidden>
+          <p class="lager-hinweis">Die Schmiede nimmt Glut statt Gold. Jede Stufe bleibt dauerhaft – wähle, was zu deinem Kampfstil passt.</p>
+          <div id="schmiedeListe" class="schmiede-liste"></div>
         </div>
         <div id="lagerBegleiter" class="lager-inhalt" hidden>
           <p class="lager-hinweis">Begleiter helfen von selbst. Einen kannst du mitnehmen; freischalten sich mit deiner Gecko-Stufe.</p>
@@ -191,6 +197,11 @@
           <div class="lager-einstellung">
             <p class="abschnitt">Grafikstil</p>
             <div id="lagerStile" class="reborn-wahl reborn-wahl--stil" role="group" aria-label="Grafikstil"></div>
+          </div>
+          <div class="lager-einstellung">
+            <p class="abschnitt">Handy-Steuerung</p>
+            <div id="lagerTouch" class="reborn-wahl reborn-wahl--stufe" role="group" aria-label="Handy-Steuerung"></div>
+            <p class="lager-hinweis">Spielfeld: tippen, wischen, Gegner antippen. Tasten: Steuerkreuz und Schaltflächen wie bisher.</p>
           </div>
         </div>
         <div class="blatt-knoepfe lager-knoepfe">
@@ -227,7 +238,7 @@
     <div id="hinweis" class="reborn-toast" hidden aria-live="polite"></div>
   </main>
 
-  <p class="reborn-fussnote">Pixel-Platzhalter · Grafik, Effekte und Welten liegen getrennt in <code>js/grafik.js</code> und lassen sich austauschen.</p>
+  <p class="reborn-fussnote">Handgezeichnete Figuren · Drei Gebiete · Schmiede, Talente und Begleiter · Der Fortschritt bleibt erhalten.</p>
 </div>
 
 <script src="../../stil.js"></script>

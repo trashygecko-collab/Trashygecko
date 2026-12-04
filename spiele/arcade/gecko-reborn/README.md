@@ -23,7 +23,7 @@ Steuerung:
 | Q | Spezialfähigkeit (Flächenstoß) |
 | E | Ausweichen |
 | Escape | Pause / weiter |
-| Touch | virtueller Stick, große Knöpfe für Angriff, Spezial, Ausweichen |
+| Touch | Spielfeld tippen oder ziehen, Gegner antippen, Schock und Ausweichen; umschaltbar auf Tastensteuerung |
 
 ## Fortschritt
 
