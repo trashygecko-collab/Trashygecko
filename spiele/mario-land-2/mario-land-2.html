@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="de" data-stil="klassisch">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b241d">
+<title>Super Mario Land 2 · TrashyGecko</title>
+<style>
+:root{
+  --bg:#0b241d; --bg2:#07160f; --flaeche:#10241d; --flaeche2:#163026;
+  --rand:#26493a; --rand2:#356350; --text:#eef3e4; --leise:#a9c3b6;
+  --gold:#e8cd8e; --gold2:#f4e6c2; --akzent:#8fd0a8; --rot:#e0837a;
+  --schatten:0 10px 28px #0008;
+  color-scheme:dark;
+}
+html[data-stil="maedchen"]{
+  --bg:#3a1024; --bg2:#240a16; --flaeche:#4c1730; --flaeche2:#5c1e3b;
+  --rand:#8b3a5c; --rand2:#b3567c; --text:#fff2f7; --leise:#f3c3d6;
+  --gold:#ffd0e4; --gold2:#fff2f7; --akzent:#ff9dc4; --rot:#ff8f9f;
+  color-scheme:dark;
+}
+html[data-stil="buben"]{
+  --bg:#05090d; --bg2:#02050a; --flaeche:#0c141c; --flaeche2:#111d27;
+  --rand:#1d3341; --rand2:#2d5164; --text:#e6f6ff; --leise:#8fb3c4;
+  --gold:#c8ff3d; --gold2:#e9ffb0; --akzent:#57f0ff; --rot:#ff6a8a;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:radial-gradient(120% 90% at 50% -10%, var(--flaeche2) 0%, var(--bg) 45%, var(--bg2) 100%);
+  color:var(--text); font:15px/1.5 "Atkinson Hyperlegible",system-ui,-apple-system,sans-serif;
+  display:flex; flex-direction:column; overflow:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+.kopf{
+  display:flex; gap:12px; align-items:center; justify-content:space-between;
+  padding:10px 14px 8px; flex:none; flex-wrap:wrap;
+}
+.kopf-text{min-width:0}
+.marke{margin:0; font-size:11px; letter-spacing:1.4px; text-transform:uppercase; color:var(--leise)}
+.kopf h1{margin:0; font-size:19px; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.unter{margin:0; font-size:12px; color:var(--leise)}
+.kopf-rechts{display:flex; gap:6px; align-items:center; flex:none}
+button{font:inherit; color:inherit; cursor:pointer}
+.mini{
+  background:var(--flaeche); border:1px solid var(--rand); border-radius:9px;
+  padding:8px 11px; font-size:12.5px; color:var(--text); min-height:38px;
+}
+.mini:hover{border-color:var(--rand2)}
+.mini[aria-pressed="true"],.mini[aria-expanded="true"]{border-color:var(--gold); color:var(--gold2)}
+.haupt{
+  background:linear-gradient(180deg,var(--gold2),var(--gold)); color:#0b241d;
+  border:1px solid #fff3; border-radius:12px; padding:14px 42px; font-size:17px;
+  font-weight:700; letter-spacing:.5px; min-height:52px; box-shadow:var(--schatten);
+}
+.haupt:hover{filter:brightness(1.04)}
+main{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; padding:0 12px 10px}
+
+/* ---------- Startbildschirm ---------- */
+.start{
+  flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:10px;
+  background:var(--flaeche); border:1px solid var(--rand); border-radius:14px;
+  padding:14px 16px; overflow:auto;
+}
+.start-kopf{text-align:center}
+.start-titel{font-size:clamp(22px,5.2vw,34px); font-weight:800; letter-spacing:.5px; color:var(--gold2)}
+.start-unter{margin:2px 0 0; color:var(--leise); font-size:13px}
+.start-inhalt{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; align-items:start}
+.start h2{margin:0 0 6px; font-size:13px; letter-spacing:1px; text-transform:uppercase; color:var(--akzent)}
+.start-bild{margin:0; display:grid; place-items:center}
+.start-szene{width:100%; max-width:330px; height:auto; border-radius:10px; border:1px solid var(--rand)}
+.steuerung{list-style:none; margin:0; padding:0; font-size:13px; color:var(--leise); display:grid; gap:6px}
+.steuerung .taste{
+  display:inline-block; min-width:24px; text-align:center; padding:2px 6px; margin:0 1px;
+  background:var(--flaeche2); border:1px solid var(--rand2); border-radius:6px;
+  color:var(--text); font-size:12px;
+}
+.feld{display:flex; gap:8px; align-items:center; font-size:13px; color:var(--leise)}
+select{
+  background:var(--flaeche2); color:var(--text); border:1px solid var(--rand2);
+  border-radius:9px; padding:9px 10px; font:inherit; font-size:13.5px; max-width:100%;
+}
+.info{margin:8px 0 0; font-size:12px; color:var(--leise)}
+.start-fuss{display:flex; justify-content:center; padding-top:4px}
+
+/* ---------- Spiel ---------- */
+#spiel{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:8px}
+#spiel[hidden],.start[hidden],.trainer[hidden],.blatt[hidden]{display:none}
+.hud{
+  display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; justify-content:center;
+  padding:7px 10px; background:var(--flaeche); border:1px solid var(--rand);
+  border-radius:10px; font-size:12.5px; color:var(--leise); flex:none;
+}
+.hud b{color:var(--text); font-weight:700}
+.hud .ziel{color:var(--gold2)}
+.buehne{
+  flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center;
+  border-radius:12px; overflow:hidden; background:transparent;
+}
+#screen{
+  display:block; image-rendering:pixelated; width:auto; height:auto; touch-action:none;
+  border:1px solid var(--rand); border-radius:10px; box-shadow:var(--schatten); background:#000;
+}
+.hinweis{margin:0; min-height:16px; text-align:center; font-size:12px; color:var(--gold2); flex:none}
+.pad{display:flex; justify-content:space-between; gap:10px; align-items:center; flex:none}
+.pad-links{display:grid; grid-template-columns:repeat(3,minmax(54px,64px)); gap:8px}
+.pad-rechts{display:flex; gap:8px}
+.pad button{
+  min-width:54px; min-height:52px; font-size:18px; font-weight:700;
+  background:var(--flaeche); color:var(--text); border:1px solid var(--rand2);
+  border-radius:12px; touch-action:none; user-select:none;
+}
+.pad button.an{background:var(--flaeche2); border-color:var(--gold); color:var(--gold2)}
+.pad-rechts button{min-width:60px; border-radius:50%}
+.leiste{display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap; flex:none}
+.leiste select{min-height:38px; padding:6px 9px}
+
+/* ---------- Trainer ---------- */
+.trainer{
+  flex:none; margin-top:8px; background:var(--flaeche); border:1px solid var(--rand);
+  border-radius:12px; padding:12px 14px; max-height:46vh; overflow:auto;
+}
+.tr-kopf{display:flex; gap:10px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap}
+.tr-kopf h2{margin:0; font-size:14px}
+.tr-kopf p{margin:2px 0 0; font-size:11.5px; color:var(--leise)}
+.schalter{display:inline-flex; gap:9px; align-items:center; cursor:pointer; padding:6px 4px; font-size:13px}
+.tr-schalter-input{position:absolute; opacity:0; width:1px; height:1px; pointer-events:none}
+.spur{width:42px; height:24px; border-radius:12px; background:#233; border:1px solid var(--rand2); position:relative; transition:.15s}
+.knopf-s{position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:var(--leise); transition:.15s}
+.tr-schalter-input:checked ~ .schalter .spur{background:#1f6feb; border-color:#388bfd}
+.tr-schalter-input:checked ~ .schalter .spur .knopf-s{left:22px; background:#fff}
+.tr-schalter-input:focus-visible ~ .schalter .spur{outline:2px solid var(--gold2); outline-offset:2px}
+.tr-optionen{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:9px; margin-top:10px}
+.tr-option{display:flex; gap:10px; align-items:flex-start; padding:10px 11px;
+  border:1px solid var(--rand); border-radius:10px; background:var(--flaeche2); min-height:54px}
+.tr-option .tr-titel{cursor:pointer; font-size:13px}
+.tr-option input{width:18px; height:18px; margin:1px 0 0; accent-color:#1f6feb; flex:none}
+.tr-option:has(input:disabled){opacity:.45}
+.tr-unter{display:block; color:var(--leise); font-size:11.5px; margin-top:2px}
+.trainer .status{display:flex; gap:8px; align-items:center; margin:10px 0 0; font-size:12px; color:var(--leise)}
+.trainer .status .punkt{width:8px; height:8px; border-radius:50%; background:var(--leise); flex:none}
+.trainer.an .status{color:var(--akzent)}
+.trainer.an .status .punkt{background:var(--akzent)}
+
+/* ---------- Karte (Pause / Ende) ---------- */
+.blatt{
+  position:fixed; inset:0; z-index:40; display:grid; place-items:center;
+  padding:18px; background:#000a;
+}
+.blatt-inhalt{
+  width:min(420px,100%); background:var(--flaeche); border:1px solid var(--rand2);
+  border-radius:14px; padding:18px; box-shadow:var(--schatten); position:relative;
+}
+.blatt h2{margin:0 0 6px; font-size:18px; color:var(--gold2)}
+.blatt p{margin:0 0 14px; color:var(--leise); font-size:13.5px}
+.blatt-knoepfe{display:flex; gap:8px; flex-wrap:wrap}
+.blatt-knoepfe button{flex:1 1 120px}
+.blatt-schliessen{position:absolute; top:8px; right:8px; width:34px; height:34px; border-radius:9px;
+  background:var(--flaeche2); border:1px solid var(--rand); color:var(--text); font-size:16px}
+
+@media (max-width:520px){
+  .kopf{padding:8px 10px 6px; gap:8px}
+  .kopf-text{flex:1 1 100%}
+  .kopf h1{font-size:17px; white-space:normal}
+  .kopf-rechts{width:100%; justify-content:space-between}
+  .kopf-rechts .mini{flex:0 1 auto}
+  .kopf-rechts .tg-zurueck{max-width:46%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .kopf .unter{display:none}
+  main{padding:0 8px 8px}
+  .mini{padding:8px 9px; font-size:12px; min-height:36px}
+  .pad-links{grid-template-columns:repeat(3,minmax(48px,1fr))}
+  .pad button{min-height:56px; font-size:17px}
+  .start{padding:12px}
+}
+@media (max-height:520px){
+  .start{overflow:auto}
+  .start-bild{display:none}
+  .pad button{min-height:46px}
+}
+</style>
+</head>
+<body>
+
+<header class="kopf">
+  <div class="kopf-text">
+    <p class="marke">TrashyGecko · Arcade</p>
+    <h1>Super Mario Land 2</h1>
+    <p class="unter">6 Golden Coins · 32 Level aus der ROM nachgebaut</p>
+  </div>
+  <div class="kopf-rechts">
+    <button id="knopf-trainer" class="mini" aria-expanded="false" aria-controls="trainer">Trainer</button>
+    <button id="knopf-pause" class="mini">Pause</button>
+    <button id="knopf-vollbild" class="mini" aria-pressed="false">Vollbild</button>
+  </div>
+</header>
+
+<main>
+  <section id="startbildschirm" class="start" aria-label="Startbildschirm">
+    <div class="start-kopf">
+      <p class="marke">Arcade · 1 Spieler · Trainer</p>
+      <div class="start-titel">Super Mario Land 2</div>
+      <p class="start-unter">32 Level, sieben geheime Ausgänge – der Nachbau aus Phase 11.</p>
+    </div>
+
+    <div class="start-inhalt">
+      <figure class="start-bild">
+        <svg class="start-szene" viewBox="0 0 320 96" role="img" aria-label="Mario vor Röhre, Blöcken und Münzen">
+          <defs>
+            <linearGradient id="ms-himmel" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#87ceeb"/><stop offset="1" stop-color="#bfe3f0"/>
+            </linearGradient>
+          </defs>
+          <rect width="320" height="96" fill="url(#ms-himmel)"/>
+          <g fill="#ffffff" opacity=".9">
+            <ellipse cx="52" cy="20" rx="16" ry="8"/><ellipse cx="68" cy="18" rx="12" ry="7"/>
+            <ellipse cx="250" cy="16" rx="18" ry="8"/><ellipse cx="268" cy="19" rx="12" ry="6"/>
+          </g>
+          <rect x="0" y="72" width="320" height="24" fill="#b5651d"/>
+          <rect x="0" y="72" width="320" height="4" fill="#6c8a3f"/>
+          <g fill="#9a5a18" stroke="#2a1a0a" stroke-opacity=".35">
+            <rect x="64" y="40" width="16" height="16"/><rect x="80" y="40" width="16" height="16"/>
+            <rect x="96" y="40" width="16" height="16"/>
+          </g>
+          <g fill="#c98a1c" stroke="#2a1a0a" stroke-opacity=".4">
+            <circle cx="72" cy="48" r="3"/><circle cx="88" cy="48" r="3"/><circle cx="104" cy="48" r="3"/>
+          </g>
+          <g>
+            <rect x="196" y="56" width="30" height="16" rx="3" fill="#1f9e4a" stroke="#0b3a1c"/>
+            <rect x="190" y="50" width="42" height="10" rx="3" fill="#27b858" stroke="#0b3a1c"/>
+            <rect x="190" y="50" width="42" height="4" fill="#5fe08c"/>
+          </g>
+          <g transform="translate(140 52)">
+            <rect x="2" y="16" width="7" height="7" fill="#3a2a12"/>
+            <rect x="9" y="16" width="7" height="7" fill="#3a2a12"/>
+            <rect x="2" y="9" width="14" height="7" fill="#1a2a6a"/>
+            <rect x="0" y="2" width="18" height="7" fill="#c92a2a"/>
+            <rect x="3" y="1" width="12" height="3" fill="#e8574d"/>
+            <rect x="10" y="4" width="3" height="3" fill="#fff4e0"/>
+          </g>
+          <g fill="#ffd23f" stroke="#a8791c">
+            <circle cx="236" cy="28" r="6"/><circle cx="256" cy="28" r="6"/><circle cx="276" cy="28" r="6"/>
+          </g>
+        </svg>
+      </figure>
+
+      <div>
+        <h2>So wird gespielt</h2>
+        <ul class="steuerung">
+          <li><span class="taste">←</span><span class="taste">→</span> laufen · <span class="taste">↓</span> in die Röhre</li>
+          <li><span class="taste">Leer</span><span class="taste">Z</span> springen · <span class="taste">Shift</span><span class="taste">X</span> rennen</li>
+          <li><span class="taste">P</span> Pause · <span class="taste">Esc</span> Vollbild aus</li>
+          <li><span class="taste">☝</span> am Handy das Steuerkreuz unter dem Bild</li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Level</h2>
+        <label class="feld"><span>Start</span><select id="start-level"></select></label>
+        <p class="info" id="start-info">Level werden geladen …</p>
+      </div>
+    </div>
+
+    <div class="start-fuss">
+      <button id="start-knopf" class="haupt">STARTEN</button>
+    </div>
+  </section>
+
+  <section id="spiel" hidden aria-label="Spielfeld">
+    <div class="hud">
+      <span id="hud-level">–</span>
+      <span>Münzen <b id="hud-muenzen">0</b></span>
+      <span>Leben <b id="hud-leben">3</b></span>
+      <span>Zeit <b id="hud-zeit">400</b></span>
+      <span class="ziel" id="hud-ziel"></span>
+    </div>
+    <div class="buehne">
+      <canvas id="screen" width="160" height="144" aria-label="Super Mario Land 2 – Spielfeld"></canvas>
+    </div>
+    <p class="hinweis" id="hinweis" aria-live="polite"></p>
+    <div class="pad">
+      <div class="pad-links">
+        <button type="button" data-taste="left" aria-label="links">◀</button>
+        <button type="button" data-taste="down" aria-label="Röhre / ducken">▼</button>
+        <button type="button" data-taste="right" aria-label="rechts">▶</button>
+      </div>
+      <div class="pad-rechts">
+        <button type="button" data-taste="run" aria-label="rennen">B</button>
+        <button type="button" data-taste="jump" aria-label="springen">A</button>
+      </div>
+    </div>
+    <div class="leiste">
+      <label class="feld"><span>Level</span><select id="level"></select></label>
+      <button id="knopf-startseite" class="mini">Auswahl</button>
+    </div>
+  </section>
+
+  <section id="trainer" class="trainer" hidden aria-label="Trainer">
+    <div class="tr-kopf">
+      <div>
+        <h2>Trainer</h2>
+        <p>Nur lokal für dich. Ohne Trainer läuft das Spiel unverändert.</p>
+      </div>
+      <input type="checkbox" id="tr-aktiv" role="switch" class="tr-schalter-input">
+      <label class="schalter" for="tr-aktiv">
+        <span class="spur"><span class="knopf-s"></span></span>
+        <span>Trainer an</span>
+      </label>
+    </div>
+    <div class="tr-optionen">
+      <div class="tr-option">
+        <input type="checkbox" id="tr-leben" disabled>
+        <label class="tr-titel" for="tr-leben">Unendlich Leben
+          <span class="tr-unter">Mario stirbt und startet neu, die Leben bleiben.</span>
+        </label>
+      </div>
+      <div class="tr-option">
+        <input type="checkbox" id="tr-ausgaenge" disabled>
+        <label class="tr-titel" for="tr-ausgaenge">Alle Level und geheime Ausgänge
+          <span class="tr-unter">Alle 32 Level plus die 7 geheimen Ausgänge ($4B).</span>
+        </label>
+      </div>
+    </div>
+    <p class="status" aria-live="polite">
+      <span class="punkt"></span><span id="tr-status">Normalmodus · Mechanik unverändert</span>
+    </p>
+  </section>
+</main>
+
+<div id="karte" class="blatt" hidden role="dialog" aria-modal="true" aria-labelledby="karte-titel">
+  <div class="blatt-inhalt">
+    <button class="blatt-schliessen" id="karte-schliessen" aria-label="Schließen">×</button>
+    <h2 id="karte-titel">Pause</h2>
+    <p id="karte-text"></p>
+    <div class="blatt-knoepfe">
+      <button class="haupt" id="karte-knopf">Weiter</button>
+      <button class="mini" id="karte-zweit">Startbildschirm</button>
+    </div>
+  </div>
+</div>
+
+<script src="../stil.js"></script>
+<script src="daten.js"></script>
+<script src="kern.js"></script>
+<script src="spiel.js"></script>
+<script src="../zurueck.js" data-ziel=".kopf-rechts" data-anfang="1"></script>
+</body>
+</html>

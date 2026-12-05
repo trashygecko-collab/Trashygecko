@@ -1,0 +1,401 @@
+/* Super Mario Land 2 – Spiellogik ohne DOM.
+   Grundlage: Phase-7-Engine (unveränderte Physik) + belegte Kollisionen aus
+   Phase 8 ($1E3E-Gatter, Röhrenfahrt $10EF) und Phase 9 ($1E7F/$1E90,
+   Freistoß $144E, $A218).
+   Wird im Browser von spiel.js und in Node von pruefung.js benutzt. */
+(function (root) {
+  'use strict';
+
+  const W = 256, H = 48;          // Level: 256x48 Blöcke à 16 px
+
+  const K = {};
+  let daten = null, raster = null, physik = null, modus = 0;
+  let mario = null, objekte = [], cam = { x: 80, y: 448 };
+  let muenzen = 0, leben = 3, zeit = 400, zeitZaehler = 0, sieg = null;
+  let frame = 0, sprungGedrueckt = false;
+  let a218 = 0;                   // $A218: gegen Wand gedrückt
+  let a221 = 0;                   // $A221: 0 keine Röhre, 1 Mündung, 16 Fahrt abwärts
+  let a28a = 0;                   // $A28A: Steigungsrichtung (-1/0/+1)
+  let rohrScroll = 0;             // Restbilder der Bildschirm-Rollphase
+  let rohrScrollI = 0;
+  let rohrGescrollt = false;
+  let seiteWarte = 0;
+  let fallAktiv = false;
+  let rohrAusfahrt = false;      // Ausfahrt aus der Röhre (eigener Abstieg)         // laufender Fall (Index 24 -> 0)
+  let optionen = { unendlichLeben: false };   // Trainer, standardmaessig aus             // Verzoegerung Zustand 3/4 -> Fahrt (4 Bilder, gemessen L08)
+  let letzteMeldung = [];
+
+  /* ---------- Karte ---------- */
+  function blockId(px, py) {
+    const col = (px - 8) >> 4, row = (py - 16) >> 4;
+    if (col < 0 || col >= W || row < 0 || row >= H) return 0x60;
+    return raster[row * W + col];
+  }
+  function setBlock(col, row, id) {
+    if (col >= 0 && col < W && row >= 0 && row < H) raster[row * W + col] = id;
+  }
+  const fest = id => id < 0x48;                       // Boden
+  // Wand/Decke; Steigungen ($04/$05) sind begehbar (Phase 8: Mario laeuft
+  // ueber den Streifen, dx +0,5 px/Bild, kein Blockieren)
+  const wand = id => id < 0x38 && id !== 0x04 && id !== 0x05;
+  const einweg = id => id >= 0x38 && id <= 0x46;
+
+  /* ---------- Kollision nach Phase 8/9 ---------- */
+
+  // $1E3E: Bodentest nur, wenn ((y-4) & $0F) < 5 (Phase 8, gemessen)
+  function bodenTest(x, y) {
+    if (((y - 4) & 0x0F) >= 5) return false;
+    return fest(blockId(x + 12, y + 44)) || fest(blockId(x + 20, y + 44));
+  }
+
+  // $1E7F (kante=0, x+11) / $1E90 (kante=1, x+20), je y+20/32/40
+  function wandProbe(x, y, kante) {
+    const px = kante ? x + 20 : x + 11;
+    for (const yy of [y + 20, y + 32, y + 40]) {
+      if (wand(blockId(px, yy))) return blockId(px, yy);
+    }
+    return 0;
+  }
+
+  // $1E01: Kopf/Decke
+  function deckenTest(x, y) {
+    const i = blockId(x + 16, y + 28);
+    return i === 0x7E || wand(i);
+  }
+
+  /* ---------- Laden ---------- */
+  K.init = function (levelDaten, physikDaten, rasterBytes) {
+    daten = levelDaten;
+    physik = physikDaten;
+    raster = new Uint8Array(rasterBytes);
+    K._rasterStart = new Uint8Array(rasterBytes);
+    modus = daten.modus | 0;
+    objekte = daten.objekte.map(o => ({
+      ...o, x0: o.x, y0: o.y, vx: 0.5 * (o.kind % 2 ? -1 : 1),
+      tot: false, box: boxAusTeile(o.teile),
+    }));
+    neustart(true);
+    return K.state();
+  };
+
+  function boxAusTeile(teile) {
+    let x0 = 999, y0 = 999, x1 = -999, y1 = -999;
+    for (const [dy, dx] of teile) {
+      const sy = dy > 127 ? dy - 256 : dy, sx = dx > 127 ? dx - 256 : dx;
+      x0 = Math.min(x0, sx); y0 = Math.min(y0, sy);
+      x1 = Math.max(x1, sx + 8); y1 = Math.max(y1, sy + 8);
+    }
+    if (x1 < 0) return { x: 0, y: 0, w: 16, h: 16 };
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+
+  function neustart(alles) {
+    mario = {
+      x: daten.start[0], y: daten.start[1],
+      vx: 0, vy: 0, vIdx: 0, boden: false, blick: 1, lauf: 0, tot: 0,
+      reihen: [0x40, 0x50, 0x60],
+    };
+    cam.x = Math.max(80, Math.min(daten.start[0], 4096 - 80));
+    cam.y = Math.max(72, Math.min(daten.start[1] - 20, 768 - 64));
+    sieg = null; a221 = 0; a218 = 0;
+    if (alles) {
+      muenzen = 0; leben = 3; zeit = daten.zeit; frame = 0;
+      for (const o of objekte) { o.x = o.x0; o.y = o.y0; o.tot = false; }
+      raster = new Uint8Array(K._rasterStart || raster);
+    } else {
+      raster = new Uint8Array(K._rasterStart || raster);
+    }
+    zeitZaehler = 0;
+  }
+
+  /* ---------- Physik ---------- */
+  function marioReihen() {
+    const laufframes = [[0x40, 0x54, 0x64], [0x40, 0x56, 0x66]];
+    if (!mario.boden) return [0x40, 0x54, 0x64];
+    if (Math.abs(mario.vx) < 0.05) return [0x40, 0x50, 0x60];
+    return laufframes[Math.floor(mario.lauf / 8) % 2];
+  }
+
+  K.schritt = function (tasten) {
+    tasten = tasten || {};
+    frame++;
+    letzteMeldung = [];
+    if (mario.tot > 0) {
+      mario.tot--;
+      if (mario.tot === 0) {
+        if (leben <= 0) { leben = 3; neustart(true); } else neustart(false);
+      }
+      return K.state();
+    }
+    if (sieg) return K.state();
+
+    /* Röhrenfahrt $10EF: 2 px/Bild, Ende wenn Kopf frei UND Boden frei */
+    /* Rollphase der Röhre (Phase 11 §2): 34 Bilder, y +2/+1 im Wechsel,
+       Kamera +4, keine Proben – gemessen L01 (71,28) y 514 -> 565, cam 448 -> 584 */
+    if (rohrScroll > 0) {
+      mario.y += (rohrScrollI % 2 === 0) ? 2 : 1;
+      rohrScrollI++;
+      rohrScroll--;
+      cam.y += 4;
+      mario.reihen = marioReihen();
+      return K.state();
+    }
+
+    if (a221 === 16) {
+      mario.y += 2;
+      const kopf = blockId(mario.x + 16, mario.y + 28);
+      const bodenA = blockId(mario.x + 12, mario.y + 44);
+      const bodenB = blockId(mario.x + 20, mario.y + 44);
+      const kopfFest = kopf === 0x7E || kopf < 0x38;
+      const bodenFest = fest(bodenA) || fest(bodenB);   // $1E39: x+12, dann x+20
+      if (!kopfFest && !bodenFest) { a221 = 0; rohrGescrollt = false; rohrAusfahrt = true; }
+      else if (!rohrGescrollt && mario.y >= 514) {
+        // Das Original rollt das Bild weiter, statt zu prüfen (Bildschirmgrenze).
+        // Kommt die Fahrt beim nächsten Schritt ohnehin frei, wird nicht gerollt.
+        const y2 = mario.y + 2;
+        const k2 = blockId(mario.x + 16, y2 + 28);
+        const b2a = blockId(mario.x + 12, y2 + 44), b2b = blockId(mario.x + 20, y2 + 44);
+        const frei2 = !(k2 === 0x7E || k2 < 0x38) && !(fest(b2a) || fest(b2b));
+        if (!frei2) { rohrScroll = 34; rohrScrollI = 0; rohrGescrollt = true; }
+      }
+      mario.reihen = marioReihen();
+      return K.state();
+    }
+
+    /* $1139/$1163: Seitenfahrt x +/- 2, Ende wenn beide Wandproben frei */
+    if (a221 === 0x30 || a221 === 0x40) {
+      mario.x += a221 === 0x30 ? 2 : -2;
+      // Hypothese (Phase 11 §4): bei der Seitenfahrt ist $A291 != 0, damit
+      // entfaellt die obere Probe (y+20); geprueft werden y+32 und y+40.
+      const wandSeite = kante => [mario.y + 32, mario.y + 40]
+        .some(yy => wand(blockId(mario.x + (kante ? 20 : 11), yy)));
+      if (wandSeite(1) || wandSeite(0)) {
+        mario.reihen = marioReihen();
+        return K.state();
+      }
+      a221 = 0;
+      seiteWarte = 0;
+      mario.reihen = marioReihen();
+      return K.state();
+    }
+
+    /* $118C: Seitenrohr erkannt und Richtung gedrueckt -> Zustand $30/$40 */
+    // Seitenrohr: Ausrichtung über y (8-Bit: (y & $0F) - 5 < 7 -> 5..11),
+    // gemessen L08: Zustand 3 ab y=257, Fahrt erst bei y=261 (4 Bilder später)
+    if ((a221 === 3 || a221 === 4) && seiteWarte > 0) {
+      seiteWarte--;
+      return K.state();
+    }
+    if (a221 === 3 && tasten.right) { a221 = 0x30; return K.state(); }
+    if (a221 === 4 && tasten.left) { a221 = 0x40; return K.state(); }
+
+    /* $1189: auf der Mündung ($A221 == 1) und Unten -> Fahrt */
+    if (a221 === 1 && tasten.down && (mario.x & 0x0F) >= 5 && (mario.x & 0x0F) <= 11) {
+      const b = blockId(mario.x + 12, mario.y + 44);
+      if ((b & 0xFE) === 0x08) { a221 = 16; rohrScroll = 0; rohrScrollI = 0; rohrGescrollt = false; return K.state(); }
+    }
+
+    /* $1413/$144E: Freistoß – linke Kante in einer Wand -> x += 1 */
+    const linksWand = wandProbe(mario.x, mario.y, 0);
+    if (linksWand) {
+      if ((linksWand & 0xFC) === 0x0C) a221 = 3;    // Seitenröhre (Phase 8)
+      mario.x += 1;
+      a218 = 255;
+    } else {
+      a218 = 0;
+    }
+
+    // waagerecht (Phase 7, unverändert)
+    const tempo = tasten.run ? physik.rennen : physik.gehen;
+    let ziel = 0;
+    if (tasten.left) ziel -= tempo;
+    if (tasten.right) ziel += tempo;
+    if (ziel !== 0) { mario.blick = ziel > 0 ? 1 : -1; mario.lauf++; }
+    else mario.lauf = 0;
+    mario.vx = mario.vx * 0.6 + ziel * 0.4;
+    if (Math.abs(mario.vx) < 0.05) mario.vx = 0;
+
+    // Sprung
+    if (tasten.jump && mario.boden && !sprungGedrueckt) {
+      mario.vIdx = physik.springen;
+      mario.boden = false;
+      fallAktiv = false;
+    }
+    sprungGedrueckt = tasten.jump;
+
+    /* senkrecht: V-Index-System $18B2.
+       Phase 11 gemessen: im Fall zaehlt $A201 von 24 auf 0 herunter, und
+       dy = v[$A201] (0,0,1,0,0,1,2,2,2,3,2,2,3,3 ... dann 3). Vorher stand hier
+       konstant v[0] = 3, deshalb fiel der Nachbau zu schnell. */
+    if (rohrAusfahrt && !mario.boden) {
+      /* Ausfahrt aus der Roehre: im Original ein eigener, langsamer Abstieg
+         (gemessen L08: ~1,5 px/Bild, dann ausklingend; 203 Bilder bis y=724).
+         Hier weiter 3 px/Bild wie in Phase 10, damit die gemessenen Endpunkte
+         (724 / 612) erhalten bleiben - siehe PHASE11.md, offener Punkt O6. */
+      mario.vy = physik.v[0];
+    } else if (mario.boden && mario.vIdx === 0) {
+      mario.vy = 0;
+      fallAktiv = false;
+    } else if (!mario.boden && !fallAktiv && mario.vIdx === 0) {
+      fallAktiv = true;                   // Fallbeginn: $A201 = 24
+      mario.vIdx = 24;
+      mario.vy = physik.v[24] || 0;
+    } else if (mario.vIdx > 0) {
+      mario.vIdx--;
+      if (mario.vIdx === 48) mario.vIdx = 24;
+      mario.vy = physik.v[mario.vIdx] || 0;
+    } else {
+      mario.vy = physik.v[0];             // Endgeschwindigkeit 3 px/Bild
+    }
+
+    // Wasser/Mond $1F94 (Phase 7, unverändert)
+    if (modus & 8) {
+      mario.vy = tasten.jump ? -1 : (mario.boden && !sprungGedrueckt ? 0 : physik.vWater[0]);
+    } else if (modus & 1) {
+      mario.vy = mario.boden && !tasten.jump ? 0 : -1;
+    }
+
+    // Bewegung + rechte Kante ($188B: x zurücksetzen)
+    const altY = mario.y, altX = mario.x;
+    mario.x += mario.vx;
+    if (wandProbe(mario.x, mario.y, 1)) { mario.x = altX; mario.vx = 0; }
+    mario.y += mario.vy;
+
+    const unten = bodenTest(mario.x, mario.y);
+    const einwegTreffer = (() => {
+      if (mario.vy <= 0) return false;
+      const row = Math.floor((mario.y + 44 - 16) / 16);
+      const a = blockId(mario.x + 12, mario.y + 44);
+      const b = blockId(mario.x + 20, mario.y + 44);
+      const drueber = Math.floor((altY + 44 - 16) / 16) < row;
+      return drueber && (einweg(a) || einweg(b));
+    })();
+
+    if (mario.vy >= 0 && (unten || einwegTreffer)) {
+      const row = Math.floor((mario.y + 44 - 16) / 16);
+      mario.y = row * 16 - 28;
+      mario.vIdx = 0; mario.vy = 0; mario.boden = true; fallAktiv = false; rohrAusfahrt = false;
+    } else {
+      mario.boden = false;
+    }
+    if (mario.vIdx > 24 && deckenTest(mario.x, mario.y)) {
+      mario.vIdx = 24; mario.vy = 0;
+    }
+
+    /* $1352 / $18A6 / $1258: Mündung oder Seitenrohr erkennen */
+    const unterFuss = blockId(mario.x + 12, mario.y + 44);
+    // $18A6/$1258: Seitenrohr an der mittleren Probe (y+32) erkennen
+    const rechtsId = blockId(mario.x + 20, mario.y + 32);
+    const linksId = blockId(mario.x + 11, mario.y + 32);
+    const mitteId = blockId(mario.x + 12, mario.y + 32);
+    const warSeite = a221 === 3 || a221 === 4;
+    if (mario.boden && (unterFuss & 0xFE) === 0x08) a221 = 1;
+    else if ((rechtsId & 0xFC) === 0x0C || ((mitteId & 0xFC) === 0x0C && mario.blick > 0)) a221 = 3;
+    else if ((linksId & 0xFC) === 0x0C && (mitteId & 0xFC) !== 0x0C) a221 = 4;
+    else a221 = 0;
+    if (!warSeite && (a221 === 3 || a221 === 4)) seiteWarte = 4;   // gemessen L08
+
+    /* $12D1: Steigungsdrift, 1 px an ungeraden Bildern, kein Y-Code */
+    a28a = 0;
+    if (mario.boden && (frame & 1)) {
+      const fussA = blockId(mario.x + 12, mario.y + 44);
+      const fussB = blockId(mario.x + 20, mario.y + 44);
+      const steig = [fussA, fussB].find(i => (i & 0xFE) === 0x04);
+      if (steig === 0x05) { mario.x -= 1; a28a = 255; }
+      else if (steig === 0x04) { mario.x += 1; a28a = 1; }
+    }
+
+    pruefeBloecke();
+    for (const o of objekte) {
+      if (o.tot) continue;
+      if (o.muster.includes('Läufer')) {
+        o.x += o.vx;
+        if (wandProbe(o.x + 4, o.y + 8, 1) || !bodenTest(o.x + 4, o.y + 8)) o.vx = -o.vx;
+      } else if (o.muster.includes('Vertikal')) {
+        o.y += (Math.sin(frame / 30 + o.kind) > 0 ? 0.4 : -0.4);
+      }
+      if (mario.tot === 0 && kollision(o)) {
+        const marioUnten = mario.y + 30;
+        if (mario.vy > 0 && marioUnten < o.y + o.box.y + 8) {
+          o.tot = true; letzteMeldung.push('gegner');
+          mario.vIdx = 33; mario.vy = -2;
+        } else {
+          stirb();
+        }
+      }
+    }
+
+    cam.x = Math.max(80, Math.min(mario.x, 4096 - 80));
+    cam.y = Math.max(72, Math.min(mario.y - 20, 768 - 64));
+
+    zeitZaehler++;
+    if (zeitZaehler >= 40) { zeitZaehler = 0; if (zeit > 0) zeit--; }
+    if (mario.y > 780) stirb();
+    mario.reihen = marioReihen();
+    return K.state();
+  };
+
+  function kollision(o) {
+    const ax0 = mario.x + 4, ax1 = mario.x + 20;
+    const ay0 = mario.y + 4, ay1 = mario.y + 26;
+    const bx0 = o.x + o.box.x + 2, bx1 = o.x + o.box.x + o.box.w - 2;
+    const by0 = o.y + o.box.y + 2, by1 = o.y + o.box.y + o.box.h - 2;
+    return ax0 < bx1 && ax1 > bx0 && ay0 < by1 && ay1 > by0;
+  }
+
+  function stirb() {
+    if (mario.tot > 0) return;
+    if (!optionen.unendlichLeben) leben--;      // Trainer: Leben bleibt
+    mario.tot = 40;
+    letzteMeldung.push('tot');
+  }
+
+  function pruefeBloecke() {
+    const x0 = Math.floor((mario.x + 8 - 8) / 16), x1 = Math.floor((mario.x + 20 - 8) / 16);
+    const y0 = Math.floor((mario.y + 4 - 16) / 16), y1 = Math.floor((mario.y + 28 - 16) / 16);
+    for (let r = Math.max(0, y0); r <= Math.min(H - 1, y1); r++) {
+      for (let c = Math.max(0, x0); c <= Math.min(W - 1, x1); c++) {
+        const id = raster[r * W + c];
+        if (id === 0x48 || id === 0x49) {
+          setBlock(c, r, 0x60); muenzen++; letzteMeldung.push('muenze');
+        } else if (id === 0x4A || id === 0x4B) {
+          sieg = id === 0x4A ? 'normal' : 'geheim';
+          letzteMeldung.push('ziel');
+        }
+      }
+    }
+  }
+
+  /* ---------- Zustand für Anzeige und Prüfung ---------- */
+  K.state = function () {
+    return {
+      frame, x: mario.x, y: mario.y, vx: mario.vx, vy: mario.vy,
+      vIdx: mario.vIdx, boden: mario.boden, blick: mario.blick,
+      reihen: mario.reihen.slice(), tot: mario.tot, sieg,
+      modus, a218, a221, a28a, muenzen, leben, zeit, optionen: { ...optionen },
+      cam: { x: cam.x, y: cam.y }, level: daten ? daten.level : 0,
+      objekte: objekte.map(o => ({ x: o.x, y: o.y, tot: o.tot, teile: o.teile })),
+      meldungen: letzteMeldung.slice(),
+      ziel: daten ? daten.ziele : [],
+    };
+  };
+
+  K.setze = function (x, y) {
+    mario.x = x; mario.y = y; mario.vx = 0; mario.vy = 0; mario.vIdx = 0;
+    mario.boden = false; a221 = 0; a218 = 0; a28a = 0; fallAktiv = false; rohrAusfahrt = false;
+    rohrScroll = 0; rohrScrollI = 0; rohrGescrollt = false; seiteWarte = 0;
+    cam.x = Math.max(80, Math.min(x, 4096 - 80));
+    cam.y = Math.max(72, Math.min(y - 20, 768 - 64));
+    return K.state();
+  };
+
+  K.ohneObjekte = function () { objekte = []; };   // nur fuer Pruefungen
+  K.setOptionen = function (o) { optionen = Object.assign({}, optionen, o || {}); };
+  K.optionen = function () { return { ...optionen }; };
+  K.blockId = (x, y) => blockId(x, y);
+  K.wandProbe = (x, y, kante) => wandProbe(x, y, kante);
+  K.bodenTest = (x, y) => bodenTest(x, y);
+  K.setStartRaster = bytes => { K._rasterStart = new Uint8Array(bytes); };
+
+  root.TGKern = K;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
