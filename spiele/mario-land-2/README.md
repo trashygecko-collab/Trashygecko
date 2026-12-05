@@ -3,7 +3,7 @@
 Einzelspieler-Nachbau mit 32 Leveln und sieben geheimen Ausgängen, gebaut nach der
 ROM-Rekonstruktion (Phasen 7–11). Läuft komplett lokal, ohne Server, ohne Netz.
 
-Stand: **Version 1.8.0** (Phase 18, Sichtprüfung).
+Stand: **Version 1.9.0** (Phase 33, Items, Feuerball und echte Weltkarte).
 
 ## Dateien
 
@@ -14,7 +14,7 @@ Stand: **Version 1.8.0** (Phase 18, Sichtprüfung).
 | `kern.js` | Spielkern (Physik, Blöcke, Gegner, Gegenstände, Kamera) |
 | `karte.js` | Weltkarten-Daten aus `phase3/weltkarte.json`: 130 Knoten, 32 Level, Übergänge, Ausgangsverschiebungen |
 | `daten.js` | eingebettete Leveldaten (`window.ML2Daten`): 32 Level, 7 Geheimausgänge, Physik, Tile-Mapping |
-| `tiles/` | Kachelblätter je Level (`bg`, `o0`, `o1`) und `tiles/karte/` (Zonenkarten) |
+| `tiles/` | Kachelblätter je Level (`bg`, `o0`, `o1`) und `tiles/karte/` (Zonenkarten + `hub.png`, die 512×512-Oberweltkarte aus vier ROM-Bildschirmen) |
 | `mario.png` | vier VRAM-Posen (stehen, laufen A/B, selten) als 16×24-Frames |
 
 `daten.js` liegt bewusst als Skript und nicht als JSON vor: so funktioniert das Spiel
@@ -285,7 +285,7 @@ verglichen (Emulator 160x144, Nachbau 160x144, gleiche Startpunkte):
 | Bereich | Ergebnis |
 | --- | --- |
 | Startbildschirm | eigener Web-Startbildschirm (bewusst, kein GB-Titel), Levelwahl + Trainer sichtbar |
-| Weltkarte ("Marios Welt") | Karte, L01-Anzeige, Levelmarken und Mario stimmen in Aufbau und Position |
+| Weltkarte ("Marios Welt") | **damals falsch eingeschätzt:** die Karte war nur ein Knotennetz auf grünem Grund, kein Originalbild. In Phase 33 durch die echte ROM-Oberwelt ersetzt (siehe unten) |
 | Level 1 (Hub) | Baume, Bodenmuster, Mario-Position deckungsgleich mit dem Original |
 | Level 2 (Baum) | Baumkrone, Bluten an Stangeln, Boden und Mario deckungsgleich |
 | Level 12 (Mario-Zone) | Kugelreihe, Wand links und Bodenkugeln deckungsgleich |
@@ -302,6 +302,82 @@ verglichen worden, nicht die Farbwerte.
 sind nicht erreichbar, Level 25 hat am Start keinen Boden, die
 Effektobjekte 22/23/68/88/93/103 und die Metamorphose 104-106 fehlen, und
 fur die Grafikarten 53/62/63/81/98/99 fehlen die Sprite-Eintrage.
+
+## Items, Feuerball und echte Weltkarte (Phase 33)
+
+### Item-System
+
+Grundlage ist die Aufnahme-Routine **`$3455`** (Bank 0, Phase 32): sie liest die
+Item-Art aus **`$A26C`** und setzt daraus den Zustand `$A216`:
+
+| Art | Wirkung | Beleg |
+| --- | --- | --- |
+| 1 | Zustand 1 (Super/Pilz) | `$345E` → `$A216=1` |
+| 2 | Zustand 3 (Feuer/Blume) | `$346F` → `$A216=3` |
+| 3 | Zustand 2 (Hase/Karotte) | `$3480` → `$A216=2` |
+| 4 | Stern (`$A271`/`$A272`) | `$348C` |
+| 5 | Extraleben (`$A460=9`) | `$34AC` |
+
+Im Nachbau setzt die Aufnahme den Zustand **direkt** (nicht `max`) – wie `$3455`.
+Item-Objekte fallen 1 px/Bild, laufen dann 0,5 px/Bild und drehen an Wänden um;
+Berührung sammelt sie ein. Welcher Block welche Art liefert, ist im ROM nicht
+entschlüsselt: **0x00 = Pilz, 0x03 = Blume, 0x00 im Baumgebiet (L2–L6) = Karotte**
+(Zuordnung des Nachbaus, ausdrücklich keine ROM-Belegung).
+
+**Abweichung zu Phase 29:** dort wechselten 0x00/0x03 nur bei Zustand ≥ 1 die
+Kachel. Im Nachbau liefern sie auch bei Zustand 0 ein Item – sonst ist kein
+Power-up erreichbar. Bleibt als offener Punkt dokumentiert.
+
+### Feuerball
+
+Zustand 3, Taste **B** (im Spiel `X`/Shift), Flanke, höchstens zwei Bälle
+(gemessen: zwei B-Drücke, zwei Bälle im Bild). Der Ball fliegt 4 px/Bild,
+fällt 1 px/Bild und hüpft am Boden. Wand löscht ihn. Gegnerreaktion und
+Wandverhalten des Originalballs sind **nicht gemessen** – im Nachbau löscht der
+Ball den Gegner.
+
+### Zustände
+
+| Zustand | Fähigkeit | Optik im Nachbau |
+| --- | --- | --- |
+| 0 | – | Originalbild |
+| 1 | – | hellere Palette |
+| 2 | Schweben mit A im Fall (gemessen 15 % Fallgeschwindigkeit) | rosa Palette + Hasenohren |
+| 3 | Feuerball mit B | warme Palette |
+| Stern | 300 Bilder unverwundbar, Gegner platzen beim Kontakt | Blinken |
+
+Treffer senken den Zustand (3/2 → 1, 1 → 0) mit 60 Trefferbildern;
+Codebeleg `$31BC`/`$31CB`, im Original nicht einzeln gemessen. Ohne Zustand
+stirbt Mario wie bisher. Die **ROM-Grafik der Formen** (Super/Feuer/Hase) ist
+nicht zugeordnet – die Unterscheidung ist Palette plus Hasenohren, die
+Fähigkeiten sind echt. Größe und Trefferbox bleiben in allen Zuständen gleich
+(im Original nicht vermessen).
+
+### Weltkarte: was falsch war und was jetzt gilt
+
+Die bis 1.8.0 gezeigte „Weltkarte“ war ein **Knotennetz auf einfarbigem Grund** –
+es gab kein Kartenbild. Ursache: der Hub (Karte 0) stand in `karte.js` auf
+`schema: true`, und die vorhandenen ROM-Bilder waren falsch gerendert.
+
+Jetzt:
+
+- `tiles/karte/hub.png` ist die **echte Oberwelt**, 512×512, aus den vier
+  ROM-Bildschirmen `overworld1x1|2x1|1x2|2x2` zusammengesetzt.
+- Der Fehler beim Rendern war die Kachelnummerierung: die Karte meint
+  BG-Kacheln mit `$8000`-Basis, also Blattindex `256+n` für `n < $80`
+  (dieselbe `bgKachel`-Regel wie im Level). Ohne diese Umsetzung entstand ein
+  Muster aus falschen Kacheln („Zaunfeld“).
+- Angezeigt wird das Originalfenster **160×144**, das Mario weich folgt; die
+  512×512-Karte wird nicht mehr in 160×144 gestaucht.
+- Knoten, Tore und Levelmarken liegen in Kartenpixeln; die Koordinaten aus
+  `karte.js` passen (Knoten 0 = 129/322 = Marios Schloss, im Emulator mit
+  `$FF43/$FF42 = 129/66` bestätigt).
+- Animation: Mario läuft mit Beinwechsel und Hüpfen, atmet im Stand, die
+  Levelmarken pulsieren.
+
+**Geprüft:** Kartenbild pixelgleich mit dem Emulator-Ausschnitt an Knoten 0
+(Stichprobe `(20,60)` = Hub `(69,310)`), Laufen von Knoten 0 nach 22 ändert
+Knoten und Bild, Levelstart aus der Karte lädt Level 1.
 
 ## Steuerung
 

@@ -18,7 +18,7 @@
   let daten = null, raster = null, physik = null, modus = 0;
   let mario = null, objekte = [], cam = { x: 80, y: 448 };
   let muenzen = 0, leben = 3, zeit = 400, zeitZaehler = 0, sieg = null;
-  let frame = 0, sprungGedrueckt = false;
+  let frame = 0, sprungGedrueckt = false, feuerGedrueckt = false;
   let a218 = 0;                   // $A218: gegen Wand gedrückt
   let a221 = 0;                   // $A221: 0 keine Röhre, 1 Mündung, 16 Fahrt abwärts
   let a28a = 0;                   // $A28A: Steigungsrichtung (-1/0/+1)
@@ -27,6 +27,10 @@
   let rohrGescrollt = false;
   let seiteWarte = 0;
   let fallAktiv = false;
+  /* Powerup-Zustand (Phase 29): im Original $A216, bleibt erhalten.
+     0 = klein, 1 = Super (Pilz), 2 = Hase/Karotte (Schweben gemessen),
+     3 = weiterer Zustand (Phase 29: Blockinhalt ja, Schweben nein). */
+  const POWER_MAX = 3;
   let rohrAusfahrt = false;      // Ausfahrt aus der Röhre (eigener Abstieg)         // laufender Fall (Index 24 -> 0)
   /* Trainer-Optionen, standardmaessig aus. unendlichLeben: kein Leben abziehen,
      unverwundbar: Gegnerkontakt schadet nicht (Gruben weiterhin toedlich),
@@ -34,6 +38,22 @@
   let optionen = { unendlichLeben: false, unverwundbar: false, unendlichZeit: false };
   let letzteMeldung = [];
   let unverwundbar = 0;           // Stern: Bilder, in denen Gegner nicht schaden
+  /* Kopfstoss-Animationen (Phase 27): im Original springt die Kachel fuer
+     6 Bilder auf $18 und faellt dann auf ihren Zielwert zurueck ($1C85/$19B0).
+     Liste: {c, r, ziel, t}. */
+  let blockAnims = [];
+  let schutz = 0;                 // Trefferbilder nach Zustandsverlust (nicht Stern)
+
+  /* Item-Arten aus der Aufnahme-Routine $3455 (Phase 32, Bank 0):
+     $A26C = Art, 1 -> $A216=1, 2 -> $A216=3, 3 -> $A216=2,
+     4 -> Stern ($A271/$A272), 5 -> Extraleben ($A460=9, $A2C+1). */
+  const FUND_ART = {
+    1: { art: 'pilz', wirkung: 1 },
+    2: { art: 'blume', wirkung: 3 },
+    3: { art: 'karotte', wirkung: 2 },
+    4: { art: 'stern', stern: true },
+    5: { art: 'einsup', leben: true },
+  };
 
   /* Gemessene Laufgeschwindigkeit je Art (Phase 16, PyBoy L01/L11/L15/L12/L25):
      Art 1 und 9 legen 1 px je 4 Bilder zurueck (0,25), Art 78 und 105 1 px je
@@ -127,11 +147,12 @@
     mario = {
       x: daten.start[0], y: daten.start[1],
       vx: 0, vy: 0, vIdx: 0, boden: false, blick: 1, lauf: 0, tot: 0,
+      power: mario ? (mario.power | 0) : 0,
       reihen: [0x40, 0x50, 0x60],
     };
     cam.x = Math.max(80, Math.min(daten.start[0], 4096 - 80));
     cam.y = Math.max(72, Math.min(daten.start[1] - 20, 768 - 64));
-    sieg = null; a221 = 0; a218 = 0; unverwundbar = 0;
+    sieg = null; a221 = 0; a218 = 0; unverwundbar = 0; blockAnims = []; schutz = 0;
     if (alles) {
       muenzen = 0; leben = 3; zeit = daten.zeit; frame = 0;
       for (const o of objekte) { o.x = o.x0; o.y = o.y0; o.tot = false; }
@@ -178,6 +199,10 @@
     tasten = tasten || {};
     frame++;
     letzteMeldung = [];
+    for (let i = blockAnims.length - 1; i >= 0; i--) {
+      const a = blockAnims[i];
+      if (--a.t <= 0) { setBlock(a.c, a.r, a.ziel); blockAnims.splice(i, 1); }
+    }
     if (mario.tot > 0) {
       mario.tot--;
       if (mario.tot === 0) {
@@ -281,6 +306,24 @@
     }
     sprungGedrueckt = tasten.jump;
 
+    /* Feuerball: Zustand 3 (Phase 31: $A216=3, Taste B = hier run).
+       Flanke, hoechstens zwei gleichzeitig (Messung: zwei B-Drücke,
+       zwei Baelle im Bild). */
+    if (mario.power === 3 && tasten.run && !feuerGedrueckt && mario.tot === 0) {
+      const anzahl = objekte.filter(o => o.klasse === 'feuer' && !o.tot).length;
+      if (anzahl < 2) {
+        objekte.push({
+          x: mario.x + (mario.blick > 0 ? 20 : 2), y: mario.y + 18,
+          x0: mario.x, y0: mario.y, vx: 4 * (mario.blick > 0 ? 1 : -1), vy: 0,
+          kante: 0, aktiv: true, weckt: true, tot: false,
+          box: { x: 0, y: 0, w: 8, h: 8 }, klasse: 'feuer', art: 'feuer',
+          richtung: mario.blick, animT: 0, kind: -1,
+        });
+        letzteMeldung.push('feuer');
+      }
+    }
+    feuerGedrueckt = tasten.run;
+
     /* senkrecht: V-Index-System $18B2.
        Phase 11 gemessen: im Fall zaehlt $A201 von 24 auf 0 herunter, und
        dy = v[$A201] (0,0,1,0,0,1,2,2,2,3,2,2,3,3 ... dann 3). Vorher stand hier
@@ -304,6 +347,13 @@
       mario.vy = physik.v[mario.vIdx] || 0;
     } else {
       mario.vy = physik.v[0];             // Endgeschwindigkeit 3 px/Bild
+    }
+
+    /* Hase/Karotte (Phase 29, $A216=2): mit A im Fall schwebt Mario.
+       Gemessen L01: 39 px Fall in 40 Bildern normal, 6 px mit $A216=2
+       und gehaltenem A - also rund 15 % der Fallgeschwindigkeit. */
+    if (mario.power === 2 && !mario.boden && tasten.jump && mario.vy > 0) {
+      mario.vy *= 0.15;
     }
 
     // Wasser/Mond $1F94 (Phase 7, unverändert)
@@ -336,8 +386,19 @@
     } else {
       mario.boden = false;
     }
-    if (mario.vIdx > 24 && deckenTest(mario.x, mario.y)) {
-      mario.vIdx = 24; mario.vy = 0;
+    /* Kopfstoss (Phase 27/28): blockiert wird nur, was belegt ist -
+       feste Landschaft/Wand (wand()), $7E (Decke) und $4A-$51
+       (gemessen 20/28/56 px Stopp). $60, $38-$46 (Einweg), $48/$49
+       (Muenze) sowie Deko $58-$5F, $61-$7D und $7F (Phase 28: 49 px,
+       also freier Sprung) lassen den Kopf durch. */
+    if (mario.vIdx > 24) {
+      const kc = Math.floor((mario.x + 16 - 8) / 16);
+      const kr = Math.floor((mario.y + 28 - 16) / 16);
+      const kid = (kc >= 0 && kc < W && kr >= 0 && kr < H) ? raster[kr * W + kc] : 0x60;
+      const blockiert = wand(kid) || kid === 0x7E || (kid >= 0x4A && kid <= 0x51);
+      if (blockiert) {
+        if (!kopfStoss(kc, kr, kid, tasten)) { mario.vIdx = 24; mario.vy = 0; }
+      }
     }
 
     /* $1352 / $18A6 / $1258: Mündung oder Seitenrohr erkennen */
@@ -365,6 +426,7 @@
 
     pruefeBloecke();
     if (unverwundbar > 0) unverwundbar--;
+    if (schutz > 0) schutz--;
     for (const o of objekte) {
       if (o.tot) continue;
       if (!o.aktiv) {
@@ -374,6 +436,55 @@
       /* Animationszeit in Bildern: die Framesaetze aus anim.js rechnen damit
          (Originalaufnahme: Slot+11 = $FFDB je Bild). */
       o.animT = (o.animT | 0) + 1;
+      if (o.klasse === 'feuer') {
+        /* Feuerball (Phase 31, Original L01 $A216=3): B (hier run) loest
+           ihn aus, er fliegt 4 px/Bild in Blickrichtung, faellt 1 px/Bild
+           und huepft am Boden (Screenshot t=30). Zwei gleichzeitig
+           gemessen (zwei B-Drücke, zwei Baelle im Bild). Wand und Gegner
+           sind nicht einzeln gemessen - hier: Wand loescht ihn, Gegner
+           werden getroffen und verschwinden. */
+        o.x += o.vx;
+        o.vy = (o.vy || 0) + 1;
+        o.y += o.vy;
+        if (o.vy > 0 && (fest(blockId(o.x + 2, o.y + 8)) || fest(blockId(o.x + 6, o.y + 8)))) o.vy = -3;
+        if (wand(blockId(o.x + (o.vx > 0 ? 10 : -2), o.y + 4))) o.tot = true;
+        for (const g of objekte) {
+          if (g.tot || g === o || g.klasse === 'feuer' || g.klasse === 'power' || g.klasse === 'item') continue;
+          const gx = g.x + g.box.x, gy = g.y + g.box.y;
+          if (o.x < gx + g.box.w && o.x + 8 > gx && o.y < gy + g.box.h && o.y + 8 > gy) {
+            g.tot = true; o.tot = true;
+            letzteMeldung.push('gegner');
+            break;
+          }
+        }
+        if (o.y > 800 || o.x < cam.x - 32 || o.x > cam.x + 320 || o.animT > 220) o.tot = true;
+        continue;
+      }
+      if (o.klasse === 'power') {
+        /* Item (Phase 33). Belegt ist die Aufnahme ueber $A26C/$3455 und die
+           Art-Tabelle; Bewegung und Einsammelradius sind im Original NICHT
+           vermessen. Nachbau: faellt 1 px/Bild bis zum Boden, laeuft dann
+           0,5 px/Bild, dreht an Waenden um. */
+        if (!o.gelandet) {
+          o.y += 1;
+          if (fest(blockId(o.x + 4, o.y + 15)) || fest(blockId(o.x + 10, o.y + 15))) {
+            const r = Math.floor((o.y + 15 - 16) / 16);
+            o.y = r * 16 + 1; o.gelandet = true;
+          }
+          if (o.y > 780) o.tot = true;
+        } else {
+          o.x += o.vx;
+          if (wand(blockId(o.x + (o.vx > 0 ? 15 : 1), o.y + 8))) o.vx = -o.vx;
+        }
+        if (o.x < cam.x - 48 || o.y > 800) o.tot = true;
+        if (mario.tot === 0 && !o.tot && kollision(o)) {
+          o.tot = true;
+          if (o.art === 'stern') { unverwundbar = 300; letzteMeldung.push('stern'); }
+          else if (o.art === 'einsup') { leben++; letzteMeldung.push('herz'); }
+          else { setPower(o.wirkung | 0); letzteMeldung.push('power'); }
+        }
+        continue;
+      }
       if (o.klasse === 'item') {
         /* Herz und Stern schweben an ihrem Platz (Phase 6: Art 15/21 Herz,
            20 Stern) – kein Lauffenster, keine Bodenprobe. */
@@ -434,6 +545,7 @@
           continue;
         }
         if (optionen.unverwundbar) continue;   // Trainer: Kontakt schadet nicht
+        if (schutz > 0) continue;              // Trefferbilder nach Zustandsverlust
         if (unverwundbar > 0) {
           if (o.klasse !== 'hindernis') { o.tot = true; letzteMeldung.push('gegner'); }
           continue;
@@ -443,7 +555,7 @@
           o.tot = true; letzteMeldung.push('gegner');
           mario.vIdx = 33; mario.vy = -2;
         } else {
-          stirb();
+          schaden();
         }
       }
     }
@@ -473,6 +585,92 @@
     letzteMeldung.push('tot');
   }
 
+  /* Phase 27, Original (Bank 0): $1996 Stoss von unten, $1C85 Sonderblock,
+     $1C02 Abprall, $1D78 Muenze, $1348 Spin-Sprung.
+     $1996:  af ea 20 a2  xor a / ld [$A220],a
+             fa 0d a2     ld a,[$A20D]        ; Kachel ueber dem Kopf
+             fe 7e 28 0e  cp $7E -> b=3
+             fe 04 d0..   cp $04 ; ret nc     ; ab $04 keine Reaktion
+             a7 28 0c     and a -> b=2 ($A478=1: b=1)
+             fe 01 28 2a  cp $01 -> Muenze (Sound, $A460=7)
+             fe 03 28 15  cp $03 -> b=6 ($A478=1: b=5)
+     $1C85:  and $FC / cp $4C  -> $4C-$4F: V=24, Mondbit loeschen
+     $1C02:  and $FE / cp $50  -> $50/$51: Abprall, mit A $1348 (V=75)
+     Messung (L01, Block bei Zelle 83): 0x00 bleibt (14 px), 0x01 -> 0x07
+     + Muenze (14 px), 0x02 -> 0x07 ohne Muenze, 0x03 bleibt, 0x07 bleibt,
+     0x7E -> 0x07, 0x4C-0x4F 28 px, 0x50/0x51 56 px, 0x48/0x49 durch.
+     Kein Objekt-Slot, $A478 bleibt 0 (Phase 25). */
+  function blockStoss(c, r, ziel) {
+    setBlock(c, r, 0x18);
+    blockAnims = blockAnims.filter(a => a.c !== c || a.r !== r);
+    blockAnims.push({ c, r, ziel, t: 6 });
+  }
+
+  /* Rueckgabe true nur, wenn der Sprung neu gesetzt wurde ($50/$51 mit A). */
+  function kopfStoss(c, r, id, tasten) {
+    if (id === 0x01) { blockStoss(c, r, 0x07); muenzen++; letzteMeldung.push('muenze'); }
+    else if (id === 0x02) { blockStoss(c, r, 0x07); letzteMeldung.push('block'); }
+    else if (id === 0x00 || id === 0x03) {
+      /* Phase 29/30: mit Powerup wird $00 zu $60 und $03 zu $7F, ab Bild 2
+         steht $A478=1; das Item erscheint im Original nur als Kachelgrafik
+         ($A118-$A11F), ein Objekt-Slot entsteht nicht.
+         Phase 32/33: Die Art kommt aus $A26C (Aufnahme $3455). WELCHE Art in
+         einem Block steckt, ist im ROM nicht entschluesselt - Zuordnung des
+         Nachbaus: 0x00 = Art 1 (Pilz), 0x03 = Art 2 (Blume), 0x00 im
+         Baumgebiet (L2-L6) = Art 3 (Karotte). Abweichung zu Phase 29: die
+         Bloecke liefern auch bei Zustand 0 ein Item, sonst ist im Nachbau
+         kein Power-up erreichbar (dort ausdruecklich als offen vermerkt). */
+      const karotte = id === 0x00 && daten.level >= 2 && daten.level <= 6;
+      blockStoss(c, r, id === 0x00 ? 0x60 : 0x7F);
+      spawnItem(c, r, id === 0x00 ? (karotte ? 3 : 1) : 2);
+      letzteMeldung.push('block');
+    }
+    else if (id === 0x7E) { blockStoss(c, r, 0x07); letzteMeldung.push('block'); }
+    else if (id >= 0x4C && id <= 0x4F) { modus &= ~2; letzteMeldung.push('block'); }
+    else if (id === 0x50 || id === 0x51) {
+      letzteMeldung.push('block');
+      if (tasten && tasten.jump) { mario.vIdx = physik.springen; return true; }
+      mario.vIdx = 24; mario.vy = 0;
+    } else if (wand(id) || id === 0x4A || id === 0x4B) {
+      letzteMeldung.push('block');     // blockiert, keine Aenderung
+    }
+    return false;
+  }
+
+  /* Phase 33: Item aus einem Block. Art nach der ROM-Tabelle $3455
+     (FUND_ART oben); Position/Bewegung sind Nachbau, weil das Original das
+     Item nur als Kachelgrafik zeigt. */
+  function spawnItem(c, r, artNr) {
+    const def = FUND_ART[artNr] || FUND_ART[1];
+    objekte.push({
+      x: c * 16 + 4, y: r * 16 - 4, x0: c * 16 + 4, y0: r * 16 - 4,
+      vx: 0.5, vy: 0, gelandet: false, kante: 0, aktiv: true, weckt: true, tot: false,
+      box: { x: 0, y: 0, w: 14, h: 14 }, klasse: 'power', art: def.art,
+      wirkung: def.wirkung || 0, richtung: 1, animT: 0, kind: -1,
+    });
+  }
+
+  /* Aufnahme $3455: der Zustand wird GESETZT (nicht max), Art 1 -> 1,
+     2 -> 3, 3 -> 2. */
+  function setPower(n) {
+    mario.power = Math.max(0, Math.min(POWER_MAX, n | 0));
+    if (mario.power === 1) letzteMeldung.push('super');
+  }
+
+  /* Treffer: $31BC/$31CB senken den Zustand (Codebeleg Phase 32, im Original
+     nicht einzeln gemessen). Zustand 2/3 -> 1, Zustand 1 -> 0, dann kurze
+     Trefferbilder; ohne Zustand stirbt Mario wie bisher. */
+  function schaden() {
+    if (mario.tot > 0) return;
+    if (mario.power > 0) {
+      mario.power = mario.power >= 2 ? 1 : 0;
+      schutz = 60;
+      letzteMeldung.push('treffer');
+      return;
+    }
+    stirb();
+  }
+
   function pruefeBloecke() {
     const x0 = Math.floor((mario.x + 8 - 8) / 16), x1 = Math.floor((mario.x + 20 - 8) / 16);
     /* bis zu den Füßen prüfen (y+44, wie bodenTest) – sonst wird der Zielblock
@@ -482,7 +680,11 @@
       for (let c = Math.max(0, x0); c <= Math.min(W - 1, x1); c++) {
         const id = raster[r * W + c];
         if (id === 0x48 || id === 0x49) {
-          setBlock(c, r, 0x60); muenzen++; letzteMeldung.push('muenze');
+          /* Phase 26 (Original L01): Muenzkacheln verschwinden schon beim
+             Beruehren (Bild 0) und ebenso beim Kopfstoss (Bild 7); 0x48 wird
+             0x60, 0x49 wird 0x7F, Muenze +1, $A460=0x07. */
+          setBlock(c, r, id === 0x49 ? 0x7F : 0x60);
+          muenzen++; letzteMeldung.push('muenze');
         } else if (id === 0x4A || id === 0x4B) {
           sieg = id === 0x4A ? 'normal' : 'geheim';
           letzteMeldung.push('ziel');
@@ -495,10 +697,10 @@
   K.state = function () {
     return {
       frame, x: mario.x, y: mario.y, vx: mario.vx, vy: mario.vy,
-      vIdx: mario.vIdx, boden: mario.boden, blick: mario.blick,
+      vIdx: mario.vIdx, boden: mario.boden, blick: mario.blick, power: mario.power,
       reihen: mario.reihen.slice(), tot: mario.tot, sieg,
       modus, a218, a221, a28a, muenzen, leben, zeit, optionen: { ...optionen },
-      unverwundbar,
+      unverwundbar, schutz,
       cam: { x: cam.x, y: cam.y }, level: daten ? daten.level : 0,
       objekte: objekte.map(o => ({
         x: o.x, y: o.y, tot: o.tot, aktiv: o.aktiv, teile: o.teile, kind: o.kind,
@@ -508,6 +710,19 @@
       meldungen: letzteMeldung.slice(),
       ziel: daten ? daten.ziele : [],
     };
+  };
+
+  /* Phase 29: Powerup-Zustand setzen (0..3); im Spiel kommt er aus Items,
+     die Item-Freigabe der Bloecke ist noch nicht belegt (siehe Doku). */
+  K.setPower = function (n) {
+    mario.power = Math.max(0, Math.min(POWER_MAX, n | 0));
+    return K.state();
+  };
+
+  /* Pruefhaken (nur fuer QS): Item der Art 1..5 ueber Mario erzeugen. */
+  K.gibItem = function (artNr) {
+    spawnItem(Math.floor((mario.x + 8) / 16), Math.floor((mario.y + 16) / 16), artNr);
+    return K.state();
   };
 
   K.setze = function (x, y) {

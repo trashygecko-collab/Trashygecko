@@ -19,7 +19,7 @@
  */
 'use strict';
 (function () {
-  const VERSION = '1.8.0';
+  const VERSION = '1.9.0';
   const LEVEL_ANZAHL = 32;
   const SP_TRAINER = 'mario-land-2-trainer';
   const SP_LEVEL = 'mario-land-2-level';
@@ -41,6 +41,7 @@
   const elHudMuenzen = $('hud-muenzen');
   const elHudLeben = $('hud-leben');
   const elHudZeit = $('hud-zeit');
+  const elHudPower = $('hud-power');
   const elHudZiel = $('hud-ziel');
   const elHinweis = $('hinweis');
   const elLevel = $('level');
@@ -440,6 +441,203 @@
     }
   }
 
+  /* ---------- Items und Feuerball (Phase 33) ---------- */
+  /* Grafik: 16x16-Pixelbilder des Nachbaus. Die ROM-Kacheln des Items sind
+     nicht zugeordnet (Phase 30 fand nur Kachelindizes im Bildpuffer), die
+     Formen entsprechen den belegten Arten aus $3455. 1 = dunkel, 2 = mittel,
+     3 = hell, . = durchsichtig. */
+  const ITEM_BILDER = {
+    pilz: [
+      "................",
+      ".....111111.....",
+      "...1133333311...",
+      "..133333333331..",
+      "..133113311331..",
+      ".13331113311331.",
+      ".13311111111331.",
+      ".13333333333331.",
+      ".11333333333311.",
+      "..113333333311..",
+      "...1122222211...",
+      "...1222222221...",
+      "...1222222221...",
+      "....12222221....",
+      "....11111111....",
+      "................",
+    ],
+    blume: [
+      "................",
+      ".....111111.....",
+      "...1133333311...",
+      "..133333333331..",
+      "..133311133331..",
+      "..133111113331..",
+      "..133311133331..",
+      "..133333333331..",
+      "...1133333311...",
+      ".....112211.....",
+      "......1221......",
+      "......1221......",
+      "....11222211....",
+      "......1221......",
+      ".....112211.....",
+      "................",
+    ],
+    karotte: [
+      "................",
+      ".....1.11.1.....",
+      "....1121211.....",
+      "...1122222211...",
+      "..113333333311..",
+      "..133333333331..",
+      "..133333333331..",
+      "...1333333331...",
+      "....13333331....",
+      ".....133331.....",
+      "......1331......",
+      "......1331......",
+      ".......11.......",
+      "................",
+      "................",
+      "................",
+    ],
+    stern: [
+      "................",
+      ".......11.......",
+      "......1331......",
+      "......1331......",
+      "..111133331111..",
+      "..133333333331..",
+      "...1333333331...",
+      "....13333331....",
+      "....13333331....",
+      ".....133331.....",
+      "......1331......",
+      "......1331......",
+      ".......11.......",
+      "................",
+      "................",
+      "................",
+    ],
+    einsup: [
+      "................",
+      "..1111..1111....",
+      ".133331133331...",
+      ".133333333331...",
+      "..1333333331....",
+      "...13333331.....",
+      "....133331......",
+      ".....1331.......",
+      "......11........",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+    ],
+  };
+  /* Feste Farben je Art: die OBJ-Palette des Levels ist selbst gruen, ein
+     gruenes Item waere im Levelhintergrund unsichtbar. 1 = Rand,
+     2 = Nebenfarbe, 3 = Hauptfarbe. */
+  const ITEM_FARBEN = {
+    pilz: ['#0f380f', '#9bbc0f', '#ffffff'],
+    blume: ['#0f380f', '#4a8f2a', '#f8d878'],
+    karotte: ['#0f380f', '#4a8f2a', '#f09040'],
+    stern: ['#0f380f', '#c8a020', '#f8e070'],
+    einsup: ['#0f380f', '#d05070', '#ff90a8'],
+  };
+  function zeichneFund(o, z) {
+    if (!tiles) return;
+    const ox = z.cam.x - 80, oy = z.cam.y - 72;
+    const bild = ITEM_BILDER[o.art] || ITEM_BILDER.pilz;
+    const f = ITEM_FARBEN[o.art] || ITEM_FARBEN.pilz;
+    const x0 = Math.round(o.x - ox), y0 = Math.round(o.y - oy);
+    for (let y = 0; y < 16; y++) {
+      const zeile = bild[y];
+      if (!zeile) continue;
+      for (let x = 0; x < 16; x++) {
+        const c = zeile[x];
+        if (c === '.' || c === undefined) continue;
+        ctx.fillStyle = f[c === '1' ? 0 : c === '2' ? 1 : 2];
+        ctx.fillRect(x0 + x, y0 + y, 1, 1);
+      }
+    }
+  }
+  /* Feuerball: 8x8, weiss mit dunklem Rand und warmem Kern. */
+  function zeichneFeuer(o, z) {
+    const ox = z.cam.x - 80, oy = z.cam.y - 72;
+    const x = Math.round(o.x - ox), y = Math.round(o.y - oy);
+    ctx.fillStyle = '#0f380f';
+    ctx.fillRect(x + 1, y, 6, 8);
+    ctx.fillRect(x, y + 1, 8, 6);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x + 1, y + 1, 6, 6);
+    ctx.fillStyle = '#f0a050';
+    ctx.fillRect(x + 2, y + 2, 4, 4);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x + 3, y + 3, 2, 2);
+  }
+
+  /* Zustandsfarben (Phase 33): die ROM-Grafik der Formen (Super/Feuer/Hase)
+     ist nicht zugeordnet, deshalb sind die Zustaende ueber Palette und
+     Hasenohren gekennzeichnet. Die Faehigkeiten selbst sind echt. */
+  const FORM_FARBEN = {
+    1: [0x0f380f, 0x8bac0f, 0xffffff],
+    2: [0x2a0f26, 0xe08aa0, 0xfff0f4],
+    3: [0x2b0a00, 0xc04000, 0xffd27a],
+  };
+  let formBilder = null;
+  function marioBild(power) {
+    if (!tiles || !tiles.mario) return null;
+    if (!power) return tiles.mario;
+    if (!formBilder) formBilder = {};
+    if (formBilder[power]) return formBilder[power];
+    const quelle = farbListe(tiles.mario).sort((a, b) => helligkeit(a) - helligkeit(b));
+    const ziel = FORM_FARBEN[power] || FORM_FARBEN[1];
+    if (quelle.length < 3) return tiles.mario;
+    const c = document.createElement('canvas');
+    c.width = tiles.mario.width; c.height = tiles.mario.height;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(tiles.mario, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height);
+    for (let i = 0; i < d.data.length; i += 4) {
+      if (d.data[i + 3] < 128) continue;
+      const k = (d.data[i] << 16) | (d.data[i + 1] << 8) | d.data[i + 2];
+      const idx = quelle.indexOf(k);
+      if (idx < 0) continue;
+      const f = ziel[idx] || ziel[2];
+      d.data[i] = (f >> 16) & 255; d.data[i + 1] = (f >> 8) & 255; d.data[i + 2] = f & 255;
+    }
+    g.putImageData(d, 0, 0);
+    formBilder[power] = c;
+    return c;
+  }
+  /* Dunkler Umriss von Marios Bild fuer die Weltkarte. */
+  let marioSchatten = null;
+  function marioUmriss() {
+    if (marioSchatten || !tiles || !tiles.mario) return marioSchatten;
+    const base = tiles.mario;
+    const c = document.createElement('canvas');
+    c.width = base.width; c.height = base.height;
+    const g = c.getContext('2d');
+    g.drawImage(base, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = '#0f380f';
+    g.fillRect(0, 0, c.width, c.height);
+    marioSchatten = c;
+    return c;
+  }
+  function zeichneOhren(dx, dy) {
+    ctx.fillStyle = '#fff0f4';
+    ctx.fillRect(dx + 3, dy - 6, 3, 7);
+    ctx.fillRect(dx + 10, dy - 6, 3, 7);
+    ctx.fillStyle = '#e08aa0';
+    ctx.fillRect(dx + 4, dy - 4, 1, 4);
+    ctx.fillRect(dx + 11, dy - 4, 1, 4);
+  }
+
   /* Mario: vier in Phase 6/7 aus dem VRAM aufgenommene Posen
      (405060 stehen, 405464/405666 laufen, 405A6A selten). Im Original
      entsteht die Animation durch Umschreiben der Kacheln – genau diese
@@ -456,30 +654,39 @@
     const ox = z.cam.x - 80, oy = z.cam.y - 72;
     const pose = marioPose(z);
     const dx = Math.round(z.x - ox), dy = Math.round(z.y - oy);
+    const bild = marioBild(z.power) || tiles.mario;
     /* Die VRAM-Aufnahmen zeigen Mario nach links (Mützenrand links).
        Nach links = Originalbild, nach rechts = gespiegelt. */
     if (z.blick > 0) {
       ctx.save();
       ctx.translate(dx + 16, dy);
       ctx.scale(-1, 1);
-      ctx.drawImage(tiles.mario, pose * 16, 0, 16, 24, 0, 0, 16, 24);
+      ctx.drawImage(bild, pose * 16, 0, 16, 24, 0, 0, 16, 24);
       ctx.restore();
     } else {
-      ctx.drawImage(tiles.mario, pose * 16, 0, 16, 24, dx, dy, 16, 24);
+      ctx.drawImage(bild, pose * 16, 0, 16, 24, dx, dy, 16, 24);
     }
+    if (z.power === 2) zeichneOhren(dx, dy);
   }
   function zeichne(z) {
     if (!z || !tiles) return;
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, 160, 144);
     zeichneLevel(z);
-    for (const o of z.objekte) if (!o.tot && o.aktiv) zeichneObjekt(o, z);
-    const blinkt = z.unverwundbar > 0 && Math.floor(z.frame / 2) % 2 === 1;
+    for (const o of z.objekte) {
+      if (o.tot || !o.aktiv) continue;
+      if (o.klasse === 'power') zeichneFund(o, z);
+      else if (o.klasse === 'feuer') zeichneFeuer(o, z);
+      else zeichneObjekt(o, z);
+    }
+    const blinkt = (z.unverwundbar > 0 || z.schutz > 0) && Math.floor(z.frame / 2) % 2 === 1;
     if (!blinkt && (z.tot === 0 || Math.floor(z.frame / 4) % 2 === 0)) zeichneMario(z);
   }
+  const POWER_NAMEN = ['Normal', 'Super', 'Hase', 'Feuer'];
   function hud(z) {
     if (!z) return;
     elHudLevel.textContent = daten ? daten.zone : '–';
+    if (elHudPower) elHudPower.textContent = POWER_NAMEN[z.power | 0] || 'Normal';
     elHudMuenzen.textContent = z.muenzen;
     elHudLeben.textContent = z.leben;
     elHudZeit.textContent = z.zeit;
@@ -549,6 +756,7 @@
     const k = wkKnoten(node);
     wkZ = { node: k.node, x: k.x, y: k.y, ziel: null, lauf: 0, dauer: 1,
       vonX: k.x, vonY: k.y, karte: k.map };
+    wkKameraSofort(wkPunkt(k.x, k.y), wkMasse(wkKarte(k.map)));
   }
   function wkKarteAktuell() { return wkKarte(wkZ ? wkZ.karte : 0); }
   function wkStart() {
@@ -622,6 +830,13 @@
   }
   function wkTick() {
     if (!wkZ) return;
+    wkAnim++;
+    /* Kamera weich nachziehen (Bildschirmrollen wie im Original) */
+    wkKamera(wkPunkt(wkZ.x, wkZ.y), wkMasse(wkKarteAktuell()));
+    wkCam.x += (wkCam.zielX - wkCam.x) * 0.18;
+    wkCam.y += (wkCam.zielY - wkCam.y) * 0.18;
+    if (Math.abs(wkCam.zielX - wkCam.x) < 0.4) wkCam.x = wkCam.zielX;
+    if (Math.abs(wkCam.zielY - wkCam.y) < 0.4) wkCam.y = wkCam.zielY;
     if (wkZ.ziel != null) {
       wkZ.lauf++;
       const t = Math.min(1, wkZ.lauf / wkZ.dauer);
@@ -632,52 +847,102 @@
     }
     if (wkHinweis > 0) wkHinweis--;
   }
-  const HUB_W = 440, HUB_H = 430;
-  function wkPunkt(x, y, k) {
-    if (k.schema) return { x: 6 + x * 148 / HUB_W, y: 18 + y * 114 / HUB_H };
-    return { x, y };
+  /* Die Karte ist ein Ausschnitt, kein Gesamtbild: der Hub besteht in der ROM
+     aus vier Bildschirmen (tilemaps/overworld/overworld1x1|2x1|1x2|2x2), die
+     hier zu tiles/karte/hub.png (512x512) zusammengesetzt sind. Gezeigt wird
+     das Originalfenster 160x144, das Mario folgt - wie im Spiel. Die Zonen
+     sind je 160x144 und werden ganz gezeigt. */
+  const WK_B = 160, WK_H = 144;
+  let wkCam = { x: 0, y: 0, zielX: 0, zielY: 0 };
+  let wkAnim = 0;
+  function wkPunkt(x, y) { return { x, y }; }
+  function wkMasse(k) { return { w: k.w || 160, h: k.h || 144 }; }
+  function wkKamera(pm, masse) {
+    wkCam.zielX = Math.max(0, Math.min(pm.x - WK_B / 2, Math.max(0, masse.w - WK_B)));
+    wkCam.zielY = Math.max(0, Math.min(pm.y - WK_H / 2, Math.max(0, masse.h - WK_H)));
+  }
+  function wkKameraSofort(pm, masse) {
+    wkKamera(pm, masse);
+    wkCam.x = wkCam.zielX; wkCam.y = wkCam.zielY;
   }
   function wkZeichne() {
     if (!wkZ) return;
     const k = wkKarteAktuell();
-    ctx.fillStyle = k.schema ? '#0d2a0d' : '#8bac0f';
-    ctx.fillRect(0, 0, 160, 144);
+    const masse = wkMasse(k);
     const img = wkBild[k.id];
-    if (img && !k.schema) ctx.drawImage(img, 0, 0, 160, 144, 0, 0, 160, 144);
+    const pm = wkPunkt(wkZ.x, wkZ.y);
+    const cx = Math.round(wkCam.x), cy = Math.round(wkCam.y);
+    ctx.fillStyle = '#0d2a0d';
+    ctx.fillRect(0, 0, 160, 144);
+    if (img) {
+      const w = Math.min(160, masse.w - cx), h = Math.min(144, masse.h - cy);
+      if (w > 0 && h > 0) ctx.drawImage(img, cx, cy, w, h, 0, 0, w, h);
+    }
     ctx.textBaseline = 'middle';
+    const drin = (x, y) => x > -10 && x < 170 && y > -10 && y < 154;
+    /* Knoten atmen leicht - die Karte soll sichtbar leben. */
+    const puls = Math.sin(wkAnim / 12) > 0.55 ? 1 : 0;
 
-    /* Knotenpunkte und Level */
+    /* Knotenpunkte und Level - die Levelmarken pulsieren sichtbar. */
     for (const n of wkKnotenAuf(k.id)) {
       if (n.node === wkZ.node) continue;
-      const p = wkPunkt(n.x, n.y, k);
-      const sx = Math.round(p.x), sy = Math.round(p.y);
+      const sx = Math.round(n.x - cx), sy = Math.round(n.y - cy);
+      if (!drin(sx, sy)) continue;
       if (n.level) {
-        ctx.fillStyle = fortschritt[n.level] ? '#0f380f' : '#ffffff';
+        /* Levelmarke: kleiner Block mit pulsierendem Rand. Die Nummer selbst
+           steht in der Kopfzeile, sobald Mario davor steht - bei 1:1 waere
+           eine 6-px-Ziffer auf der Karte nicht lesbar. */
+        const r = 3 + puls;
+        if (puls) {
+          ctx.fillStyle = '#ffe27a';
+          ctx.fillRect(sx - r, sy - r, r * 2 + 1, r * 2 + 1);
+        }
+        ctx.fillStyle = '#0f380f';
+        ctx.fillRect(sx - 3, sy - 3, 7, 7);
+        ctx.fillStyle = fortschritt[n.level] ? '#8bac0f' : '#ffffff';
         ctx.fillRect(sx - 2, sy - 2, 5, 5);
-        ctx.fillStyle = fortschritt[n.level] ? '#dff5c0' : '#0f380f';
-        ctx.font = '6px monospace';
-        ctx.fillText(String(n.level), sx + 4, sy - 3);
-      } else if (k.schema) {
-        ctx.fillStyle = 'rgba(108,156,70,.85)';
-        ctx.fillRect(sx - 1, sy - 1, 2, 2);
+        ctx.fillStyle = '#0f380f';
+        ctx.fillRect(sx - 1, sy - 1, 3, 3);
       }
     }
+
     /* Übergänge in andere Zonen: farbige Tore ohne Beschriftung (die Namen
        überlappen sich sonst); der Name steht in der Fußzeile, sobald Mario
        darauf steht. */
     for (const t of wkTore(k.id)) {
-      const p = wkPunkt(t.x, t.y, k);
-      const sx = Math.round(p.x), sy = Math.round(p.y);
+      const sx = Math.round(t.x - cx), sy = Math.round(t.y - cy);
+      if (!drin(sx, sy)) continue;
       ctx.fillStyle = '#ffe27a';
       ctx.fillRect(sx - 3, sy - 3, 7, 7);
       ctx.fillStyle = '#0d2a0d';
       ctx.fillRect(sx - 1, sy - 1, 3, 3);
     }
-    /* Mario */
+    /* Mario: laeuft mit Beinwechsel und huepft leicht, solange er zwischen
+       zwei Knoten unterwegs ist. */
     if (tiles && tiles.mario) {
-      const pm = wkPunkt(wkZ.x, wkZ.y, k);
-      ctx.drawImage(tiles.mario, 0, 0, 16, 24,
-        Math.round(pm.x) - 8, Math.round(pm.y) - 22, 16, 24);
+      const laeuft = wkZ.ziel != null;
+      const pose = laeuft ? 1 + (Math.floor(wkAnim / 8) % 2) : 0;
+      /* Auch im Stand bewegt sich Mario leicht (Atmen), damit die Karte
+         nicht wie ein Standbild wirkt. */
+      const bob = laeuft
+        ? Math.round(Math.abs(Math.sin(wkAnim / 5)) * 2)
+        : (Math.floor(wkAnim / 18) % 2);
+      const mx = Math.round(pm.x - cx) - 8, my = Math.round(pm.y - cy) - 22 - bob;
+      /* Schatten und dunkler Umriss, damit Mario auf der gruenen Karte
+         nicht untergeht (die Karte selbst ist gruen). */
+      ctx.fillStyle = 'rgba(8,20,8,.45)';
+      ctx.fillRect(mx + 2, my + 22, 12, 2);
+      const sil = marioUmriss();
+      if (sil) {
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+          ctx.drawImage(sil, pose * 16, 0, 16, 24, mx + dx, my + dy, 16, 24);
+        }
+      }
+      ctx.save();
+      ctx.translate(mx + 16, my);
+      ctx.scale(-1, 1);
+      ctx.drawImage(tiles.mario, pose * 16, 0, 16, 24, 0, 0, 16, 24);
+      ctx.restore();
     }
     /* Kopf- und Fußzeile */
     ctx.fillStyle = 'rgba(8,20,8,.9)';
@@ -727,6 +992,7 @@
       /* mapping ist base64 (512 Byte, 4 Kacheln je Block) */
       mappingBytes = b64(d.mapping);
       tiles = { bg, o0, o1, mario: faerbeMario(mario, o0) };
+      formBilder = null; marioSchatten = null;
       zustand = TGKern.init(daten, physik, b64(daten.raster));
       TGKern.setOptionen({ unendlichLeben: trainer.leben });
       if (geheim) {
