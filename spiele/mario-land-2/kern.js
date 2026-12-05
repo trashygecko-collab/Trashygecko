@@ -8,6 +8,12 @@
 
   const W = 256, H = 48;          // Level: 256x48 Blöcke à 16 px
 
+  /* Art-Zuordnung aus Phase 6 (bilder/arten/levelNN.png + PHASE6.md §4):
+     15 und 21 zeigen dasselbe Herz (Sprite $1D) = Extraleben, 20 ist der Stern
+     (Sprite $1C). Alles andere läuft, schwebt oder fällt und schadet Mario. */
+  const ITEM_ART = { 15: 'herz', 21: 'herz', 20: 'stern' };
+  const HINDERNIS_ART = { 12: 1, 23: 1 };   // Pflanze (stationär), Stachelblock
+
   const K = {};
   let daten = null, raster = null, physik = null, modus = 0;
   let mario = null, objekte = [], cam = { x: 80, y: 448 };
@@ -22,8 +28,21 @@
   let seiteWarte = 0;
   let fallAktiv = false;
   let rohrAusfahrt = false;      // Ausfahrt aus der Röhre (eigener Abstieg)         // laufender Fall (Index 24 -> 0)
-  let optionen = { unendlichLeben: false };   // Trainer, standardmaessig aus             // Verzoegerung Zustand 3/4 -> Fahrt (4 Bilder, gemessen L08)
+  /* Trainer-Optionen, standardmaessig aus. unendlichLeben: kein Leben abziehen,
+     unverwundbar: Gegnerkontakt schadet nicht (Gruben weiterhin toedlich),
+     unendlichZeit: der Zeitzaehler bleibt stehen. */
+  let optionen = { unendlichLeben: false, unverwundbar: false, unendlichZeit: false };
   let letzteMeldung = [];
+  let unverwundbar = 0;           // Stern: Bilder, in denen Gegner nicht schaden
+
+  /* Gemessene Laufgeschwindigkeit je Art (Phase 16, PyBoy L01/L11/L15/L12/L25):
+     Art 1 und 9 legen 1 px je 4 Bilder zurueck (0,25), Art 78 und 105 1 px je
+     Bild (1,0); die uebrigen Laeufer 0,5 px je Bild. Alle gemessenen Laeufer
+     starten nach links (Art 1, 5, 6, 9, 31, 61, 78 - Richtung je Bild geprueft). */
+  const OBJEKT_TEMPO = { 1: 0.25, 9: 0.25, 78: 1, 105: 1 };
+  const OBJEKT_TEMPO_STD = 0.5;
+  const OBJEKT_SPAWN_VOR = 248;   // Messung L1: Objekt erscheint bei Kamera+248
+  const OBJEKT_WECK = 224;        // Läufer starten kurz danach (Messung: 20-30 Bilder)
 
   /* ---------- Karte ---------- */
   function blockId(px, py) {
@@ -70,10 +89,25 @@
     raster = new Uint8Array(rasterBytes);
     K._rasterStart = new Uint8Array(rasterBytes);
     modus = daten.modus | 0;
-    objekte = daten.objekte.map(o => ({
-      ...o, x0: o.x, y0: o.y, vx: 0.5 * (o.kind % 2 ? -1 : 1),
-      tot: false, box: boxAusTeile(o.teile),
-    }));
+    objekte = daten.objekte.map(o => {
+      const klasse = ITEM_ART[o.kind] ? 'item' : (HINDERNIS_ART[o.kind] ? 'hindernis' : 'gegner');
+      const laeuft = klasse === 'gegner' && String(o.muster || '').indexOf('Läufer') >= 0;
+      return {
+        ...o, x0: o.x, y0: o.y,
+        vx: laeuft ? -(OBJEKT_TEMPO[o.kind] || OBJEKT_TEMPO_STD) : 0,
+        kante: 0,                       // Sperre nach einer Kantenumkehr (Bilder)
+        /* Im Original sind nur Objekte im Speicher, die der Bildschirm
+           erreicht: Spawn bei Kamera+248, Entfernen links der Kamera
+           (Messung L1: Einsprünge bei Kamera+248, Abgänge bei Kamera-16). */
+        aktiv: false,
+        /* Läufer stehen nach dem Erscheinen noch still und laufen erst am
+           Bildrand los (Messung L1: 20-30 Bilder Verzögerung bei ~1,1 px/Bild
+           Kameratempo = rund 24 px vor Kamera+224). */
+        weckt: false,
+        tot: false, box: boxAusTeile(o.teile), klasse,
+        art: ITEM_ART[o.kind] || null, richtung: 1,
+      };
+    });
     neustart(true);
     return K.state();
   };
@@ -97,7 +131,7 @@
     };
     cam.x = Math.max(80, Math.min(daten.start[0], 4096 - 80));
     cam.y = Math.max(72, Math.min(daten.start[1] - 20, 768 - 64));
-    sieg = null; a221 = 0; a218 = 0;
+    sieg = null; a221 = 0; a218 = 0; unverwundbar = 0;
     if (alles) {
       muenzen = 0; leben = 3; zeit = daten.zeit; frame = 0;
       for (const o of objekte) { o.x = o.x0; o.y = o.y0; o.tot = false; }
@@ -106,6 +140,30 @@
       raster = new Uint8Array(K._rasterStart || raster);
     }
     zeitZaehler = 0;
+  }
+
+  /* ---------- Objektproben (Phase 16) ---------- */
+  const festOderEinweg = id => fest(id) || einweg(id);
+  function objektFussY(o) { return o.y + o.box.y + o.box.h; }
+  /* Steht das Objekt auf festem Grund? Zwei Punkte an den Fußecken. */
+  function objektBoden(o) {
+    const fy = objektFussY(o) + 2;
+    const x0 = o.x + o.box.x + 3, x1 = o.x + o.box.x + o.box.w - 3;
+    return festOderEinweg(blockId(x0, fy)) || festOderEinweg(blockId(x1, fy));
+  }
+  /* Ist vor dem Objekt eine Wand? Zwei Punkte in halber Hoehe. */
+  function objektWand(o, vx) {
+    const px = vx > 0 ? o.x + o.box.x + o.box.w + 1 : o.x + o.box.x - 1;
+    const py = o.y + o.box.y + 4;
+    return wand(blockId(px, py)) || wand(blockId(px, py + 8));
+  }
+  /* Bodenprobe: liegt 6 px vor dem Objekt noch Grund? */
+  function objektBodenVorn(o) {
+    /* direkt vor dem vorderen Fuß: flippt einmal an der Kante, danach steht
+       der Fuß wieder auf Grund (kein Dauerpendeln) */
+    const fy = objektFussY(o) + 2;
+    const px = o.vx > 0 ? o.x + o.box.x + o.box.w + 1 : o.x + o.box.x - 1;
+    return festOderEinweg(blockId(px, fy));
   }
 
   /* ---------- Physik ---------- */
@@ -306,17 +364,82 @@
     }
 
     pruefeBloecke();
+    if (unverwundbar > 0) unverwundbar--;
     for (const o of objekte) {
       if (o.tot) continue;
-      if (o.muster.includes('Läufer')) {
-        o.x += o.vx;
-        if (wandProbe(o.x + 4, o.y + 8, 1) || !bodenTest(o.x + 4, o.y + 8)) o.vx = -o.vx;
-      } else if (o.muster.includes('Vertikal')) {
-        o.y += (Math.sin(frame / 30 + o.kind) > 0 ? 0.4 : -0.4);
+      if (!o.aktiv) {
+        if (o.x < cam.x + OBJEKT_SPAWN_VOR && o.x > cam.x - 24) o.aktiv = true;
+        else continue;
       }
+      /* Animationszeit in Bildern: die Framesaetze aus anim.js rechnen damit
+         (Originalaufnahme: Slot+11 = $FFDB je Bild). */
+      o.animT = (o.animT | 0) + 1;
+      if (o.klasse === 'item') {
+        /* Herz und Stern schweben an ihrem Platz (Phase 6: Art 15/21 Herz,
+           20 Stern) – kein Lauffenster, keine Bodenprobe. */
+        o.y = o.y0 + Math.sin((frame + o.kind * 7) / 26) * 2;
+      } else if (String(o.muster || '').indexOf('Läufer') >= 0) {
+        if (!o.weckt && o.x < cam.x + OBJEKT_WECK) o.weckt = true;
+        if (o.weckt) {
+        o.x += o.vx;
+        o.richtung = o.vx < 0 ? -1 : 1;
+        if (objektWand(o, o.vx)) {
+          /* aus der Wand schieben und umdrehen (ROM $3B04-Proben); sitzt das
+             Objekt in einer engen Nische, bleibt es stehen statt zu pendeln */
+          if (!objektWand(o, -o.vx)) {
+            o.vx = -o.vx;
+            o.x += o.vx;
+          }
+        } else if (objektBoden(o)) {
+          /* Läufer mit Bodenprobe kehren an der Kante um ($3B40). Die Sperre
+             verhindert das Pendeln direkt an der Kante. */
+          if (o.kante > 0) o.kante--;
+          else if (String(o.muster || '').indexOf('Bodenprobe') >= 0 && !objektBodenVorn(o)) {
+            o.vx = -o.vx;
+            o.kante = 8;
+          }
+        }
+        }
+        /* Läufer halten ihre Höhe aus den Leveldaten (Messung L1: Art 9
+           bleibt auf y=496, Art 1 auf y=448, Art 17 auf y=440 – kein Fallen). */
+      } else if (String(o.muster || '').indexOf('Vertikal') >= 0) {
+        /* Phase 17, Messung im Original:
+           Art 17 und 19 stehen voellig still (x- und y-Spanne 0 ueber 257 bzw.
+           355 Bilder), Art 58 senkt sich in 8-Bild-Schritten um 2 px bis
+           24 px unter den Startpunkt und bleibt dann stehen (L12: y 400 -> 424
+           in 96 Bildern, danach Ruhe). Die frueher pauschale Sinusbewegung
+           bleibt nur fuer die nicht gemessenen Arten. */
+        if (o.kind === 58) {
+          /* Messung L6 (x = 2944): y pendelt zwischen 698 und 736, also
+             +-19 px um die Levelhoehe, eine Richtung in 180 Bildern
+             (0,21 px/Bild), in 2-px-Schritten. */
+          const t = (o.animT | 0) % 360;
+          const roh = 19 * Math.sin(2 * Math.PI * t / 360);
+          o.y = o.y0 + Math.round(roh / 2) * 2;
+        } else if (o.kind !== 17 && o.kind !== 19) {
+          o.y += (Math.sin(frame / 30 + o.kind) > 0 ? 0.4 : -0.4);
+        }
+      } else if (String(o.muster || '').indexOf('Fällt') >= 0) {
+        o.y += 1;
+      }
+      /* Aus dem Level gefallen oder links heraus: Objekt entfernen (ROM $72D7).
+         Maß ist die Levelgrenze, nicht die Kamera – sonst verschwinden Gegner,
+         die nur unterhalb des sichtbaren Ausschnitts stehen. */
+      if (o.y > 800 || o.x < cam.x - 16) o.tot = true;
       if (mario.tot === 0 && kollision(o)) {
+        if (o.klasse === 'item') {
+          o.tot = true;
+          if (o.art === 'herz') { leben++; letzteMeldung.push('herz'); }
+          else { unverwundbar = 300; letzteMeldung.push('stern'); }
+          continue;
+        }
+        if (optionen.unverwundbar) continue;   // Trainer: Kontakt schadet nicht
+        if (unverwundbar > 0) {
+          if (o.klasse !== 'hindernis') { o.tot = true; letzteMeldung.push('gegner'); }
+          continue;
+        }
         const marioUnten = mario.y + 30;
-        if (mario.vy > 0 && marioUnten < o.y + o.box.y + 8) {
+        if (o.klasse !== 'hindernis' && mario.vy > 0 && marioUnten < o.y + o.box.y + 8) {
           o.tot = true; letzteMeldung.push('gegner');
           mario.vIdx = 33; mario.vy = -2;
         } else {
@@ -329,7 +452,7 @@
     cam.y = Math.max(72, Math.min(mario.y - 20, 768 - 64));
 
     zeitZaehler++;
-    if (zeitZaehler >= 40) { zeitZaehler = 0; if (zeit > 0) zeit--; }
+    if (zeitZaehler >= 40) { zeitZaehler = 0; if (!optionen.unendlichZeit && zeit > 0) zeit--; }
     if (mario.y > 780) stirb();
     mario.reihen = marioReihen();
     return K.state();
@@ -352,7 +475,9 @@
 
   function pruefeBloecke() {
     const x0 = Math.floor((mario.x + 8 - 8) / 16), x1 = Math.floor((mario.x + 20 - 8) / 16);
-    const y0 = Math.floor((mario.y + 4 - 16) / 16), y1 = Math.floor((mario.y + 28 - 16) / 16);
+    /* bis zu den Füßen prüfen (y+44, wie bodenTest) – sonst wird der Zielblock
+       $4A/$4B am Boden nie berührt und ein Level ist nicht abschließbar. */
+    const y0 = Math.floor((mario.y + 4 - 16) / 16), y1 = Math.floor((mario.y + 44 - 16) / 16);
     for (let r = Math.max(0, y0); r <= Math.min(H - 1, y1); r++) {
       for (let c = Math.max(0, x0); c <= Math.min(W - 1, x1); c++) {
         const id = raster[r * W + c];
@@ -373,8 +498,13 @@
       vIdx: mario.vIdx, boden: mario.boden, blick: mario.blick,
       reihen: mario.reihen.slice(), tot: mario.tot, sieg,
       modus, a218, a221, a28a, muenzen, leben, zeit, optionen: { ...optionen },
+      unverwundbar,
       cam: { x: cam.x, y: cam.y }, level: daten ? daten.level : 0,
-      objekte: objekte.map(o => ({ x: o.x, y: o.y, tot: o.tot, teile: o.teile })),
+      objekte: objekte.map(o => ({
+        x: o.x, y: o.y, tot: o.tot, aktiv: o.aktiv, teile: o.teile, kind: o.kind,
+        klasse: o.klasse, art: o.art, richtung: o.richtung,
+        animT: o.animT | 0,
+      })),
       meldungen: letzteMeldung.slice(),
       ziel: daten ? daten.ziele : [],
     };

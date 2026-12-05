@@ -19,10 +19,18 @@
  */
 'use strict';
 (function () {
-  const VERSION = '1.0.0';
+  const VERSION = '1.8.0';
   const LEVEL_ANZAHL = 32;
   const SP_TRAINER = 'mario-land-2-trainer';
   const SP_LEVEL = 'mario-land-2-level';
+  const SP_FORTSCHRITT = 'mario-land-2-fortschritt';
+
+  /* Hintergrundkacheln: die Tile-Mappings enthalten BG-Kachelnummern.
+     Bei LCDC.4 = 0 liegen die Nummern 0…$7F in $9000…$97FF, $80…$FF in
+     $8800…$8FFF. Das Kachelblatt ist der VRAM-Abzug ab $8000, also
+     Blattindex 256 + n (n < $80) bzw. n (n >= $80). Gegen phase4/bilder/
+     level01.png geprüft: 100 % der dunklen Pixel stimmen überein. */
+  const bgKachel = n => (n >= 0x80 ? n : 256 + n);
 
   const $ = id => document.getElementById(id);
   const cvs = $('screen');
@@ -55,7 +63,8 @@
   let bilder = {}, acc = 0, letzteZeit = 0, raf = null;
   let endGrund = '';
 
-  const trainer = { aktiv: false, leben: false, ausgaenge: false };
+  const trainer = { aktiv: false, level: false, leben: false,
+    unverwundbar: false, zeit: false, ausgaenge: false };
   let gespeichertesLevel = 1;
 
   /* ---------------- Hilfen ---------------- */
@@ -77,6 +86,49 @@
       ctx.drawImage(sheet, sx, sy, 8, 8, dx, dy, 8, 8);
     }
   }
+  /* Mario trägt im Original die OBJ-Palette 0 des Levels (OBP0). Die Posen
+     wurden in Level-1-Farben aufgenommen; hier werden sie auf die drei
+     OBP0-Farben des aktuellen Levels umgefärbt (nach Helligkeit). */
+  const MARIO_QUELLE = [[15, 56, 15], [139, 172, 15], [155, 188, 15]];
+  function farbListe(img) {
+    const c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    const z = new Map();
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) continue;
+      const k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+      z.set(k, (z.get(k) || 0) + 1);
+    }
+    return [...z.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => e[0]);
+  }
+  const helligkeit = k => ((k >> 16) & 255) * 0.3 + ((k >> 8) & 255) * 0.59 + (k & 255) * 0.11;
+  function faerbeMario(mario, o0) {
+    const ziel = farbListe(o0).sort((a, b) => helligkeit(a) - helligkeit(b));
+    const quelle = MARIO_QUELLE
+      .map(([r, g, b]) => (r << 16) | (g << 8) | b)
+      .sort((a, b) => helligkeit(a) - helligkeit(b));
+    if (ziel.length < 3) return mario;
+    const c = document.createElement('canvas');
+    c.width = mario.width; c.height = mario.height;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(mario, 0, 0);
+    const daten = g.getImageData(0, 0, c.width, c.height);
+    const d = daten.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) continue;
+      const k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+      const idx = quelle.indexOf(k);
+      if (idx < 0) continue;
+      const z = ziel[idx];
+      d[i] = (z >> 16) & 255; d[i + 1] = (z >> 8) & 255; d[i + 2] = z & 255;
+    }
+    g.putImageData(daten, 0, 0);
+    return c;
+  }
+
   function bild(src) {
     if (bilder[src]) return Promise.resolve(bilder[src]);
     return new Promise((ok, fehler) => {
@@ -88,49 +140,119 @@
   }
 
   /* ---------------- Trainer (nur lokal) ---------------- */
+  /* Jede Funktion ist einzeln schaltbar. Ohne Trainer ist alles aus, der Kern
+     rechnet mit den Originalwerten. Die Levelauswahl ist eine reine
+     Trainerfunktion: sie liest die Leveldaten, schreibt aber keinen
+     Spielfortschritt und ändert keine Leveldaten. */
   function trainerLaden() {
     try {
       const g = JSON.parse(localStorage.getItem(SP_TRAINER) || '{}');
       trainer.aktiv = !!g.aktiv;
+      /* Phase 14 zeigte die Levelauswahl schon mit dem Hauptschalter. Fehlt das
+         Feld im gespeicherten Stand, bleibt dieses Verhalten erhalten. */
+      trainer.level = trainer.aktiv && g.level !== false;
       trainer.leben = trainer.aktiv && !!g.leben;
+      trainer.unverwundbar = trainer.aktiv && !!g.unverwundbar;
+      trainer.zeit = trainer.aktiv && !!g.zeit;
       trainer.ausgaenge = trainer.aktiv && !!g.ausgaenge;
     } catch (e) { /* egal */ }
   }
   function trainerSpeichern() {
     try {
       localStorage.setItem(SP_TRAINER, JSON.stringify({
-        aktiv: trainer.aktiv, leben: trainer.leben, ausgaenge: trainer.ausgaenge,
+        aktiv: trainer.aktiv, level: trainer.level, leben: trainer.leben,
+        unverwundbar: trainer.unverwundbar, zeit: trainer.zeit,
+        ausgaenge: trainer.ausgaenge,
       }));
     } catch (e) { /* egal */ }
   }
   function trainerAnwenden() {
     if (typeof TGKern !== 'undefined' && TGKern.setOptionen) {
-      TGKern.setOptionen({ unendlichLeben: trainer.leben });
+      TGKern.setOptionen({
+        unendlichLeben: trainer.leben,
+        unverwundbar: trainer.unverwundbar,
+        unendlichZeit: trainer.zeit,
+      });
     }
     const karte = $('trainer');
     if (karte) karte.classList.toggle('an', trainer.aktiv);
-    const a = $('tr-aktiv'), l = $('tr-leben'), g = $('tr-ausgaenge');
-    if (a) a.checked = trainer.aktiv;
-    if (l) { l.checked = trainer.leben; l.disabled = !trainer.aktiv; }
-    if (g) { g.checked = trainer.ausgaenge; g.disabled = !trainer.aktiv; }
+    const schalter = {
+      'tr-aktiv': trainer.aktiv,
+      'tr-alle': trainer.level,
+      'tr-leben': trainer.leben,
+      'tr-unverwundbar': trainer.unverwundbar,
+      'tr-zeit': trainer.zeit,
+      'tr-ausgaenge': trainer.ausgaenge,
+    };
+    for (const id of Object.keys(schalter)) {
+      const el = $(id);
+      if (!el) continue;
+      el.checked = schalter[id];
+      el.disabled = !trainer.aktiv && id !== 'tr-aktiv';
+    }
+    /* Die Levelauswahl gehoert zu "Alle Level freischalten" - nicht schon zum
+       Hauptschalter. So laesst sich der Trainer auch nur fuer Leben oder
+       Unverwundbarkeit einschalten, ohne die Karte zu ersetzen. */
+    const frei = trainer.aktiv && trainer.level;
+    const feldStart = elStartLevel && elStartLevel.parentElement;
+    if (feldStart) feldStart.hidden = !frei;
+    const feldLevel = elLevel && elLevel.parentElement;
+    if (feldLevel) feldLevel.hidden = !frei;
+    const raster = $('tr-level-feld');
+    if (raster) raster.hidden = !frei;
+    const startKnopf = $('start-knopf');
+    if (startKnopf) startKnopf.textContent = frei ? 'Level starten' : 'Weltkarte';
+    const startKarte = $('start-karte');
+    if (startKarte) startKarte.hidden = !trainer.aktiv;
+    const startInfo = $('start-info');
+    if (startInfo && !laeuft) {
+      startInfo.textContent = frei
+        ? 'Trainer aktiv \u00b7 Level 1\u201332 frei w\u00e4hlbar \u00b7 Weltkarte \u00fcber \u201eWeltkarte\u201c'
+        : (trainer.aktiv
+          ? 'Trainer aktiv \u00b7 Weltkarte wie im Original, Optionen wirken weiter'
+          : '32 Level auf der Original-Weltkarte \u00b7 Trainer optional');
+    }
     const status = $('tr-status');
     if (status) {
       const teile = [];
+      if (trainer.level) teile.push('Level 1\u201332 frei');
       if (trainer.leben) teile.push('unendlich Leben');
-      if (trainer.ausgaenge) teile.push('alle Level und 7 geheime Ausgänge');
+      if (trainer.unverwundbar) teile.push('unverwundbar');
+      if (trainer.zeit) teile.push('Zeit steht');
+      if (trainer.ausgaenge) teile.push('7 geheime Ausg\u00e4nge');
       status.textContent = trainer.aktiv
-        ? 'Trainer aktiv' + (teile.length ? ' · ' + teile.join(' · ') : ' · keine Option gewählt')
-        : 'Normalmodus · Mechanik unverändert';
+        ? 'Trainer aktiv' + (teile.length ? ' \u00b7 ' + teile.join(' \u00b7 ') : ' \u00b7 keine Option gew\u00e4hlt')
+        : 'Normalmodus \u00b7 Mechanik unver\u00e4ndert';
     }
     baueLevelListen();
+    baueLevelRaster();
+    baueGeheimRaster();
     trainerSpeichern();
+  }
+  function trainerStand() {
+    return {
+      aktiv: trainer.aktiv, alleLevel: trainer.level, unendlichLeben: trainer.leben,
+      unverwundbar: trainer.unverwundbar, unendlichZeit: trainer.zeit,
+      ausgaenge: trainer.ausgaenge, level: laeuft ? levelNr : gespeichertesLevel,
+      levelAnzahl: LEVEL_ANZAHL,
+    };
   }
   function trainerSetzen(feld, wert) {
     if (feld === 'aktiv') {
       trainer.aktiv = !!wert;
-      if (!trainer.aktiv) { trainer.leben = false; trainer.ausgaenge = false; }
+      if (!trainer.aktiv) {
+        trainer.level = false; trainer.leben = false;
+        trainer.unverwundbar = false; trainer.zeit = false;
+        trainer.ausgaenge = false;
+      }
+    } else if (feld === 'level') {
+      trainer.level = trainer.aktiv && !!wert;
     } else if (feld === 'leben') {
       trainer.leben = trainer.aktiv && !!wert;
+    } else if (feld === 'unverwundbar') {
+      trainer.unverwundbar = trainer.aktiv && !!wert;
+    } else if (feld === 'zeit') {
+      trainer.zeit = trainer.aktiv && !!wert;
     } else if (feld === 'ausgaenge') {
       trainer.ausgaenge = trainer.aktiv && !!wert;
     } else {
@@ -181,6 +303,76 @@
     baueSelect(elLevel, laeuft ? (geheimStart ? levelNr + ':geheim' : levelNr) : gespeichertesLevel);
     baueSelect(elStartLevel, gespeichertesLevel);
   }
+  /* Levelraster 1-32: ein Knopf je Level, direkt startbar (auch auf dem
+     Smartphone). Es liest nur Zone und Fortschritt, schreibt nichts. */
+  function baueLevelRaster() {
+    const feld = $('tr-level');
+    if (!feld) return;
+    feld.textContent = '';
+    const anzeige = laeuft ? levelNr : gespeichertesLevel;
+    for (let nr = 1; nr <= LEVEL_ANZAHL; nr++) {
+      const zone = (ML2Daten.index[nr] && ML2Daten.index[nr].zone) || '';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tr-lvl';
+      b.dataset.level = String(nr);
+      b.textContent = 'L' + String(nr).padStart(2, '0');
+      b.title = 'Level ' + nr + (zone ? ' · ' + zone : '') + (fortschritt[nr] ? ' · geschafft' : '');
+      b.setAttribute('aria-label', b.title);
+      if (fortschritt[nr]) b.classList.add('fertig');
+      feld.appendChild(b);
+    }
+    markiereLevel();
+  }
+  /* Nur die Markierung nachziehen – der Knopf, auf den geklickt wurde, bleibt
+     erhalten (kein Neuaufbau, damit der Fokus nicht springt). */
+  function markiereLevel() {
+    const feld = $('tr-level');
+    const anzeige = laeuft ? levelNr : gespeichertesLevel;
+    if (feld) {
+      for (const b of feld.children) {
+        const nr = Number(b.dataset.level);
+        if (!nr) continue;
+        const an = nr === anzeige && !(laeuft && geheimStart);
+        b.classList.toggle('an', an);
+        if (an) b.setAttribute('aria-current', 'true');
+        else b.removeAttribute('aria-current');
+      }
+    }
+    const info = $('tr-levelinfo');
+    if (info) {
+      const zone = (ML2Daten.index[anzeige] && ML2Daten.index[anzeige].zone) || 'Level';
+      info.textContent = (laeuft ? 'im Spiel: L' : 'gewählt: L') + String(anzeige).padStart(2, '0') + ' · ' + zone;
+    }
+  }
+  /* Die sieben geheimen Ausgaenge als eigene Knopfreihe (nur mit der Option). */
+  function baueGeheimRaster() {
+    const feld = $('tr-geheim');
+    if (!feld) return;
+    feld.textContent = '';
+    const liste = (trainer.aktiv && trainer.ausgaenge && ML2Daten.geheim)
+      ? Object.keys(ML2Daten.geheim).map(Number).sort((a, b) => a - b) : [];
+    feld.hidden = !liste.length;
+    if (!liste.length) return;
+    const t = document.createElement('p');
+    t.className = 'tr-titel2';
+    t.textContent = 'Geheime Ausgänge';
+    feld.appendChild(t);
+    const reihe = document.createElement('div');
+    reihe.className = 'tr-level';
+    for (const nr of liste) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tr-lvl geheim';
+      b.dataset.level = String(nr);
+      b.dataset.geheim = '1';
+      b.textContent = '★' + String(nr).padStart(2, '0');
+      b.title = 'Level ' + nr + ' · geheimer Ausgang';
+      b.setAttribute('aria-label', b.title);
+      reihe.appendChild(b);
+    }
+    feld.appendChild(reihe);
+  }
   function levelAusWert(wert) {
     const [nr, g] = String(wert).split(':');
     return { nr: Number(nr), geheim: g === 'geheim' };
@@ -196,29 +388,84 @@
         const id = TGKern.blockId(c * 16 + 8, r * 16 + 16);
         const dx = c * 16 - ox, dy = r * 16 - oy;
         const m = id * 4;
-        kachel(tiles.bg, mappingBytes[m], dx, dy, false, false);
-        kachel(tiles.bg, mappingBytes[m + 1], dx + 8, dy, false, false);
-        kachel(tiles.bg, mappingBytes[m + 2], dx, dy + 8, false, false);
-        kachel(tiles.bg, mappingBytes[m + 3], dx + 8, dy + 8, false, false);
+        kachel(tiles.bg, bgKachel(mappingBytes[m]), dx, dy, false, false);
+        kachel(tiles.bg, bgKachel(mappingBytes[m + 1]), dx + 8, dy, false, false);
+        kachel(tiles.bg, bgKachel(mappingBytes[m + 2]), dx, dy + 8, false, false);
+        kachel(tiles.bg, bgKachel(mappingBytes[m + 3]), dx + 8, dy + 8, false, false);
       }
     }
+  }
+  /* Animation aus anim.js: Framesatz je Spielhaelfte (Level 1-10 / 11-32) und
+     Art, Takt in Bildern. Quelle: Originalaufnahme (Slot+11 = $FFDB je Bild)
+     und ROM-Mapping-Tabellen $CF11/$C0B1; ein Satz gilt nur fuer seine Art,
+     fremde Gegner bleiben unberuehrt. */
+  function objektTeile(o) {
+    const a = window.ML2Anim;
+    if (!a || !a.saetze) return o.teile;
+    const h = levelNr <= 10 ? '1' : '2';
+    const satz = a.saetze[h] && a.saetze[h][String(o.kind)];
+    if (!satz || !satz.frames || !satz.frames.length) return o.teile;
+    const takt = satz.takt && satz.takt.length === satz.frames.length ? satz.takt : null;
+    let pos = 0;
+    if (takt) {
+      let summe = 0;
+      for (const t of takt) summe += t;
+      let r = (o.animT | 0) % summe;
+      while (pos < takt.length - 1 && r >= takt[pos]) { r -= takt[pos]; pos++; }
+    } else {
+      pos = Math.floor((o.animT | 0) / 8) % satz.frames.length;
+    }
+    const idx = satz.frames[pos];
+    const teile = a.teile[h] && a.teile[h][String(idx)];
+    return teile && teile.length ? teile : o.teile;
   }
   function zeichneObjekt(o, z) {
     const ox = z.cam.x - 80, oy = z.cam.y - 72;
-    const sheet = (o.teile.some(t => t[3] & 0x10)) ? tiles.o1 : tiles.o0;
-    for (const [dy, dx, tile, attr] of o.teile) {
-      const sy = dy > 127 ? dy - 256 : dy, sx = dx > 127 ? dx - 256 : dx;
-      kachel(sheet, tile, o.x + sx - ox, o.y + sy - oy, !!(attr & 0x20), !!(attr & 0x40));
+    const teile = objektTeile(o);
+    /* Palette je Kachel (Attributbit 4 = OBP1), Blickrichtung als Spiegelung.
+       Ohne feste Richtung (Gegenstände) bleibt das Bild ungespiegelt. */
+    let xmin = 999, xmax = -999;
+    for (const t of teile) {
+      const sx = t[1] > 127 ? t[1] - 256 : t[1];
+      xmin = Math.min(xmin, sx); xmax = Math.max(xmax, sx + 8);
     }
+    const gespiegelt = o.richtung === -1;
+    for (const [dy, dx, tile, attr] of teile) {
+      const sy = dy > 127 ? dy - 256 : dy;
+      let sx = dx > 127 ? dx - 256 : dx;
+      if (gespiegelt) sx = xmin + xmax - 8 - sx;
+      const sheet = (attr & 0x10) ? tiles.o1 : tiles.o0;
+      const fx = ((attr & 0x20) !== 0) !== gespiegelt;
+      kachel(sheet, tile, o.x + sx - ox, o.y + sy - oy, fx, !!(attr & 0x40));
+    }
+  }
+
+  /* Mario: vier in Phase 6/7 aus dem VRAM aufgenommene Posen
+     (405060 stehen, 405464/405666 laufen, 405A6A selten). Im Original
+     entsteht die Animation durch Umschreiben der Kacheln – genau diese
+     Bilder liegen hier als 16x24-Frames vor. */
+  let landeBilder = 0;
+  function marioPose(z) {
+    if (z.tot > 0) return 3;
+    if (!z.boden) return 1 + (Math.floor(z.frame / 6) % 2);   // Sprung/Fall: Beinwechsel
+    if (landeBilder > 0) return 0;                            // Landung: Standpose
+    if (Math.abs(z.vx) < 0.05) return 0;
+    return 1 + (Math.floor(tick / 6) % 2);
   }
   function zeichneMario(z) {
     const ox = z.cam.x - 80, oy = z.cam.y - 72;
-    const blick = z.blick < 0;
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 2; c++) {
-        const dx = z.x - ox + (blick < 0 ? (1 - c) * 8 : c * 8);
-        ctx.drawImage(tiles.mario, c * 8, r * 8, 8, 8, dx, z.y - oy + r * 8, 8, 8);
-      }
+    const pose = marioPose(z);
+    const dx = Math.round(z.x - ox), dy = Math.round(z.y - oy);
+    /* Die VRAM-Aufnahmen zeigen Mario nach links (Mützenrand links).
+       Nach links = Originalbild, nach rechts = gespiegelt. */
+    if (z.blick > 0) {
+      ctx.save();
+      ctx.translate(dx + 16, dy);
+      ctx.scale(-1, 1);
+      ctx.drawImage(tiles.mario, pose * 16, 0, 16, 24, 0, 0, 16, 24);
+      ctx.restore();
+    } else {
+      ctx.drawImage(tiles.mario, pose * 16, 0, 16, 24, dx, dy, 16, 24);
     }
   }
   function zeichne(z) {
@@ -226,8 +473,9 @@
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, 160, 144);
     zeichneLevel(z);
-    for (const o of z.objekte) if (!o.tot) zeichneObjekt(o, z);
-    if (z.tot === 0 || Math.floor(z.frame / 4) % 2 === 0) zeichneMario(z);
+    for (const o of z.objekte) if (!o.tot && o.aktiv) zeichneObjekt(o, z);
+    const blinkt = z.unverwundbar > 0 && Math.floor(z.frame / 2) % 2 === 1;
+    if (!blinkt && (z.tot === 0 || Math.floor(z.frame / 4) % 2 === 0)) zeichneMario(z);
   }
   function hud(z) {
     if (!z) return;
@@ -239,6 +487,225 @@
     else if (z.sieg === 'geheim') elHudZiel.textContent = 'Geheimer Ausgang ($4B)';
     else elHudZiel.textContent = '';
     elHinweis.textContent = z.a221 === 16 ? 'Röhrenfahrt …' : '';
+  }
+
+  /* ---------------- Weltkarte ---------------- */
+  /* Daten: karte.js (aus phase3/weltkarte.json) – Knotenpunkte mit Level,
+     Übergänge in andere Karten und Ausgangsverschiebungen. Die Zonenbilder
+     sind die Originalkarten aus phase4/bilder (Knotenpositionen daraus
+     geprüft). Der Hub hat in der ROM kein zusammenhängendes Kartenbild,
+     deshalb wird er als Knotennetz mit den echten Übergängen gezeichnet. */
+  const WK = window.ML2Karte || null;
+  let wkAktiv = false, wkZ = null, wkBild = {}, fortschritt = {};
+  let wkHerkunft = false;   // Level über die Weltkarte betreten?
+  let wkMeldung = '', wkHinweis = 0;
+
+  function fortschrittLaden() {
+    try { fortschritt = JSON.parse(localStorage.getItem(SP_FORTSCHRITT) || '{}') || {}; }
+    catch (e) { fortschritt = {}; }
+  }
+  function fortschrittSpeichern() {
+    try { localStorage.setItem(SP_FORTSCHRITT, JSON.stringify(fortschritt)); } catch (e) { /* egal */ }
+  }
+  function wkKarte(id) {
+    return WK.karten.find(k => k.id === id) || WK.karten[0];
+  }
+  function wkKnoten(node) {
+    return WK.knoten.find(k => k.node === node) || WK.knoten[0];
+  }
+  function wkKnotenAuf(karteId) {
+    return WK.knoten.filter(n => n.map === karteId);
+  }
+  function wkBildLaden() {
+    if (!WK) return Promise.resolve();
+    return Promise.all(WK.karten.map(k => {
+      if (wkBild[k.id] || !k.bild) return Promise.resolve();
+      return bild('tiles/karte/' + k.bild + '.png')
+        .then(img => { wkBild[k.id] = img; })
+        .catch(() => { /* Bild fehlt: Karte bleibt einfarbig */ });
+    }));
+  }
+  /* Übergänge dieser Karte in andere Karten: ein Knoten, an dem es weitergeht
+     (aus den Kartenpaaren der Bewegungspfade). Je Zielkarte einer. */
+  function wkTore(karteId) {
+    const gesehen = new Set(), out = [];
+    for (const e of WK.kanten) {
+      const a = wkKnoten(e.a), b = wkKnoten(e.b);
+      if (a.map === b.map) continue;
+      let von = null, nach = null;
+      if (a.map === karteId) { von = a; nach = b; }
+      else if (b.map === karteId) { von = b; nach = a; }
+      if (!von || !nach || gesehen.has(nach.map)) continue;
+      gesehen.add(nach.map);
+      out.push({ x: von.x, y: von.y, node: von.node, map: nach.map, ziel: nach.node });
+    }
+    return out;
+  }
+  function wkTorHier() {
+    if (!wkZ) return null;
+    return wkTore(wkZ.karte).find(t => t.node === wkZ.node) || null;
+  }
+  function wkSetze(node) {
+    const k = wkKnoten(node);
+    wkZ = { node: k.node, x: k.x, y: k.y, ziel: null, lauf: 0, dauer: 1,
+      vonX: k.x, vonY: k.y, karte: k.map };
+  }
+  function wkKarteAktuell() { return wkKarte(wkZ ? wkZ.karte : 0); }
+  function wkStart() {
+    if (!WK) return Promise.resolve(false);
+    fortschrittLaden();
+    if (!wkZ) wkSetze(WK.start);
+    return wkBildLaden().then(() => {
+      laeuft = false;
+      pausiert = false;
+      karteSchliessen();
+      wkAktiv = true;
+      wkHerkunft = true;
+      wkMeldung = ''; wkHinweis = 0;
+      zeigeBuehne();
+      wkZeichne();
+      return true;
+    });
+  }
+  function wkGehe(nach) {
+    if (!wkZ) return;
+    const a = wkKnoten(wkZ.node), b = wkKnoten(nach);
+    wkZ.vonX = a.x; wkZ.vonY = a.y;
+    wkZ.ziel = nach; wkZ.lauf = 0;
+    wkZ.dauer = Math.max(5, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 2));
+    wkZ.karte = b.map;
+  }
+  /* Bewegung: nächster Knotenpunkt der Karte in der gedrückten Richtung.
+     (Die ROM-Pfadtabelle ist lückenhaft – Knoten 0 hat dort keine Kante –,
+     deshalb räumlich statt über die Pfadliste.) */
+  function wkRichtung(dir) {
+    if (!wkZ || wkZ.ziel != null) return false;
+    const hier = wkKnoten(wkZ.node);
+    const achse = (dir === 'left' || dir === 'right') ? 'x' : 'y';
+    const vz = (dir === 'right' || dir === 'down') ? 1 : -1;
+    let best = null, bester = 1e9;
+    for (const n of wkKnotenAuf(wkZ.karte)) {
+      if (n.node === hier.node) continue;
+      const d = n[achse] - hier[achse];
+      if (d * vz <= 3) continue;
+      const quer = achse === 'x' ? Math.abs(n.y - hier.y) : Math.abs(n.x - hier.x);
+      if (quer > Math.abs(d) * 1.2 + 8) continue;
+      const wert = Math.abs(d) + quer * 1.5;
+      if (wert < bester) { bester = wert; best = n; }
+    }
+    if (!best) return false;
+    wkGehe(best.node);
+    return true;
+  }
+  function wkBetreten() {
+    if (!wkZ || wkZ.ziel != null) return false;
+    const n = wkKnoten(wkZ.node);
+    if (n.level) { starten(n.level, false, true); return true; }
+    const tor = wkTorHier();
+    if (tor) {
+      wkSetze(tor.ziel);
+      wkMeldung = wkKarte(tor.map).name;
+      wkHinweis = 60;
+      return true;
+    }
+    return false;
+  }
+  function wkZurueck() {
+    if (!wkZ) return;
+    if (wkZ.karte === 0) { ansichtStart(); return; }
+    const tor = wkTore(wkZ.karte).find(t => t.map === 0);
+    if (tor) {
+      wkSetze(tor.ziel);
+      wkMeldung = 'Marios Welt';
+      wkHinweis = 60;
+    }
+  }
+  function wkTick() {
+    if (!wkZ) return;
+    if (wkZ.ziel != null) {
+      wkZ.lauf++;
+      const t = Math.min(1, wkZ.lauf / wkZ.dauer);
+      const b = wkKnoten(wkZ.ziel);
+      wkZ.x = wkZ.vonX + (b.x - wkZ.vonX) * t;
+      wkZ.y = wkZ.vonY + (b.y - wkZ.vonY) * t;
+      if (t >= 1) { wkZ.node = wkZ.ziel; wkZ.ziel = null; wkZ.x = b.x; wkZ.y = b.y; }
+    }
+    if (wkHinweis > 0) wkHinweis--;
+  }
+  const HUB_W = 440, HUB_H = 430;
+  function wkPunkt(x, y, k) {
+    if (k.schema) return { x: 6 + x * 148 / HUB_W, y: 18 + y * 114 / HUB_H };
+    return { x, y };
+  }
+  function wkZeichne() {
+    if (!wkZ) return;
+    const k = wkKarteAktuell();
+    ctx.fillStyle = k.schema ? '#0d2a0d' : '#8bac0f';
+    ctx.fillRect(0, 0, 160, 144);
+    const img = wkBild[k.id];
+    if (img && !k.schema) ctx.drawImage(img, 0, 0, 160, 144, 0, 0, 160, 144);
+    ctx.textBaseline = 'middle';
+
+    /* Knotenpunkte und Level */
+    for (const n of wkKnotenAuf(k.id)) {
+      if (n.node === wkZ.node) continue;
+      const p = wkPunkt(n.x, n.y, k);
+      const sx = Math.round(p.x), sy = Math.round(p.y);
+      if (n.level) {
+        ctx.fillStyle = fortschritt[n.level] ? '#0f380f' : '#ffffff';
+        ctx.fillRect(sx - 2, sy - 2, 5, 5);
+        ctx.fillStyle = fortschritt[n.level] ? '#dff5c0' : '#0f380f';
+        ctx.font = '6px monospace';
+        ctx.fillText(String(n.level), sx + 4, sy - 3);
+      } else if (k.schema) {
+        ctx.fillStyle = 'rgba(108,156,70,.85)';
+        ctx.fillRect(sx - 1, sy - 1, 2, 2);
+      }
+    }
+    /* Übergänge in andere Zonen: farbige Tore ohne Beschriftung (die Namen
+       überlappen sich sonst); der Name steht in der Fußzeile, sobald Mario
+       darauf steht. */
+    for (const t of wkTore(k.id)) {
+      const p = wkPunkt(t.x, t.y, k);
+      const sx = Math.round(p.x), sy = Math.round(p.y);
+      ctx.fillStyle = '#ffe27a';
+      ctx.fillRect(sx - 3, sy - 3, 7, 7);
+      ctx.fillStyle = '#0d2a0d';
+      ctx.fillRect(sx - 1, sy - 1, 3, 3);
+    }
+    /* Mario */
+    if (tiles && tiles.mario) {
+      const pm = wkPunkt(wkZ.x, wkZ.y, k);
+      ctx.drawImage(tiles.mario, 0, 0, 16, 24,
+        Math.round(pm.x) - 8, Math.round(pm.y) - 22, 16, 24);
+    }
+    /* Kopf- und Fußzeile */
+    ctx.fillStyle = 'rgba(8,20,8,.9)';
+    ctx.fillRect(0, 0, 160, 12);
+    ctx.fillStyle = '#e8f5c8';
+    ctx.font = '8px monospace';
+    ctx.fillText(k.name, 3, 6);
+    const hier = wkKnoten(wkZ.node);
+    if (hier.level) {
+      const txt = 'L' + String(hier.level).padStart(2, '0') + (fortschritt[hier.level] ? ' *' : '');
+      ctx.fillText(txt, 132, 6);
+    }
+    ctx.fillStyle = 'rgba(8,20,8,.9)';
+    ctx.fillRect(0, 132, 160, 12);
+    ctx.fillStyle = '#e8f5c8';
+    const tor = wkTorHier();
+    let tipp;
+    if (hier.level && wkZ.ziel == null) tipp = 'A/Leer: Level ' + hier.level + ' starten';
+    else if (tor && wkZ.ziel == null) tipp = 'A/Leer: ' + wkKarte(tor.map).name;
+    else tipp = 'Pfeile: gehen  ·  Esc: zurück';
+    ctx.fillText(tipp.slice(0, 34), 3, 138);
+    if (wkHinweis > 0 && wkMeldung) {
+      ctx.fillStyle = 'rgba(8,20,8,.92)';
+      ctx.fillRect(0, 58, 160, 18);
+      ctx.fillStyle = '#ffe27a';
+      ctx.font = '8px monospace';
+      ctx.fillText(wkMeldung.slice(0, 30), 3, 67);
+    }
   }
 
   /* ---------------- Spielablauf ---------------- */
@@ -253,13 +720,13 @@
     levelNr = nr;
     return Promise.all([
       bild(d.tiles + '_bg.png'), bild(d.tiles + '_o0.png'),
-      bild(d.tiles + '_o1.png'), bild('mario.png'),
+      bild(d.tiles + '_o1.png'), bild('mario.png?v=' + VERSION),
     ]).then(([bg, o0, o1, mario]) => {
       daten = d;
       physik = ML2Daten.physik;
       /* mapping ist base64 (512 Byte, 4 Kacheln je Block) */
       mappingBytes = b64(d.mapping);
-      tiles = { bg, o0, o1, mario };
+      tiles = { bg, o0, o1, mario: faerbeMario(mario, o0) };
       zustand = TGKern.init(daten, physik, b64(daten.raster));
       TGKern.setOptionen({ unendlichLeben: trainer.leben });
       if (geheim) {
@@ -275,6 +742,7 @@
       gespeichertesLevel = nr;
       try { localStorage.setItem(SP_LEVEL, String(nr)); } catch (e) { /* egal */ }
       baueLevelListen();
+      markiereLevel();
       if (elLevel) elLevel.value = geheim ? nr + ':geheim' : String(nr);
       if (elStartLevel) elStartLevel.value = geheim ? nr + ':geheim' : String(nr);
       hud(zustand);
@@ -285,7 +753,10 @@
 
   function schritt() {
     if (!zustand) return null;
+    landeBilder = Math.max(0, landeBilder - 1);
+    const vorherBoden = zustand.boden;
     zustand = TGKern.schritt(tasten);
+    if (!vorherBoden && zustand.boden && zustand.tot === 0) landeBilder = 6;
     tick++;
     if (zustand.tot > 0) totGesehen = true;
     if (totGesehen && zustand.tot === 0) {
@@ -306,16 +777,33 @@
       endGrund = zustand.sieg;
       laeuft = false;
       const geheim = zustand.sieg === 'geheim';
-      karteZeigen('gewonnen',
-        geheim ? 'Geheimer Ausgang gefunden' : 'Ziel erreicht',
-        geheim
-          ? 'Der Block $4B ist erreicht – das ist der geheime Ausgang dieses Levels.'
-          : 'Der Zielblock $4A ist erreicht. Münzen: ' + zustand.muenzen + '.',
-        'Nochmal', 'Startbildschirm');
+      fortschritt[levelNr] = true;
+      fortschrittSpeichern();
+      baueLevelRaster();
       melden('ende', {
         grund: 'gewonnen', sieg: zustand.sieg, punkte: zustand.muenzen,
         level: levelNr, levelAnzahl: LEVEL_ANZAHL, tick: tick,
       });
+      /* Zurück auf die Weltkarte; ein geheimer Ausgang verschiebt den Knoten
+         (phase3/weltkarte.json: exitRelocations). Wer über den Trainer direkt
+         gestartet hat, bekommt die Ergebniskarte. */
+      const ziel = geheim && WK ? WK.geheimZiel[wkZ ? wkZ.node : -1] : null;
+      if (ziel != null) wkSetze(ziel);
+      wkAktiv = wkHerkunft && !!WK;
+      if (wkAktiv) {
+        wkMeldung = geheim
+          ? 'Geheimer Ausgang! Level ' + levelNr + ' geschafft'
+          : 'Level ' + levelNr + ' geschafft – Ziel erreicht';
+        wkHinweis = 120;
+        zeigeBuehne();
+        wkZeichne();
+      } else {
+        karteZeigen('gewonnen',
+          geheim ? 'Geheimer Ausgang gefunden' : 'Ziel erreicht',
+          'Level ' + levelNr + ' geschafft. Münzen: ' + zustand.muenzen + '.',
+          'Nochmal', 'Startbildschirm');
+      }
+      return zustand;
     }
     return zustand;
   }
@@ -326,11 +814,17 @@
     acc += Math.min(120, t - letzteZeit);
     letzteZeit = t;
     const schrittMs = 1000 / 60;
+    if (wkAktiv) {
+      acc = 0;
+      wkTick();
+      wkZeichne();
+      return;
+    }
     if (laeuft && !pausiert) {
       while (acc >= schrittMs) {
         schritt();
         acc -= schrittMs;
-        if (!laeuft) break;
+        if (!laeuft || wkAktiv) break;
       }
     } else {
       acc = 0;
@@ -358,15 +852,18 @@
   function ansichtStart() {
     laeuft = false;
     pausiert = false;
+    wkAktiv = false;
     karteSchliessen();
     elStart.hidden = false;
     elSpiel.hidden = true;
     document.body.classList.add('zeigt-start');
     document.body.classList.remove('zeigt-spiel');
     if (elStartInfo) {
-      elStartInfo.textContent = '32 Level aus der ROM nachgebaut · Trainer optional · ' +
-        'Level ' + gespeichertesLevel + ' zuletzt';
+      elStartInfo.textContent = trainer.aktiv
+        ? 'Trainer aktiv: freie Levelauswahl. Karte bleibt über „Spiel starten“.'
+        : '32 Level auf der Original-Weltkarte · Trainer optional';
     }
+
     baueLevelListen();
   }
   function passeFeld() {
@@ -378,25 +875,32 @@
     cvs.style.width = Math.max(160, Math.floor(160 * s)) + 'px';
     cvs.style.height = Math.max(144, Math.floor(144 * s)) + 'px';
   }
-  function ansichtSpiel() {
+  function zeigeBuehne() {
     elStart.hidden = true;
     elSpiel.hidden = false;
     document.body.classList.remove('zeigt-start');
     document.body.classList.add('zeigt-spiel');
-    zeichne(zustand);
-    hud(zustand);
     passeFeld();
     requestAnimationFrame(passeFeld);
     setTimeout(passeFeld, 80);
   }
+  function ansichtSpiel() {
+    wkAktiv = false;
+    zeigeBuehne();
+    zeichne(zustand);
+    hud(zustand);
+  }
 
-  function starten(nr, geheim) {
+  function starten(nr, geheim, vonKarte) {
     const n = (Number.isInteger(nr) && nr >= 1 && nr <= LEVEL_ANZAHL) ? nr : 1;
+    wkAktiv = false;
+    wkHerkunft = !!vonKarte;
     return levelLaden(n, geheim).then(() => {
       ansichtSpiel();
       karteSchliessen();
       laeuft = true;
       pausiert = false;
+      markiereLevel();
       letzteZeit = 0;
       acc = 0;
       return { ok: true, gestartet: true, level: levelNr, levelAnzahl: LEVEL_ANZAHL };
@@ -414,7 +918,18 @@
     return !(t && (t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' ||
       t.tagName === 'BUTTON' || t.tagName === 'A' || t.isContentEditable));
   }
+  const wkRichtungTaste = {
+    ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+    ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
+  };
+  const wkAktionTaste = { Space: 1, KeyZ: 1, Enter: 1, KeyE: 1 };
   window.addEventListener('keydown', e => {
+    if (wkAktiv) {
+      if (wkAktionTaste[e.code]) { e.preventDefault(); wkBetreten(); return; }
+      const dir = wkRichtungTaste[e.code];
+      if (dir) { e.preventDefault(); wkRichtung(dir); return; }
+      if (e.code === 'Escape') { e.preventDefault(); wkZurueck(); return; }
+    }
     if (e.code === 'KeyP' && laeuft) { e.preventDefault(); pausieren(); return; }
     if (e.code === 'Escape' && karteOffen) { e.preventDefault(); karteSchliessen(); if (!laeuft) ansichtStart(); return; }
     const k = mapKey[e.code];
@@ -476,6 +991,8 @@
     const z = zustand || {};
     return {
       laeuft: !!laeuft, pausiert: !!pausiert, tick: tick,
+      karte: wkZ ? { aktiv: !!wkAktiv, node: wkZ.node, karte: wkZ.karte,
+        level: wkKnoten(wkZ.node).level || null } : null,
       level: levelNr, levelAnzahl: LEVEL_ANZAHL, punkte: z.muenzen || 0,
       muenzen: z.muenzen || 0, leben: z.leben || 0, zeit: z.zeit || 0,
       x: z.x || 0, y: z.y || 0, richtung: { x: 0, y: 0 },
@@ -483,7 +1000,7 @@
       beendet: karteOffen && !laeuft, grund: endGrund,
       sieg: z.sieg || null, geheim: geheimStart,
       modus: z.modus || 0, frame: z.frame || 0,
-      trainer: { aktiv: trainer.aktiv, unendlichLeben: trainer.leben, ausgaenge: trainer.ausgaenge },
+      trainer: trainerStand(),
       stil: stilAktuell(),
     };
   }
@@ -550,9 +1067,12 @@
       let geaendert = false;
       if (Object.prototype.hasOwnProperty.call(d, 'aktiv')) geaendert = trainerSetzen('aktiv', d.aktiv) || geaendert;
       if (Object.prototype.hasOwnProperty.call(d, 'unendlichLeben')) geaendert = trainerSetzen('leben', d.unendlichLeben) || geaendert;
+      if (Object.prototype.hasOwnProperty.call(d, 'alleLevel')) geaendert = trainerSetzen('level', d.alleLevel) || geaendert;
+      if (Object.prototype.hasOwnProperty.call(d, 'unverwundbar')) geaendert = trainerSetzen('unverwundbar', d.unverwundbar) || geaendert;
+      if (Object.prototype.hasOwnProperty.call(d, 'unendlichZeit')) geaendert = trainerSetzen('zeit', d.unendlichZeit) || geaendert;
       if (Object.prototype.hasOwnProperty.call(d, 'ausgaenge')) geaendert = trainerSetzen('ausgaenge', d.ausgaenge) || geaendert;
       if (!geaendert) return fehler('unbekannte-aktion');
-      return { ok: true, trainer: { aktiv: trainer.aktiv, unendlichLeben: trainer.leben, ausgaenge: trainer.ausgaenge } };
+      return { ok: true, trainer: trainerStand() };
     }
     const richtungen = { links: 'left', rechts: 'right', hoch: 'jump', runter: 'down' };
     if (richtungen[name]) {
@@ -585,6 +1105,12 @@
     if (name === 'tick') {
       /* Nur für Automaten und Prüfskripte: rechnet Bildern nach, ohne auf
          requestAnimationFrame zu warten (im Hintergrund-Tab pausiert der Browser). */
+      if (wkAktiv) {
+        const n = Math.max(1, Math.min(600, Number(d.bilder) || 1));
+        for (let i = 0; i < n; i++) wkTick();
+        wkZeichne();
+        return { ok: true, karte: true, node: wkZ.node, level: wkKnoten(wkZ.node).level || null };
+      }
       if (!laeuft || pausiert) return fehler('spiel-laeuft-nicht');
       const n = Math.max(1, Math.min(600, Number(d && d.bilder) || 1));
       for (let i = 0; i < n && laeuft; i++) schritt();
@@ -600,9 +1126,12 @@
 
     const startKnopf = $('start-knopf');
     if (startKnopf) startKnopf.addEventListener('click', () => {
+      if (!trainer.aktiv || !trainer.level) { wkStart(); return; }
       const { nr, geheim } = levelAusWert(elStartLevel.value);
       starten(nr, geheim);
     });
+    const startKarte = $('start-karte');
+    if (startKarte) startKarte.addEventListener('click', () => { wkStart(); });
     if (elStartLevel) elStartLevel.addEventListener('change', () => {
       const { nr, geheim } = levelAusWert(elStartLevel.value);
       gespeichertesLevel = nr;
@@ -638,9 +1167,21 @@
     });
 
     const a = $('tr-aktiv'), l = $('tr-leben'), g = $('tr-ausgaenge');
+    const frei = $('tr-alle'), u = $('tr-unverwundbar'), z = $('tr-zeit');
     if (a) a.addEventListener('change', () => trainerSetzen('aktiv', a.checked));
+    if (frei) frei.addEventListener('change', () => trainerSetzen('level', frei.checked));
     if (l) l.addEventListener('change', () => trainerSetzen('leben', l.checked));
+    if (u) u.addEventListener('change', () => trainerSetzen('unverwundbar', u.checked));
+    if (z) z.addEventListener('change', () => trainerSetzen('zeit', z.checked));
     if (g) g.addEventListener('change', () => trainerSetzen('ausgaenge', g.checked));
+    for (const feld of [$('tr-level'), $('tr-geheim')]) {
+      if (!feld) continue;
+      feld.addEventListener('click', e => {
+        const b = e.target.closest ? e.target.closest('button[data-level]') : null;
+        if (!b) return;
+        starten(Number(b.dataset.level), !!b.dataset.geheim);
+      });
+    }
     for (const lab of document.querySelectorAll('label[for]')) {
       lab.addEventListener('click', e => {
         e.preventDefault();
@@ -686,6 +1227,7 @@
     const buehne = document.querySelector('.buehne');
     if (buehne) buehne.addEventListener('transitionend', passeFeld);
     trainerLaden();
+    fortschrittLaden();
     try { gespeichertesLevel = Number(localStorage.getItem(SP_LEVEL)) || 1; } catch (e) { gespeichertesLevel = 1; }
     if (gespeichertesLevel < 1 || gespeichertesLevel > LEVEL_ANZAHL) gespeichertesLevel = 1;
     binden();

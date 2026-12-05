@@ -119,7 +119,7 @@ select{
 /* ---------- Trainer ---------- */
 .trainer{
   flex:none; margin-top:8px; background:var(--flaeche); border:1px solid var(--rand);
-  border-radius:12px; padding:12px 14px; max-height:46vh; overflow:auto;
+  border-radius:12px; padding:12px 14px; max-height:62vh; overflow:auto;
 }
 .tr-kopf{display:flex; gap:10px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap}
 .tr-kopf h2{margin:0; font-size:14px}
@@ -131,7 +131,23 @@ select{
 .tr-schalter-input:checked ~ .schalter .spur{background:#1f6feb; border-color:#388bfd}
 .tr-schalter-input:checked ~ .schalter .spur .knopf-s{left:22px; background:#fff}
 .tr-schalter-input:focus-visible ~ .schalter .spur{outline:2px solid var(--gold2); outline-offset:2px}
-.tr-optionen{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:9px; margin-top:10px}
+.tr-body{display:flex; flex-wrap:wrap; gap:12px; margin-top:10px}
+.tr-raster{flex:1 1 330px; min-width:0}
+.tr-raster[hidden],.tr-geheim[hidden]{display:none}
+.tr-titel2{margin:0 0 6px; font-size:11px; letter-spacing:.04em; text-transform:uppercase;
+  color:var(--leise); display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap}
+.tr-titel2 span{text-transform:none; letter-spacing:0; color:var(--text); font-size:11.5px}
+.tr-level{display:grid; grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); gap:5px}
+.tr-lvl{min-height:36px; padding:4px 2px; border-radius:9px; border:1px solid var(--rand2);
+  background:var(--flaeche2); color:var(--text); font:600 12.5px/1 ui-monospace,SFMono-Regular,Consolas,monospace;
+  cursor:pointer; touch-action:manipulation}
+.tr-lvl:hover{border-color:var(--gold2)}
+.tr-lvl:focus-visible{outline:2px solid var(--gold2); outline-offset:2px}
+.tr-lvl.an{border-color:var(--gold); color:var(--gold2); background:#2a2410}
+.tr-lvl.fertig{box-shadow:inset 0 0 0 1px var(--akzent)}
+.tr-lvl.geheim{color:var(--gold2); border-style:dashed}
+.tr-geheim{margin-top:10px}
+.tr-optionen{flex:1 1 300px; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; min-width:0}
 .tr-option{display:flex; gap:10px; align-items:flex-start; padding:10px 11px;
   border:1px solid var(--rand); border-radius:10px; background:var(--flaeche2); min-height:54px}
 .tr-option .tr-titel{cursor:pointer; font-size:13px}
@@ -172,6 +188,11 @@ select{
   .pad-links{grid-template-columns:repeat(3,minmax(48px,1fr))}
   .pad button{min-height:56px; font-size:17px}
   .start{padding:12px}
+  .tr-body{flex-direction:column}
+  .tr-raster{flex:1 1 auto}
+  .tr-optionen{grid-template-columns:1fr}
+  .tr-lvl{min-height:42px; font-size:13px}
+  .tr-option{min-height:0; padding:8px 10px}
 }
 @media (max-height:520px){
   .start{overflow:auto}
@@ -200,7 +221,7 @@ select{
     <div class="start-kopf">
       <p class="marke">Arcade · 1 Spieler · Trainer</p>
       <div class="start-titel">Super Mario Land 2</div>
-      <p class="start-unter">32 Level, sieben geheime Ausgänge – der Nachbau aus Phase 11.</p>
+      <p class="start-unter">32 Level, sieben geheime Ausgänge – der Nachbau aus der ROM, Stand Phase 18.</p>
     </div>
 
     <div class="start-inhalt">
@@ -262,7 +283,8 @@ select{
     </div>
 
     <div class="start-fuss">
-      <button id="start-knopf" class="haupt">STARTEN</button>
+      <button id="start-knopf" class="haupt">WELTKARTE</button>
+      <button id="start-karte" class="mini" hidden>Weltkarte</button>
     </div>
   </section>
 
@@ -299,7 +321,7 @@ select{
     <div class="tr-kopf">
       <div>
         <h2>Trainer</h2>
-        <p>Nur lokal für dich. Ohne Trainer läuft das Spiel unverändert.</p>
+        <p>Nur lokal für dich. Jede Funktion einzeln; ohne Trainer läuft das Spiel unverändert.</p>
       </div>
       <input type="checkbox" id="tr-aktiv" role="switch" class="tr-schalter-input">
       <label class="schalter" for="tr-aktiv">
@@ -307,18 +329,43 @@ select{
         <span>Trainer an</span>
       </label>
     </div>
-    <div class="tr-optionen">
-      <div class="tr-option">
-        <input type="checkbox" id="tr-leben" disabled>
-        <label class="tr-titel" for="tr-leben">Unendlich Leben
-          <span class="tr-unter">Mario stirbt und startet neu, die Leben bleiben.</span>
-        </label>
+    <div class="tr-body">
+      <div class="tr-raster" id="tr-level-feld" hidden>
+        <p class="tr-titel2">Level 1–32 <span id="tr-levelinfo">–</span></p>
+        <div id="tr-level" class="tr-level" role="group" aria-label="Level 1 bis 32 direkt starten"></div>
+        <div id="tr-geheim" class="tr-geheim" hidden></div>
       </div>
-      <div class="tr-option">
-        <input type="checkbox" id="tr-ausgaenge" disabled>
-        <label class="tr-titel" for="tr-ausgaenge">Alle Level und geheime Ausgänge
-          <span class="tr-unter">Alle 32 Level plus die 7 geheimen Ausgänge ($4B).</span>
-        </label>
+      <div class="tr-optionen">
+        <div class="tr-option">
+          <input type="checkbox" id="tr-alle" disabled>
+          <label class="tr-titel" for="tr-alle">Alle Level freischalten
+            <span class="tr-unter">Level 1–32 direkt starten und jederzeit wechseln. Der gespeicherte Fortschritt bleibt unberührt.</span>
+          </label>
+        </div>
+        <div class="tr-option">
+          <input type="checkbox" id="tr-leben" disabled>
+          <label class="tr-titel" for="tr-leben">Unendlich Leben
+            <span class="tr-unter">Mario stirbt und startet neu, die Leben bleiben.</span>
+          </label>
+        </div>
+        <div class="tr-option">
+          <input type="checkbox" id="tr-unverwundbar" disabled>
+          <label class="tr-titel" for="tr-unverwundbar">Unverwundbarkeit
+            <span class="tr-unter">Gegner und Stacheln schaden nicht mehr. Gruben bleiben tödlich.</span>
+          </label>
+        </div>
+        <div class="tr-option">
+          <input type="checkbox" id="tr-zeit" disabled>
+          <label class="tr-titel" for="tr-zeit">Unendlich Zeit
+            <span class="tr-unter">Der Zeitnehmer bleibt stehen.</span>
+          </label>
+        </div>
+        <div class="tr-option">
+          <input type="checkbox" id="tr-ausgaenge" disabled>
+          <label class="tr-titel" for="tr-ausgaenge">Geheime Ausgänge
+            <span class="tr-unter">Die sieben geheimen Ausgänge ($4B) als eigene Startknöpfe.</span>
+          </label>
+        </div>
       </div>
     </div>
     <p class="status" aria-live="polite">
@@ -341,6 +388,8 @@ select{
 
 <script src="../stil.js"></script>
 <script src="daten.js"></script>
+<script src="karte.js"></script>
+<script src="anim.js?v=1.8.0"></script>
 <script src="kern.js"></script>
 <script src="spiel.js"></script>
 <script src="../zurueck.js" data-ziel=".kopf-rechts" data-anfang="1"></script>
