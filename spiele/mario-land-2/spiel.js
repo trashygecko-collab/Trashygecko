@@ -582,6 +582,15 @@
       tasten.run = !!d.an;
       return { ok: true, rennen: tasten.run };
     }
+    if (name === 'tick') {
+      /* Nur für Automaten und Prüfskripte: rechnet Bildern nach, ohne auf
+         requestAnimationFrame zu warten (im Hintergrund-Tab pausiert der Browser). */
+      if (!laeuft || pausiert) return fehler('spiel-laeuft-nicht');
+      const n = Math.max(1, Math.min(600, Number(d && d.bilder) || 1));
+      for (let i = 0; i < n && laeuft; i++) schritt();
+      if (zustand) { hud(zustand); zeichne(zustand); }
+      return { ok: true, tick: tick, x: Math.round(zustand.x), y: Math.round(zustand.y), leben: zustand.leben };
+    }
     return fehler('unbekannte-aktion');
   }
 

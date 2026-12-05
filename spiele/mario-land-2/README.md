@@ -22,7 +22,8 @@ auch per `file://` und im App-Paket ohne `fetch`.
 `window.MarioLand2` mit den Pflichtteilen der Spiele-Schnittstelle:
 
 - `start(daten)`, `stop()`, `pause()`, `resume()`
-- `aktion(name, daten)`: `level`, `springen`, `links`, `rechts`, `runter`, `sprung-links`, `sprung-rechts`
+- `aktion(name, daten)`: `level`, `springen`, `links`, `rechts`, `runter`, `richtung`, `rennen`, `tick`
+  (rechnet Bilder nach – für Prüfskripte, wenn der Tab im Hintergrund keine Bilder liefert)
 - `zustand()`: `level`, `x`, `y`, `leben`, `muenzen`, `zeit`, `punkte`, `tick`, `pausiert`, `beendet`, `sieg`, `geheim`, `trainer`
 - `einstellungen()`: Level 1–32, geheime Ausgänge, Trainerstand
 - Events auf `document`: `marioland2:start`, `:level`, `:sieg`, `:tot`, `:pause`, `:weiter`, `:ende`, `:trainer`
