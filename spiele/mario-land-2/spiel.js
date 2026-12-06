@@ -19,7 +19,7 @@
  */
 'use strict';
 (function () {
-  const VERSION = '1.9.1';
+  const VERSION = '1.9.2';
   const LEVEL_ANZAHL = 32;
   const SP_TRAINER = 'mario-land-2-trainer';
   const SP_LEVEL = 'mario-land-2-level';
@@ -654,7 +654,9 @@
   function zeichneMario(z) {
     const ox = z.cam.x - 80, oy = z.cam.y - 72;
     const pose = marioPose(z);
-    const dx = Math.round(z.x - ox), dy = Math.round(z.y - oy);
+    /* Phase 36: Mario sitzt im Original 6 px tiefer als Objekte gleicher
+       Welt-Y (L01: OAM-Oberkante 98 bei y 468/cam 448). */
+    const dx = Math.round(z.x - ox), dy = Math.round(z.y - oy) + 6;
     const bild = marioBild(z.power) || tiles.mario;
     /* Die VRAM-Aufnahmen zeigen Mario nach links (Mützenrand links).
        Nach links = Originalbild, nach rechts = gespiegelt. */

@@ -158,7 +158,10 @@
       reihen: [0x40, 0x50, 0x60],
     };
     cam.x = Math.max(80, Math.min(daten.start[0], 4096 - 80));
-    cam.y = Math.max(72, Math.min(daten.start[1] - 20, 768 - 64));
+    /* Phase 36: Original startet mit der Kamera-Y aus dem Levelheader
+       (L01 448, L05 673, messbar in $FFC8). */
+    const kamY = daten.kamera ? daten.kamera[1] : daten.start[1] - 3;
+    cam.y = Math.max(72, Math.min(kamY, 704));
     sieg = null; a221 = 0; a218 = 0; unverwundbar = 0; blockAnims = []; schutz = 0;
     if (alles) {
       muenzen = 0; leben = 3; zeit = daten.zeit; frame = 0;
@@ -295,8 +298,11 @@
       a218 = 0;
     }
 
-    // waagerecht (Phase 7, unverändert)
-    const tempo = tasten.run ? physik.rennen : physik.gehen;
+    // waagerecht (Phase 7, unverändert); im Wasser halbe Fahrt,
+    // mit Schwimmzug (A) 1 px/Bild (Phase 36 gemessen L19)
+    const imWasser = (modus & 8) !== 0;
+    const tempo = imWasser ? (tasten.jump ? 1.0 : 0.5)
+      : (tasten.run ? physik.rennen : physik.gehen);
     let ziel = 0;
     if (tasten.left) ziel -= tempo;
     if (tasten.right) ziel += tempo;
@@ -306,8 +312,15 @@
     if (Math.abs(mario.vx) < 0.05) mario.vx = 0;
 
     // Sprung (Mond: Absprung beginnt bei Index $30, gemessen y 467/466/...)
-    if (tasten.jump && mario.boden && !sprungGedrueckt) {
-      mario.vIdx = (modus & 4) ? 0x30 : physik.springen;
+    // Hase (Phase 36 gemessen L01): Absprung bei Index 74 = 3 px/Bild,
+    // normal 47. Im Wasser beginnt A einen Schwimmzug ($A2B2 = 50 Bilder).
+    const sprungDruck = tasten.jump && !sprungGedrueckt;
+    const sprungLos = !tasten.jump && sprungGedrueckt;
+    if (imWasser) {
+      if (sprungDruck) { mario.stroke = 50; mario.vIdx = 47; mario.boden = false; fallAktiv = true; }
+      else if (sprungLos) { mario.stroke = 0; mario.vIdx = 32; }
+    } else if (sprungDruck && mario.boden) {
+      mario.vIdx = (modus & 4) ? 0x30 : (mario.power === 2 ? 74 : 0x2F);
       mario.boden = false;
       fallAktiv = false;
     }
@@ -343,7 +356,20 @@
        Bei 1 Bild A: y 467/466/466/465 = 3 px, 17 Bilder Luft. */
     const mond = (modus & 4) !== 0;
     const vTab = mond ? physik.vWater : physik.v;
-    if (rohrAusfahrt && !mario.boden) {
+    if (imWasser) {
+      /* Phase 36, Originalmessung L19 ($A287 = 8): A startet einen Zug
+         ($A2B2 = 50, Index 47, 1 px/Bild aufwaerts); Loslassen setzt Index
+         32. Danach zaehlt der Index herunter, vy kommt aus vWater. */
+      if (mario.stroke > 0) {
+        if (tasten.jump) { mario.stroke--; mario.vIdx = 47; }
+        else { mario.stroke = 0; mario.vIdx = 32; }
+      } else if (mario.vIdx > 0) {
+        mario.vIdx--;
+      }
+      mario.vy = physik.vWater[mario.vIdx] || 0;
+      if (mario.boden && mario.stroke === 0 && mario.vy > 0) mario.vy = 0;
+      fallAktiv = true;
+    } else if (rohrAusfahrt && !mario.boden) {
       /* Ausfahrt aus der Roehre: im Original ein eigener, langsamer Abstieg
          (gemessen L08: ~1,5 px/Bild, dann ausklingend; 203 Bilder bis y=724).
          Hier weiter 3 px/Bild wie in Phase 10, damit die gemessenen Endpunkte
@@ -374,17 +400,18 @@
       mario.vy = vTab[0];                 // Fallende: v[0] = 3 px/Bild
     }
 
-    /* Hase/Karotte (Phase 29, $A216=2): mit A im Fall schwebt Mario.
-       Gemessen L01: 39 px Fall in 40 Bildern normal, 6 px mit $A216=2
-       und gehaltenem A - also rund 15 % der Fallgeschwindigkeit. */
-    if (mario.power === 2 && !mario.boden && tasten.jump && mario.vy > 0) {
-      mario.vy *= 0.15;
+    /* Hase/Karotte (Phase 36, $A216 = 2, Originalmessung L01):
+       Der Absprung beginnt bei Index 74 (3 px/Bild, doppelt so hoch wie
+       normal). Jeder neue A-Druck in der Luft setzt wieder auf 74 (Flattern),
+       Loslassen kappt den Index auf 32; v[32] = -2, v[24] = 0, danach
+       faellt Mario mit der normalen Tabelle. Ersetzt die fruehere
+       pauschale 0,15-Multiplikation. */
+    if (!imWasser && mario.power === 2 && !mario.boden) {
+      if (sprungDruck) { mario.vIdx = 74; fallAktiv = true; }
+      else if (sprungLos && mario.vIdx > 32) { mario.vIdx = 32; }
     }
 
-    // Wasser/Mond $1F94 (Phase 7, unverändert)
-    if (modus & 8) {
-      mario.vy = tasten.jump ? -1 : (mario.boden && !sprungGedrueckt ? 0 : physik.vWater[0]);
-    } else if (modus & 1) {
+    if (modus & 1) {
       mario.vy = mario.boden && !tasten.jump ? 0 : -1;
     }
 
@@ -628,7 +655,12 @@
     }
 
     cam.x = Math.max(80, Math.min(mario.x, 4096 - 80));
-    cam.y = Math.max(72, Math.min(mario.y - 20, 768 - 64));
+    /* Phase 36, Originalmessung L05/L01: Mario steht im Bild bei
+       y - cam + 78 (L01 98, L05 81). Die Kamera folgt nur, wenn er den
+       Toten Bereich 40..112 verlaesst; Maximalwert 704 wie im Original. */
+    const bildY = mario.y - cam.y + 78;
+    if (bildY > 112) cam.y = Math.min(704, cam.y + (bildY - 112));
+    else if (bildY < 40) cam.y = Math.max(72, cam.y - (40 - bildY));
 
     zeitZaehler++;
     if (zeitZaehler >= 40) { zeitZaehler = 0; if (!optionen.unendlichZeit && zeit > 0) zeit--; }
@@ -805,7 +837,8 @@
     mario.boden = false; a221 = 0; a218 = 0; a28a = 0; fallAktiv = false; rohrAusfahrt = false;
     rohrScroll = 0; rohrScrollI = 0; rohrGescrollt = false; seiteWarte = 0;
     cam.x = Math.max(80, Math.min(x, 4096 - 80));
-    cam.y = Math.max(72, Math.min(y - 20, 768 - 64));
+    const kamY0 = daten && daten.kamera ? daten.kamera[1] : y - 3;
+    cam.y = Math.max(72, Math.min(kamY0, 704));
     return K.state();
   };
 
