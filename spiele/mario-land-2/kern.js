@@ -28,6 +28,8 @@
   let a218 = 0;                   // $A218: gegen Wand gedrückt
   let a221 = 0;                   // $A221: 0 keine Röhre, 1 Mündung, 16 Fahrt abwärts
   let a28a = 0;                   // $A28A: Steigungsrichtung (-1/0/+1)
+  let kamZug = 0;                 // Phase 29: Kamera zieht nach (1 rechts, -1 links)
+  let camY0 = 448;                // Kamera-Y aus dem Levelheader (Ruhehöhe)
   let rohrScroll = 0;             // Restbilder der Bildschirm-Rollphase
   let rohrScrollI = 0;
   let rohrGescrollt = false;
@@ -65,10 +67,20 @@
      Art 1 und 9 legen 1 px je 4 Bilder zurueck (0,25), Art 78 und 105 1 px je
      Bild (1,0); die uebrigen Laeufer 0,5 px je Bild. Alle gemessenen Laeufer
      starten nach links (Art 1, 5, 6, 9, 31, 61, 78 - Richtung je Bild geprueft). */
-  const OBJEKT_TEMPO = { 1: 0.25, 9: 0.25, 78: 1, 105: 1 };
+  /* Phase 31: Art 34 nachgemessen (L21: x 264 → 245 in 95 Bildern = 0,25
+     px/Bild; zweite Messung Phase 30: 264 → 245 in 76 Bildern). */
+  const OBJEKT_TEMPO = { 1: 0.25, 9: 0.25, 34: 0.25, 78: 1, 105: 1 };
   const OBJEKT_TEMPO_STD = 0.5;
-  const OBJEKT_SPAWN_VOR = 248;   // Messung L1: Objekt erscheint bei Kamera+248
-  const OBJEKT_WECK = 224;        // Läufer starten kurz danach (Messung: 20-30 Bilder)
+  /* Phase 31, Original Bank 2 $4C31 (Erzeugen) und $42D5 (Entfernen):
+     Ein Objekt kommt in den Speicher, sobald seine Level-X die Kamera + 112 px
+     erreicht – das ist Bild-X 192, also 32 px rechts der Bildkante. Gemessen
+     mit der Objekttabelle $AD00: L01 Art 9 bei 145 px vor Mario, L02 Art 20
+     144, L12 Art 77 145, L21 Art 34 145 (jeweils obj − cam = 111…112).
+     Entfernt wird bei Kamera ± 160 px ($42D5) und Kamera-Y ± 160 px; beim
+     Wiederkommen setzt $4CE9 den Listeneintrag zurück, das Objekt startet
+     wieder auf seiner Levelposition (L12 Art 77: weg bei 304, wieder bei 328). */
+  const OBJEKT_SPAWN_VOR = 112;   // Kamera + 112 = Bild-X 192
+  const OBJEKT_ENTFERN = 160;     // Kamera ± 160 = Bild-X 240 bzw. −80
 
   /* ---------- Karte ---------- */
   function blockId(px, py) {
@@ -136,7 +148,11 @@
            Kameratempo = rund 24 px vor Kamera+224). */
         weckt: false,
         tot: false, box: boxAusTeile(o.teile), klasse,
-        art: artName, richtung: 1,
+        /* Phase 40: -1 = Grundausrichtung der ROM-Kacheln (nach links),
+           +1 = gespiegelt (nach rechts). Messung L01 Art 1: die Teile aus
+           $C0B1 zeigen ungespiegelt nach links; die ROM dreht das ganze
+           Sprite ueber $FFDD Bit 5 ($73C6). */
+        art: artName, richtung: -1,
       };
     });
     neustart(true);
@@ -162,7 +178,7 @@
   function abmelden(o) {
     o.tot = false; o.aktiv = false; o.weckt = false;
     o.wach = false; o.phase = 0; o.phaseT = 0;
-    o.lauf = 0; o.animT = 0; o.richtung = 1; o.stroke = 0;
+    o.lauf = 0; o.animT = 0; o.richtung = -1; o.stroke = 0;
     o.ketteT = 0; o.verschoben = false;
     o.x = o.x0; o.y = o.y0; o.vx = o.vx0 || 0; o.vy = 0;
   }
@@ -171,15 +187,18 @@
   function neustart(alles) {
     mario = {
       x: daten.start[0], y: daten.start[1],
-      vx: 0, vy: 0, vIdx: 0, boden: false, blick: 1, lauf: 0, tot: 0,
+      vx: 0, vy: 0, sub: 0, vIdx: 0, boden: false, blick: 1, lauf: 0, tot: 0,
+      flatter: 0, bremse: 0,
       power: mario ? (mario.power | 0) : 0,
       reihen: [0x40, 0x50, 0x60],
     };
     cam.x = Math.max(80, Math.min(daten.start[0], 4096 - 80));
+    kamZug = 0;              // Phase 29: Kamera wieder gesperrt
     /* Phase 36: Original startet mit der Kamera-Y aus dem Levelheader
        (L01 448, L05 673, messbar in $FFC8). */
     const kamY = daten.kamera ? daten.kamera[1] : daten.start[1] - 3;
     cam.y = Math.max(72, Math.min(kamY, 704));
+    camY0 = cam.y;           // Ruhehöhe für die senkrechte Kamera (Phase 32)
     sieg = null; a221 = 0; a218 = 0; unverwundbar = 0; blockAnims = []; schutz = 0;
     if (alles) {
       muenzen = 0; leben = 3; zeit = daten.zeit; frame = 0;
@@ -318,29 +337,85 @@
 
     // waagerecht (Phase 7, unverändert); im Wasser halbe Fahrt,
     // mit Schwimmzug (A) 1 px/Bild (Phase 36 gemessen L19)
+    let dxX = 0;
     const imWasser = (modus & 8) !== 0;
-    const tempo = imWasser ? (tasten.jump ? 1.0 : 0.5)
+    /* Phase 29: das Original laeuft nach links langsamer (gemessen L01/L02
+       7 px je 8 Bilder = 0,875) als nach rechts (9 px je 8 Bilder = 1,125);
+       Rennen ist in beiden Richtungen 1,5 (Muster 1,2). */
+    const tempoRechts = imWasser ? (tasten.jump ? 1.0 : 0.5)
       : (tasten.run ? physik.rennen : physik.gehen);
+    /* im Wasser und beim Rennen gilt links dasselbe Tempo wie rechts */
+    const tempoLinks = imWasser || tasten.run ? tempoRechts : physik.gehenLinks;
     let ziel = 0;
-    if (tasten.left) ziel -= tempo;
-    if (tasten.right) ziel += tempo;
+    if (tasten.right) ziel = tempoRechts;
+    else if (tasten.left) ziel = -tempoLinks;
     if (ziel !== 0) { mario.blick = ziel > 0 ? 1 : -1; mario.lauf++; }
     else mario.lauf = 0;
-    mario.vx = mario.vx * 0.6 + ziel * 0.4;
-    if (Math.abs(mario.vx) < 0.05) mario.vx = 0;
+    /* Phase 29, Originalmessung L01 ($FFC2/3 je Bild): das Original rampt
+       linear. Anlauf 0,078 px/Bild^2 (Messreihe bis auf 1 px genau),
+       Gegensteuern 0,16 (Richtungswechsel in 7 Bildern), Loslassen 0,05.
+       Im Wasser bleibt die alte daempfende Annaeherung. */
+    if (imWasser) {
+      mario.vx = mario.vx * 0.6 + ziel * 0.4;
+      if (Math.abs(mario.vx) < 0.05) mario.vx = 0;
+    } else {
+      const richtung = Math.sign(ziel);
+      if (richtung !== 0) {
+        if (mario.vx * richtung < 0) {
+          /* Gegensteuern 0,16 px/Bild^2; sobald die Null ueberschritten ist,
+             laeuft das Original sofort mit voller Zielgeschwindigkeit
+             (gemessen L01: erster Schritt -1 im 8. Bild). */
+          mario.vx += richtung * Math.min(0.16, Math.abs(mario.vx));
+          if (mario.vx * richtung >= 0) mario.vx = ziel;
+        } else if (Math.abs(mario.vx) < Math.abs(ziel)) {
+          mario.vx += richtung * Math.min(0.078, Math.abs(ziel) - Math.abs(mario.vx));
+        } else {                      // zu schnell (Rennen losgelassen): 0,05 abbauen
+          mario.vx -= richtung * Math.min(0.05, Math.abs(mario.vx) - Math.abs(ziel));
+        }
+      } else if (mario.vx !== 0) {
+        /* Phase 29, Originalmessung (Bremsen aus dem Rennen, dx je Bild):
+           1,2 ×5 = 10 Bilder 1,5, dann 8 Bilder 1,0, dann Stillstand – zwei
+           Plateaus statt einer Rampe. Aus dem Gehen ist das nicht gemessen,
+           dort bleibt die lineare 0,05-Rampe. */
+        const v = Math.abs(mario.vx);
+        if (mario.bremse > 0 || v >= 1.4) {
+          mario.bremse++;
+          if (mario.bremse > 18) mario.vx = 0;
+          else if (mario.bremse > 10) mario.vx = Math.sign(mario.vx) * 1.0;
+        } else {
+          mario.vx = v <= 0.05 ? 0 : mario.vx - Math.sign(mario.vx) * 0.05;
+        }
+      }
+      if (Math.abs(mario.vx) < 0.001) mario.vx = 0;
+      if (mario.vx !== 0 && ziel !== 0) mario.bremse = 0;
+    }
 
     // Sprung (Mond: Absprung beginnt bei Index $30, gemessen y 467/466/...)
     // Hase (Phase 36 gemessen L01): Absprung bei Index 74 = 3 px/Bild,
     // normal 47. Im Wasser beginnt A einen Schwimmzug ($A2B2 = 50 Bilder).
     const sprungDruck = tasten.jump && !sprungGedrueckt;
     const sprungLos = !tasten.jump && sprungGedrueckt;
+    let bodenAbsprung = false;      // A hat in diesem Bild vom Boden abgesprungen
     if (imWasser) {
       if (sprungDruck) { mario.stroke = 50; mario.vIdx = 47; mario.boden = false; fallAktiv = true; }
       else if (sprungLos) { mario.stroke = 0; mario.vIdx = 32; }
     } else if (sprungDruck && mario.boden) {
-      mario.vIdx = (modus & 4) ? 0x30 : (mario.power === 2 ? 74 : 0x2F);
+      /* Hase: 75, weil die Zaehlkette unten in diesem Bild noch einmal
+         herunterzaehlt – das Original setzt im Absprungbild schon v[74]
+         an (gemessen: f0 y 465 mit Index 74, v[74] = -3). */
+      /* Phase 30 (Original L01, Bild für Bild): Renn-Sprung 69 px in 62
+         Bildern (Index 74), Geh-Sprung 49 px in 53 Bildern (Index 48 – die
+         Zählkette ergibt aus 48 genau 49 px). Der alte Wert 0x2F = 47 gab
+         46 px und kommt im Original nicht vor. Mit Karotte ist der Sprung
+         immer der hohe (gemessen $A216=2 ohne Rennen: 69 px). */
+      mario.vIdx = (modus & 4) ? 0x30 : (mario.power === 2 || tasten.run ? 75 : 48);
       mario.boden = false;
-      fallAktiv = false;
+      /* fallAktiv bleibt an: nach einem Sprung darf der Index 0 NICHT wieder
+         auf 24 gesetzt werden (Original faellt dann mit v[0] = 3 px/Bild,
+         gemessen Hasensprung f50-f62). Nur beim Absturz ueber eine Kante
+         beginnt der Fall bei 24. */
+      fallAktiv = true;
+      bodenAbsprung = true;
     }
     sprungGedrueckt = tasten.jump;
 
@@ -418,15 +493,36 @@
       mario.vy = vTab[0];                 // Fallende: v[0] = 3 px/Bild
     }
 
-    /* Hase/Karotte (Phase 36, $A216 = 2, Originalmessung L01):
-       Der Absprung beginnt bei Index 74 (3 px/Bild, doppelt so hoch wie
-       normal). Jeder neue A-Druck in der Luft setzt wieder auf 74 (Flattern),
-       Loslassen kappt den Index auf 32; v[32] = -2, v[24] = 0, danach
-       faellt Mario mit der normalen Tabelle. Ersetzt die fruehere
-       pauschale 0,15-Multiplikation. */
+    /* Hase/Karotte ($A216 = 2, Originalmessung L01, Zustand wie $3480:
+       $A216=2, $A470=$14, $A217=$40). Absprung bei Index 74 (3 px/Bild,
+       69 px hoch). In der Luft gibt A KEINEN neuen Absprung, sondern
+       Schweben: Index 24 und ein 12-Bilder-Takt – 8 Bilder Index 24, dann
+       23, 22, 21, 20 (v = 1, 0, 0, 1), danach wieder 24, solange A gehalten
+       wird. Gemessen: y 435 -> 449 in 90 Bildern = 0,16 px/Bild, beliebig
+       lange. Loslassen beendet den Takt, dann faellt Mario normal
+       (Index 0 = 3 px/Bild). Loslassen im Aufstieg kappt den Index auf 32.
+       Frueher setzte jeder A-Druck wieder auf 74 (zweiter Absprung) – das
+       war Fantasie-Physik. */
     if (!imWasser && mario.power === 2 && !mario.boden) {
-      if (sprungDruck) { mario.vIdx = 74; fallAktiv = true; }
-      else if (sprungLos && mario.vIdx > 32) { mario.vIdx = 32; }
+      if (sprungDruck && !bodenAbsprung) {
+        mario.vIdx = 24; mario.flatter = 1; fallAktiv = true;
+        mario.vy = vTab[24] || 0;
+      } else if (mario.flatter > 0 && tasten.jump) {
+        mario.flatter = mario.flatter % 12 + 1;      // Phase 1..12, dann 1
+        mario.vIdx = 24 - Math.max(0, mario.flatter - 8);   // 8x 24, dann 23..20
+        mario.vy = vTab[mario.vIdx] || 0;
+      } else {
+        mario.flatter = 0;
+      }
+    } else {
+      mario.flatter = 0;
+    }
+    /* Kurzhuepfer (Original, alle Formen – gemessen ohne Karotte L01:
+       A nach 3 Bildern losgelassen -> Index 32, Sprunghoehe 17 px statt 46).
+       Im Wasser und im Mond regeln das schon die eigenen Zweige. */
+    if (!imWasser && sprungLos && mario.vIdx > 32) {
+      mario.vIdx = 32;
+      mario.vy = vTab[32] || 0;
     }
 
     if (modus & 1) {
@@ -435,8 +531,18 @@
 
     // Bewegung + rechte Kante ($188B: x zurücksetzen)
     const altY = mario.y, altX = mario.x;
-    mario.x += mario.vx;
-    if (wandProbe(mario.x, mario.y, 1)) { mario.x = altX; mario.vx = 0; }
+    /* Phase 29: das Original speichert x als ganze Zahl und schiebt den Rest
+       als Unterpixel nach. Gemessen L01/L02/L12: Gehen 1,1,1,2 px je Bild
+       (9 px in 8 Bildern = 1,125), Rennen 1,2 (3 px in 2 Bildern = 1,5). */
+    mario.sub += mario.vx;
+    dxX = Math.trunc(mario.sub);
+    mario.sub -= dxX;
+    mario.x += dxX;
+    if (wandProbe(mario.x, mario.y, 1)) { mario.x = altX; mario.vx = 0; mario.sub = 0; }
+    /* Phase 29 §5.5: links steht im Original bei x 0 eine Wand – der Nachbau
+       lief bis x −117 über den Levelrand und starb. */
+    if (mario.x < 0) { mario.x = 0; mario.vx = 0; mario.sub = 0; }
+    dxX = mario.x - altX;   // tatsaechlicher Schritt (Wand, Steigung, Stoss)
     mario.y += mario.vy;
 
     const unten = bodenTest(mario.x, mario.y);
@@ -453,6 +559,7 @@
       const row = Math.floor((mario.y + 44 - 16) / 16);
       mario.y = row * 16 - 28;
       mario.vIdx = 0; mario.vy = 0; mario.boden = true; fallAktiv = false; rohrAusfahrt = false;
+      mario.flatter = 0;
     } else {
       mario.boden = false;
     }
@@ -499,8 +606,22 @@
     if (schutz > 0) schutz--;
     for (const o of objekte) {
       if (o.tot) continue;
+      /* Phase 31, Original $42D5: Objekte verlassen den Speicher, sobald sie
+         mehr als 160 px neben der Kamera stehen (Bild-X 240 bzw. −80) oder
+         senkrecht mehr als 160 px von ihr entfernt sind. Besiegte und
+         eingesammelte Objekte bleiben weg (Phase 37, Feuerball-Test), alle
+         anderen gehen nur abgemeldet zurück auf ihre Levelposition. */
+      if (o.aktiv && (o.x > cam.x + OBJEKT_ENTFERN || o.x < cam.x - OBJEKT_ENTFERN ||
+                      o.y > cam.y + OBJEKT_ENTFERN || o.y < cam.y - OBJEKT_ENTFERN)) {
+        if (o.besiegt) o.tot = true;
+        else abmelden(o);
+        continue;
+      }
+      /* Phase 31, Original $4C31: Erzeugen, sobald die Level-X das Fenster
+         Kamera+112 erreicht; dabei wird der Zustand aus den Leveldaten neu
+         gesetzt ($4CE9), die Laufposition bleibt also nicht erhalten. */
       if (!o.aktiv) {
-        if (o.x < cam.x + OBJEKT_SPAWN_VOR && o.x > cam.x - 24) o.aktiv = true;
+        if (o.x0 <= cam.x + OBJEKT_SPAWN_VOR) { abmelden(o); o.aktiv = true; }
         else continue;
       }
       /* Animationszeit in Bildern: die Framesaetze aus anim.js rechnen damit
@@ -564,9 +685,13 @@
         continue;
       }
       if (o.klasse === 'item') {
-        /* Herz und Stern schweben an ihrem Platz (Phase 6: Art 15/21 Herz,
-           20 Stern) – kein Lauffenster, keine Bodenprobe. */
-        o.y = o.y0 + Math.sin((frame + o.kind * 7) / 26) * 2;
+        /* Items bleiben an ihrem Platz (kein Lauffenster, keine Bodenprobe).
+           Phase 31, ROM: $4C31 kopiert die 6 Rekordbytes unveraendert in den
+           Slot, kein Schreibzugriff auf +3/+4 – der Stern haelt seine
+           Level-Y. Gemessen L02 Art 20: Slot-Y exakt 424,0 ueber 103 Bilder,
+           im Nachbau wippte er 424,8…426,0 (Erfindung aus Phase 6). Art 15/21
+           sind noch nicht gemessen und behalten das Wippen. */
+        if (o.kind !== 20) o.y = o.y0 + Math.sin((frame + o.kind * 7) / 26) * 2;
       } else if (o.kind === 79) {
         /* Phase 38, ROM $55FE + Originalmessung L07 (Levelsatz x 328/y 368):
            Kettenkugel. Beim Aktivieren rueckt das X einmal um 4 px nach links
@@ -588,8 +713,14 @@
           else o.y = o.y0 + 64 - (t - 192);
         }
       } else if (String(o.muster || '').indexOf('Läufer') >= 0) {
-        if (!o.weckt && o.x < cam.x + OBJEKT_WECK) o.weckt = true;
-        if (o.weckt) {
+        /* Phase 31: Der Läufer steht nach dem Erzeugen noch still und läuft
+           erst los, wenn sein Sprite im Bild ist – gemessen L12 Art 77:
+           Spawn f120 (Bild-X 192, x 328), erste Bewegung f138 (Bild-X 172);
+           L21 Art 34: f77 → f101 (Bild-X 170); L01 Art 9: f501 → f525.
+           Das Sprite reicht von o.x−16 bis o.x, steht also im Bild, sobald
+           o.x − 16 unter Kamera+80 liegt. */
+        o.weckt = true;
+        if (o.weckt && o.x - 16 < cam.x + 80) {
         o.x += o.vx;
         o.richtung = o.vx < 0 ? -1 : 1;
         if (objektWand(o, o.vx)) {
@@ -636,6 +767,7 @@
             } else if (o.phase === 2 || o.phase === 3) {
               const dir = o.phase === 3 ? 1 : -1;
               o.x += 0.5 * dir;
+              o.richtung = dir;      // Blickrichtung folgt der Laufrichtung
               o.lauf = (o.lauf || 0) + 0.5;
               if (objektWand(o, dir)) {
                 o.phase = o.phase === 3 ? 2 : 3;
@@ -656,7 +788,51 @@
           const t = (o.animT | 0) % 360;
           const roh = 19 * Math.sin(2 * Math.PI * t / 360);
           o.y = o.y0 + Math.round(roh / 2) * 2;
-        } else if (o.kind !== 17 && o.kind !== 19) {
+        } else if (o.kind === 12) {
+          /* Phase 15, ROM $44E0 + Messung L22 (x 480, 1500 Bilder): x steht
+             fest 480. Ein Zyklus dauert 176 Bilder: 64 Bilder aufwaerts mit
+             0,5 px/Bild (32 px, 496 -> 464), sofort 64 Bilder abwaerts, dann
+             48 Bilder Pause unten. ROM: $E8 = $20 Zaehler, Schritt 1 px je
+             Objektbild, $EC = $18 Pause; Umkehrpunkte y 496/464, Perioden
+             exakt 176. */
+          const t = (o.animT | 0) % 176;
+          const hoch = t < 64 ? t * 0.5 : (t < 128 ? (128 - t) * 0.5 : 0);
+          o.y = o.y0 - hoch;
+        } else if (o.kind === 86) {
+          /* Phase 32, ROM $59A6 + eigene Messung L08 (Slot 0, 900 Bilder,
+             Phasenbyte +15 je Bild): patrouillierender Huepfer.
+             Phase 5: 64 Bilder y −1 (496 -> 432); 6: 6 Bilder y +1,5
+             (432 -> 441); 7: 16 Bilder y +0,5 (441 -> 449); dann seitlich je
+             32 Bilder 24 px (0,75/Bild) und 0,25 px/Bild absinken: 1 links,
+             3 rechts, 2 rechts, 4 links (gemessen f151/f183/f215/f247:
+             x 309->285->309->333->309, y 449->457->465->473->481). Ist der
+             Ausgangsboden y0 wieder erreicht, beginnt Phase 5 neu – gemessen
+             x 285…333, Zyklus 276 Bilder, Drift 3 px je Zyklus. */
+          if (!o.phase) { o.phase = 5; o.phaseT = 64; }
+          if (o.phase === 5) {
+            o.y -= 1; o.phaseT--;
+            if (o.phaseT <= 0) { o.phase = 6; o.phaseT = 6; }
+          } else if (o.phase === 6) {
+            o.y += 1.5; o.phaseT--;
+            if (o.phaseT <= 0) { o.phase = 7; o.phaseT = 16; }
+          } else if (o.phase === 7) {
+            o.y += 0.5; o.phaseT--;
+            if (o.phaseT <= 0) { o.phase = 1; o.phaseT = 32; }
+          } else {
+            const dir = (o.phase === 1 || o.phase === 4) ? -1 : 1;
+            o.x += 0.75 * dir; o.y += 0.25; o.phaseT--;
+            o.richtung = dir;
+            if (o.y >= o.y0) { o.y = o.y0; o.phase = 5; o.phaseT = 64; }
+            else if (o.phaseT <= 0) {
+              o.phase = o.phase === 1 ? 3 : o.phase === 3 ? 2 : o.phase === 2 ? 4 : 1;
+              o.phaseT = 32;
+            }
+          }
+        } else if (o.kind !== 17 && o.kind !== 18 && o.kind !== 19 && o.kind !== 22) {
+          /* Art 18 steht still: es teilt sich die ROM-Routine mit Art 19
+             ($4758), Messung L32 (x 200/y 88) ueber 300 Bilder ohne Regung.
+             Art 22 ebenfalls unbewegt (Phase 15, L07 x 2984/y 280, 1400
+             Bilder). Die ungemessenen Arten behalten die alte Schwebebewegung. */
           o.y += (Math.sin(frame / 30 + o.kind) > 0 ? 0.4 : -0.4);
         }
       } else if (String(o.muster || '').indexOf('Fällt') >= 0) {
@@ -665,7 +841,7 @@
       /* Aus dem Level gefallen oder links heraus: Objekt entfernen (ROM $72D7).
          Maß ist die Levelgrenze, nicht die Kamera – sonst verschwinden Gegner,
          die nur unterhalb des sichtbaren Ausschnitts stehen. */
-      if (o.y > 800 || o.x < cam.x - 16) {
+      if (o.y > 800) {
         if (o.besiegt) o.tot = true;
         else abmelden(o);
       }
@@ -685,9 +861,18 @@
           if (o.klasse !== 'hindernis') { toete(o); letzteMeldung.push('gegner'); }
           continue;
         }
+        /* Phase 40, ROM $2DC9-$2E71: Stampfer nur, wenn Mario faellt
+           ($A201 < $18) und seine Fuesse hoechstens 8 px unter der Oberkante
+           der Trefferbox liegen ($A244 = FussY - BoxOberkante; die Schwelle
+           $0C gilt nach dem -20-Versatz aus $2F21, also 8 px ab Oberkante).
+           Das Original setzt Mario dabei auf die Oberkante ($2E3F: Y -= $A244)
+           und stossen ihn ab. Alles andere schadet - auch eine seitliche
+           Beruehrung waehrend des Falls. */
         const marioUnten = mario.y + 30;
-        if (o.klasse !== 'hindernis' && mario.vy > 0 && marioUnten < o.y + o.box.y + 8) {
+        const oben = o.y + o.box.y;
+        if (o.klasse !== 'hindernis' && mario.vy > 0 && marioUnten - oben < 8) {
           toete(o); letzteMeldung.push('gegner');
+          mario.y = oben - 30;
           mario.vIdx = 33; mario.vy = -2;
         } else {
           schaden();
@@ -695,13 +880,46 @@
       }
     }
 
-    cam.x = Math.max(80, Math.min(mario.x, 4096 - 80));
+    /* Phase 29, Originalmessung L01: die Kamera zentriert Mario nicht, sie
+       haelt ihn in einem richtungsabhaengigen Band (Bild-X = x - (cam-80)):
+       Rechtslauf 47, Linkslauf 96. Solange sie gesperrt ist, ruht sie; erst
+       wenn Mario aus dem 33 px breiten Toten Bereich laeuft (rechts ab
+       Bild-X 80, links ab 63), laeuft sie mit und zieht je Bewegungsbild
+       1 px zusaetzlich nach, bis Mario wieder im Band steht. Gemessen:
+       rechts 34 -> 80 ruhig, dann 80 -> 47 in 34 Bildern (dc = dx+1);
+       Umstieg rechts->links 47 -> 96 in 49 Bewegungsbildern. */
+    const richtungX = Math.sign(dxX);
+    if (richtungX !== 0 && kamZug !== richtungX) kamZug = 0;   // Richtungswechsel hebt den Zug auf
+    const band = mario.vx > 0 ? 47 : mario.vx < 0 ? 96 : 0;   // 0 = Mario steht
+    if (band === 0) {
+      cam.x += dxX;
+    } else {
+      const b0 = mario.x - (cam.x - 80);
+      const vorBand = band === 47 ? b0 - 47 : 96 - b0;         // wie weit Mario vor dem Band steht
+      if (vorBand >= 33) kamZug = band === 47 ? 1 : -1;
+      if (kamZug !== 0) {
+        cam.x += dxX;
+        const b = mario.x - (cam.x - 80);
+        if (richtungX === kamZug) {
+          if (kamZug > 0 && b > 47) cam.x += Math.min(1, b - 47);
+          else if (kamZug < 0 && b < 96) cam.x -= Math.min(1, 96 - b);
+        }
+      }
+    }
+    cam.x = Math.max(80, Math.min(cam.x, 4096 - 80));
     /* Phase 36, Originalmessung L05/L01: Mario steht im Bild bei
        y - cam + 78 (L01 98, L05 81). Die Kamera folgt nur, wenn er den
        Toten Bereich 40..112 verlaesst; Maximalwert 704 wie im Original. */
     const bildY = mario.y - cam.y + 78;
     if (bildY > 112) cam.y = Math.min(704, cam.y + (bildY - 112));
-    else if (bildY < 40) cam.y = Math.max(72, cam.y - (40 - bildY));
+    /* Phase 30 (Original L01, Bild für Bild): im Sprung hebt die Kamera
+       Mario bis Bild-Y 38 an – camY 448 -> 439, höchstens 3 px je Bild
+       (Nachbau vorher: camY blieb 448, Bild-Y nur bis 46). Beim Sinken kehrt
+       sie mit 3 px/Bild auf die Header-Höhe zurück (gemessen 442, 445, 448). */
+    else if (!imWasser && !mario.boden) {
+      if (bildY < 38) cam.y = Math.max(72, cam.y - Math.min(3, 38 - bildY));
+    } else if (bildY < 40) cam.y = Math.max(72, cam.y - (40 - bildY));
+    if (!imWasser && cam.y < camY0 && (mario.boden || mario.y - cam.y + 78 > 68)) cam.y = Math.min(camY0, cam.y + 3);
 
     zeitZaehler++;
     if (zeitZaehler >= 40) { zeitZaehler = 0; if (!optionen.unendlichZeit && zeit > 0) zeit--; }
@@ -710,11 +928,18 @@
     return K.state();
   };
 
+  /* Phase 40: Marios Trefferbox ist die sichtbare Figur. Das Sprite ist 16x24
+     und wird ab y+6 gezeichnet; seine linke Kante liegt auf mario.x (Messung
+     L02: OAM-Oberkante = mario.x, Oberkante = mario.y+6). Die frueheren Werte
+     (x+4..x+20, y+4..y+26) lagen 4 px zu weit rechts und endeten 4 px ueber den
+     Fuessen - dadurch begann die Ueberlappung erst, wenn Mario schon in der
+     Gegnerfigur stand. Die Gegnerbox ist der Kachelblock der Animationsframes
+     (boxAusTeile) ohne Zuschnitt. */
   function kollision(o) {
-    const ax0 = mario.x + 4, ax1 = mario.x + 20;
-    const ay0 = mario.y + 4, ay1 = mario.y + 26;
-    const bx0 = o.x + o.box.x + 2, bx1 = o.x + o.box.x + o.box.w - 2;
-    const by0 = o.y + o.box.y + 2, by1 = o.y + o.box.y + o.box.h - 2;
+    const ax0 = mario.x + 2, ax1 = mario.x + 14;
+    const ay0 = mario.y + 6, ay1 = mario.y + 30;
+    const bx0 = o.x + o.box.x, bx1 = o.x + o.box.x + o.box.w;
+    const by0 = o.y + o.box.y, by1 = o.y + o.box.y + o.box.h;
     return ax0 < bx1 && ax1 > bx0 && ay0 < by1 && ay1 > by0;
   }
 

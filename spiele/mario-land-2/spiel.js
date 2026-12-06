@@ -19,7 +19,7 @@
  */
 'use strict';
 (function () {
-  const VERSION = '1.9.4';
+  const VERSION = '1.17.0';
   const LEVEL_ANZAHL = 32;
   const SP_TRAINER = 'mario-land-2-trainer';
   const SP_LEVEL = 'mario-land-2-level';
@@ -425,13 +425,16 @@
     const ox = z.cam.x - 80, oy = z.cam.y - 72;
     const teile = objektTeile(o);
     /* Palette je Kachel (Attributbit 4 = OBP1), Blickrichtung als Spiegelung.
-       Ohne feste Richtung (Gegenstände) bleibt das Bild ungespiegelt. */
+       Die Teile aus den ROM-Mapping-Tabellen ($C0B1/$CF11) zeigen ungespiegelt
+       nach links (Messung L01 Art 1: Kopf und Fuehler links). Nach rechts
+       (+1) wird deshalb gespiegelt, nach links (-1) bleibt das Bild stehen -
+       das entspricht dem Flip-Bit $FFDD Bit 5 im Original. */
     let xmin = 999, xmax = -999;
     for (const t of teile) {
       const sx = t[1] > 127 ? t[1] - 256 : t[1];
       xmin = Math.min(xmin, sx); xmax = Math.max(xmax, sx + 8);
     }
-    const gespiegelt = o.richtung === -1;
+    const gespiegelt = o.richtung > 0;
     for (const [dy, dx, tile, attr] of teile) {
       const sy = dy > 127 ? dy - 256 : dy;
       let sx = dx > 127 ? dx - 256 : dx;
@@ -639,10 +642,12 @@
     ctx.fillRect(dx + 11, dy - 4, 1, 4);
   }
 
-  /* Mario: vier in Phase 6/7 aus dem VRAM aufgenommene Posen
-     (405060 stehen, 405464/405666 laufen, 405A6A selten). Im Original
-     entsteht die Animation durch Umschreiben der Kacheln – genau diese
-     Bilder liegen hier als 16x24-Frames vor. */
+  /* Mario: vier Posen als 16x24-Frames (stehen, laufen 1/2, Sterben). Im
+     Original entsteht die Animation durch Umschreiben der Kacheln; die Posen
+     zeigen nach rechts (Messung L02: Deckung 0,84 mit dem Original nach
+     rechts, 0,72 gespiegelt). Die Todespose lag im Blatt gespiegelt vor und
+     wurde in mario.png mitgedreht, damit alle vier Posen gleich ausgerichtet
+     sind. */
   let landeBilder = 0;
   function marioPose(z) {
     if (z.tot > 0) return 3;
@@ -658,9 +663,9 @@
        Welt-Y (L01: OAM-Oberkante 98 bei y 468/cam 448). */
     const dx = Math.round(z.x - ox), dy = Math.round(z.y - oy) + 6;
     const bild = marioBild(z.power) || tiles.mario;
-    /* Die VRAM-Aufnahmen zeigen Mario nach links (Mützenrand links).
-       Nach links = Originalbild, nach rechts = gespiegelt. */
-    if (z.blick > 0) {
+    /* Die Posen zeigen nach rechts. Nach rechts = Originalbild, nach links
+       = gespiegelt (im Original Flip-Bit $FFDD Bit 5). */
+    if (z.blick < 0) {
       ctx.save();
       ctx.translate(dx + 16, dy);
       ctx.scale(-1, 1);
@@ -734,6 +739,26 @@
   function wkKnotenAuf(karteId) {
     return WK.knoten.filter(n => n.map === karteId);
   }
+  /* Knoten aus dem ROM-Record ($5EE6, 8 Byte) und der Pfad-/Richtungstabelle:
+       cx / cy  Kamerastand der Karte an diesem Knoten (+0…+3),
+       ax / ay  Marios Bildanker (OAM-X/Y, +4/+5),
+       dir      Richtungsmaske aus $6591 (über $650E/$4364), 0 = keine Vorgabe.
+     Die Kamera wird auf die Kartengröße begrenzt: in den 160×144-Zonen steht
+     sie fest, im 512×512-Hub folgt sie dem Knoten – genau wie im Original
+     (gemessen: Hub SCX/SCY = Kamerastand, Mario bleibt auf dem Anker). */
+  function wkKnotenPos(k) {
+    const masse = wkMasse(wkKarte(k.map));
+    const cx = Math.max(0, Math.min(k.cx | 0, Math.max(0, masse.w - WK_B)));
+    const cy = Math.max(0, Math.min(k.cy | 0, Math.max(0, masse.h - WK_H)));
+    return { x: cx + (k.ax | 0), y: cy + (k.ay | 0), cx, cy };
+  }
+  /* Richtungssperre: gemessen ist genau ein Fall – Knoten 40 lässt nur
+     „unten“ zu (rechts/oben/links ohne Wirkung). Die Tabelle $6591 wird im
+     ROM bei $435A über den LEVELindex ($650E + Knoten → $4364) gelesen, nicht
+     über den Knoten; neun Knoten tragen im Record denselben Wert 64
+     (33/34/36/40/42/60/80/81/82). Deshalb steht hier nur der gemessene
+     Knoten, keine Regel. */
+  const WK_MASKE = { 40: 'down' };
   function wkBildLaden() {
     if (!WK) return Promise.resolve();
     return Promise.all(WK.karten.map(k => {
@@ -755,7 +780,8 @@
       else if (b.map === karteId) { von = b; nach = a; }
       if (!von || !nach || gesehen.has(nach.map)) continue;
       gesehen.add(nach.map);
-      out.push({ x: von.x, y: von.y, node: von.node, map: nach.map, ziel: nach.node });
+      const vp = wkKnotenPos(von);
+      out.push({ x: vp.x, y: vp.y, node: von.node, map: nach.map, ziel: nach.node });
     }
     return out;
   }
@@ -765,9 +791,11 @@
   }
   function wkSetze(node) {
     const k = wkKnoten(node);
-    wkZ = { node: k.node, x: k.x, y: k.y, ziel: null, lauf: 0, dauer: 1,
-      vonX: k.x, vonY: k.y, karte: k.map };
-    wkKameraSofort(wkPunkt(k.x, k.y), wkMasse(wkKarte(k.map)));
+    const p = wkKnotenPos(k);
+    wkZ = { node: k.node, x: p.x, y: p.y, ziel: null, lauf: 0, dauer: 1,
+      vonX: p.x, vonY: p.y, nachX: p.x, nachY: p.y, torNach: null,
+      ax: k.ax | 0, ay: k.ay | 0, karte: k.map, seite: (wkZ && wkZ.seite) || 1 };
+    wkCam.x = p.cx; wkCam.y = p.cy;
   }
   function wkKarteAktuell() { return wkKarte(wkZ ? wkZ.karte : 0); }
   function wkStart() {
@@ -785,36 +813,69 @@
       zeigeBuehne();
       wkZeichne();
       return true;
-    });
+    }).then(() => bild('tiles/karte/mario-figur.png?v=' + VERSION)
+      .then(i => { wkFigur = i; })
+      .catch(() => { wkFigur = null; })
+    ).then(() => { wkZeichne(); return true; });
   }
-  function wkGehe(nach) {
+  /* Marsch über die ROM-Kette (Bank 24, $563A / Datei 0x6163A): vier Zeiger
+     je Knoten (0 rechts, 1 links, 2 oben, 3 unten), Kette bis 00, danach der
+     Zielknoten. Ein Kettenbyte = ein Abschnitt: 8 Bilder, bei Bit 4 nur 4,
+     1 Pixel je Bild. Die Richtung ist eine Bitmaske: 1 = +X, 2 = -X,
+     4 = -Y, 8 = +Y - Kombinationen (0x05, 0x0A, ...) laufen diagonal.
+     0xA0 hat Richtung 0 und ist ein Pausenbyte ohne Bewegung. */
+  const WK_SLOT = { right: 0, left: 1, up: 2, down: 3 };
+  function wkWeg(node, dir) {
+    const slot = WK_SLOT[dir];
+    const liste = (WK.wege || {})[String(node)];
+    if (!liste || slot === undefined) return null;
+    return liste[slot] || null;
+  }
+  function wkMarsch(weg) {
+    wkZ.marsch = { k: weg.k, i: 0, f: 0, z: weg.z };
+    wkZ.ziel = weg.z;
+    wkZ.ax0 = wkZ.ax; wkZ.ay0 = wkZ.ay;
+  }
+  /* Blickrichtung: das Original zeichnet Mario nach rechts, nach links
+     gespiegelt, nach oben von hinten und nach unten von vorn (Phase 25 im
+     ROM gemessen). Der Nachbau kann bisher nur die Seitenpose; gespiegelt
+     wird nach der waagerechten Komponente des Kettenbytes, bei rein
+     senkrechten Bytes bleibt die letzte Richtung stehen. */
+  function wkBlick(d) {
     if (!wkZ) return;
-    const a = wkKnoten(wkZ.node), b = wkKnoten(nach);
-    wkZ.vonX = a.x; wkZ.vonY = a.y;
-    wkZ.ziel = nach; wkZ.lauf = 0;
-    wkZ.dauer = Math.max(5, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 2));
-    wkZ.karte = b.map;
+    if (d & 2 && !(d & 1)) { wkZ.seite = -1; wkZ.blick = 'links'; }
+    else if (d & 1 && !(d & 2)) { wkZ.seite = 1; wkZ.blick = 'rechts'; }
+    else if (d & 4 && !(d & 8)) wkZ.blick = 'oben';
+    else if (d & 8 && !(d & 4)) wkZ.blick = 'unten';
   }
-  /* Bewegung: nächster Knotenpunkt der Karte in der gedrückten Richtung.
-     (Die ROM-Pfadtabelle ist lückenhaft – Knoten 0 hat dort keine Kante –,
-     deshalb räumlich statt über die Pfadliste.) */
+  /* Richtung: nur über die ROM-Wege. Wo der Knoten eine Richtung vorgibt
+     ($6591), ist jede andere gesperrt - solange sein Fortschritt offen ist. */
   function wkRichtung(dir) {
-    if (!wkZ || wkZ.ziel != null) return false;
+    if (!wkZ || wkZ.marsch || wkZ.uebergang) return false;
     const hier = wkKnoten(wkZ.node);
-    const achse = (dir === 'left' || dir === 'right') ? 'x' : 'y';
-    const vz = (dir === 'right' || dir === 'down') ? 1 : -1;
-    let best = null, bester = 1e9;
-    for (const n of wkKnotenAuf(wkZ.karte)) {
-      if (n.node === hier.node) continue;
-      const d = n[achse] - hier[achse];
-      if (d * vz <= 3) continue;
-      const quer = achse === 'x' ? Math.abs(n.y - hier.y) : Math.abs(n.x - hier.x);
-      if (quer > Math.abs(d) * 1.2 + 8) continue;
-      const wert = Math.abs(d) + quer * 1.5;
-      if (wert < bester) { bester = wert; best = n; }
+    /* ROM $6EF0/$43xx: die Richtungsvorgabe gilt nur, solange der Fortschritt
+       des Knotens nicht gesetzt ist ($A848 + Index, Bit 7 = erledigt). */
+    const erledigt = !!(hier.level && fortschritt[hier.level]);
+    const maske = erledigt ? null : WK_MASKE[hier.node];
+    if (maske && maske !== dir) return false;
+    /* Gemessener Kartenwechsel (Original: Knoten 40 "unten" -> Knoten 28):
+       Mario läuft aus der Karte heraus, danach steht der Zielknoten. */
+    const ue = (WK.uebergaenge || []).find(u => u.von === hier.node && u.dir === dir);
+    if (ue) {
+      const vz = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[dir];
+      wkZ.vonX = wkZ.x; wkZ.vonY = wkZ.y;
+      wkZ.nachX = wkZ.x + vz[0] * 40; wkZ.nachY = wkZ.y + vz[1] * 40;
+      wkZ.uebergang = true; wkZ.lauf = 0;
+      wkZ.torNach = ue.nach;
+      return true;
     }
-    if (!best) return false;
-    wkGehe(best.node);
+    const weg = wkWeg(hier.node, dir);
+    if (!weg) return false;
+    if (dir === 'left') { wkZ.seite = -1; wkZ.blick = 'links'; }
+    else if (dir === 'right') { wkZ.seite = 1; wkZ.blick = 'rechts'; }
+    else if (dir === 'up') wkZ.blick = 'oben';
+    else if (dir === 'down') wkZ.blick = 'unten';
+    wkMarsch(weg);
     return true;
   }
   function wkBetreten() {
@@ -843,20 +904,52 @@
   function wkTick() {
     if (!wkZ) return;
     wkAnim++;
-    /* Kamera weich nachziehen (Bildschirmrollen wie im Original) */
-    wkKamera(wkPunkt(wkZ.x, wkZ.y), wkMasse(wkKarteAktuell()));
-    wkCam.x += (wkCam.zielX - wkCam.x) * 0.18;
-    wkCam.y += (wkCam.zielY - wkCam.y) * 0.18;
-    if (Math.abs(wkCam.zielX - wkCam.x) < 0.4) wkCam.x = wkCam.zielX;
-    if (Math.abs(wkCam.zielY - wkCam.y) < 0.4) wkCam.y = wkCam.zielY;
-    if (wkZ.ziel != null) {
+    let fertig = false;
+    if (wkZ.uebergang) {
+      /* gemessener Kartenwechsel: 40 px aus der Karte herauslaufen */
       wkZ.lauf++;
-      const t = Math.min(1, wkZ.lauf / wkZ.dauer);
-      const b = wkKnoten(wkZ.ziel);
-      wkZ.x = wkZ.vonX + (b.x - wkZ.vonX) * t;
-      wkZ.y = wkZ.vonY + (b.y - wkZ.vonY) * t;
-      if (t >= 1) { wkZ.node = wkZ.ziel; wkZ.ziel = null; wkZ.x = b.x; wkZ.y = b.y; }
+      const t = Math.min(1, wkZ.lauf / 40);
+      wkZ.x = wkZ.vonX + (wkZ.nachX - wkZ.vonX) * t;
+      wkZ.y = wkZ.vonY + (wkZ.nachY - wkZ.vonY) * t;
+      if (t >= 1) {
+        const ziel = wkZ.torNach;
+        wkZ.torNach = null; wkZ.uebergang = false; wkZ.lauf = 0;
+        wkSetze(ziel);
+        wkMeldung = wkKarte(wkZ.karte).name;
+        wkHinweis = 60;
+        fertig = true;
+      }
+    } else if (wkZ.marsch) {
+      /* ROM $4806: ein Kettenbyte je Abschnitt, 8 Bilder (Bit 4: 4),
+         1 Pixel je Bild in die Richtungsmaske des Bytes. */
+      const m = wkZ.marsch;
+      const byte = m.k[m.i] || 0;
+      const d = byte & 0x0F;
+      wkBlick(d);
+      if (d & 1) wkZ.x += 1;
+      if (d & 2) wkZ.x -= 1;
+      if (d & 4) wkZ.y -= 1;
+      if (d & 8) wkZ.y += 1;
+      m.f++;
+      if (m.f >= ((byte & 0x10) ? 4 : 8)) {
+        m.f = 0; m.i++;
+        if (m.i >= m.k.length) {
+          /* Kettenende: Zielknoten aus der Kette, dann Record laden */
+          wkZ.marsch = null; wkZ.ziel = null;
+          wkSetze(m.z);
+          fertig = true;
+        }
+      }
+      if (wkZ.marsch) { wkZ.ax = wkZ.ax0; wkZ.ay = wkZ.ay0; }
     }
+    if (fertig) {
+      if (wkHinweis > 0) wkHinweis--;
+      return;
+    }
+    /* Kamera: harter Stand, Anker bleibt so lange es geht (Original: im Hub
+       läuft die Kamera, in den 160x144-Zonen wandert der Anker). */
+    wkKamSetze(wkZ.x - wkZ.ax, wkZ.y - wkZ.ay, wkMasse(wkKarteAktuell()));
+    if (wkZ.marsch) { wkZ.ax = wkZ.x - wkCam.x; wkZ.ay = wkZ.y - wkCam.y; }
     if (wkHinweis > 0) wkHinweis--;
   }
   /* Die Karte ist ein Ausschnitt, kein Gesamtbild: der Hub besteht in der ROM
@@ -866,23 +959,24 @@
      sind je 160x144 und werden ganz gezeigt. */
   const WK_B = 160, WK_H = 144;
   let wkCam = { x: 0, y: 0, zielX: 0, zielY: 0 };
+  /* Figurentafel aus dem ROM-VRAM (Phase 27): 4 Spalten (rechts, links, oben,
+     unten) x 3 Bilder (Stand + zwei Laufbilder), je 16x16. */
+  let wkFigur = null;
+  const WK_BLICK = { rechts: 0, links: 1, oben: 2, unten: 3 };
   let wkAnim = 0;
-  function wkPunkt(x, y) { return { x, y }; }
   function wkMasse(k) { return { w: k.w || 160, h: k.h || 144 }; }
-  function wkKamera(pm, masse) {
-    wkCam.zielX = Math.max(0, Math.min(pm.x - WK_B / 2, Math.max(0, masse.w - WK_B)));
-    wkCam.zielY = Math.max(0, Math.min(pm.y - WK_H / 2, Math.max(0, masse.h - WK_H)));
-  }
-  function wkKameraSofort(pm, masse) {
-    wkKamera(pm, masse);
-    wkCam.x = wkCam.zielX; wkCam.y = wkCam.zielY;
+  /* Kamera = Kartengrenzen beachten, sonst genau der Wert aus dem ROM */
+  function wkKamSetze(x, y, masse) {
+    wkCam.x = Math.max(0, Math.min(x, Math.max(0, masse.w - WK_B)));
+    wkCam.y = Math.max(0, Math.min(y, Math.max(0, masse.h - WK_H)));
+    wkCam.zielX = wkCam.x; wkCam.zielY = wkCam.y;
   }
   function wkZeichne() {
     if (!wkZ) return;
     const k = wkKarteAktuell();
     const masse = wkMasse(k);
     const img = wkBild[k.id];
-    const pm = wkPunkt(wkZ.x, wkZ.y);
+    const pm = wkZ;
     const cx = Math.round(wkCam.x), cy = Math.round(wkCam.y);
     ctx.fillStyle = '#0d2a0d';
     ctx.fillRect(0, 0, 160, 144);
@@ -898,7 +992,8 @@
     /* Knotenpunkte und Level - die Levelmarken pulsieren sichtbar. */
     for (const n of wkKnotenAuf(k.id)) {
       if (n.node === wkZ.node) continue;
-      const sx = Math.round(n.x - cx), sy = Math.round(n.y - cy);
+      const np = wkKnotenPos(n);
+      const sx = Math.round(np.x - cx), sy = Math.round(np.y - cy);
       if (!drin(sx, sy)) continue;
       if (n.level) {
         /* Levelmarke: kleiner Block mit pulsierendem Rand. Die Nummer selbst
@@ -931,7 +1026,7 @@
     }
     /* Mario: laeuft mit Beinwechsel und huepft leicht, solange er zwischen
        zwei Knoten unterwegs ist. */
-    if (tiles && tiles.mario) {
+    if (wkFigur || (tiles && tiles.mario)) {
       const laeuft = wkZ.ziel != null;
       const pose = laeuft ? 1 + (Math.floor(wkAnim / 8) % 2) : 0;
       /* Auch im Stand bewegt sich Mario leicht (Atmen), damit die Karte
@@ -939,22 +1034,52 @@
       const bob = laeuft
         ? Math.round(Math.abs(Math.sin(wkAnim / 5)) * 2)
         : (Math.floor(wkAnim / 18) % 2);
-      const mx = Math.round(pm.x - cx) - 8, my = Math.round(pm.y - cy) - 22 - bob;
+      /* ROM: OAM-Position ist der Anker, Sprite-Oberkante = Anker − (8|16) */
+      /* ROM: Sprite-Oberkante = Anker - 8/-16, ohne Huepfen */
+      const mx = Math.round(pm.x - cx) - 8, my = Math.round(pm.y - cy) - 16 - (wkFigur ? 0 : bob);
       /* Schatten und dunkler Umriss, damit Mario auf der gruenen Karte
          nicht untergeht (die Karte selbst ist gruen). */
       ctx.fillStyle = 'rgba(8,20,8,.45)';
-      ctx.fillRect(mx + 2, my + 22, 12, 2);
-      const sil = marioUmriss();
+      ctx.fillRect(mx + 2, my + (wkFigur ? 15 : 22), 12, 2);
+      if (wkFigur) {
+        /* Originalfigur: 16x16 an der OAM-Position (Anker - 8/-16).
+           Phase 28 am ROM gemessen: die Laufbilder wechseln alle VIER Bilder,
+           im Stand alle ACHT; im Stand zeigt das Original die Vorderseite,
+           egal in welche Richtung zuletzt gelaufen wurde. Senkrecht laufen
+           die Bilder hin und zurueck (oben 0-1-2-1, unten 0-1-0-2), waagerecht
+           im Kreis 0-1-2. */
+        const takt = Math.floor(wkAnim / 4);   /* Laufbildtakt (4 Bilder) */
+        const ruh = Math.floor(wkAnim / 8);    /* Standtakt (8 Bilder) */
+        let spalte, reihe;
+        if (laeuft) {
+          spalte = WK_BLICK[pm.blick] === undefined ? 3 : WK_BLICK[pm.blick];
+          if (pm.blick === 'oben') reihe = [0, 1, 2, 1][takt % 4];
+          else if (pm.blick === 'unten') reihe = [0, 1, 0, 2][takt % 4];
+          else reihe = takt % 3;
+        } else {
+          spalte = 3;                      /* ROM: im Stand Vorderseite */
+          reihe = [0, 1, 0, 2][ruh % 4];   /* ruhiges Atmen */
+        }
+        ctx.drawImage(wkFigur, spalte * 16, reihe * 16, 16, 16, mx, my, 16, 16);
+      }
+      const sil = wkFigur ? null : marioUmriss();
+      const spiegel = pm.seite === -1;
+      const mal = (bild, ox, oy) => {
+        if (!spiegel) { ctx.drawImage(bild, pose * 16, 0, 16, 24, ox, oy, 16, 24); return; }
+        ctx.save();
+        ctx.translate(ox + 16, oy);
+        ctx.scale(-1, 1);
+        ctx.drawImage(bild, pose * 16, 0, 16, 24, 0, 0, 16, 24);
+        ctx.restore();
+      };
       if (sil) {
         for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-          ctx.drawImage(sil, pose * 16, 0, 16, 24, mx + dx, my + dy, 16, 24);
+          mal(sil, mx + (spiegel ? -dx : dx), my + dy);
         }
       }
-      ctx.save();
-      ctx.translate(mx + 16, my);
-      ctx.scale(-1, 1);
-      ctx.drawImage(tiles.mario, pose * 16, 0, 16, 24, 0, 0, 16, 24);
-      ctx.restore();
+      /* Posen zeigen nach rechts; nach links wird gespiegelt (ROM: OAM-X-Flip
+         je Laufrichtung, Phase 25 gemessen). */
+      if (!wkFigur && tiles && tiles.mario) mal(tiles.mario, mx, my);
     }
     /* Kopf- und Fußzeile */
     ctx.fillStyle = 'rgba(8,20,8,.9)';
@@ -1398,6 +1523,25 @@
       if (!laeuft || pausiert) return fehler('aktion-nicht-erlaubt');
       tasten.run = !!d.an;
       return { ok: true, rennen: tasten.run };
+    }
+    if (name === 'karteSpringe') {
+      /* Nur für Prüfskripte: Knoten setzen, sonst nichts. */
+      if (!wkAktiv || !wkZ) return fehler('karte-nicht-offen');
+      const n = Number(d && d.node);
+      if (!Number.isInteger(n) || !wkKnoten(n) || wkKnoten(n).node !== n) return fehler('knoten-unbekannt');
+      wkSetze(n); wkZeichne();
+      return { ok: true, karte: true, node: n };
+    }
+    if (name === 'karteStand') {
+      /* Nur für Prüfskripte: Kartenzustand lesen, ohne etwas zu verändern. */
+      if (!wkAktiv || !wkZ) return fehler('karte-nicht-offen');
+      const k = wkKnoten(wkZ.node);
+      return { ok: true, karte: true, node: k.node, map: k.map,
+        x: Math.round(wkZ.x), y: Math.round(wkZ.y),
+        ankerX: wkZ.ax, ankerY: wkZ.ay,
+        camX: Math.round(wkCam.x), camY: Math.round(wkCam.y),
+        laeuft: wkZ.ziel != null, dir: k.dir,
+        level: k.level || null, fortschritt: !!fortschritt[k.level] };
     }
     if (name === 'tick') {
       /* Nur für Automaten und Prüfskripte: rechnet Bildern nach, ohne auf

@@ -602,7 +602,7 @@ Index auf **`$20`** und zählt ihn dann herunter (1 px bei `$20`/`$1E`, 0 bei
 `$1F`/`$1D`–`$18`, danach 1 px/Bild bis `$00`). Bei nur 1 Bild A ergibt das
 y 467, 466, 466, 465 → **3 px** und **17 Bilder** Luft, genau wie im Original;
 bei 10 Bildern 12 px / 35 Bilder. `kern.js` bildet diese Indexfolge ab
-(`vIdx = 0x30` beim Absprung, `0x2F` mit A, `0x20` nach dem Loslassen) und
+(`vIdx = 0x30` beim Mond-Absprung, `0x2F` mit A, `0x20` nach dem Loslassen) und
 startet bei Index 0 keinen neuen Fall. Fall aus der Höhe: 1 px/Bild wie oben.
 Bit 8 (Wasserlevel) behält seinen bisherigen Zweig.
 
@@ -620,7 +620,7 @@ Ball den Gegner.
 | --- | --- | --- |
 | 0 | – | Originalbild |
 | 1 | – | hellere Palette |
-| 2 | Schweben mit A im Fall (gemessen 15 % Fallgeschwindigkeit) | rosa Palette + Hasenohren |
+| 2 | Hasenohren: Sprung bis Index 74 (69 px), Schweben mit A im Fall im 12-Bilder-Takt (0,16 px/Bild) – Kapitel „Karotten-Power“ | rosa Palette + Hasenohren |
 | 3 | Feuerball mit B | warme Palette |
 | Stern | 300 Bilder unverwundbar, Gegner platzen beim Kontakt | Blinken |
 
@@ -656,6 +656,415 @@ Jetzt:
 **Geprüft:** Kartenbild pixelgleich mit dem Emulator-Ausschnitt an Knoten 0
 (Stichprobe `(20,60)` = Hub `(69,310)`), Laufen von Knoten 0 nach 22 ändert
 Knoten und Bild, Levelstart aus der Karte lädt Level 1.
+
+## Kettenkugel und vertikale Gegner (Dezember 2026, ROM Rev-B)
+
+Alle Werte im Emulator (PyBoy) an den Levelzuständen aus Phase 4 gemessen;
+RAM-Slots `$AD00+32k` (+0/+1 X, +3/+4 Y, +5 Art, +8 Zustand, +15 Phase).
+
+- **Kettenkugel = Art 79** (nicht 19/22/23/85/86; kommt nur in L07 und L10
+  vor, Sprite 38 = 16×16-Kugel). ROM `$55FE`: beim Aktivieren rückt X einmal
+  um 4 px nach links (`$3D22`), dann fährt sie am festen X auf und ab.
+  Messung L07 (328/368, 1400 Bilder): x 324, y **368…432** (64 px),
+  1 px/Bild, **64 Bilder Stillstand** oben und unten, Periode **252–256**.
+  Nachbau in `kern.js` (`o.kind === 79`), Hindernis ohne Stomp.
+- **Art 12** (Pflanze, ROM `$44E0`): feste X-Position, senkrechter Zyklus.
+  Messung L22 (x 480, 1500 Bilder): x bleibt 480, y pendelt zwischen
+  **496 und 464** (32 px) mit **0,5 px/Bild**; oben keine Pause, unten
+  **48 Bilder** Stillstand, **Periode 176** (Umkehrpunkte oben bei Bild
+  63/239/415/591). ROM: `$E8 = $20` Zähler, Schritt 1 px je Objektbild,
+  `$EC = $18` Pause. Vorher lief hier eine erfundene Sinusbewegung.
+- **Art 18** teilt die ROM-Routine mit Art 19 (`$4758`) und **steht still**:
+  Messung L32 (x 200/y 88) über 300 Bilder ohne Regung. Sinus dort entfernt.
+- **Art 19/22/23:** 19 unbewegt (L07 x 1160/y 424, 700 Bilder), 22 unbewegt
+  (L07 x 2984/y 280, 1400 Bilder), 23 ist ein Effekt (`$47D7`: nur
+  X-Abstand und Entfernen über `$72D7`) – keine Kettengegner.
+- **Art 85** ist `Stationär/animiert` (Sprites 147/42), **Art 86** ein
+  patrouillierender Hüpfer (`$59A6`: seitlich 3 px je 2 Bilder, Hüpfer 64 px
+  hoch mit 1 px/Bild, 9 px in 6 Bildern zurück, 8 px Nachfedern; Messung L08:
+  x 285…333, y 432…477). Der Nachbau dieser Phasenkette steht noch aus;
+  bis dahin behält Art 86 die alte Schwebebewegung.
+
+Nicht messbar ohne Weiteres: Art 12 in L10 (kein Levelzustand vorhanden),
+Art 85 in L16 (Objekt aktiviert dort nicht).
+
+## Blickrichtung und Gegnerkollision (Dezember 2026, ROM Rev-B)
+
+Gemessen im Emulator (PyBoy) und im ROM-Code; Grundlage ist der veröffentlichte
+Stand 1.9.3 (Richtungsdarstellung war dort durchgehend seitenverkehrt).
+
+- **Mario:** Die vier Posen in `mario.png` zeigen **nach rechts**. Deckung mit
+dem Originalbild in L02 (Pixelvergleich, 16×24): nach rechts **0,84**,
+gespiegelt 0,72; nach links umgekehrt (0,84 gespiegelt). Gezeichnet wird
+deshalb ungespiegelt nach rechts und gespiegelt nach links (`z.blick < 0`).
+Die Todespose lag im Blatt gespiegelt vor und ist in `mario.png` mitgedreht.
+Die Weltkarte dreht Mario ebenfalls nicht mehr.
+- **Gegner:** Die Teile aus den ROM-Mapping-Tabellen (`$C0B1`/`$CF11`, in
+`anim.js`) zeigen ungespiegelt **nach links** – Messung L01, Art 1 (Ameise):
+Kopf und Fühler links, Deckung 0,84 mit dem Original nach links. Das Original
+dreht das ganze Sprite über **ein** Bit, `$FFDD` Bit 5 (`$73C6`); es gibt also
+genau eine Grundausrichtung. In `kern.js` ist `richtung: -1` die
+Grundausrichtung, `+1` die gespiegelte; `spiel.js` spiegelt nur bei `+1`.
+Vorher spiegelte der Nachbau genau verkehrt (links = gespiegelt), deshalb liefen
+Ameise und alle Läufer rückwärts. Unbewegte Objekte (Items, Pflanzen,
+Stachelblock, Kettenkugel) bleiben unverändert ungespiegelt.
+- **Marios Trefferbox:** 16×24 wie das Sprite, gezeichnet ab `y+6`, linke Kante
+auf `mario.x` (OAM-Messung L02). Vorher `x+4…x+20`, `y+4…y+26` – 4 px zu weit
+rechts und 4 px über den Füßen. Die Gegnerbox ist der Kachelblock der
+Animationsframes (`boxAusTeile`) ohne Zuschnitt; vorher war sie um 2 px je
+Seite verkleinert.
+- **Stampfer:** ROM `$2DC9`–`$2E71`. Bedingungen: Mario fällt (`$A201 < $18`)
+und seine Füße liegen höchstens **8 px** unter der Oberkante der Trefferbox
+(`$A244 = FußY − BoxOberkante`; die Schwelle `$0C` gilt nach dem −20-Versatz
+aus `$2F21`). Dann setzt das Original Mario auf die Oberkante (`$2E3F`:
+`Y −= $A244`) und stößt ihn ab; jede andere Berührung – auch seitlich im Fall –
+schadet. Vorher galt ein 8-px-Fenster **über** der alten, zu kurzen Box, das bei
+3 px/Bild Fall nur in einem Bild traf; deshalb starb Mario beim Sprung auf die
+Ameise.
+
+**Nachweis (Node, L01, Art-1-Gegner bei x 584, Fall aus 70 px):**
+vorher `SCHADEN` (Leben 2), jetzt `STAMPFER` in Bild 18, Gegner weg, Leben 3.
+Trefferbereich von oben (dx relativ zum Gegner, Box 19 px breit):
+−14…0 Stampfer, +2 Schaden (Randberührung), +6… kein Kontakt.
+
+## Weltkartenbewegung aus der ROM-Pfadtabelle (Phase 24, Version 1.10.0)
+
+Die Bewegung läuft jetzt über die **echten Wege des Originals** – kein
+Nachbar-Fallback, keine geschätzten Wegstücke mehr.
+
+- **Tabelle:** Bank 24, `$563A` (Datei `0x6163A`), 8 Byte je Knoten = vier
+  2-Byte-Zeiger (0 = rechts, 1 = links, 2 = oben, 3 = unten), `$FFFF` = kein
+  Weg. In `karte.js` als `wege` (je Knoten vier Slots mit `k` = Kette und
+  `z` = Zielknoten). 75 der 128 Knoten haben Wege, zusammen 116 Ketten.
+- **Kette:** Folge von Schrittbytes, endet mit `00`; **das Byte danach ist der
+  Zielknoten**. Beispiel Knoten 28 links: `02 02 02 02 02 12 00 08` → 8.
+- **Schrittbyte:** `(Zusatz << 4) | Richtung`, Richtung ist eine Bitmaske
+  (1 = rechts, 2 = links, 4 = oben, 8 = unten; `05`, `0A`, `06` laufen
+  diagonal). Dauer **8 Bilder**, mit Bit 4 nur **4 Bilder**, 1 Pixel je Bild.
+  `0xA0` (Richtung 0) ist ein Pausenbyte ohne Bewegung. Der Zusatz steuert nur
+  die Darstellung, nicht die Strecke.
+- **Kamera/Anker:** während des Marsches bleibt der Anker stehen und die
+  Kamera läuft 1 px je Bild (im Original gemessen); in den 160×144-Zonen ist
+  die Kamera geklemmt, dort wandert der Anker. Am Kettenende wird der Record
+  des Zielknotens geladen (`$6EA4`).
+- **Gemessen (Original, Bild für Bild):** 19 → rechts → 22 (40 Bilder),
+  19 → links → 1 (88), 28 → links → 8 (44), 8 → links → 7 (84),
+  71 → rechts → 74 (72). Im Nachbau stimmen Ziel, Bildzahl und Kamerastand.
+- **Richtungssperre:** nur der gemessene Fall bleibt – Knoten 40 lässt nur
+  „unten“ zu (Kartenwechsel zu 28, 40 Bilder). Andere `$6591`-Werte sind
+  weiterhin offen und werden nicht als Regel behandelt.
+- **Noch offen:** Kartenwechsel-Regel über `$563A` hinaus (Knoten 40 „unten“
+  ist als gemessener Übergang gesondert hinterlegt), `$A224/$A2A0/$A24F` und
+  die reguläre Levelrückkehr.
+
+## Karotten-Power und Hasenohren (Phase 40, Version 1.16.0)
+
+Gemessen im Original (PyBoy, ROM Rev-B, Zustand L01; RAM wie die
+Aufnahme-Routine gesetzt: `$A216=2`, `$A470=$14`, `$A217=$40`, `$A26C=0`).
+`$A216=2` allein stürzt nach rund 11 Bildern ab, weil die Routine `$3537`
+dazugehört. Protokoll: `temp/karotten-power/rom_0…6.csv`, Skript `rom_hase.py`.
+
+**ROM-Belege (Bank 0):** `$3455` liest den Item-Typ; Typ 3 → `$347F: LD A,2 /
+LD ($A216),A`, danach `LD A,$14` nach `$A470`, dann `JP $3537` (`$A217=$40`,
+`$A26C=0`). Sprung, Schweben und Fall laufen über den Senkrechtindex `$A201` und
+dessen Wertetabelle (im Nachbau `physik.v`); die Tabelle selbst wurde nicht
+adressgenau zugeordnet.
+
+**Gemessene Kurve (A gehalten, Start y 468):**
+
+- Absprung bei Index 74 (`v[74] = −3`), 3 px/Bild bis y 411, dann −2/−1 px:
+  Gipfel y 399 nach 25 Bildern = **69 px** – genau der Renn-Sprung aus
+  Phase 32 (der Nachbau hatte dort vorher 46 px).
+- Ab dem Gipfel Index 24, dann 23…0, danach Index 0 mit `v[0] = 3`; der
+  Abstieg bleibt bei 3 px/Bild bis zur Landung – **kein** neuer Fallanlauf.
+- **A loslassen im Aufstieg kappt den Index auf 32** (`v[32] = −2`): der
+  Kurzhüpfer erreicht nur 17 px. Das gilt im Original für **alle** Formen
+  (ohne Karotte gemessen: 17 px statt 46) – jetzt allgemein umgesetzt.
+- **A in der Luft erneut drücken ist kein zweiter Absprung:** der Index springt
+  auf 24, dann läuft ein **12-Bilder-Takt** – 8 Bilder Index 24 (`v = 0`), dann
+  23, 22, 21, 20 (`v = 1, 0, 0, 1`), dann wieder 24, solange A gehalten wird.
+  Ergebnis: gleichmäßiges Sinken von **0,16 px/Bild**, beliebig lange
+  (gemessen 90 und 130 Bilder: y 435 → 449). Loslassen beendet den Takt,
+  danach fällt Mario mit 3 px/Bild.
+- Erneut drücken im Aufstieg (Bild 12) oder im Sinken (Bild 50) verhält sich
+  gleich. Waagerecht läuft Mario beim Schweben weiter; das Original ist in der
+  Luft 1,0 px/Bild schnell (am Boden 1,125).
+- Landung bei Index 0 ohne Nachwirkung, ein neuer A-Druck springt sofort.
+
+**Bildvergleich Nachbau gegen Original** (`temp/karotten-power/nach_hase.js`):
+
+| Szene | Bilder | Abweichung y |
+| --- | --- | --- |
+| A halten (Hase) | 0–62 | 0 px |
+| A nach 3 Bildern los | 143 | ±1 px |
+| A los, dann erneut A | 160 | 0 px |
+| Landen und neuer Sprung | 180 | 0 px |
+| ohne Karotte, A 3 Bilder | 143 | ±1 px (vorher 29 px zu hoch) |
+
+Ab Bild 63 weicht „A halten“ ab, weil das Original bei gehaltener Taste von
+selbst neu abspringt (siehe Offen).
+
+**Umsetzung in `kern.js`:** `mario.flatter` (Phase 1…12) ersetzt den früheren
+Zweitsprung `vIdx = 74`; `vy` kommt aus `vTab[vIdx]`. Der Absprung setzt Index
+75, damit die Zählkette im Absprungbild bei 74 landet; `fallAktiv = true` beim
+Absprung, damit Index 0 nach einem Sprung keinen neuen Fall beginnt; beim
+Landen wird `flatter` zurückgesetzt. Fällt Mario über eine Kante, beginnt der
+Fall wie bisher bei 24.
+
+**Darstellung:** die Ohren (`zeichneOhren` in `spiel.js`) liegen über dem
+normalen Bild und werden bei `power === 2` in jeder Haltung gezeichnet;
+Haltung und Spiegelung hängen an `boden`/`lauf`/`blick` (`marioReihen`), eine rückwärts
+laufende oder fehlende Animation gibt es nicht. Eigene ROM-Grafik für die
+Hasenform ist weiterhin nicht zugeordnet (Palette plus Ohren).
+
+**Offen (gemessen, nicht umgesetzt):** hält man A über die Landung hinaus,
+springt das Original im nächsten Bild von selbst wieder ab (Bild 63, Index 74);
+der Nachbau braucht eine neue Flanke. Ebenso läuft Mario im Original in der
+Luft 1,0 px/Bild statt 1,125. Beides betrifft alle Formen, nicht nur die
+Karotte.
+
+## Phase 32: Sprung, senkrechte Kamera, Bremsen, Levelrand und Art 86 (Version 1.17.0)
+
+Die Messungen aus Phase 15, 29 und 30 lagen vor, waren aber nicht umgesetzt.
+Jetzt sind sie im Spiel; alle Werte sind Bild-für-Bild gegen das Original
+(PyBoy, ROM Rev-B, L01/L08) geprüft.
+
+| Punkt | Original | Nachbau vorher | jetzt |
+| --- | --- | --- | --- |
+| Renn-Sprung (B halten) | 69 px, Landung Bild 182, camY 439 | 46 px | **69 px, f182, camY 439** |
+| Geh-Sprung | 49 px, Landung 173 | 46 px | **49 px, f173** |
+| Kurzhüpfer (A nach 3 Bildern los) | 20 px, Landung 151 | 20 px | **20 px, f151** |
+| Bild-Y im Sprung | 38 (camY 448 → 439) | 46 (camY starr) | **38** |
+| Marios Standposition nach dem Anhalten | x 267, cam 300 | 267 / 300 | **268 / 301** |
+| Bremsen aus dem Rennen | 10 Bilder 1,5, 8 Bilder 1,0, dann Stillstand | gleichmäßige Rampe 0,05 | **Plateaus 10 / 8** |
+| Linker Levelrand | Wand bei x 0 | Mario lief bis −117 und starb | **x 0, kein Tod** |
+| Art 86 | patrouillierender Hüpfer | Sinus 0,4 px | **Phasenkette wie Original** |
+
+**Sprung:** Der Absprungindex kommt aus der Messung, nicht aus einer neuen
+Formel – Rennen (B) und Hasenform setzen Index 74 (69 px), Gehen Index 48
+(49 px, Zählkette ergibt genau 49). Der alte Wert `0x2F` = 47 gab 46 px und
+kommt im Original nicht vor.
+
+**Senkrechte Kamera:** Im Sprung hebt die Kamera Mario bis Bild-Y 38 an
+(höchstens 3 px je Bild, Header-Höhe −9), beim Sinken kehrt sie mit 3 px/Bild
+zur Header-Höhe zurück (gemessen 442, 445, 448). Am Boden und im Wasser bleibt
+der alte Nachzug.
+
+**Bremsen:** Aus dem Rennen hält das Original 10 Bilder 1,5, dann 8 Bilder 1,0
+und steht (Muster `1,2,1,2,1,2,1,2,1,2,1,1,1,1,1,1,1,1,0`). Aus dem Gehen ist
+das nicht gemessen, dort bleibt die lineare 0,05-Rampe.
+
+**Levelrand:** Bei x 0 ist im Original eine Wand (§5.5 der Phase 29); der
+Nachbau klemmt jetzt dort, statt über den Rand zu laufen und zu sterben.
+
+**Art 86** (ROM `$59A6`, L08, 900 Bilder gemessen): Phase 5 = 64 Bilder 1 px
+aufwärts (496 → 432), 6 = 6 Bilder 1,5 px zurück (→ 441), 7 = 16 Bilder
+0,5 px nachfedern (→ 449), dann seitlich je 32 Bilder 24 px (0,75/Bild) und
+0,25 px/Bild absinken in der Reihenfolge 1 links, 3 rechts, 2 rechts, 4 links.
+Ist der Ausgangsboden wieder erreicht, beginnt Phase 5 neu. Gemessen:
+x 285…333, Zyklus 276 Bilder, Drift 3 px je Zyklus – der Nachbau trifft die
+Kette Bild für Bild (x 285 → 309 → 333 → 309 → 285 → 306, y 432…496).
+Art 22 bleibt zusätzlich stehen (Phase 15: 1400 Bilder ohne Regung).
+
+## Phase 31: Gegneraktivierung und Objektpositionen (Version 1.15.0)
+
+Die Aktivierungsroutine der Objekte steckt in Bank 2: `$4C31` trägt ein Objekt
+in die Liste `$AA80` ein, `$42D5` entfernt es, `$4CE9` gibt den Eintrag beim
+Linkslauf wieder frei, und `$4025`/`$4049` rechnen die Fenster `ld e,$70` (112)
+und `ld e,$A0` (160) auf `$FFCA/CB` (Kamera-X). Am ROM mit der Objekttabelle
+`$AD00` nachgemessen (Bild-X = `obj − cam + 80`):
+
+| Level | Art | erstes Bild | obj − Mario | obj − Kamera | Bild-X |
+|---|---|---|---|---|---|
+| L01 | 9 | f501 | +145 | +112 | 192 |
+| L02 | 20 | f197 | +144 | +111 | 191 |
+| L04 | 65 | f141 | +144 | +111 | 191 |
+| L07 | 17 | f165 | +145 | +112 | 192 |
+| L07 | 79 | f123 | +145 | +112 | 192 |
+| L07 | 83 | f194 | +145 | +112 | 192 |
+| L12 | 77 | f120 | +145 | +112 | 192 |
+| L21 | 34 | f77 | +145 | +112 | 192 |
+
+- **Erzeugen** bei `x ≤ cam + 112` (Bild-X 192, 32 px rechts der Bildkante) – für
+  alle geprüften Arten gleich, ohne Artenausnahme.
+- **Entfernen** bei `|x − cam| > 160` und `|y − camY| > 160` (Bild-X 240 bzw. −80):
+  gemessen L02 Art 20 letztes Bild f252 bei Bild-X 242, L12 Art 77 f228 ebenso.
+- **Wiederkehr** setzt das Objekt auf seine Levelposition zurück (L12 Art 77:
+  weg bei 304, wieder bei 328 = Datenwert, Mario 183) – keine Positionserhaltung.
+- **Läufer laufen erst los, wenn ihr Sprite im Bild ist** (L12 f120 → f138,
+  L21 f77 → f101, L01 f501 → f525); Art 34 läuft 0,25 px/Bild (L21: 264 → 245
+  in 95 Bildern), nicht 0,5.
+
+`kern.js`: `OBJEKT_SPAWN_VOR = 112`, `OBJEKT_ENTFERN = 160`; `OBJEKT_WECK` und
+`OBJEKT_SPAWN`-Sonderfälle sind entfallen. Gegenprobe mit identischen Eingaben
+(8 Level): Erstsichtung jetzt Bild-X 187–191 statt 248, Entfernen Bild-X 242,
+Wiederkehr bei Bild-X 191.
+
+**Objektpositionen (Fortsetzung Phase 31):** Die Erzeugungsroutine `$4C31`
+kopiert die **6 Byte des Level-Rekords** unverändert in den Slot (`$4CA8`
+Schleife): `+0/+1` X, `+2` Flags, `+3/+4` Y, `+5` Art, danach Rekordzeiger und
+Zustand 1. Positionen kommen also aus den Leveldaten, nicht aus der Kamera.
+L01 Art 9 steht im Original ab f205 (Rennen) auf **472/496** und läuft nach 15
+Bildern Stillstand mit 0,25 px/Bild – der Nachbau trifft dieselben Werte, läuft
+nur 4 Bilder früher los. L02 Art 20 hält im Original **Y = 424,0** über 103
+Bilder und wird als Hintergrundkachel gezeichnet (kein OAM-Sprite); das
+Wippen im Nachbau war erfunden und ist für Art 20 entfernt (`kern.js`), Art
+15/21 sind noch nicht gemessen. Art 1 in L01 bleibt ungeprüft (Fenster erst ab
+Kamera 472, Mario bleibt bei 442 stehen).
+
+**Noch offen (gemessen, nicht korrigiert):** Der Kontakt mit Art 9/34/77 tötet
+im Nachbau weiterhin, im Original wird Mario nur gestoppt und angehoben (L01
+442/36 px, L12 288/36 px, L21 225/11 px); nach der Aktivierung stirbt er L01 bei
+435 (Original 442), L12 bei 271 (288), L21 bei 220 (225). L05: das Original
+hält Mario auf den Kacheln `0x65/0x66` bei y 740, hebt ihn 36 px auf 704 und
+lässt ihn erst danach fallen; der Nachbau kennt `fest = id < 0x48` und fällt bis
+781 durch.
+
+## Phase 29: Lauftempo und waagerechte Kamera (Version 1.13.0)
+
+Am ROM Bild für Bild gemessen (PyBoy, Rev-B; Mario-X `$FFC2/3`, Kamera-X
+`$FFCA/CB`, Ist-Bild-X = `x - (cam - 80)`):
+
+- **Gehen rechts 9 px je 8 Bilder** (Muster `1,1,1,1,1,1,1,2` = 1,125 px/Bild),
+  **links 7 px je 8 Bilder** (`1,1,1,1,1,1,1,0` = 0,875) – der Linkslauf ist im
+  Original langsamer. **Rennen** 3 px je 2 Bilder (`1,2` = 1,5) in beiden
+  Richtungen. `daten.js`: `gehen`, `gehenLinks`, `rennen`.
+- **Anlauf** 0,078 px/Bild² (Originalmessreihe bis 1 px genau), **Gegensteuern**
+  0,16 px/Bild² mit Sprung auf volle Zielgeschwindigkeit (erster Schritt −1 im
+  8. Bild), **Loslassen** 0,05 px/Bild².
+- Marios `x` bleibt ganzzahlig; der Rest wird als Unterpixel nachgeschoben
+  (Feld `sub` in `kern.js`). Wand, Steigung und Stoss setzen ihn zurück, der
+  Kameraschritt zählt nur die tatsächliche Verschiebung.
+- **Kamera:** kein Zentrieren mehr. Sie hält Mario im Band – Bild-X 47 beim
+  Rechtslauf, 96 beim Linkslauf –, ruht, bis er aus dem 33 px breiten Toten
+  Bereich läuft (rechts ab Bild-X 80, links ab 63), und zieht dann je
+  Bewegungsbild 1 px zusätzlich nach, bis er wieder im Band steht. Steht Mario,
+  ruht sie. Hintergrund, Gegner und Levelobjekte rechnen unverändert über
+  `cam.x` (BG-Ursprung `camX − 80`), Marios Weltposition bleibt unverändert.
+
+Abgleich mit identischen Eingaben (Original/Nachbau, Stichproben alle
+30 Bilder): L01 300 rechts und L02 300 rechts – Mario-X exakt, Kamera höchstens
+2 px (nur während des Nachziehens, danach exakt, Bild-X 47); L01 200 rechts +
+200 links – höchstens 2 px; L01 rennen 300 – bis Bild 240 exakt.
+
+**Nicht angefasst:** Sprungphysik, senkrechte Kamera, Gegnerkollisionen,
+Levelstartdaten, Weltkarte. Offen und nicht durch Phase 29 verursacht: L12/L21
+sterben im Nachbau vor dem Ziel (Gegner/Hindernis), das L01-Rennen endet an
+einer Wand bei x 417 statt 442, der L01-Linkslauf ab Start läuft über den
+Levelrand (Original: Wand bei x 0), dazu das bekannte L05-Plattformproblem.
+
+## Phase 28: Originaltaktung der Kartenfigur (Version 1.12.0)
+
+Am ROM Bild für Bild gemessen (PyBoy, Rev-B, Knoten 19/22):
+
+- **Laufbilder wechseln alle 4 Bilder**, unabhängig von Knoten, Kettenlänge
+  und Richtungswechsel. Rechts/links laufen im Kreis `0-1-2`, oben läuft
+  `0-1-2-1`, unten `0-1-0-2` (hin und zurück).
+- **Im Stand atmet die Figur mit 8 Bildern je Pose** (`0-1-0-2`) und zeigt
+  dabei **immer die Vorderseite** – die Blickrichtung wird beim Anhalten
+  nicht festgehalten.
+- Animiert werden nur die unteren beiden OAM-Einträge; die oberen beiden
+  (Kopf) bleiben in allen Posen gleich.
+- Die Blickrichtung folgt weiter jedem Kettenbyte, ein Richtungswechsel
+  mitten im Marsch greift sofort.
+
+`spiel.js` setzt das in `wkZeichne` um; Bewegung, Kamera, Anker und die
+Kettensteuerung sind unverändert.
+
+**Nicht gefunden:** die OAM-Schreibroutine. Ausgeschlossen sind ein
+OAM-Schattenpuffer in `$C000–$DFFF`, ein DMA-Stub in `$FF80` und direkte
+Adressbefehle auf `$FE00`; die Kacheln stehen auch nicht als Tabelle im ROM.
+Der Schreibpfad läuft über einen berechneten Zeiger (nicht belegt).
+
+## Phase 27: die echte Kartenfigur (Version 1.11.0)
+
+Marios Weltkartenfigur kommt aus dem **Original-VRAM**, nicht aus einer
+gezeichneten Nachbildung (`tiles/karte/mario-figur.png`, 4 Spalten × 3 Bilder
+je 16×16).
+
+- **OAM ist die Figur:** vier Einträge 0–3, je 8×8, zusammen 16×16. Achtung:
+  die Felder sind `$FE00` = **y**, `$FE01` = **x**, `$FE02` = **Kachel**,
+  `$FE03` = **attr** (in Phase 26 vertauscht gelesen – daher die falsche
+  Suche im Hintergrund). Bildschirmposition = Anker − 8/− 16, Kacheln aus
+  `$8000`, Index 0 = durchsichtig, OBJ-Palette `OBP0 = $D1`.
+- **Kacheln je Richtung** (vier 8×8, Reihenfolge links-oben, rechts-oben,
+  links-unten, rechts-unten; `x` = X-Flip):
+
+  | Richtung | Bild 0 | Bild 1 | Bild 2 |
+  |---|---|---|---|
+  | rechts | 1x 0x 7x 6x | 1x 0x 9x 8x | 1x 0x 5x 4x |
+  | links | 0 1 6 7 | 0 1 8 9 | 0 1 4 5 |
+  | oben (Rücken) | 13 13x 14 15x | 13 13x 14 14x | 13 13x 15 14x |
+  | unten (vorn) | 10 10x 11 11x | 10 10x 11 12x | 10 10x 12 11x |
+
+- **Im Nachbau:** `spiel.js` lädt die Tafel beim Kartenstart (`wkFigur`),
+  zeichnet 16×16 an der Ankerposition (ohne Hüpfen), Spalte nach Blickrichtung
+  (`rechts/links/oben/unten`), Zeile 0 im Stand, 1/2 beim Laufen. Fehlt die
+  Tafel, greift der alte Weg über `mario.png`. Bewegung, Taktung, Kamera und
+  Anker sind unverändert.
+- **Nicht** verwendet: die BG-Tilemap (dort stehen an Marios Position
+  Geländekacheln wie `4A/65/90`) und die Kacheln 76–91 (Gelände).
+
+## Phase 25: Sichtprüfung, Blickrichtung, Kartenwechsel (Version 1.10.1)
+
+- **Mario blickt in die Laufrichtung.** Im ROM zeigt die Kartenpose nach
+  rechts, nach links **gespiegelt**, nach oben von hinten und nach unten von
+  vorn (OAM und Bildschirmfoto aus dem Original verglichen). Der Nachbau
+  spiegelt jetzt beim Linkslaufen (Blick aus der waagerechten Komponente des
+  Kettenbytes, bei rein senkrechten Bytes bleibt die letzte Richtung).
+  **Noch offen:** Rücken- und Vorderansicht – die Bilddatei des Nachbaus hat
+  nur die Seitenpose.
+- **Sichtprüfung im Browser (Verschieben je Bild, Canvas 160×144):** 19 → 22
+  läuft in 40 Bildern, Kamera 149 → 169, Anker 75/76; 19 → 1 in 88 Bildern;
+  28 → 8 in 44; 36 → 32 in 32 Bildern mit Kamera 0/0 und Anker 45/65 → 76/34
+  (Zone: Anker wandert); `A0` bei Knoten 8 hält genau 8 Bilder an (x 320 und
+  Kamera 245 stehen); am Zielknoten geht es ohne Sprung weiter (letztes
+  Marschbild x 243/Kamera 168 → Knoten 22 mit x 244/Kamera 169).
+- **Kartenwechsel:** 7 der 116 Ketten enden auf einem Knoten einer anderen
+  Karte (30↑15, 55←106, 57↑106, 100→19, 105↓7, 106↓50, 108→53) – sie laufen
+  als **normale Kette**, der Record des Zielknotens setzt Karte, Kamera und
+  Anker. Im Nachbau geprüft: 30↑→15 (16 Bilder), 105↓→7 (32), 108→→53 (76),
+  55←→106 (76), jeweils richtige Karte und Kamera. Der Übergang **40↓→28**
+  steht in keiner Kette und bleibt ein eigener, gemessener Sonderfall
+  (40 Bilder herauslaufen).
+
+## Weltkarte aus ROM-Daten (Phase 17, Dezember 2026)
+
+Die Weltkarte läuft über die Originaldaten statt über aus dem Kartenbild
+abgelesene Punkte: Knoten-Records `$5EE6` (8 Byte × 130), Richtungsmaske
+`$6591` (über `$650E`/`$4364`) und Leveltabelle `$4218` (in `karte.js` als
+`cx/cy/ax/ay/dir/flag/lvl` je Knoten).
+
+- **Record:** `+0…+3` = **Kamerastand** der Karte (X-high, X-low, Y-high, Y-low),
+  `+4/+5` = **Marios Bildanker** (OAM-X/Y). Im Original nachgemessen:
+  Knoten 28 → Kamera `$0135/$003A`, das sind `$FFB9/$FFB7 = 53/58`; Knoten 40
+  → Anker 83/89 = genau die OAM-Position.
+- **Position:** Kartenposition = begrenzter Kamerastand + Anker. Die Kamera
+  wird auf die Kartengröße geklemmt: in den 160×144-Zonen steht sie damit
+  fest (Knoten 40: Record 309/58 → 0/0), im 512×512-Hub folgt sie dem Knoten.
+- **Bewegung:** 1 Pixel je Bild wie im Original (`$A697` zählt den Restweg),
+  Kamera folgt dem Anker – kein weiches Nachziehen mehr. Original gemessen:
+  Knoten 28 → links → Knoten 8, `SCX` 53 → 9.
+- **Richtungen:** Kante aus der ROM-Pfadtabelle (`0x61602`) hat Vorrang. Für
+  Knoten ohne Eintrag (Knoten 0 fehlt dort) gilt der nächste Knoten in der
+  gedrückten Richtung, höchstens 160 px weit und höchstens 2 px quer.
+  `$6591 = $40` sperrt alles außer „unten“ (an Knoten 40 gemessen).
+- **Level:** `$4218` deckt sich mit der alten Tabelle (Knoten 40 → L07). Der
+  Einstieg in L07 startet bei x 53 / y 212 – derselbe Wert wie im Original.
+- **Kartenwechsel (Phase 18):** an Knoten 40 führt „unten“ nach Knoten 28
+  (Karte 1 → 0). Im Original zweimal gemessen; im Nachbau als gemessene Daten
+  in `karte.js` (`uebergaenge`), Mario läuft dabei 40 px aus der Karte und
+  steht danach auf Knoten 28 mit Kamera 309/58.
+- **Zonen geprüft (Phase 18):** Stichprobe über alle neun Karten – im Hub
+  (512×512) stimmen Kamera und Anker mit den Records überein (Knoten 0:
+  129/322 + 75/76; Knoten 8: 265/58 + 75/76), in den Zonen wird die Kamera
+  wie im Original auf 0 geklemmt (Records dort 281/314, 137/82 … = Hub-Werte)
+  und der Anker stimmt (Knoten 50: 18/118, Knoten 80: 60/112, Knoten 90:
+  81/137).
+- **Offen:** Bitlage der übrigen `$6591`-Bits, die Freischaltbedingungen der
+  Türen (`$A848`-Flags über `$4364`; die Ziele Knoten 54/55/57/108/20 stehen
+  fest, der Setzer der Flags nicht) und die Pfadketten hinter `0x61602`
+  (Richtungsfolgen 1/2/4/8, Zuordnung zu Knoten unklar).
 
 ## Steuerung
 
