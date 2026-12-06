@@ -187,8 +187,8 @@
   function neustart(alles) {
     mario = {
       x: daten.start[0], y: daten.start[1],
-      vx: 0, vy: 0, sub: 0, vIdx: 0, boden: false, blick: 1, lauf: 0, tot: 0,
-      flatter: 0, bremse: 0,
+      vx: 0, vy: 0, sub: 0, hIdx: 0x80, airModus: 0, vIdx: 0,
+      boden: false, blick: 1, lauf: 0, tot: 0, flatter: 12,
       power: mario ? (mario.power | 0) : 0,
       reihen: [0x40, 0x50, 0x60],
     };
@@ -336,72 +336,81 @@
       a218 = 0;
     }
 
-    // waagerecht (Phase 7, unverändert); im Wasser halbe Fahrt,
+    /* Index vor der Bodenrampe, gilt fuer den Absprung (Phase 33c) */
+    const hVor = mario.hIdx;
+
+    /* Phase 33c (L01, Bild fuer Bild): ein Bild des Luft-Index. In der Luft
+       haengt der Deckel am beim Absprung festgelegten Modus, B aendert
+       nichts. Rechts laeuft der Index in 8er-Schritten bis zum Deckel und
+       wird erst darueber gekappt (Gehen 184: 180 -> 188 -> 184, 187 -> 184;
+       Rennen 243: 232 -> 240 -> 243). Links geht es 8 je Bild nach unten,
+       aus dem Nahbereich aber sofort auf den Deckel (Gehen: 87, 83, 79 ->
+       72; Rennen: 23 -> 15, 15, 12 -> 8). */
+    const luftIndex = richtung => {
+      const h = mario.hIdx;
+      if (mario.airModus === 2) {
+        mario.hIdx = richtung > 0 ? Math.min(h + 8, 0xF3)
+          : Math.max(h - 8, 0x08);
+      } else if (richtung > 0) {
+        mario.hIdx = h >= 0xB8 ? 0xB8 : h + 8;
+      } else {
+        mario.hIdx = h - 0x48 < 16 ? 0x48 : h - 8;
+      }
+    };
+
+    // waagerecht (Phase 7/33b); im Wasser halbe Fahrt,
     // mit Schwimmzug (A) 1 px/Bild (Phase 36 gemessen L19)
     let dxX = 0;
     const imWasser = (modus & 8) !== 0;
-    /* Phase 29: das Original laeuft nach links langsamer (gemessen L01/L02
-       7 px je 8 Bilder = 0,875) als nach rechts (9 px je 8 Bilder = 1,125);
-       Rennen ist in beiden Richtungen 1,5 (Muster 1,2). */
-    /* Phase 33, Originalmessung L01 ($FFC2/3): in der Luft genau 1,0
-       px/Bild (Rennen 1,5), also der Bodenwert 1,125 gekappt. */
-    const luft = !mario.boden && fallAktiv;
-    const tempoLuft = tasten.run ? physik.rennen : physik.gehenLuft;
-    const tempoRechts = imWasser ? (tasten.jump ? 1.0 : 0.5)
-      : luft ? tempoLuft
-        : (tasten.run ? physik.rennen : physik.gehen);
-    /* im Wasser und beim Rennen gilt links dasselbe Tempo wie rechts */
-    const tempoLinks = imWasser || tasten.run ? tempoRechts
-      : (luft ? tempoLuft : physik.gehenLinks);
-    let ziel = 0;
-    if (tasten.right) ziel = tempoRechts;
-    else if (tasten.left) ziel = -tempoLinks;
-    if (ziel !== 0) { mario.blick = ziel > 0 ? 1 : -1; mario.lauf++; }
+    const richtung = tasten.right ? 1 : tasten.left ? -1 : 0;
+    if (richtung !== 0) { mario.blick = richtung; mario.lauf++; }
     else mario.lauf = 0;
-    /* Phase 29, Originalmessung L01 ($FFC2/3 je Bild): das Original rampt
-       linear. Anlauf 0,078 px/Bild^2 (Messreihe bis auf 1 px genau),
-       Gegensteuern 0,16 (Richtungswechsel in 7 Bildern), Loslassen 0,05.
-       Im Wasser bleibt die alte daempfende Annaeherung. */
+    const luft = !mario.boden && fallAktiv;
     if (imWasser) {
+      const ziel = richtung * (tasten.jump ? 1.0 : 0.5);
       mario.vx = mario.vx * 0.6 + ziel * 0.4;
       if (Math.abs(mario.vx) < 0.05) mario.vx = 0;
+      mario.hIdx = 0x80; mario.airModus = 0;   // Index gilt nur an Land
     } else {
-      const richtung = Math.sign(ziel);
-      if (richtung !== 0) {
-        if (mario.vx * richtung < 0) {
-          /* Gegensteuern 0,16 px/Bild^2; sobald die Null ueberschritten ist,
-             laeuft das Original sofort mit voller Zielgeschwindigkeit
-             (gemessen L01: erster Schritt -1 im 8. Bild). */
-          mario.vx += richtung * Math.min(0.16, Math.abs(mario.vx));
-          if (mario.vx * richtung >= 0) mario.vx = ziel;
-        } else if (Math.abs(mario.vx) < Math.abs(ziel)) {
-          /* Anlauf: am Boden 0,078 px/Bild^2, in der Luft 0,25 (L01: aus dem
-             Stand 0,0,+1,0,+1,1,1, rund 4 Bilder bis 1,0). */
-          mario.vx += richtung * Math.min(luft ? 0.25 : 0.078,
-            Math.abs(ziel) - Math.abs(mario.vx));
-        } else if (luft) {
-          mario.vx = ziel;              // 1,125 -> 1,0 im Absprung
-        } else {                        // zu schnell (Rennen losgelassen): 0,05 abbauen
-          mario.vx -= richtung * Math.min(0.05, Math.abs(mario.vx) - Math.abs(ziel));
-        }
-      } else if (!luft && mario.vx !== 0) {
-        /* Phase 29, Originalmessung (Bremsen aus dem Rennen, dx je Bild):
-           1,2 ×5 = 10 Bilder 1,5, dann 8 Bilder 1,0, dann Stillstand – zwei
-           Plateaus statt einer Rampe. Aus dem Gehen ist das nicht gemessen,
-           dort bleibt die lineare 0,05-Rampe. In der Luft gibt es kein
-           Auslaufen (Phase 33: 40 Bilder weiter +1). */
-        const v = Math.abs(mario.vx);
-        if (mario.bremse > 0 || v >= 1.4) {
-          mario.bremse++;
-          if (mario.bremse > 18) mario.vx = 0;
-          else if (mario.bremse > 10) mario.vx = Math.sign(mario.vx) * 1.0;
-        } else {
-          mario.vx = v <= 0.05 ? 0 : mario.vx - Math.sign(mario.vx) * 0.05;
-        }
+      /* Phase 33b, Originalmessung L01 ($FFC2/3 je Bild, Routine $181F):
+         $A200 ist der Geschwindigkeitsindex (0x80 = Stillstand), der Schritt
+         ist tempoTabelle[$A200 + ($FF97 & 7)] – daher der Dither 1,1,1,2.
+         $FF97 ist ein Spiel-Bildzaehler (Phase 34: +1 je Hauptzyklus, bei
+         255 auf 0 ueber), nicht der Hardware-DIV $FF04 (~18 je Bild). Im
+         Original laeuft er ueber den Levelwechsel weiter – der Reset-Code
+         bei $140B4/$140E8 wird dort nicht ausgefuehrt (gemessen), die Phase
+         am Levelanfang ist also geerbt. Der Nachbau setzt sie im Levelstart
+         bewusst auf 0 (reproduzierbar, siehe README Phase 34).
+         Boden: 4 je Bild auf die Grenze zu, gegen die Fahrt 12, ohne
+         Eingabe zurueck auf 0x80; Grenzen 0xBB/0x4C (Gehen), 0xEF/0x0C
+         (Rennen). Luft: 8, ohne Eingabe unveraendert; Grenzen 0xB8/0x48,
+         ein Renn-Schwung bleibt stehen (gemessen 239 -> 243 im Sprung). */
+      const h = mario.hIdx;
+      if (!luft) mario.airModus = 0;
+      else if (!mario.airModus) {      // Kante: Modus beim Fallen aus dem Index
+        mario.airModus = Math.abs(h - 0x80) >= 0x48 ? 2 : 1;
       }
-      if (Math.abs(mario.vx) < 0.001) mario.vx = 0;
-      if (luft) mario.bremse = 0;
-      else if (mario.vx !== 0 && ziel !== 0) mario.bremse = 0;
+      if (richtung === 0) {
+        if (!luft) mario.hIdx = h > 0x80 ? Math.max(0x80, h - 4)
+          : Math.min(0x80, h + 4);
+      } else if (luft) {
+        luftIndex(richtung);
+      } else {
+        /* Boden (Phase 33b): 4 je Bild auf die Grenze zu, gegen die Fahrt
+           12, nach dem Loslassen -4 bis 0x80; Grenzen 0xBB/0x4C (Gehen),
+           0xEF/0x0C (Rennen). */
+        const zielH = richtung > 0 ? (tasten.run ? 0xEF : 0xBB)
+          : (tasten.run ? 0x0C : 0x4C);
+        const gegen = (h - 0x80) * richtung < 0;
+        const schritt = gegen ? 12 : 4;
+        const abstand = Math.abs(zielH - h);
+        let neu = h + Math.sign(zielH - h) * Math.min(schritt, abstand);
+        /* Gegensteuern haelt erst auf 0x80 (gemessen 139 -> 128 -> 124) */
+        if (gegen) neu = h > 0x80 ? Math.max(0x80, neu) : Math.min(0x80, neu);
+        mario.hIdx = neu;
+      }
+      mario.vx = physik.tempoTabelle[mario.hIdx + (frame & 7)];
+      mario.sub = 0;
     }
 
     // Sprung (Mond: Absprung beginnt bei Index $30, gemessen y 467/466/...)
@@ -409,11 +418,19 @@
     // normal 47. Im Wasser beginnt A einen Schwimmzug ($A2B2 = 50 Bilder).
     const sprungDruck = tasten.jump && !sprungGedrueckt;
     const sprungLos = !tasten.jump && sprungGedrueckt;
+    /* Phase 35b (Original L01): Mit Karotte springt Mario von selbst wieder
+       ab, wenn A ueber die Landung hinaus gehalten wird – Landung f62,
+       Absprung f63 mit Index 74, danach im selben Takt f125/f126. Ohne
+       Karotte passiert das NICHT (Landung f55, A danach ohne Wirkung bis
+       f140 gemessen). Fuer die Karotte gilt gehaltene Taste also wie ein
+       Druck; der Absprung selbst bleibt derselbe (Index 75 -> 74). */
+    const sprungWille = sprungDruck
+      || (!imWasser && mario.power === 2 && mario.boden && tasten.jump);
     let bodenAbsprung = false;      // A hat in diesem Bild vom Boden abgesprungen
     if (imWasser) {
       if (sprungDruck) { mario.stroke = 50; mario.vIdx = 47; mario.boden = false; fallAktiv = true; }
       else if (sprungLos) { mario.stroke = 0; mario.vIdx = 32; }
-    } else if (sprungDruck && mario.boden) {
+    } else if (sprungWille && mario.boden) {
       /* Hase: 75, weil die Zaehlkette unten in diesem Bild noch einmal
          herunterzaehlt – das Original setzt im Absprungbild schon v[74]
          an (gemessen: f0 y 465 mit Index 74, v[74] = -3). */
@@ -424,9 +441,18 @@
          immer der hohe (gemessen $A216=2 ohne Rennen: 69 px). */
       mario.vIdx = (modus & 4) ? 0x30 : (mario.power === 2 || tasten.run ? 75 : 48);
       mario.boden = false;
-      /* Phase 33: das Original springt bereits mit dem Lufttempo ab (L01:
-         erster Luftschritt +1, nicht der Bodenwert 1,125). */
-      if (mario.vx !== 0) mario.vx = Math.sign(mario.vx) * tempoLuft;
+      /* Phase 33c (L01): der Absprung entscheidet den Luftmodus nach dem
+         Index VOR der Bodenrampe - ab |Index - 0x80| = 72 gilt Rennen
+         (196 -> 184 im Gehen, 200 -> 243 im Rennen), B ist dabei egal.
+         Die Rampe des Absprungbildes faellt weg, damit das erste Luftbild
+         vom Absprung-Index rechnet wie im Original. */
+      mario.airModus = Math.abs(hVor - 0x80) >= 0x48 ? 2 : 1;
+      mario.hIdx = hVor;
+      /* das Original rechnet das Absprungbild schon mit dem Luft-Index */
+      if (richtung !== 0) {
+        luftIndex(richtung);
+        mario.vx = physik.tempoTabelle[mario.hIdx + (frame & 7)];
+      }
       /* fallAktiv bleibt an: nach einem Sprung darf der Index 0 NICHT wieder
          auf 24 gesetzt werden (Original faellt dann mit v[0] = 3 px/Bild,
          gemessen Hasensprung f50-f62). Nur beim Absturz ueber eine Kante
@@ -510,29 +536,37 @@
       mario.vy = vTab[0];                 // Fallende: v[0] = 3 px/Bild
     }
 
-    /* Hase/Karotte ($A216 = 2, Originalmessung L01, Zustand wie $3480:
-       $A216=2, $A470=$14, $A217=$40). Absprung bei Index 74 (3 px/Bild,
-       69 px hoch). In der Luft gibt A KEINEN neuen Absprung, sondern
-       Schweben: Index 24 und ein 12-Bilder-Takt – 8 Bilder Index 24, dann
-       23, 22, 21, 20 (v = 1, 0, 0, 1), danach wieder 24, solange A gehalten
-       wird. Gemessen: y 435 -> 449 in 90 Bildern = 0,16 px/Bild, beliebig
-       lange. Loslassen beendet den Takt, dann faellt Mario normal
-       (Index 0 = 3 px/Bild). Loslassen im Aufstieg kappt den Index auf 32.
-       Frueher setzte jeder A-Druck wieder auf 74 (zweiter Absprung) – das
-       war Fantasie-Physik. */
+    /* Karotte ($A216 = 2): Schweben beginnt mit einem A-Druck IN DER LUFT.
+       Phase 35/35b (Original L01, Bild fuer Bild): der Druck setzt Index 24
+       ($A470 = 6, $A471 = 6) und haelt ihn 8 Bilder – auch wenn die Taste
+       vorher losgelassen wird (Druck bei 30, los bei 34: Halt bis 37). Danach
+       zaehlt der Index 23, 22, 21, 20 (1, 0, 0, 1 px). Bleibt A gedrueckt,
+       beginnt der Takt von vorn: 12 Bilder, 8x 24 + 23…20, gemessen y 408 →
+       422 in 90 Bildern = 14 px (0,16 px/Bild); ohne Taste laeuft die
+       normale Zaehlkette ab 19 weiter. Jeder neue Druck setzt den Takt auf
+       Anfang (Drucke 40/44/48 halten bis 55, ab 56 Index 23). Ein Druck im
+       Aufstieg bricht den Sprung sofort ab (Index 24, y bleibt stehen).
+       A ab dem Bodensprung gehalten schwebt NICHT (f26…f62 normaler Fall) –
+       ohne Luft-Druck gibt es keinen Takt. Loslassen im Aufstieg kappt den
+       Index wie ohne Karotte auf 32. */
     if (!imWasser && mario.power === 2 && !mario.boden) {
       if (sprungDruck && !bodenAbsprung) {
-        mario.vIdx = 24; mario.flatter = 1; fallAktiv = true;
+        mario.vIdx = 24; mario.flatter = 0; fallAktiv = true;   // Phase 0..7 = Halt
         mario.vy = vTab[24] || 0;
-      } else if (mario.flatter > 0 && tasten.jump) {
-        mario.flatter = mario.flatter % 12 + 1;      // Phase 1..12, dann 1
-        mario.vIdx = 24 - Math.max(0, mario.flatter - 8);   // 8x 24, dann 23..20
-        mario.vy = vTab[mario.vIdx] || 0;
-      } else {
-        mario.flatter = 0;
+      } else if (mario.flatter < 12) {          // 12 = Takt aus
+        mario.flatter++;
+        if (mario.flatter >= 12) {
+          if (tasten.jump) { mario.flatter = 0; mario.vIdx = 24; mario.vy = 0; }
+          else { mario.flatter = 12; }          // Takt aus, Index laeuft normal
+        } else if (mario.flatter <= 7) {
+          mario.vIdx = 24; mario.vy = vTab[24] || 0;
+        } else {
+          mario.vIdx = 31 - mario.flatter;      // 8..11 -> 23, 22, 21, 20
+          mario.vy = vTab[mario.vIdx] || 0;
+        }
       }
     } else {
-      mario.flatter = 0;
+      mario.flatter = 12;
     }
     /* Kurzhuepfer (Original, alle Formen – gemessen ohne Karotte L01:
        A nach 3 Bildern losgelassen -> Index 32, Sprunghoehe 17 px statt 46).
@@ -555,10 +589,13 @@
     dxX = Math.trunc(mario.sub);
     mario.sub -= dxX;
     mario.x += dxX;
-    if (wandProbe(mario.x, mario.y, 1)) { mario.x = altX; mario.vx = 0; mario.sub = 0; }
+    if (wandProbe(mario.x, mario.y, 1)) {
+      mario.x = altX; mario.vx = 0; mario.sub = 0; mario.hIdx = 0x80;   // $189E
+      mario.airModus = 0;
+    }
     /* Phase 29 §5.5: links steht im Original bei x 0 eine Wand – der Nachbau
        lief bis x −117 über den Levelrand und starb. */
-    if (mario.x < 0) { mario.x = 0; mario.vx = 0; mario.sub = 0; }
+    if (mario.x < 0) { mario.x = 0; mario.vx = 0; mario.sub = 0; mario.hIdx = 0x80; }
     dxX = mario.x - altX;   // tatsaechlicher Schritt (Wand, Steigung, Stoss)
     mario.y += mario.vy;
 
@@ -576,7 +613,7 @@
       const row = Math.floor((mario.y + 44 - 16) / 16);
       mario.y = row * 16 - 28;
       mario.vIdx = 0; mario.vy = 0; mario.boden = true; fallAktiv = false; rohrAusfahrt = false;
-      mario.flatter = 0;
+      mario.flatter = 12;
     } else {
       mario.boden = false;
     }
@@ -1087,6 +1124,7 @@
   K.state = function () {
     return {
       frame, x: mario.x, y: mario.y, vx: mario.vx, vy: mario.vy,
+      hIdx: mario.hIdx, airModus: mario.airModus,
       vIdx: mario.vIdx, boden: mario.boden, blick: mario.blick, power: mario.power,
       reihen: mario.reihen.slice(), tot: mario.tot, sieg,
       modus, a218, a221, a28a, muenzen, leben, zeit, optionen: { ...optionen },
@@ -1117,6 +1155,7 @@
 
   K.setze = function (x, y) {
     mario.x = x; mario.y = y; mario.vx = 0; mario.vy = 0; mario.vIdx = 0;
+    mario.hIdx = 0x80; mario.airModus = 0;
     mario.boden = false; a221 = 0; a218 = 0; a28a = 0; fallAktiv = false; rohrAusfahrt = false;
     rohrScroll = 0; rohrScrollI = 0; rohrGescrollt = false; seiteWarte = 0;
     cam.x = Math.max(80, Math.min(x, 4096 - 80));

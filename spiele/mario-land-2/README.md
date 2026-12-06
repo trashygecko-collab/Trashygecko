@@ -780,12 +780,13 @@ adressgenau zugeordnet.
 - **A loslassen im Aufstieg kappt den Index auf 32** (`v[32] = −2`): der
   Kurzhüpfer erreicht nur 17 px. Das gilt im Original für **alle** Formen
   (ohne Karotte gemessen: 17 px statt 46) – jetzt allgemein umgesetzt.
-- **A in der Luft erneut drücken ist kein zweiter Absprung:** der Index springt
-  auf 24, dann läuft ein **12-Bilder-Takt** – 8 Bilder Index 24 (`v = 0`), dann
-  23, 22, 21, 20 (`v = 1, 0, 0, 1`), dann wieder 24, solange A gehalten wird.
-  Ergebnis: gleichmäßiges Sinken von **0,16 px/Bild**, beliebig lange
-  (gemessen 90 und 130 Bilder: y 435 → 449). Loslassen beendet den Takt,
-  danach fällt Mario mit 3 px/Bild.
+- **A in der Luft erneut drücken ist kein zweiter Absprung, sondern Schweben:**
+  der Index springt auf 24 (`$A470 = 6`, `$A471 = 6`) und bleibt **8 Bilder**
+  stehen, danach zählt er 23, 22, 21, 20. Bleibt A gedrückt, wiederholt sich
+  der **Takt alle 12 Bilder**; ohne Taste läuft die normale Kette weiter.
+  Jeder neue Druck setzt ihn auf Anfang. Phase 35 hat den Takt Bild für Bild
+  bestätigt (y 408 → 422 in 90 Bildern) und ergänzt: der Takt startet **nur**
+  mit einem Druck in der Luft, nicht durch Halten nach dem Bodensprung.
 - Erneut drücken im Aufstieg (Bild 12) oder im Sinken (Bild 50) verhält sich
   gleich. Waagerecht läuft Mario beim Schweben weiter; das Original ist in der
   Luft 1,0 px/Bild schnell (am Boden 1,125).
@@ -804,12 +805,12 @@ adressgenau zugeordnet.
 Ab Bild 63 weicht „A halten“ ab, weil das Original bei gehaltener Taste von
 selbst neu abspringt (siehe Offen).
 
-**Umsetzung in `kern.js`:** `mario.flatter` (Phase 1…12) ersetzt den früheren
-Zweitsprung `vIdx = 74`; `vy` kommt aus `vTab[vIdx]`. Der Absprung setzt Index
-75, damit die Zählkette im Absprungbild bei 74 landet; `fallAktiv = true` beim
-Absprung, damit Index 0 nach einem Sprung keinen neuen Fall beginnt; beim
-Landen wird `flatter` zurückgesetzt. Fällt Mario über eine Kante, beginnt der
-Fall wie bisher bei 24.
+**Umsetzung in `kern.js`:** `mario.flatter` ist der 8-Bilder-Zähler des
+Schwebens (Phase 35), kein Takt bei gehaltener Taste; `vy` kommt aus
+`vTab[vIdx]`. Der Absprung setzt Index 75, damit die Zählkette im
+Absprungbild bei 74 landet; `fallAktiv = true` beim Absprung, damit Index 0
+nach einem Sprung keinen neuen Fall beginnt; beim Landen wird `flatter`
+zurückgesetzt. Fällt Mario über eine Kante, beginnt der Fall wie bisher bei 24.
 
 **Darstellung:** die Ohren (`zeichneOhren` in `spiel.js`) liegen über dem
 normalen Bild und werden bei `power === 2` in jeder Haltung gezeichnet;
@@ -817,11 +818,272 @@ Haltung und Spiegelung hängen an `boden`/`lauf`/`blick` (`marioReihen`), eine r
 laufende oder fehlende Animation gibt es nicht. Eigene ROM-Grafik für die
 Hasenform ist weiterhin nicht zugeordnet (Palette plus Ohren).
 
-**Offen (gemessen, nicht umgesetzt):** hält man A über die Landung hinaus,
-springt das Original im nächsten Bild von selbst wieder ab (Bild 63, Index 74);
-der Nachbau braucht eine neue Flanke. Ebenso läuft Mario im Original in der
-Luft 1,0 px/Bild statt 1,125. Beides betrifft alle Formen, nicht nur die
-Karotte.
+**Selbst-Absprung (Phase 35b, umgesetzt):** hält man A über die Landung hinaus,
+springt das Original im nächsten Bild von selbst wieder ab (Landung Bild 62,
+Absprung 63, Index 74; danach im selben Takt 125/126). Das gilt **nur mit
+Karotte** – ohne Karotte bleibt A nach der Landung wirkungslos (bis Bild 140
+gemessen). Der Nachbau springt dafür auch ohne neue Flanke ab, solange A
+gehalten wird.
+
+**Offen (gemessen, nicht umgesetzt):** Mario läuft im Original in der Luft
+1,0 px/Bild statt 1,125 (alle Formen, Phase 33c).
+
+## Phase 35: senkrechte Bewegung aus dem Original (Version 1.19.3)
+
+PyBoy, ROM Rev-B, Zustand L01, y aus `$FFC0`, Index `$A201`, Höhe ab Standbild
+y 468. Skripte `temp/phase35/vert2.py` … `vert7.py`, Nachbauvergleich
+`temp/phase35/vergleich.js`, ROM-Tabelle `$18B2` = `physik.v`.
+
+**Messwerte (Bild für Bild):**
+
+- **Absprung:** Index 48 wird gesetzt, im Absprungbild steht schon 47 →
+  `v[47] = −3` px. Aufstieg 47…24 aus der ROM-Tabelle, **Gipfel nach 23
+  Bildern** bei y 419 = **49 px**; Abstieg 23…0, dann `v[0] = 3` px/Bild bis zur
+  Landung, **55 Bilder** Luft.
+- **Rennsprung und Karottensprung:** Index 75 → 74, Tabelle 74…49, dann direkt
+  24; **Gipfel nach 25 Bildern, 69 px**.
+- **A loslassen im Aufstieg:** Index auf 32 gekappt (`v[32] = −2`) – 17 px nach
+  3 Bildern, 11 px nach 1 Bild.
+- **A in der Luft erneut drücken (ohne Karotte):** kein Effekt, die Kurve ist
+  Bild für Bild identisch mit dem Einzelsprung.
+- **Fall über eine Kante:** Index beginnt bei 24 (`v = 0`, dann 1 px), steigt
+  auf 3 px/Bild und bleibt dort – **Deckel `v[0] = 3`**, keine weitere
+  Beschleunigung. Am Boden steht `$A201` = 24.
+- **Gegnerkontakt:** unverändert nach Phase 40 (`$2DC9`: Stampfer nur beim
+  Fallen mit Füßen ≤ 8 px unter der Oberkante, danach `vIdx = 33`, `vy = −2`).
+
+**Karotte:** Sprung 69 px. **Schweben beginnt mit einem A-Druck in der Luft:**
+der Druck setzt `$A201 = 24` (dazu `$A470 = 6`, `$A471 = 6`) und hält ihn
+**8 Bilder** – y steht still –, auch wenn die Taste vorher losgelassen wird
+(Druck bei 30, los bei 34: Halt bis 37). Danach zählt der Index 23, 22, 21, 20
+(1, 0, 0, 1 px). **Bleibt A gedrückt, wiederholt sich der Takt alle 12 Bilder**
+(8× 24 + 23…20): gemessen y 408 → 422 in 90 Bildern = 14 px (0,16 px/Bild);
+ohne Taste läuft die normale Kette ab 19 weiter. Jeder neue Druck setzt den
+Takt auf Anfang (Drucke 40/44/48 halten bis 55, ab 56 Index 23). Ein Druck im
+Aufstieg bricht den Sprung sofort ab (y bleibt stehen). **A ab dem Bodensprung
+gehalten schwebt nicht** (f26 … f62 normaler Fall) – ohne Luft-Druck startet
+kein Takt.
+
+**Selbst-Absprung (Karotte):** bleibt A über die Landung hinaus gedrückt,
+springt Mario im **nächsten Bild von selbst** wieder ab – Landung f62,
+Absprung f63 mit Index 74, im selben Takt weiter f125/f126. Ohne Karotte
+passiert das nicht (Landung f55, A danach bis f140 ohne Wirkung).
+
+**Nachbau gegen Original** (gleiche Tastenfolgen): normaler Sprung, A nach 3
+und nach 1 Bild los, erneuter Druck bei 12, Karottensprung mit und ohne
+Halten, Schwebe-Kette 40/44/48, Druck im Aufstieg bei 8, Rennsprung, Karotte
+mit gehaltenem A über die Landung (f62/f63, f125/f126) und der 12-Bilder-Takt
+bei gehaltenem A – Höhen und Indizes **Bild für Bild gleich** (49 px / 69 px,
+Gipfel bei Bild 23 / 25; Takt: 8× 24, dann 23…20, y 408 → 422 in 90 Bildern).
+
+**Nicht modelliert (gemessen):** Das Original läuft beim Aufsetzen 2 px unter
+den Boden (468 → 470 → 469 → 468) und steht dadurch 2–3 Bilder später; der
+Nachbau setzt sofort auf die Bodenreihe. Am Boden führt das Original `$A201`
+= 24 statt 0 – gleiche Wirkung (`v[24] = 0`).
+
+**Umsetzung:** `mario.flatter` ist der 12-Phasen-Takt des Schwebens
+(0…7 = Index 24, 8…11 = 23…20, 12 = aus); der Sprung gilt für die Karotte auch
+bei gehaltener Taste (`sprungWille`), alles andere bleibt wie vorher.
+
+## Phase 34: Dither-Phase und Renn-Anlauf geklärt (Version 1.19.1)
+
+**Der „rDIV" ist keiner.** `$FF97` ist kein Hardware-Register: der echte DIV
+(`$FF04`) läuft gemessen 247 → 9 → 27 → 46 … (rund 18 je Bild), `$FF97`
+dagegen +1 je Bild und bei 255 auf 0 über. Im ROM:
+
+- Erhöhung `F0 97 3C E0 97` (`ldh a,[$FF97]; inc a; ldh [$FF97],a`) an
+  `$0305` und `$2731` – einmal je Hauptzyklus, **vor** der Spiellogik.
+- Rücksetzung `AF EA CF A2 EA 97 FF` (`xor a; ld [$A2CF],a; ld [$FF97],a`)
+  an `$140B4` und `$140E8`, in der Level-/Raum-Initialisierung.
+- 21 Lesestellen (`F0 97`, Masken `E6 03`, `CB 47`, `E6 01`); die Bewegung
+  liest `$A200 + ($FF97 & 7)`.
+
+**Phase:** +1 je Bild, also alle acht Lagen in acht Bildern; sie hängt nur
+am Bildzähler und bleibt über Boden/Luft und Richtungswechsel gleich.
+Geprüft an Gehen, Rennen, Ausrollen, Sprung und Karotte: dx =
+`Tabelle[$A200 + (Phase & 7)]` in jedem Bild (`div1.py`, `luft9.py`,
+`hase_phase.py`).
+
+**Levelstart (gemessen, nicht nur vermutet):** Der Zähler wird beim
+Levelwechsel **nicht** zurückgesetzt – der Reset-Code bei `$140B4/$140E8`
+läuft dort nicht. Overworld → Level mit Start (`hook5.py`): `$FF97` steht
+während des ganzen Ladevorgangs still (21 Bilder) und läuft danach weiter
+(… 40, 40, …, 41, 42, …). Fünf Läufe mit unterschiedlichem Vorspiel
+(`hook6.py`) starten das Level mit 40, 47, 80, 170, 84, also den Phasen
+2, 1, 2, 4, 6 – die Phase ist **geerbt**, nicht fest. Ein Ausführungs-Hook
+auf die Reset-Stellen `$40B8`/`$40EE` (Bank 5) feuerte in keinem Szenario:
+1500 Bilder ab Kaltstart, L01-Spiel, Tod/Respawn (x springt auf 34, Zähler
+90 → 91), Overworld→Level (5×), Tür-/Röhrenversuche.
+
+**Folge:** Es gibt keinen meßbaren Offset zwischen Reset und erstem
+spielbaren Bild, weil der Reset im Spiel nicht stattfindet. Der Nachbau
+setzt `frame` im Levelstart auf 0 (erstes Bild Phase 1) – das ist eine
+bewusste, reproduzierbare Vereinfachung, keine Nachbildung des Originals;
+die absolute Phase ist dort vom Vorspiel abhängig und damit ohnehin nicht
+reproduzierbar.
+
+**Renn-Anlauf:** Index Bild für Bild gleich (128 +4 → 239 in 28 Bildern,
+ROM `div1.py` B: 132, 136, …), danach 1,5. Die 3 px sind die Phase des
+Testlaufs: erstes Rennbild Phase 0 → **165 px** (wie das Original), Phase 7
+→ **162 px**; `run_phase.js`: Settle 7/15/23/31/39 → je 165, Settle 30 →
+162. Über alle acht Startphasen streut der 120-Bilder-Weg 162…165 px
+(`phase_sim.js`). Keine Anlaufkorrektur nötig.
+
+**Karotte:** `$A216 = 2` (plus `$A470/$A217/$A26C` wie Phase 36) lässt
+Tabelle und Phase unverändert: `$A287` bleibt 0, `$A214` 255 (kein `$1B02`),
+`$A200` rampt 128 → 184 wie ohne Karotte, dx = Tabelle[Index+Phase] in jedem
+Bild, A halten/loslassen ändert nur den senkrechten Ablauf. Nachbau mit
+passender Phase: 1,0,0,0,1,1,1,1 (gleich dem ROM), mit und ohne Karotte
+gleich.
+
+**Nicht modelliert:** Der Hauptzyklus läuft in einzelnen Bildern zweimal
+(L05 f164: +2; Levelende: +2/0 im Wechsel), die Phase kann also um 1
+verrutschen; der Nachbau zählt streng +1. Ob ein Raumwechsel innerhalb
+eines Levels zurücksetzt, ist offen (zwei Reset-Stellen im ROM, im Test kein
+Raumwechsel erreichbar).
+
+**Änderung:** nur Doku – die `rDIV`-Bezeichnung war falsch. Code, Version
+und Cache-Buster unverändert; Regression Phase 36 und die 3952-Bilder-Spur
+bleiben gleich.
+
+## Phase 33c: Renn-Sprung aus kurzem Anlauf (Version 1.19.1)
+
+Frage: Was macht `$A200`, wenn beim Renn-Sprung noch unter 239 steht – bleibt
+der Wert stehen, oder wird er anders gekappt? Gemessen mit PyBoy (ROM Rev-B,
+L01), Anlauf rechts+B, dann A; Index und `$FFC2/3` je Bild.
+
+**Der Absprung-Index entscheidet den Modus**, nicht B. Ab |Index − 0x80| = 72
+(also ab 200 rechts, ab 56 links) gilt der Renn-Deckel, darunter der
+Geh-Deckel der Luft:
+
+| Index beim Absprung | rechts | links |
+| --- | --- | --- |
+| 144, 160, 176 | +8 bis 184, dann stehen | −8 bis 72 |
+| 188 | **184** (sofort) | – |
+| 192 | **184** (sofort) | – |
+| 196 | **184** (sofort) | – |
+| 200 | 208, 216, 224, 232, 240, **243** | – |
+| 208 … 236 | +8 bis 240, dann **243**, bleibt | – |
+| 239 (voller Anlauf) | **243** und bleibt | 76 → 72 |
+| 55, 47, 39, 31, 23, 15 | – | 47, 39, 31, 23, 15, **8** |
+
+Also weder „Wert behalten" noch „auf 239 kappen": unter 200 fällt der Index
+auf den Geh-Deckel der Luft (184, links 72), ab 200 läuft er mit +8 auf den
+Renn-Deckel 243 (links 8) und bleibt dort. B im Sprung loslassen ändert
+nichts (200 → trotzdem 243, 192 → trotzdem 184).
+
+**Feinheiten, Bild für Bild:** rechts läuft der Index in 8er-Schritten und
+wird erst *über* dem Deckel gekappt (180 → 188 → 184, 187 → 184); links
+springt er aus dem Nahbereich sofort auf den Deckel (87, 83, 79 → 72),
+sonst −8 (95 → 87, 91 → 83). Der Renn-Deckel rechts wird exakt erreicht
+(232 → 240 → 243). Das **Absprungbild rechnet schon mit dem Luft-Index**
+(200 → 208 im ersten Bild), die Bodenrampe dieses Bildes fällt weg. Eine
+Richtungsumkehr in der Luft läuft mit −8 weiter und hält nicht am Geh-Deckel
+(aus 243 → 235, 227 … 96 nach 20 Bildern), der Modus gilt für den ganzen
+Sprung.
+
+**Nachbau vorher:** oberhalb 184 fror der Index ein (192 blieb 192, 208 blieb
+208), ein kurzer Renn-Sprung lief damit mit rund 1,2–1,33 px/Bild statt
+1,0 bzw. 1,5; 188–196 fielen nie auf 184 zurück.
+
+**Umsetzung:** `mario.airModus` (1 Gehen, 2 Rennen) wird im Absprung aus
+`mario.hVor` gesetzt (Index **vor** der Bodenrampe, damit 196 nicht durch
+die +4 zu 200 wird), die Rampe des Absprungbildes wird verworfen; danach
+ein Bild `luftIndex()` (rechts `min(h+8, 0xF3)` im Rennen, `h >= 0xB8 ? 0xB8
+: h+8` im Gehen; links `max(h−8, 0x08)` bzw. `h − 0x48 < 16 ? 0x48 : h−8`).
+Am Boden, an der Wand, im Wasser und in `K.setze` wird `airModus` gelöscht;
+die Bodenrampen aus 33b sind unverändert.
+
+**Geprüft:** `nach_luft11.js` trifft alle Übergänge der Tabellen oben
+Bild für Bild (rechts 168/172/176/180/184/187, 188/192/196, 200/208/236/239,
+links 96/92/88/84/80/76 und 56/24/12; Abweichung nur ±1 im Absprung-Index,
+weil der Nachbau beim Umdrehen ein Bild anders startet). Regression Phase 36
+unverändert (L1 x 196, Hase minY 399, L19 Wasser 452→392→452, L5 Bild-Y 81),
+Laufweite unverändert (Gehen +126, Rennen +162 px in 120 Bildern), Spur der
+Phase 32 neu (`nachher7.txt`, md5 `c6488216…`): nur das Sprung-Szenario
+„05 Fall" verschiebt sich (259 → 253), alles andere gleich.
+
+**Offen:** Die Links-Regel im Nahbereich (sofort auf 72) ist gemessen, aber
+nicht aus dem Code erklärt; für Werte zwischen 16 und 23 links im Rennen
+fehlt eine Messung.
+
+**Aufgeräumt (Durchsicht der neuen Index-Logik):** Die vier toten Tempofelder
+`physik.gehen/gehenLinks/gehenLuft/rennen` sind aus `daten.js` entfernt – kein
+Leser mehr im laufenden Code (nur alte Stände in `sicherung/`), die Werte
+stehen in Tabelle und README. Ebenso ist `mario.hVor` weg: der Absprung-Index
+ist eine lokale Größe (`hVor`, vor der Bodenrampe gelesen), der tote
+`hVor === undefined`-Zweig entfällt. **`mario.sub` bleibt** – der
+Wasser-Zweig rechnet mit 0,6/0,4 und damit gebrochen, dort wird der
+Unterpixel-Rest gebraucht; an Land ist `vx` ganzzahlig und `sub` nach jedem
+Bild wieder 0, der Reset beim Verlassen des Wassers verhindert den einen
+Versatz von 1 px. Weitere Sonderfälle waren nicht überflüssig: die
+`gegen`-Klammer am Boden (139 → 128 → 124), der Richtungs-Guard im Absprung
+und der Modus-Reset an Wand/Levelrand bilden gemessene Fälle ab. Nachweis:
+die 3952-Bilder-Spur der Phase 32 ist nach dem Aufräumen byte-gleich
+(md5 `c6488216…`), Regression Phase 36 und Laufweite unverändert.
+
+## Phase 33b: Index $A200 und Dither $1A02 (Version 1.19.0)
+
+Die offenen Punkte aus Phase 33 sind jetzt gemessen und eingebaut.
+
+**Tabelle `$1A02`:** komplett gedumpt (256 Werte, nur −2, −1, 0, 1, 2).
+Fenster um `$A200` = 0x80 (Stillstand): 7×00 + 00; 0xBB (Gehen rechts):
+1,1,1,1,1,2,1,1 = 1,125; 0xEF (Rennen): 1,2,1,2 = 1,5; 0x4C (Gehen
+links): 7×FF + 00 = −0,875; 0xB8 (Luft rechts): 8×01 = 1,0; 0x48 (Luft
+links): 8×FF = −1. Der Schritt ist also `tabelle[$A200 + ($FF97 & 7)]`
+(Bildzähler, siehe Phase 34), Genauigkeit 1 px; `$A202`/`$A219` werden nur mitgeschrieben, `$A201` ist
+der senkrechte Index.
+
+**Rampen von `$A200`** (L01, `$FFC2/3` je Bild):
+
+| Lage | Original |
+| --- | --- |
+| Anlauf rechts (Boden) | +4 je Bild bis 187 (0xBB); mit B bis 239 (0xEF) |
+| Anlauf links (Boden) | −4 je Bild bis 76 (0x4C); mit B bis 12 (0x0C) |
+| Loslassen am Boden | −4 je Bild bis 128 (0x80); Bremsweg 4 px in 14 Bildern |
+| Richtungswechsel am Boden | −12 je Bild (175→163→151→139→**128**→124) |
+| Richtung in der Luft | +8 je Bild bis 184 (0xB8) bzw. −8 bis 72 (0x48) |
+| Richtungswechsel in der Luft | −8 je Bild (176→…→72, hält 72) |
+| ohne Eingabe in der Luft | Index bleibt stehen (kein Auslauf) |
+| Geh-Sprung | 187 → 184 (auf den Luftdeckel gekappt) |
+| Renn-Sprung | 239 → 243, dann konstant (Schwung bleibt) |
+
+**Kante (L05):** im Sturz steht `$A200` = 184, dx +1, `$A201` zählt 24→0 –
+dieselbe Routine wie im Sprung, keine Sonderbehandlung.
+
+**Nachbau vorher:** `bremse_nach.js` maß 13 px Bremsweg in 29 Bildern (dx
+`2,1,1,0,1,1,1,1,0,1,1,0,1,0,0,1,0,0,0,0,1,0,…`) statt 4 px in 14 Bildern –
+Ursache waren die linearen Rampen (0,05 aus dem Gehen) und die
+Bremsen-Plateaus.
+
+**Umsetzung:** `daten.js` hat die 256 Werte als `physik.tempoTabelle`
+(aus `tabelle_1A02.json`). `kern.js` führt `mario.hIdx` (Start 0x80) statt
+der Tempo-Ziele: Richtung gehalten → 4 je Bild auf die Grenze zu (Boden
+0xBB/0x4C, Rennen 0xEF/0x0C, Luft 0xB8/0x48), gegen die Fahrt 12 (Boden)
+bzw. 8 (Luft), ohne Eingabe am Boden −4 auf 0x80 und in der Luft gar nicht.
+Waagerecht gilt dann `vx = tempoTabelle[hIdx + (frame & 7)]`; die
+Absprung-Kappung und der Luftdeckel sind in Phase 33c nachgemessen und dort
+ersetzt. Wand, Levelrand und `K.setze` setzen den Index
+auf 0x80. Der Wasser-Zweig (0,6/0,4) ist unverändert; die alten Ziele
+`physik.gehen/gehenLinks/gehenLuft/rennen` und `mario.bremse` nutzt der Code
+nicht mehr.
+
+**Geprüft:** Strecke gegen das Original (L01, 45 Leerbilder + 120 Bilder
+Eingabe): Gehen rechts +126 px im ROM, +126 px im Nachbau; Rennen +165 px
+gegen +162 px (Anlaufphase); links beide bis zum Levelrand. Das
+Ausroll-Muster des ROM (1,1,0,1,0,0,0,0,0,0,0,1,0,0,0, 4 px) ist genau
+„Phase 2" der Tabelle, das Luftmuster 0,0,1,0,1,1,1 genau „Phase 4"; über
+alle acht Phasen liegt der Bremsweg zwischen 4 und 8 px, der Nachbau trifft
+8 (Phase 1). Die Phase kommt aus dem Bildzähler `$FF97` (Phase 34), nicht
+aus dem Hardware-DIV. Regression Phase 36 unverändert (L1 Hase minY 399, L19 Wasser
+452→392→452, L5 Bild-Y 81); 3952-Bilder-Spur der Phase 32 neu aufgenommen
+(md5 `aee399dd…`, vorher `bae45f30…`): gleiche Strecken, nur um die
+Rampe/Dither verschoben (z. B. „01 walk rechts" 363 → 361, „05 Fall"
+253 → 259).
+
+**Offen (in Phase 34 geklärt):** Dither-Phase und Renn-Anlauf – `$FF97` ist
+der Bildzähler, der Anlauf stimmt Bild für Bild; die 3 px waren die Phase
+des Testlaufs.
 
 ## Phase 33: waagerechtes Tempo in der Luft (Version 1.18.0)
 
@@ -839,7 +1101,7 @@ Zustand `L01.state`) über `$FFC2/3`, Bild für Bild.
 | Karotte (Hase) waagerecht | +1 jedes Bild, auch im Schweben | 1,125 (12 % zu schnell) | **1,0** |
 
 **ROM-Routine:** Bank 0 ab `$181F`. Sie sichert x nach `$A227/$A228`, bildet
-den Index aus `$A200` + (`rDIV` `$FF97` & 7), nimmt den Schritt aus `$A202`
+den Index aus `$A200` + (`$FF97` & 7, Bildzähler), nimmt den Schritt aus `$A202`
 (Unterpixel) und `$A219` und addiert ihn auf x; die Tabelle `$1A02` liefert
 dafür 0/1/2 als Dither (Sonderfall `$1B02`, wenn `$A24F`/`$A26D`/`$A287`
 Bit 1 gesetzt ist). `$A200` läuft am Boden +4 je Bild bis 187 (0xBB), in der
@@ -847,32 +1109,21 @@ Luft −1 je Bild und nach dem Loslassen am Boden −4 je Bild – daher die
 unterschiedlichen Rampen. Das Original springt schon mit dem Lufttempo ab
 (erster Luftschritt +1, nicht 1,125).
 
-**Umsetzung:** `daten.js` hat `physik.gehenLuft = 1.0`; `kern.js` führt den
-Luftfall in derselben Waagerecht-Verzweigung wie den Boden (`luft =
+**Umsetzung (damals):** `daten.js` hat `physik.gehenLuft = 1.0`; `kern.js`
+führt den Luftfall in derselben Waagerecht-Verzweigung wie den Boden (`luft =
 !boden && fallAktiv`) und verstellt dort nur zwei Werte: Anlauf 0,25 statt
 0,078 px/Bild², und ist `vx` schneller als das Ziel, wird es gekappt statt mit
 0,05 abgebaut; ohne Richtung wird nicht gebremst (kein Auslauf), `bremse`
-bleibt 0. Das Ziel selbst kommt aus `tempoRechts`/`tempoLinks` (1,0, mit B
-1,5, links wie rechts), im Absprungbild wird `vx` auf dasselbe `tempoLuft`
-gesetzt. Gegensteuern bleibt 0,16. Eine eigene zweite Verzweigung gibt es
-nicht mehr – die Fassung davor war 12 Zeilen länger und lief Bild für Bild
-gleich. Der Luftfall greift nur bei `boden == false` **und** `fallAktiv`, damit
-die Startrampe am Boden und der erste Frame eines Levels unverändert bleiben;
-`fallAktiv` wird jetzt auch in `neustart()` zurückgesetzt (vorher konnte der
-Luftzustand in den nächsten Level lecken).
+bleibt 0. Der Luftfall greift nur bei `boden == false` **und** `fallAktiv`;
+`fallAktiv` wird auch in `neustart()` zurückgesetzt (vorher konnte der
+Luftzustand in den nächsten Level lecken). **Diese linearen Rampen sind in
+Phase 33b durch Index + Tabelle ersetzt.**
 
-**Geprüft:** dx-Muster der vier Luftfälle und der Karotte im Nachbau gleich
-den ROM-Werten; nach der Zusammenfassung sind Luftmuster (`luft_nachher.txt`,
-md5 `7cb3381a…`) und die 3952-Bilder-Spur der Phase 32 (md5 `bae45f30…`)
-byte-gleich zur Fassung mit zwei Zweigen; Regressionstest Phase 36 unverändert
-(L1 Hase minY 399,
-L19 Wasser 452→392→452, L5 Bild-Y 81); Spur-Vergleich Phase 32 ändert nur
-das Fall-Szenario (L5 x 259 → 253 nach 420 Bildern).
+**Geprüft (damals):** dx-Muster der vier Luftfälle und der Karotte gleich den
+ROM-Werten; Regressionstest Phase 36 unverändert.
 
-**Offen:** Den Dither aus `$1A02` bildet der Nachbau nicht nach (Muster
-0,0,0,1… statt 0,0,1,0,1…); der Sturz über eine Kante ist nicht separat
-gemessen (L05 läuft dort über Treppen), es gilt dieselbe Routine wie im
-Sprung. Die Rampen von `$A200` (+4/−1/−4) sind noch nicht nachgebaut.
+**Offen (in Phase 33b erledigt):** Dither aus `$1A02`, Rampen von `$A200`
+(+4/−12/−8) und der Sturz über eine Kante (`L05`: dieselbe Routine).
 
 ## Phase 32: Sprung, senkrechte Kamera, Bremsen, Levelrand und Art 86 (Version 1.17.0)
 
