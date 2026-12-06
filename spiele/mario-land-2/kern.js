@@ -122,6 +122,8 @@
       return {
         ...o, x0: o.x, y0: o.y,
         vx: laeuft ? -(OBJEKT_TEMPO[o.kind] || OBJEKT_TEMPO_STD) : 0,
+        vx0: laeuft ? -(OBJEKT_TEMPO[o.kind] || OBJEKT_TEMPO_STD) : 0,
+        besiegt: false,
         kante: 0,                       // Sperre nach einer Kantenumkehr (Bilder)
         /* Im Original sind nur Objekte im Speicher, die der Bildschirm
            erreicht: Spawn bei Kamera+248, Entfernen links der Kamera
@@ -149,6 +151,19 @@
     if (x1 < 0) return { x: 0, y: 0, w: 16, h: 16 };
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   }
+
+  /* Phase 37, Originalmessung L01: Gegner und Hindernisse verlassen bei
+     Kamera-16 den Objektspeicher ($72D7), ihr Level-Rekord bleibt aber
+     erhalten; beim Zuruecklaufen wird neu erzeugt (gemessen: Art 9 x 456
+     kommt nach links/rechts mit x 459 wieder). Nur besiegt/gesammelt bleibt
+     endgueltig weg (Feuerball-Test: Art 9 kehrte nicht zurueck). */
+  function abmelden(o) {
+    o.tot = false; o.aktiv = false; o.weckt = false;
+    o.wach = false; o.phase = 0; o.phaseT = 0;
+    o.lauf = 0; o.animT = 0; o.richtung = 1; o.stroke = 0;
+    o.x = o.x0; o.y = o.y0; o.vx = o.vx0 || 0; o.vy = 0;
+  }
+  function toete(o) { o.besiegt = true; o.tot = true; }
 
   function neustart(alles) {
     mario = {
@@ -504,7 +519,7 @@
           if (g.tot || g === o || g.klasse === 'feuer' || g.klasse === 'power' || g.klasse === 'item') continue;
           const gx = g.x + g.box.x, gy = g.y + g.box.y;
           if (o.x < gx + g.box.w && o.x + 8 > gx && o.y < gy + g.box.h && o.y + 8 > gy) {
-            g.tot = true; o.tot = true;
+            toete(g); o.tot = true;
             letzteMeldung.push('gegner');
             break;
           }
@@ -627,7 +642,10 @@
       /* Aus dem Level gefallen oder links heraus: Objekt entfernen (ROM $72D7).
          Maß ist die Levelgrenze, nicht die Kamera – sonst verschwinden Gegner,
          die nur unterhalb des sichtbaren Ausschnitts stehen. */
-      if (o.y > 800 || o.x < cam.x - 16) o.tot = true;
+      if (o.y > 800 || o.x < cam.x - 16) {
+        if (o.besiegt) o.tot = true;
+        else abmelden(o);
+      }
       if (mario.tot === 0 && kollision(o)) {
         if (o.klasse === 'item') {
           o.tot = true;
@@ -641,12 +659,12 @@
         if (optionen.unverwundbar) continue;   // Trainer: Kontakt schadet nicht
         if (schutz > 0) continue;              // Trefferbilder nach Zustandsverlust
         if (unverwundbar > 0) {
-          if (o.klasse !== 'hindernis') { o.tot = true; letzteMeldung.push('gegner'); }
+          if (o.klasse !== 'hindernis') { toete(o); letzteMeldung.push('gegner'); }
           continue;
         }
         const marioUnten = mario.y + 30;
         if (o.klasse !== 'hindernis' && mario.vy > 0 && marioUnten < o.y + o.box.y + 8) {
-          o.tot = true; letzteMeldung.push('gegner');
+          toete(o); letzteMeldung.push('gegner');
           mario.vIdx = 33; mario.vy = -2;
         } else {
           schaden();

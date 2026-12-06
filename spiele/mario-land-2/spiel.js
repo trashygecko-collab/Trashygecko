@@ -19,7 +19,7 @@
  */
 'use strict';
 (function () {
-  const VERSION = '1.9.2';
+  const VERSION = '1.9.3';
   const LEVEL_ANZAHL = 32;
   const SP_TRAINER = 'mario-land-2-trainer';
   const SP_LEVEL = 'mario-land-2-level';
