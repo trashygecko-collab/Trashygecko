@@ -19,7 +19,7 @@
  */
 'use strict';
 (function () {
-  const VERSION = '1.19.3';
+  const VERSION = '1.19.9';
   const LEVEL_ANZAHL = 32;
   const SP_TRAINER = 'mario-land-2-trainer';
   const SP_LEVEL = 'mario-land-2-level';
@@ -441,7 +441,7 @@
       if (gespiegelt) sx = xmin + xmax - 8 - sx;
       const sheet = (attr & 0x10) ? tiles.o1 : tiles.o0;
       const fx = ((attr & 0x20) !== 0) !== gespiegelt;
-      kachel(sheet, tile, o.x + sx - ox, o.y + sy - oy, fx, !!(attr & 0x40));
+      kachel(sheet, tile, o.x + sx - ox, o.y + sy + 16 - oy, fx, !!(attr & 0x40));
     }
   }
 
@@ -651,6 +651,7 @@
   let landeBilder = 0;
   function marioPose(z) {
     if (z.tot > 0) return 3;
+    if (z.duck && z.boden) return 0;                          // Ducken: Standpose
     if (!z.boden) return 1 + (Math.floor(z.frame / 6) % 2);   // Sprung/Fall: Beinwechsel
     if (landeBilder > 0) return 0;                            // Landung: Standpose
     if (Math.abs(z.vx) < 0.05) return 0;
@@ -661,18 +662,33 @@
     const pose = marioPose(z);
     /* Phase 36: Mario sitzt im Original 6 px tiefer als Objekte gleicher
        Welt-Y (L01: OAM-Oberkante 98 bei y 468/cam 448). */
-    const dx = Math.round(z.x - ox), dy = Math.round(z.y - oy) + 6;
+    const dx = Math.round(z.x - ox);
+    const dy = Math.round(z.y - oy) + 6;
     const bild = marioBild(z.power) || tiles.mario;
+    /* Phase 43: Ducken ist im ROM eine kürzere Figur (OAM y 42 bleibt,
+       nur x 114 -> 122). Deshalb die oberen 16 px der Standpose nehmen und
+       8 px tiefer setzen – die Füße bleiben auf dem Boden. */
+    const duck = z.duck && z.boden;
+    const hoehe = duck ? 16 : 24;
+    const dyBild = dy + (duck ? 8 : 0);
     /* Die Posen zeigen nach rechts. Nach rechts = Originalbild, nach links
        = gespiegelt (im Original Flip-Bit $FFDD Bit 5). */
-    if (z.blick < 0) {
+    if (z.spin) {
+      /* Phase 43: Down in der Luft (ROM $126F) dreht das Bild. */
       ctx.save();
-      ctx.translate(dx + 16, dy);
+      ctx.translate(dx + 8, dy + 12);
+      ctx.rotate((Math.floor(z.frame / 4) % 4) * Math.PI / 2);
+      if (z.blick < 0) ctx.scale(-1, 1);
+      ctx.drawImage(bild, pose * 16, 0, 16, 24, -8, -12, 16, 24);
+      ctx.restore();
+    } else if (z.blick < 0) {
+      ctx.save();
+      ctx.translate(dx + 16, dyBild);
       ctx.scale(-1, 1);
-      ctx.drawImage(bild, pose * 16, 0, 16, 24, 0, 0, 16, 24);
+      ctx.drawImage(bild, pose * 16, 0, 16, hoehe, 0, 0, 16, hoehe);
       ctx.restore();
     } else {
-      ctx.drawImage(bild, pose * 16, 0, 16, 24, dx, dy, 16, 24);
+      ctx.drawImage(bild, pose * 16, 0, 16, hoehe, dx, dyBild, 16, hoehe);
     }
     if (z.power === 2) zeichneOhren(dx, dy);
   }
@@ -1335,6 +1351,11 @@
       if (dir) { e.preventDefault(); wkRichtung(dir); return; }
       if (e.code === 'Escape') { e.preventDefault(); wkZurueck(); return; }
     }
+    if ((e.code === 'Enter' || e.code === 'NumpadEnter') && laeuft) {
+      e.preventDefault();
+      if (pausiert) weiter(); else pausieren();
+      return;
+    }
     if (e.code === 'KeyP' && laeuft) { e.preventDefault(); pausieren(); return; }
     if (e.code === 'Escape' && karteOffen) { e.preventDefault(); karteSchliessen(); if (!laeuft) ansichtStart(); return; }
     const k = mapKey[e.code];
@@ -1429,7 +1450,7 @@
   function pausieren() {
     if (!laeuft || pausiert) return fehler('spiel-laeuft-nicht');
     pausiert = true;
-    karteZeigen('pause', 'Pause', 'Das Spiel steht. Weiter mit dem Knopf oder P.', 'Weiterspielen', 'Startbildschirm');
+    karteZeigen('pause', 'Pause', 'Das Spiel steht. Weiter mit Enter, P oder dem Knopf.', 'Weiterspielen', 'Startbildschirm');
     melden('pausiert', { tick: tick });
     return { ok: true, pausiert: true };
   }

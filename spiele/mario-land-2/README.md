@@ -3,7 +3,39 @@
 Einzelspieler-Nachbau mit 32 Leveln und sieben geheimen Ausgängen, gebaut nach der
 ROM-Rekonstruktion (Phasen 7–11). Läuft komplett lokal, ohne Server, ohne Netz.
 
-Stand: **Version 1.9.0** (Phase 33, Items, Feuerball und echte Weltkarte).
+Stand: **Version 1.19.9** (Phase 44, Gegner-Endbilder und Levelrunde abgeschlossen).
+
+## Steuerungs- und Spezialbewegungs-Audit (Phase 43, 1.19.9)
+
+Grundlage: ROM Rev-B, Disassembly `home.asm`/`main.asm`/`ram.asm` und
+PyBoy-Messungen (L01, L19, L20). Der Stand vor den Änderungen liegt in
+`Homepage/sicherung/mario-land-2-2026-12-06-vor-steuerungs-audit/`.
+
+| Mechanik | Im ROM gefunden | Im Nachbau eingebaut | Korrekt getestet | Status |
+| --- | --- | --- | --- | --- |
+| Steuerkreuz links/rechts | Ja: `$181F`, `$1A02`, `$A200`, `$FF97` | Ja: `kern.js` `hIdx`/`tempoTabelle` | Ja: `regress.js`, `spur.js` | Vollständig |
+| Steuerkreuz unten: Ducken | Ja: OAM 114/122 → 122/130, Kacheln 65/64/81/80 → 47/46/63/62; x bleibt stehen | Ja: `mario.duck`, obere 16 px 8 px tiefer, Laufen gesperrt | Ja: Node L01 x 34 bleibt, `duck=true` | Teilweise (Duckpose aus den oberen 16 px, keine eigenen ROM-Kacheln) |
+| Steuerkreuz unten: Röhren betreten | Ja: `$10EF`, `$1114`, `$1139`, `$1163`, `$A221` | Ja: `a221`/`rohrScroll` | Ja: Phase 8/10/11, Regression | Vollständig |
+| A: Sprung mit variabler Höhe | Ja: `$A201`, Tabelle `$18B2`, `$160A` | Ja: `vIdx`, `sprungLos` | Ja: Phase 35, `regress.js` | Vollständig |
+| B: Sprinten | Ja: `$A200`, Renn-Grenze `$EF/$0C`, 1,5 px/Bild | Ja: `tasten.run`, `hIdx` | Ja: Phase 33b/33c, `spur.js` | Vollständig |
+| B: Aufnehmen/Tragen/Werfen | Nein: Bank 2/22 nicht disassembliert; keine belastbare PyBoy-Messung | Nein | Nein | Noch nicht gefunden |
+| Start: Pause | Ja: Start-Taste (`hKeysPressed` Bit 3), Pause-Routine nicht isoliert | Ja: `Enter`/`P` pausiert und setzt fort | Nein: Tastaturweg nicht im Browser geprüft | Teilweise |
+| Select: Easy-Modus/Level verlassen | Ja: `sEasyMode=$A2E4`; `$3037D` schaltet mit `hKeysPressed` Bit 2 (Select) um | Nein | Nein | Nur entdeckt |
+| Feuerblume | Ja: `$A216=3`, B, höchstens 2 Bälle, 4 px/Bild, 1 px Fall | Ja: `feuer`-Objekte | Ja: Phase 33/36 (Anzahl, Flug, HUD) | Teilweise (Wand-/Gegnerreaktion nicht gemessen) |
+| Möhre/Hasi-Mario | Ja: `$A216=2`, `$A470=6`, `$A471=6`, 12-Bilder-Takt | Ja: `flatter`, `vIdx`, Selbst-Absprung | Ja: Phase 35/40, Bildvergleich 0 px | Vollständig |
+| Unterwasser | Ja: `sMoonPhysics=8` (L19/L29), `$0FF2/$1029`, `$A2B2=50`, `$A201` +2 bis `$4A` | Ja: `imWasser`, `stroke`, `vWater` | Ja: L19 452 → 392 → 452; A hält 1 px/Bild | Teilweise (A-Aufstieg exakt; Horizontalbewegung nicht separat gemessen) |
+| Space Zone | Ja: `LevelPropertiesSpace` L20 = 1, `$0FF2/$106F`, `$A201` +4 bis `$48`, `MarioSpeedTableVWater` | Ja: `space`, A hält +4, `vTab=vWater` | Ja: A tippen y 211/210/209/209/209; A halten y 201 nach 10, 151 nach 60 | Teilweise (A-Aufstieg exakt; Horizontalbewegung nicht separat gemessen) |
+| Großer Mario: Bohrersprung | Ja: `$126F` Down in der Luft (Super/Feuer, nicht Mond/Wasser), `$1327`, `$A268`, V 48/75 | Ja: `mario.spin`, Drehzeichnung, Blockstoß V 48/75 | Teilweise: Auslöser und Flug gemessen; Blocktabelle nicht vollständig | Teilweise |
+
+**Nicht umgesetzt, weil kein ROM-Beleg:** B-Aufnehmen/Tragen/Werfen und der
+Easy-Modus. Für B fehlt die Bank 2/22 im Disassembly; für Easy ist nur der
+Schalter belegt (`$3037D`), nicht die vollständige Wirkung auf Level und Tore.
+
+**Messwerte Phase 43:** Space L20 (`$A287=1`) A tippen: y 211, 210, 209, 209,
+209; A halten: y 201 nach 10, 151 nach 60 Bildern, `$A201` 71. Wasser L19
+(`$A287=8`) A halten: 1 px/Bild, `$A201` steigt bis 73, Regression 452 → 392 →
+452. Ducken L01: y bleibt 468, x bleibt 34, OAM x 114 → 122 (y 42 bleibt). Down-Spin
+L01: `$A268` wird 255, sobald Down in der Luft liegt; mit A bleibt V 75.
 
 ## Dateien
 
@@ -828,6 +860,196 @@ gehalten wird.
 **Offen (gemessen, nicht umgesetzt):** Mario läuft im Original in der Luft
 1,0 px/Bild statt 1,125 (alle Formen, Phase 33c).
 
+## Phase 41b: Trefferbox exakt aus dem ROM (1.19.5)
+
+Die Trefferbox stand bisher als Sprite-Ausdehnung im Nachbau. Im Original
+steht sie je Animationsframe in `$4737` (Level < 10; `$4935` ab Level 10),
+Index `$FFDB` × 2, danach 4 Byte nach `$FFE3…$FFE6` = Slot+19…+22 (`$81CF`,
+gelesen von `home $3007`). Live im Original (L01) gelesen, je Bild:
+
+| Art | Slot +19…+22 | Box |
+|---|---|---|
+| 9 | `F3 FD FA 06` | X −13…−3, Y −6…+6 (10 × 12 px) |
+| 1 | `F3 FD FA 06` | gleich (Frames `$FFDB` 4/5/6) |
+
+`kern.js` setzt diese Werte als `ROM_BOX` für Art 1 und 9 (y + 16, weil der
+Nachbau 16 px tiefer zeichnet); alle anderen Arten behalten die Sprite-Box.
+
+**Proben im ROM (Bank 2, gelesen):** `$3B40` → `$4358` (Boden: Punkt = Objekt-X/Y,
+fest wenn Block < `$48`, nur bei `Y & $0C = 0` – Y 448 erfüllt das). Kantenprobe
+links `$3C1C` → `$44EA`: Punkte **(X−7, Y−11)** und **(X−7, Y−5)**, fest wenn
+Block < `$38`; schlägt einer fehl, löscht `res 1,[$AF2F]` das Bit und der
+Handler setzt Phase 2 (rechts). Art 1 hat **keine** Wandprobe, nur diese
+Kantenprobe. (Die frühere Angabe (X−11, Y−7)/(X−5, Y−7) war vertauscht:
+`$4583` subtrahiert von `$FFD3/$FFD4` = Y, `$459D` von `$FFD0/$FFD1` = X.)
+
+**Geklärt in Phase 41c:** Der Wendepunkt kommt von der Bodenprobe, nicht von
+der Buschreihe; siehe unten.
+
+## Phase 41c: Wendepunkt von Art 1 aus der Original-Kachel (1.19.6)
+
+**Blockebene.** `$1F32` rechnet `$B000 + (Y>>4)*$100 + (X>>4)`; die Helfer
+`$4583` (Y−B) und `$459D` (X−B) übergeben Level-Pixel. Eine Kopie von
+`$B000…$DFFF` (48 × 256 = 12.288 Byte) aus L01 ist **byte-identisch** mit dem
+Nachbau-Raster in `daten.js` (12288/12288 gleich) – es ist dieselbe Karte.
+
+**Proben an Art 1 (Original, Hook am `RET` von `$1F32`):**
+
+| Routine | Punkt | Block | Ergebnis |
+|---|---|---|---|
+| Boden `$4358` | (576, 448) | `$CC24` = `$00` | fest (< `$48`) |
+| Boden `$4358` | (575, 448) | `$CC23` = `$60` | Luft → Umkehr |
+| Kante links `$44EA` | (569, 437) und (569, 443) | `$CB23` = `$60` | nicht fest (< `$38`) |
+
+Die Bodenprobe läuft bei `Y & $0C = 0` (Y 448 erfüllt das); die Kantenprobe
+liest in der Buschreihe `$60` und löst hier nichts aus. Die Drehung kommt
+also von der fehlenden Bodenkachel bei X 575.
+
+**Ursache im Nachbau.** `blockId` rechnet `(X−8)>>4` und `(Y−16)>>4` (Marios
+Zeichenanker). Für die ROM-Objektkoordinaten ist das ein Versatz von 8 px in
+X: der Nachbau sah `$60` erst ab X 584 statt 576 und drehte deshalb bei
+564/604. Neu: `blockIdRom(X,Y) = raster[(Y>>4)*256 + (X>>4)]` und
+`objektBodenRom(o)` prüft `floor(o.x), floor(o.y)` gegen `fest` (< `$48`).
+Art 1 benutzt nur diese Bodenprobe; die Nachbau-Wandprobe entfällt, weil das
+Original für Art 1 keine Wandprobe aufruft und sie im Bodenraster `$00` traf
+(vorzeitiger Dreh bei 586).
+
+**Ergebnis (`ver4.js`, 1600 Bilder):** SPAWN f414 x 584; **DREH f463 bei Slot
+575** (x 575,75); danach rechts bis Slot 597, WEG f588. Regression Phase 36
+unverändert (`Level 1-32: ok`, L1 x 196/y 468, Hase minY 399, L19
+452→392→452, L5 bildY 81, Art 17 x 665/y 448). Bildspur Phase 32: 3952
+Bilder, Marios Spalten 1–8 unverändert; nur die Art-1-Zeilen unterscheiden
+sich (vorher lief er bei 575 nach links weiter, jetzt dreht er dort).
+
+## Phase 42: Gegnerverwandlungen und Blickrichtung (1.19.7)
+
+**Messgrundlage:** PyBoy L01, `temp/phase41/messen42.py` → `messen42.txt`
+(196 Zeilen, Slots `$AD00`, 60 Leerbilder, dann rechts, Sprung alle 26
+Bilder). Die Zustandsbytes und Bildfolgen sind bildgenau protokolliert.
+
+**Art 9 → 10 (Stampfer).** Original f394: Slot+5 `09 → 0A`, +11 `00 → 03`,
++12…+15 und +16…+23 werden genullt, +19…+22 = `00 00 00 00`; ab f395
++14 = `10`, +15 = `01`, +16 = `20`. X/Y bleiben **450/496**, keine Bewegung.
++16 zählt alle zwei Bilder herunter (`20,20,1F,1F,…,01`); f459 ist der Slot
+inaktiv. Das sind 65 sichtbare Bilder (f394–f458). Sprite 3 ist die flache
+2-Teil-Metasprit `B6/B6` (ROM `$C0B1`-Eintrag 3 → `$C224`, Teile y −8).
+
+**Art 1 → 2 (Seitenkontakt).** Original f550: Art 1 x600/y448, Mario
+594/454 (vIdx `2B`); f551: Art 2, Mario 595/454, kein Schaden. +5 = 2,
++11 = 7, +15 = 2; +19…+22 bleiben `F3 FD FA 06`. Der Bogen läuft 88 Bilder
+(f551–f638): X −0,5 px/Bild (600 → 557), Y 448 → 424 (Hochpunkt f579–f587)
+→ 485. Danach ist der Slot weg. Sprite 7 ist die 4-Teil-Metasprit
+`C0/C0/C1/C1` (Eintrag 7 → `$426C`).
+
+**Blickrichtung Art 9.** Die Bewegungsphasen stehen in Bank 22:
+`$4101` Phase 0 (Spawn, nicht gezeichnet), `$411A` Phase 1 und `$4158`
+Phase 4 laufen links (`$3D32`), `$4142`/`$4185` Phase 3/5 rechts (`$3D22`).
+Beim Richtungswechsel wird `$FFDD` Bit 5 gespiegelt (`XOR $20` am Ende von
+Phase 3). Die ROM-Teile selbst zeigen ungespiegelt nach links; der Nachbau
+spiegelt in `zeichneObjekt` bereits bei `richtung > 0`. Keine Änderung nötig.
+Phase 0 ist nur die unsichtbare Spawn-Phase und kein sichtbares „Ansehen“.
+
+**Einbau in `kern.js`:** `verwandle(o, art)` setzt Art/Sprite/Box und den
+Zustand; Art 10 läuft 65 Bilder ohne Proben, Art 2 folgt den gemessenen
+Relativtabellen `ART2_X`/`ART2_Y` (88 Werte). `ROM_BOX` ergänzt Art 2
+(gleiche Box wie Art 1) und Art 10 (Box 0). Der Stampfer prüft jetzt – wie
+`$2DC9-$2E71` – zusätzlich die Nähe über der Boxoberkante (bis 12 px),
+sonst lief Mario in L01 neben Art 9 vorbei. `anim.js` ergänzt für Level 1
+Art 2 (Frame 7) und Art 10 (Frame 3) samt Teilen aus `$C0B1`.
+
+**Prüfung:** `node --check` grün; `regress.js` unverändert (`Level 1-32: ok`,
+L1 x196/y468, Hase minY 399, L19 452→392→452, L5 bildY 81, Art17 x665/y448);
+`ver4.js` dreht Art 1 weiterhin bei **Slot 575** (x 575,75); `spur.js`
+3952 Bilder md5 `35126015929b0795bbf1c0339a7917f6` – identisch mit 1.19.6,
+Marios Spalten unverändert. `pruefe42c.js`: Art 10 f412–f476 (65 sichtbare
+Bilder, x 446,5/y 496), Art 2 f552–f639 (88 sichtbare Bilder, y 424→485,
+weg ab f640). Die Kontaktframes
+liegen wegen der anderen Startphase einige Bilder früher als im Original
+(Art 9 f411 statt f394, Art 1 f547 statt f551); die relativen Zustands- und
+Bogenfolgen stimmen.
+
+## Phase 44: Levelrunde und Abschluss (1.19.9)
+
+**Neu gefunden und behoben (Phase 42 nachgezogen):** Art 10 und Art 2 wurden
+je ein Bild zu früh aus dem Slot genommen. Das Original zeigt Art 10 von
+f394–f458 = **65** Bilder und Art 2 von f551–f638 = **88** Bilder. In
+`kern.js` wird Art 10 jetzt erst bei `verwandelT >= 65` entfernt, Art 2 erst
+bei `verwandelT >= ART2_Y.length` (88); der letzte Tabellenwert bleibt ein
+sichtbares Bild. `pruefe42c.js`: Art 10 f412–f476 sichtbar, ab f477 weg;
+Art 2 f552–f639 sichtbar, weg f640.
+
+**Levelrunde:** alle **32 Level** in Node geladen, 40 Bilder einschwingen,
+dann 1800 Bilder mit echtem Rechtslauf, Rennen und Sprungtakt (keine
+Teleports, keine künstlichen Gegnerpositionen). Ergebnis: alle Level
+initialisieren, keine Ausnahme, keine NaN-Koordinate, kein aktives Objekt
+außerhalb `x −40…Levelbreite+40`/`y −80…900`; Tod, Neustart und Leben greifen
+in allen Leveln, Level 28 erreicht das Ziel bei Bild 952. Beobachtete Arten
+und Sonderfälle: Art 9→10 und Art 1→2 in L01, Art 17/58/86/12/79, Ketten und
+vertikale Gegner in L07/L08/L12/L21, Items in L01/L11/L16/L19/L23/L26.
+
+**Bewusst offen (nicht geraten):**
+- Kontakt mit Art 9/34/77 hebt Mario im Original nur an (L01 468→432,
+  L12 452→416, L21 148→137), der Nachbau nimmt weiter Schaden. Der
+  Mechanismus des Anhebens ist nicht gemessen (Phase 30/32, A4).
+- L05 hält Mario im Original auf `0x65/0x66` bei y 704…740; unklar, ob Kachel
+  oder bewegtes Objekt (Phase 30 §2, C2).
+- Kamera-Nachziehen am Levelstart 1–2 Bilder zu früh (2 px, kosmetisch).
+- Lufttempo im normalen Sprung, Auto-Neusprung bei gehaltener A und die
+  übrigen ungemessenen Arten bleiben unverändert.
+
+**Prüfläufe Phase 44:** `node --check kern.js`/`spiel.js` 0; `regress.js`
+unverändert; `ver4.js` Dreh bei **Slot 575** (x 575,75); `spur.js` 3952
+Bilder md5 `47154ff8fb20f55cb39d239ed0db3829` (unverändert gegenüber 1.19.8);
+`pruefe42c.js` 65/88 Bilder; Levelrunde 32/32 ohne Ausnahme.
+
+## Phase 41: Gegner-Spawn und -Entfernung nach Originalmessung (1.19.4)
+
+Gemessen am Original (L01, Slots `$AD00`, Objektliste `$AB06`, PyBoy, Mario
+laeuft rechts mit Sprungtakt).
+
+**Spawn:** ein Objekt kommt genau dann in den Speicher, wenn seine Level-X
+**Kamera + 112** erreicht – Art 9 bei Mario 327 (Kamera 360, x 472), Art 1 bei
+Mario 439 (Kamera 472, x 584). Der Nachbau erzeugte bisher bei
+`x0 <= Kamera + 112` und ohne Untergrenze; dadurch kehrte jedes Objekt hinter
+der Kamera sofort wieder und flackerte am linken Rand.
+
+**Entfernen:** verlaesst ein Objekt das Bild (Kamera +/- 160), setzt das
+Original Byte +2 des Listeneintrags auf 2 – es ist **verbraucht** und kommt
+auch beim Zuruecklaufen nicht wieder (gemessen: Art 9 `01 D8 02 01 F0 09`,
+Art 1 `02 48 02 …`; beide kehrten nicht zurueck). Nur Objekte, die sich selbst
+entfernen (Art 17 setzt seinen Eintrag auf 0 zurueck), duerfen erneut
+erscheinen – dann erst, wenn das Fenster von vorn wieder erreicht wird
+(gemessen: Art 17 kam erst beim Zuruecklaufen wieder).
+
+**Umsetzung:** `verbraucht`/`jemals` je Objekt, Fenster Kamera+88…+112,
+`abmelden(o, weg)` setzt `verbraucht` nur beim Bildverlassen. Damit erscheint
+Art 17 (x 680/y 440) einmal an seiner Levelposition und laeuft nach dem
+Absinken nach rechts (Nachbau: y 440 → 448, x 680 → 719), statt ueber Mario
+zu flackern.
+
+**Anker +16 (Hauptursache der schwebenden Gegner):** die Teile der
+ROM-Mapping-Tabellen haengen 16 px ueber ihrem Grund (OAM zeichnet 16 px
+tiefer). Art 1 (Level-Y 448) hat Teile von y−23 bis y+1, liegt mit Anker also
+auf y 441…465 – die Fuesse auf Kachelreihe 28 (y 464…479). Im Nachbau wurde
+der Anker nicht addiert: alle Gegner standen 16 px zu hoch („ueber Marios
+Kopf"), und Boden-/Wandproben lagen eine Kachel zu hoch, weshalb Art 1 keine
+Kante fand und nach links aus dem Bild lief. Jetzt gilt der Anker in
+`boxAusTeile` und in `zeichneObjekt` (spiel.js) gleich.
+
+**Art 1 (Schildkroete, x 584):** laeuft im Original 0,25 px/Bild nach links,
+dreht bei **x 575** (Bodenreihe 28: Block `$00` bis x 580, ab x 576 `$60` =
+Luft; Buschreihe 26 mit `$69`) und laeuft nach rechts zurueck; ueber der Grube
+ab x 584 faellt sie und wird entfernt. Im Nachbau dreht sie jetzt an der Kante
+und patrouilliert (Messung: x 584 → 604 → zurueck), statt aus dem Bild zu
+fliegen. **Restabweichung:** Startrichtung rechts statt links und Wendepunkt
+604 statt 575, weil der Nachbau die Trefferbox aus der Sprite-Ausdehnung
+ableitet (x −11…+8) statt aus einer festen ROM-Box je Art – offen.
+
+**Pruefungen:** `node --check` gruen; Regression Phase 36 unveraendert (L1 x
+196, L1 Hase minY 399, L19 Wasser 452→392→452, L5 bildY 81, Art17 x 696);
+Bildspur 3952 Bilder: Marios Bahn identisch, nur ein Objekt (L5 Art 41)
+erscheint nicht mehr – md5 `a59f7e3b32e8b05ce2fd4df8f79c83a2`.
+
 ## Phase 35: senkrechte Bewegung aus dem Original (Version 1.19.3)
 
 PyBoy, ROM Rev-B, Zustand L01, y aus `$FFC0`, Index `$A201`, Höhe ab Standbild
@@ -1370,7 +1592,7 @@ abgelesene Punkte: Knoten-Records `$5EE6` (8 Byte × 130), Richtungsmaske
 
 ## Steuerung
 
-- Tastatur: ←/→ laufen, ↑/Leertaste springen, ↓ ducken, P Pause, Esc zurück
+- Tastatur: ←/→ laufen, ↑/Leertaste springen, ↓ ducken, Enter/P Pause, Esc zurück
 - Touch: Pad links (Richtungen), A/B rechts
 - Kopfzeile: Trainer, Pause, Vollbild; „Zurück zur Spieleübersicht“ über `zurueck.js`
 
@@ -1379,3 +1601,64 @@ abgelesene Punkte: Knoten-Records `$5EE6` (8 Byte × 130), Richtungsmaske
 Eintrag in `spiele/spieldaten.js` (`Super Mario Land 2`, Kategorie `arcade`, Merkmale
 `solo highscore`) – Connector und Spielhalle lesen daraus. `spiele/pruefe-spieldaten.py`
 prüft die Konsistenz.
+
+## Phase 43 – Steuerung und Spezialbewegungen (6.12.2026)
+
+**Sicherung vor den Änderungen:**
+`Homepage/sicherung/mario-land-2-2026-12-06-vor-steuerungs-audit/`
+(`kern.js`, `spiel.js`, `anim.js`, `daten.js`, `karte.js`, `mario-land-2.html`, `README.md`).
+
+**ROM-Belege (Rev-B, `temp/marioland2-disasm/`):**
+
+- `$1F91` `LevelPropertiesSpace`: L19/L29 = `$08` (Wasser), L20 = `$01`
+  (Space). `modus & 1` ist also nicht allgemein Space.
+- `$0FF2`: Modus 1 springt nach `$106F` (Space), Modus 8 nach `$1029`
+  (Wasser). `$106F`: A hält, `$A201 += 4` bis `$48`; ohne A normaler Fall.
+  `$1029`: am Boden `$A2B2 = 50`, A hält `$A201 += 2` bis `$4A`.
+- `$14D5`/`$156B`: jedes gesetzte `sMoonPhysics` benutzt
+  `MarioSpeedTableVWater` – deshalb fällt der Nachbau in Wasser, Space und
+  Mond mit `vWater`, nicht mit der normalen Sprungtabelle.
+- `$126F`: Down in der Luft setzt `sSpinJump` (`$A268`) nur bei
+  `sCurPowerup` Bit 0 (Super/Feuer), nicht bei Power 2 (Möhre) und nicht bei
+  `sMoonPhysics != 0`.
+- `$1327`: bei `sSpinJump` ruft der Blockstoß `$1993`; `$A220 != 0` ergibt
+  V = 48, mit A V = 75.
+- `$3037D`: Select (`hKeysPressed` Bit 2) toggelt `sEasyMode` (`$A2E4`).
+  Die vollständige Levelwirkung ist nicht belegt und bleibt deshalb aus.
+
+**Änderungen am Nachbau:**
+
+- `kern.js`: neuer Zustand `duck`/`spin`; Ducken blockiert die
+  Horizontalbewegung vollständig (ROM: x bleibt stehen); Space-Zweig mit
+  `$A201 += 4` bis `$48`; Wasser-Zweig mit `stroke = 50`, `$A201 += 2` bis
+  `$4A` und `vWater`; Down-Spin mit V 48/75 in `kopfStoss`; der alte
+  Ersatz `if (modus & 1) vy = -1` ist entfernt.
+- `spiel.js`: Duckpose (obere 16 px der Standpose, 8 px tiefer),
+  Drehzeichnung bei `spin`,
+  `Enter`/`NumpadEnter` pausiert und setzt fort, Version 1.19.9.
+- `mario-land-2.html`: Cache-Buster `kern.js?v=69`, `spiel.js?v=85`
+  (`anim.js` bleibt 1.9.1).
+
+**Prüfungen (Node, ohne Browser):**
+
+- `node --check kern.js` und `node --check spiel.js`: 0.
+- `node temp/phase36/regress.js`: `Level 1-32: ok`; L1 x 196/y 468; Hase
+  minY 399; L19 452 → 392 → 452; L5 bildY 81; Art17 x 665/y 448.
+- Space L20 (nach 20 Bildern einschwingen): A tippen y 211, 210, 209, 209,
+  209; A halten y 201 nach 10 und 151 nach 60 Bildern, `vIdx` 71.
+- Wasser L19: A halten 1 px/Bild, `vIdx` 73; ohne A zurück auf 452.
+- Ducken L01: Down+Rechts 20 Bilder → x 34, y 468, `duck=true`; Super
+  Down+A → `spin=true`, Start V 47. Der Blockstoß setzt V 48 bzw. mit A 75
+  (Code `kopfStoss`); ein Treffer an einer bestimmten Blockzelle wurde in
+  diesem Lauf nicht nachgewiesen.
+- `spur.js`: 3952 Bilder, md5 `47154ff8fb20f55cb39d239ed0db3829` (vorher
+  `35126015929b0795bbf1c0339a7917f6`). Der Unterschied beginnt im Abschnitt
+  „19 Wasser schwimmen“: der alte Nachbau hielt `$A201` auf 47 und stieg nur
+  60 px; der neue steigt nach ROM bis `$4A` und sinkt danach wieder. Alle
+  übrigen Abschnitte sind unverändert.
+
+**Grenzen:** Keine Browser-Tests (Vorgabe). Die Duckpose ist nur die
+Standpose mit +8 px, keine eigenen ROM-Kacheln 47/46/63/62. B-Aufnehmen und
+der Easy-Modus bleiben ungebaut, weil dafür kein belastbarer ROM-Pfad
+vorliegt. Der Bohrersprung ist im Auslöser und Flug eingebaut; die
+Blocktabelle wurde nicht für jeden Block einzeln nachgemessen.

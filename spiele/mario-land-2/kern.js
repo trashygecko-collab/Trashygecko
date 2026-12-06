@@ -88,6 +88,16 @@
     if (col < 0 || col >= W || row < 0 || row >= H) return 0x60;
     return raster[row * W + col];
   }
+  /* Phase 41c: Objektkoordinaten der ROM (Slot-X/Y) sind Level-Pixel, und
+     die Blockebene liegt 1:1 als 48 Reihen x 256 Spalten im Raster (L01
+     byteweise gegen die Originalkopie $B000…$DFFF geprueft: 12288/12288
+     gleich). Die Objektproben lesen deshalb ohne den -8/-16-Versatz von
+     blockId, der zu Marios Zeichenanker gehoert. */
+  function blockIdRom(px, py) {
+    const col = px >> 4, row = py >> 4;
+    if (col < 0 || col >= W || row < 0 || row >= H) return 0x60;
+    return raster[row * W + col];
+  }
   function setBlock(col, row, id) {
     if (col >= 0 && col < W && row >= 0 && row < H) raster[row * W + col] = id;
   }
@@ -138,16 +148,17 @@
         vx: laeuft ? -(OBJEKT_TEMPO[o.kind] || OBJEKT_TEMPO_STD) : 0,
         vx0: laeuft ? -(OBJEKT_TEMPO[o.kind] || OBJEKT_TEMPO_STD) : 0,
         besiegt: false,
+        verwandelt: 0, verwandelT: 0, wx0: 0, wy0: 0,
         kante: 0,                       // Sperre nach einer Kantenumkehr (Bilder)
         /* Im Original sind nur Objekte im Speicher, die der Bildschirm
-           erreicht: Spawn bei Kamera+248, Entfernen links der Kamera
-           (Messung L1: Einsprünge bei Kamera+248, Abgänge bei Kamera-16). */
-        aktiv: false,
+           erreicht: Spawn bei Kamera+112 (Phase 41 gemessen), Entfernen bei
+           Kamera +/- 160 ($42D5). */
+        aktiv: false, verbraucht: false, jemals: false,
         /* Läufer stehen nach dem Erscheinen noch still und laufen erst am
            Bildrand los (Messung L1: 20-30 Bilder Verzögerung bei ~1,1 px/Bild
            Kameratempo = rund 24 px vor Kamera+224). */
         weckt: false,
-        tot: false, box: boxAusTeile(o.teile), klasse,
+        tot: false, box: boxFuer(o), klasse,
         /* Phase 40: -1 = Grundausrichtung der ROM-Kacheln (nach links),
            +1 = gespiegelt (nach rechts). Messung L01 Art 1: die Teile aus
            $C0B1 zeigen ungespiegelt nach links; die ROM dreht das ganze
@@ -159,6 +170,30 @@
     return K.state();
   };
 
+  /* Phase 41b, ROM: die Trefferbox steht je Animationsframe in $4737
+     (Level < 10; $4935 ab Level 10), Index = $FFDB (Mapping) mal 2, danach
+     4 Byte nach $FFE3…$FFE6 = Slot+19…+22 ($81CF, gelesen in home $3007).
+     Im Original gemessen (L01) an Art 9 und Art 1, je Bild:
+     +19…+22 = F3 FD FA 06 = X −13…−3, Y −6…+6 (10 × 12 px).
+     Der Anker des Nachbaus liegt 16 px tiefer (Zeichnung o.y + 16), darum
+     y −6 + 16 = +10. Sprite-Ausdehnung wird nicht mehr als Box benutzt. */
+  const ROM_BOX = {
+    1: { x: -13, y: 10, w: 10, h: 12 },
+    2: { x: -13, y: 10, w: 10, h: 12 },
+    9: { x: -13, y: 10, w: 10, h: 12 },
+    10: { x: 0, y: 0, w: 0, h: 0 },
+  };
+  /* Phase 42, Original L01 (messen42.py): der Art-2-Bogen nach dem
+     Seitenkontakt, Bild fuer Bild aus dem Slot gelesen. Start bei
+     (600,448); X -0,5 px/Bild, Y +0/-3/-6/... bis 424, dann zurueck bis
+     485. Die Werte sind Relativoffsets zum Trefferpunkt. */
+  const ART2_X = [0,0,0,-1,-1,-2,-2,-3,-3,-4,-4,-5,-5,-6,-6,-7,-7,-8,-8,-9,-9,-10,-10,-11,-11,-12,-12,-13,-13,-14,-14,-15,-15,-16,-16,-17,-17,-18,-18,-19,-19,-20,-20,-21,-21,-22,-22,-23,-23,-24,-24,-25,-25,-26,-26,-27,-27,-28,-28,-29,-29,-30,-30,-31,-31,-32,-32,-33,-33,-34,-34,-35,-35,-36,-36,-37,-37,-38,-38,-39,-39,-40,-40,-41,-41,-42,-42,-43];
+  const ART2_Y = [0,0,0,-3,-3,-6,-6,-8,-8,-11,-11,-13,-13,-14,-14,-16,-16,-18,-18,-19,-19,-21,-21,-22,-22,-23,-23,-24,-24,-24,-24,-24,-24,-24,-24,-24,-24,-23,-23,-22,-22,-21,-21,-19,-19,-18,-18,-16,-16,-14,-14,-13,-13,-11,-11,-8,-8,-6,-6,-3,-3,0,0,3,3,5,5,8,8,11,11,13,13,16,16,19,19,22,22,25,25,28,28,31,31,34,34,37];
+  function boxFuer(o) {
+    const b = ROM_BOX[o.kind];
+    return b ? { x: b.x, y: b.y, w: b.w, h: b.h } : boxAusTeile(o.teile);
+  }
+
   function boxAusTeile(teile) {
     let x0 = 999, y0 = 999, x1 = -999, y1 = -999;
     for (const [dy, dx] of teile) {
@@ -167,28 +202,58 @@
       x1 = Math.max(x1, sx + 8); y1 = Math.max(y1, sy + 8);
     }
     if (x1 < 0) return { x: 0, y: 0, w: 16, h: 16 };
-    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    /* Phase 41: die Teile der ROM-Mapping-Tabellen haengen am Anker +16 (OAM
+       zeichnet 16 px tiefer). Art 1 (y 448): Teile y -23…+1, mit Anker also
+       441…465 – die Fuesse liegen auf der Kachelreihe 28 (y 464…479), auf der
+       im Original ab x 576 der Boden fehlt (Block $60 statt $00) und die
+       Figur deshalb bei x 575 dreht. Ohne den Anker lagen alle Proben eine
+       Kachel zu hoch, Gegner standen sichtbar ueber ihrem Grund. */
+    return { x: x0, y: y0 + 16, w: x1 - x0, h: y1 - y0 };
   }
 
-  /* Phase 37, Originalmessung L01: Gegner und Hindernisse verlassen bei
-     Kamera-16 den Objektspeicher ($72D7), ihr Level-Rekord bleibt aber
-     erhalten; beim Zuruecklaufen wird neu erzeugt (gemessen: Art 9 x 456
-     kommt nach links/rechts mit x 459 wieder). Nur besiegt/gesammelt bleibt
-     endgueltig weg (Feuerball-Test: Art 9 kehrte nicht zurueck). */
-  function abmelden(o) {
+  /* Phase 41, Originalmessung L01 (Slots $AD00, Liste $AB06): der Spawn
+     greift genau bei Level-X = Kamera + 112 (Art 9 f287: Mario 327, Kamera
+     360, x 472; Art 1 f396: Mario 439, Kamera 472, x 584). Nach dem
+     Verlassen des Bildes setzt das Original Byte +2 des Listeneintrags auf
+     2 – das Objekt ist verbraucht und kommt auch beim Zuruecklaufen nicht
+     wieder (gemessen: Art 9 und Art 1 kehrten nicht zurueck). Objekte, die
+     sich selbst entfernen (Art 17 setzt seinen Eintrag auf 0 zurueck),
+     duerfen erneut erscheinen, aber nur wenn das Fenster von vorn wieder
+     erreicht wird (gemessen: Art 17 kam erst beim Zuruecklaufen wieder). */
+  function abmelden(o, weg) {
+    if (weg) o.verbraucht = true;
     o.tot = false; o.aktiv = false; o.weckt = false;
     o.wach = false; o.phase = 0; o.phaseT = 0;
     o.lauf = 0; o.animT = 0; o.richtung = -1; o.stroke = 0;
     o.ketteT = 0; o.verschoben = false;
+    o.verwandelt = 0; o.verwandelT = 0;
     o.x = o.x0; o.y = o.y0; o.vx = o.vx0 || 0; o.vy = 0;
   }
   function toete(o) { o.besiegt = true; o.tot = true; }
+  /* Phase 42: Zustandswechsel nach dem Treffer. Art 9 -> 10 (flach, Sprite
+     3, Box 0, 64 Bilder still) und Art 1 -> 2 (Sprite 7, X/Y laufen aus
+     dem Trefferpunkt weiter, Bogen siehe ART2_X/ART2_Y). Beide Endzustaende
+     verbrauchen den Listeneintrag, darum besiegt = true. */
+  function verwandle(o, art) {
+    o.kind = art;
+    o.verwandelt = art;
+    o.verwandelT = 0;
+    o.wx0 = o.x; o.wy0 = o.y;
+    o.vx = 0; o.vy = 0;
+    o.animT = 0; o.lauf = 0; o.kante = 0;
+    o.phase = 0; o.phaseT = 0;
+    o.besiegt = true;
+    o.richtung = -1;
+    o.box = art === 10 ? { x: 0, y: 0, w: 0, h: 0 }
+      : { x: -13, y: 10, w: 10, h: 12 };
+  }
 
   function neustart(alles) {
     mario = {
       x: daten.start[0], y: daten.start[1],
       vx: 0, vy: 0, sub: 0, hIdx: 0x80, airModus: 0, vIdx: 0,
       boden: false, blick: 1, lauf: 0, tot: 0, flatter: 12,
+      duck: false, spin: false,
       power: mario ? (mario.power | 0) : 0,
       reihen: [0x40, 0x50, 0x60],
     };
@@ -203,7 +268,10 @@
     fallAktiv = false;        // Phase 33: Luftzustand darf nicht in den neuen Level lecken
     if (alles) {
       muenzen = 0; leben = 3; zeit = daten.zeit; frame = 0;
-      for (const o of objekte) { o.x = o.x0; o.y = o.y0; o.tot = false; }
+      for (const o of objekte) {
+        o.x = o.x0; o.y = o.y0; o.tot = false; o.aktiv = false;
+        o.verbraucht = false; o.jemals = false;
+      }
       raster = new Uint8Array(K._rasterStart || raster);
     } else {
       raster = new Uint8Array(K._rasterStart || raster);
@@ -220,11 +288,25 @@
     const x0 = o.x + o.box.x + 3, x1 = o.x + o.box.x + o.box.w - 3;
     return festOderEinweg(blockId(x0, fy)) || festOderEinweg(blockId(x1, fy));
   }
+  /* Phase 41c, ROM $4378 (Art 1 ruft die Bodenprobe jedes Bild auf):
+     geprueft wird die Kachel am Objektanker (X,Y), fest = Block < $48.
+     Gemessen L01 an Art 1: (575,448) = $60 (Luft), (576,448) = $00 (fest)
+     – dort dreht die Figur bei X 575. */
+  function objektBodenRom(o) {
+    /* Die ROM fuehrt die Objekt-X als ganze rechte Kante; der Nachbau
+       rechnet mit Unterpixeln, darum ganzzahlig abtrennen. */
+    return fest(blockIdRom(Math.floor(o.x), Math.floor(o.y)));
+  }
   /* Ist vor dem Objekt eine Wand? Zwei Punkte in halber Hoehe. */
   function objektWand(o, vx) {
+    /* Phase 41: die Proben des Originals liegen im Koerper der Figur, nicht am
+       oberen Rand. Art 1 laeuft L01 ab x 584 nach links und dreht bei x 575
+       (Buschreihe y 432…447) – mit der alten Probe y+4 (Zeile 25) wurde der
+       Busch nicht gesehen, die Figur lief weiter nach links aus dem Bild. */
     const px = vx > 0 ? o.x + o.box.x + o.box.w + 1 : o.x + o.box.x - 1;
-    const py = o.y + o.box.y + 4;
-    return wand(blockId(px, py)) || wand(blockId(px, py + 8));
+    const py = o.y + o.box.y + 12;
+    return wand(blockId(px, py)) || wand(blockId(px, py + 8)) ||
+      wand(blockId(px, o.y + o.box.y + o.box.h - 4));
   }
   /* Bodenprobe: liegt 6 px vor dem Objekt noch Grund? */
   function objektBodenVorn(o) {
@@ -247,6 +329,11 @@
     tasten = tasten || {};
     frame++;
     letzteMeldung = [];
+    /* Phase 43: Levelmodus aus $A287 (LevelPropertiesSpace $1F91).
+       1 = Space (L20), 8 = Wasser (L19/L29), 4 = Mond-Item (L18). */
+    const imWasser = (modus & 8) !== 0;
+    const space = (modus & 1) !== 0;
+    const mond = (modus & 4) !== 0;
     for (let i = blockAnims.length - 1; i >= 0; i--) {
       const a = blockAnims[i];
       if (--a.t <= 0) { setBlock(a.c, a.r, a.ziel); blockAnims.splice(i, 1); }
@@ -361,12 +448,20 @@
     // waagerecht (Phase 7/33b); im Wasser halbe Fahrt,
     // mit Schwimmzug (A) 1 px/Bild (Phase 36 gemessen L19)
     let dxX = 0;
-    const imWasser = (modus & 8) !== 0;
     const richtung = tasten.right ? 1 : tasten.left ? -1 : 0;
     if (richtung !== 0) { mario.blick = richtung; mario.lauf++; }
     else mario.lauf = 0;
     const luft = !mario.boden && fallAktiv;
-    if (imWasser) {
+    /* Phase 43 (ROM $126F, L01 gemessen): Ducken blockiert das Laufen
+       vollstaendig (x bleibt stehen, $A200 = 0x80). */
+    mario.duck = !!(mario.boden && tasten.down && !imWasser && a221 === 0 && !sieg);
+    /* Phase 43 (ROM $126F/$1327): Down in der Luft startet bei Super/Feuer
+       den Spin; nicht bei Karotte (Power 2) und nicht in Mond/Wasser/Space. */
+    mario.spin = !!(mario.power > 0 && mario.power !== 2 && !mario.boden &&
+      tasten.down && !imWasser && !space && !mond && mario.tot === 0);
+    if (mario.duck) {
+      mario.vx = 0; mario.hIdx = 0x80; mario.airModus = 0;
+    } else if (imWasser) {
       const ziel = richtung * (tasten.jump ? 1.0 : 0.5);
       mario.vx = mario.vx * 0.6 + ziel * 0.4;
       if (Math.abs(mario.vx) < 0.05) mario.vx = 0;
@@ -439,7 +534,7 @@
          Zählkette ergibt aus 48 genau 49 px). Der alte Wert 0x2F = 47 gab
          46 px und kommt im Original nicht vor. Mit Karotte ist der Sprung
          immer der hohe (gemessen $A216=2 ohne Rennen: 69 px). */
-      mario.vIdx = (modus & 4) ? 0x30 : (mario.power === 2 || tasten.run ? 75 : 48);
+      mario.vIdx = mond ? 0x30 : (mario.power === 2 || tasten.run ? 75 : 48);
       mario.boden = false;
       /* Phase 33c (L01): der Absprung entscheidet den Luftmodus nach dem
          Index VOR der Bodenrampe - ab |Index - 0x80| = 72 gilt Rennen
@@ -490,20 +585,32 @@
        gehaltenes A haelt ihn auf $2F (1 px/Bild, 120 Bilder = 122 px),
        Loslassen setzt ihn auf $20 und zaehlt herunter; Fall 1 px/Bild.
        Bei 1 Bild A: y 467/466/466/465 = 3 px, 17 Bilder Luft. */
-    const mond = (modus & 4) !== 0;
-    const vTab = mond ? physik.vWater : physik.v;
+    /* Phase 43 (ROM $0FF2/$106F): Space (Modus 1) haelt A in der Luft und
+       erhoeht $A201 um 4 bis $48; der Abtrieb kommt aus vWater. Ohne A
+       zaehlt der Index normal herunter (kein Dauerschub). */
+    if (space && !mario.boden && tasten.jump && mario.vIdx < 0x48) {
+      mario.vIdx = Math.min(0x48, mario.vIdx + 4);
+    }
+    const vTab = (mond || space || imWasser) ? physik.vWater : physik.v;
     if (imWasser) {
-      /* Phase 36, Originalmessung L19 ($A287 = 8): A startet einen Zug
-         ($A2B2 = 50, Index 47, 1 px/Bild aufwaerts); Loslassen setzt Index
-         32. Danach zaehlt der Index herunter, vy kommt aus vWater. */
-      if (mario.stroke > 0) {
-        if (tasten.jump) { mario.stroke--; mario.vIdx = 47; }
-        else { mario.stroke = 0; mario.vIdx = 32; }
-      } else if (mario.vIdx > 0) {
-        mario.vIdx--;
+      /* Phase 43 (ROM $0FF2/$1029): am Boden $A2B2 = 50; im Wasser haelt A
+         den Zug und erhoeht $A201 um 2 bis $4A. Loslassen setzt $A2B2 = 0,
+         danach zaehlt der Index herunter. */
+      if (mario.boden) {
+        mario.stroke = 50; mario.vIdx = 0; mario.vy = 0;
+      } else {
+        if (mario.stroke > 0) {
+          if (tasten.jump) {
+            mario.stroke--;
+            if (mario.vIdx < 0x4A) mario.vIdx = Math.min(0x4A, mario.vIdx + 2);
+          } else {
+            mario.stroke = 0;
+            mario.vIdx = 32;
+          }
+        }
+        if (mario.vIdx > 0) mario.vIdx--;
+        mario.vy = physik.vWater[mario.vIdx] || 0;
       }
-      mario.vy = physik.vWater[mario.vIdx] || 0;
-      if (mario.boden && mario.stroke === 0 && mario.vy > 0) mario.vy = 0;
       fallAktiv = true;
     } else if (rohrAusfahrt && !mario.boden) {
       /* Ausfahrt aus der Roehre: im Original ein eigener, langsamer Abstieg
@@ -576,10 +683,6 @@
       mario.vy = vTab[32] || 0;
     }
 
-    if (modus & 1) {
-      mario.vy = mario.boden && !tasten.jump ? 0 : -1;
-    }
-
     // Bewegung + rechte Kante ($188B: x zurücksetzen)
     const altY = mario.y, altX = mario.x;
     /* Phase 29: das Original speichert x als ganze Zahl und schiebt den Rest
@@ -622,7 +725,7 @@
        (gemessen 20/28/56 px Stopp). $60, $38-$46 (Einweg), $48/$49
        (Muenze) sowie Deko $58-$5F, $61-$7D und $7F (Phase 28: 49 px,
        also freier Sprung) lassen den Kopf durch. */
-    if (mario.vIdx > 24) {
+    if (mario.vIdx > 24 || mario.spin) {
       const kc = Math.floor((mario.x + 16 - 8) / 16);
       const kr = Math.floor((mario.y + 28 - 16) / 16);
       const kid = (kc >= 0 && kc < W && kr >= 0 && kr < H) ? raster[kr * W + kc] : 0x60;
@@ -665,18 +768,43 @@
          senkrecht mehr als 160 px von ihr entfernt sind. Besiegte und
          eingesammelte Objekte bleiben weg (Phase 37, Feuerball-Test), alle
          anderen gehen nur abgemeldet zurück auf ihre Levelposition. */
-      if (o.aktiv && (o.x > cam.x + OBJEKT_ENTFERN || o.x < cam.x - OBJEKT_ENTFERN ||
+      if (o.aktiv && !o.verwandelt && (o.x > cam.x + OBJEKT_ENTFERN || o.x < cam.x - OBJEKT_ENTFERN ||
                       o.y > cam.y + OBJEKT_ENTFERN || o.y < cam.y - OBJEKT_ENTFERN)) {
         if (o.besiegt) o.tot = true;
-        else abmelden(o);
+        else abmelden(o, true);        // Listeintrag verbraucht (Byte +2 = 2)
         continue;
       }
       /* Phase 31, Original $4C31: Erzeugen, sobald die Level-X das Fenster
          Kamera+112 erreicht; dabei wird der Zustand aus den Leveldaten neu
          gesetzt ($4CE9), die Laufposition bleibt also nicht erhalten. */
       if (!o.aktiv) {
-        if (o.x0 <= cam.x + OBJEKT_SPAWN_VOR) { abmelden(o); o.aktiv = true; }
-        else continue;
+        const vor = o.x0 - cam.x;
+        /* Fenster Kamera+88…+112: von vorn erreicht. Objekte, die noch nie
+           im Speicher waren, erscheinen auch weiter links (Levelanfang). */
+        const fenster = vor > 88 && vor <= OBJEKT_SPAWN_VOR;
+        if (!o.verbraucht && (fenster || (!o.jemals && vor <= OBJEKT_SPAWN_VOR))) {
+          abmelden(o, false); o.aktiv = true; o.jemals = true;
+        } else continue;
+      }
+      /* Phase 42: Verwandlung laeuft ohne Boden-, Wand- oder Kollisionsprobe.
+         Art 10 steht 64 Bilder still (Original f394-f458), Art 2 folgt dem
+         gemessenen Bogen (88 Bilder) und verschwindet dann. */
+      if (o.verwandelt) {
+        o.animT = (o.animT | 0) + 1;
+        const wt = o.verwandelT++;
+        if (o.verwandelt === 10) {
+          /* Original f394–f458 = 65 sichtbare Bilder; der Slot ist erst ab
+             f459 inaktiv. wt 0 ist das erste Bild, also erst bei wt 65 weg. */
+          if (wt >= 65) { o.besiegt = true; o.tot = true; }
+        } else {
+          const i = Math.min(wt, ART2_Y.length - 1);
+          o.x = o.wx0 + ART2_X[i];
+          o.y = o.wy0 + ART2_Y[i];
+          /* Original f551–f638 = 88 sichtbare Bilder; der letzte Tabellenwert
+             (Index 87) gehört noch zu f638, erst wt 88 entfernt den Slot. */
+          if (wt >= ART2_Y.length) { o.besiegt = true; o.tot = true; }
+        }
+        continue;
       }
       /* Animationszeit in Bildern: die Framesaetze aus anim.js rechnen damit
          (Originalaufnahme: Slot+11 = $FFDB je Bild). */
@@ -777,7 +905,18 @@
         if (o.weckt && o.x - 16 < cam.x + 80) {
         o.x += o.vx;
         o.richtung = o.vx < 0 ? -1 : 1;
-        if (objektWand(o, o.vx)) {
+        if (o.kind === 1) {
+          /* Phase 41c, Originalmessung L01: Art 1 ruft keine Wandprobe auf
+             (nur $4378, $44EA/$4462 fuer die Kanten). Die Nachbau-Wandprobe
+             traf im Bodenraster die Kachel $00 und drehte die Figur bei 586
+             vorzeitig. */
+          if (o.kante > 0) o.kante--;
+          else if (!objektBodenRom(o)) {
+            o.vx = -o.vx;
+            o.richtung = o.vx < 0 ? -1 : 1;
+            o.kante = 8;
+          }
+        } else if (objektWand(o, o.vx)) {
           /* aus der Wand schieben und umdrehen (ROM $3B04-Proben); sitzt das
              Objekt in einer engen Nische, bleibt es stehen statt zu pendeln */
           if (!objektWand(o, -o.vx)) {
@@ -788,7 +927,8 @@
           /* Läufer mit Bodenprobe kehren an der Kante um ($3B40). Die Sperre
              verhindert das Pendeln direkt an der Kante. */
           if (o.kante > 0) o.kante--;
-          else if (String(o.muster || '').indexOf('Bodenprobe') >= 0 && !objektBodenVorn(o)) {
+          else if (String(o.muster || '').indexOf('Bodenprobe') >= 0 &&
+                   !objektBodenVorn(o)) {
             o.vx = -o.vx;
             o.kante = 8;
           }
@@ -897,9 +1037,19 @@
          die nur unterhalb des sichtbaren Ausschnitts stehen. */
       if (o.y > 800) {
         if (o.besiegt) o.tot = true;
-        else abmelden(o);
+        else abmelden(o, false);      // selbst entfernt: Eintrag bleibt offen
       }
-      if (mario.tot === 0 && kollision(o)) {
+      /* Phase 42, ROM $2DC9-$2E71: der Stampfer greift auch dann, wenn die
+         Boxen noch nicht ueberlappen – Mario darf bis 8 px (mit dem
+         $2F21-Versatz bis 12 px) ueber der Boxoberkante stehen. Ohne diese
+         Probe lief Mario in L01 neben Art 9 vorbei, statt ihn zu stampfen. */
+      const marioUntenKol = mario.y + 30;
+      const obenKol = o.y + o.box.y;
+      const stompNah = o.klasse === 'gegner' && mario.vy > 0 &&
+        mario.x + 14 > o.x + o.box.x &&
+        mario.x + 2 < o.x + o.box.x + o.box.w &&
+        marioUntenKol - obenKol < 8 && marioUntenKol - obenKol > -12;
+      if (mario.tot === 0 && (kollision(o) || stompNah)) {
         if (o.klasse === 'item') {
           o.tot = true;
           if (o.art === 'herz') { leben++; letzteMeldung.push('herz'); }
@@ -925,9 +1075,18 @@
         const marioUnten = mario.y + 30;
         const oben = o.y + o.box.y;
         if (o.klasse !== 'hindernis' && mario.vy > 0 && marioUnten - oben < 8) {
-          toete(o); letzteMeldung.push('gegner');
+          /* Phase 42: Art 9 wird gestampft und wird zum flachen Art 10; alle
+             anderen Gegner verschwinden wie bisher. */
+          if (o.kind === 9) verwandle(o, 10);
+          else toete(o);
+          letzteMeldung.push('gegner');
           mario.y = oben - 30;
           mario.vIdx = 33; mario.vy = -2;
+        } else if (o.kind === 1) {
+          /* Phase 42: Art 1 seitlich getroffen -> Art 2. Das Original zieht
+             Mario dabei nicht ab (Messung f551: Mario bleibt stehen). */
+          verwandle(o, 2);
+          letzteMeldung.push('gegner');
         } else {
           schaden();
         }
@@ -1057,6 +1216,11 @@
     } else if (wand(id) || id === 0x4A || id === 0x4B) {
       letzteMeldung.push('block');     // blockiert, keine Aenderung
     }
+    /* Phase 43 (ROM $1327): Spin trifft einen Block -> V = 48, mit A = 75. */
+    if (mario.spin && id !== 0x7E && !wand(id) && id !== 0x4A && id !== 0x4B) {
+      mario.vIdx = tasten && tasten.jump ? 75 : 48;
+      return true;
+    }
     return false;
   }
 
@@ -1126,6 +1290,7 @@
       frame, x: mario.x, y: mario.y, vx: mario.vx, vy: mario.vy,
       hIdx: mario.hIdx, airModus: mario.airModus,
       vIdx: mario.vIdx, boden: mario.boden, blick: mario.blick, power: mario.power,
+      duck: mario.duck, spin: mario.spin,
       reihen: mario.reihen.slice(), tot: mario.tot, sieg,
       modus, a218, a221, a28a, muenzen, leben, zeit, optionen: { ...optionen },
       unverwundbar, schutz,
@@ -1155,7 +1320,7 @@
 
   K.setze = function (x, y) {
     mario.x = x; mario.y = y; mario.vx = 0; mario.vy = 0; mario.vIdx = 0;
-    mario.hIdx = 0x80; mario.airModus = 0;
+    mario.hIdx = 0x80; mario.airModus = 0; mario.duck = false; mario.spin = false;
     mario.boden = false; a221 = 0; a218 = 0; a28a = 0; fallAktiv = false; rohrAusfahrt = false;
     rohrScroll = 0; rohrScrollI = 0; rohrGescrollt = false; seiteWarte = 0;
     cam.x = Math.max(80, Math.min(x, 4096 - 80));
