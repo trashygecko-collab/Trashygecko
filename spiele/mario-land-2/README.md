@@ -3,7 +3,7 @@
 Einzelspieler-Nachbau mit 32 Leveln und sieben geheimen Ausgängen, gebaut nach der
 ROM-Rekonstruktion (Phasen 7–11). Läuft komplett lokal, ohne Server, ohne Netz.
 
-Stand: **Version 1.19.9** (Phase 44, Gegner-Endbilder und Levelrunde abgeschlossen).
+Stand: **Version 1.23.0** (Phase 56, Herz-Items stehen still).
 
 ## Steuerungs- und Spezialbewegungs-Audit (Phase 43, 1.19.9)
 
@@ -14,28 +14,127 @@ PyBoy-Messungen (L01, L19, L20). Der Stand vor den Änderungen liegt in
 | Mechanik | Im ROM gefunden | Im Nachbau eingebaut | Korrekt getestet | Status |
 | --- | --- | --- | --- | --- |
 | Steuerkreuz links/rechts | Ja: `$181F`, `$1A02`, `$A200`, `$FF97` | Ja: `kern.js` `hIdx`/`tempoTabelle` | Ja: `regress.js`, `spur.js` | Vollständig |
-| Steuerkreuz unten: Ducken | Ja: OAM 114/122 → 122/130, Kacheln 65/64/81/80 → 47/46/63/62; x bleibt stehen | Ja: `mario.duck`, obere 16 px 8 px tiefer, Laufen gesperrt | Ja: Node L01 x 34 bleibt, `duck=true` | Teilweise (Duckpose aus den oberen 16 px, keine eigenen ROM-Kacheln) |
+| Steuerkreuz unten: Ducken | Ja: OAM y 114/122 → 122/130, Kacheln 65/64/81/80 → 47/46/63/62; x 42/50 bleibt | Ja: `mario.duck`, eigener 16×16-Frame 4, 8 px tiefer, Laufen gesperrt | Ja: Node L01 x 34 bleibt, `duck=true`; Bildvergleich 0 px | Vollständig (Duckframe aus den ROM-Kacheln) |
 | Steuerkreuz unten: Röhren betreten | Ja: `$10EF`, `$1114`, `$1139`, `$1163`, `$A221` | Ja: `a221`/`rohrScroll` | Ja: Phase 8/10/11, Regression | Vollständig |
 | A: Sprung mit variabler Höhe | Ja: `$A201`, Tabelle `$18B2`, `$160A` | Ja: `vIdx`, `sprungLos` | Ja: Phase 35, `regress.js` | Vollständig |
 | B: Sprinten | Ja: `$A200`, Renn-Grenze `$EF/$0C`, 1,5 px/Bild | Ja: `tasten.run`, `hIdx` | Ja: Phase 33b/33c, `spur.js` | Vollständig |
-| B: Aufnehmen/Tragen/Werfen | Nein: Bank 2/22 nicht disassembliert; keine belastbare PyBoy-Messung | Nein | Nein | Noch nicht gefunden |
+| B: Aufnehmen/Tragen/Werfen | Ja: Verhalten in PyBoy belegt; Bank 2/22 enthält die Objekt-Engine (`$AD08`, `$5B697`/`$5B6A9`), keine isolierte Trage-Routine | Ja: `zuPanzer`, `mario.traegt`, `panzer`/`getragen`/`fliegt` | Ja: Emulator L01 (Stampfen, B, Loslassen), Node-Nachbau | Vollständig (Verhalten belegt, Routine nicht isoliert) |
 | Start: Pause | Ja: Start-Taste (`hKeysPressed` Bit 3), Pause-Routine nicht isoliert | Ja: `Enter`/`P` pausiert und setzt fort | Nein: Tastaturweg nicht im Browser geprüft | Teilweise |
 | Select: Easy-Modus/Level verlassen | Ja: `sEasyMode=$A2E4`; `$3037D` schaltet mit `hKeysPressed` Bit 2 (Select) um | Nein | Nein | Nur entdeckt |
 | Feuerblume | Ja: `$A216=3`, B, höchstens 2 Bälle, 4 px/Bild, 1 px Fall | Ja: `feuer`-Objekte | Ja: Phase 33/36 (Anzahl, Flug, HUD) | Teilweise (Wand-/Gegnerreaktion nicht gemessen) |
 | Möhre/Hasi-Mario | Ja: `$A216=2`, `$A470=6`, `$A471=6`, 12-Bilder-Takt | Ja: `flatter`, `vIdx`, Selbst-Absprung | Ja: Phase 35/40, Bildvergleich 0 px | Vollständig |
 | Unterwasser | Ja: `sMoonPhysics=8` (L19/L29), `$0FF2/$1029`, `$A2B2=50`, `$A201` +2 bis `$4A` | Ja: `imWasser`, `stroke`, `vWater` | Ja: L19 452 → 392 → 452; A hält 1 px/Bild | Teilweise (A-Aufstieg exakt; Horizontalbewegung nicht separat gemessen) |
 | Space Zone | Ja: `LevelPropertiesSpace` L20 = 1, `$0FF2/$106F`, `$A201` +4 bis `$48`, `MarioSpeedTableVWater` | Ja: `space`, A hält +4, `vTab=vWater` | Ja: A tippen y 211/210/209/209/209; A halten y 201 nach 10, 151 nach 60 | Teilweise (A-Aufstieg exakt; Horizontalbewegung nicht separat gemessen) |
-| Großer Mario: Bohrersprung | Ja: `$126F` Down in der Luft (Super/Feuer, nicht Mond/Wasser), `$1327`, `$A268`, V 48/75 | Ja: `mario.spin`, Drehzeichnung, Blockstoß V 48/75 | Teilweise: Auslöser und Flug gemessen; Blocktabelle nicht vollständig | Teilweise |
+| Großer Mario: Bohrersprung | Ja: `$126F` Down in der Luft (Super/Feuer, nicht Mond/Wasser), `$1327`, `$1993`, `$A268`, V 48/75 | Ja: `mario.spin`, Drehzeichnung, `bohrerStoss` mit Tabelle 0x00→0x60, 0x01/0x02→0x07, 0x03→0x7F | Ja: L01, alle vier IDs plus Kontrolle 0x04 | Vollständig |
 
-**Nicht umgesetzt, weil kein ROM-Beleg:** B-Aufnehmen/Tragen/Werfen und der
-Easy-Modus. Für B fehlt die Bank 2/22 im Disassembly; für Easy ist nur der
-Schalter belegt (`$3037D`), nicht die vollständige Wirkung auf Level und Tore.
+**Nicht umgesetzt, weil kein ROM-Beleg:** nur noch der Easy-Modus. Für ihn
+ist nur der Schalter belegt (`$3037D`), nicht die vollständige Wirkung auf
+Level und Tore. B-Aufnehmen/Tragen/Werfen ist seit Phase 49 eingebaut (siehe
+unten).
 
 **Messwerte Phase 43:** Space L20 (`$A287=1`) A tippen: y 211, 210, 209, 209,
 209; A halten: y 201 nach 10, 151 nach 60 Bildern, `$A201` 71. Wasser L19
 (`$A287=8`) A halten: 1 px/Bild, `$A201` steigt bis 73, Regression 452 → 392 →
-452. Ducken L01: y bleibt 468, x bleibt 34, OAM x 114 → 122 (y 42 bleibt). Down-Spin
+452. Ducken L01: y bleibt 468, x bleibt 34, OAM y 114 → 122 (x 42/50 bleibt). Down-Spin
 L01: `$A268` wird 255, sobald Down in der Luft liegt; mit A bleibt V 75.
+
+## Phase 47: Bohrersprung-Blocktabelle (1.22.3)
+
+**ROM-Befund (Rev-B, `$1327`/`$1993`, Details in
+`arbeit/temp/phase47/BERICHT.md`):** `$1993` liest die Kachel über dem Kopf
+und kehrt ab `0x04` zurück, bevor `$A220` gesetzt wird. Nur diese vier IDs
+reagieren auf den Spin:
+
+| ID | Spin-Ziel | Reaktion |
+| --- | --- | --- |
+| `0x00` | `0x60` | Block verschwindet, kein Item |
+| `0x01` | `0x07` | Block verbraucht, Münze +1 |
+| `0x02` | `0x07` | Block verbraucht, kein Item |
+| `0x03` | `0x7F` | Block geöffnet/verbraucht, kein Item |
+| `0x04`–`0x7D`, `0x7F` | beim Spin unverändert | kein Durchbruch |
+| `0x7E` | nur als Kopfkachel `0x07` | unter den Füßen unverändert |
+
+`0x7E` gehört **nicht** zur Vierer-Bohrertabelle. Es reagiert als Kopfkachel,
+normal **und** mit Spin, jeweils `7E→07`; als Kachel unter den Füßen bleibt es
+in beiden Fällen `7E`. Nach einem Treffer der Vierer-Tabelle setzt `$1327`
+`sMarioInAir=0xFF`, `sVVelocityIndex=48` und mit gehaltenem A `75`.
+
+**Getrennte 0x7E-Messung (PyBoy, L01, Rev-B):**
+
+| Lage | Modus | Kachel | y-Bereich | `$A220` |
+| --- | --- | --- | --- | --- |
+| Kopf | ruhe | `7E→07` | 415…420 | `FF` |
+| Kopf | spin | `7E→07` | 414…468 | `FF` |
+| Fuß | ruhe | `7E→7E` | 345…373 | `--` |
+| Fuß | spin | `7E→7E` | 345…373 | `FF` |
+
+**Einbau in `kern.js`:** Der Spin zweigt vor dem normalen Kopfstoß in
+`bohrerStoss` ab. Die vier Zielkacheln werden **sofort** gesetzt (kein
+`0x18`-Bild), `0x00`/`0x03` erzeugen kein Item, `0x01` gibt eine Münze.
+`0x7E` wird vorher abgefangen und läuft über `kopfStoss` (`0x07`); unter den
+Füßen bleibt es unverändert. Der Kopfzweig gilt beim Spin nur im Aufwärtsflug
+(`mario.vy < 0`), damit eine tiefer liegende Kachel nicht als Kopfkachel
+zählt. `kopfStoss` bleibt für den normalen Sprung unverändert; alle übrigen
+IDs bekommen keinen Treffer und stoppen nur die Aufwärtsbewegung.
+
+**Nachbau-Messung L01 (Node, Zelle 83/30, Start y 532, A+Unten):**
+`00→60` y 414…529, `01→07` Münze +1, `02→07`, `03→7F` y 414…529,
+`04→04` unverändert; Treffer jeweils Bild 22 mit **V 75**. Ohne A zum
+Trefferzeitpunkt setzt derselbe Stoß **V 48** (eigene Probe mit 0x00,
+Treffer Bild 12).
+Normaler Kopfstoß weiter: `00→60` und `03→7F` mit Item, `7E→07`.
+0x7E im Nachbau: Kopf normal und Spin `7E→07`; Fuß normal und Spin
+`7E→7E` (jeweils 80 Bilder Fall, y 598).
+
+**Prüfung Phase 47:** `node --check kern.js` 0; `regress.js` unverändert
+(`Level 1-32: ok`, L1 x196/y468, Hase minY 399, L19 452→392→452, L5
+bildY 81, Art17 x665/y448). `spur.js` 3952 Bilder, md5
+`a807b294a7a16f04e6c98f88d3fc9995`; diff gegen den alten Stand nur
+`05 Fall`.
+
+## Phase 49: B-Aufnehmen, Tragen und Werfen (1.21.0)
+
+**ROM-Befund:** In Bank 2 und Bank 22 steckt die Objekt-Engine (Slots ab
+`$AD08`, Spawn/Kollision `$5B697`/`$5B6A9`), aber keine separat benannte
+Aufnahme- oder Wurf-Routine. Die Tastenabfrage läuft über `hKeysCurrent`
+(Bit 0 = B); ein eigener Trage-Zweig ließ sich im Disassembly nicht isolieren.
+Die Lücke ist damit nur im Verhalten geschlossen, nicht auf Routineebene.
+
+**Emulatorbeleg (PyBoy, L01, Rev-B):** Koopa stampfen erzeugt einen ruhenden
+Panzer; **B halten und den Panzer berühren** legt ihn auf Marios Kopf;
+**B loslassen** wirft ihn nach vorn, im kleinen Bogen, nach rund 20 Bildern
+landet er wieder. Bilder in `temp/phase43/`: `leftjump50_x3.png` (Panzer am
+Boden), `pick60_x3.png` (Panzer auf dem Kopf), `throw00_x3.png`,
+`throw05_x3.png`, `throw10_x3.png`, `throw20_x3.png` (Wurf und Landung).
+L01-Ausgang: Mario x 34/y 468, Kamera 80/448; Panzer am zweiten Koopa bei
+x 584.
+
+**Einbau in `kern.js`:**
+
+- Art 1 wird beim Stampfen zu Art 2 mit `panzer=true` (`zuPanzer`); der
+  Anker bleibt auf dem Koopa-y, die Zeichnung liegt wegen der Kacheln bei
+  -16 statt -23 nur 8 px tiefer (Phase 51). Der bisherige Seitenkontakt-
+  Panzer (`verwandle(o,2)`, `besiegt=true`) bleibt unverändert und ist
+  **nicht** tragebar.
+- Nur gehaltenes B (`tasten.run`) und Kollision nehmen auf; der Panzer folgt
+  auf `mario.x+7`/`mario.y-1`, also 7 px über Marios Oberkante und horizontal
+  zentriert (Phase 51).
+- B loslassen setzt `fliegt`, `vx=±2`, `vy=-2`; Schwerkraft 0,2, Stopp an
+  Wand und Boden, ruhender Panzer fällt 2 px/Bild bis zum Grund.
+- Solange Mario trägt, ist der Feuerball gesperrt; `neustart`/`setze` lösen
+den Tragezustand. `K.state()` liefert `traegt` und die Objektflags.
+
+**Nachbau-Messung (Node, L01, nach Phase 51):** Stampfen bei x 570 → Panzer
+x 580,75/y 448, `panzer=true`; B + Kollision → `traegt=true`, Panzer
+x 606,75/y 467 bei Mario x 591/y 468; Loslassen → 74 px in 37 Bildern
+(rund 2 px/Bild), Landung bei y 480. Kein Fehler, kein Hängenbleiben.
+
+**Prüfung Phase 49:** `node --check kern.js` 0; `regress.js` unverändert
+(`Level 1-32: ok`, L1 x 196/y 468, Hase minY 399, L19 452 → 392 → 452,
+L5 bildY 81, Art17 x 665/y 448); `spur.js` 3952 Bilder md5
+`9d09ec9187ed53bb07a7f568384e8418` – unverändert, weil der Prüflauf keinen
+Panzer aufnimmt. `spiel.js` zeichnet Art 2 bereits; geändert ist nur die
+Versionsnummer 1.21.0. Cache-Buster `kern.js?v=72`, `spiel.js?v=89`.
 
 ## Dateien
 
@@ -968,6 +1067,272 @@ liegen wegen der anderen Startphase einige Bilder früher als im Original
 (Art 9 f411 statt f394, Art 1 f547 statt f551); die relativen Zustands- und
 Bogenfolgen stimmen.
 
+## Phase 48: Duckpose aus den ROM-Kacheln (1.20.2)
+
+**ROM-Befund (PyBoy, L01, Super-Mario):** Im Stand liegen sechs 8x8-Sprites
+auf x 42/50 und y 114/122/130, Kacheln 65/64/81/80/97/96. Beim Ducken bleiben
+x 42/50 und die Spielfigur stehen; es bleiben vier Sprites auf y 122/130 mit
+den Kacheln **47/46/63/62**. Das ist eine eigene 16x16-Figur, keine gekürzte
+Standpose. Der Frame wurde aus den vier VRAM-Kacheln mit derselben
+Palette/Kachelspiegelung wie `mario.png` gebaut und gegen das Emulatorbild
+geprüft: 140 undurchsichtige Pixel, **0 Abweichungen**.
+
+**Einbau:** `mario.png` ist jetzt 80x24 (fünf Frames); Frame 4 enthält den
+Duckframe. `marioPose()` liefert beim Ducken 4, `zeichneMario()` zeichnet ihn
+16 px hoch und 8 px tiefer. Die Füße bleiben damit auf dem Boden.
+
+**Prüfung Phase 48:** `node --check spiel.js`/`kern.js` 0; `regress.js`
+unverändert; `spur.js` unverändert, weil nur die Darstellung betroffen ist.
+
+## Phase 50: L05 ist Kontakttod, keine Rankenfahrt (1.22.1)
+
+**ROM-Befund (Rev-B, `home.asm`, korrigiert Phase 46):** Die y-Folge
+740 → 704 → 740 ist **keine Plattformfahrt**, sondern die Kontakt-
+Todesanimation. Auslöser ist **Objekt 0x5D** (Status `+18=0x4D`, Bit 6 =
+Kontaktschaden): Sein Treffer setzt `$A2A9=0x4D`, die Routine `$2E8E`
+daraus `$A224=0x0F`. Steht Mario dabei unten im Bild
+(`sMarioScreenY >= 0x80`), setzt `$1C6D` `$A224=0x80`, `$319F` daraus
+`0xFF` und `$A201=0x5F`. `$315C` liest dann `MarioSpeedTableDead`
+(`$31EF`): 24 Bilder Stillstand, 36 px hoch, 36 px zurück. Das ist exakt
+die gemessene Folge f164–f260.
+
+**Kein pauschaler Träger:** `$1EFA` prüft nur `cp $48`; die 239 Kacheln
+0x61/0x62 in L05 sind Deko. Kachelproben 0x18/0x58–0x66 ändern die Folge
+nicht. Der Sprung auf y 514 ist ein Versatz um 253 px nach dem Tod, kein
+Aufsetzen auf eine Plattform. Nur die gemessene Landestelle trägt: bei
+x 233/y 532 prüft `bodenTest` x+12=245 (Spalte 14) und x+20=253 (Spalte 15)
+in Zeile 35; dort steht genau **eine 0x62 auf (15,35)**. Die übrigen 238
+Wolkenzellen bleiben begehbar.
+
+**Einbau in `kern.js`:** `fest` bleibt `id < 0x48`. `festAt` lässt für L05
+zusätzlich nur die Zelle **(15,35)** als Boden zu; alle anderen 0x61/0x62
+nicht. Die Zustände `l05Fahrt`/`l05T`/`l05Fertig`, der Trigger x 229–260/
+y ≥ 735 und die hartkodierte y-Folge sind entfernt. **Phase 52 ersetzt den
+früheren Grubentod:** Der aktive 0x5D-Effekt löst bei x 233/y 740 den
+Kontakt-Tod aus; `stirb()` bei y > 780 greift dort nicht mehr. Keine
+anderen Level sind betroffen.
+
+**Prüfung Phase 50:** `node --check kern.js` 0; `regress.js` unverändert
+(`Level 1-32: ok`, L1 x196/y468, Hase minY 399, L19 452→392→452, L5
+bildY 81, Art17 x665/y448). `spur.js` 3952 Bilder, md5
+`a807b294a7a16f04e6c98f88d3fc9995`; diff gegen den alten Stand: nur
+`05 Fall` geändert, alle übrigen Szenarien bildgleich. L05 mit Rechts
+(**vor Phase 52**): Mario lief bis x 253, fiel auf y 781 und verlor ein
+Leben; seit Phase 52 löst 0x5D den Kontakt-Tod bei x 233/y 740 aus.
+Landestelle: `K.setze(233,520)` → y 532, `boden true`.
+Zellprobe über alle 239 Wolkenzellen (Mario mit beiden Fußproben genau
+auf der Zelle, ein Bild): **nur (15,35)=0x62 trägt**, die übrigen 238 nicht.
+Beispiele: (17,30)=0x62 → y 452, `boden false`; (45,30)=0x61 → y 452,
+`boden false`; (15,35)=0x62 → y 532, `boden true`.
+
+## Phase 51: Panzerlage und Trageversatz aus OAM (1.22.4)
+
+**ROM-Messung (PyBoy, L01, Rev-B):** Koopa (Art 1) und der gestampfte Panzer
+(Art 2) belegen denselben Slot: **x 580/y 448**. Die OAM-Oberkante liegt beim
+Koopa bei **y 92**, beim Panzer bei **y 100** – der Panzer wird also 8 px
+tiefer gezeichnet, weil seine Kacheln bei dy -16 statt -23 beginnen. Der
+bisherige `o.y -= 16` in `zuPanzer` war damit falsch (Panzer 9 px zu hoch).
+
+**Getragen (OAM, stabile Bilder):** Der Panzer verschwindet aus `$AD00` und
+hängt an Mario: Panzer-OAM **y 95/x 131/139**, Mario-OAM **y 102/x 132/140**
+(Mario y 428). Die Panzeroberkante liegt **7 px über** Marios Oberkante, die
+linke Kante **1 px links** von Mario. Im Klon zeichnet der Panzer seine
+Oberkante auf `p.y`, Mario auf `mario.y+6`; daraus folgen `p.y = mario.y-1`
+und mit Kachel-dx -8 `p.x = mario.x+7`.
+
+**Einbau in `kern.js`:** `zuPanzer` setzt kein y mehr; `panzerBoden` prüft
+wie `objektBodenRom` den Anker `o.y` (L01-Plattform y 448). Tragen nutzt
+`mario.x+7`/`mario.y-1` an allen drei Stellen (Aufnehmen, Folgen, Tragen).
+`ROM_BOX` Art 2 bleibt unverändert.
+
+**Browserprüfung (Playwright, headless):** L01 gestartet, Koopa gestampft,
+Panzer ruht bei **x 580,75/y 448**; B gehalten → `getragen=true`, Panzer
+**x 577,75/y 467** bei Mario **x 570,75/y 468**. Screenshots:
+`temp/phase49/browser_boden_frei.png` (Panzer auf der Plattform) und
+`temp/phase49/browser_kopf.png` (Panzer zentriert auf Marios Kopf).
+
+**Prüfung Phase 51:** `node --check kern.js` 0; `regress.js` unverändert;
+`spur.js` 3952 Bilder, md5 `a807b294a7a16f04e6c98f88d3fc9995`, Diff nur
+`05 Fall`. Version 1.22.4, Cache `kern.js?v=77`, `spiel.js?v=94`.
+
+## Phase 52: L05-Kontakt-Tod über 0x5D (1.22.6)
+
+**ROM-Messung (PyBoy, L05, Rev-B, nur rechts):** Der aktive Effekt 0x5D
+liegt als Slot **93@233/688** (Statusbyte +18 = **0x4D**, Bit 6). Bei
+Mario **x 233/y 740** setzt der Kontakt **`$A2A9=0x4D`, `$A224=0xFF`,
+`$A201=0x5F`**; `$FFDB=87` liefert die Box `[243,253,250,6]`. Die y-Folge
+ist **740 → 704 → 740** (24 Bilder stehen, 36 hoch, 36 zurück); im ROM
+fällt Mario danach weiter (767) und die Todesfolge startet. Der Nachbau
+setzt nach den 96 Kontaktbildern die 40 normalen Todesbilder an.
+
+**Einbau in `kern.js`:** `kontaktTod(o)` startet für L05-0x5D den
+96-Bilder-Zustand aus `KONTAKT_V` mit `mario.kontakt=96`, `vIdx=95` und
+`tot=136` (96 Kontaktbilder + 40 Todesbilder). Der Trigger liegt an der
+gemessenen linken Objektkante `o.x-23` und ab y 740; er setzt Mario auf
+den Kontaktpunkt **x 233/y 740**. Der bisherige Grubentod bei x 253/y 781
+greift dort nicht mehr. Die beiden 0x5D-Dekos in L05 (`224/400`,
+`928/240`, Status 0x00) sind seit Phase 53 nicht mehr kollidierbar;
+andere Level bleiben unberührt (`daten.level === 5`).
+
+**Neustart (Phase 52):** Beim Tod stand der Effekt aktiv bei x 256; nach
+dem Kamera-Reset auf den Levelanfang meldete ihn die Entfernungsprobe als
+„verbraucht“ ab, deshalb fehlte er im zweiten Lauf. Phase 53 setzt beim
+Neustart alle Levelobjekte auf `x0/y0`, `aktiv=false`, `verbraucht=false`
+und `jemals=false` zurück; dynamische Feuerbälle/Items verschwinden.
+
+**Prüfung Phase 52 (Node, L05):** Mit rechts, ohne Sprung zwei Läufe
+hintereinander: erster Tod **f173 x 233/y 740** (Leben 3 → 2), nach dem
+Neustart zweiter Tod **f481 x 233/y 740** (Leben 2 → 1), dritter
+**f789 x 233/y 740**. Dazwischen ohne Tastendruck y **740 → 731 → 722 →
+715 → 710 → 707 → 705 → 704 → … → 740**. Kein Abfall bei x 253.
+`node --check kern.js` 0; `regress.js` unverändert
+(`Level 1-32: ok`, L5 x118/y676); `spur.js` 3952 Bilder, md5
+`717abc33b3298d889d2044e66b5075d1`, Diff nur `05 Fall`.
+
+## Phase 53: Deko-0x5D und vollständiger Neustart (1.22.7)
+
+**Deko-0x5D:** Nur die beiden L05-Effekte mit Status 0x00 (`224/400`
+und `928/240`) tragen im Klon `deko=true` (`daten.level === 5`,
+`kind 93`, `y < 600`). Der Objektlauf überspringt für sie die
+Kollisionsprobe; sie bleiben sichtbar, töten aber nicht mehr.
+`setze(224,400)` und `setze(928,240)` ergeben ohne Tastendruck `tot=0`,
+Leben 3. Der aktive Effekt `256/688` bleibt beim Kontakt `x 233/y 740`
+tödlich (`tot=136`, Leben 3 → 2). Die L22-Effekte sind **nicht** Deko
+(Phase 54).
+
+**Neustart:** `neustart()` ruft für jedes Levelobjekt `objektZurueck()`
+auf. Das stellt `kind0`, `box0`, `x0/y0`, `vx0`, `besiegt`, `verwandelt`,
+Panzer-/Tragen-/Fliegen-Zustand, Kontakt- und Anheber-Sperren sowie
+Animations-/Bewegungszähler zurück. Dynamische Feuerbälle und aus Blöcken
+gelöste Items haben keinen `kind0` und werden beim Neustart entfernt.
+
+**Prüfung Phase 53:** L05 mit rechts, zwei Läufe: Tod **f173 x 233/y 740**
+(Leben 3 → 2), nach Neustart **f481 x 233/y 740** (Leben 2 → 1). L01 mit
+rechts je 250 Bilder: vor und nach einem Sturz-Neustart dieselben
+Objektzustände, Mario jeweils **y 468** (x 305 bzw. 306 durch den
+Testeinsprung). Ein Feuerball aus L01 ist nach dem Neustart entfernt, kein
+Objekt mit `kind=undefined`. `node --check kern.js`/`spiel.js` 0;
+`regress.js` unverändert; `spur.js` 3952 Bilder, md5
+`0bb914371df4577d9f2eb9f21087b95f`, Diff nur im L05-Abschnitt `05 Fall`.
+
+## Phase 54: L22-0x5D sind aktiv (1.22.8)
+
+**PyBoy-Messung L22 (Rev-B):** Alle sieben 0x5D-Slots werden im Lauf
+aktiv und tragen `+18 = 0x4D` (Dezimal 77):
+
+| L22-Slot | erster 0x4D-Frame | Zustand |
+| --- | ---: | ---: |
+| 336/496 | 58 | 2 |
+| 680/496 | 61 | 2 |
+| 808/496 | 58 | 2 |
+| 1088/464 | 58 | 2 |
+| 1664/656 | 65 | 2 |
+| 2568/656 | 57 | 2 |
+| 2840/640 | 85 | 2 |
+
+Damit ist die frühere Regel `kind 93 && y < 600 = Deko` für L22 falsch:
+Sie hätte die vier aktiven Effekte bei y 464/496 abgeschaltet. `deko` gilt
+jetzt nur noch für L05. Im Nachbau berühren `setze(336,496)` und
+`setze(680,496)` die L22-Effekte wieder (`tot=31`, Leben 3 → 2); die
+L05-Dekos bleiben mit `tot=0` wirkungslos, der aktive L05-Kontakt bleibt
+bei `tot=136`.
+
+**Prüfung Phase 54:** `node --check kern.js` 0; `regress.js` unverändert
+(`Level 1-32: ok`); `spur.js` 3952 Bilder, md5
+`0bb914371df4577d9f2eb9f21087b95f`, unverändert gegenüber Phase 53.
+
+## Phase 55: L22-0x5D-Kontakt-Tod (1.22.9)
+
+**PyBoy-Messung L22:** Bei den sieben aktiven 0x5D-Effekten setzt der
+Kontakt jeweils `$A201=0x5F` und `$A224=0xFF`; der Treffer liegt am
+Kollisionspunkt der Box:
+
+| L22-Slot | Kontakt Mario | `$A201` | `$A224` |
+| --- | --- | ---: | ---: |
+| 336/496 | 318/468 | 0x5F | 0xFF |
+| 680/496 | 663/468 | 0x5F | 0xFF |
+| 808/496 | 790/468 | 0x5F | 0xFF |
+| 1088/464 | 1070/436 | 0x5F | 0xFF |
+| 1664/656 | 1647/623 | 0x5F | 0xFF |
+| 2568/656 | 2550/623 | 0x5F | 0xFF |
+| 2840/640 | 2823/610 | 0x5F | 0xFF |
+
+Die y-Folge ist dieselbe wie in L05: **468 → 432 → 468** (24 Bilder
+stehen, 36 hoch, 36 zurück), danach der normale Fall. Der Nachbau löst den
+Kontakt für L22 über die echte `kollision(o)` aus und startet die Folge an
+der aktuellen Mario-Position; L05 behält den festen Kontaktpunkt
+233/740. Beide benutzen `kontaktTod()` mit 96 Kontaktbildern und 40
+Todesbildern (`tot=136`).
+
+**Prüfung Phase 55:** L22 `setze(318,468)` und fünf weitere aktive
+Kontaktpunkte ergeben `tot=136`, Leben 3 → 2; die y-Folge im Nachbau ist
+**468 → 468 → 452 → 437 → 432 → … → 468**. L05 bleibt bei zwei Läufen
+**f173/f481, x233/y740**. `node --check kern.js` 0; `regress.js`
+unverändert; `spur.js` 3952 Bilder, md5
+`0bb914371df4577d9f2eb9f21087b95f`, unverändert.
+
+## Phase 56: Herz-Items stehen still (1.23.0)
+
+**Originalmessung (PyBoy, Rev-B):**
+
+| Level | Slot | Art | Level-X/Y | Beobachtung |
+| --- | ---: | ---: | --- | --- |
+| L18 | 0 | 21 | 248/408 | 160 Bilder x und y unverändert |
+| L18 | 1 | 21 | 264/408 | 160 Bilder x und y unverändert |
+| L02 | 2 | 15 | 664/240 | 160 Bilder x und y unverändert |
+
+Die Slots wurden nach dem Erscheinen im Bild angehalten und 160 Bilder lang
+beobachtet; `+8` blieb 1, `+23` blieb 0. Das Original bewegt beide Herz-Arten
+also nicht.
+
+**Fehler im Nachbau:** Die Item-Schleife ließ jedes Item außer Art 20 mit
+`sin(...) * 2` wippen. Für Art 15/21 war das eine Erfindung ohne ROM-Beleg und
+verschob die Trefferposition um bis zu 2 px.
+
+**Korrektur:** Art 15 und 21 bleiben wie Art 20 auf `y0`.
+
+**Prüfung Phase 56:** Vor der Korrektur schwankte L18 Art 21 zwischen
+406,00 und 410,00; danach steht der Slot über 320 Bilder exakt auf 408. L02
+Art 15 steht über 36 aktive Bilder exakt auf 240. `node --check kern.js` und
+`spiel.js` 0; `regress.js` `Level 1-32: ok`, L1 x196/y468, Hase minY 399,
+L19 452→392→452, L5 bildY 81, Art17 x665/y448; `spur.js` 3952 Bilder md5
+`0bb914371df4577d9f2eb9f21087b95f` unverändert (die Spur enthält keine
+Herz-Szenen). Version 1.23.0, `kern.js?v=83`, `spiel.js?v=100`.
+
+## Phase 45: Kontakt mit Art 9/34/77 hebt nur an (1.20.0)
+
+**ROM-Beleg (Rev-B, `home.asm`):** Die Objektschleife `$2D7D` liest über
+`$2EDD` das Kunstbyte `+18`. Art 9/34/77 tragen dort `0x4E`/`0x4D`; Bit 6
+ist gesetzt. `$2DC6` setzt bei Kontakt Bit 4 in Slot `+23` und springt für
+diese Bytes nach `$2E6F` (nicht in den Schadenszweig). `$2E8E` setzt
+`$A224=15`/`$A460=20`; ohne Powerup folgt `$319F` → `$31D1` mit
+`$A224=255`, `$A222=0` und **`$A201=95`**. Die Bewegung übernimmt
+`$315C` mit `MarioSpeedTableDead` (`$31EF`, 96 Werte): 95…72 = 0
+(24 Bilder Stillstand), 71…48 = aufwärts, 47…0 = abwärts. Die Summe ist
+**36 px hoch und 36 px zurück**; es wird kein Leben abgezogen.
+
+**Originalmessung (PyBoy, rechts+rennen, Bild für Bild):**
+
+| Level | Art | Kontakt | Mario y | Leben |
+| --- | --- | --- | --- | --- |
+| L01 | 9 | f281, x 442 | 468 → 432 → 468 | 5 → 5 |
+| L12 | 77 | f164, x 288 | 452 → 416 → 452 | 5 → 5 |
+| L21 | 34 | f136, x 225 | 148 → 112 → 148 | 5 → 5 |
+
+**Einbau in `kern.js`:** Für `kind === 9 || 34 || 77` gibt es eine eigene
+Näheprobe (die ROM-Box beginnt 8…12 px unter Marios Füßen) und statt
+`schaden()` den Kontaktzweig: `vIdx=95`, `kontakt=96`, waagerecht stehen,
+`KONTAKT_V` = `MarioSpeedTableDead`, danach normaler Fall. Das Objekt wird
+pro Slot gesperrt (ROM `+23` Bit 4), damit der Kontakt nicht erneut zündet.
+Art 9→10 beim Stampfen und Art 1→2 bleiben unberührt.
+
+**Prüfung Phase 45:** `regress.js` unverändert (`Level 1-32: ok`, L1 x196/y468,
+Hase minY 399, L19 452→392→452, L5 bildY 81, Art17 x665/y448); `ver4.js`
+weiter **Slot 575** (x 575,75); `pruefe42c.js` Art 10 65 und Art 2 88 sichtbare
+Bilder; `spur.js` 3952 Bilder, nur die vier Kontaktszenarien geändert
+(L01 zweimal): L01 x438/y432, L12 x271/y416, L21 x220/y112, jeweils
+**Leben 3** statt 2.
+
 ## Phase 44: Levelrunde und Abschluss (1.19.9)
 
 **Neu gefunden und behoben (Phase 42 nachgezogen):** Art 10 und Art 2 wurden
@@ -988,11 +1353,6 @@ und Sonderfälle: Art 9→10 und Art 1→2 in L01, Art 17/58/86/12/79, Ketten un
 vertikale Gegner in L07/L08/L12/L21, Items in L01/L11/L16/L19/L23/L26.
 
 **Bewusst offen (nicht geraten):**
-- Kontakt mit Art 9/34/77 hebt Mario im Original nur an (L01 468→432,
-  L12 452→416, L21 148→137), der Nachbau nimmt weiter Schaden. Der
-  Mechanismus des Anhebens ist nicht gemessen (Phase 30/32, A4).
-- L05 hält Mario im Original auf `0x65/0x66` bei y 704…740; unklar, ob Kachel
-  oder bewegtes Objekt (Phase 30 §2, C2).
 - Kamera-Nachziehen am Levelstart 1–2 Bilder zu früh (2 px, kosmetisch).
 - Lufttempo im normalen Sprung, Auto-Neusprung bei gehaltener A und die
   übrigen ungemessenen Arten bleiben unverändert.
@@ -1432,14 +1792,14 @@ L01 Art 9 steht im Original ab f205 (Rennen) auf **472/496** und läuft nach 15
 Bildern Stillstand mit 0,25 px/Bild – der Nachbau trifft dieselben Werte, läuft
 nur 4 Bilder früher los. L02 Art 20 hält im Original **Y = 424,0** über 103
 Bilder und wird als Hintergrundkachel gezeichnet (kein OAM-Sprite); das
-Wippen im Nachbau war erfunden und ist für Art 20 entfernt (`kern.js`), Art
-15/21 sind noch nicht gemessen. Art 1 in L01 bleibt ungeprüft (Fenster erst ab
+Wippen im Nachbau war erfunden und ist für Art 20 entfernt (`kern.js`). Art
+15/21 sind in Phase 56 ebenfalls gemessen und stehen im Original still; das
+Wippen ist dort seit 1.23.0 entfernt. Art 1 in L01 bleibt ungeprüft (Fenster erst ab
 Kamera 472, Mario bleibt bei 442 stehen).
 
-**Noch offen (gemessen, nicht korrigiert):** Der Kontakt mit Art 9/34/77 tötet
-im Nachbau weiterhin, im Original wird Mario nur gestoppt und angehoben (L01
-442/36 px, L12 288/36 px, L21 225/11 px); nach der Aktivierung stirbt er L01 bei
-435 (Original 442), L12 bei 271 (288), L21 bei 220 (225). L05: das Original
+**In Phase 45 erledigt:** Der Kontakt mit Art 9/34/77 wurde nach der ROM-Messung
+umgesetzt: Mario wird gestoppt und 36 px angehoben (L01 442, L12 288, L21 225),
+ohne Lebensverlust. L05: das Original
 hält Mario auf den Kacheln `0x65/0x66` bei y 740, hebt ihn 36 px auf 704 und
 lässt ihn erst danach fallen; der Nachbau kennt `fest = id < 0x48` und fällt bis
 781 durch.
@@ -1633,7 +1993,8 @@ prüft die Konsistenz.
   `$A201 += 4` bis `$48`; Wasser-Zweig mit `stroke = 50`, `$A201 += 2` bis
   `$4A` und `vWater`; Down-Spin mit V 48/75 in `kopfStoss`; der alte
   Ersatz `if (modus & 1) vy = -1` ist entfernt.
-- `spiel.js`: Duckpose (obere 16 px der Standpose, 8 px tiefer),
+- `spiel.js`: Duckpose (obere 16 px der Standpose, 8 px tiefer; in
+  Phase 48 durch den echten ROM-Frame ersetzt),
   Drehzeichnung bei `spin`,
   `Enter`/`NumpadEnter` pausiert und setzt fort, Version 1.19.9.
 - `mario-land-2.html`: Cache-Buster `kern.js?v=69`, `spiel.js?v=85`
@@ -1657,8 +2018,9 @@ prüft die Konsistenz.
   60 px; der neue steigt nach ROM bis `$4A` und sinkt danach wieder. Alle
   übrigen Abschnitte sind unverändert.
 
-**Grenzen:** Keine Browser-Tests (Vorgabe). Die Duckpose ist nur die
-Standpose mit +8 px, keine eigenen ROM-Kacheln 47/46/63/62. B-Aufnehmen und
-der Easy-Modus bleiben ungebaut, weil dafür kein belastbarer ROM-Pfad
-vorliegt. Der Bohrersprung ist im Auslöser und Flug eingebaut; die
-Blocktabelle wurde nicht für jeden Block einzeln nachgemessen.
+**Grenzen:** Keine Browser-Tests (Vorgabe). Die Duckpose nutzt seit
+Phase 48 die ROM-Kacheln 47/46/63/62. B-Aufnehmen/Tragen/Werfen ist in
+Phase 49 nachgezogen; der Easy-Modus bleibt ungebaut, weil dafür kein
+belastbarer ROM-Pfad vorliegt. Der Bohrersprung ist im Auslöser und Flug
+eingebaut; seit Phase 47 ist auch die Blocktabelle belegt (0x00→0x60,
+0x01/0x02→0x07, 0x03→0x7F, alle anderen unverändert).

@@ -19,7 +19,7 @@
  */
 'use strict';
 (function () {
-  const VERSION = '1.19.9';
+  const VERSION = '1.23.0';
   const LEVEL_ANZAHL = 32;
   const SP_TRAINER = 'mario-land-2-trainer';
   const SP_LEVEL = 'mario-land-2-level';
@@ -642,16 +642,16 @@
     ctx.fillRect(dx + 11, dy - 4, 1, 4);
   }
 
-  /* Mario: vier Posen als 16x24-Frames (stehen, laufen 1/2, Sterben). Im
-     Original entsteht die Animation durch Umschreiben der Kacheln; die Posen
-     zeigen nach rechts (Messung L02: Deckung 0,84 mit dem Original nach
-     rechts, 0,72 gespiegelt). Die Todespose lag im Blatt gespiegelt vor und
-     wurde in mario.png mitgedreht, damit alle vier Posen gleich ausgerichtet
-     sind. */
+  /* Mario: fuenf Posen als 16x24-Frames (stehen, laufen 1/2, Sterben,
+     Ducken). Im Original entsteht die Animation durch Umschreiben der Kacheln;
+     die Posen zeigen nach rechts (Messung L02: Deckung 0,84 mit dem Original
+     nach rechts, 0,72 gespiegelt). Die Todespose lag im Blatt gespiegelt vor
+     und wurde in mario.png mitgedreht. Frame 4 ist der echte 16x16-Duckframe
+     aus den ROM-Kacheln 47/46/63/62 (OAM y 122/130). */
   let landeBilder = 0;
   function marioPose(z) {
     if (z.tot > 0) return 3;
-    if (z.duck && z.boden) return 0;                          // Ducken: Standpose
+    if (z.duck && z.boden) return 4;                          // eigener ROM-Duckframe
     if (!z.boden) return 1 + (Math.floor(z.frame / 6) % 2);   // Sprung/Fall: Beinwechsel
     if (landeBilder > 0) return 0;                            // Landung: Standpose
     if (Math.abs(z.vx) < 0.05) return 0;
@@ -665,9 +665,9 @@
     const dx = Math.round(z.x - ox);
     const dy = Math.round(z.y - oy) + 6;
     const bild = marioBild(z.power) || tiles.mario;
-    /* Phase 43: Ducken ist im ROM eine kürzere Figur (OAM y 42 bleibt,
-       nur x 114 -> 122). Deshalb die oberen 16 px der Standpose nehmen und
-       8 px tiefer setzen – die Füße bleiben auf dem Boden. */
+    /* Phase 48: Ducken ist im ROM eine eigene 16x16-Figur aus den Kacheln
+       47/46/63/62 (OAM y 122/130). Frame 4 wird 8 px tiefer gesetzt, damit
+       die Füße auf dem Boden bleiben. */
     const duck = z.duck && z.boden;
     const hoehe = duck ? 16 : 24;
     const dyBild = dy + (duck ? 8 : 0);
