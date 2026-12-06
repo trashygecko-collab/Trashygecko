@@ -1068,8 +1068,7 @@
            Phase 31, ROM: $4C31 kopiert die 6 Rekordbytes unveraendert in den
            Slot, kein Schreibzugriff auf +3/+4 – der Stern haelt seine
            Level-Y. Gemessen L02 Art 20: Slot-Y exakt 424,0 ueber 103 Bilder,
-           im Nachbau wippte er 424,8…426,0 (Erfindung aus Phase 6). Art 15/21
-           sind noch nicht gemessen und behalten das Wippen. */
+           im Nachbau wippte er 424,8…426,0 (Erfindung aus Phase 6). */
         /* Phase 56: Auch Art 15 und 21 stehen still. Originalmessung L18
            (zwei Herzen, x 248/264, y 408) und L02 (Art 15, x 664, y 240):
            Slot-Y ueber 160 Bilder unveraendert. */

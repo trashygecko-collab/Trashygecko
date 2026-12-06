@@ -3,7 +3,7 @@
 Einzelspieler-Nachbau mit 32 Leveln und sieben geheimen Ausgängen, gebaut nach der
 ROM-Rekonstruktion (Phasen 7–11). Läuft komplett lokal, ohne Server, ohne Netz.
 
-Stand: **Version 1.23.0** (Phase 56, Herz-Items stehen still).
+Stand: **Version 1.23.1** (Phase 56, Herz-Items stehen still).
 
 ## Steuerungs- und Spezialbewegungs-Audit (Phase 43, 1.19.9)
 
@@ -1298,6 +1298,10 @@ Art 15 steht über 36 aktive Bilder exakt auf 240. `node --check kern.js` und
 L19 452→392→452, L5 bildY 81, Art17 x665/y448; `spur.js` 3952 Bilder md5
 `0bb914371df4577d9f2eb9f21087b95f` unverändert (die Spur enthält keine
 Herz-Szenen). Version 1.23.0, `kern.js?v=83`, `spiel.js?v=100`.
+
+**Version 1.23.1:** Nur der veraltete Kommentar vor der Phase-56-Regel wurde
+entfernt; Spielverhalten und Messwerte bleiben unverändert. `kern.js?v=84`,
+`spiel.js?v=101`.
 
 ## Phase 45: Kontakt mit Art 9/34/77 hebt nur an (1.20.0)
 
