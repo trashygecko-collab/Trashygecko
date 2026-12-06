@@ -16,7 +16,9 @@
      0x84 -> Art 4 (Stern), 0x88 -> Art 8 (Mondphysik, setzt im ROM Bit 2 von
      sMoonPhysics). Das Byte steht je Objekt in den Leveldaten (`art`). */
   const KUNST_ART = { 4: 'stern', 8: 'mond' };
-  const HINDERNIS_ART = { 12: 1, 23: 1 };   // Pflanze (stationär), Stachelblock
+  /* 79 = Kettenkugel (Pumpkin L07/L10, ROM $55FE): reines Hindernis, nicht
+     stampfbar, haengt an fester X-Position und faehrt auf und ab. */
+  const HINDERNIS_ART = { 12: 1, 23: 1, 79: 1 };   // Pflanze (stationär), Stachelblock, Kettenkugel
 
   const K = {};
   let daten = null, raster = null, physik = null, modus = 0;
@@ -161,6 +163,7 @@
     o.tot = false; o.aktiv = false; o.weckt = false;
     o.wach = false; o.phase = 0; o.phaseT = 0;
     o.lauf = 0; o.animT = 0; o.richtung = 1; o.stroke = 0;
+    o.ketteT = 0; o.verschoben = false;
     o.x = o.x0; o.y = o.y0; o.vx = o.vx0 || 0; o.vy = 0;
   }
   function toete(o) { o.besiegt = true; o.tot = true; }
@@ -564,6 +567,26 @@
         /* Herz und Stern schweben an ihrem Platz (Phase 6: Art 15/21 Herz,
            20 Stern) – kein Lauffenster, keine Bodenprobe. */
         o.y = o.y0 + Math.sin((frame + o.kind * 7) / 26) * 2;
+      } else if (o.kind === 79) {
+        /* Phase 38, ROM $55FE + Originalmessung L07 (Levelsatz x 328/y 368):
+           Kettenkugel. Beim Aktivieren rueckt das X einmal um 4 px nach links
+           ($3D22 mit b=4, gemessen 328 -> 324). Danach laeuft der Zyklus
+           $EC = $20 (32 Objektbilder = 64 Bilder Stillstand), $E8 = $40
+           (32 Objektbilder je 2 px = 64 px in 64 Bildern), gespiegelt zurueck.
+           Gemessen: y 368..432, x konstant 324, Stillstand 64 Bilder oben
+           (Bild 247..310) und unten (121..184), Umkehr dort, Periode 252-256.
+           Der Zyklus startet erst, wenn die Kugel im Bild ist (im Original
+           wartet der Slot vorher in Zustand 1 und bewegt sich nicht). */
+        if (!o.verschoben) { o.x = o.x0 - 4; o.verschoben = true; o.ketteT = 0; }
+        if (!o.wach && o.y > cam.y - 24 && o.y < cam.y + 168) o.wach = true;
+        if (o.wach) {
+          const t = (o.ketteT | 0) % 256;
+          o.ketteT = (o.ketteT | 0) + 1;
+          if (t < 64) o.y = o.y0;
+          else if (t < 128) o.y = o.y0 + (t - 64);
+          else if (t < 192) o.y = o.y0 + 64;
+          else o.y = o.y0 + 64 - (t - 192);
+        }
       } else if (String(o.muster || '').indexOf('Läufer') >= 0) {
         if (!o.weckt && o.x < cam.x + OBJEKT_WECK) o.weckt = true;
         if (o.weckt) {
