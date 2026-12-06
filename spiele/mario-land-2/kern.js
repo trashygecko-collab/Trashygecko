@@ -200,6 +200,7 @@
     cam.y = Math.max(72, Math.min(kamY, 704));
     camY0 = cam.y;           // Ruhehöhe für die senkrechte Kamera (Phase 32)
     sieg = null; a221 = 0; a218 = 0; unverwundbar = 0; blockAnims = []; schutz = 0;
+    fallAktiv = false;        // Phase 33: Luftzustand darf nicht in den neuen Level lecken
     if (alles) {
       muenzen = 0; leben = 3; zeit = daten.zeit; frame = 0;
       for (const o of objekte) { o.x = o.x0; o.y = o.y0; o.tot = false; }
@@ -342,10 +343,16 @@
     /* Phase 29: das Original laeuft nach links langsamer (gemessen L01/L02
        7 px je 8 Bilder = 0,875) als nach rechts (9 px je 8 Bilder = 1,125);
        Rennen ist in beiden Richtungen 1,5 (Muster 1,2). */
+    /* Phase 33, Originalmessung L01 ($FFC2/3): in der Luft genau 1,0
+       px/Bild (Rennen 1,5), also der Bodenwert 1,125 gekappt. */
+    const luft = !mario.boden && fallAktiv;
+    const tempoLuft = tasten.run ? physik.rennen : physik.gehenLuft;
     const tempoRechts = imWasser ? (tasten.jump ? 1.0 : 0.5)
-      : (tasten.run ? physik.rennen : physik.gehen);
+      : luft ? tempoLuft
+        : (tasten.run ? physik.rennen : physik.gehen);
     /* im Wasser und beim Rennen gilt links dasselbe Tempo wie rechts */
-    const tempoLinks = imWasser || tasten.run ? tempoRechts : physik.gehenLinks;
+    const tempoLinks = imWasser || tasten.run ? tempoRechts
+      : (luft ? tempoLuft : physik.gehenLinks);
     let ziel = 0;
     if (tasten.right) ziel = tempoRechts;
     else if (tasten.left) ziel = -tempoLinks;
@@ -368,15 +375,21 @@
           mario.vx += richtung * Math.min(0.16, Math.abs(mario.vx));
           if (mario.vx * richtung >= 0) mario.vx = ziel;
         } else if (Math.abs(mario.vx) < Math.abs(ziel)) {
-          mario.vx += richtung * Math.min(0.078, Math.abs(ziel) - Math.abs(mario.vx));
-        } else {                      // zu schnell (Rennen losgelassen): 0,05 abbauen
+          /* Anlauf: am Boden 0,078 px/Bild^2, in der Luft 0,25 (L01: aus dem
+             Stand 0,0,+1,0,+1,1,1, rund 4 Bilder bis 1,0). */
+          mario.vx += richtung * Math.min(luft ? 0.25 : 0.078,
+            Math.abs(ziel) - Math.abs(mario.vx));
+        } else if (luft) {
+          mario.vx = ziel;              // 1,125 -> 1,0 im Absprung
+        } else {                        // zu schnell (Rennen losgelassen): 0,05 abbauen
           mario.vx -= richtung * Math.min(0.05, Math.abs(mario.vx) - Math.abs(ziel));
         }
-      } else if (mario.vx !== 0) {
+      } else if (!luft && mario.vx !== 0) {
         /* Phase 29, Originalmessung (Bremsen aus dem Rennen, dx je Bild):
            1,2 ×5 = 10 Bilder 1,5, dann 8 Bilder 1,0, dann Stillstand – zwei
            Plateaus statt einer Rampe. Aus dem Gehen ist das nicht gemessen,
-           dort bleibt die lineare 0,05-Rampe. */
+           dort bleibt die lineare 0,05-Rampe. In der Luft gibt es kein
+           Auslaufen (Phase 33: 40 Bilder weiter +1). */
         const v = Math.abs(mario.vx);
         if (mario.bremse > 0 || v >= 1.4) {
           mario.bremse++;
@@ -387,7 +400,8 @@
         }
       }
       if (Math.abs(mario.vx) < 0.001) mario.vx = 0;
-      if (mario.vx !== 0 && ziel !== 0) mario.bremse = 0;
+      if (luft) mario.bremse = 0;
+      else if (mario.vx !== 0 && ziel !== 0) mario.bremse = 0;
     }
 
     // Sprung (Mond: Absprung beginnt bei Index $30, gemessen y 467/466/...)
@@ -410,6 +424,9 @@
          immer der hohe (gemessen $A216=2 ohne Rennen: 69 px). */
       mario.vIdx = (modus & 4) ? 0x30 : (mario.power === 2 || tasten.run ? 75 : 48);
       mario.boden = false;
+      /* Phase 33: das Original springt bereits mit dem Lufttempo ab (L01:
+         erster Luftschritt +1, nicht der Bodenwert 1,125). */
+      if (mario.vx !== 0) mario.vx = Math.sign(mario.vx) * tempoLuft;
       /* fallAktiv bleibt an: nach einem Sprung darf der Index 0 NICHT wieder
          auf 24 gesetzt werden (Original faellt dann mit v[0] = 3 px/Bild,
          gemessen Hasensprung f50-f62). Nur beim Absturz ueber eine Kante

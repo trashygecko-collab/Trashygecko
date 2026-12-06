@@ -823,6 +823,57 @@ der Nachbau braucht eine neue Flanke. Ebenso läuft Mario im Original in der
 Luft 1,0 px/Bild statt 1,125. Beides betrifft alle Formen, nicht nur die
 Karotte.
 
+## Phase 33: waagerechtes Tempo in der Luft (Version 1.18.0)
+
+Die RAM-Untersuchung der Phase 33 galt der Luftsteuerung – dem offenen Punkt
+hinter der Karotten-Power: der Nachbau lief in der Luft mit dem Bodenwert
+1,125 px/Bild, das Original mit 1,0. Gemessen mit PyBoy (ROM Rev-B, L01,
+Zustand `L01.state`) über `$FFC2/3`, Bild für Bild.
+
+| Lage | Original | Nachbau vorher | jetzt |
+| --- | --- | --- | --- |
+| Gehen, dann springen (rechts) | 1,1,1,1 … = **1,0 px/Bild** | 1,1,1,2 = 1,125 | **1,0** |
+| Renn-Sprung (B + rechts) | 2,1,2,1 = **1,5** | 1,5 | **1,5** |
+| Richtung in der Luft loslassen | kein Auslauf, 40 Bilder weiter +1 | rampte mit 0,05 ab | **kein Auslauf** |
+| Aus dem Stand in der Luft rechts | 0,0,+1,0,+1,1,1 (rund 4 Bilder bis 1,0) | sofort 1,125 | **0,25 px/Bild² bis 1,0** |
+| Karotte (Hase) waagerecht | +1 jedes Bild, auch im Schweben | 1,125 (12 % zu schnell) | **1,0** |
+
+**ROM-Routine:** Bank 0 ab `$181F`. Sie sichert x nach `$A227/$A228`, bildet
+den Index aus `$A200` + (`rDIV` `$FF97` & 7), nimmt den Schritt aus `$A202`
+(Unterpixel) und `$A219` und addiert ihn auf x; die Tabelle `$1A02` liefert
+dafür 0/1/2 als Dither (Sonderfall `$1B02`, wenn `$A24F`/`$A26D`/`$A287`
+Bit 1 gesetzt ist). `$A200` läuft am Boden +4 je Bild bis 187 (0xBB), in der
+Luft −1 je Bild und nach dem Loslassen am Boden −4 je Bild – daher die
+unterschiedlichen Rampen. Das Original springt schon mit dem Lufttempo ab
+(erster Luftschritt +1, nicht 1,125).
+
+**Umsetzung:** `daten.js` hat `physik.gehenLuft = 1.0`; `kern.js` führt den
+Luftfall in derselben Waagerecht-Verzweigung wie den Boden (`luft =
+!boden && fallAktiv`) und verstellt dort nur zwei Werte: Anlauf 0,25 statt
+0,078 px/Bild², und ist `vx` schneller als das Ziel, wird es gekappt statt mit
+0,05 abgebaut; ohne Richtung wird nicht gebremst (kein Auslauf), `bremse`
+bleibt 0. Das Ziel selbst kommt aus `tempoRechts`/`tempoLinks` (1,0, mit B
+1,5, links wie rechts), im Absprungbild wird `vx` auf dasselbe `tempoLuft`
+gesetzt. Gegensteuern bleibt 0,16. Eine eigene zweite Verzweigung gibt es
+nicht mehr – die Fassung davor war 12 Zeilen länger und lief Bild für Bild
+gleich. Der Luftfall greift nur bei `boden == false` **und** `fallAktiv`, damit
+die Startrampe am Boden und der erste Frame eines Levels unverändert bleiben;
+`fallAktiv` wird jetzt auch in `neustart()` zurückgesetzt (vorher konnte der
+Luftzustand in den nächsten Level lecken).
+
+**Geprüft:** dx-Muster der vier Luftfälle und der Karotte im Nachbau gleich
+den ROM-Werten; nach der Zusammenfassung sind Luftmuster (`luft_nachher.txt`,
+md5 `7cb3381a…`) und die 3952-Bilder-Spur der Phase 32 (md5 `bae45f30…`)
+byte-gleich zur Fassung mit zwei Zweigen; Regressionstest Phase 36 unverändert
+(L1 Hase minY 399,
+L19 Wasser 452→392→452, L5 Bild-Y 81); Spur-Vergleich Phase 32 ändert nur
+das Fall-Szenario (L5 x 259 → 253 nach 420 Bildern).
+
+**Offen:** Den Dither aus `$1A02` bildet der Nachbau nicht nach (Muster
+0,0,0,1… statt 0,0,1,0,1…); der Sturz über eine Kante ist nicht separat
+gemessen (L05 läuft dort über Treppen), es gilt dieselbe Routine wie im
+Sprung. Die Rampen von `$A200` (+4/−1/−4) sind noch nicht nachgebaut.
+
 ## Phase 32: Sprung, senkrechte Kamera, Bremsen, Levelrand und Art 86 (Version 1.17.0)
 
 Die Messungen aus Phase 15, 29 und 30 lagen vor, waren aber nicht umgesetzt.
