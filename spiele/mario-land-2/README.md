@@ -320,13 +320,291 @@ Item-Art aus **`$A26C`** und setzt daraus den Zustand `$A216`:
 
 Im Nachbau setzt die Aufnahme den Zustand **direkt** (nicht `max`) – wie `$3455`.
 Item-Objekte fallen 1 px/Bild, laufen dann 0,5 px/Bild und drehen an Wänden um;
-Berührung sammelt sie ein. Welcher Block welche Art liefert, ist im ROM nicht
-entschlüsselt: **0x00 = Pilz, 0x03 = Blume, 0x00 im Baumgebiet (L2–L6) = Karotte**
-(Zuordnung des Nachbaus, ausdrücklich keine ROM-Belegung).
+Berührung sammelt sie ein.
+
+### Welcher Block welches Item auslöst (Phase 34, gemessen)
+
+Belegt ist, dass der Kopfstoß die Kachel über dem Kopf (**`$A20D`**) liest und
+nach der Kachel **und** nach Marios Zustand (**`$A216`**) verzweigt. Damit ist
+die feste Zuordnung „0x00 = Pilz, 0x03 = Blume“ aus Phase 33 **nicht belegt** –
+ob sie inhaltlich falsch ist, sagt die Messung nicht. Routine `$1993` (Kachel
+lesen ab `$1996`):
+
+| Kachel | Zustand 0 | Zustand ≥ 1 | Stelle |
+| --- | --- | --- | --- |
+| `$00` | Zweig **2** | Zweig **1**, `$A478=1` | `and a` → `$19B0` |
+| `$03` | Zweig **6** | Zweig **5**, `$A478=1` | `cp $03` → `$19C1` |
+| `$01` | Münze (`$A460=7`, `$A26C` bleibt 0) | dito | `cp $01` → `$19D2` |
+| `$7E` | Zweig **3** | dito | `cp $7E` → `$19AC` |
+| ab `$04` | keine Reaktion (`ret nc`) | | `cp $04` |
+
+Der Zweig geht als Typ in die Objektliste **`$AA80`** (`$5960`). Typ 1 und 5
+zeichnen das aufsteigende Item als Spritepaar **101/102** (`$5A07`). Typ 2
+schreibt in Bild 2 die Kachel `0x18` (`$5BFC`) und in Bild 8 Kachel 0 (`$5BBC`);
+Typ 6 ist **kein** Durchfaller – die Bytes bei `$59DA` sind `cp $06` /
+`jp z, $5B7E`, sein Handler schreibt in Bild 8 Kachel 3 (`$5BC8`). Beides ist in Phase 36
+gemessen (Abschnitt „Typ 2 und 6“).
+
+**Im Emulator nachgemessen** (PyBoy 2.9.0, ROM Rev-B, Zustände `L32` und `L04`):
+Testkachel in genau die Rasterzelle gelegt, die `$1EFA` liest, dann von unten
+angesprungen. Die Zelle ist `$B000 + Spalte·256 + Zeile` mit
+`Spalte = ((($B7−16)&$F0)>>4) | (($B8&$0F)<<4) + $B0` und
+`Zeile = ((($B9−8)&$F0)>>4) | (($BA&$0F)<<4)`; Gegenprobe: der Wert an dieser
+Adresse war in jedem Bild gleich `$A20D`.
+
+| Kachel | Zustand | `$A460` | `$A478` | Objekt `$AA80` |
+| --- | --- | --- | --- | --- |
+| `00` | 0 | `02` | `00` | Typ **02** |
+| `00` | 1 | `02` | `01` | Typ **01** |
+| `03` | 0 | `02` | `00` | Typ **06** |
+| `03` | 1 | `02` | `01` | Typ **05** |
+
+Damit sind die Code-Zweige im laufenden Spiel bestätigt: **0x00 und 0x03 sind
+beide Item-Blöcke**, und derselbe Block liefert je nach Zustand einen anderen
+Zweig; eine feste Kachel→Item-Tabelle ist damit nicht belegt.
+
+**Welche Item-Art entsteht (zweite Messung):** Nach dem Code kommt die Art
+**nicht** aus der Kachel, sondern aus dem Kunstbyte des Item-Objekts. Die
+Aufnahme läuft über `$2DC6`:
+`ld a,[$A2A9]` / `bit 7,a` / `and $7F` / `ld [$A26C],a` – ist Bit 7 im Kunstbyte
+gesetzt, geht die Art direkt nach `$A26C`, sonst greift die normale
+Power-up-Logik über `$A244`.
+
+| Level | Kunstbyte `$A2A9` | `$A244` | `$A26C` | `$A216` danach |
+| --- | --- | --- | --- | --- |
+| L02 | `84` | `1C` | `04` (Stern) | 0 |
+| L18 | `88` | `05` | `08` (Mondphysik) | 0 |
+
+Gemessen im Aufnahmebild (PyBoy 2.9.0, Rev-B, Autopilot rechts + Sprung im
+26-Bilder-Takt): L02 stößt in Bild 1137 an (`$A460=08`), Bild 1138 wird
+aufgenommen; L18 nimmt in Bild 252 auf. `$A216` blieb in beiden Fällen 0 – die
+Art ändert den Zustand nicht.
+
+**Warum aus dem Testblock kein Item kam:** Die Sprite-Kacheln **101/102**, die
+Typ 1 und 5 zeichnen, sind in den Messleveln mit HUD-Ziffern belegt (Bank
+`$8000`, `$8650`/`$8660` = „5“/„6“, Bild `temp/phase34/spr_L32.png`). Die
+Item-Grafik wird also levelweise in diese Kacheln geladen; fehlt sie, bleibt
+`$A26C` 0, auch wenn der Verzweigungszweig stimmt.
+
+**Echte Blockstöße über alle Zustände** (Autopilot, je 1400 Bilder, `probe14.py`):
+L01 `$A460=07`/Material `70`, L06 `07`/`60`, L11 `08`/`60`, L13 `07`/`60` und
+`03`/`60`, L16 `07`/`54` und `07`/`55`, L22 `08`/`60`, L25 `08`/`5C`,
+L27 `07`/`54` (2×), L32 `08`/`60`. `$A478` blieb überall 0 (Zustand 0),
+`$A26C` nur bei den beiden Aufnahmen oben.
+
+**Fazit:** Eine belegte Zuordnung *Kachel + Zustand → Art 1–5* liegt nicht vor;
+die Nachbau-Zuordnung aus Phase 33 ist dadurch nicht widerlegt, nur unbelegt.
+Belegt sind zwei getrennte Ketten: Kachel + `$A216` → Objekttyp 1/2/5/6
+(Tabelle oben) und Kunstbyte des Item-Objekts → Art in `$A26C`. Welche Kunstbytes
+die Item-Objekte tragen, ist jetzt gemessen (Phase 35, nächster Abschnitt):
+Block-Items tragen **kein** Kunstbyte, levelabhängige Kunstbytes gibt es nur bei
+platzierten Item-Objekten. Der Nachbau folgt seit dem
+5.12.2026 dieser Verzweigung: `kern.js` liest `mario.power` als `$A216` und
+gibt Zustand 0 die schwächere, Zustand ≥ 1 die stärkere Art (0x00 → Art 1
+Pilz / Art 2 Blume, 0x03 → Art 2 Blume / Art 3 Karotte). Im Browser geprüft
+(Block in der Kopfzelle, Sprung): alle vier Fälle stießen an und warfen
+Pilz, Blume, Blume, Karotte aus.
+
+**Im echten Level durchgespielt (5.12.2026):** Level 1 über den Spielstart
+geladen und mit Tasteneingabe (rechts + Sprung) zu den Blöcken gelaufen;
+Trainer nur „unverwundbar“, weil an beiden Blockstellen Gegner stehen.
+Die Blöcke liegen in Level 1 in Zeile 28: `0x00` in den Spalten 82–88,
+`0x03` in Spalte 240 (daneben 242/Zeile 26 und 244/Zeile 24). Angestoßen,
+aufgenommen, Zustand notiert:
+
+| Block | Zustand vorher | Meldungen | Item | Zustand nachher |
+| --- | --- | --- | --- | --- |
+| `0x00` Spalte 84 | 0 | `block`, `super`, `power` | Pilz | 1 |
+| `0x00` Spalte 85 | 1 | `block`, `power` | Blume | 3 |
+| `0x03` Spalte 240 | 3 | `block`, `power` | Karotte | 2 |
+| `0x03` Spalte 240 (Neustart) | 0 | `block`, `power` | Blume | 3 |
+
+Im letzten Fall zeigt das HUD „Feuer“, und Taste B (X/Shift) erzeugt einen
+Feuerball (`feuer`-Meldung, Objekt fliegt 4 px/Bild). Damit sind Power-up
+und Feuerball über die Blöcke erreichbar. Beobachtung: Das Item erscheint
+in der Kopfzelle des angestoßenen Blocks und wird beim Hochspringen im
+selben Bild aufgenommen; ein Herausfallen und Auflaufen trat nicht auf
+(Spawnpunkt und Einsammelradius sind Nachbau, nicht gemessen).
 
 **Abweichung zu Phase 29:** dort wechselten 0x00/0x03 nur bei Zustand ≥ 1 die
 Kachel. Im Nachbau liefern sie auch bei Zustand 0 ein Item – sonst ist kein
 Power-up erreichbar. Bleibt als offener Punkt dokumentiert.
+
+### Welches Kunstbyte tragen die Item-Objekte (Phase 35, gemessen)
+
+Zwei getrennte Wege, beide nachgemessen (PyBoy 2.9.0, Rev-B):
+
+**1. Block-Items tragen kein Kunstbyte.** Der Block-Handler **`$5960`** (Bank 1)
+schreibt in den Spawn-Eintrag `$AA80` nur Typ, Frame und Position (`$5968`–`$598F`);
+ein Kunstbyte setzt er nicht. Die Typen 1 und 5 zeichnen das aufsteigende Item im
+Steigbild als festes Spritepaar **101/102** (`$5A07`), Typ 2 und 6 hüpfen nur den
+Block selbst (Sprite-Mapping 66, `$5B8A`) und schreiben die Kachel `0x18`
+(`$5BFC`, Phase 36). `$A2A9` wird ausschließlich aus
+dem Kunstbyte eines Objekt-Slots gelesen (`$2FED` → `$3007`, `$2D7D` → `$2EDD`,
+`$2F72` → `$2FAE`); `$2DC6` macht daraus nur dann eine Art, wenn Bit 7 gesetzt ist,
+sonst läuft die normale Power-up-Logik.
+
+Gemessen an echten `0x00`/`0x03`-Blöcken: Mario per Weltkoordinate unter die
+Blockzelle gesetzt, gesprungen, `$A20D`/`$A460`/`$A478`/`$A2A9`/`$A26C` und die
+Objektliste `$AD00` gelesen (`blockprobe.py`). In **L01 (Spalte 84 und 240), L02
+(245), L09 (139) und L22 (213)** stieß der Block in beiden Zuständen an:
+
+| Level/Block | Zustand | `$A460` | `$A478` | `$A2A9` | `$A26C` |
+| --- | --- | --- | --- | --- | --- |
+| L01 c84 (`0x00`) | 0 / 1 | `02` / `02` | `00` / `01` | `00` / `00` | `00` / `00` |
+| L01 c240 (`0x03`) | 0 / 1 | `02` / `02` | `00` / `01` | `00` / `00` | `00` / `00` |
+| L02 c245 (`0x00`) | 0 / 1 | `02` / `02` | `00` / `01` | `00` / `00` | `00` / `00` |
+| L09 c139 (`0x00`) | 0 / 1 | `02` / `02` | `00` / `01` | `00` / `00` | `00` / `00` |
+| L22 c213 (`0x00`) | 0 / 1 | `02` / `02` | `00` / `01` | `00` / `00` | `00` / `00` |
+
+In keinem Fall entstand ein Slot mit Kunstbyte ≥ `80` in `$AD00`; `$A2A9` und
+`$A26C` blieben 0. Der Block wählt also den **Typ**, nicht die Art – ein
+levelabhängiges Kunstbyte für Block-Items gibt es nicht.
+
+**2. Levelabhängige Kunstbytes gehören zu platzierten Objekten.** Autopilot über
+alle 29 Zustände (2000 Bilder, `slot_scan.py`), Kunstbyte des Objekt-Slots (`+18`)
+gesammelt. `80` = kein Sonderitem (Art 0), `81` = Art 1 (Pilz), `84` = Art 4
+(Stern), `88` = Art 8 (Mondphysik):
+
+| Level | Kunstbytes der Slots |
+| --- | --- |
+| L11, L22, L25 | `80`, `81` |
+| L18 | `80`, `88` |
+| L02, L04, L07, L15, L16, L23, L27, L28, L30, L32 | `80` |
+| übrige Zustände | kein Slot mit Kunstbyte ≥ `80` gesehen |
+
+Aufgenommen und damit belegt: **L02 `84` → Art 4 (Stern)** (Bild 1137/1138,
+`probe15.py`) und **L18 `88` → Art 8** (reproduziert, Bild 248; `$A216` bleibt 0).
+
+**Folge für den Nachbau:** Beide großen Zweige (Typ 1 für `0x00`, Typ 5 für `0x03`)
+zeichnen im Steigbild dasselbe Paar 101/102. Die Karotte aus `0x03` bei Zustand ≥ 1
+ist damit nicht belegt – sie bleibt eine Nachbau-Entscheidung, ebenso das Item bei
+Zustand 0 (Typ 2 und 6 zeichnen keins).
+
+### Platzierte Item-Kunstbytes als echte Items (Phase 37)
+
+Die beiden gemessenen Kunstbyte-Objekte stehen jetzt als Items in `daten.js`
+(Feld `art` je Objekt, von `kern.js` wie `$A2A9` gelesen). Der L02-Stern war
+schon als Art-20-Item vorhanden und trägt das Byte jetzt ausdrücklich; das
+L18-Objekt Typ `0x18` war bisher ein schadender Faller.
+
+| Level | Objekt | Kunstbyte | Art | Wirkung im Nachbau |
+| --- | --- | --- | --- | --- |
+| L02 | Typ `0x14`, x 392 / y 424 | `84` | 4 Stern | 300 Bilder unverwundbar |
+| L18 | Typ `0x18`, x 304 / y 192 | `88` | 8 Mondphysik | setzt Mondbit 2 = Wert 4 (`modus |= 4`), Wirkung Phase 39 |
+
+Beleg: L18 Slot 2 trägt `+18 = 88` und wird in Bild 248 aufgenommen
+(`$A26C=08`, `$A216=0`); L02 nimmt in Bild 1138 mit `$A2A9=84` / `$A26C=04`
+auf. `$34D9` setzt für Art 8 `set 2,[sMoonPhysics]`, also Bitnummer 2 = Wert 4;
+der Nachbau setzt dasselbe Bit. Die Physik von Bit 2 ist seit Phase 39 portiert
+(Wasser-Tabelle und Schweben mit gehaltenem A).
+
+Geprüft (Node und Chromium, Server 8765, Level 2 und 18): beide Items sind an
+ihrer Stelle sichtbar (Canvas-Pixel), verschwinden beim Kontakt und melden
+`stern` bzw. `mond`; L02 setzt `unverwundbar=300`, L18 `modus=4`. Mario wurde
+per `TGKern.setze` in Itemnähe gesetzt, nicht hingelaufen. Das zweite
+L18-Objekt Typ `0x18` (x 1648) bleibt Gegner – dafür liegt keine
+Kunstbyte-Messung vor.
+
+### Typ 2 und 6: was kleiner Mario am Block bekommt (Phase 36, gemessen)
+
+Der offene Punkt aus Phase 35: bei Zustand 0 schickt `$1996` die Kachel `0x00`
+in Typ 2 und `0x03` in Typ 6. Beide sind echte Handler: **`$5B70`** (Typ 2) und
+**`$5B7E`** (Typ 6). Die fünf Bytes bei `$59DA` sind keine Datentabelle, sondern
+`cp $06` / `jp z, $5B7E` – Typ 6 hat also einen eigenen Handler, der sich mit
+Typ 2 den Zweig **`$5BFC`** (Bild 2) und die Zeichnung **`$5B8A`** (Sprite-Mapping
+66) teilt. In Bild 8 räumt jeder Handler den Eintrag ab und schreibt seine
+Kachel: Typ 2 Kachel 0 (`$5BBC`), Typ 6 Kachel 3 (`$5BC8`).
+
+Gemessen (PyBoy 2.9.0, Rev-B, Level 1): Mario per Weltkoordinate unter den
+echten Block gesetzt, `$A216` = 0 bzw. 1, gesprungen, je Bild Typ, Frame,
+Blockzelle und Schatten-OAM (`$A100`) gelesen. Die Blockzelle stammt aus der
+`$1EFA`/`$5CF1`-Formel über `$B7`–`$BA` (`0x00` in Spalte 84 → `$CC54`, `0x03`
+in Spalte 240 → `$CCF0`):
+
+| Bild | Zelle bei `0x00` (Typ 2) | Zelle bei `0x03` (Typ 6) | OAM |
+| --- | --- | --- | --- |
+| vor dem Stoß | `00` | `03` | – |
+| 2–7 | `18` | `18` | 4 Sprites `A9`/`AA` an der Blockzelle |
+| ab 8 | `00` | `03` | – |
+
+Die Kachel `0x18` schreibt `$5BFC` (`ld a,24`, Bild 2) bei beiden Typen. Die vier
+Sprites `A9`/`AA` sind der Block selbst, der 2 px hochhüpft (y 84 → 82 → 86) –
+**kein Item**. Zum Vergleich Zustand ≥ 1 (Typ 1/5): dieselbe Zelle steht ab Bild 2
+auf `0x60` bzw. `0x7F` und bleibt, und es kommen vier Sprites `9D` dazu, die von
+y 68 auf 52 steigen (Bild 3–11). Das ist das aufsteigende Item; bei Zustand 0
+fehlen sie, ein Objekt-Slot entsteht nicht (Phase 35), `$A2A9`, `$A26C` und
+`$A216` bleiben 0.
+
+Ein zweiter Stoß in derselben Messung läuft genau gleich ab (Typ 2/6, Zelle `18`,
+wieder zurück) – der Block bleibt also stehen und lässt sich beliebig oft stoßen.
+
+**Folge:** Im Original wirft ein `0x00`/`0x03`-Block bei Zustand 0 nichts aus. Der
+Nachbau gibt dort bewusst ein Item (sonst wäre kein Power-up erreichbar); das ist
+die einzige Abweichung an dieser Stelle.
+
+### Blockanimation im Nachbau gegen das Original (Phase 38, gemessen)
+
+Original (PyBoy Rev-B, L01 c84 `0x00` / c240 `0x03`, `typ26e.py`): bei
+Zustand 0 steht die Zelle **6 Bilder** auf `0x18` (Bild 5–10) und springt
+dann auf `00` bzw. `03` zurück; der Block bleibt stoßbar. Bei Zustand ≥ 1
+(Typ 1/5) erscheint **kein** `0x18`: die Zelle steht ab Bild 2 auf `0x60`
+bzw. `0x7F` und bleibt. Der Block hüpft dabei 2 px (OAM y 84 → 82 → 86).
+
+Nachbau (`kern.js`, dieselben Blöcke und Zustände, `blockanim.js`; gezählt
+ab Sprungbeginn nach 3 Bildern Standzeit):
+
+| Zustand | vor dem Stoß | 6 Bilder | danach |
+| --- | --- | --- | --- |
+| 0 (`0x00`) | `00` | `18` (Bild 5–10) | `60` |
+| 1 (`0x00`) | `00` | `18` (Bild 5–10) | `60` |
+| 0 (`0x03`) | `03` | `18` (Bild 5–10) | `7F` |
+| 1 (`0x03`) | `03` | `18` (Bild 5–10) | `7F` |
+
+Dauer und Reihenfolge stimmen damit bei Zustand 0. Abweichungen:
+
+| Punkt | Original | Nachbau |
+| --- | --- | --- |
+| Zustand ≥ 1 | `0x60`/`0x7F` ab Bild 2, kein `0x18` | 6 Bilder `0x18`, Zielkachel erst ab Bild 11 |
+| Kachel danach (Zustand 0) | zurück auf `00`/`03`, Block wieder stoßbar | `0x60`/`0x7F`, Block verbraucht |
+| Blockbewegung | Block hüpft 2 px (OAM y 84 → 82 → 86) | nur Kachelwechsel, kein Versatz |
+
+Die letzte Zeile ist reine Darstellung. Die zweite hängt an der bewussten
+Nachbau-Entscheidung, auch bei Zustand 0 ein Item zu geben (Phase 36):
+`blockStoss` setzt `0x18` sofort beim Stoß und stellt nach genau 6 Bildern
+die Zielkachel – die 6-Bilder-Dauer ist damit belegt, nicht nur gesetzt.
+
+### Mondbit 2: Sprung und Fall (Phase 39, gemessen)
+
+`set 2,[sMoonPhysics]` meint Bitnummer 2, also **Wert 4**. Der Nachbau setzte
+bisher versehentlich Wert 2 (Bit 1, das Kachel-Bit `$52`–`$57`) – das ist
+korrigiert. Messung (PyBoy 2.9.0, Rev-B, L01, x 1000 auf flachem Boden y 468,
+`$A216=0`, `$A287` nach dem Einschwingen gesetzt, A ab Sprung gehalten):
+
+| A gehalten | Original `$A287=0` | Original `$A287=4` | Nachbau `modus=4` |
+| --- | --- | --- | --- |
+| 1 Bild | 11 px, 23 Bilder Luft | 3 px, 17 | 3 px, 17 |
+| 10 | 37 px, 46 | 12 px, 35 | 12 px, 35 |
+| 30 | 49 px, 55 | 32 px, 75 | 32 px, 75 |
+| 60 | 49 px, 55 | 62 px, 135 | 62 px, 135 |
+| 120 | 49 px, 55 | 122 px, weiter steigend | 122 px, weiter steigend |
+
+Fall aus der Höhe (ohne A): Original ohne Mond 1→4 px/Bild (beschleunigt,
+y 354→438 in 36 Bildern), mit Mond exakt **1 px/Bild** (y 354→394 in 40,
+y 413 nach 59); Nachbau mit Mond 1,00 px/Bild.
+
+Code: `$14D5`/`$156B` wählen bei **jedem** gesetzten Mondbit
+`MarioSpeedTableVWater` statt `MarioSpeedTableV`; der Rücksprung `$30`→`$18`
+(`$154E`) entfällt. Der Absprung beginnt bei Index **`$30`**; in der Luft hält
+gehaltenes A den Index auf **`$2F`** (`vWater[$2F] = -1`, y je Bild 467, 466,
+465 … = 1 px/Bild), daher der beliebig lange Aufstieg. Loslassen setzt den
+Index auf **`$20`** und zählt ihn dann herunter (1 px bei `$20`/`$1E`, 0 bei
+`$1F`/`$1D`–`$18`, danach 1 px/Bild bis `$00`). Bei nur 1 Bild A ergibt das
+y 467, 466, 466, 465 → **3 px** und **17 Bilder** Luft, genau wie im Original;
+bei 10 Bildern 12 px / 35 Bilder. `kern.js` bildet diese Indexfolge ab
+(`vIdx = 0x30` beim Absprung, `0x2F` mit A, `0x20` nach dem Loslassen) und
+startet bei Index 0 keinen neuen Fall. Fall aus der Höhe: 1 px/Bild wie oben.
+Bit 8 (Wasserlevel) behält seinen bisherigen Zweig.
 
 ### Feuerball
 

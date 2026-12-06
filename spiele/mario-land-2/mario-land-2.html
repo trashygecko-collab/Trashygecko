@@ -105,6 +105,10 @@ select{
 .hinweis{margin:0; min-height:16px; text-align:center; font-size:12px; color:var(--gold2); flex:none}
 .pad{display:flex; justify-content:space-between; gap:10px; align-items:center; flex:none}
 .pad-links{display:grid; grid-template-columns:repeat(3,minmax(54px,64px)); gap:8px}
+.pad-links.karte [data-taste="up"]{grid-column:2; grid-row:1}
+.pad-links.karte [data-taste="left"]{grid-column:1; grid-row:2}
+.pad-links.karte [data-taste="down"]{grid-column:2; grid-row:2}
+.pad-links.karte [data-taste="right"]{grid-column:3; grid-row:2}
 .pad-rechts{display:flex; gap:8px}
 .pad button{
   min-width:54px; min-height:52px; font-size:18px; font-weight:700;
@@ -304,6 +308,7 @@ select{
     <p class="hinweis" id="hinweis" aria-live="polite"></p>
     <div class="pad">
       <div class="pad-links">
+        <button type="button" data-taste="up" aria-label="hoch" hidden>▲</button>
         <button type="button" data-taste="left" aria-label="links">◀</button>
         <button type="button" data-taste="down" aria-label="Röhre / ducken">▼</button>
         <button type="button" data-taste="right" aria-label="rechts">▶</button>
@@ -392,8 +397,8 @@ select{
 <script src="daten.js"></script>
 <script src="karte.js"></script>
 <script src="anim.js?v=1.9.0"></script>
-<script src="kern.js"></script>
-<script src="spiel.js"></script>
+<script src="kern.js?v=42"></script>
+<script src="spiel.js?v=42"></script>
 <script src="../zurueck.js" data-ziel=".kopf-rechts" data-anfang="1"></script>
 </body>
 </html>

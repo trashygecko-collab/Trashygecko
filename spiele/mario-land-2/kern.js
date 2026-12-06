@@ -12,6 +12,10 @@
      15 und 21 zeigen dasselbe Herz (Sprite $1D) = Extraleben, 20 ist der Stern
      (Sprite $1C). Alles andere läuft, schwebt oder fällt und schadet Mario. */
   const ITEM_ART = { 15: 'herz', 21: 'herz', 20: 'stern' };
+  /* Kunstbyte platzierter Item-Objekte ($A2A9, Phase 35/37 gemessen):
+     0x84 -> Art 4 (Stern), 0x88 -> Art 8 (Mondphysik, setzt im ROM Bit 2 von
+     sMoonPhysics). Das Byte steht je Objekt in den Leveldaten (`art`). */
+  const KUNST_ART = { 4: 'stern', 8: 'mond' };
   const HINDERNIS_ART = { 12: 1, 23: 1 };   // Pflanze (stationär), Stachelblock
 
   const K = {};
@@ -110,7 +114,10 @@
     K._rasterStart = new Uint8Array(rasterBytes);
     modus = daten.modus | 0;
     objekte = daten.objekte.map(o => {
-      const klasse = ITEM_ART[o.kind] ? 'item' : (HINDERNIS_ART[o.kind] ? 'hindernis' : 'gegner');
+      const kunst = (o.art | 0) >= 0x80 ? (o.art & 0x7F) : 0;
+      const kunstArt = KUNST_ART[kunst] || null;
+      const artName = kunstArt || ITEM_ART[o.kind] || null;
+      const klasse = artName ? 'item' : (HINDERNIS_ART[o.kind] ? 'hindernis' : 'gegner');
       const laeuft = klasse === 'gegner' && String(o.muster || '').indexOf('Läufer') >= 0;
       return {
         ...o, x0: o.x, y0: o.y,
@@ -125,7 +132,7 @@
            Kameratempo = rund 24 px vor Kamera+224). */
         weckt: false,
         tot: false, box: boxAusTeile(o.teile), klasse,
-        art: ITEM_ART[o.kind] || null, richtung: 1,
+        art: artName, richtung: 1,
       };
     });
     neustart(true);
@@ -298,9 +305,9 @@
     mario.vx = mario.vx * 0.6 + ziel * 0.4;
     if (Math.abs(mario.vx) < 0.05) mario.vx = 0;
 
-    // Sprung
+    // Sprung (Mond: Absprung beginnt bei Index $30, gemessen y 467/466/...)
     if (tasten.jump && mario.boden && !sprungGedrueckt) {
-      mario.vIdx = physik.springen;
+      mario.vIdx = (modus & 4) ? 0x30 : physik.springen;
       mario.boden = false;
       fallAktiv = false;
     }
@@ -327,7 +334,15 @@
     /* senkrecht: V-Index-System $18B2.
        Phase 11 gemessen: im Fall zaehlt $A201 von 24 auf 0 herunter, und
        dy = v[$A201] (0,0,1,0,0,1,2,2,2,3,2,2,3,3 ... dann 3). Vorher stand hier
-       konstant v[0] = 3, deshalb fiel der Nachbau zu schnell. */
+       konstant v[0] = 3, deshalb fiel der Nachbau zu schnell.
+       Mond (Phase 39, $A287 Bit 2 = Wert 4): $14D5/$156B nehmen bei jedem
+       Mondbit MarioSpeedTableVWater statt MarioSpeedTableV; der $30->$18-
+       Ruecksprung ($154E) entfaellt. Gemessen: Absprung bei Index $30,
+       gehaltenes A haelt ihn auf $2F (1 px/Bild, 120 Bilder = 122 px),
+       Loslassen setzt ihn auf $20 und zaehlt herunter; Fall 1 px/Bild.
+       Bei 1 Bild A: y 467/466/466/465 = 3 px, 17 Bilder Luft. */
+    const mond = (modus & 4) !== 0;
+    const vTab = mond ? physik.vWater : physik.v;
     if (rohrAusfahrt && !mario.boden) {
       /* Ausfahrt aus der Roehre: im Original ein eigener, langsamer Abstieg
          (gemessen L08: ~1,5 px/Bild, dann ausklingend; 203 Bilder bis y=724).
@@ -340,13 +355,23 @@
     } else if (!mario.boden && !fallAktiv && mario.vIdx === 0) {
       fallAktiv = true;                   // Fallbeginn: $A201 = 24
       mario.vIdx = 24;
-      mario.vy = physik.v[24] || 0;
+      mario.vy = vTab[24] || 0;
+    } else if (mond) {
+      /* Mond in der Luft ($1987, Phase 39 gemessen): A haelt den Index auf
+         $2F (vWater[$2F] = -1, y 467/466/465 ...), Loslassen setzt ihn auf
+         $20 und zaehlt herunter (32/30 = -1, 31/29..24 = 0, danach 1 px/Bild).
+         Index 0 beginnt keinen neuen Fall, sonst haengen 6 Bilder Stillstand. */
+      if (tasten.jump) mario.vIdx = 0x2F;
+      else if (mario.vIdx === 0x2F) mario.vIdx = 0x20;
+      else if (mario.vIdx > 0) mario.vIdx--;
+      fallAktiv = true;
+      mario.vy = vTab[mario.vIdx] || 0;
     } else if (mario.vIdx > 0) {
       mario.vIdx--;
       if (mario.vIdx === 48) mario.vIdx = 24;
-      mario.vy = physik.v[mario.vIdx] || 0;
+      mario.vy = vTab[mario.vIdx] || 0;
     } else {
-      mario.vy = physik.v[0];             // Endgeschwindigkeit 3 px/Bild
+      mario.vy = vTab[0];                 // Fallende: v[0] = 3 px/Bild
     }
 
     /* Hase/Karotte (Phase 29, $A216=2): mit A im Fall schwebt Mario.
@@ -465,6 +490,14 @@
            Art-Tabelle; Bewegung und Einsammelradius sind im Original NICHT
            vermessen. Nachbau: faellt 1 px/Bild bis zum Boden, laeuft dann
            0,5 px/Bild, dreht an Waenden um. */
+        /* Phase 36: sichtbare Freigabe. Waehrend der Aufstiegsphase ist das
+           Item nicht aufnehmbar; erst danach gelten Fall und Kollision. */
+        if (o.auftauch > 0) {
+          o.y -= 1;
+          o.auftauch--;
+          if (o.auftauch === 0) { o.y = o.y0; o.gelandet = false; }
+          continue;
+        }
         if (!o.gelandet) {
           o.y += 1;
           if (fest(blockId(o.x + 4, o.y + 15)) || fest(blockId(o.x + 10, o.y + 15))) {
@@ -520,7 +553,38 @@
            24 px unter den Startpunkt und bleibt dann stehen (L12: y 400 -> 424
            in 96 Bildern, danach Ruhe). Die frueher pauschale Sinusbewegung
            bleibt nur fuer die nicht gemessenen Arten. */
-        if (o.kind === 58) {
+        if (o.kind === 17) {
+          /* Phase 36, ROM $4712 + Originalmessung L01 x 680:
+             Phase 0 = Ruhe (200 Bilder still). Kommt Mario nahe, Phase 1:
+             8 Bilder lang Y += 1 (8 px absinken), dann Phase 3: X += 0,5
+             px/Bild nach rechts; an einer Wand dreht es (Phase 2 = links).
+             Ohne Boden vor dem Fuss faellt es (Phase 5) und verschwindet. */
+          if (!o.wach) {
+            if (Math.abs(mario.x - o.x) < 24 && Math.abs(mario.y - o.y) < 48) {
+              o.wach = true; o.phase = 1; o.phaseT = 8; o.vy = 0;
+            }
+          }
+          if (o.wach) {
+            if (o.phase === 1) {
+              o.y += 1; o.phaseT--;
+              if (o.phaseT <= 0) { o.phase = 3; o.vx = 0.5; }
+            } else if (o.phase === 2 || o.phase === 3) {
+              const dir = o.phase === 3 ? 1 : -1;
+              o.x += 0.5 * dir;
+              o.lauf = (o.lauf || 0) + 0.5;
+              if (objektWand(o, dir)) {
+                o.phase = o.phase === 3 ? 2 : 3;
+                o.x += o.phase === 3 ? 0.5 : -0.5;
+              } else if (o.lauf >= 40) {
+                /* Messung: nach 40 px Weg (x 680 -> 720) beginnt der Fall. */
+                o.phase = 5; o.vy = 0;
+              }
+            } else if (o.phase === 5) {
+              o.vy += 0.5; o.y += o.vy;
+              if (o.y > 780 || o.x < cam.x - 96) o.tot = true;
+            }
+          }
+        } else if (o.kind === 58) {
           /* Messung L6 (x = 2944): y pendelt zwischen 698 und 736, also
              +-19 px um die Levelhoehe, eine Richtung in 180 Bildern
              (0,21 px/Bild), in 2-px-Schritten. */
@@ -541,6 +605,9 @@
         if (o.klasse === 'item') {
           o.tot = true;
           if (o.art === 'herz') { leben++; letzteMeldung.push('herz'); }
+          /* Art 8 (Kunstbyte 0x88): $34D9 setzt Bit 2 von sMoonPhysics;
+             Bitnummer 2 = Wert 4 (Phase 39: Wasser-Tabelle + Schweben). */
+          else if (o.art === 'mond') { modus |= 4; letzteMeldung.push('mond'); }
           else { unverwundbar = 300; letzteMeldung.push('stern'); }
           continue;
         }
@@ -611,18 +678,22 @@
     if (id === 0x01) { blockStoss(c, r, 0x07); muenzen++; letzteMeldung.push('muenze'); }
     else if (id === 0x02) { blockStoss(c, r, 0x07); letzteMeldung.push('block'); }
     else if (id === 0x00 || id === 0x03) {
-      /* Phase 29/30: mit Powerup wird $00 zu $60 und $03 zu $7F, ab Bild 2
-         steht $A478=1; das Item erscheint im Original nur als Kachelgrafik
-         ($A118-$A11F), ein Objekt-Slot entsteht nicht.
-         Phase 32/33: Die Art kommt aus $A26C (Aufnahme $3455). WELCHE Art in
-         einem Block steckt, ist im ROM nicht entschluesselt - Zuordnung des
-         Nachbaus: 0x00 = Art 1 (Pilz), 0x03 = Art 2 (Blume), 0x00 im
-         Baumgebiet (L2-L6) = Art 3 (Karotte). Abweichung zu Phase 29: die
-         Bloecke liefern auch bei Zustand 0 ein Item, sonst ist im Nachbau
-         kein Power-up erreichbar (dort ausdruecklich als offen vermerkt). */
-      const karotte = id === 0x00 && daten.level >= 2 && daten.level <= 6;
+      /* Phase 34/35 (gemessen, PyBoy Rev-B): $1996 verzweigt nach Kachel UND
+         Zustand $A216. 0x00 -> Zweig 2 (Zustand 0) bzw. 1 (Zustand >= 1,
+         $A478=1); 0x03 -> Zweig 6 bzw. 5. Eine feste Kachel->Item-Zuordnung
+         gibt es nicht.
+         Belegt: die Block-Items tragen selbst kein Kunstbyte (Phase 35: je
+         Zustand 0/1 an 0x00/0x03 gestossen, kein Item-Slot). Kunstbytes
+         gehoeren zu platzierten Objekten; $2DC6 setzt $A26C erst bei der
+         Aufnahme (L02 0x84 -> Art 4, L18 0x88 -> Art 8).
+         Nachbau-Entscheidung: die vier Arten unten sind nicht abgeleitet,
+         sondern gewaehlt - Zustand 0 schwaecher, Zustand >= 1 staerker,
+         0x00 Art 1/2, 0x03 Art 2/3.
+         Zielkacheln aus der ROM: 0x00 -> $5A72 (ld a,96 = 0x60),
+         0x03 -> $5A7A (ld a,127 = 0x7F). */
+      const oben = mario.power >= 1;             // $A216: 0 = klein
       blockStoss(c, r, id === 0x00 ? 0x60 : 0x7F);
-      spawnItem(c, r, id === 0x00 ? (karotte ? 3 : 1) : 2);
+      spawnItem(c, r, id === 0x00 ? (oben ? 2 : 1) : (oben ? 3 : 2));
       letzteMeldung.push('block');
     }
     else if (id === 0x7E) { blockStoss(c, r, 0x07); letzteMeldung.push('block'); }
@@ -643,8 +714,12 @@
   function spawnItem(c, r, artNr) {
     const def = FUND_ART[artNr] || FUND_ART[1];
     objekte.push({
-      x: c * 16 + 4, y: r * 16 - 4, x0: c * 16 + 4, y0: r * 16 - 4,
+      /* Phase 36: Das Item steckt zunaechst im Block und steigt sichtbar
+         1 px/Bild heraus. Gemessen im Original (L01, Block x 570, Zustand 1):
+         $A478/$A479 ab Bild 2, Freigabe endet Bild 18 = 16 Bilder. */
+      x: c * 16 + 4, y: r * 16, x0: c * 16 + 4, y0: r * 16 - 16,
       vx: 0.5, vy: 0, gelandet: false, kante: 0, aktiv: true, weckt: true, tot: false,
+      auftauch: 16,
       box: { x: 0, y: 0, w: 14, h: 14 }, klasse: 'power', art: def.art,
       wirkung: def.wirkung || 0, richtung: 1, animT: 0, kind: -1,
     });
@@ -703,9 +778,9 @@
       unverwundbar, schutz,
       cam: { x: cam.x, y: cam.y }, level: daten ? daten.level : 0,
       objekte: objekte.map(o => ({
-        x: o.x, y: o.y, tot: o.tot, aktiv: o.aktiv, teile: o.teile, kind: o.kind,
+        x: o.x, y: o.y, y0: o.y0, tot: o.tot, aktiv: o.aktiv, teile: o.teile, kind: o.kind,
         klasse: o.klasse, art: o.art, richtung: o.richtung,
-        animT: o.animT | 0,
+        animT: o.animT | 0, auftauch: o.auftauch | 0,
       })),
       meldungen: letzteMeldung.slice(),
       ziel: daten ? daten.ziele : [],

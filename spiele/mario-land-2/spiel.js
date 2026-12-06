@@ -19,7 +19,7 @@
  */
 'use strict';
 (function () {
-  const VERSION = '1.9.0';
+  const VERSION = '1.9.1';
   const LEVEL_ANZAHL = 32;
   const SP_TRAINER = 'mario-land-2-trainer';
   const SP_LEVEL = 'mario-land-2-level';
@@ -44,6 +44,7 @@
   const elHudPower = $('hud-power');
   const elHudZiel = $('hud-ziel');
   const elHinweis = $('hinweis');
+  const elPadUp = document.querySelector('[data-taste="up"]');
   const elLevel = $('level');
   const elStart = $('startbildschirm');
   const elSpiel = $('spiel');
@@ -675,6 +676,14 @@
     zeichneLevel(z);
     for (const o of z.objekte) {
       if (o.tot || !o.aktiv) continue;
+      if (o.klasse === 'power' && o.auftauch > 0) {
+        /* Phase 36: waehrend der Freigabe nur den Teil ueber der
+           Blockoberkante zeigen, damit das Item sichtbar herauswaechst. */
+        const kante = Math.round(o.y0 + 16 - (z.cam.y - 72));
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 160, kante); ctx.clip();
+        zeichneFund(o, z); ctx.restore();
+        continue;
+      }
       if (o.klasse === 'power') zeichneFund(o, z);
       else if (o.klasse === 'feuer') zeichneFeuer(o, z);
       else zeichneObjekt(o, z);
@@ -769,6 +778,7 @@
       karteSchliessen();
       wkAktiv = true;
       wkHerkunft = true;
+      padHochZeigen(true);
       wkMeldung = ''; wkHinweis = 0;
       zeigeBuehne();
       wkZeichne();
@@ -1119,6 +1129,7 @@
     laeuft = false;
     pausiert = false;
     wkAktiv = false;
+    padHochZeigen(false);
     karteSchliessen();
     elStart.hidden = false;
     elSpiel.hidden = true;
@@ -1160,6 +1171,7 @@
   function starten(nr, geheim, vonKarte) {
     const n = (Number.isInteger(nr) && nr >= 1 && nr <= LEVEL_ANZAHL) ? nr : 1;
     wkAktiv = false;
+    padHochZeigen(false);
     wkHerkunft = !!vonKarte;
     return levelLaden(n, geheim).then(() => {
       ansichtSpiel();
@@ -1213,8 +1225,25 @@
     for (const k in tasten) tasten[k] = false;
   });
 
+  function padHochZeigen(an) {
+    if (!elPadUp) return;
+    elPadUp.hidden = !an;
+    elPadUp.parentElement.classList.toggle('karte', !!an);
+  }
   function padKnopf(el, taste) {
-    const an = e => { e.preventDefault(); tasten[taste] = true; el.classList.add('an'); };
+    const an = e => {
+      e.preventDefault();
+      if (wkAktiv) {
+        /* Weltkarte: Richtungen und A direkt auswerten (dort gibt es keine
+           tasten-Verarbeitung, nur wkRichtung/wkBetreten). */
+        if (taste === 'jump') { wkBetreten(); return; }
+        if (taste === 'left' || taste === 'right' || taste === 'up' || taste === 'down') {
+          wkRichtung(taste); el.classList.add('an');
+        }
+        return;
+      }
+      tasten[taste] = true; el.classList.add('an');
+    };
     const aus = e => { e.preventDefault(); tasten[taste] = false; el.classList.remove('an'); };
     el.addEventListener('pointerdown', an);
     el.addEventListener('pointerup', aus);
