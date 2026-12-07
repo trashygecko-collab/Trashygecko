@@ -52,6 +52,21 @@
   /* Phase 69: kurze Sperre nach einem Türwechsel (Original $A271/$A217
      verhindert den zweiten Auslöser im selben Übergang). */
   let tuerSperre = 0;
+  /* Phase 70: Kachelspalte, an der eine Tuer kein Sprungziel gefunden hat. */
+  let tuerTot = -1;
+  /* Phase 70: bereits benutzte Tuerziele (Kachelspalte|Zielzeile), damit eine
+     Tuer nicht immer wieder dieselbe Stelle anspringt (L32-Schleife). */
+  const tuerBenutzt = new Set();
+  /* Phase 70: Landekontrolle nach einem Tuersprung. Kommt Mario nicht binnen
+     90 Bildern auf den Boden, wird der Sprung zurueckgenommen und die Stelle
+     gesperrt (L32: Ziel y 214 ueber y 214 ohne Grund, Mario faellt aus dem
+     Level und laeuft dieselbe Tuer erneut an). */
+  let tuerWache = null, tuerTotX = 0;
+  /* Phase 70: Tuerstellen, nach denen Mario gestorben ist, bleiben fuer den
+     Rest des Levels gesperrt (L32: Tuer fuehrt ins Nichts, ohne Sperre laeuft
+     er im Kreis aus Tuer, Absturz und Neustart). */
+  const tuerGesperrt = new Set();
+  let letzteTuer = null;
   /* Trainer-Optionen, standardmaessig aus. unendlichLeben: kein Leben abziehen,
      unverwundbar: Gegnerkontakt schadet nicht (Gruben weiterhin toedlich),
      unendlichZeit: der Zeitzaehler bleibt stehen. */
@@ -155,6 +170,10 @@
 
   /* ---------- Laden ---------- */
   K.init = function (levelDaten, physikDaten, rasterBytes) {
+    /* Phase 70: Tür-Gedächtnis gehört zum Level, nicht zum Leben - erst hier
+       zurücksetzen (in neustart() würde es bei jedem Tod geleert und die
+       L32-Sperre liefe ins Leere). */
+    tuerGesperrt.clear(); tuerBenutzt.clear(); letzteTuer = null;
     daten = levelDaten;
     physik = physikDaten;
     raster = new Uint8Array(rasterBytes);
@@ -344,6 +363,9 @@
   }
 
   function neustart(alles) {
+    /* Phase 70: Ist Mario kurz nach einem Tuersprung gestorben, taugt diese
+       Tuer nicht - Stelle fuer den Level sperren. */
+    if (letzteTuer && frame - letzteTuer.bild < 400) tuerGesperrt.add(letzteTuer.col);
     if (mario && mario.traegt) {
       mario.traegt.getragen = false;
       mario.traegt.fliegt = false;
@@ -366,7 +388,8 @@
     cam.y = Math.max(72, Math.min(kamY, 704));
     camY0 = cam.y;           // Ruhehöhe für die senkrechte Kamera (Phase 32)
     sieg = null; a221 = 0; a218 = 0; unverwundbar = 0; blockAnims = []; schutz = 0;
-    uebergang = null; tuerSperre = 0; rohrMarke = 0; rohrMarkeVor = 0;
+    uebergang = null; tuerSperre = 0; rohrMarke = 0; rohrMarkeVor = 0; tuerTot = -1;
+    tuerWache = null; tuerTotX = 0;
     fallAktiv = false;        // Phase 33: Luftzustand darf nicht in den neuen Level lecken
     /* Dynamische Feuerbaelle und aus Bloecken geloeste Items gehoeren nicht
        zu den Leveldaten und verschwinden beim Neustart. */
@@ -497,16 +520,33 @@
          setzt dieselben 144 px um; reicht der Platz oben nicht, endet der
          Abschnitt wie bisher. */
       if (uebergang.t >= 12) {
-        const ny = mario.y - 144;
-        if (ny > 8) {
-          mario.y = ny;
-          mario.vy = 0; mario.vIdx = 24;
-          /* Kamera mitnehmen, sonst steht Mario nach dem Sprung über dem
-             Bild: Bildhöhe (mario.y - cam.y) bleibt wie beim Betreten. */
+        /* Phase 70: Sprungziel pruefen statt blind 144 px nach oben.
+           Gemessen (Phase 69) landete Mario in L06 auf $36 und in L32 auf
+           $39 - beides feste Kacheln, also in der Wand - und L32 beendete
+           den Abschnitt, weil ueber der Tuer kein Platz mehr war. */
+        const ziel = tuerZiel(mario.x, mario.y);
+        if (ziel !== null) {
+          mario.y = ziel;
+          /* vIdx 24 ist der Schwebe-Index (Karotte) - damit haengt Mario in
+             der Luft (L32: y 214, nie Boden). Normaler Fall ab Index 0. */
+          mario.vIdx = 0; mario.vy = 3; fallAktiv = true;
+          /* Kamera mitnehmen, sonst steht Mario nach dem Sprung ueber dem
+             Bild: Bildhoehe (mario.y - cam.y) bleibt wie beim Betreten. */
           cam.y = Math.max(72, Math.min(mario.y - (uebergang.rel | 0), 704));
           camY0 = cam.y;
           tuerSperre = 30;
-        } else sieg = 'tuer';
+          tuerWache = { col: Math.floor(mario.x / 16), startY: uebergang.startY, t: 0 };
+          letzteTuer = { col: Math.floor(mario.x / 16), bild: frame };
+        } else {
+          /* Kein freier Platz gefunden: Mario bleibt stehen, die Stelle wird
+             fuer diese Kachelspalte gesperrt (kein Dauerloop an einer Tuer). */
+          mario.y = uebergang.startY;   // Steigbewegung zuruecknehmen
+          mario.vIdx = 0; mario.vy = 3; fallAktiv = true; tuerSperre = 120;
+          tuerTot = Math.floor(mario.x / 16); tuerTotX = mario.x;
+          /* Phase 70: Diese Tuer hat kein Landeziel - sie bleibt fuer den
+             Level gesperrt, sonst folgt Absturz, Neustart, dieselbe Tuer. */
+          tuerGesperrt.add(Math.floor(mario.x / 16));
+        }
         uebergang = null;
       }
       return K.state();
@@ -1706,6 +1746,49 @@
     stirb();
   }
 
+  /* Phase 70: Zielpunkt des Türsprungs. Primary 144 px nach oben, sonst
+     144 px nach unten (Original $1C4E setzt $A224 = 15 bzw. 128, je nach
+     sMarioScreenY >= $80), jeweils auf eine Kachelgrenze gesetzt und um bis
+     zu 64 px verschoben, bis der Körper frei und der Boden tragend ist.
+     Geprüft mit denselben Proben wie die Bewegung ($1E36/$1E39: x+14/x+22,
+     Fuß y+44). Gemessen nötig: L06 landete auf $36, L32 auf $39 (fest). */
+  function tuerZiel(x, von) {
+    const kandidaten = [];
+    for (const d of [-144, 144]) {
+      for (const o of [0, -16, 16, -32, 32, -48, 48, -64, 64]) kandidaten.push(von + d + o);
+    }
+    for (const roh of kandidaten) {
+      const y = Math.floor(roh / 16) * 16 + 13;
+      /* Nicht ueber den sichtbaren Bereich: die Kamera steht mindestens auf
+         72, ein Ziel darueber waere ausserhalb des Bildes (L32-Messung:
+         y 29 bei cam 72). */
+      if (y < 96 || y > 690) continue;
+      /* Mindestabstand, sonst loest dieselbe Tuer sofort wieder aus. */
+      if (Math.abs(y - von) < 64) continue;
+      const ids = [blockId(x + 14, y + 18), blockId(x + 22, y + 18),
+        blockId(x + 14, y + 30), blockId(x + 22, y + 30)];
+      if (ids.some(fest)) continue;
+      /* Nur Stellen, unter denen ueberhaupt Grund liegt - sonst schwebt
+         Mario (L32: y 285, nie Boden) und faellt zurueck in dieselbe Tuer. */
+      if (!hatBoden(x, y)) continue;
+      const schluessel = Math.floor(x / 16) + '|' + y;
+      if (tuerBenutzt.has(schluessel)) continue;
+      tuerBenutzt.add(schluessel);
+      return y;
+    }
+    return null;
+  }
+
+  /* Traegt der Boden an dieser Stelle (sofort oder bis 5 Kacheln tiefer)? */
+  function hatBoden(x, y) {
+    if (bodenTest(x, y)) return true;
+    for (let k = 1; k <= 20; k++) {
+      const yy = y + 16 * k + 44;
+      if (fest(blockId(x + 14, yy)) || fest(blockId(x + 20, yy))) return true;
+    }
+    return false;
+  }
+
   function pruefeBloecke() {
     const x0 = Math.floor((mario.x + 8 - 8) / 16), x1 = Math.floor((mario.x + 20 - 8) / 16);
     /* bis zu den Füßen prüfen (y+44, wie bodenTest) – sonst wird der Zielblock
@@ -1742,7 +1825,20 @@
     rohrMarkeVor = rohrMarke;
     rohrMarke = 0;
     if (tuerSperre > 0) tuerSperre--;
-    if (!uebergang && !sieg && !a221 && mario.tot === 0 && tuerSperre === 0) {
+    if (tuerWache) {
+      tuerWache.t++;
+      if (mario.boden) tuerWache = null;
+      else if (tuerWache.t > 90) {
+        mario.y = tuerWache.startY; mario.vIdx = 0; mario.vy = 3; fallAktiv = true;
+        tuerTot = tuerWache.col; tuerTotX = mario.x;
+        tuerGesperrt.add(tuerWache.col);   // Tuer liefert kein Landeziell
+        tuerSperre = 120; tuerWache = null;
+      }
+    }
+    if (tuerTot !== -1 && Math.abs(mario.x - tuerTotX) > 32) tuerTot = -1;
+    if (!uebergang && !sieg && !a221 && mario.tot === 0 && tuerSperre === 0 &&
+        tuerTot === -1 &&
+        !tuerGesperrt.has(Math.floor(mario.x / 16))) {
       const fusse = mario.y + 44;
       const k22 = blockId(mario.x + 14, fusse);
       const k28 = blockId(mario.x + 20, fusse);
@@ -1752,7 +1848,7 @@
           art: 'tuer', kachel: (k22 & 0xFE) === 0x50 ? k22 : k28,
           a460: mario.power > 0 ? 20 : 15,
           a224: bildY >= 128 ? 128 : 15, t: 0, grund: fusse,
-          rel: mario.y - cam.y,
+          rel: mario.y - cam.y, startY: mario.y,
         };
         mario.vx = 0; mario.vy = -95 / 16; mario.vIdx = 24;
         letzteMeldung.push('tuer');
@@ -1779,6 +1875,8 @@
       duck: mario.duck, spin: mario.spin,
       reihen: mario.reihen.slice(), tot: mario.tot, sieg,
       a26d: rohrMarke,
+      tuer: { tot: tuerTot, sperre: tuerSperre, wache: tuerWache ? tuerWache.t : null,
+        gesperrt: [...tuerGesperrt], benutzt: tuerBenutzt.size },
       uebergang: uebergang ? { art: uebergang.art, kachel: uebergang.kachel,
         a460: uebergang.a460, a224: uebergang.a224, t: uebergang.t } : null,
       effekte: muenzEffekte.map(e => ({ x: e.x, y: e.y, t: e.t })),

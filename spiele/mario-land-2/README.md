@@ -2768,3 +2768,51 @@ Die Türzeile beendet also nichts mehr; Mario läuft weiter und kommt über
 mehrere Bildwechsel bis x 1235 (L5) bzw. 1862 (L6). Offen: Türen, die nach
 oben aus dem Raster führen, beenden weiterhin den Abschnitt (in L5/L6 nicht
 aufgetreten).
+
+## Phase 70: Türsprung prüft Landung und Wand (1.25.3)
+
+**Messung des Zustands nach jedem Sprung** (`tuer_pruef.js`, je 3000 Bilder):
+
+```
+vorher  L5: 7 Türen, y 509, Körper $60 (frei)   -> landet y 676/644/564
+        L6: 15 Türen, y 493, Körper $36 (FEST)  -> steckt in der Wand
+        L32: 1 Tür, y 143, Körper $39 (FEST), danach sofort sieg
+```
+
+Drei Ursachen gefunden:
+
+1. **Blind 144 px nach oben** traf in L06 `$36` und in L32 `$39` (beides
+   `id < $48` = fest), also mitten in die Wand; in L32 lag das Ziel über dem
+   Raster → Abschnittsende.
+2. **`vIdx = 24` ist der Schwebe-Index** (Karotten-Takt, 0 px/Bild). Nach dem
+   Sprung gesetzt, hing Mario in der Luft: L32 stand bei y 214, `boden` blieb
+   false, die Tür unter ihm feuerte alle ~390 Bilder erneut.
+3. **Die Sperrliste wurde in `neustart()` geleert.** `K.init` und `neustart`
+   benutzen denselben Block; nach jedem Absturz war die Sperre wieder weg.
+
+**Neu in `kern.js`:**
+
+- `tuerZiel(x, y)`: Kandidaten 144 px auf und ab, je ±0/16/32/48/64 px,
+  auf Kachelgrenze gesetzt, Mindestabstand 64 px zur Eintrittsstelle,
+  Körper frei (`$1E36`-Proben: x+14/x+22, y+18/y+30) und Grund darunter
+  (`bodenTest` oder feste Kachel bis 20 Kacheln tiefer). Ziel nie über
+  y 96 (Kamera-Minimum 72). Bereits benutzte Ziele werden übersprungen.
+- Kein Ziel: Mario bleibt an der Eintrittsstelle (Steigbewegung
+  zurückgenommen), die Kachelspalte wird für den Level gesperrt.
+- Nach dem Sprung normaler Fall (`vIdx 0`, `vy 3`, `fallAktiv`).
+- Landekontrolle: kein Boden binnen 90 Bildern → Sprung zurücknehmen,
+  Spalte sperren. Stirbt Mario kurz nach einer Tür, wird die Spalte gesperrt.
+- `K.state().tuer` zeigt `tot/sperre/wache/gesperrt/benutzt` für Messungen.
+
+**Nachher gemessen:**
+
+```
+L5  2 Türen, 0 Wiederholungen, y 509 Körper $60, landet (532 / 660), maxX 515
+L6  1 Tür,   0 Wiederholungen, y 477 Körper $60, landet 484,          maxX 3181
+L32 1 Tür,   0 Wiederholungen, kein Boden -> Spalte gesperrt, kein
+    Dauerlauf mehr (vorher 8× dieselbe Tür), Ende (381,781)
+L1/L3 unverändert (keine Tür, L3 weiter nur Röhrenmarke)
+```
+
+Offen: In L5 fällt Mario nach dem Bildwechsel wieder auf die untere Ebene
+zurück (ein Bild je Level); die Tür bringt dort also keinen Höhengewinn.
