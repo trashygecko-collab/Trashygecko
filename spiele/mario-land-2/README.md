@@ -3572,3 +3572,47 @@ wenige Pixel (Rahmen-Takt des Prüfstands). Türen (L1–L6, L32): `tueren`,
 `wieder`, `landungen` und `tuerx` gleich (L5 6 Türen/3 Wiederholungen,
 Türen 579/644/715/579/644/579; L32 9 Türen), `maxX` gleich außer L2, `ende`
 streut (L1 268 statt 285). `node --check kern.js` und `spiel.js` grün.
+
+## Phase 81: Gegnerhöhe am Original gemessen – Versatz für `$1F`/`$20` (1.25.17)
+
+**Spielermeldung zu 1.25.16:** „Die Schildkröten laufen immer noch in den Blöcken
+rum, manche Monster fliegen über einen drüber.“
+
+**Messung (Original, L02, `rom_yversatz2.py`):** Sprite-Oberkante und Slot-Y
+wurden je Art über viele Bilder verglichen (Kamera-Y aus `$FF42`):
+
+| Art | Teile-minDy | Original: Sprite-Top − Slot-Y | alter Versatz | neuer Versatz |
+|-----|-------------|-------------------------------|---------------|----------------|
+| `$20` Schildkröte | −8 | −8 (86 Bilder, ohne Abweichung) | 16 | 0 |
+| `$1F` Flieger | −16 | −16 in Ruhe (111 Bilder, 0/−8 nur bei unterer Kachelzeile) | 16 | 0 |
+
+Der pauschale +16-Anker (Phase 41, an Art 1 gemessen) gilt also nicht für alle
+Arten: `$1F` und `$20` hingen damit 16 px zu tief. Folge im Nachbau: die
+Schildkröte steckte mit dem Körper in der Bodenzeile, ihre Wandproben lagen
+bei `y+20`/`y+28` (unter dem Boden) und die Bodenprobe bei `y+18` (Luft) – sie
+sah weder Wand noch Kante und lief quer durch Blöcke und über Abgründe.
+
+**Änderung (`kern.js`/`spiel.js`):** `Y_VERSATZ = { 0x1F: 0, 0x20: 0 }`, sonst
+weiter 16. Der Wert steckt in `boxAusTeile` (Trefferbox), in `zeichneObjekt`
+(Sprite) und in `K.state` (`yVersatz`). `objektProbenY` prüft bei Arten ohne
+Anker im eigenen Körper (`box.y+2`, `box.y+h−2`, `box.y+max(0,h−6)`), die
+alten Arten behalten `y+12`/`y+20`/`Box−4`. Ein gestampfter `$20`-Panzer
+behält Versatz 0 und bekommt die Panzerbox `{-8,−16,16,16}`, damit er über dem
+Boden liegt (Teile −16…0 → 480…496). Rücksetzen stellt `yVersatz(kind0)` wieder
+her.
+
+**Prüfung:** `$20` bei x 552: Original-Sprite 488…496, Nachbau jetzt 488…496
+(vorher 504…512). Standbild L02: Schildkröte und Panzer stehen auf der
+Bodenlinie, `$1F` taucht bei y 480 über Mario statt im Boden. `node --check`
+grün.
+
+**Regression 1.25.16 → 1.25.17** (Sweep 32 Level, `sweep32.js`): `tueren` und
+`sieg` in allen Leveln gleich. `maxX` gleich außer L2 2661 → 2337 (Turtles
+kollidieren jetzt an der richtigen Stelle), L12 3324 → 3327, L17 218 → 233,
+L20 1160 → 1161 (schon vorher ±1 zwischen zwei Läufen), L32 1754 → 1719.
+Die Level mit `$20` ändern sich dadurch erwartungsgemäß; L14 (`$1F` bei x 3048)
+lief im Sweep ohne Änderung der Türzahl.
+
+**Offen:** Für die übrigen Arten (`$21`, `$22`, `$11`, `$17`, `34` …) ist der
+Anker nicht einzeln gegen das Original gemessen; sie behalten den +16-Anker.
+Ebenso ist der `$1F` weiterhin harmlos (Phase 80f, Originalmessung ohne Treffer).

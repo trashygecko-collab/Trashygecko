@@ -278,7 +278,7 @@
       const laeuft = klasse === 'gegner' && String(o.muster || '').indexOf('Läufer') >= 0;
       const box0 = boxFuer(o);
       return {
-        ...o, kind0: o.kind, box0,
+        ...o, kind0: o.kind, box0, yVersatz: yVersatz(o.kind),
         /* Phase 54: Nur die beiden L05-0x5D ohne Status 0x4D sind Deko.
            L22 hat bei y 464…656 durchgehend aktive 0x5D-Effekte. */
         deko: daten.level === 5 && o.kind === 93 && o.y < 600,
@@ -334,6 +334,28 @@
     9: { x: -13, y: -6, w: 10, h: 12 },
     10: { x: 0, y: 0, w: 0, h: 0 },
   };
+  /* Phase 81, Originalmessung L02 (rom_yversatz2.py): Die Kachelteile aus den
+     ROM-Mapping-Tabellen haengen nicht bei allen Arten am +16-Anker. Fuer
+     $20 (Schildkroete, Teile 248 = -8) liegt die Sprite-Oberkante im Original
+     genau auf o.y - 8, fuer $1F auf o.y - 16 (Ruhe, y 496 -> Bild 480).
+     Beide Arten wurden ueber 111 bzw. 86 Bilder ohne Abweichung mit Versatz 0
+     gemessen. Mit dem pauschalen +16 sassen sie 16 px zu tief: halb im Boden,
+     und die Wand-/Bodenproben lagen unter der Erdzeile – die Schildkroete lief
+     deshalb durch Bloecke und ueber Kanten (Spielermeldung 1.25.16).
+     Alle anderen Arten behalten den in L01 gemessenen +16-Anker. */
+  const Y_VERSATZ = { 0x1F: 0, 0x20: 0 };
+  function yVersatz(kind) {
+    return Y_VERSATZ[kind] !== undefined ? Y_VERSATZ[kind] : 16;
+  }
+  /* Probenhoehen in der Wandprobe: alte Arten wie bisher (y+12/y+20/Box-4),
+     Arten ohne +16-Anker im Koerper, sonst liegen die Proben im Boden. */
+  function objektProbenY(o) {
+    const b = o.box;
+    if (o.yVersatz === undefined || o.yVersatz === 16) {
+      return [b.y + 12, b.y + 20, b.y + b.h - 4];
+    }
+    return [b.y + 2, b.y + b.h - 2, b.y + Math.max(0, b.h - 6)];
+  }
   /* Phase 42, Original L01 (messen42.py): der Art-2-Bogen nach dem
      Seitenkontakt, Bild fuer Bild aus dem Slot gelesen. Start bei
      (600,448); X -0,5 px/Bild, Y +0/-3/-6/... bis 424, dann zurueck bis
@@ -355,10 +377,10 @@
   ];
   function boxFuer(o) {
     const b = ROM_BOX[o.kind];
-    return b ? { x: b.x, y: b.y, w: b.w, h: b.h } : boxAusTeile(o.teile);
+    return b ? { x: b.x, y: b.y, w: b.w, h: b.h } : boxAusTeile(o.teile, yVersatz(o.kind));
   }
 
-  function boxAusTeile(teile) {
+  function boxAusTeile(teile, versatz) {
     let x0 = 999, y0 = 999, x1 = -999, y1 = -999;
     for (const [dy, dx] of teile) {
       const sy = dy > 127 ? dy - 256 : dy, sx = dx > 127 ? dx - 256 : dx;
@@ -372,7 +394,7 @@
        im Original ab x 576 der Boden fehlt (Block $60 statt $00) und die
        Figur deshalb bei x 575 dreht. Ohne den Anker lagen alle Proben eine
        Kachel zu hoch, Gegner standen sichtbar ueber ihrem Grund. */
-    return { x: x0, y: y0 + 16, w: x1 - x0, h: y1 - y0 };
+    return { x: x0, y: y0 + (versatz === undefined ? 16 : versatz), w: x1 - x0, h: y1 - y0 };
   }
 
   /* Phase 41, Originalmessung L01 (Slots $AD00, Liste $AB06): der Spawn
@@ -417,7 +439,12 @@
     o.vx = 0; o.vy = 0; o.animT = 0; o.lauf = 0; o.kante = 0;
     o.phase = 0; o.phaseT = 0;
     o.richtung = -1;
-    o.box = { x: -13, y: -6, w: 10, h: 12 };
+    /* Phase 81: Ein gestampfter $20-Panzer hat keinen +16-Anker; seine
+       Kacheln (-16…0) liegen dann richtig ueber dem Boden (480…496 statt
+       496…512). Die Box folgt dem Panzerkoerper. */
+    o.box = (o.yVersatz | 0) === 0
+      ? { x: -8, y: -16, w: 16, h: 16 }
+      : { x: -13, y: -6, w: 10, h: 12 };
   }
 
   function verwandle(o, art) {
@@ -441,6 +468,7 @@
   function objektZurueck(o) {
     if (o.kind0 === undefined) return;  // dynamische Feuerbaelle/Items
     o.kind = o.kind0;
+    o.yVersatz = yVersatz(o.kind0);
     o.x = o.x0; o.y = o.y0;
     o.vx = o.vx0 || 0; o.vy = 0;
     o.aktiv = false; o.verbraucht = false; o.jemals = false;
@@ -536,9 +564,12 @@
        (Buschreihe y 432…447) – mit der alten Probe y+4 (Zeile 25) wurde der
        Busch nicht gesehen, die Figur lief weiter nach links aus dem Bild. */
     const px = vx > 0 ? o.x + o.box.x + o.box.w + 1 : o.x + o.box.x - 1;
-    const py = o.y + o.box.y + 12;
-    return wand(blockId(px, py)) || wand(blockId(px, py + 8)) ||
-      wand(blockId(px, o.y + o.box.y + o.box.h - 4));
+    /* Phase 81: Probenhoehen kommen aus objektProbenY, damit Arten ohne
+       +16-Anker im eigenen Koerper pruefen statt unter dem Boden. */
+    for (const py of objektProbenY(o)) {
+      if (wand(blockId(px, o.y + py))) return true;
+    }
+    return false;
   }
   /* Bodenprobe: liegt 6 px vor dem Objekt noch Grund? */
   function objektBodenVorn(o) {
@@ -2112,7 +2143,7 @@
         x: o.x, y: o.y, y0: o.y0, tot: o.tot, aktiv: o.aktiv, teile: o.teile, kind: o.kind,
         klasse: o.klasse, art: o.art, richtung: o.richtung,
         panzer: !!o.panzer, getragen: !!o.getragen, fliegt: !!o.fliegt, rollt: !!o.rollt,
-        animT: o.animT | 0, auftauch: o.auftauch | 0,
+        animT: o.animT | 0, auftauch: o.auftauch | 0, yVersatz: o.yVersatz | 0,
         f1T: o.f1T | 0, f41T: o.f41T | 0, f41R: o.f41R | 0, weckt: !!o.weckt, wach: !!o.wach,
       })),
       meldungen: letzteMeldung.slice(),
