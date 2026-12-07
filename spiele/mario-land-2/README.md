@@ -3,7 +3,7 @@
 Einzelspieler-Nachbau mit 32 Leveln und sieben geheimen Ausgängen, gebaut nach der
 ROM-Rekonstruktion (Phasen 7–11). Läuft komplett lokal, ohne Server, ohne Netz.
 
-Stand: **Version 1.24.0** (Phase 57, Kartentore und L29-Rueckweg).
+Stand: **Version 1.24.1** (Phase 58, Bosslevel ohne belegten Abschluss).
 
 ## Steuerungs- und Spezialbewegungs-Audit (Phase 43, 1.19.9)
 
@@ -2063,3 +2063,32 @@ Maskenprobe fuer die fuenf Beispiele oben; L29-Zieltabelle gelesen
 Kartenlauf ueber alle Tore und L29-Rueckweg; die Bosse selbst bleiben offen
 (siehe Phase 18: fuer L06/L10/L14/L17/L20/L24/L25 ist kein `$4A/$4B`-Ziel und
 kein belastbarer Bossausloeser belegt).
+## Phase 58 – Bosslevel ohne belegten Abschluss (7.12.2026, 1.24.1)
+
+**Befund:** Die sieben Level L06, L10, L14, L17, L20, L24 und L25 haben in
+`daten.js` `ziele: []`. Die Zielpruefung `$1CBD` kennt nur die Bloecke `$4A`
+(normal) und `$4B` (geheim); ein Ersatzziel waere erfunden.
+
+**Was die ROM belegt:**
+- `$5E12`: Bei `$A2DC == 3` uebernimmt das Spiel die Steuerung (Rechts+B),
+  springt ab X >= `$A0`, und ab Y >= `$E0` wird Zustand 35 = Level geschafft
+  gesetzt. Das ist der allgemeine Abschlussablauf, nicht der Ausloeser.
+- `$A2DC` wird nur an fuenf Stellen geschrieben: 0 bei den Initialisierungen
+  (`$68000` Bank 1A, `$3127` Todesroutine) und 1, 2, 3 in drei
+  Cutscene-Routinen (Bank 2, um `$AB33`/`$AC04`/`$AEBF`). Diese Routinen
+  warten auf Bildschirm-/Eingabewerte (`$FF00+$DA >= $C0`). Ein Boss-Tod
+  schreibt `$A2DC` nirgends.
+- Auto-Scroll (`$1F71`, nur L20/L26/L31) beendet kein Level: `$1464` toetet
+  Mario am linken Rand; ein Scrollende setzt keinen Abschluss.
+- Die Screen-Tabelle `$4125` schreibt nur `$A2E0` (alle Pfade `$F0`) und ist
+  kein Levelende-Trigger.
+
+**Ergebnis:** Der Ausloeser fuer diese sieben Level (Boss-Tod, Auto-Scroll-
+Ende, Timer, Event-Bytecode) ist nicht belegt. Deshalb wurde **keine**
+Bossroutine und **kein** Platzhalterziel eingebaut. Stattdessen sind die Level
+sichtbar gekennzeichnet: Levelauswahl und Trainer-Raster tragen
+`· Abschluss nicht belegt`, das HUD zeigt in diesen Leveln
+`Abschluss nicht belegt`. Zeitablauf toetet wie im Original (`$A224 = 128`).
+
+**Geaendert:** `spiel.js` (Kennzeichnung, Version), `mario-land-2.html`
+(`spiel.js?v=103`).

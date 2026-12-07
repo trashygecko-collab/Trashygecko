@@ -19,7 +19,7 @@
  */
 'use strict';
 (function () {
-  const VERSION = '1.24.0';
+  const VERSION = '1.24.1';
   const LEVEL_ANZAHL = 32;
   const SP_TRAINER = 'mario-land-2-trainer';
   const SP_LEVEL = 'mario-land-2-level';
@@ -265,10 +265,20 @@
   }
 
   /* ---------------- Levelauswahl ---------------- */
+  /* Sieben Level haben in den Originaldaten keinen Zielblock ($4A/$4B):
+     06, 10, 14, 17, 20, 24, 25 (daten.js, ziele: []). Der Abschlussausloeser
+     der ROM (Boss-Tod, Auto-Scroll-Ende, Timer, Event-Bytecode) ist nicht
+     belegt; deshalb wird das Level sichtbar gekennzeichnet und keine
+     Ersatz-Bossroutine eingebaut. */
+  const ZIEL_HINWEIS = ' · Abschluss nicht belegt';
+  function ohneZiel(nr) {
+    const d = ML2Daten.level[String(nr)];
+    return !!d && Array.isArray(d.ziele) && d.ziele.length === 0;
+  }
   function optText(nr, geheim) {
     const zone = (ML2Daten.index[nr] && ML2Daten.index[nr].zone) || '';
     const l = 'L' + String(nr).padStart(2, '0') + ' · ' + zone;
-    return geheim ? l + ' · geheimer Ausgang' : l;
+    return (geheim ? l + ' · geheimer Ausgang' : l) + (ohneZiel(nr) ? ZIEL_HINWEIS : '');
   }
   function baueSelect(sel, wert) {
     if (!sel) return;
@@ -319,7 +329,7 @@
       b.className = 'tr-lvl';
       b.dataset.level = String(nr);
       b.textContent = 'L' + String(nr).padStart(2, '0');
-      b.title = 'Level ' + nr + (zone ? ' · ' + zone : '') + (fortschritt[nr] ? ' · geschafft' : '');
+      b.title = 'Level ' + nr + (zone ? ' · ' + zone : '') + (ohneZiel(nr) ? ZIEL_HINWEIS : '') + (fortschritt[nr] ? ' · geschafft' : '');
       b.setAttribute('aria-label', b.title);
       if (fortschritt[nr]) b.classList.add('fertig');
       feld.appendChild(b);
@@ -344,7 +354,8 @@
     const info = $('tr-levelinfo');
     if (info) {
       const zone = (ML2Daten.index[anzeige] && ML2Daten.index[anzeige].zone) || 'Level';
-      info.textContent = (laeuft ? 'im Spiel: L' : 'gewählt: L') + String(anzeige).padStart(2, '0') + ' · ' + zone;
+      info.textContent = (laeuft ? 'im Spiel: L' : 'gewählt: L') + String(anzeige).padStart(2, '0') + ' · ' + zone
+        + (ohneZiel(anzeige) ? ZIEL_HINWEIS : '');
     }
   }
   /* Die sieben geheimen Ausgaenge als eigene Knopfreihe (nur mit der Option). */
@@ -724,6 +735,7 @@
     elHudZeit.textContent = z.zeit;
     if (z.sieg === 'normal') elHudZiel.textContent = 'Ziel erreicht ($4A)';
     else if (z.sieg === 'geheim') elHudZiel.textContent = 'Geheimer Ausgang ($4B)';
+    else if (Array.isArray(z.ziel) && z.ziel.length === 0) elHudZiel.textContent = 'Abschluss nicht belegt';
     else elHudZiel.textContent = '';
     elHinweis.textContent = z.a221 === 16 ? 'Röhrenfahrt …' : '';
   }
