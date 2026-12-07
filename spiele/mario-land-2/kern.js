@@ -128,7 +128,11 @@
   function setBlock(col, row, id) {
     if (col >= 0 && col < W && row >= 0 && row < H) raster[row * W + col] = id;
   }
-  const fest = id => id < 0x48;   // Boden ($1EFA: cp $48)
+  /* Phase 73: $50/$51 ($1EFA: cp $48, aber bitweise $FE) sind der Boden von
+     L32 - im Original steht Mario dort ueber 100 Bilder (y 239…273, PyBoy),
+     im Nachbau fiel er durch die Reihe bis y 762. Sie zaehlen daher als
+     fester Grund (Bodenprobe, Landeziel, Sprungziel), bleiben aber Tuere. */
+  const fest = id => id < 0x48 || id === 0x50 || id === 0x51;
   /* Phase 50: Nur die gemessene Landestelle traegt. Bei x 233/y 532
      prueft bodenTest x+12=245 (Spalte 14) und x+20=253 (Spalte 15) in
      Zeile 35; dort steht in L05 genau eine 0x62 auf (15,35). Alle anderen

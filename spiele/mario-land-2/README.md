@@ -2894,3 +2894,38 @@ erst nach einem Neustart (derselbe Abschnitt, nächstes freies Ziel).
 **Weiter offen:** zwei Türstellen ohne Ziel (x 1221 und 1313; Körperprobe
 `$6e/$60`, danach gesperrt), und die 4 Wiederholungen im 12000-Bilder-Lauf
 liegen sämtlich nach Neustarts.
+
+## Phase 73: `$50`/`$51` sind fester Boden (1.25.5)
+
+**Beleg aus dem Original** (PyBoy L32.state): Mario steht auf der `$50`-Reihe
+(Bild 241–340: y 264 → 239 → 273, über 100 Bilder im Band 239…273), während
+`$A224 = FF` die Tür auslöst. Eine Reihe, auf der man 100 Bilder steht, ist
+Grund. Im Nachbau galt `fest = id < 0x48`, also fiel Mario durch die Reihe bis
+y 762 (letzter Bodenkontakt Bild 1076 bei (1118,164)).
+
+**Änderung:** `fest = id < 0x48 || id === 0x50 || id === 0x51` – die Kacheln
+zählen für Bodenprobe, Landeziel und Sprungziel als Grund, bleiben aber
+weiter Türkacheln (`$1BFF`-Zweig unverändert).
+
+**Messung vorher/nachher** (`tuer_alle.js`, je 3000 Bilder, Bot rechts+rennen,
+Sprung an Wand/Lücke; Türen / Wiederholungen / weiteste Stelle):
+
+```
+Level   vorher (1.25.4)      nachher (1.25.5)
+L1      0 / 0 / 1636         0 / 0 / 1636
+L2      0 / 0 / 1225         0 / 0 / 1225
+L3      0 / 0 /  676         0 / 0 /  676
+L4      0 / 0 /  435         0 / 0 /  435
+L5      6 / 3 / 1331         6 / 3 / 1331
+L6      0 / 0 /  337         0 / 0 /  337
+L32    10 / 3 / 1643        10 / 0 / 2772   + Abschnittsende (sieg, Bild 2769)
+```
+
+Landungen L32: vorher `68, 68, 68, –, nein, 68, 68, 68, –, nein`, Ende
+(1643,783); nachher `68, 68, 68, –, –, –, –, –, 116, 68`, Ende (2772,132).
+Landungen L5: vorher `452, 660, 452, –, 644, 676`, nachher
+`–, –, 676, –, 676, 676` (gleiche Türen, gleiche Weite 1331; `–` heißt: die
+nächste Tür kam vor der Landung).
+
+L1–L4 und L6 unverändert (keine Tür). L32 läuft damit erstmals bis zum
+Abschnittsende durch, ohne eine einzige Türwiederholung.
