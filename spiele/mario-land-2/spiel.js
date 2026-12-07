@@ -19,7 +19,7 @@
  */
 'use strict';
 (function () {
-  const VERSION = '1.23.1';
+  const VERSION = '1.24.0';
   const LEVEL_ANZAHL = 32;
   const SP_TRAINER = 'mario-land-2-trainer';
   const SP_LEVEL = 'mario-land-2-level';
@@ -772,9 +772,14 @@
      „unten“ zu (rechts/oben/links ohne Wirkung). Die Tabelle $6591 wird im
      ROM bei $435A über den LEVELindex ($650E + Knoten → $4364) gelesen, nicht
      über den Knoten; neun Knoten tragen im Record denselben Wert 64
-     (33/34/36/40/42/60/80/81/82). Deshalb steht hier nur der gemessene
-     Knoten, keine Regel. */
+     (33/34/36/40/42/60/80/81/82). Die allgemeine $6591-Regel steht unten;
+     Knoten 40 behaelt zusaetzlich seinen gemessenen Kartenwechsel. */
+  /* ROM $6591 (Tabelle ueber $650E/0x4364, je Knotenstatus): 0x10 rechts,
+     0x20 links, 0x40 oben, 0x80 unten. Die Vorgabe gilt nur, solange der
+     Levelknoten nicht geschafft ist ($A848 + Index, Bit 7). Knoten ohne
+     Level oder ohne Maske (0) bleiben frei; Bossknoten haben 0. */
   const WK_MASKE = { 40: 'down' };
+  const WK_DIRBIT = { right: 0x10, left: 0x20, up: 0x40, down: 0x80 };
   function wkBildLaden() {
     if (!WK) return Promise.resolve();
     return Promise.all(WK.karten.map(k => {
@@ -872,8 +877,13 @@
     /* ROM $6EF0/$43xx: die Richtungsvorgabe gilt nur, solange der Fortschritt
        des Knotens nicht gesetzt ist ($A848 + Index, Bit 7 = erledigt). */
     const erledigt = !!(hier.level && fortschritt[hier.level]);
-    const maske = erledigt ? null : WK_MASKE[hier.node];
-    if (maske && maske !== dir) return false;
+    const alt = WK_MASKE[hier.node];
+    if (!erledigt && alt && alt !== dir) return false;
+    /* $61D7 prueft nur Levelknoten; Knoten ohne Level ($4218 = $FE) sind frei. */
+    const romMaske = hier.level ? (hier.dir | 0) : 0;
+    /* $61D7: nur die in $6591 gesetzte Richtung ist gesperrt; alle anderen
+       Richtungen bleiben frei (Maske & gedrueckte Richtung == 0 -> frei). */
+    if (!erledigt && (romMaske & WK_DIRBIT[dir])) return false;
     /* Gemessener Kartenwechsel (Original: Knoten 40 "unten" -> Knoten 28):
        Mario läuft aus der Karte heraus, danach steht der Zielknoten. */
     const ue = (WK.uebergaenge || []).find(u => u.von === hier.node && u.dir === dir);
@@ -1206,8 +1216,14 @@
       /* Zurück auf die Weltkarte; ein geheimer Ausgang verschiebt den Knoten
          (phase3/weltkarte.json: exitRelocations). Wer über den Trainer direkt
          gestartet hat, bekommt die Ergebniskarte. */
-      const ziel = geheim && WK ? WK.geheimZiel[wkZ ? wkZ.node : -1] : null;
+      const knoten = wkZ ? wkZ.node : -1;
+      const ziel = geheim && WK ? WK.geheimZiel[knoten] : null;
+      /* L29: der gemessene Abschluss laeuft Knoten 68 -> 69 -> 60, ohne den
+         ueberlaufenden Status 41 ($A942) zu lesen. Der Nachbau setzt den
+         Zielknoten direkt; die Kette selbst hat keinen eigenen Spielzustand. */
+      const rueck = WK && WK.rueckkehr ? WK.rueckkehr[knoten] : null;
       if (ziel != null) wkSetze(ziel);
+      else if (rueck != null) wkSetze(rueck);
       wkAktiv = wkHerkunft && !!WK;
       if (wkAktiv) {
         wkMeldung = geheim

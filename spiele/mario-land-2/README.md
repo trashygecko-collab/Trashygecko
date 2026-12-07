@@ -3,7 +3,7 @@
 Einzelspieler-Nachbau mit 32 Leveln und sieben geheimen Ausgängen, gebaut nach der
 ROM-Rekonstruktion (Phasen 7–11). Läuft komplett lokal, ohne Server, ohne Netz.
 
-Stand: **Version 1.23.1** (Phase 56, Herz-Items stehen still).
+Stand: **Version 1.24.0** (Phase 57, Kartentore und L29-Rueckweg).
 
 ## Steuerungs- und Spezialbewegungs-Audit (Phase 43, 1.19.9)
 
@@ -2028,3 +2028,38 @@ Phase 49 nachgezogen; der Easy-Modus bleibt ungebaut, weil dafür kein
 belastbarer ROM-Pfad vorliegt. Der Bohrersprung ist im Auslöser und Flug
 eingebaut; seit Phase 47 ist auch die Blocktabelle belegt (0x00→0x60,
 0x01/0x02→0x07, 0x03→0x7F, alle anderen unverändert).
+
+
+## Phase 57 – Kartentore und L29-Rueckweg (6.12.2026, 1.24.0)
+
+**Grundlage:** `0x6591` (Datei, Bank 15) ist die Richtungsvorgabe je
+Knotenstatus, gelesen ueber `0x650E`/`0x4364`; die Bits sind
+`0x10` rechts, `0x20` links, `0x40` oben, `0x80` unten. Die Vorgabe gilt nur,
+solange der Levelknoten nicht geschafft ist (`$A848 + Index`, Bit 7). Die
+Knotenwerte stehen bereits in `karte.js` (`dir`), wurden aber nur fuer Knoten
+40 ausgewertet. Jetzt gilt die Maske fuer **alle** Levelknoten; Knoten ohne
+Level oder mit `dir = 0` bleiben frei, Bossknoten (`L06`, `L10`, `L14`, `L17`,
+`L20`, `L24`, `L25`) haben `dir = 0` und bleiben damit erreichbar.
+
+**Beispiele aus den Daten:** Knoten 35 (`L02`) `0x10` = rechts gesperrt;
+Knoten 33 (`L04`) `0x40` = oben gesperrt; Knoten 41 (`L08`) `0x20` = links
+gesperrt; Knoten 70 (`L15`) `0x80` = unten gesperrt; Knoten 68 (`L29`) `0x44`
+= oben gesperrt (Bit 0x04 ist keine Richtung). Alle anderen Richtungen bleiben
+frei; nach einem geschafften Level faellt auch die eine Sperre weg. Das ist
+genau die Routine `$61D7`: `Maske & gedrueckte Richtung == 0 -> frei`.
+
+**L29:** Der gemessene natuerliche Abschluss laeuft `68 -> 69 -> 60`
+(Status 41, `$A871 = 80`), ohne den ueberlaufenden `$A942`-Pfad zu lesen. Der
+Nachbau setzt nach dem Ziel jetzt direkt Knoten 60 (`karte.js`,
+`rueckkehr: {"68": 60}`), statt Mario auf dem sonst sackgassenartigen Knoten
+68 stehen zu lassen.
+
+**Geaendert:** `spiel.js` (Maske, Rueckweg, Version), `karte.js`
+(`rueckkehr`), `mario-land-2.html` (`karte.js?v=59`, `spiel.js?v=102`).
+
+**Geprueft:** `node --check spiel.js`, `node --check karte.js`; statische
+Maskenprobe fuer die fuenf Beispiele oben; L29-Zieltabelle gelesen
+(`ziele: [[4,28,...]]` in `daten.js`). **Nicht** im Browser durchgespielt:
+Kartenlauf ueber alle Tore und L29-Rueckweg; die Bosse selbst bleiben offen
+(siehe Phase 18: fuer L06/L10/L14/L17/L20/L24/L25 ist kein `$4A/$4B`-Ziel und
+kein belastbarer Bossausloeser belegt).
