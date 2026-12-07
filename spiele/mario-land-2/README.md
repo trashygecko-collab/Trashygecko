@@ -3733,3 +3733,45 @@ Kopf an die Unterkante.
 **Fazit:** Keine Box-Korrektur. Vor Phase 82 lagen dieselben Boxen 16 px tiefer
 (mit dem Sprite im Boden), deshalb flog der Bot darüber hinweg — der
 Türverlust ist die Folge der richtigen Standlinie, nicht eines falschen Kastens.
+
+### Phase 82d: Marios eigener Kasten im Original geprüft (1.25.18, kein Code)
+
+**Frage:** Ist `x+2…x+14 / y+6…y+30` richtig, oder ist der Kasten zu hoch
+angesetzt (Tode in L5/L32 waren 1–2-px-Berührungen am Kopf)?
+
+**Was im ROM belegt ist:**
+
+- **Objektkästen** stehen je Animationsframe in `$4737` (ab Level 10 `$4935`),
+  gelesen nach Slot+19…+22. Art 1 und 9: `F3 FD FA 06` = **X −13…−3, Y −6…+6**
+  (10 × 12 px) relativ zu den Slotkoordinaten (Phase 41b, erneut geprüft).
+- **Marios Vergleichskoordinate** ist `$A23B` (`sMarioScreenY`). Live gemessen
+  (L01, Bild 551): Mario Y 454, `SCY` 448 → `$A23B = 104 = Y − SCY + 98`. Die
+  Formel ist **linear in Y**; es wird also Marios gespeichertes Y verglichen,
+  ohne +6- oder +30-Versatz.
+- **Stampferfenster:** `$A244 = sMarioScreenY − Boxoberkante`, Bedingung
+  `CP $0C` (Stomp nur bei weniger als 12 px Abstand), Korrektur danach
+  `Y −= $A244 + 5`. Die Konstante 5 entspricht dem Sprite-Start bei `y+6`.
+
+**Messung am Kontakt (Original, PyBoy, L01):**
+
+| Bild | Mario | Objekt Art 1 | Ereignis |
+|------|-------|--------------|----------|
+| 550 | x 592, y 457 | Slot-Y 448 (Kasten 442…454) | kein Kontakt |
+| 551 | x 593, y 454 | Kasten 442…454 | **Art 01 → 02**, `$A201` 2B → 18 (Sprung neu) |
+
+Mario löst den Kontakt also schon aus, wenn seine **Oberkante (Y) die Unterkante
+des Gegnerkastens berührt** — bei 0–3 px Überlappung am Kopf. Dieselbe
+Größenordnung (1–2 px) hat der Nachbau in L5/L32. Die Kopfsberührung ist damit
+im Original genauso ein Treffer wie im Nachbau; der Nachbau ist mit `y+6` sogar
+**6 px großzügiger** als die ROM-Referenz `Y`.
+
+**Was sich nicht messen ließ:** Die exakten Zahlenwerte von Marios eigenem
+Kasten (Breite/Höhe als 4-Byte-Box) stehen nicht in `$4737` — das ist die
+Objekt-Tabelle. Die Kollisionsroutine selbst liegt im nicht disassemblierten
+Bereich (`main.asm` der öffentlichen Disassembly hat dort `INCBIN`; 583
+Blindstellen), und direkte Slot-Schreibversuche im Emulator werden vom
+Objekt-Update überschrieben. Deshalb bleibt es bei der Sprite-Ausdehnung.
+
+**Ergebnis:** Keine Änderung. Die 1–2-px-Kopftreffer in L5/L32 sind auch im
+Original Treffer; ein kleinerer/ tieferer Kasten wäre keine Angleichung an das
+Original, sondern eine Erleichterung.
