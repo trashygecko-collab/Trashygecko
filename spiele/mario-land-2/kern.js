@@ -532,7 +532,7 @@
           mario.vIdx = 0; mario.vy = 3; fallAktiv = true;
           /* Kamera mitnehmen, sonst steht Mario nach dem Sprung ueber dem
              Bild: Bildhoehe (mario.y - cam.y) bleibt wie beim Betreten. */
-          cam.y = Math.max(72, Math.min(mario.y - (uebergang.rel | 0), 704));
+          cam.y = Math.max(0, Math.min(mario.y - (uebergang.rel | 0), 704));
           camY0 = cam.y;
           tuerSperre = 30;
           tuerWache = { col: Math.floor(mario.x / 16), startY: uebergang.startY, t: 0 };
@@ -1754,15 +1754,17 @@
      Fuß y+44). Gemessen nötig: L06 landete auf $36, L32 auf $39 (fest). */
   function tuerZiel(x, von) {
     const kandidaten = [];
-    for (const d of [-144, 144]) {
+    /* Phase 72: Original L32 hebt 232 px (PyBoy: y 264 -> 32, Bild 241/345).
+       Der Nachbau steigt 12 Bilder (71 px); der Sprung selbst sind daher
+       160 px, zusammen 231 px. */
+    for (const d of [-160, 160]) {
       for (const o of [0, -16, 16, -32, 32, -48, 48, -64, 64]) kandidaten.push(von + d + o);
     }
     for (const roh of kandidaten) {
       const y = Math.floor(roh / 16) * 16 + 13;
-      /* Nicht ueber den sichtbaren Bereich: die Kamera steht mindestens auf
-         72, ein Ziel darueber waere ausserhalb des Bildes (L32-Messung:
-         y 29 bei cam 72). */
-      if (y < 96 || y > 690) continue;
+      /* Phase 72: bis zur Rasteroberkante (y 0) zulassen - das Original setzt
+         Mario in L32 auf y 32, ohne Ruecksicht auf die Kamera. */
+      if (y < 0 || y > 690) continue;
       /* Mindestabstand, sonst loest dieselbe Tuer sofort wieder aus. */
       if (Math.abs(y - von) < 64) continue;
       const ids = [blockId(x + 14, y + 18), blockId(x + 22, y + 18),

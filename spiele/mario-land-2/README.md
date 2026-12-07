@@ -2816,3 +2816,81 @@ L1/L3 unverändert (keine Tür, L3 weiter nur Röhrenmarke)
 
 Offen: In L5 fällt Mario nach dem Bildwechsel wieder auf die untere Ebene
 zurück (ein Bild je Level); die Tür bringt dort also keinen Höhengewinn.
+
+## Phase 71: L32 länger abgespielt (Messung, 1.25.3 unverändert)
+
+Werkzeug `arbeit/temp/mario16/l32_lauf.js`: Level 32 laden, 12000 Bilder
+rechts + rennen, Sprung an Wand oder Lücke (Bodenprobe x+26/x+30, y+52).
+Protokoll je Tür: Bild, Eintritt, Ziel, Körperkacheln, Landung, `boden`.
+
+**Ergebnis L32 (Nachbau):**
+
+```
+Türen            1        (Bild 222, Eintritt x 308 / y 213)
+Körper           $60 $60 $60   frei
+Landung          nein     -> Spalte 19 gesperrt, 0 Wiederholungen
+Neustarts        26       (Absturz bei x 382…499, y 781)
+maxX             499      (Start x 40)
+Ende             (299,144), kein sieg
+```
+
+Verlauf (Bild, x, y, maxX, boden): 0 → (40,148) · 1000 (144,145) · 2000
+(263,79) · 3000 (353,348) · 4000 (447,627) · 5000 (41,148) Neustart ·
+9000 (460,672) · 10000 (48,148) · 11000 (178,100). Er läuft also immer
+dieselbe Strecke bis unter x 500, fällt dort in die Tiefe und beginnt neu –
+**kein Vorwärtskommen**, aber auch **keine Türschleife** mehr (1 Tür, dann
+gesperrt).
+
+**Warum die 330 `$50` kein Landeziel hergeben:** sie liegen alle in der
+**Bodenreihe y 256** des unteren Abschnitts (Raster 256×48 ausgelesen: 330×
+`$50`, 19× `$51`; Zeile y 256 von x 160 bis 272 durchgehend `50 50 50 51 50 …`).
+Über der Tür ist damit 216 px lang nichts, worauf Mario stehen könnte.
+
+**Gegenmessung im Original** (`temp/phase59/l32_tuer.py`, L32.state, 2400
+Bilder, rechts + B, A im Takt):
+
+```
+Bild 241  Mario (322,264)  $A20D 50  $A224 FF  $A460 0F   -> Tür
+Bild 345  Mario (322, 32)                            y 264 -> 32 = 232 px
+Bild 814  Mario (322, 47)   $A224 00                 (oben angekommen)
+Bild 1085 Mario (406,466)   $A224 0F                 (andere Türart)
+maxX 410, Ende (337,484)
+```
+
+Das Original löst die Tür also auf derselben `$50`-Bodenreihe aus (unser
+Zweig ist damit richtig) und **hebt Mario 232 px** – ohne Bodenprüfung; der
+Nachbau hebt 216 px (72 + 144) und lehnt Ziele über y 96 ab. Deshalb bleibt
+in L32 jede Tür ohne Landung. Offen: Sprunghöhe auf 232 px und die
+Kamera-/Zielgrenze (y 96) an das Original anpassen.
+
+## Phase 72: Türsprung 232 px, Ziele bis zur Rasteroberkante (1.25.4)
+
+**Änderung** (Originalmessung Phase 71: L32 y 264 → 32 = 232 px):
+
+- Sprungkandidaten `±160` statt `±144`; mit den 12 Steigbildern (71 px) sind
+  das **231 px**.
+- Zielgrenze `y >= 96` entfällt: Ziele sind **bis y 0** (Rasteroberkante)
+  erlaubt, wie im Original (dort y 32 ohne Bodenprüfung).
+- Kamera-Untergrenze von 72 auf **0**, damit das Bild bei hohen Zielen
+  mitgeht (Mario stand bei y 29, Kamera 0).
+
+**Gemessen** (`tuer_land.js`, je 3000 Bilder; L32 zusätzlich `l32_lauf.js`,
+12000 Bilder mit Sprung-Bot):
+
+```
+L5   2 Türen, 0 Wiederholungen, landet y 532 / 660,  maxX  515   (unverändert)
+L6   1 Tür,   0 Wiederholungen, landet y 484,         maxX 3181   (unverändert)
+L32 12 Türen, 6 Wiederholungen, landet y 132 / 68 / 68 / 68 / 84,
+     maxX 1353 (vorher 499), Ende (1273,545)
+L32 12000 Bilder: 11 Türen, 4 Wiederholungen, 21 Neustarts, maxX 1643
+     (vorher 499), Ende (435,597), Verlauf 1000 → x 1002, 3000 → maxX 1643
+```
+
+Die L32-Türen setzen Mario jetzt auf **y 29** (BildY 29, Körper `$72 $72 $72`
+= frei) und er landet 20–25 Bilder später auf y 68 bzw. 132 – genau das
+Verhalten des Originals (hoch, dann fallen). Die Wiederholungen entstehen
+erst nach einem Neustart (derselbe Abschnitt, nächstes freies Ziel).
+
+**Weiter offen:** zwei Türstellen ohne Ziel (x 1221 und 1313; Körperprobe
+`$6e/$60`, danach gesperrt), und die 4 Wiederholungen im 12000-Bilder-Lauf
+liegen sämtlich nach Neustarts.
