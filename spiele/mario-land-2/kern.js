@@ -52,6 +52,9 @@
   /* Phase 69: kurze Sperre nach einem Türwechsel (Original $A271/$A217
      verhindert den zweiten Auslöser im selben Übergang). */
   let tuerSperre = 0;
+  /* Phase 75: $A217 - Sperre nach einem Türkontakt mit Powerup (Original
+     setzt dort 128, $1C4E prueft $A217|$A271 vor jedem neuen Ausloeser). */
+  let a217 = 0;
   /* Phase 70: Kachelspalte, an der eine Tuer kein Sprungziel gefunden hat. */
   let tuerTot = -1;
   /* Phase 70: bereits benutzte Tuerziele (Kachelspalte|Zielzeile), damit eine
@@ -96,7 +99,79 @@
      starten nach links (Art 1, 5, 6, 9, 31, 61, 78 - Richtung je Bild geprueft). */
   /* Phase 31: Art 34 nachgemessen (L21: x 264 → 245 in 95 Bildern = 0,25
      px/Bild; zweite Messung Phase 30: 264 → 245 in 76 Bildern). */
-  const OBJEKT_TEMPO = { 1: 0.25, 9: 0.25, 34: 0.25, 78: 1, 105: 1 };
+  /* Phase 80: Hoehenkurve von Art $1F ab dem Erscheinen (Bilder 0..60,
+     0 = Levelhoehe, negativ = nach oben). Gemessen an zwei L02-Instanzen
+     (x 776/y 496 und x 928/y 448), Werte stimmen bis auf 1 Bild Phase. */
+  const F1_DIP = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    -3, -3, -5, -5, -6, -6, -8, -8, -10, -10, -11, -11, -13, -13, -14, -14,
+    -15, -15, -16, -16, -16, -16, -16, -16, -16, -16, -16, -16,
+    -15, -15, -14, -14, -13, -13, -11, -11, -10, -10, -8, -8, -6, -6, -5, -5,
+    -3, -3, 0, 0];
+  /* Phase 80: Anlauf und Fahrstrecke stehen nicht als Zahl im Zweig, sondern
+     folgen aus der Messung: der Anlauf ist der erste Bildwert der Kurve
+     ungleich 0 (hier Bild 13), die Fahrt ist die gemessene Strecke 776 -> 751
+     (25 px) bei 1 px je zweitem Bild. */
+  const F1_ANLAUF = F1_DIP.findIndex(v => v !== 0);
+  const F1_STRECKE = 25;
+  /* Phase 80d: Angriffsbogen, gemessen an der ersten L02-Instanz (x 776/y 496),
+     sobald Mario unter dem Flieger steht: 36 px aufsteigen, zurueck, dann
+     28 px unter die Levelhoehe stuerzen, danach ist der Slot leer.
+     (temp/mario16/folge_2_1F200.json, Bilder 68…122, 55 Werte) */
+  const F1_ANGRIFF = [0, -20, -20, -24, -24, -26, -26, -30, -30, -32, -32,
+    -34, -34, -36, -36, -36, -36, -36, -36, -36, -36, -36, -36, -34, -34,
+    -32, -32, -30, -30, -26, -26, -24, -24, -20, -20, -16, -16, -14, -14,
+    -10, -10, -4, -4, 0, 0, 6, 6, 12, 12, 18, 18, 22, 22, 28, 28];
+
+  /* Phase 80e: Ausloeser des Sturzflugs, in Level-X gemessen (PyBoy L02,
+     temp/mario16/stop_*.json, jump_*.json, ylog.py, statelog.py). Die
+     frueheren 32 px waren die Kistenbreite, nicht die Schwelle.
+     Messreihen (Marios Level-X = $A227/$A228, Objekt-X = $AD00/$AD01):
+     - Mario laeuft durch: Angriff bei 19 px Abstand (Bild 484, Mario-Y 463).
+     - B-Taste spaet geloest (K=10): Angriff bei 23 px (Bild 507, Y 463).
+     - Mario bleibt stehen und springt am Fleck: Angriff bei 6, 0 und -9 px.
+     - Mario bleibt auf dem Boden stehen (dx 6/9/14/19): nie ein Angriff.
+     - Mario springt auf der hoeheren Kante (Y 420…423, dy 73…85): nie,
+       obwohl dx 12…23 - die Hoehe entscheidet, nicht der Abstand.
+     Die $1F-Kiste ist y 0…16 (16x16, daten.js); Marios Fuesse liegen bei
+     mario.y+30 (Sprite 16x24 ab y+6). Getroffen wird also nur, wenn die
+     Fuesse im 8-px-Band direkt ueber der Kistenoberkante stehen
+     (Angriff: Fuesse 493 bei Objekt-Y 496; Stand: 498; hohe Kante: 450). */
+  const F1_TRIGGER_DX = 24;      // |Objekt-X - Mario-X| in Level-Pixeln
+  const F1_TRIGGER_BAND = 8;     // Fuesse bis 8 px ueber der Oberkante
+
+  /* Phase 80f: Ruhephase und weitere Tauchfluege, in L02 gemessen
+     (temp/mario16/seg.py, lang3.py, spaet3.py; zwei Laeufe mit Mario weit
+     weg und nah liefern dieselben Grenzen - Mario bestimmt die Ruhe nicht).
+     Kette ab dem Ende des ersten Tauchflugs:
+       Ruhe 70 Bilder (ph3)  -> nur hier ist der Angriff ausloesbar
+       Tauchflug 64 Bilder, x -24 (ph1, b547..610)
+       Ruhe 72 Bilder (ph4, b611..682)
+       Tauchflug 64 Bilder, x +24 (ph2, b683..746)
+       danach Ruhe ohne Ende (ph4, b747..2599 unveraendert).
+     In der zweiten und dritten Ruhe springt Mario bei dx -20 bzw. 13 und
+     Fuessen 492/495 ohne jede Wirkung: Art bleibt $1F. Der zweite und
+     dritte Tauchflug haben 17 Bilder Vorlauf, dann dieselbe Kurve wie
+     F1_DIP ab dem Anlauf (47 Werte). */
+  const F1_RUHE1 = 70;
+  const F1_RUHE2 = 72;
+  const F1_DIP2 = new Array(17).fill(0).concat(F1_DIP.slice(F1_ANLAUF));
+
+  /* Phase 79: Tempo je Art in allen Leveln am Original gemessen
+     (temp/mario16/tempo_art.py, Slots $AD00, 1400 Bilder je Level,
+     Schrittweiten gezaehlt). Die frueheren Werte 0,5 als Standard waren
+     fuer mehrere Arten doppelt zu schnell:
+       0x1F  1 px in 27 % der Bilder  = 0,25  (L02)
+       0x39  1 px in 27 %             = 0,25  (L18)
+       0x41  1 px in 25 %             = 0,25  (L04)
+       0x53  1 px in 23 %             = 0,25  (L07, L13; 85 px in 354 B)
+       0x03  3 px in 49 %             = 1,5   (L11, L16)
+       0x0E  2 px in 49 %             = 1,0   (L22) */
+  const OBJEKT_TEMPO = {
+    1: 0.25, 3: 1.5, 9: 0.25, 14: 1.0, 34: 0.25,
+    57: 0.25, 65: 0.25, 78: 1, 83: 0.25, 105: 1,
+  };
+  /* Schluessel oben sind DEZIMAL (Art-Byte): 3 = $03, 14 = $0E, 31 = $1F,
+     57 = $39, 65 = $41, 83 = $53. */
   const OBJEKT_TEMPO_STD = 0.5;
   /* Phase 31, Original Bank 2 $4C31 (Erzeugen) und $42D5 (Entfernen):
      Ein Objekt kommt in den Speicher, sobald seine Level-X die Kamera + 112 px
@@ -133,6 +208,18 @@
      im Nachbau fiel er durch die Reihe bis y 762. Sie zaehlen daher als
      fester Grund (Bodenprobe, Landeziel, Sprungziel), bleiben aber Tuere. */
   const fest = id => id < 0x48 || id === 0x50 || id === 0x51;
+  /* Phase 74: Tuertakt, bildgenau in L31 und L32 gemessen (PyBoy,
+     temp/phase59/tuer_takt.py). Ab $A224 = FF vergehen 24 Bilder ohne
+     Bewegung, dann steigt Mario 24 Bilder (36 px, Schritt 3 -> 1 px),
+     24 Bilder still, dann faellt er 31 Bilder (57 px, 1 -> 3 px); bei Bild
+     104 springt das Bild um 253 px nach oben. Unter dem Strich 232 px
+     (L31 520 -> 288, L32 264 -> 32). Werte sind y-Aenderungen je Bild. */
+  const TUER_TAKT = [
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    -3, -3, -3, -2, -2, -3, -2, -2, -2, -2, -1, -2, -1, -1, -1, -1, -1, -1, 0, -1, 0, -1, 0, -1,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2, 2, 2, 3, 2, 2, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3];
   /* Phase 50: Nur die gemessene Landestelle traegt. Bei x 233/y 532
      prueft bodenTest x+12=245 (Spalte 14) und x+20=253 (Spalte 15) in
      Zeile 35; dort steht in L05 genau eine 0x62 auf (15,35). Alle anderen
@@ -307,6 +394,8 @@
     o.ketteT = 0; o.verschoben = false;
     o.verwandelt = 0; o.verwandelT = 0;
     o.x = o.x0; o.y = o.y0; o.vx = o.vx0 || 0; o.vy = 0;
+    o.f1T = 0; o.f1T0 = null;          // Flieger $1F beginnt neu bei Bild 0
+    o.f41T = 0; o.f41R = 0;            // $41/$53 ebenfalls
   }
   function toete(o) { o.besiegt = true; o.tot = true; }
   /* Phase 42: Zustandswechsel nach dem Treffer. Art 9 -> 10 (flach, Sprite
@@ -392,7 +481,7 @@
     cam.y = Math.max(72, Math.min(kamY, 704));
     camY0 = cam.y;           // Ruhehöhe für die senkrechte Kamera (Phase 32)
     sieg = null; a221 = 0; a218 = 0; unverwundbar = 0; blockAnims = []; schutz = 0;
-    uebergang = null; tuerSperre = 0; rohrMarke = 0; rohrMarkeVor = 0; tuerTot = -1;
+    uebergang = null; tuerSperre = 0; a217 = 0; rohrMarke = 0; rohrMarkeVor = 0; tuerTot = -1;
     tuerWache = null; tuerTotX = 0;
     fallAktiv = false;        // Phase 33: Luftzustand darf nicht in den neuen Level lecken
     /* Dynamische Feuerbaelle und aus Bloecken geloeste Items gehoeren nicht
@@ -516,19 +605,20 @@
        Röhre: $1C82 setzt sVVelocityIndex = 24 -> Mario sinkt. */
     if (uebergang) {
       uebergang.t++;
-      mario.y += mario.vy;
+      /* Phase 74: Bewegung kommt aus dem gemessenen Takt, nicht aus vy. */
+      if (uebergang.t <= 103) mario.y += TUER_TAKT[uebergang.t - 1];
       mario.reihen = marioReihen();
       /* Phase 69: Tür = Bildwechsel innerhalb des Levels, kein Abschnittsende.
          Original L31: Mario steigt 12 Bilder (y 519 -> 447 ≈ 72 px), dann
          springt das Bild 144 px nach oben (519 -> 302 = 217 px). Der Nachbau
          setzt dieselben 144 px um; reicht der Platz oben nicht, endet der
          Abschnitt wie bisher. */
-      if (uebergang.t >= 12) {
+      if (uebergang.t >= 104) {
         /* Phase 70: Sprungziel pruefen statt blind 144 px nach oben.
            Gemessen (Phase 69) landete Mario in L06 auf $36 und in L32 auf
            $39 - beides feste Kacheln, also in der Wand - und L32 beendete
            den Abschnitt, weil ueber der Tuer kein Platz mehr war. */
-        const ziel = tuerZiel(mario.x, mario.y);
+        const ziel = tuerZiel(mario.x, mario.y - 253, uebergang.startY);
         if (ziel !== null) {
           mario.y = ziel;
           /* vIdx 24 ist der Schwebe-Index (Karotte) - damit haengt Mario in
@@ -1269,6 +1359,105 @@
           else if (t < 192) o.y = o.y0 + 64;
           else o.y = o.y0 + 64 - (t - 192);
         }
+      } else if (o.kind === 0x1F) {
+        /* Phase 80: Art $1F (L02) ist ein FLIEGER, kein Laeufer. Original
+           (temp/mario16/folge_rom.py, zwei Instanzen x 776/y 496 und
+           x 928/y 448, gleiche Kurve bis auf 1 Bild Phase):
+           13-14 Bilder Stillstand, dann -1 px je 2 Bilder = 0,5 px/Bild
+           nach links; dabei taucht das Sprite in einer festen Kurve 16 px
+           ab (Schritte -3,-2,-1,-2,-2,-1,-2,-1,-1 …) und kommt in
+           derselben Kurve zurueck. Danach bleibt es auf Levelhoehe. */
+        /* Bezug ist das Bild des Erscheinens im Spiel-Frame, kein eigener
+           Zaehler: ein mitgezaehlter Zaehler laeuft nur, solange das Objekt
+           aktiv ist. Messung: nach 130 Bildern Flug f1T 130, dann Kamera weg
+           -> Objekt verlaesst den Speicher, f1T bleibt 130 stehen; beim
+           naechsten Erscheinen zaehlte er weiter, waehrend die Kurve im
+           Original wieder bei Bild 0 beginnt (das Sprite erschiene mitten im
+           Sturzflug). Mit f1T0 = frame im Erscheinungsbild ist t1 immer die
+           Zahl der Bilder seit dem Erscheinen. */
+        if (o.f1T0 == null) o.f1T0 = frame;
+        const t1 = frame - o.f1T0;
+        o.f1T = t1;                    // nur fuer die Anzeige in K.state()
+        /* Phase 80d: Steht Mario unter dem Flieger, wenn der normale Zyklus
+           durch ist, beginnt der Angriffsbogen. Messung L02 (Slot 3, x 776):
+           - Mario 112 px davor angehalten: 484 Bilder, y bleibt 480…496,
+             Art bleibt $1F, kein Sturz (Slot wird nie frei).
+           - Mario laeuft durch: y 496 -> 460 (36 px hoch, 10 Bilder halten)
+             -> zurueck -> 502…524, dann Art 0 und Slot leer (55 Bilder).
+           Die zweite Instanz (x 928/y 448) macht das nie, weil Mario sie
+           nicht erreicht - der Ausloeser ist der Kontakt, nicht die Art. */
+        if (o.f1A != null) {
+          o.f1A++;
+          if (o.f1A >= F1_ANGRIFF.length) { o.tot = true; o.f1A = 0; }
+          else o.y = o.y0 + F1_ANGRIFF[o.f1A];
+          continue;                 // Rest des Rumpfes gilt nur im Normalzyklus
+        }
+        /* Fahrt: ab dem Anlauf genau 1 px in jedem zweiten Bild, insgesamt
+           F1_STRECKE px, dann bleibt er stehen und pendelt nur noch in der
+           Hoehe. x laeuft ganzzahlig (776,775,775,774,774 …). Keine
+           Wandprobe - die Kiste des Nachbaus traf die Deckenkachel $1E und
+           stoppte ihn vier Bilder zu frueh; das Original laeuft unter der
+           Decke durch. */
+        /* Phase 80f: gemessene Kette (siehe Konstanten oben). f1Dip ist
+           der Index im laufenden Tauchflug, -1 heisst Ruhe. */
+        const F1_E1 = F1_ANLAUF + 2 * F1_STRECKE;       // 63: Ende Tauchflug 1
+        const F1_T2 = F1_E1 + F1_RUHE1;                 // Beginn Tauchflug 2
+        const F1_T3 = F1_T2 + F1_DIP2.length + F1_RUHE2; // Beginn Tauchflug 3
+        let f1Dip = -1, f1Dir = -1;
+        if (t1 < F1_E1) {
+          o.y = o.y0 + (t1 >= 0 && t1 < F1_DIP.length ? F1_DIP[t1] : 0);
+          f1Dip = t1;
+        } else if (t1 < F1_T2) {
+          o.y = o.y0;                                  // erste Ruhe (Angriff)
+        } else if (t1 < F1_T2 + F1_DIP2.length) {
+          f1Dip = t1 - F1_T2;                          // zweiter Tauchflug
+          o.y = o.y0 + F1_DIP2[f1Dip];
+        } else if (t1 < F1_T3) {
+          o.y = o.y0;                                  // zweite Ruhe
+        } else if (t1 < F1_T3 + F1_DIP2.length) {
+          f1Dip = t1 - F1_T3; f1Dir = 1;               // dritter, nach rechts
+          o.y = o.y0 + F1_DIP2[f1Dip];
+        } else {
+          o.y = o.y0;                                  // bleibt auf Levelhoehe
+        }
+        if (f1Dip >= F1_ANLAUF && f1Dip < F1_ANLAUF + 2 * F1_STRECKE && (f1Dip & 1)) {
+          o.richtung = f1Dir;
+          o.x += f1Dir;
+        }
+        /* Phase 80e/80f: Ausloeser = Marios Fuesse im 8-px-Band ueber der
+           Objektkante und |dx| <= 24 (Level-X, aktuelle Objekt-X). Nur in
+           der ersten Ruhe: in den spaeteren bleibt es auch beim Sprung
+           bei $1F. Mario muss in der Luft sein (Stand: Fuesse 498). */
+        const f1dx = o.x - mario.x;
+        const f1Fuesse = mario.y + 30;
+        if (t1 >= F1_E1 && t1 < F1_T2 && mario.tot === 0 && !mario.boden &&
+            f1dx >= -F1_TRIGGER_DX && f1dx <= F1_TRIGGER_DX &&
+            f1Fuesse < o.y && f1Fuesse >= o.y - F1_TRIGGER_BAND) o.f1A = 0;
+      } else if (o.kind === 0x41 || o.kind === 0x53) {
+        /* Phase 80, Originalmessung mit normalem Anlauf:
+           L04 x 344/y 464 ($41) und L07 x 408/y 240 ($53): 18 Bilder nach
+           dem Erscheinen still, danach x -1 px alle 4 Bilder (0,25 px/Bild),
+           y dabei unveraendert (464 bzw. 240 ueber alle 300 Bilder).
+           $41 pendelt zwischen x0-25 und x0+25: Start 344, Umkehr bei 319
+           (Bild 118), danach zurueck und ueber 344 hinaus bis 365 (Bild 298).
+           $53 zieht gerade durch (408 -> 337 in 300 Bildern, keine Umkehr).
+           Die fruehere Einstufung als Vertikal-Schweber war falsch: der
+           Nachbau hob $41 mit 0,4 px/Bild an und liess x stehen. */
+        o.f41T = (o.f41T | 0) + 1;
+        const t4 = o.f41T - 1;
+        if (t4 >= 18 && ((t4 - 18) & 3) === 0) {
+          if (o.kind === 0x41) {
+            if (o.f41R !== 1 && o.f41R !== -1) o.f41R = -1;
+            if (o.f41R < 0 && o.x <= o.x0 - 25) o.f41R = 1;
+            else if (o.f41R > 0 && o.x >= o.x0 + 25) o.f41R = -1;
+            o.x += o.f41R;
+            o.richtung = o.f41R < 0 ? -1 : 1;
+          } else {
+            o.x -= 1;
+            o.richtung = -1;
+          }
+        }
+        o.y = o.y0;
       } else if (String(o.muster || '').indexOf('Läufer') >= 0) {
         /* Phase 31: Der Läufer steht nach dem Erzeugen noch still und läuft
            erst los, wenn sein Sprite im Bild ist – gemessen L12 Art 77:
@@ -1454,7 +1643,12 @@
         mario.x + 14 >= o.x + o.box.x + 8 &&
         mario.x + 2 < o.x + o.box.x + o.box.w &&
         marioUntenKol - obenKol < 12 && marioUntenKol - obenKol > -12;
-      if (mario.tot === 0 && (kollision(o) || stompNah || anheberNah)) {
+      /* Phase 80f: Art $1F ist harmlos. Original L02: Mario steht bei dx 5
+         (x 746, Objekt 751) 900 Bilder und bei dx -20 in der zweiten Ruhe -
+         kein Treffer, kein Lebensverlust; im Nachbau nahm die Box ihm beim
+         zweiten Tauchflug ein Leben. */
+      const f1Harmlos = o.kind === 0x1F;
+      if (!f1Harmlos && mario.tot === 0 && (kollision(o) || stompNah || anheberNah)) {
         if (o.klasse === 'item') {
           o.tot = true;
           if (o.art === 'herz') { leben++; letzteMeldung.push('herz'); }
@@ -1756,21 +1950,19 @@
      zu 64 px verschoben, bis der Körper frei und der Boden tragend ist.
      Geprüft mit denselben Proben wie die Bewegung ($1E36/$1E39: x+14/x+22,
      Fuß y+44). Gemessen nötig: L06 landete auf $36, L32 auf $39 (fest). */
-  function tuerZiel(x, von) {
+  function tuerZiel(x, basis, startY) {
+    /* Phase 74: Der Bildwechsel selbst sind 253 px (gemessen). Gesucht wird
+       nur in der Naehe dieses Punktes, damit Kachelkanten und Waende nicht
+       getroffen werden. */
     const kandidaten = [];
-    /* Phase 72: Original L32 hebt 232 px (PyBoy: y 264 -> 32, Bild 241/345).
-       Der Nachbau steigt 12 Bilder (71 px); der Sprung selbst sind daher
-       160 px, zusammen 231 px. */
-    for (const d of [-160, 160]) {
-      for (const o of [0, -16, 16, -32, 32, -48, 48, -64, 64]) kandidaten.push(von + d + o);
-    }
+    for (const o of [0, -16, 16, -32, 32, -48, 48, -64, 64, -80, 80]) kandidaten.push(basis + o);
     for (const roh of kandidaten) {
       const y = Math.floor(roh / 16) * 16 + 13;
       /* Phase 72: bis zur Rasteroberkante (y 0) zulassen - das Original setzt
          Mario in L32 auf y 32, ohne Ruecksicht auf die Kamera. */
       if (y < 0 || y > 690) continue;
       /* Mindestabstand, sonst loest dieselbe Tuer sofort wieder aus. */
-      if (Math.abs(y - von) < 64) continue;
+      if (Math.abs(y - startY) < 64) continue;
       const ids = [blockId(x + 14, y + 18), blockId(x + 22, y + 18),
         blockId(x + 14, y + 30), blockId(x + 22, y + 30)];
       if (ids.some(fest)) continue;
@@ -1809,11 +2001,21 @@
              0x60, 0x49 wird 0x7F, Muenze +1, $A460=0x07. */
           setBlock(c, r, id === 0x49 ? 0x7F : 0x60);
           muenzen++; muenzAuf(c, r); letzteMeldung.push('muenze');
-        } else if (id === 0x4A || id === 0x4B) {
-          sieg = id === 0x4A ? 'normal' : 'geheim';
-          letzteMeldung.push('ziel');
         }
       }
+    }
+    /* Phase 76: Zielkacheln $4A/$4B prueft das Original an genau denselben
+       zwei Punkten wie Tuer und Rohr ($1EFA, x+16 mit y+22 bzw. y+28),
+       nicht in einem Kasten ueber den ganzen Koerper. L28: die $4A liegt in
+       Reihe y 480, Mario steht mit dem Koerper y 490 auf ihr - im Original
+       (Mario y 497, Probe 519) wird sie nicht beruehrt, dort endet der
+       Abschnitt erst beim Verlassen des Bildes. */
+    const ziel22 = blockId(mario.x + 16, mario.y + 22);
+    const ziel28 = blockId(mario.x + 16, mario.y + 28);
+    if (!sieg && (ziel22 === 0x4A || ziel28 === 0x4A)) {
+      sieg = 'normal'; letzteMeldung.push('ziel');
+    } else if (!sieg && (ziel22 === 0x4B || ziel28 === 0x4B)) {
+      sieg = 'geheim'; letzteMeldung.push('ziel');
     }
     /* Phase 67, ROM $1BFF/$1C4E/$1C82: Tür und Röhre hängen NICHT am
        Zielzweig, sondern an einer eigenen Kette davor:
@@ -1831,10 +2033,14 @@
     rohrMarkeVor = rohrMarke;
     rohrMarke = 0;
     if (tuerSperre > 0) tuerSperre--;
+    if (a217 > 0) a217--;
     if (tuerWache) {
       tuerWache.t++;
       if (mario.boden) tuerWache = null;
-      else if (tuerWache.t > 90) {
+      /* Phase 74: 240 statt 90 Bilder - nach dem Bildwechsel faellt Mario
+         aus bis zu 20 Kacheln Hoehe (bis 320 px) und braucht dafuer ueber
+         100 Bilder. */
+      else if (tuerWache.t > 240) {
         mario.y = tuerWache.startY; mario.vIdx = 0; mario.vy = 3; fallAktiv = true;
         tuerTot = tuerWache.col; tuerTotX = mario.x;
         tuerGesperrt.add(tuerWache.col);   // Tuer liefert kein Landeziell
@@ -1843,21 +2049,34 @@
     }
     if (tuerTot !== -1 && Math.abs(mario.x - tuerTotX) > 32) tuerTot = -1;
     if (!uebergang && !sieg && !a221 && mario.tot === 0 && tuerSperre === 0 &&
-        tuerTot === -1 &&
+        a217 === 0 && tuerTot === -1 &&
         !tuerGesperrt.has(Math.floor(mario.x / 16))) {
       const fusse = mario.y + 44;
       const k22 = blockId(mario.x + 14, fusse);
       const k28 = blockId(mario.x + 20, fusse);
       const bildY = mario.y - cam.y;
       if ((k22 & 0xFE) === 0x50 || (k28 & 0xFE) === 0x50) {
-        uebergang = {
-          art: 'tuer', kachel: (k22 & 0xFE) === 0x50 ? k22 : k28,
-          a460: mario.power > 0 ? 20 : 15,
-          a224: bildY >= 128 ? 128 : 15, t: 0, grund: fusse,
-          rel: mario.y - cam.y, startY: mario.y,
-        };
-        mario.vx = 0; mario.vy = -95 / 16; mario.vIdx = 24;
-        letzteMeldung.push('tuer');
+        /* Phase 75: $319F - MIT Powerup verbraucht die Tuer eine Stufe statt
+           zu heben. Original L05 (PyBoy): A224 0F -> 00, A216 3 -> 1,
+           $A217 = 128, Mario laeuft weiter (x 229 -> 391); mit erzwungener
+           Power 0 hebt dieselbe Tuer dagegen (A224 FF, y 693 -> 657).
+           L31/L32 heben, weil dort A460 = 15 gilt, also Power 0. */
+        if (mario.power > 0) {
+          mario.power = mario.power >= 2 ? 1 : 0;
+          schutz = 128; a217 = 128; tuerSperre = 30;
+          letzteMeldung.push('tuer');
+        } else {
+          uebergang = {
+            art: 'tuer', kachel: (k22 & 0xFE) === 0x50 ? k22 : k28,
+            a460: 15,
+            a224: bildY >= 128 ? 128 : 15, t: 0, grund: fusse,
+            rel: mario.y - cam.y, startY: mario.y,
+          };
+          /* Phase 74: keine Anfangsgeschwindigkeit mehr - der Takt oben
+             erzeugt die Steigbewegung (24 Bilder still, dann 36 px). */
+          mario.vx = 0; mario.vy = 0; mario.vIdx = 24;
+          letzteMeldung.push('tuer');
+        }
       } else if ((k28 & 0xFC) === 0x4C || (k22 & 0xFC) === 0x4C) {
         /* Phase 68: $4C..$4F sind Roehrenstuecke und loesen KEINEN Uebergang
            aus. Original $1C82 setzt nur sVVelocityIndex = 24 (wenn $A27B = 0
@@ -1881,7 +2100,7 @@
       duck: mario.duck, spin: mario.spin,
       reihen: mario.reihen.slice(), tot: mario.tot, sieg,
       a26d: rohrMarke,
-      tuer: { tot: tuerTot, sperre: tuerSperre, wache: tuerWache ? tuerWache.t : null,
+      tuer: { tot: tuerTot, sperre: tuerSperre, a217, wache: tuerWache ? tuerWache.t : null,
         gesperrt: [...tuerGesperrt], benutzt: tuerBenutzt.size },
       uebergang: uebergang ? { art: uebergang.art, kachel: uebergang.kachel,
         a460: uebergang.a460, a224: uebergang.a224, t: uebergang.t } : null,
@@ -1894,6 +2113,7 @@
         klasse: o.klasse, art: o.art, richtung: o.richtung,
         panzer: !!o.panzer, getragen: !!o.getragen, fliegt: !!o.fliegt, rollt: !!o.rollt,
         animT: o.animT | 0, auftauch: o.auftauch | 0,
+        f1T: o.f1T | 0, f41T: o.f41T | 0, f41R: o.f41R | 0, weckt: !!o.weckt, wach: !!o.wach,
       })),
       meldungen: letzteMeldung.slice(),
       ziel: daten ? daten.ziele : [],

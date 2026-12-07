@@ -2929,3 +2929,646 @@ nächste Tür kam vor der Landung).
 
 L1–L4 und L6 unverändert (keine Tür). L32 läuft damit erstmals bis zum
 Abschnittsende durch, ohne eine einzige Türwiederholung.
+
+## Phase 74: Türsprung mit dem gemessenen Takt (1.25.6)
+
+**Originalmessung bildgenau** (`temp/phase59/tuer_takt.py`, L31 und L32,
+Abweichungen je Bild identisch):
+
+```
+Bild   0   $A224 = FF, 24 Bilder keine Bewegung
+Bild +25   Steigen, 24 Bilder: -3-3-3-2-2-3-2-2-2-2-1-2-1-1-1-1-1-1-0-1-0-1-0-1
+           = 36 px (L31 520 -> 484, L32 264 -> 228)
+Bild +49   wieder 24 Bilder still
+Bild +73   Rückfall, 31 Bilder: 1-0-1-0-1-0-1-1-1-1-1-1-2-1-2-2-2-2-3-2-2-3-3-3
+           3-3-3-3-3-3-3 = 57 px (L31 484 -> 541, L32 228 -> 285)
+Bild +104  Bildwechsel: -253 px (541 -> 288, 285 -> 32)
+```
+
+Unter dem Strich 232 px (36 − 57 + 253). Neu in `kern.js`: Tabelle
+`TUER_TAKT` (104 y-Schritte), Sprung `tuerZiel(x, y − 253, startY)`,
+Landewächter von 90 auf 240 Bilder (der Fall nach dem Bildwechsel dauert
+über 100 Bilder).
+
+**Nachbau gegengemessen** (`tuer_takt_nach.js`, L31): die Schrittfolge ist
+Bild für Bild identisch (`0×24`, `-3-3-3-2-2-3…`, `0×24`, `1-0-1-0…3`).
+
+**Auswirkung** (`tuer_alle.js`, 3000 Bilder je Level, gleicher Bot):
+
+```
+Level  1.25.5 (Türen/Wied/maxX)   1.25.6
+L1–L4  0 / 0 / unverändert        0 / 0 / unverändert
+L5     6 / 3 / 1331               6 / 3 / 1096
+L6     0 / 0 /  337               0 / 0 /  337
+L31    3 / 0 / 1027               3 / 0 / 1027 (Landungen 356/420/420 gleich)
+L32   10 / 0 / 2772               9 / 0 / 2181
+```
+
+Die geringeren Weiten sind kein Fehler: die Tür dauert jetzt 104 statt 12
+Bilder, je Tür gehen 92 Bilder (1,5 s) verloren – bei 9–10 Türen sind das
+~850 der 3000 Bilder. Die Landungen sind dieselben (L5/L32 zeigen statt
+„noch offen" jetzt „nein", weil weniger Türen dazwischenkommen).
+
+**Neue offene Frage:** In L05 löst `$A224 = FF` im Original **keine** Hebung
+aus – Mario läuft weiter (Bild 124 x 229 y 693, bei +104 x 367 y 625, y sinkt
+nur durch die Steigung). Der L5-Zweig im Nachbau hebt dagegen. Nächster
+Schritt: prüfen, welcher Handler in L05 `$A224` setzt.
+
+## Phase 75: Tür mit Powerup verbraucht eine Stufe (1.25.7)
+
+**Originalmessung** (`temp/phase59/tuer_power.py`):
+
+```
+L05, Power 3:  Bild 124  A224 0F (nur ein Bild)  A460 20
+               danach    A224 00, A216 3 -> 1, A217 = 128 (7F…14)
+               x 229 -> 391 (Mario läuft weiter), keine Hebung
+L05, Power 0 (jede Frame erzwungen, PyBoy-Einzeiler):
+               Bild 124  A224 0F -> +1 FF, x bleibt 231,
+               y 693 -> 689 … 657 (dieselbe Steigfolge wie L31/L32)
+L31/L32:       A224 FF, A460 = 15 (= Power 0 laut $1C4E) -> Hebung 232 px
+```
+
+Der Code dazu ist `$319F`: `$A224 = 15` → ist `sCurPowerup` 0, wird daraus
+255 (Hebung); ist es 1, wird daraus 0 (Stufe verbraucht), ist es ≥ 2, wird
+daraus 1. In beiden Fällen setzt `$319F` **`$A217 = 128`**, und `$1C4E`
+überspringt jede Tür, solange `$A217 | $A271 ≠ 0` (im Original als Zähler
+7F → 5C gemessen).
+
+**Neu in `kern.js`:** `a217` (Zähler, wird je Bild gesenkt und beim
+Levelstart gelöscht), Prüfung `a217 === 0` vor jedem Türkontakt, und im
+Türzweig: `mario.power > 0` → `power = power >= 2 ? 1 : 0`, `schutz = 128`,
+`a217 = 128`, keine Hebung. `K.state().tuer.a217` zeigt den Zähler.
+
+**Nachbau geprüft** (`temp/mario16/tuer_power.js`, L05):
+```
+ohne Powerup:  Tür START y 724 -> beendet y 493 (Hebung), Ende (515,660)
+mit Pilz:      a217 128 gesetzt, power 0, keine Hebung; die nächste Tür
+               hebt wieder (Mario ist klein), Ende (465,514)
+```
+
+**Regression** (`tuer_alle.js` + L31, gleicher Bot, 3000 Bilder): alle Werte
+unverändert gegenüber 1.25.6 – L1–L4 0 Türen / 1636·1225·676·435, L5 6/3/1096,
+L6 0/0/337, L31 3/0/1027 (Landungen 356/420/420), L32 9/0/2181.
+
+## Phase 76: Zielkachel nur auf Körperhöhe + 32-Level-Übersicht (1.25.8)
+
+**Warum:** `pruefeBloecke` suchte `$4A/$4B` (Ziel/Geheimziel) in einem Kasten
+von y+4 bis y+44. Das Original liest die Zielkachel wie Tür und Rohr an genau
+zwei Punkten (`$1EFA`, x+16 mit y+22 bzw. y+28). In L28 liegt die `$4A` in
+Reihe y 480; im Original steht Mario bei y 497 (Probe 519) und berührt sie
+nicht, im Nachbau traf der Kasten sie schon bei y 468.
+
+**Neu:** `$4A/$4B` wird nur noch an den zwei Körperpunkten geprüft; Münzen
+(`$48/$49`) bleiben im Kasten (die werden mit dem ganzen Körper berührt).
+Gezielter Nachweis (`temp/mario16/ziel_probe.js`, L28, `K.setze`):
+
+```
+y 460: y+22/y+28 = 79, y+44 = 4A (Ziel auf Fußhöhe)  -> kein sieg
+y 445: y+22 = 07,     y+44 = 79                      -> kein sieg
+y 470: y+28 = 4A     (Ziel auf Körperhöhe)           -> sieg 'normal'
+```
+
+**32-Level-Übersicht** (`temp/mario16/sweep32.js`, je 2400 Bilder, gleicher
+Bot; Start → weiteste Stelle, Türen, Abschnittsende):
+
+```
+L1  34/468→1636 0   L2  34/468→1225 0   L3  46/164→676 0   L4  49/468→435 0
+L5  61/676→1095 6   L6  46/708→ 337 0   L7  53/212→361 0   L8  47/468→355 0
+L9  55/452→ 376 0   L10 40/468→ 361 0   L11 55/724→483 0   L12 56/452→3324 1
+L13 47/468→ 377 0   L14 56/468→ 311 0   L15 34/564→552 0   L16 49/468→340 0
+L17 36/436→ 217 0   L18 39/180→1299 0   L19 45/442→ 115 0   L20 63/212→1160 0
+L21 40/148→ 406 0   L22 41/468→ 311 0   L23 46/468→ 971 0   L24 44/468→510 0
+L25 2345/724→2594 0 L26 64/468→ 213 0   L27 47/452→ 309 0   L28 51/260→1240 0 (+sieg)
+L29 40/452→ 163 0   L30 54/420→2771 0   L31 34/436→1027 3   L32 40/148→1754 9
+```
+
+Abgleich vorher/nachher (Sweep 1.25.7 gegen 1.25.8): nur L20 (1160 → 1161)
+und L28 (1236 → 1240) ändern sich, kein Level verliert sein Abschnittsende.
+Die kurzen Weiten in L7–L17, L19, L22, L26, L27, L29 sind Bot-Abstürze, keine
+gefundenen Regelfehler – dort lohnt als Nächstes eine gezielte Prüfung.
+
+## Phase 77: Wasserphysik gegengeprüft, besserer Mess-Bot (1.25.8, kein Code)
+
+**Neuer Mess-Bot** `temp/mario16/sweep32v2.js`: rechts + rennen, Sprung an
+Wand/Lücke, alle 24 Bilder ein Hüpfer (über Gegner), im Wasser Sprung, wenn
+Mario sinkt (`vy > 0`), und Stillstandserkennung über 40 Bilder. Damit:
+
+```
+Wasserlevel:  L19 115 -> 2308 px, L29 163 -> 2154 px   (vorher: Bot konnte
+              nicht schwimmen)
+deutlich weiter: L17 217 -> 1979, L18 1299 -> 2243, L20 1161 -> 2002,
+              L25 2594 -> 2915, L26 213 -> 736, L12 3324 -> 3468
+kürzer (Bot hüpft in Gegner): L1 1636 -> 540, L5 1095 -> 404, L30 2771 -> 147
+```
+
+Der Bot ist damit für Wasserlevel brauchbar, für Gegnerlevel schlechter als
+der alte – beide Tabellen bleiben im README (Phase 76 = alter Bot).
+
+**Wasserphysik L19/L29, Original gegen Nachbau** (`tuer`-Messskripte +
+`temp/mario16/wasser.js`):
+
+```
+Ruhe 200 Bilder:   Original y 484,484,484,484,484   (steht still)
+                   Nachbau  L19 436->452, dann 452; L29 452 (steht still)
+A 40 Bilder:       Original -40 px,  Nachbau -40 px    (1 px/Bild, gleich)
+danach los 40:     Original +24 px,  Nachbau +26 px
+```
+
+Schwimmzug und Sinkrate stimmen also; der Nachbau ruht nur 32 px höher.
+
+**Ursache des Höhenunterschieds (gemessen, keine Regelabweichung):** das
+Raster des Nachbaus liegt eine Reihe tiefer als die ROM-Blockmap –
+`$1D` steht im Original in Reihe 30 (y 480), im Nachbau in Reihe 31 (y 496),
+`$1E` 31/32, `$70` 26/27/28 gegen 27/28. Dazu kommt Marios Höhe (Nachbau
+44 px bis zu den Füßen, Original 32). Zusammen 16 + 12 ≈ 28–32 px, also
+genau die gemessene Differenz.
+
+**Nächster Schritt:** L22 und L30 bleiben mit dem neuen Bot schon nach 83
+bzw. 147 px stehen (Stillstand ab Bild 45 bzw. 104) – das ist mit dem alten
+Bot nicht so (311 / 2771). Vor einem Regelschluss dort erst gezielt
+nachmessen, ob Mario an einer Kachel hängt oder der Bot in eine Ecke springt.
+
+## Phase 78: L22/L30-Stillstände aufgelöst (1.25.8, kein Code)
+
+**L22 (Stillstand ab Bild 45 bei x 83):** kein Regelfehler, sondern eine
+Decke. Das Raster ist um die Stelle **byte-gleich zur ROM-Blockmap**
+(`$B000`, Reihen 25–33, Spalten 0–9, 90 Zellen, `temp/mario16/karte22.js`):
+
+```
+Reihe 29: 2D 60 60 60 60 60 21 22 22 22     <- $21/$22 = Decke 16 px ueber dem Boden
+Reihe 30: 2C 60 60 60 60 60 60 6B 60 60
+Reihe 31: 1D 1D 1D 1D 1D 1D 1D 1D 1D 1D     <- Boden
+```
+
+Mario (44 px) passt nicht durch die 16-px-Lücke und muss **oben drüber**.
+Mit gleichem Tastentakt (rechts+rennen, A alle 24 Bilder für 14 Bilder,
+`temp/mario16/l22_vgl.js`) stehen **beide** dort still, bis der nächste
+Sprung kommt:
+
+```
+Original:  Bild 50/60/70  x 91,  y 500   -> ab Bild 96 weiter (x 99, 109 …)
+Nachbau:   Bild 60/70     x 83,  y 468   -> ab Bild 80 weiter (x 89, 99 …)
+```
+
+Der 8-px-Unterschied ist der bekannte Anker-/Höhenversatz (Mario 44 px gegen
+32 px), keine Kachelabweichung.
+
+**Der weitere Lauf trennt sich an einem Gegner, nicht an der Geometrie:**
+Nachbau stirbt bei Bild 254 in der Luft (x 390, y 424, `tot` 40 → 39 …),
+während ein fliegender Gegner bei (408, 416) steht – Mario springt mit dem
+Bot-Takt in ihn hinein (`temp/mario16/l22_tod.js`). Das Original läuft mit
+demselben Takt 60 px hinterher (Bild 250: x 328 gegen 388) und trifft diesen
+Gegner deshalb nicht; am Ende x 695 gegen 388. Die 40 Todesbilder sind der
+in Phase 52 gemessene Wert, das Standbild ist also kein neuer Fehler.
+
+**L30 (Stillstand bei x 147):** beim Nachmessen kein Stillstand – der Lauf
+geht weiter (Bild 80 x 159, Bild 90 x 174), nur der Sprungtakt des Bots
+verschiebt sich gegenüber dem Sweep.
+
+**Ergebnis:** beide Sweep-Auffälligkeiten sind Bot-Takt, nicht Spielregel.
+Kein Code geändert, Version bleibt 1.25.8.
+
+**Nächster Schritt:** die verbleibenden kurzen Level (L7–L9, L13–L16, L21,
+L24, L27, je 300–550 px, 7–10 Tode beim neuen Bot) sterben alle an Gegnern.
+Dort lohnt der Vergleich der Objekttabelle `$AD00` (Art, Start-X, Tempo) je
+Level, weil die Kacheln nachweislich stimmen.
+
+## Phase 79: Leveldaten voll geprüft, Objekttempo je Art gemessen (1.25.9)
+
+**Vollprüfung aller Level** (`temp/mario16/vollpruefung.py`): je Level das
+Raster (`$B000`, 48 × 256 = 12288 Kacheln) und die Objektliste (`$AB06`,
+6-Byte-Einträge: X hi/lo, Status, Y hi/lo, Art) gegen `daten.js`:
+
+```
+27 Level geprüft (L10, L14, L17, L20, L24 haben keinen State):
+  Kacheln 0 von 12288 anders, Objektlisten Anzahl und Inhalt identisch.
+  z. B. L7 35/35, L16 49/49, L25 48/48, L29 6/6, L32 32/32.
+```
+
+Damit sind die Leveldaten (Kacheln **und** Gegnerpositionen) für alle
+prüfbaren Level byte-gleich zur ROM – die kurzen Bot-Weiten kommen also aus
+Regeln/Takt, nicht aus Daten.
+
+**Objekttempo je Art** (`temp/mario16/tempo_art.py`, alle Level, 1400 Bilder,
+Slots `$AD00`, Schrittweiten gezählt):
+
+```
+Art  bewegte Bilder/Anteil  haeufigster Schritt   Level
+01   413 / 0,18            1 px                  1,11,16,23,32
+09   929 / 0,19            1 px                  1,12,23,26
+03    85 / 0,49            3 px  -> 1,5          11,16
+0E    95 / 0,49            2 px  -> 1,0          22
+1F   160 / 0,27            1 px  -> 0,25         2
+24    82 / 0,50            1 px  -> 0,5          21
+39   127 / 0,27            1 px  -> 0,25         18
+41   316 / 0,25            1 px  -> 0,25         4
+4E    52 / 0,48            1 px  -> 0,5          12
+53   130 / 0,23            1 px  -> 0,25         7,13
+58   349 / 0,33            1 px                 3
+6E/6F 159/82               2 px / 1 px          25
+```
+
+**Neu in `OBJEKT_TEMPO`** (vorher Standard 0,5 für alle unbekannten Arten):
+0x03 = 1,5 · 0x0E = 1,0 · 0x1F = 0,25 · 0x39 = 0,25 · 0x41 = 0,25 ·
+0x53 = 0,25. Dazu bleiben 0x01/0x09/0x22? nein: 0x01/0x09/0x22 sind 0,25
+(0x22 = 34 dezimal), 0x4E/0x4D/0x58 = 1,0 (0x58 = 88) bzw. Standard.
+
+**Abgleich (Sweep über 32 Level, gleicher Bot, 1.25.8 → 1.25.9):** nur vier
+Level ändern sich, alle ohne Verlust:
+
+```
+L2  1225 -> 1236 px     L7  361 -> 372 px
+L20 1161 -> 1160 px     L28 1240 -> 1241 px (+ sieg)
+Türen unverändert: L5 6/3, L12 1, L31 3, L32 9 (tuer_alle.js)
+```
+
+**Grenze der Änderung (gemessen, ehrlich):** die betroffenen Arten stehen im
+Bot-Lauf meist außerhalb des Spawn-Fensters (Kamera + 112), darum ist der
+Effekt klein. Direkt geprüft mit gesetzter Position (`K.setze(860,468)`):
+L2 Art `$1F` wird aktiv und läuft im Nachbau **−0,041 px/Bild**, das Original
+`−0,196 … −0,244`. Der Nachbau hat für diese Art also noch ein eigenes
+Bewegungsmuster (Anlauf, dann Stillstand) – **nächster Schritt**: Muster von
+`$1F` (und `$53`, das mit gesetzter Position gar nicht aktiv wird) bildgenau
+am Original aufnehmen.
+
+## Phase 80: Art `$1F` ist ein Flieger (1.25.10)
+
+**Messung am Original** (`temp/mario16/folge_rom.py`, zwei L02-Instanzen
+x 776/y 496 und x 928/y 448, Mario laeuft rechts mit Sprungtakt):
+
+```
+Bilder 0..12   Stillstand, y = Levelhoehe, x unveraendert
+Bild 13        erster Schritt: x -1, y -3   (Status 1 -> 2, Phase 0 -> 1)
+Bilder 13..61  x -1 in JEDEM ZWEITEN Bild (=−0,5 px/Bild), insgesamt 25 px
+               (776 -> 751), danach steht x still
+y in dieser Zeit: 496, 493, 493, 491, 491, 490, 490, 488, 488, 486, 486,
+               485, 485, 483, 483, 482, 482, 481, 481, 480 … 480 (16 px tief,
+               10 Bilder halten) … dann dieselbe Treppe zurueck bis 496
+```
+
+Beide Instanzen zeigen dieselbe Kurve (bis auf 1 Bild Phase), also ist die
+Hoehenkurve eine feste Tabelle ab dem Erscheinen, keine Zufallsbewegung.
+
+**Warum der Nachbau abwich:** Art `$1F` lief als normaler „Laeufer“ mit
+`vx` aus der Tempotabelle (0,25 nach Phase 79) und **konstantem y**. Die
+gemessene Kurve ist aber 0,5 px/Bild nach 13 Bildern Anlauf, und das Sprite
+taucht dabei 16 px ab. Zusaetzlich bremste die allgemeine Wandprobe den
+Flieger vier Bilder lang, weil seine Kiste die Deckenkachel `$1E` traf —
+das Original laeuft unter der Decke durch (Kacheln bei x 744…784:
+y 464/472 = `$1E`, y 480…504 = `$6E`).
+
+**Einbau in `kern.js`:** eigener Zweig vor dem Laeufer-Zweig, Tabelle
+`F1_DIP` (61 Werte) aus der Messung, Fahrt `t1 >= 13 && t1 <= 62 && (t1 & 1)`,
+keine Wandprobe. `0x1F` ist aus `OBJEKT_TEMPO` entfernt (eigener Zweig).
+
+**Abgleich Bild fuer Bild** (L02, x 776/y 496, `K.setze(860,468)`, 130 Bilder):
+
+```
+vorher:  x -0,25 px/Bild ab Bild 0, y konstant     -> 26 px/130 Bilder
+jetzt:   x identisch zum Original bis Bild 122 (einzige Abweichung: das
+         Original entfernt das Objekt bei Bild 123, x dann 0)
+         y identisch bis Bild 68; ab 69 taucht nur Instanz 1 ein zweites Mal
+         tiefer ab (bis y 524) und verschwindet - Instanz 2 bleibt auf
+         Levelhoehe. Dieses zweite Abtauchen ist noch nicht eingebaut.
+```
+
+**Regression:** Sweep 32 Level (1.25.9 → 1.25.10) – nur L2 aendert sich
+(1236 → 1251 px), L7/L20/L28 um ±1 px (Bot-Takt), Tueren unveraendert
+(L5 6/3, L12 1, L31 3, L32 9). `node --check` gruen.
+
+**`$39`, `$41`, `$53` (gleiche Messung, Original):**
+
+```
+$41  L04 x 344/y 464:  18 Bilder still, dann x -1 alle 4 Bilder (0,25 px/Bild)
+$53  L07 x 408/y 240:  18 Bilder still, dann x -1 alle 4 Bilder (0,25 px/Bild)
+$39  L06:              im Lauf nicht erfasst (Objekt liegt ausserhalb der
+                       Bot-Reichweite), steht noch aus
+y bleibt bei beiden konstant (kein senkrechtes Muster).
+```
+
+Die 0,25 px/Bild stehen bei beiden schon in `OBJEKT_TEMPO`; im Nachbau
+fehlt aber der 18-Bilder-Anlauf, und in den Tests mit gesetzter Position
+blieben beide **inaktiv** (`$41`: 0 px in 130 Bildern, `$53`: 0,25 px) —
+ihr Spawn-Fenster (Kamera+88…+112) wurde durch das Versetzen uebersprungen.
+**Naechster Schritt:** Spawn-Fenster und Anlauf von `$41`/`$53` mit
+normalem Anlauf (ohne `setze`) bildgenau vergleichen.
+
+### Phase 80b: `$41` und `$53` mit normalem Anlauf (1.25.11)
+
+**Messung am Original** mit normalem Anlauf (`folge_rom2.py`, 300 Bilder,
+Objekt ab dem Erscheinen im Slot beobachtet; der Anlauf war bisher nur mit
+`K.setze` gemessen worden, dabei blieben beide im Nachbau inaktiv):
+
+```
+$41  L04 x 344/y 464   0..17 still (x 344), ab Bild 18 x -1 alle 4 Bilder
+                       (0,25 px/Bild) bis 319 (Bild 114..117), dann Umkehr,
+                       zurueck ueber 344 hinaus, Bild 298 bei 365
+                       y ueber alle 300 Bilder exakt 464
+$53  L07 x 408/y 240   identisch: 18 Bilder still, dann -1 alle 4 Bilder,
+                       gerade durch bis 337 (Bild ~300), keine Umkehr
+                       y ueber alle 300 Bilder exakt 240
+```
+
+Damit war die bisherige Einstufung falsch: `$41` stand in der
+„Vertikal“-Gruppe und hob im Nachbau mit 0,4 px/Bild nach oben, x blieb
+stehen; `$53` wartete auf „Sprite im Bild“ (Kamera+80) statt auf die
+gemessenen 18 Bilder.
+
+**Einbau (`kern.js`, Zweig `o.kind === 0x41 || o.kind === 0x53` vor dem
+Läufer-Zweig):** Zähler `o.f41T` (Startwert 1 im Erscheinungsbild, `t4 =
+f41T − 1` = Bilder seit dem Erscheinen), ab `t4 >= 18` genau ein Schritt
+alle 4 Bilder; `$41` mit Richtung `o.f41R` und Umkehr bei `x0 ∓ 25`,
+`$53` gerade nach links; `y` bleibt `y0`. Die Wandprobe entfällt (beide
+schweben/laufen ohne Bodenprobe, im Original y konstant).
+
+**Abgleich Bild für Bild** (Start jeweils im Erscheinungsbild, y0 fixiert):
+
+```
+$53  61 Bilder bis zum Mariotod im Testlauf: 0 Abweichungen (x und y)
+     x 408,407×4,406×4 … 397 (Bild 58..61) – wie im Original
+$41  118 Bilder: x und y identisch (344 … 319, Umkehr wie im Original)
+     danach friert die Objektsimulation ein, weil Mario im Testlauf stirbt
+     ($A… tot 34) – das ist die Todesbehandlung des Nachbaus, nicht die
+     Objektregel; das Original laesst die Objekte weiterlaufen.
+```
+
+**`$1F`, Herkunft des Index:** Der Zweig benutzt `const t1 = o.f1T - 1`.
+Das ist **kein** Versatz: `o.f1T` wird vor der Benutzung hochgezählt und
+steht deshalb im Erscheinungsbild schon auf 1 (`K.state()` zeigt
+Erscheinungsbild 1, nächstes 2, nächstes 3 …). `t1` ist damit exakt die
+Zahl der Bilder seit dem Erscheinen; Kurve und Fahrt hängen am selben
+Index, deshalb beginnen sie wie im Original im gleichen Bild (13).
+
+**Erneuter `$1F`-Abgleich nach dem Einbau** (130 Bilder, L02 x 776/y 496):
+x-Abweichungen nur 123…129 (Original entfernt das Objekt bei Bild 123),
+y-Abweichungen ab Bild 69 (zweites, tieferes Abtauchen von Instanz 1) —
+unverändert zum Stand 1.25.10.
+
+**Regression 1.25.10 → 1.25.11 (Sweep 32 Level):**
+
+```
+L2  1251 -> 1227   $1F/$41 im Level anders unterwegs (Bot-Pfad)
+L4   435 ->  305   $41 driftet jetzt und steht Mario im Weg
+L7   371 ->  373   Bot-Takt
+L17  217 ->  218   Bot-Takt
+L20 1161 -> 1160   Bot-Takt
+L28 1240 -> 1241   Bot-Takt
+Tueren unveraendert (L5 6/3, L12 1, L31 3, L32 9)
+node --check kern.js / spiel.js gruen
+```
+
+**Offen:** `$39` (Level 6) liegt ausserhalb der Bot-Reichweite und ist
+weiterhin nur als Tabellenwert 0,25 belegt, nicht bildgenau gemessen.
+
+### Phase 80c: `$1F`-Phase am Erscheinungsbild, nicht am mitgezählten Zähler (1.25.12)
+
+**Woher der Versatz kam – gemessen** (`temp/mario16/f1_respawn.js`, L02,
+x 776/y 496):
+
+```
+Bild 0..129 nach dem Erscheinen:  f1T zählt 1, 2, 3 … 130, x 776 -> 751
+Kamera weg (setze 1500):          Objekt verlässt den Speicher, f1T bleibt
+                                  bei 130 stehen, x springt auf 776 zurück
+```
+
+Der alte Zähler lief also nur, **solange das Objekt aktiv ist**. Er ist
+„aktive Bilder seit dem Erscheinen“, nicht „Bilder seit dem Erscheinen“;
+nach einer Pause im Speicher (Kamera ±160) hätte er beim nächsten Erscheinen
+mitten in der Kurve weitergezählt, während das Original wieder bei Bild 0
+beginnt. Deshalb standen `t1 >= 13` und `t1 <= 62` als Zahlen im Zweig: sie
+glichen den Zählerstand aus, statt die Phase zu benennen.
+
+**Umbau (`kern.js`):**
+
+```js
+if (o.f1T0 == null) o.f1T0 = frame;   // Bild des Erscheinens im Spiel-Frame
+const t1 = frame - o.f1T0;            // Bilder seit dem Erscheinen
+if (t1 >= F1_ANLAUF && t1 < F1_ANLAUF + 2 * F1_STRECKE && (t1 & 1)) { … }
+
+const F1_ANLAUF = F1_DIP.findIndex(v => v !== 0);  // 13, erster Tauchwert
+const F1_STRECKE = 25;                             // 776 -> 751 gemessen
+```
+
+Anlauf und Fahrlänge sind damit aus der Messung abgeleitet (erster Wert der
+Kurve ungleich 0, gemessene Strecke bei 1 px je zweitem Bild), nicht mehr als
+13/62 eingetragen. `abmelden()` löscht `f1T0`, `f1T`, `f41T`, `f41R`, damit
+jedes Erscheinen bei Bild 0 beginnt.
+
+**Abgleich erneut Bild für Bild (L02, x 776/y 496, 130 Bilder):**
+
+```
+x-Abweichungen 7 (Bilder 123…129 – das Original entfernt das Objekt bei 123)
+y-Abweichungen 59 (ab Bild 69 – zweites, tieferes Abtauchen nur bei Instanz 1)
+x neu: 776×13, 775,775,774,774 … 751 ab Bild 61 – wie im Original
+y neu: 496×13, 493,493,491,491,490 … – wie im Original
+```
+
+Also unverändert zum Stand 1.25.10/1.25.11, nur die Herleitung ist jetzt
+kausal statt fest eingetragen.
+
+**Gegenprobe `$41`/`$53` (der `abmelden`-Reset betrifft sie mit):**
+
+```
+$53  L07: 61 Bilder, 0 Abweichungen
+$41  L04: 104 Bilder identisch (322 bei Bild 102/103), ab Bild 104 ist
+     Mario im Testlauf tot (tot 40) und die Objektsimulation friert ein
+```
+
+**Regression 1.25.11 → 1.25.12 (Sweep 32 Level):** kein Level ändert sich
+(L2 1227, L4 305 wie vorher); nur Bot-Takt-Rauschen L7 373→374,
+L12 3324→3327, L17 218→217, L24 510→511, L28 1241→1240. Türen unverändert.
+`node --check` grün.
+
+### Phase 80d: Das zweite, tiefere Abtauchen ist ein Angriff (1.25.13)
+
+**Frage:** Warum taucht die Instanz x 776/y 496 ab Bild 69 bis y 524 ab und
+verschwindet, während x 928/y 448 auf Levelhöhe bleibt?
+
+**Messung am Original** (`temp/mario16/f1_slot.py`, L02, Slot 3 = x 776,
+unabhängig von der Art mitgeschrieben; Mario-Bild-X aus `$A227`):
+
+```
+Mario bleibt davor stehen (b417 angehalten):
+   484 Bilder, y nur 480…496, Art bleibt $1F, Slot bleibt belegt – der
+   16-px-Zyklus wiederholt sich (bei Index 0, 26, 52 …). Kein Sturz.
+
+Mario läuft durch:
+   y 496 -> 472 -> 460 (36 px hoch, 10 Bilder halten) -> zurück
+   -> 502, 508, 514, 518, 524, dann Art 0 und Slot leer (55 Bilder ab dem
+   Wechsel). Danach steht in Slot 3 ein anderes Objekt (Art $21/$33).
+```
+
+Der Auslöser ist also **Mario im Abschnitt**, nicht der Ort, nicht die Zeit
+und nicht die Instanz: Instanz 2 (x 928) bleibt nur deshalb auf Levelhöhe,
+weil Mario sie nie erreicht (er stirbt bzw. bleibt vorher). Damit ist auch die
+Deutung aus Phase 80 korrigiert: der Unterschied lag nicht an der Instanz.
+
+**Einbau (`kern.js`):** Tabelle `F1_ANGRIFF` (55 gemessene Offsets zur
+Levelhöhe, −36 … +28), Zweig im `$1F`-Fall:
+
+```js
+if (o.f1A != null) { o.f1A++; if (o.f1A >= F1_ANGRIFF.length) { o.tot = true; }
+                     else o.y = o.y0 + F1_ANGRIFF[o.f1A]; continue; }
+…
+if (t1 >= F1_ANLAUF + 2 * F1_STRECKE && mario.tot === 0 &&
+    Math.abs(mario.x - o.x0) < 32) o.f1A = 0;
+```
+
+**Grenze der Messung:** Der genaue Abstand, ab dem der Angriff beginnt, ist
+nicht bestimmt – `$A227` liefert nur Marios Bild-X (0…255 mit Überlauf), und
+die Kamera-Adresse ist nicht belegt, also lässt sich daraus kein Level-X
+rechnen. Die 32-px-Probe ist die Objektkistenbreite und bildet beide
+Messungen ab (Mario 112 px davor: kein Bogen; Mario im Abschnitt: Bogen).
+**Nächster Schritt:** Kamera-X im RAM suchen und die Schwelle nachmessen.
+
+**Erledigt in Phase 80e** – die Annahme „`$A227` ist Marios Bild-X“ war falsch; siehe unten.
+
+**Abgleich im Nachbau** (L02, Mario bei 790 gesetzt, Distanz 14 px):
+
+```
+B69 470, B70 466 … B76 460 (10 Bilder halten), B86 462 … B106 496,
+B108 502 … B114 518, dann 524 und Slot leer
+```
+
+Also derselbe Bogen wie in der Tabelle.
+
+**Abgleich Bild für Bild mit Mario weit weg** (`K.setze(860,468)`, Distanz
+84 px > 32): unverändert – x-Abweichungen nur 123…129, y ab 69. Die
+y-Abweichung ab 69 ist jetzt erklärbar: die ROM-Referenz lief mit Mario im
+Abschnitt (Bogen), der Nachbau-Test nicht.
+
+**Regression 1.25.12 → 1.25.13 (Sweep 32 Level):** L12 3327→3324 und
+L32 1754→1719 sind Bot-Takt-Rauschen (beide Level haben **keine** `$1F`-
+Objekte, geprüft); L2 unverändert 1227. Türen unverändert.
+`node --check` grün.
+
+
+## Phase 80e – `$1F`-Auslöser in Level-X gemessen (1.25.14)
+
+**Korrektur zu 80d.** `$A227` ist nicht Marios Bild-X, sondern das Low-Byte von
+Marios 16-Bit-Level-X `$A227/$A228` (little-endian). Das Paar läuft im Lauf von
+34 bis 778 und passt zu Kamera + Bild-X; `$A227` allein ist `(Kamera + Bild-X)
+mod 256` und springt bei 255 auf 0. Die 227 aus dem Stehen-Lauf und die 164 aus
+dem Lauf-Lauf sind deshalb Level-X-Reste bei **verschiedenen Kameraständen** –
+keine Bildpositionen und nicht vergleichbar.
+
+**Kamera-X.** Absolute Kamera = Objekt-Level-X − Objekt-Bild-X, verankert über
+das 2×2-Objekt-Sprite (`$1F`-Kacheln `$B0..$BD`); Beispiel Bild 450:
+765 − 130 = 635 = 2·256 + 123, dazu SCX `$FF43` = 123. SCX zählt 1 px je Bild,
+solange vorwärts gescrollt wird; verlässlich sind immer `$A227/$A228` (Mario)
+und `$AD00/$AD01` (Objekt).
+
+**Messreihen** (L02, Objekt `$1F` x 776/y 496; Kiste y 0…16 aus `daten.js`,
+Marios Füße = `mario.y+30`):
+
+| Lauf | Mario-Y | dx = Obj − Mario | Füße | Angriff |
+|---|---|---|---|---|
+| Lauf durch, Bild 484 | 463 | 19 | 493 | ja |
+| B spät gelöst (K=10), Bild 507 | 463 | 23 | 493 | ja |
+| Sprung am Fleck (F=468/472/480) | 463 | 6 / 0 / −9 | 493 | ja |
+| Stehen (F=468…480, dx 19/14/9/6) | 468 | 19…6 | 498 | nein |
+| Höhere Kante (K=0/20/30) | 420…423 | 12…23 | 450 | nein |
+| Nachbau, Stehen bei x 728 | 468 | 23 | 498 | nein |
+| Nachbau, Springen bei x 728 | 463 | 23 | 493 | ja |
+
+Damit ist die 32-px-Probe widerlegt: nicht der Abstand allein löst aus, sondern
+Mario muss **in der Luft** im schmalen Höhenband über der Kiste stehen. Im
+Stand (Füße 498 ≥ Kistenoberkante 496) und auf der höheren Kante (Füße 450)
+passiert nichts, auch bei 0…23 px Abstand; springt Mario am Fleck, löst schon
+dx 6/0/−9 aus.
+
+**Bedingung im Nachbau** (`kern.js`, Zweig `o.kind === 0x1F`):
+
+```js
+const f1dx = o.x - mario.x;              // aktuelle Objekt-X, nicht x0
+const f1Fuesse = mario.y + 30;
+if (t1 >= F1_ANLAUF + 2 * F1_STRECKE && mario.tot === 0 && !mario.boden &&
+    f1dx >= -24 && f1dx <= 24 &&
+    f1Fuesse < o.y && f1Fuesse >= o.y - 8) o.f1A = 0;
+```
+
+Das 8-px-Band ist die gemessene Trefferlage (Füße 493 bei Kante 496, also
+3 px darüber) mit Zugabe für den Sprungschritt von 3 px je Bild, damit das Band
+nicht übersprungen wird. Die 24 px sind der größte gemessene Trefferabstand
+(23 px), gerundet auf die halbe Kistenbreite plus eine Kachel.
+
+Ruhephase und zweite/ dritte Tauchflug: siehe Phase 80f.
+
+**Regression 1.25.13 → 1.25.14:** Sweep 32 Level alle Werte gleich (L2 1227,
+L12 3324, L32 1719); Türen: `tueren`/`wieder`/`landungen` in allen Leveln gleich,
+nur die bekannte Bot-Takt-Streuung in `ende`/`tuerx` (±1…2 px, auch zwischen
+1.25.11→1.25.12 und 1.25.12→1.25.13). `node --check` grün.
+
+## Phase 80f: Ruhephasen und zweiter Tauchflug (1.25.16)
+
+**Am Original gemessen** (ROM Rev-B, L02, Slot 3 x 776/y 496, PyBoy;
+`takt.py`, `seg.py`, `lang3.py`, `spaet3.py`; Zähler `f1T` = b − 428, das Bild,
+in dem das Objekt im Spiel-Frame erscheint):
+
+| Phase | b-Bilder | Länge | x |
+|---|---|---|---|
+| Stillstand | 416–426 | 11 | 776 |
+| Tauchflug 1 | 428–476 | 49 | 776 → 752 |
+| **Ruhe 1** | 477–546 | **70** | 751 |
+| Tauchflug 2 | 547–610 | 64 | 751 → 727 |
+| **Ruhe 2** | 611–682 | **72** | 726 |
+| Tauchflug 3 | 683–746 | 64 | 726 → 750 |
+| Ruhe ohne Ende | 747…2599 | — | 750 |
+
+Die Ruhe ist ein **fester Script-Zähler**, unabhängig von Mario: zwei Läufe mit
+Mario nah (Ende 746) und weiter weg (Ende 739) liefern exakt dieselben
+Phasengrenzen. Die früher notierten „7, 30, 70 Bilder“ sind keine Ruhelängen:
+70 ist die Ruhe, 7 und 30 sind die Bilder, in denen Marios Sprung den Angriff
+in dieser Ruhe auslöste.
+
+Der Angriff ist **nur in der ersten Ruhe** auslösbar. In Ruhe 2 springt Mario
+bei dx −20 (Füße 492) und in Ruhe 3 bei dx 13 (Füße 495) ohne Wirkung, die Art
+bleibt `$1F` (b620, b780). Nach dem dritten Tauchflug bleibt der Flieger
+dauerhaft auf Levelhöhe (b747…b2599 unverändert).
+
+Der zweite und dritte Tauchflug haben **17 Bilder Vorlauf**, danach dieselbe
+47-Werte-Kurve wie Tauchflug 1 ab `F1_ANLAUF`; dabei wandert x um ∓24 px.
+
+**Code** (`kern.js`, Zweig `o.kind === 0x1F`):
+
+```js
+const F1_RUHE1 = 70, F1_RUHE2 = 72;
+const F1_DIP2 = new Array(17).fill(0).concat(F1_DIP.slice(F1_ANLAUF)); // 65 Werte
+const F1_E1 = F1_ANLAUF + 2 * F1_STRECKE;            // 63: Ende Tauchflug 1
+const F1_T2 = F1_E1 + F1_RUHE1;                      // 133: Beginn Tauchflug 2
+const F1_T3 = F1_T2 + F1_DIP2.length + F1_RUHE2;     // 270: Beginn Tauchflug 3
+```
+
+`f1Dip` ist der Index im laufenden Tauchflug (−1 = Ruhe), `f1Dir` die
+Laufrichtung. In `f1Dip` 13…62 wandert x in jedem zweiten Bild um 1 px
+(Tauchflug 2 nach links, Tauchflug 3 nach rechts). Der Auslöser gilt nur für
+`t1 >= F1_E1 && t1 < F1_T2`.
+
+**Nachbau-Prüfung** (headless, `K.setze(728, 468)`, f1T ab Erscheinen):
+Tauchflug 1 bis y 480 (t1 31–40), x 776 → 751; Ruhe bis 132; Tauchflug 2
+x 751 → 726, y 480 bei t1 168–177 (133–197); Ruhe bis 269; Tauchflug 3
+x 726 → 751, y 480 bei t1 305–314 (270–334); danach y 496. Sprung in Ruhe 1
+→ Angriff (f1T 72,
+y 460); Sprung in Ruhe 2 (f1T 210) und nach der Kette (f1T 350) → kein Angriff
+(min y bleibt 480).
+
+**Fehler beim ersten Einbau:** Die zweite Ruhe lief bis `F1_T3 + F1_DIP2.length`,
+der dritte Tauchflug startete dadurch erst bei t1 335 und las die Tabelle ab
+Index 65 → `y = NaN`. Jetzt endet die Ruhe bei `t1 < F1_T3`, der dritte
+Tauchflug bei `F1_T3 + F1_DIP2.length`.
+
+**Harmlos-Korrektur (`$1F` nimmt kein Leben mehr):** Im Original stand Mario bei
+dx 5 (x 746, Objekt 751) 900 Bilder und in der zweiten Ruhe bei dx −20, ohne
+Treffer. Im Nachbau tötete die Box ihn beim zweiten Tauchflug (Füße 498,
+Boxunterkante 496) und die Kette war im Spiel nicht erlebbar. `$1F` ist deshalb
+von der Kontaktregel ausgenommen (`f1Harmlos = o.kind === 0x1F`). A/B gegen
+`f1Harmlos = false`: L2 `maxX` 1227 statt 2661, sonst keine Regeländerung.
+
+**Regression 1.25.14 → 1.25.16:** Sweep 32 Level: `maxX` in 31 Leveln gleich
+(L12 3324, L32 1754, L1 1636), nur L2 1227 → 2661 (Folge der Harmlos-Korrektur:
+der Bot überlebt den Flieger). L20 und L28 schwanken schon zwischen zwei Läufen
+desselben Stands um 1 px (1160/1161, 1240/1241); `start`/`ende` streuen um
+wenige Pixel (Rahmen-Takt des Prüfstands). Türen (L1–L6, L32): `tueren`,
+`wieder`, `landungen` und `tuerx` gleich (L5 6 Türen/3 Wiederholungen,
+Türen 579/644/715/579/644/579; L32 9 Türen), `maxX` gleich außer L2, `ende`
+streut (L1 268 statt 285). `node --check kern.js` und `spiel.js` grün.
