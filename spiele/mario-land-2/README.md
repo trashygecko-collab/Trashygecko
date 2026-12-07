@@ -3701,3 +3701,35 @@ das ist eine eigene Abweichung, die noch nicht untersucht ist.
 `rom_arten_ziel2.py` (Treffer mit Kachelbezug), `rom_tilescan.py`
 (Kachelvorkommen in allen Leveln); die Suche ohne Kachelfilter lief als
 Inline-Skript und ist im README-Text beschrieben.
+
+### Phase 82c: Warum der Prüf-Bot L5/L32-Türen verliert (1.25.18, kein Code)
+
+**Frage:** Verliert der Bot die 6 Türen in L5 und 2 von 9 in L32 an einem
+korrekt platzierten Gegner oder an einem zu großen Trefferkasten?
+
+**Todesstellen nachgerechnet** (`l5_tod.js`, gleiche Bot-Logik wie `sweep32.js`,
+Trefferboxen aus `teile` + `yVersatz`, Marios Kasten `x+2…x+14 / y+6…y+30`):
+
+| Level | Bild | Mario | Gegner | Box | Überlappung |
+|-------|------|-------|--------|-----|-------------|
+| L5 | 261 | x 437, y 632 (Sprung) | Art `$11` x 432, y 640 | x 424…440, y 624…640 | x 1 px, y 2 px |
+| L32 | 1713 | x 1347, y 98 (Sprung) | Art `$11` x 1368, y 122 | x 1360…1376, y 106…122 | x 1 px, y 2 px |
+
+Beide Tode sind Randberührungen im Sprung; `meldungen: ["tot"]`, `modus 0`,
+kein Wasser/Lava (`blockId` unter den Füßen $60).
+
+**Box-Gegenprobe im Browser** (`L5_box.png`): Die aus den ROM-Teilen gerechnete
+Box (16 × 16) liegt deckungsgleich auf der gezeichneten Figur — Art `$11` hat
+keinen Animationssatz, gemalt wird genau dieser Kachelsatz (dy −16/−8, dx −8/0).
+Die Box ist also **nicht** zu groß oder zu hoch.
+
+**Ohne Sprung kommt Mario durch:** An derselben Stelle nur `right` gedrückt
+(70 Bilder): L5 x 392 → 458, Leben 3 unverändert (Gegner bei 448/640); L32
+x 1330 → 1386, Leben 3 unverändert (Gegner bei 1391/128). Die Figuren hängen
+hoch genug, dass ein Mensch drunter durchlaufen kann; der Bot springt im festen
+Takt (`sweep32.js`: alle 26 Bilder 6 Bilder Sprung) und stößt dabei mit dem
+Kopf an die Unterkante.
+
+**Fazit:** Keine Box-Korrektur. Vor Phase 82 lagen dieselben Boxen 16 px tiefer
+(mit dem Sprite im Boden), deshalb flog der Bot darüber hinweg — der
+Türverlust ist die Folge der richtigen Standlinie, nicht eines falschen Kastens.
