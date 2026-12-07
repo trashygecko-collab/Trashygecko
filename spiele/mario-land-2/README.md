@@ -3665,3 +3665,39 @@ richtigen Höhe, keine Regeländerung – von Hand zu prüfen.
 werden (`$14`, `$15`, `$16`, `$17`, `$21`, `$22`, `$1F`), liefert der Lauf
 keine Proben; sie folgen aber derselben Tabelle (Teile-dy ohne Zusatz), und
 `$1F`/`$20` waren in Phase 81 bereits mit 0 gemessen.
+
+### Phase 82b: `$21`, `$22`, `$14`, `$15`, `$16` gezielt gemessen (1.25.18, kein Code)
+
+**Messverfahren:** Statt nur mitzulaufen, wird der Slot der Zielart gesucht und
+die Sprite-Oberkante an seiner Bildschirm-X gelesen. Die Kamera ist
+seitenabhängig: `camX = SCX + 256·round((marioX − SCX)/256)` (in L02 Seite 1,
+in L16 Seite 0); mit festem `SCX+256` lieferten L16/L21 keine Treffer. Die
+Kacheln allein reichen nicht: `$D6/$D7` gehören auch zu `$55` (in L16 sind das
+85er-Sprites, keine `$21`).
+
+**Gemessen (Original, Treffer nur mit passender Kachel und Y-Abstand ≤ 48):**
+
+| Art | Level | Objekt | gezeichnete Bilder | Versatz |
+|-----|-------|--------|--------------------|---------|
+| `$21` | L02 | x 2711, y 448 | **384** | **0** (Kacheln D6–D9) |
+| `$22` | L02 | x 1447, y 435 | **70** | **0** (Kacheln DA–DF) |
+
+Beide Arten sitzen also wie alle anderen auf `Slot-Y + Teile-dy`; keine
+Korrektur nötig.
+
+**`$14`, `$15`, `$16` – nicht als Sprite gezeichnet:** In L02, L05, L15, L16,
+L18, L21, L26 und L27 wurde an den Slot-Positionen (u. a. `$14` 392/424 sowie
+920/440, `$15` 424/568 sowie 472/376, `$16` 1192/136 sowie 2728/584 und
+2984/40) über je 2.600 Bilder kein Sprite am Slot gefunden, auch ohne
+Kachelfilter nicht. Zusätzlich fand `rom_tilescan.py` (32 Level × 2.000 Bilder,
+alle OAM-Einträge) die eigenen Kacheln von `$14` (93/94) und `$15` (A3/A4) in
+**keinem** Level; bei `$16` (EC/ED/EF) sind die Treffer in L02/L18 nicht
+zuordenbar, weil `$18` dieselben Kacheln nutzt. Diese drei Arten haben damit
+in den erreichbaren Abschnitten keinen messbaren Sprite-Anker; sie bleiben bei
+0, es wird nichts geändert. Auffällig: der Nachbau zeichnet sie als Sprites –
+das ist eine eigene Abweichung, die noch nicht untersucht ist.
+
+**Werkzeuge:** `rom_arten_ziel.py` (erster Anlauf, feste Kamera),
+`rom_arten_ziel2.py` (Treffer mit Kachelbezug), `rom_tilescan.py`
+(Kachelvorkommen in allen Leveln); die Suche ohne Kachelfilter lief als
+Inline-Skript und ist im README-Text beschrieben.
