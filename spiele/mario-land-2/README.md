@@ -3775,3 +3775,38 @@ Objekt-Update überschrieben. Deshalb bleibt es bei der Sprite-Ausdehnung.
 **Ergebnis:** Keine Änderung. Die 1–2-px-Kopftreffer in L5/L32 sind auch im
 Original Treffer; ein kleinerer/ tieferer Kasten wäre keine Angleichung an das
 Original, sondern eine Erleichterung.
+
+### Phase 82e: Prüf-Bot meidet schwebende Gegner (Sweep-Werkzeug, 1.25.18)
+
+**Umbau in `temp/mario16/sweep32.js`** (nur Prüf-Werkzeug, kein Spielcode):
+Vor jedem Sprung prüft der Bot, ob ein Gegner im Sprungfenster über Mario
+hängt — Kasten `bx0` höchstens 34 px voraus (nicht hinter ihm) und Unterkante
+höchstens 44 px über Marios Oberkante (`y+6`). Stampfbare/neutrale Arten
+(1/2/9/10/34/77) zählen nicht, auf sie springt der Bot absichtlich. Trifft es
+zu, hält er den Sprung bis zu **8 Bilder** zurück und läuft drunter durch.
+
+**Warum 8 Bilder:** gemessen an L5/L15/L30/L32 mit 4, 8, 10, 12, 16, 40
+Bildern und Vorausschauen 34/44/56/72 px. 40 Bilder holen L5 zwar auf 9 Türen,
+reißen aber L30 von 2771 auf 467 px (Sprung an der Klippe verschoben). 8
+Bilder ist der einzige Wert, bei dem L5 seine Türen behält und L30/L15
+unverändert bleiben.
+
+**Sweep 32 Level × 2400 Bilder (alt = fester Takt, neu = mit Ausweicher):**
+
+| Level | alt Türen/maxX | neu Türen/maxX | Ausweichungen |
+|---|---|---|---|
+| L5 | 0 / 438 | **6 / 1035** | 21 |
+| L12 | 1 / 3327 | 1 / 3324 | 0 |
+| L27 | 0 / 320 | 0 / 328 | 70 |
+| L32 | 7 / 1348 | 7 / 1347 | 0 |
+| alle übrigen | — | **unverändert** (u. a. L1 0/2839, L15 0/552, L30 0/2771) | |
+
+Summe Türen 12 → 18. Die L5-Türen sind damit zurück (vorher alle sechs
+verloren), L32 bleibt bei 7.
+
+**L32 weiter offen, Ursache gemessen:** Der Bot stirbt dort nicht im Sprung,
+sondern im **Fall**: ab Bild 1743 fällt er 21 Bilder lang von y 29 auf 95 und
+treibt dabei von x 1313 auf 1346 in den `$11` bei x 1368 (Kasten 1360…1376,
+y 105…121). Eine Sprung-Sperre hilft dagegen nicht; ein zusätzliches Bremsen
+im Fall (Rechts loslassen) brachte L32 auf 8 Türen, kostete aber L5 (9 → 4)
+und L1 (2839 → 2154) und wurde deshalb nicht eingebaut.
