@@ -19,7 +19,7 @@
  */
 'use strict';
 (function () {
-  const VERSION = '1.24.1';
+  const VERSION = '1.25.2';
   const LEVEL_ANZAHL = 32;
   const SP_TRAINER = 'mario-land-2-trainer';
   const SP_LEVEL = 'mario-land-2-level';
@@ -60,6 +60,38 @@
   let daten = null, physik = null, zustand = null, tiles = null, mappingBytes = null;
   let levelNr = 1, geheimStart = false;
   let tick = 0, siegGemeldet = false;
+  let letzteMuenzen = 0;
+
+  /* ---------------- Ton (Münze) ---------------- */
+  /* Das Original spielt beim Blocktreffer $A460=7; Musik und Effekte waren
+     bisher nicht nachgebaut. Hier nur der Münzton (zwei kurze Töne). */
+  let tonKontext = null;
+  function tonBereit() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!tonKontext && AC) { try { tonKontext = new AC(); } catch (e) { tonKontext = null; } }
+    if (tonKontext && tonKontext.state === 'suspended') tonKontext.resume();
+    return tonKontext;
+  }
+  function tonKurz(paare, typ, laut) {
+    const c = tonBereit();
+    if (!c) return;
+    const t0 = c.currentTime;
+    for (const p of paare) {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = typ || 'square';
+      o.frequency.setValueAtTime(p[0], t0 + p[1]);
+      g.gain.setValueAtTime(0.0001, t0 + p[1]);
+      g.gain.exponentialRampToValueAtTime(laut || 0.09, t0 + p[1] + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + p[1] + 0.1);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0 + p[1]); o.stop(t0 + p[1] + 0.12);
+    }
+  }
+  function zaehleTon() { window.__ml2Toene = (window.__ml2Toene || 0) + 1; }
+  function tonMuenze() { zaehleTon(); tonKurz([[988, 0], [1319, 0.07]], 'square', 0.09); }
+  function tonGegner() { zaehleTon(); tonKurz([[196, 0], [147, 0.05]], 'square', 0.08); }
+  function tonPanzer() { zaehleTon(); tonKurz([[147, 0], [110, 0.06]], 'square', 0.08); }
+  function tonFeuer() { zaehleTon(); tonKurz([[523, 0], [294, 0.05]], 'square', 0.07); }
   let laeuft = false, pausiert = false, karteOffen = false;
   let letzteLeben = 3, totGesehen = false;
   let bilder = {}, acc = 0, letzteZeit = 0, raf = null;
@@ -703,11 +735,25 @@
     }
     if (z.power === 2) zeichneOhren(dx, dy);
   }
+  /* Aufsteigende Münze über einem Block (aus kern.js: effekte). */
+  function zeichneMuenzeEffekt(e, z) {
+    const dx = Math.round(e.x - z.cam.x + 80);
+    const dy = Math.round(e.y - (z.cam.y - 72));
+    if (dx < -12 || dx > 172) return;
+    const w = Math.max(2, Math.round(10 * Math.abs(Math.cos(e.t * 0.55))));
+    ctx.fillStyle = '#a8791a';
+    ctx.fillRect(dx - w / 2 - 1, dy - 1, w + 2, 14);
+    ctx.fillStyle = '#f2cf3c';
+    ctx.fillRect(dx - w / 2, dy, w, 12);
+    ctx.fillStyle = '#fff3b0';
+    ctx.fillRect(dx - w / 2 + 1, dy + 1, Math.max(1, Math.round(w / 3)), 10);
+  }
   function zeichne(z) {
     if (!z || !tiles) return;
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, 160, 144);
     zeichneLevel(z);
+    if (z.effekte) for (const e of z.effekte) zeichneMuenzeEffekt(e, z);
     for (const o of z.objekte) {
       if (o.tot || !o.aktiv) continue;
       if (o.klasse === 'power' && o.auftauch > 0) {
@@ -735,6 +781,8 @@
     elHudZeit.textContent = z.zeit;
     if (z.sieg === 'normal') elHudZiel.textContent = 'Ziel erreicht ($4A)';
     else if (z.sieg === 'geheim') elHudZiel.textContent = 'Geheimer Ausgang ($4B)';
+    else if (z.sieg === 'tuer') elHudZiel.textContent = 'Tür ($50/$51)';
+    else if (z.sieg === 'rohr') elHudZiel.textContent = 'Röhre ($4C–$4F)';
     else if (Array.isArray(z.ziel) && z.ziel.length === 0) elHudZiel.textContent = 'Abschluss nicht belegt';
     else elHudZiel.textContent = '';
     elHinweis.textContent = z.a221 === 16 ? 'Röhrenfahrt …' : '';
@@ -1169,6 +1217,7 @@
       tiles = { bg, o0, o1, mario: faerbeMario(mario, o0) };
       formBilder = null; marioSchatten = null;
       zustand = TGKern.init(daten, physik, b64(daten.raster));
+      letzteMuenzen = zustand.muenzen;
       TGKern.setOptionen({ unendlichLeben: trainer.leben });
       if (geheim) {
         const g = ML2Daten.geheim[String(nr)];
@@ -1197,6 +1246,12 @@
     landeBilder = Math.max(0, landeBilder - 1);
     const vorherBoden = zustand.boden;
     zustand = TGKern.schritt(tasten);
+    if (zustand.muenzen > letzteMuenzen) { letzteMuenzen = zustand.muenzen; tonMuenze(); }
+    else if (zustand.muenzen < letzteMuenzen) letzteMuenzen = zustand.muenzen;
+    const meld = zustand.meldungen || [];
+    if (meld.indexOf('panzer') >= 0) tonPanzer();
+    if (meld.indexOf('feuer') >= 0) tonFeuer();
+    if (meld.indexOf('gegner') >= 0) tonGegner();
     if (!vorherBoden && zustand.boden && zustand.tot === 0) landeBilder = 6;
     tick++;
     if (zustand.tot > 0) totGesehen = true;
@@ -1721,6 +1776,8 @@
     try { gespeichertesLevel = Number(localStorage.getItem(SP_LEVEL)) || 1; } catch (e) { gespeichertesLevel = 1; }
     if (gespeichertesLevel < 1 || gespeichertesLevel > LEVEL_ANZAHL) gespeichertesLevel = 1;
     binden();
+    document.addEventListener('keydown', tonBereit, { once: true });
+    document.addEventListener('pointerdown', tonBereit, { once: true });
     trainerAnwenden();
     elStartLevel.value = String(gespeichertesLevel);
     levelLaden(gespeichertesLevel, false).then(() => {

@@ -24,6 +24,8 @@
   let daten = null, raster = null, physik = null, modus = 0;
   let mario = null, objekte = [], cam = { x: 80, y: 448 };
   let muenzen = 0, leben = 3, zeit = 400, zeitZaehler = 0, sieg = null;
+  /* Aufsteigende Muenze aus einem Block (Nachbau, 22 Bilder). */
+  const muenzEffekte = [];
   let frame = 0, sprungGedrueckt = false, feuerGedrueckt = false;
   let a218 = 0;                   // $A218: gegen Wand gedrückt
   let a221 = 0;                   // $A221: 0 keine Röhre, 1 Mündung, 16 Fahrt abwärts
@@ -40,6 +42,16 @@
      3 = weiterer Zustand (Phase 29: Blockinhalt ja, Schweben nein). */
   const POWER_MAX = 3;
   let rohrAusfahrt = false;      // Ausfahrt aus der Röhre (eigener Abstieg)         // laufender Fall (Index 24 -> 0)
+  /* Phase 67: Tür/Röhre nach ROM $1C4E (Tür $50/$51) und $1C82 (Röhre
+     $4C..$4F). Haelt die ROM-Werte $A460 (Animationsbild) und $A224
+     (Zielwert 15/128) fest, damit sie im Zustand messbar sind. */
+  let uebergang = null;
+  /* Phase 68: $A26D-Marke ("in einer Roehrenkachel"), gilt nur fuer das
+     laufende Bild - $1BFF loescht sie zu Beginn jeder Blockpruefung. */
+  let rohrMarke = 0, rohrMarkeVor = 0;
+  /* Phase 69: kurze Sperre nach einem Türwechsel (Original $A271/$A217
+     verhindert den zweiten Auslöser im selben Übergang). */
+  let tuerSperre = 0;
   /* Trainer-Optionen, standardmaessig aus. unendlichLeben: kein Leben abziehen,
      unverwundbar: Gegnerkontakt schadet nicht (Gruben weiterhin toedlich),
      unendlichZeit: der Zeitzaehler bleibt stehen. */
@@ -195,12 +207,21 @@
      4 Byte nach $FFE3…$FFE6 = Slot+19…+22 ($81CF, gelesen in home $3007).
      Im Original gemessen (L01) an Art 9 und Art 1, je Bild:
      +19…+22 = F3 FD FA 06 = X −13…−3, Y −6…+6 (10 × 12 px).
-     Der Anker des Nachbaus liegt 16 px tiefer (Zeichnung o.y + 16), darum
-     y −6 + 16 = +10. Sprite-Ausdehnung wird nicht mehr als Box benutzt. */
+     o.y ist im Nachbau dieselbe Slot-Y wie im Original (die Zeichnung setzt
+     erst beim Malen +16 dazu), die Box gehoert deshalb unveraendert auf
+     y −6 … +6. Der fruehere Wert y + 10 stammte aus einem doppelt gezaehlten
+     Anker und lag 16 px zu tief: Mario lief durch Gegner, der Feuerball
+     flog unter ihnen durch (Phase 58). */
   const ROM_BOX = {
-    1: { x: -13, y: 10, w: 10, h: 12 },
-    2: { x: -13, y: 10, w: 10, h: 12 },
-    9: { x: -13, y: 10, w: 10, h: 12 },
+    /* Phase 61: zurueck auf den ROM-Wert -6..+6. Art 1 wird bei o.y 448
+       von 441 bis 465 gemalt, die Box 442..454 sitzt also auf dem oberen
+       Koerper und deckt sich mit der Sprite-Oberkante - genau das braucht
+       der Stampfer. Die Verschiebung auf +2 (Phase 60) machte den
+       Feuerballtreffer moeglich, verschob aber den Stampfer um 8 px nach
+       unten; der Ball trifft mit -6 auf kurze Distanz (siehe README). */
+    1: { x: -13, y: -6, w: 10, h: 12 },
+    2: { x: -13, y: -6, w: 10, h: 12 },
+    9: { x: -13, y: -6, w: 10, h: 12 },
     10: { x: 0, y: 0, w: 0, h: 0 },
   };
   /* Phase 42, Original L01 (messen42.py): der Art-2-Bogen nach dem
@@ -256,7 +277,7 @@
   function abmelden(o, weg) {
     if (weg) o.verbraucht = true;
     if (o.getragen && mario && mario.traegt === o) mario.traegt = null;
-    o.panzer = false; o.getragen = false; o.fliegt = false;
+    o.panzer = false; o.getragen = false; o.fliegt = false; o.rollt = false; o.schutzT = 0;
     o.tot = false; o.aktiv = false; o.weckt = false;
     o.wach = false; o.phase = 0; o.phaseT = 0;
     o.lauf = 0; o.animT = 0; o.richtung = -1; o.stroke = 0;
@@ -284,7 +305,7 @@
     o.vx = 0; o.vy = 0; o.animT = 0; o.lauf = 0; o.kante = 0;
     o.phase = 0; o.phaseT = 0;
     o.richtung = -1;
-    o.box = { x: -13, y: 10, w: 10, h: 12 };
+    o.box = { x: -13, y: -6, w: 10, h: 12 };
   }
 
   function verwandle(o, art) {
@@ -345,6 +366,7 @@
     cam.y = Math.max(72, Math.min(kamY, 704));
     camY0 = cam.y;           // Ruhehöhe für die senkrechte Kamera (Phase 32)
     sieg = null; a221 = 0; a218 = 0; unverwundbar = 0; blockAnims = []; schutz = 0;
+    uebergang = null; tuerSperre = 0; rohrMarke = 0; rohrMarkeVor = 0;
     fallAktiv = false;        // Phase 33: Luftzustand darf nicht in den neuen Level lecken
     /* Dynamische Feuerbaelle und aus Bloecken geloeste Items gehoeren nicht
        zu den Leveldaten und verschwinden beim Neustart. */
@@ -352,6 +374,7 @@
     for (const o of objekte) objektZurueck(o);  // Phase 53: alle Levelobjekte zurueck
     if (alles) {
       muenzen = 0; leben = 3; zeit = daten.zeit; frame = 0;
+      muenzEffekte.length = 0;
       raster = new Uint8Array(K._rasterStart || raster);
     } else {
       raster = new Uint8Array(K._rasterStart || raster);
@@ -381,6 +404,14 @@
      (ROM L01: beide Slots y 448). */
   function panzerBoden(o) {
     return fest(blockIdRom(Math.floor(o.x), Math.floor(o.y)));
+  }
+  /* Wandprobe fuer Art 1: nur innerhalb des Rasters pruefen. Ausserhalb
+     liefert die Karte $00, das ist hier als Wand gelesen worden (Phase 41c). */
+  function objektWandDrin(o, vx) {
+    const px = vx > 0 ? o.x + o.box.x + o.box.w + 1 : o.x + o.box.x - 1;
+    const py = o.y + o.box.y + 12;
+    if (px < 0 || px >= W * 16 || py < 0 || py >= H * 16) return false;
+    return objektWand(o, vx);
   }
   /* Ist vor dem Objekt eine Wand? Zwei Punkte in halber Hoehe. */
   function objektWand(o, vx) {
@@ -423,6 +454,12 @@
       const a = blockAnims[i];
       if (--a.t <= 0) { setBlock(a.c, a.r, a.ziel); blockAnims.splice(i, 1); }
     }
+    for (let i = muenzEffekte.length - 1; i >= 0; i--) {
+      const e = muenzEffekte[i];
+      e.t++;
+      e.y -= e.t < 10 ? 1.6 : 1;
+      if (e.t >= 22) muenzEffekte.splice(i, 1);
+    }
     if (mario.tot > 0) {
       /* Phase 52: Der Kontakt mit 0x5D startet $A224=0xFF und $A201=0x5F.
          Die 96 Bilder aus MarioSpeedTableDead laufen zuerst (24 stehen,
@@ -445,6 +482,35 @@
       return K.state();
     }
     if (sieg) return K.state();
+
+    /* Phase 67: Tür bzw. Röhre laeuft, Mario wird nicht mehr gesteuert.
+       Tür: $319F macht aus $A224 = 15 den Wert $FF und setzt
+       sVVelocityIndex = 95 -> Mario steigt (Original L31: y 519 -> 483).
+       Röhre: $1C82 setzt sVVelocityIndex = 24 -> Mario sinkt. */
+    if (uebergang) {
+      uebergang.t++;
+      mario.y += mario.vy;
+      mario.reihen = marioReihen();
+      /* Phase 69: Tür = Bildwechsel innerhalb des Levels, kein Abschnittsende.
+         Original L31: Mario steigt 12 Bilder (y 519 -> 447 ≈ 72 px), dann
+         springt das Bild 144 px nach oben (519 -> 302 = 217 px). Der Nachbau
+         setzt dieselben 144 px um; reicht der Platz oben nicht, endet der
+         Abschnitt wie bisher. */
+      if (uebergang.t >= 12) {
+        const ny = mario.y - 144;
+        if (ny > 8) {
+          mario.y = ny;
+          mario.vy = 0; mario.vIdx = 24;
+          /* Kamera mitnehmen, sonst steht Mario nach dem Sprung über dem
+             Bild: Bildhöhe (mario.y - cam.y) bleibt wie beim Betreten. */
+          cam.y = Math.max(72, Math.min(mario.y - (uebergang.rel | 0), 704));
+          camY0 = cam.y;
+          tuerSperre = 30;
+        } else sieg = 'tuer';
+        uebergang = null;
+      }
+      return K.state();
+    }
 
     /* Röhrenfahrt $10EF: 2 px/Bild, Ende wenn Kopf frei UND Boden frei */
     /* Rollphase der Röhre (Phase 11 §2): 34 Bilder, y +2/+1 im Wechsel,
@@ -669,10 +735,21 @@
       const anzahl = objekte.filter(o => o.klasse === 'feuer' && !o.tot).length;
       if (anzahl < 2) {
         objekte.push({
-          x: mario.x + (mario.blick > 0 ? 20 : 2), y: mario.y + 18,
+          /* Phase 62, Original-Slot $A880 (L01, PyBoy): der Ball fliegt
+             16 px UEBER Marios Anker-Y, nicht darunter. Gemessen nach dem
+             Schuss: Ball Y 484 bei Mario Y 500; ein Gegner auf demselben
+             Boden hat Slot-Y 514, seine Box 508..520 - der Ball (Box
+             478..490) fliegt ihm ueber den Kopf und trifft ihn auf 40-50 px
+             Entfernung NICHT (Original: Gegner nach 50 Bildern noch da).
+             Erst durch den Fall von 1 px/Bild kommt er auf Gegnerhoehe.
+             Die frueheren +16/+22 kamen aus einer falschen OAM-Deutung
+             (Ball 16 px unter Marios Sprite-Oberkante). */
+          x: mario.x + (mario.blick > 0 ? 20 : 2), y: mario.y - 16,
           x0: mario.x, y0: mario.y, vx: 4 * (mario.blick > 0 ? 1 : -1), vy: 0,
           kante: 0, aktiv: true, weckt: true, tot: false,
-          box: { x: 0, y: 0, w: 8, h: 8 }, klasse: 'feuer', art: 'feuer',
+          /* Trefferbox wie die der Gegner aus $4737 (Y -6..+6 um den Slot-Y),
+             nicht am gezeichneten Sprite ausgerichtet. */
+          box: { x: 0, y: -6, w: 8, h: 12 }, klasse: 'feuer', art: 'feuer',
           richtung: mario.blick, animT: 0, kind: -1,
         });
         letzteMeldung.push('feuer');
@@ -690,6 +767,8 @@
         mario.traegt = null;
       } else if (!tasten.run) {
         p.getragen = false;
+        p.rollt = false;
+        p.schutzT = 12;
         p.fliegt = true;
         p.richtung = mario.blick;
         p.vx = 2 * (mario.blick > 0 ? 1 : -1);
@@ -934,11 +1013,42 @@
           o.x += o.vx;
           o.vy += 0.2;
           o.y += o.vy;
-          if (objektWand(o, o.vx)) { o.vx = 0; o.vy = 0; o.fliegt = false; }
+          /* Wand: der geworfene Panzer prallt zurueck statt liegen zu bleiben. */
+          if (objektWand(o, o.vx)) { o.vx = -o.vx; o.vy = 0; }
           if (o.vy >= 0 && panzerBoden(o)) {
             o.y = Math.floor((o.y + 16) / 16) * 16 - 16;
-            o.vx = 0; o.vy = 0; o.fliegt = false;
+            o.vy = 0; o.fliegt = false;
+            /* Geworfener Panzer rollt weiter (2 px/Bild) und dreht an Waenden;
+               im Original bleibt er nicht sofort liegen. */
+            if (o.vx !== 0) { o.rollt = true; o.vx = 2 * Math.sign(o.vx); o.schutzT = 12; }
+            else o.vx = 0;
           }
+          if (o.y > 800) o.tot = true;
+          continue;
+        }
+        if (o.rollt) {
+          /* Rollender Panzer: trifft Gegner, dreht an Waenden und Kanten um,
+             verletzt Mario seitlich (nach einer kurzen Schonzeit beim Wurf). */
+          o.animT = (o.animT | 0) + 1;
+          if (o.schutzT > 0) o.schutzT--;
+          o.x += o.vx;
+          if (objektWand(o, o.vx)) { o.x -= o.vx; o.vx = -o.vx; }
+          /* Eine Kante beendet das Rollen nicht: der Panzer faellt weiter
+             und rollt unten weiter. */
+          if (!panzerBoden(o)) {
+            o.y += 2;
+            if (panzerBoden(o)) o.y = Math.floor((o.y + 16) / 16) * 16 - 16;
+            if (o.y > 800) o.tot = true;
+          }
+          for (const g of objekte) {
+            if (g === o || g.tot || g.panzer || g.klasse !== 'gegner') continue;
+            const ax = o.x + o.box.x, ay = o.y + o.box.y;
+            const gx = g.x + g.box.x, gy = g.y + g.box.y;
+            if (ax < gx + g.box.w && ax + o.box.w > gx && ay < gy + g.box.h && ay + o.box.h > gy) {
+              toete(g); letzteMeldung.push('gegner');
+            }
+          }
+          if (mario.tot === 0 && o.schutzT === 0 && !mario.traegt && kollision(o)) schaden();
           if (o.y > 800) o.tot = true;
           continue;
         }
@@ -949,10 +1059,15 @@
           if (o.y > 800) o.tot = true;
           continue;
         }
-        if (mario.tot === 0 && tasten.run && kollision(o)) {
+        /* Aufnehmen: B halten und seitlich am Panzer stehen. Die schmale
+           Mario-Box (y+6..y+30) beruehrt die Panzerbox im Stand nur um 2 px,
+           deshalb zusaetzlich eine Nahprobe auf Augenhoehe. */
+        const nahDx = Math.abs((mario.x + 8) - (o.x + 2));
+        const nahDy = Math.abs((mario.y + 30) - (o.y + 10));
+        if (mario.tot === 0 && tasten.run && (kollision(o) || (nahDx < 20 && nahDy < 22))) {
           mario.traegt = o;
           o.getragen = true;
-          o.fliegt = false;
+          o.fliegt = false; o.rollt = false;
           o.x = mario.x + 7;
           o.y = mario.y - 1;
           o.vx = 0; o.vy = 0;
@@ -1014,14 +1129,31 @@
            sind nicht einzeln gemessen - hier: Wand loescht ihn, Gegner
            werden getroffen und verschwinden. */
         o.x += o.vx;
-        o.vy = (o.vy || 0) + 1;
-        o.y += o.vy;
-        if (o.vy > 0 && (fest(blockId(o.x + 2, o.y + 8)) || fest(blockId(o.x + 6, o.y + 8)))) o.vy = -3;
+        /* Phase 63, Originalmessung (OAM Kachel 0x70, L01): der Ball springt
+           am Boden 25 px hoch (Bild-Y 125 -> 100) und braucht dafuer 12
+           Bilder, abwaerts wieder 12 - ein symmetrischer Bogen von ~24
+           Bildern. Flug ohne Boden: 1 px/Bild Fall (Phase 31).
+           Daraus: Sprungstart vy -4,0, Schwerkraft 0,35 px/Bild^2.
+           Mit -4,2 waren es im Nachbau 27 px (der Bodenauslöser sitzt 1-2 px
+           tiefer als der Aufsetzpunkt); mit -4,0 gemessen 25 px.
+           Vorher sprang er mit vy -3 und Schwerkraft 1 nur 6 px hoch. */
+        if (o.sprung) {
+          o.y += o.vy;
+          o.vy += 0.35;
+        } else {
+          o.vy = 1;
+          o.y += o.vy;
+        }
+        if ((o.sprung ? o.vy > 0 : true) &&
+            (fest(blockId(o.x + 2, o.y + 8)) || fest(blockId(o.x + 6, o.y + 8)))) {
+          o.sprung = true;
+          o.vy = -4.0;
+        }
         if (wand(blockId(o.x + (o.vx > 0 ? 10 : -2), o.y + 4))) o.tot = true;
         for (const g of objekte) {
           if (g.tot || g === o || g.klasse === 'feuer' || g.klasse === 'power' || g.klasse === 'item') continue;
           const gx = g.x + g.box.x, gy = g.y + g.box.y;
-          if (o.x < gx + g.box.w && o.x + 8 > gx && o.y < gy + g.box.h && o.y + 8 > gy) {
+          if (o.x < gx + g.box.w && o.x + o.box.w > gx && o.y < gy + g.box.h && o.y + o.box.h > gy) {
             toete(g); o.tot = true;
             letzteMeldung.push('gegner');
             break;
@@ -1110,6 +1242,14 @@
              traf im Bodenraster die Kachel $00 und drehte die Figur bei 586
              vorzeitig. */
           if (o.kante > 0) o.kante--;
+          else if (objektWandDrin(o, o.vx)) {
+            /* Stein/Block vor der Figur: umdrehen statt hineinlaufen. */
+            if (!objektWandDrin(o, -o.vx)) {
+              o.vx = -o.vx;
+              o.richtung = o.vx < 0 ? -1 : 1;
+            }
+            o.kante = 8;
+          }
           else if (!objektBodenRom(o)) {
             o.vx = -o.vx;
             o.richtung = o.vx < 0 ? -1 : 1;
@@ -1260,10 +1400,7 @@
       if (o.deko) continue;  // Phase 53: 0x5D ohne Status 0x4D ist nur Deko
       const marioUntenKol = mario.y + 30;
       const obenKol = o.y + o.box.y;
-      const stompNah = o.klasse === 'gegner' && mario.vy > 0 &&
-        mario.x + 14 > o.x + o.box.x &&
-        mario.x + 2 < o.x + o.box.x + o.box.w &&
-        marioUntenKol - obenKol < 8 && marioUntenKol - obenKol > -12;
+      const stompNah = o.klasse === 'gegner' && stampfer(o);
       /* Phase 45: die ROM-Box von Art 9/34/77 liegt 8…12 px unter Marios
          Fuessen (Art 9: +19..22 = F3 FD FA 06). Fuer den seitlichen
          Kontakt genuegt deshalb dieselbe Naeherung wie beim Stampfer,
@@ -1298,7 +1435,7 @@
            Beruehrung waehrend des Falls. */
         const marioUnten = mario.y + 30;
         const oben = o.y + o.box.y;
-        if (o.klasse !== 'hindernis' && mario.vy > 0 && marioUnten - oben < 8) {
+        if (o.klasse !== 'hindernis' && stampfer(o)) {
           /* Phase 42: Art 9 wird gestampft und wird zum flachen Art 10; alle
              anderen Gegner verschwinden wie bisher. */
           if (o.kind === 9) verwandle(o, 10);
@@ -1403,6 +1540,24 @@
     return ax0 < bx1 && ax1 > bx0 && ay0 < by1 && ay1 > by0;
   }
 
+  /* Phase 57: Ist der Kontakt ein Stampfer? Mario muss fallen und mit seiner
+     Fusslinie die Oberkante der Trefferbox treffen. Das Fenster waechst mit
+     dem Fallweg: bei 4-6 px je Bild wird ein festes 8-px-Fenster uebersprungen
+     und der Sprung galt faelschlich als Seitenkontakt (Koopa verlor dann
+     seinen Panzer nicht). Eine Funktion fuer beide Aufrufstellen. */
+  function stampfer(o) {
+    if (!(mario.vy > 0)) return false;
+    /* Gemessen wird die Fusslinie (y+28, wie beim Landen: mario.y = row*16-28),
+       nicht die Unterkante der Trefferbox (y+30). Das Fenster waechst mit dem
+       Fallweg; bei 4-6 px je Bild wird ein festes 8-px-Fenster uebersprungen. */
+    const unten = mario.y + 28;
+    const oben = o.y + o.box.y;
+    const weg = Math.min(12, Math.round(mario.vy));
+    if (unten - oben > weg + 4 || unten - oben < -weg - 4) return false;
+    return mario.x + 14 > o.x + o.box.x &&
+      mario.x + 2 < o.x + o.box.x + o.box.w;
+  }
+
   function stirb() {
     if (mario.tot > 0) return;
     if (!optionen.unendlichLeben) leben--;      // Trainer: Leben bleibt
@@ -1447,6 +1602,11 @@
      + Muenze (14 px), 0x02 -> 0x07 ohne Muenze, 0x03 bleibt, 0x07 bleibt,
      0x7E -> 0x07, 0x4C-0x4F 28 px, 0x50/0x51 56 px, 0x48/0x49 durch.
      Kein Objekt-Slot, $A478 bleibt 0 (Phase 25). */
+  function muenzAuf(c, r) {
+    if (muenzEffekte.length > 24) muenzEffekte.shift();
+    muenzEffekte.push({ x: c * 16 + 8, y: r * 16 - 4, t: 0 });
+  }
+
   function blockStoss(c, r, ziel) {
     setBlock(c, r, 0x18);
     blockAnims = blockAnims.filter(a => a.c !== c || a.r !== r);
@@ -1455,7 +1615,7 @@
 
   /* Rueckgabe true nur, wenn der Sprung neu gesetzt wurde ($50/$51 mit A). */
   function kopfStoss(c, r, id, tasten) {
-    if (id === 0x01) { blockStoss(c, r, 0x07); muenzen++; letzteMeldung.push('muenze'); }
+    if (id === 0x01) { blockStoss(c, r, 0x07); muenzen++; muenzAuf(c, r); letzteMeldung.push('muenze'); }
     else if (id === 0x02) { blockStoss(c, r, 0x07); letzteMeldung.push('block'); }
     else if (id === 0x00 || id === 0x03) {
       /* Phase 34/35 (gemessen, PyBoy Rev-B): $1996 verzweigt nach Kachel UND
@@ -1498,7 +1658,7 @@
   function bohrerStoss(c, r, id, tasten) {
     let ziel = 0;
     if (id === 0x00) ziel = 0x60;
-    else if (id === 0x01) { ziel = 0x07; muenzen++; letzteMeldung.push('muenze'); }
+    else if (id === 0x01) { ziel = 0x07; muenzen++; muenzAuf(c, r); letzteMeldung.push('muenze'); }
     else if (id === 0x02) ziel = 0x07;
     else if (id === 0x03) ziel = 0x7F;
     if (!ziel) return false;
@@ -1559,11 +1719,52 @@
              Beruehren (Bild 0) und ebenso beim Kopfstoss (Bild 7); 0x48 wird
              0x60, 0x49 wird 0x7F, Muenze +1, $A460=0x07. */
           setBlock(c, r, id === 0x49 ? 0x7F : 0x60);
-          muenzen++; letzteMeldung.push('muenze');
+          muenzen++; muenzAuf(c, r); letzteMeldung.push('muenze');
         } else if (id === 0x4A || id === 0x4B) {
           sieg = id === 0x4A ? 'normal' : 'geheim';
           letzteMeldung.push('ziel');
         }
+      }
+    }
+    /* Phase 67, ROM $1BFF/$1C4E/$1C82: Tür und Röhre hängen NICHT am
+       Zielzweig, sondern an einer eigenen Kette davor:
+         Probe Mario Y+16 (Füße), X+22 (nur mit Powerup) und X+28.
+         $50/$51 (and $FE) -> $1C4E: $A460 = 20 (mit Powerup) bzw. 15,
+           $A224 = 15, bei sMarioScreenY >= $80 -> $A224 = 128.
+         $4C..$4F (and $FC) -> $1C82: sVVelocityIndex = 24 (Mario sinkt),
+           $A460 = 15, $A224 = 15 bzw. 128.
+       Gemessen im Original (L31, echter Ablauf, kein Teleport): Mario
+       (173,504) liest $A20D = $51, im nächsten Schritt $A224 = $FF,
+       sVVelocityIndex = 95, Mario steigt y 519 -> 483.
+       Der Nachbau hat ein Bild je Level; der Übergang beendet deshalb den
+       Abschnitt (sieg = 'tuer' / 'rohr'), statt auf ein zweites Bild zu
+       scrollen - das ist Ersatz, die Zustandswerte sind ROM-Werte. */
+    rohrMarkeVor = rohrMarke;
+    rohrMarke = 0;
+    if (tuerSperre > 0) tuerSperre--;
+    if (!uebergang && !sieg && !a221 && mario.tot === 0 && tuerSperre === 0) {
+      const fusse = mario.y + 44;
+      const k22 = blockId(mario.x + 14, fusse);
+      const k28 = blockId(mario.x + 20, fusse);
+      const bildY = mario.y - cam.y;
+      if ((k22 & 0xFE) === 0x50 || (k28 & 0xFE) === 0x50) {
+        uebergang = {
+          art: 'tuer', kachel: (k22 & 0xFE) === 0x50 ? k22 : k28,
+          a460: mario.power > 0 ? 20 : 15,
+          a224: bildY >= 128 ? 128 : 15, t: 0, grund: fusse,
+          rel: mario.y - cam.y,
+        };
+        mario.vx = 0; mario.vy = -95 / 16; mario.vIdx = 24;
+        letzteMeldung.push('tuer');
+      } else if ((k28 & 0xFC) === 0x4C || (k22 & 0xFC) === 0x4C) {
+        /* Phase 68: $4C..$4F sind Roehrenstuecke und loesen KEINEN Uebergang
+           aus. Original $1C82 setzt nur sVVelocityIndex = 24 (wenn $A27B = 0
+           und vIdx < $18) und die Marke $A26D = 255; $A224 und $A460 bleiben
+           unberuehrt. Gemessen L03 (rechts gehalten): ab Bild 141 steht
+           Mario auf $4E/$4D, $A26D = FF, aber $A224 = 00 und $A460 = 00 bis
+           Bild 400 - kein Uebergang, kein Levelende. */
+        if (rohrMarkeVor === 0 && mario.vIdx < 0x18) { mario.vIdx = 24; mario.vy = 0; }
+        rohrMarke = 0xFF;
       }
     }
   }
@@ -1577,13 +1778,17 @@
       vIdx: mario.vIdx, boden: mario.boden, blick: mario.blick, power: mario.power, kontakt: mario.kontakt,
       duck: mario.duck, spin: mario.spin,
       reihen: mario.reihen.slice(), tot: mario.tot, sieg,
+      a26d: rohrMarke,
+      uebergang: uebergang ? { art: uebergang.art, kachel: uebergang.kachel,
+        a460: uebergang.a460, a224: uebergang.a224, t: uebergang.t } : null,
+      effekte: muenzEffekte.map(e => ({ x: e.x, y: e.y, t: e.t })),
       modus, a218, a221, a28a, muenzen, leben, zeit, optionen: { ...optionen },
       unverwundbar, schutz,
       cam: { x: cam.x, y: cam.y }, level: daten ? daten.level : 0,
       objekte: objekte.map(o => ({
         x: o.x, y: o.y, y0: o.y0, tot: o.tot, aktiv: o.aktiv, teile: o.teile, kind: o.kind,
         klasse: o.klasse, art: o.art, richtung: o.richtung,
-        panzer: !!o.panzer, getragen: !!o.getragen, fliegt: !!o.fliegt,
+        panzer: !!o.panzer, getragen: !!o.getragen, fliegt: !!o.fliegt, rollt: !!o.rollt,
         animT: o.animT | 0, auftauch: o.auftauch | 0,
       })),
       meldungen: letzteMeldung.slice(),
@@ -1595,6 +1800,23 @@
      die Item-Freigabe der Bloecke ist noch nicht belegt (siehe Doku). */
   K.setPower = function (n) {
     mario.power = Math.max(0, Math.min(POWER_MAX, n | 0));
+    return K.state();
+  };
+
+  /* Pruefhaken (nur fuer QS): Objekt i in einen ruhenden Panzer verwandeln. */
+  K.zuPanzerQS = function (i) {
+    const o = objekte[i];
+    if (o && !o.tot) zuPanzer(o);
+    return K.state();
+  };
+
+  /* Pruefhaken (nur fuer QS): Panzer i in Richtung dir rollen lassen. */
+  K.rollQS = function (i, dir) {
+    const o = objekte[i];
+    if (!o || o.tot) return null;
+    if (!o.panzer) zuPanzer(o);
+    o.getragen = false; o.fliegt = false; o.rollt = true; o.schutzT = 0;
+    o.vx = 2 * (dir < 0 ? -1 : 1);
     return K.state();
   };
 

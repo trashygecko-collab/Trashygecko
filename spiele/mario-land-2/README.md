@@ -3,7 +3,7 @@
 Einzelspieler-Nachbau mit 32 Leveln und sieben geheimen Ausgängen, gebaut nach der
 ROM-Rekonstruktion (Phasen 7–11). Läuft komplett lokal, ohne Server, ohne Netz.
 
-Stand: **Version 1.24.1** (Phase 58, Bosslevel ohne belegten Abschluss).
+Stand: **Version 1.24.1** (Phase 58, Bosslevel ohne belegten Abschluss; Phase 62: Doku-Nachtrag, keine Codeaenderung).
 
 ## Steuerungs- und Spezialbewegungs-Audit (Phase 43, 1.19.9)
 
@@ -401,6 +401,20 @@ aus `$A200`/`$A201` = Horizontal-/Vertikal-Index):
   Der Boss von Level 6 sitzt also nicht am Ende des Hauptwegs, sondern wird
   über einen eigenen Auslöser (Tür/Ereignis) gestartet – der ist noch zu
   finden.
+
+  **Korrigiert (7.12.2026, Messung):** Der Weg „Bildschirmwechsel →
+  Zellskript `$A900` → Tabelle `$411E`" ist **nicht** der beobachtete Auslöser.
+  Die fünf Aufrufstellen der Zellroutine `$0F0E` feuerten in 64 Läufen
+  **0×**, und `$A20E`/`$A28E` blieben in 25.200 Bildern über 31 Zustände
+  (auch auf `L25_gate`) auf 00. Der echte
+  Arealwechsel ist dagegen gemessen (L26, Bilder 680/980/1280): Er liest den
+  neuen Index als Byte +2 aus den **Leveldaten in Bank 24** (Zeiger
+  `$A692/$A693`, B15 `$4820`/`$4823`) nach `$A840`. Die L25-Zellskripte
+  (IDs 3, 4, 8, 9, 19, 27) bleiben gelesene Bytes, ihr Auslösen ist **nicht**
+  belegt – Skript 19 (`66 20 30 C0 C8 40 06 FF`, Tileset 6, Position X-High 6)
+  ist damit kein gemessener Bossraum-Einstieg. Der Bossauslöser für L06/L25
+  bleibt offen. (Alt: „Der Auslöser Bildschirmwechsel → Zellskript ist jetzt
+  dekodiert" – eine Byte-Lesung ohne Messung.)
 - **Art 58 korrigiert:** In Level 6 pendelt sie zwischen y = 698 und 736
   (±19 px um die Levelhöhe), eine Richtung in 180 Bildern, in 2-px-Schritten
   (0,21 px/Bild). Vorher war nur der erste Abstieg bekannt.
@@ -2080,8 +2094,15 @@ kein belastbarer Bossausloeser belegt).
   schreibt `$A2DC` nirgends.
 - Auto-Scroll (`$1F71`, nur L20/L26/L31) beendet kein Level: `$1464` toetet
   Mario am linken Rand; ein Scrollende setzt keinen Abschluss.
-- Die Screen-Tabelle `$4125` schreibt nur `$A2E0` (alle Pfade `$F0`) und ist
-  kein Levelende-Trigger.
+- Die Screen-Tabelle ist **kein** Levelende-Trigger – die frühere Begründung
+  dafür war aber falsch. Richtig (Phase 62, `temp/phase62/PHASE62-PRUEFUNG.md`):
+  Die Tabelle liegt bei **`$411E` in Bank 5** (nicht `$4125`/Bank 1) und
+  enthält **32 Zeiger** (wenig-endian) auf Skripte; der Opcode ist das
+  High-Nibble des ersten Skriptbytes. Die Skripte setzen Position/Kamera
+  (`$30`, `$40`), Paletten (`$50`, `$A0`), Grafik (`$60`, `$66`),
+  Bank/Parameter (`$B0`, `$00`) oder `$A2E0 = $F0 | (byte & $0F)` (`$80`).
+  **Kein** Handler schreibt `$A2DC` und keiner setzt den Levelabschluss –
+  deshalb bleibt die Folgerung unten gültig.
 
 **Ergebnis:** Der Ausloeser fuer diese sieben Level (Boss-Tod, Auto-Scroll-
 Ende, Timer, Event-Bytecode) ist nicht belegt. Deshalb wurde **keine**
@@ -2092,3 +2113,658 @@ sichtbar gekennzeichnet: Levelauswahl und Trainer-Raster tragen
 
 **Geaendert:** `spiel.js` (Kennzeichnung, Version), `mario-land-2.html`
 (`spiel.js?v=103`).
+
+## Phase 62 – Screen-Skripte korrigiert, Nachbau nachgemessen (7.12.2026)
+
+**Anlass:** Die Zeiger-Tabelle hinter `$A28E` war falsch abgelesen (Basis
+`$4125` statt `$411E`, Bank 1 statt Bank 5, „256 Einträge"). Prüfbericht:
+`temp/phase62/PHASE62-PRUEFUNG.md`; Belege: `skriptmap.py`, `hooktest.py`.
+
+**Was jetzt belegt ist:**
+- Tabelle **`$411E`, Bank 5, 32 Zeiger (ID 0–31)**, wenig-endian. Der Dispatcher
+  schaltet Bank 5 selbst ein (`$20C0: 3E 05 / EA 00 21`) und läuft **jeden
+  Frame** (Einstieg `$20A7`, gemessen 400 von 400 Bildern).
+- Opcode = **High-Nibble des ersten Skriptbytes**, Low-Nibble = Parameter:
+  `$20` Kamera parken/Raumwechsel, `$30` Kamera-/Mario-Y, `$40` Y-High und
+  X-High für Kamera und Mario, `$50` Paletten, `$60`/`$66` Grafik und Tileset,
+  `$80` `$A2E0 = $F0 | (byte & $0F)`, `$A0` Palettenzeiger, `$B0`/`$00`
+  Bank/Parameter, `$FF` Ende (nullt `$A28E`/`$A28F`).
+- Die Zelle wird **nur beim Bildschirmwechsel** berechnet (Routine `$0F0E`,
+  vier Aufrufstellen, die vorher `$A20E` setzen). Im normalen Laufen: 0 von 400
+  Bildern. **ABGELEITET, nie beobachtet** – die fünf Aufrufstellen feuerten in
+  64 Läufen 0× (siehe Abschnitt „Arealindex `$A840`“ unten).
+- `$A20D` ist die **rohe Kachel-ID** (einzige Schreibstelle `$1F2E`) – keine
+  Eigenschaft; die Kollision vergleicht numerisch (`cp $38`/`cp $48`).
+- `$A2E0` ist ein Zwei-Nibble-Feld; `or $F0` erzwingt nur das High-Nibble.
+
+**Nachbau geprüft** (Node, dieselbe `kern.js`/`daten.js`, `probe_nachbau.js`):
+- Sprung ohne Rennen **49 px** in L25 und L01, mit Rennen 69 px – der
+  ROM-Messwert 49 px wird getroffen.
+- L25-Start **2345/724**, Landung 724; Kachel am Probenpunkt (y+32) `$5D`,
+  unter den Füßen (y+44) `$20/$21` – deckt sich mit `$A20D = $5C/$5D` im ROM.
+- Kartenindex `($B0 + row)·256 + col`; `blockId()` rechnet `(px−8)>>4`,
+  `(py−16)>>4` – dieselbe Adresse.
+- `fest = id < 0x48` entspricht `cp $48`, `wand = id < 0x38` entspricht
+  `cp $38`.
+
+**Bewusst nicht eingebaut:** der Screen-Skript-Interpreter. Er ist als
+Tabelle belegt, aber (a) gibt es weiter keinen belegten Bossabschluss, (b) ist
+sein Auslösen nicht gemessen (die Zellroutine `$0F0E` feuerte 0×), und (c) hat
+der Nachbau **kein Arealmodell**: die Kamera folgt stufenlos, während das
+Original Areale lädt (siehe „Arealindex `$A840`" unten). Die Bosslevel bleiben
+`· Abschluss nicht belegt`.
+
+**Geändert:** nur dieses README. Keine Codeänderung, kein neuer Cache-Buster.
+
+## Was `$A840` ist (korrigiert 7.12.2026; ohne Codeaenderung)
+
+**BELEGT (Messung):** `$A840` ist der Index des **Weltkarten-Bildschirms
+(Knotens)**, nicht eines Level-Areals. In **25 von 26** Levelzustaenden ist der
+Wert genau die Knotennummer des Levels in `karte.js` (L02 35, L03 34, L04 33,
+L05 36, L07 40, L11 80, L18 5, L27 102, L28 120, L32 122 ...); einzige
+Ausnahme L06 (0 statt 32, direkt geladen). Der Acht-Byte-Satz
+`B24:$5EE6 + 8·[$A840]` ist der **Kamerastand dieses Kartenknotens** (cx/cy)
+plus Anker 75/76 - dieselbe Tabelle, aus der `karte.js` seine `cx/cy/ax/ay`
+gebaut hat (`meta_rom 0x61EE6`). Ein Level-Eintrittspunkt ist das nicht.
+
+**Belege:** L26 ist der Hub-Kartenlevel; die Wechsel 4->3->4 bei 65/186 und
+93/186 (Bilder 680/980/1280) sind genau die Knoten 3 und 4 (`karte.js`
+65/186 bzw. 93/186). In normalen Leveln bleibt der Wert stehen, weil die
+Karte verlassen wurde; die Kamera hat dort nichts mit dem Satz zu tun
+(29 von 31 Zustaenden weichen ab - L18: Knoten 5 = 21/50, Kamera 0/106).
+
+**UEBERHOLT:** die Lesart „Areal-/Bildschirmindex eines Levels mit
+Eintrittspunkt" aus der Notiz vom selben Tag.
+
+**Folge fuer den Schlossweg:** Fuer L25 gibt es keine `$A840`-Arealfolge. Das
+Schloss ist ein einziges grosses Level; der Nachbau laeuft es ohne
+Raum-/Roehrenzielmodell. Die 48 Objekte (Arten 96-111) sind Gegner und
+Geschosse, keine Tueren.
+
+## Phase 59: Feuerballhöhe aus der Original-OAM (1.24.5)
+
+Die Slot-Tabelle allein war nicht lesbar (Objektslots im Original haben ein
+anderes Layout als Marios `$AF30`/`$AF32`), deshalb die Messung über die
+Sprites: PyBoy, `L01.state`, `$A216 = 3`, Taste B, OAM `$FE00-$FE9F`.
+
+```
+vorher  #0 Y106 X47 tile1E | #1 Y106 X43 tile01 | ... (8 Mario-Sprites, Y 106..130)
+nachher #0 Y122 X58 tile70 fl00 | #1 Y130 X58 tile71 fl00   <- zwei neue Sprites
+```
+
+Der Feuerball besteht also aus **zwei 8x8-Kacheln (0x70/0x71)**, seine
+Oberkante liegt bei Y 122, Marios Sprite beginnt bei Y 106: **16 px unter
+Marios Sprite-Oberkante**, 8x16 px hoch.
+
+Nachbau: Spawn `y = mario.y + 16` (vorher `+12`, ohne Beleg), Box `8x16`
+(vorher `8x8`), Trefferprüfung nutzt jetzt `o.box.w/h` statt fester 8.
+
+Gemessen (`temp/mario16/feuer4.js`): Mario (1030,452), Art 9 bei (1075,464),
+Schuss -> Meldungen `['feuer','gegner']`, Gegner 16 -> 15, Mario `power` 3.
+
+### Kontaktwege nach der Box-Korrektur (Y-6..+6)
+
+```
+Anheber, klein (power 0): 'anstoss', y 452 -> 416 (36 px), kein Schaden
+Anheber, mit Powerup:     'treffer', power 1 -> 0 (Original $319F: nur Zustand runter)
+Stampfer:                 Panzer in Bild 1, Meldung 'gegner'
+Seitenkontakt Art 1:      'gegner', danach Art 2 (kein Panzer)
+Panzer aufheben/Wurf:     getragen true, Wurf fliegt true
+```
+
+### Punkt 3, erste Messungen
+
+```
+Ausgang 0x4A (L01): 4 Kacheln, x 4072/4080, y 496/504
+  Mario dort -> sieg 'normal', HUD 'Ziel erreicht ($4A)',
+  localStorage mario-land-2-fortschritt = {"1":true}
+0x4B in L01: keine Kachel
+Roehrenmuendung (a221=1): (1136,420) (1144,420) (1152,420) (1160,420) (1456,436) (1464,436)
+Einstieg nur bei x&15 = 5..11: x1136 (Nibble 0) nichts, x1144 (Nibble 8) Fahrt
+Fahrt: a221 1->16, y 420->500 (2 px/Bild), Rollphase y 519->588, cam 448->584,
+       Ausfahrt a221=0 bei y 588, Landung y 612
+```
+
+### Geheimausgang 0x4B (gemessen L03)
+
+`ML2Daten.geheim` listet sieben Level (3, 8, 9, 16, 18, 19, 21), jeweils mit
+Spalte/Zeile und zwei Zielen. In L01-L10 hat nur 3/8/9 eine 0x4B-Kachel
+(L01/L02/L04-L07/L10: keine).
+
+```
+L03: 0x4A 4 Kacheln, 0x4B 4 Kacheln bei (3816,176) (3816,184) (3824,176) (3824,184)
+     Mario auf (3816,176) -> sieg 'geheim'
+L08, L09: gleiches Bild (je 4 + 4 Kacheln)
+```
+
+## Phase 60: Marios Sprite-Anker, Ballhöhe, Gegnerbox am Körper (1.24.6)
+
+**Marios Sprite beginnt NICHT bei `mario.y`.** `spiel.js`, `zeichneMario`:
+`dy = Math.round(z.y - oy) + 6` (Phase 36: „Mario sitzt im Original 6 px tiefer
+als Objekte gleicher Welt-Y"). Der Feuerball wird dagegen bei `o.y` gemalt
+(`zeichneFeuer`). Der OAM-Wert „Ball 16 px unter Marios Sprite-Oberkante"
+heißt im Nachbau also `mario.y + 6 + 16 = mario.y + 22` (vorher +16).
+
+**Gegnerbox:** Art 1 bei `o.y = 448` wird bei 441…465 gezeichnet (Anker +16,
+Teile −23…+1, `boxAusTeile`). Die Box `−6…+6` um den Slot-Y
+(`$4737` = `F3 FD FA 06`) lag damit **8 px über dem Körper**; der Ball flog
+darunter durch. Jetzt `y = +2`, Höhe 12 und Breite 10 unverändert – die Box
+sitzt am gezeichneten Körper (`zuPanzer` genauso).
+
+**Fallkurve:** der Ball fiel beschleunigt (1,2,3,4 … px/Bild) statt
+gleichmäßig 1 px/Bild (Phase-31-Messung). Jetzt `o.vy = o.vy || 1`.
+
+Gemessen (`temp/mario16/treffer_hoehen7.js`, `treffer_hoehen9.js`):
+
+```
+Mario (1030,452), Gegner Art 9 (1080,464):
+  Ball-Spawn (1054,475), Ballbox 469..481, Gegnerbox 466..478
+  -> Meldungen ['feuer','gegner'], Gegner weg, Mario power 3
+Gegner (3672,432), Mario (3627,436):
+  Ballbox 453..465, Gegnerbox 434..446 -> kein Treffer (Ball 7 px zu tief)
+Gegner auf 32 px höherer Kante (1368,400): kein Treffer, Schuss fliegt waagerecht
+Standplätze bei den Gegnern auf 448/496 (584, 472, 2600, 2696, 2920, 2976):
+  kein Boden 25–65 px davor (jeweils y = Gegner-y + 1, boden false) – dort
+  ließ sich kein gleicher Standplatz bauen
+```
+
+**Kontaktwege nach der Boxverschiebung erneut gemessen:**
+`Anheber klein (power 0)` → `anstoss`, y 452 → 416; `Anheber mit Powerup`
+→ `treffer`, power 1 → 0; `Stampfer` → Panzer (jetzt Bild 12 statt Bild 1,
+Box 8 px tiefer); `Panzer aufheben/Wurf` → getragen true, Wurf fliegt.
+
+**Türen (Punkt 3):** in `kern.js`/`spiel.js` kommt `tuer`/`Tür` **0 mal** vor,
+ein Türmodell gibt es nicht. Der erste Raster-Scan über 12 Level war
+unbrauchbar (alle Level lieferten dieselben Zählungen, gescannt bis px 8192
+über die Levelbreite hinaus) – muss mit der Levelbreite je Level neu laufen.
+
+## Phase 61: Box zurück auf ROM-Wert, Treffer belegt, Türscan (1.24.7)
+
+**Die Verschiebung der Gegnerbox auf `+2` (Phase 60) war ein Fehler.** Mit ihr
+erschien der Panzer beim Stampfen erst in Bild 12, mit dem ROM-Wert `−6`
+wieder in **Bild 1** – der Testaufbau (Mario 360 → Gegner 400, ~1 px/Bild)
+zeigt, dass die 8 px Verschiebung genau die 8 Bilder ausmachten, die Mario
+länger in den Gegner fiel. `ROM_BOX` und `zuPanzer` stehen deshalb wieder auf
+`y = −6`, `h = 12` (`$4737` = `F3 FD FA 06`).
+
+Der Feuerball behält `mario.y + 22` (OAM) und fällt 1 px/Bild (Original).
+
+### Feuerballtreffer, belegt
+
+`temp/mario16/finale2.js`, L01, Art 1 bei (3744,432), Mario (3720,420),
+Schuss auf 24 px:
+
+```
+Ball y+22, Ballbox (y−6..y+6), Gegnerbox 426..438
+-> Meldung 'gegner', Mario power 3, Gegner besiegt
+```
+
+**Grenze (aus den Zahlen, nicht getestet):** bei ±6 um den Slot kann ein
+stehender Schuss nur Gegner treffen, die mindestens 10 px **tiefer** stehen
+als Mario (Ball bei y+16…y+28). Auf 45 px Entfernung ist der Ball schon
+4–6 px gefallen und fliegt unter der Box durch (Ballbox am Aufschlag
+472..484 gegen 458..470). Auf 20–30 px wird Mario vor dem Schuss berührt
+(power 3 → 1, kein Ball). Höher stehende Gegner sind mit einem waagerechten
+Schuss nicht erreichbar; das wäre nur im Sprung möglich.
+
+### Kontaktwege erneut (mit `−6`)
+
+```
+Stampfer:            Panzer in Bild 1, Meldung 'gegner'
+Anheber klein:       'anstoss', y 452 -> 416 (36 px)
+Anheber mit Powerup: 'treffer', power 1 -> 0
+Panzer aufheben:     getragen true, Wurf fliegt true
+Panzer rollt:        Panzer (2920,448) -> (3040,450), Gegner 16 -> 14,
+                     Meldung 'gegner', Mario power 0, Leben 3
+Seitenkontakt Art 9: 'anstoss' (Anheber, kein Schaden)
+Seitenkontakt Art 1: nicht neu gemessen – bei (2860,436) kein Standplatz
+                     (Mario landet nicht, boden false)
+```
+
+### Punkt 3, Türen: Rasterscan jetzt gültig
+
+Der frühere Scan war wertlos, weil `MarioLand2.start({level})` in einer
+laufenden Sitzung das Level **nicht** wechselt (acht Level, identische
+Zählungen). Mit `stop()` + `start()` wechselt es: `state().level` stimmt,
+Prüfsummen unterscheiden sich (L01 26855, L03 22742, L08 1098, L12 45894).
+
+Kachelzählung im Raster 256 × 48 (px 0…4095, py 0…255 → blockId):
+
+```
+L01: 0x48 7, 0x49 64, 0x4A 1, 0x51 2, 0x58-0x5F je 1..5, 0x60 7336
+L03: 0x48 93, 0x4A 1, 0x4B 1, 0x4C 466, 0x4D 72, 0x4E 116, 0x4F 170, 0x50 107, 0x51 6
+L08: 0x48 34, 0x4A 1, 0x51 24, 0x52 221, 0x53 80, 0x58 83, 0x5A/0x5B je 24
+L12: 0x48 40, 0x50 22, 0x51 22, 0x4A 1
+```
+
+0x4C–0x53 treten in Hunderten auf – das ist Massendekoration (Schloss-/Hinter-
+grundkacheln), keine Tür. Ein Türmodell gibt es im Nachbau nicht (`tuer`/`Tür`
+0 Treffer in `kern.js`/`spiel.js`).
+
+## Phase 62: Ballhöhe korrigiert – der Ball fliegt ÜBER Marios Anker (1.24.8)
+
+**Messung im Original (PyBoy, L01, `schuss_distanz.py`, `schuss_bild.py`):**
+Mario läuft auf einen Gegner zu und schießt, sobald er 40–50 px entfernt ist
+(Mario-OAM X 55…64, Gegner-OAM (Y 120, X 114), `$A216=3`). Ergebnis: der
+Gegner steht 50 Bilder nach dem Schuss noch an derselben Stelle (4 Sprites,
+gleiche Ecken) – **kein Treffer**.
+
+**Warum:** der Ball-Slot `$A880` liefert nach dem Schuss **Y 484 bei Mario
+Y 500** (X 494). Der Ball fliegt also **16 px über Marios Anker-Y**. Ein Gegner
+auf demselben Boden hat Slot-Y 514, seine Box (508…520) liegt 30 px unter dem
+Ball (Box 478…490). Der Ball geht ihm über den Kopf und kommt erst durch den
+Fall von 1 px/Bild auf Gegnerhöhe.
+
+**Damit war die OAM-Deutung aus Phase 59/60 falsch:** „Ball 16 px unter Marios
+Sprite-Oberkante“ ergab `mario.y+16/+22` – das setzt den Ball *unter* Mario und
+ließ ihn auf kurze Distanz treffen, genau umgekehrt zum Original. Richtig ist
+**`y = mario.y − 16`** (Slot: 484 = 500 − 16). Der Ball behält Box `−6…+6`
+und den Fall von 1 px/Bild.
+
+**Nachbau danach (`bogen.js`, Level 1, Art 9 bei 1080/464):**
+
+```
+45 px: Ball (1059,437) → Spur 438,441,444,447,450,453,456 – kein Treffer,
+       Gegner lebt, Mario power 3            (wie im Original)
+90 px: Ball (1014,453) → 454,457,460,463 – Meldung 'gegner', Gegner weg
+110 px: Ball bis (1134,488), kein Treffer (Gegner war schon weitergezogen)
+130 px: kein Standplatz (Mario landet nicht)
+```
+
+Der Treffer kommt also erst, wenn der Ball auf Gegnerhöhe gefallen ist – die
+kurze Trefferdistanz ist **nicht** Originalverhalten, sondern war der Fehler.
+Offen: die Sprunghöhe am Boden (`o.vy = -3`) ist weiter ungemessen und wirkt
+zu hoch (Spur steigt 9 px je 3 Bilder).
+
+## Phase 63: Sprunghöhe des Balls gemessen, $4A/$4B in der ROM (1.24.9)
+
+**Originalmessung (PyBoy, L01, `sprung2.py`):** Ball über die OAM-Kachel 0x70
+verfolgt, Bild-Y bei stehender Kamera (camY 430/431):
+
+```
+Bild  2: 125   Bild 14/15: 100 (Hochpunkt)   Bild 26/27: 125 (Boden)
+Bild 38/39: 100 (wieder Hochpunkt)
+```
+
+Der Ball springt also **25 px hoch** und braucht dafür **12 Bilder** auf und
+12 ab (Periode ~24). Bisher sprang er mit `vy = -3` und Schwerkraft 1 nur
+6 px. Neu: `o.sprung`, `vy = -4.2`, Schwerkraft **0.35 px/Bild²**
+(4,2²/(2·0,35) = 25,2 px, 12 Bilder auf/ab). Flug ohne Bodenkontakt bleibt
+1 px/Bild Fall.
+
+**Im Nachbau gemessen** (`sprung_nach.js`, Level 1): Sprung bei x 1143,
+y 457 → 453,449,445,442,440,437,435,433,432,431,430,430 — **27 px** in
+12 Bildern (Original 25; der Auslöser sitzt 1–2 px tiefer, deshalb 2 px mehr).
+
+**Treffer auf mittlerer Distanz, gemessen:** Mario (990,468), Gegner Art 9
+bei (1080,464), 90 px Abstand:
+
+```
+Ball Spawn (1014,453) → 454,455,456,457,458,459,460,461,462,463
+Meldung 'gegner', Gegner weg (gegnerNach 0), Mario power 3
+```
+Bei 45 px fliegt der Ball (Spur 438…457) weiter über den Gegner – wie im
+Original.
+
+### $4A/$4B in der ROM: kein Türzweig
+
+`temp/marioland2-disasm/main.asm` enthält genau sieben `cp $4A`/`cp $4B`
+(Zeilen 9754, 12582, 12588, 12915, 13473, 13501, 15805). Alle geprüft:
+
+```
+9754  cp $4B  – Zähler/Pointer e in einer Kopierschleife
+12582/12588  cp $4B/$4A  – Sprungtabelle auf [$A840] (Akteur-/Animations-
+        zustand), Handler UnknownCall_0x3C2A0/2A6/2AC schreiben nur $FF81
+12915  cp $4A  – dieselbe Tabelle, Zweig setzt Animationsbild
+13473  cp $4A  – [$A842], ein Bildschirm-Zähler
+13501  cp $4B  – [$A843], derselbe Zähler für die andere Richtung
+15805  cp $4A  – [$A6C4], ein Zähler
+```
+
+**Es gibt dort keinen Tür- und keinen Zielkachel-Zweig:** nirgends wird die
+Kachel unter Mario mit $4A/$4B verglichen. Das Zielkachel-Modell des
+Nachbaus (`sieg` bei Block $4A/$4B) ist eine Konstruktion, keine
+ROM-Routine. Einschränkung: die Disassembly ist überwiegend unbeschriftet
+(`UnknownCall_…`), ein tabellengesteuerter Block-Handler (Bereich `$1EFA`,
+`cp $48`) ist damit nicht ausgeschlossen – als Nächstes dort die
+Aktionstabelle lesen.
+
+## Phase 64: Sprung exakt 25 px, Block-Handler $1EFA gelesen (1.24.10)
+
+**Sprung nachgezogen:** mit `vy = -4,2` waren es 27 px (der Bodenauslöser sitzt
+1–2 px tiefer als der Aufsetzpunkt), mit **`vy = -4,0`** und Schwerkraft 0,35
+misst der Nachbau (`sprung_nach.js`, Level 1, Start (1059,437)):
+
+```
+Y-Spur: 438 439 440 ... 457 (Boden, 19 Bilder) dann 453 449 446 443 441 438
+        436 435 434 433 432 432 432 433
+Höhe: 457 -> 432 = 25 px, 12 Bilder auf  (Original: 25 px, 12 Bilder)
+```
+
+Treffer mittlere Distanz bleibt belegt: 90 px, Ball (1014,453) → 454…463,
+Meldung `gegner`, Gegner weg, Mario power 3.
+
+### $1EFA ist die Kachel-Leseroutine, der Handler sitzt bei $1CBA
+
+`home.asm` 3714–3736: `UnknownCall_0x1EFA` rechnet aus `$FFB7/B8` (X) und
+`$FFB9/BA` (Y) den Rasterindex, liest die Kachel und legt sie in **`$A20D`**
+ab. Aufrufer vergleichen mit `$7E`/`$38`/`$48` – das sind die Decken-, Wand-
+und Bodenproben (`$1E36`, `$1E3B`, `$1E7C`, `$1E8D`).
+
+Der **Zielzweig hängt an `$1CBA`** und war mit `cp $4A` nicht zu finden, weil
+er die Kachel erst maskiert:
+
+```
+UnknownRJump_0x1CBA:
+  ld a, [$A20D]      ; Kachel unter Mario
+  and $FE            ; $4A und $4B werden beide zu $4A
+  cp $4A
+  jr nz, $1CFB       ; kein Ziel -> Mond-/Wasserzweig ($52..$58)
+  ...  $A53F = 0, $A2B4 = 0
+  cp $4A             ; genau $4A?
+  jr z,  $1CD7
+  ld a, 255
+  ld [$A2B4], a      ; $4B: Geheimflag = 255
+$1CD7:
+  $A468 = 3, $A460/70/78 = 0, $FF9B = 24, $A266 = 192, ...
+```
+
+Damit ist belegt: **$4A = normales Ziel, $4B = Geheimziel** (eigenes Flag
+`$A2B4`), genau wie der Nachbau es macht. Der Zweig setzt einen
+Bildschirmwechsel auf, keine Tür.
+
+**Türen gibt es im Block-Handler nicht:** der Dispatcher behandelt nur
+`$4A/$4B` (Ziel), `$52..$58` (Mondphysik) und sonst nichts; `$4C–$51` kommen
+nirgends vor. Türen müssen also Objekte sein – als Nächstes den Objekt-Handler
+(`$3C38C`-Familie, `$A840`) daraufhin prüfen.
+
+## Phase 65: Tür ($50/$51) und Röhre ($4C–$4F) gefunden (Berichtigung zu Phase 64)
+
+**Phase 64 war falsch:** „Türen gibt es im Block-Handler nicht" stimmt nicht. Der
+Zielzweig `$1CBA` ist nur der *letzte* Fall einer Kette. Die Kette beginnt
+weiter oben bei `UnknownCall_0x1BFF` (home.asm 3268), und dort hängen zwei
+Zweige, die NICHT über `cp $4A/$4B` laufen:
+
+```
+$1BFF:  $A27B = $A26D ; $A26D = 0        ; "war ich schon drin?"
+        Kachel bei Mario Y+16, X+22 (mit Powerup) bzw. X+28 probieren ($1EFA)
+        and $FE ; cp $50  -> jr z, $1C4E          ; Tuer $50/$51
+$1C82:  ld a,[$A20D] ; and $FC ; cp $4C -> $1CBA  ; Roehre $4C..$4F
+        sonst weiter zu $1CBA (Ziel $4A/$4B), $1CFB ($52..$58 Mondphysik)
+```
+
+**Tür $50/$51 → `$1C4E`:**
+```
+$A217 | $A271  schon im Übergang? -> nichts
+$A224 = 15, $A460 = 20      (mit Powerup)
+$A224 = 15, $A460 = 15      (klein)
+sMarioScreenY >= $80: $A224 = 128, $A460 = 15
+```
+Also ein Bildschirmwechsel mit Scrollziel `$A224` (15 oder 128 = obere/untere
+Hälfte) und Animationszustand `$A460`.
+
+**Röhre $4C–$4F → `$1C82`:**
+```
+$A27B != 0 oder sVVelocityIndex >= $18 -> nur $A26D = 255
+sonst: sVVelocityIndex = 24 (Mario sinkt), $A224 = 15 bzw. 128
+       (sMarioScreenY >= $80), $A460 = 15
+```
+
+Damit sind die Kachelmengen aus Phase 62 erklärt: die 466× `$4C` in L03 sind
+**Röhrenstücke**, die 107× `$50` und 6× `$51` sind **Türen** – keine
+Massendekoration. Der Nachbau kennt beide noch nicht; `pruefeBloecke` prüft nur
+`fest()` und `$4A/$4B` (sieg). Nächster Schritt: Tür- und Röhrenzweig im
+Nachbau nach diesen Werten ($A460/$A224-Äquivalent) umsetzen.
+
+## Phase 66: Block-Handler vollständig, Ball bei 25 px (1.24.10, nur Doku)
+
+### 1. Ballbewegung — Messung statt Annahme
+
+Original (PyBoy, L01, OAM 0x70, Phase 63): **25 px** hoch, **12 Bilder** auf,
+12 ab (Periode 24).
+
+Nachbau, nach der Korrektur auf `vy = -4,0` und Schwerkraft 0,35
+(`sprung_nach.js`, Level 1, Mario (1035,468)):
+
+```
+Spur Y: 438 439 440 441 442 443 444 445 446 447 448 449 450 451 452 453
+        454 455 456 457   <- Boden nach 19 Bildern
+        453 449 446 443 441 438 436 435 434 433 432 432 432
+Hoehe 457 -> 432 = 25 px, 12 Bilder auf
+```
+
+Die 27 px aus Phase 63 kamen von `vy = -4,2`. Mit `-4,0` stimmen Höhe **und**
+Bildzahl. Trefferabstände unverändert: 45 px kein Treffer, 90 px `gegner`.
+
+Messgrenze: bei Mario 1080/1120 liegt kein Boden (Ball fällt 438 → 472 und
+erstarrt), deshalb die Messung auf dem Abschnitt bei 1035.
+
+### 2. Der Block-Handler: vollständiger Kontrollfluss
+
+Aufruf: `$0F71` (Marios Bild-Update) ruft der Reihe nach `$307D`, `$13FE`,
+prüft `sPipeTravelDirection >= $10` (dann `$10EC`, Röhrenfahrt, Rest entfällt),
+sonst `$0FF2` (Physik) → **`$1BFF` (Blockprüfung)** → `$129F`, `$1413`, …
+
+`$1EFA` ist **nur der Kachel-Leser**: `col = (x-16)>>4`, `row = (y-8)>>4`,
+`HL = $B000 + row*256 + col`, gelesen mit `$FFB7/B8` (X) und `$FFB9/BA` (Y),
+Ergebnis in **`$A20D`**. Die Blockmap ist 256 × 48 = 12288 Byte
+`$B000–$DFFF` — genau das Raster, das der Nachbau als Levelkarte führt.
+
+Eine Zeiger-Aktionstabelle für Kacheln gibt es **nicht**. `rst $28` ($0028)
+springt über eine Zeigertabelle, indexiert mit `A`; benutzt wird sie nur über
+`$FF9B` (Spielmodus, Tabelle `$02B0`). Der Zielzweig setzt dort `$FF9B = 24`.
+
+Die Kette in `$1BFF` prüft der Reihe nach (jede Probe mit `$1EFA`):
+
+```
+Probe Y+16, X+22 (nur mit Powerup, und nur wenn $A291 = 0)
+Probe Y+16, X+28
+  and $FE ; cp $50        -> $1C4E   Kacheln $50/$51
+  sonst: [$A20D] and $FC ; cp $4C -> $1C82  Kacheln $4C..$4F
+  sonst: [$A20D] and $FE ; cp $4A -> $1CBA  Kacheln $4A/$4B (Ziel)
+  sonst: [$A20D] cp $52..$58      -> $1CFB  Mondphysik
+```
+
+**$50/$51 → `$1C4E` (Übergang, „Tür"):**
+```
+$A217 | $A271  schon im Übergang -> nichts
+$A224 = 15, $A460 = 20        (mit Powerup)
+$A224 = 15, $A460 = 15        (klein)
+sMarioScreenY >= $80 -> $A224 = 128, $A460 = 15
+```
+Setzt also eine feste Animation (`$A460`) und einen Zielwert (`$A224`,
+15 bzw. 128) und bewegt Mario nicht — ein Übergang, kein Sinken.
+
+**$4C–$4F → `$1C82` (Röhre):**
+```
+$A27B != 0 oder sVVelocityIndex >= $18 -> nur $A26D = 255
+sonst: sVVelocityIndex = 24 (Mario sinkt), $A224 = 15/128, $A460 = 15
+```
+`$A27B` ist die Kopie von `$A26D` vom Vorframe; `$A26D = 255` ist die Marke
+„in der Röhre".
+
+**$4A/$4B → `$1CBA` (Ziel):** `$A53F = 0`, `$A2B4 = 0`; bei genau `$4B`
+`$A2B4 = 255` (Geheimziel); dann `$A468 = 3`, `$A460/70/78 = 0`,
+`$FF9B = 24`, `$A266 = 192`.
+
+**Andere Kacheln an anderen Stellen** (nicht in dieser Kette):
+`$48/$49` Münzblock (`$1D75`: `$A460 = 7`, Münzen++, `$1DA5` schreibt `$7F`
+in die Karte), `$08/$0A/$0C` setzen `sPipeTravelDirection` = 1/2/3
+(Röhrenrichtung, Zeilen 2468/2784/3122), `$04/$05/$06/$7E` sind
+Wasser-/Randproben.
+
+**Antwort auf die Frage:** Ja, es gibt einen Türzweig, und er läuft **nicht**
+über `$4A/$4B`: `$50/$51` (masksiert `and $FE`) springt bei `$1C4E` in den
+Übergang. `$1EFA` selbst enthält **keine** Mechanik — es liest nur.
+
+### 3. Original gegen Nachbau — dieselbe Situation
+
+| | Original (PyBoy) | Nachbau |
+|---|---|---|
+| Ball-Spawn | Ball Y = Mario Y − 16 (`$A880`) | `y: mario.y - 16` |
+| Sprunghöhe | 25 px, 12 auf / 12 ab | 25 px, 12 auf (Phase 66) |
+| Treffer bei 40/50 px | nein (Gegner lebt nach 50 Bildern) | 45 px: nein |
+| Treffer mittlere Distanz | ja, erst nach dem Fall | 90 px: `gegner`, Gegner weg |
+| Ballbox | −6…+6 | −6…+6 |
+
+Kacheln in den ROM-Blockmaps (gemessen über alle `.state`, Abstand zu Mario):
+
+```
+L01  2x $51 @ (3712,472)/(3728,472)          Mario (42,500)
+L03  $4D/$4E @ (208,200)/(208,216)           Mario (54,196)
+L05  $50-Reihe @ y 760, x 32..96             Mario (69,708)
+L06  $50-Reihe @ y 760, x 32..96             Mario (54,740)
+L25  $50-Reihe @ y 760, x 2208..2256         Mario (2353,756)
+L27  $51 @ (128..240, 488)                   Mario (55,484)
+L31  $51 @ (160..208, 504)                   Mario (101,468)
+L32  $50/$51 @ (32..64, 248)/(48,248)        Mario (48,180)
+```
+
+Der Nachbau führt dieselben Kacheln im Raster: L1 hat `blockId` 0x51 bei
+(3712,480) und (3728,480) — **die Kachel ist da, die Aktion fehlt**
+(`pruefeBloecke` prüft nur `fest()` und `$4A/$4B`).
+
+**Messgrenze (wichtig):** Den Türzweig konnte ich im Original **nicht im
+Spielablauf** auslösen. Teleportieren (Schreiben von `$AF30`/`$FFC0`) bricht
+den Zustand: `$A20D` bleibt `$00`, `$A224` springt auf 255, Mario steht fest.
+Zu Fuß nach rechts kommt man in L01 nur bis x 827 (Wand, Bild ~800, `$A20D`
+dort `$7A` = Boden). Der Türzweig ist damit **aus dem Code** belegt, nicht
+durch eine gespielte Szene. Die frühere Behauptung „Türen gibt es nicht" ist
+damit widerrufen (Phase 65), die Zählung „466× $4C in L03" aus Phase 62
+stammte nicht aus diesem 256×48-Raster und ist zu streichen.
+
+## Phase 67: Türzweig im Original belegt, Tür und Röhre im Nachbau (1.25.0)
+
+### Original: Türzweig im echten Spielablauf (L31, kein Teleport)
+
+L31 geladen, nur „rechts" gehalten, ab Bild 62 jedes Bild protokolliert:
+
+```
+Bild 72  Mario 172,501  A20D 60  A460 00  A217 00  A224 00
+Bild 73  Mario 173,504  A20D 51  A460 00  A217 00  A224 00   <- Kachel $51
+Bild 78  Mario 178,519  A20D 51  A460 00  A217 00  A224 FF
+Bild 103 Mario 178,516  ...      A224 FF
+Bild 210 Mario 178,302  ...      A224 FF                        (steigt)
+```
+
+Mario fällt in die $51-Kachel, ab Bild 78 steht er still (x 178) und steigt
+(y 519 → 483 → 302). Gegenprobe: **links** statt rechts gedrückt – derselbe
+Übergang (x bleibt 175), also nicht die Bildschirmkante, sondern die Kachel.
+
+Der Weg ist damit vollständig: `$1BFF` liest `$A20D = $51` → `$1C4E` setzt
+`$A224 = 15` (und `$A460 = 20/15`) → **`$319F` läuft im selben Frame danach**
+(`$0F71`-Kette) und macht aus `$A224 ≠ 0/≠ $80` den Wert `$FF`, dazu
+`sVVelocityIndex = 95` → Mario steigt. `$A460 = 0` im Protokoll, weil der
+Animationszähler im selben Frame zurückgesetzt wird; `$A217` bleibt 0 (kein
+Zielwechsel).
+
+**Fehler in Phase 66 berichtigt:** Der Satz „466× $4C in L03 ist zu streichen"
+war falsch. Ursache war mein Prüfskript: `MarioLand2.start({level})` lädt
+**asynchron**, ohne Warten kam jedes Mal Level 1. Sauber geladen:
+
+```
+L1  $51 2            L3  $4C 466, $4D 72, $4E 116, $4F 170, $50 107, $51 6
+L5  $50 78           L6  $50 190          L8  $51 24
+L12 $50 22/$51 22    L25 $50 115/$51 33   L27 $51 32
+L31 $51 117          L32 $50 330/$51 19
+```
+
+Die Phase-62-Zahlen stimmen also, und L31 (117× $51) ist genau das Level, in
+dem Mario im Original in die Tür läuft.
+
+### Nachbau: Tür und Röhre nach den ROM-Werten
+
+`kern.js` (Phase 67) prüft in `pruefeBloecke` dieselbe Kette wie `$1BFF`:
+Fußprobe bei `mario.x+14` und `+20`, `mario.y+44` (entspricht X+22/X+28,
+Y+16 der ROM).
+
+- **$50/$51** → `uebergang = {art:'tuer', a460: 20|15, a224: 15|128}`,
+  `vy = −95/16 = −5,9 px/Bild`, Mario steigt, dann `sieg = 'tuer'`.
+- **$4C..$4F** → `{art:'rohr', a460: 15, a224: 15|128}`, `vy = 24/16 =
+  1,5 px/Bild`, Mario sinkt, dann `sieg = 'rohr'`.
+- `a224 = 128`, wenn Mario unterhalb Bild-Y 128 steht (`sMarioScreenY >= $80`).
+- Kein zweites Bild je Level im Nachbau: der Übergang beendet den Abschnitt
+  (`sieg`), HUD „Tür ($50/$51)" bzw. „Röhre ($4C–$4F)". Das ist Ersatz für den
+  Bildschirmwechsel, die Zustandswerte sind ROM-Werte.
+
+**Gemessen im Nachbau** (`tuer_nach2.js`):
+
+```
+Tuer  Level 1, Mario (3695,448): uebergang tuer a460 20 a224 15,
+      y 448 -> 389 -> 383, Bild 11 sieg 'tuer'
+      Kontrolle (1000,448): kein Uebergang, faellt auf 468 und bleibt
+Rohre Level 3, Kachel 0x4C (Spalte 170, Reihe 1), Mario (2714,-12):
+      uebergang rohr a460 15 a224 15, y -12 -> 6 -> 24 -> 42 -> 60,
+      Bild 51 sieg 'rohr'
+```
+
+`node --check` beide Dateien 0; Version 1.25.0, `?v=94/113`.
+
+## Phase 68: Röhrenkacheln lösen keinen Übergang aus (1.25.1)
+
+**Fehler aus Phase 67:** Ich hatte `$4C..$4F` wie eine Tür behandelt. In L3
+stehen 466 solcher Kacheln, jedes Betreten hätte den Abschnitt beendet.
+
+### Originalmessung (L03, L05, L06 — nur „rechts" gehalten)
+
+```
+L03  Bild 141 X 204 Y 200  A20D 4E  A26D 00  A224 00   -> ab Bild 151 A26D FF
+     Bild 173 X 219 Y 216  A20D 4D  A26D FF  A224 00  A460 00
+     ... bis Bild 400 unverändert: A224 00, A460 00, kein Übergang
+L05  Bild 158 X 236 Y 761  A20D 50  A26D 00  A224 00
+     Bild 163 X 241 Y 772  A20D 50  A26D 00  A224 FF  <- Tür
+L06  Bild 152 X 215 Y 760  A20D 50  A26D 00  A224 00
+     Bild 158 X 219 Y 776  A20D 60  A26D 00  A224 FF  <- Tür
+```
+
+Damit ist die Röhrenkachel belegt: **nur `$A26D = 255`**, `$A224` und `$A460`
+bleiben 0. Das deckt sich mit dem Code (`$1C82` setzt lediglich
+`sVVelocityIndex = 24`, wenn `$A27B = 0` und `vIdx < $18`, und dann
+`$A26D = 255`). Die Tür `$50/$51` setzt dagegen `$A224` — in L05 und L06
+genau wie in L31.
+
+### Nachbau
+
+Der `$4C..$4F`-Zweig in `pruefeBloecke` setzt jetzt nur noch die Marke
+(`a26d = $FF`) und beim ersten Betreten `vIdx = 24`/`vy = 0`, wenn die Marke
+im Vorframe 0 war und `vIdx < $18` — kein `uebergang`, kein `sieg`.
+
+**Abgespielt im Nachbau** (`rohr3.js`, je 600 Bilder rechts, Level 1/3/5/6):
+
+```
+L1  x 585, keine Marke, kein Übergang
+L3  x 211, 32 Bilder auf Röhrenkacheln (a26d FF), kein Übergang, kein sieg
+L5  Tür bei Bild 166 (x 234, y 724), sieg 'tuer'     (Original: Bild 163)
+L6  Tür bei Bild 152 (x 206, y 724), sieg 'tuer'     (Original: Bild 158)
+```
+
+L3 läuft also durch, L5/L6 enden an der Türzeile — im Original wechselt dort
+der Bildschirm, im Nachbau endet der Abschnitt (Ersatz, siehe Phase 67).
+
+## Phase 69: Tür ist ein Bildwechsel, kein Abschnittsende (1.25.2)
+
+**Umbau in `kern.js`:** Der Türzweig setzt `sieg` nicht mehr. Nach 12 Bildern
+Steigen (`vy = −95/16`) springt Mario **144 px nach oben**, die Kamera zieht
+mit (Bildhöhe bleibt erhalten), dann läuft der Level weiter. Reicht der Platz
+oben nicht (`y − 144 ≤ 8`), endet der Abschnitt wie bisher. Nach jeder Tür gilt
+30 Bilder Sperre (Original: `$A271/$A217` verhindert den zweiten Auslöser).
+
+**Messung Original (L31, Phase 67):** Mario steigt y 519 → 447 (72 px in
+12 Bildern), das Bild springt dann auf 302 — zusammen 217 px. Der Nachbau setzt
+212 px um (72 Steigen + 144 Sprung), Abweichung 5 px.
+
+**Abgespielt im Nachbau** (`tuer_sprung.js`, 2000 Bilder rechts):
+
+```
+L5  vorher: 1 Tür (Bild 166), danach Levelende
+    jetzt:  7 Türen, maxX 1235, Ende (1235,676), kein sieg
+    je Tür: y 721 -> 509, cam 690 -> 472 (Bildhöhe 37 px bleibt)
+L6  vorher: 1 Tür (Bild 152), danach Levelende
+    jetzt:  15 Türen, maxX 1862, Ende (1862,514), kein sieg
+    je Tür: y 722 -> 509, cam ~473
+```
+
+Die Türzeile beendet also nichts mehr; Mario läuft weiter und kommt über
+mehrere Bildwechsel bis x 1235 (L5) bzw. 1862 (L6). Offen: Türen, die nach
+oben aus dem Raster führen, beenden weiterhin den Abschnitt (in L5/L6 nicht
+aufgetreten).
