@@ -3616,3 +3616,52 @@ lief im Sweep ohne Änderung der Türzahl.
 **Offen:** Für die übrigen Arten (`$21`, `$22`, `$11`, `$17`, `34` …) ist der
 Anker nicht einzeln gegen das Original gemessen; sie behalten den +16-Anker.
 Ebenso ist der `$1F` weiterhin harmlos (Phase 80f, Originalmessung ohne Treffer).
+
+## Phase 82: Sprite-Anker aller Gegnerarten nachgemessen (1.25.18)
+
+**Auftrag:** Versatz auch für die übrigen Arten (`$21`, `$22`, `$14`, `$17`, 34 …)
+am Original messen und überall korrigieren, wo die Figuren zu tief sitzen.
+
+**Messung (`rom_offset_alle.py`, 32 Level-Zustände, 17.651–40.587 Proben je
+Art):** Für jede sichtbare Figur wird die OAM-Oberkante gegen Slot-Y und die
+Kacheldy aus den ROM-Mapping-Tabellen gerechnet; Kamera aus `$FF42`/`$FF43`
+plus 256 (an Mario und der Schildkröte geeicht):
+
+| Art | Muster (Auszug) | Versatz | n |
+|-----|------------------|---------|---|
+| `$01` | Läufer | 0 | 40.587 |
+| `$08` | Läufer | 0 | 2.105 |
+| `$09` | Läufer | 0 | 1.256 |
+| `$0A` | — | 0 | 52 |
+| `$0C` | Vertikal | 0 | 2.416 |
+| `$11` | Vertikal/Schweben | 0 | 414 |
+| `$20` | Schildkröte | 0 | 201 |
+| `$3A`, `$41`, `$47`, `$48`, `$4D`, `$53`, `$55`, `$56`, `$57`, `$5C` | div. | 0 | 7–6.662 |
+
+**Bild-Gegenprobe L01** (`rom_L01_koopa.png`): Der Art-1-Gegner steht im
+Original auf zwei Blöcken, Blockoberkante = 448 = Slot-Y, Sprite 425…449.
+Die Phase-41-Zahl 441 war die **dritte** Kachelzeile, nicht die Oberkante –
+deshalb der falsche +16-Anker. Mit +16 saßen **alle** Arten 16 px im Boden.
+
+**Änderung:** `Y_VERSATZ` ist leer, ohne Eintrag gilt **0** (`yVersatz`).
+`ROM_BOX` für `$01`/`$02`/`$09` wandert von `y −6` auf **`y −22`** (die Box
+bleibt relativ zum Sprite an derselben Stelle), `zuPanzer` ebenso (Sonderbox
+nur noch für `kind0 = $20`). `objektProbenY` behält die Probenhöhen
+(Box+12/Box+20/Boxende−4), begrenzt sie aber auf den Körper – kleine Arten
+hatten sie sonst unter dem Boden.
+
+**Geprüft:** `node --check` grün; `$20` bei x 552 unverändert 488…496 wie im
+Original; Art 1 in L01 Sprite 425…449 (vorher 441…465).
+
+**Regression 1.25.17 → 1.25.18** (Sweep 32 Level): `sieg` überall gleich.
+`maxX`/Türen geändert in L1 1636 → 2846, L5 1095 (6 Türen) → 438 (0), L6 337 →
+613 (0 → 1 Tür), L12 3327 → 3329, L17 233 → 227, L20 1161 → 1032, L23/L24 ±1,
+L27 309 → 320, L32 1719 (9 Türen) → 1347 (7). Die Gegner stehen jetzt auf
+ihrer Standlinie und treffen den Prüf-Bot, der vorher durch sie hindurchlief;
+L5/L32 verliert der Bot dadurch auf seinem Türweg. Das ist eine Folge der
+richtigen Höhe, keine Regeländerung – von Hand zu prüfen.
+
+**Offen:** Für Arten, die in den erreichbaren Levelabschnitten nicht gezeichnet
+werden (`$14`, `$15`, `$16`, `$17`, `$21`, `$22`, `$1F`), liefert der Lauf
+keine Proben; sie folgen aber derselben Tabelle (Teile-dy ohne Zusatz), und
+`$1F`/`$20` waren in Phase 81 bereits mit 0 gemessen.

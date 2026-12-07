@@ -329,32 +329,32 @@
        der Stampfer. Die Verschiebung auf +2 (Phase 60) machte den
        Feuerballtreffer moeglich, verschob aber den Stampfer um 8 px nach
        unten; der Ball trifft mit -6 auf kurze Distanz (siehe README). */
-    1: { x: -13, y: -6, w: 10, h: 12 },
-    2: { x: -13, y: -6, w: 10, h: 12 },
-    9: { x: -13, y: -6, w: 10, h: 12 },
+    1: { x: -13, y: -22, w: 10, h: 12 },
+    2: { x: -13, y: -22, w: 10, h: 12 },
+    9: { x: -13, y: -22, w: 10, h: 12 },
     10: { x: 0, y: 0, w: 0, h: 0 },
   };
-  /* Phase 81, Originalmessung L02 (rom_yversatz2.py): Die Kachelteile aus den
-     ROM-Mapping-Tabellen haengen nicht bei allen Arten am +16-Anker. Fuer
-     $20 (Schildkroete, Teile 248 = -8) liegt die Sprite-Oberkante im Original
-     genau auf o.y - 8, fuer $1F auf o.y - 16 (Ruhe, y 496 -> Bild 480).
-     Beide Arten wurden ueber 111 bzw. 86 Bilder ohne Abweichung mit Versatz 0
-     gemessen. Mit dem pauschalen +16 sassen sie 16 px zu tief: halb im Boden,
-     und die Wand-/Bodenproben lagen unter der Erdzeile – die Schildkroete lief
-     deshalb durch Bloecke und ueber Kanten (Spielermeldung 1.25.16).
-     Alle anderen Arten behalten den in L01 gemessenen +16-Anker. */
-  const Y_VERSATZ = { 0x1F: 0, 0x20: 0 };
+  /* Phase 82: Nachmessung ueber alle 32 Level (rom_offset_alle.py, 17 Arten,
+     u. a. $01, $08, $09, $0C, $11, $20, $4D, $55, $56, $57) ergab fuer jede
+     Art Versatz 0: Die Sprite-Oberkante liegt exakt auf Slot-Y + Teile-dy.
+     Das frueher pauschale +16 stammte aus Phase 41, wo bei Art 1 die dritte
+     Kachelzeile (441) als Oberkante gelesen wurde; die Oberkante liegt aber
+     bei 425 (Bild im Original geprueft: Gegner steht auf den Bloecken, Ober-
+     kante der Bloecke = 448 = Slot-Y). Mit +16 sanken alle Gegner 16 px in
+     den Boden und ihre Proben lagen unter der Erdzeile. Die Tabelle bleibt
+     fuer belegte Ausnahmen; ohne Eintrag gilt 0. */
+  const Y_VERSATZ = {};
   function yVersatz(kind) {
-    return Y_VERSATZ[kind] !== undefined ? Y_VERSATZ[kind] : 16;
+    return Y_VERSATZ[kind] !== undefined ? Y_VERSATZ[kind] : 0;
   }
-  /* Probenhoehen in der Wandprobe: alte Arten wie bisher (y+12/y+20/Box-4),
-     Arten ohne +16-Anker im Koerper, sonst liegen die Proben im Boden. */
+  /* Probenhoehen in der Wandprobe: wie seit Phase 41 (Box+12/Box+20/Boxende-4),
+     aber auf den Koerper begrenzt. Kleine Arten (8–16 px hoch) hatten mit den
+     alten Hoehen ihre Proben unter dem Boden und sahen keine Wand. */
   function objektProbenY(o) {
     const b = o.box;
-    if (o.yVersatz === undefined || o.yVersatz === 16) {
-      return [b.y + 12, b.y + 20, b.y + b.h - 4];
-    }
-    return [b.y + 2, b.y + b.h - 2, b.y + Math.max(0, b.h - 6)];
+    const unten = b.y + b.h - 2;
+    return [Math.min(b.y + 12, unten), Math.min(b.y + 20, unten),
+      Math.min(b.y + b.h - 4, unten)];
   }
   /* Phase 42, Original L01 (messen42.py): der Art-2-Bogen nach dem
      Seitenkontakt, Bild fuer Bild aus dem Slot gelesen. Start bei
@@ -442,9 +442,9 @@
     /* Phase 81: Ein gestampfter $20-Panzer hat keinen +16-Anker; seine
        Kacheln (-16…0) liegen dann richtig ueber dem Boden (480…496 statt
        496…512). Die Box folgt dem Panzerkoerper. */
-    o.box = (o.yVersatz | 0) === 0
+    o.box = o.kind0 === 0x20
       ? { x: -8, y: -16, w: 16, h: 16 }
-      : { x: -13, y: -6, w: 10, h: 12 };
+      : { x: -13, y: -22, w: 10, h: 12 };
   }
 
   function verwandle(o, art) {

@@ -19,7 +19,7 @@
  */
 'use strict';
 (function () {
-  const VERSION = '1.25.17';
+  const VERSION = '1.25.18';
   const LEVEL_ANZAHL = 32;
   const SP_TRAINER = 'mario-land-2-trainer';
   const SP_LEVEL = 'mario-land-2-level';
@@ -484,10 +484,12 @@
       if (gespiegelt) sx = xmin + xmax - 8 - sx;
       const sheet = (attr & 0x10) ? tiles.o1 : tiles.o0;
       const fx = ((attr & 0x20) !== 0) !== gespiegelt;
-      /* Phase 81: Arten ohne +16-Anker ($1F/$20) werden 16 px hoeher gemalt,
-         sonst stecken sie im Boden (Originalmessung L02). */
+      /* Phase 82: Slot-Y + Teile-dy ist die Sprite-Position (Originalmessung
+         ueber 32 Level); der fruehere +16-Anker liess alle Gegner 16 px
+         tiefer im Boden stehen. Zusatzversatz je Art nur bei belegter
+         Ausnahme (Y_VERSATZ in kern.js). */
       kachel(sheet, tile, o.x + sx - ox,
-        o.y + sy + (o.yVersatz === undefined ? 16 : o.yVersatz) - oy, fx, !!(attr & 0x40));
+        o.y + sy + (o.yVersatz === undefined ? 0 : o.yVersatz) - oy, fx, !!(attr & 0x40));
     }
   }
 
