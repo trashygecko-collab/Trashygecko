@@ -3983,6 +3983,14 @@ const TGBruecke = (function () {
    try { dok = spiel.fenster.document; } catch (e) { return; }
    if (!dok || takt.gehoert.get(spiel.fenster) === dok) return;
    takt.gehoert.set(spiel.fenster, dok);
+   // Schnittstelle 2.0: Erst dieser Ruf sagt dem Spiel, dass der Connector den
+   // Stand fuehrt (start({online:...})). Ohne ihn haelt sich das Spiel fuer
+   // ein lokales Spiel und fuehrt seine Knoepfe selbst aus - deshalb konnte
+   // 10.000 nicht wuerfeln. Einmal je Dokument, nur im Onlinemodus.
+   if (k.start && onlineModusAktiv()) { try { k.start(spiel.api); } catch (e) { /* egal */ } }
+   // Jeder Rahmen braucht seinen eigenen Takt: Sonst zeigt der Gast den
+   // Stand nur einmal und sieht keinen Wurf des anderen Spielers.
+   if (onlineModusAktiv()) taktStarten();
    for (const name of Object.keys(k.aktionen || {})) {
     const cfg = k.aktionen[name];
     const zielAktion = typeof cfg === "string" ? cfg : cfg.aktion;

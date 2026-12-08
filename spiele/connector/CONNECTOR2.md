@@ -383,3 +383,12 @@ im Browser gespielt).
   Bingo, Mau Mau, Mastermind, Reversi), 4 alte Einzelbrücken stehen noch in
   `connector.html` (labyrinth, malen, quizshow, schach), 28 sind Sonderwege
   (Abschnitt 9). 9 Spiele haben keinen ausreichenden Zwei-Client-Test.
+
+Behoben am 08.12.2026: Die generische Brücke rief ihren Start-Ruf
+(`start({online:…})`) nie auf – er hing an einer Funktion, die niemand
+aufrief. Dadurch hielt sich 10.000 für ein lokales Spiel und führte den
+Würfelknopf lokal aus, statt `zehntausend:wurf` zu senden. Jetzt ruft die
+Brücke beim Anhängen je Dokument einmal `start` und startet ihren eigenen
+Takt. Geprüft mit zwei Clients: Würfeln kommt beim Server an, beide Seiten
+zeigen denselben Wurf, Zugwechsel und zweiter Wurf laufen (11 Prüfungen),
+die 14 Brettspiele bleiben grün.

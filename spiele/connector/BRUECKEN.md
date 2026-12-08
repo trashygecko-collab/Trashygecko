@@ -283,3 +283,12 @@ finden (Seite lehnt Online ab), 21 Streichhölzer (Serverpartie startet nicht),
 Sim, Hold the Line, Mastermind, Halma, Labyrinth, Schach, Schiffe versenken.
 Für alle neun gilt: Fensterschnittstelle vorhanden, aber noch kein Zwei-Client-
 Nachweis bis zur echten Aktion.
+
+Behoben am 08.12.2026: Die generische Brücke rief ihren Start-Ruf
+(`start({online:…})`) nie auf – er hing an einer Funktion, die niemand
+aufrief. Dadurch hielt sich 10.000 für ein lokales Spiel und führte den
+Würfelknopf lokal aus, statt `zehntausend:wurf` zu senden. Jetzt ruft die
+Brücke beim Anhängen je Dokument einmal `start` und startet ihren eigenen
+Takt. Geprüft mit zwei Clients: Würfeln kommt beim Server an, beide Seiten
+zeigen denselben Wurf, Zugwechsel und zweiter Wurf laufen (11 Prüfungen),
+die 14 Brettspiele bleiben grün.
