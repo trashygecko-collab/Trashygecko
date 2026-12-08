@@ -5,9 +5,14 @@
 (function () {
  "use strict";
 
- const TAKT_SPIEL = 70;
+ // Takt ab dem Absenden gerechnet (siehe abgleich): 50 ms Ziel, damit auch
+ // mit Netzlaufzeit genug Zustände ankommen. Vorher lagen 70 ms *nach* der
+ // Antwort – bei 80 ms Laufzeit waren das 150 ms je Bild (6,7/s).
+ const TAKT_SPIEL = 50;
  const TAKT_LOBBY = 500;
  const SENDEN_MIN = 25;
+ // Ein laufender Abruf darf nicht durch einen zweiten überholt werden.
+ let letzterTick = 0;
 
  let api = null;
  let fenster = null;
@@ -20,6 +25,16 @@
  let letzteFehlermeldung = "";
  let letzteRichtung = 0;
  let gehoert = new WeakSet();
+ let ws = null;
+ let wsOffen = false;
+ let wsVersuche = 0;
+ let wsZuletzt = 0;
+ let wsDu = -1;
+ let wsSeq = 0;
+ let wsSendeZeit = 0;
+ let wsPuffer = [];
+ let wsSetzeTimer = 0;
+
 
  function raumId() {
   try { return activeRoom || ""; } catch (e) { return window.activeRoom || ""; }
@@ -102,6 +117,12 @@
 
  function uebernehmen(game, spiel) {
   if (!game) return;
+  // Zwei Wege liefern Zustände (Abfrage und Antwort auf eine Eingabe). Kommt
+  // die ältere Antwort später an, würde sie den neueren Stand überschreiben
+  // und Ball und Gegner springen zurück. Der Server stempelt jede Ansicht.
+  const tick = Number(game.tick) || 0;
+  if (tick && letzterTick && tick < letzterTick) return;
+  if (tick) letzterTick = tick;
   const ziel = spiel || geckoVolleySpiel();
   if (!ziel) return;
   try {
@@ -156,17 +177,20 @@
  }
 
  async function abgleich() {
+  if (wsOffen) return;
   if (taktLaeuft) return;
   const spiel = geckoVolleySpiel();
   if (!spiel) return;
   taktLaeuft = true;
   let wartezeit = TAKT_LOBBY;
+  const beginn = performance.now();
   try {
    starten(spiel);
    const d = await ruf("");
    if (d && d.game) {
     uebernehmen(d.game, spiel);
     wartezeit = d.game.status === "spiel" ? (document.hidden ? 140 : TAKT_SPIEL) : TAKT_LOBBY;
+    if (d.game.status === "spiel" && !wsOffen && performance.now() - wsZuletzt > 800) echtzeitVerbinden();
    } else {
     erzeuge(spiel);
     wartezeit = TAKT_LOBBY;
@@ -184,7 +208,15 @@
    }
   } finally {
    taktLaeuft = false;
-   naechster(wartezeit);
+   // Während der Partie zählt der Takt ab dem Absenden: Die Laufzeit der
+   // Anfrage wird abgezogen, statt sie obendrauf zu legen. Sonst wächst der
+   // Abstand zwischen zwei Bildern um die volle Netzlaufzeit.
+   if (wsOffen) return;
+   if (wartezeit === TAKT_SPIEL) {
+    naechster(Math.max(8, TAKT_SPIEL - (performance.now() - beginn)));
+   } else {
+    naechster(wartezeit);
+   }
   }
  }
 
@@ -233,6 +265,12 @@
    x: richtung,
    sprung: !!sprung || !!(wartendeEingabe && wartendeEingabe.sprung)
   };
+  if (wsOffen) {
+   const behalten = !!wartendeEingabe.sprung;
+   wartendeEingabe = null;
+   wsEingabe(richtung, behalten);
+   return;
+  }
   if (sendeTimer || sendeLaeuft) return;
   const rest = SENDEN_MIN - (performance.now() - letzteSende);
   if (rest > 0) sendeTimer = setTimeout(eingabeSenden, rest);
@@ -260,11 +298,174 @@
   if (!spiel) return;
   try {
    const z = spiel.api.zustand();
-   if (!z.online || z.status !== "spiel" && z.status !== "serve") return;
+   // Das Spiel meldet "play" bzw. "serve" – der alte Vergleich mit "spiel"
+   // traf nie zu, die gehaltene Richtung wurde also nie aufgefrischt. Ging
+   // eine Eingabe verloren, lief der Gecko mit alter Richtung weiter.
+   if (!z.online || (z.status !== "play" && z.status !== "serve" && z.status !== "spiel")) return;
   } catch (e) { return; }
   // Eine verlorene POST-Anfrage darf den Gecko weder weiterlaufen lassen noch
   // stoppen: Auch die Ruhelage 0 wird regelmäßig bestätigt.
   eingabe(letzteRichtung, false);
+ }
+
+
+ /* ------------------------------------------------------------- Echtzeit */
+ /* Netzwerkprofil B: Der Server simuliert mit 60 Hz und schickt 30 Zustände
+    je Sekunde. Hier werden sie gepuffert und für die Anzeige um 60 ms
+    verzögert zwischen zwei Zuständen interpoliert – dadurch läuft die
+    Darstellung auch bei schwankender Laufzeit gleichmäßig, ohne auf eine
+    Antwort zu warten. Die eigene Figur rechnet das Spiel selbst weiter
+    (Vorhersage), der Server bleibt maßgeblich. */
+
+ function wsToken() {
+  // spiele/token.js hängt das Token nur an fetch-Aufrufe; der WebSocket
+  // braucht es in der Adresse. Es liegt je Raum und Kennung im Speicher.
+  try { return localStorage.getItem("tg-token:" + raumId() + ":" + spielerId()) || ""; } catch (e) { return ""; }
+ }
+
+ function wsUrl() {
+  const raum = raumId(), spieler = spielerId();
+  if (!raum || !spieler) return "";
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  return proto + "//" + location.host + "/api/echtzeit?spiel=geckovolley&room=" +
+   encodeURIComponent(raum) + "&id=" + encodeURIComponent(spieler) +
+   "&token=" + encodeURIComponent(wsToken());
+ }
+
+ function schnappZuView(s) {
+  const st = s.st === "spiel" ? "spiel" : s.st;
+  const p = Array.isArray(s.p) ? s.p : [];
+  return {
+   id: "echtzeit", status: st, du: wsDu, ziel: s.zi || 15,
+   spieler: p.map((q, i) => ({ x: q[0], y: q[1], vx: q[2], vy: q[3], amBoden: !!q[4], punkte: (s.sc || [0, 0])[i] || 0 })),
+   ball: { x: s.b[0], y: s.b[1], vx: s.b[2], vy: s.b[3] },
+   punkte: s.sc || [0, 0], aufschlag: Number(s.pa) > 0 ? 1 : 0, beruehrungen: [0, 0],
+   rallye: s.r || 0, pause: Number(s.pa) || 0, sieger: s.si || "", siegerSitz: Number.isInteger(s.sis) ? s.sis : -1,
+   meldung: s.me || "", note: s.no || "", tick: s.k || 0
+  };
+ }
+
+ // Zustand zum Zeitpunkt t (in Bildschirmzeit) aus zwei Nachbarn mischen.
+ function mischen(a, b, anteil) {
+  // Nur mischen, was in beiden Zuständen steht: Beim Beitritt oder nach einem
+  // Punkt kann die Spielerliste kurz kürzer sein.
+  if (!Array.isArray(a.p) || !Array.isArray(b.p) || a.p.length !== b.p.length) return b;
+  const q = (i, j) => a.p[i][j] + (b.p[i][j] - a.p[i][j]) * anteil;
+  const r = (j) => a.b[j] + (b.b[j] - a.b[j]) * anteil;
+  return {
+   st: b.st, k: b.k, zi: b.zi, sc: b.sc, pa: a.pa + (b.pa - a.pa) * anteil,
+   r: b.r, si: b.si, sis: b.sis, me: b.me, no: b.no,
+   p: a.p.map((q0, i) => [q(0), q(1), a.p[i][2] + (b.p[i][2] - a.p[i][2]) * anteil, a.p[i][3] + (b.p[i][3] - a.p[i][3]) * anteil, q(4)]),
+   b: [r(0), r(1), r(2), r(3)]
+  };
+ }
+
+ function anzeigen(schnapp) {
+  if (!schnapp) return;
+  const ziel = geckoVolleySpiel();
+  if (!ziel) return;
+  try {
+   const z = ziel.api.zustand();
+   if (!z.online) ziel.api.start({ stil: thema(), online: {} });
+   ziel.api.aktion("stand", schnappZuView(schnapp));
+  } catch (e) {}
+ }
+
+ function pufferAnzeigen() {
+  wsSetzeTimer = 0;
+  if (!wsPuffer.length) return;
+  try { pufferAnzeigenInner(); } catch (e) { wsPuffer.length = 0; }
+ }
+
+ function pufferAnzeigenInner() {
+  const jetzt = performance.now();
+  const ziel = jetzt - 60;
+  while (wsPuffer.length > 6) wsPuffer.shift();
+  let a = null, b = null;
+  for (let i = 0; i < wsPuffer.length; i++) {
+   if (wsPuffer[i].ankunft <= ziel) a = wsPuffer[i];
+   if (wsPuffer[i].ankunft >= ziel && !b) b = wsPuffer[i];
+  }
+  if (!a) { anzeigen(wsPuffer[0]); return; }
+  if (!b) {
+   // Noch kein neuerer Zustand: kurz mit der Geschwindigkeit weiterrechnen.
+   const letzte = wsPuffer[wsPuffer.length - 1];
+   const dt = Math.min(0.06, (ziel - letzte.ankunft) / 1000);
+   if (dt <= 0) { anzeigen(letzte); return; }
+   const weit = JSON.parse(JSON.stringify(letzte));
+   weit.p = weit.p.map((q) => [q[0] + q[2] * dt, q[1] + q[3] * dt, q[2], q[3], q[4]]);
+   weit.b = [weit.b[0] + weit.b[2] * dt, weit.b[1] + weit.b[3] * dt, weit.b[2], weit.b[3]];
+   anzeigen(weit);
+   return;
+  }
+  const spanne = b.ankunft - a.ankunft;
+  const anteil = spanne > 0 ? Math.min(1, Math.max(0, (ziel - a.ankunft) / spanne)) : 1;
+  anzeigen(mischen(a, b, anteil));
+ }
+
+ function wsEmpfang(ev) {
+  let d = null;
+  try { d = JSON.parse(ev.data); } catch (e) { return; }
+  if (!d || typeof d.t !== "string") return;
+  if (d.t === "h") { wsDu = Number.isInteger(d.sitz) ? d.sitz : -1; return; }
+  if (d.t !== "s") return;
+  // Lücke im Zustandsstrom (Paketverlust, Funkloch): sofort einen vollen
+  // Stand anfordern, statt die Lücke zu überbrücken. Der Puffer wird geleert,
+  // damit die Anzeige nicht zwischen altem und neuem Stand springt.
+  const jetzt = performance.now();
+  if (wsPuffer.length && jetzt - wsPuffer[wsPuffer.length - 1].ankunft > 250) {
+   wsPuffer.length = 0;
+   naechster(40);
+  }
+  wsPuffer.push({ ankunft: jetzt, p: d.p || [], b: d.b || [0, 0, 0, 0], st: d.st, k: d.k,
+   sc: d.sc, pa: d.pa, r: d.r, zi: d.zi, si: d.si, sis: d.sis, me: d.me, no: d.no });
+  if (wsPuffer.length > 12) wsPuffer.shift();
+  if (!wsSetzeTimer) wsSetzeTimer = setTimeout(pufferAnzeigen, 16);
+ }
+
+ function wsSchliessenWarum() {
+  wsOffen = false;
+  ws = null;
+  wsPuffer.length = 0;
+  clearTimeout(taktTimer);
+  taktTimer = 0;
+  naechster(120);
+ }
+
+ function echtzeitAus() {
+  // Diagnose-Schalter: "tg-echtzeit-aus" im Speicher erzwingt den alten
+  // HTTP-Weg. Er dient nur dem Vergleich und ist im Betrieb nicht gesetzt.
+  try { return localStorage.getItem("tg-echtzeit-aus") === "1"; } catch (e) { return false; }
+ }
+
+ function echtzeitVerbinden() {
+  if (echtzeitAus()) return;
+  if (ws || !raumId() || !spielerId()) return;
+  const url = wsUrl();
+  if (!url) return;
+  let v = null;
+  try { v = new WebSocket(url); } catch (e) { return; }
+  ws = v;
+  wsZuletzt = performance.now();
+  v.addEventListener("open", () => {
+   wsOffen = true;
+   wsVersuche = 0;
+   clearTimeout(taktTimer);
+   taktTimer = 0;
+  });
+  v.addEventListener("message", wsEmpfang);
+  v.addEventListener("close", wsSchliessenWarum);
+  v.addEventListener("error", () => { try { v.close(); } catch (e) {} });
+ }
+
+ function wsEingabe(x, sprung) {
+  if (!wsOffen || !ws) return false;
+  const jetzt = performance.now();
+  if (!sprung && jetzt - wsSendeZeit < 16) return true;
+  wsSendeZeit = jetzt;
+  wsSeq++;
+  try { ws.send(JSON.stringify({ t: "i", s: wsSeq, x, j: !!sprung })); } catch (e) { wsOffen = false; return false; }
+  return true;
  }
 
  function brueckeAn() {

@@ -1724,11 +1724,21 @@
     // Schatten und Wurzelwerk
     g.fillStyle = f.schatten;
     g.beginPath(); g.ellipse(x + 8, y + 4, r * 0.98, r * 0.3, 0, 0, Math.PI * 2); g.fill();
+    // Stamm: dunkle Kontur, Holzfläche, Schattenseite und Lichtkante. Er ist
+    // 0,48 * r breit gezeichnet – genau so breit wie die Kollisionsfläche
+    // (halbe Breite 0,24 * r). Sichtbarer Stamm und Hindernis sind damit eins.
+    g.fillStyle = stil === "buben" ? "#1c1512" : "#3d2a1a";
+    g.fillRect(Math.round(x - r * 0.26), Math.round(y - r * 0.99), Math.round(r * 0.52), Math.round(r * 1.05));
     g.fillStyle = f.stamm;
-    g.fillRect(Math.round(x - r * 0.2), Math.round(y - r * 0.95), Math.round(r * 0.4), Math.round(r * 1.0));
-    g.fillRect(Math.round(x - r * 0.42), Math.round(y - 3), Math.round(r * 0.84), 5);
+    g.fillRect(Math.round(x - r * 0.24), Math.round(y - r * 0.95), Math.round(r * 0.48), Math.round(r * 1.0));
+    // Wurzelansatz in Daumenbreite des Stamms
+    g.fillRect(Math.round(x - r * 0.3), Math.round(y - 3), Math.round(r * 0.6), 4);
     g.fillStyle = stil === "buben" ? "#2b201b" : "#553923";
-    g.fillRect(Math.round(x - r * 0.2), Math.round(y - r * 0.95), Math.round(r * 0.13), Math.round(r * 1.0));
+    g.fillRect(Math.round(x - r * 0.24), Math.round(y - r * 0.95), Math.round(r * 0.14), Math.round(r * 1.0));
+    g.fillStyle = f.baumL;
+    g.globalAlpha = 0.3;
+    g.fillRect(Math.round(x + r * 0.12), Math.round(y - r * 0.92), Math.max(1, Math.round(r * 0.07)), Math.round(r * 0.84));
+    g.globalAlpha = 1;
     if (stil === "buben") {
       for (var b = 0; b < 3; b++) {
         g.fillStyle = f.stamm;

@@ -7,7 +7,8 @@
 
    Öffentlich ist ausschließlich window.GeckoReborn (eingefroren).
    Aktionen: angriff, spezial, ausweichen, richtung, pause, weiter,
-             onlineEingabe, onlineStand, onlinePartnerWeg, lager, begleiter.
+             onlineEingabe, onlineStand, onlinePartnerWeg, lager, begleiter,
+             tick, umgebung (die letzten beiden nur für Prüfungen).
    Speicher: gecko-reborn-spielstand; tg-stil wird geteilt gelesen/gesetzt.
    ========================================================================= */
 (function () {
@@ -18,7 +19,7 @@
   var GRAFIK = window.TGGeckoRebornGrafik;
   try { delete window.TGGeckoRebornGrafik; } catch (e) { /* nur aufräumen */ }
 
-  var VERSION = "2.1.0";
+  var VERSION = "2.2.0";
   var SPEICHER = "gecko-reborn-spielstand";
   var BAU = 2;
 
@@ -137,6 +138,25 @@
     }
   ];
 
+  /* Schwierigkeitskurve über die drei Gebiete. Die Werte multiplizieren die
+     Grundwerte der Gegnertypen; Takt und Aggressivität wachsen mit, damit sich
+     die Gebiete nicht nur in den Lebenspunkten unterscheiden.
+       hp/dmg      Lebenspunkte und Schaden
+       tempo       Lauftempo
+       takt        Pause zwischen zwei Kontakttreffern (kleiner = häufiger)
+       aggression  Sichtweite und Angriffsauslöser
+       elite       Anteil besonders zäher Gegner
+       fern        Pause zwischen Fernangriffen (kleiner = häufiger)
+       bossDmg/bossTakt  dasselbe für die Wächter */
+  var GEBIET_STAERKE = [
+    { hp: 1.00, dmg: 1.00, tempo: 1.00, takt: 1.10, aggression: 0.92, elite: 0.00, fern: 1.00, bossDmg: 1.00, bossTakt: 1.05 },
+    { hp: 1.45, dmg: 1.30, tempo: 1.10, takt: 0.84, aggression: 1.12, elite: 0.12, fern: 0.85, bossDmg: 1.15, bossTakt: 0.92 },
+    { hp: 2.10, dmg: 1.62, tempo: 1.18, takt: 0.66, aggression: 1.30, elite: 0.34, fern: 0.72, bossDmg: 1.35, bossTakt: 0.80 }
+  ];
+  function staerkeWerte(gebiet) {
+    return GEBIET_STAERKE[clamp(gebiet == null ? (S.gebiet || 0) : gebiet, 0, GEBIET_STAERKE.length - 1)];
+  }
+
   var TYPEN = {
     schleim: { name: "Moos-Schleim", sprite: "schleim", hp: 30, tempo: 42, r: 17, groesse: 36, schaden: 8, glut: 5, gold: [2, 4] },
     flatter: { name: "Flaumflatterer", sprite: "flatter", hp: 23, tempo: 78, r: 14, groesse: 32, schaden: 6, glut: 5, gold: [2, 4] },
@@ -169,6 +189,16 @@
   var TOUCH_MODUS = "direkt";
   var touchHinweisTimer = 0;
   try { if (localStorage.getItem("gecko-reborn-touch") === "tasten") TOUCH_MODUS = "tasten"; } catch (e) { /* optional */ }
+  // Bildqualität: 2 = voll, 1 = ohne Ambienteschleier, 0 = zusätzlich weniger
+  // Partikel und kleinere Innenauflösung. Wird aus der Bildzeit nachgeregelt.
+  var QUALITAET_MAX = 2;
+  var qualitaet = 2;
+  try {
+    var qGespeichert = parseInt(localStorage.getItem("gecko-reborn-qualitaet"), 10);
+    if (qGespeichert >= 0 && qGespeichert <= QUALITAET_MAX) qualitaet = qGespeichert;
+  } catch (e) { /* optional */ }
+  var bildFenster = { n: 0, summe: 0, langsam: 0, schnell: 0 };
+  var feldRect = null, stickRect = null, stickLetzt = "";
   var sharedStilAktiv = false;
 
   var S = {
@@ -210,6 +240,8 @@
     tasten: {},
     stick: { aktiv: false, x: 0, y: 0, id: null },
     weg: null,
+    wegSeite: 0,
+    wegStill: 0,
     autoZiel: null,
     autoHalten: false,
     autoHaltenZeit: 0,
@@ -435,8 +467,24 @@
     return WEG_PUNKTE[WEG_PUNKTE.length - 1][1];
   }
 
+  // Nur der Stamm trägt eine feste Kollision. Er wird 0,48 * r breit
+  // gezeichnet, der Kollisionskreis deckt also genau den sichtbaren Stamm ab.
+  // Die Krone ragt darüber hinaus und ist bewusst kein Hindernis.
   function festesObjekt(x, y, r) {
-    return { art: "baum", x: x, y: y, r: r, kollision: Math.max(10, r * 0.38), fest: true };
+    return { art: "baum", x: x, y: y, r: r, kollision: Math.max(7, r * 0.24), fest: true };
+  }
+
+  /* Zwischen zwei Stämmen muss die Figur (r = 15) bequem durchlaufen können.
+     62 px Luft zwischen den Kollisionsrändern reichen dafür; Kronen dürfen
+     sich weiterhin überlappen. */
+  function baumPasst(w, x, y, r) {
+    for (var i = 0; i < w.objekte.length; i++) {
+      var o = w.objekte[i];
+      if (!o.fest) continue;
+      var min = r * 0.24 + o.kollision + 62;
+      if (Math.hypot(x - o.x, y - o.y) < min) return false;
+    }
+    return true;
   }
 
   function baueWaldWelt(seed) {
@@ -467,6 +515,7 @@
       if (x > 1840) continue;
       if (Math.hypot(x - 300, y - 790) < 330) continue;
       rr = 30 + r() * 22;
+      if (!baumPasst(w, x, y, rr)) continue;
       w.objekte.push(festesObjekt(x, y, rr));
     }
     // Rahmenbäume um das Lager und die Arena
@@ -475,13 +524,16 @@
       y = 100 + r() * 1320;
       if (Math.hypot(x - 300, y - 790) < 282) continue;
       if (Math.abs(y - wegMitte(x)) < 132) continue;
-      w.objekte.push(festesObjekt(x, y, 26 + r() * 18));
+      rr = 26 + r() * 18;
+      if (!baumPasst(w, x, y, rr)) continue;
+      w.objekte.push(festesObjekt(x, y, rr));
     }
     for (i = 0; i < 20; i++) {
       var a = r() * Math.PI * 2;
       x = 2110 + Math.cos(a) * (300 + r() * 90);
       y = 750 + Math.sin(a) * (420 + r() * 80);
-      if (x < 2360 && x > 1840 && y > 20 && y < 1480) w.objekte.push(festesObjekt(x, y, 30 + r() * 18));
+      rr = 30 + r() * 18;
+      if (x < 2360 && x > 1840 && y > 20 && y < 1480 && baumPasst(w, x, y, rr)) w.objekte.push(festesObjekt(x, y, rr));
     }
     // Ein paar Feldsteine als Hindernisse und Blickpunkte.
     for (i = 0; i < 19; i++) {
@@ -489,7 +541,8 @@
       y = 180 + r() * 1160;
       if (Math.abs(y - wegMitte(x)) < 132) continue;
       rr = 22 + r() * 20;
-      w.objekte.push({ art: "stein", x: x, y: y, r: rr, kollision: rr * 0.62, fest: true });
+      if (!baumPasst(w, x, y, rr)) continue;
+      w.objekte.push({ art: "stein", x: x, y: y, r: rr, kollision: rr * 0.55, fest: true });
     }
     // Truhen nicht in einem Baum platzieren.
     w.chests.forEach(function (c) {
@@ -566,7 +619,9 @@
       if (Math.hypot(x - w.lager.x, y - w.lager.y) < 330) continue;
       if (Math.hypot(x - w.arena.x, y - w.arena.y) < 380) continue;
       if (inLava(w, x, y, 60)) continue;
-      w.objekte.push(festesObjekt(x, y, 26 + r() * 24));
+      var br = 26 + r() * 24;
+      if (!baumPasst(w, x, y, br)) continue;
+      w.objekte.push(festesObjekt(x, y, br));
     }
     for (i = 0; i < 26; i++) {
       x = 200 + r() * (w.breite - 400);
@@ -574,7 +629,8 @@
       if (Math.abs(y - wegMitteVon(w.wegPunkte, x)) < 120) continue;
       if (inLava(w, x, y, 40)) continue;
       var rr = 20 + r() * 18;
-      w.objekte.push({ art: "stein", x: x, y: y, r: rr, kollision: rr * 0.62, fest: true });
+      if (!baumPasst(w, x, y, rr)) continue;
+      w.objekte.push({ art: "stein", x: x, y: y, r: rr, kollision: rr * 0.55, fest: true });
     }
     w.chests = [
       { x: 720, y: 560, offen: false },
@@ -614,14 +670,17 @@
       if (Math.abs(y - 700) < 150 && x < 1500) continue;
       if (Math.hypot(x - w.lager.x, y - w.lager.y) < 300) continue;
       if (Math.hypot(x - w.arena.x, y - w.arena.y) < 380) continue;
-      w.objekte.push(festesObjekt(x, y, 28 + r() * 22));
+      var tr = 28 + r() * 22;
+      if (!baumPasst(w, x, y, tr)) continue;
+      w.objekte.push(festesObjekt(x, y, tr));
     }
     for (i = 0; i < 16; i++) {
       x = 120 + r() * (w.breite - 240);
       y = 180 + r() * (w.hoehe - 360);
       if (Math.abs(y - 700) < 130 && x < 1500) continue;
       var rr = 20 + r() * 16;
-      w.objekte.push({ art: "stein", x: x, y: y, r: rr, kollision: rr * 0.62, fest: true });
+      if (!baumPasst(w, x, y, rr)) continue;
+      w.objekte.push({ art: "stein", x: x, y: y, r: rr, kollision: rr * 0.55, fest: true });
     }
     w.chests = [
       { x: 620, y: 1120, offen: false },
@@ -657,6 +716,51 @@
     return { x: clamp(x, 60, w.breite - 60), y: clamp(y, 60, w.hoehe - 60) };
   }
 
+  /* Weiches Ausweichen: Die Figur läuft ihre Strecke und wird aus Stämmen und
+     Steinen nach außen geschoben, statt an deren Kante hängen zu bleiben.
+     Läuft sie genau frontal dagegen, dreht der Stoß ein Stück zur Seite –
+     so gleitet sie am Stamm vorbei, statt davor stehen zu bleiben. */
+  function schiebeAusObjekten(o, dx, dy) {
+    var w = S.welt;
+    if (!w) return;
+    var ml = Math.hypot(dx, dy) || 1;
+    var mdx = dx / ml, mdy = dy / ml;
+    for (var runde = 0; runde < 5; runde++) {
+      var konflikt = false;
+      for (var i = 0; i < w.objekte.length; i++) {
+        var ob = w.objekte[i];
+        if (!ob.fest) continue;
+        var nx = o.x - ob.x, ny = o.y - ob.y;
+        var d = Math.hypot(nx, ny);
+        var min = o.r + ob.kollision;
+        if (d >= min) continue;
+        if (d < 0.01) { nx = 1; ny = 0; d = 1; }
+        nx /= d; ny /= d;
+        var dot = nx * mdx + ny * mdy;
+        var schieb = min - d;
+        o.x += nx * schieb;
+        o.y += ny * schieb;
+        konflikt = true;
+        /* Läuft die Bewegung in den Stamm, bekommt die Figur zusätzlich einen
+           seitlichen Schritt entlang der Stammwand. Frontal (dot nahe -1) wird
+           die Seite je Körper gemerkt, sonst folgt sie der Laufrichtung. Ein
+           gedrehter Stoß reicht nicht: durch die Kreisgeometrie verliert er
+           fast den ganzen Seitenweg, und die Figur bleibt mittig kleben. */
+        if (dot < -0.25 && runde === 0) {
+          var quer = mdx * ny - mdy * nx;
+          var seite;
+          if (Math.abs(quer) > 0.02) seite = quer > 0 ? -1 : 1;
+          else seite = ob.seiteQuer || (ob.seiteQuer = 1);
+          ob.seiteQuer = seite;
+          var gleit = ml * (dot < -0.8 ? 0.72 : 0.5);
+          o.x += -ny * seite * gleit;
+          o.y += nx * seite * gleit;
+        }
+      }
+      if (!konflikt) break;
+    }
+  }
+
   function bewegeKoerper(o, dx, dy, istSpieler) {
     var w = S.welt;
     if (!w) return;
@@ -664,9 +768,11 @@
     var ny = clamp(o.y + dy, o.r + 20, w.hoehe - o.r - 20);
     var sperre = w.sperreX || 0;
     if (istSpieler && sperre && S.kills < S.schwelle && o.x <= sperre && nx > sperre) nx = sperre;
-    if (!positionFreiIn(w, nx, o.y, o.r)) nx = o.x;
-    if (!positionFreiIn(w, nx, ny, o.r)) ny = o.y;
     o.x = nx; o.y = ny;
+    schiebeAusObjekten(o, dx, dy);
+    o.x = clamp(o.x, o.r + 20, w.breite - o.r - 20);
+    o.y = clamp(o.y, o.r + 20, w.hoehe - o.r - 20);
+    if (istSpieler && sperre && S.kills < S.schwelle && o.x > sperre) o.x = sperre;
   }
 
   function passeCanvasAn() {
@@ -678,9 +784,18 @@
     if (b < 540) { b = 540; h = Math.round(540 * (r.height / r.width)); }
     b = clamp(b, 480, 1280);
     h = clamp(h, 360, 1150);
+    // Pixelbudget je Qualitätsstufe. Die Verkleinerung ist gleichmäßig, damit
+    // das Seitenverhältnis erhalten bleibt (sonst wird das Bild gestaucht).
+    var budget = qualitaet >= 2 ? 1000000 : qualitaet === 1 ? 700000 : 460000;
+    if (b * h > budget) {
+      var k = Math.sqrt(budget / (b * h));
+      b = Math.round(b * k);
+      h = Math.round(h * k);
+    }
     if (b !== sicht.b || h !== sicht.h || canvas.width !== b || canvas.height !== h) {
       sicht.b = b; sicht.h = h;
       canvas.width = b; canvas.height = h;
+      feldRect = null;
       if (ctx) ctx.imageSmoothingEnabled = false;
     }
   }
@@ -742,15 +857,18 @@
 
   /* ------------------------------------------------ Direkte Touchsteuerung */
   function effektiverTouchModus() {
-    if (TOUCH_MODUS === "tasten") return "tasten";
-    if (S.online.aktiv && S.online.rolle === "guest") return "tasten";
-    return "direkt";
+    // Beide Geräte nutzen dieselbe gewählte Steuerung – auch der Gast. Die
+    // frühere Zwangsumschaltung auf das Steuerkreuz war der Grund, warum zwei
+    // Spieler im selben Koop unterschiedliche Bedienungen hatten.
+    return TOUCH_MODUS === "tasten" ? "tasten" : "direkt";
   }
   function direkteSteuerungAktiv() {
     return effektiverTouchModus() === "direkt" && S.phase === "spiel" && S.laeuft && !S.pausiert;
   }
   function stoppeDirekt() {
     S.weg = null;
+    S.wegSeite = 0;
+    S.wegStill = 0;
     S.autoZiel = null;
     S.autoHalten = false;
     S.autoHaltenZeit = 0;
@@ -776,15 +894,62 @@
       x: clamp(ziel.x, 26, S.welt.breite - 26),
       y: clamp(ziel.y, 26, S.welt.hoehe - 26)
     };
+    // Wer auf einen Stamm tippt, läuft bis davor – das Ziel wandert aus dem
+    // Hindernis heraus, sonst drückt die Figur dagegen.
+    var luft = 15 + 8;
+    for (var i = 0; i < S.welt.objekte.length; i++) {
+      var o = S.welt.objekte[i];
+      if (!o.fest) continue;
+      var d = Math.hypot(S.weg.x - o.x, S.weg.y - o.y);
+      var min = o.kollision + luft;
+      if (d < min) {
+        var a = d > 0.01 ? Math.atan2(S.weg.y - o.y, S.weg.x - o.x) : 0;
+        S.weg.x = o.x + Math.cos(a) * min;
+        S.weg.y = o.y + Math.sin(a) * min;
+      }
+    }
     S.autoZiel = null;
     S.autoHalten = false;
     S.autoHaltenZeit = 0;
+    S.wegSeite = 0;
+    S.wegStill = 0;
+  }
+
+  /* Läuft geradeaus zum getippten Punkt – außer ein Stamm steht im Weg: dann
+     wird die Richtung um ihn herum gedreht. Die Seite bleibt gemerkt, damit
+     die Figur nicht vor dem Hindernis hin und her pendelt. */
+  function wegRichtung(p) {
+    if (!S.weg) return null;
+    var wx = S.weg.x - p.x, wy = S.weg.y - p.y;
+    var wd = Math.hypot(wx, wy);
+    if (wd <= 7) { S.weg = null; S.wegSeite = 0; return null; }
+    var dx = wx / wd, dy = wy / wd;
+    var w = S.welt;
+    var nae = null, naeT = Infinity, naeQuer = 0;
+    if (w) {
+      for (var i = 0; i < w.objekte.length; i++) {
+        var o = w.objekte[i];
+        if (!o.fest) continue;
+        var ox = o.x - p.x, oy = o.y - p.y;
+        var t = ox * dx + oy * dy;
+        if (t <= 0 || t > Math.min(wd, 170)) continue;
+        var qx = ox - dx * t, qy = oy - dy * t;
+        var radius = o.kollision + p.r + 6;
+        if (Math.hypot(qx, qy) >= radius) continue;
+        if (t < naeT) { naeT = t; nae = o; naeQuer = dx * oy - dy * ox; }
+      }
+    }
+    if (!nae) { S.wegSeite = 0; return { x: dx, y: dy }; }
+    if (!S.wegSeite) S.wegSeite = naeQuer > 0 ? -1 : 1;
+    var abw = 0.85 * S.wegSeite;
+    var c = Math.cos(abw), sn = Math.sin(abw);
+    return { x: dx * c - dy * sn, y: dx * sn + dy * c };
   }
   function beruehreFeld(clientX, clientY, pointerId) {
     if (!direkteSteuerungAktiv()) return;
     S.mausAktiv = false;
     S.wegZeiger = pointerId;
-    var z = zielImBild(clientX, clientY);
+    var z = zielImBild(clientX, clientY, feldRect);
     var g = gegnerAmPunkt(z);
     if (g) {
       // Ein Gegner ist ein Angriffsziel, kein Bewegungspunkt.
@@ -812,6 +977,17 @@
       }
       var wa = Math.atan2(g.y - 6 - p.y, g.x - p.x);
       p.schauWinkel = wa;
+      if (S.online.aktiv && S.online.rolle === "guest" && p === S.spieler) {
+        // Der Gast meldet den Schlag nur; Schaden und Treffer rechnet der Host.
+        if (p.angriffCd <= 0) {
+          S.online.ausgang.angriff = true;
+          p.angriffAnim = 0.18;
+          p.angriffWinkel = wa;
+          p.angriffCd = 0.32;
+          gastEingabeSenden(true);
+        }
+        return { x: 0, y: 0 };
+      }
       if (p.angriffCd <= 0) {
         if (S.autoHalten && schmiedeWert("aufladung") > 0) {
           // Halten lädt auf; kurzes Tippen schlägt sofort zu.
@@ -827,13 +1003,7 @@
       }
       return { x: 0, y: 0 };
     }
-    if (S.weg) {
-      var wx = S.weg.x - p.x, wy = S.weg.y - p.y;
-      var wd = Math.hypot(wx, wy);
-      if (wd <= 7) { S.weg = null; return null; }
-      return { x: wx / wd, y: wy / wd };
-    }
-    return null;
+    return wegRichtung(p);
   }
   function zeichneDirektZiele(zeit) {
     if (!direkteSteuerungAktiv()) return;
@@ -872,7 +1042,7 @@
     p.flash = Math.max(0, p.flash - dt);
     p.buff = Math.max(0, p.buff - dt);
     // Aufladen: Halten lädt den Donnerhieb auf, sobald er freigeschaltet ist.
-    if (p === S.spieler) {
+    if (p === S.spieler && !(S.online.aktiv && S.online.rolle === "guest")) {
       if (S.ladeAktiv) {
         S.lade = Math.min(1, S.lade + dt / 0.55);
         if (S.lade >= 1 && schmiedeWert("aufladung") > 0 && p.angriffCd <= 0) {
@@ -911,6 +1081,14 @@
         p.bewegung = 0;
       }
     }
+    // Ziel hinter einem Stamm: kurz um ihn herumlaufen; klemmt die Figur
+    // trotzdem fest, gibt sie das Ziel nach gut einer Sekunde auf.
+    if (p === S.spieler && S.weg) {
+      var fort = Math.hypot(p.x - (p.vorX == null ? p.x : p.vorX), p.y - (p.vorY == null ? p.y : p.vorY));
+      if (fort < 0.35) S.wegStill = (S.wegStill || 0) + dt; else S.wegStill = 0;
+      if (S.wegStill > 1.1) { S.weg = null; S.wegSeite = 0; S.wegStill = 0; }
+    }
+    p.vorX = p.x; p.vorY = p.y;
     // Im Lager heilt das Feuer.
     if (p.x < 565) {
       p.hp = Math.min(p.maxHp, p.hp + dt * 11 * stufeWerte().heilung);
@@ -1016,12 +1194,21 @@
   function neuerGegner(typ, x, y, extra) {
     var t = TYPEN[typ] || TYPEN.schleim;
     var wert = stufeWerte();
-    var hp = t.hp * wert.hp;
+    var st = staerkeWerte(S.gebiet);
+    var elite = extra && extra.elite != null ? Boolean(extra.elite) : Math.random() < st.elite;
+    var hp = t.hp * wert.hp * st.hp * (elite ? 1.3 : 1);
     return Object.assign({
-      id: neueId(), typ: typ, sprite: t.sprite, name: t.name,
-      x: x, y: y, heimX: x, heimY: y, r: t.r, groesse: t.groesse,
-      hp: hp, maxHp: hp, tempo: t.tempo, schaden: t.schaden,
-      glut: t.glut, gold: t.gold,
+      id: neueId(), typ: typ, sprite: t.sprite, name: elite ? "Elite-" + t.name : t.name,
+      x: x, y: y, heimX: x, heimY: y,
+      r: t.r + (elite ? 2 : 0), groesse: t.groesse + (elite ? 6 : 0),
+      hp: hp, maxHp: hp,
+      tempo: t.tempo * st.tempo * (elite ? 1.06 : 1),
+      schaden: t.schaden * st.dmg * (elite ? 1.12 : 1),
+      takt: 1.05 * st.takt * (elite ? 0.9 : 1),
+      aggression: st.aggression * (elite ? 1.08 : 1),
+      fernTakt: st.fern, stufeGebiet: S.gebiet || 0, elite: elite,
+      glut: Math.max(2, Math.round(t.glut * (0.7 + st.hp * 0.45) * (elite ? 1.4 : 1))),
+      gold: t.gold,
       richtung: 1, laufFrame: 0, flash: 0, hitCd: 0, schussCd: zufall(0.7, 2.2),
       zustand: "wandern", zustandZeit: 0, zielWinkel: 0, taunt: 0,
       tot: false, alpha: 1, teleportCd: zufall(2, 5), seil: 0,
@@ -1105,7 +1292,7 @@
       }
       return;
     }
-    if (d > 1150) return;
+    if (d > 1150 * (g.aggression || 1)) return;
 
     var fern = g.typ === "pilz";
     var fliegt = g.typ === "flatter" || g.typ === "geist";
@@ -1125,12 +1312,18 @@
         bewegeKoerper(g, -dx / d * g.tempo * 0.7 * dt, -dy / d * g.tempo * 0.7 * dt);
       }
       if (g.schussCd <= 0 && d < 460) {
-        g.schussCd = zufall(1.9, 2.8) / Math.max(0.8, stufeWerte().dmg);
+        // Später fliegen Fächer aus zwei bzw. drei Sporen statt einzelner.
+        var spAnzahl = (g.stufeGebiet || 0) >= 2 ? 3 : (g.stufeGebiet || 0) >= 1 ? 2 : 1;
+        g.schussCd = zufall(1.9, 2.8) / Math.max(0.8, stufeWerte().dmg) * (g.fernTakt || 1);
         var wa = Math.atan2(dy, dx);
-        S.projektile.push({
-          x: g.x, y: g.y - 12, vx: Math.cos(wa) * 150, vy: Math.sin(wa) * 150,
-          r: 8, schaden: 7, leben: 3.6, art: "spore", farbe: S.stil === "buben" ? "#9f4e51" : "#e0b86c"
-        });
+        for (var sp2 = 0; sp2 < spAnzahl; sp2++) {
+          var waSp = wa + (sp2 - (spAnzahl - 1) / 2) * 0.2;
+          S.projektile.push({
+            x: g.x, y: g.y - 12, vx: Math.cos(waSp) * 150, vy: Math.sin(waSp) * 150,
+            r: 8, schaden: g.schaden * 0.8, leben: 3.6, art: "spore",
+            farbe: S.stil === "buben" ? "#9f4e51" : "#e0b86c"
+          });
+        }
         effekt(g.x, g.y - 8, "puff", 1);
       }
     } else if (g.typ === "wolf") {
@@ -1139,10 +1332,16 @@
           g.zustand = "sturm"; g.zustandZeit = 0.62; g.zielWinkel = Math.atan2(dy, dx);
         }
       } else if (g.zustand === "sturm") {
-        bewegeKoerper(g, Math.cos(g.zielWinkel) * 300 * dt, Math.sin(g.zielWinkel) * 300 * dt);
-        if (g.zustandZeit <= 0) { g.zustand = "wandern"; g.zustandZeit = 0; }
+        var sturmTempo = 300 * (1 + 0.12 * (g.stufeGebiet || 0));
+        bewegeKoerper(g, Math.cos(g.zielWinkel) * sturmTempo * dt, Math.sin(g.zielWinkel) * sturmTempo * dt);
+        if (g.zustandZeit <= 0) {
+          // Ab der Schlucht setzen Wölfe oft ein zweites Mal nach.
+          if ((g.stufeGebiet || 0) >= 1 && Math.random() < 0.35 + 0.2 * (g.stufeGebiet || 0)) {
+            g.zustand = "ansatz"; g.zustandZeit = 0.2;
+          } else { g.zustand = "wandern"; g.zustandZeit = 0; }
+        }
       } else {
-        if (d < 340 && g.zustandZeit <= 0) {
+        if (d < 340 * (g.aggression || 1) && g.zustandZeit <= 0) {
           g.zustand = "ansatz"; g.zustandZeit = 0.55;
         } else {
           bewegeKoerper(g, dx / d * g.tempo * dt, dy / d * g.tempo * dt);
@@ -1151,9 +1350,19 @@
       }
     } else if (g.typ === "geist") {
       g.alpha = 0.62 + Math.sin(g.laufFrame * 1.5) * 0.2;
-      if (g.teleportCd <= 0 && d > 260) {
+      // Im Wurzelthron schießen Nebelgeister zusätzlich Schattenblitze.
+      if ((g.stufeGebiet || 0) >= 2 && g.schussCd <= 0 && d < 430 && d > 130) {
+        g.schussCd = zufall(2.0, 2.9) * (g.fernTakt || 1);
+        S.projektile.push({
+          x: g.x, y: g.y - 14, vx: dx / d * 175, vy: dy / d * 175,
+          r: 9, schaden: g.schaden * 0.75, leben: 3.2, art: "schatten",
+          farbe: S.stil === "buben" ? "#b07bd8" : "#9b7bd0"
+        });
+        effekt(g.x, g.y - 12, "puff", 1);
+      }
+      if (g.teleportCd <= 0 && d > 260 - 55 * (g.stufeGebiet || 0)) {
         var p2 = freierPunkt(S.welt, ziel.x + zufall(-90, 90), ziel.y + zufall(-90, 90), 22);
-        g.x = p2.x; g.y = p2.y; g.teleportCd = zufall(4.5, 7.5);
+        g.x = p2.x; g.y = p2.y; g.teleportCd = zufall(4.5, 7.5) * (1 - 0.12 * (g.stufeGebiet || 0));
         effekt(g.x, g.y, "puff", 1);
       } else {
         g.x += dx / d * g.tempo * dt;
@@ -1167,7 +1376,7 @@
       if (g.zustand === "sprung") {
         bewegeKoerper(g, Math.cos(g.zielWinkel) * 300 * dt, Math.sin(g.zielWinkel) * 300 * dt);
         if (g.zustandZeit <= 0) { g.zustand = "wandern"; g.zustandZeit = 0; }
-      } else if (d < 300 && g.zustandZeit <= 0) {
+      } else if (d < 300 * (g.aggression || 1) && g.zustandZeit <= 0) {
         g.zustand = "sprung"; g.zustandZeit = 0.32; g.zielWinkel = Math.atan2(dy, dx);
         effekt(g.x, g.y - 10, "puff", 1, { farbe: "#ffb347" });
       } else {
@@ -1185,15 +1394,27 @@
     } else if (g.typ === "golem") {
       if (g.zustand === "schlag") {
         if (g.zustandZeit <= 0) {
-          var gr = 96;
+          var gr = 96 + 26 * (g.stufeGebiet || 0);
           [S.spieler, S.partner].forEach(function (p) {
-            if (p && !p.down && Math.hypot(p.x - g.x, p.y - g.y) < gr + p.r) schadeSpieler(p, g.schaden * 1.6, g);
+            if (p && !p.down && Math.hypot(p.x - g.x, p.y - g.y) < gr + p.r) schadeSpieler(p, g.schaden * (1.6 + 0.15 * (g.stufeGebiet || 0)), g);
           });
           S.effekte.push({ art: "ring", x: g.x, y: g.y, radius: 20, zielRadius: gr, leben: 0.45, max: 0.45, farbe: "#d0b48a" });
           S.flaechen.push({ x: g.x, y: g.y, radius: gr, leben: 0.32 });
           S.shake = Math.max(S.shake, 6);
+          // Ab der Schlucht spritzen beim Aufschlag Felsbrocken heraus.
+          if ((g.stufeGebiet || 0) >= 1) {
+            var brocken = 4 + (g.stufeGebiet || 0) * 2;
+            for (var b2 = 0; b2 < brocken; b2++) {
+              var ab2 = b2 / brocken * Math.PI * 2 + Math.random() * 0.4;
+              S.projektile.push({
+                x: g.x, y: g.y - 12, vx: Math.cos(ab2) * 135, vy: Math.sin(ab2) * 135,
+                r: 8, schaden: g.schaden * 0.55, leben: 2.2, art: "stein",
+                farbe: "#b7a58a"
+              });
+            }
+          }
           g.zustand = "wandern";
-          g.zustandZeit = 1.15;
+          g.zustandZeit = 1.15 * (1 - 0.12 * (g.stufeGebiet || 0));
         }
       } else if (d < 120 && g.zustandZeit <= 0) {
         g.zustand = "schlag"; g.zustandZeit = 0.7;
@@ -1216,7 +1437,7 @@
       g.x = clamp(g.x + nx3 * schieb, g.r + 20, S.welt.breite - g.r - 20);
       g.y = clamp(g.y + ny3 * schieb, g.r + 20, S.welt.hoehe - g.r - 20);
       if (g.hitCd <= 0 && ziel.hp != null && !ziel.invuln) {
-        g.hitCd = 1.05;
+        g.hitCd = g.takt || 1.05;
         schadeSpieler(ziel, g.schaden, g);
       }
     }
@@ -1291,11 +1512,13 @@
   function neuerBoss(gebiet) {
     var geb = GEBIETE[gebiet == null ? (S.gebiet || 0) : gebiet] || GEBIETE[0];
     var art = geb.boss;
-    var hp = art.hp * stufeWerte().hp;
+    var st = staerkeWerte(gebiet == null ? (S.gebiet || 0) : gebiet);
+    var hp = art.hp * stufeWerte().hp * (1 + (st.hp - 1) * 0.6);
     return {
       id: "boss-" + art.art, boss: true, art: art.art, name: art.name, typ: "boss", sprite: art.art,
       x: geb.arena.x, y: geb.arena.y - 34, r: art.r, groesse: art.groesse,
-      hp: hp, maxHp: hp, tempo: art.tempo, schaden: art.schaden,
+      hp: hp, maxHp: hp, tempo: art.tempo,
+      schaden: art.schaden * st.bossDmg, bossTakt: st.bossTakt,
       aktiv: false, tot: false, flash: 0, laufFrame: 0, attackCd: 2.4,
       zustand: "schlaf", zustandZeit: 0, richtung: -1, anger: 0,
       flaeche: null, summonCd: 9, phase2: false
@@ -1354,7 +1577,7 @@
       b.y += dy / d * tempo * dt;
     }
     if (b.attackCd <= 0) {
-      b.attackCd = zufall(2.2, 3.2);
+      b.attackCd = zufall(2.2, 3.2) * (b.bossTakt || 1);
       if (d < (b.art === "koloss" ? 330 : 285)) {
         b.zustand = "windup";
         b.zustandZeit = b.art === "koenig" ? 0.82 : 0.96;
@@ -1730,7 +1953,8 @@
         leben: zufall(0.35, 0.8), max: 0.8, farbe: farbe, groesse: zufall(2, 5), art: art || "span"
       });
     }
-    if (S.partikel.length > 460) S.partikel.splice(0, S.partikel.length - 460);
+    var maxPartikel = qualitaet >= 2 ? 460 : qualitaet === 1 ? 240 : 120;
+    if (S.partikel.length > maxPartikel) S.partikel.splice(0, S.partikel.length - maxPartikel);
   }
 
   function effekt(x, y, art, n, opt) {
@@ -1831,6 +2055,9 @@
     S.gebiet = 0;
     S.schwelle = GEBIETE[0].schwelle;
     var seed = S.online.seed || (Date.now() >>> 0);
+    // Jeder Lauf hat eine neue Welt; das alte, weltgroße Hintergrundbild würde
+    // sonst im Cache bleiben (mehrere Megabyte je Lauf).
+    if (GRAFIK.hintergrundLeeren) GRAFIK.hintergrundLeeren();
     S.welt = baueWelt(seed, 0);
     S.spieler = neuerSpieler(475, 900, "Gecko", meta.begleiter && gefaehrteFrei(meta.begleiter) ? meta.begleiter : "", meta.skills);
     S.spieler.schauWinkel = 0;
@@ -2076,6 +2303,7 @@
     if (!S.welt || S.welt.seed !== neuerSeed || S.gebiet !== neuesGebiet) {
       S.gebiet = neuesGebiet;
       S.schwelle = clamp(Number(d.schwelle) || GEBIETE[neuesGebiet].schwelle, 0, 999);
+      if (GRAFIK.hintergrundLeeren) GRAFIK.hintergrundLeeren();
       S.welt = baueWelt(neuerSeed || 1, neuesGebiet);
       S.boss = neuerBoss(neuesGebiet);
     }
@@ -2088,7 +2316,24 @@
     S.siegTimer = Math.max(0, Number(d.siegTimer) || 0);
     var alt = S.spieler;
     if (d.spieler && d.spieler[1]) {
-      S.spieler = Object.assign({}, alt || neuerSpieler(475, 900, "Gecko", ""), d.spieler[1]);
+      var neuerStand = Object.assign({}, alt || neuerSpieler(475, 900, "Gecko", ""), d.spieler[1]);
+      if (alt && !alt.down && !neuerStand.down) {
+        var zx = Number(d.spieler[1].x), zy = Number(d.spieler[1].y);
+        if (isFinite(zx) && isFinite(zy)) {
+          var sdx = zx - alt.x, sdy = zy - alt.y;
+          // Kleine Abweichung ist nur Netzverzug und wird sanft nachgezogen.
+          // Große Sprünge (Röhre, Treffer, Wiederbelebung) werden übernommen.
+          var abw = Math.hypot(sdx, sdy);
+          if (abw > 72) { neuerStand.x = zx; neuerStand.y = zy; }
+          else if (abw > 16) { neuerStand.x = alt.x + sdx * 0.4; neuerStand.y = alt.y + sdy * 0.4; }
+        }
+      }
+      if (alt) {
+        // Blick und Schwung führt das eigene Gerät, sonst zappelt die Figur.
+        neuerStand.schauWinkel = alt.schauWinkel;
+        neuerStand.angriffAnim = Math.max(alt.angriffAnim || 0, neuerStand.angriffAnim || 0);
+      }
+      S.spieler = neuerStand;
       S.spieler.r = 15;
       S.spieler.ausweichZeit = S.spieler.ausweichZeit || 0;
       S.spieler.revive = S.spieler.revive || 0;
@@ -2097,19 +2342,37 @@
     }
     if (d.spieler && d.spieler[0]) {
       var pp = S.partner;
-      S.partner = Object.assign({}, pp || neuerSpieler(600, 900, "Mitspieler", ""), d.spieler[0]);
+      var neuerPartner = Object.assign({}, pp || neuerSpieler(600, 900, "Mitspieler", ""), d.spieler[0]);
+      if (pp) {
+        var px = Number(d.spieler[0].x), py = Number(d.spieler[0].y);
+        // Auch der Mitspieler wird zwischen zwei Ständen nachgezogen, damit
+        // er nicht im 10-Hz-Takt springt.
+        if (isFinite(px) && isFinite(py) && Math.hypot(px - pp.x, py - pp.y) < 110) {
+          neuerPartner.x = pp.x + (px - pp.x) * 0.55;
+          neuerPartner.y = pp.y + (py - pp.y) * 0.55;
+        }
+      }
+      S.partner = neuerPartner;
       S.partner.r = 15;
       S.partner.angriffWinkel = S.partner.angriffWinkel || 0;
       S.partner.schauWinkel = S.partner.schauWinkel || 0;
     } else if (d.spieler && !d.spieler[0]) {
       S.partner = null;
     }
+    var alteGegner = {};
+    S.gegner.forEach(function (g) { if (g && g.id) alteGegner[g.id] = g; });
     S.gegner = (d.gegner || []).map(function (g) {
       var t = TYPEN[g.typ] || TYPEN.schleim;
-      return Object.assign({}, g, {
+      var neu = Object.assign({}, g, {
         r: t.r, groesse: t.groesse, sprite: t.sprite, speed: 0,
         heimX: g.x, heimY: g.y
       });
+      var altG = alteGegner[g.id];
+      if (altG && Math.hypot(neu.x - altG.x, neu.y - altG.y) < 140) {
+        neu.x = altG.x + (neu.x - altG.x) * 0.6;
+        neu.y = altG.y + (neu.y - altG.y) * 0.6;
+      }
+      return neu;
     });
     if (d.boss) {
       S.boss = Object.assign(neuerBoss(S.gebiet), d.boss, {
@@ -2161,7 +2424,16 @@
     S.tick++;
     S.zeit += dt;
     if (S.online.aktiv && S.online.rolle === "guest") {
+      // Lokale Vorhersage: Die eigene Figur bewegt sich sofort mit der Eingabe.
+      // Der Host bleibt Herr über Gegner und Treffer; sein Stand gleicht nur ab.
       gastEingabeSenden(false);
+      spielerAktualisieren(S.spieler, dt, false);
+      effekteAktualisieren(dt);
+      if (S.spieler) {
+        var zielG = neueKameraZiel(S.spieler);
+        S.kamera.x = lerp(S.kamera.x, zielG.x, Math.min(1, dt * 9));
+        S.kamera.y = lerp(S.kamera.y, zielG.y, Math.min(1, dt * 9));
+      }
       return;
     }
     // Trefferstopp: ein Hauch Stillstand macht den Schlag spürbar.
@@ -2301,8 +2573,8 @@
     zeichneDirektZiele(zeit);
     ctx.restore();
 
-    zeichneAmbiente(zeit);
-    zeichneVignette();
+    if (qualitaet >= 1) zeichneAmbiente(zeit);
+    if (qualitaet >= 2) zeichneVignette();
     if (S.rot > 0) {
       ctx.save();
       ctx.globalAlpha = Math.min(0.42, S.rot * 0.36);
@@ -2543,6 +2815,16 @@
     else if (g.typ === "flatter" || g.typ === "geist") huepf = Math.sin((g.laufFrame || 0) * 2) * 3;
     else huepf = Math.abs(Math.sin((g.laufFrame || 0) * 1.2)) * 2;
     GRAFIK.zeichneSchatten(ctx, g.x, g.y + 1, g.r * 1.1, 5, { alpha: g.typ === "geist" ? 0.14 : 0.26 });
+    if (g.elite) {
+      // Elite-Gegner tragen einen goldenen Ring am Boden.
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,208,120,.9)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(g.x, g.y + 2, g.r * 1.35, g.r * 0.6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
     ctx.save();
     if (g.alpha != null && g.alpha < 1) ctx.globalAlpha = g.alpha;
     GRAFIK.zeichneFigur(ctx, g.sprite || (TYPEN[g.typ] ? TYPEN[g.typ].sprite : "schleim"), S.stil, g.x, g.y - huepf, g.groesse || 34, {
@@ -2791,6 +3073,17 @@
     return meta.gold + (S.online.rolle === "guest" && S.phase === "spiel" ? S.belohnung.gold : 0);
   }
 
+  function setzeText(el, wert) {
+    if (!el) return;
+    var t = String(wert);
+    if (el.__gt !== t) { el.__gt = t; el.textContent = t; }
+  }
+  function setzeBreite(el, prozent) {
+    if (!el) return;
+    var w = (Math.round(prozent * 10) / 10) + "%";
+    if (el.__gw !== w) { el.__gw = w; el.style.width = w; }
+  }
+
   function aktualisiereHud(force) {
     if (!dom.hud || dom.hud.hidden) return;
     if (effektiverTouchModus() !== document.body.dataset.touch) aktualisiereTouchDarstellung();
@@ -2800,22 +3093,22 @@
     var p = S.spieler;
     if (!p) return;
     var level = stufeVonGlut(anzeigeErfahrung());
-    dom.hudName.textContent = p.name || "Gecko";
-    dom.hudStufe.textContent = "Stufe " + level;
-    dom.hudLebenBalken.style.width = clamp(p.hp / Math.max(1, p.maxHp) * 100, 0, 100) + "%";
-    dom.hudLeben.textContent = Math.ceil(p.hp) + " / " + Math.ceil(p.maxHp);
-    dom.hudGold.textContent = "◈ " + anzeigeGold();
-    dom.hudGlut.textContent = "✦ " + anzeigeGlut();
-    dom.hudZone.textContent = S.welt ? zoneVon(p.x) : "Lager";
-    if (dom.bossName && S.boss) dom.bossName.textContent = S.boss.name;
-    dom.hudKills.textContent = S.kills + " besiegt";
-    dom.hudGefaehrten.textContent = S.online.aktiv ? (S.online.rolle === "host" ? "mit " + (S.online.partnerName || "Mitspieler") : "Koop") : (p.begleiter ? GEFAHRTEN.find(function (g) { return g.id === p.begleiter; }).name : "Solo");
-    dom.zielText.textContent = zielText();
-    dom.hudQ.classList.toggle("bereit", p.spezialCd <= 0);
-    dom.hudE.classList.toggle("bereit", p.ausweichCd <= 0);
+    setzeText(dom.hudName, p.name || "Gecko");
+    setzeText(dom.hudStufe, "Stufe " + level);
+    setzeBreite(dom.hudLebenBalken, clamp(p.hp / Math.max(1, p.maxHp) * 100, 0, 100));
+    setzeText(dom.hudLeben, Math.ceil(p.hp) + " / " + Math.ceil(p.maxHp));
+    setzeText(dom.hudGold, "◈ " + anzeigeGold());
+    setzeText(dom.hudGlut, "✦ " + anzeigeGlut());
+    setzeText(dom.hudZone, S.welt ? zoneVon(p.x) : "Lager");
+    if (dom.bossName && S.boss) setzeText(dom.bossName, S.boss.name);
+    setzeText(dom.hudKills, S.kills + " besiegt");
+    setzeText(dom.hudGefaehrten, S.online.aktiv ? (S.online.rolle === "host" ? "mit " + (S.online.partnerName || "Mitspieler") : "Koop") : (p.begleiter ? GEFAHRTEN.find(function (g) { return g.id === p.begleiter; }).name : "Solo"));
+    setzeText(dom.zielText, zielText());
+    if (dom.hudQ.classList.contains("bereit") !== (p.spezialCd <= 0)) dom.hudQ.classList.toggle("bereit", p.spezialCd <= 0);
+    if (dom.hudE.classList.contains("bereit") !== (p.ausweichCd <= 0)) dom.hudE.classList.toggle("bereit", p.ausweichCd <= 0);
     dom.bossLeiste.hidden = !(S.boss && S.boss.aktiv && !S.boss.tot);
     if (S.boss && S.boss.aktiv) {
-      dom.bossBalken.style.width = clamp(S.boss.hp / S.boss.maxHp * 100, 0, 100) + "%";
+      setzeBreite(dom.bossBalken, clamp(S.boss.hp / S.boss.maxHp * 100, 0, 100));
     }
     if (S.online.aktiv) {
       dom.onlineHinweis.hidden = false;
@@ -2928,10 +3221,17 @@
     wahlGruppe(dom.stilWahl, stilEintraege(), AUSWAHL.stil, function (w) { stilSetzen(w, false); });
     wahlGruppe(dom.lagerStile, stilEintraege(), AUSWAHL.stil, function (w) { stilSetzen(w, false); });
     wahlGruppe(dom.begleiterWahl, begleiterEintraege(), meta.begleiter, function (w) { waehleBegleiter(w); });
-    wahlGruppe(dom.lagerTouch, [
+    var touchEintraege = [
       { wert: "direkt", label: "Spielfeld", symbol: "◎", klein: "tippen" },
       { wert: "tasten", label: "Tasten", symbol: "✚", klein: "Steuerkreuz" }
-    ], TOUCH_MODUS, function (w) { setzeTouchModus(w); });
+    ];
+    wahlGruppe(dom.lagerTouch, touchEintraege, TOUCH_MODUS, function (w) { setzeTouchModus(w); });
+    wahlGruppe(dom.startTouch, touchEintraege, TOUCH_MODUS, function (w) { setzeTouchModus(w); });
+    if (dom.startTouchHinweis) {
+      dom.startTouchHinweis.textContent = TOUCH_MODUS === "direkt"
+        ? "Tippen und wischen im Feld – im Online-Koop auf beiden Geräten gleich."
+        : "Steuerkreuz unten links, Schock und Ausweichen unten rechts.";
+    }
     renderStartWerte();
     renderLager();
   }
@@ -2960,7 +3260,7 @@
       '<div class="fortschritt" title="Noch ' + fehlt + ' Glut bis Stufe ' + (level + 1) + '"><i style="width:' + fortschrittProzent() + '%"></i></div>';
     if (dom.startStatus) {
       var b = meta.begleiter && GEFAHRTEN.find(function (g) { return g.id === meta.begleiter; });
-      dom.startStatus.textContent = STUFEN[AUSWAHL.stufe].name + " · " + (b ? b.name : "ohne Begleiter") + " · Flüsterwald";
+      dom.startStatus.textContent = STUFEN[AUSWAHL.stufe].name + " · " + (b ? b.name : "ohne Begleiter") + " · " + (TOUCH_MODUS === "tasten" ? "Tastensteuerung" : "Spielfeld-Steuerung");
     }
     if (dom.startKnopf) {
       var imRahmen = window.parent !== window;
@@ -3192,8 +3492,8 @@
   }
 
   /* ------------------------------------------------------------- Eingaben */
-  function zielImBild(clientX, clientY) {
-    var rect = canvas.getBoundingClientRect();
+  function zielImBild(clientX, clientY, gemessen) {
+    var rect = gemessen || canvas.getBoundingClientRect();
     var skala = Math.max(rect.width / sicht.b, rect.height / sicht.h);
     var ox = (rect.width - sicht.b * skala) / 2;
     var oy = (rect.height - sicht.h * skala) / 2;
@@ -3374,15 +3674,18 @@
       if (e.pointerType !== "touch" || !direkteSteuerungAktiv()) return;
       e.preventDefault();
       try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* optional */ }
+      feldRect = canvas.getBoundingClientRect();
       beruehreFeld(e.clientX, e.clientY, e.pointerId);
     });
     canvas.addEventListener("pointermove", function (e) {
       if (e.pointerType !== "touch" || e.pointerId !== S.wegZeiger || !direkteSteuerungAktiv()) return;
       if (S.autoZiel) return;
       e.preventDefault();
-      setzeWeg(zielImBild(e.clientX, e.clientY));
+      setzeWeg(zielImBild(e.clientX, e.clientY, feldRect));
     });
-    ["pointerup", "pointercancel", "pointerleave"].forEach(function (art) {
+    // Kein pointerleave: Mit Pointer-Capture darf der Finger über den Rand
+    // gleiten, ohne dass der Gecko stehen bleibt.
+    ["pointerup", "pointercancel"].forEach(function (art) {
       canvas.addEventListener(art, function (e) {
         if (e.pointerId !== S.wegZeiger) return;
         S.wegZeiger = null;
@@ -3391,7 +3694,7 @@
       });
     });
     function setzeStick(clientX, clientY) {
-      var r = feld.getBoundingClientRect();
+      var r = stickRect || feld.getBoundingClientRect();
       var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       var dx = (clientX - cx) / (r.width * 0.42);
       var dy = (clientY - cy) / (r.height * 0.42);
@@ -3399,13 +3702,19 @@
       if (l > 1) { dx /= l; dy /= l; }
       S.stick.aktiv = true;
       S.stick.x = dx; S.stick.y = dy;
-      nabe.style.transform = "translate(calc(-50% + " + dx * r.width * 0.28 + "px), calc(-50% + " + dy * r.height * 0.28 + "px))";
+      // Nur schreiben, wenn sich sichtbar etwas ändert: Ein transform je
+      // pointermove (bis 120/s) kostet auf schwachen Geräten spürbar.
+      var tx = Math.round(dx * r.width * 0.28 / 2) * 2;
+      var ty = Math.round(dy * r.height * 0.28 / 2) * 2;
+      var tf = "translate(calc(-50% + " + tx + "px), calc(-50% + " + ty + "px))";
+      if (tf !== stickLetzt) { stickLetzt = tf; nabe.style.transform = tf; }
     }
     feld.addEventListener("pointerdown", function (e) {
       e.preventDefault();
       stoppeDirekt();
       S.stick.id = e.pointerId;
       try { feld.setPointerCapture(e.pointerId); } catch (err) {}
+      stickRect = feld.getBoundingClientRect();
       setzeStick(e.clientX, e.clientY);
     });
     feld.addEventListener("pointermove", function (e) {
@@ -3421,7 +3730,8 @@
     feld.addEventListener("pointercancel", ende);
     function stoppeStick() {
       S.stick = { aktiv: false, x: 0, y: 0, id: null };
-      if (nabe) nabe.style.transform = "translate(-50%,-50%)";
+      stickRect = null;
+      if (nabe && stickLetzt !== "") { stickLetzt = ""; nabe.style.transform = "translate(-50%,-50%)"; }
     }
     window.stoppeStickIntern = stoppeStick;
     dom.touchAngriff.addEventListener("pointerdown", function (e) {
@@ -3588,7 +3898,7 @@
     if (typeof name !== "string") return fehler("unbekannte-aktion");
     var d = pruefeDaten(daten);
     if (d === null) return fehler("daten-muessen-objekt-sein");
-    var bekannt = ["angriff", "spezial", "ausweichen", "richtung", "pause", "weiter", "lager", "begleiter", "onlineEingabe", "onlineStand", "onlinePartnerWeg"];
+    var bekannt = ["angriff", "spezial", "ausweichen", "richtung", "pause", "weiter", "lager", "begleiter", "onlineEingabe", "onlineStand", "onlinePartnerWeg", "tick", "umgebung"];
     if (bekannt.indexOf(name) < 0) return fehler("unbekannte-aktion");
     if (name === "pause") {
       if (!S.laeuft) return fehler("spiel-laeuft-nicht");
@@ -3644,6 +3954,40 @@
       aktionLokal(name);
       return { ok: true };
     }
+    // Nur für Prüfskripte und Bots: Bilder nachrechnen, ohne auf
+    // requestAnimationFrame zu warten (im Hintergrund-Tab pausiert der Browser).
+    if (name === "tick") {
+      if (S.phase !== "spiel" || !S.laeuft || S.pausiert) return fehler("spiel-laeuft-nicht");
+      var sekunden = Number(d.sekunden);
+      if (!isFinite(sekunden) || sekunden <= 0) return fehler("sekunden-ungueltig");
+      var bilder = Math.min(1200, Math.max(1, Math.round(sekunden * 60)));
+      for (var bi = 0; bi < bilder; bi++) aktualisieren(1 / 60);
+      return {
+        ok: true, tick: S.tick,
+        spieler: S.spieler ? { x: Math.round(S.spieler.x), y: Math.round(S.spieler.y), hp: Math.ceil(S.spieler.hp) } : null
+      };
+    }
+    // Nur lesend: feste Objekte und Gegner in der Nähe (für Prüfungen).
+    if (name === "umgebung") {
+      if (!S.welt || !S.spieler) return fehler("spiel-laeuft-nicht");
+      var radius = clamp(Number(d.radius) || 400, 60, 1600);
+      var pp = S.spieler;
+      var objekte = [], nah = [];
+      S.welt.objekte.forEach(function (o) {
+        if (Math.hypot(o.x - pp.x, o.y - pp.y) > radius) return;
+        objekte.push({ art: o.art, x: Math.round(o.x), y: Math.round(o.y), r: Math.round(o.r), kollision: Math.round(o.kollision * 10) / 10 });
+      });
+      S.gegner.forEach(function (g) {
+        if (g.tot || Math.hypot(g.x - pp.x, g.y - pp.y) > radius) return;
+        nah.push({
+          typ: g.typ, name: g.name, x: Math.round(g.x), y: Math.round(g.y),
+          hp: Math.round(g.hp), maxHp: Math.round(g.maxHp),
+          schaden: Math.round(g.schaden * 10) / 10, takt: Math.round((g.takt || 1.05) * 100) / 100,
+          elite: Boolean(g.elite)
+        });
+      });
+      return { ok: true, spieler: { x: Math.round(pp.x), y: Math.round(pp.y), r: pp.r }, objekte: objekte, gegner: nah };
+    }
     return fehler("unbekannte-aktion");
   }
 
@@ -3691,16 +4035,52 @@
     api.pause = function () { try { return apiPause(); } catch (e) { return fehler("interner-fehler"); } };
     api.resume = function () { try { return apiResume(); } catch (e) { return fehler("interner-fehler"); } };
     api.aktion = function (name, daten) { try { return apiAktion(name, daten); } catch (e) { return fehler("interner-fehler"); } };
+    // Nur für die Brücke: der reine Stand ohne JSON-Kopie. Halbiert die Arbeit
+    // pro Netzwerktakt auf dem Host.
+    api.stand = function () {
+      try { return (S.online.aktiv && S.online.rolle === "host" && S.welt) ? baueStand() : null; }
+      catch (e) { return null; }
+    };
     return Object.freeze(api);
   }
 
   /* --------------------------------------------------------------- Schleife */
+  function setzeQualitaet(q) {
+    var neu = clamp(q, 0, QUALITAET_MAX);
+    if (neu === qualitaet) return;
+    qualitaet = neu;
+    try { localStorage.setItem("gecko-reborn-qualitaet", String(qualitaet)); } catch (e) { /* optional */ }
+    passeCanvasAn();
+    if (document.body) document.body.dataset.qualitaet = String(qualitaet);
+  }
+  // Rollendes Fenster statt aufeinanderfolgender Bilder: Auf schwachen Geräten
+  // wechseln sich 16- und 33-ms-Bilder ab; „45 langsame Bilder in Folge“ wurde
+  // dabei nie erreicht und die Grafik blieb auf der höchsten Stufe hängen.
+  function messeBildzeit(dt) {
+    if (S.phase !== "spiel" || !S.laeuft || S.pausiert) { bildFenster.n = 0; return; }
+    var f = bildFenster;
+    f.n++; f.summe += dt;
+    if (dt > 0.024) f.langsam++;
+    if (dt < 0.0185) f.schnell++;
+    if (f.n < 90) return;
+    var schnitt = f.summe / f.n;
+    if (schnitt > 0.021 && f.langsam > f.n * 0.25 && qualitaet > 0) setzeQualitaet(qualitaet - 1);
+    else if (f.n >= 180 && schnitt < 0.0178 && f.schnell > f.n * 0.92 && qualitaet < QUALITAET_MAX) setzeQualitaet(qualitaet + 1);
+    f.n = 0; f.summe = 0; f.langsam = 0; f.schnell = 0;
+  }
+
   function schleife(jetzt) {
     var dt = letzteZeit ? Math.min(0.033, (jetzt - letzteZeit) / 1000) : 0.016;
     letzteZeit = jetzt;
-    if (S.phase === "spiel" && S.laeuft && !S.pausiert) aktualisieren(dt);
-    zeichne(jetzt / 1000);
-    if (S.phase === "spiel" && S.laeuft && !S.pausiert) aktualisiereHud(false);
+    if (S.phase === "spiel" && S.laeuft && !S.pausiert) {
+      aktualisieren(dt);
+      messeBildzeit(dt);
+      zeichne(jetzt / 1000);
+      aktualisiereHud(false);
+    } else if (S.phase !== "spiel") {
+      zeichne(jetzt / 1000);
+    }
+    // Pausiert bleibt das letzte Bild stehen; das DOM-Blatt liegt darüber.
     window.requestAnimationFrame(schleife);
   }
 
@@ -3739,7 +4119,8 @@
       pauseKnopf: $("pauseKnopf"), vollbild: $("vollbildKnopf"),
       stickFeld: $("stickFeld"), stickNabe: $("stickNabe"),
       touchAngriff: $("touchAngriff"), touchSpezial: $("touchSpezial"), touchAusweichen: $("touchAusweichen"),
-      touchHinweis: $("touchHinweis"), lagerTouch: $("lagerTouch")
+      touchHinweis: $("touchHinweis"), lagerTouch: $("lagerTouch"),
+      startTouch: $("startTouch"), startTouchHinweis: $("startTouchHinweis")
     };
     canvas = $("feld");
     ctx = canvas.getContext("2d");

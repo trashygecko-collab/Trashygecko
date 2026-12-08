@@ -2661,7 +2661,7 @@ if (new URLSearchParams(location.search).has("debug")){
 const ONLINE_RAUM = (new URLSearchParams(location.search).get("room") || "").trim().toUpperCase();
 const ONLINE_ID = (new URLSearchParams(location.search).get("id") || "").trim();
 const ONLINE_NAME = (new URLSearchParams(location.search).get("name") || "").trim() || "Spieler";
-if (/^TG-[A-F0-9]{4}$/.test(ONLINE_RAUM) && ONLINE_ID && window.WG){
+if (/^TG-[A-Z0-9]{4,}$/.test(ONLINE_RAUM) && ONLINE_ID && window.WG){
   WG.leben({ room:ONLINE_RAUM, id:ONLINE_ID, name:ONLINE_NAME });
 }
 

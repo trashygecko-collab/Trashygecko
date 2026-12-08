@@ -1387,7 +1387,7 @@ function blattZeigen() {
   const besteGesamt = Math.min(...sp.spieler.map((p) => p.punkte));
   el.blattText.textContent = fertig
     ? "Endstand nach " + sp.runde + (sp.runde === 1 ? " Runde" : " Runden") + " – wer zuerst 100 Punkte hat, verliert."
-    : "Punkte dieser Runde und Gesamtstand. Die nächste Runde beginnt nur auf Knopfdruck.";
+    : (sp.notiz || "Punkte dieser Runde und Gesamtstand. Die nächste Runde beginnt nur auf Knopfdruck.");
   el.blattTabelle.innerHTML = "";
   sp.spieler.forEach((p, i) => {
     const z = document.createElement("div");
@@ -1417,7 +1417,9 @@ function blattZeigen() {
     b.type = "button";
     b.className = "primary";
     b.textContent = "Neue Partie";
-    b.addEventListener("click", () => starten({}));
+    // Online entscheidet der Server: reset teilt eine frische Partie aus.
+    // starten({}) würde hier eine lokale Partie im Rahmen beginnen.
+    b.addEventListener("click", () => { if (sp.online) melde("neu", {}); else starten({}); });
     el.blattKnoepfe.appendChild(b);
     const c = document.createElement("button");
     c.type = "button";
@@ -1682,8 +1684,12 @@ function standUebernehmen(g, ich) {
   const rang = { invited: 0, active: 1, finished: 2 };
   // Ein verspäteter Abruf darf einen bereits ausgeteilten Stand derselben
   // Partie nicht wieder auf "invited" zurückdrehen.
+  // Ein Neustart nach Spielende kommt mit derselben Partie-ID und "active"
+  // zurück; nur ein verspätetes "invited" darf einen laufenden Stand nicht
+  // zurückdrehen. Früher fiel auch der Reset hier heraus und das Endblatt
+  // blieb über der neuen Partie stehen.
   if (sp && sp.online && sp.id === String(g.id || "") &&
-      (rang[g.status] || 0) < (rang[sp.status] || 0)) {
+      (rang[g.status] || 0) < (rang[sp.status] || 0) && sp.status !== "finished") {
     return { ok: false, fehler: "veralteter-stand" };
   }
   const spieler = g.spieler.map((s, i) => ({

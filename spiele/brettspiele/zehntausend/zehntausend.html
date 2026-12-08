@@ -1471,7 +1471,10 @@ function istBot(sp) {
 // Ein Mensch ist nur am Zug, wenn kein Bot dran ist und nichts anhält.
 function menschDran() {
   return S.laeuft && !S.beendet && !S.pausiert &&
-    !istBot(aktiverSpieler());
+    !istBot(aktiverSpieler()) &&
+    // Im Spielraum ist nur der eigene Platz bedienbar; die anderen Plätze
+    // gehören anderen Geräten (der Server lehnt fremde Züge ohnehin ab).
+    (!online || !!(aktiverSpieler() && aktiverSpieler().ich));
 }
 
 function darfWuerfeln() {
@@ -1707,6 +1710,7 @@ function versteckePech() {
 function wuerfelKlick(i) {
   if (!menschDran() || S.gesperrt) return;
   if (S.gesichert[i] || S.wuerfel[i] === 0) return;
+  if (online) { S.auswahl[i] = !S.auswahl[i]; zeichne(); return; }
   S.auswahl[i] = !S.auswahl[i];
   const wert = S.wuerfel[i];
   if (S.auswahl[i]) {
@@ -1846,6 +1850,7 @@ function wuerfelnMoeglich() {
 }
 
 function wuerfelnOderWeiter() {
+  if (online) { meldeZehn(darfWeiter() ? "weiter" : "wurf"); return; }
   if (darfWeiter()) weiterwuerfeln();
   else wuerfeln();
 }
@@ -1884,6 +1889,7 @@ async function weiterwuerfeln(vonBot) {
 
 async function sichern(vonBot) {
   if (!darfSichern(vonBot)) return;
+  if (online) { meldeZehn("sichern", { auswahl: S.auswahl.slice() }); return; }
   sichereAuswahl();
   const summe = S.zugPunkte;
   if (summe < EINSTIEG) {
@@ -2156,6 +2162,7 @@ function fortsetzen() {
    Speichern und Wiederaufnehmen
    ============================================================ */
 function speichern() {
+  if (online) return;
   // Nur eine laufende Partie wird gespeichert; ein Abbruch oder die offene
   // Auswahl darf einen guten Stand nicht überschreiben.
   if (!S.laeuft || S.beendet) return;
@@ -2539,6 +2546,10 @@ const API = {
         if (!S.laeuft || S.beendet) return { ok: false, fehler: "spiel-laeuft-nicht" };
         starteSpiel(S.spieler.map((sp) => ({ name: sp.name, bot: !!sp.bot })), S.modus);
         return { ok: true };
+      case "online":
+        return onlineUebernehmen(d);
+      case "stand":
+        return standUebernehmen(d.spiel || d.stand, d.ich || null);
       case "start":
         return this.start();
       case "regeln":
@@ -2647,6 +2658,141 @@ function initialisieren() {
   feuere("bereit", { version: API.version });
 }
 
+/* ============================================================
+   Online über den Connector (Schnittstelle 2.0)
+   Der Server führt den Spielstand, der Connector holt ihn und schiebt
+   ihn über aktion("stand") hierher. Das Spiel rechnet online nichts
+   selbst, sondern zeigt nur an und meldet Absichten als Ereignis
+   (zehntausend:wurf / :weiter / :sichern / :waehlen).
+
+   Diese Anbindung gab es vor der Umstellung auf Schnittstelle 2.0
+   (Commit d1ff121 hat sie entfernt). Sie ist hier wiederhergestellt –
+   im Aufbau wie bei Pig, weil die Gerätebindung des Servers verlangt,
+   dass der Connector die Abfragen stellt.
+   ============================================================ */
+let online = null;            // { id, name } – Stand kommt über aktion("stand")
+let onlineStandMarke = "";
+
+function meldeZehn(name, daten) {
+  try {
+    window.dispatchEvent(new CustomEvent("zehntausend:" + name, { detail: daten || {} }));
+  } catch (e) {
+    window.dispatchEvent(new Event("zehntausend:" + name));
+  }
+}
+
+// start({online:{id,name}}) – der Connector meldet, dass er den Stand führt.
+function onlineUebernehmen(konf) {
+  if (!konf || typeof konf !== "object" || typeof konf.online !== "object" || !konf.online ||
+      typeof konf.online.id !== "string" || !konf.online.id) {
+    return { ok: false, fehler: "online-muss-id-haben" };
+  }
+  // Eine laufende lokale Partie bleibt dem Spieler; er hat sie selbst gestartet.
+  if (S.laeuft && !S.beendet && !online) return { ok: true, ignoriert: true };
+  online = {
+    id: konf.online.id,
+    name: typeof konf.online.name === "string" && konf.online.name ? konf.online.name : "Du"
+  };
+  botTimerLoeschen();
+  $("startSchleier").hidden = true;
+  $("endeSchleier").hidden = true;
+  hinweis("Warte auf den Tisch …", "");
+  zeichne();
+  return { ok: true, online: true };
+}
+
+/* Der Serverstand wird übernommen: Namen, Punkte, wer dran ist, Würfel und
+   die gesicherten Würfel. Die eigene Auswahl bleibt stehen, solange der
+   Stand derselbe ist – sonst könnte man keinen Würfel antippen. */
+function standUebernehmen(g, ich) {
+  if (ich && typeof ich.id === "string" && !online) online = { id: ich.id, name: ich.name || "Du" };
+  if (!g) {
+    S.laeuft = false;
+    S.beendet = false;
+    S.spieler = [];
+    hinweis("In diesem Spielraum läuft gerade keine 10.000-Runde.", "");
+    zeichne();
+    return { ok: true, status: "leer" };
+  }
+  const vorher = S.wuerfel.slice();
+  const spieler = Array.isArray(g.players) ? g.players : [];
+  const marke = String(g.id || "") + "#" + (Number(g.wuerfe) || 0) + "#" + (Number(g.current) || 0);
+  S.spieler = spieler.map((p) => ({
+    name: p.name || "Spieler",
+    punkte: Number(p.punkte) || 0,
+    bot: !!(g.botId && p.id === g.botId),
+    ich: !!(online && p.id === online.id)
+  }));
+  S.dran = Math.min(Number(g.current) || 0, Math.max(0, S.spieler.length - 1));
+  S.wuerfel = Array.from({ length: 6 }, (_, i) => Number(g.wuerfel && g.wuerfel[i]) || 0);
+  S.gesichert = Array.from({ length: 6 }, (_, i) => !!(g.gesichert && g.gesichert[i]));
+  const neuerStand = marke !== onlineStandMarke;
+  onlineStandMarke = marke;
+  if (neuerStand) S.auswahl = [false, false, false, false, false, false];
+  S.wurfPunkte = Number(g.wurfPunkte) || 0;
+  S.zugPunkte = Number(g.zugPunkte) || 0;
+  S.wuerfe = Number(g.wuerfe) || 0;
+  S.laeuft = g.status === "active";
+  S.beendet = g.status === "finished";
+  S.gesperrt = false;
+  S.pausiert = false;
+  S.sieger = g.winner || "";
+  $("startSchleier").hidden = true;
+
+  if (g.status === "invited") {
+    S.laeuft = false;
+    $("endeSchleier").hidden = true;
+    hinweis("10.000: " + spieler.length + " am Tisch – alle drücken im Connector BEREIT.", "");
+    zeichne();
+    return { ok: true, status: "invited" };
+  }
+  if (g.status === "finished") {
+    $("endeTitel").textContent = (g.winner || "Spiel beendet") + " gewinnt";
+    $("endeUnter").textContent = g.note || "";
+    const liste = $("rangListe");
+    if (liste) {
+      liste.innerHTML = "";
+      spieler.slice().sort((a, b) => (Number(b.punkte) || 0) - (Number(a.punkte) || 0)).forEach((p, platz) => {
+        const li = document.createElement("li");
+        const a = document.createElement("span");
+        a.className = "platz";
+        a.textContent = platz + 1 + ".";
+        const b = document.createElement("span");
+        b.textContent = p.name;
+        const c = document.createElement("span");
+        c.className = "punkte";
+        c.textContent = (Number(p.punkte) || 0).toLocaleString("de-DE");
+        li.append(a, b, c);
+        liste.appendChild(li);
+      });
+    }
+    $("endeSchleier").hidden = false;
+    hinweis(g.note || "", "gut");
+    zeichne();
+    return { ok: true, status: "finished" };
+  }
+
+  $("endeSchleier").hidden = true;
+  const neu = S.wuerfel.some((w, i) => w !== vorher[i]);
+  zeichne();
+  if (neu) blinkeWuerfelOnline();
+  const dran = spieler[S.dran];
+  if (dran && online && dran.id !== online.id) {
+    hinweis("Warte auf " + dran.name + " …", "");
+  } else if (g.note && neuerStand) {
+    hinweis(g.note, g.fehlwurf ? "schlecht" : "");
+  }
+  return { ok: true, status: "active", zug: S.dran };
+}
+
+function blinkeWuerfelOnline() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  knoepfe.forEach((b, i) => {
+    if (S.gesichert[i] || S.wuerfel[i] === 0) return;
+    b.classList.add("rollt");
+    setTimeout(() => b.classList.remove("rollt"), 420);
+  });
+}
 initialisieren();
 })();
 </script>

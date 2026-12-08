@@ -365,6 +365,13 @@ im Browser gespielt).
   Clients, Arschloch mit drei (es verlangt drei Plätze) – Start ohne Klick,
   je eine echte Aktion (Karte, Tausch, Passen, Bank legen), gleicher
   gemeinsamer Stand, keine Seitenfehler.
+- Automatischer Eintritt, vierte Gruppe: sechs Brettspiele mit Klickzielen
+  (Tic Tac Toe, Vier gewinnt, Reversi, Memory, Bingo, Domino) mit zwei Clients,
+  jedes Spiel zweimal – Start ohne Klick, echter Klick, gleicher gemeinsamer
+  Stand, keine Seitenfehler (30 Prüfungen je Lauf). Die übrigen 18 Brettspiele
+  bleiben mit ihrer `fensterApi` registriert und gelten als noch nicht
+  untersucht: ihr Klick erreicht den Server beim automatischen Eintritt nicht
+  (kein POST), weil die Seite die laufende Brücke braucht.
 - Ein `/api/vertrag`-Ruf liefert alle 63 Verträge (einmal je Seite, ~14 KB).
 - 31 Spiele laufen über `TGBruecke` (Pig, 10.000, Tic Tac Toe, Vier gewinnt,
   Memory, Mühle, Dame, Halma, Domino, Gänsespiel, Schiffe, Chicago, Kniffel,
@@ -372,4 +379,4 @@ im Browser gespielt).
   Schwimmen, Skyjo, Lügen Mäxchen, Arschloch, Doodle Jump, Backgammon, Go,
   Bingo, Mau Mau, Mastermind, Reversi), 4 alte Einzelbrücken stehen noch in
   `connector.html` (labyrinth, malen, quizshow, schach), 28 sind Sonderwege
-  (Abschnitt 9). 24 Spiele haben keinen ausreichenden Zwei-Client-Test.
+  (Abschnitt 9). 18 Spiele haben keinen ausreichenden Zwei-Client-Test.

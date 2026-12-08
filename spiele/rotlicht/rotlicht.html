@@ -1049,7 +1049,6 @@ html[data-stil="buben"] .toast{background:#07141cf2}
 html[data-stil="buben"] .schleier{background:#02060ae0}
 
 /* ------------------------------------------------------ Start und Pause */
-.kopf-pause{align-self:center;margin-left:2px}
 .startkarte{width:min(92vw,460px);max-height:92vh;overflow:auto;text-align:left}
 .start-marke{text-align:center;font-size:27px;font-weight:900;letter-spacing:.15em;line-height:1.05;color:var(--pink);text-shadow:0 0 16px #ff3d8a88}
 .startkarte h2{margin:6px 0 4px;font-size:17px;text-align:center;letter-spacing:.01em}
@@ -1061,7 +1060,6 @@ html[data-stil="buben"] .schleier{background:#02060ae0}
 .startstil{display:flex;justify-content:center;margin:10px 0 2px;color:var(--ink)}
 .startkarte .knopf{width:100%;margin-top:8px}
 .startfuss{margin:10px 0 0 !important;font-size:11px !important;text-align:center;color:var(--muted)}
-body.pausiert .buehne{filter:saturate(.7)}
 
 /* ------------------------------------------- Personalmarkt, Zimmer & Cast */
 .bernd-hinweis{flex-wrap:wrap}
@@ -1183,36 +1181,65 @@ body.pausiert .buehne{filter:saturate(.7)}
 @media(max-width:520px){.rg-strip{flex-direction:column;align-items:stretch}.rg-strip .rg-text{font-size:12px}
   .rg-svg{max-height:150px}}
 
-/* --------------------------------------------------- UX-Umbau: Kopfzone */
-.kopf{order:1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;
-  grid-template-areas:"marke konto pause" "status status status" "karriere karriere karriere" "warnungen warnungen warnungen";
-  gap:6px 12px;padding:10px 12px;align-items:center}
-.kopf .marke{grid-area:marke}
-.kopf .konto{grid-area:konto;margin-left:0;align-items:flex-end}
-.kopf .kopf-pause{grid-area:pause;align-self:start}
+/* --------------------------------------------------- Kopfzone: nur Kasse, Stunde, Ruf, XP */
+.kopf{order:1;display:flex;align-items:center;gap:8px 12px;padding:8px 12px;flex-wrap:wrap}
+.kopf .marke{flex:0 0 auto}
+.kopf .konto{flex:1 1 auto;margin-left:auto;align-items:flex-end}
 .kopf .geld{font-size:26px;line-height:1.05}
-.kopf .geld-neben{font-size:11px}
-.kopf-status{grid-area:status;display:flex;align-items:center;gap:8px;min-width:0}
-.kopf-status .chip{display:flex;align-items:center;gap:6px;padding:3px 9px 3px 3px;border-radius:999px;
-  background:#1c0713ee;border:1px solid var(--rand);font-size:11px;font-weight:700;white-space:nowrap;max-width:45vw;overflow:hidden}
-.kopf-status .chip span{overflow:hidden;text-overflow:ellipsis}
-.kopf-status .fortschritt{flex:1 1 auto;height:18px}
-.kopf-status .fortschritt span{font-size:10px;line-height:16px}
-.karriere{grid-area:karriere;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;
-  padding:4px 8px;border-radius:9px;background:#ffffff07;border:1px solid #ffcf5c26;font-size:11px;line-height:1.3}
-.karriere-marke{font-size:8.5px;font-weight:900;letter-spacing:.14em;color:var(--gold)}
-.karriere b{font-size:12px}
-.karriere-faehig{color:var(--muted);max-width:34ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.karriere-balken{position:relative;flex:0 0 90px;height:6px;border-radius:999px;background:#1a0612;border:1px solid #ff3d8a33;overflow:hidden}
-.karriere-balken b{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#ff3d8a,#ffcf5c)}
-.karriere em{color:var(--gold);font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
-.karriere-hinweis{color:var(--muted);flex:1 1 180px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.karriere .knopf[hidden]{display:none}
-.warnungen{grid-area:warnungen;display:flex;gap:6px;flex-wrap:wrap}
-.warn-chip{border:1px solid #ffcf5c55;background:#ffcf5c14;color:var(--gold);border-radius:999px;
-  padding:3px 9px;font-size:10.5px;font-weight:700;font-family:inherit;cursor:pointer;line-height:1.3}
-.warn-chip.wichtig{border-color:#ff3d8a88;background:#ff3d8a18;color:var(--pink-hell)}
-.warn-chip:hover{background:#ffcf5c22}
+.kopf .geld-neben{font-size:11px;gap:5px}
+
+/* Karriere lebt im Szene-Bereich, nicht dauerhaft im Kopf. */
+.karriere-karte{display:flex;flex-direction:column;gap:5px;border-color:#ffcf5c40}
+.karriere-kopf{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.karriere-kopf span{font-size:8.5px;font-weight:900;letter-spacing:.14em;color:var(--gold)}
+.karriere-kopf b{font-size:14px}
+.karriere-kopf em{margin-left:auto;font-style:normal;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.karriere-karte .karriere-balken{position:relative;height:7px;border-radius:999px;background:#1a0612;border:1px solid #ff3d8a33;overflow:hidden}
+.karriere-karte .karriere-balken b{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#ff3d8a,#ffcf5c)}
+.karriere-karte p{margin:0;font-size:11px;line-height:1.35;color:var(--muted)}
+.karriere-karte p b{color:var(--ink)}
+.karriere-karte .knopf{align-self:flex-start;margin-top:2px}
+
+/* Entwicklung: Ausgangslage, Besitz und nächster echter Schritt. */
+.entwicklung-karte{border-color:var(--rand-gold)}
+.entwicklung-kopf{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.entwicklung-kopf span{font-size:8.5px;font-weight:900;letter-spacing:.14em;color:var(--gold)}
+.entwicklung-kopf b{font-size:16px}
+.entwicklung-jetzt{margin:2px 0 6px;font-size:11.5px;line-height:1.4;color:var(--muted)}
+.entwicklung-schritt{padding:8px 10px;border:1px solid #ffcf5c40;border-radius:11px;background:#ffcf5c0b}
+.entwicklung-schritt b{display:block;font-size:12.5px}
+.entwicklung-schritt span{display:block;margin:2px 0 6px;font-size:11px;line-height:1.4;color:var(--muted)}
+.entwicklung-liste{display:grid;gap:4px;margin-top:7px}
+.entwicklung-punkt{display:flex;align-items:baseline;gap:7px;padding:4px 7px;border-radius:8px;background:#ffffff05;font-size:10.5px;color:var(--muted)}
+.entwicklung-punkt b{color:var(--ink);font-size:11px;white-space:nowrap}
+.entwicklung-punkt.erreicht{border-left:2px solid var(--gut)}
+.entwicklung-punkt.naechste{border-left:2px solid var(--gold);background:#ffcf5c0d}
+
+/* Besitz: nur tatsächliche Zimmer und Betten. */
+.zimmer-liste{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.zimmer-chip{padding:3px 7px;border-radius:999px;border:1px solid #ffffff14;background:#ffffff06;
+  font-size:10px;color:var(--muted);white-space:nowrap}
+.zimmer-chip b{color:var(--ink)}
+.zimmer-chip.frei{border-color:#7ef0b040;color:var(--gut)}
+.zimmer-chip.belegt{border-color:#ffcf5c55;color:var(--gold)}
+.stamm-leer{margin:2px 2px 6px;font-size:11px;line-height:1.4;color:var(--muted)}
+
+/* Sexshop vor der Übernahme: Einkauf und ein klares Ziel. */
+.shop-front{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;
+  padding:10px;border:1px solid var(--rand-gold);border-radius:13px;background:#ffffff05}
+.shop-front .bernd-portrait{width:64px;height:64px;border-radius:13px}
+.shop-front b{display:block;font-size:14px}
+.shop-front p{margin:2px 0 0;font-size:11.5px;line-height:1.4;color:var(--muted)}
+.shop-kauf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:8px 10px;
+  border:1px solid #ffffff14;border-radius:11px;background:#ffffff05;font-size:11px;color:var(--muted)}
+.shop-kauf b{color:var(--ink)}
+.shop-kauf .knopf{margin-left:auto}
+.shop-uebernahme{border-color:#ffcf5c55;background:linear-gradient(135deg,#ffcf5c0d,#ffffff04)}
+.shop-uebernahme .k-kopf{margin-bottom:4px}
+.shop-uebernahme p{margin:0;font-size:11px;line-height:1.4;color:var(--muted)}
+.shop-uebernahme .knopf{margin-top:7px}
+
+/* --------------------------------------------------- UX-Umbau: Dauerflächen */
 
 /* --------------------------------------------------- UX-Umbau: Dauerflächen */
 .aktionen{order:2;grid-template-columns:1fr 1fr;gap:8px}
@@ -1273,16 +1300,12 @@ body.pausiert .buehne{filter:saturate(.7)}
 .archiv-inhalt .abschnitt:first-child{margin-top:0}
 
 @media(max-width:640px){
-  .kopf{grid-template-columns:minmax(0,1fr) auto;
-    grid-template-areas:"marke pause" "konto konto" "status status" "karriere karriere" "warnungen warnungen";
-    padding:8px 10px;gap:5px 8px}
-  .kopf .konto{align-items:flex-start}
+  .kopf{display:flex;flex-wrap:wrap;gap:4px 8px;padding:8px 10px}
+  .kopf .marke{flex:0 0 auto}
+  .kopf .konto{flex:1 1 100%;align-items:flex-start;margin-left:0}
   .kopf .geld{font-size:24px}
-  .kopf .kopf-pause{align-self:center}
-  .kopf-status .chip{max-width:52vw}
-  .karriere{gap:3px 7px;font-size:10.5px}
-  .karriere-faehig{display:block;flex:1 1 100%;max-width:none;white-space:normal;font-size:10px}
-  .karriere-hinweis{flex:1 1 100%;white-space:normal}
+  .kopf .geld-neben{font-size:10.5px;flex-wrap:wrap}
+  .karriere-karte p{font-size:10.5px}
   .aktion{min-height:0;padding:6px 9px}
   .aktion .a-status{font-size:10px}
   .aktion .a-text{display:none}
@@ -1301,7 +1324,6 @@ body.pausiert .buehne{filter:saturate(.7)}
   <header class="kopf">
     <div class="marke">
       <div class="logo">ROT<span>LICHT</span></div>
-      <div class="unter">Vom Straßenstrich zum Sexshop-Imperium</div>
     </div>
     <div class="konto">
       <div class="geld" id="geld">0,00 €</div>
@@ -1309,23 +1331,10 @@ body.pausiert .buehne{filter:saturate(.7)}
         <span id="proStunde">0,00 €/h</span>
         <span class="punkt">·</span>
         <span>Ruf <b id="kopfRuf">0</b></span>
+        <span class="punkt">·</span>
+        <b id="chefXpKopf">0 XP</b>
       </div>
     </div>
-    <button class="knopf klein kopf-pause" id="pauseKnopf" type="button" aria-pressed="false" hidden>Pause</button>
-    <div class="kopf-status">
-      <div class="chip"><b class="stufe-nr" id="stufeNr">1</b><span id="stufeName">Straßenarbeit</span></div>
-      <div class="fortschritt" id="fortschritt"><i id="fortschrittBalken"></i><span id="fortschrittText">Nächste Stufe: 500 €</span></div>
-    </div>
-    <div class="karriere">
-      <span class="karriere-marke">KARRIERE</span>
-      <b id="chefName">Straßenneuling</b>
-      <span class="karriere-faehig" id="chefFaehig"></span>
-      <i class="karriere-balken"><b id="chefBalken"></b></i>
-      <em id="chefXp">0 XP</em>
-      <span class="karriere-hinweis" id="chefFehlt"></span>
-      <button class="knopf klein kauf" id="chefAufstieg" type="button" hidden>Aufsteigen</button>
-    </div>
-    <div class="warnungen" id="warnungen" hidden></div>
   </header>
 
   <section class="buehne" id="buehneBlock" aria-label="Dein Viertel">
@@ -1406,11 +1415,6 @@ body.pausiert .buehne{filter:saturate(.7)}
       <span class="a-vorrat">Vorrat: <b id="kondome">0</b> Kondome</span>
       <i class="takt-balken" id="balkenExtra" style="transform:scaleX(0)"></i>
     </button>
-
-    <div class="kondom-leiste">
-      <span>Viererpack <b>5 €</b> · ein Zusatzgeschäft, ein Kondom – Sicherheit macht erst richtig Spaß</span>
-      <button class="knopf klein" id="kondomeKaufen" type="button">Nachkaufen</button>
-    </div>
   </section>
 
   <nav class="reiter" id="reiter" role="tablist" aria-label="Bereiche">
@@ -1452,25 +1456,17 @@ body.pausiert .buehne{filter:saturate(.7)}
 <div class="schleier" id="startSchleier">
   <div class="bericht startkarte" role="dialog" aria-modal="true" aria-labelledby="startTitel">
     <div class="start-marke">ROT<span style="color:var(--gold)">LICHT</span></div>
-    <h2 id="startTitel">Vom Straßenstrich zum Sexshop-Imperium</h2>
+    <h2 id="startTitel">Willkommen im Rotlicht</h2>
     <p class="starttext">Ein Laternenpfahl, eine Decke und große Träume – mehr braucht es nicht, um aus einer Straßenecke ein Sexshop-Imperium zu machen. Bernd hält das Lager, du hältst die Nerven, und irgendwo zwischen Gleitgel und Glitzer wartet der nächste Kunde mit einem sehr speziellen Wunsch.</p>
     <div class="startstand">
-      <div><span>Stufe</span><b id="startStufe">1</b></div>
+      <div><span>Wohnung</span><b id="startStufe">Straße</b></div>
       <div><span>Geld</span><b id="startGeld">0,00 €</b></div>
       <div><span>Personal</span><b id="startPersonal">0</b></div>
     </div>
     <div class="startstil" id="startStil" data-tg-stil></div>
-    <button class="knopf kauf" id="startLos" type="button">Laden aufschließen</button>
+    <button class="knopf kauf" id="startLos" type="button">Auf die Straße</button>
     <button class="knopf klein" id="startNeu" type="button">Neu anfangen</button>
     <p class="startfuss">Der Spielstand bleibt in diesem Browser. Alle Personen sind erwachsen, alle Tätigkeiten freiwillig – und alle Ausreden sind erfunden.</p>
-  </div>
-</div>
-
-<div class="schleier" id="pauseSchleier" hidden>
-  <div class="bericht" role="dialog" aria-modal="true" aria-labelledby="pauseTitel">
-    <h2 id="pauseTitel">Pause</h2>
-    <p>Pause. Die Betten sind frisch bezogen, das Personal steht bereit – nur du gönnst dir kurz Luft.</p>
-    <button class="knopf kauf" id="pauseWeiter" type="button">Weitermachen</button>
   </div>
 </div>
 
@@ -1488,7 +1484,6 @@ body.pausiert .buehne{filter:saturate(.7)}
 </div>
 
 <script src="../stil.js"></script>
-<script src="../zurueck.js" data-ziel=".kopf"></script>
 <script src="rotlicht-grafik.js"></script>
 <script src="rotlicht-kern.js"></script>
 <script src="rotlicht-oberflaeche.js"></script>

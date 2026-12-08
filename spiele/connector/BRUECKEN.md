@@ -272,3 +272,11 @@ Prüfungen grün, dazu die leeren Räume mit „Partie eröffnen“ (Halma 4, Sc
 Schwimmen, Skyjo, Lügen Mäxchen je 6) sowie „Runde eröffnen“ (Arschloch 6,
 Bingo 1) und „Rennen eröffnen“ (Doodle Jump 6). Einzelheiten
 in `CONNECTOR2.md`.
+
+Gruppe 5 (Brettspiele im automatischen Eintritt, Register-`fensterApi`):
+Tic Tac Toe, Vier gewinnt, Reversi, Memory, Bingo und Domino mit zwei Clients
+je zweimal bis zu einer echten Aktion geprüft – je 30 Prüfungen grün (Start ohne
+Klick, Klick ändert den Serverstand, gleicher gemeinsamer Stand, Statuszeile
+ohne Fehler, keine Seitenfehler). Die übrigen 18 Brettspiele bleiben unverändert
+im Register; bei ihnen löst ein Klick ohne laufende Brücke keinen POST aus
+(Leinwand oder Brücken-Knopf). Sie sind noch nicht untersucht.

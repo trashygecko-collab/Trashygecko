@@ -662,7 +662,20 @@ function tgBotNamenZiehen(anzahl, belegt) {
     var hinweis = el.hinweis;
     var statusH = status ? status.getBoundingClientRect().height : 0;
     var hinweisH = hinweis && getComputedStyle(hinweis).display !== "none" ? hinweis.getBoundingClientRect().height : 0;
-    var hoehe = platz.height - statusH - hinweisH - 22;
+    // Die Höhe kommt aus dem sichtbaren Rahmen, nicht aus .spiel selbst:
+    // Der Block wächst mit dem Brett (flex:1). Wer ihn misst, misst sein
+    // eigenes Ergebnis – das Brett wurde dadurch bei jedem Durchlauf breiter,
+    // bis es im Spielbereich des Verbinders unten herausschaute.
+    // Abgezogen wird alles, was neben dem Brett Platz braucht: Status,
+    // Hinweis, Innenabstände, Fugen und die Bedienleiste darunter.
+    var leiste = document.getElementById("leiste");
+    var leisteH = leiste ? leiste.getBoundingClientRect().height : 0;
+    var spielStil = getComputedStyle(el.spiel);
+    var pad = (parseFloat(spielStil.paddingTop) || 0) + (parseFloat(spielStil.paddingBottom) || 0);
+    var fuge = parseFloat(spielStil.rowGap) || 0;
+    var oben = platz.top + (window.scrollY || 0);
+    var hoehe = window.innerHeight - oben - statusH - hinweisH - leisteH - pad - fuge * 2 - 4;
+    if (!(hoehe > 0)) return;
     var w = Math.min(platz.width, hoehe * COLS / ROWS);
     w = Math.max(240, Math.floor(w));
     if (w === breite) return;

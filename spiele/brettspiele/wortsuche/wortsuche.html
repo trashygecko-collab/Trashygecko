@@ -313,7 +313,7 @@ const ROOM = (P.get("room") || "").trim().toUpperCase();
 /* Ein Raum in der Adresse ist ein Angebot, keine Pflicht: Der Connector öffnet
    das Spiel so. Wer allein spielen will, schaltet unten jederzeit um – der
    Einzelspieler braucht weder Raum noch Lobby und schickt keine Anfrage. */
-const IM_RAUM = /^TG-[A-F0-9]{4}$/.test(ROOM);
+const IM_RAUM = /^TG-[A-Z0-9]{4,}$/.test(ROOM);
 const ONLINE_WUNSCH = P.get("modus") === "online";
 let ONLINE = IM_RAUM && ONLINE_WUNSCH;
 const MYID = (P.get("id") || "").trim();
@@ -774,7 +774,9 @@ function linieMalen(linie) {
 /* Eine Zelle wählen: erste setzt die Auswahl, zweite prüft die Linie.
    Klick und Schnittstelle laufen über denselben Weg. */
 function zelleWaehlen(z, s) {
-  if (amStart || !lokal || pausiert || lokal.status !== "spiel") return { art: "gesperrt" };
+  // Online gibt es kein lokales Spiel – dort zählt der Serverstand.
+  const laeuft = ONLINE ? !!(onlineGame && onlineGame.status === "spiel") : !!(lokal && lokal.status === "spiel");
+  if ((!ONLINE && amStart) || pausiert || !laeuft) return { art: "gesperrt" };
   if (!wahl) {
     wahl = { z, s };
     zeichne();
@@ -820,7 +822,13 @@ elGitter.addEventListener("pointerup", () => {
   ziehStart = null;
   ziehAktiv = false;
   linieMalen([]);
-  if (!linie || linie.length < 2) return;      // kurzer Tipp: alter Klickweg
+  if (!linie || linie.length < 2) {
+    // Kurzer Tipp: selbst wählen. Durch das Pointer-Capture landet der
+    // folgende click auf dem Gitter, nicht auf der Zelle – deshalb hier.
+    klickSperre = performance.now();
+    zelleWaehlen(von.z, von.s);
+    return;
+  }
   klickSperre = performance.now();             // der Klick danach zählt nicht mehr
   wahl = null;
   const bis = linie[linie.length - 1];

@@ -339,6 +339,7 @@ body[data-touch="direkt"] .touch-knopf--spezial,body[data-touch="direkt"] .touch
 .ergebnis-level{margin:0 0 12px;font-size:11px;color:var(--rb-accent);min-height:1em}
 .reborn-blatt--ergebnis h2{font-size:clamp(23px,4.2vh,32px)}
 .warten-punkte{display:flex;justify-content:center;gap:6px;margin:15px 0 4px}
+.start-version{margin:0 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--rb-muted)}
 .warten-punkte i{width:9px;height:9px;border-radius:50%;background:var(--rb-gold);animation:rb-warten 1s infinite alternate}
 .warten-punkte i:nth-child(2){animation-delay:.2s}.warten-punkte i:nth-child(3){animation-delay:.4s}
 @keyframes rb-warten{from{opacity:.25;transform:translateY(0)}to{opacity:1;transform:translateY(-4px)}}

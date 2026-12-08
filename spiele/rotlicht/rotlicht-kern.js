@@ -474,8 +474,8 @@
   var STUFEN = [
     { nr: 1, name: "Straßenarbeit", kosten: 0, faktor: 1.5,
       text: "Ein Laternenpfahl, eine Decke und große Träume – die erste Kundschaft kommt, wenn das Licht rot genug ist." },
-    { nr: 2, name: "Kleine private Unterkunft", kosten: 500, faktor: 1.72,
-      text: "Zum ersten Mal ein Dach über dem Kopf – und ein Türschild, das verspricht, was drinnen passiert." },
+    { nr: 2, name: "Erste eigene Adresse", kosten: 500, faktor: 1.72,
+      text: "Aus der Straßenecke wird eine Adresse. Das erste Zimmer steht schon – jetzt bekommt es ein Türschild." },
     { nr: 3, name: "Erste eigene Geschäftsräume", kosten: 21500, faktor: 1.94,
       text: "Schaufenster, Neonherz, Kopierer. Die Nachbarschaft nennt es „Studio“, die Kundschaft „endlich diskret“." },
     { nr: 4, name: "Kleines Freudenhaus", kosten: 924500, faktor: 2.16,
@@ -2154,6 +2154,7 @@
       start: t,
       pausiert: false,
       berndRang: 0,
+      sexshopBesitz: false,
       chefRang: 0,
       chefXp: 0,
       chefSeen: {},
@@ -2527,6 +2528,7 @@
   function sortimentKaufen(s, id, anzahl, jetzt) {
     var t = zahl(jetzt, Date.now());
     abrechnen(s, t);
+    if (!sexshopBesitz(s)) return { ok: false, grund: "kein-besitz" };
     var p = sortimentDef(id);
     if (!p) return { ok: false, grund: "unbekannt" };
     if (p.ab && s.stufe < p.ab) return { ok: false, grund: "gesperrt", ab: p.ab };
@@ -2682,7 +2684,9 @@
     var gesamt = stufe.faktor * ein * standort * erfolg * regalFaktor * stimmungFaktor * kundenFaktor *
       produktFaktor * (1 + stamm.einnahmen) * rufFaktor * (1 + rollen.einnahmen) *
       (1 + chefB.einnahmen) * (1 + einfluss(s) * 0.0008 + szene.einnahmen);
-    var ladenBasis = ladenStundenBasis(s, pb);
+    /* Der Sexshop ist am Anfang Bernds Laden. Erst nach der Übernahme
+       fließt sein Umsatz in die eigene Kasse. */
+    var ladenBasis = sexshopBesitz(s) ? ladenStundenBasis(s, pb) : 0;
     var schwarzStunde = schwarzOffen(s) ? runde(schwarzStundenBasis(s) * gesamt) : 0;
     var proStunde = (lohn + ladenBasis) * gesamt + filmStunde + schwarzStunde;
     var basisTempo = STUNDE_SEK * tempo;
@@ -2966,6 +2970,7 @@
 
   function wunschBedienen(s, jetzt) {
     abrechnen(s, zahl(jetzt, Date.now()));
+    if (!sexshopBesitz(s)) return { ok: false, grund: "kein-besitz" };
     if (!s.wunsch) return { ok: false, grund: "kein-wunsch" };
     var liste = wunschProdukte(s.wunsch);
     if (!liste.length) { s.wunsch = null; return { ok: false, grund: "unbekannt" }; }
@@ -3930,6 +3935,10 @@
     return !!(s && ganz(s.berndRang) >= 1);
   }
 
+  function sexshopBesitz(s) {
+    return !!(s && (s.sexshopBesitz === true || berndLeiter(s)));
+  }
+
   /* Alles, was eine Rolle an Vorteilen bringt – an einer Stelle gebündelt. */
   function rollenBoni(s) {
     var o = { einnahmen: 0, laune: 0, film: 0, laden: 0, kosten: 1, dauer: 1, lizenz: 1 };
@@ -4053,8 +4062,9 @@
     s.geld -= info.kosten;
     s.gesamtAusgaben += info.kosten;
     s.berndRang = 1;
+    s.sexshopBesitz = true;
     firmenRufAendern(s, 1);
-    chronik(s, "Bernd ist jetzt Leiter des Sexshops (−" + info.kosten +
+    chronik(s, "Der Sexshop gehört jetzt dir, Bernd führt die Kasse (−" + info.kosten +
       " €). Er hat eine Strategie. Er versteht sie nicht.", t, "chef");
     return { ok: true, name: "Bernd", rolle: info.name, kosten: info.kosten };
   }
@@ -5674,6 +5684,7 @@
       start: s.start,
       pausiert: !!s.pausiert,
       berndRang: ganz(s.berndRang),
+      sexshopBesitz: sexshopBesitz(s),
       chefRang: chefRang(s),
       chefXp: Math.round(Math.max(0, zahl(s.chefXp, 0))),
       chefSeen: s.chefSeen,
@@ -5781,6 +5792,18 @@
     s.letzte = zahl(o.letzte, jetzt);
     s.pausiert = o.pausiert === true;
     s.berndRang = begrenze(ganz(o.berndRang), 0, 1);
+    /* Alte Stände, die den Laden schon betrieben haben, behalten ihn.
+       Neue Stände starten ohne Besitz; die Übernahme läuft über Bernd. */
+    if (o.sexshopBesitz === true || o.sexshopBesitz === false) {
+      s.sexshopBesitz = o.sexshopBesitz;
+    } else {
+      s.sexshopBesitz = s.berndRang >= 1 || s.stufe >= 3 || zahl(o.ladenEinnahmen, 0) > 0;
+      if (!s.sexshopBesitz) {
+        for (var sbi = 0; sbi < SORTIMENT.length; sbi++) {
+          if (s.sortiment[SORTIMENT[sbi].id] > 0) { s.sexshopBesitz = true; break; }
+        }
+      }
+    }
     /* Eigene Karriere: alte Stände ohne Feld bekommen ihre Klicks als
        Erfahrung gutgeschrieben, dazu die schon erreichten Meilensteine. */
     var altOhneChef = (o.chefRang === undefined && o.chefXp === undefined);
@@ -6222,6 +6245,7 @@
     berndInfo: berndInfo,
     berndBefoerdern: berndBefoerdern,
     berndLeiter: berndLeiter,
+    sexshopBesitz: sexshopBesitz,
     CHEF: CHEF,
     chefInfo: chefInfo,
     chefBefoerdern: chefBefoerdern,

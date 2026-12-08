@@ -347,7 +347,7 @@ html[data-stil="maedchen"] #btnStart{color:#fff6fa}
 /* ------------------------------------------------------------------ */
 const P = new URLSearchParams(location.search);
 const ROOM = (P.get("room") || "").trim().toUpperCase();
-const ONLINE = P.get("modus") === "online" && /^TG-[A-F0-9]{4}$/.test(ROOM);
+const ONLINE = P.get("modus") === "online" && /^TG-[A-Z0-9]{4,}$/.test(ROOM);
 const MYID = (P.get("id") || "").trim();
 const MYNAME = (P.get("name") || "").trim() || "Spieler";
 /* Lokales Netz: Die App startet die Seite mit ?lokal=1 und reicht die Züge

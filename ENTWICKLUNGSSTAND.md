@@ -5,6 +5,20 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 04.12.2026 · Bop 'n Rumble: Startblocker und Touchlayout behoben
+
+**Ursache:** Auf 390 × 844 lag der Startknopf bei y = 1251 und damit 407 px unter dem sichtbaren Bereich; ohne 770 px Scrollen war er nicht erreichbar. Nach dem Start lief die Phase auf `intro`, aber das Intro-Overlay war auf die 16:9-Bühne (219 px) begrenzt. Die Karte endete bei y = 330, „Los geht’s“ lag bei y = 381–420 und war abgeschnitten. Das Spiel wirkte deshalb wie im Startbildschirm hängend.
+
+**Behoben:** Auf ≤ 900 px steht die Startleiste fest am unteren Rand (inkl. Safe-Area). Intro-, Pause-, Bühnenende-, Game-over- und Sieg-Overlays nutzen den ganzen Bildschirm; die Karte scrollt, die Aktionsknöpfe bleiben sichtbar. Touchgruppen neu geordnet: links ◀ ▶ mit ▼ darunter, rechts ▲/★ oben und BOP/KICK unten, mit sichtbaren Labels für Sprung, Ducken und Spezial. Keine API-2.0- oder Offline-Änderung, keine anderen Spiele angefasst.
+
+**Geprüft (Chromium, Android-Emulation 390×844, 320×568, 844×390, echte CDP-Touch-Events, 0 JS-Fehler):** Startknopf sofort sichtbar (390: y 759–807; 320: 483–531; 320×480: 395–443; quer: 305–353); „Los geht’s“ vollständig sichtbar (390: 522–566; 320: 384–428; 320×480: 340–384; quer: 283–327); sieben Tasten 56/64, 50/58 bzw. 48/54 px ohne Überlappung oder Abschneiden, kein Querscrollen. Auch bei 320×480 (Adressleiste) enden alle Tasten bei y=479; Pause/Beenden/Vollbild und Overlay-Knöpfe sind mindestens 44 px hoch. Start → Bühne → `intro` → `spiel`; Bewegung 207 px/0,8 s; BOP, KICK, Sprung, Ducken, Spezial; Treffer 100 → 1 Energie und 5 → 4 Leben. Bühne 1 in 16,2 s (390×844, 2308 Punkte) bzw. 15,7 s (320×568, 2550 Punkte) mit vier Wellen, 5 Leben, Weiter zu Bühne 2, Pause/Weiter und Beenden zurück zum Start. Bühne 9: vier Wellen, Boss „Der Bop-König“ (398 HP), `sieg` nach 32,7 s, 19.966 Punkte, 5 Leben, Zur Auswahl. Game-over-Overlay auf 320×568: Karte 121–447, beide Knöpfe 386–430 (44 px), „Nochmal“ → intro, „Zur Auswahl“ → start; auf 320×480 Karte 77–403, Knöpfe 342–386. Endzustand für die Layoutmessung gesetzt.
+
+**Nicht geprüft:** physisches Android-Gerät (echter Finger, Chrome-Adressleiste, Notch/Safe-Area, Lautsprecher, Vollbild, Geräteleistung). Die Emulation ersetzt diese Handyprüfung nicht.
+
+**Geändert:** `spiele/arcade/bop-n-rumble/bop-n-rumble.html`, `bop-n-rumble.css`, `README.md`; beide Ablagen bytegleich. Sicherung: `sicherung/bop-n-rumble-2026-12-04-vor-mobile-fix/` (HTML, CSS, drei JS-Dateien). Kein Commit/Push.
+
+---
+
 ## 03.12.2026 · Adventskalender-Gewinnspiele: 555 Einträge übernommen
 
 **Fundort:** Die gestrige Recherche lag außerhalb des Repos unter `Documents\arbeit\adventskalender-gewinnspiele-2026.html` (1,3 MB, Stand 2. Dezember 2026), die Arbeitsdaten unter `Documents\arbeit\adventskalender-work`. Die alte Seite wurde vor dem Umbau vollständig nach `sicherung/2026-12-03-gewinnspiele/Gewinnspiele.html` gesichert (SHA-256 `e3035f18…`).
@@ -7536,3 +7550,177 @@ und der Katalog mit der neuen Kachel antworten mit HTTP 200.
 - APK und Connector-Binaries wurden nicht neu gebaut, weil kein Go-Code
   geändert wurde. Die bekannten Themen (Signaturschlüssel im Repo,
   `stand_pruefen.py`-Altlasten) bleiben unverändert.
+
+## Gecko Reborn – Ausbau zum Action-RPG (04.12.2026)
+
+**Sicherung:** `sicherung/gecko-reborn-2026-12-04-vor-ausbau/` mit HTML, CSS,
+`js/grafik.js` und `js/spiel.js` des vorherigen Stands.
+
+**Kampf:** Der Schwertangriff trifft jetzt rundum (360°), unabhängig von der
+Blickrichtung. Die Trefferfläche liegt um die Figur, Basisreichweite
+74/82/92 × 1,18, aufgeladen × 1,5; ein sichtbarer Wirbel mit Ring zeigt den
+Hieb. Treffer haben Hitstop (45 ms, aufgeladen 90 ms), Rückstoß (165/340),
+Funken und Screenshake; Krits und Lebensraub skalieren mit der Schmiede.
+Gegner werden beim Körperkontakt auf Mindestabstand geschoben, statt durch die
+Figur zu laufen (auch bei exakt gleicher Position), und teilen dabei Kontakt-
+schaden aus. Angriffstakt und Reichweite sind über die Schmiede veränderbar.
+
+**Figur:** `zeichneHeld()` in `js/grafik.js` zeichnet die Spielfigur prozedural
+statt als skaliertes Raster: Lauf-, Stand-, Angriffs-, Auflade- und
+Trefferanimation, sichtbares Schwert, Schal, Kamm, Auge und Schwanz, in allen
+drei Stilen. Neue Rastersprites für Hüter, Koloss, Glutling, Aschefliege und
+Golem; neue Hintergründe für Glutschlucht und Wurzelthron.
+
+**Glut und Schmiede:** Glut ist jetzt Währung, Erfahrung davon getrennt.
+Alte Spielstände (v1) werden migriert: das bisherige Glut wird Erfahrung, das
+Guthaben bleibt zusätzlich erhalten. Zehn Verbesserungen im Lager-Tab
+„Schmiede“: Klinge, Wucht, Tempo, Herz, Haut, Krit, Raub, Aufladung, Schock,
+Wind; Kosten 35–330 Glut. Der Kauf ist eine echte Entscheidung, weil Glut
+knapp ist und jede Stufe teurer wird.
+
+**Fähigkeiten:** Aufladen durch Halten (erst nach Kauf der Schmiede-Stufe),
+Donnerhieb/Schockwelle mit wachsendem Ring, Ausweichschritt, Rundumschlag und
+Spezialangriff; Freischaltung schrittweise über Glut und Spielstufen.
+
+**Welt:** Drei Gebiete in einem Lauf – Flüsterwald (2400×1500,
+Wurzelwächter), Glutschlucht (2800×1700, Glutkoloss, sieben Lavafelder,
+Felsengelände) und Wurzelthron (1800×1500, Wurzelkönig). Nach dem Boss öffnet
+das Tor; Betreten wechselt das Gebiet, heilt und baut die neue Welt auf. Jedes
+Gebiet hat eigene Gegnermischungen, größere Gegner und einen Boss mit eigenen
+Angriffsradien und Projektilen; der König ruft zusätzlich Kinder. Lava
+verursacht Schaden. Im Flüsterwald und in der Glutschlucht gibt es versteckte
+Truhen (nur in der Nähe sichtbar); sie geben +25 Glut, seltene Beute und
+zählen in `meta.geheimnisse`.
+
+**Fortschritt:** `meta.erfahrung` (Stufen), `meta.schmiede`,
+`meta.bestesGebiet` und `meta.geheimnisse` werden gespeichert; das Ergebnis
+nennt Gebiet und gefundene Geheimnisse. Die Speicherung über
+`gecko-reborn-spielstand` bleibt kompatibel.
+
+**Schnittstelle 2.0:** unverändert. `einstellungen()` und `zustand()` liefern
+zusätzlich Erfahrung, Glut, Schmiede und Gebiete; Stand und Snapshot enthalten
+`gebiet`, `schwelle`, `torOffen` und `geheim`. Online/Koop blieb host-
+autoritativ und unangetastet.
+
+**Steuerung:** Desktop WASD/Pfeile, Maus oder Leertaste (halten lädt auf),
+Q für Spezial, E für Ausweichen; Touch-Angriffsknopf mit Ladebalken.
+
+**Geprüft (headless Chromium/Playwright, Testhaken nur im Prüfskript, nicht im
+Spiel):** Rundumschlag trifft alle vier Seiten (4/4) mit Rückstoß und Hitstop;
+echter Kampf über mehrere Sekunden mit Kills, Glut und Erfahrung; Aufladen
+erzeugt geladenen Wirbel und Schockring; Schmiedekauf 600 → 395 Glut
+(Klinge + Aufladung), zehn Karten; Geheimtruhe +25 Glut und Zähler; beide Tore,
+Gebietswechsel (Glutschlucht, Wurzelthron) und Sieg mit Ergebnisblatt
+(`siege` +1); Gegnerabstand 31 px bei 32 px Mindestabstand; Migration eines
+v1-Spielstands (250 Glut → 250 Erfahrung, Stufe 4, Siege und Talente erhalten);
+Handy 390×844 ohne Querüberlauf mit sichtbarer Touch-Steuerung und
+Ladebalken; keine Konsolen- oder Seitenfehler. `node --check` für beide
+JS-Dateien grün, alle 17 Sprite-Figuren mit einheitlichen Zeilenbreiten.
+Beide Ablagen (Homepage und GitHub/Homepage) sind bytegleich.
+
+**Offen:** Die neue Figur und die Animationen wurden nicht am Bildschirm
+begutachtet (nur Code und fehlerfreie Darstellung); ein echtes
+Touch-Gerät und ein vollständiger Lauf von Hand durch alle drei Gebiete stehen
+aus (die Bosse wurden im Test gezielt besiegt); Performance mit sehr vielen
+Gegnern und Effekten wurde nicht gemessen; Online/Koop wurde in dieser Runde
+nicht erneut getestet. Kein Commit und kein Push.
+
+## Gecko Reborn – mobile Spielfeldsteuerung (04.12.2026)
+
+**Standard auf Touch-Geräten:** Das Spielfeld ist die Steuerung; Steuerkreuz
+und großer Angriffsknopf sind ausgeblendet. Ein Tipp setzt einen Zielpunkt,
+die Figur läuft weich und diagonal dorthin und hält bei höchstens 7 px an.
+Ziehen aktualisiert den Zielpunkt fortlaufend, der Finger darf also führen.
+Ein kleiner Ring am Boden zeigt das Ziel, ein gestrichelter Ring den
+gewählten Gegner. Zwei Finger dürfen gleichzeitig bedienen; der zuletzt
+gesetzte Punkt oder Gegner gilt. `touch-action:none` und `preventDefault`
+verhindern Seitwärts- und Gummiband-Scrollen.
+
+**Gegner antippen:** Die Trefferfläche ist großzügig (Mindestradius 28 px,
+sonst Gegnerradius + 20). Bei mehreren nahen Gegnern wird der dem Finger
+nächste gewählt, auch der Boss. Ein Gegnertipp ist nie ein Bewegungsbefehl:
+Die Figur läuft nur so weit in Reichweite (0,82 × Waffenreichweite + halber
+Gegnerradius), dreht sich zum Ziel und schlägt selbstständig zu; der
+Rundumschlag trifft weiterhin alle Seiten. Stirbt das Ziel, endet der
+Autokampf; ein Tipp auf den Boden bricht ihn ab. Auf einem Gegner halten lädt
+auf, sofern die Schmiede-Stufe „Aufladung“ gekauft ist (nach 0,5 s
+aufgeladener Schlag, gemessen 34 statt rund 12 Schaden).
+
+**Knöpfe:** Der bisherige Knopf „Ruf“ war keine Beschwörung, sondern die
+Schockwelle (`spielerSpezial`, Q, 9 s Abklingzeit); „Weg“ war kein
+Platzhalter für Wegfindung, sondern der Ausweichschritt (`spielerAusweichen`,
+E). Beide sind jetzt richtig beschriftet („Schock“, „Ausweichen“) und bleiben
+als zwei kleine Hilfsknöpfe unten rechts; ihre Wirkung wurde geprüft
+(Abklingzeiten 8,8 s und 2,1 s, Bewegung lief weiter). Der große
+Angriffsknopf und das Steuerkreuz erscheinen nur noch in der alternativen
+Tastensteuerung.
+
+**Alternative:** Lager → Einstellungen → „Handy-Steuerung“ schaltet zwischen
+„Spielfeld“ (Standard) und „Tasten“; die Wahl liegt in
+`localStorage["gecko-reborn-touch"]`. Im Tastenmodus ist alles wie vorher
+(Steuerkreuz, Angriff mit Ladebalken, Schock, Ausweichen). Im Online-Koop
+bleibt der Gast bei der Tastensteuerung, weil der Host die Bewegungen führt.
+
+**Desktop:** unverändert; WASD/Pfeile, Maus/Leertaste, Q und E. Die neuen
+Feldgesten reagieren nur auf `pointerType === "touch"`.
+
+**Geprüft (headless Chromium mit Touch-Emulation, Testhaken nur im
+Prüfskript):**
+- 390 × 844: Standard „direkt“, Steuerkreuz und Angriffsknopf `display:none`,
+  beide Hilfsknöpfe im Bild, kein Querüberlauf (390 = 390). Tipp 120 px nach
+  oben: 900 → 784, danach 450 ms unverändert (angehalten), `scrollY` 0.
+- Wischen: Zielpunkt wird fortgeschrieben, Figur läuft weiter, `scrollY` 0.
+- Gegner antippen: `autoZiel` gesetzt, `weg` bleibt leer, Abstand 95 → 63,
+  Gegner-HP 9999 → 9955, Ziel bleibt nach dem Loslassen aktiv.
+- Zwei nahe Gegner: der angetippte (7 px vom Finger) wird gewählt, nicht der
+  weiter entfernte.
+- Bodentipp bricht das Gegnerziel ab (`autoZiel` leer, `weg` gesetzt).
+- Beide Hilfsknöpfe: Schock 8,8 s, Ausweichen 2,1 s, Bewegungsziel bleibt.
+- Gleichzeitig: 77 px gelaufen, während der Schock ausgelöst wurde.
+- Diagonale bewegt beide Achsen; schneller Richtungswechsel dreht um
+  (1035 → 970 nach Tipp links).
+- Pause räumt Bewegungs- und Gegnerziel ab.
+- Zwei Finger gleichzeitig setzen ein Ziel, kein Fehler.
+- Umschalten auf „Tasten“: Modus und Speicher „tasten“, Steuerkreuz sichtbar,
+  Angriffsknopf sichtbar, Feldtipp bewegt nicht mehr.
+- 320 × 568: kein Querüberlauf, Knöpfe 62 px und im Bild, Tipp läuft 85 px.
+- 844 × 390 (quer): kein Querüberlauf, Knöpfe im Bild, Tipp läuft 95 px.
+- Desktop 1280 × 800: Pfeil rechts 475 → 585, Touch-Steuerung bleibt aus.
+- `node --check` für `spiel.js` und `grafik.js` grün, keine Konsolen- oder
+  Seitenfehler. Beide Ablagen bytegleich.
+
+**Offen:** Kein echtes Android-/iOS-Gerät, nur Touch-Emulation im
+Chromium-Test. Es gibt keine Hindernis-Wegfindung: Ein Ziel hinter einem Baum
+wird direkt angelaufen, die Figur schiebt dagegen und gleitet höchstens am
+Hindernis entlang; eine Route um das Hindernis wird nicht berechnet. Der
+Online-Gast behält bewusst die Tastensteuerung. Kein Commit und kein Push.
+
+## Connector: offenes Spiel überlebt App-Wechsel und Neuladen (04.12.2026)
+
+**Ursache:** Der Connector hielt das offene Spiel nur in `framePartie` im
+Arbeitsspeicher. Ein Neuladen verlor damit die Spielansicht. Außerdem meldete
+`pagehide` auch bei laufender Online-Partie den Platz als verlassen; nach der
+Zehn-Sekunden-Frist beendete der Server die Partie.
+
+**Änderung:** `spiele/connector/connector.html` (und die bytegleiche Kopie in
+`spiele/connector-online/`) merkt sich den zuletzt bewusst geöffneten
+Spielplatz unter `localStorage["tg-connector-aktives-spiel"]` mit Pfad, Art,
+Modus, Spielkennung und Spieler-Kennung. Nach dem Beitritt zum Raum wird nur
+dieses eine Spiel wieder geöffnet; bei Online-Spielen nur, wenn der Server
+dieselbe Partie noch führt. Schließen, Spielende, Raumwechsel und
+Server-Neustart löschen den Merker. `pagehide`, `freeze` und ein Wechsel in den
+Hintergrund melden eine laufende Online-Partie als `versteckt`, damit die
+Schonfrist des Servers greift; lokale Spiele behalten ihre eigene Speicherung.
+
+**Geprüft:** `node --check` für beide Inline-Skripte grün. Headless-Chromium-Test
+mit nachgebildeten `/api`-Antworten: Rotlicht öffnen, Hintergrund/`pagehide`,
+vollständiges Neuladen, Spielwechsel, bewusstes Schließen, Online-Partie mit
+Raum, `freeze`, fehlende Online-Partie und fremde Spieler-Kennung – alle Fälle
+grün, keine Seitenfehler. Go-Tests `TestNeuladenBleibtImRaum` und
+`TestSchliessenBeendetPartieUndGibtDenRaumWeiter` grün. Beide Homepage-Ablagen
+und beide Connector-Bäume sind bytegleich (MD5
+`0cb1b138282a84f85cd0f85aba07b088`).
+
+**Offen:** Kein echtes Android-Gerät; der App-Wechsel und das Entladen wurden
+nur im Chromium-Test nachgebildet. Ein echter Android-Nachweis mit Messenger,
+Home-Taste und Prozess-Tod steht aus. Kein Commit und kein Push.

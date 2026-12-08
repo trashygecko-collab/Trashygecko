@@ -231,7 +231,7 @@ html[data-stil="klassisch"] .feld.sonder .nr{color:#ffd8cf}
    aussetzen. Wer Feld 63 erreicht, gewinnt. */
 const P = new URLSearchParams(location.search);
 const ROOM = (P.get("room") || "").trim().toUpperCase();
-const ONLINE = P.get("modus") === "online" && /^TG-[A-F0-9]{4}$/.test(ROOM);
+const ONLINE = P.get("modus") === "online" && /^TG-[A-Z0-9]{4,}$/.test(ROOM);
 const MYID = (P.get("id") || "").trim();
 const MYNAME = (P.get("name") || "").trim();
 

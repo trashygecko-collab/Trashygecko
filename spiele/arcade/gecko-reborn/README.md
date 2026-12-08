@@ -23,7 +23,7 @@ Steuerung:
 | Q | Spezialfähigkeit (Flächenstoß) |
 | E | Ausweichen |
 | Escape | Pause / weiter |
-| Touch | Spielfeld tippen oder ziehen, Gegner antippen, Schock und Ausweichen; umschaltbar auf Tastensteuerung |
+| Touch | **Spielfeld** (Standard): tippen/ziehen zum Laufen, Gegner antippen, Schock und Ausweichen unten rechts. Alternativ **Tasten**: Steuerkreuz unten links. Die Wahl steht auf dem Startbildschirm und im Lager unter Einstellungen und gilt für **beide** Spieler im Online-Koop. |
 
 ## Fortschritt
 
@@ -95,20 +95,130 @@ GeckoReborn.aktion(name, daten)
 
 Erlaubte Aktionen: `angriff`, `spezial`, `ausweichen`, `richtung`, `pause`,
 `weiter`, `lager`, `begleiter`, `onlineEingabe`, `onlineStand`,
-`onlinePartnerWeg`. Ereignisse: `geckoreborn:bereit`, `geckoreborn:ende`,
+`onlinePartnerWeg`, `tick` und `umgebung`. Die letzten beiden sind für
+Prüfskripte: `tick({sekunden})` rechnet Bilder nach, ohne auf
+`requestAnimationFrame` zu warten, `umgebung({radius})` gibt die festen
+Objekte und Gegner in der Nähe zurück (nur lesend). Ereignisse: `geckoreborn:bereit`, `geckoreborn:ende`,
 `geckoreborn:onlineStarten`, `geckoreborn:onlineEingabe`,
 `geckoreborn:pausiert`, `geckoreborn:weiter`.
 
 Die Mechanik liegt vollständig im Spiel. Der Connector liefert nur Raum,
 Identität und Transport.
 
+## Bäume, Kollisionen und Wegfindung
+
+- **Nur der Stamm ist fest.** Die Kollisionsfläche eines Baumes ist ein Kreis
+  mit dem halben Stammdurchmesser (`0,24 · r`, mindestens 7 px). Der Stamm wird
+  mit `0,48 · r` Breite gezeichnet, sichtbarer Stamm und Hindernis decken sich
+  also. Die Krone ragt darüber und ist bewusst kein Hindernis; Steine haben
+  `0,55 · r`.
+- **Kein Hängenbleiben an Kanten.** `bewegeKoerper()` schiebt die Figur nach
+  der Bewegung weich aus jedem überlappenden Stamm (bis zu drei Runden). Bei
+  genau frontaler Richtung dreht der Stoß um 0,55 rad zur Seite, damit die
+  Figur am Stamm entlanggleitet statt davor stehen zu bleiben. Die Figur kann
+  Stämme weiterhin nicht durchqueren – der Stamm bleibt ein echtes Hindernis.
+- **Durchgänge bleiben offen.** Beim Weltbau prüft `baumPasst()`, dass zwischen
+  zwei Stämmen mindestens 62 px Luft liegen (Figur r = 15). Kronen dürfen sich
+  überlappen, Stämme nicht zu Trauben zusammenrücken.
+- **Tippsteuerung.** `setzeWeg()` legt das Ziel aus einem Stamm heraus nach
+  vorn; `wegRichtung()` dreht die Laufrichtung um 0,85 rad um den nächsten
+  Stamm im Weg (Seite wird gemerkt, damit nichts pendelt). Klemmt die Figur
+  trotzdem, gibt sie das Ziel nach 1,1 s auf.
+
+## Schwierigkeitskurve der drei Gebiete
+
+`GEBIET_STAERKE` in `js/spiel.js` multipliziert die Grundwerte der Gegnertypen:
+
+| Gebiet | hp | Schaden | Tempo | Kontakttakt | Aggression | Elite | Wächter |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Flüsterwald (1) | 1,00 | 1,00 | 1,00 | 1,16 s | 0,92 | – | 1,00 / 1,05 s |
+| Glutschlucht (2) | 1,45 | 1,30 | 1,10 | 0,88 s | 1,12 | 12 % | 1,15 / 0,92 s |
+| Wurzelthron (3) | 2,10 | 1,62 | 1,18 | 0,69 s | 1,30 | 34 % | 1,35 / 0,80 s |
+
+Dazu kommen Verhalten: Wölfe setzen ab Gebiet 2 ein zweites Mal nach,
+Sporenpilze schießen Fächer aus zwei bzw. drei Sporen, Steinwächter schlagen
+mit größerem Radius zu und schleudern ab Gebiet 2 Felsbrocken, Nebelgeister
+teleportieren früher und schießen im Wurzelthron Schattenblitze. Elite-Gegner
+(ab Gebiet 2) haben 30 % mehr Leben, 12 % mehr Schaden, kürzeren Takt und
+einen goldenen Ring am Boden. Die Wächter selbst skalieren mit
+`bossDmg`/`bossTakt`.
+
+## Steuerung und Bildqualität (2.2.0)
+
+- Die Steuerung wird auf dem **Startbildschirm** (Block „Handy-Steuerung“) und im
+  **Lager → Einstellungen** gewählt. Gespeichert wird sie in
+  `localStorage["gecko-reborn-touch"]` (`direkt` oder `tasten`).
+- Im Online-Koop gilt die Wahl **auf beiden Geräten gleich**. Der Gast wird nicht
+  mehr zwangsweise auf das Steuerkreuz geschaltet; er rechnet seine eigene Figur
+  lokal mit (Vorhersage) und gleicht nur gegen den Host-Stand ab.
+- Die Bildqualität regelt sich selbst über die gemessene Bildzeit
+  (`localStorage["gecko-reborn-qualitaet"]`, 2 = voll, 1 = ohne Ambiente,
+  0 = zusätzlich weniger Partikel und kleinere Innenauflösung). Auf schwachen
+  Geräten sinkt sie nach etwa einer Sekunde Dauerlast, auf schnellen steigt sie
+  wieder. Ein einzelner Ausreißer schaltet nichts herunter.
+- Beide Spieler laden dieselbe Skriptfassung (`js/spiel.js?v=2.2.0`). Eine im
+  Browser zwischengespeicherte alte Fassung wird dadurch nicht mehr verwendet.
+
+## Messungen 4. Dezember 2026 (2.2.0)
+
+Gemessen mit Chromium (headless), 390 × 844, 2× Pixeldichte, teils mit
+8-facher CPU-Drosselung; Koop über eine nachgebildete Connector-API mit
+denselben Feldern wie `geckoreborn.go` (zwei Tabs, Host und Gast).
+
+**Gefundene Ursachen**
+
+- Der Gast wurde in `effektiverTouchModus()` **hart auf die Tastensteuerung**
+  geschaltet – daher spielten zwei Geräte im selben Koop unterschiedlich.
+- Der Gast rechnete lokal **nichts**: `aktualisieren()` kehrte nach dem Senden
+  zurück, die Figur sprang nur im 10-Hz-Takt des Hosts.
+- Die alte Tastensteuerung las bei **jedem** `pointermove` das Canvas-Rechteck
+  und schrieb `style.transform` – Layout und Stiländerung bis 120-mal je Sekunde.
+- Drei HTTP-Ströme liefen parallel (GET 14/s, Eingabe-POST, Snapshot-POST).
+  Eingaben warteten auf die Antwort und hatten keine Frist; ein hängender
+  Abruf blockierte den Takt.
+- Der Host lud in **jeder** Antwort seinen eigenen Snapshot erneut (doppelt).
+- Das HUD schrieb alle 90 ms elf DOM-Knoten, auch wenn sich nichts änderte.
+- Das weltgroße Hintergrundbild jedes Laufs blieb im Cache (mehrere MB je Lauf).
+
+**Ergebnisse**
+
+| Messung | vorher | jetzt |
+|---|---|---|
+| Gast-Steuerung im Koop | zwangsweise Tasten | dieselbe Wahl wie der Host (Standard Spielfeld) |
+| Gast bei blockiertem Netz | stand | **249 px in 1,6 s** lokal gelaufen |
+| Abweichung Gast/Host | – | deckungsgleich nach 1,2 s Lauf (782 zu 782 px) |
+| Anfragen Host je 1,9 s | 40 (20 GET + 20 POST) | **24** (4 GET + 20 POST) |
+| Anfragen Gast je 1,9 s | 22 (2 GET + 20 POST) | **11** (3 GET + 8 POST) |
+| Daten Host je 1,9 s | 246 KB | **181 KB** |
+| Daten Gast je 1,9 s | 96 KB | **48 KB** |
+| Snapshot | 3.878 B | 3.878 B (unverändert, ohne Kopie erzeugt) |
+| Bildrate, 8× gedrosselt | 48 fps, Qualität blieb 2 | **55–60 fps**, Qualität 1 automatisch |
+| Innenauflösung Qualität 0 | – | 466 × 988 (Seitenverhältnis erhalten) |
+| Hängender Snapshot-POST (1,5 s) | Takt stand | Gast über GET weiterbewegt, **+159 px**; danach 7 Snapshots in 1,6 s |
+
+**Noch offen**
+
+- Der Server schickt den Snapshot in **jeder** GET- und POST-Antwort mit, auch
+  an den Host. Eine schlanke Antwort (`?leicht=1`) würde die Hostlast weiter
+  senken, verlangt aber eine Änderung an `geckoreborn.go` samt Neubau der
+  Connector-Programme. Das wurde hier bewusst nicht angefasst.
+- Ein echter Test mit zwei Android-Handys im selben WLAN war auf diesem
+  Rechner nicht möglich; gemessen wurde mit zwei Browser-Tabs und
+  nachgebildeter API.
+- Polling bleibt Polling. Ein WebSocket-Kanal wäre die saubere Lösung,
+  braucht aber Serverarbeit.
+
 ## Online-Koop
 
 Die Brücke `spiele/gecko-reborn-bruecke.js` wird im Connector-Rahmen geladen.
 Das Spiel erkennt `?modus=online`; der Host startet über den Connector.
 
-- Der Host simuliert die Welt autoritativ und schickt etwa alle 70 ms einen
-  Snapshot. Der Gast schickt nur Richtung, Blickwinkel und Aktionen.
+- Der Host simuliert die Welt autoritativ und schickt etwa alle 90 ms einen
+  Snapshot. Der Gast schickt nur Richtung, Blickwinkel und Aktionen – höchstens
+  alle 45 ms, ohne Änderung alle 240 ms ein Lebenszeichen. Eingaben warten nie
+  auf eine Antwort; jede Anfrage hat eine Frist von 2,5 s (Snapshots 1,2 s).
+  Auf den Snapshot-POST wartet der Host **nicht**: Hängt er, laufen Takt und
+  Eingabeabholung weiter, die Eingabe kommt über den GET-Abruf an.
 - Jeder bringt eigene Skills und einen eigenen freigeschalteten Begleiter mit;
   der Host simuliert den Gast mit dessen Werten.
 - Stirbt ein Spieler, bleibt er am Boden und wird vom anderen durch Nähe
