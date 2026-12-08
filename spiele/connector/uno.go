@@ -667,6 +667,10 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 		Index int    `json:"index"`
 		Color string `json:"color"`
 		Stufe string `json:"stufe"`
+		// Ready/Bereit setzen die Bereitschaft ausdrücklich. Ohne die Felder
+		// schaltet "ready" um – so wie der Knopf in der Seite.
+		Ready  *bool `json:"ready"`
+		Bereit *bool `json:"bereit"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -747,7 +751,13 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 			fail("Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
 			return
 		}
-		game.Players[seat].Ready = !game.Players[seat].Ready
+		if input.Ready != nil {
+			game.Players[seat].Ready = *input.Ready
+		} else if input.Bereit != nil {
+			game.Players[seat].Ready = *input.Bereit
+		} else {
+			game.Players[seat].Ready = !game.Players[seat].Ready
+		}
 		if game.Players[seat].Ready {
 			game.Note = player.Name + " ist bereit."
 		} else {

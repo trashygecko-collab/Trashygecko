@@ -74,3 +74,99 @@ func spielRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 }
+
+// registerKennzeichen nennt zu einem Spiel nur die Felder, die der Server für die
+// Online-Sperre braucht.
+type registerKennzeichen struct {
+	ID     string `json:"id"`
+	API    string `json:"api"`
+	Online *bool  `json:"online"`
+	Min    int    `json:"min"`
+}
+
+// spielOhneOnlineAus liest das Kennzeichen aus dem Registertext. Der zweite
+// Rückgabewert sagt, ob das Spiel überhaupt gefunden wurde. Fehlt "online",
+// gilt das Spiel wie bisher als onlinefähig.
+func spielOhneOnlineAus(text, name string) (bool, bool) {
+	i := strings.Index(text, "window.TGMultiplayer")
+	if i < 0 {
+		return false, false
+	}
+	rest := text[i:]
+	j := strings.Index(rest, "=")
+	k := strings.LastIndex(rest, "};")
+	if j < 0 || k < j {
+		return false, false
+	}
+	var reg struct {
+		Spiele []registerKennzeichen `json:"spiele"`
+	}
+	if err := json.Unmarshal([]byte(strings.TrimSpace(rest[j+1:k+1])), &reg); err != nil {
+		return false, false
+	}
+	for _, s := range reg.Spiele {
+		if s.ID != name && s.API != name {
+			continue
+		}
+		return s.Online != nil && !*s.Online, true
+	}
+	return false, false
+}
+
+// spielOhneOnline beantwortet dieselbe Frage anhand der Spieleliste auf der
+// Platte. Wird bei create/join mitgeschickt: Eine ausgeblendete Schaltfläche
+// allein wäre keine Sperre, ein direkter Aufruf muss ebenso scheitern.
+func spielOhneOnline(name string) bool {
+	if name == "" {
+		return false
+	}
+	pfad, err := registerDatei()
+	if err != nil {
+		return false
+	}
+	roh, err := os.ReadFile(pfad)
+	if err != nil {
+		return false
+	}
+	ohne, _ := spielOhneOnlineAus(string(roh), name)
+	return ohne
+}
+
+// spielAusPfad macht aus "/api/skyjo" die Kennung "skyjo".
+func spielAusPfad(pfad string) string {
+	if !strings.HasPrefix(pfad, "/api/") {
+		return ""
+	}
+	name := strings.TrimPrefix(pfad, "/api/")
+	if i := strings.IndexAny(name, "/?"); i >= 0 {
+		name = name[:i]
+	}
+	return name
+}
+
+// spielMinAus liest die erforderliche Spielerzahl eines Spiels aus dem
+// Registertext. 0 bedeutet: kein Eintrag gefunden.
+func spielMinAus(text, name string) int {
+	i := strings.Index(text, "window.TGMultiplayer")
+	if i < 0 {
+		return 0
+	}
+	rest := text[i:]
+	j := strings.Index(rest, "=")
+	k := strings.LastIndex(rest, "};")
+	if j < 0 || k < j {
+		return 0
+	}
+	var reg struct {
+		Spiele []registerKennzeichen `json:"spiele"`
+	}
+	if err := json.Unmarshal([]byte(strings.TrimSpace(rest[j+1:k+1])), &reg); err != nil {
+		return 0
+	}
+	for _, s := range reg.Spiele {
+		if s.ID == name || s.API == name {
+			return s.Min
+		}
+	}
+	return 0
+}

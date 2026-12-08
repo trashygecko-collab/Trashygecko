@@ -19,6 +19,13 @@ type Einladung struct {
 	Raum     string    `json:"raum,omitempty"`
 	Stand    string    `json:"stand"` // offen | angenommen | abgelehnt
 	Zeit     time.Time `json:"-"`
+	// Spiel ist gesetzt, wenn die Einladung eine ganze Partie meint.
+	// Dann setzt der Server den Gast selbst in den Raum und startet,
+	// sobald beide Spielseiten geladen sind.
+	Spiel string `json:"spiel,omitempty"`
+	// Hauptraum ist der Raum, in dem die Einladung entstand. Aus ihm
+	// kommt der Platz des Gastes (Name, Gerät, Token).
+	Hauptraum string `json:"-"`
 }
 
 // einladungen hängt am Ziel: eine Einladung je Spieler, eine neue ersetzt die
@@ -36,8 +43,25 @@ func einladungAufraeumen(jetzt time.Time) {
 		if jetzt.Sub(e.Zeit) <= einladungFrist {
 			continue
 		}
+		// Nur einen Raum abräumen, in dem niemand mehr sitzt: Eine angenommene
+		// Einladung führt eine laufende Partie weiter.
 		if e.Raum != "" && e.Raum != mainRoomCode {
-			if raum := rooms[e.Raum]; raum != nil && len(raum.Players) == 0 {
+			// Wer nicht antwortet, gibt seinen reservierten Platz frei.
+			if p := autoPartien[e.Raum]; p != nil && !p.Gestartet && e.Stand == "offen" {
+				rest := make([]string, 0, len(p.Spieler))
+				for _, sp := range p.Spieler {
+					if sp != e.ZielID {
+						rest = append(rest, sp)
+					}
+				}
+				p.Spieler = rest
+				delete(p.Bereit, e.ZielID)
+				if len(rest) == 0 {
+					delete(autoPartien, e.Raum)
+				}
+			}
+			if raum := rooms[e.Raum]; raum != nil && len(raum.Players) == 0 &&
+				autoPartien[e.Raum] == nil && e.Stand != "angenommen" {
 				delete(rooms, e.Raum)
 			}
 		}
@@ -137,6 +161,7 @@ func einladungHandler(w http.ResponseWriter, r *http.Request) {
 		ZielID string `json:"zielId"`
 		VonID  string `json:"vonId"`
 		Raum   string `json:"raum"`
+		Spiel  string `json:"spiel"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -175,8 +200,46 @@ func einladungHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Der Spieler ist gerade nicht da.", http.StatusConflict)
 			return
 		}
-		priv := privaterRaum(ich, ein.Name)
+		spiel := strings.ToLower(strings.TrimSpace(in.Spiel))
+		if spiel != "" {
+			vertrag, bekannt := vertragFuer(spiel)
+			if !bekannt || vertrag.API == "" {
+				http.Error(w, "Dieses Spiel lässt sich nicht einladen.", http.StatusBadRequest)
+				return
+			}
+		}
+		// Mehrere Einladungen zum selben Spiel gehören in DENSELBEN Raum:
+		// Sonst säße jeder Gast in einer eigenen Partie, und ein Spiel für
+		// drei oder mehr Spieler käme nie zustande.
+		var priv *Room
 		mu.Lock()
+		gemeinsam := ""
+		if spiel != "" {
+			for _, alt := range einladungen {
+				if alt.VonID == ich && alt.Spiel == spiel && alt.Raum != "" &&
+					alt.Stand != "abgelehnt" && rooms[alt.Raum] != nil {
+					gemeinsam = alt.Raum
+					break
+				}
+			}
+		}
+		if gemeinsam != "" {
+			priv = rooms[gemeinsam]
+		}
+		mu.Unlock()
+		if priv == nil {
+			priv = privaterRaum(ich, ein.Name)
+		}
+		mu.Lock()
+		if spiel != "" {
+			// Das Token wandert mit: Der Client trägt es beim Raumwechsel
+			// unter den neuen Raum um, damit dieselbe Kennung derselbe
+			// Spieler bleibt und kein zweiter Platz entsteht.
+			platz := ein
+			platz.Last = time.Now()
+			platz.LastAction = time.Now()
+			priv.Players[ich] = platz
+		}
 		einladungen[ziel] = &Einladung{
 			VonID:    ich,
 			VonName:  ein.Name,
@@ -185,9 +248,23 @@ func einladungHandler(w http.ResponseWriter, r *http.Request) {
 			Raum:     priv.Code,
 			Stand:    "offen",
 			Zeit:     time.Now(),
+			Spiel:    spiel,
+			Hauptraum: raumAusKontext(r),
 		}
 		mu.Unlock()
-		jsonResponse(w, map[string]string{"stand": "offen"})
+		if spiel != "" {
+			autoAnlegen(priv.Code, spiel, ich)
+			// Der Platz ist mit der Einladung reserviert: Der Start wartet
+			// auf diesen Gast, auch wenn noch andere dazukommen. Die Höchstzahl
+			// steht im Spielvertrag; ein voller Tisch nimmt niemanden mehr auf.
+			_, hoechstens := spielerzahl(spiel)
+			if p := autoPlan(priv.Code); p != nil && hoechstens > 0 && len(p.Spieler) >= hoechstens {
+				http.Error(w, "Der Tisch ist voll.", http.StatusConflict)
+				return
+			}
+			autoSpielerHinzu(priv.Code, ziel)
+		}
+		jsonResponse(w, map[string]string{"stand": "offen", "raum": priv.Code, "spiel": spiel})
 
 	case "annehmen":
 		mu.Lock()
@@ -207,20 +284,58 @@ func einladungHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		e.Stand = "angenommen"
 		raum.LastActive = time.Now()
-		antwort := map[string]string{"raum": e.Raum, "vonName": e.VonName, "vonId": e.VonID}
+		if e.Spiel != "" {
+			// Der Gast kommt mit seinem Platz aus dem gemeinsamen Raum: gleiche
+			// Kennung, gleicher Name, gleiches Gerät. Ein leerer Platz wäre ein
+			// zweiter Spieler ohne Namen.
+			platz := Player{Name: e.ZielName}
+			if haupt := rooms[e.Hauptraum]; haupt != nil {
+				if p, ok := haupt.Players[e.ZielID]; ok {
+					platz = p
+				}
+			}
+			platz.Last = time.Now()
+			platz.LastAction = time.Now()
+			raum.Players[e.ZielID] = platz
+		}
+		antwort := map[string]string{"raum": e.Raum, "vonName": e.VonName, "vonId": e.VonID, "spiel": e.Spiel}
 		mu.Unlock()
+		if e.Spiel != "" {
+			autoSpielerHinzu(e.Raum, e.ZielID)
+		}
 		jsonResponse(w, antwort)
 
 	case "ablehnen":
 		mu.Lock()
 		e := einladungen[ich]
+		code := ""
 		if e != nil {
 			e.Stand = "abgelehnt"
-			if raum := rooms[e.Raum]; raum != nil && len(raum.Players) == 0 {
-				delete(rooms, e.Raum)
-			}
+			code = e.Raum
 		}
 		mu.Unlock()
+		if code != "" {
+			// Nur den eigenen Platz freigeben. Der Raum bleibt bestehen, solange
+			// noch ein anderer Gast eingeladen ist – sonst hinterließe die
+			// Ablehnung einen blockierten Raum.
+			autoSpielerEntfernen(code, ich)
+			mu.Lock()
+			erwartet := false
+			for _, x := range einladungen {
+				if x.Raum == code && x.Stand == "offen" && x.ZielID != ich {
+					erwartet = true
+				}
+			}
+			if !erwartet {
+				delete(rooms, code)
+				delete(autoPartien, code)
+			}
+			mu.Unlock()
+			if erwartet {
+				// Die übrigen Gäste können jetzt starten, wenn sie bereit sind.
+				autoStartPruefen(code)
+			}
+		}
 		w.WriteHeader(http.StatusNoContent)
 
 	case "zurueck":

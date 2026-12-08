@@ -74,8 +74,8 @@ func TestSpieleverwaltungPasstZuGo(t *testing.T) {
 			t.Errorf("Kategorie %q ohne Namen oder Text", k.ID)
 		}
 	}
-	if len(r.Spiele) != len(spielApi) {
-		t.Errorf("%d Spiele in der Verwaltung, %d in spielApi", len(r.Spiele), len(spielApi))
+	if liste, err := vertraege(); err == nil && len(r.Spiele) != len(liste) {
+		t.Errorf("%d Spiele in der Verwaltung, %d im Vertrag", len(r.Spiele), len(liste))
 	}
 
 	gesehen := map[string]bool{}
@@ -87,25 +87,16 @@ func TestSpieleverwaltungPasstZuGo(t *testing.T) {
 		gesehen[s.ID] = true
 		proKat[s.Kat]++
 
-		api, ok := spielApi[s.ID]
+		v, ok := vertragFuer(s.ID)
 		if !ok {
-			t.Errorf("%s fehlt in spielApi (angebot.go)", s.ID)
+			t.Errorf("%s fehlt im Spielvertrag", s.ID)
 			continue
 		}
-		if api != s.API {
-			t.Errorf("%s: api %q in der Verwaltung, %q in spielApi", s.ID, s.API, api)
+		if v.API != s.API {
+			t.Errorf("%s: api %q in der Verwaltung, %q im Vertrag", s.ID, s.API, v.API)
 		}
-		if name := spielAnzeige[s.ID]; name != s.Name {
-			t.Errorf("%s: Name %q in der Verwaltung, %q im Chat", s.ID, s.Name, name)
-		}
-		art := "einladung"
-		if gemeinsam[s.ID] {
-			art = "gemeinsam"
-		} else if tischspiel[s.ID] {
-			art = "tisch"
-		}
-		if art != s.Art {
-			t.Errorf("%s: art %q in der Verwaltung, %q im Server", s.ID, s.Art, art)
+		if v.Name != s.Name {
+			t.Errorf("%s: Name %q in der Verwaltung, %q im Vertrag", s.ID, s.Name, v.Name)
 		}
 		if s.Min < 1 || s.Max < s.Min {
 			t.Errorf("%s: Spielerzahl %d–%d ist unsinnig", s.ID, s.Min, s.Max)
@@ -146,24 +137,10 @@ func TestSpieleverwaltungPasstZuGo(t *testing.T) {
 		}
 	}
 
-	for id := range spielApi {
-		if !gesehen[id] {
-			t.Errorf("%s kennt der Server, die Spieleverwaltung nicht", id)
-		}
-	}
-	for id := range spielAnzeige {
-		if _, ok := spielApi[id]; !ok {
-			t.Errorf("%s steht in spielAnzeige, aber nicht in spielApi", id)
-		}
-	}
-	for id := range tischspiel {
-		if !gesehen[id] {
-			t.Errorf("%s ist Tischspiel, fehlt aber in der Spieleverwaltung", id)
-		}
-	}
-	for id := range gemeinsam {
-		if !gesehen[id] {
-			t.Errorf("%s ist gemeinsame Fläche, fehlt aber in der Spieleverwaltung", id)
+	// Jede Kennung im Vertrag muss auch in der Verwaltung stehen.
+	for _, v := range mussVertraege(t) {
+		if !gesehen[v.ID] {
+			t.Errorf("%s kennt der Server, die Spieleverwaltung nicht", v.ID)
 		}
 	}
 

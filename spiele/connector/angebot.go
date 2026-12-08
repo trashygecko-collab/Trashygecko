@@ -48,202 +48,7 @@ type Angebot struct {
 // antworten kann.
 const angebotFrist = 5 * time.Minute
 
-// spielApi ordnet der Kennung aus der Spieleliste den API-Pfad zu.
-var spielApi = map[string]string{
-	"tictactoe":         "tictactoe",
-	"viergewinnt":       "viergewinnt",
-	"dame":              "dame",
-	"paare":             "paare",
-	"menschaerger":      "maensync", // Standweg mit Regeln im Browser
-	"kaesekaestche":     "kaesekaestche",
-	"sim":               "sim",
-	"kalaha":            "kalaha",
-	"streichholzspiel":  "streichholz",
-	"muehle":            "muehle",
-	"reversi":           "reversi",
-	"hold":              "hold",
-	"memory":            "memory",
-	"mastermind":        "mastermind",
-	"skyjo":             "skyjo",
-	"kniffel":           "kniffel",
-	"zehntausend":       "zehntausend",
-	"maexchen":          "maexchen",
-	"chicago":           "chicago",
-	"shipcrew":          "shipcrew",
-	"halma":             "halma",
-	"schach":            "schach",
-	"go":                "go",
-	"backgammon":        "backgammon",
-	"maumau":            "maumau",
-	"uno":               "uno",
-	"schwimmen":         "schwimmen",
-	"arschloch":         "arschloch",
-	"einsxeins":         "einsxeins",
-	"poker":             "poker",
-	"cabo":              "cabo",
-	"siebzehn":          "siebzehn",
-	"baccara":           "baccara",
-	"schiffe":           "schiffe",
-	"pong":              "pong",
-	"geckovolley":       "geckovolley",
-	"geckoreborn":       "geckoreborn",
-	"tron":              "tron",
-	"bomberman":         "bomberman",
-	"bubble":            "bubble",
-	"snake":             "snake",
-	"tetris":            "tetris",
-	"sechsundsechzig":   "sechsundsechzig",
-	"galgen":            "galgen",
-	"doodlejump":        "doodlejump",
-	"quizshow":          "quiz",
-	"bingo":             "bingo",
-	"wortsuche":         "wortsuche",
-	"domino":            "domino",
-	"schlangen":         "schlangen",
-	"pig":               "pig",
-	"gaensespiel":       "gaensespiel",
-	"risiko":            "risiko",
-	"labyrinth":         "labyrinth",
-	"malen":             "malen",
-	"der-turm":          "wuerfel",
-	"eins-bis-sechzehn": "wuerfel",
-	"fenster":           "wuerfel",
-	"rentmeister":       "wuerfel",
-	"streichhoelzer":    "wuerfel",
-	"teure-sieben":      "wuerfel",
-	"unter-oder-ueber":  "wuerfel",
-	"wuerfelpoker":      "wuerfel",
-}
-
-// spielAnzeige sind die Namen, wie sie im Chat stehen.
-var spielAnzeige = map[string]string{
-	"tictactoe":         "Tic Tac Toe",
-	"viergewinnt":       "Vier gewinnt",
-	"dame":              "Dame",
-	"paare":             "Paare finden",
-	"menschaerger":      "Mensch ärgere dich nicht",
-	"kaesekaestche":     "Käsekästchen",
-	"sim":               "Sim",
-	"kalaha":            "Kalaha",
-	"streichholzspiel":  "21 Streichhölzer",
-	"muehle":            "Mühle",
-	"reversi":           "Reversi",
-	"hold":              "Hold the Line",
-	"memory":            "Memory",
-	"mastermind":        "Mastermind",
-	"skyjo":             "SKYJO",
-	"kniffel":           "Kniffel",
-	"zehntausend":       "10.000",
-	"maexchen":          "Lügen Mäxchen",
-	"chicago":           "Chicago",
-	"shipcrew":          "Ship Captain Crew",
-	"halma":             "Halma",
-	"schach":            "Schach",
-	"go":                "Go",
-	"backgammon":        "Backgammon",
-	"maumau":            "Mau Mau",
-	"uno":               "UNO",
-	"schwimmen":         "31 Schwimmen",
-	"arschloch":         "Arschloch",
-	"einsxeins":         "1×1-Rennen",
-	"poker":             "Poker",
-	"cabo":              "Cabo",
-	"siebzehn":          "17 und 4",
-	"baccara":           "Baccara",
-	"schiffe":           "Schiffe versenken",
-	"pong":              "Pong",
-	"geckovolley":       "Gecko Volley",
-	"geckoreborn":       "Gecko Reborn",
-	"tron":              "Tron",
-	"bomberman":         "Bomberman",
-	"bubble":            "Bubble Shooter",
-	"snake":             "Snake",
-	"sechsundsechzig":   "Sechsundsechzig",
-	"galgen":            "Galgenmännchen",
-	"doodlejump":        "Doodle Jump",
-	"quizshow":          "Scherzshow",
-	"bingo":             "Bingo",
-	"wortsuche":         "Wortsuche",
-	"domino":            "Domino",
-	"schlangen":         "Schlangen und Leitern",
-	"pig":               "Pig",
-	"gaensespiel":       "Gänsespiel",
-	"risiko":            "Risiko",
-	"labyrinth":         "Das verrückte Labyrinth",
-	"tetris":            "Tetris",
-	"malen":             "Malen",
-	"der-turm":          "Der Turm",
-	"eins-bis-sechzehn": "Eins bis Sechzehn",
-	"fenster":           "Fenster würfeln",
-	"rentmeister":       "Rentmeister",
-	"streichhoelzer":    "Streichhölzer auswürfeln",
-	"teure-sieben":      "Teure Sieben",
-	"unter-oder-ueber":  "Unter oder über sieben",
-	"wuerfelpoker":      "Würfelpoker",
-}
-
-// Tischspiele: dort sitzen mehrere, die Runde wird beim Anbieten eröffnet.
-var tischspiel = map[string]bool{
-	"kniffel":           true,
-	"maumau":            true,
-	"uno":               true,
-	"schwimmen":         true,
-	"arschloch":         true,
-	"einsxeins":         true,
-	"poker":             true,
-	"cabo":              true,
-	"siebzehn":          true,
-	"baccara":           true,
-	"schiffe":           true,
-	"pong":              true,
-	"geckovolley":       true,
-	"geckoreborn":       true,
-	"tron":              true,
-	"bomberman":         true,
-	"bubble":            true,
-	"snake":             true,
-	"sechsundsechzig":   true,
-	"galgen":            true,
-	"doodlejump":        true,
-	"quizshow":          true,
-	"bingo":             true,
-	"wortsuche":         true,
-	"domino":            true,
-	"schlangen":         true,
-	"pig":               true,
-	"skyjo":             true,
-	"gaensespiel":       true,
-	"risiko":            true,
-	"labyrinth":         true,
-	"menschaerger":      true,
-	"zehntausend":       true,
-	"maexchen":          true,
-	"chicago":           true,
-	"shipcrew":          true,
-	"halma":             true,
-	"der-turm":          true,
-	"eins-bis-sechzehn": true,
-	"fenster":           true,
-	"rentmeister":       true,
-	"streichhoelzer":    true,
-	"teure-sieben":      true,
-	"unter-oder-ueber":  true,
-	"wuerfelpoker":      true,
-}
-
-// Gemeinsame Fläche: Malen hat kein Gegenüber und keinen Spielstand, der
-// geprüft werden müsste. Wer beitritt, malt auf demselben Brett mit – das
-// Angebot bleibt offen, damit nach und nach alle dazukommen können.
-var gemeinsam = map[string]bool{
-	"malen": true,
-}
-
-func spielName(id string) string {
-	if name, ok := spielAnzeige[id]; ok {
-		return name
-	}
-	return id
-}
+func spielName(id string) string { return nameFuer(id) }
 
 // spielStatus liefert den Zustand der Runde, die zu diesem Spiel im Raum
 // steht. ok=false heißt: es steht gar keine Runde. Nur Tischspiele legen beim
@@ -401,7 +206,7 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 	default:
 		// Die 18 Würfelspiele teilen sich einen Tisch – gemeint ist nur der,
 		// der auch angeboten wurde.
-		if spielApi[spiel] == "wuerfel" {
+		if api, _ := apiFuer(spiel); api == "wuerfel" {
 			if g := r.Wuerfel; g != nil && g.Spiel == spiel {
 				return g.Status, true
 			}
@@ -439,7 +244,7 @@ func angeboteKopie(room *Room) []Angebot {
 		}
 		behalten = append(behalten, a)
 		kopie := *a
-		kopie.Bereit = bereitSpiele[a.Game]
+		kopie.Bereit = kenntBereit(a.Game)
 		kopie.Sitze = sitzeVon(a)
 		offen = append(offen, kopie)
 	}
@@ -539,11 +344,11 @@ func (r *Room) angebotNochOffen(a *Angebot) bool {
 		return false
 	}
 	// Malen ist eine gemeinsame Fläche ohne Plätze: sie bleibt offen.
-	if gemeinsam[a.Game] {
+	if istGemeinsam(a.Game) {
 		return true
 	}
 	// Einladungen an einen Spieler erledigen sich beim Annehmen oder Ablehnen.
-	if !tischspiel[a.Game] {
+	if !istTisch(a.Game) {
 		return true
 	}
 	status, da := r.spielStatus(a.Game)
@@ -634,7 +439,7 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 	switch aktion {
 	case "bieten":
 		spiel := strings.ToLower(strings.TrimSpace(input.Game))
-		api, bekannt := spielApi[spiel]
+		api, bekannt := apiFuer(spiel)
 		if !bekannt {
 			http.Error(w, "Dieses Spiel lässt sich nicht anbieten.", http.StatusBadRequest)
 			return
@@ -705,7 +510,7 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 
 		// Tischspiele sofort eröffnen: der Ersteller sitzt schon, die anderen
 		// kommen über den Knopf im Chat dazu.
-		if tischspiel[spiel] {
+		if istTisch(spiel) {
 			felder := map[string]any{"id": input.ID}
 			felder["spiel"] = spiel
 			if input.Pairs > 0 {
@@ -831,11 +636,11 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 		angebot := *tisch
 		mu.Unlock()
 
-		api := spielApi[angebot.Game]
-		if gemeinsam[angebot.Game] {
+		api, _ := apiFuer(angebot.Game)
+		if istGemeinsam(angebot.Game) {
 			// Nichts zu öffnen: die Fläche liegt schon auf dem Server, jeder
 			// Malt-Strich kommt dort an. Nur die Meldung im Chat fehlt noch.
-		} else if tischspiel[angebot.Game] {
+		} else if istTisch(angebot.Game) {
 			if nr, text := spielAufruf(api, code, "join", map[string]any{"id": input.ID, "spiel": angebot.Game}); nr >= 300 {
 				http.Error(w, text, http.StatusConflict)
 				return
@@ -869,7 +674,7 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 				tisch.Beigetreten = append(tisch.Beigetreten, input.ID)
 			}
 			text := player.Name + " spielt jetzt " + angebot.GameName + " mit."
-			if gemeinsam[angebot.Game] {
+			if istGemeinsam(angebot.Game) {
 				text = player.Name + " malt jetzt mit."
 			}
 			room.addMessage(Message{
@@ -879,7 +684,7 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 			})
 			// Spiele für zwei sind damit besetzt – der Tisch ist erledigt.
 			// An Tischen mit mehreren Plätzen bleiben freie Plätze offen.
-			if !tischspiel[angebot.Game] && !gemeinsam[angebot.Game] {
+			if !istTisch(angebot.Game) && !istGemeinsam(angebot.Game) {
 				angebotEntfernen(room, angebot.ID)
 			}
 		}

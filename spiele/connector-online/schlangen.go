@@ -276,6 +276,14 @@ func schlangenHandler(w http.ResponseWriter, r *http.Request) {
 			if slot == "spiel" {
 				slot = "active"
 			}
+			// Wer schon an diesem offenen Tisch sitzt und ihn nur wieder
+			// öffnen will (Angebot zurückgezogen, Fenster geschlossen),
+			// bekommt denselben Tisch zurück. Vorher antwortete der Server
+			// "läuft bereits", der Spieler kam nie wieder hinein, und der
+			// Tisch blockierte den ganzen Raum.
+			if room.Schlangen.Status == "invited" && room.Schlangen.sitz(input.ID) >= 0 {
+				break
+			}
 			if !room.gameSlotFree(slot, schlangenIDs(room.Schlangen)...) {
 				fail("In diesem Spielraum läuft bereits Schlangen und Leitern.", http.StatusConflict)
 				return

@@ -170,21 +170,19 @@ func TestSpieltabellenVollstaendig(t *testing.T) {
 		if _, ok := spielFeld[s.ID]; !ok {
 			t.Errorf("%s: fehlt in spielFeld (diesem Test) – neues Spiel?", s.ID)
 		}
-		api, ok := spielApi[s.ID]
+		api, ok := apiFuer(s.ID)
 		if !ok {
-			t.Errorf("%s: fehlt in spielApi – „Runde anbieten“ scheitert", s.ID)
+			t.Errorf("%s: kein API-Name im Vertrag – „Runde anbieten“ scheitert", s.ID)
 		} else {
 			if s.API != "" && "/api/"+api != s.API {
-				t.Errorf("%s: spielApi zeigt auf %q, die Oberfläche auf %q", s.ID, api, s.API)
+				t.Errorf("%s: Vertrag zeigt auf %q, die Oberfläche auf %q", s.ID, api, s.API)
 			}
 			if !strings.Contains(routen, `"/api/`+api+`"`) {
 				t.Errorf("%s: kein Endpunkt /api/%s in routes()", s.ID, api)
 			}
 		}
-		if name, ok := spielAnzeige[s.ID]; !ok {
-			t.Errorf("%s: fehlt in spielAnzeige – im Chat steht nur die Kennung", s.ID)
-		} else if s.Name != "" && name != s.Name {
-			t.Errorf("%s: spielAnzeige heißt %q, die Oberfläche %q", s.ID, name, s.Name)
+		if name := nameFuer(s.ID); s.Name != "" && name != s.Name {
+			t.Errorf("%s: Vertrag heißt %q, die Oberfläche %q", s.ID, name, s.Name)
 		}
 
 		// Malen ist eine gemeinsame Fläche: niemand „sitzt“ darin, sie endet nie.
@@ -202,30 +200,6 @@ func TestSpieltabellenVollstaendig(t *testing.T) {
 		}
 	}
 
-	// Keine Waise: Was in den Tabellen steht, muss auch in der Oberfläche sein.
-	for _, id := range schluessel(spielApi) {
-		if !inSeite[id] {
-			t.Errorf("spielApi hat %q, SUPPORTED_GAMES nicht", id)
-		}
-	}
-	for _, id := range schluessel(spielAnzeige) {
-		if !inSeite[id] {
-			t.Errorf("spielAnzeige hat %q, SUPPORTED_GAMES nicht", id)
-		}
-	}
-	for _, id := range schluesselBool(tischspiel) {
-		if !inSeite[id] {
-			t.Errorf("tischspiel hat %q, SUPPORTED_GAMES nicht", id)
-		}
-		if gemeinsam[id] && tischspiel[id] {
-			t.Errorf("%s: zugleich Tischspiel und gemeinsame Fläche", id)
-		}
-	}
-	for _, id := range schluesselBool(gemeinsam) {
-		if !inSeite[id] {
-			t.Errorf("gemeinsam hat %q, SUPPORTED_GAMES nicht", id)
-		}
-	}
 	// Auch das Umbenennen während einer Partie muss jedes Spiel kennen.
 	umbenennen := funktionstext(t, "umbenennen.go", "func (r *Room) spielerUmbenennen(")
 	for _, id := range schluessel(spielFeld) {

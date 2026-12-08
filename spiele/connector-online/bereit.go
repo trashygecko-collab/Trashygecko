@@ -19,47 +19,6 @@ import (
 	"time"
 )
 
-// bereitSpiele nennt die Spiele, deren Aktionstabelle ein "ready" kennt – nur
-// sie können eine Bereitschaft melden, alle anderen starten direkt. Die Liste
-// steht hier bewusst einmal: Die Aktionen liegen in 34 Spiel-Dateien, und die
-// Karte soll schon vor dem Klick wissen, ob es etwas zu drücken gibt.
-var bereitSpiele = map[string]bool{
-	"arschloch":       true,
-	"baccara":         true,
-	"bingo":           true,
-	"bomberman":       true,
-	"bubble":          true,
-	"cabo":            true,
-	"chicago":         true,
-	"domino":          true,
-	"einsxeins":       true,
-	"gaensespiel":     true,
-	"galgen":          true,
-	"geckovolley":     true,
-	"halma":           true,
-	"kniffel":         true,
-	"labyrinth":       true,
-	"maexchen":        true,
-	"maumau":          true,
-	"menschaerger":    true,
-	"pig":             true,
-	"poker":           true,
-	"pong":            true,
-	"quizshow":        true,
-	"risiko":          true,
-	"schiffe":         true,
-	"schlangen":       true,
-	"schwimmen":       true,
-	"sechsundsechzig": true,
-	"shipcrew":        true,
-	"siebzehn":        true,
-	"snake":           true,
-	"tron":            true,
-	"uno":             true,
-	"wortsuche":       true,
-	"zehntausend":     true,
-}
-
 // bereitFrist: So lange gilt ein gelesener Stand, bevor er neu geholt wird.
 // Der zentrale Ruf kommt alle fünf Sekunden; drei Sekunden sparen Mehrfach-
 // abrufe, wenn mehrere Spieler gleichzeitig fragen, ohne dass ein Klick lange
@@ -160,7 +119,7 @@ func bereitFuer(code, spiel, leser string) []string {
 	bereitMu.Unlock()
 
 	namen := []string{}
-	if api, bekannt := spielApi[spiel]; bekannt && leser != "" {
+	if api, bekannt := apiFuer(spiel); bekannt && leser != "" {
 		namen = bereitAusStand(spielStandHolen(api, code, leser))
 	}
 	bereitMu.Lock()
@@ -197,7 +156,7 @@ func bereitHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	spiel := strings.ToLower(strings.TrimSpace(input.Game))
-	api, bekannt := spielApi[spiel]
+	api, bekannt := apiFuer(spiel)
 	if !bekannt {
 		http.Error(w, "Dieses Spiel lässt sich nicht anbieten.", http.StatusBadRequest)
 		return

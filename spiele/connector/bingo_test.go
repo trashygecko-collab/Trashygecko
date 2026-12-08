@@ -335,13 +335,13 @@ func TestBingoTisch(t *testing.T) {
 	mu.Unlock()
 	defer func() { mu.Lock(); delete(rooms, room.Code); mu.Unlock() }()
 
-	if !tischspiel["bingo"] {
+	if !istTisch("bingo") {
 		t.Fatal("Bingo fehlt bei den Tischspielen")
 	}
-	if nr, text := spielAufruf(spielApi["bingo"], room.Code, "create", map[string]any{"id": "a"}); nr >= 300 {
+	if nr, text := spielAufruf(mussApi(t,"bingo"), room.Code, "create", map[string]any{"id": "a"}); nr >= 300 {
 		t.Fatalf("create über den Connector: %d %s", nr, text)
 	}
-	if nr, text := spielAufruf(spielApi["bingo"], room.Code, "join", map[string]any{"id": "b"}); nr >= 300 {
+	if nr, text := spielAufruf(mussApi(t,"bingo"), room.Code, "join", map[string]any{"id": "b"}); nr >= 300 {
 		t.Fatalf("join über den Connector: %d %s", nr, text)
 	}
 	mu.Lock()

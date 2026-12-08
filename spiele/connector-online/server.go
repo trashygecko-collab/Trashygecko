@@ -152,6 +152,15 @@ func withIdentity(next http.Handler) http.Handler {
 			http.Error(w, "Bot-Partien sind im Online-Raum nicht verfügbar.", http.StatusBadRequest)
 			return
 		}
+		// Spiele ohne Online-Modus (Kennzeichen "online": false in der
+		// Spieleliste) lehnt der Server auch bei direkten Aufrufen ab. Eine
+		// ausgeblendete Schaltfläche allein wäre keine Sperre.
+		if aktion := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("action"))); aktion == "create" || aktion == "join" || aktion == "beitreten" {
+			if spiel := spielAusPfad(r.URL.Path); spielOhneOnline(spiel) {
+				http.Error(w, "Dieses Spiel lässt sich nicht online spielen.", http.StatusConflict)
+				return
+			}
+		}
 		code := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("room")))
 		id := strings.TrimSpace(r.URL.Query().Get("id"))
 		token := strings.TrimSpace(r.URL.Query().Get("token"))
@@ -321,6 +330,9 @@ func routes() http.Handler {
 	mux.HandleFunc("/api/schiffe", schiffeHandler)
 	mux.HandleFunc("/api/pong", pongHandler)
 	mux.HandleFunc("/api/geckovolley", geckoVolleyHandler)
+	mux.HandleFunc("/api/echtzeit", echtzeitHandler)
+	mux.HandleFunc("/api/partie", autoPartieHandler)
+	mux.HandleFunc("/api/vertrag", vertragHandler)
 	mux.HandleFunc("/api/geckoreborn", geckoRebornHandler)
 	mux.HandleFunc("/api/tron", tronHandler)
 	mux.HandleFunc("/api/bomberman", bomberHandler)

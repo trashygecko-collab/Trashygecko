@@ -127,7 +127,7 @@ func zustandHandler(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		// Spiele ohne Bereit-Knopf brauchen keinen Spielstandsabruf.
-		if !bereitSpiele[a.Game] {
+		if !kenntBereit(a.Game) {
 			bereit[a.Game] = []string{}
 			continue
 		}

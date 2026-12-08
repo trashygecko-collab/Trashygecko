@@ -133,6 +133,7 @@ func main() {
 	if p := strings.TrimSpace(os.Getenv("TG_CONNECTOR_PORT")); p != "" {
 		port = p
 	}
+	eigeneAdresse = "http://127.0.0.1:" + port
 	addr := "http://localhost:" + port + "/connector"
 	go func() {
 		time.Sleep(700 * time.Millisecond)
@@ -150,3 +151,7 @@ func main() {
 	}
 	log.Fatal(neuerHTTPServer(":"+port, routes()).ListenAndServe())
 }
+
+// eigeneAdresse ist der Weg, über den sich der Server selbst aufruft
+// (automatischer Spielstart). Wird beim Start gesetzt.
+var eigeneAdresse = "http://127.0.0.1:8765"

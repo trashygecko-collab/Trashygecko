@@ -564,10 +564,21 @@ body.griff-aktiv iframe{pointer-events:none}
  body.spiel-offen .spiel-kopf{display:none}
  body.spiel-offen #spielFenster{display:flex;flex-direction:column;
   border-top:1px solid var(--c-rahmen)}
- body.spiel-offen #spielRahmen{flex:0 0 auto;
-  height:calc(100vh - 44px);height:calc(100dvh - 44px)}
+ /* Spiel offen: Der Chat bleibt als schmaler Streifen am unteren Rand stehen.
+    Vorher füllte das Spiel den ganzen Bildschirm und der Chat lag darüber
+    außerhalb des Bildes – auf dem Handy war er während der Partie nicht mehr
+    erreichbar. Jetzt teilen sich beide die Höhe, ohne Überlagerung. */
+ body.spiel-offen{--tg-chat-streifen:152px;overflow:hidden}
+ body.spiel-offen #rechteSpalte{position:fixed;left:0;right:0;top:0;
+  bottom:var(--tg-chat-streifen);z-index:7;overflow:hidden;background:var(--c-grund)}
+ body.spiel-offen #spielFenster{flex:1 1 auto;min-height:0}
+ body.spiel-offen #spielRahmen{flex:1 1 auto;min-height:0;height:auto}
+ body.spiel-offen #chatbox{position:fixed;left:0;right:0;bottom:0;z-index:8;
+  height:var(--tg-chat-streifen);min-height:0;padding:6px 8px 8px;
+  background:var(--c-grund);border-top:1px solid var(--c-rahmen)}
+ body.spiel-offen #chat{flex:1 1 auto;min-height:0;max-height:none}
  body.spiel-offen #fullscreenBtn{display:none}
- body.spiel-offen #chatbox{height:34vh;height:34dvh;min-height:150px}
+ body.spiel-offen #chatbox{height:var(--tg-chat-streifen);min-height:0}
  body.spiel-offen #chat{flex:1 1 auto;height:auto;min-height:0}
  body.spiel-offen #soloListe{display:none}
  body.spiel-offen #soloListe.offen{display:block}
@@ -1351,6 +1362,19 @@ function hatRaumToken(){
  return false;
 }
 
+// Android kann beim Zurückkehren schon eine neue Seite zeigen, bevor das Netz
+// wieder da ist. Dann scheitert der erste Beitritt still. Dieser Wächter
+// versucht ihn bei jeder Rückkehr erneut – ohne zwei Beitritte gleichzeitig.
+let startRaumLaeuft=false;
+async function startRaumSicherstellen(){
+ if(activeRoom||startRaumLaeuft)return;
+ startRaumLaeuft=true;
+ try{ await startRaum(); }catch(e){}
+ finally{ startRaumLaeuft=false; }
+ spielMerkerAufraeumen();
+ spielNachRueckkehrPruefen();
+}
+
 async function startRaum(){
  const code=hatRaumToken()?await privaterRaumAusSitzung():"";
  if(code){
@@ -1659,6 +1683,48 @@ function zentraleAufbau(){
  zentraleZeichnen();
 }
 
+// Welches Spiel die Einladung meint: das, das gerade online im Rahmen
+// läuft. Ohne offene Partie bleibt die Einladung beim alten Verhalten
+// (privater Raum, Spiel wählt man wie bisher).
+function spielFuerEinladung(){
+ try{ if(framePartie&&framePartie.gameId&&onlineModusAktiv())return framePartie.gameId; }catch(e){}
+ return "";
+}
+
+// Token dieses Platzes (spiele/token.js legt es im Speicher ab).
+function platzToken(raum){
+ try{ return localStorage.getItem("tg-token:"+raum+":"+sessionID)||""; }catch(e){ return ""; }
+}
+
+// Automatischer Einstieg nach angenommener Einladung: Spielseite öffnen
+// und melden, sobald sie geladen ist. Der Server startet dann selbst.
+let autoSpielLaeuft=false, autoSpielRaum="";
+async function autoSpielOeffnen(spiel){
+ if(!spiel)return;
+ // Einmal je Raum: Nach dem Wechsel in eine andere Partie zählt sie neu.
+ if(autoSpielLaeuft&&autoSpielRaum===activeRoom)return;
+ autoSpielLaeuft=true;
+ autoSpielRaum=activeRoom;
+ openGame(gamePath(spiel), null, "online");
+ const raum=activeRoom;
+ const bis=Date.now()+25000;
+ let gemeldet=false;
+ while(Date.now()<bis&&!gemeldet){
+  await new Promise(r=>setTimeout(r,250));
+  let da=false;
+  try{ da=!!apiImRahmen(); }catch(e){}
+  if(!da)continue;
+  try{
+   const r=await fetch("/api/partie?room="+encodeURIComponent(raum)+"&id="+encodeURIComponent(sessionID)+"&token="+encodeURIComponent(platzToken(raum)),{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({id:sessionID,action:"seite"})
+   });
+   gemeldet=r.ok;
+  }catch(e){}
+ }
+ if(gemeldet)tttStatus("Partie startet – der Server legt sie für euch an.");
+}
+
 // Einladung an genau diesen Spieler. Der private Raum entsteht dabei im
 // Hintergrund – niemand muss einen Code sehen oder eintippen.
 async function privatEinladen(id, name){
@@ -1668,7 +1734,7 @@ async function privatEinladen(id, name){
  try{
   const r=await fetch("/api/einladung?room="+encodeURIComponent(activeRoom),{
    method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({id:sessionID,action:"senden",zielId:id})
+   body:JSON.stringify({id:sessionID,action:"senden",zielId:id,spiel:spielFuerEinladung()})
   });
   if(!r.ok){ tttStatus((await r.text()).trim()||"Einladung nicht möglich."); return; }
   einladungWartend=true;
@@ -1690,6 +1756,11 @@ async function ladeEinladungen(daten){
   const eingehend=(d.eingehend||[])[0]||null;
   const ausgehend=(d.ausgehend||[])[0]||null;
   einladungenZeichnen(eingehend, ausgehend);
+  // Der Gastgeber springt mit, sobald der Gast angenommen hat.
+  if(ausgehend&&ausgehend.stand==="angenommen"&&ausgehend.raum&&!privatRaum){
+   await raumWechseln(ausgehend.raum, ausgehend.zielName||"Mitspieler");
+   if(ausgehend.spiel)autoSpielOeffnen(ausgehend.spiel);
+  }
   // Bleibt der Mitspieler weg (Tab zu, Neuladen), führt der Weg zurück in den
   // gemeinsamen Raum. Die ersten Sekunden zählen nicht: Nach dem Wechsel steht
   // die Spielerliste noch nicht.
@@ -1739,15 +1810,29 @@ function einladungenZeichnen(eingehend, ausgehend){
 }
 
 async function einladungAnnehmen(vonId){
- try{
-  const r=await fetch("/api/einladung?room="+encodeURIComponent(activeRoom),{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({id:sessionID,action:"annehmen",vonId:vonId})
-  });
-  if(!r.ok){ tttStatus((await r.text()).trim()||"Die Einladung gilt nicht mehr."); return; }
-  const d=await r.json();
-  await raumWechseln(d.raum, d.vonName||"Mitspieler");
- }catch(e){ tttStatus("Verbindung verloren."); }
+ // Ein Abbruch genau beim Beitritt darf die Annahme nicht verschlucken:
+ // Der Klick gilt, also wird er nachgeholt, sobald die Verbindung steht.
+ // Eine echte Absage des Servers (4xx) wird nicht wiederholt.
+ tttStatus("Trete bei …");
+ for(let versuch=0;versuch<40;versuch++){
+  let r=null;
+  try{
+   r=await fetch("/api/einladung?room="+encodeURIComponent(activeRoom),{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({id:sessionID,action:"annehmen",vonId:vonId})
+   });
+  }catch(e){ r=null; }
+  if(r&&r.ok){
+   const d=await r.json();
+   await raumWechseln(d.raum, d.vonName||"Mitspieler");
+   if(d.spiel)autoSpielOeffnen(d.spiel);
+   return;
+  }
+  if(r){ tttStatus((await r.text()).trim()||"Die Einladung gilt nicht mehr."); return; }
+  tttStatus("Verbindung weg – der Beitritt wird nachgeholt …");
+  await new Promise(f=>setTimeout(f,1500));
+ }
+ tttStatus("Verbindung verloren.");
 }
 
 async function einladungAblehnen(vonId){
@@ -1763,8 +1848,41 @@ async function einladungAblehnen(vonId){
 // Raumwechsel ohne Neuladen: Chat und Partien hängen an activeRoom, also
 // genügt der neue Raumname. Ein privater Raum landet nie in der Adresse und
 // nie im Sitzungsspeicher.
+// Beim Raumwechsel bleibt das Gerät dasselbe: Das Token des alten Raums
+// gilt auch im privaten Raum, sonst bekäme derselbe Spieler dort eine
+// neue Kennung und der Server sähe zwei Personen.
+function tokenUmziehen(von, nach){
+ if(!von||!nach||von===nach||!sessionID)return;
+ try{
+  const alt=localStorage.getItem("tg-token:"+von+":"+sessionID);
+  if(alt&&!localStorage.getItem("tg-token:"+nach+":"+sessionID))
+   localStorage.setItem("tg-token:"+nach+":"+sessionID, alt);
+ }catch(e){}
+}
+
+// Nach einem Abbruch oder Neuladen landet der Spieler im gemeinsamen Raum.
+// Wartet dort noch seine angenommene Partie, geht es von selbst dorthin
+// zurück – ohne Suche, ohne neuen Beitritt.
+let wiederAufnahmeLaeuft=false;
+async function autoWiederAufnehmen(){
+ if(wiederAufnahmeLaeuft||privatRaum||!sessionID)return;
+ wiederAufnahmeLaeuft=true;
+ try{
+  const r=await fetch("/api/partie?room=&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(r.ok){
+   const d=await r.json();
+   if(d&&d.auto&&d.raum&&d.raum!==activeRoom){
+    await raumWechseln(d.raum,"Mitspieler");
+    if(d.partie&&d.partie.spiel)autoSpielOeffnen(d.partie.spiel);
+   }
+  }
+ }catch(e){}
+ wiederAufnahmeLaeuft=false;
+}
+
 async function raumWechseln(code, partner){
  if(!code)return;
+ tokenUmziehen(activeRoom, code);
  rahmenLeeren();
  privatRaum={code:code, partner:partner||"Mitspieler"};
  privatSeit=Date.now();
@@ -1778,10 +1896,16 @@ async function raumWechseln(code, partner){
 // ist der Raum leer, verschwindet er.
 async function zurueckInHauptraum(){
  const code=privatRaum?privatRaum.code:"";
- if(code){ try{ await fetch("/api/einladung?room="+encodeURIComponent(code),{
-  method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({id:sessionID,action:"zurueck",raum:code})
- }); }catch(e){} }
+ if(code){
+  try{ await fetch("/api/einladung?room="+encodeURIComponent(code),{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({id:sessionID,action:"zurueck",raum:code})
+  }); }catch(e){}
+  try{ await fetch("/api/partie?room="+encodeURIComponent(code),{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({id:sessionID,action:"verlassen"})
+  }); }catch(e){}
+ }
  privatRaum=null;
  rahmenLeeren();
  await joinSingleRoom();
@@ -1864,6 +1988,7 @@ async function join(roomDisplayName, wieder){
   // Kein "Verbunden · …" mehr – der Status bleibt für Hinweise frei.
   setRoomStatus("");
   document.getElementById("modusbox").hidden=false;
+ if(!wieder)setTimeout(autoWiederAufnehmen, 1200);
   document.getElementById("chatbox").hidden=false;
   zeigeNamen(true);
   // Beim Wiederkommen die zuletzt benutzte Ansicht zeigen.
@@ -2064,6 +2189,9 @@ async function raumVerlorenMelden(){
 // Nach einer erfolgreichen Wiederverbindung: Prüfen, ob die Partie im Rahmen
 // noch existiert. Der Statusruf kennt sie (d.aktiv); fehlt sie, wird das
 // gesagt und der tote Rahmen geschlossen, statt ewig „Verbindung wackelt“.
+// Das gilt nur für Online-Partien: Ein lokales Spiel hat keinen Eintrag in
+// d.aktiv. Ein fehlendes "aktiv" ist dort kein Fehler und darf den Rahmen
+// nach einem App-Wechsel nicht schließen.
 function nachWiederverbindung(aktiv){
  const jetzt=Date.now();
  if(jetzt-letzteWiederholung<1500)return;
@@ -2073,6 +2201,7 @@ function nachWiederverbindung(aktiv){
  // Rahmen deshalb nicht schließen, sonst wäre ein kurzer Netzausfall das Ende
  // des gemeinsamen Bildes.
  if(framePartie&&framePartie.gameId==="malen")return;
+ if(framePartie&&framePartie.modus!=="online")return;
  if(framePartie&&!aktiv){
   rahmenLeeren();
   setRoomStatus("Die Partie ist am Server nicht mehr vorhanden – der Spielserver wurde neu gestartet. Chat und Spielstand von vorher sind verloren.");
@@ -2093,9 +2222,14 @@ function serverNeustartGemeldet(){
  sendeStatusLeeren();
  ausgang=[];
  lastChatSignature="";
- if(framePartie)rahmenLeeren();
+ // Nur eine Online-Partie hängt am Server. Ein lokales Spiel (etwa Rotlicht)
+ // läuft unabhängig davon weiter und behält seinen Merker für ein Neuladen.
+ const serverPartie=!!(framePartie&&(framePartie.modus==="online"||framePartie.gameId==="malen"));
+ if(serverPartie)rahmenLeeren();
  verbindungZeigen("zurueck");
- setRoomStatus("Der Spielserver wurde neu gestartet. Der Chat von vorher und eine laufende Partie sind verloren – du bist wieder im Spielraum.");
+ setRoomStatus(serverPartie
+  ? "Der Spielserver wurde neu gestartet. Der Chat von vorher und eine laufende Partie sind verloren – du bist wieder im Spielraum."
+  : "Der Spielserver wurde neu gestartet. Der Chat von vorher ist verloren – du bist wieder im Spielraum. Dein lokales Spiel bleibt offen.");
 }
 
 // „Zurück ins Spiel“: der ausdrückliche Weg zurück, wenn die Automatik
@@ -2208,13 +2342,39 @@ async function synchronisieren(){
  await refreshPlayers(d);
  ladeEinladungen(d);
  loadMutes(d);
+ // Nur im Vordergrund gilt die Nutzung als aktiv. Solange der Tab sichtbar
+ // ist, bleibt der Wiederherstellungsvermerk frisch; im Hintergrund läuft die
+ // 20-Minuten-Frist ab dem Zeitpunkt des Versteckens weiter.
+ spielMerkerAufraeumen();
+ if(framePartie&&!document.hidden)spielMerkerBeruehren();
+ // Der Statusruf ist die verlässlichste Rückkehr: Ist der Raum wieder da und
+ // kein Spiel offen, den gemerkten Spielplatz erneut aufbauen. Der Merker
+ // bleibt bis zum Erfolg liegen.
+ spielNachRueckkehrPruefen();
 }
 
 // Netz zurück oder App wieder sichtbar: sofort nachsehen statt bis zu 5 s warten.
-window.addEventListener("online",()=>{ if(activeRoom){ wiederAus=false; verbindungZeigen("weg"); wiederAnlaufen(); } });
+window.addEventListener("online",()=>{
+ spielMerkerAufraeumen();
+ if(activeRoom){ wiederAus=false; verbindungZeigen("weg"); wiederAnlaufen(); }
+ else startRaumSicherstellen();
+});
 window.addEventListener("offline",()=>{ verbindungFehlschlaege=2; verbindungZeigen("weg"); });
 document.addEventListener("visibilitychange",()=>{
- if(!document.hidden&&activeRoom)synchronisieren();
+ if(document.hidden)return;
+ spielMerkerAufraeumen();
+ if(framePartie)spielMerkerBeruehren(true);
+ if(activeRoom)synchronisieren();
+});
+// Android stellt einen eingefrorenen Tab über pageshow wieder her, ohne die
+// Seite neu zu laden. Der Rahmen bleibt dann stehen; fehlt er doch, greift die
+// Merker-Wiederherstellung. beforeunload wird bewusst nicht vorausgesetzt.
+window.addEventListener("pageshow",()=>{
+ spielMerkerAufraeumen();
+ if(framePartie)spielMerkerBeruehren(true);
+ if(!activeRoom){ startRaumSicherstellen(); return; }
+ spielNachRueckkehrPruefen();
+ synchronisieren();
 });
 
 let playersBusy=false;
@@ -2430,7 +2590,7 @@ function baueSpiele(liste){
   kat: g.kat || "weitere",
   min: g.min || 2,
   max: g.max || 2,
-  art: g.art || "einladung",
+  art: g.art || "einladung", online: g.online !== false,
   text: g.text || ""
  }));
 }
@@ -2486,11 +2646,15 @@ let statusPuffer=null;       // {text, gameId, leer, knoepfe:[{label,handler}]}
 let statusFrisch=false;      // gehört der nächste addStatusButton zu dieser Meldung?
 let statusGezeichnet=null;   // was zuletzt wirklich in der Box stand
 
-function statusMerken(text, gameId, leer){
+function statusMerken(text, gameId, leer, vorrang){
  if(statusZyklus){
   // Überstimmt: ein Knopf dieser Meldung darf nicht mehr dazukommen.
-  if(statusPuffer && statusPuffer.gameId){ statusFrisch=false; return; }            // Knopf steht schon
-  if(statusPuffer && !statusPuffer.leer && !gameId){ statusFrisch=false; return; }  // Text steht schon
+  // Eine Antwort auf einen Klick (Fehler beim Beitreten, Angebot abgelehnt)
+  // muss aber sichtbar werden: Ohne vorrang verschluckten die zwei Zeilen
+  // darunter sie, solange irgendeine Spielmeldung in der Box stand – der
+  // Klick tat dann scheinbar nichts.
+  if(!vorrang && statusPuffer && statusPuffer.gameId){ statusFrisch=false; return; }            // Knopf steht schon
+  if(!vorrang && statusPuffer && !statusPuffer.leer && !gameId){ statusFrisch=false; return; }  // Text steht schon
   statusPuffer={text:text, gameId:gameId||"", leer:!!leer, knoepfe:[]};
   statusFrisch=!leer;   // der leere Platzhalter trägt keinen Knopf
   return;
@@ -2536,8 +2700,8 @@ function statusAnzeigen(meldung){
  });
 }
 
-function tttStatus(text, gameId){
- statusMerken(text, gameId||"", false);
+function tttStatus(text, gameId, vorrang){
+ statusMerken(text, gameId||"", false, !!vorrang);
 }
 
 // Adresse einer Partie: Raum, Name, Kennung und ein Frische-Marker, damit kein
@@ -2581,7 +2745,7 @@ function openGame(path, art, modus){
  // Online nur bei ausdrücklichem Wunsch. Die Kachel "Am Gerät spielen"
  // öffnet dieselbe Seite ebenfalls mit room/id und muss lokal bleiben.
  const wunsch=modus||"";
- spielOeffnen(spielAnzeigename(path),spielAdresse(path, art, wunsch),{mehrspieler:true,gameId:def?def.id:"",pfad:path,modus:wunsch});
+ spielOeffnen(spielAnzeigename(path),spielAdresse(path, art, wunsch),{mehrspieler:true,gameId:def?def.id:"",pfad:path,modus:wunsch,art:art||""});
 }
 
 // Gemeinsame Malfläche: am PC im rechten Rahmen, sonst im eigenen Tab.
@@ -2633,7 +2797,7 @@ const SPIEL_ABFRAGEN={
  uno:refreshUno, schwimmen:refreshSchwimmen, maexchen:refreshMaexchen, arschloch:refreshArschloch,
  einsxeins:refreshEinsxeins, sechsundsechzig:refreshSechsundsechzig, galgen:refreshGalgen,
  bingo:refreshBingo, wortsuche:refreshWortsuche, domino:refreshDomino,
- schlangen:refreshSchlangen, pig:refreshPig, gaensespiel:refreshGaense,
+ schlangen:refreshSchlangen, pig:()=>BRUECKE_PIG.refresh(), zehntausend:()=>BRUECKE_ZEHNTAUSEND.refresh(), gaensespiel:refreshGaense,
  quizshow:refreshQuiz
 };
 
@@ -7228,106 +7392,216 @@ async function refreshSchlangen(players){
    über aktion("stand") hinein und nimmt die Absichten des Spiels als
    Ereignisse pick:wurf, pick:sichern und pick:neu entgegen. Ohne Antwort
    des Servers bleibt der angezeigte Stand stehen. */
-const PIG_TAKT = 1000;
-let pigTakt = 0;
-const pigGehoert = new WeakSet();   // je Fenster nur eine Zuhoerschaft
+/* --- Generische Online-Brücke (Schnittstelle 2.0) -------------------------
+   Statt fünf eigener Funktionen je Spiel meldet sich ein Spiel mit einer
+   Konfiguration an: Kennung, API-Pfad, Aktionen, Status, Knöpfe, Stand und
+   Takt. Die Brücke holt den Stand, schiebt ihn per aktion("stand") in die
+   Seite und schickt deren Ereignisse als Aktionen an die Spiel-API.
 
-function pigSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="Pick")return null;
- return treffer;
-}
+   Keine Regel des Spiels steht hier: Was ein Stand ist, wie er aussieht und
+   was eine Aktion bewirkt, entscheidet allein das Spiel bzw. /api/<spiel>.
 
-function pigStandSchieben(game){
- if(!onlineModusAktiv())return false;
- const spiel=pigSpiel();
- if(!spiel||!game)return false;
- try{ spiel.api.aktion("stand",{spiel:game, ich:{id:sessionID}}); }catch(e){ return false; }
- return true;
-}
+   Die alten, spielspezifischen Brücken bleiben unverändert in der Datei; ein
+   Spiel wird erst umgestellt, wenn es mit zwei Clients geprüft ist. */
+const TGBruecke = (function () {
+ const spiele = {};
+ const vertraege = {};
 
-async function pigAktion(aktion){
- const ok=await gameApiAction("pig",aktion);
- if(!ok)zeigeSpielHinweis("Verbindung unterbrochen – die Aktion wurde nicht gesendet.");
- refreshPig().catch(()=>{});
- return ok;
-}
-
-function pigZuhören(spiel){
- if(!spiel||pigGehoert.has(spiel.fenster))return;
- pigGehoert.add(spiel.fenster);
- const einfach=(name,aktion)=>spiel.fenster.addEventListener(name,()=>{ pigAktion(aktion); });
- einfach("pig:wurf","wuerfeln");
- einfach("pig:sichern","sichern");
- einfach("pig:neu","naechste");
- einfach("pig:create","create");
- einfach("pig:beitreten","join");
- einfach("pig:bereit","ready");
- einfach("pig:start","start");
-}
-
-function pigTaktStarten(){
- if(pigTakt)return;
- pigTakt=window.setInterval(()=>{
-  if(document.hidden)return;
-  if(!framePartie||framePartie.gameId!=="pig")return;
-  refreshPig().catch(()=>{});
- },PIG_TAKT);
-}
-
-function pigTaktStoppen(){
- if(!pigTakt)return;
- clearInterval(pigTakt);
- pigTakt=0;
-}
-
-// Beim Öffnen des Rahmens: Zuhoeren, Online-Modus anmelden, Takt starten.
-function pigBrueckeAn(){
- if(!onlineModusAktiv())return false;
- const spiel=pigSpiel();
- if(!spiel)return false;
- pigZuhören(spiel);
- if(!activeRoom||!sessionID)return false;
- try{
-  spiel.api.start({online:{id:sessionID, name:(typeof aktuellerName==="function"?aktuellerName():"")}, stil:stilFuerSpiel()});
- }catch(e){ /* das Spiel startet beim ersten Stand */ }
- pigTaktStarten();
- if(currentPigGame)pigStandSchieben(currentPigGame);
- refreshPig().catch(()=>{});
- return true;
-}
-
-async function refreshPig(players){
- let game=null;
- try{
-  const response=await fetch("/api/pig?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){
-  return;
+ // Connector 2.0: Jedes Spiel meldet sich zentral an (spiele/multiplayer-register.js).
+ // Der Vertrag liefert API-Pfad, Profil (runde/echtzeit), Eintrittsart und die
+ // Spielerzahlen; die Brücke muss sie nicht je Spiel mitschleppen.
+ function vertragHolen(id) {
+  if (vertraege[id]) return Promise.resolve(vertraege[id]);
+  return fetch("/api/vertrag?spiel=" + encodeURIComponent(id), { cache: "no-store" })
+   .then(r => (r.ok ? r.json() : null))
+   .then(v => { if (v) vertraege[id] = v; return v; })
+   .catch(() => null);
  }
- currentPigGame=game;
- if(!game)return;
- pigStandSchieben(game);
- const ich=game.spieler.find(s=>s.id===sessionID);
- if(game.status!=="invited"){
-  const dran=game.spieler[game.zug];
-  tttStatus(game.status==="spiel"
-   ? "Pig läuft – "+game.spieler.map(s=>s.name+": "+s.punkte).join(", ")+". Am Zug: "+(dran?dran.name:"—")+(dran&&dran.runde?" ("+dran.runde+" im Zug)":"")+"."
-   : (game.note||"Runde beendet."),"pig");
-  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("pig"), null, "online"));
-  return;
+
+ function anmelden(k) {
+  vertragHolen(k.id).then(v => { if (v) k.vertrag = v; });
+  const takt = { timer: 0, letztes: null, gehoert: new WeakSet(), sendet: false };
+
+  function spielImRahmen() {
+   const treffer = apiImRahmen();
+   if (!treffer || treffer.name !== k.spielName) return null;
+   return treffer;
+  }
+
+  function standSchieben(game) {
+   if (!onlineModusAktiv()) return false;
+   const spiel = spielImRahmen();
+   if (!spiel || !game) return false;
+   try {
+    spiel.api.aktion("stand", k.stand ? k.stand(game, spiel) : { spiel: game, ich: { id: sessionID } });
+   } catch (e) { return false; }
+   return true;
+  }
+
+  async function senden(aktion, daten) {
+   if (takt.sendet) return false;
+   takt.sendet = true;
+   let ok = false;
+   try {
+    ok = await gameApiAction(k.id, aktion, daten || {});
+   } catch (e) {
+    ok = false;
+   } finally {
+    takt.sendet = false;
+   }
+   if (!ok) zeigeSpielHinweis("Verbindung unterbrochen – die Aktion wurde nicht gesendet.");
+   refresh().catch(() => {});
+   return ok;
+  }
+
+  function zuhoeren(spiel) {
+   if (!spiel || takt.gehoert.has(spiel.fenster)) return;
+   takt.gehoert.add(spiel.fenster);
+   for (const name of Object.keys(k.aktionen || {})) {
+    const cfg = k.aktionen[name];
+    const zielAktion = typeof cfg === "string" ? cfg : cfg.aktion;
+    const datenAus = cfg && typeof cfg === "object" && typeof cfg.daten === "function" ? cfg.daten : null;
+    spiel.fenster.addEventListener(k.praefix + ":" + name, ev => {
+     const d = (ev && ev.detail) || {};
+     senden(zielAktion, datenAus ? datenAus(d) : {}).catch(() => {});
+    });
+   }
+  }
+
+  async function refresh() {
+   let game = null;
+   try {
+    const antwort = await fetch(k.api + "?room=" + encodeURIComponent(activeRoom) + "&id=" + encodeURIComponent(sessionID), { cache: "no-store" });
+    if (!antwort.ok) return;
+    game = (await antwort.json()).game;
+   } catch (e) { return; }
+   takt.letztes = game;
+   if (!game) return;
+   standSchieben(game);
+   zuhoeren(spielImRahmen());
+   const liste = k.spieler ? k.spieler(game) : (game.spieler || game.players || []);
+   const ich = liste.find(x => x.id === sessionID);
+   const statusId = k.statusId || k.id;
+   if (game.status !== "invited") {
+    const text = k.status ? k.status(game, ich, liste) : "";
+    if (text) tttStatus(text, statusId);
+    for (const b of (k.knoepfe ? k.knoepfe(game, ich) : [])) addStatusButton(b.text, b.ausfuehren);
+    return game;
+   }
+   const lobbyText = k.lobbyStatus ? k.lobbyStatus(game, ich, liste) : "";
+   if (lobbyText) tttStatus(lobbyText, statusId);
+   for (const b of (k.lobbyKnoepfe ? k.lobbyKnoepfe(game, ich) : [])) addStatusButton(b.text, b.ausfuehren);
+   return game;
+  }
+
+  function taktStoppen() {
+   if (!takt.timer) return;
+   clearInterval(takt.timer);
+   takt.timer = 0;
+  }
+
+  function taktStarten() {
+   taktStoppen();
+   const ms = k.takt && k.takt.spiel ? k.takt.spiel : 1000;
+   takt.timer = window.setInterval(() => {
+    if (document.hidden) return;
+    if (!framePartie || framePartie.gameId !== k.id) return;
+    refresh().catch(() => {});
+   }, ms);
+  }
+
+  function an() {
+   if (!onlineModusAktiv()) return false;
+   const spiel = spielImRahmen();
+   if (!spiel) return false;
+   zuhoeren(spiel);
+   if (!activeRoom || !sessionID) return false;
+   if (k.start) { try { k.start(spiel.api); } catch (e) { /* Spiel startet beim ersten Stand */ } }
+   taktStarten();
+   if (takt.letztes) standSchieben(takt.letztes);
+   refresh().catch(() => {});
+   return true;
+  }
+
+  const o = { an, refresh, standSchieben, senden, zuhoeren, taktStarten, taktStoppen, konfig: k };
+  spiele[k.id] = o;
+  return o;
  }
- tttStatus("Pig: "+game.spieler.length+" am Tisch – warte auf Bereitschaft.","pig");
- if(!ich){
-  addStatusButton("Mitspielen",async()=>{ if(await gameApiAction("pig","join"))await refreshPlayers(); });
- }else if(!ich.ready){
-  addStatusButton("Bereit",async()=>{ if(await gameApiAction("pig","ready"))await refreshPlayers(); });
- }else{
-  addStatusButton("Los",async()=>{ if(await gameApiAction("pig","start"))openGame(gamePath("pig"), null, "online"); });
+
+ function fuer(id) { return spiele[id] || null; }
+ // Alle Verträge auf einmal holen (63 Einträge, ein Ruf). Läuft einmal im
+ // Hintergrund; bis dahin antwortet vertrag() mit null.
+ let alleLaeuft = false;
+ function alleHolen() {
+  if (alleLaeuft) return;
+  alleLaeuft = true;
+  fetch("/api/vertrag", { cache: "no-store" })
+   .then(r => (r.ok ? r.json() : null))
+   .then(d => { if (d && d.vertraege) for (const v of d.vertraege) vertraege[v.id] = v; })
+   .catch(() => {})
+   .then(() => { alleLaeuft = false; });
  }
+ // Vertrag eines Spiels (Profil, Eintritt, Spielerzahlen, Fensterschnittstelle).
+ // Beim ersten Fehlschlag wird die Liste geholt; der nächste Aufruf hat sie.
+ function vertrag(id) {
+  if (vertraege[id]) return vertraege[id];
+  alleHolen();
+  return null;
+ }
+ return { anmelden, fuer, vertrag, vertragHolen, alleHolen, spiele };
+})();
+
+/* Bereitschafts-Knöpfe: in allen rundenbasierten Spielen gleich. */
+function lobbyKnoepfe(id, ich) {
+ if (!ich) return [{ text: "Mitspielen", ausfuehren: async () => { if (await gameApiAction(id, "join")) await refreshPlayers(); } }];
+ if (!ich.ready) return [{ text: "Bereit", ausfuehren: async () => { if (await gameApiAction(id, "ready")) await refreshPlayers(); } }];
+ return [{ text: "Los", ausfuehren: async () => { if (await gameApiAction(id, "start")) openGame(gamePath(id), null, "online"); } }];
 }
 
+/* Pig über die generische Brücke (mit zwei Clients geprüft). */
+const BRUECKE_PIG = TGBruecke.anmelden({
+ id: "pig", api: "/api/pig", spielName: "Pick", praefix: "pig", statusId: "pig",
+ takt: { spiel: 1000, lobby: 1500 },
+ aktionen: { wurf: "wuerfeln", sichern: "sichern", neu: "naechste", create: "create", beitreten: "join", bereit: "ready", start: "start" },
+ stand: game => { currentPigGame = game; return { spiel: game, ich: { id: sessionID } }; },
+ start: api => api.start({ online: { id: sessionID, name: (typeof aktuellerName === "function" ? aktuellerName() : "") }, stil: stilFuerSpiel() }),
+ status: (game, ich, liste) => {
+  if (game.status === "spiel") {
+   const dran = liste[game.zug];
+   return "Pig läuft – " + liste.map(s => s.name + ": " + s.punkte).join(", ") +
+    ". Am Zug: " + (dran ? dran.name : "—") + (dran && dran.runde ? " (" + dran.runde + " im Zug)" : "") + ".";
+  }
+  return game.note || "Runde beendet.";
+ },
+ knoepfe: (game, ich) => ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("pig"), null, "online") }] : [],
+ lobbyStatus: (game, ich, liste) => "Pig: " + liste.length + " am Tisch – warte auf Bereitschaft.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("pig", ich)
+});
+
+/* 10.000 über die generische Brücke (mit zwei Clients geprüft). */
+const BRUECKE_ZEHNTAUSEND = TGBruecke.anmelden({
+ id: "zehntausend", api: "/api/zehntausend", spielName: "Zehntausend", praefix: "zehntausend", statusId: "zehntausend",
+ takt: { spiel: 1000, lobby: 1500 },
+ aktionen: { wurf: "roll", weiter: "weiter", sichern: "sichern", create: "create", beitreten: "join", bereit: "ready", start: "start" },
+ stand: game => { currentZehntausendGame = game; return { spiel: game, ich: { id: sessionID } }; },
+ start: api => api.start({ online: { id: sessionID, name: (typeof aktuellerName === "function" ? aktuellerName() : "") }, stil: stilFuerSpiel() }),
+ status: (game, ich, liste) => {
+  if (game.status === "finished") return game.note || "10.000: Runde beendet.";
+  const dran = liste[game.current];
+  return "10.000 läuft – " + liste.map(s => s.name + ": " + (s.punkte || 0)).join(", ") +
+   ". Am Zug: " + (dran ? dran.name : "—") + ".";
+ },
+ knoepfe: (game, ich) => ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("zehntausend"), null, "online") }] : [],
+ lobbyStatus: (game, ich, liste) => "10.000: " + liste.length + " am Tisch – warte auf Bereitschaft.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("zehntausend", ich)
+});
+
+/* --- 10.000 im Raum -------------------------------------------------------
+   Schnittstelle 2.0: Der Connector holt den Stand von /api/zehntausend und
+   schiebt ihn über aktion("stand") in den Rahmen; die Seite meldet ihre
+   Absichten als zehntausend:wurf / :weiter / :sichern zurück. Genau diese
+   Brücke fehlte, seit das Spiel auf Schnittstelle 2.0 umgestellt wurde
+   (Commit d1ff121): der Server führte eine Partie, die Seite spielte lokal. */
 // Gänsespiel: 63 Felder, zwei Würfel, lokale Bots und Sonderfelder.
 async function refreshGaense(players,hinweis){
  const lauf=++gaenseAbfrage;
@@ -7779,7 +8053,7 @@ function spielEintraege() {
     let merk = String(z[3] || "").split(/\s+/).filter(Boolean);
     return {
       name: z[0], pfad: pfad, kat: z[2], merk: merk,
-      text: texte[pfad] || "", online: on,
+      text: texte[pfad] || "", online: on && on.online !== false ? on : null,
       solo: merk.indexOf("solo") >= 0,
       zwei: merk.indexOf("zwei") >= 0,
       lokal: merk.indexOf("lokal") >= 0,
@@ -8399,7 +8673,9 @@ async function angebotAktion(action,spiel,tischId,zielId){
     spielParameter(spielId)))
   });
   if(!r.ok){
-   tttStatus((await r.text()).trim()||"Das hat nicht geklappt.");
+   // Vorrang: Die Ablehnung des Servers ist die Antwort auf den Klick und
+   // darf nicht hinter einer laufenden Spielmeldung verschwinden.
+   tttStatus((await r.text()).trim()||"Das hat nicht geklappt.", "", true);
    return false;
   }
   await ladeAngebote();
@@ -9553,12 +9829,252 @@ function onlineTaktsStoppen(){
  if(maumauTakt){clearInterval(maumauTakt);maumauTakt=0;maumauLaeuft=false;}
  unoTaktStoppen(); schwimmenTaktStoppen();
  maexchenTaktStoppen(); arschlochTaktStoppen(); skyjoTaktStoppen(); doodleTaktStoppen();
- reversiTaktStoppen(); bingoTaktStoppen(); pigTaktStoppen(); quizshowTaktStoppen();
+ reversiTaktStoppen(); bingoTaktStoppen(); BRUECKE_PIG.taktStoppen(); BRUECKE_ZEHNTAUSEND.taktStoppen(); quizshowTaktStoppen();
  streichholzTaktStoppen(); muehleTaktStoppen(); dameTaktStoppen(); halmaTaktStoppen();
  dominoTaktStoppen(); gaenseTaktStoppen();
  if(typeof labTakt!=="undefined"&&labTakt){clearInterval(labTakt);labTakt=0;}
  if(typeof malTakt!=="undefined"&&malTakt){clearInterval(malTakt);malTakt=0;}
  if(typeof malSpielerTakt!=="undefined"&&malSpielerTakt){clearInterval(malSpielerTakt);malSpielerTakt=0;}
+}
+
+/* Welches Spiel ist gerade offen? Der Rahmen selbst überlebt ein Neuladen
+   nicht. Deshalb liegt der letzte bewusst geöffnete Spielplatz zusätzlich im
+   localStorage. Das ist nur ein temporärer Wiederherstellungsvermerk – der
+   reguläre Spielstand eines Spiels (etwa tg-rotlicht-1) bleibt davon völlig
+   unberührt. Pro Spielerkennung gibt es genau diesen einen Datensatz; ein
+   neues Spiel ersetzt ihn, statt eine Sammlung anzulegen. */
+const SPIEL_SCHLUESSEL="tg-connector-aktives-spiel";
+// Nur der Wiederherstellungsvermerk verfällt. Die regulären Spielstände der
+// Spiele haben eigene Schlüssel und werden hier nie gelöscht.
+const WIEDERHERSTELLUNG_FRIST=20*60*1000;
+const WIEDERHERSTELLUNG_TAKT=30*1000;
+
+function spielVergessen(){
+ try{ localStorage.removeItem(SPIEL_SCHLUESSEL); }catch(e){}
+}
+
+function spielMerkerDaten(){
+ try{ return JSON.parse(localStorage.getItem(SPIEL_SCHLUESSEL)||"null"); }catch(e){ return null; }
+}
+
+function spielMerkerZeit(d){
+ const t=Number(d&&(d.zuletzt||d.seit));
+ return Number.isFinite(t)&&t>0?t:0;
+}
+
+function spielMerkerAbgelaufen(d,jetzt){
+ const t=spielMerkerZeit(d);
+ return !t||(jetzt||Date.now())-t>WIEDERHERSTELLUNG_FRIST;
+}
+
+// Automatisch aufräumen: beim Start, beim Zurückkehren und im ruhigen Takt.
+// Der reguläre Spielstand wird dabei nicht angefasst.
+function spielMerkerAufraeumen(){
+ const d=spielMerkerDaten();
+ if(!d||typeof d!=="object"||spielMerkerAbgelaufen(d))spielVergessen();
+}
+
+// Zeitpunkt der letzten aktiven Nutzung fortschreiben. Beim Wechsel in den
+// Hintergrund wird sofort geschrieben; im Vordergrund genügt der ruhige Takt.
+// Ist der Vermerk bereits abgelaufen, wird er nicht wiederbelebt.
+function spielMerkerBeruehren(sofort){
+ const d=spielMerkerDaten();
+ if(!d||typeof d!=="object"||d.fassung!==1||d.spieler!==sessionID||
+    typeof d.pfad!=="string")return;
+ if(spielMerkerAbgelaufen(d)){spielVergessen();return;}
+ const jetzt=Date.now();
+ if(!sofort&&jetzt-spielMerkerZeit(d)<WIEDERHERSTELLUNG_TAKT)return;
+ d.zuletzt=jetzt;
+ try{ localStorage.setItem(SPIEL_SCHLUESSEL,JSON.stringify(d)); }catch(e){}
+}
+
+function spielMerken(name,info){
+ if(!info||typeof info.pfad!=="string"||!info.pfad)return;
+ const def=spielDef(info.pfad),jetzt=Date.now();
+ try{
+  localStorage.setItem(SPIEL_SCHLUESSEL,JSON.stringify({
+   fassung:1,
+   spieler:sessionID,
+   name:String(name||"Spiel").slice(0,120),
+   pfad:info.pfad,
+   art:String(info.art||""),
+   modus:String(info.modus||""),
+   // Bei Solo-Spielen fehlt die Kennung; bei Online-Spielen kommt sie aus
+   // der Spieleliste. So bleibt der Merker auch dann brauchbar, wenn eine
+   // ältere Fassung nur den Pfad gespeichert hat.
+   gameId:String(info.gameId||(def?def.id:"")),
+   seit:jetzt,
+   // Beginnt die 20-Minuten-Frist. Ein neues Spiel überschreibt den ganzen
+   // Datensatz; alte Wiederherstellungsvermerke bleiben nicht daneben liegen.
+   zuletzt:jetzt
+  }));
+ }catch(e){}
+}
+
+function spielGemerkts(){
+ let d=null;
+ try{ d=JSON.parse(localStorage.getItem(SPIEL_SCHLUESSEL)||"null"); }catch(e){ d=null; }
+ if(!d||typeof d!=="object"){ if(d!==null)spielVergessen(); return null; }
+ if(d.fassung!==1||d.spieler!==sessionID||typeof d.pfad!=="string"||
+    d.pfad.indexOf("/spiele/")!==0||d.pfad.indexOf("..")!==-1){
+  spielVergessen();
+  return null;
+ }
+ if(spielMerkerAbgelaufen(d)){spielVergessen();return null;}
+ return d;
+}
+
+/* Kennungen sind nicht überall gleich geschrieben: Das Spiel heißt in der
+   Seite „Pick“, in der Spieleliste und am Server aber „pig“. Auch Pfad,
+   Ordnername und Kennung können auseinanderfallen. Für die Wiederherstellung
+   zählt deshalb nicht die Zeichengleichheit, sondern ob beide Kennungen
+   dieselbe Spielseite bezeichnen. */
+function spielIdNormalisieren(wert){
+ return String(wert||"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"");
+}
+const SPIEL_ID_ALIASE={pick:["pig"],pig:["pick"]};
+function spielIdGleich(a,b){
+ const x=spielIdNormalisieren(a), y=spielIdNormalisieren(b);
+ if(!x||!y)return false;
+ if(x===y)return true;
+ return (SPIEL_ID_ALIASE[x]||[]).indexOf(y)>=0;
+}
+function spielDefFuerId(id){
+ const n=spielIdNormalisieren(id);
+ if(!n)return null;
+ return SUPPORTED_GAMES.find(g=>spielIdNormalisieren(g.id)===n)||null;
+}
+function spielPfadKennungen(pfad){
+ const teile=String(pfad||"").split("?")[0].split("/").filter(Boolean);
+ if(!teile.length)return [];
+ const datei=teile[teile.length-1].replace(/\.html?$/i,"");
+ const ordner=teile.length>1?teile[teile.length-2]:"";
+ return [datei,ordner].map(spielIdNormalisieren).filter((x,i,a)=>x&&a.indexOf(x)===i);
+}
+function spielIdPasst(a,b){
+ if(spielIdGleich(a,b))return true;
+ const da=spielDefFuerId(a), db=spielDefFuerId(b);
+ return !!(da&&db&&da.path===db.path);
+}
+function spielGehoertZuMerker(d,serverId){
+ if(!d||!serverId)return false;
+ if(spielIdPasst(d.gameId,serverId))return true;
+ const def=spielDef(d.pfad);
+ if(def&&spielIdPasst(def.id,serverId))return true;
+ if(spielPfadKennungen(d.pfad).some(k=>spielIdPasst(k,serverId)))return true;
+ // Die Würfelsammlung meldet ohne konkrete Kennung nur „wuerfel“. Dann ist
+ // die gespeicherte Würfelseite die einzige genauere Angabe, die es gibt.
+ if(spielIdNormalisieren(serverId)==="wuerfel"){
+  if(/^\/spiele\/wuerfelspiele\//.test(d.pfad))return true;
+  if(def&&def.api==="/api/wuerfel")return true;
+ }
+ return false;
+}
+
+// Eine gemerkte Seite kann nach einem Umbau verschwunden sein. Vor dem Öffnen
+// einmal prüfen; sonst bliebe im Rahmen nur eine 404-Seite stehen.
+async function spielPfadErreichbar(pfad){
+ const sauber=String(pfad||"").split("?")[0];
+ if(!sauber)return false;
+ try{
+  let r=await fetch(sauber,{method:"HEAD",cache:"no-store"});
+  if(r.status===405)r=await fetch(sauber,{cache:"no-store"});
+  if(r.ok)return true;
+  // 5xx und ein abgebrochener Ruf sind vorübergehend; 404 bedeutet wirklich,
+  // dass die gemerkte Seite nicht mehr existiert.
+  return r.status>=500?"netz":false;
+ }catch(e){ return "netz"; }
+}
+
+// Der Rahmen meldet „load“ auch für eine Fehlerseite. Deshalb prüft die Wache
+// zusätzlich die Adresse: Kommt das gemerkte Spiel nach 20 s nicht, wird der
+// Merker entfernt und der Rahmen geschlossen, statt eine leere Fläche zu zeigen.
+let spielLadeWache=0, spielLadeWachePfad="";
+function spielLadeWacheStoppen(){
+ if(spielLadeWache){clearTimeout(spielLadeWache);spielLadeWache=0;}
+ spielLadeWachePfad="";
+}
+function spielLadeWacheStarten(name,pfad){
+ spielLadeWacheStoppen();
+ spielLadeWachePfad=String(pfad||"").split("?")[0];
+ if(!spielLadeWachePfad)return;
+ spielLadeWache=window.setTimeout(()=>{
+  if(!document.body.classList.contains("spiel-offen"))return;
+  const rahmen=document.getElementById("spielRahmen");
+  const src=rahmen?(rahmen.getAttribute("src")||""):"";
+  let pfad="";
+  try{ pfad=new URL(src,location.href).pathname; }catch(e){}
+  if(!rahmen||!src||src==="about:blank"||pfad!==spielLadeWachePfad)return;
+  spielLadeWache=0;
+  spielVergessen();
+  rahmenLeeren();
+  setRoomStatus("Das zuletzt geöffnete Spiel „"+name+"“ konnte nach dem Neuladen nicht geladen werden. Der Merker wurde entfernt; bitte wähle das Spiel erneut.");
+ },20000);
+}
+// Ein erfolgreicher Ladevorgang der gemerkten Seite beendet die Wache. Ein
+// „load“ einer anderen Seite (etwa about:blank beim Schließen) zählt nicht.
+document.getElementById("spielRahmen").addEventListener("load",()=>{
+ if(!spielLadeWache)return;
+ const rahmen=document.getElementById("spielRahmen");
+ const src=rahmen?(rahmen.getAttribute("src")||""):"";
+ let pfad="";
+ try{ pfad=new URL(src,location.href).pathname; }catch(e){}
+ if(src&&src!=="about:blank"&&pfad===spielLadeWachePfad)spielLadeWacheStoppen();
+});
+
+// Nach dem Beitritt zum Raum: das zuletzt geöffnete Spiel wieder aufbauen.
+// Es wird nie eine zweite Partie angelegt: Bei Online-Spielen muss der Server
+// dieselbe Partie noch führen. Fehlt sie, bleibt der Connector sichtbar und
+// erklärt das, statt eine leere oder neue Partie zu öffnen.
+let spielWiederherstellungLaeuft=false;
+async function letztesSpielWiederherstellen(){
+ if(spielWiederherstellungLaeuft||document.body.classList.contains("spiel-offen"))return;
+ // Schon vor der Pfadprüfung sperren: Die Prüfung ist ein Netzruf, und ein
+ // pageshow/visibility-Wechsel darf währenddessen keinen zweiten Versuch starten.
+ spielWiederherstellungLaeuft=true;
+ try{
+  const d=spielGemerkts();
+  if(!d)return;
+  const istMalen=d.gameId==="malen"||d.pfad==="/spiele/malen/malen.html";
+  if(!activeRoom||!sessionID){
+   setRoomStatus("Das zuletzt geöffnete Spiel „"+d.name+"“ konnte nicht wiederhergestellt werden: keine Verbindung zum Spielraum. Der Versuch wird beim nächsten Lebenszeichen wiederholt.");
+   return;
+  }
+  if(!istMalen&&d.modus==="online"&&!spielGehoertZuMerker(d,aktivesSpielId)){
+   spielVergessen();
+   setRoomStatus("Die laufende Partie „"+d.name+"“ ist am Server nicht mehr vorhanden. Der Merker wurde entfernt; bitte öffne sie neu, damit keine zweite Partie entsteht.");
+   return;
+  }
+  const erreichbar=await spielPfadErreichbar(d.pfad);
+  // Ein Netzfehler ist kein Beweis, dass die Seite fehlt. Merker behalten und
+  // beim nächsten Sichtbarwerden/Statusruf erneut versuchen.
+  if(erreichbar==="netz"){
+   setRoomStatus("Das zuletzt geöffnete Spiel „"+d.name+"“ wird wiederhergestellt, sobald die Verbindung steht.");
+   return;
+  }
+  if(!erreichbar){
+   spielVergessen();
+   setRoomStatus("Das zuletzt geöffnete Spiel „"+d.name+"“ konnte nach dem Neuladen nicht mehr geladen werden. Der Merker wurde entfernt; bitte wähle das Spiel erneut.");
+   return;
+  }
+  if(istMalen)openMalen();
+  else openGame(d.pfad,d.art||"",d.modus||"");
+  spielLadeWacheStarten(d.name,d.pfad);
+ }catch(e){
+  spielVergessen();
+  setRoomStatus("Das zuletzt geöffnete Spiel konnte nicht wiederhergestellt werden. Bitte wähle es erneut.");
+ }finally{
+  spielWiederherstellungLaeuft=false;
+ }
+}
+
+// Nach jeder Rückkehr (sichtbar, pageshow, resume, online): Wenn kein Spiel
+// offen ist, den Merker erneut versuchen. Das ist der Ersatz für ein
+// unzuverlässiges beforeunload auf Android – der Merker liegt bereits im
+// localStorage, hier wird nur die Wiederherstellung angestoßen.
+function spielNachRueckkehrPruefen(){
+ if(!activeRoom||document.body.classList.contains("spiel-offen"))return;
+ letztesSpielWiederherstellen();
 }
 
 function spielOeffnen(name,url,info){
@@ -9568,7 +10084,7 @@ function spielOeffnen(name,url,info){
  document.getElementById("spielName").textContent=name;
  const rechtsTitel=document.getElementById("rechtsTitel");
  if(rechtsTitel)rechtsTitel.textContent=name;
- framePartie=info&&info.mehrspieler?{name:name,gameId:info.gameId||"",pfad:info.pfad||"",modus:(info&&info.modus)||""}:null;
+ framePartie=info&&info.mehrspieler?{name:name,gameId:info.gameId||"",pfad:info.pfad||"",modus:(info&&info.modus)||"",art:(info&&info.art)||""}:null;
  if(rahmen.getAttribute("src")!==url)rahmen.src=url;
  document.body.classList.add("spiel-offen");
  const online=!!(info&&info.modus==="online");
@@ -9591,6 +10107,7 @@ function spielOeffnen(name,url,info){
  // Am Handy meldet sich die zentrale Bedienung an: Knopf, Zähler und
  // der Sprung zum Spielfenster stecken in /spiele/mobil.js.
  if(!istPc()&&window.TGMobil)TGMobil.spielGeoeffnet(url);
+ spielMerken(name,info);
 }
 
 /* Der Connector ist allein für die Stilwahl zuständig. Beim Öffnen eines
@@ -9651,7 +10168,18 @@ function apiImRahmen(){
  if(!rahmen)return null;
  let innen=null;
  try{ innen=rahmen.contentWindow; }catch(e){ return null; }   // fremde Seite: nicht anfassen
- for(const name of SPIEL_API_NAMEN){
+ // Connector 2.0: Der Vertrag des Spiels nennt den Namen seiner Schnittstelle
+ // (z. B. GeckoVolley). Damit braucht ein neues Spiel keinen Eintrag in der
+ // alten Namensliste mehr; die Liste bleibt als Rückfall für die Altspiele.
+ const namen=[];
+ try{
+  if(typeof TGBruecke!=="undefined"&&framePartie&&framePartie.gameId){
+   const v=TGBruecke.vertrag(framePartie.gameId);
+   if(v&&v.fensterApi)namen.push(v.fensterApi);
+  }
+ }catch(e){}
+ for(const alt of SPIEL_API_NAMEN)if(namen.indexOf(alt)<0)namen.push(alt);
+ for(const name of namen){
   const api=innen&&innen[name];
   if(api&&typeof api.start==="function"&&api.bereit)return {api:spielApiMitStilSperre(api),fenster:innen,name:name};
  }
@@ -11576,6 +12104,8 @@ function chicagoTaktStoppen(){
 // Rahmen leeren, ohne den Server zu fragen – die Partie ist schon vorbei oder
 // der Spieler hat sie selbst verlassen.
 function rahmenLeeren(){
+ spielLadeWacheStoppen();
+ spielVergessen();
  tttTaktStoppen();
  streichholzTaktStoppen();
  dameTaktStoppen();
@@ -11589,7 +12119,7 @@ function rahmenLeeren(){
  schiffeTaktStoppen();
    chicagoTaktStoppen();
   kniffelTaktStoppen();
-  pigTaktStoppen();
+  BRUECKE_PIG.taktStoppen();
  skyjoTaktStoppen();
  unoTaktStoppen();
  skyjoSitzVersucht=false;
@@ -11676,7 +12206,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 document.getElementById("spielRahmen").addEventListener("load", () => {
  stilAnSpiel();
  if(onlineModusAktiv()){
-  tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); kniffelBrueckeAn(); kniffelTaktStarten(); shipcrewBrueckeAn(); shipcrewTaktStarten(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); schwimmenBrueckeAn(); maexchenBrueckeAn(); bingoBrueckeAn(); pigBrueckeAn(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); dameBrueckeAn(); halmaBrueckeAn(); dominoBrueckeAn(); gaenseBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn();
+  tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); kniffelBrueckeAn(); kniffelTaktStarten(); shipcrewBrueckeAn(); shipcrewTaktStarten(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); schwimmenBrueckeAn(); maexchenBrueckeAn(); bingoBrueckeAn(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); dameBrueckeAn(); halmaBrueckeAn(); dominoBrueckeAn(); gaenseBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn();
  }else{
   // Lokal: kein Online-Takt darf im Hintergrund weiterfragen.
   onlineTaktsStoppen();
@@ -11812,7 +12342,14 @@ if(eigeneDateienFehlen()){
 // Ohne gespeicherten Raum direkt hinein – ohne Klick und ohne Namen.
 // Ein aktiver privater Tisch wird über die Sitzung wiedergefunden; sonst
 // landet man im gemeinsamen Spielraum.
-startRaum();
+spielMerkerAufraeumen();
+startRaumSicherstellen();
+// Auch wenn die Seite lange offen bleibt: Der temporäre Vermerk verfällt nach
+// 20 Minuten ohne aktive Nutzung und wird dann automatisch entfernt.
+setInterval(spielMerkerAufraeumen,60000);
+// Ein offenes, sichtbares Spiel gilt weiter als aktive Nutzung – auch wenn der
+// Netztakt gerade klemmt. Im Hintergrund wird bewusst nicht fortgeschrieben.
+setInterval(()=>{ if(!document.hidden&&framePartie)spielMerkerBeruehren(true); },WIEDERHERSTELLUNG_TAKT);
 // Im Hintergrund (Handy in der Tasche, anderer Tab) laufen die schnellen
 // Abfragen nicht mit – das kostet Akku und Daten. Der Herzschlag bleibt
 // gedrosselt, damit der Platz nicht verfällt.
@@ -11838,31 +12375,98 @@ if(soloSchalter)soloSchalter.addEventListener("click",()=>soloAuswahl(!soloListe
 // Ein Takt für alles (Etappe 3): /api/zustand bringt Chat, Spieler,
 // Einladungen, Angebot, Stummschaltungen, laufende Partie und das
 // Lebenszeichen in einem Ruf – zwölf Rufe je Minute statt 205–225.
-setInterval(()=>{
+// Der Takt hängt an der Lage: 5 s im Ruhezustand, 1,5 s sobald eine Partie
+// offen ist. Mit festen 5 s kam eine Chatnachricht während des Spiels erst
+// nach 2,7–4,2 s an (gemessen) – das fühlt sich wie ein toter Chat an.
+let zustandTimer=0;
+function zustandSchleife(){
+ clearTimeout(zustandTimer);
+ zustandTimer=setTimeout(zustandSchleife, framePartie?1500:5000);
  if(imVordergrund()){ letzterHerzschlag=Date.now(); synchronisieren(); return; }
  // Im Hintergrund bleibt der Platz frisch, ohne den schnellen Takt: alle 25 s
  // ein Ruf (er verfällt erst nach 150 s). Der Browser drosselt den Takt
  // ohnehin auf etwa einen Ruf je Minute.
  if(Date.now()-letzterHerzschlag>=25000){ letzterHerzschlag=Date.now(); synchronisieren(); }
-},5000);
+}
+zustandSchleife();
 // Zurück im sichtbaren Tab: sofort ein Durchlauf, ohne einen zweiten Timer.
 document.addEventListener("visibilitychange",()=>{
- if(document.hidden)return;
+ if(document.hidden){
+  // Letzte aktive Nutzung ist jetzt: Die 20-Minuten-Frist beginnt mit dem
+  // Wechsel in den Hintergrund. Ein bereits abgelaufener Vermerk wird nicht
+  // wiederbelebt.
+  spielMerkerAufraeumen();
+  if(framePartie)spielMerkerBeruehren(true);
+  // Ein Handy im Hintergrund ist nicht geschlossen: Jedes offene Spiel –
+  // auch ein lokales wie Rotlicht – bekommt die lange Schonfrist, damit ein
+  // App-Wechsel den Platz nicht beendet und der Rahmen stehen bleibt.
+  if(framePartie)spielSeiteVerstecktMelden();
+  return;
+ }
+ spielMerkerAufraeumen();
+ if(framePartie)spielMerkerBeruehren(true);
+ letzterHerzschlag=Date.now();
+ if(!activeRoom)startRaumSicherstellen();
+ else synchronisieren();
+});
+
+// Meldet eine laufende Online-Partie als "Seite im Hintergrund". Der Server
+// hält Platz und Partie dann bis zu fünf Minuten, statt sie nach dem
+// Neulade-Fenster zu beenden.
+function spielSeiteVerstecktMelden(){
+ if(!activeRoom||!sessionID)return;
+ try{
+  fetch("/api/imspiel?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID)+"&seite=versteckt",
+   {cache:"no-store",keepalive:true});
+ }catch(e){}
+}
+
+// Android und Chromium frieren eine Seite ein, ohne sie zu entladen. Auch dann
+// muss das offene Spiel seine Schonfrist bekommen; resume holt den Stand nach.
+document.addEventListener("freeze",()=>{
+ spielMerkerAufraeumen();
+ if(framePartie)spielMerkerBeruehren(true);
+ if(framePartie)spielSeiteVerstecktMelden();
+});
+document.addEventListener("resume",()=>{
+ spielMerkerAufraeumen();
+ if(framePartie)spielMerkerBeruehren(true);
+ if(!activeRoom){ startRaumSicherstellen(); return; }
+ if(!sessionID)return;
  letzterHerzschlag=Date.now();
  synchronisieren();
+ spielNachRueckkehrPruefen();
 });
-// Tab zu oder App beendet: dem Raum sagen, damit Platz, Partie und offene
-// Tische gleich aufgeräumt werden – nicht erst nach der Frist. keepalive
-// übersteht das Entladen, token.js hängt Token und Kennung an den Ruf. Ein
-// Neuladen ist binnen zehn Sekunden zurück; dann fällt die Marke weg und die
-// Partie läuft weiter (Server: abgangFrist).
+
+// Tab zu oder App beendet: Ohne offenes Spiel wird der Platz wie bisher zügig
+// freigegeben. Mit offenem Spiel zählt das Schließen dagegen als Hintergrund,
+// damit ein App-Wechsel oder ein Neuladen nicht die Partie beendet – auch bei
+// einem lokalen Spiel, dessen Rahmen Android später wieder herstellt.
+// keepalive übersteht das Entladen.
 window.addEventListener("pagehide",e=>{
  if(e.persisted)return;
+ // Der Zeitpunkt des Versteckens zählt als letzte aktive Nutzung. Das gilt
+ // auch dann, wenn der Raum gerade nicht erreichbar ist.
+ spielMerkerAufraeumen();
+ if(framePartie)spielMerkerBeruehren(true);
  if(!activeRoom||!sessionID)return;
+ if(framePartie){
+  spielSeiteVerstecktMelden();
+  return;
+ }
  try{
   fetch("/api/raum/verlassen?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),
    {method:"POST",keepalive:true,cache:"no-store",headers:{"Content-Type":"application/json"},body:"{}"});
  }catch(err){}
+});
+// beforeunload ist auf Android unzuverlässig. Er wird deshalb nur als letzter
+// Notnagel benutzt, um den bereits vorhandenen Merker zu bestätigen – die
+// Wiederherstellung hängt nicht von ihm ab.
+window.addEventListener("beforeunload",()=>{
+ // Kein Neuanlegen: Nur ein gültiger Vermerk wird bestätigt. Ein abgelaufener
+ // Vermerk darf durch das Entladen nicht wieder 20 Minuten gültig werden.
+ spielMerkerAufraeumen();
+ if(framePartie)spielMerkerBeruehren(true);
 });
 
 document.getElementById("player").addEventListener("keydown",e=>{
@@ -11892,6 +12496,6 @@ zentraleAufbau();
 </script>
 <script src="/spiele/pong-bruecke.js"></script>
 <script src="/spiele/gecko-volley-bruecke.js"></script>
-<script src="/spiele/gecko-reborn-bruecke.js"></script>
+<script src="/spiele/gecko-reborn-bruecke.js?v=2.2.0"></script>
 </body>
 </html>
