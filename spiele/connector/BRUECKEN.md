@@ -274,9 +274,12 @@ Bingo 1) und „Rennen eröffnen“ (Doodle Jump 6). Einzelheiten
 in `CONNECTOR2.md`.
 
 Gruppe 5 (Brettspiele im automatischen Eintritt, Register-`fensterApi`):
-Tic Tac Toe, Vier gewinnt, Reversi, Memory, Bingo und Domino mit zwei Clients
-je zweimal bis zu einer echten Aktion geprüft – je 30 Prüfungen grün (Start ohne
-Klick, Klick ändert den Serverstand, gleicher gemeinsamer Stand, Statuszeile
-ohne Fehler, keine Seitenfehler). Die übrigen 18 Brettspiele bleiben unverändert
-im Register; bei ihnen löst ein Klick ohne laufende Brücke keinen POST aus
-(Leinwand oder Brücken-Knopf). Sie sind noch nicht untersucht.
+14 Spiele mit zwei Clients bis zu einer echten Aktion geprüft – Start ohne Klick,
+Klick ändert den Serverstand, gleicher gemeinsamer Stand, Statuszeile und Seite
+ohne Fehler: Tic Tac Toe, Vier gewinnt, Dame, Reversi, Memory, Bingo, Domino,
+Käsekästchen, Schlangen und Leitern, Gänsespiel, Go, Backgammon, Kalaha, Mühle.
+Neun Spiele bleiben registriert und sind noch nicht fertig angebunden: Paare
+finden (Seite lehnt Online ab), 21 Streichhölzer (Serverpartie startet nicht),
+Sim, Hold the Line, Mastermind, Halma, Labyrinth, Schach, Schiffe versenken.
+Für alle neun gilt: Fensterschnittstelle vorhanden, aber noch kein Zwei-Client-
+Nachweis bis zur echten Aktion.
