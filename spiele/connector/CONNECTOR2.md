@@ -120,7 +120,7 @@ sich Profil, Eintritt und Spielerzahlen und stellt bereit:
   Spiels liegt; liefert `{text, knoepfe}` (Halma, Domino, Gänsespiel,
   Schiffe, Chicago, Kniffel und Ship Captain Crew bieten dort „Partie
   eröffnen“ an, Cabo, Baccara, 17 und 4, Sechsundsechzig, Uno, Poker,
-  Schwimmen und Skyjo „Tisch eröffnen“) und ersetzt die frühere
+  Schwimmen, Skyjo und Mau Mau „Tisch eröffnen“) und ersetzt die frühere
   Sonderzeile je Spiel. Antwortet die Abfrage mit 404, gilt das als „keine
   Partie im Raum“ – der Leerzustand erscheint statt eines Platzhalters.
 - Die Zuhörer hängen am Dokument des Rahmens, nicht am Fenster: Ein Neuladen
@@ -282,6 +282,9 @@ echten Spiel-API.
 | Backgammon | runde | Einladung über die Spiel-API → Blau nimmt über den Lobby-Knopf an, Wurf über den Knopf, Zug über das Brett, Würfel und Steine in beiden Rahmen gleich | 12 Prüfungen grün |
 | Go | runde | Einladung über die Spiel-API → Lobby-Knopf, Zug 4/4 über das Brett, Pass des zweiten Spielers, Stein in beiden Rahmen an derselben Stelle | 10 Prüfungen grün |
 | Bingo | runde | „Runde eröffnen“ am leeren Tisch, Beitritt (die Seite tritt im Online-Modus selbst bei), zwei Bereitschaften, Start, Ziehen, Markieren einer gezogenen Zahl, ungültige Marke wird nicht gesendet | 13 Prüfungen grün |
+| Mau Mau | runde | „Tisch eröffnen“ am leeren Tisch, Beitritt und zwei Bereitschaften über die Lobby-Knöpfe, Start, 38–85 Kartenzüge (ziehen, legen, behalten, Farbwahl), Zugwechsel, Spielende mit Sieger, neue Runde per `maumau:reset`, Rahmen-Wiedereintritt | 17 Prüfungen grün |
+| Mastermind | runde | Einladung über die Spiel-API → „Einladung annehmen“/„Ablehnen“ der Lobby, Rateversuche beider Seiten bis zum Ende (24), gleiche Reihen in beiden Rahmen, Spielende, neue Runde per `mastermind:neu` | 14 Prüfungen grün |
+| Reversi | runde | Einladung über die Spiel-API → Lobby-Knopf, vollständige Partie über das Brett (60 Züge) bis zum Ergebnis, gleiches Brett in beiden Rahmen, Spielende, neue Runde per `reversi:neu` | 14 Prüfungen grün |
 | Cabo, Baccara, 17 und 4, Sechsundsechzig (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Bereit | je 6 Prüfungen grün |
 | Uno, Poker, Schwimmen, Skyjo (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Lobby-Knopf (Skyjo über 404) | je 6 Prüfungen grün |
 
@@ -297,13 +300,15 @@ im Browser gespielt).
 1. Eintrittsadapter für die 17 Einladungsspiele (invite/accept → standard).
 2. `halma`, `shipcrew`, `risiko`, `uno` mit hinterlegten Startwerten bzw.
    Adapter versehen.
-3. Die übrigen 7 alten Einzelbrücken in `connector.html` (`labBrueckeAn`,
-   `reversiBrueckeAn`, …) auf `TGBruecke.anmelden` umstellen – der Eintritt
-   ist schon vereinheitlicht, die Status- und Knopf-Logik noch nicht.
-   Umgestellt sind Pig, 10.000, Tic Tac Toe, Vier gewinnt, Memory, Mühle,
-   Dame, Halma, Domino, Gänsespiel, Schiffe, Chicago, Kniffel, Ship Captain
-   Crew, Cabo, Baccara, 17 und 4, Sechsundsechzig, Uno, Poker, Schwimmen,
-   Skyjo, Lügen Mäxchen, Arschloch, Doodle Jump, Backgammon, Go und Bingo.
+3. Die übrigen 4 alten Einzelbrücken in `connector.html` (`labBrueckeAn`,
+   `malBrueckeAn`, `quizshowBrueckeAn`, `schachBrueckeAn`) auf
+   `TGBruecke.anmelden` umstellen – der Eintritt ist schon vereinheitlicht,
+   die Status- und Knopf-Logik noch nicht. Umgestellt sind Pig, 10.000,
+   Tic Tac Toe, Vier gewinnt, Memory, Mühle, Dame, Halma, Domino,
+   Gänsespiel, Schiffe, Chicago, Kniffel, Ship Captain Crew, Cabo, Baccara,
+   17 und 4, Sechsundsechzig, Uno, Poker, Schwimmen, Skyjo, Lügen Mäxchen,
+   Arschloch, Doodle Jump, Backgammon, Go, Bingo, Mau Mau, Mastermind und
+   Reversi.
 4. Echtzeitprofile außer Gecko Volley an den Kanal anschließen (die Seiten
    bringen eigene WS-Clients mit; sie werden auf `TGBruecke`-Meldungen
    umgestellt, nicht auf neue Eigenbauten).
@@ -311,13 +316,15 @@ im Browser gespielt).
 
 ## 10. Nachweisbare Größen (08.12.2026)
 
-- 63 Spiele im Vertrag, 63 zentrale Einträge; `go test ./...` grün (70,3 s).
+- 63 Spiele im Vertrag, 63 zentrale Einträge; `go test ./...` grün
+  (connector 89,1 s, connector-online 56,7 s).
 - 41 von 63 tragen den einheitlichen Eintritt; 17 brauchen den Einladungs-Adapter,
   5 Einzelfälle (siehe oben).
 - 9 Spiele im Echtzeitprofil, 54 im Rundenprofil.
 - Ein `/api/vertrag`-Ruf liefert alle 63 Verträge (einmal je Seite, ~14 KB).
-- 28 Spiele laufen über `TGBruecke` (Pig, 10.000, Tic Tac Toe, Vier gewinnt,
+- 31 Spiele laufen über `TGBruecke` (Pig, 10.000, Tic Tac Toe, Vier gewinnt,
   Memory, Mühle, Dame, Halma, Domino, Gänsespiel, Schiffe, Chicago, Kniffel,
   Ship Captain Crew, Cabo, Baccara, 17 und 4, Sechsundsechzig, Uno, Poker,
   Schwimmen, Skyjo, Lügen Mäxchen, Arschloch, Doodle Jump, Backgammon, Go,
-  Bingo), 7 alte Einzelbrücken stehen noch in `connector.html`.
+  Bingo, Mau Mau, Mastermind, Reversi), 4 alte Einzelbrücken stehen noch in
+  `connector.html` (labyrinth, malen, quizshow, schach).
