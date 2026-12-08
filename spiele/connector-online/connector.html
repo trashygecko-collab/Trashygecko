@@ -4292,9 +4292,11 @@ const BRUECKE_SKYJO = TGBruecke.anmelden({
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("skyjo", ich)
 });
 
-/* Pig über die generische Brücke (mit zwei Clients geprüft). */
+/* Pig über die generische Brücke (mit zwei Clients geprüft). Das Präfix ist
+   der Name der Fensterschnittstelle: Die Seite meldet pick:wurf, pick:sichern
+   und pick:neu – nicht pig:*. */
 const BRUECKE_PIG = TGBruecke.anmelden({
- id: "pig", api: "/api/pig", spielName: "Pick", praefix: "pig", statusId: "pig",
+ id: "pig", api: "/api/pig", spielName: "Pick", praefix: "pick", statusId: "pig",
  takt: { spiel: 1000, lobby: 1500 },
  aktionen: { wurf: "wuerfeln", sichern: "sichern", neu: "naechste", create: "create", beitreten: "join", bereit: "ready", start: "start" },
  stand: game => { currentPigGame = game; return { spiel: game, ich: { id: sessionID } }; },
