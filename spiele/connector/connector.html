@@ -2533,11 +2533,7 @@ let currentReversiGame=null;
 let currentHoldGame=null;
 let currentSkyjoGame=null;
 let currentKniffelGame=null;
-let kniffelTakt=0, kniffelLaeuft=false;
-const kniffelGehoert=new WeakSet();   // je Dokument, nicht je Fenster: ein Reload verliert die Zuhörer
 let currentShipcrewGame=null;
-let shipcrewTakt=0, shipcrewLaeuft=false;
-const shipcrewGehoert=new WeakSet();
 let currentPokerGame=null;
 let currentCaboGame=null;
 let currentSiebzehnGame=null;
@@ -2776,9 +2772,9 @@ const SPIEL_ABFRAGEN={
  sim:refreshSim, tetris:refreshTetris, kalaha:refreshKalaha,
  streichholzspiel:refreshStreichholz, muehle:()=>BRUECKE_MUEHLE.refresh(), reversi:refreshReversi,
  mastermind:refreshMastermind, memory:()=>BRUECKE_MEMORY.refresh(),
- hold:refreshHold, skyjo:refreshSkyjo, kniffel:refreshKniffel,
- shipcrew:refreshShipcrew,
- schach:refreshSchach, chicago:refreshChicago, go:refreshGo, backgammon:refreshBackgammon,
+ hold:refreshHold, skyjo:refreshSkyjo, kniffel:()=>BRUECKE_KNIFFEL.refresh(),
+ shipcrew:()=>BRUECKE_SHIPCREW.refresh(),
+ schach:refreshSchach, chicago:()=>BRUECKE_CHICAGO.refresh(), go:refreshGo, backgammon:refreshBackgammon,
  maumau:refreshMauMau, siebzehn:refreshSiebzehn, baccara:refreshBaccara,
  schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  cabo:refreshCabo, poker:refreshPoker,
@@ -3432,362 +3428,6 @@ function schachTaktStoppen(){
  if(!schachTakt)return;
  clearInterval(schachTakt);
  schachTakt=0;
-}
-
-// Kniffel: bis zu sechs Spieler am selben Tisch, 13 Kategorien.
-async function refreshKniffel(){
- let game=null;
- try{
-  const response=await fetch("/api/kniffel?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){
-  return;
- }
- currentKniffelGame=game;
- if(framePartie&&framePartie.gameId==="kniffel"){
-  if(game)kniffelSpielstand(game,"");
-  else kniffelWarten();
- }
- if(!game)return;
-
- const names=game.players.map(p=>p.name).join(", ");
- if(!names)return;
-
- if(game.status==="invited"){
-  tttStatus("Kniffel: "+names+" – "+game.players.length+" von 6 Plätzen belegt.");
-  const me=game.players.some(p=>p.id===sessionID);
-  if(me){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("kniffel"), null, "online"));
-  }else{
-   addStatusButton("Mitspielen", async()=>{
-    if(await gameApiAction("kniffel", "join")){
-     openGame(gamePath("kniffel"), null, "online");
-    }
-   });
-  }
-  return;
- }
-
- if(game.status==="active"){
-  const dran=game.players[game.current];
-  tttStatus("Kniffel läuft – "+names+", "+(dran?dran.name:"jemand")+" ist am Zug.", "kniffel");
-  if(game.players.some(p=>p.id===sessionID)){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("kniffel"), null, "online"));
-  }
-  return;
- }
-
- if(game.status==="finished"){
-  tttStatus("Kniffel beendet – "+game.winner+" gewinnt.", "kniffel");
- }
-}
-
-/* --- Kniffel im Raum -------------------------------------------------------
-   Der Connector haelt den Serverstand und schiebt ihn per aktion("stand")
-   in den Rahmen. Das Spiel meldet nur Absichten als Ereignisse und ruft
-   selbst kein /api/ auf. Die Kategorien und Wuerfel bleiben beim Server. */
-const KNIFFEL_TAKT=1000;
-
-function kniffelSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="Kniffel")return null;
- return treffer;
-}
-
-function kniffelZuhören(spiel){
- if(!spiel||kniffelGehoert.has(spiel.fenster.document))return;
- kniffelGehoert.add(spiel.fenster.document);
- spiel.fenster.addEventListener("kniffel:wurf",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  const kept=Array.isArray(d.kept)&&d.kept.length===5
-   ?d.kept.map(Boolean):[false,false,false,false,false];
-  kniffelAktion("roll",{kept:kept},"Verbindung unterbrochen – der Wurf wurde nicht gesendet.");
- });
- spiel.fenster.addEventListener("kniffel:eintrag",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  const daten={};
-  if(typeof d.category==="string")daten.category=d.category;
-  if(Number.isInteger(d.value))daten.value=d.value;
-  kniffelAktion("score",daten,"Verbindung unterbrochen – der Eintrag wurde nicht gesendet.");
- });
- spiel.fenster.addEventListener("kniffel:neu",()=>{
-  kniffelAktion("reset",{},"Verbindung unterbrochen – die neue Runde wurde nicht angefragt.");
- });
- spiel.fenster.addEventListener("kniffel:create",()=>{
-  kniffelAktion("create",{},"Verbindung unterbrochen – die Runde wurde nicht eröffnet.");
- });
- spiel.fenster.addEventListener("kniffel:beitreten",()=>{
-  kniffelAktion("join",{},"Verbindung unterbrochen – der Beitritt wurde nicht gesendet.");
- });
- spiel.fenster.addEventListener("kniffel:bereit",()=>{
-  kniffelAktion("ready",{},"Verbindung unterbrochen – die Bereitschaft wurde nicht gesendet.");
- });
- spiel.fenster.addEventListener("kniffel:start",()=>{
-  kniffelAktion("start",{},"Verbindung unterbrochen – der Start wurde nicht gesendet.");
- });
-}
-
-function kniffelSpielstand(game,hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=kniffelSpiel();
- if(!spiel||!activeRoom||!sessionID)return false;
- kniffelZuhören(spiel);
- if(!game)return kniffelWarten(hinweis);
- const meiner=Array.isArray(game.players)&&game.players.some(p=>p.id===sessionID);
- if(!meiner)return false;
- const ich=game.players.find(p=>p.id===sessionID);
- try{
-  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:ich?ich.name:"",marke:game.id||""}});
- }catch(e){}
- try{
-  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
- }catch(e){ return false; }
- return true;
-}
-
-function kniffelWarten(hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=kniffelSpiel();
- if(!spiel)return false;
- kniffelZuhören(spiel);
- try{
-  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:"",marke:""}});
-  // Ein alter Stand darf die Lobby nicht überdecken, wenn der Server keine
-  // Partie mehr kennt (z. B. nach einem Serverneustart).
-  spiel.api.aktion("stand",{spiel:null,hinweis:typeof hinweis==="string"?hinweis:""});
- }catch(e){ return false; }
- return true;
-}
-
-async function kniffelAktion(aktion,daten,fehlertext){
- if(kniffelLaeuft||!activeRoom||!sessionID)return;
- kniffelLaeuft=true;
- let text="";
- try{
-  const r=await fetch("/api/kniffel?room="+encodeURIComponent(activeRoom)+"&action="+aktion,{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
-  });
-  if(!r.ok)text=(await r.text()).trim();
- }catch(e){
-  text=fehlertext||"Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
- }
- try{ await refreshKniffel(); }catch(e){}
- kniffelSpielstand(currentKniffelGame,text);
- kniffelLaeuft=false;
-}
-
-function kniffelBrueckeAn(){
- if(!onlineModusAktiv())return false;
- const spiel=kniffelSpiel();
- if(!spiel)return false;
- kniffelZuhören(spiel);
- if(!activeRoom||!sessionID)return false;
- const meiner=currentKniffelGame&&Array.isArray(currentKniffelGame.players)
-  &&currentKniffelGame.players.some(p=>p.id===sessionID);
- if(meiner){ kniffelSpielstand(currentKniffelGame,""); return true; }
- if(framePartie&&framePartie.modus==="online"){ kniffelWarten(); return true; }
- refreshKniffel().then(()=>{
-  const g=currentKniffelGame;
-  if(g&&g.players.some(p=>p.id===sessionID))kniffelSpielstand(g,"");
- }).catch(()=>{});
- return false;
-}
-
-function kniffelTaktStarten(){
- if(kniffelTakt)return;
- kniffelTakt=window.setInterval(()=>{
-  if(document.hidden)return;
-  if(!framePartie||framePartie.gameId!=="kniffel")return;
-  refreshKniffel().catch(()=>{});
- },KNIFFEL_TAKT);
-}
-
-function kniffelTaktStoppen(){
- if(!kniffelTakt)return;
- clearInterval(kniffelTakt);
- kniffelTakt=0;
-}
-
-/* --- Ship Captain Crew im Raum --------------------------------------------
-   Der Connector hält Raum, Kennung und den Serverstand; das Spiel besitzt
-   Regeln, Bots und Anzeige. Der Stand kommt mit aktion("stand") hinein, das
-   Spiel meldet nur Absichten über shipcaptaincrew:*. Das Spiel ruft selbst
-   kein /api/ auf. */
-const SHIPCREW_TAKT=1000;
-
-async function refreshShipcrew(players,hinweis){
- let game=null;
- try{
-  const response=await fetch("/api/shipcrew?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){
-  if(hinweis&&framePartie&&framePartie.gameId==="shipcrew")shipcrewSpielstand(currentShipcrewGame,hinweis);
-  return;
- }
- currentShipcrewGame=game;
- if(framePartie&&framePartie.gameId==="shipcrew"){
-  if(game)shipcrewSpielstand(game,hinweis||"");
-  else shipcrewWarten(hinweis||"");
- }
- if(!game){
-  tttStatus("Ship Captain Crew: noch keine Runde im Raum.","shipcrew");
-  addStatusButton("Partie eröffnen",async()=>{
-   if(await gameApiAction("shipcrew","create",{runden:5}))await refreshPlayers();
-  });
-  return;
- }
-
- const namen=(game.players||[]).map(p=>p.name).join(", ");
- if(!namen)return;
- const ich=(game.players||[]).find(p=>p.id===sessionID);
-
- if(game.status==="invited"){
-  tttStatus("Ship Captain Crew: "+namen+" – "+(game.players.length)+" von 6 Plätzen belegt.");
-  if(ich){
-   addStatusButton("Spiel öffnen",()=>openGame(gamePath("shipcrew"), null, "online"));
-   if(!ich.ready){
-    addStatusButton("Bereit",async()=>{ if(await gameApiAction("shipcrew","ready"))await refreshPlayers(); });
-   }else if(game.hostId===sessionID&&game.players.length>=2&&game.players.every(p=>p.ready)){
-    addStatusButton("Spiel starten",async()=>{ if(await gameApiAction("shipcrew","start"))openGame(gamePath("shipcrew"), null, "online"); });
-   }
-  }else{
-   addStatusButton("Mitspielen",async()=>{ if(await gameApiAction("shipcrew","join"))openGame(gamePath("shipcrew"), null, "online"); });
-  }
-  return;
- }
-
- if(game.status==="active"){
-  const dran=game.players[game.current];
-  tttStatus("Ship Captain Crew läuft – "+namen+", "+(dran?dran.name:"jemand")+" ist am Zug.","shipcrew");
-  if(ich)addStatusButton("Spiel öffnen",()=>openGame(gamePath("shipcrew"), null, "online"));
-  return;
- }
-
- if(game.status==="runde"){
-  tttStatus("Ship Captain Crew – Runde "+game.runde+" von "+game.runden+" abgerechnet.","shipcrew");
-  if(ich)addStatusButton("Spiel öffnen",()=>openGame(gamePath("shipcrew"), null, "online"));
-  return;
- }
-
- if(game.status==="finished"){
-  const sieger=(game.siegerNamen||[]).join(" und ")||"niemand";
-  tttStatus("Ship Captain Crew beendet – "+sieger+" gewinnt.","shipcrew");
-  if(ich)addStatusButton("Ergebnis öffnen",()=>openGame(gamePath("shipcrew"), null, "online"));
- }
-}
-
-function shipcrewSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="ShipCaptainCrew")return null;
- return treffer;
-}
-
-function shipcrewZuhören(spiel){
- if(!spiel||shipcrewGehoert.has(spiel.fenster))return;
- shipcrewGehoert.add(spiel.fenster);
- spiel.fenster.addEventListener("shipcaptaincrew:wurf",()=>shipcrewAktion("wurf",{}));
- spiel.fenster.addEventListener("shipcaptaincrew:sichern",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  if(Number.isInteger(d.index))shipcrewAktion("sichern",{index:d.index});
- });
- spiel.fenster.addEventListener("shipcaptaincrew:bestaetigen",()=>shipcrewAktion("bestaetigen",{}));
- spiel.fenster.addEventListener("shipcaptaincrew:weiter",()=>{
-  // „weiter“ ist zugleich das Resume-Ereignis. Nur die Rundenübersicht
-  // darf daraus eine Serveraktion machen; sonst entsteht ein 409.
-  try{if(spiel.api.zustand().status==="runde")shipcrewAktion("weiter",{});}catch(e){}
- });
- spiel.fenster.addEventListener("shipcaptaincrew:neu",()=>shipcrewAktion("reset",{}));
- spiel.fenster.addEventListener("shipcaptaincrew:create",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  shipcrewAktion("create",{runden:Number.isInteger(d.runden)?d.runden:5});
- });
- spiel.fenster.addEventListener("shipcaptaincrew:beitreten",()=>shipcrewAktion("join",{}));
- spiel.fenster.addEventListener("shipcaptaincrew:bereit",()=>shipcrewAktion("ready",{}));
- spiel.fenster.addEventListener("shipcaptaincrew:start",()=>shipcrewAktion("start",{}));
- spiel.fenster.addEventListener("shipcaptaincrew:modus",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  if(Number.isInteger(d.runden))shipcrewAktion("modus",{runden:d.runden});
- });
-}
-
-function shipcrewSpielstand(game,hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=shipcrewSpiel();
- if(!spiel||!activeRoom||!sessionID)return false;
- shipcrewZuhören(spiel);
- if(!game)return shipcrewWarten(hinweis);
- try{
-  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:game.id||""}});
- }catch(e){}
- try{
-  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
- }catch(e){ return false; }
- return true;
-}
-
-function shipcrewWarten(hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=shipcrewSpiel();
- if(!spiel)return false;
- shipcrewZuhören(spiel);
- try{
-  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:"",marke:""}});
-  spiel.api.aktion("stand",{spiel:null,hinweis:typeof hinweis==="string"?hinweis:""});
- }catch(e){ return false; }
- return true;
-}
-
-async function shipcrewAktion(aktion,daten){
- if(shipcrewLaeuft||!activeRoom||!sessionID)return;
- shipcrewLaeuft=true;
- let text="";
- try{
-  const r=await fetch("/api/shipcrew?room="+encodeURIComponent(activeRoom)+"&action="+encodeURIComponent(aktion),{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
-  });
-  if(!r.ok)text=(await r.text()).trim();
- }catch(e){
-  text="Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
- }
- try{ await refreshShipcrew(null,text); }
- catch(e){ shipcrewSpielstand(currentShipcrewGame,text); }
- shipcrewLaeuft=false;
-}
-
-function shipcrewRahmenOffen(){
- const rahmen=document.getElementById("spielRahmen");
- return !!rahmen&&/shipcrew\/shipcrew\.html/.test(rahmen.getAttribute("src")||"");
-}
-
-function shipcrewBrueckeAn(){
- if(!onlineModusAktiv())return false;
- if(!activeRoom||!sessionID||!shipcrewRahmenOffen())return false;
- const spiel=shipcrewSpiel();
- if(spiel)shipcrewZuhören(spiel);
- shipcrewTaktStarten();
- refreshShipcrew().catch(()=>{});
- return true;
-}
-
-function shipcrewTaktStarten(){
- if(shipcrewTakt)return;
- shipcrewTakt=window.setInterval(()=>{
-  if(document.hidden||!shipcrewRahmenOffen()||shipcrewLaeuft)return;
-  const spiel=shipcrewSpiel();
-  if(!spiel)return;
-  shipcrewZuhören(spiel);
-  refreshShipcrew().catch(()=>{});
- },SHIPCREW_TAKT);
-}
-
-function shipcrewTaktStoppen(){
- if(!shipcrewTakt)return;
- clearInterval(shipcrewTakt);
- shipcrewTakt=0;
 }
 
 // 17 und 4: einer ist die Bank, alle anderen spielen dagegen.
@@ -7735,6 +7375,103 @@ const BRUECKE_SCHIFFE = TGBruecke.anmelden({
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("schiffe", ich)
 });
 
+/* Chicago über die generische Brücke: Die Seite ruft selbst kein /api/ auf.
+   Der Stand kommt mit aktion("stand") in den Rahmen; das Spiel meldet seine
+   Absichten als chicago:wurf, chicago:halten (indizes), chicago:weitergeben,
+   chicago:drehen, chicago:weiter, chicago:neu, chicago:bereit-melden,
+   chicago:start, chicago:create und chicago:beitreten. */
+const BRUECKE_CHICAGO = TGBruecke.anmelden({
+ id: "chicago", api: "/api/chicago", spielName: "Chicago", praefix: "chicago", statusId: "chicago",
+ takt: { spiel: 1000 },
+ aktionen: {
+  wurf: "wurf",
+  halten: { aktion: "halten", daten: d => ({ indizes: (Array.isArray(d.indizes) ? d.indizes : []).filter(i => Number.isInteger(i) && i >= 0 && i <= 2) }) },
+  weitergeben: "weitergeben",
+  drehen: "drehen",
+  weiter: "weiter",
+  neu: "reset",
+  "bereit-melden": "ready",
+  start: "start",
+  create: "create",
+  beitreten: "join"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: "", marke: "" } }),
+ vorStand: (api, game) => {
+  const meiner = game && Array.isArray(game.players) && game.players.some(p => p.id === sessionID);
+  if (!meiner) return false;                 // Zuschauer bekommen keinen Tisch
+  const ich = game.players.find(p => p.id === sessionID);
+  api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: ich ? ich.name : "", marke: game.id || "" } });
+  return true;
+ },
+ stand: game => (game && Array.isArray(game.players) && game.players.some(p => p.id === sessionID)
+  ? { spiel: game, hinweis: "" } : null),
+ ohneStand: () => ({
+  text: "Chicago: noch keine Runde im Raum.",
+  knoepfe: [{ text: "Partie eröffnen", ausfuehren: () => BRUECKE_CHICAGO.senden("create", {}) }]
+ }),
+ status: (game, ich, liste) => {
+  if (game.status === "active") {
+   const dran = liste[game.current];
+   return "Chicago läuft – " + liste.map(s => s.name).join(", ") + ", " + (dran ? dran.name : "jemand") + " ist am Zug.";
+  }
+  if (game.status === "runde") return "Chicago – Runde " + game.runde + " abgerechnet.";
+  if (game.status === "finished") return "Chicago beendet – " + (game.verlierer ? game.verlierer + " verliert." : "unentschieden.");
+  return "";
+ },
+ knoepfe: (game, ich) => (ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("chicago"), null, "online") }] : []),
+ lobbyStatus: (game, ich, liste) => "Chicago: " + liste.map(s => s.name).join(", ") + " – " + liste.length + " von 6 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("chicago", ich)
+});
+
+/* Kniffel über die generische Brücke: Die Seite führt ihre Partie selbst
+   (eigener Takt, eigene /api/-Rufe). Die Brücke hält nur Statuszeile, Lobby
+   und den Weg zurück ins Spiel. */
+const BRUECKE_KNIFFEL = TGBruecke.anmelden({
+ id: "kniffel", api: "/api/kniffel", spielName: "Kniffel", praefix: "kniffel", statusId: "kniffel",
+ takt: { spiel: 1200 },
+ stand: game => { currentKniffelGame = game; return null; },
+ ohneStand: () => ({
+  text: "Kniffel: noch keine Runde im Raum.",
+  knoepfe: [{ text: "Partie eröffnen", ausfuehren: () => BRUECKE_KNIFFEL.senden("create", {}) }]
+ }),
+ status: (game, ich, liste) => {
+  if (game.status === "active") {
+   const dran = liste[game.current];
+   return "Kniffel läuft – " + liste.map(s => s.name).join(", ") + ", " + (dran ? dran.name : "jemand") + " ist am Zug.";
+  }
+  if (game.status === "finished") return "Kniffel beendet – " + (game.winner || "niemand") + " gewinnt.";
+  return "";
+ },
+ knoepfe: (game, ich) => (ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("kniffel"), null, "online") }] : []),
+ lobbyStatus: (game, ich, liste) => "Kniffel: " + liste.map(s => s.name).join(", ") + " – " + liste.length + " von 6 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("kniffel", ich)
+});
+
+/* Ship Captain Crew über die generische Brücke: Die Seite führt ihre Partie
+   selbst (eigener Takt, eigene /api/-Rufe); die Brücke hält Statuszeile,
+   Lobby und den Weg zurück ins Spiel. */
+const BRUECKE_SHIPCREW = TGBruecke.anmelden({
+ id: "shipcrew", api: "/api/shipcrew", spielName: "ShipCaptainCrew", praefix: "shipcrew", statusId: "shipcrew",
+ takt: { spiel: 1200 },
+ stand: game => { currentShipcrewGame = game; return null; },
+ ohneStand: () => ({
+  text: "Ship Captain Crew: noch keine Runde im Raum.",
+  knoepfe: [{ text: "Partie eröffnen", ausfuehren: () => BRUECKE_SHIPCREW.senden("create", { runden: 5 }) }]
+ }),
+ status: (game, ich, liste) => {
+  if (game.status === "active") {
+   const dran = liste[game.current];
+   return "Ship Captain Crew läuft – " + liste.map(s => s.name).join(", ") + ", " + (dran ? dran.name : "jemand") + " ist am Zug.";
+  }
+  if (game.status === "runde") return "Ship Captain Crew – Runde " + game.runde + " von " + game.runden + " abgerechnet.";
+  if (game.status === "finished") return "Ship Captain Crew beendet – " + ((game.siegerNamen || []).join(" und ") || "niemand") + " gewinnt.";
+  return "";
+ },
+ knoepfe: (game, ich) => (ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("shipcrew"), null, "online") }] : []),
+ lobbyStatus: (game, ich, liste) => "Ship Captain Crew: " + liste.map(s => s.name).join(", ") + " – " + liste.length + " von 6 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("shipcrew", ich)
+});
+
 /* --- 10.000 im Raum -------------------------------------------------------
    Schnittstelle 2.0: Der Connector holt den Stand von /api/zehntausend und
    schiebt ihn über aktion("stand") in den Rahmen; die Seite meldet ihre
@@ -9828,8 +9565,8 @@ function mitHerkunft(url){
 // "Am Gerät spielen" darf kein alter Takt den lokalen Rahmen überschreiben.
 function onlineTaktsStoppen(){
  bgTaktStoppen(); goTaktStoppen(); schachTaktStoppen();
- BRUECKE_TICTACTOE.taktStoppen(); BRUECKE_SCHIFFE.taktStoppen(); chicagoTaktStoppen();
- kniffelTaktStoppen(); shipcrewTaktStoppen(); siebzehnTaktStoppen();
+ BRUECKE_TICTACTOE.taktStoppen(); BRUECKE_SCHIFFE.taktStoppen(); BRUECKE_CHICAGO.taktStoppen();
+ BRUECKE_KNIFFEL.taktStoppen(); BRUECKE_SHIPCREW.taktStoppen(); siebzehnTaktStoppen();
  sechsundsechzigTaktStoppen(); baccaraTaktStoppen(); caboTaktStoppen();
  pokerTaktStoppen();
  if(maumauTakt){clearInterval(maumauTakt);maumauTakt=0;maumauLaeuft=false;}
@@ -10097,9 +9834,9 @@ function spielOeffnen(name,url,info){
  if(online){
   BRUECKE_TICTACTOE.taktStarten();   // 1-s-Takt fuer das Tic-Tac-Toe-Brett im Rahmen
   BRUECKE_SCHIFFE.taktStarten();
-  chicagoTaktStarten();
-  kniffelTaktStarten();
-  shipcrewTaktStarten();
+  BRUECKE_CHICAGO.taktStarten();
+  BRUECKE_KNIFFEL.taktStarten();
+  BRUECKE_SHIPCREW.taktStarten();
   quizshowTaktStarten();
   arschlochTaktStarten();
   baccaraTaktStarten();
@@ -10955,149 +10692,6 @@ function mmTaktStarten(){
  },MM_TAKT);
 }
 
-/* --- Chicago im Raum -------------------------------------------------------
-   Wie bei Schiffe: Der Connector kennt Raum, Kennung und die Abfrage, das Spiel
-   Regeln, Wuerfel, Bots und Anzeige. Der Stand kommt mit aktion("stand") in den
-   Rahmen; das Spiel meldet Absichten als Ereignisse chicago:wurf,
-   chicago:halten (indizes), chicago:weitergeben, chicago:drehen, chicago:weiter,
-   chicago:neu, chicago:bereit-melden, chicago:start, chicago:create und
-   chicago:beitreten. Das Spiel ruft selbst kein /api/ auf. */
-const CHICAGO_TAKT=1000;      // Abfrage, solange der Chicago-Tisch offen ist
-let chicagoTakt=0;
-let chicagoLaeuft=false;
-let currentChicagoGame=null;
-const chicagoGehoert=new WeakSet();   // je Fenster nur eine Zuhoerschaft
-
-function chicagoSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="Chicago")return null;
- return treffer;
-}
-
-function chicagoZuhören(spiel){
- if(!spiel||chicagoGehoert.has(spiel.fenster))return;
- chicagoGehoert.add(spiel.fenster);
- const einfach=(name,aktion,text)=>spiel.fenster.addEventListener(name,()=>{
-  chicagoAktion(aktion,{},text);
- });
- spiel.fenster.addEventListener("chicago:wurf",()=>{
-  chicagoAktion("wurf",{},"Verbindung unterbrochen – der Wurf wurde nicht gesendet.");
- });
- spiel.fenster.addEventListener("chicago:halten",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  const indizes=Array.isArray(d.indizes)?d.indizes.filter(i=>Number.isInteger(i)&&i>=0&&i<=2):[];
-  chicagoAktion("halten",{indizes:indizes},"Verbindung unterbrochen – die Würfel wurden nicht gesendet.");
- });
- einfach("chicago:weitergeben","weitergeben","Verbindung unterbrochen – das Weitergeben wurde nicht gesendet.");
- einfach("chicago:drehen","drehen","Verbindung unterbrochen – das Drehen wurde nicht gesendet.");
- einfach("chicago:weiter","weiter","Verbindung unterbrochen – die nächste Runde wurde nicht angefragt.");
- einfach("chicago:neu","reset","Verbindung unterbrochen – die neue Partie wurde nicht angefragt.");
- einfach("chicago:bereit-melden","ready","Verbindung unterbrochen – die Bereitschaft wurde nicht gesendet.");
- einfach("chicago:start","start","Verbindung unterbrochen – der Start wurde nicht gesendet.");
- einfach("chicago:create","create","Verbindung unterbrochen – die Runde wurde nicht eröffnet.");
- einfach("chicago:beitreten","join","Verbindung unterbrochen – der Beitritt wurde nicht gesendet.");
-}
-
-// Den Stand vom Server holen und in den Rahmen schieben.
-async function refreshChicago(){
- if(!activeRoom||!sessionID)return;
- let game=null;
- try{
-  const r=await fetch("/api/chicago?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(r.ok)game=(await r.json()).game||null;
-  else if(r.status===403||r.status===404)game=null;
-  else return;
- }catch(e){
-  return;
- }
- currentChicagoGame=game;
- if(framePartie&&framePartie.gameId==="chicago"){
-  if(game)chicagoSpielstand(game,"");
-  else chicagoWarten();
- }
-}
-
-// Spielstand in das Spiel: Kennung, Name und der Stand des Servers.
-function chicagoSpielstand(game,hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=chicagoSpiel();
- if(!spiel||!activeRoom||!sessionID)return false;
- if(!game)return chicagoWarten();
- const meiner=Array.isArray(game.players)&&game.players.some(p=>p.id===sessionID);
- if(!meiner)return false;                  // Zuschauer bekommen keinen Tisch
- const ich=game.players.find(p=>p.id===sessionID);
- try{
-  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:ich?ich.name:"",marke:game.id||""}});
- }catch(e){}
- try{
-  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
- }catch(e){ return false; }
- return true;
-}
-
-// Noch keine Partie: Der Tisch wartet auf eine Runde im Raum.
-function chicagoWarten(){
- if(!onlineModusAktiv())return false;
- const spiel=chicagoSpiel();
- if(!spiel)return false;
- try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:"",marke:""}}); }catch(e){ return false; }
- return true;
-}
-
-// Eine Absicht des Spiels an den Server geben und den neuen Stand zurueckschieben.
-async function chicagoAktion(aktion,daten,fehlertext){
- if(chicagoLaeuft||!activeRoom||!sessionID)return;
- chicagoLaeuft=true;
- let text="";
- try{
-  const r=await fetch("/api/chicago?room="+encodeURIComponent(activeRoom)+"&action="+aktion,{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
-  });
-  if(!r.ok)text=(await r.text()).trim();
- }catch(e){
-  text=fehlertext||"Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
- }
- try{ await refreshChicago(); }catch(e){}
- chicagoSpielstand(currentChicagoGame,text);
- chicagoLaeuft=false;
-}
-
-// Nach jedem Laden des Rahmens: Zuhoerer anmelden, Stand schieben.
-function chicagoBrueckeAn(){
- if(!onlineModusAktiv())return false;
- const spiel=chicagoSpiel();
- if(!spiel)return false;
- chicagoZuhören(spiel);
- if(!activeRoom||!sessionID)return false;
- const meiner=currentChicagoGame&&Array.isArray(currentChicagoGame.players)
-  &&currentChicagoGame.players.some(p=>p.id===sessionID);
- if(meiner){ chicagoSpielstand(currentChicagoGame,""); return true; }
- if(framePartie&&framePartie.modus==="online"){ chicagoWarten(); return true; }
- // Wer gerade angenommen hat, sitzt schon in einer Partie, die der Connector
- // noch nicht abgefragt hat: einmal nachsehen statt auf einen leeren Tisch zu warten.
- refreshChicago().then(()=>{
-  const g=currentChicagoGame;
-  if(g&&g.players.some(p=>p.id===sessionID))chicagoSpielstand(g,"");
- }).catch(()=>{});
- return false;
-}
-
-function chicagoTaktStarten(){
- if(chicagoTakt)return;
- chicagoTakt=window.setInterval(()=>{
-  if(document.hidden)return;
-  if(!framePartie||framePartie.gameId!=="chicago")return;
-  refreshChicago().catch(()=>{});
- },CHICAGO_TAKT);
-}
-
-function chicagoTaktStoppen(){
- if(!chicagoTakt)return;
- clearInterval(chicagoTakt);
- chicagoTakt=0;
-}
-
 // Rahmen leeren, ohne den Server zu fragen – die Partie ist schon vorbei oder
 // der Spieler hat sie selbst verlassen.
 function rahmenLeeren(){
@@ -11114,8 +10708,9 @@ function rahmenLeeren(){
  BRUECKE_DOMINO.taktStoppen();
  BRUECKE_GAENSE.taktStoppen();
  BRUECKE_SCHIFFE.taktStoppen();
-   chicagoTaktStoppen();
-  kniffelTaktStoppen();
+   BRUECKE_CHICAGO.taktStoppen();
+  BRUECKE_KNIFFEL.taktStoppen();
+  BRUECKE_SHIPCREW.taktStoppen();
   BRUECKE_PIG.taktStoppen();
  skyjoTaktStoppen();
  unoTaktStoppen();
@@ -11203,7 +10798,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 document.getElementById("spielRahmen").addEventListener("load", () => {
  stilAnSpiel();
  if(onlineModusAktiv()){
-  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); mmBrueckeAn(); mmTaktStarten(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); chicagoBrueckeAn(); kniffelBrueckeAn(); kniffelTaktStarten(); shipcrewBrueckeAn(); shipcrewTaktStarten(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); schwimmenBrueckeAn(); maexchenBrueckeAn(); bingoBrueckeAn(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn();
+  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); mmBrueckeAn(); mmTaktStarten(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); BRUECKE_CHICAGO.an(); BRUECKE_KNIFFEL.an(); BRUECKE_SHIPCREW.an(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); schwimmenBrueckeAn(); maexchenBrueckeAn(); bingoBrueckeAn(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn();
  }else{
   // Lokal: kein Online-Takt darf im Hintergrund weiterfragen.
   onlineTaktsStoppen();

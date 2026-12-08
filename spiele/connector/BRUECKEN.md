@@ -4,7 +4,8 @@
 
 Stand: 8. Dezember 2026. Umgestellt und mit zwei Clients geprüft: Pig,
 10.000, Tic Tac Toe, Vier gewinnt, Memory, Mühle, Dame, Halma, Domino,
-Gänsespiel und Schiffe. 24 Spiele hängen noch an ihren alten Brücken.
+Gänsespiel, Schiffe, Chicago, Kniffel und Ship Captain Crew. 21 Spiele hängen
+noch an ihren alten Brücken.
 
 ## Ziel
 
@@ -54,10 +55,11 @@ Die Brücke ist danach über `BRUECKE.an()`, `BRUECKE.refresh()`,
 `TGBruecke.spiele[id]`.
 
 Spiele, die ihre Partie im Rahmen selbst führen (Halma, Domino,
-Gänsespiel), liefern aus `stand` `null`: Die Brücke schiebt dann keinen
-Stand, sondern hält nur Statuszeile, Lobby und Knöpfe. Schiffe versenken
-bekommt den Stand über `aktion("stand")` und meldet Schuss, Flotte und
-Neustart als Ereignisse.
+Gänsespiel, Kniffel, Ship Captain Crew), liefern aus `stand` `null`: Die
+Brücke schiebt dann keinen Stand, sondern hält nur Statuszeile, Lobby und
+Knöpfe. Schiffe versenken und Chicago bekommen den Stand über
+`aktion("stand")` und melden Schuss, Flotte, Würfe und Neustart als
+Ereignisse.
 
 ## Was die Brücke macht
 
@@ -97,29 +99,32 @@ Neustart als Ereignisse.
 | Domino | `window.Domino` | `BRUECKE_DOMINO` | **ja** (8.12.2026) |
 | Gänsespiel | `window.Gaensespiel` | `BRUECKE_GAENSE` | **ja** (8.12.2026) |
 | Schiffe versenken | `window.SchiffeVersenken` | `BRUECKE_SCHIFFE` | **ja** (8.12.2026) |
+| Chicago | `window.Chicago` | `BRUECKE_CHICAGO` | **ja** (8.12.2026) |
+| Kniffel | `window.Kniffel` | `BRUECKE_KNIFFEL` | **ja** (8.12.2026) |
+| Ship Captain Crew | `window.ShipCaptainCrew` | `BRUECKE_SHIPCREW` | **ja** (8.12.2026) |
 
-Für diese elf Spiele sind die alten Funktionen (`pigBrueckeAn`,
+Für diese vierzehn Spiele sind die alten Funktionen (`pigBrueckeAn`,
 `refreshPig`, `pigTaktStarten`, `muehleBrueckeAn`, `refreshDomino`, …) aus
 `connector.html` **entfernt**; die Brücke ist die einzige Online-Anbindung.
-Die übrigen **24** Spiele hängen weiter an ihren alten Brücken (siehe
+Die übrigen **21** Spiele hängen weiter an ihren alten Brücken (siehe
 unten) und werden erst nach einem Zwei-Client-Nachweis umgestellt.
 
-## Die übrigen 24 alten Brücken
+## Die übrigen 21 alten Brücken
 
-In `connector.html` stehen noch 24 spielspezifische Brücken (am 8.12.2026
+In `connector.html` stehen noch 21 spielspezifische Brücken (am 8.12.2026
 gezählt: `function …BrueckeAn(`):
 
-arschloch, baccara, backgammon (`bg`), bingo, cabo, chicago, doodlejump
-(`doodle`), go, kniffel, labyrinth (`lab`), Lügen Mäxchen (`maexchen`),
-malen (`mal`), maumau, mastermind (`mm`), poker, quizshow, reversi, schach,
-schwimmen, sechsundsechzig, shipcrew, siebzehn, skyjo, uno.
+arschloch, baccara, backgammon (`bg`), bingo, cabo, doodlejump (`doodle`),
+go, labyrinth (`lab`), Lügen Mäxchen (`maexchen`), malen (`mal`), maumau,
+mastermind (`mm`), poker, quizshow, reversi, schach, schwimmen,
+sechsundsechzig, siebzehn, skyjo, uno.
 
 Für diese gilt: Sie bleiben auf ihren eigenen Brücken (`…BrueckeAn`,
 `refresh…`, eigener Takt). Eine Umstellung auf `TGBruecke` erfolgt erst nach
-einem Zwei-Client-Nachweis je Spiel – dieselbe Regel, mit der die elf
+einem Zwei-Client-Nachweis je Spiel – dieselbe Regel, mit der die vierzehn
 umgestellten Spiele geprüft wurden. Spiele mit eigenem Brücken-Skript
 (`pong-bruecke.js`, `gecko-volley-bruecke.js`, `gecko-reborn-bruecke.js`)
-zählen nicht zu diesen 24.
+zählen nicht zu diesen 21.
 
 ## Automatischer Eintritt und Start nach Einladung
 
