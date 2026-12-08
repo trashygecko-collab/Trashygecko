@@ -2851,7 +2851,7 @@ const SPIEL_ABFRAGEN={
  maumau:refreshMauMau, siebzehn:()=>BRUECKE_SIEBZEHN.refresh(), baccara:()=>BRUECKE_BACCARA.refresh(),
  schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  cabo:()=>BRUECKE_CABO.refresh(), poker:()=>BRUECKE_POKER.refresh(),
- uno:()=>BRUECKE_UNO.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:refreshMaexchen, arschloch:refreshArschloch,
+ uno:()=>BRUECKE_UNO.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
  einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen,
  bingo:refreshBingo, wortsuche:refreshWortsuche, domino:()=>BRUECKE_DOMINO.refresh(),
  schlangen:refreshSchlangen, pig:()=>BRUECKE_PIG.refresh(), zehntausend:()=>BRUECKE_ZEHNTAUSEND.refresh(), gaensespiel:()=>BRUECKE_GAENSE.refresh(),
@@ -4066,395 +4066,6 @@ async function refreshMauMau(players, hinweis){
    kein /api/ auf; es bekommt den Stand über aktion("stand") und meldet
    Absichten als maexchen:create|beitreten|bereit|start|roll|ansage|
    aufdecken|reset. */
-const MAEXCHEN_TAKT = 1000;
-let maexchenTakt = 0, maexchenLaeuft = false, maexchenWarteschlange = [];
-const maexchenGehoert = new WeakSet();
-
-function maexchenSpiel(){
- const treffer = apiImRahmen();
- if(!treffer || treffer.name !== "Maexchen") return null;
- return treffer;
-}
-
-function maexchenOnlineGewuenscht(){
- return !!(framePartie && framePartie.gameId === "maexchen" &&
-  framePartie.modus === "online");
-}
-
-function maexchenZuhören(spiel){
- if(!spiel || maexchenGehoert.has(spiel.fenster.document)) return;
- maexchenGehoert.add(spiel.fenster.document);
- const an = (ereignis, aktion, text) => {
-  spiel.fenster.addEventListener("maexchen:" + ereignis, ev => {
-   const d = ev && ev.detail ? ev.detail : {};
-   let daten = {};
-   if(ereignis === "ansage"){
-    const hoch = Number(d.hoch), tief = Number(d.tief);
-    if(!Number.isInteger(hoch) || !Number.isInteger(tief) || hoch < 1 || hoch > 6 || tief < 1 || tief > 6){
-     return;
-    }
-    daten = {ansage:{hoch:Math.max(hoch,tief),tief:Math.min(hoch,tief)}};
-   }
-   maexchenAktion(aktion, daten, text);
-  });
- };
- an("create", "create", "Verbindung unterbrochen – der Tisch wurde nicht eröffnet.");
- an("beitreten", "join", "Verbindung unterbrochen – der Beitritt wurde nicht gesendet.");
- an("bereit", "ready", "Verbindung unterbrochen – die Bereitschaft wurde nicht gesendet.");
- an("start", "start", "Verbindung unterbrochen – der Start wurde nicht gesendet.");
- an("roll", "roll", "Verbindung unterbrochen – der Wurf wurde nicht gesendet.");
- an("ansage", "ansage", "Verbindung unterbrochen – die Ansage wurde nicht gesendet.");
- an("aufdecken", "aufdecken", "Verbindung unterbrochen – das Aufdecken wurde nicht gesendet.");
- an("reset", "reset", "Verbindung unterbrochen – die neue Partie wurde nicht angefragt.");
-}
-
-function maexchenAktion(aktion, daten, fehlertext){
- if(!activeRoom || !sessionID) return;
- if(maexchenWarteschlange.length >= 12) maexchenWarteschlange.shift();
- maexchenWarteschlange.push({aktion:aktion, daten:daten || {}, fehlertext:fehlertext});
- maexchenNaechsteAktion();
-}
-
-async function maexchenNaechsteAktion(){
- if(maexchenLaeuft) return;
- const eintrag = maexchenWarteschlange.shift();
- if(!eintrag) return;
- maexchenLaeuft = true;
- let text = "";
- try{
-  const r = await fetch("/api/maexchen?room=" + encodeURIComponent(activeRoom) +
-   "&action=" + encodeURIComponent(eintrag.aktion), {
-   method:"POST", headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID}, eintrag.daten || {}))
-  });
-  if(!r.ok) text = (await r.text()).trim();
- }catch(e){
-  text = eintrag.fehlertext || "Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
- }
- try{ await refreshMaexchen(null, text); }
- catch(e){ maexchenSpielstand(currentMaexchenGame, text); }
- maexchenLaeuft = false;
- if(maexchenWarteschlange.length) maexchenNaechsteAktion();
-}
-
-function maexchenSpielstand(game, hinweis){
- if(!onlineModusAktiv())return false;
- const spiel = maexchenSpiel();
- if(!spiel || !activeRoom || !sessionID) return false;
- maexchenZuhören(spiel);
- if(!game) return maexchenWarten(hinweis);
- const spieler = Array.isArray(game.players) ? game.players : [];
- const ich = spieler.find(p => p.id === sessionID);
- let zustand = null;
- try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
- if(!zustand || zustand.modus !== "online"){
-  try{
-   spiel.api.start({stil:stilFuerSpiel(), online:{
-    id:sessionID, name:ich ? ich.name : playerName(), marke:game.id || ""
-   }});
-  }catch(e){}
- }
- try{ spiel.api.aktion("stand", {spiel:game, hinweis:hinweis || ""}); }
- catch(e){ return false; }
- return true;
-}
-
-function maexchenWarten(hinweis){
- if(!onlineModusAktiv())return false;
- const spiel = maexchenSpiel();
- if(!spiel) return false;
- maexchenZuhören(spiel);
- try{
-  let zustand = null;
-  try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
-  if(!zustand || zustand.modus !== "online"){
-   spiel.api.start({stil:stilFuerSpiel(), online:{
-    id:sessionID, name:playerName(), marke:""
-   }});
-  }
-  spiel.api.aktion("stand", {spiel:null, hinweis:typeof hinweis === "string" ? hinweis : ""});
- }catch(e){ return false; }
- return true;
-}
-
-function maexchenRahmenOffen(){
- const rahmen = document.getElementById("spielRahmen");
- return !!rahmen && /maexchen\/maexchen\.html/.test(rahmen.getAttribute("src") || "");
-}
-
-function maexchenBrueckeAn(){
- if(!onlineModusAktiv())return false;
- if(!activeRoom || !sessionID || !maexchenRahmenOffen() || !maexchenOnlineGewuenscht()) return false;
- maexchenTaktStarten();
- const spiel = maexchenSpiel();
- if(!spiel) return false;
- maexchenZuhören(spiel);
- refreshMaexchen().catch(() => {});
- return true;
-}
-
-function maexchenTaktStarten(){
- if(maexchenTakt) return;
- maexchenTakt = window.setInterval(() => {
-  if(document.hidden || !maexchenRahmenOffen() || !maexchenOnlineGewuenscht() || maexchenLaeuft) return;
-  const spiel = maexchenSpiel();
-  if(!spiel) return;
-  maexchenZuhören(spiel);
-  refreshMaexchen().catch(() => {});
- }, MAEXCHEN_TAKT);
-}
-
-function maexchenTaktStoppen(){
- if(!maexchenTakt) return;
- clearInterval(maexchenTakt);
- maexchenTakt = 0;
-}
-
-async function refreshMaexchen(players, hinweis){
- let game = null;
- try {
-  const response = await fetch("/api/maexchen?room=" + encodeURIComponent(activeRoom) +
-   "&id=" + encodeURIComponent(sessionID), {cache:"no-store"});
-  if (!response.ok) throw Error();
-  game = (await response.json()).game;
- } catch (e) {
-  if (framePartie && framePartie.gameId === "maexchen" && maexchenOnlineGewuenscht()) {
-   maexchenSpielstand(currentMaexchenGame, hinweis || "");
-  }
-  return;
- }
- currentMaexchenGame = game;
-
- if (framePartie && framePartie.gameId === "maexchen") {
-  if (!maexchenOnlineGewuenscht()) return;
-  if (game) maexchenSpielstand(game, hinweis || "");
-  else maexchenWarten(hinweis || "");
-  return;
- }
-
- if (!game) {
-  tttStatus("Mäxchen: noch kein Tisch im Raum – zwei bis sechs Spieler, drei Euro Startgeld.", "maexchen");
-  addStatusButton("Tisch eröffnen", async () => {
-   if (await gameApiAction("maexchen", "create")) {
-    openGame(gamePath("maexchen"), null, "online");
-   }
-  });
-  return;
- }
-
- const namen = (game.players || []).map(p => p.name).join(", ");
- const meiner = (game.players || []).some(p => p.id === sessionID);
-
- if (game.status === "invited") {
-  tttStatus("Mäxchen: " + namen + " – " + game.players.length + " von 6 Plätzen belegt.", "maexchen");
-  if (meiner) {
-   addStatusButton("Spiel öffnen", () => openGame(gamePath("maexchen"), null, "online"));
-  } else if (game.players.length < 6) {
-   addStatusButton("Mitspielen", async () => {
-    if (await gameApiAction("maexchen", "join")) {
-     openGame(gamePath("maexchen"), null, "online");
-    }
-   });
-  }
-  return;
- }
-
- if (game.status === "active") {
-  const dran = game.players && game.players[game.current];
-  tttStatus("Mäxchen läuft – Runde " + game.runde + ": " + (dran ? dran.name : "jemand") + " ist am Zug.", "maexchen");
-  if (meiner) addStatusButton("Spiel öffnen", () => openGame(gamePath("maexchen"), null, "online"));
-  return;
- }
-
- if (game.status === "finished") {
-  tttStatus("Mäxchen beendet – " + (game.winner || "niemand") + " gewinnt.", "maexchen");
-  addStatusButton("Neue Partie", async () => {
-   if (await gameApiAction("maexchen", "reset")) {
-    openGame(gamePath("maexchen"), null, "online");
-   }
-  });
- }
-}
-
-/* --- Arschloch im Raum ----------------------------------------------------
-   Der Connector hält Raum, Kennung und den Serverstand; Regeln, Karten,
-   Startbildschirm und Bots gehören dem Spiel. Der Stand kommt mit
-   aktion("stand") hinein, Absichten gehen als arschloch:* hinaus. Das Spiel
-   ruft selbst kein /api/ auf und liest keine Kennung aus der Adresse. */
-const ARSCHLOCH_TAKT=1000;
-let arschlochTakt=0, arschlochLaeuft=false;
-const arschlochGehoert=new WeakSet();
-
-function arschlochSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="Arschloch")return null;
- return treffer;
-}
-
-function arschlochZuhören(spiel){
- if(!spiel||arschlochGehoert.has(spiel.fenster.document))return;
- arschlochGehoert.add(spiel.fenster.document);
- spiel.fenster.addEventListener("arschloch:spielen",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  const karten=Array.isArray(d.karten)
-   ?d.karten.map(Number).filter(Number.isInteger):[];
-  arschlochAktion("play",{cards:karten},"Verbindung unterbrochen – die Karten wurden nicht gesendet.");
- });
- spiel.fenster.addEventListener("arschloch:passen",()=>{
-  arschlochAktion("pass",{},"Verbindung unterbrochen – das Passen wurde nicht gesendet.");
- });
- spiel.fenster.addEventListener("arschloch:next",()=>{
-  arschlochAktion("next",{},"Verbindung unterbrochen – die nächste Runde wurde nicht angefragt.");
- });
- spiel.fenster.addEventListener("arschloch:create",()=>{
-  arschlochAktion("create",{},"Verbindung unterbrochen – die Runde wurde nicht eröffnet.");
- });
- spiel.fenster.addEventListener("arschloch:beitreten",()=>{
-  arschlochAktion("join",{},"Verbindung unterbrochen – der Beitritt wurde nicht gesendet.");
- });
- spiel.fenster.addEventListener("arschloch:bereit",()=>{
-  arschlochAktion("ready",{},"Verbindung unterbrochen – die Bereitschaft wurde nicht gesendet.");
- });
- spiel.fenster.addEventListener("arschloch:start",()=>{
-  arschlochAktion("start",{},"Verbindung unterbrochen – der Start wurde nicht gesendet.");
- });
-}
-
-async function arschlochAktion(aktion,daten,fehlertext){
- if(arschlochLaeuft||!activeRoom||!sessionID)return;
- arschlochLaeuft=true;
- let text="";
- try{
-  const r=await fetch("/api/arschloch?room="+encodeURIComponent(activeRoom)+"&action="+encodeURIComponent(aktion),{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
-  });
-  if(!r.ok)text=(await r.text()).trim();
- }catch(e){
-  text=fehlertext||"Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
- }
- try{ await refreshArschloch(null,text); }
- catch(e){ arschlochSpielstand(currentArschlochGame,text); }
- arschlochLaeuft=false;
-}
-
-function arschlochSpielstand(game,hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=arschlochSpiel();
- if(!spiel||!activeRoom||!sessionID)return false;
- arschlochZuhören(spiel);
- if(!game)return arschlochWarten(hinweis);
- const seats=Array.isArray(game.seats)?game.seats:[];
- const ich=seats.find(p=>p.id===sessionID);
- if(!ich)return false;
- try{
-  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:ich.name||"",marke:game.id||""}});
- }catch(e){}
- try{
-  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
- }catch(e){ return false; }
- return true;
-}
-
-function arschlochWarten(hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=arschlochSpiel();
- if(!spiel)return false;
- arschlochZuhören(spiel);
- try{
-  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}});
-  // Ein alter Stand darf die Lobby nicht überdecken, wenn der Server keine
-  // Partie mehr kennt (z. B. nach einem Serverneustart).
-  spiel.api.aktion("stand",{spiel:null,hinweis:typeof hinweis==="string"?hinweis:""});
- }catch(e){ return false; }
- return true;
-}
-
-function arschlochRahmenOffen(){
- const rahmen=document.getElementById("spielRahmen");
- return !!rahmen&&/arschloch\/arschloch\.html/.test(rahmen.getAttribute("src")||"");
-}
-
-function arschlochBrueckeAn(){
- if(!onlineModusAktiv())return false;
- if(!activeRoom||!sessionID||!arschlochRahmenOffen())return false;
- const spiel=arschlochSpiel();
- if(!spiel)return false;
- arschlochZuhören(spiel);
- arschlochTaktStarten();
- refreshArschloch().catch(()=>{});
- return true;
-}
-
-function arschlochTaktStarten(){
- if(arschlochTakt)return;
- arschlochTakt=window.setInterval(()=>{
-  if(document.hidden||!framePartie||framePartie.gameId!=="arschloch"||arschlochLaeuft)return;
-  const spiel=arschlochSpiel();
-  if(!spiel)return;
-  arschlochZuhören(spiel);
-  refreshArschloch().catch(()=>{});
- },ARSCHLOCH_TAKT);
-}
-
-function arschlochTaktStoppen(){
- if(!arschlochTakt)return;
- clearInterval(arschlochTakt);
- arschlochTakt=0;
-}
-
-async function refreshArschloch(players,hinweis){
- let game=null;
- try{
-  const response=await fetch("/api/arschloch?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){
-  if(framePartie&&framePartie.gameId==="arschloch")arschlochSpielstand(currentArschlochGame,hinweis||"");
-  return;
- }
- currentArschlochGame=game;
- if(framePartie&&framePartie.gameId==="arschloch"){
-  if(game)arschlochSpielstand(game,hinweis||"");
-  else arschlochWarten(hinweis||"");
- }
- if(!game){
-  if(framePartie&&framePartie.gameId==="arschloch")return;
-  tttStatus("Arschloch: noch keine Runde im Raum.","arschloch");
-  addStatusButton("Runde eröffnen",async()=>{
-   if(await gameApiAction("arschloch","create"))openGame(gamePath("arschloch"), null, "online");
-  });
-  return;
- }
-
- const seats=Array.isArray(game.seats)?game.seats:[];
- const names=seats.map(p=>p.name).join(", ");
- if(!names)return;
- const me=seats.some(p=>p.id===sessionID);
-
- if(game.status==="invited"){
-  tttStatus("Arschloch: "+names+" – "+seats.length+" von 9 Plätzen belegt.");
-  if(me){
-   addStatusButton("Spiel öffnen",()=>openGame(gamePath("arschloch"), null, "online"));
-  }else{
-   addStatusButton("Mitspielen",async()=>{
-    if(await gameApiAction("arschloch","join"))openGame(gamePath("arschloch"), null, "online");
-   });
-  }
-  return;
- }
-
- if(game.phase==="between"){
-  tttStatus("Arschloch – Runde "+game.round+" beendet, die Platzierungen liegen am Tisch.");
-  if(me)addStatusButton("Spiel öffnen",()=>openGame(gamePath("arschloch"), null, "online"));
-  return;
- }
-
- const dran=seats[game.current];
- tttStatus("Arschloch läuft – Runde "+game.round+", "+(dran?dran.name:"jemand")+" ist am Zug.","arschloch");
- if(me)addStatusButton("Spiel öffnen",()=>openGame(gamePath("arschloch"), null, "online"));
-}
-
 // 1×1-Rennen: alle lösen dieselben acht Aufgaben, wer mehr richtig hat
 // gewinnt, bei Gleichstand entscheidet die Zeit.
 async function refreshEinsxeins(players){
@@ -4499,144 +4110,6 @@ async function refreshEinsxeins(players){
  tttStatus("1×1-Rennen läuft ("+art+", "+stufe+") – "+fertig+" von "+game.seats.length+" fertig.", "einsxeins");
  if(me){
   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("einsxeins"), null, "online"));
- }
-}
-
-// Doodle Jump: Höhenrennen im Raum.
-/* --- Doodle Jump im Raum ------------------------------------------------
-   Schnittstelle 2.0: Das Spiel kennt weder Raum noch /api/. Der Connector
-   schiebt den Serverstand über stand() hinein und nimmt doodlejump:hoehe und
-   doodlejump:ende als Absichten entgegen. Der Server hält nur Höhe und Punkte
-   je Springer; Physik, Plattformen, Bots und Stile bleiben im Spiel. */
-const DOODLE_TAKT = 1500;
-let doodleTakt = 0;
-let doodleSitzVersucht = false;
-const doodleGehoert = new WeakSet();
-let currentDoodleGame = null;
-
-function doodleSpiel(){
- const treffer = apiImRahmen();
- if(!treffer || treffer.name !== "DoodleJump") return null;
- return treffer;
-}
-
-function doodleStandSchieben(game){
- if(!onlineModusAktiv())return false;
- const spiel = doodleSpiel();
- if(!spiel || !game) return false;
- try{
-  if(typeof spiel.api.stand === "function") spiel.api.stand(game);
-  else spiel.api.aktion("stand", game);
- }catch(e){ return false; }
- return true;
-}
-
-async function doodleAktion(aktion, daten){
- const ok = await gameApiAction("doodlejump", aktion, daten || {});
- if(!ok) zeigeSpielHinweis("Verbindung unterbrochen – die Aktion wurde nicht gesendet.");
- refreshDoodleJump().catch(()=>{});
- return ok;
-}
-
-function doodleZuoeren(spiel){
- if(!spiel || doodleGehoert.has(spiel.fenster)) return;
- doodleGehoert.add(spiel.fenster);
- spiel.fenster.addEventListener("doodlejump:hoehe", (e)=>{
-  const d = (e && e.detail) || {};
-  gameApiAction("doodlejump", "hoehe", {hoehe:Number(d.hoehe)||0, punkte:Number(d.punkte)||0}).catch(()=>{});
- });
- spiel.fenster.addEventListener("doodlejump:ende", (e)=>{
-  const d = (e && e.detail) || {};
-  doodleAktion("ende", {hoehe:Number(d.hoehe)||0, punkte:Number(d.punkte)||0});
- });
-}
-
-function doodleTaktStarten(){
- if(doodleTakt) return;
- doodleTakt = window.setInterval(()=>{
-  if(document.hidden) return;
-  if(!framePartie || framePartie.gameId !== "doodlejump") return;
-  refreshDoodleJump().catch(()=>{});
- }, DOODLE_TAKT);
-}
-
-function doodleTaktStoppen(){
- if(!doodleTakt) return;
- clearInterval(doodleTakt);
- doodleTakt = 0;
-}
-
-// Beim Öffnen des Rahmens: zuhören, Online-Modus anmelden, Takt starten.
-function doodleBrueckeAn(){
- if(!onlineModusAktiv())return false;
- const spiel = doodleSpiel();
- if(!spiel) return false;
- doodleZuoeren(spiel);
- if(!activeRoom || !sessionID) return false;
- try{
-  spiel.api.start({online:{id:sessionID, name:(typeof aktuellerName==="function"?aktuellerName():"")}, stil:stilFuerSpiel()});
- }catch(e){ /* das Spiel startet beim ersten Stand */ }
- doodleTaktStarten();
- if(currentDoodleGame) doodleStandSchieben(currentDoodleGame);
- refreshDoodleJump().catch(()=>{});
- return true;
-}
-
-async function refreshDoodleJump(players){
- let game = null;
- let fehlt = false;
- try{
-  const response = await fetch("/api/doodlejump?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(response.status === 404){
-   fehlt = true;
-  }else if(response.ok){
-   game = (await response.json()).game;
-  }else{
-   return;
-  }
- }catch(e){
-  return;
- }
- // Wer das Spiel im Raum öffnet und noch an keinem Tisch sitzt, bekommt einen Platz.
- if(fehlt){
-  if(doodleSitzVersucht || !activeRoom || !sessionID) return;
-  doodleSitzVersucht = true;
-  if(await gameApiAction("doodlejump", "join")) refreshDoodleJump().catch(()=>{});
-  return;
- }
- currentDoodleGame = game;
- if(!game) return;
- doodleStandSchieben(game);
- const spieler = Array.isArray(game.spieler) ? game.spieler : [];
- const ich = spieler.find(s=>s.ich || s.id===sessionID);
- const stand = spieler.slice().sort((a,b)=>(b.hoehe||0)-(a.hoehe||0))
-  .map(s=>s.name+" "+(s.hoehe||0)+" m").join(" · ");
- if(game.status === "spiel"){
-  tttStatus("Doodle Jump läuft – "+stand+". "+(game.note||""), "doodlejump");
-  addStatusButton("Zum Spiel", ()=>openGame(gamePath("doodlejump"), null, "online"));
-  // Der Gastgeber hat gestartet: Der Rahmen springt vom Startbildschirm ins Rennen.
-  const spiel = doodleSpiel();
-  if(spiel && ich){
-   try{
-    const z = spiel.api.zustand ? spiel.api.zustand() : null;
-    if(z && z.startbildschirm) spiel.api.aktion("start");
-   }catch(e){}
-  }
-  return;
- }
- if(game.status === "ende"){
-  tttStatus("Doodle Jump beendet – "+stand+". "+(game.note||""), "doodlejump");
-  addStatusButton("Zum Spiel", ()=>openGame(gamePath("doodlejump"), null, "online"));
-  return;
- }
- tttStatus("Doodle Jump: "+spieler.map(s=>s.name).join(", ")+" am Start – "
-  +(spieler.length<2?"mindestens zwei Springer nötig, der Gastgeber startet.":"der Gastgeber startet, weitere Springer können mitspielen."), "doodlejump");
- if(!ich){
-  addStatusButton("Mitspielen", async()=>{ if(await gameApiAction("doodlejump","join")) await refreshPlayers(); });
- }else if(ich.id === game.hostId){
-  addStatusButton("Start", async()=>{
-   if(await gameApiAction("doodlejump","start",{spieler:Math.max(2,spieler.length)})) openGame(gamePath("doodlejump"), null, "online");
-  });
  }
 }
 
@@ -6196,6 +5669,168 @@ const BRUECKE_SHIPCREW = TGBruecke.anmelden({
  knoepfe: (game, ich) => (ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("shipcrew"), null, "online") }] : []),
  lobbyStatus: (game, ich, liste) => "Ship Captain Crew: " + liste.map(s => s.name).join(", ") + " – " + liste.length + " von 6 Plätzen belegt.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("shipcrew", ich)
+});
+
+/* Lügen Mäxchen über die generische Brücke: Die Seite ruft selbst kein /api/ auf.
+   Der Stand kommt mit aktion("stand", {spiel, hinweis}) in den Rahmen, Absichten
+   gehen als maexchen:* hinaus. Zwei bis sechs Plätze, 3 Euro Startgeld; Regeln
+   und Bluff bleiben im Spiel. */
+const BRUECKE_MAEXCHEN = TGBruecke.anmelden({
+ id: "maexchen", api: "/api/maexchen", spielName: "Maexchen", praefix: "maexchen", statusId: "maexchen",
+ spieler: game => (Array.isArray(game.players) ? game.players : []),
+ takt: { spiel: 1000 },
+ aktionen: {
+  create: "create", beitreten: "join", bereit: "ready", start: "start",
+  roll: "roll", aufdecken: "aufdecken", reset: "reset",
+  // Eine Ansage zählt nur mit zwei Augenzahlen von 1 bis 6; unvollständig wird
+  // sie gar nicht erst gesendet.
+  ansage: {
+   dynamisch: d => {
+    const hoch = Number(d && d.hoch), tief = Number(d && d.tief);
+    const gut = x => x >= 1 && x <= 6 && Math.floor(x) === x;
+    return gut(hoch) && gut(tief) ? "ansage" : "";
+   },
+   daten: d => {
+    const hoch = Number(d && d.hoch), tief = Number(d && d.tief);
+    return { ansage: { hoch: Math.max(hoch, tief), tief: Math.min(hoch, tief) } };
+   }
+  }
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
+ vorStand: (api, game) => {
+  // Die Seite muss im Online-Modus sein, sonst zeigt sie ihren Startbildschirm.
+  let zustand = null;
+  try { zustand = api.zustand ? api.zustand() : null; } catch (e) {}
+  if (zustand && zustand.modus === "online") return;
+  try {
+   api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: (game && game.id) || "" } });
+  } catch (e) {}
+ },
+ stand: game => { currentMaexchenGame = game; return { spiel: game, ich: { id: sessionID }, hinweis: "" }; },
+ ohneStand: () => ({
+  text: "Mäxchen: noch kein Tisch im Raum – zwei bis sechs Spieler, drei Euro Startgeld.",
+  knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_MAEXCHEN.senden("create", {}) }]
+ }),
+ status: (game, ich, liste) => {
+  if (game.status === "active") {
+   const dran = liste[game.current];
+   return "Mäxchen läuft – Runde " + game.runde + ": " + (dran ? dran.name : "jemand") + " ist am Zug.";
+  }
+  if (game.status === "finished") return "Mäxchen beendet – " + (game.winner || "niemand") + " gewinnt.";
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const knoepfe = [{ text: "Spiel öffnen", ausfuehren: () => openGame(gamePath("maexchen"), null, "online") }];
+  if (game.status === "finished") knoepfe.push({ text: "Neue Partie", ausfuehren: () => BRUECKE_MAEXCHEN.senden("reset", {}) });
+  return knoepfe;
+ },
+ lobbyStatus: (game, ich, liste) => "Mäxchen: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 6 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("maexchen", ich)
+});
+
+/* Arschloch über die generische Brücke: Der Stand kommt mit
+   aktion("stand", {spiel, hinweis}) in den Rahmen, Absichten gehen als
+   arschloch:spielen / :passen / :next / :create / :beitreten / :bereit /
+   :start hinaus. Regeln, Karten, Bots und Stile bleiben im Spiel. */
+function arschlochImRahmen() {
+ const treffer = apiImRahmen();
+ return treffer && treffer.name === "Arschloch" ? treffer : null;
+}
+const BRUECKE_ARSCHLOCH = TGBruecke.anmelden({
+ id: "arschloch", api: "/api/arschloch", spielName: "Arschloch", praefix: "arschloch", statusId: "arschloch",
+ spieler: game => (Array.isArray(game.seats) ? game.seats : []),
+ takt: { spiel: 1000 },
+ aktionen: {
+  spielen: { aktion: "play", daten: d => ({ cards: Array.isArray(d && d.karten) ? d.karten.map(Number).filter(Number.isInteger) : [] }) },
+  passen: "pass", next: "next", create: "create", beitreten: "join", bereit: "ready", start: "start"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
+ vorStand: (api, game) => {
+  const seats = Array.isArray(game && game.seats) ? game.seats : [];
+  const ich = seats.find(p => p.id === sessionID);
+  if (!ich) return;
+  try { api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: ich.name || "", marke: (game && game.id) || "" } }); } catch (e) {}
+ },
+ stand: game => {
+  currentArschlochGame = game;
+  const seats = Array.isArray(game.seats) ? game.seats : [];
+  if (!seats.some(p => p.id === sessionID)) return null;   // Zuschauer bekommen keinen Tisch
+  return { spiel: game, ich: { id: sessionID }, hinweis: "" };
+ },
+ ohneStand: () => {
+  // Kein Tisch im Raum (auch nach einem Serverneustart): Die Seite bekommt das
+  // leere Blatt, damit kein alter Stand stehen bleibt.
+  const spiel = arschlochImRahmen();
+  if (spiel) {
+   try {
+    spiel.api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } });
+    spiel.api.aktion("stand", { spiel: null, hinweis: "" });
+   } catch (e) {}
+  }
+  return {
+   text: "Arschloch: noch keine Runde im Raum.",
+   knoepfe: [{ text: "Runde eröffnen", ausfuehren: () => BRUECKE_ARSCHLOCH.senden("create", {}) }]
+  };
+ },
+ status: (game, ich, liste) => {
+  if (game.status !== "active") return "";
+  if (game.phase === "between") return "Arschloch – Runde " + game.round + " beendet, die Platzierungen liegen am Tisch.";
+  const dran = liste[game.current];
+  return "Arschloch läuft – Runde " + game.round + ", " + (dran ? dran.name : "jemand") + " ist am Zug.";
+ },
+ knoepfe: (game, ich) => (ich ? [{ text: "Spiel öffnen", ausfuehren: () => openGame(gamePath("arschloch"), null, "online") }] : []),
+ lobbyStatus: (game, ich, liste) => "Arschloch: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 9 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("arschloch", ich)
+});
+
+/* Doodle Jump über die generische Brücke: Das Spiel kennt weder Raum noch /api/.
+   Der Connector schiebt den Stand über aktion("stand") hinein und nimmt
+   doodlejump:hoehe und doodlejump:ende als Absichten entgegen. Physik,
+   Plattformen, Bots und Stile bleiben im Spiel. */
+const BRUECKE_DOODLE = TGBruecke.anmelden({
+ id: "doodlejump", api: "/api/doodlejump", spielName: "DoodleJump", praefix: "doodlejump", statusId: "doodlejump",
+ // Der Server sagt jedem Springer selbst, wer er ist ("ich"); hier bekommt der
+ // Eintrag eine Kennung, damit die Brücke den eigenen Platz findet.
+ spieler: game => (Array.isArray(game.spieler) ? game.spieler : [])
+  .map((s, i) => Object.assign({}, s, { id: s.id || (s.ich ? sessionID : "s" + i) })),
+ takt: { spiel: 1500 },
+ aktionen: {
+  create: "create", beitreten: "join", bereit: "ready", start: "start",
+  hoehe: { aktion: "hoehe", daten: d => ({ hoehe: Number(d && d.hoehe) || 0, punkte: Number(d && d.punkte) || 0 }) },
+  ende: { aktion: "ende", daten: d => ({ hoehe: Number(d && d.hoehe) || 0, punkte: Number(d && d.punkte) || 0 }) }
+ },
+ start: api => api.start({ online: { id: sessionID, name: playerName() }, stil: stilFuerSpiel() }),
+ vorStand: (api, game) => {
+  // Der Gastgeber hat gestartet: Der Rahmen springt vom Startbildschirm ins Rennen.
+  if (!game || game.status !== "spiel") return;
+  let zustand = null;
+  try { zustand = api.zustand ? api.zustand() : null; } catch (e) {}
+  if (zustand && zustand.startbildschirm) { try { api.aktion("start"); } catch (e) {} }
+ },
+ stand: game => { currentDoodleGame = game; return game; },
+ ohneStand: () => ({
+  text: "Doodle Jump: noch kein Rennen im Raum – mindestens zwei Springer.",
+  knoepfe: [{ text: "Rennen eröffnen", ausfuehren: () => BRUECKE_DOODLE.senden("create", {}) }]
+ }),
+ status: (game, ich, liste) => {
+  const stand = liste.slice().sort((a, b) => (b.hoehe || 0) - (a.hoehe || 0))
+   .map(s => s.name + " " + (s.hoehe || 0) + " m").join(" · ");
+  if (game.status === "spiel") return "Doodle Jump läuft – " + stand + ". " + (game.note || "");
+  if (game.status === "ende") return "Doodle Jump beendet – " + stand + ". " + (game.note || "");
+  return "";
+ },
+ knoepfe: (game, ich) => (ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("doodlejump"), null, "online") }] : []),
+ lobbyStatus: (game, ich, liste) => "Doodle Jump: " + liste.map(s => s.name).join(", ") + " am Start – " +
+  (liste.length < 2 ? "mindestens zwei Springer nötig, der Gastgeber startet." : "der Gastgeber startet, weitere Springer können mitspielen."),
+ lobbyKnoepfe: (game, ich) => {
+  if (!ich) return [{ text: "Mitspielen", ausfuehren: async () => { if (await BRUECKE_DOODLE.senden("beitreten", {})) await refreshPlayers(); } }];
+  if (ich.id !== game.hostId) return [];
+  return [{ text: "Start", ausfuehren: async () => {
+   const liste = Array.isArray(game.spieler) ? game.spieler : [];
+   if (await BRUECKE_DOODLE.senden("start", { spieler: Math.max(2, liste.length) })) openGame(gamePath("doodlejump"), null, "online");
+  } }];
+ }
 });
 
 /* --- 10.000 im Raum -------------------------------------------------------
@@ -8356,7 +7991,7 @@ function onlineTaktsStoppen(){
  BRUECKE_POKER.taktStoppen();
  if(maumauTakt){clearInterval(maumauTakt);maumauTakt=0;maumauLaeuft=false;}
  BRUECKE_UNO.taktStoppen(); BRUECKE_SCHWIMMEN.taktStoppen();
- maexchenTaktStoppen(); arschlochTaktStoppen(); BRUECKE_SKYJO.taktStoppen(); doodleTaktStoppen();
+ BRUECKE_MAEXCHEN.taktStoppen(); BRUECKE_ARSCHLOCH.taktStoppen(); BRUECKE_SKYJO.taktStoppen(); BRUECKE_DOODLE.taktStoppen();
  reversiTaktStoppen(); bingoTaktStoppen(); BRUECKE_PIG.taktStoppen(); BRUECKE_ZEHNTAUSEND.taktStoppen(); quizshowTaktStoppen();
  streichholzTaktStoppen(); BRUECKE_MUEHLE.taktStoppen(); BRUECKE_DAME.taktStoppen(); BRUECKE_HALMA.taktStoppen();
  BRUECKE_DOMINO.taktStoppen(); BRUECKE_GAENSE.taktStoppen();
@@ -8623,7 +8258,7 @@ function spielOeffnen(name,url,info){
   BRUECKE_KNIFFEL.taktStarten();
   BRUECKE_SHIPCREW.taktStarten();
   quizshowTaktStarten();
-  arschlochTaktStarten();
+  BRUECKE_ARSCHLOCH.taktStarten();
   BRUECKE_BACCARA.taktStarten();
   labTaktStarten();   // Labyrinth: Stand und Zugreihenfolge laufen ueber den Connector
   streichholzTaktStarten();
@@ -9499,11 +9134,10 @@ function rahmenLeeren(){
   BRUECKE_PIG.taktStoppen();
  BRUECKE_SKYJO.taktStoppen();
  BRUECKE_UNO.taktStoppen();
- doodleTaktStoppen();
- doodleSitzVersucht=false;
+ BRUECKE_DOODLE.taktStoppen();
  quizshowTaktStoppen();
- arschlochTaktStoppen();
- maexchenTaktStoppen();
+ BRUECKE_ARSCHLOCH.taktStoppen();
+ BRUECKE_MAEXCHEN.taktStoppen();
  bingoTaktStoppen();
  BRUECKE_BACCARA.taktStoppen();
  BRUECKE_CABO.taktStoppen();
@@ -9585,7 +9219,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 document.getElementById("spielRahmen").addEventListener("load", () => {
  stilAnSpiel();
  if(onlineModusAktiv()){
-  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); mmBrueckeAn(); mmTaktStarten(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); BRUECKE_CHICAGO.an(); BRUECKE_KNIFFEL.an(); BRUECKE_SHIPCREW.an(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); BRUECKE_BACCARA.an(); BRUECKE_CABO.an(); maumauBrueckeAn(); BRUECKE_POKER.an(); BRUECKE_SECHSUNDSECHZIG.an(); BRUECKE_SIEBZEHN.an(); BRUECKE_SCHWIMMEN.an(); maexchenBrueckeAn(); bingoBrueckeAn(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); BRUECKE_SKYJO.an(); BRUECKE_UNO.an(); doodleBrueckeAn(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn();
+  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); mmBrueckeAn(); mmTaktStarten(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); BRUECKE_CHICAGO.an(); BRUECKE_KNIFFEL.an(); BRUECKE_SHIPCREW.an(); quizshowBrueckeAn(); BRUECKE_ARSCHLOCH.an(); BRUECKE_BACCARA.an(); BRUECKE_CABO.an(); maumauBrueckeAn(); BRUECKE_POKER.an(); BRUECKE_SECHSUNDSECHZIG.an(); BRUECKE_SIEBZEHN.an(); BRUECKE_SCHWIMMEN.an(); BRUECKE_MAEXCHEN.an(); bingoBrueckeAn(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); BRUECKE_SKYJO.an(); BRUECKE_UNO.an(); BRUECKE_DOODLE.an(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn();
  }else{
   // Lokal: kein Online-Takt darf im Hintergrund weiterfragen.
   onlineTaktsStoppen();

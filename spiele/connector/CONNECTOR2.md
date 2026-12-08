@@ -276,6 +276,9 @@ echten Spiel-API.
 | Poker | runde | Einladung → Auto-Start mit Blinds, Fold über die Brücke, Showdown und Notiz auf dem Server, gleicher Tisch in beiden Rahmen, Statuszeile mit Pot, Neuladen | 8 Prüfungen grün |
 | Schwimmen | runde | Einladung → Auto-Start, Klopfen über die Brücke, letzter Durchgang und Zugwechsel auf dem Server, gleicher Stand in beiden Rahmen, Statuszeile, Neuladen | 8 Prüfungen grün |
 | Skyjo | runde | Einladung → Auto-Start mit zwei verdeckten Karten, Aufdecken im Setup und Ziehen über die Brücke, gleicher Stand in beiden Rahmen, Statuszeile, Neuladen | 9 Prüfungen grün |
+| Lügen Mäxchen | runde | Einladung → Auto-Start, Wurf über die Brücke, Ansage 2-1 auf dem Server, Zugwechsel, gleiche Runde in beiden Rahmen, Statuszeile, Neuladen | 9 Prüfungen grün |
+| Arschloch | runde | Einladung → Auto-Start mit drei Clients (drei Plätze nötig), Karte über die Brücke gespielt, gleicher Trick in beiden Rahmen, Statuszeile, Neuladen | 8 Prüfungen grün |
+| Doodle Jump | echtzeit | Einladung → Auto-Start, gemeldete Höhe auf dem Server, beide Rahmen im Rennen, Statuszeile mit Höhen, Neuladen | 8 Prüfungen grün |
 | Cabo, Baccara, 17 und 4, Sechsundsechzig (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Bereit | je 6 Prüfungen grün |
 | Uno, Poker, Schwimmen, Skyjo (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Lobby-Knopf (Skyjo über 404) | je 6 Prüfungen grün |
 
@@ -291,13 +294,13 @@ im Browser gespielt).
 1. Eintrittsadapter für die 17 Einladungsspiele (invite/accept → standard).
 2. `halma`, `shipcrew`, `risiko`, `uno` mit hinterlegten Startwerten bzw.
    Adapter versehen.
-3. Die übrigen 13 alten Einzelbrücken in `connector.html` (`maexchenBrueckeAn`,
-   `arschlochBrueckeAn`, …) auf `TGBruecke.anmelden` umstellen – der Eintritt
+3. Die übrigen 10 alten Einzelbrücken in `connector.html` (`bgBrueckeAn`,
+   `bingoBrueckeAn`, …) auf `TGBruecke.anmelden` umstellen – der Eintritt
    ist schon vereinheitlicht, die Status- und Knopf-Logik noch nicht.
    Umgestellt sind Pig, 10.000, Tic Tac Toe, Vier gewinnt, Memory, Mühle,
    Dame, Halma, Domino, Gänsespiel, Schiffe, Chicago, Kniffel, Ship Captain
-   Crew, Cabo, Baccara, 17 und 4, Sechsundsechzig, Uno, Poker, Schwimmen und
-   Skyjo.
+   Crew, Cabo, Baccara, 17 und 4, Sechsundsechzig, Uno, Poker, Schwimmen,
+   Skyjo, Lügen Mäxchen, Arschloch und Doodle Jump.
 4. Echtzeitprofile außer Gecko Volley an den Kanal anschließen (die Seiten
    bringen eigene WS-Clients mit; sie werden auf `TGBruecke`-Meldungen
    umgestellt, nicht auf neue Eigenbauten).
@@ -310,7 +313,8 @@ im Browser gespielt).
   5 Einzelfälle (siehe oben).
 - 9 Spiele im Echtzeitprofil, 54 im Rundenprofil.
 - Ein `/api/vertrag`-Ruf liefert alle 63 Verträge (einmal je Seite, ~14 KB).
-- 22 Spiele laufen über `TGBruecke` (Pig, 10.000, Tic Tac Toe, Vier gewinnt,
+- 25 Spiele laufen über `TGBruecke` (Pig, 10.000, Tic Tac Toe, Vier gewinnt,
   Memory, Mühle, Dame, Halma, Domino, Gänsespiel, Schiffe, Chicago, Kniffel,
   Ship Captain Crew, Cabo, Baccara, 17 und 4, Sechsundsechzig, Uno, Poker,
-  Schwimmen, Skyjo), 13 alte Einzelbrücken stehen noch in `connector.html`.
+  Schwimmen, Skyjo, Lügen Mäxchen, Arschloch, Doodle Jump), 10 alte
+  Einzelbrücken stehen noch in `connector.html`.
