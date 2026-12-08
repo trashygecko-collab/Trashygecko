@@ -2769,18 +2769,16 @@ async function gameApiAction(gameId, action, data={}){
 }
 
 
-async function dameAction(action,data={}){
- return gameApiAction("dame", action, data);
-}
 
 // Zuordnung Kennung -> Abfrage. Die Kennung ist dieselbe, die der Raum über
 // /api/imspiel als "aktiv" meldet und die in den Einladungen der Chatzeilen
 // steht (siehe SUPPORTED_GAMES).
 const SPIEL_ABFRAGEN={
- tictactoe:()=>BRUECKE_TICTACTOE.refresh(), viergewinnt:()=>BRUECKE_VIERGEWINNT.refresh(), dame:refreshDame, halma:refreshHalma,
+ tictactoe:()=>BRUECKE_TICTACTOE.refresh(), viergewinnt:()=>BRUECKE_VIERGEWINNT.refresh(),
+ dame:()=>BRUECKE_DAME.refresh(), halma:()=>BRUECKE_HALMA.refresh(),
  paare:refreshPaare, menschaerger:refreshMaen, kaesekaestche:refreshKaese,
  sim:refreshSim, tetris:refreshTetris, kalaha:refreshKalaha,
- streichholzspiel:refreshStreichholz, muehle:refreshMuehle, reversi:refreshReversi,
+ streichholzspiel:refreshStreichholz, muehle:()=>BRUECKE_MUEHLE.refresh(), reversi:refreshReversi,
  mastermind:refreshMastermind, memory:()=>BRUECKE_MEMORY.refresh(),
  hold:refreshHold, skyjo:refreshSkyjo, kniffel:refreshKniffel,
  shipcrew:refreshShipcrew,
@@ -2941,99 +2939,6 @@ async function refreshMastermind(players){
    });
    addStatusButton("Ablehnen",()=>gameApiAction("mastermind","decline"));
   }
- }
-}
-
-async function refreshDame(players){
- let game=null;
- try{
-  const response=await fetch("/api/dame?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){
-  return;
- }
- currentDameGame=game;
- if(!game)return;
- const meiner=game.redId===sessionID||game.blueId===sessionID;
- const nameOf=f=>f==="red"?game.redName:game.blueName;
- const steine=f=>{
-  let n=0;
-  (game.board||[]).forEach(zeile=>(zeile||[]).forEach(z=>{if(z&&z.color===f)n++;}));
-  return n;
- };
- const stand=game.redName+" "+steine("red")+" : "+steine("blue")+" "+game.blueName;
-
- if(game.status==="active"){
-  tttStatus("Dame läuft – "+stand+" · "+nameOf(game.current)+" ist am Zug.","dame");
-  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("dame"), null, "online"));
-  return;
- }
- if(game.status==="finished"){
-  const sieger=game.winner==="red"||game.winner==="blue"?nameOf(game.winner)+" gewinnt":"Remis";
-  tttStatus("Dame beendet – "+stand+" · "+sieger+".","dame");
-  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("dame"), null, "online"));
-  return;
- }
- if(game.status==="invited"){
-  tttStatus("Dame: "+game.redName+" lädt "+game.blueName+" ein.");
-  if(game.blueId===sessionID){
-   addStatusButton("Einladung annehmen", async()=>{
-    if(await gameApiAction("dame","accept")){
-     openGame(gamePath("dame"), null, "online");
-    }
-   });
-  }
- }
-}
-
-async function refreshHalma(){
- if(!activeRoom||!sessionID)return;
- let game=null;
- try{
-  const response=await fetch("/api/halma?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(response.ok)game=(await response.json()).game||null;
-  else if(response.status!==403&&response.status!==404)return;
- }catch(e){
-  return;
- }
- currentHalmaGame=game;
- if(framePartie&&framePartie.gameId==="halma"){
-  if(game)halmaSpielstand(game,"");
-  else halmaWarten();
- }
- if(!game){
-  tttStatus("Halma: noch keine Partie im Raum.","halma");
-  addStatusButton("Partie eröffnen",()=>halmaAktion("create",{variante:selectedHalmaVariante,anzahl:selectedHalmaAnzahl}));
-  return;
- }
- const meiner=(game.spieler||[]).some(p=>p.id===sessionID);
- const ich=meiner?(game.spieler||[]).find(p=>p.id===sessionID):null;
- if(game.status==="active"){
-  const dran=game.spieler[game.current]?game.spieler[game.current].name:"–";
-  tttStatus("Halma läuft – Zug "+game.zugNr+" · "+dran+" ist am Zug.","halma");
-  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("halma"), null, "online"));
-  return;
- }
- if(game.status==="finished"){
-  const sieger=game.sieger>=0&&game.spieler[game.sieger]?game.spieler[game.sieger].name:"";
-  tttStatus("Halma beendet – "+(sieger?sieger+" gewinnt":"kein Sieger")+".","halma");
-  if(meiner){
-   addStatusButton("Zum Spiel",()=>openGame(gamePath("halma"), null, "online"));
-   addStatusButton("Nochmal",()=>halmaAktion("reset",{}));
-  }
-  return;
- }
- if(game.status==="invited"){
-  const bereit=(game.spieler||[]).filter(p=>p.bereit).length;
-  tttStatus("Halma: "+game.spieler.length+" von "+game.anzahl+" am Tisch · bereit: "+bereit+".","halma");
-  if(!meiner){
-   if(game.spieler.length<game.anzahl)addStatusButton("Mitspielen",()=>halmaAktion("join",{}));
-   return;
-  }
-  addStatusButton(ich&&ich.bereit?"Doch nicht bereit":"Bereit",()=>halmaAktion("ready",{}));
-  if(game.hostId===sessionID)addStatusButton("Spiel starten",()=>halmaAktion("start",{}));
-  addStatusButton("Zum Spiel",()=>openGame(gamePath("halma"), null, "online"));
  }
 }
 
@@ -6951,48 +6856,6 @@ async function refreshHold(players){
  }
 }
 
-// Mühle: Steine setzen, ziehen und gegnerische Steine schlagen.
-async function refreshMuehle(players){
- let game=null;
- try{
-  const response=await fetch("/api/muehle?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){
-  return;
- }
- currentMuehleGame=game;
- if(!game)return;
-
- const count=color=>game.state.filter(field=>field===color).length;
- const nameOf=color=>color==="red"?game.redName:game.blueName;
- const standing=game.redName+" "+count("red")+" : "+count("blue")+" "+game.blueName;
-
- if(game.status==="active"){
-  const zug=game.capturePending
-   ? nameOf(game.current)+" darf einen Stein schlagen"
-   : nameOf(game.current)+" ist am Zug";
-  tttStatus("Mühle läuft – "+standing+", "+zug+".", "muehle");
-  return;
- }
-
- if(game.status==="finished"){
-  tttStatus("Mühle beendet – "+standing+" · "+nameOf(game.winner)+" hat gewonnen.", "muehle");
-  return;
- }
-
- if(game.status==="invited"){
-  tttStatus("Mühle: "+game.redName+" gegen "+game.blueName+" – warte …");
-  if(game.blueId===sessionID){
-   addStatusButton("Einladung annehmen", async()=>{
-    if(await gameApiAction("muehle", "accept")){
-     openGame(gamePath("muehle"), null, "online");
-    }
-   });
-  }
- }
-}
-
 // Galgenmännchen: ein gemeinsames Wort, reihum Buchstaben raten.
 async function refreshGalgen(players){
  let game=null;
@@ -7452,7 +7315,19 @@ const TGBruecke = (function () {
     game = (await antwort.json()).game;
    } catch (e) { return; }
    takt.letztes = game;
-   if (!game) return;
+   if (!game) {
+    // Noch keine Partie im Raum: manche Spiele brauchen dann eine eigene
+    // Zeile samt Knopf (Halma eröffnet die Partie von hier aus).
+    if (k.ohneStand) {
+     let leer = null;
+     try { leer = k.ohneStand(); } catch (e) { leer = null; }
+     if (leer) {
+      if (leer.text) tttStatus(leer.text, k.statusId || k.id);
+      for (const b of (leer.knoepfe || [])) addStatusButton(b.text, b.ausfuehren);
+     }
+    }
+    return;
+   }
    standSchieben(game);
    zuhoeren(spielImRahmen());
    const liste = k.spieler ? k.spieler(game) : (game.spieler || game.players || []);
@@ -7709,6 +7584,154 @@ const BRUECKE_MEMORY = TGBruecke.anmelden({
   return [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("memory"), null, "online") }];
  },
  lobbyStatus: (game) => "Memory: " + game.redName + " lädt " + game.blueName + " ein."
+});
+
+/* Mühle über die generische Brücke: Setzen, Schlagen und Ziehen gehen als
+   Ereignisse hinaus, der Stand des Servers kommt als Antwort zurück. */
+const BRUECKE_MUEHLE = TGBruecke.anmelden({
+ id: "muehle", api: "/api/muehle", spielName: "Muehle", praefix: "muehle", statusId: "muehle",
+ takt: { spiel: 1000 },
+ aktionen: {
+  setzen: { aktion: "place", daten: d => ({ index: Number(d.index) }) },
+  schlagen: { aktion: "capture", daten: d => ({ index: Number(d.index) }) },
+  ziehen: { aktion: "move", daten: d => ({ from: Number(d.von), to: Number(d.nach) }) },
+  neu: "reset"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: {} }),
+ vorStand: (api, game) => {
+  const meiner = game && (game.redId === sessionID || game.blueId === sessionID);
+  if (!meiner) return false;                 // Zuschauer bekommen kein Brett
+  api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: game.id || "" } });
+  return true;
+ },
+ stand: game => {
+  currentMuehleGame = game;
+  if (game.redId !== sessionID && game.blueId !== sessionID) return null;
+  return { spiel: game, hinweis: "" };
+ },
+ status: game => {
+  const count = color => (game.state || []).filter(f => f === color).length;
+  const nameOf = color => (color === "red" ? game.redName : game.blueName);
+  const standing = game.redName + " " + count("red") + " : " + count("blue") + " " + game.blueName;
+  if (game.status === "active") {
+   const zug = game.capturePending
+    ? nameOf(game.current) + " darf einen Stein schlagen"
+    : nameOf(game.current) + " ist am Zug";
+   return "Mühle läuft – " + standing + ", " + zug + ".";
+  }
+  if (game.status === "finished") {
+   return "Mühle beendet – " + standing + " · " + nameOf(game.winner) + " hat gewonnen.";
+  }
+  return "";
+ },
+ lobbyStatus: game => "Mühle: " + game.redName + " gegen " + game.blueName + " – warte …",
+ lobbyKnoepfe: game => (game.blueId === sessionID
+  ? [{ text: "Einladung annehmen", ausfuehren: async () => { if (await BRUECKE_MUEHLE.senden("accept", {})) openGame(gamePath("muehle"), null, "online"); } }]
+  : [])
+});
+
+/* Dame über die generische Brücke: Das Spiel schickt das ganze Brett nach der
+   Schlagkette, den Stand hält der Server. */
+const BRUECKE_DAME = TGBruecke.anmelden({
+ id: "dame", api: "/api/dame", spielName: "Dame", praefix: "dame", statusId: "dame",
+ takt: { spiel: 1000 },
+ aktionen: {
+  zug: { aktion: "move", daten: d => ({ board: d.brett }) },
+  neu: "reset"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: {} }),
+ vorStand: (api, game) => {
+  const meiner = game && (game.redId === sessionID || game.blueId === sessionID);
+  if (!meiner) return false;
+  api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: game.id || "" } });
+  return true;
+ },
+ stand: game => {
+  currentDameGame = game;
+  if (game.redId !== sessionID && game.blueId !== sessionID) return null;
+  return { spiel: game, hinweis: "" };
+ },
+ status: game => {
+  const steine = farbe => {
+   let n = 0;
+   (game.board || []).forEach(zeile => (zeile || []).forEach(z => { if (z && z.color === farbe) n++; }));
+   return n;
+  };
+  const nameOf = farbe => (farbe === "red" ? game.redName : game.blueName);
+  const stand = game.redName + " " + steine("red") + " : " + steine("blue") + " " + game.blueName;
+  if (game.status === "active") {
+   return "Dame läuft – " + stand + " · " + nameOf(game.current) + " ist am Zug.";
+  }
+  if (game.status === "finished") {
+   const sieger = game.winner === "red" || game.winner === "blue" ? nameOf(game.winner) + " gewinnt" : "Remis";
+   return "Dame beendet – " + stand + " · " + sieger + ".";
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => (ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("dame"), null, "online") }] : []),
+ lobbyStatus: game => "Dame: " + game.redName + " lädt " + game.blueName + " ein.",
+ lobbyKnoepfe: game => (game.blueId === sessionID
+  ? [{ text: "Einladung annehmen", ausfuehren: async () => { if (await BRUECKE_DAME.senden("accept", {})) openGame(gamePath("dame"), null, "online"); } }]
+  : [])
+});
+
+/* Halma führt seine Partie im Rahmen selbst (eigener Takt, eigene Rufe an
+   /api/halma). Die Brücke hält deshalb nur die Statuszeile im Connector
+   aktuell und reicht Ereignisse weiter; das Spiel bekommt keinen Stand. */
+const BRUECKE_HALMA = TGBruecke.anmelden({
+ id: "halma", api: "/api/halma", spielName: "Halma", praefix: "halma", statusId: "halma",
+ takt: { spiel: 1200 },
+ aktionen: {
+  zug: { aktion: "zug", daten: d => ({ von: Number(d.von), nach: Number(d.nach) }) },
+  neu: "reset",
+  create: { aktion: "create", daten: d => ({ variante: d.variante, anzahl: d.anzahl }) },
+  beitreten: "join",
+  bereit: "ready",
+  start: "start"
+ },
+ stand: game => { currentHalmaGame = game; return null; },
+ ohneStand: () => ({
+  text: "Halma: noch keine Partie im Raum.",
+  knoepfe: [{ text: "Partie eröffnen", ausfuehren: () => BRUECKE_HALMA.senden("create", { variante: selectedHalmaVariante, anzahl: selectedHalmaAnzahl }) }]
+ }),
+ status: game => {
+  if (game.status === "active") {
+   const dran = game.spieler[game.current] ? game.spieler[game.current].name : "–";
+   return "Halma läuft – Zug " + game.zugNr + " · " + dran + " ist am Zug.";
+  }
+  if (game.status === "finished") {
+   const sieger = game.sieger >= 0 && game.spieler[game.sieger] ? game.spieler[game.sieger].name : "";
+   return "Halma beendet – " + (sieger ? sieger + " gewinnt" : "kein Sieger") + ".";
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  if (game.status === "finished") {
+   return [
+    { text: "Zum Spiel", ausfuehren: () => openGame(gamePath("halma"), null, "online") },
+    { text: "Nochmal", ausfuehren: () => BRUECKE_HALMA.senden("reset", {}) }
+   ];
+  }
+  return [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("halma"), null, "online") }];
+ },
+ lobbyStatus: game => {
+  const bereit = (game.spieler || []).filter(p => p.bereit).length;
+  return "Halma: " + (game.spieler || []).length + " von " + game.anzahl + " am Tisch · bereit: " + bereit + ".";
+ },
+ lobbyKnoepfe: (game, ich) => {
+  const meiner = (game.spieler || []).some(p => p.id === sessionID);
+  if (!meiner) {
+   if ((game.spieler || []).length < game.anzahl) {
+    return [{ text: "Mitspielen", ausfuehren: () => BRUECKE_HALMA.senden("join", {}) }];
+   }
+   return [];
+  }
+  const knoepfe = [{ text: ich && ich.bereit ? "Doch nicht bereit" : "Bereit", ausfuehren: () => BRUECKE_HALMA.senden("ready", {}) }];
+  if (game.hostId === sessionID) knoepfe.push({ text: "Spiel starten", ausfuehren: () => BRUECKE_HALMA.senden("start", {}) });
+  knoepfe.push({ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("halma"), null, "online") });
+  return knoepfe;
+ }
 });
 
 /* --- 10.000 im Raum -------------------------------------------------------
@@ -9859,7 +9882,7 @@ function onlineTaktsStoppen(){
  unoTaktStoppen(); schwimmenTaktStoppen();
  maexchenTaktStoppen(); arschlochTaktStoppen(); skyjoTaktStoppen(); doodleTaktStoppen();
  reversiTaktStoppen(); bingoTaktStoppen(); BRUECKE_PIG.taktStoppen(); BRUECKE_ZEHNTAUSEND.taktStoppen(); quizshowTaktStoppen();
- streichholzTaktStoppen(); muehleTaktStoppen(); dameTaktStoppen(); halmaTaktStoppen();
+ streichholzTaktStoppen(); BRUECKE_MUEHLE.taktStoppen(); BRUECKE_DAME.taktStoppen(); BRUECKE_HALMA.taktStoppen();
  dominoTaktStoppen(); gaenseTaktStoppen();
  if(typeof labTakt!=="undefined"&&labTakt){clearInterval(labTakt);labTakt=0;}
  if(typeof malTakt!=="undefined"&&malTakt){clearInterval(malTakt);malTakt=0;}
@@ -10978,328 +11001,6 @@ function mmTaktStarten(){
  },MM_TAKT);
 }
 
-/* --- Mühle im Raum --------------------------------------------------------
-   Wie beim Tic-Tac-Toe: Der Connector kennt Raum, Kennung und Abfrage, das
-   Spiel Brett, Regeln und Figuren. Der Stand kommt mit aktion("stand") hinein;
-   das Spiel meldet Absichten über muehle:setzen|schlagen|ziehen|neu. Das
-   Spiel ruft selbst kein /api/ auf. */
-const MUEHLE_TAKT=1000;      // Abfrage, solange das Brett offen ist
-let muehleTakt=0, muehleLaeuft=false;
-const muehleGehoert=new WeakSet();   // je Fenster nur eine Zuhörerschaft
-
-function muehleSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="Muehle")return null;
- return treffer;
-}
-
-function muehleZuhören(spiel){
- if(!spiel||muehleGehoert.has(spiel.fenster))return;
- muehleGehoert.add(spiel.fenster);
- spiel.fenster.addEventListener("muehle:setzen",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  muehleAktion("place",{index:Number(d.index)});
- });
- spiel.fenster.addEventListener("muehle:schlagen",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  muehleAktion("capture",{index:Number(d.index)});
- });
- spiel.fenster.addEventListener("muehle:ziehen",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  muehleAktion("move",{from:Number(d.von),to:Number(d.nach)});
- });
- spiel.fenster.addEventListener("muehle:neu",()=>{ muehleNeueRunde(); });
-}
-
-// Spielstand in das Spiel: Kennung, Name, Gegner und der Stand des Servers.
-function muehleSpielstand(game,hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=muehleSpiel();
- if(!spiel||!activeRoom||!sessionID)return false;
- if(!game)return muehleWarten();
- const meiner=game.redId===sessionID||game.blueId===sessionID;
- if(!meiner)return false;                  // Zuschauer bekommen kein Brett
- try{
-  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:game.id||""}});
- }catch(e){}
- try{
-  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
- }catch(e){ return false; }
- return true;
-}
-
-// Noch keine Partie: Das Brett wartet.
-function muehleWarten(){
- if(!onlineModusAktiv())return false;
- const spiel=muehleSpiel();
- if(!spiel)return false;
- try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
- return true;
-}
-
-// Eine Absicht des Spiels an den Server geben und den neuen Stand zurückschieben.
-async function muehleAktion(aktion,daten){
- if(muehleLaeuft||!activeRoom||!sessionID)return;
- muehleLaeuft=true;
- let text="";
- try{
-  const r=await fetch("/api/muehle?room="+encodeURIComponent(activeRoom)+"&action="+aktion,{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
-  });
-  if(!r.ok)text=(await r.text()).trim();
- }catch(e){
-  text="Verbindung unterbrochen – der Zug wurde nicht gesendet.";
- }
- try{ await refreshMuehle(); }catch(e){}
- muehleSpielstand(currentMuehleGame,text);
- muehleLaeuft=false;
-}
-
-function muehleNeueRunde(){
- muehleAktion("reset",{});
-}
-
-// Nach jedem Laden des Rahmens: Zuhörer anmelden, Stand schieben.
-function muehleBrueckeAn(){
- if(!onlineModusAktiv())return false;
- const spiel=muehleSpiel();
- if(!spiel)return false;
- muehleZuhören(spiel);
- if(!activeRoom||!sessionID)return false;
- const meiner=currentMuehleGame&&(currentMuehleGame.redId===sessionID||currentMuehleGame.blueId===sessionID);
- if(meiner){ muehleSpielstand(currentMuehleGame,""); muehleTaktStarten(); return true; }
- if(framePartie&&framePartie.modus==="online"){ muehleWarten(); muehleTaktStarten(); return true; }
- // Wer gerade angenommen hat, sitzt schon in einer Partie, die der Connector
- // noch nicht abgefragt hat: einmal nachsehen statt solo zu beginnen.
- refreshMuehle().then(()=>{
-  const g=currentMuehleGame;
-  if(g&&(g.redId===sessionID||g.blueId===sessionID)){ muehleSpielstand(g,""); muehleTaktStarten(); }
- }).catch(()=>{});
- return false;
-}
-
-function muehleTaktStarten(){
- if(muehleTakt)return;
- muehleTakt=window.setInterval(()=>{
-  if(document.hidden)return;
-  if(!framePartie||framePartie.gameId!=="muehle")return;
-  refreshMuehle().then(()=>{
-   if(!muehleLaeuft)muehleSpielstand(currentMuehleGame,"");
-  }).catch(()=>{});
- },MUEHLE_TAKT);
-}
-
-function muehleTaktStoppen(){
- if(!muehleTakt)return;
- clearInterval(muehleTakt);
- muehleTakt=0;
-}
-/* --- Dame im Raum ---------------------------------------------------------
-   Wie bei Mühle: Der Connector kennt Raum, Kennung und Abfrage, das Spiel
-   Brett, Regeln und Figuren. Der Stand kommt mit aktion("stand") hinein;
-   das Spiel meldet seinen vollständigen Zug über dame:zug (Brett nach der
-   ganzen Schlagkette), eine neue Runde über dame:neu. Das Spiel ruft selbst
-   kein /api/ auf. */
-const DAME_TAKT=1000;
-let dameTakt=0, dameLaeuft=false;
-const dameGehoert=new WeakSet();
-
-function dameSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="Dame")return null;
- return treffer;
-}
-
-function dameZuhören(spiel){
- if(!spiel||dameGehoert.has(spiel.fenster))return;
- dameGehoert.add(spiel.fenster);
- spiel.fenster.addEventListener("dame:zug",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  dameAktion("move",{board:d.brett});
- });
- spiel.fenster.addEventListener("dame:neu",()=>{ dameAktion("reset",{}); });
-}
-
-function dameSpielstand(game,hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=dameSpiel();
- if(!spiel||!activeRoom||!sessionID)return false;
- if(!game)return dameWarten();
- const meiner=game.redId===sessionID||game.blueId===sessionID;
- if(!meiner)return false;
- try{
-  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:game.id||""}});
- }catch(e){}
- try{
-  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
- }catch(e){ return false; }
- return true;
-}
-
-function dameWarten(){
- if(!onlineModusAktiv())return false;
- const spiel=dameSpiel();
- if(!spiel)return false;
- try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
- return true;
-}
-
-async function dameAktion(aktion,daten){
- if(dameLaeuft||!activeRoom||!sessionID)return;
- dameLaeuft=true;
- let text="";
- try{
-  const r=await fetch("/api/dame?room="+encodeURIComponent(activeRoom)+"&action="+aktion,{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
-  });
-  if(!r.ok)text=(await r.text()).trim();
- }catch(e){
-  text="Verbindung unterbrochen – der Zug wurde nicht gesendet.";
- }
- try{ await refreshDame(); }catch(e){}
- dameSpielstand(currentDameGame,text);
- dameLaeuft=false;
-}
-
-function dameRahmenOffen(){
- const rahmen=document.getElementById("spielRahmen");
- return !!rahmen && /dame\/dame\.html/.test(rahmen.getAttribute("src")||"");
-}
-
-function dameBrueckeAn(){
- if(!onlineModusAktiv())return false;
- if(!activeRoom||!sessionID||!dameRahmenOffen())return false;
- // API und Stand können später kommen als der Rahmen: Der Takt sieht
- // jede Sekunde nach und verbindet sich, sobald die Spiel-API bereit ist.
- dameTaktStarten();
- return true;
-}
-
-function dameTaktStarten(){
- if(dameTakt)return;
- dameTakt=window.setInterval(()=>{
-  if(document.hidden||!dameRahmenOffen())return;
-  const spiel=dameSpiel();
-  if(!spiel)return;
-  dameZuhören(spiel);
-  refreshDame().then(()=>{
-   if(!dameLaeuft)dameSpielstand(currentDameGame,"");
-  }).catch(()=>{});
- },DAME_TAKT);
-}
-
-function dameTaktStoppen(){
- if(!dameTakt)return;
- clearInterval(dameTakt);
- dameTakt=0;
-}
-
-/* --- Halma im Raum --------------------------------------------------------
-   Wie bei Dame: Der Connector kennt Raum, Kennung und Abfrage, das Spiel
-   Brett, Regeln, Bots und Raetsel. Der Stand kommt mit aktion("stand") hinein;
-   das Spiel meldet Absichten ueber halma:zug, halma:neu, halma:create,
-   halma:beitreten, halma:bereit und halma:start. Das Spiel ruft selbst kein
-   /api/ auf und liest keinen Raum aus der Adresse. */
-const HALMA_TAKT=1200;
-let halmaTakt=0, halmaLaeuft=false;
-const halmaGehoert=new WeakSet();
-
-function halmaSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="Halma")return null;
- return treffer;
-}
-
-function halmaZuhören(spiel){
- if(!spiel||halmaGehoert.has(spiel.fenster))return;
- halmaGehoert.add(spiel.fenster);
- spiel.fenster.addEventListener("halma:zug",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  halmaAktion("zug",{von:d.von,nach:d.nach});
- });
- spiel.fenster.addEventListener("halma:neu",()=>{ halmaAktion("reset",{}); });
- spiel.fenster.addEventListener("halma:create",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  halmaAktion("create",{variante:d.variante,anzahl:d.anzahl});
- });
- spiel.fenster.addEventListener("halma:beitreten",()=>{ halmaAktion("join",{}); });
- spiel.fenster.addEventListener("halma:bereit",()=>{ halmaAktion("ready",{}); });
- spiel.fenster.addEventListener("halma:start",()=>{ halmaAktion("start",{}); });
-}
-
-function halmaSpielstand(game,hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=halmaSpiel();
- if(!spiel||!activeRoom||!sessionID)return false;
- if(!game)return halmaWarten();
- try{
-  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:game.id||""}});
- }catch(e){}
- try{
-  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
- }catch(e){ return false; }
- return true;
-}
-
-function halmaWarten(){
- if(!onlineModusAktiv())return false;
- const spiel=halmaSpiel();
- if(!spiel)return false;
- try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
- return true;
-}
-
-async function halmaAktion(aktion,daten){
- if(halmaLaeuft||!activeRoom||!sessionID)return;
- halmaLaeuft=true;
- let text="";
- try{
-  const r=await fetch("/api/halma?room="+encodeURIComponent(activeRoom)+"&action="+aktion,{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
-  });
-  if(!r.ok)text=(await r.text()).trim();
- }catch(e){
-  text="Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
- }
- try{ await refreshHalma(); }catch(e){}
- halmaSpielstand(currentHalmaGame,text);
- halmaLaeuft=false;
-}
-
-function halmaRahmenOffen(){
- const rahmen=document.getElementById("spielRahmen");
- return !!rahmen && /halma\/halma\.html/.test(rahmen.getAttribute("src")||"");
-}
-
-function halmaBrueckeAn(){
- if(!onlineModusAktiv())return false;
- if(!activeRoom||!sessionID||!halmaRahmenOffen())return false;
- halmaTaktStarten();
- return true;
-}
-
-function halmaTaktStarten(){
- if(halmaTakt)return;
- halmaTakt=window.setInterval(()=>{
-  if(document.hidden||!halmaRahmenOffen())return;
-  const spiel=halmaSpiel();
-  if(!spiel)return;
-  halmaZuhören(spiel);
-  refreshHalma().then(()=>{
-   if(!halmaLaeuft)halmaSpielstand(currentHalmaGame,"");
-  }).catch(()=>{});
- },HALMA_TAKT);
-}
-
-function halmaTaktStoppen(){
- if(!halmaTakt)return;
- clearInterval(halmaTakt);
- halmaTakt=0;
-}
-
 /* --- Domino im Raum -------------------------------------------------------
    Wie bei Halma: Der Connector kennt Raum, Kennung und Abfrage, das Spiel
    Regeln, Tisch und Anzeige. Der Stand kommt mit aktion("stand") hinein; das
@@ -11787,8 +11488,8 @@ function rahmenLeeren(){
  spielVergessen();
  BRUECKE_TICTACTOE.taktStoppen();
  streichholzTaktStoppen();
- dameTaktStoppen();
- halmaTaktStoppen();
+ BRUECKE_DAME.taktStoppen();
+ BRUECKE_HALMA.taktStoppen();
  schachTaktStoppen();
  bgTaktStoppen();
  goTaktStoppen();
@@ -11885,7 +11586,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 document.getElementById("spielRahmen").addEventListener("load", () => {
  stilAnSpiel();
  if(onlineModusAktiv()){
-  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); mmBrueckeAn(); mmTaktStarten(); BRUECKE_MEMORY.an(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); kniffelBrueckeAn(); kniffelTaktStarten(); shipcrewBrueckeAn(); shipcrewTaktStarten(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); schwimmenBrueckeAn(); maexchenBrueckeAn(); bingoBrueckeAn(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); dameBrueckeAn(); halmaBrueckeAn(); dominoBrueckeAn(); gaenseBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn();
+  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); mmBrueckeAn(); mmTaktStarten(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); schiffeBrueckeAn(); chicagoBrueckeAn(); kniffelBrueckeAn(); kniffelTaktStarten(); shipcrewBrueckeAn(); shipcrewTaktStarten(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); schwimmenBrueckeAn(); maexchenBrueckeAn(); bingoBrueckeAn(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); dominoBrueckeAn(); gaenseBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn();
  }else{
   // Lokal: kein Online-Takt darf im Hintergrund weiterfragen.
   onlineTaktsStoppen();

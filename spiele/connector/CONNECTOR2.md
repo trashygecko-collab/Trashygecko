@@ -113,6 +113,9 @@ sich Profil, Eintritt und Spielerzahlen und stellt bereit:
   reine Anzeige; der Standhaken darf mit `null` ablehnen (Zuschauer)
 - `meldungen` – Ereignisse, die nur die Statuszeile betreffen (Sieg, Remis),
   ohne Netzwerkaufruf
+- `ohneStand()` – was die Statuszeile zeigt, solange im Raum keine Partie des
+  Spiels liegt; liefert `{text, knoepfe}` (Halma bietet dort „Partie
+  eröffnen“ an) und ersetzt die frühere Sonderzeile je Spiel
 - Die Zuhörer hängen am Dokument des Rahmens, nicht am Fenster: Ein Neuladen
   des Rahmens behält das Fenster, bekommt aber ein neues Dokument, und die
   Brücke meldet sich dort neu an.
@@ -246,6 +249,10 @@ echten Spiel-API.
 | Tic Tac Toe | runde | Einladung → privater Raum → Auto-Start, Rollen X/O, Zug auf beiden Brettern, Antwort, Partieende, neue Runde über den Spielknopf, Neuladen des einen Clients | 13 Prüfungen grün |
 | Vier gewinnt | runde | Einladung → Auto-Start, sieben Spalten, Stein und Antwort auf beiden Brettern gleich, Neuladen | 11 Prüfungen grün |
 | Memory | runde | Einladung → Auto-Start, sechzehn Karten, Aufdecken ändert den Serverstand, beide Bretter gleich, Punkte, Neuladen | 13 Prüfungen grün |
+| Mühle | runde | Einladung → privater Raum → Auto-Start, Rolle Rot, Setzen und Antwort auf beiden Brettern gleich, Zugwechsel, dritter Zug, Neuladen | 13 Prüfungen grün |
+| Dame | runde | Einladung → Auto-Start, Auswahl und Ziel über das Brett, Zug und Antwort auf beiden Brettern gleich, Zugwechsel, Neuladen | 15 Prüfungen grün |
+| Halma | runde | Einladung → Auto-Start mit zwei Sitzen, Zug über das Brett, Zugnummer und Belegung in beiden Rahmen gleich, Statuszeile, Neuladen | 13 Prüfungen grün |
+| Halma (leerer Raum) | runde | keine Partie: „noch keine Partie im Raum“ + „Partie eröffnen“ → Lobby mit Bereit/Spiel starten/Zum Spiel | 4 Prüfungen grün |
 
 **Nur gemessen (ein Eintrittslauf je Spiel, keine Partie gespielt):** die
 übrigen 58 Spiele der Tabelle oben – Statuscodes und Zustand, kein Spielzug.
@@ -259,10 +266,11 @@ im Browser gespielt).
 1. Eintrittsadapter für die 17 Einladungsspiele (invite/accept → standard).
 2. `halma`, `shipcrew`, `risiko`, `uno` mit hinterlegten Startwerten bzw.
    Adapter versehen.
-3. Die übrigen 30 alten Einzelbrücken in `connector.html` (`caboBrueckeAn`,
+3. Die übrigen 27 alten Einzelbrücken in `connector.html` (`caboBrueckeAn`,
    `dominoBrueckeAn`, …) auf `TGBruecke.anmelden` umstellen – der Eintritt ist
    schon vereinheitlicht, die Status- und Knopf-Logik noch nicht. Umgestellt
-   sind bisher Pig, 10.000, Tic Tac Toe, Vier gewinnt und Memory.
+   sind bisher Pig, 10.000, Tic Tac Toe, Vier gewinnt, Memory, Mühle, Dame und
+   Halma.
 4. Echtzeitprofile außer Gecko Volley an den Kanal anschließen (die Seiten
    bringen eigene WS-Clients mit; sie werden auf `TGBruecke`-Meldungen
    umgestellt, nicht auf neue Eigenbauten).
@@ -275,3 +283,6 @@ im Browser gespielt).
   5 Einzelfälle (siehe oben).
 - 9 Spiele im Echtzeitprofil, 54 im Rundenprofil.
 - Ein `/api/vertrag`-Ruf liefert alle 63 Verträge (einmal je Seite, ~14 KB).
+- 8 Spiele laufen über `TGBruecke` (Pig, 10.000, Tic Tac Toe, Vier gewinnt,
+  Memory, Mühle, Dame, Halma), 27 alte Einzelbrücken stehen noch in
+  `connector.html`.
