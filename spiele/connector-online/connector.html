@@ -2772,13 +2772,13 @@ const SPIEL_ABFRAGEN={
  sim:refreshSim, tetris:refreshTetris, kalaha:refreshKalaha,
  streichholzspiel:refreshStreichholz, muehle:()=>BRUECKE_MUEHLE.refresh(), reversi:refreshReversi,
  mastermind:refreshMastermind, memory:()=>BRUECKE_MEMORY.refresh(),
- hold:refreshHold, skyjo:refreshSkyjo, kniffel:()=>BRUECKE_KNIFFEL.refresh(),
+ hold:refreshHold, skyjo:()=>BRUECKE_SKYJO.refresh(), kniffel:()=>BRUECKE_KNIFFEL.refresh(),
  shipcrew:()=>BRUECKE_SHIPCREW.refresh(),
  schach:refreshSchach, chicago:()=>BRUECKE_CHICAGO.refresh(), go:refreshGo, backgammon:refreshBackgammon,
  maumau:refreshMauMau, siebzehn:()=>BRUECKE_SIEBZEHN.refresh(), baccara:()=>BRUECKE_BACCARA.refresh(),
  schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
- cabo:()=>BRUECKE_CABO.refresh(), poker:refreshPoker,
- uno:refreshUno, schwimmen:refreshSchwimmen, maexchen:refreshMaexchen, arschloch:refreshArschloch,
+ cabo:()=>BRUECKE_CABO.refresh(), poker:()=>BRUECKE_POKER.refresh(),
+ uno:()=>BRUECKE_UNO.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:refreshMaexchen, arschloch:refreshArschloch,
  einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen,
  bingo:refreshBingo, wortsuche:refreshWortsuche, domino:()=>BRUECKE_DOMINO.refresh(),
  schlangen:refreshSchlangen, pig:()=>BRUECKE_PIG.refresh(), zehntausend:()=>BRUECKE_ZEHNTAUSEND.refresh(), gaensespiel:()=>BRUECKE_GAENSE.refresh(),
@@ -3778,217 +3778,6 @@ async function refreshSnake(players){
  }
 }
 
-/* --- Poker im Raum -------------------------------------------------------
-   Schnittstelle 2.0: Regeln, Karten, Startbildschirm, Bots und Hotseat liegen
-   im Spiel. Der Connector hält Raum, Kennung, Lobby und Serverstand und nimmt
-   die Absichten als poker:* entgegen. Das Spiel ruft selbst kein /api/. */
-const POKER_TAKT = 1000;
-let pokerTakt = 0, pokerLaeuft = false, pokerWarteschlange = [];
-const pokerGehoert = new WeakSet();
-
-function pokerSpiel(){
- const treffer = apiImRahmen();
- if(!treffer || treffer.name !== "Poker") return null;
- return treffer;
-}
-
-function pokerOnlineGewuenscht(){
- return !!(framePartie && framePartie.gameId === "poker" &&
-  framePartie.modus === "online");
-}
-
-function pokerZuhören(spiel){
- if(!spiel || pokerGehoert.has(spiel.fenster.document)) return;
- pokerGehoert.add(spiel.fenster.document);
- const an = (ereignis, aktion, daten, text) => {
-  spiel.fenster.addEventListener("poker:" + ereignis, ev => {
-   const d = ev && ev.detail ? ev.detail : {};
-   const sauber = {};
-   if(daten){
-    for(const feld of daten) if(d[feld] != null) sauber[feld] = d[feld];
-   }
-   pokerAktion(aktion, sauber, text);
-  });
- };
- an("create", "create", [], "Verbindung unterbrochen – der Tisch wurde nicht eröffnet.");
- an("beitreten", "join", [], "Verbindung unterbrochen – der Beitritt wurde nicht gesendet.");
- an("bereit", "ready", [], "Verbindung unterbrochen – die Bereitschaft wurde nicht gesendet.");
- an("start", "start", [], "Verbindung unterbrochen – der Start wurde nicht gesendet.");
- an("fold", "fold", [], "Verbindung unterbrochen – das Passen wurde nicht gesendet.");
- an("check", "check", [], "Verbindung unterbrochen – das Schieben wurde nicht gesendet.");
- an("call", "call", [], "Verbindung unterbrochen – das Mitgehen wurde nicht gesendet.");
- an("raise", "raise", ["betrag"], "Verbindung unterbrochen – die Erhöhung wurde nicht gesendet.");
- an("allin", "allin", [], "Verbindung unterbrochen – All-In wurde nicht gesendet.");
- an("naechste", "naechste", [], "Verbindung unterbrochen – die nächste Hand wurde nicht angefragt.");
- an("reset", "reset", [], "Verbindung unterbrochen – die neue Partie wurde nicht angefragt.");
-}
-
-function pokerAktion(aktion, daten, fehlertext){
- if(!activeRoom || !sessionID) return;
- if(pokerWarteschlange.length >= 12) pokerWarteschlange.shift();
- pokerWarteschlange.push({aktion:aktion, daten:daten || {}, fehlertext:fehlertext});
- pokerNaechsteAktion();
-}
-
-async function pokerNaechsteAktion(){
- if(pokerLaeuft) return;
- const eintrag = pokerWarteschlange.shift();
- if(!eintrag) return;
- pokerLaeuft = true;
- let text = "";
- try{
-  const r = await fetch("/api/poker?room=" + encodeURIComponent(activeRoom) + "&action=" + encodeURIComponent(eintrag.aktion), {
-   method:"POST", headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID}, eintrag.daten || {}))
-  });
-  if(!r.ok) text = (await r.text()).trim();
- }catch(e){
-  text = eintrag.fehlertext || "Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
- }
- try{ await refreshPoker(null, text); }
- catch(e){ pokerSpielstand(currentPokerGame, text); }
- pokerLaeuft = false;
- if(pokerWarteschlange.length) pokerNaechsteAktion();
-}
-
-function pokerSpielstand(game, hinweis){
- if(!onlineModusAktiv())return false;
- const spiel = pokerSpiel();
- if(!spiel || !activeRoom || !sessionID) return false;
- pokerZuhören(spiel);
- if(!game) return pokerWarten(hinweis);
- const spieler = Array.isArray(game.spieler) ? game.spieler : [];
- const ich = spieler.find(p => p.id === sessionID);
- let zustand = null;
- try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
- if(!zustand || zustand.modus !== "online"){
-  try{
-   spiel.api.start({stil:stilFuerSpiel(), online:{
-    id:sessionID, name:ich ? ich.name : playerName(), marke:game.id || ""
-   }});
-  }catch(e){}
- }
- try{ spiel.api.aktion("stand", {spiel:game, hinweis:hinweis || ""}); }
- catch(e){ return false; }
- return true;
-}
-
-function pokerWarten(hinweis){
- if(!onlineModusAktiv())return false;
- const spiel = pokerSpiel();
- if(!spiel) return false;
- pokerZuhören(spiel);
- try{
-  let zustand = null;
-  try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
-  if(!zustand || zustand.modus !== "online"){
-   spiel.api.start({stil:stilFuerSpiel(), online:{
-    id:sessionID, name:playerName(), marke:""
-   }});
-  }
-  spiel.api.aktion("stand", {spiel:null, hinweis:typeof hinweis === "string" ? hinweis : ""});
- }catch(e){ return false; }
- return true;
-}
-
-function pokerRahmenOffen(){
- const rahmen = document.getElementById("spielRahmen");
- return !!rahmen && /poker\/poker\.html/.test(rahmen.getAttribute("src") || "");
-}
-
-function pokerBrueckeAn(){
- if(!onlineModusAktiv())return false;
- if(!activeRoom || !sessionID || !pokerRahmenOffen() || !pokerOnlineGewuenscht()) return false;
- pokerTaktStarten();
- const spiel = pokerSpiel();
- if(!spiel) return false;
- pokerZuhören(spiel);
- refreshPoker().catch(() => {});
- return true;
-}
-
-function pokerTaktStarten(){
- if(pokerTakt) return;
- pokerTakt = window.setInterval(() => {
-  if(!framePartie || framePartie.gameId !== "poker" || pokerLaeuft) return;
-  const spiel = pokerSpiel();
-  if(!spiel) return;
-  pokerZuhören(spiel);
-  refreshPoker().catch(() => {});
- }, POKER_TAKT);
-}
-
-function pokerTaktStoppen(){
- if(!pokerTakt) return;
- clearInterval(pokerTakt);
- pokerTakt = 0;
-}
-
-// Poker: Texas Hold'em für zwei bis sechs Spieler, jeder mit 10 Euro.
-async function refreshPoker(players, hinweis){
- let game = null;
- try {
-  const response = await fetch("/api/poker?room=" + encodeURIComponent(activeRoom) + "&id=" + encodeURIComponent(sessionID));
-  if (!response.ok) throw Error();
-  game = (await response.json()).game;
- } catch (e) {
-  if (framePartie && framePartie.gameId === "poker" && pokerOnlineGewuenscht()) {
-   pokerSpielstand(currentPokerGame, hinweis || "");
-  }
-  return;
- }
- currentPokerGame = game;
-
- // Im offenen Rahmen gehört der Stand dem Spiel; die Lobby liegt dort im Spiel.
- if (framePartie && framePartie.gameId === "poker") {
-  if (!pokerOnlineGewuenscht()) return;
-  if (game) pokerSpielstand(game, hinweis || "");
-  else pokerWarten(hinweis || "");
-  return;
- }
-
- if (!game) {
-  tttStatus("Poker: noch keine Runde im Raum.", "poker");
-  addStatusButton("Tisch eröffnen", async () => {
-   if (await gameApiAction("poker", "create")) openGame(gamePath("poker"), null, "online");
-  });
-  return;
- }
-
- const namen = game.spieler.map(p => p.name).join(", ");
- if (!namen) return;
- const meiner = game.spieler.some(p => p.id === sessionID);
-
- if (game.status === "invited") {
-  tttStatus("Poker: " + namen + " – " + game.spieler.length + " von 6 Plätzen belegt.");
-  if (meiner) {
-   addStatusButton("Spiel öffnen", () => openGame(gamePath("poker"), null, "online"));
-  } else {
-   addStatusButton("Mitspielen", async () => {
-    if (await gameApiAction("poker", "join")) openGame(gamePath("poker"), null, "online");
-   });
-  }
-  return;
- }
-
- if (game.status === "active") {
-  const dran = game.spieler[game.amZug];
-  const betraege = game.spieler.reduce((summe, p) => summe + (Number(p.einsatz) || 0), Number(game.pot) || 0);
-  const pot = (betraege / 100).toFixed(2).replace(".", ",") + " Euro";
-  const zug = game.runde === "showdown" ? "Showdown" : ((dran ? dran.name : "jemand") + " ist dran");
-  tttStatus("Poker läuft – " + namen + ". " + zug + ", Pot " + pot + ".", "poker");
-  if (meiner) addStatusButton("Spiel öffnen", () => openGame(gamePath("poker"), null, "online"));
-  return;
- }
-
- if (game.status === "ende") {
-  tttStatus("Poker beendet – " + (game.gewinner || "niemand") + " hat den Tisch abgeräumt.", "poker");
-  addStatusButton("Neue Partie", async () => {
-   if (await gameApiAction("poker", "reset")) openGame(gamePath("poker"), null, "online");
-  });
- }
-}
-
 /* --- Mau Mau im Raum ------------------------------------------------------
    Schnittstelle 2.0: Regeln, Karten, Startbildschirm, Bots und Hotseat liegen
    im Spiel. Der Connector hält Raum, Kennung, Lobby und Serverstand und nimmt
@@ -4195,406 +3984,6 @@ async function refreshMauMau(players, hinweis){
  if(game.status==="finished"){
   tttStatus("Mau Mau beendet – "+game.winner+" gewinnt.", "maumau");
   addStatusButton("Neue Runde", ()=>openGame(gamePath("maumau"), null, "online"));
- }
-}
-
-// UNO: bis zu vier Spieler, Karten ablegen und Punkte sammeln.
-/* --- UNO im Raum ---------------------------------------------------------
-   Schnittstelle 2.0: Das Spiel kennt weder Raum noch /api/. Der Connector
-   hält den Serverstand, schiebt ihn über stand(game) hinein und nimmt die
-   Absichten des Spiels als uno:aktion entgegen. Startseite, Bots, Stile und
-   Regeln liegen vollständig im Spiel; der Connector liefert nur Identität,
-   Raum, Transport und Wiederverbindung. */
-const UNO_TAKT = 1200;
-let unoTakt = 0;
-let unoAbrufNr = 0;                    // verwirft verspätete, ältere Antworten
-const unoGehoert = new WeakSet();
-
-function unoSpiel(){
- const treffer = apiImRahmen();
- if(!treffer || treffer.name !== "Uno") return null;
- return treffer;
-}
-
-function unoStandSchieben(game){
- if(!onlineModusAktiv())return false;
- const spiel = unoSpiel();
- if(!spiel) return false;
- // Auch "kein Tisch" weitergeben: Nach Auflösen/Verlassen muss die
- // Startseite ihren alten Raumzustand verlieren.
- try{ spiel.api.stand(game || null); }catch(e){ return false; }
- return true;
-}
-
-// Eine ältere Antwort darf keinen neueren Stand überschreiben. Das ist bei
-// UNO wichtig, weil Poll und Zugantwort gleichzeitig eintreffen können: Der
-// Gast bekam sonst wieder den Zug des Gastgebers und konnte nicht legen.
-function unoNeuerStand(game){
- if(!onlineModusAktiv())return false;
- if(!game) return true;
- if(!currentUnoGame || currentUnoGame.id!==game.id) return true;
- const neu=Number(game.seq)||0;
- const alt=currentUnoGame?Number(currentUnoGame.seq)||0:0;
- return neu>=alt;
-}
-
-async function unoAktion(aktion, daten){
- const def = SUPPORTED_GAMES.find(g=>g.id==="uno");
- if(!def) return false;
- const abruf = ++unoAbrufNr;
- try{
-  const response = await fetch(def.api+"?room="+encodeURIComponent(activeRoom)+"&action="+encodeURIComponent(aktion),{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
-  });
-  if(!response.ok){
-   const text=(await response.text().catch(()=>"")).trim();
-   zeigeSpielHinweis(text||"Die UNO-Aktion wurde nicht ausgeführt.");
-   refreshUno().catch(()=>{});
-   return false;
-  }
-  // Die Antwort trägt den neuen Stand bereits. Sofort anzeigen und alle noch
-  // offenen, älteren Abrufe verwerfen – sonst kann ein verspäteter Poll die
-  // gerade gelegte Karte und den Zugwechsel wieder überschreiben.
-  const antwort = await response.json().catch(()=>null);
-  if(abruf !== unoAbrufNr) return true;
-  if(antwort && antwort.game){
-   if(unoNeuerStand(antwort.game)){
-    currentUnoGame = antwort.game;
-    unoStandSchieben(antwort.game);
-   }
-  }else{
-   refreshUno().catch(()=>{});
-  }
-  return true;
- }catch(e){
-  zeigeSpielHinweis("Verbindung unterbrochen – die Aktion wurde nicht gesendet.");
-  refreshUno().catch(()=>{});
-  return false;
- }
-}
-
-function unoZuhoeren(spiel){
- if(!spiel || unoGehoert.has(spiel.fenster)) return;
- unoGehoert.add(spiel.fenster);
- spiel.fenster.addEventListener("uno:aktion", (e)=>{
-  const d = (e && e.detail) || {};
-  const aktion = String(d.aktion || "");
-  if(!aktion) return;
-  const daten = {};
-  if(d.index !== undefined) daten.index = d.index;
-  if(d.color !== undefined) daten.color = d.color;
-  if(d.stufe !== undefined) daten.stufe = d.stufe;
-  unoAktion(aktion, daten);
- });
-}
-
-function unoTaktStarten(){
- if(unoTakt) return;
- unoTakt = window.setInterval(()=>{
-  if(document.hidden) return;
-  if(!framePartie || framePartie.gameId !== "uno") return;
-  refreshUno().catch(()=>{});
- }, UNO_TAKT);
-}
-
-function unoTaktStoppen(){
- if(!unoTakt) return;
- clearInterval(unoTakt);
- unoTakt = 0;
-}
-
-async function unoBrueckeAn(){
- if(!onlineModusAktiv())return false;
- const spiel = unoSpiel();
- if(!spiel) return false;
- unoZuhoeren(spiel);
- if(!activeRoom || !sessionID) return false;
- try{
-  spiel.api.start({online:{id:sessionID, name:(typeof aktuellerName==="function"?aktuellerName():"")}, stil:stilFuerSpiel()});
- }catch(e){ /* das Spiel startet beim ersten Stand */ }
- unoTaktStarten();
- if(currentUnoGame) unoStandSchieben(currentUnoGame);
- refreshUno().catch(()=>{});
- return true;
-}
-
-async function refreshUno(players){
- const abruf=++unoAbrufNr;
- let game=null;
- try{
-  const response=await fetch("/api/uno?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){
-  return;
- }
- // Eine verspätete Antwort darf einen bereits nach dem Zug geholten
- // Spielstand nicht wieder auf den alten Stand zurücksetzen.
- if(abruf!==unoAbrufNr)return;
- if(!unoNeuerStand(game))return;
- currentUnoGame=game;
- if(!game){
-  unoStandSchieben(null);
-  tttStatus("UNO – kein Tisch offen. Eröffne eine Runde über die Spielkarte.");
-  return;
- }
- unoStandSchieben(game);
-
- const names=game.seats.map(p=>p.name).join(", ");
- if(!names)return;
- const me=game.seats.some(p=>p.id===sessionID);
- const punkte=game.seats.map(p=>p.name+" "+(p.punkte||0)+" P.").join(" · ");
-
- if(game.status==="invited"){
-  tttStatus("UNO: "+names+" – "+game.seats.length+" von 4 Plätzen belegt.");
-  if(me){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("uno"), null, "online"));
-  }else{
-   addStatusButton("Mitspielen", async()=>{
-    if(await gameApiAction("uno", "join")){
-     openGame(gamePath("uno"), null, "online");
-    }
-   });
-  }
-  return;
- }
-
- if(game.status==="active"){
-  const dran=game.seats[game.current];
-  tttStatus("UNO läuft – Runde "+game.runde+": "+punkte+". Am Zug: "+(dran?dran.name:"jemand")+".", "uno");
-  if(me){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("uno"), null, "online"));
-  }
-  return;
- }
-
- if(game.status==="finished"){
-  tttStatus("UNO – "+(game.matchSieger?game.matchSieger+" gewinnt die Partie":game.winner+" gewinnt die Runde")+": "+punkte+".", "uno");
-  addStatusButton("Zum Spiel", ()=>openGame(gamePath("uno"), null, "online"));
- }
-}
-
-// 31 Schwimmen: bis zu neun Spieler, jeder mit drei Leben.
-// Schnittstelle 2.0: Regeln, Startbildschirm, Bots und Hotseat liegen im Spiel.
-// Der Connector hält Raum, Kennung, Lobby und Serverstand und nimmt die
-// Absichten des Spiels als schwimmen:* entgegen. Das Spiel ruft selbst kein
-// /api/ auf und liest keinen Raum aus der Adresse.
-const SCHWIMMEN_TAKT = 1000;
-let schwimmenTakt = 0, schwimmenLaeuft = false, schwimmenWarteschlange = [];
-const schwimmenGehoert = new WeakSet();
-
-function schwimmenSpiel(){
- const treffer = apiImRahmen();
- if(!treffer || treffer.name !== "Schwimmen") return null;
- return treffer;
-}
-
-function schwimmenOnlineGewuenscht(){
- return !!(framePartie && framePartie.gameId === "schwimmen" &&
-  framePartie.modus === "online");
-}
-
-function schwimmenZuhören(spiel){
- if(!spiel || schwimmenGehoert.has(spiel.fenster.document)) return;
- schwimmenGehoert.add(spiel.fenster.document);
- const an = (ereignis, aktion, daten, text) => {
-  spiel.fenster.addEventListener("schwimmen:" + ereignis, ev => {
-   const d = ev && ev.detail ? ev.detail : {};
-   const sauber = {};
-   if(daten){
-    for(const feld of daten){
-     if(d[feld] != null && d[feld] !== "") sauber[feld] = d[feld];
-    }
-   }
-   schwimmenAktion(aktion, sauber, text);
-  });
- };
- an("create", "create", [], "Verbindung unterbrochen – der Tisch wurde nicht eröffnet.");
- an("beitreten", "join", [], "Verbindung unterbrochen – der Beitritt wurde nicht gesendet.");
- an("bereit", "ready", [], "Verbindung unterbrochen – die Bereitschaft wurde nicht gesendet.");
- an("start", "start", [], "Verbindung unterbrochen – der Start wurde nicht gesendet.");
- an("swap", "swap", ["handIndex", "tableIndex"], "Verbindung unterbrochen – der Tausch wurde nicht gesendet.");
- an("swapall", "swapall", [], "Verbindung unterbrochen – der Tausch wurde nicht gesendet.");
- an("pass", "pass", [], "Verbindung unterbrochen – das Schieben wurde nicht gesendet.");
- an("knock", "knock", [], "Verbindung unterbrochen – das Klopfen wurde nicht gesendet.");
- an("next", "next", [], "Verbindung unterbrochen – die nächste Runde wurde nicht angefragt.");
- an("reset", "reset", [], "Verbindung unterbrochen – die neue Partie wurde nicht angefragt.");
-}
-
-function schwimmenAktion(aktion, daten, fehlertext){
- if(!activeRoom || !sessionID) return;
- if(schwimmenWarteschlange.length >= 12) schwimmenWarteschlange.shift();
- schwimmenWarteschlange.push({aktion:aktion, daten:daten || {}, fehlertext:fehlertext});
- schwimmenNaechsteAktion();
-}
-
-async function schwimmenNaechsteAktion(){
- if(schwimmenLaeuft) return;
- const eintrag = schwimmenWarteschlange.shift();
- if(!eintrag) return;
- schwimmenLaeuft = true;
- let text = "";
- try{
-  const r = await fetch("/api/schwimmen?room=" + encodeURIComponent(activeRoom) +
-   "&action=" + encodeURIComponent(eintrag.aktion), {
-   method:"POST", headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID}, eintrag.daten || {}))
-  });
-  if(!r.ok) text = (await r.text()).trim();
- }catch(e){
-  text = eintrag.fehlertext || "Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
- }
- try{ await refreshSchwimmen(null, text); }
- catch(e){ schwimmenSpielstand(currentSchwimmenGame, text); }
- schwimmenLaeuft = false;
- if(schwimmenWarteschlange.length) schwimmenNaechsteAktion();
-}
-
-function schwimmenSpielstand(game, hinweis){
- if(!onlineModusAktiv())return false;
- const spiel = schwimmenSpiel();
- if(!spiel || !activeRoom || !sessionID) return false;
- schwimmenZuhören(spiel);
- if(!game) return schwimmenWarten(hinweis);
- const spieler = Array.isArray(game.seats) ? game.seats : [];
- const ich = spieler.find(p => p.id === sessionID);
- let zustand = null;
- try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
- if(!zustand || zustand.modus !== "online"){
-  try{
-   spiel.api.start({stil:stilFuerSpiel(), online:{
-    id:sessionID, name:ich ? ich.name : playerName(), marke:game.id || ""
-   }});
-  }catch(e){}
- }
- try{ spiel.api.aktion("stand", {spiel:game, hinweis:hinweis || ""}); }
- catch(e){ return false; }
- return true;
-}
-
-function schwimmenWarten(hinweis){
- if(!onlineModusAktiv())return false;
- const spiel = schwimmenSpiel();
- if(!spiel) return false;
- schwimmenZuhören(spiel);
- try{
-  let zustand = null;
-  try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
-  if(!zustand || zustand.modus !== "online"){
-   spiel.api.start({stil:stilFuerSpiel(), online:{
-    id:sessionID, name:playerName(), marke:""
-   }});
-  }
-  spiel.api.aktion("stand", {spiel:null, hinweis:typeof hinweis === "string" ? hinweis : ""});
- }catch(e){ return false; }
- return true;
-}
-
-function schwimmenRahmenOffen(){
- const rahmen = document.getElementById("spielRahmen");
- return !!rahmen && /schwimmen\/schwimmen\.html/.test(rahmen.getAttribute("src") || "");
-}
-
-function schwimmenBrueckeAn(){
- if(!onlineModusAktiv())return false;
- if(!activeRoom || !sessionID || !schwimmenRahmenOffen() || !schwimmenOnlineGewuenscht()) return false;
- schwimmenTaktStarten();
- const spiel = schwimmenSpiel();
- if(!spiel) return false;
- schwimmenZuhören(spiel);
- refreshSchwimmen().catch(() => {});
- return true;
-}
-
-function schwimmenTaktStarten(){
- if(schwimmenTakt) return;
- schwimmenTakt = window.setInterval(() => {
-  if(document.hidden || !schwimmenRahmenOffen() || !schwimmenOnlineGewuenscht() || schwimmenLaeuft) return;
-  const spiel = schwimmenSpiel();
-  if(!spiel) return;
-  schwimmenZuhören(spiel);
-  refreshSchwimmen().catch(() => {});
- }, SCHWIMMEN_TAKT);
-}
-
-function schwimmenTaktStoppen(){
- if(!schwimmenTakt) return;
- clearInterval(schwimmenTakt);
- schwimmenTakt = 0;
-}
-
-// Chatstatus und Serverstand. Im offenen Rahmen gehört der Stand dem Spiel;
-// die Lobby liegt dort im Spiel, nicht als zweite Bedienfläche im Connector.
-async function refreshSchwimmen(players, hinweis){
- let game = null;
- try {
-  const response = await fetch("/api/schwimmen?room=" + encodeURIComponent(activeRoom) +
-   "&id=" + encodeURIComponent(sessionID), {cache:"no-store"});
-  if (!response.ok) throw Error();
-  game = (await response.json()).game;
- } catch (e) {
-  if (framePartie && framePartie.gameId === "schwimmen" && schwimmenOnlineGewuenscht()) {
-   schwimmenSpielstand(currentSchwimmenGame, hinweis || "");
-  }
-  return;
- }
- currentSchwimmenGame = game;
-
- if (framePartie && framePartie.gameId === "schwimmen") {
-  if (!schwimmenOnlineGewuenscht()) return;
-  if (game) schwimmenSpielstand(game, hinweis || "");
-  else schwimmenWarten(hinweis || "");
-  return;
- }
-
- if (!game) {
-  tttStatus("31: noch kein Tisch im Raum – bis zu neun Spieler, jeder mit drei Leben.", "schwimmen");
-  addStatusButton("Tisch eröffnen", async () => {
-   if (await gameApiAction("schwimmen", "create")) {
-    openGame(gamePath("schwimmen"), null, "online");
-   }
-  });
-  return;
- }
-
- const namen = (game.seats || []).map(p => p.name).join(", ");
- const meiner = (game.seats || []).some(p => p.id === sessionID);
-
- if (game.status === "invited") {
-  tttStatus("31: " + namen + " – " + game.seats.length + " von 9 Plätzen belegt.", "schwimmen");
-  if (meiner) {
-   addStatusButton("Spiel öffnen", () => openGame(gamePath("schwimmen"), null, "online"));
-  } else if (game.seats.length < 9) {
-   addStatusButton("Mitspielen", async () => {
-    if (await gameApiAction("schwimmen", "join")) {
-     openGame(gamePath("schwimmen"), null, "online");
-    }
-   });
-  }
-  return;
- }
-
- if (game.status === "active") {
-  const dran = game.seats[game.current];
-  if (game.phase === "between") {
-   tttStatus("31 – Runde " + game.round + " beendet, die Auswertung liegt am Tisch.", "schwimmen");
-  } else {
-   tttStatus("31 läuft – Runde " + game.round + ": " + (dran ? dran.name : "jemand") + " ist am Zug.", "schwimmen");
-  }
-  if (meiner) {
-   addStatusButton("Spiel öffnen", () => openGame(gamePath("schwimmen"), null, "online"));
-  }
-  return;
- }
-
- if (game.status === "finished") {
-  tttStatus("31 beendet – " + (game.winner || "niemand") + " gewinnt.", "schwimmen");
-  addStatusButton("Neue Partie", async () => {
-   if (await gameApiAction("schwimmen", "reset")) {
-    openGame(gamePath("schwimmen"), null, "online");
-   }
-  });
  }
 }
 
@@ -5037,174 +4426,6 @@ async function refreshEinsxeins(players){
  tttStatus("1×1-Rennen läuft ("+art+", "+stufe+") – "+fertig+" von "+game.seats.length+" fertig.", "einsxeins");
  if(me){
   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("einsxeins"), null, "online"));
- }
-}
-
-// Skyjo: Karten tauschen, Spalten räumen, am Ende zählen die Punkte.
-/* --- Skyjo im Raum ------------------------------------------------------
-   Schnittstelle 2.0: Das Spiel kennt weder Raum noch /api/ und liest keine
-   Kennung aus der Adresse. Der Connector hält den Serverstand, schiebt ihn
-   über aktion("stand") hinein und nimmt die Absichten des Spiels als
-   skyjo:aufdecken, skyjo:ziehen, skyjo:tauschen, skyjo:abwerfen,
-   skyjo:umdrehen und skyjo:neueRunde entgegen. 2 bis 8 Plätze, Bots in drei
-   Stufen und die Aufteilung in eigene und fremde Karten macht der Server. */
-const SKYJO_TAKT = 1000;
-let skyjoTakt = 0;
-let skyjoSitzVersucht = false;
-let skyjoAbrufNr = 0;                 // verwirft verspätete, ältere Antworten
-const skyjoGehoert = new WeakSet();   // je Fenster nur eine Zuhörerschaft
-
-function skyjoSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="Skyjo")return null;
- return treffer;
-}
-
-function skyjoStandSchieben(game){
- if(!onlineModusAktiv())return false;
- const spiel=skyjoSpiel();
- if(!spiel||!game)return false;
- try{ spiel.api.aktion("stand",{spiel:game, ich:{id:sessionID}}); }catch(e){ return false; }
- return true;
-}
-
-async function skyjoAktion(aktion, daten){
- const ok=await gameApiAction("skyjo",aktion,daten||{});
- if(!ok)zeigeSpielHinweis("Verbindung unterbrochen – die Aktion wurde nicht gesendet.");
- refreshSkyjo().catch(()=>{});
- return ok;
-}
-
-function skyjoZuhören(spiel){
- if(!spiel||skyjoGehoert.has(spiel.fenster))return;
- skyjoGehoert.add(spiel.fenster);
- const ein=(name,aktion,felder)=>spiel.fenster.addEventListener(name,(e)=>{
-  const d=(e&&e.detail)||{};
-  const daten={};
-  if(felder)for(const feld of felder)if(d[feld]!==undefined)daten[feld]=d[feld];
-  if(name==="skyjo:ziehen")daten.source=d.quelle==="ablage"?"ablage":"deck";
-  skyjoAktion(aktion,daten);
- });
- ein("skyjo:aufdecken","reveal",["index"]);
- ein("skyjo:ziehen","draw",["quelle"]);
- ein("skyjo:tauschen","swap",["index"]);
- ein("skyjo:abwerfen","discard");
- ein("skyjo:umdrehen","opencard",["index"]);
- ein("skyjo:neueRunde","nextround");
-}
-
-function skyjoTaktStarten(){
- if(skyjoTakt)return;
- skyjoTakt=window.setInterval(()=>{
-  if(document.hidden)return;
-  if(!framePartie||framePartie.gameId!=="skyjo")return;
-  // Nach einem Neuladen des Rahmens ist die alte Zuhörerschaft weg. Die
-  // Spiel-API meldet sich erst kurz nach dem load-Ereignis; deshalb hier
-  // nachsichern, statt auf einen einzigen Anlauf zu bauen.
-  const spiel=skyjoSpiel();
-  if(spiel)skyjoZuhören(spiel);
-  refreshSkyjo().catch(()=>{});
- },SKYJO_TAKT);
-}
-
-function skyjoTaktStoppen(){
- if(!skyjoTakt)return;
- clearInterval(skyjoTakt);
- skyjoTakt=0;
-}
-
-// Beim Öffnen des Rahmens: Zuhören, Online-Modus anmelden, Takt starten.
-async function skyjoBrueckeAn(){
- if(!onlineModusAktiv())return false;
- const spiel=skyjoSpiel();
- if(!spiel)return false;
- skyjoZuhören(spiel);
- if(!activeRoom||!sessionID)return false;
- try{
-  spiel.api.start({online:{id:sessionID, name:(typeof aktuellerName==="function"?aktuellerName():"")}, stil:stilFuerSpiel()});
- }catch(e){ /* das Spiel startet beim ersten Stand */ }
- skyjoTaktStarten();
- if(currentSkyjoGame)skyjoStandSchieben(currentSkyjoGame);
- refreshSkyjo().catch(()=>{});
- return true;
-}
-
-async function refreshSkyjo(players){
- const abruf=++skyjoAbrufNr;
- let game=null;
- let fehlt=false;
- try{
-  const response=await fetch("/api/skyjo?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(response.status===404){
-   fehlt=true;
-  }else if(response.ok){
-   game=(await response.json()).game;
-   // Ältere Serverfassungen antworten ohne Tisch mit 200 und game:null.
-   if(!game)fehlt=true;
-  }else{
-   return;
-  }
- }catch(e){
-  return;
- }
- // Zwei Abrufe dürfen sich nicht überholen: Eine verspätete, noch offene
- // Tisch-Antwort darf einen bereits ausgeteilten Stand nicht überschreiben.
- if(abruf!==skyjoAbrufNr)return;
- // Wer das Spiel im Raum öffnet und noch an keinem Tisch sitzt, bekommt einen Platz.
- if(fehlt){
-  if(skyjoSitzVersucht||!activeRoom||!sessionID)return;
-  skyjoSitzVersucht=true;
-  if(await gameApiAction("skyjo","join"))refreshSkyjo().catch(()=>{});
-  else skyjoSitzVersucht=false;
-  return;
- }
- const spieler=Array.isArray(game.spieler)?game.spieler:[];
- const ich=spieler.find(s=>s.id===sessionID);
- // Ein Gast, der einen noch offenen Tisch öffnet, nimmt seinen Platz selbst
- // ein. Sonst bliebe er Zuschauer und der Gastgeber könnte wegen des
- // fehlenden zweiten Platzes nicht starten. Nur der offene Tisch wird
- // automatisch besetzt; laufende Partien bleiben für Zuschauer zu.
- if(!ich&&game.status==="invited"&&spieler.length<8&&!skyjoSitzVersucht){
-  skyjoSitzVersucht=true;
-  if(await gameApiAction("skyjo","join"))refreshSkyjo().catch(()=>{});
-  else skyjoSitzVersucht=false;
-  return;
- }
- currentSkyjoGame=game;
- if(!game)return;
- skyjoStandSchieben(game);
- const stand=spieler.map(s=>s.name+" "+s.gesamt).join(" · ");
- if(game.status==="active"){
-  const dran=spieler[game.zug];
-  tttStatus(game.phase==="between"
-   ? "Skyjo – Runde "+game.runde+" beendet: "+stand+". "+(game.notiz||"")
-   : "Skyjo läuft – Runde "+game.runde+": "+stand+". Am Zug: "+(dran?dran.name:"—")+".","skyjo");
-  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("skyjo"), null, "online"));
-  else tttStatus("Skyjo läuft bereits – du bist nicht am Tisch. Der Gastgeber kann eine neue Runde eröffnen.","skyjo");
-  return;
- }
- if(game.status==="finished"){
-  tttStatus("Skyjo beendet – "+stand+". "+(game.notiz||""),"skyjo");
-  addStatusButton("Zum Spiel",()=>openGame(gamePath("skyjo"), null, "online"));
-  return;
- }
- tttStatus("Skyjo: "+spieler.map(s=>s.name).join(", ")+" am Tisch – "
-  +(spieler.length<2?"mindestens zwei Plätze nötig, der Gastgeber startet.":"der Gastgeber startet, weitere Spieler können mitspielen."),"skyjo");
- if(!ich){
-  addStatusButton("Mitspielen",async()=>{ if(await gameApiAction("skyjo","join"))await refreshPlayers(); });
- }else if(ich.id===game.hostId){
-  addStatusButton("Start",async()=>{
-   if(spieler.length<2){
-    tttStatus("Skyjo braucht mindestens zwei Spieler am Tisch. Der Gast muss zuerst „Mitspielen“ wählen.","skyjo");
-    return;
-   }
-   if(await gameApiAction("skyjo","start",{spieler:Math.max(2,spieler.length)})){
-    // Ist das Spiel schon offen, nur den neuen Stand schieben. Ein erneutes
-    // openGame würde den Rahmen neu laden und die Ereignisbrücke verlieren.
-    if(skyjoSpiel())refreshSkyjo().catch(()=>{});
-    else openGame(gamePath("skyjo"), null, "online");
-   }
-  });
  }
 }
 
@@ -5922,9 +5143,15 @@ const TGBruecke = (function () {
     const cfg = k.aktionen[name];
     const zielAktion = typeof cfg === "string" ? cfg : cfg.aktion;
     const datenAus = cfg && typeof cfg === "object" && typeof cfg.daten === "function" ? cfg.daten : null;
+    const namensAus = cfg && typeof cfg === "object" && typeof cfg.dynamisch === "function" ? cfg.dynamisch : null;
     spiel.fenster.addEventListener(k.praefix + ":" + name, ev => {
      const d = (ev && ev.detail) || {};
-     senden(zielAktion, datenAus ? datenAus(d) : {}).catch(() => {});
+     // Manche Spiele schicken eine Absicht mit eigenem Namen (UNO: "uno:aktion"
+     // mit detail.aktion). Dann bestimmt der Inhalt die API-Aktion.
+     let ziel = zielAktion;
+     if (namensAus) { try { ziel = namensAus(d); } catch (e) { ziel = ""; } }
+     if (!ziel) return;
+     senden(String(ziel), datenAus ? datenAus(d) : {}).catch(() => {});
     });
    }
    // Ereignisse, die nur die Statuszeile betreffen (Sieg, Fehlgriff …):
@@ -5940,8 +5167,10 @@ const TGBruecke = (function () {
    let game = null;
    try {
     const antwort = await fetch(k.api + "?room=" + encodeURIComponent(activeRoom) + "&id=" + encodeURIComponent(sessionID), { cache: "no-store" });
-    if (!antwort.ok) return;
-    game = (await antwort.json()).game;
+    // 404 heißt bei manchen Spielen "noch keine Partie im Raum" – dann gilt der
+    // Leerzustand der Brücke statt eines stehengebliebenen Platzhalters.
+    if (!antwort.ok && antwort.status !== 404) return;
+    if (antwort.ok) game = (await antwort.json()).game;
    } catch (e) { return; }
    takt.letztes = game;
    if (!game) {
@@ -6216,6 +5445,162 @@ function betragCent(wert) {
 function euroCent(cent) {
  return (Number(cent || 0) / 100).toFixed(2).replace(".", ",") + " Euro";
 }
+
+/* Poker über die generische Brücke: Stand über aktion("stand"), Absichten
+   als poker:*. */
+const BRUECKE_POKER = TGBruecke.anmelden({
+ id: "poker", api: "/api/poker", spielName: "Poker", praefix: "poker", statusId: "poker",
+ takt: { spiel: 1000 },
+ aktionen: {
+  create: "create", beitreten: "join", bereit: "ready", start: "start",
+  fold: "fold", check: "check", call: "call", allin: "allin",
+  raise: { aktion: "raise", daten: d => ({ betrag: Number(d.betrag) }) },
+  naechste: "naechste", reset: "reset"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
+ stand: game => { currentPokerGame = game; return { spiel: game, hinweis: "" }; },
+ ohneStand: () => ({
+  text: "Poker: noch keine Runde im Raum.",
+  knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_POKER.senden("create", {}) }]
+ }),
+ status: (game, ich, liste) => {
+  if (game.status === "active") {
+   const dran = liste[game.amZug];
+   const pot = liste.reduce((summe, p) => summe + (Number(p.einsatz) || 0), Number(game.pot) || 0);
+   const zug = game.runde === "showdown" ? "Showdown" : ((dran ? dran.name : "jemand") + " ist dran");
+   return "Poker läuft – " + liste.map(p => p.name).join(", ") + ". " + zug + ", Pot " + euroCent(pot) + ".";
+  }
+  if (game.status === "ende") return "Poker beendet – " + (game.gewinner || "niemand") + " hat den Tisch abgeräumt.";
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const knoepfe = [{ text: "Spiel öffnen", ausfuehren: () => openGame(gamePath("poker"), null, "online") }];
+  if (game.status === "ende") knoepfe.push({ text: "Neue Partie", ausfuehren: () => BRUECKE_POKER.senden("reset", {}) });
+  return knoepfe;
+ },
+ lobbyStatus: (game, ich, liste) => "Poker: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 6 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("poker", ich)
+});
+
+/* UNO über die generische Brücke: Die Seite schickt alle Absichten als ein
+   Ereignis uno:aktion mit detail.aktion – die Brücke nimmt daraus den Namen
+   der API-Aktion. Den Stand schiebt die Seite über api.stand() hinein. */
+const BRUECKE_UNO = TGBruecke.anmelden({
+ id: "uno", api: "/api/uno", spielName: "Uno", praefix: "uno", statusId: "uno",
+ spieler: game => (Array.isArray(game.seats) ? game.seats : []),
+ takt: { spiel: 1200 },
+ aktionen: {
+  aktion: {
+   dynamisch: d => String(d.aktion || ""),
+   daten: d => {
+    const daten = {};
+    if (d.index !== undefined) daten.index = Number(d.index);
+    if (d.color !== undefined) daten.color = d.color;
+    if (d.stufe !== undefined) daten.stufe = d.stufe;
+    return daten;
+   }
+  },
+  bereit: "ready"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ vorStand: (api, game) => { currentUnoGame = game; api.stand(game); },
+ stand: () => null,
+ ohneStand: () => {
+  try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Uno") spiel.api.stand(null); } catch (e) { /* egal */ }
+  return {
+   text: "UNO – kein Tisch offen. Eröffne eine Runde über die Spielkarte.",
+   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_UNO.senden("create", {}) }]
+  };
+ },
+ status: (game, ich, liste) => {
+  const punkte = liste.map(p => p.name + " " + (p.punkte || 0) + " P.").join(" · ");
+  if (game.status === "active") {
+   const dran = liste[game.current];
+   return "UNO läuft – Runde " + game.runde + ": " + punkte + ". Am Zug: " + (dran ? dran.name : "jemand") + ".";
+  }
+  if (game.status === "finished") {
+   const sieger = game.matchSieger ? game.matchSieger + " gewinnt die Partie" : (game.winner || "niemand") + " gewinnt die Runde";
+   return "UNO – " + sieger + ": " + punkte + ".";
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => ich ? [{ text: "Spiel öffnen", ausfuehren: () => openGame(gamePath("uno"), null, "online") }] : [],
+ lobbyStatus: (game, ich, liste) => "UNO: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 4 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("uno", ich)
+});
+
+/* 31 Schwimmen über die generische Brücke: Stand über aktion("stand"),
+   Absichten als schwimmen:*. */
+const BRUECKE_SCHWIMMEN = TGBruecke.anmelden({
+ id: "schwimmen", api: "/api/schwimmen", spielName: "Schwimmen", praefix: "schwimmen", statusId: "schwimmen",
+ spieler: game => (Array.isArray(game.seats) ? game.seats : []),
+ takt: { spiel: 1000 },
+ aktionen: {
+  create: "create", beitreten: "join", bereit: "ready", start: "start",
+  swap: { aktion: "swap", daten: d => ({ handIndex: Number(d.handIndex), tableIndex: Number(d.tableIndex) }) },
+  swapall: "swapall", pass: "pass", knock: "knock", next: "next", reset: "reset"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
+ stand: game => { currentSchwimmenGame = game; return { spiel: game, hinweis: "" }; },
+ ohneStand: () => ({
+  text: "31: noch kein Tisch im Raum – bis zu neun Spieler, jeder mit drei Leben.",
+  knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_SCHWIMMEN.senden("create", {}) }]
+ }),
+ status: (game, ich, liste) => {
+  if (game.status === "active") {
+   if (game.phase === "between") return "31 – Runde " + game.round + " beendet, die Auswertung liegt am Tisch.";
+   const dran = liste[game.current];
+   return "31 läuft – Runde " + game.round + ": " + (dran ? dran.name : "jemand") + " ist am Zug.";
+  }
+  if (game.status === "finished") return "31 beendet – " + (game.winner || "niemand") + " gewinnt.";
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const knoepfe = [{ text: "Spiel öffnen", ausfuehren: () => openGame(gamePath("schwimmen"), null, "online") }];
+  if (game.status === "finished") knoepfe.push({ text: "Neue Partie", ausfuehren: () => BRUECKE_SCHWIMMEN.senden("reset", {}) });
+  return knoepfe;
+ },
+ lobbyStatus: (game, ich, liste) => "31: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 9 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("schwimmen", ich)
+});
+
+/* Skyjo über die generische Brücke: Stand über aktion("stand", {spiel, ich}),
+   Absichten als skyjo:*. 2 bis 8 Plätze. */
+const BRUECKE_SKYJO = TGBruecke.anmelden({
+ id: "skyjo", api: "/api/skyjo", spielName: "Skyjo", praefix: "skyjo", statusId: "skyjo",
+ takt: { spiel: 1000 },
+ aktionen: {
+  create: "create", beitreten: "join", bereit: "ready", start: "start",
+  aufdecken: { aktion: "reveal", daten: d => ({ index: Number(d.index) }) },
+  ziehen: { aktion: "draw", daten: d => ({ source: d.quelle === "ablage" ? "ablage" : "deck" }) },
+  tauschen: { aktion: "swap", daten: d => ({ index: Number(d.index) }) },
+  abwerfen: "discard",
+  umdrehen: { aktion: "opencard", daten: d => ({ index: Number(d.index) }) },
+  neueRunde: "nextround"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ stand: game => { currentSkyjoGame = game; return { spiel: game, ich: { id: sessionID } }; },
+ ohneStand: () => ({
+  text: "Skyjo: noch kein Tisch im Raum.",
+  knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_SKYJO.senden("create", {}) }]
+ }),
+ status: (game, ich, liste) => {
+  const stand = liste.map(p => p.name + " " + p.gesamt).join(" · ");
+  if (game.status === "active") {
+   if (game.phase === "between") return "Skyjo – Runde " + game.runde + " beendet: " + stand + ". " + (game.notiz || "");
+   const dran = liste[game.zug];
+   return "Skyjo läuft – Runde " + game.runde + ": " + stand + ". Am Zug: " + (dran ? dran.name : "—") + ".";
+  }
+  if (game.status === "finished") return "Skyjo beendet – " + stand + ". " + (game.notiz || "");
+  return "";
+ },
+ knoepfe: (game, ich) => ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("skyjo"), null, "online") }] : [],
+ lobbyStatus: (game, ich, liste) => "Skyjo: " + liste.map(p => p.name).join(", ") + " am Tisch – " +
+  (liste.length < 2 ? "mindestens zwei Plätze nötig, der Gastgeber startet." : "der Gastgeber startet, weitere Spieler können mitspielen."),
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("skyjo", ich)
+});
 
 /* Pig über die generische Brücke (mit zwei Clients geprüft). */
 const BRUECKE_PIG = TGBruecke.anmelden({
@@ -8836,10 +8221,10 @@ function onlineTaktsStoppen(){
  BRUECKE_TICTACTOE.taktStoppen(); BRUECKE_SCHIFFE.taktStoppen(); BRUECKE_CHICAGO.taktStoppen();
  BRUECKE_KNIFFEL.taktStoppen(); BRUECKE_SHIPCREW.taktStoppen(); BRUECKE_SIEBZEHN.taktStoppen();
  BRUECKE_SECHSUNDSECHZIG.taktStoppen(); BRUECKE_BACCARA.taktStoppen(); BRUECKE_CABO.taktStoppen();
- pokerTaktStoppen();
+ BRUECKE_POKER.taktStoppen();
  if(maumauTakt){clearInterval(maumauTakt);maumauTakt=0;maumauLaeuft=false;}
- unoTaktStoppen(); schwimmenTaktStoppen();
- maexchenTaktStoppen(); arschlochTaktStoppen(); skyjoTaktStoppen(); doodleTaktStoppen();
+ BRUECKE_UNO.taktStoppen(); BRUECKE_SCHWIMMEN.taktStoppen();
+ maexchenTaktStoppen(); arschlochTaktStoppen(); BRUECKE_SKYJO.taktStoppen(); doodleTaktStoppen();
  reversiTaktStoppen(); bingoTaktStoppen(); BRUECKE_PIG.taktStoppen(); BRUECKE_ZEHNTAUSEND.taktStoppen(); quizshowTaktStoppen();
  streichholzTaktStoppen(); BRUECKE_MUEHLE.taktStoppen(); BRUECKE_DAME.taktStoppen(); BRUECKE_HALMA.taktStoppen();
  BRUECKE_DOMINO.taktStoppen(); BRUECKE_GAENSE.taktStoppen();
@@ -9980,9 +9365,8 @@ function rahmenLeeren(){
   BRUECKE_KNIFFEL.taktStoppen();
   BRUECKE_SHIPCREW.taktStoppen();
   BRUECKE_PIG.taktStoppen();
- skyjoTaktStoppen();
- unoTaktStoppen();
- skyjoSitzVersucht=false;
+ BRUECKE_SKYJO.taktStoppen();
+ BRUECKE_UNO.taktStoppen();
  doodleTaktStoppen();
  doodleSitzVersucht=false;
  quizshowTaktStoppen();
@@ -9993,7 +9377,8 @@ function rahmenLeeren(){
  BRUECKE_CABO.taktStoppen();
  BRUECKE_SIEBZEHN.taktStoppen();
  BRUECKE_SECHSUNDSECHZIG.taktStoppen();
- pokerTaktStoppen();
+ BRUECKE_POKER.taktStoppen();
+ BRUECKE_SCHWIMMEN.taktStoppen();
  document.body.classList.remove("spiel-offen");
  if(window.TGMobil)TGMobil.spielZu();
  const rahmen=document.getElementById("spielRahmen");
@@ -10068,7 +9453,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 document.getElementById("spielRahmen").addEventListener("load", () => {
  stilAnSpiel();
  if(onlineModusAktiv()){
-  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); mmBrueckeAn(); mmTaktStarten(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); BRUECKE_CHICAGO.an(); BRUECKE_KNIFFEL.an(); BRUECKE_SHIPCREW.an(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); BRUECKE_BACCARA.an(); BRUECKE_CABO.an(); maumauBrueckeAn(); pokerBrueckeAn(); BRUECKE_SECHSUNDSECHZIG.an(); BRUECKE_SIEBZEHN.an(); schwimmenBrueckeAn(); maexchenBrueckeAn(); bingoBrueckeAn(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn();
+  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); mmBrueckeAn(); mmTaktStarten(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); BRUECKE_CHICAGO.an(); BRUECKE_KNIFFEL.an(); BRUECKE_SHIPCREW.an(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); BRUECKE_BACCARA.an(); BRUECKE_CABO.an(); maumauBrueckeAn(); BRUECKE_POKER.an(); BRUECKE_SECHSUNDSECHZIG.an(); BRUECKE_SIEBZEHN.an(); BRUECKE_SCHWIMMEN.an(); maexchenBrueckeAn(); bingoBrueckeAn(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); BRUECKE_SKYJO.an(); BRUECKE_UNO.an(); doodleBrueckeAn(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn();
  }else{
   // Lokal: kein Online-Takt darf im Hintergrund weiterfragen.
   onlineTaktsStoppen();
