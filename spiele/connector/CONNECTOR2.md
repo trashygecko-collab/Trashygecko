@@ -163,11 +163,11 @@ Register stehen 45 Spiele auf `standard`, 17 auf `einladung`, 1 auf
 
 Nachtrag 8.12.2026: Die acht Würfelspiele, Doodle Jump und Risiko haben eine
 Statuszeile im Connector (Titel, Am-Zug/Phase, Ergebnis; im leeren Raum
-„Runde/Rennen/Partie eröffnen“). Ihr automatischer Eintritt bleibt offen: Die
-Würfelspiele und Risiko bieten keine Fensterschnittstelle an und melden damit
-keine geladene Spielseite – der Start läuft dort über die Statuszeile. Bei
-diesen Spielen heißt „trägt“ in der Tabelle deshalb: create/join/start
-funktionieren über die API, nicht: der Eintritt startet von selbst.
+„Runde/Rennen/Partie eröffnen“). Seit demselben Tag melden die acht
+Würfelspiele ihre geladene Seite über `WuerfelOnline`
+(`spiele/wuerfelspiele/online.js`), Risiko über `window.Risiko`; beide stehen
+als `fensterApi` im Register. Der automatische Eintritt legt die Partie damit
+selbst an (Zwei-Client-Läufe, siehe Abschnitt 10).
 
 | Spiel | Art | Profil | min–max | create/join/start | Stand |
 | --- | --- | --- | --- | --- | --- |
@@ -340,10 +340,9 @@ im Browser gespielt).
    bringen eigene WS-Clients mit; sie werden auf `TGBruecke`-Meldungen
    umgestellt, nicht auf neue Eigenbauten).
 6. `malen` bleibt bewusst ohne Start.
-7. Die acht Würfelspiele und Risiko brauchen eine Fensterschnittstelle
-   (`start`, `bereit`, `zustand`, `aktion`) bzw. eine Meldung der geladenen
-   Seite, damit der automatische Eintritt sie startet. Bis dahin übernimmt
-   die Statuszeile Lobby und Start.
+7. (erledigt 8.12.2026) Die acht Würfelspiele und Risiko melden ihre geladene
+   Seite über `WuerfelOnline` bzw. `window.Risiko`; der automatische Eintritt
+   startet sie ohne Lobby-Klick. Die Statuszeile bleibt als Rückfall.
 
 ## 10. Nachweisbare Größen (08.12.2026)
 
@@ -355,6 +354,10 @@ im Browser gespielt).
 - Statuszeile: 10 Spiele fragen ihren Stand im Connector ab (acht
   Würfelspiele, Doodle Jump, Risiko); Zwei-Client-Lauf „Der Turm“ 22
   Prüfungen grün, Statuszeilen aller zehn im leeren Raum geprüft.
+- Automatischer Eintritt: alle acht Würfelspiele und Risiko mit zwei Clients
+  geprüft (Einladung → Start ohne Klick, echte Aktion, gleicher Stand,
+  Neuladen); die fünf übrigen Würfelspiele zusätzlich auf Start und
+  Statuszeile.
 - Ein `/api/vertrag`-Ruf liefert alle 63 Verträge (einmal je Seite, ~14 KB).
 - 31 Spiele laufen über `TGBruecke` (Pig, 10.000, Tic Tac Toe, Vier gewinnt,
   Memory, Mühle, Dame, Halma, Domino, Gänsespiel, Schiffe, Chicago, Kniffel,

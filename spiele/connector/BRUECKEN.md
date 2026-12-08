@@ -175,12 +175,13 @@ eröffnen“ (Würfel), „Rennen eröffnen“ (Doodle Jump) bzw. „Partie erö
 Rahmen offene Partie immer zum Abfragekreis (`framePartie.gameId`), nicht nur
 eine laufende Einladung.
 
-**Weiter offen:** Die acht Würfelspiele und Risiko melden keine geladene
-Spielseite (`POST /api/partie … action=seite`), weil ihre Seiten keine
-Fensterschnittstelle (`start`, `bereit`, `zustand`, `aktion`) anbieten. Der
-automatische Eintritt nach einer Einladung startet sie deshalb nicht von
-selbst; die Runde wird über die Statuszeile eröffnet und gestartet. Das ist
-der nächste Schritt für diese Gruppe.
+**Automatischer Eintritt (8.12.2026):** Die acht Würfelspiele melden ihre
+geladene Seite über die gemeinsame Fensterschnittstelle `WuerfelOnline`
+(`start`, `bereit`, `zustand`, `aktion` in `wuerfelspiele/online.js`), Risiko
+über sein vorhandenes `window.Risiko`. Beide stehen jetzt als `fensterApi` im
+Register; der Connector meldet die Seite (`action=seite`), der Server legt die
+Partie selbst an. Geprüft mit zwei Clients: alle acht Würfelspiele und Risiko
+starten nach der Einladung ohne einen einzigen Lobby-Klick.
 
 Für sie gilt dieselbe Regel: Umstellung auf `TGBruecke` erst nach einem
 Zwei-Client-Nachweis. Nur für einen Teil von ihnen liegt einer vor (u. a.

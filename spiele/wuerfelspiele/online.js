@@ -321,6 +321,34 @@
     }
   };
 
+  /* Fensterschnittstelle 2.0 (Connector 2.0): Der Connector erkennt daran,
+     dass die Spielseite geladen ist, und meldet sie dem Server
+     (`POST /api/partie … action=seite`). Erst dadurch startet der automatische
+     Eintritt nach einer Einladung – ohne diese Schnittstelle bliebe die Partie
+     auf "warten" stehen. Die Aktionen selbst gehören weiter der Seite: sie
+     sendet ihre Züge über ruf(), der Connector rechnet nichts nach. */
+  window.WuerfelOnline = {
+    version: "1.0",
+    bereit: true,
+    /* Der Online-Modus läuft bereits über die Adresse (?room&id&modus=online).
+       start() nimmt nur die Stilvorgabe des Connectors an und fragt sofort
+       einen Stand nach; eine neue Partie beginnt hier nicht. */
+    start: function (konfiguration) {
+      var k = konfiguration && typeof konfiguration === "object" ? konfiguration : null;
+      if (k && k.stil && window.TGStil && typeof TGStil.setze === "function") {
+        try { TGStil.setze(k.stil); } catch (e) {}
+      }
+      hole();
+      return { ok: true };
+    },
+    zustand: function () { return stand; },
+    aktion: function (name) {
+      /* Der Stand kommt vom Server; "stand" ist deshalb nur ein Anstoß. */
+      if (name === "stand") { hole(); return true; }
+      return false;
+    }
+  };
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", baue);
   } else {
