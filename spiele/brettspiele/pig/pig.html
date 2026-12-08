@@ -724,7 +724,7 @@ function sichern() {
 
 function partieEnde(sieger) {
   anzeige();
-  const ich = sp.spieler[0];
+  const ich = sp.spieler.find((s) => s.ich) || sp.spieler[0];
   const gewonnen = sp.modus === "lokal" ? true : sieger === ich;
   el.endeTitel.textContent = gewonnen ? "Gewonnen!" : "Partie vorbei";
   el.endeText.textContent = sp.modus === "lokal"
@@ -832,6 +832,7 @@ function standUebernehmen(g, ich) {
   if (ich && typeof ich.id === "string" && !online) online = { id: ich.id, name: ich.name || "Du" };
   const meineId = online ? online.id : "";
   const liste = g.spieler.map((s, i) => ({
+    id: s.id || "",
     name: s.name || "Spieler " + (i + 1),
     bot: !!s.bot || !!(g.botId && s.id === g.botId),
     stufe: g.botStufe || "normal",
@@ -862,9 +863,13 @@ function standUebernehmen(g, ich) {
   schweinSetzen(el.feldSchwein, sp.stil);
   wuerfelZeichnen(sp.wuerfel || 0);
   if (sp.status === "warten") sp.note = "Der Tisch wartet auf die Bereitschaft.";
+  // Nach „Nächste Runde“ startet der Server schon die neue Runde; das
+  // Endblatt wird nur beim lokalen Weg geschlossen, hier muss es mit.
+  if (sp.status !== "ende") el.endeBlatt.hidden = true;
   anzeige();
   if (sp.status === "ende") {
-    const sieger = sp.spieler.find((s) => s.name === sp.sieger) || sp.spieler[0];
+    // Der Server schickt die Kennung des Siegers, lokale Partien den Namen.
+    const sieger = sp.spieler.find((s) => (s.id && s.id === sp.sieger) || s.name === sp.sieger) || sp.spieler[0];
     if (el.endeBlatt.hidden) partieEnde(sieger);
   }
   return { ok: true, status: sp.status, zug: sp.zug, runde: sp.runde };
