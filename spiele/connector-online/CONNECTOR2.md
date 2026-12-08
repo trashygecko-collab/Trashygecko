@@ -116,7 +116,8 @@ sich Profil, Eintritt und Spielerzahlen und stellt bereit:
 - `ohneStand()` – was die Statuszeile zeigt, solange im Raum keine Partie des
   Spiels liegt; liefert `{text, knoepfe}` (Halma, Domino, Gänsespiel,
   Schiffe, Chicago, Kniffel und Ship Captain Crew bieten dort „Partie
-  eröffnen“ an) und ersetzt die frühere
+  eröffnen“ an, Cabo, Baccara, 17 und 4 und Sechsundsechzig „Tisch
+  eröffnen“) und ersetzt die frühere
   Sonderzeile je Spiel
 - Die Zuhörer hängen am Dokument des Rahmens, nicht am Fenster: Ein Neuladen
   des Rahmens behält das Fenster, bekommt aber ein neues Dokument, und die
@@ -263,6 +264,11 @@ echten Spiel-API.
 | Kniffel | runde | Einladung → Auto-Start, Wurf über den Knopf, gleicher Wurf in beiden Rahmen, Statuszeile, Neuladen | 11 Prüfungen grün |
 | Shipcrew | runde | Einladung → Auto-Start, Wurf über den Knopf, gleicher Stand (Zug und Würfe) in beiden Rahmen, Statuszeile, Neuladen | 11 Prüfungen grün |
 | Chicago, Kniffel, Shipcrew (leerer Raum) | runde | keine Partie: „noch keine Runde im Raum“ + „Partie eröffnen“ → Lobby mit 1 von 6 Plätzen und Bereit | je 5 Prüfungen grün |
+| Cabo | runde | Einladung → Auto-Start, Startphase „zwei Karten anschauen“ über die Brücke, Ziehen und Abwerfen auf dem Server, Zugwechsel, gleiche Hände in beiden Rahmen, Statuszeile, Neuladen | 12 Prüfungen grün |
+| Baccara | runde | Einladung → Auto-Start mit Bank, Bank legen und Einsatz über die Brücke, Karten geben, gleicher Stand (Punkte, Runde) in beiden Rahmen, Statuszeile, Neuladen | 12 Prüfungen grün |
+| 17 und 4 | runde | Einladung → Auto-Start mit Bank, Bank und Einsatz über die Brücke, Karten geben, Ziehen auf dem Server, gleicher Stand in beiden Rahmen, Statuszeile, Neuladen | 13 Prüfungen grün |
+| Sechsundsechzig | runde | Einladung → Auto-Start, Karte über die Brücke gespielt, Tisch in beiden Rahmen gleich, Statuszeile mit Augen, Neuladen | 11 Prüfungen grün |
+| Cabo, Baccara, 17 und 4, Sechsundsechzig (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Bereit | je 6 Prüfungen grün |
 
 **Nur gemessen (ein Eintrittslauf je Spiel, keine Partie gespielt):** die
 übrigen 58 Spiele der Tabelle oben – Statuscodes und Zustand, kein Spielzug.
@@ -276,11 +282,12 @@ im Browser gespielt).
 1. Eintrittsadapter für die 17 Einladungsspiele (invite/accept → standard).
 2. `halma`, `shipcrew`, `risiko`, `uno` mit hinterlegten Startwerten bzw.
    Adapter versehen.
-3. Die übrigen 21 alten Einzelbrücken in `connector.html` (`caboBrueckeAn`,
-   `baccaraBrueckeAn`, …) auf `TGBruecke.anmelden` umstellen – der Eintritt ist
+3. Die übrigen 17 alten Einzelbrücken in `connector.html` (`unoBrueckeAn`,
+   `pokerBrueckeAn`, …) auf `TGBruecke.anmelden` umstellen – der Eintritt ist
    schon vereinheitlicht, die Status- und Knopf-Logik noch nicht. Umgestellt
    sind Pig, 10.000, Tic Tac Toe, Vier gewinnt, Memory, Mühle, Dame, Halma,
-   Domino, Gänsespiel, Schiffe, Chicago, Kniffel und Ship Captain Crew.
+   Domino, Gänsespiel, Schiffe, Chicago, Kniffel, Ship Captain Crew, Cabo,
+   Baccara, 17 und 4 und Sechsundsechzig.
 4. Echtzeitprofile außer Gecko Volley an den Kanal anschließen (die Seiten
    bringen eigene WS-Clients mit; sie werden auf `TGBruecke`-Meldungen
    umgestellt, nicht auf neue Eigenbauten).
@@ -293,6 +300,7 @@ im Browser gespielt).
   5 Einzelfälle (siehe oben).
 - 9 Spiele im Echtzeitprofil, 54 im Rundenprofil.
 - Ein `/api/vertrag`-Ruf liefert alle 63 Verträge (einmal je Seite, ~14 KB).
-- 14 Spiele laufen über `TGBruecke` (Pig, 10.000, Tic Tac Toe, Vier gewinnt,
+- 18 Spiele laufen über `TGBruecke` (Pig, 10.000, Tic Tac Toe, Vier gewinnt,
   Memory, Mühle, Dame, Halma, Domino, Gänsespiel, Schiffe, Chicago, Kniffel,
-  Ship Captain Crew), 21 alte Einzelbrücken stehen noch in `connector.html`.
+  Ship Captain Crew, Cabo, Baccara, 17 und 4, Sechsundsechzig), 17 alte
+  Einzelbrücken stehen noch in `connector.html`.
