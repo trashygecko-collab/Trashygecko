@@ -2,7 +2,9 @@
 
 # Generische Online-Brücke 2.0
 
-Stand: 8. Dezember 2026. Umgestellt: Pig, 10.000 (mit zwei Clients geprüft).
+Stand: 8. Dezember 2026. Umgestellt und mit zwei Clients geprüft: Pig,
+10.000, Tic Tac Toe, Vier gewinnt, Memory, Mühle, Dame, Halma, Domino,
+Gänsespiel und Schiffe. 24 Spiele hängen noch an ihren alten Brücken.
 
 ## Ziel
 
@@ -34,6 +36,11 @@ const BRUECKE = TGBruecke.anmelden({
   stand: game => ({ spiel: game, ich: { id: sessionID } }),
   // Start: Online-Modus anmelden
   start: api => api.start({ online: { id: sessionID, name: aktuellerName() }, stil: stilFuerSpiel() }),
+  // Ohne Partie im Raum: Text und Knopf der Statuszeile
+  ohneStand: () => ({
+    text: "Pig: noch keine Runde im Raum.",
+    knoepfe: [{ text: "Partie eröffnen", ausfuehren: () => BRUECKE.senden("create", {}) }]
+  }),
   // Statusdarstellung
   status: (game, ich, liste) => "Pig läuft – … Am Zug: " + liste[game.zug].name + ".",
   knoepfe: (game, ich) => ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("pig"), null, "online") }] : [],
@@ -46,12 +53,19 @@ Die Brücke ist danach über `BRUECKE.an()`, `BRUECKE.refresh()`,
 `BRUECKE.taktStoppen()` erreichbar. `aktivierte Spiele` stehen in
 `TGBruecke.spiele[id]`.
 
+Spiele, die ihre Partie im Rahmen selbst führen (Halma, Domino,
+Gänsespiel), liefern aus `stand` `null`: Die Brücke schiebt dann keinen
+Stand, sondern hält nur Statuszeile, Lobby und Knöpfe. Schiffe versenken
+bekommt den Stand über `aktion("stand")` und meldet Schuss, Flotte und
+Neustart als Ereignisse.
+
 ## Was die Brücke macht
 
 1. **Spiel finden:** `apiImRahmen()` und Namensvergleich (`spielName`).
 2. **Stand holen:** `GET <api>?room=…&id=…` im Takt (`takt.spiel`, nur wenn
    die Partie im Rahmen offen und der Tab sichtbar ist).
-3. **Stand hineinschieben:** `aktion("stand", konfig.stand(game, spiel))`.
+3. **Stand hineinschieben:** `aktion("stand", konfig.stand(game, spiel))`;
+   liefert `stand` `null`, bleibt die Anzeige des Spiels unberührt.
 4. **Absichten annehmen:** je Ereignis `praefix:<name>` →
    `POST <api>?action=<aktion>` mit `{id, …daten}`; eine Aktion zur Zeit
    (`sendet`-Sperre), danach sofort ein frischer Stand.
@@ -59,6 +73,8 @@ Die Brücke ist danach über `BRUECKE.an()`, `BRUECKE.refresh()`,
    `lobbyStatus`/`lobbyKnoepfe` in der Lobby (Mitspielen, Bereit, Los).
 6. **Wiederbeitritt:** Die Brücke merkt den letzten Stand und schiebt ihn beim
    erneuten Öffnen des Rahmens hinein – ohne Zutun des Spiels.
+7. **Ohne Partie:** `ohneStand()` setzt Text und Knopf („Partie eröffnen“),
+   solange im Raum keine Partie des Spiels liegt.
 
 ## Regeln, die bleiben
 
@@ -70,32 +86,41 @@ Die Brücke ist danach über `BRUECKE.an()`, `BRUECKE.refresh()`,
 
 | Spiel | Adapter | Brücke | Zwei Clients |
 |---|---|---|---|
-| Pig | `window.Pick` | generisch | **ja** (8.12.2026) |
-| 10.000 | `window.Zehntausend` | generisch | **ja** (8.12.2026) |
-| Chicago | `window.Chicago` | eigene Funktionen (unverändert) | ja |
-| Lügen Mäxchen | `window.Maexchen` | eigene Funktionen (unverändert) | ja |
+| Pig | `window.Pick` | `BRUECKE_PIG` | **ja** (8.12.2026) |
+| 10.000 | `window.Zehntausend` | `BRUECKE_ZEHNTAUSEND` | **ja** (8.12.2026) |
+| Tic Tac Toe | `window.TicTacToe` | `BRUECKE_TICTACTOE` | **ja** (8.12.2026) |
+| Vier gewinnt | `window.VierGewinnt` | `BRUECKE_VIERGEWINNT` | **ja** (8.12.2026) |
+| Memory | `window.Memory` | `BRUECKE_MEMORY` | **ja** (8.12.2026) |
+| Mühle | `window.Muehle` | `BRUECKE_MUEHLE` | **ja** (8.12.2026) |
+| Dame | `window.Dame` | `BRUECKE_DAME` | **ja** (8.12.2026) |
+| Halma | `window.Halma` | `BRUECKE_HALMA` | **ja** (8.12.2026) |
+| Domino | `window.Domino` | `BRUECKE_DOMINO` | **ja** (8.12.2026) |
+| Gänsespiel | `window.Gaensespiel` | `BRUECKE_GAENSE` | **ja** (8.12.2026) |
+| Schiffe versenken | `window.SchiffeVersenken` | `BRUECKE_SCHIFFE` | **ja** (8.12.2026) |
 
-Die alten Funktionen (`pigBrueckeAn`, `refreshPig`, `pigTaktStarten`,
-`zehntausendBrueckeAn`, `refreshZehntausend`, …) bleiben unverändert in
-`connector.html`; umgestellt sind nur die Aufrufstellen. Ein Rückbau ist
-damit eine Zeile.
+Für diese elf Spiele sind die alten Funktionen (`pigBrueckeAn`,
+`refreshPig`, `pigTaktStarten`, `muehleBrueckeAn`, `refreshDomino`, …) aus
+`connector.html` **entfernt**; die Brücke ist die einzige Online-Anbindung.
+Die übrigen **24** Spiele hängen weiter an ihren alten Brücken (siehe
+unten) und werden erst nach einem Zwei-Client-Nachweis umgestellt.
 
-## Die übrigen 41 Tischspiele
+## Die übrigen 24 alten Brücken
 
-Statisch geprüft (Adapter im Spiel, Brücke im Connector, Eintrag in
-`SPIEL_ABFRAGEN`): **alle** haben beides. Kein Spiel ist ohne Adapter und ohne
-eigene API. **Nicht** mit zwei Clients nachgewiesen sind:
+In `connector.html` stehen noch 24 spielspezifische Brücken (am 8.12.2026
+gezählt: `function …BrueckeAn(`):
 
-kniffel, shipcrew, der-turm, eins-bis-sechzehn, fenster, rentmeister,
-streichhoelzer, teure-sieben, unter-oder-ueber, wuerfelpoker, doodlejump,
-skyjo, maumau, uno, schwimmen, arschloch, poker, cabo, siebzehn, baccara,
-sechsundsechzig, menschaerger, halma, risiko, labyrinth, schiffe, bingo,
-domino, schlangen, gaensespiel, pong, geckoreborn, tron, bomberman, bubble,
-snake, einsxeins, galgen, quizshow, wortsuche.
+arschloch, baccara, backgammon (`bg`), bingo, cabo, chicago, doodlejump
+(`doodle`), go, kniffel, labyrinth (`lab`), Lügen Mäxchen (`maexchen`),
+malen (`mal`), maumau, mastermind (`mm`), poker, quizshow, reversi, schach,
+schwimmen, sechsundsechzig, shipcrew, siebzehn, skyjo, uno.
 
-Für diese gilt: Sie bleiben auf ihren eigenen Brücken. Eine Umstellung auf
-`TGBruecke` erfolgt erst nach einem Zwei-Client-Nachweis je Spiel – dieselbe
-Regel, mit der Pig und 10.000 umgestellt wurden.
+Für diese gilt: Sie bleiben auf ihren eigenen Brücken (`…BrueckeAn`,
+`refresh…`, eigener Takt). Eine Umstellung auf `TGBruecke` erfolgt erst nach
+einem Zwei-Client-Nachweis je Spiel – dieselbe Regel, mit der die elf
+umgestellten Spiele geprüft wurden. Spiele mit eigenem Brücken-Skript
+(`pong-bruecke.js`, `gecko-volley-bruecke.js`, `gecko-reborn-bruecke.js`)
+zählen nicht zu diesen 24.
+
 ## Automatischer Eintritt und Start nach Einladung
 
 Wer ein Spiel online geöffnet hat, lädt damit ein. Der Eingeladene klickt nur
@@ -156,3 +181,10 @@ durch (z. B. „braucht mindestens zwei Spieler“), und der Plan bleibt offen.
   beide im selben Raum.
 - Manueller Ablauf (Spielkarte, Beitreten, Bereit) unverändert: Pig-Runde mit
   zwei Clients, Wurf „+3“ auf beiden Seiten sichtbar.
+
+Die Umstellungen auf `TGBruecke` wurden je Gruppe mit zwei getrennten
+Browsern gegen den lokalen Server geprüft (Einladung, privater Raum,
+Auto-Start, Zug/Wurf, gleicher Stand in beiden Rahmen, Neuladen):
+Tic Tac Toe 13, Vier gewinnt 11, Memory 13, Mühle 13, Dame 15, Halma 13,
+Domino 16, Gänsespiel 11, Schiffe 13 Prüfungen grün, dazu die leeren Räume
+mit „Partie eröffnen“ (Halma 4, Schiffe 5). Einzelheiten in `CONNECTOR2.md`.
