@@ -1752,6 +1752,18 @@
       });
     }
     bereit = true;
+    /* Connector 2.0: Wer mit Raum und Kennung in der Adresse kommt (Einladung
+       oder automatischer Eintritt), sitzt sofort am Online-Tisch. Bislang
+       schaltete nur ein Aufruf von außen auf online; ohne Raum bleibt der
+       lokale Start unverändert. */
+    try {
+      var frage = new URLSearchParams(location.search);
+      var raum = (frage.get("room") || "").trim().toUpperCase();
+      var kennung = (frage.get("id") || "").trim();
+      if (raum && kennung) {
+        apiStart({ online: { id: kennung, name: (frage.get("name") || "").trim() } });
+      }
+    } catch (e) { /* ohne URLSearchParams bleibt der lokale Start */ }
     window.Arschloch = Object.freeze({
       version: API_VERSION,
       get bereit() { return bereit; },
