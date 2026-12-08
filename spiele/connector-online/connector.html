@@ -2564,13 +2564,9 @@ let currentGalgenGame=null;
 let currentBingoGame=null;
 let currentWortsucheGame=null;
 let currentDominoGame=null;
-let dominoTakt=0, dominoLaeuft=false;
-const dominoGehoert=new WeakSet();
 let currentSchlangenGame=null;
 let currentPigGame=null;
 let currentGaenseGame=null;
-let gaenseTakt=0, gaenseLaeuft=false;
-const gaenseGehoert=new WeakSet();
 let currentQuizGame=null;
 
 // Die Spieleliste steht in der zentralen Spieleverwaltung
@@ -2784,12 +2780,12 @@ const SPIEL_ABFRAGEN={
  shipcrew:refreshShipcrew,
  schach:refreshSchach, chicago:refreshChicago, go:refreshGo, backgammon:refreshBackgammon,
  maumau:refreshMauMau, siebzehn:refreshSiebzehn, baccara:refreshBaccara,
- schiffe:refreshSchiffe, pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
+ schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  cabo:refreshCabo, poker:refreshPoker,
  uno:refreshUno, schwimmen:refreshSchwimmen, maexchen:refreshMaexchen, arschloch:refreshArschloch,
  einsxeins:refreshEinsxeins, sechsundsechzig:refreshSechsundsechzig, galgen:refreshGalgen,
- bingo:refreshBingo, wortsuche:refreshWortsuche, domino:refreshDomino,
- schlangen:refreshSchlangen, pig:()=>BRUECKE_PIG.refresh(), zehntausend:()=>BRUECKE_ZEHNTAUSEND.refresh(), gaensespiel:refreshGaense,
+ bingo:refreshBingo, wortsuche:refreshWortsuche, domino:()=>BRUECKE_DOMINO.refresh(),
+ schlangen:refreshSchlangen, pig:()=>BRUECKE_PIG.refresh(), zehntausend:()=>BRUECKE_ZEHNTAUSEND.refresh(), gaensespiel:()=>BRUECKE_GAENSE.refresh(),
  quizshow:refreshQuiz
 };
 
@@ -4253,63 +4249,6 @@ async function refreshSechsundsechzig(players, hinweis){
   addStatusButton("Neue Partie", async () => {
    if (await gameApiAction("sechsundsechzig", "reset")) {
     openGame(gamePath("sechsundsechzig"), null, "online");
-   }
-  });
- }
-}
-
-// Schiffe versenken: zwei Spieler, jeder eine verdeckte Flotte.
-async function refreshSchiffe(players){
- let game=null;
- try{
-  const response=await fetch("/api/schiffe?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){
-  return;
- }
- currentSchiffeGame=game;
- if(framePartie&&framePartie.gameId==="schiffe"){
-  if(game)schiffeSpielstand(game,"");
-  else schiffeWarten();
- }
- if(!game)return;
-
- const namen=game.spieler.map(p=>p.name).join(" gegen ");
- if(!namen)return;
- const meiner=game.spieler.some(p=>p.id===sessionID);
-
- if(game.status==="invited"){
-  tttStatus("Schiffe versenken: "+namen+" – "+game.spieler.length+" von 2 Plätzen belegt.");
-  if(meiner){
-   addStatusButton("Spiel öffnen", ()=>openGame(gamePath("schiffe"), null, "online"));
-  }else{
-   addStatusButton("Mitspielen", async()=>{
-    if(await gameApiAction("schiffe", "join")){
-     openGame(gamePath("schiffe"), null, "online");
-    }
-   });
-  }
-  return;
- }
-
- if(game.status==="setzen"){
-  const fertig=game.spieler.filter(p=>p.fertig).map(p=>p.name);
-  tttStatus("Schiffe versenken – Flotten werden gesetzt"+(fertig.length?" ("+fertig.join(", ")+" fertig)":"")+".", "schiffe");
-  return;
- }
-
- if(game.status==="spiel"){
-  const dran=game.spieler[game.zug];
-  tttStatus("Schiffe versenken – "+(dran?dran.name:"jemand")+" ist am Schießen.", "schiffe");
-  return;
- }
-
- if(game.status==="ende"){
-  tttStatus("Schiffe versenken beendet – "+(game.sieger||"niemand")+" gewinnt.", "schiffe");
-  addStatusButton("Neue Partie", async()=>{
-   if(await gameApiAction("schiffe", "reset")){
-    openGame(gamePath("schiffe"), null, "online");
    }
   });
  }
@@ -7135,45 +7074,6 @@ async function refreshWortsuche(players){
  }
 }
 
-// Domino: zwei Spieler, je sieben Steine – wer zuerst alle los ist, gewinnt.
-async function refreshDomino(players){
- let game=null;
- try{
-  const response=await fetch("/api/domino?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){
-  return;
- }
- currentDominoGame=game;
- if(framePartie&&framePartie.gameId==="domino"){
-  if(game)dominoSpielstand(game,"");
-  else dominoWarten();
- }
- if(!game){
-  tttStatus("Domino: noch keine Runde im Raum.","domino");
-  addStatusButton("Partie eröffnen",async()=>{ if(await gameApiAction("domino","create"))await refreshPlayers(); });
-  return;
- }
- const ich=game.spieler.find(s=>s.id===sessionID);
- if(game.status!=="invited"){
-  const amZug=game.spieler[game.zug];
-  tttStatus(game.status==="spiel"
-   ? "Domino läuft – "+game.spieler.map(s=>s.name+": "+s.anzahl+" Steine").join(", ")+". Am Zug: "+(amZug?amZug.name:"—")+"."
-   : "Domino beendet. "+(game.note||""),"domino");
-  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("domino"), null, "online"));
-  return;
- }
- tttStatus("Domino: "+game.spieler.length+" am Tisch – warte auf Bereitschaft.","domino");
- if(!ich){
-  addStatusButton("Mitspielen",async()=>{ if(await gameApiAction("domino","join"))await refreshPlayers(); });
- }else if(!ich.ready){
-  addStatusButton("Bereit",async()=>{ if(await gameApiAction("domino","ready"))await refreshPlayers(); });
- }else{
-  addStatusButton("Los",async()=>{ if(await gameApiAction("domino","start"))openGame(gamePath("domino"), null, "online"); });
- }
-}
-
 // Schlangen und Leitern: ein Würfel, 100 Felder, Leitern hoch, Schlangen hinunter.
 async function refreshSchlangen(players){
  let game=null;
@@ -7734,59 +7634,113 @@ const BRUECKE_HALMA = TGBruecke.anmelden({
  }
 });
 
+/* Domino über die generische Brücke: Die Seite führt ihre Partie selbst
+   (eigener Takt, eigene Rufe an /api/domino). Die Brücke hält deshalb nur
+   Statuszeile, Lobby und „Partie eröffnen“ und schiebt keinen Stand. */
+const BRUECKE_DOMINO = TGBruecke.anmelden({
+ id: "domino", api: "/api/domino", spielName: "Domino", praefix: "domino", statusId: "domino",
+ takt: { spiel: 1200 },
+ stand: game => { currentDominoGame = game; return null; },
+ ohneStand: () => ({
+  text: "Domino: noch keine Runde im Raum.",
+  knoepfe: [{ text: "Partie eröffnen", ausfuehren: () => BRUECKE_DOMINO.senden("create", {}) }]
+ }),
+ status: (game, ich, liste) => {
+  if (game.status === "spiel") {
+   const dran = liste[game.zug];
+   return "Domino läuft – " + liste.map(s => s.name + ": " + s.anzahl + " Steine").join(", ") +
+    ". Am Zug: " + (dran ? dran.name : "—") + ".";
+  }
+  return "Domino beendet. " + (game.note || "");
+ },
+ knoepfe: (game, ich) => (ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("domino"), null, "online") }] : []),
+ lobbyStatus: (game, ich, liste) => "Domino: " + liste.length + " am Tisch – warte auf Bereitschaft.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("domino", ich)
+});
+
+/* Gänsespiel über die generische Brücke: Wie bei Domino führt die Seite
+   Brett, Würfel und Anzeige selbst; die Brücke hält nur die Statuszeile. */
+const BRUECKE_GAENSE = TGBruecke.anmelden({
+ id: "gaensespiel", api: "/api/gaensespiel", spielName: "Gaensespiel", praefix: "gaensespiel", statusId: "gaensespiel",
+ takt: { spiel: 1200 },
+ stand: game => { currentGaenseGame = game; return null; },
+ ohneStand: () => ({
+  text: "Gänsespiel: noch keine Runde im Raum.",
+  knoepfe: [{ text: "Partie eröffnen", ausfuehren: () => BRUECKE_GAENSE.senden("create", {}) }]
+ }),
+ status: (game, ich, liste) => {
+  if (game.status === "spiel") {
+   const dran = liste[game.zug];
+   return "Gänsespiel läuft – " + liste.map(s => s.name + ": " + (s.pos ? "Feld " + s.pos : "Start")).join(", ") +
+    ". Am Zug: " + (dran ? dran.name : "—") + ".";
+  }
+  return game.note || "Runde beendet.";
+ },
+ knoepfe: (game, ich) => (ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("gaensespiel"), null, "online") }] : []),
+ lobbyStatus: (game, ich, liste) => "Gänsespiel: " + liste.length + " am Tisch – warte auf Bereitschaft.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("gaensespiel", ich)
+});
+
+/* Schiffe versenken über die generische Brücke: Die Seite ruft selbst kein
+   /api/ auf, sie bekommt den Stand über aktion("stand") und meldet ihre
+   Absichten als schiffe:zug (Schuss), schiffe:setzen (Flotte) und
+   schiffe:neu. */
+const BRUECKE_SCHIFFE = TGBruecke.anmelden({
+ id: "schiffe", api: "/api/schiffe", spielName: "SchiffeVersenken", praefix: "schiffe", statusId: "schiffe",
+ takt: { spiel: 1000 },
+ aktionen: {
+  zug: { aktion: "schiessen", daten: d => ({ x: Number(d.x), y: Number(d.y) }) },
+  setzen: { aktion: "setzen", daten: d => ({ schiffe: (Array.isArray(d.schiffe) ? d.schiffe : []).map(s => ({ x: Number(s.x), y: Number(s.y), laenge: Number(s.laenge), waagerecht: !!s.waagerecht })) }) },
+  neu: "reset",
+  create: "create",
+  beitreten: "join",
+  bereit: "ready",
+  start: "start"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, marke: "" } }),
+ vorStand: (api, game) => {
+  const meiner = game && Array.isArray(game.spieler) && game.spieler.some(p => p.id === sessionID);
+  if (!meiner) return false;                 // Zuschauer bekommen kein Brett
+  api.start({ stil: stilFuerSpiel(), online: { id: sessionID, marke: game.id || "" } });
+  return true;
+ },
+ stand: game => {
+  currentSchiffeGame = game;
+  if (!game || !Array.isArray(game.spieler) || !game.spieler.some(p => p.id === sessionID)) return null;
+  return Object.assign({}, game, { hinweis: "" });
+ },
+ ohneStand: () => ({
+  text: "Schiffe versenken: noch keine Partie im Raum.",
+  knoepfe: [{ text: "Partie eröffnen", ausfuehren: () => BRUECKE_SCHIFFE.senden("create", {}) }]
+ }),
+ status: (game, ich, liste) => {
+  if (game.status === "setzen") {
+   const fertig = liste.filter(p => p.fertig).map(p => p.name);
+   return "Schiffe versenken – Flotten werden gesetzt" + (fertig.length ? " (" + fertig.join(", ") + " fertig)" : "") + ".";
+  }
+  if (game.status === "spiel") {
+   const dran = liste[game.zug];
+   return "Schiffe versenken – " + (dran ? dran.name : "jemand") + " ist am Schießen.";
+  }
+  if (game.status === "ende") return "Schiffe versenken beendet – " + (game.sieger || "niemand") + " gewinnt.";
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const knoepfe = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("schiffe"), null, "online") }];
+  if (game.status === "ende") knoepfe.push({ text: "Neue Partie", ausfuehren: () => BRUECKE_SCHIFFE.senden("reset", {}) });
+  return knoepfe;
+ },
+ lobbyStatus: (game, ich, liste) => "Schiffe versenken: " + liste.length + " von 2 Plätzen belegt – warte auf Bereitschaft.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("schiffe", ich)
+});
+
 /* --- 10.000 im Raum -------------------------------------------------------
    Schnittstelle 2.0: Der Connector holt den Stand von /api/zehntausend und
    schiebt ihn über aktion("stand") in den Rahmen; die Seite meldet ihre
    Absichten als zehntausend:wurf / :weiter / :sichern zurück. Genau diese
    Brücke fehlte, seit das Spiel auf Schnittstelle 2.0 umgestellt wurde
    (Commit d1ff121): der Server führte eine Partie, die Seite spielte lokal. */
-// Gänsespiel: 63 Felder, zwei Würfel, lokale Bots und Sonderfelder.
-async function refreshGaense(players,hinweis){
- const lauf=++gaenseAbfrage;
- let game=null;
- try{
-  const response=await fetch("/api/gaensespiel?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){
-  // Der Stand ist nicht zu holen: den letzten bekannten zeigen, aber den
-  // Hinweis der eben gescheiterten Aktion nicht verschlucken.
-  if(lauf===gaenseAbfrage&&hinweis)gaenseSpielstand(currentGaenseGame,hinweis);
-  return;
- }
- // Eine ältere Abfrage darf eine neuere Antwort nicht überschreiben: sonst
- // springt der Rahmen zurück (etwa auf "invited") und löscht die Pause.
- if(lauf!==gaenseAbfrage)return;
- if(gaenseStandUeberholt(game))return;
- currentGaenseGame=game;
- if(framePartie&&framePartie.gameId==="gaensespiel"){
-  if(game)gaenseSpielstand(game,hinweis||"");
-  else gaenseWarten();
- }
- if(!game){
-  tttStatus("Gänsespiel: noch keine Runde im Raum.","gaensespiel");
-  addStatusButton("Partie eröffnen",async()=>{ if(await gameApiAction("gaensespiel","create"))await refreshPlayers(); });
-  return;
- }
- const ich=game.spieler.find(s=>s.id===sessionID);
- if(game.status!=="invited"){
-  const dran=game.spieler[game.zug];
-  tttStatus(game.status==="spiel"
-   ? "Gänsespiel läuft – "+game.spieler.map(s=>s.name+": "+(s.pos?"Feld "+s.pos:"Start")).join(", ")+". Am Zug: "+(dran?dran.name:"—")+"."
-   : (game.note||"Runde beendet."),"gaensespiel");
-  if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("gaensespiel"), null, "online"));
-  return;
- }
- tttStatus("Gänsespiel: "+game.spieler.length+" am Tisch – warte auf Bereitschaft.","gaensespiel");
- if(!ich){
-  addStatusButton("Mitspielen",async()=>{ if(await gameApiAction("gaensespiel","join"))await refreshPlayers(); });
- }else if(!ich.ready){
-  addStatusButton("Bereit",async()=>{ if(await gameApiAction("gaensespiel","ready"))await refreshPlayers(); });
- }else{
-  addStatusButton("Los",async()=>{ if(await gameApiAction("gaensespiel","start"))openGame(gamePath("gaensespiel"), null, "online"); });
- }
-}
-
 // Streichhölzer im Rahmen: Schnittstelle 2.0. Der Connector hält den
 // Serverstand und schiebt ihn über aktion("stand") hinein; das Spiel selbst
 // ruft kein /api/ auf. Nehmen und Neustart kommen als Ereignis zurück.
@@ -9874,7 +9828,7 @@ function mitHerkunft(url){
 // "Am Gerät spielen" darf kein alter Takt den lokalen Rahmen überschreiben.
 function onlineTaktsStoppen(){
  bgTaktStoppen(); goTaktStoppen(); schachTaktStoppen();
- BRUECKE_TICTACTOE.taktStoppen(); schiffeTaktStoppen(); chicagoTaktStoppen();
+ BRUECKE_TICTACTOE.taktStoppen(); BRUECKE_SCHIFFE.taktStoppen(); chicagoTaktStoppen();
  kniffelTaktStoppen(); shipcrewTaktStoppen(); siebzehnTaktStoppen();
  sechsundsechzigTaktStoppen(); baccaraTaktStoppen(); caboTaktStoppen();
  pokerTaktStoppen();
@@ -9883,7 +9837,7 @@ function onlineTaktsStoppen(){
  maexchenTaktStoppen(); arschlochTaktStoppen(); skyjoTaktStoppen(); doodleTaktStoppen();
  reversiTaktStoppen(); bingoTaktStoppen(); BRUECKE_PIG.taktStoppen(); BRUECKE_ZEHNTAUSEND.taktStoppen(); quizshowTaktStoppen();
  streichholzTaktStoppen(); BRUECKE_MUEHLE.taktStoppen(); BRUECKE_DAME.taktStoppen(); BRUECKE_HALMA.taktStoppen();
- dominoTaktStoppen(); gaenseTaktStoppen();
+ BRUECKE_DOMINO.taktStoppen(); BRUECKE_GAENSE.taktStoppen();
  if(typeof labTakt!=="undefined"&&labTakt){clearInterval(labTakt);labTakt=0;}
  if(typeof malTakt!=="undefined"&&malTakt){clearInterval(malTakt);malTakt=0;}
  if(typeof malSpielerTakt!=="undefined"&&malSpielerTakt){clearInterval(malSpielerTakt);malSpielerTakt=0;}
@@ -10142,7 +10096,7 @@ function spielOeffnen(name,url,info){
  const online=!!(info&&info.modus==="online");
  if(online){
   BRUECKE_TICTACTOE.taktStarten();   // 1-s-Takt fuer das Tic-Tac-Toe-Brett im Rahmen
-  schiffeTaktStarten();
+  BRUECKE_SCHIFFE.taktStarten();
   chicagoTaktStarten();
   kniffelTaktStarten();
   shipcrewTaktStarten();
@@ -11001,343 +10955,6 @@ function mmTaktStarten(){
  },MM_TAKT);
 }
 
-/* --- Domino im Raum -------------------------------------------------------
-   Wie bei Halma: Der Connector kennt Raum, Kennung und Abfrage, das Spiel
-   Regeln, Tisch und Anzeige. Der Stand kommt mit aktion("stand") hinein; das
-   Spiel meldet Absichten ueber domino:legen/ziehen/passen/neu/create/
-   beitreten/bereit/start. Das Spiel ruft selbst kein /api/ auf. */
-const DOMINO_TAKT=1200;
-
-function dominoSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="Domino")return null;
- return treffer;
-}
-
-function dominoZuhören(spiel){
- if(!spiel||dominoGehoert.has(spiel.fenster))return;
- dominoGehoert.add(spiel.fenster);
- spiel.fenster.addEventListener("domino:legen",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  dominoAktion("legen",{stein:d.stein,seite:d.seite||""});
- });
- spiel.fenster.addEventListener("domino:ziehen",()=>{ dominoAktion("ziehen",{}); });
- spiel.fenster.addEventListener("domino:passen",()=>{ dominoAktion("passen",{}); });
- spiel.fenster.addEventListener("domino:neu",()=>{ dominoAktion("naechste",{}); });
- spiel.fenster.addEventListener("domino:create",()=>{ dominoAktion("create",{}); });
- spiel.fenster.addEventListener("domino:beitreten",()=>{ dominoAktion("join",{}); });
- spiel.fenster.addEventListener("domino:bereit",()=>{ dominoAktion("ready",{}); });
- spiel.fenster.addEventListener("domino:start",()=>{ dominoAktion("start",{}); });
-}
-
-function dominoSpielstand(game,hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=dominoSpiel();
- if(!spiel||!activeRoom||!sessionID)return false;
- if(!game)return dominoWarten();
- try{
-  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:game.id||""}});
- }catch(e){}
- try{
-  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
- }catch(e){ return false; }
- return true;
-}
-
-function dominoWarten(){
- if(!onlineModusAktiv())return false;
- const spiel=dominoSpiel();
- if(!spiel)return false;
- try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
- return true;
-}
-
-async function dominoAktion(aktion,daten){
- if(dominoLaeuft||!activeRoom||!sessionID)return;
- dominoLaeuft=true;
- let text="";
- try{
-  try{
-   const r=await fetch("/api/domino?room="+encodeURIComponent(activeRoom)+"&action="+aktion,{
-    method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
-   });
-   if(!r.ok)text=(await r.text()).trim();
-  }catch(e){
-   text="Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
-  }
-  try{ await refreshDomino(); }catch(e){}
-  dominoSpielstand(currentDominoGame,text);
- }finally{
-  dominoLaeuft=false;
- }
-}
-
-function dominoRahmenOffen(){
- const rahmen=document.getElementById("spielRahmen");
- return !!rahmen && /domino\/domino\.html/.test(rahmen.getAttribute("src")||"");
-}
-
-function dominoBrueckeAn(){
- if(!onlineModusAktiv())return false;
- if(!activeRoom||!sessionID||!dominoRahmenOffen())return false;
- dominoTaktStarten();
- return true;
-}
-
-function dominoTaktStarten(){
- if(dominoTakt)return;
- dominoTakt=window.setInterval(()=>{
-  if(document.hidden||!dominoRahmenOffen()||dominoLaeuft)return;
-  const spiel=dominoSpiel();
-  if(!spiel)return;
-  dominoZuhören(spiel);
-  refreshDomino().catch(()=>{});
- },DOMINO_TAKT);
-}
-
-function dominoTaktStoppen(){
- if(!dominoTakt)return;
- clearInterval(dominoTakt);
- dominoTakt=0;
-}
-
-/* --- Gänsespiel im Raum --------------------------------------------------
-   Wie bei Domino: Der Connector hält Raum, Kennung und Abfrage, das Spiel
-   Brett, Regeln, Bots und Anzeige. Der Stand kommt mit aktion("stand") hinein;
-   das Spiel meldet Absichten über gaensespiel:wuerfeln/neu/create/beitreten/
-   bereit/start. Das Spiel ruft selbst kein /api/ auf. */
-const GAENSE_TAKT=1200;
-let gaenseAbfrage=0;   // nur die jüngste Abfrage darf den Stand schieben
-
-// Ein älterer Stand darf eine laufende oder beendete Runde nicht zurückdrehen:
-// gleiche Runde mit weniger Zügen oder eine Lobby nach dem Start.
-function gaenseStandUeberholt(game){
- const alt=currentGaenseGame;
- if(!game||!alt||game.id!==alt.id)return false;
- if((game.runde||1)!==(alt.runde||1))return false;
- if(game.status==="invited"&&alt.status!=="invited")return true;
- if(typeof game.zuege==="number"&&typeof alt.zuege==="number"&&game.zuege<alt.zuege)return true;
- return false;
-}
-
-function gaenseSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="Gaensespiel")return null;
- return treffer;
-}
-
-function gaenseZuhören(spiel){
- if(!spiel||gaenseGehoert.has(spiel.fenster))return;
- gaenseGehoert.add(spiel.fenster);
- spiel.fenster.addEventListener("gaensespiel:wuerfeln",()=>{ gaenseAktion("wuerfeln",{}); });
- spiel.fenster.addEventListener("gaensespiel:neu",()=>{ gaenseAktion("naechste",{}); });
- spiel.fenster.addEventListener("gaensespiel:create",()=>{ gaenseAktion("create",{}); });
- spiel.fenster.addEventListener("gaensespiel:beitreten",()=>{ gaenseAktion("join",{}); });
- spiel.fenster.addEventListener("gaensespiel:bereit",()=>{ gaenseAktion("ready",{}); });
- spiel.fenster.addEventListener("gaensespiel:start",()=>{ gaenseAktion("start",{}); });
-}
-
-function gaenseSpielstand(game,hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=gaenseSpiel();
- if(!spiel||!activeRoom||!sessionID)return false;
- if(!game)return gaenseWarten();
- try{
-  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:game.id||""}});
- }catch(e){}
- try{
-  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
- }catch(e){ return false; }
- return true;
-}
-
-function gaenseWarten(){
- if(!onlineModusAktiv())return false;
- const spiel=gaenseSpiel();
- if(!spiel)return false;
- try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
- return true;
-}
-
-async function gaenseAktion(aktion,daten){
- if(gaenseLaeuft||!activeRoom||!sessionID)return;
- gaenseLaeuft=true;
- let text="";
- try{
-  try{
-   const r=await fetch("/api/gaensespiel?room="+encodeURIComponent(activeRoom)+"&action="+aktion,{
-    method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
-   });
-   if(!r.ok)text=(await r.text()).trim();
-  }catch(e){
-   text="Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
-  }
-  try{ await refreshGaense(null,text); }
-  catch(e){ gaenseSpielstand(currentGaenseGame,text); }
- }finally{
-  gaenseLaeuft=false;
- }
-}
-
-function gaenseRahmenOffen(){
- const rahmen=document.getElementById("spielRahmen");
- return !!rahmen && /gaensespiel\/gaensespiel\.html/.test(rahmen.getAttribute("src")||"");
-}
-
-function gaenseBrueckeAn(){
- if(!onlineModusAktiv())return false;
- if(!activeRoom||!sessionID||!gaenseRahmenOffen())return false;
- const spiel=gaenseSpiel();
- if(spiel)gaenseZuhören(spiel);
- gaenseTaktStarten();
- return true;
-}
-
-function gaenseTaktStarten(){
- if(gaenseTakt)return;
- gaenseTakt=window.setInterval(()=>{
-  if(document.hidden||!gaenseRahmenOffen()||gaenseLaeuft)return;
-  const spiel=gaenseSpiel();
-  if(!spiel)return;
-  gaenseZuhören(spiel);
-  refreshGaense().catch(()=>{});
- },GAENSE_TAKT);
-}
-
-function gaenseTaktStoppen(){
- if(!gaenseTakt)return;
- clearInterval(gaenseTakt);
- gaenseTakt=0;
-}
-
-/* --- Schiffe versenken im Raum --------------------------------------------
-   Wie beim Tic-Tac-Toe: Der Connector kennt Raum, Kennung und Abfrage, das
-   Spiel Aufstellung, Treffer und Anzeige. Der Stand kommt mit aktion("stand")
-   hinein; das Spiel meldet Absichten über schiffe:zug (Schuss), schiffe:setzen
-   (Flotte) und schiffe:neu. Das Spiel ruft selbst kein /api/ auf. */
-const SCHIFFE_TAKT=1000;      // Abfrage, solange das Brett offen ist
-let schiffeTakt=0;
-let schiffeLaeuft=false;
-const schiffeGehoert=new WeakSet();   // je Fenster nur eine Zuhörerschaft
-
-function schiffeSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="SchiffeVersenken")return null;
- return treffer;
-}
-
-function schiffeZuhören(spiel){
- if(!spiel||schiffeGehoert.has(spiel.fenster))return;
- schiffeGehoert.add(spiel.fenster);
- spiel.fenster.addEventListener("schiffe:zug",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  schiffeSchuss(d.x,d.y);
- });
- spiel.fenster.addEventListener("schiffe:setzen",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  schiffeFlotte(d.schiffe);
- });
- spiel.fenster.addEventListener("schiffe:neu",()=>{ schiffeNeuePartie(); });
-}
-
-// Spielstand in das Spiel: Kennung, Name, Gegner und der Stand des Servers.
-function schiffeSpielstand(game,hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=schiffeSpiel();
- if(!spiel||!activeRoom||!sessionID)return false;
- if(!game)return schiffeWarten();
- const meiner=Array.isArray(game.spieler)&&game.spieler.some(p=>p.id===sessionID);
- if(!meiner)return false;                  // Zuschauer bekommen kein Brett
- try{
-  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,marke:game.id||""}});
- }catch(e){}
- try{
-  spiel.api.aktion("stand",Object.assign({},game,{hinweis:hinweis||""}));
- }catch(e){ return false; }
- return true;
-}
-
-// Noch keine Partie: Das Brett wartet.
-function schiffeWarten(){
- if(!onlineModusAktiv())return false;
- const spiel=schiffeSpiel();
- if(!spiel)return false;
- try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:"",gegner:"",marke:""}}); }catch(e){ return false; }
- return true;
-}
-
-// Eine Absicht des Spiels an den Server geben und den neuen Stand zurückschieben.
-async function schiffeAktion(aktion,daten,fehlertext){
- if(schiffeLaeuft||!activeRoom||!sessionID)return;
- schiffeLaeuft=true;
- let text="";
- try{
-  const r=await fetch("/api/schiffe?room="+encodeURIComponent(activeRoom)+"&action="+aktion,{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
-  });
-  if(!r.ok)text=(await r.text()).trim();
- }catch(e){
-  text=fehlertext||"Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
- }
- try{ await refreshSchiffe(); }catch(e){}
- schiffeSpielstand(currentSchiffeGame,text);
- schiffeLaeuft=false;
-}
-
-function schiffeSchuss(x,y){
- const px=Number(x),py=Number(y);
- if(!Number.isInteger(px)||!Number.isInteger(py)||px<0||py<0||px>9||py>9)return;
- schiffeAktion("schiessen",{x:px,y:py},"Verbindung unterbrochen – der Schuss wurde nicht gesendet.");
-}
-
-function schiffeFlotte(schiffe){
- if(!Array.isArray(schiffe)||!schiffe.length)return;
- const sauber=schiffe.map(s=>({x:Number(s.x),y:Number(s.y),laenge:Number(s.laenge),waagerecht:!!s.waagerecht}));
- schiffeAktion("setzen",{schiffe:sauber},"Verbindung unterbrochen – die Flotte wurde nicht gesendet.");
-}
-
-function schiffeNeuePartie(){
- schiffeAktion("reset",{},"Verbindung unterbrochen – die neue Partie wurde nicht angefragt.");
-}
-
-// Nach jedem Laden des Rahmens: Zuhörer anmelden, Stand schieben.
-function schiffeBrueckeAn(){
- if(!onlineModusAktiv())return false;
- const spiel=schiffeSpiel();
- if(!spiel)return false;
- schiffeZuhören(spiel);
- if(!activeRoom||!sessionID)return false;
- const meiner=currentSchiffeGame&&Array.isArray(currentSchiffeGame.spieler)
-  &&currentSchiffeGame.spieler.some(p=>p.id===sessionID);
- if(meiner){ schiffeSpielstand(currentSchiffeGame,""); return true; }
- if(framePartie&&framePartie.modus==="online"){ schiffeWarten(); return true; }
- // Wer gerade angenommen hat, sitzt schon in einer Partie, die der Connector
- // noch nicht abgefragt hat: einmal nachsehen statt auf ein leeres Brett zu warten.
- refreshSchiffe().then(()=>{
-  const g=currentSchiffeGame;
-  if(g&&g.spieler.some(p=>p.id===sessionID))schiffeSpielstand(g,"");
- }).catch(()=>{});
- return false;
-}
-
-function schiffeTaktStarten(){
- if(schiffeTakt)return;
- schiffeTakt=window.setInterval(()=>{
-  if(document.hidden)return;
-  if(!framePartie||framePartie.gameId!=="schiffe")return;
-  refreshSchiffe().catch(()=>{});
- },SCHIFFE_TAKT);
-}
-
-function schiffeTaktStoppen(){
- if(!schiffeTakt)return;
- clearInterval(schiffeTakt);
- schiffeTakt=0;
-}
-
 /* --- Chicago im Raum -------------------------------------------------------
    Wie bei Schiffe: Der Connector kennt Raum, Kennung und die Abfrage, das Spiel
    Regeln, Wuerfel, Bots und Anzeige. Der Stand kommt mit aktion("stand") in den
@@ -11494,9 +11111,9 @@ function rahmenLeeren(){
  bgTaktStoppen();
  goTaktStoppen();
  reversiTaktStoppen();
- dominoTaktStoppen();
- gaenseTaktStoppen();
- schiffeTaktStoppen();
+ BRUECKE_DOMINO.taktStoppen();
+ BRUECKE_GAENSE.taktStoppen();
+ BRUECKE_SCHIFFE.taktStoppen();
    chicagoTaktStoppen();
   kniffelTaktStoppen();
   BRUECKE_PIG.taktStoppen();
@@ -11586,7 +11203,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 document.getElementById("spielRahmen").addEventListener("load", () => {
  stilAnSpiel();
  if(onlineModusAktiv()){
-  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); mmBrueckeAn(); mmTaktStarten(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); schiffeBrueckeAn(); chicagoBrueckeAn(); kniffelBrueckeAn(); kniffelTaktStarten(); shipcrewBrueckeAn(); shipcrewTaktStarten(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); schwimmenBrueckeAn(); maexchenBrueckeAn(); bingoBrueckeAn(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); dominoBrueckeAn(); gaenseBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn();
+  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); mmBrueckeAn(); mmTaktStarten(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); chicagoBrueckeAn(); kniffelBrueckeAn(); kniffelTaktStarten(); shipcrewBrueckeAn(); shipcrewTaktStarten(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); schwimmenBrueckeAn(); maexchenBrueckeAn(); bingoBrueckeAn(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn();
  }else{
   // Lokal: kein Online-Takt darf im Hintergrund weiterfragen.
   onlineTaktsStoppen();
