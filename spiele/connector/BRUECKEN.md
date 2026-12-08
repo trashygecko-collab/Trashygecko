@@ -6,7 +6,8 @@ Stand: 8. Dezember 2026. Umgestellt und mit zwei Clients geprüft: Pig,
 10.000, Tic Tac Toe, Vier gewinnt, Memory, Mühle, Dame, Halma, Domino,
 Gänsespiel, Schiffe, Chicago, Kniffel, Ship Captain Crew, Cabo, Baccara,
 17 und 4, Sechsundsechzig, Uno, Poker, Schwimmen, Skyjo, Lügen Mäxchen,
-Arschloch und Doodle Jump. 10 Spiele hängen noch an ihren alten Brücken.
+Arschloch, Doodle Jump, Backgammon, Go und Bingo. 7 Spiele hängen noch an
+ihren alten Brücken.
 
 ## Ziel
 
@@ -116,28 +117,31 @@ Ereignisse.
 | Lügen Mäxchen | `window.Maexchen` | `BRUECKE_MAEXCHEN` | **ja** (8.12.2026) |
 | Arschloch | `window.Arschloch` | `BRUECKE_ARSCHLOCH` | **ja** (8.12.2026) |
 | Doodle Jump | `window.DoodleJump` | `BRUECKE_DOODLE` | **ja** (8.12.2026) |
+| Backgammon | `window.Backgammon` | `BRUECKE_BACKGAMMON` | **ja** (8.12.2026) |
+| Go | `window.Go` | `BRUECKE_GO` | **ja** (8.12.2026) |
+| Bingo | `window.Bingo` | `BRUECKE_BINGO` | **ja** (8.12.2026) |
 
-Für diese fünfundzwanzig Spiele sind die alten Funktionen (`pigBrueckeAn`,
+Für diese achtundzwanzig Spiele sind die alten Funktionen (`pigBrueckeAn`,
 `refreshPig`, `pigTaktStarten`, `muehleBrueckeAn`, `refreshDomino`,
 `caboBrueckeAn`, `caboTaktStoppen`, `pokerBrueckeAn`, `refreshSkyjo`, …) aus
 `connector.html` **entfernt**; die Brücke ist die einzige Online-Anbindung.
-Die übrigen **10** Spiele hängen weiter an ihren alten Brücken (siehe
+Die übrigen **7** Spiele hängen weiter an ihren alten Brücken (siehe
 unten) und werden erst nach einem Zwei-Client-Nachweis umgestellt.
 
-## Die übrigen 10 alten Brücken
+## Die übrigen 7 alten Brücken
 
-In `connector.html` stehen noch 10 spielspezifische Brücken (am 8.12.2026
+In `connector.html` stehen noch 7 spielspezifische Brücken (am 8.12.2026
 gezählt: `function …BrueckeAn(`):
 
-backgammon (`bg`), bingo, go, labyrinth (`lab`), malen (`mal`), maumau,
-mastermind (`mm`), quizshow, reversi, schach.
+labyrinth (`lab`), malen (`mal`), maumau, mastermind (`mm`), quizshow,
+reversi, schach.
 
 Für diese gilt: Sie bleiben auf ihren eigenen Brücken (`…BrueckeAn`,
 `refresh…`, eigener Takt). Eine Umstellung auf `TGBruecke` erfolgt erst nach
 einem Zwei-Client-Nachweis je Spiel – dieselbe Regel, mit der die
 fünfundzwanzig umgestellten Spiele geprüft wurden. Spiele mit eigenem
 Brücken-Skript (`pong-bruecke.js`, `gecko-volley-bruecke.js`,
-`gecko-reborn-bruecke.js`) zählen nicht zu diesen 10.
+`gecko-reborn-bruecke.js`) zählen nicht zu diesen 7.
 
 ## Automatischer Eintritt und Start nach Einladung
 
@@ -206,9 +210,9 @@ Auto-Start, Zug/Wurf, gleicher Stand in beiden Rahmen, Neuladen):
 Tic Tac Toe 13, Vier gewinnt 11, Memory 13, Mühle 13, Dame 15, Halma 13,
 Domino 16, Gänsespiel 11, Schiffe 13, Chicago 12, Kniffel 11, Shipcrew 11,
 Cabo 12, Baccara 12, 17 und 4 13, Sechsundsechzig 11, Uno 8, Poker 8,
-Schwimmen 8, Skyjo 9, Lügen Mäxchen 9, Arschloch 8, Doodle Jump 8 Prüfungen
-grün, dazu die leeren Räume mit „Partie eröffnen“ (Halma 4, Schiffe 5) bzw.
+Schwimmen 8, Skyjo 9, Lügen Mäxchen 9, Arschloch 8, Doodle Jump 8, Backgammon 12, Go 10, Bingo 13
+Prüfungen grün, dazu die leeren Räume mit „Partie eröffnen“ (Halma 4, Schiffe 5) bzw.
 „Tisch eröffnen“ (Cabo, Baccara, 17 und 4, Sechsundsechzig, Uno, Poker,
-Schwimmen, Skyjo, Lügen Mäxchen je 6) sowie „Runde eröffnen“ (Arschloch 6)
-und „Rennen eröffnen“ (Doodle Jump 6). Einzelheiten
+Schwimmen, Skyjo, Lügen Mäxchen je 6) sowie „Runde eröffnen“ (Arschloch 6,
+Bingo 1) und „Rennen eröffnen“ (Doodle Jump 6). Einzelheiten
 in `CONNECTOR2.md`.

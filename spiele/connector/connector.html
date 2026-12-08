@@ -2847,13 +2847,13 @@ const SPIEL_ABFRAGEN={
  mastermind:refreshMastermind, memory:()=>BRUECKE_MEMORY.refresh(),
  hold:refreshHold, skyjo:()=>BRUECKE_SKYJO.refresh(), kniffel:()=>BRUECKE_KNIFFEL.refresh(),
  shipcrew:()=>BRUECKE_SHIPCREW.refresh(),
- schach:refreshSchach, chicago:()=>BRUECKE_CHICAGO.refresh(), go:refreshGo, backgammon:refreshBackgammon,
+ schach:refreshSchach, chicago:()=>BRUECKE_CHICAGO.refresh(), go:()=>BRUECKE_GO.refresh(), backgammon:()=>BRUECKE_BACKGAMMON.refresh(),
  maumau:refreshMauMau, siebzehn:()=>BRUECKE_SIEBZEHN.refresh(), baccara:()=>BRUECKE_BACCARA.refresh(),
  schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  cabo:()=>BRUECKE_CABO.refresh(), poker:()=>BRUECKE_POKER.refresh(),
  uno:()=>BRUECKE_UNO.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
  einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen,
- bingo:refreshBingo, wortsuche:refreshWortsuche, domino:()=>BRUECKE_DOMINO.refresh(),
+ bingo:()=>BRUECKE_BINGO.refresh(), wortsuche:refreshWortsuche, domino:()=>BRUECKE_DOMINO.refresh(),
  schlangen:refreshSchlangen, pig:()=>BRUECKE_PIG.refresh(), zehntausend:()=>BRUECKE_ZEHNTAUSEND.refresh(), gaensespiel:()=>BRUECKE_GAENSE.refresh(),
  quizshow:refreshQuiz
 };
@@ -3079,290 +3079,6 @@ async function refreshKalaha(players){
    });
   }
  }
-}
-
-// Backgammon: 24 Punkte, Bar, Auswürfeln, Gammon und Backgammon.
-async function refreshBackgammon(players){
- let game=null;
- try{
-  const response=await fetch("/api/backgammon?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){
-  return;
- }
- currentBackgammonGame=game;
- if(!game)return;
-
- // Steht der Rahmen offen, bekommt das Spiel den Stand über die API.
- // Ohne Rahmen bleibt es bei der Statuszeile im Chat.
- if(bgRahmenOffen()&&!bgLaeuft) bgSpielstand(game,"");
-
- const stand="Im Ziel: "+game.redName+" "+game.off[0]+"/15, "+game.blueName+" "+game.off[1]+"/15";
-
- if(game.status==="active"){
-  const wer=game.player===0?game.redName:game.blueName;
-  const bar=game.bar[0]+game.bar[1]>0?" · auf der Bar: "+game.bar[0]+" / "+game.bar[1]:"";
-  tttStatus("Backgammon läuft – "+stand+", "+wer+" ist am Zug"+bar+".", "backgammon");
-  return;
- }
-
- if(game.status==="finished"){
-  const sieger=game.winner==="red"?game.redName:game.blueName;
-  const art=game.multiplier===3?"Backgammon":game.multiplier===2?"Gammon":"einfacher Sieg";
-  tttStatus("Backgammon beendet – "+sieger+" gewinnt ("+art+", "+game.multiplier+" Punkte).", "backgammon");
-  return;
- }
-
- if(game.status==="invited"){
-  tttStatus("Backgammon: "+game.redName+" gegen "+game.blueName+" – warte …");
-  if(game.blueId===sessionID){
-   addStatusButton("Einladung annehmen", async()=>{
-    if(await gameApiAction("backgammon", "accept")){
-     openGame(gamePath("backgammon"), null, "online");
-    }
-   });
-  }
- }
-}
-
-/* --- Backgammon im Raum ---------------------------------------------------
-   Der Connector hält Raum, Kennung und Abfrage; Brett, Züge, Treffer, Bar,
-   Auswürfeln und Auswertung rechnet das Spiel. Der Stand kommt mit
-   aktion("stand") hinein, Wurf und Zug gehen als backgammon:wurf /
-   backgammon:zug hinaus. */
-const BG_TAKT=900;
-let bgTakt=0, bgLaeuft=false;
-const bgGehoert=new WeakSet();
-
-function bgSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="Backgammon")return null;
- return treffer;
-}
-
-function bgZuhören(spiel){
- if(!spiel||bgGehoert.has(spiel.fenster))return;
- bgGehoert.add(spiel.fenster);
- spiel.fenster.addEventListener("backgammon:wurf",()=>{ bgRaumAktion("roll",{}); });
- spiel.fenster.addEventListener("backgammon:zug",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  bgRaumAktion("move",{from:Number(d.from),to:Number(d.to),die:Number(d.die)});
- });
- spiel.fenster.addEventListener("backgammon:neu",()=>{ bgRaumAktion("reset",{}); });
-}
-
-function bgSpielstand(game,hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=bgSpiel();
- if(!spiel||!activeRoom||!sessionID)return false;
- if(!game)return bgWarten();
- const meiner=game.redId===sessionID||game.blueId===sessionID;
- if(!meiner)return false;
- try{
-  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:game.id||""}});
- }catch(e){}
- try{
-  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
- }catch(e){ return false; }
- return true;
-}
-
-function bgWarten(){
- if(!onlineModusAktiv())return false;
- const spiel=bgSpiel();
- if(!spiel)return false;
- try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
- return true;
-}
-
-async function bgRaumAktion(aktion,daten){
- if(bgLaeuft||!activeRoom||!sessionID)return;
- bgLaeuft=true;
- let text="";
- try{
-  const r=await fetch("/api/backgammon?room="+encodeURIComponent(activeRoom)+"&action="+aktion,{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
-  });
-  if(!r.ok)text=(await r.text()).trim();
- }catch(e){
-  text="Verbindung unterbrochen – der Zug wurde nicht gesendet.";
- }
- try{ await refreshBackgammon(); }catch(e){}
- bgSpielstand(currentBackgammonGame,text);
- bgLaeuft=false;
-}
-
-function bgRahmenOffen(){
- const rahmen=document.getElementById("spielRahmen");
- return !!rahmen && /backgammon\/backgammon\.html/.test(rahmen.getAttribute("src")||"");
-}
-
-function bgBrueckeAn(){
- if(!onlineModusAktiv())return false;
- if(!activeRoom||!sessionID||!bgRahmenOffen())return false;
- const spiel=bgSpiel();
- if(spiel)bgZuhören(spiel);
- bgTaktStarten();
- return true;
-}
-
-function bgTaktStarten(){
- if(bgTakt)return;
- bgTakt=window.setInterval(()=>{
-  if(document.hidden||!bgRahmenOffen())return;
-  const spiel=bgSpiel();
-  if(!spiel)return;
-  bgZuhören(spiel);
-  refreshBackgammon().then(()=>{
-   if(!bgLaeuft)bgSpielstand(currentBackgammonGame,"");
-  }).catch(()=>{});
- },BG_TAKT);
-}
-
-function bgTaktStoppen(){
- if(!bgTakt)return;
- clearInterval(bgTakt);
- bgTakt=0;
-}
-
-// Go: 9x9, zwei Pässe beenden die Partie, dann zählen Steine und Gebiete.
-async function refreshGo(players){
- let game=null;
- try{
-  const response=await fetch("/api/go?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){
-  return;
- }
- currentGoGame=game;
- if(!game)return;
-
- if(game.status==="active"){
-  const wer=game.turn==="B"?game.redName:game.blueName;
-  const fangen="Schwarz fängt "+game.capturedB+", Weiß fängt "+game.capturedW;
-  tttStatus("Go läuft – "+game.redName+" (Schwarz) gegen "+game.blueName+" (Weiß), "+wer+" ist am Zug. "+fangen+".", "go");
-  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("go"), null, "online"));
-  return;
- }
-
- if(game.status==="finished"){
-  const sieger=game.winner==="B"?game.redName:game.blueName;
-  tttStatus("Go beendet – Schwarz "+game.scoreBlack+" : "+game.scoreWhite+" Weiß (mit 6,5 Ausgleich), "+sieger+" gewinnt.", "go");
-  if(game.redId===sessionID||game.blueId===sessionID)addStatusButton("Zum Spiel",()=>openGame(gamePath("go"), null, "online"));
-  return;
- }
-
- if(game.status==="invited"){
-  tttStatus("Go: "+game.redName+" gegen "+game.blueName+" – warte …");
-  if(game.blueId===sessionID){
-   addStatusButton("Einladung annehmen", async()=>{
-    if(await gameApiAction("go", "accept")){
-     openGame(gamePath("go"), null, "online");
-    }
-   });
-  }
- }
-}
-
-/* --- Go im Raum ----------------------------------------------------------
-   Der Connector hält Raum, Kennung und Abfrage; Brett, Freiheiten, Schlagen,
-   Ko und die Auswertung rechnet das Spiel. Der Stand kommt mit
-   aktion("stand") hinein, Zug und Pass gehen als go:zug / go:pass hinaus. */
-const GO_TAKT=1000;
-let goTakt=0, goLaeuft=false;
-const goGehoert=new WeakSet();
-
-function goSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="Go")return null;
- return treffer;
-}
-
-function goZuhören(spiel){
- if(!spiel||goGehoert.has(spiel.fenster))return;
- goGehoert.add(spiel.fenster);
- spiel.fenster.addEventListener("go:zug",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  goRaumAktion("play",{r:Number(d.r),c:Number(d.c)});
- });
- spiel.fenster.addEventListener("go:pass",()=>{ goRaumAktion("pass",{}); });
- spiel.fenster.addEventListener("go:neu",()=>{ goRaumAktion("reset",{}); });
-}
-
-function goSpielstand(game,hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=goSpiel();
- if(!spiel||!activeRoom||!sessionID)return false;
- if(!game)return goWarten();
- const meiner=game.redId===sessionID||game.blueId===sessionID;
- if(!meiner)return false;
- try{
-  spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:game.id||""}});
- }catch(e){}
- try{
-  spiel.api.aktion("stand",{spiel:game,hinweis:hinweis||""});
- }catch(e){ return false; }
- return true;
-}
-
-function goWarten(){
- if(!onlineModusAktiv())return false;
- const spiel=goSpiel();
- if(!spiel)return false;
- try{ spiel.api.start({stil:stilFuerSpiel(),online:{id:sessionID,name:playerName(),marke:""}}); }catch(e){ return false; }
- return true;
-}
-
-async function goRaumAktion(aktion,daten){
- if(goLaeuft||!activeRoom||!sessionID)return;
- goLaeuft=true;
- let text="";
- try{
-  const r=await fetch("/api/go?room="+encodeURIComponent(activeRoom)+"&action="+aktion,{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
-  });
-  if(!r.ok)text=(await r.text()).trim();
- }catch(e){
-  text="Verbindung unterbrochen – der Zug wurde nicht gesendet.";
- }
- try{ await refreshGo(); }catch(e){}
- goSpielstand(currentGoGame,text);
- goLaeuft=false;
-}
-
-function goRahmenOffen(){
- const rahmen=document.getElementById("spielRahmen");
- return !!rahmen && /go\/go\.html/.test(rahmen.getAttribute("src")||"");
-}
-
-function goBrueckeAn(){
- if(!onlineModusAktiv())return false;
- if(!activeRoom||!sessionID||!goRahmenOffen())return false;
- goTaktStarten();
- return true;
-}
-
-function goTaktStarten(){
- if(goTakt)return;
- goTakt=window.setInterval(()=>{
-  if(document.hidden||!goRahmenOffen())return;
-  const spiel=goSpiel();
-  if(!spiel)return;
-  goZuhören(spiel);
-  refreshGo().then(()=>{
-   if(!goLaeuft)goSpielstand(currentGoGame,"");
-  }).catch(()=>{});
- },GO_TAKT);
-}
-
-function goTaktStoppen(){
- if(!goTakt)return;
- clearInterval(goTakt);
- goTakt=0;
 }
 
 // Schach: Weiß gegen Schwarz, mit Rochade, En passant und Umwandlung.
@@ -4349,194 +4065,6 @@ async function refreshQuiz(players){
   addStatusButton("Bereit",async()=>{ if(await gameApiAction("quizshow","ready"))await refreshPlayers(); });
  }else{
   addStatusButton("Los",async()=>{ if(await gameApiAction("quizshow","start"))openGame(gamePath("quizshow"), null, "online"); });
- }
-}
-
-/* --- Bingo im Raum -------------------------------------------------------
-   Schnittstelle 2.0: Regeln, Startbildschirm und lokale Runde liegen im Spiel.
-   Der Connector hält Raum, Kennung, Lobby und Serverstand und nimmt die
-   Absichten des Spiels als bingo:* entgegen. Das Spiel ruft selbst kein
-   /api/ auf und liest keinen Raum aus der Adresse. */
-const BINGO_TAKT = 1000;
-let bingoTakt = 0, bingoLaeuft = false, bingoWarteschlange = [];
-const bingoGehoert = new WeakSet();
-
-function bingoSpiel(){
- const treffer = apiImRahmen();
- if(!treffer || treffer.name !== "Bingo") return null;
- return treffer;
-}
-
-function bingoOnlineGewuenscht(){
- return !!(framePartie && framePartie.gameId === "bingo" &&
-  framePartie.modus === "online");
-}
-
-function bingoZuhören(spiel){
- if(!spiel || bingoGehoert.has(spiel.fenster.document)) return;
- bingoGehoert.add(spiel.fenster.document);
- const an = (ereignis, aktion, text, zahl) => {
-  spiel.fenster.addEventListener("bingo:" + ereignis, ev => {
-   const d = ev && ev.detail ? ev.detail : {};
-   let daten = {};
-   if(zahl){
-    const z = Number(d.zahl);
-    if(!Number.isInteger(z) || z < 1 || z > 75) return;
-    daten = {zahl:z};
-   }
-   bingoAktion(aktion, daten, text);
-  });
- };
- an("create", "create", "Verbindung unterbrochen – die Runde wurde nicht eröffnet.");
- an("beitreten", "join", "Verbindung unterbrochen – der Beitritt wurde nicht gesendet.");
- an("bereit", "ready", "Verbindung unterbrochen – die Bereitschaft wurde nicht gesendet.");
- an("start", "start", "Verbindung unterbrochen – der Start wurde nicht gesendet.");
- an("ziehen", "ziehen", "Verbindung unterbrochen – die Zahl wurde nicht gezogen.");
- an("markieren", "markieren", "Verbindung unterbrochen – die Marke wurde nicht gesendet.", true);
- an("bingo", "bingo", "Verbindung unterbrochen – das Bingo wurde nicht gesendet.");
- an("naechste", "naechste", "Verbindung unterbrochen – die nächste Runde wurde nicht angefragt.");
- an("reset", "reset", "Verbindung unterbrochen – die neue Runde wurde nicht angefragt.");
-}
-
-function bingoAktion(aktion, daten, fehlertext){
- if(!activeRoom || !sessionID) return;
- if(bingoWarteschlange.length >= 12) bingoWarteschlange.shift();
- bingoWarteschlange.push({aktion:aktion, daten:daten || {}, fehlertext:fehlertext});
- bingoNaechsteAktion();
-}
-
-async function bingoNaechsteAktion(){
- if(bingoLaeuft) return;
- const eintrag = bingoWarteschlange.shift();
- if(!eintrag) return;
- bingoLaeuft = true;
- let text = "";
- try{
-  const r = await fetch("/api/bingo?room=" + encodeURIComponent(activeRoom) +
-   "&action=" + encodeURIComponent(eintrag.aktion), {
-   method:"POST", headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID}, eintrag.daten || {}))
-  });
-  if(!r.ok) text = (await r.text()).trim();
- }catch(e){
-  text = eintrag.fehlertext || "Verbindung unterbrochen – die Aktion wurde nicht gesendet.";
- }
- try{ await refreshBingo(null, text); }
- catch(e){ bingoSpielstand(currentBingoGame, text); }
- bingoLaeuft = false;
- if(bingoWarteschlange.length) bingoNaechsteAktion();
-}
-
-function bingoSpielstand(game, hinweis){
- if(!onlineModusAktiv())return false;
- const spiel = bingoSpiel();
- if(!spiel || !activeRoom || !sessionID) return false;
- bingoZuhören(spiel);
- if(!game) return bingoWarten(hinweis);
- const spieler = Array.isArray(game.spieler) ? game.spieler : [];
- const ich = spieler.find(p => p.id === sessionID);
- let zustand = null;
- try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
- if(!zustand || zustand.modus !== "online"){
-  try{
-   spiel.api.start({stil:stilFuerSpiel(), online:{
-    id:sessionID, name:ich ? ich.name : playerName(), marke:game.id || ""
-   }});
-  }catch(e){}
- }
- try{ spiel.api.aktion("stand", {spiel:game, hinweis:hinweis || ""}); }
- catch(e){ return false; }
- return true;
-}
-
-function bingoWarten(hinweis){
- if(!onlineModusAktiv())return false;
- const spiel = bingoSpiel();
- if(!spiel) return false;
- bingoZuhören(spiel);
- try{
-  let zustand = null;
-  try{ zustand = spiel.api.zustand ? spiel.api.zustand() : null; }catch(e){}
-  if(!zustand || zustand.modus !== "online"){
-   spiel.api.start({stil:stilFuerSpiel(), online:{
-    id:sessionID, name:playerName(), marke:""
-   }});
-  }
-  spiel.api.aktion("stand", {spiel:null, hinweis:typeof hinweis === "string" ? hinweis : ""});
- }catch(e){ return false; }
- return true;
-}
-
-function bingoRahmenOffen(){
- const rahmen = document.getElementById("spielRahmen");
- return !!rahmen && /bingo\/bingo\.html/.test(rahmen.getAttribute("src") || "");
-}
-
-function bingoBrueckeAn(){
- if(!onlineModusAktiv())return false;
- if(!activeRoom || !sessionID || !bingoRahmenOffen() || !bingoOnlineGewuenscht()) return false;
- bingoTaktStarten();
- const spiel = bingoSpiel();
- if(!spiel) return false;
- bingoZuhören(spiel);
- refreshBingo().catch(() => {});
- return true;
-}
-
-function bingoTaktStarten(){
- if(bingoTakt) return;
- bingoTakt = window.setInterval(() => {
-  if(document.hidden || !bingoRahmenOffen() || !bingoOnlineGewuenscht() || bingoLaeuft) return;
-  const spiel = bingoSpiel();
-  if(!spiel) return;
-  bingoZuhören(spiel);
-  refreshBingo().catch(() => {});
- }, BINGO_TAKT);
-}
-
-function bingoTaktStoppen(){
- if(!bingoTakt) return;
- clearInterval(bingoTakt);
- bingoTakt = 0;
-}
-
-async function refreshBingo(players, hinweis){
- let game = null;
- try {
-  const response = await fetch("/api/bingo?room=" + encodeURIComponent(activeRoom) +
-   "&id=" + encodeURIComponent(sessionID), {cache:"no-store"});
-  if (!response.ok) throw Error();
-  game = (await response.json()).game;
- } catch (e) {
-  if (framePartie && framePartie.gameId === "bingo" && bingoOnlineGewuenscht()) {
-   bingoSpielstand(currentBingoGame, hinweis || "");
-  }
-  return;
- }
- currentBingoGame = game;
-
- if (framePartie && framePartie.gameId === "bingo") {
-  if (!bingoOnlineGewuenscht()) return;
-  if (game) bingoSpielstand(game, hinweis || "");
-  else bingoWarten(hinweis || "");
-  return;
- }
- if (!game) return;
- const ich = game.spieler.find(s => s.id === sessionID);
- if (game.status !== "invited") {
-  tttStatus(game.status === "spiel"
-   ? "Bingo läuft – " + game.gezogen.length + " Zahlen gezogen, " + game.spieler[game.zug].name + " zieht als Nächstes."
-   : (game.note || "Bingo beendet."), "bingo");
-  if (ich) addStatusButton("Zum Spiel", () => openGame(gamePath("bingo"), null, "online"));
-  return;
- }
- tttStatus("Bingo: " + game.spieler.length + " am Tisch – warte auf Bereitschaft.", "bingo");
- if (!ich) {
-  addStatusButton("Mitspielen", async () => { if (await gameApiAction("bingo", "join")) await refreshPlayers(); });
- } else if (!ich.ready) {
-  addStatusButton("Bereit", async () => { if (await gameApiAction("bingo", "ready")) await refreshPlayers(); });
- } else {
-  addStatusButton("Los", async () => { if (await gameApiAction("bingo", "start")) openGame(gamePath("bingo"), null, "online"); });
  }
 }
 
@@ -5831,6 +5359,152 @@ const BRUECKE_DOODLE = TGBruecke.anmelden({
    if (await BRUECKE_DOODLE.senden("start", { spieler: Math.max(2, liste.length) })) openGame(gamePath("doodlejump"), null, "online");
   } }];
  }
+});
+
+/* Backgammon über die generische Brücke: Der Connector hält Raum, Kennung
+   und Abfrage; Brett, Züge, Treffer, Bar, Auswürfeln und Auswertung rechnet
+   das Spiel. Der Stand kommt mit aktion("stand", {spiel, hinweis}) hinein,
+   Wurf, Zug und Neustart gehen als backgammon:wurf / :zug / :neu hinaus. */
+const BRUECKE_BACKGAMMON = TGBruecke.anmelden({
+ id: "backgammon", api: "/api/backgammon", spielName: "Backgammon", praefix: "backgammon", statusId: "backgammon",
+ // Zwei feste Sitze statt einer Spielerliste: Rot lädt Blau ein.
+ spieler: game => [
+  { id: game.redId, name: game.redName },
+  { id: game.blueId, name: game.blueName }
+ ].filter(p => p && p.id),
+ takt: { spiel: 900 },
+ aktionen: {
+  wurf: { aktion: "roll", daten: () => ({}) },
+  zug: { aktion: "move", daten: d => ({ from: Number(d.from), to: Number(d.to), die: Number(d.die) }) },
+  neu: { aktion: "reset", daten: () => ({}) }
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
+ vorStand: (api, game) => {
+  // Die Seite behält Kennung und Marke nur, wenn start() sie erneut bekommt;
+  // im laufenden Spiel ändert start({online}) nur diese Felder.
+  try { api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: (game && game.id) || "" } }); } catch (e) {}
+ },
+ stand: game => {
+  currentBackgammonGame = game;
+  if (game.redId !== sessionID && game.blueId !== sessionID) return null;   // Zuschauer
+  return { spiel: game, hinweis: "" };
+ },
+ status: (game, ich, liste) => {
+  if (game.status === "active") {
+   const stand = "Im Ziel: " + game.redName + " " + game.off[0] + "/15, " + game.blueName + " " + game.off[1] + "/15";
+   const wer = game.player === 0 ? game.redName : game.blueName;
+   const bar = game.bar[0] + game.bar[1] > 0 ? " · auf der Bar: " + game.bar[0] + " / " + game.bar[1] : "";
+   return "Backgammon läuft – " + stand + ", " + wer + " ist am Zug" + bar + ".";
+  }
+  if (game.status === "finished") {
+   const sieger = game.winner === "red" ? game.redName : game.blueName;
+   const art = game.multiplier === 3 ? "Backgammon" : game.multiplier === 2 ? "Gammon" : "einfacher Sieg";
+   return "Backgammon beendet – " + sieger + " gewinnt (" + art + ", " + game.multiplier + " Punkte).";
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => (ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("backgammon"), null, "online") }] : []),
+ lobbyStatus: game => "Backgammon: " + game.redName + " gegen " + game.blueName + " – warte auf Annahme …",
+ lobbyKnoepfe: (game, ich) => {
+  if (game.status !== "invited" || game.blueId !== sessionID) return [];
+  return [{ text: "Einladung annehmen", ausfuehren: async () => {
+   if (await BRUECKE_BACKGAMMON.senden("accept", {})) openGame(gamePath("backgammon"), null, "online");
+  } }];
+ }
+});
+
+/* Go über die generische Brücke: Brett, Freiheiten, Schlagen, Ko und die
+   Auswertung rechnet das Spiel. Zug, Pass und Neustart gehen als go:zug /
+   go:pass / go:neu hinaus, der Stand kommt mit aktion("stand") hinein. */
+const BRUECKE_GO = TGBruecke.anmelden({
+ id: "go", api: "/api/go", spielName: "Go", praefix: "go", statusId: "go",
+ spieler: game => [
+  { id: game.redId, name: game.redName },
+  { id: game.blueId, name: game.blueName }
+ ].filter(p => p && p.id),
+ takt: { spiel: 1000 },
+ aktionen: {
+  zug: { aktion: "play", daten: d => ({ r: Number(d.r), c: Number(d.c) }) },
+  pass: { aktion: "pass", daten: () => ({}) },
+  neu: { aktion: "reset", daten: () => ({}) }
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
+ vorStand: (api, game) => {
+  try { api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: (game && game.id) || "" } }); } catch (e) {}
+ },
+ stand: game => {
+  currentGoGame = game;
+  if (game.redId !== sessionID && game.blueId !== sessionID) return null;
+  return { spiel: game, hinweis: "" };
+ },
+ status: (game, ich, liste) => {
+  if (game.status === "active") {
+   const wer = game.turn === "B" ? game.redName : game.blueName;
+   return "Go läuft – " + game.redName + " (Schwarz) gegen " + game.blueName + " (Weiß), " + wer + " ist am Zug. Schwarz fängt " + game.capturedB + ", Weiß fängt " + game.capturedW + ".";
+  }
+  if (game.status === "finished") {
+   const sieger = game.winner === "B" ? game.redName : game.blueName;
+   return "Go beendet – Schwarz " + game.scoreBlack + " : " + game.scoreWhite + " Weiß (mit 6,5 Ausgleich), " + sieger + " gewinnt.";
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => (ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("go"), null, "online") }] : []),
+ lobbyStatus: game => "Go: " + game.redName + " gegen " + game.blueName + " – warte …",
+ lobbyKnoepfe: (game, ich) => {
+  if (game.status !== "invited" || game.blueId !== sessionID) return [];
+  return [{ text: "Einladung annehmen", ausfuehren: async () => {
+   if (await BRUECKE_GO.senden("accept", {})) openGame(gamePath("go"), null, "online");
+  } }];
+ }
+});
+
+/* Bingo über die generische Brücke: Regeln, Startbildschirm und lokale Runde
+   liegen im Spiel; der Connector hält Raum, Kennung, Lobby und Serverstand.
+   Absichten kommen als bingo:ziehen / :markieren / :bingo / :naechste /
+   :reset und die Lobby-Absichten als bingo:create / :beitreten / :bereit /
+   :start. Eine Marke zählt nur zwischen 1 und 75. */
+const BRUECKE_BINGO = TGBruecke.anmelden({
+ id: "bingo", api: "/api/bingo", spielName: "Bingo", praefix: "bingo", statusId: "bingo",
+ takt: { spiel: 1000 },
+ aktionen: {
+  create: "create", beitreten: "join", bereit: "ready", start: "start",
+  ziehen: "ziehen",
+  markieren: {
+   dynamisch: d => {
+    const z = Number(d && d.zahl);
+    return Number.isInteger(z) && z >= 1 && z <= 75 ? "markieren" : "";
+   },
+   daten: d => ({ zahl: Number(d.zahl) })
+  },
+  bingo: "bingo", naechste: "naechste", reset: "reset"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
+ vorStand: (api, game) => {
+  let zustand = null;
+  try { zustand = api.zustand ? api.zustand() : null; } catch (e) {}
+  if (zustand && zustand.modus === "online") return;
+  const spieler = Array.isArray(game && game.spieler) ? game.spieler : [];
+  const ich = spieler.find(p => p.id === sessionID);
+  try {
+   api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: ich ? ich.name : playerName(), marke: (game && game.id) || "" } });
+  } catch (e) {}
+ },
+ stand: game => { currentBingoGame = game; return { spiel: game, hinweis: "" }; },
+ ohneStand: () => ({
+  text: "Bingo: noch keine Runde im Raum.",
+  knoepfe: [{ text: "Runde eröffnen", ausfuehren: () => BRUECKE_BINGO.senden("create", {}) }]
+ }),
+ status: (game, ich, liste) => {
+  if (game.status === "spiel") {
+   const gezogen = Array.isArray(game.gezogen) ? game.gezogen.length : 0;
+   const dran = Array.isArray(game.spieler) ? game.spieler[game.zug] : null;
+   return "Bingo läuft – " + gezogen + " Zahlen gezogen, " + (dran ? dran.name : "jemand") + " zieht als Nächstes.";
+  }
+  return game.note || "Bingo beendet.";
+ },
+ knoepfe: (game, ich) => (ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("bingo"), null, "online") }] : []),
+ lobbyStatus: (game, ich, liste) => "Bingo: " + liste.length + " am Tisch – warte auf Bereitschaft.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("bingo", ich)
 });
 
 /* --- 10.000 im Raum -------------------------------------------------------
@@ -7984,7 +7658,7 @@ function mitHerkunft(url){
 // Alle Online-Takte anhalten. Beim Wechsel von einer Online-Partie auf
 // "Am Gerät spielen" darf kein alter Takt den lokalen Rahmen überschreiben.
 function onlineTaktsStoppen(){
- bgTaktStoppen(); goTaktStoppen(); schachTaktStoppen();
+ BRUECKE_BACKGAMMON.taktStoppen(); BRUECKE_GO.taktStoppen(); schachTaktStoppen();
  BRUECKE_TICTACTOE.taktStoppen(); BRUECKE_SCHIFFE.taktStoppen(); BRUECKE_CHICAGO.taktStoppen();
  BRUECKE_KNIFFEL.taktStoppen(); BRUECKE_SHIPCREW.taktStoppen(); BRUECKE_SIEBZEHN.taktStoppen();
  BRUECKE_SECHSUNDSECHZIG.taktStoppen(); BRUECKE_BACCARA.taktStoppen(); BRUECKE_CABO.taktStoppen();
@@ -7992,7 +7666,7 @@ function onlineTaktsStoppen(){
  if(maumauTakt){clearInterval(maumauTakt);maumauTakt=0;maumauLaeuft=false;}
  BRUECKE_UNO.taktStoppen(); BRUECKE_SCHWIMMEN.taktStoppen();
  BRUECKE_MAEXCHEN.taktStoppen(); BRUECKE_ARSCHLOCH.taktStoppen(); BRUECKE_SKYJO.taktStoppen(); BRUECKE_DOODLE.taktStoppen();
- reversiTaktStoppen(); bingoTaktStoppen(); BRUECKE_PIG.taktStoppen(); BRUECKE_ZEHNTAUSEND.taktStoppen(); quizshowTaktStoppen();
+ reversiTaktStoppen(); BRUECKE_BINGO.taktStoppen(); BRUECKE_PIG.taktStoppen(); BRUECKE_ZEHNTAUSEND.taktStoppen(); quizshowTaktStoppen();
  streichholzTaktStoppen(); BRUECKE_MUEHLE.taktStoppen(); BRUECKE_DAME.taktStoppen(); BRUECKE_HALMA.taktStoppen();
  BRUECKE_DOMINO.taktStoppen(); BRUECKE_GAENSE.taktStoppen();
  if(typeof labTakt!=="undefined"&&labTakt){clearInterval(labTakt);labTakt=0;}
@@ -9122,8 +8796,8 @@ function rahmenLeeren(){
  BRUECKE_DAME.taktStoppen();
  BRUECKE_HALMA.taktStoppen();
  schachTaktStoppen();
- bgTaktStoppen();
- goTaktStoppen();
+ BRUECKE_BACKGAMMON.taktStoppen();
+ BRUECKE_GO.taktStoppen();
  reversiTaktStoppen();
  BRUECKE_DOMINO.taktStoppen();
  BRUECKE_GAENSE.taktStoppen();
@@ -9138,7 +8812,7 @@ function rahmenLeeren(){
  quizshowTaktStoppen();
  BRUECKE_ARSCHLOCH.taktStoppen();
  BRUECKE_MAEXCHEN.taktStoppen();
- bingoTaktStoppen();
+ BRUECKE_BINGO.taktStoppen();
  BRUECKE_BACCARA.taktStoppen();
  BRUECKE_CABO.taktStoppen();
  BRUECKE_SIEBZEHN.taktStoppen();
@@ -9219,7 +8893,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 document.getElementById("spielRahmen").addEventListener("load", () => {
  stilAnSpiel();
  if(onlineModusAktiv()){
-  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); mmBrueckeAn(); mmTaktStarten(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); BRUECKE_CHICAGO.an(); BRUECKE_KNIFFEL.an(); BRUECKE_SHIPCREW.an(); quizshowBrueckeAn(); BRUECKE_ARSCHLOCH.an(); BRUECKE_BACCARA.an(); BRUECKE_CABO.an(); maumauBrueckeAn(); BRUECKE_POKER.an(); BRUECKE_SECHSUNDSECHZIG.an(); BRUECKE_SIEBZEHN.an(); BRUECKE_SCHWIMMEN.an(); BRUECKE_MAEXCHEN.an(); bingoBrueckeAn(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); BRUECKE_SKYJO.an(); BRUECKE_UNO.an(); BRUECKE_DOODLE.an(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn();
+  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); mmBrueckeAn(); mmTaktStarten(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); BRUECKE_CHICAGO.an(); BRUECKE_KNIFFEL.an(); BRUECKE_SHIPCREW.an(); quizshowBrueckeAn(); BRUECKE_ARSCHLOCH.an(); BRUECKE_BACCARA.an(); BRUECKE_CABO.an(); maumauBrueckeAn(); BRUECKE_POKER.an(); BRUECKE_SECHSUNDSECHZIG.an(); BRUECKE_SIEBZEHN.an(); BRUECKE_SCHWIMMEN.an(); BRUECKE_MAEXCHEN.an(); BRUECKE_BINGO.an(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); BRUECKE_SKYJO.an(); BRUECKE_UNO.an(); BRUECKE_DOODLE.an(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); BRUECKE_BACKGAMMON.an(); BRUECKE_GO.an(); reversiBrueckeAn();
  }else{
   // Lokal: kein Online-Takt darf im Hintergrund weiterfragen.
   onlineTaktsStoppen();
