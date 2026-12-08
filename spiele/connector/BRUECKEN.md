@@ -2,12 +2,12 @@
 
 # Generische Online-Brücke 2.0
 
-Stand: 8. Dezember 2026. Umgestellt und mit zwei Clients geprüft: Pig,
-10.000, Tic Tac Toe, Vier gewinnt, Memory, Mühle, Dame, Halma, Domino,
-Gänsespiel, Schiffe, Chicago, Kniffel, Ship Captain Crew, Cabo, Baccara,
-17 und 4, Sechsundsechzig, Uno, Poker, Schwimmen, Skyjo, Lügen Mäxchen,
-Arschloch, Doodle Jump, Backgammon, Go, Bingo, Mau Mau, Mastermind und
-Reversi. 4 Spiele hängen noch an ihren alten Brücken.
+Stand: 8. Dezember 2026. Von den **63** Spielen des Registers laufen **31**
+über `TGBruecke` – 26 vollständig, 5 als Hybrid mit eigener Seiten-API
+(Halma, Domino, Gänsespiel, Kniffel, Ship Captain Crew). **4** Spiele hängen
+noch an ihren alten Einzelbrücken, **28** sind Sonderwege ohne
+Brückenanmeldung. Einen Zwei-Client-Nachweis gibt es für **39** Spiele,
+für **24** fehlt er.
 
 ## Ziel
 
@@ -127,9 +127,10 @@ Ereignisse.
 Für diese einunddreißig Spiele sind die alten Funktionen (`pigBrueckeAn`,
 `refreshPig`, `pigTaktStarten`, `muehleBrueckeAn`, `refreshDomino`,
 `caboBrueckeAn`, `caboTaktStoppen`, `pokerBrueckeAn`, `refreshSkyjo`, …) aus
-`connector.html` **entfernt**; die Brücke ist die einzige Online-Anbindung.
-Die übrigen **4** Spiele hängen weiter an ihren alten Brücken (siehe
-unten) und werden erst nach einem Zwei-Client-Nachweis umgestellt.
+`connector.html` **entfernt**. Bei 26 von ihnen ist die Brücke die einzige
+Online-Anbindung; die fünf Hybride führen ihre Partie zusätzlich über die
+eigene Seiten-API und liefern aus `stand` `null`. Daneben hängen **4** Spiele
+an ihren alten Brücken und **28** haben keine Brückenanmeldung (siehe unten).
 
 ## Die übrigen 4 alten Brücken
 
@@ -144,6 +145,47 @@ einem Zwei-Client-Nachweis je Spiel – dieselbe Regel, mit der die
 einunddreißig umgestellten Spiele geprüft wurden. Spiele mit eigenem
 Brücken-Skript (`pong-bruecke.js`, `gecko-volley-bruecke.js`,
 `gecko-reborn-bruecke.js`) zählen nicht zu diesen 4.
+
+## Die 28 Sonderwege
+
+Diese Spiele haben keine `TGBruecke`-Anmeldung. Sie übertragen ihren Stand
+über eine eigene Seiten-API oder ein eigenes Brücken-Skript. Am 8.12.2026 aus
+dem Register gezählt (63 − 31 − 4):
+
+- **acht Würfelspiele:** der-turm, eins-bis-sechzehn, fenster, rentmeister,
+  streichhoelzer, teure-sieben, unter-oder-ueber, wuerfelpoker – ihnen fehlt
+  der Statusabruf in `SPIEL_ABFRAGEN`.
+- **sieben Einladungsspiele:** paare, kaesekaestche, sim, kalaha,
+  streichholzspiel, hold, tetris – `invite/accept` statt
+  `create/join/ready/start`.
+- **dreizehn weitere:** menschaerger, risiko, schlangen, pong, geckovolley,
+  geckoreborn, tron, bomberman, bubble, snake, einsxeins, galgen, wortsuche –
+  eigene Seiten-API bzw. eigenes Brücken-Skript (`pong-bruecke.js`,
+  `gecko-volley-bruecke.js`, `gecko-reborn-bruecke.js`); auch `risiko` hat
+  keinen Statusabruf in `SPIEL_ABFRAGEN`.
+
+### Statuszeile der Sonderwege (8.12.2026)
+
+Die acht Würfelspiele, Doodle Jump und Risiko haben jetzt eine Statuszeile im
+Connector. Er fragt dafür dieselbe API ab, die auch die Seite liest
+(`/api/wuerfel?…&action=stand`, `/api/doodlejump`, `/api/risiko`) und zeigt
+Titel, Am-Zug bzw. Phase und Ergebnis. Im leeren Raum bietet er „Runde
+eröffnen“ (Würfel), „Rennen eröffnen“ (Doodle Jump) bzw. „Partie eröffnen“
+(Risiko) an, danach „Mitspielen“, „Bereit“ und „Los“. Dafür gehört die im
+Rahmen offene Partie immer zum Abfragekreis (`framePartie.gameId`), nicht nur
+eine laufende Einladung.
+
+**Weiter offen:** Die acht Würfelspiele und Risiko melden keine geladene
+Spielseite (`POST /api/partie … action=seite`), weil ihre Seiten keine
+Fensterschnittstelle (`start`, `bereit`, `zustand`, `aktion`) anbieten. Der
+automatische Eintritt nach einer Einladung startet sie deshalb nicht von
+selbst; die Runde wird über die Statuszeile eröffnet und gestartet. Das ist
+der nächste Schritt für diese Gruppe.
+
+Für sie gilt dieselbe Regel: Umstellung auf `TGBruecke` erst nach einem
+Zwei-Client-Nachweis. Nur für einen Teil von ihnen liegt einer vor (u. a.
+Tron, Tetris, Bomberman, Pong, Snake, Bubble); insgesamt fehlt ein
+ausreichender Zwei-Client-Test für **24 der 63** Spiele.
 
 ## Automatischer Eintritt und Start nach Einladung
 

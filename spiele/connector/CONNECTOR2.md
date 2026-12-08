@@ -155,7 +155,19 @@ noch Einladung noch Übertragung selbst.
 Gemessen am 08.12.2026 gegen einen laufenden Connector: je Spiel ein eigener
 privater Raum, zwei Spieler, dann `create`/`join`/`ready`/`start` und
 Zustandsabruf. „trägt“ heißt: der einheitliche Eintritt funktioniert mit der
-echten Spiel-API.
+echten Spiel-API. Die Spalte „create/join/start“ nennt die Statuscodes des
+Eintrittslaufs; ein `400` heißt, dass die Spiel-API diese Aktion nicht kennt
+(eigene Einladung `invite/accept`), nicht dass der Eintritt trägt. Nach dem
+Register stehen 45 Spiele auf `standard`, 17 auf `einladung`, 1 auf
+`gemeinsam` (malen).
+
+Nachtrag 8.12.2026: Die acht Würfelspiele, Doodle Jump und Risiko haben eine
+Statuszeile im Connector (Titel, Am-Zug/Phase, Ergebnis; im leeren Raum
+„Runde/Rennen/Partie eröffnen“). Ihr automatischer Eintritt bleibt offen: Die
+Würfelspiele und Risiko bieten keine Fensterschnittstelle an und melden damit
+keine geladene Spielseite – der Start läuft dort über die Statuszeile. Bei
+diesen Spielen heißt „trägt“ in der Tabelle deshalb: create/join/start
+funktionieren über die API, nicht: der Eintritt startet von selbst.
 
 | Spiel | Art | Profil | min–max | create/join/start | Stand |
 | --- | --- | --- | --- | --- | --- |
@@ -221,15 +233,21 @@ echten Spiel-API.
 | `galgen` | tisch | runde | 2–6 | 200/200/200 | trägt |
 | `quizshow` | tisch | runde | 2–6 | 200/200/200 | trägt |
 | `wortsuche` | tisch | runde | 2–6 | 200/200/200 | trägt |
-| `malen` | gemeinsam | runde | 2–8 | 400/400/400 | kein Start (Malbrett) |### Was am Eintritt noch fehlt
+| `malen` | gemeinsam | runde | 2–8 | 400/400/400 | kein Start (Malbrett) |
 
-- **17 Brettspiele mit eigener Einladung** (`art: einladung`): tictactoe,
+### Was am Eintritt noch fehlt
+
+- **17 Spiele mit eigener Einladung** (`art: einladung`): tictactoe,
   viergewinnt, dame, paare, kaesekaestche, sim, kalaha, streichholzspiel,
   muehle, reversi, hold, mastermind, memory, schach, go, backgammon, tetris.
-  Ihre API kennt `invite/accept/decline` statt `create/join/ready/start`. Der
-  Raumwechsel und das Öffnen der Seite funktionieren schon automatisch, der
-  Start nicht – dafür bekommen sie einen Eintrittsadapter (invite → create,
-  accept → join) oder die vier Standardaktionen.
+  Ihre API kennt `invite/accept/decline` statt `create/join/ready/start`; ein
+  `create` quittiert sie mit 400. Neun von ihnen (tictactoe, viergewinnt,
+  dame, muehle, reversi, mastermind, memory, go, backgammon) laufen trotzdem
+  über `TGBruecke` und sind mit zwei Clients geprüft. Die übrigen acht
+  (paare, kaesekaestche, sim, kalaha, streichholzspiel, hold, tetris, schach)
+  sind Sonderwege bzw. alte Brücke; für einen einheitlichen Eintritt bekommen
+  sie einen Adapter (invite → create, accept → join) oder die vier
+  Standardaktionen.
 - **`halma`**: create verlangt eine Variante/Spielerzahl („Für Klassisches
   Halma sind 2, 4 Spieler erlaubt“). Einstellungen im Register hinterlegen.
 - **`shipcrew`**: create verlangt `runden` (1, 3, 5 oder 10).
@@ -288,8 +306,10 @@ echten Spiel-API.
 | Cabo, Baccara, 17 und 4, Sechsundsechzig (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Bereit | je 6 Prüfungen grün |
 | Uno, Poker, Schwimmen, Skyjo (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Lobby-Knopf (Skyjo über 404) | je 6 Prüfungen grün |
 
-**Nur gemessen (ein Eintrittslauf je Spiel, keine Partie gespielt):** die
-übrigen 58 Spiele der Tabelle oben – Statuscodes und Zustand, kein Spielzug.
+**Nur gemessen (ein Eintrittslauf je Spiel, keine Partie gespielt):** 24 der
+63 Spiele – Statuscodes und Zustand, kein Spielzug. Für diese 24 fehlt ein
+ausreichender Zwei-Client-Test; 39 Spiele haben einen, davon 4 bis zum
+Spielende. Kein Spiel ist offline.
 
 **Nur statisch geprüft:** die Fensterschnittstellen der Spiele, die noch keine
 `TGBruecke`-Anmeldung haben (ihre Seiten und ihre Go-APIs wurden gelesen, nicht
@@ -309,22 +329,37 @@ im Browser gespielt).
    17 und 4, Sechsundsechzig, Uno, Poker, Schwimmen, Skyjo, Lügen Mäxchen,
    Arschloch, Doodle Jump, Backgammon, Go, Bingo, Mau Mau, Mastermind und
    Reversi.
-4. Echtzeitprofile außer Gecko Volley an den Kanal anschließen (die Seiten
+4. Die 28 Sonderwege ohne Brückenanmeldung abbauen oder als Ausnahmen
+   festschreiben: acht Würfelspiele (der-turm, eins-bis-sechzehn, fenster,
+   rentmeister, streichhoelzer, teure-sieben, unter-oder-ueber, wuerfelpoker),
+   sieben Einladungsspiele (paare, kaesekaestche, sim, kalaha,
+   streichholzspiel, hold, tetris) und dreizehn weitere (menschaerger,
+   risiko, schlangen, pong, geckovolley, geckoreborn, tron, bomberman,
+   bubble, snake, einsxeins, galgen, wortsuche).
+5. Echtzeitprofile außer Gecko Volley an den Kanal anschließen (die Seiten
    bringen eigene WS-Clients mit; sie werden auf `TGBruecke`-Meldungen
    umgestellt, nicht auf neue Eigenbauten).
-5. `malen` bleibt bewusst ohne Start.
+6. `malen` bleibt bewusst ohne Start.
+7. Die acht Würfelspiele und Risiko brauchen eine Fensterschnittstelle
+   (`start`, `bereit`, `zustand`, `aktion`) bzw. eine Meldung der geladenen
+   Seite, damit der automatische Eintritt sie startet. Bis dahin übernimmt
+   die Statuszeile Lobby und Start.
 
 ## 10. Nachweisbare Größen (08.12.2026)
 
 - 63 Spiele im Vertrag, 63 zentrale Einträge; `go test ./...` grün
   (connector 89,1 s, connector-online 56,7 s).
-- 41 von 63 tragen den einheitlichen Eintritt; 17 brauchen den Einladungs-Adapter,
-  5 Einzelfälle (siehe oben).
+- 45 der 63 stehen im Register auf `standard`, 17 auf `einladung`, 1 auf
+  `gemeinsam` (malen). Ein 400 im Eintrittslauf ist kein tragender Eintritt.
 - 9 Spiele im Echtzeitprofil, 54 im Rundenprofil.
+- Statuszeile: 10 Spiele fragen ihren Stand im Connector ab (acht
+  Würfelspiele, Doodle Jump, Risiko); Zwei-Client-Lauf „Der Turm“ 22
+  Prüfungen grün, Statuszeilen aller zehn im leeren Raum geprüft.
 - Ein `/api/vertrag`-Ruf liefert alle 63 Verträge (einmal je Seite, ~14 KB).
 - 31 Spiele laufen über `TGBruecke` (Pig, 10.000, Tic Tac Toe, Vier gewinnt,
   Memory, Mühle, Dame, Halma, Domino, Gänsespiel, Schiffe, Chicago, Kniffel,
   Ship Captain Crew, Cabo, Baccara, 17 und 4, Sechsundsechzig, Uno, Poker,
   Schwimmen, Skyjo, Lügen Mäxchen, Arschloch, Doodle Jump, Backgammon, Go,
   Bingo, Mau Mau, Mastermind, Reversi), 4 alte Einzelbrücken stehen noch in
-  `connector.html` (labyrinth, malen, quizshow, schach).
+  `connector.html` (labyrinth, malen, quizshow, schach), 28 sind Sonderwege
+  (Abschnitt 9). 24 Spiele haben keinen ausreichenden Zwei-Client-Test.

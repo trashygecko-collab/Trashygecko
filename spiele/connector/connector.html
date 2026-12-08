@@ -2637,6 +2637,9 @@ let currentSchlangenGame=null;
 let currentPigGame=null;
 let currentGaenseGame=null;
 let currentQuizGame=null;
+let currentDoodleGame=null;
+let currentRisikoGame=null;
+const currentWuerfelGames={};
 
 // Die Spieleliste steht in der zentralen Spieleverwaltung
 // (/spiele/multiplayer-register.js). Dort sind Kategorie, Spielerzahl,
@@ -2855,6 +2858,11 @@ const SPIEL_ABFRAGEN={
  einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen,
  bingo:()=>BRUECKE_BINGO.refresh(), wortsuche:refreshWortsuche, domino:()=>BRUECKE_DOMINO.refresh(),
  schlangen:refreshSchlangen, pig:()=>BRUECKE_PIG.refresh(), zehntausend:()=>BRUECKE_ZEHNTAUSEND.refresh(), gaensespiel:()=>BRUECKE_GAENSE.refresh(),
+ doodlejump:()=>BRUECKE_DOODLE.refresh(), risiko:refreshRisiko,
+ "der-turm":()=>refreshWuerfelspiel("der-turm"), "eins-bis-sechzehn":()=>refreshWuerfelspiel("eins-bis-sechzehn"),
+ fenster:()=>refreshWuerfelspiel("fenster"), rentmeister:()=>refreshWuerfelspiel("rentmeister"),
+ streichhoelzer:()=>refreshWuerfelspiel("streichhoelzer"), "teure-sieben":()=>refreshWuerfelspiel("teure-sieben"),
+ "unter-oder-ueber":()=>refreshWuerfelspiel("unter-oder-ueber"), wuerfelpoker:()=>refreshWuerfelspiel("wuerfelpoker"),
  quizshow:refreshQuiz
 };
 
@@ -2881,6 +2889,9 @@ async function refreshGames(players){
  // Sekunde hielten Chat und Spielstatus dauerhaft hinter dem Geschehen.
  const ids=new Set(einladungsSpiele);
  if(aktivesSpielId)ids.add(aktivesSpielId);
+ // Die im Rahmen offene Partie gehört immer dazu – sonst bliebe ihre
+ // Statuszeile stehen, solange keine Einladung mehr offen ist.
+ if(typeof framePartie!=="undefined"&&framePartie&&framePartie.gameId)ids.add(framePartie.gameId);
  // Ein Durchlauf: alle Spiele sammeln, gezeichnet wird erst am Ende (siehe
  // statusMerken).
  statusZyklus=true; statusPuffer=null; statusFrisch=false;
@@ -2967,6 +2978,9 @@ function gameStateFor(gameId){
  if(gameId==="schlangen")return currentSchlangenGame;
  if(gameId==="pig")return currentPigGame;
  if(gameId==="gaensespiel")return currentGaenseGame;
+ if(gameId==="doodlejump")return currentDoodleGame;
+ if(gameId==="risiko")return currentRisikoGame;
+ if(currentWuerfelGames[gameId])return currentWuerfelGames[gameId];
  if(gameId==="quizshow")return currentQuizGame;
  if(gameId==="tictactoe")return currentTTTGame;
  return null;
@@ -3684,6 +3698,146 @@ async function refreshQuiz(players){
  }
 }
 
+// Die acht Würfelspiele (Der Turm bis Würfelpoker) teilen sich eine API
+// (/api/wuerfel) und eine Seite (online.js). Sie hängen nicht an TGBruecke,
+// weil ihre Seite ihre Züge selbst sendet. Für die Statuszeile des Connectors
+// reicht derselbe Stand, den auch die Seite liest: Titel, Spieler, wer am Zug
+// ist und das Ergebnis.
+// Startwerte eines Spiels stehen im Register (z. B. Risiko: anzahl 2). Der
+// Connector schickt sie beim Eröffnen mit, statt sie hier zu wiederholen.
+function spielEinstellungen(id){
+ const g=(MP_REGISTER.spiele||[]).find(x=>x.id===id);
+ return (g&&g.einstellungen)||{};
+}
+
+// Risiko hat eine eigene API; Eröffnen braucht die Spielerzahl aus dem Register.
+async function risikoAktion(aktion){
+ try{
+  const rumpf={id:sessionID};
+  if(aktion==="create")Object.assign(rumpf,spielEinstellungen("risiko"));
+  const antwort=await fetch("/api/risiko?room="+encodeURIComponent(activeRoom)+"&action="+encodeURIComponent(aktion),{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(rumpf)
+  });
+  if(!antwort.ok){
+   tttStatus((await antwort.text()).trim()||"Die Spielaktion ist fehlgeschlagen.");
+   return false;
+  }
+  return true;
+ }catch(e){
+  tttStatus("Verbindung unterbrochen – die Aktion wurde nicht gesendet.");
+  return false;
+ }
+}
+
+// Aktionen der gemeinsamen Würfel-API tragen das Spiel im Rumpf – ohne
+// "spiel" weiß /api/wuerfel nicht, welches Regelmodul gemeint ist.
+async function wuerfelAktion(spiel, aktion){
+ try{
+  const antwort=await fetch("/api/wuerfel?room="+encodeURIComponent(activeRoom)+"&action="+encodeURIComponent(aktion),{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({id:sessionID,spiel:spiel})
+  });
+  if(!antwort.ok){
+   tttStatus((await antwort.text()).trim()||"Die Spielaktion ist fehlgeschlagen.");
+   return false;
+  }
+  return true;
+ }catch(e){
+  tttStatus("Verbindung unterbrochen – die Aktion wurde nicht gesendet.");
+  return false;
+ }
+}
+
+async function refreshWuerfelspiel(id){
+ let game=null;
+ try{
+  const antwort=await fetch("/api/wuerfel?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID)+"&spiel="+encodeURIComponent(id)+"&action=stand",{cache:"no-store"});
+  if(!antwort.ok){
+   if(antwort.status===404)currentWuerfelGames[id]=null;
+   return;
+  }
+  game=(await antwort.json()).game;
+ }catch(e){
+  return;
+ }
+ currentWuerfelGames[id]=game||null;
+ if(!game){
+  // Noch keine Runde im Raum: Der Gastgeber eröffnet sie von hier aus. Die
+  // Seite selbst bietet denselben Knopf; ohne ihn bliebe nach einer Einladung
+  // nur „Partie wird geöffnet …“ stehen.
+  const name=(SUPPORTED_GAMES.find(g=>g.id===id)||{}).name||id;
+  tttStatus(name+": noch keine Runde im Raum.", id);
+  addStatusButton("Runde eröffnen",async()=>{ if(await wuerfelAktion(id,"create"))await refreshPlayers(); });
+  return;
+ }
+ const liste=Array.isArray(game.spieler)?game.spieler:[];
+ const ich=liste.find(s=>s.id===sessionID);
+ if(game.status==="active"){
+  const dran=liste[game.dran];
+  tttStatus(game.titel+" läuft – "+(dran?dran.name+" ist am Zug":"Am Zug")+".", id);
+  return;
+ }
+ if(game.status==="finished"){
+  tttStatus(game.titel+" beendet"+(game.ende?" – "+game.ende:"")+".", id);
+  return;
+ }
+ tttStatus(game.titel+": "+liste.length+" am Tisch – warte auf den Start.", id);
+ if(!ich){
+  addStatusButton("Mitspielen",async()=>{ if(await wuerfelAktion(id,"join"))await refreshPlayers(); });
+ }else if(game.hostId===sessionID){
+  addStatusButton("Los",async()=>{ if(await wuerfelAktion(id,"start"))openGame(gamePath(id),null,"online"); });
+ }
+}
+
+// Risiko hat einen eigenen Raumablauf (aufstellen, verstärken, angreifen,
+// verschieben) und eigene Aktionen. Die Statuszeile liest nur den Stand;
+// Phase und Zug kommen aus dem Spiel, der Connector rechnet nichts nach.
+const RISIKO_PHASEN={aufstellen:"aufstellen",verstaerken:"verstärken",angreifen:"angreifen",verschieben:"verschieben"};
+async function refreshRisiko(players){
+ let game=null;
+ try{
+  const antwort=await fetch("/api/risiko?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!antwort.ok){
+   if(antwort.status===404)currentRisikoGame=null;
+   return;
+  }
+  game=(await antwort.json()).game;
+ }catch(e){
+  return;
+ }
+ currentRisikoGame=game||null;
+ if(!game){
+  // Leerer Raum: Der Gastgeber eröffnet die Partie von hier aus. Die
+  // Spielerzahl kommt aus dem Register (einstellungen.anzahl).
+  tttStatus("Risiko: noch keine Partie im Raum.", "risiko");
+  addStatusButton("Partie eröffnen",async()=>{ if(await risikoAktion("create"))await refreshPlayers(); });
+  return;
+ }
+ const liste=Array.isArray(game.spieler)?game.spieler:[];
+ const ich=liste.find(s=>s.id===sessionID);
+ if(game.status==="active"){
+  const dran=liste[game.amZug];
+  const phase=RISIKO_PHASEN[game.phase]||game.phase;
+  tttStatus("Risiko läuft – Runde "+game.runde+", "+phase+(dran?", "+dran.name+" ist am Zug":"")+".", "risiko");
+  return;
+ }
+ if(game.status==="finished"){
+  const sieger=game.sieger>=0&&liste[game.sieger]?liste[game.sieger].name:"Niemand";
+  tttStatus("Risiko beendet – "+sieger+" hat gewonnen"+(game.siegGrund?" ("+game.siegGrund+")":"")+".", "risiko");
+  return;
+ }
+ const bereit=liste.filter(s=>s.bereit).length;
+ tttStatus("Risiko: "+liste.length+" am Tisch, "+bereit+" bereit – warte auf den Start.", "risiko");
+ if(!ich){
+  addStatusButton("Mitspielen",async()=>{ if(await risikoAktion("join"))await refreshPlayers(); });
+ }else if(!ich.bereit){
+  addStatusButton("Bereit",async()=>{ if(await risikoAktion("ready"))await refreshPlayers(); });
+ }else if(game.hostId===sessionID){
+  addStatusButton("Los",async()=>{ if(await risikoAktion("start"))openGame(gamePath("risiko"),null,"online"); });
+ }
+}
+
 // Wortsuche: gemeinsames Gitter, wer ein Wort zuerst findet, bekommt die Punkte.
 async function refreshWortsuche(players){
  let game=null;
@@ -4268,7 +4422,8 @@ const BRUECKE_SKYJO = TGBruecke.anmelden({
   tauschen: { aktion: "swap", daten: d => ({ index: Number(d.index) }) },
   abwerfen: "discard",
   umdrehen: { aktion: "opencard", daten: d => ({ index: Number(d.index) }) },
-  neueRunde: "nextround"
+  neueRunde: "nextround",
+  neu: "reset"
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
  stand: game => { currentSkyjoGame = game; return { spiel: game, ich: { id: sessionID } }; },
