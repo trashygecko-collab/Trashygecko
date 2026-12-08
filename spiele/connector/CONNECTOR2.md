@@ -109,6 +109,13 @@ und Wiederaufnahme. Der Unterschied liegt ausschließlich in der Übertragung.
 sich Profil, Eintritt und Spielerzahlen und stellt bereit:
 
 - `an()` – Brücke für die geöffnete Partie anschalten (Zuhörer, Takt, Stand)
+- `vorStand(api, game)` – vor jedem Stand die Rolle setzen (Marke, Gegner),
+  reine Anzeige; der Standhaken darf mit `null` ablehnen (Zuschauer)
+- `meldungen` – Ereignisse, die nur die Statuszeile betreffen (Sieg, Remis),
+  ohne Netzwerkaufruf
+- Die Zuhörer hängen am Dokument des Rahmens, nicht am Fenster: Ein Neuladen
+  des Rahmens behält das Fenster, bekommt aber ein neues Dokument, und die
+  Brücke meldet sich dort neu an.
 - `refresh()` – Zustand holen, Statuszeile und Knöpfe setzen
 - `senden(aktion, daten)` – Aktion mit Sperre gegen Doppelsenden
 - `standSchieben(game)` – Zustand in die Seite geben
@@ -236,6 +243,9 @@ echten Spiel-API.
 | Cabo | runde | Karte: Auto-Start, beide im privaten Raum, Startphase „zwei Karten anschauen“ |
 | Domino | runde | Brett: Auto-Start, gleicher Stand auf beiden Seiten |
 | Gecko Volley | echtzeit | Auto-Start über die Seite, Ball bewegt sich (x 799 → 305), Stand 3:1, Kanal aktiv |
+| Tic Tac Toe | runde | Einladung → privater Raum → Auto-Start, Rollen X/O, Zug auf beiden Brettern, Antwort, Partieende, neue Runde über den Spielknopf, Neuladen des einen Clients | 13 Prüfungen grün |
+| Vier gewinnt | runde | Einladung → Auto-Start, sieben Spalten, Stein und Antwort auf beiden Brettern gleich, Neuladen | 11 Prüfungen grün |
+| Memory | runde | Einladung → Auto-Start, sechzehn Karten, Aufdecken ändert den Serverstand, beide Bretter gleich, Punkte, Neuladen | 13 Prüfungen grün |
 
 **Nur gemessen (ein Eintrittslauf je Spiel, keine Partie gespielt):** die
 übrigen 58 Spiele der Tabelle oben – Statuscodes und Zustand, kein Spielzug.
@@ -249,9 +259,10 @@ im Browser gespielt).
 1. Eintrittsadapter für die 17 Einladungsspiele (invite/accept → standard).
 2. `halma`, `shipcrew`, `risiko`, `uno` mit hinterlegten Startwerten bzw.
    Adapter versehen.
-3. Die alten Einzelbrücken in `connector.html` (`caboBrueckeAn`,
+3. Die übrigen 30 alten Einzelbrücken in `connector.html` (`caboBrueckeAn`,
    `dominoBrueckeAn`, …) auf `TGBruecke.anmelden` umstellen – der Eintritt ist
-   schon vereinheitlicht, die Status- und Knopf-Logik noch nicht.
+   schon vereinheitlicht, die Status- und Knopf-Logik noch nicht. Umgestellt
+   sind bisher Pig, 10.000, Tic Tac Toe, Vier gewinnt und Memory.
 4. Echtzeitprofile außer Gecko Volley an den Kanal anschließen (die Seiten
    bringen eigene WS-Clients mit; sie werden auf `TGBruecke`-Meldungen
    umgestellt, nicht auf neue Eigenbauten).

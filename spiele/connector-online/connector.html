@@ -924,7 +924,6 @@ body.spiel-offen #uebersicht{display:none}
 </section>
 </main>
 
-
 <!-- Rechte Spalte: Spieleübersicht, beim Spielen das Spielfeld. -->
 <section id="rechteSpalte" aria-label="Spiele">
 <div id="rechtsKopf">
@@ -1458,7 +1457,6 @@ function neuversuchErlaubt(){
  neuversuchBis=jetzt+30000;
  return true;
 }
-
 
 // --------------------------------------------------------- Spielzentrale ---
 // Raumcode, Einladungslink, Raumwechsel und laufende Partien. Das liest nur
@@ -2016,7 +2014,6 @@ async function join(roomDisplayName, wieder){
   return "fehler";
  }
 }
-
 
 // Wer wirklich etwas tut (klickt, tippt, scrollt), meldet das beim nächsten
 // Lebenszeichen mit. Sonst gilt er nach einer Minute als kurz weg.
@@ -2771,9 +2768,6 @@ async function gameApiAction(gameId, action, data={}){
  return true;
 }
 
-async function vgAction(action,data={}){
- return gameApiAction("viergewinnt", action, data);
-}
 
 async function dameAction(action,data={}){
  return gameApiAction("dame", action, data);
@@ -2783,11 +2777,11 @@ async function dameAction(action,data={}){
 // /api/imspiel als "aktiv" meldet und die in den Einladungen der Chatzeilen
 // steht (siehe SUPPORTED_GAMES).
 const SPIEL_ABFRAGEN={
- tictactoe:refreshTicTacToe, viergewinnt:refreshVierGewinnt, dame:refreshDame, halma:refreshHalma,
+ tictactoe:()=>BRUECKE_TICTACTOE.refresh(), viergewinnt:()=>BRUECKE_VIERGEWINNT.refresh(), dame:refreshDame, halma:refreshHalma,
  paare:refreshPaare, menschaerger:refreshMaen, kaesekaestche:refreshKaese,
  sim:refreshSim, tetris:refreshTetris, kalaha:refreshKalaha,
  streichholzspiel:refreshStreichholz, muehle:refreshMuehle, reversi:refreshReversi,
- mastermind:refreshMastermind, memory:refreshMemory,
+ mastermind:refreshMastermind, memory:()=>BRUECKE_MEMORY.refresh(),
  hold:refreshHold, skyjo:refreshSkyjo, kniffel:refreshKniffel,
  shipcrew:refreshShipcrew,
  schach:refreshSchach, chicago:refreshChicago, go:refreshGo, backgammon:refreshBackgammon,
@@ -2946,41 +2940,6 @@ async function refreshMastermind(players){
     if(await gameApiAction("mastermind","accept"))openGame(gamePath("mastermind"), null, "online");
    });
    addStatusButton("Ablehnen",()=>gameApiAction("mastermind","decline"));
-  }
- }
-}
-
-async function refreshMemory(players){
- let game=null;
- try{
-  const response=await fetch("/api/memory?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){ return; }
- currentMemoryGame=game;
- if(!game)return;
- const meiner=game.redId===sessionID||game.blueId===sessionID;
- const nameOf=f=>f==="red"?game.redName:game.blueName;
- const punkte=game.punkte||[0,0];
- const stand=game.redName+" "+punkte[0]+" : "+punkte[1]+" "+game.blueName;
- if(game.status==="active"){
-  tttStatus("Memory läuft – "+stand+" · "+nameOf(game.turn)+" ist am Zug.","memory");
-  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("memory"), null, "online"));
-  return;
- }
- if(game.status==="finished"){
-  const sieger=game.winner==="red"||game.winner==="blue"?nameOf(game.winner)+" gewinnt":"Unentschieden";
-  tttStatus("Memory beendet – "+stand+" · "+sieger+".","memory");
-  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("memory"), null, "online"));
-  return;
- }
- if(game.status==="invited"){
-  tttStatus("Memory: "+game.redName+" lädt "+game.blueName+" ein.");
-  if(game.blueId===sessionID){
-   addStatusButton("Einladung annehmen",async()=>{
-    if(await gameApiAction("memory","accept"))openGame(gamePath("memory"), null, "online");
-   });
-   addStatusButton("Ablehnen",()=>gameApiAction("memory","decline"));
   }
  }
 }
@@ -4394,7 +4353,6 @@ async function refreshSechsundsechzig(players, hinweis){
  }
 }
 
-
 // Schiffe versenken: zwei Spieler, jeder eine verdeckte Flotte.
 async function refreshSchiffe(players){
  let game=null;
@@ -5025,7 +4983,6 @@ async function refreshBaccara(players,hinweis){
   });
  }
 }
-
 
 /* --- Cabo im Raum ---------------------------------------------------------
    Der Connector hält Raum, Kennung und den Serverstand; Karten, Regeln,
@@ -7420,7 +7377,10 @@ const TGBruecke = (function () {
 
  function anmelden(k) {
   vertragHolen(k.id).then(v => { if (v) k.vertrag = v; });
-  const takt = { timer: 0, letztes: null, gehoert: new WeakSet(), sendet: false };
+  // gehoert merkt je Fenster, an welchem Dokument die Zuhörer hängen. Ein
+  // Rahmen behält beim Neuladen dasselbe Fenster-Objekt, bekommt aber ein neues
+  // Dokument – daran erkennt die Brücke, dass sie neu anmelden muss.
+  const takt = { timer: 0, letztes: null, gehoert: new WeakMap(), sendet: false };
 
   function spielImRahmen() {
    const treffer = apiImRahmen();
@@ -7432,8 +7392,14 @@ const TGBruecke = (function () {
    if (!onlineModusAktiv()) return false;
    const spiel = spielImRahmen();
    if (!spiel || !game) return false;
+   // Manche Spiele brauchen vor dem Stand ihre Rolle (Marke, Gegner). Das ist
+   // reine Anzeige – Netzwerk und Takt bleiben hier.
+   if (k.vorStand) { try { k.vorStand(spiel.api, game); } catch (e) { /* egal */ } }
+   let nutz;
+   try { nutz = k.stand ? k.stand(game, spiel) : { spiel: game, ich: { id: sessionID } }; } catch (e) { return false; }
+   if (nutz === null || nutz === undefined || nutz === false) return false;
    try {
-    spiel.api.aktion("stand", k.stand ? k.stand(game, spiel) : { spiel: game, ich: { id: sessionID } });
+    spiel.api.aktion("stand", nutz);
    } catch (e) { return false; }
    return true;
   }
@@ -7455,8 +7421,11 @@ const TGBruecke = (function () {
   }
 
   function zuhoeren(spiel) {
-   if (!spiel || takt.gehoert.has(spiel.fenster)) return;
-   takt.gehoert.add(spiel.fenster);
+   if (!spiel) return;
+   let dok = null;
+   try { dok = spiel.fenster.document; } catch (e) { return; }
+   if (!dok || takt.gehoert.get(spiel.fenster) === dok) return;
+   takt.gehoert.set(spiel.fenster, dok);
    for (const name of Object.keys(k.aktionen || {})) {
     const cfg = k.aktionen[name];
     const zielAktion = typeof cfg === "string" ? cfg : cfg.aktion;
@@ -7464,6 +7433,13 @@ const TGBruecke = (function () {
     spiel.fenster.addEventListener(k.praefix + ":" + name, ev => {
      const d = (ev && ev.detail) || {};
      senden(zielAktion, datenAus ? datenAus(d) : {}).catch(() => {});
+    });
+   }
+   // Ereignisse, die nur die Statuszeile betreffen (Sieg, Fehlgriff …):
+   // keine Netzwerkaktion, nur Anzeige.
+   for (const name of Object.keys(k.meldungen || {})) {
+    spiel.fenster.addEventListener(k.praefix + ":" + name, ev => {
+     try { k.meldungen[name]((ev && ev.detail) || {}); } catch (e) { /* egal */ }
     });
    }
   }
@@ -7594,6 +7570,145 @@ const BRUECKE_ZEHNTAUSEND = TGBruecke.anmelden({
  knoepfe: (game, ich) => ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("zehntausend"), null, "online") }] : [],
  lobbyStatus: (game, ich, liste) => "10.000: " + liste.length + " am Tisch – warte auf Bereitschaft.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("zehntausend", ich)
+});
+
+/* Tic Tac Toe über die generische Brücke: Einladung, Stand, Zug und neue
+   Runde laufen über den Vertrag; nur die Texte sind spielspezifisch. */
+const BRUECKE_TICTACTOE = TGBruecke.anmelden({
+ id: "tictactoe", api: "/api/tictactoe", spielName: "TicTacToe", praefix: "tictactoe", statusId: "tictactoe",
+ takt: { spiel: 1000 },
+ aktionen: {
+  zug: { aktion: "move", daten: d => ({ index: Number(d.feld) }) },
+  neu: "reset"
+ },
+ meldungen: {
+  ende: d => {
+   if (d.grund === "gewonnen") tttStatus("Tic Tac Toe gewonnen.");
+   else if (d.grund === "verloren") tttStatus("Tic Tac Toe verloren.");
+   else tttStatus("Tic Tac Toe: unentschieden.");
+  }
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: {} }),
+ vorStand: (api, game) => {
+  const mark = game && game.xId === sessionID ? "X" : game && game.oId === sessionID ? "O" : "";
+  if (!mark) return false;
+  api.start({ stil: stilFuerSpiel(), online: { mark: mark, gegner: mark === "X" ? game.oName : game.xName, marke: game.id || "" } });
+  return true;
+ },
+ stand: game => {
+  currentTTTGame = game;
+  const mark = game.xId === sessionID ? "X" : game.oId === sessionID ? "O" : "";
+  if (!mark) return null;                 // Zuschauer bekommen kein Brett
+  return {
+   mark: mark, gegner: (mark === "X" ? game.oName : game.xName) || "", marke: game.id || "",
+   brett: Array.isArray(game.board) ? game.board.slice() : [],
+   amZug: game.current || "X", status: game.status || "", sieger: game.winner || "", hinweis: ""
+  };
+ },
+ status: (game) => {
+  if (game.status === "active") {
+   const dabei = game.xId === sessionID || game.oId === sessionID;
+   return dabei ? "Tic Tac Toe läuft gegen " + (game.xId === sessionID ? game.oName : game.xName) + "."
+    : game.xName + " spielt gerade gegen " + game.oName + ".";
+  }
+  if (game.status === "declined") {
+   if (game.xId === sessionID) return game.oName + " hat abgelehnt.";
+   if (game.oId === sessionID) return "Du hast abgelehnt.";
+   return "Einladung abgelehnt.";
+  }
+  if (game.status === "finished") {
+   return "Die letzte Tic-Tac-Toe-Runde ist beendet. Du kannst eine neue Partie starten.";
+  }
+  return "";
+ },
+ lobbyStatus: (game) => {
+  if (game.xId === sessionID) return "Einladung an " + game.oName + " läuft …";
+  if (game.oId === sessionID) return game.xName + " lädt dich ein.";
+  return game.xName + " lädt " + game.oName + " ein.";
+ }
+});
+
+/* Vier gewinnt über die generische Brücke: Einladung, Zug, neue Runde und
+   Stand laufen über den Vertrag; nur Texte und Rollen sind spielspezifisch. */
+const BRUECKE_VIERGEWINNT = TGBruecke.anmelden({
+ id: "viergewinnt", api: "/api/viergewinnt", spielName: "VierGewinnt", praefix: "viergewinnt", statusId: "viergewinnt",
+ takt: { spiel: 1000 },
+ aktionen: {
+  zug: { aktion: "move", daten: d => ({ column: Number(d.spalte) }) },
+  neu: "reset"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: {} }),
+ vorStand: (api, game) => {
+  const mark = game && game.redId === sessionID ? "red" : game && game.blueId === sessionID ? "blue" : "";
+  if (!mark) return false;
+  api.start({ stil: stilFuerSpiel(), online: { mark: mark, gegner: mark === "red" ? game.blueName : game.redName, marke: game.id || "" } });
+  return true;
+ },
+ stand: game => {
+  currentVGGame = game;
+  const mark = game.redId === sessionID ? "red" : game.blueId === sessionID ? "blue" : "";
+  if (!mark) return null;                 // Zuschauer bekommen kein Brett
+  return {
+   spiel: game, mark: mark, gegner: (mark === "red" ? game.blueName : game.redName) || "",
+   marke: game.id || "", hinweis: ""
+  };
+ },
+ status: (game) => {
+  if (game.status !== "active") return "";
+  const dabei = game.redId === sessionID || game.blueId === sessionID;
+  return dabei ? "Vier gewinnt läuft gegen " + (game.redId === sessionID ? game.blueName : game.redName) + "."
+   : game.redName + " spielt gerade Vier gewinnt gegen " + game.blueName + ".";
+ },
+ lobbyStatus: (game) => {
+  if (game.redId === sessionID) return "Einladung an " + game.blueName + " läuft …";
+  if (game.blueId === sessionID) return game.redName + " lädt dich ein.";
+  return "";
+ }
+});
+
+/* Memory über die generische Brücke. Aufdecken und neue Runde gehen als
+   Ereignisse hinaus, der aufgedeckte Stand kommt als Antwort zurück. */
+const BRUECKE_MEMORY = TGBruecke.anmelden({
+ id: "memory", api: "/api/memory", spielName: "Memory", praefix: "memory", statusId: "memory",
+ takt: { spiel: 900 },
+ aktionen: {
+  flip: { aktion: "flip", daten: d => ({ feld: Number(d.feld) }) },
+  neu: "reset"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: {} }),
+ vorStand: (api, game) => {
+  const mark = game && game.redId === sessionID ? "red" : game && game.blueId === sessionID ? "blue" : "";
+  if (!mark) return false;
+  api.start({ stil: stilFuerSpiel(), online: { mark: mark, gegner: mark === "red" ? game.blueName : game.redName, marke: game.id || "" } });
+  return true;
+ },
+ stand: game => {
+  currentMemoryGame = game;
+  const mark = game.redId === sessionID ? "red" : game.blueId === sessionID ? "blue" : "";
+  if (!mark) return null;
+  return {
+   spiel: game, mark: mark, gegner: (mark === "red" ? game.blueName : game.redName) || "",
+   marke: game.id || "", hinweis: ""
+  };
+ },
+ status: (game) => {
+  const meiner = game.redId === sessionID || game.blueId === sessionID;
+  const nameOf = f => (f === "red" ? game.redName : game.blueName);
+  const punkte = game.punkte || [0, 0];
+  const stand = game.redName + " " + punkte[0] + " : " + punkte[1] + " " + game.blueName;
+  if (game.status === "active") return "Memory läuft – " + stand + " · " + nameOf(game.turn) + " ist am Zug.";
+  if (game.status === "finished") {
+   const sieger = game.winner === "red" || game.winner === "blue" ? nameOf(game.winner) + " gewinnt" : "Unentschieden";
+   return "Memory beendet – " + stand + " · " + sieger + ".";
+  }
+  return "";
+ },
+ knoepfe: (game) => {
+  const meiner = game.redId === sessionID || game.blueId === sessionID;
+  if (!meiner) return [];
+  return [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("memory"), null, "online") }];
+ },
+ lobbyStatus: (game) => "Memory: " + game.redName + " lädt " + game.blueName + " ein."
 });
 
 /* --- 10.000 im Raum -------------------------------------------------------
@@ -8731,88 +8846,6 @@ async function beitreten(spiel,tischId){
 
 // Zusatzangaben zum gewählten Spiel.
 
-async function refreshVierGewinnt(players){
- let game=null;
- try{
-  const response=await fetch("/api/viergewinnt?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){
-  return;
- }
-
- currentVGGame=game;
-
- if(game && game.status==="active"){
-  if(game.redId===sessionID || game.blueId===sessionID){
-   tttStatus("Vier gewinnt läuft gegen "+(game.redId===sessionID?game.blueName:game.redName)+".", "viergewinnt");
-  }else{
-   tttStatus(game.redName+" spielt gerade Vier gewinnt gegen "+game.blueName+".");
-  }
-  return;
- }
-
- if(game && game.status==="invited"){
-  if(game.redId===sessionID){
-   tttStatus("Einladung an "+game.blueName+" läuft …");
-  }else if(game.blueId===sessionID){
-   tttStatus(game.redName+" lädt dich ein.");
-  }
-  return;
- }
-}
-
-async function refreshTicTacToe(players){
- let game=null;
- try{
-  const response=await fetch("/api/tictactoe?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){
-  tttStatus("Tic Tac Toe konnte gerade nicht abgefragt werden.");
-  return;
- }
-
- currentTTTGame=game;
-
- if(game && game.status==="active"){
-  if(game.xId===sessionID || game.oId===sessionID){
-   tttStatus("Tic Tac Toe läuft gegen "+(game.xId===sessionID?game.oName:game.xName)+".", "tictactoe");
-  }else{
-   tttStatus(game.xName+" spielt gerade gegen "+game.oName+".");
-  }
-  return;
- }
-
- if(game && game.status==="invited"){
-  if(game.xId===sessionID){
-   tttStatus("Einladung an "+game.oName+" läuft …");
-  }else if(game.oId===sessionID){
-   tttStatus(game.xName+" lädt dich ein.");
-  }else{
-   tttStatus(game.xName+" lädt "+game.oName+" ein.");
-  }
-  return;
- }
-
- if(game && game.status==="declined"){
-  if(game.xId===sessionID){
-   tttStatus(game.oName+" hat abgelehnt.");
-  }else if(game.oId===sessionID){
-   tttStatus("Du hast abgelehnt.");
-  }else{
-   tttStatus("Einladung abgelehnt.");
-  }
- }else if(game && game.status==="finished"){
-  // Wer mitgespielt hat, kommt über „Spiel öffnen“ zurück aufs Brett – dort
-  // steht das Ergebnis und der Knopf für die nächste Runde.
-  const dabei=game.xId===sessionID||game.oId===sessionID;
-  tttStatus("Die letzte Tic-Tac-Toe-Runde ist beendet. Du kannst eine neue Partie starten.",dabei?"tictactoe":"");
- }else{
-  zeigeLeerenStatus();
- }
-
-}
 let chatBusy=false;
 let lastChatSignature="";
 // Nachrichten, deren Bestätigung noch fehlt (siehe send()).
@@ -8828,9 +8861,6 @@ let chatRaum="";
 let letzteChatZeile="";
 let chatSprungBereit=false;
 
-// Ein echter Chatbeitrag kommt von einem anderen Spieler und ist kein
-// automatischer Status. Betreten, Verlassen, „ist da!“ und Spielangebote
-// tragen zwar eine Spielerkennung, sind aber keine Nachrichten.
 function istChatbeitrag(m){
  if(!m||!m.senderId||m.senderId===sessionID)return false;
  if(m.system||m.gone||m.gameInvite)return false;
@@ -9817,12 +9847,11 @@ function mitHerkunft(url){
  }catch(fehler){ return url; }
 }
 
-
 // Alle Online-Takte anhalten. Beim Wechsel von einer Online-Partie auf
 // "Am Gerät spielen" darf kein alter Takt den lokalen Rahmen überschreiben.
 function onlineTaktsStoppen(){
  bgTaktStoppen(); goTaktStoppen(); schachTaktStoppen();
- tttTaktStoppen(); schiffeTaktStoppen(); chicagoTaktStoppen();
+ BRUECKE_TICTACTOE.taktStoppen(); schiffeTaktStoppen(); chicagoTaktStoppen();
  kniffelTaktStoppen(); shipcrewTaktStoppen(); siebzehnTaktStoppen();
  sechsundsechzigTaktStoppen(); baccaraTaktStoppen(); caboTaktStoppen();
  pokerTaktStoppen();
@@ -10089,7 +10118,7 @@ function spielOeffnen(name,url,info){
  document.body.classList.add("spiel-offen");
  const online=!!(info&&info.modus==="online");
  if(online){
-  tttTaktStarten();   // 1-s-Takt nur fuer das Tic-Tac-Toe-Brett im Rahmen
+  BRUECKE_TICTACTOE.taktStarten();   // 1-s-Takt fuer das Tic-Tac-Toe-Brett im Rahmen
   schiffeTaktStarten();
   chicagoTaktStarten();
   kniffelTaktStarten();
@@ -10839,247 +10868,6 @@ function quizshowTaktStoppen(){
  quizshowTakt=0;
 }
 
-/* --- Tic Tac Toe im Raum --------------------------------------------------
-   Der Connector besitzt Raum, Kennung, Einladungen und die Abfrage beim
-   Server; das Spiel kennt nur Brett und Regeln. Deshalb schiebt der Connector
-   den Spielstand hinein (aktion("stand")) und horcht auf die Absichten des
-   Spiels (tictactoe:zug / tictactoe:neu). Das Spiel ruft selbst kein /api/
-   auf: Ohne Antwort des Servers bleibt das Brett stehen, wie es war - ein
-   Verbindungsabriss kann so keinen falschen Spielstand erzeugen. */
-const TTT_TAKT=1000;          // Abfrage, solange das Brett offen ist
-let tttTakt=0;
-let tttZugLaeuft=false;
-const tttGehoert=new WeakSet();   // je Fenster nur ein Zuhörer
-
-function tttSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="TicTacToe")return null;
- return treffer;
-}
-
-function tttZuhören(spiel){
- if(!spiel||tttGehoert.has(spiel.fenster))return;
- tttGehoert.add(spiel.fenster);
- spiel.fenster.addEventListener("tictactoe:zug",ev=>{
-  tttZug(ev&&ev.detail?ev.detail.feld:null);
- });
- spiel.fenster.addEventListener("tictactoe:neu",()=>{ tttNeueRunde(); });
- spiel.fenster.addEventListener("tictactoe:ende",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  if(d.grund==="gewonnen")tttStatus("Tic Tac Toe gewonnen.");
-  else if(d.grund==="verloren")tttStatus("Tic Tac Toe verloren.");
-  else tttStatus("Tic Tac Toe: unentschieden.");
- });
-}
-
-// Spielstand in das Spiel: Marke, Gegner, Brett, wer dran ist, Ergebnis.
-function tttSpielstand(game,hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=tttSpiel();
- if(!spiel||!game||!activeRoom||!sessionID)return false;
- const mark=game.xId===sessionID?"X":game.oId===sessionID?"O":"";
- if(!mark)return false;                    // Zuschauer bekommen kein Brett
- const gegner=mark==="X"?game.oName:game.xName;
- try{
-  spiel.api.start({stil:stilFuerSpiel(),online:{mark:mark,gegner:gegner,marke:game.id||""}});
- }catch(e){}
- try{
-  spiel.api.aktion("stand",{
-   mark:mark,gegner:gegner,marke:game.id||"",
-   brett:Array.isArray(game.board)?game.board.slice():[],
-   amZug:game.current||"X",status:game.status||"",
-   sieger:game.winner||"",hinweis:hinweis||""
-  });
- }catch(e){ return false; }
- return true;
-}
-
-// Noch keine Partie: Der Tisch steht, das Brett wartet.
-function tttWarten(){
- if(!onlineModusAktiv())return false;
- const spiel=tttSpiel();
- if(!spiel)return false;
- try{ spiel.api.start({stil:stilFuerSpiel(),online:{}}); }catch(e){ return false; }
- return true;
-}
-
-function tttZug(feld){
- const index=Number(feld);
- if(!Number.isInteger(index)||index<0||index>8)return;
- if(tttZugLaeuft||!activeRoom||!sessionID)return;
- tttZugLaeuft=true;
- fetch("/api/tictactoe?room="+encodeURIComponent(activeRoom)+"&action=move",{
-  method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({id:sessionID,index:index})
- }).then(async r=>{
-  const text=r.ok?"":(await r.text()).trim();
-  await refreshTicTacToe();
-  tttSpielstand(currentTTTGame,text);
- }).catch(()=>{
-  tttSpielstand(currentTTTGame,"Verbindung unterbrochen – der Zug wurde nicht gesendet.");
- }).finally(()=>{ tttZugLaeuft=false; });
-}
-
-function tttNeueRunde(){
- if(!activeRoom||!sessionID)return;
- fetch("/api/tictactoe?room="+encodeURIComponent(activeRoom)+"&action=reset",{
-  method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({id:sessionID})
- }).then(async r=>{
-  const text=r.ok?"":(await r.text()).trim();
-  await refreshTicTacToe();
-  tttSpielstand(currentTTTGame,text);
- }).catch(()=>{
-  tttSpielstand(currentTTTGame,"Verbindung unterbrochen – die neue Runde wurde nicht angefragt.");
- });
-}
-
-// Nach jedem Laden des Rahmens: Stil setzen, Zuhörer anmelden, Stand schieben.
-function tttBrueckeAn(){
- if(!onlineModusAktiv())return false;
- const spiel=tttSpiel();
- if(!spiel)return false;
- tttZuhören(spiel);
- if(!activeRoom||!sessionID)return false;
- const meins=currentTTTGame&&(currentTTTGame.xId===sessionID||currentTTTGame.oId===sessionID);
- if(meins){ tttSpielstand(currentTTTGame,""); return true; }
- if(framePartie&&framePartie.modus==="online"){ tttWarten(); return true; }
- // Wer gerade angenommen hat, sitzt schon in einer Partie, die der Connector
- // noch nicht abgefragt hat: einmal nachsehen statt solo zu beginnen.
- refreshTicTacToe().then(()=>{
-  const g=currentTTTGame;
-  if(g&&(g.xId===sessionID||g.oId===sessionID))tttSpielstand(g,"");
- }).catch(()=>{});
- return false;
-}
-
-function tttTaktStarten(){
- if(tttTakt)return;
- tttTakt=window.setInterval(()=>{
-  if(document.hidden)return;
-  if(!framePartie||framePartie.gameId!=="tictactoe")return;
-  refreshTicTacToe().then(()=>{
-   if(!tttZugLaeuft)tttSpielstand(currentTTTGame,"");
-  }).catch(()=>{});
- },TTT_TAKT);
-}
-
-function tttTaktStoppen(){
- if(!tttTakt)return;
- clearInterval(tttTakt);
- tttTakt=0;
-}
-
-/* --- Vier gewinnt im Raum --------------------------------------------------
-   Wie bei Tic-Tac-Toe: Der Connector hält Raum, Kennung und Abfrage, das Spiel
-   Brett, Regeln und Bot. Der Stand kommt über aktion("stand") hinein, Züge und
-   neue Runden gehen als Ereignisse viergewinnt:zug|neu hinaus. Die Seite ruft
-   selbst kein /api/ auf und liest keinen Raum aus der Adresse. */
-const VG_TAKT=1000;
-let vgTakt=0, vgZugLaeuft=false;
-const vgGehoert=new WeakSet();
-
-function vgSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="VierGewinnt")return null;
- return treffer;
-}
-
-function vgZuhören(spiel){
- if(!spiel||vgGehoert.has(spiel.fenster))return;
- vgGehoert.add(spiel.fenster);
- spiel.fenster.addEventListener("viergewinnt:zug",ev=>{
-  const d=ev&&ev.detail?ev.detail:{};
-  vgZug(Number(d.spalte));
- });
- spiel.fenster.addEventListener("viergewinnt:neu",()=>{ vgNeueRunde(); });
-}
-
-function vgSpielstand(game,hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=vgSpiel();
- if(!spiel||!activeRoom||!sessionID)return false;
- if(!game){
-  try{ spiel.api.start({stil:stilFuerSpiel(),online:{}}); }catch(e){ return false; }
-  return true;
- }
- const mark=game.redId===sessionID?"red":game.blueId===sessionID?"blue":"";
- if(!mark)return false;                    // Zuschauer bekommen kein Brett
- const gegner=mark==="red"?game.blueName:game.redName;
- try{
-  spiel.api.aktion("stand",{
-   spiel:game,mark:mark,gegner:gegner||"",marke:game.id||"",
-   hinweis:hinweis||""
-  });
- }catch(e){ return false; }
- return true;
-}
-
-function vgWarten(){
- if(!onlineModusAktiv())return false;
- const spiel=vgSpiel();
- if(!spiel)return false;
- try{ spiel.api.start({stil:stilFuerSpiel(),online:{}}); }catch(e){ return false; }
- return true;
-}
-
-function vgZug(spalte){
- if(!Number.isInteger(spalte)||spalte<0||spalte>6)return;
- if(vgZugLaeuft||!activeRoom||!sessionID)return;
- vgZugLaeuft=true;
- fetch("/api/viergewinnt?room="+encodeURIComponent(activeRoom)+"&action=move",{
-  method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({id:sessionID,column:spalte})
- }).then(async r=>{
-  const text=r.ok?"":(await r.text()).trim();
-  await refreshVierGewinnt();
-  vgSpielstand(currentVGGame,text);
- }).catch(()=>{
-  vgSpielstand(currentVGGame,"Verbindung unterbrochen – der Zug wurde nicht gesendet.");
- }).finally(()=>{ vgZugLaeuft=false; });
-}
-
-function vgNeueRunde(){
- if(!activeRoom||!sessionID)return;
- fetch("/api/viergewinnt?room="+encodeURIComponent(activeRoom)+"&action=reset",{
-  method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({id:sessionID})
- }).then(async r=>{
-  const text=r.ok?"":(await r.text()).trim();
-  await refreshVierGewinnt();
-  vgSpielstand(currentVGGame,text);
- }).catch(()=>{
-  vgSpielstand(currentVGGame,"Verbindung unterbrochen – die neue Runde wurde nicht angefragt.");
- });
-}
-
-function vgBrueckeAn(){
- if(!onlineModusAktiv())return false;
- const spiel=vgSpiel();
- if(!spiel)return false;
- vgZuhören(spiel);
- if(!activeRoom||!sessionID)return false;
- const meins=currentVGGame&&(currentVGGame.redId===sessionID||currentVGGame.blueId===sessionID);
- if(meins){ vgSpielstand(currentVGGame,""); return true; }
- if(framePartie&&framePartie.modus==="online"){ vgWarten(); return true; }
- refreshVierGewinnt().then(()=>{
-  const g=currentVGGame;
-  if(g&&(g.redId===sessionID||g.blueId===sessionID))vgSpielstand(g,"");
- }).catch(()=>{});
- return false;
-}
-
-function vgTaktStarten(){
- if(vgTakt)return;
- vgTakt=window.setInterval(()=>{
-  if(document.hidden)return;
-  if(!framePartie||framePartie.gameId!=="viergewinnt")return;
-  refreshVierGewinnt().then(()=>{
-   if(!vgZugLaeuft)vgSpielstand(currentVGGame,"");
-  }).catch(()=>{});
- },VG_TAKT);
-}
-
 /* --- Mastermind im Raum ----------------------------------------------------
    Der Connector hält Raum, Kennung und den Serverstand; das Spiel zeigt die
    Reihen, nimmt Farben an und meldet nur Absichten (mastermind:rate|neu).
@@ -11188,115 +10976,6 @@ function mmTaktStarten(){
   if(!framePartie||framePartie.gameId!=="mastermind")return;
   mmHolen().then(g=>{ if(g)mmSpielstand(g,""); }).catch(()=>{});
  },MM_TAKT);
-}
-
-/* --- Memory im Raum --------------------------------------------------------
-   Der Connector hält Raum, Kennung und den Serverstand; das Spiel zeigt das
-   gemeinsame Brett und meldet nur Absichten (memory:flip|neu). Die Karten
-   bleiben bis zum Aufdecken auf dem Server verborgen. */
-const MEM_TAKT=900;
-let memTakt=0, memLaeuft=false;
-const memGehoert=new WeakSet();
-
-function memSpiel(){
- const treffer=apiImRahmen();
- if(!treffer||treffer.name!=="Memory")return null;
- return treffer;
-}
-
-async function memHolen(){
- if(!activeRoom||!sessionID)return null;
- try{
-  const r=await fetch("/api/memory?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
-  if(!r.ok)return null;
-  return (await r.json()).game||null;
- }catch(e){ return null; }
-}
-
-function memSpielstand(game,hinweis){
- if(!onlineModusAktiv())return false;
- const spiel=memSpiel();
- if(!spiel||!activeRoom||!sessionID)return false;
- if(!game){
-  // Ein verspäteter leerer Abruf darf eine bereits laufende Online-Partie
-  // nicht wieder auf den Wartebildschirm zurücksetzen.
-  try{ if(spiel.api.zustand().online)return true; }catch(e){}
-  try{ spiel.api.start({stil:stilFuerSpiel(),online:{}}); }catch(e){ return false; }
-  return true;
- }
- const mark=game.redId===sessionID?"red":game.blueId===sessionID?"blue":"";
- if(!mark)return false;                 // Zuschauer bekommen kein Brett
- const gegner=mark==="red"?game.blueName:game.redName;
- try{
-  spiel.api.aktion("stand",{
-   spiel:game,mark:mark,gegner:gegner||"",marke:game.id||"",
-   hinweis:hinweis||""
-  });
- }catch(e){ return false; }
- return true;
-}
-
-function memWarten(){
- if(!onlineModusAktiv())return false;
- const spiel=memSpiel();
- if(!spiel)return false;
- try{ if(spiel.api.zustand().online)return true; }catch(e){}
- try{ spiel.api.start({stil:stilFuerSpiel(),online:{}}); }catch(e){ return false; }
- return true;
-}
-
-async function memAktion(aktion,daten){
- if(memLaeuft||!activeRoom||!sessionID)return;
- memLaeuft=true;
- let text="";
- try{
-  const r=await fetch("/api/memory?room="+encodeURIComponent(activeRoom)+"&action="+encodeURIComponent(aktion),{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(Object.assign({id:sessionID},daten||{}))
-  });
-  if(!r.ok)text=(await r.text()).trim();
-  else {
-   const d=await r.json().catch(()=>null);
-   if(d&&d.game){ memSpielstand(d.game,text); memLaeuft=false; return; }
-  }
- }catch(e){ text="Verbindung unterbrochen – die Aktion wurde nicht gesendet."; }
- const g=await memHolen();
- if(g)memSpielstand(g,text); else memSpielstand(null,text);
- memLaeuft=false;
-}
-
-function memFlip(feld){
- const n=Number(feld);
- if(!Number.isInteger(n)||n<0||n>19)return;
- memAktion("flip",{feld:n});
-}
-
-function memNeu(){ memAktion("reset",{}); }
-
-function memBrueckeAn(){
- if(!onlineModusAktiv())return false;
- const spiel=memSpiel();
- if(!spiel)return false;
- if(!memGehoert.has(spiel.fenster)){
-  memGehoert.add(spiel.fenster);
-  spiel.fenster.addEventListener("memory:flip",ev=>{
-   const d=ev&&ev.detail?ev.detail:{};
-   memFlip(d.feld);
-  });
-  spiel.fenster.addEventListener("memory:neu",()=>{ memNeu(); });
- }
- if(!activeRoom||!sessionID)return false;
- memHolen().then(g=>{ if(g)memSpielstand(g,""); else if(framePartie&&framePartie.modus==="online")memWarten(); }).catch(()=>{});
- return true;
-}
-
-function memTaktStarten(){
- if(memTakt)return;
- memTakt=window.setInterval(()=>{
-  if(document.hidden)return;
-  if(!framePartie||framePartie.gameId!=="memory")return;
-  memHolen().then(g=>{ if(g)memSpielstand(g,""); }).catch(()=>{});
- },MEM_TAKT);
 }
 
 /* --- Mühle im Raum --------------------------------------------------------
@@ -12106,7 +11785,7 @@ function chicagoTaktStoppen(){
 function rahmenLeeren(){
  spielLadeWacheStoppen();
  spielVergessen();
- tttTaktStoppen();
+ BRUECKE_TICTACTOE.taktStoppen();
  streichholzTaktStoppen();
  dameTaktStoppen();
  halmaTaktStoppen();
@@ -12206,7 +11885,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 document.getElementById("spielRahmen").addEventListener("load", () => {
  stilAnSpiel();
  if(onlineModusAktiv()){
-  tttBrueckeAn(); vgBrueckeAn(); vgTaktStarten(); mmBrueckeAn(); mmTaktStarten(); memBrueckeAn(); memTaktStarten(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); kniffelBrueckeAn(); kniffelTaktStarten(); shipcrewBrueckeAn(); shipcrewTaktStarten(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); schwimmenBrueckeAn(); maexchenBrueckeAn(); bingoBrueckeAn(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); dameBrueckeAn(); halmaBrueckeAn(); dominoBrueckeAn(); gaenseBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn();
+  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); mmBrueckeAn(); mmTaktStarten(); BRUECKE_MEMORY.an(); muehleBrueckeAn(); schiffeBrueckeAn(); chicagoBrueckeAn(); kniffelBrueckeAn(); kniffelTaktStarten(); shipcrewBrueckeAn(); shipcrewTaktStarten(); quizshowBrueckeAn(); arschlochBrueckeAn(); arschlochTaktStarten(); baccaraBrueckeAn(); baccaraTaktStarten(); caboBrueckeAn(); caboTaktStarten(); maumauBrueckeAn(); pokerBrueckeAn(); sechsundsechzigBrueckeAn(); siebzehnBrueckeAn(); schwimmenBrueckeAn(); maexchenBrueckeAn(); bingoBrueckeAn(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); skyjoBrueckeAn(); unoBrueckeAn(); doodleBrueckeAn(); labBrueckeAn(); dameBrueckeAn(); halmaBrueckeAn(); dominoBrueckeAn(); gaenseBrueckeAn(); schachBrueckeAn(); bgBrueckeAn(); bgTaktStarten(); goBrueckeAn(); reversiBrueckeAn();
  }else{
   // Lokal: kein Online-Takt darf im Hintergrund weiterfragen.
   onlineTaktsStoppen();
