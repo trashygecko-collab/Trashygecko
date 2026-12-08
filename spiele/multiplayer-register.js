@@ -63,17 +63,17 @@ window.TGMultiplayer = {
     }
   ],
   "spiele": [
-    { "id": "kniffel", "name": "Kniffel", "kat": "wuerfel", "pfad": "/spiele/brettspiele/kniffel/kniffel.html", "api": "kniffel", "min": 2, "max": 6, "profil": "runde", "eintritt": "standard", "art": "tisch",
+    { "id": "kniffel", "name": "Kniffel", "kat": "wuerfel", "pfad": "/spiele/brettspiele/kniffel/kniffel.html", "api": "kniffel", "fensterApi": "Kniffel", "min": 2, "max": 6, "profil": "runde", "eintritt": "standard", "art": "tisch",
       "text": "Fünf Würfel, drei Würfe, 13 Kategorien – Yahtzee mit bis zu sechs Spielern." },
-    { "id": "zehntausend", "name": "10.000", "kat": "wuerfel", "pfad": "/spiele/brettspiele/zehntausend/zehntausend.html", "api": "zehntausend", "min": 2, "max": 6, "profil": "runde", "eintritt": "standard", "art": "tisch",
+    { "id": "zehntausend", "name": "10.000", "kat": "wuerfel", "pfad": "/spiele/brettspiele/zehntausend/zehntausend.html", "api": "zehntausend", "fensterApi": "Zehntausend", "min": 2, "max": 6, "profil": "runde", "eintritt": "standard", "art": "tisch",
       "text": "Sechs Würfel, Punkte sammeln und sichern – wer zuerst 10.000 hat, gewinnt." },
-    { "id": "maexchen", "name": "Lügen Mäxchen", "kat": "wuerfel", "pfad": "/spiele/brettspiele/maexchen/maexchen.html", "api": "maexchen", "min": 2, "max": 6, "profil": "runde", "eintritt": "standard", "art": "tisch",
+    { "id": "maexchen", "name": "Lügen Mäxchen", "kat": "wuerfel", "pfad": "/spiele/brettspiele/maexchen/maexchen.html", "api": "maexchen", "fensterApi": "Maexchen", "min": 2, "max": 6, "profil": "runde", "eintritt": "standard", "art": "tisch",
       "text": "Zwei verdeckte Würfel, Ansage und Zweifel – wer zu hoch lügt, verliert." },
-    { "id": "chicago", "name": "Chicago", "kat": "wuerfel", "pfad": "/spiele/brettspiele/chicago/chicago.html", "api": "chicago", "min": 2, "max": 6, "profil": "runde", "eintritt": "standard", "art": "tisch",
+    { "id": "chicago", "name": "Chicago", "kat": "wuerfel", "pfad": "/spiele/brettspiele/chicago/chicago.html", "api": "chicago", "fensterApi": "Chicago", "min": 2, "max": 6, "profil": "runde", "eintritt": "standard", "art": "tisch",
       "text": "Chicago: Filze, Würfe und der beste Wurf der Runde." },
     { "id": "shipcrew", "name": "Ship Captain Crew", "kat": "wuerfel", "pfad": "/spiele/brettspiele/shipcrew/shipcrew.html", "api": "shipcrew", "min": 2, "max": 6, "profil": "runde", "eintritt": "standard", "art": "tisch", "einstellungen": {"runden": 3},
       "text": "Schiff, Kapitän, Crew – drei Würfel in der richtigen Reihenfolge, dann 500 Punkte." },
-    { "id": "pig", "name": "Pig", "kat": "wuerfel", "pfad": "/spiele/brettspiele/pig/pig.html", "api": "pig", "min": 2, "max": 4, "profil": "runde", "eintritt": "standard", "art": "tisch",
+    { "id": "pig", "name": "Pig", "kat": "wuerfel", "pfad": "/spiele/brettspiele/pig/pig.html", "api": "pig", "fensterApi": "Pick", "min": 2, "max": 4, "profil": "runde", "eintritt": "standard", "art": "tisch",
       "text": "Würfeln und sammeln, aber vor der Eins aufhören – sonst ist die Runde weg." },
 
     { "id": "der-turm", "name": "Der Turm", "kat": "wuerfel", "pfad": "/spiele/wuerfelspiele/der-turm.html", "api": "wuerfel", "fensterApi": "WuerfelOnline", "min": 2, "max": 6, "profil": "runde", "eintritt": "standard", "bereit": false, "art": "tisch",

@@ -358,6 +358,9 @@ im Browser gespielt).
   geprüft (Einladung → Start ohne Klick, echte Aktion, gleicher Stand,
   Neuladen); die fünf übrigen Würfelspiele zusätzlich auf Start und
   Statuszeile.
+- Automatischer Eintritt, zweite Gruppe: Kniffel, 10.000, Mäxchen, Chicago
+  und Pig (Schnittstelle `Pick`) mit zwei Clients geprüft – Start ohne Klick,
+  je ein Zug bis zum Wechsel, gleicher Stand, keine Seitenfehler.
 - Ein `/api/vertrag`-Ruf liefert alle 63 Verträge (einmal je Seite, ~14 KB).
 - 31 Spiele laufen über `TGBruecke` (Pig, 10.000, Tic Tac Toe, Vier gewinnt,
   Memory, Mühle, Dame, Halma, Domino, Gänsespiel, Schiffe, Chicago, Kniffel,

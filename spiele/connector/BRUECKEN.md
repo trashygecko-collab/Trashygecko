@@ -183,6 +183,11 @@ Register; der Connector meldet die Seite (`action=seite`), der Server legt die
 Partie selbst an. Geprüft mit zwei Clients: alle acht Würfelspiele und Risiko
 starten nach der Einladung ohne einen einzigen Lobby-Klick.
 
+Dieselbe Schnittstelle bringen die fünf älteren Würfelspiele in
+`brettspiele/` mit – `Kniffel`, `Zehntausend`, `Maexchen`, `Chicago` und Pig
+unter dem Namen `Pick`. Sie stehen seit dem 8.12.2026 ebenfalls als
+`fensterApi` im Register und starten nach einer Einladung ohne Lobby-Klick.
+
 Für sie gilt dieselbe Regel: Umstellung auf `TGBruecke` erst nach einem
 Zwei-Client-Nachweis. Nur für einen Teil von ihnen liegt einer vor (u. a.
 Tron, Tetris, Bomberman, Pong, Snake, Bubble); insgesamt fehlt ein
