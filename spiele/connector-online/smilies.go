@@ -19,7 +19,9 @@ import (
 // Unterordner ist die Kategorie; Dateien direkt im Ordner haben keine.
 const (
 	smileyOrdner   = "spiele/connector/smilies"
-	smileyMaxBytes = 1 << 20 // 1 MiB je Datei
+	// 8 MiB je Datei: sieben neue GIFs liegen zwischen 1,08 und 1,26 MB und
+	// fielen bei 1 MiB still aus der Auswahl.
+	smileyMaxBytes = 8 << 20
 )
 
 // smileyArten sind die erlaubten Dateiendungen (klein geschrieben).
