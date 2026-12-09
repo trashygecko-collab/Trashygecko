@@ -531,6 +531,10 @@ async function pollOnline(){
 }
 function startOnline(){
   mode="multi";
+  // Im Onlinemodus gibt es keinen Startbildschirm. Ohne diese Zeile blieb
+  // `amStart` wahr und chooseTile() wies jeden Feldklick ab – die Partie war
+  // ueber den Connector damit nicht spielbar.
+  amStart=false;
   roomCode=onlineRoom;
   playerName=onlinePlayerName;
   playerId=urlParams.get("id")||getPlayerId();

@@ -34,7 +34,14 @@
     return s.src.slice(0, s.src.lastIndexOf("/") + 1);
   })();
 
-  var DATEIEN = ["lob.js", "gewonnen.js", "pech.js"];
+  /* Eine Seite darf lob.js schon selbst eingebunden haben (Paare braucht
+     lobSpruch während der Partie). Dann wird die Datei hier nicht ein zweites
+     Mal geladen – sonst bricht `const LOB_SPRUECHE` mit "already declared" ab. */
+  var DATEIEN = [
+    { datei: "lob.js", da: function () { return typeof window.lobSpruch === "function"; } },
+    { datei: "gewonnen.js", da: function () { return typeof window.gewonnenSpruch === "function"; } },
+    { datei: "pech.js", da: function () { return typeof window.pechSpruch === "function"; } }
+  ];
   var ladeversprechen = null;
   var feld = null;
   var timer = null;
@@ -43,10 +50,11 @@
 
   function lade() {
     if (ladeversprechen) return ladeversprechen;
-    ladeversprechen = Promise.all(DATEIEN.map(function (name) {
+    ladeversprechen = Promise.all(DATEIEN.map(function (eintrag) {
+      if (eintrag.da()) return Promise.resolve(true);
       return new Promise(function (fertig) {
         var s = document.createElement("script");
-        s.src = WURZEL + name;
+        s.src = WURZEL + eintrag.datei;
         s.async = false;          // Reihenfolge bleibt: lob, gewonnen, pech
         s.onload = function () { fertig(true); };
         s.onerror = function () { fertig(false); };

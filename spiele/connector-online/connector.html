@@ -3107,7 +3107,11 @@ async function refreshSchach(players){
    aktion("stand") hinein, der fertige Zug geht als schach:zug hinaus. */
 const SCHACH_TAKT=1000;
 let schachTakt=0, schachLaeuft=false;
-const schachGehoert=new WeakSet();
+// Je Fenster das Dokument merken: Beim erneuten Öffnen eines Spiels behält
+// der Rahmen dasselbe Fenster, bekommt aber ein neues Dokument. Eine WeakSet-
+// Sperre hätte dann die Zuhörer des alten Dokuments behalten und keinen neuen
+// angelegt – der Zug ging ins Leere.
+const schachGehoert=new WeakMap();
 
 function schachSpiel(){
  const treffer=apiImRahmen();
@@ -3116,8 +3120,11 @@ function schachSpiel(){
 }
 
 function schachZuhören(spiel){
- if(!spiel||schachGehoert.has(spiel.fenster))return;
- schachGehoert.add(spiel.fenster);
+ if(!spiel||!spiel.fenster)return;
+ let dok=null;
+ try{ dok=spiel.fenster.document; }catch(e){ return; }
+ if(!dok||schachGehoert.get(spiel.fenster)===dok)return;
+ schachGehoert.set(spiel.fenster,dok);
  spiel.fenster.addEventListener("schach:zug",ev=>{
   const d=ev&&ev.detail?ev.detail:{};
   schachAktion("move",{from:d.from,to:d.to,promotion:d.promotion||"Q"});
@@ -5457,7 +5464,10 @@ const BRUECKE_MASTERMIND = TGBruecke.anmelden({
 // ruft kein /api/ auf. Nehmen und Neustart kommen als Ereignis zurück.
 let streichholzTakt=0;
 let streichholzFenster=null;
-const streichholzGehoert=new WeakSet();
+// Wie bei Schach: je Fenster das Dokument merken, damit nach einem Neuladen
+// des Rahmens neue Zuhörer entstehen. Sonst blieben Klicks auf "NEHMEN"
+// wirkungslos, obwohl der Serverstand weiter gepusht wurde.
+const streichholzGehoert=new WeakMap();
 let streichholzSendet=false;
 
 function streichholzTaktStarten(){
@@ -5486,8 +5496,11 @@ function streichholzImRahmen(){
 }
 
 function streichholzZuhören(treffer){
- if(!treffer||!treffer.fenster||streichholzGehoert.has(treffer.fenster))return;
- streichholzGehoert.add(treffer.fenster);
+ if(!treffer||!treffer.fenster)return;
+ let dok=null;
+ try{ dok=treffer.fenster.document; }catch(e){ return; }
+ if(!dok||streichholzGehoert.get(treffer.fenster)===dok)return;
+ streichholzGehoert.set(treffer.fenster,dok);
  treffer.fenster.addEventListener("streichholz:nehmen",(ereignis)=>{
   const anzahl=ereignis&&ereignis.detail?Number(ereignis.detail.anzahl):0;
   if(anzahl>=1&&anzahl<=3)streichholzAktion("take",{amount:anzahl});
