@@ -222,6 +222,7 @@ html[data-stil="klassisch"] .feld.sonder .nr{color:#ffd8cf}
   </section>
 </main>
 
+<script src="../../sound.js"></script>
 <script src="../../brettspiele/wuerfel-common.js"></script>
 <script>
 (() => {
@@ -556,6 +557,9 @@ async function standZeigen(sp, wuerfeln) {
   sperre = true;
   brettBauen();
   if (wuerfeln && sp.wuerfel && sp.wuerfel[0]) {
+    /* Ein echter Wurf mit zwei Würfeln: einmal klingen, auch wenn der Stand
+       online vom Server kommt. Ohne Soundbibliothek bleibt alles wie vorher. */
+    if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(2); } catch (e) {} }
     await Promise.all([WG.wuerfeln(w1, sp.wuerfel[0], 520), WG.wuerfeln(w2, sp.wuerfel[1], 640)]);
   } else {
     WG.setzeWuerfel(w1, (sp.wuerfel && sp.wuerfel[0]) || 0);

@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../../schrift.css">
 <link rel="stylesheet" href="../../brettspiele/regeln.css">
 <script src="../../brettspiele/regeln.js"></script>
+<script src="../../sound.js"></script>
 <style>
 /* ---------------------------------------------------------------
    10.000 – drei Ansichten über body[data-stil].
@@ -1784,6 +1785,8 @@ async function wuerfeln() {
   S.wuerfe++;
   S.tick++;
   S.gesperrt = false;
+  /* Geworfen wurden genau die freien Würfel. */
+  if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(ziele.length); } catch (e) { /* Ton ist Beiwerk */ } }
 
   const geworfen = ziele.map((i) => S.wuerfel[i]);
   feuere("wurf", {
@@ -2775,7 +2778,12 @@ function standUebernehmen(g, ich) {
   $("endeSchleier").hidden = true;
   const neu = S.wuerfel.some((w, i) => w !== vorher[i]);
   zeichne();
-  if (neu) blinkeWuerfelOnline();
+  if (neu) {
+    /* Online: der Wurf kommt vom Server. Neu gewürfelt ist, was sich ändert. */
+    const frisch = S.wuerfel.filter((w, i) => w !== vorher[i]).length;
+    if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(frisch); } catch (e) { /* Ton ist Beiwerk */ } }
+    blinkeWuerfelOnline();
+  }
   const dran = spieler[S.dran];
   if (dran && online && dran.id !== online.id) {
     hinweis("Warte auf " + dran.name + " …", "");

@@ -314,6 +314,7 @@
     const b = 1 + Math.floor(Math.random() * 6);
     spiel.wurf = [a, b];
     spiel.dice = [a, b];
+  if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(2); } catch (e) { /* Ton ist Beiwerk */ } }
     spiel.diceOwner = spiel.players[spiel.current].id;
     spiel.phase = "ansage";
     spiel.note = satzMit(spiel.players[spiel.current].name, "Du hast", "hat") + " gewürfelt und überlegt.";
@@ -1060,6 +1061,10 @@
       const schluessel = onlineGame.id + ":" + onlineGame.runde + ":" + onlineGame.dice.join(",");
       if (schluessel !== letzterWurfSchluessel) {
         letzterWurfSchluessel = schluessel;
+        /* Neuer Wurf vom Server: zwei Würfel, ein Klang. */
+        if (typeof TGSound !== "undefined") {
+          try { TGSound.wuerfel(2); } catch (e) { /* Ton ist Beiwerk */ }
+        }
         setzeVorschlag();
       }
     }

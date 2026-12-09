@@ -4,6 +4,7 @@
 <head>
 <script src="../../token.js"></script>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <script>
 /* Browserleiste im Ton der zentralen Wahl – keine eigene Einstellung.
    Wie in rahmen.js: die Ansicht selbst kommt aus html[data-stil]. */
@@ -850,6 +851,8 @@ function rollDice(vonBot){
   if(!vonBot&&current()&&current().bot)return;
   if(apiPausiert||rolls>=3||finished)return;
   dice=dice.map((v,i)=>kept[i]?v:1+Math.floor(Math.random()*6));
+  /* Nur die neu gewürfelten Würfel zählen für den Klang. */
+  if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(kept.filter(k=>!k).length); } catch (e) { /* Ton ist Beiwerk */ } }
   rolls++;
   apiTick++;
   render();
@@ -1055,6 +1058,13 @@ function applyOnlineState(game){
     rolls=vorher.rolls||0;
   } else if(rolls===0){
     kept=[false,false,false,false,false];
+  }
+  /* Online ein Wurf vom Server: Klang nur bei wirklich neuen Zahlen. */
+  {
+    const alt=(vorher&&vorher.dice&&vorher.dice.length===5)?vorher.dice:[0,0,0,0,0];
+    const frisch=dice.filter((w,i)=>w!==alt[i]).length;
+    if(frisch>0&&rolls>(Number(vorher&&vorher.rolls)||0))
+      if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(frisch); } catch (e) { /* Ton ist Beiwerk */ } }
   }
 
   const label=document.querySelector('label[for="playerCount"]');

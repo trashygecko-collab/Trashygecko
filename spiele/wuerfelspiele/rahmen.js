@@ -50,6 +50,11 @@
     var werte = [];
     for (var i = 0; i < n; i++) werte.push(1 + Math.floor(z.rng() * 6));
     z.wuerfel = werte;
+    /* Ein Wurf, ein Klang: Die Anzahl der geworfenen Würfel bestimmt die
+       Variante. Ohne geladene Soundbibliothek bleibt alles wie vorher. */
+    if (typeof window.TGSound !== "undefined") {
+      try { window.TGSound.wuerfel(n); } catch (e) { /* Ton ist Beiwerk */ }
+    }
     return werte;
   };
   TGW.naechster = function (z) {
@@ -1066,7 +1071,15 @@
   TGW.neuePartie = neuerZustand;
   TGW.setzeStand = function (zustand) {
     if (!zustand) return;
+    /* Online kommt der Wurf mit dem Serverstand: neue Zahlen bedeuten einen
+       neuen Wurf. Die Bibliothek schluckt doppelte Rufe derselben Anzahl, ein
+       eigener Wurf klingt deshalb trotzdem nur einmal. */
+    var vorher = z && z.wuerfel ? z.wuerfel.join(",") : "";
     z = zustand;
+    var nachher = z.wuerfel ? z.wuerfel.join(",") : "";
+    if (nachher && nachher !== vorher && typeof window.TGSound !== "undefined") {
+      try { window.TGSound.wuerfel(z.wuerfel.length); } catch (e) { /* Ton ist Beiwerk */ }
+    }
     if (el.einrichten) el.einrichten.hidden = true;
     if (el.tafel) el.tafel.hidden = false;
     zeichne();

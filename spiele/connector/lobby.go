@@ -377,7 +377,7 @@ func presence(w http.ResponseWriter, r *http.Request) {
 			ToName:  name,
 			Whisper: true,
 		})
-	} else if player.Name != "" && player.Name != name {
+	} else if player.Name != "" && player.Name != name && !nameGleich(player.Name, name) {
 		alt := player.Name
 		// Der neue Name gilt auch in allen laufenden Partien und offenen
 		// Tischen; Spielstand und Sitzplätze bleiben unverändert.
@@ -390,14 +390,18 @@ func presence(w http.ResponseWriter, r *http.Request) {
 			room.OwnerName = name
 			room.Name = roomTitle(name)
 		}
-		// Umbenennen einmal im Chat bekanntgeben – mit dem alten Namen als
-		// Absender, damit die Zeile "Anna: heißt jetzt Alex." lesbar bleibt.
-		room.addMessage(Message{
-			Name:     alt,
-			Text:     "heißt jetzt " + name + ".",
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
+		// Die erste Namenswahl ist kein Umbenennen: Wer als "Namenloser 3"
+		// hereinkam und jetzt seinen Namen tippt, erzeugte sonst eine
+		// Chatzeile je Tastaturpause ("Namenloser 3: heißt jetzt Anna.").
+		// Erst ein echter Wechsel zwischen zwei Namen wird angekündigt.
+		if !istNamenlosBezeichnung(alt) {
+			room.addMessage(Message{
+				Name:     alt,
+				Text:     "heißt jetzt " + name + ".",
+				Time:     uhrzeit(time.Now()),
+				SenderID: input.ID,
+			})
+		}
 	}
 	player.Name = name
 	if !known {
@@ -521,4 +525,13 @@ func playersHandler(w http.ResponseWriter, r *http.Request) {
 	sort.Slice(list, func(i, j int) bool { return strings.ToLower(list[i].Name) < strings.ToLower(list[j].Name) })
 	w.Header().Set("X-Room-Owner", ownerID)
 	jsonResponse(w, list)
+}
+
+// nameGleich vergleicht zwei Namen ohne Rücksicht auf Groß-/Kleinschreibung
+// und doppelte Leerzeichen. Nur ein echter Wechsel wird im Chat gemeldet –
+// sonst erzeugte jedes Tippen mit anderer Schreibweise eine Zeile.
+func nameGleich(a, b string) bool {
+	fa := strings.Fields(strings.ToLower(strings.TrimSpace(a)))
+	fb := strings.Fields(strings.ToLower(strings.TrimSpace(b)))
+	return strings.Join(fa, " ") == strings.Join(fb, " ")
 }

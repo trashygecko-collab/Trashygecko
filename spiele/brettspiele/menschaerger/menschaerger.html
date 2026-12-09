@@ -10,6 +10,7 @@
 <script src="../../netz.js"></script>
 <script src="../wuerfel-common.js"></script>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
 <style>
 /* ==========================================================================
@@ -1637,6 +1638,8 @@ function wuerfeln(){
   }
 
   S.wurf = wuerfelZahl();
+  /* Ein Wurf, ein Klang – auch beim Bot. */
+  if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(1); } catch (e) {} }
   S.phase = "wurfLaeuft";
   el.wuerfel.classList.add("rollt");
   el.wuerfel.classList.remove("klickbar");
@@ -2395,8 +2398,13 @@ function laden(d){
   }));
   S.anzahl = S.spieler.length;
   S.amZug = Number(d.amZug) || 0;
+  const wurfVorher = S.wurf;
   S.wurf = d.wurf || null;
   S.letzterWurf = d.letzterWurf || d.wurf || null;
+  /* Online: nur ein neuer Wurf klingt, nicht das Wiederherstellen eines Standes. */
+  if (S.wurf && S.wurf !== wurfVorher) {
+    if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(1); } catch (e) {} }
+  }
   S.versuche = Number(d.versuche) || 0;
   S.zusatz = !!d.zusatz;
   S.tick = Number(d.tick) || 0;

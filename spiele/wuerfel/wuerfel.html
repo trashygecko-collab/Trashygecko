@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0a211b">
 <title>Würfelbecher</title>
 <script src="../stil.js"></script>
+<script src="../sound.js"></script>
 <style>
 *{box-sizing:border-box}
 body{
@@ -382,6 +383,9 @@ html[data-stil="buben"] #holdCount{color:#ff7b84}
     totalElement.textContent = "…";
 
     const ziele = frei.map(d => d.el);
+    /* Ein Wurf, ein Klang – mit der Anzahl der gerade geworfenen Würfel.
+       Ohne Soundbibliothek bleibt der Becher wie vorher. */
+    if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(ziele.length); } catch (e) {} }
     ziele.forEach(el => el.classList.add("rolling"));
     const takt = setInterval(() => {
       ziele.forEach(el => setFace(el, randomDie()));

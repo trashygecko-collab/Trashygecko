@@ -295,6 +295,7 @@ html[data-stil="buben"] .pk-karte h2{color:#ff9a86}
 </div>
 
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
 <script>
 (() => {
@@ -676,6 +677,8 @@ async function wuerfeln() {
   anzeige();
   await wuerfelZeigen(augen);
   sp.wuerfel = augen;
+  /* Ein Wurf mit genau einem Würfel. */
+  if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(1); } catch (e) { /* Ton ist Beiwerk */ } }
   tick++;
   if (augen === 1) {
     const verloren = wer.runde;
@@ -841,6 +844,7 @@ function standUebernehmen(g, ich) {
     ich: !!meineId && s.id === meineId
   }));
   const zug = Number.isInteger(g.zug) ? Math.max(0, Math.min(liste.length - 1, g.zug)) : 0;
+  const vorherWurf = sp ? Number(sp.wuerfel) || 0 : 0;
   sp = {
     modus: "online", online: true, stufe: g.botStufe || "normal", stil: auswahl.stil,
     spieler: liste, zug, runde: Number(g.runde) || 1,
@@ -861,6 +865,10 @@ function standUebernehmen(g, ich) {
   const amTisch = sp.status === "spiel" || sp.status === "ende";
   zeigeStartbildschirm(!amTisch);
   schweinSetzen(el.feldSchwein, sp.stil);
+  /* Online: nur ein neuer Wurf klingt, kein unveränderter Stand. */
+  if (sp.wuerfel && sp.wuerfel !== vorherWurf) {
+    if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(1); } catch (e) { /* Ton ist Beiwerk */ } }
+  }
   wuerfelZeichnen(sp.wuerfel || 0);
   if (sp.status === "warten") sp.note = "Der Tisch wartet auf die Bereitschaft.";
   // Nach „Nächste Runde“ startet der Server schon die neue Runde; das

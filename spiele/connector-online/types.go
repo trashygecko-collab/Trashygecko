@@ -235,6 +235,11 @@ type Room struct {
 	LastActive      time.Time
 	Players         map[string]Player
 	Messages        []Message
+	// LetzteSpiele merkt sich, welche Partien dieser Raum zuletzt geführt hat
+	// (Kennung → Zeitpunkt). Der Statusruf nennt sie noch eine Weile weiter,
+	// damit auch ein Client ohne geöffnetes Spielfenster den Endstand sieht –
+	// sonst fällt die Kennung genau in dem Moment weg, in dem die Partie endet.
+	LetzteSpiele map[string]time.Time
 	TicTacToe       *TicTacToeGame
 	VierGewinnt     *VierGewinntGame
 	Dame            *DameGame

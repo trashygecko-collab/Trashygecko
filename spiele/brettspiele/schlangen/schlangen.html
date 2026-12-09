@@ -184,6 +184,7 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
   </section>
 </main>
 
+<script src="../../sound.js"></script>
 <script src="../../brettspiele/wuerfel-common.js"></script>
 <script>
 (() => {
@@ -524,6 +525,8 @@ async function standZeigen(sp, wuerfeln) {
     wegeZeichnen(sp);
   }
   if (wuerfeln && sp.wurf) {
+    /* Ein echter Wurf mit einem Würfel: einmal klingen, auch online. */
+    if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(1); } catch (e) {} }
     await WG.wuerfeln(dice, sp.wurf, 560);
   } else {
     WG.setzeWuerfel(dice, sp.wurf || 0);

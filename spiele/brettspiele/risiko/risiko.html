@@ -7,6 +7,7 @@
 <title>Risiko – Welt erobern · TrashyGecko</title>
 <link rel="stylesheet" href="../../schrift.css">
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -1346,6 +1347,8 @@ function tgBotNamenZiehen(anzahl, belegt) {
     var ka = Math.min(3, S.gebiete[von].armeen - 1);
     var kd = Math.min(2, S.gebiete[nach].armeen);
     var aW = aWv || wuerfle(ka), dW = dWv || wuerfle(kd);
+    /* Klang nach der Zahl der Angriffswürfel, nicht der Verteidigungswürfel. */
+    if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(aW.length); } catch (e) {} }
     var vgl = vergleiche(aW, dW);
     S.gebiete[von].armeen -= vgl.angriff;
     S.gebiete[nach].armeen -= vgl.verteidigung;

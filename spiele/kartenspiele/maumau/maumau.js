@@ -60,6 +60,13 @@
   /* ------------------------------------------------------------------ */
   /* Kleine Helfer                                                       */
   /* ------------------------------------------------------------------ */
+  /* Karte auf dem Tisch: kurzes Schnippen. Ohne Soundbibliothek still. */
+  function klang(name) {
+    if (typeof TGSound !== "undefined") {
+      try { TGSound.spielen(name); } catch (e) { /* Ton ist Beiwerk */ }
+    }
+  }
+
   function fehler(code) { return { ok: false, fehler: code }; }
   function ok(zusatz) { return Object.assign({ ok: true }, zusatz || {}); }
   function kopie(karte) { return karte ? { suit: karte.suit, value: karte.value } : null; }
@@ -402,6 +409,7 @@
     spiel.top = karte;
     spiel.drawn = null;
     tick++;
+    klang("karte");
     spiel.note = satz(spiel.players[spiel.current].name, "Du legst ", "legt ") + karte.value + karte.suit + ".";
 
     if (hand.length === 0) {
@@ -931,8 +939,11 @@
     if (stand !== null && stand !== undefined) {
       if (typeof stand !== "object" || Array.isArray(stand)) return fehler("stand-muss-objekt-sein");
     }
+    const vorherAblage = onlineSpiel && Array.isArray(onlineSpiel.discard) ? onlineSpiel.discard.length : 0;
     onlineSpiel = stand || null;
     if (!onlineSpiel) onlineHinweis = "Noch keine Runde im Raum.";
+    /* Kommt eine Karte vom Server auf die Ablage, klingt sie genau einmal. */
+    if (onlineSpiel && Array.isArray(onlineSpiel.discard) && onlineSpiel.discard.length > vorherAblage) klang("karte");
     if (onlineSpiel && onlineSpiel.status === "finished" && !onlineEndeGemeldet) {
       onlineEndeGemeldet = true;
       const ich = onlineSpiel.seats && onlineSpiel.seats[onlineSpiel.you];

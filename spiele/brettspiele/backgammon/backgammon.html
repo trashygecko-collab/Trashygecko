@@ -7,6 +7,7 @@
 <title>Backgammon</title>
 <link rel="stylesheet" href="../../schrift.css">
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <style>
 :root,html[data-stil="normal"]{
  --bg1:#1c5543;--bg2:#0b2b22;--bg3:#04140f;
@@ -1030,6 +1031,8 @@ function wurfFertig(a, b, bot) {
  const values = a === b ? [a, a, a, a] : [a, b];
  S.dice = values.map((value, i) => ({ id: 'd' + i, value, used: false }));
  S.rolled = true;
+ /* Ein Wurf mit zwei Würfeln, auch als Pasch: ein Klang. */
+ if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(2); } catch (e) {} }
  cache.clear();
  const opts = currentOptimal();
  if (!opts.length) {
@@ -1418,7 +1421,12 @@ function standUebernehmen(d) {
  if (!warAktiv && S.status === 'active' && g.off && g.off[0] === 0 && g.off[1] === 0) S.zuege = 0;
  S.player = g.player === 1 ? 1 : 0;
  S.rolled = !!g.rolled;
+ const wuerfelVorher = S.dice.map(d => d.value).join(',');
  S.dice = Array.isArray(g.dice) ? g.dice.map((x, i) => ({ id: typeof x.id === 'string' ? x.id : 'd' + i, value: Number(x.value) || 1, used: !!x.used })) : [];
+ /* Online kommt der Wurf mit dem Serverstand: neue Zahlen = neuer Wurf. */
+ if (S.dice.length && S.dice.map(d => d.value).join(',') !== wuerfelVorher) {
+  if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(2); } catch (e) {} }
+ }
  S.selectedFrom = null;
  S.selectedDie = null;
  cache.clear();

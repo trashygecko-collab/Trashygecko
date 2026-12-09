@@ -346,6 +346,7 @@ html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffff
 }
 </style>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
@@ -592,6 +593,7 @@ function chWurf(idx) {
   for (let i = 0; i < n; i++) w.push(1 + Math.floor(Math.random() * 6));
   p.wuerfe++;
   G.wuerfel = w; G.wurfNr++; G.wer = p.id; tick = G.wurfNr;
+  if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(n); } catch (e) { /* Ton ist Beiwerk */ } }
   if (chIstChic(w)) {
     p.chic = true; p.fertig = true; p.wert = chWert(w);
     G.note = p.name + " " + wuerfeltWort(p.name) + " einen Chic – drei Einser auf einen Wurf!";
@@ -1481,6 +1483,13 @@ function apiStand(daten) {
   const vorher = G;
   G = kopie(roh);
   G.online = true;
+  /* Neuer Wurf aus dem Serverstand: einmal klingen, mit der Anzahl der
+     Würfel dieses Wurfs. Ein reines Neuladen ändert wurfNr nicht. */
+  if (vorher && (G.wurfNr || 0) > (vorher.wurfNr || 0) &&
+      Array.isArray(G.wuerfel) && G.wuerfel.length &&
+      typeof TGSound !== "undefined") {
+    try { TGSound.wuerfel(G.wuerfel.length); } catch (e) { /* Ton ist Beiwerk */ }
+  }
   if (typeof daten.hinweis === "string" && daten.hinweis) G.hinweis = daten.hinweis;
   if (G.status === "invited") amStart = true;
   else amStart = false;

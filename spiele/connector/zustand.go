@@ -103,6 +103,37 @@ func zustandHandler(w http.ResponseWriter, r *http.Request) {
 		return strings.ToLower(zeilen[i].Name) < strings.ToLower(zeilen[j].Name)
 	})
 
+	// Welche Partien in diesem Raum laufen, als reine Kennungen. Die Seite
+	// fragt sonst nur Spiele mit Einladung, offenem Spielfenster oder eigener
+	// Partie ab – eine Partie, die der andere ohne Einladung eröffnet hat,
+	// blieb dadurch unsichtbar und ihr Endstand kam nie an.
+	spiele := make([]string, 0, len(zeilen))
+	for _, z := range zeilen {
+		if z.Spiel == "" || enthaelt(spiele, z.Spiel) {
+			continue
+		}
+		spiele = append(spiele, z.Spiel)
+	}
+	// Partien, die der Raum eben noch geführt hat, bleiben eine Weile in der
+	// Liste. Eine Partie, die zwischen zwei Statusrufen endet, wäre sonst nie
+	// zu sehen – weder ihr Stand noch ihr Ende.
+	if room.LetzteSpiele == nil {
+		room.LetzteSpiele = map[string]time.Time{}
+	}
+	for _, id := range spiele {
+		room.LetzteSpiele[id] = jetzt
+	}
+	for id, zeit := range room.LetzteSpiele {
+		if jetzt.Sub(zeit) > 10*time.Minute {
+			delete(room.LetzteSpiele, id)
+			continue
+		}
+		if !enthaelt(spiele, id) {
+			spiele = append(spiele, id)
+		}
+	}
+	sort.Strings(spiele)
+
 	owner := room.OwnerID
 	angebote := angeboteKopie(room)
 	einladungAufraeumen(jetzt)
@@ -151,5 +182,25 @@ func zustandHandler(w http.ResponseWriter, r *http.Request) {
 		"start":   serverStart,
 		"aktiv":   aktiv,
 		"hinweis": hinweis,
+		"spiele":  spiele,
 	})
+}
+
+// spielSpurMerken hält eine Partie im Raum fest, sobald sie eröffnet wird.
+// Der Statusruf nennt sie danach zehn Minuten lang, damit auch ein Client ohne
+// Spielfenster Stand und Ende sieht – auch bei einer sehr kurzen Partie.
+func spielSpurMerken(code, spiel string) {
+	if code == "" || spiel == "" {
+		return
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	room := rooms[code]
+	if room == nil {
+		return
+	}
+	if room.LetzteSpiele == nil {
+		room.LetzteSpiele = map[string]time.Time{}
+	}
+	room.LetzteSpiele[spiel] = time.Now()
 }

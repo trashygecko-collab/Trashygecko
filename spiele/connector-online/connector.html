@@ -1008,6 +1008,10 @@ let activeRoom="", address="", sessionID="", isRoomOwner=false, selectedMuteSend
 // stehen ohnehin in den Chatzeilen; sie kommen ohne Zusatzruf mit.
 let aktivesSpielId="";
 let einladungsSpiele=new Set();
+// Kennungen der Partien, die der Raum gerade führt (Feld "spiele" im
+// zentralen Ruf). Das ist die einzige Stelle, die auch eine fremd eröffnete
+// Partie ohne Einladung und ohne offenes Spielfenster kennt.
+let raumSpiele=[];
 let currentPlayersList=[];
 // Wer zählt als da? Der Server markiert Spieler, die nur noch im Raum
 // stehen (kein Lebenszeichen mehr oder Tab im Hintergrund) mit
@@ -1073,11 +1077,27 @@ function zeigeNamen(fixiert){
  const anzeige=nameGeaendert?(letzterServerName||"…"):(wert||"…");
  if(eigener&&eigener.textContent!==anzeige)eigener.textContent=anzeige;
 }
+// Ein getippter Name geht von selbst an den Server, sobald die Eingabe kurz
+// ruht (oder das Feld den Fokus verliert). Vorher blieb der Platz
+// "Namenloser N", bis jemand "Speichern" drückte – in jedem Spiel stand dann
+// der falsche Name, obwohl das Feld den richtigen zeigte.
+let nameSendungTimer=null;
+function nameSendungAbbrechen(){ if(nameSendungTimer){clearTimeout(nameSendungTimer);nameSendungTimer=null;} }
+async function nameSelbstSenden(){
+ nameSendungAbbrechen();
+ if(!activeRoom||!sessionID||!nameGeaendert)return;
+ const wert=playerName();
+ if(!wert||wert===letzterServerName)return;
+ await nameAnServerSenden();
+}
 nameField.addEventListener("input",()=>{
  nameGeaendert=true;
  nameMerken(nameField.value.trim());
  zeigeNamen();
+ nameSendungAbbrechen();
+ nameSendungTimer=setTimeout(nameSelbstSenden,900);
 });
+nameField.addEventListener("blur",()=>{ nameSelbstSenden(); });
 zeigeNamen(!!nameField.value.trim());
 
 // Eine einzige Spieleliste rechts; die Filter oben sind die Navigation.
@@ -2380,6 +2400,7 @@ let serverStart=0;
 async function synchronisieren(){
  const d=await zustandHolen();
  if(!d)return;
+ if(Array.isArray(d.spiele))raumSpiele=d.spiele;
  // Ein anderer Startzeitpunkt heißt: Der Server wurde neu gestartet. Sein
  // Speicher ist leer – Chat und Partie von vorher gibt es nicht mehr. Das
  // wird gesagt, statt einen toten Rahmen weiterlaufen zu lassen.
@@ -2847,7 +2868,7 @@ const SPIEL_ABFRAGEN={
  paare:refreshPaare, menschaerger:refreshMaen, kaesekaestche:refreshKaese,
  sim:refreshSim, tetris:refreshTetris, kalaha:refreshKalaha,
  streichholzspiel:refreshStreichholz, muehle:()=>BRUECKE_MUEHLE.refresh(), reversi:()=>BRUECKE_REVERSI.refresh(),
- mastermind:()=>BRUECKE_MASTERMIND.refresh(), memory:()=>BRUECKE_MEMORY.refresh(),
+ mastermind:()=>BRUECKE_MASTERMIND.refresh(), labyrinth:refreshLabyrinth, memory:()=>BRUECKE_MEMORY.refresh(),
  hold:refreshHold, skyjo:()=>BRUECKE_SKYJO.refresh(), kniffel:()=>BRUECKE_KNIFFEL.refresh(),
  shipcrew:()=>BRUECKE_SHIPCREW.refresh(),
  schach:refreshSchach, chicago:()=>BRUECKE_CHICAGO.refresh(), go:()=>BRUECKE_GO.refresh(), backgammon:()=>BRUECKE_BACKGAMMON.refresh(),
@@ -2892,6 +2913,11 @@ async function refreshGames(players){
  // Die im Rahmen offene Partie gehört immer dazu – sonst bliebe ihre
  // Statuszeile stehen, solange keine Einladung mehr offen ist.
  if(typeof framePartie!=="undefined"&&framePartie&&framePartie.gameId)ids.add(framePartie.gameId);
+ // Jede Partie, die der Raum führt, wird mitgelesen. So sieht auch der Client
+ // Stand und Ende, der das Spielfenster nicht offen hat. Der Server trägt eine
+ // Partie bei create/start selbst ein und merkt sie zehn Minuten – eine eigene
+ // Frist braucht die Seite dafür nicht.
+ for(const id of raumSpiele)ids.add(id);
  // Ein Durchlauf: alle Spiele sammeln, gezeichnet wird erst am Ende (siehe
  // statusMerken).
  statusZyklus=true; statusPuffer=null; statusFrisch=false;
@@ -5606,6 +5632,32 @@ async function refreshStreichholz(players,hinweis){
 }
 
 // Sim: Wer mit seinen Linien ein Dreieck schließt, hat verloren.
+// Das Labyrinth meldet seinen Stand nicht selbst an die Statusbox. Ohne diesen
+// Abruf stand dort nach dem Ende weiter "Noch keine Runde offen", obwohl die
+// Partie vorbei war. Der Text kommt aus dem Serverstand (note, spieler).
+async function refreshLabyrinth(players){
+ let game=null;
+ try{
+  const response=await fetch("/api/labyrinth?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID));
+  if(!response.ok)throw Error();
+  game=(await response.json()).game;
+ }catch(e){
+  return;
+ }
+ if(!game)return;
+ if(game.game)game=game.game;
+ const wer=(game.spieler&&game.spieler[game.current]&&game.spieler[game.current].name)||"";
+ if(game.status==="finished"){
+  tttStatus("Labyrinth beendet – "+(game.note||"die Partie ist vorbei."), "labyrinth");
+  return;
+ }
+ if(game.status==="active"){
+  tttStatus("Labyrinth läuft – "+(wer?wer+" ist am Zug.":"die Partie läuft."), "labyrinth");
+  return;
+ }
+ tttStatus("Labyrinth – warte auf den Start.", "labyrinth");
+}
+
 async function refreshSim(players){
  let game=null;
  try{
@@ -8300,7 +8352,11 @@ let malTakt = 0, malSpielerTakt = 0;
 let malLaeuft = false, malSendet = false, malLeert = false;
 let malEpoch = null, malRev = 0, malGestoppt = false;
 let malQueue = [], malSpielerList = [];
-const malGehoert = new WeakSet();
+// Wie bei Schach und Streichhölzern: je Fenster das Dokument merken. Beim
+// Neuladen des Rahmens behält das Fenster seine Kennung, bekommt aber ein
+// neues Dokument. Eine WeakSet-Sperre hätte dann keine Zuhörer mehr angelegt,
+// und jeder neue Strich wäre nur lokal zu sehen.
+const malGehoert = new WeakMap();
 
 function malSpiel() {
   const rahmen = document.getElementById("spielRahmen");
@@ -8320,8 +8376,11 @@ function malAktion(spiel, name, daten) {
 }
 
 function malZuhören(spiel) {
-  if (!spiel || malGehoert.has(spiel.fenster)) return;
-  malGehoert.add(spiel.fenster);
+  if (!spiel || !spiel.fenster) return;
+  let dok = null;
+  try { dok = spiel.fenster.document; } catch (e) { return; }
+  if (!dok || malGehoert.get(spiel.fenster) === dok) return;
+  malGehoert.set(spiel.fenster, dok);
   spiel.fenster.addEventListener("malen:strich", function (ev) {
     const d = ev && ev.detail ? ev.detail : {};
     const strich = d.strich;

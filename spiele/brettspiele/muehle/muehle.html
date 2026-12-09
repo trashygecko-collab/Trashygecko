@@ -501,6 +501,7 @@ html[data-stil="buben"] .form-hex{display:inline}
   </div>
 </div>
 
+<script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
 <script src="../regeln.js"></script>
 <script src="../../zurueck.js"></script>
@@ -918,6 +919,14 @@ function neuePartie() {
   botPruefen();
 }
 
+/* Ein Klang je Zug: Der Stein wird gesetzt oder gezogen. Fehlt die
+   Soundbibliothek, spielt das Spiel unverändert weiter. */
+function klang(name) {
+  if (typeof TGSound !== "undefined") {
+    try { TGSound.spielen(name); } catch (e) { /* Ton ist Beiwerk */ }
+  }
+}
+
 function setzen(index) {
   if (Z.beendet || Z.pausiert) return fehler("aktion-nicht-erlaubt");
   if (Z.phase !== "setzen") return fehler("aktion-nicht-erlaubt");
@@ -929,6 +938,7 @@ function setzen(index) {
   Z.tick++;
   Z.letzter = { nach: index };
   Z.auswahl = null;
+  klang("stein");
   if (istMuehleIn(Z.brett, index, Z.amZug)) {
     Z.muehleOffen = true;
     Z.hinweis = "MÜHLE! " + nameVon(Z.amZug) + " darf einen gegnerischen Stein entfernen.";
@@ -980,6 +990,7 @@ function ziehen(von, nach) {
   Z.tick++;
   Z.letzter = { von: von, nach: nach };
   Z.auswahl = null;
+  klang("stein");
   if (istMuehleIn(Z.brett, nach, Z.amZug)) {
     Z.muehleOffen = true;
     Z.hinweis = "MÜHLE! " + nameVon(Z.amZug) + " darf einen gegnerischen Stein entfernen.";

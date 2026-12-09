@@ -563,6 +563,7 @@ html[data-stil="buben"] span.leerstrich{color:#8b939c}
 html[data-stil="buben"] #einsatzText,html[data-stil="buben"] #dranText,html[data-stil="buben"] #wurfzahlText,html[data-stil="buben"] #stufeText{color:#ff7b84}
 </style>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 
@@ -1208,6 +1209,7 @@ function lokalWurf() {
   const frei = 5 - (p.halten || []).length;
   if (frei <= 0) return false;
   p.wuerfel = Array.from({ length: frei }, () => 1 + Math.floor(Math.random() * 6));
+  if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(frei); } catch (e) { /* Ton ist Beiwerk */ } }
   p.wuerfe += 1;
   G.wurfNr += 1;
   G.wer = p.id;
@@ -1561,6 +1563,15 @@ function uebernehme(game) {
   }
 
   const neuerWurf = game.wurfNr > 0 && (!alt || alt.wurfNr !== game.wurfNr);
+  /* Online kommt der Wurf mit dem Serverstand: Klang einmal pro neuem Wurf,
+     mit der Anzahl der Würfel, die dabei gefallen sind. */
+  if (neuerWurf) {
+    const werfer = (game.players || []).find((x) => x.id === game.wer);
+    const anzahl = werfer && Array.isArray(werfer.wuerfel) ? werfer.wuerfel.length : 0;
+    if (anzahl > 0 && typeof TGSound !== "undefined") {
+      try { TGSound.wuerfel(anzahl); } catch (e) { /* Ton ist Beiwerk */ }
+    }
+  }
   // Eigener Zug, der ohne Kombination endet (dritter Wurf oder bestätigt):
   // deutliche Meldung, solange sie neu ist.
   if (alt && alt.status === "active" && alt.wer === ICH &&

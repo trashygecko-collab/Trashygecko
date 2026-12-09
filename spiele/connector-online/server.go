@@ -377,5 +377,24 @@ func routes() http.Handler {
 	}
 	mux.Handle("/", frisch(http.FileServer(http.Dir(home))))
 
-	return withIdentity(mitIdempotenz(mux))
+	return withIdentity(mitIdempotenz(mitSpielspur(mux)))
+}
+
+// mitSpielspur trägt eine Partie sofort in die Spiele-Liste ihres Raums ein,
+// sobald sie eröffnet oder gestartet wird. Ohne das erschiene eine Partie, die
+// zwischen zwei Statusrufen beginnt und endet, auf keinem anderen Client –
+// der Endstand käme nie an. Der Aufruf steht vor dem Handler: Eine Umhüllung
+// des Antwortschreibers würde Schnittstellen wie Flushen verdecken.
+func mitSpielspur(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			aktion := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("action")))
+			if aktion == "create" || aktion == "start" {
+				if v, ok := vertragFuer(spielAusPfad(r.URL.Path)); ok {
+					spielSpurMerken(raumAusKontext(r), v.ID)
+				}
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
 }
