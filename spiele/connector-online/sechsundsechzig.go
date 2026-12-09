@@ -18,6 +18,7 @@ import (
 const (
 	sechsundsechzigStart = 7
 	sechsundsechzigHand  = 6
+	sechsundsechzigZiel  = 66 // so viele Augen gewinnen die Runde
 )
 
 // Eine Karte ist Farbe*100 + Wert. Farben: 0 Herz, 1 Karo, 2 Pik, 3 Kreuz.
@@ -301,6 +302,23 @@ func sechsundsechzigStich(g *SechsundsechzigGame) int {
 
 // ---------------------------------------------------------------- Bewertung
 
+// sechsundsechzigAnsageWert: 40 in Trumpf, sonst 20. Dieselbe Regel steht
+// für die Anzeige in sechsundsechzig-regeln.js.
+func sechsundsechzigAnsageWert(farbe, trumpf int) int {
+	if farbe == trumpf {
+		return 40
+	}
+	return 20
+}
+
+// sechsundsechzigAnsageZaehlt streicht eine Ansage ohne eigenen Stich.
+func sechsundsechzigAnsageZaehlt(stiche, ansage int) int {
+	if stiche == 0 {
+		return 0
+	}
+	return ansage
+}
+
 func sechsundsechzigPunkteFuer(g *SechsundsechzigGame, sieger int) int {
 	verlierer := 1 - sieger
 	if g.Gesperrt && g.Sperrer == verlierer {
@@ -321,8 +339,8 @@ func sechsundsechzigPunkteFuer(g *SechsundsechzigGame, sieger int) int {
 func sechsundsechzigWerten(g *SechsundsechzigGame, sieger int, grund string, punkte int) {
 	// Ansagen zählen nur, wenn der Ansager im Spiel mindestens einen Stich hat.
 	for i := range g.Spieler {
-		if g.Spieler[i].Ansage > 0 && g.Spieler[i].Stiche == 0 {
-			g.Spieler[i].Ansage = 0
+		if g.Spieler[i].Ansage > 0 {
+			g.Spieler[i].Ansage = sechsundsechzigAnsageZaehlt(g.Spieler[i].Stiche, g.Spieler[i].Ansage)
 		}
 	}
 	if punkte <= 0 {
@@ -715,10 +733,7 @@ func sechsundsechzigAktion(room *Room, id, aktion string, karte, farbe int) (int
 			return http.StatusConflict, "Für eine Ansage brauchst du König und Dame einer Farbe."
 		}
 		game.Spieler[sitz].Angesagt[farbe] = true
-		wert := 20
-		if farbe == game.Trumpf {
-			wert = 40
-		}
+		wert := sechsundsechzigAnsageWert(farbe, game.Trumpf)
 		game.Spieler[sitz].Ansage += wert
 		game.AnsagePflicht = farbe
 		game.Note = game.Spieler[sitz].Name + " sagt " + sechsundsechzigFarbname(farbe) +
@@ -756,7 +771,7 @@ func sechsundsechzigAktion(room *Room, id, aktion string, karte, farbe int) (int
 			return http.StatusForbidden, "Du sitzt nicht an diesem Tisch."
 		}
 		augen := game.Spieler[sitz].Augen + game.Spieler[sitz].Ansage
-		if augen < 66 {
+		if augen < sechsundsechzigZiel {
 			// Falsch gemeldet: der Gegner bekommt die Punkte, die der Melder
 			// bekommen hätte.
 			punkte := sechsundsechzigPunkteFuer(game, sitz)

@@ -488,6 +488,7 @@ button:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 
 <script src="../../spiel-start.js"></script>
 <script src="../../zurueck.js" data-kein-knopf="1"></script>
+<script src="backgammon-regeln.js"></script>
 <script>
 'use strict';
 (() => {
@@ -553,7 +554,7 @@ const S = {
  startbildschirm: true, laeuft: false, pausiert: false,
  online: false, id: '', mark: '', marke: '', gegner: '',
  namen: { red: 'Spieler 1', blue: 'Gegner' },
- state: initial(), player: 0, dice: [], selectedDie: null, selectedFrom: null,
+ state: BackgammonRegeln.initial(), player: 0, dice: [], selectedDie: null, selectedFrom: null,
  rolled: false, gameOver: false, rolling: false, zuege: 0,
  status: 'idle', winner: '', multiplier: 0, hinweis: '',
  onlineBusy: false, endeGemeldet: false, meldung: '',
@@ -564,61 +565,6 @@ const cache = new Map();
 let letzteStellung = '';
 
 /* --------------------------------------------------------------- Regeln */
-function initial() {
- const s = { points: Array(24).fill(0), bar: [0, 0], off: [0, 0] };
- s.points[23] = 2; s.points[12] = 5; s.points[7] = 3; s.points[5] = 5;
- s.points[0] = -2; s.points[11] = -5; s.points[16] = -3; s.points[18] = -5;
- return s;
-}
-function cloneState(s) { return { points: s.points.slice(), bar: s.bar.slice(), off: s.off.slice() }; }
-function countOn(s, p, point) { return p === 0 ? Math.max(0, s.points[point]) : Math.max(0, -s.points[point]); }
-function isHomeFor(s, p) {
- if (s.bar[p] > 0) return false;
- for (let i = 0; i < 24; i++) if (countOn(s, p, i) > 0) {
-  if (p === 0 && i > 5) return false;
-  if (p === 1 && i < 18) return false;
- }
- return true;
-}
-function legalMovesForDie(s, p, die) {
- const moves = [], sign = p === 0 ? 1 : -1;
- const add = (from, to) => {
-  if (to !== 'off') {
-   if (p === 0 && s.points[to] <= -2) return;
-   if (p === 1 && s.points[to] >= 2) return;
-  }
-  moves.push({ from, to, die });
- };
- if (s.bar[p] > 0) { add('bar', p === 0 ? 24 - die : die - 1); return moves; }
- const home = isHomeFor(s, p);
- for (let from = 0; from < 24; from++) {
-  if (countOn(s, p, from) === 0) continue;
-  const to = p === 0 ? from - die : from + die;
-  if (to >= 0 && to < 24) { add(from, to); continue; }
-  if (!home) continue;
-  if (to === -1 || to === 24) { add(from, 'off'); continue; }
-  if (p === 0 && to < 0) {
-   let farther = false;
-   for (let j = from + 1; j <= 5; j++) if (s.points[j] > 0) farther = true;
-   if (!farther) add(from, 'off');
-  } else if (p === 1 && to > 23) {
-   let farther = false;
-   for (let j = 18; j < from; j++) if (s.points[j] < 0) farther = true;
-   if (!farther) add(from, 'off');
-  }
- }
- return moves;
-}
-function applyMove(s, p, m) {
- const n = cloneState(s), sign = p === 0 ? 1 : -1, opp = 1 - p;
- if (m.from === 'bar') n.bar[p]--; else n.points[m.from] -= sign;
- if (m.to === 'off') { n.off[p]++; return n; }
- if ((p === 0 && n.points[m.to] === -1) || (p === 1 && n.points[m.to] === 1)) {
-  n.points[m.to] = 0; n.bar[opp]++;
- }
- n.points[m.to] += sign;
- return n;
-}
 function stateKey(s, p, values) {
  return p + '|' + s.points.join(',') + '|' + s.bar.join(',') + '|' + s.off.join(',') + '|' + values.slice().sort((a, b) => a - b).join(',');
 }
@@ -632,7 +578,7 @@ function bestCount(s, p, values) {
   if (seen.has(die)) continue;
   seen.add(die);
   const rest = values.slice(); rest.splice(i, 1);
-  for (const m of legalMovesForDie(s, p, die)) best = Math.max(best, 1 + bestCount(applyMove(s, p, m), p, rest));
+  for (const m of BackgammonRegeln.legalMovesForDie(s, p, die)) best = Math.max(best, 1 + bestCount(BackgammonRegeln.applyMove(s, p, m), p, rest));
  }
  cache.set(key, best);
  return best;
@@ -645,8 +591,8 @@ function optimalMoves(s, p, values) {
   if (seen.has(die)) continue;
   seen.add(die);
   const rest = values.slice(); rest.splice(i, 1);
-  for (const m of legalMovesForDie(s, p, die)) {
-   if (1 + bestCount(applyMove(s, p, m), p, rest) === max) out.push(m);
+  for (const m of BackgammonRegeln.legalMovesForDie(s, p, die)) {
+   if (1 + bestCount(BackgammonRegeln.applyMove(s, p, m), p, rest) === max) out.push(m);
   }
  }
  if (values.length === 2 && values[0] !== values[1] && max === 1) {
@@ -656,12 +602,9 @@ function optimalMoves(s, p, values) {
  }
  return out;
 }
-function hasAnyMove(s, p, dice) {
- return dice.some(d => !d.used && legalMovesForDie(s, p, d.value).length > 0);
-}
 function pipCount(s, p) {
  let n = 0;
- for (let i = 0; i < 24; i++) n += countOn(s, p, i) * (p === 0 ? i + 1 : 24 - i);
+ for (let i = 0; i < 24; i++) n += BackgammonRegeln.countOn(s, p, i) * (p === 0 ? i + 1 : 24 - i);
  n += s.bar[p] * 25;
  return n;
 }
@@ -942,13 +885,14 @@ function fuehreZugAus(m) {
 function lokalerZug(m, bot) {
  const idx = S.dice.findIndex(x => !x.used && x.value === m.die);
  if (idx < 0) return false;
- S.state = applyMove(S.state, S.player, m);
+ const barVorher = S.state.bar[1 - S.player];
+ S.state = BackgammonRegeln.applyMove(S.state, S.player, m);
  S.dice[idx].used = true;
  S.zuege++;
  cache.clear();
  S.selectedFrom = null;
  S.selectedDie = null;
- const hit = m.to !== 'off' && (S.player === 0 ? S.state.bar[1] : S.state.bar[0]) > 0;
+ const hit = S.state.bar[1 - S.player] > barVorher;
  if (S.state.off[S.player] === 15) {
   draw();
   beendePartie(S.player);
@@ -1083,8 +1027,8 @@ function turnSequences(s, p, values, limit) {
    if (used.has(die)) continue;
    used.add(die);
    const next = rest.slice(); next.splice(i, 1);
-   for (const m of legalMovesForDie(cur, p, die)) {
-    const st = applyMove(cur, p, m);
+   for (const m of BackgammonRegeln.legalMovesForDie(cur, p, die)) {
+    const st = BackgammonRegeln.applyMove(cur, p, m);
     seq.push(m);
     rec(st, next, seq);
     seq.pop();
@@ -1122,7 +1066,7 @@ function bewerte(s, me, stufe) {
  wert += (pipCount(s, opp) - pipCount(s, me)) * (hart ? 2.4 : 1.7);
  let eigeneBlots = 0, gegnerBlots = 0, eigenePunkte = 0, gegnerPunkte = 0, gefahr = 0, homePunkte = 0, blockade = 0, letzte = -2;
  for (let i = 0; i < 24; i++) {
-  const eigen = countOn(s, me, i), fremd = countOn(s, opp, i);
+  const eigen = BackgammonRegeln.countOn(s, me, i), fremd = BackgammonRegeln.countOn(s, opp, i);
   if (eigen >= 2) {
    eigenePunkte++;
    wert += hart ? 17 : 11;
@@ -1136,7 +1080,7 @@ function bewerte(s, me, stufe) {
    for (let schritt = 1; schritt <= 6; schritt++) {
     const j = i + richtung * schritt;
     if (j < 0 || j >= 24) break;
-    if (countOn(s, opp, j) > 0) treffer++;
+    if (BackgammonRegeln.countOn(s, opp, j) > 0) treffer++;
    }
    gefahr += treffer * (7 - Math.abs(3.5 - 0)) / 3;
    if (treffer) wert -= treffer * (hart ? 26 : 15);
@@ -1160,22 +1104,9 @@ function bewerte(s, me, stufe) {
 }
 
 /* --------------------------------------------------------------- Ende */
-function siegerArt(winner) {
- const loser = 1 - winner;
- const s = S.state;
- if (s.off[loser] > 0) return { art: 'Einfacher Sieg', mult: 1 };
- let back = s.bar[loser] > 0;
- if (!back) {
-  for (let i = 0; i < 24 && !back; i++) {
-   if (winner === 0 && s.points[i] < 0 && i <= 5) back = true;
-   if (winner === 1 && s.points[i] > 0 && i >= 18) back = true;
-  }
- }
- return back ? { art: 'Backgammon', mult: 3 } : { art: 'Gammon', mult: 2 };
-}
 function beendePartie(winner) {
  if (S.gameOver) return;
- const info = siegerArt(winner);
+ const info = BackgammonRegeln.siegerArt(S.state, winner);
  S.gameOver = true; S.laeuft = false; S.status = 'finished';
  S.winner = winner === 0 ? 'red' : 'blue'; S.multiplier = info.mult;
  clearAlleTimer();
@@ -1256,7 +1187,7 @@ function starteLokal() {
  clearAlleTimer();
  blattZu();
  S.online = false; S.mark = ''; S.id = ''; S.marke = ''; S.gegner = '';
- S.state = initial(); S.player = 0; S.dice = []; S.selectedDie = null; S.selectedFrom = null;
+ S.state = BackgammonRegeln.initial(); S.player = 0; S.dice = []; S.selectedDie = null; S.selectedFrom = null;
  S.rolled = false; S.gameOver = false; S.pausiert = false; S.rolling = false;
  S.zuege = 0; S.status = 'active'; S.winner = ''; S.multiplier = 0; S.endeGemeldet = false;
  S.laeuft = true; S.startbildschirm = false;

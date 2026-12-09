@@ -153,6 +153,38 @@ func siebzehnName(karten []int) string {
 	return strings.Join(teile, " ")
 }
 
+// siebzehnBlackjack: 21 mit genau zwei Karten. Dieselbe Regel steht in
+// siebzehn-regeln.js.
+func siebzehnBlackjack(karten []int) bool {
+	return len(karten) == 2 && siebzehnSumme(karten) == 21
+}
+
+// siebzehnFeuer: zwei Asse als erste zwei Karten. Dieselbe Regel steht in
+// siebzehn-regeln.js.
+func siebzehnFeuer(karten []int) bool {
+	return len(karten) >= 2 && karten[0] == 14 && karten[1] == 14
+}
+
+// siebzehnBankZieht: die Bank zieht, solange sie unter 17 steht. Dieselbe
+// Regel steht in siebzehn-regeln.js.
+func siebzehnBankZieht(bankSumme int) bool {
+	return bankSumme < 17
+}
+
+// siebzehnAusgang nennt den Ausgang aus Sicht des Spielers. Dieselbe Regel
+// steht in siebzehn-regeln.js.
+func siebzehnAusgang(handSumme, bankSumme int) string {
+	switch {
+	case handSumme > 21:
+		return "ueberkauft"
+	case bankSumme > 21 || handSumme > bankSumme:
+		return "gewonnen"
+	case handSumme == bankSumme:
+		return "gleichstand"
+	}
+	return "verloren"
+}
+
 func siebzehnEuro(cent int) string {
 	if cent < 0 {
 		cent = 0
@@ -329,7 +361,7 @@ func siebzehnZugWeiter(g *SiebzehnGame) {
 }
 
 func siebzehnBankZug(g *SiebzehnGame) {
-	for siebzehnSumme(g.BankKarten) < 17 {
+	for siebzehnBankZieht(siebzehnSumme(g.BankKarten)) {
 		g.BankKarten = append(g.BankKarten, g.Stapel[0])
 		g.Stapel = g.Stapel[1:]
 	}
@@ -349,15 +381,15 @@ func siebzehnAbrechnen(g *SiebzehnGame) {
 		einsatz := p.Einsatz
 		ergebnis := SiebzehnErgebnis{Name: p.Name, Einsatz: einsatz, Karten: append([]int{}, p.Karten...), Summe: summe}
 
-		blackjack := len(p.Karten) == 2 && summe == 21
+		blackjack := siebzehnBlackjack(p.Karten)
 
-		switch {
-		case summe > 21:
+		switch aus := siebzehnAusgang(summe, bankSumme); aus {
+		case "ueberkauft":
 			g.Bank += einsatz
 			ergebnis.Ausgang = "ueberkauft"
 			ergebnis.Netto = -einsatz
 			p.Status = "ueberkauft"
-		case bankSumme > 21 || summe > bankSumme:
+		case "gewonnen":
 			gewinn := einsatz
 			if blackjack {
 				gewinn = einsatz * 2
@@ -374,7 +406,7 @@ func siebzehnAbrechnen(g *SiebzehnGame) {
 				ergebnis.Ausgang = "gewonnen"
 			}
 			p.Status = "haelt"
-		case summe == bankSumme:
+		case "gleichstand":
 			// Gleichstand: die Bank gewinnt den Einsatz.
 			g.Bank += einsatz
 			ergebnis.Ausgang = "gleichstand"
@@ -401,7 +433,7 @@ func siebzehnAbrechnen(g *SiebzehnGame) {
 		if i == g.BankSitz {
 			continue
 		}
-		if len(g.Spieler[i].Karten) >= 2 && g.Spieler[i].Karten[0] == 14 && g.Spieler[i].Karten[1] == 14 {
+		if siebzehnFeuer(g.Spieler[i].Karten) {
 			g.Spieler[i].Feuer = true
 			g.FeuerSitz = i
 			g.Note += " " + g.Spieler[i].Name + " hat Feuer – nächste Runde führt er die Bank."

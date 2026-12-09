@@ -7,8 +7,8 @@
   const VERSION = "2.0.0";
   const MAX_SPIELER = 9;
   const LEBEN = 3;
-  const SUITS = ["♥", "♦", "♠", "♣"];
-  const VALUES = ["7", "8", "9", "10", "B", "D", "K", "A"];
+  const SUITS = SchwimmenRegeln.suits;
+  const VALUES = SchwimmenRegeln.werte;
   const STILE = ["normal", "maedchen", "buben"];
   const STUFEN = ["leicht", "mittel", "schwer"];
   const PLAYER_COLORS = [
@@ -137,36 +137,14 @@
     return mischen(karten);
   }
 
-  function kartenPunkte(karte) {
-    if (!karte) return 0;
-    if (karte.value === "A") return 11;
-    if (karte.value === "K" || karte.value === "D" || karte.value === "B") return 10;
-    return Number(karte.value) || 0;
-  }
-
-  function handPunkte(hand) {
-    if (!Array.isArray(hand) || !hand.length) return 0;
-    if (hand.length === 3 && hand.every((c) => c.value === hand[0].value)) return 30.5;
-    let best = 0;
-    for (const suit of SUITS) {
-      const summe = hand.filter((c) => c.suit === suit)
-        .reduce((sum, c) => sum + kartenPunkte(c), 0);
-      if (summe > best) best = summe;
-    }
-    return best;
-  }
-
-  function punkteText(punkte) {
-    return punkte === 30.5 ? "30½" : String(punkte);
-  }
+  const handPunkte = (hand) => SchwimmenRegeln.handPunkte(hand);
+  const punkteText = (punkte) => SchwimmenRegeln.punkteText(punkte);
 
   function kartenKopie(karten) {
     return Array.isArray(karten) ? karten.map((c) => ({ suit: c.suit, value: c.value })) : [];
   }
 
-  function istFeuer(hand) {
-    return Array.isArray(hand) && hand.length === 3 && hand.every((c) => c.value === "A");
-  }
+  const istFeuer = (hand) => SchwimmenRegeln.istFeuer(hand);
 
   function leseNamen(namen, anzahl, modus) {
     const liste = Array.isArray(namen) ? namen : [];
@@ -337,7 +315,7 @@
       feuerRunde(spiel.current);
       return ok({ feuer: true });
     }
-    if (handPunkte(p.hand) === 31) {
+    if (handPunkte(p.hand) === SchwimmenRegeln.ziel) {
       beendeRunde(p.name + " hat 31 Punkte erreicht!");
       return ok({ punkte: 31 });
     }
@@ -365,7 +343,7 @@
       feuerRunde(spiel.current);
       return ok({ feuer: true });
     }
-    if (handPunkte(p.hand) === 31) {
+    if (handPunkte(p.hand) === SchwimmenRegeln.ziel) {
       beendeRunde(p.name + " hat 31 Punkte erreicht!");
       return ok({ punkte: 31 });
     }
@@ -493,10 +471,9 @@
     auswahl = { hand: -1, tisch: -1 };
     spiel.finalTurns = -1;
     spiel.passes = 0;
-    let niedrigste = Infinity;
-    spiel.spieler.forEach((p) => {
-      if (!p.out) niedrigste = Math.min(niedrigste, handPunkte(p.hand));
-    });
+    const niedrigste = SchwimmenRegeln.niedrigste(
+      spiel.spieler.filter((p) => !p.out).map((p) => handPunkte(p.hand))
+    );
     const verlierer = spiel.spieler.filter((p) => !p.out && handPunkte(p.hand) === niedrigste);
     verlierer.forEach((p) => {
       p.lives--;
@@ -1062,6 +1039,16 @@
     $("lobbyHinweis").textContent = text;
   }
 
+  /* Kartenklang: ein Schlüssel je echtem Zug. Gleicher Stand → still, damit
+     Statusabfragen und wiederholte Renderdurchläufe keinen Ton auslösen. */
+  function zugSchluessel(s) {
+    if (!s) return "";
+    return [s.round, s.phase, s.status, s.current, s.deckCount,
+      (s.table || []).join(","), (s.seats || []).map((x) => x.count).join(","),
+      (s.seats || []).map((x) => x.lives).join(","),
+      (s.seats || []).map((x) => x.out ? 1 : 0).join(",")].join(":");
+  }
+
   function render() {
     if (online && (!onlineGame || onlineGame.status === "invited")) {
       renderLobby();
@@ -1077,6 +1064,7 @@
       else renderStart();
       return;
     }
+    if (window.Kartensound) Kartensound.zug(zugSchluessel(s));
 
     $("start").hidden = true;
     $("lobby").hidden = true;
@@ -1203,8 +1191,7 @@
       head.className = "revealHead";
       head.textContent = s.status === "finished" ? "AUFGEDECKT – ENDSTAND" : "AUFGEDECKT – WERTUNG DER RUNDE";
       reveal.appendChild(head);
-      let niedrigste = Infinity;
-      s.seats.forEach((p) => { if (!p.out) niedrigste = Math.min(niedrigste, p.score); });
+      const niedrigste = SchwimmenRegeln.niedrigste(s.seats.filter((p) => !p.out).map((p) => p.score));
       s.seats.forEach((p) => {
         const verliert = !p.out && p.score === niedrigste;
         const row = document.createElement("div");

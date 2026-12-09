@@ -14,7 +14,7 @@
 
   const VERSION = "2.0.0";
   const MAX_SPIELER = 6;
-  const START_EURO = 3;
+  const START_EURO = MaexchenRegeln.startEuro;
   const STILE = ["normal", "maedchen", "buben"];
   const STUFEN = ["leicht", "mittel", "schwer"];
   const AUGEN = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
@@ -218,38 +218,14 @@
     return ab;
   }
 
-  function rang(c) {
-    if (!c) return -1;
-    if (c.hoch === 2 && c.tief === 1) return 1000;
-    if (c.hoch === c.tief) return 500 + c.hoch;
-    return c.hoch * 10 + c.tief;
-  }
   function comboText(c) { return c ? c.hoch + "-" + c.tief : "—"; }
   // Der Standardname „Du“ bekommt die zweite Person; alle anderen Namen die dritte.
   function satzMit(name, duForm, erForm) {
     return name === "Du" ? duForm : (name || "Jemand") + " " + erForm;
   }
-  function istMax(c) { return !!c && c.hoch === 2 && c.tief === 1; }
-  function gueltig(c) {
-    return !!c && Number.isInteger(c.hoch) && Number.isInteger(c.tief) &&
-      c.hoch >= 1 && c.hoch <= 6 && c.tief >= 1 && c.tief <= 6 && c.hoch >= c.tief;
-  }
-  function combo(a, b) { return { hoch: Math.max(a, b), tief: Math.min(a, b) }; }
-
-  function alleCombos() {
-    const liste = [];
-    for (let h = 1; h <= 6; h++) for (let t = 1; t <= h; t++) liste.push({ hoch: h, tief: t });
-    return liste.sort((a, b) => rang(a) - rang(b));
-  }
-  const COMBOS = alleCombos();
-  function naechsteCombo(c) {
-    const r = rang(c);
-    for (const k of COMBOS) if (rang(k) > r) return k;
-    return null;
-  }
+  const COMBOS = MaexchenRegeln.alle();
   function vorschlagFuer(stehend) {
-    if (!stehend) return { hoch: 6, tief: 5 };
-    return naechsteCombo(stehend);
+    return stehend ? MaexchenRegeln.naechste(stehend) : { hoch: 6, tief: 5 };
   }
 
   function aktivesSpiel() { return online ? onlineGame : spiel; }
@@ -290,8 +266,8 @@
     if (!w) return;
     const g = aktivesSpiel();
     if (!g) return;
-    const eigen = combo(w[0], w[1]);
-    const start = (!g.ansage || rang(eigen) > rang(g.ansage)) ? eigen : vorschlagFuer(g.ansage);
+    const eigen = MaexchenRegeln.combo(w[0], w[1]);
+    const start = MaexchenRegeln.hoeher(eigen, g.ansage) ? eigen : vorschlagFuer(g.ansage);
     if (start) {
       $("aHoch").value = String(start.hoch);
       $("aTief").value = String(start.tief);
@@ -301,7 +277,7 @@
   function ansageAuswahl() {
     const a = Number($("aHoch").value) || 1;
     const b = Number($("aTief").value) || 1;
-    return combo(a, b);
+    return MaexchenRegeln.combo(a, b);
   }
 
   // --------------------------------------------------------------- lokale Regeln
@@ -309,7 +285,7 @@
     if (!spiel || spiel.status !== "active") return fehler("spiel-laeuft-nicht");
     if (pausiert) return fehler("aktion-nicht-erlaubt");
     if (spiel.phase !== "wurf") return fehler("aktion-nicht-erlaubt");
-    if (spiel.ansage && istMax(spiel.ansage)) return fehler("aktion-nicht-erlaubt");
+    if (spiel.ansage && MaexchenRegeln.istMax(spiel.ansage)) return fehler("aktion-nicht-erlaubt");
     const a = 1 + Math.floor(Math.random() * 6);
     const b = 1 + Math.floor(Math.random() * 6);
     spiel.wurf = [a, b];
@@ -326,7 +302,7 @@
       feld.classList.add("rollt");
       setTimeout(() => feld.classList.remove("rollt"), 520);
     }
-    return ok({ Wurf: comboText(combo(a, b)) });
+    return ok({ Wurf: comboText(MaexchenRegeln.combo(a, b)) });
   }
 
   function sageIntern(c) {
@@ -335,8 +311,8 @@
     if (spiel.phase !== "ansage" || spiel.diceOwner !== spiel.players[spiel.current].id) {
       return fehler("aktion-nicht-erlaubt");
     }
-    if (!gueltig(c)) return fehler("ansage-ungueltig");
-    if (spiel.ansage && rang(c) <= rang(spiel.ansage)) return fehler("ansage-zu-niedrig");
+    if (!MaexchenRegeln.gueltig(c)) return fehler("ansage-ungueltig");
+    if (!MaexchenRegeln.hoeher(c, spiel.ansage)) return fehler("ansage-zu-niedrig");
     spiel.ansage = { hoch: c.hoch, tief: c.tief };
     spiel.ansageVon = spiel.players[spiel.current].id;
     spiel.ansageVonName = spiel.players[spiel.current].name;
@@ -361,7 +337,7 @@
     if (spiel.ansageVon === spiel.players[spiel.current].id) return fehler("aktion-nicht-erlaubt");
     if (!spiel.wurf || spiel.wurf.length !== 2) return fehler("keine-ansage");
 
-    const echt = combo(spiel.wurf[0], spiel.wurf[1]);
+    const echt = MaexchenRegeln.combo(spiel.wurf[0], spiel.wurf[1]);
     const angesagt = { hoch: spiel.ansage.hoch, tief: spiel.ansage.tief };
     const gelogen = !(echt.hoch === angesagt.hoch && echt.tief === angesagt.tief);
     let verlierer = gelogen ? spiel.ansageVon : spiel.players[spiel.current].id;
@@ -429,34 +405,34 @@
 
   function botDecktAuf(g, seat) {
     if (!g.ansage || !g.ansageVon || g.ansageVon === g.players[seat].id) return false;
-    const r = rang(g.ansage);
+    const r = MaexchenRegeln.rang(g.ansage);
     if (r >= 1000) return true;
     const stufe = stufeVon(g.players[seat]);
     if (stufe === "leicht") return Math.random() < 0.4;
-    if (stufe === "schwer" && r >= rang({ hoch: 6, tief: 5 })) return true;
-    return r >= rang({ hoch: 5, tief: 5 });
+    if (stufe === "schwer" && r >= MaexchenRegeln.rang({ hoch: 6, tief: 5 })) return true;
+    return r >= MaexchenRegeln.rang({ hoch: 5, tief: 5 });
   }
 
   function botAnsage(g, seat) {
     if (!g.wurf || g.wurf.length !== 2) return null;
-    const eigen = combo(g.wurf[0], g.wurf[1]);
+    const eigen = MaexchenRegeln.combo(g.wurf[0], g.wurf[1]);
     if (!g.ansage) return eigen;
-    const vor = rang(g.ansage);
-    if (rang(eigen) > vor) return eigen;
-    const naechste = naechsteCombo(g.ansage);
+    const vor = MaexchenRegeln.rang(g.ansage);
+    if (MaexchenRegeln.hoeher(eigen, g.ansage)) return eigen;
+    const naechste = MaexchenRegeln.naechste(g.ansage);
     if (!naechste) return null;
     const stufe = stufeVon(g.players[seat]);
     if (stufe === "schwer") {
       for (const c of COMBOS) {
-        if (rang(c) <= vor) continue;
+        if (!MaexchenRegeln.hoeher(c, g.ansage)) continue;
         if (c.hoch === c.tief) continue;
-        if (rang(c) - vor <= 12) return c;
+        if (MaexchenRegeln.rang(c) - vor <= 12) return c;
         break;
       }
       return naechste;
     }
     if (stufe === "leicht" && Math.random() < 0.7) {
-      const hoeher = COMBOS.filter((c) => rang(c) > vor);
+      const hoeher = COMBOS.filter((c) => MaexchenRegeln.hoeher(c, g.ansage));
       if (hoeher.length) return hoeher[Math.floor(Math.random() * hoeher.length)];
     }
     return naechste;
@@ -778,7 +754,7 @@
     zeigeWuerfel();
     const w = sichtbareWuerfel();
     if (w) {
-      const c = combo(w[0], w[1]);
+      const c = MaexchenRegeln.combo(w[0], w[1]);
       $("wurfText").innerHTML = "Dein Wurf: <b>" + comboText(c) + "</b> – das sehen nur du.";
     } else if (g.status === "active" && g.phase === "ansage") {
       $("wurfText").textContent = satzMit(p ? p.name : "Jemand", "Du hast", "hat") + " gewürfelt und überlegt.";
@@ -799,7 +775,7 @@
       $("ansageVon").textContent = "";
     }
 
-    const darfWurf = g.status === "active" && g.phase === "wurf" && ichDran && !(g.ansage && istMax(g.ansage));
+    const darfWurf = g.status === "active" && g.phase === "wurf" && ichDran && !(g.ansage && MaexchenRegeln.istMax(g.ansage));
     $("wuerfelnKnopf").disabled = !darfWurf;
     $("wuerfelnKnopf").textContent = g.phase === "ansage" && ichDran ? "Gewürfelt" : "Würfeln";
 
@@ -811,10 +787,10 @@
     $("ansageWahl").hidden = !offen;
     if (offen) {
       const wahlCombo = ansageAuswahl();
-      const passt = !g.ansage || rang(wahlCombo) > rang(g.ansage);
+      const passt = MaexchenRegeln.hoeher(wahlCombo, g.ansage);
       $("ansageVorschau").textContent = comboText(wahlCombo);
       const h = $("ansageHinweis");
-      if (istMax(wahlCombo) && passt) {
+      if (MaexchenRegeln.istMax(wahlCombo) && passt) {
         h.textContent = "Mäxchen – das Höchste, was es gibt.";
         h.className = "hinweiszeile";
       } else if (!g.ansage) {
@@ -1092,7 +1068,7 @@
       if (["roll", "wurf"].indexOf(name) >= 0) return onlineAktion("roll", d);
       if (name === "ansage") {
         const c = d.ansage && typeof d.ansage === "object" ? d.ansage : d;
-        if (!gueltig({ hoch: Number(c.hoch), tief: Number(c.tief) })) return fehler("ansage-ungueltig");
+        if (!MaexchenRegeln.gueltig({ hoch: Number(c.hoch), tief: Number(c.tief) })) return fehler("ansage-ungueltig");
         return onlineAktion("ansage", { hoch: Number(c.hoch), tief: Number(c.tief) });
       }
       if (name === "aufdecken") return onlineAktion("aufdecken", d);

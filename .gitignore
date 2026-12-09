@@ -48,3 +48,18 @@ spiele/connector/*.exe~
 arbeit/
 spiele/start.json
 spiele/connector/quiz-server.log
+
+# Sicherungen bleiben ausserhalb des Projekts (arbeit/temp).
+/spiele/mario-land-2/sicherung/
+/spiele/rotlicht/sicherungen/
+/sicherung/
+/spiele/sicherung/
+/spiele/downloads/
+
+# Typische Backup-Namen bleiben draussen (vorher geprueft: keine im Projekt).
+*.bak
+*.orig
+*.save
+*.old
+*.swp
+*~

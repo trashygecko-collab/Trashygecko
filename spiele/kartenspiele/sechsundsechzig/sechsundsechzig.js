@@ -14,7 +14,7 @@
   const VERSION = "2.0.0";
   const STILE = ["normal", "maedchen", "buben"];
   const STUFEN = ["leicht", "mittel", "schwer"];
-  const START_BUMMEL = 7;
+  const START_BUMMEL = SechsundsechzigRegeln.bummerl;
   const KARTEN_WERTE = [9, 10, 11, 12, 13, 14];
   const FARBEN = ["♥", "♦", "♠", "♣"];
   const FARBNAMEN = ["Herz", "Karo", "Pik", "Kreuz"];
@@ -138,16 +138,7 @@
   function wert(karte) { return Number(karte) % 100; }
   function kartenName(karte) { return FARBEN[farbe(karte)] + (RANGNAMEN[wert(karte)] || wert(karte)); }
 
-  function punkte(karte) {
-    switch (wert(karte)) {
-      case 14: return 11;
-      case 10: return 10;
-      case 13: return 4;
-      case 12: return 3;
-      case 11: return 2;
-      default: return 0;
-    }
-  }
+  function punkte(karte) { return SechsundsechzigRegeln.punktwert(karte); }
 
   function sortiereHand(hand) {
     return hand.slice().sort((a, b) => {
@@ -250,19 +241,20 @@
 
   function punkteFuer(sieger) {
     if (!spiel) return 0;
-    const verlierer = 1 - sieger;
-    if (spiel.gesperrt && spiel.sperrer === verlierer) {
-      return spiel.gegnerSticheBeimSperren === 0 ? 3 : 2;
-    }
-    if (spiel.spieler[verlierer].stiche === 0) return 3;
-    if (spiel.spieler[verlierer].augen + spiel.spieler[verlierer].ansage <= 32) return 2;
-    return 1;
+    return SechsundsechzigRegeln.punkteFuer({
+      gesperrt: spiel.gesperrt,
+      sperrer: spiel.sperrer,
+      gegnerSticheBeimSperren: spiel.gegnerSticheBeimSperren,
+      stiche: spiel.spieler.map((p) => p.stiche),
+      augen: spiel.spieler.map((p) => p.augen),
+      ansage: spiel.spieler.map((p) => p.ansage)
+    }, sieger);
   }
 
   function werten(sieger, grund, punkteWert) {
     if (!spiel) return null;
     for (const p of spiel.spieler) {
-      if (p.ansage > 0 && p.stiche === 0) p.ansage = 0;
+      p.ansage = SechsundsechzigRegeln.ansageZaehlt(p.stiche, p.ansage);
     }
     let pwert = punkteWert || 0;
     if (pwert <= 0) pwert = punkteFuer(sieger);
@@ -459,10 +451,10 @@
     }
     if (!k || !d) return fehler("ansage-nicht-moeglich");
     p.angesagt[farbeWert] = true;
-    p.ansage += farbeWert === spiel.trumpf ? 40 : 20;
+    p.ansage += SechsundsechzigRegeln.ansageWert(farbeWert, spiel.trumpf);
     spiel.ansagePflicht = farbeWert;
     spiel.note = p.name + (p.name === "Du" ? " sagst " : " sagt ") + FARBNAMEN[farbeWert] + " an: +" +
-      (farbeWert === spiel.trumpf ? 40 : 20) + " Augen. Jetzt muss König oder Dame folgen.";
+      SechsundsechzigRegeln.ansageWert(farbeWert, spiel.trumpf) + " Augen. Jetzt muss König oder Dame folgen.";
     render();
     if (spiel.modus === "bot") planeBot();
     return ok({ farbe: farbeWert, ansage: p.ansage });
@@ -489,7 +481,7 @@
     if (!Number.isInteger(sitz) || sitz < 0 || sitz > 1) return fehler("aktion-nicht-erlaubt");
     const p = spiel.spieler[sitz];
     const augen = p.augen + p.ansage;
-    if (augen < 66) {
+    if (augen < SechsundsechzigRegeln.ziel) {
       const pwert = punkteFuer(sitz);
       werten(1 - sitz, "falsch", pwert);
       spiel.note = p.name + (p.name === "Du" ? " meldest" : " meldet") + " 66 mit nur " + augen + " Augen – der Gegner bekommt " +
@@ -606,7 +598,7 @@
     const sitz = spiel.zug;
     const p = spiel.spieler[sitz];
     const stufe = spiel.stufe;
-    if (p.augen + p.ansage >= 66) return { aktion: "melden" };
+    if (p.augen + p.ansage >= SechsundsechzigRegeln.ziel) return { aktion: "melden" };
     if (spiel.tisch.length === 0) {
       if (spiel.ansagePflicht < 0) {
         const ansagbar = botAnsagbar(sitz);
@@ -833,7 +825,7 @@
         aktionen.appendChild(b);
       }
     }
-    if (!pausiert && !passOffen && meine && meine.augen + meine.ansage >= 66) {
+    if (!pausiert && !passOffen && meine && meine.augen + meine.ansage >= SechsundsechzigRegeln.ziel) {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = "66 melden";
@@ -890,7 +882,19 @@
     zeige("passBlatt", true);
   }
 
+  // Klang-Schlüssel: ändert sich mit jedem echten Zug, nicht mit Auswahl oder Anzeige.
+  function zugSchluessel() {
+    if (!spiel) return "";
+    return [
+      spiel.status, spiel.runde, spiel.zug, spiel.geber, spiel.vorhand,
+      spiel.trumpf, spiel.talon ? spiel.talon.length : 0, spiel.gesperrt ? 1 : 0,
+      spiel.tisch.map((z) => z.von + ":" + z.karte).join(","),
+      spiel.spieler.map((p) => (p.hand ? p.hand.length : 0) + "/" + (p.anzahl || 0) + "/" +
+        p.stiche + "/" + p.augen + "/" + p.ansage).join(",")
+    ].join("|");
+  }
   function render() {
+    if (window.Kartensound) Kartensound.zug(zugSchluessel());
     const regelnFeld = $("regeln");
     if (regelnFeld) regelnFeld.hidden = !spiel;
     if (!spiel && !online) {

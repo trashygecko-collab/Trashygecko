@@ -9,7 +9,7 @@ Stand: **Version 1.24.1** (Phase 58, Bosslevel ohne belegten Abschluss; Phase 62
 
 Grundlage: ROM Rev-B, Disassembly `home.asm`/`main.asm`/`ram.asm` und
 PyBoy-Messungen (L01, L19, L20). Der Stand vor den Änderungen liegt in
-`Homepage/sicherung/mario-land-2-2026-12-06-vor-steuerungs-audit/`.
+`C:\Users\DarkP\Documents\arbeit\temp\ausgelagert-2026-12-09\Homepage\sicherung-aus-arbeitskopie\mario-land-2-2026-12-06-vor-steuerungs-audit\`.
 
 | Mechanik | Im ROM gefunden | Im Nachbau eingebaut | Korrekt getestet | Status |
 | --- | --- | --- | --- | --- |
@@ -1609,7 +1609,7 @@ fehlt eine Messung.
 
 **Aufgeräumt (Durchsicht der neuen Index-Logik):** Die vier toten Tempofelder
 `physik.gehen/gehenLinks/gehenLuft/rennen` sind aus `daten.js` entfernt – kein
-Leser mehr im laufenden Code (nur alte Stände in `sicherung/`), die Werte
+Leser mehr im laufenden Code (nur alte Stände in `C:\Users\DarkP\Documents\arbeit\temp\ausgelagert-2026-12-09\Homepage\sicherung-aus-arbeitskopie\`), die Werte
 stehen in Tabelle und README. Ebenso ist `mario.hVor` weg: der Absprung-Index
 ist eine lokale Größe (`hVor`, vor der Bodenrampe gelesen), der tote
 `hVor === undefined`-Zweig entfällt. **`mario.sub` bleibt** – der
@@ -1983,7 +1983,7 @@ prüft die Konsistenz.
 ## Phase 43 – Steuerung und Spezialbewegungen (6.12.2026)
 
 **Sicherung vor den Änderungen:**
-`Homepage/sicherung/mario-land-2-2026-12-06-vor-steuerungs-audit/`
+`C:\Users\DarkP\Documents\arbeit\temp\ausgelagert-2026-12-09\Homepage\sicherung-aus-arbeitskopie\mario-land-2-2026-12-06-vor-steuerungs-audit\`
 (`kern.js`, `spiel.js`, `anim.js`, `daten.js`, `karte.js`, `mario-land-2.html`, `README.md`).
 
 **ROM-Belege (Rev-B, `temp/marioland2-disasm/`):**

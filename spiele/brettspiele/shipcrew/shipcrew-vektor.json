@@ -1,0 +1,166 @@
+{
+ "hinweis": "Gemeinsamer Prüfvektor: geprüft von shipcrew-regeln.js und vom Go-Test (scLadung, scErwartet).",
+ "faelle": [
+  {
+   "halten": [],
+   "wuerfel": [],
+   "wert": 0,
+   "erwartet": 6
+  },
+  {
+   "halten": [
+    6
+   ],
+   "wuerfel": [],
+   "wert": 0,
+   "erwartet": 5
+  },
+  {
+   "halten": [
+    6,
+    5
+   ],
+   "wuerfel": [],
+   "wert": 0,
+   "erwartet": 4
+  },
+  {
+   "halten": [
+    6,
+    5,
+    4
+   ],
+   "wuerfel": [],
+   "wert": 0,
+   "erwartet": 0
+  },
+  {
+   "halten": [
+    6,
+    5,
+    4
+   ],
+   "wuerfel": [
+    1,
+    1
+   ],
+   "wert": 2,
+   "erwartet": 0
+  },
+  {
+   "halten": [
+    6,
+    5,
+    4
+   ],
+   "wuerfel": [
+    6,
+    6
+   ],
+   "wert": 12,
+   "erwartet": 0
+  },
+  {
+   "halten": [
+    6,
+    5,
+    4
+   ],
+   "wuerfel": [
+    3,
+    2
+   ],
+   "wert": 5,
+   "erwartet": 0
+  },
+  {
+   "halten": [],
+   "wuerfel": [
+    6,
+    5,
+    4,
+    1,
+    1
+   ],
+   "wert": 0,
+   "erwartet": 6
+  },
+  {
+   "halten": [
+    6
+   ],
+   "wuerfel": [
+    5,
+    4,
+    2,
+    2
+   ],
+   "wert": 0,
+   "erwartet": 5
+  },
+  {
+   "halten": [
+    6,
+    5
+   ],
+   "wuerfel": [
+    4,
+    3,
+    3
+   ],
+   "wert": 0,
+   "erwartet": 4
+  },
+  {
+   "halten": [
+    6,
+    5,
+    4
+   ],
+   "wuerfel": [
+    5,
+    1
+   ],
+   "wert": 6,
+   "erwartet": 0
+  },
+  {
+   "halten": [
+    6,
+    5,
+    4
+   ],
+   "wuerfel": [
+    2,
+    2
+   ],
+   "wert": 4,
+   "erwartet": 0
+  },
+  {
+   "halten": [
+    6,
+    5,
+    4
+   ],
+   "wuerfel": [
+    6,
+    1
+   ],
+   "wert": 7,
+   "erwartet": 0
+  },
+  {
+   "halten": [
+    6,
+    5
+   ],
+   "wuerfel": [
+    1,
+    1
+   ],
+   "wert": 0,
+   "erwartet": 4
+  }
+ ]
+}

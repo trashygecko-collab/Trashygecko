@@ -70,8 +70,10 @@ Kein Build. Syntax prüfen: Skript aus der HTML in eine `.js` extrahieren und
   `androidx.core` und `androidx.webkit`.
 - **Spiele bleiben Web-Technik.** Native wird die App drumherum (siehe D-02).
 - **Application-ID, Signatur und Version nicht zurücksetzen** (D-01, D-07).
-- Vor größeren Eingriffen eine Sicherung unter `Homepage/sicherung/` anlegen
-  (Namensschema `thema-jjjj-mm-tt/`); vorhandene Sicherungen nie löschen.
+- Vor größeren Eingriffen eine Sicherung **außerhalb beider Projektkopien** anlegen:
+  `C:\Users\DarkP\Documents\arbeit\temp` (Namensschema `thema-jjjj-mm-tt/`).
+  In `Homepage` und `GitHub/Homepage` werden **keine** Sicherungen angelegt;
+  vorhandene Sicherungen nie löschen.
 - Geheimnisse: `schluessel.jks`, `keystore.properties`, `passwort.txt`, `ANLEITUNG.txt`
   gehören **nicht** ins APK und nicht ins Repo (`ANLEITUNG.txt` ist schon ausgeschlossen).
 - Nach jeder Arbeit: `ENTWICKLUNGSSTAND.md` fortschreiben, Testergebnisse in

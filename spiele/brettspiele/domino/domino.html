@@ -4,6 +4,7 @@
 <script src="../../token.js"></script>
 <script src="../../stil.js"></script>
 <script src="../../brettspiele/wuerfel-common.js"></script>
+<script src="domino-regeln.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
@@ -286,7 +287,7 @@ const ONLINE = P.get("modus") === "online" && /^TG-[A-Z0-9]{4,}$/.test(ROOM);
 const MYID = (P.get("id") || "").trim();
 const MYNAME = (P.get("name") || "").trim() || "Spieler";
 
-const HAND = 7, AUGEN = 6;
+const HAND = 7;
 /* 65 eigene Bot-Namen – nur für dieses Spiel, keine gemeinsame Quelle. */
 const BOT_NAMEN = [
   "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
@@ -325,15 +326,8 @@ const elKette = $("kette"), elHand = $("hand"), elSpieler = $("spieler"),
 const melde = (text) => { elHinweis.textContent = text || ""; };
 const notiz = (text) => { elNotiz.textContent = text || ""; };
 
-const gleich = (a, b) => (a[0] === b[0] && a[1] === b[1]) || (a[0] === b[1] && a[1] === b[0]);
-const augenSumme = (hand) => hand.reduce((s, k) => s + k[0] + k[1], 0);
-const sortiert = (hand) => hand.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+const { satz, gleich, sortiert, passtAn, kannLegen, seiten } = DominoRegeln;
 
-function satz() {
-  const alle = [];
-  for (let a = 0; a <= AUGEN; a++) for (let b = a; b <= AUGEN; b++) alle.push([a, b]);
-  return alle;
-}
 function mischen(liste) {
   const a = liste.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -344,6 +338,7 @@ function mischen(liste) {
 }
 
 /* --------------------------- gemeinsame Regeln -------------------------- */
+// Alle Regeln stehen in domino-regeln.js; hier bleiben nur Auslegen und Texte.
 function neuerStand(spielerZahl) {
   const st = mischen(satz());
   const sp = {
@@ -355,91 +350,30 @@ function neuerStand(spielerZahl) {
   return sp;
 }
 
-function passtAn(sp, stein) {
-  if (!sp.kette.length) return true;
-  return sp.enden.some((e) => stein[0] === e || stein[1] === e);
-}
-function kannLegen(sp, sitz) {
-  return sp.haende[sitz].some((k) => passtAn(sp, k));
-}
-function seiten(sp, stein) {
-  if (!sp.kette.length) return ["rechts"];
-  const aus = [];
-  if (stein[0] === sp.enden[0] || stein[1] === sp.enden[0]) aus.push("links");
-  if (stein[0] === sp.enden[1] || stein[1] === sp.enden[1]) aus.push("rechts");
-  return aus;
-}
-function naechster(sp) {
-  sp.zug = (sp.zug + 1) % sp.haende.length;
-}
 function beenden(sp, gewinner, text) {
-  sp.status = "ende";
-  if (gewinner < 0) {
-    let best = -1, bestAugen = 0, gleichstand = false;
-    sp.haende.forEach((hand, i) => {
-      const a = augenSumme(hand);
-      if (best < 0 || a < bestAugen) { best = i; bestAugen = a; gleichstand = false; }
-      else if (a === bestAugen) gleichstand = true;
-    });
-    if (gleichstand) { sp.gewinner = -1; sp.note = text + " Es bleibt unentschieden."; return; }
-    gewinner = best;
-  }
-  const punkte = sp.haende.reduce((s, hand, i) => (i === gewinner ? s : s + augenSumme(hand)), 0);
-  sp.punkte[gewinner] += punkte;
-  sp.runden[gewinner] += 1;
-  sp.gewinner = gewinner;
-  sp.note = text + " " + punkte + " Punkte.";
+  const r = DominoRegeln.beenden(sp, gewinner);
+  sp.note = text + (r.unentschieden ? " Es bleibt unentschieden." : " " + r.punkte + " Punkte.");
 }
 
-// Stein anlegen; liefert einen Fehlertext oder "".
 function legenRegel(sp, sitz, stein, seite) {
-  if (sp.status !== "spiel") return "Gerade läuft keine Runde.";
-  if (sitz !== sp.zug) return "Du bist nicht an der Reihe.";
-  const i = sp.haende[sitz].findIndex((k) => gleich(k, stein));
-  if (i < 0) return "Dieser Stein ist nicht auf deiner Hand.";
-  const moeglich = seiten(sp, stein);
-  if (!moeglich.length) return "Dieser Stein passt an keine Seite.";
-  if (seite && !moeglich.includes(seite)) return "Diese Seite passt nicht.";
-  if (!seite) seite = moeglich.includes("rechts") ? "rechts" : "links";
-  const hand = sp.haende[sitz];
-  hand.splice(i, 1);
-  if (!sp.kette.length) {
-    sp.kette.push([stein[0], stein[1]]);
-    sp.enden = [stein[0], stein[1]];
-  } else if (seite === "links") {
-    const neu = stein[1] === sp.enden[0] ? [stein[0], stein[1]] : [stein[1], stein[0]];
-    sp.kette.unshift(neu);
-    sp.enden[0] = neu[0];
-  } else {
-    const neu = stein[0] === sp.enden[1] ? [stein[0], stein[1]] : [stein[1], stein[0]];
-    sp.kette.push(neu);
-    sp.enden[1] = neu[1];
-  }
-  if (!hand.length) { beenden(sp, sitz, "Alle Steine weg –"); return ""; }
-  naechster(sp);
+  const r = DominoRegeln.legen(sp, sitz, stein, seite);
+  if (r.fehler) return r.fehler;
+  if (r.ende) beenden(sp, sitz, "Alle Steine weg –");
   return "";
 }
 
 function ziehenRegel(sp, sitz) {
-  if (sp.status !== "spiel") return "Gerade läuft keine Runde.";
-  if (sitz !== sp.zug) return "Du bist nicht an der Reihe.";
-  if (kannLegen(sp, sitz)) return "Du kannst noch legen.";
-  if (!sp.vorrat.length) return "Der Vorrat ist leer – bitte passen.";
-  const stein = sp.vorrat.shift();
-  sp.haende[sitz] = sortiert(sp.haende[sitz].concat([stein]));
-  if (!passtAn(sp, stein)) { sp.note = "Der Stein passt nicht – der Zug geht weiter."; naechster(sp); }
-  else sp.note = "Der Stein passt.";
+  const r = DominoRegeln.ziehen(sp, sitz);
+  if (r.fehler) return r.fehler;
+  sp.note = r.passt ? "Der Stein passt." : "Der Stein passt nicht – der Zug geht weiter.";
   return "";
 }
 
 function passenRegel(sp, sitz) {
-  if (sp.status !== "spiel") return "Gerade läuft keine Runde.";
-  if (sitz !== sp.zug) return "Du bist nicht an der Reihe.";
-  if (kannLegen(sp, sitz)) return "Du kannst noch legen.";
-  if (sp.vorrat.length) return "Du musst erst ziehen.";
+  const r = DominoRegeln.passen(sp, sitz);
+  if (r.fehler) return r.fehler;
   sp.note = "Gepasst.";
-  naechster(sp);
-  if (!sp.haende.some((_, i) => kannLegen(sp, i))) beenden(sp, -1, "Niemand kann mehr legen.");
+  if (r.blockiert) beenden(sp, -1, "Niemand kann mehr legen.");
   return "";
 }
 
@@ -751,20 +685,13 @@ function zeichneLokal() {
   }
 }
 
-// Darf ich online gerade legen?
+// Darf ich online gerade legen? Die Rechnung steht in domino-regeln.js;
+// der Serverstand hat dieselben Felder kette und enden.
 function onlinePasst(stein) {
-  const g = onlineGame;
-  if (!g || !g.kette.length) return true;
-  return g.enden.some((e) => stein[0] === e || stein[1] === e);
+  return !onlineGame || passtAn(onlineGame, stein);
 }
 function onlineSeiten(stein) {
-  const g = onlineGame;
-  if (!g) return [];
-  if (!g.kette.length) return ["rechts"];
-  const aus = [];
-  if (stein[0] === g.enden[0] || stein[1] === g.enden[0]) aus.push("links");
-  if (stein[0] === g.enden[1] || stein[1] === g.enden[1]) aus.push("rechts");
-  return aus;
+  return onlineGame ? seiten(onlineGame, stein) : [];
 }
 
 function zeichneOnline() {

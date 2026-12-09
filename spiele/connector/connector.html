@@ -4511,10 +4511,22 @@ const BRUECKE_PIG = TGBruecke.anmelden({
 });
 
 /* 10.000 über die generische Brücke (mit zwei Clients geprüft). */
+/* weiter und sichern schicken dieselbe Wertung der Seite mit. */
+function zehntausendWertung(d) {
+ const rumpf = { auswahl: (d && Array.isArray(d.auswahl)) ? d.auswahl : [] };
+ if (d && typeof d.punkte === "number") rumpf.punkte = d.punkte;
+ if (d && typeof d.dazu === "number") rumpf.dazu = d.dazu;
+ if (d && typeof d.zugPunkte === "number") rumpf.zugPunkte = d.zugPunkte;
+ return rumpf;
+}
+
 const BRUECKE_ZEHNTAUSEND = TGBruecke.anmelden({
  id: "zehntausend", api: "/api/zehntausend", spielName: "Zehntausend", praefix: "zehntausend", statusId: "zehntausend",
  takt: { spiel: 1000, lobby: 1500 },
- aktionen: { wurf: "roll", weiter: "weiter", sichern: "sichern", create: "create", beitreten: "join", bereit: "ready", start: "start" },
+ aktionen: { wurf: "roll",
+  weiter: { aktion: "weiter", daten: zehntausendWertung },
+  sichern: { aktion: "sichern", daten: zehntausendWertung },
+  create: "create", beitreten: "join", bereit: "ready", start: "start" },
  stand: game => { currentZehntausendGame = game; return { spiel: game, ich: { id: sessionID } }; },
  start: api => api.start({ online: { id: sessionID, name: (typeof aktuellerName === "function" ? aktuellerName() : "") }, stil: stilFuerSpiel() }),
  status: (game, ich, liste) => {
@@ -4921,13 +4933,20 @@ const BRUECKE_SCHIFFE = TGBruecke.anmelden({
    Absichten als chicago:wurf, chicago:halten (indizes), chicago:weitergeben,
    chicago:drehen, chicago:weiter, chicago:neu, chicago:bereit-melden,
    chicago:start, chicago:create und chicago:beitreten. */
+/* Weitergeben und Halten schicken die Wertung der Seite mit. */
+function chicagoWertung(d) {
+ const rumpf = {};
+ if (d && typeof d.wert === "number") rumpf.wert = d.wert;
+ return rumpf;
+}
+
 const BRUECKE_CHICAGO = TGBruecke.anmelden({
  id: "chicago", api: "/api/chicago", spielName: "Chicago", praefix: "chicago", statusId: "chicago",
  takt: { spiel: 1000 },
  aktionen: {
   wurf: "wurf",
-  halten: { aktion: "halten", daten: d => ({ indizes: (Array.isArray(d.indizes) ? d.indizes : []).filter(i => Number.isInteger(i) && i >= 0 && i <= 2) }) },
-  weitergeben: "weitergeben",
+  halten: { aktion: "halten", daten: d => ({ indizes: (Array.isArray(d.indizes) ? d.indizes : []).filter(i => Number.isInteger(i) && i >= 0 && i <= 2), ...chicagoWertung(d) }) },
+  weitergeben: { aktion: "weitergeben", daten: chicagoWertung },
   drehen: "drehen",
   weiter: "weiter",
   neu: "reset",
@@ -4964,13 +4983,31 @@ const BRUECKE_CHICAGO = TGBruecke.anmelden({
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("chicago", ich)
 });
 
-/* Kniffel über die generische Brücke: Die Seite führt ihre Partie selbst
-   (eigener Takt, eigene /api/-Rufe). Die Brücke hält nur Statuszeile, Lobby
-   und den Weg zurück ins Spiel. */
+/* Kniffel über die generische Brücke: Aktionen kommen als kniffel:*-Ereignisse,
+   der Stand geht per aktion("stand") in die Seite. Netzwerk, Takt, Chat, Lobby
+   und Einladungen liegen allein hier. */
 const BRUECKE_KNIFFEL = TGBruecke.anmelden({
  id: "kniffel", api: "/api/kniffel", spielName: "Kniffel", praefix: "kniffel", statusId: "kniffel",
  takt: { spiel: 1200 },
- stand: game => { currentKniffelGame = game; return null; },
+ aktionen: {
+  wurf: { aktion: "roll", daten: d => ({ kept: (d && Array.isArray(d.kept)) ? d.kept : [] }) },
+  sichern: { aktion: "score", daten: d => {
+   const rumpf = {};
+   if (d && d.kategorie) rumpf.category = d.kategorie;
+   /* Die Seite rechnet Wert und Zusatzbonus und schickt beides mit. */
+   if (d && typeof d.wert === "number") {
+    rumpf.value = d.wert;
+    if (typeof d.bonus === "number") rumpf.bonus = d.bonus;
+   } else if (d && d.streichen) rumpf.value = 0;
+   return rumpf;
+  } },
+  weiter: "reset",
+  neu: "reset",
+  bereit: "ready",
+  start: "start"
+ },
+ start: api => api.start({ online: { id: sessionID, name: (typeof aktuellerName === "function" ? aktuellerName() : "") }, stil: stilFuerSpiel() }),
+ stand: game => { currentKniffelGame = game; return { spiel: game }; },
  ohneStand: () => ({
   text: "Kniffel: noch keine Runde im Raum.",
   knoepfe: [{ text: "Partie eröffnen", ausfuehren: () => BRUECKE_KNIFFEL.senden("create", {}) }]

@@ -310,6 +310,16 @@ func unoKartenWert(card UnoCard) int {
 	return n
 }
 
+// unoHandWert summiert die Karten einer Hand. Dieselbe Regel steht in
+// uno-regeln.js.
+func unoHandWert(hand []UnoCard) int {
+	summe := 0
+	for _, k := range hand {
+		summe += unoKartenWert(k)
+	}
+	return summe
+}
+
 // unoRundeAuswerten addiert die Karten der übrigen Spieler auf das Konto des
 // Siegers. Ab 500 Punkten ist die Partie gewonnen.
 func (g *UnoGame) unoRundeAuswerten(sieger int) {
@@ -318,9 +328,7 @@ func (g *UnoGame) unoRundeAuswerten(sieger int) {
 		if i == sieger {
 			continue
 		}
-		for _, k := range p.Hand {
-			summe += unoKartenWert(k)
-		}
+		summe += unoHandWert(p.Hand)
 	}
 	g.Players[sieger].Punkte += summe
 	g.MatchSieger = ""

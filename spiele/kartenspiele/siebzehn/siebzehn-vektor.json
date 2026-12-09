@@ -1,0 +1,217 @@
+{
+ "hinweis": "Prüfvektor für Siebzehn: Kartensumme, Namen, Blackjack, Feuer, Bankgrenze 17 und Ausgang.",
+ "kasse": 1000,
+ "schritt": 10,
+ "bankMin": 100,
+ "maxSpieler": 6,
+ "summe": [
+  {
+   "name": "zwei Bilder",
+   "karten": [
+    13,
+    12
+   ],
+   "summe": 20
+  },
+  {
+   "name": "Ass plus Zehn",
+   "karten": [
+    14,
+    10
+   ],
+   "summe": 21
+  },
+  {
+   "name": "zwei Asse",
+   "karten": [
+    14,
+    14
+   ],
+   "summe": 12
+  },
+  {
+   "name": "Ass plus Ass plus Neun",
+   "karten": [
+    14,
+    14,
+    9
+   ],
+   "summe": 21
+  },
+  {
+   "name": "ueberkauft",
+   "karten": [
+    13,
+    12,
+    5
+   ],
+   "summe": 25
+  },
+  {
+   "name": "Asse sinken",
+   "karten": [
+    14,
+    14,
+    14
+   ],
+   "summe": 13
+  },
+  {
+   "name": "leer",
+   "karten": [],
+   "summe": 0
+  },
+  {
+   "name": "siebzehn",
+   "karten": [
+    8,
+    9
+   ],
+   "summe": 17
+  }
+ ],
+ "namen": [
+  {
+   "karten": [
+    14,
+    13
+   ],
+   "name": "A K"
+  },
+  {
+   "karten": [
+    12,
+    11,
+    10
+   ],
+   "name": "D B 10"
+  },
+  {
+   "karten": [
+    2,
+    7
+   ],
+   "name": "2 7"
+  },
+  {
+   "karten": [],
+   "name": ""
+  }
+ ],
+ "blackjack": [
+  {
+   "karten": [
+    14,
+    13
+   ],
+   "blackjack": true
+  },
+  {
+   "karten": [
+    14,
+    14,
+    9
+   ],
+   "blackjack": false
+  },
+  {
+   "karten": [
+    14,
+    10
+   ],
+   "blackjack": true
+  },
+  {
+   "karten": [
+    10,
+    9
+   ],
+   "blackjack": false
+  }
+ ],
+ "feuer": [
+  {
+   "karten": [
+    14,
+    14
+   ],
+   "feuer": true
+  },
+  {
+   "karten": [
+    14,
+    14,
+    5
+   ],
+   "feuer": true
+  },
+  {
+   "karten": [
+    13,
+    14,
+    14
+   ],
+   "feuer": false
+  },
+  {
+   "karten": [
+    14
+   ],
+   "feuer": false
+  }
+ ],
+ "bank": [
+  {
+   "summe": 16,
+   "zieht": true
+  },
+  {
+   "summe": 17,
+   "zieht": false
+  },
+  {
+   "summe": 21,
+   "zieht": false
+  },
+  {
+   "summe": 0,
+   "zieht": true
+  },
+  {
+   "summe": 22,
+   "zieht": false
+  }
+ ],
+ "ausgang": [
+  {
+   "hand": 22,
+   "bank": 18,
+   "ausgang": "ueberkauft"
+  },
+  {
+   "hand": 18,
+   "bank": 22,
+   "ausgang": "gewonnen"
+  },
+  {
+   "hand": 21,
+   "bank": 20,
+   "ausgang": "gewonnen"
+  },
+  {
+   "hand": 17,
+   "bank": 17,
+   "ausgang": "gleichstand"
+  },
+  {
+   "hand": 16,
+   "bank": 19,
+   "ausgang": "verloren"
+  },
+  {
+   "hand": 21,
+   "bank": 21,
+   "ausgang": "gleichstand"
+  }
+ ]
+}

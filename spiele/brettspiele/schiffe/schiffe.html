@@ -606,6 +606,7 @@ html[data-stil="buben"] .schaden i::after{box-shadow:0 0 10px #ff6a2fcc}
  </div>
 </div>
 
+<script src="schiffe-regeln.js"></script>
 <script>
 /* Online kommt alles über die Schnittstelle: Der Connector schiebt den Stand
    mit aktion("stand") hinein und horcht auf schiffe:zug (Schuss),
@@ -643,17 +644,11 @@ let onlineMarke="";
 let onlineHinweis="";
 let zugGesendet=false;
 
-const GROESSE=10;
+const GROESSE=SchiffeRegeln.GROESSE;
 const SPALTEN="ABCDEFGHIJ".split("");
-/* Flotte: Flugzeugträger (5), Zerstörer (4), Patrouillenboot (3), U-Boot (2),
-   Ente (1) – dieselben Längen wie auf dem Server, insgesamt 15 Trefferflächen. */
-const SCHIFFE=[
- {laenge:5,name:"Flugzeugträger",bild:"flugzeugtraeger"},
- {laenge:4,name:"Zerstörer",bild:"zerstoerer"},
- {laenge:3,name:"Patrouillenboot",bild:"patrouillenboot"},
- {laenge:2,name:"U-Boot",bild:"uboot"},
- {laenge:1,name:"Ente",bild:"ente"}
-];
+/* Flotte und Namen kommen aus schiffe-regeln.js, hier stehen nur die Bilder. */
+const BILDER=["flugzeugtraeger","zerstoerer","patrouillenboot","uboot","ente"];
+const SCHIFFE=SchiffeRegeln.FLOTTE.map((laenge,i)=>({laenge,name:SchiffeRegeln.name(laenge),bild:BILDER[i]}));
 const STILE=["normal","maedchen","buben"];
 
 /* Die fünf Schiffsgrafiken stecken als Daten-URI in dieser Datei.
@@ -706,7 +701,7 @@ function istFest(){ return !!(game&&game.eigen&&game.eigen.fertig); }
 function schussZahl(n){ return n===1 ? "1 Schuss" : n+" Schüsse"; }
 
 /* --- Bot-Engine Anfang --- */
-const BOT_LAENGEN=[5,4,3,2,1];
+const BOT_LAENGEN=SchiffeRegeln.FLOTTE;
 const BOT_STUFEN=["leicht","mittel","schwer"];
 const BOT_STUFE_TEXT={leicht:"Leicht",mittel:"Mittel",schwer:"Schwer"};
 const BOT_STUFEN_TEXT={
@@ -715,11 +710,7 @@ const BOT_STUFEN_TEXT={
  schwer:"Schwer: rechnet die wahrscheinlichsten Lagen der Restflotte aus."
 };
 
-function botZellen(laenge,x,y,waagerecht){
- const z=[];
- for(let k=0;k<laenge;k++) z.push(waagerecht?[x+k,y]:[x,y+k]);
- return z;
-}
+const botZellen=SchiffeRegeln.zellen;
 
 function botFeld(wert){
  const f=[];
@@ -731,44 +722,32 @@ function botFeld(wert){
  return f;
 }
 
-/* Legt eine vollständige Flotte ohne Überlappung. zufall() liefert 0..1. */
+/* Legt eine vollständige Flotte ohne Überlappung. zufall() liefert 0..1.
+   Die freie Stelle prüft schiffe-regeln.js. */
 function botFlotteLegen(zufall){
- const belegt=botFeld(-1);
  const flotte=[];
- BOT_LAENGEN.forEach((laenge,index)=>{
+ BOT_LAENGEN.forEach((laenge)=>{
   let lage=null;
   for(let versuch=0;versuch<600&&!lage;versuch++){
    const w=zufall()<0.5;
    const x=Math.floor(zufall()*(w?GROESSE-laenge+1:GROESSE));
    const y=Math.floor(zufall()*(w?GROESSE:GROESSE-laenge+1));
-   if(botZellen(laenge,x,y,w).some(([zx,zy])=>belegt[zy][zx]>=0))continue;
-   lage={x,y,waagerecht:w};
+   if(SchiffeRegeln.passt(flotte,-1,laenge,x,y,w)) lage={x,y,waagerecht:w};
   }
   if(!lage){
    for(let y=0;y<GROESSE&&!lage;y++)for(let x=0;x<GROESSE&&!lage;x++)for(const w of [true,false]){
-    if(x+(w?laenge:1)>GROESSE||y+(w?1:laenge)>GROESSE)continue;
-    if(botZellen(laenge,x,y,w).some(([zx,zy])=>belegt[zy][zx]>=0))continue;
-    lage={x,y,waagerecht:w};
+    if(SchiffeRegeln.passt(flotte,-1,laenge,x,y,w)) lage={x,y,waagerecht:w};
    }
   }
-  botZellen(laenge,lage.x,lage.y,lage.waagerecht).forEach(([zx,zy])=>{belegt[zy][zx]=index;});
-  flotte.push({x:lage.x,y:lage.y,laenge,waagerecht:lage.waagerecht,treffer:0,versenkt:false,index});
+  flotte.push({x:lage.x,y:lage.y,laenge,waagerecht:lage.waagerecht,treffer:0,versenkt:false,index:flotte.length});
  });
  return flotte;
 }
 
-/* Schuss auswerten: 1 Wasser, 2 Treffer, 3 versenkt. */
-function botTreffer(flotte,beschuss,x,y){
- const s=flotte.find(f=>botZellen(f.laenge,f.x,f.y,f.waagerecht).some(([zx,zy])=>zx===x&&zy===y));
- if(!s){ beschuss[y][x]=1; return {treffer:false,versenkt:null}; }
- s.treffer++;
- if(s.treffer>=s.laenge){
-  s.versenkt=true;
-  botZellen(s.laenge,s.x,s.y,s.waagerecht).forEach(([zx,zy])=>{beschuss[zy][zx]=3;});
-  return {treffer:true,versenkt:s};
- }
- beschuss[y][x]=2;
- return {treffer:true,versenkt:null};
+/* Schuss auswerten: die Regel steht in schiffe-regeln.js. */
+function trefferRegel(flotte,beschuss,x,y){
+ const r=SchiffeRegeln.schuss(flotte,beschuss,x,y);
+ return {treffer:r.art==="treffer"||r.art==="versenkt",versenkt:r.art==="versenkt"?r.schiff:null};
 }
 
 function botOffen(beschuss){
@@ -951,10 +930,7 @@ function aufraeumen(){
  botDenkt=false;
 }
 
-function schiffName(laenge){
- const s=SCHIFFE.find(f=>f.laenge===laenge);
- return s?s.name:"Schiff";
-}
+const schiffName=SchiffeRegeln.name;
 
 function feldName(x,y){ return SPALTEN[x]+(y+1); }
 
@@ -994,6 +970,8 @@ function lokalFertig(){
  const schiffe=setzung.map((s,i)=>({
   x:s.x,y:s.y,laenge:SCHIFFE[i].laenge,waagerecht:!!s.waagerecht,treffer:0,versenkt:false
  }));
+ const pruef=SchiffeRegeln.setzen(schiffe);
+ if(pruef.fehler){ fehler(pruef.fehler); return false; }
  game.eigen.schiffe=schiffe;
  game.eigen.fertig=true;
  game.spieler[0].fertig=true;
@@ -1015,7 +993,7 @@ function lokalSchuss(x,y){
  if(!(x>=0&&y>=0&&x<GROESSE&&y<GROESSE))return false;
  if(game.feind.beschuss[y][x]!==0)return false;
  const geg=game.spieler[1];
- const r=botTreffer(botFlotte,game.feind.beschuss,x,y);
+ const r=trefferRegel(botFlotte,game.feind.beschuss,x,y);
  tick++;
  if(r.treffer){
   geg.treffer++;
@@ -1031,7 +1009,7 @@ function lokalSchuss(x,y){
   game.meldung="Wasser bei "+feldName(x,y)+". "+game.spieler[1].name+" ist dran.";
   game.art="wasser";
  }
- if(geg.versenkt>=SCHIFFE.length){ lokalEnde(true); return true; }
+ if(SchiffeRegeln.alleVersenkt(botFlotte)){ lokalEnde(true); return true; }
  if(!r.treffer){
   game.zugId=BOT_ID;
   botDran();          /* zeichnet selbst */
@@ -1055,7 +1033,7 @@ function botSchuss(){
  const ziel=botZiel(game.eigen.beschuss,rest,Math.random,lokalStufe);
  if(!ziel){ botDenkt=false; return; }
  const [x,y]=ziel;
- const r=botTreffer(game.eigen.schiffe,game.eigen.beschuss,x,y);
+ const r=trefferRegel(game.eigen.schiffe,game.eigen.beschuss,x,y);
  tick++;
  const me=game.spieler[0];
  if(r.treffer){
@@ -1072,7 +1050,7 @@ function botSchuss(){
   game.meldung=game.spieler[1].name+" schießt auf "+feldName(x,y)+" – Wasser. Du bist wieder dran.";
   game.art="wasser";
  }
- if(me.versenkt>=SCHIFFE.length){ botDenkt=false; lokalEnde(false); return; }
+ if(SchiffeRegeln.alleVersenkt(game.eigen.schiffe)){ botDenkt=false; lokalEnde(false); return; }
  if(r.treffer){
   botTimer=setTimeout(botSchuss,520+Math.random()*280);
   zeichne();
@@ -1149,27 +1127,12 @@ $("aufstellungWahl").addEventListener("click",e=>{
 
 /* ---------------------------------------------------------- Aufstellung */
 
-function zellenVon(laenge,x,y,waagerecht){
- const out=[];
- for(let k=0;k<laenge;k++) out.push(waagerecht?[x+k,y]:[x,y+k]);
- return out;
-}
+const zellenVon=SchiffeRegeln.zellen;
 function zellen(i,x,y,waagerecht){ return zellenVon(SCHIFFE[i].laenge,x,y,waagerecht); }
 
-/* Ist die Position frei? Geprüft werden Rand und die bereits festgelegten Schiffe. */
+/* Ist die Position frei? Rand und die bereits festgelegten Schiffe prüft das Modul. */
 function frei(i,x,y,waagerecht){
- const z=zellen(i,x,y,waagerecht);
- for(const [zx,zy] of z){
-  if(zx<0||zy<0||zx>=GROESSE||zy>=GROESSE)return false;
- }
- for(let j=0;j<SCHIFFE.length;j++){
-  if(j===i||!setzung[j])continue;
-  const s=setzung[j];
-  for(const [zx,zy] of zellen(j,s.x,s.y,s.waagerecht)){
-   for(const [ax,ay] of z){ if(ax===zx&&ay===zy)return false; }
-  }
- }
- return true;
+ return SchiffeRegeln.passt(setzung,i,SCHIFFE[i].laenge,x,y,waagerecht);
 }
 function vorschauOk(){
  return !!(vorschau&&frei(auswahl,vorschau.x,vorschau.y,richtung));
@@ -2128,7 +2091,7 @@ zeichne();
 /* ============================================================ 28.11.2026
    Seeschlacht-Ausbau: zwei Spieler am Gerät, Zufallsaufstellung, Flotten-
    leiste, Trefferstellen, Wellen, Effekte und Ton. Die Mechanik bleibt in
-   botTreffer/botZiel; hier kommt Anzeige und der zweite lokale Modus dazu. */
+   trefferRegel/botZiel; hier kommt Anzeige und der zweite lokale Modus dazu. */
 
 /* ---------------------------------------------------------- Ton (WebAudio,
    ohne Dateien: Rauschen und kurze Töne, leise gehalten) */
@@ -2510,7 +2473,7 @@ function zweiSchuss(x,y){
  if(!(x>=0&&y>=0&&x<GROESSE&&y<GROESSE))return false;
  const i=hs.amZug, j=1-i;
  if(hs.beschuss[i][y][x]!==0)return false;
- const r=botTreffer(hs.flotten[j],hs.beschuss[i],x,y);
+ const r=trefferRegel(hs.flotten[j],hs.beschuss[i],x,y);
  tick++;
  if(r.treffer){
   if(r.versenkt){
@@ -2524,7 +2487,7 @@ function zweiSchuss(x,y){
   hs.meldung="Wasser bei "+feldName(x,y)+".";
   hs.art="wasser";
  }
- if(hs.flotten[j].every(s=>s.versenkt)){ zweiEnde(i); return true; }
+ if(SchiffeRegeln.alleVersenkt(hs.flotten[j])){ zweiEnde(i); return true; }
  if(!r.treffer){
   hs.amZug=j;
   hs.meldung="Wasser bei "+feldName(x,y)+" – "+hs.namen[j]+" ist dran.";

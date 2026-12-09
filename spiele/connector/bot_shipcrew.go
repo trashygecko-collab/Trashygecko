@@ -129,7 +129,7 @@ func shipcrewBotSchritt(room *Room) bool {
 		return false
 	}
 	sitz := shipcrewBotSitz(g)
-	if _, meldung := shipcrewAktion(room, g.Players[sitz].ID, aktion, index); meldung != "" {
+	if _, meldung := shipcrewAktion(room, g.Players[sitz].ID, aktion, index, nil); meldung != "" {
 		return false
 	}
 	return true

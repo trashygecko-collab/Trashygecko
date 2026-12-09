@@ -126,7 +126,7 @@ func chicagoBotSchritt(room *Room) bool {
 		return false
 	}
 	sitz := chicagoBotSitz(g)
-	if _, meldung := chicagoAktion(room, g.Players[sitz].ID, aktion, indizes); meldung != "" {
+	if _, meldung := chicagoAktion(room, g.Players[sitz].ID, aktion, indizes, nil); meldung != "" {
 		return false
 	}
 	return true

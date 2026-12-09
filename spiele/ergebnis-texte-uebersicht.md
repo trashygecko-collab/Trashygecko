@@ -165,5 +165,5 @@ Partieziel), alle anderen das Partieende.
 ## Sicherung
 
 Vor jeder Änderung wurde die Datei kopiert nach
-`spiele/sicherung/2026-11-25-ergebnistexte/`; die Filter- und Platzänderungen
-liegen in `spiele/sicherung/2026-11-25-ergebnisfilter/`.
+`C:\Users\DarkP\Documents\arbeit\temp\ausgelagert-2026-12-09\Homepage\spiele\sicherung\2026-11-25-ergebnistexte\`; die Filter- und Platzänderungen
+liegen in `C:\Users\DarkP\Documents\arbeit\temp\ausgelagert-2026-12-09\Homepage\spiele\sicherung\2026-11-25-ergebnisfilter\`.

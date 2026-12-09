@@ -118,6 +118,56 @@ func baccaraPunkte(karten []int) int {
 	return summe % 10
 }
 
+// baccaraPonteZug sagt, was der Ponte tut: naturel (keine dritte Karte),
+// ziehen, wahl (er entscheidet) oder stehen. Dieselbe Regel steht in
+// baccara-regeln.js.
+func baccaraPonteZug(ponte, bank int) string {
+	if ponte >= 8 || bank >= 8 {
+		return "naturel"
+	}
+	if ponte <= 4 {
+		return "ziehen"
+	}
+	if ponte == 5 {
+		return "wahl"
+	}
+	return "stehen"
+}
+
+// baccaraBankZieht sagt, ob die Bank eine dritte Karte nimmt. dritte ist der
+// Wert der dritten Ponte-Karte, -1 wenn der Ponte nur zwei Karten hat.
+// Dieselbe Regel steht in baccara-regeln.js.
+func baccaraBankZieht(punkte, dritte int) bool {
+	if dritte < 0 {
+		return punkte <= 5
+	}
+	switch {
+	case punkte <= 2:
+		return true
+	case punkte == 3:
+		return dritte != 8
+	case punkte == 4:
+		return dritte != 1 && dritte != 8 && dritte != 9 && dritte != 0
+	case punkte == 5:
+		return dritte == 5 || dritte == 6 || dritte == 7
+	case punkte == 6:
+		return dritte == 6 || dritte == 7
+	}
+	return false
+}
+
+// baccaraAusgang nennt den Ausgang aus Sicht des Ponte. Dieselbe Regel steht in
+// baccara-regeln.js.
+func baccaraAusgang(ponte, bank int) string {
+	if ponte > bank {
+		return "gewonnen"
+	}
+	if ponte == bank {
+		return "gleichstand"
+	}
+	return "verloren"
+}
+
 func baccaraEuro(cent int) string {
 	v := cent
 	zeichen := ""
@@ -287,8 +337,8 @@ func baccaraGeben(g *BaccaraGame) {
 	g.Status = "spiel"
 	note := "Ponte " + strconv.Itoa(ponte) + " – Bank " + strconv.Itoa(bank) + "."
 
-	switch {
-	case ponte >= 8 || bank >= 8:
+	switch baccaraPonteZug(ponte, bank) {
+	case "naturel":
 		// Naturel: keine dritte Karte.
 		if ponte >= 8 && bank >= 8 {
 			note += " Naturel auf beiden Seiten."
@@ -299,20 +349,17 @@ func baccaraGeben(g *BaccaraGame) {
 		}
 		g.Note = note
 		baccaraAbrechnen(g)
-	case ponte <= 4:
+	case "ziehen":
 		g.PonteKarten = append(g.PonteKarten, baccaraZiehen(g))
 		g.Note = note + " Der Ponte muss ziehen: " + strconv.Itoa(baccaraPunkte(g.PonteKarten)) + " Punkte."
 		baccaraBankZug(g)
-	case ponte == 5:
+	case "wahl":
 		// Freie Wahl: der Ponte entscheidet.
 		g.Status = "zug"
 		g.Zug = g.PonteSitz
 		g.Note = note + " " + g.Spieler[g.PonteSitz].Name + " hat fünf – Karte oder stehen bleiben?"
-	case ponte == 6 || ponte == 7:
-		g.Note = note + " Der Ponte bleibt bei " + strconv.Itoa(ponte) + " stehen."
-		baccaraBankZug(g)
 	default:
-		g.Note = note + " Der Ponte ist überkauft."
+		g.Note = note + " Der Ponte bleibt bei " + strconv.Itoa(ponte) + " stehen."
 		baccaraBankZug(g)
 	}
 }
@@ -321,27 +368,11 @@ func baccaraGeben(g *BaccaraGame) {
 // Ponte nicht gezogen, zieht die Bank bis sechs und bleibt bei sieben stehen.
 func baccaraBankZug(g *BaccaraGame) {
 	punkte := baccaraPunkte(g.BankKarten)
-	ziehen := false
+	dritte := -1
 	if len(g.PonteKarten) >= 3 {
-		dritte := baccaraWert(g.PonteKarten[2])
-		switch {
-		case punkte <= 2:
-			ziehen = true
-		case punkte == 3:
-			ziehen = dritte != 8
-		case punkte == 4:
-			ziehen = dritte != 1 && dritte != 8 && dritte != 9 && dritte != 0
-		case punkte == 5:
-			ziehen = dritte == 5 || dritte == 6 || dritte == 7
-		case punkte == 6:
-			ziehen = dritte == 6 || dritte == 7
-		default:
-			ziehen = false
-		}
-	} else {
-		ziehen = punkte <= 5
+		dritte = baccaraWert(g.PonteKarten[2])
 	}
-	if ziehen && punkte <= 7 {
+	if baccaraBankZieht(punkte, dritte) {
 		g.BankKarten = append(g.BankKarten, baccaraZiehen(g))
 		g.Note += " Die Bank zieht auf " + strconv.Itoa(baccaraPunkte(g.BankKarten)) + "."
 	} else {
@@ -353,8 +384,9 @@ func baccaraBankZug(g *BaccaraGame) {
 func baccaraAbrechnen(g *BaccaraGame) {
 	ponte := baccaraPunkte(g.PonteKarten)
 	bank := baccaraPunkte(g.BankKarten)
-	verloren := ponte > bank
-	gleich := ponte == bank
+	aus := baccaraAusgang(ponte, bank)
+	verloren := aus == "gewonnen"
+	gleich := aus == "gleichstand"
 	ergebnisse := []BaccaraErgebnis{}
 
 	for i := range g.Spieler {
@@ -386,13 +418,13 @@ func baccaraAbrechnen(g *BaccaraGame) {
 	g.BankWechsel = verloren
 	g.Zug = -1
 	g.Status = "runde"
-	ausgang := "Die Bank gewinnt"
+	text := "Die Bank gewinnt"
 	if verloren {
-		ausgang = "Der Ponte gewinnt"
+		text = "Der Ponte gewinnt"
 	} else if gleich {
-		ausgang = "Gleichstand – Einsätze zurück"
+		text = "Gleichstand – Einsätze zurück"
 	}
-	g.Note = "Ponte " + strconv.Itoa(ponte) + " gegen Bank " + strconv.Itoa(bank) + ": " + ausgang + "."
+	g.Note = "Ponte " + strconv.Itoa(ponte) + " gegen Bank " + strconv.Itoa(bank) + ": " + text + "."
 
 	if verloren {
 		g.Note += " Die Bank ist geschlagen und wandert weiter."

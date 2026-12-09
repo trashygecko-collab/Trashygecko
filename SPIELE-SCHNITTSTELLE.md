@@ -626,7 +626,7 @@ bei seinem eigenen Umbau.
   `chicago:bereit|ende|pausiert|weiter`; einziger globaler Name
   `window.Chicago`, eingefroren, alle Antworten Kopien. Kein `/api/`-Aufruf,
   kein `room`/`id` aus der Adresse. Vorher gesichert:
-  `sicherung/chicago-2026-11-28/` (beide Ablagen).
+  `C:\Users\DarkP\Documents\arbeit\temp\ausgelagert-2026-12-09\Homepage\sicherung-aus-arbeitskopie\chicago-2026-11-28\` (beide Ablagen).
 - **Chicago-Aktionen:** `wurf`, `halten {indizes}`, `weitergeben`, `drehen`
   (nur mit zwei Sechsern im Wurf), `weiter` (nächste Runde), `neu`, `start`,
   `pause`, `fortsetzen`, `stand` (Online), `zum-start`. Fehlercodes nach 3.2;
@@ -1411,7 +1411,7 @@ unverändert die Online-Autorität; die lokale Intelligenz liegt in der Seite.
 - **Dateien:** `spiele/brettspiele/backgammon/backgammon.html`,
   `spiele/connector/connector.html` und
   `spiele/connector-online/connector.html`. Die Go-Dateien blieben unverändert.
-- **Sicherung:** `sicherung/backgammon-2026-11-29-vor-2.0/` mit der alten
+- **Sicherung:** `C:\Users\DarkP\Documents\arbeit\temp\ausgelagert-2026-12-09\Homepage\sicherung-aus-arbeitskopie\backgammon-2026-11-29-vor-2.0\` mit der alten
   Seite, beiden Connector-Fassungen und den beiden Go-Dateien.
 - **Veröffentlicht (Commit `571980b`):** Der ausgelieferte Spielstand hat den
   Hash `2229d2ce76b448d44bbfa6b3adc122d5c7b5bcca538c688c5a105b9996423940`

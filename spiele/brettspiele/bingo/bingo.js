@@ -12,8 +12,7 @@
   "use strict";
 
   const VERSION = "2.0.0";
-  const BUCHSTABEN = ["B", "I", "N", "G", "O"];
-  const SPALTEN = 15, FELDER = 25, FREI = 12, MAXZAHL = 75;
+  const { BUCHSTABEN, SPALTEN, FELDER, FREI, MAXZAHL } = BingoRegeln;
   const STILE = ["normal", "maedchen", "buben"];
   const $ = (id) => document.getElementById(id);
   const hat = (objekt, feld) => Object.prototype.hasOwnProperty.call(objekt, feld);
@@ -42,48 +41,10 @@
       window.dispatchEvent(new CustomEvent("bingo:" + name, { detail: detail || {} }));
     } catch (e) { /* Ein älterer Browser ohne CustomEvent stoppt das Spiel nicht. */ }
   }
-  function zahlText(zahl) {
-    return zahl < 1 || zahl > MAXZAHL ? String(zahl)
-      : BUCHSTABEN[Math.floor((zahl - 1) / SPALTEN)] + zahl;
-  }
-  function zahlBuchstabe(zahl) {
-    return zahl < 1 || zahl > MAXZAHL ? "?" : BUCHSTABEN[Math.floor((zahl - 1) / SPALTEN)];
-  }
-  function linienZaehlen(marken) {
-    let linien = 0;
-    for (let zeile = 0; zeile < 5; zeile++) {
-      let voll = true;
-      for (let spalte = 0; spalte < 5; spalte++) if (!marken[zeile * 5 + spalte]) voll = false;
-      if (voll) linien++;
-    }
-    for (let spalte = 0; spalte < 5; spalte++) {
-      let voll = true;
-      for (let zeile = 0; zeile < 5; zeile++) if (!marken[zeile * 5 + spalte]) voll = false;
-      if (voll) linien++;
-    }
-    let abwaerts = true, aufwaerts = true;
-    for (let i = 0; i < 5; i++) {
-      if (!marken[i * 5 + i]) abwaerts = false;
-      if (!marken[i * 5 + (4 - i)]) aufwaerts = false;
-    }
-    if (abwaerts) linien++;
-    if (aufwaerts) linien++;
-    return linien;
-  }
-  function karteBauen() {
-    const karte = new Array(FELDER);
-    for (let spalte = 0; spalte < 5; spalte++) {
-      const zahlen = [];
-      for (let i = 0; i < SPALTEN; i++) zahlen.push(spalte * SPALTEN + i + 1);
-      for (let i = zahlen.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [zahlen[i], zahlen[j]] = [zahlen[j], zahlen[i]];
-      }
-      for (let zeile = 0; zeile < 5; zeile++) karte[zeile * 5 + spalte] = zahlen[zeile];
-    }
-    karte[FREI] = 0;
-    return karte;
-  }
+  // Zahlentext, Karte und Linien stehen in bingo-regeln.js.
+  const zahlText = BingoRegeln.zahlText, zahlBuchstabe = BingoRegeln.buchstabe;
+  const linienZaehlen = BingoRegeln.linien;
+  const karteBauen = () => BingoRegeln.karteBauen(Math.random);
 
   // --------------------------------------------------------------- Stil
   function setzeStil(wert, extern) {
@@ -113,7 +74,7 @@
   // --------------------------------------------------------------- lokal
   function lokalAuffrischen() {
     if (!lokal) return;
-    lokal.anzahl = lokal.marken.filter(Boolean).length;
+    lokal.anzahl = BingoRegeln.anzahl(lokal.marken);
     lokal.linien = linienZaehlen(lokal.marken);
     lokal.rest = MAXZAHL - lokal.gezogen.length;
   }
@@ -122,8 +83,7 @@
     frischeMarke = feld;
   }
   function lokalNeueRunde(weiter) {
-    const marken = new Array(FELDER).fill(false);
-    marken[FREI] = true;
+    const marken = BingoRegeln.marken();
     lokal = lokal && weiter ? lokal : { id: "p0", name: "Du", runde: 0 };
     lokal.runde = weiter && lokal.runde > 0 ? lokal.runde + 1 : 1;
     lokal.karte = karteBauen();
@@ -153,16 +113,14 @@
   }
   function lokalZiehen() {
     if (!lokal || lokal.status !== "spiel" || pausiert) return false;
-    const offen = [];
-    for (let zahl = 1; zahl <= MAXZAHL; zahl++) if (!lokal.gezogen.includes(zahl)) offen.push(zahl);
-    if (!offen.length) {
+    const zug = BingoRegeln.ziehen(lokal.gezogen, Math.random);
+    if (zug.fehler) {
       lokal.status = "ende";
       lokal.note = "Alle 75 Zahlen sind gezogen – kein Bingo.";
       meldeLokalEnde();
       return true;
     }
-    const zahl = offen[Math.floor(Math.random() * offen.length)];
-    lokal.gezogen.push(zahl);
+    const zahl = zug.zahl;
     frischeZahl = zahl;
     lokal.letzte.push(zahlText(zahl));
     if (lokal.letzte.length > 8) lokal.letzte = lokal.letzte.slice(-8);
@@ -184,9 +142,7 @@
   }
   function lokalMarkieren(zahl) {
     if (!lokal || lokal.status !== "spiel" || lokal.verpasst || pausiert) return false;
-    const feld = lokal.karte.indexOf(zahl);
-    if (feld < 0 || feld === FREI) return false;
-    lokal.marken[feld] = !lokal.marken[feld];
+    if (BingoRegeln.markieren(lokal.karte, lokal.marken, zahl).fehler) return false;
     frischeMarke = null;
     lokalAuffrischen();
     tick++;
@@ -195,19 +151,13 @@
   function lokalBingo() {
     if (!lokal || lokal.status !== "spiel" || lokal.verpasst || pausiert) return false;
     tick++;
-    if (lokal.linien === 0) {
+    const pruefung = BingoRegeln.pruefen(lokal.karte, lokal.marken, lokal.gezogen);
+    if (!pruefung.ok) {
       lokal.verpasst = true;
       lokal.fehlgriff++;
-      lokal.note = "Bingo – daneben: noch keine volle Reihe.";
-      lokal.status = "ende";
-      meldeLokalEnde();
-      return true;
-    }
-    const offen = lokal.karte.find((zahl, feld) => lokal.marken[feld] && feld !== FREI && !lokal.gezogen.includes(zahl));
-    if (offen !== undefined) {
-      lokal.verpasst = true;
-      lokal.fehlgriff++;
-      lokal.note = "Bingo – daneben: " + zahlText(offen) + " wurde noch nicht gezogen.";
+      lokal.note = pruefung.grund === "keineReihe"
+        ? "Bingo – daneben: noch keine volle Reihe."
+        : "Bingo – daneben: " + zahlText(pruefung.zahl) + " wurde noch nicht gezogen.";
       lokal.status = "ende";
       meldeLokalEnde();
       return true;

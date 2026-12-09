@@ -1,0 +1,317 @@
+{
+ "hinweis": "Prüfvektor für Backgammon: Grundstellung, Züge je Würfel, Schlagen, Bar, Auswürfeln, Heimat und Siegwertung. Zustand kompakt: 24 Punktzahlen (positiv Spieler 0, negativ Spieler 1), dann |bar0 bar1|off0 off1. Feld -1 = Bar, Ziel -1 = ausgewürfelt.",
+ "start": "-2 0 0 0 0 5 0 3 0 0 0 -5 5 0 0 0 -3 0 -5 0 0 0 0 2|0 0|0 0",
+ "home": [
+  {
+   "name": "Heimat rot",
+   "state": "3 0 0 2 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|0 0",
+   "player": 0,
+   "wert": true
+  },
+  {
+   "name": "Stein außerhalb",
+   "state": "3 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|0 0",
+   "player": 0,
+   "wert": false
+  },
+  {
+   "name": "Stein auf der Bar",
+   "state": "3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0|1 0|0 0",
+   "player": 0,
+   "wert": false
+  },
+  {
+   "name": "Heimat blau",
+   "state": "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 2|0 0|0 0",
+   "player": 1,
+   "wert": true
+  }
+ ],
+ "moves": [
+  {
+   "name": "Grundstellung mit 3",
+   "state": "-2 0 0 0 0 5 0 3 0 0 0 -5 5 0 0 0 -3 0 -5 0 0 0 0 2|0 0|0 0",
+   "player": 0,
+   "die": 3,
+   "zuege": [
+    [
+     5,
+     2
+    ],
+    [
+     7,
+     4
+    ],
+    [
+     12,
+     9
+    ],
+    [
+     23,
+     20
+    ]
+   ]
+  },
+  {
+   "name": "Grundstellung mit 1",
+   "state": "-2 0 0 0 0 5 0 3 0 0 0 -5 5 0 0 0 -3 0 -5 0 0 0 0 2|0 0|0 0",
+   "player": 0,
+   "die": 1,
+   "zuege": [
+    [
+     5,
+     4
+    ],
+    [
+     7,
+     6
+    ],
+    [
+     23,
+     22
+    ]
+   ]
+  },
+  {
+   "name": "Blau mit 4",
+   "state": "-2 0 0 0 0 5 0 3 0 0 0 -5 5 0 0 0 -3 0 -5 0 0 0 0 2|0 0|0 0",
+   "player": 1,
+   "die": 4,
+   "zuege": [
+    [
+     0,
+     4
+    ],
+    [
+     11,
+     15
+    ],
+    [
+     16,
+     20
+    ],
+    [
+     18,
+     22
+    ]
+   ]
+  },
+  {
+   "name": "von der Bar",
+   "state": "0 0 0 0 0 -3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0|1 0|0 0",
+   "player": 0,
+   "die": 3,
+   "zuege": [
+    [
+     -1,
+     21
+    ]
+   ]
+  },
+  {
+   "name": "Ziel versperrt",
+   "state": "0 0 0 0 0 0 0 -2 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|0 0",
+   "player": 0,
+   "die": 3,
+   "zuege": []
+  },
+  {
+   "name": "Blot darf geschlagen werden",
+   "state": "0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|0 0",
+   "player": 0,
+   "die": 3,
+   "zuege": [
+    [
+     10,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "auswürfeln genau",
+   "state": "2 0 0 1 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|0 0",
+   "player": 0,
+   "die": 6,
+   "zuege": [
+    [
+     5,
+     -1
+    ]
+   ]
+  },
+  {
+   "name": "auswürfeln über den Rand",
+   "state": "2 0 0 1 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|0 0",
+   "player": 0,
+   "die": 5,
+   "zuege": [
+    [
+     5,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "auswürfeln gesperrt",
+   "state": "2 0 0 1 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|0 0",
+   "player": 0,
+   "die": 4,
+   "zuege": [
+    [
+     3,
+     -1
+    ],
+    [
+     5,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "nicht in der Heimat",
+   "state": "2 0 0 1 0 2 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|0 0",
+   "player": 0,
+   "die": 6,
+   "zuege": [
+    [
+     8,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "Blau würfelt aus",
+   "state": "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2 0 -1 0 0 -2|0 0|0 0",
+   "player": 1,
+   "die": 3,
+   "zuege": [
+    [
+     18,
+     21
+    ],
+    [
+     20,
+     23
+    ]
+   ]
+  }
+ ],
+ "apply": [
+  {
+   "name": "Zug ohne Schlag",
+   "state": "0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|0 0",
+   "player": 0,
+   "von": 10,
+   "nach": 7,
+   "danach": "0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|0 0"
+  },
+  {
+   "name": "Blot schlagen",
+   "state": "0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|0 0",
+   "player": 0,
+   "von": 10,
+   "nach": 7,
+   "danach": "0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0|0 1|0 0"
+  },
+  {
+   "name": "von der Bar",
+   "state": "0 0 0 0 0 -3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0|1 0|0 0",
+   "player": 0,
+   "von": -1,
+   "nach": 21,
+   "danach": "0 0 0 0 0 -3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 1 0 0|0 0|0 0"
+  },
+  {
+   "name": "auswürfeln",
+   "state": "2 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|0 0",
+   "player": 0,
+   "von": 3,
+   "nach": -1,
+   "danach": "2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|1 0"
+  },
+  {
+   "name": "Blau schlägt",
+   "state": "0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 0|0 0|0 0",
+   "player": 1,
+   "von": 10,
+   "nach": 13,
+   "danach": "0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0|1 0|0 0"
+  }
+ ],
+ "hasMove": [
+  {
+   "name": "Grundstellung mit 6 und 3",
+   "state": "-2 0 0 0 0 5 0 3 0 0 0 -5 5 0 0 0 -3 0 -5 0 0 0 0 2|0 0|0 0",
+   "player": 0,
+   "dice": [
+    6,
+    3
+   ],
+   "wert": true
+  },
+  {
+   "name": "alles versperrt",
+   "state": "0 0 0 0 0 0 -2 -2 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|0 0",
+   "player": 0,
+   "dice": [
+    3,
+    4
+   ],
+   "wert": false
+  },
+  {
+   "name": "nur ein Würfel passt",
+   "state": "0 0 0 0 0 0 0 -2 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|0 0",
+   "player": 0,
+   "dice": [
+    3,
+    1
+   ],
+   "wert": true
+  }
+ ],
+ "sieger": [
+  {
+   "name": "einfacher Sieg",
+   "state": "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|15 2",
+   "winner": 0,
+   "art": "Einfacher Sieg",
+   "mult": 1
+  },
+  {
+   "name": "Blau hat einen Stein raus",
+   "state": "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -15 0 0 0|0 0|15 1",
+   "winner": 0,
+   "art": "Einfacher Sieg",
+   "mult": 1
+  },
+  {
+   "name": "Gammon",
+   "state": "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -15 0 0 0|0 0|15 0",
+   "winner": 0,
+   "art": "Gammon",
+   "mult": 2
+  },
+  {
+   "name": "Backgammon mit Bar",
+   "state": "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0|0 1|15 0",
+   "winner": 0,
+   "art": "Backgammon",
+   "mult": 3
+  },
+  {
+   "name": "Backgammon in der Heimat",
+   "state": "0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -14 0 0 0|0 0|15 0",
+   "winner": 0,
+   "art": "Backgammon",
+   "mult": 3
+  },
+  {
+   "name": "Blau gewinnt einfach",
+   "state": "15 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0|0 0|2 15",
+   "winner": 1,
+   "art": "Einfacher Sieg",
+   "mult": 1
+  }
+ ]
+}

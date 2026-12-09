@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"math/rand"
 	"net/http"
 	"strconv"
@@ -10,8 +11,9 @@ import (
 )
 
 // 10.000: sechs Würfel, 2 bis 6 Spieler, Ziel 10.000 Punkte, Speichern erst
-// ab 350 Punkten im Zug. Dieselben Regeln stehen in der Spielseite
-// (spiele/brettspiele/zehntausend/zehntausend.html) – hier zählt der Server.
+// ab 350 Punkten im Zug. Die Regeln stehen in der Spielseite
+// (spiele/brettspiele/zehntausend/zehntausend-regeln.js). Der Server nimmt
+// deren Wertung an und prüft nur Auswahl, Grenzen und Zusammenhang.
 const ztMaxPlayers = 6
 const ztZiel = 10000
 const ztEinstieg = 350
@@ -26,78 +28,32 @@ type ZTPlayer struct {
 	Ready  bool   `json:"ready"`
 }
 
-// ZTFehlwurf hält den letzten Fehlwurf fest: die gewürfelten Würfel bleiben
-// im Stand, bis der Nächste handelt. Die Seite zeigt sie in ihrer Meldung
-// („Leider Pech gehabt!“) und wechselt erst danach sichtbar den Spieler.
-type ZTFehlwurf struct {
-	Nr        int    `json:"nr"`
-	Name      string `json:"name"`
-	Wuerfel   []int  `json:"wuerfel"`
-	Verloren  int    `json:"verloren"`
-	Naechster string `json:"naechster"`
-}
-
 type ZehnTausendGame struct {
-	ID            string      `json:"id"`
-	HostID        string      `json:"hostId"`
-	BotID         string      `json:"botId,omitempty"`
-	BotStufe      string      `json:"-"`
-	BotFrist      time.Time   `json:"-"`
-	Players       []ZTPlayer  `json:"players"`
-	Current       int         `json:"current"`
-	Wuerfel       []int       `json:"wuerfel"`
-	Gesichert     []bool      `json:"gesichert"`
-	WurfGesichert []bool      `json:"wurfGesichert"`
-	WurfPunkte    int         `json:"wurfPunkte"`
-	ZugPunkte     int         `json:"zugPunkte"`
-	Wuerfe        int         `json:"wuerfe"`
-	Status        string      `json:"status"` // invited, active, finished
-	Winner        string      `json:"winner,omitempty"`
-	Note          string      `json:"note,omitempty"`
-	Fehlwurf      *ZTFehlwurf `json:"fehlwurf,omitempty"`
-
-	// zaehlt die Fehlwürfe; die Seite erkennt daran eine neue Meldung.
-	fehlwurfZaehler int
+	ID            string     `json:"id"`
+	HostID        string     `json:"hostId"`
+	Players       []ZTPlayer `json:"players"`
+	Current       int        `json:"current"`
+	Wuerfel       []int      `json:"wuerfel"`
+	Gesichert     []bool     `json:"gesichert"`
+	WurfGesichert []bool     `json:"wurfGesichert"`
+	WurfPunkte    int        `json:"wurfPunkte"`
+	ZugPunkte     int        `json:"zugPunkte"`
+	Wuerfe        int        `json:"wuerfe"`
+	Status        string     `json:"status"` // invited, active, finished
+	Winner        string     `json:"winner,omitempty"`
+	Note          string     `json:"note,omitempty"`
+	// Fehlwurf ist nur ein Kennzeichen für die Seite: heißt der letzte Zug
+	// mit einem Fehlwurf geendet. Was geschah, steht in der Notiz.
+	Fehlwurf bool `json:"fehlwurf,omitempty"`
 }
 
-// ztDreier ist der Wert von drei gleichen: drei 1er = 1.000, drei 6er = 600.
-func ztDreier(wert int) int {
-	if wert == 1 {
-		return 1000
-	}
-	return wert * 100
-}
+// ztHoechstwert ist der höchste Wert, den sechs Würfel in einem Schritt
+// bringen können (sechs Einser = 4.000). Grenze für die Wertung der Seite.
+const ztHoechstwert = 4000
 
 // ztZaehlt sagt, ob diese Augenzahl in dieser Anzahl Punkte bringt.
 func ztZaehlt(wert, anzahl int) bool {
 	return wert == 1 || wert == 5 || anzahl >= 3
-}
-
-// ztPunkte rechnet eine Würfelmenge aus. Jeder gleiche Würfel über drei
-// hinaus zählt den Satz noch einmal (vier 2er = 400).
-func ztPunkte(werte []int) int {
-	zahl := make([]int, 7)
-	for _, w := range werte {
-		if w >= 1 && w <= 6 {
-			zahl[w]++
-		}
-	}
-	summe := 0
-	for w := 1; w <= 6; w++ {
-		n := zahl[w]
-		if n == 0 {
-			continue
-		}
-		switch {
-		case n >= 3:
-			summe += ztDreier(w) * (n - 2)
-		case w == 1:
-			summe += n * 100
-		case w == 5:
-			summe += n * 50
-		}
-	}
-	return summe
 }
 
 // ztHatPunkte: Gibt es in diesem Wurf überhaupt einen Würfel, der zählt?
@@ -155,25 +111,36 @@ func ztNaechster(g *ZehnTausendGame) {
 	ztNeuerZug(g)
 }
 
-// ztSichere legt die Auswahl fest: nur vollständige Sätze und einzelne 1er/5er
-// zählen, unvollständige Auswahlen bleiben liegen. Gerechnet wird die ganze
-// Gruppe des laufenden Wurfs neu; gutgeschrieben wird nur der Unterschied,
-// damit auch der vierte gleiche Würfel seinen vollen Satz bringt.
-func ztSichere(g *ZehnTausendGame, auswahl []bool) (int, bool) {
+// ztSichere übernimmt die Wertung der Seite. Der Server rechnet sie nicht
+// mehr nach: Er prüft, dass die drei Zahlen in den Grenzen liegen und
+// zusammenpassen, legt die zählenden Würfel fest und trägt die Werte ein.
+func ztSichere(g *ZehnTausendGame, auswahl []bool, punkte, dazu, zug int) (int, bool, error) {
+	if punkte < 0 || punkte > ztHoechstwert || punkte%50 != 0 {
+		return 0, false, fmt.Errorf("Punkte müssen zwischen 0 und %d liegen und durch 50 teilbar sein", ztHoechstwert)
+	}
+	if dazu != punkte-g.WurfPunkte {
+		return 0, false, fmt.Errorf("Der Unterschied passt nicht zum Wurf")
+	}
+	if zug != g.ZugPunkte+dazu {
+		return 0, false, fmt.Errorf("Die Zugpunkte passen nicht")
+	}
 	if len(g.WurfGesichert) != 6 {
 		g.WurfGesichert = make([]bool, 6)
 	}
-	// Gezählt wird nur, was ausgewählt ist: eine einzelne 2 zählt auch dann
-	// nichts, wenn drei 2er auf dem Tisch liegen.
+	// Gezählt wird die ganze Gruppe dieses Wurfs: neu ausgewählte Würfel UND
+	// die in diesem Wurf schon gesicherten. Sonst ließe sich der vierte
+	// gleiche Würfel nach dem Sichern der ersten drei nicht mehr nehmen.
 	gewaehlt := make([]int, 7)
 	for i := 0; i < 6; i++ {
-		if i >= len(auswahl) || !auswahl[i] || g.Gesichert[i] {
+		gewaehltMit := (i < len(auswahl) && auswahl[i]) || g.WurfGesichert[i]
+		if !gewaehltMit {
 			continue
 		}
 		if w := g.Wuerfel[i]; w >= 1 && w <= 6 {
 			gewaehlt[w]++
 		}
 	}
+	neuFest := 0
 	for i := 0; i < 6; i++ {
 		if i >= len(auswahl) || !auswahl[i] || g.Gesichert[i] {
 			continue
@@ -184,17 +151,14 @@ func ztSichere(g *ZehnTausendGame, auswahl []bool) (int, bool) {
 		}
 		g.Gesichert[i] = true
 		g.WurfGesichert[i] = true
+		neuFest++
 	}
-	werte := []int{}
-	for i := 0; i < 6; i++ {
-		if g.Gesichert[i] && g.WurfGesichert[i] && g.Wuerfel[i] >= 1 && g.Wuerfel[i] <= 6 {
-			werte = append(werte, g.Wuerfel[i])
-		}
+	// Punkte ohne festgelegten Würfel gibt es nicht.
+	if punkte != g.WurfPunkte && neuFest == 0 {
+		return 0, false, fmt.Errorf("Punkte ohne festgelegte Würfel")
 	}
-	punkte := ztPunkte(werte)
-	dazu := punkte - g.WurfPunkte
-	g.ZugPunkte += dazu
 	g.WurfPunkte = punkte
+	g.ZugPunkte = zug
 	alle := true
 	for _, s := range g.Gesichert {
 		if !s {
@@ -202,7 +166,24 @@ func ztSichere(g *ZehnTausendGame, auswahl []bool) (int, bool) {
 			break
 		}
 	}
-	return dazu, alle
+	return dazu, alle, nil
+}
+
+// ztEingabe ist der Rumpf einer Aktion. Die Wertung kommt von der Seite.
+type ztEingabe struct {
+	ID        string `json:"id"`
+	Auswahl   []bool `json:"auswahl"`
+	Punkte    *int   `json:"punkte"`
+	Dazu      *int   `json:"dazu"`
+	ZugPunkte *int   `json:"zugPunkte"`
+}
+
+// ztSichereMitRumpf prüft die Wertung aus dem Rumpf und trägt sie ein.
+func ztSichereMitRumpf(g *ZehnTausendGame, in ztEingabe) (int, bool, error) {
+	if in.Punkte == nil || in.Dazu == nil || in.ZugPunkte == nil {
+		return 0, false, fmt.Errorf("Diese Spielseite ist zu alt – bitte neu laden.")
+	}
+	return ztSichere(g, in.Auswahl, *in.Punkte, *in.Dazu, *in.ZugPunkte)
 }
 
 // ztWuerfle würfelt alle nicht gesicherten Würfel neu.
@@ -229,14 +210,7 @@ func ztFehlwurf(g *ZehnTausendGame, geworfen []int, name string) bool {
 	}
 	verloren := g.ZugPunkte
 	ztNaechster(g)
-	g.fehlwurfZaehler++
-	g.Fehlwurf = &ZTFehlwurf{
-		Nr:        g.fehlwurfZaehler,
-		Name:      name,
-		Wuerfel:   append([]int(nil), geworfen...),
-		Verloren:  verloren,
-		Naechster: g.Players[g.Current].Name,
-	}
+	g.Fehlwurf = true
 	g.Note = name + " hat einen Fehlwurf (" + ztListe(geworfen) + ")"
 	if verloren > 0 {
 		g.Note += " – " + strconv.Itoa(verloren) + " Punkte sind weg."
@@ -264,11 +238,6 @@ func cloneZehnTausend(g *ZehnTausendGame) *ZehnTausendGame {
 	c.Wuerfel = append([]int(nil), g.Wuerfel...)
 	c.Gesichert = append([]bool(nil), g.Gesichert...)
 	c.WurfGesichert = append([]bool(nil), g.WurfGesichert...)
-	if g.Fehlwurf != nil {
-		f := *g.Fehlwurf
-		f.Wuerfel = append([]int(nil), g.Fehlwurf.Wuerfel...)
-		c.Fehlwurf = &f
-	}
 	return &c
 }
 
@@ -338,9 +307,6 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Bitte zuerst dem Spielraum beitreten.", http.StatusForbidden)
 			return
 		}
-		if room.ZehnTausend != nil {
-			ztBotTreiben(room.ZehnTausend, time.Now())
-		}
 		game := cloneZehnTausend(room.ZehnTausend)
 		mu.Unlock()
 		jsonResponse(w, map[string]any{"game": game})
@@ -352,11 +318,7 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var input struct {
-		ID      string `json:"id"`
-		Stufe   string `json:"stufe"`
-		Auswahl []bool `json:"auswahl"`
-	}
+	var input ztEingabe
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
 		return
@@ -382,7 +344,35 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 	// Jede Aktion räumt die Fehlwurf-Meldung ab; ein neuer Fehlwurf setzt sie
 	// gleich wieder. So bleibt sie genau bis zum nächsten Zug stehen.
 	if room.ZehnTausend != nil {
-		room.ZehnTausend.Fehlwurf = nil
+		room.ZehnTausend.Fehlwurf = false
+	}
+
+	// Jede Aktion braucht eine laufende Partie, den eigenen Sitz und die Reihe.
+	// Der Helfer antwortet selbst und gibt false zurück, wenn etwas fehlt.
+	amZug := func(brauchtWurf bool) (*ZehnTausendGame, int, bool) {
+		game := room.ZehnTausend
+		if game == nil || game.Status != "active" {
+			mu.Unlock()
+			http.Error(w, "Es läuft gerade keine aktive Partie.", http.StatusConflict)
+			return nil, 0, false
+		}
+		seat := ztFindPlayer(game, input.ID)
+		if seat < 0 {
+			mu.Unlock()
+			http.Error(w, "Du gehörst nicht zu dieser Partie.", http.StatusForbidden)
+			return nil, 0, false
+		}
+		if game.Current != seat {
+			mu.Unlock()
+			http.Error(w, "Der andere Spieler ist an der Reihe.", http.StatusConflict)
+			return nil, 0, false
+		}
+		if brauchtWurf && game.Wuerfe == 0 {
+			mu.Unlock()
+			http.Error(w, "Du musst zuerst würfeln.", http.StatusConflict)
+			return nil, 0, false
+		}
+		return game, seat, true
 	}
 
 	switch action {
@@ -482,21 +472,8 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 		game.Note = "Das Spiel beginnt! " + game.Players[0].Name + " würfelt zuerst."
 
 	case "roll":
-		game := room.ZehnTausend
-		if game == nil || game.Status != "active" {
-			mu.Unlock()
-			http.Error(w, "Es läuft gerade keine aktive Partie.", http.StatusConflict)
-			return
-		}
-		seat := ztFindPlayer(game, input.ID)
-		if seat < 0 {
-			mu.Unlock()
-			http.Error(w, "Du gehörst nicht zu dieser Partie.", http.StatusForbidden)
-			return
-		}
-		if game.Current != seat {
-			mu.Unlock()
-			http.Error(w, "Der andere Spieler ist an der Reihe.", http.StatusConflict)
+		game, _, ok := amZug(false)
+		if !ok {
 			return
 		}
 		if game.Wuerfe > 0 {
@@ -508,33 +485,19 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 		if ztFehlwurf(game, geworfen, player.Name) {
 			break
 		}
-		game.Note = player.Name + " würfelt: " + ztListe(geworfen) + ". " +
-			strconv.Itoa(ztPunkte(geworfen)) + " Punkte sind möglich."
+		game.Note = player.Name + " würfelt: " + ztListe(geworfen) + "."
 
 	case "weiter":
-		game := room.ZehnTausend
-		if game == nil || game.Status != "active" {
-			mu.Unlock()
-			http.Error(w, "Es läuft gerade keine aktive Partie.", http.StatusConflict)
+		game, _, ok := amZug(true)
+		if !ok {
 			return
 		}
-		seat := ztFindPlayer(game, input.ID)
-		if seat < 0 {
+		sicher, alle, wertFehler := ztSichereMitRumpf(game, input)
+		if wertFehler != nil {
 			mu.Unlock()
-			http.Error(w, "Du gehörst nicht zu dieser Partie.", http.StatusForbidden)
+			http.Error(w, wertFehler.Error(), http.StatusBadRequest)
 			return
 		}
-		if game.Current != seat {
-			mu.Unlock()
-			http.Error(w, "Der andere Spieler ist an der Reihe.", http.StatusConflict)
-			return
-		}
-		if game.Wuerfe == 0 {
-			mu.Unlock()
-			http.Error(w, "Du musst zuerst würfeln.", http.StatusConflict)
-			return
-		}
-		sicher, alle := ztSichere(game, input.Auswahl)
 		if alle {
 			// Alle sechs Würfel sind verbraucht und kommen zurück; die Zugpunkte bleiben.
 			punkte := game.ZugPunkte
@@ -553,64 +516,16 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		game.Note += " Zug: " + strconv.Itoa(game.ZugPunkte) + " Punkte."
 
-	case "merken":
-		// Einen Würfel sofort festlegen (1, 5 oder vollständiger Pasch).
-		game := room.ZehnTausend
-		if game == nil || game.Status != "active" {
-			mu.Unlock()
-			http.Error(w, "Es läuft gerade keine aktive Partie.", http.StatusConflict)
-			return
-		}
-		seat := ztFindPlayer(game, input.ID)
-		if seat < 0 {
-			mu.Unlock()
-			http.Error(w, "Du gehörst nicht zu dieser Partie.", http.StatusForbidden)
-			return
-		}
-		if game.Current != seat {
-			mu.Unlock()
-			http.Error(w, "Der andere Spieler ist an der Reihe.", http.StatusConflict)
-			return
-		}
-		if game.Wuerfe == 0 {
-			mu.Unlock()
-			http.Error(w, "Du musst zuerst würfeln.", http.StatusConflict)
-			return
-		}
-		punkte, alle := ztSichere(game, input.Auswahl)
-		game.Note = player.Name + " wählt Würfel aus."
-		if punkte > 0 {
-			game.Note = player.Name + " legt " + strconv.Itoa(punkte) + " Punkte beiseite. Zug: " +
-				strconv.Itoa(game.ZugPunkte) + " Punkte."
-		}
-		if alle {
-			game.Note += " Alle sechs Würfel liegen – sichern oder weiterwürfeln."
-		}
-
 	case "sichern":
-		game := room.ZehnTausend
-		if game == nil || game.Status != "active" {
-			mu.Unlock()
-			http.Error(w, "Es läuft gerade keine aktive Partie.", http.StatusConflict)
+		game, seat, ok := amZug(true)
+		if !ok {
 			return
 		}
-		seat := ztFindPlayer(game, input.ID)
-		if seat < 0 {
+		if _, _, wertFehler := ztSichereMitRumpf(game, input); wertFehler != nil {
 			mu.Unlock()
-			http.Error(w, "Du gehörst nicht zu dieser Partie.", http.StatusForbidden)
+			http.Error(w, wertFehler.Error(), http.StatusBadRequest)
 			return
 		}
-		if game.Current != seat {
-			mu.Unlock()
-			http.Error(w, "Der andere Spieler ist an der Reihe.", http.StatusConflict)
-			return
-		}
-		if game.Wuerfe == 0 {
-			mu.Unlock()
-			http.Error(w, "Du musst zuerst würfeln.", http.StatusConflict)
-			return
-		}
-		ztSichere(game, input.Auswahl)
 		if !ztBank(game, seat) {
 			mu.Unlock()
 			http.Error(w, "Erst ab "+strconv.Itoa(ztEinstieg)+" Punkten speichern – es fehlen noch "+
@@ -631,42 +546,16 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		fresh := &ZehnTausendGame{
-			ID:       game.ID,
-			HostID:   game.HostID,
-			Status:   "invited",
-			BotID:    game.BotID,
-			BotStufe: game.BotStufe,
+			ID:     game.ID,
+			HostID: game.HostID,
+			Status: "invited",
 		}
 		ztNeuerZug(fresh)
 		for i, p := range game.Players {
 			fresh.Players = append(fresh.Players, ztNewPlayer(p.ID, p.Name, i))
 		}
-		for i := range fresh.Players {
-			if fresh.Players[i].ID == fresh.BotID {
-				fresh.Players[i].Ready = true
-			}
-		}
 		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
 		room.ZehnTausend = fresh
-		// Gegen Computer beginnt die Revanche ohne zweite Bereit-Runde.
-		if fresh.BotID != "" {
-			menschen := 0
-			for _, p := range fresh.Players {
-				if p.ID != fresh.BotID {
-					menschen++
-				}
-			}
-			if menschen == 1 {
-				for i := range fresh.Players {
-					fresh.Players[i].Ready = true
-				}
-				fresh.Status = "active"
-				fresh.Current = 0
-				fresh.BotFrist = time.Time{}
-				ztNeuerZug(fresh)
-				fresh.Note = "Neue Runde gegen den Computer. " + fresh.Players[0].Name + " würfelt zuerst."
-			}
-		}
 
 	default:
 		mu.Unlock()

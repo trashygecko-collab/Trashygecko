@@ -29,7 +29,8 @@ COPY . .
 RUN if [ -d spiele/connector/smilies ]; then cp -a spiele/connector/smilies /tmp/smilies; fi
 RUN rm -rf .git spiele/connector spiele/connector-online
 RUN if [ -d /tmp/smilies ]; then mkdir -p spiele/connector && mv /tmp/smilies spiele/connector/smilies; fi
-# spiele/downloads liegt unter der Webseite und bleibt im Abbild.
+# spiele/downloads (fertige ZIPs) liegt ausserhalb des Projekts (arbeit/temp)
+# und ist per .gitignore ausgeschlossen; im Abbild gibt es den Ordner nicht.
 
 # 3) Laufzeit
 FROM alpine:3.20

@@ -18,6 +18,9 @@ const (
 	schwimmHandSize   = 3
 )
 
+// schwimmZiel beendet die Runde. Dieselbe Zahl steht in schwimmen-regeln.js.
+const schwimmZiel = 31
+
 var schwimmSuits = []string{"♥", "♦", "♠", "♣"}
 var schwimmValues = []string{"7", "8", "9", "10", "B", "D", "K", "A"}
 
@@ -347,21 +350,31 @@ func (g *SchwimmenGame) schwimmAdvance() {
 	g.Current = schwimmNext(g, g.Current)
 }
 
+// schwimmNiedrigste ist die kleinste Punktzahl der übergebenen Werte; eine
+// leere Liste ergibt 0. Dieselbe Regel steht in schwimmen-regeln.js.
+func schwimmNiedrigste(punkte []float64) float64 {
+	if len(punkte) == 0 {
+		return 0
+	}
+	niedrigste := punkte[0]
+	for _, p := range punkte[1:] {
+		if p < niedrigste {
+			niedrigste = p
+		}
+	}
+	return niedrigste
+}
+
 // schwimmFinishRound wertet aus: Wer die wenigsten Punkte hat, verliert ein
 // Leben.
 func (g *SchwimmenGame) schwimmFinishRound(reason string) {
-	lowest := 0.0
-	first := true
+	werte := []float64{}
 	for _, p := range g.Players {
-		if p.Out {
-			continue
-		}
-		points := schwimmPoints(p.Hand)
-		if first || points < lowest {
-			lowest = points
-			first = false
+		if !p.Out {
+			werte = append(werte, schwimmPoints(p.Hand))
 		}
 	}
+	lowest := schwimmNiedrigste(werte)
 
 	losers := []string{}
 	for _, p := range g.Players {
@@ -528,7 +541,7 @@ func (g *SchwimmenGame) schwimmAktion(seat int, akt string, handIndex, tableInde
 			g.schwimmFeuer(seat)
 			return 0, ""
 		}
-		if schwimmPoints(me.Hand) == 31 {
+		if schwimmPoints(me.Hand) == schwimmZiel {
 			g.schwimmFinishRound(name + " hat 31 Punkte erreicht!")
 			return 0, ""
 		}
@@ -543,7 +556,7 @@ func (g *SchwimmenGame) schwimmAktion(seat int, akt string, handIndex, tableInde
 			g.schwimmFeuer(seat)
 			return 0, ""
 		}
-		if schwimmPoints(me.Hand) == 31 {
+		if schwimmPoints(me.Hand) == schwimmZiel {
 			g.schwimmFinishRound(name + " hat 31 Punkte erreicht!")
 			return 0, ""
 		}

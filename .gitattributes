@@ -1,2 +1,8 @@
-# Auto detect text files and perform LF normalization
+# Einheitliche Zeilenenden: Git speichert LF, der Windows-Checkout schreibt CRLF.
 * text=auto
+
+# Binaerdateien nie umwandeln (Ton, Pakete, Schluessel).
+*.wav binary
+*.zip binary
+*.apk binary
+*.jks binary

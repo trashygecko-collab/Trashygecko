@@ -32,7 +32,8 @@
   var STUFEN = ["leicht", "mittel", "schwer"];
   var MODI = ["computer", "lokal"];
   var MIN = 2, MAX = 6;
-  var KASSE = 1000, SCHRITT = 10, BANK_MIN = 100, PAKETE = 6;
+  var KASSE = BaccaraRegeln.kasse, SCHRITT = BaccaraRegeln.schritt,
+    BANK_MIN = BaccaraRegeln.bankMin, PAKETE = BaccaraRegeln.pakete;
 
   var S = {
     bereit: false,
@@ -282,16 +283,6 @@
   }
 
   /* --------------------------------------------------------------- Karten */
-  function wert(karte) {
-    return karte >= 10 ? 0 : karte;
-  }
-
-  function punkte(karten) {
-    var summe = 0;
-    (karten || []).forEach(function (k) { summe += wert(k); });
-    return summe % 10;
-  }
-
   function deck() {
     var d = [];
     for (var p = 0; p < PAKETE; p++) {
@@ -405,50 +396,37 @@
     g.ponteKarten.push(ziehen(g));
     g.bankKarten.push(ziehen(g));
     g.zug = -1;
-    var p = punkte(g.ponteKarten), b = punkte(g.bankKarten);
+    var p = BaccaraRegeln.punkte(g.ponteKarten), b = BaccaraRegeln.punkte(g.bankKarten);
     g.status = "spiel";
     var note = "Ponte " + p + " – Bank " + b + ".";
 
-    if (p >= 8 || b >= 8) {
+    var zug = BaccaraRegeln.ponteZug(p, b);
+    if (zug === "naturel") {
       if (p >= 8 && b >= 8) note += " Naturel auf beiden Seiten.";
       else if (p >= 8) note += " Naturel beim Ponte – die Bank zieht nicht.";
       else note += " Naturel bei der Bank – der Ponte zieht nicht.";
       g.note = note;
       abrechnen(g);
-    } else if (p <= 4) {
+    } else if (zug === "ziehen") {
       g.ponteKarten.push(ziehen(g));
-      g.note = note + " Der Ponte muss ziehen: " + punkte(g.ponteKarten) + " Punkte.";
+      g.note = note + " Der Ponte muss ziehen: " + BaccaraRegeln.punkte(g.ponteKarten) + " Punkte.";
       bankZug(g);
-    } else if (p === 5) {
+    } else if (zug === "wahl") {
       g.status = "zug";
       g.zug = g.ponteSitz;
       g.note = note + " " + g.spieler[g.ponteSitz].name + " hat fünf – Karte oder stehen bleiben?";
-    } else if (p === 6 || p === 7) {
-      g.note = note + " Der Ponte bleibt bei " + p + " stehen.";
-      bankZug(g);
     } else {
-      g.note = note + " Der Ponte ist überkauft.";
+      g.note = note + " Der Ponte bleibt bei " + p + " stehen.";
       bankZug(g);
     }
   }
 
   function bankZug(g) {
-    var p = punkte(g.bankKarten);
-    var ziehenBank = false;
-    if (g.ponteKarten.length >= 3) {
-      var dritte = wert(g.ponteKarten[2]);
-      if (p <= 2) ziehenBank = true;
-      else if (p === 3) ziehenBank = dritte !== 8;
-      else if (p === 4) ziehenBank = dritte !== 1 && dritte !== 8 && dritte !== 9 && dritte !== 0;
-      else if (p === 5) ziehenBank = dritte === 5 || dritte === 6 || dritte === 7;
-      else if (p === 6) ziehenBank = dritte === 6 || dritte === 7;
-      else ziehenBank = false;
-    } else {
-      ziehenBank = p <= 5;
-    }
-    if (ziehenBank && p <= 7) {
+    var p = BaccaraRegeln.punkte(g.bankKarten);
+    var dritte = g.ponteKarten.length >= 3 ? BaccaraRegeln.wert(g.ponteKarten[2]) : -1;
+    if (BaccaraRegeln.bankZieht(p, dritte)) {
       g.bankKarten.push(ziehen(g));
-      g.note += " Die Bank zieht auf " + punkte(g.bankKarten) + ".";
+      g.note += " Die Bank zieht auf " + BaccaraRegeln.punkte(g.bankKarten) + ".";
     } else {
       g.note += " Die Bank bleibt bei " + p + " stehen.";
     }
@@ -456,9 +434,10 @@
   }
 
   function abrechnen(g) {
-    var p = punkte(g.ponteKarten), b = punkte(g.bankKarten);
-    var ponteGewinnt = p > b;
-    var gleich = p === b;
+    var p = BaccaraRegeln.punkte(g.ponteKarten), b = BaccaraRegeln.punkte(g.bankKarten);
+    var aus = BaccaraRegeln.ausgang(p, b);
+    var ponteGewinnt = aus === "gewonnen";
+    var gleich = aus === "gleichstand";
     var ergebnisse = [];
 
     for (var i = 0; i < g.spieler.length; i++) {
@@ -487,9 +466,8 @@
     g.bankWechsel = ponteGewinnt;
     g.zug = -1;
     g.status = "runde";
-    var ausgang = "Die Bank gewinnt";
-    if (ponteGewinnt) ausgang = "Der Ponte gewinnt";
-    else if (gleich) ausgang = "Gleichstand – Einsätze zurück";
+    var ausgang = aus === "gewonnen" ? "Der Ponte gewinnt"
+      : (aus === "gleichstand" ? "Gleichstand – Einsätze zurück" : "Die Bank gewinnt");
     g.note = "Ponte " + p + " gegen Bank " + b + ": " + ausgang + ".";
     if (ponteGewinnt) g.note += " Die Bank ist geschlagen und wandert weiter.";
 
@@ -720,7 +698,7 @@
       if (Number.isInteger(d.spieler) && d.spieler !== g.zug) return fehler("aktion-nicht-erlaubt");
       if (name === "karte") {
         g.ponteKarten.push(ziehen(g));
-        g.note = g.spieler[g.zug].name + " nimmt eine Karte: " + punkte(g.ponteKarten) + " Punkte.";
+        g.note = g.spieler[g.zug].name + " nimmt eine Karte: " + BaccaraRegeln.punkte(g.ponteKarten) + " Punkte.";
       } else {
         g.note = g.spieler[g.zug].name + " bleibt bei fünf stehen.";
       }
@@ -1076,9 +1054,9 @@
       ponteSitz: g ? g.ponteSitz : -1,
       ponteName: ponteName,
       ponteKarten: g ? (g.ponteKarten || []).slice() : [],
-      pontePunkte: g ? punkte(g.ponteKarten) : 0,
+      pontePunkte: g ? BaccaraRegeln.punkte(g.ponteKarten) : 0,
       bankKarten: g ? (g.bankKarten || []).slice() : [],
-      bankPunkte: g ? punkte(g.bankKarten) : 0,
+      bankPunkte: g ? BaccaraRegeln.punkte(g.bankKarten) : 0,
       belegt: belegtWert,
       zug: g ? g.zug : -1,
       spieler: spieler,
@@ -1234,7 +1212,23 @@
     $("lage").classList.toggle("lauft", !!(g && g.status !== "invited" && g.status !== "ende" && !S.pausiert));
   }
 
+  // Ein Schlüssel je echtem Zug: Runde, Phase, Karten und Kassen.
+  function zugSchluessel() {
+    var g = S.game;
+    if (!g || g.status === "invited") return "";
+    function karten(liste) {
+      var n = (liste || []).length;
+      return n + "/" + (n ? liste[n - 1] : "-");
+    }
+    return "b" + (g.runde || 0) + ":" + g.status + ":" + g.bankSitz + ":" + g.ponteSitz + ":" + g.zug + ":" +
+      karten(g.bankKarten) + ":" + karten(g.ponteKarten) + ":" +
+      (g.spieler || []).map(function (p) { return p.kasse + "," + p.einsatz; }).join(";");
+  }
   function render() {
+    renderInnen();
+    if (window.Kartensound) Kartensound.zug(zugSchluessel());
+  }
+  function renderInnen() {
     if (S.startbildschirm && !S.online) {
       zeigeMenue();
       return;
@@ -1380,14 +1374,14 @@
     $("bankMarke").textContent = g.status === "bank" ? "Bank noch offen" : "Bank " + euro(g.bank);
 
     $("bankWer").textContent = "Bank · " + bankName;
-    $("bankPunkte").textContent = (g.bankKarten || []).length ? punkte(g.bankKarten) + " Punkte" : "";
+    $("bankPunkte").textContent = (g.bankKarten || []).length ? BaccaraRegeln.punkte(g.bankKarten) + " Punkte" : "";
     $("bankKarten").innerHTML = kartenHtml(g.bankKarten, 1);
     $("bankInfo").textContent = (g.bankKarten || []).length
       ? "Einsätze: " + euro(belegt(g)) + " von " + euro(g.bank) + " gedeckt"
       : (g.status === "bank" ? "Noch keine Bank gelegt." : "Noch keine Karten.");
 
     $("ponteWer").textContent = "Ponte" + (ponteName ? " · " + ponteName : "");
-    $("pontePunkte").textContent = (g.ponteKarten || []).length ? punkte(g.ponteKarten) + " Punkte" : "";
+    $("pontePunkte").textContent = (g.ponteKarten || []).length ? BaccaraRegeln.punkte(g.ponteKarten) + " Punkte" : "";
     $("ponteKarten").innerHTML = kartenHtml(g.ponteKarten, 2);
     $("ponteInfo").textContent = ponteName
       ? "Karten für " + ponteName + " – alle Pointeure spielen diese Hand."
@@ -1568,10 +1562,10 @@
     var ende = g.status === "ende";
     $("wertungTitel").textContent = ende ? "Spiel beendet" : "Abrechnung – Runde " + (g.runde || 0);
     var ponteText = (g.ponteKarten || []).length
-      ? (g.ponteKarten || []).map(kartenName).join(" ") + " = " + punkte(g.ponteKarten)
+      ? (g.ponteKarten || []).map(kartenName).join(" ") + " = " + BaccaraRegeln.punkte(g.ponteKarten)
       : "–";
     var bankText = (g.bankKarten || []).length
-      ? (g.bankKarten || []).map(kartenName).join(" ") + " = " + punkte(g.bankKarten)
+      ? (g.bankKarten || []).map(kartenName).join(" ") + " = " + BaccaraRegeln.punkte(g.bankKarten)
       : "–";
     $("wertungSummary").textContent = "Ponte: " + ponteText + " · Bank: " + bankText + " · Bank danach " + euro(g.bank);
 

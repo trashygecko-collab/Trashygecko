@@ -1,0 +1,276 @@
+{
+ "hinweis": "Prüfvektor für Baccara: Kartenwerte, Punkte, Zug der Bank und Ausgang.",
+ "kasse": 1000,
+ "schritt": 10,
+ "bankMin": 100,
+ "pakete": 6,
+ "werte": [
+  {
+   "karte": 1,
+   "wert": 1
+  },
+  {
+   "karte": 2,
+   "wert": 2
+  },
+  {
+   "karte": 3,
+   "wert": 3
+  },
+  {
+   "karte": 4,
+   "wert": 4
+  },
+  {
+   "karte": 5,
+   "wert": 5
+  },
+  {
+   "karte": 6,
+   "wert": 6
+  },
+  {
+   "karte": 7,
+   "wert": 7
+  },
+  {
+   "karte": 8,
+   "wert": 8
+  },
+  {
+   "karte": 9,
+   "wert": 9
+  },
+  {
+   "karte": 10,
+   "wert": 0
+  },
+  {
+   "karte": 11,
+   "wert": 0
+  },
+  {
+   "karte": 12,
+   "wert": 0
+  },
+  {
+   "karte": 13,
+   "wert": 0
+  }
+ ],
+ "punkte": [
+  {
+   "karten": [
+    7,
+    5
+   ],
+   "punkte": 2
+  },
+  {
+   "karten": [
+    10,
+    4
+   ],
+   "punkte": 4
+  },
+  {
+   "karten": [
+    13,
+    13,
+    9
+   ],
+   "punkte": 9
+  },
+  {
+   "karten": [
+    9,
+    9
+   ],
+   "punkte": 8
+  },
+  {
+   "karten": [],
+   "punkte": 0
+  },
+  {
+   "karten": [
+    1,
+    2,
+    3
+   ],
+   "punkte": 6
+  },
+  {
+   "karten": [
+    6,
+    6,
+    6
+   ],
+   "punkte": 8
+  }
+ ],
+ "bankZieht": [
+  {
+   "name": "zwei Karten, 5",
+   "bank": 5,
+   "dritte": -1,
+   "zieht": true
+  },
+  {
+   "name": "zwei Karten, 6",
+   "bank": 6,
+   "dritte": -1,
+   "zieht": false
+  },
+  {
+   "name": "zwei Karten, 0",
+   "bank": 0,
+   "dritte": -1,
+   "zieht": true
+  },
+  {
+   "name": "0 mit dritter 8",
+   "bank": 0,
+   "dritte": 8,
+   "zieht": true
+  },
+  {
+   "name": "2 mit dritter 8",
+   "bank": 2,
+   "dritte": 8,
+   "zieht": true
+  },
+  {
+   "name": "3 mit dritter 8",
+   "bank": 3,
+   "dritte": 8,
+   "zieht": false
+  },
+  {
+   "name": "3 mit dritter 7",
+   "bank": 3,
+   "dritte": 7,
+   "zieht": true
+  },
+  {
+   "name": "4 mit dritter 1",
+   "bank": 4,
+   "dritte": 1,
+   "zieht": false
+  },
+  {
+   "name": "4 mit dritter 0",
+   "bank": 4,
+   "dritte": 0,
+   "zieht": false
+  },
+  {
+   "name": "4 mit dritter 2",
+   "bank": 4,
+   "dritte": 2,
+   "zieht": true
+  },
+  {
+   "name": "5 mit dritter 5",
+   "bank": 5,
+   "dritte": 5,
+   "zieht": true
+  },
+  {
+   "name": "5 mit dritter 4",
+   "bank": 5,
+   "dritte": 4,
+   "zieht": false
+  },
+  {
+   "name": "6 mit dritter 7",
+   "bank": 6,
+   "dritte": 7,
+   "zieht": true
+  },
+  {
+   "name": "6 mit dritter 5",
+   "bank": 6,
+   "dritte": 5,
+   "zieht": false
+  },
+  {
+   "name": "7 mit dritter 6",
+   "bank": 7,
+   "dritte": 6,
+   "zieht": false
+  }
+ ],
+ "ausgang": [
+  {
+   "ponte": 9,
+   "bank": 7,
+   "ausgang": "gewonnen"
+  },
+  {
+   "ponte": 7,
+   "bank": 7,
+   "ausgang": "gleichstand"
+  },
+  {
+   "ponte": 5,
+   "bank": 9,
+   "ausgang": "verloren"
+  },
+  {
+   "ponte": 0,
+   "bank": 0,
+   "ausgang": "gleichstand"
+  }
+ ],
+ "ponteZug": [
+  {
+   "name": "Ponte 9",
+   "ponte": 9,
+   "bank": 7,
+   "zug": "naturel"
+  },
+  {
+   "name": "Bank 8",
+   "ponte": 7,
+   "bank": 8,
+   "zug": "naturel"
+  },
+  {
+   "name": "beide 8",
+   "ponte": 8,
+   "bank": 8,
+   "zug": "naturel"
+  },
+  {
+   "name": "Ponte 4",
+   "ponte": 4,
+   "bank": 3,
+   "zug": "ziehen"
+  },
+  {
+   "name": "Ponte 0",
+   "ponte": 0,
+   "bank": 0,
+   "zug": "ziehen"
+  },
+  {
+   "name": "Ponte 5",
+   "ponte": 5,
+   "bank": 2,
+   "zug": "wahl"
+  },
+  {
+   "name": "Ponte 6",
+   "ponte": 6,
+   "bank": 5,
+   "zug": "stehen"
+  },
+  {
+   "name": "Ponte 7",
+   "ponte": 7,
+   "bank": 6,
+   "zug": "stehen"
+  }
+ ]
+}

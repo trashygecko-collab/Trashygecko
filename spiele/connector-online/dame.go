@@ -317,7 +317,9 @@ func dameZugPasst(prev, next [][]map[string]any, farbe string) bool {
 	return false
 }
 
-// dameHasAnyMove meldet, ob color überhaupt noch ziehen kann.
+// dameHasAnyMove meldet, ob color überhaupt noch ziehen kann. Es gelten genau
+// die Züge aus dameSpruenge und dameSchritte: ein Mann geht nur vorwärts, die
+// Dame die ganze Diagonale. Dieselbe Regel steht in dame-regeln.js (hatZug).
 func dameHasAnyMove(board [][]map[string]any, color string) bool {
 	if len(board) != 8 {
 		return false
@@ -326,28 +328,14 @@ func dameHasAnyMove(board [][]map[string]any, color string) bool {
 		if len(board[r]) != 8 {
 			return false
 		}
+	}
+	if dameHatSchlagJa(board, color) {
+		return true
+	}
+	for r := 0; r < 8; r++ {
 		for c := 0; c < 8; c++ {
-			if dameColor(board[r][c]) != color {
-				continue
-			}
-			for _, d := range [][2]int{{1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
-				nr, nc := r+d[0], c+d[1]
-				if nr < 0 || nr > 7 || nc < 0 || nc > 7 {
-					continue
-				}
-				cell := board[nr][nc]
-				if cell == nil {
-					// Ein Schritt auf ein freies Feld ist immer ein Zug.
-					return true
-				}
-				if dameColor(cell) == color {
-					continue
-				}
-				// Gegnerische Figur: schlagen, wenn dahinter ein Feld frei ist.
-				lr, lc := nr+d[0], nc+d[1]
-				if lr >= 0 && lr <= 7 && lc >= 0 && lc <= 7 && board[lr][lc] == nil {
-					return true
-				}
+			if dameColor(board[r][c]) == color && len(dameSchritte(board, r, c)) > 0 {
+				return true
 			}
 		}
 	}

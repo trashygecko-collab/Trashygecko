@@ -497,6 +497,7 @@ html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffff
 
 <script src="../../zurueck.js"></script>
 <script src="../regeln.js"></script>
+<script src="chicago-regeln.js"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -552,13 +553,10 @@ function meldung(fehler, extra) { return Object.assign({ ok: false, fehler: fehl
 /* ============================================================
    Regelwerk – dieselben Regeln wie im Connector, nur hier.
    ============================================================ */
-function chMaxWuerfe() { return G && G.wurfzahl > 0 ? G.wurfzahl : 3; }
-function chWert(w) {
-  let s = 0;
-  for (const a of (w || [])) s += (a === 1 ? 100 : a === 6 ? 60 : a);
-  return s;
-}
-function chIstChic(w) { return w.length === 3 && w[0] === 1 && w[1] === 1 && w[2] === 1; }
+const REGELN = ChicagoRegeln;
+function chMaxWuerfe() { return REGELN.maxWuerfe(G && G.wurfzahl); }
+function chWert(w) { return REGELN.wert(w); }
+function chIstChic(w) { return REGELN.istChic(w); }
 function hatWort(name) { return name === "Du" ? "hast" : "hat"; }
 function wuerfeltWort(name) { return name === "Du" ? "würfelst" : "würfelt"; }
 function chNaechster(ab) {
@@ -722,12 +720,8 @@ function chWeiter() {
   chRundeStarten(start);
 }
 function chDrehen() {
-  const sechsen = G.wuerfel.filter((a) => a === 6).length;
-  if (sechsen < 2) return false;
-  const einsen = sechsen - 1;
-  const neu = [];
-  for (let i = 0; i < einsen; i++) neu.push(1);
-  for (const a of G.wuerfel) if (a !== 6) neu.push(a);
+  const neu = REGELN.drehen(G.wuerfel);
+  if (!neu) return false;
   G.wuerfel = neu;
   G.note = G.players[G.current].name + " dreht Sechser zu Einsen.";
   return true;
@@ -1286,11 +1280,38 @@ function speichern() {
     localStorage.setItem("chicago-spieler", String(WAHL.spieler));
   } catch (e) { /* privat */ }
 }
+// Wert dieses Weitergebens: liegende Würfel und der letzte Wurf, höchstens
+// drei – genau die Zahl, die der Server als Zugwert speichert.
+function endwert() {
+  const p = G && G.players[meinIndex()];
+  if (!p) return 0;
+  const halten = (p.halten || []).slice(0, 3);
+  for (const a of (G.wuerfel || [])) {
+    if (halten.length >= 3) break;
+    halten.push(a);
+  }
+  return REGELN.wert(halten);
+}
+
+// Wert der Würfel, die nach diesem Halten zählen (höchstens drei). Das ist
+// die gemeinsame Regel der Seite; der Server rechnet sie nicht nach.
+function wertNachHalten(indizes) {
+  const p = G && G.players[meinIndex()];
+  if (!p) return 0;
+  const prob = (p.halten || []).slice();
+  for (const i of (indizes || [])) {
+    const a = (G.wuerfel || [])[i];
+    if (a && prob.length < 3) prob.push(a);
+  }
+  return REGELN.wert(prob.slice(0, 3));
+}
+
 function intent(name, daten) {
   const d = daten || {};
   if (ONLINE) {
-    if (name === "wurf" || name === "weitergeben" || name === "drehen") ereignis("chicago:" + name, {});
-    else if (name === "halten") ereignis("chicago:halten", { indizes: (d.indizes || []).slice() });
+    if (name === "weitergeben") ereignis("chicago:weitergeben", { wert: endwert() });
+    else if (name === "wurf" || name === "drehen") ereignis("chicago:" + name, {});
+    else if (name === "halten") ereignis("chicago:halten", { indizes: (d.indizes || []).slice(), wert: wertNachHalten(d.indizes) });
     else if (name === "weiter") ereignis("chicago:weiter", {});
     else if (name === "neu") ereignis("chicago:neu", {});
     else if (name === "bereit") ereignis("chicago:bereit-melden", {});

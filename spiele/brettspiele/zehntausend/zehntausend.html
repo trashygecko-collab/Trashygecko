@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../../brettspiele/regeln.css">
 <script src="../../brettspiele/regeln.js"></script>
 <script src="../../sound.js"></script>
+<script src="zehntausend-regeln.js"></script>
 <style>
 /* ---------------------------------------------------------------
    10.000 – drei Ansichten über body[data-stil].
@@ -1330,58 +1331,17 @@ function tgBotNamenSauber(spieler) {
 }
 
 /* ============================================================
-   Regeln – reine Rechenfunktionen, unabhängig von der Anzeige.
-   Diese Wertung ist fest und wird während einer Partie nicht
-   verändert: 1 = 100, 5 = 50, Dreierpasch 1er = 1.000, sonst
-   Augenzahl × 100, jeder weitere gleiche Würfel zählt den Satz
-   erneut (vier 2er = 400). Nur vollständige Sätze und einzelne
-   1er/5er bringen Punkte.
+   Regeln – die Wertung steht in zehntausend-regeln.js und wird im
+   Kopf geladen. Hier nur Kurznamen, damit der Rest der Seite
+   unverändert REGELN.… und ZIEL schreiben kann. Ein zweiter
+   Rechenweg entsteht dadurch nicht.
    ============================================================ */
-const ZIEL = 10000;
-const EINSTIEG = 350;
+const ZIEL = ZehnTausendRegeln.ZIEL;
+const EINSTIEG = ZehnTausendRegeln.EINSTIEG;
+const REGELN = ZehnTausendRegeln;
 // So lange steht die Fehlwurf-Meldung, bevor der Nächste übernimmt.
 const PECH_DAUER = 2400;
 const AUGEN = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
-
-const REGELN = {
-  // Punkte für drei gleiche einer Augenzahl.
-  dreier(wert) {
-    return wert === 1 ? 1000 : wert * 100;
-  },
-
-  // Zählt diese Augenzahl in dieser Anzahl überhaupt?
-  zaehlt(wert, anzahl) {
-    return wert === 1 || wert === 5 || anzahl >= 3;
-  },
-
-  // Punkte einer Würfelmenge (Auswahl oder ganzer Wurf).
-  punkte(werte) {
-    const zahl = [0, 0, 0, 0, 0, 0, 0];
-    for (const w of werte) if (w >= 1 && w <= 6) zahl[w]++;
-    let summe = 0;
-    for (let w = 1; w <= 6; w++) {
-      const n = zahl[w];
-      if (!n) continue;
-      if (n >= 3) summe += REGELN.dreier(w) * (n - 2);
-      else if (w === 1) summe += n * 100;
-      else if (w === 5) summe += n * 50;
-    }
-    return summe;
-  },
-
-  // Hat dieser Wurf mindestens einen Würfel, der zählt?
-  hatPunkte(werte) {
-    const zahl = [0, 0, 0, 0, 0, 0, 0];
-    for (const w of werte) if (w >= 1 && w <= 6) zahl[w]++;
-    return zahl[1] > 0 || zahl[5] > 0 || zahl.some((n, w) => w > 0 && n >= 3);
-  },
-
-  zaehle(werte) {
-    const zahl = [0, 0, 0, 0, 0, 0, 0];
-    for (const w of werte) if (w >= 1 && w <= 6) zahl[w]++;
-    return zahl;
-  }
-};
 
 /* ============================================================
    Spielstand
@@ -1828,23 +1788,19 @@ async function wuerfeln() {
 // Gerechnet wird die ganze Gruppe dieses Wurfs neu; gespeichert wird nur der
 // Unterschied, damit auch der vierte gleiche Würfel seinen vollen Satz bringt.
 function sichereAuswahl() {
-  const gewaehlt = REGELN.zaehle(
-    S.wuerfel.map((w, i) =>
-      (S.auswahl[i] || S.wurfGesichert[i]) && w > 0 ? w : 0
-    )
-  );
-  S.wuerfel.forEach((w, i) => {
-    if (!S.auswahl[i] || S.gesichert[i] || w === 0) return;
-    if (!REGELN.zaehlt(w, gewaehlt[w])) return;
-    S.gesichert[i] = true;
-    S.wurfGesichert[i] = true;
-    S.auswahl[i] = false;
-  });
-  const p = REGELN.punkte(wurfWerte());
-  const dazu = p - S.wurfPunkte;
-  S.zugPunkte += dazu;
-  S.wurfPunkte = p;
-  return dazu;
+  const r = REGELN.buchung({
+    wuerfel: S.wuerfel,
+    gesichert: S.gesichert,
+    wurfGesichert: S.wurfGesichert,
+    wurfPunkte: S.wurfPunkte,
+    zugPunkte: S.zugPunkte
+  }, S.auswahl);
+  S.gesichert = r.gesichert;
+  S.wurfGesichert = r.wurfGesichert;
+  S.wurfPunkte = r.wurfPunkte;
+  S.zugPunkte = r.zugPunkte;
+  S.auswahl = S.auswahl.map((an, i) => !!an && !S.gesichert[i]);
+  return r.dazu;
 }
 
 // Welche der beiden Aktionen löst der eine Würfeln-Knopf aus?
@@ -1852,8 +1808,30 @@ function wuerfelnMoeglich() {
   return darfWeiter() || darfWuerfeln();
 }
 
+/* Die Wertung dieses Schritts rechnet allein die Seite (REGELN.buchung);
+   weiter und sichern schicken sie so an den Server. */
+function wertungJetzt() {
+  return REGELN.buchung({
+    wuerfel: S.wuerfel,
+    gesichert: S.gesichert,
+    wurfGesichert: S.wurfGesichert,
+    wurfPunkte: S.wurfPunkte,
+    zugPunkte: S.zugPunkte
+  }, S.auswahl);
+}
+
 function wuerfelnOderWeiter() {
-  if (online) { meldeZehn(darfWeiter() ? "weiter" : "wurf"); return; }
+  if (online) {
+    if (!darfWeiter()) { meldeZehn("wurf"); return; }
+    const r = wertungJetzt();
+    meldeZehn("weiter", {
+      auswahl: S.auswahl.slice(),
+      punkte: r.punkte,
+      dazu: r.dazu,
+      zugPunkte: r.zugPunkte
+    });
+    return;
+  }
   if (darfWeiter()) weiterwuerfeln();
   else wuerfeln();
 }
@@ -1892,7 +1870,16 @@ async function weiterwuerfeln(vonBot) {
 
 async function sichern(vonBot) {
   if (!darfSichern(vonBot)) return;
-  if (online) { meldeZehn("sichern", { auswahl: S.auswahl.slice() }); return; }
+  if (online) {
+    const r = wertungJetzt();
+    meldeZehn("sichern", {
+      auswahl: S.auswahl.slice(),
+      punkte: r.punkte,
+      dazu: r.dazu,
+      zugPunkte: r.zugPunkte
+    });
+    return;
+  }
   sichereAuswahl();
   const summe = S.zugPunkte;
   if (summe < EINSTIEG) {
@@ -2718,12 +2705,12 @@ function standUebernehmen(g, ich) {
     return { ok: true, status: "leer" };
   }
   const vorher = S.wuerfel.slice();
+  const wuerfeVorher = S.wuerfe;
   const spieler = Array.isArray(g.players) ? g.players : [];
   const marke = String(g.id || "") + "#" + (Number(g.wuerfe) || 0) + "#" + (Number(g.current) || 0);
   S.spieler = spieler.map((p) => ({
     name: p.name || "Spieler",
     punkte: Number(p.punkte) || 0,
-    bot: !!(g.botId && p.id === g.botId),
     ich: !!(online && p.id === online.id)
   }));
   S.dran = Math.min(Number(g.current) || 0, Math.max(0, S.spieler.length - 1));
@@ -2776,13 +2763,16 @@ function standUebernehmen(g, ich) {
   }
 
   $("endeSchleier").hidden = true;
-  const neu = S.wuerfel.some((w, i) => w !== vorher[i]);
+  const neuerWurf = Number(g.wuerfe) !== wuerfeVorher;
   zeichne();
-  if (neu) {
-    /* Online: der Wurf kommt vom Server. Neu gewürfelt ist, was sich ändert. */
-    const frisch = S.wuerfel.filter((w, i) => w !== vorher[i]).length;
-    if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(frisch); } catch (e) { /* Ton ist Beiwerk */ } }
-    blinkeWuerfelOnline();
+  if (neuerWurf) {
+    /* Online: der Wurf kommt vom Server. Geworfen wurden die freien Würfel;
+       ihre Zahl steht im Stand (alles, was nicht gesichert ist). */
+    const frisch = REGELN.freieWuerfel(S.gesichert);
+    if (frisch > 0) {
+      if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(frisch); } catch (e) { /* Ton ist Beiwerk */ } }
+      blinkeWuerfelOnline();
+    }
   }
   const dran = spieler[S.dran];
   if (dran && online && dran.id !== online.id) {

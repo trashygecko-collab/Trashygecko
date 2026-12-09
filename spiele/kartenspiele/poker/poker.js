@@ -110,93 +110,9 @@
     return deck;
   }
 
-  function pokerRang(karte) {
-    const r = String(karte || "").charAt(0);
-    if (r === "T") return 10;
-    if (r === "J") return 11;
-    if (r === "Q") return 12;
-    if (r === "K") return 13;
-    if (r === "A") return 14;
-    return Number(r) || 0;
-  }
-
-  // Bewertet genau fünf Karten. Die Zahl ist wie in poker.go aufgebaut:
-  // Kategorie * 16^5 + fünf Stichwerte; sie bleibt unter 2^31.
-  function pokerWert5(karten) {
-    if (!Array.isArray(karten) || karten.length !== 5) return 0;
-    const raenge = [];
-    const anzahl = {};
-    const farbe = karten[0][1];
-    let flush = true;
-    karten.forEach((karte) => {
-      const r = pokerRang(karte);
-      raenge.push(r);
-      anzahl[r] = (anzahl[r] || 0) + 1;
-      if (karte[1] !== farbe) flush = false;
-    });
-    raenge.sort((a, b) => b - a);
-
-    let straight = false;
-    let hoch = 0;
-    if (Object.keys(anzahl).length === 5) {
-      if (raenge[0] - raenge[4] === 4) {
-        straight = true;
-        hoch = raenge[0];
-      }
-      if (raenge[0] === 14 && raenge[1] === 5) {
-        straight = true;
-        hoch = 5;
-      }
-    }
-
-    const gruppen = Object.keys(anzahl).map(Number).sort((a, b) => {
-      if (anzahl[a] !== anzahl[b]) return anzahl[b] - anzahl[a];
-      return b - a;
-    });
-
-    let kategorie = 0;
-    let folge = gruppen.slice();
-    if (straight && flush) {
-      kategorie = 8; folge = [hoch];
-    } else if (anzahl[gruppen[0]] === 4) {
-      kategorie = 7;
-    } else if (anzahl[gruppen[0]] === 3 && gruppen.length > 1 && anzahl[gruppen[1]] === 2) {
-      kategorie = 6;
-    } else if (flush) {
-      kategorie = 5;
-    } else if (straight) {
-      kategorie = 4; folge = [hoch];
-    } else if (anzahl[gruppen[0]] === 3) {
-      kategorie = 3;
-    } else if (anzahl[gruppen[0]] === 2 && gruppen.length > 1 && anzahl[gruppen[1]] === 2) {
-      kategorie = 2;
-    } else if (anzahl[gruppen[0]] === 2) {
-      kategorie = 1;
-    }
-
-    let wert = kategorie;
-    for (let i = 0; i < 5; i++) wert = wert * 16 + (folge[i] || 0);
-    return wert;
-  }
-
-  function pokerBest(karten) {
-    if (!Array.isArray(karten) || karten.length < 5) return 0;
-    let best = 0;
-    const n = karten.length;
-    for (let a = 0; a < n - 4; a++) {
-      for (let b = a + 1; b < n - 3; b++) {
-        for (let c = b + 1; c < n - 2; c++) {
-          for (let d = c + 1; d < n - 1; d++) {
-            for (let e = d + 1; e < n; e++) {
-              const wert = pokerWert5([karten[a], karten[b], karten[c], karten[d], karten[e]]);
-              if (wert > best) best = wert;
-            }
-          }
-        }
-      }
-    }
-    return best;
-  }
+  const pokerRang = (karte) => PokerRegeln.rang(karte);
+  const pokerWert5 = (karten) => PokerRegeln.wert5(karten);
+  const pokerBest = (karten) => PokerRegeln.best(karten);
 
   function neuerSpieler(id, name, istBot) {
     return {
@@ -1072,6 +988,18 @@
     return r;
   }
 
+  /* Kartenklang: ein Schlüssel je echtem Zug. Gleicher Stand → still, damit
+     Statusabfragen und wiederholte Renderdurchläufe keinen Ton auslösen. */
+  function zugSchluessel() {
+    if (!spiel) return "";
+    const leute = spiel.spieler.map((p) => [
+      p.chips || 0, p.einsatz || 0, p.gesetzt || 0, p.raus ? 1 : 0,
+      p.allIn ? 1 : 0, (p.hand || []).length, p.gehandelt ? 1 : 0
+    ].join("/")).join("|");
+    return [spiel.runde, spiel.hand, spiel.status, spiel.amZug, spiel.dealer,
+      spiel.pot, spiel.hoechster, (spiel.tisch || []).join(","), leute].join(":");
+  }
+
   function render() {
     $("btnStart").hidden = online;
     $("btnPauseStop").hidden = online;
@@ -1086,6 +1014,7 @@
     } else {
       zeichneTisch();
     }
+    if (spiel && window.Kartensound) Kartensound.zug(zugSchluessel());
     if (spiel && spiel.status === "ende" && !endGemeldet) {
       endGemeldet = true;
       const meine = ich();

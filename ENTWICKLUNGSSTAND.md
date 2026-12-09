@@ -1,7 +1,550 @@
 ﻿# Entwicklungsstand – TrashyGecko Android
 
+> **Sicherungen seit 9.12.2026:** außerhalb beider Projektkopien unter
+> `C:\Users\DarkP\Documents\arbeit\temp\ausgelagert-2026-12-09\Homepage\sicherung-aus-arbeitskopie\`
+> (`spiele/sicherung/…` unter `C:\Users\DarkP\Documents\arbeit\temp\ausgelagert-2026-12-09\Homepage\spiele\sicherung\`).
+> Die kurzen Pfade `sicherung/…` unten sind historisch; „(nicht mehr vorhanden)“ heißt: Ziel fehlt.
+
+
 Lebendes Dokument. Nach **jeder** abgeschlossenen Arbeit fortschreiben (oben das Neueste).
 Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERICHT-ANDROID.md).
+
+---
+
+## 09.12.2026 · Cabo: Rechenregel in der Seite, Server bleibt Schiedsrichter
+
+**Warum nicht wie Shipcrew:** Cabos Punkte hängen an geheimen Händen. Wer am wenigsten hat, gewinnt – ein Client, der seinen Wert selbst schickt, würde also zu seinen Gunsten lügen. Nach der Vorgabe („geheime Hände: Server bleibt Schiedsrichter“) rechnet der Server die Rundenpunkte weiter selbst (`caboWertung`). Die Seite bekommt ihre Zahlen jetzt aus einer einzigen Regeldatei.
+
+**Geändert:**
+- Neu `spiele/kartenspiele/cabo/cabo-regeln.js` (52 Zeilen): `ziel` 101, `caboStrafe` 5, `kamikazePunkte` 50, `summe`, `hat`, `istKamikaze`, `rundenPunkte(haende, caboVon)` → `{punkte, gewinner, kamikaze}`. Die Rundentabelle der Seite ist daraus gebaut (`lokalWertung`, Anzeige der Kartenzahl).
+- Die doppelte Rechnung in `cabo.js` (Summen, Kamikaze, Minimum, Gleichstand, Cabo-Strafe) ist ersetzt; `cabo.html` lädt das Modul vor `cabo.js`.
+- Neu `cabo-vektor.json` mit 14 Fällen (Kamikaze, Gleichstand, Cabo im Gleichstand, verfehltes Cabo mit 5 extra, drei Spieler, vier Karten) und `cabo_vektor_test.go`: der Go-Test prüft `caboWertung` gegen dieselben Zahlen.
+- `cabo.go` ist unverändert (Scores, Bots, Aktionen).
+
+**Nachsicht (09.12.2026):** Die 100-zu-50-Regel und das Ziel 101 stecken jetzt auch im Modul (`neuePunkte(alt, dazu)` → genau 100 wird 50, `istEnde(punkte)` → ab 101, `ziel` 101). `cabo.js` hat dafür `caboZiel` und die beiden Zeilen `p.punkte += …`/`if (p.punkte === 100)` verloren und ruft nur noch das Modul. Der Vektor hat einen neuen Abschnitt `konten` mit 5 Fällen (93+7=100→50, 94+7=101→Ende, 92+7=99, 93+7 bei 99, Kamikaze 50+50); `cabo_vektor_test.go` prüft dieselben Fälle gegen `caboWertung`, `cabo_regeln_pruefen.js` gegen das Modul.
+
+**Tests:** `go build`, `go vet` 0; `go test -run Cabo` grün in allen vier Serverordnern; `node arbeit/cabo_regeln_pruefen.js` meldet in beiden Ablagen `gleich: 14 Fälle + 5 Konten stimmen`; Seite im Browser (Port 8097): Modul geladen, lokale Bot-Partie gestartet, `lokalWertung` liefert Summen [13, 27] → Punkte [0, 27], Sieger 0, 0 Seitenfehler; mit 93 Startpunkten und einer Hand von 7 steht danach 50 (100→50 über die Seite). Achtung: `lokalWertung()` setzt den Stand auf „wertung“, der Aufruf wurde nur zum Prüfen gemacht (Seite danach neu geladen).
+
+**Offen (bewusst):** Die Wertung bleibt in Go, weil die Hände geheim sind. Kein Online-Spiel mit zwei Clients gespielt; der Vektor hält beide Fassungen gleich.
+
+## 09.12.2026 · Shipcrew: Seite rechnet die Ladung
+
+**Warum:** Ship Captain Crew ist das nächste Spiel der Reihe (Gruppe 1). Die Ladung ist eine öffentliche Summe aus zwei Würfeln – genau der Fall, den die Seite rechnen soll.
+
+**Geändert:**
+- Neu `spiele/brettspiele/shipcrew/shipcrew-regeln.js` (26 Zeilen): `sonder` [6,5,4], `maxWuerfe` 3, `hoechstwert` 12, `erwartet(halten)`, `ladung(halten, wuerfel)`. Die Seite lädt das Modul vor ihrem Skript; `SONDER`, `erwartet`, `ladungVon` und der lokale Abschluss (`lokalBestaetigen`) rufen es.
+- „Ergebnis bestätigen“ schickt online `{wert}` mit (`ladungVon(meinSpieler())`).
+- `shipcrew.go`: `scZugBeenden(g, idx, wert)` speichert den Wert der Seite. Neu `scWert` und `scWertungPruefen` (ohne 6/5/4 genau 0, sonst 1 … 12); `shipcrewAktion` nimmt `wert *int`, der Handler verlangt ihn für `bestaetigen` (fehlt er: 400 „Diese Spielseite ist zu alt“).
+- `sichern` setzt keinen Wert mehr; die Anzeige kommt von der Seite.
+- Eigene Rechnung bleibt nur in `scLadung`: beim dritten Wurf (die Würfel entstehen im Server) und bei einem Bot ohne Wert.
+- Prüfvektor `shipcrew-vektor.json` (14 Fälle: halten/wuerfel → wert, erwartet), geprüft von `shipcrew_vektor_test.go` und von `node arbeit/shipcrew_regeln_pruefen.js`.
+
+**Tests:** `go build`, `go vet` 0; `go test -run 'ShipCrew|Shipcrew'` grün in allen vier Serverordnern; neu `TestShipCrewLadungGeprueft` (ohne Wert 400, 13 400, 999 400, 5 → 200 und Wert 5, Ladung ohne Kombination 400) und `TestShipCrewVektorStimmt`. Bot-Tests `TestBotShipcrewRegeln`, `TestBotShipcrewStufenUnterscheidenSich` grün – der Bot bestätigt ohne Wert, der Server rechnet dann selbst.
+
+**Seite live geprüft (Port 8097, Playwright):** Modul geladen (`ladung([6,5,4],[3,2])` = 5), „Gegen Bot“ → „Partie starten“, drei Würfe, ein Bot-Zug, 0 Seitenfehler.
+
+**Online-Partie mit zwei Clients (09.12.2026, echter Connector auf Port 8799, zwei getrennte Browser):** Raum `TG-HALLE`, Spieler `anna828228` und `bert828228`, beide „Bereit“, Start durch Anna, Zug läuft. Anna sichert 6, 5 und 4 in einem Wurf, die zwei übrigen Würfel sind 5 und 3. Der Klick auf „ERGEBNIS BESTÄTIGEN“ schickt `POST /api/shipcrew?room=TG-HALLE&action=bestaetigen` mit Rumpf `{"id":"anna828228","wert":8}` → **200**, im Spielstand steht `wert: 8`; 0 Seitenfehler bei beiden Clients. Damit ist der neue Weg `bestätigen {wert}` belegt, nicht nur der automatische Abschluss nach dem dritten Wurf. Prüfskript: `arbeit/temp/shipcrew_online_pruefen.js`. Der Server dafür lief über eine nur für den Test gesetzte Build-Marke (`zz_livetest_test.go`, danach gelöscht), damit sich kein Browserfenster öffnet.
+
+**Offen:** Die Chat-Brücke im Connector kennt Shipcrew weiter nur als Start (die Seite spricht selbst mit `/api/shipcrew`); der Beitritt zum Tisch lief im Test über `action=join` wie beim Connector-Knopf.
+
+## 09.12.2026 · Chicago: Server rechnet nur die zwei automatischen Abschlüsse selbst
+
+**Warum:** Der Server beendet den Zug in zwei Fällen ohne weitere Anfrage der Seite: nach dem dritten Wurf und bei einem Chic. In beiden Fällen entstehen die Würfel erst im Server, also kann die Seite den Wert nicht mitschicken. Vorher geprüft und gemeldet; danach bewusst die kleine Ausnahme gewählt. Der Würfelwurf bleibt vollständig im Server, es gibt keine zusätzliche Netzwerk-Runde.
+
+**Geändert (`chicago.go`, `bot_chicago.go`, `connector.html`, `chicago.html`):**
+- Der Kommentarblock über `chAutoWert` sagt ausdrücklich: keine zweite Regelbasis, nur die zwei Abschlüsse.
+- `chAutoWert` (1 = 100, 6 = 60, sonst Augenzahl) und `chAutoEndwert` (liegende Würfel + letzter Wurf, höchstens drei) rechnen nur dort, wo der Server selbst abschließt: beim Chic, nach dem dritten Wurf, und wenn ein interner Aufrufer (Bot) keinen Wert mitgibt (`chWertFuerZug`). `chIstChic` bleibt als Auslöser.
+- `chWertText` ist ersetzt durch `chZahlen` – die Notiz zeigt nur noch die Zahlen, keinen Wert. `chEndwert` ist gelöscht; die Seite rechnet den Endwert.
+- `chWertungPruefen` prüft nur Grenzen und Zusammenhang: 0 … 100 je zählendem Würfel (`chZaehlende`, höchstens drei) und höchstens 300 (`chHoechstwert`). Keine Nachrechnung mehr.
+- `chWeitergeben(g, idx, wert)` speichert den Wert. `chicagoAktion` nimmt `wert *int`;
+  `weitergeben` verlangt ihn, `halten` nimmt ihn an (nur bei Bedarf geprüft).
+- Seite: neu `wertNachHalten(indizes)` schickt beim Halten `wert` mit (aus `REGELN.wert`); die Brücke reicht ihn über `chicagoWertung` durch.
+- Prüfvektor-Test: `chicago_vektor_test.go` schreibt die JSON nicht mehr, sondern prüft `chAutoWert`, `chIstChic` und `chDrehenSechser` gegen die 14 + 7 Fälle.
+
+**Wertungsfälle:** von der Seite (JavaScript, `chicago-regeln.js`): Weitergeben und Halten. In Go nur: Chic (fester Wurf), dritter Wurf, und der Bot-Abschluss ohne mitgegebenen Wert.
+
+**Tests:** `go build`, `go vet` 0; `go test -run Chicago` grün in allen vier Serverordnern; volle Suite im Hauptordner grün (97 s). Bot-Tests unverändert: `TestBotChicagoRegeln`, `TestBotChicagoBehaeltNurWertvolles`, `TestBotChicagoStufenUnterscheidenSich`, `TestAbrechnungChicagoBleibtStehen` grün – der Bot liefert jetzt einen echten Wert statt 0. Neu/angepasst: `TestChicagoWertungGeprueft` (Grenzen: ohne Wert 400, 301 400, −1 400, 220 ok, 220 bei einem Würfel 400, vier Würfel zählen nur zu dritt), `TestChicagoVektorStimmt`.
+
+**Node/Seite:** `gleich: 14 Wurffälle, 7 Dreh-Fälle, alle Werte stimmen` in beiden Ablagen; `BRUECKE OK`; neue Prüfung `arbeit/temp/chicago_halten_pruefen.js` meldet `HALTEN OK` (Wert 160 aus 6 + 1).
+
+**Nachsicht:** `chAutoEndwert` und `chZaehlende` bauen jetzt gemeinsam `chZaehlProbe` (liegende Würfel + letzter Wurf, höchstens drei) – ein Helfer statt zwei. Der Kommentarblock nennt auch den Bot als dritte Stelle. `chWertungPruefen(g, anzahl, wert)` bekommt die Zahl der zählenden Würfel vom Aufrufer: beim Weitergeben `chZaehlende`, beim Halten `chZaehlNachHalten` (liegende + gewählte) – vorher zählten beim Halten auch die offenen Würfel, das hätte ein kleines richtiges Halten abgelehnt. Untergrenze neu: mindestens 1 je zählendem Würfel (vorher war 0 erlaubt). Der Vektor-Hinweis und der Kopf von `chicago-regeln.js` sprechen nicht mehr von „aus chicago.go geschrieben“.
+
+**Offen:** Seite im Browser mit echter Online-Partie nicht erneut durchgeklickt (nur statisch geprüft). Zwei echte Geräte weiterhin offen.
+
+## 09.12.2026 · Chicago: Seite schickt die Wertung, Server prüft sie
+
+**Geändert:** Beim Weitergeben schickt die Seite `wert` mit – die Zahl, die sie in `#wert` zeigt: liegende Würfel und letzter Wurf, höchstens drei (`endwert()`, gerechnet mit `REGELN.wert`). Die Brücke reicht sie als `chicagoWertung` durch. Der Server rechnet den Endwert weiter selbst (`chEndwert`, bis Schritt 4) und lehnt jede Abweichung ab: ohne Wertung 400 „Diese Spielseite ist zu alt – bitte neu laden.“, bei falscher Zahl 400 „Die Wertung passt nicht zum Wurf.“, und der Zug bleibt unverändert. Neue Helfer: `chEndwert`, `chWertungPruefen`.
+
+**Tests:** `chRuf` schickt beim Weitergeben die passende Wertung mit (auf dem Serverstand gerechnet), deshalb bleiben die HTTP-Tests grün. Neu `TestChicagoWertungGeprueft`: Endwert 220 (1 + 6 + 6), ohne Wertung abgelehnt, mit 270 abgelehnt, mit 220 angenommen, vier Würfel zählen nur zu dritt (300); über HTTP ohne Wertung 400, mit 999 400 (Zug bleibt offen), mit 150 200 und Annas Wert steht auf 150.
+
+**Geprüft:** `go vet` 0, `go test -run Chicago` grün in allen vier Serverordnern; Node-Vergleich `gleich: 14 Wurffälle, 7 Dreh-Fälle` in beiden Ablagen; Brückenprüfung `BRUECKE OK` (mit Wertung, ohne, ohne Daten); Seitenprüfung im Browser mit gefüttertem Stand: Anzeige 165, Ereignis `chicago:weitergeben` mit `wert: 165`, keine Seitenfehler.
+
+**Offen:** Zwei echte Online-Clients; Schritt 4 (Go-Wertung entfernen).
+
+## 09.12.2026 · Chicago: Regelmodul auf der Seite, Prüfvektor angelegt
+
+**Warum:** Nach der Reihenfolge im Abschnitt „Verbindlich“ ist Chicago das nächste Spiel. Schritt 1 lagert die Rechenregeln aus der Seite aus, Schritt 2 sichert die Übereinstimmung mit dem Server.
+
+**Geändert (Schritt 1):** `spiele/brettspiele/chicago/chicago-regeln.js` (neu, 44 Zeilen) hält `wert` (1 = 100, 6 = 60, sonst Augenzahl), `istChic` (drei Einser), `maxWuerfe` (0 heißt 3) und `drehen` (zwei Sechser → eine Eins, drei → zwei; die übrige Sechs fällt weg). Die Seite lädt das Modul über `<script src="chicago-regeln.js">` und ruft es in `chWert`, `chIstChic`, `chMaxWuerfe` und `chDrehen`; die vier Rechenwege stehen nur noch im Modul. Alles andere (Runden, Filze, Bots, Oberfläche) ist unverändert.
+
+**Prüfvektor:** `chicago_vektor_test.go` schreibt `chicago-vektor.json` (181 Zeilen) aus den Go-Regeln: 14 Würfe mit Wert und Chic, 7 Dreh-Fälle. `TestChicagoVektorPasst` prüft die Datei gegen `chWert`/`chIstChic`/`chDrehenSechser`. Neu schreiben: `CHICAGO_VEKTOR_SCHREIBEN=1 go test -run TestChicagoVektorSchreiben`.
+
+**Vergleich:** `node arbeit/chicago_regeln_pruefen.js [Wurzel]` meldet `gleich: 14 Wurffälle, 7 Dreh-Fälle, alle Werte stimmen` für beide Ablagen.
+
+**Geprüft:** `go build`/`go vet` 0, `go test -run Chicago` grün im Hauptordner; Seitenprüfung im Browser (Partie gegen Bots, Würfeln, Weitergeben): Modul geladen, Proben 300 / 162 / Chic ja / Drehen `[6,6,2] → [1,2]` / Wurfzahl 3, danach zeigten alle drei Spieler genau den Wert ihrer Würfel (65 = 1+2+2 mit sechs als 60; 8; 220), keine Seitenfehler.
+
+**Offen:** Schritte 3 und 4 wie bei Zehntausend – Seite schickt die Wertung, Server prüft nur Hülle und Zusammenhang, Go-Regeln (`chWert`, `chIstChic`, `chAuswerten`) entfernen. Noch offen ist auch eine echte Online-Partie mit zwei Geräten.
+
+## 09.12.2026 · 10.000: Fehlwurf nur noch als Kennzeichen
+
+**Geändert:** `ZTFehlwurf` mit `nr`, `name`, `wuerfel`, `verloren`, `naechster` ist aus `zehntausend.go` gelöscht. `ZehnTausendGame.Fehlwurf` ist jetzt `bool` (JSON `fehlwurf: true`, bei `false` weggelassen). Name, Würfel und Verlust stehen weiter in der Notiz, die die Seite schon anzeigt. Der Zähler `fehlwurfZaehler` ist weg.
+
+**Daten:** Das Feld schrumpft von 92 auf 17 Byte; ein typischer Stand mit Fehlwurf von 583 auf 508 Byte (75 Byte weniger, 13 %). Gespart wird bei jedem Stand, solange das Kennzeichen steht, also bis zur nächsten Aktion – bei 1-s-Abfrage je Gerät.
+
+**Seite:** unverändert; sie liest `g.fehlwurf` schon als Wahrheitswert (`hinweis(g.note, g.fehlwurf ? "schlecht" : "")`).
+
+**Geprüft online (Chromium, Seite über `aktion("stand")` gefüttert wie vom Connector):** Kennzeichen gesetzt und Anna am Zug → Notiz „Anna hat einen Fehlwurf (2 · 3 · 4 · 6 · 3) – 100 Punkte sind weg. Jetzt ist Anna dran.“, Klasse `hinweis schlecht`, Farbe `rgb(232,148,138)`. Kennzeichen gesetzt und Ben am Zug → „Warte auf Ben …“, Klasse `hinweis` ohne Rot (`rgb(200,217,207)`), weil der Wartetext den Vorrang hat. Ohne Kennzeichen und mit ganz fehlendem Feld: normale Meldung, kein Fehler.
+
+**Geprüft:** `go build`/`go vet` 0, `go test -run ZehnTausend` grün in allen vier Ordnern; Test prüft jetzt Kennzeichen und Notiz statt der fünf Felder.
+
+## 09.12.2026 · 10.000: Wächter und Wertungsabfrage zusammengefasst
+
+**Go:** Die vier gleichen Wächter in `roll`, `weiter` und `sichern` stehen jetzt in einer Schließung `amZug(brauchtWurf)` im Handler. Sie prüft laufende Partie, eigenen Sitz, Reihe und – auf Wunsch – „schon gewürfelt“ beziehungsweise „noch nicht gewürfelt“, antwortet selbst (409/403) und gibt Spiel und Sitz zurück. `roll` behält seine Extra-Regel (409 „Du hast schon gewürfelt“), `sichern` braucht den Sitz für `ztBank`.
+
+**Seite:** `wertungJetzt()` ruft `REGELN.buchung` mit den sieben Standwerten und der Auswahl einmal auf; `weiter` und `sichern` benutzen ihn. Die Regel bleibt allein in `zehntausend-regeln.js`.
+
+**Brücke:** `zehntausendWertung(d)` reicht Auswahl, `punkte`, `dazu` und `zugPunkte` durch; `weiter` und `sichern` hängen dieselbe Funktion ein.
+
+**Stand:** `zehntausend.go` 615 → 594 Zeilen, Seite 2803 → 2799, Brücke unverändert in der Länge (doppelte Funktion durch eine ersetzt).
+
+**Geprüft:** `go build`/`go vet` 0, `go test -run ZehnTausend` grün in allen vier Ordnern; Node „gleich: 14 Fälle“ in beiden Ablagen; Brückenprüfung `BRUECKE OK` (voll, ohne Auswahl, ohne Daten); Seitenprüfung im Browser ohne Fehler, Klang `[6]` und `[6,4]`.
+
+## 09.12.2026 · 10.000: Reste entfernt
+
+**Geändert:** Die Aktion `merken` ist aus `zehntausend.go` gelöscht (`case "merken"`, 36 Zeilen). Kein Client rief sie auf: Seite und Brücke senden nur `wurf`, `weiter` und `sichern`. Mit ihr entfallen `TestZehnTausendMerkenHTTP` (69 Zeilen) und der `merken`-Zweig in `ztRuf`. Das Feld `Stufe` in `ztEingabe` ist weg (nichts las es). Der Kopfkommentar sagte „hier zählt der Server“ und nennt jetzt die Regeldatei der Seite.
+
+**Stand:** `zehntausend.go` 615 Zeilen (vorher 654), `zehntausend_test.go` 541 (vorher 610).
+
+**Geprüft:** `go build` und `go vet` 0; `go test -run ZehnTausend` in allen vier Serverordnern grün; Node-Vergleich „gleich: 14 Fälle“ in beiden Ablagen.
+
+## 09.12.2026 · 10.000: Go-Bot entfernt
+
+**Geändert:** `bot_zehntausend.go` ist gelöscht. Damit ist auch die dritte Kopie der Regel weg; sie steht nur noch in `spiele/brettspiele/zehntausend/zehntausend-regeln.js`. Entfernt sind `ztBotZug`, `ztBotAuswahl`, `ztBotGrenze`, `ztBotTreiben`, `ztBotWert`, `ztBotPunkte` und der Bot-Test `bot_wuerfel6_test.go`.
+
+**Server:** `ZehnTausendGame` hat keine Felder `BotID`, `BotStufe`, `BotFrist` mehr. Der Stand-Endpunkt ruft keinen Bot mehr auf. Eine Revanche legt keine Computersitze an. `create` und `join` nehmen nur Menschen an; dort gab es nie einen Bot-Platz.
+
+**Seite:** Der Bot ist der lokale Bot der Seite (`botZug`, `istBot`). Er rechnet mit `REGELN` und spielt offline wie bisher. Die Zeile, die online ein `botId` des Servers las, ist entfernt.
+
+**Geprüft:** `go build`, `go vet` 0, `go test -run ZehnTausend` in allen vier Serverordnern grün. Node-Vergleich „gleich: 14 Fälle“ in beiden Ablagen. Browsertest gegen den Computer: Spiel startet mit „Spieler 10“ und „WilliKI0“, der Mensch würfelt fünfmal, danach würfelt der Bot mit sechs Würfeln, kein Seitenfehler.
+
+**Offen:** Online-Partien haben keinen Computersitz; ein Bot spielt nur lokal auf dem Gerät.
+
+## 09.12.2026 · 10.000: Server rechnet nicht mehr nach
+
+**Geändert:** `ztPunkte` und `ztDreier` sind aus `zehntausend.go` entfernt (72 Zeilen). `ztSichere` übernimmt jetzt die Wertung der Seite und prüft nur noch: Punkte 0…4.000 und durch 50 teilbar (`ztHoechstwert`), `dazu` = `punkte` − alter `wurfPunkte`, `zugPunkte` = alter Stand + `dazu`, und keine Punkte ohne festgelegten Würfel. Die Auswahl wird weiterhin serverseitig geprüft: nur freie Würfel, nur Würfel, die zählen (`ztZaehlt`). Bust bleibt bei `ztHatPunkte`. Neu: `ztEingabe` (Rumpf), `ztSichereMitRumpf` (Wertung fehlt → 400 „Diese Spielseite ist zu alt“). Fehlt die Wertung, wird abgelehnt – `weiter` und `sichern` verlangen sie.
+
+**Seite und Brücke:** Auch „weiter“ schickt jetzt `punkte`, `dazu`, `zugPunkte`; `sichern` tat es schon. Die Brücke reicht beide Wege durch.
+
+**Go-Bot:** Er brauchte seine Wertung weiter; dafür standen `ztBotWert`/`ztBotPunkte` in `bot_zehntausend.go`. Beides ist im nächsten Schritt wieder entfernt worden.
+
+**Tests:** `ztSichere` hat drei Rückgabewerte; die Tests rechnen ihre Wertung mit dem Testdoppel `ztTestPunkte`/`ztTestWerte`/`ztSichernTest`. `TestZehnTausendWertungGeprueft` prüft jetzt vier Ablehnungen: über 4.000, kein Vielfaches von 50, falscher Unterschied, Punkte ohne Würfel – und eine Annahme. `zehntausend_vektor_test.go` ist weg (er rechnete mit `ztPunkte`); der Vektor bleibt als Seitenprüfung.
+
+**Geprüft:** `go build`, `go vet` 0, `go test -run ZehnTausend` fünfmal grün im Hauptordner; Node „gleich: 14 Fälle“; Seitenprüfung im Browser ohne Fehler, Klang `[6]` und `[1]`.
+
+**Offen:** Zwei echte Online-Clients sind nicht gefahren; die vier Serverordner und beide Ablagen sind bytegleich nachgezogen.
+
+## 09.12.2026 · 10.000: Seite schickt die Wertung, Server prüft sie
+
+**Geändert:** Beim Sichern schickt die Seite `auswahl`, `punkte`, `dazu` und `zugPunkte` aus `ZehnTausendRegeln.buchung(...)` mit; die Brücke in `connector.html` reicht die drei Zahlen durch. Der Server rechnet die Wertung auf einer Kopie (`cloneZehnTausend` + `ztSichere`) nach und lehnt jede Abweichung mit 400 „Die Wertung passt nicht zu diesem Wurf.“ ab; ohne Wertung antwortet er mit 400 „Diese Spielseite ist zu alt – bitte neu laden.“ In den Stand kommt nur, was der Server selbst nachgerechnet hat.
+
+**Tests:** Der Helfer `ztRuf` schickt beim Sichern die gleiche Wertung wie die Seite (auf einer Kopie gerechnet), deshalb bleiben `TestZehnTausendHTTP` und `TestZehnTausendMerkenHTTP` grün. Neu ist `TestZehnTausendWertungGeprueft`: ohne Wertung 400, mit erfundenen 1.100 statt 1.000 Punkten 400 und der Stand bleibt bei 0, mit richtigen 1.000 Punkten 200 und Annas Konto bei 1.000. Die drei Tests 20-mal am Stück grün.
+
+**Geprüft:** `go build`, `go vet` 0, `go test -run ZehnTausend` grün in allen vier Serverordnern; Node-Vergleich „gleich: 14 Fälle“ in beiden Ablagen; Brückenprüfung `BRUECKE OK` in beiden Ablagen; Seitenprüfung im Browser (Bot-Partie) ohne Fehler, Klang `[6]` und `[6,5]`.
+
+**Offen:** `ztPunkte`/`ztDreier` stehen noch im Server, weil er sie für die Nachrechnung braucht. Beim Entfernen muss die Kontrolle anders begründet werden (Grenzen und Auswahl statt Nachrechnen). Zwei echte Online-Clients sind nicht gefahren.
+
+**Geändert:** `spiele/connector/zehntausend.go`, `…/zehntausend_test.go`, `…/connector.html` (beide Connector-Bäume), `spiele/brettspiele/zehntausend/zehntausend.html`; beide Ablagen bytegleich. Sicherung: `arbeit/temp/zehntausend-schritt3-2026-12-09/`.
+
+## 09.12.2026 · 10.000: Regelmodul ausgelagert, Prüfvektor angelegt
+
+**Warum:** Zehntausend ist das nächste Spiel, das seine Punkte in der Spielseite rechnen soll. Schritt 1 und 2 sind getan; die Netzwerkumstellung und das Entfernen der Go-Wertung folgen erst nach bestandenem Vergleich.
+
+**Geändert:** `spiele/brettspiele/zehntausend/zehntausend-regeln.js` (neu, 145 Zeilen) hält `ZIEL`, `EINSTIEG`, `dreier`, `zaehlt`, `zaehle`, `punkte`, `hatPunkte`, `buchung` und `freieWuerfel`. Die Seite lädt es im Kopf und schreibt nur noch `const ZIEL = ZehnTausendRegeln.ZIEL`, `const REGELN = ZehnTausendRegeln`; `sichereAuswahl()` ruft `REGELN.buchung(...)`. Die alte Rechenlogik in `zehntausend.html` ist damit weg – ein Rechenweg, nicht zwei. Lokale Partie und Bots laufen unverändert.
+
+**Regelfehler im Go-Server gefunden und behoben:** `ztSichere` zählte nur die neu ausgewählten Würfel. Nach dem Sichern von drei gleichen ließ sich der vierte gleiche deshalb nicht mehr nehmen. Gezählt wird jetzt die ganze Gruppe des Wurfs (neu ausgewählt **und** in diesem Wurf schon gesichert) – wie in der Seite und wie es die Regel „vier 2er = 400“ verlangt.
+
+**Prüfvektor:** `spiele/connector/zehntausend_vektor_test.go` schreibt `spiele/brettspiele/zehntausend/zehntausend-vektor.json` (14 Fälle, 964 Zeilen) und prüft, dass der Vektor zur Go-Wertung passt. Fälle: drei Einser, vier und fünf und sechs Gleiche, eins+fünf, zwei gemischte Paare, kein Punkt, unvollständiger Satz, leere Auswahl, zweiter Schritt mit laufenden Zugpunkten, vierter gleicher nach drei gesicherten (einzeln und mit Einser), alle sechs gesichert, Fünfer nach gesicherten. Neu schreiben: `ZEHNTAUSEND_VEKTOR_SCHREIBEN=1 go test -run TestZehnTausendVektorSchreiben`.
+
+**Vergleich:** `node arbeit/zehntausend_regeln_pruefen.js [Wurzel]` meldet `gleich: 14 Fälle, alle Werte stimmen` für Homepage und GitHub. Bei Abweichung nennt es Fall und beide Werte.
+
+**Würfelklang:** Die Seite spielt `TGSound.wuerfel(n)` je Wurf genau einmal – offline und beim Bot mit der Zahl der freien Würfel (`ziele.length`), online mit der Zahl der freien Würfel aus dem Serverstand (`REGELN.freieWuerfel(S.gesichert)`), erkannt am gestiegenen `wuerfe`-Zähler. Vorher zählte der Online-Weg nur geänderte Augenzahlen und spielte bei gleichen Zahlen zu wenige Würfel.
+
+**Geprüft:** `go build`, `go vet` 0; `go test -run ZehnTausend ./...` grün in allen vier Serverordnern (`TestZehnTausendHTTP` schätzte drei Einser mit 300 statt 1.000 Punkten – die Summe kommt jetzt aus `ztPunkte`; 30 Läufe je Ordner grün); Seitenprüfung im Browser (Bot-Partie, Würfeln, Sichern): Modul geladen, `ZIEL` 10000, `EINSTIEG` 350, Klang `[6]` nach dem ersten und `[6,5]` nach dem zweiten Wurf (ein Würfel behalten), keine Seitenfehler.
+
+**Geändert:** `spiele/brettspiele/zehntausend/zehntausend.html`, `…/zehntausend-regeln.js`, `…/zehntausend-vektor.json`, `spiele/connector/zehntausend.go`, `spiele/connector/zehntausend_vektor_test.go`; beide Ablagen bytegleich. Sicherung: `arbeit/temp/zehntausend-schritt1-2026-12-09/` (Seite und Go-Datei vorher).
+
+**Offen:** Netzwerkumstellung (Seite schickt Punkte), Entfernen von `ztPunkte`/`ztHatPunkte`/`ztDreier`/`ztZaehlt`, Online-Prüfung des Klangs mit zwei Clients. Kein Commit, kein Push.
+
+---
+
+## 09.12.2026 · Verbindlich: Regelverlagerung in die Spielseite
+
+**Zweck:** Der Punktwert eines Spiels soll dort entstehen, wo er angezeigt wird – in der Spielseite. Der Server prüft dann nur noch Eingabe, Feld, Wertebereich und Spielzustand. Das gilt nicht für alle Spiele: Wo geheime Hände nötig wären, bleibt der Server Schiedsrichter. Dieser Abschnitt ist die Vorgabe für alle weiteren Umbauten.
+
+### 1. Gruppe 1 – öffentliche Berechnungen
+
+Kniffel, Zehntausend, Chicago, Shipcrew und Cabo können ihre öffentlich nachvollziehbaren Punktberechnungen schrittweise in die Spielseite verlagern.
+
+- Die Seite berechnet den Wert.
+- Der Server prüft Eingabe, Feld, Wertebereich und Spielzustand.
+- Geheime oder serverkritische Entscheidungen bleiben serverseitig.
+- Prüfvektoren sichern die Übereinstimmung der Implementierungen.
+- Versionskennzeichen und Übergangsfristen werden pro Spiel dokumentiert – oder es wird in einem Zug umgestellt und ohne Frist abgeschlossen (so bei Kniffel).
+- Fristen beginnen erst mit der tatsächlichen Einführung der neuen Seitenversion.
+
+### 2. Gruppe 2 – geheime Spielinformationen
+
+Poker, Schwimmen, MauMau, UNO, Arschloch, Mäxchen, Baccara, Siebzehn und Sechsundsechzig behalten ihre serverseitige Schiedsrichterfunktion.
+
+- Keine Verlagerung der Wertungsentscheidung auf einen Client, wenn dafür geheime Hände offengelegt werden müssten.
+- Gemeinsame Prüfvektoren sind erwünscht.
+- Versionskennzeichen dürfen das Nachrichtenformat absichern, aber nicht die serverseitige Kontrolle ersetzen.
+
+### 3. Gruppe 3 – bereits passende Architektur
+
+Spiele wie Pig, bei denen die Seite bereits selbst rechnet und der Server nur speichert, werden zunächst lediglich geprüft und dokumentiert. Keine unnötigen Umbauten.
+
+### 4. Kniffel
+
+- `kniffel-vektor.json` bleibt im Kniffel-Spielordner (`spiele/brettspiele/kniffel/`).
+- Die Go-Berechnung ist am 09.12.2026 entfernt; eine Übergangsfrist gibt es dafür nicht mehr.
+- `kniffelWurf` bleibt serverseitig – die Würfel bestimmt der Server, nicht der Client.
+- Höchstwert- und Hüllenprüfung bleiben serverseitig (`kniffelHoechstwert`, Bonus 0…100).
+- Siegerermittlung über gespeicherte Werte bleibt serverseitig (`kniffelTotal`/`kniffelUpper`).
+- Die Seitenregeln werden anschließend mit `node arbeit/kniffel_regeln_pruefen.js` gegen den Prüfvektor geprüft.
+
+**Stand Kniffel (09.12.2026, abgeschlossen):** Die Seite rechnet Punkte, Zusatzbonus und Feldwahl; der Server prüft Wert (0…Höchstwert), Bonus (0…100), Feld und Spielzustand. Die Go-Regeln sind an diesem Tag entfernt, nicht erst nach einer Frist: `kniffelScoreFor` mit fünf Helfern, `kniffelWahlFeld`, `kniffelZusatzBonus`, Fassungs- und Fristprüfung – rund 180 der 694 Zeilen. `kniffel-vektor.json` bleibt im Spielordner und hält 24 Würfe, 6 Blätter, 5 Bonusfälle und 6 Wahlfälle (335 Werte) als Prüfdatei der Seite; geprüft mit `node arbeit/kniffel_regeln_pruefen.js`. Offene Tabs mit alter Seite bekommen bei „Sichern“ 400 und müssen neu laden – der bewusste Preis dafür, dass keine Frist abgewartet wird.
+
+### 5a. Skyjo (Punkt 6 begonnen, 09.12.2026)
+
+**Einordnung:** Skyjo steht nicht in Gruppe 1, weil die Karten bis zum Rundenende geheim sind. Es ist auch nicht Gruppe 3: Die Seite rechnete die Rundenwerte doppelt (`punkteVon` und die Verdopplung des Finishers standen in `skyjo.html` und in `skyjo.go`). Darum wie bei Cabo: eine Regeldatei für die Seite, ein gemeinsamer Prüfvektor, der Server bleibt Schiedsrichter.
+
+**Geändert:**
+- Neu `spiele/kartenspiele/skyjo/skyjo-regeln.js` (32 Zeilen): `ziel` 100, `punkte(karten)` (entfernte Spalten zählen 0), `rundenWerte(spieler, finisher)` (Finisher verdoppelt sich, wenn er nicht unter allen anderen und nicht bei 0 liegt), `istEnde(gesamt)`.
+- `skyjo.html` lädt das Modul und nutzt es an drei Stellen: `const ZIEL = SkyjoRegeln.ziel`, `punkteVon` als dünne Hülle, `rundeBeenden` über `SkyjoRegeln.rundenWerte`, Spielende über `SkyjoRegeln.istEnde`. Die eigene Verdopplungsrechnung ist weg.
+- `skyjo.go`: die Rechnung stand mitten in `rundeBeenden`. Sie ist unverändert in `skyjoRundenWerte(g)` gezogen (29 Zeilen), `rundeBeenden` ruft sie auf. Kein Verhalten geändert.
+- Neu `skyjo-vektor.json` mit 12 Fällen (entfernte Spalten, Finisher tiefer/gleich/höher, Finisher bei 0, negative Summen, zwei bis vier Spieler) und `skyjo_vektor_test.go`; `node arbeit/skyjo_regeln_pruefen.js` prüft das Modul.
+
+**Tests:** `go build`, `go vet` 0; `go test -run 'Skyjo|BotSkyjo'` grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 12 Fälle stimmen`; Seite im Browser (Port 8097): Modul geladen, `ZIEL` 100, `rundeBeenden` mit Händen 5 und 7 (Finisher Sitz 1) liefert Werte [5, 14] und `verdoppelt: true` – dasselbe wie Vektorfall 4; 0 Seitenfehler.
+
+**Offen:** Punkt 5 der Reihenfolge (Pig und andere Gruppe-3-Spiele prüfen) ist noch nicht gemacht. Kein Online-Spiel mit zwei Clients.
+
+### 5b. Gruppe 3 geprüft (Punkt 5, 09.12.2026)
+
+**Auftrag:** Prüfen, ob die Seite rechnet und der Server nur speichert. Keine Umbauten.
+
+**Vorgehen:** Alle 17 Go-Spielserver mit Punktezeile oder einem Zahlenwert vom Client wurden gelesen (`grep` nach `Punkte +=`, `input.Hoehe|Punkte|Level|Sekunden`), dazu die Seiten der Kandidaten und die Einzelspieler-Spiele (Zahl der `/api/`-Aufrufe in der Seite).
+
+| Spiel | Seite rechnet | Server | Ergebnis |
+|---|---|---|---|
+| Doodle Jump | Höhe und Punkte (`hoeheJetzt`, `punkteJetzt`), sendet `melde("hoehe", {hoehe, punkte})` | prüft Grenzen (`doodlePlausibel`: 0…`doodleMaxHoehe`, Grenze wächst mit der Laufzeit) und speichert den größten Wert | **passt zu Gruppe 3** |
+| Pig | lokal ja (Wurf, 1, Sichern); online nur Absichten | würfelt selbst (`1+rand.Intn(6)`), addiert `sp.Punkte += sp.Runde`, prüft Ziel | Server rechnet, nicht Gruppe 3 |
+| 1×1-Rennen | zeigt nur an | wertet Antworten, begrenzt `level` über `rechenLevelNormal` | Server rechnet |
+| Quizshow | stellt Dauer und Punkttabelle ein | begrenzt `input.Sekunden` (5…120), Punkte (0…500, Falsch 0…200), wertet Antworten (`quizAntwort`) und addiert `Punkte +=` | Grenzen prüft der Server, Wertung auch |
+| Tetris | sendet nur Eingaben | Engine im Server | Server rechnet |
+| Bubble, Pong, Snake, Geckovolley, Uno, Domino, Galgen, Wortsuche, Mädn | zeigen den Serverstand | addieren Punkte selbst (`bubble.go:318`, `pong.go`, `snake.go:296`, `uno.go:325`, `domino.go:196`, `galgen.go:244`, `wortsuche.go:272`) | Server rechnet |
+| Arkanoid, SameGame, Sokoban, Flipper, Bejeweled, Goldminer | rechnen im Browser | **kein** Server im Spiel (`0` Aufrufe `/api/`, Goldminer nennt das selbst in Zeile 292) | kein Server, also nichts zu speichern |
+
+**Ergebnis:** Die Annahme aus Gruppe 3 stimmt nur für Doodle Jump. Dort rechnet die Seite, der Server prüft eine Obergrenze und speichert – genau das gewünschte Muster, ohne Umbau. Bei Pig und allen anderen Brettspielen rechnet der Server; bei den Einzelspieler-Spielen gibt es keinen Server, der etwas speichern könnte.
+
+**Folge:** Kein Spiel aus Gruppe 3 wird umgebaut. Punkt 5 ist damit abgeschlossen. Prüfstand: keine Datei geändert, nur dieses Dokument; beide Ablagen gleich (`md5` verglichen).
+
+### 6a. Sechsundsechzig (Gruppe 2, 09.12.2026)
+
+**Einordnung:** Die Karten bleiben bis zum Stich geheim, die Punkte hängen an Stichen, Ansagen und Sperre. Darum bleibt der Server der Schiedsrichter (`sechsundsechzigPunkte`, `sechsundsechzigPunkteFuer`); die Seite bekommt eine Regeldatei und einen gemeinsamen Prüfvektor, wie bei Skyjo.
+
+**Geändert:**
+- Neu `spiele/kartenspiele/sechsundsechzig/sechsundsechzig-regeln.js` (45 Zeilen): `ziel` 66, `bummerl` 7, `farbe`, `wert`, `punktwert(karte)` (Ass 11, Zehn 10, König 4, Dame 3, Bube 2), `ansageWert(farbe, trumpf)` (40 in Trumpf, sonst 20), `punkteFuer(stand, sieger)` (gesperrt 3/2, Verlierer ohne Stich 3, Verlierer ≤ 32 Augen 2, sonst 1).
+- `sechsundsechzig.js`: die eigenen Kopien von `punkte`, `punkteFuer` und der 40/20-Rechnung sind ersetzt, `START_BUMMEL` kommt aus dem Modul, die drei 66-Vergleiche laufen über `ziel`. `sechsundsechzig.html` lädt das Modul vor dem Spiel.
+- `sechsundsechzig.go`: drei kleine Auszüge ohne Verhaltensänderung – `sechsundsechzigAnsageWert(farbe, trumpf)`, `sechsundsechzigAnsageZaehlt(stiche, ansage)` (Ansage ohne Stich zählt 0), Konstante `sechsundsechzigZiel = 66` statt der Zahl im Vergleich.
+- Neu `sechsundsechzig-vektor.json` (24 Kartenwerte, 4 Ansagen, 9 Punkte-Fälle) und `sechsundsechzig_vektor_test.go`; `node arbeit/sechsundsechzig_regeln_pruefen.js` prüft das Modul.
+
+**Tests:** `go build`, `go vet` 0; `go test -run 'Sechsundsechzig|BotSechs'` grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 24 Karten, 4 Ansagen, 9 Punkte-Fälle stimmen`; Seite im Browser (Port 8097): Modul geladen (Ass 11, Neun 0, Ansage 40/20), lokale Bot-Partie startet, beide Spieler bei 7 Bummerl, 0 Seitenfehler. Alle vier Go-Kopien `fc2aa7fa…`, Test `99538fa3…`, Seite `cdf63b8b…`, Spiel `be58f44e…`, Modul `d0d44218…`, Vektor `1639ba74…` – je Ablage gleich.
+
+**Nachtrag (09.12.2026):** Die Regel „Ansage ohne Stich zählt 0“ stand noch in `sechsundsechzig.js` (`if (p.ansage > 0 && p.stiche === 0) p.ansage = 0`). Sie liegt jetzt im Modul als `ansageZaehlt(stiche, ansage)`; die Seite ruft nur noch diese Funktion. Der Vektor hat dafür den Abschnitt `ansagenGueltig` mit 6 Fällen (0 Stiche mit 0/20/40 → 0, 1 Stich mit 20 → 20, 2 Stiche mit 40 → 40, 3 Stiche mit 0 → 0); `sechsundsechzig_vektor_test.go` prüft sie gegen `sechsundsechzigAnsageZaehlt`, das Node-Skript gegen das Modul. Nachgeprüft: `go test -run 'Sechsundsechzig|BotSechs'` grün in allen vier Ordnern; Node beidseitig `gleich: 24 Karten, 4 Ansagen, 6 Ansage-Gültig-Fälle, 9 Punkte-Fälle stimmen`; Seite (Port 8097) liefert `ansageZaehlt(0, 40) = 0`, `ansageZaehlt(1, 20) = 20`, ihr Quelltext enthält den Aufruf `SechsundsechzigRegeln.ansageZaehlt(` und **nicht** mehr `p.stiche === 0`, lokale Bot-Partie startet mit 7/7 Bummerl, 0 Seitenfehler. Neue Summen: Spiel `26f8bbf5…`, Modul `6509ae8d…`, Vektor `384b687e…`, Test `32af3252…` – je Ablage gleich. **Grenze:** Eine Runde mit Ansage und ohne Stich habe ich nicht durchgespielt; geprüft sind Modulwert, Quelltext der Seite und Vektor.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; die Wertung bleibt in Go, weil die Karten geheim sind.
+
+### 6b. Schwimmen (Gruppe 2, 09.12.2026)
+
+**Einordnung:** Die Hände sind bis zur Auswertung geheim, und der Verlierer wird über die niedrigsten Punkte bestimmt. Darum bleibt der Server der Schiedsrichter (`schwimmPoints`, `schwimmIsFeuer`, `schwimmFinishRound`); die Seite bekommt eine Regeldatei und einen gemeinsamen Prüfvektor.
+
+**Geändert:**
+- Neu `spiele/kartenspiele/schwimmen/schwimmen-regeln.js` (44 Zeilen): `ziel` 31, `suits`, `werte`, `kartenPunkte` (Ass 11, König/Dame/Bube 10), `handPunkte` (beste Farbe, drei gleiche Werte 30,5), `istFeuer` (drei Asse), `punkteText` („30½“).
+- `schwimmen.js`: die eigenen Kopien von `kartenPunkte`, `handPunkte`, `punkteText` und `istFeuer` sind durch Hüllen auf das Modul ersetzt, `SUITS` kommt aus dem Modul, die zwei 31-Prüfungen laufen über `ziel`. `schwimmen.html` lädt das Modul vor dem Spiel.
+- `schwimmen.go`: Konstante `schwimmZiel = 31` statt der Zahl an zwei Stellen; die Rechenfunktionen bleiben unverändert.
+- Neu `schwimmen-vektor.json` (32 Kartenwerte, 13 Hände, 4 Feuer-Fälle, 4 Texte) und `schwimmen_vektor_test.go`; `node arbeit/schwimmen_regeln_pruefen.js` prüft das Modul.
+
+**Tests:** `go build`, `go vet` 0; `go test -run Schwimm` grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 32 Karten, 13 Hände, 4 Feuer-Fälle, 4 Texte stimmen`; Seite im Browser (Port 8097): Modul geladen (Ass 11, König 10, drei Siebenen 30,5, beste Farbe 20, Feuer ja, Text „30½“), lokale Bot-Partie startet mit Punktestand 20, 0 Seitenfehler. Alle vier Go-Kopien `222b667d…`, Test `0cd667be…`, Seite `804e00c7…`, Spiel `3c248904…`, Modul `3d40cf5b…`, Vektor `72eb3847…` – je Ablage gleich.
+
+**Nachtrag Prüfung (09.12.2026):** Beim Nachsehen fielen vier Punkte auf. **(1) Tote Hülle:** `kartenPunkte` in `schwimmen.js` hatte keinen Aufrufer mehr (das Modul rechnet die Kartenwerte in `handPunkte` selbst) – entfernt. **(2) Doppelte Wertliste:** `VALUES` stand zusätzlich im Spiel; jetzt `SchwimmenRegeln.werte`, die Liste liegt einmal im Modul. **(3) Doppelte Verlierer-Regel:** „wer die wenigsten Punkte hat, verliert ein Leben“ stand in `schwimmen.js` (zweimal, Rundenende und Aufdeck-Ansicht) und in `schwimmFinishRound`. Neu `niedrigste(punkte)` im Modul (leere Liste → 0) und `schwimmNiedrigste(punkte)` in Go, beide benutzt. **(4) 31 in der Anzeige** bleibt als Spielname stehen; die Rechnung nutzt `ziel`.
+
+**Stand nach der Prüfung:** Modul 51 Zeilen mit `ziel`, `suits`, `werte`, `kartenPunkte`, `handPunkte`, `istFeuer`, `niedrigste`, `punkteText`. Vektor um `niedrigste` erweitert (5 Fälle: `[24,20,30.5]→20`, `[0,0,12]→0`, `[31,31]→31`, `[30.5,31]→30.5`, `[]→0`). Geprüft: `go test -run Schwimm` grün in allen vier Ordnern; Node beidseitig `gleich: 32 Karten, 13 Hände, 4 Feuer-Fälle, 4 Texte, 5 Niedrigste-Fälle stimmen`; Seite (Port 8097) `niedrigste([24,20,30.5]) = 20`, `niedrigste([]) = 0`, `werte.length = 8`, Quelltext ohne `punkte === 30.5`, ohne `karte.value === "A"` und ohne `Infinity`, lokale Bot-Partie startet, 0 Seitenfehler. Neue Summen: Spiel `1337cc10…`, Modul `7e9d4a1c…`, Vektor `dfdf2e6b…`, Go `32d1560a…`, Test `f79d779d…` – je Ablage gleich. **Grenze:** Eine Runde bis zur Wertung habe ich nicht durchgespielt.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; die Wertung bleibt in Go, weil die Hände geheim sind.
+
+### 6c. Poker (Gruppe 2, 09.12.2026)
+
+**Einordnung:** Die Hände der Mitspieler bleiben bis zum Showdown geheim, der Sieger hängt am besten Blatt. Darum bleibt der Server der Schiedsrichter (`pokerWert5`, `pokerBest`); die Seite bekommt eine Regeldatei und einen gemeinsamen Prüfvektor.
+
+**Geändert:**
+- Neu `spiele/kartenspiele/poker/poker-regeln.js` (99 Zeilen): `rang(karte)`, `wert5(karten)` (Kategorie 0–8 mal 16^5 plus fünf Stichwerte), `best(karten)` (beste Fünf aus bis zu sieben). Der Aufbau der Zahl ist derselbe wie in Go.
+- `poker.js`: 2.614 Zeichen eigene Bewertung (`pokerRang`, `pokerWert5`, `pokerBest`, 92 Zeilen) sind durch drei Hüllen auf das Modul ersetzt. `poker.html` lädt das Modul vor dem Spiel.
+- `poker.go`: **unverändert** – Rang und Bewertung waren schon sauber getrennt.
+- Neu `poker-vektor.json` (13 Ränge, 12 Fünf-Karten-Fälle, 6 Best-Fälle). Der Vektor speichert Kategorie und Stichwerte, nicht die gepackte Zahl; Go-Test und Node-Skript zerlegen sie (`wert >> 20` und die fünf 4-Bit-Gruppen) und prüfen getrennt.
+
+**Tests:** `go build`, `go vet` 0; `go test -run Poker` grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 13 Ränge, 12 Fünf-Karten-Fälle, 6 Best-Fälle stimmen`; Seite im Browser (Port 8097): Modul geladen (Ass 14, König 13, Royal Flush aus fünf = `best`, höherer Kicker gewinnt, gleiche Kicker gleich, vier Karten geben 0), ihr Quelltext enthält keine eigene Bewertung mehr und ruft `PokerRegeln.best(`, lokale Bot-Partie startet, 0 Seitenfehler. Seite `de78fdbe…`, Spiel `6e327086…`, Modul `999350b5…`, Vektor `5e2c0c7f…`, Test `0fea33b8…` – je Ablage gleich.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; die Wertung bleibt in Go, weil die Hände geheim sind.
+
+### 6d. MauMau (Gruppe 2, 09.12.2026)
+
+**Einordnung:** MauMau hat keine Punkte – Sieger ist, wer zuerst leer ist. Die Entscheidungen sind: welche Karte passt, welche Karte taugt als erste offene, und was tun 7 und 8. Die Hände sind geheim, darum bleibt der Server der Schiedsrichter (`maumauPlayable`, `maumauFinishTurn`).
+
+**Geändert:**
+- Neu `spiele/kartenspiele/maumau/maumau-regeln.js` (34 Zeilen): `spielbar(karte, oben, wunsch)`, `startkarteErlaubt(wert)`, `ziehtKarten(wert)` (7 → 2), `ueberspringt(wert)` (7 oder 8).
+- `maumau.js`: die eigene Prüfung ist durch das Modul ersetzt (Ausspielen, Ziehen, Startkarte, Effekte von 7 und 8). `maumau.html` lädt das Modul vor dem Spiel.
+- `maumau.go`: drei Helfer gezogen – `maumauStartkarte`, `maumauZiehtKarten`, `maumauUeberspringt` – und der `switch` in `maumauFinishTurn` benutzt sie; die Doppelung `case "7"`/`case "7", "8"` ist aufgelöst.
+- Neu `maumau-vektor.json` (9 Spielbar-Fälle, 8 Startkarten, 8 Effekte) und `maumau_vektor_test.go`; `node arbeit/maumau_regeln_pruefen.js` prüft das Modul.
+
+**Eine Abweichung gefunden und angeglichen:** Ohne offene Karte sagte Go „passt“, die Seite „passt nicht“. Jetzt gilt überall Go: ohne offene Karte passt jede Karte (kommt im Spiel nicht vor, ist aber im Vektor festgehalten).
+
+**Tests:** `go build`, `go vet` 0; `go test -run Mau` grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 9 Spielbar-Fälle, 8 Startkarten, 8 Effekte stimmen`; Seite im Browser (Port 8097): Modul geladen (gleiche Farbe ja, gleicher Wert ja, Bube ja, falsche Farbe nein, Wunschfarbe ja, 7 als Startkarte nein, 7 zieht 2, 8 setzt aus), Quelltext ohne eigene Prüfung und mit `MauMauRegeln.spielbar(`, lokale Bot-Partie startet, 0 Seitenfehler. Seite `24762c09…`, Spiel `2704ad6f…`, Modul `f23c7e28…`, Vektor `f9ee71cd…`, Go `37f86eb7…`, Test `9dd2f279…` – je Ablage gleich.
+
+**Nachtrag Prüfung (09.12.2026):** Zwei Punkte fielen auf. **(1) Zwei Zweige mit fester Zahl:** `effekt` prüfte erst `karte.value === "7"`, dann `=== "8"`, und im 8-Zweig stand die Frage `ueberspringt(...) ? 2 : 1`, obwohl dort immer 8 gilt. Jetzt gibt es **einen** Zweig über `MauMauRegeln.ueberspringt(karte.value)`; die Zahl der Karten kommt aus `ziehtKarten`, der Text der Meldung richtet sich nach `zieht`. Damit rufen beide Modulfunktionen die Seite auch wirklich auf. **(2) Restliche „7“/„8“ in `maumau.js`** stehen nur noch in der Bot-Abstufung (Gewichte 10/8/6/5) – das ist Spielstrategie, keine Regel, und bleibt.
+
+**Stand nach der Prüfung:** Modul unverändert 34 Zeilen (`spielbar`, `startkarteErlaubt`, `ziehtKarten`, `ueberspringt`), `maumau.js` von 1.384 auf 1.378 Zeilen, zwei Prüfungen weniger im Effekt-Zweig. Geprüft: `go test -run Mau` grün in allen vier Ordnern (Go unverändert); Node beidseitig `gleich: 9 Spielbar-Fälle, 8 Startkarten, 8 Effekte stimmen`; Seite (Port 8097) `ueberspringt("8") = true`, `ueberspringt("9") = false`, Quelltext ohne `karte.value === "7"` und ohne `karte.value === "8"`, mit `MauMauRegeln.spielbar(` und `MauMauRegeln.ueberspringt(`, lokale Bot-Partie startet, 0 Seitenfehler. Neue Summe: Spiel `c00c97d5…`, Modul unverändert `f23c7e28…` – je Ablage gleich. **Grenze:** Eine Partie bis zum Sieg und den Effekt einer 8 auf dem Tisch habe ich nicht durchgespielt.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; die Prüfung bleibt in Go, weil die Hände geheim sind.
+
+### 6e. UNO (Gruppe 2, 09.12.2026)
+
+**Einordnung:** UNO hat Punkte, aber nur eine Regel entscheidet sie: der Kartenwert. Dazu kommt, was auf die offene Karte passt. Die Hände sind bis zur Auswertung geheim, darum bleibt der Server der Schiedsrichter (`unoPlayable`, `unoKartenWert`, `unoRundeAuswerten`).
+
+**Geändert:**
+- Neu `spiele/kartenspiele/uno/uno-regeln.js` (34 Zeilen): `ziel` 500, `kartenWert` (Aktionskarten 20, schwarze Karten 50, Zahlen wie geschrieben), `passtAuf(karte, oben, farbe)` (schwarz immer, sonst Farbe oder Wert), `handWert(hand)`.
+- `uno.html`: `ZIEL` kommt aus dem Modul; `kartenWert` und `passtAuf` sind Hüllen um das Modul; die Rundenauswertung summiert mit `UnoRegeln.handWert(p.hand)` statt in einer eigenen Schleife. Das Modul lädt vor dem Spielskript. Kein eigener Code für Kartenwerte oder Passen mehr.
+- `uno.go`: neu `unoHandWert(hand)`; `unoRundeAuswerten` benutzt es. `unoPlayable` und `unoKartenWert` waren schon sauber und bleiben.
+- Neu `uno-vektor.json` (18 Karten, 8 Pass-Fälle, 4 Hände, Ziel 500) und `uno_vektor_test.go`; `node arbeit/uno_regeln_pruefen.js` prüft das Modul.
+
+**Tests:** `go build`, `go vet` 0; `go test -run Uno` grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 18 Karten, 8 Pass-Fälle, 4 Hände stimmen`; Seite im Browser (Port 8097): Modul geladen (`skip` 20, `wild4` 50, `9` 9, gleiche Farbe ja, andere Farbe nein, gewählte Farbe ja, Hand aus 7 und `wild` 57), Quelltext ohne `k.farbe===spiel.farbe` und ohne die eigene 50-Regel, mit `UnoRegeln.passtAuf(` und `UnoRegeln.handWert(`, lokale Bot-Partie startet (Phase `spielen`), 0 Seitenfehler. Seite `40be9b93…`, Modul `0f48452e…`, Vektor `15f7af4f…`, Go `19cb973e…` (14 Zeilen geändert), Test `305ea644…` – je Ablage gleich.
+
+**Nachtrag Prüfung (09.12.2026):** Zwei Punkte, beide behoben. **(1) Verhalten der Hülle:** `passtAuf` lieferte ohne Spiel `false`, vorher `true`. Das war eine ungewollte Änderung an der Anzeige; jetzt gilt wieder `if(!spiel)return true;`, danach erst das Modul. **(2) Tote Hülle:** `kartenWert(k)` rief nach dem Umbau niemand mehr auf (die Rundenauswertung nimmt `UnoRegeln.handWert`) – entfernt. Das Modul selbst bleibt bei 34 Zeilen und vier Ausgaben (`ziel`, `kartenWert`, `passtAuf`, `handWert`); jede hat einen Aufrufer (Vektor, Seite, Go).
+
+**Stand nach der Prüfung:** `uno.html` 1.773 → 1.768 Zeilen, eine Hülle und vier Zeilen weniger; Go unverändert. Geprüft: `go test -run Uno` grün in allen vier Ordnern; Node beidseitig `gleich: 18 Karten, 8 Pass-Fälle, 4 Hände stimmen`; Seite (Port 8097) ohne `function kartenWert`, mit `if(!spiel)return true;`, `UnoRegeln.passtAuf(` und `UnoRegeln.handWert(`, Modulwerte wie oben, lokale Bot-Partie startet, 0 Seitenfehler. Neue Summe: Seite `b1f5a15d…`, Modul unverändert `0f48452e…` – je Ablage gleich.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; eine Runde bis zur Auswertung und die Wirkung von `+2`, `+4` und Aussetzen habe ich nicht durchgespielt. Die Prüfung bleibt in Go, weil die Hände geheim sind.
+
+### 6f. Arschloch (Gruppe 2, 09.12.2026)
+
+**Einordnung:** Arschloch hat keine Punkte, nur Plätze. Geteilt sind vier Regeln: die Wertetabelle (2 bis Ass), was auf einen Stich passt (gleiche Anzahl, höherer Wert), der Kartentausch nach der Runde (2 Karten, bei drei Spielern 1; Vize 1) und die Rangnamen. Die Hände sind geheim, darum bleibt der Server der Schiedsrichter (`arschPlayable`, `arschAktion`).
+
+**Geändert:**
+- Neu `spiele/kartenspiele/arschloch/arschloch-regeln.js` (52 Zeilen): `werte`, `maxStich` 4, `erlaubt(hand, need, trickRang)`, `tauschPaare(n)`, `rangName(rang, n)`.
+- `arschloch.js`: die eigene Wertetabelle kommt aus dem Modul; `spielbareIndizes` ruft `ArschlochRegeln.erlaubt`; die drei Stellen mit der festen 4 (lokale Auswahl, Legen, Online-Legen) nehmen `maxStich`; `rangName` ist gelöscht, alle fünf Aufrufer nutzen das Modul; `kartenTauschenRunde` läuft über `tauschPaare`. `arschloch.html` lädt das Modul vor dem Spiel.
+- `arschloch.go`: neu `arschErlaubt` (der Körper von `arschPlayable`), `arschTauschPaare` und der Typ `arschTauschPaar`; `arschPlayable` und `arschExchange` benutzen sie. Die Fehlermeldungen in `arschAktion` bleiben, weil sie den Grund nennen.
+- Neu `arschloch-vektor.json` (13 Werte, 6 Erlaubt-Fälle, 4 Tausch-Fälle, 8 Rang-Fälle, `maxStich` 4) und `arschloch_vektor_test.go`; `node arbeit/arschloch_regeln_pruefen.js` prüft das Modul.
+
+**Tests:** `go build`, `go vet` 0; `go test -run Arsch` grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 13 Werte, 6 Erlaubt-Fälle, 4 Tausch-Fälle, 8 Rang-Fälle stimmen`; Seite im Browser (Port 8097): Modul geladen (Ass = 14, Paar 9 auf 7 erlaubt `[0,1]`, 6 auf 7 nicht, Tausch bei 4 Spielern 1↔4 zwei und 2↔3 eine Karte, Rang 2 bei 3 Spielern „Vizepräsident“, `maxStich` 4), Quelltext ohne eigene Gruppenprüfung und ohne `rangName`, ohne feste 4, mit `ArschlochRegeln.erlaubt(`, `.tauschPaare(` und `.rangName(`, lokale Partie gegen den Computer startet (`laeuft: true`, 18 Karten), 0 Seitenfehler. Seite `1e96dc77…`, Spiel `e030aac6…`, Modul `7500de75…`, Vektor `70bbaa47…`, Go `07c93139…` (42 Zeilen plus, 21 minus), Test `5c684198…` – je Ablage gleich.
+
+**Nachtrag Prüfung (09.12.2026):** Drei Punkte, alle behoben. **(1) Vier Kopien derselben Prüfung:** „gleiche Anzahl, höherer Wert, höchstens vier“ stand in der Seite viermal (Auswahl, lokales Legen, Online-Auswahl, Online-Legen) und in Go dreimal mit eigenen Meldungen. Jetzt gibt es `stichFehler(anzahl, rang, need, trickRang)` im Modul und `arschStichFehler` in Go; der Grund (`anzahl`, `rang`, `zu-viele`, `leer`) wählt in Go die Meldung, die Seite prüft nur auf „nicht leer“. **(2) Doppelter Zweig:** `spielbareIndizes` baute den leeren Stich selbst nach, obwohl `erlaubt(hand, 0, 0)` dasselbe tut – jetzt zwei Zeilen. **(3) Feste 4 in der Seite:** alle ersetzt; die Seite kennt die Grenze nur noch über das Modul.
+
+**Stand nach der Prüfung:** Modul 52 → 63 Zeilen (`stichFehler` kam dazu), `arschloch.js` 1.762 → 1.751 Zeilen, Go-Test 110 → 128 Zeilen (7 Stich-Fälle). Vektor um `stich` erweitert (7 Fälle). Geprüft: `go build`, `go vet` 0; `TestArschlochVektorStimmt` grün, `go test -run Arsch` grün in allen vier Ordnern; Node beidseitig `gleich: 13 Werte, 6 Erlaubt-Fälle, 7 Stich-Fälle, 4 Tausch-Fälle, 8 Rang-Fälle stimmen`; Seite (Port 8097) `stichFehler`: gültig `""`, Wert zu niedrig `rang`, falsche Anzahl `anzahl`, fünf Karten `zu-viele`; Quelltext ohne feste 4, ohne `!== g.need`, ohne eigene Gruppenprüfung, mit `ArschlochRegeln.stichFehler(`; lokale Partie startet (`laeuft: true`, 18 Karten), 0 Seitenfehler. Neue Summen: Spiel `149437cc…`, Modul `7efbebc1…`, Vektor `6411054e…`, Go `379bcd41…`, Test `e930f280…` – je Ablage gleich. **Grenze:** Keinen echten Zug gegen den Server gesendet, also die Go-Meldungen nicht im Spiel gesehen.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; eine Runde bis zum Kartentausch und ein Stich mit zwei Karten habe ich nicht durchgespielt. Die Prüfung bleibt in Go, weil die Hände geheim sind.
+
+### 6g. Mäxchen (Gruppe 2, 09.12.2026)
+
+**Einordnung:** Mäxchen hat keine Punkte, nur Leben (3 zu Beginn). Geteilt sind vier Regeln: die Kombination aus zwei Würfeln, die Rangfolge (Mäxchen 2-1 = 1000, Pasche 500 + Auge, sonst Hoch*10 + Tief), die Gültigkeit einer Ansage und die nächste Ansage über einer stehenden. Die Würfel sind bis zum Aufdecken geheim, darum bleibt der Server der Schiedsrichter (`mxRang`, `mxGueltig`, `mxAufdecken`).
+
+**Geändert:**
+- Neu `spiele/brettspiele/maexchen/maexchen-regeln.js` (49 Zeilen): `startEuro` 3, `combo(a, b)`, `istMax`, `rang`, `gueltig`, `alle()` (21 Ansagen aufsteigend), `naechste(c)`.
+- `maexchen.js`: eigene `rang`, `gueltig`, `istMax`, `combo`, `alleCombos` und `naechsteCombo` sind gelöscht; alle 26 Aufrufe gehen an das Modul, `COMBOS` kommt aus `MaexchenRegeln.alle()`, `START_EURO` aus `startEuro`. `maexchen.html` lädt das Modul vor dem Spiel.
+- `maexchen.go`: neu `mxIstMax`; `mxRang` benutzt es. `mxAlleCombos` und `mxNaechsteCombo` standen schon in `bot_maexchen.go` und bleiben.
+- Neu `maexchen-vektor.json` (21 Kombinationen mit Rang, Reihenfolge, 6 Gültig-Fälle, 5 Nächste-Fälle, 3 Combo-Fälle, `startEuro` 3) und `maexchen_vektor_test.go`; `node arbeit/maexchen_regeln_pruefen.js` prüft das Modul.
+
+**Ein Fehler im ersten Vektor, gefunden vom Go-Test:** Ich hatte „nach 3-2 kommt 3-3“ eingetragen. Richtig ist 4-1, weil 3-3 als Pasch den Rang 503 hat. Der Test hat den Fehler gezeigt, der Vektor ist berichtigt.
+
+**Tests:** `go build`, `go vet` 0; `go test -run Maex` grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 21 Kombinationen, 6 Gültig-Fälle, 5 Nächste-Fälle, 3 Combo-Fälle stimmen`; Seite im Browser (Port 8097): Modul geladen (2-1 = 1000, 6-6 = 506, 1-1 = 501, 6-5 = 65, nach 6-5 kommt 1-1, nach 2-1 nichts, 21 Ansagen, 1-6 ungültig, Start 3), Quelltext ohne eigene `rang`/`naechsteCombo`/feste 3, mit `MaexchenRegeln.rang(` und `MaexchenRegeln.alle(`, lokale Partie startet (`laeuft: true`, Würfel im Bild), 0 Seitenfehler. Seite `4a8b3101…`, Spiel `50281b95…`, Modul `b9e5c405…`, Vektor `c0255e2e…`, Go `c3aaf6ea…` (7 Zeilen plus, 1 minus), Test `1a52c9f7…` – je Ablage gleich.
+
+**Nachtrag Prüfung (09.12.2026):** Zwei Punkte, beide behoben. **(1) „Höher als die Ansage“ stand sechsmal in der Seite** (Startvorschlag, Ansage-Prüfung, Vorschau, Bot, zwei Filter) und in Go an zwei Stellen. Jetzt gibt es `hoeher(neu, alt)` im Modul und `mxHoeher` in Go; `mxSage` und der Bot benutzen sie. **(2) `vorschlagFuer`** war ein Drei-Zeilen-Umschlag um `naechste` – jetzt eine Zeile. Der Vorschlag 6-5 ohne stehende Ansage bleibt in der Seite, weil Go diesen Fall nicht kennt.
+
+**Ein Fehler im Vektor, gefunden vom Go-Test:** Der Fall „ohne Ansage“ ließ sich in Go nicht abbilden. Go hat keinen leeren Zustand, und ein Null-Paar 0-0 zählt als Pasch mit Rang 500. Der Fall ist aus dem Vektor entfernt; die Seite prüft ihn weiter über `!alt` im Modul. **Grenze:** `rang` und `istMax` behalten ihre Null-Prüfung, weil `ansageAuswahl()` null liefern kann.
+
+**Stand nach der Prüfung:** Modul 49 → 54 Zeilen (`hoeher` kam dazu), `maexchen.js` 1.309 → 1.308 Zeilen, Go-Test 111 → 132 Zeilen (5 Höher-Fälle). Geprüft: `go build`, `go vet` 0; `TestMaexchenVektorStimmt` grün, `go test -run Maex` grün in allen vier Ordnern; Node beidseitig `gleich: 21 Kombinationen, 6 Gültig-Fälle, 5 Nächste-Fälle, 5 Höher-Fälle, 3 Combo-Fälle stimmen`; Seite (Port 8097) `hoeher`: 6-6 über 6-5 ja, 6-5 über 6-5 nein, 3-2 ohne Ansage ja; Quelltext mit `MaexchenRegeln.hoeher(` und ohne `rang(…) > rang(…)`; lokale Partie startet, 0 Seitenfehler. Neue Summen: Spiel `889002e0…`, Modul `77019c78…`, Vektor `615ff956…`, Go `1125a9f3…`, Bot `8ba9e4aa…`, Test `4c168bf2…` – je Ablage gleich.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; eine Runde bis zum Aufdecken und ein Leben weniger habe ich nicht durchgespielt. Die Prüfung bleibt in Go, weil die Würfel geheim sind.
+
+### 6h. Baccara (Gruppe 2, 09.12.2026)
+
+**Einordnung:** Baccara hat Geld statt Punkte. Geteilt sind vier Regeln: der Kartenwert (Ass 1, Zehn und Bilder 0), die Punkte (nur die Einerstelle), der Zug der Bank (die Tabelle mit der dritten Ponte-Karte) und der Ausgang (Ponte gewinnt, Gleichstand, Bank gewinnt). Dazu die vier Startwerte. Die Karten sind bis zum Aufdecken geheim, darum bleibt der Server der Schiedsrichter (`baccaraBankZug`, `baccaraAbrechnen`).
+
+**Geändert:**
+- Neu `spiele/kartenspiele/baccara/baccara-regeln.js` (46 Zeilen): `kasse` 1000, `schritt` 10, `bankMin` 100, `pakete` 6, `wert`, `punkte`, `bankZieht(bankPunkte, dritte)` (`dritte` = -1 heißt: Ponte hat zwei Karten), `ausgang(ponte, bank)`.
+- `baccara.js`: eigene `wert` und `punkte` gelöscht, die Ziehtabelle durch `bankZieht` ersetzt, der Ausgang kommt aus `ausgang`, die vier Startwerte aus dem Modul. `baccara.html` lädt das Modul vor dem Spiel.
+- `baccara.go`: neu `baccaraBankZieht` und `baccaraAusgang`; `baccaraBankZug` und `baccaraAbrechnen` benutzen sie. Die tote Bedingung `punkte <= 7` beim Ziehen ist entfallen (die Tabelle liefert für 7 bis 9 schon „bleibt“).
+- Neu `baccara-vektor.json` (13 Werte, 7 Punkte-Fälle, 15 Bank-Fälle, 4 Ausgang-Fälle, vier Startwerte) und `baccara_vektor_test.go`; `node arbeit/baccara_regeln_pruefen.js` prüft das Modul.
+
+**Tests:** `go build`, `go vet` 0; `go test -run Baccara` grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 13 Werte, 7 Punkte-Fälle, 15 Bank-Fälle, 4 Ausgang-Fälle stimmen`; Seite im Browser (Port 8097): Modul geladen (Ass 1, König 0, 7+5 = 2, Bank 3 mit dritter 8 bleibt, mit dritter 7 zieht, Bank 5 mit zwei Karten zieht, Ponte 9 gegen 7 gewinnt, 7 gegen 7 Gleichstand), Quelltext ohne eigene `wert`/`punkte`/Ziehtabelle, mit `BaccaraRegeln.bankZieht(` und `.ausgang(`, lokale Partie startet (`laeuft: true`), 0 Seitenfehler. Seite `c886490f…`, Spiel `c8562fac…`, Modul `0e042227…`, Vektor `9f892ef0…`, Go `23e37ff6…` (44 Zeilen plus, 25 minus), Test `e9f4b03e…` – je Ablage gleich.
+
+**Nachtrag Prüfung (09.12.2026):** Drei Punkte, alle behoben. **(1) Der Ponte-Zug fehlte im Modul:** „Naturel, ziehen, Wahl bei 5, stehen“ stand doppelt (Seite und Go). Jetzt gibt es `ponteZug(ponte, bank)` und `baccaraPonteZug`. **(2) Toter Zweig:** Der Fall „Der Ponte ist überkauft“ konnte nie eintreten, weil 9 schon unter „Naturel“ fällt – in Seite und Go entfernt. **(3) Doppelter Aufruf:** `ausgang(p, b)` lief zweimal; jetzt einmal, und die Meldung kommt aus demselben Wert.
+
+**Stand nach der Prüfung:** Modul 46 → 55 Zeilen (`ponteZug` kam dazu), `baccara.js` 1.766 → 1.764 Zeilen, Go-Test 95 → 111 Zeilen (8 Ponte-Fälle). Vektor um `ponteZug` erweitert. Geprüft: `go build`, `go vet` 0; `TestBaccaraVektorStimmt` grün, `go test -run Baccara` grün in allen vier Ordnern; Node beidseitig `gleich: 13 Werte, 7 Punkte-Fälle, 8 Ponte-Fälle, 15 Bank-Fälle, 4 Ausgang-Fälle stimmen`; Seite (Port 8097) `ponteZug`: 9 gegen 7 naturel, 4 gegen 3 ziehen, 5 gegen 2 wahl, 7 gegen 6 stehen, 7 gegen 8 naturel; Quelltext ohne „überkauft“, mit genau einem `BaccaraRegeln.ausgang(`; lokale Partie startet, 0 Seitenfehler. Neue Summen: Spiel `486929db…`, Modul `250bc477…`, Vektor `9d3f168a…`, Go `403d431b…`, Test `06bcd837…` – je Ablage gleich.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; eine Runde bis zur Abrechnung und ein Bankwechsel habe ich nicht durchgespielt. Die Prüfung bleibt in Go, weil die Karten geheim sind.
+
+### 6i. Siebzehn (Gruppe 2, 09.12.2026)
+
+**Einordnung:** Siebzehn ist das letzte Spiel der Gruppe 2. Geteilt sind sechs Regeln: die Kartensumme (Asse 11, dann 1), die Kartennamen samt Handnamen, Blackjack (21 mit zwei Karten), Feuer (zwei Asse als erste zwei Karten), die Bankgrenze 17 und der Ausgang (überkauft, gewonnen, Gleichstand, verloren). Dazu die vier Startwerte. Die Karten sind bis zum Aufdecken geheim, darum bleibt der Server der Schiedsrichter (`siebzehnSumme`, `siebzehnAbrechnen`).
+
+**Geändert:**
+- Neu `spiele/kartenspiele/siebzehn/siebzehn-regeln.js` (60 Zeilen): `kasse` 1000, `schritt` 10, `bankMin` 100, `maxSpieler` 6, `summe`, `kartenName`, `name`, `blackjack`, `feuer`, `bankZieht`, `ausgang`. `blackjack` bekommt nur die Karten und rechnet die Summe selbst, so kann keine zweite Summe danebenstehen.
+- `siebzehn.js`: eigene `kartenSumme` und `kartenName` gelöscht; alle Aufrufe laufen über das Modul; der Ausgangszweig in `abrechnen` fragt `ausgang`; die Bankgrenze fragt `bankZieht`. `ziehen` und `halten` je Spieler und Bot hatten denselben Rumpf – jetzt einmal `zieheKarte` und einmal `halte`, die vier `…Fuer`-Funktionen prüfen nur noch und rufen sie. `siebzehn.html` lädt das Modul vor dem Spiel.
+- `siebzehn.go`: neu `siebzehnBlackjack`, `siebzehnFeuer`, `siebzehnBankZieht`, `siebzehnAusgang`; `siebzehnAbrechnen` benutzt sie.
+- Neu `siebzehn-vektor.json` (8 Summen, 4 Namen, 4 Blackjack, 4 Feuer, 5 Bank, 6 Ausgang-Fälle, vier Startwerte) und `siebzehn_vektor_test.go`; `node arbeit/siebzehn_regeln_pruefen.js` prüft das Modul.
+
+**Nachträglicher Prüfnachtrag (09.12.2026):** Der erste Umbau ließ in `siebzehn.js` drei Stellen mit `map(kartenName).join(" ")` stehen, obwohl `kartenName` dort gelöscht war – die Abrechnung wäre mit `ReferenceError` stehen geblieben. Jetzt baut `SiebzehnRegeln.name(...)` die Bank- und Ergebniszeilen. Dazu kamen die Bankgrenze 17 und die zusammengelegten Zugfunktionen.
+
+**Tests:** `go build`, `go vet` 0; `go test -run Siebzehn` grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 8 Summen, 4 Namen, 4 Blackjack, 4 Feuer, 5 Bank, 6 Ausgang-Fälle stimmen`; Seite im Browser (Port 8097): Modul geladen (Ass+10 = 21, zwei Asse = 12, König+Dame+5 = 25, Handname „A K“, leere Hand „“, Blackjack ja, 21 aus drei Karten nein, Feuer ja, Asse an Position 2 und 3 nein, Bank zieht bei 16 und steht bei 17, Ausgang alle vier Fälle), Quelltext ohne eigene Summe, ohne eigenen Namen, ohne `map(kartenName)` und ohne festes `length === 2 && summe === 21`, mit allen sechs Modul-Aufrufen; eine lokale Runde mit zwei Spielern bis zur Abrechnung: Bank gelegt, gesetzt, Karten gegeben, gespielt, `status: runde`, 1 Ergebnis, 3 Bankkarten, „Abrechnung“ sichtbar, Bankzeile mit Kartennamen und Summe, kein `undefined`, 0 Seitenfehler. Seite `1be89bfa…`, Spiel `bec5217d…` (1352 Zeilen statt 1365), Modul `1407a15d…` (60 Zeilen), Vektor `5838907a…`, Go `b4bda858…`, Test `bf308bae…` – je Ablage gleich.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; ein Feuer und ein Banco habe ich nicht durchgespielt. Die Prüfung bleibt in Go, weil die Karten geheim sind. **Damit ist Gruppe 2 vollständig: Skyjo, Sechsundsechzig, Schwimmen, Poker, MauMau, UNO, Arschloch, Mäxchen, Baccara und Siebzehn haben je ein Regelmodul, einen Vektor, einen Go-Test und ein Node-Skript.**
+
+### 6j. Dame (Brettspiel, 09.12.2026)
+
+**Einordnung:** Dame ist das erste Brettspiel mit gemeinsamem Regelmodul. Geteilt sind sieben Regeln: Grundstellung, Einzelsprünge (Mann einen Schritt, Dame die ganze Diagonale), Schritte (Mann nur vorwärts, Dame die ganze Diagonale), Schlagzwang, Zugzwang, ein Schritt auf dem Brett und die vollständige Zugliste samt Ketten. Der Server bleibt bei Online-Partien der Schiedsrichter: `validateDameBoard` prüft das Brett, das die Seite schickt (`dameKettePasst`, `dameZugPasst`).
+
+**Vergleich vor dem Umbau:** Die Seite hatte neun Regelfunktionen (`neuesBrett`, `springeVon`, `schritteVon`, `hatSchlag`, `figurZahl`, `hatZug`, `schrittBrett`, `alleZuege`, `ketteSammeln`), Go sechs Gegenstücke (`newDameBoard`, `dameSpruenge`, `dameSchritte`, `dameHatSchlagJa`, `dameKettePasst`, `dameZugPasst`). Sprünge (auch die weiten der Dame), Schritte, Schlagzwang, Ketten (nur vollständige Ketten, keine Abbruchstelle) und die Umwandlung (ein Mann, der im Sprung zur Dame wird, beendet den Zug) waren auf beiden Seiten gleich. **Eine Abweichung:** `dameHasAnyMove` sah nur die vier Nachbarfelder und zählte jedes freie Nachbarfeld als Zug – auch das Rückwärtsfeld eines Mannes. Damit hielt der Server eine Partie am Leben, die die Seite schon beendet hatte (Gegner ohne Zug). **Die vermutete Richtung (Dame mit weitem Schlag für unbeweglich gehalten) gab es nicht:** Ein Sprung braucht ein freies Nachbarfeld, und genau das meldete die alte Funktion als Zug. Der Vektor hält beide Fälle fest: „Dame mit weitem Schlag kann ziehen“ = ja, „Mann am Rand eingesperrt“ = nein (alte Go-Funktion: ja).
+
+**Geändert:**
+- Neu `spiele/brettspiele/dame/dame-regeln.js` (165 Zeilen): `neuesBrett`, `springeVon`, `schritteVon`, `hatSchlag`, `hatZug`, `zieleVon`, `waehlbar`, `schrittBrett`, `alleZuege`; das Brett bleibt das flache 64-Feld-Format der Seite (`null` oder `{c, k}`).
+- `dame.html` (1695 → 1558 Zeilen): Regelblock entfernt, 19 Modulaufrufe, das Modul wird vor dem Spiel geladen. Die toten Helfer `farbeVon`, `letzteReihe`, `imFeld` und `istDame` sind weg; die lokale Variable `neuesBrett` heißt jetzt `serverBrett`, damit der Name frei bleibt. `figurZahl` bleibt in der Seite (nur Anzeige und Punkte). Bot, Bedienung, Stile und Offline-Spiel sind unverändert.
+- `connector/dame.go` und `connector-online/dame.go`: `dameHasAnyMove` fragt jetzt `dameSpruenge` und `dameSchritte`; damit gilt dieselbe Zugmenge wie in der Seite.
+- Neu `dame-vektor.json` (Grundstellung, 6 Sprünge, 5 Schritte, 4 Schlagzwang, 4 Zugzwang, 5 Zuglisten, 10 Einzelzüge; Brett kompakt als 64 Zeichen: `.` leer, `r`/`b` Mann, `R`/`B` Dame) und `dame_vektor_test.go` (191 Zeilen); `node arbeit/dame_regeln_pruefen.js` prüft das Modul.
+
+**Tests:** `go build`, `go vet` 0; `go test -run Dame` grün in allen vier Serverordnern (der vorhandene `dame_kette_test.go` läuft mit); Node in beiden Ablagen `gleich: 6 Sprünge, 5 Schritte, 4 Schlagzwang, 4 Zugzwang, 5 Zuglisten, 10 Einzelzüge stimmen`; Seite im Browser (Port 8097): Modul geladen, Grundstellung 24 Steine, lokale Partie startet (`laeuft: true`, Rot am Zug, 12:12 Steine), Zug 5/0 → 4/1 gespielt (`aktion feld 40` dann `33`), danach Blau am Zug, Feld 40 leer, 0 Seitenfehler. Sicherung vor dem Umbau in `arbeit/temp/sicherung-dame` (dame.html `24cfd850…`, dame.go `98ec505a…`). **Nachträglicher Prüfnachtrag (09.12.2026):** Beim zweiten Blick fielen fünf Überbleibsel auf, alle entfernt. **(1)** `ketteSammeln` hatte den Parameter `start`, den keine Zeile benutzte. **(2)** `hatZug` suchte die Sprünge je Figur, obwohl `hatSchlag` dasselbe schon macht – jetzt einmal `hatSchlag`, dann nur Schritte. **(3)** Die doppelte Schlagzwang-Prüfung stand zweimal in der Seite (`aktion feld` und der Klickweg) – jetzt `waehlbar(b, i)` im Modul, beide Stellen rufen sie. **(4)** `zielListe()` baute „bei Pflicht nur Sprünge, sonst Schritte“ selbst nach – jetzt `zieleVon(b, i)` im Modul. **(5)** Die Bedingung `!hatZug(...) || figurZahl(...) === 0` war doppelt gemoppelt: `hatZug` ist ohne Figur schon falsch. Dazu kam `dameHasAnyMove` in Go auf dieselbe Form wie `hatZug` (erst `dameHatSchlagJa`, dann nur Schritte), und der Vektor führt das unbenutzte Feld `wege` nicht mehr.
+
+**Stand nach dem zweiten Blick:** Modul 151 → 165 Zeilen (zwei Helfer), Seite 1565 → 1558 Zeilen, Go 553 Zeilen. Seite `d5e830ec…`, Modul `0d6df486…`, Vektor `9da06d22…`, Go `98671249…`, Test `c8ae06b6…` – je Ablage gleich.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; keine ganze lokale Partie bis zum Ende. Die Sicherung ist nur für diesen Umbau, keine dauerhafte Ablage.
+
+### 6k. Backgammon (Brettspiel, 09.12.2026)
+
+**Einordnung:** Geteilt sind sieben Regeln: Grundstellung, Steine auf einem Punkt, Heimatprüfung, erlaubte Züge mit einem Würfel (Bar, Schlagen, Auswürfeln samt „nur der hinterste Stein“), ein Zug auf dem Brett (ein einzelner gegnerischer Stein geht auf die Bar), „hat überhaupt einen Zug“ und die Siegwertung (1, Gammon 2, Backgammon 3). Der Server bleibt bei Online-Partien der Schiedsrichter (`bgLegalMoves`, `bgApply`, `bgHasMove`, `bgFinish`).
+
+**Vergleich vor dem Umbau:** Seite und Go hatten dieselben sieben Regeln. Zeile für Zeile geprüft: Bar-Eintritt (24 − Würfel bzw. Würfel − 1), Sperre bei zwei gegnerischen Steinen, Auswürfeln nur bei kompletter Heimat, der „hinterster Stein“-Zusatz, das Schlagen eines Blots und die Wertung 1/2/3. **Gefunden wurde keine Abweichung in diesen Regeln.** Der Unterschied lag daneben: Die Seite führt den Spieler über `optimalMoves` (längster Zug, bei nur einem möglichen Zug der höhere Würfel) und lässt nur diese Züge anklicken; der Server nimmt jeden erlaubten Zug mit einem freien Würfel an. Das ist eine Führung für Mensch und Bot, keine Schiedsrichterregel – sie bleibt in der Seite (`stateKey`, `bestCount`, `optimalMoves`), damit Bots und Bedienung unverändert laufen. `hasAnyMove` war in der Seite ohne Aufruf und ist entfallen; das Modul hat die Funktion für den Vektor und den Vergleich mit `bgHasMove`.
+
+**Geändert:**
+- Neu `spiele/brettspiele/backgammon/backgammon-regeln.js` (99 Zeilen): `initial`, `countOn`, `isHomeFor`, `legalMovesForDie`, `applyMove`, `hasAnyMove`, `siegerArt`.
+- `backgammon.html` (1641 → 1572 Zeilen): Regelblock und `siegerArt` entfernt, 14 Modulaufrufe, Modul wird vor dem Spiel geladen; `siegerArt` bekommt den Zustand als Argument. Bot, Vorauswahl, Bedienung, Stile und Offline-Spiel unverändert.
+- `connector/backgammon.go` und `connector-online/backgammon.go`: **keine Änderung nötig** – die Regeln waren schon gleich.
+- Neu `backgammon-vektor.json` (Grundstellung, 4 Heimat-, 11 Zuglisten-, 5 Zug-, 3 Zugzwang- und 6 Sieg-Fälle; Zustand kompakt: 24 Punktzahlen, dann `|bar0 bar1|off0 off1`, Feld −1 = Bar, Ziel −1 = ausgewürfelt) und `backgammon_vektor_test.go` (185 Zeilen, in beiden Serverordnern); `node arbeit/backgammon_regeln_pruefen.js` prüft das Modul.
+
+**Tests:** `go build`, `go vet` 0; `TestBackgammonVektorStimmt` grün in allen vier Serverordnern (in `connector-online` einzeln mit `-v` nachgeprüft); Node in beiden Ablagen `gleich: 4 Heimat, 11 Zuglisten, 5 Züge, 3 Zugzwang, 6 Siege stimmen`; Seite im Browser (Port 8097): Modul geladen, Grundstellung 30 Steine, lokale Partie startet (`laeuft: true`, Rot am Zug), Wurf gedrückt → Würfel 6 und 2, 7 erlaubte Züge, `hasAnyMove` ja, 0 Seitenfehler. Sicherung vor dem Umbau in `arbeit/temp/sicherung-backgammon` (Seite `c8a04e9b…`, Go `e7a260f1…`). **Nachträglicher Prüfnachtrag (09.12.2026):** Zwei Punkte. **(1)** `clone` hatte nur einen Aufruf in `applyMove` und ist dort eingebaut (Modul 102 → 99 Zeilen). **(2)** Ein echter Fehler in der Seite: `lokalerZug` prüfte den Treffer am Bar-Stand **nach** dem Zug. Lag beim Gegner schon ein Stein auf der Bar, meldete jeder ruhige Zug „Treffer!“. Jetzt wird der Bar-Stand vor und nach dem Zug verglichen (`barVorher`). In echter Stellung geprüft (Prüfseite mit einer Zeile Haken, danach gelöscht): ruhiger Zug bei Gegner-Bar 1 → „Kein weiterer Zug“ und Bar bleibt 1; echter Treffer → 1 auf der Bar und „Treffer! Der Stein muss von der Bar zurück.“ (mit Restwürfel) bzw. „Treffer! Danach ist der Zug beendet.“ (letzter Würfel); ruhiger Zug bei leerer Bar → keine Meldung. `isHomeFor` und `hasAnyMove` sind im Modul exportiert, obwohl nur die Seite sie nicht direkt ruft: sie sind die Gegenstücke zu `bgIsHome` und `bgHasMove` und werden über den Vektor und das Node-Skript geprüft.
+
+**Stand nach dem zweiten Blick:** Modul 99 Zeilen, Seite 1572 Zeilen, Go unverändert. Seite `1aebb06a…`, Modul `496562d8…`, Vektor `35e52de6…`, Test `953e9d07…` – je Ablage gleich.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; keine ganze lokale Partie. Die Führungsregel (längster Zug, höherer Würfel) prüft nur die Seite, nicht der Server – so war es vorher, und so bleibt es.
+
+### 6l. Domino (Brettspiel, 09.12.2026)
+
+**Einordnung:** Geteilt sind neun Regeln: der Satz aus 28 Steinen, die Augensumme einer Hand, „Stein passt an ein Ende“, „Hand hat einen passenden Stein“, die möglichen Seiten (links, rechts, beide), der nächste Sitz, das Anlegen (Drehen der Hälften, Standard rechts), das Ziehen (passt der Stein nicht, geht der Zug weiter) und das Passen samt Rundenende (alle Steine weg oder gesperrt, dann entscheidet die kleinere Augensumme; Gleichstand bleibt offen). Der Server bleibt bei Online-Partien der Schiedsrichter (`dominoLegen`, `dominoZiehen`, `dominoPassen`, `dominoBeenden`).
+
+**Vergleich vor dem Umbau:** Seite und Go hatten dieselben Regeln; Zeile für Zeile geprüft (Bar-Analogie gibt es hier nicht): Satz, Augensumme, Anlegen links/rechts mit Drehen, Standardseite rechts, Ziehen mit Zugwechsel bei nicht passendem Stein, Passen nur bei leerem Vorrat, Sperrprüfung über alle Sitze, Punkte = Augensumme der anderen Hände, Rundenzähler. **Eine Abweichung gab es nur im Text:** Bei falscher Seite sagte die Seite „Diese Seite passt nicht.“, der Server nennt die Seite („Dieser Stein passt nicht an die linke Seite.“). Die Seite nutzt jetzt den genaueren Servertext; die Regel selbst war gleich. Die Seite hatte außerdem die Konstante `AUGEN` nur noch für den Satz – sie ist mit dem Modul entfallen.
+
+**Geändert:**
+- Neu `spiele/brettspiele/domino/domino-regeln.js` (130 Zeilen): `satz`, `gleich`, `sortiert`, `augenSumme`, `passtAn`, `kannLegen`, `seiten`, `naechster`, `beenden`, `legen`, `ziehen`, `passen`. `legen`, `ziehen` und `passen` ändern den Zustand und liefern `{ ok, … }` oder `{ fehler }`; die Fehlertexte sind dieselben wie auf dem Server. Ausgeführt wird nur, was die Seite braucht: `augenSumme` und `naechster` bleiben innen (nur `beenden`, `ziehen`, `passen` und `legen` nutzen sie), die Seite hat sie nie gerufen.
+- `domino.html` (1226 → 1153 Zeilen): Regelblock und `satz` entfernt, Modul wird vor dem Spiel geladen, 4 direkte Modulaufrufe plus Kurzaliase für `gleich`, `sortiert`, `augenSumme`, `passtAn`, `kannLegen`, `seiten`. Die Wrapper `legenRegel`, `ziehenRegel`, `passenRegel` bleiben für die vielen Aufrufstellen und setzen nur noch die Hinweistexte. Auch der Online-Weg rechnet nichts mehr selbst: `onlineSeiten` und `onlinePasst` geben nur noch an `seiten` und `passtAn` weiter (der Serverstand hat dieselben Felder `kette` und `enden`); beide Wrapper fangen nur noch den leeren Stand ab. `neuerStand` (Mischen und Austeilen) bleibt in der Seite, weil nur die Seite austeilt.
+- `connector/domino.go` und `connector-online/domino.go`: **keine Änderung nötig** – die Regeln waren schon gleich.
+- Neu `domino-vektor.json` (5 Anlegeproben, 3 Handproben, 6 Seitenfälle, 8 Züge, 5 Ziehungen, 5 Passen, 3 Siege; Zustand als schlichtes JSON: `kette`, `enden`, `vorrat`, `haende`, `zug`, `punkte`, `runden`, `status`, `gewinner`) und `domino_vektor_test.go` (262 Zeilen, in beiden Serverordnern); `node arbeit/domino_regeln_pruefen.js <Ablage>` prüft das Modul.
+
+**Tests:** `go build`, `go vet` 0; `TestDominoVektorStimmt` grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 5 Anlegeproben, 3 Handproben, 6 Seiten, 8 Züge, 5 Ziehungen, 5 Passen, 3 Siege stimmen`; Seite im Browser (Port 8097): Modul geladen, Satz 28, Partie gegen den Computer startet mit 7 Steinen und Vorrat 14, ein Stein wird gelegt (Kette wächst, Hand 6), der Computer antwortet (Kette 2 Steine), 0 Seitenfehler. Sicherung vor dem Umbau in `arbeit/temp/sicherung-domino` (Seite `764f87b1…`, Go `df374efe…`). Seite `a08a0666…`, Modul `d1f5d2d8…`, Vektor `97ab33ae…`, Test `50085295…` – je Ablage gleich. Online-Weg am 09.12.2026 mit einer Prüfseite (Haken, danach gelöscht) verglichen: 10 Steine in drei Stellungen (leere Kette, Enden 6/5, Enden 0/6) gaben bei `onlineSeiten`/`onlinePasst` genau dieselbe Antwort wie `seiten`/`passtAn` (`gleich: true`), ohne Stand `[]` und `true`.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; keine ganze Runde bis zum Ende. Das Anlegen setzt weiterhin voraus, dass der Spieler selbst einen passenden Stein wählt – die Seite bietet nur passende Steine an, und der Server prüft dasselbe.
+
+### 6m. Schiffe versenken (Brettspiel, 09.12.2026)
+
+**Einordnung:** Geteilt sind sechs Regeln: Feldgröße 10 und Flotte 5, 4, 3, 2, 1 (samt Namen), die Felder eines Schiffes, die freie Stelle beim Setzen (Rand und kein Feld doppelt), die ganze Flotte samt Feld, die Schussfolge (Wasser, Treffer, versenkt mit Aufdecken aller Schiffsfelder, schon beschossen) und „alle Schiffe versenkt“. Der Server bleibt bei Online-Partien der Schiedsrichter (`schiffeSetzen`, `schiffeSchuss`, `schiffeVersenktAlle`).
+
+**Vergleich vor dem Umbau:** Seite und Go hatten dieselben Regeln. Geprüft: Längen 5, 4, 3, 2, 1, Zellen waagerecht/senkrecht, Randprüfung, Überschneidung (Schiffe dürfen sich nicht auf einem Feld treffen), Trefferzähler je Schiff, Versenken bei `treffer >= laenge` mit Markierung 3, Wasser 1, Endeprüfung über alle Schiffe. **Eine Abweichung gab es nur beim doppelten Schuss:** Die Seite liefert „schon“, der Server weist den Schuss vorher mit 409 ab und lässt `Art` leer. Der Vektor schreibt „schon“, der Go-Test erwartet dort das leere `Art` (Kommentar im Test). Die Regel ist gleich: der Schuss zählt nicht. Der Bot behält seine Zielsuche (`botZiel`, `botOffen`, `botNachbarn`); seine Zellrechnung (`botZellen`) zeigt jetzt auf das Modul.
+
+**Geändert:**
+- Neu `spiele/brettspiele/schiffe/schiffe-regeln.js` (90 Zeilen): `GROESSE`, `FLOTTE`, `name`, `zellen`, `passt`, `setzen`, `schuss`, `alleVersenkt`.
+- `schiffe.html` (2920 → 2883 Zeilen): Modul wird vor dem Spiel geladen; `GROESSE` und `SCHIFFE` kommen aus `FLOTTE`/`name` (nur die Bilder bleiben in der Seite), `zellenVon`/`botZellen` sind Kurzaliase, `frei` ruft `passt`, `schiffName` ruft `name`. `lokalFertig` prüft die Flotte zusätzlich mit `setzen` (Fehlertext wie auf dem Server). Die drei Endeprüfungen (Bot-Modus, zweiter lokaler Modus) laufen über `alleVersenkt`; `treffer`/`versenkt` an den Spielern bleiben nur als Anzeigezähler.
+- `connector/schiffe.go` und `connector-online/schiffe.go`: **keine Änderung nötig** – die Regeln waren schon gleich.
+- Neu `schiffe-vektor.json` (6 Zellreihen, 5 Flotten, 5 Schüsse, 3 Endeproben) und `schiffe_vektor_test.go` (148 Zeilen, in beiden Serverordnern); `node arbeit/schiffe_regeln_pruefen.js <Ablage>` prüft das Modul.
+
+**Tests:** `go build`, `go vet` 0; `TestSchiffeVektorStimmt` grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 6 Zellreihen, 5 Flotten, 5 Schüsse, 3 Endeproben stimmen`; Seite im Browser (Port 8097): Modul geladen, Flotte 5,4,3,2,1, „Spiel starten“ zeigt ein Brett, Zufallsaufstellung setzt 5 Schiffe, „fertig“ startet die Partie (`phase: spiel`), ein Schuss auf A1 wird angenommen und als Treffer gemeldet („Brigitte trifft I1 und schießt weiter.“), 0 Seitenfehler. Sicherung vor dem Umbau in `arbeit/temp/sicherung-schiffe` (Seite `aeb3187f…`, Go `4efc0cc2…`). Seite `e7737b1a…`, Modul `15912a87…`, Vektor `799b7920…`, Test `5a47d94a…` – je Ablage gleich.
+
+**Nachträglicher Prüfnachtrag (09.12.2026):** Zwei Reste entfernt. **(1)** `botFlotteLegen` prüfte Rand und Überschneidung mit einem eigenen `belegt`-Raster; jetzt fragt es für jede Lage `passt` im Modul (Zufallsversuche und Notfallsuche bleiben, nur die Regel ist geteilt). **(2)** Die Längen standen doppelt (`BOT_LAENGEN=[5,4,3,2,1]` neben `FLOTTE`); `BOT_LAENGEN` zeigt jetzt auf `SchiffeRegeln.FLOTTE`. Im Modul ist `zellenVon` nicht mehr ausgeführt – die Seite hat es nie gerufen, es bleibt innen für `passt` und `schuss`. Geprüft: Platzierung im Browser setzt weiter 5 Schiffe ohne Überlappung, Partie startet, ein Schuss läuft, 0 Fehler.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; keine ganze Partie bis zum Sieg. Die Treffer-/Versenkt-Zähler an den Spielern bleiben als Anzeige, entschieden wird das Ende über `alleVersenkt`.
+
+### 6n. Bingo (Brettspiel, 09.12.2026)
+
+**Einordnung:** Geteilt sind sieben Regeln: Karte 5×5 mit Spalten B 1–15, I 16–30, N 31–45, G 46–60, O 61–75 und freiem Mittelfeld (Feld 12, Wert 0), Marken mit dem Mittelfeld von Anfang an gesetzt, Zahlentext („B15“) und Buchstabe, volle Reihen/Spalten/beide Diagonalen zählen, Marke setzen/nehmen (Mittelfeld und fremde Zahl abgelehnt), Ziehen ohne Wiederholung bis 75, und die Bingo-Meldung: eine volle Linie und keine Marke auf einer noch nicht gezogenen Zahl. Der Server bleibt bei Online-Partien der Schiedsrichter (`bingoZiehen`, `bingoMarkieren`, `bingoPruefen`, `bingoBeenden`).
+
+**Vergleich vor dem Umbau:** Seite und Go hatten dieselben Regeln. Geprüft: Spaltenbereiche, Mitte 0, freie Marke, Linienzählung (5 Reihen, 5 Spalten, 2 Diagonalen), Umschalten der Marke, Ablehnung von Mitte und fremder Zahl, offene Zahlen, Ziehen, Prüfung der Meldung, Runde ohne Sieger bei 75 gezogenen Zahlen. **Eine gewollte Abweichung gibt es nur beim falschen Bingo:** Die Solo-Seite beendet die Runde (ein Spieler), der Server sperrt den Spieler für die Runde (`Verpasst`, `Fehlgriff++`) und beendet erst, wenn alle gesperrt sind. Die Regel ist gleich: die Meldung zählt nicht. Der Zufall bleibt in der Seite (`Math.random`) und im Server (`bingoZufall`); das Modul bekommt ihn als Funktion.
+
+**Geändert:**
+- Neu `spiele/brettspiele/bingo/bingo-regeln.js` (106 Zeilen): `BUCHSTABEN`, `SPALTEN`, `FELDER`, `FREI`, `MAXZAHL`, `buchstabe`, `zahlText`, `karteBauen(zufall)`, `marken`, `linien`, `anzahl`, `markieren`, `ziehen`, `pruefen`.
+- `bingo.js` (754 → 704 Zeilen): Modul wird vor dem Spiel geladen; `BUCHSTABEN`, `SPALTEN`, `FELDER`, `FREI`, `MAXZAHL` kommen aus dem Modul, `zahlText`/`zahlBuchstabe`/`linienZaehlen` sind Kurzaliase, `karteBauen` reicht `Math.random` weiter. `lokalNeueRunde` fragt `marken`, `lokalAuffrischen` fragt `anzahl`, `lokalMarkieren` und `lokalZiehen` rufen `markieren`/`ziehen`, `lokalBingo` ruft `pruefen` und setzt nur noch die Hinweistexte. Die Anzeige, der Online-Stand und der Stil bleiben in der Seite.
+- `bingo.html` (333 → 334 Zeilen): eine Zeile für das Modul vor `bingo.js`.
+- `connector/bingo.go` und `connector-online/bingo.go`: **keine Änderung nötig** – die Regeln waren schon gleich.
+- Neu `bingo-vektor.json` (10 Zahlentexte, 5 Kartenproben, 6 Linien, 6 Marken, 6 Bingo-Meldungen) und `bingo_vektor_test.go` (175 Zeilen, in beiden Serverordnern); `node arbeit/bingo_regeln_pruefen.js <Ablage>` prüft das Modul samt vier Zügen.
+
+**Tests:** `go build`, `go vet` 0; `TestBingoVektorStimmt` grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 10 Zahlentexte, 5 Karten, 6 Linien, 6 Marken, 6 Bingo-Meldungen, 4 Züge stimmen`; Seite im Browser (Port 8097): Modul geladen, Start liefert 25 Felder mit einer freien Marke, drei Züge ziehen drei Zahlen, eine gezogene Zahl lässt sich markieren (2 Marken), „Bingo“ ohne volle Reihe endet mit „Bingo – daneben: noch keine volle Reihe.“, 0 Seitenfehler. Sicherung vor dem Umbau in `arbeit/temp/sicherung-bingo` (Seite `7fc0e3b3…`, Spiel `14b6c8d3…`, Go `339bb477…`). Seite `f5e7ce89…`, Spiel `ab4d4389…`, Modul `acf28a99…`, Vektor `b91ed00f…`, Test `f7cf3d99…` – je Ablage gleich.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; keine ganze Runde bis zum Sieg. Die Kartenproben prüfen den Aufbau (Spaltenbereiche, keine Doppel, Mitte 0), nicht feste Zahlen – der Zufall ist in Seite und Server verschieden.
+
+### 6o. Kartensound: karte.wav in allen Kartenspielen (09.12.2026)
+
+**Befund:** `spiele/sounds/karte.wav` war nur in **einem** Spiel eingebunden: `kartenspiele/maumau/maumau.js` rief `TGSound.spielen("karte")` beim lokalen Ausspielen und beim Wachsen der Online-Ablage. Alle anderen zehn Kartenspiele luden `sound.js` gar nicht – dort war nichts zu hören, auch nicht bei einem gültigen Zug.
+
+**Neu:** `spiele/kartensound.js` (beide Ablagen, md5 `acdbd9b6…`) mit `Kartensound.zug(schluessel)`. Der Schlüssel beschreibt den Stand nach dem Zug; ein neuer Schlüssel klingt genau einmal, derselbe bleibt still. Der erste Aufruf nach dem Laden setzt nur die Grundlinie (Austeilen ohne Ton), `Kartensound.merken(schluessel)` setzt sie nach Rückgängig/Neustart neu. Stumm und Lautstärke kommen unverändert aus `TGSound` in `sound.js`; fehlt die Bibliothek, passiert nichts. Keine neue Sounddatei, keine Regel geändert.
+
+**Geändert (je beide Ablagen, byte-gleich):** In allen elf Spielen unter `spiele/kartenspiele/` laden `sound.js` und `kartensound.js` im Kopf (vor dem Spielskript); je Spiel genau ein `Kartensound.zug(...)`-Aufruf am Ende des zentralen Zeichenwegs, der lokal **und** online denselben Stand liest:
+- arschloch, baccara, cabo, maumau, poker, schwimmen, sechsundsechzig, siebzehn (`*.js`, Schlüssel aus Runde/Status, wer dran, Karten an Ablage/Tisch/Stich, Handgrößen; Poker zusätzlich Einsatz/Chips/gehandelt, damit auch ein Zug ohne Kartenwechsel klingt);
+- uno und skyjo (Inline-Skript in der HTML, Schlüssel aus Phase/Runde/Zug, Ablage, Handgrößen);
+- solitaer (`js/shell.js`, `zugSchluessel = Modus:Züge:Punkte` in `Shell.zugFertig`; Grundlinie in `starten`/`neu`/`zurueck`).
+maumau: die eigene Funktion `klang` und beide `klang("karte")`-Aufrufe sind entfernt; der gemeinsame Weg ersetzt sie.
+
+**Tests (kurz, Port 8098 bzw. echter Connector 8798):**
+- UNO lokal gegen einen Bot: Start 0 Töne, „ziehen“ = **1** `karte`, drei zusätzliche `zustand()`-Aufrufe = **0** weitere, 0 Seitenfehler.
+- Maumau online mit zwei Clients (echter Connector, Raum TG-HALLE, Anna und Bert, je eigenes Browserprofil): `presence` 200, `create`/`join`/`ready`/`start` je 200, Zug „draw“ von Anna 200. Danach zeigt **jede** Seite genau **1** Ton; derselbe Stand erneut eingespeist = **0** weitere, 0 Seitenfehler. Grundlinie vor dem Zug: 0/0.
+- Stumm/Lautstärke: `TGSound.stumm(true)` → `an()` false, `spielen("karte")` false, `Kartensound.zug("probe-1")` false; `lautstaerke(0.35)` wird gelesen, danach zurück auf 0,8.
+- `node --check` auf allen geänderten JS-Dateien grün; alle Dateipaare per md5 verglichen, keine Abweichung. Sicherung vor dem Umbau in `arbeit/temp/sicherung-kartensound` (38 Dateien).
+
+**Offen:** Kein Klick-Durchlauf durch die Bedienoberfläche; der Online-Test trieb die Seite über ihre eigenen Aktionen/`stand`-Schnittstelle statt über Knöpfe. Die fünf Solitär-Varianten teilen den einen Pfad in `shell.js`, einzeln gespielt wurde nur Klondike (ein Zug = 1 Ton, Rückgängig = 0). Hörbarkeit selbst ist headless nicht messbar – gezählt wurde der Aufruf von `TGSound.spielen("karte")`.
+
+### 5. Reihenfolge
+
+1. Kniffel vollständig abschließen – erledigt am 09.12.2026, ohne Fristen.
+2. Zehntausend.
+3. Chicago.
+4. Shipcrew.
+5. Weitere Spiele aus Gruppe 3 prüfen – erledigt am 09.12.2026 (5b): nur Doodle Jump passt, kein Umbau nötig.
+6. Gruppe 2 nur mit gemeinsamen Prüfvektoren absichern – Skyjo (5a), Sechsundsechzig (6a), Schwimmen (6b), Poker (6c), MauMau (6d), UNO (6e), Arschloch (6f), Mäxchen (6g), Baccara (6h) und Siebzehn (6i) fertig – Gruppe 2 abgeschlossen.
+7. Brettspiele mit doppelten Regelrechnungen: Dame (6j), Backgammon (6k), Domino (6l), Schiffe versenken (6m) und Bingo (6n) fertig; offen: Mühle, Reversi, Go, Halma, Schach, Tic-Tac-Toe, Kalaha, Käsekästchen, Vier gewinnt, Mastermind, Memory, Risiko, Pig, Streichholz, Kniffel, Zehntausend.
+
+### Arbeitsregeln
+
+- Jedes Spiel einzeln bearbeiten.
+- Keine parallele Umstellung mehrerer Spiele.
+- Keine Änderungen an Mahjong oder anderen ausdrücklich geschützten Spielen.
+- Vor Änderungen Backups außerhalb der Projekte unter `C:\Users\DarkP\Documents\arbeit\temp`.
+- Homepage und GitHub-Arbeitskopie synchron halten.
+- Tests gezielt und ohne lange Browser-Testreihen.
+- Nichts committen oder pushen, solange das nicht ausdrücklich beauftragt wurde.
 
 ---
 
@@ -141,7 +684,7 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 **Connector (echter lokaler Rahmen):** `VoigtZone` erkannt, Stil `buben` kommt an, Wechsel auf `maedchen` ohne Neustart, lokale Stilwahl unsichtbar, Start/Pause/Resume/Stop im Rahmen; 0 Spielausnahmen (ein 409 `/api/presence` des Connector-Testfensters).
 
-**Sicherung:** `sicherung/2026-12-01-voigtzone-vor-nachtest/voigtzone.html`. Datei **925.854 B / 2.802 Zeilen**, `node --check` grün.
+**Sicherung:** `sicherung/2026-12-01-voigtzone-vor-nachtest/voigtzone.html` (nicht mehr vorhanden). Datei **925.854 B / 2.802 Zeilen**, `node --check` grün.
 
 **Live auf Render und GitHub Pages (01.12.2026):** beide **925.854 B** (LF), SHA-256 `5521dd31…`, bytegleich; **11/11 Live-Prüfungen, 0 JS-Ausnahmen** – API eingefroren, `whenReady`, 17 Level, Startbildschirm, Style-only, Start Level 1, Pause, Resume, Ziel gefüllt → `levelcomplete`, Level 2 mit Ziel 76 %, Stop. Code-Commit `71d088b`, Push `2f3fc15..71d088b`.
 
@@ -181,7 +724,7 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 **Live auf Render und GitHub Pages (01.12.2026):** beide **157.947 B** (LF), SHA-256 `a8295818…`, bytegleich; **11/11 Live-Prüfungen, 0 JS-Ausnahmen** – API 2.0.0 eingefroren, `whenReady`, Startbildschirm, Style-only mit unsichtbarer lokaler Stilwahl, Start (99 Pillen), Schritt (`tick 1`), Pause, Resume, Stil `buben`, Stop. Code-Commit `509d957`, Push `efc706c..509d957`.
 
-**Sicherung:** `sicherung/2026-12-01-super-pimmelchen-vor-nachtest/spimmel.html`. Datei **157.947 B / 3.962 Zeilen**, `node --check` grün.
+**Sicherung:** `sicherung/2026-12-01-super-pimmelchen-vor-nachtest/spimmel.html` (nicht mehr vorhanden). Datei **157.947 B / 3.962 Zeilen**, `node --check` grün.
 
 **Grenzen:** kein natürlicher kompletter Leveldurchlauf und kein natürlicher Kollisionstod (Restfeld und Uhr wurden für den Test kontrolliert gesetzt), keine Touch-Gesten und keine Screenshot-Abnahme.
 
@@ -197,7 +740,7 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 **Live auf Render und GitHub Pages (01.12.2026):** beide **88.441 B** (LF), SHA-256 `b599ee22…`, nach CRLF-Normalisierung bytegleich; **5/5 Live-Prüfungen, 0 JS-Ausnahmen** – API 2.0.0 eingefroren, Style-only mit `stilWahl:false`, Start (`tick` 54), Pause, Resume, Stil `buben` ohne Neustart, Stop. Code-Commit `f0d1d85`, Push `7fdfdca..f0d1d85`.
 
-**Sicherung:** `sicherung/2026-12-01-pacman-vor-nachtest/pacman.html` (vor Nachtest und Fix). Datei **91.012 B / 2.571 Zeilen**, `node --check` grün.
+**Sicherung:** `sicherung/2026-12-01-pacman-vor-nachtest/pacman.html` (nicht mehr vorhanden) (vor Nachtest und Fix). Datei **91.012 B / 2.571 Zeilen**, `node --check` grün.
 
 **Grenzen:** Der Auto-Spieler schaffte den natürlichen Leveldurchlauf nicht (starb an den letzten zwei Punkten im Geisterbereich), daher kein vollständiger Level ausgespielt; Connector, Touch-Gesten und Screenshots nicht separat geprüft.
 
@@ -219,7 +762,7 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ## 01.12.2026 · Durst auf Schnittstelle 2.0
 
-**Neu:** `spiele/durst/durst.html` besitzt jetzt `window.Durst` (**2.0.0**, eingefroren) mit `version`, `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`; Ereignisse `durst:bereit|ende|pausiert|weiter`. Aktionen: `start`, `richtung {x,y}` sowie `links`/`rechts`/`hoch`/`runter`, `pause`, `weiter`/`resume`/`fortsetzen`, `neu`, `startseite`/`stop`, `aufgeben`, `naechstes`, `level {level}` und `stil {stil}`. Startbildschirm bleibt die vorhandene Levelauswahl mit „SPIEL STARTEN“; im Spiel bleiben HUD (Level, Zeit, Leben, Bier), Statuszeile, Pause, Aufgeben, Vollbild, Handy-Steuerkreuz und die Dialogkarte. Die Mechanik blieb vollständig erhalten: 25 Level, 20×12 Felder, 2 Minuten je Level, drei Leben, Gegner, Steine, Portale, Bier als Ziel und ein zusätzliches Leben je geschafftem Level. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein färbt nur um, startet nicht und meldet `stilWahl:false`; `start({level})` beginnt im gewählten Level. `:ende` kommt genau einmal, wenn die Leben aufgebraucht sind (`grund: "verloren"`) oder Level 25 geschafft ist (`grund: "gewonnen"`). `Durst` steht in `SPIEL_API_NAMEN` beider Connector-Kopien (bytegleich, 457.998 B, SHA-256 `89a418fe…`). Sicherung: `sicherung/2026-12-01-durst-vor-2.0/durst.html`. Die Datei hat **44.412 B / 1.731 Zeilen**, `node --check` grün, 28 HTML-IDs ohne Doppelung, alle JS-ID-Verweise vorhanden.
+**Neu:** `spiele/durst/durst.html` besitzt jetzt `window.Durst` (**2.0.0**, eingefroren) mit `version`, `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`; Ereignisse `durst:bereit|ende|pausiert|weiter`. Aktionen: `start`, `richtung {x,y}` sowie `links`/`rechts`/`hoch`/`runter`, `pause`, `weiter`/`resume`/`fortsetzen`, `neu`, `startseite`/`stop`, `aufgeben`, `naechstes`, `level {level}` und `stil {stil}`. Startbildschirm bleibt die vorhandene Levelauswahl mit „SPIEL STARTEN“; im Spiel bleiben HUD (Level, Zeit, Leben, Bier), Statuszeile, Pause, Aufgeben, Vollbild, Handy-Steuerkreuz und die Dialogkarte. Die Mechanik blieb vollständig erhalten: 25 Level, 20×12 Felder, 2 Minuten je Level, drei Leben, Gegner, Steine, Portale, Bier als Ziel und ein zusätzliches Leben je geschafftem Level. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein färbt nur um, startet nicht und meldet `stilWahl:false`; `start({level})` beginnt im gewählten Level. `:ende` kommt genau einmal, wenn die Leben aufgebraucht sind (`grund: "verloren"`) oder Level 25 geschafft ist (`grund: "gewonnen"`). `Durst` steht in `SPIEL_API_NAMEN` beider Connector-Kopien (bytegleich, 457.998 B, SHA-256 `89a418fe…`). Sicherung: `sicherung/2026-12-01-durst-vor-2.0/durst.html` (nicht mehr vorhanden). Die Datei hat **44.412 B / 1.731 Zeilen**, `node --check` grün, 28 HTML-IDs ohne Doppelung, alle JS-ID-Verweise vorhanden.
 
 **Lokal (Chromium, 15/15, 0 JS-Ausnahmen):** eingefrorenes API, `whenReady`, Startbildschirm Level 1 von 25, elf Fehlerfälle (`konfiguration-muss-objekt-sein`, `unbekanntes-feld`, `stil-muss-text-sein`, `unbekannter-stil`, `level-muss-1-bis-25-sein` für 0 und 26, `spiel-laeuft-nicht`, `unbekannte-aktion`, `daten-muessen-objekt-sein`, `aktion-nicht-erlaubt`) ohne Zustandsänderung, Style-only ohne Start, Start in Level 5, Start während der Partie abgewiesen, Pause/Resume mit je genau einem Ereignis, Bewegung über alle vier Richtungen, Stilwechsel auf `buben` bei laufender Partie, dreimal Aufgeben bis `leben: 0` mit genau einem `:ende` (`verloren`), Neustart, Stop zurück zur Auswahl; Startseite 390×844 Feld **344×206 px** (Startknopf 368–405), 360×640 **314×188** (396–433), 320×568 **274×164** (Start sichtbar), 1280×800 ohne Querscrollen; `file://` startet.
 
@@ -259,7 +802,7 @@ Sicherung der ersetzten Fassungen: `C:\Users\DarkP\Documents\sicherung\abgleich-
 - Laufzeit-Spielstände `spiele/connector*/risiko-staende/*.json` (je Baum eigene Testläufe, kein Quellcode),
 - die beiden Connector-Binaries (D 29.11. 23:26 / G 30.11. 07:36; online D 29.11. 23:44 / G 28.11. 17:16 – **beide älter als die Go-Quellen vom 01.12., Neubau offen**),
 - bewusst einseitige Artefakte: D `extra/geckohub/`, `spiele/android/keystore.properties`, `connector-test.exe`, Root-Dubletten `spiele.html`/`spieldaten.js`; G `risiko-staende/TG-*.json`, `connector/log`, `quiz-server.log`, `_shots/`, `start.json`, Smiley `034-…png`, alte `menschaerger`-Connector-Dateien,
-- in D gelöschte Bestände (12 `sicherung/2026-11-25-*`, `maexchen`-Backup, ein Smiley) bleiben unangetastet.
+- in D gelöschte Bestände (12 `sicherung/2026-11-25-*` (nicht mehr vorhanden), `maexchen`-Backup, ein Smiley) bleiben unangetastet.
 
 **Schnittstelle 2.0** (geprüft am 01.12.2026 über die Marker `2.0.0` bzw. `whenReady` + `startbildschirm`/`aktion` in der Seite oder einem geladenen Skript): **78 Seiten mit 2.0**. Ohne Marker: `mahjong` (bewusst unangetastet), `durst` (+ Leveleditor), `ios`, `maumau`, `poker`, `sechsundsechzig`, `siebzehn`, `towerbloxx`, `wuerfel`; dazu Werkzeuge und Sammlungen (`spiele.html`, `wuerfelspiele/index.html`, `quizshow/fragen.html`, `rechner`, `sanduhr`, `rotlicht`, `zoll`, Leveleditoren).
 
@@ -271,7 +814,7 @@ Sicherung der ersetzten Fassungen: `C:\Users\DarkP\Documents\sicherung\abgleich-
 
 ## 01.12.2026 · Bomberman auf Schnittstelle 2.0
 
-**Neu:** `spiele/bomberman/bomberman.html` besitzt jetzt `window.Bomberman` (**2.0.0**, eingefroren) mit `version`, `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`; Ereignisse `bomberman:bereit|ende|pausiert|weiter`. Der neue Startbildschirm enthält Titel, gezeichnete Feldvorschau, Spielerwahl 2–4, die drei Stile, „SPIEL STARTEN“ und die lokale Stilwahl. Im Spiel bleiben Menüleiste, Pause als Karte, Startseite, Neustart, Rundenstand und die bisherige Meldungs-/Endkarte. Die Mechanik blieb erhalten: Feld 15×13, Bombe nach 2,4 s, Flamme 0,62 s, Ziel 3 Rundensiege, lokale Spieler 2–4, Power-ups und die alte Online-Brücke `/api/bomberman` samt Server-Bot. Aktionen: `start`, `pause`, `weiter`/`resume`, `naechste`/`naechste-runde`, `neu`, `startseite`, `stil`, `spielerzahl`, `richtung {x,y,spieler?}`, `bombe {spieler?}`; `richtung {0,0}` stoppt. `start({stil})` allein stellt nur die Ansicht um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat; `buben` wird intern als `jungs` dargestellt, nach außen aber als `buben` gemeldet. `Bomberman` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Sicherung: `sicherung/2026-12-01-bomberman-vor-2.0/` (Spiel und beide Connectoren).
+**Neu:** `spiele/bomberman/bomberman.html` besitzt jetzt `window.Bomberman` (**2.0.0**, eingefroren) mit `version`, `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`; Ereignisse `bomberman:bereit|ende|pausiert|weiter`. Der neue Startbildschirm enthält Titel, gezeichnete Feldvorschau, Spielerwahl 2–4, die drei Stile, „SPIEL STARTEN“ und die lokale Stilwahl. Im Spiel bleiben Menüleiste, Pause als Karte, Startseite, Neustart, Rundenstand und die bisherige Meldungs-/Endkarte. Die Mechanik blieb erhalten: Feld 15×13, Bombe nach 2,4 s, Flamme 0,62 s, Ziel 3 Rundensiege, lokale Spieler 2–4, Power-ups und die alte Online-Brücke `/api/bomberman` samt Server-Bot. Aktionen: `start`, `pause`, `weiter`/`resume`, `naechste`/`naechste-runde`, `neu`, `startseite`, `stil`, `spielerzahl`, `richtung {x,y,spieler?}`, `bombe {spieler?}`; `richtung {0,0}` stoppt. `start({stil})` allein stellt nur die Ansicht um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat; `buben` wird intern als `jungs` dargestellt, nach außen aber als `buben` gemeldet. `Bomberman` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Sicherung: `sicherung/2026-12-01-bomberman-vor-2.0/` (nicht mehr vorhanden) (Spiel und beide Connectoren).
 
 **Lokal gemessen (Chromium, 21/21 Prüfungen, 0 Fehler, 0 JS-Ausnahmen):** Inline-Skript `node --check` grün, 28 HTML-IDs ohne Doppelung, 24/24 JS-ID-Verweise, 75.866 B / 1.992 Zeilen. Geprüft: eingefrorenes API, `bereit`-Ereignis genau einmal, `whenReady`, sieben Fehlerfälle ohne Zustandsänderung, Style-only `maedchen` ohne Start, Start mit 3 und 4 Spielern, Pause mit stehendem Tick 40, Resume, Stilwechsel auf `buben` bei laufender Partie, Stop zurück zur Auswahl, Bewegung über `richtung`, echte Bombe mit Flamme, echtes Match bis 3 Rundensiegen (`tick: 860`, genau ein `bomberman:ende`), Neustart, unabhängige Zustandskopien und `file://`-Direktstart. Startseite: 390×844 **346,5 px** (STARTEN 287,5–323,5), 360×640 **326,0 px** (266,9–302,9), 844×390 **233,6 px** (200,6–230,6), 1280×800 **456,1 px** (324,5–365,5), jeweils ohne Querscrollen; Spiel 1280×800 Canvas **600×520 px**, kein Querscrollen.
 
@@ -281,7 +824,7 @@ Sicherung der ersetzten Fassungen: `C:\Users\DarkP\Documents\sicherung\abgleich-
 
 ## 01.12.2026 · Tron auf Schnittstelle 2.0
 
-**Nachtrag Tron (01.12.2026):** `spiele/tron/tron.html` ist auf **2.0 FERTIG** umgestellt. Die Seite besitzt `window.Tron` (`version: "2.0.0"`, `name: "Tron"`, eingefroren) mit `version`, `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`; Aktionen: `start`, `pause`, `weiter`/`resume`, `neu`, `startseite`, `naechste`, `stil {stil}` sowie `richtung {x,y}` bzw. `links|rechts|hoch|runter`; Ereignisse: `tron:bereit|ende|pausiert|weiter`. Der Startbildschirm enthält Titel, Canvas-Vorschau, Steuerung, die drei Stile (`normal`, `maedchen`, `buben`) und „SPIEL STARTEN“; im Spiel bleiben Menüleiste, Pause, Startseite und die bisherige Meldungs-/Rundenkarte. Die Mechanik blieb erhalten: Feld 32×44, Takt 120 ms, Startplätze links/rechts, Umdrehen verboten, drei Rundensiege, Kopf-an-Kopf wiederholt die Runde; der Server-Bot und die Schwierigkeitsgrade bleiben in der alten Online-Brücke `/api/tron`. Direkt startet die Seite lokal über den Startbildschirm; `?room&id` nutzt weiter die alte Brücke samt Bot. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein stellt nur die Ansicht um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat. `Tron` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Sicherung: `sicherung/2026-12-01-tron-vor-2.0/` (Spiel und beide Connectoren). Die Datei hat 24 HTML-IDs ohne Doppelung, 22/22 vorhandene JS-ID-Verweise und **43.670 B / 1.133 Zeilen**; das Inline-Skript besteht `node --check`. Code-Commit: `9912df3`. Push: `5d1ce8a..9912df3`. Render live (01.12.2026): Spiel HTTP 200, **43.670 B** (LF), SHA-256 `7371d965…`, exakt bytegleich zur lokalen Datei; Connector HTTP 200, **457.939 B**, SHA-256 `72373ba5…`, exakt bytegleich; **9/9 Live-Prüfungen, 0 JS-Ausnahmen** – API 2.0.0, Start/Pause/Resume, Stil `maedchen`, Connector erkennt `Tron`, Live-Rahmen mit Stil `buben`, Start im Rahmen.
+**Nachtrag Tron (01.12.2026):** `spiele/tron/tron.html` ist auf **2.0 FERTIG** umgestellt. Die Seite besitzt `window.Tron` (`version: "2.0.0"`, `name: "Tron"`, eingefroren) mit `version`, `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`; Aktionen: `start`, `pause`, `weiter`/`resume`, `neu`, `startseite`, `naechste`, `stil {stil}` sowie `richtung {x,y}` bzw. `links|rechts|hoch|runter`; Ereignisse: `tron:bereit|ende|pausiert|weiter`. Der Startbildschirm enthält Titel, Canvas-Vorschau, Steuerung, die drei Stile (`normal`, `maedchen`, `buben`) und „SPIEL STARTEN“; im Spiel bleiben Menüleiste, Pause, Startseite und die bisherige Meldungs-/Rundenkarte. Die Mechanik blieb erhalten: Feld 32×44, Takt 120 ms, Startplätze links/rechts, Umdrehen verboten, drei Rundensiege, Kopf-an-Kopf wiederholt die Runde; der Server-Bot und die Schwierigkeitsgrade bleiben in der alten Online-Brücke `/api/tron`. Direkt startet die Seite lokal über den Startbildschirm; `?room&id` nutzt weiter die alte Brücke samt Bot. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein stellt nur die Ansicht um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat. `Tron` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Sicherung: `sicherung/2026-12-01-tron-vor-2.0/` (nicht mehr vorhanden) (Spiel und beide Connectoren). Die Datei hat 24 HTML-IDs ohne Doppelung, 22/22 vorhandene JS-ID-Verweise und **43.670 B / 1.133 Zeilen**; das Inline-Skript besteht `node --check`. Code-Commit: `9912df3`. Push: `5d1ce8a..9912df3`. Render live (01.12.2026): Spiel HTTP 200, **43.670 B** (LF), SHA-256 `7371d965…`, exakt bytegleich zur lokalen Datei; Connector HTTP 200, **457.939 B**, SHA-256 `72373ba5…`, exakt bytegleich; **9/9 Live-Prüfungen, 0 JS-Ausnahmen** – API 2.0.0, Start/Pause/Resume, Stil `maedchen`, Connector erkennt `Tron`, Live-Rahmen mit Stil `buben`, Start im Rahmen.
 
 **Lokal gemessen (Chromium, 13/13 Prüfungen, 0 JS-Ausnahmen):** eingefrorenes API, `whenReady`, sechs Fehlerfälle (`konfiguration-muss-objekt-sein`, `unbekanntes-feld`, `stil-muss-text-sein`, `unbekannter-stil`) ohne Zustandsänderung; Style-only `maedchen` startet nicht und verbirgt die Stilwahl; Start per echtem Klick auf `#startLos`; Pause hielt `tick` 5→5, Resume setzte auf 8; Richtung `{0,-1}`; Stilwechsel bei laufender Partie; Stop zurück zur Auswahl; echtes Match bis **0:3** bei `tick: 58` mit genau einem `tron:ende` (`grund: "verloren"`); Start-Layouts 390×844 **343,7 px** (Knopf 271,2–312,2), 360×640 **317,8 px** (246,5–287,5), 844×390 **181,1 px** (146,1–180,1), 1280×800 **569,5 px** (356,7–397,7) – jeweils ohne Querscrollen; Spiel 390×844 Leinwand **384×528** (Client 358×493), Seite genau 844 px; `file://` startet direkt. **Stile (5/5):** drei Knöpfe, `normal` → `rgb(29,75,62)`/`rgb(10,33,27)`, `maedchen` → `rgb(255,224,239)`/`rgb(235,123,192)`, `buben` → `rgb(28,42,61)`/`rgb(4,7,11)`; alle drei verschieden, Auswahl bleibt gespeichert.
 
@@ -289,7 +832,7 @@ Sicherung der ersetzten Fassungen: `C:\Users\DarkP\Documents\sicherung\abgleich-
 
 ## 01.12.2026 · Tetris auf Schnittstelle 2.0
 
-**Neu:** `spiele/tetris/tetris.html` hat jetzt `window.Tetris` (`version: "2.0.0"`, `name: "Tetris"`, eingefroren) mit `version`, `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`. Aktionen: `start`, `pause`, `weiter`, `neu`, `startseite`, `stil {stil}`, `links`, `rechts`, `linksdrehen`, `rechtsdrehen`, `runter`, `fallen`; Ereignisse: `tetris:bereit|ende|pausiert|weiter`. Der Startbildschirm enthält Titel, Feldvorschau, Steuerung, drei Stile und „SPIEL STARTEN“; im Spiel stehen Menüleiste mit Vollbild, Pause als Karte, Startseite und die bestehende Ende-Karte. Die Mechanik blieb erhalten: 10×20, sieben Steine mit 7er-Tüte, Punkte 100/300/500/800 mal Level, Müll 2→1, 3→2, 4→4, Level aus Linien (`1+floor(linien/10)`), Takt bis minimal 90 ms. Direkt startet die Seite lokal über den Startbildschirm; online nutzt sie weiter die alte Brücke `/api/tetris` samt Server-Bot und startet bei `?room&id` automatisch. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein stellt nur die Ansicht um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat. `Tetris` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Sicherung: `sicherung/2026-12-01-tetris-vor-2.0/` (Spiel und beide Connectoren).
+**Neu:** `spiele/tetris/tetris.html` hat jetzt `window.Tetris` (`version: "2.0.0"`, `name: "Tetris"`, eingefroren) mit `version`, `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`. Aktionen: `start`, `pause`, `weiter`, `neu`, `startseite`, `stil {stil}`, `links`, `rechts`, `linksdrehen`, `rechtsdrehen`, `runter`, `fallen`; Ereignisse: `tetris:bereit|ende|pausiert|weiter`. Der Startbildschirm enthält Titel, Feldvorschau, Steuerung, drei Stile und „SPIEL STARTEN“; im Spiel stehen Menüleiste mit Vollbild, Pause als Karte, Startseite und die bestehende Ende-Karte. Die Mechanik blieb erhalten: 10×20, sieben Steine mit 7er-Tüte, Punkte 100/300/500/800 mal Level, Müll 2→1, 3→2, 4→4, Level aus Linien (`1+floor(linien/10)`), Takt bis minimal 90 ms. Direkt startet die Seite lokal über den Startbildschirm; online nutzt sie weiter die alte Brücke `/api/tetris` samt Server-Bot und startet bei `?room&id` automatisch. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein stellt nur die Ansicht um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat. `Tetris` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Sicherung: `sicherung/2026-12-01-tetris-vor-2.0/` (nicht mehr vorhanden) (Spiel und beide Connectoren).
 
 **Lokal gemessen (Chromium, 20/20 Prüfungen, 0 Fehler, 0 JS-Ausnahmen):** `node --check` des Inline-Skripts grün, 26 HTML-IDs ohne Doppelung, 22/22 JS-ID-Verweise, 51.906 B / 1.451 Zeilen. Geprüft: eingefrorenes API, `bereit`-Ereignis, `whenReady`, unabhängige Kopien, sechs Fehlerfälle, Style-only ohne Start, Start per API und echtem Mausklick, Pause/Resume mit stehendem Tick, alle sechs Aktionen (`tick` 2 → 8), doppelte Pause/Resume, Stop; echtes Spielende mit 198 Punkten, `tick: 11`, genau einem `tetris:ende` (`grund:"verloren"`), sichtbarem „GAME OVER“ und Neustart; `file://` startet und setzt einen Stein. Startbildschirm 390×844 **407,6 px**, 360×640 **288,5 px**, 844×390 **209,0 px**, 1280×800 **718,1 px**, STARTEN jeweils sichtbar und ohne Querscrollen. Spiel: 390×844 Canvas **325×649 px**, 360×640 **223×445 px**, 844×390 **128×255 px** (Bereich 388 px, Seite 390 px), 1280×800 **303×605 px** (Bereich 779 px); nie Querscrollen.
 
@@ -301,7 +844,7 @@ Code-Commit: `6bec8fa`. Push: `01bffcc..6bec8fa`. Render live (01.12.2026): Spie
 
 ## 01.12.2026 · Space Invaders auf Schnittstelle 2.0
 
-**Neu:** `spiele/invaders/invaders.html` hat jetzt `window.SpaceInvaders` (**2.0.0**, eingefroren) mit `version`, `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`. Aktionen: `start`, `richtung {x,y}`, `feuer`, `nova`, `pause`, `weiter`, `neu`, `startseite`, `stil {stil}`; Ereignisse: `spaceinvaders:bereit|ende|pausiert|weiter`. Neu ist ein Startbildschirm mit Titel, gezeichneter Feldvorschau, Steuerung, Level/Rekord, drei Ansichten und „SPIEL STARTEN“; im Spiel stehen Titelzeile mit Vollbild, Menü, Pause als Karte, Neustart, Startseite und Regeln. Die Mechanik blieb erhalten: 440×520, 20 Level, 27 Gegner in Level 1, alle fünf Level ein Boss (`waechter`, `zerstoerer`, `koloss`, `herzogin`), drei Leben, Waffen `blaster/doppel/streu/laser/schnell`, Kapseln, Rekord `invaders-rekord` und Lautstärke `invaders-laut`. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein färbt nur um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat. Die Seite hat keinen Online-Zweig und keinen Bot; der Connector öffnet sie solo. `SpaceInvaders` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Sicherung: `sicherung/2026-12-01-space-invaders-vor-2.0/` (Spiel und beide Connectoren).
+**Neu:** `spiele/invaders/invaders.html` hat jetzt `window.SpaceInvaders` (**2.0.0**, eingefroren) mit `version`, `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`. Aktionen: `start`, `richtung {x,y}`, `feuer`, `nova`, `pause`, `weiter`, `neu`, `startseite`, `stil {stil}`; Ereignisse: `spaceinvaders:bereit|ende|pausiert|weiter`. Neu ist ein Startbildschirm mit Titel, gezeichneter Feldvorschau, Steuerung, Level/Rekord, drei Ansichten und „SPIEL STARTEN“; im Spiel stehen Titelzeile mit Vollbild, Menü, Pause als Karte, Neustart, Startseite und Regeln. Die Mechanik blieb erhalten: 440×520, 20 Level, 27 Gegner in Level 1, alle fünf Level ein Boss (`waechter`, `zerstoerer`, `koloss`, `herzogin`), drei Leben, Waffen `blaster/doppel/streu/laser/schnell`, Kapseln, Rekord `invaders-rekord` und Lautstärke `invaders-laut`. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein färbt nur um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat. Die Seite hat keinen Online-Zweig und keinen Bot; der Connector öffnet sie solo. `SpaceInvaders` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Sicherung: `sicherung/2026-12-01-space-invaders-vor-2.0/` (nicht mehr vorhanden) (Spiel und beide Connectoren).
 
 **Lokal gemessen (Chromium, 63/63 Prüfungen, 0 Fehler, 0 JS-Ausnahmen):** `node --check` des Inline-Skripts grün, 29 HTML-IDs ohne Doppelung, 24/24 JS-ID-Verweise. Geprüft: eingefrorenes API, `whenReady`, 11 Fehlerfälle ohne Zustandsänderung, Style-only ohne Start, Start Level 1/2, Richtung/Schuss/Nova über API, echte Maus und Tastatur (Startknopf, Pfeiltaste, Leertaste, X, P), Pause mit stehendem Tick, drei Stile, Startvorschau, `file://` und Rückwegknopf. Drei Schüsse töteten zwei Gegner (45 Punkte, 27 → 25), Game over nach `tick: 1377` mit genau einem `spaceinvaders:ende` (`grund:"verloren"`), sichtbarer Endkarte und Neustart; Level 5/10/15/20 starten mit Boss. Startbildschirm 390×844 **645 px**, 360×640 **528 px**, 844×390 **264 px**, 1280×800 **503 px**, STARTEN jeweils sichtbar und ohne Querscrollen; Spiel 390×844 Feld **340×402 px**, Seite 844 px hoch.
 
@@ -315,7 +858,7 @@ Code-Commit: `0b436df`. Push: `5b2d432..4c6df9b`. Render live (01.12.2026): Spie
 
 ## 01.12.2026 · Snake auf Schnittstelle 2.0
 
-**Neu:** `spiele/snake/snake.html` hat jetzt `window.Snake` (**2.0.0**) mit `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`. Aktionen: `start`, `richtung {x,y}`, `pause`, `weiter`, `neu`, `startseite`, `stil {stil}` und `modus {modus}`; Ereignisse: `snake:bereit|ende|pausiert|weiter`. Neu ist ein Startbildschirm mit Titel, Feldvorschau, Rekord, drei Stilen und „SPIEL STARTEN“; im Spiel stehen Menü, Pause als Karte, Neustart, Startseite und Vollbild. Die Mechanik (21×23, 240 ms Starttakt, maximal 100 ms, +10 Punkte je Apfel, Rekord `snake-rekord`), Tastatur/Wischen und die bestehende Online-Brücke `/api/snake` mit Tisch eröffnen/beitreten/Bereit/Start, Server-Bot, Runden und Endstand blieben erhalten. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein färbt nur um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat. `Snake` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Sicherung: `sicherung/2026-12-01-snake-vor-2.0/`.
+**Neu:** `spiele/snake/snake.html` hat jetzt `window.Snake` (**2.0.0**) mit `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`. Aktionen: `start`, `richtung {x,y}`, `pause`, `weiter`, `neu`, `startseite`, `stil {stil}` und `modus {modus}`; Ereignisse: `snake:bereit|ende|pausiert|weiter`. Neu ist ein Startbildschirm mit Titel, Feldvorschau, Rekord, drei Stilen und „SPIEL STARTEN“; im Spiel stehen Menü, Pause als Karte, Neustart, Startseite und Vollbild. Die Mechanik (21×23, 240 ms Starttakt, maximal 100 ms, +10 Punkte je Apfel, Rekord `snake-rekord`), Tastatur/Wischen und die bestehende Online-Brücke `/api/snake` mit Tisch eröffnen/beitreten/Bereit/Start, Server-Bot, Runden und Endstand blieben erhalten. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein färbt nur um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat. `Snake` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Sicherung: `sicherung/2026-12-01-snake-vor-2.0/` (nicht mehr vorhanden).
 
 **Lokal gemessen (Chromium):** Inline-Skript `node --check` grün; 30 HTML-IDs ohne Doppelung, 26/26 JS-ID-Verweise; **36/36 CDP-Prüfungen, 0 Fehler, 0 JS-Ausnahmen**. Geprüft: eingefrorenes API, `whenReady`, unabhängige Kopien, Startseite mit Feldvorschau und drei Stilen, Style-only ohne Start, 10 Fehlerfälle mit 7 Codes, Start/Pause/Resume mit stehendem Tick, alle Aktionen, echter Game over (`tick:11`, genau ein `ende` `grund:"verloren"`), ein echter Apfel über einen BFS-Autopiloten (`tick:15`, 10 Punkte, Länge 4, Rekord 10) und sauberer Stop. Startseite 390×844 **301 px**, 360×640 **301 px**, 844×390 **233 px**, 1280×800 **457 px**, jeweils STARTEN sichtbar und ohne Querscrollen; Spiel 390×844 Canvas **360×394 px**, 1280×800 **548×600 px**, ohne Querscrollen. `file://` startet und lenkt.
 
@@ -327,7 +870,7 @@ Code-Commit: `0b436df`. Push: `5b2d432..4c6df9b`. Render live (01.12.2026): Spie
 
 ## 01.12.2026 · Flappy Bird auf Schnittstelle 2.0
 
-**Neu:** `spiele/flappybird/flappybird.html` hat jetzt `window.FlappyBird` (**2.0.0**) mit `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`. Aktionen: `start`, `fliegen`, `pause`, `weiter`, `neu`, `startseite`, `level {level}` und `stil {stil}`; Ereignisse `flappybird:bereit|ende|pausiert|weiter`. Neu ist ein Startbildschirm mit Titel, Feldvorschau, Levelauswahl 1–30, Fortschritt, Rekord, drei Stilen und „SPIEL STARTEN“; im Spiel stehen Menü, Pause, Neustart und Startseite. Die 30 Level aus `levelDaten`, Fortschritt `flappy-level-v1`, Rekord `flappy-rekord`, Canvas 400×600, Tastatur/Pointer, Meldungen, Wetter- und Partikeleffekte blieben erhalten. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein färbt nur um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat. `FlappyBird` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Die Seite hat keinen Online-Zweig und keinen Bot; der Connector öffnet sie solo. Sicherung: `sicherung/2026-12-01-flappy-bird-vor-2.0/`.
+**Neu:** `spiele/flappybird/flappybird.html` hat jetzt `window.FlappyBird` (**2.0.0**) mit `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`. Aktionen: `start`, `fliegen`, `pause`, `weiter`, `neu`, `startseite`, `level {level}` und `stil {stil}`; Ereignisse `flappybird:bereit|ende|pausiert|weiter`. Neu ist ein Startbildschirm mit Titel, Feldvorschau, Levelauswahl 1–30, Fortschritt, Rekord, drei Stilen und „SPIEL STARTEN“; im Spiel stehen Menü, Pause, Neustart und Startseite. Die 30 Level aus `levelDaten`, Fortschritt `flappy-level-v1`, Rekord `flappy-rekord`, Canvas 400×600, Tastatur/Pointer, Meldungen, Wetter- und Partikeleffekte blieben erhalten. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein färbt nur um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat. `FlappyBird` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Die Seite hat keinen Online-Zweig und keinen Bot; der Connector öffnet sie solo. Sicherung: `sicherung/2026-12-01-flappy-bird-vor-2.0/` (nicht mehr vorhanden).
 
 **Lokal gemessen (Chromium):** Alle Inline-Skripte `node --check` grün; 37 IDs ohne Doppelung, 0 fehlende JS-ID-Verweise; **34/34 CDP-Prüfungen, 0 Fehler, 0 JS-Ausnahmen**. Geprüft: eingefrorenes API, `whenReady`, unabhängige Kopien, Startseite mit 30 Leveln, Style-only ohne Start, 13 Fehlercodes, Start/Pause/Resume mit stehendem Tick, alle Aktionen, Game over (`tick:63`, genau ein `ende` `grund:verloren`) und **Level 1 im echten Browser mit einem API-Autopiloten vollständig gewonnen** (43 Flüge, `tick:1310`, 5 Punkte, 22,1 s, genau ein `ende` `grund:gewonnen`, Level 2 freigeschaltet). Drei Stilflächen gemessen: `#0a211b` / `#eb7bc0` / `#04070b`, Knöpfe `rgb(232,205,142)` / `rgb(143,36,80)` / `rgb(200,255,61)`. `file://` startet und fliegt. Startseite 390×844 **376×382 px** (Knopf unten 395), 360×640 **346×401 px** (414), 844×390 **758×355 px** (382, Seite 476 px), 1280×800 **758×426 px** (435); Spiel 390×844 **360×540 px**, 1280×800 **400×600 px**, nie Querscrollen. **Connector (lokale Seite, echter iframe, 7/7, 0 Fehler):** `apiImRahmen` erkennt `FlappyBird`, Stil `maedchen` kommt an und `stilWahl` ist `false`, Start/Pause/Resume/Stop funktionieren, Stilwechsel auf `buben` läuft ohne Neustart weiter; 0 Ausnahmen.
 
@@ -337,7 +880,7 @@ Code-Commit: `0b436df`. Push: `5b2d432..4c6df9b`. Render live (01.12.2026): Spie
 
 ## 01.12.2026 · Bubble Shooter auf Schnittstelle 2.0
 
-**Neu:** `spiele/bubbleshooter/bubbleshooter.html` hat jetzt `window.BubbleShooter` (`version: "2.0.0"`, `name: "Bubble Shooter"`) mit `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`. Aktionen: `start`, `pause`, `weiter`, `neu`, `startseite`, `zielen {x,y}`, `schiessen`, `modus {modus}`, `stil {stil}`; Ereignisse: `bubbleshooter:bereit|ende|pausiert|weiter`. Neu ist ein Startbildschirm mit Titel, Feldvorschau, 1/2 Spielern, drei Ansichten und „SPIEL STARTEN“; im Spiel stehen Menü/Pause/Neustart/Startseite. Solo (400×600), Duell (zwei 196×560-Felder), Rekord, die alte Online-Brücke `/api/bubble` mit Tisch eröffnen/beitreten/Bereit/Start, Server-Bot und Endstand blieben erhalten. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein stellt nur die Ansicht um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat. Der Connector übergibt `modus=online` für „Online spielen“ und die Bot-Partie; „Spielen“ bleibt lokal, die alten `/api/bubble`-Rufe laufen nur im Online-Modus. `BubbleShooter` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Sicherung: `sicherung/2026-12-01-bubble-shooter-vor-2.0/`.
+**Neu:** `spiele/bubbleshooter/bubbleshooter.html` hat jetzt `window.BubbleShooter` (`version: "2.0.0"`, `name: "Bubble Shooter"`) mit `bereit`, `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`. Aktionen: `start`, `pause`, `weiter`, `neu`, `startseite`, `zielen {x,y}`, `schiessen`, `modus {modus}`, `stil {stil}`; Ereignisse: `bubbleshooter:bereit|ende|pausiert|weiter`. Neu ist ein Startbildschirm mit Titel, Feldvorschau, 1/2 Spielern, drei Ansichten und „SPIEL STARTEN“; im Spiel stehen Menü/Pause/Neustart/Startseite. Solo (400×600), Duell (zwei 196×560-Felder), Rekord, die alte Online-Brücke `/api/bubble` mit Tisch eröffnen/beitreten/Bereit/Start, Server-Bot und Endstand blieben erhalten. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein stellt nur die Ansicht um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat. Der Connector übergibt `modus=online` für „Online spielen“ und die Bot-Partie; „Spielen“ bleibt lokal, die alten `/api/bubble`-Rufe laufen nur im Online-Modus. `BubbleShooter` steht in `SPIEL_API_NAMEN` beider Connector-Kopien. Sicherung: `sicherung/2026-12-01-bubble-shooter-vor-2.0/` (nicht mehr vorhanden).
 
 **Lokal gemessen (Chromium):** Inline-Skript `node --check` grün (51.823 Zeichen), **26/26 Direktprüfungen und 0 JS-Ausnahmen**. Geprüft: eingefrorenes API, `whenReady → {ok:true,version:"2.0.0"}`, Startseite mit 2 Modi/3 Stilen, Startlayout 390×844 (Start 401 px, Knopf unten 396), 360×640 (318/329), 844×390 (289/304), 1280×800 (680/414), kein Querscrollen; alle drei Stile; Style-only ohne Start; API-Fehler; Duellstart; Zielen; echter Schuss (42→43 Kugeln); Stilwechsel während der Partie; Start während der Partie abgewiesen; Pause/Resume mit eingefrorenem Tick; Ereignisse; Kopien; Stop. **Endpartie:** 15 Schüsse, 18 Reihen/81 Kugeln, genau ein `bubbleshooter:ende`, Titel „Vorbei“, danach Neustart mit `laeuft:true`. **`file://`:** Start und Schuss, 0 Ausnahmen. **Connector (echter Rahmen, 14/14):** lokale Karte „Spielen“, Stil `maedchen`/`buben` ohne Neustart, Start/Pause/Resume/Stop im Rahmen; Online `Tisch eröffnen`, zweiter echter Client, Beitritt, beide Bereit, Duellstart, Schuss über den Server (`schuesse:1`); Bot-Karte „Gegen Computer“ mit Start und Schuss (4/4). 0 Ausnahmen. **Grenzen:** keine volle Online-Partie bis Ende/Reset, keine Touch-Gesten, keine visuelle Abnahme per Screenshot.
 
@@ -345,7 +888,7 @@ Code-Commit: `0b436df`. Push: `5b2d432..4c6df9b`. Render live (01.12.2026): Spie
 
 ## 30.11.2026 · Acia auf Schnittstelle 2.0
 
-**Neu:** `spiele/acia/acia.html` hat jetzt `window.Acia` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Feldvorschau, zehn Felder, 1/2 Spieler am Gerät, Stilwahl, „SPIEL STARTEN“), `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`. Aktionen: `richtung {x,y}` (genau eine Achse ±1, Spieler 1/2), `start`, `pause`, `weiter`, `neu`, `level`, `modus`, `ton`; Ereignisse `acia:bereit|ende|pausiert|weiter`. Die bestehende Acia-Mechanik (dauerhaft fahrendes Schiff, Blöcke in eigener Farbe, Farbwechsler, Schild, Leben, Zeit, Portale, Gegner, zehn Level, Editor, zwei Spieler am Gerät) und `window.__acia` blieben erhalten. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein stellt nur die Ansicht um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat. Die Seite hat keinen Online-Zweig und keinen Bot; der Connector öffnet sie solo, beide Kopien erkennen `Acia` in `SPIEL_API_NAMEN`. Sicherung: `sicherung/2026-11-30-acia-vor-2.0/` (alte Seite, Quelle, gebaute Fassung, beide Connectoren).
+**Neu:** `spiele/acia/acia.html` hat jetzt `window.Acia` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Feldvorschau, zehn Felder, 1/2 Spieler am Gerät, Stilwahl, „SPIEL STARTEN“), `whenReady`, `start`, `einstellungen`, `zustand`, `startbildschirm`, `stop`, `pause`, `resume` und `aktion`. Aktionen: `richtung {x,y}` (genau eine Achse ±1, Spieler 1/2), `start`, `pause`, `weiter`, `neu`, `level`, `modus`, `ton`; Ereignisse `acia:bereit|ende|pausiert|weiter`. Die bestehende Acia-Mechanik (dauerhaft fahrendes Schiff, Blöcke in eigener Farbe, Farbwechsler, Schild, Leben, Zeit, Portale, Gegner, zehn Level, Editor, zwei Spieler am Gerät) und `window.__acia` blieben erhalten. `normal` ist der API-Name, `klassisch` bleibt Alias; `start({stil})` allein stellt nur die Ansicht um und verbirgt die lokale Stilwahl, damit die Connector-Vorgabe Vorrang hat. Die Seite hat keinen Online-Zweig und keinen Bot; der Connector öffnet sie solo, beide Kopien erkennen `Acia` in `SPIEL_API_NAMEN`. Sicherung: `sicherung/2026-11-30-acia-vor-2.0/` (nicht mehr vorhanden) (alte Seite, Quelle, gebaute Fassung, beide Connectoren).
 
 **Lokal gemessen (Chromium):** `node --check` des gebauten Skripts grün; `fahrten_pruefen.js` **6/6 Läufe regelgleich** sowie **2/2 Regelfälle** (Kachelfolge, Farbe, Punkte). **20 CDP-Prüfungen, 0 Fehler:** API-Version und eingefrorenes Objekt, zehn Startfelder, Startbildschirm sichtbar, echte Klicks auf `normal`/`maedchen`/`buben` (Speicherung, Flächen, `theme-color`), Feld 3 mit zwei Spielern, Startknopf, rAF-Takte, echte Pfeiltaste, Pause mit eingefrorenem Tick (81 → 81), Resume, `acia:pausiert`/`acia:weiter`, Kollisionsende mit genau einem `acia:ende`, Ergebniskarte „VORBEI“, Neustart auf Feld 1, Stilstart während der Partie ohne Neustart, API-Fehlerfälle, `file://`. Startbildschirm: 390×844 **364×755 px**, 360×640 **334×327 px**, 844×390 **818×371 px**, 1280×800 **828×475 px**; STARTEN überall sichtbar, bei 360×640 ohne Scrollen, kein Querscrollen. **Connector (echter lokaler Rahmen, 8/8, 0 Fehler):** Acia-Karte „Spielen“, Solo-Start im Rahmen, Stil `maedchen` kommt an und `stilWahl` ist `false`, Start im Rahmen, Stilwechsel auf `buben` bei laufender Partie ohne Neustart. **Editor/Umgebung:** Editor öffnet mit 64 Kacheln und 480×384-Leinwand, schließt wieder, Menü führt zum Startbildschirm, zwei Spieler zeigen das zweite Pad, `zurueck.js` ist eingebunden. **Grenzen:** kein Online-Zweig/Bot; keine vollständige Level- oder Siegpartie, kein Screenshot, keine Touch-Gesten.
 
@@ -353,7 +896,7 @@ Code-Commit: `0b436df`. Push: `5b2d432..4c6df9b`. Render live (01.12.2026): Spie
 
 ## 30.11.2026 · Sudoku auf Schnittstelle 2.0
 
-**Neu:** `spiele/sudoku/sudoku.html` hat jetzt `window.Sudoku` (`version: "2.0.0"`) mit Startbildschirm (Titel, 9×9-Grafik, Kurzbeschreibung, Bestzeit, Stufen Leicht/Mittel/Schwer mit 44/36/29 Vorgaben, „SPIEL STARTEN“), Kopfleiste mit Menü/Pause/Neues Spiel/Stufenwahl/Notizen/Hinweis, Pause- und Ergebniskarte sowie `stop()`/`startbildschirm()`. Aktionen: `waehlen`, `zahl`, `setzen`, `loeschen`, `notizen`, `notiz`, `hinweis`, `neu`; Ereignisse `sudoku:bereit|ende|pausiert|weiter`. Die bestehende Sudoku-Mechanik (eindeutige Gitter, 1–9, 3×3-Blöcke, Notizen, Fehlerzählung, Hinweis +30 Sekunden, Bestzeiten `sudoku-best-<stufe>`), `zurueck.js` und die drei Stile `normal`/`maedchen`/`buben` blieben erhalten; `klassisch` bleibt Alias. Kein Online-Serverzweig und kein lokaler Bot vorhanden; der Connector öffnet Sudoku solo, beide Kopien erkennen `Sudoku` in `SPIEL_API_NAMEN` und übergeben den Stil per `start({stil})`. Sicherung: `sicherung/2026-11-30-sudoku-vor-2.0/` (Spiel und beide Connectoren).
+**Neu:** `spiele/sudoku/sudoku.html` hat jetzt `window.Sudoku` (`version: "2.0.0"`) mit Startbildschirm (Titel, 9×9-Grafik, Kurzbeschreibung, Bestzeit, Stufen Leicht/Mittel/Schwer mit 44/36/29 Vorgaben, „SPIEL STARTEN“), Kopfleiste mit Menü/Pause/Neues Spiel/Stufenwahl/Notizen/Hinweis, Pause- und Ergebniskarte sowie `stop()`/`startbildschirm()`. Aktionen: `waehlen`, `zahl`, `setzen`, `loeschen`, `notizen`, `notiz`, `hinweis`, `neu`; Ereignisse `sudoku:bereit|ende|pausiert|weiter`. Die bestehende Sudoku-Mechanik (eindeutige Gitter, 1–9, 3×3-Blöcke, Notizen, Fehlerzählung, Hinweis +30 Sekunden, Bestzeiten `sudoku-best-<stufe>`), `zurueck.js` und die drei Stile `normal`/`maedchen`/`buben` blieben erhalten; `klassisch` bleibt Alias. Kein Online-Serverzweig und kein lokaler Bot vorhanden; der Connector öffnet Sudoku solo, beide Kopien erkennen `Sudoku` in `SPIEL_API_NAMEN` und übergeben den Stil per `start({stil})`. Sicherung: `sicherung/2026-11-30-sudoku-vor-2.0/` (nicht mehr vorhanden) (Spiel und beide Connectoren).
 
 **Lokal gemessen (Chromium):** `node --check` aller drei Inline-Skripte; **47 API-/Spielprüfungen und 17 zusätzliche UI-/`file://`-/Connector-Prüfungen, 0 Fehler**. Volle schwere Partie: 29 Vorgaben, 52 gesetzt, genau ein `ende` mit `grund:"gewonnen"`, `tick:52`, Ergebniskarte; falsche rote Zahl und Korrektur, Notizen, Hinweis +30 Sekunden, Pause/Resume mit eingefrorener Uhr, `neu`, `startbildschirm`; je genau ein `bereit`, `pausiert`, `weiter`, `ende`; alle 14 getesteten Fehlercodes; drei Stile; `file://`; Start 390×844 378×538 px, 360×640 348×319 px, 844×390 760×286 px, 1280×800 760×580 px, kein Querscrollen; Spielbrett 360 bzw. 420 px; 0 Netzwerkfehler, 0 direkte `/api/`-Rufe.
 
@@ -363,7 +906,7 @@ Code-Commit: `0b436df`. Push: `5b2d432..4c6df9b`. Render live (01.12.2026): Spie
 
 ## 30.11.2026 · 21 Streichhölzer auf Schnittstelle 2.0
 
-**Neu:** `spiele/brettspiele/streichholzspiel/streichholzspiel.html` hat jetzt `window.Streichholz` (`version: "2.0.0"`, `name: "21 Streichhölzer"`) mit eigenem Startbildschirm (Titel, 21-Holz-Grafik, Kurzbeschreibung, vier Regeln, „SPIEL STARTEN“), Aktionen `nehmen {anzahl}` (1–3), `neu` und `stand` für die Connector-Brücke, Ereignissen `streichholz:bereit|ende|pausiert|weiter` sowie `streichholz:nehmen|neu`. Im Spiel stehen „Menü“, „Pause“, „Neues Spiel“ und bei Ende eine Ergebniskarte. Die Hotseat-Mechanik (21 Hölzer, KUPFER/GOLD, wer das letzte nimmt verliert), der Rückweg über `zurueck.js` und die drei Stile `normal`/`maedchen`/`buben` blieben erhalten. Die alten direkten `/api/streichholz`-Rufe sind entfernt; online hält der Connector den Serverstand und schiebt ihn per `aktion("stand", {spiel})` hinein, `nehmen`/`neu` gehen als Ereignisse zurück. Beide Connector-Kopien erkennen `Streichholz`, `openGame` öffnet online, der Server-Bot bleibt über `BOTS_SPIELE` erreichbar. Sicherung: `sicherung/2026-11-30-streichholz-vor-2.0/`.
+**Neu:** `spiele/brettspiele/streichholzspiel/streichholzspiel.html` hat jetzt `window.Streichholz` (`version: "2.0.0"`, `name: "21 Streichhölzer"`) mit eigenem Startbildschirm (Titel, 21-Holz-Grafik, Kurzbeschreibung, vier Regeln, „SPIEL STARTEN“), Aktionen `nehmen {anzahl}` (1–3), `neu` und `stand` für die Connector-Brücke, Ereignissen `streichholz:bereit|ende|pausiert|weiter` sowie `streichholz:nehmen|neu`. Im Spiel stehen „Menü“, „Pause“, „Neues Spiel“ und bei Ende eine Ergebniskarte. Die Hotseat-Mechanik (21 Hölzer, KUPFER/GOLD, wer das letzte nimmt verliert), der Rückweg über `zurueck.js` und die drei Stile `normal`/`maedchen`/`buben` blieben erhalten. Die alten direkten `/api/streichholz`-Rufe sind entfernt; online hält der Connector den Serverstand und schiebt ihn per `aktion("stand", {spiel})` hinein, `nehmen`/`neu` gehen als Ereignisse zurück. Beide Connector-Kopien erkennen `Streichholz`, `openGame` öffnet online, der Server-Bot bleibt über `BOTS_SPIELE` erreichbar. Sicherung: `sicherung/2026-11-30-streichholz-vor-2.0/` (nicht mehr vorhanden).
 
 **Lokal gemessen (Chromium):** `node --check` der neuen Datei; `whenReady` → `{ok:true,version:"2.0.0"}`; Startbildschirm mit 21 Hölzern; `start({stil})` stellt nur die Ansicht um, `start()` startet KUPFER; Klick auf 2 → 19 Hölzer und GOLD am Zug; Pause sperrt die Zugknöpfe, Resume gibt sie frei; Fehler 0/4 und unbekannte Aktion abgelehnt; volle Partie in 8 Zügen (GOLD nimmt das letzte Holz, KUPFER gewinnt, genau ein `ende`, Ergebniskarte), „NOCHMAL“ → 21; drei Stile, `file://`, 390×844 Start 374×561 px / Spiel 374×815 px, 1280×800 Spiel 850 px, kein Querscrollen, 0 Seitenfehler, 0 `/api/`-Rufe.
 
@@ -468,7 +1011,7 @@ Code-Commit: `0b436df`. Push: `5b2d432..4c6df9b`. Render live (01.12.2026): Spie
 
 ## 30.11.2026 · Sim auf Schnittstelle 2.0
 
-**Neu:** `spiele/brettspiele/sim/sim.html` hat jetzt `window.Sim` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Sechseck-Grafik, Kurztext, drei Regeln, „SPIEL STARTEN“, eigene Farben für alle drei Ansichten), Aktionen `linie {index}`, `neu`, `weiter`, Ereignissen `sim:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Regel, Zugwechsel, Brett (6 Punkte, 15 Linien), „NEUES SPIEL“ und die Online-Brücke `/api/sim` blieben unverändert; das Spiel beginnt erst nach „SPIEL STARTEN“. Sicherung: `sicherung/2026-11-30-sim-vor-2.0/`.
+**Neu:** `spiele/brettspiele/sim/sim.html` hat jetzt `window.Sim` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Sechseck-Grafik, Kurztext, drei Regeln, „SPIEL STARTEN“, eigene Farben für alle drei Ansichten), Aktionen `linie {index}`, `neu`, `weiter`, Ereignissen `sim:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Regel, Zugwechsel, Brett (6 Punkte, 15 Linien), „NEUES SPIEL“ und die Online-Brücke `/api/sim` blieben unverändert; das Spiel beginnt erst nach „SPIEL STARTEN“. Sicherung: `sicherung/2026-11-30-sim-vor-2.0/` (nicht mehr vorhanden).
 
 **Lokal gemessen (Chromium):** `node --check`; API-Vertrag, **26 Fehlerprüfungen mit 14 Codes**, `whenReady`, unabhängige Kopien, Startbildschirm mit 15 Linien und 6 Punkten; `start({stil})` allein stellt nur die Ansicht um; fünf Probezüge und eine **volle Partie über 7 Züge** (Kupfer schließt ein Dreieck, GOLD gewinnt, Züge 4 : 3, `tick: 7`, genau ein `ende`) – nach jedem Zug Farbe, `belegt`, `zuege`, Dreieck, Sieger und Zugrecht unabhängig nachgerechnet, **0 Abweichungen**; danach `weiter` auf Runde 2, `neu`, `stop`; Pause blockierte die Linie, Status „PAUSE“, Resume setzte fort; drei Stile; Startbildschirm 445 px bei 390×844, 465 px bei 320×568, 588 px bei 1280×800, jeweils ohne Scrollen; Brett 342 × 351 / 272 × 279 / 598 × 613, kein Querscrollen; 0 Seitenfehler.
 
@@ -476,7 +1019,7 @@ Code-Commit: `0b436df`. Push: `5b2d432..4c6df9b`. Render live (01.12.2026): Spie
 
 ## 30.11.2026 · Schlangen und Leitern auf Schnittstelle 2.0
 
-**Neu:** `spiele/brettspiele/schlangen/schlangen.html` hat jetzt `window.SchlangenUndLeitern` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Würfelgrafik, Kurzbeschreibung, Hinweise, Spielerzahl 2–4, „SPIEL STARTEN“), Aktionen `wurf`, `weiter` und `neu`, Ereignissen `schlangenundleitern:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Regeln, Zufallsbrett (6 Leitern, 6 Schlangen), „zu weit“, Feld 100 genau, Würfelanimation und die Online-Brücke `/api/schlangen` blieben unverändert; die alten Startknöpfe in der Kopfzeile sind entfallen. Sicherung: `sicherung/2026-11-30-schlangen-vor-2.0/`.
+**Neu:** `spiele/brettspiele/schlangen/schlangen.html` hat jetzt `window.SchlangenUndLeitern` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Würfelgrafik, Kurzbeschreibung, Hinweise, Spielerzahl 2–4, „SPIEL STARTEN“), Aktionen `wurf`, `weiter` und `neu`, Ereignissen `schlangenundleitern:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Regeln, Zufallsbrett (6 Leitern, 6 Schlangen), „zu weit“, Feld 100 genau, Würfelanimation und die Online-Brücke `/api/schlangen` blieben unverändert; die alten Startknöpfe in der Kopfzeile sind entfallen. Sicherung: `sicherung/2026-11-30-schlangen-vor-2.0/` (nicht mehr vorhanden).
 
 **Lokal gemessen (Chromium):** `node --check` beider Inline-Skripte; API-Vertrag, **30 Fehlerprüfungen mit 14 Codes**, `whenReady`, unabhängige Kopien, Startbildschirm mit 100 Feldern; Start mit 2/3/4 Spielern und Namen; sechs Probezüge und eine **volle Zweierpartie über 89 Würfe** (Augen 19/14/14/14/12/16, 2 Leitern, 8 Schlangen, einmal zu weit, Endstand 100 : 67, `tick: 89`, genau ein `ende`) – nach jedem Wurf Position, Zugrecht und `zuege` unabhängig nachgerechnet, **0 Abweichungen**; danach `weiter` auf Runde 2, `neu`, `stop`; Pause blockierte den Wurf, Resume setzte fort (je ein Ereignis); drei Stile; Startbildschirm 494 px bei 390×844, 512 px bei 320×568, 472 px bei 1280×800, jeweils ohne Scrollen; Brett 356/286/550 px, kein Querscrollen; 0 Seitenfehler.
 
@@ -484,7 +1027,7 @@ Code-Commit: `0b436df`. Push: `5b2d432..4c6df9b`. Render live (01.12.2026): Spie
 
 ## 30.11.2026 · Mahjong auf Schnittstelle 2.0
 
-**Neu:** `spiele/brettspiele/mahjong/mahjong.html` hat jetzt `window.Mahjong` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Steingrafik, Kurzbeschreibung, Hinweise, Level-/Rundenzeile, „SPIEL STARTEN“), Aktionen `stein` mit `{id}`, `tipp`, `mischen`, `weiter` und `neu`, Ereignissen `mahjong:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Die neue Datei `js/schnittstelle.js` trägt die Schnittstelle; `js/main.js` führt Züge, Pause und Ergebnis. Levelauswahl, Einstellungen, Fortschritt, Bestzeiten, Punkte, Tipp, Mischen, 100 Formen, zehn Farbrunden und die drei Stilansichten blieben unverändert. Die alte Seite liegt unter `sicherung/2026-11-30-mahjong-vor-2.0/`.
+**Neu:** `spiele/brettspiele/mahjong/mahjong.html` hat jetzt `window.Mahjong` (`version: "2.0.0"`) mit eigenem Startbildschirm (Titel, Steingrafik, Kurzbeschreibung, Hinweise, Level-/Rundenzeile, „SPIEL STARTEN“), Aktionen `stein` mit `{id}`, `tipp`, `mischen`, `weiter` und `neu`, Ereignissen `mahjong:bereit|ende|pausiert|weiter` sowie Pause/Resume/Stop. Die neue Datei `js/schnittstelle.js` trägt die Schnittstelle; `js/main.js` führt Züge, Pause und Ergebnis. Levelauswahl, Einstellungen, Fortschritt, Bestzeiten, Punkte, Tipp, Mischen, 100 Formen, zehn Farbrunden und die drei Stilansichten blieben unverändert. Die alte Seite liegt unter `sicherung/2026-11-30-mahjong-vor-2.0/` (nicht mehr vorhanden).
 
 **Lokal gemessen (Chromium):** `node --check` für `js/main.js` und `js/schnittstelle.js` sowie beide Inline-Skripte; API-Vertrag, **43 Fehlerprüfungen mit 19 Codes**, eingefrorenes API, `whenReady`, unabhängige Kopien; volle Partie über **144 Züge** (72 Paare, `tick: 144`, 8.200 Punkte, genau ein `mahjong:ende` mit `grund: "gewonnen"`, `level: 1`, `levelAnzahl: 1000`), danach `weiter` auf Level 2; Pause hielt die Uhr an und blockierte Zug, Tipp, Mischen und `neu`, Resume setzte fort (je ein Ereignis); Tipp kostete 200 Punkte, Mischen nur in Schwer, `neu` und `stop` kehrten sauber zurück; drei Stile; Startbildschirm 493 px bei 390×844, 418 px bei 320×568, 749 px bei 1280×800, jeweils ohne Scrollen; Brett bei 390 px 752 px hoch, kein Querscrollen bei 320/390/1280; 0 Seitenfehler, kein `/api/`-Aufruf.
 
@@ -492,7 +1035,7 @@ Code-Commit: `0b436df`. Push: `5b2d432..4c6df9b`. Render live (01.12.2026): Spie
 
 ## 30.11.2026 · Kalaha auf Schnittstelle 2.0
 
-**Neu:** `spiele/brettspiele/kalaha/kalaha.html` hat jetzt `window.Kalaha` (`version: "2.0.0"`) mit Startbildschirm (zwei Namensfelder, „Partie starten“), Aktionen `saeen` mit `{mulde}` und `neu`, Ereignissen `kalaha:bereit|pausiert|weiter|ende` sowie Pause/Resume/Stop. Die Namen ersetzen die festen Beschriftungen KUPFER/GOLD (online werden `redName`/`blueName` übernommen); Startaufstellung, Verteilen gegen den Uhrzeigersinn, übersprungenes gegnerisches Sammelbecken, Bonuszug, Fangen, Schlusswertung und die Online-Brücke `/api/kalaha` blieben unverändert. Die alte Seite liegt unter `sicherung/2026-11-30-kalaha-vor-2.0/`.
+**Neu:** `spiele/brettspiele/kalaha/kalaha.html` hat jetzt `window.Kalaha` (`version: "2.0.0"`) mit Startbildschirm (zwei Namensfelder, „Partie starten“), Aktionen `saeen` mit `{mulde}` und `neu`, Ereignissen `kalaha:bereit|pausiert|weiter|ende` sowie Pause/Resume/Stop. Die Namen ersetzen die festen Beschriftungen KUPFER/GOLD (online werden `redName`/`blueName` übernommen); Startaufstellung, Verteilen gegen den Uhrzeigersinn, übersprungenes gegnerisches Sammelbecken, Bonuszug, Fangen, Schlusswertung und die Online-Brücke `/api/kalaha` blieben unverändert. Die alte Seite liegt unter `sicherung/2026-11-30-kalaha-vor-2.0/` (nicht mehr vorhanden).
 
 **Lokal gemessen (Chromium):** `node --check` des Seitenskripts; API-Vertrag und 32 Fehlerprüfungen mit 18 Codes, eingefrorenes API, `whenReady`; drei volle Partien über 10, 20 und 66 Züge (Endstände 12 : 36, 24 : 24, 22 : 26) – nach jedem Zug Mulden, Zugrecht, `tick`, Bonuszug und Fangzahl gegen eine unabhängige Nachrechnung geprüft, 48 Steine als Summe, **0 Abweichungen**, je ein `kalaha:ende`; Klickweg mit Verteil-Animation (859 ms); Pause blockierte den Zug, Resume setzte fort; `neu`/`stop`; drei Stile; Startbildschirm 401 px bei 390×844, Spiel 342 px (Brett 380 px), 320×568 Start 442 px/Spiel 343 px, 1280×800 Spiel 413 px – kein Querscrollen; Online-Ladezustand (`?room=TG-ABCD&id=abc`) mit nur den erwarteten 404 von `/api/kalaha` und `/api/imspiel`.
 
@@ -500,7 +1043,7 @@ Code-Commit: `0b436df`. Push: `5b2d432..4c6df9b`. Render live (01.12.2026): Spie
 
 ## 30.11.2026 · Käsekästchen auf Schnittstelle 2.0
 
-**Neu:** `spiele/brettspiele/kaesekaestche/kaesekaestche.html` hat jetzt `window.Kaesekaestchen` (`version: "2.0.0"`) mit Startbildschirm (zwei Namensfelder, „Partie starten“), Aktionen `linie` mit `{art, reihe, spalte}` / `neu` und den Ereignissen `kaesekaestchen:bereit|pausiert|weiter|ende`. Die 5×6-Regeln, die Kästchenwertung und die Online-Brücke (`/api/kaesekaestche`) sind unverändert; lokal spielen zwei Menschen, einen lokalen Bot gibt es nicht. Sicherung: `sicherung/2026-11-30-kaesekaestchen-vor-2.0/`.
+**Neu:** `spiele/brettspiele/kaesekaestche/kaesekaestche.html` hat jetzt `window.Kaesekaestchen` (`version: "2.0.0"`) mit Startbildschirm (zwei Namensfelder, „Partie starten“), Aktionen `linie` mit `{art, reihe, spalte}` / `neu` und den Ereignissen `kaesekaestchen:bereit|pausiert|weiter|ende`. Die 5×6-Regeln, die Kästchenwertung und die Online-Brücke (`/api/kaesekaestche`) sind unverändert; lokal spielen zwei Menschen, einen lokalen Bot gibt es nicht. Sicherung: `sicherung/2026-11-30-kaesekaestchen-vor-2.0/` (nicht mehr vorhanden).
 
 **Lokal gemessen (Chromium):** `node --check` des Seitenskripts; API-Vertrag und **22 Fehlerfälle mit 18 Codes** (`konfiguration-muss-objekt-sein`, `unbekanntes-feld`, `unbekannter-modus`, `spielerzahl-muss-2-sein`, `namen-muessen-liste-sein`, `namen-muessen-zwei-sein`, `namen-muessen-text-sein`, `stil-muss-text-sein`, `unbekannter-stil`, `daten-muessen-objekt-sein`, `unbekannte-aktion`, `spiel-laeuft`, `spiel-laeuft-nicht`, `spiel-beendet`, `nicht-pausiert`, `aktion-nicht-erlaubt`, `linie-nicht-erlaubt`, `linie-schon-gesetzt`), eingefrorenes API, `whenReady`; Startbildschirm sichtbar/Spiel versteckt; Start mit „Anna“/„Bert“ (ANNA/BERT, 71 freie Linien, 30 offene Kästchen), Start doppelt abgelehnt; ein echter Klick auf eine Linie färbt sie und übergibt den Zug; doppelte Linie, Reihen außerhalb 0–6/0–5, halbe Werte und unbekannte Art abgelehnt; **drei volle Partien** über je 71 Linien – 15 : 15 (Unentschieden), 21 : 9 und 17 : 13 (Siegerin Anna); alle 30 Kästchenfarben je Partie unabhängig aus der Zugfolge nachgerechnet – **0 Abweichungen**, je genau ein `kaesekaestchen:ende`, `sieger`/`siegerName` passend; nach dem Ende Linie und Pause abgelehnt; Pause blockierte die Linie („Pausiert – …“), Resume setzte fort (je ein Ereignis); `neu` setzte Zugzahl und Kästchen zurück, `stop` kehrte zum Startbildschirm; drei Stile, Buben geprüft (`#111316`). Startbildschirm 390×844 403 px, Spiel 818 px; 320×568 Start 425 px, Spiel 612 px (vertikal scrollbar, kein Querscrollen); 1280×800 Spiel 846 px, `scrollWidth` 1265. Keine Seitenfehler.
 
@@ -560,7 +1103,7 @@ Code-Commit: `0b436df`. Push: `5b2d432..4c6df9b`. Render live (01.12.2026): Spie
 
 ## 30.11.2026 · Fenster würfeln auf Schnittstelle 2.0
 
-**Neu:** `spiele/wuerfelspiele/fenster.html` hat mit `fenster-2.0.js` ein eigenes 2.0-Global (`window.Fenster`, `version: "2.0.0"`). Aktionen: `wurf`, `halten`, `neu`, `zurueck`; Ereignisse: `fenster:bereit|pausiert|weiter|ende`. Der gemeinsame Rahmen liefert zusätzlich `wuerfe` je Spieler und `wert`; die übrigen Würfelspiele bleiben unverändert. Lokal spielen 1–6 Menschen; Online bleibt die alte Würfelbrücke. Die alte Seite und das Regelmodul liegen unter `sicherung/2026-11-30-fenster-vor-2.0/`.
+**Neu:** `spiele/wuerfelspiele/fenster.html` hat mit `fenster-2.0.js` ein eigenes 2.0-Global (`window.Fenster`, `version: "2.0.0"`). Aktionen: `wurf`, `halten`, `neu`, `zurueck`; Ereignisse: `fenster:bereit|pausiert|weiter|ende`. Der gemeinsame Rahmen liefert zusätzlich `wuerfe` je Spieler und `wert`; die übrigen Würfelspiele bleiben unverändert. Lokal spielen 1–6 Menschen; Online bleibt die alte Würfelbrücke. Die alte Seite und das Regelmodul liegen unter `sicherung/2026-11-30-fenster-vor-2.0/` (nicht mehr vorhanden).
 
 **Lokal gemessen (Chromium):** `node --check` für Rahmen und Adapter; API-Vertrag und Fehlercodes (`spielerzahl-muss-1-bis-6-sein`, `spiel-laeuft`, `spiel-laeuft-nicht`, `daten-muessen-objekt-sein`, `unbekannte-aktion`), eingefrorenes API; eine volle Solo-Partie über 63 Würfe bis 32 Punkte (`tick: 63`, genau ein `fenster:ende`); Start mit 1, 2 und 6 Spielern; `halten` nach einem Wurf gab weiter, `halten` ohne Wurf wurde abgelehnt; Pause blockierte den Wurf, Resume setzte fort; `neu` und `stop` kehrten zurück; sichtbarer „Halten“-Knopf; drei Stile, Buben geprüft (`--bg #04070b`, `--flaeche #12161c`, `--gold #c8ff3d`). Start 390 × 844 401 px, Zweierpartie 589 px, Sechserpartie 994 px; 320 × 568 Start 835 px, Zweierpartie 817 px, Sechserpartie 1078 px, jeweils ohne Querscrollen (vertikal scrollbar); 1280 × 800 ohne Querscrollen, Tafel 622 px.
 
@@ -568,7 +1111,7 @@ Code-Commit: `0b436df`. Push: `5b2d432..4c6df9b`. Render live (01.12.2026): Spie
 
 ## 30.11.2026 · Eins bis Sechzehn auf Schnittstelle 2.0
 
-**Neu:** `spiele/wuerfelspiele/eins-bis-sechzehn.html` hat mit `eins-bis-sechzehn-2.0.js` ein eigenes 2.0-Global (`window.EinsBisSechzehn`, `version: "2.0.0"`). Aktionen: `wurf`, `bilden` mit `{zahl}`, `neu`, `zurueck`; Ereignisse: `eins-bis-sechzehn:bereit|pausiert|weiter|ende`. Der gemeinsame Rahmen liefert dafür zusätzlich `feld`, `rueck`, `gesucht` und `formeln`; die übrigen Würfelspiele bleiben unverändert. Lokal spielen 1–6 Menschen; Online bleibt die alte Würfelbrücke. Die alte Seite und das Regelmodul liegen unter `sicherung/2026-11-30-eins-bis-sechzehn-vor-2.0/`.
+**Neu:** `spiele/wuerfelspiele/eins-bis-sechzehn.html` hat mit `eins-bis-sechzehn-2.0.js` ein eigenes 2.0-Global (`window.EinsBisSechzehn`, `version: "2.0.0"`). Aktionen: `wurf`, `bilden` mit `{zahl}`, `neu`, `zurueck`; Ereignisse: `eins-bis-sechzehn:bereit|pausiert|weiter|ende`. Der gemeinsame Rahmen liefert dafür zusätzlich `feld`, `rueck`, `gesucht` und `formeln`; die übrigen Würfelspiele bleiben unverändert. Lokal spielen 1–6 Menschen; Online bleibt die alte Würfelbrücke. Die alte Seite und das Regelmodul liegen unter `sicherung/2026-11-30-eins-bis-sechzehn-vor-2.0/` (nicht mehr vorhanden).
 
 **Lokal gemessen (Chromium):** `node --check` für Rahmen und Adapter; API-Vertrag und Fehlercodes (`spielerzahl-muss-1-bis-6-sein`, `spiel-laeuft`, `spiel-laeuft-nicht`, `daten-muessen-objekt-sein`, `unbekannte-aktion`, `zahl-muss-ganzzahl-sein`, `zahl-nicht-erlaubt`), eingefrorenes API, Kopien; eine volle Solo-Partie über 230 Aktionen bis vorwärts und rückwärts alle 16 Zahlen (`tick: 232`, genau ein `eins-bis-sechzehn:ende`); eine ungültige Zahl ließ `tick` und Auswahl unverändert; Start mit 1, 2 und 6 Spielern; sichtbarer Startknopf und Formel-Knopf (`4 − 3 = 1`) im Spielfeld; Pause blockierte den Wurf, Resume setzte fort; `neu` und `stop` kehrten zurück; drei Stile, Buben geprüft (`data-stil="buben"`, `--bg #04070b`, heller Text). Start 390 × 844 625 px, Spiel mit 6 Spielern 933 px; 320 × 568 Start 816 px, Zweierpartie 946 px, Sechserpartie 1207 px, jeweils ohne Querscrollen (vertikal scrollbar); 1280 × 800 ohne Querscrollen, Sechserpartie 854 px hoch.
 
@@ -576,7 +1119,7 @@ Code-Commit: `0b436df`. Push: `5b2d432..4c6df9b`. Render live (01.12.2026): Spie
 
 ## 30.11.2026 · Der Turm auf Schnittstelle 2.0
 
-**Neu:** `spiele/wuerfelspiele/der-turm.html` hat mit `der-turm-2.0.js` ein eigenes 2.0-Global (`window.DerTurm`, `version: "2.0.0"`) bekommen. Der gemeinsame Würfelrahmen `rahmen.js` stellt dafür einen kleinen generischen Haken bereit (Start mit Namen, Pause/Resume, Zustand, Aktionen, Startbildschirm, Ereignisse); die übrigen sieben Würfelspiele bleiben ohne eigenes 2.0-Global und unverändert bedienbar. Aktionen: `wurf`, `neu`, `zurueck`; Ereignisse: `der-turm:bereit|pausiert|weiter|ende`. Der Turm bleibt lokal für 2–6 Menschen am Gerät (Stichzahl, gemeinsamer Turm aus drei Steinen je Spieler, Treffer nehmen Steine, bei leerem Turm weitergeben, Sieg bei null Steinen und leerem Turm). Online bleibt die alte Würfelbrücke `/api/wuerfel`; sie ist nicht Teil der 2.0-Schnittstelle. Die alte Seite und der alte Rahmen liegen unter `sicherung/2026-11-30-der-turm-vor-2.0/`.
+**Neu:** `spiele/wuerfelspiele/der-turm.html` hat mit `der-turm-2.0.js` ein eigenes 2.0-Global (`window.DerTurm`, `version: "2.0.0"`) bekommen. Der gemeinsame Würfelrahmen `rahmen.js` stellt dafür einen kleinen generischen Haken bereit (Start mit Namen, Pause/Resume, Zustand, Aktionen, Startbildschirm, Ereignisse); die übrigen sieben Würfelspiele bleiben ohne eigenes 2.0-Global und unverändert bedienbar. Aktionen: `wurf`, `neu`, `zurueck`; Ereignisse: `der-turm:bereit|pausiert|weiter|ende`. Der Turm bleibt lokal für 2–6 Menschen am Gerät (Stichzahl, gemeinsamer Turm aus drei Steinen je Spieler, Treffer nehmen Steine, bei leerem Turm weitergeben, Sieg bei null Steinen und leerem Turm). Online bleibt die alte Würfelbrücke `/api/wuerfel`; sie ist nicht Teil der 2.0-Schnittstelle. Die alte Seite und der alte Rahmen liegen unter `sicherung/2026-11-30-der-turm-vor-2.0/` (nicht mehr vorhanden).
 
 **Lokal gemessen (Chromium):** `node --check` für `rahmen.js` und `der-turm-2.0.js`; API-Vertrag inklusive `whenReady`, eingefrorenem `window.DerTurm`, unabhängigen Kopien und Fehlercodes (`konfiguration-muss-objekt-sein`, `unbekanntes-feld`, `spielerzahl-muss-2-bis-6-sein`, `unbekannter-modus`, `spiel-laeuft`, `spiel-laeuft-nicht`, `daten-muessen-objekt-sein`, `unbekannte-aktion`); Start über API und sichtbaren Knopf, Startbildschirm mit 2 und 6 Plätzen; eine volle Zweierpartie mit 65 Würfen und `tick: 65` bis zum Sieg von Anna, genau ein `der-turm:ende`; Pause blockierte den Wurf, Resume setzte fort; `neu`, `stop` und „Neu aufstellen“ kehrten sauber zum Startbildschirm zurück; Pause-/Weiter-Ereignisse je einmal; alle drei Stile über `TGStil`. Start 390 × 844 (401 px) und Spiel 390 × 844 (607 px) ohne Querscrollen; 320 × 568 mit vertikalem Scrollen (Start 611 px, Spiel 834 px), `scrollWidth` jeweils gleich der Fensterbreite. Die andere Würfelseite Rentmeister lud und startete unverändert.
 
@@ -1458,15 +2001,15 @@ Sinne des Auftrags).
 
 **Gelöscht (9 alte Versionen, lokal und im Repo):**
 
-- `spiele/sicherung/2026-11-25-ergebnisfilter/skyjo.html` (38.961 B)
-- `spiele/sicherung/2026-11-25-ergebnistexte-rest/skyjo.html` (38.175 B)
-- `sicherung/ein-raum-2026-11-24/connector.html` (232.277 B)
-- `sicherung/spieleuebersicht-2026-11-24/connector.html` (238.667 B)
-- `sicherung/2026-11-25-snake-wuerfel/connector.html` (242.412 B)
-- `sicherung/2026-11-26-chat-handy/connector.html` (242.787 B)
-- `sicherung/2026-11-26-favoriten-multiplayer/connector.html` (246.286 B)
-- `sicherung/2026-11-26-reconnect/connector.html` (249.201 B)
-- `sicherung/labyrinth-2026-11-26/connector.html` (268.988 B)
+- `spiele/sicherung/2026-11-25-ergebnisfilter/skyjo.html` (nicht mehr vorhanden) (38.961 B)
+- `spiele/sicherung/2026-11-25-ergebnistexte-rest/skyjo.html` (nicht mehr vorhanden) (38.175 B)
+- `sicherung/ein-raum-2026-11-24/connector.html` (nicht mehr vorhanden) (232.277 B)
+- `sicherung/spieleuebersicht-2026-11-24/connector.html` (nicht mehr vorhanden) (238.667 B)
+- `sicherung/2026-11-25-snake-wuerfel/connector.html` (nicht mehr vorhanden) (242.412 B)
+- `sicherung/2026-11-26-chat-handy/connector.html` (nicht mehr vorhanden) (242.787 B)
+- `sicherung/2026-11-26-favoriten-multiplayer/connector.html` (nicht mehr vorhanden) (246.286 B)
+- `sicherung/2026-11-26-reconnect/connector.html` (nicht mehr vorhanden) (249.201 B)
+- `sicherung/labyrinth-2026-11-26/connector.html` (nicht mehr vorhanden) (268.988 B)
 
 Sicherung vorher: `sicherung/bereinigung-dubletten-2026-11-28/` (9 Dateien).
 
@@ -2145,7 +2688,7 @@ Der Connector wurde nicht angefasst: Frogger ist ein Einzelspieler-Spiel und
 holt sich die Ansicht selbst über `spiele/stil.js`; `SPIEL_API_NAMEN` bleibt
 deshalb unverändert.
 
-**Sicherung:** `sicherung/frogger-2026-11-28/frogger.vor.html` und
+**Sicherung:** `sicherung/frogger-2026-11-28/frogger.vor.html` (nicht mehr vorhanden) und
 `frogger.documents.vor.html` (beide vorherigen Fassungen).
 
 ## 27.11.2026 · Smileys: 583 im Bestand, 500er-Grenze entfernt, Vorschauen laden in Sicht
@@ -2214,7 +2757,7 @@ Referenz bleiben, Schnittstelle 2.0 und Online-Weg unangetastet.
 
 **Normal-Stil bleibt pixelgleich**
 
-- Sicherung (`sicherung/risiko-2026-11-27-stufe2/`) und neue Fassung mit
+- Sicherung (`sicherung/risiko-2026-11-27-stufe2/` (nicht mehr vorhanden)) und neue Fassung mit
   demselben exportierten Spielstand bei 1400×950 gerendert: ganze Seite
   `bbox=None`, Kartenspalte 812×417 `bbox=None` – 0 abweichende Pixel.
 - Alle neuen Kartenelemente (Kampfpfeil, Ring, Funken, Blitz, Randschmuck)
@@ -3068,7 +3611,7 @@ beide Ablagen spiegeln und committen.
 **Umgesetzt**
 
 - **Sicherung vor dem Umbau:**
-  `sicherung/zehntausend-schnittstelle-2026-11-27/zehntausend.html`
+  `sicherung/zehntausend-schnittstelle-2026-11-27/zehntausend.html` (nicht mehr vorhanden)
   (71.147 Bytes, alte Fassung mit `/api/zehntausend` und `?room&id`).
 - **Mechanik und Wertung unverändert:** sechs Würfel, 1 = 100, 5 = 50,
   Dreierpasch 1er = 1.000, sonst Augenzahl × 100, jeder weitere gleiche
@@ -3198,8 +3741,8 @@ Geräte prüfen; Schnittstelle 2.0 und Regeln unverändert lassen.
   dadurch keinen waagerechten Kachelstreifen mehr.
 - **Schnittstelle 2.0 und Regeln:** unverändert. Keine externen Ressourcen,
   keine neuen Bibliotheken.
-- **Sicherungen:** `sicherung/solitaer-2026-11-27-vor-final/` (Arbeitsstand
-  vor der letzten Layoutrunde) und `sicherung/solitaer-2026-11-27-mirror-vorher/`
+- **Sicherungen:** `sicherung/solitaer-2026-11-27-vor-final/` (nicht mehr vorhanden) (Arbeitsstand
+  vor der letzten Layoutrunde) und `sicherung/solitaer-2026-11-27-mirror-vorher/` (nicht mehr vorhanden)
   (Spiegel vor dem Angleichen).
 
 **Geprüft (echte Läufe)**
@@ -3590,7 +4133,7 @@ byte-gleich, md5 `e06b155c…`): Das Spiel hat jetzt den Standard 2.0.0 –
 
 - **Grafik unverändert:** Himmel, Erde, Vordergrund, Winde und Fundstücke sind
   Canvas-Funktionen in der Datei (kein CDN, keine Bilddateien). Der Vergleich
-  mit der Sicherung `sicherung/goldminer-2.0-2026-11-26/` ergibt für den
+  mit der Sicherung `sicherung/goldminer-2.0-2026-11-26/` (nicht mehr vorhanden) ergibt für den
   gesamten Zeichenblock (17.648 Zeichen) **0 Unterschiede**; `LEVEL` und
   `ARTEN` sind ebenfalls gleich. Mädchen- und Bubenansicht sind damit
   nachweislich nicht angefasst (Pixelprobe der Seitenfläche und des Himmels
@@ -3722,7 +4265,7 @@ Regeln, die 61 Level, Stufen, Punkte, Highscore und die Connector-Schnittstelle
 `spiele/brettspiele/tictac/tictactoe.html` (beide Ablagen byte-gleich,
 `34196dad3be54508fad6a1fe273d513d`): Regeln, Gewinnprüfung, Bot, Online-Synchronisierung und
 Schnittstelle unverändert; Sicherung davor unter
-`sicherung/tictac-symbole-2026-11-26/tictactoe-vor-symbolen.html`
+`sicherung/tictac-symbole-2026-11-26/tictactoe-vor-symbolen.html` (nicht mehr vorhanden)
 (`28cd70eda2e5ba119364db952b04ac81`).
 
 - **Paare je Stil:** `normal` Kreuz (X) und Kreis (O) wie bisher, `maedchen`
@@ -3785,7 +4328,7 @@ Schnittstelle unverändert; Sicherung davor unter
 `spiele/brettspiele/tictac/tictactoe.html` (beide Ablagen byte-gleich,
 `28cd70eda2e5ba119364db952b04ac81`): Regeln, Gewinnprüfung, Bot und
 Online-Weg unverändert; Sicherung des Stands davor unter
-`sicherung/tictac-startbildschirm-2026-11-26/tictactoe-vor-vereinfachung.html`
+`sicherung/tictac-startbildschirm-2026-11-26/tictactoe-vor-vereinfachung.html` (nicht mehr vorhanden)
 (`01e1c3fc24180bb429d1850aba741aec`). Der Abschnitt darunter beschreibt die
 Moduswahl davor.
 
@@ -3821,7 +4364,7 @@ Moduswahl davor.
 `spiele/brettspiele/tictac/tictactoe.html` (beide Ablagen byte-gleich,
 `01e1c3fc24180bb429d1850aba741aec`): Regeln, Gewinnprüfung, Online-Weg und
 Schnittstelle **2.0.0** unverändert; Sicherung des Ausgangsstands liegt unter
-`sicherung/tictac-start-2026-11-26/tictactoe-vor-start.html`
+`sicherung/tictac-start-2026-11-26/tictactoe-vor-start.html` (nicht mehr vorhanden)
 (`840a6c65a2b65978d29a2ed0ea0ef7a2`).
 
 - **Drei Modi** auf einem neuen Startbildschirm: „Zwei Spieler an einem Gerät“
@@ -4993,7 +5536,7 @@ md5 `7dea5c56664c7a76f955b678ee84abf9`)
 
 **Offen:** keine zweite echte Spielersitzung; eine eingehende Fremdnachricht wurde nicht
 live erzeugt (nur über den bestehenden Verlauf geprüft). Sicherung vor der Änderung:
-`sicherung/2026-11-24-connector-klapp/`.
+`sicherung/2026-11-24-connector-klapp/` (nicht mehr vorhanden).
 
 ---
 
@@ -5781,7 +6324,7 @@ werden, was tatsächlich existiert, was fehlt und warum.
   Gestaltung unverändert.
 - Binaries neu gebaut (`trashygecko-connector.exe`, `trashygecko-connector-online.exe`,
   `trashygecko-connector-online-linux`), `connector-online` über `sync.py` abgeglichen,
-  APK neu gebaut (14.677.021 B). Sicherung: `Homepage/sicherung/quizzeit-2026-11-24/`.
+  APK neu gebaut (14.677.021 B). Sicherung: `Homepage/sicherung/quizzeit-2026-11-24/` (nicht mehr vorhanden).
 
 ## Spielehalle ohne Fuß (24.11.2026)
 
@@ -6710,7 +7253,7 @@ den Server-Bot) und ein physisches Handy.
 vollständig migrierte Spiel (Mahjong bleibt ausgelassen). Die Seite wurde
 vollständig neu geschrieben (rund 1.450 Zeilen), der Go-Server behielt seine
 Aktionen. Vorher gesichert:
-`sicherung/2026-11-28-dame/dame.html` (29.629 B, md5
+`sicherung/2026-11-28-dame/dame.html` (nicht mehr vorhanden) (29.629 B, md5
 `49441b1c9647907016c4376db7be1ae4`, beide Ablagen).
 
 **Was neu ist**
@@ -6795,7 +7338,7 @@ Serverprüfung ist per Go-Test abgedeckt), ein physisches Handy.
 vollständig migrierte Spiel (Mahjong bleibt ausgelassen). Die Seite wurde neu
 geschrieben (rund 1.190 Zeilen); Rochade, En passant, Umwandlung, Schach und
 Patt stammen aus der alten Engine und wurden übernommen. Vorher gesichert:
-`sicherung/2026-11-28-schach/schach.html` (31.248 B, md5
+`sicherung/2026-11-28-schach/schach.html` (nicht mehr vorhanden) (31.248 B, md5
 `3a0ce56cae7f098df95d1b77d3c863ca`, beide Ablagen).
 
 **Was neu ist**
@@ -6867,7 +7410,7 @@ Startbildschirm.
 
 **Gewählt:** `spiele/brettspiele/go/go.html` – das nächste noch nicht
 vollständig migrierte Spiel nach Schach (Mahjong bleibt ausgelassen). Die alte
-Seite (22.355 B) wurde vorher gesichert: `sicherung/2026-11-28-go/go.html`
+Seite (22.355 B) wurde vorher gesichert: `sicherung/2026-11-28-go/go.html` (nicht mehr vorhanden)
 (md5 `e83696eee84d790218e9177fc1cc1a58`, beide Ablagen). Die neue Seite hat
 rund 872 Zeilen und 37,7 KB.
 

@@ -1,0 +1,964 @@
+{
+ "hinweis": "Aus zehntausend.go geschrieben; geprüft von zehntausend-regeln.js.",
+ "faelle": [
+  {
+   "name": "drei_einser",
+   "wurf": [
+    1,
+    1,
+    1,
+    2,
+    3,
+    4
+   ],
+   "auswahl": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "vorher": {
+    "gesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfPunkte": 0,
+    "zugPunkte": 0
+   },
+   "punkteWurf": 1000,
+   "hatPunkte": true,
+   "erwartet": {
+    "gesichert": [
+     true,
+     true,
+     true,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     true,
+     true,
+     true,
+     false,
+     false,
+     false
+    ],
+    "werte": [
+     1,
+     1,
+     1
+    ],
+    "punkte": 1000,
+    "dazu": 1000,
+    "wurfPunkte": 1000,
+    "zugPunkte": 1000,
+    "alle": false
+   }
+  },
+  {
+   "name": "vier_zweier",
+   "wurf": [
+    2,
+    2,
+    2,
+    2,
+    3,
+    4
+   ],
+   "auswahl": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "vorher": {
+    "gesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfPunkte": 0,
+    "zugPunkte": 0
+   },
+   "punkteWurf": 400,
+   "hatPunkte": true,
+   "erwartet": {
+    "gesichert": [
+     true,
+     true,
+     true,
+     true,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     true,
+     true,
+     true,
+     true,
+     false,
+     false
+    ],
+    "werte": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "punkte": 400,
+    "dazu": 400,
+    "wurfPunkte": 400,
+    "zugPunkte": 400,
+    "alle": false
+   }
+  },
+  {
+   "name": "sechs_einser",
+   "wurf": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "auswahl": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "vorher": {
+    "gesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfPunkte": 0,
+    "zugPunkte": 0
+   },
+   "punkteWurf": 4000,
+   "hatPunkte": true,
+   "erwartet": {
+    "gesichert": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "wurfGesichert": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "werte": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "punkte": 4000,
+    "dazu": 4000,
+    "wurfPunkte": 4000,
+    "zugPunkte": 4000,
+    "alle": true
+   }
+  },
+  {
+   "name": "fuenf_dreier",
+   "wurf": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "auswahl": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "vorher": {
+    "gesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfPunkte": 0,
+    "zugPunkte": 0
+   },
+   "punkteWurf": 900,
+   "hatPunkte": true,
+   "erwartet": {
+    "gesichert": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     false
+    ],
+    "wurfGesichert": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     false
+    ],
+    "werte": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "punkte": 900,
+    "dazu": 900,
+    "wurfPunkte": 900,
+    "zugPunkte": 900,
+    "alle": false
+   }
+  },
+  {
+   "name": "eins_und_fuenf",
+   "wurf": [
+    1,
+    5,
+    2,
+    4,
+    6,
+    3
+   ],
+   "auswahl": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "vorher": {
+    "gesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfPunkte": 0,
+    "zugPunkte": 0
+   },
+   "punkteWurf": 150,
+   "hatPunkte": true,
+   "erwartet": {
+    "gesichert": [
+     true,
+     true,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     true,
+     true,
+     false,
+     false,
+     false,
+     false
+    ],
+    "werte": [
+     1,
+     5
+    ],
+    "punkte": 150,
+    "dazu": 150,
+    "wurfPunkte": 150,
+    "zugPunkte": 150,
+    "alle": false
+   }
+  },
+  {
+   "name": "zwei_paare_einser_fuenfer",
+   "wurf": [
+    1,
+    5,
+    1,
+    5,
+    1,
+    5
+   ],
+   "auswahl": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "vorher": {
+    "gesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfPunkte": 0,
+    "zugPunkte": 0
+   },
+   "punkteWurf": 1500,
+   "hatPunkte": true,
+   "erwartet": {
+    "gesichert": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "wurfGesichert": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "werte": [
+     1,
+     5,
+     1,
+     5,
+     1,
+     5
+    ],
+    "punkte": 1500,
+    "dazu": 1500,
+    "wurfPunkte": 1500,
+    "zugPunkte": 1500,
+    "alle": true
+   }
+  },
+  {
+   "name": "kein_punkt",
+   "wurf": [
+    2,
+    3,
+    4,
+    6,
+    2,
+    3
+   ],
+   "auswahl": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "vorher": {
+    "gesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfPunkte": 0,
+    "zugPunkte": 0
+   },
+   "punkteWurf": 0,
+   "hatPunkte": false,
+   "erwartet": {
+    "gesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "werte": [],
+    "punkte": 0,
+    "dazu": 0,
+    "wurfPunkte": 0,
+    "zugPunkte": 0,
+    "alle": false
+   }
+  },
+  {
+   "name": "unvollstaendiger_satz",
+   "wurf": [
+    2,
+    2,
+    5,
+    3,
+    4,
+    6
+   ],
+   "auswahl": [
+    true,
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "vorher": {
+    "gesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfPunkte": 0,
+    "zugPunkte": 0
+   },
+   "punkteWurf": 50,
+   "hatPunkte": true,
+   "erwartet": {
+    "gesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "werte": [],
+    "punkte": 0,
+    "dazu": 0,
+    "wurfPunkte": 0,
+    "zugPunkte": 0,
+    "alle": false
+   }
+  },
+  {
+   "name": "auswahl_leer",
+   "wurf": [
+    1,
+    5,
+    2,
+    2,
+    2,
+    6
+   ],
+   "auswahl": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "vorher": {
+    "gesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfPunkte": 0,
+    "zugPunkte": 0
+   },
+   "punkteWurf": 350,
+   "hatPunkte": true,
+   "erwartet": {
+    "gesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "werte": [],
+    "punkte": 0,
+    "dazu": 0,
+    "wurfPunkte": 0,
+    "zugPunkte": 0,
+    "alle": false
+   }
+  },
+  {
+   "name": "zweiter_schritt",
+   "wurf": [
+    1,
+    5,
+    5,
+    2,
+    3,
+    4
+   ],
+   "auswahl": [
+    false,
+    true,
+    true,
+    false,
+    false,
+    false
+   ],
+   "vorher": {
+    "gesichert": [
+     true,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     true,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfPunkte": 100,
+    "zugPunkte": 100
+   },
+   "punkteWurf": 200,
+   "hatPunkte": true,
+   "erwartet": {
+    "gesichert": [
+     true,
+     true,
+     true,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     true,
+     true,
+     true,
+     false,
+     false,
+     false
+    ],
+    "werte": [
+     1,
+     5,
+     5
+    ],
+    "punkte": 200,
+    "dazu": 100,
+    "wurfPunkte": 200,
+    "zugPunkte": 200,
+    "alle": false
+   }
+  },
+  {
+   "name": "vierter_gleicher",
+   "wurf": [
+    2,
+    2,
+    2,
+    2,
+    1,
+    6
+   ],
+   "auswahl": [
+    false,
+    false,
+    false,
+    true,
+    false,
+    false
+   ],
+   "vorher": {
+    "gesichert": [
+     true,
+     true,
+     true,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     true,
+     true,
+     true,
+     false,
+     false,
+     false
+    ],
+    "wurfPunkte": 200,
+    "zugPunkte": 200
+   },
+   "punkteWurf": 500,
+   "hatPunkte": true,
+   "erwartet": {
+    "gesichert": [
+     true,
+     true,
+     true,
+     true,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     true,
+     true,
+     true,
+     true,
+     false,
+     false
+    ],
+    "werte": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "punkte": 400,
+    "dazu": 200,
+    "wurfPunkte": 400,
+    "zugPunkte": 400,
+    "alle": false
+   }
+  },
+  {
+   "name": "vierter_und_einser",
+   "wurf": [
+    2,
+    2,
+    2,
+    2,
+    1,
+    6
+   ],
+   "auswahl": [
+    false,
+    false,
+    false,
+    true,
+    true,
+    false
+   ],
+   "vorher": {
+    "gesichert": [
+     true,
+     true,
+     true,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     true,
+     true,
+     true,
+     false,
+     false,
+     false
+    ],
+    "wurfPunkte": 200,
+    "zugPunkte": 200
+   },
+   "punkteWurf": 500,
+   "hatPunkte": true,
+   "erwartet": {
+    "gesichert": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     false
+    ],
+    "wurfGesichert": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     false
+    ],
+    "werte": [
+     2,
+     2,
+     2,
+     2,
+     1
+    ],
+    "punkte": 500,
+    "dazu": 300,
+    "wurfPunkte": 500,
+    "zugPunkte": 500,
+    "alle": false
+   }
+  },
+  {
+   "name": "alle_sechs_gesichert",
+   "wurf": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "auswahl": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "vorher": {
+    "gesichert": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfPunkte": 0,
+    "zugPunkte": 0
+   },
+   "punkteWurf": 4000,
+   "hatPunkte": true,
+   "erwartet": {
+    "gesichert": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "werte": [],
+    "punkte": 0,
+    "dazu": 0,
+    "wurfPunkte": 0,
+    "zugPunkte": 0,
+    "alle": true
+   }
+  },
+  {
+   "name": "fuenfer_nach_gesicherten",
+   "wurf": [
+    3,
+    4,
+    6,
+    5,
+    5,
+    2
+   ],
+   "auswahl": [
+    false,
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "vorher": {
+    "gesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfPunkte": 0,
+    "zugPunkte": 0
+   },
+   "punkteWurf": 100,
+   "hatPunkte": true,
+   "erwartet": {
+    "gesichert": [
+     false,
+     false,
+     false,
+     true,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     true,
+     false,
+     false
+    ],
+    "werte": [
+     5
+    ],
+    "punkte": 50,
+    "dazu": 50,
+    "wurfPunkte": 50,
+    "zugPunkte": 50,
+    "alle": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,392 @@
+{
+ "hinweis": "Prüfvektor für Poker: Rang der Karte und Wert der besten Fünf (Kategorie 0–8 und bis zu fünf Stichwerte). Die Kategorie ist wert >> 20, die Stichwerte sind die fünf 4-Bit-Gruppen darunter.",
+ "raenge": [
+  {
+   "karte": "2h",
+   "rang": 2
+  },
+  {
+   "karte": "3h",
+   "rang": 3
+  },
+  {
+   "karte": "4h",
+   "rang": 4
+  },
+  {
+   "karte": "5h",
+   "rang": 5
+  },
+  {
+   "karte": "6h",
+   "rang": 6
+  },
+  {
+   "karte": "7h",
+   "rang": 7
+  },
+  {
+   "karte": "8h",
+   "rang": 8
+  },
+  {
+   "karte": "9h",
+   "rang": 9
+  },
+  {
+   "karte": "Th",
+   "rang": 10
+  },
+  {
+   "karte": "Jh",
+   "rang": 11
+  },
+  {
+   "karte": "Qh",
+   "rang": 12
+  },
+  {
+   "karte": "Kh",
+   "rang": 13
+  },
+  {
+   "karte": "Ah",
+   "rang": 14
+  }
+ ],
+ "wert5": [
+  {
+   "name": "Royal Flush",
+   "karten": [
+    "Ah",
+    "Kh",
+    "Qh",
+    "Jh",
+    "Th"
+   ],
+   "kategorie": 8,
+   "folge": [
+    14,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Straight Flush",
+   "karten": [
+    "9h",
+    "8h",
+    "7h",
+    "6h",
+    "5h"
+   ],
+   "kategorie": 8,
+   "folge": [
+    9,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Steel Wheel",
+   "karten": [
+    "Ah",
+    "2h",
+    "3h",
+    "4h",
+    "5h"
+   ],
+   "kategorie": 8,
+   "folge": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Vierling",
+   "karten": [
+    "Ah",
+    "Ad",
+    "Ac",
+    "As",
+    "Kh"
+   ],
+   "kategorie": 7,
+   "folge": [
+    14,
+    13,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Full House",
+   "karten": [
+    "Ah",
+    "Ad",
+    "Ac",
+    "Kh",
+    "Kd"
+   ],
+   "kategorie": 6,
+   "folge": [
+    14,
+    13,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Flush",
+   "karten": [
+    "Ah",
+    "Jh",
+    "8h",
+    "5h",
+    "2h"
+   ],
+   "kategorie": 5,
+   "folge": [
+    14,
+    11,
+    8,
+    5,
+    2
+   ]
+  },
+  {
+   "name": "Straße",
+   "karten": [
+    "Ah",
+    "Kd",
+    "Qc",
+    "Js",
+    "Th"
+   ],
+   "kategorie": 4,
+   "folge": [
+    14,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Straße unten",
+   "karten": [
+    "Ah",
+    "2d",
+    "3c",
+    "4s",
+    "5h"
+   ],
+   "kategorie": 4,
+   "folge": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Drilling",
+   "karten": [
+    "Ah",
+    "Ad",
+    "Ac",
+    "Kh",
+    "Qd"
+   ],
+   "kategorie": 3,
+   "folge": [
+    14,
+    13,
+    12,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Zwei Paare",
+   "karten": [
+    "Ah",
+    "Ad",
+    "Kh",
+    "Kd",
+    "Qc"
+   ],
+   "kategorie": 2,
+   "folge": [
+    14,
+    13,
+    12,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Paar",
+   "karten": [
+    "Ah",
+    "Ad",
+    "Kh",
+    "Qd",
+    "Jc"
+   ],
+   "kategorie": 1,
+   "folge": [
+    14,
+    13,
+    12,
+    11,
+    0
+   ]
+  },
+  {
+   "name": "Höchste Karte",
+   "karten": [
+    "Ah",
+    "Kd",
+    "Qc",
+    "Js",
+    "9h"
+   ],
+   "kategorie": 0,
+   "folge": [
+    14,
+    13,
+    12,
+    11,
+    9
+   ]
+  }
+ ],
+ "best": [
+  {
+   "name": "Straße aus sieben",
+   "karten": [
+    "Ah",
+    "Kh",
+    "Qh",
+    "Jh",
+    "Th",
+    "2c",
+    "3d"
+   ],
+   "kategorie": 8,
+   "folge": [
+    14,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Straße schlägt Paar",
+   "karten": [
+    "As",
+    "Ks",
+    "Qd",
+    "Jc",
+    "Th",
+    "9s",
+    "8s"
+   ],
+   "kategorie": 4,
+   "folge": [
+    14,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Vierling aus sieben",
+   "karten": [
+    "7s",
+    "7d",
+    "7c",
+    "7h",
+    "2s",
+    "3d",
+    "4c"
+   ],
+   "kategorie": 7,
+   "folge": [
+    7,
+    4,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Flush aus sieben",
+   "karten": [
+    "2s",
+    "3s",
+    "4s",
+    "5s",
+    "7s",
+    "9h",
+    "Td"
+   ],
+   "kategorie": 5,
+   "folge": [
+    7,
+    5,
+    4,
+    3,
+    2
+   ]
+  },
+  {
+   "name": "Nur fünf Karten",
+   "karten": [
+    "Ah",
+    "Ad",
+    "Kh",
+    "Qd",
+    "Jc"
+   ],
+   "kategorie": 1,
+   "folge": [
+    14,
+    13,
+    12,
+    11,
+    0
+   ]
+  },
+  {
+   "name": "Zu wenig Karten",
+   "karten": [
+    "Ah",
+    "Ad",
+    "Kh",
+    "Qd"
+   ],
+   "kategorie": 0,
+   "folge": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ ]
+}

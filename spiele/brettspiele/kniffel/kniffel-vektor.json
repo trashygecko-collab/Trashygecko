@@ -1,0 +1,987 @@
+{
+ "stand": "2026-12-09",
+ "wuerfe": [
+  {
+   "wuerfel": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "punkte": {
+    "chance": 5,
+    "fives": 0,
+    "four": 5,
+    "fours": 0,
+    "full": 0,
+    "kniffel": 50,
+    "large": 0,
+    "ones": 5,
+    "sixes": 0,
+    "small": 0,
+    "three": 5,
+    "threes": 0,
+    "twos": 0
+   }
+  },
+  {
+   "wuerfel": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "punkte": {
+    "chance": 10,
+    "fives": 0,
+    "four": 10,
+    "fours": 0,
+    "full": 0,
+    "kniffel": 50,
+    "large": 0,
+    "ones": 0,
+    "sixes": 0,
+    "small": 0,
+    "three": 10,
+    "threes": 0,
+    "twos": 10
+   }
+  },
+  {
+   "wuerfel": [
+    6,
+    6,
+    6,
+    6,
+    6
+   ],
+   "punkte": {
+    "chance": 30,
+    "fives": 0,
+    "four": 30,
+    "fours": 0,
+    "full": 0,
+    "kniffel": 50,
+    "large": 0,
+    "ones": 0,
+    "sixes": 30,
+    "small": 0,
+    "three": 30,
+    "threes": 0,
+    "twos": 0
+   }
+  },
+  {
+   "wuerfel": [
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "punkte": {
+    "chance": 25,
+    "fives": 25,
+    "four": 25,
+    "fours": 0,
+    "full": 0,
+    "kniffel": 50,
+    "large": 0,
+    "ones": 0,
+    "sixes": 0,
+    "small": 0,
+    "three": 25,
+    "threes": 0,
+    "twos": 0
+   }
+  },
+  {
+   "wuerfel": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "punkte": {
+    "chance": 15,
+    "fives": 5,
+    "four": 0,
+    "fours": 4,
+    "full": 0,
+    "kniffel": 0,
+    "large": 40,
+    "ones": 1,
+    "sixes": 0,
+    "small": 30,
+    "three": 0,
+    "threes": 3,
+    "twos": 2
+   }
+  },
+  {
+   "wuerfel": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "punkte": {
+    "chance": 20,
+    "fives": 5,
+    "four": 0,
+    "fours": 4,
+    "full": 0,
+    "kniffel": 0,
+    "large": 40,
+    "ones": 0,
+    "sixes": 6,
+    "small": 30,
+    "three": 0,
+    "threes": 3,
+    "twos": 2
+   }
+  },
+  {
+   "wuerfel": [
+    1,
+    2,
+    3,
+    4,
+    6
+   ],
+   "punkte": {
+    "chance": 16,
+    "fives": 0,
+    "four": 0,
+    "fours": 4,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 1,
+    "sixes": 6,
+    "small": 30,
+    "three": 0,
+    "threes": 3,
+    "twos": 2
+   }
+  },
+  {
+   "wuerfel": [
+    1,
+    2,
+    3,
+    5,
+    6
+   ],
+   "punkte": {
+    "chance": 17,
+    "fives": 5,
+    "four": 0,
+    "fours": 0,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 1,
+    "sixes": 6,
+    "small": 0,
+    "three": 0,
+    "threes": 3,
+    "twos": 2
+   }
+  },
+  {
+   "wuerfel": [
+    1,
+    1,
+    2,
+    2,
+    3
+   ],
+   "punkte": {
+    "chance": 9,
+    "fives": 0,
+    "four": 0,
+    "fours": 0,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 2,
+    "sixes": 0,
+    "small": 0,
+    "three": 0,
+    "threes": 3,
+    "twos": 4
+   }
+  },
+  {
+   "wuerfel": [
+    1,
+    1,
+    2,
+    2,
+    2
+   ],
+   "punkte": {
+    "chance": 8,
+    "fives": 0,
+    "four": 0,
+    "fours": 0,
+    "full": 25,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 2,
+    "sixes": 0,
+    "small": 0,
+    "three": 8,
+    "threes": 0,
+    "twos": 6
+   }
+  },
+  {
+   "wuerfel": [
+    3,
+    3,
+    3,
+    5,
+    5
+   ],
+   "punkte": {
+    "chance": 19,
+    "fives": 10,
+    "four": 0,
+    "fours": 0,
+    "full": 25,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 0,
+    "sixes": 0,
+    "small": 0,
+    "three": 19,
+    "threes": 9,
+    "twos": 0
+   }
+  },
+  {
+   "wuerfel": [
+    4,
+    4,
+    4,
+    5,
+    5
+   ],
+   "punkte": {
+    "chance": 22,
+    "fives": 10,
+    "four": 0,
+    "fours": 12,
+    "full": 25,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 0,
+    "sixes": 0,
+    "small": 0,
+    "three": 22,
+    "threes": 0,
+    "twos": 0
+   }
+  },
+  {
+   "wuerfel": [
+    4,
+    4,
+    4,
+    4,
+    5
+   ],
+   "punkte": {
+    "chance": 21,
+    "fives": 5,
+    "four": 21,
+    "fours": 16,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 0,
+    "sixes": 0,
+    "small": 0,
+    "three": 21,
+    "threes": 0,
+    "twos": 0
+   }
+  },
+  {
+   "wuerfel": [
+    2,
+    2,
+    2,
+    5,
+    6
+   ],
+   "punkte": {
+    "chance": 17,
+    "fives": 5,
+    "four": 0,
+    "fours": 0,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 0,
+    "sixes": 6,
+    "small": 0,
+    "three": 17,
+    "threes": 0,
+    "twos": 6
+   }
+  },
+  {
+   "wuerfel": [
+    1,
+    1,
+    1,
+    2,
+    3
+   ],
+   "punkte": {
+    "chance": 8,
+    "fives": 0,
+    "four": 0,
+    "fours": 0,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 3,
+    "sixes": 0,
+    "small": 0,
+    "three": 8,
+    "threes": 3,
+    "twos": 2
+   }
+  },
+  {
+   "wuerfel": [
+    6,
+    6,
+    5,
+    5,
+    4
+   ],
+   "punkte": {
+    "chance": 26,
+    "fives": 10,
+    "four": 0,
+    "fours": 4,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 0,
+    "sixes": 12,
+    "small": 0,
+    "three": 0,
+    "threes": 0,
+    "twos": 0
+   }
+  },
+  {
+   "wuerfel": [
+    3,
+    4,
+    5,
+    6,
+    6
+   ],
+   "punkte": {
+    "chance": 24,
+    "fives": 5,
+    "four": 0,
+    "fours": 4,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 0,
+    "sixes": 12,
+    "small": 30,
+    "three": 0,
+    "threes": 3,
+    "twos": 0
+   }
+  },
+  {
+   "wuerfel": [
+    1,
+    2,
+    2,
+    3,
+    4
+   ],
+   "punkte": {
+    "chance": 12,
+    "fives": 0,
+    "four": 0,
+    "fours": 4,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 1,
+    "sixes": 0,
+    "small": 30,
+    "three": 0,
+    "threes": 3,
+    "twos": 4
+   }
+  },
+  {
+   "wuerfel": [
+    5,
+    5,
+    5,
+    1,
+    1
+   ],
+   "punkte": {
+    "chance": 17,
+    "fives": 15,
+    "four": 0,
+    "fours": 0,
+    "full": 25,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 2,
+    "sixes": 0,
+    "small": 0,
+    "three": 17,
+    "threes": 0,
+    "twos": 0
+   }
+  },
+  {
+   "wuerfel": [
+    2,
+    2,
+    3,
+    3,
+    6
+   ],
+   "punkte": {
+    "chance": 16,
+    "fives": 0,
+    "four": 0,
+    "fours": 0,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 0,
+    "sixes": 6,
+    "small": 0,
+    "three": 0,
+    "threes": 6,
+    "twos": 4
+   }
+  },
+  {
+   "wuerfel": [
+    1,
+    3,
+    3,
+    3,
+    6
+   ],
+   "punkte": {
+    "chance": 16,
+    "fives": 0,
+    "four": 0,
+    "fours": 0,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 1,
+    "sixes": 6,
+    "small": 0,
+    "three": 16,
+    "threes": 9,
+    "twos": 0
+   }
+  },
+  {
+   "wuerfel": [
+    6,
+    6,
+    6,
+    1,
+    2
+   ],
+   "punkte": {
+    "chance": 21,
+    "fives": 0,
+    "four": 0,
+    "fours": 0,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 1,
+    "sixes": 18,
+    "small": 0,
+    "three": 21,
+    "threes": 0,
+    "twos": 2
+   }
+  },
+  {
+   "wuerfel": [
+    1,
+    1,
+    1,
+    1,
+    2
+   ],
+   "punkte": {
+    "chance": 6,
+    "fives": 0,
+    "four": 6,
+    "fours": 0,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 4,
+    "sixes": 0,
+    "small": 0,
+    "three": 6,
+    "threes": 0,
+    "twos": 2
+   }
+  },
+  {
+   "wuerfel": [
+    2,
+    4,
+    6,
+    2,
+    4
+   ],
+   "punkte": {
+    "chance": 18,
+    "fives": 0,
+    "four": 0,
+    "fours": 8,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 0,
+    "sixes": 6,
+    "small": 0,
+    "three": 0,
+    "threes": 0,
+    "twos": 4
+   }
+  }
+ ],
+ "gesamt": [
+  {
+   "punkte": {
+    "chance": null,
+    "fives": null,
+    "four": null,
+    "fours": null,
+    "full": null,
+    "kniffel": null,
+    "large": null,
+    "ones": null,
+    "sixes": null,
+    "small": null,
+    "three": null,
+    "threes": null,
+    "twos": null
+   },
+   "kniffelBonus": 0,
+   "gesamt": 0
+  },
+  {
+   "punkte": {
+    "chance": 22,
+    "fives": null,
+    "four": null,
+    "fours": null,
+    "full": null,
+    "kniffel": null,
+    "large": null,
+    "ones": null,
+    "sixes": null,
+    "small": null,
+    "three": null,
+    "threes": null,
+    "twos": null
+   },
+   "kniffelBonus": 0,
+   "gesamt": 22
+  },
+  {
+   "punkte": {
+    "chance": 0,
+    "fives": 15,
+    "four": 0,
+    "fours": 12,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 3,
+    "sixes": 18,
+    "small": 0,
+    "three": 0,
+    "threes": 9,
+    "twos": 6
+   },
+   "kniffelBonus": 0,
+   "gesamt": 98
+  },
+  {
+   "punkte": {
+    "chance": 0,
+    "fives": 15,
+    "four": 0,
+    "fours": 12,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 2,
+    "sixes": 18,
+    "small": 0,
+    "three": 0,
+    "threes": 9,
+    "twos": 6
+   },
+   "kniffelBonus": 0,
+   "gesamt": 62
+  },
+  {
+   "punkte": {
+    "chance": 25,
+    "fives": 15,
+    "four": 20,
+    "fours": 12,
+    "full": 25,
+    "kniffel": 50,
+    "large": 40,
+    "ones": 3,
+    "sixes": 18,
+    "small": 30,
+    "three": 20,
+    "threes": 9,
+    "twos": 6
+   },
+   "kniffelBonus": 100,
+   "gesamt": 408
+  },
+  {
+   "punkte": {
+    "chance": 25,
+    "fives": 15,
+    "four": 20,
+    "fours": 12,
+    "full": 25,
+    "kniffel": 50,
+    "large": 40,
+    "ones": 2,
+    "sixes": 18,
+    "small": 30,
+    "three": 20,
+    "threes": 9,
+    "twos": 6
+   },
+   "kniffelBonus": 100,
+   "gesamt": 372
+  }
+ ],
+ "bonus": [
+  {
+   "punkte": {
+    "chance": null,
+    "fives": null,
+    "four": null,
+    "fours": null,
+    "full": null,
+    "kniffel": 50,
+    "large": null,
+    "ones": null,
+    "sixes": null,
+    "small": null,
+    "three": null,
+    "threes": null,
+    "twos": null
+   },
+   "kategorie": "chance",
+   "wuerfel": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "bonus": 100
+  },
+  {
+   "punkte": {
+    "chance": null,
+    "fives": null,
+    "four": null,
+    "fours": null,
+    "full": null,
+    "kniffel": 50,
+    "large": null,
+    "ones": null,
+    "sixes": null,
+    "small": null,
+    "three": null,
+    "threes": null,
+    "twos": null
+   },
+   "kategorie": "chance",
+   "wuerfel": [
+    4,
+    4,
+    4,
+    4,
+    5
+   ],
+   "bonus": 0
+  },
+  {
+   "punkte": {
+    "chance": null,
+    "fives": null,
+    "four": null,
+    "fours": null,
+    "full": null,
+    "kniffel": 50,
+    "large": null,
+    "ones": null,
+    "sixes": null,
+    "small": null,
+    "three": null,
+    "threes": null,
+    "twos": null
+   },
+   "kategorie": "kniffel",
+   "wuerfel": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "bonus": 0
+  },
+  {
+   "punkte": {
+    "chance": null,
+    "fives": null,
+    "four": null,
+    "fours": null,
+    "full": null,
+    "kniffel": 0,
+    "large": null,
+    "ones": null,
+    "sixes": null,
+    "small": null,
+    "three": null,
+    "threes": null,
+    "twos": null
+   },
+   "kategorie": "chance",
+   "wuerfel": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "bonus": 0
+  },
+  {
+   "punkte": {
+    "chance": null,
+    "fives": null,
+    "four": null,
+    "fours": null,
+    "full": null,
+    "kniffel": null,
+    "large": null,
+    "ones": null,
+    "sixes": null,
+    "small": null,
+    "three": null,
+    "threes": null,
+    "twos": null
+   },
+   "kategorie": "chance",
+   "wuerfel": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "bonus": 0
+  }
+ ],
+ "wahl": [
+  {
+   "punkte": {
+    "chance": null,
+    "fives": null,
+    "four": null,
+    "fours": null,
+    "full": null,
+    "kniffel": null,
+    "large": null,
+    "ones": null,
+    "sixes": null,
+    "small": null,
+    "three": null,
+    "threes": null,
+    "twos": null
+   },
+   "wuerfel": [
+    1,
+    1,
+    1,
+    2,
+    2
+   ],
+   "bestes": "full",
+   "schlechtestes": "threes"
+  },
+  {
+   "punkte": {
+    "chance": null,
+    "fives": null,
+    "four": null,
+    "fours": null,
+    "full": null,
+    "kniffel": null,
+    "large": null,
+    "ones": null,
+    "sixes": null,
+    "small": null,
+    "three": null,
+    "threes": null,
+    "twos": null
+   },
+   "wuerfel": [
+    6,
+    6,
+    6,
+    6,
+    6
+   ],
+   "bestes": "kniffel",
+   "schlechtestes": "ones"
+  },
+  {
+   "punkte": {
+    "chance": null,
+    "fives": 0,
+    "four": null,
+    "fours": 0,
+    "full": null,
+    "kniffel": null,
+    "large": null,
+    "ones": 0,
+    "sixes": 0,
+    "small": null,
+    "three": null,
+    "threes": 0,
+    "twos": 0
+   },
+   "wuerfel": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "bestes": "large",
+   "schlechtestes": "three"
+  },
+  {
+   "punkte": {
+    "chance": 0,
+    "fives": null,
+    "four": null,
+    "fours": null,
+    "full": null,
+    "kniffel": 50,
+    "large": null,
+    "ones": null,
+    "sixes": null,
+    "small": null,
+    "three": null,
+    "threes": null,
+    "twos": null
+   },
+   "wuerfel": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "bestes": "ones",
+   "schlechtestes": "twos"
+  },
+  {
+   "punkte": {
+    "chance": null,
+    "fives": null,
+    "four": null,
+    "fours": null,
+    "full": null,
+    "kniffel": null,
+    "large": null,
+    "ones": null,
+    "sixes": null,
+    "small": null,
+    "three": null,
+    "threes": null,
+    "twos": null
+   },
+   "wuerfel": [
+    2,
+    3,
+    5,
+    6,
+    6
+   ],
+   "bestes": "chance",
+   "schlechtestes": "ones"
+  },
+  {
+   "punkte": {
+    "chance": null,
+    "fives": 0,
+    "four": 0,
+    "fours": 0,
+    "full": 0,
+    "kniffel": 0,
+    "large": 0,
+    "ones": 0,
+    "sixes": 0,
+    "small": 0,
+    "three": 0,
+    "threes": 0,
+    "twos": 0
+   },
+   "wuerfel": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "bestes": "chance",
+   "schlechtestes": "chance"
+  }
+ ]
+}

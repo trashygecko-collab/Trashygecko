@@ -179,6 +179,25 @@ func maumauActiveSuit(g *MauMauGame) string {
 	return ""
 }
 
+// maumauStartkarte sagt, ob eine Karte als erste offene taugt. 7, 8 und Bube
+// würden sofort jemanden treffen. Dieselbe Regel steht in maumau-regeln.js.
+func maumauStartkarte(wert string) bool {
+	return wert != "7" && wert != "8" && wert != "B"
+}
+
+// maumauZiehtKarten: die 7 lässt zwei Karten ziehen, sonst keine.
+func maumauZiehtKarten(wert string) int {
+	if wert == "7" {
+		return 2
+	}
+	return 0
+}
+
+// maumauUeberspringt: nach der 7 und der 8 fällt der Nächste aus.
+func maumauUeberspringt(wert string) bool {
+	return wert == "7" || wert == "8"
+}
+
 func maumauPlayable(g *MauMauGame, card MauCard) bool {
 	if g.Top == nil {
 		return true
@@ -203,7 +222,7 @@ func maumauDeal(g *MauMauGame) {
 		}
 	}
 	first, ok := maumauDrawCard(g)
-	for ok && (first.Value == "7" || first.Value == "8" || first.Value == "B") {
+	for ok && !maumauStartkarte(first.Value) {
 		g.Deck = append([]MauCard{first}, g.Deck...)
 		first, ok = maumauDrawCard(g)
 	}
@@ -262,14 +281,15 @@ func maumauFinishTurn(g *MauMauGame, seat int, played MauCard) {
 	switch played.Value {
 	case "7":
 		victim := g.Players[next]
-		drawn := maumauGiveCards(g, next, 2)
+		drawn := maumauGiveCards(g, next, maumauZiehtKarten(played.Value))
 		g.Note = victim.Name + " zieht " + maumauCountText(drawn) + " und setzt aus."
-		next = maumauNext(g, next)
 	case "8":
 		g.Note = g.Players[next].Name + " setzt aus."
-		next = maumauNext(g, next)
 	default:
 		g.Note = g.Players[next].Name + " ist am Zug."
+	}
+	if maumauUeberspringt(played.Value) {
+		next = maumauNext(g, next)
 	}
 	g.Current = next
 	g.Phase = "playing"

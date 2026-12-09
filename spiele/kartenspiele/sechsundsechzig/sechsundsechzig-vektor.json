@@ -1,0 +1,330 @@
+{
+ "hinweis": "Prüfvektor für Sechsundsechzig: Kartenwerte, Ansagen und Punkte für den Rundensieger. Karten sind Farbe*100 + Wert.",
+ "ziel": 66,
+ "bummerl": 7,
+ "karten": [
+  {
+   "karte": 9,
+   "punkte": 0
+  },
+  {
+   "karte": 10,
+   "punkte": 10
+  },
+  {
+   "karte": 11,
+   "punkte": 2
+  },
+  {
+   "karte": 12,
+   "punkte": 3
+  },
+  {
+   "karte": 13,
+   "punkte": 4
+  },
+  {
+   "karte": 14,
+   "punkte": 11
+  },
+  {
+   "karte": 109,
+   "punkte": 0
+  },
+  {
+   "karte": 110,
+   "punkte": 10
+  },
+  {
+   "karte": 111,
+   "punkte": 2
+  },
+  {
+   "karte": 112,
+   "punkte": 3
+  },
+  {
+   "karte": 113,
+   "punkte": 4
+  },
+  {
+   "karte": 114,
+   "punkte": 11
+  },
+  {
+   "karte": 209,
+   "punkte": 0
+  },
+  {
+   "karte": 210,
+   "punkte": 10
+  },
+  {
+   "karte": 211,
+   "punkte": 2
+  },
+  {
+   "karte": 212,
+   "punkte": 3
+  },
+  {
+   "karte": 213,
+   "punkte": 4
+  },
+  {
+   "karte": 214,
+   "punkte": 11
+  },
+  {
+   "karte": 309,
+   "punkte": 0
+  },
+  {
+   "karte": 310,
+   "punkte": 10
+  },
+  {
+   "karte": 311,
+   "punkte": 2
+  },
+  {
+   "karte": 312,
+   "punkte": 3
+  },
+  {
+   "karte": 313,
+   "punkte": 4
+  },
+  {
+   "karte": 314,
+   "punkte": 11
+  }
+ ],
+ "ansagen": [
+  {
+   "farbe": 0,
+   "trumpf": 0,
+   "wert": 40
+  },
+  {
+   "farbe": 1,
+   "trumpf": 0,
+   "wert": 20
+  },
+  {
+   "farbe": 2,
+   "trumpf": 2,
+   "wert": 40
+  },
+  {
+   "farbe": 3,
+   "trumpf": 1,
+   "wert": 20
+  }
+ ],
+ "punkteFuer": [
+  {
+   "gesperrt": false,
+   "sperrer": -1,
+   "gegnerSticheBeimSperren": 0,
+   "stiche": [
+    3,
+    0
+   ],
+   "augen": [
+    66,
+    20
+   ],
+   "ansage": [
+    0,
+    0
+   ],
+   "sieger": 0,
+   "punkte": 3
+  },
+  {
+   "gesperrt": false,
+   "sperrer": -1,
+   "gegnerSticheBeimSperren": 0,
+   "stiche": [
+    4,
+    2
+   ],
+   "augen": [
+    70,
+    30
+   ],
+   "ansage": [
+    0,
+    0
+   ],
+   "sieger": 0,
+   "punkte": 2
+  },
+  {
+   "gesperrt": false,
+   "sperrer": -1,
+   "gegnerSticheBeimSperren": 0,
+   "stiche": [
+    4,
+    2
+   ],
+   "augen": [
+    70,
+    32
+   ],
+   "ansage": [
+    0,
+    0
+   ],
+   "sieger": 0,
+   "punkte": 2
+  },
+  {
+   "gesperrt": false,
+   "sperrer": -1,
+   "gegnerSticheBeimSperren": 0,
+   "stiche": [
+    4,
+    2
+   ],
+   "augen": [
+    70,
+    20
+   ],
+   "ansage": [
+    0,
+    20
+   ],
+   "sieger": 0,
+   "punkte": 1
+  },
+  {
+   "gesperrt": false,
+   "sperrer": -1,
+   "gegnerSticheBeimSperren": 0,
+   "stiche": [
+    5,
+    1
+   ],
+   "augen": [
+    70,
+    12
+   ],
+   "ansage": [
+    0,
+    20
+   ],
+   "sieger": 0,
+   "punkte": 2
+  },
+  {
+   "gesperrt": true,
+   "sperrer": 1,
+   "gegnerSticheBeimSperren": 0,
+   "stiche": [
+    3,
+    0
+   ],
+   "augen": [
+    66,
+    20
+   ],
+   "ansage": [
+    0,
+    0
+   ],
+   "sieger": 0,
+   "punkte": 3
+  },
+  {
+   "gesperrt": true,
+   "sperrer": 1,
+   "gegnerSticheBeimSperren": 2,
+   "stiche": [
+    3,
+    2
+   ],
+   "augen": [
+    66,
+    20
+   ],
+   "ansage": [
+    0,
+    0
+   ],
+   "sieger": 0,
+   "punkte": 2
+  },
+  {
+   "gesperrt": true,
+   "sperrer": 0,
+   "gegnerSticheBeimSperren": 1,
+   "stiche": [
+    5,
+    0
+   ],
+   "augen": [
+    70,
+    20
+   ],
+   "ansage": [
+    0,
+    0
+   ],
+   "sieger": 0,
+   "punkte": 3
+  },
+  {
+   "gesperrt": false,
+   "sperrer": -1,
+   "gegnerSticheBeimSperren": 0,
+   "stiche": [
+    0,
+    4
+   ],
+   "augen": [
+    20,
+    70
+   ],
+   "ansage": [
+    0,
+    0
+   ],
+   "sieger": 1,
+   "punkte": 3
+  }
+ ],
+ "ansagenGueltig": [
+  {
+   "stiche": 0,
+   "ansage": 20,
+   "ergebnis": 0
+  },
+  {
+   "stiche": 0,
+   "ansage": 40,
+   "ergebnis": 0
+  },
+  {
+   "stiche": 0,
+   "ansage": 0,
+   "ergebnis": 0
+  },
+  {
+   "stiche": 1,
+   "ansage": 20,
+   "ergebnis": 20
+  },
+  {
+   "stiche": 2,
+   "ansage": 40,
+   "ergebnis": 40
+  },
+  {
+   "stiche": 3,
+   "ansage": 0,
+   "ergebnis": 0
+  }
+ ]
+}

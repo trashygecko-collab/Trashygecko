@@ -38,8 +38,7 @@
   var STUFEN = ["leicht", "mittel", "schwer"];
   var STILE = ["normal", "maedchen", "buben"];
   var MODI = ["computer", "lokal"];
-  var VALUES = [["2", 2], ["3", 3], ["4", 4], ["5", 5], ["6", 6], ["7", 7],
-    ["8", 8], ["9", 9], ["10", 10], ["B", 11], ["D", 12], ["K", 13], ["A", 14]];
+  var VALUES = ArschlochRegeln.werte;
   var SUITS = [{ s: "♣", c: "black" }, { s: "♠", c: "black" },
     { s: "♥", c: "red" }, { s: "♦", c: "red" }];
 
@@ -335,26 +334,9 @@
     return -1;
   }
   function spielbareIndizes(p) {
-    var out = [];
-    if (!S.sp || S.sp.status !== "playing" || !p || p !== aktuellerSpieler() || !p.active) return out;
-    if (!S.sp.trick) {
-      for (var i = 0; i < p.hand.length; i++) out.push(i);
-      return out;
-    }
-    var need = S.sp.trick.cards.length;
-    var gruppen = {};
-    for (var k = 0; k < p.hand.length; k++) {
-      var r = p.hand[k].r;
-      if (!gruppen[r]) gruppen[r] = [];
-      gruppen[r].push(k);
-    }
-    Object.keys(gruppen).forEach(function (r) {
-      if (Number(r) > S.sp.trick.rank && gruppen[r].length >= need) {
-        out = out.concat(gruppen[r]);
-      }
-    });
-    out.sort(function (a, b) { return a - b; });
-    return out;
+    if (!S.sp || S.sp.status !== "playing" || !p || p !== aktuellerSpieler() || !p.active) return [];
+    var stich = S.sp.trick;
+    return ArschlochRegeln.erlaubt(p.hand, stich ? stich.cards.length : 0, stich ? stich.rank : 0);
   }
   function auswahlGueltig() {
     if (!S.sp || !S.wahl.length) return false;
@@ -363,10 +345,9 @@
     var karten = S.wahl.map(function (i) { return p.hand[i]; });
     if (karten.some(function (k) { return !k; })) return false;
     if (!karten.every(function (k) { return k.r === karten[0].r; })) return false;
-    if (S.sp.trick) {
-      return karten.length === S.sp.trick.cards.length && karten[0].r > S.sp.trick.rank;
-    }
-    return karten.length <= 4;
+    var stich = S.sp.trick;
+    return !ArschlochRegeln.stichFehler(karten.length, karten[0].r,
+      stich ? stich.cards.length : 0, stich ? stich.rank : 0);
   }
   function darflokalSpielen() {
     if (!S.sp || S.sp.status !== "playing" || S.pausiert || S.startbildschirm) return false;
@@ -384,14 +365,6 @@
   function raengeZaehlen() {
     return S.sp.players.filter(function (p) { return p.rank > 0; }).length;
   }
-  function rangName(rang, n) {
-    if (rang === 1) return "Präsident";
-    if (rang === 2) return "Vizepräsident";
-    if (rang === n) return "Arschloch";
-    if (rang === n - 1) return "Vize-Arschloch";
-    return "Bürger";
-  }
-
   function kartenTauschen(hoch, tief, anzahl) {
     var a = S.sp.players[hoch], b = S.sp.players[tief];
     for (var k = 0; k < anzahl; k++) {
@@ -407,15 +380,10 @@
   function kartenTauschenRunde(alteRaenge) {
     var n = S.sp.players.length;
     if (alteRaenge.length !== n) return;
-    var finden = function (rang) { return alteRaenge.indexOf(rang); };
-    var president = finden(1), arsch = finden(n);
-    if (president >= 0 && arsch >= 0) {
-      kartenTauschen(president, arsch, n === 3 ? 1 : 2);
-    }
-    if (n >= 4) {
-      var vize = finden(2), vizeArsch = finden(n - 1);
-      if (vize >= 0 && vizeArsch >= 0) kartenTauschen(vize, vizeArsch, 1);
-    }
+    ArschlochRegeln.tauschPaare(n).forEach(function (paar) {
+      var hoch = alteRaenge.indexOf(paar.oben), tief = alteRaenge.indexOf(paar.unten);
+      if (hoch >= 0 && tief >= 0) kartenTauschen(hoch, tief, paar.anzahl);
+    });
   }
 
   function geben() {
@@ -477,7 +445,7 @@
     sp.result = [];
     var sortiert = sp.players.slice().sort(function (a, b) { return a.rank - b.rank; });
     sortiert.forEach(function (p) {
-      sp.result.push(p.rank + ". " + rangName(p.rank, sp.players.length) + " – " + p.name);
+      sp.result.push(p.rank + ". " + ArschlochRegeln.rangName(p.rank, sp.players.length) + " – " + p.name);
     });
     sp.winner = sortiert.length ? sortiert[0].name : "";
     var letzter = sortiert.length ? sortiert[sortiert.length - 1].name : "";
@@ -561,11 +529,8 @@
     }
     var rang = karten[0].r;
     if (!karten.every(function (k) { return k.r === rang; })) return false;
-    if (S.sp.trick) {
-      if (karten.length !== S.sp.trick.cards.length || rang <= S.sp.trick.rank) return false;
-    } else if (karten.length > 4) {
-      return false;
-    }
+    if (ArschlochRegeln.stichFehler(karten.length, rang,
+      S.sp.trick ? S.sp.trick.cards.length : 0, S.sp.trick ? S.sp.trick.rank : 0)) return false;
     karten.sort(function (a, b) { return a.r - b.r; });
     var absteigend = indizes.slice().sort(function (a, b) { return b - a; });
     absteigend.forEach(function (index) { p.hand.splice(index, 1); });
@@ -576,7 +541,7 @@
     if (p.hand.length === 0) {
       p.active = false;
       p.rank = raengeZaehlen() + 1;
-      S.sp.note = p.name + " ist fertig und wird " + rangName(p.rank, S.sp.players.length) + ".";
+      S.sp.note = p.name + " ist fertig und wird " + ArschlochRegeln.rangName(p.rank, S.sp.players.length) + ".";
     }
     S.wahl = [];
     if (anzahlAktiv() === 1) {
@@ -737,7 +702,7 @@
       z.textContent = p.hand.length + " Karten";
       var r = document.createElement("span");
       r.className = "rang";
-      r.textContent = p.rank ? p.rank + ". " + rangName(p.rank, S.sp.players.length) : (p.passed ? "passt" : "im Spiel");
+      r.textContent = p.rank ? p.rank + ". " + ArschlochRegeln.rangName(p.rank, S.sp.players.length) : (p.passed ? "passt" : "im Spiel");
       d.append(n, z, r);
       box.appendChild(d);
     });
@@ -759,7 +724,7 @@
       z.textContent = p.count + " Karten";
       var r = document.createElement("span");
       r.className = "rang";
-      r.textContent = p.rank ? p.rank + ". " + rangName(p.rank, g.seats.length) : (p.passed ? "passt" : (p.ready ? "bereit" : "im Spiel"));
+      r.textContent = p.rank ? p.rank + ". " + ArschlochRegeln.rangName(p.rank, g.seats.length) : (p.passed ? "passt" : (p.ready ? "bereit" : "im Spiel"));
       d.append(n, z, r);
       box.appendChild(d);
     });
@@ -912,8 +877,7 @@
     if (!karten.every(function (k) { return k.rank === karten[0].rank; })) return false;
     var erlaubt = onlineSpielbar();
     for (var i = 0; i < S.wahl.length; i++) if (!erlaubt.has(S.wahl[i])) return false;
-    if (g.need) return karten.length === g.need && karten[0].rank > g.trick[0].rank;
-    return karten.length <= 4;
+    return !ArschlochRegeln.stichFehler(karten.length, karten[0].rank, g.need, g.need ? g.trick[0].rank : 0);
   }
   function onlineKarteUmschalten(index) {
     var g = S.game;
@@ -1089,12 +1053,32 @@
       var zeilen = Array.isArray(g.result) && g.result.length ? g.result : plaetze.slice().sort(function (a, b) {
         return (a.rank || 999) - (b.rank || 999);
       }).map(function (p) {
-        return p.rank ? p.rank + ". " + rangName(p.rank, plaetze.length) + " – " + p.name : "Noch offen – " + p.name;
+        return p.rank ? p.rank + ". " + ArschlochRegeln.rangName(p.rank, plaetze.length) + " – " + p.name : "Noch offen – " + p.name;
       });
       renderRangListe(zeilen);
     }
   }
+  // Ein Schlüssel je echtem Zug: Runde, wer dran ist, Stich und Handgrößen.
+  function zugSchluessel() {
+    if (S.online) {
+      var g = S.game;
+      if (!g || g.status === "invited") return "";
+      var stich = g.trick && g.trick.length
+        ? g.trick.length + ":" + g.trick[0].value + ":" + g.trickSeat : "-";
+      return "o" + (g.round || 0) + ":" + g.phase + ":" + g.current + ":" + stich + ":" +
+        (g.seats || []).map(function (s) { return s.count; }).join(",");
+    }
+    var sp = S.sp;
+    if (!sp || S.startbildschirm) return "";
+    var tisch = sp.trick ? sp.trick.cards.length + ":" + sp.trick.rank + ":" + sp.trick.player : "-";
+    return "l" + sp.round + ":" + sp.status + ":" + sp.current + ":" + tisch + ":" +
+      sp.players.map(function (p) { return p.hand.length; }).join(",");
+  }
   function render() {
+    renderInnen();
+    if (window.Kartensound) Kartensound.zug(zugSchluessel());
+  }
+  function renderInnen() {
     if (S.online) {
       zeigeSpiel();
       renderOnline();
@@ -1525,9 +1509,7 @@
     }
     var rang = hand[daten.karten[0]].rank;
     if (!daten.karten.every(function (i) { return hand[i].rank === rang; })) return fehler("aktion-nicht-erlaubt");
-    if (g.need) {
-      if (daten.karten.length !== g.need || rang <= g.trick[0].rank) return fehler("aktion-nicht-erlaubt");
-    } else if (daten.karten.length > 4) {
+    if (ArschlochRegeln.stichFehler(daten.karten.length, rang, g.need, g.need ? g.trick[0].rank : 0)) {
       return fehler("aktion-nicht-erlaubt");
     }
     S.wahl = [];

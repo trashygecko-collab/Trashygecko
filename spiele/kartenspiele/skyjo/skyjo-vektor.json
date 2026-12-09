@@ -1,0 +1,208 @@
+{
+ "hinweis": "Prüfvektor für die Skyjo-Wertung: haende je Spieler (null = entfernte Spalte), finisher (-1 = keiner), erwartete Rundenwerte.",
+ "ziel": 100,
+ "faelle": [
+  {
+   "haende": [
+    [
+     1,
+     2,
+     null,
+     3
+    ],
+    [
+     5
+    ]
+   ],
+   "finisher": -1,
+   "werte": [
+    6,
+    5
+   ]
+  },
+  {
+   "haende": [
+    [
+     10
+    ],
+    [
+     4
+    ]
+   ],
+   "finisher": 1,
+   "werte": [
+    10,
+    4
+   ]
+  },
+  {
+   "haende": [
+    [
+     5
+    ],
+    [
+     5
+    ]
+   ],
+   "finisher": 1,
+   "werte": [
+    5,
+    10
+   ]
+  },
+  {
+   "haende": [
+    [
+     3
+    ],
+    [
+     7
+    ]
+   ],
+   "finisher": 1,
+   "werte": [
+    3,
+    14
+   ]
+  },
+  {
+   "haende": [
+    [
+     8
+    ],
+    [
+     0
+    ]
+   ],
+   "finisher": 1,
+   "werte": [
+    8,
+    0
+   ]
+  },
+  {
+   "haende": [
+    [
+     0
+    ],
+    [
+     0
+    ]
+   ],
+   "finisher": 0,
+   "werte": [
+    0,
+    0
+   ]
+  },
+  {
+   "haende": [
+    [
+     -2,
+     -2,
+     -2
+    ],
+    [
+     2
+    ]
+   ],
+   "finisher": 0,
+   "werte": [
+    -6,
+    2
+   ]
+  },
+  {
+   "haende": [
+    [
+     -2
+    ],
+    [
+     -1
+    ]
+   ],
+   "finisher": 0,
+   "werte": [
+    -2,
+    -1
+   ]
+  },
+  {
+   "haende": [
+    [
+     null,
+     null
+    ],
+    [
+     1
+    ]
+   ],
+   "finisher": 0,
+   "werte": [
+    0,
+    1
+   ]
+  },
+  {
+   "haende": [
+    [
+     4
+    ],
+    [
+     1
+    ],
+    [
+     6
+    ]
+   ],
+   "finisher": 1,
+   "werte": [
+    4,
+    1,
+    6
+   ]
+  },
+  {
+   "haende": [
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     0
+    ]
+   ],
+   "finisher": 0,
+   "werte": [
+    2,
+    2,
+    0
+   ]
+  },
+  {
+   "haende": [
+    [
+     3
+    ],
+    [
+     3
+    ],
+    [
+     3
+    ],
+    [
+     3
+    ]
+   ],
+   "finisher": 2,
+   "werte": [
+    3,
+    3,
+    6,
+    3
+   ]
+  }
+ ]
+}

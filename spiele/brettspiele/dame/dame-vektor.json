@@ -1,0 +1,294 @@
+{
+ "hinweis": "Prüfvektor für Dame: Grundstellung, Sprünge, Schritte, Schlagzwang, Zugzwang und ganze Züge. Brett kompakt mit 64 Zeichen: . leer, r/b Mann, R/B Dame.",
+ "start": ".b.b.b.bb.b.b.b..b.b.b.b................r.r.r.r..r.r.r.rr.r.r.r.",
+ "springe": [
+  {
+   "name": "Dame an der Kante",
+   "brett": "...........................B.................r..................",
+   "feld": 27,
+   "zuege": [
+    [
+     54,
+     45
+    ]
+   ]
+  },
+  {
+   "name": "Dame ohne Landefeld",
+   "brett": ".........r........b.................R...........................",
+   "feld": 36,
+   "zuege": []
+  },
+  {
+   "name": "Dame weit vorn",
+   "brett": "..................b.................R...........................",
+   "feld": 36,
+   "zuege": [
+    [
+     9,
+     18
+    ]
+   ]
+  },
+  {
+   "name": "Mann ohne Landefeld",
+   "brett": "..........................r......b......r.......................",
+   "feld": 40,
+   "zuege": []
+  },
+  {
+   "name": "Mann schlägt rückwärts",
+   "brett": "........................................r........b..............",
+   "feld": 40,
+   "zuege": [
+    [
+     58,
+     49
+    ]
+   ]
+  },
+  {
+   "name": "Mann schlägt vorwärts",
+   "brett": ".................................b......r.......................",
+   "feld": 40,
+   "zuege": [
+    [
+     26,
+     33
+    ]
+   ]
+  }
+ ],
+ "schritte": [
+  {
+   "name": "Dame frei",
+   "brett": "........................................R.......................",
+   "feld": 40,
+   "felder": [
+    5,
+    12,
+    19,
+    26,
+    33,
+    49,
+    58
+   ]
+  },
+  {
+   "name": "Grundstellung rot, Feld 5/0",
+   "brett": "........................................r.......................",
+   "feld": 40,
+   "felder": [
+    33
+   ]
+  },
+  {
+   "name": "Mann blau",
+   "brett": "...................b............................................",
+   "feld": 19,
+   "felder": [
+    26,
+    28
+   ]
+  },
+  {
+   "name": "Mann hinten",
+   "brett": "...........................................r......b.............",
+   "feld": 43,
+   "felder": [
+    34,
+    36
+   ]
+  },
+  {
+   "name": "Mann vorwärts blockiert",
+   "brett": ".................................r......r.......................",
+   "feld": 40,
+   "felder": []
+  }
+ ],
+ "hatSchlag": [
+  {
+   "name": "blau ohne Schlag",
+   "brett": ".................................b......r.......................",
+   "farbe": "blue",
+   "wert": false
+  },
+  {
+   "name": "Dame mit weitem Schlag",
+   "brett": "..................b.................R...........................",
+   "farbe": "red",
+   "wert": true
+  },
+  {
+   "name": "Schlag versperrt",
+   "brett": "..........................r......b......r.......................",
+   "farbe": "red",
+   "wert": false
+  },
+  {
+   "name": "Schlagzwang rot",
+   "brett": ".................................b......r.......................",
+   "farbe": "red",
+   "wert": true
+  }
+ ],
+ "hatZug": [
+  {
+   "name": "Dame mit weitem Schlag kann ziehen",
+   "brett": "..................b.................R...........................",
+   "farbe": "red",
+   "wert": true
+  },
+  {
+   "name": "keine Figur",
+   "brett": "................................................................",
+   "farbe": "red",
+   "wert": false
+  },
+  {
+   "name": "Mann am Rand eingesperrt",
+   "brett": "..b.b......r....................................................",
+   "farbe": "red",
+   "wert": false
+  },
+  {
+   "name": "Mann kann vorwärts",
+   "brett": "...........................................r....................",
+   "farbe": "red",
+   "wert": true
+  }
+ ],
+ "zuege": [
+  {
+   "name": "Doppelschlag",
+   "brett": "...................b.............b......r.......................",
+   "farbe": "red",
+   "anzahl": 1,
+   "endbretter": [
+    "............r..................................................."
+   ]
+  },
+  {
+   "name": "Grundstellung blau",
+   "brett": ".b.b.b.bb.b.b.b..b.b.b.b................r.r.r.r..r.r.r.rr.r.r.r.",
+   "farbe": "blue",
+   "anzahl": 7,
+   "endbretter": [
+    ".b.b.b.bb.b.b.b....b.b.b..b.............r.r.r.r..r.r.r.rr.r.r.r.",
+    ".b.b.b.bb.b.b.b....b.b.bb...............r.r.r.r..r.r.r.rr.r.r.r.",
+    ".b.b.b.bb.b.b.b..b...b.b....b...........r.r.r.r..r.r.r.rr.r.r.r.",
+    ".b.b.b.bb.b.b.b..b...b.b..b.............r.r.r.r..r.r.r.rr.r.r.r.",
+    ".b.b.b.bb.b.b.b..b.b...b......b.........r.r.r.r..r.r.r.rr.r.r.r.",
+    ".b.b.b.bb.b.b.b..b.b...b....b...........r.r.r.r..r.r.r.rr.r.r.r.",
+    ".b.b.b.bb.b.b.b..b.b.b........b.........r.r.r.r..r.r.r.rr.r.r.r."
+   ]
+  },
+  {
+   "name": "Grundstellung rot",
+   "brett": ".b.b.b.bb.b.b.b..b.b.b.b................r.r.r.r..r.r.r.rr.r.r.r.",
+   "farbe": "red",
+   "anzahl": 7,
+   "endbretter": [
+    ".b.b.b.bb.b.b.b..b.b.b.b...............rr.r.r....r.r.r.rr.r.r.r.",
+    ".b.b.b.bb.b.b.b..b.b.b.b.............r..r.r...r..r.r.r.rr.r.r.r.",
+    ".b.b.b.bb.b.b.b..b.b.b.b.............r..r.r.r....r.r.r.rr.r.r.r.",
+    ".b.b.b.bb.b.b.b..b.b.b.b...........r....r...r.r..r.r.r.rr.r.r.r.",
+    ".b.b.b.bb.b.b.b..b.b.b.b...........r....r.r...r..r.r.r.rr.r.r.r.",
+    ".b.b.b.bb.b.b.b..b.b.b.b.........r........r.r.r..r.r.r.rr.r.r.r.",
+    ".b.b.b.bb.b.b.b..b.b.b.b.........r......r...r.r..r.r.r.rr.r.r.r."
+   ]
+  },
+  {
+   "name": "Schlagzwang vor Schritt",
+   "brett": "........r........................b......r.......................",
+   "farbe": "red",
+   "anzahl": 1,
+   "endbretter": [
+    "........r.................r....................................."
+   ]
+  },
+  {
+   "name": "Umwandlung beendet Kette",
+   "brett": "............b........r........b.................................",
+   "farbe": "red",
+   "anzahl": 2,
+   "endbretter": [
+    "............b..........................r........................",
+    "...R..........................b................................."
+   ]
+  }
+ ],
+ "zug": [
+  {
+   "name": "Schritt aus der Grundstellung",
+   "brett": ".b.b.b.bb.b.b.b..b.b.b.b................r.r.r.r..r.r.r.rr.r.r.r.",
+   "farbe": "red",
+   "nach": ".b.b.b.bb.b.b.b..b.b.b.b.........r........r.r.r..r.r.r.rr.r.r.r.",
+   "ok": true
+  },
+  {
+   "name": "Schlagzwang verletzt",
+   "brett": ".................................b......r.......................",
+   "farbe": "red",
+   "nach": ".................................b...............r..............",
+   "ok": false
+  },
+  {
+   "name": "Ganze Kette",
+   "brett": "...................b.............b......r.......................",
+   "farbe": "red",
+   "nach": "............r...................................................",
+   "ok": true
+  },
+  {
+   "name": "Kette zu früh beendet",
+   "brett": "...................b.............b......r.......................",
+   "farbe": "red",
+   "nach": "...................b......r.....................................",
+   "ok": false
+  },
+  {
+   "name": "Umwandlung beendet den Zug",
+   "brett": "............b........r........b.................................",
+   "farbe": "red",
+   "nach": "...R..........................b.................................",
+   "ok": true
+  },
+  {
+   "name": "Dame nach Umwandlung springt nicht weiter",
+   "brett": "............b........r........b.................................",
+   "farbe": "red",
+   "nach": ".......................................R........................",
+   "ok": false
+  },
+  {
+   "name": "Schritt zur Dame",
+   "brett": "............r...................................................",
+   "farbe": "red",
+   "nach": "...R............................................................",
+   "ok": true
+  },
+  {
+   "name": "Dame weit",
+   "brett": "........................................R.......................",
+   "farbe": "red",
+   "nach": ".....R..........................................................",
+   "ok": true
+  },
+  {
+   "name": "Sprung ohne Figur",
+   "brett": ".b.b.b.bb.b.b.b..b.b.b.b................r.r.r.r..r.r.r.rr.r.r.r.",
+   "farbe": "red",
+   "nach": ".b.b.b.bb.b.b.b..b.b.b.b..r.............r...r.r..r.r.r.rr.r.r.r.",
+   "ok": false
+  },
+  {
+   "name": "Zug der anderen Farbe",
+   "brett": ".b.b.b.bb.b.b.b..b.b.b.b................r.r.r.r..r.r.r.rr.r.r.r.",
+   "farbe": "blue",
+   "nach": ".b.b.b.bb.b.b.b..b.b.b.b.........r........r.r.r..r.r.r.rr.r.r.r.",
+   "ok": false
+  }
+ ]
+}

@@ -60,13 +60,6 @@
   /* ------------------------------------------------------------------ */
   /* Kleine Helfer                                                       */
   /* ------------------------------------------------------------------ */
-  /* Karte auf dem Tisch: kurzes Schnippen. Ohne Soundbibliothek still. */
-  function klang(name) {
-    if (typeof TGSound !== "undefined") {
-      try { TGSound.spielen(name); } catch (e) { /* Ton ist Beiwerk */ }
-    }
-  }
-
   function fehler(code) { return { ok: false, fehler: code }; }
   function ok(zusatz) { return Object.assign({ ok: true }, zusatz || {}); }
   function kopie(karte) { return karte ? { suit: karte.suit, value: karte.value } : null; }
@@ -187,9 +180,8 @@
   }
 
   function spielbar(karte) {
-    if (!spiel || !karte || !spiel.top) return false;
-    const farbe = spiel.wished || spiel.top.suit;
-    return karte.suit === farbe || karte.value === spiel.top.value || karte.value === "B";
+    if (!spiel) return false;
+    return MauMauRegeln.spielbar(karte, spiel.top, spiel.wished);
   }
 
   function starteLokal(cfg) {
@@ -237,7 +229,7 @@
       }
     }
     let erste = spiel.deck.pop();
-    while (erste && (erste.value === "7" || erste.value === "8" || erste.value === "B")) {
+    while (erste && !MauMauRegeln.startkarteErlaubt(erste.value)) {
       spiel.deck.unshift(erste);
       erste = spiel.deck.pop();
     }
@@ -323,23 +315,17 @@
     if (karte.value !== "B") spiel.wished = "";
     const n = spiel.players.length;
 
-    if (karte.value === "7") {
-      const naechster = (spiel.current + 1) % n;
-      const opfer = spiel.players[naechster];
-      for (let i = 0; i < 2; i++) {
+    if (MauMauRegeln.ueberspringt(karte.value)) {
+      const opfer = spiel.players[(spiel.current + 1) % n];
+      const zieht = MauMauRegeln.ziehtKarten(karte.value);
+      for (let i = 0; i < zieht; i++) {
         const k = karteZiehen();
         if (k) opfer.hand.push(k);
       }
-      const danach = (naechster + 1) % n;
-      spiel.note = satz(opfer.name, "Du ziehst zwei Karten und setzt aus.", "zieht zwei Karten und setzt aus.");
-      weiter(danach, spiel.note);
-      return;
-    }
-    if (karte.value === "8") {
-      const aus = spiel.players[(spiel.current + 1) % n];
-      const danach = (spiel.current + 2) % n;
-      spiel.note = satz(aus.name, "Du setzt aus.", "setzt aus.");
-      weiter(danach, spiel.note);
+      spiel.note = zieht
+        ? satz(opfer.name, "Du ziehst zwei Karten und setzt aus.", "zieht zwei Karten und setzt aus.")
+        : satz(opfer.name, "Du setzt aus.", "setzt aus.");
+      weiter((spiel.current + 2) % n, spiel.note);
       return;
     }
     if (karte.value === "B") {
@@ -409,7 +395,6 @@
     spiel.top = karte;
     spiel.drawn = null;
     tick++;
-    klang("karte");
     spiel.note = satz(spiel.players[spiel.current].name, "Du legst ", "legt ") + karte.value + karte.suit + ".";
 
     if (hand.length === 0) {
@@ -910,9 +895,26 @@
     }
   }
 
+  /* Ein Kartenklang je Zug: Ablage, wer dran ist und die Handgrößen ändern
+     sich nur bei einem echten Zug. Statusabfragen liefern denselben Schlüssel. */
+  function zugSchluessel() {
+    if (onlineModus) {
+      const v = onlineSpiel;
+      if (!v) return "";
+      return ["o", v.status || "", v.current, v.discard ? v.discard.length : 0,
+        v.top ? v.top.value + v.top.suit : "-", v.wished || "",
+        (v.seats || []).map(s => s.count).join(","), v.pendingMau, v.deckCount].join("|");
+    }
+    if (!spiel) return "";
+    return ["l", spiel.status || "", spiel.current, spiel.discard.length,
+      spiel.top ? spiel.top.value + spiel.top.suit : "-", spiel.wished || "",
+      spiel.players.map(p => p.hand.length).join(","), spiel.pendingMau, spiel.deck.length].join("|");
+  }
+
   function render() {
     if (onlineModus) renderOnline();
     else renderLocal();
+    if (window.Kartensound) Kartensound.zug(zugSchluessel());
   }
 
   /* ------------------------------------------------------------------ */
@@ -939,11 +941,8 @@
     if (stand !== null && stand !== undefined) {
       if (typeof stand !== "object" || Array.isArray(stand)) return fehler("stand-muss-objekt-sein");
     }
-    const vorherAblage = onlineSpiel && Array.isArray(onlineSpiel.discard) ? onlineSpiel.discard.length : 0;
     onlineSpiel = stand || null;
     if (!onlineSpiel) onlineHinweis = "Noch keine Runde im Raum.";
-    /* Kommt eine Karte vom Server auf die Ablage, klingt sie genau einmal. */
-    if (onlineSpiel && Array.isArray(onlineSpiel.discard) && onlineSpiel.discard.length > vorherAblage) klang("karte");
     if (onlineSpiel && onlineSpiel.status === "finished" && !onlineEndeGemeldet) {
       onlineEndeGemeldet = true;
       const ich = onlineSpiel.seats && onlineSpiel.seats[onlineSpiel.you];

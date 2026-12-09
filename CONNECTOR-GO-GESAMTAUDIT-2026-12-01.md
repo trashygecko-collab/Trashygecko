@@ -104,7 +104,7 @@ Legende: **Zeilen** = aktuelle Zeilenzahl; **Verwendung** = tatsächlicher Aufru
 | `bot_hold.go` | 237 | Server-Bot für Hold the Line | indirekt über bot.go/botTreiben; kein eigener HTTP-Pfad | keine akute Auffälligkeit | behalten |
 | `bot_kaese.go` | 305 | Server-Bot für Käsekästchen | indirekt über bot.go/botTreiben; kein eigener HTTP-Pfad | staticcheck: SA4008: variable in loop condition never changes; staticcheck: SA4004: the surrounding loop is unconditionally terminated | behalten |
 | `bot_kalaha.go` | 173 | Server-Bot für Kalaha | indirekt über bot.go/botTreiben; kein eigener HTTP-Pfad | keine akute Auffälligkeit | behalten |
-| `bot_kniffel.go` | 197 | Server-Bot für Kniffel | indirekt über bot.go/botTreiben; kein eigener HTTP-Pfad | keine akute Auffälligkeit | behalten |
+| `bot_kniffel.go` | 197 | Server-Bot für Kniffel | indirekt über bot.go/botTreiben; kein eigener HTTP-Pfad | keine akute Auffälligkeit | am 09.12.2026 entfernt – keine Route legt einen Computersitz an |
 | `bot_labyrinth.go` | 598 | Server-Bot für Labyrinth | indirekt über bot.go/botTreiben; kein eigener HTTP-Pfad | unused: labZielFeld | behalten |
 | `bot_maexchen.go` | 220 | Server-Bot für Lügen Mäxchen | indirekt über bot.go/botTreiben; kein eigener HTTP-Pfad | keine akute Auffälligkeit | behalten |
 | `bot_mastermind.go` | 225 | Server-Bot für Mastermind | indirekt über bot.go/botTreiben; kein eigener HTTP-Pfad | keine akute Auffälligkeit | behalten |

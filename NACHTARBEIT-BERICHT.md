@@ -1,5 +1,11 @@
 # Nachtarbeit – Spielhalle, 23./24.11.2026
 
+> **Sicherungen seit 9.12.2026:** außerhalb beider Projektkopien unter
+> `C:\Users\DarkP\Documents\arbeit\temp\ausgelagert-2026-12-09\Homepage\sicherung-aus-arbeitskopie\`
+> (`spiele/sicherung/…` unter `C:\Users\DarkP\Documents\arbeit\temp\ausgelagert-2026-12-09\Homepage\spiele\sicherung\`).
+> Die kurzen Pfade `sicherung/…` unten sind historisch; „(nicht mehr vorhanden)“ heißt: Ziel fehlt.
+
+
 Arbeitsstand: sicher, nichts committet, nichts veröffentlicht. Beide Ablagen
 (`Documents\Homepage\…` und `Documents\GitHub\Homepage\…`) sind nach dem Lauf
 byte-gleich; Belege unten.
@@ -408,7 +414,7 @@ blendete das Online-Abzeichen auf Handys aus.
 
 ### 10.2 Was geändert wurde
 
-- Basis ist die Fassung mit allen Funktionen (`sicherung/spielhalle-sichtbar-2026-11-24/spiele-rework.html`),
+- Basis ist die Fassung mit allen Funktionen (`sicherung/spielhalle-sichtbar-2026-11-24/spiele-rework.html` (nicht mehr vorhanden)),
   die Darstellung folgt wieder der kompakten 23.11-Anordnung: vier Highlights
   nebeneinander ab 980 px, darunter zwei; am Handy 2 × 2.
 - Highlight-Bilder **287 × 155** (PC) und **176 × 99** (Handy) statt 586 × 330;
@@ -475,7 +481,7 @@ Einladung bei, beide drücken Bereit, A startet.
 - `spiele/halle-online.js` unverändert: md5 `fe0c4f46efd327eeb1174dcec0a65fcb`.
 - APK neu: **14.676.865 B**, md5 `7a2a7857ce8af6c36a10070271b36440`, Version
   1.16 / Code 17 unverändert, beide Ablagen gleich.
-- Sicherung vor den Änderungen: `sicherung/spielhalle-sichtbar-2026-11-24/`
+- Sicherung vor den Änderungen: `sicherung/spielhalle-sichtbar-2026-11-24/` (nicht mehr vorhanden)
   (alte Katalogseite, Rework-Fassung, alte `halle.css`).
 - `stand_pruefen.py`: weiter 22 vorbestehende Baum-Unterschiede, keine neuen.
 
@@ -661,4 +667,4 @@ bestätigt werden.
 **Stand:** `spiele.html`, `halle.css` unverändert; `halle-online.js` um den
 Handy-Zweig ergänzt (beide Ablagen und Android-Assets gleich, SHA256
 `6f2e51244247…`); APK neu gebaut, 14.676.879 B, md5 `3b293939ba`.
-Sicherung: `Homepage/sicherung/scroll-2026-11-24/`. Nichts committet.
+Sicherung: `Homepage/sicherung/scroll-2026-11-24/` (nicht mehr vorhanden). Nichts committet.

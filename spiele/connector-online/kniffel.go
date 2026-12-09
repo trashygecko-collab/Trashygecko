@@ -19,6 +19,15 @@ var kniffelCategories = []string{
 
 var kniffelColors = []string{"#42f5ff", "#ff4fd8", "#ffe66d", "#62ff9b", "#b18cff", "#ff985e"}
 
+// kniffelHoechstwert ist der höchste Wert, den ein Feld mit fünf Würfeln
+// erreichen kann. Seit dem 09.12.2026 rechnet die Spielseite ihre Punkte
+// selbst; der Server prüft nur noch diese Grenze.
+var kniffelHoechstwert = map[string]int{
+	"ones": 5, "twos": 10, "threes": 15, "fours": 20, "fives": 25, "sixes": 30,
+	"three": 30, "four": 30, "full": 25, "small": 30, "large": 40,
+	"kniffel": 50, "chance": 30,
+}
+
 type KniffelPlayer struct {
 	ID           string          `json:"id"`
 	Name         string          `json:"name"`
@@ -29,142 +38,15 @@ type KniffelPlayer struct {
 }
 
 type KniffelGame struct {
-	ID       string          `json:"id"`
-	HostID   string          `json:"hostId"`
-	BotID    string          `json:"botId,omitempty"`
-	BotStufe string          `json:"-"`
-	BotFrist time.Time       `json:"-"`
-	Players  []KniffelPlayer `json:"players"`
-	Current  int             `json:"current"`
-	Dice     []int           `json:"dice"`
-	Rolls    int             `json:"rolls"`
-	Status   string          `json:"status"` // invited, active, finished
-	Winner   string          `json:"winner,omitempty"`
-	Note     string          `json:"note,omitempty"`
-}
-
-func kniffelSum(dice []int) int {
-	sum := 0
-	for _, v := range dice {
-		sum += v
-	}
-	return sum
-}
-
-func kniffelSumFace(dice []int, face int) int {
-	count := 0
-	for _, v := range dice {
-		if v == face {
-			count++
-		}
-	}
-	return count * face
-}
-
-func kniffelSameAtLeast(dice []int, n int) bool {
-	for face := 1; face <= 6; face++ {
-		count := 0
-		for _, v := range dice {
-			if v == face {
-				count++
-			}
-		}
-		if count >= n {
-			return true
-		}
-	}
-	return false
-}
-
-func kniffelFullHouse(dice []int) bool {
-	counts := []int{}
-	for face := 1; face <= 6; face++ {
-		count := 0
-		for _, v := range dice {
-			if v == face {
-				count++
-			}
-		}
-		if count > 0 {
-			counts = append(counts, count)
-		}
-	}
-	if len(counts) != 2 {
-		return false
-	}
-	return (counts[0] == 3 && counts[1] == 2) || (counts[0] == 2 && counts[1] == 3)
-}
-
-func kniffelStraight(dice []int, need int) bool {
-	seen := make([]bool, 7)
-	for _, v := range dice {
-		if v >= 1 && v <= 6 {
-			seen[v] = true
-		}
-	}
-	best := 0
-	run := 0
-	for face := 1; face <= 6; face++ {
-		if seen[face] {
-			run++
-			if run > best {
-				best = run
-			}
-		} else {
-			run = 0
-		}
-	}
-	return best >= need
-}
-
-func kniffelScoreFor(category string, dice []int) int {
-	switch category {
-	case "ones":
-		return kniffelSumFace(dice, 1)
-	case "twos":
-		return kniffelSumFace(dice, 2)
-	case "threes":
-		return kniffelSumFace(dice, 3)
-	case "fours":
-		return kniffelSumFace(dice, 4)
-	case "fives":
-		return kniffelSumFace(dice, 5)
-	case "sixes":
-		return kniffelSumFace(dice, 6)
-	case "three":
-		if kniffelSameAtLeast(dice, 3) {
-			return kniffelSum(dice)
-		}
-		return 0
-	case "four":
-		if kniffelSameAtLeast(dice, 4) {
-			return kniffelSum(dice)
-		}
-		return 0
-	case "full":
-		if kniffelFullHouse(dice) {
-			return 25
-		}
-		return 0
-	case "small":
-		if kniffelStraight(dice, 4) {
-			return 30
-		}
-		return 0
-	case "large":
-		if kniffelStraight(dice, 5) {
-			return 40
-		}
-		return 0
-	case "kniffel":
-		if kniffelSameAtLeast(dice, 5) {
-			return 50
-		}
-		return 0
-	case "chance":
-		return kniffelSum(dice)
-	}
-	return 0
+	ID      string          `json:"id"`
+	HostID  string          `json:"hostId"`
+	Players []KniffelPlayer `json:"players"`
+	Current int             `json:"current"`
+	Dice    []int           `json:"dice"`
+	Rolls   int             `json:"rolls"`
+	Status  string          `json:"status"` // invited, active, finished
+	Winner  string          `json:"winner,omitempty"`
+	Note    string          `json:"note,omitempty"`
 }
 
 func kniffelIsCategory(id string) bool {
@@ -240,18 +122,11 @@ func kniffelWurf(g *KniffelGame, kept []bool) {
 }
 
 // kniffelEintrag trägt eine Kategorie ein, vergibt den Kniffel-Zusatzbonus und
-// wechselt zum nächsten Spieler bzw. beendet die Partie. wert erzwingt beim
-// Streichen eine 0.
-func kniffelEintrag(g *KniffelGame, seat int, category string, wert *int) int {
-	points := kniffelScoreFor(category, g.Dice)
-	if wert != nil {
-		points = *wert
-	}
+// wechselt zum nächsten Spieler bzw. beendet die Partie. Punkte und Bonus
+// kommen fertig von der Spielseite; der Server rechnet sie nicht nach.
+func kniffelEintrag(g *KniffelGame, seat int, category string, points, bonus int) int {
 	g.Players[seat].Scores[category] = &points
-	if category != "kniffel" && g.Players[seat].Scores["kniffel"] != nil &&
-		*g.Players[seat].Scores["kniffel"] == 50 && kniffelSameAtLeast(g.Dice, 5) {
-		g.Players[seat].KniffelBonus += 100
-	}
+	g.Players[seat].KniffelBonus += bonus
 	g.Dice = make([]int, 5)
 	g.Rolls = 0
 
@@ -337,9 +212,6 @@ func kniffelHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Bitte zuerst dem Spielraum beitreten.", http.StatusForbidden)
 			return
 		}
-		if room.Kniffel != nil {
-			kniffelBotTreiben(room.Kniffel, time.Now())
-		}
 		game := cloneKniffel(room.Kniffel)
 		mu.Unlock()
 		jsonResponse(w, map[string]any{"game": game})
@@ -353,10 +225,11 @@ func kniffelHandler(w http.ResponseWriter, r *http.Request) {
 
 	var input struct {
 		ID       string `json:"id"`
-		Stufe    string `json:"stufe"`
 		Category string `json:"category"`
-		// Value erzwingt einen festen Wert – beim Streichen 0.
-		Value *int   `json:"value"`
+		// Value setzt die Punkte – beim Streichen 0.
+		Value *int `json:"value"`
+		// Bonus ist der Kniffel-Zusatzbonus dieses Eintrags (0 oder 100).
+		Bonus *int   `json:"bonus"`
 		Kept  []bool `json:"kept"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -533,33 +406,19 @@ func kniffelHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Du musst zuerst würfeln.", http.StatusConflict)
 			return
 		}
-		// Punkte kommen aus den Würfeln. Nur die Null ist als ausdrückliches
-		// Streichen erlaubt; freie Werte wären ein Punkte-Schummelweg.
-		if input.Value != nil && *input.Value != 0 {
+		// Punkte und Bonus kommen von der Spielseite (kniffel-regeln.js).
+		// Der Server prüft nur die Hülle: Feld, Wertebereich, Spielzustand.
+		if input.Value == nil || input.Bonus == nil {
 			mu.Unlock()
-			http.Error(w, "Punkte werden aus den Würfeln berechnet.", http.StatusBadRequest)
+			http.Error(w, "Wert oder Bonus fehlt.", http.StatusBadRequest)
 			return
 		}
 
 		category := strings.ToLower(strings.TrimSpace(input.Category))
 		if category == "" {
-			// Ohne Auswahl: normalerweise das Feld mit den meisten Punkten,
-			// beim Streichen (Wert 0) das Feld, das am wenigsten bringt.
-			besterWert := -1
-			for _, c := range kniffelCategories {
-				if game.Players[seat].Scores[c] != nil {
-					continue
-				}
-				punkte := kniffelScoreFor(c, game.Dice)
-				nehmen := punkte > besterWert
-				if input.Value != nil {
-					nehmen = besterWert < 0 || punkte < besterWert
-				}
-				if nehmen {
-					besterWert = punkte
-					category = c
-				}
-			}
+			mu.Unlock()
+			http.Error(w, "Kategorie fehlt.", http.StatusBadRequest)
+			return
 		}
 		if !kniffelIsCategory(category) {
 			mu.Unlock()
@@ -571,8 +430,20 @@ func kniffelHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Diese Kategorie ist schon eingetragen.", http.StatusConflict)
 			return
 		}
+		if input.Value != nil {
+			if grenze := kniffelHoechstwert[category]; *input.Value < 0 || *input.Value > grenze {
+				mu.Unlock()
+				http.Error(w, "Wert außerhalb des Felds.", http.StatusBadRequest)
+				return
+			}
+		}
+		if input.Bonus != nil && (*input.Bonus < 0 || *input.Bonus > 100) {
+			mu.Unlock()
+			http.Error(w, "Bonus außerhalb des Felds.", http.StatusBadRequest)
+			return
+		}
 
-		points := kniffelEintrag(game, seat, category, input.Value)
+		points := kniffelEintrag(game, seat, category, *input.Value, *input.Bonus)
 		if game.Status == "active" {
 			game.Note = player.Name + " trägt " + strconv.Itoa(points) + " Punkte ein."
 		}
@@ -591,43 +462,16 @@ func kniffelHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		// Eine neue Runde beginnt wieder am Tisch: alle drücken erst BEREIT.
 		fresh := &KniffelGame{
-			ID:       game.ID,
-			HostID:   game.HostID,
-			Status:   "invited",
-			Dice:     make([]int, 5),
-			BotID:    game.BotID,
-			BotStufe: game.BotStufe,
+			ID:     game.ID,
+			HostID: game.HostID,
+			Status: "invited",
+			Dice:   make([]int, 5),
 		}
 		for i, p := range game.Players {
 			fresh.Players = append(fresh.Players, kniffelNewPlayer(p.ID, p.Name, i))
 		}
-		for i := range fresh.Players {
-			if fresh.Players[i].ID == fresh.BotID {
-				fresh.Players[i].Ready = true
-			}
-		}
 		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
 		room.Kniffel = fresh
-		// Reine Bot-Partie: sofort weiter, ohne erneute Bereitschaftsrunde.
-		if fresh.BotID != "" {
-			menschen := 0
-			for _, p := range fresh.Players {
-				if p.ID != fresh.BotID {
-					menschen++
-				}
-			}
-			if menschen == 1 {
-				for i := range fresh.Players {
-					fresh.Players[i].Ready = true
-				}
-				fresh.Status = "active"
-				fresh.Current = 0
-				fresh.Dice = make([]int, 5)
-				fresh.Rolls = 0
-				fresh.BotFrist = time.Time{}
-				fresh.Note = "Neue Runde gegen den Computer. " + fresh.Players[0].Name + " würfelt zuerst."
-			}
-		}
 
 	default:
 		mu.Unlock()

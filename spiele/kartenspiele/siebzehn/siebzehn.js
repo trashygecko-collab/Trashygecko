@@ -16,10 +16,10 @@
   const VERSION = "2.0.0";
   const STILE = ["normal", "maedchen", "buben"];
   const STUFEN = ["leicht", "mittel", "schwer"];
-  const KASSE_START = 1000;   // 10,00 €
-  const SCHRITT = 10;         // 10 Cent
-  const BANK_MIN = 100;       // 1,00 €
-  const MAX_SPIELER = 6;
+  const KASSE_START = SiebzehnRegeln.kasse;
+  const SCHRITT = SiebzehnRegeln.schritt;
+  const BANK_MIN = SiebzehnRegeln.bankMin;
+  const MAX_SPIELER = SiebzehnRegeln.maxSpieler;
 
   const AUSGANG_TEXT = {
     gewonnen: "gewonnen 1:1",
@@ -153,27 +153,12 @@
     return (v < 0 ? "−" : "") + betrag.toFixed(2).replace(".", ",") + " €";
   }
 
-  function kartenName(wert) {
-    return { 11: "B", 12: "D", 13: "K", 14: "A" }[wert] || String(wert);
-  }
-
-  function kartenSumme(karten) {
-    let summe = 0, asse = 0;
-    for (const karte of karten || []) {
-      if (karte === 14) { summe += 11; asse++; }
-      else if (karte >= 11) summe += 10;
-      else summe += karte;
-    }
-    while (summe > 21 && asse > 0) { summe -= 10; asse--; }
-    return summe;
-  }
-
   function karteHtml(wert, verdeckt) {
     if (verdeckt) return '<div class="karte zu">✦</div>';
     if (wert == null) return '<div class="karte leer"></div>';
     const rot = wert === 14;
     return '<div class="karte' + (rot ? " rot" : "") + '"><span class="rang">' +
-      kartenName(wert) + "</span></div>";
+      SiebzehnRegeln.kartenName(wert) + "</span></div>";
   }
 
   function sortiereKarten(karten) {
@@ -350,7 +335,7 @@
   }
 
   function bankZug(g) {
-    while (kartenSumme(g.bankKarten) < 17 && g.stapel.length) {
+    while (SiebzehnRegeln.bankZieht(SiebzehnRegeln.summe(g.bankKarten)) && g.stapel.length) {
       g.bankKarten.push(g.stapel[0]);
       g.stapel = g.stapel.slice(1);
     }
@@ -358,24 +343,25 @@
   }
 
   function abrechnen(g) {
-    const bankSumme = kartenSumme(g.bankKarten);
+    const bankSumme = SiebzehnRegeln.summe(g.bankKarten);
     const ergebnisse = [];
     for (let i = 0; i < g.spieler.length; i++) {
       const p = g.spieler[i];
       if (i === g.bankSitz || p.einsatz <= 0) continue;
-      const summe = kartenSumme(p.karten);
+      const summe = SiebzehnRegeln.summe(p.karten);
       const einsatz = p.einsatz;
-      const blackjack = p.karten.length === 2 && summe === 21;
+      const blackjack = SiebzehnRegeln.blackjack(p.karten);
       const ergebnis = {
         name: p.name, einsatz: einsatz, karten: p.karten.slice(),
         summe: summe, ausgang: "", netto: 0
       };
-      if (summe > 21) {
+      const aus = SiebzehnRegeln.ausgang(summe, bankSumme);
+      if (aus === "ueberkauft") {
         g.bank += einsatz;
         ergebnis.ausgang = "ueberkauft";
         ergebnis.netto = -einsatz;
         p.status = "ueberkauft";
-      } else if (bankSumme > 21 || summe > bankSumme) {
+      } else if (aus === "gewonnen") {
         let gewinn = einsatz;
         if (blackjack) gewinn = einsatz * 2;
         if (gewinn > g.bank) gewinn = g.bank;
@@ -384,7 +370,7 @@
         ergebnis.netto = gewinn;
         ergebnis.ausgang = (blackjack && gewinn > einsatz) ? "blackjack" : "gewonnen";
         p.status = "haelt";
-      } else if (summe === bankSumme) {
+      } else if (aus === "gleichstand") {
         g.bank += einsatz;
         ergebnis.ausgang = "gleichstand";
         ergebnis.netto = -einsatz;
@@ -401,12 +387,12 @@
 
     g.ergebnisse = ergebnisse;
     g.status = "runde";
-    g.note = "Bank " + g.bankKarten.map(kartenName).join(" ") + " = " + bankSumme +
+    g.note = "Bank " + SiebzehnRegeln.name(g.bankKarten) + " = " + bankSumme +
       " · Kasse der Bank: " + euro(g.bank);
 
     for (let i = 0; i < g.spieler.length; i++) {
       if (i === g.bankSitz) continue;
-      if (g.spieler[i].karten.length >= 2 && g.spieler[i].karten[0] === 14 && g.spieler[i].karten[1] === 14) {
+      if (SiebzehnRegeln.feuer(g.spieler[i].karten)) {
         g.spieler[i].feuer = true;
         g.feuerSitz = i;
         g.note += " " + g.spieler[i].name + " hat Feuer – nächste Runde führt er die Bank.";
@@ -497,16 +483,12 @@
     return ok();
   }
 
-  function ziehenFuer(sitz) {
-    if (!spiel) return fehler("spiel-laeuft-nicht");
-    if (spiel.status !== "spiel") return fehler("spiel-phase");
-    if (!Number.isInteger(sitz) || sitz < 0 || sitz >= spiel.spieler.length) return fehler("nicht-am-zug");
-    if (spiel.spieler[sitz].bot) return fehler("nicht-am-zug");
-    if (sitz !== spiel.zug || spiel.spieler[sitz].status !== "spielt") return fehler("nicht-am-zug");
+  // Eine Karte ziehen: über 21 ist überkauft, bei genau 21 hält der Spieler.
+  function zieheKarte(sitz) {
     const p = spiel.spieler[sitz];
     p.karten.push(spiel.stapel[0]);
     spiel.stapel = spiel.stapel.slice(1);
-    const summe = kartenSumme(p.karten);
+    const summe = SiebzehnRegeln.summe(p.karten);
     tick++;
     if (summe > 21) {
       p.status = "ueberkauft";
@@ -524,20 +506,34 @@
     return ok({ summe: summe });
   }
 
+  // Der Spieler bleibt stehen.
+  function halte(sitz) {
+    const p = spiel.spieler[sitz];
+    p.status = "haelt";
+    spiel.note = p.name + " hält bei " + SiebzehnRegeln.summe(p.karten) + ".";
+    tick++;
+    zugWeiter(spiel);
+    render();
+    planeBot();
+    return ok();
+  }
+
+  function ziehenFuer(sitz) {
+    if (!spiel) return fehler("spiel-laeuft-nicht");
+    if (spiel.status !== "spiel") return fehler("spiel-phase");
+    if (!Number.isInteger(sitz) || sitz < 0 || sitz >= spiel.spieler.length) return fehler("nicht-am-zug");
+    if (spiel.spieler[sitz].bot) return fehler("nicht-am-zug");
+    if (sitz !== spiel.zug || spiel.spieler[sitz].status !== "spielt") return fehler("nicht-am-zug");
+    return zieheKarte(sitz);
+  }
+
   function haltenFuer(sitz) {
     if (!spiel) return fehler("spiel-laeuft-nicht");
     if (spiel.status !== "spiel") return fehler("spiel-phase");
     if (!Number.isInteger(sitz) || sitz < 0 || sitz >= spiel.spieler.length) return fehler("nicht-am-zug");
     if (spiel.spieler[sitz].bot) return fehler("nicht-am-zug");
     if (sitz !== spiel.zug || spiel.spieler[sitz].status !== "spielt") return fehler("nicht-am-zug");
-    const p = spiel.spieler[sitz];
-    p.status = "haelt";
-    spiel.note = p.name + " hält bei " + kartenSumme(p.karten) + ".";
-    tick++;
-    zugWeiter(spiel);
-    render();
-    planeBot();
-    return ok();
+    return halte(sitz);
   }
 
   function naechsteFuer(sitz) {
@@ -669,7 +665,7 @@
   }
 
   function botZiehen(sitz) {
-    const summe = kartenSumme(spiel.spieler[sitz].karten);
+    const summe = SiebzehnRegeln.summe(spiel.spieler[sitz].karten);
     const bankOffen = spiel.bankKarten.length ? spiel.bankKarten[0] : 0;
     if (spiel.stufe === "leicht") {
       if (summe >= 18) return false;
@@ -749,37 +745,14 @@
     if (!spiel || spiel.status !== "spiel" || sitz !== spiel.zug) return fehler("nicht-am-zug");
     const p = spiel.spieler[sitz];
     if (!p || p.status !== "spielt") return fehler("nicht-am-zug");
-    p.karten.push(spiel.stapel[0]);
-    spiel.stapel = spiel.stapel.slice(1);
-    const summe = kartenSumme(p.karten);
-    tick++;
-    if (summe > 21) {
-      p.status = "ueberkauft";
-      spiel.note = p.name + " überkauft sich mit " + summe + ".";
-      zugWeiter(spiel);
-    } else if (summe === 21) {
-      p.status = "haelt";
-      spiel.note = p.name + " hat 21.";
-      zugWeiter(spiel);
-    } else {
-      spiel.note = p.name + " zieht auf " + summe + ".";
-    }
-    render();
-    planeBot();
-    return ok({ summe: summe });
+    return zieheKarte(sitz);
   }
 
   function haltenFuerBot(sitz) {
     if (!spiel || spiel.status !== "spiel" || sitz !== spiel.zug) return fehler("nicht-am-zug");
     const p = spiel.spieler[sitz];
     if (!p || p.status !== "spielt") return fehler("nicht-am-zug");
-    p.status = "haelt";
-    spiel.note = p.name + " hält bei " + kartenSumme(p.karten) + ".";
-    tick++;
-    zugWeiter(spiel);
-    render();
-    planeBot();
-    return ok();
+    return halte(sitz);
   }
 
   // ------------------------------------------------------------- Anzeige
@@ -928,7 +901,7 @@
       else if (dran) marken.push("dran");
       if (p.einsatz > 0) marken.push("Einsatz " + euro(p.einsatz));
       if (raus) marken.push("Kasse leer");
-      const summe = p.karten && p.karten.length ? " · " + kartenSumme(p.karten) + " Punkte" : "";
+      const summe = p.karten && p.karten.length ? " · " + SiebzehnRegeln.summe(p.karten) + " Punkte" : "";
 
       let bedienung = "";
       if (g.status === "setzen" && !pausiert && !p.bot && i !== g.bankSitz &&
@@ -940,7 +913,7 @@
       if (g.status === "spiel" && !pausiert && dran && !p.bot && (online ? i === ichSitz : true)) {
         bedienung += '<div class="zeile"><button type="button" data-ziehen="1" data-sitz="' + i +
           '">Ziehen</button><button type="button" class="still" data-halten="1" data-sitz="' + i +
-          '">Halten (' + kartenSumme(p.karten) + ")</button></div>";
+          '">Halten (' + SiebzehnRegeln.summe(p.karten) + ")</button></div>";
       }
 
       return '<div class="sitz' + (dran ? " dran" : "") + (ich ? " ich" : "") + (raus ? " raus" : "") + '">' +
@@ -997,9 +970,9 @@
     const g = spiel;
     const ende = g.status === "ende";
     $("wertungTitel").textContent = ende ? "Partie beendet" : "Abrechnung – Runde " + g.runde;
-    const bankSumme = g.bankKarten.length ? kartenSumme(g.bankKarten) : 0;
+    const bankSumme = g.bankKarten.length ? SiebzehnRegeln.summe(g.bankKarten) : 0;
     const bankText = g.bankKarten.length
-      ? g.bankKarten.map(kartenName).join(" ") + " = " + bankSumme
+      ? SiebzehnRegeln.name(g.bankKarten) + " = " + bankSumme
       : "–";
     let html = '<div class="klein" style="margin-bottom:8px">Bank: ' + bankText +
       " · Kasse der Bank danach " + euro(g.bank) + "</div>";
@@ -1009,7 +982,7 @@
         return '<div class="zeileWert"><span>' + escapeHtml(e.name) +
           ' <span class="klein">' + escapeHtml(AUSGANG_TEXT[e.ausgang] || e.ausgang) + "</span></span>" +
           '<span class="' + klasse + '">' + (e.netto > 0 ? "+" : "") + euro(e.netto) +
-          " · " + e.karten.map(kartenName).join(" ") + " = " + e.summe + "</span></div>";
+          " · " + SiebzehnRegeln.name(e.karten) + " = " + e.summe + "</span></div>";
       }).join("");
     } else {
       html += '<p class="klein">Keine Einsätze in dieser Runde.</p>';
@@ -1027,7 +1000,19 @@
     }
   }
 
+  // Klang-Schlüssel: ändert sich mit jedem echten Zug, nicht mit Auswahl oder Anzeige.
+  function zugSchluessel() {
+    if (!spiel) return "";
+    return [
+      spiel.status, spiel.runde, spiel.zug, spiel.bank, spiel.bankSitz,
+      spiel.bankKarten ? spiel.bankKarten.length : 0, spiel.bankDeckt ? 1 : 0,
+      spiel.feuerSitz, (spiel.ergebnisse || []).length,
+      spiel.spieler.map((p) => (p.karten ? p.karten.length : 0) + "/" + p.einsatz + "/" +
+        p.kasse + "/" + p.status + "/" + (p.feuer ? 1 : 0)).join(",")
+    ].join("|");
+  }
   function render() {
+    if (window.Kartensound) Kartensound.zug(zugSchluessel());
     const regeln = $("regeln");
     if (regeln) regeln.hidden = !spiel;
     zeige("pauseBlatt", !!pausiert && !!spiel && !online);
@@ -1085,7 +1070,7 @@
       hand: meine ? sortiereKarten(meine.karten) : [],
       spieler: spiel.spieler.map((p) => ({
         id: p.id, name: p.name, kasse: p.kasse, einsatz: p.einsatz,
-        karten: sortiereKarten(p.karten), summe: kartenSumme(p.karten),
+        karten: sortiereKarten(p.karten), summe: SiebzehnRegeln.summe(p.karten),
         status: p.status, ready: !!p.ready, bot: !!p.bot, feuer: !!p.feuer
       })),
       startbildschirm: false

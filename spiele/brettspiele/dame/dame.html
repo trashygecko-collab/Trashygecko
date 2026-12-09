@@ -535,6 +535,7 @@ html[data-stil="buben"] .figur.dame::after{content:"✦";color:#1a1d22;text-shad
 
 <script src="../regeln.js"></script>
 <script src="../../zurueck.js"></script>
+<script src="dame-regeln.js"></script>
 <script>
 (function () {
 "use strict";
@@ -603,147 +604,16 @@ function zustandNeu() {
   };
 }
 
-function farbeVon(p) { return p ? p.c : ""; }
 function gegner(f) { return f === "red" ? "blue" : "red"; }
-function letzteReihe(f) { return f === "red" ? 0 : 7; }
-function imFeld(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
 function ix(r, c) { return r * 8 + c; }
 function reihe(i) { return (i / 8) | 0; }
 function spalte(i) { return i % 8; }
-function istDame(p) { return !!(p && p.k); }
 
-function neuesBrett() {
-  var b = new Array(64).fill(null);
-  for (var r = 0; r < 8; r++) {
-    for (var c = 0; c < 8; c++) {
-      if ((r + c) % 2 !== 1) continue;
-      if (r < 3) b[ix(r, c)] = { c: "blue", k: false };
-      else if (r > 4) b[ix(r, c)] = { c: "red", k: false };
-    }
-  }
-  return b;
-}
-
-/* ============================================================
-   Regeln: Züge, Schläge, Ketten
-   ============================================================ */
-var DIAG = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
-var VORWAERTS = { red: [[-1, -1], [-1, 1]], blue: [[1, -1], [1, 1]] };
-
-function springeVon(b, i) {
-  var p = b[i];
-  if (!p) return [];
-  var out = [];
-  var r0 = reihe(i), c0 = spalte(i);
-  for (var d = 0; d < 4; d++) {
-    var dr = DIAG[d][0], dc = DIAG[d][1];
-    if (p.k) {
-      var r = r0 + dr, c = c0 + dc;
-      while (imFeld(r, c) && !b[ix(r, c)]) { r += dr; c += dc; }
-      if (!imFeld(r, c)) continue;
-      var ziel = b[ix(r, c)];
-      if (!ziel || ziel.c === p.c) continue;
-      var lr = r + dr, lc = c + dc;
-      if (imFeld(lr, lc) && !b[ix(lr, lc)]) out.push({ i: ix(lr, lc), schlag: ix(r, c) });
-    } else {
-      var mr = r0 + dr, mc = c0 + dc;
-      if (!imFeld(mr, mc)) continue;
-      var m = b[ix(mr, mc)];
-      if (!m || m.c === p.c) continue;
-      var tr = r0 + 2 * dr, tc = c0 + 2 * dc;
-      if (imFeld(tr, tc) && !b[ix(tr, tc)]) out.push({ i: ix(tr, tc), schlag: ix(mr, mc) });
-    }
-  }
-  return out;
-}
-
-function schritteVon(b, i) {
-  var p = b[i];
-  if (!p) return [];
-  var out = [];
-  var r0 = reihe(i), c0 = spalte(i);
-  var richtungen = p.k ? DIAG : VORWAERTS[p.c];
-  for (var d = 0; d < richtungen.length; d++) {
-    var dr = richtungen[d][0], dc = richtungen[d][1];
-    var r = r0 + dr, c = c0 + dc;
-    while (imFeld(r, c) && !b[ix(r, c)]) {
-      out.push({ i: ix(r, c) });
-      if (!p.k) break;
-      r += dr; c += dc;
-    }
-  }
-  return out;
-}
-
-function hatSchlag(b, f) {
-  for (var i = 0; i < 64; i++) {
-    if (b[i] && b[i].c === f && springeVon(b, i).length) return true;
-  }
-  return false;
-}
-
+/* figurZahl zählt nur für die Anzeige, keine Regel. */
 function figurZahl(b, f) {
   var n = 0;
   for (var i = 0; i < 64; i++) if (b[i] && b[i].c === f) n++;
   return n;
-}
-
-function hatZug(b, f) {
-  for (var i = 0; i < 64; i++) {
-    if (!b[i] || b[i].c !== f) continue;
-    if (springeVon(b, i).length || schritteVon(b, i).length) return true;
-  }
-  return false;
-}
-
-// Ein einzelner Schritt auf einer Brettkopie. dame = Umwandlung in diesem Schritt.
-function schrittBrett(b, von, nach, schlag) {
-  var nb = b.slice();
-  var p = nb[von];
-  if (!p) return null;
-  nb[von] = null;
-  if (schlag !== null && schlag !== undefined && schlag >= 0) nb[schlag] = null;
-  var neu = { c: p.c, k: !!p.k };
-  var wurdeDame = false;
-  if (!neu.k && reihe(nach) === letzteReihe(p.c)) { neu.k = true; wurdeDame = true; }
-  nb[nach] = neu;
-  return { brett: nb, dame: wurdeDame };
-}
-
-// Alle vollständigen Züge einer Seite – für Bots, Bewertung und Prüfungen.
-function alleZuege(b, f) {
-  var zuege = [];
-  var pflicht = hatSchlag(b, f);
-  for (var i = 0; i < 64; i++) {
-    if (!b[i] || b[i].c !== f) continue;
-    if (pflicht) {
-      var springe = springeVon(b, i);
-      for (var s = 0; s < springe.length; s++) {
-        ketteSammeln(b, i, [{ von: i, nach: springe[s].i, schlag: springe[s].schlag }], zuege);
-      }
-    } else {
-      var schritte = schritteVon(b, i);
-      for (var t = 0; t < schritte.length; t++) {
-        var erg = schrittBrett(b, i, schritte[t].i, null);
-        if (erg) zuege.push({ weg: [{ von: i, nach: schritte[t].i, schlag: null }], brett: erg.brett, schlaege: 0 });
-      }
-    }
-  }
-  return zuege;
-}
-
-function ketteSammeln(b, start, weg, out) {
-  var letzter = weg[weg.length - 1];
-  var erg = schrittBrett(b, letzter.von, letzter.nach, letzter.schlag);
-  if (!erg) return;
-  var weiter = erg.dame ? [] : springeVon(erg.brett, letzter.nach);
-  if (!weiter.length) {
-    out.push({ weg: weg.slice(), brett: erg.brett, schlaege: weg.length });
-    return;
-  }
-  for (var s = 0; s < weiter.length; s++) {
-    ketteSammeln(erg.brett, start, weg.concat([{ von: letzter.nach, nach: weiter[s].i, schlag: weiter[s].schlag }]), out);
-  }
 }
 
 /* ============================================================
@@ -772,7 +642,7 @@ function bewerte(b, f) {
 }
 
 function minimax(b, amZug, f, tiefe, alpha, beta, frist) {
-  var zuege = alleZuege(b, amZug);
+  var zuege = DameRegeln.alleZuege(b, amZug);
   if (!zuege.length) return amZug === f ? -900000 - tiefe * 100 : 900000 + tiefe * 100;
   if (tiefe <= 0 || Date.now() > frist) return bewerte(b, f);
   if (amZug === f) {
@@ -796,7 +666,7 @@ function minimax(b, amZug, f, tiefe, alpha, beta, frist) {
 }
 
 function botZug(f) {
-  var zuege = alleZuege(Z.brett, f);
+  var zuege = DameRegeln.alleZuege(Z.brett, f);
   if (!zuege.length) return null;
   if (Z.stufe === "leicht" && Math.random() < 0.4) {
     return zuege[Math.floor(Math.random() * zuege.length)];
@@ -836,11 +706,7 @@ function baueBrett() {
 
 function zielListe() {
   if (!Z.auswahl && Z.auswahl !== 0) return [];
-  var p = Z.brett[Z.auswahl];
-  if (!p) return [];
-  var pflicht = hatSchlag(Z.brett, p.c);
-  if (pflicht) return springeVon(Z.brett, Z.auswahl);
-  return schritteVon(Z.brett, Z.auswahl).map(function (s) { return { i: s.i, schlag: null }; });
+  return DameRegeln.zieleVon(Z.brett, Z.auswahl);
 }
 
 function zeichneBrett() {
@@ -941,7 +807,7 @@ function hinweisStandard() {
     return;
   }
   if (Z.kette) { hinweisSetzen("Weiter schlagen! Du bist noch einmal dran.", "gut"); return; }
-  if (hatSchlag(Z.brett, Z.amZug)) {
+  if (DameRegeln.hatSchlag(Z.brett, Z.amZug)) {
     hinweisSetzen(Z.amZug === "red" ? "Schlagzwang! Du musst einen Stein schlagen." : "Schlagzwang – " + nameVon(Z.amZug) + " muss schlagen.", "");
     return;
   }
@@ -976,7 +842,7 @@ function zeichneStart() {
 function neuePartie() {
   loescheBot();
   Z.botName = Z.modus === "bot" && !Z.online ? botNamenZiehen(1, ["Du"])[0] : "";
-  Z.brett = neuesBrett();
+  Z.brett = DameRegeln.neuesBrett();
   Z.amZug = "red";
   Z.auswahl = null; Z.ziele = []; Z.kette = null;
   Z.letzter = null; Z.blitz = null; Z.tick = 0; Z.ruhe = 0;
@@ -1009,12 +875,9 @@ function waehle(i) {
 
   var p = Z.brett[i];
   if (p && p.c === Z.amZug) {
-    if (hatSchlag(Z.brett, Z.amZug)) {
-      // Nur Steine mit Schlagmöglichkeit dürfen gewählt werden.
-      if (!springeVon(Z.brett, i).length) {
-        hinweisSetzen("Schlagzwang – dieser Stein kann nicht schlagen.", "schlecht");
-        return;
-      }
+    if (!DameRegeln.waehlbar(Z.brett, i)) {
+      hinweisSetzen("Schlagzwang – dieser Stein kann nicht schlagen.", "schlecht");
+      return;
     }
     Z.auswahl = i; Z.ziele = zielListe();
     hinweisStandard();
@@ -1035,7 +898,7 @@ function waehle(i) {
 function feldKlick(i) { waehle(i); }
 
 function menschSchritt(von, nach, schlag) {
-  var erg = schrittBrett(Z.brett, von, nach, schlag);
+  var erg = DameRegeln.schrittBrett(Z.brett, von, nach, schlag);
   if (!erg) return;
   Z.brett = erg.brett;
   Z.letzter = { von: von, nach: nach };
@@ -1043,11 +906,11 @@ function menschSchritt(von, nach, schlag) {
   Z.auswahl = null; Z.ziele = []; Z.kette = null;
   if (schlag !== null && schlag !== undefined) Z.ruhe = 0; else Z.ruhe++;
 
-  var weiter = !erg.dame && springeVon(Z.brett, nach).length;
+  var weiter = !erg.dame && DameRegeln.springeVon(Z.brett, nach).length;
   if (weiter) {
     Z.kette = nach;
     Z.auswahl = nach;
-    Z.ziele = springeVon(Z.brett, nach);
+    Z.ziele = DameRegeln.springeVon(Z.brett, nach);
     hinweisSetzen("Weiter schlagen!", "gut");
     zeichne();
     return;
@@ -1071,7 +934,7 @@ function zugBeenden() {
     sende("zug", { brett: serverBrett() });
   }
 
-  if (!hatZug(Z.brett, naechster) || figurZahl(Z.brett, naechster) === 0) {
+  if (!DameRegeln.hatZug(Z.brett, naechster)) {
     zeichne();
     beenden(zieher);
     return;
@@ -1166,7 +1029,7 @@ function botPruefen() {
 function botSchritt() {
   if (!Z.botWeg || !Z.botWeg.length) { Z.botWeg = null; zugBeenden(); return; }
   var s = Z.botWeg.shift();
-  var erg = schrittBrett(Z.brett, s.von, s.nach, s.schlag);
+  var erg = DameRegeln.schrittBrett(Z.brett, s.von, s.nach, s.schlag);
   if (!erg) { Z.botWeg = null; zugBeenden(); return; }
   Z.brett = erg.brett;
   Z.letzter = { von: s.von, nach: s.nach };
@@ -1273,7 +1136,7 @@ function onlineStand(daten) {
   var status = sp.status || "";
   if (status === "active" || status === "finished") Z.startbildschirm = false;
   if (status === "invited") {
-    Z.brett = neuesBrett();
+    Z.brett = DameRegeln.neuesBrett();
     Z.laeuft = false;
     Z.beendet = false;
     Z.amZug = "red";
@@ -1282,7 +1145,7 @@ function onlineStand(daten) {
     return { ok: true, status: status };
   }
 
-  var neuesBrett = ausServer(sp.board);
+  var serverBrett = ausServer(sp.board);
   var neuerZug = sp.current === "blue" ? "blue" : "red";
   // Ein begonnener Mehrfachschlag ist lokal schon weitergesprungen, während
   // der Server das Brett erst nach dem letzten Sprung bekommt. Der Sekundentakt
@@ -1299,11 +1162,11 @@ function onlineStand(daten) {
   }
   // Eine laufende Auswahl bleibt stehen, solange Brett und Zugrecht gleich sind –
   // der Connector schiebt den Stand jede Sekunde erneut hinein.
-  if (!Z.brett || JSON.stringify(neuesBrett) !== JSON.stringify(Z.brett) || Z.amZug !== neuerZug) {
+  if (!Z.brett || JSON.stringify(serverBrett) !== JSON.stringify(Z.brett) || Z.amZug !== neuerZug) {
     Z.auswahl = null; Z.ziele = []; Z.kette = null;
     Z.gesendet = false;
   }
-  Z.brett = neuesBrett;
+  Z.brett = serverBrett;
   Z.amZug = neuerZug;
   Z.beendet = status === "finished";
   Z.laeuft = status === "active";
@@ -1368,7 +1231,7 @@ function apiStart(d) {
     Z.pausiert = false;
     if (wechsel) {
       Z.onlineSpiel = null;
-      Z.brett = neuesBrett();
+      Z.brett = DameRegeln.neuesBrett();
       Z.laeuft = false; Z.beendet = false; endeGemeldet = false;
       Z.auswahl = null; Z.ziele = []; Z.kette = null; Z.letzter = null;
       blattZu();
@@ -1427,7 +1290,7 @@ function apiZustand() {
     amZug: Z.amZug,
     auswahl: Z.auswahl,
     kette: Z.kette,
-    pflicht: Z.brett ? hatSchlag(Z.brett, Z.amZug) : false,
+    pflicht: Z.brett ? DameRegeln.hatSchlag(Z.brett, Z.amZug) : false,
     beendet: Z.beendet,
     gewinner: Z.gewinner,
     botDenkt: Z.botDenkt,
@@ -1516,7 +1379,7 @@ function apiAktion(name, daten) {
       // Online wird nur die Absicht gemeldet; den Stand hält der Connector.
       var p = Z.brett[i];
       if (Z.kette === null && p && p.c === me) {
-        if (hatSchlag(Z.brett, me) && !springeVon(Z.brett, i).length) return fehler("aktion-nicht-erlaubt");
+        if (!DameRegeln.waehlbar(Z.brett, i)) return fehler("aktion-nicht-erlaubt");
         Z.auswahl = i; Z.ziele = zielListe(); hinweisStandard(); zeichne();
         return { ok: true, auswahl: i };
       }
@@ -1524,12 +1387,12 @@ function apiAktion(name, daten) {
         for (var t = 0; t < Z.ziele.length; t++) {
           if (Z.ziele[t].i === i) {
             var von = Z.auswahl, schlag = Z.ziele[t].schlag;
-            var erg = schrittBrett(Z.brett, von, i, schlag);
+            var erg = DameRegeln.schrittBrett(Z.brett, von, i, schlag);
             if (!erg) return fehler("aktion-nicht-erlaubt");
             Z.brett = erg.brett; Z.letzter = { von: von, nach: i }; Z.blitz = schlag;
             Z.auswahl = null; Z.ziele = [];
-            if (!erg.dame && springeVon(Z.brett, i).length) {
-              Z.kette = i; Z.auswahl = i; Z.ziele = springeVon(Z.brett, i); zeichne();
+            if (!erg.dame && DameRegeln.springeVon(Z.brett, i).length) {
+              Z.kette = i; Z.auswahl = i; Z.ziele = DameRegeln.springeVon(Z.brett, i); zeichne();
               return { ok: true, weiter: true };
             }
             Z.kette = null;
@@ -1665,7 +1528,7 @@ function passeBrett() {
   } catch (e) { /* privat */ }
   document.documentElement.setAttribute("data-stil", Z.stil);
 
-  Z.brett = neuesBrett();
+  Z.brett = DameRegeln.neuesBrett();
   baueBrett();
   binde();
   zeichne();

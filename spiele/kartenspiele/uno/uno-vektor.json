@@ -1,0 +1,245 @@
+{
+ "hinweis": "Prüfvektor für UNO: Kartenwerte, Passen auf die offene Karte und Handpunkte.",
+ "ziel": 500,
+ "karten": [
+  {
+   "farbe": "rot",
+   "wert": "0",
+   "punkt": 0
+  },
+  {
+   "farbe": "rot",
+   "wert": "7",
+   "punkt": 7
+  },
+  {
+   "farbe": "rot",
+   "wert": "skip",
+   "punkt": 20
+  },
+  {
+   "farbe": "rot",
+   "wert": "draw2",
+   "punkt": 20
+  },
+  {
+   "farbe": "blau",
+   "wert": "0",
+   "punkt": 0
+  },
+  {
+   "farbe": "blau",
+   "wert": "7",
+   "punkt": 7
+  },
+  {
+   "farbe": "blau",
+   "wert": "skip",
+   "punkt": 20
+  },
+  {
+   "farbe": "blau",
+   "wert": "draw2",
+   "punkt": 20
+  },
+  {
+   "farbe": "gruen",
+   "wert": "0",
+   "punkt": 0
+  },
+  {
+   "farbe": "gruen",
+   "wert": "7",
+   "punkt": 7
+  },
+  {
+   "farbe": "gruen",
+   "wert": "skip",
+   "punkt": 20
+  },
+  {
+   "farbe": "gruen",
+   "wert": "draw2",
+   "punkt": 20
+  },
+  {
+   "farbe": "gelb",
+   "wert": "0",
+   "punkt": 0
+  },
+  {
+   "farbe": "gelb",
+   "wert": "7",
+   "punkt": 7
+  },
+  {
+   "farbe": "gelb",
+   "wert": "skip",
+   "punkt": 20
+  },
+  {
+   "farbe": "gelb",
+   "wert": "draw2",
+   "punkt": 20
+  },
+  {
+   "farbe": "wild",
+   "wert": "wild",
+   "punkt": 50
+  },
+  {
+   "farbe": "wild",
+   "wert": "wild4",
+   "punkt": 50
+  }
+ ],
+ "passt": [
+  {
+   "name": "gleiche Farbe",
+   "oben": {
+    "farbe": "rot",
+    "wert": "7"
+   },
+   "farbe": "rot",
+   "karte": {
+    "farbe": "rot",
+    "wert": "9"
+   },
+   "passt": true
+  },
+  {
+   "name": "gleicher Wert",
+   "oben": {
+    "farbe": "rot",
+    "wert": "7"
+   },
+   "farbe": "rot",
+   "karte": {
+    "farbe": "blau",
+    "wert": "7"
+   },
+   "passt": true
+  },
+  {
+   "name": "Wild immer",
+   "oben": {
+    "farbe": "rot",
+    "wert": "7"
+   },
+   "farbe": "rot",
+   "karte": {
+    "farbe": "wild",
+    "wert": "wild4"
+   },
+   "passt": true
+  },
+  {
+   "name": "andere Farbe",
+   "oben": {
+    "farbe": "rot",
+    "wert": "7"
+   },
+   "farbe": "rot",
+   "karte": {
+    "farbe": "blau",
+    "wert": "9"
+   },
+   "passt": false
+  },
+  {
+   "name": "gewaehlte Farbe",
+   "oben": {
+    "farbe": "rot",
+    "wert": "7"
+   },
+   "farbe": "gruen",
+   "karte": {
+    "farbe": "gruen",
+    "wert": "2"
+   },
+   "passt": true
+  },
+  {
+   "name": "gewaehlte Farbe verdeckt rot",
+   "oben": {
+    "farbe": "rot",
+    "wert": "7"
+   },
+   "farbe": "gruen",
+   "karte": {
+    "farbe": "rot",
+    "wert": "9"
+   },
+   "passt": false
+  },
+  {
+   "name": "ohne offene Karte",
+   "oben": null,
+   "farbe": "",
+   "karte": {
+    "farbe": "blau",
+    "wert": "9"
+   },
+   "passt": true
+  },
+  {
+   "name": "keine Karte",
+   "oben": {
+    "farbe": "rot",
+    "wert": "7"
+   },
+   "farbe": "rot",
+   "karte": null,
+   "passt": false
+  }
+ ],
+ "haende": [
+  {
+   "hand": [
+    {
+     "farbe": "rot",
+     "wert": "7"
+    },
+    {
+     "farbe": "blau",
+     "wert": "9"
+    },
+    {
+     "farbe": "gruen",
+     "wert": "0"
+    }
+   ],
+   "punkte": 16
+  },
+  {
+   "hand": [
+    {
+     "farbe": "rot",
+     "wert": "skip"
+    },
+    {
+     "farbe": "wild",
+     "wert": "wild"
+    }
+   ],
+   "punkte": 70
+  },
+  {
+   "hand": [
+    {
+     "farbe": "gelb",
+     "wert": "draw2"
+    },
+    {
+     "farbe": "wild",
+     "wert": "wild4"
+    }
+   ],
+   "punkte": 70
+  },
+  {
+   "hand": [],
+   "punkte": 0
+  }
+ ]
+}

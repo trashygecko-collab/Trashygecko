@@ -275,6 +275,28 @@ func skyjoPunkte(p *SkyjoSpieler) int {
 	return summe
 }
 
+// skyjoRundenWerte rechnet die Rundenpunkte aller Spieler aus ihren Karten.
+// Liegt der Finisher nicht unter allen anderen und nicht bei 0, zählt sein
+// Wert doppelt. Dieselbe Regel steht für die Anzeige in skyjo-regeln.js.
+func skyjoRundenWerte(g *SkyjoGame) []int {
+	werte := make([]int, len(g.Spieler))
+	for i := range g.Spieler {
+		werte[i] = skyjoPunkte(&g.Spieler[i])
+	}
+	if g.Finisher >= 0 && g.Finisher < len(g.Spieler) {
+		minAndere := 1 << 30
+		for i, w := range werte {
+			if i != g.Finisher && w < minAndere {
+				minAndere = w
+			}
+		}
+		if werte[g.Finisher] >= minAndere && werte[g.Finisher] > 0 {
+			werte[g.Finisher] *= 2
+		}
+	}
+	return werte
+}
+
 func (g *SkyjoGame) naechster(i int) int {
 	return (i + 1) % len(g.Spieler)
 }
@@ -315,21 +337,7 @@ func (g *SkyjoGame) rundeBeenden() {
 		for skyjoSpaltenPruefen(p) {
 		}
 	}
-	werte := make([]int, len(g.Spieler))
-	for i := range g.Spieler {
-		werte[i] = skyjoPunkte(&g.Spieler[i])
-	}
-	if g.Finisher >= 0 {
-		minAndere := 1 << 30
-		for i, w := range werte {
-			if i != g.Finisher && w < minAndere {
-				minAndere = w
-			}
-		}
-		if werte[g.Finisher] >= minAndere && werte[g.Finisher] > 0 {
-			werte[g.Finisher] *= 2
-		}
-	}
+	werte := skyjoRundenWerte(g)
 	for i := range g.Spieler {
 		g.Spieler[i].Runden = werte[i]
 		g.Spieler[i].Gesamt += werte[i]

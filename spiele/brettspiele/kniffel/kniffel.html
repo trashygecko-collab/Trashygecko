@@ -511,24 +511,15 @@ html[data-stil="maedchen"] #setup label{color:#7a2fbf}
 </div>
 
 <script src="../../netz.js"></script>
+<script src="kniffel-regeln.js"></script>
 <script>
 "use strict";
 
-const categories = [
- {id:"ones",name:"Einser",group:"OBERER BLOCK",score:v=>sumFace(v,1)},
- {id:"twos",name:"Zweier",score:v=>sumFace(v,2)},
- {id:"threes",name:"Dreier",score:v=>sumFace(v,3)},
- {id:"fours",name:"Vierer",score:v=>sumFace(v,4)},
- {id:"fives",name:"Fünfer",score:v=>sumFace(v,5)},
- {id:"sixes",name:"Sechser",score:v=>sumFace(v,6)},
- {id:"three",name:"Dreierpasch",group:"UNTERER BLOCK",score:v=>sameAtLeast(v,3)?sum(v):0},
- {id:"four",name:"Viererpasch",score:v=>sameAtLeast(v,4)?sum(v):0},
- {id:"full",name:"Full House",score:v=>fullHouse(v)?25:0},
- {id:"small",name:"Kleine Straße",score:v=>straight(v,4)?30:0},
- {id:"large",name:"Große Straße",score:v=>straight(v,5)?40:0},
- {id:"kniffel",name:"Kniffel",score:v=>sameAtLeast(v,5)?50:0},
- {id:"chance",name:"Chance",score:v=>sum(v)}
-];
+/* Kategorien und Wertung kommen aus kniffel-regeln.js – eine Quelle für
+   Anzeige, lokale Partie, Bots und Online-Rückmeldung. */
+const categories = KniffelRegeln.KATEGORIEN.map(k => ({
+  id:k.id, name:k.name, group:k.gruppe, score:v=>KniffelRegeln.punkte(k.id,v)
+}));
 
 const colors=["#e8cd8e","#a9c3b6","#d9bc7c","#b9e3c6","#a9c3b6","#d9bc7c"];
 const $=id=>document.getElementById(id);
@@ -574,40 +565,12 @@ let botStufe="mittel";
 let botLauf=0;             // macht alte Bot-Timer ungültig
 let botTimer=null;
 
-function sum(v){return v.reduce((a,b)=>a+b,0)}
-function sumFace(v,n){return v.filter(x=>x===n).length*n}
-function sameAtLeast(v,n){
-  return Math.max(...[1,2,3,4,5,6].map(n=>v.filter(x=>x===n).length))>=n;
-}
-function fullHouse(v){
-  const counts=[1,2,3,4,5,6]
-    .map(n=>v.filter(x=>x===n).length)
-    .filter(Boolean).sort();
-  return counts.join(",")==="2,3";
-}
-function straight(v,n){
-  const s=[...new Set(v)].sort();
-  let best=1,run=1;
-  for(let i=1;i<s.length;i++){
-    run=s[i]===s[i-1]+1?run+1:1;
-    best=Math.max(best,run);
-  }
-  return best>=n;
-}
-function playerTotal(player){
-  const upper=categories.slice(0,6)
-    .reduce((a,c)=>a+(player.scores[c.id]==null?0:player.scores[c.id]),0);
-  const lower=categories.slice(6)
-    .reduce((a,c)=>a+(player.scores[c.id]==null?0:player.scores[c.id]),0);
-  return upper+lower+(upper>=63?35:0)+player.kniffelBonus;
-}
-function upperTotal(player){
-  return categories.slice(0,6)
-    .reduce((a,c)=>a+(player.scores[c.id]==null?0:player.scores[c.id]),0);
-}
-function remaining(player){
-  return categories.filter(c=>player.scores[c.id]===null).length;
-}
+/* Gerechnet wird in kniffel-regeln.js – dieselben Zahlen wie im Server.
+   Die Hüllen halten die alten Namen der Seite am Leben. */
+function sameAtLeast(v,n){ return KniffelRegeln.gleichMindestens(v,n); }
+function playerTotal(player){ return KniffelRegeln.gesamt(player.scores,player.kniffelBonus); }
+function upperTotal(player){ return KniffelRegeln.obererTeil(player.scores); }
+function remaining(player){ return KniffelRegeln.offen(player.scores); }
 function current(){return players[currentPlayer]}
 function setStatus(text){$("status").textContent=text}
 
@@ -624,7 +587,7 @@ function modusSetzen(modus) {
 }
 
 function startGame(){
-  if(ONLINE){ kniffelAction("start",{}); return; }
+  if(ONLINE){ kniffelEmit("start"); return; }
   let count=Number($("playerCount").value)||1;
   if(spielModus==="bot" && count<2) count=2;
   if(spielModus==="bot") $("playerCount").value=String(count);
@@ -847,7 +810,7 @@ function render(){
   renderScore();
 }
 function rollDice(vonBot){
-  if(ONLINE){ if(rolls<3&&!finished) kniffelAction("roll",{kept}); return; }
+  if(ONLINE){ if(rolls<3&&!finished) kniffelEmit("wurf",{kept}); return; }
   if(!vonBot&&current()&&current().bot)return;
   if(apiPausiert||rolls>=3||finished)return;
   dice=dice.map((v,i)=>kept[i]?v:1+Math.floor(Math.random()*6));
@@ -861,12 +824,21 @@ function rollDice(vonBot){
     :`Wurf ${rolls} von 3. Behalte Würfel durch Antippen.`
   );
 }
+/* Ein Eintrag an den Connector: Feld, Punkte und Zusatzbonus kommen aus
+   kniffel-regeln.js. Der Server prüft nur die Hülle. */
+function sichernOnline(kategorieId,wert){
+  kniffelEmit("sichern",{
+    kategorie:kategorieId,
+    wert:wert,
+    bonus:KniffelRegeln.zusatzBonus(current().scores,kategorieId,dice)
+  });
+}
 function enterScore(category,festWert,vonBot){
   if(ONLINE){
     if(rolls>0&&!finished&&category){
-      kniffelAction("score",typeof festWert==="number"
-        ?{category:category.id,value:festWert}
-        :{category:category.id});
+      /* Schritt B und C: die Seite rechnet Punkte und Zusatzbonus selbst. */
+      const wert=typeof festWert==="number"?festWert:KniffelRegeln.punkte(category.id,dice);
+      sichernOnline(category.id,wert);
     }
     return;
   }
@@ -877,11 +849,7 @@ function enterScore(category,festWert,vonBot){
   p.scores[category.id]=points;
 
   // Zusatzbonus für weitere Kniffel nach einem bereits gewerteten Kniffel.
-  if(category.id!=="kniffel" &&
-     p.scores.kniffel===50 &&
-     sameAtLeast(dice,5)){
-    p.kniffelBonus+=100;
-  }
+  p.kniffelBonus+=KniffelRegeln.zusatzBonus(p.scores,category.id,dice);
 
   setStatus(`${p.name}: ${category.name} – ${points} Punkte.`);
   apiTick++;
@@ -907,36 +875,34 @@ function enterScore(category,festWert,vonBot){
 }
 // Streichen: das offene Feld, das am wenigsten Punkte bringt, auf 0 setzen.
 function strikeRound(){
-  if(ONLINE){ if(rolls>0&&!finished) kniffelAction("score",{category:"",value:0}); return; }
+  if(ONLINE){
+    if(rolls>0&&!finished){
+      /* Gestrichen wird das Feld, das am wenigsten bringt – mit 0 Punkten. */
+      const zielId=KniffelRegeln.schlechtestesFeld(current().scores,dice);
+      sichernOnline(zielId,0);
+    }
+    return;
+  }
   if(current()&&current().bot)return;
   if(rolls===0||finished)return;
-  let schlechteste=null;
-  let wenigste=Infinity;
-  for(const c of categories){
-    if(current().scores[c.id]!==null)continue;
-    const punkte=c.score(dice);
-    if(punkte<wenigste){
-      wenigste=punkte;
-      schlechteste=c;
-    }
-  }
+  const zielId=KniffelRegeln.schlechtestesFeld(current().scores,dice);
+  const schlechteste=zielId?categories.find(c=>c.id===zielId):null;
   if(schlechteste)enterScore(schlechteste,0);
 }
 function finishRound(){
-  if(ONLINE){ if(rolls>0&&!finished) kniffelAction("score",{category:""}); return; }
+  if(ONLINE){
+    if(rolls>0&&!finished){
+      /* Ohne Auswahl: das Feld mit den meisten Punkten, Zahl gleich mit. */
+      const zielId=KniffelRegeln.bestesFeld(current().scores,dice);
+      sichernOnline(zielId,KniffelRegeln.punkte(zielId,dice));
+    }
+    return;
+  }
   if(current()&&current().bot)return;
   if(rolls===0||finished)return;
   // Ohne Auswahl landet der Wurf dort, wo er am meisten Punkte bringt.
-  let beste=null;
-  let bestePunkte=-1;
-  for(const c of categories){
-    if(current().scores[c.id]!==null)continue;
-    const punkte=c.score(dice);
-    if(punkte>bestePunkte){
-      bestePunkte=punkte;
-      beste=c;
-    }
-  }
+  const zielId=KniffelRegeln.bestesFeld(current().scores,dice);
+  const beste=zielId?categories.find(c=>c.id===zielId):null;
   if(beste)enterScore(beste);
 }
 function endGame(){
@@ -985,13 +951,13 @@ $("modusWahl").addEventListener("click",(e)=>{
 $("botStufe").addEventListener("change",()=>{botStufe=$("botStufe").value;});
 modusSetzen("bot");
 $("readyBtn").addEventListener("click",()=>{
- if(ONLINE){ kniffelAction("ready",{}); return; }
+ if(ONLINE){ kniffelEmit("bereit"); return; }
 });
 $("rollBtn").addEventListener("click",()=>rollDice(false));
 $("finishBtn").addEventListener("click",finishRound);
 $("strikeBtn").addEventListener("click",strikeRound);
 $("newGameBtn").addEventListener("click",()=>{
-  if(ONLINE){ kniffelAction("reset",{}); return; }
+  if(ONLINE){ kniffelEmit("neu"); return; }
   $("result").classList.add("hidden");
   $("setup").classList.remove("hidden");
 });
@@ -999,13 +965,11 @@ document.querySelectorAll(".tab").forEach(b=>{
   b.addEventListener("click",()=>setView(b.dataset.view));
 });
 
-// ---- Online über den Connector ----
-const params=new URLSearchParams(location.search);
-const ONLINE=params.get("modus")==="online"&&params.has("room")&&params.has("id");
-const ROOM=params.get("room")||"";
-const PLAYER_ID=params.get("id")||"";
-const ONLINE_API="/api/kniffel";
-let onlineBusy=false;
+// ---- Online über den Connector (Schnittstelle 2.0) ----
+// Die Seite ruft den Server nicht selbst auf. Der Connector schiebt den Stand
+// über aktion("stand") herein; die Seite meldet Absichten als kniffel:*.
+let ONLINE=false;
+let PLAYER_ID="";
 let onlineGame=null;
 // Nach dem Eintragen wechselt der Server sofort weiter. Fuer die Anzeige
 // bleibt der Zug beim eintragenden Spieler, bis Punkte und Meldung lesbar
@@ -1167,106 +1131,43 @@ function applyOnlineState(game){
   $("status").classList.toggle("meldung",Date.now()<halteBis);
 }
 
-async function rejoinRoom(){
-  let name = (typeof params !== "undefined" && params.get("name")) || "Spieler";
-  if (typeof G !== "undefined" && G && G.you >= 0 && G.seats && G.seats[G.you]) {
-    name = G.seats[G.you].name;
-  }
-  try{
-    await fetch("/api/presence",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({room:ROOM,id:PLAYER_ID,name,active:true})
-    });
-  }catch(e){}
-}
-
-async function onlineFetch(url, options){
-  let response = await fetch(url, options);
-  if (response.status === 403) {
-    const text = (await response.text()).trim();
-    // "Bitte zuerst dem Spielraum beitreten" heißt: das Lebenszeichen ist
-    // verloren gegangen (WLAN weg, Handy gesperrt). Einmal neu anmelden und
-    // dieselbe Anfrage wiederholen, statt in einer Sackgasse zu enden.
-    if (!/beitreten/i.test(text)) throw Error(text || "Die Aktion ist fehlgeschlagen.");
-    await rejoinRoom();
-    response = await fetch(url, options);
-  }
-  if (!response.ok) throw Error((await response.text()).trim() || "Die Aktion ist fehlgeschlagen.");
-  return response.json();
-}
-
-async function refreshOnline(){
-  if(onlineBusy)return;
-  try{
-    const data=await onlineFetch(ONLINE_API+"?room="+encodeURIComponent(ROOM)+"&id="+encodeURIComponent(PLAYER_ID));
-    applyOnlineState(data.game);
-  }catch(e){
-    setStatus("Verbindung wackelt – die Seite versucht es weiter …");
-  }
-}
-
-async function kniffelAction(action,payload){
-  if(onlineBusy)return;
-  if(Date.now()<halteBis)return;
-  onlineBusy=true;
-  try{
-    const data=await onlineFetch(ONLINE_API+"?room="+encodeURIComponent(ROOM)+"&action="+action,{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({id:PLAYER_ID,...payload})
-    });
-    applyOnlineState(data.game);
-  }catch(e){
-    setStatus(e.message);
-  }finally{
-    onlineBusy=false;
-  }
-}
-
-// Ohne Lebenszeichen fliegt man nach 90 Sekunden aus dem Spielraum.
-let actedSincePing=false;
-["pointerdown","keydown","wheel","touchstart","scroll"].forEach(evt=>{
-  document.addEventListener(evt,()=>{ actedSincePing=true; },{passive:true});
-});
-
-async function postPresence(){
-  const me=onlineGame?onlineGame.players.find(p=>p.id===PLAYER_ID):null;
-  const active=actedSincePing;
-  actedSincePing=false;
-  try{
-    await fetch("/api/presence",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({room:ROOM,id:PLAYER_ID,name:me?me.name:(params.get("name")||"Spieler"),active})
-    });
-  }catch(e){}
-}
-
-if(ONLINE){
+function kniffelOnlineStarten(online){
+  PLAYER_ID=online.id;
+  ONLINE=true;
   players=[];
+  currentPlayer=0;
   dice=[0,0,0,0,0];
   kept=[false,false,false,false,false];
   rolls=0;
-  setStatus("Verbinde mit dem Spielraum …");
+  finished=false;
+  endeGemeldet=false;
+  apiPausiert=false;
+  apiTick=0;
+  apiEndeGemeldet=false;
+  clearTimeout(botTimer);
+  botLauf++;
+  clearTimeout(meldungTimer);
+  halteBis=0;
+  warteNeu=null;
+  document.body.classList.remove("api-pausiert");
   $("setup").classList.remove("hidden");
   $("modusBlock").classList.add("hidden");
   $("botStufe").classList.add("hidden");
   $("botStufeLabel").classList.add("hidden");
   $("game").classList.add("hidden");
   $("result").classList.add("hidden");
-
-  const back=document.createElement("button");
-  back.type="button";
-  back.id="leaveBtn";
-  back.className="bigbtn";
-  back.textContent="Spiel verlassen";
-  back.style.width="100%";
-  back.style.marginTop="10px";
-  back.onclick = () => tgVerlassen();
-  $("startBtn").after(back);
-
-  // Erst den Platz im Raum sichern, dann den Spielstand holen.
-  postPresence().then(refreshOnline);
-  setInterval(postPresence,5000);
-  setInterval(refreshOnline,1500);
+  setStatus("Verbinde mit dem Spielraum …");
+  if(!document.getElementById("leaveBtn")){
+    const zurueck=document.createElement("button");
+    zurueck.type="button";
+    zurueck.id="leaveBtn";
+    zurueck.className="bigbtn";
+    zurueck.textContent="Spiel verlassen";
+    zurueck.style.width="100%";
+    zurueck.style.marginTop="10px";
+    zurueck.onclick=()=>{ if(typeof tgVerlassen==="function") tgVerlassen(); };
+    $("startBtn").after(zurueck);
+  }
 }
 
 /* ------------------------- Schnittstelle 2.0 ------------------------- */
@@ -1368,6 +1269,18 @@ const kniffelApi = Object.freeze({
     if (Object.prototype.hasOwnProperty.call(k, "stufe")) {
       if (["leicht", "mittel", "schwer"].indexOf(k.stufe) < 0) return kniffelAbweisung("unbekannte-stufe");
       stufe = k.stufe;
+    }
+
+    if (k.online !== undefined) {
+      if (!k.online || typeof k.online !== "object" || Array.isArray(k.online)) {
+        return kniffelAbweisung("online-muss-objekt-sein");
+      }
+      if (typeof k.online.id !== "string" || !k.online.id) {
+        return kniffelAbweisung("online-id-fehlt");
+      }
+      kniffelOnlineStarten(k.online);
+      if (stil) kniffelStilSetzen(stil);
+      return { ok: true, betrieb: "online", gestartet: false, stil: stil || kniffelStil() };
     }
 
     if (ONLINE) {

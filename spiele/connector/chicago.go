@@ -99,8 +99,19 @@ func chFind(g *ChicagoGame, id string) int {
 	return -1
 }
 
-// chWert rechnet die liegenden Würfel: Eins = 100, Sechs = 60, sonst Augenzahl.
-func chWert(w []int) int {
+/* ---- Wertung: nur die automatischen Zugabschlüsse ---------------------
+   Der Wert kommt normalerweise aus der Seite (chicago-regeln.js), geprüft
+   in chWertungPruefen. Der Server rechnet nur dort selbst, wo er den Zug
+   ohne Anfrage der Seite beendet: beim dritten Wurf und bei einem Chic.
+   Einzige weitere Stelle ist ein interner Aufruf ohne Wert (Bot).
+   chAutoWert ist KEINE zweite Regelbasis – wer es für andere Aktionen
+   braucht, macht die Wertung doppelt. */
+
+// chHoechstwert ist die Grenze der Wertung: drei Würfel, höchstens 100 je Würfel.
+const chHoechstwert = 300
+
+// chAutoWert: Wert eines Wurfs für den automatischen Abschluss.
+func chAutoWert(w []int) int {
 	s := 0
 	for _, a := range w {
 		switch a {
@@ -115,28 +126,64 @@ func chWert(w []int) int {
 	return s
 }
 
-// chIstChic: drei Einser in einem Wurf.
+// chZaehlProbe: die Würfel, die beim Abschluss zählen – liegende und der
+// letzte Wurf, höchstens drei.
+func chZaehlProbe(g *ChicagoGame, seat int) []int {
+	if g == nil || seat < 0 || seat >= len(g.Players) {
+		return nil
+	}
+	probe := append([]int(nil), g.Players[seat].Halten...)
+	for _, a := range g.Wuerfel {
+		if len(probe) >= 3 {
+			break
+		}
+		probe = append(probe, a)
+	}
+	if len(probe) > 3 {
+		probe = probe[:3]
+	}
+	return probe
+}
+
+// chAutoEndwert: Wert des Abschlusses, nur für den dritten Wurf und für
+// einen internen Aufruf ohne Wert (Bot).
+func chAutoEndwert(g *ChicagoGame, seat int) int {
+	return chAutoWert(chZaehlProbe(g, seat))
+}
+
+// chIstChic: drei Einser in einem Wurf. Auslöser für den automatischen
+// Abschluss, deshalb bleibt die Prüfung hier.
 func chIstChic(w []int) bool {
 	return len(w) == 3 && w[0] == 1 && w[1] == 1 && w[2] == 1
 }
 
-// chWertText erklärt einen Wert in Worten ("zwei Einser und eine 4").
-func chWertText(w []int) string {
+// chZahlen schreibt einen Wurf als Zahlenreihe ("2 5 6") – ohne Wertung.
+func chZahlen(w []int) string {
 	if len(w) == 0 {
-		return "noch nichts"
+		return "nichts"
 	}
 	teile := make([]string, 0, len(w))
 	for _, a := range w {
-		switch a {
-		case 1:
-			teile = append(teile, "1")
-		case 6:
-			teile = append(teile, "6")
-		default:
-			teile = append(teile, strconv.Itoa(a))
-		}
+		teile = append(teile, strconv.Itoa(a))
 	}
-	return strings.Join(teile, " ") + " = " + strconv.Itoa(chWert(w))
+	return strings.Join(teile, " ")
+}
+
+// chZaehlende sagt, wie viele Würfel beim Abschluss zählen (höchstens drei).
+func chZaehlende(g *ChicagoGame, seat int) int {
+	return len(chZaehlProbe(g, seat))
+}
+
+// chZaehlNachHalten sagt, wie viele Würfel nach diesem Halten zählen.
+func chZaehlNachHalten(g *ChicagoGame, seat int, indizes []int) int {
+	if g == nil || seat < 0 || seat >= len(g.Players) {
+		return 0
+	}
+	n := len(g.Players[seat].Halten) + len(indizes)
+	if n > 3 {
+		n = 3
+	}
+	return n
 }
 
 // chSicht kopiert den Stand fürs JSON (Listen nie nil).
@@ -235,21 +282,43 @@ func chWurfMit(g *ChicagoGame, idx int, augen []int) ([]int, bool) {
 	g.WurfNr++
 	g.Wer = p.ID
 
-	chic := chIstChic(w)
-	if chic {
+	if chIstChic(w) {
 		p.Chic = true
 		p.Fertig = true
-		p.Wert = chWert(w)
+		// Automatischer Abschluss: der Wert kann nicht von der Seite kommen.
+		p.Wert = chAutoWert(w)
 		g.Note = p.Name + " würfelt einen Chic – drei Einser auf einen Wurf!"
 		return w, true
 	}
-	g.Note = p.Name + " würfelt " + chWertText(w)
+	g.Note = p.Name + " würfelt " + chZahlen(w)
 	return w, false
+}
+
+// chWertFuerZug nimmt den Wert der Seite. Fehlt er (Bot oder interner
+// Aufruf), rechnet der Server den Abschlusswert.
+func chWertFuerZug(g *ChicagoGame, seat int, wert *int) int {
+	if wert != nil {
+		return *wert
+	}
+	return chAutoEndwert(g, seat)
+}
+
+// chWertungPruefen nimmt die Wertung der Seite an und prüft nur Grenzen und
+// Zusammenhang: mindestens 1 je zählendem Würfel, höchstens 100 je Würfel,
+// nie über 300.
+func chWertungPruefen(g *ChicagoGame, anzahl int, wert *int) string {
+	if wert == nil {
+		return "Diese Spielseite ist zu alt – bitte neu laden."
+	}
+	if *wert < anzahl || *wert > 100*anzahl || *wert > chHoechstwert {
+		return "Die Wertung passt nicht zum Wurf."
+	}
+	return ""
 }
 
 // chWeitergeben schließt den Zug ab: alle noch liegenden Würfel des letzten
 // Wurfs zählen mit (wer nichts herauslegt, lässt alles liegen).
-func chWeitergeben(g *ChicagoGame, idx int) {
+func chWeitergeben(g *ChicagoGame, idx, wert int) {
 	p := &g.Players[idx]
 	// Wer nichts herausgelegt hat, lässt alles liegen – aber nie mehr als drei.
 	for _, a := range g.Wuerfel {
@@ -259,7 +328,7 @@ func chWeitergeben(g *ChicagoGame, idx int) {
 		p.Halten = append(p.Halten, a)
 	}
 	g.Wuerfel = []int{}
-	p.Wert = chWert(p.Halten)
+	p.Wert = wert
 	p.Fertig = true
 
 	if g.Wurfzahl == 0 {
@@ -575,6 +644,7 @@ func chicagoHandler(w http.ResponseWriter, r *http.Request) {
 		ID      string `json:"id"`
 		Indizes []int  `json:"indizes"`
 		Stufe   string `json:"stufe"`
+		Wert    *int   `json:"wert"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -645,7 +715,26 @@ func chicagoHandler(w http.ResponseWriter, r *http.Request) {
 		})
 
 	default:
-		if status, meldung := chicagoAktion(room, input.ID, action, input.Indizes); meldung != "" {
+		// Die Wertung beim Weitergeben kommt aus der Seite. Fehlt sie, ist die
+		// Seite alt; passt sie nicht, wird der Zug nicht ausgeführt.
+		if action == "weitergeben" && room.Chicago != nil {
+			anzahl := chZaehlende(room.Chicago, chFind(room.Chicago, input.ID))
+			if meldung := chWertungPruefen(room.Chicago, anzahl, input.Wert); meldung != "" {
+				fehler(http.StatusBadRequest, meldung)
+				return
+			}
+		}
+		// Beim Halten schickt die Seite den Wert mit. Sie muss es nicht: erst
+		// der dritte liegende Würfel beendet den Zug, und dann rechnet der
+		// Server den Abschlusswert selbst.
+		if action == "halten" && room.Chicago != nil && input.Wert != nil {
+			anzahl := chZaehlNachHalten(room.Chicago, chFind(room.Chicago, input.ID), input.Indizes)
+			if meldung := chWertungPruefen(room.Chicago, anzahl, input.Wert); meldung != "" {
+				fehler(http.StatusBadRequest, meldung)
+				return
+			}
+		}
+		if status, meldung := chicagoAktion(room, input.ID, action, input.Indizes, input.Wert); meldung != "" {
 			fehler(status, meldung)
 			return
 		}
@@ -671,7 +760,7 @@ func chNaechsterOderAuswerten(g *ChicagoGame, ab int) {
 // chicagoAktion führt einen Spielzug aus – für Menschen und Bots dieselbe
 // Prüfung. create und join bleiben im Handler, weil sie Meldungen in den Raum
 // schreiben; alles andere steht hier.
-func chicagoAktion(room *Room, id, aktion string, indizes []int) (int, string) {
+func chicagoAktion(room *Room, id, aktion string, indizes []int, wert *int) (int, string) {
 	game := room.Chicago
 	switch aktion {
 	case "ready":
@@ -745,7 +834,10 @@ func chicagoAktion(room *Room, id, aktion string, indizes []int) (int, string) {
 			break
 		}
 		if p.Wuerfe >= chMaxWuerfe(game) {
-			chWeitergeben(game, seat)
+			// Automatischer Abschluss nach dem dritten Wurf: Hier rechnet der
+			// Server den Wert selbst, weil in dieser Anfrage kein Wert der
+			// Seite steckt (die Würfel entstehen erst jetzt).
+			chWeitergeben(game, seat, chAutoEndwert(game, seat))
 			chNaechsterOderAuswerten(game, seat)
 		}
 
@@ -774,7 +866,7 @@ func chicagoAktion(room *Room, id, aktion string, indizes []int) (int, string) {
 		}
 		if len(p.Halten) >= 3 {
 			game.Wuerfel = []int{}
-			chWeitergeben(game, seat)
+			chWeitergeben(game, seat, chWertFuerZug(game, seat, wert))
 			chNaechsterOderAuswerten(game, seat)
 			break
 		}
@@ -806,7 +898,7 @@ func chicagoAktion(room *Room, id, aktion string, indizes []int) (int, string) {
 		if game.Players[seat].Fertig {
 			return http.StatusConflict, "Dein Zug ist schon fertig."
 		}
-		chWeitergeben(game, seat)
+		chWeitergeben(game, seat, chWertFuerZug(game, seat, wert))
 		chNaechsterOderAuswerten(game, seat)
 
 	case "weiter":
@@ -863,7 +955,7 @@ func chicagoAktion(room *Room, id, aktion string, indizes []int) (int, string) {
 				for i := range fresh.Players {
 					fresh.Players[i].Ready = true
 				}
-				chicagoAktion(room, fresh.HostID, "start", nil)
+				chicagoAktion(room, fresh.HostID, "start", nil, nil)
 			}
 		}
 

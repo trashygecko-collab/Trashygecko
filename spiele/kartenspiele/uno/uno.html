@@ -7,6 +7,8 @@
 <title>UNO – TrashyGecko</title>
 <link rel="stylesheet" href="../../schrift.css">
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
+<script src="../../kartensound.js"></script>
 <style>
 :root{
 --text:#f2ead8;--muted:#a9c3b6;--bg1:#123c2f;--bg2:#08120f;--leiste:#07110d;--panel:#0e2a22;
@@ -598,6 +600,7 @@ html[data-stil="buben"] #spieltisch::after{border-color:#c9a22722;box-shadow:ins
  <div class="blatt" id="dialogBlatt"></div>
 </div>
 
+<script src="uno-regeln.js"></script>
 <script>
 (() => {
 "use strict";
@@ -640,7 +643,7 @@ const BOT_STUFEN={leicht:{name:"Leicht"},normal:{name:"Normal"},schwer:{name:"Sc
 // es beim selben Ursprung.
 const CONNECTOR_ZIEL=/(^|\.)github\.io$/i.test(location.hostname)
  ? "https://trashygecko.onrender.com/connector" : "/connector";
-const ZIEL=500;
+const ZIEL=UnoRegeln.ziel;
 const UNO_FRIST=5000;
 
 /* ------------------------------------------------------------- Stil */
@@ -750,15 +753,9 @@ function neuesDeck(){
  for(let i=deck.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]]; }
  return deck;
 }
-function kartenWert(k){
- if(k.farbe==="wild")return 50;
- if(k.wert==="skip"||k.wert==="reverse"||k.wert==="draw2")return 20;
- return Number(k.wert)||0;
-}
 function passtAuf(k){
- if(!spiel||!spiel.oben)return true;
- if(k.farbe==="wild")return true;
- return k.farbe===spiel.farbe || k.wert===spiel.oben.wert;
+ if(!spiel)return true;
+ return UnoRegeln.passtAuf(k, spiel.oben, spiel.farbe);
 }
 function naechster(sitz,schritte){
  const n=spiel.spieler.length;
@@ -970,7 +967,7 @@ function rundeBeenden(sieger){
  clearTimeout(unoTimer);
  const s=spiel.spieler[sieger];
  let summe=0;
- spiel.spieler.forEach((p,i)=>{ if(i!==sieger)p.hand.forEach(k=>{ summe+=kartenWert(k); }); });
+ spiel.spieler.forEach((p,i)=>{ if(i!==sieger)summe+=UnoRegeln.handWert(p.hand); });
  s.punkte+=summe;
  spiel.sieger=s.name;
  spiel.unoSitz=-1; spiel.challenge=null; spiel.drawn=null;
@@ -1131,8 +1128,20 @@ function sicht(){
 }
 
 /* ------------------------------------------------------------- Anzeige */
+/* Ein Klang je echtem Zug: der Schlüssel ändert sich nur mit dem Spielstand,
+   nicht mit Auswahl, Hover oder einem wiederholten Renderdurchlauf. */
+function zugSchluessel(){
+ const s=sicht();
+ if(!s)return "";
+ const oben=s.top?(s.top.farbe+":"+s.top.wert):"-";
+ const gezogen=s.drawn?(s.drawn.farbe+":"+s.drawn.wert):"-";
+ return [s.online?"o":"l",s.status,s.phase,s.runde,s.zug,s.farbe,oben,gezogen,
+  s.seats.map(x=>x.count).join(","),s.mustColor?"farbe":"",s.mustChallenge?"challenge":"",
+  s.sieger,s.matchSieger].join("|");
+}
 function zeichne(){
  const s=sicht();
+ if(window.Kartensound)Kartensound.zug(zugSchluessel());
  const app=$("app");
  const laeuft=s&&s.status==="active"&&(s.phase==="spielen"||s.phase==="farbe"||s.phase==="challenge");
  const amTisch=s&&(s.status==="active"||s.status==="finished")&&

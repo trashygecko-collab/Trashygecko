@@ -203,7 +203,7 @@ die von `index.html` aus erreichbar sind (`anbau`, `batch`, `bucher`, `cheats`, 
 `tagebuch`, `tipps`, `weisheiten`, `witze`, `youtube`) samt `main.css`.
 
 *Warum eine Liste statt „alles außer…“:* Der Baum enthält 521 KB alten Seiten-Spiegel
-unter `css/` (in `.gitignore`, mit alten Zugangsdaten), `musik/.backup-20261021-133340`
+unter `css/` (in `.gitignore`, mit alten Zugangsdaten), `musik/.backup-20261021-133340` (seit 9.12.2026 ausgelagert)
 und `tagebuch/Textdokument (neu).txt` ohne Seite. Eine Positivliste ist außerdem die
 Stelle, an der ein neuer Bereich auffällt.
 

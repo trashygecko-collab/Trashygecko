@@ -7,7 +7,7 @@
 - **235 Go-Dateien** je Fassung: **128 Produktionsdateien**, **107 lokale Testdateien**. Testdateien sind nicht Teil des Deployments.
 - **70 API-Routen** in `server.go` (inkl. gemeinsamer Raum-, Sitzungs- und Chat-Routen).
 - Beide Fassungen waren vor dem Umbau byte-gleich; alle Änderungen werden in beiden Ablagen gepflegt.
-- Backup vor jeder Änderung: `Homepage/sicherung/2026-11-28-architektur/`.
+- Backup vor jeder Änderung: `C:\Users\DarkP\Documents\arbeit\temp\ausgelagert-2026-12-09\Homepage\sicherung-aus-arbeitskopie\2026-11-28-architektur\`.
 
 ## 2. Ist-Architektur
 
@@ -64,7 +64,7 @@ Damit sind **Räume, Identitäten, Einladungen, Bereitschaft, Wiederverbindung u
 - **Mau-Mau:** `maumau.go`, `bot_maumau.go`
 - **Schwimmen:** `schwimmen.go`, `bot_schwimmen.go`
 - **Arschloch:** `arschloch.go`, `bot_arschloch.go`
-- **Kniffel:** `kniffel.go`, `bot_kniffel.go`
+- **Kniffel:** `kniffel.go` (der Server-Bot `bot_kniffel.go` ist am 09.12.2026 entfernt)
 - **10.000:** `zehntausend.go`, `bot_zehntausend.go`
 - **Lügen Mäxchen:** `maexchen.go`, `bot_maexchen.go`
 - **Chicago:** `chicago.go`, `bot_chicago.go`

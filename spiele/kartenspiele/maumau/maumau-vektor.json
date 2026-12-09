@@ -1,0 +1,192 @@
+{
+ "hinweis": "Prüfvektor für MauMau: was passt auf die offene Karte, welche Startkarten taugen, und was tun 7 und 8.",
+ "spielbar": [
+  {
+   "name": "gleiche Farbe",
+   "oben": {
+    "suit": "♥",
+    "value": "9"
+   },
+   "wunsch": "",
+   "karte": {
+    "suit": "♥",
+    "value": "K"
+   },
+   "spielbar": true
+  },
+  {
+   "name": "gleicher Wert",
+   "oben": {
+    "suit": "♥",
+    "value": "9"
+   },
+   "wunsch": "",
+   "karte": {
+    "suit": "♠",
+    "value": "9"
+   },
+   "spielbar": true
+  },
+  {
+   "name": "Bube immer",
+   "oben": {
+    "suit": "♥",
+    "value": "9"
+   },
+   "wunsch": "",
+   "karte": {
+    "suit": "♦",
+    "value": "B"
+   },
+   "spielbar": true
+  },
+  {
+   "name": "Wunschfarbe",
+   "oben": {
+    "suit": "♥",
+    "value": "9"
+   },
+   "wunsch": "♠",
+   "karte": {
+    "suit": "♠",
+    "value": "7"
+   },
+   "spielbar": true
+  },
+  {
+   "name": "Wunsch verdeckt Trumpf-Farbe",
+   "oben": {
+    "suit": "♥",
+    "value": "9"
+   },
+   "wunsch": "♠",
+   "karte": {
+    "suit": "♥",
+    "value": "K"
+   },
+   "spielbar": false
+  },
+  {
+   "name": "falsche Farbe",
+   "oben": {
+    "suit": "♥",
+    "value": "9"
+   },
+   "wunsch": "",
+   "karte": {
+    "suit": "♦",
+    "value": "K"
+   },
+   "spielbar": false
+  },
+  {
+   "name": "gleicher Wert unter Wunsch",
+   "oben": {
+    "suit": "♥",
+    "value": "9"
+   },
+   "wunsch": "♠",
+   "karte": {
+    "suit": "♦",
+    "value": "9"
+   },
+   "spielbar": true
+  },
+  {
+   "name": "keine offene Karte",
+   "oben": null,
+   "wunsch": "",
+   "karte": {
+    "suit": "♥",
+    "value": "9"
+   },
+   "spielbar": true
+  },
+  {
+   "name": "keine Karte",
+   "oben": {
+    "suit": "♥",
+    "value": "9"
+   },
+   "wunsch": "",
+   "karte": null,
+   "spielbar": false
+  }
+ ],
+ "startkarten": [
+  {
+   "wert": "7",
+   "erlaubt": false
+  },
+  {
+   "wert": "8",
+   "erlaubt": false
+  },
+  {
+   "wert": "9",
+   "erlaubt": true
+  },
+  {
+   "wert": "10",
+   "erlaubt": true
+  },
+  {
+   "wert": "B",
+   "erlaubt": false
+  },
+  {
+   "wert": "D",
+   "erlaubt": true
+  },
+  {
+   "wert": "K",
+   "erlaubt": true
+  },
+  {
+   "wert": "A",
+   "erlaubt": true
+  }
+ ],
+ "effekte": [
+  {
+   "wert": "7",
+   "zieht": 2,
+   "ueberspringt": true
+  },
+  {
+   "wert": "8",
+   "zieht": 0,
+   "ueberspringt": true
+  },
+  {
+   "wert": "9",
+   "zieht": 0,
+   "ueberspringt": false
+  },
+  {
+   "wert": "10",
+   "zieht": 0,
+   "ueberspringt": false
+  },
+  {
+   "wert": "B",
+   "zieht": 0,
+   "ueberspringt": false
+  },
+  {
+   "wert": "D",
+   "zieht": 0,
+   "ueberspringt": false
+  },
+  {
+   "wert": "K",
+   "zieht": 0,
+   "ueberspringt": false
+  },
+  {
+   "wert": "A",
+   "zieht": 0,
+   "ueberspringt": false
+  }
+ ]
+}

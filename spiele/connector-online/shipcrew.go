@@ -17,6 +17,9 @@ const scMaxPlayers = 6
 const scWuerfel = 5
 const scWuerfe = 3
 
+// scHoechstwert ist die Grenze der Ladung: zwei Würfel, höchstens 6 je Würfel.
+const scHoechstwert = 12
+
 var scColors = []string{"#e8cd8e", "#7fb98a", "#d98878", "#8aa9d6", "#b18cff", "#ff985e"}
 
 // scSonder sind die drei Spezialwürfel in der Reihenfolge, in der sie fallen müssen.
@@ -102,7 +105,10 @@ func scErwartet(p *ScPlayer) int {
 	return scSonder[len(p.Halten)].Wert
 }
 
-// scLadung ist die Summe der beiden Würfel, die nach den Spezialwürfeln übrig sind.
+// scLadung ist die Summe der beiden Würfel, die nach den Spezialwürfeln
+// übrig sind. Normalerweise rechnet die Seite (shipcrew-regeln.js) und
+// schickt den Wert mit. Eigene Rechnung gibt es nur hier: beim dritten Wurf
+// (die Würfel entstehen im Server) und bei einem Bot ohne mitgegebenen Wert.
 // scTitel nennt den Spezialwürfel zu einem Wert.
 func scTitel(wert int) string {
 	for _, s := range scSonder {
@@ -210,9 +216,9 @@ func scAlleFertig(g *ShipCrewGame) bool {
 }
 
 // scZugBeenden schließt den Zug ab und wechselt weiter.
-func scZugBeenden(g *ShipCrewGame, idx int) {
+func scZugBeenden(g *ShipCrewGame, idx, wert int) {
 	p := &g.Players[idx]
-	p.Wert = scLadung(p)
+	p.Wert = wert
 	p.Fertig = true
 	if p.Wert > 0 {
 		g.Note = p.Name + " hat Schiff, Kapitän und Maat – Ladung " + strconv.Itoa(p.Wert) + "."
@@ -226,6 +232,33 @@ func scZugBeenden(g *ShipCrewGame, idx int) {
 	if n := scNaechster(g, idx); n >= 0 {
 		g.Current = n
 	}
+}
+
+// scWert nimmt die Ladung der Seite. Fehlt sie (Bot, interner Aufruf),
+// rechnet der Server sie selbst – der einzige Ausnahmefall.
+func scWert(p *ScPlayer, wert *int) int {
+	if wert != nil {
+		return *wert
+	}
+	return scLadung(p)
+}
+
+// scWertungPruefen nimmt die Ladung der Seite an und prüft nur Grenzen und
+// Zusammenhang: ohne Schiff, Kapitän und Maat genau 0, sonst 1 … 12.
+func scWertungPruefen(p *ScPlayer, wert *int) string {
+	if wert == nil {
+		return "Diese Spielseite ist zu alt – bitte neu laden."
+	}
+	if len(p.Halten) < len(scSonder) {
+		if *wert != 0 {
+			return "Ohne Schiff, Kapitän und Maat gibt es keine Ladung."
+		}
+		return ""
+	}
+	if *wert < len(p.Wuerfel) || *wert > scHoechstwert {
+		return "Die Ladung passt nicht zum Wurf."
+	}
+	return ""
 }
 
 // scAuswerten wertet die Runde: höchste Ladung gewinnt, Gleichstand teilt.
@@ -382,6 +415,7 @@ func shipcrewHandler(w http.ResponseWriter, r *http.Request) {
 		ID     string `json:"id"`
 		Index  int    `json:"index"`
 		Runden int    `json:"runden"`
+		Wert   *int   `json:"wert"`
 		Stufe  string `json:"stufe"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -516,7 +550,12 @@ func shipcrewHandler(w http.ResponseWriter, r *http.Request) {
 		}
 
 	default:
-		if status, meldung := shipcrewAktion(room, input.ID, action, input.Index); meldung != "" {
+		// Die Seite muss ihre Ladung mitschicken; eine alte Seite bekommt 400.
+		if action == "bestaetigen" && input.Wert == nil {
+			fehler(http.StatusBadRequest, "Diese Spielseite ist zu alt – bitte neu laden.")
+			return
+		}
+		if status, meldung := shipcrewAktion(room, input.ID, action, input.Index, input.Wert); meldung != "" {
 			fehler(status, meldung)
 			return
 		}
@@ -531,7 +570,7 @@ func shipcrewHandler(w http.ResponseWriter, r *http.Request) {
 // shipcrewAktion führt einen Spielzug aus – für Menschen und Bots dieselbe
 // Prüfung. create, modus, join und rejoin bleiben im Handler, weil sie den
 // Tisch aufbauen.
-func shipcrewAktion(room *Room, id, aktion string, index int) (int, string) {
+func shipcrewAktion(room *Room, id, aktion string, index int, wert *int) (int, string) {
 	game := room.ShipCrew
 	switch aktion {
 	case "ready":
@@ -593,7 +632,9 @@ func shipcrewAktion(room *Room, id, aktion string, index int) (int, string) {
 		}
 		scWurfMit(game, seat, nil)
 		if p.Wuerfe >= scWuerfe {
-			scZugBeenden(game, seat)
+			// Automatischer Abschluss nach dem dritten Wurf: Hier steckt kein
+			// Wert der Seite in der Anfrage, die Würfel entstehen erst jetzt.
+			scZugBeenden(game, seat, scLadung(p))
 		}
 
 	case "sichern":
@@ -625,7 +666,6 @@ func shipcrewAktion(room *Room, id, aktion string, index int) (int, string) {
 		p.Halten = append(p.Halten, p.Wuerfel[index])
 		p.Wuerfel = append(p.Wuerfel[:index], p.Wuerfel[index+1:]...)
 		if len(p.Halten) == len(scSonder) {
-			p.Wert = scLadung(p)
 			game.Note = p.Name + " hat Schiff, Kapitän und Maat – die beiden übrigen Würfel sind die Ladung."
 		} else {
 			game.Note = p.Name + " sichert " + scTitel(p.Halten[len(p.Halten)-1]) + "."
@@ -648,7 +688,14 @@ func shipcrewAktion(room *Room, id, aktion string, index int) (int, string) {
 		if game.Players[seat].Wuerfe == 0 {
 			return http.StatusConflict, "Erst würfeln."
 		}
-		scZugBeenden(game, seat)
+		// Ein interner Aufrufer (Bot) schickt keinen Wert; dann rechnet der
+		// Server die Ladung selbst. Die Seite schickt sie immer mit.
+		if wert != nil {
+			if meldung := scWertungPruefen(&game.Players[seat], wert); meldung != "" {
+				return http.StatusBadRequest, meldung
+			}
+		}
+		scZugBeenden(game, seat, scWert(&game.Players[seat], wert))
 
 	case "weiter":
 		if game == nil || game.Status != "runde" {
@@ -703,7 +750,7 @@ func shipcrewAktion(room *Room, id, aktion string, index int) (int, string) {
 				for i := range fresh.Players {
 					fresh.Players[i].Ready = true
 				}
-				shipcrewAktion(room, fresh.HostID, "start", 0)
+				shipcrewAktion(room, fresh.HostID, "start", 0, nil)
 			}
 		}
 

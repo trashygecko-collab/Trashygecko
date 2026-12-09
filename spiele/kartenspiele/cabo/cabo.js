@@ -23,7 +23,7 @@ const CABO_STILE = ["normal", "maedchen", "buben"];
 const CABO_STUFEN = ["leicht", "mittel", "schwer"];
 const CABO_MODI = ["bot", "lokal"];
 const CABO_BOTWERT = 6.26;
-const caboKarten = 4, caboStartBlick = 2, caboZiel = 101;
+const caboKarten = 4, caboStartBlick = 2;
 
 const $ = id => document.getElementById(id);
 let game = null;
@@ -251,6 +251,15 @@ function zeichneNamen(){
   box.appendChild(label);
  }
 }
+/* Ein Kartenklang je Zug: Runde, wer dran ist, Ablage und Handgrößen ändern
+   sich nur, wenn ein Zug wirklich ausgeführt wurde – nicht beim Auswählen. */
+function zugSchluessel(){
+ if(!game)return "";
+ const sitze=(game.spieler||[]).map(p=>p.anzahl+":"+(p.punkte||0)).join(",");
+ return [game.runde||0,game.status||"",game.zug,game.caboVon,game.restZuege,
+  game.ablageOben==null?"-":game.ablageOben,sitze].join("|");
+}
+
 function zeichne(){
  if(!apiOnline && !game){
   zeige("start",true); zeige("lobby",false); zeige("spiel",false); zeige("wertung",false);
@@ -445,6 +454,7 @@ if(game.status==="invited"){
   el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fn();}};
  });
  if(offen)zeichneWertung();
+ if(window.Kartensound)Kartensound.zug(zugSchluessel());
 }
 
 function eigenKlick(pos){
@@ -502,7 +512,7 @@ function zeichneWertung(){
  }
  const zeilen=game.spieler.map(p=>{
   const karten=(p.werte||[]).map(w=>karteHtml(w,{groesse:"klein"})).join("");
-  const summe=(p.werte||[]).reduce((a,b)=>a+b,0);
+  const summe=CaboRegeln.summe(p.werte);
   const runde=p.runden!=null?p.runden:"–";
   return '<div class="wzeile"><div class="wkopf"><span class="wname">'+escapeHtml(p.name)+'</span>'+
    '<span class="wzahlen">Karten <b>'+summe+'</b> · Runde <b>'+runde+'</b> · Gesamt <b>'+p.punkte+'</b></span></div>'+
@@ -723,28 +733,17 @@ function lokalSatz(sitz, ziele) {
 
 function lokalWertung() {
  if (!lokal) return;
- const summen = lokal.spieler.map(p => p.karten.reduce((a, b) => a + b, 0));
- let kamikaze = -1;
- lokal.spieler.forEach((p, i) => {
-  const hat = w => p.karten.filter(k => k === w).length;
-  if (hat(12) >= 2 && hat(13) >= 2) kamikaze = i;
- });
- const rundenPunkte = lokal.spieler.map(() => 0);
- let sieger = -1;
+ // Eine Regel für Anzeige und lokale Partie: cabo-regeln.js.
+ const wertung = CaboRegeln.rundenPunkte(lokal.spieler.map(p => p.karten), lokal.caboVon);
+ const summen = lokal.spieler.map(p => CaboRegeln.summe(p.karten));
+ const minimum = summen.length ? Math.min(...summen) : 0;
+ const kamikaze = wertung.kamikaze;
+ const rundenPunkte = wertung.punkte;
+ let sieger = wertung.gewinner[0];
  if (kamikaze >= 0) {
-  lokal.spieler.forEach((p, i) => { rundenPunkte[i] = i === kamikaze ? 0 : 50; });
-  sieger = kamikaze;
   lokal.note = "Kamikaze von " + lokal.spieler[kamikaze].name + "! Beide 12 und beide 13 – 0 Punkte, alle anderen 50.";
  } else {
-  let minimum = summen[0];
-  for (const s of summen) if (s < minimum) minimum = s;
-  let gewinner = [];
-  summen.forEach((s, i) => { if (s === minimum) gewinner.push(i); });
-  if (lokal.caboVon >= 0 && summen[lokal.caboVon] === minimum) gewinner = [lokal.caboVon];
-  const istGewinner = i => gewinner.indexOf(i) >= 0;
-  lokal.spieler.forEach((p, i) => { if (!istGewinner(i)) rundenPunkte[i] = summen[i]; });
-  if (lokal.caboVon >= 0 && summen[lokal.caboVon] !== minimum) rundenPunkte[lokal.caboVon] += 5;
-  sieger = gewinner[0];
+  const gewinner = wertung.gewinner;
   const namen = gewinner.map(i => lokal.spieler[i].name);
   lokal.note = "Wertung – am wenigsten Punkte: " + namen.join(", ") + ".";
   if (lokal.caboVon >= 0 && summen[lokal.caboVon] !== minimum) {
@@ -753,8 +752,7 @@ function lokalWertung() {
  }
  lokal.spieler.forEach((p, i) => {
   p.runden = rundenPunkte[i];
-  p.punkte += rundenPunkte[i];
-  if (p.punkte === 100) p.punkte = 50;
+  p.punkte = CaboRegeln.neuePunkte(p.punkte, rundenPunkte[i]);
  });
  lokal.rundenPunkte = rundenPunkte;
  lokal.status = "wertung";
@@ -766,7 +764,7 @@ function lokalWertung() {
  });
  if (best >= 0) lokal.start = best;
  let ende = false;
- lokal.spieler.forEach(p => { if (p.punkte >= caboZiel) ende = true; });
+ ende = CaboRegeln.istEnde(lokal.spieler.map(p => p.punkte));
  if (ende) {
   let gewinner = 0, bestPunkte = lokal.spieler[0].punkte;
   lokal.spieler.forEach((p, i) => { if (p.punkte < bestPunkte) { bestPunkte = p.punkte; gewinner = i; } });

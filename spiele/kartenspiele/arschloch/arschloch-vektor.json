@@ -1,0 +1,319 @@
+{
+ "hinweis": "Prüfvektor für Arschloch: Werte, erlaubte Karten, Kartentausch und Rangnamen.",
+ "werte": [
+  [
+   "2",
+   2
+  ],
+  [
+   "3",
+   3
+  ],
+  [
+   "4",
+   4
+  ],
+  [
+   "5",
+   5
+  ],
+  [
+   "6",
+   6
+  ],
+  [
+   "7",
+   7
+  ],
+  [
+   "8",
+   8
+  ],
+  [
+   "9",
+   9
+  ],
+  [
+   "10",
+   10
+  ],
+  [
+   "B",
+   11
+  ],
+  [
+   "D",
+   12
+  ],
+  [
+   "K",
+   13
+  ],
+  [
+   "A",
+   14
+  ]
+ ],
+ "maxStich": 4,
+ "erlaubt": [
+  {
+   "name": "neuer Stich, alles",
+   "hand": [
+    {
+     "r": 5
+    },
+    {
+     "r": 9
+    },
+    {
+     "r": 14
+    }
+   ],
+   "need": 0,
+   "trickRang": 0,
+   "indizes": [
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "name": "Paar 9 auf 7",
+   "hand": [
+    {
+     "r": 9
+    },
+    {
+     "r": 9
+    },
+    {
+     "r": 5
+    }
+   ],
+   "need": 2,
+   "trickRang": 7,
+   "indizes": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "zu niedrig",
+   "hand": [
+    {
+     "r": 6
+    },
+    {
+     "r": 6
+    }
+   ],
+   "need": 2,
+   "trickRang": 7,
+   "indizes": []
+  },
+  {
+   "name": "zu wenige Karten",
+   "hand": [
+    {
+     "r": 9
+    },
+    {
+     "r": 5
+    }
+   ],
+   "need": 2,
+   "trickRang": 7,
+   "indizes": []
+  },
+  {
+   "name": "gleicher Wert reicht nicht",
+   "hand": [
+    {
+     "r": 7
+    },
+    {
+     "r": 7
+    }
+   ],
+   "need": 2,
+   "trickRang": 7,
+   "indizes": []
+  },
+  {
+   "name": "eine Karte hoeher",
+   "hand": [
+    {
+     "r": 14
+    },
+    {
+     "r": 2
+    },
+    {
+     "r": 3
+    }
+   ],
+   "need": 1,
+   "trickRang": 13,
+   "indizes": [
+    0
+   ]
+  }
+ ],
+ "tausch": [
+  {
+   "spieler": 3,
+   "paare": [
+    {
+     "oben": 1,
+     "unten": 3,
+     "anzahl": 1
+    }
+   ]
+  },
+  {
+   "spieler": 4,
+   "paare": [
+    {
+     "oben": 1,
+     "unten": 4,
+     "anzahl": 2
+    },
+    {
+     "oben": 2,
+     "unten": 3,
+     "anzahl": 1
+    }
+   ]
+  },
+  {
+   "spieler": 5,
+   "paare": [
+    {
+     "oben": 1,
+     "unten": 5,
+     "anzahl": 2
+    },
+    {
+     "oben": 2,
+     "unten": 4,
+     "anzahl": 1
+    }
+   ]
+  },
+  {
+   "spieler": 9,
+   "paare": [
+    {
+     "oben": 1,
+     "unten": 9,
+     "anzahl": 2
+    },
+    {
+     "oben": 2,
+     "unten": 8,
+     "anzahl": 1
+    }
+   ]
+  }
+ ],
+ "raenge": [
+  {
+   "rang": 1,
+   "spieler": 5,
+   "name": "Präsident"
+  },
+  {
+   "rang": 2,
+   "spieler": 5,
+   "name": "Vizepräsident"
+  },
+  {
+   "rang": 4,
+   "spieler": 5,
+   "name": "Vize-Arschloch"
+  },
+  {
+   "rang": 5,
+   "spieler": 5,
+   "name": "Arschloch"
+  },
+  {
+   "rang": 3,
+   "spieler": 5,
+   "name": "Bürger"
+  },
+  {
+   "rang": 1,
+   "spieler": 3,
+   "name": "Präsident"
+  },
+  {
+   "rang": 2,
+   "spieler": 3,
+   "name": "Vizepräsident"
+  },
+  {
+   "rang": 3,
+   "spieler": 3,
+   "name": "Arschloch"
+  }
+ ],
+ "stich": [
+  {
+   "name": "neue Runde, drei Karten",
+   "anzahl": 3,
+   "rang": 9,
+   "need": 0,
+   "trickRang": 0,
+   "fehler": ""
+  },
+  {
+   "name": "vier Karten gehen",
+   "anzahl": 4,
+   "rang": 9,
+   "need": 0,
+   "trickRang": 0,
+   "fehler": ""
+  },
+  {
+   "name": "fuenf Karten nicht",
+   "anzahl": 5,
+   "rang": 9,
+   "need": 0,
+   "trickRang": 0,
+   "fehler": "zu-viele"
+  },
+  {
+   "name": "Anzahl passt nicht",
+   "anzahl": 1,
+   "rang": 9,
+   "need": 2,
+   "trickRang": 7,
+   "fehler": "anzahl"
+  },
+  {
+   "name": "Wert zu niedrig",
+   "anzahl": 2,
+   "rang": 7,
+   "need": 2,
+   "trickRang": 7,
+   "fehler": "rang"
+  },
+  {
+   "name": "Wert hoeher",
+   "anzahl": 2,
+   "rang": 8,
+   "need": 2,
+   "trickRang": 7,
+   "fehler": ""
+  },
+  {
+   "name": "keine Karte",
+   "anzahl": 0,
+   "rang": 0,
+   "need": 2,
+   "trickRang": 7,
+   "fehler": "leer"
+  }
+ ]
+}

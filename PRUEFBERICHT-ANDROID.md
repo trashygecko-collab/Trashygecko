@@ -57,7 +57,7 @@ im Spiel (nur Flugmodus vor dem Start).
 
 Geänderter Code: nur `spiele/android/app/build.gradle` – neue Liste `homepageSeiten`
 (19 Ordner) und ihre Aufnahme in `homepageKopieren`, dazu Ausnahmen für den alten
-`css/`-Spiegel, `musik/.backup-*` und `tagebuch/Textdokument (neu).txt`. Keine Java-Datei
+`css/`-Spiegel, `musik/.backup-*` (seit 9.12.2026 ausgelagert) und `tagebuch/Textdokument (neu).txt`. Keine Java-Datei
 angefasst.
 
 | Prüfung | Ergebnis | Beleg |
@@ -487,6 +487,6 @@ Ausgeführt in `spiele/connector` (und nach `sync.py` in `spiele/connector-onlin
   und über die Servertests abgedeckt.
 - Nebenbefund (vorbestehend): `TestQuizModeratorSituationen/falschantwort` schlägt
   gelegentlich fehl („keine Antwortzitate in 300 Runden“, zufallsabhängig). Mit der
-  **alten** `quiz.go` aus `sicherung/quizzeit-2026-11-24/` trat derselbe Fehlschlag auf
+  **alten** `quiz.go` aus `sicherung/quizzeit-2026-11-24/` (nicht mehr vorhanden) trat derselbe Fehlschlag auf
   (6 Läufe, mindestens einer rot) – die Zeitsteuerung ist nicht die Ursache. Der Test
   gehört zum Moderator-Vorrat und wurde nicht verändert.

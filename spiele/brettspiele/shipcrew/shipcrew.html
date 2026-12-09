@@ -730,6 +730,7 @@ html[data-stil="buben"] #einsatzText,html[data-stil="buben"] #dranText,html[data
 <div class="blitz" id="blitz" hidden><div class="kasten" id="blitzText">KEIN SCHIFF IN SICHT!</div></div>
 
 <script src="../../token.js"></script>
+<script src="shipcrew-regeln.js"></script>
 <script>
 "use strict";
 
@@ -741,7 +742,7 @@ html[data-stil="buben"] #einsatzText,html[data-stil="buben"] #dranText,html[data
 const $ = (id) => document.getElementById(id);
 const AUGEN = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 const WUERFE = 3;
-const SONDER = [6, 5, 4];
+const SONDER = ShipCrewRegeln.sonder;
 
 /* Die vereinbarten Bot-Namen leben absichtlich in dieser Datei – keine
    gemeinsame Namensliste, keine API und keine Connector-Abhängigkeit. */
@@ -858,13 +859,12 @@ function meinSpieler() {
 
 // Der nächste Wert, der gesichert werden darf (0 = alles gesichert).
 function erwartet(p) {
-  if (!p || !p.halten || p.halten.length >= 3) return 0;
-  return SONDER[p.halten.length];
+  return ShipCrewRegeln.erwartet(p ? p.halten : []);
 }
 
 function ladungVon(p) {
-  if (!p || !p.halten || p.halten.length < 3) return 0;
-  return (p.wuerfel || []).reduce((a, b) => a + b, 0);
+  if (!p) return 0;
+  return ShipCrewRegeln.ladung(p.halten, p.wuerfel);
 }
 
 /* ---- Frachtfächer ---- */
@@ -1238,7 +1238,7 @@ function lokalBestaetigen() {
   const p = G.players[G.current];
   if (!p || p.fertig || p.wuerfe === 0) return false;
   const voll = (p.halten || []).length >= 3;
-  p.wert = voll ? (p.wuerfel || []).reduce((a, b) => a + b, 0) : 0;
+  p.wert = ShipCrewRegeln.ladung(p.halten, p.wuerfel);
   p.fertig = true;
   p.punkte = (p.punkte || 0) + p.wert;
   if (!voll) {
@@ -1647,7 +1647,8 @@ $("wuerfelnKnopf").addEventListener("click", () => {
   if (ONLINE) aktion("wurf"); else lokalWurf();
 });
 $("bestaetigenKnopf").addEventListener("click", () => {
-  if (ONLINE) aktion("bestaetigen"); else lokalBestaetigen();
+  // Die Seite schickt ihre Ladung mit; der Server prüft nur die Grenzen.
+  if (ONLINE) aktion("bestaetigen", { wert: ladungVon(meinSpieler()) }); else lokalBestaetigen();
 });
 $("bereitKnopf").addEventListener("click", () => { if (ONLINE) aktion("ready"); });
 $("startKnopf").addEventListener("click", () => {

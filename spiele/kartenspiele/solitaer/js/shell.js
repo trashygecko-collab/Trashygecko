@@ -264,6 +264,7 @@
     K.bewege(vorher);
     Shell.stand(m.info());
     Shell.hinweis("");
+    if (window.Kartensound) Kartensound.merken(zugSchluessel());
   };
 
   function optionenZeigen() {
@@ -309,6 +310,7 @@
     K.bewege(vorher);
     Shell.stand(Shell.spiel.info());
     Shell.hinweis("Neue Partie.");
+    if (window.Kartensound) Kartensound.merken(zugSchluessel());
   };
 
   /* ---------------------------------------------------------------- Uhr */
@@ -373,6 +375,7 @@
     K.bewege(vorher);
     Shell.stand(Shell.spiel.info());
     Shell.hinweis("Zug zurückgenommen.");
+    if (window.Kartensound) Kartensound.merken(zugSchluessel());
   };
 
   Shell.tippen = function () {
@@ -393,11 +396,21 @@
   /* ------------------------------------------------------------ Auswahl */
   /* Ein Modus meldet nach jedem Zug seinen Stand; der Rahmen zählt Züge und
      schreibt die Anzeige. */
+  /* Ein Kartenklang je gültigem Zug: Variante und Zugzähler ändern sich nur,
+     wenn ein Zug wirklich abgeschlossen ist. Rückgängig und Neustart rufen
+     diese Stelle nicht auf und bleiben still. */
+  function zugSchluessel() {
+    if (!Shell.spiel || typeof Shell.spiel.info !== "function") return "";
+    var info = Shell.spiel.info();
+    return (Shell.modus || "") + ":" + info.zuege + ":" + info.punkte;
+  }
+
   Shell.zugFertig = function (text) {
     if (!Shell.spiel) return;
     var info = Shell.spiel.info();
     Shell.stand(info);
     if (text) Shell.hinweis(text);
+    if (window.Kartensound) Kartensound.zug(zugSchluessel());
   };
 
   /* ------------------------------------------------------------- Dialoge */

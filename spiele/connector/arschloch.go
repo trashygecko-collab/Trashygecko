@@ -230,16 +230,9 @@ func (g *ArschlochGame) arschExchange(oldRanks []int) {
 		return -1
 	}
 
-	if president, asshole := find(1), find(n); president >= 0 && asshole >= 0 {
-		amount := 2
-		if n == 3 {
-			amount = 1
-		}
-		g.arschSwap(president, asshole, amount)
-	}
-	if n >= 4 {
-		if vice, viceAss := find(2), find(n-1); vice >= 0 && viceAss >= 0 {
-			g.arschSwap(vice, viceAss, 1)
+	for _, paar := range arschTauschPaare(n) {
+		if hoch, tief := find(paar.Oben), find(paar.Unter); hoch >= 0 && tief >= 0 {
+			g.arschSwap(hoch, tief, paar.Anzahl)
 		}
 	}
 }
@@ -316,31 +309,80 @@ func (g *ArschlochGame) arschDeal() {
 	g.Note = g.Players[g.Current].Name + " eröffnet die Runde."
 }
 
-// arschPlayable liefert die Karten, die gerade gelegt werden dürfen.
-func (g *ArschlochGame) arschPlayable(seat int) []int {
-	out := []int{}
-	p := g.Players[seat]
-	if !p.Active || g.Phase != "playing" || seat != g.Current {
-		return out
+// arschTauschPaar nennt zwei Plätze und die Zahl der getauschten Karten.
+type arschTauschPaar struct {
+	Oben   int
+	Unter  int
+	Anzahl int
+}
+
+// arschTauschPaare gibt die Tauschpaare einer Runde: Präsident und Arschloch
+// zwei Karten (bei drei Spielern eine), Vizepräsident und Vize-Arschloch eine.
+// Dieselbe Regel steht in arschloch-regeln.js.
+func arschTauschPaare(n int) []arschTauschPaar {
+	anzahl := 2
+	if n == 3 {
+		anzahl = 1
 	}
-	if len(g.Trick) == 0 {
-		for i := range p.Hand {
+	paare := []arschTauschPaar{{Oben: 1, Unter: n, Anzahl: anzahl}}
+	if n >= 4 {
+		paare = append(paare, arschTauschPaar{Oben: 2, Unter: n - 1, Anzahl: 1})
+	}
+	return paare
+}
+
+// arschErlaubt liefert die Indizes, die auf den Stich gelegt werden dürfen.
+// need 0 heißt: neuer Stich, alles ist erlaubt. Dieselbe Regel steht in
+// arschloch-regeln.js.
+func arschErlaubt(hand []ArschCard, need, trickRang int) []int {
+	out := []int{}
+	if need == 0 {
+		for i := range hand {
 			out = append(out, i)
 		}
 		return out
 	}
-	need := len(g.Trick)
 	byRank := map[int][]int{}
-	for i, card := range p.Hand {
+	for i, card := range hand {
 		byRank[card.Rank] = append(byRank[card.Rank], i)
 	}
 	for rank, indices := range byRank {
-		if rank > g.TrickRank && len(indices) >= need {
+		if rank > trickRang && len(indices) >= need {
 			out = append(out, indices...)
 		}
 	}
 	sort.Ints(out)
 	return out
+}
+
+// arschStichFehler sagt, warum eine Auswahl nicht auf den Stich passt; ""
+// heißt: passt. Dieselbe Regel steht in arschloch-regeln.js.
+func arschStichFehler(anzahl, rang, need, trickRang int) string {
+	if anzahl == 0 {
+		return "leer"
+	}
+	if need > 0 {
+		if anzahl != need {
+			return "anzahl"
+		}
+		if rang <= trickRang {
+			return "rang"
+		}
+		return ""
+	}
+	if anzahl > arschMaxTrick {
+		return "zu-viele"
+	}
+	return ""
+}
+
+// arschPlayable liefert die Karten, die gerade gelegt werden dürfen.
+func (g *ArschlochGame) arschPlayable(seat int) []int {
+	p := g.Players[seat]
+	if !p.Active || g.Phase != "playing" || seat != g.Current {
+		return []int{}
+	}
+	return arschErlaubt(p.Hand, len(g.Trick), g.TrickRank)
 }
 
 // arschFinishTrick schließt den Stich: Wer die höchsten Karten gelegt hat,
@@ -464,9 +506,6 @@ func (g *ArschlochGame) arschAktion(seat int, indices []int, pass bool, name str
 	if len(indices) == 0 {
 		return "Wähle zuerst Karten aus.", http.StatusBadRequest
 	}
-	if len(indices) > arschMaxTrick {
-		return "Mehr als vier gleiche Karten gehen nicht.", http.StatusBadRequest
-	}
 	seen := map[int]bool{}
 	cards := []ArschCard{}
 	for _, index := range indices {
@@ -482,13 +521,13 @@ func (g *ArschlochGame) arschAktion(seat int, indices []int, pass bool, name str
 			return "Es müssen Karten mit gleichem Wert sein.", http.StatusBadRequest
 		}
 	}
-	if len(g.Trick) > 0 {
-		if len(cards) != len(g.Trick) {
-			return "Du musst genau " + strconv.Itoa(len(g.Trick)) + " Karte(n) legen.", http.StatusBadRequest
-		}
-		if rank <= g.TrickRank {
-			return "Der Wert muss höher sein als " + g.Trick[0].Value + ".", http.StatusBadRequest
-		}
+	switch arschStichFehler(len(cards), rank, len(g.Trick), g.TrickRank) {
+	case "anzahl":
+		return "Du musst genau " + strconv.Itoa(len(g.Trick)) + " Karte(n) legen.", http.StatusBadRequest
+	case "rang":
+		return "Der Wert muss höher sein als " + g.Trick[0].Value + ".", http.StatusBadRequest
+	case "zu-viele":
+		return "Mehr als vier gleiche Karten gehen nicht.", http.StatusBadRequest
 	}
 
 	// Karten von der Hand nehmen – von hinten, damit die Indizes stimmen.

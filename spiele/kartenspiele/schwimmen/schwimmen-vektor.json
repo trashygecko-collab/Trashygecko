@@ -1,0 +1,489 @@
+{
+ "hinweis": "Prüfvektor für 31 Schwimmen: Kartenwerte, Handpunkte (beste Farbe, drei gleiche 30,5), Feuer und Text.",
+ "ziel": 31,
+ "suits": [
+  "♥",
+  "♦",
+  "♠",
+  "♣"
+ ],
+ "karten": [
+  {
+   "suit": "♥",
+   "value": "7",
+   "punkte": 7
+  },
+  {
+   "suit": "♥",
+   "value": "8",
+   "punkte": 8
+  },
+  {
+   "suit": "♥",
+   "value": "9",
+   "punkte": 9
+  },
+  {
+   "suit": "♥",
+   "value": "10",
+   "punkte": 10
+  },
+  {
+   "suit": "♥",
+   "value": "B",
+   "punkte": 10
+  },
+  {
+   "suit": "♥",
+   "value": "D",
+   "punkte": 10
+  },
+  {
+   "suit": "♥",
+   "value": "K",
+   "punkte": 10
+  },
+  {
+   "suit": "♥",
+   "value": "A",
+   "punkte": 11
+  },
+  {
+   "suit": "♦",
+   "value": "7",
+   "punkte": 7
+  },
+  {
+   "suit": "♦",
+   "value": "8",
+   "punkte": 8
+  },
+  {
+   "suit": "♦",
+   "value": "9",
+   "punkte": 9
+  },
+  {
+   "suit": "♦",
+   "value": "10",
+   "punkte": 10
+  },
+  {
+   "suit": "♦",
+   "value": "B",
+   "punkte": 10
+  },
+  {
+   "suit": "♦",
+   "value": "D",
+   "punkte": 10
+  },
+  {
+   "suit": "♦",
+   "value": "K",
+   "punkte": 10
+  },
+  {
+   "suit": "♦",
+   "value": "A",
+   "punkte": 11
+  },
+  {
+   "suit": "♠",
+   "value": "7",
+   "punkte": 7
+  },
+  {
+   "suit": "♠",
+   "value": "8",
+   "punkte": 8
+  },
+  {
+   "suit": "♠",
+   "value": "9",
+   "punkte": 9
+  },
+  {
+   "suit": "♠",
+   "value": "10",
+   "punkte": 10
+  },
+  {
+   "suit": "♠",
+   "value": "B",
+   "punkte": 10
+  },
+  {
+   "suit": "♠",
+   "value": "D",
+   "punkte": 10
+  },
+  {
+   "suit": "♠",
+   "value": "K",
+   "punkte": 10
+  },
+  {
+   "suit": "♠",
+   "value": "A",
+   "punkte": 11
+  },
+  {
+   "suit": "♣",
+   "value": "7",
+   "punkte": 7
+  },
+  {
+   "suit": "♣",
+   "value": "8",
+   "punkte": 8
+  },
+  {
+   "suit": "♣",
+   "value": "9",
+   "punkte": 9
+  },
+  {
+   "suit": "♣",
+   "value": "10",
+   "punkte": 10
+  },
+  {
+   "suit": "♣",
+   "value": "B",
+   "punkte": 10
+  },
+  {
+   "suit": "♣",
+   "value": "D",
+   "punkte": 10
+  },
+  {
+   "suit": "♣",
+   "value": "K",
+   "punkte": 10
+  },
+  {
+   "suit": "♣",
+   "value": "A",
+   "punkte": 11
+  }
+ ],
+ "haende": [
+  {
+   "hand": [
+    {
+     "suit": "♥",
+     "value": "A"
+    },
+    {
+     "suit": "♦",
+     "value": "A"
+    },
+    {
+     "suit": "♠",
+     "value": "A"
+    }
+   ],
+   "punkte": 30.5
+  },
+  {
+   "hand": [
+    {
+     "suit": "♥",
+     "value": "7"
+    },
+    {
+     "suit": "♥",
+     "value": "8"
+    },
+    {
+     "suit": "♥",
+     "value": "9"
+    }
+   ],
+   "punkte": 24
+  },
+  {
+   "hand": [
+    {
+     "suit": "♥",
+     "value": "10"
+    },
+    {
+     "suit": "♥",
+     "value": "K"
+    },
+    {
+     "suit": "♦",
+     "value": "9"
+    }
+   ],
+   "punkte": 20
+  },
+  {
+   "hand": [
+    {
+     "suit": "♥",
+     "value": "7"
+    },
+    {
+     "suit": "♦",
+     "value": "7"
+    },
+    {
+     "suit": "♠",
+     "value": "9"
+    }
+   ],
+   "punkte": 9
+  },
+  {
+   "hand": [
+    {
+     "suit": "♥",
+     "value": "K"
+    },
+    {
+     "suit": "♥",
+     "value": "D"
+    },
+    {
+     "suit": "♥",
+     "value": "B"
+    }
+   ],
+   "punkte": 30
+  },
+  {
+   "hand": [
+    {
+     "suit": "♥",
+     "value": "A"
+    },
+    {
+     "suit": "♠",
+     "value": "A"
+    },
+    {
+     "suit": "♦",
+     "value": "7"
+    }
+   ],
+   "punkte": 11
+  },
+  {
+   "hand": [
+    {
+     "suit": "♥",
+     "value": "B"
+    },
+    {
+     "suit": "♦",
+     "value": "B"
+    },
+    {
+     "suit": "♠",
+     "value": "B"
+    }
+   ],
+   "punkte": 30.5
+  },
+  {
+   "hand": [
+    {
+     "suit": "♥",
+     "value": "7"
+    },
+    {
+     "suit": "♦",
+     "value": "7"
+    },
+    {
+     "suit": "♠",
+     "value": "7"
+    }
+   ],
+   "punkte": 30.5
+  },
+  {
+   "hand": [
+    {
+     "suit": "♥",
+     "value": "10"
+    },
+    {
+     "suit": "♦",
+     "value": "10"
+    },
+    {
+     "suit": "♠",
+     "value": "A"
+    }
+   ],
+   "punkte": 11
+  },
+  {
+   "hand": [
+    {
+     "suit": "♥",
+     "value": "K"
+    },
+    {
+     "suit": "♦",
+     "value": "K"
+    },
+    {
+     "suit": "♠",
+     "value": "A"
+    }
+   ],
+   "punkte": 11
+  },
+  {
+   "hand": [
+    {
+     "suit": "♥",
+     "value": "8"
+    },
+    {
+     "suit": "♦",
+     "value": "9"
+    },
+    {
+     "suit": "♠",
+     "value": "B"
+    }
+   ],
+   "punkte": 10
+  },
+  {
+   "hand": [
+    {
+     "suit": "♥",
+     "value": "7"
+    },
+    {
+     "suit": "♥",
+     "value": "7"
+    },
+    {
+     "suit": "♥",
+     "value": "9"
+    }
+   ],
+   "punkte": 23
+  },
+  {
+   "hand": [],
+   "punkte": 0
+  }
+ ],
+ "feuer": [
+  {
+   "hand": [
+    {
+     "suit": "♥",
+     "value": "A"
+    },
+    {
+     "suit": "♦",
+     "value": "A"
+    },
+    {
+     "suit": "♠",
+     "value": "A"
+    }
+   ],
+   "feuer": true
+  },
+  {
+   "hand": [
+    {
+     "suit": "♥",
+     "value": "A"
+    },
+    {
+     "suit": "♦",
+     "value": "A"
+    },
+    {
+     "suit": "♠",
+     "value": "K"
+    }
+   ],
+   "feuer": false
+  },
+  {
+   "hand": [
+    {
+     "suit": "♥",
+     "value": "A"
+    },
+    {
+     "suit": "♦",
+     "value": "A"
+    }
+   ],
+   "feuer": false
+  },
+  {
+   "hand": [],
+   "feuer": false
+  }
+ ],
+ "texte": [
+  {
+   "punkte": 30.5,
+   "text": "30½"
+  },
+  {
+   "punkte": 30,
+   "text": "30"
+  },
+  {
+   "punkte": 24,
+   "text": "24"
+  },
+  {
+   "punkte": 0,
+   "text": "0"
+  }
+ ],
+ "niedrigste": [
+  {
+   "punkte": [
+    24,
+    20,
+    30.5
+   ],
+   "min": 20
+  },
+  {
+   "punkte": [
+    0,
+    0,
+    12
+   ],
+   "min": 0
+  },
+  {
+   "punkte": [
+    31,
+    31
+   ],
+   "min": 31
+  },
+  {
+   "punkte": [
+    30.5,
+    31
+   ],
+   "min": 30.5
+  },
+  {
+   "punkte": [],
+   "min": 0
+  }
+ ]
+}
