@@ -262,9 +262,6 @@ func (r *Room) spielerUmbenennen(id, neu string) {
 	if g := r.Poker; g != nil {
 		benenne(g.Spieler, id, neu, func(p *PokerSpieler) string { return p.ID }, func(p *PokerSpieler) *string { return &p.Name })
 	}
-	if g := r.Cabo; g != nil {
-		benenne(g.Spieler, id, neu, func(p *CaboSpieler) string { return p.ID }, func(p *CaboSpieler) *string { return &p.Name })
-	}
 	if g := r.Siebzehn; g != nil {
 		benenne(g.Spieler, id, neu, func(p *SiebzehnSpieler) string { return p.ID }, func(p *SiebzehnSpieler) *string { return &p.Name })
 	}

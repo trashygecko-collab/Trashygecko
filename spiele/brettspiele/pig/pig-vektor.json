@@ -1,0 +1,152 @@
+{
+ "beschreibung": "Pig: Augenzahl, Wurf, Sichern und Reihenfolge. Die Augenzahl prüft nur Node (der Server würfelt mit eigener Quelle).",
+ "ziel": 100,
+ "wuerfe": [
+  {
+   "titel": "Mitte",
+   "zufall": [
+    0.5
+   ],
+   "augen": 4
+  },
+  {
+   "titel": "höchste Zahl",
+   "zufall": [
+    0.99
+   ],
+   "augen": 6
+  },
+  {
+   "titel": "niedrigste Zahl",
+   "zufall": [
+    0.01
+   ],
+   "augen": 1
+  },
+  {
+   "titel": "vier",
+   "zufall": [
+    0.6
+   ],
+   "augen": 4
+  }
+ ],
+ "zuege": [
+  {
+   "titel": "eine 1 ohne Summe",
+   "augen": 1,
+   "runde": 0,
+   "rundeNeu": 0,
+   "verloren": 0,
+   "weiter": false
+  },
+  {
+   "titel": "eine 1 nach 17",
+   "augen": 1,
+   "runde": 17,
+   "rundeNeu": 0,
+   "verloren": 17,
+   "weiter": false
+  },
+  {
+   "titel": "eine 2 ohne Summe",
+   "augen": 2,
+   "runde": 0,
+   "rundeNeu": 2,
+   "verloren": 0,
+   "weiter": true
+  },
+  {
+   "titel": "eine 6 nach 94",
+   "augen": 6,
+   "runde": 94,
+   "rundeNeu": 100,
+   "verloren": 0,
+   "weiter": true
+  },
+  {
+   "titel": "eine 3 nach 20",
+   "augen": 3,
+   "runde": 20,
+   "rundeNeu": 23,
+   "verloren": 0,
+   "weiter": true
+  }
+ ],
+ "sichern": [
+  {
+   "titel": "fünf sichern",
+   "punkte": 0,
+   "runde": 5,
+   "punkteNeu": 5,
+   "sieg": false
+  },
+  {
+   "titel": "94 plus 5",
+   "punkte": 94,
+   "runde": 5,
+   "punkteNeu": 99,
+   "sieg": false
+  },
+  {
+   "titel": "90 plus 9",
+   "punkte": 90,
+   "runde": 9,
+   "punkteNeu": 99,
+   "sieg": false
+  },
+  {
+   "titel": "90 plus 10",
+   "punkte": 90,
+   "runde": 10,
+   "punkteNeu": 100,
+   "sieg": true
+  },
+  {
+   "titel": "99 plus 1",
+   "punkte": 99,
+   "runde": 1,
+   "punkteNeu": 100,
+   "sieg": true
+  },
+  {
+   "titel": "60 plus 45",
+   "punkte": 60,
+   "runde": 45,
+   "punkteNeu": 105,
+   "sieg": true
+  }
+ ],
+ "reihenfolge": [
+  {
+   "titel": "zu zweit Spieler 1",
+   "zug": 0,
+   "spieler": 2,
+   "naechster": 1
+  },
+  {
+   "titel": "zu zweit zurück zu 1",
+   "zug": 1,
+   "spieler": 2,
+   "naechster": 0
+  },
+  {
+   "titel": "zu viert Spieler 3",
+   "zug": 2,
+   "spieler": 4,
+   "naechster": 3
+  },
+  {
+   "titel": "zu viert zurück zu 1",
+   "zug": 3,
+   "spieler": 4,
+   "naechster": 0
+  },
+  {
+   "titel": "allein immer Spieler 1",
+   "zug": 0,
+   "spieler": 1,
+   "naechster": 0
+  }
+ ]
+}

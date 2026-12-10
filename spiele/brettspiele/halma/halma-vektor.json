@@ -1,0 +1,791 @@
+{
+ "bretter": [
+  {
+   "art": "klassisch",
+   "anzahl": 2,
+   "variante": "klassisch",
+   "felder": 256,
+   "figuren": 19,
+   "zonen": [
+    19,
+    19,
+    19,
+    19
+   ],
+   "gegenseite": [
+    3,
+    2,
+    1,
+    0
+   ],
+   "plaetze": [
+    0,
+    3
+   ],
+   "aufstellung": {
+    "0:0": 0,
+    "1:0": 0,
+    "2:0": 0,
+    "3:0": 0,
+    "4:0": 0,
+    "0:1": 0,
+    "1:1": 0,
+    "2:1": 0,
+    "3:1": 0,
+    "4:1": 0,
+    "0:2": 0,
+    "1:2": 0,
+    "2:2": 0,
+    "3:2": 0,
+    "0:3": 0,
+    "1:3": 0,
+    "2:3": 0,
+    "0:4": 0,
+    "1:4": 0,
+    "14:11": 3,
+    "15:11": 3,
+    "13:12": 3,
+    "14:12": 3,
+    "15:12": 3,
+    "12:13": 3,
+    "13:13": 3,
+    "14:13": 3,
+    "15:13": 3,
+    "11:14": 3,
+    "12:14": 3,
+    "13:14": 3,
+    "14:14": 3,
+    "15:14": 3,
+    "11:15": 3,
+    "12:15": 3,
+    "13:15": 3,
+    "14:15": 3,
+    "15:15": 3
+   }
+  },
+  {
+   "art": "klassisch",
+   "anzahl": 4,
+   "variante": "klassisch",
+   "felder": 256,
+   "figuren": 13,
+   "zonen": [
+    13,
+    13,
+    13,
+    13
+   ],
+   "gegenseite": [
+    3,
+    2,
+    1,
+    0
+   ],
+   "plaetze": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "aufstellung": {
+    "0:0": 0,
+    "1:0": 0,
+    "2:0": 0,
+    "3:0": 0,
+    "12:0": 1,
+    "13:0": 1,
+    "14:0": 1,
+    "15:0": 1,
+    "0:1": 0,
+    "1:1": 0,
+    "2:1": 0,
+    "3:1": 0,
+    "12:1": 1,
+    "13:1": 1,
+    "14:1": 1,
+    "15:1": 1,
+    "0:2": 0,
+    "1:2": 0,
+    "2:2": 0,
+    "13:2": 1,
+    "14:2": 1,
+    "15:2": 1,
+    "0:3": 0,
+    "1:3": 0,
+    "14:3": 1,
+    "15:3": 1,
+    "0:12": 2,
+    "1:12": 2,
+    "14:12": 3,
+    "15:12": 3,
+    "0:13": 2,
+    "1:13": 2,
+    "2:13": 2,
+    "13:13": 3,
+    "14:13": 3,
+    "15:13": 3,
+    "0:14": 2,
+    "1:14": 2,
+    "2:14": 2,
+    "3:14": 2,
+    "12:14": 3,
+    "13:14": 3,
+    "14:14": 3,
+    "15:14": 3,
+    "0:15": 2,
+    "1:15": 2,
+    "2:15": 2,
+    "3:15": 2,
+    "12:15": 3,
+    "13:15": 3,
+    "14:15": 3,
+    "15:15": 3
+   }
+  },
+  {
+   "art": "stern",
+   "anzahl": 6,
+   "variante": "stern",
+   "felder": 121,
+   "figuren": 10,
+   "zonen": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ],
+   "gegenseite": [
+    3,
+    4,
+    5,
+    0,
+    1,
+    2
+   ],
+   "plaetze": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "aufstellung": {
+    "5:0": 0,
+    "5:-1": 0,
+    "5:-2": 0,
+    "5:-3": 0,
+    "6:0": 0,
+    "6:-1": 0,
+    "6:-2": 0,
+    "7:0": 0,
+    "7:-1": 0,
+    "8:0": 0,
+    "0:5": 1,
+    "1:4": 1,
+    "2:3": 1,
+    "3:2": 1,
+    "0:6": 1,
+    "1:5": 1,
+    "2:4": 1,
+    "0:7": 1,
+    "1:6": 1,
+    "0:8": 1,
+    "-5:5": 2,
+    "-4:5": 2,
+    "-3:5": 2,
+    "-2:5": 2,
+    "-6:6": 2,
+    "-5:6": 2,
+    "-4:6": 2,
+    "-7:7": 2,
+    "-6:7": 2,
+    "-8:8": 2,
+    "-5:0": 3,
+    "-5:1": 3,
+    "-5:2": 3,
+    "-5:3": 3,
+    "-6:0": 3,
+    "-6:1": 3,
+    "-6:2": 3,
+    "-7:0": 3,
+    "-7:1": 3,
+    "-8:0": 3,
+    "0:-5": 4,
+    "-1:-4": 4,
+    "-2:-3": 4,
+    "-3:-2": 4,
+    "0:-6": 4,
+    "-1:-5": 4,
+    "-2:-4": 4,
+    "0:-7": 4,
+    "-1:-6": 4,
+    "0:-8": 4,
+    "5:-5": 5,
+    "4:-5": 5,
+    "3:-5": 5,
+    "2:-5": 5,
+    "6:-6": 5,
+    "5:-6": 5,
+    "4:-6": 5,
+    "7:-7": 5,
+    "6:-7": 5,
+    "8:-8": 5
+   }
+  }
+ ],
+ "zuege": [
+  {
+   "titel": "Schritt",
+   "art": "klassisch",
+   "anzahl": 2,
+   "variante": "klassisch",
+   "steine": {
+    "7:7": 0
+   },
+   "feld": "7:7",
+   "erwartet": [
+    {
+     "nach": "6:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "7:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "6:7",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:7",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "6:8",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "7:8",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:8",
+     "art": "schritt",
+     "weg": []
+    }
+   ]
+  },
+  {
+   "titel": "Nahsprung",
+   "art": "klassisch",
+   "anzahl": 2,
+   "variante": "klassisch",
+   "steine": {
+    "7:7": 0,
+    "7:8": 1
+   },
+   "feld": "7:7",
+   "erwartet": [
+    {
+     "nach": "6:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "7:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "6:7",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:7",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "6:8",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:8",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "7:9",
+     "art": "sprung",
+     "weg": [
+      "7:8"
+     ]
+    }
+   ]
+  },
+  {
+   "titel": "Kette",
+   "art": "klassisch",
+   "anzahl": 2,
+   "variante": "klassisch",
+   "steine": {
+    "7:7": 0,
+    "7:8": 1,
+    "7:10": 1
+   },
+   "feld": "7:7",
+   "erwartet": [
+    {
+     "nach": "6:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "7:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "6:7",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:7",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "6:8",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:8",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "7:9",
+     "art": "sprung",
+     "weg": [
+      "7:8"
+     ]
+    },
+    {
+     "nach": "7:11",
+     "art": "sprung",
+     "weg": [
+      "7:10",
+      "7:8"
+     ]
+    }
+   ]
+  },
+  {
+   "titel": "Sperre",
+   "art": "klassisch",
+   "anzahl": 2,
+   "variante": "klassisch",
+   "steine": {
+    "7:7": 0,
+    "7:8": 1,
+    "7:9": 1
+   },
+   "feld": "7:7",
+   "erwartet": [
+    {
+     "nach": "6:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "7:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "6:7",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:7",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "6:8",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:8",
+     "art": "schritt",
+     "weg": []
+    }
+   ]
+  },
+  {
+   "titel": "Weitsprung",
+   "art": "klassisch",
+   "anzahl": 2,
+   "variante": "sprung",
+   "steine": {
+    "7:7": 0,
+    "7:10": 1
+   },
+   "feld": "7:7",
+   "erwartet": [
+    {
+     "nach": "6:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "7:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "6:7",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:7",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "6:8",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "7:8",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:8",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "7:13",
+     "art": "sprung",
+     "weg": [
+      "7:10"
+     ]
+    }
+   ]
+  },
+  {
+   "titel": "Weitsprung kurz",
+   "art": "klassisch",
+   "anzahl": 2,
+   "variante": "sprung",
+   "steine": {
+    "7:7": 0,
+    "7:8": 1
+   },
+   "feld": "7:7",
+   "erwartet": [
+    {
+     "nach": "6:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "7:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:6",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "6:7",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:7",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "6:8",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "8:8",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "7:9",
+     "art": "sprung",
+     "weg": [
+      "7:8"
+     ]
+    }
+   ]
+  },
+  {
+   "titel": "Stern Schritt",
+   "art": "stern",
+   "anzahl": 6,
+   "variante": "stern",
+   "steine": {
+    "0:0": 0
+   },
+   "feld": "0:0",
+   "erwartet": [
+    {
+     "nach": "-1:0",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "-1:1",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "0:-1",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "0:1",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "1:-1",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "1:0",
+     "art": "schritt",
+     "weg": []
+    }
+   ]
+  },
+  {
+   "titel": "Stern Sprung",
+   "art": "stern",
+   "anzahl": 6,
+   "variante": "stern",
+   "steine": {
+    "0:0": 0,
+    "1:0": 1
+   },
+   "feld": "0:0",
+   "erwartet": [
+    {
+     "nach": "-1:0",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "-1:1",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "0:-1",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "0:1",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "1:-1",
+     "art": "schritt",
+     "weg": []
+    },
+    {
+     "nach": "2:0",
+     "art": "sprung",
+     "weg": [
+      "1:0"
+     ]
+    }
+   ]
+  }
+ ],
+ "pruefen": [
+  {
+   "titel": "Schritt gültig",
+   "art": "klassisch",
+   "anzahl": 2,
+   "variante": "klassisch",
+   "steine": {
+    "7:7": 0
+   },
+   "von": "7:7",
+   "nach": "7:8",
+   "gueltig": true
+  },
+  {
+   "titel": "Sprung gültig",
+   "art": "klassisch",
+   "anzahl": 2,
+   "variante": "klassisch",
+   "steine": {
+    "7:7": 0,
+    "7:8": 1
+   },
+   "von": "7:7",
+   "nach": "7:9",
+   "gueltig": true
+  },
+  {
+   "titel": "Zielfeld belegt",
+   "art": "klassisch",
+   "anzahl": 2,
+   "variante": "klassisch",
+   "steine": {
+    "7:7": 0,
+    "7:8": 1
+   },
+   "von": "7:7",
+   "nach": "7:8",
+   "gueltig": false
+  },
+  {
+   "titel": "Startfeld leer",
+   "art": "klassisch",
+   "anzahl": 2,
+   "variante": "klassisch",
+   "steine": {
+    "7:8": 0
+   },
+   "von": "7:7",
+   "nach": "7:6",
+   "gueltig": false
+  },
+  {
+   "titel": "ohne Figur im Weg",
+   "art": "klassisch",
+   "anzahl": 2,
+   "variante": "klassisch",
+   "steine": {
+    "7:7": 0
+   },
+   "von": "7:7",
+   "nach": "7:9",
+   "gueltig": false
+  },
+  {
+   "titel": "gleiches Feld",
+   "art": "klassisch",
+   "anzahl": 2,
+   "variante": "klassisch",
+   "steine": {
+    "7:7": 0
+   },
+   "von": "7:7",
+   "nach": "7:7",
+   "gueltig": false
+  }
+ ],
+ "ziel": [
+  {
+   "titel": "klassisch 13 im Ziel",
+   "art": "klassisch",
+   "anzahl": 4,
+   "variante": "klassisch",
+   "platz": 0,
+   "steine": 13,
+   "imZiel": 13,
+   "sieg": true
+  },
+  {
+   "titel": "klassisch 12 im Ziel",
+   "art": "klassisch",
+   "anzahl": 4,
+   "variante": "klassisch",
+   "platz": 0,
+   "steine": 12,
+   "imZiel": 12,
+   "sieg": false
+  },
+  {
+   "titel": "klassisch 0 im Ziel",
+   "art": "klassisch",
+   "anzahl": 4,
+   "variante": "klassisch",
+   "platz": 1,
+   "steine": 0,
+   "imZiel": 0,
+   "sieg": false
+  },
+  {
+   "titel": "stern 10 im Ziel",
+   "art": "stern",
+   "anzahl": 6,
+   "variante": "stern",
+   "platz": 2,
+   "steine": 10,
+   "imZiel": 10,
+   "sieg": true
+  },
+  {
+   "titel": "stern 9 im Ziel",
+   "art": "stern",
+   "anzahl": 6,
+   "variante": "stern",
+   "platz": 2,
+   "steine": 9,
+   "imZiel": 9,
+   "sieg": false
+  }
+ ]
+}

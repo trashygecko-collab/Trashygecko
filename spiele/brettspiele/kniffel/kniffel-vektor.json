@@ -1,5 +1,34 @@
 {
- "stand": "2026-12-09",
+ "kategorien": [
+  "ones",
+  "twos",
+  "threes",
+  "fours",
+  "fives",
+  "sixes",
+  "three",
+  "four",
+  "full",
+  "small",
+  "large",
+  "kniffel",
+  "chance"
+ ],
+ "hoechstwert": {
+  "chance": 30,
+  "fives": 25,
+  "four": 30,
+  "fours": 20,
+  "full": 25,
+  "kniffel": 50,
+  "large": 40,
+  "ones": 5,
+  "sixes": 30,
+  "small": 30,
+  "three": 30,
+  "threes": 15,
+  "twos": 10
+ },
  "wuerfe": [
   {
    "wuerfel": [
@@ -596,7 +625,9 @@
     "twos": null
    },
    "kniffelBonus": 0,
-   "gesamt": 0
+   "gesamt": 0,
+   "obererTeil": 0,
+   "offen": 13
   },
   {
    "punkte": {
@@ -615,7 +646,9 @@
     "twos": null
    },
    "kniffelBonus": 0,
-   "gesamt": 22
+   "gesamt": 22,
+   "obererTeil": 0,
+   "offen": 12
   },
   {
    "punkte": {
@@ -634,7 +667,9 @@
     "twos": 6
    },
    "kniffelBonus": 0,
-   "gesamt": 98
+   "gesamt": 98,
+   "obererTeil": 63,
+   "offen": 0
   },
   {
    "punkte": {
@@ -653,7 +688,9 @@
     "twos": 6
    },
    "kniffelBonus": 0,
-   "gesamt": 62
+   "gesamt": 62,
+   "obererTeil": 62,
+   "offen": 0
   },
   {
    "punkte": {
@@ -672,7 +709,9 @@
     "twos": 6
    },
    "kniffelBonus": 100,
-   "gesamt": 408
+   "gesamt": 408,
+   "obererTeil": 63,
+   "offen": 0
   },
   {
    "punkte": {
@@ -691,7 +730,9 @@
     "twos": 6
    },
    "kniffelBonus": 100,
-   "gesamt": 372
+   "gesamt": 372,
+   "obererTeil": 62,
+   "offen": 0
   }
  ],
  "bonus": [

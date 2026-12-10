@@ -11,7 +11,28 @@
   /* Art-Zuordnung aus Phase 6 (bilder/arten/levelNN.png + PHASE6.md §4):
      15 und 21 zeigen dasselbe Herz (Sprite $1D) = Extraleben, 20 ist der Stern
      (Sprite $1C). Alles andere läuft, schwebt oder fällt und schadet Mario. */
-  const ITEM_ART = { 15: 'herz', 21: 'herz', 20: 'stern' };
+  const ITEM_ART = { 15: 'herz', 21: 'herz' };
+  /* Phase 97, ROM-belegt (README, Phase 91): Die Item-Posen sind die Arten
+     18, 19, 20 und 25. Sie liegen schon in der Objektliste, warten aber
+     unsichtbar (defeat_mode $80, Kontakt $80). Erst der Blockstoss $2F72
+     (|dy| < $10, |dx| < $14) gibt sie frei; dann steigen sie 8 px auf und
+     stehen still. Beim Aufnehmen setzt $2DC6 $A26C = Art − 16, $3451 deutet
+     es: 18 -> 2 (Zustand 3, Feuerblume), 19 -> 3 (Zustand 2, Karotte),
+     20 -> 4 (Stern), 25 -> 9 (80 Münzen). Pilz gibt es in dieser Kette
+     nicht - die fruehere Pilz-Zuordnung war Nachbau. */
+  const POSE_ART = {
+    /* Phase 100: Art 17 ist der Pilz. Im Original steht er mit +$12 = $80
+       unsichtbar im Fragezeichenblock (Emulator L01: x 680/y 440, +$12 = 80).
+       Der Blockstoss setzt +$12 = $81, der Pilz steckt dann 16 px tiefer im
+       Block (y 456), waechst in 15 Bildern auf y 448 heraus, laeuft 0,5 px
+       je Bild nach rechts, faellt am Blockrand (y 449 -> 480) und macht beim
+       Aufnehmen Mario gross (+$A26C = 1, +$A216 = 1). */
+    17: { art: 'pilz', pilz: true },
+    18: { art: 'blume', wirkung: 3 },
+    19: { art: 'karotte', wirkung: 2 },
+    20: { art: 'stern', stern: true },
+    25: { art: 'muenzen', muenzen: 80 },
+  };
   /* Kunstbyte platzierter Item-Objekte ($A2A9, Phase 35/37 gemessen):
      0x84 -> Art 4 (Stern), 0x88 -> Art 8 (Mondphysik, setzt im ROM Bit 2 von
      sMoonPhysics). Das Byte steht je Objekt in den Leveldaten (`art`). */
@@ -19,6 +40,10 @@
   /* 79 = Kettenkugel (Pumpkin L07/L10, ROM $55FE): reines Hindernis, nicht
      stampfbar, haengt an fester X-Position und faehrt auf und ab. */
   const HINDERNIS_ART = { 12: 1, 23: 1, 79: 1 };   // Pflanze (stationär), Stachelblock, Kettenkugel
+  /* Phase 93: belegte Plattformarten. Kontakt $20/$24 = tragen, kein Schaden.
+     40/41 $58BCB/$58BBA (L5), 47/97 $58E12 (L16/L25). 102 ($6C3C) ist noch
+     nicht entschluesselt und bleibt deshalb aussen vor. */
+  const PLATTFORM_ART = { 40: 1, 41: 1, 47: 1, 97: 1 };
 
   const K = {};
   let daten = null, raster = null, physik = null, modus = 0;
@@ -27,8 +52,22 @@
   /* Aufsteigende Muenze aus einem Block (Nachbau, 22 Bilder). */
   const muenzEffekte = [];
   let frame = 0, sprungGedrueckt = false, feuerGedrueckt = false;
+  /* Phase 93: die Plattform, auf der Mario in diesem Bild steht (null = keine). */
+  let marioPlattform = null;
+  /* Phase 94: nur fuer QS - erzwungene Startrichtung von Art 62 (-1 = aus). */
+  let p62Zwang = -1;
   let a218 = 0;                   // $A218: gegen Wand gedrückt
-  let a221 = 0;                   // $A221: 0 keine Röhre, 1 Mündung, 16 Fahrt abwärts
+  let a221 = 0;                   // $A221: 0 keine, 1 Mündung abwärts, 2 Mündung aufwärts, 16/32 Fahrt
+  let rohrAusRaum = false;        // Phase 108: Aufwärtsfahrt startete aus dem Geheimraum
+  /* Phase 97: Wiedereinstieg nach der Glocke (Art 23). Der ROM-Handler der
+     Art $17 (Tabelle $4040 in Bank 22, Eintrag $17 = $47D7) meldet beim
+     Kontakt $AF26 = 2 und gibt den Slot über $72D7 frei; die Glocke ist damit
+     weg. Position und Höhe halten wir hier fest - sie gilt bis zum Neuladen
+     des Levels, nicht bis zum nächsten Leben. */
+  let checkpoint = null;
+  /* Phase 97: Stoßpunkte des laufenden Bildes ($2F72 prueft jedes Posenobjekt
+     gegen den Stoßpunkt). */
+  let stossPunkte = [];
   let a28a = 0;                   // $A28A: Steigungsrichtung (-1/0/+1)
   let kamZug = 0;                 // Phase 29: Kamera zieht nach (1 rechts, -1 links)
   let camY0 = 448;                // Kamera-Y aus dem Levelheader (Ruhehöhe)
@@ -76,10 +115,15 @@
   let optionen = { unendlichLeben: false, unverwundbar: false, unendlichZeit: false };
   let letzteMeldung = [];
   let unverwundbar = 0;           // Stern: Bilder, in denen Gegner nicht schaden
-  /* Kopfstoss-Animationen (Phase 27): im Original springt die Kachel fuer
-     6 Bilder auf $18 und faellt dann auf ihren Zielwert zurueck ($1C85/$19B0).
-     Liste: {c, r, ziel, t}. */
+  /* Phase 90: Blockstoesse aus der Disassembly ($1993/$5960/$5997).
+     Typ 1/5 zerstoeren den Block (Ziel $60/$7F ab Bild 2, Ende Bild 40),
+     Typ 2/3/6 huepfen (Zelle $18 ab Bild 2, Ende Bild 8) und stellen dann
+     $00/$07/$03 wieder her. Liste: {c, r, typ, t}. */
   let blockAnims = [];
+  /* $5AE0: Hoehe der Muenze aus einem $01-Block, 25 Werte ab Bild 1. */
+  const COIN_OFFSETS_5AE0 = [-12, -16, -20, -24, -27, -30, -33, -35, -36,
+    -38, -40, -41, -41, -41, -40, -38, -37, -35, -33, -30, -27, -24, -20,
+    -16, -12];
   let schutz = 0;                 // Trefferbilder nach Zustandsverlust (nicht Stern)
 
   /* Item-Arten aus der Aufnahme-Routine $3455 (Phase 32, Bank 0):
@@ -92,6 +136,38 @@
     4: { art: 'stern', stern: true },
     5: { art: 'einsup', leben: true },
   };
+  /* $3489: Stern setzt $A271=4 und $A272=64; $5D39 zaehlt beide als
+     16-Bit-Wert jeden Bild herunter. 4*256+64 = 1088 Bilder, nicht 300. */
+  const STERN_DAUER = 4 * 256 + 64;
+  /* $59125: 17 Tempo-Bytes fuer die Y-Verfolgung (Boo, Art 77). Index 8 =
+     neutral, 0..7 aufwaerts, 9..16 abwaerts. */
+  const BOO_Y = [-3, -2, -2, -1, -2, -1, -1, 0, 0, 0, 1, 1, 2, 1, 2, 2, 3];
+  /* Phase 94: Startoffsets fuer das achtfache Auftauchen, ROM $59082 (Y) und
+     $5908A (X), Art 62 (Handler $5934A) und 53 ($5902D). Die Richtung ist das
+     naechste freie Bit der Slot-Maske +31, gesucht ab rDIV & 7 ($59136). */
+  const P62_Y = [4, -20, -32, 40, 28, 16, -44, -8];
+  const P62_X = [0, -16, 24, -24, 32, -40, -16, 40];
+  /* Phase 95: Grafik von Art 53/62 in Level 1-10 aus der Modus-A-Tabelle
+     $C0B1 (Zeiger je Sprite, Listen mit $80 abgeschlossen). Eintrag 108 ist
+     dort **leer** - der Sprite-Wert im Leveldatensatz wird also nur als
+     Platzhalter gefuehrt und bei $5935F durch $70 (112) ersetzt. Werte wie
+     gelesen, Vorzeichen ergaenzt; Kachel, Attribut wie in daten.js. */
+  const P62_TEILE = {
+    109: [[-8, -8, 227, 0], [-8, 0, 227, 32]],
+    110: [[-24, -5, 176, 0], [-16, -8, 177, 0], [-16, 0, 178, 0], [-8, -8, 179, 0], [-8, 0, 180, 0]],
+    111: [[-24, -5, 176, 0], [-16, -8, 181, 0], [-16, 0, 182, 0], [-8, -8, 183, 0], [-8, 0, 184, 0]],
+    112: [[-24, -5, 176, 0], [-16, -8, 185, 0], [-16, 0, 186, 0], [-8, -8, 187, 0], [-8, 0, 188, 0]],
+    113: [[-24, -5, 176, 0], [-16, -8, 189, 0], [-16, 0, 190, 0], [-8, -8, 191, 0], [-8, 0, 192, 0]],
+  };
+  /* $5B488: 22 Fallschritte (Deckenfaller, Art 64). */
+  const FALL_SPEED = [0, 0, 1, 1, 1, 2, 1, 2, 2, 1, 2, 3, 2, 3, 3, 3, 2, 3, 3, 2, 3, 3];
+  /* $5B4A4: 16 Aufstiegsschritte (Ruhe-Schweber, Art 67). */
+  const BOUNCE_SPEED = [3, 3, 2, 3, 2, 1, 2, 2, 1, 2, 1, 1, 1, 0, 0, 0];
+  /* $7488 / $74A7: zwei 13er-Kurven fuer den 32-px-Bogen von Art 87. */
+  const SPEED_UP_7488 = [0, 0, 1, 1, 1, 2, 1, 2, 2, 1, 2, 3, 2];
+  const SLOW_DOWN_74A7 = [3, 2, 1, 2, 2, 1, 2, 1, 1, 1, 0, 0, 0];
+  /* $74A1: 19er-Kurve (18 Schritte, Summe 32 px) fuer den Floater Art 95. */
+  const STEP_74A1 = [3, 2, 3, 3, 3, 2, 3, 2, 1, 2, 2, 1, 2, 1, 1, 1, 0, 0, 0];
 
   /* Gemessene Laufgeschwindigkeit je Art (Phase 16, PyBoy L01/L11/L15/L12/L25):
      Art 1 und 9 legen 1 px je 4 Bilder zurueck (0,25), Art 78 und 105 1 px je
@@ -167,12 +243,20 @@
        0x03  3 px in 49 %             = 1,5   (L11, L16)
        0x0E  2 px in 49 %             = 1,0   (L22) */
   const OBJEKT_TEMPO = {
-    1: 0.25, 3: 1.5, 9: 0.25, 14: 1.0, 34: 0.25,
+    1: 0.25, 3: 1.5, 5: 0.4, 9: 0.25, 14: 1.0, 34: 0.25,
     57: 0.25, 65: 0.25, 78: 1, 83: 0.25, 105: 1,
   };
   /* Schluessel oben sind DEZIMAL (Art-Byte): 3 = $03, 14 = $0E, 31 = $1F,
      57 = $39, 65 = $41, 83 = $53. */
   const OBJEKT_TEMPO_STD = 0.5;
+  /* Arten, deren Hoehe im Original exakt feststeht: y bleibt auf der
+     Levelhoehe, das Objekt wird jeden Bild wieder dorthin gesetzt. Phase 86,
+     Originalmessung L11 (PyBoy, 4000 Bilder): $3E haelt x und y ueber je
+     3888 Bilder (Slot 1 x 312/y 584, Slot 2 360/360, Slot 5 408/376), $50
+     ebenso (408/176). Der Nachbau zog vorher mit der Schwebebewegung
+     +-0,4 px/Bild davon (31 px in 100 Bildern). Neue gemessene Arten kommen
+     hier mit einem Schluessel dazu. */
+  const OBJEKT_FEST = { 0x3E: 1, 0x50: 1 };
   /* Phase 31, Original Bank 2 $4C31 (Erzeugen) und $42D5 (Entfernen):
      Ein Objekt kommt in den Speicher, sobald seine Level-X die Kamera + 112 px
      erreicht – das ist Bild-X 192, also 32 px rechts der Bildkante. Gemessen
@@ -265,6 +349,7 @@
        zurücksetzen (in neustart() würde es bei jedem Tod geleert und die
        L32-Sperre liefe ins Leere). */
     tuerGesperrt.clear(); tuerBenutzt.clear(); letzteTuer = null;
+    checkpoint = null;              // Phase 97: Glocke gilt je Level
     daten = levelDaten;
     physik = physikDaten;
     raster = new Uint8Array(rasterBytes);
@@ -273,15 +358,23 @@
     objekte = daten.objekte.map(o => {
       const kunst = (o.art | 0) >= 0x80 ? (o.art & 0x7F) : 0;
       const kunstArt = KUNST_ART[kunst] || null;
-      const artName = kunstArt || ITEM_ART[o.kind] || null;
-      const klasse = artName ? 'item' : (HINDERNIS_ART[o.kind] ? 'hindernis' : 'gegner');
+      const pose = POSE_ART[o.kind] || null;
+      const artName = pose ? pose.art : (kunstArt || ITEM_ART[o.kind] || null);
+      const klasse = pose ? 'pose' : (artName ? 'item' : (PLATTFORM_ART[o.kind] ? 'plattform'
+        : (HINDERNIS_ART[o.kind] ? 'hindernis' : 'gegner')));
       const laeuft = klasse === 'gegner' && String(o.muster || '').indexOf('Läufer') >= 0;
       const box0 = boxFuer(o);
       return {
-        ...o, kind0: o.kind, box0, yVersatz: yVersatz(o.kind),
+        ...o, kind0: o.kind, box0, yVersatz: yVersatz(o.kind), artName,
+        /* Posen warten unsichtbar, bis ein Blockstoss sie freigibt. */
+        pose: !!pose, versteckt: !!pose, poseZustand: 0, poseT: 0,
         /* Phase 54: Nur die beiden L05-0x5D ohne Status 0x4D sind Deko.
            L22 hat bei y 464…656 durchgehend aktive 0x5D-Effekte. */
-        deko: daten.level === 5 && o.kind === 93 && o.y < 600,
+        /* Phase 99: Art 21 teilt mit Art 17 den Handler $4712 (Bank 22) und
+           schadet nicht (Emulator L1). Phase 100 nimmt Art 17 heraus: der
+           Pilz ist eine Item-Pose (siehe POSE_ART), keine Deko. */
+        deko: (daten.level === 5 && o.kind === 93 && o.y < 600) ||
+          o.kind === 21,
         x0: o.x, y0: o.y,
         vx: laeuft ? -(OBJEKT_TEMPO[o.kind] || OBJEKT_TEMPO_STD) : 0,
         vx0: laeuft ? -(OBJEKT_TEMPO[o.kind] || OBJEKT_TEMPO_STD) : 0,
@@ -308,6 +401,10 @@
         art: artName, richtung: -1,
       };
     });
+    /* Phase 100: Ein Levelstart beginnt klein (Original $A216 = 0). Der
+       Zustand aus einem früheren Lauf darf nicht mitkommen - sonst startet
+       der Nachbau groß, ohne dass ein Pilz aufgenommen wurde. */
+    if (mario) mario.power = 0;
     neustart(true);
     return K.state();
   };
@@ -329,9 +426,14 @@
        der Stampfer. Die Verschiebung auf +2 (Phase 60) machte den
        Feuerballtreffer moeglich, verschob aber den Stampfer um 8 px nach
        unten; der Ball trifft mit -6 auf kurze Distanz (siehe README). */
-    1: { x: -13, y: -22, w: 10, h: 12 },
-    2: { x: -13, y: -22, w: 10, h: 12 },
-    9: { x: -13, y: -22, w: 10, h: 12 },
+    /* Phase 84: Nach Phase 82 wird das Sprite ohne den frueheren +16-Anker
+       gemalt (o.y−16 … o.y). Die Box war beim Umstellen mitgewandert (-22)
+       und sass damit 16 px ueber dem Koerper: Mario lief durch Gegner
+       hindurch, nur ein Treffer 16 px ueber dem Kopf wurde gezaehlt.
+       Zurueck auf den gemessenen ROM-Wert −6 … +6 (L01, $81CF). */
+    1: { x: -13, y: -6, w: 10, h: 12 },
+    2: { x: -13, y: -6, w: 10, h: 12 },
+    9: { x: -13, y: -6, w: 10, h: 12 },
     10: { x: 0, y: 0, w: 0, h: 0 },
   };
   /* Phase 82: Nachmessung ueber alle 32 Level (rom_offset_alle.py, 17 Arten,
@@ -343,7 +445,19 @@
      kante der Bloecke = 448 = Slot-Y). Mit +16 sanken alle Gegner 16 px in
      den Boden und ihre Proben lagen unter der Erdzeile. Die Tabelle bleibt
      fuer belegte Ausnahmen; ohne Eintrag gilt 0. */
-  const Y_VERSATZ = {};
+  /* Phase 89: Die Zeichnung setzt die Teile mit Slot-Y + dy. Ueber alle Level
+     gemessen (Levelraster in ROM-Adressierung, Slot-Y und Unterkante der
+     Teile) liegt der Fuß bei den normalen Läufern bereits auf dem Grund:
+     Art 1 71/71 mit -1 px, Art 9 54/55 mit 0 px, Art 8 13/19 mit 0 px,
+     Art 32 12/12 und Art 84 8/8 mit 0 px. Nur die folgenden Arten brauchen
+     einen eigenen, aus ihren Levelpositionen gemessenen Versatz; Flieger
+     (0x1F), Schweber und Sonderzweige bleiben unveraendert. */
+  const Y_VERSATZ = {
+    /* Nur Art 91 ("Verfolger/Läufer", L18 x 600…2712, y 320) hat in allen
+       zehn Vorkommen denselben, aus Raster und Teile-Unterkante gemessenen
+       Versatz von 80 px. Ohne ihn stand die Figur 80 px über dem Grund. */
+    91: 80,
+  };
   function yVersatz(kind) {
     return Y_VERSATZ[kind] !== undefined ? Y_VERSATZ[kind] : 0;
   }
@@ -375,9 +489,65 @@
     -2,-2,-3,-2,-2,-3,-3,-3,0,0,0,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
   ];
+  /* Phase 95: Koerper $5902D fuer Art 53 ($5902D) und Art 62 ($5934A) in
+     Level 1-10. Beide Eintraege springen in denselben Zustandsbaum; nur das
+     Zustand-3-Ende unterscheidet sich (Sprite $70/112 bei Art 62 mit 48
+     Bildern, $6E/110 bei Art 53 mit 24). Der Slot laeuft in jedem zweiten
+     Bild. Die Grafik kommt aus $C0B1: Zustand 3 wechselt 108/109 (108 ist
+     leer), Zustand 4 wechselt 112/113 bzw. 110/111. */
+  function p62Grafik(o) {
+    const z = o.p62Zustand | 0;
+    let spr;
+    if (z === 3) spr = 108 ^ ((frame >> 3) & 1);
+    else if (z === 4) spr = (o.p62Sprung | 0) ^ ((frame >> 2) & 1);
+    else return;
+    o.sprite = spr;
+    o.teile = P62_TEILE[spr] || [];
+    if (z === 4 && o.teile.length) {
+      const b = boxAusTeile(o.teile, yVersatz(o.kind));
+      o.box = { ...b };
+    }
+  }
+  function p62Koerper(o) {
+    if ((frame & 1) !== 0) return;
+    if (o.p62Zustand === undefined) {
+      /* Der QS-Zwang gilt nur fuer Art 62; Art 53 verbraucht ihn nicht. */
+      const d = (o.kind === 62 && p62Zwang >= 0) ? (p62Zwang & 7) : (frame & 7);
+      if (o.kind === 62) p62Zwang = -1;
+      o.p62Richtung = d;
+      o.p62Maske = 1 << d;
+      o.x += P62_X[d];
+      o.y += P62_Y[d];
+      o.p62Zustand = 3;
+      o.p62Timer = o.kind === 62 ? 48 : 24;
+      o.p62Leg = 8;
+      o.p62Sprung = o.kind === 62 ? 112 : 110;
+      o.richtung = -1;
+    } else if (o.p62Zustand === 3) {
+      o.p62Timer--;
+      if (o.p62Timer <= 0) { o.p62Zustand = 4; o.p62Timer = o.kind === 62 ? 48 : 24; }
+    } else if (o.p62Zustand === 4) {
+      o.p62Timer--;
+      if (o.p62Timer <= 0) {
+        o.p62Zustand = mario.x > o.x ? 2 : 1;
+        o.p62Leg = 8;
+        o.richtung = o.p62Zustand === 2 ? 1 : -1;
+      }
+    } else if ((frame & 3) === 0) {
+      if (mario.y < o.y) { if (o.p62Leg !== 0) o.p62Leg--; }
+      else if (o.p62Leg !== 16) o.p62Leg++;
+      const dy = BOO_Y[o.p62Leg];
+      o.y += dy;
+      o.x += (o.p62Zustand === 1 ? -1 : 1) * (3 - Math.abs(dy));
+      o.p62Zustand = mario.x > o.x ? 2 : 1;
+      o.richtung = o.p62Zustand === 2 ? 1 : -1;
+    }
+    p62Grafik(o);
+  }
   function boxFuer(o) {
     const b = ROM_BOX[o.kind];
-    return b ? { x: b.x, y: b.y, w: b.w, h: b.h } : boxAusTeile(o.teile, yVersatz(o.kind));
+    const v = yVersatz(o.kind);
+    return b ? { x: b.x, y: b.y + v, w: b.w, h: b.h } : boxAusTeile(o.teile, v);
   }
 
   function boxAusTeile(teile, versatz) {
@@ -414,10 +584,19 @@
     o.wach = false; o.phase = 0; o.phaseT = 0;
     o.lauf = 0; o.animT = 0; o.richtung = -1; o.stroke = 0;
     o.ketteT = 0; o.verschoben = false;
+    o.fallT = 0;                       // Phase 104: Fallzaehler Art 9
     o.verwandelt = 0; o.verwandelT = 0;
     o.x = o.x0; o.y = o.y0; o.vx = o.vx0 || 0; o.vy = 0;
     o.f1T = 0; o.f1T0 = null;          // Flieger $1F beginnt neu bei Bild 0
     o.f41T = 0; o.f41R = 0;            // $41/$53 ebenfalls
+    /* Phase 94: Art 62 beginnt beim Wiedereintritt wieder in Zustand 0
+       ($4CE9 setzt den Slot auf die Leveldaten zurueck). */
+    o.p62Zustand = undefined; o.p62Timer = 0; o.p62Leg = 0;
+    o.p62Richtung = 0; o.p62Maske = 0;
+    o.hpZustand = undefined; o.hpSpanne = 0; o.hpLeg = 0;
+    o.caZustand = undefined; o.caBudget = 0; o.caTimer = 0; o.caPhase = 0; o.caMerker = 0;
+    o.wbZustand = undefined; o.wbLeg = 0; o.wbSpanne = 0;
+    o.pdZustand = undefined; o.pdPhase = 0;
   }
   function toete(o) { o.besiegt = true; o.tot = true; }
   /* Phase 42: Zustandswechsel nach dem Treffer. Art 9 -> 10 (flach, Sprite
@@ -442,9 +621,10 @@
     /* Phase 81: Ein gestampfter $20-Panzer hat keinen +16-Anker; seine
        Kacheln (-16…0) liegen dann richtig ueber dem Boden (480…496 statt
        496…512). Die Box folgt dem Panzerkoerper. */
+    const v = yVersatz(o.kind0);
     o.box = o.kind0 === 0x20
-      ? { x: -8, y: -16, w: 16, h: 16 }
-      : { x: -13, y: -22, w: 10, h: 12 };
+      ? { x: -8, y: -16 + v, w: 16, h: 16 }
+      : { x: -13, y: -6 + v, w: 10, h: 12 };
   }
 
   function verwandle(o, art) {
@@ -458,7 +638,7 @@
     o.besiegt = true;
     o.richtung = -1;
     o.box = art === 10 ? { x: 0, y: 0, w: 0, h: 0 }
-      : { x: -13, y: 10, w: 10, h: 12 };
+      : { x: -13, y: 10 + yVersatz(o.kind0), w: 10, h: 12 };
   }
 
   /* Phase 53: Ein normaler Tod startet das Level neu. Dabei muessen alle
@@ -473,6 +653,8 @@
     o.vx = o.vx0 || 0; o.vy = 0;
     o.aktiv = false; o.verbraucht = false; o.jemals = false;
     o.tot = false; o.besiegt = false;
+    /* Phase 97: Eine geläutete Glocke bleibt weg (Wiedereinstieg liegt dort). */
+    if (o.gelaeutet) o.tot = true;
     o.verwandelt = 0; o.verwandelT = 0; o.wx0 = 0; o.wy0 = 0;
     o.panzer = false; o.getragen = false; o.fliegt = false;
     o.kontaktTod = false; o.anheberGesperrt = false;
@@ -480,6 +662,13 @@
     o.lauf = 0; o.animT = 0; o.richtung = -1; o.stroke = 0;
     o.ketteT = 0; o.verschoben = false; o.kante = 0;
     o.auftauch = 0; o.gelandet = false;
+    o.fallT = 0;                       // Phase 104: Fallzaehler Art 9
+    o.p62Zustand = undefined; o.p62Timer = 0; o.p62Leg = 0;
+    o.p62Richtung = 0; o.p62Maske = 0;
+    o.hpZustand = undefined; o.hpSpanne = 0; o.hpLeg = 0;
+    o.caZustand = undefined; o.caBudget = 0; o.caTimer = 0; o.caPhase = 0; o.caMerker = 0;
+    o.wbZustand = undefined; o.wbLeg = 0; o.wbSpanne = 0;
+    o.pdZustand = undefined; o.pdPhase = 0;
     o.box = o.box0 ? { ...o.box0 } : boxFuer(o);
   }
 
@@ -492,8 +681,11 @@
       mario.traegt.fliegt = false;
       mario.traegt = null;
     }
+    /* Phase 97: Nach einem Tod beginnt Mario an der Glocke, nicht am
+       Levelanfang. Nur ein voller Neustart (alle Leben weg) setzt zurück. */
+    const start = (!alles && checkpoint) ? checkpoint : { x: daten.start[0], y: daten.start[1] };
     mario = {
-      x: daten.start[0], y: daten.start[1],
+      x: start.x, y: start.y,
       vx: 0, vy: 0, sub: 0, hIdx: 0x80, airModus: 0, vIdx: 0,
       boden: false, blick: 1, lauf: 0, tot: 0, flatter: 12, kontakt: 0,
       duck: false, spin: false,
@@ -501,14 +693,15 @@
       reihen: [0x40, 0x50, 0x60],
       traegt: null,
     };
-    cam.x = Math.max(80, Math.min(daten.start[0], 4096 - 80));
+    cam.x = Math.max(80, Math.min(start.x, 4096 - 80));
     kamZug = 0;              // Phase 29: Kamera wieder gesperrt
     /* Phase 36: Original startet mit der Kamera-Y aus dem Levelheader
        (L01 448, L05 673, messbar in $FFC8). */
-    const kamY = daten.kamera ? daten.kamera[1] : daten.start[1] - 3;
+    const kamY = (!alles && checkpoint && checkpoint.camY !== undefined)
+      ? checkpoint.camY : (daten.kamera ? daten.kamera[1] : start.y - 3);
     cam.y = Math.max(72, Math.min(kamY, 704));
     camY0 = cam.y;           // Ruhehöhe für die senkrechte Kamera (Phase 32)
-    sieg = null; a221 = 0; a218 = 0; unverwundbar = 0; blockAnims = []; schutz = 0;
+    sieg = null; a221 = 0; a218 = 0; unverwundbar = 0; blockAnims = []; schutz = 0; rohrAusRaum = false;
     uebergang = null; tuerSperre = 0; a217 = 0; rohrMarke = 0; rohrMarkeVor = 0; tuerTot = -1;
     tuerWache = null; tuerTotX = 0;
     fallAktiv = false;        // Phase 33: Luftzustand darf nicht in den neuen Level lecken
@@ -557,6 +750,16 @@
     if (px < 0 || px >= W * 16 || py < 0 || py >= H * 16) return false;
     return objektWand(o, vx);
   }
+  /* Phase 97: Standhöhe unter einer Stelle suchen (für den Glocken-Checkpoint).
+     y ist der Slot-Anker; zurück kommt der Mario-y, bei dem er auf dem Grund
+     steht (Fuß y+44). */
+  function grundUnter(x, y) {
+    for (let yy = y + 16; yy < H * 16 - 8; yy += 4) {
+      if (fest(blockIdRom(x + 12, yy + 44)) || fest(blockIdRom(x + 20, yy + 44))) return yy;
+    }
+    return y;
+  }
+
   /* Ist vor dem Objekt eine Wand? Zwei Punkte in halber Hoehe. */
   function objektWand(o, vx) {
     /* Phase 41: die Proben des Originals liegen im Koerper der Figur, nicht am
@@ -580,6 +783,34 @@
     return festOderEinweg(blockId(px, fy));
   }
 
+  /* ---------- Plattformen (Phase 93, ROM $58BBA/$58BCB/$58E12) ---------- */
+  /* Die Standflaeche ist die Oberkante der Trefferbox. Objekt-Y ist der
+     Slot-Anker, die Teile haengen mit dy daran (boxAusTeile). */
+  function plattformOben(o) { return o.y + o.box.y; }
+  /* Steht Mario auf dieser Plattform? Fuss = y + 44 (Bodenprobe $188B).
+     Toleranz 6 px nach oben und unten, damit der Traeger nicht abspringt. */
+  function stehtAuf(o) {
+    if (!o.aktiv || o.tot) return false;
+    const oben = plattformOben(o), fuss = mario.y + 44;
+    if (fuss < oben - 6 || fuss > oben + 6) return false;
+    return mario.x + 26 > o.x + o.box.x + 2 &&
+      mario.x + 6 < o.x + o.box.x + o.box.w - 2;
+  }
+  /* Landung im Fall: Fuss kreuzt die Oberkante zwischen altY und neuem Y. */
+  function plattformLandung(altY) {
+    if (!mario || mario.vy < 0) return null;
+    const altFuss = altY + 44, neuFuss = mario.y + 44;
+    for (const o of objekte) {
+      if (!o.aktiv || o.tot || o.klasse !== 'plattform') continue;
+      const oben = plattformOben(o);
+      if (altFuss > oben + 1 || neuFuss < oben) continue;
+      if (mario.x + 26 <= o.x + o.box.x + 2 ||
+          mario.x + 6 >= o.x + o.box.x + o.box.w - 2) continue;
+      return { o, oben };
+    }
+    return null;
+  }
+
   /* ---------- Physik ---------- */
   function marioReihen() {
     const laufframes = [[0x40, 0x54, 0x64], [0x40, 0x56, 0x66]];
@@ -592,6 +823,10 @@
     tasten = tasten || {};
     frame++;
     letzteMeldung = [];
+    /* Phase 107: x am Bildanfang, VOR der Wandkorrektur ($1413). Die Kamera
+       folgt nur dem echten Schritt dieses Bildes. */
+    const xBildStart = mario ? mario.x : 0;
+    stossPunkte.length = 0;
     /* Phase 43: Levelmodus aus $A287 (LevelPropertiesSpace $1F91).
        1 = Space (L20), 8 = Wasser (L19/L29), 4 = Mond-Item (L18). */
     const imWasser = (modus & 8) !== 0;
@@ -599,13 +834,33 @@
     const mond = (modus & 4) !== 0;
     for (let i = blockAnims.length - 1; i >= 0; i--) {
       const a = blockAnims[i];
-      if (--a.t <= 0) { setBlock(a.c, a.r, a.ziel); blockAnims.splice(i, 1); }
+      a.t++;
+      if (a.typ === 1 || a.typ === 5) {
+        /* $5A72/$5A7A: ab Bild 2 die verbrauchte Kachel, Ende bei $28. */
+        if (a.t === 2) setBlock(a.c, a.r, a.typ === 1 ? 0x60 : 0x7F);
+        if (a.t >= 40) blockAnims.splice(i, 1);
+      } else if (a.typ === 2 || a.typ === 3 || a.typ === 6) {
+        /* $5BFC: Bild 2 $18; $5BBC/$5B3C/$5BC8: Bild 8 Zielkachel. */
+        if (a.t === 2) setBlock(a.c, a.r, 0x18);
+        else if (a.t >= 8) {
+          setBlock(a.c, a.r, a.typ === 3 ? 0x07 : a.typ === 6 ? 0x03 : 0x00);
+          blockAnims.splice(i, 1);
+        }
+      } else {
+        blockAnims.splice(i, 1);
+      }
     }
     for (let i = muenzEffekte.length - 1; i >= 0; i--) {
       const e = muenzEffekte[i];
       e.t++;
-      e.y -= e.t < 10 ? 1.6 : 1;
-      if (e.t >= 22) muenzEffekte.splice(i, 1);
+      if (e.lang) {
+        /* $5A9E: 50 Bilder, Hoehe aus $5AE0 (Index timer>>1). */
+        e.y = e.y0 + COIN_OFFSETS_5AE0[Math.min(24, e.t >> 1)];
+        if (e.t >= 50) muenzEffekte.splice(i, 1);
+      } else {
+        e.y -= e.t < 10 ? 1.6 : 1;
+        if (e.t >= 22) muenzEffekte.splice(i, 1);
+      }
     }
     if (mario.tot > 0) {
       /* Phase 52: Der Kontakt mit 0x5D startet $A224=0xFF und $A201=0x5F.
@@ -624,6 +879,10 @@
       }
       mario.tot--;
       if (mario.tot === 0) {
+        /* Phase 100: Nach einem Tod beginnt Mario wieder klein (der Pilz ist
+           weg, ROM $A216 = 0). Zwischen Leveln bleibt der Zustand erhalten,
+           deshalb steht das hier und nicht in neustart(). */
+        mario.power = 0;
         if (leben <= 0) { leben = 3; neustart(true); } else neustart(false);
       }
       return K.state();
@@ -685,6 +944,62 @@
       rohrScrollI++;
       rohrScroll--;
       cam.y += 4;
+      mario.reihen = marioReihen();
+      return K.state();
+    }
+
+    /* Phase 97, ROM $1600/$11C0/$1114: Steht Mario auf dem unteren Ende einer
+       Röhre (Kachel $0A/$0B) und drückt Oben, fährt er 2 px je Bild nach
+       oben (y -= 2) bis Kopf und Boden frei sind. Das ist der Rückweg aus
+       dem Geheimraum; vorher gab es nur die Fahrt nach unten. */
+    if (tasten.up && a221 === 0 && (mario.x & 0x0F) >= 5 && (mario.x & 0x0F) <= 11) {
+      const bUp = blockId(mario.x + 12, mario.y + 44);
+      /* Phase 107: Ausgang des Geheimraums. Im Original liegt der Raum in
+         einer eigenen Karte, der Nachbau hat ein Bild je Level - darum haengt
+         die Ausgangsroehre (x 1456..1487, Rand $0A/$0B bei y 592) von der
+         Decke und Mario erreicht ihren Rand nur im Sprung. Das Original
+         prueft die Roehre mit der Probe Y+20 ($1E9C); im Raum trifft diese
+         Probe beim Sprung den Rand, am Boden nicht. Nur unterhalb der
+         Ruhehoehe der Kamera (im Geheimraum) gilt die Kopfprobe, damit keine
+         neue Faehigkeit in den normalen Leveln entsteht. */
+      const bKopf = blockId(mario.x + 12, mario.y + 20);
+      const imRaum = mario.y > camY0 + 96;
+      if ((bUp & 0xFE) === 0x0A) { a221 = 0x20; return K.state(); }
+      if (imRaum && (bKopf & 0xFE) === 0x0A) {
+        /* Der Sprung trifft den Rand von unten. Damit die Fahrt nicht sofort
+           endet (Endeprobe $1E36 sieht Fuesse und Kopf frei), setzt der
+           Nachbau Mario in das Roehrenstueck: die Fussprobe Y+44 liegt dann
+           im Rand, die Kopfprobe Y+28 im Schacht ($19/$1A) - wie im Original,
+           das ihn beim Verlassen der Roehre dort stehen hat. */
+        const reihe = (mario.y + 4) >> 4;         // Rasterzeile des Randes
+        mario.y = reihe * 16 - 24;
+        mario.vy = 0; mario.vIdx = 0; mario.boden = false;
+        a221 = 0x20;
+        rohrAusRaum = true;
+        return K.state();
+      }
+    }
+    if (a221 === 0x20) {
+      mario.y -= 2;
+      cam.y = Math.max(72, cam.y - 2);     // Bild folgt der Ausfahrt nach oben
+      const kopfU = blockId(mario.x + 16, mario.y + 28);
+      const bUa = blockId(mario.x + 12, mario.y + 44);
+      const bUb = blockId(mario.x + 20, mario.y + 44);
+      const kopfFestU = kopfU === 0x7E || kopfU < 0x38;
+      const bodenFestU = fest(bUa) || fest(bUb);
+      if (!kopfFestU && !bodenFestU) {
+        a221 = 0; rohrAusfahrt = true;
+        if (rohrAusRaum) {
+          /* Phase 108, ROM-Messung L01 (3x): nach der Ausfahrt steht Mario auf
+             der Muendung (y 436), das Bild steht bei camY 442 - ROM-Mario bei
+             Bild-Y 72 (y - cam + 78). Im Raum folgt die Kamera nur 2 px je
+             Bild mit; ohne diesen Satz bliebe das Bild 24 px zu tief. */
+          cam.y = Math.max(72, Math.min(704, mario.y + 6));
+          rohrAusRaum = false;
+        } else {
+          camY0 = Math.min(camY0, cam.y);
+        }
+      }
       mario.reihen = marioReihen();
       return K.state();
     }
@@ -909,7 +1224,9 @@
              Erst durch den Fall von 1 px/Bild kommt er auf Gegnerhoehe.
              Die frueheren +16/+22 kamen aus einer falschen OAM-Deutung
              (Ball 16 px unter Marios Sprite-Oberkante). */
-          x: mario.x + (mario.blick > 0 ? 20 : 2), y: mario.y - 16,
+          /* X aus derselben OAM-Messung: Ball-X 58 bei Marios Sprite-X 43
+             (+15). Links wird um die 8-px-Ballbreite gespiegelt: x-7. */
+          x: mario.x + (mario.blick > 0 ? 15 : -7), y: mario.y - 16,
           x0: mario.x, y0: mario.y, vx: 4 * (mario.blick > 0 ? 1 : -1), vy: 0,
           kante: 0, aktiv: true, weckt: true, tot: false,
           /* Trefferbox wie die der Gegner aus $4737 (Y -6..+6 um den Slot-Y),
@@ -1101,13 +1418,23 @@
       return drueber && (einweg(a) || einweg(b));
     })();
 
-    if (mario.kontakt <= 0 && mario.vy >= 0 && (unten || einwegTreffer)) {
+    /* Phase 93: zuerst die Plattform pruefen - sie liegt oft ueber dem Grund,
+       und die Kachelprobe wuerde Mario sonst auf den Boden darunter setzen. */
+    const plattformTreffer = mario.kontakt <= 0 ? plattformLandung(altY) : null;
+    if (plattformTreffer) {
+      mario.y = plattformTreffer.oben - 44;
+      mario.vIdx = 0; mario.vy = 0; mario.boden = true; fallAktiv = false; rohrAusfahrt = false;
+      mario.flatter = 12;
+      marioPlattform = plattformTreffer.o;
+    } else if (mario.kontakt <= 0 && mario.vy >= 0 && (unten || einwegTreffer)) {
       const row = Math.floor((mario.y + 44 - 16) / 16);
       mario.y = row * 16 - 28;
       mario.vIdx = 0; mario.vy = 0; mario.boden = true; fallAktiv = false; rohrAusfahrt = false;
       mario.flatter = 12;
+      marioPlattform = null;
     } else {
       mario.boden = false;
+      marioPlattform = null;
     }
     /* Kopfstoss (Phase 27/28): blockiert wird nur, was belegt ist -
        feste Landschaft/Wand (wand()), $7E (Decke) und $4A-$51
@@ -1157,6 +1484,16 @@
     }
 
     pruefeBloecke();
+    /* Phase 93: Traeger je Bild neu bestimmen (Stehen, Aufspringen, Abgehen).
+       Die Objektschleife verschiebt Mario danach um das dy der Plattform. */
+    if (!marioPlattform) {
+      for (const o of objekte) {
+        if (o.klasse === 'plattform' && stehtAuf(o)) { marioPlattform = o; break; }
+      }
+    }
+    if (marioPlattform) {
+      mario.boden = true; fallAktiv = false; mario.vIdx = 0; mario.vy = 0;
+    }
     if (unverwundbar > 0) unverwundbar--;
     if (schutz > 0) schutz--;
     for (const o of objekte) {
@@ -1245,7 +1582,7 @@
          senkrecht mehr als 160 px von ihr entfernt sind. Besiegte und
          eingesammelte Objekte bleiben weg (Phase 37, Feuerball-Test), alle
          anderen gehen nur abgemeldet zurück auf ihre Levelposition. */
-      if (o.aktiv && !o.verwandelt && (o.x > cam.x + OBJEKT_ENTFERN || o.x < cam.x - OBJEKT_ENTFERN ||
+      if (o.aktiv && !o.qsFest && !o.verwandelt && (o.x > cam.x + OBJEKT_ENTFERN || o.x < cam.x - OBJEKT_ENTFERN ||
                       o.y > cam.y + OBJEKT_ENTFERN || o.y < cam.y - OBJEKT_ENTFERN)) {
         if (o.besiegt) o.tot = true;
         else abmelden(o, true);        // Listeintrag verbraucht (Byte +2 = 2)
@@ -1262,6 +1599,57 @@
         if (!o.verbraucht && (fenster || (!o.jemals && vor <= OBJEKT_SPAWN_VOR))) {
           abmelden(o, false); o.aktiv = true; o.jemals = true;
         } else continue;
+      }
+      /* Phase 97: Item-Pose (Arten 18/19/20/25). Vor dem Stoss unsichtbar und
+         ohne Kontakt, nach dem Stoss 8 px aufwaerts (alle 2 Bilder 1 px) und
+         dann still und aufnehmbar. Kein Gegnerpfad: die Pose kann Mario
+         nicht treffen und nicht von ihm gestampft werden. */
+      if (o.klasse === 'pose') {
+        const pilz = o.kind === 17;
+        if (o.versteckt) {
+          const stoss = stossPunkte.find(p => Math.abs(o.y0 - p.y) < 16 && Math.abs(o.x0 - p.x) < 20);
+          if (!stoss) continue;
+          o.versteckt = false;
+          o.poseZustand = 1;
+          o.poseT = 0;
+          o.animT = 0;
+          /* Phase 100: der Pilz erscheint 16 px tiefer im Block und laeuft
+             nach rechts (ROM: x 680 -> 707 in 54 Bildern). */
+          if (pilz) { o.y = o.y0 + 16; o.richtung = 1; }
+        }
+        o.animT = (o.animT | 0) + 1;
+        if (o.poseZustand === 1) {
+          o.poseT++;
+          if (o.poseT % 2 === 0) o.y -= 1;
+          const ziel = pilz ? o.y0 + 8 : o.y0 - 8;
+          if (o.y <= ziel) { o.y = ziel; o.poseZustand = 2; }
+          continue;
+        }
+        if (pilz) {
+          /* Phase 100: Pilz laeuft 0,5 px je Bild nach rechts und faellt am
+             Blockrand auf den Boden (ROM-L01: y 448 -> 480). Bodenprobe am
+             unteren Rand; eine Wand haelt ihn auf, statt ihn zu durchqueren. */
+          if (!wand(blockIdRom(o.x + (o.richtung > 0 ? 15 : 1), o.y - 6))) {
+            o.x += 0.5;
+          }
+          if (!fest(blockIdRom(o.x + 8, o.y))) o.y += 1;
+          if (mario.tot === 0 && kollision(o)) {
+            o.tot = true;
+            setPower(1);
+            letzteMeldung.push('power');
+          }
+          continue;
+        }
+        if (mario.tot === 0 && kollision(o)) {
+          o.tot = true;
+          const def = POSE_ART[o.kind];
+          if (def.stern) { unverwundbar = STERN_DAUER; letzteMeldung.push('stern'); }
+          else if (def.muenzen) {
+            muenzen = Math.min(999, muenzen + def.muenzen);
+            letzteMeldung.push('muenze');
+          } else { setPower(def.wirkung); letzteMeldung.push('power'); }
+        }
+        continue;
       }
       /* Phase 42: Verwandlung laeuft ohne Boden-, Wand- oder Kollisionsprobe.
          Art 10 steht 64 Bilder still (Original f394-f458), Art 2 folgt dem
@@ -1283,9 +1671,78 @@
         }
         continue;
       }
+      /* Phase 97: Die Glocke in der Levelmitte (Art 23, ROM-Art $17) ist der
+         Wiedereinstiegspunkt. Berührt Mario sie, ist sie weg (ROM $47D7 setzt
+         $AF26 = 2 und gibt den Slot über $72D7 frei) und der nächste Start
+         nach einem Tod liegt an ihrer Stelle. Keine andere Wirkung. */
+      if (o.kind === 23 && !o.gelaeutet) {
+        if (mario.tot === 0 && kollision(o)) {
+          o.gelaeutet = true;
+          o.tot = true;
+          const boden = grundUnter(o.x0 + 4, o.y0);
+          checkpoint = { x: o.x0 + 4, y: boden, camY: Math.max(72, Math.min(boden - 20, 704)) };
+          letzteMeldung.push('glocke');
+        }
+        continue;
+      }
       /* Animationszeit in Bildern: die Framesaetze aus anim.js rechnen damit
          (Originalaufnahme: Slot+11 = $FFDB je Bild). */
       o.animT = (o.animT | 0) + 1;
+      if (o.klasse === 'plattform') {
+        /* Phase 93. Art 40/41: ROM $58BBA/$58BCB. Zustand 0 richtet die
+           Blickrichtung nach Mario (+$5B407) und setzt die halbe Spanne
+           ($14 = 20 bei Art 40, $2C = 44 bei Art 41). Danach 1 px je Bild:
+           Zustand 1 hoch (Spanne), 2 runter (Spanne), dann 3/4 je 2*Spanne,
+           Umschalten ueber `state ^= 7`. Das dy geht an den Traeger.
+           Art 47/97: ROM $58E12. Wartet ($24), steigt auf Mario 64 px
+           ($40), faellt nach dem Absteigen mit 16 Bildern Verzoegerung
+           zurueck und bleibt unten stehen. Trainer-Dy = 1 px je Bild. */
+        let dy = 0;
+        if (o.kind === 40 || o.kind === 41) {
+          const spanne = o.kind === 40 ? 20 : 44;
+          if (o.plZustand === undefined) {
+            o.plZustand = mario.y > o.y ? 2 : 1;
+            o.plPhase = 0;
+          }
+          const z = o.plZustand;
+          dy = (z === 1 || z === 3) ? -1 : 1;
+          o.plPhase++;
+          if (z === 1 || z === 2) {
+            if (o.plPhase >= spanne) {
+              o.plPhase = 0;
+              o.plZustand = z === 1 ? 4 : 3;
+            }
+          } else if (o.plPhase >= spanne * 2) {
+            o.plPhase = 0;
+            o.plZustand = z ^ 7;
+          }
+          o.y += dy;
+        } else if (o.kind === 47 || o.kind === 97) {
+          if (o.rsZustand === undefined) { o.rsZustand = 3; o.rsLeg = 0; o.rsTimer = 0; }
+          const reitet = marioPlattform === o;
+          if (o.rsZustand === 3) {
+            if (reitet) { o.rsZustand = 1; o.rsLeg = 64; }
+          } else if (o.rsZustand === 1) {
+            if (!reitet) { o.rsZustand = 2; o.rsTimer = 16; }
+            else if (o.rsLeg > 0) { o.y -= 1; o.rsLeg--; dy = -1; }
+          } else {
+            if (reitet) { o.rsZustand = 1; o.rsTimer = 0; }
+            else {
+              let bewegen = true;
+              if (o.rsTimer !== 0) {
+                o.rsTimer--;
+                if (o.rsTimer !== 0) bewegen = false;
+              }
+              if (bewegen && o.rsLeg < 64) { o.y += 1; o.rsLeg++; dy = 1; }
+            }
+          }
+        }
+        if (dy !== 0 && marioPlattform === o) {
+          mario.y += dy;
+          mario.boden = true; fallAktiv = false; mario.vIdx = 0; mario.vy = 0;
+        }
+        continue;
+      }
       if (o.klasse === 'feuer') {
         /* Feuerball (Phase 31, Original L01 $A216=3): B (hier run) loest
            ihn aus, er fliegt 4 px/Bild in Blickrichtung, faellt 1 px/Bild
@@ -1354,8 +1811,8 @@
         if (o.x < cam.x - 48 || o.y > 800) o.tot = true;
         if (mario.tot === 0 && !o.tot && kollision(o)) {
           o.tot = true;
-          if (o.art === 'stern') { unverwundbar = 300; letzteMeldung.push('stern'); }
-          else if (o.art === 'einsup') { leben++; letzteMeldung.push('herz'); }
+          if (o.art === 'stern') { unverwundbar = STERN_DAUER; letzteMeldung.push('stern'); }
+          else if (o.art === 'einsup') { leben = Math.min(99, leben + 1); letzteMeldung.push('herz'); }
           else { setPower(o.wirkung | 0); letzteMeldung.push('power'); }
         }
         continue;
@@ -1464,6 +1921,26 @@
         if (t1 >= F1_E1 && t1 < F1_T2 && mario.tot === 0 && !mario.boden &&
             f1dx >= -F1_TRIGGER_DX && f1dx <= F1_TRIGGER_DX &&
             f1Fuesse < o.y && f1Fuesse >= o.y - F1_TRIGGER_BAND) o.f1A = 0;
+      } else if (o.kind === 65 && daten.level >= 11) {
+        /* Phase 95, ROM $630E -> $5A30E (`horizontal_pacer`, Mode B Art 65).
+           Zustand 0 ($5A316): Kontakt $48, Blick zu Mario, Spanne 56 und
+           Nachladen 112. Zustand 1/2: je Slotbild 1 px waagerecht, Spanne--;
+           bei 0 wird 112 nachgeladen, Zustand ^= 3 und der Flip gedreht.
+           Also 56 px hin, 112 px zurueck, dann 112 hin und zurueck.
+           Der Slot laeuft in jedem zweiten Bild -> 0,5 px/Bild. */
+        if ((frame & 1) === 0) {
+          if (o.hpZustand === undefined) {
+            o.hpZustand = mario.x > o.x ? 2 : 1;
+            o.hpSpanne = 56;
+            o.hpLeg = 112;
+            o.richtung = o.hpZustand === 2 ? 1 : -1;
+          } else {
+            o.x += o.hpZustand === 1 ? -1 : 1;
+            o.richtung = o.hpZustand === 1 ? -1 : 1;
+            o.hpSpanne--;
+            if (o.hpSpanne === 0) { o.hpSpanne = o.hpLeg; o.hpZustand ^= 3; }
+          }
+        }
       } else if (o.kind === 0x41 || o.kind === 0x53) {
         /* Phase 80, Originalmessung mit normalem Anlauf:
            L04 x 344/y 464 ($41) und L07 x 408/y 240 ($53): 18 Bilder nach
@@ -1489,6 +1966,114 @@
           }
         }
         o.y = o.y0;
+      } else if (o.kind === 87 && daten.level <= 10) {
+        /* Phase 92, ROM $59AAD (`blinking_drifter`, T1 Art 87): Zustand 0
+           richtet nur Blickrichtung und Kontakt $48 ein; die Bewegung
+           startet im Spawnzustand 1 (links). Alle 2 Bilder 1 px X, dazu
+           ein 32-px-Bogen aus vier Legs zu 16 px: erst mit $7488 nach
+           unten, dann $74A7 nach unten, $7488 nach oben, $74A7 nach oben.
+           Der Index +16 laeuft bis 12, dann naechster Leg. */
+        if (o.bdState === undefined) { o.bdState = 1; o.bdLeg = 1; o.bdPhase = 0; o.bdT = 0; }
+        o.bdT++;
+        if ((o.bdT & 1) === 0) {
+          o.x += o.bdState === 1 ? -1 : 1;
+          o.richtung = o.bdState === 1 ? -1 : 1;
+          const auf = o.bdLeg >= 3;
+          const tab = (o.bdLeg === 1 || o.bdLeg === 3) ? SPEED_UP_7488 : SLOW_DOWN_74A7;
+          const s = tab[Math.min(o.bdPhase, 12)];
+          o.y += auf ? -s : s;
+          o.bdPhase++;
+          if (o.bdPhase > 12) { o.bdPhase = 0; o.bdLeg = (o.bdLeg + 1) & 3; }
+        }
+      } else if (o.kind === 77 && daten.level <= 10) {
+        /* Phase 92, ROM $59545 (`boo`, T1 $5545 / T2 $6773): Buu Huu.
+           Nur jedes 4. Bild. Sieht Mario zu ihm hin (Blickrichtung und
+           Objektseite gleich), bleibt es stehen (Zustand 0). Sieht Mario
+           weg, verfolgt es ihn: 1 px X je 4 Bilder, Y ueber die 17
+           Tempowerte $59125 (Index +24, 8 = neutral; kleiner 8 = aufwaerts).
+           Kontaktklasse $48. */
+        if ((frame & 3) === 0) {
+          const seite = mario.x > o.x ? 1 : mario.x < o.x ? -1 : 0;
+          const blick = mario.blick > 0 ? 1 : -1;
+          if (blick !== seite) {
+            o.booState = 0;
+          } else {
+            if (o.booState !== 1 && o.booState !== 2) {
+              o.booState = seite > 0 ? 1 : 2;
+              o.booLeg = 8;
+            }
+            if (o.booLeg === undefined) o.booLeg = 8;
+            if (mario.y < o.y) { if (o.booLeg !== 0) o.booLeg--; }
+            else if (o.booLeg !== 16) o.booLeg++;
+            o.y += BOO_Y[o.booLeg];
+            o.x += o.booState === 1 ? 1 : -1;
+            o.richtung = o.booState === 1 ? 1 : -1;
+          }
+        }
+      } else if (o.kind === 77 && daten.level >= 11) {
+        /* Phase 95, ROM $6773 -> $5A773 (`cannon_ant`, Mode B Art 77).
+           Zustand 0 ($5A778): Kontakt $4D, Blick zu Mario, Laufbudget 24 und
+           Nachladen 48. Zustand 1/2: 1 px waagerecht je Slotbild, Budget--;
+           bei 0 Zielphase: Sprite $94 (Mario ueber der Figur) bzw. $93,
+           Zaehler 16. Danach feuert sie (Anim 78, Sprite $91, SFX 17),
+           Zustand 4 mit 32 Bildern, dann Sprite $92, Richtung ^= 3 und
+           Budget 48. Das Geschoss (Anim 78) ist nicht umgesetzt.
+           Das Muster ist in L12/L19 "Verfolger/Laeufer"; der Laeufer-Zweig
+           darf diese Art in Level 11+ nicht mehr uebernehmen. */
+        if ((frame & 1) === 0) {
+          if (o.caZustand === undefined) {
+            o.caZustand = mario.x > o.x ? 2 : 1;
+            o.caBudget = 24;
+            o.caLeg = 48;
+            o.caPhase = 0;
+            o.caMerker = o.caZustand;
+            o.richtung = o.caZustand === 2 ? 1 : -1;
+          } else if (o.caZustand === 1 || o.caZustand === 2) {
+            o.x += o.caZustand === 1 ? -1 : 1;
+            o.richtung = o.caZustand === 1 ? -1 : 1;
+            o.caBudget--;
+            if (o.caBudget === 0) {
+              o.caMerker = o.caZustand;
+              o.caZustand = 3;
+              o.caTimer = 16;
+              o.caZiel = mario.y < o.y ? 'oben' : 'waagerecht';
+            }
+          } else if (o.caZustand === 3) {
+            if (o.caTimer !== 0) o.caTimer--;
+            else { o.caZustand = 4; o.caTimer = 32; o.caPhase = 1; }
+          } else {
+            o.caTimer--;
+            if (o.caTimer === 0) {
+              o.caZustand = o.caMerker ^ 3;
+              o.caBudget = o.caLeg;
+              o.richtung = o.caZustand === 1 ? -1 : 1;
+            }
+          }
+        }
+      } else if (o.kind === 87 && daten.level >= 11) {
+        /* Phase 95, ROM $6A71 -> $5AA71 (`waiting_bobber`, Mode B Art 87).
+           Zustand 0 ($5AA7B): Kontakt $48, Zustand 3, Stufe 8 und Spanne 8.
+           Zustand 3 wartet, bis Mario waagerecht weniger als 32 px entfernt
+           steht ($5AA8E, nur x), dann Zustand 1. Zustand 1/2: 1 px nach oben
+           bzw. unten je Slotbild, Stufe--; bei 0 Stufe = Spanne, Zustand ^= 3.
+           Der Slot laeuft in jedem zweiten Bild -> 0,5 px/Bild, Hub 8 px.
+           Muster in L18 "Verfolger/Laeufer", daher vor dem Laeufer-Zweig. */
+        if ((frame & 1) === 0) {
+          if (o.wbZustand === undefined) { o.wbZustand = 3; o.wbLeg = 8; o.wbSpanne = 8; }
+          else if (o.wbZustand === 3) {
+            if (Math.abs(mario.x - o.x) < 32) o.wbZustand = 1;
+          } else {
+            o.y += o.wbZustand === 1 ? -1 : 1;
+            o.wbLeg--;
+            if (o.wbLeg === 0) { o.wbLeg = o.wbSpanne; o.wbZustand ^= 3; }
+          }
+        }
+      } else if ((o.kind === 62 || o.kind === 53) && daten.level <= 10) {
+        /* Phase 95: Art 53 und 62 teilen den Koerper $5902D. Art 53 traegt in
+           L4 das Muster "Laeufer"; der Zweig muss deshalb VOR dem Laeufer-Zweig
+           stehen, sonst laeuft die Figur als gewoehnlicher Laeufer. Grafik und
+           Zeiten siehe p62Koerper/p62Grafik. */
+        p62Koerper(o);
       } else if (String(o.muster || '').indexOf('Läufer') >= 0) {
         /* Phase 31: Der Läufer steht nach dem Erzeugen noch still und läuft
            erst los, wenn sein Sprite im Bild ist – gemessen L12 Art 77:
@@ -1537,8 +2122,25 @@
           }
         }
         }
-        /* Läufer halten ihre Höhe aus den Leveldaten (Messung L1: Art 9
-           bleibt auf y=496, Art 1 auf y=448, Art 17 auf y=440 – kein Fallen). */
+        /* Phase 104: Nur Art 9 faellt, wo kein Grund unter dem Anker liegt.
+           ROM-Messung L01, Slot x 1080/y 464 (Bild 903…1109): der Anker
+           liegt auf der Oberkante der Standkachel; 34 Bilder nach dem
+           Erscheinen beginnt der Fall, y 464 -> 480 in 10 Slotbildern mit
+           der Kurve $5B451 (1,1,1,2,1,2,2,1,2,3), dann 116 Bilder auf 480,
+           danach 480 -> 496 (2,3,3,3,2,3 = Index 12…17 derselben Kurve, der
+           Zaehler laeuft also weiter) und weiter nach links auf 496. Der
+           Slot rechnet nur jedes 4. Bild. Die Standkacheln: x 1080 Reihe 30
+           `$27` (fest), ab x 1040 Reihe 30 `$7a` (Luft), darunter Reihe 31.
+           Art 1 dreht dagegen an der Kante um (Phase 41c), Art 53/5/61
+           schweben (Phase 103) – keine pauschale Schwerkraft. */
+        if (o.kind === 9 && (frame & 3) === 0) {
+          if (!objektBodenRom(o)) {
+            o.y += FALL_SPEED[Math.min(o.fallT | 0, FALL_SPEED.length - 1)];
+            o.fallT = (o.fallT | 0) + 1;
+            /* Schritte bis 3 px: nie in die Kachel sinken. */
+            while (o.y > 1 && fest(blockIdRom(Math.floor(o.x), Math.floor(o.y) - 1))) o.y--;
+          }
+        }
       } else if (String(o.muster || '').indexOf('Vertikal') >= 0) {
         /* Phase 17, Messung im Original:
            Art 17 und 19 stehen voellig still (x- und y-Spanne 0 ueber 257 bzw.
@@ -1625,11 +2227,241 @@
               o.phaseT = 32;
             }
           }
-        } else if (o.kind !== 17 && o.kind !== 18 && o.kind !== 19 && o.kind !== 22) {
+        } else if (OBJEKT_FEST[o.kind]) {
+          /* Phase 86: gemessenes Stillstehen (Zahlen an OBJEKT_FEST). Gesetzt
+             wird y jeden Bild neu – nicht nur "Drift weglassen" –, damit auch
+             ein anderer Schreibzugriff das Objekt nicht verschiebt. */
+          o.y = o.y0;
+        } else if (o.kind === 0x0C) {
+          /* Phase 88, Originalmessung $0C an drei Stellen: L8 x 672
+             (y0 496, 301 B), L22 x 480 (y0 496) und L23 x 992 (y0 528).
+             Takt: 50 Bilder Ruhe auf y0, dann 32 px aufwaerts mit 1 px je
+             2 Bilder (64 B), 2 Bilder oben, 32 px abwaerts (62 B),
+             Periode 176 Bilder. Vorher lief die grobe Sinusform (+-0,4).
+             Eigener Zaehler: o.animT bleibt bei diesen Objekten bei 50 stehen. */
+          o.f0c = ((o.f0c | 0) + 1) % 176;
+          const t0c = o.f0c;
+          o.y = o.y0 - (t0c < 50 ? 0 : t0c < 114 ? (t0c - 50) * 0.5 : 32 - (t0c - 114) * 0.5);
+        } else if ((o.kind === 7 && daten.level <= 10) ||
+                   (o.kind === 66 && daten.level >= 11)) {
+          /* Phase 92, ROM $584CB (`pipe_bobber` Richtung unten, T1 Art 7 und
+             T2 Art 66): Piranha kommt aus einem Rohr in der Decke. Zustand 0
+             wartet, solange Mario naeher als 24 px steht; dann 32 Schritte
+             y += 1 (im Original 1 px je Aufruf, der Slot laeuft nur jedes
+             zweite Bild -> 0,5 px/Bild wie bei Art 12 gemessen), 32 zurueck,
+             danach 24 Schritte Ruhe. */
+          if (o.pbState === undefined) {
+            o.pbState = 0; o.pbT = 0; o.pbY = o.y0; o.pbLeg = 0;
+          }
+          if (o.pbState === 0) {
+            o.y = o.pbY;
+            if (Math.abs(mario.x - o.x) >= 24) { o.pbState = 1; o.pbLeg = 32; o.pbT = 0; }
+          } else {
+            o.pbT++;
+            if ((o.pbT & 1) === 0) {
+              if (o.pbState === 1) {
+                o.y += 1; o.pbLeg--;
+                if (o.pbLeg === 0) { o.pbState = 2; o.pbLeg = 32; }
+              } else if (o.pbState === 2) {
+                o.y -= 1; o.pbLeg--;
+                if (o.pbLeg === 0) { o.pbState = 3; o.pbLeg = 24; }
+              } else {
+                o.pbLeg--;
+                if (o.pbLeg === 0) { o.pbState = 0; o.y = o.pbY; }
+              }
+            }
+          }
+        } else if (o.kind === 95 && daten.level >= 11) {
+          /* Phase 92, ROM $5B28C (`floater95`, T2 Art 95): schwebt
+             waagerecht. Leg 0 nutzt die 19er-Kurve $74A1 (18 Schritte,
+             32 px), danach die Fallkurve $5B488; am Ende eines Legs wird
+             die Kurve gewechselt, nach der $74A1-Kurve dreht es um. */
+          if (o.flState === undefined) { o.flState = 1; o.flLeg = 0; o.flPhase = 0; }
+          const tab = o.flLeg === 0 ? STEP_74A1 : FALL_SPEED;
+          const s = tab[Math.min(o.flPhase, tab.length - 1)];
+          o.x += (o.flState === 1 ? -1 : 1) * s;
+          o.richtung = o.flState === 1 ? -1 : 1;
+          if (o.flPhase !== 18) o.flPhase++;
+          if (o.flPhase === 18) {
+            o.flPhase = 0; o.flLeg ^= 1;
+            if (o.flLeg !== 0) o.flState = o.flState === 1 ? 2 : 1;
+          }
+        } else if (o.kind === 66 && daten.level === 4) {
+          /* Phase 93, ROM $5945A (`landing_walker`, L4). Art 65 bleibt bei
+             der Originalmessung aus Phase 80 ($41 in L04: 18 Bilder still,
+             dann 1 px je 4 Bilder, y fest, Pendeln ±25) – die gemessene
+             Bewegung ist maßgeblich, auch wenn $59431 denselben Koerper
+             aufruft. Fuer Art 66 fehlt eine solche Messung; hier gilt der
+             ROM-Koerper: 
+             Zustand 1/2 laeuft im geteilten Koerper $582FB/$5831A – an
+             geraden Bildern 1 px und Wandprobe, an ungeraden die Bodenprobe
+             ($3B40) und an der Kante Richtungswechsel. Alle anderen
+             Zustaende fallen mit der Kurve $5B451 (21 Stufen); beim
+             Aufsetzen wird die Richtung nach Mario gesetzt, Kontakt 77
+             (Art 65) bzw. 72 (Art 66). Start- und Folgezustand sind belegt:
+             $8CA8 legt den Slot neu an und loescht +9..+31, also steht das
+             Zustandsbyte +15 auf 0 (Fallkoerper). Beim Aufsetzen setzt
+             $5B3C6 es auf 2 (Mario-X groesser) bzw. 1 (kleiner oder gleich)
+             – dieselbe Regel wie im Nachbau. */
+          if (o.lwZustand === undefined) { o.lwZustand = 0; o.lwFall = 0; }
+          if (o.lwZustand !== 1 && o.lwZustand !== 2) {
+            if (objektBoden(o)) {
+              o.lwFall = 0;
+              o.lwZustand = mario.x > o.x ? 2 : 1;
+              o.richtung = o.lwZustand === 2 ? 1 : -1;
+            } else {
+              o.y += FALL_SPEED[Math.min(o.lwFall, 21)];
+              if (o.lwFall < 21) o.lwFall++;
+            }
+          } else {
+            const dir = o.lwZustand === 2 ? 1 : -1;
+            if ((frame & 1) === 0) {
+              o.x += dir;
+              if (objektWand(o, dir)) {
+                o.x -= dir;
+                o.lwZustand = o.lwZustand === 2 ? 1 : 2;
+                o.richtung = -o.richtung;
+              }
+            } else if (!objektBoden(o)) {
+              o.lwZustand = o.lwZustand === 2 ? 1 : 2;
+              o.richtung = -o.richtung;
+            }
+          }
+        } else if (o.kind === 64 && daten.level <= 10) {
+          /* Phase 92, ROM $593DA (`ceiling_dropper`, T1 Art 64): haengt an
+             der Decke. Zustand 0 wartet, bis Mario naeher als 48 px ist;
+             dann faellt es mit der Kurve $5B451 (+1 px) und landet; danach
+             steigt es 1 px/Bild, bis die Deckenprobe (18 px) stoppt. */
+          if (o.cdState === undefined) { o.cdState = 0; o.cdPhase = 0; o.cdT = 0; }
+          if (o.cdState === 0) {
+            if (Math.abs(mario.x - o.x) < 48) o.cdState = 1;
+          } else if (o.cdState === 1) {
+            if (objektBoden(o)) { o.cdPhase = 0; o.cdState = 2; }
+            else {
+              o.y += FALL_SPEED[Math.min(o.cdPhase, FALL_SPEED.length - 1)] + 1;
+              o.cdPhase++;
+            }
+          } else {
+            o.cdT++;
+            if (fest(blockIdRom(Math.floor(o.x), Math.floor(o.y) - 18))) {
+              o.cdState = 0;
+            } else {
+              o.y -= 1;
+            }
+          }
+        } else if (o.kind === 67 && daten.level <= 10) {
+          /* Phase 92, ROM $59487 (`resting_bobber`, T1 Art 67): 128 Bilder
+             Ruhe, dann 15 Schritte aufwaerts mit der Kurve $5B481, 48
+             Bilder Ruhe, dann 1 px je 2 Bilder abwaerts bis zum Startpunkt,
+             64 Bilder Ruhe, wieder aufwaerts. */
+          if (o.rbState === undefined) {
+            o.rbState = 0; o.rbTimer = 0; o.rbPhase = 0; o.rbLeg = 0; o.rbY = o.y0;
+          }
+          if (o.rbState === 0) {
+            o.rbState = 1; o.rbTimer = 128; o.rbLeg = 0; o.rbPhase = 0;
+          } else if (o.rbState === 1) {
+            if (o.rbTimer > 0) o.rbTimer--;
+            else {
+              const s = BOUNCE_SPEED[Math.min(o.rbPhase, 14)];
+              o.y -= s; o.rbLeg += s; o.rbPhase++;
+              if (o.rbPhase >= 15) { o.rbPhase = 0; o.rbTimer = 48; o.rbState = 2; }
+            }
+          } else {
+            if (o.rbTimer > 0) o.rbTimer--;
+            else if ((frame & 1) === 0) {
+              o.y += 1; o.rbLeg--;
+              if (o.rbLeg <= 0) { o.rbTimer = 64; o.rbState = 1; o.rbLeg = 0; o.rbPhase = 0; }
+            }
+          }
+        } else if (o.kind === 80 && daten.level >= 11) {
+          /* Phase 92, ROM $5A992 (`vertical_patroller`, T2 Art 80):
+             64 Schritte abwaerts, dann 64 aufwaerts, je 1 px auf geraden
+             Bildern; Kontaktklasse $48. Bildtakt: alle 2 Bilder. */
+          if (o.vqState === undefined) { o.vqState = 1; o.vqLeg = 64; o.vqT = 0; }
+          o.vqT++;
+          if ((o.vqT & 1) === 0) {
+            o.y += o.vqState === 1 ? 1 : -1;
+            o.vqLeg--;
+            if (o.vqLeg === 0) { o.vqLeg = 64; o.vqState = o.vqState === 1 ? 2 : 1; }
+          }
+        } else if (o.kind === 13) {
+          /* Phase 91, ROM $58541 (T1/T2 $4541, sml2-rs `fire_piranha`):
+             Feuer-Piranha im Rohr. Zustand 0 wartet, solange Mario naeher
+             als 24 px steht ($5B4B4, Schwelle $18); dann 32 Bilder y -= 1,
+             48 Bilder Maul offen, 32 Bilder y += 1, danach Ruhe: 4 Takte,
+             jeder nur alle 8 Bilder ($585CB), also 32 Bilder. Das Geschoss
+             (Anim 14) ist nicht umgesetzt und bleibt als Luecke markiert. */
+          if (o.p13 === undefined) { o.p13 = 0; o.p13t = 0; o.p13y = o.y0; }
+          if (o.p13 === 0) {
+            o.y = o.p13y;
+            if (Math.abs(mario.x - o.x) >= 24) { o.p13 = 1; o.p13t = 32; }
+          } else if (o.p13 === 1) {
+            o.y -= 1; o.p13t--;
+            if (o.p13t <= 0) { o.p13 = 2; o.p13t = 48; }
+          } else if (o.p13 === 2) {
+            o.p13t--;
+            if (o.p13t <= 0) { o.p13 = 3; o.p13t = 32; }
+          } else if (o.p13 === 3) {
+            o.y += 1; o.p13t--;
+            if (o.p13t <= 0) { o.p13 = 4; o.p13t = 4; }
+          } else if ((frame & 7) === 0) {
+            o.p13t--;
+            if (o.p13t <= 0) { o.p13 = 0; o.y = o.p13y; }
+          }
+        } else if (o.kind === 102) {
+          /* Phase 95, ROM $6C3C -> $5AC3C (`proximity_dropper`, Mode B
+             Art 102, nur L25). Zustand 0 ($5AC44): Blink 16, Kontakt $48,
+             Zustand 3. Zustand 3 wartet, bis Mario weniger als 48 px
+             entfernt steht ($5AC64). Zustand 1: faellt mit $7488 + 1 px je
+             Slotbild (Index 0..21), bis die eigene Bodenprobe greift; dann
+             Zustand 2 und Ton 10. Zustand 2: steigt 1 px je Slotbild, bis
+             32 px ueber dem Anker eine Wand/Decke (Kachel < $38) steht,
+             dann zurueck in Zustand 3. Der Sprite-Zyklus alle 2 Bilder
+             ($5AC75, Deltas -2/+1/+1) bleibt ungemalt. */
+          if ((frame & 1) === 0) {
+            if (o.pdZustand === undefined) { o.pdZustand = 3; o.pdPhase = 0; }
+            else if (o.pdZustand === 3) {
+              if (Math.abs(mario.x - o.x) < 48) o.pdZustand = 1;
+            } else if (o.pdZustand === 1) {
+              if (objektBodenRom(o)) { o.pdPhase = 0; o.pdZustand = 2; }
+              else {
+                const s = FALL_SPEED[Math.min(o.pdPhase, 21)];
+                if (o.pdPhase !== 21) o.pdPhase++;
+                o.y += s + 1;
+              }
+            } else if (o.pdZustand === 2) {
+              if (wand(blockIdRom(o.x, o.y - 32))) o.pdZustand = 3;
+              else o.y -= 1;
+            }
+          }
+        } else if ((o.kind === 7 && daten.level >= 11) ||
+                   (o.kind === 95 && daten.level <= 10)) {
+          /* Phase 91, ROM $59E06 (`vertical_pacer`, T2[7] und T1[95]):
+             48 px aufwaerts, 1 px je zwei Bilder, dann 16 Takte Pause,
+             danach 48 px abwaerts und wieder 16 Takte Pause. Der Takt
+             laeuft auf geraden Bildern (der Slot wird nur jedes zweite
+             Bild aufgerufen). Ein Zyklus dauert 96+32+96+32 = 256 Bilder. */
+          if (o.vpLeg === undefined) { o.vpLeg = 48; o.vpDir = -1; o.vpPause = 0; o.vpT = 0; }
+          o.vpT++;
+          if ((o.vpT & 1) === 0) {
+            if (o.vpPause > 0) o.vpPause--;
+            else {
+              o.y += o.vpDir;
+              o.vpLeg--;
+              if (o.vpLeg === 0) { o.vpLeg = 48; o.vpPause = 16; o.vpDir = -o.vpDir; }
+            }
+          }
+          o.richtung = -1;
+        } else if (o.kind !== 17 && o.kind !== 18 && o.kind !== 19 &&
+                   o.kind !== 22 && o.kind !== 25) {
           /* Art 18 steht still: es teilt sich die ROM-Routine mit Art 19
              ($4758), Messung L32 (x 200/y 88) ueber 300 Bilder ohne Regung.
              Art 22 ebenfalls unbewegt (Phase 15, L07 x 2984/y 280, 1400
-             Bilder). Die ungemessenen Arten behalten die alte Schwebebewegung. */
+             Bilder). Phase 88 hat die Sperre fuer $11 und $13 bestaetigt:
+             $11 steht in L25/L22/L6/L7/L8/L11 (139 bis 2404 Bilder je Slot),
+             $13 in L5/L28/L23 (298 bis 1155) mit x und y exakt still – beide
+             sind hier schon ausgenommen. Die uebrigen ungemessenen Arten
+             behalten die alte Schwebebewegung. */
           o.y += (Math.sin(frame / 30 + o.kind) > 0 ? 0.4 : -0.4);
         }
       } else if (String(o.muster || '').indexOf('Fällt') >= 0) {
@@ -1678,15 +2510,18 @@
          (x 746, Objekt 751) 900 Bilder und bei dx -20 in der zweiten Ruhe -
          kein Treffer, kein Lebensverlust; im Nachbau nahm die Box ihm beim
          zweiten Tauchflug ein Leben. */
-      const f1Harmlos = o.kind === 0x1F;
+      /* Phase 94: Art 62 ist in Zustand 0/3/4 harmlos (Kontakt 0); erst der
+         Verfolgungszustand 1/2 setzt Kontakt $52 ($59032/$594B). */
+      const f1Harmlos = o.kind === 0x1F || o.klasse === 'plattform' || o.klasse === 'pose' ||
+        (o.kind === 62 && o.p62Zustand !== 1 && o.p62Zustand !== 2);
       if (!f1Harmlos && mario.tot === 0 && (kollision(o) || stompNah || anheberNah)) {
         if (o.klasse === 'item') {
           o.tot = true;
-          if (o.art === 'herz') { leben++; letzteMeldung.push('herz'); }
+          if (o.art === 'herz') { leben = Math.min(99, leben + 1); letzteMeldung.push('herz'); }
           /* Art 8 (Kunstbyte 0x88): $34D9 setzt Bit 2 von sMoonPhysics;
              Bitnummer 2 = Wert 4 (Phase 39: Wasser-Tabelle + Schweben). */
           else if (o.art === 'mond') { modus |= 4; letzteMeldung.push('mond'); }
-          else { unverwundbar = 300; letzteMeldung.push('stern'); }
+          else { unverwundbar = STERN_DAUER; letzteMeldung.push('stern'); }
           continue;
         }
         if (optionen.unverwundbar) continue;   // Trainer: Kontakt schadet nicht
@@ -1754,17 +2589,27 @@
        1 px zusaetzlich nach, bis Mario wieder im Band steht. Gemessen:
        rechts 34 -> 80 ruhig, dann 80 -> 47 in 34 Bildern (dc = dx+1);
        Umstieg rechts->links 47 -> 96 in 49 Bewegungsbildern. */
-    const richtungX = Math.sign(dxX);
+    /* Phase 107: Die Kamera folgt dem TATSÄCHLICHEN Schritt. dxX entsteht vor
+       der Wandkorrektur ($1413: x += 1 an der linken Wand); drückte Mario in
+       eine Wand, wanderte die Kamera dadurch Bild für Bild 1 px nach links,
+       obwohl Mario stand - er lief aus dem Bild. Gemessen L01 (x 1260, Wand):
+       camX 1243 -> 1225 bei stillstehendem x, Bild-X 96 -> 115. Netto-Schritt
+       seit dem Bildanfang ist mario.x - altX. */
+    let dxNet = mario.x - xBildStart;
+    /* Wandkorrekturen ($1413) laufen gegen die Laufrichtung und sind kein
+       Schritt; sie duerfen die Kamera nicht verschieben. */
+    if (dxNet !== 0 && Math.sign(dxNet) !== Math.sign(mario.vx)) dxNet = 0;
+    const richtungX = Math.sign(dxNet);
     if (richtungX !== 0 && kamZug !== richtungX) kamZug = 0;   // Richtungswechsel hebt den Zug auf
     const band = mario.vx > 0 ? 47 : mario.vx < 0 ? 96 : 0;   // 0 = Mario steht
     if (band === 0) {
-      cam.x += dxX;
+      cam.x += dxNet;
     } else {
       const b0 = mario.x - (cam.x - 80);
       const vorBand = band === 47 ? b0 - 47 : 96 - b0;         // wie weit Mario vor dem Band steht
       if (vorBand >= 33) kamZug = band === 47 ? 1 : -1;
       if (kamZug !== 0) {
-        cam.x += dxX;
+        cam.x += dxNet;
         const b = mario.x - (cam.x - 80);
         if (richtungX === kamZug) {
           if (kamZug > 0 && b > 47) cam.x += Math.min(1, b - 47);
@@ -1772,6 +2617,13 @@
         }
       }
     }
+    /* Phase 107: Bild-X bleibt im Band (links 96, rechts 47). Steht Mario an
+       einer Wand, schiebt ihn $1413 Bild fuer Bild 1 px zurueck und wieder
+       1 px hinein - die Kamera folgte diesen Korrekturen und lief davon
+       (gemessen L01: camX 1253 -> 1239 bei x 1260, Bild-X 90 -> 101). Die
+       Grenze haelt ihn im Bild. */
+    if (mario.vx < 0) cam.x = Math.max(cam.x, mario.x - 16);
+    else if (mario.vx > 0) cam.x = Math.min(cam.x, mario.x + 33);
     cam.x = Math.max(80, Math.min(cam.x, 4096 - 80));
     /* Phase 36, Originalmessung L05/L01: Mario steht im Bild bei
        y - cam + 78 (L01 98, L05 81). Die Kamera folgt nur, wenn er den
@@ -1873,39 +2725,91 @@
      Kein Objekt-Slot, $A478 bleibt 0 (Phase 25). */
   function muenzAuf(c, r) {
     if (muenzEffekte.length > 24) muenzEffekte.shift();
-    muenzEffekte.push({ x: c * 16 + 8, y: r * 16 - 4, t: 0 });
+    muenzEffekte.push({ x: c * 16 + 8, y: r * 16 - 4, y0: r * 16 - 4, t: 0 });
   }
 
-  function blockStoss(c, r, ziel) {
-    setBlock(c, r, 0x18);
+  /* $19D2: Muenze aus dem $01-Block. Der Typ-4-Slot zeichnet 50 Bilder
+     lang ($5A9E), die Hoehe kommt aus $5AE0. */
+  function blockMuenzeAuf(c, r) {
+    if (muenzEffekte.length > 24) muenzEffekte.shift();
+    muenzEffekte.push({
+      x: c * 16 + 8, y: r * 16 - 4, y0: r * 16 - 4, t: 0, lang: true,
+    });
+  }
+
+  /* $5960: nur den Slot anlegen. Die Kachelaenderung macht der Bildtakt
+     ($5997) - nicht mehr sofort beim Stoss. */
+  function blockStoss(c, r, typ) {
     blockAnims = blockAnims.filter(a => a.c !== c || a.r !== r);
-    blockAnims.push({ c, r, ziel, t: 6 });
+    blockAnims.push({ c, r, typ, t: 0 });
+  }
+
+  /* $1993: Kachel + Zustand $A216 waehlen den Typ. Kein Block erzeugt ein
+     Item; die frueheren Pilz/Blume/Karotte-Zuordnungen waren Nachbau. */
+  /* Phase 100, ROM $2F72 (Datei $02F72): Der Blockstoss setzt bei jedem
+     Objekt im Stossfenster Bit 5 von +$17 (dort `set 5, a` nach der Probe
+     "+$09 - Stosspunkt < $10" und "+$0A - Stosspunkt < $14"). Gemessen in
+     L01 am Ziegel x 576..608: der Koopa (Art 1, y 448) wird beim Sprung von
+     unten zu Art 2, +$12 faellt auf $00, er steigt von y 448 auf 424 und
+     faellt weg (Bild 5 nach dem Stoss). Fenster wie im ROM: 16 px
+     senkrecht, 20 px waagerecht um die getroffene Zelle. */
+  function stossGegner(c, r) {
+    for (const o of objekte) {
+      if (!o.aktiv || o.tot || o.besiegt || o.verwandelt) continue;
+      if (o.deko || o.klasse !== 'gegner') continue;
+      if (Math.abs(o.x + 8 - (c * 16 + 8)) >= 20) continue;
+      if (Math.abs(o.y - r * 16) >= 16) continue;
+      if (o.kind === 1) verwandle(o, 2);        // Koopa -> Panzer (gemessen)
+      else if (o.kind === 9) verwandle(o, 10);  // flache Form wie beim Stampfer
+      else toete(o);
+      letzteMeldung.push('gegner');
+    }
+  }
+
+  function blockTreffer(c, r, id) {
+    /* Phase 97, ROM $2F72: der Stosspunkt des Bildes (Levelpixel). */
+    stossPunkte.push({ x: c * 16, y: r * 16 });
+    stossGegner(c, r);
+    if (id === 0x01) {
+      /* $19D4: Typ 3 + Muenze. Danach liest $19E4 $A256; ist es gesetzt,
+         kehrt die Routine vor dem Muenzruf $2C7A zurueck. $A256 setzt
+         $2F72 nur fuer ein Objekt mit +$12 = $80 im Stossfenster. Im
+         Emulator gemessen (L28, Pose Art 19): +$12 = $80, $A256 = $FF,
+         $A220 = $FF (Muenze angefordert) — die Pose steht dort im Fenster. */
+      blockStoss(c, r, 3);
+      const poseNah = objekte.some(o => o.klasse === 'pose' && o.versteckt &&
+        Math.abs(o.y0 - r * 16) < 16 && Math.abs(o.x0 - c * 16) < 20);
+      if (poseNah) { letzteMeldung.push('block'); return; }
+      muenzen++;
+      blockMuenzeAuf(c, r);
+      letzteMeldung.push('muenze');
+      return;
+    }
+    if (id === 0x02 || id === 0x7E) {
+      /* $19AC: Typ 3, Zielkachel $07. 0x7E ist der versteckte Block. */
+      blockStoss(c, r, 3);
+      letzteMeldung.push('block');
+      return;
+    }
+    if (id === 0x00) {
+      /* $19B0: klein Typ 2 (Ziegel huepft, bleibt $00), gross Typ 1
+         (Ziegel zerbricht, $60). */
+      blockStoss(c, r, mario.power > 0 ? 1 : 2);
+      letzteMeldung.push('block');
+      return;
+    }
+    if (id === 0x03) {
+      /* $19C1: klein Typ 6 (bleibt $03), gross Typ 5 ($7F verbraucht). */
+      blockStoss(c, r, mario.power > 0 ? 5 : 6);
+      letzteMeldung.push('block');
+    }
   }
 
   /* Rueckgabe true nur, wenn der Sprung neu gesetzt wurde ($50/$51 mit A). */
   function kopfStoss(c, r, id, tasten) {
-    if (id === 0x01) { blockStoss(c, r, 0x07); muenzen++; muenzAuf(c, r); letzteMeldung.push('muenze'); }
-    else if (id === 0x02) { blockStoss(c, r, 0x07); letzteMeldung.push('block'); }
-    else if (id === 0x00 || id === 0x03) {
-      /* Phase 34/35 (gemessen, PyBoy Rev-B): $1996 verzweigt nach Kachel UND
-         Zustand $A216. 0x00 -> Zweig 2 (Zustand 0) bzw. 1 (Zustand >= 1,
-         $A478=1); 0x03 -> Zweig 6 bzw. 5. Eine feste Kachel->Item-Zuordnung
-         gibt es nicht.
-         Belegt: die Block-Items tragen selbst kein Kunstbyte (Phase 35: je
-         Zustand 0/1 an 0x00/0x03 gestossen, kein Item-Slot). Kunstbytes
-         gehoeren zu platzierten Objekten; $2DC6 setzt $A26C erst bei der
-         Aufnahme (L02 0x84 -> Art 4, L18 0x88 -> Art 8).
-         Nachbau-Entscheidung: die vier Arten unten sind nicht abgeleitet,
-         sondern gewaehlt - Zustand 0 schwaecher, Zustand >= 1 staerker,
-         0x00 Art 1/2, 0x03 Art 2/3.
-         Zielkacheln aus der ROM: 0x00 -> $5A72 (ld a,96 = 0x60),
-         0x03 -> $5A7A (ld a,127 = 0x7F). */
-      const oben = mario.power >= 1;             // $A216: 0 = klein
-      blockStoss(c, r, id === 0x00 ? 0x60 : 0x7F);
-      spawnItem(c, r, id === 0x00 ? (oben ? 2 : 1) : (oben ? 3 : 2));
-      letzteMeldung.push('block');
+    if (id === 0x00 || id === 0x01 || id === 0x02 || id === 0x03 || id === 0x7E) {
+      blockTreffer(c, r, id);
     }
-    else if (id === 0x7E) { blockStoss(c, r, 0x07); letzteMeldung.push('block'); }
     else if (id >= 0x4C && id <= 0x4F) { modus &= ~2; letzteMeldung.push('block'); }
     else if (id === 0x50 || id === 0x51) {
       letzteMeldung.push('block');
@@ -1917,22 +2821,12 @@
     return false;
   }
 
-  /* Phase 47, ROM $1993/$1327 (Rev-B, L01 gemessen): Der Bohrersprung
-     veraendert nur vier Kacheln, und zwar sofort (kein $18-Bild):
-       0x00 -> 0x60, 0x01 -> 0x07 (+ Muenze), 0x02 -> 0x07, 0x03 -> 0x7F.
-     Alle anderen IDs bleiben unveraendert. 0x7E ist Sonderfall der
-     Kopfkachel: normal und mit Spin 0x07, unter den Fuessen unveraendert
-     (deshalb im Aufrufer vor bohrerStoss abgefangen). $A220=0xFF setzt
-     danach V=48, mit gehaltenem A V=75. */
+  /* $1327: Der Bohrersprung ruft dieselbe $1993-Klassifikation wie der
+     Kopfstoss auf (nicht vier feste Kacheln). Nur die Sprungstaerke ist
+     besonders: $A220=0xFF setzt V=48, mit gehaltenem A V=75. */
   function bohrerStoss(c, r, id, tasten) {
-    let ziel = 0;
-    if (id === 0x00) ziel = 0x60;
-    else if (id === 0x01) { ziel = 0x07; muenzen++; muenzAuf(c, r); letzteMeldung.push('muenze'); }
-    else if (id === 0x02) ziel = 0x07;
-    else if (id === 0x03) ziel = 0x7F;
-    if (!ziel) return false;
-    setBlock(c, r, ziel);
-    if (id !== 0x01) letzteMeldung.push('block');
+    if (id !== 0x00 && id !== 0x01 && id !== 0x02 && id !== 0x03 && id !== 0x7E) return false;
+    blockTreffer(c, r, id);
     mario.vIdx = tasten && tasten.jump ? 75 : 48;
     return true;
   }
@@ -2126,6 +3020,7 @@
     return {
       frame,       x: mario.x, y: mario.y, vx: mario.vx, vy: mario.vy,
       traegt: !!mario.traegt,
+      plattform: marioPlattform ? marioPlattform.kind : null,
       hIdx: mario.hIdx, airModus: mario.airModus,
       vIdx: mario.vIdx, boden: mario.boden, blick: mario.blick, power: mario.power, kontakt: mario.kontakt,
       duck: mario.duck, spin: mario.spin,
@@ -2137,11 +3032,23 @@
         a460: uebergang.a460, a224: uebergang.a224, t: uebergang.t } : null,
       effekte: muenzEffekte.map(e => ({ x: e.x, y: e.y, t: e.t })),
       modus, a218, a221, a28a, muenzen, leben, zeit, optionen: { ...optionen },
+      checkpoint: checkpoint ? { x: checkpoint.x, y: checkpoint.y, camY: checkpoint.camY } : null,
       unverwundbar, schutz,
       cam: { x: cam.x, y: cam.y }, level: daten ? daten.level : 0,
       objekte: objekte.map(o => ({
-        x: o.x, y: o.y, y0: o.y0, tot: o.tot, aktiv: o.aktiv, teile: o.teile, kind: o.kind,
-        klasse: o.klasse, art: o.art, richtung: o.richtung,
+        x: o.x, y: o.y, y0: o.y0, x0: o.x0, tot: o.tot, aktiv: o.aktiv, teile: o.teile, kind: o.kind,
+        klasse: o.klasse, art: o.art, richtung: o.richtung, box: { ...o.box },
+        versteckt: !!o.versteckt, deko: !!o.deko, poseZustand: o.poseZustand | 0,
+        plZustand: o.plZustand | 0, plPhase: o.plPhase | 0,
+        rsZustand: o.rsZustand | 0, rsLeg: o.rsLeg | 0, rsTimer: o.rsTimer | 0,
+        lwZustand: o.lwZustand | 0, lwFall: o.lwFall | 0,
+        sprite: o.sprite | 0, p62Sprung: o.p62Sprung | 0,
+        p62Zustand: o.p62Zustand | 0, p62Leg: o.p62Leg | 0, p62Timer: o.p62Timer | 0,
+        p62Richtung: o.p62Richtung | 0,
+        hpZustand: o.hpZustand | 0, hpSpanne: o.hpSpanne | 0, hpLeg: o.hpLeg | 0,
+        caZustand: o.caZustand | 0, caBudget: o.caBudget | 0, caTimer: o.caTimer | 0,
+        wbZustand: o.wbZustand | 0, wbLeg: o.wbLeg | 0, wbSpanne: o.wbSpanne | 0,
+        pdZustand: o.pdZustand | 0, pdPhase: o.pdPhase | 0,
         panzer: !!o.panzer, getragen: !!o.getragen, fliegt: !!o.fliegt, rollt: !!o.rollt,
         animT: o.animT | 0, auftauch: o.auftauch | 0, yVersatz: o.yVersatz | 0,
         f1T: o.f1T | 0, f41T: o.f41T | 0, f41R: o.f41R | 0, weckt: !!o.weckt, wach: !!o.wach,
@@ -2155,6 +3062,29 @@
      die Item-Freigabe der Bloecke ist noch nicht belegt (siehe Doku). */
   K.setPower = function (n) {
     mario.power = Math.max(0, Math.min(POWER_MAX, n | 0));
+    return K.state();
+  };
+
+  /* Pruefhaken (nur fuer QS): Objekt direkt in den Speicher holen und gegen
+     die 160-px-Raeumung $42D5 schuetzen. Nur fuer Arten, deren Kamera-Y im
+     Nachbau nicht zur Levelstelle passt (41, 97); im Spiel ungenutzt. */
+  K.aktiviereQS = function (kind, nr) {
+    const o = objekte.filter(x => x.kind === kind)[nr | 0];
+    if (!o) return null;
+    abmelden(o, false);
+    o.aktiv = true; o.jemals = true; o.verbraucht = false; o.qsFest = true;
+    return K.state();
+  };
+
+  /* Pruefhaken (nur fuer QS): Startrichtung von Art 62 erzwingen. Im Original
+     kommt sie aus rDIV & 7; an Bildgrenzen ist rDIV dort immer gerade, darum
+     sind ohne Haken nur 0/2/4/6 erreichbar. -1 schaltet den Zwang ab. */
+  K.p62RichtungQS = function (n) { p62Zwang = n | 0; return K.state(); };
+
+  /* Pruefhaken (nur fuer QS): Kamera setzen, damit weit entfernte Objekte im
+     160-px-Fenster bleiben (sonst raeumt $42D5 sie im ersten Bild ab). */
+  K.kameraQS = function (x, y) {
+    cam.x = x; cam.y = y;
     return K.state();
   };
 
@@ -2201,6 +3131,9 @@
   K.setOptionen = function (o) { optionen = Object.assign({}, optionen, o || {}); };
   K.optionen = function () { return { ...optionen }; };
   K.blockId = (x, y) => blockId(x, y);
+  /* QS: Rasterzelle lesen/setzen (Zellkoordinaten, nicht Pixelanker). */
+  K.zelle = (c, r) => (c >= 0 && c < W && r >= 0 && r < H ? raster[r * W + c] : -1);
+  K.setzeZelle = (c, r, id) => { setBlock(c, r, id); return K.zelle(c, r); };
   K.wandProbe = (x, y, kante) => wandProbe(x, y, kante);
   K.bodenTest = (x, y) => bodenTest(x, y);
   K.setStartRaster = bytes => { K._rasterStart = new Uint8Array(bytes); };

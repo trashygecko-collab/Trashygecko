@@ -331,6 +331,7 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
 </div>
 
 <script src="../../spiel-start.js"></script>
+<script src="mastermind-regeln.js"></script>
 <script>
 /* ===========================================================================
    MASTERMIND – Spiel und Schnittstelle 2.0.0
@@ -470,7 +471,6 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
   function ereignis(name, detail) {
     try { window.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (e) {}
   }
-  function andere(f) { return f === "red" ? "blue" : "red"; }
   function farbeCss(i) { return FARBEN[i] ? FARBEN[i].css : "var(--grau)"; }
   function farbeName(i) { return FARBEN[i] ? FARBEN[i].name : "?"; }
   function kopieRate(r) { return r.slice(0, PLATZ); }
@@ -572,22 +572,8 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
   }
 
   /* ---------------------------------------------------------------- Auswertung */
-  function auswerten(rate, code) {
-    var schwarz = 0, restR = [], restC = [];
-    for (var i = 0; i < PLATZ; i++) {
-      if (rate[i] === code[i]) schwarz++;
-      else { restR.push(rate[i]); restC.push(code[i]); }
-    }
-    var weiss = 0, zaehler = {};
-    restC.forEach(function (c) { zaehler[c] = (zaehler[c] || 0) + 1; });
-    restR.forEach(function (r) { if (zaehler[r] > 0) { weiss++; zaehler[r]--; } });
-    return { schwarz: schwarz, weiss: weiss };
-  }
-  function zufallsCode(farben) {
-    var c = [];
-    for (var i = 0; i < PLATZ; i++) c.push(Math.floor(Math.random() * farben));
-    return c;
-  }
+  function auswerten(rate, code) { return MastermindRegeln.werten(rate, code); }
+  function zufallsCode(farben) { return MastermindRegeln.zufallsCode(farben); }
 
   /* ---------------------------------------------------------------- Start */
   function zeigeStart(an) {
@@ -880,7 +866,7 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
     seite.rows.push({ rate: rate.slice(), schwarz: info.schwarz, weiss: info.weiss });
     S.auswahl = [null, null, null, null];
     S.hinweis = rateHinweis(info, farbe);
-    if (info.schwarz === PLATZ) {
+    if (info.geknackt) {
       S.status = "finished";
       S.winner = farbe;
       S.laeuft = false;
@@ -901,17 +887,17 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
       zeichne();
       return { ok: true, schwarz: info.schwarz, weiss: info.weiss };
     }
-    var gegner = andere(farbe);
     if (S.seiten.red.rows.length >= S.max && S.seiten.blue.rows.length >= S.max) {
       S.status = "finished";
-      S.winner = bester();
+      S.winner = MastermindRegeln.bester(S.seiten.red.rows, S.seiten.blue.rows);
       S.laeuft = false;
       zeichne();
       spielEnde(S.winner === "draw" ? "remis" : "gewonnen");
       return { ok: true, schwarz: info.schwarz, weiss: info.weiss };
     }
-    if (S.seiten[gegner].rows.length >= S.max) gegner = farbe;
-    S.turn = gegner;
+    S.turn = MastermindRegeln.naechster(farbe, {
+      red: S.seiten.red.rows.length, blue: S.seiten.blue.rows.length
+    }, S.max);
     zeichne();
     if (S.modus === "bot" && S.turn === "blue") {
       clearTimeout(botTimer);
@@ -929,18 +915,6 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
     return teile.join(" · ");
   }
 
-  function bester() {
-    var best = { red: -1, blue: -1 };
-    alleReihen().forEach(function (r) {
-      var f = r.farbe || (S.seiten.red.rows.indexOf(r) >= 0 ? "red" : "blue");
-      if (r.schwarz > best[f]) best[f] = r.schwarz;
-    });
-    if (best.red > best.blue) return "red";
-    if (best.blue > best.red) return "blue";
-    if (S.seiten.red.rows.length > 0 && S.seiten.blue.rows.length === 0) return "red";
-    if (S.seiten.blue.rows.length > 0 && S.seiten.red.rows.length === 0) return "blue";
-    return "draw";
-  }
 
   function spielEnde(grund) {
     if (S.endeGemeldet) return;

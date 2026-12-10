@@ -130,6 +130,7 @@ func chessOpposite(color string) string {
 func chessInitialState() chessState {
 	s := chessState{
 		Turn: "w",
+		Fullmove: 1,
 		Castling: map[string]bool{
 			"wK": true, "wQ": true, "bK": true, "bQ": true,
 		},

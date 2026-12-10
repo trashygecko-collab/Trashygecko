@@ -24,7 +24,10 @@
  let wartendeEingabe = null;
  let letzteFehlermeldung = "";
  let letzteRichtung = 0;
- let gehoert = new WeakSet();
+ // Je Fenster das Dokument merken: Ein Rahmen behält beim Neuladen dasselbe
+ // Fenster, bekommt aber ein neues Dokument. Eine WeakSet-Sperre hätte dann
+ // die Zuhörer des alten Dokuments behalten und keinen neuen angelegt.
+ let gehoert = new WeakMap();
  let ws = null;
  let wsOffen = false;
  let wsVersuche = 0;
@@ -278,8 +281,11 @@
  }
 
  function zuhoeren(spiel) {
-  if (!spiel || gehoert.has(spiel.fenster)) return;
-  gehoert.add(spiel.fenster);
+  if (!spiel || !spiel.fenster) return;
+  let dokument = null;
+  try { dokument = spiel.fenster.document; } catch (e) { return; }
+  if (!dokument || gehoert.get(spiel.fenster) === dokument) return;
+  gehoert.set(spiel.fenster, dokument);
   spiel.fenster.addEventListener("geckovolley:create", ev => erzeuge(spiel, ev && ev.detail ? ev.detail.ziel : 0));
   spiel.fenster.addEventListener("geckovolley:beitreten", () => aktion("join", {}, spiel));
   spiel.fenster.addEventListener("geckovolley:bereit", () => aktion("ready", {}, spiel));

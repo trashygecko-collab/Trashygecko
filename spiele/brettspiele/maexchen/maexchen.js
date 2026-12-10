@@ -257,8 +257,11 @@
       return null;
     }
     if (!spiel || uebergabeOffen || spiel.phase !== "ansage") return null;
-    if (spiel.diceOwner && spiel.dice && spiel.dice.length === 2) return spiel.dice.slice(0, 2);
-    return null;
+    if (!spiel.diceOwner || !spiel.dice || spiel.dice.length !== 2) return null;
+    /* Ein Bot zeigt seine Würfel nie – auch nicht für einen Augenblick. */
+    const werfer = spiel.players.find((p) => p.id === spiel.diceOwner);
+    if (!werfer || werfer.bot) return null;
+    return spiel.dice.slice(0, 2);
   }
 
   function setzeVorschlag() {
@@ -1145,7 +1148,8 @@
       ansageVon: g ? (g.ansageVon || "") : "",
       ansageVonName: g ? (g.ansageVonName || "") : "",
       diceOwner: g ? (g.diceOwner || "") : "",
-      dice: g && Array.isArray(g.dice) ? g.dice.slice(0, 2) : null,
+      /* Nur der eigene, sichtbare Wurf steht im Zustand – kein Bot-Wurf. */
+      dice: sichtbareWuerfel(),
       reveal: g && g.reveal ? kopie(g.reveal) : null,
       lastLiar: g ? (g.lastLiar || "") : "",
       winner: g ? (g.winner || "") : "",

@@ -1,0 +1,554 @@
+{
+ "lager": [
+  {
+   "farbe": "red",
+   "lager": 6
+  },
+  {
+   "farbe": "blue",
+   "lager": 13
+  }
+ ],
+ "eigeneMulde": [
+  {
+   "farbe": "red",
+   "felder": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "farbe": "blue",
+   "felder": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ]
+  }
+ ],
+ "seiteLeer": [
+  {
+   "titel": "Start",
+   "pits": [
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    0,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    0
+   ],
+   "rot": false,
+   "blau": false
+  },
+  {
+   "titel": "Rot leer",
+   "pits": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    1
+   ],
+   "rot": true,
+   "blau": false
+  },
+  {
+   "titel": "Blau leer",
+   "pits": [
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3
+   ],
+   "rot": false,
+   "blau": true
+  },
+  {
+   "titel": "Fast leer",
+   "pits": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "rot": false,
+   "blau": true
+  }
+ ],
+ "saeen": [
+  {
+   "titel": "Start Rot links",
+   "pits": [
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    0,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    0
+   ],
+   "farbe": "red",
+   "mulde": 0,
+   "erwartet": {
+    "pits": [
+     0,
+     7,
+     7,
+     7,
+     7,
+     7,
+     1,
+     6,
+     6,
+     6,
+     6,
+     6,
+     6,
+     0
+    ],
+    "dran": "red",
+    "gefangen": 0,
+    "bonus": true,
+    "ende": false,
+    "sieger": ""
+   }
+  },
+  {
+   "titel": "Start Rot rechts",
+   "pits": [
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    0,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    0
+   ],
+   "farbe": "red",
+   "mulde": 5,
+   "erwartet": {
+    "pits": [
+     6,
+     6,
+     6,
+     6,
+     6,
+     0,
+     1,
+     7,
+     7,
+     7,
+     7,
+     7,
+     6,
+     0
+    ],
+    "dran": "blue",
+    "gefangen": 0,
+    "bonus": false,
+    "ende": false,
+    "sieger": ""
+   }
+  },
+  {
+   "titel": "Start Blau links",
+   "pits": [
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    0,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    0
+   ],
+   "farbe": "blue",
+   "mulde": 7,
+   "erwartet": {
+    "pits": [
+     6,
+     6,
+     6,
+     6,
+     6,
+     6,
+     0,
+     0,
+     7,
+     7,
+     7,
+     7,
+     7,
+     1
+    ],
+    "dran": "blue",
+    "gefangen": 0,
+    "bonus": true,
+    "ende": false,
+    "sieger": ""
+   }
+  },
+  {
+   "titel": "Fangen",
+   "pits": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    3,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "farbe": "red",
+   "mulde": 4,
+   "erwartet": {
+    "pits": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     4,
+     0,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "dran": "blue",
+    "gefangen": 4,
+    "bonus": false,
+    "ende": false,
+    "sieger": ""
+   }
+  },
+  {
+   "titel": "Kein Fangen",
+   "pits": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "farbe": "red",
+   "mulde": 4,
+   "erwartet": {
+    "pits": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "dran": "blue",
+    "gefangen": 0,
+    "bonus": false,
+    "ende": false,
+    "sieger": ""
+   }
+  },
+  {
+   "titel": "Gegnerlager übersprungen",
+   "pits": [
+    13,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "farbe": "red",
+   "mulde": 0,
+   "erwartet": {
+    "pits": [
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     3,
+     2,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0
+    ],
+    "dran": "blue",
+    "gefangen": 2,
+    "bonus": false,
+    "ende": false,
+    "sieger": ""
+   }
+  },
+  {
+   "titel": "Bonuszug Blau",
+   "pits": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   "farbe": "blue",
+   "mulde": 12,
+   "erwartet": {
+    "pits": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "dran": "blue",
+    "gefangen": 0,
+    "bonus": true,
+    "ende": true,
+    "sieger": "blue"
+   }
+  }
+ ],
+ "einsammeln": [
+  {
+   "titel": "Ungleich",
+   "pits": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    10,
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    5
+   ],
+   "erwartet": {
+    "pits": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     10,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8
+    ],
+    "rot": 10,
+    "blau": 8,
+    "sieger": "red"
+   }
+  },
+  {
+   "titel": "Gleichstand",
+   "pits": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    7,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    7
+   ],
+   "erwartet": {
+    "pits": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     7,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     10
+    ],
+    "rot": 7,
+    "blau": 10,
+    "sieger": "blue"
+   }
+  },
+  {
+   "titel": "Alles leer",
+   "pits": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "erwartet": {
+    "pits": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "rot": 0,
+    "blau": 0,
+    "sieger": "draw"
+   }
+  }
+ ]
+}

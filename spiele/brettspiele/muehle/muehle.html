@@ -504,6 +504,7 @@ html[data-stil="buben"] .form-hex{display:inline}
 <script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
 <script src="../regeln.js"></script>
+<script src="muehle-regeln.js"></script>
 <script src="../../zurueck.js"></script>
 <script>
 "use strict";
@@ -560,32 +561,7 @@ var PUNKTE = (function () {
   return liste;
 })();
 
-var MILLEN = (function () {
-  var m = [];
-  for (var ring = 0; ring < 3; ring++) {
-    var o = ring * 8;
-    for (var i = 0; i < 8; i += 2) m.push([o + i, o + i + 1, o + (i + 2) % 8]);
-  }
-  [1, 3, 5, 7].forEach(function (i) { m.push([i, 8 + i, 16 + i]); });
-  return m;
-})();
-
-var KANTEN = (function () {
-  var k = [];
-  for (var ring = 0; ring < 3; ring++) {
-    var o = ring * 8;
-    for (var i = 0; i < 8; i++) k.push([o + i, o + (i + 1) % 8]);
-  }
-  [1, 3, 5, 7].forEach(function (i) { k.push([i, 8 + i]); k.push([8 + i, 16 + i]); });
-  return k;
-})();
-
-var NACHBARN = (function () {
-  var n = [], i;
-  for (i = 0; i < 24; i++) n.push([]);
-  KANTEN.forEach(function (e) { n[e[0]].push(e[1]); n[e[1]].push(e[0]); });
-  return n;
-})();
+var MILLEN = MuehleRegeln.MILLEN, KANTEN = MuehleRegeln.KANTEN, NACHBARN = MuehleRegeln.NACHBARN;
 
 /* ---------- Zustand ---------- */
 var Z = {
@@ -627,42 +603,14 @@ var bereit = false;
 /* ---------- Helfer ---------- */
 function kopie(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
 function andere(f) { return f === "red" ? "blue" : "red"; }
-function imBrett(b, f) { var n = 0; for (var i = 0; i < 24; i++) if (b[i] === f) n++; return n; }
-function istMuehleIn(b, i, f) {
-  for (var m = 0; m < MILLEN.length; m++) {
-    var t = MILLEN[m];
-    if (t[0] !== i && t[1] !== i && t[2] !== i) continue;
-    if (b[t[0]] === f && b[t[1]] === f && b[t[2]] === f) return true;
-  }
-  return false;
-}
-function muehlenAnzahl(b, f) {
-  var n = 0;
-  for (var m = 0; m < MILLEN.length; m++) {
-    var t = MILLEN[m];
-    if (b[t[0]] === f && b[t[1]] === f && b[t[2]] === f) n++;
-  }
-  return n;
-}
-function darfSchlagenIn(b, i, f) {
-  var g = andere(f);
-  if (b[i] !== g) return false;
-  var draussen = 0;
-  for (var j = 0; j < 24; j++) if (b[j] === g && !istMuehleIn(b, j, g)) draussen++;
-  if (draussen === 0) return true;
-  return !istMuehleIn(b, i, g);
-}
+// Mühlen, Kanten, Nachbarn und die Prüfungen stehen in muehle-regeln.js.
+function imBrett(b, f) { return MuehleRegeln.anzahl(b, f); }
+function istMuehleIn(b, i, f) { return MuehleRegeln.muehle(b, i, f); }
+function muehlenAnzahl(b, f) { return MuehleRegeln.muehlen(b, f); }
+function darfSchlagenIn(b, i, f) { return MuehleRegeln.darfSchlagen(b, i, f); }
 function hatZugIn(b, f, phase) {
-  if (imBrett(b, f) === 3) {
-    for (var i = 0; i < 24; i++) if (!b[i]) return true;
-    return false;
-  }
   if (phase === "setzen") return true;
-  for (var k = 0; k < 24; k++) {
-    if (b[k] !== f) continue;
-    for (var n = 0; n < NACHBARN[k].length; n++) if (!b[NACHBARN[k][n]]) return true;
-  }
-  return false;
+  return MuehleRegeln.hatZug(b, f);
 }
 function stilOk(s) { return STILE.indexOf(s) >= 0; }
 function fehler(code, extra) { var o = { ok: false, fehler: code }; if (extra) for (var k in extra) o[k] = extra[k]; return o; }

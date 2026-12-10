@@ -267,7 +267,6 @@ type Room struct {
 	MauMau          *MauMauGame
 	Uno             *UnoGame
 	Poker           *PokerGame
-	Cabo            *CaboGame
 	Siebzehn        *SiebzehnGame
 	Baccara         *BaccaraGame
 	Schiffe         *SchiffeGame

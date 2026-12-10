@@ -11,15 +11,137 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 10.12.2026 · Mario Land 2: +$12 der Posen ist $80, Münze entfällt
+
+**Frage:** Ist das Byte `+$12` (`$A2A9`) bei den Posenrekorden wirklich `$80`, damit die Münze unter einem `$01`-Block entfällt?
+
+**Beleg aus dem Emulator (PyBoy, Original-RAM):**
+- Slot in Level 28 (Pose Art 19 bei x 232, y 232): `+$12 = $80` über alle 20 geprüften Bilder (180–199), `+$17 = $00` (noch gesperrt).
+- Gegenprobe: gewöhnliche Objekte (Arten 17, 21, 24, 87, 91 in L18) haben `+$12 = $00`. `$2FB1` überspringt `+$12 = 0` und setzt `$A256` nur bei `$80`.
+- Stoß am `$01`-Block unter der Pose (Mario x 239): `$A220 = $FF` (Münze angefordert), `$A256 = $FF`. `$19E4`/`$19E5` kehrt damit vor dem Münzruf `$2C7A` zurück – die Münze entfällt.
+
+**Änderung:** `kern.js` `blockTreffer` (0x01) prüft jetzt wie das Original: liegt eine versteckte Pose im Stoßfenster (|dy| < 16, |dx| < 20), bleibt die Münze aus; der Block hüpft trotzdem und die Pose wird frei. Neue Prüfungen „0x01 unter Pose gibt keine Muenze“ und „0x01 ohne Pose gibt eine Muenze“ (Gegenprobe an derselben Stelle, Pose vorher aus der Liste genommen). `node pruefung.js` **491/491** (vorher 487).
+
+**Nicht geprüft:** die Münzzahl im HUD im Browser; der Beleg ist der Speicherwert `$A256` im Emulator.
+
+## 10.12.2026 · Mario Land 2: alle Röhren geprüft, Prüfungen ergänzt
+
+**Frage:** Funktionieren Ein- und Ausfahrt in allen Leveln mit Röhren?
+
+**Messung** (`arbeit/temp/rohre_probe.js`, alle 32 Level): Röhrenmündungen stehen als Kachelpaar in der Karte – `$08/$09` Einfahrt von oben, `$0A/$0B` Ausfahrt nach oben. In 15 Leveln (1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13, 16, 21, 22, 23) liegen **85 Mündungspaare** (41 Einfahrten, 44 Ausfahrten). Alle 85 Fahrten starten im richtigen Zustand (`16` bzw. `$20`), enden mit `a221 = 0` und bewegen Mario mindestens 16 px – **0 Fehler**. Längste Fahrt L9 ab 141,28: 289 px in 153 Bildern; kürzeste Ausfahrt L8 (113,20) mit 18 px, weil das Rohr dort nur eine Kachel hoch ist.
+
+**Seitenröhren:** 108 linke Kanten `$0C–$0F` in Wänden; die Erkennung (`a221 = 3`) und die Seitenfahrt (`$30`) laufen – L8 Spalte 126, y 256: Zustand 3 nach einem Bild, 38 Bilder Fahrt, 72 px nach rechts, Ende 0.
+
+**Ergänzt:** `pruefung.js` hat jetzt je Level mit Röhren eine Sammelprüfung über alle seine Mündungen, dazu „Röhren in 15 Leveln“, „85 Mündungspaare“ und drei Prüfungen zum Seitenrohr. Ergebnis **487/487** (vorher 467). `README.md` hat den Abschnitt Phase 98.
+
+**Nicht geprüft:** Fahrten im Browser (nur Kopflauf), Seitenröhren außerhalb von L8.
+
+## 10.12.2026 · Mario Land 2: versteckender Block der Item-Posen belegt
+
+**Frage:** Welches Objekt bildet den Block, der die Item-Posen (Arten 18/19/20/25) versteckt? Die Doku ließ das offen und vermutete ein Objekt.
+
+**Antwort: Es ist kein Objekt, sondern eine Kachel der Levelkarte.** Gemessen an allen 70 Posen in den 32 Leveln (`arbeit/temp/pose_umfeld.js`): die Blockkachel steht in der Zelle eine Reihe unter der Pose (gleiche Spalte) – 44-mal `$01`, 21-mal `$7E` (versteckter Block), 5-mal `$00`; zwei Reihen tiefer 0 von 70. Die frühere Angabe „keine Blockkachel im 32-px-Umfeld“ war falsch.
+
+**ROM-Beleg:** `$1999` liest die gestoßene Kachel aus `$A20D`: `$7E` → Typ 3 ohne Münze, `$00` → Typ 2, `$01` → Münze + Typ 3 (`$19D4`), `$03` → Typ 6/5. Der `$01`-Zweig liest nach dem Blockhub `$A256` und kehrt bei gesetztem Wert vor dem Münzruf `$2C7A` zurück (`$19E4`/`$19E5`); `$A256` setzt nur `$2F72`/`$2FB1` (`$2FEA`: `cp $80`) für ein Objekt im Stoßfenster.
+
+**Änderung:** `pruefung.js` prüft die Kachelreihe unter jeder Pose und setzt im Posen-Test den Block in die gemessene Reihe (vorher stand er auf dem Posenplatz); `README.md` Phase 91 ist berichtigt. `node pruefung.js` **467/467** (vorher 465).
+
+**Nicht geprüft:** ob das Byte `+$12` (`$A2A9`) bei den Posenrekorden `$80` ist; damit ist die Münze bei `$01`-Blöcken unter Posen noch nicht sicher.
+
+## 10.12.2026 · Cabo: Mausziehen landet am Ziel
+
+**Fehler (echter Browser, Mausweg):** Die gezogene Karte ließ sich auf keine eigene Karte ziehen. Ursache: `b.ondragover` rief `preventDefault()` nur im Satzmodus; ohne das nimmt der Browser den Abwurf nicht an, `drop` und damit `ablegen` liefen nie. Gemessen vorher (Chromium 900 × 900, Playwright-Maus): Chip blieb „Gezogen: 2 vom Stapel“, die Notiz blieb „Karte vom Stapel gezogen.“, der Zug lief weiter.
+
+**Änderung in `spiel.js`:** `ondragover` verhindert den Standard jetzt immer und setzt `dropEffect = "move"`; was der Abwurf tun darf, entscheidet weiter `ablegen`. Der Abwurf der gezogenen Karte im Satzmodus ersetzt nichts mehr (vorher hätte er `R.tauschen` ausgelöst und den Satz verlassen), der tote alte Zweig ist entfernt.
+
+**Gemessen nachher:** Chip „Gezogen: 4 vom Stapel“ auf Platz 2 gezogen → Notiz „Die 4 auf Platz 2 gelegt, die 7 kommt auf die Ablage.“, Chip leer, Zug ging an den Bot. Satzmodus: Karte 1 auf Karte 3 gezogen → zwei Karten gewählt, Knopf „Ablegen (2)“ aktiv. Keine Seitenfehler.
+
+**Prüfungen:** `node pruefen.js` 142/142; `BASE=http://127.0.0.1:8123 node ui-pruefen.js` **26/26** (neu: gezogene Karte landet auf eigener Karte, Karte auf Karte im Satzmodus, Maus-Prüfung ohne Seitenfehler); eigener Lauf `arbeit/temp/cabo_maus.js`. **Nicht geprüft:** Ziehen mit dem Finger – die Seite zieht per HTML5-Drag&Drop; dafür bleiben die Antipp-Wege.
+
+**Vereinfacht (gleicher Tag, frischer Blick):** `satz` in `regeln.js` hat jetzt zwei klar getrennte Zweige. Die Plätze werden mit `new Set` entdoppelt und in einem Filter auf gültige Stellen geprüft; im Erfolgsfall kommen die Karten in einer einzigen Schleife auf die Ablage und die Plätze werden dort leer gesetzt. Weg sind `zusatz`, `extraPos` (nur noch `extra` als Wahrheitswert im Rückgabewert) und die doppelte Kopfzeile über der Funktion. Der Zwischenstand ohne `p.hand[x] = null` ließ die getauschten Karten liegen (12 Prüfungen rot); mit dem Leeren ist alles grün. Verhalten unverändert: `pruefen.js` 142/142 mit denselben Bot-Zahlen (315 Schritte, 3392 Runden, 57 Rücksetzer), `ui-pruefen.js` 26/26.
+
+## 10.12.2026 · Cabo: Spielerzahl, Strafpunkte und Connector-Angaben berichtigt
+
+**Warum:** Ältere Einträge (09.12. und 30.11.2026) nennen mehr Plätze als die Regelanlage, einen zu niedrigen Strafwert für ein verfehltes Cabo und eine Go-Fassung `cabo.go` samt `/api/cabo`. Das gilt nicht mehr. Verbindliche Quelle ist `spiele/kartenspiele/cabo/regeln.js`.
+
+**Was jetzt gilt:**
+- **2 bis 4 Spieler.** `MAX_SPIELER = 4`; ein fünfter Sitz wird abgewiesen (`pruefen.js`: „1 fünf Spieler werden abgewiesen“). Bots: 1 bis 3.
+- **10 Strafpunkte** für ein verfehltes Cabo (`STRAFE = 10`), nicht 5. Die Regelanlage nennt 5 „oder nach Vereinbarung vor dem Spiel auch gerne mehr“; umgesetzt sind 10.
+- **Kein `cabo.go` und kein `/api/cabo`.** Die Go-Fassung samt `cabo_test.go` und `bot_cabo_test.go` ist am 10.12.2026 entfallen: `find spiele -iname "*cabo*.go"` findet **0** Dateien, die Treffer auf `/api/cabo` sitzen nur noch in alten EXE-Builds. Cabo läuft ausschließlich lokal unter `/spiele/kartenspiele/cabo/cabo.html`, die Regeln liegen im Browser.
+- **Deck:** 52 Karten, Werte 0 und 13 je zweimal, 1–12 je viermal (4 × 12 + 2 + 2 = 52); Beleg im Cabo-README.
+- **Prüfstand:** `node pruefen.js` = **142/142 grün**, `ui-pruefen.js` 26 Bedienprüfungen.
+
+**Gemessen (10.12.2026):** `connector` hat 276 `.go`-Dateien (132 Produktion, 144 Tests) und 54.581 Produktionszeilen; `cabo.go` ist nicht dabei. Die Zahlen im Connector-Audit vom 01.12.2026 gelten für jenen Stand.
+
+**Berichtigt in diesem Dokument:** die Einträge „Cabo-Karten …“ (`cabo.go`), „Cabo spielbar …“ (`cabo.go`, alter Strafwert), „Nachtrag Plätze“ (auf 2 bis 4 zurückgenommen) und „Cabo auf Schnittstelle 2.0“ (`/api/cabo`, `cabo.go`).
+
+## 10.12.2026 · Cabo-Karten: Vorder- und Rückseiten in drei Stilen
+
+**Nur Darstellung** (`cabo.css`, `cabo.js` nur die Klasse `mit-fuss`, `cabo.html` Versionsstempel; Regeln, Mechanik, Bots und Wertung unberührt; `cabo.go` und der Connector sind seit 10.12.2026 nicht mehr Teil von Cabo). `cabo.css?v=2.3.0` / `CABO_VERSION` 2.3.0. Die Änderungen der parallelen 2.2.x-Aufräumung (Aktionsnamen, Marken) bleiben erhalten.
+
+**Vorderseiten.** Jede Karte ist jetzt wie ein Blatt aufgebaut: Papierfläche mit feinem Korn und zwei Lichtverläufen, 1-px-Doppellinie innen, Eckindex oben links und gespiegelt unten rechts (Zahl plus kleine Raute), große Zahl (46 % der Kartenbreite) mit zwei flankierenden Rauten; bei den Aktionskarten 7–12 entfällt der untere Eckindex, dafür steht „Peek“, „Spy“ oder „Swap“ unten. Alle Maße folgen der Kartenbreite über Container-Einheiten (`cqw`, Rückfall in px), deshalb sitzen 32-px-Handkarten, 44-px-Wertungskarten, 58-px-Stapel/Ablage und 84-px-Auslage gleich. Die 14 Werte behalten im klassischen Stil ihre Farbtöne (0 Lila … 13 Dunkellila); 4 und 10 wurden für den Kontrast nachgedunkelt. Mädchen bekommt eigene zarte Bonbonflächen mit dunkler Schrift, Buben eigene dunkle Stahlflächen mit heller Schrift – je Wert eine eigene Farbe, keine Einheitsfläche mehr.
+
+**Rückseiten.** Drei eigene Motive statt nur anderer Farben: Klassisch = Goldgitter auf Salongruen mit Oval-Medaillon und Doppellinie; Mädchen = weiße Spitzen-Schuppen auf Rosé mit rundem, gepunktetem Medaillon; Buben = Radarringe und feine Schrägen auf fast Schwarz, rotes Innenband, Ecknieten und Sechseck-Medaillon mit Leuchtrand. Gemerkte Karten zeigen ihre Zahl in einem Medaillon derselben Form; Stapel und Ziehstapel tragen dasselbe Bild. Alles CSS (Verläufe, `repeating-*`, `clip-path`), keine Bilder, keine CDNs; das Muster bleibt bei jeder Größe und Pixeldichte scharf.
+
+**Stilwechsel** läuft über `TGStil.setze` / `tg-stil` und stellt die Karten bei laufender Partie sofort um (gemessen: `data-stil` wechselt, 8 Karten und Spielerstände unverändert).
+
+**Gemessen (Chromium, 10.12.2026):** Kontrast Zahl zu Kartenfläche min. **4,52 : 1** klassisch (Wert 11), **6,77 : 1** Mädchen, **7,56 : 1** Buben. Kein Querscrollen bei 390 × 844 und 360 × 640 in allen drei Stilen (`scrollWidth` = `innerWidth`). 21 Prüfungen grün: Startbildschirm, Start (4 eigene + 4 Gegnerkarten), Pause/Fortsetzen, Stilwechsel mitten in der Partie (3×), Neustart (Runde 1, anschauen), Endbild (3 Zeilen, 12 Karten, „Neue Partie“), Handy-Endbild 390 px in allen Stilen, keine Konsolenfehler, keine fehlgeschlagenen Anfragen. Beide Ablagen byte-gleich (md5 `e813d995…` CSS, `a03e0f1b…` HTML, `f0188262…` JS).
+
+**Angesehen:** Probeblätter aller 14 Werte in 84/58/32 px und der Rückseiten je Stil, Spielbilder 390 px, 360 px und PC, Endbild in allen Stilen (`arbeit/temp/2026-12-10-cabo-karten/`: `blatt-*.jpg`, `vorn-*.jpg`, `rueck-*.jpg`, `spiel-390-*.jpg`, `spiel-360-*.jpg`, `spiel-pc-*.jpg`, `ende-pc-*.jpg`, `ende-390-*.jpg`).
+
+**Bewusst nicht geändert:** Cabo hat kein Französisch-Blatt – die Regeln kennen nur die Werte 0–13 (0 und 13 zweimal, 1–12 je viermal), keine Farben und keine Bilder A/B/D/K. Herz/Karo/Pik/Kreuz oder A/B/D/K wären eine falsche Aussage über das Deck und würden die Mechanik berühren. Rang = Zahl, „Farbe“ = Wertfarbe.
+
+**Nicht geprüft:** eine komplette Partie bis 101 Punkte (das Endbild wurde über den echten `stand`-Weg mit Endstand erzeugt); Druck oder echte Karten; Safari/Firefox (nur Chromium).
+
+## 09.12.2026 · Cabo spielbar: Kartenverlust, Positionen und Bedienung
+
+**Was kaputt war:** Zwei Fehler in der Seite, nicht in den Regeln.
+- `lokalAktionRoh` für `legen` hat `lokal.gezogen` nicht geleert. `lokalZugWeiter` legt die Ziehkarte danach noch einmal auf die Ablage: dieselbe Karte lag in der Auslage und oben auf der Ablage. Im Spiel waren dadurch bis zu 53 Karten statt 52 unterwegs; getauschte Karten tauchten doppelt auf, und beim späteren Nehmen oder Weitergeben fehlte eine Karte.
+- Bedienung: Einsetzen verlangte zwei Schritte (Karte markieren, „ersetzen“ bestätigen); Ziehen mit Maus oder Finger gab es nicht; die Ablage war als Knopf deaktiviert und damit kein Ablageziel.
+
+**Geändert (nur `cabo.js`, `cabo.css`, `cabo.html`; `cabo-regeln.js`, `cabo-vektor.json` und `cabo.go` blieben unverändert – alle drei sind am 10.12.2026 entfallen):**
+- `legen` setzt `lokal.gezogen = null` und `lokal.quelle = ""` vor `lokalZugWeiter()`; damit bleibt der Bestand 52.
+- Ziehen mit Pointer Events (Maus und Finger): Ziehkarte auf eine eigene Karte = einsetzen, auf die Ablage = abwerfen, eigene Karte auf eine fremde (bei 11/12) = tauschen. Geist unter dem Zeiger, Ziel mit Goldrahmen, 8 px Schwelle gegen Zufallsziehen.
+- Antippen bleibt der zweite Weg und führt direkt aus: eigene Karte antippen = einsetzen (Standard nach dem Ziehen), Modus „Anschauen“ oder „Spähen“ = eine Karte antippen, „Tauschen“ = eigene, dann fremde Karte. Der Satz bleibt bestätigungspflichtig, weil mehrere Karten gewählt werden.
+- Aktionsleiste nennt die möglichen Schritte als Knöpfe mit gedrücktem Zustand; die Abbrechen-Kette entfällt. Der Satz zeigt vorher, wie viele Karten danach bleiben; er ist auch nach dem Nehmen von der Ablage wählbar (Duett/Triplett/Quartett laut Regelanlage). Die Schrittanleitung steht nur in der Zeile unter den eigenen Karten, `#auswahl` zeigt nur den Satz.
+- Die Ablage ist nicht mehr `disabled`, sondern `aria-disabled`/`gesperrt`, damit sie als Ablageziel erreichbar bleibt; der Klick prüft weiter `darfNehmen`.
+- `apiZustand` liefert `ablageAnzahl`; Karten tragen `ziehbar`, `touch-action:none`, keinen markierbaren Text; Gegnerkarten ohne „verdeckt“-Fußzeile, eigene Aktionskarten mit Platz für Aktionsband und Positionszeile.
+- Texte in `cabo.html` (Bedienung, Regeln, Startschritte) auf den neuen Ablauf umgestellt.
+
+**Positionen und Gedächtnis:** `legen` und `swap` ändern nur den Wert an einer Stelle; alle anderen Positionen und ihre Merkzettel bleiben. `satz` wirft die gewählten Karten ab und setzt die gezogene Karte an die erste freie Stelle – die Hand wird laut Regel kleiner (4→3 bei zwei Karten), spätere Karten rücken nach; die Anzeige warnt vorher, und die Merkzettel werden auf die verbliebenen Positionen geschrieben.
+
+**Vereinfacht (09.12.2026, frischer Blick):** Die feste Zugleiste am Handy, das Nachscrollen zur Ziehkarte, die doppelten Hinweiszeilen und die zusätzlichen `aria-pressed`-Zustände sind weg, ebenso der leere Kasten `#gezogenAktionen` und die kleineren Ziehkarten-Regeln am Handy. Ersparnis: 22 Zeilen in `cabo.js` (1464 → 1442) und 8 CSS-Regeln. Die Knöpfe liegen wieder im normalen Fluss unter der Ziehkarte; am Handy ist zuerst der goldene Hauptknopf zu sehen, die übrigen stehen direkt darunter. Danach erneut geprüft: 957 Prüfungen grün (Kartenzahl 52 nach jeder Aktion, volle Bot-Partie, Maus-Ziehen, Finger-Ziehen, Antippen), `cabo_satz.js` grün, Bild bei 390 × 844 angesehen.
+
+**Abgleich mit der Regelanlage** (`SMG-Cabo-DE.pdf`, Smiling Monster): Deck 52 Karten, vier Karten je Spieler, zwei Blicke am Anfang, Ablage nehmen, Nachziehstapel mit Aktion, Cabo vor dem Ziehen, alle anderen genau einmal, Gleichstand gewinnt der Cabo-Ansager, Kamikaze 12+12+13+13, genau 100 wird 50, ab über 100 ist Schluss – alles schon so. Zwei Punkte stimmten nicht: Ein Satz ist laut Regelanlage auch mit der obersten **Ablagekarte** erlaubt (der Knopf fehlte dort), und die neue Karte muss **nicht** zum Satz passen – der Hinweis „passt nicht“ war falsch. Beides geändert; der Satz-Hinweis nennt jetzt nur die Folge („danach 3 Karten“). Die abgeworfenen Satzkarten stehen nicht als Block im Bild – nur die Meldung nennt den Zug.
+
+**Nachtrag (09.12.2026): Plätze und Gleichstand nach Cabo-Ansagen — am 10.12.2026 berichtigt.** Damals wurde Cabo über die Regelanlage hinaus auf acht Plätze erweitert (acht Namensfelder, `caboMaxSpieler = 8` in den beiden `connector.html`-Kopien); dieser Stand ist entfallen. Seit dem 10.12.2026 gilt wieder die Regelanlage: **2 bis 4 Spieler** (`MAX_SPIELER = 4`, ein fünfter Sitz wird abgewiesen), Bots 1–3, und Cabo läuft **nur lokal** – `cabo.go`, `/api/cabo` und die beiden Go-Testdateien sind entfernt. Die Gleichstandsregel bleibt im Spiel: `partieSieger(punkte, caboAnsagen)` in `regeln.js`, Zähler `cabo` je Spieler im Spiel, Hinweis „(Gleichstand, öfter Cabo gerufen)“; `pruefen.js` deckt sie ab. Gegenstandslos sind damit die damalige 8-Spieler-Probe `arbeit/temp/cabo_acht.js`, `cabo_regeln_pruefen.js` und die Go-Tests `TestCaboPartieGleichstand`.
+
+**Kartenbilder an das Original angeglichen (09.12.2026, `cabo.css?v=2.0.7`, `CABO_VERSION` 2.0.7).** Nach der Rezension mit Kartenfotos bei spielstil.net: Jede Zahl hat einen eigenen Farbton (0 Lila, 1 Braun, 2 Rosa, 3 Blassgrün, 4 Grün, 5 Hellblau, 6 Nachtblau, 7 Rosé, 8 Creme, 9 Altrosa, 10 Blaugrau, 11 Petrol, 12 Violett, 13 Dunkellila), die Zahl steht klein oben links und gespiegelt unten rechts, und die Aktionskarten tragen „Peek“, „Spy“ oder „Swap“ in Schreibschrift quer über das Bild. Die farbige Namensleiste unten und der Text „Karte 3 · unbekannt“ auf den eigenen Karten sind weg; die Marke „bekannt“ bleibt. Die Stile „Mädchen“ und „Buben“ behalten ihre Kartenfarbe. Angesehen: Probeblatt aller 14 Werte in 84 px und 60 px (`cabo-wertung.png`, `cabo-karten-390.png`), Hand und Seite (`cabo-hand.png`, `cabo-seite-karten.png`), die beiden Stile (`cabo-hand-maedchen.png`, `cabo-hand-buben.png`), Handybild 390 px (`cabo-acht.png`). Geprüft: `cabo_acht.js` 14 Prüfungen, `cabo_probe.js` 618 Prüfungen, `cabo_satz.js` – alle grün, keine Seitenfehler. Nicht geprüft: Druck oder echte Karten; die Grafiken der Vorlage sind nicht kopiert, nur Farben, Ecken und Schrift übernommen.
+
+**Kartenrückseiten (09.12.2026, `cabo.css?v=2.0.8`, `CABO_VERSION` 2.0.8).** Statt der grünen Streifen liegt auf der Rückseite jetzt ein Verlauf mit feinem Rautengitter, einem weichen Glanz oben links, einer hellen Innenkante und einem goldenen Ring um das „?“. Stapel, Ablage und Gegnerkarten ziehen dasselbe Bild (`--ruecken`); die Stile Mädchen (rosa Gitter) und Buben (rot auf fast schwarz) haben eigene Linien- und Randfarben. Angesehen: Rückseiten in 84, 60 und 44 px in allen drei Stilen (`cabo-ruecken-normal/maedchen/buben.png`), Stapel (`cabo-stapel.png`), Gegnerhand (`cabo-gegner-ruecken.png`). Geprüft: `cabo_acht.js` 14 Prüfungen, `cabo_probe.js` 1309 Prüfungen, `cabo_satz.js` – alle grün, keine Seitenfehler.
+
+**Markieren statt Ziel anklicken (09.12.2026, `cabo.css?v=2.1.0`, `CABO_VERSION` 2.1.0).** Auf Zuruf: erst ein bis vier eigene Karten markieren (antippen, nochmals antippen hebt auf), dann den Nachzieh- oder Ablagestapel antippen. Sind die markierten Werte gleich, kommen sie offen auf die Ablage und die neue Karte ersetzt sie an der ersten markierten Stelle; sind sie nicht gleich, kommt die neue Karte zusätzlich ans Ende der Auslage (Hausregel, wie gewünscht). Ohne Marke geht die neue Karte offen auf die Ablage. Zahlkarten ohne Aktion werden sofort verrechnet; bei 7–12 bleiben „Anschauen“, „Spähen“, „Tauschen“ und „Einsetzen“ als Knöpfe. Die Knöpfe „In die Auslage legen“ und „Satz gleicher Karten“ samt Bestätigung sind weg, die Regeltexte in `cabo.html` neu. Server: `legen` nimmt `ziele` (1–4, geprüft, sortiert), `caboSatz` erlaubt ein Ziel, ungleiche Marken legen die Karte dazu (neu `TestCaboLegenMitMarken` in beiden Bäumen); die Connector-Brücke reicht `ziele` weiter. Geprüft in der lokalen Partie: gleiche Marken 4 → 3 Karten, ungleiche 4 → 5, eine Marke 4 → 4, nach jeder Aktion 52 Karten (`cabo_gleich.js` 9, `cabo_marken.js` 8 Prüfungen); `cabo_probe.js` 1007 Prüfungen (Markieren mit Maus und Finger, volle Bot-Partie über 133 Züge); `cabo_acht.js` 12 Prüfungen; Regelvektor „14 Fälle + 5 Konten + 8 Partien“; `go test -run Cabo` grün in `connector` und `connector-online`. **Online geprüft (Connector Port 8766, `arbeit/temp/cabo_online.js`, 17 Prüfungen grün):** zwei echte Clients (Anna, Bert) im Raum `TG-HALLE`, beide Seiten über `/spiele/kartenspiele/cabo/cabo.html` mit `Cabo.start({online})`, die Brücke durch `exposeFunction` ersetzt (Ereignis → `/api/cabo`, Stand zurück über `Cabo.aktion("stand")`). Jeder schaut zwei Karten an. Ungleiche Marken (5 und 12): Hand 4 → 5, Server-Notiz „Anna markiert ungleiche Karten – die 8 kommt dazu“, 52 Karten. Gleiche Marken (8 und 8): Hand 5 → 4, Notiz „Anna wirft 2 gleiche Karten ab und legt 3 hinein“, Ablage 3 → 5, 52 Karten. Danach melden beide Clients denselben Stand (4/4), keine Seitenfehler, 52 Karten. Der Connector braucht beim Start außerhalb des Homepage-Ordners `SITE_DIR` – sonst liefert er die Spielseiten nicht aus (404).
+
+**Tests (Chromium, Port 8123, `arbeit/temp/cabo_probe.js`):** 1343 Prüfungen grün, keine Seitenfehler.
+- Nach jeder Aktion: Summe Hände + Ablage + Stapel (+ gehaltene Ziehkarte) = 52; jeder Sitz 1–4 Karten; jeder Merkzettel zeigt auf eine vorhandene Karte. Eine volle Partie gegen den Computer bis „ende“ (180 Züge; 23× einsetzen, 26× tauschen, 3× Satz, 24× anschauen, 29× spähen) blieb lückenlos bei 52 Karten.
+- Satz aus zwei gleichen Karten: Hand 4 → 3, Bestand 52.
+- Maus: Ziehkarte auf die erste eigene Karte gezogen → Wert an Platz 1, Handgröße unverändert, keine Ziehkarte mehr offen; Ziehkarte auf die Ablage gezogen → liegt oben, Hand unverändert.
+- Touch (390 × 844, `hasTouch`): zwei Karten antippen, ziehen, eigene Karte antippen (Wert an der angetippten Stelle), Finger-Zug über `Input.dispatchTouchEvent` → Wert an Platz 2, vier Karten.
+- Sonderaktionen über die Knöpfe der Seite: 7/8 anschauen, 9/10 spähen, 11/12 tauschen – alle ausgeführt.
+- Screenshots `arbeit/temp/cabo-zug.png`, `cabo-ziehen.png`, `cabo-handy.png`, `cabo-pc.png` angesehen: 390 px ohne Querscrollen, Zugknöpfe und Ziehkarte im Bild, Geist und Ziel sichtbar.
+- `node --check cabo.js` grün; `node arbeit/cabo_regeln_pruefen.js` weiter „gleich: 14 Fälle + 5 Konten stimmen“; `cabo.go` blieb damals unverändert (heute entfallen), kein Go-Test nötig.
+
+**Offen:** Kein echtes Android-/iOS-Gerät, nur Touch-Emulation; keine Online-Partie mit zwei Clients (Connector unverändert); der Satz wurde über die Spiel-API ausgelöst, nicht durch Antippen und den Bestätigungsknopf. Kein Commit, kein Push. Sicherung vorher unter `arbeit/temp/sicherung-cabo-2026-12-09`.
+
 ## 09.12.2026 · Cabo: Rechenregel in der Seite, Server bleibt Schiedsrichter
 
 **Warum nicht wie Shipcrew:** Cabos Punkte hängen an geheimen Händen. Wer am wenigsten hat, gewinnt – ein Client, der seinen Wert selbst schickt, würde also zu seinen Gunsten lügen. Nach der Vorgabe („geheime Hände: Server bleibt Schiedsrichter“) rechnet der Server die Rundenpunkte weiter selbst (`caboWertung`). Die Seite bekommt ihre Zahlen jetzt aus einer einzigen Regeldatei.
 
 **Geändert:**
-- Neu `spiele/kartenspiele/cabo/cabo-regeln.js` (52 Zeilen): `ziel` 101, `caboStrafe` 5, `kamikazePunkte` 50, `summe`, `hat`, `istKamikaze`, `rundenPunkte(haende, caboVon)` → `{punkte, gewinner, kamikaze}`. Die Rundentabelle der Seite ist daraus gebaut (`lokalWertung`, Anzeige der Kartenzahl).
+- Neu `spiele/kartenspiele/cabo/cabo-regeln.js` (52 Zeilen): `ziel` 101, `caboStrafe` 5 (heute 10 in `regeln.js`), `kamikazePunkte` 50, `summe`, `hat`, `istKamikaze`, `rundenPunkte(haende, caboVon)` → `{punkte, gewinner, kamikaze}`. Die Rundentabelle der Seite ist daraus gebaut (`lokalWertung`, Anzeige der Kartenzahl).
 - Die doppelte Rechnung in `cabo.js` (Summen, Kamikaze, Minimum, Gleichstand, Cabo-Strafe) ist ersetzt; `cabo.html` lädt das Modul vor `cabo.js`.
-- Neu `cabo-vektor.json` mit 14 Fällen (Kamikaze, Gleichstand, Cabo im Gleichstand, verfehltes Cabo mit 5 extra, drei Spieler, vier Karten) und `cabo_vektor_test.go`: der Go-Test prüft `caboWertung` gegen dieselben Zahlen.
-- `cabo.go` ist unverändert (Scores, Bots, Aktionen).
+- Neu `cabo-vektor.json` mit 14 Fällen (Kamikaze, Gleichstand, Cabo im Gleichstand, verfehltes Cabo mit 5 extra (heute 10), drei Spieler, vier Karten) und `cabo_vektor_test.go`: der Go-Test prüft `caboWertung` gegen dieselben Zahlen.
+- `cabo.go` blieb damals unverändert (Scores, Bots, Aktionen); die Datei ist am 10.12.2026 entfallen.
 
 **Nachsicht (09.12.2026):** Die 100-zu-50-Regel und das Ziel 101 stecken jetzt auch im Modul (`neuePunkte(alt, dazu)` → genau 100 wird 50, `istEnde(punkte)` → ab 101, `ziel` 101). `cabo.js` hat dafür `caboZiel` und die beiden Zeilen `p.punkte += …`/`if (p.punkte === 100)` verloren und ruft nur noch das Modul. Der Vektor hat einen neuen Abschnitt `konten` mit 5 Fällen (93+7=100→50, 94+7=101→Ende, 92+7=99, 93+7 bei 99, Kamikaze 50+50); `cabo_vektor_test.go` prüft dieselben Fälle gegen `caboWertung`, `cabo_regeln_pruefen.js` gegen das Modul.
 
@@ -94,6 +216,20 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 **Geprüft:** `go build`/`go vet` 0, `go test -run Chicago` grün im Hauptordner; Seitenprüfung im Browser (Partie gegen Bots, Würfeln, Weitergeben): Modul geladen, Proben 300 / 162 / Chic ja / Drehen `[6,6,2] → [1,2]` / Wurfzahl 3, danach zeigten alle drei Spieler genau den Wert ihrer Würfel (65 = 1+2+2 mit sechs als 60; 8; 220), keine Seitenfehler.
 
 **Offen:** Schritte 3 und 4 wie bei Zehntausend – Seite schickt die Wertung, Server prüft nur Hülle und Zusammenhang, Go-Regeln (`chWert`, `chIstChic`, `chAuswerten`) entfernen. Noch offen ist auch eine echte Online-Partie mit zwei Geräten.
+
+## 09.12.2026 · 10.000: Prüfvektor in Go und Node abgesichert
+
+**Warum:** Nach dem Entfernen der Go-Wertung war `zehntausend_vektor_test.go` gelöscht worden (er rechnete mit `ztPunkte`). Damit prüfte den Vektor nur noch Node. Seitdem hält der Vektor auch die Teile fest, die der Server weiter rechnet, und ein neuer Go-Test liest dieselbe Datei.
+
+**Vektor:** `zehntausend-vektor.json` (1039 Zeilen) enthält jetzt `ziel` (10000), `einstieg` (350), `hoechstwert` (4000 = sechs Einser), die 14 bisherigen Fälle und 5 `abweisungen` (über 4000, nicht durch 50, falscher Unterschied, falsche Zugpunkte, Punkte ohne Würfel). Der Kopf `hinweis` sagte „Aus zehntausend.go geschrieben“ – das stimmt nicht mehr; an seiner Stelle steht ein Beschreibungssatz. Geschrieben wird die Datei mit `node arbeit/temp/zehntausend_vektor_bauen.js`; der Bau verglich alle 14 Fälle mit der alten Datei und fand **0 Abweichungen** (gleiche Regel, neuer Rechenweg).
+
+**Go-Test:** `zehntausend_vektor_test.go` (130 Zeilen, in allen vier Serverordnern) prüft `ztZiel`, `ztEinstieg`, `ztHoechstwert`, je Fall `ztHatPunkte` und `ztSichere` (Rest, `dazu`, `alle`, gesicherte Würfel, Wurf- und Zugpunkte) und dass alle 5 Ablehnungen wirklich abgelehnt werden. Die Wertung selbst prüft er nicht – die rechnet der Server seit dem Umbau nicht mehr.
+
+**Node:** `arbeit/zehntausend_regeln_pruefen.js` (64 → 80 Zeilen) prüft neu `ZIEL`, `EINSTIEG` und den Höchstwert, den es selbst aus allen 46656 Würfen nachrechnet; die 5 Ablehnungen lässt es aus, weil die Seite solche Werte nicht erzeugt.
+
+**Geprüft:** `go build`, `go vet` 0; `TestZehnTausendVektorStimmt` und alle bisherigen ZehnTausend-Tests grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 14 Fälle, alle Werte stimmen`; Seite im Browser (Port 8097): Modul mit Ziel 10000, Einstieg 350, drei Einser 1000, vier Zweier 400, kein Punkt 0, freie Würfel 4; Partie gestartet, Wurf 1,5,3,3,1,4, die beiden Einser gewählt und gesichert → Zugpunkte 200, Stand bleibt, 0 Seitenfehler. Seite `23ef06b7…` (unverändert), Vektor `63221d7a…`, Server `69f67c66…` (unverändert), Test `f48059b1…`, Node-Skript `7625d760…` – je Ablage gleich. Sicherung in `arbeit/temp/sicherung-zehntausend`.
+
+**Offen:** Eine Online-Partie mit zwei echten Clients wurde nicht gefahren; die Seite blieb in diesem Schritt unverändert.
 
 ## 09.12.2026 · 10.000: Fehlwurf nur noch als Kennzeichen
 
@@ -224,6 +360,10 @@ Spiele wie Pig, bei denen die Seite bereits selbst rechnet und der Server nur sp
 - Die Seitenregeln werden anschließend mit `node arbeit/kniffel_regeln_pruefen.js` gegen den Prüfvektor geprüft.
 
 **Stand Kniffel (09.12.2026, abgeschlossen):** Die Seite rechnet Punkte, Zusatzbonus und Feldwahl; der Server prüft Wert (0…Höchstwert), Bonus (0…100), Feld und Spielzustand. Die Go-Regeln sind an diesem Tag entfernt, nicht erst nach einer Frist: `kniffelScoreFor` mit fünf Helfern, `kniffelWahlFeld`, `kniffelZusatzBonus`, Fassungs- und Fristprüfung – rund 180 der 694 Zeilen. `kniffel-vektor.json` bleibt im Spielordner und hält 24 Würfe, 6 Blätter, 5 Bonusfälle und 6 Wahlfälle (335 Werte) als Prüfdatei der Seite; geprüft mit `node arbeit/kniffel_regeln_pruefen.js`. Offene Tabs mit alter Seite bekommen bei „Sichern“ 400 und müssen neu laden – der bewusste Preis dafür, dass keine Frist abgewartet wird.
+
+**Vektorprüfung in Go und Node (09.12.2026):** Kniffel bleibt bei der Aufteilung von oben – die Seite rechnet, der Server prüft die Hülle. Damit die Teile, die der Server weiter rechnet, nicht unbemerkt auseinanderlaufen, hält `kniffel-vektor.json` jetzt auch sie fest (1028 Zeilen): die 13 Felder in der Reihenfolge von `kniffelCategories` (sie entscheidet bei Gleichstand), den Höchstwert je Feld (aus allen 7776 Würfen im Modul gerechnet: 5, 10, 15, 20, 25, 30, 30, 30, 25, 30, 40, 50, 30) und je Blatt den oberen Teil und die Zahl der offenen Felder. Neu ist `kniffel_vektor_test.go` (76 Zeilen, in allen vier Serverordnern): er vergleicht `kniffelCategories`, `kniffelHoechstwert`, `kniffelTotal` (63 → 35 Bonus und Kniffel-Bonus), `kniffelUpper` und `kniffelRemaining` mit dem Vektor – die Punkte selbst prüft er nicht, die rechnet der Server seit dem Umbau nicht mehr. `arbeit/kniffel_regeln_pruefen.js` prüft zusätzlich Felder, Höchstwerte, oberen Teil und offene Felder (92 Zeilen, 374 Werte statt 335) und rechnet die Höchstwerte selbst aus allen 7776 Würfen nach. Der Kopf von `kniffel-regeln.js` sagte noch, der Vektor werde aus dem Go-Code geschrieben und von `kniffel_regeln_test.go` gelesen – beides stimmt seit dem Umbau nicht mehr; der Text nennt jetzt die beiden echten Prüfer. `kniffel.go` ist unverändert (`acfc364f…` in allen vier Ordnern). **Geprüft:** `go build`, `go vet` 0, `TestKniffelVektorStimmt` und alle bisherigen Kniffel-Tests grün in allen vier Ordnern; Node in beiden Ablagen `gleich: 374 Werte (24 Würfe, 6 Blätter, 5 Bonusfälle, 6 Wahlfälle)`; Seite im Browser (Port 8098): Modul mit 12 Ausgaben, 13 Felder in Serverreihenfolge, Kniffel 50, Full House 25, kleine Straße 30, Chance 29, oberer Teil 98, Zusatzbonus 100; Partie „Du gegen Krawinkel“ gestartet, ein Wurf gab 1, 2, 3, 4, 4 (Wurf 1 von 3), 0 Seitenfehler. Seite `18b173b1…`, Vektor `a9cfe03c…`, Test `be73b97e…`, Node-Skript `a5665e47…` – je Ablage gleich. Sicherung in `arbeit/temp/sicherung-kniffel`.
+
+**Nachgesehen (09.12.2026, zweiter Blick):** Der neue Go-Test bleibt bei drei Prüfungen (Felder, Höchstwerte, Blätter) und hat keine doppelte. Entfallen sind die Konstante für den Vektorpfad und der Import `path/filepath` – der Pfad steht jetzt einmal im Aufruf `os.ReadFile` (80 → 76 Zeilen). Der Vektor trug ein Feld `stand`, das weder Go noch Node liest; es ist weg (1029 → 1028 Zeilen). Alle anderen Werte werden gelesen: Felder, Höchstwerte, oberer Teil und offene Felder von beiden Seiten, Würfe, Bonusfälle und Wahlfälle von Node, Gesamt und Kniffel-Bonus von beiden. Am Node-Skript ist nichts entfallen: jede Prüfung deckt einen anderen Wert ab (Felder, Höchstwerte aus allen 7776 Würfen, 13 Werte je Wurf, Gesamt, oberer Teil, offen, Bonus, Feldwahl).
 
 ### 5a. Skyjo (Punkt 6 begonnen, 09.12.2026)
 
@@ -526,6 +666,277 @@ maumau: die eigene Funktion `klang` und beide `klang("karte")`-Aufrufe sind entf
 
 **Offen:** Kein Klick-Durchlauf durch die Bedienoberfläche; der Online-Test trieb die Seite über ihre eigenen Aktionen/`stand`-Schnittstelle statt über Knöpfe. Die fünf Solitär-Varianten teilen den einen Pfad in `shell.js`, einzeln gespielt wurde nur Klondike (ein Zug = 1 Ton, Rückgängig = 0). Hörbarkeit selbst ist headless nicht messbar – gezählt wurde der Aufruf von `TGSound.spielen("karte")`.
 
+### 6p. Mühle (Brettspiel, 09.12.2026)
+
+**Einordnung:** Geteilt sind sieben Regeln: das Brett (24 Punkte in drei Ringen zu je 8), die 16 Mühlen (vier je Ring plus vier Stege über die Ringe), die Nachbarschaften (32 Kanten, beidseitig), „liegt dieser Stein in einer Mühle“, die Zahl der Mühlen je Farbe, das Schlagen (Steine in einer Mühle sind geschützt, solange der Gegner einen Stein außerhalb einer Mühle hat) und „hat diese Farbe einen Zug“ (mit genau drei Steinen springen, sonst nur auf einen Nachbarpunkt). Der Server bleibt bei Online-Partien der Schiedsrichter (`muehleIsMill`, `muehleCanRemove`, `muehleHasMove`, `muehleEndTurn`, `muehleAdvance`).
+
+**Vergleich vor dem Umbau:** Seite und Go hatten dieselben Regeln und dieselbe Geometrie. Geprüft: Ringe 0–7, 8–15, 16–23, Kanten um die Ringe und an den Punkten 1/3/5/7, Mühlen je Ring und Steg, Schutzregel mit Ausnahme (alle Gegnersteine in Mühlen), Springen bei drei Steinen, Blockade. **Keine Abweichung gefunden** – auch die Dreifach-Wiederholung als Remis ist auf beiden Seiten gleich, nur der Schlüssel ist anders geschrieben (`muehleStellungMerken` gegen `merken` der Seite; die Regel bleibt in beiden Dateien, weil sie am Zugablauf hängt). Die Dreifach-Wiederholung steht deshalb nicht im Vektor.
+
+**Geändert:**
+- Neu `spiele/brettspiele/muehle/muehle-regeln.js` (78 Zeilen): `KANTEN`, `NACHBARN`, `MILLEN`, `anzahl`, `muehle`, `muehlen`, `darfSchlagen`, `hatZug`.
+- `muehle.html` (1789 → 1737 Zeilen): Modul wird vor dem Spiel geladen; `MILLEN`/`KANTEN`/`NACHBARN` sind Kurzaliase. `imBrett`, `istMuehleIn`, `muehlenAnzahl`, `darfSchlagenIn` und `hatZugIn` sind dünne Weiterleitungen (die 30 Aufrufstellen bleiben, auch der Bot); `hatZugIn` behält den Sonderfall „in der Setzphase gibt es immer ein freies Feld“.
+- `connector/muehle.go` und `connector-online/muehle.go`: **keine Änderung nötig** – die Regeln waren schon gleich.
+- Neu `muehle-vektor.json` (16 Mühlen, 32 Kanten, 24 Nachbarschaften, 5 Mühlenproben, 5 Zählungen, 3 Steinezahlen, 5 Schlagproben, 5 Zugproben) und `muehle_vektor_test.go` (93 Zeilen, in beiden Serverordnern); `node arbeit/muehle_regeln_pruefen.js <Ablage>` prüft das Modul.
+
+**Tests:** `go build`, `go vet` 0; `TestMuehleVektorStimmt` grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 16 Mühlen, 32 Kanten, 24 Nachbarschaften, 5 Mühlenproben, 5 Zählungen, 3 Steinezahlen, 5 Schlagproben, 5 Zugproben stimmen`; Seite im Browser (Port 8098): Modul geladen mit 16 Mühlen, Partie gegen den Computer startet, ein Stein auf Feld 0 wird gesetzt (`ok`), der Zug geht an Blau, 0 Seitenfehler. Sicherung vor dem Umbau in `arbeit/temp/sicherung-muehle` (Seite `fc13b771…`, Go `f5143c0b…`). Seite `4c99c6df…`, Modul `c1fe2e06…`, Vektor `0cdcdcc7…`, Test `40575697…` – je Ablage gleich.
+
+**Nachgesehen (09.12.2026, zweiter Blick):** Kanten, Nachbarn und Mühlen entstehen in einem Durchgang statt in drei Abschnitten (Modul 88 → 78 Zeilen); `darfSchlagen` prüft mit einem Kennzeichen statt eines Zählers. Im Go-Test sind die Kanten- und die Mühlenzählungsprobe entfallen (126 → 93 Zeilen): der Server kennt keine Kantenliste und keine Mühlenzählung, die Nachbarschaften decken jede Kante ab, die Zählung braucht nur der Bot der Seite – sie bleibt im Vektor und im Node-Test. Eine erste, zu kurze Fassung von `darfSchlagen` hätte einen Mühlenstein freigegeben, obwohl ein freier Stein daneben lag; der Go-Test schlug an, die Fassung ist korrigiert, der neu gebaute Vektor ist wieder byte-gleich (`0cdcdcc7…`). In `muehle.html` bleibt keine Regelrechnung: alle 30 Aufrufe von `imBrett`, `istMuehleIn`, `muehlenAnzahl`, `darfSchlagenIn` und `hatZugIn` gehen ins Modul, die letzte Ausnahme ist die Setzphase (immer ein Zug).
+
+**Offen:** Kein Online-Spiel mit zwei Clients; keine Partie bis zum Sieg oder Remis. Der Vektor prüft die Regeln, nicht den Zugablauf (Setzen, Schlagen, Zugwechsel, Dreifach-Wiederholung).
+
+### 6q. Kartenton neu aufgenommen (09.12.2026)
+
+**Anlass:** `spiele/sounds/karte.wav` sollte wie eine echte Spielkarte klingen: kurzes, leichtes Ablegen, kein stumpfer Klick, kein künstlicher Schlag.
+
+**Befund an der alten Datei (nur gemessen, nicht gehört):** 0,24 s, Spitze −3,6 dB, mittlere Lautheit −21,5 dB – also dichter und lauter als Stein und Würfel (−26 dB). 20 % der Energie lagen bei 4–8 kHz (spitzer, tizender Anteil), die Klangmitte bei 2,9 kHz, unter 200 Hz praktisch nichts (kein Tischkörper). Die Lautstärke stieg erst nach 40 ms an; das wirkt wie Wischen, nicht wie Ablegen.
+
+**Neu (Fassung A):** 0,185 s, 22 050 Hz, mono, 8 202 Byte, Spitze −7,1 dB, mittlere Lautheit −24,3 dB, Spitze nach 10 ms, Klangmitte 2,2 kHz, nur 6,1 % bei 4–8 kHz, leiser Tischton bei 168 Hz, kurzes Nachrutschen nach 62 ms, weiche Ein- und Ausblendung. Gebaut mit `arbeit/temp/karte_bauen.py` (Rauschen bandgeformt: Hochpass 500 Hz, Presence 1,5 kHz, weicher Abfall über 4,3 kHz), nicht aus einer Aufnahme.
+
+**Geändert:** nur `spiele/sounds/karte.wav`, in beiden Ablagen gleich (`d9ea49c0…`). `kartensound.js`, `sound.js`, `stein.wav` und die sechs Würfeldateien sind unverändert (Prüfsummen vor und nach dem Tausch gleich). Die 11 Kartenspiele laden `kartensound.js` weiter; jedes neue Zug-Ereignis spielt den Ton genau einmal (`Kartensound.zug`).
+
+**Tests:** Browser (Port 8098, MauMau): `karte.wav` antwortet mit 200, 8 202 Byte, `decodeAudioData` liefert 0,185 s, `TGSound.spielen("karte")` gibt `true`, 0 Seitenfehler. Klang selbst nicht geprüft – die Wahl traf der Nutzer nach Anhören von `arbeit/temp/karte_vergleich.html`. Alte Datei in `arbeit/temp/sicherung-karte/karte-alt.wav`. Die neue Datei ist etwa 3 dB leiser als die alte.
+
+**Offen:** Kein Anhören im laufenden Spiel; kein Vergleich auf Handy-Lautsprecher.
+
+### 6r. Reversi (Brettspiel, 09.12.2026)
+
+**Einordnung:** Geteilt sind fünf Regeln: das Brett (8 × 8), die acht Richtungen, die Startstellung (zwei schwarze und zwei weiße Steine über Kreuz in der Mitte), das Drehen (ein Zug muss in einer geraden oder diagonalen Linie mindestens einen gegnerischen Stein einschließen, alle eingeschlossenen Steine werden umgedreht) und die Zählung der Steine je Farbe. Dazu „hat diese Farbe einen Zug“ (sonst setzt sie aus; hat keiner einen Zug, ist die Partie zu Ende und die Mehrheit gewinnt). Der Server bleibt der Schiedsrichter (`reversiFlips`, `reversiHasMove`, `reversiCount`, `reversiFinish`); die Seite nutzt dieselben Regeln für Anzeige, Bot und den lokalen Zweierspiel-Modus.
+
+**Vergleich vor dem Umbau:** Seite (`flipsFor`, `hatZug`, `anzahl`, `startBrett`) und Go (`reversiFlips`, `reversiHasMove`, `reversiCount`, `reversiNewGame`) hatten dieselben Regeln. Geprüft: acht Richtungen, Startstellung, Drehen über eine und über zwei Steine, Ecke mit zwei Richtungen gleichzeitig, belegtes Feld, kein Abschluss, Aussetzen, Ende und Mehrheit. **Keine Abweichung gefunden.** Unterschied nur in der Schreibweise: Seite `"B"`/`"W"`, Server `1`/`-1`; der Test rechnet um. `reversiFlips` prüft die Ränder nicht selbst und würde außerhalb des Bretts abstürzen – der Handler prüft vorher mit `reversiInside`, deshalb steht dieser Fall nicht im Vektor.
+
+**Geändert:**
+- Neu `spiele/brettspiele/reversi/reversi-regeln.js` (64 Zeilen): `N`, `drin`, `start`, `flips`, `hatZug`, `anzahl`.
+- `reversi.html` (754 → 736 Zeilen): Modul wird vor dem Spiel geladen; `N` kommt aus dem Modul. `startBrett`, `drin`, `flipsFor`, `hatZug` und `anzahl` sind dünne Weiterleitungen; `zuege` (Liste der Züge für Anzeige und Bot) bleibt in der Seite.
+- `connector/reversi.go` und `connector-online/reversi.go`: **keine Änderung nötig** – die Regeln waren schon gleich.
+- Neu `reversi-vektor.json` (Startstellung mit 4 Steinen, 9 Drehproben, 5 Zugproben, 3 Zählungen) und `reversi_vektor_test.go` (108 Zeilen, in beiden Serverordnern); `node arbeit/reversi_regeln_pruefen.js <Ablage>` prüft das Modul (dazu Randprüfung mit `drin` und die acht Richtungen).
+
+**Tests:** `go build`, `go vet` 0; `TestReversiVektorStimmt` grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: Startstellung mit 4 Steinen, 9 Drehproben, 5 Zugproben, 3 Zählungen stimmen`; Seite im Browser (Port 8098): Modul geladen mit `N = 8`, Partie gegen den Computer startet, Zug auf Feld 2/3 dreht 1 Stein (`ok`), nach dem Bot-Zug stehen 3 : 3 Steine, Schwarz ist am Zug, 0 Seitenfehler. Sicherung vor dem Umbau in `arbeit/temp/sicherung-reversi` (Seite `9b18fa44…`, Go `28f091a7…`). Seite `09d0e773…`, Modul `230d98a4…`, Vektor `0ef1bfd9…`, Test `a96b1bfa…` – je Ablage gleich.
+
+**Nachgesehen (09.12.2026, zweiter Blick):** `RICHTUNGEN` ist aus der Schnittstelle genommen – die Seite liest die Richtungen nie, sie gehören zur Drehregel. Damit die acht Richtungen trotzdem geprüft bleiben, dreht eine Vektorprobe von der Mitte aus in alle acht Richtungen auf einmal (9 Drehproben statt 8); die Node-Prüfung zählt keine Richtungen mehr. Die Weiterleitung `drin` ist entfallen (nur eine Aufrufstelle, sie ruft jetzt `ReversiRegeln.drin`), der Lesehelfer im Go-Test ist eingebaut (113 → 108 Zeilen), die Seite hat 736 statt 737 Zeilen. Eine erste Fassung der Acht-Richtungen-Probe hatte die Abschlusssteine eine Spalte zu nah gesetzt, deshalb kamen nur sechs Drehungen heraus; die Probe ist korrigiert.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; keine Partie bis zum Ende mit Aussetzen auf beiden Seiten. Der Vektor prüft die Regeln, nicht den Zugablauf (Aussetzen, Ende, Zug zurück, Bot).
+
+### 6s. Go (Brettspiel, 09.12.2026)
+
+**Einordnung:** Geteilt sind die Brettgröße (9 × 9), der Ausgleich für Weiß (Komi 6,5), das leere Brett, die vier Nachbarschaften, der Stellungsschlüssel, Gruppen mit ihren Freiheiten, der Zug mit Schlagen, Selbstmord und Ko sowie die Zählung (Steine plus umschlossenes Gebiet, neutrale Flächen zählen nicht). Der Server bleibt der Schiedsrichter (`goGroup`, `goTry`, `goCalculateScore`, `goKomi`); die Seite nutzt dieselben Regeln für Anzeige, Bot und den lokalen Zweierspiel-Modus.
+
+**Vergleich vor dem Umbau:** Seite (`gruppe`, `versuch`, `punkte`, `schluessel`, `nachbarn`) und Go (`goGroup`, `goTry`, `goCalculateScore`, `goKey`) hatten dieselben Regeln. Geprüft: Freiheiten in der Mitte, in der Ecke, eingesperrt und in einer verbundenen Gruppe, Schlagen, Selbstmord, Fangen vor Selbstmord, Ko (Stellung schon dagewesen), Randprüfung, Zählung mit Komi und neutralen Flächen. **Keine Abweichung gefunden.** Der Server prüft Rand und belegten Punkt im Handler, nicht in `goTry`; diese beiden Fälle stehen deshalb nur im Node-Test (`versuchSeite`). Ein Unterschied war nur die Schreibweise: Seite `null`/`""`, Server `0`/`1`/`-1`; das Modul nimmt beide leeren Formen, der Go-Test rechnet um.
+
+**Geändert:**
+- Neu `spiele/brettspiele/go/go-regeln.js` (96 Zeilen): `N`, `KOMI`, `drin`, `nachbarn`, `leer`, `schluessel`, `gruppe`, `versuch`, `punkte`.
+- `go.html` (909 → 854 Zeilen): Modul wird vor dem Spiel geladen; `N` und `KOMI` kommen aus dem Modul. `leer`, `drin`, `nachbarn`, `schluessel`, `gruppe`, `versuch` und `punkte` sind dünne Weiterleitungen; `alleZuege` (Liste der Züge für Anzeige und Bot) bleibt in der Seite.
+- `goboard.go` und `connector-online/goboard.go`: neu `goKomi = 6.5` statt der Zahl im Handler; die Regeln selbst sind unverändert.
+- Neu `go-vektor.json` (Komi 6,5, 5 Randproben, 5 Nachbarschaften, 3 Schlüssel, 6 Gruppen, 5 Zugproben, 2 Seitenproben, 4 Zählungen) und `go_vektor_test.go` (156 Zeilen, in beiden Serverordnern); `node arbeit/go_regeln_pruefen.js <Ablage>` prüft das Modul, die beiden Seitenproben nur dort.
+
+**Tests:** `go build`, `go vet` 0; `TestGoVektorStimmt` grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: Komi 6.5, 5 Randproben, 5 Nachbarschaften, 3 Schlüssel, 6 Gruppen, 5 Zugproben, 2 Seitenproben, 4 Zählungen stimmen`; Seite im Browser (Port 8098): Modul geladen mit 9 und 6,5, Partie gegen den Computer startet, Stein auf 4/4 wird gesetzt (`ok`), nach dem Bot-Zug liegen 2 Steine, Schwarz ist am Zug, 0 Seitenfehler. Sicherung vor dem Umbau in `arbeit/temp/sicherung-go` (Seite `0b2cdb33…`, Go `07b5435a…`). Seite `3951e636…`, Modul `bcbbe149…`, Vektor `be120d6f…`, Test `c17efb4b…`, `goboard.go` `1e833f7e…` – je Ablage gleich.
+
+**Nachgesehen (09.12.2026, zweiter Blick):** Die Weiterleitung `drin` hatte nur eine Aufrufstelle und ist entfallen (`apiAktion` ruft `GoRegeln.drin`), die Seite hat 854 statt 856 Zeilen. `alleZuege` prüfte den belegten Punkt doppelt – einmal selbst, einmal über `versuch`; die eigene Prüfung ist weg. Im Go-Test ist der Sortierhelfer für die Gruppensteine eingebaut (161 → 156 Zeilen). Das Modul selbst bleibt bei 96 Zeilen: alle neun Ausgaben (`N`, `KOMI`, `drin`, `nachbarn`, `leer`, `schluessel`, `gruppe`, `versuch`, `punkte`) haben mindestens zwei Aufrufstellen in der Seite, und `gruppe` sowie `versuch` werden auch vom Bot gebraucht.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; keine Partie bis zu zwei Pässen und zur Auszählung in der Seite. Der Vektor prüft die Regeln, nicht den Zugablauf (Pass, Ende, Zug zurück, Bot).
+
+### 6t. Halma (Brettspiel, 09.12.2026)
+
+**Einordnung:** Halma hatte das Regelwerk schon getrennt: `js/brett.js` (188 Zeilen, Brettgeometrie für klassisch 16×16 und Stern mit 121 Feldern) und `js/regeln.js` (240 Zeilen) liegen neben der Anzeige, der Server rechnet in `halma.go` (839 Zeilen) selbst. Geteilt sind Felder und Nachbarn, Sprungpaare, Start- und Zielzonen, die Startaufstellung, Schritte, Nah- und Weitsprünge samt Ketten, die Zugprüfung, das Zählen im Ziel und der Sieg. Neu ist der gemeinsame Prüfvektor; Seite und Server sind unverändert.
+
+**Vergleich vor dem Umbau:** `halma_jsvergleich_test.go` (325 Zeilen, seit 01.12.2026) startet Node mit beiden JS-Dateien und vergleicht für klassisch zu zweit, klassisch zu viert und Stern zu sechst: Felder, Zonen, Nachbarn, Sprungpaare, Gegenseiten und alle Züge einer gespielten Beispielstellung. **Keine Abweichung gefunden.** Der Test bleibt; der Vektor ergänzt benannte Einzelfälle, damit ein Fehler sofort eine Stelle nennt.
+
+**Geändert:**
+- Neu `spiele/brettspiele/halma/halma-vektor.json` (791 Zeilen): drei Bretter (klassisch 2/4, Stern 6) mit Felderzahl, Figuren, Zonengrößen, Gegenseite, Plätzen und vollständiger Startaufstellung; 8 Zugproben (Schritt, Nahsprung, Kette, Sperre, Weitsprung kurz und weit, Stern Schritt und Sprung); 6 Zugprüfungen (gültig, belegt, leeres Startfeld, ohne Figur im Weg, gleiches Feld); 5 Zählungen im Ziel.
+- Neu `halma_vektor_test.go` (227 Zeilen, in beiden Serverordnern): liest den Vektor und prüft Brett, Aufstellung, Züge, Zugprüfung, `halmaImZiel` und `halmaSieg`.
+- Neu `arbeit/halma_regeln_pruefen.js` (87 Zeilen): lädt `brett.js` und `regeln.js` über ein `window`-Ersatzobjekt und prüft denselben Vektor; Aufruf `node arbeit/halma_regeln_pruefen.js <Ablage>`.
+- Vektor gebaut mit `arbeit/temp/halma_vektor_bauen.js` aus dem Seitenmodul. Seite und Server: keine Zeile geändert.
+
+**Tests:** `go build`, `go vet` 0; `TestHalmaVektorStimmt` und alle bisherigen Halma-Tests grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 3 Bretter, 8 Zugproben, 6 Prüfungen, 5 Zählungen stimmen`. Sicherung in `arbeit/temp/sicherung-halma`. `regeln.js` `dc3185b8…`, `brett.js` `4dcc5c84…`, `halma.go` `fcef6c39…`, Vektor `4259dfa4…`, Test `5f14c9bb…`, Node-Skript `ca147fbc…` – je Ablage gleich. Die Seite wurde nicht geändert und nicht neu im Browser geprüft.
+
+**Nachgesehen (09.12.2026, zweiter Blick):** Die Brettgeometrie war doppelt geprüft. `halma_jsvergleich_test.go` vergleicht schon alle 256 bzw. 121 Felder, alle Nachbarschaften und alle Sprungpaare beider Ablagen; die sieben Stichproben im Vektor (`nachbar`, `sprung`) brachten nichts darüber hinaus und sind entfallen (Vektor 1002 → 791 Zeilen, 11,2 KB statt 13,4 KB). Im Go-Test sind die zwei eigenen Vergleichsschleifen durch `slices.Equal` und `maps.Equal` ersetzt, die Aufstellungsprüfung ist eine Zeile (291 → 227 Zeilen). Im Node-Skript sind die zwei Stichprobenprüfungen weg (96 → 87 Zeilen). Zugproben, Zugprüfung und Zählung bleiben: die Zugliste entsteht in `zuegeVon`, die Prüfung ist ein eigener Weg (`zugGueltig`/`halmaZugPruefen`), und die Zählung im Ziel prüft der Vektor mit Zielzonen an fester Stelle.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; die KI (`js/ki.js`) und die Knobelaufgaben (`js/raetsel.js`) prüft der Vektor nicht.
+
+### 6u. Schach (Brettspiel, 09.12.2026)
+
+**Einordnung:** Die Regeln stehen jetzt in `spiele/brettspiele/schach/schach-regeln.js` (312 Zeilen): Startstellung, Kopie, Feldprüfung, Gegnerfarbe, Königssuche, Angriff (`angegriffen`), Schach, Kandidatenzüge, Ziehen (mit Rochade, En passant, Umwandlung, Rochaderechten), legale Züge je Figur und je Farbe, Feldname. Der Server bleibt der Schiedsrichter (`chessPseudoMoves`, `chessApplyMove`, `chessLegalMovesAt`, `chessInCheck`); die Seite nutzt dasselbe Modul für Anzeige, Bot und den lokalen Zweierspiel-Modus.
+
+**Vergleich vor dem Umbau:** Beide Engines waren Abschrift voneinander (gleiche Namen, gleiche Reihenfolge). **Zwei Unterschiede gefunden:** (1) `inCheck` meldete in der Seite ohne König `true`, im Server `false`; das Modul nimmt die Serverregel (ohne König kein Schach) – dieser Zustand kann im Spiel nicht entstehen, weil kein Zug den König schlägt. (2) `fullmove` startete in der Seite bei 1, im Server bei 0; der Server startet jetzt auch bei 1 (`chessInitialState`, beide Kopien). Das Feld wird nirgends angezeigt und von keiner Regel gelesen.
+
+**Geändert:**
+- Neu `schach-regeln.js` (312 Zeilen, IIFE plus `module.exports`): 12 Ausgaben für die Seite.
+- `schach.html` (1225 → 932 Zeilen): Regelfunktionen entfallen, ein `const`-Block bindet die alten Namen an das Modul (`initialState`, `cloneState`, `inside`, `opposite`, `findKing`, `isAttacked`, `inCheck`, `pseudoMoves`, `applyMove`, `legalMoves`, `allLegalMoves`, `squareName`); `<script src="schach-regeln.js">` steht vor dem Spielskript. Oberfläche, Bot, Online-Teil unverändert.
+- `schach.go` und `connector-online/schach.go`: nur `Fullmove: 1` in `chessInitialState`.
+- Neu `schach-vektor.json` (757 Zeilen): Startstellung; 1 Kandidatenprobe (gefesselter Springer: sechs Züge ohne Königsfilter, keiner davon legal); 7 Proben legaler Züge (Bauer, gefesselt leer, König im Schach, Blocken, beide Rochaden, En passant, Umwandlung mit Schlag) mit Feld und erwarteten Zügen (Ziel, Umwandlung, Rochade, En passant); 6 Züge mit vollständiger Ergebnisstellung (Doppelschritt, kurze Rochade, Turmschlag, En passant, Umwandlung, schwarzer König); 5 Schachproben; 3 Zählungen aller Züge; 4 Feldnamen.
+- Neu `schach_vektor_test.go` (263 Zeilen, in beiden Serverordnern) und `arbeit/schach_regeln_pruefen.js` (102 Zeilen); Vektor gebaut mit `arbeit/temp/schach_vektor_bauen.js`.
+
+**Tests:** `go build`, `go vet` 0; `TestSchachVektorStimmt` und alle bisherigen Schach-Tests grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: Start, 1 Kandidatenproben, 7 Zugproben, 6 Züge, 5 Schachproben, 3 Zählungen, 4 Feldnamen stimmen`; Seite im Browser (Port 8098): Modul mit 12 Ausgaben geladen, 64 Felder, Bauer e2 zeigt 2 Züge, e4 gespielt, Bot antwortet (gemessen `1. e4 Nc6`), 32 Steine, 0 Seitenfehler. Sicherung in `arbeit/temp/sicherung-schach` (Seite `87dab72f…`, Go `468c58cb…`). Seite `2a464265…`, Modul `68517c14…`, Vektor `fbc2ae2f…`, Test `fed069c5…`, `schach.go` `e0bbb8a6…`, Node-Skript `6159814b…` – je Ablage gleich.
+
+**Nachgesehen (09.12.2026, zweiter Blick):** Vier Namen im `const`-Block der Seite rief niemand mehr (`inside`, `opposite`, `isAttacked`, `pseudoMoves`) – sie sind entfallen, die Seite hat 932 statt 933 Zeilen. Im Go-Test sind die eigenen Vergleichsschleifen durch `slices.Equal` und `slices.SortFunc` ersetzt, die Rochaderechte liest `strings.Contains` (278 → 263 Zeilen). Im Vektor waren sechs von sieben Kandidatenproben mit der Probe der legalen Züge identisch; geblieben ist der gefesselte Springer (sechs Kandidaten, null legale Züge). En passant und Umwandlung sind zu den legalen Proben gewandert, damit die Flags dort geprüft werden (911 → 757 Zeilen, 11,6 KB). Das Node-Skript blieb unverändert; es zählt jetzt 1 Kandidatenprobe und 7 Zugproben.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; die KI und die Online-Anbindung prüft der Vektor nicht. Die Rochaderechte nach einem Turmschlag auf a8/h8 und die Figurennotation (`e.p.`, `=Q`) deckt nur der Zug-, nicht der Notationstest ab.
+
+### 6v. Tic-Tac-Toe (Brettspiel, 09.12.2026)
+
+**Einordnung:** Die Regeln stehen jetzt in `spiele/brettspiele/tictac/tictac-regeln.js` (72 Zeilen): die acht Gewinnreihen, Reihe einer Marke, Sieger, Anzahl der Steine, voll, Gegnermarke und der Zug (Feld prüfen, Belegung prüfen, Marke setzen, Sieger/voll/nächste Marke melden). Der Server bleibt der Schiedsrichter (`ticTacToeWinner`, `ticTacToeSetzen`); die Seite nutzt das Modul für Anzeige, Bot und den lokalen Zweierspiel-Modus.
+
+**Vergleich vor dem Umbau:** Die Seite hatte die Gewinnreihen einmal und die gleiche Reihenschleife dreimal (`findeReihe`, `reiheImBrett`, dazu die Zähl- und Wechselschritte in `zugMachen`); der Server prüfte Gewinn, voll und Zugwechsel in `ticTacToeSetzen`. **Keine Abweichung gefunden.** Nur die Reihenfolge der Prüfungen war anders (Seite prüfte das Feld vor dem Zug, der Server Feld, Belegung und Zugrecht); das Modul prüft Feld und Belegung, das Zugrecht bleibt Sache der Seite bzw. des Servers.
+
+**Geändert:**
+- Neu `tictac-regeln.js` (72 Zeilen, IIFE plus `module.exports`): `REIHEN`, `reihe`, `sieger`, `anzahl`, `voll`, `gegner`, `zug`.
+- `tictactoe.html` (1863 → 1845 Zeilen): `GEWINNREIHEN` entfällt; `findeReihe`, `reiheImBrett` und `zaehleSteine` sind Weiterleitungen; `zugMachen` ruft `TicTacRegeln.zug` und nutzt dessen Ergebnis (Brett, Sieger, voll, nächste Marke). Die eigene Belegungsprüfung mit Hinweistext ist entfallen – der Hinweis kommt jetzt aus dem Fehlercode des Moduls. `<script src="tictac-regeln.js">` steht vor dem Spielskript. Server: keine Zeile geändert.
+- Neu `tictac-vektor.json` (329 Zeilen): 8 Gewinnreihen; 7 Siegerproben (drei Reihen, Spalte, beide Diagonalen, leer, zwei fertige Reihen – X gewinnt, weil die obere Reihe zuerst geprüft wird); 3 Zählungen (leer, vier, voll); 5 Zugproben (Mitte, belegt, außerhalb, letzter Zug gewinnt, letztes Feld remis).
+- Neu `tictac_vektor_test.go` (125 Zeilen, in beiden Serverordnern) und `arbeit/tictac_regeln_pruefen.js` (43 Zeilen); Vektor gebaut mit `arbeit/temp/tictac_vektor_bauen.js`.
+
+**Tests:** `go build`, `go vet` 0; `TestTictacVektorStimmt` und alle bisherigen Tic-Tac-Toe-Tests grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 8 Reihen, 7 Siegerproben, 3 Zählungen, 5 Zugproben stimmen`; Seite im Browser (Port 8098): Modul mit 7 Ausgaben und 8 Reihen geladen, lokale Partie gestartet, Feld 0 wird Kreuz (Klasse `x`, Symbol gesetzt), Kreis ist dran, Feld 4 wird Kreis (Klasse `o`), Kreuz ist dran, 0 Seitenfehler. Sicherung in `arbeit/temp/sicherung-tictac` (Seite `14411643…`). Seite `13fce952…`, Modul `9778c7d0…`, Vektor `942956ab…`, Test `af14584d…`, Node-Skript `f0d709ff…` – je Ablage gleich.
+
+**Nachgesehen (09.12.2026, zweiter Blick):** Die Weiterleitung `findeReihe` hatte nur eine Aufrufstelle (`siegerReihe`) – sie ist entfallen, die Seite hat 1845 statt 1849 Zeilen. `voll` und `gegner` sind aus der Schnittstelle des Moduls genommen; beide stehen nur noch im Inneren, ihre Wirkung zeigen die Zugproben (letztes Feld → `voll`, `naechste`). Das Modul hat 70 statt 72 Zeilen, der Vektor 329 statt 342 (die Gegnerproben sind weg, `voll` steckt weiter in den Zählungen), der Go-Test 125 statt 145 (Feld `Voll` und die Gegnerschleife sind weg), das Node-Skript 43 statt 48 Zeilen. `bedienbar` prüft das Feld weiter selbst – das ist die Klick-Sperre der Anzeige, keine Regelrechnung.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; Bot, Online-Anbindung und Bilanz prüft der Vektor nicht. Ein gebrochenes Feld (1,5) steht nur im Seitentest, nicht im Vektor, weil der Server den Index als ganze Zahl liest.
+
+### 6w. Kalaha (Brettspiel, 09.12.2026)
+
+**Einordnung:** Die Regeln stehen jetzt in `spiele/brettspiele/kalaha/kalaha-regeln.js` (104 Zeilen): 14 Mulden, eigenes und gegnerisches Lager, eigene Mulden, Gegenüber (`12 − index`), leere Seite, Säen (gegnerisches Lager überspringen, fangen, Bonuszug, Ende melden) und Einsammeln der Reste mit Sieger. Der Server bleibt der Schiedsrichter (`kalahaPlay`); die Seite nutzt das Modul für Anzeige, lokalen Zweierspiel-Modus und Bot.
+
+**Vergleich vor dem Umbau:** Seite und Server rechneten denselben Ablauf (Verteilen im Kreis, Lager überspringen, Fangen bei der letzten eigenen leeren Mulde, Bonuszug, Ende bei leerer Seite). **Keine Abweichung gefunden.** Unterschied nur im Ablauf: die Seite räumte die Reste in `finishGame`, der Server mitten in `kalahaPlay`; beide sammeln gleich. Die Startzahl (4 Steine je Mulde in der Seite) ist eine Einstellung der Anzeige, keine Regel – der Vektor arbeitet mit eigenen Stellungen, auch mit 6.
+
+**Geändert:**
+- Neu `kalaha-regeln.js` (111 Zeilen, IIFE plus `module.exports`): `lager`, `eigeneMulde`, `seiteLeer`, `saeen`, `einsammeln`.
+- `kalaha.html` (1103 → 1050 Zeilen): `ownStore`, `opponentStore` und `oppositePit` hatten nach dem Umbau keine Aufrufstelle mehr und sind entfallen; `isOwnPit`, `checkGameEnd` und `finishGame` sind Weiterleitungen; `saeen` verteilt über das Modul und nutzt dessen Ergebnis (Ziel, verteilt, gefangen, bonus, ende), `finishGame` sammelt über `einsammeln`. Texte, Animation und Online-Teil unverändert. Server: keine Zeile geändert.
+- Neu `kalaha-vektor.json` (554 Zeilen): 2 Lager, 2 Muldenseiten, 4 Seitenprüfungen, 7 Züge (Start links/rechts/Blau, Fangen, kein Fangen, gegnerisches Lager übersprungen, Bonuszug Blau) und 3 Einsammelproben (ungleich, Gleichstand, leer).
+- Neu `kalaha_vektor_test.go` (131 Zeilen, in beiden Serverordnern) und `arbeit/kalaha_regeln_pruefen.js` (52 Zeilen). Der Go-Test prüft Lager, eigene Mulden, leere Seite und die Züge über `kalahaPlay`; `einsammeln` prüft nur Node, weil der Server diesen Schritt im Zug mitrechnet.
+
+**Tests:** `go build`, `go vet` 0; `TestKalahaVektorStimmt` und alle bisherigen Kalaha-Tests grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 2 Lager, 2 Muldenseiten, 4 Seiten, 7 Züge, 3 Einsammelproben stimmen`; Seite im Browser (Port 8098): Modul mit 5 Ausgaben geladen, lokale Partie mit 4 Steinen je Mulde, Zug aus Mulde 0 verteilt nach 1–4 (`[0,5,5,5,5,4,…]`), Gold ist dran, 0 Seitenfehler. Sicherung in `arbeit/temp/sicherung-kalaha` (Seite `5a5ee191…`). Seite `a90b8c8f…`, Modul `18e6cef1…`, Vektor `5c7e049f…`, Test `60f66f25…`, Node-Skript `322f8db0…` – je Ablage gleich.
+
+**Nachgesehen (09.12.2026, zweiter Blick):** `MULDEN`, `gegenueber` und `naechste` standen in der Schnittstelle, ohne dass die Seite sie rief; `naechste` wurde im Modul gar nicht gebraucht. Alle drei sind aus der Schnittstelle genommen (Modul 111 → 104 Zeilen), ihre Wirkung zeigen die Zugproben: Start links landet im Lager 6, Start rechts überspringt Lager 13, der Fang nutzt `12 − index`, `dran` wechselt richtig. Im Vektor sind damit die Gruppen „MULDEN“ (die Zahl 14 prüfte nur sich selbst), „Gegenüber“ und „Reihenfolge“ entfallen (595 → 554 Zeilen); Go-Test und Node-Skript rechnen `dran` selbst (131 statt 134, 52 statt 63 Zeilen). Die Seite selbst blieb bei 1050 Zeilen und ruft nur `eigeneMulde`, `seiteLeer`, `saeen` und `einsammeln`.
+
+**Offen:** Kein Online-Spiel mit zwei Clients; Bot, Online-Anbindung und die Verteil-Animation prüft der Vektor nicht. Ungültige Züge (leere Mulde, fremde Mulde) prüft nur die Seite; der Server prüft sie im Handler, nicht in `kalahaPlay`.
+
+### 6x. Käsekästchen (Brettspiel, 09.12.2026)
+
+**Einordnung:** Die Regeln stehen jetzt in `spiele/brettspiele/kaesekaestche/kaesekaestche-regeln.js` (94 Zeilen): Kästchen fertig, Linie frei, Linie setzen (mit den ein oder zwei Kästchen, die sie schließt), freie Linien in Zeichenreihenfolge und volles Brett. Der Server bleibt der Schiedsrichter (`kaesePlayLine`); die Seite nutzt das Modul für Anzeige, lokales Spiel, Bot und die Online-Anzeige.
+
+**Vergleich vor dem Umbau:** Seite und Server prüften dieselben vier Linien, schlossen dieselben Kästchen (bei einer waagerechten Linie oben und unten, bei einer senkrechten links und rechts), gaben die Farbe weiter und endeten bei vollem Brett. **Keine Abweichung gefunden.** Nur die Ablage unterscheidet sich: die Seite führt drei 2-D-Felder (`horizontal[r][c]`, `vertical[r][c]`, `boxes[r][c]`), der Server flache Listen. Das Modul arbeitet auf den 2-D-Feldern der Seite; der Vektor speichert flach wie der Server, und Erbauer wie Node-Prüfung falten ihn für den Aufruf.
+
+**Geändert:**
+- Neu `kaesekaestche-regeln.js` (94 Zeilen, IIFE plus `module.exports`): `kastenFertig`, `linieFrei`, `linieSetzen`, `freieLinien`, `brettVoll`.
+- `kaesekaestche.html` (1073 → 1038 Zeilen): `isComplete` ist entfallen, `setzeLinie` prüft und schließt über `linieSetzen` (Ergebnis `ok`, `fehler`, `geschlossen`), die Endfrage nutzt `brettVoll`, `freieLinien` und die Vorabprüfung im Online-Klick nutzen das Modul. Anzeige, Texte, Bot und Online-Teil unverändert. Server: keine Zeile geändert.
+- Neu `kaesekaestche-vektor.json` (169 Zeilen, flache Listen in je einer Zeile): 5 Kästchenprüfungen (leer, drei Linien, vier Linien, unten rechts, unten rechts unvollständig), 5 Züge (erste Linie, ein Kästchen, zwei Kästchen auf einmal, Randlinie, schon vergebenes Kästchen daneben), 2 Reihenfolgen der freien Linien und 3 Brettprüfungen.
+- Neu `kaesekaestche_vektor_test.go` (131 Zeilen, in beiden Serverordnern) und `arbeit/kaesekaestche_regeln_pruefen.js` (81 Zeilen). Der Go-Test prüft `boxComplete` und die Züge über `kaesePlayLine` samt Punkten und „Farbe bleibt bei Kästchen“; `linieFrei`, `freieLinien`, `brettVoll` und die zwei Abweisungen prüft nur Node, weil der Server diese Schritte im Handler macht.
+
+**Tests:** `go build`, `go vet` 0; `TestKaeseVektorStimmt` und alle bisherigen Käsekästchen-Tests grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 5 Kästchen, 5 Züge, 2 Reihenfolgen, 3 Brettprüfungen und 2 Abweisungen stimmen`; Seite im Browser (Port 8098): Modul mit 5 Ausgaben geladen, Partie startet, nach drei Linien „Weiter geht's!“, die vierte Linie schließt ein Kästchen („Ein Kästchen! Du darfst nochmal.“, Gold 1), 0 Seitenfehler. Sicherung in `arbeit/temp/sicherung-kaesekaestche` (Seite `73c5d590…`). Seite `6f147f49…`, Modul `fa2b9761…`, Vektor `5813507e…`, Test `17cfd0dd…`, Node-Skript `067fd5d7…` – je Ablage gleich.
+
+**Nachgesehen (09.12.2026, zweiter Blick):** Das Modul ist bei 94 Zeilen, und die Seite ruft alle fünf Ausgaben (`kastenFertig` nur noch dort, `linieFrei` im Online-Klick, `linieSetzen`, `freieLinien`, `brettVoll`); nichts davon ist nur für den Vektor da. `linieSetzen` liest das Feld jetzt einmal statt zweimal (`reihe`), damit die zwei Fehlercodes ohne doppelten Zugriff entstehen. In der Seite rechnet keine Regel mehr: `isComplete` ist weg, `setzeLinie` verteilt keine Kästchen selbst, die Endfrage stellt `brettVoll`, die freien Linien kommen aus dem Modul; übrig sind Anzeige, Meldung und Zugwechsel. Der Vektor war mit einer Zahl je Zeile **1813** Zeilen groß (26,7 KB, fast nur `null`); der Erbauer schreibt Listen aus Zahlen, `null` und Farben jetzt in eine Zeile – **169 Zeilen, 12,5 KB** bei gleichen Fällen. Go-Test und Node-Skript blieben unverändert (131 und 81 Zeilen).
+
+**Offen:** Kein Zweierspiel mit zwei Clients im Vektor; Bot und Online-Anbindung prüft er nicht. Die Meldungen des Handlers („Diese Linie ist schon gezogen.“, „Der andere Spieler ist an der Reihe.“) prüft nur der Go-Handler selbst.
+
+### 6y. Vier gewinnt (Brettspiel, 09.12.2026)
+
+**Einordnung:** Die Regeln stehen jetzt in `spiele/brettspiele/viergewinnt/viergewinnt-regeln.js` (81 Zeilen): Fallzeile, Steinzahl, Viererreihe (waagerecht, senkrecht, beide Schrägen), Zug möglich, volles Brett und der ganze Zug (Stein setzen, Reihe prüfen, volles Brett prüfen). Der Server bleibt der Schiedsrichter (`vierGewinntSetzen`); die Seite nutzt das Modul für Anzeige, lokale Partie, Bot und Online-Anzeige.
+
+**Vergleich vor dem Umbau:** Seite und Server prüften dieselben vier Richtungen in derselben Reihenfolge und gaben dieselben vier Felder zurück, ließen den Stein in dieselbe Zeile fallen, gaben bei fehlender Reihe die Farbe weiter und endeten bei vollem Brett remis. **Keine Abweichung gefunden.** Zwei Unterschiede nur in der Ablage: die Seite führt das Brett flach (42 Felder), der Server als 6 × 7; das Modul arbeitet flach wie die Seite, der Vektor speichert flach, der Go-Test faltet ihn für den Server. Und „Brett voll“ rechnet die Seite als Steinzahl (42), der Server als „oberste Zeile ohne Loch“ – bei regelgerechtem Spiel dasselbe Ergebnis; der Server bleibt bei seiner Rechnung.
+
+**Geändert:**
+- Neu `viergewinnt-regeln.js` (81 Zeilen, IIFE plus `module.exports`): `fallZeile`, `anzahl`, `sieger`, `zugMoeglich`, `voll`, `setzen`.
+- `viergewinnt.html` (1235 → 1215 Zeilen): `fallZeile`, `anzahl`, `siegerPruefen` und `zugMoeglich` sind Weiterleitungen; `setzeLokal` setzt den Stein über `setzen` und nutzt dessen Ergebnis (Zeile, Reihe, voll), statt selbst zu setzen, zu prüfen und zu zählen. Anzeige, Texte, Bot, Bilanz und Online-Teil unverändert. Server: keine Zeile geändert.
+- Neu `viergewinnt-vektor.json` (201 Zeilen): 5 Fallzeilen (leer, drei Steine, volle Spalte, letzte Spalte, Stein oben), 8 Reihenprüfungen (waagerecht, senkrecht, beide Schrägen, nur drei, Lücke, fünf in einer Reihe, oberer Rand), 3 Brettprüfungen, 5 Züge und 3 Abweisungen (volle Spalte, Spalte 7, Spalte −1).
+- Neu `viergewinnt_vektor_test.go` (139 Zeilen, in beiden Serverordnern) und `arbeit/viergewinnt_regeln_pruefen.js` (56 Zeilen). Der Go-Test prüft die Reihen über `checkVierGewinntWin`, die Züge über `vierGewinntSetzen` (Brett, Sieger, Reihe, Farbwechsel) und die Abweisungen; `fallZeile`, `anzahl` und `voll` prüft nur Node, weil der Server diese Schritte im Zug mitrechnet.
+
+**Tests:** `go build`, `go vet` 0; `TestVierGewinntVektorStimmt` und alle bisherigen Vier-gewinnt-Tests grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 5 Fallzeilen, 8 Reihenprüfungen, 3 Brettprüfungen, 5 Züge und 3 Abweisungen stimmen`; Seite im Browser (Port 8098): Modul mit 6 Ausgaben geladen, lokale Partie gestartet, sieben Klicks (Spalten 0,1,0,1,0,1,0) geben Rot vier senkrecht in Spalte 0 (`winning` (2,0)–(5,0)), Status `finished`, Text „Rot gewinnt mit vier in einer Reihe.“, Spalte 7 wird abgewiesen, 0 Seitenfehler. Sicherung in `arbeit/temp/sicherung-viergewinnt` (Seite `bbd7b958…`). Seite `7e1e2519…`, Modul `40f17648…`, Vektor `58290c90…`, Test `4819f9f6…`, Node-Skript `6015c747…` – je Ablage gleich.
+
+**Nachgesehen (09.12.2026, zweiter Blick):** Das Modul bleibt bei 81 Zeilen und sechs kleinen Funktionen; fünf davon ruft die Seite, `voll` prüft der Vektor (der Server rechnet „voll“ selbst). In der Seite sind die zwei Einzeiler `anzahl()` und `zugMoeglich()` entfallen – sie rief nur eine Stelle, die jetzt `VierRegeln.anzahl(S.board)` bzw. `VierRegeln.zugMoeglich(S.board, spalte)` direkt nutzt (1217 → 1215 Zeilen). Übrig sind `fallZeile` und `siegerPruefen` als Weiterleitungen, weil der Bot sie oft braucht; eigene Regelrechnung gibt es in der Seite nicht mehr. Am Go-Test sind die Felder `Zeile` und `Fehler` entfallen (nie gelesen), und die eigene Listengleichheit ist durch `slices.Equal` ersetzt – 152 → 139 Zeilen. Im Node-Skript ist die Schlussprüfung „Spalte außerhalb“ entfallen; die Abweisung „Spalte sieben“ im Vektor deckt sie schon (58 → 56 Zeilen). Vektor unverändert.
+
+**Offen:** Kein Zweierspiel mit zwei Clients im Vektor; Bot, Bilanz und Online-Anbindung prüft er nicht. Den Remis-Weg über `setzen` deckt der Vektor nicht ab (kein 41-Steine-Brett ohne Viererreihe); „Brett voll“ prüft nur die eigene Gruppe.
+
+### 6z. Mastermind (Brettspiel, 09.12.2026)
+
+**Einordnung:** Die Regeln stehen jetzt in `spiele/brettspiele/mastermind/mastermind-regeln.js` (72 Zeilen): Wertung (schwarz und weiß, jede Farbe zählt nur so oft wie im Code, dazu „geknackt“), geheimer Code (Zufallsquelle austauschbar), wer nach einem Versuch dran ist und wer bei aufgebrauchten Versuchen gewinnt. Der Server bleibt der Schiedsrichter (`mastermindAktion`); die Seite nutzt das Modul für Anzeige, lokale Partie, Solo und Bot.
+
+**Vergleich vor dem Umbau:** Wertung, Zufallscode, Sieger bei aufgebrauchten Versuchen (bestes Einzelergebnis, sonst wer überhaupt geraten hat) waren gleich. **Eine Abweichung gefunden:** Wer seine Versuche aufgebraucht hatte, setzte auf der Seite aus; der Server schaltete trotzdem auf ihn um. Dort konnte ein Spieler über zwölf Versuche hinaus raten, und die Partie endete erst, wenn beide zwölf hatten. Aufgelöst nach der Regel „zwölf Versuche je Spieler“ und nach der Seite: `mastermindAktion` lässt den erschöpften Gegner jetzt aus (`if g.Zuege[1-sitz] >= g.Max { gegner = farbe }`). Nur diese Stelle im Server ist neu.
+
+**Geändert:**
+- Neu `mastermind-regeln.js` (72 Zeilen, IIFE plus `module.exports`): `werten`, `zufallsCode`, `naechster`, `bester`.
+- `mastermind.html` (1300 → 1274 Zeilen): `auswerten` und `zufallsCode` sind Weiterleitungen; der Zugwechsel kommt aus `naechster`, die Wertung aus `werten` (auch im Bot), „geknackt“ und der Sieger aus dem Modul. Anzeige, Texte, Bilanz, Solo und Online-Teil unverändert.
+- `mastermind.go` (411 → 416 Zeilen): nur der Zugwechsel nach einem Versuch, siehe oben.
+- Neu `mastermind-vektor.json` (218 Zeilen): 9 Wertungen (alles richtig, nichts, schwarz, weiß, gemischt, doppelte Farben), 2 Zufallscodes mit fester Folge, 5 Reihenfolgen (wer dran ist) und 6 Siegerfälle.
+- Neu `mastermind_vektor_test.go` (114 Zeilen, in beiden Serverordnern) und `arbeit/mastermind_regeln_pruefen.js` (48 Zeilen). Der Go-Test prüft `mastermindWerten`, den Zugwechsel über `mastermindAktion` (echte Partie, echter Rateweg) und `mastermindBester`; `zufallsCode` prüft nur Node, weil der Server seinen eigenen Zufall hat.
+
+**Tests:** `go build`, `go vet` 0; `TestMastermindVektorStimmt` und alle bisherigen Mastermind-Tests grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 9 Wertungen, 2 Zufallscodes, 5 Reihenfolgen, 6 Siegerfälle stimmen`; Seite im Browser (Port 8098): Modul mit 4 Ausgaben geladen, Bot-Partie gestartet, Rateversuch `[0,0,1,1]` wird gewertet (0 schwarz, 0 weiß, Hinweis „Keine Übereinstimmung“), der Bot antwortet nach 1,6 s mit einer eigenen Reihe (1 schwarz, 2 weiß), danach ist wieder Rot dran, 0 Seitenfehler. Sicherung in `arbeit/temp/sicherung-mastermind` (Seite `dfdb6a1e…`, Server alt). Seite `7c18d3bc…`, Modul `2ba8fe05…`, Vektor `260f42b1…`, Server `7fe5540c…`, Test `ba1b1c61…`, Node-Skript `4950fb33…` – je Ablage gleich.
+
+**Nachgesehen (09.12.2026, zweiter Blick):** Das Modul bleibt bei 72 Zeilen. `andere` war nur noch für den Vektor in der Schnittstelle, die Seite rief es nicht mehr; es ist jetzt innen (für `naechster`) und aus der Schnittstelle raus – vier Ausgaben, alle von der Seite gerufen. `naechster` holt die Gegenfarbe einmal statt zweimal. Die Wertung liefert zusätzlich `geknackt` (vier schwarze), damit die Seite nicht selbst `schwarz === 4` prüft. In der Seite sind die Einzeiler `andere()` und `bester()` entfallen (1276 → 1274 Zeilen); übrig sind `auswerten` und `zufallsCode` als Weiterleitungen, weil der Bot sie oft braucht. Am Go-Test ist die leere `Reihen`-Zeile entfallen (115 → 114); die zwei fest eingetragenen Prüfungen „andere Farbe“ im Node-Skript sind weg, weil `naechster` sie ohnehin über die Reihenfolgen prüft (50 → 48 Zeilen). Vektor um das Feld `geknackt` gewachsen (209 → 218 Zeilen), Inhalt der Fälle gleich.
+
+**Offen:** Online-Duell mit zwei Clients prüft der Vektor nicht; der Zugwechsel ist hier über den Serverweg getestet, nicht im Browser. Die Exen in `spiele/connector*` sind nicht neu gebaut (kein Bau angefordert), sie sind also älter als `mastermind.go`.
+
+### 6aa. Memory (Brettspiel, 09.12.2026)
+
+**Einordnung:** Die Regeln stehen jetzt in `spiele/brettspiele/memory/memory-regeln.js` (64 Zeilen): Kartenwerte eines Bretts, Mischen (Zufallsquelle austauschbar), Auswertung nach zwei Karten (Paar und Platz), „alle Paare gefunden“, Sieger nach Paaren und Farbwechsel. Der Server bleibt der Schiedsrichter (`memoryAktion`); die Seite nutzt das Modul für Anzeige, lokale Partie, Bot und den Online-Teil.
+
+**Vergleich vor dem Umbau:** Keine Abweichung gefunden. Beide bauen das Brett als Paare 0 … paare−1 (die Seite 6/8/10 nach Knopf, der Server klemmt jede Zahl auf 6/8/10), beide halten beim Treffer den Zug und wechseln nur bei einem Fehlgriff, beide enden, wenn alle Karten gefunden sind, und beide küren nach Paaren (Gleichstand = unentschieden). `memory.go` ist deshalb **unverändert** (`5c3e581a…` in allen vier Ordnern).
+
+**Geändert:**
+- Neu `memory-regeln.js` (64 Zeilen, IIFE plus `module.exports`): `andere`, `karten`, `mischen`, `auswerten`, `alleGefunden`, `sieger`.
+- `memory.html` (1211 → 1206 Zeilen): `andere()` leitet weiter; `neuesBrett` nimmt Kartenwerte und Mischen aus dem Modul (eigene Mischschleife entfallen); nach zwei Karten kommt Treffer und Platz aus `auswerten` (vorher verglich die Seite selbst und rechnete den Platz zweimal aus), das Spielende prüft `alleGefunden` statt `every(...gefunden)`, `beendeSpiel` holt den Sieger aus `sieger`. Anzeige, Texte, Bilanz, Uhr, Online-Teil und Bot unverändert.
+- Neu `memory-vektor.json` (312 Zeilen): 3 Kartenlisten (6, 8, 10 Paare), 2 Mischungen mit fester Zufallsfolge, 6 Züge (Paar oder nicht, Platz je Farbe), 4 Spielenden, 5 Siegerfälle, 2 Farbwechsel.
+- Neu `memory_vektor_test.go` (110 Zeilen, in beiden Serverordnern) und `arbeit/memory_regeln_pruefen.js` (55 Zeilen). Der Go-Test prüft `memoryNewGame` (Paare, Kartenwerte je zweimal), `memoryFertig` (aus der Besitzerliste gebaut), `memorySieger` und `memoryOther`; Kartenwerte, Mischen und die Auswertung prüft nur Node, weil der Server mit eigener Zufallsquelle mischt und in `memoryAktion` wertet.
+
+**Tests:** `go build`, `go vet` 0; `TestMemoryVektorStimmt` und alle bisherigen Memory-Tests grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 3 Kartenlisten, 2 Mischungen, 6 Zügen, 4 Spielenden, 5 Siegerfälle und 2 Farbwechsel stimmen`; Seite im Browser (Port 8098): Modul mit 6 Ausgaben geladen, Partie „Zwei am Gerät“ gestartet, ein gefundenes Paar gibt Rot ein Paar und lässt Rot dran („Du findet ein Paar …“), ein Fehlgriff wechselt auf Blau („Kein Paar – Spieler 2 ist dran.“), 0 Seitenfehler. Sicherung in `arbeit/temp/sicherung-memory` (Seite `e3f0dffa…`). Seite `96642e8c…`, Modul `bce63ad9…`, Vektor `c43355aa…`, Test `45d53c63…`, Node-Skript `d3c68722…` – je Ablage gleich.
+
+**Nachgesehen (09.12.2026, zweiter Blick):** Die Seite rechnete noch zwei Regeln selbst: den Vergleich `wert === wert` und den Platz (`farbe === "red" ? 0 : 1`, zweimal). Beides steht jetzt in `auswerten(wertA, wertB, farbe)` im Modul, die Seite setzt nur noch `besitzer` und zählt (Modul 57 → 64 Zeilen, sechs Ausgaben, alle von der Seite gerufen; Vektor 262 → 312 Zeilen mit 6 Zügen). Der Einzeiler `andere()` in der Seite ist entfallen, sie ruft `MemoryRegeln.andere` direkt (1206 Zeilen, ein paar Zeilen für die Auswertung dazu). Am Go-Test ist das Feld `Werte` entfallen (Länge kommt aus `2 * Paare`) und die Besitzerliste wird in einem Durchgang gebaut (111 → 110). Am Node-Skript ist nichts entfallen, es prüft jetzt die Züge mit (49 → 55 Zeilen). `memory.go` bleibt unverändert.
+
+**Offen:** Das Online-Duell mit zwei Clients prüft der Vektor nicht; der Serverweg ist über `memoryAktion`-nahe Funktionen (`memoryFertig`, `memorySieger`) getestet, nicht im Browser. Die Exen in `spiele/connector*` sind nicht neu gebaut (kein Bau angefordert).
+
+### 6ab. Risiko (Brettspiel, 09.12.2026)
+
+**Einordnung:** Die Regeln stehen jetzt in `spiele/brettspiele/risiko/risiko-regeln.js` (116 Zeilen): Würfeln (Zufallsquelle austauschbar), Kampfvergleich (höchster gegen höchsten, Gleichstand für die Verteidigung), Verstärkung (ein Drittel der Gebiete, mindestens drei, plus Kontinentbonus), Satzwerte, Kartensatz (drei gleiche, drei verschiedene, Joker ersetzt alles), das Ziel im Schnellspiel, die Siegprüfung aller Modi, die Missionen und die Hauptstädte. Der Server bleibt der Schiedsrichter (`risikoAktion` in `risiko.go`); die Seite nutzt das Modul für Anzeige, lokale Partie und KI.
+
+**Vergleich vor dem Umbau:** Würfel, Kampfvergleich, Verstärkung, Satzwerte und Satzprüfung waren gleich (auch die 47 Gebiete, ihre Nachbarn und die sechs Kontinentboni stimmen überein; nur die Reihenfolge der Kontinente ist im Server sortiert). **Eine Abweichung gefunden:** Im Schnellspiel gewann der Server immer bei 24 Gebieten. Bei 47 Gebieten steht es nach dem Aufstellen aber schon etwa 24 : 23, also hätte eine Partie zu zweit sofort nach der ersten Aktion geendet. Die Seite hält zu zweit erst bei 30 Gebieten (der Starttext sagt das seit dem Umbau der Seite: „Sieger bei 24 Gebieten (zu zweit 30)“). Aufgelöst nach der Seite: neu `risikoSchnellZiel(spieler)` in `risiko.go`, `risikoSiegGrund` fragt sie. Nur diese Stelle im Server ist neu.
+
+**Geändert:**
+- Neu `risiko-regeln.js` (116 Zeilen, IIFE plus `module.exports`): `wuerfle`, `vergleiche`, `verstaerkung`, `satzWert`, `istSatz`, `schnellZiel`, `sieg`. `missionErfuellt` und `hauptstaedteGehalten` sind innen; die Seite ruft nur `sieg` und reicht Zahlen, Listen und die Gebietskarte herein.
+- `risiko.html` (3611 → 3584 Zeilen): `wuerfle`, `vergleiche`, `verstaerkung`, `kartenSatzWert`, `istSatz` und `schnellZiel` leiten weiter; `siegText` baut nur die Lage (eigene Gebiete, volle Kontinente, Mission, Hauptstädte mit Gebietskarte, Team-Gebiete) und fragt `sieg`; die Texte stehen in der Seite; die eigene Satzwertliste `SATZ_WERTE` ist entfallen. Anzeige, Karte, Einrichtung, KI, Online-Teil und Hauptstädte unverändert.
+- `risiko.go` (1155 → 1157 Zeilen): `risikoSchnellZiel` und sein Aufruf, siehe oben; dazu ist der tote Block im Team-Fall entfallen (`mitglieder` wurde gezählt und nie benutzt, `_ = mitglieder`).
+- Neu `risiko-vektor.json` (779 Zeilen): 4 Würfe mit fester Zufallsfolge, 6 Kämpfe, 6 Verstärkungen, 5 Satzwerte, 8 Sätze, 6 Schnellspiel-Ziele, 14 Siegfälle (alle sechs Modi), 6 Missionen und 3 Hauptstadtfälle.
+- Neu `risiko_vektor_test.go` (383 Zeilen, in beiden Serverordnern) und `arbeit/risiko_regeln_pruefen.js` (74 Zeilen). Der Go-Test prüft `risikoVergleiche`, `risikoSatzWert`, `risikoIstSatz`, `risikoSiegGrund` (Schnellspiel je Spielerzahl, alle Modi, Hauptstädte, Team) und `risikoMissionErfuellt`; jede Vektorgruppe trägt dafür ein Feld `fall`, aus dem der Test die Partie aufbaut. `risikoVerstaerkung` prüft Gebiete und volle Kontinente. Würfe prüft nur Node, weil der Server mit eigener Zufallsquelle würfelt.
+
+**Tests:** `go build`, `go vet` 0; `TestRisikoVektorStimmt` und alle bisherigen Risiko-Tests grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 4 Würfe, 6 Kämpfe, 6 Verstärkungen, 5 Satzwerte, 8 Sätze und 6 Schnellspiel-Zielen, 14 Siegen, 6 Missionen und 3 Hauptstadtfällen stimmen`; Seite im Browser (Port 8098): Modul mit 7 Ausgaben geladen, `wuerfle(3)` absteigend, `vergleiche([6,4],[5,5])` 1 : 1, Satz aus drei verschiedenen Zeichen gilt, zwei gleiche und eines anders nicht, Satzwert 4; Schnellspiel zeigt zu zweit „Wer zuerst 30 Gebiete hält“, zu dritt 24; Siegprüfung im Browser: 46 Gebiete false, 47 true, Schnell zu zweit 30 true und 29 false, zwei Kontinente false und drei true, Mission mit beiden Kontinenten true, 25 Gebiete false und zerstörter Gegner true, beide Hauptstädte true und eine fremde false, Team über Welt und über ausgeschaltete Gegner true, sonst false; 0 Seitenfehler. Sicherung in `arbeit/temp/sicherung-risiko` (Seite `7d7c1869…`, Server alt `5d26d89b…`). Seite `ee84640e…`, Modul `a6e0f1c6…`, Vektor `3b33ffb5…`, Server `b4cdc150…`, Test `410332ff…`, Node-Skript `16861de7…` – je Ablage gleich.
+
+**Nachgesehen (09.12.2026, dritter Blick):** Siegprüfung, Missionen, Hauptstädte und Teamregel sind jetzt im Modul: `sieg(modus, lage)` entscheidet je Modus, `missionErfuellt` prüft die drei Missionsarten, `hauptstaedteGehalten` alle Hauptstädte; `siegText` in der Seite liefert nur noch den Text. Der Vektor wuchs um 14 Siegfälle, 6 Missionen und 3 Hauptstadtfälle, der Go-Test um einen zweiten Test mit Aufbau je Fall (170 → 406 Zeilen). Beim Aufbau fiel ein toter Block im Server auf: der Team-Fall zählte `mitglieder` über `g.Hauptstaedte[i]` und benutzte das Ergebnis nie (`_ = mitglieder`); er ist entfallen (risiko.go 1164 → 1157). Die Regel blieb gleich; der Test lief vorher in einen Indexfehler, weil die Testpartie keine Hauptstädte hat. Die Phasenprüfungen (Nachbarschaft, Besitz, Armeen, Reihenfolge) stehen weiter doppelt; sie hängen an der Partie, nicht an einer reinen Regel.
+
+**Nachgesehen (09.12.2026, vierter Blick):** Das Modul hatte zwei Ausgaben, die nur über `sieg` gebraucht werden: `missionErfuellt` und `hauptstaedteGehalten` sind jetzt innen, die Schnittstelle hat sieben Ausgaben (`wuerfle`, `vergleiche`, `verstaerkung`, `satzWert`, `istSatz`, `schnellZiel`, `sieg`). Die Seite reichte vorher Fertigmeldungen herein (`mission: true`, `hauptstaedte: true`, `teamWelt: true`) und rechnete selbst „Gegner zerstört“ (ausgeschieden oder keine Gebiete) und die Team-Gebiete; jetzt reicht sie Zahlen, Listen und die Gebietskarte herein, `sieg` entscheidet alles. Der Einzeiler `hauptstaedteGehalten(k)` in der Seite ist entfallen (3589 → 3584). Am Go-Test sind die Strukturen `rskLage`, `rskMission` und `rskMissionLage` entfallen, weil Go nur `fall` und Erwartung liest; die Missionsfälle laufen jetzt über `risikoSiegGrund` statt über `risikoMissionErfuellt` (406 → 383 Zeilen). Der Vektor wuchs durch die ausführlichere Lage (719 → 779 Zeilen). `risiko.go` bleibt unverändert (`b4cdc150…`).
+
+**Offen:** Der Vektor deckt nicht die Phasenprüfungen (Nachbarschaft, Besitz, Armeen, Reihenfolge) und nicht die Vergabe der Missionen; die stehen weiter doppelt in `risiko.html` und `risiko.go` (der Server prüft dort jede Aktion selbst). Eine ganze lokale Partie und ein Live-Duell mit zwei Clients wurden nicht gespielt. Die Exen in `spiele/connector*` sind nicht neu gebaut (kein Bau angefordert), sie sind also älter als `risiko.go`.
+
+### 6ac. Pig (Brettspiel, 09.12.2026)
+
+**Einordnung:** Die Regeln stehen jetzt in `spiele/brettspiele/pig/pig-regeln.js` (50 Zeilen): Ziel (100 Punkte), Augenzahl (Zufallsquelle austauschbar), ein Wurf (eine 1 löscht die Rundensumme und beendet den Zug, sonst zählt die Zahl dazu), Sichern (Rundensumme aufs Konto, ab dem Ziel gewonnen) und wer danach dran ist. Der Server bleibt der Schiedsrichter (`pigWurf`, `pigSichern` in `pig.go`); die Seite nutzt das Modul für Anzeige, lokale Partie und Bot.
+
+**Vergleich vor dem Umbau:** Keine Abweichung gefunden. Beide haben das Ziel 100, beide löschen bei einer 1 die Rundensumme und geben den Zug weiter, beide zählen 2 bis 6 zur Summe, beide sichern nur mit einer Summe über 0, und beide entscheiden die Partie erst beim Sichern (wer über das Ziel würfelt, muss noch sichern). `pig.go` ist deshalb **unverändert** (`249241ef…` in allen vier Ordnern).
+
+**Geändert:**
+- Neu `pig-regeln.js` (50 Zeilen, IIFE plus `module.exports`): `ZIEL`, `augenzahl`, `wurf`, `sichern`, `naechster`.
+- `pig.html` (1200 → 1201 Zeilen): `ZIEL` kommt aus dem Modul, die Augenzahl aus `augenzahl()`, der Wurf aus `wurf()`, das Konto aus `sichern()`, der Zugwechsel aus `naechster()`. Anzeige, Schweine, Bot-KI, Verlauf, Online-Teil und Pause unverändert.
+- Neu `pig-vektor.json` (152 Zeilen): Ziel, 4 Würfe mit fester Zufallsfolge, 5 Züge (1 mit und ohne Summe, 2, 6 nach 94, 3 nach 20), 6 Sicherungen (bis 94 + 5, 90 + 9, 90 + 10, 99 + 1, 60 + 45) und 5 Reihenfolgen.
+- Neu `pig_vektor_test.go` (118 Zeilen, in beiden Serverordnern) und `arbeit/pig_regeln_pruefen.js` (52 Zeilen). Der Go-Test prüft `pigWurf` (Summe und Zugwechsel), `pigSichern` (Konto, Sieg, Summe gelöscht) und die Reihenfolge über einen Wurf mit einer 1; die Augenzahl prüft nur Node, weil der Server mit eigener Zufallsquelle würfelt.
+
+**Tests:** `go build`, `go vet` 0; `TestPigVektorStimmt` und alle bisherigen Pig-Tests grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: Ziel 100, 4 Würfe, 5 Züge, 6 Sicherungen und 5 Reihenfolgen stimmen`; Seite im Browser (Port 8098): Modul mit 5 Ausgaben geladen, eine 1 nach 17 löscht 17, eine 6 nach 94 ergibt 100, Sichern 90 + 10 gewinnt und 90 + 9 nicht, Partie „Du gegen Bot 1“ gestartet, drei Würfe ergaben 15 in diesem Zug, der Zug blieb beim Spieler, 0 Seitenfehler. Sicherung in `arbeit/temp/sicherung-pig` (Seite `d034e614…`, Server `249241ef…`). Seite `9c82d9ad…`, Modul `e45dfbaa…`, Vektor `1abdda36…`, Server `249241ef…`, Test `9f811c51…`, Node-Skript `1134cdeb…` – je Ablage gleich.
+
+**Nachgesehen (09.12.2026, zweiter Blick):** Das Modul bleibt bei 50 Zeilen und fünf Ausgaben; alle werden von der Seite gerufen, und jede Regel steht genau einmal drin. Die Seite rechnete noch die gelöschte Summe doppelt: sie setzte `wer.runde = 0` selbst, obwohl `wurf` schon 0 liefert; jetzt übernimmt sie `wer.runde = zug.runde` vor der Fallunterscheidung (1202 → 1201 Zeilen). Was in der Seite bleibt, sind Zustandsprüfungen (läuft die Partie, ist der Spieler dran, ist gerade eine Animation offen) und die Bot-Strategie mit dem Ziel 100 – beides keine Regeln des Spiels. Am Go-Test ist das Feld `Verloren` entfallen (Go liest nur Summe und Zugwechsel) und die doppelte Prüfung „gelöschte Summe“, weil `RundeNeu` sie schon abdeckt (122 → 118 Zeilen). Am Node-Skript ist nichts entfallen; es prüft weiter alle vier Ausgaben. `pig.go` und der Vektor bleiben unverändert.
+
+**Offen:** Eine ganze Partie bis 100 Punkte wurde nicht gespielt, und der Online-Teil (Server entscheidet) nicht im Browser. Die Bot-KI (Wahrscheinlichkeitstabelle) steht nur in der Seite; der Server hat eigene Bot-Züge (`bot_pig.go`), die nicht Teil des Vektors sind. Die Exen in `spiele/connector*` sind nicht neu gebaut (kein Bau angefordert).
+
+### 6ad. Streichholzspiel (Brettspiel, 09.12.2026)
+
+**Einordnung:** Die Regeln stehen jetzt in `spiele/brettspiele/streichholzspiel/streichholz-regeln.js` (34 Zeilen): 21 Hölzer, erlaubt sind 1 bis 3 Hölzer und nie mehr als liegen, ein Zug liefert den neuen Rest, den nächsten Spieler und – beim letzten Holz – Verlierer und Sieger. Der Server bleibt der Schiedsrichter (`streichholzNehmen` in `streichholz.go`); die Seite nutzt das Modul für die lokale Partie, die Knöpfe und die Anzeige.
+
+**Vergleich vor dem Umbau:** Keine Abweichung gefunden. Beide haben 21 Hölzer, beide erlauben 1 bis 3 und lehnen mehr ab, als noch liegen, beide geben nach einem Zug den Zug weiter, beide beenden die Partie beim letzten Holz, und in beiden verliert, wer es nimmt. `streichholz.go` ist deshalb **unverändert** (`bb49aaf4…` in allen vier Ordnern).
+
+**Geändert:**
+- Neu `streichholz-regeln.js` (34 Zeilen, IIFE plus `module.exports`): `TOTAL`, `erlaubt`, `nehmen`. `andere` bleibt intern.
+- `streichholzspiel.js` (566 Zeilen): `TOTAL` kommt aus dem Modul, die Knöpfe fragen `erlaubt`, der Zug läuft über `nehmen` (Rest, nächster Spieler, Sieger und Verlierer). Die zwei eigenen Vergleiche `n < 1 || n > 3 || n > remaining`, die Dreiecksverteilung des Gewinners und der eigene Zugwechsel sind entfallen. Anzeige, Hölzer zeichnen, Startbild, Pause, Ton, Online-Teil und Ergebnis-Karte unverändert. `streichholzspiel.html` (535 Zeilen) lädt das Modul vor dem Spiel.
+- Neu `streichholz-vektor.json` (172 Zeilen): 21 Hölzer, 10 Erlaubnis-Prüfungen (1, 3, 0, 4, −1, 3 bei 3, 3 bei 2, 1 bei 1, 2 bei 1, 1 bei 0), 6 Züge (drei und eins von 21, zwei von 18, das letzte Holz aus jeder Farbe) und 3 Reihen (siebenmal drei, elf Züge, ein Holz).
+- Neu `streichholz_vektor_test.go` (129 Zeilen, in beiden Serverordnern) und `arbeit/streichholz_regeln_pruefen.js` (54 Zeilen). Der Go-Test spielt jede Erlaubnis und jeden Zug über `streichholzNehmen` und prüft Rest, Zugrecht, Ende, Sieger und Verlierer; die Reihen spielt er Zug für Zug. Nicht im Vektor: die Ablehnung bei falschem Zugrecht, bei fehlender aktiver Partie und halbe Zahlen – das erste prüft `streichholz_test.go`, das zweite die Seite selbst, das dritte kann der Server nicht bekommen (er nimmt nur ganze Zahlen).
+
+**Tests:** `go build`, `go vet` 0; `TestStreichholzVektorStimmt` und alle bisherigen Streichholz-Tests grün in allen vier Serverordnern; Node in beiden Ablagen `gleich: 21 Hölzer, 10 Prüfungen, 6 Züge und 3 Reihen stimmen`; Seite im Browser (Port 8098): Modul mit 3 Ausgaben geladen, 4 Hölzer abgelehnt, 3 bei 3 erlaubt, 3 bei 2 nicht, Partie gestartet mit 21 Hölzern, Zug 1: 18 und Gold dran, Zug 2: 16 und Kupfer dran, danach bis zum Ende gespielt: 21 genommen, Gold nimmt das letzte Holz und verliert, Kupfer gewinnt, 0 Seitenfehler. Sicherung in `arbeit/temp/sicherung-streichholz` (Seite `ef3ddc85…`, HTML `7cf61fd0…`, Server `bb49aaf4…`). Seite `3c390bff…`, HTML `42fccc02…`, Modul `98e78853…`, Vektor `1ec4188b…`, Server `bb49aaf4…`, Test `8794667c…`, Node-Skript `663b1aba…` – je Ablage gleich.
+
+**Nachgesehen (09.12.2026, zweiter Blick):** Das Modul bleibt bei 34 Zeilen und drei Ausgaben (`TOTAL`, `erlaubt`, `nehmen`); alle drei ruft die Seite, `andere` bleibt innen, und jede Regel steht genau einmal drin. Die Seite prüfte die Anzahl doppelt: erst mit `erlaubt`, drei Zeilen später noch einmal über den Rückgabewert `null` von `nehmen`. Die zweite Prüfung ist weg (566 Zeilen), weil `erlaubt` mit denselben Werten kurz vorher läuft. Was in der Seite bleibt, sind Zustandsprüfungen (Startbild, läuft die Partie, Pause) und das Zeichnen der Hölzer – keine Regel. Am Go-Test ist nichts entfallen: jedes Feld des Vektors wird gebraucht (Rest, Zugrecht, Ende, Sieger, Verlierer). Am Node-Skript ist eine Prüfung entfallen, die schon aus dem Rest folgt („Reihe endet“, 54 Zeilen). Im Vektor steht statt `spiel` und `stand` jetzt ein Beschreibungssatz wie bei Pig (172 Zeilen). `streichholz.go` und der Go-Test bleiben unverändert.
+
+**Offen:** Der Online-Teil (Server entscheidet, Seite zeigt nur an) wurde nicht im Browser gespielt, und ein Spiel gegen den Bot nicht. Der Bot (`bot_streichholz.go`) wählt seine Hölzer nach eigener Rechnung; er geht durch denselben `streichholzNehmen` und ist nicht Teil des Vektors. Die Exen in `spiele/connector*` sind nicht neu gebaut (kein Bau angefordert).
+
 ### 5. Reihenfolge
 
 1. Kniffel vollständig abschließen – erledigt am 09.12.2026, ohne Fristen.
@@ -534,7 +945,7 @@ maumau: die eigene Funktion `klang` und beide `klang("karte")`-Aufrufe sind entf
 4. Shipcrew.
 5. Weitere Spiele aus Gruppe 3 prüfen – erledigt am 09.12.2026 (5b): nur Doodle Jump passt, kein Umbau nötig.
 6. Gruppe 2 nur mit gemeinsamen Prüfvektoren absichern – Skyjo (5a), Sechsundsechzig (6a), Schwimmen (6b), Poker (6c), MauMau (6d), UNO (6e), Arschloch (6f), Mäxchen (6g), Baccara (6h) und Siebzehn (6i) fertig – Gruppe 2 abgeschlossen.
-7. Brettspiele mit doppelten Regelrechnungen: Dame (6j), Backgammon (6k), Domino (6l), Schiffe versenken (6m) und Bingo (6n) fertig; offen: Mühle, Reversi, Go, Halma, Schach, Tic-Tac-Toe, Kalaha, Käsekästchen, Vier gewinnt, Mastermind, Memory, Risiko, Pig, Streichholz, Kniffel, Zehntausend.
+7. Brettspiele mit doppelten Regelrechnungen: Dame (6j), Backgammon (6k), Domino (6l), Schiffe versenken (6m), Bingo (6n), Mühle (6p), Reversi (6r), Go (6s), Halma (6t), Schach (6u), Tic-Tac-Toe (6v), Kalaha (6w), Käsekästchen (6x), Vier gewinnt (6y), Mastermind (6z), Memory (6aa), Risiko (6ab), Pig (6ac) und Streichholzspiel (6ad) fertig, Kniffel seit dem 09.12.2026 ebenfalls (die Seite rechnet, Vektor in Go und Node geprüft) und Zehntausend mit Vektortest in Go und Node abgesichert; die Liste ist damit abgearbeitet.
 
 ### Arbeitsregeln
 
@@ -1252,8 +1663,8 @@ blieben unverändert.
 Leicht/Mittel/Schwer) und „Am Gerät“ (2–4 Menschen), dazu die drei Stile
 `normal`, `maedchen` und `buben`. Die Regeln (vier Karten, zwei Startblicke,
 7/8 anschauen, 9/10 spähen, 11/12 tauschen, Sätze, Cabo, Kamikaze, 101
-Punkte) und die Bots liegen im Spiel; Online bleibt `/api/cabo` die
-Regelquelle. Der Rahmen ruft selbst kein `/api/` auf, bekommt den Stand über
+Punkte) und die Bots liegen im Spiel; Online blieb damals `/api/cabo` die
+Regelquelle (am 10.12.2026 entfernt). Der Rahmen ruft selbst kein `/api/` auf, bekommt den Stand über
 `aktion("stand")` und meldet Absichten als
 `cabo:create|beitreten|bereit|start|anschauen|nehmen|ziehen|legen|abwerfen|peek|spy|swap|satz|cabo|naechste|reset`.
 Die Brücke reiht schnelle Aktionen ein, statt sie zu verwerfen, und setzt den
@@ -1276,8 +1687,8 @@ bekannten Karten; **0 `/api/`-Aufrufe im Spielrahmen**.
 **Prüfungen/Grenzen:** `node --check` für `cabo.js` und beide
 Connector-Skriptblöcke, HTML ohne doppelte IDs. Nicht getestet: realer
 Netzwerkabbruch, eine vollständige Online-Runde bis Wertung/Ende, Online mit
-3–4 Menschen und eine visuelle Abnahme per Screenshot. `cabo.go` blieb
-unverändert.
+3–4 Menschen und eine visuelle Abnahme per Screenshot. `cabo.go` blieb damals
+unverändert (heute entfernt).
 
 ---
 
@@ -8267,3 +8678,210 @@ und beide Connector-Bäume sind bytegleich (MD5
 **Offen:** Kein echtes Android-Gerät; der App-Wechsel und das Entladen wurden
 nur im Chromium-Test nachgebildet. Ein echter Android-Nachweis mit Messenger,
 Home-Taste und Prozess-Tod steht aus. Kein Commit und kein Push.
+
+## Super Mario Land 2: Art 17 („Pilz“ in Level 1) schadet nicht mehr (10.12.2026)
+
+**Ursache:** Das dritte Objekt in Level 1 (`kind 17`, x 680/y 440) fiel in
+`kern.js` auf die Standardklasse `gegner`, weil Art 17 in keiner Art-Liste stand.
+Jeder Kontakt nahm ein Leben ab.
+
+**Original:** Handler `$4712` (Datei `$58712`, Bank 22), gemeinsam mit Art 21.
+Zustand 0 setzt Sprite `$86`; Eintrag #134 der Sprite-Tabelle `$CF11` ist eine
+8×8-Kachel `(-8,-8,194,0)`. Im Emulator (PyBoy, `L01.state`) springt Mario bei
+(676, 420) in das Objekt: `power 0` bleibt, `tot 0`, Leben 3, Slot unverändert.
+
+**Änderung:** `deko` gilt jetzt auch für Art 17 und Art 21 (alle Level, keine
+Sonderregel für L1). Deko-Objekte bleiben sichtbar; der Kontaktzweig überspringt
+sie. Grafik und Bewegung unverändert. `kern.js?v=117`.
+
+**Geprüft:** `node pruefung.js` 496/496; Gegenprobe mit dem alten `kern.js`
+meldet `Leben [3,2]`/`tot 21`; `regress.js` „Level 1-32: ok“; Spurtest md5
+`5310de13…` gleich; Browser L01: Mario steht bei (672, 420) im Objekt, Leben 3,
+`tot 0`.
+
+**Offen:** Art 21 nicht separat gemessen (gleicher Handler). Bewegung von Art 17
+im Original nur grob erfasst. Kein Commit, kein Push.
+
+## Super Mario Land 2: Blockstoß besiegt die Schildkröte (10.12.2026)
+
+**Getrennt vom Pilz-Fehler (Phase 99)** – andere Ursache, anderer ROM-Weg.
+
+**Objekt:** zweites Objekt in L01: `kind 1`, x 584, y 448, auf dem Ziegelpaar
+x 576…608.
+
+**ROM:** Blockstoß `$2F72` (Datei `$02F72`) läuft über alle Slots `$AD00` und
+setzt für jedes Objekt im Fenster (`+$09` 16 px, `+$0A` 20 px um den
+Stoßpunkt) Bit 5 von `+$17`. Art 1 → Handler `$42D1`, Art 2 → `$434F`
+(Tabelle `$4040`, Bank 22).
+
+**Original (PyBoy, L01, Bild 502 ff.):** Slot vorher `art 1, x 596, y 448,
++$12 = $56`; im Bild des Kopfstoßes `art 2, +$12 = $00`, danach steigt er
+448 → 424 und driftet 597 → 614. Mario bleibt unverletzt.
+
+**Änderung:** `stossGegner(c, r)` in `kern.js`, aufgerufen am Anfang von
+`blockTreffer()`: Fenster `|x+8 − Zellmitte| < 20`, `|y − Ziegelkante| < 16`,
+nur `klasse 'gegner'` ohne Deko/tot/verwandelt; Art 1 → Art 2 (gemessen),
+Art 9 → Art 10, sonst besiegt. `kern.js?v=118`.
+
+**Geprüft:** `node pruefung.js` 503/503 (neu: 7 Prüfungen zum Blockstoß,
+darunter „erreicht den Pilz nicht“ und „Block ohne Gegner gibt eine Münze“);
+Gegenprobe ohne `stossGegner` meldet `kind 1`/`y 448`; `regress.js`
+„Level 1-32: ok“; Spurtest md5 `5310de13…` unverändert; Browser L01 zeigt die
+Schildkröte kopfüber über den Blöcken.
+
+**Offen:** Nur Art 1 am Blockstoß gemessen; Panzer driftet im Nachbau nach
+links statt rechts. Kein Commit, kein Push.
+
+## Super Mario Land 2: Pilz (Art 17) ist wieder das Power-up (10.12.2026)
+
+**Korrigiert Phase 99** (dort war Art 17 als `deko` abgelegt).
+
+**Original (PyBoy, L01):** Slot `art 17, x 680, y 440, +$12 = $80`, unsichtbar.
+Blockstoß am Fragezeichenblock (x 672…688): `$A220 = $FF`, `$A256 = $FF`
+(keine Münze), `+$12 = $81`; y 440 -> 456 (im Block), wächst in 15 Bildern auf
+448, läuft 0,5 px/Bild nach rechts (bis x 707), fällt auf y 480. Aufnahme:
+`$A26C = $01`, `$A216 = $01` – Mario groß. Handler `$4712` (Bank 22).
+
+**Änderung:** Art 17 ist jetzt Item-Pose (`POSE_ART[17]`), vom Blockstoß
+freigegeben, wächst heraus, läuft, fällt mit Bodenprobe, Aufnahme setzt
+`power 1`. Levelstart und Tod setzen `power 0` (vorher trug `neustart()` den
+Zustand mit – der Nachbau startete groß). `kern.js?v=119`.
+
+**Geprüft:** `node pruefung.js` 516/516; Gegenprobe ohne die Änderung: alle
+Pilz-Prüfungen rot; `regress.js` „Level 1-32: ok“; Spurtest md5 `5310de13…`
+unverändert; Browser L01: Pilz wächst aus dem Block, fällt, HUD „Zustand Super“.
+
+**Offen:** Landehöhe im Nachbau 496 statt 480 (Kachelkonvention der
+Objekt-Bodenprobe); Art 21 nicht angefasst. Kein Commit, kein Push.
+
+## Super Mario Land 2: Pilz-Landehöhe und Bildtakt geprüft (10.12.2026)
+
+**Kein 16-px-Fehler:** die Zahl 480 aus Phase 101 war ein Bild mitten im Fall.
+
+**Original (PyBoy, L01):** Fallkurve 449 → 497 in 42 Bildern (Schrittweite
+wächst von 1 auf 3 px), danach bleibt der Pilz auf 497. **Nachbau:** 496 (Kante
+der festen Kachelreihe), also 1 px höher; Ursache ist die 1-px-Schrittweite.
+Keine Codeänderung.
+
+**Bildtakt:** `spiel.js` läuft bereits in festen 60-Hz-Schritten
+(`schrittMs = 1000/60`), Zeichnen bestimmt die Spielzeit nicht. Gemessen:
+100 Schritte = 50 px = 0,5 px/Bild (Original 0,48).
+
+**Geprüft:** `node pruefung.js` 517/517 (neu: „Pilz läuft 0,5 px je Bild“);
+`regress.js` „Level 1-32: ok“; Spurtest md5 `5310de13…` unverändert. Art 9
+unverändert.
+
+**Offen:** 1 px Landehöhe; Browser-Takt nicht messbar (Vorschau-Tab im
+Hintergrund rechnet keine Bilder). Kein Commit, kein Push.
+
+## Super Mario Land 2: keine gemeinsame Gegner-Schwerkraft belegt (10.12.2026)
+
+**Ergebnis:** PyBoy-Messungen in L01 (bis x 2620), L04 und L15 zeigen: Gegner
+erscheinen auf ihrer Levelhöhe und behalten sie. Gefallen ist nur der Pilz
+(Art 17, Item) – schon in Phase 101/102 umgesetzt. **Keine Codeänderung.**
+
+**Handler (Tabelle $4040, Bank 22):** Art 1 `$42D1`, 2 `$434F`, 5 `$4100`,
+8 `$462E`, 9 `$4201`, 10 `$42A9`, 12 `$44E0`, 17/21 `$4712`, 23 `$47D7`,
+53 `$502D`, 61 `$5270`, 62 `$534A`, 65 `$5431`.
+
+**Messwerte:** Art 9 @472/496 y konstant, x 472→450 in 104 Bildern. Art 1
+@584/448 y konstant. Art 1 @1368/400 y konstant (Stufe). Art 12 y 471…496 im
+Zyklus. Art 53 (L04) y 192 über 2400 Bilder. Art 61 und Art 5 (L15) y
+konstant über 2400 Bilder.
+
+**ROM:** Die vier Slot-Schleifen der festen Bank (`$2D7D`, `$2EDD`, `$2F72`,
+`$2FED`/`$3007`) schreiben kein Y-Feld; die Bewegung liegt in den Arts-Handlern.
+
+**Geprüft:** `node pruefung.js` 519/519 (neu: Art 9 hält y 496, läuft links);
+`regress.js` „Level 1-32: ok“; Spurtest md5 `5310de13…` unverändert.
+
+**Offen:** Arts 4, 6, 33, 34, 45, 46, 47, 58, 64, 77, 80, 86, 87, 91, 94 nicht
+einzeln gemessen. Kein Commit, kein Push.
+
+## Super Mario Land 2: Art 9 fällt in Level 1 vom Vorsprung (10.12.2026)
+
+**Gefunden:** Das vierte L01-Objekt nach X ist **Art 9 bei x 1080/y 464**
+(kein Pilz). PyBoy, Bild für Bild: erscheint bei Bild 903 in der Luft, x läuft
+1080 → 1076, dann **y 464 → 480** (Bild 937–973, Schritte 1,1,1,2,1,2,2,1,2,3
+= Kurve `$5B451`), 116 Bilder auf 480, dann **480 → 496** (Bild 1089–1109,
+2,3,3,3,2,3 – Fallzähler läuft weiter) und weiter auf dem Boden. Handler
+`$4201` (Bank 22); die Fallkurve teilt Art 9 mit Art 64/66.
+
+**Nachbau vorher:** Art 9 blieb auf y 464 und lief über die Grube – die
+Schwerkraft fehlte für diese eine Art. **Korrektur:** im Läufer-Zweig fällt
+nur Art 9, wenn die Kachel am Anker nicht fest ist (`FALL_SPEED[fallT]` alle
+4 Bilder, danach aus der Kachel heben); Nachbau jetzt 464 → 480 (Bild 48) →
+496 (Bild 184) wie im Original. Art 1 dreht weiter an der Kante, Flieger
+(Art 53/61/5) schweben, kein pauschaler Fall.
+
+**Geprüft:** `node pruefung.js` 525/525 (5 neue Art-9-Prüfungen, Gegenprobe
+Art 53 L4 y 192); `regress.js` „Level 1-32: ok“; Spurtest md5 `5310de13…`
+unverändert. **Offen:** andere Lauf-Arten (34, 5, 6, 61, 78, 87, 91) an
+Kanten nicht gemessen. Kein Commit.
+
+## Super Mario Land 2: Art 9 im Browser geprüft, Takt wie im ROM (10.12.2026)
+
+Browser-Test in Level 1 (Chromium, Bild für Bild über `tick`, nicht über die
+Browser-Bildrate): Art 9 erscheint bei x 1079/y 464 in der Luft, fällt bei
+Bild 40 auf y 475, steht bei Bild 100 auf y 480 (x 1055) und läuft bei
+Bild 220 auf y 496 (x 1025) weiter. Bilder: `arbeit/temp/l1-art9-464.png`,
+`…-fall40.png`, `…-480.png`, `…-496.png` (dazu `…-gross.png`).
+
+Taktvergleich: Fallbeginn bei x 1076, dann 36 Bilder bis y 480, 116 Bilder
+Pause, 20 Bilder bis y 496 – Original (Bild 937/973/1089/1109) und Nachbau
+(Bild 10/46/162/182) stimmen in allen vier Abschnitten; y ändert sich nur
+jedes 4. Bild, Schritte 1,1,1,2,1,2,2,1,2,3 und 2,3,3,3,2,3.
+
+Gegenproben: Art 1 dreht an der Kante (x 576, bleibt y 448), Art 9 auf festem
+Boden bleibt y 496, Art 53 L4 schwebt (y 192), Pilz Art 17 unverändert.
+`pruefung.js` 530/530, `regress.js` „Level 1-32: ok“, Spurtest md5
+`5310de13…` unverändert. `kern.js` in dieser Phase nicht geändert, kein Commit.
+
+## Super Mario Land 2: Art 9 mit richtiger Palette, Mario startet klein (10.12.2026)
+
+**Art 9 (erster Gegner L1, x 472/y 496):** PyBoy-OAM (Bild 407) zeigt die
+Kacheln 177/177/178/180 mit Attr `$10`/`$30` – alle vier Teile laufen über
+**OBP1** (`$FF49 = $38`, OBP0 = `$D0`). `anim.js` hatte das Palettenbit nicht,
+deshalb zeichnete der Nachbau mit `o0` (dunkle Augen). Neu: Teilestätze
+`300`/`301` mit Bit `$10` für Art 9 (beide Sätze 1/2); Art 59 bleibt.
+`anim.js?v=1.9.2`. Rahmenwechsel im Original alle 8 Bilder (takt 8/8), war
+schon richtig.
+
+**Mario groß:** Im Arbeitsstand nicht reproduzierbar – Neustart, Level laden,
+Seite neu laden und Tod nach Pilz ergeben alle `power 0`, HUD „Normal“, kleiner
+Mario (kein Weiß). Klein/groß unterscheiden sich in genau 29 Pixeln
+(`mario.png` `(155,188,15)` gegen `mario_f1.png` `(255,255,255)`). Ursache der
+Meldung: `git show HEAD:…/kern.js` enthält kein `mario.power = 0`; die
+veröffentlichte Seite läuft mit dem Stand vor Phase 101. Veröffentlichen
+braucht einen Commit (nicht ohne Zuruf).
+
+**Geprüft:** `pruefung.js` 537/537 (7 neue), `regress.js` „Level 1-32: ok“,
+Spurtest md5 `5310de13…` unverändert. Browsertest: Gegner mit hellen Augen
+(`arbeit/temp/l1-art9-palette.png`), Mario klein am Start.
+
+## Super Mario Land 2: Geheimraum-Ausgang und Kamera links (10.12.2026)
+
+**Röhren in L1.** Eingang: Spalten 71/72, Mündung Zeile 28 (x 1136..1167,
+y 448); sein Rand `$0A/$0B` liegt in Zeile 33 (y 528) über der Raumdecke und
+ist im Raum nicht erreichbar. Ausgang ist die zweite Röhre, Spalten 91/92, Rand
+in Zeile 36 (y 592..607) – der einzige, der in den Raum hängt. ROM: `$134F` setzt
+Richtung 1 bei `$A20D & $FE == $08`, `$15CF` Richtung 2 bei `== $0A`; `$1189`
+und `$11C0` verlangen `$FFC2` Bit 4 und `x & $0F` in 5..11. x-Sweep auf der
+Mündung: Abwärtsfahrt nur bei x 1142/1144/1146, `$A221 = 1` von 1136 bis 1162.
+
+**Nachbau.** Die Ausfahrt löst im Raum zusätzlich über die ROM-Probe `Y+20`
+(`$1E9C`) aus; der Sprung unter den Rand setzt Mario in das Röhrenstück, damit
+`$1E36` die Fahrt nicht sofort beendet (der Raum ist im Original eine eigene
+Karte). `spiel.js` kannte kein Hoch – `ArrowUp`/`KeyW` ergänzt, Hoch-Knopf im
+Level sichtbar.
+
+**Kamera.** Sie rechnete mit `dxX` statt mit dem echten Schritt; die
+Wandkorrektur `$1413` am Bildanfang zählte mit, die Kamera lief an einer Wand
+davon (Bild-X 96 → 173). Jetzt `dxNet` ab Bildanfang plus Bandgrenze
+(links 96, rechts 47).
+
+**Geprüft:** `pruefung.js` 554/554 (17 neue), `regress.js` „Level 1-32: ok“,
+Spurtest 3952 Bilder md5 `e5c42b09…` – gegen die alte Kameralogik weicht nur
+camX ab (106 Bilder, 1 px), x/y/vx gleich. Browser mit echten Tasten: Mündung
+x 1157/y 420 → ↓ → Raum 1157/612 (Kamera 1074/584) → → bis 1468 → Sprung+↑ →
+Fahrt ab Bild 18 → Hauptebene x 1477/y 436 (Kamera 1502/466) → ← Bild-X 96.

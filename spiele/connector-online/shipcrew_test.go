@@ -92,7 +92,7 @@ func TestShipCrewKeinSchiffInSicht(t *testing.T) {
 	scWurfMit(g, 0, []int{1, 2, 3, 3, 2})
 	scWurfMit(g, 0, []int{2, 2, 3, 1}) // nichts gesichert, zweiter Wurf
 	scWurfMit(g, 0, []int{1, 1, 1})    // dritter Wurf
-	scZugBeenden(g, 0)
+	scZugBeenden(g, 0, scLadung(&g.Players[0]))
 
 	if g.Players[0].Wert != 0 {
 		t.Fatalf("ohne Kombination 0 Punkte, bekommen: %d", g.Players[0].Wert)
@@ -120,7 +120,7 @@ func TestShipCrewDritterWurfBeendetZug(t *testing.T) {
 		t.Fatalf("Würfe: %d", g.Players[0].Wuerfe)
 	}
 	// Hier noch nicht beendet – das macht der Handler nach dem dritten Wurf.
-	scZugBeenden(g, 0)
+	scZugBeenden(g, 0, scLadung(&g.Players[0]))
 	if g.Players[0].Wert != 0 {
 		t.Fatalf("nichts gesichert, also 0 Punkte: %d", g.Players[0].Wert)
 	}
@@ -149,7 +149,7 @@ func TestShipCrewLadungZaehltNurDieRestlichen(t *testing.T) {
 	if wert := scLadung(p); wert != 5 {
 		t.Fatalf("Ladung 3+2 = 5, bekommen: %d", wert)
 	}
-	scZugBeenden(g, 0)
+	scZugBeenden(g, 0, scLadung(&g.Players[0]))
 	if p.Wert != 5 {
 		t.Fatalf("Wert nach dem Zug: %d", p.Wert)
 	}
@@ -227,7 +227,18 @@ func scRuf(t *testing.T, code, aktion, id string, runden int) (int, map[string]a
 		url += "&id=" + id
 	} else {
 		url += "&action=" + aktion
-		roh, _ := json.Marshal(map[string]any{"id": id, "runden": runden})
+		feld := map[string]any{"id": id, "runden": runden}
+		if aktion == "bestaetigen" {
+			// Die Seite schickt ihre Ladung mit.
+			mu.Lock()
+			if r := rooms[code]; r != nil && r.ShipCrew != nil {
+				if i := scFind(r.ShipCrew, id); i >= 0 {
+					feld["wert"] = scTestLadung(&r.ShipCrew.Players[i])
+				}
+			}
+			mu.Unlock()
+		}
+		roh, _ := json.Marshal(feld)
 		koerper = string(roh)
 	}
 	methode := http.MethodPost
@@ -464,5 +475,98 @@ func TestShipCrewHTTPPartie(t *testing.T) {
 		if s["status"].(string) != "invited" || s["runde"].(float64) != 1 {
 			t.Fatalf("reset: %v", s)
 		}
+	}
+}
+
+// scTestLadung ist die Ladung als Testdoppel. Die Regel der Seite steht in
+// shipcrew-regeln.js, der Prüfvektor hält dieselben Fälle.
+func scTestLadung(p *ScPlayer) int {
+	if p == nil || len(p.Halten) < len(scSonder) {
+		return 0
+	}
+	s := 0
+	for _, a := range p.Wuerfel {
+		s += a
+	}
+	return s
+}
+
+// Die Ladung kommt aus der Seite. Der Server prüft nur Grenzen und
+// Zusammenhang: ohne die drei Spezialwürfel genau 0, sonst 1 … 12.
+func TestShipCrewLadungGeprueft(t *testing.T) {
+	code := "SC09"
+	mu.Lock()
+	rooms[code] = &Room{
+		Code: code, Created: time.Now(),
+		Players: map[string]Player{
+			"a": {Name: "Anna", Last: time.Now(), LastAction: time.Now()},
+			"b": {Name: "Ben", Last: time.Now(), LastAction: time.Now()},
+		},
+		Messages: []Message{}, Mutes: map[string]time.Time{}, MsgTimes: map[string][]time.Time{},
+	}
+	g := scTestSpiel(2)
+	g.Status = "active"
+	g.Current = 0
+	g.Wer = "a"
+	g.Players[0].Wuerfe = 1
+	g.Players[0].Halten = []int{6, 5, 4}
+	g.Players[0].Wuerfel = []int{3, 2}
+	rooms[code].ShipCrew = g
+	mu.Unlock()
+	defer func() {
+		mu.Lock()
+		delete(rooms, code)
+		mu.Unlock()
+	}()
+
+	post := func(koerper map[string]any) (int, map[string]any) {
+		roh, _ := json.Marshal(koerper)
+		req := httptest.NewRequest(http.MethodPost,
+			"/api/shipcrew?room="+code+"&action=bestaetigen", strings.NewReader(string(roh)))
+		rec := httptest.NewRecorder()
+		withIdentity(http.HandlerFunc(shipcrewHandler)).ServeHTTP(rec, req)
+		var antwort map[string]any
+		_ = json.Unmarshal(rec.Body.Bytes(), &antwort)
+		return rec.Code, antwort
+	}
+
+	if c, _ := post(map[string]any{"id": "a"}); c != 400 {
+		t.Fatalf("ohne Ladung: %d, erwartet 400", c)
+	}
+	if c, _ := post(map[string]any{"id": "a", "wert": 13}); c != 400 {
+		t.Fatalf("Ladung 13: %d, erwartet 400", c)
+	}
+	if c, _ := post(map[string]any{"id": "a", "wert": 999}); c != 400 {
+		t.Fatalf("Ladung 999: %d, erwartet 400", c)
+	}
+	mu.Lock()
+	fertig := rooms[code].ShipCrew.Players[0].Fertig
+	mu.Unlock()
+	if fertig {
+		t.Fatal("nach abgelehnter Ladung ist der Zug schon fertig")
+	}
+	if c, _ := post(map[string]any{"id": "a", "wert": 5}); c != 200 {
+		t.Fatalf("richtige Ladung: %d, erwartet 200", c)
+	}
+	mu.Lock()
+	wert := rooms[code].ShipCrew.Players[0].Wert
+	mu.Unlock()
+	if wert != 5 {
+		t.Fatalf("gespeicherte Ladung %d, erwartet 5", wert)
+	}
+
+	// Ohne Schiff, Kapitän und Maat gibt es keine Ladung, nur 0.
+	mu.Lock()
+	g2 := scTestSpiel(2)
+	g2.Status = "active"
+	g2.Current = 0
+	g2.Wer = "a"
+	g2.Players[0].Wuerfe = 1
+	g2.Players[0].Halten = []int{6, 5}
+	g2.Players[0].Wuerfel = []int{4, 1, 1}
+	rooms[code].ShipCrew = g2
+	mu.Unlock()
+	if c, _ := post(map[string]any{"id": "a", "wert": 6}); c != 400 {
+		t.Fatalf("Ladung ohne Kombination: %d, erwartet 400", c)
 	}
 }

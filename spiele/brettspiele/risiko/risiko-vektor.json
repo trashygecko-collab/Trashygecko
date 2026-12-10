@@ -1,0 +1,779 @@
+{
+ "beschreibung": "Risiko: Würfel, Kampfvergleich, Verstärkung, Kartensatzwerte, Sätze, Schnellspiel-Ziel. Würfel prüft nur Node (der Server würfelt mit eigener Quelle).",
+ "wuerfe": [
+  {
+   "titel": "drei Würfel",
+   "anzahl": 3,
+   "zufall": [
+    0.02,
+    0.5,
+    0.99
+   ],
+   "werte": [
+    6,
+    4,
+    1
+   ]
+  },
+  {
+   "titel": "zwei Würfel",
+   "anzahl": 2,
+   "zufall": [
+    0.84,
+    0.16
+   ],
+   "werte": [
+    6,
+    1
+   ]
+  },
+  {
+   "titel": "ein Würfel",
+   "anzahl": 1,
+   "zufall": [
+    0.5
+   ],
+   "werte": [
+    4
+   ]
+  },
+  {
+   "titel": "vier Würfel",
+   "anzahl": 4,
+   "zufall": [
+    0,
+    0.999,
+    0.33,
+    0.66
+   ],
+   "werte": [
+    6,
+    4,
+    2,
+    1
+   ]
+  }
+ ],
+ "kaempfe": [
+  {
+   "titel": "6-4-2 gegen 5-5-1",
+   "angriff": [
+    6,
+    4,
+    2
+   ],
+   "verteidigung": [
+    5,
+    5,
+    1
+   ],
+   "angriffVerlust": 1,
+   "verteidigungVerlust": 2,
+   "paare": 3
+  },
+  {
+   "titel": "Gleichstand verliert der Angreifer",
+   "angriff": [
+    6,
+    6,
+    6
+   ],
+   "verteidigung": [
+    6,
+    6,
+    6
+   ],
+   "angriffVerlust": 3,
+   "verteidigungVerlust": 0,
+   "paare": 3
+  },
+  {
+   "titel": "ein Würfel je Seite",
+   "angriff": [
+    3
+   ],
+   "verteidigung": [
+    5
+   ],
+   "angriffVerlust": 1,
+   "verteidigungVerlust": 0,
+   "paare": 1
+  },
+  {
+   "titel": "weniger Verteidigungswürfel",
+   "angriff": [
+    5,
+    4,
+    3
+   ],
+   "verteidigung": [
+    4,
+    3
+   ],
+   "angriffVerlust": 0,
+   "verteidigungVerlust": 2,
+   "paare": 2
+  },
+  {
+   "titel": "niedrig gegen hoch",
+   "angriff": [
+    2,
+    2
+   ],
+   "verteidigung": [
+    3,
+    3,
+    3
+   ],
+   "angriffVerlust": 2,
+   "verteidigungVerlust": 0,
+   "paare": 2
+  },
+  {
+   "titel": "alles verloren",
+   "angriff": [
+    1,
+    1,
+    1
+   ],
+   "verteidigung": [
+    2,
+    2,
+    2
+   ],
+   "angriffVerlust": 3,
+   "verteidigungVerlust": 0,
+   "paare": 3
+  }
+ ],
+ "verstaerkung": [
+  {
+   "titel": "kein Gebiet",
+   "land": 0,
+   "bonus": 0,
+   "kontinente": [],
+   "basis": 3,
+   "gesamt": 3
+  },
+  {
+   "titel": "fünf Gebiete",
+   "land": 5,
+   "bonus": 0,
+   "kontinente": [],
+   "basis": 3,
+   "gesamt": 3
+  },
+  {
+   "titel": "zwölf Gebiete",
+   "land": 12,
+   "bonus": 0,
+   "kontinente": [],
+   "basis": 4,
+   "gesamt": 4
+  },
+  {
+   "titel": "24 Gebiete",
+   "land": 24,
+   "bonus": 0,
+   "kontinente": [],
+   "basis": 8,
+   "gesamt": 8
+  },
+  {
+   "titel": "zehn Gebiete und Ozeanien",
+   "land": 10,
+   "bonus": 2,
+   "kontinente": [
+    "ozeanien"
+   ],
+   "basis": 3,
+   "gesamt": 5
+  },
+  {
+   "titel": "24 Gebiete, Ozeanien und Südland",
+   "land": 24,
+   "bonus": 4,
+   "kontinente": [
+    "ozeanien",
+    "sued"
+   ],
+   "basis": 8,
+   "gesamt": 12
+  }
+ ],
+ "satzWerte": [
+  {
+   "index": 0,
+   "wert": 4
+  },
+  {
+   "index": 1,
+   "wert": 6
+  },
+  {
+   "index": 5,
+   "wert": 15
+  },
+  {
+   "index": 14,
+   "wert": 60
+  },
+  {
+   "index": 20,
+   "wert": 60
+  }
+ ],
+ "saetze": [
+  {
+   "titel": "drei gleiche",
+   "symbole": [
+    "infanterie",
+    "infanterie",
+    "infanterie"
+   ],
+   "satz": true
+  },
+  {
+   "titel": "drei verschiedene",
+   "symbole": [
+    "infanterie",
+    "kavallerie",
+    "artillerie"
+   ],
+   "satz": true
+  },
+  {
+   "titel": "zwei gleiche, eines anders",
+   "symbole": [
+    "infanterie",
+    "infanterie",
+    "kavallerie"
+   ],
+   "satz": false
+  },
+  {
+   "titel": "zwei Joker und ein Zeichen",
+   "symbole": [
+    "joker",
+    "joker",
+    "artillerie"
+   ],
+   "satz": true
+  },
+  {
+   "titel": "drei Joker",
+   "symbole": [
+    "joker",
+    "joker",
+    "joker"
+   ],
+   "satz": true
+  },
+  {
+   "titel": "ein Joker und zwei gleiche",
+   "symbole": [
+    "joker",
+    "kavallerie",
+    "kavallerie"
+   ],
+   "satz": true
+  },
+  {
+   "titel": "ein Joker und zwei verschiedene",
+   "symbole": [
+    "joker",
+    "kavallerie",
+    "artillerie"
+   ],
+   "satz": true
+  },
+  {
+   "titel": "nur zwei Karten",
+   "symbole": [
+    "infanterie",
+    "kavallerie"
+   ],
+   "satz": false
+  }
+ ],
+ "schnell": [
+  {
+   "titel": "zu zweit 30 Gebiete",
+   "spieler": 2,
+   "land": 30,
+   "ziel": 30,
+   "sieg": true
+  },
+  {
+   "titel": "zu zweit 24 Gebiete",
+   "spieler": 2,
+   "land": 24,
+   "ziel": 30,
+   "sieg": false
+  },
+  {
+   "titel": "zu dritt 24 Gebiete",
+   "spieler": 3,
+   "land": 24,
+   "ziel": 24,
+   "sieg": true
+  },
+  {
+   "titel": "zu dritt 23 Gebiete",
+   "spieler": 3,
+   "land": 23,
+   "ziel": 24,
+   "sieg": false
+  },
+  {
+   "titel": "zu viert 26 Gebiete",
+   "spieler": 4,
+   "land": 26,
+   "ziel": 24,
+   "sieg": true
+  },
+  {
+   "titel": "zu sechst 20 Gebiete",
+   "spieler": 6,
+   "land": 20,
+   "ziel": 24,
+   "sieg": false
+  }
+ ],
+ "siege": [
+  {
+   "titel": "Welt mit 46 Gebieten",
+   "fall": "welt46",
+   "modus": "welt",
+   "lage": {
+    "gebiete": 46,
+    "gesamt": 47,
+    "spieler": 2,
+    "volleKontinente": [],
+    "mission": null,
+    "hauptstaedte": [],
+    "gebieteMap": {},
+    "k": 0,
+    "teamGebiete": 0,
+    "gegnerWeg": false
+   },
+   "sieg": false
+  },
+  {
+   "titel": "Welt mit allen 47 Gebieten",
+   "fall": "weltVoll",
+   "modus": "welt",
+   "lage": {
+    "gebiete": 47,
+    "gesamt": 47,
+    "spieler": 2,
+    "volleKontinente": [],
+    "mission": null,
+    "hauptstaedte": [],
+    "gebieteMap": {},
+    "k": 0,
+    "teamGebiete": 0,
+    "gegnerWeg": false
+   },
+   "sieg": true
+  },
+  {
+   "titel": "Schnell zu zweit mit 30",
+   "fall": "schnell30",
+   "modus": "schnell",
+   "lage": {
+    "gebiete": 30,
+    "gesamt": 47,
+    "spieler": 2,
+    "volleKontinente": [],
+    "mission": null,
+    "hauptstaedte": [],
+    "gebieteMap": {},
+    "k": 0,
+    "teamGebiete": 0,
+    "gegnerWeg": false
+   },
+   "sieg": true
+  },
+  {
+   "titel": "Schnell zu zweit mit 29",
+   "fall": "schnell29",
+   "modus": "schnell",
+   "lage": {
+    "gebiete": 29,
+    "gesamt": 47,
+    "spieler": 2,
+    "volleKontinente": [],
+    "mission": null,
+    "hauptstaedte": [],
+    "gebieteMap": {},
+    "k": 0,
+    "teamGebiete": 0,
+    "gegnerWeg": false
+   },
+   "sieg": false
+  },
+  {
+   "titel": "Schnell zu viert mit 26",
+   "fall": "schnell26",
+   "modus": "schnell",
+   "lage": {
+    "gebiete": 26,
+    "gesamt": 47,
+    "spieler": 4,
+    "volleKontinente": [],
+    "mission": null,
+    "hauptstaedte": [],
+    "gebieteMap": {},
+    "k": 0,
+    "teamGebiete": 0,
+    "gegnerWeg": false
+   },
+   "sieg": true
+  },
+  {
+   "titel": "drei volle Kontinente",
+   "fall": "kontinent3",
+   "modus": "kontinent",
+   "lage": {
+    "gebiete": 18,
+    "gesamt": 47,
+    "spieler": 2,
+    "volleKontinente": [
+     "ozeanien",
+     "sued",
+     "nord"
+    ],
+    "mission": null,
+    "hauptstaedte": [],
+    "gebieteMap": {},
+    "k": 0,
+    "teamGebiete": 0,
+    "gegnerWeg": false
+   },
+   "sieg": true
+  },
+  {
+   "titel": "zwei volle Kontinente",
+   "fall": "kontinent2",
+   "modus": "kontinent",
+   "lage": {
+    "gebiete": 9,
+    "gesamt": 47,
+    "spieler": 2,
+    "volleKontinente": [
+     "ozeanien",
+     "sued"
+    ],
+    "mission": null,
+    "hauptstaedte": [],
+    "gebieteMap": {},
+    "k": 0,
+    "teamGebiete": 0,
+    "gegnerWeg": false
+   },
+   "sieg": false
+  },
+  {
+   "titel": "Mission erfüllt",
+   "fall": "missionJa",
+   "modus": "mission",
+   "lage": {
+    "gebiete": 26,
+    "gesamt": 47,
+    "spieler": 2,
+    "volleKontinente": [],
+    "mission": {
+     "art": "gebiete",
+     "anzahl": 26
+    },
+    "hauptstaedte": [],
+    "gebieteMap": {},
+    "k": 0,
+    "teamGebiete": 0,
+    "gegnerWeg": false
+   },
+   "sieg": true
+  },
+  {
+   "titel": "Mission offen",
+   "fall": "missionNein",
+   "modus": "mission",
+   "lage": {
+    "gebiete": 26,
+    "gesamt": 47,
+    "spieler": 2,
+    "volleKontinente": [],
+    "mission": {
+     "art": "gebiete",
+     "anzahl": 27
+    },
+    "hauptstaedte": [],
+    "gebieteMap": {},
+    "k": 0,
+    "teamGebiete": 0,
+    "gegnerWeg": false
+   },
+   "sieg": false
+  },
+  {
+   "titel": "alle Hauptstädte",
+   "fall": "hauptstadtJa",
+   "modus": "hauptstadt",
+   "lage": {
+    "gebiete": 20,
+    "gesamt": 47,
+    "spieler": 2,
+    "volleKontinente": [],
+    "mission": null,
+    "hauptstaedte": [
+     "alaska",
+     "peru"
+    ],
+    "gebieteMap": {
+     "alaska": {
+      "besitzer": 0
+     },
+     "peru": {
+      "besitzer": 0
+     }
+    },
+    "k": 0,
+    "teamGebiete": 0,
+    "gegnerWeg": false
+   },
+   "sieg": true
+  },
+  {
+   "titel": "eine Hauptstadt fehlt",
+   "fall": "hauptstadtNein",
+   "modus": "hauptstadt",
+   "lage": {
+    "gebiete": 20,
+    "gesamt": 47,
+    "spieler": 2,
+    "volleKontinente": [],
+    "mission": null,
+    "hauptstaedte": [
+     "alaska",
+     "peru"
+    ],
+    "gebieteMap": {
+     "alaska": {
+      "besitzer": 0
+     },
+     "peru": {
+      "besitzer": 1
+     }
+    },
+    "k": 0,
+    "teamGebiete": 0,
+    "gegnerWeg": false
+   },
+   "sieg": false
+  },
+  {
+   "titel": "Team hält die Welt",
+   "fall": "teamWelt",
+   "modus": "team",
+   "lage": {
+    "gebiete": 0,
+    "gesamt": 47,
+    "spieler": 2,
+    "volleKontinente": [],
+    "mission": null,
+    "hauptstaedte": [],
+    "gebieteMap": {},
+    "k": 0,
+    "teamGebiete": 47,
+    "gegnerWeg": false
+   },
+   "sieg": true
+  },
+  {
+   "titel": "Team schaltet alle aus",
+   "fall": "teamWeg",
+   "modus": "team",
+   "lage": {
+    "gebiete": 0,
+    "gesamt": 47,
+    "spieler": 2,
+    "volleKontinente": [],
+    "mission": null,
+    "hauptstaedte": [],
+    "gebieteMap": {},
+    "k": 0,
+    "teamGebiete": 30,
+    "gegnerWeg": true
+   },
+   "sieg": true
+  },
+  {
+   "titel": "Team noch nicht fertig",
+   "fall": "teamNein",
+   "modus": "team",
+   "lage": {
+    "gebiete": 0,
+    "gesamt": 47,
+    "spieler": 2,
+    "volleKontinente": [],
+    "mission": null,
+    "hauptstaedte": [],
+    "gebieteMap": {},
+    "k": 0,
+    "teamGebiete": 30,
+    "gegnerWeg": false
+   },
+   "sieg": false
+  }
+ ],
+ "missionen": [
+  {
+   "titel": "Gegner zerstört",
+   "fall": "zerstoerenJa",
+   "mission": {
+    "art": "zerstoeren",
+    "spieler": 1
+   },
+   "lage": {
+    "gebiete": 27,
+    "volleKontinente": [],
+    "ziel": {
+     "ausgeschieden": true,
+     "gebiete": 0
+    }
+   },
+   "erfuellt": true
+  },
+  {
+   "titel": "Gegner lebt noch",
+   "fall": "zerstoerenNein",
+   "mission": {
+    "art": "zerstoeren",
+    "spieler": 1
+   },
+   "lage": {
+    "gebiete": 27,
+    "volleKontinente": [],
+    "ziel": {
+     "ausgeschieden": false,
+     "gebiete": 10
+    }
+   },
+   "erfuellt": false
+  },
+  {
+   "titel": "beide Kontinente voll",
+   "fall": "kontinenteJa",
+   "mission": {
+    "art": "kontinente",
+    "kont": [
+     "ozeanien",
+     "sued"
+    ]
+   },
+   "lage": {
+    "gebiete": 9,
+    "volleKontinente": [
+     "ozeanien",
+     "sued"
+    ],
+    "ziel": null
+   },
+   "erfuellt": true
+  },
+  {
+   "titel": "ein Kontinent fehlt",
+   "fall": "kontinenteNein",
+   "mission": {
+    "art": "kontinente",
+    "kont": [
+     "ozeanien",
+     "sued"
+    ]
+   },
+   "lage": {
+    "gebiete": 9,
+    "volleKontinente": [
+     "ozeanien"
+    ],
+    "ziel": null
+   },
+   "erfuellt": false
+  },
+  {
+   "titel": "26 Gebiete",
+   "fall": "gebieteJa",
+   "mission": {
+    "art": "gebiete",
+    "anzahl": 26
+   },
+   "lage": {
+    "gebiete": 26,
+    "volleKontinente": [],
+    "ziel": null
+   },
+   "erfuellt": true
+  },
+  {
+   "titel": "25 Gebiete",
+   "fall": "gebieteNein",
+   "mission": {
+    "art": "gebiete",
+    "anzahl": 26
+   },
+   "lage": {
+    "gebiete": 25,
+    "volleKontinente": [],
+    "ziel": null
+   },
+   "erfuellt": false
+  }
+ ],
+ "hauptstaedte": [
+  {
+   "titel": "beide gehören mir",
+   "fall": "alleJa",
+   "hauptstaedte": [
+    "alaska",
+    "peru"
+   ],
+   "gebiete": {
+    "alaska": {
+     "besitzer": 0
+    },
+    "peru": {
+     "besitzer": 0
+    }
+   },
+   "k": 0,
+   "alle": true
+  },
+  {
+   "titel": "eine gehört dem Gegner",
+   "fall": "fremd",
+   "hauptstaedte": [
+    "alaska",
+    "peru"
+   ],
+   "gebiete": {
+    "alaska": {
+     "besitzer": 0
+    },
+    "peru": {
+     "besitzer": 1
+    }
+   },
+   "k": 0,
+   "alle": false
+  },
+  {
+   "titel": "keine Hauptstädte",
+   "fall": "leer",
+   "hauptstaedte": [],
+   "gebiete": {},
+   "k": 0,
+   "alle": false
+  }
+ ]
+}

@@ -1,0 +1,218 @@
+{
+  "werten": [
+    {
+      "titel": "alles richtig",
+      "rate": [0, 1, 2, 3],
+      "code": [0, 1, 2, 3],
+      "schwarz": 4,
+      "weiss": 0,
+      "geknackt": true
+    },
+    {
+      "titel": "keine Übereinstimmung",
+      "rate": [0, 1, 2, 3],
+      "code": [4, 5, 4, 5],
+      "schwarz": 0,
+      "weiss": 0,
+      "geknackt": false
+    },
+    {
+      "titel": "zwei schwarz",
+      "rate": [0, 1, 2, 3],
+      "code": [0, 1, 4, 5],
+      "schwarz": 2,
+      "weiss": 0,
+      "geknackt": false
+    },
+    {
+      "titel": "zwei weiß",
+      "rate": [0, 1, 2, 3],
+      "code": [2, 3, 4, 5],
+      "schwarz": 0,
+      "weiss": 2,
+      "geknackt": false
+    },
+    {
+      "titel": "schwarz und weiß gemischt",
+      "rate": [0, 1, 2, 3],
+      "code": [0, 3, 1, 4],
+      "schwarz": 1,
+      "weiss": 2,
+      "geknackt": false
+    },
+    {
+      "titel": "doppelte Farbe zählt einmal",
+      "rate": [3, 3, 0, 1],
+      "code": [3, 0, 3, 2],
+      "schwarz": 1,
+      "weiss": 2,
+      "geknackt": false
+    },
+    {
+      "titel": "Rate doppelt, Code einfach",
+      "rate": [0, 0, 0, 0],
+      "code": [0, 1, 2, 3],
+      "schwarz": 1,
+      "weiss": 0,
+      "geknackt": false
+    },
+    {
+      "titel": "beide doppelt, Plätze getauscht",
+      "rate": [1, 1, 2, 2],
+      "code": [2, 2, 1, 1],
+      "schwarz": 0,
+      "weiss": 4,
+      "geknackt": false
+    },
+    {
+      "titel": "sechs Farben, kein Treffer",
+      "rate": [5, 5, 5, 5],
+      "code": [0, 1, 2, 3],
+      "schwarz": 0,
+      "weiss": 0,
+      "geknackt": false
+    }
+  ],
+  "zufall": [
+    {
+      "titel": "sechs Farben",
+      "farben": 6,
+      "folge": [0, 0.5, 0.99, 0.2],
+      "code": [0, 3, 5, 1]
+    },
+    {
+      "titel": "vier Farben an der Grenze",
+      "farben": 4,
+      "folge": [0.25, 0.5, 0.75, 0.999],
+      "code": [1, 2, 3, 3]
+    }
+  ],
+  "dran": [
+    {
+      "titel": "beide offen",
+      "farbe": "red",
+      "zuege": {
+        "red": 3,
+        "blue": 3
+      },
+      "max": 12,
+      "naechster": "blue"
+    },
+    {
+      "titel": "Gegner hat zwölf",
+      "farbe": "red",
+      "zuege": {
+        "red": 5,
+        "blue": 12
+      },
+      "max": 12,
+      "naechster": "red"
+    },
+    {
+      "titel": "selbst elf, Gegner zwölf",
+      "farbe": "blue",
+      "zuege": {
+        "red": 12,
+        "blue": 10
+      },
+      "max": 12,
+      "naechster": "blue"
+    },
+    {
+      "titel": "Gegner hat drei, selbst zwölf",
+      "farbe": "red",
+      "zuege": {
+        "red": 12,
+        "blue": 3
+      },
+      "max": 12,
+      "naechster": "blue"
+    },
+    {
+      "titel": "Solo: zehn Versuche",
+      "farbe": "red",
+      "zuege": {
+        "red": 2,
+        "blue": 10
+      },
+      "max": 10,
+      "naechster": "red"
+    }
+  ],
+  "bester": [
+    {
+      "titel": "Rot besser",
+      "rot": [
+        {
+          "schwarz": 0
+        },
+        {
+          "schwarz": 1
+        }
+      ],
+      "blau": [
+        {
+          "schwarz": 2
+        },
+        {
+          "schwarz": 3
+        }
+      ],
+      "sieger": "blue"
+    },
+    {
+      "titel": "Blau besser",
+      "rot": [
+        {
+          "schwarz": 0
+        }
+      ],
+      "blau": [
+        {
+          "schwarz": 1
+        }
+      ],
+      "sieger": "blue"
+    },
+    {
+      "titel": "gleiches Bestes",
+      "rot": [
+        {
+          "schwarz": 2
+        }
+      ],
+      "blau": [
+        {
+          "schwarz": 2
+        }
+      ],
+      "sieger": "draw"
+    },
+    {
+      "titel": "nur Rot hat geraten",
+      "rot": [
+        {
+          "schwarz": 1
+        }
+      ],
+      "blau": [],
+      "sieger": "red"
+    },
+    {
+      "titel": "nur Blau hat geraten",
+      "rot": [],
+      "blau": [
+        {
+          "schwarz": 1
+        }
+      ],
+      "sieger": "blue"
+    },
+    {
+      "titel": "keiner hat geraten",
+      "rot": [],
+      "blau": [],
+      "sieger": "draw"
+    }
+  ]
+}

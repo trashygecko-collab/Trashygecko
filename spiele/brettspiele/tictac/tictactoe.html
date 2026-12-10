@@ -570,6 +570,7 @@ html[data-stil="buben"] .wahl[aria-pressed="true"] .wahl-text{color:#ffb9be}
 
 <script src="../../spiel-start.js"></script>
 <script src="../../zurueck.js" data-ziel=".kopf-ende"></script>
+<script src="tictac-regeln.js"></script>
 <script>
 /* ===========================================================================
    TIC TAC TOE – Spielmechanik und Schnittstelle 2.0.0
@@ -643,11 +644,6 @@ function tgBotNamenZiehen(anzahl, belegt) {
 
   var VERSION = "2.0.0";
   var STILE = ["normal", "maedchen", "buben"];
-  var GEWINNREIHEN = [
-    [0, 1, 2], [3, 4, 5], [6, 7, 8],
-    [0, 3, 6], [1, 4, 7], [2, 5, 8],
-    [0, 4, 8], [2, 4, 6]
-  ];
   var BILANZ_SCHLUESSEL = "ticTacToeBilanz";
   var FELDER_ERLAUBT = ["stil", "level", "online"];
   var ONLINE_ERLAUBT = ["mark", "gegner", "marke"];
@@ -770,9 +766,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
   }
 
   function zaehleSteine() {
-    var n = 0;
-    for (var i = 0; i < 9; i++) if (S.brett[i]) n++;
-    return n;
+    return TicTacRegeln.anzahl(S.brett);
   }
 
   /* -------------------------------------------------------------- Aussehen */
@@ -888,16 +882,8 @@ function tgBotNamenZiehen(anzahl, belegt) {
     zeichneLinie();
   }
 
-  function findeReihe(marke) {
-    for (var i = 0; i < GEWINNREIHEN.length; i++) {
-      var r = GEWINNREIHEN[i];
-      if (S.brett[r[0]] === marke && S.brett[r[1]] === marke && S.brett[r[2]] === marke) return r;
-    }
-    return null;
-  }
-
   function siegerReihe() {
-    if (S.sieger === "X" || S.sieger === "O") return findeReihe(S.sieger);
+    if (S.sieger === "X" || S.sieger === "O") return TicTacRegeln.reihe(S.brett, S.sieger);
     return null;
   }
 
@@ -1135,11 +1121,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
      rechnet Minimax und verliert nie. Er zieht durch dieselbe Prüfung wie ein
      Mensch (zugMachen) und darf nichts, was ein Mensch nicht darf. */
   function reiheImBrett(brett, marke) {
-    for (var i = 0; i < GEWINNREIHEN.length; i++) {
-      var r = GEWINNREIHEN[i];
-      if (brett[r[0]] === marke && brett[r[1]] === marke && brett[r[2]] === marke) return r;
-    }
-    return null;
+    return TicTacRegeln.reihe(brett, marke);
   }
 
   function botFreieFelder(brett) {
@@ -1373,11 +1355,6 @@ function tgBotNamenZiehen(anzahl, belegt) {
     if (typeof feld !== "number" || !Number.isInteger(feld) || feld < 0 || feld > 8) {
       return { ok: false, fehler: "aktion-nicht-erlaubt" };
     }
-    if (S.brett[feld]) {
-      S.hinweis = "Dieses Feld ist schon belegt.";
-      zeichneStatus();
-      return { ok: false, fehler: "aktion-nicht-erlaubt" };
-    }
     if (S.online) {
       if (!S.mark) return { ok: false, fehler: "aktion-nicht-erlaubt" };
       if (S.amZug !== S.mark) {
@@ -1396,20 +1373,25 @@ function tgBotNamenZiehen(anzahl, belegt) {
       return { ok: true, feld: feld, gesendet: true };
     }
 
-    S.brett[feld] = S.amZug;
+    var zug = TicTacRegeln.zug(S.brett, S.amZug, feld);
+    if (!zug.ok) {
+      if (zug.fehler === "belegt") S.hinweis = "Dieses Feld ist schon belegt.";
+      zeichneStatus();
+      return { ok: false, fehler: "aktion-nicht-erlaubt" };
+    }
+    S.brett = zug.brett;
     S.zuege++;
     S.tick++;
     S.hinweis = "";
-    var reihe = findeReihe(S.amZug);
-    if (reihe) {
-      beende(S.amZug);
+    if (zug.sieger) {
+      beende(zug.sieger);
       return { ok: true, feld: feld };
     }
-    if (zaehleSteine() === 9) {
+    if (zug.voll) {
       beende("draw");
       return { ok: true, feld: feld };
     }
-    S.amZug = S.amZug === "X" ? "O" : "X";
+    S.amZug = zug.naechste;
     zeichne();
     if (S.amZug === BOT_MARK) botZugPlanen();
     return { ok: true, feld: feld };

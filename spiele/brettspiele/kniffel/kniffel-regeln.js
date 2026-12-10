@@ -1,10 +1,10 @@
 /* Kniffel – Regeln an einer Stelle.
 
-   Diese Datei rechnet genau wie der Go-Server in
-   spiele/connector/kniffel.go. Der Prüfvektor kniffel-vektor.json hält beide
-   Seiten fest: er wird aus dem Go-Code geschrieben und danach von hier und
-   von kniffel_regeln_test.go gelesen. Weicht eine Seite ab, fällt es auf,
-   bevor eine Partie schiefgeht.
+   Eine Quelle für die Zahlen: Punkte, oberer Block, Bonus und Feldwahl.
+   Der Prüfvektor kniffel-vektor.json hält sie fest; arbeit/kniffel_regeln_pruefen.js
+   vergleicht ihn mit diesem Modul, spiele/connector/kniffel_vektor_test.go mit
+   dem, was der Server noch rechnet (Feldreihenfolge, Höchstwert, oberer
+   Block, offene Felder, Gesamt).
 
    Die Seite benutzt nur dieses Modul: Anzeige, lokale Partie, Bots und die
    Online-Rückmeldung. */

@@ -313,6 +313,7 @@ html[data-stil="buben"] .blatt h2{color:#f0f2f4}
 </div>
 
 <script src="../../spiel-start.js"></script>
+<script src="memory-regeln.js"></script>
 <script>
 (() => {
 "use strict";
@@ -426,7 +427,6 @@ var gemeldeteStellung = "";
 function istObjekt(w) { return w !== null && typeof w === "object" && !Array.isArray(w); }
 function zeige(node, an) { if (!node) return; if (an) node.removeAttribute("hidden"); else node.setAttribute("hidden", ""); }
 function ereignis(name, detail) { try { window.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (e) {} }
-function andere(f) { return f === "red" ? "blue" : "red"; }
 function formatiere(sek) { return Math.max(0, sek).toFixed(1).replace(".", ",") + " s"; }
 function farbeName(i) { return SYMBOL_NAMEN[i % SYMBOL_NAMEN.length]; }
 
@@ -563,13 +563,7 @@ function namenSetzen() {
 
 function neuesBrett() {
  var br = BRETTER[S.brett] || BRETTER.mittel;
- var paare = [];
- for (var i = 0; i < br.paare; i++) { paare.push(i); paare.push(i); }
- for (var j = paare.length - 1; j > 0; j--) {
-  var r = Math.floor(Math.random() * (j + 1));
-  var t = paare[j]; paare[j] = paare[r]; paare[r] = t;
- }
- S.karten = paare.map(function (wert) {
+ S.karten = MemoryRegeln.mischen(MemoryRegeln.karten(br.paare)).map(function (wert) {
   return { wert: wert, auf: false, gefunden: false, besitzer: -1, el: null };
  });
  S.offen = [];
@@ -765,16 +759,17 @@ function flipLokal(i) {
  var a = S.offen[0], b = S.offen[1];
  S.offen = [];
  S.letzte = [a, b];
- if (S.karten[a].wert === S.karten[b].wert) {
-  S.karten[a].besitzer = farbe === "red" ? 0 : 1;
-  S.karten[b].besitzer = farbe === "red" ? 0 : 1;
+ var aus = MemoryRegeln.auswerten(S.karten[a].wert, S.karten[b].wert, farbe);
+ if (aus.treffer) {
+  S.karten[a].besitzer = aus.sitz;
+  S.karten[b].besitzer = aus.sitz;
   S.karten[a].gefunden = S.karten[b].gefunden = true;
   S.punkte[farbe]++;
   S.karten[a].el.classList.add("paar");
   S.karten[b].el.classList.add("paar");
   setTimeout(function () { if (S.karten[a]) S.karten[a].el.classList.remove("paar"); if (S.karten[b]) S.karten[b].el.classList.remove("paar"); }, 480);
   S.hinweis = (farbe === "red" ? S.namen.red : S.namen.blue) + " findet ein Paar und ist noch einmal dran.";
-  if (S.karten.every(function (x) { return x.gefunden; })) {
+  if (MemoryRegeln.alleGefunden(S.punkte, S.karten.length / 2)) {
    aktualisiereKarten();
    beendeSpiel();
    return;
@@ -784,7 +779,7 @@ function flipLokal(i) {
   return;
  }
  S.gesperrt = true;
- S.turn = andere(farbe);
+ S.turn = MemoryRegeln.andere(farbe);
  S.hinweis = "Kein Paar – " + (S.turn === "red" ? S.namen.red : S.namen.blue) + " ist dran.";
  S.karten[a].el.classList.add("falsch");
  S.karten[b].el.classList.add("falsch");
@@ -807,7 +802,7 @@ function beendeSpiel() {
  S.gesperrt = false;
  if (S.timer) { clearInterval(S.timer); S.timer = null; }
  S.gesamt = S.gesamt;
- var w = S.punkte.red > S.punkte.blue ? "red" : S.punkte.blue > S.punkte.red ? "blue" : "draw";
+ var w = MemoryRegeln.sieger(S.punkte);
  S.winner = w;
  S.hinweis = w === "draw" ? "Alle Paare gefunden – unentschieden." : (w === "red" ? S.namen.red : S.namen.blue) + " gewinnt.";
  if (S.modus === "bot" && !S.online) {

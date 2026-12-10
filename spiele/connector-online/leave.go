@@ -438,14 +438,6 @@ func (r *Room) partien() []partie {
 				return nil
 			},
 			func() { r.Poker = nil }),
-		ohneSitz("Cabo",
-			func() []string {
-				if g := r.Cabo; g != nil {
-					return idsVon(g.Spieler, func(p CaboSpieler) string { return p.ID })
-				}
-				return nil
-			},
-			func() { r.Cabo = nil }),
 		ohneSitz("Siebzehn",
 			func() []string {
 				if g := r.Siebzehn; g != nil {
@@ -998,11 +990,6 @@ func (r *Room) aktivesSpiel(id string) string {
 			return s
 		}
 	}
-	if g := r.Cabo; g != nil {
-		if s := fuerSitz("cabo", g.Status, idsVon(g.Spieler, func(p CaboSpieler) string { return p.ID })); s != "" {
-			return s
-		}
-	}
 	if g := r.Baccara; g != nil {
 		if s := fuerSitz("baccara", g.Status, idsVon(g.Spieler, func(p BaccaraSpieler) string { return p.ID })); s != "" {
 			return s
@@ -1183,12 +1170,6 @@ func (r *Room) playerInGame(id string) bool {
 		func() []string {
 			if g := r.Baccara; g != nil {
 				return idsVon(g.Spieler, func(p BaccaraSpieler) string { return p.ID })
-			}
-			return nil
-		},
-		func() []string {
-			if g := r.Cabo; g != nil {
-				return idsVon(g.Spieler, func(p CaboSpieler) string { return p.ID })
 			}
 			return nil
 		},

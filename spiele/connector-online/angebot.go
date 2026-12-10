@@ -83,10 +83,6 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.Poker; g != nil {
 			return g.Status, true
 		}
-	case "cabo":
-		if g := r.Cabo; g != nil {
-			return g.Status, true
-		}
 	case "siebzehn":
 		if g := r.Siebzehn; g != nil {
 			return g.Status, true

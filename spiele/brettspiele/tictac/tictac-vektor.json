@@ -1,0 +1,329 @@
+{
+ "reihen": [
+  [
+   0,
+   1,
+   2
+  ],
+  [
+   3,
+   4,
+   5
+  ],
+  [
+   6,
+   7,
+   8
+  ],
+  [
+   0,
+   3,
+   6
+  ],
+  [
+   1,
+   4,
+   7
+  ],
+  [
+   2,
+   5,
+   8
+  ],
+  [
+   0,
+   4,
+   8
+  ],
+  [
+   2,
+   4,
+   6
+  ]
+ ],
+ "sieger": [
+  {
+   "titel": "X obere Reihe",
+   "brett": [
+    "X",
+    "X",
+    "X",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "sieger": "X"
+  },
+  {
+   "titel": "O mittlere Reihe",
+   "brett": [
+    "",
+    "",
+    "",
+    "O",
+    "O",
+    "O",
+    "",
+    "",
+    ""
+   ],
+   "sieger": "O"
+  },
+  {
+   "titel": "X Spalte links",
+   "brett": [
+    "X",
+    "",
+    "",
+    "X",
+    "",
+    "",
+    "X",
+    "",
+    ""
+   ],
+   "sieger": "X"
+  },
+  {
+   "titel": "O Diagonale",
+   "brett": [
+    "O",
+    "",
+    "",
+    "",
+    "O",
+    "",
+    "",
+    "",
+    "O"
+   ],
+   "sieger": "O"
+  },
+  {
+   "titel": "X Gegendiagonale",
+   "brett": [
+    "",
+    "",
+    "X",
+    "",
+    "X",
+    "",
+    "X",
+    "",
+    ""
+   ],
+   "sieger": "X"
+  },
+  {
+   "titel": "leer",
+   "brett": [
+    "X",
+    "O",
+    "X",
+    "X",
+    "O",
+    "O",
+    "O",
+    "X",
+    ""
+   ],
+   "sieger": ""
+  },
+  {
+   "titel": "X gewinnt oben, O hat auch drei",
+   "brett": [
+    "X",
+    "X",
+    "X",
+    "O",
+    "O",
+    "O",
+    "",
+    "",
+    ""
+   ],
+   "sieger": "X"
+  }
+ ],
+ "anzahl": [
+  {
+   "titel": "leer",
+   "brett": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "anzahl": 0
+  },
+  {
+   "titel": "vier Steine",
+   "brett": [
+    "X",
+    "O",
+    "X",
+    "",
+    "O",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "anzahl": 4
+  },
+  {
+   "titel": "voll",
+   "brett": [
+    "X",
+    "O",
+    "X",
+    "X",
+    "O",
+    "O",
+    "O",
+    "X",
+    "X"
+   ],
+   "anzahl": 9
+  }
+ ],
+ "zug": [
+  {
+   "titel": "Mitte frei",
+   "brett": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "marke": "X",
+   "feld": 4,
+   "ok": true,
+   "neu": [
+    "",
+    "",
+    "",
+    "",
+    "X",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "sieger": "",
+   "voll": false,
+   "naechste": "O"
+  },
+  {
+   "titel": "belegt",
+   "brett": [
+    "X",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "marke": "O",
+   "feld": 0,
+   "ok": false,
+   "fehler": "belegt"
+  },
+  {
+   "titel": "außerhalb",
+   "brett": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "marke": "X",
+   "feld": 9,
+   "ok": false,
+   "fehler": "feld"
+  },
+  {
+   "titel": "letzter Zug gewinnt",
+   "brett": [
+    "X",
+    "X",
+    "",
+    "O",
+    "O",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "marke": "X",
+   "feld": 2,
+   "ok": true,
+   "neu": [
+    "X",
+    "X",
+    "X",
+    "O",
+    "O",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "sieger": "X",
+   "voll": false,
+   "naechste": "O"
+  },
+  {
+   "titel": "letztes Feld remis",
+   "brett": [
+    "X",
+    "O",
+    "X",
+    "X",
+    "O",
+    "O",
+    "O",
+    "X",
+    ""
+   ],
+   "marke": "O",
+   "feld": 8,
+   "ok": true,
+   "neu": [
+    "X",
+    "O",
+    "X",
+    "X",
+    "O",
+    "O",
+    "O",
+    "X",
+    "O"
+   ],
+   "sieger": "",
+   "voll": true,
+   "naechste": "X"
+  }
+ ]
+}

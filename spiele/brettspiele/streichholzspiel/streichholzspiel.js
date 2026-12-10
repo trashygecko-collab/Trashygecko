@@ -6,7 +6,7 @@
   "use strict";
 
   const VERSION = "2.0.0";
-  const TOTAL = 21;
+  const TOTAL = StreichholzRegeln.TOTAL;
   const STILE = ["normal", "maedchen", "buben"];
 
   const FEHLER = {
@@ -339,7 +339,7 @@
   function nehmen(anzahl) {
     const n = Number(anzahl);
     if (!Number.isInteger(n)) return fehler("anzahl-muss-ganzzahl-sein");
-    if (n < 1 || n > 3 || n > remaining) return fehler("anzahl-nicht-erlaubt");
+    if (!StreichholzRegeln.erlaubt(n, remaining)) return fehler("anzahl-nicht-erlaubt");
     if (startbildschirm) return fehler("spiel-laeuft-nicht");
     if (!laeuft || beendet) return fehler("spiel-laeuft-nicht");
     if (pausiert) return fehler("aktion-nicht-erlaubt");
@@ -350,14 +350,14 @@
       return ok({ aktion: "nehmen", anzahl: n });
     }
 
-    const erster = remaining - n;
-    for (let i = erster; i < remaining; i++) takenBy[i] = current;
-    remaining -= n;
+    const zug = StreichholzRegeln.nehmen(remaining, n, current);
+    for (let i = remaining - n; i < remaining; i++) takenBy[i] = current;
+    remaining = zug.rest;
     tick += 1;
 
-    if (remaining === 0) {
-      winner = current === "red" ? "blue" : "red";
-      loser = current;
+    if (zug.beendet) {
+      winner = zug.sieger;
+      loser = zug.verlierer;
       beendet = true;
       laeuft = false;
       drawMatches();
@@ -365,7 +365,7 @@
       endStand();
       return ok({ aktion: "nehmen", anzahl: n, beendet: true });
     }
-    current = current === "red" ? "blue" : "red";
+    current = zug.naechste;
     drawMatches();
     render();
     return ok({ aktion: "nehmen", anzahl: n });

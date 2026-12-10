@@ -3780,6 +3780,14 @@
     var neuerStil = AUSWAHL.stil;
     var neueBegleitung = meta.begleiter || "";
     var online = null;
+    // Nur eine Stilvorgabe ist Ansicht, kein Start. Der Connector ruft
+    // start({stil}) bei jeder Zustandsaktualisierung auf; ohne diese Sperre
+    // begann dort ein Solo-Lauf, und der Online-Start fand ein laufendes Spiel
+    // vor. Gleiche Regel wie in den übrigen 2.0-Spielen.
+    var nurStil = Object.prototype.hasOwnProperty.call(k, "stil") &&
+      !Object.prototype.hasOwnProperty.call(k, "stufe") &&
+      !Object.prototype.hasOwnProperty.call(k, "begleiter") &&
+      !Object.prototype.hasOwnProperty.call(k, "online");
     if (Object.prototype.hasOwnProperty.call(k, "stufe")) {
       if (typeof k.stufe !== "string") return fehler("stufe-muss-text-sein");
       if (!STUFEN[k.stufe]) return fehler("unbekannte-stufe");
@@ -3814,6 +3822,9 @@
     if (online) AUSWAHL.modus = "online";
     stilUebernehmen(AUSWAHL.stil);
     metaSpeichern();
+    if (nurStil) {
+      return { ok: true, gestartet: false, stufe: AUSWAHL.stufe, stil: AUSWAHL.stil, begleiter: AUSWAHL.begleiter };
+    }
     beginneLauf(online);
     return {
       ok: true, stufe: AUSWAHL.stufe, stil: AUSWAHL.stil, begleiter: AUSWAHL.begleiter,

@@ -82,7 +82,7 @@ select{
   border-radius:9px; padding:9px 10px; font:inherit; font-size:13.5px; max-width:100%;
 }
 .info{margin:8px 0 0; font-size:12px; color:var(--leise)}
-.start-fuss{display:flex; justify-content:center; padding-top:4px}
+.start-fuss{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; padding-top:4px}
 
 /* ---------- Spiel ---------- */
 #spiel{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:8px}
@@ -120,15 +120,29 @@ select{
 .leiste{display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap; flex:none}
 .leiste select{min-height:38px; padding:6px 9px}
 
-/* ---------- Trainer ---------- */
+/* ---------- Trainer: schwebendes Blatt, jederzeit schliessbar ---------- */
 .trainer{
-  flex:none; margin-top:8px; background:var(--flaeche); border:1px solid var(--rand);
-  border-radius:12px; padding:12px 14px; max-height:62vh; overflow:auto;
+  position:fixed; z-index:45; right:12px; bottom:12px;
+  width:min(440px,calc(100vw - 24px)); max-height:min(72vh,560px);
+  display:flex; flex-direction:column;
+  background:var(--flaeche); border:1px solid var(--rand2); border-radius:14px;
+  box-shadow:0 18px 44px #000b; overflow:hidden;
 }
-.tr-kopf{display:flex; gap:10px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap}
+.trainer.min{max-height:none; width:min(320px,calc(100vw - 24px))}
+.tr-kopf{display:flex; gap:8px; align-items:center; justify-content:space-between;
+  flex:none; padding:8px 8px 8px 14px; border-bottom:1px solid var(--rand); background:var(--flaeche)}
+.tr-kopf-text{min-width:0}
+.tr-knoepfe{display:flex; gap:6px; flex:none}
+.tr-knopf{width:44px; height:44px; border-radius:10px; background:var(--flaeche2);
+  border:1px solid var(--rand2); color:var(--text); font-size:22px; line-height:1; font-weight:700}
+.tr-knopf:hover{border-color:var(--gold2)}
+.tr-inhalt{overflow:auto; -webkit-overflow-scrolling:touch; padding:10px 14px 12px}
+.trainer.min .tr-inhalt{display:none}
+.tr-an{padding:2px 0 6px}
 .tr-kopf h2{margin:0; font-size:14px}
 .tr-kopf p{margin:2px 0 0; font-size:11.5px; color:var(--leise)}
-.schalter{display:inline-flex; gap:9px; align-items:center; cursor:pointer; padding:6px 4px; font-size:13px}
+.schalter{display:inline-flex; gap:9px; align-items:center; cursor:pointer; padding:6px 4px; font-size:13px;
+  min-height:44px}
 .tr-schalter-input{position:absolute; opacity:0; width:1px; height:1px; pointer-events:none}
 .spur{width:42px; height:24px; border-radius:12px; background:#233; border:1px solid var(--rand2); position:relative; transition:.15s}
 .knopf-s{position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:var(--leise); transition:.15s}
@@ -150,6 +164,11 @@ select{
 .tr-lvl.an{border-color:var(--gold); color:var(--gold2); background:#2a2410}
 .tr-lvl.fertig{box-shadow:inset 0 0 0 1px var(--akzent)}
 .tr-lvl.geheim{color:var(--gold2); border-style:dashed}
+.tr-start{width:100%; min-height:44px; margin:2px 0 8px; border-radius:10px;
+  border:1px solid var(--rand2); background:linear-gradient(180deg,var(--gold2),var(--gold));
+  color:#0b241d; font-weight:700; font-size:14px}
+.tr-start:hover{filter:brightness(1.05)}
+.tr-start:disabled{opacity:.55}
 .tr-geheim{margin-top:10px}
 .tr-optionen{flex:1 1 300px; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; min-width:0}
 .tr-option{display:flex; gap:10px; align-items:flex-start; padding:10px 11px;
@@ -192,6 +211,13 @@ select{
   .pad-links{grid-template-columns:repeat(3,minmax(48px,1fr))}
   .pad button{min-height:56px; font-size:17px}
   .start{padding:12px}
+  /* Handy: der Startknopf muss ohne Scrollen erreichbar sein */
+  .start-bild{display:none}
+  .start-inhalt{gap:10px}
+  /* Handy: offenes Blatt oben, damit die Startknoepfe unten frei bleiben.
+     Minimiert wandert es nach unten und verdeckt die Kopfzeile nicht. */
+  .trainer{left:8px; right:8px; top:8px; bottom:auto; width:auto; max-height:56vh}
+  .trainer.min{left:auto; right:8px; top:auto; bottom:8px; width:min(300px,calc(100vw - 16px))}
   .tr-body{flex-direction:column}
   .tr-raster{flex:1 1 auto}
   .tr-optionen{grid-template-columns:1fr}
@@ -274,7 +300,7 @@ select{
         <ul class="steuerung">
           <li><span class="taste">←</span><span class="taste">→</span> laufen · <span class="taste">↓</span> in die Röhre</li>
           <li><span class="taste">Leer</span><span class="taste">Z</span> springen · <span class="taste">Shift</span><span class="taste">X</span> rennen / Feuerball</li>
-          <li>Münzblöcke geben Pilz, Blume oder Karotte · Stern und Herz liegen im Level</li>
+          <li>Münzblöcke geben Münzen · Stern und Herz liegen im Level</li>
           <li><span class="taste">P</span> Pause · <span class="taste">Esc</span> Vollbild aus</li>
           <li><span class="taste">☝</span> am Handy das Steuerkreuz unter dem Bild</li>
         </ul>
@@ -288,7 +314,8 @@ select{
     </div>
 
     <div class="start-fuss">
-      <button id="start-knopf" class="haupt">WELTKARTE</button>
+      <button id="start-level-knopf" class="haupt">LEVEL STARTEN</button>
+      <button id="start-knopf" class="mini">Weltkarte</button>
       <button id="start-karte" class="mini" hidden>Weltkarte</button>
     </div>
   </section>
@@ -326,10 +353,17 @@ select{
 
   <section id="trainer" class="trainer" hidden aria-label="Trainer">
     <div class="tr-kopf">
-      <div>
+      <div class="tr-kopf-text">
         <h2>Trainer</h2>
-        <p>Nur lokal für dich. Jede Funktion einzeln; ohne Trainer läuft das Spiel unverändert.</p>
+        <p>Nur lokal für dich. Jede Funktion einzeln.</p>
       </div>
+      <div class="tr-knoepfe">
+        <button type="button" id="tr-mini" class="tr-knopf" aria-label="Trainer minimieren" title="Minimieren">–</button>
+        <button type="button" id="tr-schliessen" class="tr-knopf" aria-label="Trainer schließen" title="Schließen">×</button>
+      </div>
+    </div>
+    <div class="tr-inhalt">
+    <div class="tr-an">
       <input type="checkbox" id="tr-aktiv" role="switch" class="tr-schalter-input">
       <label class="schalter" for="tr-aktiv">
         <span class="spur"><span class="knopf-s"></span></span>
@@ -339,7 +373,8 @@ select{
     <div class="tr-body">
       <div class="tr-raster" id="tr-level-feld" hidden>
         <p class="tr-titel2">Level 1–32 <span id="tr-levelinfo">–</span></p>
-        <div id="tr-level" class="tr-level" role="group" aria-label="Level 1 bis 32 direkt starten"></div>
+        <button type="button" id="tr-start" class="tr-start">Level 01 starten</button>
+        <div id="tr-level" class="tr-level" role="group" aria-label="Level 1 bis 32 auswählen"></div>
         <div id="tr-geheim" class="tr-geheim" hidden></div>
       </div>
       <div class="tr-optionen">
@@ -378,6 +413,7 @@ select{
     <p class="status" aria-live="polite">
       <span class="punkt"></span><span id="tr-status">Normalmodus · Mechanik unverändert</span>
     </p>
+    </div>
   </section>
 </main>
 
@@ -394,11 +430,11 @@ select{
 </div>
 
 <script src="../stil.js"></script>
-<script src="daten.js?v=55"></script>
-<script src="karte.js?v=59"></script>
-<script src="anim.js?v=1.9.1"></script>
-<script src="kern.js?v=112"></script>
-<script src="spiel.js?v=131"></script>
+<script src="daten.js?v=56"></script>
+<script src="karte.js?v=61"></script>
+<script src="anim.js?v=1.9.2"></script>
+<script src="kern.js?v=121"></script>
+<script src="spiel.js?v=142"></script>
 <script src="../zurueck.js" data-ziel=".kopf-rechts" data-anfang="1"></script>
 </body>
 </html>

@@ -70,7 +70,7 @@ Damit sind **Räume, Identitäten, Einladungen, Bereitschaft, Wiederverbindung u
 - **Chicago:** `chicago.go`, `bot_chicago.go`
 - **Ship Captain Crew:** `shipcrew.go`, `bot_shipcrew.go`
 - **Baccara:** `baccara.go`, `bot_baccara.go`
-- **Cabo:** `cabo.go`
+- **Cabo:** kein Go-Anteil im Connector (die Go-Fassung ist am 10.12.2026 entfernt); lokale Fassung unter `spiele/kartenspiele/cabo/`
 - **Poker:** `poker.go`, `bot_poker.go`
 - **Bingo:** `bingo.go`
 - **Galgenmännchen:** `galgen.go`, `bot_galgen.go`

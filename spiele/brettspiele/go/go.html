@@ -260,11 +260,12 @@ html[data-stil="buben"] .blattKnopf .primary{background:var(--steinB);color:#fff
   </div>
 </div>
 
+<script src="go-regeln.js"></script>
 <script>
 "use strict";
 
 const VERSION="2.0.0";
-const N=9, PAD=30, STEP=60, KOMI=6.5;
+const N=GoRegeln.N, PAD=30, STEP=60, KOMI=GoRegeln.KOMI;
 const STUFEN=["leicht","mittel","schwer"];
 const STILNAMEN={normal:"Normal",maedchen:"Mädchen",buben:"Buben"};
 /* 65 eigene Bot-Namen – nur für dieses Spiel, keine gemeinsame Quelle. */
@@ -307,85 +308,29 @@ const $=id=>document.getElementById(id);
 const startBild=$("startBild"), spielBild=$("spielBild");
 const statusEl=$("status"), infoEl=$("info"), brettEl=$("brett");
 
-function leer(){return Array.from({length:N},()=>Array(N).fill(null));}
+// Brett, Gruppen, Züge, Ko und Zählung stehen in go-regeln.js.
+function leer(){return GoRegeln.leer();}
 function kopie(b){return b.map(zeile=>zeile.slice());}
 function anderer(c){return c==="B"?"W":"B";}
 function wort(c){return c==="B"?"Schwarz":"Weiß";}
-function drin(r,c){return r>=0&&r<N&&c>=0&&c<N;}
-function nachbarn(r,c){return [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(([a,b])=>drin(a,b));}
-function schluessel(b){return b.map(z=>z.map(x=>x||".").join("")).join("");}
+function nachbarn(r,c){return GoRegeln.nachbarn(r,c);}
+function schluessel(b){return GoRegeln.schluessel(b);}
 
-function gruppe(b,r,c){
-  const farbe=b[r][c];
-  if(!farbe)return {steine:[],freiheiten:0};
-  const steine=[], frei=new Set(), gesehen=new Set(), stapel=[[r,c]];
-  while(stapel.length){
-    const [rr,cc]=stapel.pop(), id=rr+","+cc;
-    if(gesehen.has(id))continue;
-    gesehen.add(id); steine.push([rr,cc]);
-    for(const [nr,nc] of nachbarn(rr,cc)){
-      if(b[nr][nc]===null)frei.add(nr+","+nc);
-      else if(b[nr][nc]===farbe&&!gesehen.has(nr+","+nc))stapel.push([nr,nc]);
-    }
-  }
-  return {steine,freiheiten:frei.size};
-}
+function gruppe(b,r,c){return GoRegeln.gruppe(b,r,c);}
 
 // Ein Zug auf einer Kopie: erst schlagen, dann Selbstmord und Ko prüfen.
-function versuch(b,positionen,r,c,farbe){
-  if(!drin(r,c)||b[r][c]!==null)return {ok:false,brett:b,gefangen:0};
-  const next=kopie(b);
-  next[r][c]=farbe;
-  let gefangen=0;
-  for(const [nr,nc] of nachbarn(r,c)){
-    if(next[nr][nc]===anderer(farbe)){
-      const g=gruppe(next,nr,nc);
-      if(g.freiheiten===0){
-        for(const [gr,gc] of g.steine){next[gr][gc]=null;gefangen++;}
-      }
-    }
-  }
-  if(gruppe(next,r,c).freiheiten===0)return {ok:false,brett:b,gefangen:0};
-  const key=schluessel(next);
-  if(positionen.indexOf(key)>=0)return {ok:false,brett:b,gefangen:0};
-  return {ok:true,brett:next,gefangen};
-}
+function versuch(b,positionen,r,c,farbe){return GoRegeln.versuch(b,positionen,r,c,farbe);}
 
 function alleZuege(b,positionen,farbe){
   const zuege=[];
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-    if(b[r][c]!==null)continue;
     const v=versuch(b,positionen,r,c,farbe);
     if(v.ok)zuege.push({r,c,brett:v.brett,gefangen:v.gefangen});
   }
   return zuege;
 }
 
-function punkte(b){
-  const gesehen=Array.from({length:N},()=>Array(N).fill(false));
-  let schwarz=0, weiss=0, neutral=0;
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-    if(b[r][c]==="B")schwarz++;
-    else if(b[r][c]==="W")weiss++;
-  }
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-    if(b[r][c]!==null||gesehen[r][c])continue;
-    const stapel=[[r,c]], region=[], raender=new Set();
-    gesehen[r][c]=true;
-    while(stapel.length){
-      const [rr,cc]=stapel.pop(); region.push([rr,cc]);
-      for(const [nr,nc] of nachbarn(rr,cc)){
-        if(b[nr][nc]===null&&!gesehen[nr][nc]){gesehen[nr][nc]=true;stapel.push([nr,nc]);}
-        else if(b[nr][nc]!==null)raender.add(b[nr][nc]);
-      }
-    }
-    if(raender.size===1){
-      if(raender.has("B"))schwarz+=region.length;
-      else weiss+=region.length;
-    }else neutral+=region.length;
-  }
-  return {schwarz,weiss,weissGesamt:weiss+KOMI,neutral};
-}
+function punkte(b){return GoRegeln.punkte(b);}
 
 /* ---------------- Darstellung ---------------- */
 function render(){
@@ -797,7 +742,7 @@ function apiAktion(name,d){
   if(name==="feld"||name==="play"){
     let r=Number.isInteger(d.r)?d.r:null, c=Number.isInteger(d.c)?d.c:null;
     if(r===null&&Number.isInteger(d.i)){r=Math.floor(d.i/N);c=d.i%N;}
-    if(!drin(r,c))return {ok:false,fehler:"unbekanntes-feld"};
+    if(!GoRegeln.drin(r,c))return {ok:false,fehler:"unbekanntes-feld"};
     return feldWaehlen(r,c);
   }
   if(name==="pass")return passZug(true);

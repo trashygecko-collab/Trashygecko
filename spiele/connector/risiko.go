@@ -315,6 +315,15 @@ func risikoStartVorrat(anzahl int) int {
 	return risikoStartArmeen6
 }
 
+// risikoSchnellZiel: zu zweit 30 Gebiete, sonst 24. Bei 47 Gebieten stünde
+// sonst schon nach dem Aufstellen 24 : 23 und die Partie wäre sofort vorbei.
+func risikoSchnellZiel(spieler int) int {
+	if spieler == 2 {
+		return 30
+	}
+	return 24
+}
+
 func risikoMissionFuer(g *RisikoSpiel, k int, r *rand.Rand) RisikoMission {
 	arten := []string{"zerstoeren", "kontinente", "gebiete"}
 	art := arten[r.Intn(len(arten))]
@@ -944,7 +953,7 @@ func risikoSiegGrund(g *RisikoSpiel, k int) string {
 	}
 	switch g.Modus {
 	case "schnell":
-		if land >= 24 {
+		if land >= risikoSchnellZiel(len(g.Spieler)) {
 			return g.Spieler[k].Name + " hält 24 Gebiete."
 		}
 	case "kontinent":
@@ -973,13 +982,6 @@ func risikoSiegGrund(g *RisikoSpiel, k int) string {
 			return g.Spieler[k].Name + " hält alle Hauptstädte."
 		}
 	case "team":
-		mitglieder := 0
-		for i := range g.Spieler {
-			if g.Spieler[i].Team == g.Spieler[k].Team && g.Gebiete[g.Hauptstaedte[i]].Besitzer == k {
-				mitglieder++
-			}
-		}
-		_ = mitglieder
 		alle := true
 		for _, def := range risikoGebiete {
 			if g.Spieler[g.Gebiete[def.ID].Besitzer].Team != g.Spieler[k].Team {

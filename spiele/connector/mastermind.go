@@ -209,7 +209,12 @@ func mastermindAktion(room *Room, id, aktion string, rate []int) (int, string) {
 			g.Note = "Versuche aufgebraucht – " + mastermindAusgang(g) + "."
 			return 0, ""
 		}
-		g.Turn = mastermindOther(farbe)
+		// Wer keine Versuche mehr hat, setzt aus – der andere ist weiter dran.
+		gegner := mastermindOther(farbe)
+		if g.Zuege[1-sitz] >= g.Max {
+			gegner = farbe
+		}
+		g.Turn = gegner
 		g.Note = goCount(g.Zuege[sitz]) + ". Versuch: " + goCount(schwarz) + " schwarz, " +
 			goCount(weiss) + " weiß – " + mastermindName(g, g.Turn) + " ist dran."
 

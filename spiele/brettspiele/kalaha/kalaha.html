@@ -409,6 +409,7 @@ html[data-stil="buben"] .start input{background:#0a0d10;border-color:#6dff4a66;c
 </div>
 
 <script src="../../netz.js"></script>
+<script src="kalaha-regeln.js"></script>
 <script>
 const RED=0;
 const BLUE=1;
@@ -525,21 +526,8 @@ function beadHTML(count,color){
   return html;
 }
 
-function ownStore(player){
-  return player===RED?6:13;
-}
-
-function opponentStore(player){
-  return player===RED?13:6;
-}
-
 function isOwnPit(index,player){
-  if(player===RED) return index>=0 && index<=5;
-  return index>=7 && index<=12;
-}
-
-function oppositePit(index){
-  return 12-index;
+  return KalahaRegeln.eigeneMulde(index, player===RED?"red":"blue");
 }
 
 function sleep(ms){
@@ -558,46 +546,15 @@ function saeen(mulde){
   if(pits[mulde]===0) return {ok:false, fehler:'mulde-leer'};
 
   const player=current;
-  let stones=pits[mulde];
-  pits[mulde]=0;
+  const r=KalahaRegeln.saeen(pits, player===RED?"red":"blue", mulde);
+  pits=r.pits;
   zuege++;
 
-  let position=mulde;
-  const verteilt=[];
-
-  while(stones>0){
-    position=(position+1)%14;
-
-    // Das gegnerische Sammelbecken wird übersprungen.
-    if(position===opponentStore(player)) continue;
-
-    pits[position]++;
-    verteilt.push(position);
-    stones--;
-  }
-
-  // Prüfen, ob der letzte Stein in einer eigenen, vorher leeren Mulde landet.
-  let gefangen=0;
-
-  if(isOwnPit(position,player) && pits[position]===1){
-    const opposite=oppositePit(position);
-
-    if(pits[opposite]>0){
-      gefangen=pits[opposite]+pits[position];
-
-      pits[ownStore(player)]+=gefangen;
-      pits[position]=0;
-      pits[opposite]=0;
-    }
-  }
-
-  const bonus=position===ownStore(player);
   let ende=false;
-
-  if(checkGameEnd()){
+  if(r.ende){
     finishGame();
     ende=true;
-  }else if(bonus){
+  }else if(r.bonus){
     current=player;
   }else{
     current=player===RED?BLUE:RED;
@@ -607,10 +564,10 @@ function saeen(mulde){
     ok:true,
     mulde:mulde,
     spieler:player,
-    ziel:position,
-    verteilt:verteilt,
-    gefangen:gefangen,
-    bonus:bonus,
+    ziel:r.ziel,
+    verteilt:r.verteilt,
+    gefangen:r.gefangen,
+    bonus:r.bonus,
     ende:ende,
     zuege:zuege,
     tick:zuege
@@ -672,31 +629,21 @@ async function play(index){
 }
 
 function checkGameEnd(){
-  const redEmpty=pits.slice(0,6).every(n=>n===0);
-  const blueEmpty=pits.slice(7,13).every(n=>n===0);
-
-  return redEmpty || blueEmpty;
+  return KalahaRegeln.seiteLeer(pits,"red") || KalahaRegeln.seiteLeer(pits,"blue");
 }
 
 function finishGame(){
-  // Alle übrigen Steine werden eingesammelt.
-  for(let i=0;i<6;i++){
-    pits[6]+=pits[i];
-    pits[i]=0;
-
-    pits[13]+=pits[i+7];
-    pits[i+7]=0;
-  }
-
+  const r=KalahaRegeln.einsammeln(pits);
+  pits=r.pits;
   finished=true;
   if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
 
-  const red=pits[6];
-  const blue=pits[13];
+  const red=r.rot;
+  const blue=r.blau;
 
   let sieger=null;
-  if(red>blue) sieger=0;
-  else if(blue>red) sieger=1;
+  if(r.sieger==="red") sieger=0;
+  else if(r.sieger==="blue") sieger=1;
 
   const kopf=sieger===0?namen[0].toUpperCase()+' GEWINNT!'
     :sieger===1?namen[1].toUpperCase()+' GEWINNT!'

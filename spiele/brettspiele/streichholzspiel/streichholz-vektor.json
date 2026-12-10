@@ -1,0 +1,172 @@
+{
+  "beschreibung": "Streichholzspiel: 21 Hölzer, 1 bis 3 je Zug, das letzte Holz verliert.",
+  "total": 21,
+  "erlaubt": [
+    {
+      "anzahl": 1,
+      "rest": 21,
+      "ok": true
+    },
+    {
+      "anzahl": 3,
+      "rest": 21,
+      "ok": true
+    },
+    {
+      "anzahl": 0,
+      "rest": 21,
+      "ok": false
+    },
+    {
+      "anzahl": 4,
+      "rest": 21,
+      "ok": false
+    },
+    {
+      "anzahl": -1,
+      "rest": 21,
+      "ok": false
+    },
+    {
+      "anzahl": 3,
+      "rest": 3,
+      "ok": true
+    },
+    {
+      "anzahl": 3,
+      "rest": 2,
+      "ok": false
+    },
+    {
+      "anzahl": 1,
+      "rest": 1,
+      "ok": true
+    },
+    {
+      "anzahl": 2,
+      "rest": 1,
+      "ok": false
+    },
+    {
+      "anzahl": 1,
+      "rest": 0,
+      "ok": false
+    }
+  ],
+  "zuege": [
+    {
+      "titel": "Drei von 21 (Kupfer)",
+      "rest": 21,
+      "anzahl": 3,
+      "farbe": "red",
+      "restNeu": 18,
+      "naechste": "blue",
+      "beendet": false,
+      "sieger": "",
+      "verlierer": ""
+    },
+    {
+      "titel": "Eins von 21 (Gold)",
+      "rest": 21,
+      "anzahl": 1,
+      "farbe": "blue",
+      "restNeu": 20,
+      "naechste": "red",
+      "beendet": false,
+      "sieger": "",
+      "verlierer": ""
+    },
+    {
+      "titel": "Zwei von 18 (Gold)",
+      "rest": 18,
+      "anzahl": 2,
+      "farbe": "blue",
+      "restNeu": 16,
+      "naechste": "red",
+      "beendet": false,
+      "sieger": "",
+      "verlierer": ""
+    },
+    {
+      "titel": "Drei von 3 (Gold) – letztes Holz",
+      "rest": 3,
+      "anzahl": 3,
+      "farbe": "blue",
+      "restNeu": 0,
+      "naechste": "blue",
+      "beendet": true,
+      "sieger": "red",
+      "verlierer": "blue"
+    },
+    {
+      "titel": "Eins von 1 (Kupfer) – letztes Holz",
+      "rest": 1,
+      "anzahl": 1,
+      "farbe": "red",
+      "restNeu": 0,
+      "naechste": "red",
+      "beendet": true,
+      "sieger": "blue",
+      "verlierer": "red"
+    },
+    {
+      "titel": "Zwei von 2 (Gold) – letztes Holz",
+      "rest": 2,
+      "anzahl": 2,
+      "farbe": "blue",
+      "restNeu": 0,
+      "naechste": "blue",
+      "beendet": true,
+      "sieger": "red",
+      "verlierer": "blue"
+    }
+  ],
+  "reihen": [
+    {
+      "titel": "Siebenmal drei, Kupfer verliert",
+      "start": "red",
+      "zuege": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "rest": 0,
+      "beendet": true,
+      "verlierer": "red"
+    },
+    {
+      "titel": "Elf Züge, Kupfer verliert",
+      "start": "red",
+      "zuege": [
+        1,
+        2,
+        3,
+        1,
+        2,
+        3,
+        1,
+        2,
+        3,
+        1,
+        2
+      ],
+      "rest": 0,
+      "beendet": true,
+      "verlierer": "red"
+    },
+    {
+      "titel": "Ein Holz, Gold verliert",
+      "start": "blue",
+      "zuege": [
+        1
+      ],
+      "rest": 20,
+      "beendet": false,
+      "verlierer": ""
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 Einzelspieler-Nachbau mit 32 Leveln und sieben geheimen Ausgängen, gebaut nach der
 ROM-Rekonstruktion (Phasen 7–11). Läuft komplett lokal, ohne Server, ohne Netz.
 
-Stand: **Version 1.24.1** (Phase 58, Bosslevel ohne belegten Abschluss; Phase 62: Doku-Nachtrag, keine Codeaenderung).
+Stand: **Version 1.25.22** (Phase 86: Schwebegenger stehen still).
 
 ## Steuerungs- und Spezialbewegungs-Audit (Phase 43, 1.19.9)
 
@@ -344,8 +344,9 @@ gleicher Tasteneingabe.
 Original nur nach Bossbesiegung abschließbar; ein Durchspielversuch in Level 6
 endete vor dem Boss), die 79 „Effekt, verschwindet“- und 7
 „Reset/Metamorphose“-Objekte, 23 Objekte ohne Grafik (Arten 53, 62, 63, 81,
-98, 99 – ihre Sprite-Indizes zeigen in `$C0B1/$CF11` auf ungültige Einträge,
-sie werden also von eigener Codestelle gezeichnet), die genaue Bewegung der
+98, 99 – ihre Sprite-Indizes zeigen in `$C0B1/$CF11` auf ungültige Einträge;
+für die geprüften Indizes 191 und 222 zeichnet das Original **nichts**,
+Phase 89), die genaue Bewegung der
 319 „Vertikal/Schweben“-Objekte sowie Musik und Soundeffekte.
 
 ## Schwebobjekte und Bossversuche (Phase 17)
@@ -355,6 +356,9 @@ Gemessen im Original (PyBoy, ROM Rev-B, Levelzustände aus Phase 4):
 - **Art 17 und 19 stehen völlig still** – x- und y-Spanne 0 über 257 Bilder
   (Art 17 in Level 1) bzw. 355 Bilder (Art 19 in Level 12). Die bisherige
   Sinusbewegung ist dort entfernt; beide Arten bleiben auf ihrer Levelhöhe.
+  *Einschränkung (Phase 99):* Das gilt nur, solange Mario weit weg ist. Läuft
+  Mario vorbei, driftet der Art-17-Slot später nach rechts/unten (siehe
+  Phase 99).
 - **Art 58 senkt sich treppenweise**: in Level 12 von y = 400 auf 424, alle
   8 Bilder 2 px (0,25 px/Bild), danach Ruhe. Im Nachbau fährt sie jetzt
   dieselben 24 px in 2-px-Schritten und bleibt dann stehen (vorher: endlose
@@ -464,260 +468,322 @@ Item-Art aus **`$A26C`** und setzt daraus den Zustand `$A216`:
 | 5 | Extraleben (`$A460=9`) | `$34AC` |
 
 Im Nachbau setzt die Aufnahme den Zustand **direkt** (nicht `max`) – wie `$3455`.
-Item-Objekte fallen 1 px/Bild, laufen dann 0,5 px/Bild und drehen an Wänden um;
-Berührung sammelt sie ein.
+Die Bewegung der QA-Items (`K.gibItem`: 1 px/Bild fallen, dann 0,5 px/Bild
+laufen) ist weiterhin ein Prüfhaken, keine Levelmechanik; die platzierten
+Stern-/Herz-/Mondobjekte bleiben stehen.
 
-### Welcher Block welches Item auslöst (Phase 34, gemessen)
+### Blocksystem: $00/$01/$02/$03/$7E (Phase 90, ROM-belegt)
 
-Belegt ist, dass der Kopfstoß die Kachel über dem Kopf (**`$A20D`**) liest und
-nach der Kachel **und** nach Marios Zustand (**`$A216`**) verzweigt. Damit ist
-die feste Zuordnung „0x00 = Pilz, 0x03 = Blume“ aus Phase 33 **nicht belegt** –
-ob sie inhaltlich falsch ist, sagt die Messung nicht. Routine `$1993` (Kachel
-lesen ab `$1996`):
+Quelle ist die Disassembly der Blockroutinen **$1993** (Klassifikation),
+**$5960** (Slot anlegen) und **$5997** (Bildtakt) sowie die Gegenprobe in
+sml2-rs (`block_bonk`, `block_update`). Diese Fassung ersetzt die
+Nachbau-Zuordnungen aus Phase 33–38.
 
-| Kachel | Zustand 0 | Zustand ≥ 1 | Stelle |
+| Kachel | Zustand 0 (klein) | Zustand ≥ 1 (groß) | Kachel danach |
 | --- | --- | --- | --- |
-| `$00` | Zweig **2** | Zweig **1**, `$A478=1` | `and a` → `$19B0` |
-| `$03` | Zweig **6** | Zweig **5**, `$A478=1` | `cp $03` → `$19C1` |
-| `$01` | Münze (`$A460=7`, `$A26C` bleibt 0) | dito | `cp $01` → `$19D2` |
-| `$7E` | Zweig **3** | dito | `cp $7E` → `$19AC` |
-| ab `$04` | keine Reaktion (`ret nc`) | | `cp $04` |
+| `0x00` | Typ 2: Bild 2 `0x18`, Bild 8 zurück `0x00` | Typ 1: Bild 2 `0x60`, Slot endet Bild 40 | Ziegel bleibt bzw. zerbricht |
+| `0x03` | Typ 6: Bild 2 `0x18`, Bild 8 zurück `0x03` | Typ 5: Bild 2 `0x7F`, Slot endet Bild 40 | Fragezeichenblock bleibt bzw. verbraucht |
+| `0x01` | Typ 3 + Typ 4, **eine Münze**, Bild 8 `0x07` | dito | Münze |
+| `0x02` | Typ 3, Bild 8 `0x07` | dito | zerbrochen |
+| `0x7E` | Typ 3, Bild 8 `0x07` | dito | versteckter Block aufgedeckt |
 
-Der Zweig geht als Typ in die Objektliste **`$AA80`** (`$5960`). Typ 1 und 5
-zeichnen das aufsteigende Item als Spritepaar **101/102** (`$5A07`). Typ 2
-schreibt in Bild 2 die Kachel `0x18` (`$5BFC`) und in Bild 8 Kachel 0 (`$5BBC`);
-Typ 6 ist **kein** Durchfaller – die Bytes bei `$59DA` sind `cp $06` /
-`jp z, $5B7E`, sein Handler schreibt in Bild 8 Kachel 3 (`$5BC8`). Beides ist in Phase 36
-gemessen (Abschnitt „Typ 2 und 6“).
+**Wichtig:** Die Sprites **101/102** aus `$5A07` sind das **Münzenpaar**,
+kein Power-up. Typ 1/5 zeichnen es für die Dauer des Slots; Typ 2/3/6 zeichnen
+den hüpfenden Block (Sprite 66). **Kein Block erzeugt ein Item.** Ein
+Blocktreffer läuft über den `$2F72`-Tail und aktiviert nur ein bereits im
+Slot liegendes Typ-`$80`-Objekt. Diese Objekte sind **doch** in den 949
+Levelobjekten enthalten: als Item-Posen der Arten 18/19/20/25 (70 Stück).
+Die frühere Aussage „nicht enthalten“ war falsch; Phase 91 belegt die Kette.
+Im Nachbau gibt es weiterhin **keinen Pilz, keine Blume und keine Karotte
+aus Blöcken**, weil die Zuordnung Objekt → versteckender Block offen ist.
 
-**Im Emulator nachgemessen** (PyBoy 2.9.0, ROM Rev-B, Zustände `L32` und `L04`):
-Testkachel in genau die Rasterzelle gelegt, die `$1EFA` liest, dann von unten
-angesprungen. Die Zelle ist `$B000 + Spalte·256 + Zeile` mit
-`Spalte = ((($B7−16)&$F0)>>4) | (($B8&$0F)<<4) + $B0` und
-`Zeile = ((($B9−8)&$F0)>>4) | (($BA&$0F)<<4)`; Gegenprobe: der Wert an dieser
-Adresse war in jedem Bild gleich `$A20D`.
-
-| Kachel | Zustand | `$A460` | `$A478` | Objekt `$AA80` |
-| --- | --- | --- | --- | --- |
-| `00` | 0 | `02` | `00` | Typ **02** |
-| `00` | 1 | `02` | `01` | Typ **01** |
-| `03` | 0 | `02` | `00` | Typ **06** |
-| `03` | 1 | `02` | `01` | Typ **05** |
-
-Damit sind die Code-Zweige im laufenden Spiel bestätigt: **0x00 und 0x03 sind
-beide Item-Blöcke**, und derselbe Block liefert je nach Zustand einen anderen
-Zweig; eine feste Kachel→Item-Tabelle ist damit nicht belegt.
-
-**Welche Item-Art entsteht (zweite Messung):** Nach dem Code kommt die Art
-**nicht** aus der Kachel, sondern aus dem Kunstbyte des Item-Objekts. Die
-Aufnahme läuft über `$2DC6`:
-`ld a,[$A2A9]` / `bit 7,a` / `and $7F` / `ld [$A26C],a` – ist Bit 7 im Kunstbyte
-gesetzt, geht die Art direkt nach `$A26C`, sonst greift die normale
-Power-up-Logik über `$A244`.
-
-| Level | Kunstbyte `$A2A9` | `$A244` | `$A26C` | `$A216` danach |
-| --- | --- | --- | --- | --- |
-| L02 | `84` | `1C` | `04` (Stern) | 0 |
-| L18 | `88` | `05` | `08` (Mondphysik) | 0 |
-
-Gemessen im Aufnahmebild (PyBoy 2.9.0, Rev-B, Autopilot rechts + Sprung im
-26-Bilder-Takt): L02 stößt in Bild 1137 an (`$A460=08`), Bild 1138 wird
-aufgenommen; L18 nimmt in Bild 252 auf. `$A216` blieb in beiden Fällen 0 – die
-Art ändert den Zustand nicht.
-
-**Warum aus dem Testblock kein Item kam:** Die Sprite-Kacheln **101/102**, die
-Typ 1 und 5 zeichnen, sind in den Messleveln mit HUD-Ziffern belegt (Bank
-`$8000`, `$8650`/`$8660` = „5“/„6“, Bild `temp/phase34/spr_L32.png`). Die
-Item-Grafik wird also levelweise in diese Kacheln geladen; fehlt sie, bleibt
-`$A26C` 0, auch wenn der Verzweigungszweig stimmt.
-
-**Echte Blockstöße über alle Zustände** (Autopilot, je 1400 Bilder, `probe14.py`):
-L01 `$A460=07`/Material `70`, L06 `07`/`60`, L11 `08`/`60`, L13 `07`/`60` und
-`03`/`60`, L16 `07`/`54` und `07`/`55`, L22 `08`/`60`, L25 `08`/`5C`,
-L27 `07`/`54` (2×), L32 `08`/`60`. `$A478` blieb überall 0 (Zustand 0),
-`$A26C` nur bei den beiden Aufnahmen oben.
-
-**Fazit:** Eine belegte Zuordnung *Kachel + Zustand → Art 1–5* liegt nicht vor;
-die Nachbau-Zuordnung aus Phase 33 ist dadurch nicht widerlegt, nur unbelegt.
-Belegt sind zwei getrennte Ketten: Kachel + `$A216` → Objekttyp 1/2/5/6
-(Tabelle oben) und Kunstbyte des Item-Objekts → Art in `$A26C`. Welche Kunstbytes
-die Item-Objekte tragen, ist jetzt gemessen (Phase 35, nächster Abschnitt):
-Block-Items tragen **kein** Kunstbyte, levelabhängige Kunstbytes gibt es nur bei
-platzierten Item-Objekten. Der Nachbau folgt seit dem
-5.12.2026 dieser Verzweigung: `kern.js` liest `mario.power` als `$A216` und
-gibt Zustand 0 die schwächere, Zustand ≥ 1 die stärkere Art (0x00 → Art 1
-Pilz / Art 2 Blume, 0x03 → Art 2 Blume / Art 3 Karotte). Im Browser geprüft
-(Block in der Kopfzelle, Sprung): alle vier Fälle stießen an und warfen
-Pilz, Blume, Blume, Karotte aus.
-
-**Im echten Level durchgespielt (5.12.2026):** Level 1 über den Spielstart
-geladen und mit Tasteneingabe (rechts + Sprung) zu den Blöcken gelaufen;
-Trainer nur „unverwundbar“, weil an beiden Blockstellen Gegner stehen.
-Die Blöcke liegen in Level 1 in Zeile 28: `0x00` in den Spalten 82–88,
-`0x03` in Spalte 240 (daneben 242/Zeile 26 und 244/Zeile 24). Angestoßen,
-aufgenommen, Zustand notiert:
-
-| Block | Zustand vorher | Meldungen | Item | Zustand nachher |
-| --- | --- | --- | --- | --- |
-| `0x00` Spalte 84 | 0 | `block`, `super`, `power` | Pilz | 1 |
-| `0x00` Spalte 85 | 1 | `block`, `power` | Blume | 3 |
-| `0x03` Spalte 240 | 3 | `block`, `power` | Karotte | 2 |
-| `0x03` Spalte 240 (Neustart) | 0 | `block`, `power` | Blume | 3 |
-
-Im letzten Fall zeigt das HUD „Feuer“, und Taste B (X/Shift) erzeugt einen
-Feuerball (`feuer`-Meldung, Objekt fliegt 4 px/Bild). Damit sind Power-up
-und Feuerball über die Blöcke erreichbar. Beobachtung: Das Item erscheint
-in der Kopfzelle des angestoßenen Blocks und wird beim Hochspringen im
-selben Bild aufgenommen; ein Herausfallen und Auflaufen trat nicht auf
-(Spawnpunkt und Einsammelradius sind Nachbau, nicht gemessen).
-
-**Abweichung zu Phase 29:** dort wechselten 0x00/0x03 nur bei Zustand ≥ 1 die
-Kachel. Im Nachbau liefern sie auch bei Zustand 0 ein Item – sonst ist kein
-Power-up erreichbar. Bleibt als offener Punkt dokumentiert.
-
-### Welches Kunstbyte tragen die Item-Objekte (Phase 35, gemessen)
-
-Zwei getrennte Wege, beide nachgemessen (PyBoy 2.9.0, Rev-B):
-
-**1. Block-Items tragen kein Kunstbyte.** Der Block-Handler **`$5960`** (Bank 1)
-schreibt in den Spawn-Eintrag `$AA80` nur Typ, Frame und Position (`$5968`–`$598F`);
-ein Kunstbyte setzt er nicht. Die Typen 1 und 5 zeichnen das aufsteigende Item im
-Steigbild als festes Spritepaar **101/102** (`$5A07`), Typ 2 und 6 hüpfen nur den
-Block selbst (Sprite-Mapping 66, `$5B8A`) und schreiben die Kachel `0x18`
-(`$5BFC`, Phase 36). `$A2A9` wird ausschließlich aus
-dem Kunstbyte eines Objekt-Slots gelesen (`$2FED` → `$3007`, `$2D7D` → `$2EDD`,
-`$2F72` → `$2FAE`); `$2DC6` macht daraus nur dann eine Art, wenn Bit 7 gesetzt ist,
-sonst läuft die normale Power-up-Logik.
-
-Gemessen an echten `0x00`/`0x03`-Blöcken: Mario per Weltkoordinate unter die
-Blockzelle gesetzt, gesprungen, `$A20D`/`$A460`/`$A478`/`$A2A9`/`$A26C` und die
-Objektliste `$AD00` gelesen (`blockprobe.py`). In **L01 (Spalte 84 und 240), L02
-(245), L09 (139) und L22 (213)** stieß der Block in beiden Zuständen an:
-
-| Level/Block | Zustand | `$A460` | `$A478` | `$A2A9` | `$A26C` |
-| --- | --- | --- | --- | --- | --- |
-| L01 c84 (`0x00`) | 0 / 1 | `02` / `02` | `00` / `01` | `00` / `00` | `00` / `00` |
-| L01 c240 (`0x03`) | 0 / 1 | `02` / `02` | `00` / `01` | `00` / `00` | `00` / `00` |
-| L02 c245 (`0x00`) | 0 / 1 | `02` / `02` | `00` / `01` | `00` / `00` | `00` / `00` |
-| L09 c139 (`0x00`) | 0 / 1 | `02` / `02` | `00` / `01` | `00` / `00` | `00` / `00` |
-| L22 c213 (`0x00`) | 0 / 1 | `02` / `02` | `00` / `01` | `00` / `00` | `00` / `00` |
-
-In keinem Fall entstand ein Slot mit Kunstbyte ≥ `80` in `$AD00`; `$A2A9` und
-`$A26C` blieben 0. Der Block wählt also den **Typ**, nicht die Art – ein
-levelabhängiges Kunstbyte für Block-Items gibt es nicht.
-
-**2. Levelabhängige Kunstbytes gehören zu platzierten Objekten.** Autopilot über
-alle 29 Zustände (2000 Bilder, `slot_scan.py`), Kunstbyte des Objekt-Slots (`+18`)
-gesammelt. `80` = kein Sonderitem (Art 0), `81` = Art 1 (Pilz), `84` = Art 4
-(Stern), `88` = Art 8 (Mondphysik):
-
-| Level | Kunstbytes der Slots |
-| --- | --- |
-| L11, L22, L25 | `80`, `81` |
-| L18 | `80`, `88` |
-| L02, L04, L07, L15, L16, L23, L27, L28, L30, L32 | `80` |
-| übrige Zustände | kein Slot mit Kunstbyte ≥ `80` gesehen |
-
-Aufgenommen und damit belegt: **L02 `84` → Art 4 (Stern)** (Bild 1137/1138,
-`probe15.py`) und **L18 `88` → Art 8** (reproduziert, Bild 248; `$A216` bleibt 0).
-
-**Folge für den Nachbau:** Beide großen Zweige (Typ 1 für `0x00`, Typ 5 für `0x03`)
-zeichnen im Steigbild dasselbe Paar 101/102. Die Karotte aus `0x03` bei Zustand ≥ 1
-ist damit nicht belegt – sie bleibt eine Nachbau-Entscheidung, ebenso das Item bei
-Zustand 0 (Typ 2 und 6 zeichnen keins).
+Die Aufnahme `$3451` bleibt unverändert: Art 1 = Pilz, 2 = Blume,
+3 = Karotte, 4 = Stern, 5 = Extraleben. Sie gilt für platzierte Item-Objekte
+und für den QS-Haken `K.gibItem`, nicht für Blocktreffer.
 
 ### Platzierte Item-Kunstbytes als echte Items (Phase 37)
 
-Die beiden gemessenen Kunstbyte-Objekte stehen jetzt als Items in `daten.js`
-(Feld `art` je Objekt, von `kern.js` wie `$A2A9` gelesen). Der L02-Stern war
-schon als Art-20-Item vorhanden und trägt das Byte jetzt ausdrücklich; das
-L18-Objekt Typ `0x18` war bisher ein schadender Faller.
+Die beiden gemessenen Kunstbyte-Objekte stehen weiterhin als Items in
+`daten.js`: L02 Typ `0x14` mit `0x84` (Stern), L18 Typ `0x18` mit `0x88`
+(Mondphysik). Beleg: L02 nimmt mit `$A2A9=84` / `$A26C=04` auf, L18 mit
+`$A2A9=88` / `$A26C=08`; `$34D9` setzt für Art 8 Bit 2 von
+`sMoonPhysics` (Wert 4). Die übrigen Item-Arten 15/20/21 (`ITEM_ART`)
+bleiben platzierte Herz- und Sternobjekte.
 
-| Level | Objekt | Kunstbyte | Art | Wirkung im Nachbau |
-| --- | --- | --- | --- | --- |
-| L02 | Typ `0x14`, x 392 / y 424 | `84` | 4 Stern | 300 Bilder unverwundbar |
-| L18 | Typ `0x18`, x 304 / y 192 | `88` | 8 Mondphysik | setzt Mondbit 2 = Wert 4 (`modus |= 4`), Wirkung Phase 39 |
+### Umsetzung und Prüfung (Phase 90)
 
-Beleg: L18 Slot 2 trägt `+18 = 88` und wird in Bild 248 aufgenommen
-(`$A26C=08`, `$A216=0`); L02 nimmt in Bild 1138 mit `$A2A9=84` / `$A26C=04`
-auf. `$34D9` setzt für Art 8 `set 2,[sMoonPhysics]`, also Bitnummer 2 = Wert 4;
-der Nachbau setzt dasselbe Bit. Die Physik von Bit 2 ist seit Phase 39 portiert
-(Wasser-Tabelle und Schweben mit gehaltenem A).
+`kern.js` hat die alten Sofort-Kacheln und die vier erfundenen
+Block-Items entfernt:
 
-Geprüft (Node und Chromium, Server 8765, Level 2 und 18): beide Items sind an
-ihrer Stelle sichtbar (Canvas-Pixel), verschwinden beim Kontakt und melden
-`stern` bzw. `mond`; L02 setzt `unverwundbar=300`, L18 `modus=4`. Mario wurde
-per `TGKern.setze` in Itemnähe gesetzt, nicht hingelaufen. Das zweite
-L18-Objekt Typ `0x18` (x 1648) bleibt Gegner – dafür liegt keine
-Kunstbyte-Messung vor.
+- `blockTreffer(c,r,id)` bildet `$1993` ab: `0x00` → Typ 2/1,
+  `0x03` → Typ 6/5, `0x01` → Typ 3 + Münze, `0x02`/`0x7E` → Typ 3.
+- `blockStoss(c,r,typ)` legt nur den Slot an; `blockAnims` schreibt die
+  Kachel erst bei Bild 2 und räumt bei Bild 8 (Typ 2/3/6) bzw. Bild 40
+  (Typ 1/5) auf.
+- `bohrerStoss` ruft dieselbe Klassifikation auf, statt vier Kacheln fest
+  zu setzen.
+- Die Münze aus `0x01` nutzt die 25 Höhenwerte aus `$5AE0` über 50 Bilder.
+- Der Stern setzt nach `$3489` die 16-Bit-Zeit **4·256+64 = 1088 Bilder**;
+  die früheren 300 waren ein Nachbau. Ein Extraleben wird bei 99 gekappt
+  (`$34AF`, BCD-Inkrement).
 
-### Typ 2 und 6: was kleiner Mario am Block bekommt (Phase 36, gemessen)
+`pruefung.js` prüft für alle 19 `0x00`- und die erreichbare `0x03`-Zelle
+in Level 1 beide Zustände, die Kacheln bei Bild 2 und Bild 8/40, sowie
+`0x01`, `0x7E` und die Sternzeit. Ergebnis: **263/263**. Regression Level 1–32
+und der Spurtest laufen unverändert.
 
-Der offene Punkt aus Phase 35: bei Zustand 0 schickt `$1996` die Kachel `0x00`
-in Typ 2 und `0x03` in Typ 6. Beide sind echte Handler: **`$5B70`** (Typ 2) und
-**`$5B7E`** (Typ 6). Die fünf Bytes bei `$59DA` sind keine Datentabelle, sondern
-`cp $06` / `jp z, $5B7E` – Typ 6 hat also einen eigenen Handler, der sich mit
-Typ 2 den Zweig **`$5BFC`** (Bild 2) und die Zeichnung **`$5B8A`** (Sprite-Mapping
-66) teilt. In Bild 8 räumt jeder Handler den Eintrag ab und schreibt seine
-Kachel: Typ 2 Kachel 0 (`$5BBC`), Typ 6 Kachel 3 (`$5BC8`).
+### Versteckte Typ-$80-Items: die vollständige Kette (Phase 91, ROM-belegt)
 
-Gemessen (PyBoy 2.9.0, Rev-B, Level 1): Mario per Weltkoordinate unter den
-echten Block gesetzt, `$A216` = 0 bzw. 1, gesprungen, je Bild Typ, Frame,
-Blockzelle und Schatten-OAM (`$A100`) gelesen. Die Blockzelle stammt aus der
-`$1EFA`/`$5CF1`-Formel über `$B7`–`$BA` (`0x00` in Spalte 84 → `$CC54`, `0x03`
-in Spalte 240 → `$CCF0`):
+**1. Wo und wie werden sie angelegt?** Die Leveldaten bestehen aus 3-Byte-
+Records (X, Y, Art). Die Art-ID ist zugleich der Animationsindex. Die
+Item-Posen sind die Arten **18, 19, 20 und 25**; sie kommen in den 949
+Objekten **70-mal** vor (18: 15, 19: 23, 20: 15, 25: 17). ROM-Handler:
+18/19/25 → `$4758`, 20 → `$4755` (T1 und T2 gleich).
 
-| Bild | Zelle bei `0x00` (Typ 2) | Zelle bei `0x03` (Typ 6) | OAM |
-| --- | --- | --- | --- |
-| vor dem Stoß | `00` | `03` | – |
-| 2–7 | `18` | `18` | 4 Sprites `A9`/`AA` an der Blockzelle |
-| ab 8 | `00` | `03` | – |
+**2. Wie werden sie einem Block zugeordnet?** Nicht durch ein Byte, sondern
+nur über die Position. Der Blockstoß legt in `$5960` einen Stoß-Slot an und
+ruft am Ende **`$2F72`**. Diese Routine prüft jedes Objekt im Slot ohne
+Statusflag (`+23 = 0`) gegen den Stoßpunkt:
+`|dy| < $10` (16 px) und `|dx| < $14` (20 px). Bei Treffer setzt sie
+`+23` Bit 5 und – nur bei Art `$80` – `$A256 = $FF`.
 
-Die Kachel `0x18` schreibt `$5BFC` (`ld a,24`, Bild 2) bei beiden Typen. Die vier
-Sprites `A9`/`AA` sind der Block selbst, der 2 px hochhüpft (y 84 → 82 → 86) –
-**kein Item**. Zum Vergleich Zustand ≥ 1 (Typ 1/5): dieselbe Zelle steht ab Bild 2
-auf `0x60` bzw. `0x7F` und bleibt, und es kommen vier Sprites `9D` dazu, die von
-y 68 auf 52 steigen (Bild 3–11). Das ist das aufsteigende Item; bei Zustand 0
-fehlen sie, ein Objekt-Slot entsteht nicht (Phase 35), `$A2A9`, `$A26C` und
-`$A216` bleiben 0.
+**3. Unter welchen Bedingungen werden sie aktiv?** `$1993` liest nach dem
+Stoß `$A256`. Ist es gesetzt, gibt ein `$01`-Block **keine** Münze; das
+Pose-Objekt steigt stattdessen auf: Zustand 1, alle 2 Bilder `y − 1`,
+**8 px**, dann Zustand 2 (Ruhe). Die Kontaktklasse ist `Art + $70`.
 
-Ein zweiter Stoß in derselben Messung läuft genau gleich ab (Typ 2/6, Zelle `18`,
-wieder zurück) – der Block bleibt also stehen und lässt sich beliebig oft stoßen.
+**4. Welche Rolle spielen Objektlisten und Spawnroutinen?** Der Level-Record
+wird erst beim Spawn in einen von 16 Slots à 32 Byte ab `$AD00` kopiert
+(Aktivfenster Kamera ±`$60`, Scan ±`$70`, Lebensfenster ±`$A0`). Die Pose
+wartet dort unsichtbar mit `defeat_mode = $80` und Kontakt `$80`; erst der
+Stoß macht sie greifbar. Kein Spawn erzeugt das Item neu – es liegt schon
+in der Liste.
 
-**Folge:** Im Original wirft ein `0x00`/`0x03`-Block bei Zustand 0 nichts aus. Der
-Nachbau gibt dort bewusst ein Item (sonst wäre kein Power-up erreichbar); das ist
-die einzige Abweichung an dieser Stelle.
+**5. Wie entstehen Pilz, Blume und andere Power-ups?** Beim Einsammeln
+setzt `$2DC6` aus der Kontaktklasse `$A26C = (Art + $70) & $7F = Art − 16`.
+`$3451` deutet das:
 
-### Blockanimation im Nachbau gegen das Original (Phase 38, gemessen)
-
-Original (PyBoy Rev-B, L01 c84 `0x00` / c240 `0x03`, `typ26e.py`): bei
-Zustand 0 steht die Zelle **6 Bilder** auf `0x18` (Bild 5–10) und springt
-dann auf `00` bzw. `03` zurück; der Block bleibt stoßbar. Bei Zustand ≥ 1
-(Typ 1/5) erscheint **kein** `0x18`: die Zelle steht ab Bild 2 auf `0x60`
-bzw. `0x7F` und bleibt. Der Block hüpft dabei 2 px (OAM y 84 → 82 → 86).
-
-Nachbau (`kern.js`, dieselben Blöcke und Zustände, `blockanim.js`; gezählt
-ab Sprungbeginn nach 3 Bildern Standzeit):
-
-| Zustand | vor dem Stoß | 6 Bilder | danach |
-| --- | --- | --- | --- |
-| 0 (`0x00`) | `00` | `18` (Bild 5–10) | `60` |
-| 1 (`0x00`) | `00` | `18` (Bild 5–10) | `60` |
-| 0 (`0x03`) | `03` | `18` (Bild 5–10) | `7F` |
-| 1 (`0x03`) | `03` | `18` (Bild 5–10) | `7F` |
-
-Dauer und Reihenfolge stimmen damit bei Zustand 0. Abweichungen:
-
-| Punkt | Original | Nachbau |
+| Art | `$A26C` | Wirkung |
 | --- | --- | --- |
-| Zustand ≥ 1 | `0x60`/`0x7F` ab Bild 2, kein `0x18` | 6 Bilder `0x18`, Zielkachel erst ab Bild 11 |
-| Kachel danach (Zustand 0) | zurück auf `00`/`03`, Block wieder stoßbar | `0x60`/`0x7F`, Block verbraucht |
-| Blockbewegung | Block hüpft 2 px (OAM y 84 → 82 → 86) | nur Kachelwechsel, kein Versatz |
+| 18 | 2 | Zustand 3 = Feuerblume |
+| 19 | 3 | Zustand 2 = Karotte |
+| 20 | 4 | Stern (`$A271`/`$A272`) |
+| 25 | 9 | 80 Münzen (`$34F4`, BCD, Deckel 999) |
 
-Die letzte Zeile ist reine Darstellung. Die zweite hängt an der bewussten
-Nachbau-Entscheidung, auch bei Zustand 0 ein Item zu geben (Phase 36):
-`blockStoss` setzt `0x18` sofort beim Stoß und stellt nach genau 6 Bildern
-die Zielkachel – die 6-Bilder-Dauer ist damit belegt, nicht nur gesetzt.
+**Der versteckende Block ist eine Kachel der Karte, kein Objekt
+(10.12.2026 nachgemessen).** Für alle 70 Posen steht die Blockkachel in der
+Zelle **eine Reihe unter der Pose** (gleiche Spalte, `(x>>4, (y>>4)+1)`):
+44-mal `$01`, 21-mal `$7E` (versteckter Block), 5-mal `$00`; zwei Reihen
+tiefer steht keine (0 von 70). Die frühere Angabe „keine Blockkachel im
+32-px-Umfeld“ war falsch, sie prüfte die falsche Reihe. Messung:
+`arbeit/temp/pose_umfeld.js` über alle 949 Objekte aus `daten.js` und die
+Rasterbytes.
+
+**Die ROM-Kette für genau diese Kacheln:** `$1999` liest die gestoßene
+Kachel aus `$A20D` und teilt sie zu – `$7E` → Typ 3 ohne Münze (`$19AE`),
+`$00` → Typ 2 (`$19B2`), `$01` → Münze + Typ 3 (`$19D4`), `$03` → Typ 6/5
+(`$19C3`). Im `$01`-Zweig setzt `$19D4` `$A220 = $FF`, ruft `$2C6F`
+(Blockhub Typ 3) und liest `$A256`; ist es gesetzt, kehrt `$19E5` **vor** dem
+Münzruf `$2C7A` zurück (`$19E4`: `fa 56 a2` – `a7` – `c0`). `$A256` setzt
+allein `$2F72`/`$2FB1` (`$2FEA`: `cp $80`) für ein Objekt im Stoßfenster.
+Damit ist belegt: Pose über einem `$01`-Block → keine Münze, die Pose steigt
+auf.
+
+**Prüfung:** `pruefung.js` prüft die Kachelreihe unter jeder Pose („Pose hat
+Blockkachel eine Reihe tiefer“, 70/70) und setzt im Posen-Test den Block
+jetzt in diese Reihe statt auf den Posenplatz. Ergebnis **467/467**.
+
+**Geklärt im Emulator (10.12.2026): `+$12` ist bei der Pose `$80`.** In L28
+(Pose Art 19 bei 232/232) liest der Slot `+$12 = $80` und `+$17 = $00` über
+alle geprüften Bilder; gewöhnliche Objekte derselben und anderer Level (Art
+17, 21, 24, 87, 91 in L18) haben dort `$00`. `$2FB1` überspringt Objekte mit
+`+$12 = 0` und setzt `$A256` nur bei `$80`. Sto\u00df am `$01`-Block unter der
+Pose (Mario x 239): `$A220 = $FF` (M\u00fcnze angefordert), `$A256 = $FF` \u2013
+`$19E5` kehrt damit vor dem M\u00fcnzruf `$2C7A` zur\u00fcck. Die M\u00fcnze entf\u00e4llt
+wirklich. Der Nachbau macht es jetzt genauso: `kern.js` `blockTreffer`
+(0x01) l\u00e4sst die M\u00fcnze aus, wenn eine versteckte Pose im Sto\u00dfffenster
+liegt (|dy| < 16, |dx| < 20). Pr\u00fcfungen: \u201e0x01 unter Pose gibt keine
+Muenze\u201c und die Gegenprobe \u201e0x01 ohne Pose gibt eine Muenze\u201c (gleiche
+Stelle, Pose vorher aus der Liste genommen).
+
+### Gegnerbewegungen aus Bank 22 (Phase 2, Beginn)
+
+Die Art-Tabelle ist aus der ROM gelesen: **`$58040` (96 Wörter)** für Level
+1–10, **`$59C07` (112 Wörter)** für Level 11–32 (`$AF06`). Jede Art springt
+über `rst $28` in ihre Routine. In `kern.js` ersetzt sind:
+
+| Art | Handler | Regel (ROM) | Im Nachbau gemessen |
+| --- | --- | --- | --- |
+| 13 | `$58541` | Piranha: 32 px hoch (1 px/Bild), 48 Bilder offen, 32 zurück, 32 Ruhe (4 Takte je 8 Bilder); wartet, solange Mario < 24 px nah steht | 160 → 128 in 32 Bildern, 48 halten, 32 zurück, 32 Ruhe |
+| 7 (L11+) | `$59E06` | Vertikalschweber: 48 px, 1 px je 2 Bilder, 16 Takte Pause, zurück | 736 → 688 in 96 Bildern, 32 halten |
+| 95 (L1–10) | `$59E06` | dito | 752 → 704 in 96 Bildern |
+| 25 | `$4758` | Item-Pose, steht still | y über 60 Bilder unverändert |
+| 77 (L1–10) | `$59545` | Boo: steht bei Blickkontakt, verfolgt sonst mit 1 px X je 4 Bilder; Y über die 17 Werte `$59125` | Blickkontakt: x 16 Bilder konstant; weggeschaut: x wandert zum Spieler |
+| 7 (L1–10) | `$584CB` | Rohr-Piranha unten: 32 Schritte `y+1`, 32 zurück, 24 Ruhe; Auslöser Abstand ≥ 24 px | 5 px in 10 Bildern (0,5 px/Bild) |
+| 66 (L11+) | `$584CB` | dito; das Original hat **keinen** Levelzweig – L23/L24 laufen über denselben Handler wie L11 | L23 geprüft: 32 px ab (1 px je 2 Bilder), 32 px auf, 24 Bilder Ruhe, x fest |
+| 80 (L11) | `$5A992` | 64 Schritte abwärts, 64 aufwärts, je 1 px auf geraden Bildern | umgesetzt, im Test nicht aktiv erreichbar |
+| 64 (L1–10) | `$593DA` | Deckenfaller: wartet auf 48 px Nähe, fällt mit `$5B451`+1, steigt 1 px/Bild bis zur 18-px-Deckenprobe | umgesetzt, im Test nicht aktiv erreichbar |
+| 67 (L1–10) | `$59487` | Ruhe 128, 15 Schritte aufwärts (`$5B4A4`), 48 Ruhe, 1 px je 2 Bilder abwärts, 64 Ruhe | umgesetzt, im Test nicht aktiv erreichbar |
+| 87 (L1–10) | `$59AAD` | Blink-Drifter: 1 px X je 2 Bilder (Start links), 32-px-Bogen aus vier Legs (`$7488`/`$74A7`) | x −15 px in 30 Bildern, y +23 px |
+| 95 (L11+) | `$5B28C` | Floater waagerecht: 18 Schritte à `$74A1` = 32 px, dann Fallkurve zurück, Umkehr nach jedem Leg | 32 px links in 18 Bildern, Höhe konstant |
+| 40 (L5) | `$58BCB` | Vertikalplattform: 20 Bilder hoch, 20 zurück, dann 40 hoch, 40 zurück (`state ^= 7`), je 1 px/Bild; Kontakt $20 | trägt Mario in 40 Bildern 20 hoch und 20 zurück, max. 1 px Abweichung, kein Schaden |
+| 41 (L5) | `$58BBA` | dito mit 44 px halber Spanne | trägt 30 px in 30 Bildern (mit QS-Kamera) |
+| 47 (L16), 97 (L25) | `$58E12` | steigende Plattform: wartet, steigt auf Mario 64 px, nach dem Absteigen 16 Bilder Verzögerung, dann 1 px/Bild zurück | 47 trägt 38 px in 40 Bildern (2 Bilder Anlauf), 97 30 px (QS). Absteigen von 47: 16 Bilder still, dann 1 px/Bild 19 px zurück auf die Starthöhe, dort fest |
+| 65 (L4) | `$59431` | **bleibt bei der Originalmessung aus Phase 80**: 18 Bilder still, dann 1 px je 4 Bilder, y fest, Pendeln ±25 um x0 | unverändert, Phase-80-Messung gilt |
+| 66 (L4) | `$5945A` | fällt mit `$5B451` bis zum Grund, läuft dann im Körper `$582FB`/`$5831A` 1 px je 2 Bilder, dreht an Wand und Kante; Kontakt 72 | y 224 → 240, danach x 2088 → 2077 ohne Rücksprung |
+| 62 (L1–10) | `$5934A` → `$5902D` | Auftauchen: Zustand 0 setzt Kontakt 0 und wählt nach `rDIV & 7` einen von acht Offsets (`$59082`/`$5908A`), dann 48 Slotbilder Zustand 3 (Sprite `$70`) und 48 Slotbilder Zustand 4 (Kontakt `$52`); danach Verfolgung: alle 4 Slotbilder Stufe ±1 in `$59125` (0…16), y um dy, x um `3−|dy|`, Blick zu Mario (`$5B3C6`) | Zustand 3 und 4 je 96 Bilder (Spielbilder), in dieser Zeit keine Bewegung; Stufe 8 → 16 in 64 Bildern, danach y +3 je 4 Bilder und x steht; alle acht Offsets einzeln geprüft. Grafik seit Phase 95 aus `$C0B1`: Zustand 3 wechselt 108/109 (8 Bilder), Zustand 4 wechselt 112/113 (4 Bilder), Box 16 × 24 |
+| 65 (L11+) | `$630E` → `$5A30E` | Waagerechtläufer: Zustand 0 setzt Kontakt `$48`, blickt zu Mario, Spanne 56 und Nachladen 112; Zustand 1/2: 1 px je Slotbild, bei Spanne 0 wird 112 nachgeladen, `state ^= 3`, Flip dreht | 56 px links in 112 Bildern (0,5 px/Bild), dann 112 px zurück in 224 Bildern, dann wieder; y fest |
+| 77 (L11+) | `$6773` → `$5A773` | Kanonen-Ameise: Kontakt `$4D`, Budget 24 (dann 48), 1 px je Slotbild; bei Budget 0 Zielen (Sprite `$94`, wenn Mario über der Figur, sonst `$93`) 16 Bilder, dann Schuss (Anim 78, Sprite `$91`, SFX 17), Erholung 32, danach `state ^= 3` | 24 px in 48 Bildern, Zielen 32 Bilder, Erholung 64 Bilder, dann Drehung mit Budget 48. **Geschoss fehlt** (Anim 78 nicht entschlüsselt) |
+| 87 (L11+) | `$6A71` → `$5AA71` | Wartender Schwimmer: Kontakt `$48`, Zustand 3 mit Stufe 8, wartet auf Mario unter 32 px (nur x), dann 8 px auf und ab, 1 px je Slotbild | bei Mario 80 px weg: 40 Bilder still; bei 20 px: 8 px auf, 8 px ab, 0,5 px/Bild, endlos |
+| 102 (L25) | `$6C3C` → `$5AC3C` | Fallklotz: Zustand 0 setzt Blink 16, Kontakt `$48`, Zustand 3; 3 wartet auf Mario unter 48 px; 1 fällt mit `$7488` + 1 px je Slotbild bis zur eigenen Bodenprobe (dann Zustand 2, Ton 10); 2 steigt 1 px je Slotbild bis 32 px über dem Anker eine Kachel < `$38` steht, dann zurück in 3 | wartet 40 Bilder still, fällt 81 px, steigt wieder, stoppt an der Decke und geht in Zustand 3 zurück |
+| 63 (L11) | `$6258` → `$5A258` (nur Mode B); in Mode A `$59376` | **untersucht, nicht umgesetzt.** T2 ist eine Absenkplattform: Kontakt `$20`, aufgesetzt 24 px nach unten (1 px je 2 Bilder), beim Verlassen 16 Bilder Pause, dann 1 px/Bild zurück; Zustand 3 lädt den Spawn-Record neu. Das T1-Programm `$59376` ist dagegen eine Blink-Zündschnur, die nach 128 + 64 Bildern als Art 62 wiederkehrt (Kontakt `$52`, Sprite `$70`, Zähler 48); sie kommt in den Leveldaten nicht vor (Art 63 steht nur in L11) | nicht umgesetzt: Sprite 191 hat in der extrahierten Mode-B-Tabelle **keine Teile**, damit sind Trefferbox und Sichtbarkeit ohne erfundene Werte nicht belegbar. Nachtrag Phase 95: 191 ist neben 222 der **einzige** Sprite-Wert im ganzen Spiel ohne Teile; 222 gehört in L25 zu Art 98/99. **ROM-Beleg:** In der Mode-B-Tabelle `$CF11` zeigen die Einträge 191, 222 und 223 alle auf `$4201`, und dort steht als erstes Byte `$80` – die Teileliste ist also **absichtlich leer** (0 Teile). Das ist keine Lücke der Extraktion. Der Sprite hat damit im Original keinen Zeichenweg über die Teile-Tabelle; die sichtbare Plattform kommt aus Kacheln oder einer eigenen Zeichenroutine. Im Umfeld von x 776/y 656 stehen die Kacheln `$65/$66/$74`, keine davon ist in `kern.js` eine Wand. Die Plattform ist also entweder mit anderen Kacheln gezeichnet oder über einen zweiten Darstellungsweg; beides ist ohne Emulatorbild nicht belegt. Die belegte Absenkbewegung bleibt als Beschreibung stehen |
+
+**Art 62 und der Zufall (`rDIV`).** Die Startrichtung ist das nächste freie Bit
+der Slot-Maske `+31`, gesucht ab `rDIV & 7` (`$59136`). `rDIV` ist die
+Hardware-Uhr; im Nachbau gibt es sie nicht. Ersatz ist `frame & 7`. An
+Bildgrenzen zählt `rDIV` je Bild um 274 Schritte, also um 2 in den unteren drei
+Bits – dort sind nur die geraden Richtungen 0/2/4/6 erreichbar. Der QS-Haken
+`K.p62RichtungQS(n)` erzwingt für die Prüfung jede der acht Richtungen. Folge
+der Unsicherheit: die Figur kann gegenüber dem Original um bis zu 44 px
+versetzt auftauchen. Das bleibt offen; es betrifft nur die Lage, nicht die
+Zustände.
+
+**Phase 95: Art 102 im Rohcode.** `$6C3C` (Bank 22) trägt seine Zustandsliste
+im Code: `f0 df ef 47 6c 5f 6c 65 6c 54 6c` ist `rst $28` mit `$6C47` (Zustand
+0), `$6C5F` (1), `$6C65` (2) und `$6C54` (3). Zustand 0: `3e 10 e0 de` (Blink
+16), `3e 48 e0 e2` (Kontakt `$48`), `3e 03 e0 df` (Zustand 3). Zustand 3:
+`cd b4 74` (Abstand), `fe 30` (48), `d0` (zurück, wenn weiter weg), `3e 01 e0
+df`. Zustand 1: `cd b6 75` (Sprite-Takt) und `c3 fb 53` (Sprung in den Fall
+`$53FB`). Zustand 2: `cd b6 75`, `cd 90 3b` (Deckenprobe), `fa 2f af` +
+`cb 57` Bit 2, dann `06 01` + `cd 2d 3d` (1 px hoch) oder `3e 03 e0 df`
+(zurück in Zustand 3). Der Nachbau in `kern.js` folgt dieser Kette 1:1,
+inklusive Ton 10 beim Aufsetzen. Das Geschoss von Art 77 (Anim 78) fehlt
+weiterhin.
+
+**Nachtrag zu Art 62 in Level 11+.** Die Phase-94-Annahme „dort Ruhelage“
+stützt sich nur auf `OBJEKT_FEST`. Der Port von `$5A236` beschreibt den
+Handler aber als **Förderband** (Kontakt `$20`, trägt einen stehenden Fahrgast
+1 px je 2 Bilder nach rechts). Die Leveldaten passen dazu (Sprite 153, fünf
+Teile, flache Lage). Nicht geändert, weil das Tragen waagerecht in `kern.js`
+fehlt und der Sprite-Takt `$75D3` (−2/+1/+1) auf 151/152 führt – 151 hat in
+der Teiletabelle keinen Eintrag. Bleibt offen.
+
+**Grafikfehler L04 (Phase 95, Art 53/62).** Gemeldet war ein Gegner in L4, der
+wie eine falsch zusammengesetzte Schnecke aussah. Ursache, in zwei Schritten
+belegt:
+
+1. **Falsche Tabelle in den Daten.** Die beiden Objekte Art 53 (x 3088) und
+   Art 62 (x 3296) tragen in `daten.js` die 8-teilige Liste von Eintrag 108
+   aus `$CF11` (Tabelle für Level 11–32). In Level 1–10 gilt `$C0B1`, und
+   dort ist Eintrag 108 **leer** (`$4201`, erstes Byte `$80`). Alle anderen
+   Objekte in L4 stimmen mit `$C0B1` überein (Art 65/116 = Kacheln 203–207,
+   Art 66/118 = 208–212, Art 64/114 = 195–200) – nur diese zwei Einträge
+   nicht. Die Schnecke war also das Bild aus der falschen Spielhälfte.
+2. **Sprite-Wechsel fehlte.** `$5902D` (Art 53) und `$5934A` (Art 62)
+   springen in denselben Körper. Zustand 3 lässt das Bild alle 8 Bilder
+   zwischen 108 und 109 wechseln (108 ist leer, 109 zwei Kacheln 227), also
+   blinkt die Figur beim Auftauchen. Am Ende von Zustand 3 setzt der Handler
+   `$FFDB = $70` (112) bei Art 62 bzw. `$6E` (110) bei Art 53; Zustand 4
+   wechselt dann alle 4 Bilder zwischen 112/113 bzw. 110/111.
+
+**Korrektur.** `p62Koerper`/`p62Grafik` in `kern.js` setzen Sprite, Teile und
+Box jetzt aus `$C0B1` (Werte wie gelesen). Der Zweig gilt für Art 53 **und**
+62, steht vor dem Läufer-Zweig (Art 53 trägt in L4 das Muster „Läufer“ und
+lief vorher als gewöhnlicher Läufer) und nutzt die Zeiten 48 (Art 62) bzw. 24
+(Art 53) Bilder je Zustand. Die Box folgt den Teilen: Zustand 4 = 16 × 24
+px, x −8, y −24.
+
+**Sprite-Geometrie am ROM geprüft (Nachtrag).** Die Zeichenroutine liegt bei
+CPU `$4000` (ROM-Datei `0xC000`) und ist der Beweis für Reihenfolge und
+Bezugspunkt:
+
+```
+f0 d8 fe 02 c0   ldh a,[$FFD8]; cp 2; ret nz
+cd 90 40         call $4090
+21 11 4f         ld hl,$4F11        ; Mode B
+fa 06 af a7 20 03  ld a,[$AF06]; and a; jr nz
+21 b1 40         ld hl,$40B1        ; Mode A (Datei $C0B1)
+fa 3e af a7 c0   ld a,[$AF3E]; and a; ret nz
+f0 e2 fe 80 c8   ldh a,[$FFE2]; cp $80; ret z
+f0 db 16 00 5f cb 23 cb 12 19  ; Sprite aus $FFDB, Zeiger = Tabelle + 2*Sprite
+...  1a fe 80 c8   Teilbyte 0; $80 = Ende
+     80 fe a0 30  y = $FFD9 + Byte0, verwerfen ab $A0
+     1a 81 fe a8 30  x = $FFDA + Byte1, verwerfen ab $A8
+     1a 22        Kachel
+     1a ae 22     Attribut xor $AF2B (Flipbits des Objekts)
+     2f d6 07     gespiegelt: x = 248 - Byte1
+```
+
+Damit gilt: erster Wert = **Y**, zweiter = **X**, beide relativ zur
+Objektposition auf dem Bildschirm; Kachel danach, Attribut zuletzt; Ende `$80`;
+Reihenfolge wie in der Liste (überlappende Teile überdecken die früheren);
+Spiegelung `248 − dx` (bei diesen Sprites gleich `xmin + xmax − 8 − dx` im
+Renderer). `P62_TEILE` stimmt für die Sprite 109, 110, 111, 112 und 113
+Element für Element mit `$C0B1` überein (`vergleich.js`: „Alle sechs Sprites
+stimmen mit der ROM überein“). Die Tabelle ist außerdem an ihrer Wirkung
+geprüft: mit `$C0B1` ergeben 114 (Gesicht), 116 und 118 geschlossene Figuren,
+mit `$CF11` und der L04-Kachelbank nur Bruchstücke.
+
+**Datenursache behoben.** Die zwei falschen Liste standen in `daten.js` (L4 Art
+53 x 3088 und Art 62 x 3296). Dort steht jetzt `"teile":[]` – genau das, was
+`$C0B1[108]` sagt. 949 Objekte unverändert, nur die zwei Listen entfernt
+(705 958 → 705 726 Byte). Der Kernel setzt die Bilder weiter zur Laufzeit, weil
+Sprite 109/112 erst der Handler wählt.
+
+**Aussehen der Figur.** Sie ist original so: In Zustand 3 zeigt 109 nur die
+zwei Augenkacheln (227, eine gespiegelt), mit `$C0B1[108] = leer` dazwischen
+also ein Blinken. In Zustand 4 kommen die fünf Teile 176, 185, 186, 187, 188;
+das obere Teil (176) sitzt laut Tabelle bei **dx −5**, also absichtlich 3 px
+neben dem 8-px-Raster (Flügel). Kein Teil wurde verschoben.
+
+**Prüfung.** 11 neue Prüfungen: Zustand 3 zeigt nur 108/109 (leer bzw. zwei
+Kacheln 227), Zustand 4 zeigt 112/113 bzw. 110/111 mit genau den fünf Teilen
+aus `$C0B1`, Box 16 × 24, Art 53 steht in Zustand 3 still. Stand: **383/383**.
+Sichtprüfung in L4 (Browser, Objekt bei x 3280/y 404): Zustand 3 zeigt die
+kleine Zwei-Kachel-Figur, Zustand 4 die 16 × 24 hohe Figur; die Schnecke ist
+weg. Bilder: `arbeit/temp/phase95/art62-l4-z3-109.png`,
+`…/art62-l4-z4-112.png`, alt: `…/p95-art62-mit.png`.
+
+**Plattformen tragen Mario (Phase 93).** `kern.js` führt 40/41/47/97 als
+Klasse `plattform`: Sie schaden nicht, Mario landet auf der Oberkante der
+Trefferbox, wird je Bild um dasselbe dy verschoben und behält `boden=true`.
+Der Traeger wird vor der Objektschleife bestimmt (Toleranz 6 px, X-Überlappung
+6…26 px). Beim Aufsetzen zählt zuerst die Plattform, dann die Kachelprobe.
+Getestet sind Aufstieg, Richtungswechsel (Art 40: 20 hoch, 20 zurück),
+fehlender Schaden und das Absteigen von 47 nach dem Verlassen (16 Bilder
+Verzögerung, dann 1 px/Bild zurück auf die Starthöhe, dort fest). Der
+Abstiegstest hält das Objekt mit `K.aktiviereQS` im Speicher, weil `$42D5`
+es beim Wegsetzen sonst abräumt und auf der Levelposition neu startet.
+Dasselbe gilt jetzt auch für 97 (L25, mit QS-Kamera): 16 Bilder still, dann
+1 px/Bild zurück, dort fest, und ein neuer Fahrgast startet den Aufstieg
+wieder. **Nicht getestet:** Herunterdrücken bei Abwärtsfahrt.
+
+**Art 66 Start- und Folgezustand (ROM-belegt):** Der Spawn `$8CA8` legt den
+Slot neu an und löscht `+9..+31`; das Zustandsbyte `+15` steht damit auf 0,
+und der Handler fällt im Körper `$5B451`. Beim Aufsetzen ruft der Fallkörper
+(`$5943E` für 65, `$59467` für 66) die Routine `$5B3C6` auf: Mario-X größer als Objekt-X setzt `+15 = 2`, kleiner
+oder gleich setzt `+15 = 1` (dazu Sprite-Flip 0 bzw. `$20`). `kern.js` setzt
+denselben Wert (`mario.x > o.x ? 2 : 1`); die frühere Annahme ist damit
+belegt. Geprüft in `pruefung.js`: Zustand 1 bei Mario links (Lauf nach links)
+und Zustand 2 bei Mario rechts (Lauf nach rechts).
+
+**Prüfhaken für Prüfungen:** `K.kameraQS(x,y)` setzt die Kamera,
+`K.aktiviereQS(art,nr)` holt ein Objekt in den Speicher und schützt es vor der
+160-px-Räumung `$42D5`. Beide sind nur für QS; im Spiel ungenutzt. Art 41 und
+97 brauchen sie, weil die Kamera-Y des Nachbaus an ihrer Levelstelle nicht
+zur ROM-Lage passt (Art 41 liegt 168 px über der Kamera, Art 97 wird beim
+ersten Bild mit der Startkamera abgeräumt).
+
+**Offen (weiter alter Nachbau):** Das Piranha-Geschoss (Anim 14) fehlt.
+**Neu umgesetzt:** 62 für Level 1–10 (`$5934A`, siehe Tabelle). Für Level 11+
+gelten dort andere Programme (`$5A236` für 62, `$5A258` für 63); Art 62 bleibt
+dort bei der gemessenen Ruhelage (`$3E` in `OBJEKT_FEST`), Art 63 ist
+untersucht, aber ohne belegbare Trefferbox nicht umgesetzt. Ebenfalls offen:
+102 (`$6C3C`, Handler nicht entschlüsselt),
+65 in Level 11 (`$630E`), 66 in L23/24 (`$44CB`) sowie 77 (`$6773`) und
+87 (`$6A71`) in Level 11+. 64 und 67 sind umgesetzt, aber in der Prüfung
+nicht aktiv erreichbar (Kamera-Y des Levels liegt über 160 px unter ihnen);
+sie gelten deshalb als **nicht getestet**.
 
 ### Mondbit 2: Sprung und Fall (Phase 39, gemessen)
 
@@ -3810,3 +3876,1355 @@ treibt dabei von x 1313 auf 1346 in den `$11` bei x 1368 (Kasten 1360…1376,
 y 105…121). Eine Sprung-Sperre hilft dagegen nicht; ein zusätzliches Bremsen
 im Fall (Rechts loslassen) brachte L32 auf 8 Türen, kostete aber L5 (9 → 4)
 und L1 (2839 → 2154) und wurde deshalb nicht eingebaut.
+
+## Phase 83: Fehlende Gegnerbilder aus der zweiten Mapping-Tabelle (1.25.19)
+
+**Spielermeldung:** „Gegner bewegen sich falsch oder fehlen.“ Der Verdacht ließ
+sich an den Leveldaten belegen: **24 Objekte in 32 Leveln hatten `"teile":[]`**,
+also gar kein Bild. Sie liefen unsichtbar mit, waren unsichtbar tödlich und
+ohne Trefferbox sinnlos.
+
+**Ursache:** Es gibt zwei Mapping-Tabellen (`$C0B1` für Level 1–10, `$CF11` für
+11–32, gewählt über `$AF06`). Der Bau hat jedes Objekt nur in seiner eigenen
+Tabelle aufgelöst. Ein Index darf dort aber planmäßig auf `$80` (leer) zeigen –
+dann liefert die **andere** Tabelle die Teile:
+
+| Level | Art | Index | eigene Tabelle | andere Tabelle |
+| --- | --- | --- | --- | --- |
+| L04 | `$35` Läufer | 108 | `$C0B1` → `$4201` = `$80` (leer) | `$CF11` → 8 Teile |
+| L24 | `$35` Läufer | 49 | `$CF11` → `$4201` = `$80` (leer) | `$C0B1` → 8 Teile |
+
+**Beleg aus dem Original (PyBoy, L04.state):** Art `$35` steht bei x 416/y 192
+mit Slot+11 = 108, im Bild sichtbar als Schnecke (`orig_L04.png`). Dieselbe
+Stelle im Nachbau war leer.
+
+**Änderung (`daten.js`, Werkzeug `arbeit/temp/mario16/fuelle_gegnerbilder.py`):**
+Fehlt die eigene Tabelle, wird die andere genommen. **10 Objekte** haben jetzt
+ein Bild: L04 acht (`$35` fünf, `$3E` drei), L24 zwei (`$35`). **Nachtrag (Phase 89):** Von diesen 10 Bildern sind sechs
+wieder entfernt – die L04-Objekte bei y 192.
+Sonst keine
+Änderung an Regeln, Tempo oder Kollision.
+
+**Geprüft (Browser, 900×760):** L04 Art `$35` wird bei x 412/y 192 gezeichnet
+(Schnecke, Bild `gegner4_L4_gross.png`), läuft 24,5 px in 200 Bildern; L24 Art
+`$35` läuft 100 px in 200 Bildern; L04 Art `$3E` pendelt 38 px in der Höhe.
+Alle 32 Level starten weiter, 30 ohne Konsolenfehler (die zwei Meldungen in L1/L2
+sind ein 404 der Prüfseite `?sweep=1`, kein Spielfehler).
+
+**Weiter offen:** 14 Objekte mit Sprite 191 (L11 acht, L13 drei) und 222 (L25
+drei). Index 191 und 222 zeigen in `$CF11` beide auf `$4201` (Leer-Marke), in
+`$C0B1` auf `$BB00` bzw. `$0840` (kein Zeiger). Nach Phase 89 zeichnet das
+Original dafür **null** Kacheln; **Vermutung, nicht gemessen:** die „großen
+runden Figuren am Himmel“ in `orig_L13.png` sind Art `$48` (Indizes 180–182).
+Eine dritte Bilderquelle ist nach Zeiger und Code nicht belegt. Ihre Sprites
+bleiben deshalb leer.
+
+## Phase 84: Trefferbox der Gegner wieder auf dem Körper (1.25.20)
+
+**Fehler:** Mario lief durch Gegner hindurch. Seit Phase 82 die Leveldaten mit
+Versatz 0 gezeichnet werden (Sprite von `o.y−16` bis `o.y`), stand die
+Trefferbox der Arten 1, 2 und 9 noch auf dem alten Wert `y −22…−10`. Sie lag
+damit 16 px über dem Körper – in der Luft über dem Gegnerkopf.
+
+**Messung (Browser, L01):** Art 9 steht bei x 472/y 496, sein Sprite reicht von
+480 bis 496. Mit der alten Box (474…486, also oberhalb des Sprites) lief Mario
+von x 412 bis 446 **durch** den Gegner, ohne Kontakt (`kontakt` blieb 0).
+Mit der Box `y −6…+6` stoppt er bei **x 438–442** und bekommt den Anstoß
+(`kontakt` 96 Bilder, kein Leben weg – Art 9 ist der Anstoß-Typ aus Phase 45).
+Das ist der im Original gemessene Kontaktpunkt (L01, Art 9, **x 442**, y 468).
+
+**Änderung in `kern.js`:** `ROM_BOX[1|2|9]` von `y:-22` auf **`y:-6`**
+(ROM-Wert aus `$81CF`: X −13…−3, Y −6…+6) und dieselbe Box in `verwandle()`.
+Damit liegen auch die Wandproben (`objektProbenY`) wieder im Körper statt
+darüber.
+
+**Geprüft:** Kontakt von der Seite bei x 438–442 (vorher 0), Anstoß 96 Bilder,
+kein Lebensverlust; alle 32 Level starten ohne Konsolenfehler. **Nicht geprüft:**
+Stampfer auf Art 1/2/9 im Originalvergleich (Art 9 löst laut ROM den Anstoß aus,
+keinen Stomp) und ein Durchlauf bis zum Levelziel.
+
+## Phase 85: Weltkarte wieder begehbar (1.25.21)
+
+**Fehler:** Von der Weltkarte kam man nicht vom Startknoten weg. Ursache:
+Knoten 0 (Hub, Level 1) hat in der ROM-Tabelle `$563A` vier leere Zeiger
+(`$FFFF`), deshalb stand in `karte.js` für ihn **kein** Wegeintrag. Der
+Spieler stand fest; erreichbar war nur dieser eine Knoten.
+
+**Nachgerechnet (Knotennetz in `karte.js`):**
+- vorher ab Knoten 0 erreichbar: **1 Knoten** (nur der Start).
+- Ursache 2: 55 Knoten hatten gar keinen Wegeintrag, obwohl die ROM-Tabelle
+  Zeiger hat.
+- nachher: Wege für **alle Knoten aus der ROM-Tabelle `$563A`** neu gelesen
+  (Zeiger → Bank 24, Kette bis `00`, danach Zielknoten); Knoten 0 bekommt die
+  Wege von Knoten 20 (gleiche Stelle 129/322, Weg nach oben → 19).
+
+**Geprüft (Browser, echter Tastaturweg, `karteStand`):** Start 0 → oben → 19 →
+links → 1 → oben → 3 → rechts → 4 (Level 26), dann A: Level startet, Zeit
+läuft (398). Vorher blieb der Knoten bei jedem Tastendruck stehen.
+
+**Weiter offen:** Über die Karte erreichbar sind **3 von 32 Leveln** (1, 18,
+26). Die anderen liegen auf acht weiteren Karten, die nur über Türen erreichbar
+sind; in den Daten stehen dafür nur **vier** Türen (20→64, 53→54, 50→57,
+106→108) und ein gemessener Kartenwechsel (40→28). Für alle 32 Level fehlt die
+Türliste der ROM. Bis dahin führt die Levelauswahl in der Leiste unter dem Bild
+in jedes Level.
+
+## Phase 86: Tempo der ungemessenen Arten (1.25.22)
+
+**Gemessen im Original** (PyBoy, Rev-B, Savestates L04/L11/L13, je 4000 Bilder,
+Mario läuft rechts mit Sprungtakt; Slot-X = `(Byte+0 << 8) | Byte+1`, Slot-Y =
+`(Byte+3 << 8) | Byte+4`, Art = Byte+5):
+
+```
+$35 (53) L04  Slot 1 x 416 / y 192   über 3768 Bilder unverändert
+$3E (62) L11  Slot 1 x 312 / y 584   über 3888 Bilder unverändert
+              Slot 2 x 360 / y 360   ebenso
+              Slot 5 x 408 / y 376   ebenso
+$50 (80) L11  Slot 4 x 408 / y 176   über 3794 Bilder unverändert
+$51 (81) L13  0 von 693 Bildern bewegt
+$53 (83) L07/L13  1 px in 13 % der Bilder = 0,25 px/Bild (war schon so)
+$3F (63) L11  in 4000 Bildern nie im Slot (y 656 liegt unter dem Kameraband)
+```
+
+**Nachbau vorher:** `$35` und `$51` standen schon still. `$3E` und `$50` fielen
+in den Zweig „Vertikal/Schweben“ ohne eigene Messung und zogen mit
+`o.y += ±0,4` **kumulativ** nach oben: gemessen L11 x 312/y 584 von Bild 110 bis
+184 um **31 px** (584 → 552,8), im Original bleibt y exakt 584.
+
+**Geändert:** eigener Zweig in `kern.js` für `$3E` und `$50` → `o.y = o.y0`.
+Die übrigen ungemessenen Arten behalten die alte Bewegung.
+
+**Nicht geändert:** `$35` (`Läufer`, 0,5 px/Bild im Nachbau) und `$3F`
+(keine Messung, weil die Objekte nie im sichtbaren Band standen). Für beide
+fehlt weiter eine Messung im Original.
+
+**Geprüft:** `node --check` grün; L11 400 Bilder: y-Spanne `$3E` bei x 312
+vorher 37,6 → nachher 0, y-Spanne `$50` 0,4 → 0; alle 32 Level starten ohne
+Konsolenfehler.
+## Phase 87 (1.25.23) – Türen der Weltkarte aus der ROM
+
+**Befund:** Die Türliste der ROM fehlte; die Karte hatte nur die vier
+geratenen Türen (20→64, 53→54, 50→57, 106→108). Damit waren 3 von 32 Leveln
+erreichbar (1, 18, 26).
+
+**Gelesen (ROM Rev-B, Bank 15):**
+- Leveltabelle Datei `0x3C218` (CPU `$4218`), 130 Byte, Wert + 1 = Level,
+  `$FE`/`$FF` = kein Level. Stimmt **ohne Abweichung** mit `karte.js` überein.
+- Verteiler 1 Datei `0x3C60B` (CPU `$460B`), 16 Knoten:
+  `2/25→35`, `9/28→40`, `6/27→50`, `18→60`, `13→70`, `11/29→80`, `21→114`,
+  `103→75`, `110…113`→ eigene Bildschirme 9…12.
+- Verteiler 2 Datei `0x3C673` (CPU `$4673`), 11 Knoten (Rückwege):
+  `35→25`, `40→28`, `45→121`, `48→122`, `64→26`, `70→30`, `74→101`,
+  `80→29`, `92→100`, `116→23`.
+- Jede Routine setzt Knoten `$A840` (`$47CA`) und Bildschirm `$A786`
+  (`$62F7`), also Quelle, Ziel und Karte.
+
+**Geändert (`karte.js`):** 19 neue Kanten aus diesen 22 Türen (drei Paare
+waren schon vorhanden), neues Feld `tueren` mit Quelle je Tür und
+`tueren_quelle`. Kanten jetzt 128. `spiel.js` blieb unverändert: `wkTore`
+leitet die Türen aus den kartenübergreifenden Kanten ab, je Zielkarte eine.
+
+**Nachweis am Knotennetz (Simulation der Spielregeln: Wege + Türen + Escape):**
+- vorher: 3 von 32 Leveln (1, 18, 26), 11 Knoten
+- nachher: **26 von 32 Leveln**, 79 von 130 Knoten
+  (1–24, 26, 31; fehlt 25, 27, 28, 29, 30, 32)
+- Beispielwege: L7 = `0|up→19|right→22|down→15|up→10|up→8|right→9|TOR→40`,
+  L21 = `0|up→19|left→1|up→3|up→24|up→6|TOR→50`,
+  L11 = `0|up→19|right→22|down→15|up→10|right→11|TOR→80`
+
+**Im Browser geprüft** (Playwright, Tasten + `karteStand`), je Level mit
+Neuladen: Tür 9 → Karte 1 Knoten 40 → **L7 startet**, Tür 6 → Karte 3
+Knoten 50 → **L21 startet**, Tür 11 → Karte 6 Knoten 80 → **L11 startet**,
+Tür 22 → Karte 2 Knoten 30 (Zone ohne Levelknoten). 0 Konsolenfehler.
+
+**Weiter offen:** L27 (`102`), L28 (`120`), L29 (`68`), L30 (`38`),
+L32 (`122`) und L25 (hat keinen Knoten). Ursache: ihre Zubringer haben in
+`$563A` keine Kette (`$FFFF`), im Original läuft Mario dort frei. Im Nachbau
+fehlt dafür das freie Laufen auf der Karte. Ein Versuch mit „nächster Knoten
+in Druckrichtung, bis 112 px" erreichte 30 von 32, braucht aber erfundene
+Wege (120 Kanten) – deshalb nicht eingebaut.
+## Phase 88 (1.25.24) – „Vertikal/Schweben“-Arten im Original nachgemessen
+
+**Auftrag:** Der kumulative Drift `o.y += ±0,4` lief noch für alle ungemessenen
+Arten dieses Zweigs. Ein paar davon im Original messen und nur die belegten
+Fälle eintragen.
+
+**Umfang des Zweigs (aus `daten.js`):** 319 Objekte in 24 Arten – `$07`, `$0C`,
+`$0D`, `$11`, `$12`, `$13`, `$14`, `$15`, `$19`, `$28`, `$29`, `$2F`, `$3A`,
+`$3E`, `$3F`, `$40`, `$41`, `$42`, `$43`, `$50`, `$56`, `$5F`, `$61`, `$66`.
+`$5E` gehört **nicht** dazu (Muster „Läufer + Verfolger“).
+
+**Messverfahren:** PyBoy, ROM Rev-B, Savestates `Lnn.state` der 32 Level
+(`pyboy`-Skript `art_spur.py` in `arbeit/temp/mario16`), rechts + Sprung alle
+24 Bilder, Slot-Tabelle `$AD00 + Slot·$20` je Bild gelesen: x = +0/+1,
+y = +3/+4, Art = +5. Gesucht wurden die Arten `$07 $0C $11 $12 $13 $15 $56 $61`
+in den Leveln L4, L5, L6, L7, L8, L11, L16, L18, L22, L23, L25, L27, L28, L32.
+
+**Ergebnis – steht still (x- und y-Spanne 0):**
+
+| Art | Level (Bilder je Slot) | Probe |
+|-----|------------------------|-------|
+| `$11` | L11 2404, L7 1026, L8 693, L25 271 + 139, L22 152, L6 133 | x und y exakt fest |
+| `$13` | L5 1155 (x 200/y 200), L23 298, L28 256 | x und y exakt fest |
+
+Beide Arten sind im Nachbau schon ausgenommen (`o.kind !== 17/18/19/22`), der
+Drift lief dort also nie. Kein Code nötig, nur der Kommentar nennt jetzt die
+Messung.
+
+**Ergebnis – `$0C` schwingt (eingetragen):** drei Stellen gemessen (L8 x 672,
+y0 496; L22 x 480, y0 496; L23 x 992, y0 528). Takt: **50 Bilder Ruhe** auf
+y0, dann **32 px aufwärts mit 1 px je 2 Bilder** (64 Bilder), 2 Bilder oben,
+**32 px abwärts** (62 Bilder) → **Periode 176 Bilder**. Vorher lief die grobe
+Sinusform (±0,4 px/Bild, Amplitude ≈ 37 px).
+
+**Geändert (`kern.js`):** eigener Zweig für `$0C` mit diesem Takt. Der Zähler
+ist ein eigenes Feld `o.f0c` (`% 176`), weil `o.animT` bei diesen Objekten bei
+50 stehen bleibt. Sonst nichts.
+
+**Gemessen, aber bewusst NICHT eingetragen (widersprüchlich):**
+
+| Art | still | bewegt |
+|-----|-------|--------|
+| `$12` | L32 677 B (x 200/y 88) | L4 928 B: y 424…439, Sprung +15, dann −1 je 4 Bilder |
+| `$15` | L27 906, L32 580, L18 261 + 267 (y 408) | L18 Slot 4: x 904→946, y 200→287 |
+| `$56` | L16 889 (x 480/y 728) | L8 3 Slots: x 288→336, y 432→496 (2 px je 2 Bilder) |
+| `$07` | — | L8 307 B: y 440…472, +1 je 2 Bilder (nur eine Stelle) |
+
+Für diese vier fehlt eine zweite, eindeutige Stelle; sie behalten die alte
+Bewegung.
+
+**Nicht messbar:** `$3F` liegt nur in L11 ab x 776, `$5F` nur in L8 ab x 1704.
+Der Messlauf (rechts + Sprung) kommt in L11 bis x 483 und in L8 bis x 499 –
+beide Objekte kamen nie in den Speicher (`$4C31` erzeugt erst bei Kamera+112).
+
+**Nicht angefasst, obwohl gemessen:** `$5E` stand in L8 (x 872, 304 Bilder)
+exakt still – die Art hat aber das Muster „Läufer + Verfolger“ und läuft im
+Nachbau über den Läufer-Zweig. Eine Änderung dort wäre eine eigene Messreihe.
+
+**Geprüft:** `node --check` grün; Sweep im Browser (Playwright, `MarioLand2.
+start({level})` je Level mit Neustart): **32 von 32 Leveln gestartet**, je
+Objekte vorhanden, 0 Seitenfehler. Die volle Schwingung von `$0C` ist im
+Nachbau **nicht** nachgestellt: das Objekt wird in L5 (x 544) nach 153 Bildern
+inaktiv, solange Mario stillsteht – gemessen ist dort nur der Anstieg
+704 → 679,5 mit −0,5 px/Bild (Amplitude 24,5 px im sichtbaren Fenster). Der
+Takt selbst ist im Original belegt (drei Stellen), im Browser aber nicht
+durchgehend beobachtet.
+
+### Phase 88b: `$3E`/`$50` sauber ausgedrückt (1.25.24, kein Verhalten)
+
+**Frage:** Ist der eigene Zweig für `$3E`/`$50` aus Phase 86 die einfachste
+Lösung?
+
+**Befund:** Der Zweig ist inhaltlich richtig, aber die Begründung stand mitten
+im Code und die zwei Arten waren als `o.kind === 0x3E || o.kind === 0x50`
+ausgeschrieben. Jetzt steht eine Tabelle `OBJEKT_FEST` neben `OBJEKT_TEMPO`
+(mit den Phase-86-Zahlen), der Zweig lautet nur noch
+`else if (OBJEKT_FEST[o.kind]) o.y = o.y0;`. Eine neu gemessene Art ist damit
+ein Schlüssel, keine neue Bedingung.
+
+**Warum weiter `o.y = o.y0` und nicht einfach „Drift weglassen“:** Das bloße
+Auslassen (wie bei `$11`, `$12`, `$13`, `$16`) lässt y stehen, wo es gerade
+ist – ein anderer Schreibzugriff im Bild verschiebt das Objekt dann dauerhaft.
+Für `$3E`/`$50` ist „y ist jeden Bild wieder auf der Levelhöhe“ die Aussage der
+Messung, deshalb bleibt das Setzen.
+
+**Nicht geändert:** die Ausnahmeliste `17/18/19/22` (Arten, die schon vorher
+stillstanden) und der Drift `±0,4` für alle übrigen Arten.
+
+**Geprüft:** `node --check` grün; L11 im Browser 900 Bilder (800 davon
+rechts+rennen): `$3E` bei x 312 y 584 über **182** Bilder, bei x 616 y 728 über
+**612** Bilder, y-Spanne **0**; `$50` bei x 408 y 176, Spanne **0** – genau wie
+in Phase 86 gemessen. 32 Start-Aufrufe ohne Fehler, 0 Seitenfehler.
+Cache-Stempel `kern.js?v=116`.
+
+## Phase 89: Sprite 191/222 zeichnen nichts (kein Verhalten)
+
+**Frage:** Woher nehmen die 14 Objekte mit Sprite 191 (L11 acht, L13 drei) und
+222 (L25 drei) ihr Bild?
+
+**Methode:** `$FFDB` je Objekt in der Zeichenschleife abgreifen statt aus dem
+Level zu lesen. L13, 900 Bilder, je Bild Slot-Tabelle `$AD00` und `$FFDB`: Der
+Slot mit Art `$51` und Index 191 schreibt `$FFDB` = **191** (75 Bilder lang),
+die anderen Objekte 180/181/182. Der Wert in der Schleife ist also gleich dem
+Level-Wert; einen anderen Index gibt es nicht.
+
+**Beide Indizes sind Leer-Zeiger:**
+
+| Tabelle | Index 191 | Index 222 |
+| --- | --- | --- |
+| `$CF11` (Level 11–32) | `$4201` (Leer-Marke) | `$4201` |
+| `$C0B1` (Level 1–10) | `$BB00` (kein Zeiger) | `$0840` (kein Zeiger) |
+
+**Was der Zeichner malt** (OAM-Schatten `$A100`, L13, SCX 59): Bild-x des
+Objekts = 376 − (59 + 256) = **61**. Im Schatten stehen genau **6**
+Objekt-Sprites mit den Kacheln `B0 B1 B2 B3 B4 B7` bei x 64/72 und
+y 112/120/128 – das ist die Definition von Index **182** (`$5ACC`, 6 Teile).
+Mit Index **191** kommen **0** Kacheln dazu.
+
+**Folge:** Nach Zeiger und Code gibt es keine dritte Bilderquelle. Index 191
+und 222 zeigen auf dieselbe Leer-Marke, und der Zeichner schreibt dafür kein
+Sprite. Die Aussage „sie werden also von eigener Codestelle gezeichnet“
+(Phase 17) war falsch.
+
+**Vermutung, nicht gemessen:** Die großen runden Figuren in `orig_L13.png`
+sind Art `$48` (Indizes 180–182), nicht Art `$51`. Belegt ist nur, dass die
+gezeichneten Kacheln an der Art-`$48`-Stelle liegen (siehe Nachtrag) – dass
+sie die Figuren im alten Bild sind, ist daraus geschlossen, nicht abgelesen.
+
+**Nachtrag L13 (gemessen, Bild 331, SCX 5, SCY 120):** Art `$51` steht bei
+x 376 / y 440 mit Index 191, also Bild-x 115, aber Bild-y **320** – das
+144-px-Fenster ist bei 144 zu Ende, das Objekt liegt darunter. Im
+OAM-Schatten `$A100` steht dort **kein** Sprite. Die einzigen Objekt-Sprites
+(6, Kacheln `B0 B1 B2 B3 B4 B7`) stehen bei Bild-x 151/159 und Bild-y
+112–128; das ist die Stelle von Art `$48` (x 412 / y 496 → Bild-x 151,
+Bild-y 120), und die Kacheln sind genau `$CF11[182]` (`$5ACC`). Die Karte
+`$9800` zeigt an der Art-`$51`-Stelle nur Boden (`35 36 37` und `30 31 32`,
+darüber `FF`), also auch keine Hintergrundfigur.
+
+**Grenze der Messung:** Über 700 Bilder (mit und ohne Sprünge) kam der
+Art-`$51`-Slot nie in das sichtbare Fenster – sein y bleibt bei 440. „Zeichnet
+nichts“ ist damit am Code und am Index belegt, nicht an einem sichtbaren
+Art-`$51`-Objekt.
+
+**Weitere Messung (L25, Index-Tausch an einem sichtbaren Objekt):** Slot mit
+Art `$6E` / Index 215 (16 Sprites) → Index **222**: OAM fällt von 22 auf
+**6** (nur Mario); Index 180: 12 (6 eigene); zurück auf 215: 22. Der Zeichner
+folgt also dem Index, und `$4201` liefert null Sprites.
+
+**Nebenbei gemessen:** Der OAM-Schatten liegt bei **`$A100`** (nicht `$C000`);
+in L13 rechnet der Zeichner **Bild-x = Objekt-x − (SCX + 256)**.
+
+**Nachgezogen (`daten.js`, beide Ablagen):** Die sechs L04-Objekte bei y 192
+(Art `$35` x 416/1632/2016/2160, Art `$3E` x 640/1808) trugen 8 Teile aus
+`$CF11[108]` – die Tabelle der Level 11–32, die ihre Stelle nicht deckt. Die
+Teile sind entfernt (`"teile":[]`), solange keine Messung sie belegt; damit
+sind sie unsichtbar wie im Original. In L04 fehlt jetzt 6 von 36 Objekten das
+Bild; die zwei bei y 448 (x 3088/3296) bleiben unverändert. Gesamtzahl ohne
+Teile: **20** (vorher 14). Cache-Stempel `daten.js?v=56`.
+**Geprüft:** JSON liest sauber, `node --check` grün, beide Ablagen md5-gleich
+(`1a09c89f…`).
+
+**Offen:** L25 (Sprite 222, x 1200/1328/1456) nicht gemessen, die Kamera kam
+dort nicht hin.
+
+**Nachtrag Phase 89: L25, Sprite 222 (gemessen 10.12.2026)**
+
+**Frage:** Kommen die drei Objekte mit Sprite 222 in L25 (Art `$63` x 1200,
+Art `$62` x 1328 und 1456) ins Bild, und wie viele Kacheln schreibt der
+Zeichner dafür?
+
+**Antwort: sie kamen nicht ins Bild, und der Zeichner schreibt 0 Kacheln.**
+Vier Läufe aus `L25.state`, je Bild Slot-Tabelle `$AD00` gelesen:
+
+| Lauf | SCX-Verlauf | Slots mit Art `$62`/`$63` |
+| --- | --- | --- |
+| 1600 Bilder rechts+rennen, Sprung alle 10 | `0 16 147 147 38 96`, Ende 96 | **0** |
+| 3000 Bilder rechts, Sprung alle 16 | Ende 127 | **0** |
+| 700 Bilder links | SCX 0, keine Slots | **0** |
+| 800 Bilder rechts+hoch | `0 99 211 68 180 4 4 4` | **0** |
+| 800 Bilder rechts, Hüpfen alle 12 | `0 90 190 34 133 137 137` | **0** |
+
+Mario stirbt in L25 bei SCX ≈ 200 und beginnt neu; x 1200 ist so nicht
+erreichbar. Die geladenen Slots liegen bei x 2568/2592/2680 (Arten `$11`,
+`$6E`), das ist eine andere Stelle des Levels.
+
+**Kacheln für Index 222: 0.** Zwei Belege:
+1. Code (Bank 3): `$4044 ld a,[de]`, `cp $80`, `$4047 ret z`. `$CF11[222]` =
+   `$4201`, erstes Byte `$80` – die Schleife kehrt zurück, ohne ein Sprite zu
+   schreiben.
+2. Messung an einem sichtbaren L25-Objekt: Slot Art `$6E`, Index 215 →
+   **22** Sprites im Schatten `$A100`; Index **222** → **6** (nur Mario);
+   Index 180 → 12; zurück auf 215 → 22.
+
+**Grenze der Messung:** Ein von Hand in `$AD00` geschriebener Slot wird nicht
+gezeichnet. Getestet mit Art `$62` und `$63` bei Bild-x 100: mit Index 222
+**und** mit Index 180 bleiben nur Marios 6 Sprites. Die Zeichenschleife
+braucht also mehr als Art, x, y und Index – das Objekt ließ sich nicht
+künstlich ins Bild holen. Die Aussage „0 Kacheln“ stützt sich damit auf den
+Code und auf den Index-Tausch an einem echten Objekt, nicht auf ein
+sichtbares L25-Objekt.
+
+## Phase 90 (1.25.25) – Startwege und Trainer repariert
+
+**Fehler:** Die Direktauswahl im Startbildschirm lud kein Level. Der
+`change`-Handler von `#start-level` merkte sich nur die Nummer (`gespeichertesLevel`,
+localStorage); gestartet hat erst der Knopf, und der rief ohne Trainer-Option
+„Alle Level freischalten“ immer `wkStart()` auf – also die Weltkarte. Dazu
+versteckte `trainerAnwenden()` das Auswahlfeld, solange die Trainer-Option aus
+war (`.feld{display:flex}` überschreibt `hidden`, deshalb blieb es sichtbar,
+aber ungenutzt).
+
+**Zweiter Fehler:** Die Weltkarte hatte nur Tastatur und Steuerkreuz. Ein Klick
+oder Tipp auf `#screen` tat nichts; sichtbar wurde nur das größere Canvas
+(`passeFeld`), das Level startete nie. Am Handy war damit kein Level erreichbar.
+
+**Dritter Fehler:** Der Trainer stand im normalen Fluss unter dem Spielfeld
+(`flex:none`, `max-height:62vh`). Auf kleinen Displays schob er die Bühne
+zusammen, lief bei `body{overflow:hidden}` aus dem Bild und hatte keinen
+eigenen Schließen-Knopf.
+
+**Änderungen (`spiel.js` 1.25.25):**
+- `#start-level`-`change` ruft jetzt `starten(nr, geheim)` – Auswahl startet sofort.
+- Neuer Knopf `#start-level-knopf` („Level starten“) startet die Auswahl;
+  `#start-knopf` ist nur noch die Weltkarte.
+- `trainerAnwenden()` versteckt die Auswahl nicht mehr und schreibt den
+  Knopftext nicht mehr um; das Levelraster hängt weiter an „Alle Level frei“.
+- `starten()` fängt Ladefehler: zurück zum Startbildschirm mit Meldung statt
+  stillem Abbruch; beim Start wird ein offenes Trainerblatt eingeklappt.
+- Weltkarte: `pointerdown` auf `#screen` betritt den Knoten (`wkBetreten`),
+  Hinweiszeile erklärt Richtungen, A und Tippen.
+- `trainerZeigen()` / `trainerMin()`: Öffnen, Schließen (`#tr-schliessen`),
+  Minimieren (`#tr-mini`); `aria-expanded`/`aria-pressed` werden gesetzt.
+
+**Änderungen (`mario-land-2.html`):** Trainer ist ein schwebendes Blatt
+(`position:fixed`, `z-index:45`) mit 44-px-Knöpfen; am Handy oben (Startknöpfe
+bleiben frei), minimiert unten. Startbild auf ≤520 px ausgeblendet, damit
+„Level starten“ ohne Scrollen sichtbar ist.
+
+**Geprüft (headless Chromium, ohne Fenster):** Direktauswahl 5 → Level 5 läuft;
+Knopf mit 12 → Level 12; Raster L7 → Level 7; Weltkarte + Tipp → Karte zu,
+Level 1 läuft; Trainer öffnen/minimieren/schließen auf 1024×760 und 375×667,
+Schließen-Knopf 44×44 im Bild; 0 Seitenfehler.
+
+## Phase 91 (1.25.26) – Levelstart: Auswahl, Startknopf, Frist
+
+**Fehlerbild (Nutzer):** Weltkarte A führt zurück zum Startbildschirm; die
+Direktauswahl startet nichts; im Trainer lassen sich Level anklicken, aber
+nichts beginnt.
+
+**Befund:** Im Arbeitsstand starten alle Wege; das Fehlerbild entsteht, wenn
+der Browser ein **altes `spiel.js` unter demselben Stempel** behält. Die
+Stempel standen bei `spiel.js?v=137` und `daten.js?v=56`, während `spiel.js`
+mehrfach ohne neuen Stempel geändert wurde. Neu: `spiel.js?v=139`.
+
+**Gemessen (headless Chromium/Firefox, lokaler Server):**
+- Startauswahl 5 → Bildschirm bleibt, Info „Level 05 gewählt“; „LEVEL STARTEN“
+  → Level 5 (Tree), HUD „Tree“.
+- Weltkarte → A (Leertaste) → Level 1; am Handy der A-Knopf → Level 1.
+- Trainer: L12 antippen → „gewählt: L12 · Mario“, Knopf „Level 12 starten“ →
+  Level 12; geheimer Ausgang ★09 → Knopf „Level 09 · geheimer Ausgang starten“
+  → Level 9 (Pumpkin).
+- API `MarioLand2.start({level:n})`: 32 von 32 Leveln starten, 0 Seitenfehler.
+- Firefox: Auswahl 13 bleibt stehen, Start → Level 13.
+
+**Änderungen (`spiel.js` 1.25.26):**
+- `#start-level`-`change` wählt nur noch; starten tut `#start-level-knopf`.
+  Vorher startete die Auswahl sofort – dann sah der Startknopf „kaputt“ aus.
+- Trainer-Raster: Klick **wählt** (`trainerWahl`) und markiert; neuer Knopf
+  `#tr-start` startet die Wahl, auch geheime Ausgänge.
+- `starten()` sperrt Doppelstarts und gibt nach **8 s** auf („Zeitüberschreitung
+  beim Laden“), statt still zu warten.
+- Levelmarken: Knoten 5 und 26 liegen auf derselben Stelle (Level 18); die
+  Marke wird nur einmal gezeichnet.
+
+**Grafik Weltkarte:** Das Kartenbild (`tiles/karte/hub.png`) ist die
+ROM-Oberwelt aus Phase 33; Büsche, Bäume und Häuser sind Bildpixel, kein Code
+zeichnet sie. Neu gezeichnet wird nur die Levelmarke (einmal je Stelle).
+Nicht geändert: das Kartenbild selbst – ohne Emulator-Vergleich ließe sich
+eine falsche Zuordnung nicht belegen, und ein Neubau würde geprüfte Pixel
+überschreiben.
+
+**Offen:** Vergleich der Kartenkacheln mit dem Emulator an den vier
+Levelhäusern (nur ein Stichpunkt aus Phase 33 ist belegt).
+
+**Nachtrag (1.25.27, `spiel.js?v=139`) – nach der Gegenprüfung:**
+- **Eine Wahl für alle Anzeigen.** Der Trainer-Klick schreibt die Nummer in
+  `gespeichertesLevel`, `geheimStart` und die Startauswahl; die Startauswahl
+  setzt `trainerWahl` zurück. Gemessen: Trainer L15 → Auswahl zeigt 15,
+  Startauswahl 21 → Trainer „gewählt: L21 · Level 21 starten“, Trainer L4 →
+  Auswahl 4, Info „Level 04 gewählt“.
+- **Startknöpfe gesperrt, solange geladen wird:** „LEVEL STARTEN“ zeigt
+  „LÄDT …“, der Trainer-Knopf ist aus. Gemessen mit absichtlich hängendem
+  `lv22_bg.png`: nach 0,4 s „LÄDT …|gesperrt“, nach 8,3 s „Level 22 nicht
+  gestartet: Zeitüberschreitung beim Laden“, beide Knöpfe wieder frei.
+- **Abbruch zählt:** `ansichtStart()` erhöht `startZaehler`; eine alte Antwort
+  schaltet nichts mehr um und meldet nichts nach (gemessen: nach dem Abbruch
+  bleibt „Level 22 gewählt“, auch nach 8 s).
+- Tote Zeile in `baueLevelRaster` entfernt, Kommentar berichtigt.
+
+### Phase 92 – Start über `file://` repariert (10.12.2026)
+
+**Fehler:** Beim lokalen Start von Level 01 meldete der Browser
+„Level 01 nicht gestartet: The operation is insecure.“ (Firefox-Wortlaut).
+Der Startpfad las Bildpixel: `farbListe` und `faerbeMario` riefen
+`getImageData` auf einem Canvas mit per `file://` geladenen Bildern auf
+(alt `spiel.js` Zeilen 133, 153, 661). Chromium reproduzierte das über
+`file://` mit „The canvas has been tainted by cross-origin data.“; Firefox
+sperrt in manchen Profilen (Fingerschutz/Streng-Modus) Canvas-Lesen mit
+genau „The operation is insecure.“. Der Fehler brach den Levelstart ab.
+Der System-Firefox 162 mit frischem Profil (`privacy.file_unique_origin`
+true, resistFingerprinting, Streng-Modus) startete den alten Stand zwar,
+der genaue profilabhängige Auslöser ließ sich dort also nicht nachstellen;
+alle drei Pixel-Lese-Stellen sind aber die einzigen Codezeilen im Startpfad,
+die einen `SecurityError` auslösen können.
+
+**Änderung:** Die drei Mario-Formen liegen jetzt fertig umgefärbt als
+`tiles/mario_f1.png`, `_f2.png`, `_f3.png` (aus `mario.png` mit denselben
+`FORM_FARBEN` erzeugt, `mario-formen-bauen.py`); `levelLaden` lädt sie mit.
+`getImageData`, `farbListe` und `faerbeMario` sind entfernt. Es wird kein
+Bildpixel mehr gelesen, die Farben sind unverändert (power 0 = `mario.png`,
+1–3 = Formen). Schlägt der Start trotzdem an einer Sicherheitssperre fehl,
+zeigt `#start-info` jetzt eine deutsche Meldung mit der konkreten Lösung
+(lokaler Server: `python -m http.server 8000`); `console.error` schreibt den
+Stacktrace.
+
+**Geprüft (echter Dateipfad `file://`, 10.12.2026):** Chromium und Firefox
+starten Level 01 (HUD „Hub (Level 1)“), Mario läuft (28,6 % bzw. 21,9 %
+geänderte Canvas-Pixel nach 0,8 s Pfeil rechts; ohne Eingabe 0 %); Weltkarte
++ Enter → Level 1, Direktauswahl L5 → „Tree“, Trainer L12 → „Mario“; Handy
+390×844 startet ohne Querscrollen (28,1 %). Über `http://127.0.0.1:8097`
+unverändert. Firefox 162 zusätzlich mit dem installierten Browser (Marionette,
+frisches Profil) geprüft. `spiel.js` 1.25.28, Stempel `spiel.js?v=140`.
+
+### Phase 97: Röhrenrückweg, Glocke, Tod und Item-Posen
+
+**1. Rückweg durch die Röhre (Level 1, Geheimraum).**
+*ROM-Beleg:* `$1600` setzt bei der Kachel `$0A/$0B` unter Mario `$A221 = 2`
+(Mündung nach oben), `$11C0` startet bei Oben und `(x & $0F)` 5…11 die Fahrt
+`$A221 = $20`; `$1114` fährt `y − 2` je Bild und endet, wenn Kopf (`$1E01`)
+und Boden (`$1E39`) frei sind. Das Gegenstück `$1351`/`$1189`/`$10EF`
+(abwärts) war schon umgesetzt.
+*Ursache:* In `kern.js` fehlten Mündung `2` und Fahrt `$20` vollständig; die
+Node-Probe (`temp/phase97/probe.js`) zeigte Mario nach dem Betreten des
+Geheimraums dauerhaft bei y 612 ohne Aufstieg.
+*Korrektur:* Oben-Prüfung auf `$0A/$0B`, Fahrt `y − 2` mit derselben
+Kopf-/Bodenprobe wie abwärts, Bild folgt mit `cam.y − 2`.
+*Test:* `pruefung.js` „Aufwärtsfahrt startet/endet“, „Mario verlässt den
+Geheimraum“, „Abwärtsfahrt startet an `$08/$09`“, „Mario landet im
+Geheimraum“. Browser: `temp/phase97/p97-1-roehre-hoch.png` (Mario steht auf
+dem Rohr an der Oberfläche, `a221 32 → 0`, y 550 → 434, camY 584 → 470).
+
+**2. Glocke in der Levelmitte.**
+*ROM-Beleg:* Objektart `$17` (23) hat den Handler `$47D7` (Tabelle `$4040`,
+Bank 22). Berührt Mario sie, setzt der Handler `$AF26 = 2` und ruft `$72D7`
+(Datei `0x5B2D7`): Slot freigeben, Sprite `$00`. Eine andere Wirkung steht
+nicht im Code — die Glocke ist der Wiedereinstiegspunkt, kein Power-up.
+*Ursache:* Art 23 stand in `HINDERNIS_ART` und nahm Mario deshalb ein Leben
+ab; es gab keinen Wiedereinstiegspunkt.
+*Korrektur:* Eigener Glockenpfad vor der Gegnerlogik: Kontakt setzt
+`checkpoint = { x, y, camY }` (Standhöhe über `grundUnter`), Glocke
+verschwindet, kein Schaden. Kein Checkpoint am Levelanfang, keiner nach dem
+Sieg — nur an der Glocke.
+*Test:* `pruefung.js` „Glocke setzt Wiedereinstieg“, „Glocke verschwindet
+nach dem Kontakt“, „Glocke zieht kein Leben ab“. Browser:
+`p97-2-glocke.png` (`checkpoint {x 2796, y 452}`, Glocke weg, Leben 3).
+
+**3. Tod und Neustart.**
+*Ursache:* `neustart()` setzte Mario immer auf `daten.start`.
+*Korrektur:* Nach einem Tod Start an `checkpoint` (x, y und Kamera-Y), ohne
+Checkpoint am Levelanfang; ein voller Neustart (alle Leben weg) setzt zurück;
+`K.init` löscht den Checkpoint je Level, die geläutete Glocke bleibt auch
+nach dem Tod weg.
+*Test:* `pruefung.js` „Neustart an der Glocke“, „Glocke bleibt nach dem Tod
+weg“, „Neustart am Levelanfang“ (ohne Glocke). Browser:
+`p97-3-neustart.png` (nach Sturz x 2796/y 452, Leben 2).
+
+**4. Pilz/Feuerblume: Item-Posen statt Gegner.**
+*ROM-Beleg (Phase 91, hier angewendet):* Die Item-Posen sind die
+Objektarten **18, 19, 20 und 25**. Sie liegen mit `defeat_mode = $80` und
+Kontakt `$80` unsichtbar in der Objektliste; `$2F72` gibt sie frei, wenn ein
+Blockstoß höchstens 16 px senkrecht und 20 px waagerecht entfernt liegt.
+Danach steigen sie 8 px auf (1 px je 2 Bilder) und stehen still. Beim
+Aufnehmen setzt `$2DC6` `$A26C = Art − 16` und `$3451` deutet es: 18 → 2
+(Zustand 3, Feuerblume), 19 → 3 (Zustand 2, Karotte), 20 → 4 (Stern),
+25 → 9 (80 Münzen, Deckel 999). **Ein Pilz kommt in dieser Kette nicht vor**;
+die frühere Pilz-Zuordnung war Nachbau und bleibt entfernt.
+*Ursache:* 18/19/25 liefen als `gegner`, wurden also gezeichnet und nahmen
+Mario ein Leben ab; 20 war ein frei stehendes Item. Die Posenmechanik
+(`$2F72`, Aufstieg, `$A26C`) fehlte.
+*Korrektur:* Neue Klasse `pose`: bis zum Blockstoß unsichtbar und ohne
+Kontakt, danach 8 px Aufstieg, dann still und aufnehmbar; Wirkung nach
+`$A26C` (Blume Zustand 3, Karotte 2, Stern, 80 Münzen). `spiel.js` zeichnet
+versteckte Posen nicht.
+*Test:* `pruefung.js` „Art 18/19/20/25 ist Pose“, „wartet unsichtbar“, „wird
+freigegeben“, „steigt 8 px auf“, „gibt Zustand 3 / Sternzeit / 80 Münzen“.
+Browser: `p97-4a-pose-versteckt.png`, `p97-4b-pose-frei.png`,
+`p97-4c-blume-aufgenommen.png` (versteckt → Zustand 2, dy −8 → Power 3).
+
+**Prüfungen:** `pruefung.js` 465/465 (exit 0), `regress.js` 32 Level exit 0,
+`spur.js` md5 `5310de13833aaa78dd72a8bd2e1d9167` (unverändert). Keine
+Änderung an Bienen-Grafik (Art 53/62), Gegner-, Plattform- oder
+Blockmechanik außerhalb dieser vier Punkte.
+
+## Phase 98: Röhren in allen Leveln geprüft (10.12.2026)
+
+**Was geprüft wurde:** jede Röhrenmündung in allen 32 Leveln. Die Mündungen
+stehen als Kachelpaar in der Karte: `$08/$09` = Einfahrt von oben,
+`$0A/$0B` = Ausfahrt nach oben. Messung `arbeit/temp/rohre_probe.js`:
+
+| | Anzahl |
+| --- | --- |
+| Level mit Röhrenmündungen | 15 (1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13, 16, 21, 22, 23) |
+| Mündungspaare | 85 (41 Einfahrten, 44 Ausfahrten) |
+| Fahrten mit Fehler | 0 |
+
+Jede Fahrt startet mit Zustand `16` (abwärts) bzw. `$20` (aufwärts), endet
+mit `a221 = 0` und bewegt den Spieler mindestens 16 px. Beispiele: L1 abwärts
+81–89 Bilder (145–161 px), L9 ab 141,28 → 289 px in 153 Bildern, L9 auf
+141,44 → 258 px in 129 Bildern. Kürzeste Ausfahrt: L8 (113,20) mit 18 px in
+9 Bildern — das Rohr ist dort eine Kachel hoch, die Fahrt endet also sofort,
+wenn Kopf und Boden frei sind.
+
+**Seitenröhren:** 108 Zellen `$0C–$0F` bilden linke Kanten in Wänden (L16 22,
+L25 26). Mündungserkennung `a221 = 3` und Seitenfahrt `$30` laufen: L8
+(Spalte 126, y 256) setzt Zustand 3 nach einem Bild, fährt 38 Bilder und
+72 px nach rechts, dann Ende mit 0.
+
+**Neue Prüfungen (`pruefung.js`, 467 → 487):** je Level mit Röhren eine
+Sammelprüfung „Röhrenfahrten L*“ über alle Mündungen des Levels, dazu
+„Röhren in 15 Leveln“, „85 Mündungspaare“ und drei Prüfungen zum Seitenrohr
+(Erkennung, Ende, Richtung).
+
+**Nicht geprüft:** die Fahrten im Browser (nur Kopflauf) und Seitenröhren in
+den übrigen Leveln; aus den Rasterdaten ist nicht erkennbar, welche Wand
+einen Eingang bildet.
+
+## Phase 99: Der „Pilz“ (Art 17) ist harmlos (10.12.2026)
+
+> **Korrigiert in Phase 101.** Art 17 ist kein Deko-Objekt, sondern der
+> Pilz im Fragezeichenblock. Die Klasse `deko` aus dieser Phase ist
+> wieder entfernt; richtig ist eine Item-Pose (siehe Phase 101).
+
+**Objekt:** drittes Objekt in Level 1 nach x: `kind 17`, `x 680`, `y 440`,
+Leveldatensatz-Sprite 25. Handler `$4712` (Datei `$58712`, Bank 22) — derselbe
+wie für Art 21.
+
+**ROM:** Zustand 0 setzt Sprite `$86` (= 134). In der Sprite-Tabelle `$CF11`
+(Level 1–10) ist Eintrag #134 eine einzige 8×8-Kachel `(-8,-8,194,0)`. Zustand 1
+(bei `$FFE7` Bit 4) setzt Sprite 0 und ruft `$7545` (`$5B545`), das `$FFDB`
+animiert und `$FFDD` Bit 5 toggelt.
+
+**Emulator Level 1 (PyBoy, `L01.state`):** der Slot erscheint, sobald die Kamera
+den Bereich erreicht (`02 a8 00 01 b8 11 ab 14 01 00 00 19 …` → x 680, y 440,
+`+$12 = $00`, `+$17 = $00`). Mario läuft bis x 640 und springt nach (676, 420);
+die Boxen überlappen, trotzdem: `power 0` bleibt, `tot 0`, Leben 3, Slot
+unverändert. Später driftet der Slot nach rechts/unten (x ≈ 825, y ≈ 497) und
+verschwindet bei Bild 946. **Art 17 schadet im Original nicht.**
+
+**Ursache im Nachbau:** `kern.js` leitete die Klasse aus `HINDERNIS_ART` ab. Art 17
+und Art 21 standen in keiner Liste und fielen auf `klasse: 'gegner'` – jeder
+Kontakt nahm damit ein Leben. Die Grafik war nicht die Ursache: der Sichttest im
+Browser zeigt dieselbe Figur wie das Originalbild (auf dem Blockpaar).
+
+**Korrektur:** `deko` gilt zusätzlich für Art 17 und 21, also in allen Leveln –
+keine Sonderregel für Level 1. Deko-Objekte bleiben sichtbar und werden
+gezeichnet; der Kontaktzweig überspringt sie (`if (o.deko) continue`). Bewegung
+und Grafik bleiben unverändert.
+
+**Prüfungen:** `pruefung.js` 491 → 496: „Art 17 L1 ist Deko“, „nimmt kein
+Leben“, „macht keinen Schaden“, „bleibt sichtbar“; Gegenprobe „Art 9 zieht
+weiterhin einen Zustand ab“. Gegenprobe mit dem alten `kern.js` (Kopie in
+`arbeit/temp/kern_vor99.js`): dieselben Prüfungen melden `Leben [3,2]` und
+`tot 21` – der Fehler ist damit reproduziert.
+
+**Regression:** `regress.js` „Level 1-32: ok“; Spurtest Phase 32 über 3952
+Bilder md5 `5310de13833aaa78dd72a8bd2e1d9167` vor und nach der Änderung gleich;
+Browser (127.0.0.1:8097, L01): Mario steht bei (672, 420) im Objekt – Leben 3,
+`tot 0`; nach dem Weiterlaufen auf x 760 steht das Objekt unverändert.
+
+**Offen:** Art 21 ist nicht separat gemessen, sondern über den gemeinsamen
+Handler `$4712` gleich behandelt. Die Bewegung von Art 17 im Original (Ruhe bei
+Annäherung, späteres Abdriften) ist nur grob erfasst; die Nachbau-Routine aus
+Phase 36 wurde nicht geändert.
+
+## Phase 100: Blockstoß besiegt die Schildkröte (10.12.2026)
+
+**Getrennt von Phase 99.** Die beiden Fehler haben keine gemeinsame Ursache:
+Phase 99 war eine falsche Klasse (Kontakt), hier fehlt eine ganze Routine
+(Blockstoß). Der ROM-Code zeigt zwei verschiedene Wege.
+
+**Objekt:** zweites Objekt in Level 1 nach x: `kind 1`, `x 584`, `y 448`,
+Sprite 4, auf dem Ziegelpaar x 576…608 (Zellen 36/37, Zeile 28).
+
+**ROM:**
+- Handler-Tabelle `$4040` (Bank 22, Datei `$58040`): Art 1 → `$42D1`,
+  Art 2 → `$434F`, Art 9 → `$4201`, Art 10 → `$42A9`, Art 12 → `$44E0`,
+  Art 17/21 → `$4712`, Art 23 → `$47D7`.
+- Blockstoß `$2F72` (Datei `$02F72`, fester Bereich): setzt `$A256 = 0`,
+  rechnet den Stoßpunkt auf das 16er-Raster um (`$B7`/`$B9`), läuft dann über
+  alle 16 Slots `$AD00…$AEFF` und ruft `$2FAE`. Dieses prüft `+$12 ≠ 0`,
+  `+$09 − Stoßpunkt(Y) < $10` (16 px) und `+$0A − Stoßpunkt(X) < $14`
+  (20 px) und setzt im Fenster **Bit 5 von `+$17`** (`set 5, a`). Nur wenn
+  `+$12 = $80` ist, kommt zusätzlich `$A256 = $FF` (das ist der Posenteil aus
+  Phase 97).
+- Slots mit `+$17 ≠ 0` werden im Stoßlauf übersprungen; der Objektlauf
+  `$2D7D` überspringt alles außer Bit 3 (`and $F7`).
+
+**Emulator Level 1 (PyBoy, `L01.state`, Bild 502 ff.):** Mario läuft bis
+x 580, springt am Ziegel hoch. Slot 1 vorher:
+`art 1, x 596, y 448, +$12 = $56, +$17 = $00`. Im Bild, in dem Marios Kopf
+den Ziegel berührt (y 454): **`art 2`, `+$12 = $00`**, danach steigt der Slot
+`y 448 → 445 → 442 → 440 → 437 → 432 → 429 → 425 → 424` und driftet
+`x 597 → 614`; er verschwindet nach dem Bogen. Mario bleibt bei `power 0`,
+`tot 0`, Leben 3.
+
+**Ursache im Nachbau:** `blockTreffer()` kannte nur Blockreaktionen (Münze,
+Ziegel hüpft/bricht). Kein Objekt über dem Block wurde geprüft.
+
+**Korrektur:** neue Funktion `stossGegner(c, r)` in `kern.js`, aufgerufen am
+Anfang von `blockTreffer()` (gilt damit für Kopfstoß und Bohrersprung):
+- Fenster wie im ROM: `|ObjX+8 − Zellmitte| < 20`, `|ObjY − Ziegeloberkante| < 16`.
+- nur `klasse === 'gegner'` und nicht `deko`, `tot`, `besiegt`, `verwandelt`;
+- Art 1 → `verwandle(o, 2)` (gemessen), Art 9 → `verwandle(o, 10)`, alle
+  anderen Gegner `toete(o)`.
+
+**Prüfungen (`pruefung.js`, 496 → 505):** „Koopa steht unter dem Ziegel“,
+„macht aus Art 1 die Panzerform Art 2“, „lässt den Panzer aufsteigen“,
+„verletzt Mario nicht“, „Panzer verschwindet nach dem Bogen“, „Blockstoß
+erreicht den Pilz nicht“ (Art 17 bleibt Art 17, keine künstliche Reichweite),
+„Block ohne Gegner darüber gibt weiter eine Münze“, „Seitenkontakt macht aus Art 1 weiter Art 2“ und „Seitenkontakt verletzt Mario nicht“. Gegenprobe mit
+`kern_vor100.js` (ohne `stossGegner`): die zwei Koopa-Prüfungen melden
+`kind 1` und `y 448` — der Fehler ist reproduziert.
+
+**Regression:** `regress.js` „Level 1-32: ok“; Spurtest 3952 Bilder md5
+`5310de13…` unverändert; Browser L01: nach dem Sprung unter den Ziegel steht
+die Schildkröte kopfüber über den Blöcken (Bild
+`arbeit/temp/browser-schildkroete.png`).
+
+**Offen:** Nur Art 1 ist am Blockstoß gemessen. Für Art 9 und die übrigen
+Gegner ist die Reaktion aus dem Nachbau übernommen (gleiche Endform wie beim
+Stampfer); Hindernisse, Plattformen, Items und Posen reagieren bewusst nicht.
+Der Panzer driftet im Nachbau nach links, im Original nach rechts (die
+ART2-Tabelle stammt aus einer Seitenkontakt-Messung). Art 2 als aufhebbarer
+Panzer bleibt unverändert.
+
+## Phase 101: Der Pilz (Art 17) ist das Power-up aus dem Fragezeichenblock (10.12.2026)
+
+**Ersetzt die Phase-99-Deutung.** Art 17 ist kein Deko-Objekt und kein Gegner,
+sondern der Pilz, der im Fragezeichenblock wartet.
+
+**ROM-Ablauf (Handler `$4712`, Bank 22; Emulator `L01.state`):**
+1. Der Slot steht ab Levelbeginn in der Objektliste: `art 17, x 680, y 440,
+   +$12 = $80`, Sprite 0 – unsichtbar und ohne Kontakt ($2EDD: Bit 7 in `+$12`
+   setzt die Wirkung auf `and $7F = 0`, dann `ret`).
+2. Mario stößt von unten gegen den Fragezeichenblock (Zellen 42/28, x 672…688).
+   Der Block setzt `$A220 = $FF` und `$A256 = $FF` (deshalb **keine Münze**),
+   der Slot bekommt `+$12 = $81`.
+3. Der Pilz steckt danach 16 px tiefer im Block: `y 440 -> 456`. Er wächst in
+   15 Bildern wieder auf `y 448` (456, 455, 454 … 448).
+4. Dann läuft er 0,5 px je Bild nach rechts: x 681, 684, 687, 690, 693, 696,
+   699, 702, 705, 707.
+5. Am Blockrand fällt er: y 449 -> 456 -> 466 -> **480** (Boden).
+6. Aufnahme: Slot weg, `$A26C = $01`, **`$A216 = $01`** – Mario ist groß.
+
+**Ursache im Nachbau:** Art 17 fiel auf die Standardklasse `gegner` (Phase 99
+machte daraus `deko`). Beides ist falsch: es fehlte die Item-Pose mit
+Freigabe, Bewegung und Aufnahme.
+
+**Korrektur in `kern.js`:**
+- `POSE_ART[17] = { art: 'pilz', pilz: true }` – damit ist Art 17 eine
+  Item-Pose: bis zum Blockstoß unsichtbar, ohne Kontakt, nicht stampfbar.
+- Freigabe wie bei den übrigen Posen über `stossPunkte`; das ist derselbe
+  Stoß, der im ROM `$A256` setzt (der Münzblock schweigt dadurch).
+- Der Pilz erscheint bei `y0 + 16`, wächst alle 2 Bilder 1 px bis `y0 + 8`
+  und läuft dann 0,5 px je Bild nach rechts.
+- Bodenprobe am unteren Rand (`fest` auf der Kachel unter dem Pilz): er fällt
+  1 px je Bild und bleibt stehen, statt durchzufallen. Eine Wand hält ihn auf.
+- Aufnahme: `setPower(1)` (Mario groß), Objekt verschwindet.
+- `deko` gilt nicht mehr für Art 17 (nur noch Art 21).
+- **Startgröße:** `K.init` setzt `mario.power = 0`, und nach einem Tod wird
+  `mario.power = 0` gesetzt. Vorher trug `neustart()` den Zustand mit, deshalb
+  startete der Nachbau nach einer Aufnahme groß. Zwischen Leveln bleibt der
+  Zustand erhalten.
+
+**Prüfungen (`pruefung.js`, 505 → 516):** Art 17 ist Pilz-Pose, unsichtbar vor
+dem Stoß, bleibt an der Blockposition, macht keinen Schaden; der Stoß gibt ihn
+frei, er steht danach auf dem Block, der Block gibt **keine** Münze, der Pilz
+läuft nach rechts, fällt auf den Boden, bleibt dort liegen, macht Mario groß
+und ist danach weg; nach einem Tod ist Mario wieder klein. Gegenprobe mit
+`kern_vor100.js`: alle Pilz-Prüfungen rot (versteckt `false`, Münze 1,
+`power 0`).
+
+**Regression:** `regress.js` „Level 1-32: ok“; Spurtest 3952 Bilder md5
+`5310de13…` unverändert; Browser L01: Blockstoß, Pilz wächst aus dem Block,
+läuft, fällt, Mario wird „Super“ (Bilder `arbeit/temp/pilz-waechst.png`,
+`arbeit/temp/pilz-gross.png`).
+
+**Offen:** Der Pilz landet im Nachbau bei y 496 statt 480 – die Objekt-Bodenprobe
+des Nachbaus (`fest` auf der Kachelreihe) liegt eine Kachel tiefer als die des
+Originals; dieselbe Reihe nutzt Art 9 im Leveldatensatz. Die Laufgeschwindigkeit
+hängt am Bildtakt des Browsers, nicht an 60 Hz. Art 21 bleibt unverändert
+(37 Objekte in Blöcken, 10 nicht – eigene Untersuchung nötig).
+
+## Phase 102: Landeposition und Bildtakt geprüft (10.12.2026)
+
+**Kein 16-px-Fehler.** Die Phase-101-Zahl 480 war ein Bild mitten im Fall.
+
+**Original (PyBoy, L01, Fallkurve Bild für Bild):** der Pilz fällt von y 449
+bis **y 497** und bleibt dort: 449, 450, 451, 453, 454, 456, 458, 459, 461,
+464, 466, 469, 472, 475, 477, 480, 483, 485, 488, 491, 494, **497**. Das sind
+48 px in 42 Bildern, die Schrittweite wächst von 1 auf 3 px. Der Wert 480
+steht bei Bild 30 dieser Folge. Der Pilz bleibt danach auf 497, bis Mario ihn
+aufnimmt.
+
+**Nachbau:** fällt 1 px je Bild und bleibt auf **y 496** – der Oberkante der
+festen Kachelreihe (Reihe 31, Kachel `$27`). Abweichung zum Original: **1 px**.
+Ursache: der Nachbau tritt in 1-px-Schritten auf die Kachelkante, das Original
+macht am Ende 3-px-Schritte und bleibt dadurch 1 px tiefer stehen. Ein
+16-px-Unterschied besteht nicht, deshalb ist hier **nichts geändert** – die
+Bodenprobe (`fest` auf der Kachel unter dem Pilz) ist die des Nachbaus und
+liegt genau auf der Kachelkante.
+
+**Art 9 und andere Objekte:** nicht angefasst. Art 9 steht im Leveldatensatz
+auf y 496, also auf derselben Kante, und wird weiterhin erkannt (Prüfung „Art 9
+zieht weiterhin einen Zustand ab“ bleibt grün).
+
+**Bildtakt:** `spiel.js` rechnet schon fest in 60-Hz-Schritten
+(`schrittMs = 1000/60`, `while (acc >= schrittMs) schritt()`); das Zeichnen
+hängt nur daran und bestimmt die Spielzeit nicht. Gemessen im Nachbau: 100
+Schritte = 50 px, also **0,5 px je Bild** (Original 681 → 707 in 54 Bildern =
+0,48 px je Bild). Aufholen ist auf 120 ms je Anzeige-Bild begrenzt; unter etwa
+8 Bildern/s würde die Simulation langsamer, darüber bleibt sie bei 60 Hz.
+Keine zusätzlichen Netzwerk- oder Zeichenschritte eingebaut.
+
+**Prüfungen (`pruefung.js`, 516 → 517):** neu „Pilz läuft 0,5 px je Bild“
+(±1 px über 140 Schritte). Alle bisherigen Pilz-Prüfungen bleiben grün.
+
+**Regression:** `regress.js` „Level 1-32: ok“; Spurtest 3952 Bilder md5
+`5310de13…` unverändert.
+
+**Offen:** 1 px Landehöhe (496 statt 497) durch die unterschiedliche
+Schrittweite beim Fall. Ein echter Browser-Takt-Test war nicht möglich, weil
+der Vorschau-Tab im Hintergrund keine Bilder rechnet; die Aussage stützt sich
+auf den Code und den 60-Hz-Kopflauf.
+
+## Phase 103: Gegner-Schwerkraft – keine gemeinsame Routine (10.12.2026)
+
+**Ergebnis:** Im Original gibt es keine allgemeine Gegner-Schwerkraft. Die
+Objekte erscheinen dort, wo der Leveldatensatz sie hinstellt, und behalten ihre
+Höhe. Das einzige Objekt in Level 1, das in der Luft erscheint und fällt, ist
+der **Pilz (Art 17)** – ein Item, seit Phase 101/102 richtig. An der Spiellogik
+wurde deshalb **nichts geändert**.
+
+**Handler-Tabelle `$4040` (Bank 22, Datei `$58040`):**
+
+| Art | Handler | Datei | Art | Handler | Datei |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `$42D1` | `$582D1` | 12 | `$44E0` | `$584E0` |
+| 2 | `$434F` | `$5834F` | 17/21 | `$4712` | `$58712` |
+| 5 | `$4100` | `$58100` | 23 | `$47D7` | `$587D7` |
+| 8 | `$462E` | `$5862E` | 53 | `$502D` | `$5902D` |
+| 9 | `$4201` | `$58201` | 61 | `$5270` | `$59270` |
+| 10 | `$42A9` | `$582A9` | 62 | `$534A` | `$5934A` |
+| | | | 65 | `$5431` | `$59431` |
+
+**Messungen (PyBoy, Slot-Rohdaten Bild für Bild):**
+- **L01, Art 9 @472/496:** erscheint auf dem Boden, **y bleibt 496**, läuft
+  472 → 450 in 104 Bildern (0,21 px/Bild), dann Kontakt mit Mario.
+- **L01, Art 1 @584/448:** erscheint auf dem Ziegel, **y bleibt 448**, läuft
+  598 → 575, dreht, läuft zurück.
+- **L01, Art 1 @1368/400:** erscheint in der Luft (auf einer Stufe), **y bleibt
+  400**, läuft links.
+- **L01, Art 12 @2096/496 und @2224/496:** Pflanze, y 471…496 im Zyklus
+  (1 px/Bild abwärts, 50 Bilder Pause, 1 px/Bild aufwärts).
+- **L01, Art 8 @1688/432:** Mond-Item, keine Y-Änderung.
+- **L01, Art 17 @680/440 (Pilz):** nach dem Blockstoß y 440 → 456 → 448, läuft
+  bis x 707, fällt 449 → 497 (Bild 743), läuft auf dem Boden weiter.
+- **L01, Art 2 @598:** nach dem Blockstoß y 448 → 424 (Bogen), dann 424 → 497,
+  verschwindet.
+- **L04:** Art 65 @344/464 (Boden), **Art 53 @416/192 schwebt** (y 192 über
+  2400 Bilder unverändert), Art 18 @456/424.
+- **L15:** **Art 61 @272/640** und **Art 5 @352/680** behalten y über 2400
+  Bilder (kein Fallen), Art 17 @360/536.
+
+**ROM-Routinen:** Die feste Bank enthält vier Slot-Schleifen – `$2D7D`
+(Objektlauf + Kontakt), `$2EDD` (Trefferbox), `$2F72` (Blockstoß),
+`$2FED`/`$3007` (Objekte blockieren Mario). **Keine davon schreibt `+$03`/
+`+$04`** (die Y-Felder eines Slots). Die Bewegung steckt in den Arts-Handlern
+der Bank 22; eine gemeinsame Schwerkraft ist im Code nicht belegt. Die
+gemessenen Bahnen sind artspezifisch: Art 2 Bogen, Art 12 Hub, Art 17 Fall mit
+wachsender Schrittweite (1 → 3 px).
+
+**Prüfungen (`pruefung.js`, 517 → 519):** neu „Art 9 hält seine Höhe (y 496)“
+und „Art 9 läuft dabei nach links“. Pilz- und Panzer-Prüfungen unverändert.
+
+**Regression:** `regress.js` „Level 1-32: ok“; Spurtest 3952 Bilder md5
+`5310de13…` unverändert.
+
+**Offen:** Nicht einzeln gemessen wurden die übrigen Kandidaten mit Höhe über
+Grund (Art 4, 6, 33, 34, 45, 46, 47, 58, 64, 77, 80, 86, 87, 91, 94). In keinem
+der geprüften Level fiel ein Gegner aus der Luft; alle behielten ihre
+Levelhöhe. Eine Schwerkraft für Gegner wäre damit eine Erfindung.
+
+## Phase 104: Art 9 nach dem Pilz fällt in Level 1 (10.12.2026)
+
+**Das vierte Objekt in L01 (nach X) ist Art 9 bei x 1080/y 464** – kein Pilz,
+sondern der zweite Lauf-Gegner. Im Original erscheint er **in der Luft** und
+fällt auf den Boden; im Nachbau blieb er auf 464 stehen. Das war der Fehler.
+
+**Objektliste L01 (23 Objekte, nach X):**
+
+| X/Y | Art | Klasse | Sprite | X/Y | Art | Klasse | Sprite |
+|---|---|---|---|---|---|---|---|
+| 472/496 | 9 | gegner | 0 | 2824/496 | 9 | gegner | 0 |
+| 584/448 | 1 | gegner | 4 | 2920/448 | 1 | gegner | 4 |
+| 680/440 | 17 | pose (Pilz) | 25 | 2976/448 | 1 | gegner | 4 |
+| **1080/464** | **9** | **gegner** | **0** | 3016/440 | 18 | pose | 26 |
+| 1368/400 | 1 | gegner | 4 | 3192/496 | 15 | item | 29 |
+| 1688/432 | 8 | gegner | 16 | 3352/496 | 9 | gegner | 0 |
+| 2096/496 | 12 | hindernis | 10 | 3456/496 | 12 | hindernis | 10 |
+| 2224/496 | 12 | hindernis | 10 | 3672/432 | 9 | gegner | 0 |
+| 2424/440 | 21 | item | 29 | 3744/432 | 1 | gegner | 4 |
+| 2440/440 | 20 | pose | 28 | 4008/360 | 22 | gegner | 31 |
+| 2600/496 | 9 | gegner | 0 |  |  |  |  |
+| 2696/496 | 9 | gegner | 0 |  |  |  |  |
+| 2792/416 | 23 | hindernis | 82 |  |  |  |  |
+
+**ROM-Messung (PyBoy, L01, Slot-Rohdaten je Bild):**
+- **Bild 903:** Slot 0 erscheint mit `art $09`, `x = 1080`, `y = 464`.
+  Kachel unter dem Anker: x 1080 Reihe 29 = `$60` (Luft), Reihe 30 = `$27`
+  (fest) – der Anker steht also 16 px über der Standkachel.
+- **Bild 925–937:** x läuft 1080 → 1076 (1 px je 4 Bilder), y bleibt 464.
+- **Bild 937–973:** Absinken 464 → 480 in 10 Slotbildern, Schritte
+  `1,1,1,2,1,2,2,1,2,3` = **Fallkurve `$5B451` ab Index 2**. x läuft weiter.
+- **Bild 973–1089:** steht auf 480 und läuft weiter nach links bis x 1038
+  (116 Bilder). Ab x 1039 ist Reihe 30 `$7a` (Luft), darunter Reihe 31 `$2b`.
+- **Bild 1089–1109:** 480 → 496 in 6 Slotbildern, Schritte `2,3,3,3,2,3` =
+  Index 12…17 derselben Kurve – **der Fallzähler wird nicht zurückgesetzt**.
+- **ab Bild 1109:** läuft auf 496 weiter nach links (x 1033 → 985 …).
+
+**Handler:** Art 9 → `$4201` (Bank 22, Datei `$58201`, Tabelle `$4040`).
+Der Lauf der Figur und die Bodenprobe (`$4358`: Kachel am Anker, fest wenn
+Block < `$48`) liegen in diesem Handler; die Fallschritte kommen aus der
+gemeinsamen Kurve `$5B451`/`$5B488` (`[0,0,1,1,1,2,1,2,2,1,2,3,2,3,3,3,2,3,3,2,3,3]`),
+die auch der Deckenfaller (Art 64) und der Landeläufer (Art 66) benutzen.
+**Keine allgemeine Gegner-Schwerkraft:** Art 1 dreht an der Kante um
+(`$44EA`/`$4462`, Phase 41c), Art 53/61/5 schweben (Phase 103).
+
+**Nachbau (Änderung):** Im Läufer-Zweig fällt jetzt **nur Art 9**, wenn die
+Kachel am Anker nicht fest ist, alle 4 Bilder um `FALL_SPEED[fallT]`; nach dem
+Schritt wird die Figur aus der Kachel gehoben, damit die 2–3-px-Schritte nicht
+sinken. `fallT` läuft weiter (wie im Original) und wird beim Erscheinen
+zurückgesetzt. Nachbau-Messung mit Kamera 985: y 464 → 480 bei Bild 48,
+auf 480 bis Bild 160 (x 1040), dann 480 → 496 bis Bild 184, danach 496.
+Art 1, der Panzerstoß und der Pilz sind unberührt.
+
+**Prüfungen (`pruefung.js`, 519 → 525):** neu „Art 9 L1 erscheint in der Luft
+(y 464)“, „… fällt auf die Kante y 480“, „… fällt weiter auf den Boden y 496“,
+„… bleibt nach der Landung auf 496“, „… läuft beim Fallen weiter nach links“
+und die Gegenprobe „Art 53 L4 hält seine Höhe (y 192, Flieger)“.
+
+**Regression:** `regress.js` „Level 1-32: ok“; Spurtest 3952 Bilder md5
+`5310de13…` unverändert; `mario-land-2.html` lädt `kern.js?v=120`.
+
+**Offen:** Ob andere Lauf-Arten (34, 5, 6, 61, 78, 87, 91 …) an einer Kante
+fallen oder umdrehen, ist nicht gemessen – sie bleiben wie bisher.
+
+## Phase 105: Art 9 im Browser geprüft, Takt deckt sich mit dem ROM (10.12.2026)
+
+**Browser-Test (Chromium, `mario-land-2.html`, Level 1, Kamera 1010).** Der
+Spielstand wurde über `MarioLand2.aktion('tick',{bilder:n})` schrittweise
+weitergerechnet (nicht über die Browser-Bildrate), dann angehalten und
+abfotografiert:
+
+| Bild | Art 9 (x/y) | Bild |
+|---|---|---|
+| 6 | 1079/464 – in der Luft über dem Vorsprung | `temp/l1-art9-464.png` |
+| 40 | 1070/475 – fällt | `temp/l1-art9-fall40.png` |
+| 100 | 1055/480 – steht auf der Kante, läuft links | `temp/l1-art9-480.png` |
+| 220 | 1025/496 – auf dem Boden weiter links | `temp/l1-art9-496.png` |
+
+Die vier Bilder zeigen: erscheint in der Luft, fällt, läuft nach links, fällt
+an der Kante weiter, läuft auf dem Boden. Vergrößerte Ausschnitte liegen als
+`…-gross.png` daneben.
+
+**Taktvergleich (Original-PyBoy-Bilder gegen Simulationsbilder):**
+
+| Abschnitt | Original | Nachbau |
+|---|---|---|
+| Fall beginnt bei x 1076 | Bild 937 | Bild 10 (x 1076) |
+| y 464 → 480 | 36 Bilder (937…973) | 36 Bilder (10…46) |
+| Pause auf 480 bis x 1039 | 116 Bilder (973…1089) | 116 Bilder (46…162) |
+| y 480 → 496 | 20 Bilder (1089…1109) | 20 Bilder (162…182) |
+| y-Änderungen | je 4 Bilder | je 4 Bilder |
+
+Alle vier Abschnitte stimmen bildgenau; der Slot rechnet in beiden Fällen nur
+jedes vierte Bild, und die Schritte sind dieselben (1,1,1,2,1,2,2,1,2,3 und
+2,3,3,3,2,3).
+
+**Gegenproben (neu in `pruefung.js`, 525 → 530):**
+- „Art 9 L1 aendert y nur im 4-Bild-Takt“ – alle Abstände sind Vielfache von 4.
+- „Art 9 L1 braucht 36 Bilder bis y 480“.
+- „Art 1 dreht an der Kante (x 576)“ – Original Wendepunkt x 575.
+- „Art 1 laeuft nach der Drehung zurueck“ (bis x 608).
+- „Art 1 bleibt dabei auf y 448“ – Art 1 fällt nicht.
+- Weiter grün: „Art 9 haelt seine Hoehe (y 496)“ (fester Boden, Phase 103),
+  „Art 53 L4 haelt seine Hoehe (y 192, Flieger)“ und alle Pilz-Prüfungen
+  (Art 17).
+
+**Ergebnis:** `node pruefung.js` 530/530; `regress.js` „Level 1-32: ok“;
+Spurtest 3952 Bilder md5 `5310de13…` unverändert. `kern.js` wurde in dieser
+Phase nicht geändert.
+
+## Phase 106: Art 9 mit OBP1-Palette, Mario startet klein (10.12.2026)
+
+### 1. Erster Gegner (Art 9, x 472/y 496) – falsche Palette
+
+**Messung (PyBoy, L01, Bild 407, Slot `art 9, x 458, y 496`):** Die OAM-Einträge
+des Gegners sind
+
+| Bild-Y | Bild-X | Kachel | Attr |
+|---|---|---|---|
+| 120 | 98 | 177 | `$10` |
+| 120 | 106 | 177 | `$30` |
+| 128 | 98 | 178 | `$10` |
+| 128 | 105 | 180 | `$30` |
+
+Bit 4 (`$10`) steht damit an **allen vier Teilen**: der Gegner läuft über
+**OBP1**. Register gelesen: `$FF48` (OBP0) = `$D0`, `$FF49` (OBP1) = `$38` –
+OBP1 macht Farbindex 1 zur Stufe 3 (hell), OBP0 lässt ihn auf Stufe 1 (mittel).
+
+**Zweiter Art-9-Gegner (x 1080):** identische Kacheln und derselbe Wechsel
+zwischen den beiden Rahmen – die Zuordnung ist also nicht levelabhängig. Der
+Rahmenwechsel läuft im Original alle **8 Bilder**: Kachelsatz `176,176,180,178`
+(Bild +3…+9) und `177,177,178,180` (Bild +11…+17). `anim.js` hatte dafür schon
+`frames [0,1]` mit `takt [8,8]` – die Kacheln stimmten, nur das Palettenbit
+fehlte in den Teilen (die Listen aus `$C0B1` tragen es nicht).
+
+**Ursache:** `spiel.js` wählt die Kachelscheibe über `attr & 0x10`
+(`tiles.o0`/`tiles.o1`). In `anim.js` standen nur die Werte 0/32/64/96 – Art 9
+wurde deshalb immer aus `o0` (OBP0) gezeichnet, die hellen Augen und Zähne
+blieben dunkel.
+
+**Änderung (`anim.js`):** neue Teilestätze `300`/`301` mit Bit `$10`, und
+`saetze['1']['9']` / `saetze['2']['9']` zeigen darauf. Art 59 (gleiche Rahmen
+in Satz 2) bleibt auf `0/1`, ebenso alle anderen Arten. `anim.js?v=1.9.2`
+im HTML, damit der Browser die neue Datei lädt.
+
+Die Sätze entstehen in `baue_anim.py` (`mit_palette`): es kopiert die
+gemessenen Frames von Art 9 mit gesetztem Bit nach `300`, `301`, … und setzt
+die Frame-Indizes um; der Takt bleibt. Damit ist `anim.js` reine Daten, und
+ein Neu-Bauen erzeugt dieselbe Datei. (Zwischenstand war ein angehängter
+JS-Block, der die Sätze beim Laden nachtrug.)
+
+**Browser-Beleg:** `temp/l1-art9-palette.png` (Gegner bei x 466 mit hellen
+Augen), Ausschnitt `temp/l1-art9-palette-gross.png`.
+
+### 2. Mario startet weiterhin groß – im Arbeitsstand nicht reproduzierbar
+
+Alle vier Wege im Browser (Chromium, `mario-land-2.html`) und im Kern gemessen:
+
+| Weg | `power` | HUD | Bild |
+|---|---|---|---|
+| Neues Spiel, Level 1 | 0 | Normal | kleiner Mario (kein Weiß) |
+| Level 1 direkt geladen (`aktion('level')`) | 0 | Normal | klein |
+| Seite neu geladen | 0 | Normal | klein |
+| Nach dem Tod (vorher `power 1`) | 0 | Normal | klein, Leben 2, Start 34/468 |
+| Pilz aufgenommen | 1 | Super | groß (weiße Handschuhe) |
+
+Der Unterschied zwischen klein und groß ist in den Grafiken genau **29 Pixel**:
+`mario.png` hat dort `(155,188,15)`, `tiles/mario_f1.png` `(255,255,255)` – die
+weißen Handschuhe und Schuhe. Umriss und Größe sind gleich (16 × 24, wie im
+Original: OAM-Zeilen y 114/122/130).
+
+**Gefundene Ursache:** Die Korrektur aus Phase 101 steht nur im Arbeitsordner.
+`git show HEAD:spiele/mario-land-2/kern.js` enthält **kein** `mario.power = 0`
+– seit dem 19.11.2026 wurde nichts committet. Die veröffentlichte Seite läuft
+also noch mit dem alten Kern, in dem der Zustand nach einem Pilz erhalten
+bleibt. Das erklärt „Mario startet weiterhin groß“; im Arbeitsstand ist er
+klein.
+
+**Neue Prüfungen (`pruefung.js`, 530 → 536):** „Neues Spiel startet klein
+(power 0)“, „Super vor dem Levelwechsel“, „Levelwechsel beginnt wieder klein“,
+„Art 9 zeichnet mit eigenen OBP1-Teilen (300/301, Bit $10)“, „Art 9-Kacheln
+bleiben 176/177/178/180“, „Art 59 behält die alten Teile“. Die ersten zwei
+Palettenprûfungen (Satz zeigt auf 300/301 / Teile tragen Bit $10) sind zu
+einer geworden: sie sagten dasselbe zweimal, und beide Werte entstehen jetzt
+an einer Stelle (`mit_palette`).
+Weiter grün: „Pilz macht Mario groß“, „Tod setzt Mario wieder auf klein“,
+Art 1 (Dreh an der Kante), Art 17 (Pilz-Pose), Art 9-Fall aus Phase 104/105.
+
+**Ergebnis:** `pruefung.js` 536/536; `regress.js` „Level 1-32: ok“; Spurtest
+3952 Bilder md5 `5310de13…` unverändert. `kern.js` in dieser Phase nicht
+geändert.
+
+**Nacharbeit (Review, 10.12.2026):** `anim.js` 14906 → **14294 Byte**, md5
+`27005158…`. Die Laufzeitdaten sind Zeichen für Zeichen gleich (sortiertes
+JSON von `window.ML2Anim` vorher/nachher, 13903 Zeichen), nur der angehängte
+IIFE-Block ist weg. `pruefung.js` **557/557** (vorher 558, zwei Prüfungen
+zusammengelegt).
+
+## Phase 107: Geheimraum-Ausgang und Kamera beim Laufen nach links (10.12.2026)
+
+### 1. Welche Röhre ist der Ausgang?
+
+Die Blockebene des Nachbaus ist byteweise die ROM-Karte (Phase 41c: 12288/12288
+gegen `$B000…$DFFF`), die Lagen sind also belegt:
+
+| Röhre | Spalten | Mündung | Rand `$0A/$0B` | erreichbar? |
+|---|---|---|---|---|
+| Eingang | 71/72 | Zeile 28 (x 1136..1167, y 448) | Zeile 33 (y 528..543) | nein – liegt **über** der Raumdecke |
+| Ausgang | 91/92 | Zeile 29 (x 1456..1487, y 464) | Zeile 36 (y 592..607) | ja – hängt in den Raum |
+
+Der Raum liegt in Zeilen 34..39 (y 544..639), der Boden in Zeile 40. Der Rand
+der Eingangsröhre steht in Zeile 33, also in der Hauptebene: Mario kommt im
+Raum nicht heran. Nur der Rand der **zweiten** Röhre (x 1456..1487) hängt im
+Raum. Der Nachbau nahm bisher jede Kachel `$0A/$0B` unter den Füßen – und die
+erste war unerreichbar.
+
+**ROM-Belege (Disassembly `home.asm`, PyBoy L01):**
+
+- `$1189` (hinunter): `hKeysHeld` Bit 7, `$FFC2` Bit 4, `($FFC2 & $0F) - 5 < 7`
+  → `$A221 = 16`, `$A460 = 5`.
+- `$11C0` (hinauf): `hKeysHeld` Bit 6, dieselbe Ausrichtung → `$A221 = 32`.
+- `$134F`: landet Mario auf `$A20D & $FE == $08` (Mündung), wird die Richtung 1
+  gesetzt; `$15CF`: steht `$A20D & $FE == $0A` (Röhrenrand), Richtung 2.
+- `$10EC`/`$1111`: Fahrt 2 px je Bild; Ende über `$1DFE` und `$1E36`
+  (`$FFC0 + 44` an `x+12` und `x+20`, fest = Block < `$48`).
+- `$1E7C`/`$1E8D`/`$1E9C`: Proben `$FFC0 + 20/32/40` an `x+11`/`x+20`.
+- Ausrichtung gemessen (PyBoy, x-Sweep auf der Mündung): die Abwärtsfahrt startet
+  nur bei x 1142, 1144 und 1146 – also `x mod 32` in 22..26, wie der Code
+  verlangt (`Bit 4` gesetzt **und** `x & $0F` in 5..11). `$A221 = 1` gilt von
+  x 1136 bis 1162.
+
+**Änderung (`kern.js`):** Im Geheimraum (Mario unterhalb der Ruhehöhe der
+Kamera + 96) löst auch die ROM-Probe `Y+20` ($1E9C) die Ausfahrt aus. Trifft
+der Sprung den Rand von unten, setzt der Nachbau Mario in das Röhrenstück
+(Fußprobe `Y+44` im Rand, Kopfprobe `Y+28` im Schacht). Grund: das Original hat
+für den Raum eine eigene Karte, der Nachbau nur ein Bild je Level – darum hängt
+der Rand hier 48 px über dem Boden und ist nur im Sprung zu treffen. Ohne diese
+Regel endete die Fahrt sofort, weil `$1E36` Füße und Kopf frei sieht.
+
+**Zweiter Fehler im Browser:** `mapKey` in `spiel.js` kannte **kein Hoch**
+(`ArrowUp`/`KeyW` fehlten; nur die Weltkarte hatte die Richtung). Die
+Röhrenausfahrt war mit Tastatur also gar nicht auslösbar. Ergänzt, und der
+Hoch-Knopf des Steuerkreuzs wird im Level eingeblendet (`padHochZeigen(true)`).
+
+### 2. Kamera beim Laufen nach links
+
+**Messung (Nachbau, L01, x 1300 → Wand bei 1260):**
+
+| | vorher | nachher |
+|---|---|---|
+| x | 1260 (steht) | 1260 (steht) |
+| camX nach 60 Bildern | 1253 → 1239 | 1256 (ruhig) |
+| Bild-X | 96 → 101 | 96 |
+| nach 140 Bildern | Bild-X 173, Mario am Rand | Bild-X ≤ 96 |
+
+**Ursache:** Die Kamera rechnete mit `dxX` aus der Bewegungsphase. Die
+Wandkorrektur `$1413` (`x += 1` an der linken Wand) läuft aber am Bildanfang
+davor: Mario wird 1 px herausgeschoben, läuft 1 px zurück, und die Kamera zählte
+beides als Schritt. Sie wanderte dadurch Bild für Bild nach links, obwohl Mario
+stand.
+
+**Änderung (`kern.js`):** `dxNet = mario.x - xBildStart` (x am Bildanfang, vor
+der Korrektur); Korrekturen gegen die Laufrichtung zählen nicht. Zusätzlich
+bleibt Bild-X im Band (links 96 → `cam.x >= mario.x - 16`, rechts 47 →
+`cam.x <= mario.x + 33`).
+
+**Spurtest:** 3952 Bilder, md5 `e5c42b09…` (vorher `5310de13…`). Vergleich mit
+der alten Kameralogik: **nur Spalte camX** weicht ab, in 106 von 3940 Bildern um
+1 px; x, y und vx sind in jedem Bild gleich.
+
+### 3. Geprüft
+
+- `pruefung.js`: 537 → **554** Prüfungen, alle grün. Neu: Eingangsröhre erkannt,
+  Abwärtsfahrt, Landung im Raum, Kamera folgt nach unten, Rand der Eingangsröhre
+  in Zeile 33, beide Ränder lösen am Boden nicht aus, Ausfahrt startet, Mario
+  verlässt den Raum nach oben, Kamera folgt, gleiche Stelle, bleibt sichtbar,
+  Band links, kein Weiterlaufen an der Wand.
+- `regress.js`: „Level 1-32: ok“.
+- Browser (Chromium, echte Tasten): Mündung bei x 1157/y 420 (`a221` 1 nach 17
+  Bildern), ↓ → Raum (1157/612, Kamera 1074/584), → bis x 1468, Sprung + ↑ →
+  Fahrt ab Bild 18 (y 550 → 478, 2 px/Bild), Ende auf der Hauptebene bei
+  x 1477/y 436, Kamera 1502/466. Danach 90 Bilder ← : Bild-X 55 → 96, bleibt 96.
+
+**Offen (in Phase 108 erledigt):** Im ROM war der Raum hier noch nicht betreten
+(der Bot kam nicht hinein); die Rückkehrkoordinate der ROM war deshalb nicht
+gemessen. Phase 108 holt beides nach: Einstieg über den Abwurf von oben,
+Ausfahrt über Sprung + ↑, Rückkehr x 1464/y 436, camY 442.
+
+## Phase 108: Geheimraum-Ausfahrt im Original-ROM gemessen (10.12.2026)
+
+### 1. Einstieg in den Raum (im Emulator gelöst)
+
+Der frühere Fehlschlag ist reproduziert: Laufen und Laufen + Sprung über die
+Mündung (Spalten 71/72) hinweg führen daran vorbei – bei x 1151 ist Mario auf
+y 417 und `$A221 = 0`. Teleportieren **auf** die Mündung (y 404/436) schiebt ihn
+durch die Seitenkollision 16 px nach links. Richtig ist der Abwurf von oben:
+Mario bei x 1160/y 370 fallen lassen (x&15 muss 5..11 sein), er landet auf der
+Mündung (`$A221 = 1`), dann ↓.
+
+**Messung (PyBoy, L01, wiederholt):** x 1160/y 370 → Fall → `$A221` 1 →
+↓: `$A221` 1→16, y 522→612, camY 516→623, Ende **stehend bei x 1144, y 612**,
+`$A20D = $97` (Raumboden Zeile 40).
+
+### 2. Ausfahrt über die zweite Röhre (neu, im ROM ausgelöst)
+
+Röhre: Spalten 91/92 (x 1456..1487), **Rand `$0A/$0B` in Zeile 36 = y 576..591**
+(Phase 107 nannte y 592..607 – das war Zeile 37), Schacht `$19/$1A` Zeilen 32–35,
+Mündung `$08/$09` Zeile 29. Der Rand hängt 49 px über dem Raumboden (y 640).
+
+Ablauf im ROM, mit echten Tasten ausgelöst und **3× reproduziert**:
+
+1. Im Raum unter die Röhre laufen, **springen** und dabei ↑ halten. Der Sprung
+   stößt mit dem Kopf gegen den Rand (y 582).
+2. Der Kopftreffer läuft in `$15CF`/`$15F4`: steht unter den Füßen `$0A/$0B`,
+   wird die Röhrenrichtung **2** gesetzt (ein Bild lang `$A221 = 2`).
+3. `$11C0` (↑, `$FFC2` Bit 4, `(x & $0F) - 5 < 7`) startet die Fahrt:
+   `$A221 = 32`, y −= 2 im Startbild, danach 2 px je Bild.
+   **Ausrichtung gemessen (x-Sweep 1456..1491):** die Fahrt startet nur bei
+   Kopftreffer-x **1461..1467** (`x & $0F` in 5..11) – genau die Bedingung des
+   Codes. Ohne Ausrichtung bleibt es bei `$A221 = 2` und Mario fällt zurück.
+
+**Messung der Fahrt (3× gleich):**
+
+| Bild | x | y | camX | camY | `$A221` | Block unter den Füßen |
+|---|---|---|---|---|---|---|
+| Start | 1464 | 580 | 1400 | 620 | 32 | – |
+| +20 | 1464 | 538 | 1400 | 584 | 32 | `$1A` |
+| +40 | 1464 | 506 | 1400 | 560 | 32 | `$1A` |
+| +60 | 1464 | 486 | 1400 | 480 | 32 | `$1A` |
+| +80 | 1464 | 456 | 1400 | 440 | 32 | `$09` |
+| Ende | 1464 | **436** | 1400 | **442** | **1** | `$60` |
+
+**Rückkehr:** gleiches Level (L01), Mario steht **auf der Mündung** bei
+x 1464/y 436 (Füße 464 = Oberkante Zeile 29), `$A221 = 1` ($08/$09 unter den
+Füßen), Kamera camX 1400/camY 442 – also **Bild-Y 72** (`y - cam + 78`).
+Standbild: `temp/phase108/ankunft_0..2.png`, Fahrt: `fahrt_*.png`.
+
+### 3. Vergleich mit dem Nachbau und Änderung
+
+Der Nachbau traf Level, Endposition (y 436), `$A221 = 1` und die 2 px/Bild
+bereits. Abweichung war nur das **Bild**: die Kamera folgte der Ausfahrt mit
+genau 2 px/Bild und blieb danach bei camY 466 (Bild-Y 48), das Original steht
+bei camY 442 (Bild-Y 72) – 24 px zu tief.
+
+**Änderung (`kern.js`):** Merker `rohrAusRaum`, gesetzt wenn die Aufwärtsfahrt
+aus dem Geheimraum startet; am Fahrtende wird die Kamera auf den ROM-Wert
+gesetzt (`cam.y = mario.y + 6`, geklemmt 72..704) statt eingefroren. Alle
+anderen Röhren (auch die Aufwärtsfahrt aus L25) behalten den bisherigen Weg
+über `camY0`.
+
+**Nachbau danach:** Fahrtende cam.y 440, im Ruhezustand 448 (Phase-30-Regel
+holt die Kamera 3 px/Bild auf die Kopfhöhe des Levels zurück), Mario y 436,
+`$A221 = 1`, Level 1.
+
+### 4. Geprüft
+
+- `pruefung.js`: 554 → **558** Prüfungen, alle grün. Neu: Bild steht nach der
+  Ausfahrt auf `y + 6` (ROM-Wert), Rückkehr steht auf der Mündung (y 436,
+  `$A221 = 1`), Rückkehr im Hauptlevel, Bild bleibt oben (camY ≤ 448).
+- `regress.js`: „Level 1-32: ok“, L1/L5/L19 unverändert.
+- Spurtest (`temp/phase32/spur.js`, 3952 Bilder): **byte-gleich** zur Fassung
+  ohne die Änderung (md5 `e5c42b09…`), also kein Einfluss auf normales Laufen,
+  Springen, Wasser und Gegner.
+- Kamera links/rechts: unverändert (Phase-107-Prüfungen grün).
+- Browser (Chromium, echte Tasten, L01): Mündung x 1160/y 420 (`a221` 1), ↓ →
+  Raum (x 1160/y 612), x 1466, Sprung + ↑ → `a221` 32, y 612 → 436 bei 2 px/Bild,
+  camY 578 → 448, Ende stehend auf der Mündung (y 436, `a221` 1, Level 1).
+  Standbild: `temp/phase108/browser_ausfahrt.png` – gleiche Ansicht wie die ROM
+  (`ankunft_0.png`): Mario auf der Röhre, Fragezeichenblöcke links oben.
+
+**Gemessene Restabweichung (nicht geändert):** die Kamera-**X** steht im ROM
+nach der Ausfahrt bei 1400, Mario also bei Bild-X 144 (rechter Bildrand); der
+Nachbau zentriert ihn (Bild-X 80, camX 1466). Ursache: im ROM folgt die Kamera
+im Geheimraum gar nicht waagerecht, im Nachbau schon (eine Karte je Level);
+beim Laufen nach links hält die Phase-107-Wandgrenze
+`cam.x >= mario.x - 16` Bild-X sofort auf 96. Ein Satz von camX auf den
+ROM-Wert brächte beim ersten Linksschritt einen 48-px-Sprung des Bildes –
+deshalb bleibt es beim zentrierten Bild.
+## Phase 115: Sprite 191 hat 0 Teile, Art 63 ist eine Plattform (10.12.2026)
+
+**Frage:** Phase 89 ließ offen, woher die Objekte mit Sprite 191 ihr Bild nehmen
+(L11 acht, L13 drei). Hier steht die Messung am ROM und am laufenden Spiel.
+
+### 1. Startindex und Teile-Tabelle (ROM, statisch)
+
+| Prüfung | Wert |
+| --- | --- |
+| `$8BC1[63]` / `$8BC1[81]` | 191 / 191 |
+| `$CF11[191]` | `$4201`, erstes Byte `$80` → **0 Teile** |
+| `$CF11[222]`, `$CF11[223]` | ebenfalls `$4201` → 0 Teile |
+
+Der Sprite 191 ist damit kein fehlender Extrakt, sondern **absichtlich leer**.
+
+### 2. L13, laufendes Spiel (PyBoy, `L13.state`)
+
+Slot 0, Art 81, x 376 / y 440, 164 Bilder lang `+8 = 2`; `$FFDB` bleibt in
+allen Bildern **191** (Paare `$FFDB`/`+F`: (191,1) 164×), OAM-Sprites in der
+Nähe des Objekts: **0**. Auch ein von Hand auf Art 81 gestellter Slot mit
+Index 191 zeichnet nichts. Art 81 bleibt unsichtbar.
+Standbild: `temp/phase115/L13-art81.png`.
+
+### 3. Art 63: Plattform über den Record-Pfad
+
+Beide Handler in Bank 22 schreiben **nie** `$FFDB`:
+
+- **Mode A `$5376`:** Sound 0, `$FFDE = $10`, `$FFDF = 1`, `$A478 = 1`; nach
+  128 + 64 Bildern kommt das Objekt als **Art 62** wieder (dessen Handler setzt
+  `$FFDB = $70` = 112).
+- **Mode B `$6258`** (gilt in L11): Zustände über `$FFEC`/`$FFE8`, gezeichnet
+  wird über `$72BF`. Dort stehen die Teile in einem Record, auf den
+  `$FFD6`/`$FFD7` zeigen; **5 Teile** gehen per `call $3CAA` nach `$FFD0`
+  (Sprite-Schleife). Ein Sprite-Index kommt nicht vor.
+
+Das ist die Absenkplattform aus der Objekttabelle weiter oben. Ihr Bild kommt
+also aus dem Record, nicht aus `$CF11`.
+
+### 4. Der Gang nach x 776 ist offen, der Aufstieg bei x 480 blockt
+
+- Art-63-Objekte in L11: x 776, 824, 1208, 1256, 1432, 1464, 2536, 2632 –
+  alle mit Status 0 in der Objektliste (`$AB06`).
+- Der Gang hinter der Mauer ist **offen**: Von x 600 läuft Mario mit Rechts und
+  B gehalten bis **x 1008** (Bild 300) und bleibt dort stehen; die Kamera geht
+  dabei über drei Schirme (SCX 0 → 91 → 166 → 241 → 60 → 96).
+- Der einzige Blocker ist der **Aufstieg bei x 480**. Vom Levelstart
+  (x 55, y 724) erreicht Mario in 300 Bildern x 480 und steht ab Bild 350 bei
+  **x 483** (SCX 96) – auch mit Sprüngen alle 26 Bilder bis Bild 550.
+- Die Kachel bei x 480 ist fest: gesetzte Ziele 400–490 landen wieder bei
+  **x 400**, Ziele rechts davon bleiben stehen (520 → 526, 700 → 656,
+  760 → 768, 1000 → 912, 1200 → 1168). x 496–528 ist frei, aber nur von
+  rechts erreichbar.
+- Kein Rohr in L11 (`$4C–$4F`: 0 Treffer). 26 Türkacheln `$50`, die nächsten
+  bei x 1600 und x 2700 – beide hinter der Mauer.
+- Kameragrenze `[80,704]`, Ziel bei Zelle `[174,46]` = x 2784.
+
+### 4a. Nachtrag: neue Messung (10.12.2026)
+
+Die frühere Aussage „der Weg nach x 776 fehlt“ war falsch. Werkzeuge:
+`temp/phase117/probe_l11.py` (Mario setzen, 60 Bilder ohne Kamerasperre) und
+`temp/phase117/art63_laufen.py` (Rechts und B gehalten, Sprung alle 26 Bilder,
+600 Bilder).
+
+| Lauf | Ergebnis |
+| --- | --- |
+| Start x 55 → rechts | x 480 bei Bild 300, danach **x 483** (SCX 96) bis Bild 550 |
+| Start x 600 → rechts | **x 1008** bei Bild 300, dort bis Bild 600 |
+
+| gesetzt auf | bleibt bei |
+| --- | --- |
+| 400, 440, 470, 480, 490 | **400** (Mauer) |
+| 520 | 526 |
+| 560 | 560 |
+| 600 | 600 |
+| 700 | 656 |
+| 760 | 768 |
+| 800 | 800 |
+| 900 | 900 |
+| 1000 | 912 |
+| 1100 | 1100 |
+| 1200 | 1168 |
+
+**Der Teleport hält:** Mario bleibt nach dem Setzen von `$FFC2/$FFC3` und
+`$A227/$A228` an der neuen Stelle; nur vor der Mauer wird er auf x 400
+zurückgeschoben. Die frühere Angabe „ein Teleport im Emulator wird vom Spiel
+zurückgesetzt“ trifft nicht zu.
+
+**Art 63 erscheint trotzdem nicht.** In allen Läufen bleibt die Slotliste frei
+von Art 63 – die Slots 0–5 tragen Art 17, 62, 62, 1, 80, 62 –, auch als Mario
+bei Bild 100/150 an x 725/800 vorbeikam. Die acht Einträge behalten Status 0.
+Der offene Gang allein bringt das Objekt also nicht in einen Slot.
+
+### 5. Folge
+
+Für Sprite 191 gibt es nichts einzutragen, deshalb bleibt `korrigiere_daten.py`
+an dieser Stelle unverändert – erfundene Teile kommen nicht hinein. Damit Art 63
+im Nachbau erscheint, braucht es die Plattform als eigenes Zeichenobjekt
+(5 Teile aus dem Record). Art 81 bleibt unsichtbar wie im Original.
+
+### 6. Werkzeuge
+
+`temp/phase115/`: `art63_mess.py`, `art63_spawn.py`, `art63_slot.py`,
+`art81_mess.py`, `diag.py`, `diag2.py`, `statisch.py`, `handler.py`,
+`handler2.py`, `h63.py`, `h63b.py`, `h72.py`, `idx43.py`.

@@ -19,7 +19,7 @@
  */
 'use strict';
 (function () {
-  const VERSION = '1.25.18';
+  const VERSION = '1.25.28';
   const LEVEL_ANZAHL = 32;
   const SP_TRAINER = 'mario-land-2-trainer';
   const SP_LEVEL = 'mario-land-2-level';
@@ -100,6 +100,7 @@
   const trainer = { aktiv: false, level: false, leben: false,
     unverwundbar: false, zeit: false, ausgaenge: false };
   let gespeichertesLevel = 1;
+  let trainerWahl = null;   // {nr, geheim}: im Trainer angetippt, noch nicht gestartet
 
   /* ---------------- Hilfen ---------------- */
   function b64(bytes) {
@@ -123,46 +124,10 @@
   /* Mario trägt im Original die OBJ-Palette 0 des Levels (OBP0). Die Posen
      wurden in Level-1-Farben aufgenommen; hier werden sie auf die drei
      OBP0-Farben des aktuellen Levels umgefärbt (nach Helligkeit). */
-  const MARIO_QUELLE = [[15, 56, 15], [139, 172, 15], [155, 188, 15]];
-  function farbListe(img) {
-    const c = document.createElement('canvas');
-    c.width = img.width; c.height = img.height;
-    const g = c.getContext('2d');
-    g.drawImage(img, 0, 0);
-    const d = g.getImageData(0, 0, c.width, c.height).data;
-    const z = new Map();
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] < 128) continue;
-      const k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
-      z.set(k, (z.get(k) || 0) + 1);
-    }
-    return [...z.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => e[0]);
-  }
-  const helligkeit = k => ((k >> 16) & 255) * 0.3 + ((k >> 8) & 255) * 0.59 + (k & 255) * 0.11;
-  function faerbeMario(mario, o0) {
-    const ziel = farbListe(o0).sort((a, b) => helligkeit(a) - helligkeit(b));
-    const quelle = MARIO_QUELLE
-      .map(([r, g, b]) => (r << 16) | (g << 8) | b)
-      .sort((a, b) => helligkeit(a) - helligkeit(b));
-    if (ziel.length < 3) return mario;
-    const c = document.createElement('canvas');
-    c.width = mario.width; c.height = mario.height;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(mario, 0, 0);
-    const daten = g.getImageData(0, 0, c.width, c.height);
-    const d = daten.data;
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] < 128) continue;
-      const k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
-      const idx = quelle.indexOf(k);
-      if (idx < 0) continue;
-      const z = ziel[idx];
-      d[i] = (z >> 16) & 255; d[i + 1] = (z >> 8) & 255; d[i + 2] = z & 255;
-    }
-    g.putImageData(daten, 0, 0);
-    return c;
-  }
-
+  /* Mario-Bilder: mario.png ist die Grundfigur, die beiden Formen liegen
+     fertig umgefärbt daneben (tiles/mario_f1.png bis _f3.png). Kein getImageData
+     mehr: auf file:// sind Bildpixel gesperrt und warfen "The operation is
+     insecure" bzw. "canvas has been tainted". */
   function bild(src) {
     if (bilder[src]) return Promise.resolve(bilder[src]);
     return new Promise((ok, fehler) => {
@@ -200,6 +165,13 @@
       }));
     } catch (e) { /* egal */ }
   }
+  function startInfoText() {
+    const { nr } = levelAusWert(elStartLevel ? elStartLevel.value : '1');
+    const teile = ['Level ' + String(nr).padStart(2, '0') + ' gewählt'];
+    if (trainer.aktiv) teile.push('Trainer aktiv');
+    if (trainer.level) teile.push('alle Level frei');
+    return teile.join(' \u00b7 ') + ' \u00b7 „Level starten“ oder Weltkarte';
+  }
   function trainerAnwenden() {
     if (typeof TGKern !== 'undefined' && TGKern.setOptionen) {
       TGKern.setOptionen({
@@ -228,24 +200,14 @@
        Hauptschalter. So laesst sich der Trainer auch nur fuer Leben oder
        Unverwundbarkeit einschalten, ohne die Karte zu ersetzen. */
     const frei = trainer.aktiv && trainer.level;
-    const feldStart = elStartLevel && elStartLevel.parentElement;
-    if (feldStart) feldStart.hidden = !frei;
-    const feldLevel = elLevel && elLevel.parentElement;
-    if (feldLevel) feldLevel.hidden = !frei;
     const raster = $('tr-level-feld');
     if (raster) raster.hidden = !frei;
-    const startKnopf = $('start-knopf');
-    if (startKnopf) startKnopf.textContent = frei ? 'Level starten' : 'Weltkarte';
+    /* Die Direktauswahl im Startbildschirm bleibt immer sichtbar: sie ist der
+       zweite Startweg neben der Weltkarte. Der Trainer schaltet nur das
+       Levelraster frei, nicht die Auswahl selbst. */
     const startKarte = $('start-karte');
-    if (startKarte) startKarte.hidden = !trainer.aktiv;
-    const startInfo = $('start-info');
-    if (startInfo && !laeuft) {
-      startInfo.textContent = frei
-        ? 'Trainer aktiv \u00b7 Level 1\u201332 frei w\u00e4hlbar \u00b7 Weltkarte \u00fcber \u201eWeltkarte\u201c'
-        : (trainer.aktiv
-          ? 'Trainer aktiv \u00b7 Weltkarte wie im Original, Optionen wirken weiter'
-          : '32 Level auf der Original-Weltkarte \u00b7 Trainer optional');
-    }
+    if (startKarte) startKarte.hidden = true;
+    if (elStartInfo && !laeuft) elStartInfo.textContent = startInfoText();
     const status = $('tr-status');
     if (status) {
       const teile = [];
@@ -261,6 +223,7 @@
     baueLevelListen();
     baueLevelRaster();
     baueGeheimRaster();
+    markiereLevel();
     trainerSpeichern();
   }
   function trainerStand() {
@@ -347,13 +310,12 @@
     baueSelect(elLevel, laeuft ? (geheimStart ? levelNr + ':geheim' : levelNr) : gespeichertesLevel);
     baueSelect(elStartLevel, gespeichertesLevel);
   }
-  /* Levelraster 1-32: ein Knopf je Level, direkt startbar (auch auf dem
-     Smartphone). Es liest nur Zone und Fortschritt, schreibt nichts. */
+  /* Levelraster 1-32: ein Knopf je Level, startbar ueber #tr-start (auch
+     auf dem Smartphone). Es liest nur Zone und Fortschritt, schreibt nichts. */
   function baueLevelRaster() {
     const feld = $('tr-level');
     if (!feld) return;
     feld.textContent = '';
-    const anzeige = laeuft ? levelNr : gespeichertesLevel;
     for (let nr = 1; nr <= LEVEL_ANZAHL; nr++) {
       const zone = (ML2Daten.index[nr] && ML2Daten.index[nr].zone) || '';
       const b = document.createElement('button');
@@ -371,23 +333,30 @@
   /* Nur die Markierung nachziehen – der Knopf, auf den geklickt wurde, bleibt
      erhalten (kein Neuaufbau, damit der Fokus nicht springt). */
   function markiereLevel() {
-    const feld = $('tr-level');
-    const anzeige = laeuft ? levelNr : gespeichertesLevel;
-    if (feld) {
-      for (const b of feld.children) {
+    const wahl = trainerWahl || { nr: laeuft ? levelNr : gespeichertesLevel, geheim: laeuft ? geheimStart : false };
+    for (const id of ['tr-level', 'tr-geheim']) {
+      const feld = $(id);
+      if (!feld) continue;
+      for (const b of feld.querySelectorAll('button[data-level]')) {
         const nr = Number(b.dataset.level);
         if (!nr) continue;
-        const an = nr === anzeige && !(laeuft && geheimStart);
+        const an = nr === wahl.nr && !!(b.dataset.geheim) === !!(wahl.geheim);
         b.classList.toggle('an', an);
         if (an) b.setAttribute('aria-current', 'true');
         else b.removeAttribute('aria-current');
       }
     }
+    const anzeige = wahl.nr;
     const info = $('tr-levelinfo');
     if (info) {
       const zone = (ML2Daten.index[anzeige] && ML2Daten.index[anzeige].zone) || 'Level';
-      info.textContent = (laeuft ? 'im Spiel: L' : 'gewählt: L') + String(anzeige).padStart(2, '0') + ' · ' + zone
-        + (ohneZiel(anzeige) ? ZIEL_HINWEIS : '');
+      info.textContent = ((laeuft && !trainerWahl) ? 'im Spiel: L' : 'gewählt: L') + String(anzeige).padStart(2, '0') + ' · ' + zone
+        + (wahl.geheim ? ' · geheimer Ausgang' : '') + (ohneZiel(anzeige) ? ZIEL_HINWEIS : '');
+    }
+    const start = $('tr-start');
+    if (start) {
+      start.textContent = 'Level ' + String(wahl.nr).padStart(2, '0')
+        + (wahl.geheim ? ' · geheimer Ausgang starten' : ' starten');
     }
   }
   /* Die sieben geheimen Ausgaenge als eigene Knopfreihe (nur mit der Option). */
@@ -635,36 +604,11 @@
   /* Zustandsfarben (Phase 33): die ROM-Grafik der Formen (Super/Feuer/Hase)
      ist nicht zugeordnet, deshalb sind die Zustaende ueber Palette und
      Hasenohren gekennzeichnet. Die Faehigkeiten selbst sind echt. */
-  const FORM_FARBEN = {
-    1: [0x0f380f, 0x8bac0f, 0xffffff],
-    2: [0x2a0f26, 0xe08aa0, 0xfff0f4],
-    3: [0x2b0a00, 0xc04000, 0xffd27a],
-  };
   let formBilder = null;
   function marioBild(power) {
     if (!tiles || !tiles.mario) return null;
     if (!power) return tiles.mario;
-    if (!formBilder) formBilder = {};
-    if (formBilder[power]) return formBilder[power];
-    const quelle = farbListe(tiles.mario).sort((a, b) => helligkeit(a) - helligkeit(b));
-    const ziel = FORM_FARBEN[power] || FORM_FARBEN[1];
-    if (quelle.length < 3) return tiles.mario;
-    const c = document.createElement('canvas');
-    c.width = tiles.mario.width; c.height = tiles.mario.height;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(tiles.mario, 0, 0);
-    const d = g.getImageData(0, 0, c.width, c.height);
-    for (let i = 0; i < d.data.length; i += 4) {
-      if (d.data[i + 3] < 128) continue;
-      const k = (d.data[i] << 16) | (d.data[i + 1] << 8) | d.data[i + 2];
-      const idx = quelle.indexOf(k);
-      if (idx < 0) continue;
-      const f = ziel[idx] || ziel[2];
-      d.data[i] = (f >> 16) & 255; d.data[i + 1] = (f >> 8) & 255; d.data[i + 2] = f & 255;
-    }
-    g.putImageData(d, 0, 0);
-    formBilder[power] = c;
-    return c;
+    return (formBilder && formBilder[power]) || tiles.mario;
   }
   /* Dunkler Umriss von Marios Bild fuer die Weltkarte. */
   let marioSchatten = null;
@@ -761,6 +705,8 @@
     if (z.effekte) for (const e of z.effekte) zeichneMuenzeEffekt(e, z);
     for (const o of z.objekte) {
       if (o.tot || !o.aktiv) continue;
+      /* Phase 97: Item-Posen (Art 18/19/20/25) sind bis zum Blockstoss unsichtbar. */
+      if (o.klasse === 'pose' && o.versteckt) continue;
       if (o.klasse === 'power' && o.auftauch > 0) {
         /* Phase 36: waehrend der Freigabe nur den Teil ueber der
            Blockoberkante zeigen, damit das Item sichtbar herauswaechst. */
@@ -896,6 +842,7 @@
       wkHerkunft = true;
       padHochZeigen(true);
       wkMeldung = ''; wkHinweis = 0;
+      elHinweis.textContent = 'Weltkarte: Richtungen laufen · A oder Tippen ins Bild betritt das Level';
       zeigeBuehne();
       wkZeichne();
       return true;
@@ -1077,6 +1024,7 @@
     }
     ctx.textBaseline = 'middle';
     const drin = (x, y) => x > -10 && x < 170 && y > -10 && y < 154;
+    const marken = new Set();   // Knoten 5/26 teilen sich eine Stelle
     /* Knoten atmen leicht - die Karte soll sichtbar leben. */
     const puls = Math.sin(wkAnim / 12) > 0.55 ? 1 : 0;
 
@@ -1087,6 +1035,9 @@
       const sx = Math.round(np.x - cx), sy = Math.round(np.y - cy);
       if (!drin(sx, sy)) continue;
       if (n.level) {
+        const marke = sx + ':' + sy;
+        if (marken.has(marke)) continue;
+        marken.add(marke);
         /* Levelmarke: kleiner Block mit pulsierendem Rand. Die Nummer selbst
            steht in der Kopfzeile, sobald Mario davor steht - bei 1:1 waere
            eine 6-px-Ziffer auf der Karte nicht lesbar. */
@@ -1214,13 +1165,16 @@
     return Promise.all([
       bild(d.tiles + '_bg.png'), bild(d.tiles + '_o0.png'),
       bild(d.tiles + '_o1.png'), bild('mario.png?v=' + VERSION),
-    ]).then(([bg, o0, o1, mario]) => {
+      bild('tiles/mario_f1.png?v=' + VERSION), bild('tiles/mario_f2.png?v=' + VERSION),
+      bild('tiles/mario_f3.png?v=' + VERSION),
+    ]).then(([bg, o0, o1, mario, marioF1, marioF2, marioF3]) => {
       daten = d;
       physik = ML2Daten.physik;
       /* mapping ist base64 (512 Byte, 4 Kacheln je Block) */
       mappingBytes = b64(d.mapping);
-      tiles = { bg, o0, o1, mario: faerbeMario(mario, o0) };
-      formBilder = null; marioSchatten = null;
+      tiles = { bg, o0, o1, mario };
+      formBilder = { 1: marioF1, 2: marioF2, 3: marioF3 };
+      marioSchatten = null;
       zustand = TGKern.init(daten, physik, b64(daten.raster));
       letzteMuenzen = zustand.muenzen;
       TGKern.setOptionen({ unendlichLeben: trainer.leben });
@@ -1357,6 +1311,11 @@
   }
 
   function ansichtStart() {
+    /* Ein laufender Start wird verworfen; seine Antwort darf die Ansicht
+       nicht mehr umschalten. */
+    startZaehler++;
+    startLaeuft = false;
+    startKnoepfe(false);
     laeuft = false;
     pausiert = false;
     wkAktiv = false;
@@ -1366,11 +1325,7 @@
     elSpiel.hidden = true;
     document.body.classList.add('zeigt-start');
     document.body.classList.remove('zeigt-spiel');
-    if (elStartInfo) {
-      elStartInfo.textContent = trainer.aktiv
-        ? 'Trainer aktiv: freie Levelauswahl. Karte bleibt über „Spiel starten“.'
-        : '32 Level auf der Original-Weltkarte · Trainer optional';
-    }
+    if (elStartInfo) elStartInfo.textContent = startInfoText();
 
     baueLevelListen();
   }
@@ -1399,26 +1354,82 @@
     hud(zustand);
   }
 
+  let startLaeuft = false;
+  let startZaehler = 0;   // jede Startanfrage bekommt eine Nummer
+  /* Waehrend des Ladens sind beide Startknoepfe gesperrt und sagen das auch -
+     ein zweiter Klick darf nicht wie "nichts passiert" aussehen. */
+  function startKnoepfe(sperren) {
+    const a = $('start-level-knopf');
+    if (a) {
+      a.disabled = !!sperren;
+      a.textContent = sperren ? 'LÄDT …' : 'LEVEL STARTEN';
+    }
+    const b = $('tr-start');
+    if (b) b.disabled = !!sperren;
+  }
   function starten(nr, geheim, vonKarte) {
     const n = (Number.isInteger(nr) && nr >= 1 && nr <= LEVEL_ANZAHL) ? nr : 1;
+    if (startLaeuft) return Promise.resolve({ ok: false, fehler: 'start-laeuft', level: n });
+    startLaeuft = true;
+    const marke = ++startZaehler;
+    startKnoepfe(true);
     wkAktiv = false;
-    padHochZeigen(false);
+    padHochZeigen(true);     // Phase 107: Hoch gehoert im Level dazu (Roehre)
     wkHerkunft = !!vonKarte;
-    return levelLaden(n, geheim).then(() => {
+    elHinweis.textContent = '';
+    if (elStartInfo) elStartInfo.textContent = 'Level ' + String(n).padStart(2, '0') + ' wird geladen …';
+    /* Ein Bild kann haengen bleiben; ohne Frist saehe das wie "nichts passiert"
+       aus. Nach 8 s kommt eine Meldung statt eines stillen Wartens. */
+    let frist = null;
+    const geduld = new Promise((ok, fehler) => {
+      frist = setTimeout(() => fehler(new Error('Zeitüberschreitung beim Laden')), 8000);
+    });
+    return Promise.race([levelLaden(n, geheim), geduld]).then(() => {
+      clearTimeout(frist);
+      if (marke !== startZaehler) return { ok: false, fehler: 'abgebrochen', level: n };
+      startLaeuft = false;
+      startKnoepfe(false);
+      trainerWahl = null;
       ansichtSpiel();
       karteSchliessen();
       laeuft = true;
       pausiert = false;
       markiereLevel();
+      /* Das Trainerblatt schwebt ueber dem Feld: beim Start einklappen, damit
+         das Level sofort sichtbar ist. Es bleibt offen und aufklappbar. */
+      const tr = $('trainer');
+      if (tr && !tr.hidden) trainerMin(true);
       letzteZeit = 0;
       acc = 0;
       return { ok: true, gestartet: true, level: levelNr, levelAnzahl: LEVEL_ANZAHL };
+    }).catch(err => {
+      /* Kein stiller Fehlschlag: zurueck zur Auswahl, mit Meldung. */
+      clearTimeout(frist);
+      if (marke !== startZaehler) return { ok: false, fehler: 'abgebrochen', level: n };
+      startLaeuft = false;
+      startKnoepfe(false);
+      laeuft = false;
+      ansichtStart();
+      console.error('Levelstart fehlgeschlagen:', err);
+      if (elStartInfo) {
+        const roh = err && err.message ? err.message : 'unbekannter Fehler';
+        const gesperrt = /insecure|tainted|cross-origin|SecurityError/i.test(roh);
+        elStartInfo.textContent = gesperrt
+          ? 'Level ' + String(n).padStart(2, '0') + ' nicht gestartet: Der Browser sperrt den Zugriff auf lokale Dateien ('
+            + roh + '). Lösung: im Ordner spiele einen lokalen Server starten – python -m http.server 8000 – '
+            + 'und http://localhost:8000/mario-land-2/mario-land-2.html öffnen.'
+          : 'Level ' + String(n).padStart(2, '0') + ' nicht gestartet: ' + roh;
+      }
+      return { ok: false, fehler: 'level-laden', level: n };
     });
   }
 
   /* ---------------- Eingabe ---------------- */
   const mapKey = {
+    /* Phase 107: Hoch fehlte im Spiel - ohne diese Taste kam Mario nicht in
+       die Roehre zurueck (Ausgang des Geheimraums prueft hKeysHeld Bit 6). */
     ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down',
+    ArrowUp: 'up', KeyW: 'up',
     KeyA: 'left', KeyD: 'right', KeyS: 'down',
     Space: 'jump', KeyZ: 'jump', KeyX: 'run', ShiftLeft: 'run', ShiftRight: 'run',
   };
@@ -1671,23 +1682,61 @@
   }
 
   /* ---------------- Start ---------------- */
+  function trainerZeigen(an) {
+    const p = $('trainer');
+    if (!p) return false;
+    p.hidden = !an;
+    if (!an) p.classList.remove('min');
+    const k = $('knopf-trainer');
+    if (k) k.setAttribute('aria-expanded', String(!!an));
+    if (an) {
+      const m = $('tr-mini');
+      if (m) {
+        const min = p.classList.contains('min');
+        m.textContent = min ? '+' : '\u2013';
+        m.setAttribute('aria-label', min ? 'Trainer aufklappen' : 'Trainer minimieren');
+        m.title = min ? 'Aufklappen' : 'Minimieren';
+      }
+    }
+    return an;
+  }
+  function trainerMin(an) {
+    const p = $('trainer');
+    if (!p || p.hidden) return false;
+    p.classList.toggle('min', !!an);
+    const m = $('tr-mini');
+    if (m) {
+      m.textContent = an ? '+' : '\u2013';
+      m.setAttribute('aria-label', an ? 'Trainer aufklappen' : 'Trainer minimieren');
+      m.title = an ? 'Aufklappen' : 'Minimieren';
+      m.setAttribute('aria-pressed', String(!!an));
+    }
+    return !!an;
+  }
   function binden() {
     for (const b of document.querySelectorAll('[data-taste]')) padKnopf(b, b.dataset.taste);
 
     const startKnopf = $('start-knopf');
-    if (startKnopf) startKnopf.addEventListener('click', () => {
-      if (!trainer.aktiv || !trainer.level) { wkStart(); return; }
+    if (startKnopf) startKnopf.addEventListener('click', () => { wkStart(); });
+    /* Zweiter Startweg: das im Startbildschirm gewaehlte Level direkt laden. */
+    const startLevelKnopf = $('start-level-knopf');
+    if (startLevelKnopf) startLevelKnopf.addEventListener('click', () => {
       const { nr, geheim } = levelAusWert(elStartLevel.value);
       starten(nr, geheim);
     });
     const startKarte = $('start-karte');
     if (startKarte) startKarte.addEventListener('click', () => { wkStart(); });
     if (elStartLevel) elStartLevel.addEventListener('change', () => {
+      /* Nur waehlen; gestartet wird mit "LEVEL STARTEN" oder der Weltkarte.
+         Eine Auswahl, die sofort startet, sieht aus, als sei der Knopf kaputt. */
       const { nr, geheim } = levelAusWert(elStartLevel.value);
       gespeichertesLevel = nr;
       geheimStart = geheim;
+      trainerWahl = null;
       baueSelect(elStartLevel, elStartLevel.value);
       try { localStorage.setItem(SP_LEVEL, String(nr)); } catch (e) { /* egal */ }
+      markiereLevel();
+      if (elStartInfo) elStartInfo.textContent = startInfoText();
     });
     if (elLevel) elLevel.addEventListener('change', () => {
       const { nr, geheim } = levelAusWert(elLevel.value);
@@ -1701,9 +1750,23 @@
     if (startseite) startseite.addEventListener('click', () => { ansichtStart(); });
     const trainerKnopf = $('knopf-trainer');
     if (trainerKnopf) trainerKnopf.addEventListener('click', () => {
-      const p = $('trainer');
-      p.hidden = !p.hidden;
-      trainerKnopf.setAttribute('aria-expanded', String(!p.hidden));
+      trainerZeigen($('trainer').hidden);
+    });
+    const trZu = $('tr-schliessen');
+    if (trZu) trZu.addEventListener('click', () => {
+      trainerZeigen(false);
+      if (trainerKnopf && trainerKnopf.focus) trainerKnopf.focus();
+    });
+    const trMini = $('tr-mini');
+    if (trMini) trMini.addEventListener('click', () => {
+      trainerMin(!$('trainer').classList.contains('min'));
+    });
+    /* Weltkarte: Tippen oder Klicken ins Bild betritt den Knoten. Vorher
+       brauchte die Karte Tastatur oder Steuerkreuz - am Handy ging nichts. */
+    cvs.addEventListener('pointerdown', e => {
+      if (!wkAktiv) return;
+      e.preventDefault();
+      wkBetreten();
     });
     elKarteKnopf.addEventListener('click', () => {
       if (elKarte.dataset.art === 'pause') { weiter(); return; }
@@ -1729,9 +1792,23 @@
       feld.addEventListener('click', e => {
         const b = e.target.closest ? e.target.closest('button[data-level]') : null;
         if (!b) return;
-        starten(Number(b.dataset.level), !!b.dataset.geheim);
+        /* Erst auswaehlen, dann mit dem Startknopf starten: der Klick allein
+           zeigt sofort "gewählt: L07", damit niemand auf gut Glueck wartet. */
+        trainerWahl = { nr: Number(b.dataset.level), geheim: !!b.dataset.geheim };
+        /* Eine Wahl fuer alle Anzeigen: Startauswahl und Trainer zeigen
+           danach dasselbe Level. */
+        gespeichertesLevel = trainerWahl.nr;
+        geheimStart = trainerWahl.geheim;
+        baueSelect(elStartLevel, geheimStart ? trainerWahl.nr + ':geheim' : trainerWahl.nr);
+        if (elStartInfo) elStartInfo.textContent = startInfoText();
+        markiereLevel();
       });
     }
+    const trStart = $('tr-start');
+    if (trStart) trStart.addEventListener('click', () => {
+      const wahl = trainerWahl || { nr: gespeichertesLevel, geheim: false };
+      starten(wahl.nr, wahl.geheim);
+    });
     for (const lab of document.querySelectorAll('label[for]')) {
       lab.addEventListener('click', e => {
         e.preventDefault();

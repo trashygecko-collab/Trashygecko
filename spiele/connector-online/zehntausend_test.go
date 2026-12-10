@@ -34,7 +34,7 @@ func TestZehnTausendPunkte(t *testing.T) {
 		{nil, 0},
 	}
 	for _, f := range faelle {
-		if got := ztPunkte(f.werte); got != f.want {
+		if got := ztTestPunkte(f.werte); got != f.want {
 			t.Fatalf("%v: %d statt %d", f.werte, got, f.want)
 		}
 	}
@@ -72,14 +72,14 @@ func TestZehnTausendZug(t *testing.T) {
 
 	// Eine 5 auswählen und sichern: 50 Punkte.
 	auswahl := []bool{false, true, false, false, false, false}
-	if p, alle := ztSichere(g, auswahl); p != 50 || alle {
+	if p, alle := ztSichernTest(t, g, auswahl); p != 50 || alle {
 		t.Fatalf("erste 5: %d / %v", p, alle)
 	}
 	if g.ZugPunkte != 50 {
 		t.Fatalf("Zugpunkte: %d", g.ZugPunkte)
 	}
 	// Die zweite 5 dazu: noch einmal 50.
-	if p, _ := ztSichere(g, []bool{false, true, true, false, false, false}); p != 50 {
+	if p, _ := ztSichernTest(t, g, []bool{false, true, true, false, false, false}); p != 50 {
 		t.Fatalf("zweite 5: %d", p)
 	}
 	if g.ZugPunkte != 100 {
@@ -105,7 +105,7 @@ func TestZehnTausendZug(t *testing.T) {
 	// Drei 1er dazu: 1.000 Punkte, zusammen 1.100.
 	g.Wuerfel = []int{2, 5, 5, 1, 1, 1}
 	g.Gesichert = []bool{false, true, true, false, false, false}
-	if p, _ := ztSichere(g, []bool{false, false, false, true, true, true}); p != 1000 {
+	if p, _ := ztSichernTest(t, g, []bool{false, false, false, true, true, true}); p != 1000 {
 		t.Fatalf("drei 1er: %d", p)
 	}
 	if g.ZugPunkte != 1100 {
@@ -115,11 +115,11 @@ func TestZehnTausendZug(t *testing.T) {
 	// Ungültige Auswahl (eine einzelne 2) zählt nicht mit.
 	g2 := ztTestSpiel()
 	g2.Wuerfel = []int{2, 2, 3, 4, 6, 2}
-	if p, _ := ztSichere(g2, []bool{true, false, false, false, false, false}); p != 0 {
+	if p, _ := ztSichernTest(t, g2, []bool{true, false, false, false, false, false}); p != 0 {
 		t.Fatalf("einzelne 2: %d", p)
 	}
 	// Alle drei 2er schon.
-	if p, _ := ztSichere(g2, []bool{true, true, false, false, false, true}); p != 200 {
+	if p, _ := ztSichernTest(t, g2, []bool{true, true, false, false, false, true}); p != 200 {
 		t.Fatalf("drei 2er: %d", p)
 	}
 }
@@ -128,7 +128,7 @@ func TestZehnTausendAlleSechsUndFehlwurf(t *testing.T) {
 	g := ztTestSpiel()
 	g.Wuerfel = []int{1, 5, 1, 5, 1, 5}
 	g.Wuerfe = 1
-	p, alle := ztSichere(g, []bool{true, true, true, true, true, true})
+	p, alle := ztSichernTest(t, g, []bool{true, true, true, true, true, true})
 	if p != 1500 || !alle {
 		t.Fatalf("alle sechs: %d / %v", p, alle)
 	}
@@ -150,7 +150,7 @@ func TestZehnTausendAlleSechsUndFehlwurf(t *testing.T) {
 	g2 := ztTestSpiel()
 	g2.Wuerfel = []int{1, 2, 3, 4, 6, 2}
 	g2.Wuerfe = 1
-	ztSichere(g2, []bool{true, false, false, false, false, false})
+	ztSichernTest(t, g2, []bool{true, false, false, false, false, false})
 	if g2.ZugPunkte != 100 {
 		t.Fatalf("Zugpunkte vor dem Fehlwurf: %d", g2.ZugPunkte)
 	}
@@ -167,16 +167,13 @@ func TestZehnTausendAlleSechsUndFehlwurf(t *testing.T) {
 		t.Fatalf("Notiz: %q", g2.Note)
 	}
 
-	// Die Anzeige für die Seite: Würfel bleiben in der Meldung stehen.
-	if g2.Fehlwurf == nil {
-		t.Fatalf("Fehlwurf-Anzeige fehlt")
+	// Die Anzeige für die Seite ist nur ein Kennzeichen; was geschah, steht
+	// in der Notiz.
+	if !g2.Fehlwurf {
+		t.Fatalf("Fehlwurf-Kennzeichen fehlt")
 	}
-	f := g2.Fehlwurf
-	if f.Nr != 1 || f.Name != "Anna" || f.Verloren != 100 || f.Naechster != "Ben" {
-		t.Fatalf("Fehlwurf-Anzeige: %+v", f)
-	}
-	if len(f.Wuerfel) != 5 || f.Wuerfel[0] != 2 || f.Wuerfel[4] != 3 {
-		t.Fatalf("Fehlwurf-Würfel: %v", f.Wuerfel)
+	if !strings.Contains(g2.Note, "2 · 3 · 4 · 6 · 3") || !strings.Contains(g2.Note, "100 Punkte sind weg") {
+		t.Fatalf("Notiz nennt Würfel oder Verlust nicht: %q", g2.Note)
 	}
 	if g2.Wuerfel[0] != 0 || g2.Wuerfe != 0 {
 		t.Fatalf("der Tisch muss leer sein: %v / %d", g2.Wuerfel, g2.Wuerfe)
@@ -185,16 +182,13 @@ func TestZehnTausendAlleSechsUndFehlwurf(t *testing.T) {
 		t.Fatalf("Konto darf sich nicht ändern: %d", g2.Players[0].Punkte)
 	}
 
-	// Ein zweiter Fehlwurf bekommt eine neue Nummer (die Seite erkennt daran
-	// eine neue Meldung), auch bei nur zwei Spielern.
+	// Auch der zweite Fehlwurf setzt das Kennzeichen, auch bei nur zwei
+	// Spielern.
 	if !ztFehlwurf(g2, []int{2, 4, 6, 3, 2, 4}, "Ben") {
 		t.Fatalf("zweiter Fehlwurf nicht erkannt")
 	}
-	if g2.Fehlwurf == nil || g2.Fehlwurf.Nr != 2 || g2.Current != 0 || g2.Fehlwurf.Naechster != "Anna" {
-		t.Fatalf("zweiter Fehlwurf: %+v (Zug %d)", g2.Fehlwurf, g2.Current)
-	}
-	if g2.Fehlwurf.Verloren != 0 {
-		t.Fatalf("ohne Zugpunkte darf nichts verloren gehen: %d", g2.Fehlwurf.Verloren)
+	if !g2.Fehlwurf || g2.Current != 0 || g2.Players[0].Punkte != 0 {
+		t.Fatalf("zweiter Fehlwurf: Kennzeichen %v, Zug %d", g2.Fehlwurf, g2.Current)
 	}
 }
 
@@ -207,7 +201,7 @@ func TestZehnTausendSofortSichern(t *testing.T) {
 	for i, want := range []int{50, 100, 500, 1000} {
 		auswahl := make([]bool, 6)
 		auswahl[i] = true
-		if dazu, _ := ztSichere(g, auswahl); g.ZugPunkte != want {
+		if dazu, _ := ztSichernTest(t, g, auswahl); g.ZugPunkte != want {
 			t.Fatalf("nach %d Fünfen: Zug %d (dazu %d), erwartet %d", i+1, g.ZugPunkte, dazu, want)
 		}
 	}
@@ -225,7 +219,7 @@ func TestZehnTausendSofortSichern(t *testing.T) {
 	g.Wuerfel = []int{5, 5, 5, 5, 1, 1}
 	g.Gesichert = []bool{true, true, true, true, false, false}
 	g.WurfGesichert = []bool{false, false, false, false, false, false}
-	if dazu, _ := ztSichere(g, []bool{false, false, false, false, true, true}); dazu != 200 {
+	if dazu, _ := ztSichernTest(t, g, []bool{false, false, false, false, true, true}); dazu != 200 {
 		t.Fatalf("zwei 1er: %d", dazu)
 	}
 	if g.ZugPunkte != 1200 {
@@ -240,15 +234,15 @@ func TestZehnTausendPaschNachUndNach(t *testing.T) {
 	g.Wuerfel = []int{2, 2, 2, 3, 4, 6}
 	g.Wuerfe = 1
 	auswahl := []bool{true, false, false, false, false, false}
-	if p, _ := ztSichere(g, auswahl); p != 0 || g.ZugPunkte != 0 || g.Gesichert[0] {
+	if p, _ := ztSichernTest(t, g, auswahl); p != 0 || g.ZugPunkte != 0 || g.Gesichert[0] {
 		t.Fatalf("eine 2 darf noch nicht festliegen: %d / %d / %v", p, g.ZugPunkte, g.Gesichert)
 	}
 	auswahl[1] = true
-	if p, _ := ztSichere(g, auswahl); p != 0 || g.ZugPunkte != 0 || g.Gesichert[0] {
+	if p, _ := ztSichernTest(t, g, auswahl); p != 0 || g.ZugPunkte != 0 || g.Gesichert[0] {
 		t.Fatalf("zwei 2er dürfen noch nicht festliegen: %d / %d", p, g.ZugPunkte)
 	}
 	auswahl[2] = true
-	if p, _ := ztSichere(g, auswahl); p != 200 || g.ZugPunkte != 200 {
+	if p, _ := ztSichernTest(t, g, auswahl); p != 200 || g.ZugPunkte != 200 {
 		t.Fatalf("drei 2er: %d / %d", p, g.ZugPunkte)
 	}
 	for i := 0; i < 3; i++ {
@@ -268,7 +262,19 @@ func ztRuf(t *testing.T, code, aktion, id string, auswahl []bool) (int, map[stri
 		url += "&id=" + id
 	} else {
 		url += "&action=" + aktion
-		roh, _ := json.Marshal(map[string]any{"id": id, "auswahl": auswahl})
+		feld := map[string]any{"id": id, "auswahl": auswahl}
+		if aktion == "sichern" || aktion == "weiter" {
+			// Die Seite schickt ihre Wertung mit; der Helfer rechnet sie so.
+			mu.Lock()
+			if r := rooms[code]; r != nil && r.ZehnTausend != nil {
+				punkte, dazu, zug := ztTestWerte(r.ZehnTausend, auswahl)
+				feld["punkte"] = punkte
+				feld["dazu"] = dazu
+				feld["zugPunkte"] = zug
+			}
+			mu.Unlock()
+		}
+		roh, _ := json.Marshal(feld)
 		koerper = string(roh)
 	}
 	methode := http.MethodPost
@@ -359,13 +365,15 @@ func TestZehnTausendHTTP(t *testing.T) {
 	spiel := zug["game"].(map[string]any)
 	wuerfel := spiel["wuerfel"].([]any)
 	auswahl := make([]bool, 6)
-	summe := 0
+	gewaehlt := []int{}
 	for i, w := range wuerfel {
 		if int(w.(float64)) == 1 {
 			auswahl[i] = true
-			summe += 100
+			gewaehlt = append(gewaehlt, 1)
 		}
 	}
+	// Drei Einser sind 1.000 Punkte, nicht 300 – die Summe kommt aus der Regel.
+	summe := ztTestPunkte(gewaehlt)
 	// Der Zug kann schon Punkte gesammelt haben; entscheidend ist, was nach
 	// dem Sichern der Auswahl auf dem Konto landet. Nur dann ist die
 	// Ablehnung (409) sicher zu erwarten – sonst dürfte der Server zurecht
@@ -378,75 +386,6 @@ func TestZehnTausendHTTP(t *testing.T) {
 		if c, _ := ztRuf(t, code, "sichern", "a", auswahl); c != 409 {
 			t.Fatalf("sichern unter 350: %d (Zug %d + Auswahl %d)", c, zugPunkte, summe)
 		}
-	}
-}
-
-// "merken" legt den Würfel sofort fest; der andere Spieler kann das nicht und
-// bekommt beim Zugwechsel einen leeren Tisch.
-func TestZehnTausendMerkenHTTP(t *testing.T) {
-	code := "ZT02"
-	mu.Lock()
-	game := &ZehnTausendGame{ID: "G2", HostID: "a", Status: "active",
-		Players: []ZTPlayer{{ID: "a", Name: "Anna", Ready: true}, {ID: "b", Name: "Ben", Ready: true}}}
-	ztNeuerZug(game)
-	game.Wuerfel = []int{1, 2, 3, 4, 6, 2}
-	game.Wuerfe = 1
-	rooms[code] = &Room{
-		Code: code, Created: time.Now(), ZehnTausend: game,
-		Players: map[string]Player{
-			"a": {Name: "Anna", Last: time.Now(), LastAction: time.Now()},
-			"b": {Name: "Ben", Last: time.Now(), LastAction: time.Now()},
-		},
-		Messages: []Message{}, Mutes: map[string]time.Time{}, MsgTimes: map[string][]time.Time{},
-	}
-	mu.Unlock()
-	defer func() {
-		mu.Lock()
-		delete(rooms, code)
-		mu.Unlock()
-	}()
-
-	if c, _ := ztRuf(t, code, "merken", "b", []bool{true, false, false, false, false, false}); c != 409 {
-		t.Fatalf("merken des falschen Spielers: %d", c)
-	}
-	c, antwort := ztRuf(t, code, "merken", "a", []bool{true, false, false, false, false, false})
-	if c != 200 {
-		t.Fatalf("merken: %d", c)
-	}
-	spiel := antwort["game"].(map[string]any)
-	if spiel["zugPunkte"].(float64) != 100 || spiel["wurfPunkte"].(float64) != 100 {
-		t.Fatalf("Punkte: Zug %v, Wurf %v", spiel["zugPunkte"], spiel["wurfPunkte"])
-	}
-	ges := spiel["gesichert"].([]any)
-	if ges[0] != true || ges[1] != false {
-		t.Fatalf("gesichert: %v", ges)
-	}
-
-	// Alle sechs beiseitelegen und sichern: Annas Konto, Bens frischer Zug.
-	mu.Lock()
-	rooms[code].ZehnTausend.Wuerfel = []int{1, 5, 1, 5, 1, 5}
-	rooms[code].ZehnTausend.Gesichert = []bool{false, false, false, false, false, false}
-	rooms[code].ZehnTausend.WurfGesichert = []bool{false, false, false, false, false, false}
-	rooms[code].ZehnTausend.WurfPunkte = 0
-	rooms[code].ZehnTausend.ZugPunkte = 0
-	mu.Unlock()
-	if c, _ := ztRuf(t, code, "merken", "a", []bool{true, true, true, true, true, true}); c != 200 {
-		t.Fatalf("alle sechs merken: %d", c)
-	}
-	if c, _ := ztRuf(t, code, "sichern", "a", nil); c != 200 {
-		t.Fatalf("sichern: %d", c)
-	}
-	stand := ztStand(t, code, "b")
-	spiel = stand["game"].(map[string]any)
-	players := spiel["players"].([]any)
-	if players[0].(map[string]any)["punkte"].(float64) != 1500 {
-		t.Fatalf("Annas Konto: %v", players[0])
-	}
-	if spiel["current"].(float64) != 1 || spiel["zugPunkte"].(float64) != 0 {
-		t.Fatalf("Bens Zug: current %v, Punkte %v", spiel["current"], spiel["zugPunkte"])
-	}
-	if spiel["wurfPunkte"].(float64) != 0 {
-		t.Fatalf("Bens Wurfpunkte: %v", spiel["wurfPunkte"])
 	}
 }
 
@@ -464,4 +403,133 @@ func ztWer(t *testing.T, spiel map[string]any) string {
 	spieler := spiel["players"].([]any)
 	i := int(spiel["current"].(float64))
 	return spieler[i].(map[string]any)["id"].(string)
+}
+
+// Die Wertung der Seite wird geprüft: abweichende oder fehlende Punkte werden
+// abgelehnt, richtige Punkte landen im Stand.
+func TestZehnTausendWertungGeprueft(t *testing.T) {
+	code := "ZT09"
+	bauen := func() {
+		mu.Lock()
+		game := &ZehnTausendGame{ID: "G9", HostID: "a", Status: "active", Current: 0,
+			Players: []ZTPlayer{{ID: "a", Name: "Anna", Ready: true}, {ID: "b", Name: "Ben", Ready: true}}}
+		ztNeuerZug(game)
+		game.Wuerfel = []int{1, 1, 1, 3, 4, 2}
+		game.Wuerfe = 1
+		rooms[code] = &Room{Code: code, Created: time.Now(), ZehnTausend: game,
+			Players: map[string]Player{"a": {Name: "Anna", Last: time.Now(), LastAction: time.Now()},
+				"b": {Name: "Ben", Last: time.Now(), LastAction: time.Now()}},
+			Messages: []Message{}, Mutes: map[string]time.Time{}, MsgTimes: map[string][]time.Time{}}
+		mu.Unlock()
+	}
+	bauen()
+	defer func() { mu.Lock(); delete(rooms, code); mu.Unlock() }()
+
+	auswahl := []bool{true, true, true, false, false, false}
+	ruf := func(felder map[string]any) int {
+		roh, _ := json.Marshal(felder)
+		req := httptest.NewRequest(http.MethodPost, "/api/zehntausend?room="+code+"&action=sichern", strings.NewReader(string(roh)))
+		rec := httptest.NewRecorder()
+		withIdentity(http.HandlerFunc(zehnTausendHandler)).ServeHTTP(rec, req)
+		return rec.Code
+	}
+
+	// Ohne Wertung: abgelehnt (alte Seite).
+	if c := ruf(map[string]any{"id": "a", "auswahl": auswahl}); c != 400 {
+		t.Fatalf("ohne Wertung: %d, erwartet 400", c)
+	}
+	// Schwelle 4.000: darüber wird abgelehnt.
+	if c := ruf(map[string]any{"id": "a", "auswahl": auswahl, "punkte": 5000, "dazu": 5000, "zugPunkte": 5000}); c != 400 {
+		t.Fatalf("Punkte über der Grenze: %d, erwartet 400", c)
+	}
+	// Kein Vielfaches von 50: abgelehnt.
+	if c := ruf(map[string]any{"id": "a", "auswahl": auswahl, "punkte": 1125, "dazu": 1125, "zugPunkte": 1125}); c != 400 {
+		t.Fatalf("kein Vielfaches von 50: %d, erwartet 400", c)
+	}
+	// Unterschied passt nicht zur Wertung: abgelehnt.
+	if c := ruf(map[string]any{"id": "a", "auswahl": auswahl, "punkte": 1100, "dazu": 1050, "zugPunkte": 1050}); c != 400 {
+		t.Fatalf("Unterschied passt nicht: %d, erwartet 400", c)
+	}
+	// Punkte ohne festgelegten Würfel: abgelehnt.
+	if c := ruf(map[string]any{"id": "a", "auswahl": []bool{false, false, false, true, false, false}, "punkte": 1000, "dazu": 1000, "zugPunkte": 1000}); c != 400 {
+		t.Fatalf("Punkte ohne Würfel: %d, erwartet 400", c)
+	}
+	mu.Lock()
+	zwischen := rooms[code].ZehnTausend.ZugPunkte
+	mu.Unlock()
+	if zwischen != 0 {
+		t.Fatalf("nach abgelehnter Wertung ZugPunkte = %d, erwartet 0", zwischen)
+	}
+	// Richtige Wertung: angenommen.
+	if c := ruf(map[string]any{"id": "a", "auswahl": auswahl, "punkte": 1000, "dazu": 1000, "zugPunkte": 1000}); c != 200 {
+		t.Fatalf("richtige Wertung: %d, erwartet 200", c)
+	}
+	// Gesichert wird am Konto; der Zug ist danach beim Nächsten.
+	mu.Lock()
+	konto := rooms[code].ZehnTausend.Players[0].Punkte
+	mu.Unlock()
+	if konto != 1000 {
+		t.Fatalf("Annas Konto = %d, erwartet 1000", konto)
+	}
+}
+
+// ztTestPunkte ist die Wertung als Testdoppel. Die Regel selbst steht in der
+// Seite (zehntausend-regeln.js) und im Prüfvektor; der Server rechnet sie
+// nicht mehr.
+func ztTestPunkte(werte []int) int {
+	zahl := make([]int, 7)
+	for _, w := range werte {
+		if w >= 1 && w <= 6 {
+			zahl[w]++
+		}
+	}
+	summe := 0
+	for w := 1; w <= 6; w++ {
+		n := zahl[w]
+		if n == 0 {
+			continue
+		}
+		switch {
+		case n >= 3:
+			dreier := w * 100
+			if w == 1 {
+				dreier = 1000
+			}
+			summe += dreier * (n - 2)
+		case w == 1:
+			summe += n * 100
+		case w == 5:
+			summe += n * 50
+		}
+	}
+	return summe
+}
+
+// ztTestWerte rechnet Punkte, Unterschied und Zugpunkte einer Auswahl auf
+// einer Kopie, ohne den Stand zu ändern.
+func ztTestWerte(g *ZehnTausendGame, auswahl []bool) (int, int, int) {
+	probe := cloneZehnTausend(g)
+	alt := probe.WurfPunkte
+	alterZug := probe.ZugPunkte
+	_, _, _ = ztSichere(probe, auswahl, alt, 0, alterZug)
+	werte := []int{}
+	for i := 0; i < 6; i++ {
+		if probe.Gesichert[i] && probe.WurfGesichert[i] && probe.Wuerfel[i] >= 1 && probe.Wuerfel[i] <= 6 {
+			werte = append(werte, probe.Wuerfel[i])
+		}
+	}
+	punkte := ztTestPunkte(werte)
+	dazu := punkte - alt
+	return punkte, dazu, alterZug + dazu
+}
+
+// ztSichernTest legt eine Auswahl mit der Testwertung fest.
+func ztSichernTest(t *testing.T, g *ZehnTausendGame, auswahl []bool) (int, bool) {
+	t.Helper()
+	punkte, dazu, zug := ztTestWerte(g, auswahl)
+	wert, alle, err := ztSichere(g, auswahl, punkte, dazu, zug)
+	if err != nil {
+		t.Fatalf("ztSichere: %v", err)
+	}
+	return wert, alle
 }

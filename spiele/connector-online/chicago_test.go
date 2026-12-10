@@ -24,7 +24,7 @@ func TestChicagoWert(t *testing.T) {
 		{[]int{6, 1, 2}, 162},
 	}
 	for _, f := range faelle {
-		if got := chWert(f.augen); got != f.want {
+		if got := chAutoWert(f.augen); got != f.want {
 			t.Errorf("Wert von %v = %d, erwartet %d", f.augen, got, f.want)
 		}
 	}
@@ -70,9 +70,9 @@ func TestChicagoWurfAufbau(t *testing.T) {
 		}
 		// Drei liegen gelassen: kein Wurf mehr möglich.
 		g.Players[0].Halten = append(g.Players[0].Halten, w2[0])
-		chWeitergeben(g, 0)
+		chWeitergeben(g, 0, chAutoEndwert(g, 0))
 		p := g.Players[0]
-		if !p.Fertig || p.Wert != chWert(p.Halten) || len(p.Halten) != 3 {
+		if !p.Fertig || p.Wert != chAutoWert(p.Halten) || len(p.Halten) != 3 {
 			t.Fatalf("nach dem Weitergeben: %+v", p)
 		}
 		if g.Wurfzahl != 2 {
@@ -92,7 +92,7 @@ func TestChicagoWeitergebenNimmtLiegendeWuerfel(t *testing.T) {
 	g := chTestSpiel()
 	chRundeStarten(g, 0)
 	chWurfMit(g, 0, []int{6, 6, 2})
-	chWeitergeben(g, 0)
+	chWeitergeben(g, 0, chAutoEndwert(g, 0))
 	if g.Players[0].Wert != 122 {
 		t.Fatalf("Wert: %d", g.Players[0].Wert)
 	}
@@ -114,9 +114,9 @@ func TestChicagoVergleichUndGleichstand(t *testing.T) {
 	chRundeStarten(g, 0)
 
 	chWurfMit(g, 0, []int{1, 2, 3}) // 105
-	chWeitergeben(g, 0)
+	chWeitergeben(g, 0, chAutoEndwert(g, 0))
 	chWurfMit(g, 1, []int{1, 1, 4}) // 204 – überbietet
-	chWeitergeben(g, 1)
+	chWeitergeben(g, 1, chAutoEndwert(g, 1))
 	if g.Hoch != 204 || g.HochName != "Ben" {
 		t.Fatalf("Hoch nach Ben: %d %s", g.Hoch, g.HochName)
 	}
@@ -126,7 +126,7 @@ func TestChicagoVergleichUndGleichstand(t *testing.T) {
 
 	// Carl zieht nur gleich – „mit ist Shit“, also ist er selbst tief.
 	chWurfMit(g, 2, []int{1, 1, 4})
-	chWeitergeben(g, 2)
+	chWeitergeben(g, 2, chAutoEndwert(g, 2))
 	if g.TiefName != "Carl" {
 		t.Fatalf("Gleichstand: tief ist %s statt Carl", g.TiefName)
 	}
@@ -165,9 +165,9 @@ func TestChicagoChicBefreit(t *testing.T) {
 	}
 	// Die Mitspieler würfeln schlechter, der Chic-Spieler bekommt keinen Filz.
 	chWurfMit(g, 1, []int{2, 2, 2})
-	chWeitergeben(g, 1)
+	chWeitergeben(g, 1, chAutoEndwert(g, 1))
 	chWurfMit(g, 2, []int{3, 3, 3})
-	chWeitergeben(g, 2)
+	chWeitergeben(g, 2, chAutoEndwert(g, 2))
 	chAuswerten(g)
 
 	if g.Players[0].Deckel != 0 {
@@ -193,7 +193,7 @@ func TestChicagoDrehen(t *testing.T) {
 	if len(g.Wuerfel) != 2 || g.Wuerfel[0] != 1 || g.Wuerfel[1] != 3 {
 		t.Fatalf("aus zwei Sechsen wird eine Eins: %v", g.Wuerfel)
 	}
-	chWeitergeben(g, 0)
+	chWeitergeben(g, 0, chAutoEndwert(g, 0))
 	if g.Players[0].Wert != 103 {
 		t.Fatalf("Wert nach dem Drehen: %d", g.Players[0].Wert)
 	}
@@ -311,7 +311,16 @@ func chRuf(t *testing.T, code, aktion, id string) (int, map[string]any) {
 		url += "&id=" + id
 	} else {
 		url += "&action=" + aktion
-		roh, _ := json.Marshal(map[string]any{"id": id})
+		feld := map[string]any{"id": id}
+		if aktion == "weitergeben" || aktion == "halten" {
+			// Die Seite schickt ihre Wertung mit.
+			mu.Lock()
+			if r := rooms[code]; r != nil && r.Chicago != nil {
+				feld["wert"] = chTestEndwert(r.Chicago, chFind(r.Chicago, id))
+			}
+			mu.Unlock()
+		}
+		roh, _ := json.Marshal(feld)
 		koerper = string(roh)
 	}
 	methode := http.MethodPost
@@ -543,25 +552,25 @@ func TestChicagoHTTPPartie(t *testing.T) {
 func TestChicagoWeitergebenNachLiegenlassen(t *testing.T) {
 	room := chicagoTestTisch(t, botSchwer)
 	g := room.Chicago
-	if _, meldung := chicagoAktion(room, "mensch", "wurf", nil); meldung != "" {
+	if _, meldung := chicagoAktion(room, "mensch", "wurf", nil, nil); meldung != "" {
 		t.Fatalf("Wurf abgelehnt: %s", meldung)
 	}
 	if len(g.Wuerfel) == 0 {
 		t.Fatal("nach dem Wurf liegen keine Würfel")
 	}
-	if _, meldung := chicagoAktion(room, "mensch", "halten", []int{0}); meldung != "" {
+	if _, meldung := chicagoAktion(room, "mensch", "halten", []int{0}, nil); meldung != "" {
 		t.Fatalf("Halten abgelehnt: %s", meldung)
 	}
 	if len(g.Wuerfel) != 0 {
 		t.Fatalf("nach dem Halten liegen noch Würfel: %v", g.Wuerfel)
 	}
-	if _, meldung := chicagoAktion(room, "mensch", "weitergeben", nil); meldung != "" {
+	if _, meldung := chicagoAktion(room, "mensch", "weitergeben", nil, nil); meldung != "" {
 		t.Fatalf("Weitergeben ohne Würfel am Tisch abgelehnt: %s", meldung)
 	}
 	if !g.Players[0].Fertig || g.Players[0].Wert == 0 {
 		t.Fatalf("nach dem Weitergeben: %s", chicagoTestLage(g))
 	}
-	if _, meldung := chicagoAktion(room, "mensch", "weitergeben", nil); meldung == "" {
+	if _, meldung := chicagoAktion(room, "mensch", "weitergeben", nil, nil); meldung == "" {
 		t.Fatal("ein zweites Weitergeben muss abgelehnt werden")
 	}
 }
@@ -584,4 +593,137 @@ func TestChicagoBotGibtBeiErschoepftenWuerfenAb(t *testing.T) {
 	if !g.Players[1].Fertig {
 		t.Fatalf("Bot-Zug nicht fertig: %s", chicagoTestLage(g))
 	}
+}
+
+// Die Wertung beim Weitergeben und Halten kommt aus der Seite. Der Server
+// prüft nur Grenzen und Zusammenhang: 1 … 100 je zählendem Würfel, höchstens
+// 300. Die Zahl der zählenden Würfel gibt der Aufrufer mit.
+func TestChicagoWertungGeprueft(t *testing.T) {
+	g := chTestSpiel()
+	g.Status = "active"
+	g.Players[0].Halten = []int{1}
+	g.Wuerfel = []int{6, 6}
+	anzahl := chZaehlende(g, 0)
+	if anzahl != 3 {
+		t.Fatalf("zählende Würfel: %d, erwartet 3", anzahl)
+	}
+	wert := chTestEndwert(g, 0) // 100 + 60 + 60 = 220
+	if wert != 220 {
+		t.Fatalf("Endwert: %d, erwartet 220", wert)
+	}
+	if meldung := chWertungPruefen(g, anzahl, nil); meldung == "" {
+		t.Fatal("ohne Wertung muss abgelehnt werden")
+	}
+	zuHoch := chHoechstwert + 1
+	if meldung := chWertungPruefen(g, anzahl, &zuHoch); meldung == "" {
+		t.Fatal("Wertung über 300 muss abgelehnt werden")
+	}
+	negativ := -1
+	if meldung := chWertungPruefen(g, anzahl, &negativ); meldung == "" {
+		t.Fatal("negative Wertung muss abgelehnt werden")
+	}
+	if meldung := chWertungPruefen(g, anzahl, &wert); meldung != "" {
+		t.Fatalf("richtige Wertung abgelehnt: %s", meldung)
+	}
+	// Zusammenhang: je zählendem Würfel 1 … 100, also mit einem Würfel 1 … 100.
+	if meldung := chWertungPruefen(g, 1, &wert); meldung == "" {
+		t.Fatal("220 bei einem Würfel muss abgelehnt werden")
+	}
+	min := 1
+	if meldung := chWertungPruefen(g, 3, &min); meldung == "" {
+		t.Fatal("1 bei drei Würfeln muss abgelehnt werden")
+	}
+	// Beim Halten zählen nur die gelegten Würfel, nicht die offenen.
+	if got := chZaehlNachHalten(g, 0, []int{0, 1}); got != 3 {
+		t.Fatalf("nach dem Halten: %d Würfel, erwartet 3", got)
+	}
+	zwei := 2
+	if meldung := chWertungPruefen(g, 1, &zwei); meldung != "" {
+		t.Fatalf("2 bei einem gelegten Würfel abgelehnt: %s", meldung)
+	}
+	// Höchstens drei Würfel zählen, auch wenn mehr am Tisch liegen.
+	g.Players[0].Halten = nil
+	g.Wuerfel = []int{1, 1, 1, 1}
+	if got := chZaehlende(g, 0); got != 3 {
+		t.Fatalf("zählende Würfel bei vier: %d, erwartet 3", got)
+	}
+	if got := chAutoEndwert(g, 0); got != 300 {
+		t.Fatalf("Auto-Endwert mit vier Würfeln: %d, erwartet 300", got)
+	}
+	// Über HTTP: ohne Wertung und mit falscher Wertung 400, mit richtiger 200.
+	code := "CH09"
+	mu.Lock()
+	rooms[code] = &Room{
+		Code: code, Created: time.Now(),
+		Players: map[string]Player{
+			"a": {Name: "Anna", Last: time.Now(), LastAction: time.Now()},
+			"b": {Name: "Ben", Last: time.Now(), LastAction: time.Now()},
+		},
+		Messages: []Message{}, Mutes: map[string]time.Time{}, MsgTimes: map[string][]time.Time{},
+	}
+	game := chTestSpiel()
+	game.Status = "active"
+	game.Current = 0
+	game.Players[0].Wuerfe = 1
+	game.Wuerfel = []int{1, 5}
+	rooms[code].Chicago = game
+	mu.Unlock()
+	defer func() { mu.Lock(); delete(rooms, code); mu.Unlock() }()
+
+	ruf := func(wert any) int {
+		feld := map[string]any{"id": "a"}
+		if wert != nil {
+			feld["wert"] = wert
+		}
+		roh, _ := json.Marshal(feld)
+		req := httptest.NewRequest(http.MethodPost, "/api/chicago?room="+code+"&action=weitergeben", strings.NewReader(string(roh)))
+		rec := httptest.NewRecorder()
+		withIdentity(http.HandlerFunc(chicagoHandler)).ServeHTTP(rec, req)
+		return rec.Code
+	}
+	if c := ruf(nil); c != 400 {
+		t.Fatalf("ohne Wertung über HTTP: %d, erwartet 400", c)
+	}
+	if c := ruf(999); c != 400 {
+		t.Fatalf("falsche Wertung über HTTP: %d, erwartet 400", c)
+	}
+	if game.Players[0].Fertig {
+		t.Fatal("nach abgelehnter Wertung ist der Zug schon fertig")
+	}
+	end := chTestEndwert(game, 0) // 100 + 50 = 150
+	if c := ruf(end); c != 200 {
+		t.Fatalf("richtige Wertung über HTTP: %d, erwartet 200", c)
+	}
+	if !game.Players[0].Fertig || game.Players[0].Wert != end {
+		t.Fatalf("nach dem Weitergeben: fertig %v, Wert %d statt %d", game.Players[0].Fertig, game.Players[0].Wert, end)
+	}
+}
+
+// chTestWert ist die Wertung als Testdoppel (Eins 100, Sechs 60, sonst
+// Augenzahl). Die Regel selbst steht in chicago-regeln.js.
+func chTestWert(w []int) int {
+	s := 0
+	for _, a := range w {
+		switch a {
+		case 1:
+			s += 100
+		case 6:
+			s += 60
+		default:
+			s += a
+		}
+	}
+	return s
+}
+
+// chTestEndwert ist der Wert, den die Seite beim Weitergeben schickt.
+func chTestEndwert(g *ChicagoGame, seat int) int {
+	probe := append([]int(nil), g.Players[seat].Halten...)
+	for _, a := range g.Wuerfel {
+		if len(probe) >= 3 {
+			break
+		}
+		probe = append(probe, a)
+	}
+	return chTestWert(probe)
 }

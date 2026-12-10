@@ -357,7 +357,7 @@ func TestAbrechnungChicagoBleibtStehen(t *testing.T) {
 		}
 	}
 
-	if nr, meldung := chicagoAktion(room, "mensch", "weiter", nil); nr != 0 || meldung != "" {
+	if nr, meldung := chicagoAktion(room, "mensch", "weiter", nil, nil); nr != 0 || meldung != "" {
 		t.Fatalf("Mensch kann nicht weiter: %d %s", nr, meldung)
 	}
 	if g.Status == "runde" || g.Runde == runde {
@@ -413,7 +413,7 @@ func TestAbrechnungShipcrewBleibtStehen(t *testing.T) {
 		}
 	}
 
-	if nr, meldung := shipcrewAktion(room, "mensch", "weiter", 0); nr != 0 || meldung != "" {
+	if nr, meldung := shipcrewAktion(room, "mensch", "weiter", 0, nil); nr != 0 || meldung != "" {
 		t.Fatalf("Mensch kann nicht weiter: %d %s", nr, meldung)
 	}
 	if g.Status != "active" || g.Runde != runde+1 {

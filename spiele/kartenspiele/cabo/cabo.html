@@ -2,185 +2,202 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b241d">
-<title>Cabo – Kartenspiel</title>
-<link rel="stylesheet" href="../../schrift.css">
-<link rel="stylesheet" href="cabo.css?v=2.0.3">
-<script src="../../stil.js"></script>
-<script src="../../sound.js"></script>
-<script src="../../kartensound.js"></script>
-  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
+<title>Cabo – das Kartenspiel</title>
+<style>
+:root{
+  --bg:#0b241d; --bg2:#123527; --linie:#2a5c46; --text:#f4efe2; --leise:#b9c9bd;
+  --karte:#f7f1e1; --tinte:#17201c; --gold:#e2b83b; --gruen:#1f6b52; --rot:#a83a2f;
+  --breite:min(21.5vw, 84px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(120% 80% at 50% 0%, #17402f 0%, var(--bg) 62%);overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+#app{height:100dvh;height:100svh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;
+  gap:6px;padding:max(6px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+
+/* Kopf */
+#kopf{display:flex;align-items:center;gap:8px;min-height:38px}
+#kopfText{flex:1;min-width:0}
+#kopfName{display:block;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#kopfStatus{display:block;font-size:11.5px;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rund{width:34px;height:34px;flex:none;border:1px solid var(--linie);border-radius:50%;
+  display:grid;place-items:center;font-weight:700;background:#143a2c}
+
+/* Gegner */
+#gegner{display:flex;gap:6px;justify-content:center;align-items:flex-start;min-height:0}
+.gegner{flex:1 1 0;min-width:0;max-width:120px;text-align:center;padding:3px 2px 4px;border-radius:9px;
+  border:1px solid transparent}
+.gegner.dran{border-color:var(--gold);background:#143a2c}
+.gegnerName{display:block;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gegnerPunkte{display:block;font-size:10px;color:var(--leise)}
+.gegnerKarten{display:flex;gap:2px;justify-content:center;flex-wrap:wrap;margin-top:2px}
+.mini{width:16px;height:23px;border-radius:3px;background:var(--karte);color:var(--tinte);
+  display:grid;place-items:center;font-size:9px;font-weight:800;position:relative;border:1px solid #cfc4a9}
+.mini.verdeckt{background:repeating-linear-gradient(45deg,#1d5040 0 3px,#174234 3px 6px);border-color:#2d6a52}
+.mini.verdeckt::after{content:"";width:4px;height:4px;border-radius:50%;background:#7fb69c}
+.mini.waehlbar{outline:2px solid var(--gold);outline-offset:1px}
+.mini.bekannt{box-shadow:inset 0 0 0 1px var(--gold)}
+.mini.gewaehlt{outline:3px solid var(--gold);outline-offset:1px;transform:translateY(-2px)}
+.mini.leer{background:none;border:1px dashed #3d6b56}
+
+/* Tisch */
+#tisch{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:3px}
+#stapelReihe{display:flex;align-items:center;justify-content:center;gap:14px}
+.stapel{text-align:center;position:relative}
+.stapelFlaeche{width:46px;height:64px;border-radius:7px;display:grid;place-items:center;
+  font-weight:800;font-size:21px;border:1px solid #cfc4a9;background:var(--karte);color:var(--tinte);
+  box-shadow:0 2px 0 #b7ab8d}
+.stapelFlaeche.leer{background:#153a2d;color:var(--leise);border:1px dashed #3d6b56;box-shadow:none;font-size:12px;font-weight:600}
+.stapelFlaeche.zurueck{background:repeating-linear-gradient(45deg,#1d5040 0 4px,#174234 4px 8px);border-color:#2d6a52;
+  color:#9cc9b3;font-size:12px}
+.stapelText{display:block;font-size:10px;color:var(--leise);margin-top:2px}
+.stapelZahl{position:absolute;top:-4px;right:-6px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;
+  background:#0d2b21;border:1px solid var(--linie);font-size:10.5px;font-weight:700;display:grid;place-items:center}
+#notiz{font-size:11.5px;line-height:1.3;color:var(--leise);text-align:center;max-width:100%;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:15px}
+#gezogenChip{font-size:12px;font-weight:700;color:var(--text);background:#143a2c;border:1px solid var(--linie);
+  border-radius:20px;padding:2px 9px}
+#gezogenChip b{color:var(--gold);font-size:14px}
+#gezogenChip:empty{display:none}
+
+/* Eigene Karten */
+#ich{min-height:0;display:flex;flex-direction:column;justify-content:flex-end}
+#ichKopf{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--leise);margin-bottom:3px}
+#meine{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-items:flex-end}
+#meine .platz{width:calc(var(--breite) * .82)}
+.platz{position:relative;width:var(--breite);height:calc(var(--breite) * 1.42);border-radius:8px;padding:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #cfc4a9;
+  background:var(--karte);color:var(--tinte);box-shadow:0 3px 0 #b7ab8d,0 5px 10px rgba(0,0,0,.25);
+  transition:transform .12s, box-shadow .12s}
+.platz .wert{font-size:calc(var(--breite) * .52);font-weight:900;line-height:1;letter-spacing:-.03em}
+.platz .marke{position:absolute;bottom:3px;font-size:8.5px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.04em;color:#6b7355}
+.platz .nr{position:absolute;top:3px;left:5px;font-size:9px;font-weight:700;color:#8d947c}
+.platz.verdeckt{background:repeating-linear-gradient(45deg,#1d5040 0 5px,#174234 5px 10px);border-color:#2d6a52;
+  box-shadow:0 3px 0 #0f2e23,0 5px 10px rgba(0,0,0,.3)}
+.platz.verdeckt::after{content:"";width:14px;height:14px;border-radius:50%;border:2px solid #6fa98f;opacity:.8}
+.platz.verdeckt .nr{color:#a9cdbb}
+.platz.leer{background:none;border:1px dashed #3d6b56;box-shadow:none;color:#5f8a76;font-size:10px}
+.platz.leer::after{content:"leer";font-size:9px;color:#5f8a76}
+.platz.waehlbar{outline:2px solid var(--gold);outline-offset:1px}
+.platz.gewaehlt{outline:3px solid var(--gold);outline-offset:2px;transform:translateY(-5px);box-shadow:0 6px 0 #b7ab8d}
+.platz:active{transform:translateY(1px)}
+.platz.niedrig .wert{color:#1f6b52}
+.platz.mittel .wert{color:#9a6b12}
+.platz.hoch .wert{color:var(--rot)}
+
+/* Leiste */
+#leiste{min-height:0}
+#hinweis{font-size:12px;line-height:1.25;text-align:center;color:var(--text);min-height:15px;margin-bottom:4px}
+#knoepfe{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.knopf{min-height:38px;padding:0 12px;border-radius:9px;font-weight:700;font-size:13px;
+  background:#1d5744;border:1px solid #2e735a;box-shadow:0 2px 0 #103224}
+.knopf:active{transform:translateY(1px);box-shadow:none}
+.knopf.gold{background:var(--gold);color:#221a05;border-color:#f0cd69;box-shadow:0 2px 0 #8f6f12}
+.knopf.leise{background:#143a2c;border-color:var(--linie);color:var(--leise);box-shadow:none}
+.knopf:disabled{opacity:.4}
+.knopf.klein{min-height:32px;font-size:12px;padding:0 9px}
+
+/* Blätter */
+.blatt{position:fixed;inset:0;background:rgba(4,14,10,.78);display:grid;place-items:center;padding:16px;z-index:30}
+.blatt[hidden]{display:none}
+.blattKarte{width:min(100%,420px);max-height:86dvh;overflow:auto;background:#102f24;border:1px solid var(--linie);
+  border-radius:16px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.blattKarte h2{margin:0 0 6px;font-size:20px}
+.blattKarte h3{margin:14px 0 4px;font-size:13.5px;color:var(--gold)}
+.blattKarte p,.blattKarte li{font-size:13px;line-height:1.45;color:#e3ddcd;margin:4px 0}
+.blattKarte ul{padding-left:18px;margin:4px 0}
+.zeigeWert{font-size:56px;font-weight:900;text-align:center;line-height:1;margin:10px 0 2px;color:var(--gold)}
+.zeigeText{text-align:center;font-size:14px;color:var(--leise)}
+.blattKnoepfe{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+#start .blattKarte{max-height:92dvh}
+.markeCabo{font-size:11px;letter-spacing:.3em;color:var(--gold);font-weight:800;text-align:center}
+.titel{font-size:40px;font-weight:900;text-align:center;letter-spacing:.04em;margin:2px 0 0}
+.unter{text-align:center;font-size:12px;color:var(--leise);margin:2px 0 14px}
+.feld{display:block;font-size:12px;color:var(--leise);margin:10px 0 4px}
+.eingabe{width:100%;height:40px;border-radius:9px;border:1px solid var(--linie);background:#0c2a20;
+  color:var(--text);padding:0 10px;font-size:15px}
+.wahl{display:flex;gap:6px}
+.wahl button{flex:1;min-height:38px;border-radius:9px;border:1px solid var(--linie);background:#0c2a20;
+  font-size:13px;font-weight:600;color:var(--leise)}
+.wahl button.an{background:var(--gold);color:#221a05;border-color:#f0cd69;font-weight:800}
+#ergebnisTabelle{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}
+#ergebnisTabelle th,#ergebnisTabelle td{padding:4px 3px;text-align:left;border-bottom:1px solid #1e4635}
+#ergebnisTabelle th{color:var(--leise);font-weight:600;font-size:11px}
+#ergebnisTabelle td.zahl{text-align:right;font-variant-numeric:tabular-nums}
+#ergebnisTabelle tr.ich td{color:var(--gold);font-weight:700}
+.kartenZeile{display:flex;gap:3px;flex-wrap:wrap}
+.kleineKarte{min-width:20px;height:24px;padding:0 3px;border-radius:4px;background:var(--karte);color:var(--tinte);
+  font-size:11px;font-weight:800;display:grid;place-items:center}
+.leerKarte{background:none;border:1px dashed #3d6b56;color:#5f8a76}
+</style>
 </head>
 <body>
-<main>
-<section id="start" hidden>
- <div class="start-kopf">
-  <span class="start-kicker">Kartenspiel für 2–4</span>
-  <h1>CABO</h1>
-  <p class="start-unter">Vier verdeckte Karten – am Ende gewinnt, wer die wenigsten Punkte hat.</p>
- </div>
- <details class="start-hilfe">
-  <summary>So geht's</summary>
-  <div class="start-erklaerung">
-  <b>So läuft ein Zug</b>
-  <ol class="mini-flow">
-   <li><span>1</span> Karte vom Nachziehstapel ziehen oder die oberste Ablagekarte nehmen.</li>
-   <li><span>2</span> Entscheiden: tauschen, abwerfen oder die Kartenaktion nutzen.</li>
-   <li><span>3</span> Eigene Karte wählen und den Tausch bestätigen – fertig.</li>
-  </ol>
+<div id="app">
+  <header id="kopf">
+    <button class="rund" id="hilfe" aria-label="Anleitung öffnen">?</button>
+    <div id="kopfText"><span id="kopfName">Cabo</span><span id="kopfStatus">Bereit</span></div>
+    <div class="rund" id="rundNr" aria-label="Runde">1</div>
+  </header>
+  <section id="gegner" aria-label="Mitspieler"></section>
+  <section id="tisch">
+    <div id="stapelReihe">
+      <div class="stapel"><div class="stapelFlaeche zurueck" id="stapelBild">CABO</div><span class="stapelText">Nachziehstapel</span><span class="stapelZahl" id="stapelZahl">0</span></div>
+      <div class="stapel"><div class="stapelFlaeche" id="ablageBild">–</div><span class="stapelText">Ablage</span></div>
+    </div>
+    <div id="gezogenChip"></div>
+    <div id="notiz" aria-live="polite"></div>
+  </section>
+  <section id="ich">
+    <div id="ichKopf"><span id="ichName">Du</span><span id="ichPunkte">0 Punkte</span></div>
+    <div id="meine" aria-label="Deine vier Plätze"></div>
+  </section>
+  <section id="leiste"><div id="hinweis" aria-live="polite"></div><div id="knoepfe"></div></section>
+</div>
+
+<div class="blatt" id="blatt" hidden><div class="blattKarte" id="blattInhalt"></div></div>
+<div class="blatt" id="hilfeBlatt" hidden><div class="blattKarte">
+  <h2>Cabo in Kürze</h2>
+  <h3>Ziel</h3><p>Wer nach mehreren Runden die wenigsten Punkte hat, gewinnt. Jeder hat vier verdeckte Karten; niedrige Zahlen sind gut.</p>
+  <h3>Anfang</h3><p>Schau dir genau zwei deiner Karten an und merke dir Wert und Platz. Danach sind alle Karten verdeckt und die Reihenfolge bleibt gleich.</p>
+  <h3>Ein Zug</h3><p>Ziehe eine Karte vom Stapel oder nimm die obere Karte der Ablage. Tausche sie gegen eine deiner Karten. Die alte Karte kommt offen auf die Ablage. Eine Karte von der Ablage bleibt offen in deiner Reihe liegen.</p>
+  <h3>Gleiche Karten</h3><p>Zwei oder mehr eigene Karten mit demselben Wert darfst du gegen eine gezogene Karte tauschen. Stimmt es, spielst du mit weniger Karten weiter. Irrst du dich, liegen die Karten offen weiter, und die gezogene Karte kommt zusätzlich in deine Reihe. Bei drei oder mehr gewählten Karten kommt noch eine verdeckte Karte vom Stapel dazu.</p>
+  <h3>7 und 8 – Peek</h3><p>Sieh dir eine eigene Karte geheim an.</p>
+  <h3>9 und 10 – Spy</h3><p>Sieh dir eine Karte eines Mitspielers geheim an.</p>
+  <h3>11 und 12 – Swap</h3><p>Tausche blind eine eigene Karte mit einer Karte eines Mitspielers. Nichts wird dabei aufgedeckt.</p>
+  <p>Aktionen gibt es nur mit Karten vom Nachziehstapel, nie von der Ablage. Eine Aktionskarte kommt danach auf die Ablage.</p>
+  <h3>Cabo</h3><p>Zu Beginn deines Zuges kannst du Cabo ansagen. Dann ist jeder andere noch genau einmal dran. Hast du nicht die kleinste Summe, bekommst du deine Summe plus 10 Strafpunkte.</p>
+  <h3>Wertung</h3><p>Die kleinste Summe bekommt 0 Punkte, alle anderen ihre Summe. Gleichstand: Ist der Ansager dabei, bekommt nur er 0. Zwei 12er und beide 13er sind Kamikaze: 0 Punkte, alle anderen 50. Genau 100 wird zu 50 – aber nur einmal je Spieler. Über 100 endet die Partie; bei Gleichstand entscheidet die letzte Runde.</p>
+  <div class="blattKnoepfe"><button class="knopf gold" id="hilfeZu">Verstanden</button></div>
+</div></div>
+
+<div class="blatt" id="start"><div class="blattKarte">
+  <div class="markeCabo">SMILING MONSTER · DEUTSCHE REGELN</div>
+  <h1 class="titel">CABO</h1>
+  <p class="unter">Vier verdeckte Karten. Zwei kennst du. Weniger ist besser.</p>
+  <p class="unter">2 bis 4 Spieler · Bezier Games, zweite Ausgabe</p>
+  <label class="feld" for="name">Dein Name</label>
+  <input class="eingabe" id="name" maxlength="14" value="Du" autocomplete="off">
+  <span class="feld">Mitspieler</span>
+  <div class="wahl" id="wahlSpieler">
+    <button data-n="2">2</button><button data-n="3" class="an">3</button><button data-n="4">4</button>
   </div>
- </details>
- <div id="wahl">
-  <h2>Spielmodus</h2>
-  <div class="modi-wahl" id="modusWahl">
-   <button type="button" class="modus-karte" data-modus="bot" aria-pressed="true">
-    <b>Gegen Computer</b>
-   </button>
-   <button type="button" class="modus-karte" data-modus="lokal" aria-pressed="false">
-    <b>Am Gerät</b>
-   </button>
+  <span class="feld">Bots</span>
+  <div class="wahl" id="wahlStufe">
+    <button data-s="leicht">Leicht</button><button data-s="mittel" class="an">Mittel</button><button data-s="schwer">Schwer</button>
   </div>
-  <p class="klein" id="startText"></p>
-  <div class="wahl" id="botWahl">
-   <div class="titel">Schwierigkeit des Computers</div>
-   <div class="stufen" id="stufen">
-    <button type="button" class="stufe" data-stufe="leicht" aria-pressed="false">Leicht</button>
-    <button type="button" class="stufe" data-stufe="mittel" aria-pressed="true">Mittel</button>
-    <button type="button" class="stufe" data-stufe="schwer" aria-pressed="false">Schwer</button>
-   </div>
-   <p class="klein" id="stufeText"></p>
+  <div class="blattKnoepfe">
+    <button class="knopf gold" id="los">Spiel starten</button>
+    <button class="knopf leise" id="startHilfe">Anleitung</button>
   </div>
-  <div class="wahl" id="lokalAuswahl">
-   <div class="titel">Personen am Gerät</div>
-   <div class="stufen" id="spielerzahl">
-    <button type="button" class="stufe" data-anzahl="2" aria-pressed="true">2 Personen</button>
-    <button type="button" class="stufe" data-anzahl="3" aria-pressed="false">3 Personen</button>
-    <button type="button" class="stufe" data-anzahl="4" aria-pressed="false">4 Personen</button>
-   </div>
-   <p class="klein" id="spielerzahlText"></p>
-  </div>
-  <div class="wahl" id="namenWahl" hidden>
-   <div class="titel">Namen</div>
-   <div class="namen-felder" id="namenFelder"></div>
-  </div>
-  <div class="wahl" id="stilWahl">
-   <div class="titel">Grafikstil</div>
-   <div data-tg-stil></div>
-  </div>
-  <button type="button" id="btnSolo" class="start-knopf">Partie gegen Computer starten</button>
-  <div class="fehler" id="fehlerStart"></div>
- </div>
-</section>
+</div></div>
 
-<section id="lobby" hidden>
- <h2>Am Tisch</h2>
- <div class="liste" id="lobbyListe"></div>
- <div class="zeile">
-  <button id="btnBereit">Bereit</button>
-  <button id="btnStart" hidden>Karten geben</button>
- </div>
- <div class="note" id="lobbyNote"></div>
- <div class="fehler" id="fehlerLobby"></div>
- <p class="klein">2 bis 4 Spieler, vier Karten vor jedem, zwei davon darfst du dir am Anfang ansehen.</p>
-</section>
-
-<section id="spiel" hidden>
- <div class="spiel-dach">
-  <div class="spiel-dach-top">
-   <div class="status-zeile">
-    <span class="chip" id="rundenChip">Runde 1</span>
-    <span class="chip" id="zugChip">Spielstart</span>
-    <span class="chip cabo" id="caboChip" hidden></span>
-   </div>
-   <button type="button" id="btnPause" class="still">Pause</button>
-  </div>
-  <div class="phase-kopf">
-   <span class="phase-nr" id="phaseNr">1</span>
-   <div>
-    <h2 id="phaseTitel" aria-live="polite">Karten ansehen</h2>
-    <p class="phase-text" id="phaseText" aria-live="polite"></p>
-   </div>
-  </div>
-  <div class="phase-schritte" id="phaseSchritte"></div>
- </div>
-
- <div class="tisch-zone">
-  <button type="button" class="stapel-knopf" id="stapelKnopf" disabled>
-   <span class="stapel-label">Nachziehstapel</span>
-   <span class="stapel-karte"><span class="stapel-zeichen">✦</span><span id="stapelZahl">0</span><small>Karten</small></span>
-   <span class="stapel-hilfe">Ziehen</span>
-  </button>
-  <button type="button" class="ablage-knopf" id="ablageKnopf" disabled>
-   <span class="stapel-label">Ablage · oben</span>
-   <span id="ablage"></span>
-   <span class="stapel-hilfe">Nehmen</span>
-  </button>
- </div>
-
- <div class="gegner" id="gegner"></div>
-
- <div class="meine">
-  <div class="bereich-kopf"><span>Deine vier Karten</span><span id="meinName"></span></div>
-  <div class="karten eigene" id="meine"></div>
-  <div class="klein" id="meineInfo"></div>
- </div>
-
- <div class="gezogen" id="gezogen" hidden>
-  <div class="gezogen-kopf"><span class="klein">Deine gezogene Karte</span><span class="quelle" id="gezogenQuelle"></span></div>
-  <div class="gezogen-reihe"><div id="gezogenKarte"></div><div id="gezogenText" class="gezogen-text"></div></div>
-  <div id="gezogenAktionen" class="zeile"></div>
- </div>
-
- <div class="zug" id="zug"></div>
- <div class="auswahl" id="auswahl"></div>
- <p class="schlau" id="aktionsHinweis"><b>Sonderaktionen:</b> 7 / 8 eigene Karte anschauen · 9 / 10 gegnerische Karte spähen · 11 / 12 eigene gegen gegnerische Karte tauschen. Die Aktion wird erst nach deiner Bestätigung ausgeführt.</p>
- <details class="hilfe" id="aktionsHilfe">
-  <summary>Aktionen erklärt</summary>
-  <div class="hilfe-inhalt">
-   <p><span class="marke" style="background:#8a5a00">7 · 8</span> <b>Anschauen (Peek)</b> – eine eigene Karte ansehen.</p>
-   <p><span class="marke" style="background:#1c5f6b">9 · 10</span> <b>Spähen (Spy)</b> – eine verdeckte Karte bei einem Mitspieler ansehen.</p>
-   <p><span class="marke" style="background:#5b3596">11 · 12</span> <b>Tauschen (Swap)</b> – eine eigene Karte gegen eine Karte eines Mitspielers tauschen.</p>
-   <p class="klein">Jede Aktion gilt nur für eine Karte vom Nachziehstapel; sie kommt danach offen auf die Ablage. Vom Ablagestapel genommene Karten haben keine Aktion.</p>
-  </div>
- </details>
- <div class="hinweis" id="hinweis"></div>
- <div class="note" id="note"></div>
- <div class="fehler" id="fehlerSpiel"></div>
-</section>
-
-<section id="wertung" hidden>
- <h2 id="wertungTitel">Wertung</h2>
- <div class="sieg" id="siegZeile" hidden></div>
- <div id="wertungInhalt"></div>
- <div class="zeile" style="margin-top:12px">
-  <button id="btnWeiter">Nächste Runde</button>
-  <button id="btnNeu" hidden>Neue Partie</button>
- </div>
- <div class="fehler" id="fehlerWertung"></div>
-</section>
-
-<section id="regeln">
- <h2>Regeln</h2>
- <ol>
-  <li><b>Ziel:</b> Wer am Ende einer Runde die wenigsten Punkte in seiner Auslage hat, gewinnt die Runde. Gespielt wird, bis jemand 101 Punkte auf dem Zettel hat – dann gewinnt die kleinste Gesamtpunktzahl.</li>
-  <li><b>Aufbau:</b> Jeder bekommt vier Karten verdeckt nebeneinander. Zu Beginn schaut sich jeder <b>zwei</b> davon geheim an – die Reihenfolge bleibt danach unverändert.</li>
-  <li><b>Zug:</b> Wer dran ist, wählt: <b>oberste Karte vom Ablagestapel</b> nehmen und gegen eine eigene tauschen (keine Kartenaktion), <b>eine Karte vom Nachziehstapel</b> ziehen – ansehen und dann behalten, abwerfen oder ihre Aktion nutzen – oder <b>Cabo</b> ansagen.</li>
-  <li><b>Kartenwerte:</b> 0 und 13 gibt es je zweimal, 1 bis 12 je viermal. Punkte sind die Zahlen auf den Karten.</li>
-  <li><b>Aktionen:</b> <b>7 und 8</b> – eine eigene Karte anschauen (Peek). <b>9 und 10</b> – bei einem Mitspieler eine Karte anschauen (Spy). <b>11 und 12</b> – eine eigene Karte mit einer Karte eines Mitspielers tauschen (Swap). Wer die Aktion nutzt, legt die Karte offen auf den Ablagestapel.</li>
-  <li><b>Satz gleicher Karten:</b> Zwei bis vier gleiche Werte dürfen zusammen abgeworfen und durch die gezogene Karte ersetzt werden – man spielt dann mit weniger Karten weiter. Stimmt der Satz nicht, ist der Zug vorbei.</li>
-  <li><b>Cabo:</b> Wer glaubt, die wenigsten Punkte zu haben, ruft Cabo. Danach kommt jeder andere noch genau einmal dran, dann wird gewertet. Wer Cabo ruft und nicht die kleinste Summe hat, bekommt 5 Punkte extra.</li>
-  <li><b>Wertung:</b> Kleinste Summe gibt 0 Punkte, alle anderen bekommen ihre Kartensumme. <b>Kamikaze:</b> beide 12 und beide 13 in der Auslage – 0 Punkte, alle anderen 50. Genau 100 Punkte werden auf 50 gesetzt.</li>
-  <li><b>Digitale Hilfe:</b> Die App merkt sich die Karten, die du gesehen hast, und zeigt sie klein auf der Rückseite. Mitspieler sehen nur verdeckte Karten.</li>
-  <li><b>Bedienung in dieser App:</b> Zuerst oben die passende Aktion wählen, dann die eigene Karte markieren und den Tausch mit dem goldenen Knopf bestätigen. Ein Klick auf eine Karte allein tauscht nichts. Bei Sonderaktionen steht vorher da, ob eine eigene oder eine gegnerische Karte gewählt wird.</li>
- </ol>
- <p class="klein mitte"><a href="/connector" data-tg-zurueck>Zurück zum Connector</a></p>
-</section>
-
-</main>
-<script src="../../ergebnis.js"></script>
-<script src="cabo-regeln.js"></script>
-<script src="cabo.js"></script>
-<script src="../../zurueck.js" data-kein-knopf="1"></script>
+<script src="regeln.js"></script>
+<script src="bot.js"></script>
+<script src="spiel.js"></script>
 </body>
 </html>

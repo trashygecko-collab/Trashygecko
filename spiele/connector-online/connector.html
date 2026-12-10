@@ -2629,7 +2629,6 @@ let currentSkyjoGame=null;
 let currentKniffelGame=null;
 let currentShipcrewGame=null;
 let currentPokerGame=null;
-let currentCaboGame=null;
 let currentSiebzehnGame=null;
 let currentBaccaraGame=null;
 let currentSchiffeGame=null;
@@ -2874,7 +2873,7 @@ const SPIEL_ABFRAGEN={
  schach:refreshSchach, chicago:()=>BRUECKE_CHICAGO.refresh(), go:()=>BRUECKE_GO.refresh(), backgammon:()=>BRUECKE_BACKGAMMON.refresh(),
  maumau:()=>BRUECKE_MAUMAU.refresh(), siebzehn:()=>BRUECKE_SIEBZEHN.refresh(), baccara:()=>BRUECKE_BACCARA.refresh(),
  schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
- cabo:()=>BRUECKE_CABO.refresh(), poker:()=>BRUECKE_POKER.refresh(),
+ poker:()=>BRUECKE_POKER.refresh(),
  uno:()=>BRUECKE_UNO.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
  einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen,
  bingo:()=>BRUECKE_BINGO.refresh(), wortsuche:refreshWortsuche, domino:()=>BRUECKE_DOMINO.refresh(),
@@ -2977,7 +2976,6 @@ function gameStateFor(gameId){
  if(gameId==="kniffel")return currentKniffelGame;
  if(gameId==="shipcrew")return currentShipcrewGame;
  if(gameId==="poker")return currentPokerGame;
- if(gameId==="cabo")return currentCaboGame;
  if(gameId==="siebzehn")return currentSiebzehnGame;
  if(gameId==="baccara")return currentBaccaraGame;
  if(gameId==="schiffe")return currentSchiffeGame;
@@ -4151,55 +4149,6 @@ function lobbyKnoepfe(id, ich) {
  if (!ich.ready) return [{ text: "Bereit", ausfuehren: async () => { if (await gameApiAction(id, "ready")) await refreshPlayers(); } }];
  return [{ text: "Los", ausfuehren: async () => { if (await gameApiAction(id, "start")) openGame(gamePath(id), null, "online"); } }];
 }
-
-/* Cabo über die generische Brücke: Die Seite ruft selbst kein /api/ auf.
-   Der Stand kommt mit aktion("stand") in den Rahmen; das Spiel meldet seine
-   Absichten als cabo:*. */
-const BRUECKE_CABO = TGBruecke.anmelden({
- id: "cabo", api: "/api/cabo", spielName: "Cabo", praefix: "cabo", statusId: "cabo",
- takt: { spiel: 1000 },
- aktionen: {
-  create: "create", beitreten: "join", bereit: "ready", start: "start",
-  anschauen: { aktion: "anschauen", daten: d => ({ pos: Number(d.pos) }) },
-  nehmen: "nehmen",
-  ziehen: "ziehen",
-  legen: { aktion: "legen", daten: d => ({ pos: Number(d.pos) }) },
-  abwerfen: "abwerfen",
-  peek: { aktion: "peek", daten: d => ({ pos: Number(d.pos) }) },
-  spy: { aktion: "spy", daten: d => ({ ziel: Number(d.ziel), pos: Number(d.pos) }) },
-  swap: { aktion: "swap", daten: d => ({ ziel: Number(d.ziel), pos: Number(d.pos), pos2: Number(d.pos2) }) },
-  satz: { aktion: "satz", daten: d => ({ ziele: Array.isArray(d.ziele) ? d.ziele.map(Number) : [] }) },
-  cabo: "cabo",
-  naechste: "naechste",
-  reset: "reset"
- },
- start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
- stand: game => { currentCaboGame = game; return { spiel: game, hinweis: "" }; },
- ohneStand: () => ({
-  text: "Cabo: noch keine Runde im Raum.",
-  knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_CABO.senden("create", {}) }]
- }),
- status: (game, ich, liste) => {
-  const namen = liste.map(s => s.name).join(", ");
-  if (game.status === "anschauen") return "Cabo: " + namen + " – jeder schaut sich zwei Karten an.";
-  if (game.status === "active") {
-   const dran = liste[game.zug];
-   const cabo = game.caboVon >= 0 ? "Cabo gerufen, " : "";
-   return "Cabo läuft – " + namen + ". " + cabo + (dran ? dran.name : "jemand") + " ist dran.";
-  }
-  if (game.status === "wertung") return "Cabo – Runde " + game.runde + " gewertet.";
-  if (game.status === "ende") return "Cabo beendet – " + (game.sieger || "niemand") + " gewinnt.";
-  return "";
- },
- knoepfe: (game, ich) => {
-  if (!ich) return [];
-  const knoepfe = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("cabo"), null, "online") }];
-  if (game.status === "ende") knoepfe.push({ text: "Neue Partie", ausfuehren: () => BRUECKE_CABO.senden("reset", {}) });
-  return knoepfe;
- },
- lobbyStatus: (game, ich, liste) => "Cabo: " + liste.map(s => s.name).join(", ") + " – " + liste.length + " von 4 Plätzen belegt.",
- lobbyKnoepfe: (game, ich) => lobbyKnoepfe("cabo", ich)
-});
 
 /* Baccara über die generische Brücke: Stand über aktion("stand"), Absichten
    als baccara:*. Die Marke wird beim Öffnen gesetzt; ein neues Spiel erkennt
@@ -7702,7 +7651,7 @@ function onlineTaktsStoppen(){
  BRUECKE_BACKGAMMON.taktStoppen(); BRUECKE_GO.taktStoppen(); schachTaktStoppen();
  BRUECKE_TICTACTOE.taktStoppen(); BRUECKE_SCHIFFE.taktStoppen(); BRUECKE_CHICAGO.taktStoppen();
  BRUECKE_KNIFFEL.taktStoppen(); BRUECKE_SHIPCREW.taktStoppen(); BRUECKE_SIEBZEHN.taktStoppen();
- BRUECKE_SECHSUNDSECHZIG.taktStoppen(); BRUECKE_BACCARA.taktStoppen(); BRUECKE_CABO.taktStoppen();
+ BRUECKE_SECHSUNDSECHZIG.taktStoppen(); BRUECKE_BACCARA.taktStoppen();
  BRUECKE_POKER.taktStoppen();
  BRUECKE_MAUMAU.taktStoppen();
  BRUECKE_UNO.taktStoppen(); BRUECKE_SCHWIMMEN.taktStoppen();
@@ -8000,7 +7949,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Halma","Domino","Gaensespiel","Kniffel","ShipCaptainCrew","Arschloch","Baccara","Cabo","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen","Maexchen","Bingo","SameGame","Sokoban","Sudoku","SteineSolitaer","Streichholz","Acia","BubbleShooter","FlappyBird","Snake","SpaceInvaders","Tetris","Tron","Flipper","Bomberman","Labyrinth","LabyrinthPlus","TowerBloxx","Durst","Rotlicht"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Halma","Domino","Gaensespiel","Kniffel","ShipCaptainCrew","Arschloch","Baccara","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen","Maexchen","Bingo","SameGame","Sokoban","Sudoku","SteineSolitaer","Streichholz","Acia","BubbleShooter","FlappyBird","Snake","SpaceInvaders","Tetris","Tron","Flipper","Bomberman","Labyrinth","LabyrinthPlus","TowerBloxx","Durst","Rotlicht"];
 
 /* Der Stil ist nur die Startvorgabe des Connectors. Die Online-Brücken rufen
    start({stil}) bei jeder Zustandsaktualisierung erneut auf; ohne diese Sperre
@@ -8754,7 +8703,7 @@ function rahmenLeeren(){
  BRUECKE_MAEXCHEN.taktStoppen();
  BRUECKE_BINGO.taktStoppen();
  BRUECKE_BACCARA.taktStoppen();
- BRUECKE_CABO.taktStoppen();
+
  BRUECKE_SIEBZEHN.taktStoppen();
  BRUECKE_SECHSUNDSECHZIG.taktStoppen();
  BRUECKE_POKER.taktStoppen();
@@ -8833,7 +8782,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 document.getElementById("spielRahmen").addEventListener("load", () => {
  stilAnSpiel();
  if(onlineModusAktiv()){
-  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); BRUECKE_MASTERMIND.an(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); BRUECKE_CHICAGO.an(); BRUECKE_KNIFFEL.an(); BRUECKE_SHIPCREW.an(); quizshowBrueckeAn(); BRUECKE_ARSCHLOCH.an(); BRUECKE_BACCARA.an(); BRUECKE_CABO.an(); BRUECKE_MAUMAU.an(); BRUECKE_POKER.an(); BRUECKE_SECHSUNDSECHZIG.an(); BRUECKE_SIEBZEHN.an(); BRUECKE_SCHWIMMEN.an(); BRUECKE_MAEXCHEN.an(); BRUECKE_BINGO.an(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); BRUECKE_SKYJO.an(); BRUECKE_UNO.an(); BRUECKE_DOODLE.an(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); BRUECKE_BACKGAMMON.an(); BRUECKE_GO.an(); BRUECKE_REVERSI.an();
+  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); BRUECKE_MASTERMIND.an(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); BRUECKE_CHICAGO.an(); BRUECKE_KNIFFEL.an(); BRUECKE_SHIPCREW.an(); quizshowBrueckeAn(); BRUECKE_ARSCHLOCH.an(); BRUECKE_BACCARA.an(); BRUECKE_MAUMAU.an(); BRUECKE_POKER.an(); BRUECKE_SECHSUNDSECHZIG.an(); BRUECKE_SIEBZEHN.an(); BRUECKE_SCHWIMMEN.an(); BRUECKE_MAEXCHEN.an(); BRUECKE_BINGO.an(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); BRUECKE_SKYJO.an(); BRUECKE_UNO.an(); BRUECKE_DOODLE.an(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); BRUECKE_BACKGAMMON.an(); BRUECKE_GO.an(); BRUECKE_REVERSI.an();
  }else{
   // Lokal: kein Online-Takt darf im Hintergrund weiterfragen.
   onlineTaktsStoppen();

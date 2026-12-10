@@ -10,7 +10,10 @@ import (
 
 // Go auf 9x9: Schwarz beginnt, zwei Pässe in Folge beenden die Partie,
 // dann zählen Steine plus umschlossene Gebiete (Weiß bekommt 6,5 Ausgleich).
-const goSize = 9
+const (
+	goSize = 9
+	goKomi = 6.5 // Ausgleich für Weiß
+)
 
 var goNeighborSteps = [][2]int{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}
 
@@ -486,7 +489,7 @@ func goAktion(room *Room, id, aktion string, r, c int) (int, string) {
 
 		if game.Passes >= 2 {
 			black, white, neutral := goCalculateScore(game.Board)
-			whiteTotal := float64(white) + 6.5
+			whiteTotal := float64(white) + goKomi
 			game.Status = "finished"
 			game.ScoreBlack = black
 			game.WhiteBase = white

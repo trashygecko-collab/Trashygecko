@@ -6,6 +6,8 @@
 **Separate Kopie (P):** `C:\Users\DarkP\Documents\piloarbeit` – enthält keinen Connector, unverändert.
 **Stand:** Branch `main`, letzter gemeinsamer Commit `d52c6aa`; der Arbeitsbaum enthält zahlreiche fremde, nicht zu diesem Audit gehörende Änderungen. Sie wurden weder verworfen noch mitcommittet.
 
+**Nachtrag 10.12.2026 (Cabo):** Die Go-Fassung von Cabo ist aus beiden Connectoren entfernt – `cabo.go`, `cabo_test.go` und `bot_cabo_test.go` gibt es nicht mehr (`find spiele -iname "*cabo*.go"` = **0** Treffer), `/api/cabo` wird nicht mehr bedient (Treffer nur noch in alten EXE-Builds). Cabo ist ein reines lokales Spiel unter `/spiele/kartenspiele/cabo/cabo.html` mit 2 bis 4 Spielern und 10 Strafpunkten bei verfehltem Cabo; Regelquelle ist `spiele/kartenspiele/cabo/regeln.js`. Die unten genannten Datei- und Zeilenzahlen bleiben der Messstand vom 01.12.2026; nach dem Ausbau hat `spiele/connector` **276** `.go`-Dateien (132 Produktion, 144 Tests) und **54.581** Produktionszeilen (gemessen 10.12.2026).
+
 ## 1. Ergebnis in einem Satz
 
 Der Connector ist für die geprüften Wege **funktionsfähig und überwiegend stabil**, aber **kein sauberer Interface-2.0-Connector**: Er enthält weiterhin große Teile der Spielmechanik und Botlogik, 29 nachweislich ungenutzte Funktionen und 63 Befunde im vollständigen Lint-Lauf. Sieben konkrete Fehler wurden behoben; die wichtigsten offenen Risiken sind fehlende HTTP-Server-Timeouts, ein zu kurzer privater Raumcode und die fehlende Trennung von Spielregeln und Transport.
@@ -66,7 +68,7 @@ globaler Mutex `mu` + Karten `rooms`, `sitzungen`, `spielerprofile`
 ### 3.4 Räume, Spiele und Zustände
 
 - `Room` (`types.go`) enthält **alle** Spielstände als eigene Zeiger: über 50 Spiele, dazu Angebote, Mutes, Nachrichten und Zeiten. Der Janitor räumt leere Räume nach zwei Minuten, die Halle bleibt bestehen.
-- Für viele Spiele liegen die **Regeln im Connector** (z. B. `risiko.go`, `schach.go`, `uno.go`, `halma.go`, `maen.go`, `cabo.go`). Das widerspricht der verbindlichen Interface-2.0-Zuständigkeit: Danach gehören Mechanik, Regeln und Bots ins Spiel, der Connector nur zu Raum, Identität, Transport, Wiederverbindung und Stil.
+- Für viele Spiele liegen die **Regeln im Connector** (z. B. `risiko.go`, `schach.go`, `uno.go`, `halma.go`, `maen.go`). Cabo stand am 01.12.2026 ebenfalls dort; die Go-Fassung ist am 10.12.2026 entfallen. Das widerspricht der verbindlichen Interface-2.0-Zuständigkeit: Danach gehören Mechanik, Regeln und Bots ins Spiel, der Connector nur zu Raum, Identität, Transport, Wiederverbindung und Stil.
 - Ausnahmen mit Browser-Regeln sind u. a. Labyrinth (`brettsync.go`) und Doodle Jump; Mensch ärgere dich nicht wurde bewusst auf Serverregeln umgestellt.
 - Es gibt **keine doppelte Zustandsquelle im selben Betriebsmodus** für die geprüften Spiele: Entweder führt der Server die Regeln (Tischspiele) oder der Browser und der Server speichert nur den gemeldeten Stand (Labyrinth, Doodle). Die Übergänge sind in den Kommentaren der Dateien dokumentiert.
 
@@ -138,7 +140,6 @@ Legende: **Zeilen** = aktuelle Zeilenzahl; **Verwendung** = tatsächlicher Aufru
 | `bot_zehntausend.go` | 132 | Server-Bot für 10.000 | indirekt über bot.go/botTreiben; kein eigener HTTP-Pfad | keine akute Auffälligkeit | behalten |
 | `brettsync.go` | 772 | Generische Lobby-/Sitz-/Versionshülle für Labyrinth und Mensch | /api/labyrinth und /api/maensync; Regeln im Browser bzw. in maen.go | unused: syncName; unused: syncFehlerText | behalten; nicht löschen |
 | `bubble.go` | 883 | Server-Engine und HTTP-Handler für Bubble Shooter | über /api/bubble; Tisch-/Lobbyfluss in angebot.go, leave.go | keine akute Auffälligkeit | behalten; Regelhoheit nach Interface 2.0 prüfen |
-| `cabo.go` | 1284 | Server-Engine und HTTP-Handler für Cabo | über /api/cabo; Tisch-/Lobbyfluss in angebot.go, leave.go | ineffassign: sieger | behalten; Regelhoheit nach Interface 2.0 prüfen |
 | `chat.go` | 234 | Chat, Flüstern, Spamgrenze, /admin, Nachrichten-IDs | /api/messages; Adminpasswort aus TG_ADMIN_PASSWORT oder Zufall je Start | Adminpasswort wird beim Start protokolliert, wenn keine Variable gesetzt ist (Betreiberhinweis). | behalten; Betriebsdoku beachten |
 | `chicago.go` | 895 | Server-Engine und HTTP-Handler für Chicago | über /api/chicago; Tisch-/Lobbyfluss in angebot.go, leave.go | unused: chAktiv; unused: chSortiert | behalten; Regelhoheit nach Interface 2.0 prüfen |
 | `dame.go` | 592 | Server-Engine und HTTP-Handler für Dame | über /api/dame; Tisch-/Lobbyfluss in angebot.go, leave.go | staticcheck: SA4008: variable in loop condition never changes | behalten; Regelhoheit nach Interface 2.0 prüfen |
@@ -232,7 +233,6 @@ Alle 112 Testdateien liegen lokal und sind durch die bestehende Ignore-Regel nic
 | `bot_brett3_test.go` | 112 | Automatischer Test im Paket main | go test ./...; nicht im Repo (Ignore-Regel) |
 | `bot_brett_test.go` | 145 | Automatischer Test im Paket main | go test ./...; nicht im Repo (Ignore-Regel) |
 | `bot_bubble_test.go` | 140 | Automatischer Test im Paket main | go test ./...; nicht im Repo (Ignore-Regel) |
-| `bot_cabo_test.go` | 58 | Automatischer Test im Paket main | go test ./...; nicht im Repo (Ignore-Regel) |
 | `bot_chicago_test.go` | 251 | Automatischer Test im Paket main | go test ./...; nicht im Repo (Ignore-Regel) |
 | `bot_domino_test.go` | 278 | Automatischer Test im Paket main | go test ./...; nicht im Repo (Ignore-Regel) |
 | `bot_einsxeins_test.go` | 250 | Automatischer Test im Paket main | go test ./...; nicht im Repo (Ignore-Regel) |
@@ -272,7 +272,6 @@ Alle 112 Testdateien liegen lokal und sind durch die bestehende Ignore-Regel nic
 | `bot_wuerfel6_test.go` | 185 | Automatischer Test im Paket main | go test ./...; nicht im Repo (Ignore-Regel) |
 | `bot_wuerfel_test.go` | 156 | Automatischer Test im Paket main | go test ./...; nicht im Repo (Ignore-Regel) |
 | `bubble_test.go` | 228 | Automatischer Test im Paket main | go test ./...; nicht im Repo (Ignore-Regel) |
-| `cabo_test.go` | 535 | Automatischer Test im Paket main | go test ./...; nicht im Repo (Ignore-Regel) |
 | `chatmsgid_test.go` | 98 | Automatischer Test im Paket main | go test ./...; nicht im Repo (Ignore-Regel) |
 | `chicago_test.go` | 576 | Automatischer Test im Paket main | go test ./...; nicht im Repo (Ignore-Regel) |
 | `dame_kette_test.go` | 83 | Automatischer Test im Paket main | go test ./...; nicht im Repo (Ignore-Regel) |
@@ -355,7 +354,7 @@ Alle 112 Testdateien liegen lokal und sind durch die bestehende Ignore-Regel nic
 | O5 | **NIEDRIG** | `bot_go.go:298` | `best, br, bc = goBotMitAntwort(...)` wird unmittelbar danach mit `best = rohBest` überschrieben; die Kommentarabsicht „beste Schlag-Antwort abziehen“ wirkt nicht auf den Wert. | Bot „Schwer“ kann anders ziehen als dokumentiert; kein Sicherheitsproblem. | Mit Bot-Tests und einer Spielentscheidung korrigieren, nicht blind. |
 | O6 | **NIEDRIG** | `bot_kaese.go:287`, `dame.go:339` | Statische Analyse meldet Schleifen, deren Bedingung sich nicht ändert bzw. die immer abgebrochen werden. | Mögliche unnötige Berechnung; Verhalten nicht als Fehler reproduziert. | Bot-/Dametests erweitern, dann entscheiden. |
 | O7 | **NIEDRIG** | mehrere Produktionsdateien | 12 `errcheck`-Befunde; 6 davon in Produktion (`idempotenz.go`, `quizfragen.go` 3×, `smilies.go`, `spielregister.go`). | Schreib-/Schließfehler bleiben unbemerkt. | Fehler prüfen oder bewusst mit `_ =` und Kommentar behandeln. |
-| O8 | **NIEDRIG** | mehrere Produktionsdateien | 8 `ineffassign`-Befunde (u. a. `bot_go.go`, `bot_siebzehn.go` 2×, `cabo.go`, `maen.go`, `risiko.go`). | Tote Zuweisungen; keine Abstürze nachgewiesen. | Aufräumen, aber Bot-/Spielverhalten vorher testen. |
+| O8 | **NIEDRIG** | mehrere Produktionsdateien | 8 `ineffassign`-Befunde (u. a. `bot_go.go`, `bot_siebzehn.go` 2×, `maen.go`, `risiko.go`); der Befund in `cabo.go` ist mit der Datei am 10.12.2026 entfallen. | Tote Zuweisungen; keine Abstürze nachgewiesen. | Aufräumen, aber Bot-/Spielverhalten vorher testen. |
 | O9 | **NIEDRIG** | mehrere Dateien | 29 ungenutzte Funktionen (siehe 7.2). | Toter Code, Verwirrung, Wartungslast. | Einzeln entfernen, jeweils mit vollständigem Testlauf. |
 
 ### 7.2 Nachweislich ungenutzte Funktionen (29)
@@ -370,11 +369,11 @@ Der Linter `unused` meldet diese Funktionen im vollständigen Lauf. Sie sind **K
 
 | Befund | Bewertung |
 |---|---|
-| Spielregeln und Bots für über 40 Spiele liegen im Connector (`risiko.go`, `schach.go`, `uno.go`, `halma.go`, `maen.go`, `cabo.go` …). | **Widerspruch zu Interface 2.0.** Kein akuter Ausfall, aber die Regelhoheit ist doppelt vorhanden und der Connector ist deutlich größer als seine Transportaufgabe. |
+| Spielregeln und Bots für über 40 Spiele liegen im Connector (`risiko.go`, `schach.go`, `uno.go`, `halma.go`, `maen.go` …; Cabo ist am 10.12.2026 herausgenommen). | **Widerspruch zu Interface 2.0.** Kein akuter Ausfall, aber die Regelhoheit ist doppelt vorhanden und der Connector ist deutlich größer als seine Transportaufgabe. |
 | HTTP-Polling statt WebSocket. | Kein Fehler; bewusste Technik. Für niedrige Latenz und viele Spieler wäre WebSocket besser, aber die vorhandenen Schutzmechanismen (Versionen, Idempotenz, Presence) funktionieren. |
 | Ein globaler Mutex für alle Räume und Spiele. | Einfach und race-frei, aber jede teure Bot-Rechnung oder ein langer Handler blockiert alle Räume. Die Bots rechnen deshalb mit Snapshots außerhalb des Locks. |
 | 240 gemeinsame Dateien werden per `sync.py` doppelt gepflegt. | Funktioniert, ist aber eine dauerhafte Drift-Quelle. Die Prüfung `--pruefen` muss nach jeder Änderung laufen. |
-| Sehr große Dateien (`leave.go` 1.540, `cabo.go` 1.284, `risiko.go` 1.191 Zeilen). | Wartbarkeit leidet; keine akute Fehlfunktion. Aufteilen wäre ein eigener, risikoreicher Umbau. |
+| Sehr große Dateien (`leave.go` 1.540, `risiko.go` 1.191 Zeilen; `cabo.go` mit 1.284 Zeilen ist am 10.12.2026 entfallen). | Wartbarkeit leidet; keine akute Fehlfunktion. Aufteilen wäre ein eigener, risikoreicher Umbau. |
 
 ### 7.4 Testbarkeit
 

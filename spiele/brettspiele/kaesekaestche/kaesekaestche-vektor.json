@@ -1,0 +1,169 @@
+{
+  "rows": 6,
+  "cols": 5,
+  "kaesten": [
+    {
+      "titel": "leeres Kästchen",
+      "r": 0,
+      "c": 0,
+      "h": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "v": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "fertig": false
+    },
+    {
+      "titel": "drei Linien",
+      "r": 0,
+      "c": 0,
+      "h": ["red", null, null, null, null, "red", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "v": ["red", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "fertig": false
+    },
+    {
+      "titel": "alle vier Linien",
+      "r": 0,
+      "c": 0,
+      "h": ["red", null, null, null, null, "blue", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "v": ["red", "blue", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "fertig": true
+    },
+    {
+      "titel": "letztes Kästchen unten rechts",
+      "r": 5,
+      "c": 4,
+      "h": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "red", null, null, null, null, "red"],
+      "v": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "blue", "blue"],
+      "fertig": true
+    },
+    {
+      "titel": "Kästchen unten rechts unvollständig",
+      "r": 5,
+      "c": 4,
+      "h": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "red", null, null, null, null, null, "red", null, null, null, null, "red"],
+      "v": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "blue", null],
+      "fertig": false
+    }
+  ],
+  "zuege": [
+    {
+      "titel": "erste Linie, kein Kästchen",
+      "farbe": "red",
+      "typ": "h",
+      "r": 0,
+      "c": 0,
+      "h": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "v": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "boxes": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "erwartet": {
+        "h": ["red", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        "v": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        "boxes": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        "geschlossen": 0,
+        "rot": 0,
+        "blau": 0
+      }
+    },
+    {
+      "titel": "Linie schließt ein Kästchen",
+      "farbe": "red",
+      "typ": "v",
+      "r": 0,
+      "c": 1,
+      "h": ["red", null, null, null, null, "red", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "v": ["red", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "boxes": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "erwartet": {
+        "h": ["red", null, null, null, null, "red", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        "v": ["red", "red", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        "boxes": ["red", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        "geschlossen": 1,
+        "rot": 1,
+        "blau": 0
+      }
+    },
+    {
+      "titel": "zwei Kästchen auf einmal",
+      "farbe": "blue",
+      "typ": "h",
+      "r": 3,
+      "c": 2,
+      "h": [null, null, null, null, null, null, null, null, null, null, null, null, "red", null, null, null, null, null, null, null, null, null, "red", null, null, null, null, null, null, null, null, null, null, null, null],
+      "v": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, "blue", "blue", null, null, null, null, "red", "red", null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "boxes": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "erwartet": {
+        "h": [null, null, null, null, null, null, null, null, null, null, null, null, "red", null, null, null, null, "blue", null, null, null, null, "red", null, null, null, null, null, null, null, null, null, null, null, null],
+        "v": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, "blue", "blue", null, null, null, null, "red", "red", null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        "boxes": [null, null, null, null, null, null, null, null, null, null, null, null, "blue", null, null, null, null, "blue", null, null, null, null, null, null, null, null, null, null, null, null],
+        "geschlossen": 2,
+        "rot": 0,
+        "blau": 2
+      }
+    },
+    {
+      "titel": "Linie am Rand ohne Kästchen",
+      "farbe": "blue",
+      "typ": "v",
+      "r": 5,
+      "c": 5,
+      "h": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "v": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "boxes": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "erwartet": {
+        "h": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        "v": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "blue"],
+        "boxes": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        "geschlossen": 0,
+        "rot": 0,
+        "blau": 0
+      }
+    },
+    {
+      "titel": "Kästchen schon vergeben, neues Kästchen daneben",
+      "farbe": "red",
+      "typ": "v",
+      "r": 0,
+      "c": 1,
+      "h": ["red", null, null, null, null, "red", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "v": ["red", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "boxes": ["blue", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "erwartet": {
+        "h": ["red", null, null, null, null, "red", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        "v": ["red", "red", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        "boxes": ["blue", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+        "geschlossen": 0,
+        "rot": 0,
+        "blau": 1
+      }
+    }
+  ],
+  "frei": [
+    {
+      "titel": "leeres Brett",
+      "h": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "v": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "anzahl": 71
+    },
+    {
+      "titel": "eine Linie gesetzt",
+      "h": ["red", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "v": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "anzahl": 70
+    }
+  ],
+  "voll": [
+    {
+      "titel": "leeres Brett",
+      "boxes": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+      "voll": false
+    },
+    {
+      "titel": "ein Kästchen offen",
+      "boxes": ["red", "red", "red", "red", "red", "blue", "blue", null, "blue", "blue", "red", "red", "red", "red", "red", "blue", "blue", "blue", "blue", "blue", "red", "red", "red", "red", "red", "blue", "blue", "blue", "blue", "blue"],
+      "voll": false
+    },
+    {
+      "titel": "alles vergeben",
+      "boxes": ["red", "red", "red", "red", "red", "blue", "blue", "blue", "blue", "blue", "red", "red", "red", "red", "red", "blue", "blue", "blue", "blue", "blue", "red", "red", "red", "red", "red", "blue", "blue", "blue", "blue", "blue"],
+      "voll": true
+    }
+  ]
+}

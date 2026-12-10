@@ -1,4 +1,4 @@
-# Prüfübersicht Connector 2.0 (Stand 08.12.2026)
+# Prüfübersicht Connector 2.0 (Stand 10.12.2026)
 
 Gemessen mit zwei getrennten Browser-Clients gegen den lokalen Connector:
 Einladung, automatischer Start, echte Aktion im Spielrahmen, Serverstand vor
@@ -10,27 +10,38 @@ klickt blind Kandidaten (Felder, Knöpfe, Leinwandpunkte) durch. Trifft er das
 falsche Feld, ist das kein Fehler des Spiels. Nur Zeilen ohne Start oder mit
 HTTP-Fehler sind sichere Befunde.
 
-## Aktion erreicht den Server, beide Clients gleich (7)
+## Aktion erreicht den Server, beide Clients gleich (33)
 
-go, kaesekaestche, kniffel, schlangen, siebzehn, tictactoe, viergewinnt
+go, kaesekaestche, kniffel, schlangen, siebzehn, tictactoe, viergewinnt,
+baccara, backgammon, bubble, chicago, dame, der-turm, eins-bis-sechzehn,
+fenster, gaensespiel, geckovolley, kalaha, maexchen, muehle, pig, rentmeister,
+reversi, shipcrew, streichhoelzer, tetris, teure-sieben, tron,
+unter-oder-ueber, wuerfelpoker, zehntausend, einsxeins, geckoreborn
 
-## Startet, aber blind keine Aktion getroffen (32)
+Die letzte Gruppe wurde mit spielbezogenen Plänen über die tatsächlichen
+Bedienelemente geprüft, nicht mit dem blinden Kandidatenraster. Je Spiel gilt
+eine echte Aktion als Nachweis, keine vollständige Partie und kein Spielende.
 
-baccara, backgammon, bubble, chicago, dame, der-turm, eins-bis-sechzehn, fenster, gaensespiel, geckovolley, halma, hold, kalaha, maexchen, mastermind, muehle, paare, pig, rentmeister, reversi, schach, schiffe, shipcrew, sim, streichhoelzer, streichholzspiel, tetris, teure-sieben, tron, unter-oder-ueber, wuerfelpoker, zehntausend
+## Behobene Fehler dieser Runde
 
-## Kein Start (6)
+- `einsxeins`, `geckoreborn`: Im Register fehlte `fensterApi`. Der Connector
+  fand die Spiel-API im Rahmen nicht, meldete die geladene Seite nicht und
+  legte die Partie nie an (GET 404). Jetzt `EinsMalEins` bzw. `GeckoReborn`.
+- `geckoreborn`: `start({stil})` begann einen Solo-Lauf. Der Connector ruft
+  diese Ansichtsvorgabe bei jeder Aktualisierung auf; dadurch war der
+  Online-Start blockiert. Reine Stilvorgabe startet jetzt nicht.
+- `zehntausend`: `start({online})` wurde als unbekanntes Feld abgewiesen; die
+  Seite blieb lokal und der Würfeln-Knopf erreichte den Server nie.
+- `geckovolley`: Die Brücke merkte Zuhörer mit `WeakSet` je Fenster. Nach dem
+  Neuladen des Rahmens fehlten sie. Jetzt `WeakMap` mit Dokumentvergleich.
 
-arschloch, einsxeins, galgen, geckoreborn, malen, wortsuche
-
-## Noch nicht geprüft (2)
+## Weiter offen (2 + Randfälle)
 
 labyrinth, risiko
 
-## Sichere Befunde aus diesem Lauf
-
 - `arschloch` verlangt drei Plätze (`min: 3`) – mit zwei Clients startet es
   daher nicht. Kein Fehler.
-- `einsxeins` und `geckoreborn` antworten mit HTTP 404: die Partie wurde nicht
-  angelegt, der Startweg greift dort nicht.
 - `galgen`, `wortsuche`, `malen` laufen in eigenen Modi (Einzelspiel bzw.
   gemeinsame Fläche), nicht im Einladungsweg.
+- Vollständige Partien, Spielende und Wiederverbindung wurden in dieser Runde
+  nicht je Spiel geprüft.

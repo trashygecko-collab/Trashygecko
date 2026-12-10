@@ -267,8 +267,6 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 			k("pass", nil)}
 	case "poker":
 		return []mpKandidat{k("check", nil), k("call", map[string]any{"betrag": 10}), k("fold", nil)}
-	case "cabo":
-		return []mpKandidat{k("anschauen", map[string]any{"pos": 0})}
 	case "siebzehn", "baccara":
 		// Erst setzt die Bank ihren Einsatz, dann setzen die Spieler.
 		return []mpKandidat{k("bank", map[string]any{"betrag": 100}),

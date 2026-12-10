@@ -297,6 +297,7 @@ html[data-stil="buben"] .pk-karte h2{color:#ff9a86}
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
+<script src="pig-regeln.js"></script>
 <script>
 (() => {
 "use strict";
@@ -304,7 +305,7 @@ html[data-stil="buben"] .pk-karte h2{color:#ff9a86}
 /* ======================================================================
    Zustand
    ====================================================================== */
-const ZIEL = 100;
+const ZIEL = PigRegeln.ZIEL;
 const STUFEN = ["leicht", "normal", "schwer"];
 const STILE = ["normal", "maedchen", "buben"];
 const $ = (id) => document.getElementById(id);
@@ -672,7 +673,7 @@ async function wuerfeln() {
     melde("wurf", { spieler: wer.name });
     return { ok: true, gesendet: true };
   }
-  const augen = 1 + Math.floor(Math.random() * 6);
+  const augen = PigRegeln.augenzahl();
   sperre = true;
   anzeige();
   await wuerfelZeigen(augen);
@@ -680,14 +681,13 @@ async function wuerfeln() {
   /* Ein Wurf mit genau einem Würfel. */
   if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(1); } catch (e) { /* Ton ist Beiwerk */ } }
   tick++;
-  if (augen === 1) {
-    const verloren = wer.runde;
-    wer.runde = 0;
-    eintrag(wer.name + " würfelt eine 1 – " + verloren + " Punkte weg.");
-    blaseZeigen("Eine 1 – " + verloren + " Punkte weg", false);
-    sp.zug = (sp.zug + 1) % sp.spieler.length;
+  const zug = PigRegeln.wurf(augen, wer.runde);
+  wer.runde = zug.runde;
+  if (!zug.weiter) {
+    eintrag(wer.name + " würfelt eine 1 – " + zug.verloren + " Punkte weg.");
+    blaseZeigen("Eine 1 – " + zug.verloren + " Punkte weg", false);
+    sp.zug = PigRegeln.naechster(sp.zug, sp.spieler.length);
   } else {
-    wer.runde += augen;
     eintrag(wer.name + " würfelt " + augen + " – " + wer.runde + " in diesem Zug.");
     if (wer.runde > 12) blaseZeigen("+" + augen, true);
   }
@@ -708,18 +708,19 @@ function sichern() {
     return { ok: true, gesendet: true };
   }
   const punkte = wer.runde;
-  wer.punkte += punkte;
+  const konto = PigRegeln.sichern(wer.punkte, punkte);
+  wer.punkte = konto.punkte;
   wer.runde = 0;
   eintrag(wer.name + " sichert " + punkte + " und steht bei " + wer.punkte + ".");
   melde("sichern", { spieler: wer.name, punkte, konto: wer.punkte });
-  if (wer.punkte >= ZIEL) {
+  if (konto.sieg) {
     sp.status = "ende";
     sp.sieger = wer.name;
     sp.note = wer.name + " gewinnt mit " + wer.punkte + " Punkten.";
     partieEnde(wer);
     return { ok: true, punkte };
   }
-  sp.zug = (sp.zug + 1) % sp.spieler.length;
+  sp.zug = PigRegeln.naechster(sp.zug, sp.spieler.length);
   anzeige();
   planen();
   return { ok: true, punkte };

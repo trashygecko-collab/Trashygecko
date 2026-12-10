@@ -2403,7 +2403,7 @@ const API = {
     if (typeof k !== "object" || Array.isArray(k)) {
       return { ok: false, fehler: "konfiguration-muss-objekt-sein" };
     }
-    const erlaubt = ["stil", "spieler", "modus", "anzahl"];
+    const erlaubt = ["stil", "spieler", "modus", "anzahl", "online"];
     for (const feld of Object.keys(k)) {
       if (!Object.prototype.hasOwnProperty.call(k, feld)) continue;
       if (!erlaubt.includes(feld)) return { ok: false, fehler: "unbekanntes-feld", feld: feld };
@@ -2416,8 +2416,16 @@ const API = {
     const hatSpieler = Object.prototype.hasOwnProperty.call(k, "spieler");
     const hatModus = Object.prototype.hasOwnProperty.call(k, "modus");
     const hatAnzahl = Object.prototype.hasOwnProperty.call(k, "anzahl");
-    if (hatStil && !hatSpieler && !hatModus && !hatAnzahl) {
+    if (hatStil && !hatSpieler && !hatModus && !hatAnzahl && !Object.prototype.hasOwnProperty.call(k, "online")) {
       return { ok: true, stil: document.body.dataset.stil || "normal" };
+    }
+    // Der Connector meldet den Online-Tisch über start({online:{id,name}}).
+    // Früher lehnte die Schnittstelle das Feld ab; dann blieb die Seite im
+    // lokalen Modus und der Würfeln-Knopf erreichte den Server nie.
+    if (Object.prototype.hasOwnProperty.call(k, "online")) {
+      const r = onlineUebernehmen({ online: k.online });
+      if (!r.ok) return r;
+      return { ok: true, online: true, stil: document.body.dataset.stil || "normal" };
     }
     if (S.laeuft && !S.beendet) return { ok: false, fehler: "spiel-laeuft" };
 

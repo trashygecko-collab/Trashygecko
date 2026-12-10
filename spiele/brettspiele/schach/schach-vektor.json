@@ -1,0 +1,757 @@
+{
+ "start": {
+  "brett": [
+   "rnbqkbnr",
+   "pppppppp",
+   "........",
+   "........",
+   "........",
+   "........",
+   "PPPPPPPP",
+   "RNBQKBNR"
+  ],
+  "zug": "w",
+  "rochade": "KQkq",
+  "ep": "",
+  "fullmove": 1
+ },
+ "kandidaten": [
+  {
+   "titel": "Springer gefesselt",
+   "stellung": {
+    "brett": [
+     "....r...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "....N...",
+     "....K..k"
+    ],
+    "zug": "w",
+    "rochade": "",
+    "ep": "",
+    "fullmove": 1
+   },
+   "von": "e2",
+   "erwartet": [
+    {
+     "nach": "c1",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": false
+    },
+    {
+     "nach": "c3",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": false
+    },
+    {
+     "nach": "d4",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": false
+    },
+    {
+     "nach": "f4",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": false
+    },
+    {
+     "nach": "g1",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": false
+    },
+    {
+     "nach": "g3",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": false
+    }
+   ]
+  }
+ ],
+ "zuege": [
+  {
+   "titel": "Bauer vom Start",
+   "stellung": {
+    "brett": [
+     "rnbqkbnr",
+     "pppppppp",
+     "........",
+     "........",
+     "........",
+     "........",
+     "PPPPPPPP",
+     "RNBQKBNR"
+    ],
+    "zug": "w",
+    "rochade": "KQkq",
+    "ep": "",
+    "fullmove": 1
+   },
+   "von": "e2",
+   "erwartet": [
+    {
+     "nach": "e3",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": false
+    },
+    {
+     "nach": "e4",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": false
+    }
+   ]
+  },
+  {
+   "titel": "Springer gefesselt",
+   "stellung": {
+    "brett": [
+     "....r...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "....N...",
+     "....K..k"
+    ],
+    "zug": "w",
+    "rochade": "",
+    "ep": "",
+    "fullmove": 1
+   },
+   "von": "e2",
+   "erwartet": []
+  },
+  {
+   "titel": "König im Schach",
+   "stellung": {
+    "brett": [
+     "....r...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "....K..k"
+    ],
+    "zug": "w",
+    "rochade": "",
+    "ep": "",
+    "fullmove": 1
+   },
+   "von": "e1",
+   "erwartet": [
+    {
+     "nach": "d1",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": false
+    },
+    {
+     "nach": "d2",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": false
+    },
+    {
+     "nach": "f1",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": false
+    },
+    {
+     "nach": "f2",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": false
+    }
+   ]
+  },
+  {
+   "titel": "Turm blockt",
+   "stellung": {
+    "brett": [
+     "....r...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "R.......",
+     "........",
+     "....K..k"
+    ],
+    "zug": "w",
+    "rochade": "",
+    "ep": "",
+    "fullmove": 1
+   },
+   "von": "a3",
+   "erwartet": [
+    {
+     "nach": "e3",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": false
+    }
+   ]
+  },
+  {
+   "titel": "Rochade",
+   "stellung": {
+    "brett": [
+     "r...k..r",
+     "pppppppp",
+     "........",
+     "........",
+     "........",
+     "........",
+     "PPPPPPPP",
+     "R...K..R"
+    ],
+    "zug": "w",
+    "rochade": "KQkq",
+    "ep": "",
+    "fullmove": 1
+   },
+   "von": "e1",
+   "erwartet": [
+    {
+     "nach": "c1",
+     "umwandlung": false,
+     "rochade": "Q",
+     "enpassant": false
+    },
+    {
+     "nach": "d1",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": false
+    },
+    {
+     "nach": "f1",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": false
+    },
+    {
+     "nach": "g1",
+     "umwandlung": false,
+     "rochade": "K",
+     "enpassant": false
+    }
+   ]
+  },
+  {
+   "titel": "En passant",
+   "stellung": {
+    "brett": [
+     "........",
+     "........",
+     "........",
+     "...pP...",
+     "........",
+     "........",
+     "........",
+     "....K..k"
+    ],
+    "zug": "w",
+    "rochade": "",
+    "ep": "d6",
+    "fullmove": 1
+   },
+   "von": "e5",
+   "erwartet": [
+    {
+     "nach": "d6",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": true
+    },
+    {
+     "nach": "e6",
+     "umwandlung": false,
+     "rochade": "",
+     "enpassant": false
+    }
+   ]
+  },
+  {
+   "titel": "Umwandlung mit Schlag",
+   "stellung": {
+    "brett": [
+     ".......r",
+     ".P......",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "....K..k"
+    ],
+    "zug": "w",
+    "rochade": "",
+    "ep": "",
+    "fullmove": 1
+   },
+   "von": "b7",
+   "erwartet": [
+    {
+     "nach": "b8",
+     "umwandlung": true,
+     "rochade": "",
+     "enpassant": false
+    }
+   ]
+  }
+ ],
+ "ziehen": [
+  {
+   "titel": "Doppelschritt",
+   "stellung": {
+    "brett": [
+     "rnbqkbnr",
+     "pppppppp",
+     "........",
+     "........",
+     "........",
+     "........",
+     "PPPPPPPP",
+     "RNBQKBNR"
+    ],
+    "zug": "w",
+    "rochade": "KQkq",
+    "ep": "",
+    "fullmove": 1
+   },
+   "von": "e2",
+   "nach": "e4",
+   "umwandlung": false,
+   "rochadeFlag": "",
+   "enpassant": false,
+   "erwartet": {
+    "brett": [
+     "rnbqkbnr",
+     "pppppppp",
+     "........",
+     "........",
+     "....P...",
+     "........",
+     "PPPP.PPP",
+     "RNBQKBNR"
+    ],
+    "zug": "b",
+    "rochade": "KQkq",
+    "ep": "e3",
+    "fullmove": 1
+   }
+  },
+  {
+   "titel": "Kurze Rochade",
+   "stellung": {
+    "brett": [
+     "r...k..r",
+     "pppppppp",
+     "........",
+     "........",
+     "........",
+     "........",
+     "PPPPPPPP",
+     "R...K..R"
+    ],
+    "zug": "w",
+    "rochade": "KQkq",
+    "ep": "",
+    "fullmove": 1
+   },
+   "von": "e1",
+   "nach": "g1",
+   "umwandlung": false,
+   "rochadeFlag": "K",
+   "enpassant": false,
+   "erwartet": {
+    "brett": [
+     "r...k..r",
+     "pppppppp",
+     "........",
+     "........",
+     "........",
+     "........",
+     "PPPPPPPP",
+     "R....RK."
+    ],
+    "zug": "b",
+    "rochade": "kq",
+    "ep": "",
+    "fullmove": 1
+   }
+  },
+  {
+   "titel": "Turm schlägt Turm",
+   "stellung": {
+    "brett": [
+     "r...k..r",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "R...K..R"
+    ],
+    "zug": "w",
+    "rochade": "KQkq",
+    "ep": "",
+    "fullmove": 1
+   },
+   "von": "a1",
+   "nach": "a8",
+   "umwandlung": false,
+   "rochadeFlag": "",
+   "enpassant": false,
+   "erwartet": {
+    "brett": [
+     "R...k..r",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "....K..R"
+    ],
+    "zug": "b",
+    "rochade": "Kk",
+    "ep": "",
+    "fullmove": 1
+   }
+  },
+  {
+   "titel": "En passant",
+   "stellung": {
+    "brett": [
+     "........",
+     "........",
+     "........",
+     "...pP...",
+     "........",
+     "........",
+     "........",
+     "....K..k"
+    ],
+    "zug": "w",
+    "rochade": "",
+    "ep": "d6",
+    "fullmove": 1
+   },
+   "von": "e5",
+   "nach": "d6",
+   "umwandlung": false,
+   "rochadeFlag": "",
+   "enpassant": true,
+   "erwartet": {
+    "brett": [
+     "........",
+     "........",
+     "...P....",
+     "........",
+     "........",
+     "........",
+     "........",
+     "....K..k"
+    ],
+    "zug": "b",
+    "rochade": "",
+    "ep": "",
+    "fullmove": 1
+   }
+  },
+  {
+   "titel": "Umwandlung",
+   "stellung": {
+    "brett": [
+     ".......r",
+     ".P......",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "....K..k"
+    ],
+    "zug": "w",
+    "rochade": "",
+    "ep": "",
+    "fullmove": 1
+   },
+   "von": "b7",
+   "nach": "a8",
+   "umwandlung": true,
+   "rochadeFlag": "",
+   "enpassant": false,
+   "erwartet": {
+    "brett": [
+     "Q......r",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "....K..k"
+    ],
+    "zug": "b",
+    "rochade": "",
+    "ep": "",
+    "fullmove": 1
+   }
+  },
+  {
+   "titel": "Schwarzer König zieht",
+   "stellung": {
+    "brett": [
+     "r...k..r",
+     "pppppppp",
+     "........",
+     "........",
+     "........",
+     "........",
+     "PPPPPPPP",
+     "R...K..R"
+    ],
+    "zug": "b",
+    "rochade": "KQkq",
+    "ep": "",
+    "fullmove": 1
+   },
+   "von": "e8",
+   "nach": "e7",
+   "umwandlung": false,
+   "rochadeFlag": "",
+   "enpassant": false,
+   "erwartet": {
+    "brett": [
+     "r......r",
+     "ppppkppp",
+     "........",
+     "........",
+     "........",
+     "........",
+     "PPPPPPPP",
+     "R...K..R"
+    ],
+    "zug": "w",
+    "rochade": "KQ",
+    "ep": "",
+    "fullmove": 2
+   }
+  }
+ ],
+ "schach": [
+  {
+   "titel": "Start",
+   "stellung": {
+    "brett": [
+     "rnbqkbnr",
+     "pppppppp",
+     "........",
+     "........",
+     "........",
+     "........",
+     "PPPPPPPP",
+     "RNBQKBNR"
+    ],
+    "zug": "w",
+    "rochade": "KQkq",
+    "ep": "",
+    "fullmove": 1
+   },
+   "farbe": "w",
+   "imSchach": false
+  },
+  {
+   "titel": "Turmschach",
+   "stellung": {
+    "brett": [
+     "....r...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "....K..k"
+    ],
+    "zug": "w",
+    "rochade": "",
+    "ep": "",
+    "fullmove": 1
+   },
+   "farbe": "w",
+   "imSchach": true
+  },
+  {
+   "titel": "Kein Schach",
+   "stellung": {
+    "brett": [
+     "....r...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "....K..k"
+    ],
+    "zug": "w",
+    "rochade": "",
+    "ep": "",
+    "fullmove": 1
+   },
+   "farbe": "b",
+   "imSchach": false
+  },
+  {
+   "titel": "Springerschach",
+   "stellung": {
+    "brett": [
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     ".....n..",
+     "........",
+     "....K..k"
+    ],
+    "zug": "w",
+    "rochade": "",
+    "ep": "",
+    "fullmove": 1
+   },
+   "farbe": "w",
+   "imSchach": true
+  },
+  {
+   "titel": "Ohne König",
+   "stellung": {
+    "brett": [
+     "....r...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........"
+    ],
+    "zug": "w",
+    "rochade": "",
+    "ep": "",
+    "fullmove": 1
+   },
+   "farbe": "w",
+   "imSchach": false
+  }
+ ],
+ "alle": [
+  {
+   "titel": "Start Weiß",
+   "stellung": {
+    "brett": [
+     "rnbqkbnr",
+     "pppppppp",
+     "........",
+     "........",
+     "........",
+     "........",
+     "PPPPPPPP",
+     "RNBQKBNR"
+    ],
+    "zug": "w",
+    "rochade": "KQkq",
+    "ep": "",
+    "fullmove": 1
+   },
+   "farbe": "w",
+   "anzahl": 20
+  },
+  {
+   "titel": "Start Schwarz",
+   "stellung": {
+    "brett": [
+     "rnbqkbnr",
+     "pppppppp",
+     "........",
+     "........",
+     "........",
+     "........",
+     "PPPPPPPP",
+     "RNBQKBNR"
+    ],
+    "zug": "w",
+    "rochade": "KQkq",
+    "ep": "",
+    "fullmove": 1
+   },
+   "farbe": "b",
+   "anzahl": 20
+  },
+  {
+   "titel": "König und Turm",
+   "stellung": {
+    "brett": [
+     "....r...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "R.......",
+     "........",
+     "....K..k"
+    ],
+    "zug": "w",
+    "rochade": "",
+    "ep": "",
+    "fullmove": 1
+   },
+   "farbe": "w",
+   "anzahl": 5
+  }
+ ],
+ "namen": [
+  {
+   "titel": "e2",
+   "r": 6,
+   "c": 4,
+   "name": "e2"
+  },
+  {
+   "titel": "a8",
+   "r": 0,
+   "c": 0,
+   "name": "a8"
+  },
+  {
+   "titel": "h1",
+   "r": 7,
+   "c": 7,
+   "name": "h1"
+  },
+  {
+   "titel": "d5",
+   "r": 3,
+   "c": 3,
+   "name": "d5"
+  }
+ ]
+}

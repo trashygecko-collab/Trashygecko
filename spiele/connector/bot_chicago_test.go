@@ -44,7 +44,7 @@ func chicagoTestTisch(t *testing.T, stufe string) *Room {
 	}
 	game.FilzeMax = len(game.Players) + 1
 	room.Chicago = game
-	if status, meldung := chicagoAktion(room, "mensch", "start", nil); meldung != "" {
+	if status, meldung := chicagoAktion(room, "mensch", "start", nil, nil); meldung != "" {
 		t.Fatalf("Start klappt nicht (%d): %s", status, meldung)
 	}
 	return room
@@ -58,7 +58,7 @@ func chicagoTestMenschZug(room *Room) bool {
 	}
 	// Der Test-Mensch behält nichts und würfelt seine drei Würfe aus – damit
 	// bestimmt er drei Würfe je Runde, und der Bot muss selbst entscheiden.
-	if _, meldung := chicagoAktion(room, "mensch", "wurf", nil); meldung != "" {
+	if _, meldung := chicagoAktion(room, "mensch", "wurf", nil, nil); meldung != "" {
 		return false
 	}
 	return true
@@ -99,7 +99,7 @@ func chicagoTestPartie(t *testing.T, room *Room) {
 			continue
 		}
 		if g.Status == "runde" {
-			if _, meldung := chicagoAktion(room, "mensch", "weiter", nil); meldung != "" {
+			if _, meldung := chicagoAktion(room, "mensch", "weiter", nil, nil); meldung != "" {
 				t.Fatalf("%s: weiter abgelehnt: %s", g.BotStufe, meldung)
 			}
 			continue
@@ -158,7 +158,7 @@ func TestBotChicagoBehaeltNurWertvolles(t *testing.T) {
 				continue
 			}
 			if g.Status == "runde" {
-				chicagoAktion(room, "mensch", "weiter", nil)
+				chicagoAktion(room, "mensch", "weiter", nil, nil)
 				continue
 			}
 			t.Fatalf("%s: Tisch hängt: %s", stufe, chicagoTestLage(g))

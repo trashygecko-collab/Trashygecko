@@ -41,7 +41,7 @@ func shipcrewTestTisch(t *testing.T, stufe string, runden int) *Room {
 		game.Players[i].Ready = true
 	}
 	room.ShipCrew = game
-	if status, meldung := shipcrewAktion(room, "mensch", "start", 0); meldung != "" {
+	if status, meldung := shipcrewAktion(room, "mensch", "start", 0, nil); meldung != "" {
 		t.Fatalf("Start klappt nicht (%d): %s", status, meldung)
 	}
 	return room
@@ -60,7 +60,7 @@ func shipcrewTestWurf(g *ShipCrewGame, seat int) {
 	}
 	scWurfMit(g, seat, augen)
 	if g.Players[seat].Wuerfe >= scWuerfe {
-		scZugBeenden(g, seat)
+		scZugBeenden(g, seat, scLadung(&g.Players[seat]))
 	}
 }
 
@@ -89,7 +89,7 @@ func shipcrewTestMenschZug(room *Room) bool {
 	p := &g.Players[0]
 	if len(p.Wuerfel) == 0 {
 		if p.Wuerfe >= scWuerfe {
-			_, meldung := shipcrewAktion(room, "mensch", "bestaetigen", 0)
+			_, meldung := shipcrewAktion(room, "mensch", "bestaetigen", 0, nil)
 			return meldung == ""
 		}
 		shipcrewTestWurf(g, 0)
@@ -98,7 +98,7 @@ func shipcrewTestMenschZug(room *Room) bool {
 	if erwartet := scErwartet(p); erwartet != 0 {
 		for i, a := range p.Wuerfel {
 			if a == erwartet {
-				_, meldung := shipcrewAktion(room, "mensch", "sichern", i)
+				_, meldung := shipcrewAktion(room, "mensch", "sichern", i, nil)
 				return meldung == ""
 			}
 		}
@@ -106,11 +106,11 @@ func shipcrewTestMenschZug(room *Room) bool {
 			shipcrewTestWurf(g, 0)
 			return true
 		}
-		_, meldung := shipcrewAktion(room, "mensch", "bestaetigen", 0)
+		_, meldung := shipcrewAktion(room, "mensch", "bestaetigen", 0, nil)
 		return meldung == ""
 	}
 	// Alle drei Spezialwürfel liegen: Ladung nehmen, wie sie ist.
-	_, meldung := shipcrewAktion(room, "mensch", "bestaetigen", 0)
+	_, meldung := shipcrewAktion(room, "mensch", "bestaetigen", 0, nil)
 	return meldung == ""
 }
 
@@ -139,7 +139,7 @@ func shipcrewTestPartie(t *testing.T, room *Room, ladungen *[]int) {
 					}
 				}
 			}
-			if _, meldung := shipcrewAktion(room, "mensch", "weiter", 0); meldung != "" {
+			if _, meldung := shipcrewAktion(room, "mensch", "weiter", 0, nil); meldung != "" {
 				t.Fatalf("%s: weiter abgelehnt: %s", g.BotStufe, meldung)
 			}
 			continue
@@ -195,7 +195,7 @@ func TestBotShipcrewRegeln(t *testing.T) {
 				continue
 			}
 			if g.Status == "runde" {
-				shipcrewAktion(room, "mensch", "weiter", 0)
+				shipcrewAktion(room, "mensch", "weiter", 0, nil)
 				continue
 			}
 			t.Fatalf("%s: Tisch hängt: %s", stufe, shipcrewTestLage(g))

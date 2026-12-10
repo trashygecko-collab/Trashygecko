@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../../schrift.css">
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
+<script src="risiko-regeln.js"></script>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -984,8 +985,6 @@ function tgBotNamenZiehen(anzahl, belegt) {
      derselben Stufe nicht identisch. */
   var CHARAKTER = ["eroberer", "waechter", "stratege", "hitzkopf"];
   var CHARAKTER_TEXT = { eroberer: "Eroberer", waechter: "Wächter", stratege: "Stratege", hitzkopf: "Hitzkopf" };
-  var SATZ_WERTE = [4, 6, 8, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
-
   /* FERN ist im Online-Betrieb gesetzt: Dann rechnet der Server, die Seite
      zeigt nur den Stand und schickt Absichten. */
   var FERN = null;
@@ -1164,30 +1163,19 @@ function tgBotNamenZiehen(anzahl, belegt) {
   }
 
   function verstaerkung(k) {
-    var land = gebieteVon(k).length;
-    var basis = Math.max(3, Math.floor(land / 3));
     var bonus = 0;
     Object.keys(KONT).forEach(function (kont) {
       if (kontinentVoll(kont, k)) bonus += KONT[kont].bonus;
     });
-    return { basis: basis, bonus: bonus, gesamt: basis + bonus };
+    return RisikoRegeln.verstaerkung(gebieteVon(k).length, bonus);
   }
 
   function kartenSatzWert() {
-    return SATZ_WERTE[Math.min(S.kartenSatz, SATZ_WERTE.length - 1)];
+    return RisikoRegeln.satzWert(S.kartenSatz);
   }
 
-  /* Drei Karten bilden einen Satz: drei gleiche Symbole oder je eines,
-     Joker ersetzt alles. */
   function istSatz(karten) {
-    if (!karten || karten.length !== 3) return false;
-    var syms = karten.map(function (k) { return k.sym; });
-    var joker = syms.filter(function (s) { return s === "joker"; }).length;
-    var rest = syms.filter(function (s) { return s !== "joker"; });
-    if (rest.length <= 2) return true;
-    if (rest.length !== 3) return false;
-    return (rest[0] === rest[1] && rest[1] === rest[2]) ||
-           (rest[0] !== rest[1] && rest[1] !== rest[2] && rest[0] !== rest[2]);
+    return RisikoRegeln.istSatz(karten && karten.map(function (k) { return k.sym; }));
   }
 
   function kartenTauschen(indizes) {
@@ -1212,25 +1200,10 @@ function tgBotNamenZiehen(anzahl, belegt) {
   /* =====================================================================
      4. WÜRFEL UND KAMPF
      ===================================================================== */
-  function wuerfle(n) {
-    var aus = [];
-    for (var i = 0; i < n; i++) aus.push(1 + Math.floor(Math.random() * 6));
-    aus.sort(function (a, b) { return b - a; });
-    return aus;
-  }
+  function wuerfle(n) { return RisikoRegeln.wuerfle(n); }
 
-  /* Vergleich: höchster gegen höchsten, Gleichstand gewinnt die Verteidigung.
-     Liefert die Anzahl verlorener Armeen beider Seiten. */
   function vergleiche(angriff, verteidigung) {
-    var a = angriff.slice().sort(function (x, y) { return y - x; });
-    var v = verteidigung.slice().sort(function (x, y) { return y - x; });
-    var paar = Math.min(a.length, v.length);
-    var verlorAngriff = 0, verlorVerteidigung = 0;
-    for (var i = 0; i < paar; i++) {
-      if (a[i] > v[i]) verlorVerteidigung++;
-      else verlorAngriff++;
-    }
-    return { angriff: verlorAngriff, verteidigung: verlorVerteidigung, paare: paar };
+    return RisikoRegeln.vergleiche(angriff, verteidigung);
   }
 
   function angriffMoeglich(von, nach) {
@@ -1460,7 +1433,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     /* Bei zwei Spielern sind 47 Gebiete 24:23 verteilt. Das Ziel 24 wäre
        damit schon vor dem ersten Zug erreicht; zu zweit gewinnt deshalb
        erst, wer 30 Gebiete hält. */
-    return n === 2 ? 30 : 24;
+    return RisikoRegeln.schnellZiel(n);
   }
 
   function modusKurz(id) {
@@ -1472,47 +1445,47 @@ function tgBotNamenZiehen(anzahl, belegt) {
 
   function siegText(k) {
     var sp = S.spieler[k];
-    var meine = gebieteVon(k).length;
     if (sp.ausgeschieden) return null;
-    if (S.modus === "welt") {
-      return meine === GEBIETE.length ? sp.name + " beherrscht die ganze Welt." : null;
-    }
-    if (S.modus === "schnell") {
-      var ziel = schnellZiel();
-      return meine >= ziel ? sp.name + " hält " + meine + " Gebiete (Ziel " + ziel + ")." : null;
-    }
-    if (S.modus === "kontinent") {
-      var vk = volleKontinente(k);
-      return vk.length >= 3 ? sp.name + " hält " + vk.length + " Kontinente: " +
-        vk.map(function (x) { return KONT[x].name; }).join(", ") + "." : null;
-    }
-    if (S.modus === "mission") {
-      var m = S.missionen[k];
-      if (!m) return null;
-      if (m.art === "zerstoeren") {
-        var z = S.spieler[m.spieler];
-        return (z.ausgeschieden || gebieteVon(z.id).length === 0) ? sp.name + " hat " + z.name + " zerstört." : null;
-      }
-      if (m.art === "kontinente") {
-        return m.kont.every(function (x) { return kontinentVoll(x, k); }) ?
-          sp.name + " hält " + m.kont.map(function (x) { return KONT[x].name; }).join(" und ") + "." : null;
-      }
-      return meine >= m.anzahl ? sp.name + " hält " + meine + " Gebiete." : null;
-    }
-    if (S.modus === "hauptstadt") {
-      if (!S.hauptstaedte.length) return null;
-      var alle = S.hauptstaedte.every(function (id) { return S.gebiete[id].besitzer === k; });
-      return alle ? sp.name + " hält alle " + S.hauptstaedte.length + " Hauptstädte." : null;
+    var meine = gebieteVon(k).length;
+    var voll = volleKontinente(k);
+    var m = S.modus === "mission" ? S.missionen[k] : null;
+    var lage = {
+      gebiete: meine, gesamt: GEBIETE.length, spieler: S.spieler.length, volleKontinente: voll,
+      mission: m, k: k, hauptstaedte: S.hauptstaedte, gebieteMap: S.gebiete,
+      teamGebiete: 0, gegnerWeg: false
+    };
+    if (m && m.art === "zerstoeren") {
+      lage.ziel = { ausgeschieden: S.spieler[m.spieler].ausgeschieden, gebiete: gebieteVon(m.spieler).length };
     }
     if (S.modus === "team") {
-      var eigenes = S.spieler.filter(function (x) { return x.team === sp.team; });
-      var andere = S.spieler.filter(function (x) { return x.team !== sp.team; });
-      var teamLand = eigenes.reduce(function (a, x) { return a + gebieteVon(x.id).length; }, 0);
-      var welt = teamLand === GEBIETE.length;
-      var weg = andere.every(function (x) { return x.ausgeschieden; });
-      if (welt) return "Team " + (sp.team === 0 ? "A" : "B") + " beherrscht die Welt.";
-      if (weg) return "Team " + (sp.team === 0 ? "A" : "B") + " hat alle Gegner ausgeschaltet.";
-      return null;
+      lage.teamGebiete = S.spieler.filter(function (x) { return x.team === sp.team; })
+        .reduce(function (a, x) { return a + gebieteVon(x.id).length; }, 0);
+      lage.gegnerWeg = S.spieler.filter(function (x) { return x.team !== sp.team; })
+        .every(function (x) { return x.ausgeschieden; });
+    }
+    if (!RisikoRegeln.sieg(S.modus, lage)) return null;
+    if (S.modus === "welt") return sp.name + " beherrscht die ganze Welt.";
+    if (S.modus === "schnell") {
+      return sp.name + " hält " + meine + " Gebiete (Ziel " + schnellZiel() + ").";
+    }
+    if (S.modus === "kontinent") {
+      return sp.name + " hält " + voll.length + " Kontinente: " +
+        voll.map(function (x) { return KONT[x].name; }).join(", ") + ".";
+    }
+    if (S.modus === "mission") {
+      if (m.art === "zerstoeren") return sp.name + " hat " + S.spieler[m.spieler].name + " zerstört.";
+      if (m.art === "kontinente") {
+        return sp.name + " hält " + m.kont.map(function (x) { return KONT[x].name; }).join(" und ") + ".";
+      }
+      return sp.name + " hält " + meine + " Gebiete.";
+    }
+    if (S.modus === "hauptstadt") {
+      return sp.name + " hält alle " + S.hauptstaedte.length + " Hauptstädte.";
+    }
+    if (S.modus === "team") {
+      var eigenes = sp.team === 0 ? "A" : "B";
+      return lage.teamGebiete >= GEBIETE.length ? "Team " + eigenes + " beherrscht die Welt."
+        : "Team " + eigenes + " hat alle Gegner ausgeschaltet.";
     }
     return null;
   }

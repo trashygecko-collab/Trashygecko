@@ -253,6 +253,7 @@ html[data-stil="buben"] .blattKnopf .primary{background:var(--steinB);color:#fff
   </div>
 </div>
 
+<script src="reversi-regeln.js"></script>
 <script>
 "use strict";
 
@@ -282,7 +283,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
 }
 
 const VERSION="2.0.0";
-const N=8;
+const N=ReversiRegeln.N;
 const STUFEN=["leicht","mittel","schwer"];
 const STILNAMEN={normal:"Normal",maedchen:"Mädchen",buben:"Buben"};
 const FELD_WERT=[
@@ -309,27 +310,12 @@ const $=id=>document.getElementById(id);
 const startBild=$("startBild"),spielBild=$("spielBild");
 const statusEl=$("status"),infoEl=$("info"),brettEl=$("brett");
 
-function startBrett(){
-  const b=Array.from({length:N},()=>Array(N).fill(null));
-  b[3][3]="W";b[3][4]="B";b[4][3]="B";b[4][4]="W";
-  return b;
-}
+// Brett, Startstellung, Züge und Zählung stehen in reversi-regeln.js.
+function startBrett(){return ReversiRegeln.start();}
 function kopie(b){return b.map(z=>z.slice());}
 function anderer(c){return c==="B"?"W":"B";}
 function wort(c){return c==="B"?"Schwarz":"Weiß";}
-function drin(r,c){return r>=0&&r<N&&c>=0&&c<N;}
-const DIRS=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
-
-function flipsFor(b,r,c,farbe){
-  if(!drin(r,c)||b[r][c]!==null)return [];
-  const alle=[];
-  for(const [dr,dc] of DIRS){
-    let rr=r+dr,cc=c+dc;const linie=[];
-    while(drin(rr,cc)&&b[rr][cc]===anderer(farbe)){linie.push([rr,cc]);rr+=dr;cc+=dc;}
-    if(linie.length&&drin(rr,cc)&&b[rr][cc]===farbe)alle.push(...linie);
-  }
-  return alle;
-}
+function flipsFor(b,r,c,farbe){return ReversiRegeln.flips(b,r,c,farbe);}
 function zuege(b,farbe){
   const aus=[];
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){
@@ -338,12 +324,8 @@ function zuege(b,farbe){
   }
   return aus;
 }
-function hatZug(b,farbe){return zuege(b,farbe).length>0;}
-function anzahl(b){
-  let B=0,W=0;
-  for(const z of b)for(const v of z){if(v==="B")B++;else if(v==="W")W++;}
-  return {B,W};
-}
+function hatZug(b,farbe){return ReversiRegeln.hatZug(b,farbe);}
+function anzahl(b){return ReversiRegeln.anzahl(b);}
 
 function render(){
   const b=Z.brett;
@@ -674,7 +656,7 @@ function apiAktion(name,d){
   if(name==="feld"||name==="move"||name==="play"){
     let r=Number.isInteger(d.r)?d.r:null,c=Number.isInteger(d.c)?d.c:null;
     if(r===null&&Number.isInteger(d.i)){r=Math.floor(d.i/N);c=d.i%N;}
-    if(!drin(r,c))return {ok:false,fehler:"unbekanntes-feld"};
+    if(!ReversiRegeln.drin(r,c))return {ok:false,fehler:"unbekanntes-feld"};
     return feldWaehlen(r,c);
   }
   if(name==="pass")return passen();

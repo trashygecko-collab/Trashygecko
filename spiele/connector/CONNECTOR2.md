@@ -1,3 +1,5 @@
+> **Cabo (10.12.2026):** Die alte Online-Fassung und ihre Go-Regeln wurden entfernt. Die lokale Fassung liegt unter `/spiele/kartenspiele/cabo/cabo.html`; der Connector bietet Cabo nicht mehr an.
+
 # Connector 2.0
 
 Ein System für Raum, Identität, Einladung, Spielstart und Übertragung. Die drei

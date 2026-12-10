@@ -324,6 +324,7 @@ html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
 </div>
 
 <script src="../../spiel-start.js"></script>
+<script src="viergewinnt-regeln.js"></script>
 <script>
 /* ===========================================================================
    VIER GEWINNT – Spiel und Schnittstelle 2.0.0
@@ -464,29 +465,9 @@ function tgBotNamenZiehen(anzahl, belegt) {
     return f === "red" ? "Rot" : "Gelb";
   }
   function andere(f) { return f === "red" ? "blue" : "red"; }
-  function anzahl() { var n = 0; for (var i = 0; i < ZELLEN; i++) if (S.board[i]) n++; return n; }
-  function fallZeile(board, c) {
-    for (var r = ROWS - 1; r >= 0; r--) if (!board[idx(r, c)]) return r;
-    return -1;
-  }
+  function fallZeile(board, c) { return VierRegeln.fallZeile(board, c); }
   function kopieBrett(board) { return board.slice(); }
-  function siegerPruefen(board, r, c, f) {
-    var richtungen = [[0, 1], [1, 0], [1, 1], [1, -1]];
-    for (var d = 0; d < 4; d++) {
-      var dr = richtungen[d][0], dc = richtungen[d][1], zellen = [[r, c]];
-      for (var s = -1; s <= 1; s += 2) {
-        var nr = r + dr * s, nc = c + dc * s;
-        while (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && board[idx(nr, nc)] === f) {
-          zellen.push([nr, nc]); nr += dr * s; nc += dc * s;
-        }
-      }
-      if (zellen.length >= 4) return zellen.slice(0, 4);
-    }
-    return null;
-  }
-  function zugMoeglich(spalte) {
-    return Number.isInteger(spalte) && spalte >= 0 && spalte < COLS && fallZeile(S.board, spalte) >= 0;
-  }
+  function siegerPruefen(board, r, c, f) { return VierRegeln.sieger(board, r, c, f); }
 
   /* ---------------------------------------------------------------- Design */
   function leseStil() {
@@ -768,7 +749,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
   /* ---------------------------------------------------------------- Züge */
   function zugMachen(spalte) {
     spalte = Number(spalte);
-    if (!zugMoeglich(spalte)) return { ok: false, fehler: "spalte-voll" };
+    if (!VierRegeln.zugMoeglich(S.board, spalte)) return { ok: false, fehler: "spalte-voll" };
     if (S.startbildschirm || S.pausiert) return { ok: false, fehler: "spiel-nicht-aktiv" };
     if (S.status !== "active") return { ok: false, fehler: "spiel-nicht-aktiv" };
     if (S.online) {
@@ -787,13 +768,12 @@ function tgBotNamenZiehen(anzahl, belegt) {
   }
 
   function setzeLokal(spalte, farbe) {
-    var r = fallZeile(S.board, spalte);
-    if (r < 0) return { ok: false, fehler: "spalte-voll" };
-    S.board[idx(r, spalte)] = farbe;
+    var r = VierRegeln.setzen(S.board, spalte, farbe);
+    if (!r.ok) return { ok: false, fehler: r.fehler };
     S.zuege++;
-    S.letzterZug = { r: r, c: spalte };
+    S.letzterZug = { r: r.zeile, c: spalte };
     S.hinweis = "";
-    var gewinn = siegerPruefen(S.board, r, spalte, farbe);
+    var gewinn = r.gewinn;
     if (gewinn) {
       S.winning = gewinn;
       S.sieger = farbe;
@@ -803,7 +783,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
       spielEnde();
       return { ok: true, reihe: gewinn, sieger: farbe };
     }
-    if (anzahl() === ZELLEN) {
+    if (r.voll) {
       S.status = "finished";
       S.sieger = "draw";
       S.laeuft = false;
@@ -1048,7 +1028,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     S.amZug = spiel.current === "blue" ? "blue" : "red";
     S.status = typeof spiel.status === "string" ? spiel.status : "active";
     S.sieger = spiel.winner || "";
-    S.zuege = anzahl();
+    S.zuege = VierRegeln.anzahl(S.board);
     S.gesendet = false;
     S.hinweis = typeof d.hinweis === "string" ? d.hinweis : "";
     S.winning = Array.isArray(spiel.winning) ? spiel.winning.map(function (z) { return [Number(z[0]), Number(z[1])]; }) : [];

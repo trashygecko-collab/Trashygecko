@@ -359,6 +359,7 @@ html[data-stil="maedchen"] #message{color:#5b0f2e}
 </div>
 
 <script src="../../netz.js"></script>
+<script src="kaesekaestche-regeln.js"></script>
 <script>
 const COLS = 5;
 const ROWS = 6;
@@ -505,15 +506,6 @@ function drawBoard() {
   }
 }
 
-function isComplete(r,c) {
-  return (
-    horizontal[r][c] !== null &&
-    horizontal[r+1][c] !== null &&
-    vertical[r][c] !== null &&
-    vertical[r][c+1] !== null
-  );
-}
-
 function chooseEdge(type,r,c) {
   if (gameOver || paused || amStart) return;
   if (ONLINE) { chooseEdgeOnline(type,r,c); return; }
@@ -522,11 +514,11 @@ function chooseEdge(type,r,c) {
 
 /* Setzt eine Linie; gibt null bei Erfolg zurück, sonst einen Fehlercode. */
 function setzeLinie(type,r,c) {
-  const grid = type === "h" ? horizontal : vertical;
-  if (!grid || !grid[r] || grid[r][c] === undefined) return "linie-nicht-erlaubt";
-  if (grid[r][c] !== null) return "linie-schon-gesetzt";
+  const erg = KaeseRegeln.linieSetzen(
+    horizontal, vertical, boxes, ROWS, COLS, type, r, c, current
+  );
+  if (!erg.ok) return erg.fehler;
 
-  grid[r][c] = current;
   moves++;
 
   const btn = edgesLayer.querySelector(
@@ -538,30 +530,7 @@ function setzeLinie(type,r,c) {
     btn.disabled = true;
   }
 
-  let completed = 0;
-
-  // Prüfen, ob durch die Linie Kästchen geschlossen wurden
-  if (type === "h") {
-    if (r > 0 && boxes[r-1][c] === null && isComplete(r-1,c)) {
-      boxes[r-1][c] = current;
-      completed++;
-    }
-
-    if (r < ROWS && boxes[r][c] === null && isComplete(r,c)) {
-      boxes[r][c] = current;
-      completed++;
-    }
-  } else {
-    if (c > 0 && boxes[r][c-1] === null && isComplete(r,c-1)) {
-      boxes[r][c-1] = current;
-      completed++;
-    }
-
-    if (c < COLS && boxes[r][c] === null && isComplete(r,c)) {
-      boxes[r][c] = current;
-      completed++;
-    }
-  }
+  const completed = erg.geschlossen;
 
   // Geschlossene Kästchen einfärben und Punkte vergeben
   if (completed > 0) {
@@ -581,7 +550,7 @@ function setzeLinie(type,r,c) {
 
   updateDisplay();
 
-  if (redScore + blueScore === COLS*ROWS) {
+  if (KaeseRegeln.brettVoll(boxes, ROWS, COLS)) {
     finishGame();
   }
   return null;
@@ -763,7 +732,7 @@ function applyOnlineState(game){
 }
 async function chooseEdgeOnline(type,r,c){
   if(onlineBusy||gameOver)return;
-  if((type==="h"?horizontal[r][c]:vertical[r][c]))return;
+  if(!KaeseRegeln.linieFrei(horizontal, vertical, type, r, c))return;
   if(!myTurnOnline()){
     document.getElementById("message").textContent="Du bist nicht am Zug.";
     return;
@@ -935,11 +904,7 @@ function einstellungen(){
 }
 
 function freieLinien(){
-  if(!horizontal||!vertical) return [];
-  const out=[];
-  for(let r=0;r<=ROWS;r++) for(let c=0;c<COLS;c++) if(horizontal[r][c]===null) out.push({art:"h",reihe:r,spalte:c});
-  for(let r=0;r<ROWS;r++) for(let c=0;c<=COLS;c++) if(vertical[r][c]===null) out.push({art:"v",reihe:r,spalte:c});
-  return out;
+  return KaeseRegeln.freieLinien(horizontal, vertical, ROWS, COLS);
 }
 
 function zustand(){

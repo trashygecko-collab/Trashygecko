@@ -59,17 +59,8 @@ func TestVertragVollstaendigBleibt(t *testing.T) {
 // an dem eine neue Eintrittsart entsteht – Raum, Übertragung und Seite bleiben.
 func TestEintrittsschritte(t *testing.T) {
 	ids := []string{"a", "b"}
-	standard := vertragMit(t, "cabo")
-	schritte := Eintrittsschritte(standard, ids)
-	if !hatStart(schritte) {
-		t.Fatalf("cabo: Eintritt ohne Start: %+v", schritte)
-	}
-	if schritte[0].Aktion != "create" || schritte[0].Wer != "host" {
-		t.Errorf("cabo: erster Schritt %+v, erwartet create vom Host", schritte[0])
-	}
-
 	einladung := vertragMit(t, "muehle")
-	schritte = Eintrittsschritte(einladung, ids)
+	schritte := Eintrittsschritte(einladung, ids)
 	if hatStart(schritte) {
 		t.Errorf("mühle: eigene Einladung darf keinen Start aufrufen: %+v", schritte)
 	}
@@ -97,9 +88,6 @@ func TestBereitNurWoDieApiEsKennt(t *testing.T) {
 	}
 	if !kenntBereit("skyjo") {
 		t.Errorf("skyjo: hat ein ready, wird aber als ohne gemeldet")
-	}
-	if !kenntBereit("cabo") {
-		t.Errorf("cabo: hat ein ready")
 	}
 }
 
