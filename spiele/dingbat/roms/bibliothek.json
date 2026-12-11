@@ -1,0 +1,14 @@
+{
+  "_hinweis": { "text": "Interne Spielebibliothek: Ordnet neutrale Dateinamen den Spielen zu. Bleibt im ROM-Ordner und wird nicht veroeffentlicht." },
+  "1.zip": { "titel": "Bomberman Tournament" },
+  "2.zip": { "titel": "Crash Bandicoot 2 – N-Tranced" },
+  "3.zip": { "titel": "Crash Bandicoot XS" },
+  "4.zip": { "titel": "Digimon Racing" },
+  "5.zip": { "titel": "F-Zero – Maximum Velocity" },
+  "6.zip": { "titel": "Kirby & the Amazing Mirror" },
+  "7.zip": { "titel": "Zelda – A Link to the Past & Four Swords" },
+  "8.zip": { "titel": "Mario Kart – Super Circuit" },
+  "9.zip": { "titel": "Shining Soul II" },
+  "10.zip": { "titel": "Street Fighter Alpha 3" },
+  "11.gb": { "titel": "Mario Land 2" }
+}
