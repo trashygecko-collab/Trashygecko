@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>dingbat</title>
+
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <!-- Written by tools/csp.mjs: each inline script below is named by its hash. -->
+    <meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob: https://accounts.google.com/gsi/client 'sha256-Z1lE8TanpZeXqhVG+4sOBdp59gZTuJMnuhQ2tMD3Ixs=' 'sha256-SY4VnBZeO1NoPK6m22omGiNlBq099r5iiMyweVquoDQ=' 'sha256-ySzKfxMd/F1pSx02PX3DYBbNUvQCDJxK3rLmzYCX++Q=' 'sha256-4p2xVAuMEY6YGuws7WN6qC8IgvpzZcf9no84a7cj2K8=' 'sha256-jdHBV8ecIj4czQKNyCrhskMm59yoGVrwfkuLWa4LUHE=' 'sha256-9hxNOxTVFA+fZMD0/KHWtXpeX0eDbS+uxuqsQQgPYtQ=' 'sha256-BB14y/puWmGRC8tZkQFVYWLpx1RzSECpbMwOrgOiY2M='; style-src 'self' https://accounts.google.com/gsi/style; img-src 'self' blob: data:; media-src 'self' blob: data:; connect-src 'self' blob: data: https: wss: ws://localhost:* ws://127.0.0.1:* http://localhost:* http://127.0.0.1:*; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+      name="viewport"
+    />
+    <script>
+      // iOS zooms the page in when a text field under 16px takes focus (the
+      // library search is 13px) and leaves it zoomed. maximum-scale=1 is what
+      // stops that; since iOS 10 Safari ignores it for pinch, so the page can
+      // still be zoomed by hand. iOS only - Android honours it and would lose
+      // pinch-zoom altogether.
+      try {
+        if (/iP(hone|ad|od)/.test(navigator.platform) ||
+            (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+          var vp = document.querySelector('meta[name="viewport"]');
+          if (vp) vp.content += ", maximum-scale=1";
+        }
+      } catch (e) {}
+    </script>
+    <script>
+      // A library the last visit had: hold the home screen's content until
+      // it is read, so its first picture is the real one (index.js, "The
+      // first picture"). No hint - a first visit, an empty library - no wait.
+      // And the height the home screen had then, at this width (its columns
+      // follow the width): held while the library is read, the brand sits
+      // where it will stay rather than centred alone and then pushed up.
+      try {
+        if (localStorage.getItem("dingbat_library") === "games") {
+          document.documentElement.classList.add("home-pending");
+          var hh = JSON.parse(localStorage.getItem("dingbat_home_h") || "null");
+          if (hh && hh.w === window.innerWidth && hh.px > 0) {
+            document.documentElement.style.setProperty("--home-pending-h", hh.px + "px");
+          }
+        }
+      } catch (e) {}
+    </script>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <!-- No apple-mobile-web-app-status-bar-style: black-translucent offsets
+         the standalone viewport up by the status-bar height without growing
+         it (the bottom "chin gap"). The default lets iOS fill both safe areas
+         from the theme-color meta, which index.js keeps in step with the theme. -->
+    <!-- No em.wasm preload, and no em.js tag: the core is ~60% of a first
+         visit, and fetched alongside the page it held back the scripts that
+         make the home screen work. index.js asks for it after them ("The
+         core's download"). The figure below is em.wasm's decoded size for
+         that download's progress, stamped by deploy-pages.yml. -->
+    <meta name="dingbat-core-bytes" content="" />
+    <meta name="dingbat-build-time" content="" />
+    <link rel="icon" type="image/png" href="favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="shortcut icon" href="favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="dingbat" />
+    <link rel="manifest" href="site.webmanifest" />
+    <!-- Link previews (Messages, chat apps, GitHub): tools/logo_flap/og.py
+         renders the card. Absolute URLs: crawlers don't resolve relative ones. -->
+    <meta name="description" content="A Game Boy and Game Boy Advance emulator that runs in your browser." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="dingbat" />
+    <meta property="og:title" content="dingbat" />
+    <meta property="og:description" content="A Game Boy and Game Boy Advance emulator that runs in your browser." />
+    <meta property="og:url" content="https://dingbat.gg/" />
+    <meta property="og:image" content="https://dingbat.gg/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The dingbat bat beside the word dingbat" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://dingbat.gg/og-image.png" />
+    <meta name="theme-color" content="#0e0a16" />
+    <script>
+      // Apply the persisted chrome theme before first paint so a reload never
+      // flashes the wrong one. Night is the default: with nothing stored, it
+      // applies; a stored "amber" (someone picked it) keeps Amber, which is
+      // the stylesheet's base (no data-theme attribute). The tiny bg map keeps the theme-color meta in
+      // step from the first frame too; index.js later re-derives it from the live
+      // CSS tokens, so the map is only a boot hint. The theme-color meta is what
+      // iOS fills the standalone safe areas (status bar + home indicator) with —
+      // kept present and theme-matched in every mode now (no black-translucent).
+      try {
+        var themeMeta = document.querySelector('meta[name="theme-color"]');
+        var t = localStorage.getItem("dingbat_theme") || "night";
+        if (t === "emerald") t = "kiwi"; // renamed to the GBC's original color name
+        if (t === "amber") {
+          if (themeMeta) themeMeta.content = "#0c0e16";
+        } else {
+          document.documentElement.setAttribute("data-theme", t);
+          // Device themes paint the top bar the shell colour, so the status
+          // bar / browser chrome should match the top bar, not the dark --bg.
+          var bg = { night: "#0e0a16", black: "#000000", light: "#e2e4ea", indigo: "#6c60a5",
+                     fuchsia: "#b37a91", glacier: "#9fa3ba", kiwi: "#74e22f",
+                     dmg: "#c7c1be", "atomic-purple": "#9b6fad",
+                     daiei: "#ca6c3e", famicom: "#bca16f" }[t];
+          if (bg && themeMeta) themeMeta.content = bg;
+        }
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" type="text/css" href="styles.css" />
+    <link rel="stylesheet" href="connector.css" />
+  </head>
+
+  <body class="no-select">
+    <script>
+      // A library the last visit had (the head's home-pending): the bar is a
+      // library's from the first frame - the account in it - rather than from
+      // when index.js runs, which moved the bar's buttons over once it did.
+      if (document.documentElement.classList.contains("home-pending")) {
+        document.body.classList.add("lib-has-games");
+      }
+    </script>
+    <!-- ============================ Top bar ============================ -->
+    <header id="topbar">
+      <!-- The bar's brand. A second copy of the hero's, not the same element
+           moved: #home is the scroll container, so a single element carried
+           up out of it would simply be clipped at its top edge - and the
+           point is that the hero's copy scrolls away under the bar, natively
+           and smoothly, while this one comes up to meet it. index.js drives
+           one number, --brand-p, off the scroll. See "The brand, twice". -->
+      <div id="brand-slot">
+        <button type="button" id="bar-brand" tabindex="-1"
+                title="Back to the top" aria-label="Back to the top">
+          <img src="logo.svg" alt="" id="bar-logo" width="42" height="19" />
+          <span id="bar-word">dingbat</span>
+        </button>
+      </div>
+
+      <div id="menu-container">
+        <button type="button" class="icon-btn" id="menu-btn" title="Menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div id="menu-dropdown" hidden>
+          <!-- Quick actions: four caption-less icon tiles, all non-destructive
+               (overwritable quick save, quick load with Undo, a closable modal,
+               a toggle). title and aria-label are the only text: they are the
+               tooltip and the accessible name. -->
+          <div class="menu-quickrow" role="group" aria-label="Quick actions">
+            <button type="button" class="menu-item" id="save-state" title="Quick Save" aria-label="Quick Save">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h11l3 3v11H5zM8 5v4h7V5M8 19v-6h8v6"/></svg>
+            </button>
+            <button type="button" class="menu-item" id="load-state" title="Quick Load" aria-label="Quick Load">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h11l3 3v11H5z"/><path d="M12 17v-7M9 12.5l3-3 3 3"/></svg>
+            </button>
+            <button type="button" class="menu-item" id="open-rewind-scrub" title="Rewind to a Moment" aria-label="Rewind to a Moment">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.6" width="19" height="14.8" rx="1.6"/><path d="M2.5 8.6h19M2.5 15.4h19M7.3 4.6v4M12 4.6v4M16.8 4.6v4M7.3 15.4v4M12 15.4v4M16.8 15.4v4"/></svg>
+            </button>
+            <button type="button" class="menu-item" id="slow-motion" title="Slow Motion" aria-label="Slow Motion" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 15.6a6.8 5.8 0 0 1 13.6 0"/><path d="M5.2 15.6h13.6M9.7 10.3v5.3M14.3 10.3v5.3"/><path d="M18.8 12.9c1.6.1 2.6 1 2.6 2 0 .8-.6 1.4-1.4 1.4"/><path d="M8.3 15.6v2.6M15.7 15.6v2.6M5.2 15l-2.6.9"/></svg>
+            </button>
+          </div>
+          <button type="button" class="menu-item" id="main-menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6 10v9h5v-6h2v6h5v-9"/></svg>
+            <span>Library</span>
+          </button>
+          <hr class="menu-sep" id="main-menu-sep" />
+          <button type="button" class="menu-item" id="open-states">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v4H4zM14 15h6v4h-6z"/></svg>
+            <span>Save States</span>
+          </button>
+          <button type="button" class="menu-item" id="manage-saves">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h5l2 2h9v10H4zM4 7V5h7l2 2"/></svg>
+            <span>Manage Saves</span>
+          </button>
+          <button type="button" class="menu-item" id="capture-toggle" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>
+            <span>Capture</span>
+            <svg class="capture-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <div id="capture-sub" hidden>
+            <button type="button" class="menu-item menu-subitem" id="screenshot">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>
+              <span>Screenshot</span>
+            </button>
+            <button type="button" class="menu-item menu-subitem" id="record-clip">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/></svg>
+              <span>Record</span>
+            </button>
+            <!-- Retroactive capture from the rolling history; opens the range
+                 picker pre-set to the last 10 seconds. -->
+            <button type="button" class="menu-item menu-subitem" id="clip-last">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="M9 6v12M15 6v12"/></svg>
+              <span>Clip that!</span>
+            </button>
+            <!-- Hidden until the first print lands (refreshPrintsMenuItem). -->
+            <button type="button" class="menu-item menu-subitem" id="open-prints" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V4h12v5M6 15h12v5H6zM6 9h12a2 2 0 0 1 2 2v4H4v-4a2 2 0 0 1 2-2z"/></svg>
+              <span>Printed Photos</span>
+            </button>
+          </div>
+          <div class="menu-volume" id="menu-volume">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h3l5 4V5L8 9zM16 9a3 3 0 0 1 0 6M18.5 7a6 6 0 0 1 0 10"/></svg>
+            <input type="range" id="menu-vol-slider" class="vol-range" min="0" max="100" step="5" value="100" aria-label="Volume" />
+          </div>
+          <hr class="menu-sep" id="save-sep" />
+          <button type="button" class="menu-item" id="net-connect">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V6a2 2 0 0 1 2-2h1v6H9a2 2 0 0 1-2-2zM17 16v2a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2zM10 8h4M10 16h4M12 8v8"/></svg>
+            <span>Link Cable</span>
+          </button>
+          <button type="button" class="menu-item" id="open-cheats">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5L12 14.9 7.5 16.8l.9-5L4.8 8.3l5-.7z"/></svg>
+            <span>Cheats</span>
+          </button>
+          <button type="button" class="menu-item" id="open-settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.71 6.03L9.8 2.45L14.2 2.45L14.29 6.03A6.4 6.4 0 0 1 16.03 7.03L19.17 5.32L21.37 9.13L18.32 11A6.4 6.4 0 0 1 18.32 13L21.37 14.87L19.17 18.68L16.03 16.97A6.4 6.4 0 0 1 14.29 17.97L14.2 21.55L9.8 21.55L9.71 17.97A6.4 6.4 0 0 1 7.97 16.97L4.83 18.68L2.63 14.87L5.68 13A6.4 6.4 0 0 1 5.68 11L2.63 9.13L4.83 5.32L7.97 7.03A6.4 6.4 0 0 1 9.71 6.03Z"/><circle cx="12" cy="12" r="3.0"/></svg>
+            <span>Settings</span>
+          </button>
+          <hr class="menu-sep" />
+          <button type="button" class="menu-item" id="report-bug">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8a4 4 0 0 1 8 0v2a4 4 0 0 1-8 0zM12 12v7M6 10H3M6 14H3M18 10h3M18 14h3M8 7 6 5M16 7l2-2"/></svg>
+            <span>Report a Bug</span>
+          </button>
+          <!-- Report a Bug stays in the menu: it is reached for while the bug
+               is on screen. Force Update / Toggle Log are in Settings. -->
+        </div>
+      </div>
+
+      <div id="playback-controls">
+        <button type="button" class="icon-btn" id="reset" title="Reset" aria-label="Reset">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v3.5h3.5"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="rewind" data-tap title="Rewind — hold to rewind, double-tap to pick a moment" aria-label="Rewind: hold to rewind, double-tap to pick a moment">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v12l-8-6zM11 6v12l-8-6z" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="pause" title="Pause" aria-label="Pause / Resume">
+          <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+          <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="frame-step" title="Step one frame" aria-label="Step one frame">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14"/><path d="M11 5l9 7-9 7z" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="speed-2x-btn" title="2x Speed" aria-label="2x Speed">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6v12l8-6zM13 6v12l8-6z" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="fast-forward" title="Fast Forward (unbounded)" aria-label="Fast Forward (unbounded)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6v12l6.5-6zM9 6v12l6.5-6zM16 6v12l6.5-6z" fill="currentColor" stroke="none"/></svg>
+        </button>
+      </div>
+
+      <!-- Online link disconnect: separate from the segmented playback bar on
+           mobile; shown only in rollback mode. -->
+      <button type="button" id="rb-disconnect" aria-label="Disconnect link cable">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V6a2 2 0 0 1 2-2h1v6H9a2 2 0 0 1-2-2zM17 16v2a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2zM10 8h4M10 16h4M12 8v8"/></svg>
+        <span>Disconnect<span class="rb-dc-suffix"> Link Cable</span></span>
+      </button>
+
+      <!-- Cartridge-specific actions share one slot (no cart is both tilt and
+           camera). .needs-enable swaps each button's job: the way in while its
+           sensor is off, the ongoing control once frames flow. Two icons per
+           button because phones show only the glyph. -->
+      <!-- Tilt carts: turns on device-motion tilt, then re-baselines neutral -->
+      <button type="button" class="icon-btn cart-btn" id="tilt-recenter" hidden
+              title="Recenter tilt" aria-label="Recenter tilt">
+        <svg class="cart-ico-on" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12h3.5M18 12h3.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>
+        <svg class="cart-ico-enable" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="10" height="17" rx="2" transform="rotate(20 12 12)"/><path d="M3 8.5a10 10 0 0 0-1 3M21 8.5a10 10 0 0 1 1 3"/></svg>
+        <span class="cart-btn-label" id="tilt-recenter-label">Recenter</span>
+      </button>
+      <!-- Camera carts: turns on the real webcam, then switches between them -->
+      <button type="button" class="icon-btn cart-btn" id="cam-flip" hidden
+              title="Switch camera" aria-label="Switch camera">
+        <svg class="cart-ico-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 0 1 7-7 7 7 0 0 1 6.06 3.5"/><path d="M18.1 4.9v3.6h-3.6"/><path d="M19 12a7 7 0 0 1-7 7 7 7 0 0 1-6.06-3.5"/><path d="M5.9 19.1v-3.6h3.6"/></svg>
+        <svg class="cart-ico-enable" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5h3.5L8.5 6h7l2 2.5H21v10H3z"/><circle cx="12" cy="13" r="3.2"/></svg>
+        <span class="cart-btn-label" id="cam-flip-label">Camera</span>
+      </button>
+
+      <div id="topbar-spacer"></div>
+
+      <!-- Drive sync state. Muted, never the accent (that is the enhanced-audio
+           indicator's). Phones show the icon alone and the wording on tap. -->
+      <div id="status" aria-live="polite">
+        <button type="button" id="sync-indicator" hidden></button>
+        <span id="fps" aria-hidden="true"></span>
+      </div>
+
+      <button type="button" id="update-btn" hidden title="A new version is available">
+        <span class="update-dot" aria-hidden="true"></span><span id="update-label">Update</span>
+      </button>
+
+      <!-- Enhanced-audio indicator: shown while the Enhanced music synthesis
+           setting is on and the loaded game's sound engine is recognised;
+           lit while the HLE is actually substituting audio. A plain icon, not
+           a button in the bar's sense, but tapping it turns the HLE off and
+           on for this game only — a debugging A/B against the hardware mix
+           that is never saved and resets on the next load. -->
+      <!-- Shown while Settings › Audio › Channels has anything muted, so missing
+           sound always has a visible cause; opens that section. -->
+      <button type="button" id="channels-indicator" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+        <span id="channels-indicator-label"></span><span class="channels-indicator-word">&nbsp;off</span>
+      </button>
+
+      <button type="button" id="hle-indicator" hidden data-tap
+              title="Enhanced audio on — tap to hear the hardware mix"
+              aria-label="Enhanced audio" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 17V4l10-2v12"/>
+          <circle cx="6.5" cy="17" r="2.5"/>
+          <circle cx="16.5" cy="14" r="2.5"/>
+        </svg>
+      </button>
+
+      <div id="volume-control">
+        <button type="button" class="icon-btn" id="mute-btn" title="Mute" aria-label="Mute">
+          <svg class="ico-vol" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h3l5 4V5L8 9zM16 9a3 3 0 0 1 0 6M18.5 7a6 6 0 0 1 0 10"/></svg>
+          <svg class="ico-mute" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h3l5 4V5L8 9zM17 10l4 4M21 10l-4 4"/></svg>
+        </button>
+        <input type="range" id="vol-slider" class="vol-range" min="0" max="100" step="5" value="100" title="Volume" aria-label="Volume" />
+      </div>
+
+      <!-- Settings in the bar, for the home screen. It is the one thing in the
+           hamburger that is about the app rather than the game in front of
+           you, and on the home screen it was the only thing left in there -
+           so it comes out and the hamburger goes. Exactly one of the two is
+           ever on screen (styles.css, "the hamburger on the home screen"). -->
+      <button type="button" class="icon-btn" id="settings-btn" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.71 6.03L9.8 2.45L14.2 2.45L14.29 6.03A6.4 6.4 0 0 1 16.03 7.03L19.17 5.32L21.37 9.13L18.32 11A6.4 6.4 0 0 1 18.32 13L21.37 14.87L19.17 18.68L16.03 16.97A6.4 6.4 0 0 1 14.29 17.97L14.2 21.55L9.8 21.55L9.71 17.97A6.4 6.4 0 0 1 7.97 16.97L4.83 18.68L2.63 14.87L5.68 13A6.4 6.4 0 0 1 5.68 11L2.63 9.13L4.83 5.32L7.97 7.03A6.4 6.4 0 0 1 9.71 6.03Z"/><circle cx="12" cy="12" r="3.0"/></svg>
+      </button>
+
+      <!-- DS games only (body.nds-mode): swap the two screens, and the
+           Screens panel (#nds-panel: arrangement, gap, turn, lid, mic;
+           Settings > Nintendo DS keeps the same choices). -->
+      <button type="button" class="icon-btn" id="nds-swap-btn" title="Swap screens (B)" aria-label="Swap the DS screens">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v13M3.5 13.5 7 17l3.5-3.5M17 20V7M13.5 10.5 17 7l3.5 3.5"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="nds-layout-btn" title="Screens" aria-label="DS screens" aria-haspopup="dialog" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="7.5" rx="1"/><rect x="7" y="13.5" width="10" height="7.5" rx="1"/></svg>
+      </button>
+
+      <button type="button" class="icon-btn" id="fullscreen-btn" title="Fullscreen" aria-label="Fullscreen">
+        <svg class="ico-expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        <svg class="ico-collapse" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+      </button>
+
+      <!-- The account, on the home screen only, last in the bar, where an
+           account is looked for. Signed out it is a person's outline, labelled
+           Sign in; signed in it is the account's initial with a badge for how
+           sync is doing (a tick, a turning ring, or an accent mark when changes
+           are waiting). Either way it opens #account-pop, which holds Google's
+           own sign-in button, or Sync now and the rest. -->
+      <div id="account-slot">
+        <button type="button" id="account-btn" title="Sign in" aria-label="Sign in" aria-haspopup="dialog" aria-expanded="false">
+          <span id="account-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3.6"/><path d="M5 19.5c1.2-3.3 3.9-5 7-5s5.8 1.7 7 5"/></svg></span>
+          <span id="account-badge" aria-hidden="true"></span>
+        </button>
+      </div>
+      <script>
+        // The boot hint (index.js noteDriveHint): the last visit's account,
+        // drawn before index.js runs, with the ring turning when this boot
+        // syncs straight away (driveBootSyncs) - so the first frame never
+        // shows the tick over a library Drive has not been asked about yet.
+        // No hint, the markup's signed-out outline stands (as index.js draws
+        // it: PERSON_SVG). In a function: a global var here would collide
+        // with index.js's top-level let/const of the same name.
+        (function () {
+          try {
+            var h = JSON.parse(localStorage.getItem("dingbat_drive") || "null");
+            if (!h || !h.i) return;
+            var b = document.getElementById("account-btn");
+            var syncs = navigator.onLine !== false && (h.exp > Date.now() + 5000 || h.rt);
+            b.classList.add("signed-in");
+            b.dataset.sync = syncs ? "syncing" : "ok";
+            document.getElementById("account-avatar").textContent = h.i;
+            b.title = "Google Drive: " + (syncs ? "Syncing…" : "Signed in");
+            b.setAttribute("aria-label", b.title);
+          } catch (e) {}
+        })();
+      </script>
+    </header>
+
+    <!-- The account menu. Out of the bar, which a phone's landscape layout
+         transforms (a transformed ancestor would contain this fixed box).
+         index.js fills it for the signed-out or the signed-in case. -->
+    <div id="account-pop" role="dialog" aria-label="Google Drive account" hidden>
+      <div id="acct-out">
+        <p class="acct-title">Keep your games in Google Drive</p>
+        <p class="acct-body">Your saves are backed up, and your library follows you to every device you sign in on.</p>
+        <button type="button" class="gsi-btn" id="account-google" aria-label="Sign in with Google"><img class="gsi-dark" src="google-signin-dark.svg" alt="" width="180" height="40"><img class="gsi-light" src="google-signin-light.svg" alt="" width="180" height="40"></button>
+      </div>
+      <div id="acct-in" hidden>
+        <div class="acct-head">
+          <span class="acct-avatar" id="acct-avatar" aria-hidden="true"></span>
+          <span class="acct-who">
+            <span class="acct-name">Signed in with Google</span>
+            <span class="acct-email" id="acct-email"></span>
+          </span>
+        </div>
+        <div class="acct-status" id="acct-status">
+          <span class="acct-status-mark" aria-hidden="true"></span>
+          <span class="acct-status-text">
+            <span id="acct-status-title"></span>
+            <span class="acct-sub" id="acct-status-sub"></span>
+          </span>
+        </div>
+        <button type="button" class="button" id="account-sync">Sync now</button>
+        <div class="acct-links">
+          <button type="button" id="account-signout" title="Your games and saves stay on this device">Sign out</button>
+          <button type="button" id="account-everywhere" title="Signs this Google account out of dingbat on all your devices">Sign out everywhere</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- The DS Screens panel, from the bar's screens button (DS games only).
+         Out of the bar for the same reason as #account-pop. The chips and
+         toggles share their data-nds-* names with Settings > Nintendo DS,
+         and index.js "Nintendo DS" keeps both in step. -->
+    <div id="nds-panel" role="dialog" aria-label="DS screens" hidden>
+      <div class="nds-panel-group">
+        <span class="nds-panel-label">Screens</span>
+        <div class="chip-row" data-nds-chips="layout" role="radiogroup" aria-label="DS screen arrangement">
+          <button type="button" class="choice-chip" data-value="auto" role="radio" aria-checked="false">Automatic</button>
+          <button type="button" class="choice-chip" data-value="stack" role="radio" aria-checked="false">Stacked</button>
+          <button type="button" class="choice-chip" data-value="side" role="radio" aria-checked="false">Side by side</button>
+          <button type="button" class="choice-chip" data-value="focus" role="radio" aria-checked="false">Focus</button>
+          <button type="button" class="choice-chip" data-value="single" role="radio" aria-checked="false">One screen</button>
+        </div>
+      </div>
+      <div class="nds-panel-group">
+        <span class="nds-panel-label">Gap</span>
+        <div class="chip-row" data-nds-chips="gap" role="radiogroup" aria-label="Gap between the DS screens">
+          <button type="button" class="choice-chip" data-value="none" role="radio" aria-checked="false">None</button>
+          <button type="button" class="choice-chip" data-value="hinge" role="radio" aria-checked="false">Hinge</button>
+          <button type="button" class="choice-chip" data-value="console" role="radio" aria-checked="false">Like the console</button>
+        </div>
+      </div>
+      <div class="nds-panel-group">
+        <span class="nds-panel-label">Turn</span>
+        <div class="chip-row" data-nds-chips="rot" role="radiogroup" aria-label="Turn the DS screens">
+          <button type="button" class="choice-chip" data-value="0" role="radio" aria-checked="false">Upright</button>
+          <button type="button" class="choice-chip" data-value="3" role="radio" aria-checked="false" title="Held like a book, the touch screen on the right">Book, left</button>
+          <button type="button" class="choice-chip" data-value="1" role="radio" aria-checked="false" title="Held like a book, the touch screen on the left">Book, right</button>
+        </div>
+      </div>
+      <div class="nds-panel-actions">
+        <button type="button" class="button button-sm" data-nds-action="swap">Swap screens</button>
+        <button type="button" class="button button-sm" data-nds-action="lid" aria-pressed="false">Close the lid</button>
+        <button type="button" class="button button-sm" data-nds-action="mic" aria-pressed="false">Microphone</button>
+        <button type="button" class="button button-sm" data-nds-action="blow" title="Hold: blows into the microphone (H on a keyboard)">Blow</button>
+      </div>
+      <label class="nds-panel-toggle nds-phone-only">
+        <span>Hide the top bar (phone held upright)</span>
+        <span class="switch"><input type="checkbox" data-nds-toggle="barHide" /><span class="switch-track"></span></span>
+      </label>
+    </div>
+
+    <!-- ============================= Stage ============================= -->
+    <main id="stage">
+      <!-- Ambient glow backdrop: a tiny canvas sampled from the emulated
+           frame, blurred up by CSS behind the screen -->
+      <canvas id="glow-canvas" width="24" height="16" hidden aria-hidden="true"></canvas>
+
+      <!-- tabindex="-1": returnFocusToGame parks focus here; never in the
+           tab order. -->
+      <canvas id="canvas" width="960" height="640" tabindex="-1" aria-label="Game screen"></canvas>
+
+      <!-- A DS game with its lid closed (the Screens panel, or N): the
+           screens dim under this, and a tap opens the lid again. -->
+      <button type="button" id="nds-lid-open" hidden data-tap>Lid closed &middot; tap to open</button>
+
+      <!-- A DS the game switched off (index.js "Power-off"): over the black
+           screens, Restart switches it on again; Library closes the game. -->
+      <div id="nds-off" role="group" aria-labelledby="nds-off-title" hidden>
+        <div class="nds-off-card">
+          <p id="nds-off-title" class="nds-off-title">The game turned the DS off</p>
+          <p class="nds-off-sub">Its save is kept. Restart to switch it on again.</p>
+          <div class="nds-off-actions">
+            <button type="button" class="button button-primary" id="nds-off-restart">Restart</button>
+            <button type="button" class="button" id="nds-off-library">Library</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input display overlay. A DOM overlay, not drawn on #canvas: clip
+           capture is canvas.captureStream, so clips stay clean while a window
+           capture picks it up. aria-hidden + pointer-events:none (a mirror of
+           input, never a control). body.gb-mode drops the shoulder row. -->
+      <div id="input-overlay" aria-hidden="true">
+        <div id="io-shoulders">
+          <span class="io-btn io-sh" id="io-l">L</span>
+          <span class="io-btn io-sh" id="io-r">R</span>
+        </div>
+        <div id="io-main">
+          <div id="io-dpad">
+            <span class="io-btn io-dir" id="io-up"></span>
+            <span class="io-btn io-dir" id="io-left"></span>
+            <span class="io-dpad-hub"></span>
+            <span class="io-btn io-dir" id="io-right"></span>
+            <span class="io-btn io-dir" id="io-down"></span>
+          </div>
+          <div id="io-pills">
+            <span class="io-btn io-pill" id="io-select">SELECT</span>
+            <span class="io-btn io-pill" id="io-start">START</span>
+          </div>
+          <div id="io-face">
+            <span class="io-btn io-round" id="io-b">B</span>
+            <span class="io-btn io-round" id="io-a">A</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2P link mode: two linked cores, one canvas per player -->
+      <div id="link-stage">
+        <div class="link-pane">
+          <canvas id="link-canvas-0" width="240" height="160"></canvas>
+          <span class="link-label">P1 &middot; Keyboard</span>
+        </div>
+        <div class="link-pane">
+          <canvas id="link-canvas-1" width="240" height="160"></canvas>
+          <span class="link-label">P2 &middot; Gamepad</span>
+        </div>
+      </div>
+
+      <!-- Home / empty state (shown until a ROM is loaded) -->
+      <section id="home">
+        <div id="home-inner">
+          <!-- status.json's banners (index.js renderBanners). -->
+          <div id="home-notes" hidden></div>
+          <!-- The big brand is the empty state's: with a library on screen the
+               bar carries it (body.lib-has-games). It stays in the DOM
+               always, so the first game's flight has somewhere to start. -->
+          <div id="home-brand">
+            <img src="logo.svg" alt="" id="home-logo" width="84" height="38" />
+            <h1>dingbat</h1>
+            <p id="home-tagline">a game boy &amp; game boy advance emulator</p>
+          </div>
+          <!-- The hero: the library's most recent game, heading the page.
+               data-mode says which of two things it is showing. "paused" is
+               the game Main Menu left behind, drawn from the live
+               framebuffer, with Resume / Close. "closed" is the last game
+               played, with nothing loaded: its stored last screen, and
+               Resume / Play when a session snapshot can put it back exactly
+               (Play boots from the in-game save), else Play alone. The game is shown once: its tile stands
+               down from the grid (index.js, syncHomeCurrent), and closing it
+               changes the hero's mode in place instead of moving anything.
+               The picture is the main target; the buttons are for anyone
+               who wants a labelled control. -->
+          <div id="hero" hidden data-mode="paused">
+            <div id="hero-frame">
+              <!-- The same frame again, blurred behind the sharp one: a glow
+                   the colour of the game, not a picture of it. -->
+              <canvas id="hero-glow" width="240" height="160" aria-hidden="true"></canvas>
+              <button type="button" id="hero-shot" title="Resume game" aria-label="Resume game">
+                <canvas id="hero-canvas" width="240" height="160"></canvas>
+                <span id="hero-placeholder" class="sys-chip" hidden></span>
+              </button>
+            </div>
+            <div id="hero-body">
+              <div id="hero-kicker">
+                <span id="hero-led" aria-hidden="true"></span>
+                <span id="hero-state">Paused</span>
+                <span id="hero-sys" class="sys-chip"></span>
+              </div>
+              <div id="hero-title">
+                <span id="hero-name"></span>
+              </div>
+              <div id="hero-actions">
+                <button type="button" id="hero-resume" class="button button-primary">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg>
+                  <span id="hero-resume-label">Resume</span>
+                </button>
+                <button type="button" id="hero-close" class="button" title="Close the game &mdash; your save is kept">Close</button>
+                <button type="button" id="hero-play" class="button" hidden
+                        title="Start the game from its in-game save">Play</button>
+                <button type="button" id="hero-more" class="button hero-more"
+                        title="More for this game" aria-label="More for this game" aria-haspopup="menu">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- The empty state's ways in: a file (dropped anywhere, or picked),
+               or an account that already has a library. -->
+          <div id="home-start">
+            <div id="home-drop">
+              <svg class="home-drop-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0 4 4m-4-4-4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>
+              <p class="home-drop-title">Drop game files anywhere on the page</p>
+              <button type="button" id="home-load" class="button button-primary">Add games</button>
+              <p class="home-drop-hint"><span class="ds-beta-off">.gba, .gb, .gbc or a .zip</span><span class="ds-beta-only">.gba, .gb, .gbc, .nds or a .zip</span></p>
+            </div>
+            <!-- Signed out: Google's own button, per its branding rules.
+                 Signed in with nothing here yet: a plain Sync. Drawn here
+                 as a first visit sees it, so the empty state is whole at
+                 first paint rather than when index.js arrives (and the brand
+                 does not jump up to make room for it then); the script after
+                 it redraws a linked account's, as refreshHomeEmptyActions
+                 would. A library's page (body.lib-has-games) never shows it. -->
+            <div id="home-drive-row">
+              <span id="home-drive-lead">Already playing on another device?</span>
+              <button type="button" id="home-drive" class="gsi-btn" aria-label="Sign in with Google"><img class="gsi-dark" src="google-signin-dark.svg" alt="" width="180" height="40"><img class="gsi-light" src="google-signin-light.svg" alt="" width="180" height="40"></button>
+            </div>
+            <script>
+              (function () {
+                try {
+                  var h = JSON.parse(localStorage.getItem("dingbat_drive") || "null");
+                  if (!h || !h.i) return;
+                  var b = document.getElementById("home-drive");
+                  b.className = "button";
+                  b.textContent = "Sync";
+                  b.removeAttribute("aria-label");
+                  document.getElementById("home-drive-lead").hidden = true;
+                } catch (e) {}
+              })();
+            </script>
+            <script>
+              // Before index.js has run, Add games and a dropped file still
+              // work: the file is handed to index.js (window.dingbatTakeFile)
+              // or held for it (window.dingbatEarlyFile), and a drop never
+              // has the browser open the file in place of the page. Once
+              // dingbatTakeFile exists, index.js's own handlers do it all.
+              (function () {
+                var take = function (files) {
+                  if (!files || !files.length) return;
+                  if (window.dingbatTakeFile) window.dingbatTakeFile(files);
+                  else window.dingbatEarlyFile = files;
+                };
+                document.getElementById("home-load").addEventListener("click", function () {
+                  if (window.dingbatTakeFile) return;
+                  var input = document.createElement("input");
+                  input.type = "file";
+                  // As openRomPicker: iOS greys the ROMs out under a filter.
+                  var ios = /iP(hone|ad|od)/.test(navigator.platform) ||
+                    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+                  var ds = false;
+                  try { ds = localStorage.getItem("ds-beta") === "1"; } catch (e) {}
+                  if (!ios) input.accept = ".gba,.gb,.gbc,.cgb,.sgb," + (ds ? ".nds," : "") + ".zip";
+                  input.multiple = true;
+                  input.addEventListener("input", function () { take(input.files); });
+                  input.click();
+                });
+                document.addEventListener("dragover", function (e) {
+                  if (!window.dingbatTakeFile) e.preventDefault();
+                });
+                document.addEventListener("drop", function (e) {
+                  if (window.dingbatTakeFile) return;
+                  e.preventDefault();
+                  take(e.dataTransfer && e.dataTransfer.files);
+                });
+              })();
+            </script>
+          </div>
+          <!-- The rungs under the hero: Resume for the sessions the hero
+               cannot draw (2P link, rollback, online), and Add games -
+               the library head's own button - while the hero is the whole
+               library and the head is folded away. -->
+          <div id="home-actions">
+            <button type="button" id="home-resume">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg>
+              <span>Resume game</span>
+            </button>
+            <button type="button" id="home-solo-add" class="button lib-add">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Add games</span>
+            </button>
+          </div>
+
+          <div id="home-recent-wrap" hidden>
+            <div class="home-recent-head" id="home-recent-head">
+              <span class="home-recent-label"><span class="home-recent-word">Library</span> <span id="lib-count" class="lib-count"></span></span>
+              <span class="home-recent-meta">
+                <span id="storage-info"></span>
+                <!-- Shown only while some game has no picture; index.js
+                     "Library pictures, in one go" hides it again once none do. -->
+                <button type="button" class="button button-ghost lib-thumbs" id="home-thumbs" hidden
+                        title="Take a picture of each game that has none">Add pictures</button>
+                <button type="button" class="button lib-add" id="lib-add">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  <span>Add games</span>
+                </button>
+              </span>
+            </div>
+            <!-- Search, filter chips (built by index.js) and sort. A sibling
+                 of the grid, not inside the head: on phones it sticks while
+                 the grid scrolls, and sticky is bounded by its parent. -->
+            <div class="lib-bar" id="lib-bar" hidden>
+              <label class="lib-search" for="lib-search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                <input type="search" id="lib-search" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search the library" />
+                <!-- Our own clear, not the native one: iOS drops that with the
+                     native look, and it takes no cursor. CSS shows it only
+                     while there is something to clear. -->
+                <button type="button" class="lib-search-clear" id="lib-search-clear" title="Clear" aria-label="Clear the search">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+                </button>
+              </label>
+              <div class="lib-chips" id="lib-chips" role="group" aria-label="Filter the library"></div>
+              <select id="lib-sort" class="kb-select lib-sort" aria-label="Sort the library">
+                <option value="recent">Last played</option>
+                <option value="alpha">A–Z</option>
+                <option value="system">System</option>
+              </select>
+            </div>
+            <div id="home-recent"></div>
+            <p id="lib-none" class="lib-none" hidden>No games match.</p>
+          </div>
+        </div>
+      </section>
+
+      <div id="drop-overlay">
+        <div id="drop-overlay-inner">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0 4 4m-4-4-4 4M5 15v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"/></svg>
+          <span>Drop to add</span>
+        </div>
+      </div>
+
+      <!-- hidden in the markup, not only by index.js: a paint before the
+           script runs would otherwise show the developer log for a frame. -->
+      <div id="log" hidden>
+        <div id="log-toolbar">
+          <span id="log-context"></span>
+          <button type="button" id="log-copy">Copy</button>
+          <button type="button" id="log-clear">Clear</button>
+        </div>
+        <div id="log-entries"></div>
+      </div>
+
+      <!-- Online link: shown while the emulated clock waits on the peer -->
+      <div id="net-stall" hidden aria-live="polite">
+        <span aria-hidden="true">&#8987;</span> <span id="net-stall-text">Waiting for your friend…</span>
+      </div>
+
+      <!-- Online link: the friend's tab is hidden, so their game is paused
+           and ours waits at the prediction limit; says so over the frozen
+           screen instead of a silent freeze -->
+      <div id="net-away" hidden>
+        <div class="modal net-away-card" role="status" aria-live="polite">
+          <h2 id="net-away-title">Friend switched away</h2>
+          <p id="net-away-text">Their game is paused until they come back. The link stays open — nothing is lost.</p>
+          <div class="modal-actions net-away-foot">
+            <span id="net-away-time">Away 0:00</span>
+            <button type="button" class="button" id="net-away-disconnect">Disconnect</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- A stack: one .toast-item per message, so a later toast never
+           destroys an earlier offer. aria-atomic="false" so a new toast
+           announces only itself. -->
+      <div id="toast" role="status" aria-live="polite" aria-atomic="false"></div>
+    </main>
+
+    <!-- An update on its way to the reload (index.js, "Updating"). From the
+         tap it holds every other tap (a game started now would be lost to
+         the reload) while the logo flaps; .shown lightly dims the page and
+         brings the card up low on the screen, under the bat, at once for
+         Force update, after half a second for Update (usually done before
+         then). .failed is a Force update that could not finish. -->
+    <div id="updating" hidden>
+      <div class="updating-card" role="status" aria-live="polite" aria-labelledby="updating-title" aria-describedby="updating-body">
+        <div class="updating-head">
+          <span id="updating-title"></span>
+          <span class="updating-pct" aria-hidden="true"></span>
+        </div>
+        <p id="updating-body"></p>
+        <div class="updating-bar" aria-hidden="true"><span></span></div>
+        <div class="updating-actions">
+          <button type="button" class="button" id="updating-close">Close</button>
+          <button type="button" class="button button-primary" id="updating-retry">Try Again</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================== Modals =========================== -->
+    <div id="update-modal" class="modal-overlay">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title-0">
+        <button type="button" class="modal-close" id="update-modal-close" aria-label="Close">&times;</button>
+        <h2 id="modal-title-0">Update Available</h2>
+        <p>Updating now will erase any unsaved data. Make sure you've saved your game before continuing.</p>
+        <div class="modal-actions">
+          <button type="button" class="button" id="update-not-now">Not Now</button>
+          <button type="button" class="button button-primary" id="update-confirm">Update</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- status.json's required update (index.js enforceRequired): no way out but the update. -->
+    <div id="required-modal" class="modal-overlay">
+      <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="required-title" aria-describedby="required-text">
+        <h2 id="required-title">Update Required</h2>
+        <p id="required-text"></p>
+        <p id="required-foot"></p>
+        <div class="modal-actions">
+          <button type="button" class="button button-primary" id="required-update">Update</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- What a batch of files left out (index.js addGameFiles). Before the
+         two questions its Review button asks, which open over it. -->
+    <div id="not-added-modal" class="modal-overlay">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="not-added-title">
+        <h2 id="not-added-title"></h2>
+        <p id="not-added-text"></p>
+        <ul id="not-added-list"></ul>
+        <div class="modal-actions">
+          <button type="button" class="button button-primary" id="not-added-done">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="rom-warn-modal" class="modal-overlay">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rom-warn-title">
+        <button type="button" class="modal-close" id="rom-warn-close" aria-label="Close">&times;</button>
+        <h2 id="rom-warn-title">File Check Failed</h2>
+        <p id="rom-warn-text"></p>
+        <div class="modal-actions">
+          <button type="button" class="button" id="rom-warn-cancel">Cancel</button>
+          <button type="button" class="button button-primary" id="rom-warn-load">Load Anyway</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- A file added under the name of a different game already here
+         (index.js askRomClash): which of the two the name is for. -->
+    <div id="rom-clash-modal" class="modal-overlay">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rom-clash-title">
+        <h2 id="rom-clash-title"></h2>
+        <p>The file you added is a different game with the same name.</p>
+        <div class="rom-clash-options">
+          <button type="button" class="rom-clash-option" id="rom-clash-replace">
+            <span class="rom-clash-label">Replace the game</span>
+            <span class="rom-clash-sub" id="rom-clash-replace-sub"></span>
+          </button>
+          <button type="button" class="rom-clash-option" id="rom-clash-both">
+            <span class="rom-clash-label">Keep both</span>
+            <span class="rom-clash-sub" id="rom-clash-both-sub"></span>
+          </button>
+        </div>
+        <button type="button" class="rom-clash-cancel" id="rom-clash-cancel">Cancel</button>
+      </div>
+    </div>
+
+    <!-- One-time offer: picture every game in the library (index.js
+         maybeOfferThumbnails); the same box shows the run's progress. -->
+    <div id="thumbs-modal" class="modal-overlay">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="thumbs-title">
+        <button type="button" class="modal-close" id="thumbs-close" aria-label="Close">&times;</button>
+        <h2 id="thumbs-title">Add pictures to your library?</h2>
+        <div id="thumbs-offer">
+          <p>dingbat opens each game for a moment to take a picture of its screen for the library, then closes it. Your games and saves are not changed.</p>
+          <p class="modal-hint" id="thumbs-later-hint">You can do this later from <b>Add pictures</b>, above your library.</p>
+          <div class="modal-toggle-row" id="thumbs-drive-row">
+            <div>
+              <span class="modal-row-label">Include games kept only on Drive</span>
+              <span class="modal-toggle-sub">Each one is fetched, pictured, and not kept on this device</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="thumbs-drive-toggle" />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="button" id="thumbs-not-now">Not now</button>
+            <button type="button" class="button button-primary" id="thumbs-go">Add pictures</button>
+          </div>
+        </div>
+        <div id="thumbs-progress" hidden>
+          <p id="thumbs-status" aria-live="polite">Opening…</p>
+          <div class="thumbs-bar"><span id="thumbs-bar-fill"></span></div>
+          <div class="modal-actions">
+            <button type="button" class="button" id="thumbs-stop">Stop</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="saves-modal" class="modal-overlay">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title-1">
+        <button type="button" class="modal-close" id="saves-close" aria-label="Close">&times;</button>
+        <h2 id="modal-title-1">Manage Saves</h2>
+        <div class="modal-subhead no-rule">Save file</div>
+        <div class="modal-toggle-row">
+          <div>
+            <span class="modal-row-label">Export save file</span>
+            <span class="modal-toggle-sub">Download the game's own save (.sav) — your in-game progress</span>
+          </div>
+          <button type="button" class="button button-sm" id="export-save">Export</button>
+        </div>
+        <div class="modal-toggle-row">
+          <div>
+            <span class="modal-row-label">Import save file</span>
+            <span class="modal-toggle-sub">Replace the game's save (.sav) and reload it</span>
+          </div>
+          <button type="button" class="button button-sm" id="load-save">Import</button>
+        </div>
+        <div class="modal-toggle-row">
+          <div>
+            <span class="modal-row-label">Reset save file</span>
+            <span class="modal-toggle-sub">Wipe this game's save and reload it as a fresh cartridge</span>
+          </div>
+          <span id="reset-save-slot"></span>
+        </div>
+        <div class="modal-toggle-row" id="kept-save-row" hidden>
+          <div>
+            <span class="modal-row-label" id="kept-save-label">Save from before you deleted this game</span>
+            <span class="modal-toggle-sub" id="kept-save-sub"></span>
+          </div>
+          <span id="kept-save-slot"></span>
+        </div>
+        <div class="modal-subhead">Save state file</div>
+        <div class="modal-toggle-row">
+          <div>
+            <span class="modal-row-label">Export state</span>
+            <span class="modal-toggle-sub">Download the current state as a .state file (desktop-compatible). Manage slots in Save States.</span>
+          </div>
+          <button type="button" class="button button-sm" id="export-state">Export</button>
+        </div>
+        <div class="modal-toggle-row">
+          <div>
+            <span class="modal-row-label">Import state</span>
+            <span class="modal-toggle-sub">Apply a .state file to the running game</span>
+          </div>
+          <button type="button" class="button button-sm" id="import-state">Import</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="states-modal" class="modal-overlay">
+      <div class="modal modal-states" role="dialog" aria-modal="true" aria-labelledby="modal-states-title">
+        <button type="button" class="modal-close" id="states-close" aria-label="Close">&times;</button>
+        <h2 id="modal-states-title">Save States</h2>
+        <p id="states-empty" class="modal-hint" hidden>Load a game to use save states.</p>
+        <p id="states-hint" class="modal-hint" data-tap>Tap a slot, then Save or Load. Slot 1 is the Quick slot.</p>
+        <div id="states-grid" class="states-grid"></div>
+        <div class="states-actions states-actions-split">
+          <button type="button" class="button button-sm button-danger" id="states-delete" disabled>Delete</button>
+          <div class="states-actions-right">
+            <button type="button" class="button button-sm" id="states-load" disabled>Load</button>
+            <button type="button" class="button button-sm button-primary" id="states-save" disabled>Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Resume from Earlier: the game's session and its checkpoints (index.js
+         "Checkpoints"), in the Save States grid. Opened from the game's menu,
+         or in its crash form when the game has stopped unexpectedly twice. -->
+    <div id="moments-modal" class="modal-overlay">
+      <div class="modal modal-states" role="dialog" aria-modal="true" aria-labelledby="moments-title">
+        <button type="button" class="modal-close" id="moments-close" aria-label="Close">&times;</button>
+        <h2 id="moments-title">Resume from Earlier</h2>
+        <p id="moments-hint" class="modal-hint"></p>
+        <div id="moments-grid" class="states-grid moments-grid"></div>
+        <p id="moments-note" class="modal-hint moments-note" hidden></p>
+        <div class="states-actions states-actions-split">
+          <button type="button" class="button button-sm" id="moments-from-save">Start from in-game save</button>
+          <div class="states-actions-right">
+            <button type="button" class="button button-sm button-primary" id="moments-resume" disabled>Resume</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rewind scrubber: the Report-a-Bug scrubber's box (.report-scrub etc.)
+         with a film strip added. The strip is one canvas drawn from the
+         thumbnails the rewind ring captured at push time. -->
+    <div id="rewind-modal" class="modal-overlay">
+      <div class="modal modal-scrub" role="dialog" aria-modal="true" aria-labelledby="rewind-modal-title">
+        <button type="button" class="modal-close" id="rewind-scrub-close" aria-label="Close">&times;</button>
+        <h2 id="rewind-modal-title">Rewind</h2>
+        <p class="modal-hint" id="rewind-scrub-hint">Drag the film strip to pick a moment. Everything to the right of the line is discarded.</p>
+        <div class="report-scrub">
+          <div class="report-scrub-head">
+            <span class="report-label">Rewind to</span>
+            <span id="rewind-when" class="report-when" aria-live="polite">now</span>
+          </div>
+          <!-- aria-hidden: pictures of the moment named in #rewind-when; the
+               range input is the control. .film-preview drops .report-preview's
+               3:2 (GB/GBC frames are 10:9). -->
+          <canvas id="rewind-preview" class="report-preview film-preview" width="120" height="80" aria-hidden="true"></canvas>
+          <div class="film-strip-wrap" id="rewind-strip-wrap" aria-hidden="true">
+            <canvas id="rewind-strip" class="film-strip"></canvas>
+            <div class="film-marker" id="rewind-playhead" aria-hidden="true"></div>
+          </div>
+          <div class="film-scale">
+            <span id="rewind-oldest" class="film-scale-end">oldest</span>
+            <span class="film-scale-end">now</span>
+          </div>
+          <input type="range" id="rewind-slider" class="report-slider" min="0" max="0" step="1" value="0" aria-label="Rewind timeline" />
+        </div>
+        <p id="rewind-warn" class="rewind-warn" role="alert" hidden></p>
+        <div class="states-actions rewind-actions">
+          <button type="button" class="button button-sm" id="rewind-scrub-cancel">Cancel</button>
+          <button type="button" class="button button-sm button-primary rewind-commit" id="rewind-commit">Rewind to this point</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Save a Clip: the same modal and film strip as Rewind (createFilmStrip
+         in index.js) with two markers instead of one. Its history is the clip
+         ring's, which keeps running when rewind is off. -->
+    <div id="clip-modal" class="modal-overlay">
+      <div class="modal modal-scrub" role="dialog" aria-modal="true" aria-labelledby="clip-modal-title">
+        <button type="button" class="modal-close" id="clip-scrub-close" aria-label="Close">&times;</button>
+        <h2 id="clip-modal-title">Save a Clip</h2>
+        <p class="modal-hint" id="clip-scrub-hint">Drag the two markers to pick the moment. Everything between them is saved as a video.</p>
+        <div class="report-scrub">
+          <div class="report-scrub-head">
+            <span class="report-label">Clip</span>
+            <span id="clip-when" class="report-when" aria-live="polite">the last 10s</span>
+          </div>
+          <!-- aria-hidden: pictures of the moment named in #clip-when; the
+               range knobs are the controls. -->
+          <canvas id="clip-preview" class="report-preview film-preview" width="120" height="80" aria-hidden="true"></canvas>
+          <!-- Which end of the range the preview shows. -->
+          <p class="clip-preview-label" id="clip-preview-label" aria-live="polite">first frame of the clip</p>
+          <div class="film-strip-wrap compact" id="clip-strip-wrap" aria-hidden="true">
+            <canvas id="clip-strip" class="film-strip"></canvas>
+            <div class="film-marker range range-in" id="clip-marker-start" aria-hidden="true"></div>
+            <div class="film-marker range range-out" id="clip-marker-end" aria-hidden="true"></div>
+          </div>
+          <div class="film-scale">
+            <span id="clip-oldest" class="film-scale-end">oldest</span>
+            <span class="film-scale-end">now</span>
+          </div>
+          <!-- Two overlaid range inputs (each keeps its own focus and arrow
+               keys); rail and span drawn underneath (.dual-range). #clip-range
+               routes pointer presses to the nearer knob, so the inputs take no
+               pointer events of their own: see clipGrabKnob in index.js. -->
+          <div class="dual-range" id="clip-range">
+            <div class="dual-range-rail" aria-hidden="true">
+              <span class="dual-range-fill" id="clip-range-fill"></span>
+            </div>
+            <input type="range" id="clip-slider-start" class="dual-range-knob" min="0" max="0" step="1" value="0" aria-label="Clip start" aria-valuetext="now" />
+            <input type="range" id="clip-slider-end" class="dual-range-knob" min="0" max="0" step="1" value="0" aria-label="Clip end" aria-valuetext="now" />
+          </div>
+        </div>
+        <div class="clip-presets">
+          <button type="button" class="button button-sm" id="clip-preset-10">Last 10s</button>
+          <button type="button" class="button button-sm" id="clip-preset-30">Last 30s</button>
+          <button type="button" class="button button-sm" id="clip-preset-all">Everything</button>
+        </div>
+        <p class="clip-estimate" id="clip-estimate"></p>
+        <div class="states-actions rewind-actions">
+          <button type="button" class="button button-sm" id="clip-scrub-cancel">Cancel</button>
+          <button type="button" class="button button-sm button-primary" id="clip-save">Save this clip</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- A clip being recorded. The replay is neither shown (the canvas is
+         hidden under this) nor heard; this says how far along it is. -->
+    <div id="clip-progress-modal" class="modal-overlay">
+      <div class="modal modal-clip-progress" role="dialog" aria-modal="true" aria-labelledby="clip-progress-title" aria-describedby="clip-progress-label">
+        <img src="flap.png" alt="" class="clip-progress-flap" width="104" height="56" />
+        <h2 id="clip-progress-title">Recording clip</h2>
+        <p class="modal-hint" id="clip-progress-label">The last 10s</p>
+        <div class="clip-progress-row">
+          <div class="clip-progress-bar" id="clip-progress-bar" role="progressbar" aria-labelledby="clip-progress-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span class="clip-progress-fill" id="clip-progress-fill"></span>
+          </div>
+          <span class="clip-progress-pct" id="clip-progress-pct" aria-hidden="true">0%</span>
+        </div>
+        <div class="states-actions">
+          <button type="button" class="button button-sm" id="clip-progress-cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="report-modal" class="modal-overlay">
+      <div class="modal modal-report" role="dialog" aria-modal="true" aria-labelledby="modal-report-title">
+        <button type="button" class="modal-close" id="report-close" aria-label="Close">&times;</button>
+        <h2 id="modal-report-title">Report a Bug</h2>
+        <p class="modal-hint">Describe what went wrong. You can attach a save state from the moment it happened — scrub the timeline below to find it. Nothing is sent anywhere; this downloads a report file you can share.</p>
+        <label class="report-label" for="report-title">Title</label>
+        <input type="text" id="report-title" class="cheat-input" placeholder="Short summary" maxlength="120" />
+        <label class="report-label" for="report-desc">Description</label>
+        <textarea id="report-desc" class="report-textarea" placeholder="What happened, and what did you expect?" rows="4"></textarea>
+        <div id="report-scrub" class="report-scrub">
+          <div class="report-scrub-head">
+            <span class="report-label">Attach a moment</span>
+            <span id="report-when" class="report-when">now</span>
+          </div>
+          <canvas id="report-preview" class="report-preview" width="120" height="80"></canvas>
+          <input type="range" id="report-slider" class="report-slider" min="0" max="0" step="1" value="0" aria-label="Rewind timeline" />
+          <p id="report-scrub-hint" class="modal-hint report-scrub-hint">Slide left to go further back in time. Enable Rewind in Settings to capture a longer timeline.</p>
+        </div>
+        <div class="states-actions">
+          <button type="button" class="button button-sm" id="report-cancel">Cancel</button>
+          <button type="button" class="button button-sm button-primary" id="report-download">Download report</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="cheats-modal" class="modal-overlay">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title-2">
+        <button type="button" class="modal-close" id="cheats-close" aria-label="Close">&times;</button>
+        <h2 id="modal-title-2">Cheats</h2>
+        <p id="cheats-empty" class="modal-hint">No game loaded.</p>
+        <p class="modal-hint" id="cheats-help">Game Genie, GameShark and Action Replay codes. Toggle the box to enable a cheat. Codes are saved per game in this browser.</p>
+        <div id="cheats-list" class="cheats-list"></div>
+        <div class="modal-subhead">Add a cheat</div>
+        <input type="text" id="cheat-name" class="cheat-input" placeholder="Name (optional)" />
+        <textarea id="cheat-codes" class="cheat-textarea" rows="3" spellcheck="false" placeholder="One code per line"></textarea>
+        <p id="cheat-format-hint" class="modal-toggle-sub"></p>
+        <p id="cheat-error" class="cheat-error" aria-live="polite" hidden></p>
+        <button type="button" class="button button-sm" id="cheat-add">Add cheat</button>
+      </div>
+    </div>
+
+    <div id="prints-modal" class="modal-overlay">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="prints-title">
+        <button type="button" class="modal-close" id="prints-close" aria-label="Close">&times;</button>
+        <h2 id="prints-title">Printed Photos</h2>
+        <p class="modal-hint">Anything a game prints to the Game Boy Printer lands here.</p>
+        <p id="prints-empty" class="modal-toggle-sub" hidden>Nothing printed yet.</p>
+        <div id="prints-grid"></div>
+      </div>
+    </div>
+
+    <!-- Every per-game action, wherever the game's ⋯ is: a library tile or
+         the card (index.js "Per-game menu"). One DOM, two layouts
+         (styles.css): a popover by the glyph on desktop, a bottom sheet on
+         phones. -->
+    <div id="tile-menu-scrim" hidden></div>
+    <div id="tile-menu" role="menu" aria-labelledby="tile-menu-title" hidden>
+      <!-- The sheet's way out (phones; the popover closes from anywhere). -->
+      <button type="button" class="modal-close tile-menu-close" id="tile-menu-close" role="menuitem" aria-label="Close">&times;</button>
+      <div class="tile-menu-head" id="tile-menu-head"></div>
+      <div class="tile-menu-items" id="tile-menu-items"></div>
+    </div>
+
+    <!-- Settings (docs/dev/settings-design.md): the frame only. settings.js
+         fills #settings-tabs (the root list) and #settings-scroll (the panes)
+         from the map. >=760px: a dialog, the list as a sidebar; below: a
+         page, one pane at a time. -->
+    <div id="settings-modal" class="modal-overlay">
+      <div class="modal modal-settings" id="settings-frame" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title">
+        <div class="settings-bar">
+          <a class="settings-back" id="settings-back" href="#settings">
+            <svg width="8" height="13" viewBox="0 0 8 13" fill="none" aria-hidden="true"><path d="M6.5 1.5l-5 5 5 5"/></svg>
+            <span id="settings-back-label">Settings</span>
+          </a>
+          <!-- Phones name the pane on screen; the dialog always says Settings. -->
+          <h2 id="modal-settings-title"><span class="settings-bar-root">Settings</span><span class="settings-bar-pane" id="settings-bar-pane"></span></h2>
+          <span class="settings-esc" aria-hidden="true">Esc to close</span>
+          <button type="button" class="settings-close" id="settings-close" aria-label="Close">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg>
+          </button>
+        </div>
+        <div class="settings-body">
+          <nav class="settings-rail" id="settings-rail" aria-label="Settings sections">
+            <div id="settings-tabs"></div>
+            <button type="button" class="settings-version" id="settings-version" title="Copy the build identity"></button>
+          </nav>
+          <div class="settings-content" id="settings-content">
+            <div class="settings-scroll" id="settings-scroll"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="net-modal" class="modal-overlay">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="net-title">
+        <button type="button" class="modal-close" id="net-close" aria-label="Close">&times;</button>
+        <h2 id="net-title">Connect Link Cable</h2>
+        <!-- While the games cross the network: you (the purple bat) and your
+             friend (the dusk bat) either end of the cable, data running both
+             ways. netplay.js shows it with the transfer's status lines. -->
+        <div id="net-transfer" class="net-transfer" hidden>
+          <div class="net-transfer-end">
+            <div class="net-transfer-bat net-transfer-you" role="img" aria-label="You"></div>
+            <span class="net-transfer-name">You</span>
+          </div>
+          <svg class="net-transfer-cable" viewBox="0 0 140 68" aria-hidden="true">
+            <path d="M6 34 C 40 58, 100 10, 134 34" />
+            <rect class="net-transfer-plug" x="0" y="28" width="9" height="12" rx="2" />
+            <rect class="net-transfer-plug" x="131" y="28" width="9" height="12" rx="2" />
+            <rect class="net-transfer-bit net-transfer-out" width="5" height="5" />
+            <rect class="net-transfer-bit net-transfer-out" width="5" height="5" />
+            <rect class="net-transfer-bit net-transfer-out" width="5" height="5" />
+            <rect class="net-transfer-bit net-transfer-in" width="5" height="5" />
+            <rect class="net-transfer-bit net-transfer-in" width="5" height="5" />
+            <rect class="net-transfer-bit net-transfer-in" width="5" height="5" />
+          </svg>
+          <div class="net-transfer-end">
+            <div class="net-transfer-bat net-transfer-friend" role="img" aria-label="Your friend"></div>
+            <span class="net-transfer-name">Your friend</span>
+          </div>
+        </div>
+        <!-- The friend's game is not this one: asked before either game
+             crosses (netplay.js rbAskMismatch). -->
+        <div id="net-mismatch" class="net-mismatch" hidden>
+          <p>Your friend is playing a different game than you. Are you sure you want to connect?</p>
+          <div class="modal-actions">
+            <button type="button" class="button" id="net-mismatch-no">Cancel</button>
+            <button type="button" class="button button-primary" id="net-mismatch-yes">Connect</button>
+          </div>
+        </div>
+        <div id="net-connect-view">
+          <p>Enter the same code as your friend.</p>
+          <div class="net-join-row">
+            <div class="net-input-wrap">
+              <input id="net-code-input" type="text" name="linkcode" inputmode="latin"
+                     autocomplete="off" autocorrect="off" autocapitalize="characters"
+                     spellcheck="false" maxlength="12" placeholder="e.g. ABC123"
+                     aria-label="Link code" />
+              <span id="net-spinner" class="net-spinner" hidden aria-hidden="true"></span>
+            </div>
+            <button type="button" class="button button-primary" id="net-join-go">Connect</button>
+          </div>
+          <p id="net-status" class="net-status" aria-live="polite"></p>
+          <button type="button" class="net-view-toggle" id="net-to-manual">
+            Trade codes manually instead</button>
+        </div>
+
+        <!-- ===== Manual code exchange ===== -->
+        <!-- Shown when the signaling server is unreachable, or via the footer
+             toggle: each side sends its code, pastes the friend's, confirms. -->
+        <div id="net-manual-view" hidden>
+          <p>Trade codes with your friend — any messenger works.
+             Same Wi-Fi is the most reliable.</p>
+          <!-- No visible code box: the code is minted invisibly and re-minted
+               while unshared (NAT mappings decay within a minute). Share is
+               revealed by netplay.js on touch devices; Copy fills the row alone
+               otherwise. -->
+          <div class="net-join-row net-manual-out-row">
+            <button type="button" class="button" id="net-manual-share" hidden
+                    disabled>Share code</button>
+            <button type="button" class="button" id="net-manual-copy"
+                    disabled>Copy code</button>
+          </div>
+          <div class="net-join-row">
+            <input id="net-manual-in" class="net-manual-code" type="text"
+                   autocomplete="off" autocorrect="off" autocapitalize="off"
+                   spellcheck="false" placeholder="Friend's code"
+                   aria-label="Friend's code" />
+            <button type="button" class="button button-primary" id="net-manual-confirm" disabled>Confirm</button>
+          </div>
+          <p id="net-manual-status" class="net-status" aria-live="polite"></p>
+          <button type="button" class="net-view-toggle" id="net-to-code">
+            Use a shared code instead</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- One question, two answers (index.js askConfirm). Last of the
+         overlays: it opens over Settings, Manage Saves and Save States. -->
+    <div id="confirm-modal" class="modal-overlay">
+      <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-text"></p>
+        <p id="confirm-note" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="button" id="confirm-cancel"></button>
+          <button type="button" class="button" id="confirm-ok"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================== On-screen gamepad ======================
+         aria-hidden: press-and-hold surfaces a screen reader's tap cannot
+         operate; keyboard bindings are the accessible input path. -->
+    <div id="controls" aria-hidden="true">
+      <div id="lr">
+        <div id="l" class="pad-btn pad-shoulder" data-inputs="8">L</div>
+        <div id="r" class="pad-btn pad-shoulder" data-inputs="9">R</div>
+      </div>
+
+      <div id="main-controls">
+        <div id="dpad">
+          <div id="upleft" data-inputs="0 2"></div>
+          <div id="up" class="pad-btn" data-inputs="0"></div>
+          <div id="upright" data-inputs="0 3"></div>
+          <div id="left" class="pad-btn" data-inputs="2"></div>
+          <div id="dpad-center"></div>
+          <div id="right" class="pad-btn" data-inputs="3"></div>
+          <div id="downleft" data-inputs="1 2"></div>
+          <div id="down" class="pad-btn" data-inputs="1"></div>
+          <div id="downright" data-inputs="1 3"></div>
+        </div>
+        <div id="joystick">
+          <div id="joystick-base" class="pad-btn">
+            <div id="joystick-rim"></div>
+            <div id="joystick-knob" class="pad-btn"></div>
+          </div>
+        </div>
+
+        <div id="ab">
+          <div id="a" class="pad-btn pad-face" data-inputs="4">A</div>
+          <div id="b" class="pad-btn pad-face" data-inputs="5">B</div>
+          <!-- The DS's other two (body.nds-mode): the four make a diamond. -->
+          <div id="x" class="pad-btn pad-face" data-inputs="10">X</div>
+          <div id="y" class="pad-btn pad-face" data-inputs="11">Y</div>
+        </div>
+      </div>
+
+      <div id="select-start">
+        <div id="select" class="pad-btn pad-pill" data-inputs="6">Select</div>
+        <div id="start" class="pad-btn pad-pill" data-inputs="7">Start</div>
+      </div>
+    </div>
+
+    <script src="glpresent.js"></script>
+    <script src="saveimport.js"></script>
+    <script src="clipmux.js"></script>
+    <script src="zipwrite.js"></script>
+    <script src="framegrid.js"></script>
+    <script src="settings.js"></script>
+    <script src="nds/ndsutil.js"></script>
+    <script src="nds/ndsaudio.js"></script>
+    <script src="index.js"></script>
+    <script src="sdputil.js"></script>
+    <script src="netplay.js"></script>
+    <script src="autoload.js"></script>
+    <!-- em.js: loaded by index.js once these have run ("The core's download"). -->
+  </body>
+</html>

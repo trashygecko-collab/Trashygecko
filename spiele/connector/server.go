@@ -330,6 +330,11 @@ func routes() http.Handler {
 	mux.HandleFunc("/api/pong", pongHandler)
 	mux.HandleFunc("/api/geckovolley", geckoVolleyHandler)
 	mux.HandleFunc("/api/echtzeit", echtzeitHandler)
+	// Dingbat: Spieleliste, ROMs (auch aus ZIPs) und das Signalisierungs-
+	// Rendezvous des Link-Kabels. Identität und Raum prüft withIdentity.
+	mux.HandleFunc("/api/dingbat/roms", dingbatRomsHandler)
+	mux.HandleFunc("/api/dingbat/rom/", dingbatRomHandler)
+	mux.HandleFunc("/api/dingbat/signal", dingbatSignalHandler)
 	mux.HandleFunc("/api/partie", autoPartieHandler)
 	mux.HandleFunc("/api/vertrag", vertragHandler)
 	mux.HandleFunc("/api/geckoreborn", geckoRebornHandler)
@@ -374,7 +379,7 @@ func routes() http.Handler {
 			h.ServeHTTP(w, r)
 		})
 	}
-	mux.Handle("/", frisch(http.FileServer(http.Dir(home))))
+	mux.Handle("/", frisch(dingbatDateien(http.FileServer(http.Dir(home)))))
 
 	return withIdentity(mitIdempotenz(mitSpielspur(mux)))
 }

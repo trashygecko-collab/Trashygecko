@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retro – Game Boy &amp; GBA</title>
+<style>
+  :root { color-scheme: dark; --bg:#12141a; --card:#1c1f28; --line:#2c3140; --text:#e7e9ee; --dim:#9aa1b1; --accent:#7ad1a5; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 system-ui, sans-serif; }
+  header { padding:18px 16px 6px; max-width:980px; margin:0 auto; }
+  h1 { font-size:21px; margin:0 0 4px; }
+  p.lead { margin:0; color:var(--dim); font-size:14px; }
+  main { max-width:980px; margin:0 auto; padding:12px 16px 40px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:22px 0 8px; }
+  .grid { display:grid; gap:10px; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:7px; }
+  .name { font-weight:600; overflow-wrap:anywhere; }
+  .meta { color:var(--dim); font-size:13px; }
+  .badge { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.04em; padding:2px 6px; border-radius:5px; background:#2a3040; color:var(--accent); }
+  a.start { display:block; text-align:center; padding:10px; border-radius:8px; background:var(--accent); color:#0d1a14; font-weight:700; text-decoration:none; }
+  .arch { color:var(--dim); font-size:12px; opacity:.85; }
+  .note { margin:0 0 16px; padding:11px 12px; border:1px solid var(--line); border-radius:10px; color:var(--dim); font-size:13.5px; }
+  .note b { color:var(--text); }
+  .raum { color:var(--accent); font-weight:700; }
+  a.weg { color:var(--dim); font-size:13px; text-decoration:none; border-bottom:1px dotted var(--dim); }
+  .empty { color:var(--dim); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Retro – Game Boy &amp; GBA</h1>
+  <p class="lead">Spiel wählen, das ROM startet direkt. Link-Kabel nur bei GBA.</p>
+</header>
+<main>
+  <div id="raumhinweis" class="note" hidden></div>
+  <div id="lib" class="empty">Lade Spiele …</div>
+</main>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search);
+  const raum = (q.get("room") || "").trim().toUpperCase();
+  const spieler = (q.get("id") || "").trim();
+  const name = q.get("name") || "";
+  const SIZE = (n) => (n / 1024 / 1024 >= 1 ? (n / 1024 / 1024).toFixed(1) + " MB"
+    : n < 1024 ? n + " B" : Math.round(n / 1024) + " KB");
+
+  const hinweis = document.getElementById("raumhinweis");
+  if (raum) {
+    hinweis.hidden = false;
+    hinweis.innerHTML = "Raum <span class='raum'></span>: Beide Spieler öffnen dasselbe Spiel – " +
+      "das Link-Kabel verbindet sich dann von selbst. Kein Code nötig.";
+    hinweis.querySelector(".raum").textContent = raum;
+  } else {
+    hinweis.hidden = false;
+    hinweis.textContent = "Einzelspieler. Für das Link-Kabel das Spiel im Connector-Raum öffnen.";
+  }
+
+  fetch("/api/dingbat/roms").then((r) => r.json()).then((data) => {
+    const roms = data.games || [];
+    const box = document.getElementById("lib");
+    box.className = "";
+    box.textContent = "";
+    if (!roms.length) {
+      box.innerHTML = "<p class='empty'>Keine ROMs gefunden. Der Ordner <code>spiele/dingbat/roms</code> " +
+        "ist leer (oder <code>TG_DINGBAT_ROMS</code> zeigt woandershin).</p>";
+      return;
+    }
+    for (const sys of ["GB", "GBC", "GBA"]) {
+      const list = roms.filter((r) => r.system === sys);
+      if (!list.length) continue;
+      const h = document.createElement("h2");
+      h.textContent = sys + " (" + list.length + ")";
+      box.append(h);
+      const grid = document.createElement("div");
+      grid.className = "grid";
+      for (const r of list) {
+        const card = document.createElement("div");
+        card.className = "card";
+        const nm = document.createElement("div");
+        nm.className = "name";
+        nm.textContent = r.file.replace(/\.(gb|gbc|gba)$/i, "");
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = r.system;
+        meta.append(badge, document.createTextNode(" " + SIZE(r.size)));
+        const a = document.createElement("a");
+        a.className = "start";
+        a.textContent = "Spielen";
+        const p = new URLSearchParams({ rom: r.id, datei: r.file });
+        if (raum) p.set("room", raum);
+        if (spieler) p.set("id", spieler);
+        if (name) p.set("name", name);
+        a.href = "app/index.html?" + p.toString();
+        card.append(nm);
+        if (r.archive) {
+          const arch = document.createElement("div");
+          arch.className = "arch";
+          arch.textContent = "aus " + r.archive;
+          card.append(arch);
+        }
+        card.append(meta, a);
+        grid.append(card);
+      }
+      box.append(grid);
+    }
+    if ((data.skipped || []).length) {
+      const n = document.createElement("div");
+      n.className = "note";
+      n.innerHTML = "<b>Nicht aufgenommen:</b><br>" +
+        data.skipped.map((s) => s.file + " – " + s.reason).join("<br>");
+      box.append(n);
+    }
+  }).catch((e) => {
+    document.getElementById("lib").textContent = "Spieleliste nicht ladbar: " + e.message;
+  });
+
+  const weg = document.createElement("p");
+  const a = document.createElement("a");
+  a.className = "weg";
+  a.href = raum ? "/connector" : "/spiele/spiele.html";
+  a.textContent = raum ? "Zurück zum Connector" : "Zurück zur Spieleliste";
+  weg.append(a);
+  document.querySelector("main").append(weg);
+})();
+</script>
+</body>
+</html>

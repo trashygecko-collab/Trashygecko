@@ -1,0 +1,7 @@
+/* Connector-Betrieb: Menü, Einstellungen und Fehlermeldung bleiben weg.
+   Eine eigene Datei ist nötig, weil die Seite Inline-Stile per CSP sperrt. */
+#menu-container,
+#settings-btn,
+#report-bug {
+  display: none !important;
+}

@@ -135,12 +135,15 @@ func main() {
 	}
 	eigeneAdresse = "http://127.0.0.1:" + port
 	addr := "http://localhost:" + port + "/connector"
-	go func() {
-		time.Sleep(700 * time.Millisecond)
-		if openErr := exec.Command("rundll32", "url.dll,FileProtocolHandler", addr).Start(); openErr != nil {
-			log.Printf("Browser konnte nicht automatisch geöffnet werden: %v", openErr)
-		}
-	}()
+	// TG_CONNECTOR_NO_BROWSER=1 startet ohne Browserfenster (Tests, Server).
+	if strings.TrimSpace(os.Getenv("TG_CONNECTOR_NO_BROWSER")) == "" {
+		go func() {
+			time.Sleep(700 * time.Millisecond)
+			if openErr := exec.Command("rundll32", "url.dll,FileProtocolHandler", addr).Start(); openErr != nil {
+				log.Printf("Browser konnte nicht automatisch geöffnet werden: %v", openErr)
+			}
+		}()
+	}
 
 	log.Printf("TrashyGecko Connector startet: %s", addr)
 	log.Printf("Homepage: %s", home)
