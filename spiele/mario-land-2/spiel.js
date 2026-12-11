@@ -19,7 +19,7 @@
  */
 'use strict';
 (function () {
-  const VERSION = '1.25.28';
+  const VERSION = '1.25.63';
   const LEVEL_ANZAHL = 32;
   const SP_TRAINER = 'mario-land-2-trainer';
   const SP_LEVEL = 'mario-land-2-level';
@@ -87,11 +87,846 @@
       o.start(t0 + p[1]); o.stop(t0 + p[1] + 0.12);
     }
   }
-  function zaehleTon() { window.__ml2Toene = (window.__ml2Toene || 0) + 1; }
-  function tonMuenze() { zaehleTon(); tonKurz([[988, 0], [1319, 0.07]], 'square', 0.09); }
-  function tonGegner() { zaehleTon(); tonKurz([[196, 0], [147, 0.05]], 'square', 0.08); }
-  function tonPanzer() { zaehleTon(); tonKurz([[147, 0], [110, 0.06]], 'square', 0.08); }
-  function tonFeuer() { zaehleTon(); tonKurz([[523, 0], [294, 0.05]], 'square', 0.07); }
+  function zaehleTon(art) {
+    window.__ml2Toene = (window.__ml2Toene || 0) + 1;
+    window.__ml2Tone = art || '';
+    window.__ml2TonFolge = window.__ml2TonFolge || [];
+    window.__ml2TonFolge.push(art || '');
+  }
+  /* Phase 137: weitere Effekt-Records aus der ROM. Alle liegen im selben
+     Datenblock (Bank 4) wie Ton 17 und werden vom Treiber ueber $51C7 in
+     NR30-NR34 geschrieben. Wellenmuster stehen bei $5B86/$5B96/$5BD6/$5BE6
+     (16 Bytes, 4 Bit je Schritt); $52A7 kopiert sie nach $FF30-$FF3F.
+     Nur die erste Note je Effekt wird gespielt: die Wiederholungen und
+     Tonhoehen-Fahrten macht der Treiber im Bildtakt (noch nicht nachgebaut). */
+  const ROM_WELLE = {
+    A: [0xcc, 0xcc, 0xcc, 0xcc, 0x00, 0x00, 0x00, 0x00,
+        0xcc, 0xcc, 0xcc, 0xcc, 0x00, 0x00, 0x00, 0x00],
+    B: [0x0f, 0x0f, 0x1f, 0x1f, 0x2f, 0x2f, 0x3f, 0x3f,
+        0x40, 0x40, 0x50, 0x50, 0x60, 0x60, 0x70, 0x70],
+    C: [0x08, 0x08, 0x00, 0x22, 0x44, 0x88, 0xaa, 0xcc,
+        0x66, 0x00, 0x44, 0x00, 0x00, 0x44, 0x00, 0x00],
+  };
+  /* Bildtakt des Treibers (Phase 138): Der Verteiler setzt vor jedem Aufruf
+     de = $A502 (Bildzaehler) und bc = $A506 (Stufenzaehler) und springt in
+     den Handler. $51B3 = "zaehle $A502 herunter, ret", $51B7 = "zaehle $A506
+     hoch, A = Stufe". Ein Handler haelt die Note, bis $A502 0 ist, dann folgt
+     die naechste Stufe; das 6. Byte des Records ist der Startwert von $A502.
+     Gemessen (Phase 139, PyBoy, 60 Bilder/s): Die Einheit ist 1 Bild.
+     Muenz: A52F = $30 = 48 Bilder, Tonwechsel bei $18 = 24 Bilder.
+     Feuer (id 10): A506 bis $0B = 11 Bilder. Glocke (id 12): 21 Bilder.
+     Das 6. Byte ist nur der Startwert von $A502 und bestimmt die Laenge
+     nicht. */
+  /* Phase 140: Tonhoehen-Fahrt wie im Treiber ($521E, Bank 4).
+     Der Treiber haelt je Kanal eine 16-Bit-Frequenz in $A533/$A534 (Welle)
+     bzw. $A531/$A532 (Puls). Der Record liefert den Startwert (Byte 3 = tief,
+     Byte 4 & $0F = hoch). Jedes Bild addiert $521E einen Schritt aus einer
+     Tabelle (Big-Endian, 2 Byte je Eintrag, z. B. $4B04: FF00 = -256,
+     00C0 = +192) und schreibt die Summe zurueck, also eine Fahrt.
+     Die Reihenfolge der Frequenzregister ist mit PyBoy gemessen (L01,
+     $A470 im laufenden Bild gesetzt, $A533/$A534 je Bild gelesen);
+     die Zahlen unten sind diese Messwerte, keine Naeherung. */
+  /* Schritte der Tabelle $4B04 (Big-Endian, 2 Byte je Eintrag):
+     FF00 = -256 dreimal, dann 00C0 = +192 fuenfmal, danach 0000. */
+  const TAB_4B04 = [0xff00, 0xff00, 0xff00, 0x00c0, 0x00c0, 0x00c0, 0x00c0, 0x00c0, 0x0000];
+  /* Muenze: Tabelle $4A26, Eintrag 0 = 00 10 = +16; $A506 bleibt auf 1.
+     23 Schritte je Haelfte (das letzte Bild haelt), Neustart nach 24 Bildern
+     mit halbem Pegel (NR32 $BF -> $DF). */
+  const FAHRT = {
+    /* $A506 bleibt 1, also immer Tabelleneintrag 0 = +16; Neustart bei
+       Aufruf 24 (52A52F = $30 = 48 Aufrufe, Tonwechsel bei $18). */
+    muenze: { record: [0x80, 0x00, 0x20, 0x00, 0x82, 0x02],
+              record2: [0x80, 0x00, 0x40, 0x00, 0x82, 0x02],
+              tabelle: [0x0010], stufeFest: true,
+              bilder: 48, neustart: 24 },
+    feuer: { record: [0x80, 0x00, 0x20, 0x00, 0x84, 0x01],
+             tabelle: TAB_4B04, bilder: 11 },
+    glocke: { record: [0x80, 0x00, 0x20, 0x00, 0x84, 0x01],
+              record2: [0x80, 0x00, 0x40, 0x00, 0x84, 0x01],
+              tabelle: TAB_4B04, bilder: 22, neustart: 11 },
+  };
+  window.__ml2RomEffekte = FAHRT;
+  /* Treiberlogik $521E: erster Aufruf gibt den Startwert aus Byte 3 (tief)
+     und Byte 4 & $0F (hoch) aus. Jeder weitere Aufruf addiert einen Schritt
+     aus der Tabelle und behaelt 11 Bit ($7FF). Beim Neustart steht wieder der
+     Startwert, dann laufen die Schritte von vorn.
+     Ein Schritt je Aufruf $4030 – nicht je Bild: PyBoy ruft den Treiber in
+     manchen Bildern zweimal auf, daher die doppelten Werte in einer
+     Bildmessung (temp/phase141/aufrufe.py: 8 von 60 Bildern mit 2 Aufrufen). */
+  function fahrtRegs(e) {
+    const basis = ((e.record[4] & 0x0f) << 8) | e.record[3];
+    const regs = [basis & 0x7ff];
+    let wert = basis, stufe = 0;
+    for (let i = 1; i < e.bilder; i++) {
+      if (e.neustart && i === e.neustart) {
+        wert = basis; stufe = 0;
+      } else {
+        wert = (wert + (e.tabelle[stufe] || 0)) & 0x7ff;
+        if (!e.stufeFest) stufe++;
+      }
+      regs.push(wert);
+    }
+    return regs;
+  }
+  /* 11-Bit-Register -> Hz, wie im Game Boy. */
+  function regHz(reg) { return 131072 / (2048 - (reg & 0x7ff)); }
+  function fahrtHz(name) {
+    const e = FAHRT[name];
+    return e ? fahrtRegs(e).map(regHz) : [];
+  }
+  window.__ml2Fahrt = { muenze: fahrtHz('muenze'), feuer: fahrtHz('feuer'), glocke: fahrtHz('glocke') };
+  window.__ml2FahrtRegs = { muenze: fahrtRegs(FAHRT.muenze), feuer: fahrtRegs(FAHRT.feuer), glocke: fahrtRegs(FAHRT.glocke) };
+  /* Huellkurve: Byte 2 des Records steht in NR30-NR34 an Bit 5-6 (Pegel des
+     Wellenkanals). $51C7 schreibt die 5 Bytes nach NR30-NR34, also ist
+     Pegel = [0, 1, 0.5, 0.25][Byte2 >> 5] (0 = aus, 1 = 100 %, 2 = 50 %,
+     3 = 25 %). Der zweite Record ($4A2E bzw. $4BBC) hat Byte2 = $40 und
+     laeuft ab dem Neustart.
+     Kanal: Die drei Effekte schreiben nur ueber $51C7 (NR30-NR34, Welle).
+     Zaehlung der Schreibroutine je Aufruf (temp/phase143/kanaele.py):
+     $51BB (NR10-14) 0, $51C1 (NR21-24) 0, $51C7 (NR30-34) 2-3,
+     $51CD (NR41-44) 0. $51C1 gibt es also, die Handler rufen es aber nicht
+     auf; NR12 ($61) und NR22 ($20/$70) kommen daher nicht von diesen drei
+     Effekten (Musik/anderer Effekt). */
+  const PEGEL = [0, 1, 0.5, 0.25];
+  function huelle(name) {
+    const e = FAHRT[name];
+    if (!e) return [];
+    const lv = [], lv2 = [];
+    for (let i = 0; i < e.bilder; i++) {
+      const rec = (e.record2 && e.neustart && i >= e.neustart) ? e.record2 : e.record;
+      lv.push(PEGEL[(rec[2] >> 5) & 3]);
+    }
+    return lv;
+  }
+  window.__ml2Huelle = { muenze: huelle('muenze'), feuer: huelle('feuer'), glocke: huelle('glocke') };
+  /* Phase 160: Die Effekt-Nummern sind die Wuensche aus dem Spiel ($A460).
+     Im laufenden Original gemessen (temp/phase160/a460_lauf.py, a460_tod.py):
+     Sprung 1, Blocktreffer 2, Gegner getroffen 3, Roehre 5, Schaden 6,
+     Muenze 7, Extraleben 9, Feuer 10, Glocke 12, Tuer 15/20, Schuss 17,
+     Panzer aufnehmen 20. Die Stufenfolgen stehen in der ROM (Bank 4,
+     $47D1 ff.), gemessen je Treiberaufruf (temp/phase160/stufen_alle.py):
+       Sprung   id 1, $47D1: 341/409/455 Hz in neun Stufen, 79 Aufrufe
+       Block    id 2, $4866: 1110,8 / 682,7 / 630,2 Hz, 56 Aufrufe
+       Gegner   id 3, $48E2: 3971,9 Hz, vier Stufen zu acht, 32 Aufrufe
+       Rohr     id 5, $4988: 409,6 Hz, 34 + 34 Aufrufe
+       Schaden  id 6, $49ED: 1365,3 / 1489,5 Hz im Wechsel, 9 Aufrufe
+     Bis Phase 159 hiess id 1 hier "block" und id 2 "bump" - deshalb spielte
+     der Nachbau beim Springen den Blocksound und beim Block den alten
+     Wandton. Jede Stufe = [Bytes des Records, Anzahl Aufrufe]. */
+  const STUFEN = {
+    sprung: [[[0x80, 0xe2, 0x20, 0x80, 0xc6], 9], [[0x80, 0xe2, 0x40, 0x80, 0xc6], 9],
+             [[0x80, 0xe2, 0x60, 0x80, 0xc6], 7], [[0x80, 0xe2, 0x20, 0xc0, 0xc6], 9],
+             [[0x80, 0xe2, 0x40, 0xc0, 0xc6], 9], [[0x80, 0xe2, 0x60, 0xc0, 0xc6], 9],
+             [[0x80, 0xe2, 0x20, 0xc0, 0xc6], 9], [[0x80, 0xe2, 0x40, 0xc0, 0xc6], 9],
+             [[0x80, 0xe2, 0x60, 0xc0, 0xc6], 9]],
+    block: [[[0x80, 0xda, 0x20, 0x8a, 0xc7], 8], [[0x80, 0xda, 0x60, 0x8a, 0xc7], 8],
+            [[0x80, 0xda, 0x20, 0x40, 0xc7], 10], [[0x80, 0xda, 0x60, 0x40, 0xc7], 10],
+            [[0x80, 0xda, 0x20, 0x30, 0xc7], 10], [[0x80, 0xda, 0x60, 0x30, 0xc7], 10]],
+    stomp: [[[0x80, 0xe2, 0x20, 0xdf, 0xc7], 8], [[0x80, 0xe2, 0x60, 0xdf, 0xc7], 8],
+            [[0x80, 0xe2, 0x20, 0xdf, 0xc7], 8], [[0x80, 0xe2, 0x60, 0xdf, 0xc7], 8]],
+    rohr: [[[0x80, 0x10, 0x20, 0xc0, 0x86], 34], [[0x80, 0x10, 0x60, 0xc0, 0x86], 34]],
+    treffer: [[[0x80, 0xfb, 0x40, 0xa0, 0xc7], 3], [[0x80, 0xfb, 0x40, 0xa8, 0xc7], 3],
+              [[0x80, 0xfb, 0x40, 0xa0, 0xc7], 3]],
+  };
+  /* Effekte, die der Treiber als Fahrt schreibt (Startwert im Record, ein
+     Schritt je Aufruf). Die Werte sind unveraendert aus der Originalmessung
+     uebernommen (temp/phase160/hz.json): eine Frequenz je Treiberaufruf,
+     gelesen am laufenden Spiel (PyBoy), nicht gerechnet und nicht gerundet. */
+  const SPUR = {
+    /* id 4, $4926: Pilz, Feuerblume, Karotte. 36 Aufrufe, 73,1 -> 303,4 Hz.
+       Zwei Durchlaeufe derselben Reihe. */
+    pilz: [73.1, 76.6, 80.3, 84.5, 89.0, 94.2, 99.9, 106.4, 113.8, 122.3,
+           132.1, 143.7, 157.5, 174.3, 195.0, 221.4, 256.0, 303.4, 73.1, 76.6,
+           80.3, 84.5, 89.0, 94.2, 99.9, 106.4, 113.8, 122.3, 132.1, 143.7,
+           157.5, 174.3, 195.0, 221.4, 256.0, 303.4],
+    /* id 8, $4AA3: Ziel erreicht. 60 Aufrufe, 780,2 -> 1260,3 Hz und zurueck. */
+    ziel: [780.2, 780.2, 862.3, 780.2, 862.3, 780.2, 862.3, 780.2, 963.8, 1260.3,
+           1149.8, 1202.5, 1101.4, 1149.8, 1057.0, 1101.4, 1016.1, 1057.0, 978.1, 1016.1,
+           943.0, 978.1, 910.2, 943.0, 879.7, 910.2, 851.1, 879.7, 824.4, 851.1,
+           780.2, 780.2, 862.3, 780.2, 862.3, 780.2, 862.3, 780.2, 963.8, 1260.3,
+           1149.8, 1202.5, 1101.4, 1149.8, 1057.0, 1101.4, 1016.1, 1057.0, 978.1, 1016.1,
+           943.0, 978.1, 910.2, 943.0, 879.7, 910.2, 851.1, 879.7, 824.4, 851.1],
+    /* id 9, $4ADE: Extraleben. 20 Aufrufe, 256,0 -> 189,4 Hz. */
+    leben: [256.0, 250.1, 244.5, 239.2, 256.0, 250.1, 244.5, 239.2, 234.1, 229.1,
+           224.4, 219.9, 215.6, 211.4, 207.4, 203.5, 199.8, 196.2, 192.8, 189.4],
+    /* id 13, $4C13: Stern. 44 Aufrufe, Arpeggio 102,4 -> 4096,0 Hz, zwei Durchlaeufe. */
+    stern: [102.4, 102.4, 128.0, 128.0, 170.7, 170.7, 256.0, 256.0, 512.0, 512.0,
+           1024.0, 1024.0, 630.2, 630.2, 1638.4, 1638.4, 819.2, 819.2, 4096.0, 4096.0,
+           1170.3, 1170.3, 102.4, 102.4, 128.0, 128.0, 170.7, 170.7, 256.0, 256.0,
+           512.0, 512.0, 1024.0, 1024.0, 630.2, 630.2, 1638.4, 1638.4, 819.2, 819.2,
+           4096.0, 4096.0, 1170.3, 1170.3],
+    /* id 20, $4D32: Panzer aufnehmen. 65 Aufrufe, 356,2 -> 1213,6 Hz. */
+    panzer: [356.2, 376.6, 397.2, 420.1, 442.8, 461.5, 431.2, 404.5, 381.0, 404.5,
+           428.3, 455.1, 481.9, 504.1, 468.1, 436.9, 409.6, 436.9, 464.8, 496.5,
+           528.5, 555.4, 512.0, 474.9, 442.8, 474.9, 508.0, 546.1, 585.1, 618.3,
+           565.0, 520.1, 481.9, 520.1, 560.1, 606.8, 655.4, 697.2, 630.2, 574.9,
+           528.5, 574.9, 624.2, 682.7, 744.7, 799.2, 712.3, 642.5, 585.1, 642.5,
+           704.7, 780.2, 862.3, 936.2, 819.2, 728.2, 655.4, 675.6, 704.7, 744.7,
+           799.2, 873.8, 978.1, 1129.9, 1213.6],
+  };
+  window.__ml2Stufen = STUFEN;
+  window.__ml2Spur = SPUR;
+  /* Folge aus Stufen: Registerwert je Aufruf + Pegel je Aufruf. */
+  function stufenFolge(name) {
+    const st = STUFEN[name];
+    if (!st) return null;
+    const regs = [], pegel = [];
+    for (const [b, n] of st) {
+      const f = ((b[4] & 7) << 8) | b[3];
+      for (let i = 0; i < n; i++) { regs.push(f); pegel.push(PEGEL[(b[2] >> 5) & 3]); }
+    }
+    return { regs, pegel };
+  }
+  /* Einheitlicher Zugriff fuer tonRom: Fahrt oder Stufen. */
+  function folge(name) {
+    if (FAHRT[name]) return { regs: fahrtRegs(FAHRT[name]), pegel: huelle(name) };
+    return stufenFolge(name);
+  }
+  window.__ml2Folge = {
+    sprung: stufenFolge('sprung'), block: stufenFolge('block'),
+    stomp: stufenFolge('stomp'), rohr: stufenFolge('rohr'), treffer: stufenFolge('treffer'),
+  };
+  function welleSetzen(c, o) {
+    const d = ROM_WELLE.A;
+    const real = new Float32Array(17), imag = new Float32Array(17);
+    for (let k = 1; k <= 16; k++) {
+      let s = 0;
+      for (let i = 0; i < 16; i++) s += (d[i] - 8) * Math.cos(2 * Math.PI * k * i / 16);
+      real[k] = s / 16;
+    }
+    o.setPeriodicWave(c.createPeriodicWave(real, imag));
+  }
+  function tonRom(name) {
+    const c = tonBereit();
+    const f = folge(name);
+    if (!c || !f) return;
+    const t0 = c.currentTime + 0.005;
+    const regs = f.regs;
+    const dauer = regs.length / 60;
+    const o = c.createOscillator(), g = c.createGain();
+    welleSetzen(c, o);
+    /* Ein Wert je Bild, wie der Treiber ihn schreibt. */
+    for (let i = 0; i < regs.length; i++) {
+      o.frequency.setValueAtTime(regHz(regs[i]), t0 + i / 60);
+    }
+    /* Lautstaerke je Aufruf aus dem Record (Byte 2 -> NR32). */
+    const laut = 0.09;
+    const lv = f.pegel;
+    for (let i = 0; i < lv.length; i++) {
+      g.gain.setValueAtTime(Math.max(0.0001, laut * lv[i]), t0 + i / 60);
+    }
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dauer);
+    o.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0 + dauer + 0.01);
+  }
+  /* Fahrt-Effekte: feste Frequenzfolge aus der ROM, ein Wert je Bild. */
+  function tonSpur(name) {
+    const c = tonBereit();
+    const hz = SPUR[name];
+    if (!c || !hz) return;
+    const t0 = c.currentTime + 0.005;
+    const o = c.createOscillator(), g = c.createGain();
+    welleSetzen(c, o);
+    for (let i = 0; i < hz.length; i++) o.frequency.setValueAtTime(hz[i], t0 + i / 60);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.07, t0 + 0.01);
+    g.gain.setValueAtTime(0.07, t0 + hz.length / 60 - 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + hz.length / 60);
+    o.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0 + hz.length / 60 + 0.01);
+  }
+  /* Der Originaltod ist Musik, kein Effekt (im Original gemessen: beim Tod
+     schreibt das Spiel kein $A460). Ersatz: ein kurzer fallender Dreiklang. */
+  function tonTod() { tonKurz([[392, 0], [294, 0.12], [196, 0.24]], 'square', 0.09); }
+  /* Zentrale Zuordnung: Ereignis (Meldung aus kern.js) -> Klang. */
+  const KLANG = {
+    sprung: 'sprung', block: 'block', bump: 'block',
+    muenze: 'muenze', gegner: 'stomp', wurf: 'stomp',
+    panzer: 'panzer', power: 'pilz', mond: 'pilz',
+    /* Phase 163: `stern` ist KEIN Effekt. Im Original setzt der Stern
+       $A271/$A272 = $0440 und schickt Musikwunsch 4 ($3488) - die Musik
+       wechselt, der Effektkanal bleibt still. Siehe musikEreignis(). */
+    herz: 'leben', feuer: 'feuer', schuss: 'schuss', glocke: 'glocke',
+    treffer: 'treffer', tot: 'tod', ziel: 'ziel', tuer: 'rohr',
+  };
+  window.__ml2Klang = KLANG;
+  /* Genau ein Ton je Ereignis. Verschiedene Ereignisse im selben Bild
+     blockieren sich nicht. */
+  function klang(art) {
+    zaehleTon(art);
+    /* Pruefspur (Phase 163): welche Effekte gespielt wurden. Kostet nichts,
+       solange niemand __ml2TonLog anlegt. */
+    if (window.__ml2TonLog) window.__ml2TonLog.push(art);
+    /* Phase 161b: Die Daten entscheiden, welcher Weg den Ton spielt -
+       Stufen/Fahrten einzeln aufzuzaehlen war doppelt gepflegt. */
+    if (STUFEN[art] || FAHRT[art]) return tonRom(art);
+    if (SPUR[art]) return tonSpur(art);
+    if (art === 'schuss') return tonSchuss();
+    if (art === 'tod') return tonTod();
+  }
+  window.__ml2KlangSpielen = klang;
+  window.__ml2TonTest = name => tonRom(name);
+
+  /* Phase 146: Musik des ersten Levels. Der Treiber $11638 laeuft vier Spuren
+     ab ($A410, $A420, $A430, $A440, je 16 Byte). Jede Spur haelt einen Zeiger
+     auf den Notenstrom, den Wartezähler +2, das Instrument +3 und die
+     Frequenzbytes +9/+10; der Verteiler schreibt daraus NRx1 bis NRx4.
+     sCurSong waehlt den Song (hier 2). Mitschnitt (PyBoy, L01, Hook auf
+     $57DE, jeden Register-Schreibvorgang je Kanal): Bild, Kanal, Frequenz,
+     Huelle. Genau eine Songschleife (3072 Bilder = 51,2 s, aus dem Mitschnitt
+     als Wiederholung erkannt, 99,4 % Gleichheit) steht hier als Bytes
+     [Bildabstand, Kanal, Frequenz tief, hoch, 0, Huelle].
+     Kanaele: 0 = NR11 (Puls 1), 1 = NR21 (Puls 2), 2 = NR31 (Welle),
+     3 = NR41 (Rauschen).
+     */
+  const SONG2_DATEN = [
+      'BgDtBQBhAANAAAATBgBCBgBhAANAAABBBgCsBQBhAAJCBgAgAANAAAATBgDtBQBhAAFPBwBwAANAAAATBgBCBgBhAAKsBQAgAANA',
+      'AAATBgCsBQBhAALtBQAgAANAAABBBgDtBQBhAANAAAATBgBCBgBhAAFrBwBwAAKeBgAgAANAAAATBgCsBQBhAANAAAATBgDtBQBh',
+      'AANAAABBBgBCBgBhAAKeBgAgAANAAAATBgCJBQBhAAFiBwBwAANAAAATBgDtBQBhAAKJBgAgAANAAAATBgBCBgBhAAJCBgAgAANA',
+      'AABBBgCJBQBhAANAAAATBgBjBQBhAAFZBwBwAAJyBgAgAANAAAATBgCsBQBhAANAAAATBgAnBgBhAANAAABBBgBjBQBhAAJyBgAg',
+      'AANAAAATBgCsBQBhAAE5BwBwAANAAAATBgAnBgBhAAKsBQAgAANAAAATBgBjBQBhAAEUBwBwAALtBQAgAANAAABBBgCsBQBhAANA',
+      'AAATBgAnBgBhAAJyBgAgAANAAAATBgBjBQBhAANAAAATBgCsBQBhAANAAABBBgAnBgBhAAJyBgAgAANAAAATBgBjBQBhAANAAAAT',
+      'BgCsBQBhAAKsBQAgAANAAAATBgAnBgBhAALtBQAgAANAAABBBgDlBABhAANAAAATBgBjBQBhAAJyBgAgAANAAAATBgCsBQBhAANA',
+      'AAATBgAnBgBhAAGsBQBwAANAAABBBgBjBQBhAAJyBgAgAANAAAATBgCsBQBhAAGJBQBwAANAAAATBgAnBgBhAAKsBQAgAANAAAAT',
+      'BgBjBQBhAAGsBQBwAALtBQAgAANAAABBBgCsBQBhAANAAAATBgAnBgBhAAFyBgBwAAJyBgAgAANAAAATBgBjBQBhAANAAAATBgCs',
+      'BQBhAAFyBgBwAANAAABBBgAnBgBhAAJyBgAgAANAAAATBgBjBQBhAANAAAATBgCsBQBhAAKsBQAgAANAAAATBgAnBgBhAAGyBgBw',
+      'AALtBQAgAANAAABBBgDtBQBhAANAAAATBgCsBQBhAAGeBgBwAAJCBgAgAANAAAATBgDtBQBhAANAAAATBgBCBgBhAAFCBgBwAANA',
+      'AABBBgCsBQBhAAJCBgAgAANAAAATBgDtBQBhAAHtBQBwAANAAAATBgBCBgBhAAKsBQAgAANAAAATBgCsBQBhAAGsBQBwAALtBQAg',
+      'AANAAABBBgDtBQBhAANAAAATBgBCBgBhAAJCBgAgAANAAAATBgCsBQBhAANAAAATBgDtBQBhAANAAABBBgBCBgBhAAJCBgAgAANA',
+      'AAATBgCsBQBhAANAAAATBgDtBQBhAAKsBQAgAANAAAATBgBCBgBhAAEABgBwAALtBQAgAANAAABBBgDtBQBhAANAAAATBgDtBQBh',
+      'AAHtBQBwAAKyBgAgAANAAAATBgBCBgBhAANAAAATBgByBgBhAAHOBQBwAANAAABBBgDtBQBhAAKyBgAgAANAAAATBgBCBgBhAAHt',
+      'BQBwAANAAAATBgByBgBhAAJCBgAgAANAAAATBgDtBQBhAAFCBgBwAAKyBgAgAANAAABBBgBCBgBhAANAAAATBgDtBQBhAALEBgAg',
+      'AANAAAATBgBCBgBhAANAAAATBgCJBgBhAAFCBgBwAANAAABBBgDtBQBhAALEBgAgAANAAAATBgBCBgBhAAFyBgBwAANAAAATBgCJ',
+      'BgBhAAJyBgAgAANAAAATBgDtBQBhAALEBgAgAANAAABBBgBCBgBhAANAAAATBgCsBQBhAAGeBgBwAALWBgAgAANAAAATBgDtBQBh',
+      'AANAAAATBgBCBgBhAAGJBgBwAANAAABBBgCsBQBhAALWBgAgAANAAAATBgDtBQBhAAGeBgBwAANAAAATBgBCBgBhAAKeBgAgAANA',
+      'AAATBgCsBQBhAAH3BgBwAALWBgAgAANAAABBBgDtBQBhAANAAAATBgCsBQBhAAL3BgAgAANAAAATBgDtBQBhAANAAAATBgBbBgBh',
+      'AAH3BgBwAANAAABBBgCsBQBhAAL3BgAgAANAAAATBgDtBQBhAAGeBgBwAANAAAATBgBbBgBhAAKeBgAgAANAAAATBgCsBQBhAAJb',
+      'BgAgAANAAABBBgDtBQBhAANAAAATBgBjBQBhAAFyBgBwAALlBAAgAANAAAATBgDtBQBhAANAAAATBgBCBgBhAAFbBgBwAANAAABB',
+      'BgBjBQBhAALlBAAgAANAAAATBgDtBQBhAAFyBgBwAANAAAATBgBCBgBhAAJCBgAgAANAAAATBgDtBQBhAAHWBgBwAALtBQAgAANA',
+      'AABBBgAKBgBhAANAAAATBgAnBgBhAAKsBQAgAANAAAATBgDWBgBhAANAAAATBgAnBgBhAAHWBgBwAANAAABBBgAKBgBhAAKsBQAg',
+      'AANAAAATBgDtBQBhAAEnBgBwAANAAAATBgCyBgBhAALtBQAgAANAAAATBgDtBQBhAAInBgAgAANAAABBBgDOBQBhAANAAAATBgCs',
+      'BQBhAAFCBgBwAAJCBgAgAANAAAATBgDtBQBhAANAAAATBgBCBgBhAANAAABBBgCsBQBhAAJCBgAgAANAAAATBgDtBQBhAAEABgBw',
+      'AANAAAATBgBCBgBhAAKsBQAgAANAAAATBgCsBQBhAALtBQAgAANAAABBBgDtBQBhAANAAAATBgBCBgBhAAJCBgAgAANAAABBBgAA',
+      'BgBhAANAAAATBgKDBAAgAANAAABBDAAABgBhAAEhBwBgDAE5BwBgDACsBQBhAAFPBwBgAALtBQAgAANAAAATBgBCBgBhAANAAAAT',
+      'BgBrBwBhAANAAABBBgCeBgBhAALtBQAgAANAAAATBgCsBQBhAAEhBwBgAANAAAATBgBCBgBhAALtBQAgAANAAAATBgBrBwBhAAE5',
+      'BwBgAAI7BQAgAANAAABBBgCeBgBhAANAAAATBgCJBQBhAAFPBwBgAALlBAAgAANAAAATBgBCBgBhAANAAAATBgBiBwBhAANAAABB',
+      'BgByBgBhAALlBAAgAANAAAATBgCJBQBhAAEhBwBgAANAAAATBgBCBgBhAALlBAAgAANAAAATBgBiBwBhAAFPBwBgAAKJBQAgAANA',
+      'AABBBgByBgBhAANAAAATBgCJBQBhAAE5BwBgAAKsBQAgAANAAAATBgAnBgBhAANAAAATBgBiBwBhAANAAABBBgByBgBhAAKsBQAg',
+      'AANAAAATBgCJBQBhAAEUBwBgAANAAAATBgAnBgBhAAKsBQAgAANAAAATBgBiBwBhAAEABgBgAALlBAAgAANAAABBBgByBgBhAANA',
+      'AAATBgA7BQBhAAEABgBgAAKsBQAgAANAAAATBgAnBgBhAANAAAATBgBPBwBhAAEABgBgAANAAABBBgCeBgBhAAKsBQAgAANAAAAT',
+      'BgA7BQBhAAEUBwBgAANAAAATBgAnBgBhAAKsBQAgAANAAAATBgBPBwBhAAEtBwBgAALlBAAgAANAAABBBgCeBgBhAANAAAATBgDt',
+      'BQBhAAE5BwBgAAInBgAgAANAAAATBgByBgBhAANAAAATBgB7BwBhAANAAABBBgDEBgBhAAInBgAgAANAAAATBgDtBQBhAAFiBwBg',
+      'AANAAAATBgByBgBhAAInBgAgAANAAAATBgB7BwBhAAFPBwBgAAKJBQAgAANAAABBBgDEBgBhAANAAAATBgDOBQBhAAI7BQAgAANA',
+      'AAATBgByBgBhAANAAAATBgBzBwBhAAE5BwBgAANAAABBBgCeBgBhAAI7BQAgAANAAAATBgDOBQBhAAEtBwBgAANAAAATBgByBgBh',
+      'AAI7BQAgAANAAAATBgBzBwBhAAE5BwBgAAInBgAgAANAAABBBgCeBgBhAANAAAATBgDOBQBhAAFPBwBgAALtBQAgAANAAAATBgBb',
+      'BgBhAANAAAATBgBzBwBhAANAAABBBgCeBgBhAALtBQAgAANAAAATBgDOBQBhAANAAAATBgBbBgBhAALtBQAgAANAAAATBgBzBwBh',
+      'AAI7BQAgAANAAABBBgCeBgBhAANAAAATBgCJBQBhAALtBQAgAANAAAATBgBbBgBhAANAAAATBgBiBwBhAANAAABBBgCeBgBhAALt',
+      'BQAgAANAAAATBgCJBQBhAAGeBgCAAANAAAATBgBbBgBhAALtBQAgAANAAAATBgBiBwBhAAHEBgCAAAI7BQAgAANAAABBBgCeBgBh',
+      'AANAAAATBgByBgBhAAHWBgCAAAKeBgAgAANAAAATBgDWBgBhAANAAAATBgA5BwBhAANAAABBBgAUBwBhAAKeBgAgAANAAAATBgDW',
+      'BgBhAAGeBgCAAANAAAATBgA5BwBhAANAAAATBgAUBwBhAAHEBgCAAAKeBgAgAANAAABBBgDWBgBhAANAAAATBgBbBgBhAAHWBgCA',
+      'AALtBQAgAANAAAATBgDWBgBhAANAAAATBgAtBwBhAANAAABBBgD3BgBhAALtBQAgAANAAAATBgDWBgBhAAGeBgCAAANAAAATBgAt',
+      'BwBhAANAAAATBgD3BgBhAAHEBgCAAALtBQAgAANAAABBBgDWBgBhAANAAAATBgByBgBhAAHWBgCAAAKeBgAgAANAAAATBgDWBgBh',
+      'AANAAAATBgA5BwBhAANAAABBBgAUBwBhAAKeBgAgAANAAAATBgDWBgBhAAEUBwCAAANAAAATBgA5BwBhAANAAAATBgAUBwBhAAH3',
+      'BgCAAAKeBgAgAANAAABBBgDWBgBhAANAAAATBgBbBgBhAALtBQAgAANAAAATBgDWBgBhAANAAAATBgAtBwBhAAHWBgCAAANAAABB',
+      'BgD3BgBhAALtBQAgAANAAAATBgDWBgBhAAHEBgCAAANAAAATBgAtBwBhAANAAAATBgD3BgBhAAGeBgCAAALtBQAgAANAAABBBgDW',
+      'BgBhAANAAAATBgBbBgBhAAFyBgCAAAJyBgAgAANAAAATBgDEBgBhAANAAAATBgD3BgBhAAHEBgCAAANAAABBBgDEBgBhAAJyBgAg',
+      'AANAAAATBgBbBgBhAAH3BgCAAANAAAATBgD3BgBhAANAAAATBgDEBgBhAAEUBwCAAAJyBgAgAANAAABBBgBbBgBhAANAAAATBgCy',
+      'BgBhAAEtBwCAAAJbBgAgAANAAAATBgDnBgBhAANAAAATBgAUBwBhAANAAABBBgDnBgBhAAJbBgAgAANAAAATBgCyBgBhAAEUBwCA',
+      'AANAAAATBgAUBwBhAANAAAATBgDnBgBhAAJbBgAgAANAAABBBgCyBgBhAANAAAATBgCeBgBhAAGeBgCAAAKeBgAgAANAAAATBgDW',
+      'BgBhAANAAAATBgAUBwBhAANAAABBBgCeBgBhAAKeBgAgAANAAAATBgDWBgBhAANAAAATBgAUBwBhAAKsBQAgAANAAAATBgCeBgBh',
+      'AAInBgAgAANAAABBBgDWBgBhAANAAAATBgCeBgBhAALtBQAgAANAAAATBgDWBgBhAANAAAATBgAtBwBhAANAAABBBgCeBgBhAALt',
+      'BQAgAANAAAATBgDWBgBhAAEABgCAAANAAAATBgAtBwBhAAJbBgAgAANAAAATBgCeBgBhAAKeBgAgAANAAABBBgDWBgBhAANAAAAT',
+      'BgDtBQBhAAE5BwBwAAJyBgAgAANAAAATBgAnBgBhAAIABgAgAANAAAATBgByBgBhAAIABgAgAANAAABBBgDtBQBhAAJyBgAgAANA',
+      'AAATBgAnBgBhAAFiBwBwAAIABgAgAANAAAATBgByBgBhAALtBQAgAANAAAATBgDtBQBhAAInBgAgAANAAABBBgAnBgBhAAIABgAg',
+      'AANAAAATBgByBgBhAAF7BwBwAALEBgAgAANAAAATBgDtBQBhAAIABgAgAANAAAATBgAnBgBhAAIABgAgAANAAABBBgByBgBhAALE',
+      'BgAgAANAAAATBgDOBQBhAAFzBwBwAAIABgAgAANAAAATBgAnBgBhAAKyBgAgAANAAAATBgByBgBhAAJyBgAgAANAAABBBgDOBQBh',
+      'AAIABgAgAANAAAATBgCsBQBhAAFrBwBwAAKeBgAgAANAAAATBgDtBQBhAAIABgAgAANAAAATBgBbBgBhAAIABgAgAANAAABBBgCs',
+      'BQBhAAKeBgAgAANAAAATBgDtBQBhAAFPBwBwAAIABgAgAANAAAATBgBbBgBhAALtBQAgAANAAAATBgCsBQBhAAEtBwBwAAInBgAg',
+      'AANAAABBBgDtBQBhAAIABgAgAANAAAATBgBbBgBhAAKeBgAgAANAAAATBgCsBQBhAAIABgAgAANAAAATBgDtBQBhAAIABgAgAANA',
+      'AABBBgBbBgBhAAKeBgAgAANAAAATBgCsBQBhAAIABgAgAANAAAATBgDtBQBhAALtBQAgAANAAAATBgBbBgBhAAInBgAgAANAAABB',
+      'BgA7BQBhAAIABgAgAANAAAATBgCsBQBhAAKeBgAgAANAAAATBgDtBQBhAAIABgAgAANAAAATBgBbBgBhAAHtBQBwAAIABgAgAANA',
+      'AABBBgCsBQBhAAKeBgAgAANAAAATBgDtBQBhAAHOBQBwAAIABgAgAANAAAATBgBbBgBhAALtBQAgAANAAAATBgCsBQBhAAHtBQBw',
+      'AAInBgAgAANAAABBBgDtBQBhAAIABgAgAANAAAATBgBbBgBhAAGeBgBwAAKeBgAgAANAAAATBgCsBQBhAAIABgAgAANAAAATBgDt',
+      'BQBhAAGeBgBwAAIABgAgAANAAABBBgBbBgBhAAKeBgAgAANAAAATBgCsBQBhAAIABgAgAANAAAATBgDtBQBhAALtBQAgAANAAAAT',
+      'BgBbBgBhAAHWBgBwAAInBgAgAANAAABBBgAnBgBhAAIABgAgAANAAAATBgDtBQBhAAHEBgBwAAJyBgAgAANAAAATBgAnBgBhAAIA',
+      'BgAgAANAAAATBgByBgBhAAFyBgBwAAIABgAgAANAAABBBgDtBQBhAAJyBgAgAANAAAATBgAnBgBhAAEnBgBwAAIABgAgAANAAAAT',
+      'BgByBgBhAALtBQAgAANAAAATBgDtBQBhAAHtBQBwAAInBgAgAANAAABBBgAnBgBhAAIABgAgAANAAAATBgByBgBhAAJyBgAgAANA',
+      'AAATBgDtBQBhAAIABgAgAANAAAATBgAnBgBhAAIABgAgAANAAABBBgByBgBhAAJyBgAgAANAAAATBgDtBQBhAAIABgAgAANAAAAT',
+      'BgAnBgBhAALtBQAgAANAAAATBgByBgBhAAEABgBwAAInBgAgAANAAABBBgAnBgBhAAIABgAgAANAAAATBgAnBgBhAAEnBgBwAALW',
+      'BgAgAANAAAATBgByBgBhAAIABgAgAANAAAATBgCeBgBhAAEKBgBwAAIABgAgAANAAABBBgAnBgBhAALWBgAgAANAAAATBgByBgBh',
+      'AAEnBgBwAAIABgAgAANAAAATBgCeBgBhAAJyBgAgAANAAAATBgAnBgBhAAFyBgBwAALWBgAgAANAAABBBgByBgBhAAIABgAgAANA',
+      'AAATBgAnBgBhAALnBgAgAANAAAATBgByBgBhAAIABgAgAANAAAATBgCyBgBhAAFyBgBwAAIABgAgAANAAABBBgAnBgBhAALnBgAg',
+      'AANAAAATBgByBgBhAAGeBgBwAAIABgAgAANAAAATBgCyBgBhAAKeBgAgAANAAAATBgAnBgBhAALnBgAgAANAAABBBgByBgBhAAIA',
+      'BgAgAANAAAATBgDtBQBhAAHEBgBwAAL3BgAgAANAAAATBgAnBgBhAAIABgAgAANAAAATBgByBgBhAAGyBgBwAAIABgAgAANAAABB',
+      'BgDtBQBhAAL3BgAgAANAAAATBgAnBgBhAAHEBgBwAAIABgAgAANAAAATBgByBgBhAALEBgAgAANAAAATBgDtBQBhAAEUBwBwAAL3',
+      'BgAgAANAAABBBgAnBgBhAAIABgAgAANAAAATBgDtBQBhAAIUBwAgAANAAAATBgAnBgBhAAIABgAgAANAAAATBgCJBgBhAAEUBwBw',
+      'AAIABgAgAANAAABBBgDtBQBhAAIUBwAgAANAAAATBgAnBgBhAAHEBgBwAAIABgAgAANAAAATBgCJBgBhAALEBgAgAANAAAATBgDt',
+      'BQBhAAKJBgAgAANAAABBBgAnBgBhAAIABgAgAANAAAATBgCsBQBhAAGeBgBwAAI7BQAgAANAAAATBgAnBgBhAAIABgAgAANAAAAT',
+      'BgByBgBhAAGJBgBwAAIABgAgAANAAABBBgCsBQBhAAI7BQAgAANAAAATBgAnBgBhAAGeBgBwAAIABgAgAANAAAATBgByBgBhAAJy',
+      'BgAgAANAAAATBgAnBgBhAAH3BgBwAAInBgAgAANAAABBBgBCBgBhAAIABgAgAANAAAATBgBbBgBhAALtBQAgAANAAAATBgD3BgBh',
+      'AAIABgAgAANAAAATBgBbBgBhAAH3BgBwAAIABgAgAANAAABBBgBCBgBhAALtBQAgAANAAAATBgAnBgBhAAFbBgBwAAIABgAgAANA',
+      'AAATBgDWBgBhAAInBgAgAANAAAATBgAnBgBhAAJbBgAgAANAAABBBgAKBgBhAAIABgAgAANAAAATBgDtBQBhAAFyBgBwAAJyBgAg',
+      'AANAAAATBgAnBgBhAAIABgAgAANAAAATBgByBgBhAAIABgAgAANAAABBBgDtBQBhAAJyBgAgAANAAAATBgAnBgBhAAIABgAgAANA',
+      'AAATBgByBgBhAALtBQAgAANAAAATBgDtBQBhAAInBgAgAANAAABBBgAnBgBhAAIABgAgAANAAAATBgByBgBhAAEABgBwAAJyBgAg',
+      'AANAAAAABgAABgBhAAIABgAgBgBZBwBhAAItBwAgAANAAAATBgIABgAgBgBiBwBhAAI5BwAgAANAAAATBgIABgAgBgIABgAgAANA',
+      'AABBBgIABgAgBgCsBQBhAAEhBwBwAAJCBgAgAANAAAATBgDtBQBhAANAAAATBgBCBgBhAANAAABBBgCsBQBhAAJCBgAgAANAAAAT',
+      'BgDtBQBhAAFPBwBwAANAAAATBgBCBgBhAAKsBQAgAANAAAATBgCsBQBhAALtBQAgAANAAABBBgDtBQBhAANAAAATBgBCBgBhAAFr',
+      'BwBwAAKeBgAgAANAAAATBgCsBQBhAANAAAATBgDtBQBhAANAAABBBgBCBgBhAAKeBgAgAANAAAATBgCJBQBhAAFiBwBwAANAAAAT',
+      'BgDtBQBhAAKJBgAgAANAAAATBgBCBgBhAAJCBgAgAANAAABBBgCJBQBhAANAAAATBgBjBQBhAAFZBwBwAAJyBgAgAANAAAATBgCs',
+      'BQBhAANAAAATBgAnBgBhAANAAABBBgBjBQBhAAJyBgAgAANAAAATBgCsBQBhAAE5BwBwAANAAAATBgAnBgBhAAKsBQAgAANAAAAT',
+      'BgBjBQBhAAEUBwBwAALtBQAgAANAAABBBgCsBQBhAANAAAATBgAnBgBhAAJyBgAgAANAAAATBgBjBQBhAANAAAATBgCsBQBhAANA',
+      'AABBBgAnBgBhAAJyBgAgAANAAAATBgBjBQBhAANAAAATBgCsBQBhAAKsBQAgAANAAAATBgAnBgBhAALtBQAgAANAAABBBgDlBABh',
+      'AANAAAATBgBjBQBhAAJyBgAgAANAAAATBgCsBQBhAANAAAATBgAnBgBhAAGsBQBwAANAAABBBgBjBQBhAAJyBgAgAANAAAATBgCs',
+      'BQBhAAGJBQBwAANAAAATBgAnBgBhAAKsBQAgAANAAAATBgBjBQBhAAGsBQBwAALtBQAgAANAAABBBgCsBQBhAANAAAATBgAnBgBh',
+      'AAFyBgBwAAJyBgAgAANAAAATBgBjBQBhAANAAAATBgCsBQBhAAFyBgBwAANAAABBBgAnBgBhAAJyBgAgAANAAAATBgBjBQBhAANA',
+      'AAATBgCsBQBhAAKsBQAgAANAAAATBgAnBgBhAAGyBgBwAALtBQAgAANAAABBBgDtBQBhAANAAAATBgCsBQBhAAGeBgBwAAJCBgAg',
+      'AANAAAATBgDtBQBhAANAAAATBgBCBgBhAAFCBgBwAANAAABBBgCsBQBhAAJCBgAgAANAAAATBgDtBQBhAAHtBQBwAANAAAATBgBC',
+      'BgBhAAKsBQAgAANAAAATBgCsBQBhAAGsBQBwAALtBQAgAANAAABBBgDtBQBhAANAAAATBgBCBgBhAAJCBgAgAANAAAATBgCsBQBh',
+      'AANAAAATBgDtBQBhAANAAABBBgBCBgBhAAJCBgAgAANAAAATBgCsBQBhAANAAAATBgDtBQBhAAKsBQAgAANAAAATBgBCBgBhAAEA',
+      'BgBwAALtBQAgAANAAABBBgDtBQBhAANAAAATBgDtBQBhAAHtBQBwAAKyBgAgAANAAAATBgBCBgBhAANAAAATBgByBgBhAAHOBQBw',
+      'AANAAABBBgDtBQBhAAKyBgAgAANAAAATBgBCBgBhAAHtBQBwAANAAAATBgByBgBhAAJCBgAgAANAAAATBgDtBQBhAAFCBgBwAAKy',
+      'BgAgAANAAABBBgBCBgBhAANAAAATBgDtBQBhAALEBgAgAANAAAATBgBCBgBhAANAAAATBgCJBgBhAAFCBgBwAANAAABBBgDtBQBh',
+      'AALEBgAgAANAAAATBgBCBgBhAAFyBgBwAANAAAATBgCJBgBhAAJyBgAgAANAAAATBgDtBQBhAALEBgAgAANAAABBBgBCBgBhAANA',
+      'AAATBgCsBQBhAAGeBgBwAALWBgAgAANAAAATBgDtBQBhAANAAAATBgBCBgBhAAGJBgBwAANAAABBBgCsBQBhAALWBgAgAANAAAAT',
+      'BgDtBQBhAAGeBgBwAANAAAATBgBCBgBhAAKeBgAgAANAAAATBgCsBQBhAAH3BgBwAALWBgAgAANAAABBBgDtBQBhAANAAAATBgCs',
+      'BQBhAAL3BgAgAANAAAATBgDtBQBhAANAAAATBgBbBgBhAANAAABBBgCsBQBhAAL3BgAgAANAAAATBgDtBQBhAAHnBgBwAANAAAAT',
+      'BgBbBgBhAAKeBgAgAANAAAATBgCsBQBhAAH3BgBwAAJbBgAgAANAAABBBgDtBQBhAANAAAATBgDtBQBhAAEUBwBwAALEBgAgAANA',
+      'AAATBgBCBgBhAANAAAATBgCeBgBhAANAAABBBgDtBQBhAALEBgAgAANAAAATBgBCBgBhAAHEBgBwAANAAAATBgCeBgBhAAJbBgAg',
+      'AANAAAATBgDtBQBhAAHWBgBwAAJCBgAgAANAAABBBgBCBgBhAANAAAATBgDtBQBhAAInBgAgAANAAAATBgAnBgBhAANAAAATBgCJ',
+      'BgBhAANAAABBBgDtBQBhAAInBgAgAANAAAATBgAnBgBhAAHEBgBwAANAAAATBgCJBgBhAAInBgAgAANAAAATBgDtBQBhAAHWBgBw',
+      'AAJbBgAgAANAAABBBgAnBgBhAANAAAATBgBCBgBhAAH3BgBwAAJyBgAgAANAAAATBgBjBQBhAANAAAATBgDtBQBhAANAAABBBgBC',
+      'BgBhAAJyBgAgAANAAAATBgBjBQBhAAGeBgBwAANAAAATBgDtBQBhAAJCBgAgAANAAAATBgBCBgBhAAGyBgBwAALtBQAgAANAAABB',
+      'BgCJBgBhAANAAAATBgCeBgBhAAKsBQAgAANAAAATBgCyBgBhAANAAAATBgBbBgBhAAFyBgBwAANAAABBBgByBgBhAAKsBQAgAANA',
+      'AAATBgAKBgBhAANAAAATBgAnBgBhAALtBQAgAANAAAATBgCJBQBhAAInBgAgAANAAABBBgCsBQBhAANAAAATBgCsBQBhAAEhBwBw',
+      'AAJCBgAgAANAAAAT',
+    ].join('');
+  /* Phase 150: Notenstroeme direkt aus der ROM dekodiert.
+     Song 2 = 3072 Bilder (51,2 s), Song 3 = 1536 (25,6 s), Song 4 = 3072 (51,2 s);
+     Laenge und Schleife aus dem ROM-Treiber (Segmenttabelle, $FFFF = Tabellenanfang). */
+  const MUSIK = {};
+  MUSIK[2] = { bilder: 3072, daten: SONG2_DATEN };
+  MUSIK[3] = { bilder: 1536, daten: [
+      'DAByBgBhAAEhBwChAANAAAAJBgAhBwBhAANAAAAJBgBPBwBhAANAAAAJDAAhBwBhAAFPBwChAAKeBgAgAANAAABBDABrBwBhAAFr',
+      'BwChAANAAAAJDABPBwBhAAFrBwChAANAAAAJDAAhBwBhAAFiBwChAALWBgAgAANAAABBDADWBgBhAANAAAAJDAFZBwChAAJyBgAg',
+      'AANAAAAZDAD3BgBhAAE5BwChAANAAAAJBgA5BwBhAANAAAAJBgBZBwBhAAEUBwChAANAAAAJDAA5BwBhAAKyBgAgAANAAABBDACs',
+      'BwBhAAG2BwChAANAAAAJDACsBwBhAAG2BwChAANAAAAJDACsBwBhAAG2BwChAALWBgAgAANAAABBDAAUBwBhAAEABgChAANAAAAJ',
+      'DAEABgChAAJyBgAgAANAAAAZDAD3BgBhAAE5BwChAANAAAAJBgA5BwBhAANAAAAJBgBZBwBhAANAAAAJDAA5BwBhAAFZBwChAAKy',
+      'BgAgAANAAABBDAB7BwBhAAF7BwChAANAAAAJDABZBwBhAAF7BwChAANAAAAJDAA5BwBhAAFzBwChAALWBgAgAANAAABBDAAUBwBh',
+      'AANAAAAJDAFrBwChAAJCBgAgAANAAAAZDADWBgBhAAF7BwChAANAAAAJBgAhBwBhAANAAAAJBgBPBwBhAAFrBwChAANAAAAJDAAh',
+      'BwBhAAFZBwChAAKeBgAgAANAAABBDABrBwBhAAFPBwChAANAAAAJDABPBwBhAAHOBwBCAANAAAAJDAAhBwBhAAHbBwBCAALWBgAg',
+      'AANAAABBDADWBgBhAANAAAAJDAE5BwChAAJyBgAgAANAAAAZDAD3BgBhAAEtBwChAANAAAAJBgA5BwBhAANAAAAJBgBZBwBhAAE5',
+      'BwChAANAAAAJDAA5BwBhAAF7BwChAALWBgAgAANAAABBDAB7BwBhAANAAAAJDABZBwBhAAEABgChAANAAAAJDAA5BwBhAAFrBwCh',
+      'AAKsBQAgAANAAABBDAAUBwBhAAFZBwChAANAAAAJDAFPBwChAAJCBgAgAANAAAAZDADWBgBhAAFEBwChAANAAAAJBgAhBwBhAANA',
+      'AAAJBgBPBwBhAAFPBwChAANAAAAJDAAhBwBhAAGKBwChAALtBQAgAANAAABBDABrBwBhAANAAAAJDABPBwBhAAEABgChAANAAAAJ',
+      'DAAtBwBhAAJbBgAgAANAAABBDADWBgBhAAFrBwChAANAAAAJDACyBgBhAAFzBwChAAJyBgAgAANAAABBDAF7BwChDAGQBwChDAGn',
+      'BwChDAG2BwChGAGnBwChGAAABgBhAAGQBwChAAIABgAgAANAAAAADAAABgBhDAB7BwBhAAGQBwCRAAJrBwAgAANAAABBDAB7BwBh',
+      'AAGQBwCRAAJrBwAgAANAAABBDAB7BwBhAAGQBwCRAAJrBwAgAANAAABBMAAhBwAgAAEABgBxAAJyBgAgAANAAAAZDAH3BgBxAANA',
+      'AAAJBgNAAAAJBgHnBgBxAANAAAAJDAH3BgBxAALWBgAgAANAAABBDAAUBwAgAAFPBwBxAANAAAAJDAFPBwBxAANAAAAJDAKsBQAg',
+      'AANAAABBDAH3BgBxAANAAAAJDAD3BgAgAAHnBgBxAAJyBgAgAANAAAAZDAH3BgBxAANAAAAJBgNAAAAJBgFPBwBxAANAAAAJDALW',
+      'BgAgAANAAABBDAAUBwAgAANAAAAJDANAAAAJDAKsBQAgAANAAABBDANAAAAJDAAUBwAgAAEABgBxAAJCBgAgAANAAAAZDAH3BgBx',
+      'AANAAAAJBgNAAAAJBgHnBgBxAANAAAAJDAH3BgBxAALWBgAgAANAAABBDAD3BgAgAAFPBwBxAANAAAAJDAFPBwBxAANAAAAJDAKs',
+      'BQAgAANAAABBDAFrBwBxAANAAAAJDADnBgAgAAFPBwBxAAJCBgAgAANAAAAZDAEhBwBxAANAAAAJBgNAAAAJBgH3BgBxAANAAAAJ',
+      'DALWBgAgAANAAABBDAD3BgAgAANAAAAJDANAAAAJDAKsBQAgAANAAABBDANAAAAJDAAhBwAgAAEABgBxAAJyBgAgAANAAAAZDAH3',
+      'BgBxAANAAAAJBgNAAAAJBgHnBgBxAANAAAAJDAH3BgBxAALWBgAgAANAAABBDAAUBwAgAAFPBwBxAANAAAAJDAFPBwBxAANAAAAJ',
+      'DAKsBQAgAANAAABBDAH3BgBxAANAAAAJDAD3BgAgAAHnBgBxAAJyBgAgAANAAAAZDAH3BgBxAANAAAAJBgNAAAAJBgFPBwBxAANA',
+      'AAAJDALWBgAgAANAAABBDAAUBwAgAANAAAAJDANAAAAJDAKsBQAgAANAAABBDANAAAAJDAA5BwAgAAEABgBxAAKeBgAgAANAAAAZ',
+      'DAEUBwBxAANAAAAJBgNAAAAJBgEGBwBxAANAAAAJDAEUBwBxAAL3BgAgAANAAABBDAAtBwAgAAFiBwBxAANAAAAJDAFiBwBxAANA',
+      'AAAJDALtBQAgAANAAABBDANAAAAJDAAhBwAgAAJyBgAgAANAAAAZDAH3BgBxAANAAAAJBgNAAAAJBgHnBgBxAANAAAAJDAH3BgBx',
+      'AALWBgAgAANAAABBDAAUBwAgAAFPBwBxAANAAAAJDAFrBwBxAANAAAAJDAFPBwBxAAKsBQAgAANAAABBDAEhBwBxAANAAAAJDAAA',
+      'BgBhAAEABgChAAJCBgAgAANAAAAZ',
+    ].join('') };
+  MUSIK[4] = { bilder: 3072, daten: [
+      'DALlBAAgAANAAAAJBgNAAAAJBgBiBwBSAAGDBwBiAAIRBQAgAANAAAAZDACJBgBSAAEhBwBiAALOBQAgAANAAAAJDANAAAAJDABZ',
+      'BwBSAAFzBwBiAALOBQAgAANAAAAZDANAAAAZDABbBgBSAAEGBwBiAALOBQAgAANAAAAJDAKJBgAgAANAAAAJDABEBwBSAAFiBwBi',
+      'AAJyBgAgAANAAAAJBgNAAAAJBgKJBgAgAANAAAAZDAByBgBSAAEUBwBiAALOBQAgAANAAAAJDACJBgBSAAEhBwBiAANAAAAJDALO',
+      'BQAgAANAAAAZDABZBwBSAAFzBwBiAANAAAAZDALOBQAgAANAAAAJDACyBgBSAAEtBwBiAAIRBQAgAANAAAAJDALlBAAgAANAAAAJ',
+      'BgNAAAAJBgBiBwBSAAGDBwBiAAIRBQAgAANAAAAZDACJBgBSAAEhBwBiAALOBQAgAANAAAAJDANAAAAJDABZBwBSAAFzBwBiAALO',
+      'BQAgAANAAAAZDANAAAAZDABbBgBSAAEGBwBiAALOBQAgAANAAAAJDAKJBgAgAANAAAAJDABEBwBSAAFiBwBiAAJyBgAgAANAAAAJ',
+      'BgNAAAAJBgKJBgAgAANAAAAZDAByBgBSAAEUBwBiAALOBQAgAANAAAAJDACJBgBSAAEhBwBiAANAAAAJDALOBQAgAANAAAAZDABZ',
+      'BwBSAAFzBwBiAANAAAAZDALOBQAgAANAAAAJDADWBgBSAAFEBwBiAAJjBQAgAANAAAAJDAI7BQAgAANAAAAJBgNAAAAJBgBzBwBS',
+      'AAGQBwBiAAJjBQAgAANAAAAZDACyBgBSAAE5BwBiAAIKBgAgAANAAAAJDANAAAAJDABrBwBSAAGDBwBiAAIKBgAgAANAAAAZDANA',
+      'AAAZDACJBgBSAAEhBwBiAAIKBgAgAANAAAAJDAKyBgAgAANAAAAJDABZBwBSAAFzBwBiAAKeBgAgAANAAAAJBgNAAAAJBgKyBgAg',
+      'AANAAAAZDACeBgBSAAEtBwBiAAIKBgAgAANAAAAJDACyBgBSAAE5BwBiAANAAAAJDAIKBgAgAANAAAAZDABrBwBSAAGDBwBiAANA',
+      'AAAZDAIKBgAgAANAAAAJDADWBgBSAAFEBwBiAAJjBQAgAANAAAAJDAI7BQAgAANAAAAJBgNAAAAJBgBzBwBSAAGQBwBiAAJjBQAg',
+      'AANAAAAZDACyBgBSAAE5BwBiAAIKBgAgAANAAAAJDANAAAAJDABrBwBSAAGDBwBiAAIKBgAgAANAAAAZDANAAAAZDACJBgBSAAEh',
+      'BwBiAAIKBgAgAANAAAAJDAKyBgAgAANAAAAJDABZBwBSAAFzBwBiAAKeBgAgAANAAAAJBgNAAAAJBgKyBgAgAANAAAAZDACeBgBS',
+      'AAEtBwBiAAIKBgAgAANAAAAJDACyBgBSAAE5BwBiAANAAAAJDAIKBgAgAANAAAAZDABrBwBSAAGDBwBiAANAAAAZDAIKBgAgAANA',
+      'AAAJDACyBgBSAAEtBwBiAAIRBQAgAANAAAAJDALlBAAgAANAAAAJBgNAAAAJBgBiBwBSAAGDBwBiAAIRBQAgAANAAAAZDACJBgBS',
+      'AAEhBwBiAALOBQAgAANAAAAJDANAAAAJDABZBwBSAAFzBwBiAALOBQAgAANAAAAZDANAAAAZDABbBgBSAAEGBwBiAALOBQAgAANA',
+      'AAAJDAKJBgAgAANAAAAJDABEBwBSAAFiBwBiAAJyBgAgAANAAAAJBgNAAAAJBgKJBgAgAANAAAAZDAByBgBSAAEUBwBiAALOBQAg',
+      'AANAAAAJDACJBgBSAAEhBwBiAANAAAAJDALOBQAgAANAAAAZDABZBwBSAAFzBwBiAANAAAAZDALOBQAgAANAAAAJDACyBgBSAAEt',
+      'BwBiAAIRBQAgAANAAAAJDALlBAAgAANAAAAJBgNAAAAJBgBiBwBSAAGDBwBiAAIRBQAgAANAAAAZDACJBgBSAAEhBwBiAALOBQAg',
+      'AANAAAAJDANAAAAJDABZBwBSAAFzBwBiAALOBQAgAANAAAAZDANAAAAZDABbBgBSAAEGBwBiAALOBQAgAANAAAAJDAKJBgAgAANA',
+      'AAAJDABEBwBSAAFiBwBiAAJyBgAgAANAAAAJBgNAAAAJBgKJBgAgAANAAAAZDAByBgBSAAEUBwBiAALOBQAgAANAAAAJDACJBgBS',
+      'AAEhBwBiAANAAAAJDALOBQAgAANAAAAZDABZBwBSAAFzBwBiAANAAAAZDALOBQAgAANAAAAJDADWBgBSAAFEBwBiAAJjBQAgAANA',
+      'AAAJDAI7BQAgAANAAAAJBgNAAAAJBgBzBwBSAAGQBwBiAAJjBQAgAANAAAAZDACyBgBSAAE5BwBiAAIKBgAgAANAAAAJDANAAAAJ',
+      'DABrBwBSAAGDBwBiAAIKBgAgAANAAAAZDANAAAAZDACJBgBSAAEhBwBiAAIKBgAgAANAAAAJDAKyBgAgAANAAAAJDABZBwBSAAFz',
+      'BwBiAAKeBgAgAANAAAAJBgNAAAAJBgKyBgAgAANAAAAZDACeBgBSAAEtBwBiAAIKBgAgAANAAAAJDACyBgBSAAE5BwBiAANAAAAJ',
+      'DAIKBgAgAANAAAAZDABrBwBSAAGDBwBiAANAAAAZDAIKBgAgAANAAAAJDADWBgBSAAFEBwBiAAJjBQAgAANAAAAJDAI7BQAgAANA',
+      'AAAJBgNAAAAJBgBzBwBSAAGQBwBiAAJjBQAgAANAAAAZDACyBgBSAAE5BwBiAAIKBgAgAANAAAAJDANAAAAJDABrBwBSAAGDBwBi',
+      'AAIKBgAgAANAAAAZDANAAAAZDACJBgBSAAEhBwBiAAIKBgAgAANAAAAJDAKyBgAgAANAAAAJDABZBwBSAAFzBwBiAAKeBgAgAANA',
+      'AAAJBgNAAAAJBgKyBgAgAANAAAAZDACeBgBSAAEtBwBiAAIKBgAgAANAAAAJDACyBgBSAAE5BwBiAANAAAAJDAIKBgAgAANAAAAZ',
+      'DABrBwBSAAGDBwBiAANAAAAZDAIKBgAgAANAAAAJDACyBgBSAAEtBwBiAAIRBQAgAANAAAAJDALlBAAgAANAAAAJBgNAAAAJBgBi',
+      'BwBSAAGDBwBiAAIRBQAgAANAAAAZDACJBgBSAAEhBwBiAALOBQAgAANAAAAJDANAAAAJDABZBwBSAAFzBwBiAALOBQAgAANAAAAZ',
+      'DANAAAAZDABbBgBSAAEGBwBiAALOBQAgAANAAAAJDAKJBgAgAANAAAAJDABEBwBSAAFiBwBiAAJyBgAgAANAAAAJBgNAAAAJBgKJ',
+      'BgAgAANAAAAZDAByBgBSAAEUBwBiAALOBQAgAANAAAAJDACJBgBSAAEhBwBiAANAAAAJDALOBQAgAANAAAAZDABZBwBSAAFzBwBi',
+      'AANAAAAZDALOBQAgAANAAAAJDACyBgBSAAEtBwBiAAIRBQAgAANAAAAJDALlBAAgAANAAAAJBgNAAAAJBgBiBwBSAAGDBwBiAAIR',
+      'BQAgAANAAAAZDACJBgBSAAEhBwBiAALOBQAgAANAAAAJDANAAAAJDABZBwBSAAFzBwBiAALOBQAgAANAAAAZDANAAAAZDABbBgBS',
+      'AAEGBwBiAALOBQAgAANAAAAJDAKJBgAgAANAAAAJDABEBwBSAAFiBwBiAAJyBgAgAANAAAAJBgNAAAAJBgKJBgAgAANAAAAZDABy',
+      'BgBSAAEUBwBiAALOBQAgAANAAAAJDACJBgBSAAEhBwBiAANAAAAJDALOBQAgAANAAAAZDABZBwBSAAFzBwBiAANAAAAZDALOBQAg',
+      'AANAAAAJDADWBgBSAAFEBwBiAAJjBQAgAANAAAAJDAI7BQAgAANAAAAJBgNAAAAJBgBzBwBSAAGQBwBiAAJjBQAgAANAAAAZDACy',
+      'BgBSAAE5BwBiAAIKBgAgAANAAAAJDANAAAAJDABrBwBSAAGDBwBiAAIKBgAgAANAAAAZDANAAAAZDACJBgBSAAEhBwBiAAIKBgAg',
+      'AANAAAAJDAKyBgAgAANAAAAJDABZBwBSAAFzBwBiAAKeBgAgAANAAAAJBgNAAAAJBgKyBgAgAANAAAAZDACeBgBSAAEtBwBiAAIK',
+      'BgAgAANAAAAJDACyBgBSAAE5BwBiAANAAAAJDAIKBgAgAANAAAAZDABrBwBSAAGDBwBiAANAAAAZDAIKBgAgAANAAAAJDADWBgBS',
+      'AAFEBwBiAAJjBQAgAANAAAAJDAI7BQAgAANAAAAJBgNAAAAJBgBzBwBSAAGQBwBiAAJjBQAgAANAAAAZDACyBgBSAAE5BwBiAAIK',
+      'BgAgAANAAAAJDANAAAAJDABrBwBSAAGDBwBiAAIKBgAgAANAAAAZDANAAAAZDACJBgBSAAEhBwBiAAIKBgAgAANAAAAJDAKyBgAg',
+      'AANAAAAJDABZBwBSAAFzBwBiAAKeBgAgAANAAAAJBgNAAAAJBgKyBgAgAANAAAAZDACeBgBSAAEtBwBiAAIKBgAgAANAAAAJDACy',
+      'BgBSAAE5BwBiAANAAAAJDAIKBgAgAANAAAAZDABrBwBSAAGDBwBiAANAAAAZDAIKBgAgAANAAAAJDACyBgBSAAEtBwBiAAIRBQAg',
+      'AANAAAAJDALlBAAgAANAAAAJBgNAAAAJBgBiBwBSAAGDBwBiAAIRBQAgAANAAAAZDACJBgBSAAEhBwBiAALOBQAgAANAAAAJDANA',
+      'AAAJDABZBwBSAAFzBwBiAALOBQAgAANAAAAZDANAAAAZDABbBgBSAAEGBwBiAALOBQAgAANAAAAJDAKJBgAgAANAAAAJDABEBwBS',
+      'AAFiBwBiAAJyBgAgAANAAAAJBgNAAAAJBgKJBgAgAANAAAAZDAByBgBSAAEUBwBiAALOBQAgAANAAAAJDACJBgBSAAEhBwBiAANA',
+      'AAAJDALOBQAgAANAAAAZDABZBwBSAAFzBwBiAANAAAAZDALOBQAgAANAAAAJDACyBgBSAAEtBwBiAAIRBQAgAANAAAAJDALlBAAg',
+      'AANAAAAJBgNAAAAJBgBiBwBSAAGDBwBiAAIRBQAgAANAAAAZDACJBgBSAAEhBwBiAALOBQAgAANAAAAJDANAAAAJDABZBwBSAAFz',
+      'BwBiAALOBQAgAANAAAAZDANAAAAZDABbBgBSAAEGBwBiAALOBQAgAANAAAAJDAKJBgAgAANAAAAJDABEBwBSAAFiBwBiAAJyBgAg',
+      'AANAAAAJBgNAAAAJBgKJBgAgAANAAAAZDAByBgBSAAEUBwBiAALOBQAgAANAAAAJDACJBgBSAAEhBwBiAANAAAAJDALOBQAgAANA',
+      'AAAZDABZBwBSAAFzBwBiAANAAAAZDALOBQAgAANAAAAJDADWBgBSAAFEBwBiAAJjBQAgAANAAAAJDAI7BQAgAANAAAAJBgNAAAAJ',
+      'BgBzBwBSAAGQBwBiAAJjBQAgAANAAAAZDACyBgBSAAE5BwBiAAIKBgAgAANAAAAJDANAAAAJDABrBwBSAAGDBwBiAAIKBgAgAANA',
+      'AAAZDANAAAAZDACJBgBSAAEhBwBiAAIKBgAgAANAAAAJDAKyBgAgAANAAAAJDABZBwBSAAFzBwBiAAKeBgAgAANAAAAJBgNAAAAJ',
+      'BgKyBgAgAANAAAAZDACeBgBSAAEtBwBiAAIKBgAgAANAAAAJDACyBgBSAAE5BwBiAANAAAAJDAIKBgAgAANAAAAZDABrBwBSAAGD',
+      'BwBiAANAAAAZDAIKBgAgAANAAAAJDADWBgBSAAFEBwBiAAJjBQAgAANAAAAJDAI7BQAgAANAAAAJBgNAAAAJBgBzBwBSAAGQBwBi',
+      'AAJjBQAgAANAAAAZDACyBgBSAAE5BwBiAAIKBgAgAANAAAAJDANAAAAJDABrBwBSAAGDBwBiAAIKBgAgAANAAAAZDANAAAAZDACJ',
+      'BgBSAAEhBwBiAAIKBgAgAANAAAAJDAKyBgAgAANAAAAJDABZBwBSAAFzBwBiAAKeBgAgAANAAAAJBgNAAAAJBgKyBgAgAANAAAAZ',
+      'DACeBgBSAAEtBwBiAAIKBgAgAANAAAAJDACyBgBSAAE5BwBiAANAAAAJDAIKBgAgAANAAAAZDABrBwBSAAGDBwBiAANAAAAZDAIK',
+      'BgAgAANAAAAJDACyBgBSAAEtBwBiAAIRBQAgAANAAAAJ',
+    ].join('') };
+  /* Song je Level, gemessen an sCurSong ($A450) direkt nach dem Laden.
+     Level 10, 14, 17, 20 und 24 hatten keinen Stand, sie laufen mit Song 2. */
+  /* Phase 154: `$9D` auf Spur 3 laedt 16 Bytes Wellenmuster: der Treiber
+     kopiert sie ab der Adresse in Byte 1/2 (`$52A7`, Bank 4) nach `$FF30`.
+     Gemessen (Overworld, Takt 670): `$5BC6` = 02 34 56 77 88 99 AA BB CC 00
+     22 44 60 02 24 46. Song 2 laedt in der Schleife kein Muster; dort gilt
+     dasselbe Muster wie am Anfang der anderen Songs. */
+  const MUSIK_WELLE = '023456778899aabbcc00224460022446';
+  const WELLEN = { 3: [[1536, '023456778899aabbcc00224460022446']], 4: [[768, '023456778899aabbcc00224460022446'], [1536, '023456778899aabbcc00224460022446'], [2304, '023456778899aabbcc00224460022446'], [3072, '023456778899aabbcc00224460022446']] };
+  const SONG_JE_LEVEL = [2, 3, 2, 4, 3, 3, 2, 2, 2, 2, 3, 3, 4, 2, 2, 4,
+                         2, 2, 3, 2, 2, 4, 2, 2, 2, 4, 2, 2, 2, 2, 4, 2];
+  function songFuerLevel(nr) {
+    return SONG_JE_LEVEL[(nr - 1) % SONG_JE_LEVEL.length] || 2;
+  }
+  let musikCache = {}, musikTimer = null, musikOszis = [], musikRauschen = null;
+  let musikRauschQuellen = [];
+  window.__ml2RauschAnzahl = 0;
+  function musikEreignisse(song) {
+    if (musikCache[song]) return musikCache[song];
+    const roh = atob(MUSIK[song].daten);
+    const ev = [];
+    let bild = 0;
+    for (let i = 0; i + 5 < roh.length; i += 6) {
+      bild += roh.charCodeAt(i);
+      const env = roh.charCodeAt(i + 5);
+      ev.push({ bild, ch: roh.charCodeAt(i + 1),
+                freq: roh.charCodeAt(i + 2) | (roh.charCodeAt(i + 3) << 8),
+                env: env, vol: (env >> 4) & 0x0F });
+    }
+    musikCache[song] = ev;
+    return ev;
+  }
+  /* Phase 152: Huellkurve wie im Game Boy. NRx2 (Spurbyte +6, Welle +8)
+     traegt Anfangslautstaerke (Bit 7-4), Richtung (Bit 3, 1 = lauter) und
+     Schrittdauer (Bit 2-0 in 1/64 s, 0 = keine Huellkurve). Jede Note setzt
+     die Hue llkurve neu. Die Welle hat keine Huellkurve, ihr Byte ist der
+     Pegelcode (Bit 6-5: 0 aus, 1 = 100 %, 2 = 50 %, 3 = 25 %). */
+  function huelleStufen(env, dauer) {
+    const anfang = (env >> 4) & 0x0F, auf = (env >> 3) & 1, periode = env & 7;
+    const st = [{ t: 0, v: anfang }];
+    if (!periode) return st;
+    let v = anfang;
+    for (let k = 1; k * periode / 64 < dauer; k++) {
+      v = auf ? Math.min(15, v + 1) : Math.max(0, v - 1);
+      st.push({ t: k * periode / 64, v: v });
+      if ((auf && v === 15) || (!auf && v === 0)) break;
+    }
+    return st;
+  }
+  /* Lautstaerke je Bild (0-15) fuer den Vergleich mit der PyBoy-Messung.
+     Kanal 2 liefert den Pegelcode 0-3, wie NR32 ihn schreibt. */
+  function musikKurve(song, bilder, startBild, fps) {
+    const ev = musikEreignisse(song), nr = MUSIK[song] ? song : 2;
+    const tps = fps || 60, von = startBild || 0;
+    const vol = [], zust = [{ env: 0, start: 0, an: false }, { env: 0, start: 0, an: false },
+                            { env: 0, start: 0, an: false }, { env: 0, start: 0, an: false }];
+    let i = 0;
+    for (let f = 0; f < von + bilder; f++) {
+      while (i < ev.length && ev[i].bild <= f) {
+        const e = ev[i++];
+        if (!e.freq) continue;
+        zust[e.ch].env = e.env;
+        zust[e.ch].start = e.bild;
+        zust[e.ch].an = true;
+      }
+      if (f < von) continue;
+      const zeile = [];
+      for (let c = 0; c < 4; c++) {
+        const z = zust[c];
+        if (!z.an) { zeile.push(0); continue; }
+        if (c === 2) { zeile.push((z.env >> 5) & 3); continue; }
+        const anfang = (z.env >> 4) & 0x0F, auf = (z.env >> 3) & 1, per = z.env & 7;
+        if (!per) { zeile.push(anfang); continue; }
+        const st = Math.floor((f - z.start) / tps * 64 / per);
+        zeile.push(Math.max(0, Math.min(15, anfang + (auf ? st : -st))));
+      }
+      vol.push(zeile);
+    }
+    return { vol: vol, song: nr, bilder: bilder, start: von };
+  }
+  /* Wellenmuster eines Songs als [[Bild, Hex], ...]. */
+  function musikWellen(song) {
+    return (WELLEN[song] || []).map(w => ({ bild: w[0], hex: w[1] }));
+  }
+  /* Muster, das bei diesem Bild gilt. */
+  function wellenHex(song, bild) {
+    let hex = MUSIK_WELLE;
+    for (const w of WELLEN[song] || []) { if (w[0] > bild) break; hex = w[1]; }
+    return hex;
+  }
+  /* PeriodicWave je Muster, einmal gebaut. */
+  let wellenCache = {};
+  function wellenform(c, hex) {
+    if (wellenCache[hex]) return wellenCache[hex];
+    /* 16 Bytes = 32 Abtastwerte zu 4 Bit, hohes Nibble zuerst. */
+    const d = [];
+    for (let i = 0; i < 16; i++) {
+      const b = parseInt(hex.substr(i * 2, 2), 16);
+      d.push(b >> 4, b & 15);
+    }
+    const real = new Float32Array(17), imag = new Float32Array(17);
+    for (let k = 1; k <= 16; k++) {
+      let summe = 0;
+      for (let i = 0; i < 32; i++) summe += (d[i] / 15 * 2 - 1) * Math.cos(2 * Math.PI * k * i / 32);
+      real[k] = summe / 32;
+    }
+    wellenCache[hex] = c.createPeriodicWave(real, imag);
+    return wellenCache[hex];
+  }
+  function musikWellenform(c) {
+    const d = ROM_WELLE.A, real = new Float32Array(17), imag = new Float32Array(17);
+    for (let k = 1; k <= 16; k++) {
+      let summe = 0;
+      for (let i = 0; i < 16; i++) summe += (d[i] - 8) * Math.cos(2 * Math.PI * k * i / 16);
+      real[k] = summe / 16;
+    }
+    return c.createPeriodicWave(real, imag);
+  }
+  function musikRauschpuffer(c) {
+    if (musikRauschen) return musikRauschen;
+    const n = Math.floor(c.sampleRate * 0.1), d = c.createBuffer(1, n, c.sampleRate);
+    const a = d.getChannelData(0);
+    let r = 1;
+    for (let i = 0; i < n; i++) {           /* LFSR wie im Game Boy */
+      const bit = (r ^ (r >> 1)) & 1;
+      r = (r >> 1) | (bit << 14);
+      a[i] = (r & 1) ? 0.5 : -0.5;
+    }
+    musikRauschen = d;
+    return d;
+  }
+  /* Phase 158: Rauschkanal aus den ROM-Werten.
+     NR43 (Byte +9/+10 der Spur, hier `freq`) traegt Taktverschiebung (Bit 7-4)
+     und Teiler (Bit 2-0, 0 = 0,5). Der LFSR laeuft mit
+     524288 / Teiler / 2^(Verschiebung+1) Schritten je Sekunde; das ist die
+     Tonhoehe des Rauschens. Alle 503 Rauschsaetze von Song 2 tragen $40
+     (Verschiebung 4, Teiler 0,5 = 32768 Hz), das Rauschen ist also ein helles
+     Zischen. NR42 (`env`) ist wie NRx2 aufgebaut: Lautstaerke, Richtung,
+     Schrittdauer; $00 schaltet den DAC aus (Stille). */
+  function rauschHz(freq) {
+    const verschiebung = (freq >> 4) & 0x0F;
+    const code = freq & 0x07;
+    const teiler = code === 0 ? 0.5 : code;
+    return 524288 / teiler / Math.pow(2, verschiebung + 1);
+  }
+  function rauschPlan(song) {
+    const ev = musikEreignisse(song);
+    const endeBild = MUSIK[song].bilder;
+    const naechste = new Array(ev.length).fill(endeBild);
+    let letzte = -1;
+    for (let i = ev.length - 1; i >= 0; i--) {
+      if (ev[i].ch !== 3) continue;
+      if (letzte >= 0) naechste[i] = ev[letzte].bild;
+      letzte = i;
+    }
+    const plan = [];
+    for (let i = 0; i < ev.length; i++) {
+      const e = ev[i];
+      if (e.ch !== 3 || !e.freq) continue;
+      const dauer = Math.max(0.02, (naechste[i] - e.bild) / 60);
+      const still = ((e.env >> 4) & 0x0F) === 0;
+      plan.push({ bild: e.bild, dauer: dauer, still: still, hz: rauschHz(e.freq),
+        stufen: still ? [] : huelleStufen(e.env, dauer), env: e.env });
+    }
+    return plan;
+  }
+  function musikStopp() {
+    if (musikTimer) { clearTimeout(musikTimer); musikTimer = null; }
+    for (const o of musikOszis) { try { o.stop(); } catch (e) { /* schon zu */ } }
+    musikOszis = [];
+    for (const q of musikRauschQuellen) { try { q.stop(); } catch (e) { /* schon zu */ } }
+    musikRauschQuellen = [];
+    window.__ml2MusikLaeuft = false;
+  }
+  function starteMusik(song, zeit) {
+    const c = tonBereit();
+    if (!c) return;
+    const nr = MUSIK[song] ? song : 2;
+    musikStopp();
+    const ev = musikEreignisse(nr);
+    const dauerSong = MUSIK[nr].bilder / 60;
+    const t0 = typeof zeit === 'number' ? zeit : c.currentTime + 0.06;
+    const ende = dauerSong;
+    /* Jede Note klingt bis zur naechsten Note desselben Kanals. */
+    const naechste = new Array(ev.length).fill(ende);
+    const letzte = [-1, -1, -1, -1];
+    for (let i = ev.length - 1; i >= 0; i--) {
+      if (letzte[ev[i].ch] >= 0) naechste[i] = ev[letzte[ev[i].ch]].bild / 60;
+      letzte[ev[i].ch] = i;
+    }
+    for (let i = 0; i < ev.length; i++) {
+      const e = ev[i];
+      if (!e.freq) continue;
+      const start = t0 + e.bild / 60;
+      if (e.ch === 3) {                       /* Rauschen: NR41/NR42/NR43 */
+        /* Phase 158: Laenge bis zur naechsten Rausch-Note, Huelle aus NR42,
+           Tonhoehe aus NR43. $00 im Lautstaerkefeld heisst DAC aus = Stille. */
+        const dauer = Math.max(0.02, naechste[i] - e.bild / 60);
+        if (((e.env >> 4) & 0x0F) === 0) continue;
+        const q = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+        q.buffer = musikRauschpuffer(c);
+        q.loop = true;
+        f.type = 'bandpass';
+        f.frequency.setValueAtTime(Math.min(14000, Math.max(500, rauschHz(e.freq) / 2)), start);
+        f.Q.value = 0.7;
+        g.gain.setValueAtTime(0.0001, start);
+        for (const st of huelleStufen(e.env, dauer)) {
+          const wert = Math.max(st.v, 1) / 15;          /* 0 = aus, sonst hoerbar */
+          const laut = Math.max(0.0001, 0.05 * wert);
+          if (st.t === 0) g.gain.exponentialRampToValueAtTime(laut, start + 0.004);
+          else g.gain.setValueAtTime(laut, start + st.t);
+        }
+        g.gain.exponentialRampToValueAtTime(0.0001, start + dauer);
+        q.connect(f); f.connect(g); g.connect(c.destination);
+        q.start(start); q.stop(start + dauer + 0.01);
+        musikRauschQuellen.push(q);
+        window.__ml2RauschAnzahl = (window.__ml2RauschAnzahl | 0) + 1;
+        continue;
+      }
+      const dauer = Math.max(0.03, naechste[i] - e.bild / 60);
+      const o = c.createOscillator(), g = c.createGain();
+      if (e.ch === 2) o.setPeriodicWave(wellenform(c, wellenHex(nr, e.bild)));
+      o.frequency.setValueAtTime(131072 / (2048 - (e.freq & 0x7ff)), start);
+      /* Huellkurve aus NRx2, bei jeder Note neu; Welle: fester Pegelcode. */
+      g.gain.setValueAtTime(0.0001, start);
+      let letzter = 0.0001;
+      const stufen = e.ch === 2 ? [{ t: 0, v: 0 }] : huelleStufen(e.env, dauer);
+      for (const st of stufen) {
+        const faktor = e.ch === 2 ? PEGEL[(e.env >> 5) & 3] : st.v / 15;
+        letzter = Math.max(0.0001, 0.05 * faktor);
+        if (st.t === 0) g.gain.exponentialRampToValueAtTime(letzter, start + 0.004);
+        else g.gain.setValueAtTime(letzter, start + st.t);
+      }
+      g.gain.setValueAtTime(letzter, start + Math.max(0.012, dauer - 0.01));
+      g.gain.exponentialRampToValueAtTime(0.0001, start + dauer);
+      o.connect(g); g.connect(c.destination);
+      o.start(start); o.stop(start + dauer + 0.01);
+      musikOszis.push(o);
+    }
+    musikTimer = setTimeout(() => starteMusik(nr, t0 + dauerSong),
+                            Math.max(0, (t0 + dauerSong - c.currentTime) * 1000) + 5);
+    window.__ml2MusikLaeuft = true;
+    window.__ml2MusikSong = nr;
+    window.__ml2MusikDauer = ende;
+  }
+  /* Phase 163: Musik und Effekt sind im Original zwei getrennte Wunschbytes -
+     $A468 (Musik, 0..$2A, $FF = Stille) und $A460 (Effekt, einmalig). Der
+     Treiber behandelt sie in getrennten Zweigen ($10044 gegen $100DE), ein
+     Effekt kann die Musik also nicht starten, wechseln oder loeschen.
+     Der Stern ist Musik: Bank 0 $3488 setzt bei Item-Typ 4
+     $A271/$A272 = $0440 (1088 Bilder) und schickt Wunsch 4. Sobald der
+     Zaehler 0 ist, fordert $5D25 die Gebietsmusik $A292 erneut an - die
+     Musik kommt von selbst zurueck.
+     Der Nachbau haelt das als eigenen Zustand: Basis-Song (Gebiet), laufender
+     Song, Restbilder. Ein Musikwechsel ersetzt den vorherigen Zustand. */
+  let musikBasis = 0, musikAktiv = 0, musikRest = 0;
+  window.__ml2MusikZustand = () => ({ basis: musikBasis, aktiv: musikAktiv,
+    rest: musikRest, laeuft: !!window.__ml2MusikLaeuft, song: window.__ml2MusikSong | 0 });
+  function musikSetzen(song, bilder) {
+    const nr = MUSIK[song] ? song : 2;
+    musikAktiv = nr;
+    musikRest = bilder | 0;
+    if (window.__ml2MusikLog) window.__ml2MusikLog.push({ song: nr, bilder: bilder | 0 });
+    starteMusik(nr);
+  }
+  function musikBasisSetzen(song) {
+    musikBasis = MUSIK[song] ? song : 2;
+    musikSetzen(musikBasis, 0);
+  }
+  /* Je Bild: Zeitlimit herunterzaehlen, bei 0 die Gebietsmusik zurueckholen. */
+  function musikBild() {
+    if (!musikRest) return;
+    if (--musikRest > 0) return;
+    musikSetzen(musikBasis, 0);
+  }
+  /* Zeitlich begrenzte Musikzustaende (ROM-Wunsch -> Song, Bilder). */
+  const MUSIK_ZEIT = { stern: { song: 4, bilder: 1088 } };   // $0440 = 1088
+  function musikEreignis(name) {
+    const z = MUSIK_ZEIT[name];
+    if (!z) return false;
+    musikSetzen(z.song, z.bilder);
+    return true;
+  }
+  window.__ml2MusikEreignis = musikEreignis;
+  window.__ml2Musik = { ereignisse: musikEreignisse, starte: (song) => starteMusik(song),
+                        stoppe: musikStopp, songs: MUSIK, jeLevel: SONG_JE_LEVEL,
+                        songFuerLevel: songFuerLevel, kurve: musikKurve,
+                        huelle: huelleStufen, wellen: musikWellen,
+                        rauschPlan: rauschPlan, rauschHz: rauschHz,
+                        wellenBei: wellenHex, wellenform: wellenform,
+                        welleStandard: MUSIK_WELLE };
+  /* Phase 136, ROM-Ton 17 aus der ROM gelesen. Kette:
+       Verteiler $46FA (Bank 4, Datei 0x106FA), Eintrag 17 -> $4C72
+       Handler setzt hl = $4C89 (Datei 0x10C89) und springt in $4C4C
+       $111C7 schreibt 5 Bytes nach $FF1A-$FF1E = NR30-NR34, dann Byte 6
+     Bytes bei $4C89: 80 D8 20 C0 C6 02
+       NR30 $80 Wellenkanal an, NR31 $D8 Laenge, NR32 $20 Pegel 25 %,
+       NR33 $C0 und NR34 $C6 Frequenz, 02 = Zaehler fuer $A502.
+     Frequenz: Bits NR34&7 = 6, NR33 = C0 -> 11 Bit 0x6C0 = 1728,
+       131072 / (2048 - 1728) = 425,56 Hz.
+     Laenge: 256 - 0xD8 = 40 Schritte zu 1/256 s = 0,15625 s.
+     Wellenmuster: $4E58 setzt hl = $5B96, $4E43 schaltet den Kanal aus und
+     $52A7 kopiert 16 Bytes nach $FF30-$FF3F. Bytes bei $5B96 (Datei 0x11B96):
+       CC CC CC CC 00 00 00 00 CC CC CC CC 00 00 00 00
+     Das ist vier Schritte hoch, vier tief, also ein Rechteck mit 50 % Tastgrad.
+     Der Oszillator "square" trifft die Wellenform damit genau. */
+  const TON17 = {
+    tabelle: 0x46FA, eintrag: 0x4C72, daten: 0x4C89, welle: 0x5B96,
+    bytes: [0x80, 0xd8, 0x20, 0xc0, 0xc6, 0x02],
+    wellenBytes: [0xcc, 0xcc, 0xcc, 0xcc, 0x00, 0x00, 0x00, 0x00,
+                  0xcc, 0xcc, 0xcc, 0xcc, 0x00, 0x00, 0x00, 0x00],
+    freq: 425.56, dauer: 0.15625, pegel: 0.25,
+  };
+  window.__ml2Ton17 = TON17;
+  function tonSchuss() {
+    const c = tonBereit();
+    if (!c) return;
+    const t0 = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'square';
+    o.frequency.setValueAtTime(TON17.freq, t0);
+    g.gain.setValueAtTime(0.09 * TON17.pegel, t0);
+    g.gain.setValueAtTime(0.09 * TON17.pegel, t0 + TON17.dauer - 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + TON17.dauer);
+    o.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0 + TON17.dauer + 0.01);
+  }
+  let rohrTonGesetzt = false;
   let laeuft = false, pausiert = false, karteOffen = false;
   let letzteLeben = 3, totGesehen = false;
   let bilder = {}, acc = 0, letzteZeit = 0, raf = null;
@@ -109,25 +944,22 @@
     for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
     return out;
   }
-  function kachel(sheet, idx, dx, dy, flipX, flipY) {
+  function kachel(sheet, idx, dx, dy, flipX, flipY, groesse) {
+    const g = groesse || 8;
     const sx = (idx % 16) * 8, sy = Math.floor(idx / 16) * 8;
     if (flipX || flipY) {
       ctx.save();
-      ctx.translate(dx + (flipX ? 8 : 0), dy + (flipY ? 8 : 0));
+      ctx.translate(dx + (flipX ? g : 0), dy + (flipY ? g : 0));
       ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
-      ctx.drawImage(sheet, sx, sy, 8, 8, 0, 0, 8, 8);
+      ctx.drawImage(sheet, sx, sy, 8, 8, 0, 0, g, g);
       ctx.restore();
     } else {
-      ctx.drawImage(sheet, sx, sy, 8, 8, dx, dy, 8, 8);
+      ctx.drawImage(sheet, sx, sy, 8, 8, dx, dy, g, g);
     }
   }
-  /* Mario trägt im Original die OBJ-Palette 0 des Levels (OBP0). Die Posen
-     wurden in Level-1-Farben aufgenommen; hier werden sie auf die drei
-     OBP0-Farben des aktuellen Levels umgefärbt (nach Helligkeit). */
-  /* Mario-Bilder: mario.png ist die Grundfigur, die beiden Formen liegen
-     fertig umgefärbt daneben (tiles/mario_f1.png bis _f3.png). Kein getImageData
-     mehr: auf file:// sind Bildpixel gesperrt und warfen "The operation is
-     insecure" bzw. "canvas has been tainted". */
+  /* Mario-Bilder: mario.png ist der kleine Mario, tiles/mario_f1..f3.png sind
+     die drei Formen. Kein getImageData: auf file:// sind Bildpixel gesperrt
+     und warfen "The operation is insecure" bzw. "canvas has been tainted". */
   function bild(src) {
     if (bilder[src]) return Promise.resolve(bilder[src]);
     return new Promise((ok, fehler) => {
@@ -261,11 +1093,11 @@
 
   /* ---------------- Levelauswahl ---------------- */
   /* Sieben Level haben in den Originaldaten keinen Zielblock ($4A/$4B):
-     06, 10, 14, 17, 20, 24, 25 (daten.js, ziele: []). Der Abschlussausloeser
-     der ROM (Boss-Tod, Auto-Scroll-Ende, Timer, Event-Bytecode) ist nicht
-     belegt; deshalb wird das Level sichtbar gekennzeichnet und keine
-     Ersatz-Bossroutine eingebaut. */
-  const ZIEL_HINWEIS = ' · Abschluss nicht belegt';
+     06, 10, 14, 17, 20, 24, 25 (daten.js, ziele: []). Im Original enden sie
+     nach dem Boss; der Bossraum selbst ist im ROM nicht belegt und wird im
+     Nachbau aus der groessten Gegnerfigur des Levels gebaut (kern.js,
+     Phase 132). */
+  const ZIEL_HINWEIS = ' · Boss';
   function ohneZiel(nr) {
     const d = ML2Daten.level[String(nr)];
     return !!d && Array.isArray(d.ziele) && d.ziele.length === 0;
@@ -447,6 +1279,11 @@
       xmin = Math.min(xmin, sx); xmax = Math.max(xmax, sx + 8);
     }
     const gespiegelt = o.richtung > 0;
+    /* Phase 132: der Boss wird mit doppelter Kachelgroesse gezeichnet. */
+    const skal = o.boss ? 2 : 1;
+    /* Phase 161: die Glocke schwingt nach dem Laeuten hin und her. */
+    const schwung = o.kind === 23 && o.schwing > 0
+      ? Math.round(Math.sin(o.schwing / 7) * 3) : 0;
     for (const [dy, dx, tile, attr] of teile) {
       const sy = dy > 127 ? dy - 256 : dy;
       let sx = dx > 127 ? dx - 256 : dx;
@@ -457,8 +1294,9 @@
          ueber 32 Level); der fruehere +16-Anker liess alle Gegner 16 px
          tiefer im Boden stehen. Zusatzversatz je Art nur bei belegter
          Ausnahme (Y_VERSATZ in kern.js). */
-      kachel(sheet, tile, o.x + sx - ox,
-        o.y + sy + (o.yVersatz === undefined ? 0 : o.yVersatz) - oy, fx, !!(attr & 0x40));
+      kachel(sheet, tile, o.x + sx * skal - ox + schwung,
+        o.y + (sy + (o.yVersatz === undefined ? 0 : o.yVersatz)) * skal - oy,
+        fx, !!(attr & 0x40), 8 * skal);
     }
   }
 
@@ -601,14 +1439,16 @@
     ctx.fillRect(x + 3, y + 3, 2, 2);
   }
 
-  /* Zustandsfarben (Phase 33): die ROM-Grafik der Formen (Super/Feuer/Hase)
-     ist nicht zugeordnet, deshalb sind die Zustaende ueber Palette und
-     Hasenohren gekennzeichnet. Die Faehigkeiten selbst sind echt. */
+  /* Phase 127: Die Formen sind die echten ROM-Figuren (PyBoy, L01, $A216 =
+     1/2/3): Super/Hase/Feuer sind 16x32 (vier OAM-Reihen, Fuesse auf derselben
+     Hoehe wie beim kleinen Mario), klein ist 16x24. Das Blatt hat fuenf
+     Posen nebeneinander (stehen, laufen 1/2, Tod, ducken; Duckbild 16x16).
+     Frueher waren f1..f3 nur Umfaerbungen von mario.png, deshalb war Mario
+     nach dem Pilz weiss. */
   let formBilder = null;
+  const GROSS_HOEHE = 32;
   function marioBild(power) {
-    if (!tiles || !tiles.mario) return null;
-    if (!power) return tiles.mario;
-    return (formBilder && formBilder[power]) || tiles.mario;
+    return (power && formBilder && formBilder[power]) || tiles.mario;
   }
   /* Dunkler Umriss von Marios Bild fuer die Weltkarte. */
   let marioSchatten = null;
@@ -624,14 +1464,6 @@
     g.fillRect(0, 0, c.width, c.height);
     marioSchatten = c;
     return c;
-  }
-  function zeichneOhren(dx, dy) {
-    ctx.fillStyle = '#fff0f4';
-    ctx.fillRect(dx + 3, dy - 6, 3, 7);
-    ctx.fillRect(dx + 10, dy - 6, 3, 7);
-    ctx.fillStyle = '#e08aa0';
-    ctx.fillRect(dx + 4, dy - 4, 1, 4);
-    ctx.fillRect(dx + 11, dy - 4, 1, 4);
   }
 
   /* Mario: fuenf Posen als 16x24-Frames (stehen, laufen 1/2, Sterben,
@@ -656,33 +1488,44 @@
        Welt-Y (L01: OAM-Oberkante 98 bei y 468/cam 448). */
     const dx = Math.round(z.x - ox);
     const dy = Math.round(z.y - oy) + 6;
-    const bild = marioBild(z.power) || tiles.mario;
+    const bild = marioBild(z.power);
     /* Phase 48: Ducken ist im ROM eine eigene 16x16-Figur aus den Kacheln
        47/46/63/62 (OAM y 122/130). Frame 4 wird 8 px tiefer gesetzt, damit
        die Füße auf dem Boden bleiben. */
     const duck = z.duck && z.boden;
-    const hoehe = duck ? 16 : 24;
-    const dyBild = dy + (duck ? 8 : 0);
+    /* Phase 127: Die Formen sind 16x32 und wachsen nach oben (Fuesse bleiben,
+       Oberkante 8 px hoeher). Das Duckbild liegt bei ihnen im unteren
+       Blattstreifen, beim kleinen Mario in den oberen 16 Zeilen; es sitzt
+       8 px tiefer, damit die Fuesse stehen bleiben. */
+    const gross = z.power > 0;
+    const hoehe = duck ? 16 : (gross ? GROSS_HOEHE : 24);
+    const sy = gross && duck ? GROSS_HOEHE - 16 : 0;
+    const dyBild = dy + (duck ? 8 : (gross ? 24 - GROSS_HOEHE : 0));
     /* Die Posen zeigen nach rechts. Nach rechts = Originalbild, nach links
        = gespiegelt (im Original Flip-Bit $FFDD Bit 5). */
     if (z.spin) {
-      /* Phase 43: Down in der Luft (ROM $126F) dreht das Bild. */
+      /* Phase 161: Stampfsprung. Vorher drehte das Bild in vier Schritten um
+         je 90 Grad; das sah aus wie ein Rad, nicht wie der Bohrer. Jetzt
+         klappt die Figur alle 2 Bilder um (4 Phasen) und kippt dabei leicht
+         nach vorn und hinten - eine schnelle Drehung um die Hochachse, klar
+         vom normalen Sprung zu unterscheiden. */
+      const ph = Math.floor(z.frame / 2) % 4;
       ctx.save();
-      ctx.translate(dx + 8, dy + 12);
-      ctx.rotate((Math.floor(z.frame / 4) % 4) * Math.PI / 2);
+      ctx.translate(dx + 8, dyBild + hoehe / 2);
+      ctx.rotate(ph === 1 ? 0.26 : ph === 3 ? -0.26 : 0);
       if (z.blick < 0) ctx.scale(-1, 1);
-      ctx.drawImage(bild, pose * 16, 0, 16, 24, -8, -12, 16, 24);
+      if (ph === 1 || ph === 2) ctx.scale(-1, 1);
+      ctx.drawImage(bild, pose * 16, sy, 16, hoehe, -8, -hoehe / 2, 16, hoehe);
       ctx.restore();
     } else if (z.blick < 0) {
       ctx.save();
       ctx.translate(dx + 16, dyBild);
       ctx.scale(-1, 1);
-      ctx.drawImage(bild, pose * 16, 0, 16, hoehe, 0, 0, 16, hoehe);
+      ctx.drawImage(bild, pose * 16, sy, 16, hoehe, 0, 0, 16, hoehe);
       ctx.restore();
     } else {
-      ctx.drawImage(bild, pose * 16, 0, 16, hoehe, dx, dyBild, 16, hoehe);
+      ctx.drawImage(bild, pose * 16, sy, 16, hoehe, dx, dyBild, 16, hoehe);
     }
-    if (z.power === 2) zeichneOhren(dx, dy);
   }
   /* Aufsteigende Münze über einem Block (aus kern.js: effekte). */
   function zeichneMuenzeEffekt(e, z) {
@@ -734,8 +1577,13 @@
     else if (z.sieg === 'geheim') elHudZiel.textContent = 'Geheimer Ausgang ($4B)';
     else if (z.sieg === 'tuer') elHudZiel.textContent = 'Tür ($50/$51)';
     else if (z.sieg === 'rohr') elHudZiel.textContent = 'Röhre ($4C–$4F)';
-    else if (Array.isArray(z.ziel) && z.ziel.length === 0) elHudZiel.textContent = 'Abschluss nicht belegt';
-    else elHudZiel.textContent = '';
+    else if (z.sieg === 'boss') elHudZiel.textContent = 'Boss besiegt';
+    else {
+      const b = (z.objekte || []).find(o => o.boss && o.aktiv && !o.tot);
+      if (b) elHudZiel.textContent = 'Boss: ' + b.hp + '/' + b.hpMax;
+      else if (Array.isArray(z.ziel) && z.ziel.length === 0) elHudZiel.textContent = '';
+      else elHudZiel.textContent = '';
+    }
     elHinweis.textContent = z.a221 === 16 ? 'Röhrenfahrt …' : '';
   }
 
@@ -1205,16 +2053,34 @@
     landeBilder = Math.max(0, landeBilder - 1);
     const vorherBoden = zustand.boden;
     zustand = TGKern.schritt(tasten);
-    if (zustand.muenzen > letzteMuenzen) { letzteMuenzen = zustand.muenzen; tonMuenze(); }
-    else if (zustand.muenzen < letzteMuenzen) letzteMuenzen = zustand.muenzen;
+    /* Phase 160: eine zentrale Zuordnung (KLANG), je Ereignis genau ein Ton.
+       Mehrfachmeldungen im selben Bild zaehlen einmal; verschiedene Ereignisse
+       blockieren sich nicht. 'super' faellt weg, weil das Aufnehmen schon
+       'power' meldet. */
     const meld = zustand.meldungen || [];
-    if (meld.indexOf('panzer') >= 0) tonPanzer();
-    if (meld.indexOf('feuer') >= 0) tonFeuer();
-    if (meld.indexOf('gegner') >= 0) tonGegner();
+    const meldSet = new Set(meld);
+    if (zustand.muenzen > letzteMuenzen) {
+      letzteMuenzen = zustand.muenzen;
+      if (!meldSet.has('muenze')) klang('muenze');
+    } else if (zustand.muenzen < letzteMuenzen) letzteMuenzen = zustand.muenzen;
+    for (const name of meldSet) {
+      if (name === 'super') continue;
+      /* Phase 163: Ein Musikereignis ersetzt die Musik und spielt keinen
+         Effekt. Effekte daneben lassen die Musik unberuehrt. */
+      if (musikEreignis(name)) continue;
+      const art = KLANG[name];
+      if (art) klang(art);
+    }
+    musikBild();
+    if (zustand.sieg === 'rohr' && !rohrTonGesetzt) { rohrTonGesetzt = true; klang('rohr'); }
     if (!vorherBoden && zustand.boden && zustand.tot === 0) landeBilder = 6;
     tick++;
-    if (zustand.tot > 0) totGesehen = true;
+    if (zustand.tot > 0) {
+      if (!totGesehen) musikStopp();     // Phase 163: Tod ist Musikpause
+      totGesehen = true;
+    }
     if (totGesehen && zustand.tot === 0) {
+      if (musikBasis && !window.__ml2MusikLaeuft) musikBasisSetzen(musikBasis);
       if (letzteLeben <= 1 && zustand.leben >= 3) {
         totGesehen = false;
         letzteLeben = zustand.leben;
@@ -1231,6 +2097,7 @@
       siegGemeldet = true;
       endGrund = zustand.sieg;
       laeuft = false;
+      musikStopp();          // Phase 163: das Ziel ist Musik, kein Effekt
       const geheim = zustand.sieg === 'geheim';
       fortschritt[levelNr] = true;
       fortschrittSpeichern();
@@ -1260,7 +2127,8 @@
         wkZeichne();
       } else {
         karteZeigen('gewonnen',
-          geheim ? 'Geheimer Ausgang gefunden' : 'Ziel erreicht',
+          geheim ? 'Geheimer Ausgang gefunden'
+            : zustand.sieg === 'boss' ? 'Boss besiegt' : 'Ziel erreicht',
           'Level ' + levelNr + ' geschafft. Münzen: ' + zustand.muenzen + '.',
           'Nochmal', 'Startbildschirm');
       }
@@ -1334,9 +2202,18 @@
     if (!buehne || elSpiel.hidden) return;
     const r = buehne.getBoundingClientRect();
     if (r.width < 8 || r.height < 8) return;
-    const s = Math.min(r.width / 160, r.height / 144);
-    cvs.style.width = Math.max(160, Math.floor(160 * s)) + 'px';
-    cvs.style.height = Math.max(144, Math.floor(144 * s)) + 'px';
+    /* Phase 128: nur ganzzahlige Vergroesserung. Bei einem krummen Faktor
+       (z. B. 3,35) bekommt eine Spielspalte 3 oder 4 Bildschirmspalten, und
+       beim Scrollen zittern die Kanten.
+       Phase 129: Der Faktor zaehlt in GERAETEPixeln. Bei Windows-Skalierung
+       125/150 % waeren 3 CSS-Pixel 3,75 bzw. 4,5 Geraetepixel - wieder
+       ungleich. Darum k ganzzahlig in Geraetepixeln waehlen und die
+       CSS-Groesse durch den Geraetefaktor teilen. */
+    const dpr = window.devicePixelRatio || 1;
+    const k = Math.max(1, Math.floor(Math.min(r.width * dpr / 160, r.height * dpr / 144)));
+    cvs.style.width = (160 * k / dpr) + 'px';
+    cvs.style.height = (144 * k / dpr) + 'px';
+    cvs.dataset.massstab = String(k);
   }
   function zeigeBuehne() {
     elStart.hidden = true;
@@ -1390,6 +2267,8 @@
       startLaeuft = false;
       startKnoepfe(false);
       trainerWahl = null;
+      rohrTonGesetzt = false;
+      musikBasisSetzen(songFuerLevel(levelNr));
       ansichtSpiel();
       karteSchliessen();
       laeuft = true;

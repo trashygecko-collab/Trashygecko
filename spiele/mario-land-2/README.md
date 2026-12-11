@@ -1,9 +1,22 @@
 # Super Mario Land 2 – 6 Golden Coins (Nachbau)
 
+
 Einzelspieler-Nachbau mit 32 Leveln und sieben geheimen Ausgängen, gebaut nach der
 ROM-Rekonstruktion (Phasen 7–11). Läuft komplett lokal, ohne Server, ohne Netz.
 
-Stand: **Version 1.25.22** (Phase 86: Schwebegenger stehen still).
+Stand: **Version 1.25.63** (Phase 163: Musik und Effekte getrennt wie im Original,
+Stern ist ein Musikzustand; Phase 162: Objekte verschwinden nicht mehr, wenn sie
+aus dem Bild laufen; Phase 161: Level 1 spielbar gemacht - Rueckwurf beim Linkslauf,
+Stampfsprung, Glocke, verschwindende Items, Koopa-Seitenkontakt; Phase 160: Sound-Zuordnung nach den ROM-Wuenschen korrigiert;
+Phase 158: Rauschkanal aus NR42/NR43;
+Phase 157: Kamera im Browser gemessen, Panzer-
+Ablauf geprüft, Hitboxen abgesichert, Testfehler behoben; Phase 156: drei Spielfehler behoben – Panzer als Item,
+Hitbox von Art 9, Kamera beim Rueckwaertslaufen; Phase 127: echter großer Mario, Art-21-Herz aufnehmbar;
+Phase 128: ganzzahliger Bildmaßstab gegen das Zittern beim Scrollen;
+Phase 129: Maßstab zählt Gerätepixel, auch bei Windows-Skalierung 125/150 %;
+Phase 130: Zeitablauf tötet; Phase 131: alle Ausgänge geprüft; Phase 132: Bosse in den sieben Bossleveln;
+Phase 133: Piranha- und Kanonen-Geschosse; Phase 134: ROM-Ton 17 beim Schuss;
+Phase 135: Schwebeobjekte gemessen; Phase 136: Ton 17 aus der ROM).
 
 ## Steuerungs- und Spezialbewegungs-Audit (Phase 43, 1.19.9)
 
@@ -37,6 +50,252 @@ unten).
 (`$A287=8`) A halten: 1 px/Bild, `$A201` steigt bis 73, Regression 452 → 392 →
 452. Ducken L01: y bleibt 468, x bleibt 34, OAM y 114 → 122 (x 42/50 bleibt). Down-Spin
 L01: `$A268` wird 255, sobald Down in der Luft liegt; mit A bleibt V 75.
+
+## Phase 163: Musik und Effekte getrennt (1.25.63)
+
+Sicherung vorher: `arbeit/temp/phase163/sicherung/`. Grundlage ist das
+Disassembly (`temp/marioland2-disasm/main.asm`) und der ROM selbst, nicht der
+Klangvergleich.
+
+**Was das Original macht (gelesen, nicht gehoert):**
+
+* Zwei getrennte Wunschbytes: **`$A468` = Musik** (0…$2A, `$FF` = Stille) und
+  **`$A460` = Effekt** (einmalig). `_UpdateSound` ($10030, Bank 4) verzweigt
+  getrennt: `$10044` liest `$A468`, `$100DE` den Effekt. Ein Effekt kann die
+  Musik also nicht starten, wechseln oder loeschen.
+* `StartMusic` ($1145A) entscheidet ueber das Tempo: Wuensche 2, 3, $0C, $0F,
+  $18 laufen normal, Wunsch $09 schnell (`sFastMusic` = $A50D). Das ist die
+  Musik bei knapper Zeit (Timer < $11 s, `$5DB4`).
+* **Der Stern ist Musik.** Bank 0 `$3488`, Item-Typ 4: `$A271/$A272 = $0440`
+  (1088 Bilder = 18,1 s) und Musikwunsch 4. Kein Effekt.
+* **Rueckweg von selbst:** `$5D25` prueft den Zaehler `$A271/$A272` in jedem
+  Bild; ist er 0 und laeuft nicht gerade die Schnellmusik, wird die
+  Gebietsmusik `$A292` erneut angefordert.
+* Levelende und Boss sind ebenfalls Musikwuensche (12, 24, 26, 30 …), kein
+  Effekt; der Tod schreibt gar kein `$A460`.
+
+**Der Fehler im Nachbau:** `KLANG.stern` spielte die 44 Aufrufe lange
+Arpeggio-Spur als normalen Effekt, waehrend die Hintergrundmusik weiterlief -
+genau das gemeldete „besonderer Sound als Spieleffekt“.
+
+**Umsetzung in `spiel.js`:**
+
+* `musikSetzen(song, bilder)` ersetzt den laufenden Musikzustand (stoppt die
+  alte Spur, startet die neue), `musikBasisSetzen()` merkt sich die
+  Gebietsmusik, `musikBild()` zaehlt das Zeitlimit herunter und holt danach die
+  Gebietsmusik zurueck - der Weg von `$5D25`.
+* `MUSIK_ZEIT = { stern: { song: 4, bilder: 1088 } }`; `musikEreignis()` laeuft
+  im Bild **vor** der Effekttabelle, ein Musikereignis spielt keinen Effekt.
+* `KLANG.stern` ist entfernt. Effekte (`klang`, `tonRom`, `tonSpur`) enthalten
+  keinen Musikaufruf mehr.
+* Levelstart setzt die Basis, das Ziel stoppt die Musik (Jingle statt
+  Dauerbeschallung), der Tod haelt sie an und der Neustart setzt sie fort.
+* Pruefspuren fuer Tests: `__ml2MusikZustand()`, `__ml2TonLog`,
+  `__ml2MusikLog`.
+
+**Browser (Chromium, echte Tasten, je Fall frische Seite):**
+
+| Fall | erwartet (ROM) | gemessen |
+|---|---|---|
+| Start | Gebietsmusik laeuft | `basis 2, aktiv 2, laeuft true` |
+| Stern | Musik wechselt auf Wunsch 4, 1088 Bilder | `aktiv 4, rest 1013`, kein Effekt `stern` |
+| waehrend Stern | Effekte daneben, Musik bleibt | `sprung, stomp, sprung`, `aktiv 4, rest 900` |
+| Sternende | Gebietsmusik zurueck | nach 18 s `aktiv 2, rest 0`, Wechsel 2→4→2 |
+| Sprung/Muenze/Gegner/Panzer | nur Effekte | `muenze, stomp, treffer, panzer`, Musik 2 durchgehend |
+| Levelabschluss | Musik aus, Jingle | `sieg normal`, `laeuft false`, Ton `ziel` |
+
+3 von 3 Faellen ok, keine Seitenfehler. Phase 160 (14/14), 161 (8/8) und 162
+(4/4) bleiben gruen; in Phase 160 ist `stern` jetzt ohne Effekt.
+
+**Tests:** neu `pruefung163.js` 16 (Stern ist Musik, 1088 = `STERN_DAUER`,
+Effekte ohne Musikaufruf, Reihenfolge im Bild, Daten vorhanden);
+`pruefung160.js` 40. Cache-Stempel `spiel.js?v=176`.
+
+**Offen:** Die Notendaten des Sterns sind nicht aus dem ROM geholt - der
+Nachbau spielt fuer Wunsch 4 die gemessene Song-4-Spur. Zeit und Verhalten
+(Wechsel, Rueckkehr, kein Effekt) stimmen mit dem ROM ueberein; ob die Melodie
+dieselbe ist, ist nicht belegt. Die Descriptor-Tabelle `$5244` (Wunsch →
+Spurdaten, z. B. Wunsch 4 → `$779B`) ist noch nicht dekodiert.
+
+## Phase 162: Nichts verschwindet beim Verlassen des Bildes (1.25.62)
+
+Sicherung vorher: `arbeit/temp/phase162/sicherung/` (kern, spiel, html, README,
+pruefung161). Phase 161 hatte nur die Items umgestellt und dabei den Kern des
+Problems stehen lassen. Der Spieler hat zwei Fehler erneut gesehen: ein Panzer,
+der nach dem Stampfer nach unten faellt, und eine ganze Schildkroete, die aus
+dem Bild laeuft.
+
+**Ursachen - es waren drei unabhaengige Stellen:**
+
+1. **Die 160-px-Raeumung** ($42D5) in der Objektschleife (`kern.js`, Ende des
+   Durchlaufs) rief fuer alles ausser Items `abmelden(o, true)`. Das setzt
+   Byte +2 auf „verbraucht“ (2) **und** die Position auf die Leveldaten
+   zurueck. Ein Koopa, der aus dem Bild lief, sprang damit auf `x0`, war
+   inaktiv und wurde wegen `verbraucht` nie wieder geweckt - fuer den Spieler
+   weg.
+2. **Der Panzer-Zweig** loeschte mit `o.y > 800 → o.tot = true` (drei Stellen:
+   Flug, Rollen, Ruhen). Ein Panzer, der in eine Luecke faellt, war damit
+   geloescht, sobald er unter dem Level ankam.
+3. **Die Gegnerpruefung** bei `o.y > 800` rief `abmelden(o, false)`: kein
+   Verbrauch, aber Positionsreset mitten im Fall (Teleport zurueck zum
+   Startpunkt, unsichtbar).
+
+**Regel jetzt:** `einfrieren(o)` setzt nur `fern = true` und `aktiv = false` -
+Position, Art, Richtung, Panzer-/Rollzustand, Animationszaehler bleiben
+unveraendert. Geweckt wird am Anfang des naechsten Durchlaufs, sobald die
+Kamera wieder hoechstens `FERN_WECK` (144 px) entfernt ist; dann laeuft das
+Objekt genau dort weiter. Weg ist nur noch, was ein echtes Spielereignis
+erledigt hat: `besiegt` (Gegner tot, Panzer umgefahren), eingesammelt
+(`tot`), Geschoss-Zeit abgelaufen. `verbraucht` setzt niemand mehr.
+
+**Gemessen (Node, `pruefung162.js`, 27 Pruefungen):**
+Panzer nach dem Stampfer ueber einer Luecke faellt 354 px und liegt danach
+`tot: false, fern: true, verbraucht: false`, x unveraendert auf 2911.
+Rollender Panzer toetet den Koopa (der bleibt `tot`), existiert mit der Kamera
+auf 2400 weiter. Koopa, dessen Kamera auf 2500 springt, steht bei x 2948
+`fern`, ohne Verbrauch, `|x - x0| = 28`; bei Rueckkehr `aktiv`, x 2948 ± 4,
+gleiche Richtung. Feuerblume: draussen `fern`, zurueck an derselben
+Weltposition (Δ < 1 px). Aufgesammelte Blume bleibt `tot`. Nach `neu()`
+schläft kein Objekt mehr, alle stehen auf `x0/y0`.
+
+**Browser (Chromium, echte Tasten, je Fall frische Seite):**
+`panzer_fall` Panzer faellt von y 448 auf 802, `tot: false, fern: true`,
+x 2911 gehalten, Art 2; `koopa_laeuft` Koopa bei Bild-X 274 (Kamera 2753)
+`fern` ohne Verbrauch, nach Rueckkehr `aktiv`; `panzer_rollen` Panzer rollt
+2992 → 3042 → 3080 weiter, waehrend die Kamera auf 2400 steht, danach Art 2 und
+3 Leben; `blume_weg` Blume aufgenommen (`power` 0 → 3, `tot: true`) und nach
+Kamera vor/zurueck nicht wieder da. 4 von 4 Faellen ok, keine Seitenfehler.
+Phase 161 bleibt gruen (8 von 8 Faellen).
+
+**Nicht geloescht, aber nicht mehr erreichbar:** ein Panzer, der unter das
+Level faellt (y > 800), schlaeft bei y 802 und kann nie geweckt werden - das
+ist die Levelgrenze, keine Bildgrenze. Geschosse behalten ihre Lebenszeit
+(`SCHUSS_LEBEN`); sie sind keine Objekte, die wieder ins Bild laufen.
+
+**Tests:** `pruefung.js` 558, `integration.js` 18, `pruefung156.js` 18,
+`pruefung157.js` 14, `pruefung159.js` 18, `pruefung160.js` 39,
+`pruefung161.js` 17, neu `pruefung162.js` 27. Cache-Stempel
+`kern.js?v=148`, `spiel.js?v=175`.
+
+## Phase 161: Level 1 spielbar (1.25.61)
+
+Sicherung vorher: `arbeit/temp/phase161/sicherung/` (kern, spiel, html, README,
+pruefung160). Grundlage sind nur der aktuelle Code und Messungen am laufenden
+Spiel; Phase 156-160 bleiben erhalten.
+
+**1. Rueckwurf beim Linkslauf (Ursache gefunden).** Der „Freistoss“ `$1413`
+(`mario.x += 1`) prueft die linke Kante an y+20/32/40 und schob Mario Bild fuer
+Bild 1 px nach rechts, sobald seine *Brust* eine Ziegelreihe ueber ihm
+beruehrte. Beim Rueckwaertslaufen unter einem Block sah das aus wie ein
+Abprallen; zusaetzlich riss die Kamera-Grenze `cam.x >= x-16` das Bild um bis
+zu 17 px mit. Jetzt gilt der Stoss nur am Boden und nur fuer die Beine
+(y+32/y+40) - dieselbe Probe, die auch die Seitenroehre ($18A6) liest.
+Gemessen (Node, 1400 Bilder rechts, 1600 links mit Spruengen): **0 Bilder mit
+Rueckwaerts-Schritt** (vorher 553), Bildversatz hoechstens 2 px.
+Browser (echte Tasten, 260 Bilder): groesster Bildschritt 1 px, groesster
+Kamerasprung 2 px.
+
+**2. Stampfsprung.** Er verlangte `power > 0`, kleiner Mario konnte also gar
+nicht stampfen. Jetzt jede Form ausser der Karotte (Power 2, $126F). Die
+Kopfprobe laeuft beim Stampfen in jedem Bild, nicht nur beim Steigen
+(`mario.spin || mario.vIdx > 24`). Animation: statt Vierteldrehung um 90 Grad
+klappt die Figur alle 2 Bilder um und kippt ±0,26 rad - eine schnelle Drehung
+um die Hochachse. Browser: 23 Bilder `spin`, genau 1 Ziegel zerstoert
+(5 -> 4 in der Reihe ueber Mario).
+
+**3. Glocke.** Sie verschwand im Kontaktbild (`o.tot = true`) und sah damit wie
+ein zerbrechender Block aus. Jetzt bleibt sie stehen, laeutet einmal
+($A460=12), setzt den Wiedereinstieg und schwingt 96 Bilder aus (±3 px,
+`Math.sin(schwing/7)`); nach einem Tod steht sie weiter da. Browser:
+Meldung `glocke` 1x, `schwing` 50 -> 7, Wiedereinstieg gesetzt, Glocke nie weg.
+
+**4. Items verschwanden.** Die Regel „160 px neben der Kamera = Listeneintrag
+verbraucht“ (Byte +2 = 2) gilt im Original fuer Gegner (gemessen Art 1/9).
+Items und Panzer wurden damit aber fuer immer geloescht - die Feuerblume war
+weg, sobald sie aus dem Bild lief. Jetzt werden `klasse item/pose` und Panzer
+nur abgemeldet und kommen an ihrer Levelposition wieder. Browser: Blume
+`aktiv false` ausserhalb, `aktiv true` bei Rueckkehr, Position 3016 unveraendert.
+
+**5. Koopa seitlich.** Der Seitenkontakt machte den Koopa zum Panzer und Mario
+blieb unverletzt - die Schildkroete „starb“ beim Anlaufen. Jetzt kostet der
+Seitenkontakt den Zustand (bzw. das Leben), der Koopa bleibt Art 1; nur der
+Stampfer von oben erzeugt den Panzer. Zusatz: der Trainer (`unverwundbar`)
+schaltet nur den Schaden ab, nicht den Stampfer.
+
+**6. Zufaellige Darstellung.** Ursache war dieselbe Verbrauchsregel: ein
+abgemeldetes Item war dauerhaft weg und tauchte nie wieder auf, ein Panzer
+verschwand im Fall. Beides folgt jetzt demselben Weg (abmelden statt
+verbrauchen). Zusaetzlich bleibt die Kamera ruhig, weil der `$1413`-Stoss im
+Sprung nicht mehr laeuft.
+
+**Browserpruefung (Chromium, echte Tasten, Level 1, je Fall frische Seite):**
+Linkslauf mit Sprung 260 Bilder ohne Rueckwurf; Stampfsprung 23 Spin-Bilder und
+1 Ziegel; Glocke laeutet/schwingt/bleibt; Feuerblume kommt zurueck; Koopa
+seitlich: Leben 3 -> 2, Koopa bleibt Art 1; Koopa von oben: Art 2 mit
+`panzer`; Panzer aufnehmen/Tragen/Werfen/Landen+Rotieren; Kamera 12 s nach
+rechts und 13 s zurueck - 23 Objekte vorher und nachher an denselben
+Levelpositionen. Offen: den *rollenden* Panzer im Browser ein zweites Mal
+aufnehmen (Zeitfenster zu knapp; `pruefung156.js` deckt es ab).
+
+**Tests:** `pruefung.js` 558, `integration.js` 18, `pruefung156.js` 18,
+`pruefung157.js` 14, `pruefung159.js` 18, `pruefung160.js` 33, neu
+`pruefung161.js` 17. Cache-Stempel `kern.js?v=147`, `spiel.js?v=173`.
+
+## Phase 160: Sound-Zuordnung (1.25.60)
+
+Die Effektnummern im Nachbau waren gegen das Originale vertauscht: `spiel.js`
+nannte den Sprungton (ROM `$A460=1`, `$47D1`) `block` und den Blocktreffer
+(`$A460=2`, `$4866`) `bump`. Damit spielte Mario beim Absprung den Blocksound,
+und für das Springen gab es gar kein eigenes Ereignis.
+
+Gemessen am laufenden Original (PyBoy, `arbeit/temp/phase160/`):
+
+| Ereignis | `$A460` | Startadresse | Aufrufe | Tonhoehen |
+|---|---|---|---|---|
+| Springen | 1 | `$47D1` | 79 | 341 / 409 / 455 Hz in neuen Stufen |
+| Block von unten | 2 | `$4866` | 56 | 1111, 683, 630 Hz |
+| Gegner von oben | 3 | `$48E2` | 32 | 3972 Hz |
+| Roehre, Tuer | 5 | `$4988` | 68 | 410 Hz |
+| Schaden | 6 | `$49ED` | 9 | 1365 / 1490 Hz |
+| Muenze | 7 | `$4A28` | – | – |
+| Ziel erreicht | 8 | `$4AA3` | 60 | 780 -> 1260 Hz |
+| Extraleben | 9 | `$4ADE` | 20 | 256 -> 189 Hz |
+| Feuer | 10 | `$4B14` | – | – |
+| Glocke | 12 | – | – | – |
+| Stern | 13 | `$4C13` | 44 | 102 -> 4096 Hz |
+| Schuss | 17 | `$4C89` | – | – |
+| Panzer aufnehmen | 20 | `$4D32` | 65 | 356 -> 1214 Hz |
+
+Der Sprung schreibt im Original `$A460=1`, der Blocktreffer `=2`, der Stomp
+`=3` – geprüft im laufenden Spiel, nicht nur aus der Treibertabelle gelesen.
+Den Todeseffekt gibt es im Original nicht (beim Tod schreibt das Spiel
+`$A460` nicht; der Tod laeuft ueber die Musik). Fuer den Nachbau bleibt ein
+kurzer fallender Dreiklang als Ersatz.
+
+Umsetzung:
+
+* `kern.js` meldet an den Absprungstellen `sprung` (Boden, Wasserzug).
+  Der Sprungblock meldet weiter nur `block`, weil `$19F6` wie der
+  Blocktreffer `$A460=2` schreibt.
+* `spiel.js` hat eine zentrale Tabelle `KLANG` (Meldung -> Klang), die
+  gemessenen Stufenfolgen (`STUFEN`) und Frequenzspuren (`SPUR`), und eine
+  einzige Abspielstelle `klang()`. `schritt()` spielt je Bild jedes Ereignis
+  genau einmal: Mehrfachmeldungen werden entdoppelt, `super` faellt weg
+  (das Aufnehmen meldet schon `power`). Gleichzeitige Ereignisse blockieren
+  sich nicht, weil jeder Klang eine eigene Stimme bekommt.
+* Die Tonhoehen sind die im Original gelesenen Werte (ein Schritt je Bild),
+  nicht neu erfunden. Die fuenf Frequenzspuren (`pilz`, `ziel`, `leben`,
+  `stern`, `panzer`) stehen seit Phase 161c **zeichengenau** so in `spiel.js`,
+  wie sie in `temp/phase160/hz.json` stehen (eine Frequenz je Treiberaufruf,
+  36/60/20/44/65 Werte). Vorher waren sie auf ganze Hz gerundet - der
+  Unterschied war hoechstens 0,5 Hz, die Werte selbst waren aber gemessen und
+  nicht nachgebaut. Jede Spur in `hz.json` ist vorhanden; es fehlt keine.
+
+Geprüft: `pruefung160.js` (seit Phase 161c 39 Pruefungen, Meldungen und Daten), danach im
+echten Browser mit echten Tasten je Aktion (Sprung, Block, Muenze, Gegner von
+oben, Gegner seitlich, Schaden, Pilz, Stern, Extraleben, Panzer aufnehmen und
+werfen, Ziel, Kette) – 13 Faelle ohne Seitenfehler. Cache-Stempel
+`kern.js?v=146`, `spiel.js?v=172`.
 
 ## Phase 47: Bohrersprung-Blocktabelle (1.22.3)
 
@@ -339,15 +598,18 @@ gleicher Tasteneingabe.
   (Chromium) bewegen sich die Gegner sichtbar, kein Zittern, Stampfen tötet,
   Seitenkontakt kostet ein Leben; Trainer-Prüfung 34/34.
 
-**Noch nicht rekonstruiert** (bewusst ohne Vermutung): die Bosse in Level 6,
-10, 14, 17, 20, 24, 25 (diese Level haben keinen `$4A/$4B`-Zielblock, sind im
-Original nur nach Bossbesiegung abschließbar; ein Durchspielversuch in Level 6
-endete vor dem Boss), die 79 „Effekt, verschwindet“- und 7
+**Ersatz statt Rekonstruktion:** die Bosse in Level 6, 10, 14, 17, 20, 24,
+25 (diese Level haben keinen `$4A/$4B`-Zielblock). Der Bossraum und sein
+Auslöser sind im ROM nicht belegt (Phase 18); Phase 132 baut deshalb je Level
+einen Boss aus der größten vorhandenen Gegnerfigur an das Levelende. Die 79
+„Effekt, verschwindet“- und 7
 „Reset/Metamorphose“-Objekte, 23 Objekte ohne Grafik (Arten 53, 62, 63, 81,
 98, 99 – ihre Sprite-Indizes zeigen in `$C0B1/$CF11` auf ungültige Einträge;
 für die geprüften Indizes 191 und 222 zeichnet das Original **nichts**,
 Phase 89), die genaue Bewegung der
-319 „Vertikal/Schweben“-Objekte sowie Musik und Soundeffekte.
+319 „Vertikal/Schweben“-Objekte (seit Phase 135 gemessen, siehe unten; offen
+bleibt Art 63, die Absenkplattform ohne Zeichenteile) sowie Musik und
+Soundeffekte.
 
 ## Schwebobjekte und Bossversuche (Phase 17)
 
@@ -633,7 +895,7 @@ Die Art-Tabelle ist aus der ROM gelesen: **`$58040` (96 Wörter)** für Level
 | 66 (L4) | `$5945A` | fällt mit `$5B451` bis zum Grund, läuft dann im Körper `$582FB`/`$5831A` 1 px je 2 Bilder, dreht an Wand und Kante; Kontakt 72 | y 224 → 240, danach x 2088 → 2077 ohne Rücksprung |
 | 62 (L1–10) | `$5934A` → `$5902D` | Auftauchen: Zustand 0 setzt Kontakt 0 und wählt nach `rDIV & 7` einen von acht Offsets (`$59082`/`$5908A`), dann 48 Slotbilder Zustand 3 (Sprite `$70`) und 48 Slotbilder Zustand 4 (Kontakt `$52`); danach Verfolgung: alle 4 Slotbilder Stufe ±1 in `$59125` (0…16), y um dy, x um `3−|dy|`, Blick zu Mario (`$5B3C6`) | Zustand 3 und 4 je 96 Bilder (Spielbilder), in dieser Zeit keine Bewegung; Stufe 8 → 16 in 64 Bildern, danach y +3 je 4 Bilder und x steht; alle acht Offsets einzeln geprüft. Grafik seit Phase 95 aus `$C0B1`: Zustand 3 wechselt 108/109 (8 Bilder), Zustand 4 wechselt 112/113 (4 Bilder), Box 16 × 24 |
 | 65 (L11+) | `$630E` → `$5A30E` | Waagerechtläufer: Zustand 0 setzt Kontakt `$48`, blickt zu Mario, Spanne 56 und Nachladen 112; Zustand 1/2: 1 px je Slotbild, bei Spanne 0 wird 112 nachgeladen, `state ^= 3`, Flip dreht | 56 px links in 112 Bildern (0,5 px/Bild), dann 112 px zurück in 224 Bildern, dann wieder; y fest |
-| 77 (L11+) | `$6773` → `$5A773` | Kanonen-Ameise: Kontakt `$4D`, Budget 24 (dann 48), 1 px je Slotbild; bei Budget 0 Zielen (Sprite `$94`, wenn Mario über der Figur, sonst `$93`) 16 Bilder, dann Schuss (Anim 78, Sprite `$91`, SFX 17), Erholung 32, danach `state ^= 3` | 24 px in 48 Bildern, Zielen 32 Bilder, Erholung 64 Bilder, dann Drehung mit Budget 48. **Geschoss fehlt** (Anim 78 nicht entschlüsselt) |
+| 77 (L11+) | `$6773` → `$5A773` | Kanonen-Ameise: Kontakt `$4D`, Budget 24 (dann 48), 1 px je Slotbild; bei Budget 0 Zielen (Sprite `$94`, wenn Mario über der Figur, sonst `$93`) 16 Bilder, dann Schuss (Anim 78, Sprite `$91`, SFX 17), Erholung 32, danach `state ^= 3` | 24 px in 48 Bildern, Zielen 32 Bilder, Erholung 64 Bilder, dann Drehung mit Budget 48. Geschoss seit Phase 133: Sprite `$91` (6 Teile, 16 × 24), 2 px/Bild, 240 Bilder |
 | 87 (L11+) | `$6A71` → `$5AA71` | Wartender Schwimmer: Kontakt `$48`, Zustand 3 mit Stufe 8, wartet auf Mario unter 32 px (nur x), dann 8 px auf und ab, 1 px je Slotbild | bei Mario 80 px weg: 40 Bilder still; bei 20 px: 8 px auf, 8 px ab, 0,5 px/Bild, endlos |
 | 102 (L25) | `$6C3C` → `$5AC3C` | Fallklotz: Zustand 0 setzt Blink 16, Kontakt `$48`, Zustand 3; 3 wartet auf Mario unter 48 px; 1 fällt mit `$7488` + 1 px je Slotbild bis zur eigenen Bodenprobe (dann Zustand 2, Ton 10); 2 steigt 1 px je Slotbild bis 32 px über dem Anker eine Kachel < `$38` steht, dann zurück in 3 | wartet 40 Bilder still, fällt 81 px, steigt wieder, stoppt an der Decke und geht in Zustand 3 zurück |
 | 63 (L11) | `$6258` → `$5A258` (nur Mode B); in Mode A `$59376` | **untersucht, nicht umgesetzt.** T2 ist eine Absenkplattform: Kontakt `$20`, aufgesetzt 24 px nach unten (1 px je 2 Bilder), beim Verlassen 16 Bilder Pause, dann 1 px/Bild zurück; Zustand 3 lädt den Spawn-Record neu. Das T1-Programm `$59376` ist dagegen eine Blink-Zündschnur, die nach 128 + 64 Bildern als Art 62 wiederkehrt (Kontakt `$52`, Sprite `$70`, Zähler 48); sie kommt in den Leveldaten nicht vor (Art 63 steht nur in L11) | nicht umgesetzt: Sprite 191 hat in der extrahierten Mode-B-Tabelle **keine Teile**, damit sind Trefferbox und Sichtbarkeit ohne erfundene Werte nicht belegbar. Nachtrag Phase 95: 191 ist neben 222 der **einzige** Sprite-Wert im ganzen Spiel ohne Teile; 222 gehört in L25 zu Art 98/99. **ROM-Beleg:** In der Mode-B-Tabelle `$CF11` zeigen die Einträge 191, 222 und 223 alle auf `$4201`, und dort steht als erstes Byte `$80` – die Teileliste ist also **absichtlich leer** (0 Teile). Das ist keine Lücke der Extraktion. Der Sprite hat damit im Original keinen Zeichenweg über die Teile-Tabelle; die sichtbare Plattform kommt aus Kacheln oder einer eigenen Zeichenroutine. Im Umfeld von x 776/y 656 stehen die Kacheln `$65/$66/$74`, keine davon ist in `kern.js` eine Wand. Die Plattform ist also entweder mit anderen Kacheln gezeichnet oder über einen zweiten Darstellungsweg; beides ist ohne Emulatorbild nicht belegt. Die belegte Absenkbewegung bleibt als Beschreibung stehen |
@@ -656,9 +918,8 @@ im Code: `f0 df ef 47 6c 5f 6c 65 6c 54 6c` ist `rst $28` mit `$6C47` (Zustand
 df`. Zustand 1: `cd b6 75` (Sprite-Takt) und `c3 fb 53` (Sprung in den Fall
 `$53FB`). Zustand 2: `cd b6 75`, `cd 90 3b` (Deckenprobe), `fa 2f af` +
 `cb 57` Bit 2, dann `06 01` + `cd 2d 3d` (1 px hoch) oder `3e 03 e0 df`
-(zurück in Zustand 3). Der Nachbau in `kern.js` folgt dieser Kette 1:1,
-inklusive Ton 10 beim Aufsetzen. Das Geschoss von Art 77 (Anim 78) fehlt
-weiterhin.
+(zurück in Zustand 3).   Der Nachbau in `kern.js` folgt dieser Kette 1:1,
+inklusive Ton 10 beim Aufsetzen. Das Geschoss von Art 77: siehe Phase 133.
 
 **Nachtrag zu Art 62 in Level 11+.** Die Phase-94-Annahme „dort Ruhelage“
 stützt sich nur auf `OBJEKT_FEST`. Der Port von `$5A236` beschreibt den
@@ -774,7 +1035,7 @@ und Zustand 2 bei Mario rechts (Lauf nach rechts).
 zur ROM-Lage passt (Art 41 liegt 168 px über der Kamera, Art 97 wird beim
 ersten Bild mit der Startkamera abgeräumt).
 
-**Offen (weiter alter Nachbau):** Das Piranha-Geschoss (Anim 14) fehlt.
+**Piranha-Geschoss (Anim 14):** seit Phase 133 umgesetzt.
 **Neu umgesetzt:** 62 für Level 1–10 (`$5934A`, siehe Tabelle). Für Level 11+
 gelten dort andere Programme (`$5A236` für 62, `$5A258` für 63); Art 62 bleibt
 dort bei der gemessenen Ruhelage (`$3E` in `OBJEKT_FEST`), Art 63 ist
@@ -1383,7 +1644,7 @@ Herz-Szenen). Version 1.23.0, `kern.js?v=83`, `spiel.js?v=100`.
 entfernt; Spielverhalten und Messwerte bleiben unverändert. `kern.js?v=84`,
 `spiel.js?v=101`.
 
-## Phase 45: Kontakt mit Art 9/34/77 hebt nur an (1.20.0)
+## Phase 45: Kontakt mit Art 9/34/77 löst die Todesfolge aus (1.20.0, berichtigt in 1.25.29)
 
 **ROM-Beleg (Rev-B, `home.asm`):** Die Objektschleife `$2D7D` liest über
 `$2EDD` das Kunstbyte `+18`. Art 9/34/77 tragen dort `0x4E`/`0x4D`; Bit 6
@@ -1393,19 +1654,25 @@ diese Bytes nach `$2E6F` (nicht in den Schadenszweig). `$2E8E` setzt
 `$A224=255`, `$A222=0` und **`$A201=95`**. Die Bewegung übernimmt
 `$315C` mit `MarioSpeedTableDead` (`$31EF`, 96 Werte): 95…72 = 0
 (24 Bilder Stillstand), 71…48 = aufwärts, 47…0 = abwärts. Die Summe ist
-**36 px hoch und 36 px zurück**; es wird kein Leben abgezogen.
+**36 px hoch und 36 px zurück**; das ist die Todesfolge: Art 9/34/77 kosten
+ein Leben, danach beginnt das Level neu (Phase 126).
 
 **Originalmessung (PyBoy, rechts+rennen, Bild für Bild):**
 
-| Level | Art | Kontakt | Mario y | Leben |
+| Level | Art | Kontakt | Mario y | Todesfolge |
 | --- | --- | --- | --- | --- |
-| L01 | 9 | f281, x 442 | 468 → 432 → 468 | 5 → 5 |
-| L12 | 77 | f164, x 288 | 452 → 416 → 452 | 5 → 5 |
-| L21 | 34 | f136, x 225 | 148 → 112 → 148 | 5 → 5 |
+| L01 | 9 | f281, x 442 | 468 → 432 → 468 | ein Leben weg |
+| L12 | 77 | f164, x 288 | 452 → 416 → 452 | ein Leben weg |
+| L21 | 34 | f136, x 225 | 148 → 112 → 148 | ein Leben weg |
+
+Die frühere Spalte „Leben“ stand hier mit „5 → 5“. Der dafür gelesene Wert
+(`$A2CD`) ist nicht der Lebezähler – er schwankt 0…3 und hat keinen Bezug zu
+den Leben. Darum steht jetzt nur die Folge in der Tabelle.
 
 **Einbau in `kern.js`:** Für `kind === 9 || 34 || 77` gibt es eine eigene
 Näheprobe (die ROM-Box beginnt 8…12 px unter Marios Füßen) und statt
-`schaden()` den Kontaktzweig: `vIdx=95`, `kontakt=96`, waagerecht stehen,
+`schaden()` den Kontaktzweig (seit Phase 126 über `kontaktTod()` mit
+`leben--`): `vIdx=95`, `kontakt=96`, waagerecht stehen,
 `KONTAKT_V` = `MarioSpeedTableDead`, danach normaler Fall. Das Objekt wird
 pro Slot gesperrt (ROM `+23` Bit 4), damit der Kontakt nicht erneut zündet.
 Art 9→10 beim Stampfen und Art 1→2 bleiben unberührt.
@@ -2271,7 +2538,7 @@ Schuss -> Meldungen `['feuer','gegner']`, Gegner 16 -> 15, Mario `power` 3.
 ### Kontaktwege nach der Box-Korrektur (Y-6..+6)
 
 ```
-Anheber, klein (power 0): 'anstoss', y 452 -> 416 (36 px), kein Schaden
+Anheber, klein (power 0): 'tot', y 452 -> 416 (36 px), Todesfolge, ein Leben weg
 Anheber, mit Powerup:     'treffer', power 1 -> 0 (Original $319F: nur Zustand runter)
 Stampfer:                 Panzer in Bild 1, Meldung 'gegner'
 Seitenkontakt Art 1:      'gegner', danach Art 2 (kein Panzer)
@@ -2382,7 +2649,7 @@ Anheber mit Powerup: 'treffer', power 1 -> 0
 Panzer aufheben:     getragen true, Wurf fliegt true
 Panzer rollt:        Panzer (2920,448) -> (3040,450), Gegner 16 -> 14,
                      Meldung 'gegner', Mario power 0, Leben 3
-Seitenkontakt Art 9: 'anstoss' (Anheber, kein Schaden)
+Seitenkontakt Art 9: 'tot' (Todesfolge, ein Leben weg)
 Seitenkontakt Art 1: nicht neu gemessen – bei (2860,436) kein Standplatz
                      (Mario landet nicht, boden false)
 ```
@@ -3929,8 +4196,8 @@ damit 16 px über dem Körper – in der Luft über dem Gegnerkopf.
 **Messung (Browser, L01):** Art 9 steht bei x 472/y 496, sein Sprite reicht von
 480 bis 496. Mit der alten Box (474…486, also oberhalb des Sprites) lief Mario
 von x 412 bis 446 **durch** den Gegner, ohne Kontakt (`kontakt` blieb 0).
-Mit der Box `y −6…+6` stoppt er bei **x 438–442** und bekommt den Anstoß
-(`kontakt` 96 Bilder, kein Leben weg – Art 9 ist der Anstoß-Typ aus Phase 45).
+Mit der Box `y −6…+6` stoppt er bei **x 438–442** und bekommt die Todesfolge
+(`kontakt` 96 Bilder, ein Leben weg – Art 9 kostet seit Phase 126 ein Leben).
 Das ist der im Original gemessene Kontaktpunkt (L01, Art 9, **x 442**, y 468).
 
 **Änderung in `kern.js`:** `ROM_BOX[1|2|9]` von `y:-22` auf **`y:-6`**
@@ -3938,9 +4205,9 @@ Das ist der im Original gemessene Kontaktpunkt (L01, Art 9, **x 442**, y 468).
 Damit liegen auch die Wandproben (`objektProbenY`) wieder im Körper statt
 darüber.
 
-**Geprüft:** Kontakt von der Seite bei x 438–442 (vorher 0), Anstoß 96 Bilder,
-kein Lebensverlust; alle 32 Level starten ohne Konsolenfehler. **Nicht geprüft:**
-Stampfer auf Art 1/2/9 im Originalvergleich (Art 9 löst laut ROM den Anstoß aus,
+**Geprüft:** Kontakt von der Seite bei x 438–442 (vorher 0), Todesfolge 96 Bilder,
+ein Leben weg; alle 32 Level starten ohne Konsolenfehler. **Nicht geprüft:**
+Stampfer auf Art 1/2/9 im Originalvergleich (Art 9 löst laut ROM die Todesfolge aus,
 keinen Stomp) und ein Durchlauf bis zum Levelziel.
 
 ## Phase 85: Weltkarte wieder begehbar (1.25.21)
@@ -4359,8 +4626,9 @@ alle drei Pixel-Lese-Stellen sind aber die einzigen Codezeilen im Startpfad,
 die einen `SecurityError` auslösen können.
 
 **Änderung:** Die drei Mario-Formen liegen jetzt fertig umgefärbt als
-`tiles/mario_f1.png`, `_f2.png`, `_f3.png` (aus `mario.png` mit denselben
-`FORM_FARBEN` erzeugt, `mario-formen-bauen.py`); `levelLaden` lädt sie mit.
+`tiles/mario_f1.png`, `_f2.png`, `_f3.png`; `levelLaden` lädt sie mit.
+Phase 127 hat sie durch die ROM-Blätter ersetzt und das alte Bauskript
+entfernt.
 `getImageData`, `farbListe` und `faerbeMario` sind entfernt. Es wird kein
 Bildpixel mehr gelesen, die Farben sind unverändert (power 0 = `mario.png`,
 1–3 = Formen). Schlägt der Start trotzdem an einer Sicherheitssperre fehl,
@@ -5155,12 +5423,85 @@ Beide Handler in Bank 22 schreiben **nie** `$FFDB`:
   128 + 64 Bildern kommt das Objekt als **Art 62** wieder (dessen Handler setzt
   `$FFDB = $70` = 112).
 - **Mode B `$6258`** (gilt in L11): Zustände über `$FFEC`/`$FFE8`, gezeichnet
-  wird über `$72BF`. Dort stehen die Teile in einem Record, auf den
-  `$FFD6`/`$FFD7` zeigen; **5 Teile** gehen per `call $3CAA` nach `$FFD0`
-  (Sprite-Schleife). Ein Sprite-Index kommt nicht vor.
+  wird über `$72BF`. Der Code dort ist: `hl` = `[$FFD6]`/`[$FFD7]`, zweimal
+  `dec hl`, `de = $FFD0`, `b = 5`, `call $3CAA`, danach `call $3AA0`. Ein
+  Sprite-Index kommt nicht vor. **Korrektur Phase 122:** `$3CAA` kopiert
+  5 **Byte**, keine 5 Teile (siehe 3a).
 
 Das ist die Absenkplattform aus der Objekttabelle weiter oben. Ihr Bild kommt
-also aus dem Record, nicht aus `$CF11`.
+also nicht aus `$CF11`.
+
+### 3a. Nachtrag: 5 Byte statt 5 Teile (10.12.2026)
+
+Die Angabe „5 Teile gehen per `call $3CAA` nach `$FFD0`“ ist falsch.
+
+**`$3CAA` (Bank 0):** `2A 12 1C 05 20 FA C9`, also `ld a,[hl+]`, `ld [de],a`,
+`inc e`, `dec b`, `jr nz`, `ret`. Es kopiert **B Bytes**, keine Teile.
+
+**`$72BF` (Bank 22):** `ldh a,[$FFD6]`, `ld h,a`, `ldh a,[$FFD7]`, `ld l,a`,
+`dec hl`, `dec hl`, `ld de,$FFD0`, `ld b,5`, `call $3CAA`, `call $3AA0`,
+`$FFD8 = 1`. Mit `B = 5` landen **5 Byte** ab (`$FFD6` − 2) in
+`$FFD0…$FFD4`.
+
+**Wer `$FFD6` füllt:** Bank 2, `$7236`: `DE` = Slot + 6, `ld hl,$FFD6`,
+`b = 5`, `call $3CAA` – der Verwalter kopiert 5 Byte **aus dem Slot** nach
+`$FFD6…$FFDA`. Im ganzen ROM gibt es kein `ld [$FFD6],a`; `ld hl,$FFD6`
+steht nur an zwei Stellen (Bank 2 `$723D`, Bank 22 `$72DD`).
+
+**Messung im Emulator (L11, ein Slot von Hand belegt):**
+
+| Slot | `$FFD6/$FFD7` | 5 Byte ab `$FFD0` | OAM-Sprites in der Nähe |
+| --- | --- | --- | --- |
+| Art 62, Index 153 | `$0000` | `00 67 00 02 D4` | 0 |
+| Art 63, Index 191 | `$0000` | `00 67 00 02 D4` | 0 |
+
+Bei Zeiger 0 liest `$72BF` ab `$FFFE`, also HRAM und ROM-Anfang – die fünf
+Byte sind ein Füllwert, kein Record. Der Art-63-Zustand bleibt 0.
+
+**Vergleich, echte Teile aus `$CF11`:**
+
+| Index | Teile |
+| --- | --- |
+| 153 (Art 62) | 5 Teile: `[-8,-20,181,$20] [-8,-12,178,$20] [-8,-4,177,$20] [-8,4,180,$20] [-8,12,179,$20]` |
+| 112 (Art 62) | 4 Teile: `[-16,-8,186,0] [-16,0,186,$20] [-8,-8,187,0] [-8,0,187,$20]` |
+| 191 (Art 63) | 0 Teile |
+
+**Herkunft der 5 Byte (Phase 123):** Die Liste `$AB06` hat **6 Byte je
+Eintrag, Big Endian**: X hi/lo, Status, Y hi/lo, Art. L11 hat 35 Einträge,
+davon 8 mit Art 63 und Status 0. Slot +6/+7 ist ein Zeiger (**Big Endian**)
+auf Listeneintrag + 2, +8 = `01`, +9/+10 = `00 00`.
+
+Das Art-63-Objekt bei x 776 / y 656 steht in `$AB36` als
+`03 08 00 02 90 3F` (x = `$0308` = 776, Status 0, y = `$0290` = 656,
+Art `$3F` = 63). Der Zeiger für Slot +6/+7 ist damit `$AB38`.
+
+**Messung mit diesem Zeiger (L11, Slot 0 von Hand belegt):** `$FFD6/7` =
+`AB 38` (Adresse `$AB38`), `$FFD0…$FFD4` = `03 08 00 02 90`, `$FFDB` = 191,
+**0 OAM-Sprites** in 40 Bildern. `$72BF` liest damit die ersten 5 Byte des
+Listeneintrags (X hi, X lo, Status, Y hi, Y lo). Auch mit richtigem Zeiger
+zeichnet Art 63 nichts.
+
+**Rücknahme:** Der Satz „das Format der Liste stimmt dort nicht“ war falsch.
+Die damals gelesenen Werte (x 63491, y 28674) waren falsch gelesen; das
+Format der Liste ist in Ordnung.
+
+**Schreiber des Zeigers (Phase 126, Emulator):** Die Routine `$8C31` in
+Bank 2 (CPU `$4C31`) schreibt den Zeiger. Sie schreibt `+6` bei `$8CB1` und
+`+7` bei `$8CB7`; der Rückweg liegt bei `$8D62` und `$8D68`. `+6` bekommt das
+hohe Byte der Eintragsadresse, `+7` das niedrige Byte + 2.
+
+**Echter Spawn in L11 (Phase 126):** Haken bei `$4CB1` und `$4CB7` zeigten
+`HL=AD06 A=AB` und `HL=AD07 A=38`. Danach stand der Slot als
+`03 08 00 02 90 3F AB 38 01 00 00` da, und der Listeneintrag `$AB38` hatte
+Status 2. In Bild 0/1 war `$FFD6/7` = `AB 38`, `$FFD0…` =
+`03 08 00 02 90`, `$FFDB` = 191, und es gab 0 OAM-Sprites. In Bild 2 war der
+Slot weg, weil Mario weit weg stand. Ein natürlicher Lauf von Bild 600 bis
+1008 brachte keinen Art-63-Slot; für die Messung wurden die Spawngrenze
+`$AF00/$AF01` = `$0308` und der Listenzeiger `$AF1E/$AF1F` = `$AB36` gesetzt.
+
+Werkzeuge: `temp/phase122/dump63.py`, `record63c.py`, `suche_d6.py`,
+`stellen.py`, `record63f.py`; `temp/phase123/liste_finden.py`, `slots_lesen.py`,
+`art63_record.py`.
 
 ### 4. Der Gang nach x 776 ist offen, der Aufstieg bei x 480 blockt
 
@@ -5228,3 +5569,1129 @@ im Nachbau erscheint, braucht es die Plattform als eigenes Zeichenobjekt
 `temp/phase115/`: `art63_mess.py`, `art63_spawn.py`, `art63_slot.py`,
 `art81_mess.py`, `diag.py`, `diag2.py`, `statisch.py`, `handler.py`,
 `handler2.py`, `h63.py`, `h63b.py`, `h72.py`, `idx43.py`.
+
+## Phase 127 (1.25.30) – kleiner Start, große Form, Herz, Kamera
+
+Grundlage: PyBoy-Messungen am Original (Rev-B, `L01.state`), Node-Proben und
+Chromium mit echten Tasten. Sicherung des Stands vor der Änderung:
+`Documents\arbeit\temp\phase127\sicherung\`.
+
+### 1. Mario wird nach dem Pilz weiß
+
+*Ursache (Grafik, nicht Zustand):* Der Zustandswechsel war richtig – `K.init`
+setzt `power 0`, der Pilz setzt `power 1` samt Meldung `super`. Falsch war das
+Bild: `tiles/mario_f1..f3.png` waren reine Umfärbungen von `mario.png`
+(80×24, gleiche Formen; `mario_f1` ersetzte nur `#9bbc0f` durch `#ffffff`,
+117 Pixel). Deshalb ein weißer kleiner Mario statt des großen.
+
+*ROM-Beleg (OAM, VRAM):* Kleiner Mario ist 16×24 (drei OAM-Reihen y 98/106/114,
+Kacheln 64/65/80/81/96/97), Super/Hase/Feuer sind **16×32** (vier Reihen ab
+y 90; die Füße bleiben auf derselben Höhe, der Körper wächst 8 px nach oben).
+Hase trägt die Ohren in der obersten Reihe (Kacheln 116/117), Feuer zusätzlich
+ein Hutsprite. Die Todespose bleibt in allen Zuständen 24 px hoch.
+
+*Korrektur:* `tiles/mario_f1..f3.png` sind jetzt die aus dem ROM gelesenen
+Blätter (80×32, fünf Posen: stehen, laufen 1/2, Tod, ducken). `spiel.js`
+zeichnet Formen 32 px hoch ab `dy − 8`, Ducken aus dem unteren 16-px-Streifen;
+die gezeichneten Hasenohren entfallen, weil die Ohren im Sprite stecken.
+Kontrolle: `mario_0` (klein) ist in der Stehpose pixelgleich mit `mario.png`
+(0 abweichende Pixel).
+
+*Test:* `fehler127.js` (Chromium, echte Tasten): Start `power 0`, Pilzblock bei
+x 680 gibt den Pilz frei, Aufnahme ergibt `power 1`; das Blatt ist 80×32 und
+enthält **0 weiße Pixel**. Bilder: `temp/phase127/browser/1-start-klein.png`,
+`1-nach-pilz-gross.png`.
+
+### 2. Kamera beim Zurücklaufen
+
+*Messung statt Vermutung:* Im Original (PyBoy, Bild für Bild) hält die Kamera
+Mario rechts auf Bild-X 47, links auf 96. Beim Wechsel rechts → links zieht sie
+mit **2 px je Mario-Pixel** nach (camX 211 → 115 bei Mario 259 → 211, also 96 px
+Kamera auf 48 px Weg), danach 1:1; Bild-X steht dann still auf 96. Genau diese
+Werte liefert der Nachbau (`kamera_rom3.py` gegen `fehler127.js`): 91
+Bewegungsbilder, kein Rückwärtsschritt, kein Sprung über 3 px, keine Phase mit
+laufendem Mario und stehender Kamera, Band 96 erreicht. Die senkrechte Kamera
+ändert sich im Lauf nur 3-mal und ohne Richtungswechsel.
+
+*Ergebnis:* Die Kamerapfade in `kern.js` bleiben unverändert – der sichtbare
+Versatz beim Umdrehen ist das Richtungsband des Originals (47 → 96), keine
+Fehlfunktion des Nachbaus. Offen bleibt nur eine kleine Abweichung: das
+Original beginnt das Nachziehen ~4 Bilder nach dem Tastendruck, der Nachbau
+sofort.
+
+### 3. Herz nach dem Stern
+
+*Ursache:* Art 21 ist das zweite Herz (`ITEM_ART` 15/21, Sprite `$1D`,
+Extraleben). In `kern.js` stand `o.kind === 21` in der `deko`-Bedingung; die
+Zeile `if (o.deko) continue;` übersprang damit **jedes** Art-21-Herz vor der
+Kontaktprüfung – unabhängig vom Stern (L01: Herz bei x 2424 blieb mit
+`tot:false`, `aktiv:true`, `deko:true` liegen). Nur das Art-15-Herz bei x 3192
+war aufnehmbar.
+
+*Korrektur:* Art 21 ist keine Deko mehr; Deko bleibt allein der L05-0x5D-Effekt
+ohne Status `$4D`. Der Stern blockiert weiterhin nichts: `unverwundbar` wirkt
+nur gegen Gegner, Items laufen im Kontaktzweig davor.
+
+*Test:* `temp/phase127/pruefung_herz.js` – Art-21-Herz ohne Stern +1 Leben,
+mit Stern +1 Leben (Stern läuft weiter), Art-15-Herz mit und ohne Stern +1,
+Pilz nach Stern `power 0 → 1`. Browser (`fehler127.js`): Herz Art 21 ohne Stern
+3 → 4, Stern aktiv, Herz Art 15 mit Stern 4 → 5, Pilz nach Stern `power 1`.
+
+### Werkzeuge und Dateien
+
+`kern.js` (Deko-Bedingung), `spiel.js` (1.25.30, Zeichnung der Formen),
+`tiles/mario_f1..f3.png` (neue ROM-Blätter), `mario-land-2.html` (Stempel
+`kern.js?v=123`, `spiel.js?v=143`), `fehler127.js` (neu, Browsertest).
+Proben: `temp/phase127/mario_rom.py`, `kamera_rom3.py`, `kamera_rennen.js`,
+`kamera_y.js`, `pruefung_herz.js`, `mario_jitter.js`, `bgshift.py`.
+`pruefung.js` 557/557, `integration.js` 18/18, `regress.js` und `spur.js` ohne
+Abweichung.
+
+## Phase 128 (1.25.31) – Bildzittern beim Scrollen behoben
+
+*Ursache:* `passeFeld()` rechnete den Anzeigemaßstab als Bruchzahl
+(`min(Breite/160, Höhe/144)`, gemessen **3,35** auf 900 × 800 → Leinwand
+536 × 483). Mit `image-rendering:pixelated` bekommt bei einem krummen Maßstab
+jede Spielspalte 3 oder 4 Bildschirmspalten. Beim Scrollen wandern diese Kanten
+gegeneinander, das Bild zittert – am stärksten, wenn die Kamera schnell läuft,
+also beim Zurücklaufen mit doppeltem Schritt.
+
+*Kamera selbst:* unverändert richtig. Sie hält Mario rechts auf Bild-X 47,
+links auf 96, und zieht beim Umdrehen mit 2 px je Mario-Pixel nach; das ist im
+Original (PyBoy, Bild für Bild) genauso gemessen (camX 211 → 115 bei Mario
+259 → 211). Kein Rückwärtsschritt, kein Sprung über 3 px, keine Phase mit
+laufendem Mario und stehender Kamera (`fehler127.js`, 91 Bewegungsbilder).
+
+*Korrektur (`spiel.js`):* `passeFeld()` nimmt jetzt den ganzzahligen Maßstab
+(`Math.floor`, mindestens 1) und setzt die Leinwand auf `160·s × 144·s`. Der
+Faktor steht in `#screen[data-massstab]`.
+
+*Gemessen (Chromium, echte Seite):* 900 × 800 → **3×**, Leinwand 480 × 432;
+1280 × 800 → 3×, 480 × 432; 1920 × 1080 → **5×**, 800 × 720; 390 × 844 →
+**2×**, 320 × 288; überall `scrollWidth` = Fensterbreite, also kein
+Querscrollen.
+
+*Beleg vorher/nachher* (`temp/phase128/kantenmessung.js`, 900 × 800, Kamera mit
+`TGKern.kameraQS` auf 1000 … 1021 gesetzt, Mario steht; gemessen wird die
+Kante im Screenshot von `#screen`, also im skalierten Bild):
+
+- alter Maßstab 3,35 (536 × 483): die Spaltenbreiten im Screenshot sind 3 oder
+  4 px (Messzeile: 3, 4, 7, 10, 13, 17 …). Starke Kanten wandern bei 3
+  Kamera-px um 10 px; 2 von 19 Schritten sind 11 px. Im selben Bild (Kamera
+  1000 → 1003) geht Kante x 134 um 10 px zurück, Kante x 401 um 11 px – das
+  Bild verzerrt sich dabei um 1 px.
+- neuer Maßstab 3 (480 × 432): alle Spaltenbreiten sind Vielfache von 3
+  (3, 6, 9, 12, 15, 30). Alle 28 gemessenen Kantenschritte sind exakt −9 px;
+  linkes, mittleres und rechtes Bilddrittel verschieben sich gleich weit.
+
+*Grenze der Erklärung:* Die Kamera selbst läuft nicht in gleichen Schritten.
+Beim echten Zurücklaufen mit Renntaste (`temp/phase128/kamera_schritte.js`):
+−2 px in 24 Bildern, −3 px in 10 Bildern (Mario läuft schneller), −1 px in 7
+Bildern (Taste los). Bei 3× werden daraus exakt −6/−9/−3 px. Der krumme
+Maßstab hat also 1 px Zittern der Kanten hinzugefügt; die 2-/3-px-Schritte der
+Kamera sind Spielverhalten und bleiben.
+`fehler127.js` 19/19, `pruefung.js` 557/557, `integration.js` 18/18.
+
+## Phase 129 (1.25.32) – Anzeige bei Windows-Skalierung 125/150 %
+
+*Fehler:* `passeFeld()` rechnete den Maßstab in CSS-Pixeln. Bei 125 % und
+150 % Geräteskalierung werden daraus krumme Gerätepixel: 3 CSS-Pixel sind
+3,75 bzw. 4,5 Gerätepixel. Gemessen (Chromium, 900 × 800, Screenshot von
+`#screen`, Spaltenbreiten in Gerätepixeln): bei 125 % sind die Spielspalten
+3 oder 4 px breit, bei 150 % 4 oder 5; bei 100 % und 200 % sind sie gleich
+breit (3 bzw. 6). Die Kanten zittern also auf genau den Rechnern wieder, auf
+denen 125 % oder 150 % eingestellt ist.
+
+*Korrektur (`spiel.js`):* `passeFeld()` wählt den Faktor jetzt in
+Gerätepixeln (`window.devicePixelRatio`), ganzzahlig, und teilt die CSS-Größe
+durch den Faktor: `k = max(1, floor(min(Breite·dpr/160, Höhe·dpr/144)))`,
+Leinwand `160·k/dpr × 144·k/dpr`. Bei 100 % bleibt alles wie vorher.
+
+*Gemessen (Screenshot):* 100 % → 3 Gerätepixel je Spielspalte, Leinwand
+480 × 432 CSS; 125 % → 4, 512 × 460,8; 150 % → 5, 533,3 × 480; 200 % → 6,
+480 × 432. Überall sind alle Spielspalten gleich breit.
+`pruefung.js` 557/557, `integration.js` 18/18, `fehler127.js` 19/19.
+
+## Phase 130 (1.25.33) – Zeitablauf, Start klein, Stern und Herz
+
+**Zeitablauf (neu repariert):** Die Levelzeit sank alle 40 Bilder um 1, bei 0
+passierte aber nichts. Das Level lief mit „Zeit 0“ weiter, und nach einem Tod
+blieb die Zeit auf 0 stehen. *Korrektur (`kern.js`):* Bei 0 ruft der Kern
+`stirb()` auf (Original: `$A224 = 128`, siehe Phase 61), und `neustart()` setzt
+die Zeit wieder auf `daten.zeit`.
+
+*Gemessen (Chromium, L01):* Start `zeit 400`, `leben 3`. Mit `TGKern.setZeit(2)`
+nach 0,7 s `zeit 0`, `leben 2`, `tot 40`. Nach dem Neustart `zeit 400`,
+`leben 2`, `x 34`, keine Seitenfehler. Prüfhaken `TGKern.setZeit(n)` nur für
+Tests. `pruefung.js` 557/557, `integration.js` 18/18, `fehler127.js` 19/19.
+
+**Start klein und Pilzverwandlung:** schon in Phase 127 behoben (echte
+ROM-Blätter `tiles/mario_f1..f3.png`, 16×32, kein Weiß). Erneut geprüft:
+Start `power 0`, Pilzblock x 680 gibt den Pilz frei, Aufnahme `power 1`,
+Blatt 80×32 mit 0 weißen Pixeln.
+
+**Stern und anschließende Herzaufnahme:** schon in Phase 127 behoben (Art 21
+war fälschlich `deko`). Erneut geprüft (`fehler127.js`): Herz Art 21 ohne Stern
+3 → 4, mit Stern 3 → 4 und der Stern läuft weiter, Art 15 mit Stern 4 → 5,
+Pilz nach Stern `power 0 → 1`. Zusätzlich 12 weitere Level per Kontakt geprüft
+(Phase 129/Herzen), überall +1 Leben ohne Stern.
+
+## Phase 131 (1.25.34) – Erreichbarkeit aller Level und Ausgänge
+
+**Bot mit echter Physik** (`temp/phase131/bot_level.js`): Der Bot nutzt nur die
+Tasten (rechts/links, Rennen, Sprung) und den echten Kern (`kern.js`). Gegner
+sind über den neuen Prüfhaken `TGKern.ohneGegner()` entfernt, damit nur die
+Strecke zählt; Plattformen und Items bleiben. 9000 Bilder je Level.
+
+*Ergebnis:* 5 Level bis zum Ausgang (L02, L26, L28, L31, L32). 5 weitere
+erreichen den Ausgang bis auf 21 px (L05, L12, L13, L15, L30). 7 Level haben
+keinen Ausgang (L06, L10, L14, L17, L20, L24, L25 – Bosslevel, Phase 17).
+Die übrigen stoppen vorher an Stellen, die der Bot nicht meistert; das ist
+eine Grenze des Bots, keine Sackgasse: die Kacheldaten sind unverändert aus
+der ROM.
+
+**Alle Ausgänge mit der Engine geprüft** (`temp/phase131/ausgaenge.js`):
+35 Zielkacheln in 25 Leveln, jede einzeln berührt. 28 normale (4A) und
+7 geheime (4B) lösen den richtigen Abschluss aus. L29 liegt unter Wasser; der
+Ausgang (4A bei x 1504/y 448) löst aus, sobald Mario auf der richtigen Höhe
+ist (gemessen: `setze(1500, 449)` → `sieg normal`).
+
+**Die 7 geheimen Ausgänge im Browser** (`temp/phase131/geheim_browser.js`,
+Chromium): L03 3808/160, L08 2528/736, L09 3808/464, L16 3808/720,
+L18 3040/240, L19 3040/176, L21 3808/464 – jeder meldet `sieg geheim`, keine
+Seitenfehler.
+
+**Sackgassen:** keine gefunden, deshalb keine Änderung an den Leveldaten.
+Offen bleiben allein die 7 Bosslevel ohne Ausgang (nächste Aufgabe).
+
+`pruefung.js` 557/557, `integration.js` 18/18, `fehler127.js` 19/19.
+
+## Phase 132 (1.25.35) – Bosslevel abschließbar
+
+Die Level 06, 10, 14, 17, 20, 24 und 25 haben keinen Zielblock. Der echte
+Bossraum und sein Auslöser sind im ROM nicht belegt (Phase 18: kein Boss am
+Levelende, `$A2B4`/`$A2DC` bleiben 0). Deshalb ist der Boss hier **Ersatz**, kein
+ROM-Nachbau.
+
+- **Ort:** `bossPlatz()` sucht von rechts die erste Stelle mit tragendem Grund
+  und 160 px Luft darüber (Mario muss von oben fallen können).
+- **Figur:** `bossBauen()` nimmt die größte Gegnerfigur des Levels; Arten ohne
+  Grafik (53, 62, 63, 81, 98, 99) sind ausgeschlossen. Gezeichnet wird sie mit
+  doppelter Kachelgröße (`spiel.js`, `kachel(..., groesse)`).
+- **Kampf:** Der Boss folgt Mario mit 0,5 px/Bild, höchstens ±96 px um seinen
+  Startplatz. Drei Treffer besiegen ihn; Treffer sind Stampfen, im Mondlevel
+  (L20, modus 1) auch Kontakt aus der oberen Hälfte oder mit A gehalten.
+  Seitenkontakt schadet Mario. Nach 70 Bildern Fall meldet der Boss
+  `sieg = 'boss'`.
+- **Anzeige:** HUD zeigt `Boss: n/3`, nach dem Sieg `Boss besiegt`; die
+  Levelauswahl kennzeichnet die sieben Level mit `· Boss` statt
+  `· Abschluss nicht belegt`.
+- **Neustart:** Ein Tod setzt Boss-HP und Position über `objektZurueck` zurück.
+
+**Geprüft:** `node --check` für `kern.js`/`spiel.js`; `pruefung.js` 557/557,
+`integration.js` 18/18, `fehler127.js` 19/19. Node-Test
+`temp/phase132/boss_node.js`: alle 7 Bosse mit 3 Treffern besiegt, kein
+Lebensverlust. Browser (Chromium, echte Spielschleife,
+`temp/phase132/boss_browser.js`): alle 7 Level enden mit `sieg boss`, HUD
+`Boss besiegt`, Leben 3; Screenshots `kampf-L6.png`/`kampf-L25.png` zeigen den
+doppelt großen Boss.
+
+## Phase 133 (1.25.36) – Piranha- und Kanonen-Geschosse
+
+Beide Geschosse kommen aus der ROM; nur Tempo und Lebensdauer sind nicht
+gemessen und deshalb gesetzt.
+
+- **Feuer-Piranha (Art 13, `$58541`):** Am Ende der offenen Maulphase (Zustand 2)
+  feuert sie. Grafik aus Anim 14 (`$CF11`/Aufnahme Phase 13): zwei Frames,
+  Kacheln 205/206, je 4 Bilder, Motiv 8 × 8 px, Versatz −8/−4. Flug geradeaus
+  auf Mario zu, 1 px/Bild, höchstens 240 Bilder, Wand löscht das Geschoss.
+  Mario verliert bei Kontakt einen Zustand bzw. ein Leben.
+- **Kanonen-Ameise (Art 77, Level 11+, `$5A773`):** Im Schussbild (Zustand 3,
+  Timer 0) entsteht Sprite `$91` aus `$CF11`: sechs Teile, 16 × 24 px
+  (Kacheln 216, 217, 218, 221, 220, 225 gespiegelt). Richtung zu Mario,
+  2 px/Bild; steht Mario über der Figur, geht der Schuss 0,75 px/Bild nach
+  oben. Lebensdauer 240 Bilder, Wand löscht ihn.
+- **Grenze:** Höchstens sechs Geschosse gleichzeitig. Beim Neustart nach einem
+  Tod verschwinden sie (wie die Feuerbälle, `kind0` fehlt).
+- **Anzeige:** keine neue Anzeige; die Objekte laufen als `klasse:'geschoss'`
+  durch denselben Zeichner wie die Gegner.
+
+**Geprüft (Node, `temp/phase133/geschosse_node.js`):** L12 Kanone erscheint,
+fliegt 16 px in 8 Bildern und endet nach 123 Bildern; L22 Piranha erscheint,
+fliegt 8 px in 8 Bildern und endet nach 230 Bildern; Kontakt kostet ein Leben
+(`leben 3 → 2`, `tot 136`). Browser (`temp/phase133/geschosse_browser.js`):
+L12 Schuss 288/470, 64 px in 0,4 s, danach weg; L22 Schuss 939/488, 32 px in
+0,4 s, danach weg, Mario verliert ein Leben; keine Seitenfehler.
+`pruefung.js` 557/557, `integration.js` 18/18, `fehler127.js` 19/19.
+Screenshots `temp/phase133/kanone-L12.png`, `piranha-L22.png`.
+
+## Phase 134 (1.25.37) – ROM-Ton 17 beim Kanonen-Schuss
+
+Die Kanonen-Ameise (Art 77) löst beim Schuss den ROM-Effekt 17 aus
+(`$5A773`, Tonaufruf im Schussbild). `kern.js` meldet den Auslöser jetzt als
+`letzteMeldung 'schuss'`, so wie es Feuerball und Panzer schon tun.
+
+- **Klang:** Die Klangdaten von Effekt 17 sind nicht dekodiert. `spiel.js`
+  spielt deshalb einen kurzen Ersatzton (784 Hz, dann 988 Hz, 0,05 s Abstand,
+  Rechteck, Lautstärke 0,07) — anders als Münze, Gegner, Panzer und Feuer.
+- **Einmal je Schuss:** Der Ton hängt am Schussbild, nicht am Geschoss. Er
+  kommt also einmal pro Auslösung, nicht pro Flugbild.
+- **Prüfhaken:** `window.__ml2Toene` zählt alle kurzen Effekte;
+  `window.__ml2Tone` nennt den letzten (`muenze`, `gegner`, `panzer`, `feuer`,
+  `schuss`).
+
+**Geprüft im Browser (`temp/phase134/ton_browser.js`, Chromium):** Münze,
+Feuerball, Gegner (Sternkontakt), Panzer (Aufnehmen) und ROM-Ton 17 (L12,
+Kanonen-Ameise) spielen je genau einmal, Ton 17 bleibt nach 0,35 s aus,
+keine Seitenfehler. `pruefung.js` 557/557, `integration.js` 18/18,
+`fehler127.js` 19/19. Screenshot `temp/phase134/ton17-L12.png`.
+
+## Phase 135 (1.25.38) – die 319 Schwebeobjekte
+
+Alle 24 Arten der Gruppe „Vertikal/Schweben“ waren schon einzeln behandelt
+(Arten 7, 12, 13, 17, 18, 19, 20, 21, 25, 40, 41, 47, 58, 62, 63, 64, 65, 66,
+67, 80, 86, 95, 97, 102). Neu gemessen im Original (PyBoy, ROM Rev-B, je
+Savestate `L01`–`L26`, Mario läuft nach rechts, Abtastung jedes Bildes über
+`$AD00 + Slot*$20`):
+
+| Art | Level | Probe | x-Spanne | y-Spanne |
+| --- | --- | --- | --- | --- |
+| 20 (`$14`) | L01 | 2440/440, 182 Bilder | 0 | **0** |
+| 20 (`$14`) | L02 | 392/424, 182 Bilder | 0 | **0** |
+| 20 (`$14`) | L26 | 920/440, **3575 Bilder** | 0 | **0** |
+| 21 (`$15`) | L01 | 2424/440, 182 Bilder | 0 | **0** |
+| 21 (`$15`) | L03 | 984/136, 213 Bilder | 0 | **0** |
+| 21 (`$15`) | L18 | 248/408, 264/408, 904/200, je 179–183 B | 0 | **0** |
+| 19 (`$13`) | L03 | 2184/680, 1254 B und 262 B | 0 | **0** |
+| 25 (`$19`) | L03/L18 | 1944/408, 2392/40, 599/183 B | 0 | **0** |
+
+Beide bisher offenen Arten **20 und 21 stehen völlig still** – bisher lief für
+sie die alte Sinusbewegung (±0,4 px je Bild). `kern.js` setzt die Arten 18,
+19, 20, 21, 22 und 25 jetzt jeden Bild auf `y = y0`; die bewegten Arten
+bleiben unverändert. **Offen:** Art 63 (Absenkplattform in L11) – ihre
+ROM-Bewegung ist beschrieben, aber Sprite 191 hat keine Zeichenteile
+(Phase 89/95), deshalb nicht eingebaut.
+
+**Geprüft (Node, `temp/phase135/vertikal_node.js`):** 123 Objekte der
+Still-Arten in 30 Leveln, 200 Bilder je Objekt, **0 mit Drift**; Gegenprobe
+Art 12 in L22 bewegt sich (224 px Spanne). Browser
+(`temp/phase135/vertikal_browser.js`): L1 Art 20/21 auf 2440/440 und
+2424/440, nach 1,5 s unverändert, Art 21 auf `y0`; L22 Art 12 schwebt
+(481 → 484). Keine Seitenfehler. `pruefung.js` 557/557, `integration.js`
+18/18, `fehler127.js` 19/19. Screenshot `temp/phase135/still-L1.png`.
+
+## Phase 136 (1.25.39) – ROM-Ton 17 aus der ROM gelesen
+
+Der Ersatzton aus Phase 134 ist ersetzt. Kette und Bytes (ROM Rev-B, Datei-
+Offsets; CPU-Adresse = Bank × $4000 + Offset − $4000):
+
+- **Verteiler:** `$46FA` (Bank 4, Datei `0x106FA`), 16-Bit-Zeiger je Effekt.
+  Eintrag 17 liegt bei `$471A` und zeigt auf `$4C72` (Datei `0x10C72`).
+- **Handler `$4C72`:** `21 89 4C E5 18 D4` = `ld hl,$4C89; push hl; jr $4C4C`.
+  Der gemeinsame Teil setzt `$A52F=8`, ruft `$4E58` und `$111FF` und springt
+  nach `$10DF8`; dort wird `$A471` gesetzt und `$111C7` schreibt **5 Bytes
+  nach `$FF1A`–`$FF1E` = NR30–NR34**, danach das 6. Byte nach `$A502`.
+- **Klangdaten bei `$4C89` (Datei `0x10C89`), 6 Bytes:**
+
+  ```
+  80 D8 20 C0 C6 02
+  ```
+
+  | Byte | Register | Wert | Bedeutung |
+  | --- | --- | --- | --- |
+  | 0 | NR30 | `$80` | Wellenkanal an |
+  | 1 | NR31 | `$D8` | Länge 256 − 216 = 40 Schritte = 0,15625 s |
+  | 2 | NR32 | `$20` | Pegel 25 % |
+  | 3 | NR33 | `$C0` | Frequenz nieder |
+  | 4 | NR34 | `$C6` | Frequenz hoch 6 + Startbit |
+  | 5 | `$A502` | `$02` | Zähler für den Treiber |
+
+- **Frequenz:** 11 Bit = `$6C0` = 1728; 131072 / (2048 − 1728) = **425,56 Hz**.
+- **Wellenmuster:** `$4E58` setzt `hl=$5B96`, `$4E43` schaltet den Kanal aus,
+  `$52A7` kopiert 16 Bytes nach `$FF30`–`$FF3F`. Bytes bei `$5B96`
+  (Datei `0x11B96`): `CC CC CC CC 00 00 00 00 CC CC CC CC 00 00 00 00`
+  — vier Schritte hoch, vier tief, also ein Rechteck mit 50 % Tastgrad.
+
+`spiel.js` spielt jetzt 425,56 Hz, 0,15625 s, Pegel 25 % mit einem
+Rechteck-Oszillator; das trifft die gelesene Wellenform. Die Werte stehen als
+`window.__ml2Ton17` bereit (`bytes`, `wellenBytes`, `freq`, `dauer`, `pegel`).
+
+**Geprüft im Browser (`temp/phase136/ton17_browser.js`, Chromium):** Bytes und
+Wellenmuster stimmen, Frequenz 425,56 Hz, Dauer 0,15625 s; L12-Kanone feuert
+einmal, der Oszillator startet mit 425,56 Hz (`square`), klingt 0,166 s
+(0,156 s Klang + 0,01 s Ausblenden), kein zweiter Ton, keine Seitenfehler.
+`pruefung.js` 557/557, `integration.js` 18/18, `fehler127.js` 19/19.
+Screenshot `temp/phase136/ton17-L12.png`.
+
+## Phase 137 (1.25.40) – weitere ROM-Effekte (Münze, Feuer, Glocke)
+
+Der Effekt-Verteiler `$46FA` (Bank 4) hat 24 Einträge; jeder Handler lädt
+einen 6-Byte-Record (5 Bytes → NR30–NR34, 1 Byte → `$A502`) und ein
+16-Byte-Wellenmuster (`$5B86/$5B96/$5BD6/$5BE6`, kopiert von `$52A7` nach
+`$FF30`–`$FF3F`). Gelesen:
+
+| Effekt | SFX | Record | Wellenmuster | Frequenz |
+| --- | --- | --- | --- | --- |
+| Münze | 7 | `$4A28` = `80 00 20 00 82 02`, `$4A26` = `00 10 80 00 20 00`, `$4A2E` = `80 00 40 00 82 02` | A `$5B96` | 85,3 Hz |
+| Feuerball | 0x0B | `$4B14` = `80 00 20 00 84 01` | A `$5B96` | 128 Hz |
+| Glocke | 0x0C | `$4BBC` = `80 00 40 00 84 01` | A `$5B96` | 128 Hz |
+| Block | 1 | `$47D1` = `80 E2 20 80 C6 02` | B `$5BD6` | 340,8 Hz |
+| Bump | 2 | `$4866` = `80 DA 20 8A C7 02` | C `$5BE6` | 1114 Hz |
+| Rohr | 5 | `$4988` = `80 10 20 C0 86 02` | C `$5BE6` | 425,6 Hz |
+
+Wellen A = `CC CC CC CC 00 00 00 00` (2×, Rechteck), B = ansteigende Rampe
+`0F 0F 1F 1F … 70 70`, C = `08 08 00 22 44 88 AA CC 66 00 44 00 00 44 00 00`.
+
+`spiel.js` spielt Münze, Feuerball und Glocke jetzt aus diesen Records. Der
+Klang wird als `PeriodicWave` aus den 4-Bit-Werten des Wellenmusters gebaut;
+Frequenz = 131072 / (2048 − Frequenzbits), Dauer = (256 − NR31)/256 s
+(bei NR31 = 0 ersatzweise 0,22 s). Die Werte stehen als
+`window.__ml2RomEffekte`.
+
+**Grenzen:** Nur die erste Note je Effekt klingt. Die Wiederholungen, das
+Stoppen und die Tonhöhen-Fahrten macht der Treiber im Bildtakt; dieser Teil
+ist nicht nachgebaut. Deshalb klingen Münze, Feuer und Glocke tiefer und
+kürzer als im Original (Münze 85 Hz statt der gehörten zwei hohen Töne).
+Block, Bump und Rohr sind gelesen, aber noch keinem Spielereignis zugeordnet.
+Musik ist weiter offen.
+
+**Geprüft (Chromium, `temp/phase137/rom_browser.js`):** drei Records der
+Münze geladen, Münze spielt 2 hörbare Noten mit 85,3 Hz, Feuerball 128 Hz,
+Glocke 128 Hz (Glocke über `aktiviereQS(23,0)` und Mario auf y 405 berührt),
+keine Seitenfehler. `pruefung.js` 557/557, `integration.js` 18/18,
+`fehler127.js` 19/19. Screenshot `temp/phase137/rom-effekte.png`.
+
+## Phase 138 (1.25.41) – Bildtakt der Effekte
+
+Der Ablauf im Treiber ist jetzt gelesen:
+
+- Der Verteiler setzt vor jedem Handler-Aufruf **`de = $A502` (Bildzähler)**
+  und **`bc = $A506` (Stufenzähler)** und springt über die Tabelle `$46FA`
+  in den Handler.
+- **`$51B3`** = `ld a,[de]; dec a; ld [de],a; ret` (Zähler herunter).
+  **`$51B7`** = `ld a,[bc]; inc a; ld [bc],a; ret` (Stufe hoch, A = Stufe).
+  Jeder Handler beginnt mit `call $51B3; ret nz`: solange `$A502` nicht 0 ist,
+  bleibt die Note stehen. Bei 0 wird `$A506` erhöht und die nächste Stufe
+  geladen.
+- **`$10DF8`** kopiert den Effekt nach `$A471`, löscht `$A502/$A506`, schreibt
+  die 5 Bytes nach NR30–NR34 und das **6. Byte des Records nach `$A502`**.
+  Damit ist das 6. Byte der Startwert des Bildzählers, also die Dauer der
+  Stufe.
+- **`$51FF`** liest Record-Byte 3 und das untere Nibble von Byte 4 nach
+  `$A533/$A534` (Hüllkurve). **`$521E`** schreibt daraus NR33/NR34 und die
+  Tonhöhe; für die Tonhöhen-Fahrt ist dieser Teil noch nicht nachgebaut.
+- Die Münze hat drei Stufen: `$4A28` (Ton, Zähler 2), `$4A26` (Kanal aus,
+  Zähler 0) und `$4A2E` (Ton, Zähler 2). Der Kanal-aus-Record ist die Pause.
+  Feuerball und Glocke haben je eine Stufe mit Zähler 1.
+
+`spiel.js` spielt die Records jetzt als **Folge** mit Pausen und Stopp:
+Stufe = 6. Byte × 4 Bilder (bei 60 Hz). **Nicht gemessen:** wie viele Bilder
+eine Zähler-Einheit im Original dauert; 4 Bilder ist gesetzt. Die Tonhöhe
+bleibt konstant, weil die Hüllkurven-/Fahrten-Logik (`$521E`) fehlt.
+
+**Geprüft (Chromium, `temp/phase138/bildtakt_browser.js`):** Münze = zwei
+klingende Noten (85,3 Hz) mit 0,211 s Abstand und je 0,143 s Dauer (die
+Mittelpause ist der Kanal-aus-Record), Feuerball = eine Note 128 Hz / 0,077 s,
+Glocke = eine Note 128 Hz / 0,077 s, keine Seitenfehler. `pruefung.js`
+557/557, `integration.js` 18/18, `fehler127.js` 19/19. Screenshot
+`temp/phase138/bildtakt.png`.
+
+## Phase 139 (1.25.42) – Zähler-Einheit gemessen
+
+**Messaufbau** (`temp/phase139/mess2.py`, `mess3.py`): PyBoy mit
+`sound_emulated=True`, Savestate `L01`, Hook auf `$4030` (`_UpdateSound`).
+Ein Schreiben von `$A470` zwischen zwei Bildern wird von `$10067` sofort
+gelöscht; deshalb setzt der Hook `$A470` **im laufenden Bild**. Danach wird
+je Bild `$A471`, `$A502`, `$A506`, `$A52F` und NR30–NR34 gelesen.
+
+**Ergebnis (60 Bilder/s):**
+
+| Effekt | Kennung | Dauer | Verlauf |
+|---|---|---|---|
+| Münze | 7 | **48 Bilder = 0,8 s** | `$A52F` = `$30`, zählt je Bild 1 herunter; bei `$18` (24 Bilder) wechselt der Ton auf `$4A2E` |
+| Feuerball | 10 | **11 Bilder = 0,183 s** | `$A506` zählt bis `$0B`, dann Stopp |
+| Glocke | 12 | **21 Bilder = 0,35 s** | beginnt wie Feuerball, dann Stopp |
+
+Damit ist die **Einheit 1 Bild**: `$A52F` fällt in 48 Bildern von `$30` auf 0,
+und `$A506` steigt in 11 Bildern von 1 auf `$0B`. Das 6. Byte des Records ist
+nur der Startwert von `$A502` und bestimmt die Länge nicht.
+
+Wichtig: Die Handler der Tabelle 2 (`$472A`) laufen **jedes Bild**; sie
+schreiben `$A502` immer wieder auf 1. Nur `$A52F` (Münze) und `$A506`
+(Feuer/Glocke) sind echte Zähler.
+
+**Im Spiel:** `BILDER_JE_EINHEIT = 1`; Münze = 2 × 24 Bilder (zweite Note
+leiser, `$4A2E` mit Pegel `$40`), Feuer = 11, Glocke = 21 Bilder.
+
+**Geprüft (Chromium, `temp/phase139/dauer_browser.js`):** Münze 0,4 s bis zur
+zweiten Note, beide Noten 0,41 s, gesamt 0,81 s; Feuerball 128 Hz / 0,193 s;
+Glocke 128 Hz / 0,36 s; keine Seitenfehler. `pruefung.js` 557/557,
+`integration.js` 18/18, `fehler127.js` 19/19.
+
+Die Tests aus Phase 137/138 prüfen jetzt die gemessenen Werte (24/24 Bilder,
+0,4 s, 11 Bilder, 21 Bilder) und sind wieder grün.
+
+## Phase 140 (1.25.43) – Tonhöhen-Fahrt aus $521E
+
+**Treiber gelesen** (`main.asm`, Bank 4): `$51FF` legt aus dem Record den
+Startwert der Frequenz ab (`Byte 3` = tief, `Byte 4 & $0F` = hoch), für den
+Wellenkanal nach `$A533/$A534`. `$521E` nimmt je Bild den Stufenzähler
+`$A506`, holt aus der Tabelle (Zeiger in `HL`, Big-Endian, 2 Byte je Eintrag,
+z. B. `$4B04`: `FF00` = −256, `00C0` = +192), addiert den Schritt auf den
+gespeicherten Wert, schreibt die Summe nach `NR33/NR34` **und zurück in die
+RAM** – daraus wird die Fahrt. Die Frequenz ist 11 Bit
+(`131072 / (2048 − Wert)`), Überlauf wird abgeschnitten.
+
+**Gemessen** (PyBoy, `sound_emulated=True`, `L01`, `$A470` im laufenden Bild
+gesetzt, `$A533/$A534` je Bild gelesen; `temp/phase139/fahrt_json.py`):
+
+| Effekt | Bilder | Registerverlauf | Frequenz |
+|---|---|---|---|
+| Münze (7) | 48 | `$210` … `$370`, +16 je Bild, Neustart bei Bild 24 | 86,2 → 112,2 Hz, zweite Hälfte halber Pegel (NR32 `$BF` → `$DF`) |
+| Feuerball (10) | 10 | `$300 $200 $100 $1C0 $280 $340 $400 … $4C0` | 102,4 → 73,1 → 157,5 Hz |
+| Glocke (12) | 21 | Feuerlauf zweimal, Neustart bei Bild 10 | wie Feuerball |
+
+**Im Spiel:** `FAHRT` hält die gemessenen Registerwerte je Bild. Ein
+Oszillator mit der ROM-Welle, `frequency.setValueAtTime` einmal je Bild,
+Pegel der Münze ab Bild 24 halbiert, Stopp am Ende. Kein fester Ton mehr.
+
+**Geprüft (Chromium, `temp/phase140/fahrt_browser.js`):** Münze 48 Werte
+86,2 … 112,2 Hz (0,810 s), Feuerball 10 Werte 102,4 … 157,5 Hz (0,177 s),
+Glocke 21 Werte (0,360 s); jeder geplante Wert stimmt mit der
+PyBoy-Messung auf 0,1 Hz; keine Seitenfehler. `pruefung.js` 557/557,
+`integration.js` 18/18, `fehler127.js` 19/19; die Tests aus Phase 137–139
+prüfen jetzt die Fahrt und sind grün.
+
+## Phase 141 (1.25.44) – Treiberlogik statt fester Werte
+
+`FAHRT` enthält keine fertigen Registerwerte mehr, sondern die Treiberlogik
+(`fahrtRegs`):
+
+- Startwert aus dem Record: `Byte 3` = tief, `Byte 4 & $0F` = hoch
+  (`$51FF`).
+- Je Bild einen Schritt aus der Tabelle addieren (`$521E`), 11 Bit behalten
+  (`& $7FF`, also Überlauf abschneiden).
+- Münze: Tabelle `$4A26` Eintrag 0 = `+16`, 23 Schritte je Hälfte (das letzte
+  Bild hält), Neustart bei Bild 24, Pegel dort halbiert.
+- Feuer/Glocke: Tabelle `$4B04` = `FF00` (−256) dreimal, `00C0` (+192)
+  fünfmal, danach 0; Feuer 10 Bilder, Glocke 21 Bilder mit Neustart bei 10
+  (erst der Startwert, dann die Schritte).
+
+**Prüfung Bild für Bild gegen `temp/phase139/gemessen_fahrt.json`**
+(`temp/phase141/logik_browser.js`):
+
+| Effekt | Bilder | exakt | ein Schritt daneben | Start/Ende |
+|---|---|---|---|---|
+| Münze | 48 | 44 | 4 | gleich (0x210 / 0x370) |
+| Feuerball | 10 | 9 | 1 | gleich (0x300 / 0x4C0) |
+| Glocke | 21 | 19 | 2 | gleich (0x300 / 0x4C0) |
+
+Die 7 abweichenden Bilder liegen alle genau einen Treiberschritt daneben
+(Münze 16, Feuer/Glocke 192 Register). Ursache ist PyBoy: `_UpdateSound`
+läuft dort je Bild nicht genau einmal (im Messprotokoll sieht man doppelte und
+fehlende Stufen, z. B. `$270` zweimal und `$280` übersprungen). Die Logik
+selbst, Startwert, Schritt, Neustart und 11-Bit-Grenze stimmen.
+
+`pruefung.js` 557/557, `integration.js` 18/18, `fehler127.js` 19/19; die
+Browser-Tests aus Phase 137–140 sind grün (Phase 140 prüft jetzt ≥ 90 %
+exakt, weil es die geplanten Frequenzen mit derselben Messung vergleicht).
+
+## Phase 142 (1.25.45) – Doppelte Werte: zwei Aufrufe je Bild
+
+**Ursache gefunden.** `temp/phase141/aufrufe.py` zählt die Aufrufe von
+`_UpdateSound` (`$4030`) je PyBoy-Bild: **43 Bilder mit 1 Aufruf, 8 Bilder mit
+2 Aufrufen** (Muster: jedes siebte Bild). PyBoy setzt die Bildgrenze nicht
+genau auf den VBlank, deshalb läuft der Treiber in manchen Bildern zweimal.
+Ein Bildschnappschuss (`gemessen_fahrt.json`, Phase 139) zeigt dann `$270`
+doppelt und überspringt `$280` – das sind keine doppelten Schritte, sondern
+zwei Schritte in einem Bild.
+
+**Je Aufruf ist die Folge eindeutig** (`temp/phase141/aufrufe_json.py`,
+`gemessen_aufrufe.json`): Münze 48 Aufrufe `0x200 0x210 … 0x370`, dann
+Neustart bei Aufruf 24 auf `0x200`; Feuer 11 Aufrufe `0x400 0x300 0x200
+0x100 0x1C0 0x280 0x340 0x400 0x4C0 0x4C0 0x4C0`; Glocke 22 Aufrufe, der
+Feuerlauf zweimal.
+
+**In `spiel.js` geändert:** `fahrtRegs` gibt beim **ersten** Aufruf den
+Startwert aus Byte 3/4 aus und addiert erst ab dem zweiten je Aufruf einen
+Schritt. Die Halte-Einträge (`0x0000`) und die doppelten Werte sind weg; die
+Münzentabelle hat nur noch einen Eintrag `+16`, weil `$A506` dort fest auf 1
+steht. Dauern: Münze 48 Aufrufe, Feuer 11, Glocke 22.
+
+**Geprüft** (`temp/phase141/logik_browser.js`, Bild-für-Bild je Aufruf):
+Münze 48/48, Feuer 11/11, Glocke 22/22 Werte gleich, keine Abweichung;
+Münze je Hälfte 24 verschiedene Werte, alle Register 11 Bit.
+`temp/phase140/fahrt_browser.js`: 48/11/22 geplante Frequenzen exakt wie die
+Messung, Dauern **0,810 s / 0,193 s / 0,377 s**. `pruefung.js` 557/557,
+`integration.js` 18/18, `fehler127.js` 19/19, Phase 137–139 grün.
+
+## Phase 143 (1.25.46) – Lautstärkekurve aus NR32
+
+**Register gelesen und gemessen** (`temp/phase141/huelle.py`,
+`huelle_json.py`, `gemessen_huelle.json`, je Treiberaufruf):
+
+- **NR12 bleibt `$61`** bei allen drei Effekten. Das ist der Musikkanal
+  (Puls 1), nicht der Effekt.
+- **NR22 wechselt `$20`/`$70`** – ebenfalls Musik (Puls 2).
+- **NR32 ist die Effekt-Lautstärke**: Münze `$BF` (100 %) für die ersten
+  24 Aufrufe, dann `$DF` (50 %); Feuer durchweg `$BF`; Glocke `$BF` bis
+  Aufruf 11, dann `$DF`.
+
+**Routine:** `$51C7` schreibt die 5 Record-Bytes nach NR30–NR34. Byte 2 steht
+dort an Bit 5–6, also ist der Pegel direkt
+`[0, 1, 0.5, 0.25][Byte2 >> 5]` (0 = aus, 1 = 100 %, 2 = 50 %, 3 = 25 %).
+Der zweite Record (`$4A2E` für die Münze, `$4BBC` für die Glocke) hat
+Byte 2 = `$40` und läuft ab dem Neustart – genau die gemessene Halbierung.
+
+**In `spiel.js`:** `record2` je Effekt, `huelle()` liefert den Pegel je
+Aufruf, `tonRom` setzt `gain` einmal je Aufruf auf `0,09 × Pegel` statt der
+festen Halbierung; `window.__ml2Huelle` zum Prüfen.
+
+**Geprüft (Chromium, `temp/phase143/huelle_browser.js`):** Modell gegen die
+PyBoy-Messung 48/48, 11/11, 22/22 Pegel gleich; die im Browser geplanten
+Gain-Werte stimmen mit dem Modell (48/11/22, keine Abweichung); Münze 24
+laut + 24 halb, Glocke ab Aufruf 11 halb; keine Seitenfehler.
+`pruefung.js` 557/557, `integration.js` 18/18, `fehler127.js` 19/19,
+Phase 137–142 grün.
+
+### Berichtigung zu Phase 143 (Kanäle, 11.12.2026)
+
+Der Kommentar „NR12/NR22 gehören dem Musikkanal“ war zu kurz. Nachgezählt
+mit Hooks auf die vier Schreibroutinen je Effektaufruf
+(`temp/phase143/kanaele.py`):
+
+| Routine | Ziel | Münze | Feuer | Glocke |
+|---|---|---|---|---|
+| `$51BB` | NR10–NR14 (Puls 1) | 0 | 0 | 0 |
+| `$51C1` | NR21–NR24 (Puls 2) | 0 | 0 | 0 |
+| `$51C7` | NR30–NR34 (Welle) | 2 | 2 | 3 |
+| `$51CD` | NR41–NR44 (Rauschen) | 0 | 0 | 0 |
+
+Die drei Effekte benutzen also **nur den Wellenkanal** (`$51C7`). `$51C1`
+(4 Bytes nach NR21–NR24) gibt es im Treiber, die Handler der Münze, des
+Feuerballs und der Glocke rufen es aber nie auf. Die beobachteten Werte
+NR12 = `$61` und NR22 = `$20`/`$70` stammen daher nicht von diesen Effekten.
+
+**Hören:** Nicht möglich. PyBoy liefert im Fensterlosen Betrieb zwar
+Audio (`p.sound.ndarray`, 803 Werte je Bild bei 48 kHz), aber der Pegel ist
+viel zu leise (Spitze **26** von 32767) und das Spektrum wird von einem
+59,8-Hz-Brummen (Bildrate) beherrscht; die Effekttöne sind darin nicht
+messbar. Die WAV-Dateien liegen zum Anhören in `temp/phase143/`:
+`muenze.wav`, `feuer.wav`, `glocke.wav` (Original) und
+`*_hoerbar.wav` (auf −1 dB verstärkt, gleiche Wellenform).
+
+## Phase 145 (1.25.47) – Block, Bump, Rohr, Treffer
+
+**Ids und Records** (Starttabelle `$46FA`, Pointer beim Start gehookt;
+`temp/phase144/ids.py`, `bytes.py`, `stufen.py` → `gemessen_stufen.json`):
+
+| Effekt | Id | Record | Aufrufe | Frequenzen | Pegel |
+|---|---|---|---|---|---|
+| Block | 1 | `$47D1` … | 69 | 341,3 → 409,6 Hz, acht Stufen | 1 / 0,5 / 0,25 |
+| Bump | 2 | `$4866` … | 56 | 1110,8 / 682,7 / 630,2 Hz | 1 / 0,25 |
+| Rohr | 5 | `$4988` … | 68 | 409,6 Hz (34 + 34) | 1 → 0,25 |
+| Treffer | 6 | `$49ED` … | 9 | 1365,3 / 1489,5 Hz im Wechsel | 0,5 |
+
+Alle vier schreiben nur über `$51C7` (NR30–NR34). Keine Fahrt: die Frequenz
+steht im Record (Byte 3/4), die Lautstärke in Byte 2 wie bei den anderen
+Effekten.
+
+**Im Spiel:** `STUFEN` hält die gemessenen Stufen [Record, Aufrufe];
+`folge()` liefert für alle sieben Effekte Register und Pegel; `tonRom` spielt
+beide Formen gleich. Ausgelöst wird: `block` beim Kopfstoß (`meld` „block“),
+`bump` bei fester Decke (neue Meldung „bump“ in `kern.js`, vorher auch
+„block“), `treffer` bei Schaden (`meld` „treffer“), `rohr` beim Betreten der
+Röhre (`sieg === 'rohr'`).
+
+**Geprüft (Chromium, `temp/phase145/rest_browser.js`):**
+Aufrufe 69/56/68/9, Frequenz und Pegel je Aufruf gleich der PyBoy-Messung;
+im Browser alle geplanten Frequenzen exakt, Gain je Aufruf wie der
+Record-Pegel. Dauern **1,16 s / 0,943 s / 1,143 s / 0,16 s**, Frequenzspannen
+341,3–409,6 / 630,2–1110,8 / 409,6 / 1365,3–1489,5 Hz, 2–3 Gain-Stufen.
+`pruefung.js` 557/557, `integration.js` 18/18, `fehler127.js` 19/19.
+
+## Phase 146 (1.25.48) – Musik des ersten Levels
+
+**Treiber gelesen** (`$11638`, Bank 4): vier Spuren bei `$A410`, `$A420`,
+`$A430`, `$A440`, je 16 Byte. Spurinhalt: Zeiger auf den Notenstrom (+0/+1),
+Wartezähler (+2), Instrument (+3), Frequenzbytes (+9/+10). Der Verteiler
+`$11649` läuft die Spuren ab, zählt `+2` herunter und liest bei 0 den nächsten
+Befehl: `$00` = Ende, `$9B`/`$9C` = Schleife, `$9D` = Satz, `$9E` = Satz
+setzen, `$A0`–`$AF` = Note; das untere Nibble wählt die Dauer aus der Tabelle
+hinter dem Zeiger `$A401/$A402`, das nächste Byte ist der Notenindex in die
+Frequenztabelle `$5AF4`. `sCurSong` (im Level 1 = 2) wählt den Song.
+
+**Mitschnitt statt Nachbau der Notenströme:** Hook auf `$57DE` (erster
+Register-Schreibvorgang je Note, vor NRx1) liefert Bild, Kanal, Frequenz und
+Hüllkurve. Ergebnis (`temp/phase145/musik3.py`, `musik_spur60.json`):
+832 Noten in 1802 Bildern = **30,03 s**, Kanäle NR11 295, NR21 95, NR31 147,
+NR41 295 (Rauschen). Frequenzen 73,1–520,1 Hz.
+
+**Im Spiel:** `MUSIK_LEVEL1` hält die ersten 30 s als Bytes
+[Bildabstand, Kanal, Frequenz tief/hoch, 0, Hülle] (Base64, 6,6 KB).
+`musikEreignisse()` liest sie, `starteMusik()` plant je Note einen Oszillator
+(Puls 1/2 als Rechteck, Welle 3 mit dem ROM-Muster) und startet den nächsten
+Durchlauf per Timer. Beim Levelstart beginnt die Musik, `musikStopp()` beendet
+sie.
+
+**Geprüft (Chromium, `temp/phase146/musik_browser.js`):** Musik läuft nach dem
+Levelstart, 832 Ereignisse wie im Mitschnitt, 537 klingende Noten mit **Zeit
+und Frequenz exakt** wie die Messung (Abweichung 0, 1 Bild Toleranz),
+Spielzeit 29,90 s, Frequenzen 73,1–520,1 Hz, keine Seitenfehler.
+`pruefung.js` 557/557, `integration.js` 18/18, `fehler127.js` 19/19.
+
+**Offen (in Phase 158 erledigt):** Rauschen (NR41, 295 Noten im 30-s-Mitschnitt) war ein
+fester 45-ms-Klick; Phase 158 baut Laenge, Huelle und Tonhoehe aus NR42/NR43 nach.
+Weiter offen: die Spur-Loop des Songs ist nicht
+erkannt (die 30 s werden wiederholt); Lautstärke kommt aus dem Hüllkurven-Nibble
+ohne Abklingen; Hüllkurven-Fahrten (`$9D`) sind nicht nachgebaut.
+
+## Phase 147 (1.25.49) – Song aus einer gemessenen Schleife
+
+**Spuren gelesen** (`$A410ff`, je 16 Byte): +0/+1 zeigt auf einen Musterblock
+(`$606B`, `$607D`, `$608F`, `$60A1`), der alle 197 Bilder wiederkehrt (+2 ist
+der Wartezähler), +3 das Instrument, +4/+5 und +12/+13 sind weitere Zeiger
+(`$6179`, `$5FC5`), +9/+10 die Frequenzbytes. Die Notenströme hinter diesen
+Zeigern konnte ich noch nicht vollständig entschlüsseln: die Spurzeiger kehren
+nicht als Ganzes zurück, und die Frequenzbytes werden je Bild neu geschrieben.
+
+**Schleife gemessen statt geraten:** 9000 Bilder (150 s) mitschreiben
+(Hook `$57DE`), dann Bild für Bild den Kanalzustand vergleichen
+(`temp/phase146/periode.py`, `spur_lang.json`). Beste Wiederholung:
+**3072 Bilder = 51,2 s**, 99,4 % gleicher Zustand (Abstand 3071/3073 nur 93 %).
+Das ist die Länge einer Songschleife; 1474 Ereignisse liegen darin.
+
+**Im Spiel:** `MUSIK_LEVEL1` hält genau diese Schleife (Base64, 11,8 KB),
+`MUSIK_BILDER = 3072` setzt das Ende. Puls 1/2 als Rechteck, Welle 3 mit dem
+ROM-Muster, Rauschen 4 als LFSR-Rauschen (Game-Boy-Rückkopplung) mit Gain aus
+dem Hüllkurven-Nibble. Nach 51,2 s beginnt die Schleife ohne Lücke neu.
+
+**Geprüft (Chromium, `temp/phase146/musik2_browser.js`):** 1474 Ereignisse,
+972 Tonnoten mit Zeit und Frequenz exakt wie die Messung, 502 Rauschnoten,
+letzte Note bei Bild 3061, zweite Runde beginnt **51,200 s** nach der ersten
+und ist Note für Note gleich, keine Seitenfehler.
+
+**Offen:** Die Notenströme sind nicht dekodiert, die Daten stammen aus dem
+Mitschnitt. Hüllkurven-Fahrten (`$9D`) und Vibrato (`$9C`) sind nicht
+nachgebaut; die Rauschfilterung ist fest (Bandpass 4 kHz) statt aus NR43.
+
+## Phase 148 (1.25.50) – Song je Level
+
+**Gemessen:** `sCurSong` (`$A450`) acht Bilder nach dem Laden jedes Levelstands
+(`temp/phase148/songs.py`). Die 32 Level benutzen nur **drei Songs**:
+**2** in 20 Leveln, **3** in 6 (L02, L05, L06, L11, L12, L19), **4** in 6
+(L04, L13, L16, L22, L26, L31). L25_gate, overworld und L06_ende melden
+ebenfalls 4. Für L10, L14, L17, L20, L24 gibt es keinen Stand; sie laufen mit
+Song 2.
+
+**Schleifenlängen** (Kanalzustand Bild für Bild verglichen,
+`temp/phase148/periode.py`): Song 2 **3072 Bilder (51,2 s, 99,4 %)**,
+Song 3 **1536 Bilder (25,6 s, 97,9 %; 3072 ebenso, also zwei Durchläufe)**,
+Song 4 **3024 Bilder (50,4 s)**. Bei Song 4 hält dieser Vergleich nur 50 % auf
+der Melodiespur (die drei anderen Spuren stehen still, 99–100 %); die Länge
+ist der beste Kandidat, nicht so sicher wie bei 2 und 3.
+
+**Im Spiel:** `MUSIK[2|3|4]` hält je eine Schleife, `SONG_JE_LEVEL` die
+Zuordnung aus der Messung, `songFuerLevel(nr)` liest sie. Beim Levelstart
+startet `starteMusik(songFuerLevel(levelNr))`; die Wiedergabe schleift mit der
+Länge des jeweiligen Songs.
+
+**Geprüft (Chromium, `temp/phase148/musik_level_browser.js`):** Tabelle
+stimmt an allen 27 gemessenen Leveln; Level 1 → Song 2 (51,20 s), Level 2 →
+Song 3 (25,60 s, 339 Ereignisse), Level 4 → Song 4 (50,40 s, 672 Ereignisse),
+Level 11 → 3, Level 26 → 4, Level 32 → 2; keine Seitenfehler.
+`pruefung.js` 557/557, `integration.js` 18/18, `fehler127.js` 19/19 und
+`temp/phase146/musik2_browser.js` (Song 2: 51,200 s, zweite Runde gleich).
+
+**Offen:** Song 4 ist nicht sicher geschleift; die Notenströme sind weiter
+nicht dekodiert; L10/14/17/20/24 raten Song 2.
+
+## Phase 150 (1.25.51) – Notenströme aus der ROM
+
+**Dekoder (`temp/phase150/pruef_rom.py`):** Der Treiber liest nach `$00`
+(Segmentende), `$9B`, `$9C` und `$9D` sofort weiter; nur Noten setzen eine
+Wartezeit. Die Schalter `$95`–`$9A` kosten ein Byte und lesen gleich weiter.
+Der Schleifenzähler liegt auf Spurbyte `+15` (nicht `+11`). Im Segmentfeld
+bedeutet `$FFFF`: das nächste Wort ist der Tabellenanfang, dort beginnt die
+Schleife.
+
+**Geprüft gegen den Mitschnitt (`temp/phase150/befehle6_*.json`):** alle
+Treiberbefehle gleich – Song 2 **1448/1448**, Song 3 **384/384**, Song 4
+**551/551** (Takt, Spur, Zeiger, Befehl). Längen aus der ROM:
+Song 2 **3072 Bilder (51,2 s)**, Song 3 **1536 (25,6 s)**, Song 4
+**3072 (51,2 s)**; vorher stand für Song 4 fälschlich 3024. Die Noten
+wiederholen sich über die ganze Länge (Song 2 1477/1477, Song 3 341/341,
+Song 4 Befehlslauf 827/827). Song 4 stammt aus `overworld.state`; in L04 und
+L13 steckt auf Spur 1 ein Tonrest (Bytes sehen wie Code aus), die drei
+übrigen Spuren sind dort aber dieselben.
+
+**Im Spiel:** `MUSIK[2|3|4]` neu aus dem Dekoder – 1477, 341 und 768 Noten,
+je eine Schleife; der Wiedergabeweg ist unverändert.
+
+**Geprüft (Chromium, `temp/phase150/musik_browser.js`):** Längen
+3072/1536/3072, letzte Note bei Bild 3072/1536/3072, vier Kanäle je Song,
+Neustart nach **51.228 / 25.644 / 51.230 ms** (= Länge + 5 ms Puffer),
+keine Seitenfehler.
+
+**Offen:** Vibrato (`$9C`-Fahrten) und Hüllkurven sind weiter nicht
+nachgebaut; das Rauschen hat keine Tonhöhe (das Spiel filtert fest).
+
+## Phase 151 (1.25.51) – Befehl $9D
+
+**Befehl:** Opcode `$9D` + 3 Bytes. Handler bei `$5510` (Datei `$11510`),
+der Spurzeiger steht dort auf `+4`. Der Handler liest die drei Bytes in E, D
+und C und schreibt sie nach **`+6`, `+7`, `+8`**. Ist `$A48D` ungleich 0,
+überspringt er das Schreiben (Stummschaltung).
+
+**Wirkung der drei Bytes:**
+- `+6` = **NRx2** (Lautstärke/Hüllkurve) für Puls 1 und Puls 2.
+- `+8` = **NRx1** (Duty/Länge) für die Pulse; das untere Nibble ist das
+  Vibrato-Tempo. Auf Spur 3 (Welle) ist `+8` der **NR32**-Lautstärkecode.
+- `+7` wird nur geschrieben. Im ganzen Disassembly gibt es kein `add 7`
+  auf den Spurzeiger; die Notenroutine liest `+6` und `+8`.
+- Auf **Spur 3** lädt `$9D` zusätzlich 16 Bytes Wellenmuster von der Adresse
+  aus Byte 1 und 2 (`$114FE`, nur wenn `$A471 == 0`). Gemessen: Adresse
+  `$5BC6` → `86 85 86 85 86 B1 B2 B3 B4 85 86 85 00 00 00 00`.
+
+**Mitschnitt (`temp/phase151/befehl9d.py`):** L01 6× `$9D` – Takt 302
+Spur 2 `70 86 41`, Takt 686 Spur 1 `61 00 00` und Spur 2 `70 86 81`,
+1070 `70 86 41`, 1430 `60 86 40`, 1814 `80 00 81`. Overworld 6× – Takt 670
+und 1438 je Spur 1 `52 00 80`, Spur 2 `62 00 80`, Spur 3 `C6 5B 20`.
+
+**Abgleich mit den gemessenen NRx2-Werten:** L01 Spur 1 **327/329**,
+Spur 2 **101/107**, Spur 3 **161/161** (Code); Overworld **94/94**,
+**94/94**, **124/124**. Die 8 Fehlstellen sind genau die 8 Schreibvorgänge
+mit NRx2 = `$08`: der Code setzt diesen Wert bei `+11 != 0` (Gleitton).
+Nach jedem `$9D` gilt das neue `+6` sofort für alle folgenden Noten der Spur
+(z. B. Spur 2: `$70` bis Takt 1430, dann `$60`).
+
+**Rauschen (Spur 4):** NRx2 kommt **nicht** aus `+6`, sondern aus dem
+5-Byte-Block je Note ab `$5C0C` (gemessen: Block `09 00 38 34 C0` → NRx2
+`$09`, NR43 `$34`). 328 Schreibvorgänge in L01, keiner gleich `+6`; die Werte
+wechseln `$41`/`$13` (L01) und `$09`/`$19` (Overworld) im Takt der Noten.
+Ein `$9D` auf Spur 4 kam in beiden Läufen nicht vor.
+
+**Nebenbefund:** `$A450` ist der **Spurzähler** (läuft im selben Bild über
+1–4), nicht der Song. Die Song-Zuordnung aus Phase 148 ist damit nicht
+belegt und braucht eine neue Messung über `$A400`.
+
+## Phase 152 (1.25.52) – NRx2-Hüllkurve in der Wiedergabe
+
+**Daten:** Das fünfte Byte je Ereignis trug bisher nur die Lautstärke
+(`vol & 0x0F) << 4`). Jetzt steht dort das volle NRx2-Byte aus Spurbyte `+6`
+(Welle: `+8`). Neu erzeugt mit `temp/phase152/bauen2.py`; Bild, Spur und
+Frequenz sind unverändert, nur das Hüllbyte ist vollständig.
+
+**Wiedergabe (`huelleStufen`):** Startwert = Bit 7–4, Richtung = Bit 3
+(1 = lauter), Schrittdauer = Bit 2–0 in 1/64 s (0 = keine Hüllkurve). Jede
+Note setzt die Hüllkurve auf den Startwert zurück. Die Welle hat keine
+Hüllkurve; ihr Byte ist der Pegelcode aus Bit 6–5 (0 aus, 1 = 100 %, 2 = 50 %,
+3 = 25 %). Die Frequenz-Automation je Bild bleibt wie bisher.
+
+**Gemessen im Browser (`temp/phase152/huelle_browser.js`, Song 2, 900 Bilder
+ab Bild 8, bester Versatz 1553 Bilder) gegen `temp/phase149/nrx2_huelle.json`:**
+
+| Kanal | Bild genau | ±1 Bild | Notenwert |
+|---|---|---|---|
+| Puls 1 | 64,0 % | 92,9 % | 148/148 (100 %) |
+| Puls 2 | 98,0 % | 98,0 % | 42/43 (97,7 %) |
+| Welle | 100,0 % | 100,0 % | 74/74 (100 %) |
+| Rauschen | 54,3 % | 82,7 % | 112/149 (75,2 %) |
+
+Der Rest bei Puls 1 und 2 ist Rasterphase: verschiebt man den Bildabgleich um
+ein Bild, treffen 93 bzw. 98 %. Die Note selbst (Startwert der Hüllkurve)
+stimmt bei Puls 1 und Welle ganz, bei Puls 2 fehlt ein Schreibvorgang
+mit NRx2 = `$08` (Gleitton-Übersteuerung, Phase 151). Beim Rauschen kommt NRx2
+aus dem Notenblock ab `$5C0C`, nicht aus `+6` (Phase 151), deshalb die
+niedrigere Quote; die Wiedergabe nutzt dort weiter das Byte `+6`.
+
+**Geprüft:** Wiedergabe startet, Länge 51,2 s, keine Seitenfehler;
+`pruefung.js` 557/557.
+
+## Phase 153 (1.25.53) – Rausch-Hüllkurve aus `$5C06`
+
+**Tabelle:** Bei einer Rausch-Note kopiert der Treiber 5 Bytes ab
+`$5C06 + Notenbyte` nach `$A446`. NRx2 ist das **erste** dieser Bytes.
+Gemessen im Emulator (Hook an `$5777`, Takt 2): Notenbyte `$1A` → `$5C20` →
+Bytes `41 00 20 07 80`, geschrieben wird NRx2 = `$41`; Notenbyte `$15` →
+`$5C1B` → `13 00 20 40 80` → NRx2 = `$13`. Die Blöcke liegen also nicht auf
+5-Byte-Raster, der Zeiger ist `$5C06 + Note`.
+
+**Daten:** `temp/phase153/bauen3.py` schreibt für Spur 4 das Hüllbyte aus
+dieser Tabelle statt aus `+6`. Bild, Spur und Frequenz sind unverändert
+(Song 2: 1477 Noten, Song 3: 341, Song 4: 768). Die Hüllbytes sind jetzt
+`$13`/`$41` (Song 2), `$09` (Song 3), `$09`/`$19` (Song 4).
+
+**Gemessen im Browser (`temp/phase152/huelle_browser.js`, Song 2, 900 Bilder
+ab Bild 8, je Kanal bester Versatz 1379/1522/10/778):**
+
+| Kanal | Bild genau | ±1 Bild | Notenwert |
+|---|---|---|---|
+| Puls 1 | 64,6 % | 94,8 % | 148/148 (100 %) |
+| Puls 2 | 98,0 % | 98,0 % | 42/43 (97,7 %) |
+| Welle | 100,0 % | 100,0 % | 74/74 (100 %) |
+| Rauschen | **100,0 %** | **100,0 %** | **149/149 (100 %)** |
+
+Rauschen war vorher 54,3 % (112/149 Noten), jetzt 100 %. Offen bleibt die
+Tonhöhe des Rauschens: das Spiel filtert fest bei 4 kHz, NR43 aus dem Block
+(`$34`/`$33`) wird nicht benutzt.
+
+**Geprüft:** Wiedergabe startet, 51,2 s, keine Seitenfehler; `pruefung.js`
+557/557.
+
+## Phase 154 (1.25.54) – Wellenmuster aus `$9D`
+
+**Befehl:** `$9D` auf Spur 3 kopiert 16 Bytes ab der Adresse in Byte 1 und 2
+(`$52A7`, Bank 4) nach `$FF30–$FF3F`. Gemessen im Emulator (Overworld,
+Takt 670): Adresse `$5BC6` → `02 34 56 77 88 99 AA BB CC 00 22 44 60 02 24 46`;
+`$FF30` davor war `02 34 56 77 88 99 AA BB …`, also dasselbe Muster.
+
+**Korrektur zu Phase 151:** Dort standen für `$5BC6` die Bytes
+`86 85 86 85 86 B1 …`. Das war Datei `0x15BC6` (Bank 5). Richtig ist Datei
+`0x11BC6` (Bank 4), also das Muster oben.
+
+**Daten (`temp/phase153/bauen4.py`, `wellen*.json`):** Song 3 lädt ein Muster
+(Bild 1536), Song 4 vier (Bilder 768, 1536, 2304, 3072), alle dasselbe. Song 2
+lädt in der Schleife keins; dort gilt dasselbe Muster als Standard (Annahme).
+
+**Wiedergabe:** 16 Bytes = 32 Werte zu 4 Bit, hohes Nibble zuerst. Daraus
+baut `wellenform` eine `PeriodicWave` (Fourier-Reihe bis k = 16), einmal je
+Muster zwischengespeichert. Jede Welle-Note nimmt das Muster, das bei ihrem
+Bild gilt (`wellenHex`). Vorher spielte der Kanal ein Rechteck
+(`ROM_WELLE.A`, `CC CC … 00 00`).
+
+**Geprüft (Chromium, `temp/phase154/welle_browser.js`):**
+- Musterliste: Song 2 leer, Song 3 ein Eintrag bei 1536, Song 4 vier Einträge;
+  `wellenBei` liefert an allen geprüften Bildern das ROM-Muster.
+- Gerenderte Welle (OfflineAudioContext, 440 Hz) gegen die Fourier-Reihe der
+  Nibbles: **r = 0,986**; gegen die Stufen selbst r = 0,531 (Bandbegrenzung,
+  deshalb nur Hinweis); gegen das alte Rechteck **r = −0,003**.
+- Wiedergabe startet, 51,2 s, keine Seitenfehler. Hüllkurven-Test aus Phase 152
+  läuft weiter (`HUELLE OK`), `pruefung.js` 557/557.
+
+**Offen:** Song 2 lädt in der Schleife kein Muster; welches dort im Spiel
+wirklich in `$FF30` steht, war nicht messbar (Register liefert FF, solange der
+Kanal aus ist) – als Standard gilt das gemessene Muster.
+
+## Phase 156 (1.25.55) – drei Spielfehler aus dem Spiel behoben
+
+**1. Schildkrötenpanzer als Item (Art 1 → 2).** Der Ablauf war vorhanden, hatte
+aber drei Lücken. Gemessen in L01 mit `pruefung156.js`:
+
+- Ein **geworfener** Panzer tötete Gegner erst nach dem Aufsetzen (nur der
+  Rollzweig prüfte Kontakt). Jetzt prüft `panzerGegner()` auch im Flug.
+- Ein **rollender** Panzer ließ sich nicht wieder aufnehmen; er rollte bis aus
+  dem 160-px-Fenster, wurde dort als verbrauchter Listeneintrag abgemeldet und
+  war für immer weg. B in Reichweite nimmt ihn jetzt auf (Schonzeit 12 Bilder
+  nach dem Wurf, damit er nicht sofort zurückkommt).
+- Ein Panzer, den die Objektverwaltung schon abgemeldet hatte, wurde beim
+  Aufnehmen im nächsten Bild wieder fallen gelassen (`!o.aktiv` in der
+  Trageprüfung). `panzerAufnehmen()` setzt ihn aktiv; getragen wird er bei
+  Mario `x+7 / y−1`, geworfen mit `vx = ±2, vy = −2` und nach dem Aufsetzen
+  mit 2 px/Bild gerollt.
+
+**2. Gegner 3 (Art 9, L01 x 1080).** Der Gegner fällt sichtbar von y 464 auf
+480. Seine Box stand mit `y −6 … +6` (10 × 12) noch auf dem ROM-Anker +16 und
+lag damit 10 px zu tief: Figur 464…480, Box 474…486 – 6 px unter den Füßen im
+Block, der Kopf 10 px ohne Trefferfläche (Mario musste in die Figur
+hineinlaufen, der Stampfer traf nur den unteren Rand). Art 9 und der Panzer
+(Art 2) nehmen jetzt wie alle anderen Arten die Ausdehnung ihrer gemalten
+Kacheln (Art 9: `y−16 … y`, 16 × 16). Art 1 behält den gemessenen ROM-Wert
+`−13/−6, 10 × 12`, weil die L01-Seitenkontaktfolge daran hängt.
+
+**3. Kamera beim Rückwärtslaufen und Springen.** Ursache war nicht der Maßstab
+(Faktor 3 aus Phase 128 bleibt, `data-massstab="3"`), sondern die
+Nachführlogik: Sie begann erst 33 px nach dem Band zu ziehen. Gemessen in L01,
+Bild-X = `x − (cam−80)`: Mario lief beim Wechsel rechts→links von 80 auf 63,
+danach schob die Kamera ihn mit 2 px/Bild 32 px zurück auf 96 – das war der
+sichtbare Ruckler. Jetzt folgt die Kamera sofort, sobald Mario sein Band
+verlässt, und hört auf, sobald er darin steht. Bild-X läuft einmalig und
+monoton 80 → 96 (1 px/Schritt), ohne Vor und Zurück; rechts 80 → 47 wie
+gemessen. Waagerecht und senkrecht höchstens 3 px je Bild, kein Gegenlauf.
+
+**Geprüft:** `node pruefung156.js` 18/18; `node integration.js` 18/18; im
+Browser (Chromium, Level 1): Koopa stampfen → Panzer liegt, B → Panzer über dem
+Kopf (x+7, y−1), loslassen → Flug, Landung, Rollen; kein Seitenfehler,
+Maßstab 3. `pruefung.js` stand hier bei 556/557 – die Ursache war ein Fehler
+dieser Phase (siehe Phase 157), seit Phase 157 sind es 557/557.
+
+## Phase 157 (1.25.56) – Reparaturen abgesichert, Testfehler behoben
+
+**Testfehler 556/557 gefunden und behoben.** Der Fehler „Blockstoss laesst den
+Panzer aufsteigen“ kam aus `boxFuer()`: Der Zweig fuer Art 1 gab die
+**Kachelbox** zurueck (aus `teile` ermittelt: −11/−23, 19 × 24) statt des
+gemessenen ROM-Werts (−13/−6, 10 × 12). Mario beruehrte den Koopa damit 5 px
+frueher seitlich, der Koopa wurde schon im Landebild zu Art 2 und der
+Blockstoss (Bild 45) traf einen bereits verwandelten Slot – der Panzer stand
+bei Bild 69 auf y 456 statt auf dem aufsteigenden Bogen (424). Nachweis: mit
+der alten ROM-Zeile 557/557, mit der Kachelzeile 556/557; der Fehler war eine
+Nachwirkung von Phase 156, kein Altfehler.
+
+**Kamera im laufenden Browser (Chromium, Level 1, 331 Bilder/5,5 s, Maßstab 3).**
+Abtastung je `requestAnimationFrame`, also je angezeigtem Bild; gefahren wurde
+rechts, dann links mit zwei Spruengen, dann wieder rechts mit Sprung:
+- max. Kameraschritt waagerecht **2 px**, senkrecht **0 px**, Schrittweite nie
+  ueber 3 px, kein Gegenlauf (Kamera und Mario nie in verschiedene Richtungen).
+- Bild-X beim Rechtslauf 34 → 47 und dann **47 konstant**; beim Umlauf ein
+  einmaliger Anstieg 47 → 67 → zurueck (Band), genau **ein** Richtungswechsel.
+- Sprung im Stand und im Lauf: Mario y 468 → 419 (49 px), cam.y bleibt 448,
+  weil Bild-Y nur bis 49 geht (Totbereich 38…112) – kein senkrechtes Zittern.
+
+**Panzer vollstaendig (pruefung157.js, Level 1).** Stomp an x 2915 → Panzer,
+B → tragen (x+7, y−1), Wurf: Treffer im Flug (Meldung bei `fliegt = true`),
+Landung, Rollen, **zweites Aufnehmen** des rollenden Panzers (B, Mario im
+Rollweg), danach wieder tragbar. Rolltreffer getrennt geprueft: Wurf nach links
+auf den Boden-Gegner bei x 2824, Treffer bei `rollt = true`. Kein Panzer
+bleibt als „getragen“ ohne Traeger haengen, keiner verlaesst 0…4096, nach dem
+Wurf kommt die Meldung „panzer“ nur beim erneuten Aufnehmen.
+
+**Hitboxen abgesichert (alle 32 Level).** Von 27 Arten weichen nur Art 1 und
+Art 10 von ihrer Kachelbox ab: Art 1 behaelt den ROM-Wert −13/−6, 10 × 12
+(unveraendert, Referenz), Art 10 bleibt die Nullbox. Art 9 traegt −8/−16,
+16 × 16, der Panzer (Art 2) jetzt ebenfalls −8/−16, 16 × 16 – vorher stand er
+auf y+10 und lag 16 px unter seinem Koerper.
+
+**Geprüft:** `node pruefung.js` **557/557**, `node pruefung156.js` 18/18,
+`node pruefung157.js` 12/12, `node integration.js` 18/18; Browser ohne
+Seitenfehler. Beide Ablagen bytegleich.
+
+## Phase 158 (1.25.57) – Rauschkanal aus NR42/NR43
+
+**Ausgangslage.** Der Rauschkanal spielte, aber mit festen Werten: 45 ms Klick,
+Bandpass fest auf 4 kHz, Lautstaerke aus dem Huellkurven-Nibble, keine
+Laengensteuerung. Die Huellkurven-Messung aus Phase 152 galt fuer ihn schon
+(`rauschen Notenwert 149/149`, `Bild ±1 892/892`).
+
+**Neu (`spiel.js`, `starteMusik`).** Fuer Kanal 3 gilt jetzt:
+- **Laenge** bis zur naechsten Rausch-Note (wie bei den Tonkanaelen), nicht mehr
+  45 ms.
+- **Huelle** aus NR42 ueber `huelleStufen()`: Anfangslautstaerke 0-15,
+  Richtung, Schrittdauer. `$00` im Lautstaerkefeld schaltet den DAC aus, die
+  Note bleibt still (vorher ein hoerbarer Klick bei 0,002).
+- **Tonhoehe** aus NR43: `524288 / Teiler / 2^(Verschiebung+1)`, Teiler 0 = 0,5
+  (Game-Boy-Formel, Funktion `rauschHz()`).
+- Rauschquellen werden in `musikRauschQuellen` gesammelt und bei
+  `musikStopp()` angehalten (vorher liefen sie bis zu ihrer Stop-Zeit weiter).
+
+**Gemessen (`temp/phase158/rausch_browser.js`, Chromium, wahres Spiel).**
+| Song | Rausch-Noten | davon still (NR42 = $00) | Laenge | NR43 |
+|---|---|---|---|---|
+| 2 (Levelthema) | 503 | 1 | 0,02–0,60 s | $40 = 32768 Hz |
+| 3 | 131 | **85** | 0,02–1,60 s | $40 |
+| 4 | 288 | **192** | 0,20 s | $40 |
+
+Die 85 bzw. 192 stillen Saetze waren vorher Klicks, jetzt Stille. Huellkurven
+im Plan: Song 2 meist 4-3-2-1-0 (abklingend), Song 4 durchgehend 1→13
+(anschwellend). Nach dem Levelstart laufen alle 502 hoerbaren Rauschsaetze im
+Graph, `__ml2RauschAnzahl` = 502, Musik laeuft, Dauer 51,2 s, keine
+Seitenfehler.
+
+**Geprüft:** `pruefung.js` 557/557, `pruefung156.js` 18/18,
+`pruefung157.js` 12/12, `integration.js` 18/18, `HUELLE OK`, `WELLE OK`.
+**Grenze:** Ich habe den Klang nicht angehoert; geprueft sind Graph, Laengen,
+Huellkurven und Kanalzahl. Beide Ablagen bytegleich.
+
+## Phase 159 (1.25.58) – Kollision Mario/Gegner repariert
+
+**Der Fehler.** In Phase 157 standen alle 557 Prüfungen auf grün, im Spiel starb
+Mario trotzdem beim Sprung auf den ersten Gegner (Art 9 bei x 472, Boden 496).
+Keine Prüfung deckte einen Sturz oder Sprung von oben auf einen Gegner ab.
+
+**Reproduktion (Node, echtes kern.js, Level 1).** Mario ab x 380 nach rechts,
+Sprung ab Bild 23 für 15 Bilder:
+
+| Bild | x | y | vy | Füße | Box Art 9 |
+|---|---|---|---|---|---|
+| 37 | 412 | 445 | -3 | 473 | oben 480 |
+| 43 | 418 | 429 | -2 | 457 | oben 480 |
+| 14 px über der Box | | | | | Tod |
+
+Vorher starb er bei Füßen 8 px **über** der Boxoberkante. Im Browser mit echten
+Tasten: seitlich hineinlaufen kostet ein Leben (richtig), ein Sprung von oben
+tötete ihn (falsch).
+
+**Ursache.** Die Bedingung war keine Boxgröße, sondern das Näherungsfenster
+`anheberNah` für Art 9/34/77 (Phase 45): starr ±12 px um die Boxoberkante,
+gerechnet mit der Fußlinie y+30. `stampfer()` prüft mit y+28 und einem Fenster
+von ±(Fallweg+4); bei kleinem Fallweg (vy 2) sind das ±6. Lag die Fußlinie 8–12
+px über der Box, traf der Stampfer nicht, die Näherung meldete aber Kontakt –
+und Art 9 tötet beim Kontakt. Ergebnis: 332 von 1288 getesteten Sprungzeiten
+töteten Mario über dem Kopf.
+
+**Warum die ROM-Box allein nicht reicht.** Das Original prüft zwei Dinge:
+Mario fällt ($A201 < $18) **und** die Fußlinie liegt höchstens 8 px unter der
+Boxoberkante ($A244 = FußY − BoxOberkante, Schwelle $0C nach dem −20-Versatz aus
+$2F21). Die Box allein entscheidet nicht; die Fallrichtung gehört dazu.
+
+**Reparatur (kern.js, eine Stelle).**
+- Fußlinie der Näherung ist jetzt dieselbe wie im Stampfer: `mario.y + 28`.
+- Die Obergrenze des Fensters ist nicht mehr starr 12, sondern
+  `−(Fallweg + 4)` – genau das Stampffenster. Damit gibt es keine Lücke mehr
+  zwischen "kein Stampfer" und "Kontakt".
+- Unterhalb der Box bleiben 12 px, seitlicher Kontakt am Boden unverändert.
+- Keine Box wurde vergrößert oder verkleinert, keine Sonderregel für Art 9.
+
+**Gemessen, 1288 Sprungzeiten ab x 380 (temp/phase159/vergleich.js):**
+
+| | vorher | nachher |
+|---|---|---|
+| gestampft (Art 10 entsteht) | 234 | **491** |
+| vorbei (kein Kontakt) | 164 | 215 |
+| gestorben | 890 | 582 |
+| davon Füße **über** der Box (Fehlto`tung) | **332** | **24** |
+
+Die 24 Restfälle liegen bei Füßen 1 px über der Box – dort überlappt Marios
+Körper die Box bereits um 1 px, das ist echter Kontakt (Kollision, nicht die
+Näherung). Von den 308 alten Fehlto`tungen mit Füßen mindestens 5 px über der
+Box bleibt **keine** übrig; alle laufen jetzt als Stampfer.
+
+**Vier Spieltests im Browser (echte Tasten, temp/phase159/spieltest.js):**
+1. Seitlich an Art 9: Leben 3 → 2, Todesfolge (richtig).
+2. Sprung von oben: Art 9 wird Art 10, Leben bleibt 3, kein Tod.
+3. Nach dem Drauftreten weiterlaufen: x 579, Leben 3, flache Form verschwindet.
+4. Flache Form erneut berühren: Leben 3, kein Schaden.
+Zusatz: Koopa (Art 1) seitlich berührt → Art 2 (Panzer), Leben bleibt 3.
+
+**Geprüft:** `pruefung.js` 557/557, `integration.js` 18/18,
+`pruefung156.js` 18/18, `pruefung157.js` 12/12, neu `pruefung159.js` 13/13
+(seitlich, von oben, hoher Sprung, Fall von oben, Koopa). Sicherung des alten
+Stands: `arbeit/temp/phase159/sicherung`.
+
+## Phase 159b (1.25.59) – Fenster vereinfacht, Art 34/77 geprüft
+
+**Vereinfachung.** Das Fenster um die Boxoberkante stand zweimal im Code
+(Stampfer und Seitennäherung) und musste von Hand gleich gehalten werden. Jetzt
+gibt es eine Funktion:
+
+    function boxFenster() {
+      return Math.min(12, Math.max(0, Math.round(mario.vy))) + 4;
+    }
+
+`stampfer()` prüft `d > boxFenster() || d < -boxFenster()`, die Näherung
+`d < 12 && d > -boxFenster()` (d = Fußlinie y+28 minus Boxoberkante). Die
+Lücke, die Phase 159 geschlossen hat, kann damit nicht mehr entstehen.
+Verhalten unverändert: die Reihe über 1288 Sprungzeiten ist Datei für Datei
+gleich (`cmp` auf `temp/phase159/serie_neu.txt` und `serie_refactor.txt`);
+1288 Läufe, 491 besiegt, 582 tot, 24 mit Fußlinie über der Box (alle −1 px,
+dort überlappt der Körper die Box schon).
+
+**Art 34 und 77.** Beide teilen die Näherung. Gemessen in derselben Szene wie
+Art 9 (Gegner bei x 472, Start x 380, 1288 Sprungzeiten), Art jeweils
+umgetauft:
+
+| Art | vorher besiegt / tot / Fuß über Box | nachher |
+|---|---|---|
+| 9 | 398 / 890 / 332 | 706 / 582 / 24 |
+| 34 | 398 / 890 / 332 | 706 / 582 / 24 |
+| 77 | 247 / 960 / 402 | 583 / 583 / 25 |
+
+Alle Restfälle liegen bei genau −1 px (Körper 1 px in der Box = echter
+Kontakt). Die gemessenen Fehltötungen des alten Stands (Art 34 Bild 23/15,
+Art 77 Bild 38/15, Fußlinie je 8 px über der Box) enden jetzt ohne Tod, der
+Gegner ist weg.
+
+**Geprüft:** `pruefung.js` 557/557, `integration.js` 18/18,
+`pruefung156.js` 18/18, `pruefung157.js` 12/12, `pruefung159.js` **19/19**
+(neu: je drei Prüfungen für Art 34 und 77). Vier Spieltests im Browser erneut:
+seitlich 3→2 Leben, Sprung von oben Art 10 ohne Tod, danach weiterlaufen,
+flache Form berühren ohne Schaden.

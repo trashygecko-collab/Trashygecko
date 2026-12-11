@@ -1081,8 +1081,8 @@ pruefe('Tod setzt Mario wieder auf klein', stT.power === 0, stT.power);
 pruefe('Pilz ist nach der Aufnahme weg',
   !stP.objekte.some(o => o.kind === 17 && !o.tot), stP.objekte.filter(o => o.kind === 17).length);
 
-/* Phase 100: Seitenkontakt zur Schildkroete bleibt wie vorher (Art 1 -> 2,
-   Mario nimmt keinen Schaden). */
+/* Phase 161: Seitenkontakt zur Schildkroete kostet Mario den Zustand, der
+   Koopa bleibt stehen (vorher wurde er zum Panzer und Mario blieb heil). */
 function seitenKontakt() {
   lade(1);
   K.kameraQS(520, 440);
@@ -1093,9 +1093,9 @@ function seitenKontakt() {
 }
 const s102 = seitenKontakt();
 const k2 = s102.objekte.find(o => o.kind <= 2);
-pruefe('Seitenkontakt macht aus Art 1 weiter Art 2', !!k2 && k2.kind === 2, k2 && k2.kind);
-pruefe('Seitenkontakt verletzt Mario nicht', s102.tot === 0 && s102.power === 0,
-  [s102.tot, s102.power]);
+pruefe('Seitenkontakt laesst den Koopa stehen', !!k2 && k2.kind === 1, k2 && k2.kind);
+pruefe('Seitenkontakt verletzt Mario', s102.tot > 0 || s102.power < 0 || s102.kontakt > 0,
+  [s102.tot, s102.power, s102.kontakt]);
 
 /* Phase 103: Art 9 haelt seine Hoehe. Original L01 (Bild 294-400): y bleibt
    496, x laeuft 472 -> 450; keine Schwerkraft. */
@@ -1288,8 +1288,10 @@ function glockenTest() {
   const cp = st.checkpoint;
   pruefe('Glocke setzt Wiedereinstieg', !!cp && Math.abs(cp.x - 2796) <= 8 && Math.abs(cp.y - 452) <= 8, cp);
   pruefe('Glocke meldet sich', st.meldungen.includes('glocke'), st.meldungen);
-  pruefe('Glocke verschwindet nach dem Kontakt',
-    K.state().objekte.filter(o => o.kind === 23 && !o.tot).length === 0);
+  /* Phase 161: die Glocke bleibt stehen und schwingt aus. */
+  const gl = K.state().objekte.find(o => o.kind === 23);
+  pruefe('Glocke bleibt nach dem Kontakt', !!gl && !gl.tot, gl && gl.tot);
+  pruefe('Glocke schwingt nach', !!gl && gl.schwing > 60, gl && gl.schwing);
   pruefe('Glocke zieht kein Leben ab', st.leben === 3 && st.power === 0, [st.leben, st.power]);
   /* Tod: Sturz ins Leere, dann Wiedereinstieg pruefen. */
   K.setze(4080, 760);
@@ -1301,8 +1303,9 @@ function glockenTest() {
   }
   pruefe('Tod nach dem Sturz', tot);
   pruefe('Neustart an der Glocke', !!cp && Math.abs(r.x - cp.x) <= 4 && Math.abs(r.y - cp.y) <= 4, [r.x, r.y]);
-  pruefe('Glocke bleibt nach dem Tod weg',
-    K.state().objekte.filter(o => o.kind === 23 && !o.tot).length === 0);
+  /* Phase 161: die gelaeutete Glocke bleibt auch nach einem Tod stehen. */
+  pruefe('Glocke bleibt nach dem Tod stehen',
+    K.state().objekte.filter(o => o.kind === 23 && !o.tot).length === 1);
 }
 glockenTest();
 

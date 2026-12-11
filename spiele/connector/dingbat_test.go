@@ -395,3 +395,54 @@ func TestDingbatTitelAusBibliothek(t *testing.T) {
 		t.Fatalf("JSON-Titel %v", roh.Games[0]["titel"])
 	}
 }
+
+// Die Titelzuordnung muss auch ausserhalb des ROM-Ordners gefunden werden:
+// neben dem Ordner und ueber TG_DINGBAT_BIBLIOTHEK.
+func TestDingbatBibliothekAusserhalbRomOrdner(t *testing.T) {
+	basis := t.TempDir()
+	roms := filepath.Join(basis, "roms")
+	if err := os.MkdirAll(roms, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	var rom bytes.Buffer
+	rom.Write([]byte{0x00, 0xC0})
+	rom.Write(bytes.Repeat([]byte{0xAB}, 200))
+	if err := os.WriteFile(filepath.Join(roms, "1.gb"), rom.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TG_DINGBAT_ROMS", roms)
+	t.Setenv("TG_DINGBAT_BIBLIOTHEK", "")
+
+	// Fall 1: bibliothek.json liegt neben dem ROM-Ordner.
+	bib := `{"1.gb":{"titel":"Neben dem ROM-Ordner"}}`
+	if err := os.WriteFile(filepath.Join(basis, "bibliothek.json"), []byte(bib), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	spiele, _ := dingbatBibliothek()
+	if len(spiele) != 1 || spiele[0].Titel != "Neben dem ROM-Ordner" {
+		t.Fatalf("Fall neben dem Ordner: %+v", spiele)
+	}
+
+	// Fall 2: TG_DINGBAT_BIBLIOTHEK zeigt auf eine eigene Datei und gewinnt.
+	extra := filepath.Join(t.TempDir(), "titel.json")
+	bib = `{"1.gb":{"titel":"Aus TG_DINGBAT_BIBLIOTHEK"}}`
+	if err := os.WriteFile(extra, []byte(bib), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TG_DINGBAT_BIBLIOTHEK", extra)
+	spiele, _ = dingbatBibliothek()
+	if len(spiele) != 1 || spiele[0].Titel != "Aus TG_DINGBAT_BIBLIOTHEK" {
+		t.Fatalf("Fall Umgebungsvariable: %+v", spiele)
+	}
+
+	// Fall 3: Datei im ROM-Ordner hat Vorrang vor der Kopie daneben.
+	t.Setenv("TG_DINGBAT_BIBLIOTHEK", "")
+	bib = `{"1.gb":{"titel":"Im ROM-Ordner"}}`
+	if err := os.WriteFile(filepath.Join(roms, "bibliothek.json"), []byte(bib), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	spiele, _ = dingbatBibliothek()
+	if len(spiele) != 1 || spiele[0].Titel != "Im ROM-Ordner" {
+		t.Fatalf("Fall im Ordner: %+v", spiele)
+	}
+}

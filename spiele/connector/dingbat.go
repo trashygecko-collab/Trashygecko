@@ -15,6 +15,10 @@ package main
 //
 // Die ROMs liegen außerhalb des Repos (Urheberrecht): Standard ist
 // <Homepage>/spiele/dingbat/roms, überschreibbar mit TG_DINGBAT_ROMS.
+// Die Titelzuordnung darf auch neben dem ROM-Ordner liegen
+// (<Homepage>/spiele/dingbat/bibliothek.json) oder mit TG_DINGBAT_BIBLIOTHEK
+// auf eine eigene Datei zeigen. So behält ein Datenträger auf dem Server die
+// Titel, auch wenn die ROMs woanders liegen.
 
 import (
 	"archive/zip"
@@ -81,16 +85,46 @@ type dingbatEintrag struct {
 	Groesse int64  `json:"groesse"`
 }
 
+// dingbatBibliothekPfad sucht die Datei mit der Titelzuordnung. Reihenfolge:
+//  1. TG_DINGBAT_BIBLIOTHEK (direkter Dateipfad)
+//  2. bibliothek.json im ROM-Ordner
+//  3. bibliothek.json neben dem ROM-Ordner (spiele/dingbat/bibliothek.json)
+//  4. <Homepage>/spiele/dingbat/bibliothek.json
+//
+// Fehlt überall eine Datei, kommt ein leerer Pfad zurück.
+func dingbatBibliothekPfad() string {
+	if p := strings.TrimSpace(os.Getenv("TG_DINGBAT_BIBLIOTHEK")); p != "" {
+		if abs, err := filepath.Abs(p); err == nil {
+			return abs
+		}
+		return p
+	}
+	kandidaten := []string{}
+	if ordner := dingbatRomOrdner(); ordner != "" {
+		kandidaten = append(kandidaten, filepath.Join(ordner, "bibliothek.json"))
+		kandidaten = append(kandidaten, filepath.Join(filepath.Dir(ordner), "bibliothek.json"))
+	}
+	if home != "" {
+		kandidaten = append(kandidaten, filepath.Join(home, "spiele", "dingbat", "bibliothek.json"))
+	}
+	for _, p := range kandidaten {
+		if info, err := os.Stat(p); err == nil && !info.IsDir() {
+			return p
+		}
+	}
+	return ""
+}
+
 // dingbatBibliothekTitel liest die interne Zuordnung neutrale Datei -> Spiel
-// aus bibliothek.json im ROM-Ordner. Fehlt sie, bleibt der Dateiname ohne
+// aus der Datei von dingbatBibliothekPfad. Fehlt sie, bleibt der Dateiname ohne
 // Endung der Anzeigename.
 func dingbatBibliothekTitel() map[string]string {
 	titel := map[string]string{}
-	basis := dingbatRomOrdner()
-	if basis == "" {
+	pfad := dingbatBibliothekPfad()
+	if pfad == "" {
 		return titel
 	}
-	roh, err := os.ReadFile(filepath.Join(basis, "bibliothek.json"))
+	roh, err := os.ReadFile(pfad)
 	if err != nil {
 		return titel
 	}
