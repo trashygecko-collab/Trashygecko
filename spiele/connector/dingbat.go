@@ -25,6 +25,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path"
@@ -263,6 +264,16 @@ func dingbatDateienSammeln(basis string) ([]string, error) {
 	return out, err
 }
 
+var dingbatRomWarnung sync.Once
+
+// dingbatRomOrdnerWarnen schreibt einmal ins Protokoll, wenn der ROM-Ordner
+// fehlt. Ohne diese Zeile bleibt die Spieleliste still leer.
+func dingbatRomOrdnerWarnen(basis string, err error) {
+	dingbatRomWarnung.Do(func() {
+		log.Printf("Dingbat: ROM-Ordner %q nicht lesbar (%v) – die Spieleliste bleibt leer.", basis, err)
+	})
+}
+
 // dingbatBibliothek liest lose ROMs (auch in Unterordnern) und ROMs aus ZIPs.
 func dingbatBibliothek() ([]DingbatSpiel, []dingbatUebersprungen) {
 	spiele := []DingbatSpiel{}
@@ -273,6 +284,7 @@ func dingbatBibliothek() ([]DingbatSpiel, []dingbatUebersprungen) {
 	}
 	dateien, err := dingbatDateienSammeln(basis)
 	if err != nil {
+		dingbatRomOrdnerWarnen(basis, err)
 		return spiele, uebersprungen
 	}
 	titel := dingbatBibliothekTitel()

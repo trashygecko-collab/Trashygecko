@@ -1,0 +1,6 @@
+# Das Git-Verzeichnis gehoert nicht in den Bau-Kontext; bei einer langen
+# Geschichte waere der Upload sonst unnoetig gross.
+.git/
+
+# ROMs bleiben im Kontext: Sie wandern im Dockerfile nach /app/roms und sind
+# dort nur ueber die gepruefte API erreichbar, nicht als statische Datei.

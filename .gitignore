@@ -64,4 +64,5 @@ spiele/connector/quiz-server.log
 *.swp
 *~
 
-
+# ROMs der Retro-Spiele: bleiben lokal, nie ins Repository.
+/spiele/dingbat/roms/

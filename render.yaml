@@ -19,11 +19,11 @@ services:
       # Die Webseite liegt im Abbild unter /app/webseite (siehe Dockerfile).
       - key: SITE_DIR
         value: /app/webseite
-      # ROMs und die Titelliste gehören auf einen eigenen Datenträger
-      # (Render: Disk einrichten, z. B. unter /var/data). Die ROMs bleiben
-      # aus dem Abbild heraus. Die Titelliste liegt im Abbild unter
-      # spiele/dingbat/bibliothek.json und bleibt hier zusätzlich erhalten.
-      # Bei Bedarf die beiden Zeilen einkommentieren und den Mountpfad anpassen.
+      # Die ROMs liegen im Abbild unter /app/roms, getrennt von der Webseite.
+      # Das Dockerfile setzt TG_DINGBAT_ROMS bereits; die Spieleliste ist damit
+      # auch im Free-Plan gefüllt, ohne Disk. Die Titelliste liegt daneben.
+      # Nur wer die ROMs ohne neuen Bau austauschen will, braucht einen
+      # bezahlten Plan mit Disk (z. B. /var/data) und diese beiden Zeilen:
       # - key: TG_DINGBAT_ROMS
       #   value: /var/data/dingbat/roms
       # - key: TG_DINGBAT_BIBLIOTHEK
