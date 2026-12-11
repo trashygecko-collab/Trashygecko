@@ -314,7 +314,40 @@ func dingbatRomBytes(id string) ([]byte, bool) {
 
 // ---------------------------------------------------------------- Endpunkte
 
+// dingbatZugang prüft, ob der Aufrufer wirklich in diesem Raum sitzt. Die
+// ROMs sind damit nicht frei abrufbar: ohne Raum, Kennung und gültiges Token
+// gibt es weder Liste noch Datei. Die Prüfung des Tokens macht withIdentity.
+func dingbatZugang(r *http.Request) bool {
+	raum := strings.ToUpper(strings.TrimSpace(raumAusKontext(r)))
+	id := strings.TrimSpace(kennung(r))
+	if raum == "" || id == "" {
+		return false
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	rm := rooms[raum]
+	if rm == nil {
+		return false
+	}
+	_, ok := rm.Players[id]
+	return ok
+}
+
+// dingbatZugangFehlt antwortet einheitlich: fehlende Angaben sind 401, ein
+// fremder oder unbekannter Platz 403.
+func dingbatZugangFehlt(w http.ResponseWriter, r *http.Request) {
+	if kennung(r) == "" || raumAusKontext(r) == "" {
+		http.Error(w, "Bitte zuerst dem Raum beitreten.", http.StatusUnauthorized)
+		return
+	}
+	http.Error(w, "Diese Spielerkennung gehört nicht zu diesem Raum.", http.StatusForbidden)
+}
+
 func dingbatRomsHandler(w http.ResponseWriter, r *http.Request) {
+	if !dingbatZugang(r) {
+		dingbatZugangFehlt(w, r)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	spiele, uebersprungen := dingbatBibliothek()
@@ -325,6 +358,10 @@ func dingbatRomsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func dingbatRomHandler(w http.ResponseWriter, r *http.Request) {
+	if !dingbatZugang(r) {
+		dingbatZugangFehlt(w, r)
+		return
+	}
 	id := strings.TrimPrefix(r.URL.Path, "/api/dingbat/rom/")
 	data, ok := dingbatRomBytes(id)
 	if !ok {

@@ -42,28 +42,46 @@
   const raum = (q.get("room") || "").trim().toUpperCase();
   const spieler = (q.get("id") || "").trim();
   const name = q.get("name") || "";
+  const token = (() => {
+    try { return localStorage.getItem("tg-token:" + raum + ":" + spieler) || ""; } catch (e) { return ""; }
+  })();
   const SIZE = (n) => (n / 1024 / 1024 >= 1 ? (n / 1024 / 1024).toFixed(1) + " MB"
     : n < 1024 ? n + " B" : Math.round(n / 1024) + " KB");
 
   const hinweis = document.getElementById("raumhinweis");
-  if (raum) {
+  const box = document.getElementById("lib");
+
+  // Die Spieleliste und jedes ROM gibt es nur für Spieler im Raum. Ohne Raum
+  // (oder ohne Token) sagt die Seite das klar, statt eine leere Liste zu zeigen.
+  if (!raum || !spieler || !token) {
     hinweis.hidden = false;
-    hinweis.innerHTML = "Raum <span class='raum'></span>: Beide Spieler öffnen dasselbe Spiel – " +
-      "das Link-Kabel verbindet sich dann von selbst. Kein Code nötig.";
-    hinweis.querySelector(".raum").textContent = raum;
-  } else {
-    hinweis.hidden = false;
-    hinweis.textContent = "Einzelspieler. Für das Link-Kabel das Spiel im Connector-Raum öffnen.";
+    hinweis.innerHTML = "Die Retro-Spiele öffnen sich nur aus dem Connector-Raum. " +
+      "Bitte im Connector auf <b>Retro-Spiele</b> klicken.";
+    box.textContent = "";
+    const a = document.createElement("p");
+    a.innerHTML = '<a class="weg" href="/connector">Zum Connector</a>';
+    box.append(a);
+    return;
   }
 
-  fetch("/api/dingbat/roms").then((r) => r.json()).then((data) => {
+  hinweis.hidden = false;
+  hinweis.innerHTML = "Raum <span class='raum'></span>: Beide Spieler öffnen dasselbe Spiel – " +
+    "das Link-Kabel verbindet sich dann von selbst. Kein Code nötig.";
+  hinweis.querySelector(".raum").textContent = raum;
+
+  const zugang = new URLSearchParams({ room: raum, id: spieler, token }).toString();
+
+  fetch("/api/dingbat/roms?" + zugang).then((r) => {
+    if (r.status === 401 || r.status === 403) throw new Error("kein Zugang zu diesem Raum");
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }).then((data) => {
     const roms = data.games || [];
-    const box = document.getElementById("lib");
     box.className = "";
     box.textContent = "";
     if (!roms.length) {
-      box.innerHTML = "<p class='empty'>Keine ROMs gefunden. Der Ordner <code>spiele/dingbat/roms</code> " +
-        "ist leer (oder <code>TG_DINGBAT_ROMS</code> zeigt woandershin).</p>";
+      box.innerHTML = "<p class='empty'>Keine ROMs auf diesem Server. Der Ordner " +
+        "<code>spiele/dingbat/roms</code> ist leer (oder <code>TG_DINGBAT_ROMS</code> zeigt woandershin).</p>";
       return;
     }
     for (const sys of ["GB", "GBC", "GBA"]) {
@@ -89,9 +107,7 @@
         const a = document.createElement("a");
         a.className = "start";
         a.textContent = "Spielen";
-        const p = new URLSearchParams({ rom: r.id, datei: r.file });
-        if (raum) p.set("room", raum);
-        if (spieler) p.set("id", spieler);
+        const p = new URLSearchParams({ rom: r.id, datei: r.file, room: raum, id: spieler });
         if (name) p.set("name", name);
         a.href = "app/index.html?" + p.toString();
         card.append(nm);
@@ -114,14 +130,14 @@
       box.append(n);
     }
   }).catch((e) => {
-    document.getElementById("lib").textContent = "Spieleliste nicht ladbar: " + e.message;
+    box.textContent = "Spieleliste nicht ladbar: " + e.message;
   });
 
   const weg = document.createElement("p");
   const a = document.createElement("a");
   a.className = "weg";
-  a.href = raum ? "/connector" : "/spiele/spiele.html";
-  a.textContent = raum ? "Zurück zum Connector" : "Zurück zur Spieleliste";
+  a.href = "/connector";
+  a.textContent = "Zurück zum Connector";
   weg.append(a);
   document.querySelector("main").append(weg);
 })();

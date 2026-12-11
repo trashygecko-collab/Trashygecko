@@ -18,7 +18,16 @@
       name = (q.get("name") || "").replace(/[^\w.\- ]/g, "");
       if (!/\.(gb|gbc|gba)$/i.test(name)) name = "spiel.gba";
     }
-    const api = (imConnector ? "/api/dingbat/rom/" : "/api/rom/") + encodeURIComponent(rom);
+    // Die ROMs gibt der Connector nur an Spieler im Raum heraus: Raum,
+    // Kennung und Token gehören deshalb an den Abruf. Das Token bleibt aus
+    // der Adresse der Seite heraus und kommt aus demselben Speicher wie beim
+    // Verbinden.
+    let api = (imConnector ? "/api/dingbat/rom/" : "/api/rom/") + encodeURIComponent(rom);
+    if (imConnector) {
+      let token = "";
+      try { token = localStorage.getItem("tg-token:" + raum + ":" + spieler) || ""; } catch {}
+      api += "?" + new URLSearchParams({ room: raum, id: spieler, token }).toString();
+    }
 
     fetch(api)
       .then((r) => {

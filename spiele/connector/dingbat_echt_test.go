@@ -38,12 +38,13 @@ func TestDingbatEchteRoms(t *testing.T) {
 		}
 	}
 
-	// Ein ROM durch den echten Handler holen.
+	// Ein ROM durch den echten Handler holen (als Spieler im Raum).
+	testRaumAnlegen(t)
 	ziel := spiele[0]
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/api/dingbat/rom/"+ziel.ID, nil)
 	req.URL.Path = "/api/dingbat/rom/" + ziel.ID
-	dingbatRomHandler(w, req)
+	dingbatRomHandler(w, mitRaum(req, "anna", "TG-TEST"))
 	res := w.Result()
 	defer res.Body.Close()
 	if res.StatusCode != 200 {
@@ -56,7 +57,7 @@ func TestDingbatEchteRoms(t *testing.T) {
 
 	// Spieleliste als JSON, wie die Seite sie liest.
 	w2 := httptest.NewRecorder()
-	dingbatRomsHandler(w2, httptest.NewRequest(http.MethodGet, "/api/dingbat/roms", nil))
+	dingbatRomsHandler(w2, mitRaum(httptest.NewRequest(http.MethodGet, "/api/dingbat/roms", nil), "anna", "TG-TEST"))
 	var liste struct {
 		Games []DingbatSpiel `json:"games"`
 	}

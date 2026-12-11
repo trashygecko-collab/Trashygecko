@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
@@ -208,6 +209,46 @@ func (c *testWS) lesen(t *testing.T) map[string]any {
 		t.Fatalf("kein JSON: %q", daten)
 	}
 	return m
+}
+
+// mitRaum setzt Kennung und Raum so, wie es withIdentity im Betrieb tut.
+func mitRaum(req *http.Request, id, raum string) *http.Request {
+	ctx := context.WithValue(req.Context(), kontextKennung, id)
+	ctx = context.WithValue(ctx, kontextRaum, raum)
+	return req.WithContext(ctx)
+}
+
+func TestDingbatZugangNurImRaum(t *testing.T) {
+	t.Setenv("TG_DINGBAT_ROMS", t.TempDir())
+	testRaumAnlegen(t)
+
+	// Ohne Raum und Kennung: 401.
+	w := httptest.NewRecorder()
+	dingbatRomsHandler(w, httptest.NewRequest(http.MethodGet, "/api/dingbat/roms", nil))
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("ohne Angaben: %d statt 401", w.Code)
+	}
+
+	// Bekannter Raum, aber kein Platz darin: 403.
+	w = httptest.NewRecorder()
+	dingbatRomsHandler(w, mitRaum(httptest.NewRequest(http.MethodGet, "/api/dingbat/roms", nil), "clara", "TG-TEST"))
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("Nicht-Mitglied: %d statt 403", w.Code)
+	}
+
+	// Spieler im Raum: 200.
+	w = httptest.NewRecorder()
+	dingbatRomsHandler(w, mitRaum(httptest.NewRequest(http.MethodGet, "/api/dingbat/roms", nil), "anna", "TG-TEST"))
+	if w.Code != http.StatusOK {
+		t.Fatalf("Mitglied: %d statt 200", w.Code)
+	}
+
+	// ROM-Abruf ohne Raum: 401.
+	w = httptest.NewRecorder()
+	dingbatRomHandler(w, httptest.NewRequest(http.MethodGet, "/api/dingbat/rom/abc", nil))
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("ROM ohne Angaben: %d statt 401", w.Code)
+	}
 }
 
 func testRaumAnlegen(t *testing.T) {
