@@ -28,6 +28,11 @@ COPY . .
 # spiele/connector selbst bleibt draussen - nur die Grafiken kommen mit.
 RUN if [ -d spiele/connector/smilies ]; then cp -a spiele/connector/smilies /tmp/smilies; fi
 RUN rm -rf .git spiele/connector spiele/connector-online
+# ROMs gehoeren nie ins Abbild: Sie liegen nur lokal (spiele/dingbat/roms ist
+# per .gitignore ausgeschlossen) oder im Betrieb auf einem eigenen Datentraeger
+# (TG_DINGBAT_ROMS). Ein lokaler Docker-Bau darf sie nicht mitnehmen.  Sonst
+# waeren sie ueber /api/dingbat/rom/<id> oeffentlich abrufbar.
+RUN rm -rf spiele/dingbat/roms
 RUN if [ -d /tmp/smilies ]; then mkdir -p spiele/connector && mv /tmp/smilies spiele/connector/smilies; fi
 # spiele/downloads (fertige ZIPs) liegt ausserhalb des Projekts (arbeit/temp)
 # und ist per .gitignore ausgeschlossen; im Abbild gibt es den Ordner nicht.
