@@ -41,7 +41,7 @@
   const q = new URLSearchParams(location.search);
   const raum = (q.get("room") || "").trim().toUpperCase();
   const spieler = (q.get("id") || "").trim();
-  const name = q.get("name") || "";
+  const endung = { GB: "gb", GBC: "gbc", GBA: "gba" };
   const token = (() => {
     try { return localStorage.getItem("tg-token:" + raum + ":" + spieler) || ""; } catch (e) { return ""; }
   })();
@@ -97,7 +97,7 @@
         card.className = "card";
         const nm = document.createElement("div");
         nm.className = "name";
-        nm.textContent = r.file.replace(/\.(gb|gbc|gba)$/i, "");
+        nm.textContent = r.titel || "Spiel";
         const meta = document.createElement("div");
         meta.className = "meta";
         const badge = document.createElement("span");
@@ -107,17 +107,17 @@
         const a = document.createElement("a");
         a.className = "start";
         a.textContent = "Spielen";
-        const p = new URLSearchParams({ rom: r.id, datei: r.file, room: raum, id: spieler });
-        if (name) p.set("name", name);
+        // Der Kern erkennt das System an der Endung; der Dateiname selbst bleibt
+        // neutral. Angezeigt wird der Titel.
+        const p = new URLSearchParams({
+          rom: r.id,
+          datei: "spiel." + (endung[r.system] || "gba"),
+          name: r.titel || "",
+          room: raum,
+          id: spieler,
+        });
         a.href = "app/index.html?" + p.toString();
-        card.append(nm);
-        if (r.archive) {
-          const arch = document.createElement("div");
-          arch.className = "arch";
-          arch.textContent = "aus " + r.archive;
-          card.append(arch);
-        }
-        card.append(meta, a);
+        card.append(nm, meta, a);
         grid.append(card);
       }
       box.append(grid);

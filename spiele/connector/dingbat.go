@@ -68,6 +68,52 @@ type DingbatSpiel struct {
 	Archiv  string `json:"archive"`
 	System  string `json:"system"`
 	Groesse int64  `json:"size"`
+	Titel   string `json:"titel"`
+}
+
+// dingbatEintrag ist der einzige Inhalt, den die Spieleliste nach aussen gibt:
+// Kennung, Anzeigename, System und Groesse. Datei- und Archivnamen bleiben
+// drin, damit niemand aus der Liste einen Pfad ableiten kann.
+type dingbatEintrag struct {
+	ID      string `json:"id"`
+	Titel   string `json:"titel"`
+	System  string `json:"system"`
+	Groesse int64  `json:"groesse"`
+}
+
+// dingbatBibliothekTitel liest die interne Zuordnung neutrale Datei -> Spiel
+// aus bibliothek.json im ROM-Ordner. Fehlt sie, bleibt der Dateiname ohne
+// Endung der Anzeigename.
+func dingbatBibliothekTitel() map[string]string {
+	titel := map[string]string{}
+	basis := dingbatRomOrdner()
+	if basis == "" {
+		return titel
+	}
+	roh, err := os.ReadFile(filepath.Join(basis, "bibliothek.json"))
+	if err != nil {
+		return titel
+	}
+	var eintraege map[string]struct {
+		Titel string `json:"titel"`
+	}
+	if json.Unmarshal(roh, &eintraege) != nil {
+		return titel
+	}
+	for name, e := range eintraege {
+		if strings.TrimSpace(e.Titel) != "" {
+			titel[strings.ToLower(name)] = e.Titel
+		}
+	}
+	return titel
+}
+
+func dingbatAnzeigename(datei string, titel map[string]string) string {
+	if t, ok := titel[strings.ToLower(datei)]; ok {
+		return t
+	}
+	base := path.Base(datei)
+	return strings.TrimSuffix(base, path.Ext(base))
 }
 
 type dingbatUebersprungen struct {
@@ -195,6 +241,7 @@ func dingbatBibliothek() ([]DingbatSpiel, []dingbatUebersprungen) {
 	if err != nil {
 		return spiele, uebersprungen
 	}
+	titel := dingbatBibliothekTitel()
 	for _, rel := range dateien {
 		voll := filepath.Join(basis, filepath.FromSlash(rel))
 		ordner := path.Dir(rel)
@@ -212,6 +259,7 @@ func dingbatBibliothek() ([]DingbatSpiel, []dingbatUebersprungen) {
 				Ordner:  ordner,
 				System:  dingbatSystem(dingbatKopf(voll), rel),
 				Groesse: info.Size(),
+				Titel:   dingbatAnzeigename(rel, titel),
 			})
 			continue
 		}
@@ -239,6 +287,7 @@ func dingbatBibliothek() ([]DingbatSpiel, []dingbatUebersprungen) {
 				Archiv:  path.Base(rel),
 				System:  dingbatSystem(dingbatKopfAusArchiv(f), f.Name),
 				Groesse: int64(f.UncompressedSize64),
+				Titel:   dingbatAnzeigename(rel, titel),
 			})
 		}
 		zr.Close()
@@ -251,8 +300,8 @@ func dingbatBibliothek() ([]DingbatSpiel, []dingbatUebersprungen) {
 		if rang[spiele[i].System] != rang[spiele[j].System] {
 			return rang[spiele[i].System] < rang[spiele[j].System]
 		}
-		if spiele[i].Datei != spiele[j].Datei {
-			return strings.ToLower(spiele[i].Datei) < strings.ToLower(spiele[j].Datei)
+		if strings.ToLower(spiele[i].Titel) != strings.ToLower(spiele[j].Titel) {
+			return strings.ToLower(spiele[i].Titel) < strings.ToLower(spiele[j].Titel)
 		}
 		return spiele[i].ID < spiele[j].ID
 	})
@@ -351,8 +400,12 @@ func dingbatRomsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	spiele, uebersprungen := dingbatBibliothek()
+	liste := make([]dingbatEintrag, 0, len(spiele))
+	for _, s := range spiele {
+		liste = append(liste, dingbatEintrag{ID: s.ID, Titel: s.Titel, System: s.System, Groesse: s.Groesse})
+	}
 	_ = json.NewEncoder(w).Encode(map[string]any{
-		"games":   spiele,
+		"games":   liste,
 		"skipped": uebersprungen,
 	})
 }

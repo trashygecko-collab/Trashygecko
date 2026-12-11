@@ -345,3 +345,53 @@ func TestDingbatSignalNurFuerRaummitglieder(t *testing.T) {
 		t.Fatalf("Nicht-Mitglied bekam %d", res.StatusCode)
 	}
 }
+
+func TestDingbatTitelAusBibliothek(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("TG_DINGBAT_ROMS", dir)
+	var rom bytes.Buffer
+	rom.Write([]byte{0x00, 0xC0})
+	rom.Write(bytes.Repeat([]byte{0xAB}, 200))
+	var pack bytes.Buffer
+	zw := zip.NewWriter(&pack)
+	w, _ := zw.Create("irgendein-gba-name.gba")
+	w.Write(rom.Bytes())
+	zw.Close()
+	if err := os.WriteFile(filepath.Join(dir, "1.zip"), pack.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	bib := `{"1.zip":{"titel":"Testspiel"}}`
+	if err := os.WriteFile(filepath.Join(dir, "bibliothek.json"), []byte(bib), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	spiele, _ := dingbatBibliothek()
+	if len(spiele) != 1 {
+		t.Fatalf("%d Spiele statt 1", len(spiele))
+	}
+	if spiele[0].Titel != "Testspiel" {
+		t.Fatalf("Titel %q statt Testspiel", spiele[0].Titel)
+	}
+
+	// Die Liste nach aussen nennt nur Kennung, Titel, System, Groesse.
+	testRaumAnlegen(t)
+	rec := httptest.NewRecorder()
+	dingbatRomsHandler(rec, mitRaum(httptest.NewRequest(http.MethodGet, "/api/dingbat/roms", nil), "anna", "TG-TEST"))
+	var roh struct {
+		Games []map[string]any `json:"games"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &roh); err != nil {
+		t.Fatal(err)
+	}
+	if len(roh.Games) != 1 {
+		t.Fatalf("%d Eintraege", len(roh.Games))
+	}
+	for _, verboten := range []string{"file", "archive", "folder"} {
+		if _, da := roh.Games[0][verboten]; da {
+			t.Fatalf("Feld %q steht noch in der Liste", verboten)
+		}
+	}
+	if roh.Games[0]["titel"] != "Testspiel" {
+		t.Fatalf("JSON-Titel %v", roh.Games[0]["titel"])
+	}
+}
