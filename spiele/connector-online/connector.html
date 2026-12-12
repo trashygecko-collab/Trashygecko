@@ -4501,6 +4501,7 @@ const BRUECKE_ZEHNTAUSEND = TGBruecke.anmelden({
  takt: { spiel: 1000, lobby: 1500 },
  aktionen: { wurf: "roll",
   weiter: { aktion: "weiter", daten: zehntausendWertung },
+  waehlen: { aktion: "waehlen", daten: zehntausendWertung },
   sichern: { aktion: "sichern", daten: zehntausendWertung },
   create: "create", beitreten: "join", bereit: "ready", start: "start" },
  stand: game => { currentZehntausendGame = game; return { spiel: game, ich: { id: sessionID } }; },

@@ -516,6 +516,19 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		game.Note += " Zug: " + strconv.Itoa(game.ZugPunkte) + " Punkte."
 
+	case "waehlen":
+		// Die Seite hat die Auswahl bereits gerechnet. Hier wird nur die
+		// Wertung eingetragen – ohne Wurf, ohne Bank, ohne Spielerwechsel.
+		game, _, ok := amZug(true)
+		if !ok {
+			return
+		}
+		if _, _, wertFehler := ztSichereMitRumpf(game, input); wertFehler != nil {
+			mu.Unlock()
+			http.Error(w, wertFehler.Error(), http.StatusBadRequest)
+			return
+		}
+
 	case "sichern":
 		game, seat, ok := amZug(true)
 		if !ok {

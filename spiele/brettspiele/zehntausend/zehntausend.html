@@ -1671,33 +1671,55 @@ function versteckePech() {
 function wuerfelKlick(i) {
   if (!menschDran() || S.gesperrt) return;
   if (S.gesichert[i] || S.wuerfel[i] === 0) return;
-  if (online) { S.auswahl[i] = !S.auswahl[i]; zeichne(); return; }
   S.auswahl[i] = !S.auswahl[i];
   const wert = S.wuerfel[i];
-  if (S.auswahl[i]) {
-    const vorher = S.zugPunkte;
-    sichereAuswahl();
-    if (S.gesichert[i]) {
-      const dazu = S.zugPunkte - vorher;
-      hinweis(
-        wert + " gesichert" + (dazu > 0 ? ": +" + dazu.toLocaleString("de-DE") + " Punkte" : "") +
-        " – Zug " + S.zugPunkte.toLocaleString("de-DE") + ".",
-        "gut"
-      );
-    } else {
-      const gewaehlt = S.wuerfel.map((w, k) => (S.auswahl[k] && w > 0 ? w : 0));
-      const noch = 3 - REGELN.zaehle(gewaehlt)[wert];
-      hinweis(
-        "Eine " + wert + " zählt nicht einzeln. Noch " + Math.max(1, noch) +
-        " × die " + wert + ", dann gibt es " + REGELN.dreier(wert).toLocaleString("de-DE") +
-        " Punkte – bis dahin bleibt der Würfel liegen.",
-        ""
-      );
-    }
+  /* Die Wertung wird beim Markieren gerechnet – im Spielraum genauso wie
+     gegen den Bot. Nur der Weg danach ist anders: Online schickt die Seite
+     das Ergebnis sofort als „waehlen“ an den Server, damit der Gegner
+     denselben Stand sieht, und sperrt bis zur Bestätigung die Knöpfe. */
+  const auswahl = S.auswahl.slice();
+  const dazu = S.auswahl[i] ? sichereAuswahl() : 0;
+  if (S.gesichert[i]) {
+    hinweis(
+      wert + " gesichert" + (dazu > 0 ? ": +" + dazu.toLocaleString("de-DE") + " Punkte" : "") +
+      " – Zug " + S.zugPunkte.toLocaleString("de-DE") + ".",
+      "gut"
+    );
+  } else if (S.auswahl[i]) {
+    const gewaehlt = S.wuerfel.map((w, k) => (S.auswahl[k] && w > 0 ? w : 0));
+    const noch = 3 - REGELN.zaehle(gewaehlt)[wert];
+    hinweis(
+      "Eine " + wert + " zählt nicht einzeln. Noch " + Math.max(1, noch) +
+      " × die " + wert + ", dann gibt es " + REGELN.dreier(wert).toLocaleString("de-DE") +
+      " Punkte – bis dahin bleibt der Würfel liegen.",
+      ""
+    );
   } else {
     hinweis("");
   }
   zeichne();
+  if (online) {
+    if (dazu > 0) {
+      onlineWahlWartet = true;
+      onlineWahlWerte = { wurf: S.wurfPunkte, zug: S.zugPunkte };
+      S.gesperrt = true;
+      zeichne();
+      meldeZehn("waehlen", {
+        auswahl: auswahl,
+        punkte: S.wurfPunkte,
+        dazu: dazu,
+        zugPunkte: S.zugPunkte
+      });
+      clearTimeout(onlineWahlTimer);
+      onlineWahlTimer = setTimeout(() => {
+        if (!onlineWahlWartet) return;
+        onlineWahlWartet = false;
+        S.gesperrt = false;
+        zeichne();
+      }, 4000);
+    }
+    return;
+  }
   speichern();
 }
 
@@ -2670,6 +2692,9 @@ function initialisieren() {
    ============================================================ */
 let online = null;            // { id, name } – Stand kommt über aktion("stand")
 let onlineStandMarke = "";
+let onlineWahlWartet = false; // eigene Wertung noch nicht vom Server bestätigt
+let onlineWahlWerte = null;
+let onlineWahlTimer = 0;
 
 function meldeZehn(name, daten) {
   try {
@@ -2724,16 +2749,39 @@ function standUebernehmen(g, ich) {
   S.dran = Math.min(Number(g.current) || 0, Math.max(0, S.spieler.length - 1));
   S.wuerfel = Array.from({ length: 6 }, (_, i) => Number(g.wuerfel && g.wuerfel[i]) || 0);
   S.gesichert = Array.from({ length: 6 }, (_, i) => !!(g.gesichert && g.gesichert[i]));
+  /* Die Gruppe „dieser Wurf“ gehört ebenfalls zum Serverstand. Ohne sie würde
+     ein im vorigen Wurf gesicherter Würfel bei der Wertung dieses Wurfs
+     mitzählen und die Punkte doppelt in den Zug bringen. */
+  S.wurfGesichert = Array.from({ length: 6 }, (_, i) => !!(g.wurfGesichert && g.wurfGesichert[i]));
   const neuerStand = marke !== onlineStandMarke;
   onlineStandMarke = marke;
-  if (neuerStand) S.auswahl = [false, false, false, false, false, false];
-  S.wurfPunkte = Number(g.wurfPunkte) || 0;
-  S.zugPunkte = Number(g.zugPunkte) || 0;
+  if (neuerStand) {
+    S.auswahl = [false, false, false, false, false, false];
+    if (onlineWahlWartet) {
+      onlineWahlWartet = false;
+      clearTimeout(onlineWahlTimer);
+    }
+  }
+  const serverWurf = Number(g.wurfPunkte) || 0;
+  const serverZug = Number(g.zugPunkte) || 0;
+  S.wurfPunkte = serverWurf;
+  S.zugPunkte = serverZug;
   S.wuerfe = Number(g.wuerfe) || 0;
   S.laeuft = g.status === "active";
   S.beendet = g.status === "finished";
   S.gesperrt = false;
   S.pausiert = false;
+  /* Die eigene Auswahl gilt erst als bestätigt, wenn der Server dieselben
+     Werte führt. Bis dahin bleiben Würfel und Knöpfe gesperrt – sonst würde
+     ein Klick auf „Punkte sichern“ mit einer veralteten Wertung gesendet. */
+  if (onlineWahlWartet) {
+    if (serverWurf === onlineWahlWerte.wurf && serverZug === onlineWahlWerte.zug) {
+      onlineWahlWartet = false;
+      clearTimeout(onlineWahlTimer);
+    } else {
+      S.gesperrt = true;
+    }
+  }
   S.sieger = g.winner || "";
   $("startSchleier").hidden = true;
 
