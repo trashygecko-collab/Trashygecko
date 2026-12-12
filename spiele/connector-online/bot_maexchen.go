@@ -179,7 +179,7 @@ func mxBotAnsage(g *MaexchenGame, seat int) (MXCombo, bool) {
 		return eigen, true
 	}
 	vor := mxRang(*g.Ansage)
-	if mxRang(eigen) > vor {
+	if mxHoeher(eigen, *g.Ansage) {
 		return eigen, true
 	}
 	naechste, ok := mxNaechsteCombo(*g.Ansage)

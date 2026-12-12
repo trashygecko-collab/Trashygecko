@@ -26,8 +26,13 @@ if (/\.github\.io$/.test(location.hostname)) {
  --c-flaeche:#12332af5; --c-flaeche-2:#0f3128; --c-flaeche-3:#16463a; --c-grund:#0b241d;
  --c-text:#efe6d2; --c-sanft:#a9c3b6; --c-leise:#8aa79a;
  --c-akzent:#e8cd8e; --c-akzent-2:#d9bc7c; --c-akzent-hell:#f0d9a2;
- --c-knopf:linear-gradient(180deg,#f0d9a2,#dfc07c); --c-knopf-hover:linear-gradient(180deg,#f6e5b8,#e6c98a);
- --c-knopf-text:#0b241d;
+ /* Goldmetall statt rauchigem Gelb: helle Champagner-Reflexe oben, sattes
+    Gold in der Mitte, dunkle Bronze am unteren Rand. Die Stufen bleiben in
+    einer Farbfamilie, damit die Fläche wie Metall und nicht wie Plastik wirkt. */
+ --c-knopf:linear-gradient(180deg,#fff4cf 0%,#f2d794 10%,#e5be62 26%,#cf9c33 48%,#b98222 64%,#e8c46b 82%,#a96f17 100%);
+ --c-knopf-hover:linear-gradient(180deg,#fffbe8 0%,#f9e3a9 10%,#efcd7c 26%,#dcae47 48%,#c9922c 64%,#f2d581 82%,#b87c20 100%);
+ --c-knopf-text:#271803;
+ --c-knopf-glanz:#fff9e3;
  --c-rahmen:#e8cd8e59; --c-rahmen-2:#e8cd8e80; --c-linie:#e8cd8e3d;
  --c-rahmen-20:#e8cd8e2e; --c-rahmen-25:#e8cd8e3d; --c-rahmen-40:#e8cd8e66;
  --c-rahmen-45:#e8cd8e73; --c-rahmen-55:#e8cd8e8c;
@@ -41,7 +46,7 @@ if (/\.github\.io$/.test(location.hostname)) {
  --c-kopf:linear-gradient(#154234,#113529); --c-kopf-rand:#e8cd8e55;
 }
 html[data-stil="maedchen"]{
- --c-bg-1:#ffd9ec; --c-bg-2:#f3a6d5; --c-bg-3:#b8478a;
+ --c-bg-1:#f5a9cf; --c-bg-2:#e278b4; --c-bg-3:#972f6c;
  --c-flaeche:#fff8fdf5; --c-flaeche-2:#ffeef7; --c-flaeche-3:#ffe0ef; --c-grund:#ffe3f1;
  --c-text:#3a1030; --c-sanft:#6b3a5e; --c-leise:#8b5f7c;
  --c-akzent:#a8326e; --c-akzent-2:#c2417f; --c-akzent-hell:#d15f9c;
@@ -288,8 +293,6 @@ details[open] summary::after{content:" ▴"}
 details summary:hover{color:var(--c-akzent)}
 details p{margin:10px 0 6px}
 /* Name bekannt: nur noch eine Zeile statt Eingabefeld. */
-.name-known{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0}
-.name-known strong{color:var(--c-akzent)}
 button.mini{background:none;border:1px solid var(--c-rahmen);color:var(--c-sanft);font-size:13px;padding:7px 11px;font-weight:normal}
 button.mini:hover{color:var(--c-knopf-text);border-color:var(--c-akzent)}
 /* Vollbild-Knopf: immer erreichbar, auch wenn weit gescrollt wurde. */
@@ -320,6 +323,21 @@ html:fullscreen body{padding:18px 1px}
 .chat-name-btn.admin::after{content:"\270e";margin-left:4px;font-size:12px;opacity:0;
  transition:opacity .15s;color:var(--c-akzent)}
 .chat-name-btn.admin:hover::after,.chat-name-btn.admin:focus-visible::after{opacity:.7}
+/* Mädchen: Die Chatnamen standen blau auf kräftigem Pink. Jetzt dunkles
+   Pflaumenrosa auf dem hellen Chatgrund – klar lesbar, gleiche Größe, gleiche
+   Klickfläche. Die Regel steht bewusst hier: Die allgemeinen Knopfregeln aus
+   design.css würden sonst wieder Pink als Fläche setzen. */
+html[data-stil="maedchen"] body.connector-seite .msg .chat-name-btn,
+html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn,
+html[data-stil="maedchen"] body.connector-seite #chat .willkommen .chat-name-btn{
+ background:none;border:0;padding:0;color:#5f123f}
+html[data-stil="maedchen"] body.connector-seite .msg .chat-name-btn:hover,
+html[data-stil="maedchen"] body.connector-seite .msg .chat-name-btn:focus-visible,
+html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn:hover,
+html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn:focus-visible{
+ background:none;border:0;color:#a8326e;text-decoration:underline}
+html[data-stil="maedchen"] body.connector-seite .msg .chat-name-btn.admin::after,
+html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn.admin::after{color:#a8326e}
 /* Namen ändern im Namensfenster (nur für den Admin sichtbar). */
 .tone-rename{padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--c-rahmen-2)}
 .tone-rename label{display:block;margin-bottom:6px;font-size:15px;color:var(--c-text)}
@@ -383,25 +401,10 @@ html:fullscreen body{padding:18px 1px}
 .zr-einladungen p{flex:1 1 100%;margin:0;font-size:13px;line-height:1.4;color:var(--c-text)}
 .zr-privat{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;padding:10px 12px;border:1px solid var(--c-rahmen);border-radius:10px;background:var(--c-flaeche-3);font-size:13px}
 .zr-privat[hidden]{display:none}
-.zr-spieler{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
-.zr-spieler-zeile{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:2px 10px;border:1px solid var(--c-rahmen);border-radius:9px;background:var(--c-flaeche-2)}
-.zr-spieler-zeile b{font-size:14px}
-/* Der Name selbst öffnet das Menü – keine eigene Knopfzeile mehr. */
-#zr-spieler .zr-name-knopf{font:inherit;font-size:14px;font-weight:bold;display:inline-flex;align-items:center;gap:6px;
- padding:9px 10px;margin:0 -7px;min-height:40px;border:0;border-radius:8px;background:transparent;color:var(--c-text);
- cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}
-#zr-spieler .zr-name-knopf::after{content:"▾";font-size:10px;line-height:1;color:var(--c-leise);opacity:.8}
-#zr-spieler .zr-name-knopf:hover,#zr-spieler .zr-name-knopf:focus-visible{background:var(--c-flaeche-3);color:var(--c-akzent);outline:none}
-#zr-spieler .zr-name-knopf:hover::after,#zr-spieler .zr-name-knopf:focus-visible::after{color:var(--c-akzent);opacity:1}
-#zr-spieler .zr-name-knopf[aria-expanded="true"]{background:var(--c-flaeche-3);color:var(--c-akzent)}
-#zr-spieler .zr-name-knopf[aria-expanded="true"]::after{color:var(--c-akzent);opacity:1}
-.zr-menue{position:fixed;z-index:45;min-width:186px;padding:6px;border:1px solid var(--c-akzent);border-radius:10px;
- background:var(--c-flaeche-2);box-shadow:0 10px 26px #000a}
-.zr-menue[hidden]{display:none}
-.zr-menue-kopf{padding:4px 10px 6px;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--c-leise)}
-#zrSpielerMenue button{display:block;width:100%;padding:11px 12px;border:0;border-radius:7px;background:transparent;
- color:var(--c-text);font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
-#zrSpielerMenue button:hover,#zrSpielerMenue button:focus-visible{background:var(--c-flaeche-3);color:var(--c-akzent);outline:none}
+.zr-spieler{margin:8px 0 12px}
+/* Schlichte Namensanzeige: alle Namen in einer Zeile, durch Kommas getrennt.
+   Kein Knopf, kein Menue, kein Kaestchen. */
+.zr-spieler-liste{margin:0;font-size:14px;font-weight:bold;line-height:1.4;overflow-wrap:anywhere}
 .zr-knopf{font:inherit;font-size:13px;padding:8px 11px;border-radius:9px;border:1px solid var(--c-rahmen);background:var(--c-flaeche-3);color:var(--c-text);cursor:pointer}
 .zr-knopf:hover{border-color:var(--c-akzent);color:var(--c-akzent)}
 .zr-hinweis{margin:4px 0 8px;font-size:12.5px;line-height:1.4;color:var(--c-leise)}
@@ -498,7 +501,6 @@ html:fullscreen body{padding:18px 1px}
  .solo-link{min-height:64px;font-size:19px;padding:12px 8px;line-height:1.3}
  .solo-gruppe h3{font-size:14px;letter-spacing:1px}
  #soloListe .empty{font-size:15px}
- #nameKnown{gap:6px;margin:0}
  /* Spielerzeilen und Statuskasten etwas flacher. */
  .game-player{padding:10px 10px;margin:6px 0;font-size:15px}
  .games-side{padding:8px 10px}
@@ -569,13 +571,10 @@ body.griff-aktiv iframe{pointer-events:none}
    die ganze Seite); die Eingabe sitzt unten in diesem Block. Die Seite
    scrollt, damit Spiel und Auswahl erreichbar bleiben. */
 @media (max-width:1023px){
- /* Handy: Kopf, Spieler, Einstellungen – und erst darunter der Chat.
-    So steht über der Eingabezeile genug Platz für das Smiley-Fenster. */
- /* Reihenfolge am Handy: Kopf, Spieler, Einstellungen, dann der Chat.
-    Vorher stand der Chat ganz oben direkt unter dem Kopf und klebte am
-    Bildschirmrand – darüber war kein Platz für das Smiley-Fenster. */
- #linkeSpalte #zentrale{order:1}
- #linkeSpalte #einstellungen{order:2}
+ /* Reihenfolge am Handy: Einstellungen, Spieler, Spielstatus, dann der
+    Chat. Über der Eingabezeile bleibt so genug Platz für das Smiley-Fenster. */
+ #linkeSpalte #einstellungen{order:1}
+ #linkeSpalte #zentrale{order:2}
  #linkeSpalte #spielstatus{order:3}
  #linkeSpalte #chatbox{order:4}
  #chatbox{display:flex;flex-direction:column;flex:0 0 auto;height:44dvh;min-height:200px;
@@ -656,7 +655,6 @@ body.griff-aktiv iframe{pointer-events:none}
  color:var(--c-leise);margin-right:2px}
 .ueber-unterchip{font-size:12px;padding:5px 10px}
 #modusbox .modus-panel{margin-top:0}
-.ueber-such{width:100%;margin:0 0 12px;padding:9px 12px;border-radius:9px;border:1px solid var(--c-rahmen);background:var(--c-flaeche-3);color:var(--c-text);font:inherit}
 .ueber-highlights{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:2px 0 12px}
 .ueber-hl{display:flex;flex-direction:column;border-radius:9px;overflow:hidden;border:1px solid var(--c-rahmen);background:var(--c-flaeche-2);color:inherit;text-decoration:none}
 .ueber-hl:hover{border-color:var(--c-rahmen-2)}
@@ -734,13 +732,22 @@ body.griff-aktiv iframe{pointer-events:none}
    Echte zwei Spalten: links Kopf, Spieler, Name, Einstellungen und Chat,
    rechts Spieleübersicht bzw. Spielfeld. Beide Spalten scrollen für sich. */
 .zentrale-geruest{display:flex;flex-direction:column;min-height:100dvh}
+/* Der gemeinsame Rollbereich ist nur im Mädchenstil eine eigene Box; sonst
+   stehen die Bereiche wie bisher direkt in der linken Spalte. */
+.links-rolle{display:contents}
 #linkeSpalte{display:flex;flex-direction:column;min-height:0}
 #chatbox[hidden]{display:none}
 .links-kopf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
  gap:4px 10px;padding:10px 12px;border-bottom:1px solid var(--c-rahmen);
  background:var(--c-flaeche-2)}
-.links-kopf h1{margin:0;font-size:17px;letter-spacing:.12em}
-.links-kopf #verbindung{margin:0;padding:0;border:0;background:none;font-size:11.5px}
+/* Der Kopf erscheint nur, wenn der Notknopf sichtbar ist. */
+.links-kopf[hidden]{display:none}
+#einstellungen #verbindung{margin:0;padding:0;border:0;background:none;font-size:11.5px}
+/* Die Verbindungsanzeige stand früher auf dem hellen Kopfbereich. In den
+   Einstellungen bekommt ihre Zeile denselben Grund, sonst wäre das Grün auf
+   dem satten Rosa kaum zu lesen. */
+#einstellungen .verbindung-zeile{background:var(--c-flaeche-2);border-radius:8px;
+ padding:6px 9px;margin:0;justify-content:flex-start}
 #einstellungen{border-bottom:1px solid var(--c-rahmen)}
 /* Spielstatus: links unter den Einstellungen und über dem Chat, auf PC und
    Handy derselbe Block. Vorher stand er rechts unter der Spieleauswahl; bei
@@ -759,8 +766,12 @@ body.griff-aktiv iframe{pointer-events:none}
 #einstellungen:not([open])>.einstellungen-inhalt{display:none}
 #zr-partienBlock:has(#zr-partien .empty){display:none}
 #rechteSpalte{padding:0;margin:0;background:none;border:none;border-radius:0}
-/* Der Titel steht links auf der Stilfarbe – im Rosa braucht er die dunkle Schrift. */
-html[data-stil="maedchen"] #linkeSpalte h1{color:#3a0f24}
+/* Auf dem satteren Rosa reicht das blasse Graurosa für Beschriftungen nicht:
+   Überschriften und der Einstellungskopf stehen direkt auf dem Grund. */
+html[data-stil="maedchen"] body.connector-seite #linkeSpalte .multi-titel,
+html[data-stil="maedchen"] body.connector-seite #linkeSpalte #einstellungen>summary,
+html[data-stil="maedchen"] body.connector-seite #linkeSpalte .zr-hinweis,
+html[data-stil="maedchen"] body.connector-seite #linkeSpalte .name-tipp{color:#4a1c3c}
 #rechtsKopf{display:flex;align-items:center;gap:10px;padding:9px 12px;
  border-top:1px solid var(--c-rahmen);border-bottom:1px solid var(--c-rahmen);
  background:var(--c-flaeche-2)}
@@ -783,7 +794,6 @@ body.spiel-offen #spielVoll{display:inline-flex;align-items:center;justify-conte
 #uebersicht{min-width:0}
 body.spiel-offen #uebersicht{display:none}
 .name-box{margin:0}
-.name-box .name-known{margin-top:4px}
 @media(min-width:1024px){
  html,body{height:100%}
  body{height:100dvh;max-height:100dvh;overflow:hidden;padding:0;margin:0}
@@ -794,16 +804,22 @@ body.spiel-offen #uebersicht{display:none}
  #linkeSpalte{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;
   overflow:hidden;margin:0;padding:0;border-right:1px solid var(--c-rahmen)}
  .links-kopf{flex:0 0 auto;padding:8px 12px}
- .links-kopf h1{font-size:15px}
+ /* Mädchen: Spieler, Einstellungen und Spielstatus teilen sich einen
+    vertikalen Rollbalken. Klassisch und Buben behalten ihre zwei Bereiche. */
+ /* flex:0 0 auto – der obere Bereich schrumpft nicht, sonst nimmt sich der
+    Chat den Platz und die Einstellungen rutschen aus dem Bild. */
+ html[data-stil="maedchen"] .links-rolle{display:block;flex:0 0 auto;min-height:0;
+  max-height:62vh;overflow-y:auto;overscroll-behavior:contain}
+ html[data-stil="maedchen"] #linkeSpalte #zentrale{flex:0 0 auto;max-height:none;
+  overflow:visible}
+ html[data-stil="maedchen"] #linkeSpalte #spielstatus{flex:0 0 auto;max-height:none;
+  overflow:visible}
  /* Spieler kompakt unter dem Kopf. */
  #linkeSpalte #zentrale{flex:0 1 auto;max-height:30vh;overflow-y:auto;margin:0;
   padding:8px 12px;border-bottom:1px solid var(--c-rahmen);border-radius:0;background:none}
  #linkeSpalte #zr-titel,#linkeSpalte #zr-hinweis{display:none}
  #linkeSpalte #zentrale .multi-titel{margin:2px 0 4px;font-size:10px;letter-spacing:.08em}
- #linkeSpalte .zr-spieler{max-height:none;margin:0 0 4px;gap:4px}
- #linkeSpalte .zr-spieler-zeile{padding:0 8px;border-radius:7px}
- #linkeSpalte .zr-spieler-zeile .zr-name-knopf{font-size:13px;padding:10px 8px;margin:0;min-height:40px}
- #linkeSpalte .zr-menue{min-width:168px}
+ #linkeSpalte .zr-spieler{max-height:none;margin:0 0 4px}
  #linkeSpalte .zr-partien{max-height:none;margin:0}
  #linkeSpalte #einstellungen{flex:0 0 auto}
  #linkeSpalte #spielstatus{flex:0 1 auto;max-height:32vh;overflow-y:auto}
@@ -835,6 +851,73 @@ body.spiel-offen #uebersicht{display:none}
  #soloSchalter{display:none}
  #soloListe{display:block}
 }
+
+/* --- Klassische Ansicht: ruhiger grüner Grund --------------------------
+   Nur der klassische Stil bekommt diesen Grund; Mädchen und Buben behalten
+   ihren. Ein einziger weicher Verlauf: kräftiges Dunkelgrün, in der Mitte
+   eine Spur heller, zum Rand hin tiefer. Keine Muster, keine Linien,
+   keine Lichtflecken, keine zusätzlichen Ebenen. */
+html[data-stil="klassisch"]{background:#0a2a1c}
+html[data-stil="klassisch"] body{background:none !important}
+html[data-stil="klassisch"] body::before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse 80% 72% at 50% 44%,#123c2a 0%,#0f3524 55%,#0a2a1c 100%);
+}
+/* Auch die rechte Spalte zeigt diesen Grund: sie war bisher deckend dunkel. */
+html[data-stil="klassisch"] #rechteSpalte{background:transparent}
+/* Mädchen: Die rechte Spalte war noch mit dem alten hellen Rosa (--c-grund)
+   deckend gefüllt. Sie lässt jetzt denselben Verlauf wie die linke Seite
+   durch. Karten, Gruppen und Knöpfe behalten ihren Grund. */
+html[data-stil="maedchen"] #rechteSpalte{background:transparent}
+/* Die zwei großen hellen Flächen darüber deckten den Verlauf wieder ab:
+   der Inhaltkasten (#modusbox) und die Kopfleiste. Nur diese beiden werden
+   angepasst; Karten, Gruppen und Knöpfe behalten ihre Fläche. */
+html[data-stil="maedchen"] #modusbox{background:transparent}
+/* Die Kopfleiste bleibt beim Rollen stehen. Sie bekommt deshalb denselben
+   Verlauf mit festem Bezug zum Fenster: optisch wie der Seitengrund, aber
+   ohne dass Karten durch die Überschrift scheinen. */
+html[data-stil="maedchen"] #rechtsKopf{
+ background:radial-gradient(circle 900px at 50% -6%,var(--c-bg-1) 0%,var(--c-bg-2) 46%,var(--c-bg-3) 100%) fixed}
+
+/* --- Klassische Ansicht: Knöpfe aus Goldmetall -------------------------
+   Nur der klassische Stil bekommt die Tiefe; Mädchen und Buben bleiben, wie
+   sie sind. Helle Kante oben, dunkle Bronze innen unten, weicher Schlagschatten
+   – zusammen mit dem mehrstufigen Verlauf aus --c-knopf entsteht Metall.
+   Die Maße bleiben unangetastet: nur Farbe, Rahmen und Schatten ändern sich. */
+html[data-stil="klassisch"] button{
+ text-shadow:0 1px 0 #fff6d566;
+ box-shadow:inset 0 1px 0 var(--c-knopf-glanz), inset 0 -2px 3px #6b44078f,
+  0 1px 2px #00000073, 0 3px 8px -3px #000000a6;
+}
+html[data-stil="klassisch"] button:hover:not(:disabled){
+ box-shadow:inset 0 1px 0 #fffdf2, inset 0 -2px 3px #7a501080,
+  0 1px 2px #00000073, 0 4px 11px -2px #e0b04a4d;
+}
+/* Gedrückt: dunkler und nach innen gewölbt – ohne die Größe zu verändern. */
+html[data-stil="klassisch"] button:active:not(:disabled){
+ filter:brightness(.86);
+ box-shadow:inset 0 3px 7px #4d2f05cc, inset 0 -1px 0 #d8a94a33;
+ text-shadow:none;
+}
+html[data-stil="klassisch"] button:disabled{box-shadow:none;text-shadow:none}
+/* Leise Zweitknöpfe (Text, Symbole, kleine Pillen) behalten ihre flache Form:
+   Sie tragen keine Goldfläche und sollen nicht wie Metall aussehen. */
+html[data-stil="klassisch"] :is(.mini,.zr-knopf,.zr-partie button,.adresse-knopf,.smiley-btn,.smiley-zu,.smiley-tab,.smiley-bild-btn,.modus-btn,.chat-name-btn,#fullscreenBtn,#zurueckInsSpiel,.sende-kopf button,.sende-fehler button,.mute-popover button,.game-player){
+ box-shadow:none;text-shadow:none;
+}
+html[data-stil="klassisch"] :is(.mini,.zr-knopf,.zr-partie button,.adresse-knopf,.smiley-btn,.smiley-zu,.smiley-tab,.smiley-bild-btn,.modus-btn,.chat-name-btn,#fullscreenBtn,#zurueckInsSpiel,.sende-kopf button,.sende-fehler button,.mute-popover button,.game-player):hover,
+html[data-stil="klassisch"] :is(.mini,.zr-knopf,.zr-partie button,.adresse-knopf,.smiley-btn,.smiley-zu,.smiley-tab,.smiley-bild-btn,.modus-btn,.chat-name-btn,#fullscreenBtn,#zurueckInsSpiel,.sende-kopf button,.sende-fehler button,.mute-popover button,.game-player):active{
+ box-shadow:none;text-shadow:none;
+}
+/* Ausgewählt bleibt Gold, aber als Metall – dieselbe Fläche wie die Knöpfe. */
+html[data-stil="klassisch"] .smiley-tab.aktiv,
+html[data-stil="klassisch"] .modus-btn[aria-selected="true"],
+html[data-stil="klassisch"] .game-player.gewaehlt{
+ background:var(--c-knopf);color:var(--c-knopf-text);
+ box-shadow:inset 0 1px 0 var(--c-knopf-glanz), inset 0 -2px 3px #6b44078f,
+  0 2px 10px var(--c-schatten-mittel);
+}
+html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:var(--c-knopf-hover)}
 </style>
 <link rel="stylesheet" href="/spiele/design.css">
 <link rel="stylesheet" href="/spiele/schrift.css">
@@ -842,45 +925,31 @@ body.spiel-offen #uebersicht{display:none}
 <body class="connector-seite">
 <div class="zentrale-geruest">
 <main id="linkeSpalte">
-<header class="links-kopf">
-<h1>TRASHYGECKO</h1>
+<!-- Der Kopf trägt nur noch den Notknopf. Ohne ihn bleibt er ganz zu,
+     damit kein leerer Streifen stehen bleibt. -->
+<header class="links-kopf" hidden>
 <div class="verbindung-zeile">
-<p id="verbindung" data-zustand="start">Verbindung wird hergestellt</p>
 <button type="button" id="zurueckInsSpiel" class="zr-knopf" hidden>Zurück ins Spiel</button>
 </div>
 </header>
 
-<section class="zentrale" id="zentrale" aria-label="Spielzentrale">
-<h3 class="multi-titel" id="zr-titel">Gemeinsamer Spielraum</h3>
-<p class="zr-hinweis" id="zr-hinweis">Alle Spieler sind hier zusammen – Chat und Spielangebote gelten für alle.</p>
-<div class="zr-einladungen" id="zr-einladungen" hidden></div>
-<div class="zr-privat" id="zr-privat" hidden>
-<span id="zr-privatText">Privater Raum</span>
-<button type="button" class="zr-knopf" id="zr-zurueck">Zurück zum Spielraum</button>
-</div>
-<h3 class="multi-titel">Anwesende Spieler</h3>
-<div class="zr-spieler" id="zr-spieler"><p class="empty">Niemand sonst da.</p></div>
-<div id="zrSpielerMenue" class="zr-menue" role="menu" aria-label="Spieler-Aktionen" hidden></div>
-<div class="zr-partien-block" id="zr-partienBlock">
-<h3 class="multi-titel">Laufende Partien</h3>
-<div class="zr-partien" id="zr-partien"><p class="empty">Keine Partie läuft.</p></div>
-</div>
-</section>
-
+<!-- Ein Rollbereich: Spieler und Spielstatus teilen sich links einen einzigen
+     Scrollbalken, der Chat bleibt ein eigener. -->
+<div class="links-rolle" id="linksRolle">
 <details id="einstellungen">
-<summary>Grafikstil, Einladung &amp; Vollbild</summary>
+<summary>Einstellungen</summary>
 <div class="einstellungen-inhalt">
+<!-- Verbindungsanzeige: Punkt und Text stehen bei den Einstellungen. -->
+<div class="verbindung-zeile">
+<p id="verbindung" data-zustand="start">Verbindung wird hergestellt</p>
+</div>
 <div class="stil-zeile">
   <div data-tg-stil></div>
 </div>
 <section id="namePanel" class="name-box" aria-label="Dein Name">
-<h3 class="multi-titel">Dein Name</h3>
 <div class="line" id="nameRow">
 <input id="player" placeholder="Dein Name" maxlength="24">
 <button type="button" id="nameSpeichern">Speichern</button>
-</div>
-<div id="nameKnown" class="name-known">
-<strong id="eigenerName" title="So siehst du für die anderen aus">…</strong>
 </div>
 </section>
 <section id="addressbox">
@@ -899,6 +968,22 @@ body.spiel-offen #uebersicht{display:none}
 <input id="room" type="hidden">
 </div>
 </details>
+
+<section class="zentrale" id="zentrale" aria-label="Spielzentrale">
+<h3 class="multi-titel" id="zr-titel">Gemeinsamer Spielraum</h3>
+<p class="zr-hinweis" id="zr-hinweis">Alle Spieler sind hier zusammen – Chat und Spielangebote gelten für alle.</p>
+<div class="zr-einladungen" id="zr-einladungen" hidden></div>
+<div class="zr-privat" id="zr-privat" hidden>
+<span id="zr-privatText">Privater Raum</span>
+<button type="button" class="zr-knopf" id="zr-zurueck">Zurück zum Spielraum</button>
+</div>
+<h3 class="multi-titel">Anwesende Spieler</h3>
+<div class="zr-spieler" id="zr-spieler"><p class="empty">Niemand sonst da.</p></div>
+<div class="zr-partien-block" id="zr-partienBlock">
+<h3 class="multi-titel">Laufende Partien</h3>
+<div class="zr-partien" id="zr-partien"><p class="empty">Keine Partie läuft.</p></div>
+</div>
+</section>
 <!-- Hinweise der Seite stehen außerhalb des Einstellungsfachs: Ein Fehler
      beim Umbenennen oder Verbinden wäre dort sonst unsichtbar. -->
 <p id="roomstatus" hidden></p>
@@ -910,6 +995,7 @@ body.spiel-offen #uebersicht{display:none}
 <h3 class="multi-titel">Spielstatus</h3>
 <div id="game-status" class="empty leer">Noch keine Runde offen.</div>
 </section>
+</div><!-- /linksRolle -->
 
 <section id="chatbox" hidden>
 <div class="chat-kopf"><span>Chat</span><button type="button" id="chatZu"
@@ -1091,17 +1177,8 @@ let nameGeaendert=false;
 let nameFixiert=false;
 function zeigeNamen(fixiert){
  if(fixiert!==undefined)nameFixiert=fixiert;
- const wert=nameField.value.trim();
- // Das Namensfeld steht im Bereich „Grafikstil, Einladung & Vollbild“; es
- // bleibt der einzige Ort, an dem man den eigenen Namen ändert.
+ // Das Namensfeld ist der einzige Ort, an dem man den eigenen Namen ändert.
  document.getElementById("nameRow").hidden=false;
- document.getElementById("nameKnown").hidden=!wert;
- // In der Namensansicht steht, wie man gerade heißt.
- const eigener=document.getElementById("eigenerName");
- // Bei einem ungespeicherten Entwurf zeigt die Zeile weiter den Namen, der
- // für die anderen wirklich gilt – nicht schon die getippte Änderung.
- const anzeige=nameGeaendert?(letzterServerName||"…"):(wert||"…");
- if(eigener&&eigener.textContent!==anzeige)eigener.textContent=anzeige;
 }
 // Ein getippter Name geht von selbst an den Server, sobald die Eingabe kurz
 // ruht (oder das Feld den Fokus verliert). Vorher blieb der Platz
@@ -1667,10 +1744,9 @@ function zentraleZeichnen(){
  zentralePartienZeichnen();
 }
 
-// Wer da ist. Der Name ist der Knopf: er öffnet ein kleines Menü mit der
-// privaten Einladung. Im privaten Raum gibt es nichts einzuladen – dort sind
-// schon alle. Neu gebaut wird die Liste nur, wenn sich etwas ändert; sonst
-// würde der Fünf-Sekunden-Takt ein offenes Menü gleich wieder schließen.
+// Wer da ist – nur Namen, ohne Menü. Die private Einladung bleibt im Chat
+// (Klick auf einen Namen). Neu gebaut wird die Liste nur, wenn sich etwas
+// ändert.
 function zentraleSpielerZeichnen(){
  const box=document.getElementById("zr-spieler");
  if(!box)return;
@@ -1678,7 +1754,6 @@ function zentraleSpielerZeichnen(){
  const signatur=(privatRaum?"p|":"f|")+da.map(p=>p.id+"|"+(p.name||"")).join(",");
  if(box.dataset.signatur===signatur)return;
  box.dataset.signatur=signatur;
- spielerMenueZu();
  box.textContent="";
  if(!da.length){
   const leer=document.createElement("p");
@@ -1687,89 +1762,12 @@ function zentraleSpielerZeichnen(){
   box.appendChild(leer);
   return;
  }
- da.forEach(p=>{
-  const zeile=document.createElement("div");
-  zeile.className="zr-spieler-zeile";
-  const anzeige=p.name||"Spieler";
-  if(privatRaum){
-   const name=document.createElement("b");
-   name.textContent=anzeige;
-   zeile.appendChild(name);
-  }else{
-   const name=document.createElement("button");
-   name.type="button";
-   name.className="zr-name-knopf";
-   name.textContent=anzeige;
-   name.title="Menü für "+anzeige;
-   name.setAttribute("aria-haspopup","menu");
-   name.setAttribute("aria-expanded","false");
-   name.onclick=()=>spielerMenueOeffnen(name,p.id,anzeige);
-   zeile.appendChild(name);
-  }
-  box.appendChild(zeile);
- });
+ const liste=document.createElement("p");
+ liste.className="zr-spieler-liste";
+ liste.textContent=da.map(p=>p.name||"Spieler").join(", ");
+ box.appendChild(liste);
 }
 
-// Kleines Menü am angeklickten Namen. Kennung und Name werden beim Öffnen
-// festgehalten – die Einladung geht damit immer an genau diesen Spieler.
-let spielerMenueZiel=null;
-function spielerMenueOeffnen(knopf,id,name){
- const menue=document.getElementById("zrSpielerMenue");
- if(!menue||!knopf)return;
- if(!id||id===sessionID||privatRaum)return; // nie an sich selbst
- if(spielerMenueZiel&&spielerMenueZiel.knopf===knopf&&!menue.hidden){
-  spielerMenueZu();
-  return;
- }
- spielerMenueZiel={id:id,name:name,knopf:knopf};
- menue.textContent="";
- const kopf=document.createElement("div");
- kopf.className="zr-menue-kopf";
- kopf.textContent=name;
- const eintrag=document.createElement("button");
- eintrag.type="button";
- eintrag.setAttribute("role","menuitem");
- eintrag.textContent="Privat einladen";
- eintrag.onclick=()=>{
-  const ziel=spielerMenueZiel?{id:spielerMenueZiel.id,name:spielerMenueZiel.name}:null;
-  spielerMenueZu();
-  if(ziel)privatEinladen(ziel.id,ziel.name);
- };
- menue.append(kopf,eintrag);
- menue.hidden=false;
- knopf.setAttribute("aria-expanded","true");
- // Unter dem Namen, aber immer im Bild – am Handy sonst halb außerhalb.
- const r=knopf.getBoundingClientRect();
- const m=menue.getBoundingClientRect();
- let links=r.left;
- if(links+m.width>window.innerWidth-8)links=window.innerWidth-8-m.width;
- if(links<8)links=8;
- let oben=r.bottom+6;
- if(oben+m.height>window.innerHeight-8)oben=Math.max(8,r.top-6-m.height);
- menue.style.left=Math.round(links)+"px";
- menue.style.top=Math.round(oben)+"px";
- eintrag.focus({preventScroll:true});
-}
-function spielerMenueZu(){
- const menue=document.getElementById("zrSpielerMenue");
- if(!menue||menue.hidden)return;
- const knopf=spielerMenueZiel&&spielerMenueZiel.knopf;
- menue.hidden=true;
- menue.textContent="";
- if(knopf&&knopf.isConnected)knopf.setAttribute("aria-expanded","false");
- spielerMenueZiel=null;
-}
-// Klick daneben, Escape, Scrollen oder Größenwechsel schließen es.
-document.addEventListener("pointerdown",e=>{
- const menue=document.getElementById("zrSpielerMenue");
- if(!menue||menue.hidden)return;
- if(menue.contains(e.target))return;
- if(spielerMenueZiel&&spielerMenueZiel.knopf&&spielerMenueZiel.knopf.contains(e.target))return;
- spielerMenueZu();
-},true);
-document.addEventListener("keydown",e=>{ if(e.key==="Escape")spielerMenueZu(); });
-window.addEventListener("resize",spielerMenueZu);
-window.addEventListener("scroll",spielerMenueZu,true);
 
 // ?spiel=<kennung> kommt von der Spieleübersicht: dort schickt ein Online-Spiel
 // den Spieler hierher, statt eine eigene zweite Halle aufzubauen.
@@ -2198,6 +2196,8 @@ function verbindungZeigen(zustand){
  // Der Knopf gehört zum endgültigen Fehlschlag, nicht zum Normalbetrieb.
  const knopf=document.getElementById("zurueckInsSpiel");
  if(knopf)knopf.hidden=zustand!=="ende";
+ const kopf=knopf&&knopf.closest(".links-kopf");
+ if(kopf)kopf.hidden=zustand!=="ende";
  if(zustand==="zurueck"){
   clearTimeout(zurueckUhr);
   zurueckUhr=setTimeout(()=>{ if(verbindungStand==="zurueck")verbindungZeigen("ok"); },4000);
@@ -2360,6 +2360,8 @@ function serverNeustartGemeldet(){
  if(!knopf)return;
  knopf.addEventListener("click",async()=>{
   knopf.hidden=true;
+  const kopf=knopf.closest(".links-kopf");
+  if(kopf)kopf.hidden=true;
   wiederAus=false;
   if(wiederZiel&&wiederZiel!==activeRoom){
    const ziel=wiederZiel;
@@ -2844,7 +2846,11 @@ function spielAdresse(path, art, modus){
 function spielAnzeigename(path){
  const def=spielDef(path);
  if(def)return def.name;
- const teile=path.replace(/^\/spiele\//,"").split("/");
+ // Werkzeuge stehen nur in der Spieleliste (spieldaten.js), nicht im Register.
+ const rel=path.replace(/^\/spiele\//,"");
+ const eintrag=((TGSpieldaten&&TGSpieldaten.spiele)||[]).find(z=>z[1]===rel);
+ if(eintrag)return eintrag[0];
+ const teile=rel.split("/");
  return teile[0]||"Spiel";
 }
 
@@ -5929,7 +5935,6 @@ function tischMitId(id){ return angebote.find(a=>a&&a.id===id)||null; }
 // (dieselbe Datei wie in der Spielhalle); „online“ kommt aus der
 // Spieleverwaltung des Connectors. Jedes Spiel erscheint genau einmal,
 // die Spielarten stehen als Kennzeichen an der Karte.
-let ueberSuche = "";
 
 function spielEintraege() {
   const texte = (TGSpieldaten && TGSpieldaten.texte) || {};
@@ -5959,14 +5964,12 @@ function spielEintraege() {
   return liste;
 }
 
-function ueberPasst(e, filter, suche) {
+function ueberPasst(e, filter) {
   if (filter === "solo" && !e.solo) return false;
   if (filter === "multi" && !e.online && !e.zwei && !e.lokal) return false;
   if (filter === "online" && !e.online) return false;
   if (filter === "zweit" && !e.zwei && !e.lokal) return false;
-  if (!suche) return true;
-  const heu = (e.name + " " + e.text + " " + e.merk.join(" ")).toLowerCase();
-  return heu.indexOf(suche) >= 0;
+  return true;
 }
 
 // Eine Zeile je Startmöglichkeit: links der Modus mit einer kurzen Erklärung,
@@ -6088,9 +6091,8 @@ function zeigeSpielKarte(pfad) {
   };
   let karte = finden();
   if (!karte) {
-    // Suche oder Filter können die Karte gerade verstecken: Auswahl
-    // zurücksetzen und die Übersicht neu zeichnen, statt einen Modus zu raten.
-    ueberSuche = "";
+    // Der Filter kann die Karte gerade verstecken: Auswahl zurücksetzen
+    // und die Übersicht neu zeichnen, statt einen Modus zu raten.
     const ueber = document.querySelector("#gameplayers .spieluebersicht");
     if (ueber) { ueber.dataset.filter = "alle"; ueber.dataset.sig = ""; }
     if (typeof renderGamePicker === "function") renderGamePicker(currentPlayersList);
@@ -6142,14 +6144,11 @@ function ueberBereich(name, key, liste, akzent, basis) {
   liste.forEach(function (e) { gitter.appendChild(ueberKarte(e, akzent)); });
   bereich.append(kopf, gitter);
   // Beim ersten Zeichnen stehen alle Kategorien offen: viele Spiele auf einmal.
-  if (ueberSuche || bereicheStartOffen || offeneBereiche.has(vollerKey)) {
+  if (bereicheStartOffen || offeneBereiche.has(vollerKey)) {
     bereich.open = true;
-    if (ueberSuche) bereich.dataset.auto = "1";
-    else offeneBereiche.add(vollerKey);
+    offeneBereiche.add(vollerKey);
   }
   bereich.addEventListener("toggle", function () {
-    // Aufklappen wegen einer Suche wird nicht als eigene Wahl gemerkt.
-    if (bereich.dataset.auto === "1" && bereich.open) { bereich.dataset.auto = ""; return; }
     if (bereich.open) offeneBereiche.add(vollerKey);
     else offeneBereiche.delete(vollerKey);
   });
@@ -6165,7 +6164,7 @@ function uebersichtZeichnen(ziel, filter) {
   }
   const aktiv = ziel.dataset.filter || filter || "alle";
   ziel.dataset.filter = aktiv;
-  const sig = aktiv + "|" + ueberSuche + "|" + eintraege.length + "|" + SUPPORTED_GAMES.length;
+  const sig = aktiv + "|" + eintraege.length + "|" + SUPPORTED_GAMES.length;
   if (ziel.dataset.sig === sig && ziel.querySelector(".ueber")) return;
   ziel.dataset.sig = sig;
   const klappBasis = ziel.id || (ziel.closest && ziel.closest("#gameplayers") ? "multi" : "liste");
@@ -6214,21 +6213,8 @@ function uebersichtZeichnen(ziel, filter) {
     box.appendChild(unter);
   }
 
-  const suche = document.createElement("input");
-  suche.type = "search";
-  suche.className = "ueber-such";
-  suche.placeholder = "Spiel suchen – z. B. Kniffel, UNO, Schach";
-  suche.value = ueberSuche;
-  suche.setAttribute("aria-label", "Spiele durchsuchen");
-  suche.oninput = function () {
-    ueberSuche = suche.value.trim().toLowerCase();
-    ziel.dataset.sig = "";
-    uebersichtZeichnen(ziel, aktiv);
-  };
-  box.appendChild(suche);
-
   // Highlights nur in der Gesamtansicht – sonst wären sie eine zweite Liste.
-  if (aktiv === "alle" && !ueberSuche) {
+  if (aktiv === "alle") {
     const hl = ((TGSpieldaten && TGSpieldaten.highlights) || []).map(function (x) {
       const e = eintraege.find(function (y) { return y.pfad === x.pfad; });
       return e ? { e: e, bild: x.bild, text: x.text } : null;
@@ -6239,6 +6225,37 @@ function uebersichtZeichnen(ziel, filter) {
       hl.forEach(function (x) {
         const a = document.createElement("a");
         a.className = "ueber-hl";
+        // Statt der Flipper-Kachel steht hier der Weg zu den Retro-Spielen.
+        // Der Link bleibt ein normaler Link; im Raum öffnet er die Übersicht
+        // wie bisher im Spielrahmen.
+        if (x.e.pfad === "flipper/flipper.html") {
+          a.href = "/spiele/dingbat/index.html";
+          a.title = "Retro-Spiele – Game Boy und GBA im Connector-Raum";
+          a.onclick = function (ev) {
+            const raum = String(activeRoom || "").trim();
+            const ich = String(sessionID || "").trim();
+            if (!raum || !ich || typeof spielOeffnen !== "function") return;
+            ev.preventDefault();
+            const p = new URLSearchParams({ room: raum, id: ich });
+            if (typeof playerName === "function") p.set("name", playerName());
+            spielOeffnen("Retro (GB/GBA)", "/spiele/dingbat/index.html?" + p.toString(), {
+              mehrspieler: true, gameId: "dingbat", pfad: "/spiele/dingbat/index.html",
+              modus: "", art: ""
+            });
+          };
+          const streifen = document.createElement("span");
+          streifen.className = "ueber-hl-bild ueber-hl-platz";
+          streifen.setAttribute("aria-hidden", "true");
+          a.appendChild(streifen);
+          const text = document.createElement("div");
+          text.className = "ueber-hl-text";
+          const n = document.createElement("b");
+          n.textContent = "Retro-Spiele";
+          text.appendChild(n);
+          a.append(text);
+          reihe.appendChild(a);
+          return;
+        }
         // Kein eigener Startweg: Die Kachel holt die Spielkarte in den Blick,
         // dort stehen alle Modi – auch „Online spielen“ mit Tisch und
         // Einladung. Vorher öffnete sie das Spiel ohne Tisch, dem niemand
@@ -6275,14 +6292,19 @@ function uebersichtZeichnen(ziel, filter) {
   const kats = (TGSpieldaten && TGSpieldaten.kategorien) || [];
   let gezeigt = 0;
   kats.forEach(function (k) {
-    const liste = eintraege.filter(function (e) { return e.kat === k.id && ueberPasst(e, aktiv, ueberSuche); });
+    const liste = eintraege.filter(function (e) { return e.kat === k.id && ueberPasst(e, aktiv); });
     if (!liste.length) return;
     gezeigt += liste.length;
     box.appendChild(ueberBereich(k.name, k.id || k.name, liste, k.akzent, klappBasis));
   });
   // Nichts darf verschwinden: Spiele ohne passende Kategorie kommen zum Schluss.
   const rest = eintraege.filter(function (e) {
-    return !kats.some(function (k) { return k.id === e.kat; }) && ueberPasst(e, aktiv, ueberSuche);
+    return !kats.some(function (k) { return k.id === e.kat; }) && ueberPasst(e, aktiv);
+  });
+  // Malen bleibt der erste Eintrag; die Werkzeuge folgen darunter.
+  rest.sort(function (a, b) {
+    const rang = function (p) { return p === "malen/malen.html" ? 0 : 1; };
+    return rang(a.pfad) - rang(b.pfad);
   });
   if (rest.length) {
     gezeigt += rest.length;
@@ -9127,6 +9149,5 @@ zentraleAufbau();
 <script src="/spiele/pong-bruecke.js"></script>
 <script src="/spiele/gecko-volley-bruecke.js"></script>
 <script src="/spiele/gecko-reborn-bruecke.js?v=2.2.0"></script>
-<script src="/spiele/dingbat/connector-eintrag.js"></script>
 </body>
 </html>

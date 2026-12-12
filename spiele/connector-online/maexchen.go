@@ -98,16 +98,27 @@ func mxCombo(a, b int) MXCombo {
 	return MXCombo{Hoch: a, Tief: b}
 }
 
+// mxIstMax: Mäxchen (2-1) schlägt alles. Dieselbe Regel steht in
+// maexchen-regeln.js.
+func mxIstMax(c MXCombo) bool {
+	return c.Hoch == 2 && c.Tief == 1
+}
+
 // mxRang ist die Rangfolge: Mäxchen (2-1) schlägt alles, dann die Pasche,
 // dann die übrigen Kombinationen nach Augenzahl (6-5 vor 6-4).
 func mxRang(c MXCombo) int {
-	if c.Hoch == 2 && c.Tief == 1 {
+	if mxIstMax(c) {
 		return 1000
 	}
 	if c.Hoch == c.Tief {
 		return 500 + c.Hoch
 	}
 	return c.Hoch*10 + c.Tief
+}
+
+// mxHoeher: liegt neu über alt? Dieselbe Regel steht in maexchen-regeln.js.
+func mxHoeher(neu, alt MXCombo) bool {
+	return mxRang(neu) > mxRang(alt)
 }
 
 func mxGueltig(c MXCombo) bool {
@@ -275,7 +286,7 @@ func mxSage(g *MaexchenGame, seat int, name string, ansage MXCombo) (string, int
 	if !mxGueltig(neu) {
 		return "Die Ansage muss aus zwei Würfeln von 1 bis 6 bestehen.", http.StatusBadRequest
 	}
-	if g.Ansage != nil && mxRang(neu) <= mxRang(*g.Ansage) {
+	if g.Ansage != nil && !mxHoeher(neu, *g.Ansage) {
 		return "Die Ansage muss höher sein als " + g.Ansage.String() + ".", http.StatusConflict
 	}
 	g.Ansage = &neu

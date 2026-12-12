@@ -138,7 +138,13 @@ window.TGSpieldaten = (function () {
     ["Rotlicht", "rotlicht/rotlicht.html", "arcade", "solo", "idle clicker wirtschaft imperium"],
     ["Gecko Wars", "gecko-wars/index.html", "arcade", "lokal zwei computer", "gecko artillerie kanone panzer explosions"],
     ["Gecko Shooter", "arcade/gecko-shooter/gecko-shooter.html", "arcade", "solo highscore", "moorhuhn vogel schiessen arcade drei welten"],
-    ["Bop 'n Rumble", "arcade/bop-n-rumble/bop-n-rumble.html", "arcade", "solo highscore", "bop rumble boxen schlaegerei beat em up strasse"]
+    ["Bop 'n Rumble", "arcade/bop-n-rumble/bop-n-rumble.html", "arcade", "solo highscore", "bop rumble boxen schlaegerei beat em up strasse"],
+
+    /* --- Werkzeuge & Extras ------------------------------------------- */
+    /* Ohne eigene Kategorie: Sie stehen im Bereich „Weitere“ unter Malen. */
+    ["Würfelbecher", "wuerfel/wuerfel.html", "extras", "", "würfel becher sechs festhalten"],
+    ["Sanduhr", "sanduhr/sanduhr.html", "extras", "", "sanduhr timer laufzeit"],
+    ["Taschenrechner", "rechner/rechner.html", "extras", "", "rechner taschenrechner neon"]
   ];
  var TEXTE = {
     "gecko-wars/index.html": "Rundenbasierte Artillerie: Winkel, Kraft und Gelände im Duell der Geckos.",
@@ -235,7 +241,11 @@ window.TGSpieldaten = (function () {
     "durst/durst.html": "Level-Abenteuer – Flaschen sammeln und weiterkommen.",
     "rotlicht/rotlicht.html": "Vom Straßenstrich zum Luxusimperium – Idle-Clicker mit Personal, Ausbau und Offline-Ertrag.",
     "arcade/gecko-shooter/gecko-shooter.html": "Drei Welten, fünf Modi, vier Waffen – Moorhuhn-Jagd mit eigenen Figuren.",
-    "arcade/bop-n-rumble/bop-n-rumble.html": "Neun Straßen, fünf Leben, ein Boxgecko – Beat'em-up nach der C64-Vorlage."
+    "arcade/bop-n-rumble/bop-n-rumble.html": "Neun Straßen, fünf Leben, ein Boxgecko – Beat'em-up nach der C64-Vorlage.",
+
+    "wuerfel/wuerfel.html": "Sechs Würfel, einzeln festhalten.",
+    "sanduhr/sanduhr.html": "Neon-Sanduhr mit Laufzeit.",
+    "rechner/rechner.html": "Neon-Taschenrechner."
   };
  var HIGHLIGHTS = [
     { pfad: "brettspiele/mahjong/mahjong.html", bild: "bilder/highlights/mahjong.jpg",
