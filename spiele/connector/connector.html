@@ -576,7 +576,8 @@ body.griff-aktiv iframe{pointer-events:none}
     Bildschirmrand – darüber war kein Platz für das Smiley-Fenster. */
  #linkeSpalte #zentrale{order:1}
  #linkeSpalte #einstellungen{order:2}
- #linkeSpalte #chatbox{order:3}
+ #linkeSpalte #spielstatus{order:3}
+ #linkeSpalte #chatbox{order:4}
  #chatbox{display:flex;flex-direction:column;flex:0 0 auto;height:44dvh;min-height:200px;
   margin:0;padding:8px 10px 10px;border:none;background:none}
  #chat{flex:1 1 auto;height:auto;min-height:0;overflow-y:auto;
@@ -591,13 +592,12 @@ body.griff-aktiv iframe{pointer-events:none}
  body.spiel-offen #spielVoll{width:40px;height:36px;font-size:17px}
  body.spiel-offen #spielFenster{display:flex;flex-direction:column;
   border-top:1px solid var(--c-rahmen)}
- /* Spiel offen: Der Chat bleibt als schmaler Streifen am unteren Rand stehen.
-    Vorher füllte das Spiel den ganzen Bildschirm und der Chat lag darüber
-    außerhalb des Bildes – auf dem Handy war er während der Partie nicht mehr
-    erreichbar. Jetzt teilen sich beide die Höhe, ohne Überlagerung. */
- body.spiel-offen{overflow:hidden}
- body.spiel-offen #rechteSpalte{position:fixed;left:0;right:0;top:0;
-  bottom:0;z-index:7;overflow:hidden;background:var(--c-grund)}
+ /* Spiel offen: Die Spielspalte bleibt im normalen Fluss und ist genau eine
+    Bildschirmhöhe hoch. So bleibt die Seite scrollbar und man kommt aus der
+    Partie wieder nach oben zu Einstellungen und Chat. Eine feste Überlagerung
+    (position:fixed) mit gesperrtem Seitenlauf (overflow:hidden am body)
+    schnitt den oberen Teil der Connector-Seite ab. */
+ body.spiel-offen #rechteSpalte{height:100vh;height:100dvh;background:var(--c-grund)}
  body.spiel-offen #spielFenster{flex:1 1 auto;min-height:0}
  body.spiel-offen #spielRahmen{flex:1 1 auto;min-height:0;height:auto}
  body.spiel-offen #fullscreenBtn{display:none}
@@ -742,6 +742,12 @@ body.griff-aktiv iframe{pointer-events:none}
 .links-kopf h1{margin:0;font-size:17px;letter-spacing:.12em}
 .links-kopf #verbindung{margin:0;padding:0;border:0;background:none;font-size:11.5px}
 #einstellungen{border-bottom:1px solid var(--c-rahmen)}
+/* Spielstatus: links unter den Einstellungen und über dem Chat, auf PC und
+   Handy derselbe Block. Vorher stand er rechts unter der Spieleauswahl; bei
+   offener Partie war die rechte Spalte verdeckt, die Bereit-Knöpfe damit weg. */
+#spielstatus{margin:0;padding:8px 12px;background:none;border:none;
+ border-bottom:1px solid var(--c-rahmen);border-radius:0}
+#spielstatus #game-status,#spielstatus #game-status.leer{margin-top:4px;min-height:0}
 #einstellungen>summary{cursor:pointer;padding:7px 12px;font-size:11.5px;
  color:var(--c-leise);list-style:none}
 #einstellungen>summary::-webkit-details-marker{display:none}
@@ -800,6 +806,7 @@ body.spiel-offen #uebersicht{display:none}
  #linkeSpalte .zr-menue{min-width:168px}
  #linkeSpalte .zr-partien{max-height:none;margin:0}
  #linkeSpalte #einstellungen{flex:0 0 auto}
+ #linkeSpalte #spielstatus{flex:0 1 auto;max-height:32vh;overflow-y:auto}
  #linkeSpalte .stil-zeile{margin:0}
  #linkeSpalte #addressbox{margin:0;padding:0;background:none;border:none}
  /* Chat: füllt den Rest der linken Spalte, die Eingabe bleibt unten. */
@@ -897,6 +904,14 @@ body.spiel-offen #uebersicht{display:none}
      beim Umbenennen oder Verbinden wäre dort sonst unsichtbar. -->
 <p id="roomstatus" hidden></p>
 
+<!-- Spielstatus und Bereitschaft: links unter den Einstellungen und direkt
+     über dem Chat, auf PC und Handy an derselben Stelle. Früher stand die
+     Anzeige rechts unter der Spieleauswahl. -->
+<section id="spielstatus" aria-label="Spielstatus">
+<h3 class="multi-titel">Spielstatus</h3>
+<div id="game-status" class="empty leer">Noch keine Runde offen.</div>
+</section>
+
 <section id="chatbox" hidden>
 <div class="chat-kopf"><span>Chat</span><button type="button" id="chatZu"
   title="Chat minimieren" aria-label="Chat minimieren">▾</button></div>
@@ -970,8 +985,6 @@ body.spiel-offen #uebersicht{display:none}
 <section id="modusbox" hidden>
 <div id="multiPanel" class="modus-panel">
 <div id="gameplayers"></div>
-<h3 class="multi-titel">Spielstatus</h3>
-<div id="game-status" class="empty leer">Noch keine Runde offen.</div>
 </div></section>
 </div>
 <!-- Einzelspieler-Spiel rechts neben dem Chat (nur auf großen Bildschirmen). -->
