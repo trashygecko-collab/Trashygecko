@@ -59,12 +59,16 @@ func status(w http.ResponseWriter, r *http.Request) {
 	if len(ips) > 0 {
 		primary = ips[0]
 	}
-	// url ist die Adresse, die Mitspieler eintippen sollen. Lokal ist das die
-	// LAN-Adresse; die Online-Fassung setzt hier ihre öffentliche Adresse ein.
-	// Online ist die LAN-Adresse des Containers (10.x) für Mitspieler wertlos:
-	// es gilt die Adresse, unter der die Seite im Netz steht. publicURL nimmt
-	// PUBLIC_URL oder leitet sie aus der Anfrage ab (hinter dem Proxy https).
-	url := publicURL(r) + "/connector"
+	// url ist die Adresse, die Mitspieler eintippen sollen. Online (Render)
+	// steht dort immer die feste Internetadresse; die LAN-Adresse des
+	// Containers (10.x) wäre für Mitspieler wertlos. Lokal ist es die
+	// ermittelte LAN-Adresse dieses PCs mit dem Lausch-Port.
+	url := ""
+	if onlineBetrieb() {
+		url = onlineAdresse
+	} else if primary != "" {
+		url = "http://" + net.JoinHostPort(primary, port) + "/connector"
+	}
 	jsonResponse(w, map[string]any{
 		"port":     port,
 		"ip":       primary,

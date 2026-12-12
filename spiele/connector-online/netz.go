@@ -6,27 +6,25 @@ import (
 	"strings"
 )
 
-// publicURL ist die Adresse, unter der die Seite im Internet erreichbar ist.
-// Sie kommt aus PUBLIC_URL (z. B. https://spiele.example.de) oder wird aus der
-// Anfrage abgeleitet – hinter einem Proxy steht das Protokoll in
-// X-Forwarded-Proto, sonst wäre alles fälschlich http.
-func publicURL(r *http.Request) string {
-	if wert := strings.TrimRight(strings.TrimSpace(os.Getenv("PUBLIC_URL")), "/"); wert != "" {
-		return wert
-	}
-	proto := strings.TrimSpace(r.Header.Get("X-Forwarded-Proto"))
-	if proto == "" {
-		if r.TLS != nil {
-			proto = "https"
-		} else {
-			proto = "http"
+// onlineAdresse ist die feste Adresse des Connectors auf Render. Sie wird im
+// Online-Betrieb unverändert angezeigt und in den QR-Code geschrieben – keine
+// Suche nach einer LAN-Adresse und keine Ableitung aus der Anfrage.
+const onlineAdresse = "https://trashygecko.onrender.com/connector"
+
+// onlineBetrieb sagt, wo der Connector läuft. Render setzt die Kennzeichen
+// RENDER und RENDER_EXTERNAL_URL; ein Container hat /.dockerenv. Fehlt alles,
+// läuft das Programm auf einem PC zu Hause. PUBLIC_URL gilt ebenfalls als
+// Online-Betrieb (eigener Server mit fester Adresse).
+func onlineBetrieb() bool {
+	for _, name := range []string{"RENDER", "RENDER_EXTERNAL_URL", "PUBLIC_URL"} {
+		if strings.TrimSpace(os.Getenv(name)) != "" {
+			return true
 		}
 	}
-	host := r.Host
-	if forwarded := strings.TrimSpace(r.Header.Get("X-Forwarded-Host")); forwarded != "" {
-		host = forwarded
+	if _, err := os.Stat("/.dockerenv"); err == nil {
+		return true
 	}
-	return proto + "://" + host
+	return false
 }
 
 // Online gibt es keinen Rechner, auf dem der Connector "neben dem Bildschirm"

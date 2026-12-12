@@ -155,15 +155,7 @@ small{color:var(--c-leise)}
 @keyframes verbindung-puls{0%,100%{opacity:.25}50%{opacity:1}}
 #qrwrap{display:flex;align-items:center;justify-content:center;margin-top:14px}
 #qrcode{width:176px;height:176px;max-width:100%;background:white;padding:8px;border-radius:8px;image-rendering:auto}
-/* Leiser Knopf in Altrosa, klein und ohne kräftige Füllung. */
-.adresse-knopf{display:block;margin:12px auto 0;padding:6px 11px;font-size:12px;
- font-weight:normal;letter-spacing:.03em;background:var(--c-flaeche-2);color:var(--c-sanft);
- border:1px solid var(--c-rahmen);border-radius:6px;cursor:pointer}
-.adresse-knopf:hover{background:var(--c-flaeche-3);color:var(--c-akzent);border-color:var(--c-rahmen-2);filter:none}
-/* Zwei Knöpfe nebeneinander: Adresse kopieren und Einladung teilen. */
-.adresse-knoepfe{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
-.adresse-knoepfe .adresse-knopf{margin:0}
-.adresse-hinweis{margin:7px 0 0;font-size:11.5px;line-height:1.35;color:var(--c-akzent);text-align:center}
+
 @media(max-width:430px){
  body{padding:5px 1px}
  section{padding:13px}
@@ -902,11 +894,11 @@ html[data-stil="klassisch"] button:active:not(:disabled){
 html[data-stil="klassisch"] button:disabled{box-shadow:none;text-shadow:none}
 /* Leise Zweitknöpfe (Text, Symbole, kleine Pillen) behalten ihre flache Form:
    Sie tragen keine Goldfläche und sollen nicht wie Metall aussehen. */
-html[data-stil="klassisch"] :is(.mini,.zr-knopf,.zr-partie button,.adresse-knopf,.smiley-btn,.smiley-zu,.smiley-tab,.smiley-bild-btn,.modus-btn,.chat-name-btn,#fullscreenBtn,#zurueckInsSpiel,.sende-kopf button,.sende-fehler button,.mute-popover button,.game-player){
+html[data-stil="klassisch"] :is(.mini,.zr-knopf,.zr-partie button,.smiley-btn,.smiley-zu,.smiley-tab,.smiley-bild-btn,.modus-btn,.chat-name-btn,#fullscreenBtn,#zurueckInsSpiel,.sende-kopf button,.sende-fehler button,.mute-popover button,.game-player){
  box-shadow:none;text-shadow:none;
 }
-html[data-stil="klassisch"] :is(.mini,.zr-knopf,.zr-partie button,.adresse-knopf,.smiley-btn,.smiley-zu,.smiley-tab,.smiley-bild-btn,.modus-btn,.chat-name-btn,#fullscreenBtn,#zurueckInsSpiel,.sende-kopf button,.sende-fehler button,.mute-popover button,.game-player):hover,
-html[data-stil="klassisch"] :is(.mini,.zr-knopf,.zr-partie button,.adresse-knopf,.smiley-btn,.smiley-zu,.smiley-tab,.smiley-bild-btn,.modus-btn,.chat-name-btn,#fullscreenBtn,#zurueckInsSpiel,.sende-kopf button,.sende-fehler button,.mute-popover button,.game-player):active{
+html[data-stil="klassisch"] :is(.mini,.zr-knopf,.zr-partie button,.smiley-btn,.smiley-zu,.smiley-tab,.smiley-bild-btn,.modus-btn,.chat-name-btn,#fullscreenBtn,#zurueckInsSpiel,.sende-kopf button,.sende-fehler button,.mute-popover button,.game-player):hover,
+html[data-stil="klassisch"] :is(.mini,.zr-knopf,.zr-partie button,.smiley-btn,.smiley-zu,.smiley-tab,.smiley-bild-btn,.modus-btn,.chat-name-btn,#fullscreenBtn,#zurueckInsSpiel,.sende-kopf button,.sende-fehler button,.mute-popover button,.game-player):active{
  box-shadow:none;text-shadow:none;
 }
 /* Ausgewählt bleibt Gold, aber als Metall – dieselbe Fläche wie die Knöpfe. */
@@ -957,11 +949,6 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 <summary>QR-Code &amp; Einladung</summary>
 <div id="qrwrap"><img id="qrcode" alt="QR-Code" hidden></div>
 <div id="addresses">Adressen werden gesucht …</div>
-<div class="adresse-knoepfe">
-<button type="button" class="adresse-knopf" onclick="copyAddress()">Adresse kopieren</button>
-<button type="button" class="adresse-knopf" id="teilenKnopf" onclick="einladungTeilen()">Einladung teilen</button>
-</div>
-<p id="teilenHinweis" class="adresse-hinweis" hidden></p>
 </details>
 </section>
 <button type="button" id="fullscreenBtn" title="Vollbild ein/aus" aria-label="Vollbild"><span id="fsIcon">⛶</span><span id="fsWord">Vollbild</span></button>
@@ -1281,17 +1268,12 @@ function playerName(){
  return document.getElementById("player").value.trim();
 }
 
-// Nur Adressen, die ein anderes Geraet wirklich erreicht. "localhost" im
-// QR-Code waere eine Attrappe: das Handy ruft damit sich selbst auf.
-function istNurLokal(adresse){
- try{
-  const h=new URL(adresse).hostname.toLowerCase();
-  return h==="localhost"||h==="127.0.0.1"||h==="::1"||h==="[::1]"||h.endsWith(".local");
- }catch(e){ return true; }
-}
-
 let letzteQrAdresse="";
 
+// /api/status nennt die richtige Adresse: online die feste Render-Adresse,
+// lokal die LAN-Adresse dieses PCs. Der QR-Code entsteht aus genau dieser
+// Adresse - Anzeige und Bild laufen damit nie auseinander. "localhost" steht
+// in keinem QR-Code: ein Handy ruft damit sich selbst auf.
 async function loadStatus(){
  const box=document.getElementById("addresses");
  const qr=document.getElementById("qrcode");
@@ -1299,28 +1281,13 @@ async function loadStatus(){
   const s=await fetch("/api/status").then(r=>r.json());
   const chosen=s.ip||(s.ips&&s.ips[0])||"";
   box.innerHTML="";
-
-  // /api/status liefert die Adresse, unter der die Seite erreichbar ist:
-  // online die oeffentliche, lokal die LAN-Adresse. Sie wird unveraendert
-  // angezeigt - eine lokale IP kommt nur, wenn es keine oeffentliche gibt.
-  if(s.url){
-   address=s.url;
-  }else if(s.online){
-   address=location.origin+"/connector";
-  }else{
-   address=chosen?"http://"+chosen+":"+s.port+"/connector":"";
-  }
+  address=s.url||(chosen?"http://"+chosen+":"+s.port+"/connector":"");
   const p=document.createElement("p");
-  if(address){
-   p.textContent=address;
-  }else{
-   address="http://localhost:"+s.port+"/connector";
-   p.textContent="Keine Netzwerkadresse gefunden - Mitspieler im WLAN erreichen diesen Rechner so nicht.";
-  }
+  p.textContent=address||"Keine Netzwerkadresse gefunden - Mitspieler im WLAN erreichen diesen Rechner so nicht.";
   box.appendChild(p);
 
   if(qr){
-   if(address&&!istNurLokal(address)){
+   if(address){
     if(address!==letzteQrAdresse){
      letzteQrAdresse=address;
      // Scheitert das Bild (Adresse gerade nicht erreichbar), beim naechsten
@@ -1347,54 +1314,6 @@ async function loadStatus(){
 window.setInterval(function(){ if(!document.hidden) loadStatus(); },30000);
 window.addEventListener("online",function(){ loadStatus(); });
 document.addEventListener("visibilitychange",function(){ if(!document.hidden) loadStatus(); });
-
-async function copyAddress(){
- try{
-  await navigator.clipboard.writeText(address);
-  alert("Adresse kopiert!");
- }catch(e){
-  prompt("Adresse kopieren:",address);
- }
-}
-
-// Einladung per WhatsApp & Co.: Link mit Raumcode teilen. Auf dem Handy öffnet
-// navigator.share das Systemblatt (WhatsApp, Signal, Mail …); wo das fehlt
-// (Desktop-Browser), wird der Link kopiert. Den Code muss niemand abtippen.
-let teilenHinweisUhr=0;
-function teilenHinweis(text){
- const p=document.getElementById("teilenHinweis");
- if(!p)return;
- p.textContent=text;
- p.hidden=false;
- clearTimeout(teilenHinweisUhr);
- teilenHinweisUhr=setTimeout(function(){ p.hidden=true; },4000);
-}
-
-async function einladungTeilen(){
- if(!activeRoom){
-  teilenHinweis("Der Raum öffnet noch – gleich noch einmal tippen.");
-  return;
- }
- // Die Adresse aus /api/status ist die, die ein anderes Gerät wirklich erreicht
- // (WLAN-IP bzw. öffentliche Adresse) – localhost wäre eine Attrappe.
- const basis=(typeof address==="string"&&address&&!istNurLokal(address))?address:zentraleAdresse();
- const adresse=basis+(basis.indexOf("?")>=0?"&":"?")+"room="+encodeURIComponent(activeRoom);
- const text="TrashyGecko – spiel mit mir! Raum "+activeRoom;
- if(navigator.share){
-  try{
-   await navigator.share({title:"TrashyGecko", text:text, url:adresse});
-   return;
-  }catch(e){
-   if(e&&e.name==="AbortError")return;   // abgebrochen: nichts weiter tun
-  }
- }
- try{
-  await navigator.clipboard.writeText(text+"\n"+adresse);
-  teilenHinweis("Link kopiert – jetzt in WhatsApp einfügen.");
- }catch(e){
-  prompt("Einladungslink:",adresse);
- }
-}
 
 /* Es gibt genau einen Raum: einmal betreten, drin bleiben. */
 /* Systemaktionen sind keine Chatnachrichten: Name ändern, betreten,

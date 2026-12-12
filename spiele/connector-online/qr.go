@@ -35,6 +35,11 @@ func eigeneIP(ip net.IP) bool {
 //	?ip=<IPv4>      http://<ip>:<port>/connector, nur fuer Adressen dieses PCs
 func qrAdresse(r *http.Request) (string, bool) {
 	if roh := strings.TrimSpace(r.URL.Query().Get("url")); roh != "" {
+		// Online ist die Adresse fest: sie gilt auch dann, wenn die Seite
+		// gerade über eine andere Adresse geöffnet wurde.
+		if onlineBetrieb() && strings.TrimRight(roh, "/") == onlineAdresse {
+			return onlineAdresse, true
+		}
 		u, err := url.Parse(roh)
 		if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
 			return "", false
