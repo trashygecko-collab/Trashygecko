@@ -463,6 +463,15 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, "Für dieses Spiel steht schon ein Tisch offen.", http.StatusConflict)
 				return
 			}
+			// Der eigene Tisch steht schon und die Runde dazu läuft noch:
+			// Dann ist der Klick "noch einmal anbieten" der Wunsch, diese
+			// Runde zu öffnen. Ein neues Eröffnen würde am laufenden Spiel
+			// mit 409 scheitern und den Tisch sogar aus der Lobby nehmen.
+			if status, da := room.spielStatus(spiel); da && status != "finished" {
+				mu.Unlock()
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
 			angebotEntfernen(room, alt.ID)
 		}
 		// Direkte Einladung: Der Eingeladene muss da sein, sonst kommt sie nie an.

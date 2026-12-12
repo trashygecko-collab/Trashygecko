@@ -632,10 +632,7 @@ func (r *Room) spielerGeht(id, grund string) bool {
 		// gilt weiter die Schonfrist (EmptySince), damit ein gesperrtes Handy
 		// zurückkommen kann.
 		if grund == "verlassen" {
-			r.allePartienLoeschen()
-			if r.Code != mainRoomCode {
-				delete(rooms, r.Code)
-			}
+			raumSchliessen(r.Code)
 		}
 		return true
 	}
@@ -651,6 +648,29 @@ func (r *Room) allePartienLoeschen() {
 		p.ende()
 	}
 	r.Angebote = nil
+}
+
+// raumSchliessen nimmt einen Raum aus dem Register und räumt alles ab, was an
+// ihm hängt: Partien, offene Tische, den automatischen Partieplan und offene
+// Einladungen. Sonst blieben nach dem Verlassen des letzten Spielers ein Plan
+// und Einladungen mit alten Kennungen zurück, die auf einen toten Raum zeigen.
+// Der gemeinsame Hauptraum bleibt immer bestehen. Muss unter mu laufen.
+func raumSchliessen(code string) {
+	code = strings.ToUpper(strings.TrimSpace(code))
+	if code == "" || code == mainRoomCode {
+		return
+	}
+	if room := rooms[code]; room != nil {
+		room.allePartienLoeschen()
+		delete(rooms, code)
+	}
+	// Ein Plan ohne Raum kann nie mehr starten und hielte nur noch Kennungen.
+	delete(autoPartien, code)
+	for ziel, e := range einladungen {
+		if e != nil && e.Raum == code {
+			delete(einladungen, ziel)
+		}
+	}
 }
 
 // wegHandler nimmt die Meldung "mein Tab wird geschlossen" entgegen. Der

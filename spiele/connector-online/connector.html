@@ -1801,7 +1801,10 @@ function zentraleAufbau(){
 // (privater Raum, Spiel wählt man wie bisher).
 function spielFuerEinladung(){
  try{ if(framePartie&&framePartie.gameId&&onlineModusAktiv())return framePartie.gameId; }catch(e){}
- return "";
+ // Kein Spielfenster offen: Ein eigenes offenes Angebot nennt das Spiel
+ // trotzdem. So trägt auch diese Einladung eine konkrete Partie.
+ const eigen=(angebote||[]).find(a=>a&&a.vonId===sessionID&&a.game);
+ return eigen?eigen.game:"";
 }
 
 // Token dieses Platzes (spiele/token.js legt es im Speicher ab).
@@ -1835,7 +1838,13 @@ async function autoSpielOeffnen(spiel){
    gemeldet=r.ok;
   }catch(e){}
  }
- if(gemeldet)tttStatus("Partie startet – der Server legt sie für euch an.");
+ if(gemeldet){
+  tttStatus("Partie startet – der Server legt sie für euch an.");
+ }else{
+  // Kein Treffer (Seite lud nicht, Plan weg): Eine spätere Einladung im
+  // selben Raum darf es erneut versuchen.
+  autoSpielLaeuft=false;
+ }
 }
 
 // Einladung an genau diesen Spieler. Der private Raum entsteht dabei im
@@ -1874,17 +1883,11 @@ async function ladeEinladungen(daten){
    await raumWechseln(ausgehend.raum, ausgehend.zielName||"Mitspieler");
    if(ausgehend.spiel)autoSpielOeffnen(ausgehend.spiel);
   }
-  // Bleibt der Mitspieler weg (Tab zu, Neuladen), führt der Weg zurück in den
-  // gemeinsamen Raum. Die ersten Sekunden zählen nicht: Nach dem Wechsel steht
-  // die Spielerliste noch nicht.
-  if(privatRaum&&Date.now()-privatSeit>15000){
-   const andere=(currentPlayersList||[]).filter(p=>p&&p.id!==sessionID&&p.anwesend!==false);
-   if(!andere.length&&einladungGemeldet!=="allein:"+privatRaum.code){
-    einladungGemeldet="allein:"+privatRaum.code;
-    tttStatus(privatRaum.partner+" ist zurück im Spielraum.");
-    setTimeout(()=>{ if(privatRaum)zurueckInHauptraum(); },2000);
-   }
-  }
+  // Wer im privaten Raum bleibt, bleibt dort – auch wenn der andere geht oder
+  // die Verbindung verliert. Der Raum schließt sich, sobald der letzte ihn
+  // verlässt (spielerGeht/raumSchliessen), und ein zurückkehrender Mitspieler
+  // findet ihn noch vor. Ein automatisches Zurückschicken würde den Platz des
+  // Bleibenden mit aufräumen.
   if(eingehend&&einladungGemeldet!=="ein:"+eingehend.vonId){
    einladungGemeldet="ein:"+eingehend.vonId;
    tttStatus(eingehend.vonName+" lädt dich privat ein – im Reiter Multiplayer annehmen.");
@@ -1897,6 +1900,7 @@ async function ladeEinladungen(daten){
   if(einladungWartend&&ausgehend&&ausgehend.stand==="angenommen"&&ausgehend.raum&&(!privatRaum||privatRaum.code!==ausgehend.raum)){
    einladungWartend=false;
    await raumWechseln(ausgehend.raum, ausgehend.zielName||"Mitspieler");
+   if(ausgehend.spiel)autoSpielOeffnen(ausgehend.spiel);
   }
  }catch(e){}
 }
@@ -8783,9 +8787,11 @@ window.addEventListener("message",ev=>{
  if(d.art!=="ende"&&d.art!=="verlassen")return;
  rahmenLeeren();
  zeigeSpielHinweis(d.hinweis);
- // Im privaten Raum ist die gemeinsame Partie der einzige Grund dort: Ist sie
- // vorbei oder einer gegangen, kehren beide in den Spielraum zurück.
- if(privatRaum)setTimeout(()=>{ if(privatRaum)zurueckInHauptraum(); },1500);
+ // Nur wer selbst „Spiel verlassen“ gedrückt hat, geht zurück in den
+ // Spielraum. Die Meldung des anderen (art "ende") lässt einen im privaten
+ // Raum: Wer bleibt, soll dort bleiben, bis er selbst geht – sonst räumte
+ // der Abgang des einen den Platz des anderen mit ab.
+ if(privatRaum&&d.art==="verlassen")setTimeout(()=>{ if(privatRaum)zurueckInHauptraum(); },1500);
 });
 
 // Sicherheitsnetz: Manche Spielseiten leiten von sich aus auf /connector um

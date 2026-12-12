@@ -99,3 +99,35 @@ func TestAngebotOhneRundeVerschwindet(t *testing.T) {
 		t.Fatalf("Angebot ohne Runde bleibt stehen: %#v", a)
 	}
 }
+
+// Ein zweiter Klick auf "Online spielen" beim eigenen offenen Tisch darf die
+// schon eröffnete Runde nicht mit 409 abweisen. Er öffnet sie nur: Der Tisch
+// bleibt in der Lobby, das Spiel bleibt dasselbe. Sonst wäre nach einer
+// privaten Runde der Rückweg in die Halle ein toter Klick – und die nächste
+// Einladung hätte kein Spiel mehr, dem man beitreten kann.
+func TestEigenesAngebotErneutBietenOeffnetDieRunde(t *testing.T) {
+	code, ids := mpRaum(t, "kniffel", 1)
+	bieten := func() {
+		t.Helper()
+		if nr, text := mpRuf(t, http.MethodPost, "/api/angebot?room="+code,
+			map[string]any{"id": ids[0], "action": "bieten", "game": "kniffel"}); nr != http.StatusNoContent {
+			t.Fatalf("anbieten: %d %.200s", nr, text)
+		}
+	}
+	bieten()
+	erste := angebotLesen(t, code)
+	if erste == nil || erste.Game != "kniffel" {
+		t.Fatalf("erster Tisch fehlt: %#v", erste)
+	}
+	bieten()
+	zweite := angebotLesen(t, code)
+	if zweite == nil || zweite.ID != erste.ID {
+		t.Fatalf("Tisch wurde beim zweiten Klick ersetzt oder entfernt: %#v", zweite)
+	}
+	mu.Lock()
+	spiel := rooms[code].Kniffel
+	mu.Unlock()
+	if spiel == nil || spiel.Status != "invited" || len(spiel.Players) != 1 {
+		t.Fatalf("Runde wurde neu eröffnet statt geöffnet: %#v", spiel)
+	}
+}

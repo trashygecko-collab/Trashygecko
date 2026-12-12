@@ -865,7 +865,7 @@ func startRoomJanitor() {
 					continue
 				}
 				if len(room.Players) == 0 && time.Since(room.LastActive) > 2*time.Minute {
-					delete(rooms, code)
+					raumSchliessen(code)
 				}
 			}
 			// Abgelaufene Sitzungen und verwaiste Profile mit aufräumen.

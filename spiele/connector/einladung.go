@@ -62,7 +62,7 @@ func einladungAufraeumen(jetzt time.Time) {
 			}
 			if raum := rooms[e.Raum]; raum != nil && len(raum.Players) == 0 &&
 				autoPartien[e.Raum] == nil && e.Stand != "angenommen" {
-				delete(rooms, e.Raum)
+				raumSchliessen(e.Raum)
 			}
 		}
 		delete(einladungen, zielID)
@@ -327,8 +327,7 @@ func einladungHandler(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			if !erwartet {
-				delete(rooms, code)
-				delete(autoPartien, code)
+				raumSchliessen(code)
 			}
 			mu.Unlock()
 			if erwartet {
@@ -358,7 +357,7 @@ func einladungHandler(w http.ResponseWriter, r *http.Request) {
 				raum.cleanPlayers()
 				raum.LastActive = time.Now()
 				if len(raum.Players) == 0 {
-					delete(rooms, code)
+					raumSchliessen(code)
 				}
 			}
 		}

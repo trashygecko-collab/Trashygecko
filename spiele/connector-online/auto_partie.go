@@ -124,7 +124,7 @@ func autoPlan(raum string) *autoPartie {
 func autoSeiteBereit(raum, id string) *autoPartie {
 	mu.Lock()
 	p := autoPartien[raum]
-	if p == nil || p.Gestartet {
+	if p == nil {
 		mu.Unlock()
 		return nil
 	}
@@ -138,6 +138,13 @@ func autoSeiteBereit(raum, id string) *autoPartie {
 	if !gefunden {
 		mu.Unlock()
 		return nil
+	}
+	// Die Seite eines Spielers kann sich auch nach dem Start noch einmal
+	// melden (Neuladen, Wiederbeitritt). Die laufende Partie bleibt dann, wie
+	// sie ist – der Plan nennt sie weiterhin.
+	if p.Gestartet {
+		mu.Unlock()
+		return autoPlan(raum)
 	}
 	p.Bereit[id] = true
 	p.Zeit = time.Now()
@@ -155,6 +162,22 @@ func autoStartPruefen(raum string) {
 	if p == nil || p.Gestartet {
 		mu.Unlock()
 		return
+	}
+	// Wer den Raum verlassen hat, zählt nicht mehr mit. Sonst wartete eine
+	// Partie ewig auf einen Gast, dessen Platz längst weg ist.
+	if raum := rooms[raum]; raum != nil {
+		rest := make([]string, 0, len(p.Spieler))
+		for _, s := range p.Spieler {
+			if _, da := raum.Players[s]; da {
+				rest = append(rest, s)
+			}
+		}
+		p.Spieler = rest
+		for id := range p.Bereit {
+			if !enthaelt(rest, id) {
+				delete(p.Bereit, id)
+			}
+		}
 	}
 	// Spielerzahl und Eintrittsart stehen im Spielvertrag, nicht hier.
 	nötig, hoechstens := spielerzahl(p.Spiel)
@@ -337,8 +360,13 @@ func autoPartieHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == http.MethodGet {
+		// Ein Plan ohne Raum ist ein Rest: Er kann nie mehr starten und darf
+		// nicht als wartende Partie gemeldet werden.
+		mu.Lock()
+		raumDa := rooms[code] != nil
+		mu.Unlock()
 		p := autoPlan(code)
-		if p == nil {
+		if p == nil || !raumDa {
 			jsonResponse(w, map[string]any{"auto": false})
 			return
 		}
@@ -367,7 +395,12 @@ func autoPartieHandler(w http.ResponseWriter, r *http.Request) {
 		leer := autoSpielerEntfernen(code, ich)
 		if leer {
 			mu.Lock()
-			delete(rooms, code)
+			if raum := rooms[code]; raum != nil && len(raum.Players) > 0 {
+				// Noch jemand im Raum: nur den Plan entfernen.
+				delete(autoPartien, code)
+			} else {
+				raumSchliessen(code)
+			}
 			mu.Unlock()
 		} else {
 			autoStartPruefen(code)
