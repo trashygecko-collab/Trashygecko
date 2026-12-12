@@ -140,18 +140,26 @@ small{color:var(--c-leise)}
 .room-meta{font-size:13px;color:var(--c-sanft);margin-top:5px}
 .empty{color:var(--c-sanft);padding:12px 0}
 #roomstatus{color:var(--c-akzent)}
-/* Eigene Verbindungsanzeige – getrennt von #roomstatus (Hinweise) und
-   #game-status (Spielstatus). Vier Zustände, Farbe plus Punkt. */
-#verbindung{display:flex;align-items:center;gap:7px;font-size:12px;letter-spacing:.03em;
- color:var(--c-sanft);margin:8px 0 0}
+/* Eine Verbindungsanzeige: Punkt und Kurztext, bei einem Fehler die
+   Erklärung darunter. #roomstatus bleibt für Hinweise ohne Verbindungsbezug
+   (Name, Beitritt, Vollbild). */
+#verbindung{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;
+ font-size:11.5px;letter-spacing:.03em;margin:8px 0 10px;
+ background:var(--c-flaeche-2);border-radius:8px;padding:6px 9px}
+/* „Verbunden“ muss nicht dauerhaft dastehen. */
+#verbindung[data-zustand="ok"]{display:none}
+/* Der Punkt trägt die Farbe, der Text bleibt in der Textfarbe – sonst war
+   „Verbindung verloren“ im Klassisch-Stil nur 2,94 : 1 lesbar. */
 #verbindung::before{content:"";width:8px;height:8px;border-radius:50%;
- background:currentColor;flex:0 0 auto;opacity:.75}
-#verbindung[data-zustand="ok"],#verbindung[data-zustand="zurueck"]{color:var(--c-verbunden)}
-#verbindung[data-zustand="start"],#verbindung[data-zustand="neu"]{color:var(--c-akzent)}
+ background:var(--c-sanft);flex:0 0 auto;opacity:.85}
+#verbindung[data-zustand="zurueck"]::before{background:var(--c-verbunden)}
+#verbindung[data-zustand="start"]::before,#verbindung[data-zustand="neu"]::before{background:var(--c-akzent)}
 #verbindung[data-zustand="neu"]::before{animation:verbindung-puls 1s ease-in-out infinite}
-#verbindung[data-zustand="weg"],#verbindung[data-zustand="ende"],#verbindung[data-zustand="dateien"]{color:var(--c-getrennt)}
-.verbindung-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
-#zurueckInsSpiel{font-size:11.5px;padding:3px 9px;border-radius:999px;margin:0}
+#verbindung[data-zustand="weg"]::before,#verbindung[data-zustand="ende"]::before,#verbindung[data-zustand="dateien"]::before{background:var(--c-getrennt)}
+#verbindungDetail{flex:1 0 100%;font-size:13px;line-height:1.4;letter-spacing:normal}
+#verbindungDetail:empty{display:none}
+#zurueckInsSpiel{font-size:11.5px;padding:3px 9px;border-radius:999px;margin:8px 0 0;
+ align-self:flex-start}
 @keyframes verbindung-puls{0%,100%{opacity:.25}50%{opacity:1}}
 #qrwrap{display:flex;align-items:center;justify-content:center;margin-top:14px}
 #qrcode{width:176px;height:176px;max-width:100%;background:white;padding:8px;border-radius:8px;image-rendering:auto}
@@ -272,11 +280,8 @@ small{color:var(--c-leise)}
 }
 
 #game-status{line-height:1.45;margin-top:12px;box-sizing:border-box;min-height:140px;display:flex;flex-direction:column;gap:8px;justify-content:flex-start}
-/* Kein offenes Spiel: ein kurzer, stiller Satz in einem leisen Kästchen. */
-#game-status.leer{margin-top:12px;padding:9px 12px;text-align:center;
- border:1px solid var(--c-rahmen-20);border-radius:6px;background:var(--c-flaeche-2);
- color:var(--c-leise);font-size:13px;line-height:1.35;font-style:italic;
- box-sizing:border-box;min-height:140px;display:flex;align-items:center;justify-content:center}
+/* Kein offenes Spiel: kein Kasten, kein Text – nur die Überschrift bleibt. */
+#game-status.leer{display:none}
 /* Aufklappbarer Kopf der Bereiche (Lokale Verbindung). */
 details summary{cursor:pointer;font-size:20px;font-weight:bold;color:var(--c-akzent-2);padding:2px 0;outline:none}
 details summary::-webkit-details-marker{display:none}
@@ -295,8 +300,10 @@ button.mini:hover{color:var(--c-knopf-text);border-color:var(--c-akzent)}
 @media(max-width:700px){
  #fullscreenBtn{padding:8px 11px;font-size:17px}
  #fullscreenBtn #fsWord{display:none}
- /* Platz für den Knopf freihalten, damit der Titel nicht darunter rutscht. */
- h1{font-size:20px;padding-right:52px}
+   /* Platz für den Knopf freihalten, damit der Titel nicht darunter rutscht. */
+  h1{font-size:20px;padding-right:52px}
+  /* Die Verbindungsanzeige steht ganz oben – der Vollbildknopf liegt darüber. */
+  #roomstatus,#verbindung{padding-right:52px}
 }
 html:fullscreen,html:fullscreen body{overflow-y:auto;height:auto}
 html:fullscreen body{padding:18px 1px}
@@ -384,7 +391,8 @@ html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn.admin::afte
 .modus-btn[aria-selected="true"]{background:var(--c-aktiv);border-color:var(--c-aktiv-rand);color:var(--c-aktiv-text);
  box-shadow:0 2px 10px var(--c-schatten-mittel)}
 .modus-panel{margin-top:14px}
-.multi-titel{margin:16px 0 6px;font-size:12px;color:var(--c-leise);font-weight:normal;letter-spacing:1px;text-transform:uppercase}
+.multi-titel{margin:16px 0 6px;font-size:12px;color:var(--c-leise);font-weight:normal;
+ line-height:1.4;letter-spacing:1px;text-transform:uppercase}
 /* Spielzentrale: Raumcode, Einladung, laufende Partien. */
 .zentrale{margin:4px 0 6px}
 .zr-zeile{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
@@ -413,6 +421,9 @@ html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn.admin::afte
 .stil-zeile{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;
  margin:0 0 12px;color:var(--c-text)}
 .stil-zeile small{color:var(--c-leise);font-size:11px}
+/* Ohne die Überschrift "Grafikstil": Es bleiben nur die drei Knöpfe. Der
+   Name bleibt für Vorlesehilfen am Feld (aria-label von TGStil). */
+#einstellungen .tg-titel{display:none}
 .game-player.gewaehlt{border-color:var(--c-aktiv-rand);background:var(--c-aktiv);color:var(--c-aktiv-text);
  box-shadow:0 2px 12px var(--c-schatten-mittel)}
 /* Multiplayer: offenes Angebot und Startknopf. */
@@ -457,8 +468,12 @@ html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn.admin::afte
  font:inherit;font-size:13px;color:var(--c-akzent-2);background:var(--c-flaeche-2);text-align:left;
  border:1px solid var(--c-rahmen-20);border-radius:6px;cursor:pointer}
 .solo-schalter:hover{border-color:var(--c-rahmen-55);background:var(--c-flaeche-3);color:var(--c-akzent)}
-/* QR-Code und Einladung: ein Knopf, der aufklappt. */
+/* Adresse und QR-Code: ein Knopf, der aufklappt. Die Überschrift sieht aus
+   wie "Anwesende Spieler" und "Spielstatus". */
 #addressbox{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+#addressbox summary{font-size:12px;font-weight:normal;letter-spacing:1px;
+ text-transform:uppercase;color:var(--c-leise);line-height:1.4;padding:2px 0}
+#addressbox summary::after{font-size:11px}
 #addressbox details{flex:0 0 auto;min-width:0}
 #addressbox details[open]{flex:1 1 100%}
 /* Ganz unten: leiser Hinweis, ohne eigene Karte. */
@@ -487,8 +502,7 @@ html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn.admin::afte
  section h2{font-size:16px;margin:0 0 6px}
  /* Adresse und QR-Code nur noch eine schmale Zeile, kein eigener Kasten. */
  #addressbox{padding:0;margin:0 0 4px;background:none;border:none}
- #addressbox summary{font-size:13px;color:var(--c-leise);font-weight:normal;padding:2px 0}
- #addressbox summary::after{font-size:11px}
+ #addressbox summary{font-size:12px;color:var(--c-leise);font-weight:normal;padding:2px 0}
  #addressbox details p,#addressbox details button{font-size:13px}
  .solo-link{min-height:64px;font-size:19px;padding:12px 8px;line-height:1.3}
  .solo-gruppe h3{font-size:14px;letter-spacing:1px}
@@ -729,25 +743,20 @@ body.griff-aktiv iframe{pointer-events:none}
 .links-rolle{display:contents}
 #linkeSpalte{display:flex;flex-direction:column;min-height:0}
 #chatbox[hidden]{display:none}
-.links-kopf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
- gap:4px 10px;padding:10px 12px;border-bottom:1px solid var(--c-rahmen);
- background:var(--c-flaeche-2)}
-/* Der Kopf erscheint nur, wenn der Notknopf sichtbar ist. */
-.links-kopf[hidden]{display:none}
-#einstellungen #verbindung{margin:0;padding:0;border:0;background:none;font-size:11.5px}
-/* Die Verbindungsanzeige stand früher auf dem hellen Kopfbereich. In den
-   Einstellungen bekommt ihre Zeile denselben Grund, sonst wäre das Grün auf
-   dem satten Rosa kaum zu lesen. */
-#einstellungen .verbindung-zeile{background:var(--c-flaeche-2);border-radius:8px;
- padding:6px 9px;margin:0;justify-content:flex-start}
+
 #einstellungen{border-bottom:1px solid var(--c-rahmen)}
 /* Spielstatus: links unter den Einstellungen und über dem Chat, auf PC und
    Handy derselbe Block. Vorher stand er rechts unter der Spieleauswahl; bei
    offener Partie war die rechte Spalte verdeckt, die Bereit-Knöpfe damit weg. */
 #spielstatus{margin:0;padding:8px 12px;background:none;border:none;
  border-bottom:1px solid var(--c-rahmen);border-radius:0}
-#spielstatus #game-status,#spielstatus #game-status.leer{margin-top:4px;min-height:0}
-#einstellungen>summary{cursor:pointer;padding:7px 12px;font-size:11.5px;
+#spielstatus #game-status{margin-top:4px;min-height:0}
+/* Leere Überschrift: Steht kein Inhalt darunter, fällt der Abstand darunter
+   weg – sonst bleiben 15 px Leerraum unter „Spielstatus“. */
+#spielstatus:has(#game-status.leer) .multi-titel{margin-bottom:0}
+#spielstatus:has(#game-status.leer){padding-bottom:4px}
+#einstellungen>summary{cursor:pointer;padding:7px 12px;font-size:12px;
+ font-weight:normal;line-height:1.4;letter-spacing:1px;text-transform:uppercase;
  color:var(--c-leise);list-style:none}
 #einstellungen>summary::-webkit-details-marker{display:none}
 #einstellungen>summary::after{content:"▾";float:right;color:var(--c-akzent)}
@@ -761,6 +770,7 @@ body.griff-aktiv iframe{pointer-events:none}
 /* Auf dem satteren Rosa reicht das blasse Graurosa für Beschriftungen nicht:
    Überschriften und der Einstellungskopf stehen direkt auf dem Grund. */
 html[data-stil="maedchen"] body.connector-seite #linkeSpalte .multi-titel,
+html[data-stil="maedchen"] body.connector-seite #linkeSpalte #addressbox summary,
 html[data-stil="maedchen"] body.connector-seite #linkeSpalte #einstellungen>summary,
 html[data-stil="maedchen"] body.connector-seite #linkeSpalte .zr-hinweis,
 html[data-stil="maedchen"] body.connector-seite #linkeSpalte .name-tipp{color:#4a1c3c}
@@ -786,6 +796,10 @@ body.spiel-offen #spielVoll{display:inline-flex;align-items:center;justify-conte
 #uebersicht{min-width:0}
 body.spiel-offen #uebersicht{display:none}
 .name-box{margin:0}
+/* Das Namenskästchen war 10 px höher als nötig: über und unter der Zeile
+   5 px weniger Abstand. Die Zeile trägt ihn, damit es in jedem Umbruch
+   stimmt – das Kästchen hat je nach Fenster 10 bis 18 px Polsterung. */
+#nameRow{margin-top:5px;margin-bottom:5px}
 @media(min-width:1024px){
  html,body{height:100%}
  body{height:100dvh;max-height:100dvh;overflow:hidden;padding:0;margin:0}
@@ -795,7 +809,6 @@ body.spiel-offen #uebersicht{display:none}
   height:100dvh;max-height:100dvh;overflow:hidden;align-items:stretch;gap:0}
  #linkeSpalte{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;
   overflow:hidden;margin:0;padding:0;border-right:1px solid var(--c-rahmen)}
- .links-kopf{flex:0 0 auto;padding:8px 12px}
  /* Mädchen: Spieler, Einstellungen und Spielstatus teilen sich einen
     vertikalen Rollbalken. Klassisch und Buben behalten ihre zwei Bereiche. */
  /* flex:0 0 auto – der obere Bereich schrumpft nicht, sonst nimmt sich der
@@ -811,6 +824,8 @@ body.spiel-offen #uebersicht{display:none}
   padding:8px 12px;border-bottom:1px solid var(--c-rahmen);border-radius:0;background:none}
  #linkeSpalte #zr-titel,#linkeSpalte #zr-hinweis{display:none}
  #linkeSpalte #zentrale .multi-titel{margin:2px 0 4px;font-size:10px;letter-spacing:.08em}
+ /* "Anwesende Spieler" bleibt so groß wie "Adresse" und "Spielstatus". */
+ #linkeSpalte #zentrale #zr-spielerTitel{font-size:12px;letter-spacing:1px}
  #linkeSpalte .zr-spieler{max-height:none;margin:0 0 4px}
  #linkeSpalte .zr-partien{max-height:none;margin:0}
  #linkeSpalte #einstellungen{flex:0 0 auto}
@@ -917,24 +932,12 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 <body class="connector-seite">
 <div class="zentrale-geruest">
 <main id="linkeSpalte">
-<!-- Der Kopf trägt nur noch den Notknopf. Ohne ihn bleibt er ganz zu,
-     damit kein leerer Streifen stehen bleibt. -->
-<header class="links-kopf" hidden>
-<div class="verbindung-zeile">
-<button type="button" id="zurueckInsSpiel" class="zr-knopf" hidden>Zurück ins Spiel</button>
-</div>
-</header>
-
 <!-- Ein Rollbereich: Spieler und Spielstatus teilen sich links einen einzigen
      Scrollbalken, der Chat bleibt ein eigener. -->
 <div class="links-rolle" id="linksRolle">
 <details id="einstellungen">
 <summary>Einstellungen</summary>
 <div class="einstellungen-inhalt">
-<!-- Verbindungsanzeige: Punkt und Text stehen bei den Einstellungen. -->
-<div class="verbindung-zeile">
-<p id="verbindung" data-zustand="start">Verbindung wird hergestellt</p>
-</div>
 <div class="stil-zeile">
   <div data-tg-stil></div>
 </div>
@@ -946,7 +949,7 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 </section>
 <section id="addressbox">
 <details>
-<summary>QR-Code &amp; Einladung</summary>
+<summary>Adresse</summary>
 <div id="qrwrap"><img id="qrcode" alt="QR-Code" hidden></div>
 <div id="addresses">Adressen werden gesucht …</div>
 </details>
@@ -964,23 +967,28 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 <span id="zr-privatText">Privater Raum</span>
 <button type="button" class="zr-knopf" id="zr-zurueck">Zurück zum Spielraum</button>
 </div>
-<h3 class="multi-titel">Anwesende Spieler</h3>
-<div class="zr-spieler" id="zr-spieler"><p class="empty">Niemand sonst da.</p></div>
+<h3 class="multi-titel" id="zr-spielerTitel">Anwesende Spieler</h3>
+<div class="zr-spieler" id="zr-spieler"></div>
 <div class="zr-partien-block" id="zr-partienBlock">
 <h3 class="multi-titel">Laufende Partien</h3>
 <div class="zr-partien" id="zr-partien"><p class="empty">Keine Partie läuft.</p></div>
 </div>
 </section>
-<!-- Hinweise der Seite stehen außerhalb des Einstellungsfachs: Ein Fehler
-     beim Umbenennen oder Verbinden wäre dort sonst unsichtbar. -->
+<!-- Verbindungsanzeige: Punkt, Kurztext und – wenn es klemmt – die Erklärung
+     darunter, an einer Stelle außerhalb des Einstellungsfachs. -->
+<p id="verbindung" data-zustand="start"><span id="verbindungKurz">Verbindung wird hergestellt</span><span id="verbindungDetail"></span></p>
+<!-- Hinweise der Seite stehen ebenfalls außerhalb des Einstellungsfachs: Ein
+     Fehler beim Umbenennen wäre dort sonst unsichtbar. -->
 <p id="roomstatus" hidden></p>
+<!-- Der Notknopf steht direkt unter seiner Meldung, nicht oben im Kopf. -->
+<button type="button" id="zurueckInsSpiel" class="zr-knopf" hidden>Zurück ins Spiel</button>
 
 <!-- Spielstatus und Bereitschaft: links unter den Einstellungen und direkt
      über dem Chat, auf PC und Handy an derselben Stelle. Früher stand die
      Anzeige rechts unter der Spieleauswahl. -->
 <section id="spielstatus" aria-label="Spielstatus">
 <h3 class="multi-titel">Spielstatus</h3>
-<div id="game-status" class="empty leer">Noch keine Runde offen.</div>
+<div id="game-status" class="empty leer"></div>
 </section>
 </div><!-- /linksRolle -->
 
@@ -1674,13 +1682,8 @@ function zentraleSpielerZeichnen(){
  if(box.dataset.signatur===signatur)return;
  box.dataset.signatur=signatur;
  box.textContent="";
- if(!da.length){
-  const leer=document.createElement("p");
-  leer.className="empty";
-  leer.textContent="Niemand sonst da – sobald jemand kommt, steht er hier.";
-  box.appendChild(leer);
-  return;
- }
+ // Ohne weitere Spieler bleibt der Bereich leer – kein Platzhaltertext.
+ if(!da.length)return;
  const liste=document.createElement("p");
  liste.className="zr-spieler-liste";
  liste.textContent=da.map(p=>p.name||"Spieler").join(", ");
@@ -2044,7 +2047,7 @@ async function join(roomDisplayName, wieder){
   // zeile zeigen – die Verbindungsanzeige sagt bereits, was los ist.
   const text=String(e&&e.message||"");
   if(/fetch|network|failed/i.test(text)){
-   if(!wiederLaeuft)setRoomStatus("Der Connector ist gerade nicht erreichbar.");
+   if(!wiederLaeuft)verbindungText("Der Connector ist gerade nicht erreichbar.");
   }else if(!wiederLaeuft){
    setRoomStatus(text);
   }
@@ -2107,26 +2110,30 @@ const WIEDER_VERSUCHE=6;
 function verbindungZeigen(zustand){
  if(!VERBINDUNG_TEXT[zustand])return;
  const el=document.getElementById("verbindung");
+ const kurz=document.getElementById("verbindungKurz");
  verbindungStand=zustand;
- if(el){
-  el.dataset.zustand=zustand;
-  el.textContent=VERBINDUNG_TEXT[zustand];
- }
+ if(el)el.dataset.zustand=zustand;
+ if(kurz)kurz.textContent=VERBINDUNG_TEXT[zustand];
+ verbindungText("");
  // Der Knopf gehört zum endgültigen Fehlschlag, nicht zum Normalbetrieb.
  const knopf=document.getElementById("zurueckInsSpiel");
  if(knopf)knopf.hidden=zustand!=="ende";
- const kopf=knopf&&knopf.closest(".links-kopf");
- if(kopf)kopf.hidden=zustand!=="ende";
  if(zustand==="zurueck"){
   clearTimeout(zurueckUhr);
   zurueckUhr=setTimeout(()=>{ if(verbindungStand==="zurueck")verbindungZeigen("ok"); },4000);
  }
 }
 
+// Erklärung unter dem Kurztext – gehört zur selben Anzeige.
+function verbindungText(text){
+ const el=document.getElementById("verbindungDetail");
+ if(el)el.textContent=text||"";
+}
+
 function verbindungEnde(text){
  wiederAus=true;
  verbindungZeigen("ende");
- if(text)setRoomStatus(text);
+ verbindungText(text||"");
 }
 
 // Ein Ergebnis für die Verbindungsanzeige – aus dem Lebenszeichen wie aus dem
@@ -2181,7 +2188,7 @@ async function wiederAnlaufen(){
  while(wiederVersuche<WIEDER_VERSUCHE){
   wiederVersuche+=1;
   verbindungZeigen("neu");
-  const el=document.getElementById("verbindung");
+  const el=document.getElementById("verbindungKurz");
   if(el)el.textContent=VERBINDUNG_TEXT.neu+" (Versuch "+wiederVersuche+" von "+WIEDER_VERSUCHE+")";
   const ergebnis=await join(activeRoom,true);
   if(ergebnis==="ok"){
@@ -2279,8 +2286,6 @@ function serverNeustartGemeldet(){
  if(!knopf)return;
  knopf.addEventListener("click",async()=>{
   knopf.hidden=true;
-  const kopf=knopf.closest(".links-kopf");
-  if(kopf)kopf.hidden=true;
   wiederAus=false;
   if(wiederZiel&&wiederZiel!==activeRoom){
    const ziel=wiederZiel;
@@ -2709,7 +2714,7 @@ function statusAnzeigen(meldung){
  statusGezeichnet=kennung;
  const box=document.getElementById("game-status");
  box.classList.toggle("leer", !!meldung.leer);  // sonst steht etwas Echtes da
- box.textContent=meldung.text||(meldung.leer?"Noch keine Runde offen.":"");
+ box.textContent=meldung.text||"";
  if(meldung.hinweis){
   const zeile=document.createElement("span");
   zeile.className="angebot-ende";
@@ -5801,11 +5806,11 @@ function gamePath(id){
 }
 
 // Zusätzlicher Knopf unter dem Spielstatus (z. B. "Spiel starten").
-// Nichts offen: nur ein kurzer Satz, kein Hinweisblock.
+// Nichts offen: kein Text, der Kasten bleibt unsichtbar.
 function zeigeLeerenStatus(){
  // Im Durchlauf ist das nur ein Platzhalter: eine echte Meldung eines späteren
  // Spiels überstimmt ihn noch (siehe statusMerken).
- statusMerken("Noch keine Runde offen.", "", true);
+ statusMerken("", "", true);
 }
 
 function addStatusButton(label, handler){
