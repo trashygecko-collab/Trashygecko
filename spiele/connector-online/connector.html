@@ -524,17 +524,35 @@ html:fullscreen body{padding:18px 1px}
  border:1px solid var(--c-rahmen-55);border-top:none;
  border-radius:0 0 6px 6px}
 .chat-send-row{border:none;padding:0;background:none}
+/* --- Chat als Overlay über dem Spiel ------------------------------------
+   Während einer Partie liegt der Chat über dem Spielfeld – aber nur, wenn man
+   ihn öffnet. Zugeklappt bleibt allein der schwebende Knopf (spiele/mobil.js);
+   so verdeckt der Chat keine Spielbedienelemente. Auf PC und Handy gleich. */
+body.spiel-offen #chatbox{position:fixed;right:10px;bottom:10px;left:auto;top:auto;
+ width:min(420px,calc(100vw - 20px));height:min(62dvh,540px);min-height:0;
+ z-index:9;display:none;flex-direction:column;padding:0;margin:0;
+ background:var(--c-flaeche-2);border:1px solid var(--c-rahmen-2);
+ border-radius:14px;box-shadow:0 18px 44px #00000066;overflow:hidden}
+body.spiel-offen.chat-offen #chatbox{display:flex}
+body.spiel-offen #chat{flex:1 1 auto;height:auto;min-height:0;max-height:none;
+ overflow-y:auto;padding:8px 10px;border:none;border-radius:0}
+body.spiel-offen .chat-compose{flex:0 0 auto;padding:8px;margin:0;border:none;
+ border-radius:0;background:var(--c-flaeche-3)}
+.chat-kopf{display:none}
+body.spiel-offen .chat-kopf{display:flex;align-items:center;justify-content:space-between;
+ flex:0 0 auto;padding:6px 6px 6px 12px;border-bottom:1px solid var(--c-rahmen);
+ background:var(--c-kopf);color:#fff;font-size:13px;letter-spacing:.06em}
+.chat-kopf button{width:32px;height:32px;min-height:0;margin:0;padding:0;font-size:16px;
+ line-height:1;border-radius:8px;border:1px solid var(--c-kopf-rand);
+ background:#ffffff26;color:#fff;cursor:pointer}
+.chat-kopf button:hover{background:#ffffff40}
+/* Am PC liegt der Chat über der leeren linken Spalte statt über dem Spiel:
+   dort war vorher sein Platz, und das Spielfeld bleibt ganz frei. */
+@media (min-width:1024px){
+ body.spiel-offen #chatbox{left:10px;right:auto;width:min(396px,calc(32vw - 20px))}
+}
 /* --- Spiel neben dem Chat: nur auf großen Bildschirmen (PC) -------------- */
 #spielFenster{display:none}
-.spiel-kopf{display:flex;align-items:center;justify-content:space-between;gap:8px;
- padding:8px 12px;background:var(--c-kopf);
- border-bottom:1px solid var(--c-kopf-rand);color:#fff;font-size:14px}
-.spiel-kopf .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.04em}
-.spiel-knoepfe{display:flex;gap:6px}
-.spiel-knopf{display:inline-flex;align-items:center;justify-content:center;width:28px;height:26px;
- padding:0;font-size:15px;line-height:1;border-radius:6px;border:1px solid var(--c-kopf-rand);
- background:#ffffff26;color:#fff;text-decoration:none;cursor:pointer;font-family:inherit}
-.spiel-knopf:hover{background:#ffffff40;filter:none}
 #spielRahmen{flex:1;width:100%;border:0;background:var(--c-grund);display:block}
 #spielGriff{display:none;position:fixed;top:0;bottom:0;left:clamp(30%,var(--links-breite,32%),35%);
  width:14px;margin-left:-7px;cursor:col-resize;z-index:40;touch-action:none;outline:none}
@@ -570,25 +588,19 @@ body.griff-aktiv iframe{pointer-events:none}
  #uebersicht{padding:10px 12px 16px}
  body.spiel-offen #zurueckUebersicht{display:inline-flex;align-items:center;gap:6px}
  body.spiel-offen #rechtsKopf{position:sticky;top:0;z-index:6;min-height:44px;padding:4px 10px}
- body.spiel-offen .spiel-kopf{display:none}
+ body.spiel-offen #spielVoll{width:40px;height:36px;font-size:17px}
  body.spiel-offen #spielFenster{display:flex;flex-direction:column;
   border-top:1px solid var(--c-rahmen)}
  /* Spiel offen: Der Chat bleibt als schmaler Streifen am unteren Rand stehen.
     Vorher füllte das Spiel den ganzen Bildschirm und der Chat lag darüber
     außerhalb des Bildes – auf dem Handy war er während der Partie nicht mehr
     erreichbar. Jetzt teilen sich beide die Höhe, ohne Überlagerung. */
- body.spiel-offen{--tg-chat-streifen:152px;overflow:hidden}
+ body.spiel-offen{overflow:hidden}
  body.spiel-offen #rechteSpalte{position:fixed;left:0;right:0;top:0;
-  bottom:var(--tg-chat-streifen);z-index:7;overflow:hidden;background:var(--c-grund)}
+  bottom:0;z-index:7;overflow:hidden;background:var(--c-grund)}
  body.spiel-offen #spielFenster{flex:1 1 auto;min-height:0}
  body.spiel-offen #spielRahmen{flex:1 1 auto;min-height:0;height:auto}
- body.spiel-offen #chatbox{position:fixed;left:0;right:0;bottom:0;z-index:8;
-  height:var(--tg-chat-streifen);min-height:0;padding:6px 8px 8px;
-  background:var(--c-grund);border-top:1px solid var(--c-rahmen)}
- body.spiel-offen #chat{flex:1 1 auto;min-height:0;max-height:none}
  body.spiel-offen #fullscreenBtn{display:none}
- body.spiel-offen #chatbox{height:var(--tg-chat-streifen);min-height:0}
- body.spiel-offen #chat{flex:1 1 auto;height:auto;min-height:0}
  body.spiel-offen #soloListe{display:none}
  body.spiel-offen #soloListe.offen{display:block}
  body.spiel-offen #soloSchalter{display:block}
@@ -629,11 +641,6 @@ body.griff-aktiv iframe{pointer-events:none}
  .solo-raster{gap:9px;grid-auto-rows:auto}
  .solo-link{min-height:56px;padding:10px 8px;font-size:17px;line-height:1.25;
   overflow-wrap:anywhere;hyphens:auto}
- /* Kopf des eingebetteten Spiels: 44 px hoch (dazu passt die Hoehe des
-    Rahmens weiter oben) und Knoepfe in Daumengroesse. */
- .spiel-kopf{min-height:44px;padding:4px 6px 4px 12px}
- .spiel-kopf .name{font-size:14px}
- .spiel-knopf{width:40px;height:36px;font-size:16px}
 }
 /* --- Spieleübersicht (Vorlage: spiele/spiele.html) ----------------------- */
 .ueber{margin-top:10px}
@@ -756,6 +763,17 @@ html[data-stil="maedchen"] #linkeSpalte h1{color:#3a0f24}
 #zurueckUebersicht{display:none;flex:0 0 auto;min-height:0;padding:7px 12px;font-size:14px;
  border-radius:8px;border:1px solid var(--c-rahmen-2);background:var(--c-flaeche-3);color:var(--c-text)}
 #zurueckUebersicht:hover{border-color:var(--c-aktiv);color:var(--c-akzent)}
+/* Vollbild und Spiel schließen stehen in der Kopfzeile der Spielspalte, bei
+   offener Partie auf PC und Handy an derselben Stelle. Am Handy schließt
+   weiter „‹ Spieleauswahl“, das × gibt es nur am PC – dort stand es früher
+   in einem eigenen Rahmenkopf. So gibt es einen ⛶, eine Stelle, eine
+   Beschriftung. */
+#spielVoll,#spielZu{display:none;flex:0 0 auto;width:36px;height:32px;
+ padding:0;font-size:16px;line-height:1;border-radius:8px;border:1px solid var(--c-rahmen-2);
+ background:var(--c-flaeche-3);color:var(--c-text);cursor:pointer;font-family:inherit}
+#spielVoll{margin-left:auto}
+#spielVoll:hover,#spielZu:hover{border-color:var(--c-aktiv);color:var(--c-akzent)}
+body.spiel-offen #spielVoll{display:inline-flex;align-items:center;justify-content:center}
 #uebersicht{min-width:0}
 body.spiel-offen #uebersicht{display:none}
 .name-box{margin:0}
@@ -804,8 +822,7 @@ body.spiel-offen #uebersicht{display:none}
  body.spiel-offen #spielGriff{display:block;top:0;bottom:0;
   left:clamp(30%,var(--links-breite,32%),35%)}
  body.spiel-offen #fullscreenBtn{display:none}
- .spiel-kopf{border-radius:0}
- .spiel-kopf .name{display:none}
+ body.spiel-offen #spielZu{display:inline-flex;align-items:center;justify-content:center}
  .solo-pch{display:block;margin:10px 0 0;font-size:13px;color:var(--c-leise)}
  #fullscreenBtn{display:none}
  #soloSchalter{display:none}
@@ -843,6 +860,10 @@ body.spiel-offen #uebersicht{display:none}
 </div>
 </section>
 
+<div class="stil-zeile">
+  <div data-tg-stil></div>
+  <small>gilt für alle Spiele – deine Wahl, der Raum ändert sie nicht</small>
+</div>
 <details id="einstellungen">
 <summary>Grafikstil, Einladung &amp; Vollbild</summary>
 <div class="einstellungen-inhalt">
@@ -856,10 +877,6 @@ body.spiel-offen #uebersicht{display:none}
 <strong id="eigenerName" title="So siehst du für die anderen aus">…</strong>
 </div>
 </section>
-<div class="stil-zeile">
-  <div data-tg-stil></div>
-  <small>gilt für alle Spiele – deine Wahl, der Raum ändert sie nicht</small>
-</div>
 <section id="addressbox">
 <details>
 <summary>QR-Code &amp; Einladung</summary>
@@ -881,6 +898,8 @@ body.spiel-offen #uebersicht{display:none}
 <p id="roomstatus" hidden></p>
 
 <section id="chatbox" hidden>
+<div class="chat-kopf"><span>Chat</span><button type="button" id="chatZu"
+  title="Chat minimieren" aria-label="Chat minimieren">▾</button></div>
 <div id="muteOverview" class="mute-list-tag" hidden></div>
 <div id="chat"></div>
 <!-- Wartende und fehlgeschlagene Nachrichten: eigener Kasten über dem
@@ -942,6 +961,10 @@ body.spiel-offen #uebersicht{display:none}
 <div id="rechtsKopf">
  <button type="button" id="zurueckUebersicht">‹ Spieleauswahl</button>
  <span id="rechtsTitel">Spiele</span>
+ <button type="button" id="spielVoll" title="Vollbild"
+         aria-label="Vollbild">⛶</button>
+ <button type="button" id="spielZu" title="Spiel schließen"
+         aria-label="Spiel schließen">×</button>
 </div>
 <div id="uebersicht">
 <section id="modusbox" hidden>
@@ -953,15 +976,6 @@ body.spiel-offen #uebersicht{display:none}
 </div>
 <!-- Einzelspieler-Spiel rechts neben dem Chat (nur auf großen Bildschirmen). -->
 <aside id="spielFenster" aria-label="Spiel">
- <div class="spiel-kopf">
-  <span class="name" id="spielName">Spiel</span>
-  <span class="spiel-knoepfe">
-   <button type="button" id="spielVoll" class="spiel-knopf"
-           title="Vollbild" aria-label="Vollbild">⛶</button>
-   <button type="button" id="spielZu" class="spiel-knopf"
-           title="Spiel schließen" aria-label="Spiel schließen">×</button>
-  </span>
- </div>
  <iframe id="spielRahmen" title="Spiel" allow="autoplay; fullscreen" allowfullscreen></iframe>
 </aside>
 </section>
@@ -2077,6 +2091,7 @@ async function join(roomDisplayName, wieder){
   document.getElementById("modusbox").hidden=false;
  if(!wieder)setTimeout(autoWiederAufnehmen, 1200);
   document.getElementById("chatbox").hidden=false;
+  chatBedienungEinrichten();
   zeigeNamen(true);
   // Beim Wiederkommen die zuletzt benutzte Ansicht zeigen.
   let startModus="multi";
@@ -6948,8 +6963,12 @@ async function refresh(daten){
   if(chatSprungBereit&&neuesteZeile&&neuesteZeile!==letzteChatZeile){
    const chatbox=document.getElementById("chatbox");
    if(chatbox&&!chatbox.hidden){
+    // Liegt der Chat zugeklappt als Overlay hinter dem Knopf, hat er keine
+    // Größe – dann zählt jede neue Nachricht am Knopf, statt als gelesen zu
+    // gelten. Ohne die Größenprüfung wäre 0/0 „im Bild“.
     const rect=chatbox.getBoundingClientRect();
-    const imBild=rect.top>=-8&&rect.bottom<=window.innerHeight+8;
+    const imBild=rect.width>0&&rect.height>0&&
+     rect.top>=-8&&rect.bottom<=window.innerHeight+8;
     if(!imBild){
      // Kein Sprung der Seite: Der Chat steht ganz unten und rückt neue
      // Nachrichten in seinem eigenen Verlauf nach (oben schon geschehen).
@@ -7904,11 +7923,24 @@ function spielNachRueckkehrPruefen(){
  letztesSpielWiederherstellen();
 }
 
+// Chat-Bedienung einmal an die Seite hängen: schwebender Knopf, Zähler und
+// Overlay (spiele/mobil.js). Ohne diesen Aufruf entsteht kein Knopf – der Chat
+// wäre während einer Partie nicht erreichbar.
+function chatBedienungEinrichten(){
+ if(!window.TGMobil||window.TGMobilEingerichtet)return;
+ window.TGMobilEingerichtet=true;
+ TGMobil.einrichten({
+  chat:()=>document.getElementById("chatbox"),
+  spiel:()=>document.getElementById("spielFenster")
+ });
+ const zu=document.getElementById("chatZu");
+ if(zu)zu.addEventListener("click",()=>TGMobil.chatSchliessen());
+}
+
 function spielOeffnen(name,url,info){
  const rahmen=document.getElementById("spielRahmen");
  url=mitHerkunft(url);
  if(rahmen.getAttribute("src")!==url||!document.body.classList.contains("spiel-offen"))spielStilVorgabeOffen=true;
- document.getElementById("spielName").textContent=name;
  const rechtsTitel=document.getElementById("rechtsTitel");
  if(rechtsTitel)rechtsTitel.textContent=name;
  framePartie=info&&info.mehrspieler?{name:name,gameId:info.gameId||"",pfad:info.pfad||"",modus:(info&&info.modus)||"",art:(info&&info.art)||""}:null;
@@ -7933,7 +7965,7 @@ function spielOeffnen(name,url,info){
   soloAuswahl(false);   // Handy: Liste zuklappen, auch beim Wechsel des Spiels
  // Am Handy meldet sich die zentrale Bedienung an: Knopf, Zähler und
  // der Sprung zum Spielfenster stecken in /spiele/mobil.js.
- if(!istPc()&&window.TGMobil)TGMobil.spielGeoeffnet(url);
+ if(window.TGMobil)TGMobil.spielGeoeffnet(url);
  spielMerken(name,info);
 }
 
@@ -8800,18 +8832,32 @@ document.addEventListener("fullscreenchange",()=>{
  if(document.fullscreenElement)vollbildPosition=window.scrollY;
  else if(vollbildPosition){window.scrollTo(0,vollbildPosition);vollbildPosition=0;}
 });
-document.getElementById("spielVoll").addEventListener("click",()=>{
- const rahmen=document.getElementById("spielRahmen");
+// Vollbild gilt für die ganze Seite, nicht nur für den Spielrahmen: Nur so
+// bleiben Chat, schwebender Knopf und der Weg zurück im Bild. Ein Vollbild
+// des Rahmens würde alles außerhalb des Rahmens ausblenden.
+const spielVoll=document.getElementById("spielVoll");
+function spielVollbildUmschalten(){
+ const seite=document.documentElement;
  try{
   if(document.fullscreenElement){
    const aus=document.exitFullscreen();
    if(aus&&aus.catch)aus.catch(()=>{});
-  }else if(rahmen.requestFullscreen){
-   const an=rahmen.requestFullscreen();
+  }else if(seite.requestFullscreen){
+   const an=seite.requestFullscreen();
    if(an&&an.catch)an.catch(()=>{});
   }
  }catch(e){}
-});
+}
+function zeigeSpielVoll(){
+ const text=document.fullscreenElement||document.webkitFullscreenElement
+  ?"Vollbild schließen":"Vollbild";
+ spielVoll.title=text;
+ spielVoll.setAttribute("aria-label",text);
+}
+spielVoll.addEventListener("click",spielVollbildUmschalten);
+document.addEventListener("fullscreenchange",zeigeSpielVoll);
+document.addEventListener("webkitfullscreenchange",zeigeSpielVoll);
+zeigeSpielVoll();
 
 // --- Breite zwischen Chat und Spiel ziehen --------------------------------
 const griff=document.getElementById("spielGriff");
