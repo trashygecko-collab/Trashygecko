@@ -3842,7 +3842,7 @@ async function refreshWuerfelspiel(id){
  }
  tttStatus(game.titel+": "+liste.length+" am Tisch – warte auf den Start.", id);
  if(!ich){
-  addStatusButton("Mitspielen",async()=>{ if(await wuerfelAktion(id,"join"))await refreshPlayers(); });
+  addStatusButton("Mitspielen",async()=>{ if(await ueberTischBeitreten(id, ()=>wuerfelAktion(id,"join"))) await refreshPlayers(); });
  }else if(game.hostId===sessionID){
   addStatusButton("Los",async()=>{ if(await wuerfelAktion(id,"start"))openGame(gamePath(id),null,"online"); });
  }
@@ -4172,7 +4172,7 @@ const TGBruecke = (function () {
 
 /* Bereitschafts-Knöpfe: in allen rundenbasierten Spielen gleich. */
 function lobbyKnoepfe(id, ich) {
- if (!ich) return [{ text: "Mitspielen", ausfuehren: async () => { if (await gameApiAction(id, "join")) await refreshPlayers(); } }];
+ if (!ich) return [{ text: "Mitspielen", ausfuehren: async () => { if (await ueberTischBeitreten(id, () => gameApiAction(id, "join"))) await refreshPlayers(); } }];
  if (!ich.ready) return [{ text: "Bereit", ausfuehren: async () => { if (await gameApiAction(id, "ready")) await refreshPlayers(); } }];
  return [{ text: "Los", ausfuehren: async () => { if (await gameApiAction(id, "start")) openGame(gamePath(id), null, "online"); } }];
 }
@@ -6376,40 +6376,41 @@ function tischKarte(tisch,players){
  karte.className="runde-angebot";
  const titel=document.createElement("strong");
  titel.textContent=tisch.gameName;
- const text=document.createElement("small");
  const meins=tisch.vonId===sessionID;
  const mirGilt=tisch.zielId===sessionID;
  const sitze=Array.isArray(tisch.sitze)?tisch.sitze:[];
+ const imRaum=new Set(players.map(p=>p.id));
+ /* Nur wer jetzt im Raum ist, zählt als Teilnehmer dieses Tisches. Sonst
+    blieben Namen aus einer früheren Runde oder von gegangenen Spielern stehen. */
+ const sitzeJetzt=sitze.filter(id=>imRaum.has(id));
  const sitztIch=sitze.indexOf(sessionID)>=0;
- if(meins){
-  text.textContent=tisch.zielId
-   ? "Deine Einladung an "+tisch.zielName+" steht im Chat."
-   : "Dein Tisch steht im Chat – alle können beitreten.";
- }else if(mirGilt){
-  text.textContent=tisch.vonName+" lädt dich ein – tritt im Chat bei.";
- }else if(sitztIch){
-  text.textContent="Du sitzt am Tisch von "+tisch.vonName+".";
- }else if(tisch.zielId){
-  text.textContent=tisch.vonName+" wartet auf "+tisch.zielName+".";
- }else{
-  text.textContent=tisch.vonName+" bietet an – tritt im Chat bei.";
+ /* Nur die Sätze, die ein Angebot erklären. Ein offener Tisch braucht keinen
+    Werbetext: „Mitspielen“ sagt schon alles. */
+ let text="";
+ if(meins&&tisch.zielId) text="Deine Einladung an "+tisch.zielName+" steht im Chat.";
+ else if(mirGilt) text=tisch.vonName+" lädt dich ein.";
+ else if(!sitztIch&&tisch.zielId) text=tisch.vonName+" wartet auf "+tisch.zielName+".";
+ karte.append(titel);
+ if(text){
+  const klein=document.createElement("small");
+  klein.textContent=text;
+  karte.appendChild(klein);
  }
- karte.append(titel,text);
  // Sitze stehen am Tisch: Ersteller und alle, die schon beigetreten sind.
  // Ohne diese Zeile sähe ein Beitretender nicht, dass sein Platz schon gilt.
- if(sitze.length){
-  const namen=sitze.map(id=>{const p=players.find(x=>x.id===id);return p?p.name:"Mitspieler";});
+ if(sitzeJetzt.length){
+  const namen=sitzeJetzt.map(id=>players.find(x=>x.id===id).name);
   const zeile=document.createElement("small");
   zeile.className="runde-info";
   zeile.textContent="Am Tisch: "+namen.join(", ");
   karte.appendChild(zeile);
  }
  // Bereitschaft steht zentral für alle Spiele an einer Stelle – aber nur
- // dort, wo es sie gibt: Der Server sagt es mit tisch.bereit, damit die
- // Karte bei Tic Tac Toe, Mühle und Vier gewinnt gar nichts davon zeigt.
- const bereit=bereitStand[tisch.game]||[];
+ // dort, wo es sie gibt, und nur für Spieler dieses Tisches: Der Spielstand
+ // kann noch einen bereiten Spieler aus einer früheren Runde führen.
+ const bereit=(bereitStand[tisch.game]||[]).filter(id=>sitzeJetzt.indexOf(id)>=0);
  if(tisch.bereit){
-  const bereitNamen=bereit.map(id=>{const p=players.find(x=>x.id===id);return p?p.name:"Mitspieler";});
+  const bereitNamen=bereit.map(id=>players.find(x=>x.id===id).name);
   const bereitZeile=document.createElement("small");
   bereitZeile.className="runde-info";
   bereitZeile.textContent=bereitNamen.length?"Bereit: "+bereitNamen.join(", "):"Noch niemand bereit.";
@@ -6478,32 +6479,9 @@ function tischKarte(tisch,players){
  return karte;
 }
 
-// Inhalt unter der Spieleauswahl: wer im Raum ist, die offenen Tische und der
-// Knopf, mit dem man selbst eine Runde anbietet.
+// Inhalt unter der Spieleauswahl: nur die offenen Tische. Wer im Raum ist,
+// steht links bei den anwesenden Spielern; Namen ändert der Admin dort.
 function rundeInhalt(box,players){
- // Nur die anderen: dass man selbst da ist, weiß man.
- const wer=players.filter(p=>p.id!==sessionID).map(p=>p.name).join(", ");
- if(wer){
-  const zeile=document.createElement("p");
-  zeile.className="runde-info";
-  zeile.textContent="Im Raum: "+wer;
-  box.appendChild(zeile);
- }
- // Der Admin kann jeden umbenennen – auch während einer Partie.
- if(isRoomOwner){
-  const namen=document.createElement("p");
-  namen.className="runde-info";
-  players.filter(p=>p.id!==sessionID).forEach(p=>{
-   const b=document.createElement("button");
-   b.type="button";
-   b.className="sekundaer";
-   b.textContent="✎ "+p.name;
-   b.title="Namen ändern (Admin)";
-   b.onclick=()=>spielerUmbenennen(p.id,p.name);
-   namen.appendChild(b);
-  });
-  if(namen.children.length)box.appendChild(namen);
- }
 
  // Alle offenen Tische, nicht nur der zum gewählten Spiel: Es gibt einen
  // Tisch je Spiel, und wer nur einen sieht, übersieht die anderen. Bedient
@@ -6609,6 +6587,17 @@ async function beitreten(spiel,tischId){
  if(await angebotAktion("annehmen",spiel,tischId)){
   if(def)openGame(def.path, null, "online");
  }
+}
+
+/* „Mitspielen“ im Spielstatus nimmt denselben Weg wie die Karte: Wer über
+   einen offenen Tisch beitritt, steht danach auch in dessen Sitzen. Sonst
+   zeigten Karte und Spiel verschiedene Teilnehmer. Der Ersteller bietet
+   nicht noch einmal an – er ist über vonId schon am Tisch. ersatz ist der
+   bisherige Weg direkt zum Spiel, wenn kein Angebot offen ist. */
+async function ueberTischBeitreten(spiel,ersatz){
+ const tisch=angebote.find(a=>a.game===spiel&&a.vonId!==sessionID);
+ if(tisch)return await angebotAktion("annehmen",spiel,tisch.id);
+ return await ersatz();
 }
 
 // Zusatzangaben zum gewählten Spiel.
