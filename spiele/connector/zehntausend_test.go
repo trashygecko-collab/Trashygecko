@@ -263,7 +263,7 @@ func ztRuf(t *testing.T, code, aktion, id string, auswahl []bool) (int, map[stri
 	} else {
 		url += "&action=" + aktion
 		feld := map[string]any{"id": id, "auswahl": auswahl}
-		if aktion == "sichern" || aktion == "weiter" {
+		if aktion == "sichern" || aktion == "weiter" || aktion == "waehlen" {
 			// Die Seite schickt ihre Wertung mit; der Helfer rechnet sie so.
 			mu.Lock()
 			if r := rooms[code]; r != nil && r.ZehnTausend != nil {
@@ -532,4 +532,42 @@ func ztSichernTest(t *testing.T, g *ZehnTausendGame, auswahl []bool) (int, bool)
 		t.Fatalf("ztSichere: %v", err)
 	}
 	return wert, alle
+}
+
+// waehlen trägt die Wertung der Seite ein, ohne zu würfeln oder zu wechseln.
+func TestZehnTausendWaehlenOhneWurf(t *testing.T) {
+	code := "ZTWA"
+	mu.Lock()
+	game := &ZehnTausendGame{ID: "GWA", HostID: "a", Status: "active", Current: 0,
+		Players: []ZTPlayer{{ID: "a", Name: "Anna", Ready: true}, {ID: "b", Name: "Ben", Ready: true}}}
+	ztNeuerZug(game)
+	game.Wuerfel = []int{1, 5, 2, 3, 4, 6}
+	game.Wuerfe = 1
+	rooms[code] = &Room{Code: code, Created: time.Now(), ZehnTausend: game,
+		Players: map[string]Player{"a": {Name: "Anna", Last: time.Now(), LastAction: time.Now()},
+			"b": {Name: "Ben", Last: time.Now(), LastAction: time.Now()}},
+		Messages: []Message{}, Mutes: map[string]time.Time{}, MsgTimes: map[string][]time.Time{}}
+	mu.Unlock()
+	defer func() {
+		mu.Lock()
+		delete(rooms, code)
+		mu.Unlock()
+	}()
+
+	auswahl := []bool{true, false, false, false, false, false}
+	c, antwort := ztRuf(t, code, "waehlen", "a", auswahl)
+	if c != 200 {
+		t.Fatalf("waehlen: %d", c)
+	}
+	spiel := antwort["game"].(map[string]any)
+	if spiel["wuerfe"].(float64) != 1 || spiel["current"].(float64) != 0 {
+		t.Fatalf("waehlen darf nicht würfeln oder wechseln: Wuerfe %v, Current %v",
+			spiel["wuerfe"], spiel["current"])
+	}
+	if spiel["zugPunkte"].(float64) != 100 || spiel["wurfPunkte"].(float64) != 100 {
+		t.Fatalf("Wertung fehlt: Zug %v, Wurf %v", spiel["zugPunkte"], spiel["wurfPunkte"])
+	}
+	if !spiel["gesichert"].([]any)[0].(bool) {
+		t.Fatalf("die 1 muss festliegen: %v", spiel["gesichert"])
+	}
 }

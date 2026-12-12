@@ -1,15 +1,20 @@
-/* --- Zentrale mobile Bedienung für den Connector ---------------------------
+/* --- Zentrale Chat-Bedienung für den Connector -----------------------------
    Gehört zur Oberfläche (connector.html), zu keinem Spiel: Sie liest den Chat
    und das Spielfenster, die dort ohnehin stehen, und legt einen kleinen
    schwebenden Knopf darüber.
 
-     · Sprung zum Chat, solange eine Partie läuft – und wieder zurück
+     · Chat als Overlay über dem Spiel: Knopf öffnet, Knopf schließt wieder
      · Zähler für ungelesene Nachrichten
      · Position frei verschiebbar, je Spiel gemerkt
-     · im Vollbild und im PC-Layout (ab 1024 px) unsichtbar
+     · im PC-Layout und am Handy dieselbe Bedienung; nur im Vollbild des
+       Spielfelds unsichtbar
 
    Der Knopf ist 46 px groß und fängt nur seine eigenen Berührungen ab – kein
-   Schleier über dem Spielfeld, die Seite bleibt normal scrollbar. */
+   Schleier über dem Spielfeld, die Seite bleibt normal scrollbar.
+
+   Das Overlay selbst gehört zur Seite: body.chat-offen zeigt #chatbox über
+   dem Spiel (Regeln in connector.html). Diese Datei schaltet nur die Klasse
+   und führt den Zähler. */
 (function () {
   "use strict";
   if (window.TGMobil) return;
@@ -24,43 +29,52 @@
   var ungelesen = 0;
   var position = { x: 0, y: 0 };
   var griff = null;                      // laufende Zeigerbewegung
-  var scrollTakt = 0;
 
-  // Hier zählt nur die Breite: das PC-Layout hängt allein an dieser Grenze.
-  var breit = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
+  function breite() { return window.innerWidth || document.documentElement.clientWidth; }
+  function hoehe() { return window.innerHeight || document.documentElement.clientHeight; }
 
   function begrenzen(x, y) {
-    var b = window.innerWidth || document.documentElement.clientWidth;
-    var h = window.innerHeight || document.documentElement.clientHeight;
     return {
-      x: Math.max(RAND, Math.min(b - GROESSE - RAND, Math.round(x))),
-      y: Math.max(RAND, Math.min(h - GROESSE - RAND, Math.round(y)))
+      x: Math.max(RAND, Math.min(breite() - GROESSE - RAND, Math.round(x))),
+      y: Math.max(RAND, Math.min(hoehe() - GROESSE - RAND, Math.round(y)))
     };
   }
 
   function setzePosition(x, y, merken) {
     position = begrenzen(x, y);
-    knopf.style.left = position.x + "px";
-    knopf.style.top = position.y + "px";
+    if (knopf) {
+      knopf.style.left = position.x + "px";
+      knopf.style.top = position.y + "px";
+    }
     if (!merken) return;
     try { localStorage.setItem("tg-chat-knopf:" + spiel, JSON.stringify(position)); } catch (e) {}
   }
 
-  // Gemerkter Platz dieses Spiels, sonst rechter Rand auf Höhe des Chatrands.
+  // Gemerkter Platz dieses Spiels, sonst rechter Rand auf Höhe der Mitte.
   function lade() {
     try {
       var p = JSON.parse(localStorage.getItem("tg-chat-knopf:" + spiel) || "null");
       if (p && typeof p.x === "number" && typeof p.y === "number") return begrenzen(p.x, p.y);
     } catch (e) { /* gesperrter Speicher: dann der Standardplatz */ }
-    var h = window.innerHeight || document.documentElement.clientHeight;
-    return begrenzen((window.innerWidth || 0) - GROESSE - RAND, h * 0.42);
+    return begrenzen(breite() - GROESSE - RAND, hoehe() * 0.42);
   }
 
-  function chatSichtbar() {
-    var box = holeChat && holeChat();
-    if (!box || box.hidden) return true;
-    var r = box.getBoundingClientRect();
-    return r.top >= -8 && r.bottom <= (window.innerHeight || 0) + 8;
+  function chatOffen() {
+    return document.body.classList.contains("chat-offen");
+  }
+
+  function chatZeigen(an) {
+    document.body.classList.toggle("chat-offen", !!an);
+    if (an) {
+      ungelesen = 0;
+      var box = holeChat && holeChat();
+      // Der Verlauf startet unten – die neueste Nachricht steht im Bild.
+      if (box) {
+        var liste = box.querySelector("#chat");
+        if (liste) liste.scrollTop = liste.scrollHeight;
+      }
+    }
+    aktualisiere();
   }
 
   function setzeUngelesen(n) {
@@ -74,34 +88,23 @@
     // Nur das Vollbild des Spielfelds nimmt die ganze Seite ein; im Vollbild
     // der Seite (html) sind Chat und Spiel weiter zu sehen – dort gehört der
     // Knopf hin.
-    var offen = !!spiel && !(breit && breit.matches) &&
-      !(voll && voll !== document.documentElement);
-    knopf.style.display = offen ? "flex" : "none";
-    if (!offen) return;
-    var imChat = chatSichtbar();
-    if (imChat) ungelesen = 0;   // was im Bild steht, ist gelesen
-    var text = imChat ? "Zurück zum Spiel" : "Zum Chat springen";
-    zeichen.textContent = imChat ? "▾" : "💬";
+    var sichtbar = !!spiel && !(voll && voll !== document.documentElement);
+    var offen = chatOffen();
+    if (offen) ungelesen = 0;   // was offen liegt, ist gelesen
+    // Solange der Chat offen liegt, trägt sein eigener Kopf das Minimieren.
+    // Der Knopf schwebt sonst über dem Kopf und verdeckt den Knopf dort.
+    knopf.style.display = sichtbar && !offen ? "flex" : "none";
+    if (!sichtbar) return;
+    var text = offen ? "Chat schließen" : "Chat öffnen";
+    zeichen.textContent = offen ? "▾" : "💬";
     knopf.title = text;
     knopf.setAttribute("aria-label", text);
     zaehler.style.display = ungelesen > 0 ? "block" : "none";
     zaehler.textContent = ungelesen > 99 ? "99+" : String(ungelesen);
   }
 
-  // Sprung ohne Animation: eine Animation läuft im Hintergrund-Tab nicht und
-  // wird abgebrochen, sobald der Rahmen sein Spiel nachlädt.
-  function springe(ziel) {
-    if (ziel) window.scrollTo(0, ziel.getBoundingClientRect().top + (window.scrollY || 0));
-  }
-
   function umschalten() {
-    var zumChat = !chatSichtbar();
-    springe(zumChat ? holeChat && holeChat() : holeSpiel && holeSpiel());
-    // Wer zum Chat springt, liest ihn: der Zähler fällt sofort auf 0 – auch
-    // dann, wenn der Chat höher ist als das Fenster (dann wäre er nie
-    // "ganz im Bild" und der Zähler bliebe sonst stehen).
-    if (zumChat) setzeUngelesen(0);
-    aktualisiere();
+    chatZeigen(!chatOffen());
   }
 
   function baue() {
@@ -169,40 +172,38 @@
     einrichten: function (opts) {
       holeChat = (opts && opts.chat) || null;
       holeSpiel = (opts && opts.spiel) || null;
-      baue();
+      if (!knopf) baue();
       ["fullscreenchange", "webkitfullscreenchange"].forEach(function (name) {
         document.addEventListener(name, aktualisiere);
       });
-      if (breit && breit.addEventListener) breit.addEventListener("change", aktualisiere);
       window.addEventListener("resize", function () {
         setzePosition(position.x, position.y, false);
         aktualisiere();
       });
-      window.addEventListener("scroll", function () {
-        clearTimeout(scrollTakt);
-        scrollTakt = setTimeout(aktualisiere, 120);
-      }, { passive: true });
     },
-    // Eine Partie ist offen (nur am Handy aufgerufen): Knopf setzen und das
-    // Spielfenster ins Bild holen.
+    // Eine Partie ist offen: Knopf setzen, Chat zuklappen.
     spielGeoeffnet: function (seite) {
-      // Nur der Pfad: derselbe Spielplatz gilt für Chat- und Kachelstart.
-      spiel = String(seite || "").replace(/^https?:\/\/[^/]+/, "") || "spiel";
+      // Nur der Pfad ohne Abfragerest: derselbe Spielplatz gilt für Chat- und
+      // Kachelstart, und ein neuer v=-Zusatz erzeugt keinen neuen Platz.
+      spiel = String(seite || "").replace(/^https?:\/\/[^/]+/, "").split("?")[0] || "spiel";
       var platz = lade();
       setzePosition(platz.x, platz.y, false);
-      setzeUngelesen(0);
-      springe(holeSpiel && holeSpiel());
+      chatZeigen(false);
     },
     spielZu: function () {
       spiel = "";
-      setzeUngelesen(0);
-      // Am Handy steht die Seite beim Spiel weit unten – nach dem Schließen
-      // wieder zum Chat. Der gemerkte Platz des Spiels bleibt unberührt.
-      if (!(breit && breit.matches)) springe(holeChat && holeChat());
+      ungelesen = 0;
+      chatZeigen(false);
     },
     spielOffen: function () { return !!spiel; },
+    chatOffen: chatOffen,
+    chatZeigen: chatZeigen,
+    chatSchliessen: function () { chatZeigen(false); },
     // Eine neue Nachricht kam an, während der Chat nicht zu sehen war.
     // Anzahl neu eingetroffener Nachrichten; ohne Angabe eine.
-  ungesehen: function (n) { setzeUngelesen(ungelesen + (n > 0 ? n : 1)); }
+    ungesehen: function (n) {
+      if (chatOffen()) return;
+      setzeUngelesen(ungelesen + (n > 0 ? n : 1));
+    }
   };
 })();

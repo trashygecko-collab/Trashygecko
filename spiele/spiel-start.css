@@ -403,6 +403,24 @@ details.start-hilfe[open] .start-liste{
     overflow:auto!important;padding:14px!important;margin:0 auto!important}
 }
 
+/* Wichtige Startaktion bleibt im Bild: In langen Startkarten (etwa 10.000 mit
+   sechs Namen) stand "Spiel starten" unter dem Kartenrand und war nur durch
+   Scrollen in der Karte zu finden. Auf schmalen Geräten klebt der Hauptknopf
+   jetzt am unteren Rand der Startfläche, während die Angaben darüber rollen. */
+@media (max-width:767px){
+  :is(.schleier,.regeln-schleier) > :is(.karte,.start-karte,.startKarte,.startkarte)
+    > :is(.gross,.start-knopf,.startKnopf,.startknopf,.startlos,.hauptKnopf,
+          #startKnopf,#btnStart,#startLos,#btnLos,.primary-button){
+    position:sticky!important;bottom:0!important;z-index:3!important;
+    box-shadow:0 -12px 18px 6px var(--panel,#0f2b23),0 3px 0 var(--schatten-tief,#00000088)!important;
+  }
+  .arcade-start > .arcade-start__knoepfe{
+    position:sticky!important;bottom:0!important;z-index:3!important;
+    padding-top:6px!important;
+    background:linear-gradient(180deg,#00000000,var(--bg-2,#123329) 42%)!important;
+  }
+}
+
 /* Tablet 768–900 px: gleiche Lesbarkeit wie am Handy, aber die vorhandene
    zweispaltige Aufteilung der Seiten bleibt erhalten. */
 @media (min-width:768px) and (max-width:900px){
