@@ -140,6 +140,34 @@ marke {
 .knopf:disabled { opacity: .45; cursor: default; }
 .knopf.wahl { font-weight: 500; font-size: 15px; }
 
+/* Mädchen: dieselbe Pinkmetall-Optik wie die Knöpfe in Zehntausend. */
+html[data-stil="maedchen"] .knopf{
+  background:linear-gradient(180deg,#ffe6f0 0%,#ffb9d0 14%,#f795b7 34%,#e97ba4 60%,#dc6492 80%,#f6a2be 95%,#a8355e 100%);
+  color:#2a0a1a;
+  border-color:#a3305a;
+  text-shadow:0 1px 0 #ffd6e499;
+  box-shadow:inset 0 1px 0 #fff7f2, inset 0 -2px 3px #5a15308c,
+    0 1px 2px #5a153040, 0 4px 10px -3px #5a153059;
+}
+html[data-stil="maedchen"] .knopf:hover:not(:disabled){
+  background:linear-gradient(180deg,#ffeff5 0%,#ffc6da 14%,#f9a4c3 34%,#ee8ab0 60%,#e0709e 80%,#f7aec7 95%,#b03a64 100%);
+  box-shadow:inset 0 1px 0 #fff2f7, inset 0 -2px 3px #5a15308c,
+    0 1px 2px #5a153040, 0 5px 12px -2px #d9547f4d;
+}
+html[data-stil="maedchen"] .knopf:active:not(:disabled){
+  filter:brightness(.9);
+  box-shadow:inset 0 3px 7px #4a0f26b3, inset 0 -1px 0 #ffc9dd33;
+  text-shadow:none;
+}
+/* Gesperrt: dasselbe Metall, blasser und ohne Glanz. */
+html[data-stil="maedchen"] .knopf:disabled{
+  opacity:1;
+  background:linear-gradient(180deg,#ffdde7 0%,#fccbd8 14%,#f7b7c8 34%,#efa3b8 60%,#e28da8 80%,#f7ccd9 95%,#c4738c 100%);
+  color:#5c3140;
+  border-color:#cf9aae;
+  box-shadow:none;
+  text-shadow:none;
+}
 /* --- Zahlenleisten (abstreichen) -------------------------------------- */
 .leisten { display: flex; flex-direction: column; gap: 10px; }
 .leiste .titel { font-size: 12px; color: var(--matt); letter-spacing: .04em; margin-bottom: 5px; }

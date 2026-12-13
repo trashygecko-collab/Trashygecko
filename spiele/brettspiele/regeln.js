@@ -1,9 +1,10 @@
 /* Regelblatt für die Kurzzeile „So geht's“ (regeln.css).
 
    Der Text steht nur einmal in der Seite: das Blatt zeigt die vorhandene
-   Regelliste (<details class="regeln">) im Seitenbereich. Es liest sie beim
-   Öffnen und kopiert sie in ein Fenster – kein zweiter Regeltext, keine
-   Änderung am Spielstand.
+   Regelliste. Sie liegt als <template class="regeln">, <details
+   class="regeln"> oder <div class="regeln"> in der Seite. Es liest sie
+   beim Öffnen und kopiert sie in ein Fenster – kein zweiter Regeltext,
+   keine Änderung am Spielstand.
 
    Eine Seite braucht nur:
      <link rel="stylesheet" href="../brettspiele/regeln.css">
@@ -20,7 +21,15 @@
   var ausloeser = null;
 
   function quelle() {
-    return document.querySelector("details.regeln") || document.querySelector(".regeln");
+    return document.querySelector("template.regeln") ||
+      document.querySelector("details.regeln") ||
+      document.querySelector(".regeln");
+  }
+
+  /* In einem <template> liegt der Inhalt in content, nicht als Kind. */
+  function regelListe(q) {
+    var halt = q.content || q;
+    return halt.querySelector("ul");
   }
 
   function text(el) {
@@ -82,7 +91,7 @@
   function fuellen() {
     var q = quelle();
     if (!q || !schleier) return false;
-    var liste = q.querySelector("ul");
+    var liste = regelListe(q);
     if (!liste) return false;
     var kopfTitel = document.querySelector("h1");
     schleier.querySelector(".regeln-kopf h2").textContent =

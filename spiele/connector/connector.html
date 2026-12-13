@@ -50,7 +50,9 @@ html[data-stil="maedchen"]{
  --c-flaeche:#fff8fdf5; --c-flaeche-2:#ffeef7; --c-flaeche-3:#ffe0ef; --c-grund:#ffe3f1;
  --c-text:#3a1030; --c-sanft:#6b3a5e; --c-leise:#8b5f7c;
  --c-akzent:#a8326e; --c-akzent-2:#c2417f; --c-akzent-hell:#d15f9c;
- --c-knopf:#c9317a; --c-knopf-hover:#a8265f; --c-knopf-text:#ffffff;
+ --c-knopf:linear-gradient(180deg,#ffe6f0 0%,#ffb9d0 14%,#f795b7 34%,#e97ba4 60%,#dc6492 80%,#f6a2be 95%,#a8355e 100%);
+ --c-knopf-hover:linear-gradient(180deg,#ffeff5 0%,#ffc6da 14%,#f9a4c3 34%,#ee8ab0 60%,#e0709e 80%,#f7aec7 95%,#b03a64 100%);
+ --c-knopf-text:#2a0a1a;
  --c-rahmen:#e598c2; --c-rahmen-2:#e9a8ca; --c-linie:#c2417f3d;
  --c-rahmen-20:var(--c-rahmen-20); --c-rahmen-25:var(--c-rahmen-25);
  --c-rahmen-40:var(--c-rahmen-40); --c-rahmen-45:var(--c-rahmen-45);
@@ -818,6 +820,19 @@ html[data-stil="maedchen"] body.connector-seite #linkeSpalte .name-tipp{color:#4
  background:var(--c-flaeche-3);color:var(--c-text);cursor:pointer;font-family:inherit}
 #spielVoll{margin-left:auto}
 #spielVoll:hover,#spielZu:hover{border-color:var(--c-aktiv);color:var(--c-akzent)}
+/* „LOS“ für 10.000 in der Kopfzeile der Spielspalte – rechts neben dem
+   Spielnamen, links neben dem Vollbildsymbol. Es steht nur dort, solange die
+   Runde im Raum noch nicht gestartet ist; die Aktion kommt unverändert aus
+   dem Spielstatus (kein zweiter Startweg). */
+#losKnopf{display:none;flex:0 0 auto;height:32px;padding:0 12px;border-radius:8px;
+ border:1px solid var(--c-rahmen-2);background:var(--c-flaeche-3);color:var(--c-text);
+ font:inherit;font-size:13px;font-weight:700;letter-spacing:.06em;cursor:pointer}
+#losKnopf:hover{border-color:var(--c-aktiv)}
+#losKnopf:focus-visible{outline:none;box-shadow:0 0 0 2px var(--c-fokus-40)}
+body.spiel-offen #rechtsKopf.mit-los #losKnopf{display:inline-flex;align-items:center;justify-content:center}
+/* Der Name gibt den Platz ab, damit LOS, ⛶ und × in einer Zeile bleiben. */
+#rechtsKopf.mit-los #rechtsTitel{flex:1 1 auto;min-width:0}
+#rechtsKopf.mit-los #spielVoll{margin-left:0}
 body.spiel-offen #spielVoll{display:inline-flex;align-items:center;justify-content:center}
 #uebersicht{min-width:0}
 body.spiel-offen #uebersicht{display:none}
@@ -912,6 +927,31 @@ html[data-stil="maedchen"] #modusbox{background:transparent}
 html[data-stil="maedchen"] #rechtsKopf{
  background:radial-gradient(circle 900px at 50% -6%,var(--c-bg-1) 0%,var(--c-bg-2) 46%,var(--c-bg-3) 100%) fixed}
 
+/* Mädchen: dasselbe Pinkmetall wie die Spielknöpfe – Lichtkante oben,
+   dunkle Kante unten, weicher Schatten. Leise Textknöpfe bleiben flach. */
+html[data-stil="maedchen"] button{
+  border-color:#a3305a;
+  text-shadow:0 1px 0 #ffd6e499;
+  box-shadow:inset 0 1px 0 #fff7f2, inset 0 -2px 3px #5a15308c,
+   0 1px 2px #5a153040, 0 4px 10px -3px #5a153059;
+}
+html[data-stil="maedchen"] button:hover:not(:disabled){
+  box-shadow:inset 0 1px 0 #fff2f7, inset 0 -2px 3px #5a15308c,
+   0 1px 2px #5a153040, 0 5px 12px -2px #d9547f4d;
+}
+html[data-stil="maedchen"] button:active:not(:disabled){
+  filter:brightness(.9);
+  box-shadow:inset 0 3px 7px #4a0f26b3, inset 0 -1px 0 #ffc9dd33;
+  text-shadow:none;
+}
+html[data-stil="maedchen"] button:disabled{box-shadow:none;text-shadow:none}
+html[data-stil="maedchen"] :is(.mini,.zr-knopf,.zr-partie button,.smiley-btn,.smiley-zu,.smiley-tab,.smiley-bild-btn,.modus-btn,.chat-name-btn,#fullscreenBtn,#zurueckInsSpiel,.sende-kopf button,.sende-fehler button,.mute-popover button,.game-player){
+  background:var(--c-flaeche-2);
+  border-color:var(--c-rahmen);
+  color:var(--c-akzent);
+  box-shadow:none;
+  text-shadow:none;
+}
 /* --- Klassische Ansicht: Knöpfe aus Goldmetall -------------------------
    Nur der klassische Stil bekommt die Tiefe; Mädchen und Buben bleiben, wie
    sie sind. Helle Kante oben, dunkle Bronze innen unten, weicher Schlagschatten
@@ -1079,6 +1119,7 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 <div id="rechtsKopf">
  <button type="button" id="zurueckUebersicht">‹ Spieleauswahl</button>
  <span id="rechtsTitel">Spiele</span>
+ <button type="button" id="losKnopf" hidden>LOS</button>
  <button type="button" id="spielVoll" title="Vollbild"
          aria-label="Vollbild">⛶</button>
  <button type="button" id="spielZu" title="Spiel schließen"
@@ -2817,6 +2858,7 @@ function spielDef(path){
 // PC: rechts neben dem Chat. Handy: unter dem Chat, in derselben Seite.
 function openGame(path, art, modus){
  const def=spielDef(path);
+ if (!def || def.id !== "zehntausend") zeigeLos(null);
  // Online nur bei ausdrücklichem Wunsch. Die Kachel "Am Gerät spielen"
  // öffnet dieselbe Seite ebenfalls mit room/id und muss lokal bleiben.
  const wunsch=modus||"";
@@ -4128,6 +4170,29 @@ function lobbyKnoepfe(id, ich) {
  return [{ text: "Los", ausfuehren: async () => { if (await gameApiAction(id, "start")) openGame(gamePath(id), null, "online"); } }];
 }
 
+/* Der Start von 10.000 sitzt oben in der Kopfzeile der Spielspalte. Die
+   Aktion kommt unverändert aus dem Spielstatus (lobbyKnoepfe); hier wird sie
+   nur an den Knopf in der Kopfzeile gereicht, damit sie ohne Scrollen
+   erreichbar ist. Ohne offene Runde oder ohne Hostrecht bleibt er weg. */
+let losAktion = null;
+function zeigeLos(aktion){
+ const knopf = document.getElementById("losKnopf");
+ const kopf = document.getElementById("rechtsKopf");
+ if (!knopf || !kopf) return;
+ losAktion = typeof aktion === "function" ? aktion : null;
+ kopf.classList.toggle("mit-los", !!losAktion);
+ knopf.hidden = !losAktion;
+}
+document.addEventListener("click", (ereignis) => {
+ const knopf = ereignis.target.closest && ereignis.target.closest("#losKnopf");
+ if (!knopf) return;
+ ereignis.preventDefault();
+ const aktion = losAktion;
+ if (!aktion) return;
+ zeigeLos(null);
+ Promise.resolve(aktion()).catch(() => { zeigeLos(null); });
+});
+
 /* Baccara über die generische Brücke: Stand über aktion("stand"), Absichten
    als baccara:*. Die Marke wird beim Öffnen gesetzt; ein neues Spiel erkennt
    die Seite am geänderten Stand selbst. */
@@ -4462,9 +4527,20 @@ const BRUECKE_ZEHNTAUSEND = TGBruecke.anmelden({
   return "10.000 läuft – " + liste.map(s => s.name + ": " + (s.punkte || 0)).join(", ") +
    ". Am Zug: " + (dran ? dran.name : "—") + ".";
  },
- knoepfe: (game, ich) => ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("zehntausend"), null, "online") }] : [],
+ knoepfe: (game, ich) => {
+  zeigeLos(null);
+  return ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("zehntausend"), null, "online") }] : [];
+ },
  lobbyStatus: (game, ich, liste) => "10.000: " + liste.length + " am Tisch.",
- lobbyKnoepfe: (game, ich) => lobbyKnoepfe("zehntausend", ich)
+ /* Der Start wandert in die Kopfzeile: der Status behält Text und Zahl der
+    Spieler, der Knopf „Los“ steht oben neben dem Spielnamen. */
+ lobbyKnoepfe: (game, ich) => {
+  const liste = lobbyKnoepfe("zehntausend", ich);
+  const los = liste.find(b => b.text === "Los");
+  const darf = los && (!game.hostId || game.hostId === sessionID);
+  zeigeLos(darf ? los.ausfuehren : null);
+  return liste.filter(b => b.text !== "Los");
+ }
 });
 
 /* Tic Tac Toe über die generische Brücke: Einladung, Stand, Zug und neue

@@ -417,18 +417,6 @@ body[data-stil="normal"] .karte .gross:active:not(:disabled){
 #seitenbereich{margin:0 0 clamp(8px,1.3vw,14px)}
 #seitenbereich h2{margin-bottom:6px}
 
-.regeln{margin-top:clamp(10px,1.5vw,16px);font-size:clamp(11px,1.2vw,13px);color:var(--muted);line-height:1.55}
-.regeln summary{
-  cursor:pointer;
-  font-size:clamp(11px,1.2vw,13px);
-  letter-spacing:.1em;
-  text-transform:uppercase;
-  color:var(--muted);
-  padding:6px 0;
-}
-.regeln ul{margin:8px 0 0;padding-left:18px}
-.regeln li{margin-bottom:4px}
-.regeln b{color:var(--text)}
 
 /* ---- Start- und Endschleier ---- */
 .schleier{
@@ -684,113 +672,108 @@ body[data-stil="normal"] .bereich::before{
 }
 
 /* ===============================================================
-   Ansicht "Mädchen": dunkles Aubergine, Beere, Altrosa, Roségold
-   Ruhige, tiefe Flächen; Würfel wie mattes Rosé mit dunklen
-   Beeraugen und feiner Roségoldkante.
+   Ansicht "Mädchen": kräftiges Rosé-Pink, Perlmutt, Silber, Gold
+   Die Seite trägt ein sattes Pink, die Karten liegen in Perlmutt
+   darüber. Jedes Wertfeld hat eine silberne Fassung, Würfel sind
+   perlmuttweiß, und nur die zwei Hauptknöpfe tragen Farbe:
+   Pink zum Würfeln, Champagnergold zum Sichern.
    =============================================================== */
 body[data-stil="maedchen"]{
   --bg:
-    radial-gradient(circle at 18% -6%,#3c1c44 0%,#3c1c4400 48%),
-    radial-gradient(circle at 88% 2%,#2b1233 0%,#2b123300 44%),
-    linear-gradient(180deg,#221229 0%,#1b0f21 56%,#150b19 100%) fixed;
-  --text:#f0e5ee;
-  --muted:#c0a8bc;
-  --titel:#e7c9d8;
-  --akzent:#c68b8f;
-  --akzent-text-hell:#f2dcdd;
-  --rand-fein:#c68b8f59;
-  --gut:#8fbfae;
-  --schlecht:#d9738b;
-  --warn:#d69aa2;
-  --fokus:#c68b8f;
-  --kopf-bg:linear-gradient(180deg,#2c1834 0%,#23122a 100%);
-  --kopf-rand:1px solid #c68b8f2b;
+    radial-gradient(circle at 18% -12%,#fbe0e7 0%,#fbe0e700 46%),
+    radial-gradient(circle at 86% 4%,#e7a9c0 0%,#e7a9c000 44%),
+    linear-gradient(180deg,#f4d3dd 0%,#e8b3c5 52%,#d99bb1 100%) fixed;
+  --text:#3b1a2a;
+  --muted:#7d4356;
+  --titel:#4a1f31;
+  --akzent:#b03a5f;
+  --akzent-text-hell:#fff1f4;
+  --rand-fein:#b03a5f38;
+  --gut:#2d7a58;
+  --schlecht:#a52c46;
+  --warn:#a52c46;
+  --fokus:#8a2a4c;
+  --kopf-bg:linear-gradient(180deg,#fff8fa 0%,#fbe9ef 100%);
+  --kopf-rand:1px solid #e3b6c2;
   --kopf-radius:14px;
-  --kopf-schatten:0 12px 28px #00000080,inset 0 1px 0 #ffffff14;
+  --kopf-schatten:0 10px 24px #8a3f5526,inset 0 1px 0 #ffffff;
   --titel-schein:none;
-  --wahl-bg:#24122c;
+  --wahl-bg:#fdeef2;
   --wahl-radius:10px;
-  --wahl-rand:1px solid #c68b8f26;
-  --wahl-text:#c0a8bc;
-  --wahl-aktiv-bg:linear-gradient(180deg,#d8a6ae,#bd828d);
-  --wahl-aktiv-text:#2b0d18;
-  --leise-bg:#281431;
-  --leise-text:#d8aebc;
-  --leise-hover:#321a3b;
-  --panel:linear-gradient(165deg,#2c1834 0%,#22112a 100%);
-  --panel-rand:1px solid #c68b8f21;
+  --wahl-rand:1px solid #e3b6c2;
+  --wahl-text:#7d4356;
+  --wahl-aktiv-bg:linear-gradient(180deg,#f7c2d0,#e79ab0);
+  --wahl-aktiv-text:#3b1a2a;
+  --leise-bg:#fdeef2;
+  --leise-text:#8a2a4c;
+  --leise-hover:#fbe0e8;
+  --panel:linear-gradient(165deg,#fdf3f6 0%,#fae7ed 52%,#f6dde5 100%);
+  --panel-rand:1px solid #e3b6c2;
   --panel-radius:16px;
-  --panel-schatten:0 18px 40px #0000008c,inset 0 1px 0 #ffffff12;
-  --wert-bg:#25132c;
-  --wert-rand:1px solid #c68b8f21;
-  --hud-chrom:#fffafb;
-  --hud-silber-hell:#e7dde1;
-  --hud-silber:#c1b3ba;
-  --hud-stahl-hell:#9a8b93;
-  --hud-stahl:#6f6169;
-  --wert-radius:12px;
-  --wert-bg-betont:linear-gradient(180deg,#d9abb0,#c08b92);
-  --wert-rand-betont:1px solid #9d6670;
-  --balken-bg:#1b0e21;
-  --balken-fuellung:linear-gradient(90deg,#8d4a67,#c68b8f);
-  --balken-fertig:linear-gradient(90deg,#8fbfae,#b9d3c6);
-  --knopf-bg:#281430;
-  --knopf-text:#e0bfca;
-  --knopf-rand:1px solid #c68b8f40;
+  --panel-schatten:0 18px 40px #8a3f5526,inset 0 1px 0 #ffffff;
+  --wert-bg:linear-gradient(180deg,#f9d0da 0%,#f0b6c7 52%,#e6a0b4 100%);
+  --wert-rand:1.5px solid #c9c0c6;
+  --wert-radius:14px;
+  --wert-bg-betont:linear-gradient(180deg,#fbeec8 0%,#f4d99a 36%,#e3bd6e 72%,#cfa24e 100%);
+  --wert-rand-betont:1.5px solid #b98c3f;
+  --balken-bg:#d79aac;
+  --balken-fuellung:linear-gradient(90deg,#e8c477,#c99a3f);
+  --balken-fertig:linear-gradient(90deg,#4f9d78,#93c6ac);
+  --knopf-bg:#fdeef2;
+  --knopf-text:#6d2e44;
+  --knopf-rand:1px solid #d9a6b3;
   --knopf-radius:10px;
-  --haupt-bg:linear-gradient(180deg,#dcaeb6,#c08b95);
-  --haupt-text:#2b0d16;
-  --haupt-rand:1px solid #a96d78;
-  --haupt-schatten:0 10px 22px #00000073,inset 0 -2px 0 #8f5d68;
-  --sichern-bg:linear-gradient(180deg,#c3ded0,#94c3b1);
-  --sichern-text:#12251d;
-  --sichern-rand:1px solid #7ba897;
-  --sichern-schatten:0 10px 22px #00000073,inset 0 1px 0 #ffffff59;
-  --hinweis-text:#c9b0c0;
-  --spieler-farbe:#c68b8f;
-  --spieler-farbe-schein:#c68b8f2e;
-  --spieler-farbe-2:#8fbfae;
-  --spieler-bg:#25132c;
-  --spieler-rand:1px solid #c68b8f21;
+  --haupt-bg:linear-gradient(180deg,#ffe6f0 0%,#ffb9d0 14%,#f795b7 34%,#e97ba4 60%,#dc6492 80%,#f6a2be 95%,#a8355e 100%);
+  --haupt-text:#2a0a1a;
+  --haupt-rand:1px solid #a3305a;
+  --haupt-schatten:inset 0 1px 0 #fff7f2,inset 0 -2px 3px #5a15308c,0 1px 2px #5a153040,0 4px 10px -3px #5a153059;
+  --sichern-bg:linear-gradient(180deg,#ffeaf3 0%,#ffc1d6 14%,#f9a0c0 34%,#ed86ad 60%,#df6d9a 80%,#f8aac4 95%,#ad3a64 100%);
+  --sichern-text:#2a0a1a;
+  --sichern-rand:1px solid #b23e66;
+  --sichern-schatten:inset 0 1px 0 #ffd9e6,inset 0 -2px 3px #5a15308c,0 1px 2px #5a153040,0 4px 10px -3px #5a153059;
+  --hinweis-text:#6f3b4d;
+  --spieler-farbe:#b03a5f;
+  --spieler-farbe-schein:#b03a5f24;
+  --spieler-farbe-2:#2d7a58;
+  --spieler-bg:#fdeff3;
+  --spieler-rand:1px solid #e8c3cc;
   --spieler-radius:10px;
-  --spieler-text:#d6c0cb;
-  --spieler-bg-aktiv:linear-gradient(180deg,#3a1e44 0%,#2c1534 100%);
-  --spieler-rand-aktiv:1px solid #c68b8f;
-  --spieler-text-aktiv:#f7e9ef;
-  --spieler-schatten-aktiv:0 8px 18px #00000073,inset 0 1px 0 #ffffff12;
-  --punkte-farbe:#e9cdd6;
-  --schleier-bg:#120a16dd;
+  --spieler-text:#5c2c3d;
+  --spieler-bg-aktiv:linear-gradient(180deg,#f9c9d6 0%,#f2afc2 100%);
+  --spieler-rand-aktiv:1px solid #bf5f78;
+  --spieler-text-aktiv:#3b1523;
+  --spieler-schatten-aktiv:0 6px 14px #8a3f551f,inset 0 1px 0 #ffffffb3;
+  --punkte-farbe:#4a1f31;
+  --schleier-bg:#f2ccd8e6;
   --karte-radius:18px;
-  --karte-schatten:0 28px 70px #000000d9;
-  --feld-bg:#25132c;
-  --w-radius:18%;
-  --w-bg:linear-gradient(158deg,#f7dee3 0%,#e4b7c2 52%,#cf9aa9 100%);
-  --w-bg-gewaehlt:linear-gradient(158deg,#fdeef1 0%,#ecc3cd 52%,#d9a8b4 100%);
-  --w-bg-gesichert:linear-gradient(158deg,#dcc6dc 0%,#b89cad 100%);
-  --w-rand:1px solid #fceff2;
-  --w-rand-gewaehlt:2px solid #b8667a;
-  --w-schatten:0 12px 22px #00000099,inset 0 2px 0 #fff9fa,inset 0 -8px 14px #a9717f5c,inset 0 0 0 1px #a9717f47;
-  --w-schatten-gewaehlt:0 16px 28px #000000a6,0 0 0 1px #b8667a66,inset 0 2px 0 #fff9fa,inset 0 -8px 14px #a9717f5c;
-  --w-schatten-gesichert:0 6px 12px #00000080,inset 0 2px 0 #f6ebf2,inset 0 -6px 10px #7f6a8399;
-  --pip:#4a1b2c;
-  --pip-schein:none;
-  --haken-bg:#7d4a63;
-  --haken-text:#f8eaef;
-  --haken-gewaehlt-bg:#a4526a;
-  --haken-gewaehlt-text:#fdf2f5;
-  --wert-betont-text:#2b0f18;
-  --wert-betont-etikett:#3f1c26;
-  --leiste-bg:#1b0e21;
+  --karte-schatten:0 24px 60px #8a3f5533;
+  --feld-bg:#fff5f8;
+  --w-radius:16%;
+  --w-rand:1.5px solid #ecc9c6;
+  --w-rand-gewaehlt:2.5px solid #c4697f;
+  --w-gesichert-deckkraft:.8;
+  --w-schatten:0 8px 16px #7a3f4d33,0 2px 4px #7a3f4d2b,inset 0 2px 0 #ffffff,inset 0 -8px 14px #c99a943d;
+  --w-schatten-gewaehlt:0 0 0 3px #c4697f3d,0 12px 22px #7a3f4d3d,inset 0 2px 0 #ffffff,inset 0 -8px 14px #c99a943d;
+  --w-schatten-gesichert:0 4px 10px #7a3f4d26,inset 0 2px 0 #ffffffd9,inset 0 -6px 10px #9d849bb8;
+  --pip:#3a1426;
+  --pip-schein:0 1px 0 #ffffff8c,inset 0 1px 2px #0000004d;
+  --haken-bg:linear-gradient(180deg,#d97f92,#b04a63);
+  --haken-text:#fff4f7;
+  --haken-gewaehlt-bg:linear-gradient(180deg,#f4d6c3,#cf9a90);
+  --haken-gewaehlt-text:#33131b;
+  --wert-betont-text:#33240a;
+  --wert-betont-etikett:#5a431a;
+  --leiste-bg:#f7dbe3;
 }
-/* Mädchen: Serifen-Titel, feine Roségoldlinie, samtige Flächen */
+/* Mädchen: Serifen-Titel, feine Goldlinie */
 body[data-stil="maedchen"] .kopf{padding-bottom:20px}
 body[data-stil="maedchen"] .kopf::after{
   content:"";
   position:absolute;
   left:18px;right:18px;bottom:7px;
   height:1px;
-  background:linear-gradient(90deg,#c68b8f00,#c68b8f 18%,#e8c4c7 50%,#c68b8f 82%,#c68b8f00);
-  opacity:.6;
+  background:linear-gradient(90deg,#b03a5f00,#b03a5f 14%,#e8bd9e 50%,#b03a5f 86%,#b03a5f00);
+  opacity:.85;
   pointer-events:none;
 }
 body[data-stil="maedchen"] .kopf h1{
@@ -803,30 +786,183 @@ body[data-stil="maedchen"] .karte h2{
   font-weight:600;
   letter-spacing:.14em;
 }
+/* Spielfeld: Perlmutt mit weichem Licht von oben */
 body[data-stil="maedchen"] .bereich::before{
   content:"";
   position:absolute;
   inset:0;
   border-radius:inherit;
   background:
-    radial-gradient(circle at 50% -40%,#ffffff0d,#0000 62%),
-    radial-gradient(circle at 92% 108%,#c68b8f0f,#0000 55%);
+    radial-gradient(120% 80% at 50% -30%,#ffffffd9,#ffffff00 62%),
+    radial-gradient(80% 60% at 96% 106%,#e9a9c03d,#0000 60%);
+  box-shadow:inset 0 0 0 1px #ffffffb3;
   pointer-events:none;
 }
+/* Feine Goldkante oben am Spielbrett */
+body[data-stil="maedchen"] .bereich::after{
+  content:"";
+  position:absolute;
+  left:14px;right:14px;top:0;
+  height:1px;
+  background:linear-gradient(90deg,#b03a5f00,#e0b898a6 24%,#f6e2cbb3 50%,#e0b898a6 76%,#b03a5f00);
+  pointer-events:none;
+}
+/* Würfelreihe: tiefere Rosé-Schale, damit die Perlmuttwürfel stehen */
+body[data-stil="maedchen"] .wuerfelFeld{position:relative}
 body[data-stil="maedchen"] .wuerfelFeld::before{
   content:"";
   position:absolute;
-  inset:0;
+  inset:-6px;
   border-radius:20px;
   background:
-    radial-gradient(circle at 50% 0%,#ffffff0a,#0000 70%),
-    linear-gradient(180deg,#00000026,#0000 45%);
-  box-shadow:inset 0 0 0 1px #c68b8f1f;
+    radial-gradient(130% 120% at 50% -34%,#ffffff8c,#ffffff00 64%),
+    linear-gradient(180deg,#f0c3d0 0%,#e7adc0 68%,#e0a0b6 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffffb3,
+    inset 0 -10px 20px #c07f9333,
+    0 1px 0 #ffffff8c;
   pointer-events:none;
 }
+body[data-stil="maedchen"] .wuerfel .haken{
+  box-shadow:0 2px 5px #6d173433,0 0 0 1px #ffffffb3,inset 0 1px 0 #ffffff8c;
+}
+body[data-stil="maedchen"] .wuerfel.ohne .haken{
+  background:linear-gradient(180deg,#e08d97,#bf6272);
+  color:#fff7f8;
+  box-shadow:0 2px 5px #6d173433,0 0 0 1px #ffffffb3,inset 0 1px 0 #ffffff8c;
+}
+/* ---- HUD: vier satte Rosé-Pink-Felder mit silberner Fassung -------
+   Jede Kachel ist eine eigene Perle: sattes Pink innen, ein
+   silberner Metallrand außen, Licht oben, weicher Schatten unten. */
+body[data-stil="maedchen"] .werte::after,
+body[data-stil="maedchen"] .werte::before{content:none}
+body[data-stil="maedchen"] .werte .wert{
+  border:1.5px solid transparent;
+  background:
+    radial-gradient(120% 90% at 24% -10%,#ffffff8c,#ffffff00 62%) padding-box,
+    linear-gradient(180deg,#f9d0da 0%,#f0b6c7 52%,#e6a0b4 100%) padding-box,
+    linear-gradient(160deg,#fffefe 0%,#ece6ea 16%,#d3cad0 40%,#b4a9b2 58%,#8f858d 76%,#cfc6cb 92%,#f4eff2 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 #ffffffc7,
+    inset 0 -3px 4px #b56a7f2e,
+    0 0 0 1px #8a5a6724,
+    0 5px 12px #8a3f551f,
+    0 1px 2px #8a3f5526;
+}
+body[data-stil="maedchen"] .werte .wert .etikett{color:#703c4e}
+body[data-stil="maedchen"] .werte .wert strong{color:#3f1829}
+/* Konto: Champagnergold in derselben Silberfassung */
+body[data-stil="maedchen"] .werte .wert.betont{
+  background:
+    radial-gradient(120% 90% at 24% -10%,#fff8d9cc,#ffffff00 62%) padding-box,
+    linear-gradient(180deg,#fbeec8 0%,#f4d99a 36%,#e3bd6e 72%,#cfa24e 100%) padding-box,
+    linear-gradient(160deg,#fffefe 0%,#ece6ea 16%,#d3cad0 40%,#b4a9b2 58%,#8f858d 76%,#cfc6cb 92%,#f4eff2 100%) border-box;
+  box-shadow:inset 0 1px 0 #fffbe8,inset 0 -3px 4px #8a642059,0 0 0 1px #8a5a6724,0 5px 12px #8a3f551f;
+}
+body[data-stil="maedchen"] .werte .wert.betont strong{color:#33240a}
+body[data-stil="maedchen"] .werte .wert.betont .etikett{color:#5a431a}
+/* Zahlen in der Buchschrift */
+body[data-stil="maedchen"] .wert strong,
+body[data-stil="maedchen"] .spieler li .punkte,
+body[data-stil="maedchen"] .rang li .punkte{
+  font-family:Georgia,"Times New Roman",serif;
+  letter-spacing:.01em;
+}
+/* Gesperrter Würfelknopf: blasses Pink, klar als gesperrt erkennbar */
+body[data-stil="maedchen"] .knoepfe button.haupt:disabled,
+body[data-stil="maedchen"] .karte .gross:disabled{
+  box-shadow:none;
+  text-shadow:none;
+  opacity:.5;
+  filter:saturate(.45) brightness(1.05);
+}
+/* Punkte sichern: dasselbe Roségold wie Würfeln, nur größer – die
+   wichtigste Aktion der Seite. */
+body[data-stil="maedchen"] .knoepfe button.sichern:not(:disabled){
+  background:linear-gradient(180deg,#ffeaf3 0%,#ffc1d6 14%,#f9a0c0 34%,#ed86ad 60%,#df6d9a 80%,#f8aac4 95%,#ad3a64 100%);
+  box-shadow:inset 0 1px 0 #fff7f2,inset 0 -2px 3px #5a15308c,0 1px 2px #5a153040,0 4px 10px -3px #5a153059;
+}
+/* Metallene Schriftkante wie beim Goldknopf im Connector. */
+body[data-stil="maedchen"] .knoepfe button.haupt,
+body[data-stil="maedchen"] .knoepfe button.sichern,
+body[data-stil="maedchen"] .karte .gross{
+  text-shadow:0 1px 0 #ffd6e499;
+}
+/* Metallene Kante am Band der 350er-Schwelle */
+body[data-stil="maedchen"] .schwelle .balken{
+  box-shadow:inset 0 1px 2px #6d173433,inset 0 0 0 1px #ffffff8c;
+}
+/* Würfeln: kräftiges Pink mit Licht oben */
+body[data-stil="maedchen"] .knoepfe button.haupt:hover:not(:disabled),
+body[data-stil="maedchen"] .karte .gross:hover:not(:disabled){
+  background:linear-gradient(180deg,#ffeff5 0%,#ffc6da 14%,#f9a4c3 34%,#ee8ab0 60%,#e0709e 80%,#f7aec7 95%,#b03a64 100%);
+  box-shadow:inset 0 1px 0 #fffdf9,inset 0 -2px 3px #5a15308c,0 1px 2px #5a153040,0 5px 12px -2px #d9547f4d;
+}
+body[data-stil="maedchen"] .knoepfe button.haupt:active:not(:disabled),
+body[data-stil="maedchen"] .karte .gross:active:not(:disabled){
+  filter:brightness(.9);
+  box-shadow:inset 0 3px 7px #4a0f26b3,inset 0 -1px 0 #ffc9dd33;
+  text-shadow:none;
+}
+body[data-stil="maedchen"] .knoepfe button.sichern:not(:disabled):hover{
+  background:linear-gradient(180deg,#fff1f7 0%,#ffcade 14%,#fbacc9 34%,#f090b4 60%,#e378a1 80%,#f9b5cd 95%,#b4456c 100%);
+  box-shadow:inset 0 1px 0 #fffdf9,inset 0 -2px 3px #5a15308c,0 1px 2px #5a153040,0 5px 12px -2px #d9547f4d;
+}
+body[data-stil="maedchen"] .knoepfe button.sichern:active:not(:disabled){
+  filter:brightness(.9);
+  box-shadow:inset 0 3px 7px #4a0f26b3,inset 0 -1px 0 #ffc9dd33;
+  text-shadow:none;
+}
+/* Gesperrt: dasselbe Metall, eine Spur blasser und ohne Glanz –
+   hochwertig, aber erkennbar nicht bedienbar. */
+body[data-stil="maedchen"] .knoepfe button.sichern:disabled{
+  background:linear-gradient(180deg,#ffdde7 0%,#fccbd8 14%,#f7b7c8 34%,#efa3b8 60%,#e28da8 80%,#f7ccd9 95%,#c4738c 100%);
+  color:#4a2333;
+  border-color:#cf9aae;
+  text-shadow:none;
+  box-shadow:inset 0 1px 0 #fff8fa,inset 0 -1px 2px #5a15303d;
+  opacity:1;
+  filter:none;
+}
+/* Alle übrigen Knöpfe tragen dasselbe Pinkmetall wie Würfeln. */
+body[data-stil="maedchen"] .knoepfe button:not(.haupt):not(.sichern),
+body[data-stil="maedchen"] .kopf .leise{
+  background:var(--haupt-bg);
+  color:#2a0a1a;
+  border:1px solid #a3305a;
+  text-shadow:0 1px 0 #ffd6e499;
+  box-shadow:var(--haupt-schatten);
+}
+body[data-stil="maedchen"] .knoepfe button:not(.haupt):not(.sichern):hover:not(:disabled),
+body[data-stil="maedchen"] .kopf .leise:hover:not(:disabled){
+  background:linear-gradient(180deg,#ffeff5 0%,#ffc6da 14%,#f9a4c3 34%,#ee8ab0 60%,#e0709e 80%,#f7aec7 95%,#b03a64 100%);
+  box-shadow:inset 0 1px 0 #fff2f7,inset 0 -2px 3px #5a15308c,0 1px 2px #5a153040,0 5px 12px -2px #d9547f4d;
+}
+body[data-stil="maedchen"] .knoepfe button:not(.haupt):not(.sichern):active:not(:disabled),
+body[data-stil="maedchen"] .kopf .leise:active:not(:disabled){
+  filter:brightness(.9);
+  box-shadow:inset 0 3px 7px #4a0f26b3,inset 0 -1px 0 #ffc9dd33;
+  text-shadow:none;
+}
+body[data-stil="maedchen"] .knoepfe button:not(.haupt):not(.sichern):disabled,
+body[data-stil="maedchen"] .kopf .leise:disabled{
+  background:linear-gradient(180deg,#ffdde7 0%,#fccbd8 14%,#f7b7c8 34%,#efa3b8 60%,#e28da8 80%,#f7ccd9 95%,#c4738c 100%);
+  color:#5c3140;
+  border-color:#cf9aae;
+  box-shadow:none;
+  text-shadow:none;
+}
+/* Der Ton-Schalter erbt sonst die dunkle Farbe der anderen Ansichten. */
+body[data-stil="maedchen"] .tg-ton-schalter{
+  background:#fff8fad9;
+  color:#6d2e44;
+  border:1px solid #d9a6b38c;
+  box-shadow:0 4px 12px #6d17341f,inset 0 1px 0 #ffffff;
+}
+/* Spielerzeile der aktiven Person: warme Perle, klare Kante */
 body[data-stil="maedchen"] .spieler li .punkt{
   width:8px;height:8px;
-  box-shadow:0 0 0 2px #c68b8f38;
+  box-shadow:0 0 0 2px #b03a5f24,inset 0 1px 0 #ffffff8c;
 }
 /* ===============================================================
    Ansicht "Buben": Anthrazit, tiefes Petrol, Stahl und Kupfer
@@ -1002,7 +1138,6 @@ body[data-stil="buben"] .wuerfelFeld::before{
   .kopf h1{font-size:20px}
   .kopf .rechts{margin-left:0;width:100%;justify-content:space-between}
   .stand-zeile{font-size:11px}
-  .regeln{margin-top:8px}
 }
 @media(max-width:380px){
   .leise{padding:7px 9px;font-size:11px}
@@ -1078,7 +1213,7 @@ html[data-stil="buben"] .wert.betont .etikett{color:#ffffff}
   border:1px solid #00000033;
 }
 .stil-knoepfe button[data-stil="normal"] i{background:linear-gradient(90deg,#123329 0 45%,#e8cd8e 45% 55%,#f6edda 55%)}
-.stil-knoepfe button[data-stil="maedchen"] i{background:linear-gradient(90deg,#2c1834 0 45%,#c68b8f 45% 55%,#f7dee3 55%)}
+.stil-knoepfe button[data-stil="maedchen"] i{background:linear-gradient(90deg,#e8b3c5 0 45%,#c9c0c6 45% 55%,#fdf6f4 55%)}
 .stil-knoepfe button[data-stil="buben"] i{background:linear-gradient(90deg,#141517 0 45%,#e0242f 45% 55%,#9ea1a7 55%)}
 .stil-knoepfe button[aria-pressed="true"]{
   border-color:var(--akzent);
@@ -1133,9 +1268,9 @@ body[data-stil="normal"]{
   --w-bg-gewaehlt:radial-gradient(circle at 30% 18%,#ffffff 0%,#0000 58%),linear-gradient(160deg,#fffdf6 0%,#f6e9cd 100%);
 }
 body[data-stil="maedchen"]{
-  --w-bg:radial-gradient(circle at 22% 16%,#ffffff8c 0 1.2px,#0000 2px),radial-gradient(circle at 74% 68%,#ffffff66 0 1px,#0000 1.8px),linear-gradient(158deg,#f7dee3 0%,#e4b7c2 52%,#cf9aa9 100%);
-  --w-bg-gewaehlt:radial-gradient(circle at 22% 16%,#ffffffb3 0 1.2px,#0000 2px),radial-gradient(circle at 74% 68%,#ffffff80 0 1px,#0000 1.8px),linear-gradient(158deg,#fdeef1 0%,#ecc3cd 52%,#d9a8b4 100%);
-  --w-bg-gesichert:radial-gradient(circle at 22% 16%,#ffffff80 0 1px,#0000 2px),linear-gradient(158deg,#dcc6dc 0%,#b89cad 100%);
+  --w-bg:radial-gradient(circle at 20% 14%,#ffffffc7 0 .8px,#0000 1.6px),radial-gradient(circle at 76% 70%,#ffffffb8 0 .7px,#0000 1.4px),linear-gradient(162deg,#fffefc 0%,#fdf6f4 38%,#f9eae8 70%,#f4dfe0 100%);
+  --w-bg-gewaehlt:radial-gradient(circle at 20% 14%,#ffffffe6 0 .8px,#0000 1.6px),radial-gradient(circle at 76% 72%,#ffffffd9 0 .7px,#0000 1.4px),linear-gradient(162deg,#ffffff 0%,#fefaF8 38%,#fbf0ee 70%,#f7e5e3 100%);
+  --w-bg-gesichert:radial-gradient(circle at 22% 16%,#ffffffa6 0 .7px,#0000 1.4px),linear-gradient(162deg,#f3e6ee 0%,#e9d8e4 55%,#dcc5d6 100%);
 }
 body[data-stil="buben"]{
   --w-bg:repeating-linear-gradient(112deg,#ffffff0a 0 1px,#0000 1px 3px),linear-gradient(158deg,#4f5259 0%,#3d4045 45%,#242529 100%);
@@ -1147,8 +1282,8 @@ body[data-stil="normal"] .wuerfel .auge.an{
   box-shadow:inset 0 1px 1px #ffffff33;
 }
 body[data-stil="maedchen"] .wuerfel .auge.an{
-  background:radial-gradient(circle at 34% 28%,#7d3450,#3c1222 72%);
-  box-shadow:inset 0 1px 1px #ffd7e3cc;
+  background:radial-gradient(circle at 34% 28%,#5b2238 0%,#3d1426 55%,#2a0c1a 100%);
+  box-shadow:inset 0 1px 1px #ffffff59,0 1px 0 #ffffffb3;
 }
 body[data-stil="buben"] .wuerfel .auge.an{
   background:linear-gradient(160deg,#f7f8f9,#b9bcc1);
@@ -1159,9 +1294,13 @@ body[data-stil="normal"] .wuerfel:not(.leer)::after{
   border:1px solid #b99b5f4d;border-radius:calc(var(--w-radius) - 3%);
   pointer-events:none;
 }
+/* Eine feine gefaste Kante statt eines zweiten Rahmens: Licht oben,
+   Schatten unten, dazwischen bleibt die Fläche ruhig. */
 body[data-stil="maedchen"] .wuerfel:not(.leer)::after{
-  content:"";position:absolute;inset:7%;
-  border:1px solid #ffffff5c;border-radius:calc(var(--w-radius) - 3%);
+  content:"";position:absolute;inset:0;
+  border-radius:inherit;
+  border-top:1px solid #ffffffb3;
+  border-bottom:1px solid #d8a8a647;
   pointer-events:none;
 }
 body[data-stil="buben"] .wuerfel:not(.leer)::after{
@@ -1205,20 +1344,6 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
         <ul class="spieler" id="spielerListe"></ul>
         <p class="stand-zeile" id="wurfStand">Wurf 0 · noch nicht gewürfelt</p>
 
-        <div class="regeln" hidden>
-          <ul>
-            <li><b>Sechs Würfel</b>, wer zuerst <b>10.000</b> Punkte hat, gewinnt.</li>
-            <li><b>Spielarten:</b> Einzelspieler gegen den Bot, mehrere Menschen an einem Gerät oder gemischt. Der Bot würfelt, wählt und sichert nach denselben Regeln.</li>
-            <li><b>Wertung (fest):</b> eine 1 = 100, eine 5 = 50.</li>
-            <li><b>Dreierpasch:</b> drei 1er = 1.000, drei 2er = 200, drei 3er = 300, drei 4er = 400, drei 5er = 500, drei 6er = 600. Jeder weitere gleiche Würfel zählt den Satz noch einmal (vier 2er = 400).</li>
-            <li>Andere Augenzahlen zählen nur als Dreierpasch – eine einzelne 2 bringt nichts.</li>
-            <li>Gewürfelte Würfel antippen – eine 1, eine 5 oder ein vollständiger Pasch wird sofort fest gesichert und bleibt liegen.</li>
-            <li>Ein erneutes <b>Würfeln</b> nach dem Beiseitelegen würfelt nur mit den übrigen, nicht gesicherten Würfeln.</li>
-            <li>Wer <b>keinen gültigen Wurf</b> hat, verliert alle Punkte dieses Zugs.</li>
-            <li>Sind <b>alle sechs Würfel</b> verbraucht, kommen alle sechs zurück.</li>
-            <li>Gespeichert wird erst ab <b>350 Punkten</b> im Zug – darunter bleibt der Knopf gesperrt.</li>
-          </ul>
-        </div>
       </section>
 
       <div class="werte">
@@ -1248,7 +1373,25 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
     </section>
 
   </main>
+
 </div>
+
+<!-- Regeln: reiner Text an einer Stelle. Das Regelblatt (regeln.js) liest
+     die Liste beim Öffnen und zeigt sie in seinem Fenster. -->
+<template class="regeln" id="regelnVorlage">
+  <ul>
+    <li><b>Sechs Würfel</b>, wer zuerst <b>10.000</b> Punkte hat, gewinnt.</li>
+    <li><b>Spielarten:</b> Einzelspieler gegen den Bot, mehrere Menschen an einem Gerät oder gemischt. Der Bot würfelt, wählt und sichert nach denselben Regeln.</li>
+    <li><b>Wertung (fest):</b> eine 1 = 100, eine 5 = 50.</li>
+    <li><b>Dreierpasch:</b> drei 1er = 1.000, drei 2er = 200, drei 3er = 300, drei 4er = 400, drei 5er = 500, drei 6er = 600. Jeder weitere gleiche Würfel zählt den Satz noch einmal (vier 2er = 400).</li>
+    <li>Andere Augenzahlen zählen nur als Dreierpasch – eine einzelne 2 bringt nichts.</li>
+    <li>Gewürfelte Würfel antippen – eine 1, eine 5 oder ein vollständiger Pasch wird sofort fest gesichert und bleibt liegen.</li>
+    <li>Ein erneutes <b>Würfeln</b> nach dem Beiseitelegen würfelt nur mit den übrigen, nicht gesicherten Würfeln.</li>
+    <li>Wer <b>keinen gültigen Wurf</b> hat, verliert alle Punkte dieses Zugs.</li>
+    <li>Sind <b>alle sechs Würfel</b> verbraucht, kommen alle sechs zurück.</li>
+    <li>Gespeichert wird erst ab <b>350 Punkten</b> im Zug – darunter bleibt der Knopf gesperrt.</li>
+  </ul>
+</template>
 
 <!-- Start -->
 <div class="schleier" id="startSchleier">
