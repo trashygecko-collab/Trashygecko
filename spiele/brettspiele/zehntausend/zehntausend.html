@@ -116,29 +116,11 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
   font-weight:700;
 }
 
-/* ---- Wer ist dran ---- */
-.wer{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  margin-bottom:clamp(8px,1.4vw,14px);
-  flex-wrap:wrap;
-}
-.wer .name{
-  font-size:clamp(17px,2.2vw,22px);
-  font-weight:700;
-  color:var(--titel);
-  letter-spacing:.02em;
-}
-.wer .marke{
-  width:10px;height:10px;border-radius:50%;
-  background:var(--spieler-farbe);
-  box-shadow:0 0 0 3px var(--spieler-farbe-schein),0 0 12px var(--spieler-farbe);
-  flex:0 0 auto;
-}
-.wer .stand{
-  margin-left:auto;
+/* ---- Statuszeile: steht direkt unter der Spielerliste ---- */
+.stand-zeile{
+  margin:clamp(6px,.9vw,9px) 0 0;
   font-size:clamp(12px,1.2vw,14px);
+  line-height:1.35;
   color:var(--muted);
   letter-spacing:.04em;
 }
@@ -831,7 +813,6 @@ body[data-stil="maedchen"] .bereich::before{
     radial-gradient(circle at 92% 108%,#c68b8f0f,#0000 55%);
   pointer-events:none;
 }
-body[data-stil="maedchen"] .wer .marke{box-shadow:0 0 0 3px #c68b8f33}
 body[data-stil="maedchen"] .wuerfelFeld::before{
   content:"";
   position:absolute;
@@ -978,7 +959,6 @@ body[data-stil="buben"] .bereich::after{
   border:1px solid #ffffff08;
   pointer-events:none;
 }
-body[data-stil="buben"] .wer .marke{box-shadow:0 0 0 3px #e0242f2e}
 body[data-stil="buben"] .wuerfelFeld::before{
   content:"";
   position:absolute;
@@ -1021,8 +1001,7 @@ body[data-stil="buben"] .wuerfelFeld::before{
   .kopf{padding:8px 10px 18px}
   .kopf h1{font-size:20px}
   .kopf .rechts{margin-left:0;width:100%;justify-content:space-between}
-  .wer{margin-bottom:8px}
-  .wer .stand{font-size:11px}
+  .stand-zeile{font-size:11px}
   .regeln{margin-top:8px}
 }
 @media(max-width:380px){
@@ -1222,14 +1201,9 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
   <main class="buehne">
 
     <section class="bereich" id="spielbereich" aria-label="Spielinformationen und Würfeln">
-      <div class="wer">
-        <span class="marke" aria-hidden="true"></span>
-        <span class="name" id="werDran">Spieler 1</span>
-        <span class="stand" id="wurfStand">Zug 1</span>
-      </div>
-
       <section id="seitenbereich" aria-label="Spieler und Regeln">
         <ul class="spieler" id="spielerListe"></ul>
+        <p class="stand-zeile" id="wurfStand">Wurf 0 · noch nicht gewürfelt</p>
 
         <div class="regeln" hidden>
           <ul>
@@ -1598,7 +1572,6 @@ function pulsieren(el) {
 function zeichne() {
   const p = aktiverSpieler();
   const bot = istBot(p);
-  $("werDran").textContent = p ? p.name : "–";
   $("wurfStand").textContent = S.laeuft
     ? (S.pausiert ? "Pause" : S.beendet ? "Partie beendet" : bot && S.botDenkt ? (aktiverSpieler() ? aktiverSpieler().name + " überlegt …" : "KI überlegt …") :
       "Wurf " + Math.max(S.wuerfe, 0) + " · " + (S.wuerfe === 0 ? "noch nicht gewürfelt" : "im Zug"))
