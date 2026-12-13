@@ -6,6 +6,11 @@ import (
 	"strings"
 )
 
+// bauZeit setzt der Bau (Dockerfile, -ldflags -X main.bauZeit=…).
+// Ohne Angabe steht dort "unbekannt". Damit ist von außen sichtbar,
+// welcher Stand wirklich läuft.
+var bauZeit = "unbekannt"
+
 // localIPv4s sammelt alle nutzbaren IPv4-Adressen dieses PCs, die primäre zuerst.
 func localIPv4s() []string {
 	primary := ""
@@ -76,5 +81,6 @@ func status(w http.ResponseWriter, r *http.Request) {
 		"url":      url,
 		"homepage": home,
 		"online":   true,
+		"gebaut":   bauZeit,
 	})
 }

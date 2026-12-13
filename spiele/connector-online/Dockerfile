@@ -16,7 +16,7 @@ COPY spiele/connector-online/go.mod spiele/connector-online/go.sum ./
 RUN go mod download
 COPY spiele/connector-online/ ./
 # Ohne cgo: das Ergebnis ist eine einzelne Datei, die auch in Alpine läuft.
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /aus/connector .
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w -X main.bauZeit=$(date -u +%Y-%m-%dT%H:%M:%SZ)" -o /aus/connector .
 
 # 2) Webseite einsammeln. Die beiden Programmordner bleiben draußen: dort
 #    liegen Quelltext und die (großen) exen, die niemand herunterladen soll.
