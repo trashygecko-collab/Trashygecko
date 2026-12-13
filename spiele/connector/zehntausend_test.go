@@ -565,3 +565,106 @@ func TestZehnTausendWaehlenOhneWurf(t *testing.T) {
 		t.Fatalf("die 1 muss festliegen: %v", spiel["gesichert"])
 	}
 }
+
+// Weiterwürfeln braucht einen in diesem Wurf gewerteten, markierten Würfel:
+// Eine liegende Eins oder Fünf allein reicht nicht, zwei Zweien auch nicht.
+// Alle sechs gewertet heißt: sie kommen zurück, die Zugpunkte bleiben.
+func TestZehnTausendWeiterBrauchtWertung(t *testing.T) {
+	code := "ZTWE"
+	bauen := func(wuerfel []int) {
+		mu.Lock()
+		game := &ZehnTausendGame{ID: "GWE", HostID: "a", Status: "active", Current: 0,
+			Players: []ZTPlayer{{ID: "a", Name: "Anna"}, {ID: "b", Name: "Ben"}}}
+		ztNeuerZug(game)
+		game.Wuerfel = append([]int(nil), wuerfel...)
+		game.Wuerfe = 1
+		rooms[code] = &Room{Code: code, Created: time.Now(), ZehnTausend: game,
+			Players: map[string]Player{"a": {Name: "Anna", Last: time.Now(), LastAction: time.Now()},
+				"b": {Name: "Ben", Last: time.Now(), LastAction: time.Now()}},
+			Messages: []Message{}, Mutes: map[string]time.Time{}, MsgTimes: map[string][]time.Time{}}
+		mu.Unlock()
+	}
+	defer func() {
+		mu.Lock()
+		delete(rooms, code)
+		mu.Unlock()
+	}()
+	leer := []bool{false, false, false, false, false, false}
+
+	// Eins gewürfelt, nichts markiert: gesperrt, der Stand bleibt unberührt.
+	bauen([]int{1, 2, 3, 4, 6, 2})
+	if c, _ := ztRuf(t, code, "weiter", "a", leer); c != 409 {
+		t.Fatalf("weiter ohne Markierung (1): %d, erwartet 409", c)
+	}
+	mu.Lock()
+	spiel := rooms[code].ZehnTausend
+	if spiel.Wuerfe != 1 || spiel.ZugPunkte != 0 || spiel.WurfPunkte != 0 || spiel.Current != 0 {
+		t.Fatalf("abgelehntes Weiter darf nichts ändern: Wuerfe %d, Zug %d, Wurf %d, Current %d",
+			spiel.Wuerfe, spiel.ZugPunkte, spiel.WurfPunkte, spiel.Current)
+	}
+	mu.Unlock()
+
+	// Fünf gewürfelt, nichts markiert: ebenfalls gesperrt.
+	bauen([]int{5, 2, 3, 4, 6, 2})
+	if c, _ := ztRuf(t, code, "weiter", "a", leer); c != 409 {
+		t.Fatalf("weiter ohne Markierung (5): %d, erwartet 409", c)
+	}
+
+	// Zwei Zweien markiert: noch keine Wertung, also gesperrt.
+	bauen([]int{2, 2, 3, 4, 6, 3})
+	if c, _ := ztRuf(t, code, "weiter", "a", []bool{true, true, false, false, false, false}); c != 409 {
+		t.Fatalf("weiter mit zwei Zweien: %d, erwartet 409", c)
+	}
+
+	// Eins markiert: Weiterwürfeln mit den übrigen fünf Würfeln.
+	bauen([]int{1, 2, 3, 4, 6, 2})
+	if c, _ := ztRuf(t, code, "weiter", "a", []bool{true, false, false, false, false, false}); c != 200 {
+		t.Fatalf("weiter mit markierter Eins: %d, erwartet 200", c)
+	}
+	mu.Lock()
+	spiel = rooms[code].ZehnTausend
+	if spiel.Wuerfe != 2 || spiel.ZugPunkte != 100 || spiel.WurfPunkte != 0 {
+		t.Fatalf("nach weiter: Wuerfe %d, Zug %d, Wurf %d, erwartet 2 / 100 / 0",
+			spiel.Wuerfe, spiel.ZugPunkte, spiel.WurfPunkte)
+	}
+	mu.Unlock()
+
+	// Alle sechs gewertet: sie kommen zurück, die Zugpunkte bleiben. Der neue
+	// Wurf mit sechs Würfeln kann eine Niete sein – dann ist Ben dran.
+	alle := []bool{true, true, true, true, true, true}
+	zurueck := false
+	for versuch := 0; versuch < 40 && !zurueck; versuch++ {
+		bauen([]int{1, 5, 1, 5, 1, 5})
+		if c, _ := ztRuf(t, code, "weiter", "a", alle); c != 200 {
+			t.Fatalf("weiter mit allen sechs: %d, erwartet 200", c)
+		}
+		mu.Lock()
+		spiel = rooms[code].ZehnTausend
+		if spiel.Current == 0 {
+			flach := true
+			for _, s := range spiel.Gesichert {
+				if s {
+					flach = false
+				}
+			}
+			if spiel.Wuerfe != 2 || spiel.WurfPunkte != 0 || spiel.ZugPunkte != 1500 || !flach {
+				t.Fatalf("neuer Wurf nach allen sechs: Wuerfe %d, Wurf %d, Zug %d, Gesichert %v",
+					spiel.Wuerfe, spiel.WurfPunkte, spiel.ZugPunkte, spiel.Gesichert)
+			}
+			frisch := true
+			for _, w := range spiel.Wuerfel {
+				if w < 1 || w > 6 {
+					frisch = false
+				}
+			}
+			if !frisch {
+				t.Fatalf("die sechs Würfel müssen neu liegen: %v", spiel.Wuerfel)
+			}
+			zurueck = true
+		}
+		mu.Unlock()
+	}
+	if !zurueck {
+		t.Fatal("in 40 Versuchen kein neuer Wurf nach allen sechs")
+	}
+}

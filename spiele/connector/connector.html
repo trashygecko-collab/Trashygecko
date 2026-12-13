@@ -139,26 +139,27 @@ small{color:var(--c-leise)}
 .room-code{font-size:20px;font-weight:bold;color:var(--c-akzent)}
 .room-meta{font-size:13px;color:var(--c-sanft);margin-top:5px}
 .empty{color:var(--c-sanft);padding:12px 0}
-#roomstatus{color:var(--c-akzent)}
-/* Eine Verbindungsanzeige: Punkt und Kurztext, bei einem Fehler die
-   Erklärung darunter. #roomstatus bleibt für Hinweise ohne Verbindungsbezug
-   (Name, Beitritt, Vollbild). */
+#roomstatus{color:var(--c-akzent);font-size:12px;line-height:1.35;
+ margin:6px 12px 0;overflow-wrap:anywhere}
+/* Eine Verbindungsanzeige im Einstellungsfach: Punkt und Kurztext, bei einem
+   Fehler die Erklärung darunter. „Verbunden“ bleibt dauerhaft stehen. */
 #verbindung{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;
- font-size:11.5px;letter-spacing:.03em;margin:8px 0 10px;
- background:var(--c-flaeche-2);border-radius:8px;padding:6px 9px}
-/* „Verbunden“ muss nicht dauerhaft dastehen. */
-#verbindung[data-zustand="ok"]{display:none}
+ font-size:11.5px;letter-spacing:.03em;margin:0;
+ background:var(--c-flaeche-2);border-radius:8px;padding:5px 8px}
 /* Der Punkt trägt die Farbe, der Text bleibt in der Textfarbe – sonst war
    „Verbindung verloren“ im Klassisch-Stil nur 2,94 : 1 lesbar. */
 #verbindung::before{content:"";width:8px;height:8px;border-radius:50%;
  background:var(--c-sanft);flex:0 0 auto;opacity:.85}
-#verbindung[data-zustand="zurueck"]::before{background:var(--c-verbunden)}
+#verbindung[data-zustand="ok"]::before,#verbindung[data-zustand="zurueck"]::before{background:var(--c-verbunden)}
 #verbindung[data-zustand="start"]::before,#verbindung[data-zustand="neu"]::before{background:var(--c-akzent)}
 #verbindung[data-zustand="neu"]::before{animation:verbindung-puls 1s ease-in-out infinite}
 #verbindung[data-zustand="weg"]::before,#verbindung[data-zustand="ende"]::before,#verbindung[data-zustand="dateien"]::before{background:var(--c-getrennt)}
-#verbindungDetail{flex:1 0 100%;font-size:13px;line-height:1.4;letter-spacing:normal}
+#verbindungDetail{flex:1 0 100%;font-size:13px;line-height:1.4;letter-spacing:normal;
+ transition:opacity .2s ease}
+#verbindungDetail.aus{opacity:0}
 #verbindungDetail:empty{display:none}
-#zurueckInsSpiel{font-size:11.5px;padding:3px 9px;border-radius:999px;margin:8px 0 0;
+@media(prefers-reduced-motion:reduce){#verbindungDetail{transition:none}}
+#zurueckInsSpiel{font-size:11.5px;padding:3px 9px;border-radius:999px;margin:0;
  align-self:flex-start}
 @keyframes verbindung-puls{0%,100%{opacity:.25}50%{opacity:1}}
 #qrwrap{display:flex;align-items:center;justify-content:center;margin-top:14px}
@@ -302,8 +303,6 @@ button.mini:hover{color:var(--c-knopf-text);border-color:var(--c-akzent)}
  #fullscreenBtn #fsWord{display:none}
    /* Platz für den Knopf freihalten, damit der Titel nicht darunter rutscht. */
   h1{font-size:20px;padding-right:52px}
-  /* Die Verbindungsanzeige steht ganz oben – der Vollbildknopf liegt darüber. */
-  #roomstatus,#verbindung{padding-right:52px}
 }
 html:fullscreen,html:fullscreen body{overflow-y:auto;height:auto}
 html:fullscreen body{padding:18px 1px}
@@ -592,8 +591,15 @@ body.griff-aktiv iframe{pointer-events:none}
     Chat. Über der Eingabezeile bleibt so genug Platz für das Smiley-Fenster. */
  #linkeSpalte #einstellungen{order:1}
  #linkeSpalte #zentrale{order:2}
+ #linkeSpalte #roomstatus{order:2}
  #linkeSpalte #spielstatus{order:3}
  #linkeSpalte #chatbox{order:4}
+ /* Spieler kompakt: keine 16-px-Titelabstaende, kein Rest unter der Liste. */
+ #linkeSpalte #zentrale{margin:0;padding:6px 12px}
+ #linkeSpalte #zentrale .multi-titel{margin:0 0 4px}
+ #linkeSpalte #zentrale #zr-partienBlock .multi-titel{margin:6px 0 4px}
+ #linkeSpalte #zentrale .zr-spieler{margin:0}
+ #linkeSpalte #zentrale .zr-partien{margin:0}
  #chatbox{display:flex;flex-direction:column;flex:0 0 auto;height:44dvh;min-height:200px;
   margin:0;padding:8px 10px 10px;border:none;background:none}
  #chat{flex:1 1 auto;height:auto;min-height:0;overflow-y:auto;
@@ -756,6 +762,15 @@ body.griff-aktiv iframe{pointer-events:none}
 #chatbox[hidden]{display:none}
 
 #einstellungen{border-bottom:1px solid var(--c-rahmen)}
+/* Der Punkt am Kopf macht ein echtes Verbindungsproblem auch bei
+   zugeklappten Einstellungen sichtbar, ohne Höhe zu kosten. */
+#einstellungen>summary::before{content:"";display:inline-block;width:7px;height:7px;
+ border-radius:50%;background:var(--c-sanft);margin-right:6px;vertical-align:1px}
+#einstellungen[data-verbindung="ok"]>summary::before,
+#einstellungen[data-verbindung="zurueck"]>summary::before{background:var(--c-verbunden)}
+#einstellungen[data-verbindung="weg"]>summary::before,
+#einstellungen[data-verbindung="ende"]>summary::before,
+#einstellungen[data-verbindung="dateien"]>summary::before{background:var(--c-getrennt)}
 /* Spielstatus: links unter den Einstellungen und über dem Chat, auf PC und
    Handy derselbe Block. Vorher stand er rechts unter der Spieleauswahl; bei
    offener Partie war die rechte Spalte verdeckt. */
@@ -946,7 +961,7 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 <!-- Ein Rollbereich: Spieler und Spielstatus teilen sich links einen einzigen
      Scrollbalken, der Chat bleibt ein eigener. -->
 <div class="links-rolle" id="linksRolle">
-<details id="einstellungen">
+<details id="einstellungen" data-verbindung="start">
 <summary>Einstellungen</summary>
 <div class="einstellungen-inhalt">
 <div class="stil-zeile">
@@ -966,6 +981,10 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 </details>
 </section>
 <button type="button" id="fullscreenBtn" title="Vollbild ein/aus" aria-label="Vollbild"><span id="fsIcon">⛶</span><span id="fsWord">Vollbild</span></button>
+<!-- Verbindungsanzeige und Neustarthinweis stehen im Einstellungsfach.
+     Bedienfehler bleiben dagegen draußen sichtbar (siehe #roomstatus). -->
+<p id="verbindung" data-zustand="start"><span id="verbindungKurz">Verbindung wird hergestellt</span><span id="verbindungDetail"></span></p>
+<button type="button" id="zurueckInsSpiel" class="zr-knopf" hidden>Zurück ins Spiel</button>
 <input id="room" type="hidden">
 </div>
 </details>
@@ -982,14 +1001,10 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 <div class="zr-partien" id="zr-partien"><p class="empty">Keine Partie läuft.</p></div>
 </div>
 </section>
-<!-- Verbindungsanzeige: Punkt, Kurztext und – wenn es klemmt – die Erklärung
-     darunter, an einer Stelle außerhalb des Einstellungsfachs. -->
-<p id="verbindung" data-zustand="start"><span id="verbindungKurz">Verbindung wird hergestellt</span><span id="verbindungDetail"></span></p>
-<!-- Hinweise der Seite stehen ebenfalls außerhalb des Einstellungsfachs: Ein
-     Fehler beim Umbenennen wäre dort sonst unsichtbar. -->
+
+<!-- Bedienfehler müssen auch bei zugeklappten Einstellungen sichtbar sein:
+     Vollbild, Umbenennen, Beitritt und Systemaktionen. -->
 <p id="roomstatus" hidden></p>
-<!-- Der Notknopf steht direkt unter seiner Meldung, nicht oben im Kopf. -->
-<button type="button" id="zurueckInsSpiel" class="zr-knopf" hidden>Zurück ins Spiel</button>
 
 <!-- Spielstatus: links unter den Einstellungen und direkt über dem Chat, auf
      PC und Handy an derselben Stelle. Früher stand die Anzeige rechts unter
@@ -2113,6 +2128,8 @@ function verbindungZeigen(zustand){
  const kurz=document.getElementById("verbindungKurz");
  verbindungStand=zustand;
  if(el)el.dataset.zustand=zustand;
+ const fach=document.getElementById("einstellungen");
+ if(fach)fach.dataset.verbindung=zustand;
  if(kurz)kurz.textContent=VERBINDUNG_TEXT[zustand];
  verbindungText("");
  // Der Knopf gehört zum endgültigen Fehlschlag, nicht zum Normalbetrieb.
@@ -2124,10 +2141,23 @@ function verbindungZeigen(zustand){
  }
 }
 
-// Erklärung unter dem Kurztext – gehört zur selben Anzeige.
-function verbindungText(text){
+// Erklärung unter dem Kurztext – gehört zur selben Anzeige. Optional
+// verschwindet sie nach einer Anzeigedauer ohne Platzhalter.
+let verbindungDetailUhr=0;
+function verbindungText(text,dauer){
  const el=document.getElementById("verbindungDetail");
- if(el)el.textContent=text||"";
+ if(!el)return;
+ clearTimeout(verbindungDetailUhr);
+ el.classList.remove("aus");
+ el.textContent=text||"";
+ if(!text||!dauer)return;
+ verbindungDetailUhr=setTimeout(()=>{
+  el.classList.add("aus");
+  verbindungDetailUhr=setTimeout(()=>{
+   el.textContent="";
+   el.classList.remove("aus");
+  },200);
+ },dauer);
 }
 
 function verbindungEnde(text){
@@ -2229,8 +2259,8 @@ async function raumVerlorenMelden(){
  }catch(e){}
  wiederZiel=neuerCode&&neuerCode!==activeRoom?neuerCode:"";
  verbindungEnde(wiederZiel
-  ? "Der Spielserver wurde neu gestartet: Der Spielraum heißt jetzt "+wiederZiel+". Chat und laufende Partie von vorher sind verloren – „Zurück ins Spiel“ bringt dich in den neuen Raum."
-  : "Der Spielraum ist am Server nicht mehr vorhanden. Chat und laufende Partie sind verloren.");
+  ? "Spielserver neu gestartet. Neuer Raum: "+wiederZiel+". Chat und laufende Partie sind verloren."
+  : "Spielraum am Server verschwunden. Chat und laufende Partie sind verloren.");
 }
 
 // Nach einer erfolgreichen Wiederverbindung: Prüfen, ob die Partie im Rahmen
@@ -2251,7 +2281,7 @@ function nachWiederverbindung(aktiv){
  if(framePartie&&framePartie.modus!=="online")return;
  if(framePartie&&!aktiv){
   rahmenLeeren();
-  setRoomStatus("Die Partie ist am Server nicht mehr vorhanden – der Spielserver wurde neu gestartet. Chat und Spielstand von vorher sind verloren.");
+  verbindungText("Partie nach Serverneustart verloren. Chat und Spielstand von vorher sind weg.",4000);
  }
 }
 
@@ -2274,9 +2304,9 @@ function serverNeustartGemeldet(){
  const serverPartie=!!(framePartie&&(framePartie.modus==="online"||framePartie.gameId==="malen"));
  if(serverPartie)rahmenLeeren();
  verbindungZeigen("zurueck");
- setRoomStatus(serverPartie
-  ? "Der Spielserver wurde neu gestartet. Der Chat von vorher und eine laufende Partie sind verloren – du bist wieder im Spielraum."
-  : "Der Spielserver wurde neu gestartet. Der Chat von vorher ist verloren – du bist wieder im Spielraum. Dein lokales Spiel bleibt offen.");
+ verbindungText(serverPartie
+  ? "Spielserver neu gestartet: Chat und laufende Partie sind verloren."
+  : "Spielserver neu gestartet: Chat ist verloren. Dein lokales Spiel läuft weiter.",4000);
 }
 
 // „Zurück ins Spiel“: der ausdrückliche Weg zurück, wenn die Automatik

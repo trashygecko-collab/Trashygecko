@@ -464,6 +464,20 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			return
 		}
+		/* Erst auf einer Kopie prüfen: Weiterwürfeln braucht einen in diesem
+		   Wurf gewerteten, markierten Würfel – eine liegende Eins oder Fünf
+		   allein reicht nicht. So bleibt der echte Stand bei einer Ablehnung
+		   unberührt. Liegen alle sechs, ist die Prüfung gegenstandslos. */
+		probe := cloneZehnTausend(game)
+		if _, alle, wertFehler := ztSichereMitRumpf(probe, input); wertFehler != nil {
+			mu.Unlock()
+			http.Error(w, wertFehler.Error(), http.StatusBadRequest)
+			return
+		} else if !alle && probe.WurfPunkte == 0 {
+			mu.Unlock()
+			http.Error(w, "Markiere mindestens einen Würfel, der Punkte bringt – erst dann geht es weiter.", http.StatusConflict)
+			return
+		}
 		sicher, alle, wertFehler := ztSichereMitRumpf(game, input)
 		if wertFehler != nil {
 			mu.Unlock()
@@ -471,11 +485,16 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if alle {
-			// Alle sechs Würfel sind verbraucht und kommen zurück; die Zugpunkte bleiben.
+			// Alle sechs Würfel sind verbraucht und kommen zurück; die Zugpunkte
+			// bleiben. Danach geht es gleich mit allen sechs weiter.
 			punkte := game.ZugPunkte
 			ztNaechsterWurf(game)
+			geworfen := ztWuerfle(game)
+			if ztFehlwurf(game, geworfen, player.Name) {
+				break
+			}
 			game.Note = player.Name + " hat alle sechs Würfel verbraucht – sie kommen alle zurück. Zug: " +
-				strconv.Itoa(punkte) + " Punkte."
+				strconv.Itoa(punkte) + " Punkte. Neuer Wurf: " + ztListe(geworfen) + "."
 			break
 		}
 		geworfen := ztWuerfle(game)

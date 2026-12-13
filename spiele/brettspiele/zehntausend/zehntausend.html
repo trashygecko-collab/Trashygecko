@@ -269,6 +269,50 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 .wert.betont .etikett{color:var(--wert-betont-etikett,#3d5548)}
 .wert.klein strong{font-size:clamp(13px,1.7vw,18px)}
 
+/* ---- HUD: dünnes Silberband um die vier Wertkacheln --------------------
+   Nur der Wertebereich bekommt einen Rahmen, nicht das Spielfeld. Das Band
+   liegt 2 px außerhalb der Kacheln und ist 1,5 px dick, damit keine Zahl,
+   kein Abstand und keine Kachel wandert. Gezeichnet wird es als Ring über
+   eine Maske; ohne Maskenunterstützung bleibt der Bereich schlicht. */
+.werte{position:relative}
+@supports ((mask-composite:exclude) or (-webkit-mask-composite:xor)){
+  /* Chrom oben, kühles Silber in der Mitte, Stahl unten. */
+  .werte::after{
+    content:"";
+    position:absolute;
+    inset:-2px;
+    padding:1.5px;
+    border-radius:calc(var(--wert-radius,10px) + 2px);
+    background:linear-gradient(180deg,
+      var(--hud-chrom,#fcfdff) 0%,
+      var(--hud-silber-hell,#e3e9ef) 20%,
+      var(--hud-silber,#bcc6cf) 48%,
+      var(--hud-stahl-hell,#95a0aa) 72%,
+      var(--hud-stahl,#6b767f) 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    mask-composite:exclude;
+    filter:drop-shadow(0 1px 0 #00000059);
+    pointer-events:none;
+  }
+  /* Dezente innere Schattierung: das Band wirkt eingelassen. */
+  .werte::before{
+    content:"";
+    position:absolute;
+    inset:-1px;
+    padding:3px;
+    border-radius:calc(var(--wert-radius,10px) + 1px);
+    background:linear-gradient(180deg,#00000052,#00000012 58%,#00000005);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    mask-composite:exclude;
+    filter:blur(1.5px);
+    pointer-events:none;
+  }
+}
+
 /* ---- 350er-Schwelle ---- */
 .schwelle{display:flex;align-items:center;gap:10px;margin-bottom:clamp(8px,1.3vw,14px)}
 .schwelle .balken{
@@ -582,6 +626,11 @@ body[data-stil="normal"]{
   --panel-schatten:0 14px 28px #00000040,inset 0 1px 0 #ffffff0f;
   --wert-bg:#0d2b22;
   --wert-rand:1px solid #e8cd8e1f;
+  --hud-chrom:#fcfdff;
+  --hud-silber-hell:#e3e9ef;
+  --hud-silber:#bcc6cf;
+  --hud-stahl-hell:#95a0aa;
+  --hud-stahl:#6b767f;
   --wert-bg-betont:#e8cd8e;
   --wert-rand-betont:1px solid #d9bc7c;
   --balken-bg:#0b241d;
@@ -692,6 +741,11 @@ body[data-stil="maedchen"]{
   --panel-schatten:0 18px 40px #0000008c,inset 0 1px 0 #ffffff12;
   --wert-bg:#25132c;
   --wert-rand:1px solid #c68b8f21;
+  --hud-chrom:#fffafb;
+  --hud-silber-hell:#e7dde1;
+  --hud-silber:#c1b3ba;
+  --hud-stahl-hell:#9a8b93;
+  --hud-stahl:#6f6169;
   --wert-radius:12px;
   --wert-bg-betont:linear-gradient(180deg,#d9abb0,#c08b92);
   --wert-rand-betont:1px solid #9d6670;
@@ -834,6 +888,11 @@ body[data-stil="buben"]{
   --panel-schatten:0 18px 38px #050506b3,inset 0 1px 0 #ffffff0d;
   --wert-bg:#1c1d1f;
   --wert-rand:1px solid #ffffff12;
+  --hud-chrom:#ffffff;
+  --hud-silber-hell:#e6ebef;
+  --hud-silber:#b9c2c9;
+  --hud-stahl-hell:#8f989f;
+  --hud-stahl:#626c74;
   --wert-radius:8px;
   --wert-bg-betont:linear-gradient(180deg,#e0242f,#b31722);
   --wert-rand-betont:1px solid #ff8a90;
@@ -1150,10 +1209,6 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
 <div class="seite">
 
   <header class="kopf">
-    <div>
-      <h1>10.000</h1>
-      <div class="unterzeile">Sechs Würfel, drei Ansichten, ein Ziel</div>
-    </div>
     <div class="rechts">
       <button type="button" class="leise" id="btnPause">Pause</button>
       <button type="button" class="leise" id="btnRegeln">Regeln</button>
@@ -1455,7 +1510,9 @@ function menschDran() {
 }
 
 function darfWuerfeln() {
-  return menschDran() && !S.gesperrt && freieWuerfel().length > 0;
+  // Gewürfelt wird nur der erste Wurf des Zuges; danach gilt
+  // weiterwuerfeln() und dessen Auswahlregel.
+  return menschDran() && !S.gesperrt && S.wuerfe === 0 && freieWuerfel().length > 0;
 }
 
 // Sind alle sechs Würfel festgelegt? (Eine Auswahl ohne Punkte zählt nicht.)
@@ -1473,7 +1530,14 @@ function handelnErlaubt(vonBot) {
 
 function darfWeiter(vonBot) {
   if (!handelnErlaubt(vonBot) || S.wuerfe === 0) return false;
-  return allesVerbraucht() || freieWuerfel().length > 0;
+  // Alle sechs liegen: sie kommen zurück, auch ohne neue Markierung.
+  if (allesVerbraucht()) return true;
+  // Ein Wurf darf nur weitergehen, wenn mindestens ein Würfel dieses
+  // Wurfs tatsächlich gewertet und damit beiseitegelegt wurde. Eine
+  // liegende Eins oder Fünf allein reicht nicht, solange sie nicht
+  // markiert ist.
+  if (S.wurfPunkte <= 0) return false;
+  return freieWuerfel().length > 0;
 }
 
 function darfSichern(vonBot) {
@@ -1860,6 +1924,17 @@ function wertungJetzt() {
 }
 
 function wuerfelnOderWeiter() {
+  /* Ohne einen in diesem Wurf gewerteten Würfel geht es nicht weiter –
+     eine Eins oder Fünf allein reicht nicht, solange sie nicht
+     markiert ist. Der Knopf ist dann gesperrt; hier steht der Grund
+     auch für den Weg über die Schnittstelle. */
+  if (S.wuerfe > 0 && !darfWeiter()) {
+    if (!S.gesperrt) {
+      hinweis("Markiere mindestens einen Würfel, der Punkte bringt – " +
+        "erst dann geht es weiter.", "schlecht");
+    }
+    return;
+  }
   if (online) {
     if (!darfWeiter()) { meldeZehn("wurf"); return; }
     const r = wertungJetzt();
@@ -2118,7 +2193,9 @@ async function botZug() {
       const raus = botAuswahl();
       if (!raus.length) {
         // Kein wertbarer Würfel: Der Fehlwurfpfad hat bereits übernommen.
-        // Falls doch noch ein Zug offen ist, wird er hier normal fortgesetzt.
+        // Ist trotzdem noch ein Zug offen, darf der Bot ohne gewerteten
+        // Würfel nicht weiterwürfeln – dann endet sein Zug hier.
+        if (!darfWeiter(true)) break;
         await weiterwuerfeln(true);
         if (!darfWeiterlaufen()) break;
         await warte(500);
