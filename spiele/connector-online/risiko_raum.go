@@ -683,7 +683,15 @@ func risikoSpeichern(room *Room) {
 }
 
 func risikoStandWeg(code string) {
-	_ = os.Remove(risikoStandPfad(code))
+	risikoDateiWeg(risikoStandPfad(code))
+}
+
+// risikoDateiWeg entfernt genau den genannten Pfad und meldet, wenn das nicht
+// geht. Ein stilles Scheitern ließe den Stand bis zum nächsten Start liegen.
+func risikoDateiWeg(pfad string) {
+	if err := os.Remove(pfad); err != nil && !os.IsNotExist(err) {
+		log.Printf("WARNUNG: Risiko-Spielstand %q nicht entfernbar: %v", filepath.Base(pfad), err)
+	}
 }
 
 // risikoStaendeLaden holt gespeicherte Partien beim Start zurück in den
@@ -697,12 +705,24 @@ func risikoStaendeLaden() {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		daten, err := os.ReadFile(filepath.Join(risikoStaendeOrdner, e.Name()))
+		pfad := filepath.Join(risikoStaendeOrdner, e.Name())
+		daten, err := os.ReadFile(pfad)
 		if err != nil {
 			continue
 		}
 		var stand risikoStand
 		if err := json.Unmarshal(daten, &stand); err != nil || stand.Spiel == nil || stand.Code == "" {
+			continue
+		}
+		// Fortsetzen lässt sich nur eine laufende Partie: „rejoin“ findet den
+		// Sitz über die Kennung. Lobby und beendete Partie haben keine Sitze
+		// mehr im Raum – die Lobby bliebe voll und blockierte jedes neue
+		// Eröffnen mit „läuft bereits“, die beendete Partie ließe weder Beitritt
+		// noch Revanche zu. Beide werden deshalb verworfen und entfernt.
+		if stand.Spiel.Status != risikoStatusAktiv {
+			log.Printf("Risiko-Spielstand %s (%s) ohne fortsetzbare Partie beim Laden verworfen",
+				raumCodeLog(stand.Code), stand.Spiel.Status)
+			risikoDateiWeg(pfad)
 			continue
 		}
 		if _, da := rooms[stand.Code]; da {
