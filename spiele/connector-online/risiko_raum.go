@@ -701,6 +701,7 @@ func risikoStaendeLaden() {
 	if err != nil {
 		return
 	}
+	geladen, verworfen := 0, 0
 	for _, e := range eintraege {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
 			continue
@@ -723,6 +724,7 @@ func risikoStaendeLaden() {
 			log.Printf("Risiko-Spielstand %s (%s) ohne fortsetzbare Partie beim Laden verworfen",
 				raumCodeLog(stand.Code), stand.Spiel.Status)
 			risikoDateiWeg(pfad)
+			verworfen++
 			continue
 		}
 		if _, da := rooms[stand.Code]; da {
@@ -739,6 +741,12 @@ func risikoStaendeLaden() {
 			MsgTimes:   map[string][]time.Time{},
 			Risiko:     stand.Spiel,
 		}
+		geladen++
+	}
+	// Eine Zeile beim Start zeigt, was der Ordner enthielt. Ohne sie
+	// sieht man im Protokoll nur Fehlerfälle, nicht die Menge.
+	if geladen > 0 || verworfen > 0 {
+		log.Printf("Risiko: %d Spielstände geladen, %d ohne fortsetzbare Partie verworfen", geladen, verworfen)
 	}
 }
 
