@@ -1,5 +1,10 @@
 # Nachtarbeit – Spielhalle, 23./24.11.2026
 
+> **Hinweis (13.12.2026):** Die Stellen in diesem Dokument zur Lobby-Bereitschaft
+> („Bereit“-Knopf, `/api/bereit`, `bereit.go`) sind überholt. Seit dem 13.12.2026
+> sind alle anwesenden Spieler automatisch bereit; der Gastgeber startet direkt.
+> Der Text bleibt als historische Aufzeichnung unverändert.
+
 > **Sicherungen seit 9.12.2026:** außerhalb beider Projektkopien unter
 > `C:\Users\DarkP\Documents\arbeit\temp\ausgelagert-2026-12-09\Homepage\sicherung-aus-arbeitskopie\`
 > (`spiele/sicherung/…` unter `C:\Users\DarkP\Documents\arbeit\temp\ausgelagert-2026-12-09\Homepage\spiele\sicherung\`).

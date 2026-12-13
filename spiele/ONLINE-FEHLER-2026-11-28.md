@@ -1,5 +1,10 @@
 # Online-Fehlerprüfung Risiko, UNO, Skyjo (28.11.2026)
 
+> **Hinweis (13.12.2026):** Die Stellen in diesem Dokument zur Lobby-Bereitschaft
+> („Bereit“-Knopf, `/api/bereit`, `bereit.go`) sind überholt. Seit dem 13.12.2026
+> sind alle anwesenden Spieler automatisch bereit; der Gastgeber startet direkt.
+> Der Text bleibt als historische Aufzeichnung unverändert.
+
 Geprüft mit echtem Connector auf `127.0.0.1`, zwei getrennten Chromium-Kontexten
 und gemeinsamem Raum. Kein Testfall wurde nur über einen einzelnen API-Aufruf
 als „bestanden“ gewertet; die entscheidenden Aktionen liefen über die

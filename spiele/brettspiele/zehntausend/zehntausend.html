@@ -969,6 +969,15 @@ body[data-stil="buben"] .wuerfelFeld::before{
 @media(max-width:380px){
   .leise{padding:7px 9px;font-size:11px}
 }
+/* ---- Schließen am Handy: eigenes ×, am PC bleibt „← Übersicht“ ---- */
+#btnSchliessen{display:none}
+@media(max-width:1023px){
+  #btnSchliessen{display:inline-flex;align-items:center;justify-content:center;
+    position:relative;z-index:30;flex:0 0 auto;
+    min-width:44px;min-height:44px;padding:0 10px;
+    font-size:24px;line-height:1;touch-action:manipulation}
+  #btnZurueck{display:none}
+}
 
 /* ---- Red Reactor: Titel und Knopfaufschrift in Silber, Rot nur als LED-Akzent ---- */
 body[data-stil="buben"] .titel,
@@ -1149,6 +1158,8 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
       <button type="button" class="leise" id="btnPause">Pause</button>
       <button type="button" class="leise" id="btnRegeln">Regeln</button>
       <button type="button" class="leise" id="neuesSpiel">Neues Spiel</button>
+      <button type="button" class="leise" id="btnSchliessen"
+              aria-label="Spiel schließen" title="Spiel schließen">×</button>
       <button type="button" class="leise" id="btnZurueck">← Übersicht</button>
     </div>
   </header>
@@ -2659,6 +2670,23 @@ function initialisieren() {
   $("btnZurueck").addEventListener("click", () => {
     if (typeof window.tgZurueck === "function") window.tgZurueck();
     else location.href = "../../spiele.html";
+  });
+  $("btnSchliessen").addEventListener("click", () => {
+    // Im Connector dieselbe Funktion wie das × am PC: nur den Rahmen leeren,
+    // nicht den Raum verlassen und keine Partie löschen.
+    try {
+      if (window.parent && window.parent !== window &&
+          typeof window.parent.spielSchliessen === "function") {
+        window.parent.spielSchliessen();
+        return;
+      }
+    } catch (e) { /* eigener Tab oder fremder Rahmen */ }
+    if (window.parent && window.parent !== window &&
+        typeof window.tgZurueck === "function") {
+      window.tgZurueck();
+      return;
+    }
+    location.href = "../../spiele.html";
   });
 
   $("nochmalKnopf").addEventListener("click", () => {

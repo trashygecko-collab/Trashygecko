@@ -190,7 +190,7 @@ selbst an (Zwei-Client-Läufe, siehe Abschnitt 10).
 | `doodlejump` | tisch | echtzeit | 2–6 | 200/200/200 | trägt |
 | `skyjo` | tisch | runde | 2–8 | 200/200/200 | trägt |
 | `maumau` | tisch | runde | 2–7 | 200/200/200 | trägt |
-| `uno` | tisch | runde | 2–4 | 200/200/409 | offen: Erst müssen alle Spieler BEREIT drücken. |
+| `uno` | tisch | runde | 2–4 | 200/200/200 | trägt |
 | `schwimmen` | tisch | runde | 2–9 | 200/200/200 | trägt |
 | `arschloch` | tisch | runde | 3–9 | 200/200/409 | offen: Arschloch braucht mindestens drei Spieler am Tisch. |
 | `poker` | tisch | runde | 2–6 | 200/200/200 | trägt |
@@ -253,10 +253,9 @@ selbst an (Zwei-Client-Läufe, siehe Abschnitt 10).
 - **`halma`**: create verlangt eine Variante/Spielerzahl („Für Klassisches
   Halma sind 2, 4 Spieler erlaubt“). Einstellungen im Register hinterlegen.
 - **`shipcrew`**: create verlangt `runden` (1, 3, 5 oder 10).
-- **`risiko`**: eigener Raumablauf (`modus`, `pause`), Start erst nach
-  Bereitschaft beider – braucht einen Adapter.
-- **`uno`**: startet erst, wenn wirklich alle bereit sind; mit zwei Spielern
-  meldet die API 409, wenn die Bereitschaft nicht beide erreicht hat.
+- **`risiko`**: eigener Raumablauf (`modus`, `pause`); der Gastgeber startet
+  direkt – braucht einen Adapter.
+- **`uno`**: startet direkt, sobald der Gastgeber es auslöst.
 - **`arschloch`**: min 3 – der Eintritt trägt, sobald drei Spieler eingeladen
   sind (Probe mit zwei Spielern ergibt zu Recht 409).
 - **`malen`**: gemeinsames Brett ohne Start (Profil `runde`, Eintritt
@@ -301,11 +300,11 @@ selbst an (Zwei-Client-Läufe, siehe Abschnitt 10).
 | Doodle Jump | echtzeit | Einladung → Auto-Start, gemeldete Höhe auf dem Server, beide Rahmen im Rennen, Statuszeile mit Höhen, Neuladen | 8 Prüfungen grün |
 | Backgammon | runde | Einladung über die Spiel-API → Blau nimmt über den Lobby-Knopf an, Wurf über den Knopf, Zug über das Brett, Würfel und Steine in beiden Rahmen gleich | 12 Prüfungen grün |
 | Go | runde | Einladung über die Spiel-API → Lobby-Knopf, Zug 4/4 über das Brett, Pass des zweiten Spielers, Stein in beiden Rahmen an derselben Stelle | 10 Prüfungen grün |
-| Bingo | runde | „Runde eröffnen“ am leeren Tisch, Beitritt (die Seite tritt im Online-Modus selbst bei), zwei Bereitschaften, Start, Ziehen, Markieren einer gezogenen Zahl, ungültige Marke wird nicht gesendet | 13 Prüfungen grün |
-| Mau Mau | runde | „Tisch eröffnen“ am leeren Tisch, Beitritt und zwei Bereitschaften über die Lobby-Knöpfe, Start, 38–85 Kartenzüge (ziehen, legen, behalten, Farbwahl), Zugwechsel, Spielende mit Sieger, neue Runde per `maumau:reset`, Rahmen-Wiedereintritt | 17 Prüfungen grün |
+| Bingo | runde | „Runde eröffnen“ am leeren Tisch, Beitritt (die Seite tritt im Online-Modus selbst bei), Start, Ziehen, Markieren einer gezogenen Zahl, ungültige Marke wird nicht gesendet | 13 Prüfungen grün |
+| Mau Mau | runde | „Tisch eröffnen“ am leeren Tisch, Beitritt, Start, 38–85 Kartenzüge (ziehen, legen, behalten, Farbwahl), Zugwechsel, Spielende mit Sieger, neue Runde per `maumau:reset`, Rahmen-Wiedereintritt | 17 Prüfungen grün |
 | Mastermind | runde | Einladung über die Spiel-API → „Einladung annehmen“/„Ablehnen“ der Lobby, Rateversuche beider Seiten bis zum Ende (24), gleiche Reihen in beiden Rahmen, Spielende, neue Runde per `mastermind:neu` | 14 Prüfungen grün |
 | Reversi | runde | Einladung über die Spiel-API → Lobby-Knopf, vollständige Partie über das Brett (60 Züge) bis zum Ergebnis, gleiches Brett in beiden Rahmen, Spielende, neue Runde per `reversi:neu` | 14 Prüfungen grün |
-| Cabo, Baccara, 17 und 4, Sechsundsechzig (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Bereit | je 6 Prüfungen grün |
+| Cabo, Baccara, 17 und 4, Sechsundsechzig (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Startknopf | je 6 Prüfungen grün |
 | Uno, Poker, Schwimmen, Skyjo (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Lobby-Knopf (Skyjo über 404) | je 6 Prüfungen grün |
 
 **Nur gemessen (ein Eintrittslauf je Spiel, keine Partie gespielt):** 24 der

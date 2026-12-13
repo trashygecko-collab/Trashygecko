@@ -1436,7 +1436,7 @@ function blattZeigen() {
   }
   const offen = sp.spieler.filter((p) => !p.bot && !(sp.online && !p.ich));
   el.hinweisBlatt.textContent = sp.online
-    ? "Online: Der Stand kommt vom Connector, sobald alle bereit sind."
+    ? "Online: Der Stand kommt vom Connector, sobald der Gastgeber startet."
     : (offen.length > 1 ? "Am selben Gerät: Punkte besprechen, dann weitergeben." : "");
   el.blatt.hidden = false;
 }

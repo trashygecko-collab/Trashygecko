@@ -157,7 +157,19 @@ noch Einladung noch Übertragung selbst.
 Gemessen am 08.12.2026 gegen einen laufenden Connector: je Spiel ein eigener
 privater Raum, zwei Spieler, dann `create`/`join`/`ready`/`start` und
 Zustandsabruf. „trägt“ heißt: der einheitliche Eintritt funktioniert mit der
-echten Spiel-API.
+echten Spiel-API. Die Spalte „create/join/start“ nennt die Statuscodes des
+Eintrittslaufs; ein `400` heißt, dass die Spiel-API diese Aktion nicht kennt
+(eigene Einladung `invite/accept`), nicht dass der Eintritt trägt. Nach dem
+Register stehen 45 Spiele auf `standard`, 17 auf `einladung`, 1 auf
+`gemeinsam` (malen).
+
+Nachtrag 8.12.2026: Die acht Würfelspiele, Doodle Jump und Risiko haben eine
+Statuszeile im Connector (Titel, Am-Zug/Phase, Ergebnis; im leeren Raum
+„Runde/Rennen/Partie eröffnen“). Seit demselben Tag melden die acht
+Würfelspiele ihre geladene Seite über `WuerfelOnline`
+(`spiele/wuerfelspiele/online.js`), Risiko über `window.Risiko`; beide stehen
+als `fensterApi` im Register. Der automatische Eintritt legt die Partie damit
+selbst an (Zwei-Client-Läufe, siehe Abschnitt 10).
 
 | Spiel | Art | Profil | min–max | create/join/start | Stand |
 | --- | --- | --- | --- | --- | --- |
@@ -178,7 +190,7 @@ echten Spiel-API.
 | `doodlejump` | tisch | echtzeit | 2–6 | 200/200/200 | trägt |
 | `skyjo` | tisch | runde | 2–8 | 200/200/200 | trägt |
 | `maumau` | tisch | runde | 2–7 | 200/200/200 | trägt |
-| `uno` | tisch | runde | 2–4 | 200/200/409 | offen: Erst müssen alle Spieler BEREIT drücken. |
+| `uno` | tisch | runde | 2–4 | 200/200/200 | trägt |
 | `schwimmen` | tisch | runde | 2–9 | 200/200/200 | trägt |
 | `arschloch` | tisch | runde | 3–9 | 200/200/409 | offen: Arschloch braucht mindestens drei Spieler am Tisch. |
 | `poker` | tisch | runde | 2–6 | 200/200/200 | trägt |
@@ -223,22 +235,27 @@ echten Spiel-API.
 | `galgen` | tisch | runde | 2–6 | 200/200/200 | trägt |
 | `quizshow` | tisch | runde | 2–6 | 200/200/200 | trägt |
 | `wortsuche` | tisch | runde | 2–6 | 200/200/200 | trägt |
-| `malen` | gemeinsam | runde | 2–8 | 400/400/400 | kein Start (Malbrett) |### Was am Eintritt noch fehlt
+| `malen` | gemeinsam | runde | 2–8 | 400/400/400 | kein Start (Malbrett) |
 
-- **17 Brettspiele mit eigener Einladung** (`art: einladung`): tictactoe,
+### Was am Eintritt noch fehlt
+
+- **17 Spiele mit eigener Einladung** (`art: einladung`): tictactoe,
   viergewinnt, dame, paare, kaesekaestche, sim, kalaha, streichholzspiel,
   muehle, reversi, hold, mastermind, memory, schach, go, backgammon, tetris.
-  Ihre API kennt `invite/accept/decline` statt `create/join/ready/start`. Der
-  Raumwechsel und das Öffnen der Seite funktionieren schon automatisch, der
-  Start nicht – dafür bekommen sie einen Eintrittsadapter (invite → create,
-  accept → join) oder die vier Standardaktionen.
+  Ihre API kennt `invite/accept/decline` statt `create/join/ready/start`; ein
+  `create` quittiert sie mit 400. Neun von ihnen (tictactoe, viergewinnt,
+  dame, muehle, reversi, mastermind, memory, go, backgammon) laufen trotzdem
+  über `TGBruecke` und sind mit zwei Clients geprüft. Die übrigen acht
+  (paare, kaesekaestche, sim, kalaha, streichholzspiel, hold, tetris, schach)
+  sind Sonderwege bzw. alte Brücke; für einen einheitlichen Eintritt bekommen
+  sie einen Adapter (invite → create, accept → join) oder die vier
+  Standardaktionen.
 - **`halma`**: create verlangt eine Variante/Spielerzahl („Für Klassisches
   Halma sind 2, 4 Spieler erlaubt“). Einstellungen im Register hinterlegen.
 - **`shipcrew`**: create verlangt `runden` (1, 3, 5 oder 10).
-- **`risiko`**: eigener Raumablauf (`modus`, `pause`), Start erst nach
-  Bereitschaft beider – braucht einen Adapter.
-- **`uno`**: startet erst, wenn wirklich alle bereit sind; mit zwei Spielern
-  meldet die API 409, wenn die Bereitschaft nicht beide erreicht hat.
+- **`risiko`**: eigener Raumablauf (`modus`, `pause`); der Gastgeber startet
+  direkt – braucht einen Adapter.
+- **`uno`**: startet direkt, sobald der Gastgeber es auslöst.
 - **`arschloch`**: min 3 – der Eintritt trägt, sobald drei Spieler eingeladen
   sind (Probe mit zwei Spielern ergibt zu Recht 409).
 - **`malen`**: gemeinsames Brett ohne Start (Profil `runde`, Eintritt
@@ -283,15 +300,17 @@ echten Spiel-API.
 | Doodle Jump | echtzeit | Einladung → Auto-Start, gemeldete Höhe auf dem Server, beide Rahmen im Rennen, Statuszeile mit Höhen, Neuladen | 8 Prüfungen grün |
 | Backgammon | runde | Einladung über die Spiel-API → Blau nimmt über den Lobby-Knopf an, Wurf über den Knopf, Zug über das Brett, Würfel und Steine in beiden Rahmen gleich | 12 Prüfungen grün |
 | Go | runde | Einladung über die Spiel-API → Lobby-Knopf, Zug 4/4 über das Brett, Pass des zweiten Spielers, Stein in beiden Rahmen an derselben Stelle | 10 Prüfungen grün |
-| Bingo | runde | „Runde eröffnen“ am leeren Tisch, Beitritt (die Seite tritt im Online-Modus selbst bei), zwei Bereitschaften, Start, Ziehen, Markieren einer gezogenen Zahl, ungültige Marke wird nicht gesendet | 13 Prüfungen grün |
-| Mau Mau | runde | „Tisch eröffnen“ am leeren Tisch, Beitritt und zwei Bereitschaften über die Lobby-Knöpfe, Start, 38–85 Kartenzüge (ziehen, legen, behalten, Farbwahl), Zugwechsel, Spielende mit Sieger, neue Runde per `maumau:reset`, Rahmen-Wiedereintritt | 17 Prüfungen grün |
+| Bingo | runde | „Runde eröffnen“ am leeren Tisch, Beitritt (die Seite tritt im Online-Modus selbst bei), Start, Ziehen, Markieren einer gezogenen Zahl, ungültige Marke wird nicht gesendet | 13 Prüfungen grün |
+| Mau Mau | runde | „Tisch eröffnen“ am leeren Tisch, Beitritt, Start, 38–85 Kartenzüge (ziehen, legen, behalten, Farbwahl), Zugwechsel, Spielende mit Sieger, neue Runde per `maumau:reset`, Rahmen-Wiedereintritt | 17 Prüfungen grün |
 | Mastermind | runde | Einladung über die Spiel-API → „Einladung annehmen“/„Ablehnen“ der Lobby, Rateversuche beider Seiten bis zum Ende (24), gleiche Reihen in beiden Rahmen, Spielende, neue Runde per `mastermind:neu` | 14 Prüfungen grün |
 | Reversi | runde | Einladung über die Spiel-API → Lobby-Knopf, vollständige Partie über das Brett (60 Züge) bis zum Ergebnis, gleiches Brett in beiden Rahmen, Spielende, neue Runde per `reversi:neu` | 14 Prüfungen grün |
-| Cabo, Baccara, 17 und 4, Sechsundsechzig (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Bereit | je 6 Prüfungen grün |
+| Cabo, Baccara, 17 und 4, Sechsundsechzig (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Startknopf | je 6 Prüfungen grün |
 | Uno, Poker, Schwimmen, Skyjo (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Lobby-Knopf (Skyjo über 404) | je 6 Prüfungen grün |
 
-**Nur gemessen (ein Eintrittslauf je Spiel, keine Partie gespielt):** die
-übrigen 58 Spiele der Tabelle oben – Statuscodes und Zustand, kein Spielzug.
+**Nur gemessen (ein Eintrittslauf je Spiel, keine Partie gespielt):** 24 der
+63 Spiele – Statuscodes und Zustand, kein Spielzug. Für diese 24 fehlt ein
+ausreichender Zwei-Client-Test; 39 Spiele haben einen, davon 4 bis zum
+Spielende. Kein Spiel ist offline.
 
 **Nur statisch geprüft:** die Fensterschnittstellen der Spiele, die noch keine
 `TGBruecke`-Anmeldung haben (ihre Seiten und ihre Go-APIs wurden gelesen, nicht
@@ -311,22 +330,66 @@ im Browser gespielt).
    17 und 4, Sechsundsechzig, Uno, Poker, Schwimmen, Skyjo, Lügen Mäxchen,
    Arschloch, Doodle Jump, Backgammon, Go, Bingo, Mau Mau, Mastermind und
    Reversi.
-4. Echtzeitprofile außer Gecko Volley an den Kanal anschließen (die Seiten
+4. Die 28 Sonderwege ohne Brückenanmeldung abbauen oder als Ausnahmen
+   festschreiben: acht Würfelspiele (der-turm, eins-bis-sechzehn, fenster,
+   rentmeister, streichhoelzer, teure-sieben, unter-oder-ueber, wuerfelpoker),
+   sieben Einladungsspiele (paare, kaesekaestche, sim, kalaha,
+   streichholzspiel, hold, tetris) und dreizehn weitere (menschaerger,
+   risiko, schlangen, pong, geckovolley, geckoreborn, tron, bomberman,
+   bubble, snake, einsxeins, galgen, wortsuche).
+5. Echtzeitprofile außer Gecko Volley an den Kanal anschließen (die Seiten
    bringen eigene WS-Clients mit; sie werden auf `TGBruecke`-Meldungen
    umgestellt, nicht auf neue Eigenbauten).
-5. `malen` bleibt bewusst ohne Start.
+6. `malen` bleibt bewusst ohne Start.
+7. (erledigt 8.12.2026) Die acht Würfelspiele und Risiko melden ihre geladene
+   Seite über `WuerfelOnline` bzw. `window.Risiko`; der automatische Eintritt
+   startet sie ohne Lobby-Klick. Die Statuszeile bleibt als Rückfall.
 
 ## 10. Nachweisbare Größen (08.12.2026)
 
 - 63 Spiele im Vertrag, 63 zentrale Einträge; `go test ./...` grün
   (connector 89,1 s, connector-online 56,7 s).
-- 41 von 63 tragen den einheitlichen Eintritt; 17 brauchen den Einladungs-Adapter,
-  5 Einzelfälle (siehe oben).
+- 45 der 63 stehen im Register auf `standard`, 17 auf `einladung`, 1 auf
+  `gemeinsam` (malen). Ein 400 im Eintrittslauf ist kein tragender Eintritt.
 - 9 Spiele im Echtzeitprofil, 54 im Rundenprofil.
+- Statuszeile: 10 Spiele fragen ihren Stand im Connector ab (acht
+  Würfelspiele, Doodle Jump, Risiko); Zwei-Client-Lauf „Der Turm“ 22
+  Prüfungen grün, Statuszeilen aller zehn im leeren Raum geprüft.
+- Automatischer Eintritt: alle acht Würfelspiele und Risiko mit zwei Clients
+  geprüft (Einladung → Start ohne Klick, echte Aktion, gleicher Stand,
+  Neuladen); die fünf übrigen Würfelspiele zusätzlich auf Start und
+  Statuszeile.
+- Automatischer Eintritt, zweite Gruppe: Kniffel, 10.000, Mäxchen, Chicago
+  und Pig (Schnittstelle `Pick`) mit zwei Clients geprüft – Start ohne Klick,
+  je ein Zug bis zum Wechsel, gleicher Stand, keine Seitenfehler.
+- Automatischer Eintritt, dritte Gruppe: die zehn Kartenspiele mit zwei
+  Clients, Arschloch mit drei (es verlangt drei Plätze) – Start ohne Klick,
+  je eine echte Aktion (Karte, Tausch, Passen, Bank legen), gleicher
+  gemeinsamer Stand, keine Seitenfehler.
+- Automatischer Eintritt, vierte Gruppe: 14 Brettspiele mit zwei Clients bis
+  zur echten Aktion geprüft – Tic Tac Toe, Vier gewinnt, Dame, Reversi, Memory,
+  Bingo, Domino, Käsekästchen, Schlangen und Leitern, Gänsespiel, Go, Backgammon,
+  Kalaha, Mühle (Start ohne Klick, Klick ändert den Serverstand, gleicher
+  gemeinsamer Stand, keine Seitenfehler). Neun weitere bleiben mit ihrer
+  `fensterApi` registriert und sind noch nicht fertig angebunden: Paare finden
+  (Seite lehnt Online ab), 21 Streichhölzer (Serverpartie startet nicht), Sim,
+  Hold the Line, Mastermind, Halma, Labyrinth, Schach, Schiffe versenken.
+  Messhinweis: Brettspielseiten reihen einen Klick hinter ihre laufende Abfrage;
+  ohne 10 s Wartezeit wird ein Treffer als Fehlschlag gewertet.
 - Ein `/api/vertrag`-Ruf liefert alle 63 Verträge (einmal je Seite, ~14 KB).
 - 31 Spiele laufen über `TGBruecke` (Pig, 10.000, Tic Tac Toe, Vier gewinnt,
   Memory, Mühle, Dame, Halma, Domino, Gänsespiel, Schiffe, Chicago, Kniffel,
   Ship Captain Crew, Cabo, Baccara, 17 und 4, Sechsundsechzig, Uno, Poker,
   Schwimmen, Skyjo, Lügen Mäxchen, Arschloch, Doodle Jump, Backgammon, Go,
   Bingo, Mau Mau, Mastermind, Reversi), 4 alte Einzelbrücken stehen noch in
-  `connector.html` (labyrinth, malen, quizshow, schach).
+  `connector.html` (labyrinth, malen, quizshow, schach), 28 sind Sonderwege
+  (Abschnitt 9). 9 Spiele haben keinen ausreichenden Zwei-Client-Test.
+
+Behoben am 08.12.2026: Die generische Brücke rief ihren Start-Ruf
+(`start({online:…})`) nie auf – er hing an einer Funktion, die niemand
+aufrief. Dadurch hielt sich 10.000 für ein lokales Spiel und führte den
+Würfelknopf lokal aus, statt `zehntausend:wurf` zu senden. Jetzt ruft die
+Brücke beim Anhängen je Dokument einmal `start` und startet ihren eigenen
+Takt. Geprüft mit zwei Clients: Würfeln kommt beim Server an, beide Seiten
+zeigen denselben Wurf, Zugwechsel und zweiter Wurf laufen (11 Prüfungen),
+die 14 Brettspiele bleiben grün.

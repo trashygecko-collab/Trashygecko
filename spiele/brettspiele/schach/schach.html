@@ -371,8 +371,8 @@ function render(){
     boardEl.appendChild(sq);
   }
 
-  $("whitePlayer").textContent="● "+(Z.modus==="bot"?"DU (WEISS)":"WEISS");
-  $("blackPlayer").textContent="● "+(Z.modus==="bot"?Z.botName:"SCHWARZ");
+  $("whitePlayer").textContent="● "+spielerAnzeige("w");
+  $("blackPlayer").textContent="● "+spielerAnzeige("b");
   $("whitePlayer").classList.toggle("active",state.turn==="w"&&!gameOver);
   $("blackPlayer").classList.toggle("active",state.turn==="b"&&!gameOver);
   $("undo").disabled=history.length===0||Z.online;
@@ -397,7 +397,21 @@ function renderMoves(){
   el.scrollTop=el.scrollHeight;
 }
 function setMessage(text){ $("message").textContent=text; }
-function farbName(c){ return c==="w"?"Weiß":(Z.modus==="bot"?Z.botName:"Schwarz"); }
+function farbName(c){
+  if(c==="w")return "Weiß";
+  if(Z.online)return "Schwarz";
+  return Z.modus==="bot"?Z.botName:"Schwarz";
+}
+/* Nur die Anzeige: Online zählt die Farbe aus dem Serverstand, nicht der
+   lokale Modus. Der Gast ist Schwarz und sieht „DU (SCHWARZ)“.*/
+function spielerAnzeige(farbe){
+  if(Z.online){
+    if(meineFarbe()===farbe)return farbe==="w"?"DU (WEISS)":"DU (SCHWARZ)";
+    return farbe==="w"?"WEISS":"SCHWARZ";
+  }
+  if(farbe==="w")return Z.modus==="bot"?"DU (WEISS)":"WEISS";
+  return Z.modus==="bot"?Z.botName:"SCHWARZ";
+}
 
 function spielfeldZeigen(){
   $("start").hidden=true;

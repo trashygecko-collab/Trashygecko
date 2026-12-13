@@ -49,8 +49,8 @@ const BRUECKE = TGBruecke.anmelden({
   // Statusdarstellung
   status: (game, ich, liste) => "Pig läuft – … Am Zug: " + liste[game.zug].name + ".",
   knoepfe: (game, ich) => ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("pig"), null, "online") }] : [],
-  lobbyStatus: (game, ich, liste) => "Pig: " + liste.length + " am Tisch – warte auf Bereitschaft.",
-  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("pig", ich)   // Mitspielen/Bereit/Los
+  lobbyStatus: (game, ich, liste) => "Pig: " + liste.length + " am Tisch – der Gastgeber startet.",
+  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("pig", ich)   // Mitspielen/Start
 });
 ```
 

@@ -248,6 +248,10 @@ Kennung, Name und Token sind dieselben wie im Connector (`tg-player-id`,
 `tg-player-name`, `token.js`); der Tisch ist die bestehende Spielseite im Overlay, keine
 Kopie. Bereitschaft und Start bleiben dort, die Halle zeigt den Stand und den Chat.
 
+> **Überholt (13.12.2026):** Die Lobby-Bereitschaft ist entfernt. Anwesende Spieler
+> sind automatisch bereit; der Gastgeber startet direkt. Der Beschluss bleibt als
+> historische Aufzeichnung unverändert.
+
 *Warum:* Ein zweiter Raum-, Einladungs- oder Chatweg würde Identitäten und Spielstände
 trennen; der Connector kann das bereits, inklusive Reconnect und Flüstern.
 

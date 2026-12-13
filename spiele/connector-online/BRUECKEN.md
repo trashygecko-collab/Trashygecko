@@ -4,12 +4,12 @@
 
 # Generische Online-Brücke 2.0
 
-Stand: 8. Dezember 2026. Umgestellt und mit zwei Clients geprüft: Pig,
-10.000, Tic Tac Toe, Vier gewinnt, Memory, Mühle, Dame, Halma, Domino,
-Gänsespiel, Schiffe, Chicago, Kniffel, Ship Captain Crew, Cabo, Baccara,
-17 und 4, Sechsundsechzig, Uno, Poker, Schwimmen, Skyjo, Lügen Mäxchen,
-Arschloch, Doodle Jump, Backgammon, Go, Bingo, Mau Mau, Mastermind und
-Reversi. 4 Spiele hängen noch an ihren alten Brücken.
+Stand: 8. Dezember 2026. Von den **63** Spielen des Registers laufen **31**
+über `TGBruecke` – 26 vollständig, 5 als Hybrid mit eigener Seiten-API
+(Halma, Domino, Gänsespiel, Kniffel, Ship Captain Crew). **4** Spiele hängen
+noch an ihren alten Einzelbrücken, **28** sind Sonderwege ohne
+Brückenanmeldung. Einen Zwei-Client-Nachweis gibt es für **39** Spiele,
+für **24** fehlt er.
 
 ## Ziel
 
@@ -49,8 +49,8 @@ const BRUECKE = TGBruecke.anmelden({
   // Statusdarstellung
   status: (game, ich, liste) => "Pig läuft – … Am Zug: " + liste[game.zug].name + ".",
   knoepfe: (game, ich) => ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("pig"), null, "online") }] : [],
-  lobbyStatus: (game, ich, liste) => "Pig: " + liste.length + " am Tisch – warte auf Bereitschaft.",
-  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("pig", ich)   // Mitspielen/Bereit/Los
+  lobbyStatus: (game, ich, liste) => "Pig: " + liste.length + " am Tisch – der Gastgeber startet.",
+  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("pig", ich)   // Mitspielen/Start
 });
 ```
 
@@ -129,9 +129,10 @@ Ereignisse.
 Für diese einunddreißig Spiele sind die alten Funktionen (`pigBrueckeAn`,
 `refreshPig`, `pigTaktStarten`, `muehleBrueckeAn`, `refreshDomino`,
 `caboBrueckeAn`, `caboTaktStoppen`, `pokerBrueckeAn`, `refreshSkyjo`, …) aus
-`connector.html` **entfernt**; die Brücke ist die einzige Online-Anbindung.
-Die übrigen **4** Spiele hängen weiter an ihren alten Brücken (siehe
-unten) und werden erst nach einem Zwei-Client-Nachweis umgestellt.
+`connector.html` **entfernt**. Bei 26 von ihnen ist die Brücke die einzige
+Online-Anbindung; die fünf Hybride führen ihre Partie zusätzlich über die
+eigene Seiten-API und liefern aus `stand` `null`. Daneben hängen **4** Spiele
+an ihren alten Brücken und **28** haben keine Brückenanmeldung (siehe unten).
 
 ## Die übrigen 4 alten Brücken
 
@@ -146,6 +147,58 @@ einem Zwei-Client-Nachweis je Spiel – dieselbe Regel, mit der die
 einunddreißig umgestellten Spiele geprüft wurden. Spiele mit eigenem
 Brücken-Skript (`pong-bruecke.js`, `gecko-volley-bruecke.js`,
 `gecko-reborn-bruecke.js`) zählen nicht zu diesen 4.
+
+## Die 28 Sonderwege
+
+Diese Spiele haben keine `TGBruecke`-Anmeldung. Sie übertragen ihren Stand
+über eine eigene Seiten-API oder ein eigenes Brücken-Skript. Am 8.12.2026 aus
+dem Register gezählt (63 − 31 − 4):
+
+- **acht Würfelspiele:** der-turm, eins-bis-sechzehn, fenster, rentmeister,
+  streichhoelzer, teure-sieben, unter-oder-ueber, wuerfelpoker – ihnen fehlt
+  der Statusabruf in `SPIEL_ABFRAGEN`.
+- **sieben Einladungsspiele:** paare, kaesekaestche, sim, kalaha,
+  streichholzspiel, hold, tetris – `invite/accept` statt
+  `create/join/ready/start`.
+- **dreizehn weitere:** menschaerger, risiko, schlangen, pong, geckovolley,
+  geckoreborn, tron, bomberman, bubble, snake, einsxeins, galgen, wortsuche –
+  eigene Seiten-API bzw. eigenes Brücken-Skript (`pong-bruecke.js`,
+  `gecko-volley-bruecke.js`, `gecko-reborn-bruecke.js`); auch `risiko` hat
+  keinen Statusabruf in `SPIEL_ABFRAGEN`.
+
+### Statuszeile der Sonderwege (8.12.2026)
+
+Die acht Würfelspiele, Doodle Jump und Risiko haben jetzt eine Statuszeile im
+Connector. Er fragt dafür dieselbe API ab, die auch die Seite liest
+(`/api/wuerfel?…&action=stand`, `/api/doodlejump`, `/api/risiko`) und zeigt
+Titel, Am-Zug bzw. Phase und Ergebnis. Im leeren Raum bietet er „Runde
+eröffnen“ (Würfel), „Rennen eröffnen“ (Doodle Jump) bzw. „Partie eröffnen“
+(Risiko) an, danach „Mitspielen“, „Bereit“ und „Los“. Dafür gehört die im
+Rahmen offene Partie immer zum Abfragekreis (`framePartie.gameId`), nicht nur
+eine laufende Einladung.
+
+**Automatischer Eintritt (8.12.2026):** Die acht Würfelspiele melden ihre
+geladene Seite über die gemeinsame Fensterschnittstelle `WuerfelOnline`
+(`start`, `bereit`, `zustand`, `aktion` in `wuerfelspiele/online.js`), Risiko
+über sein vorhandenes `window.Risiko`. Beide stehen jetzt als `fensterApi` im
+Register; der Connector meldet die Seite (`action=seite`), der Server legt die
+Partie selbst an. Geprüft mit zwei Clients: alle acht Würfelspiele und Risiko
+starten nach der Einladung ohne einen einzigen Lobby-Klick.
+
+Dieselbe Schnittstelle bringen die fünf älteren Würfelspiele in
+`brettspiele/` mit – `Kniffel`, `Zehntausend`, `Maexchen`, `Chicago` und Pig
+unter dem Namen `Pick`. Sie stehen seit dem 8.12.2026 ebenfalls als
+`fensterApi` im Register und starten nach einer Einladung ohne Lobby-Klick.
+
+Dasselbe gilt für die zehn Kartenspiele in `kartenspiele/` (Skyjo, MauMau,
+Uno, Schwimmen, Arschloch, Poker, Cabo, Siebzehn, Baccara, Sechsundsechzig).
+Arschloch verlangt für den Start drei Plätze; seine Seite schaltet sich seit
+dem 8.12.2026 auch über `?room=&id=` selbst auf online, ohne Aufruf von außen.
+
+Für sie gilt dieselbe Regel: Umstellung auf `TGBruecke` erst nach einem
+Zwei-Client-Nachweis. Nur für einen Teil von ihnen liegt einer vor (u. a.
+Tron, Tetris, Bomberman, Pong, Snake, Bubble); insgesamt fehlt ein
+ausreichender Zwei-Client-Test für **24 der 63** Spiele.
 
 ## Automatischer Eintritt und Start nach Einladung
 
@@ -221,3 +274,23 @@ Prüfungen grün, dazu die leeren Räume mit „Partie eröffnen“ (Halma 4, Sc
 Schwimmen, Skyjo, Lügen Mäxchen je 6) sowie „Runde eröffnen“ (Arschloch 6,
 Bingo 1) und „Rennen eröffnen“ (Doodle Jump 6). Einzelheiten
 in `CONNECTOR2.md`.
+
+Gruppe 5 (Brettspiele im automatischen Eintritt, Register-`fensterApi`):
+14 Spiele mit zwei Clients bis zu einer echten Aktion geprüft – Start ohne Klick,
+Klick ändert den Serverstand, gleicher gemeinsamer Stand, Statuszeile und Seite
+ohne Fehler: Tic Tac Toe, Vier gewinnt, Dame, Reversi, Memory, Bingo, Domino,
+Käsekästchen, Schlangen und Leitern, Gänsespiel, Go, Backgammon, Kalaha, Mühle.
+Neun Spiele bleiben registriert und sind noch nicht fertig angebunden: Paare
+finden (Seite lehnt Online ab), 21 Streichhölzer (Serverpartie startet nicht),
+Sim, Hold the Line, Mastermind, Halma, Labyrinth, Schach, Schiffe versenken.
+Für alle neun gilt: Fensterschnittstelle vorhanden, aber noch kein Zwei-Client-
+Nachweis bis zur echten Aktion.
+
+Behoben am 08.12.2026: Die generische Brücke rief ihren Start-Ruf
+(`start({online:…})`) nie auf – er hing an einer Funktion, die niemand
+aufrief. Dadurch hielt sich 10.000 für ein lokales Spiel und führte den
+Würfelknopf lokal aus, statt `zehntausend:wurf` zu senden. Jetzt ruft die
+Brücke beim Anhängen je Dokument einmal `start` und startet ihren eigenen
+Takt. Geprüft mit zwei Clients: Würfeln kommt beim Server an, beide Seiten
+zeigen denselben Wurf, Zugwechsel und zweiter Wurf laufen (11 Prüfungen),
+die 14 Brettspiele bleiben grün.

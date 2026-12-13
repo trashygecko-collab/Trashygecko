@@ -651,15 +651,15 @@ bei seinem eigenen Umbau.
 - **Startbildschirm:** Modus (gegen Bots / mehrere am Gerät), Bot-Anzahl 1–5,
   Stufe, Spieler 2–6, Stil-Kacheln und die Regeln; gespeichert in
   `chicago-modus|stufe|bots|spieler|stil`. Im Connector erscheint statt der
-  Auswahl die Lobby („Runde eröffnen“, „Mitspielen“, „Bereit“, „Spiel
-  starten“); der Connector-Stil hat Vorrang (`einstellungen().stilWahl`).
+  Auswahl die Lobby („Runde eröffnen“, „Mitspielen“, „Spiel starten“); der
+  Connector-Stil hat Vorrang (`einstellungen().stilWahl`).
 - **Online-Brücke:** `spiele/connector/connector.html` und
   `connector-online/connector.html` (byte-gleich) nennen `Chicago` in
   `SPIEL_API_NAMEN`, `chicago:refreshChicago` in `SPIEL_ABFRAGEN` und haben
   die Brücke `chicagoSpiel/Spielstand/Warten/Aktion/BrueckeAn/TaktStarten`
   (1-s-Takt nur bei offenem Chicago-Rahmen). Das Spiel meldet
-  `chicago:wurf|halten|weitergeben|drehen|weiter|neu|bereit-melden|start|
-  create|beitreten`, der Connector antwortet mit
+  `chicago:wurf|halten|weitergeben|drehen|weiter|neu|start|create|beitreten`,
+  der Connector antwortet mit
   `start({stil,online:{id,name,marke}})` und `aktion("stand",{spiel})`.
   Geprüft mit zwei Rahmen und gestubbtem Server: Lobby, `create`, Stand,
   Weitergeben, `:ende` genau einmal, `stop()` → `{ok:true,ignoriert:true}`.

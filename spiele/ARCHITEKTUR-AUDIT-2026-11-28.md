@@ -1,5 +1,10 @@
 # Architektur-Audit der Go-Spielimplementierungen
 
+> **Hinweis (13.12.2026):** Die Stellen in diesem Dokument zur Lobby-Bereitschaft
+> („Bereit“-Knopf, `/api/bereit`, `bereit.go`) sind überholt. Seit dem 13.12.2026
+> sind alle anwesenden Spieler automatisch bereit; der Gastgeber startet direkt.
+> Der Text bleibt als historische Aufzeichnung unverändert.
+
 **Stand:** 28.11.2026 · **Bezug:** SPIELE-SCHNITTSTELLE 2.0 · **Fassungen:** `Homepage` und `GitHub/Homepage`
 
 ## 1. Messbasis

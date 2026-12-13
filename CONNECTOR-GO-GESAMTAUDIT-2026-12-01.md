@@ -1,5 +1,10 @@
 # Connector-Go-Gesamtaudit – 1. Dezember 2026
 
+> **Hinweis (13.12.2026):** Die Stellen in diesem Dokument zur Lobby-Bereitschaft
+> („Bereit“-Knopf, `/api/bereit`, `bereit.go`) sind überholt. Seit dem 13.12.2026
+> sind alle anwesenden Spieler automatisch bereit; der Gastgeber startet direkt.
+> Der Text bleibt als historische Aufzeichnung unverändert.
+
 **Gegenstand:** Go-Connector (`spiele/connector` und `spiele/connector-online`)
 **Entwicklungsquelle (D):** `C:\Users\DarkP\Documents\Homepage`
 **Git-/Veröffentlichungskopie (G):** `C:\Users\DarkP\Documents\GitHub\Homepage`
