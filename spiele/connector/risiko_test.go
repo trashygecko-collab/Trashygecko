@@ -385,6 +385,75 @@ func TestRisikoSpeichernUndLaden(t *testing.T) {
 	}
 }
 
+// Gespeicherte Stände ohne fortsetzbare Partie dürfen beim Start nicht als
+// Tisch zurückkommen: Eine Lobby blockiert den Raum dauerhaft, eine beendete
+// Partie lässt weder Beitritt noch Revanche zu. Nur eine laufende Partie
+// bleibt; sie wird über „rejoin“ fortgesetzt.
+func TestRisikoStandOhneFortsetzungWirdVerworfen(t *testing.T) {
+	alt := risikoStaendeOrdner
+	risikoStaendeOrdner = t.TempDir()
+	defer func() { risikoStaendeOrdner = alt }()
+	defer func() {
+		delete(rooms, "TG-LOBBY")
+		delete(rooms, "TG-ENDE")
+		delete(rooms, "TG-KLEIN")
+		delete(rooms, "TG-LAUF")
+	}()
+
+	anlegen := func(code string, g *RisikoSpiel) string {
+		risikoSpeichern(&Room{Code: code, Name: "Halle", Risiko: g})
+		delete(rooms, code)
+		pfad := risikoStandPfad(code)
+		if _, err := os.Stat(pfad); err != nil {
+			t.Fatalf("%s: kein Spielstand: %v", code, err)
+		}
+		return pfad
+	}
+	zweiSitze := func() *RisikoSpiel {
+		g := risikoNeueLobby("anna", "Anna", 2)
+		g.Spieler = append(g.Spieler, RisikoSpieler{ID: "ben", Name: "Ben", Team: -1})
+		return g
+	}
+
+	lobbyPfad := anlegen("TG-LOBBY", zweiSitze())
+	fertig := zweiSitze()
+	fertig.Status = risikoStatusBeendet
+	fertigPfad := anlegen("TG-ENDE", fertig)
+	aktiv := zweiSitze()
+	for i := range aktiv.Spieler {
+		aktiv.Spieler[i].Bereit = true
+	}
+	if err := risikoStarten(aktiv, "anna", time.Now()); err != nil {
+		t.Fatalf("Start fehlgeschlagen: %v", err)
+	}
+	anlegen("TG-LAUF", aktiv)
+
+	// Auch eine umbenannte Datei muss weg sein: geräumt wird die Datei, die
+	// gelesen wurde, nicht ein aus dem Code abgeleiteter Name.
+	umbenannt := filepath.Join(risikoStaendeOrdner, "risiko-alt.json")
+	if err := os.Rename(anlegen("TG-KLEIN", zweiSitze()), umbenannt); err != nil {
+		t.Fatalf("umbenennen: %v", err)
+	}
+
+	// Alle Dateien liegen nebeneinander; ein Lauf räumt nur die unnützen ab.
+	risikoStaendeLaden()
+
+	for code, pfad := range map[string]string{
+		"TG-LOBBY": lobbyPfad, "TG-ENDE": fertigPfad, "TG-KLEIN": umbenannt,
+	} {
+		if rooms[code] != nil {
+			t.Fatalf("%s wurde geladen", code)
+		}
+		if _, err := os.Stat(pfad); !os.IsNotExist(err) {
+			t.Fatalf("%s blieb als Datei liegen", code)
+		}
+	}
+	geladen := rooms["TG-LAUF"]
+	if geladen == nil || geladen.Risiko == nil || geladen.Risiko.Status != risikoStatusAktiv {
+		t.Fatal("laufende Partie wurde beim Laden verworfen")
+	}
+}
+
 func TestRisikoLobbyUndStart(t *testing.T) {
 	alt := risikoStaendeOrdner
 	risikoStaendeOrdner = t.TempDir()
