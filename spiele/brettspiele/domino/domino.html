@@ -215,14 +215,13 @@ html[data-stil="klassisch"] .ende-knopf small{color:#9dbba9}
 <main class="app">
   <header class="kopf">
     <div class="marke"><small>Doppelsechs · 2 Spieler</small></div>
-    <span class="lage" id="lage">Bereit</span>
+    <span class="lage" id="lage">Keine Runde</span>
     <div class="leiste" id="startLeiste">
       <button class="aktion haupt" id="btnComputer">Gegen Bot</button>
       <button class="aktion" id="btnZweit">Zu zweit</button>
     </div>
     <div class="leiste versteckt" id="onlineLeiste">
       <button class="aktion haupt" id="btnErstellen">Runde eröffnen</button>
-      <button class="aktion" id="btnBereit">Bereit</button>
       <button class="aktion" id="btnLos">Los</button>
     </div>
     <div class="stand aus" id="stand"></div>
@@ -713,7 +712,6 @@ function zeichneOnline() {
     btnZiehen.disabled = true;
     btnPassen.disabled = true;
     $("btnErstellen").classList.remove("versteckt");
-    $("btnBereit").classList.add("versteckt");
     $("btnLos").classList.add("versteckt");
     return;
   }
@@ -762,11 +760,9 @@ function zeichneOnline() {
     ergebnisZeigen(g.spieler[g.gewinner].name + " gewinnt", g.spieler[g.gewinner].id === MYID);
   } else ergebnisZeigen("");
   $("btnErstellen").classList.toggle("versteckt", true);
-  $("btnBereit").classList.toggle("versteckt", g.status !== "invited");
   $("btnLos").classList.toggle("versteckt", g.status !== "invited");
   if (g.status === "invited") {
-    $("btnBereit").textContent = ich && ich.ready ? "Nicht bereit" : "Bereit";
-    $("btnLos").textContent = "Los (" + g.spieler.filter((s) => s.ready).length + "/" + g.spieler.length + " bereit)";
+    $("btnLos").textContent = "Los";
   }
 }
 
@@ -832,7 +828,6 @@ $("btnGabe").addEventListener("click", () => {
   zeichne();
 });
 $("btnErstellen").addEventListener("click", () => schicke("create"));
-$("btnBereit").addEventListener("click", () => schicke("ready"));
 $("btnLos").addEventListener("click", () => schicke("start"));
 
 // Tastatur: Z ziehen, P passen, Escape hebt die Seitenwahl auf.
@@ -1004,7 +999,6 @@ const dominoApi = Object.freeze({
         spieler: g && Array.isArray(g.spieler) ? g.spieler.map((x) => ({
           id: x.id, name: x.name, punkte: x.punkte || 0,
           steine: Array.isArray(x.hand) ? x.hand.length : (x.anzahl || 0),
-          ready: !!x.ready
         })) : [],
         stil: dominoStil()
       };

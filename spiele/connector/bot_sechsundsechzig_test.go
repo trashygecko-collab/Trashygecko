@@ -31,9 +31,6 @@ func sechsTestTisch(t *testing.T, stufe string) *Room {
 	}
 	g.Spieler = append(g.Spieler, sechsundsechzigNeuerSpieler("mensch", "Mensch"))
 	g.Spieler = append(g.Spieler, sechsundsechzigNeuerSpieler(botID(1), testBotName(1)))
-	for i := range g.Spieler {
-		g.Spieler[i].Ready = true
-	}
 	room.Sechsundsechzig = g
 	if _, meldung := sechsundsechzigAktion(room, "mensch", "start", 0, 0); meldung != "" {
 		t.Fatalf("Start klappt nicht: %s", meldung)

@@ -25,7 +25,6 @@ type ZTPlayer struct {
 	Name   string `json:"name"`
 	Color  string `json:"color"`
 	Punkte int    `json:"punkte"`
-	Ready  bool   `json:"ready"`
 }
 
 type ZehnTausendGame struct {
@@ -422,26 +421,6 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 			SenderID: input.ID,
 		})
 
-	case "ready":
-		game := room.ZehnTausend
-		if game == nil || game.Status != "invited" {
-			mu.Unlock()
-			http.Error(w, "Bereit drücken geht nur, solange die Runde noch nicht läuft.", http.StatusConflict)
-			return
-		}
-		seat := ztFindPlayer(game, input.ID)
-		if seat < 0 {
-			mu.Unlock()
-			http.Error(w, "Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
-			return
-		}
-		game.Players[seat].Ready = !game.Players[seat].Ready
-		if game.Players[seat].Ready {
-			game.Note = player.Name + " ist bereit."
-		} else {
-			game.Note = player.Name + " wartet noch."
-		}
-
 	case "start":
 		game := room.ZehnTausend
 		if game == nil || game.Status != "invited" {
@@ -458,13 +437,6 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 			mu.Unlock()
 			http.Error(w, "10.000 braucht mindestens zwei Spieler am Tisch.", http.StatusConflict)
 			return
-		}
-		for _, p := range game.Players {
-			if !p.Ready {
-				mu.Unlock()
-				http.Error(w, "Erst müssen alle Spieler BEREIT drücken.", http.StatusConflict)
-				return
-			}
 		}
 		game.Status = "active"
 		game.Current = 0
@@ -567,7 +539,7 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 		for i, p := range game.Players {
 			fresh.Players = append(fresh.Players, ztNewPlayer(p.ID, p.Name, i))
 		}
-		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
+		fresh.Note = "Neue Runde – der Gastgeber startet."
 		room.ZehnTausend = fresh
 
 	default:

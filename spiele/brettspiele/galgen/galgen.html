@@ -234,7 +234,7 @@ html[data-stil="maedchen"] #btnStart{color:#fff6fa}
 
 <main class="app" id="spielFeld" hidden>
   <header class="kopf">
-    <small id="lage">Bereit</small>
+    <small id="lage">Keine Runde</small>
     <div class="leiste versteckt" id="onlineLeiste">
       <button class="aktion haupt" id="btnErstellen">Runde eröffnen</button>
       <select id="varianteLokal" class="versteckt" aria-label="Variante im lokalen Raum">
@@ -244,7 +244,6 @@ html[data-stil="maedchen"] #btnStart{color:#fff6fa}
         <option value="leicht">Leicht (kurze Wörter)</option>
       </select>
       <button class="aktion versteckt" id="btnBeitreten">Mitspielen</button>
-      <button class="aktion" id="btnBereit">Bereit</button>
       <button class="aktion" id="btnLos">Los</button>
     </div>
   </header>
@@ -607,7 +606,6 @@ function zeichneOnline() {
     elNotiz.textContent = "Eröffne eine Runde – Mitspieler treten im Raum bei.";
     elEnde.classList.add("versteckt");
     $("btnErstellen").classList.remove("versteckt");
-    $("btnBereit").classList.add("versteckt");
     $("btnLos").classList.add("versteckt");
     zeichneGalgen(0, 1);
     return;
@@ -631,7 +629,7 @@ function zeichneOnline() {
     const p = document.createElement("p");
     p.className = "sp" + (g.status === "spiel" && i === g.zug ? " dran" : "");
     const n = document.createElement("span");
-    n.textContent = s.name + (s.id === MYID ? " (du)" : "") + (s.ready ? "" : " · nicht bereit");
+    n.textContent = s.name + (s.id === MYID ? " (du)" : "");
     const b = document.createElement("b");
     b.textContent = s.punkte + " Punkte";
     p.append(n, b);
@@ -649,11 +647,9 @@ function zeichneOnline() {
   $("btnErstellen").classList.toggle("versteckt", !!g);
   $("varianteLokal").classList.toggle("versteckt", !(LOKAL && !g));
   $("btnBeitreten").classList.toggle("versteckt", !(LOKAL && g && g.status === "invited" && !ich));
-  $("btnBereit").classList.toggle("versteckt", !g || g.status !== "invited");
   $("btnLos").classList.toggle("versteckt", !g || g.status !== "invited");
   if (g.status === "invited") {
-    $("btnBereit").textContent = ich && ich.ready ? "Nicht bereit" : "Bereit";
-    $("btnLos").textContent = "Los (" + g.spieler.filter((s) => s.ready).length + "/" + g.spieler.length + " bereit)";
+    $("btnLos").textContent = "Los";
   }
   elEnde.classList.toggle("versteckt", g.status !== "ende");
 
@@ -684,7 +680,6 @@ $("btnNeu").addEventListener("click", () => {
 });
 $("btnErstellen").addEventListener("click", () => schicke("create", { variante: LOKAL ? $("varianteLokal").value : $("variante").value }));
 $("btnBeitreten").addEventListener("click", () => schicke("join"));
-$("btnBereit").addEventListener("click", () => schicke("ready"));
 $("btnLos").addEventListener("click", () => schicke("start"));
 
 function zeichne() {
@@ -700,7 +695,7 @@ function zeichne() {
   elSpieler.innerHTML = "";
   elLog.innerHTML = "";
   elEnde.classList.add("versteckt");
-  elLage.textContent = "Bereit";
+  elLage.textContent = "Keine Runde";
   zeichneGalgen(0, 1);
 }
 

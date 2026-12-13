@@ -1139,30 +1139,26 @@ function onlineMeldung() {
   const sp = onlineSpieler();
   const du = Number.isInteger(O.du) ? O.du : -1;
   const meiner = du >= 0;
-  const alleBereit = sp.length >= 2 && sp.every(p => p.ready);
-  const key = "invite|" + JSON.stringify(sp.map(p => [p.name, p.ready])) + "|" + du + "|" + (O.hostId || "") + "|" + onlineFehler;
+  const key = "invite|" + JSON.stringify(sp.map(p => p.name)) + "|" + du + "|" + (O.hostId || "") + "|" + onlineFehler;
   if (key === onlineMeldungKey) return;
   onlineMeldungKey = key;
   const knoepfe = [];
   if (!meiner) {
    knoepfe.push({ label: "Mitspielen", haupt: true, aktion: () => ereignis("pong:beitreten", {}) });
   } else {
-   knoepfe.push({ label: meiner === true && sp[du] && sp[du].ready ? "Doch nicht bereit" : "Bereit", haupt: true, aktion: () => ereignis("pong:bereit", {}) });
    if (du === 0) {
-    knoepfe.push({ label: "Partie starten", aus: !alleBereit, aktion: () => ereignis("pong:start", {}) });
+    knoepfe.push({ label: "Partie starten", aus: sp.length < 2, aktion: () => ereignis("pong:start", {}) });
    }
   }
   knoepfe.push({ label: "Startseite", aktion: () => zumStart() });
   zeigeMeldung({
    titel: "PONG",
-   liste: sp.map(p => p.name + (p.ready ? " · bereit" : "") + (p.id === O.hostId ? " · Gastgeber" : "")),
+   liste: sp.map(p => p.name + (p.id === O.hostId ? " · Gastgeber" : "")),
    text: !meiner
-    ? "Ein Platz ist noch frei. Mitspielen – danach beide BEREIT drücken."
+    ? "Ein Platz ist noch frei. Mitspielen."
     : sp.length < 2
      ? "Warte auf den zweiten Spieler. Der Tisch ist offen."
-     : alleBereit
-      ? "Beide sind bereit. Der Gastgeber startet die Partie."
-      : "Beide drücken BEREIT, dann startet der Gastgeber.",
+     : "Der Gastgeber startet die Partie.",
    knoepfe: knoepfe
   });
   return;
@@ -1636,7 +1632,6 @@ function apiAktion(name, daten) {
    return { ok: true, x: x };
   }
   case "beitreten":
-  case "bereit":
   case "starten":
   case "create":
    if (!online) return { ok: false, fehler: "aktion-nicht-erlaubt" };
@@ -1667,7 +1662,7 @@ function apiZustand() {
   online: online, phase: zustand, tick: tick,
   punkte: punkte.slice(),
   spieler: online
-   ? sp.map(p => ({ id: p.id, name: p.name, punkte: p.punkte, ready: p.ready }))
+   ? sp.map(p => ({ id: p.id, name: p.name, punkte: p.punkte }))
    : [{ name: namenLokal()[0], punkte: punkte[0] }, { name: namenLokal()[1], punkte: punkte[1] }],
   ball: online && O && O.ball
    ? { x: Math.round(O.ball.x * 10) / 10, y: Math.round(O.ball.y * 10) / 10, vx: O.ball.vx, vy: O.ball.vy, r: BALL_R }

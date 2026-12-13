@@ -121,7 +121,6 @@ button{font:inherit}
 .spielerZeile .abzeichen.mensch{border-color:var(--gold);color:var(--gold-hell)}
 .spielerZeile .abzeichen.bot{border-color:var(--rand);color:var(--muted)}
 .spielerZeile .abzeichen.du{background:color-mix(in srgb,var(--gold) 16%,var(--panel));border-color:var(--gold)}
-.spielerZeile .abzeichen.bereit{border-color:var(--ok);color:var(--ok)}
 .stilKnoepfe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .stil-knopf{display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:7px;cursor:pointer;
  border:1px solid var(--rand-2);background:var(--panel);color:var(--muted);font-size:11px;text-align:left}
@@ -139,7 +138,6 @@ button{font:inherit}
 .sitzPille{padding:3px 7px;border-radius:999px;border:1px solid var(--rand-2);background:var(--panel);
  font-size:11px;color:var(--text)}
 .sitzPille.ich{border-color:var(--gold);color:var(--gold-hell)}
-.sitzPille.bereit::after{content:" ✓";color:var(--ok)}
 
 /* ---------------------------------------------------------------- Tisch */
 #spieltisch{display:none;flex:1 1 auto;min-height:0;flex-direction:column;
@@ -1094,7 +1092,7 @@ function sicht(){
   const karte=k=>k?{farbe:k.color==="wild"?"wild":(LOKAL_FARBE[k.color]||k.color),wert:k.value}:null;
   return {
    online:true,status:g.status,phase:phaseMap[g.phase]||g.phase,
-   seats:(g.seats||[]).map((s,i)=>({name:s.name,count:s.count,punkte:s.punkte||0,bot:!!s.bot,bereit:!!s.ready,aktiv:i===g.current})),
+   seats:(g.seats||[]).map((s,i)=>({name:s.name,count:s.count,punkte:s.punkte||0,bot:!!s.bot,aktiv:i===g.current})),
    hand:(g.hand||[]).map(karte),playable:g.playable||[],top:karte(g.top),
    farbe:LOKAL_FARBE[g.activeColor]||g.activeColor,
    richtung:g.direction||1,zug:g.current,runde:g.runde||1,ziel:g.ziel||ZIEL,
@@ -1102,8 +1100,7 @@ function sicht(){
    mustChallenge:!!g.mustChallenge,unoSitz:g.pendingUno>=0?g.pendingUno:-1,
    challenge:g.challenge,sieger:g.winner||"",matchSieger:g.matchSieger||"",
    notiz:g.note||"",ich:g.you,
-   host:!!((g.seats||[])[g.you]&&(g.seats||[])[g.you].id===g.hostId),
-   ready:(g.seats||[]).some(s=>s.id===g.you&&s.ready)
+   host:!!((g.seats||[])[g.you]&&(g.seats||[])[g.you].id===g.hostId)
   };
  }
  if(!spiel)return null;
@@ -1117,13 +1114,13 @@ function sicht(){
  const handeln=phase==="spielen"&&spiel.zug===ich&&!spiel.spieler[ich].bot;
  return {
   online:false,status:phase==="start"?"invited":"active",phase:phase,
-  seats:spiel.spieler.map((p,i)=>({name:p.name,count:p.hand.length,punkte:p.punkte,bot:p.bot,bereit:false,aktiv:i===spiel.zug})),
+  seats:spiel.spieler.map((p,i)=>({name:p.name,count:p.hand.length,punkte:p.punkte,bot:p.bot,aktiv:i===spiel.zug})),
   hand:spiel.spieler[ich].hand,playable:spiel.spieler[ich].hand.map(k=>handeln&&passtAuf(k)),
   top:spiel.oben,farbe:spiel.farbe,richtung:spiel.richtung,zug:spiel.zug,
   runde:spiel.runde,ziel:spiel.ziel,punkte:spiel.spieler[ich].punkte,
   drawn:spiel.drawn,mustColor:phase==="farbe",mustChallenge:phase==="challenge"&&!!spiel.challenge&&spiel.challenge.challenger===ich,
   unoSitz:spiel.unoSitz,challenge:spiel.challenge,sieger:spiel.sieger,matchSieger:spiel.matchSieger,
-  notiz:spiel.notiz,ich:ich,host:true,ready:true
+  notiz:spiel.notiz,ich:ich,host:true
  };
 }
 
@@ -1278,21 +1275,19 @@ function onlineLage(){
  const sitz=g&&g.you>=0?seats[g.you]:null;
  return {
   g:g,seats:seats,sitz:sitz,drin:!!sitz,
-  host:!!(sitz&&g&&sitz.id===g.hostId),bereit:!!(sitz&&sitz.ready),
-  anzahl:seats.length,alleBereit:seats.length>=2&&seats.every(x=>!!x.ready),
+  host:!!(sitz&&g&&sitz.id===g.hostId),
+  anzahl:seats.length,
   status:g?g.status:""
  };
 }
 function onlineHinweisText(l){
  if(!online)return "Online läuft über den gemeinsamen Connector: dort Spielraum und UNO öffnen – keine zweite Raumverwaltung.";
  if(!l.g)return "Noch kein Tisch. Eröffne eine Runde; Mitspieler kommen über dieselbe UNO-Spielkarte dazu.";
- if(!l.drin)return l.status==="invited"?"Der Tisch ist offen. Tritt bei und drücke danach BEREIT.":"Am Tisch läuft bereits eine Runde.";
+ if(!l.drin)return l.status==="invited"?"Der Tisch ist offen. Tritt bei.":"Am Tisch läuft bereits eine Runde.";
  if(l.status==="invited"){
   if(l.host&&l.anzahl<2)return "Du bist Gastgeber. Lade mindestens eine Person ein.";
-  if(l.host&&!l.alleBereit)return "Du bist Gastgeber. Sobald alle BEREIT sind, kannst du starten.";
-  if(l.host)return "Alle sind bereit. Du startest die Runde.";
-  if(!l.bereit)return "Drücke BEREIT, dann kann der Gastgeber starten.";
-  return "Du bist bereit. Der Gastgeber startet die Runde.";
+  if(l.host)return "Du bist Gastgeber. Du kannst die Runde starten.";
+  return "Der Gastgeber startet die Runde.";
  }
  if(l.status==="active")return "Die Runde läuft am Tisch.";
  if(l.status==="finished")return "Die Runde ist beendet. Der Gastgeber startet die nächste.";
@@ -1308,7 +1303,7 @@ function zeichneSpielerListe(s){
   if(g){
    zeilen=(g.seats||[]).map((p,i)=>({
     name:p.name,label:p.bot?(BOT_STUFEN[p.stufe]||BOT_STUFEN[botStufe]).name:"Mensch",
-    badges:[i===g.you?"DU":"", i===g.you&&p.id===g.hostId?"Gastgeber":"", p.ready?"Bereit":""].filter(Boolean),
+    badges:[i===g.you?"DU":"", i===g.you&&p.id===g.hostId?"Gastgeber":""].filter(Boolean),
     bot:!!p.bot
    }));
   }else{
@@ -1326,7 +1321,7 @@ function zeichneSpielerListe(s){
   const el=document.createElement("div"); el.className="spielerZeile";
   el.innerHTML='<span class="wer"><b>'+esc(z.name)+'</b><small>'+esc(z.label)+'</small></span>';
   z.badges.forEach(b=>{
-   const a=document.createElement("span"); a.className="abzeichen "+(b==="DU"?"du":(b==="BOT"?"bot":(b==="Bereit"?"bereit":"mensch")));
+   const a=document.createElement("span"); a.className="abzeichen "+(b==="DU"?"du":(b==="BOT"?"bot":"mensch"));
    a.textContent=b; el.appendChild(a);
   });
   box.appendChild(el);
@@ -1341,8 +1336,7 @@ function onlineHauptAktion(){
  if(!l.g){ sende("create",{}); return; }
  if(!l.drin){ if(l.status==="invited")sende("join",{}); return; }
  if(l.status==="invited"){
-  if(!l.bereit){ sende("ready",{}); return; }
-  if(l.host&&l.alleBereit&&l.anzahl>=2){ sende("start",{}); return; }
+  if(l.host&&l.anzahl>=2){ sende("start",{}); return; }
   return;
  }
  if(l.status==="active"||l.status==="finished")betreten();
@@ -1384,8 +1378,8 @@ function zeichneStart(s){
  else if(!g){ text="TISCH ERÖFFNEN"; }
  else if(!l.drin){ text=l.status==="invited"?"MITSPIELEN":"TISCH LÄUFT"; disabled=l.status!=="invited"; }
  else if(l.status==="invited"){
-  text=l.host&&l.alleBereit?"SPIEL STARTEN":(!l.bereit?"BEREIT":"WARTE AUF MITSPIELER");
-  disabled=!((l.host&&l.alleBereit)||!l.bereit);
+  text=l.host?"SPIEL STARTEN":"WARTE AUF GASTGEBER";
+  disabled=!(l.host&&l.anzahl>=2);
  }else if(l.status==="active"||l.status==="finished"){ text="ZUM TISCH"; }
  $("startKnopf").textContent=text;
  $("startKnopf").disabled=disabled;
@@ -1395,7 +1389,7 @@ function zeichneStart(s){
   $("onlineSitze").textContent="";
   (g.seats||[]).forEach(se=>{
    const el=document.createElement("span");
-   el.className="sitzPille"+(se.id===g.you?" ich":"")+(se.ready?" bereit":"");
+   el.className="sitzPille"+(se.id===g.you?" ich":"");
    el.textContent=se.name+" · "+(se.punkte||0)+" P.";
    $("onlineSitze").appendChild(el);
   });
@@ -1742,7 +1736,6 @@ function aktionApi(name,daten){
  if(name==="naechsteRunde")return sende("next",{});
  if(name==="beitreten")return sende("join",{});
  if(name==="eröffnen"||name==="eroeffnen"||name==="create")return sende("create",{});
- if(name==="bereit")return sende("ready",{});
  if(name==="runde")return sende("start",{});
  if(name==="neu"){ if(modus==="online")return sende("reset",{}); neuesLokalesSpiel(); return {ok:true}; }
  return fehler("unbekannte-aktion");

@@ -758,7 +758,7 @@ body.griff-aktiv iframe{pointer-events:none}
 #einstellungen{border-bottom:1px solid var(--c-rahmen)}
 /* Spielstatus: links unter den Einstellungen und über dem Chat, auf PC und
    Handy derselbe Block. Vorher stand er rechts unter der Spieleauswahl; bei
-   offener Partie war die rechte Spalte verdeckt, die Bereit-Knöpfe damit weg. */
+   offener Partie war die rechte Spalte verdeckt. */
 #spielstatus{margin:0;padding:8px 12px;background:none;border:none;
  border-bottom:1px solid var(--c-rahmen);border-radius:0}
 #spielstatus #game-status{margin-top:4px;min-height:0}
@@ -991,9 +991,9 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 <!-- Der Notknopf steht direkt unter seiner Meldung, nicht oben im Kopf. -->
 <button type="button" id="zurueckInsSpiel" class="zr-knopf" hidden>Zurück ins Spiel</button>
 
-<!-- Spielstatus und Bereitschaft: links unter den Einstellungen und direkt
-     über dem Chat, auf PC und Handy an derselben Stelle. Früher stand die
-     Anzeige rechts unter der Spieleauswahl. -->
+<!-- Spielstatus: links unter den Einstellungen und direkt über dem Chat, auf
+     PC und Handy an derselben Stelle. Früher stand die Anzeige rechts unter
+     der Spieleauswahl. -->
 <section id="spielstatus" aria-label="Spielstatus">
 <h3 class="multi-titel">Spielstatus</h3>
 <div id="game-status" class="empty leer"></div>
@@ -1333,7 +1333,7 @@ document.addEventListener("visibilitychange",function(){ if(!document.hidden) lo
 
 /* Es gibt genau einen Raum: einmal betreten, drin bleiben. */
 /* Systemaktionen sind keine Chatnachrichten: Name ändern, betreten,
-   verlassen, Bereit melden, Status ändern. Sie laufen nicht über den Ausgang
+   verlassen, Status ändern. Sie laufen nicht über den Ausgang
    des Chats, bekommen keinen Verlaufseintrag und landen bei einem Fehler nie
    in der Warteschlange. Ihre Rückmeldung ist eine leise Zeile in #roomstatus;
    nach einer Wiederverbindung wird eine gescheiterte Aktion genau einmal
@@ -2376,7 +2376,6 @@ async function synchronisieren(){
  }
  if(d.hinweis)setRoomStatus(d.hinweis);
  ladeAngebote(d);
- if(d.bereit&&typeof d.bereit==="object")bereitStand=d.bereit;
  await refresh(d);
  // Welche Partie läuft, sagt derselbe Ruf (vorher /api/imspiel alle 2 s).
  const neu=d.aktiv||"";
@@ -3542,7 +3541,7 @@ async function refreshSnake(players){
    Der Connector hält Raum, Kennung, Lobby und den Serverstand. Regeln,
    Startbildschirm, Bots und Hotseat liegen im Spiel. Das Spiel ruft selbst
    kein /api/ auf; es bekommt den Stand über aktion("stand") und meldet
-   Absichten als maexchen:create|beitreten|bereit|start|roll|ansage|
+   Absichten als maexchen:create|beitreten|start|roll|ansage|
    aufdecken|reset. */
 // 1×1-Rennen: alle lösen dieselben acht Aufgaben, wer mehr richtig hat
 // gewinnt, bei Gleichstand entscheidet die Zeit.
@@ -3649,11 +3648,9 @@ async function refreshGalgen(players){
   if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("galgen"), null, "online"));
   return;
  }
- tttStatus("Galgenmännchen: "+game.spieler.length+" am Tisch ("+game.varianteName+") – warte auf Bereitschaft.","galgen");
+ tttStatus("Galgenmännchen: "+game.spieler.length+" am Tisch ("+game.varianteName+").","galgen");
  if(!ich){
   addStatusButton("Mitspielen",async()=>{ if(await gameApiAction("galgen","join"))await refreshPlayers(); });
- }else if(!ich.ready){
-  addStatusButton("Bereit",async()=>{ if(await gameApiAction("galgen","ready"))await refreshPlayers(); });
  }else{
   addStatusButton("Los",async()=>{ if(await gameApiAction("galgen","start"))openGame(gamePath("galgen"), null, "online"); });
  }
@@ -3680,11 +3677,9 @@ async function refreshQuiz(players){
   if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("quizshow"), null, "online"));
   return;
  }
- tttStatus("Scherzshow: "+game.spieler.length+" auf der Bühne ("+game.modusName+") – warte auf Bereitschaft.","quizshow");
+ tttStatus("Scherzshow: "+game.spieler.length+" auf der Bühne ("+game.modusName+").","quizshow");
  if(!ich){
   addStatusButton("Mitspielen",async()=>{ if(await gameApiAction("quizshow","join"))await refreshPlayers(); });
- }else if(!ich.ready){
-  addStatusButton("Bereit",async()=>{ if(await gameApiAction("quizshow","ready"))await refreshPlayers(); });
  }else{
   addStatusButton("Los",async()=>{ if(await gameApiAction("quizshow","start"))openGame(gamePath("quizshow"), null, "online"); });
  }
@@ -3819,12 +3814,9 @@ async function refreshRisiko(players){
   tttStatus("Risiko beendet – "+sieger+" hat gewonnen"+(game.siegGrund?" ("+game.siegGrund+")":"")+".", "risiko");
   return;
  }
- const bereit=liste.filter(s=>s.bereit).length;
- tttStatus("Risiko: "+liste.length+" am Tisch, "+bereit+" bereit – warte auf den Start.", "risiko");
+ tttStatus("Risiko: "+liste.length+" am Tisch.", "risiko");
  if(!ich){
   addStatusButton("Mitspielen",async()=>{ if(await risikoAktion("join"))await refreshPlayers(); });
- }else if(!ich.bereit){
-  addStatusButton("Bereit",async()=>{ if(await risikoAktion("ready"))await refreshPlayers(); });
  }else if(game.hostId===sessionID){
   addStatusButton("Los",async()=>{ if(await risikoAktion("start"))openGame(gamePath("risiko"),null,"online"); });
  }
@@ -3850,11 +3842,9 @@ async function refreshWortsuche(players){
   if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("wortsuche"), null, "online"));
   return;
  }
- tttStatus("Wortsuche: "+game.spieler.length+" am Tisch – warte auf Bereitschaft.","wortsuche");
+ tttStatus("Wortsuche: "+game.spieler.length+" am Tisch.","wortsuche");
  if(!ich){
   addStatusButton("Mitspielen",async()=>{ if(await gameApiAction("wortsuche","join"))await refreshPlayers(); });
- }else if(!ich.ready){
-  addStatusButton("Bereit",async()=>{ if(await gameApiAction("wortsuche","ready"))await refreshPlayers(); });
  }else{
   addStatusButton("Los",async()=>{ if(await gameApiAction("wortsuche","start"))openGame(gamePath("wortsuche"), null, "online"); });
  }
@@ -3881,11 +3871,9 @@ async function refreshSchlangen(players){
   if(ich)addStatusButton("Zum Spiel",()=>openGame(gamePath("schlangen"), null, "online"));
   return;
  }
- tttStatus("Schlangen und Leitern: "+game.spieler.length+" am Tisch – warte auf Bereitschaft.","schlangen");
+ tttStatus("Schlangen und Leitern: "+game.spieler.length+" am Tisch.","schlangen");
  if(!ich){
   addStatusButton("Mitspielen",async()=>{ if(await gameApiAction("schlangen","join"))await refreshPlayers(); });
- }else if(!ich.ready){
-  addStatusButton("Bereit",async()=>{ if(await gameApiAction("schlangen","ready"))await refreshPlayers(); });
  }else{
   addStatusButton("Los",async()=>{ if(await gameApiAction("schlangen","start"))openGame(gamePath("schlangen"), null, "online"); });
  }
@@ -4104,10 +4092,9 @@ const TGBruecke = (function () {
  return { anmelden, fuer, vertrag, vertragHolen, alleHolen, spiele };
 })();
 
-/* Bereitschafts-Knöpfe: in allen rundenbasierten Spielen gleich. */
+/* Lobby-Knöpfe: beitreten, danach startet der Gastgeber. */
 function lobbyKnoepfe(id, ich) {
  if (!ich) return [{ text: "Mitspielen", ausfuehren: async () => { if (await ueberTischBeitreten(id, () => gameApiAction(id, "join"))) await refreshPlayers(); } }];
- if (!ich.ready) return [{ text: "Bereit", ausfuehren: async () => { if (await gameApiAction(id, "ready")) await refreshPlayers(); } }];
  return [{ text: "Los", ausfuehren: async () => { if (await gameApiAction(id, "start")) openGame(gamePath(id), null, "online"); } }];
 }
 
@@ -4118,7 +4105,7 @@ const BRUECKE_BACCARA = TGBruecke.anmelden({
  id: "baccara", api: "/api/baccara", spielName: "Baccara", praefix: "baccara", statusId: "baccara",
  takt: { spiel: 1000 },
  aktionen: {
-  create: "create", beitreten: "join", bereit: "ready", start: "start",
+  create: "create", beitreten: "join", start: "start",
   bank: { aktion: "bank", daten: d => ({ betrag: betragCent(d.betrag) }) },
   setzen: { aktion: "setzen", daten: d => ({ betrag: betragCent(d.betrag) }) },
   banco: "banco", geben: "geben", karte: "karte", stehen: "stehen",
@@ -4159,7 +4146,7 @@ const BRUECKE_SIEBZEHN = TGBruecke.anmelden({
  id: "siebzehn", api: "/api/siebzehn", spielName: "Siebzehn", praefix: "siebzehn", statusId: "siebzehn",
  takt: { spiel: 1000 },
  aktionen: {
-  create: "create", beitreten: "join", bereit: "ready", start: "start",
+  create: "create", beitreten: "join", start: "start",
   bank: { aktion: "bank", daten: d => ({ betrag: betragCent(d.betrag) }) },
   setzen: { aktion: "setzen", daten: d => ({ betrag: betragCent(d.betrag) }) },
   banco: "banco", geben: "geben", ziehen: "ziehen", halten: "halten",
@@ -4200,7 +4187,7 @@ const BRUECKE_SECHSUNDSECHZIG = TGBruecke.anmelden({
  id: "sechsundsechzig", api: "/api/sechsundsechzig", spielName: "Sechsundsechzig", praefix: "sechsundsechzig", statusId: "sechsundsechzig",
  takt: { spiel: 1000 },
  aktionen: {
-  create: "create", beitreten: "join", bereit: "ready", start: "start",
+  create: "create", beitreten: "join", start: "start",
   spielen: { aktion: "spielen", daten: d => ({ karte: Number(d.karte) }) },
   heiraten: { aktion: "heiraten", daten: d => ({ farbe: Number(d.farbe) }) },
   sperren: "sperren", melden: "melden", naechste: "naechste", reset: "reset"
@@ -4247,7 +4234,7 @@ const BRUECKE_POKER = TGBruecke.anmelden({
  id: "poker", api: "/api/poker", spielName: "Poker", praefix: "poker", statusId: "poker",
  takt: { spiel: 1000 },
  aktionen: {
-  create: "create", beitreten: "join", bereit: "ready", start: "start",
+  create: "create", beitreten: "join", start: "start",
   fold: "fold", check: "check", call: "call", allin: "allin",
   raise: { aktion: "raise", daten: d => ({ betrag: Number(d.betrag) }) },
   naechste: "naechste", reset: "reset"
@@ -4295,8 +4282,7 @@ const BRUECKE_UNO = TGBruecke.anmelden({
     if (d.stufe !== undefined) daten.stufe = d.stufe;
     return daten;
    }
-  },
-  bereit: "ready"
+  }
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
  vorStand: (api, game) => { currentUnoGame = game; api.stand(game); },
@@ -4332,7 +4318,7 @@ const BRUECKE_SCHWIMMEN = TGBruecke.anmelden({
  spieler: game => (Array.isArray(game.seats) ? game.seats : []),
  takt: { spiel: 1000 },
  aktionen: {
-  create: "create", beitreten: "join", bereit: "ready", start: "start",
+  create: "create", beitreten: "join", start: "start",
   swap: { aktion: "swap", daten: d => ({ handIndex: Number(d.handIndex), tableIndex: Number(d.tableIndex) }) },
   swapall: "swapall", pass: "pass", knock: "knock", next: "next", reset: "reset"
  },
@@ -4367,7 +4353,7 @@ const BRUECKE_SKYJO = TGBruecke.anmelden({
  id: "skyjo", api: "/api/skyjo", spielName: "Skyjo", praefix: "skyjo", statusId: "skyjo",
  takt: { spiel: 1000 },
  aktionen: {
-  create: "create", beitreten: "join", bereit: "ready", start: "start",
+  create: "create", beitreten: "join", start: "start",
   aufdecken: { aktion: "reveal", daten: d => ({ index: Number(d.index) }) },
   ziehen: { aktion: "draw", daten: d => ({ source: d.quelle === "ablage" ? "ablage" : "deck" }) },
   tauschen: { aktion: "swap", daten: d => ({ index: Number(d.index) }) },
@@ -4404,7 +4390,7 @@ const BRUECKE_SKYJO = TGBruecke.anmelden({
 const BRUECKE_PIG = TGBruecke.anmelden({
  id: "pig", api: "/api/pig", spielName: "Pick", praefix: "pick", statusId: "pig",
  takt: { spiel: 1000, lobby: 1500 },
- aktionen: { wurf: "wuerfeln", sichern: "sichern", neu: "naechste", create: "create", beitreten: "join", bereit: "ready", start: "start" },
+ aktionen: { wurf: "wuerfeln", sichern: "sichern", neu: "naechste", create: "create", beitreten: "join", start: "start" },
  stand: game => { currentPigGame = game; return { spiel: game, ich: { id: sessionID } }; },
  start: api => api.start({ online: { id: sessionID, name: (typeof aktuellerName === "function" ? aktuellerName() : "") }, stil: stilFuerSpiel() }),
  status: (game, ich, liste) => {
@@ -4416,7 +4402,7 @@ const BRUECKE_PIG = TGBruecke.anmelden({
   return game.note || "Runde beendet.";
  },
  knoepfe: (game, ich) => ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("pig"), null, "online") }] : [],
- lobbyStatus: (game, ich, liste) => "Pig: " + liste.length + " am Tisch – warte auf Bereitschaft.",
+ lobbyStatus: (game, ich, liste) => "Pig: " + liste.length + " am Tisch.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("pig", ich)
 });
 
@@ -4437,7 +4423,7 @@ const BRUECKE_ZEHNTAUSEND = TGBruecke.anmelden({
   weiter: { aktion: "weiter", daten: zehntausendWertung },
   waehlen: { aktion: "waehlen", daten: zehntausendWertung },
   sichern: { aktion: "sichern", daten: zehntausendWertung },
-  create: "create", beitreten: "join", bereit: "ready", start: "start" },
+  create: "create", beitreten: "join", start: "start" },
  stand: game => { currentZehntausendGame = game; return { spiel: game, ich: { id: sessionID } }; },
  start: api => api.start({ online: { id: sessionID, name: (typeof aktuellerName === "function" ? aktuellerName() : "") }, stil: stilFuerSpiel() }),
  status: (game, ich, liste) => {
@@ -4447,7 +4433,7 @@ const BRUECKE_ZEHNTAUSEND = TGBruecke.anmelden({
    ". Am Zug: " + (dran ? dran.name : "—") + ".";
  },
  knoepfe: (game, ich) => ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("zehntausend"), null, "online") }] : [],
- lobbyStatus: (game, ich, liste) => "10.000: " + liste.length + " am Tisch – warte auf Bereitschaft.",
+ lobbyStatus: (game, ich, liste) => "10.000: " + liste.length + " am Tisch.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("zehntausend", ich)
 });
 
@@ -4690,7 +4676,6 @@ const BRUECKE_HALMA = TGBruecke.anmelden({
   neu: "reset",
   create: { aktion: "create", daten: d => ({ variante: d.variante, anzahl: d.anzahl }) },
   beitreten: "join",
-  bereit: "ready",
   start: "start"
  },
  stand: game => { currentHalmaGame = game; return null; },
@@ -4719,10 +4704,7 @@ const BRUECKE_HALMA = TGBruecke.anmelden({
   }
   return [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("halma"), null, "online") }];
  },
- lobbyStatus: game => {
-  const bereit = (game.spieler || []).filter(p => p.bereit).length;
-  return "Halma: " + (game.spieler || []).length + " von " + game.anzahl + " am Tisch · bereit: " + bereit + ".";
- },
+ lobbyStatus: game => "Halma: " + (game.spieler || []).length + " von " + game.anzahl + " am Tisch.",
  lobbyKnoepfe: (game, ich) => {
   const meiner = (game.spieler || []).some(p => p.id === sessionID);
   if (!meiner) {
@@ -4731,7 +4713,7 @@ const BRUECKE_HALMA = TGBruecke.anmelden({
    }
    return [];
   }
-  const knoepfe = [{ text: ich && ich.bereit ? "Doch nicht bereit" : "Bereit", ausfuehren: () => BRUECKE_HALMA.senden("ready", {}) }];
+  const knoepfe = [];
   if (game.hostId === sessionID) knoepfe.push({ text: "Spiel starten", ausfuehren: () => BRUECKE_HALMA.senden("start", {}) });
   knoepfe.push({ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("halma"), null, "online") });
   return knoepfe;
@@ -4758,7 +4740,7 @@ const BRUECKE_DOMINO = TGBruecke.anmelden({
   return "Domino beendet. " + (game.note || "");
  },
  knoepfe: (game, ich) => (ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("domino"), null, "online") }] : []),
- lobbyStatus: (game, ich, liste) => "Domino: " + liste.length + " am Tisch – warte auf Bereitschaft.",
+ lobbyStatus: (game, ich, liste) => "Domino: " + liste.length + " am Tisch.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("domino", ich)
 });
 
@@ -4781,7 +4763,7 @@ const BRUECKE_GAENSE = TGBruecke.anmelden({
   return game.note || "Runde beendet.";
  },
  knoepfe: (game, ich) => (ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("gaensespiel"), null, "online") }] : []),
- lobbyStatus: (game, ich, liste) => "Gänsespiel: " + liste.length + " am Tisch – warte auf Bereitschaft.",
+ lobbyStatus: (game, ich, liste) => "Gänsespiel: " + liste.length + " am Tisch.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("gaensespiel", ich)
 });
 
@@ -4798,7 +4780,6 @@ const BRUECKE_SCHIFFE = TGBruecke.anmelden({
   neu: "reset",
   create: "create",
   beitreten: "join",
-  bereit: "ready",
   start: "start"
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, marke: "" } }),
@@ -4835,14 +4816,14 @@ const BRUECKE_SCHIFFE = TGBruecke.anmelden({
   if (game.status === "ende") knoepfe.push({ text: "Neue Partie", ausfuehren: () => BRUECKE_SCHIFFE.senden("reset", {}) });
   return knoepfe;
  },
- lobbyStatus: (game, ich, liste) => "Schiffe versenken: " + liste.length + " von 2 Plätzen belegt – warte auf Bereitschaft.",
+ lobbyStatus: (game, ich, liste) => "Schiffe versenken: " + liste.length + " von 2 Plätzen belegt.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("schiffe", ich)
 });
 
 /* Chicago über die generische Brücke: Die Seite ruft selbst kein /api/ auf.
    Der Stand kommt mit aktion("stand") in den Rahmen; das Spiel meldet seine
    Absichten als chicago:wurf, chicago:halten (indizes), chicago:weitergeben,
-   chicago:drehen, chicago:weiter, chicago:neu, chicago:bereit-melden,
+   chicago:drehen, chicago:weiter, chicago:neu,
    chicago:start, chicago:create und chicago:beitreten. */
 /* Weitergeben und Halten schicken die Wertung der Seite mit. */
 function chicagoWertung(d) {
@@ -4861,7 +4842,6 @@ const BRUECKE_CHICAGO = TGBruecke.anmelden({
   drehen: "drehen",
   weiter: "weiter",
   neu: "reset",
-  "bereit-melden": "ready",
   start: "start",
   create: "create",
   beitreten: "join"
@@ -4914,7 +4894,6 @@ const BRUECKE_KNIFFEL = TGBruecke.anmelden({
   } },
   weiter: "reset",
   neu: "reset",
-  bereit: "ready",
   start: "start"
  },
  start: api => api.start({ online: { id: sessionID, name: (typeof aktuellerName === "function" ? aktuellerName() : "") }, stil: stilFuerSpiel() }),
@@ -4970,7 +4949,7 @@ const BRUECKE_MAEXCHEN = TGBruecke.anmelden({
  spieler: game => (Array.isArray(game.players) ? game.players : []),
  takt: { spiel: 1000 },
  aktionen: {
-  create: "create", beitreten: "join", bereit: "ready", start: "start",
+  create: "create", beitreten: "join", start: "start",
   roll: "roll", aufdecken: "aufdecken", reset: "reset",
   // Eine Ansage zählt nur mit zwei Augenzahlen von 1 bis 6; unvollständig wird
   // sie gar nicht erst gesendet.
@@ -5021,7 +5000,7 @@ const BRUECKE_MAEXCHEN = TGBruecke.anmelden({
 
 /* Arschloch über die generische Brücke: Der Stand kommt mit
    aktion("stand", {spiel, hinweis}) in den Rahmen, Absichten gehen als
-   arschloch:spielen / :passen / :next / :create / :beitreten / :bereit /
+   arschloch:spielen / :passen / :next / :create / :beitreten /
    :start hinaus. Regeln, Karten, Bots und Stile bleiben im Spiel. */
 function arschlochImRahmen() {
  const treffer = apiImRahmen();
@@ -5033,7 +5012,7 @@ const BRUECKE_ARSCHLOCH = TGBruecke.anmelden({
  takt: { spiel: 1000 },
  aktionen: {
   spielen: { aktion: "play", daten: d => ({ cards: Array.isArray(d && d.karten) ? d.karten.map(Number).filter(Number.isInteger) : [] }) },
-  passen: "pass", next: "next", create: "create", beitreten: "join", bereit: "ready", start: "start"
+  passen: "pass", next: "next", create: "create", beitreten: "join", start: "start"
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
  vorStand: (api, game) => {
@@ -5086,7 +5065,7 @@ const BRUECKE_DOODLE = TGBruecke.anmelden({
   .map((s, i) => Object.assign({}, s, { id: s.id || (s.ich ? sessionID : "s" + i) })),
  takt: { spiel: 1500 },
  aktionen: {
-  create: "create", beitreten: "join", bereit: "ready", start: "start",
+  create: "create", beitreten: "join", start: "start",
   hoehe: { aktion: "hoehe", daten: d => ({ hoehe: Number(d && d.hoehe) || 0, punkte: Number(d && d.punkte) || 0 }) },
   ende: { aktion: "ende", daten: d => ({ hoehe: Number(d && d.hoehe) || 0, punkte: Number(d && d.punkte) || 0 }) }
  },
@@ -5223,13 +5202,12 @@ const BRUECKE_GO = TGBruecke.anmelden({
 /* Bingo über die generische Brücke: Regeln, Startbildschirm und lokale Runde
    liegen im Spiel; der Connector hält Raum, Kennung, Lobby und Serverstand.
    Absichten kommen als bingo:ziehen / :markieren / :bingo / :naechste /
-   :reset und die Lobby-Absichten als bingo:create / :beitreten / :bereit /
-   :start. Eine Marke zählt nur zwischen 1 und 75. */
+   :reset und die Lobby-Absichten als bingo:create / :beitreten / :start. Eine Marke zählt nur zwischen 1 und 75. */
 const BRUECKE_BINGO = TGBruecke.anmelden({
  id: "bingo", api: "/api/bingo", spielName: "Bingo", praefix: "bingo", statusId: "bingo",
  takt: { spiel: 1000 },
  aktionen: {
-  create: "create", beitreten: "join", bereit: "ready", start: "start",
+  create: "create", beitreten: "join", start: "start",
   ziehen: "ziehen",
   markieren: {
    dynamisch: d => {
@@ -5265,21 +5243,21 @@ const BRUECKE_BINGO = TGBruecke.anmelden({
   return game.note || "Bingo beendet.";
  },
  knoepfe: (game, ich) => (ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("bingo"), null, "online") }] : []),
- lobbyStatus: (game, ich, liste) => "Bingo: " + liste.length + " am Tisch – warte auf Bereitschaft.",
+ lobbyStatus: (game, ich, liste) => "Bingo: " + liste.length + " am Tisch.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("bingo", ich)
 });
 
 /* Mau Mau über die generische Brücke: Regeln, Karten, Startbildschirm,
    Bots und Hotseat liegen im Spiel. Der Connector hält Raum, Kennung, Lobby
-   und Serverstand; Absichten kommen als maumau:create / :beitreten / :bereit /
-   :start / :ziehen / :legen / :behalten / :farbe / :mau / :erwischen / :reset. */
+   und Serverstand; Absichten kommen als maumau:create / :beitreten / :start /
+   :ziehen / :legen / :behalten / :farbe / :mau / :erwischen / :reset. */
 const BRUECKE_MAUMAU = TGBruecke.anmelden({
  id: "maumau", api: "/api/maumau", spielName: "MauMau", praefix: "maumau", statusId: "maumau",
  // Bis zu sieben Sitze am Tisch.
  spieler: game => (Array.isArray(game.seats) ? game.seats : []),
  takt: { spiel: 1000 },
  aktionen: {
-  create: "create", beitreten: "join", bereit: "ready", start: "start",
+  create: "create", beitreten: "join", start: "start",
   ziehen: "draw",
   legen: { aktion: "play", daten: d => ({ index: Number(d && d.index) }) },
   behalten: "keep",
@@ -5719,7 +5697,7 @@ async function refreshKaese(players){
 }
 
 // Mensch ärgere dich nicht spielt mit 2-4 Sitzen. Der Gastgeber lädt nacheinander
-// weitere Spieler ein und startet, sobald genug bereit sind.
+// weitere Spieler ein und startet mit den anwesenden Sitzen.
 async function refreshMaen(players){
  let roh=null;
  try{
@@ -5735,13 +5713,12 @@ async function refreshMaen(players){
   status:roh.status, current:roh.current, maxPlayers:roh.anzahl,
   winner:roh.sieger>=0&&roh.spieler[roh.sieger]?roh.spieler[roh.sieger].id:"",
   hostId:roh.spieler&&roh.spieler[0]?roh.spieler[0].id:"",
-  players:(roh.spieler||[]).map(p=>({id:p.id,name:p.name,ready:p.bereit,color:"",pieces:[]}))
+  players:(roh.spieler||[]).map(p=>({id:p.id,name:p.name,color:"",pieces:[]}))
  }:null;
  currentMaenGame=game;
  if(!game)return;
 
- const seats=game.players.map(p=>p.name+(p.ready?"":" (wartet)")).join(", ");
- const ready=game.players.filter(p=>p.ready).length;
+ const seats=game.players.map(p=>p.name).join(", ");
  const configText=game.players.length+"/"+game.maxPlayers+" Menschen";
 
  if(game.status==="active"){
@@ -5757,25 +5734,13 @@ async function refreshMaen(players){
  }
 
  if(game.status==="invited"){
-  tttStatus("Mensch ärgere dich nicht: "+configText+" – "+seats+" – "+ready+"/"+game.players.length+" bereit.");
-  // Jeder am Tisch kann sich hier bereit melden – annehmen ist nicht der
-  // einzige Weg, und wer schon sitzt, kommt so auch wieder auf bereit.
-  const me=game.players.find(p=>p.id===sessionID);
-  if(me){
-   addStatusButton(me.ready?"Nicht mehr bereit":"Ich bin bereit", async()=>{
-    if(await gameApiAction("menschaerger", "ready")){
-     await refreshMaen(players);
+  tttStatus("Mensch ärgere dich nicht: "+configText+" – "+seats+".");
+  if(game.hostId===sessionID){
+   addStatusButton("Spiel starten", async()=>{
+    if(await gameApiAction("menschaerger", "start")){
+     openGame(gamePath("menschaerger"), null, "online");
     }
    });
-  }
-  if(game.hostId===sessionID){
-   if(game.players.length>=game.maxPlayers && game.players.every(p=>p.ready)){
-    addStatusButton("Spiel starten", async()=>{
-     if(await gameApiAction("menschaerger", "start")){
-      openGame(gamePath("menschaerger"), null, "online");
-     }
-    });
-   }
   }
  }
 }
@@ -5844,10 +5809,6 @@ function addStatusButton(label, handler){
 // Offene Spieltische des Raums (kommen vom Server): einer je Spiel, jeweils
 // mit Kennung, Ersteller und – bei einer direkten Einladung – dem Zielspieler.
 let angebote = [];
-// Bereitschaft je Spiel (Etappe 5): kommt aus dem zentralen Ruf und nennt die
-// Kennungen der Spieler, die am Tisch bereit sind.
-let bereitStand = {};
-
 // tischMitId sucht einen Tisch in dieser Liste (Chat-Karten, Antworten).
 function tischMitId(id){ return angebote.find(a=>a&&a.id===id)||null; }
 
@@ -6298,7 +6259,7 @@ function renderGamePicker(players){
  // Neu zeichnen, wenn sich Spiel, Angebot, Sitze oder die Spieler geändert
  // haben. Die Sitze gehören in die Signatur: Wer beitritt, ändert weder Spiel
  // noch Ersteller – ohne sie bliebe die Karte auf dem alten Stand stehen.
- const sig=[selectedGame,isRoomOwner,angebote.map(a=>a.id+"|"+a.game+"|"+a.vonId+"|"+(a.zielId||"")+"|"+(a.sitze||[]).join("+")).join(","),JSON.stringify(bereitStand)]
+ const sig=[selectedGame,isRoomOwner,angebote.map(a=>a.id+"|"+a.game+"|"+a.vonId+"|"+(a.zielId||"")+"|"+(a.sitze||[]).join("+")).join(",")]
   .concat(players.map(p=>p.id+":"+p.name)).join("|");
  if(inhalt.dataset.sig!==sig){
   inhalt.dataset.sig=sig;
@@ -6318,8 +6279,8 @@ function tischeSortiert(){
  });
 }
 
-// Eine Tischkarte: Spiel, Lage, Sitze, Bereitschaft und die Knöpfe, die zu
-// genau diesem Spieler passen. Wer schon sitzt, bekommt kein zweites
+// Eine Tischkarte: Spiel, Lage, Sitze und die Knöpfe, die zu genau diesem
+// Spieler passen. Wer schon sitzt, bekommt kein zweites
 // „Mitspielen“ mehr, sondern öffnet sein Spiel.
 function tischKarte(tisch,players){
  const karte=document.createElement("div");
@@ -6355,31 +6316,8 @@ function tischKarte(tisch,players){
   zeile.textContent="Am Tisch: "+namen.join(", ");
   karte.appendChild(zeile);
  }
- // Bereitschaft steht zentral für alle Spiele an einer Stelle – aber nur
- // dort, wo es sie gibt, und nur für Spieler dieses Tisches: Der Spielstand
- // kann noch einen bereiten Spieler aus einer früheren Runde führen.
- const bereit=(bereitStand[tisch.game]||[]).filter(id=>sitzeJetzt.indexOf(id)>=0);
- if(tisch.bereit){
-  const bereitNamen=bereit.map(id=>players.find(x=>x.id===id).name);
-  const bereitZeile=document.createElement("small");
-  bereitZeile.className="runde-info";
-  bereitZeile.textContent=bereitNamen.length?"Bereit: "+bereitNamen.join(", "):"Noch niemand bereit.";
-  karte.appendChild(bereitZeile);
- }
-
  const knoepfe=document.createElement("div");
  knoepfe.className="runde-knoepfe";
- // Bereit melden kann jeder, der am Tisch sitzt – nicht nur der Ersteller.
- if(tisch.bereit&&sitztIch){
-  const ichBereit=bereit.indexOf(sessionID)>=0;
-  const bBereit=document.createElement("button");
-  bBereit.type="button";
-  bBereit.className=ichBereit?"los":"sekundaer";
-  bBereit.textContent=ichBereit?"Bereit ✓":"Ich bin bereit";
-  bBereit.title=ichBereit?"Bereitschaft zurücknehmen":"Bereit melden";
-  bBereit.onclick=()=>bereitAktion(tisch.game);
-  knoepfe.appendChild(bBereit);
- }
  if(meins){
   const zurueck=document.createElement("button");
   zurueck.type="button";
@@ -6491,31 +6429,6 @@ async function angebotAktion(action,spiel,tischId,zielId){
   await ladeAngebote();
   await refresh();
   await refreshPlayers();
-  renderGamePicker(currentPlayersList);
-  return true;
- }catch(e){
-  tttStatus("Verbindung verloren.");
-  return false;
- }
-}
-
-// Bereit melden oder zurücknehmen – eine Tür für alle Spiele (Etappe 5).
-async function bereitAktion(spiel){
- if(!activeRoom||!sessionID)return false;
- // Der gewünschte Zustand geht mit, nicht nur das Spiel: Sonst nimmt ein
- // zweiter Klick die Bereitschaft wieder zurück, wenn die Kachel noch den
- // alten Stand zeigt (der Stand ist bis zu drei Sekunden zwischengespeichert).
- const bereit=bereitStand[spiel]||[];
- try{
-  const r=await fetch("/api/bereit?room="+encodeURIComponent(activeRoom),{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({id:sessionID,game:spiel,bereit:bereit.indexOf(sessionID)<0})});
-  if(!r.ok){
-   tttStatus((await r.text()).trim()||"Bereit hat nicht geklappt.");
-   return false;
-  }
-  const d=await r.json().catch(()=>null);
-  if(d&&Array.isArray(d.bereit))bereitStand[spiel]=d.bereit;
   renderGamePicker(currentPlayersList);
   return true;
  }catch(e){
@@ -8143,13 +8056,12 @@ async function labAktion(name, daten) {
   }
 }
 
-/* Lobby: Sitze, Bereit und Start liegen beim Connector. */
+/* Lobby: Sitze und Start liegen beim Connector. */
 function labLobby(game, platz) {
   const namen = (game.spieler || []).map(function (p) {
-    return p.name + (p.bereit ? " ✓" : "");
+    return p.name;
   }).join(" · ");
   const knoepfe = [];
-  if (platz >= 0) knoepfe.push(["Bereit", function () { labAktion("ready"); }]);
   if (platz === 0) {
     knoepfe.push(["Start", function () { labAktion("start"); }]);
   }
@@ -8557,9 +8469,6 @@ function quizshowZuhören(spiel){
  });
  spiel.fenster.addEventListener("scherzshow:start",()=>{
   quizshowAktion("start",{},"Die Show konnte nicht gestartet werden.");
- });
- spiel.fenster.addEventListener("scherzshow:bereit",()=>{
-  quizshowAktion("ready",{},"Die Bereitschaft wurde nicht gesendet.");
  });
  spiel.fenster.addEventListener("scherzshow:beitreten",()=>{
   quizshowAktion("join",{},"Der Beitritt wurde nicht gesendet.");

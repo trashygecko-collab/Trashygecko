@@ -62,6 +62,15 @@ button:hover{filter:brightness(1.08)}
 button:disabled{opacity:.4;cursor:default;filter:none}
 button.still{background:var(--panel);color:var(--gold);border:1px solid var(--rand-6);font-weight:normal}
 button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--schein-gold) inset}
+/* Klassisch: Haupt- und Startknöpfe aus Goldmetall. */
+html:not([data-stil="maedchen"]):not([data-stil="buben"]) button:not(.still):not([aria-pressed]){
+  background:linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 48%,#b8860b 74%,#704b12 100%);
+  border-color:#e6c45c;color:#382407;text-shadow:0 1px 0 #fff6d566;
+}
+html:not([data-stil="maedchen"]):not([data-stil="buben"]) button:not(.still):not([aria-pressed]){
+  box-shadow:inset 0 1px 0 #fff5c0,inset 0 -2px 3px #704b1280,0 1px 2px #0005,0 3px 8px -3px #000000a6;
+}
+html:not([data-stil="maedchen"]):not([data-stil="buben"]) button:not(.still):not([aria-pressed]):hover:not(:disabled){filter:brightness(1.06)}
 a{color:var(--gold)}
 .augenbraue{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-align:center;margin-bottom:3px}
 .klein,.startText{color:var(--muted);font-size:13px;line-height:1.45}

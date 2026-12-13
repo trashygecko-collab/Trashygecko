@@ -49,9 +49,6 @@ func pokerTestTisch(t *testing.T, stufe string) *Room {
 	for n := 1; n <= 2; n++ {
 		g.Spieler = append(g.Spieler, pokerNeuerSpieler(botID(n), testBotName(n)))
 	}
-	for i := range g.Spieler {
-		g.Spieler[i].Ready = true
-	}
 	room.Poker = g
 	if _, meldung := pokerAktion(room, "mensch", "start", 0); meldung != "" {
 		t.Fatalf("Start klappt nicht: %s", meldung)

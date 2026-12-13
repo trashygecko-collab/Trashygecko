@@ -822,9 +822,6 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 			room.Skyjo = nil
 		}
 
-	case "ready":
-		// Bereitschaft ist im Raum nur ein Zeichen; Skyjo startet der Gastgeber.
-
 	case "reveal", "draw", "swap", "discard", "opencard", "nextround", "reset":
 		g := room.Skyjo
 		if g == nil || (action != "reset" && g.Status != "active") {

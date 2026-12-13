@@ -10,7 +10,7 @@ package main
 // von Spielen, Spielerzahlen oder Profilen.
 //
 // Die Eintrittsart sagt, wie eine Partie zustande kommt:
-//   standard   create → join → ready → start (Tischspiele)
+//   standard   create → join → start (Tischspiele)
 //   einladung  invite → accept innerhalb des Spiels (Zweierspiele)
 //   gemeinsam  nur beitreten, kein Start (Malbrett)
 //
@@ -32,9 +32,6 @@ import (
 )
 
 type spielEintrag struct {
-	// Bereit sagt, ob die Spiel-API ein "ready" kennt. Fehlt das Feld, gilt
-	// ja; nein steht nur bei Spielen, die ohne Bereitschaft starten.
-	Bereit     *bool          `json:"bereit"`
 	ID         string         `json:"id"`
 	Name       string         `json:"name"`
 	Pfad       string         `json:"pfad"`
@@ -71,10 +68,6 @@ type Spielvertrag struct {
 	// Aktionen nennt die Aktionen, die der Connector für dieses Spiel selbst
 	// aufruft. Sie kommen aus der Eintrittsart, nicht aus dem Spiel.
 	Aktionen []string `json:"aktionen"`
-	// Startbedingung sagt, worauf der Start wartet: "alleBereit" (Standard),
-	// "annehmen" (eigene Einladung des Spiels) oder "beitreten" (gemeinsame
-	// Fläche ohne Start). Sie ersetzt Sonderwissen im Server.
-	Startbedingung string `json:"startbedingung"`
 }
 
 // StandardAktionen je Eintrittsart. Der Connector ruft nur diese auf; alles
@@ -82,7 +75,7 @@ type Spielvertrag struct {
 func standardAktionen(eintritt string) []string {
 	switch eintritt {
 	case "standard":
-		return []string{"create", "join", "ready", "start"}
+		return []string{"create", "join", "start"}
 	case "einladung":
 		return []string{"invite", "accept", "decline"}
 	case "gemeinsam":
@@ -179,10 +172,6 @@ func registerAusText(text string) ([]Spielvertrag, error) {
 			v.API = v.ID
 		}
 		v.Aktionen = standardAktionen(v.Eintritt)
-		if e.Bereit != nil && !*e.Bereit {
-			v.Aktionen = ohneAktion(v.Aktionen, "ready")
-		}
-		v.Startbedingung = startbedingung(v.Eintritt)
 		liste = append(liste, v)
 	}
 	return liste, nil
@@ -286,7 +275,7 @@ func nameFuer(spiel string) string {
 	return spiel
 }
 
-// istTisch: Das Spiel eröffnet beim Anbieten einen Tisch (create/join/ready).
+// istTisch: Das Spiel eröffnet beim Anbieten einen Tisch (create/join).
 func istTisch(spiel string) bool {
 	v, ok := vertragFuer(spiel)
 	return ok && v.Eintritt == "standard"
@@ -296,42 +285,6 @@ func istTisch(spiel string) bool {
 func istGemeinsam(spiel string) bool {
 	v, ok := vertragFuer(spiel)
 	return ok && v.Eintritt == "gemeinsam"
-}
-
-// kenntBereit: Das Spiel hat eine Bereitschaft (Aktion "ready").
-func kenntBereit(spiel string) bool {
-	v, ok := vertragFuer(spiel)
-	if !ok {
-		return false
-	}
-	for _, a := range v.Aktionen {
-		if a == "ready" {
-			return true
-		}
-	}
-	return false
-}
-
-func ohneAktion(aktionen []string, weg string) []string {
-	rest := make([]string, 0, len(aktionen))
-	for _, a := range aktionen {
-		if a != weg {
-			rest = append(rest, a)
-		}
-	}
-	return rest
-}
-
-// startbedingung nennt, worauf ein Start wartet – abgeleitet aus der
-// Eintrittsart, damit der Server keine Spiele einzeln kennen muss.
-func startbedingung(eintritt string) string {
-	switch eintritt {
-	case "einladung":
-		return "annehmen"
-	case "gemeinsam":
-		return "beitreten"
-	}
-	return "alleBereit"
 }
 
 // Eintrittsschritt ist ein Aufruf der Spiel-API beim automatischen Eintritt.
@@ -350,7 +303,7 @@ func Eintrittsschritte(v Spielvertrag, ids []string) []Eintrittsschritt {
 	switch v.Eintritt {
 	case "einladung":
 		// Kein offener Tisch: Der Gastgeber lädt einen bestimmten Spieler ein,
-		// der die Einladung annimmt. Danach läuft die Partie; "bereit" und
+		// der die Einladung annimmt. Danach läuft die Partie; einen eigenen
 		// "start" gibt es in diesen Spielen nicht.
 		if len(ids) < 2 {
 			return nil
@@ -362,17 +315,11 @@ func Eintrittsschritte(v Spielvertrag, ids []string) []Eintrittsschritt {
 	case "gemeinsam":
 		return []Eintrittsschritt{{Aktion: "join", Wer: "alle"}}
 	}
-	schritte := []Eintrittsschritt{
+	return []Eintrittsschritt{
 		{Aktion: "create", Wer: "host"},
 		{Aktion: "join", Wer: "alle"},
+		{Aktion: "start", Wer: "alle"},
 	}
-	if kenntBereit(v.ID) {
-		// Sollwert mitschicken: Manche Spiele schalten mit "ready" um, andere
-		// setzen. Beide verstehen den ausdrücklichen Wert.
-		schritte = append(schritte, Eintrittsschritt{Aktion: "ready", Wer: "alle",
-			Zusatz: map[string]any{"ready": true, "bereit": true}})
-	}
-	return append(schritte, Eintrittsschritt{Aktion: "start", Wer: "alle"})
 }
 
 // hatStart sagt, ob die Schritte selbst starten (sonst ist der Eintritt der

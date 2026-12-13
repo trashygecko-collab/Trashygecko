@@ -27,7 +27,6 @@ const (
 type DoodleSpieler struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
-	Ready  bool   `json:"ready"`
 	Hoehe  int    `json:"hoehe"`
 	Punkte int    `json:"punkte"`
 	Fertig bool   `json:"fertig"`
@@ -136,7 +135,7 @@ func doodleSicht(g *DoodleGame, ich string) map[string]any {
 	spieler := make([]map[string]any, 0, len(g.Spieler))
 	for i, s := range g.Spieler {
 		spieler = append(spieler, map[string]any{
-			"id": s.ID, "name": s.Name, "ready": s.Ready, "hoehe": s.Hoehe,
+			"id": s.ID, "name": s.Name, "hoehe": s.Hoehe,
 			"punkte": s.Punkte, "fertig": s.Fertig, "platz": platz[i],
 			"ich": s.ID == ich,
 		})
@@ -253,18 +252,6 @@ func doodleHandler(w http.ResponseWriter, r *http.Request) {
 		if len(g.Spieler) >= 2 {
 			g.Note = player.Name + " steigt ein – " + strconv.Itoa(len(g.Spieler)) + " Springer."
 		}
-	case "ready":
-		g := room.Doodle
-		if g == nil || g.Status != "invited" {
-			fail("Es gibt keine offene Runde.", http.StatusConflict)
-			return
-		}
-		sitz := g.doodleSitz(input.ID)
-		if sitz < 0 {
-			fail("Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
-			return
-		}
-		g.Spieler[sitz].Ready = !g.Spieler[sitz].Ready
 	case "start":
 		g := room.Doodle
 		if g == nil || g.Status != "invited" {

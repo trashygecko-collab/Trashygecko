@@ -35,7 +35,6 @@ const (
 type GaenseSpieler struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
-	Ready     bool   `json:"ready"`
 	Farbe     int    `json:"farbe"`
 	Pos       int    `json:"pos"` // 0 = noch am Start
 	Aussetzen int    `json:"aussetzen"`
@@ -343,13 +342,6 @@ func gaenseHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		g.Spieler = append(g.Spieler, GaenseSpieler{ID: input.ID, Name: player.Name, Farbe: len(g.Spieler)})
-	case "ready":
-		g, sitz, problem, status := amTisch("invited", "Es gibt keine offene Runde.", "Du sitzt nicht an diesem Tisch.")
-		if problem != "" {
-			fail(problem, status)
-			return
-		}
-		g.Spieler[sitz].Ready = !g.Spieler[sitz].Ready
 	case "start":
 		g, _, problem, status := amTisch("invited", "Es gibt keine offene Runde.", "Du sitzt nicht an diesem Tisch.")
 		if problem != "" {
@@ -359,12 +351,6 @@ func gaenseHandler(w http.ResponseWriter, r *http.Request) {
 		if len(g.Spieler) < 2 {
 			fail("Das Gänsespiel braucht mindestens zwei Spieler.", http.StatusConflict)
 			return
-		}
-		for _, s := range g.Spieler {
-			if !s.Ready {
-				fail("Noch nicht alle sind bereit.", http.StatusConflict)
-				return
-			}
 		}
 		g.Runde = 1
 		g.gaenseRunde()

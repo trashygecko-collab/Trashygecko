@@ -18,7 +18,6 @@ func pongTestSpiel(stufe string) *PongGame {
 		pongNeuerSpieler("anna", "Anna"),
 		pongNeuerSpieler(botID(1), testBotName(1)),
 	})
-	g.Spieler[0].Ready, g.Spieler[1].Ready = true, true
 	g.BotID, g.BotStufe = botID(1), stufe
 	pongStart(g)
 	return g

@@ -34,7 +34,6 @@ type KniffelPlayer struct {
 	Color        string          `json:"color"`
 	Scores       map[string]*int `json:"scores"`
 	KniffelBonus int             `json:"kniffelBonus"`
-	Ready        bool            `json:"ready"`
 }
 
 type KniffelGame struct {
@@ -318,38 +317,11 @@ func kniffelHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Kniffel braucht mindestens zwei Spieler am Tisch.", http.StatusConflict)
 			return
 		}
-		for _, p := range game.Players {
-			if !p.Ready {
-				mu.Unlock()
-				http.Error(w, "Erst müssen alle Spieler BEREIT drücken.", http.StatusConflict)
-				return
-			}
-		}
 		game.Status = "active"
 		game.Current = 0
 		game.Dice = make([]int, 5)
 		game.Rolls = 0
 		game.Note = "Das Spiel beginnt! " + game.Players[0].Name + " würfelt zuerst."
-
-	case "ready":
-		game := room.Kniffel
-		if game == nil || game.Status != "invited" {
-			mu.Unlock()
-			http.Error(w, "Bereit drücken geht nur, solange die Runde noch nicht läuft.", http.StatusConflict)
-			return
-		}
-		seat := kniffelFindPlayer(game, input.ID)
-		if seat < 0 {
-			mu.Unlock()
-			http.Error(w, "Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
-			return
-		}
-		game.Players[seat].Ready = !game.Players[seat].Ready
-		if game.Players[seat].Ready {
-			game.Note = player.Name + " ist bereit."
-		} else {
-			game.Note = player.Name + " wartet noch."
-		}
 
 	case "roll":
 		game := room.Kniffel
@@ -460,7 +432,6 @@ func kniffelHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Du gehörst nicht zu dieser Partie.", http.StatusForbidden)
 			return
 		}
-		// Eine neue Runde beginnt wieder am Tisch: alle drücken erst BEREIT.
 		fresh := &KniffelGame{
 			ID:     game.ID,
 			HostID: game.HostID,
@@ -470,7 +441,7 @@ func kniffelHandler(w http.ResponseWriter, r *http.Request) {
 		for i, p := range game.Players {
 			fresh.Players = append(fresh.Players, kniffelNewPlayer(p.ID, p.Name, i))
 		}
-		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
+		fresh.Note = "Neue Runde am Tisch – der Gastgeber startet."
 		room.Kniffel = fresh
 
 	default:

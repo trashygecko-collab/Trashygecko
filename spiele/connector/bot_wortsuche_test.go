@@ -17,8 +17,7 @@ import (
 func wortsucheTestSpiel(t *testing.T, stufe string) *WortsucheGame {
 	t.Helper()
 	g := wortsucheNeuesSpiel("mensch", "Mensch", "WS-"+stufe)
-	g.Spieler[0].Ready = true
-	g.Spieler = append(g.Spieler, WortsucheSpieler{ID: botID(1), Name: "Robi", Ready: true})
+	g.Spieler = append(g.Spieler, WortsucheSpieler{ID: botID(1), Name: "Robi"})
 	g.BotID, g.BotStufe = botID(1), stufe
 	g.Runde = 1
 	g.wortsucheRunde()

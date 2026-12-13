@@ -196,7 +196,7 @@ func TestJedesAngeboteneSpielZuZweit(t *testing.T) {
 
 			// 6. Echter Zug: bereit melden, starten, dann zieht einer und beide
 			//    müssen denselben neuen Stand sehen (siehe spielzuege_test.go).
-			mpBereit(t, s, code, ids)
+			mpStarten(t, s, code, ids)
 			if s.API == "risiko" {
 				// Risiko führt seine Züge seit Phase 2 über /api/risiko; die
 				// Prüfungen dazu stehen in risiko_raum_test.go.

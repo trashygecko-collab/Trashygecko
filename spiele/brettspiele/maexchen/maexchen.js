@@ -4,10 +4,10 @@
 
    Aktionen:
      wurf, ansage {hoch,tief}, aufdecken, uebergabe, pause, fortsetzen, neu
-     online zusätzlich: create, beitreten, bereit, start, roll, reset, stand
+     online zusätzlich: create, beitreten, start, roll, reset, stand
    Ereignisse:
      maexchen:bereit|ende|pausiert|weiter
-     online: maexchen:create|beitreten|bereit|start|roll|ansage|aufdecken|reset
+     online: maexchen:create|beitreten|start|roll|ansage|aufdecken|reset
 */
 (function () {
   "use strict";
@@ -142,7 +142,7 @@
   function neuerSpieler(id, name, i, bot, stufe) {
     return {
       id: id, name: name, color: farbe(i), euro: START_EURO,
-      ready: false, out: false, bot: !!bot, stufe: bot ? stufe : ""
+      out: false, bot: !!bot, stufe: bot ? stufe : ""
     };
   }
 
@@ -708,7 +708,6 @@
       $("lobbyHinweis").textContent = onlineHinweis || "Noch kein Tisch im Raum.";
       $("lobbyNeu").hidden = false;
       $("lobbyJoin").hidden = true;
-      $("lobbyBereit").hidden = true;
       $("lobbyStart").hidden = true;
       $("lobbyReset").hidden = true;
       return;
@@ -721,25 +720,20 @@
       const li = document.createElement("li");
       const nr = document.createElement("span");
       nr.className = "nr";
-      nr.textContent = p.ready ? "✓" : String(i + 1);
+      nr.textContent = String(i + 1);
       const nm = document.createElement("span");
       nm.className = "nm";
       nm.textContent = p.name + (onlineInfo && p.id === onlineInfo.id ? " (Du)" : "") +
         (p.id === g.hostId ? " · Gastgeber" : "");
-      const st = document.createElement("span");
-      st.className = "st";
-      st.textContent = p.ready ? "BEREIT" : "WARTET";
-      li.append(nr, nm, st);
+      li.append(nr, nm);
       liste.appendChild(li);
     });
     $("lobbyNeu").hidden = true;
     $("lobbyJoin").hidden = !!ich || players.length >= MAX_SPIELER;
-    $("lobbyBereit").hidden = !ich;
-    $("lobbyBereit").textContent = ich && ich.ready ? "Doch nicht bereit" : "Bereit";
-    const alle = players.length >= 2 && players.every((p) => p.ready);
+    const genug = players.length >= 2;
     $("lobbyStart").hidden = !ich || g.hostId !== onlineInfo.id;
-    $("lobbyStart").disabled = !alle;
-    $("lobbyStart").textContent = alle ? "Spiel starten" : "Erst alle bereit";
+    $("lobbyStart").disabled = !genug;
+    $("lobbyStart").textContent = genug ? "Spiel starten" : "Mindestens zwei Spieler";
     $("lobbyReset").hidden = true;
   }
 
@@ -1059,13 +1053,13 @@
     if (d === null || typeof d !== "object" || Array.isArray(d)) return fehler("daten-muessen-objekt-sein");
 
     const erlaubt = ["wurf", "roll", "ansage", "aufdecken", "uebergabe", "pause", "fortsetzen",
-      "neu", "stand", "create", "beitreten", "join", "bereit", "start", "reset"];
+      "neu", "stand", "create", "beitreten", "join", "start", "reset"];
     if (erlaubt.indexOf(name) < 0) return fehler("unbekannte-aktion");
 
     if (name === "stand") return standUebernehmen(d, d.hinweis);
 
     if (online) {
-      if (["create", "beitreten", "join", "bereit", "start", "reset"].indexOf(name) >= 0) {
+      if (["create", "beitreten", "join", "start", "reset"].indexOf(name) >= 0) {
         return onlineAktion(name === "join" ? "beitreten" : name, d);
       }
       if (["roll", "wurf"].indexOf(name) >= 0) return onlineAktion("roll", d);
@@ -1157,7 +1151,7 @@
       hostId: g ? (g.hostId || "") : "",
       uebergabe: uebergabeOffen,
       spieler: g && Array.isArray(g.players) ? g.players.map((p) => ({
-        id: p.id, name: p.name, euro: p.euro, out: !!p.out, ready: !!p.ready, bot: !!p.bot
+        id: p.id, name: p.name, euro: p.euro, out: !!p.out, bot: !!p.bot
       })) : []
     };
     return basis;
@@ -1248,7 +1242,6 @@
 
     $("lobbyNeu").addEventListener("click", () => aktion("create"));
     $("lobbyJoin").addEventListener("click", () => aktion("beitreten"));
-    $("lobbyBereit").addEventListener("click", () => aktion("bereit"));
     $("lobbyStart").addEventListener("click", () => aktion("start"));
     $("lobbyReset").addEventListener("click", () => aktion("reset"));
     $("endeNochmal").addEventListener("click", () => {

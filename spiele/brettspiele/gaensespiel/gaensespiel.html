@@ -172,7 +172,7 @@ html[data-stil="klassisch"] .feld.sonder .nr{color:#ffd8cf}
 <main class="wg-app">
   <header class="wg-kopf">
     <b class="wg-titel">Gänsespiel</b>
-    <small id="lage">Bereit</small>
+    <small id="lage">Keine Runde</small>
     <div class="wg-leiste" id="startLeiste">
       <select class="wg-btn" id="anzahl" aria-label="Spielerzahl">
         <option value="2">2 Spieler</option>
@@ -183,7 +183,6 @@ html[data-stil="klassisch"] .feld.sonder .nr{color:#ffd8cf}
     </div>
     <div class="wg-leiste wg-versteckt" id="onlineLeiste">
       <button class="wg-btn haupt" id="btnErstellen">Runde eröffnen</button>
-      <button class="wg-btn" id="btnBereit">Bereit</button>
       <button class="wg-btn" id="btnLos">Los</button>
     </div>
   </header>
@@ -644,11 +643,9 @@ function leisteOnline(g) {
   $("onlineLeiste").classList.remove("wg-versteckt");
   const ich = g ? g.spieler.find((s) => s.id === MYID) : null;
   $("btnErstellen").classList.toggle("wg-versteckt", !!g);
-  $("btnBereit").classList.toggle("wg-versteckt", !g || g.status !== "invited");
   $("btnLos").classList.toggle("wg-versteckt", !g || g.status !== "invited");
   if (g && g.status === "invited") {
-    $("btnBereit").textContent = ich && ich.ready ? "Nicht bereit" : "Bereit";
-    $("btnLos").textContent = "Los (" + g.spieler.filter((s) => s.ready).length + "/" + g.spieler.length + " bereit)";
+    $("btnLos").textContent = "Los";
   }
 }
 
@@ -666,10 +663,6 @@ $("btnNochmal").addEventListener("click", async () => {
 });
 $("btnErstellen").addEventListener("click", async () => {
   const r = await netz.schicke("create");
-  if (r.ok && r.game) await uebernehmen(r.game);
-});
-$("btnBereit").addEventListener("click", async () => {
-  const r = await netz.schicke("ready");
   if (r.ok && r.game) await uebernehmen(r.game);
 });
 $("btnLos").addEventListener("click", async () => {
@@ -751,7 +744,7 @@ function gaenseStartbildschirm() {
   elSpieler.innerHTML = "";
   elLog.innerHTML = "";
   elEnde.classList.add("wg-versteckt");
-  elLage.textContent = "Bereit";
+  elLage.textContent = "Keine Runde";
   elRunde.textContent = "Runde 1";
   $("startLeiste").classList.remove("wg-versteckt");
   $("onlineLeiste").classList.add("wg-versteckt");
@@ -855,7 +848,7 @@ const gaenseApi = Object.freeze({
         sieger: g ? (g.sieger || "") : "",
         spieler: g && Array.isArray(g.spieler) ? g.spieler.map((x) => ({
           id: x.id, name: x.name, pos: x.pos || 0, farbe: x.farbe,
-          aussetzen: x.aussetzen || 0, imBrunnen: !!x.imBrunnen, ready: !!x.ready
+          aussetzen: x.aussetzen || 0, imBrunnen: !!x.imBrunnen
         })) : [],
         stil: gaenseStil()
       };

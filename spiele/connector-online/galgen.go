@@ -77,7 +77,6 @@ type GalgenSpieler struct {
 	Name    string `json:"name"`
 	Punkte  int    `json:"punkte"`
 	Treffer int    `json:"treffer"`
-	Ready   bool   `json:"ready"`
 }
 
 type GalgenGame struct {
@@ -114,9 +113,7 @@ func galgenNeuesSpiel(hostID, hostName, variante, id string) *GalgenGame {
 	return &GalgenGame{
 		ID: id, HostID: hostID, Status: "invited", Variante: variante, VarianteName: v.Name,
 		MaxFehler: v.Fehler, HinweisZeigen: v.Hinweis,
-		// Auch der Gastgeber erklärt sich bereit – so ist der Bereit-Knopf für
-		// alle gleich und niemand startet eine Runde im Alleingang.
-		Spieler: []GalgenSpieler{{ID: hostID, Name: hostName, Ready: false}},
+		Spieler: []GalgenSpieler{{ID: hostID, Name: hostName}},
 	}
 }
 
@@ -370,19 +367,7 @@ func galgenHandler(w http.ResponseWriter, r *http.Request) {
 			fail("Der Tisch ist voll (höchstens "+strconv.Itoa(galgenMaxSpieler)+" Spieler).", http.StatusConflict)
 			return
 		}
-		g.Spieler = append(g.Spieler, GalgenSpieler{ID: input.ID, Name: player.Name, Ready: false})
-	case "ready":
-		g := room.Galgen
-		if g == nil || g.Status != "invited" {
-			fail("Es gibt keine offene Runde.", http.StatusConflict)
-			return
-		}
-		sitz := g.galgenSitz(input.ID)
-		if sitz < 0 {
-			fail("Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
-			return
-		}
-		g.Spieler[sitz].Ready = !g.Spieler[sitz].Ready
+		g.Spieler = append(g.Spieler, GalgenSpieler{ID: input.ID, Name: player.Name})
 	case "start":
 		g := room.Galgen
 		if g == nil || g.Status != "invited" {
@@ -392,12 +377,6 @@ func galgenHandler(w http.ResponseWriter, r *http.Request) {
 		if g.galgenSitz(input.ID) < 0 {
 			fail("Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
 			return
-		}
-		for _, s := range g.Spieler {
-			if !s.Ready {
-				fail("Noch nicht alle sind bereit.", http.StatusConflict)
-				return
-			}
 		}
 		g.Status = "spiel"
 		g.Runde = 1

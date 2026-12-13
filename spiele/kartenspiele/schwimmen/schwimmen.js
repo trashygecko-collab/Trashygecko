@@ -162,13 +162,13 @@
     if (modus === "bot") {
       const namenBot = leseNamen(namen, 1, "bot");
       const botName = botNamenZiehen(1, namenBot)[0] || "Klappstuhl";
-      liste.push({ id: "mensch", name: namenBot[0], lives: LEBEN, hand: [], out: false, bot: false, ready: false });
-      liste.push({ id: "computer-1", name: botName, lives: LEBEN, hand: [], out: false, bot: true, ready: false });
+      liste.push({ id: "mensch", name: namenBot[0], lives: LEBEN, hand: [], out: false, bot: false });
+      liste.push({ id: "computer-1", name: botName, lives: LEBEN, hand: [], out: false, bot: true });
       return liste;
     }
     const namenLokal = leseNamen(namen, anzahl, "lokal");
     for (let i = 0; i < anzahl; i++) {
-      liste.push({ id: "mensch-" + (i + 1), name: namenLokal[i], lives: LEBEN, hand: [], out: false, bot: false, ready: false });
+      liste.push({ id: "mensch-" + (i + 1), name: namenLokal[i], lives: LEBEN, hand: [], out: false, bot: false });
     }
     return liste;
   }
@@ -622,7 +622,7 @@
         seats: (Array.isArray(g.seats) ? g.seats : []).map((s) => ({
           id: s.id, name: s.name || "Spieler", count: s.count || 0,
           lives: typeof s.lives === "number" ? s.lives : 0, out: !!s.out,
-          ready: !!s.ready, score: typeof s.score === "number" ? s.score : 0,
+          score: typeof s.score === "number" ? s.score : 0,
           shown: !!s.shown, cards: kartenKopie(s.cards)
         })),
         hand: kartenKopie(g.hand),
@@ -650,7 +650,7 @@
     return {
       seats: spiel.spieler.map((p) => ({
         id: p.id, name: p.name, count: p.hand.length, lives: p.lives,
-        out: p.out, ready: false, score: handPunkte(p.hand),
+        out: p.out, score: handPunkte(p.hand),
         shown: aufgedeckt || p.out, cards: aufgedeckt || p.out ? kartenKopie(p.hand) : []
       })),
       hand: mine ? kartenKopie(mine.hand) : [],
@@ -880,14 +880,14 @@
       return fehler("daten-muessen-objekt-sein");
     }
     const erlaubt = ["swap", "swapall", "pass", "knock", "next", "reset", "stand",
-      "create", "beitreten", "bereit", "start"];
+      "create", "beitreten", "start"];
     if (erlaubt.indexOf(name) < 0) return fehler("unbekannte-aktion");
     if (name === "stand") {
       if (!online) return fehler("aktion-nicht-erlaubt");
       return standUebernehmen(d, d.hinweis);
     }
     if (online) {
-      if (["swap", "swapall", "pass", "knock", "next", "reset", "create", "beitreten", "bereit", "start"].indexOf(name) < 0) {
+      if (["swap", "swapall", "pass", "knock", "next", "reset", "create", "beitreten", "start"].indexOf(name) < 0) {
         return fehler("unbekannte-aktion");
       }
       return onlineAktion(name, d);
@@ -1001,15 +1001,6 @@
         zusatz.textContent = teile.join(" · ");
         if (zusatz.textContent) wer.appendChild(zusatz);
         row.appendChild(wer);
-        const status = document.createElement("span");
-        if (s.ready) {
-          status.className = "ok";
-          status.textContent = "BEREIT";
-        } else {
-          status.className = "wait";
-          status.textContent = "wartet";
-        }
-        row.appendChild(status);
         list.appendChild(row);
       });
     }
@@ -1017,22 +1008,17 @@
     const me = g && Array.isArray(g.seats)
       ? g.seats.find((s) => s.id === (onlineInfo && onlineInfo.id)) : null;
     const host = !!(g && me && g.hostId === me.id);
-    const alleBereit = !!(g && Array.isArray(g.seats) && g.seats.length >= 2 && g.seats.every((s) => s.ready));
 
     $("createButton").hidden = !!g;
     $("joinButton").hidden = !(g && g.status === "invited" && !me);
-    $("readyButton").hidden = !(g && g.status === "invited" && me);
-    $("readyButton").textContent = me && me.ready ? "Doch nicht bereit" : "Bereit";
     $("startButton").hidden = !(g && g.status === "invited" && host);
-    $("startButton").disabled = !alleBereit;
+    $("startButton").disabled = !(g && Array.isArray(g.seats) && g.seats.length >= 2);
     $("resetButton").hidden = !(g && g.status === "finished" && me);
 
     let text = "";
     if (!g) text = "Noch kein Tisch im Raum. Eröffne eine Runde oder tritt über die Spielkarte bei.";
     else if (g.status === "invited") {
-      const bereit = g.seats.filter((s) => s.ready).length;
-      text = (g.note || "") + (g.note ? " · " : "") + g.seats.length + " von 9 Plätzen belegt, " + bereit + " bereit.";
-      if (host && !alleBereit) text += " Erst wenn alle bereit sind, kannst du starten.";
+      text = (g.note || "") + (g.note ? " · " : "") + g.seats.length + " von 9 Plätzen belegt.";
     } else if (g.status === "finished") text = g.note || "Die Partie ist beendet.";
     else text = g.note || "Die Partie läuft.";
     if (onlineHinweis) text = onlineHinweis + (text ? " · " + text : "");
@@ -1096,12 +1082,6 @@
       lives.textContent = p.out ? "✕" : "♥" + p.lives;
       lives.title = p.out ? "ausgeschieden" : p.lives + " Leben";
       div.append(strong, small, lives);
-      if (p.ready && s.status === "invited") {
-        const tag = document.createElement("div");
-        tag.className = "ready-tag";
-        tag.textContent = "BEREIT";
-        div.appendChild(tag);
-      }
       players.appendChild(div);
     });
 
@@ -1362,7 +1342,6 @@
 
     $("createButton").addEventListener("click", () => onlineAktion("create", {}));
     $("joinButton").addEventListener("click", () => onlineAktion("beitreten", {}));
-    $("readyButton").addEventListener("click", () => onlineAktion("bereit", {}));
     $("startButton").addEventListener("click", () => onlineAktion("start", {}));
     $("resetButton").addEventListener("click", () => onlineAktion("reset", {}));
 

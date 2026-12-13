@@ -417,7 +417,6 @@ html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffff
       <p class="hinweis" id="lobbyHinweis"></p>
       <div class="knoepfe">
         <button type="button" class="knopf haupt" id="btnBeitreten" hidden>Mitspielen</button>
-        <button type="button" class="knopf" id="btnBereit" hidden>Bereit</button>
         <button type="button" class="knopf haupt" id="btnLobbyStart" hidden>Spiel starten</button>
         <button type="button" class="knopf" id="btnNeu" hidden>Runde eröffnen</button>
       </div>
@@ -947,7 +946,6 @@ function zeichneStart() {
 function zeichneLobby() {
   const liste = $("lobbyListe");
   liste.innerHTML = "";
-  $("btnBereit").hidden = true;
   $("btnLobbyStart").hidden = true;
   $("btnNeu").hidden = true;
   $("btnBeitreten").hidden = true;
@@ -960,23 +958,18 @@ function zeichneLobby() {
   $("lobbyTitel").textContent = "Chicago · " + (G.status === "invited" ? "Tisch offen" : "Partie läuft");
   (G.players || []).forEach((p) => {
     const z = document.createElement("div");
-    z.className = "zeile-l" + (p.ready ? " ok" : "");
+    z.className = "zeile-l";
     const n = document.createElement("span");
     n.textContent = p.name + (p.id === ICH ? " (Du)" : "") + (p.id === G.hostId ? " · Gast" : "");
-    const s = document.createElement("span");
-    s.className = "st";
-    s.textContent = p.ready ? "bereit" : "wartet";
-    z.append(n, s);
+    z.append(n);
     liste.appendChild(z);
   });
   const ich = (G.players || []).find((p) => p.id === ICH);
-  const alle = G.players && G.players.length >= 2 && G.players.every((p) => p.ready);
+  const genug = !!(G.players && G.players.length >= 2);
   $("btnBeitreten").hidden = !(G.status === "invited" && !ich && (G.players || []).length < MAX_SPIELER);
-  $("btnBereit").hidden = !ich;
-  $("btnBereit").textContent = ich && ich.ready ? "Doch nicht bereit" : "Bereit";
   $("btnLobbyStart").hidden = G.hostId !== ICH;
-  $("btnLobbyStart").disabled = !alle;
-  $("btnLobbyStart").textContent = alle ? "Spiel starten" : "Erst alle bereit";
+  $("btnLobbyStart").disabled = !genug;
+  $("btnLobbyStart").textContent = genug ? "Spiel starten" : "Mindestens zwei Spieler";
   $("lobbyHinweis").textContent = G.players && G.players.length < 2
     ? "Chicago braucht mindestens zwei Spieler."
     : (G.note || "Es kommen " + ((G.players ? G.players.length : 0) + 1) + " Bierfilze ins Spiel.");
@@ -1314,7 +1307,6 @@ function intent(name, daten) {
     else if (name === "halten") ereignis("chicago:halten", { indizes: (d.indizes || []).slice(), wert: wertNachHalten(d.indizes) });
     else if (name === "weiter") ereignis("chicago:weiter", {});
     else if (name === "neu") ereignis("chicago:neu", {});
-    else if (name === "bereit") ereignis("chicago:bereit-melden", {});
     else if (name === "beitreten") ereignis("chicago:beitreten", {});
     else if (name === "start") ereignis("chicago:start", {});
     else if (name === "eroeffnen") ereignis("chicago:create", {});
@@ -1630,7 +1622,6 @@ function binde() {
   });
   $("blattZweit").addEventListener("click", () => { apiStop(); });
   $("btnBeitreten").addEventListener("click", () => intent("beitreten", {}));
-  $("btnBereit").addEventListener("click", () => intent("bereit", {}));
   $("btnLobbyStart").addEventListener("click", () => intent("start", {}));
   $("btnNeu").addEventListener("click", () => intent("eroeffnen", {}));
   document.addEventListener("keydown", (e) => {

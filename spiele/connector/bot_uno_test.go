@@ -18,8 +18,8 @@ import (
 func unoTestSpiel(stufe string) *UnoGame {
 	g := &UnoGame{ID: "U1", HostID: "anna", Status: "invited", Phase: "lobby", Direction: 1, PendingUno: -1}
 	g.Players = []*UnoPlayer{
-		{ID: "anna", Name: "Anna", Ready: true},
-		{ID: botID(1), Name: testBotName(1), Ready: true},
+		{ID: "anna", Name: "Anna"},
+		{ID: botID(1), Name: testBotName(1)},
 	}
 	g.BotID, g.BotStufe = botID(1), stufe
 	unoDeal(g)

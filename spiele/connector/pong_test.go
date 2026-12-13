@@ -63,12 +63,6 @@ func TestPongTischUndStart(t *testing.T) {
 	if rec := ruf("b", "join", nil); rec.Code != http.StatusOK {
 		t.Fatalf("join: %d %s", rec.Code, rec.Body.String())
 	}
-	// Start ohne Bereitschaft geht nicht.
-	if rec := ruf("a", "start", nil); rec.Code != http.StatusConflict {
-		t.Fatalf("start ohne bereit: erwartet 409, war %d", rec.Code)
-	}
-	ruf("a", "ready", nil)
-	ruf("b", "ready", nil)
 	if rec := ruf("b", "start", nil); rec.Code != http.StatusForbidden {
 		t.Fatalf("start durch Gast: erwartet 403, war %d", rec.Code)
 	}
@@ -98,8 +92,6 @@ func TestPongSchlaegerGrenzen(t *testing.T) {
 	_, ruf, sicht := pongRaum(t)
 	ruf("a", "create", nil)
 	ruf("b", "join", nil)
-	ruf("a", "ready", nil)
-	ruf("b", "ready", nil)
 	ruf("a", "start", nil)
 
 	ruf("a", "schlaeger", map[string]any{"x": -500.0})

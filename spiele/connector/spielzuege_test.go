@@ -46,40 +46,9 @@ var mpLaufend = map[string]bool{
 	"bubble": true, "tetris": true, "einsxeins": true,
 }
 
-// mpBereit meldet alle Spieler bereit, die es noch nicht sind, und startet die
-// Partie. Spiele ohne Bereitschaft oder ohne Start antworten mit einem
-// Fehlercode – das wird übergangen, denn danach entscheidet der Zug.
-// Wichtig: "ready" ist bei einigen Spielen ein Umschalter. Deshalb wird nur
-// gesendet, wer laut Stand noch nicht bereit ist.
-func mpBereit(t *testing.T, s registerSpiel, code string, ids []string) {
+// mpStarten startet die Partie. Alle Anwesenden sind dabei.
+func mpStarten(t *testing.T, s registerSpiel, code string, ids []string) {
 	t.Helper()
-	for runde := 0; runde < 3; runde++ {
-		stand := mpStandRoh(t, s.API, code, ids[0])
-		var offen []string
-		for _, liste := range []string{"players", "spieler", "seats"} {
-			for _, p := range mpListe(stand[liste]) {
-				m, ok := p.(map[string]any)
-				if !ok {
-					continue
-				}
-				bereit, hat := m["ready"].(bool)
-				if !hat {
-					bereit, hat = m["bereit"].(bool)
-				}
-				if hat && !bereit {
-					if id := mpText(m["id"]); id != "" {
-						offen = append(offen, id)
-					}
-				}
-			}
-		}
-		if len(offen) == 0 {
-			break
-		}
-		for _, id := range offen {
-			mpAktion(t, s.API, code, "ready", id, nil)
-		}
-	}
 	mpAktion(t, s.API, code, "start", ids[0], nil)
 }
 

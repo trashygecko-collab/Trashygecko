@@ -82,7 +82,6 @@ type QuizSpieler struct {
 	ID          string    `json:"id"`
 	Name        string    `json:"name"`
 	Punkte      int       `json:"punkte"`
-	Ready       bool      `json:"ready"`
 	Antwort     *int      `json:"antwort,omitempty"`
 	Richtig     bool      `json:"richtig"`
 	PunkteRunde int       `json:"punkteRunde"`
@@ -153,9 +152,7 @@ func quizNeuesSpiel(hostID, hostName, modus, kat string, runden int, id string) 
 		Modus: modus, ModusName: quizModusName(modus),
 		Kat: kat, Runden: runden,
 		Zeit: zeit, ZeitMs: int(zeit.Milliseconds()), Pause: quizPauseZeit,
-		Punkte: QuizPunkte{Erste: 100, Zweite: 75, Dritte: 50, Weitere: 25, Falsch: 25},
-		// Auch der Gastgeber erklärt sich bereit – sonst könnte er allein
-		// starten und die anderen müssten hinterherspringen.
+		Punkte:  QuizPunkte{Erste: 100, Zweite: 75, Dritte: 50, Weitere: 25, Falsch: 25},
 		Spieler: []QuizSpieler{{ID: hostID, Name: hostName}},
 	}
 }
@@ -649,19 +646,6 @@ func quizHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		g.Spieler = append(g.Spieler, QuizSpieler{ID: input.ID, Name: player.Name})
 		antwort(g)
-	case "ready":
-		g := room.Quiz
-		if g == nil || g.Status != "invited" {
-			fail("Es gibt keine offene Show.", http.StatusConflict)
-			return
-		}
-		sitz := g.quizSitz(input.ID)
-		if sitz < 0 {
-			fail("Du sitzt nicht auf der Bühne.", http.StatusForbidden)
-			return
-		}
-		g.Spieler[sitz].Ready = !g.Spieler[sitz].Ready
-		antwort(g)
 	case "start":
 		g := room.Quiz
 		if g == nil || g.Status != "invited" {
@@ -675,12 +659,6 @@ func quizHandler(w http.ResponseWriter, r *http.Request) {
 		if len(g.Spieler) < 2 {
 			fail("Für eine Show braucht es mindestens zwei Spieler.", http.StatusConflict)
 			return
-		}
-		for _, s := range g.Spieler {
-			if !s.Ready {
-				fail("Noch nicht alle sind bereit.", http.StatusConflict)
-				return
-			}
 		}
 		bank, err := quizBankLaden()
 		if err != nil {

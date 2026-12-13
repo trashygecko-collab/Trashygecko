@@ -104,7 +104,6 @@ func risikoApiSpiel(t *testing.T) *RisikoSpiel {
 	}
 	for _, id := range []string{"ben", "carla"} {
 		risikoApiRuf(t, "TG-API", id, "join", nil)
-		risikoApiRuf(t, "TG-API", id, "ready", nil)
 	}
 	code, antwort := risikoApiRuf(t, "TG-API", "anna", "start", nil)
 	if code != 200 {
@@ -392,7 +391,7 @@ func TestRisikoBotTreibenAmRaum(t *testing.T) {
 	}
 }
 
-func TestRisikoRevancheOhneAutomatischeBereitschaft(t *testing.T) {
+func TestRisikoRevancheStartetSofort(t *testing.T) {
 	risikoApiRaum(t)
 	g := risikoApiSpiel(t)
 	g.Status = risikoStatusBeendet
@@ -404,23 +403,7 @@ func TestRisikoRevancheOhneAutomatischeBereitschaft(t *testing.T) {
 	if g.Status != risikoStatusLobby {
 		t.Fatalf("nach neu: Status %q", g.Status)
 	}
-	// In einer Runde mit drei Menschen darf niemand automatisch bereit sein –
-	// auch der Gastgeber nicht. Alle bestätigen selbst.
-	for _, p := range g.Spieler {
-		if p.Bereit {
-			t.Fatalf("automatische Bereitschaft nach Revanche: %+v", p)
-		}
-	}
-	if code, antwort := risikoApiRuf(t, "TG-API", "anna", "start", nil); code != http.StatusConflict {
-		t.Fatalf("start ohne Bereitschaft: %d %v", code, antwort)
-	}
-	for _, id := range []string{"ben", "carla"} {
-		risikoApiRuf(t, "TG-API", id, "ready", nil)
-	}
-	if code, antwort := risikoApiRuf(t, "TG-API", "anna", "start", nil); code != http.StatusConflict {
-		t.Fatalf("start ohne Gastgeber-Bereitschaft: %d %v", code, antwort)
-	}
-	risikoApiRuf(t, "TG-API", "anna", "ready", nil)
+	// Nach einer Revanche startet der Gastgeber sofort; niemand bestätigt.
 	if code, antwort := risikoApiRuf(t, "TG-API", "anna", "start", nil); code != 200 {
 		t.Fatalf("start nach Revanche: %d %v", code, antwort)
 	}
@@ -540,7 +523,7 @@ func TestRisikoLobbyVerlassenHostUebergibt(t *testing.T) {
 	if len(spiel.Spieler) != 2 || spiel.Spieler[0].ID != "ben" || spiel.Spieler[1].ID != "carla" {
 		t.Fatalf("Sitze nach Hostabgang: %+v", spiel.Spieler)
 	}
-	if spiel.HostID != "ben" || !spiel.Spieler[0].Bereit {
+	if spiel.HostID != "ben" {
 		t.Fatalf("Hostübergabe fehlt: %+v", spiel.Spieler)
 	}
 	if spiel.Spieler[0].Farbe != risikoFarben[0] || spiel.Spieler[1].Farbe != risikoFarben[1] {

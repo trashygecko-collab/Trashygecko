@@ -16,9 +16,8 @@ import (
 // arschTestSpiel baut eine laufende Runde: Mensch + zwei Bots.
 func arschTestSpiel(stufe string) *ArschlochGame {
 	g := arschNewGame("anna", "Anna", "A1")
-	g.Players[0].Ready = true
 	for n := 1; n <= 2; n++ {
-		g.Players = append(g.Players, &ArschPlayer{ID: botID(n), Name: testBotName(n), Active: true, Ready: true})
+		g.Players = append(g.Players, &ArschPlayer{ID: botID(n), Name: testBotName(n), Active: true})
 		g.Bots = append(g.Bots, botID(n))
 	}
 	g.BotID, g.BotStufe = botID(1), stufe

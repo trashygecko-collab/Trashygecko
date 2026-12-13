@@ -31,7 +31,6 @@ const (
 type TronSpieler struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
-	Ready    bool   `json:"ready"`
 	X        int    `json:"-"`
 	Y        int    `json:"-"`
 	DX       int    `json:"-"`
@@ -63,15 +62,14 @@ type TronGame struct {
 }
 
 type TronSpielerSicht struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Ready bool   `json:"ready"`
-	X     int    `json:"x"`
-	Y     int    `json:"y"`
-	DX    int    `json:"dx"`
-	DY    int    `json:"dy"`
-	Tot   bool   `json:"tot"`
-	Sieg  int    `json:"sieg"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	X    int    `json:"x"`
+	Y    int    `json:"y"`
+	DX   int    `json:"dx"`
+	DY   int    `json:"dy"`
+	Tot  bool   `json:"tot"`
+	Sieg int    `json:"sieg"`
 }
 
 type TronAnsicht struct {
@@ -169,10 +167,8 @@ func tronNeueRunde(g *TronGame) {
 			nr = 1
 		}
 		sieg := g.Spieler[i].Sieg
-		ready := g.Spieler[i].Ready
 		g.Spieler[i] = tronNeuerSpieler(nr, g.Spieler[i].ID, g.Spieler[i].Name)
 		g.Spieler[i].Sieg = sieg
-		g.Spieler[i].Ready = ready
 		g.Raster[g.Spieler[i].Y*tronSpalten+g.Spieler[i].X] = g.Spieler[i].Spur
 	}
 	g.Gewinner = -1
@@ -412,7 +408,7 @@ func tronAnsicht(g *TronGame, id string) *TronAnsicht {
 	}
 	for _, p := range g.Spieler {
 		a.Spieler = append(a.Spieler, TronSpielerSicht{
-			ID: p.ID, Name: p.Name, Ready: p.Ready,
+			ID: p.ID, Name: p.Name,
 			X: p.X, Y: p.Y, DX: p.DX, DY: p.DY, Tot: p.Tot, Sieg: p.Sieg,
 		})
 	}
@@ -516,27 +512,7 @@ func tronHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		game.Spieler = append(game.Spieler, tronNeuerSpieler(2, input.ID, player.Name))
-		game.Note = player.Name + " sitzt mit am Tisch. Beide drücken BEREIT."
-
-	case "ready":
-		game := room.Tron
-		if game == nil || game.Status != "invited" {
-			mu.Unlock()
-			http.Error(w, "Bereit drücken geht nur vor dem Start.", http.StatusConflict)
-			return
-		}
-		sitz := tronSitz(game, input.ID)
-		if sitz < 0 {
-			mu.Unlock()
-			http.Error(w, "Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
-			return
-		}
-		game.Spieler[sitz].Ready = !game.Spieler[sitz].Ready
-		if game.Spieler[sitz].Ready {
-			game.Note = player.Name + " ist bereit."
-		} else {
-			game.Note = player.Name + " wartet noch."
-		}
+		game.Note = player.Name + " sitzt mit am Tisch. Der Gastgeber startet."
 
 	case "start":
 		game := room.Tron
@@ -554,13 +530,6 @@ func tronHandler(w http.ResponseWriter, r *http.Request) {
 			mu.Unlock()
 			http.Error(w, "Nur der Gastgeber startet die Partie.", http.StatusForbidden)
 			return
-		}
-		for _, p := range game.Spieler {
-			if !p.Ready {
-				mu.Unlock()
-				http.Error(w, "Erst müssen beide BEREIT drücken.", http.StatusConflict)
-				return
-			}
 		}
 		tronStart(game)
 
@@ -617,21 +586,16 @@ func tronHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		frisch := tronNeu(game.ID, game.HostID, []TronSpieler{})
 		frisch.BotID, frisch.BotStufe = game.BotID, game.BotStufe
-		frisch.Note = "Neue Partie – erst BEREIT drücken."
+		frisch.Note = "Neue Partie – der Gastgeber startet."
 		for _, p := range game.Spieler {
 			nr := 1
 			if p.Spur == 2 {
 				nr = 2
 			}
-			neu := tronNeuerSpieler(nr, p.ID, p.Name)
-			if p.ID == frisch.BotID {
-				neu.Ready = true
-			}
-			frisch.Spieler = append(frisch.Spieler, neu)
+			frisch.Spieler = append(frisch.Spieler, tronNeuerSpieler(nr, p.ID, p.Name))
 		}
 		room.Tron = frisch
-		// Gegen Computer beginnt die Revanche sofort; Menschen bestätigen
-		// weiterhin selbst, wenn weitere Menschen mitspielen.
+		// Gegen Computer beginnt die Revanche sofort.
 		if frisch.BotID != "" {
 			menschen := 0
 			for _, p := range frisch.Spieler {
@@ -640,9 +604,6 @@ func tronHandler(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			if menschen == 1 {
-				for i := range frisch.Spieler {
-					frisch.Spieler[i].Ready = true
-				}
 				tronStart(frisch)
 			}
 		}

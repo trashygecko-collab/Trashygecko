@@ -52,7 +52,7 @@ func ohneAktionsschutz(pfad string) bool {
 	switch pfad {
 	case "/api/presence", "/api/zustand", "/api/messages", "/api/rooms",
 		"/api/ich", "/api/sitzung", "/api/leave", "/api/raum/verlassen",
-		"/api/angebot", "/api/bereit", "/api/einladung", "/api/moderation",
+		"/api/angebot", "/api/einladung", "/api/moderation",
 		"/api/umbenennen", "/api/tone", "/api/smilies", "/api/qr",
 		"/api/players", "/api/imspiel":
 		return true

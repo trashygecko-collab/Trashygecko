@@ -43,7 +43,6 @@ var wortsucheRichtungen = [][2]int{{0, 1}, {1, 0}, {1, 1}, {1, -1}}
 type WortsucheSpieler struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
-	Ready       bool   `json:"ready"`
 	Punkte      int    `json:"punkte"`
 	Treffer     int    `json:"treffer"`
 	Fehlversuch int    `json:"fehlversuch"`
@@ -82,8 +81,7 @@ func wortsucheNeuesSpiel(hostID, hostName, id string) *WortsucheGame {
 	return &WortsucheGame{
 		ID: id, HostID: hostID, Status: "invited",
 		Kante: wortsucheKante, Gitter: [][]string{}, Worte: []string{}, Funde: []WortsucheFund{},
-		Rest: wortsucheDauer,
-		// Auch der Gastgeber erklärt sich bereit.
+		Rest:    wortsucheDauer,
 		Spieler: []WortsucheSpieler{{ID: hostID, Name: hostName}},
 	}
 }
@@ -401,13 +399,6 @@ func wortsucheHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		g.Spieler = append(g.Spieler, WortsucheSpieler{ID: input.ID, Name: player.Name})
-	case "ready":
-		g, sitz, problem, code := amTisch("invited", "Es gibt keine offene Runde.", "Du sitzt nicht an diesem Tisch.")
-		if problem != "" {
-			fail(problem, code)
-			return
-		}
-		g.Spieler[sitz].Ready = !g.Spieler[sitz].Ready
 	case "start":
 		g, _, problem, code := amTisch("invited", "Es gibt keine offene Runde.", "Du sitzt nicht an diesem Tisch.")
 		if problem != "" {
@@ -417,12 +408,6 @@ func wortsucheHandler(w http.ResponseWriter, r *http.Request) {
 		if len(g.Spieler) < 2 {
 			fail("Die Wortsuche braucht mindestens zwei Spieler.", http.StatusConflict)
 			return
-		}
-		for _, s := range g.Spieler {
-			if !s.Ready {
-				fail("Noch nicht alle sind bereit.", http.StatusConflict)
-				return
-			}
 		}
 		g.Runde = 1
 		g.wortsucheRunde()

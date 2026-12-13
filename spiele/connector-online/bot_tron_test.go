@@ -18,7 +18,6 @@ func tronTestSpiel(stufe string) *TronGame {
 		tronNeuerSpieler(1, "anna", "Anna"),
 		tronNeuerSpieler(2, botID(1), testBotName(1)),
 	})
-	g.Spieler[0].Ready, g.Spieler[1].Ready = true, true
 	g.BotID, g.BotStufe = botID(1), stufe
 	tronStart(g)
 	return g

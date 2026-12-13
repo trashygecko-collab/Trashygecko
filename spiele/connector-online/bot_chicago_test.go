@@ -39,9 +39,6 @@ func chicagoTestTisch(t *testing.T, stufe string) *Room {
 	}
 	game.Players = append(game.Players, chNewPlayer("mensch", "Mensch", 0))
 	game.Players = append(game.Players, chNewPlayer(botID(1), testBotName(1), 1))
-	for i := range game.Players {
-		game.Players[i].Ready = true
-	}
 	game.FilzeMax = len(game.Players) + 1
 	room.Chicago = game
 	if status, meldung := chicagoAktion(room, "mensch", "start", nil, nil); meldung != "" {

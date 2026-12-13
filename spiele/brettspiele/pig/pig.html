@@ -871,7 +871,7 @@ function standUebernehmen(g, ich) {
     if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(1); } catch (e) { /* Ton ist Beiwerk */ } }
   }
   wuerfelZeichnen(sp.wuerfel || 0);
-  if (sp.status === "warten") sp.note = "Der Tisch wartet auf die Bereitschaft.";
+  if (sp.status === "warten") sp.note = "Der Tisch wartet auf Mitspieler.";
   // Nach „Nächste Runde“ startet der Server schon die neue Runde; das
   // Endblatt wird nur beim lokalen Weg geschlossen, hier muss es mit.
   if (sp.status !== "ende") el.endeBlatt.hidden = true;

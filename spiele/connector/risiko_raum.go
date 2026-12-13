@@ -68,7 +68,7 @@ func risikoNeueLobby(hostID, hostName string, anzahl int) *RisikoSpiel {
 		Pause:   "normal",
 		HostID:  hostID,
 		Spieler: []RisikoSpieler{{
-			ID: hostID, Name: hostName, Farbe: risikoFarben[0], Team: -1, Bereit: true,
+			ID: hostID, Name: hostName, Farbe: risikoFarben[0], Team: -1,
 		}},
 		Gebiete: map[string]*RisikoGebiet{},
 	}
@@ -101,11 +101,6 @@ type risikoEingabe struct {
 	Armeen int    `json:"armeen"`
 	Karten []int  `json:"karten"`
 	Pause  string `json:"pause"`
-	// Bereit ist der gewünschte Zustand beim Knopf „Bereit“. Fehlt das Feld,
-	// schaltet die Aktion um (alte Aufrufer). Mit Feld ist sie ein Sollzustand:
-	// Ein zweiter Druck – Doppelklick oder der zweite Bereit-Knopf in der
-	// Kachel – hebt die Bereitschaft dann nicht wieder auf.
-	Bereit *bool `json:"bereit"`
 }
 
 func risikoSpielHandler(w http.ResponseWriter, r *http.Request) {
@@ -237,23 +232,6 @@ func risikoSpielHandler(w http.ResponseWriter, r *http.Request) {
 		})
 		g.Version++
 
-	case "ready":
-		if g == nil || g.Status != risikoStatusLobby {
-			fehler(http.StatusConflict, errors.New("Bereit drücken geht nur in der Lobby."))
-			return
-		}
-		k := risikoSitzVon(g, input.ID)
-		if k < 0 {
-			fehler(http.StatusForbidden, errors.New("Du sitzt nicht an diesem Tisch."))
-			return
-		}
-		if input.Bereit != nil {
-			g.Spieler[k].Bereit = *input.Bereit
-		} else {
-			g.Spieler[k].Bereit = !g.Spieler[k].Bereit
-		}
-		g.Version++
-
 	case "modus":
 		if g == nil || g.Status != risikoStatusLobby || input.ID != g.HostID {
 			fehler(http.StatusForbidden, errors.New("Nur der Gastgeber stellt die Partie ein."))
@@ -313,7 +291,6 @@ func risikoSpielHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		for i := range g.Spieler {
-			g.Spieler[i].Bereit = g.Spieler[i].Bot
 			g.Spieler[i].Hand = nil
 			g.Spieler[i].Ausgeschieden = false
 			g.Spieler[i].StartPool = 0
@@ -330,12 +307,8 @@ func risikoSpielHandler(w http.ResponseWriter, r *http.Request) {
 		g.Pool = 0
 		g.Nachruecken = nil
 		g.LetzterKampf = nil
-		// Der Gastgeber hat in der Leiste keinen Bereit-Knopf; ohne das hier
-		// bliebe die Revanche für immer in der Lobby hängen.
 		g.Version++
-		// Reine Bot-Partie: der Gastgeber startet die Revanche sofort. In
-		// gemischten Runden bleiben die menschlichen Sitze unbereit, bis sie
-		// selbst bestätigen.
+		// Reine Bot-Partie: der Gastgeber startet die Revanche sofort.
 		menschen, bots := 0, 0
 		for _, sp := range g.Spieler {
 			if sp.Bot {
@@ -345,11 +318,6 @@ func risikoSpielHandler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if menschen == 1 && bots > 0 {
-			for i := range g.Spieler {
-				if !g.Spieler[i].Bot {
-					g.Spieler[i].Bereit = true
-				}
-			}
 			_ = risikoStarten(g, g.HostID, jetzt)
 		}
 
@@ -433,11 +401,6 @@ func risikoStarten(g *RisikoSpiel, hostID string, jetzt time.Time) error {
 	}
 	if len(g.Spieler) < g.Anzahl {
 		return fmt.Errorf("Es fehlen noch %d Spieler oder Bots.", g.Anzahl-len(g.Spieler))
-	}
-	for _, sp := range g.Spieler {
-		if !sp.Bereit && !sp.Bot {
-			return errors.New(sp.Name + " ist noch nicht bereit.")
-		}
 	}
 	if g.Modus == "team" && len(g.Spieler)%2 == 1 {
 		return errors.New("Teamkrieg braucht eine gerade Spielerzahl.")
@@ -620,9 +583,6 @@ func risikoSitzWeg(g *RisikoSpiel, id, _ string) (bool, bool, int) {
 	}
 	if g.HostID == id || g.HostID == "" {
 		g.HostID = g.Spieler[mensch].ID
-		// Der Gastgeber hat in der Leiste keinen Bereit-Knopf; ohne das hier
-		// bliebe der Start nach einer Hostübergabe für immer gesperrt.
-		g.Spieler[mensch].Bereit = true
 	}
 	// Farben werden aus der Reihenfolge neu vergeben, damit nach dem
 	// Herausnehmen keine doppelte Farbe stehen bleibt.

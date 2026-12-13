@@ -16,8 +16,7 @@ import (
 
 func galgenTestSpiel(stufe string) *GalgenGame {
 	g := galgenNeuesSpiel("anna", "Anna", "klassisch", "G1")
-	g.Spieler = append(g.Spieler, GalgenSpieler{ID: botID(1), Name: testBotName(1), Ready: true})
-	g.Spieler[0].Ready = true
+	g.Spieler = append(g.Spieler, GalgenSpieler{ID: botID(1), Name: testBotName(1)})
 	g.BotID, g.BotStufe = botID(1), stufe
 	g.Status = "spiel"
 	g.Runde = 1

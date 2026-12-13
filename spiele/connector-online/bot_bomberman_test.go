@@ -29,9 +29,6 @@ func bomberTestTisch(t *testing.T, stufe string) *Room {
 		bomberNeuerSpieler(2, botID(1), testBotName(1)),
 	})
 	g.Bots, g.BotStufe = []string{botID(1)}, stufe
-	for i := range g.Spieler {
-		g.Spieler[i].Ready = true
-	}
 	bomberStarten(g)
 	room.Bomberman = g
 	return room

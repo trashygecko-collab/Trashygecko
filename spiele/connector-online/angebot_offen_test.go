@@ -66,7 +66,7 @@ func TestAngebotEndetMitDemStartDerRunde(t *testing.T) {
 					t.Fatalf("beitreten %s: %d %.200s", id, nr, text)
 				}
 			}
-			mpBereit(t, s, code, ids)
+			mpStarten(t, s, code, ids)
 
 			// 4. Läuft die Runde, darf der Abruf kein Angebot mehr liefern –
 			//    auch wenn niemand es zurückgezogen hat.

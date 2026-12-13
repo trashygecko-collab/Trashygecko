@@ -36,10 +36,9 @@ const (
 )
 
 type PongSpieler struct {
-	ID    string  `json:"id"`
-	Name  string  `json:"name"`
-	Ready bool    `json:"ready"`
-	X     float64 `json:"-"`
+	ID   string  `json:"id"`
+	Name string  `json:"name"`
+	X    float64 `json:"-"`
 }
 
 type PongGame struct {
@@ -69,7 +68,6 @@ type PongGame struct {
 type PongSpielerSicht struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
-	Ready  bool   `json:"ready"`
 	Punkte int    `json:"punkte"`
 }
 
@@ -352,7 +350,7 @@ func pongAnsicht(g *PongGame, id string) *PongAnsicht {
 	for i, p := range g.Spieler {
 		a.Schlaeger = append(a.Schlaeger, p.X)
 		a.Spieler = append(a.Spieler, PongSpielerSicht{
-			ID: p.ID, Name: p.Name, Ready: p.Ready, Punkte: g.Punkte[i],
+			ID: p.ID, Name: p.Name, Punkte: g.Punkte[i],
 		})
 	}
 	return a
@@ -453,27 +451,7 @@ func pongHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		game.Spieler = append(game.Spieler, pongNeuerSpieler(input.ID, player.Name))
-		game.Note = player.Name + " sitzt mit am Tisch. Beide drücken BEREIT."
-
-	case "ready":
-		game := room.Pong
-		if game == nil || game.Status != "invited" {
-			mu.Unlock()
-			http.Error(w, "Bereit drücken geht nur vor dem Start.", http.StatusConflict)
-			return
-		}
-		sitz := pongSitz(game, input.ID)
-		if sitz < 0 {
-			mu.Unlock()
-			http.Error(w, "Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
-			return
-		}
-		game.Spieler[sitz].Ready = !game.Spieler[sitz].Ready
-		if game.Spieler[sitz].Ready {
-			game.Note = player.Name + " ist bereit."
-		} else {
-			game.Note = player.Name + " wartet noch."
-		}
+		game.Note = player.Name + " sitzt mit am Tisch. Der Gastgeber startet."
 
 	case "start":
 		game := room.Pong
@@ -491,13 +469,6 @@ func pongHandler(w http.ResponseWriter, r *http.Request) {
 			mu.Unlock()
 			http.Error(w, "Nur der Gastgeber startet die Partie.", http.StatusForbidden)
 			return
-		}
-		for _, p := range game.Spieler {
-			if !p.Ready {
-				mu.Unlock()
-				http.Error(w, "Erst müssen beide BEREIT drücken.", http.StatusConflict)
-				return
-			}
 		}
 		pongStart(game)
 
@@ -542,13 +513,9 @@ func pongHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		frisch := pongNeu(game.ID, game.HostID, []PongSpieler{})
 		frisch.BotID, frisch.BotStufe = game.BotID, game.BotStufe
-		frisch.Note = "Neue Partie – erst BEREIT drücken."
+		frisch.Note = "Neue Partie – der Gastgeber startet."
 		for _, p := range game.Spieler {
-			neu := pongNeuerSpieler(p.ID, p.Name)
-			if p.ID == frisch.BotID {
-				neu.Ready = true
-			}
-			frisch.Spieler = append(frisch.Spieler, neu)
+			frisch.Spieler = append(frisch.Spieler, pongNeuerSpieler(p.ID, p.Name))
 		}
 		room.Pong = frisch
 		// Ein Mensch gegen den Server-Bot spielt sofort weiter.
@@ -560,9 +527,6 @@ func pongHandler(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			if menschen == 1 {
-				for i := range frisch.Spieler {
-					frisch.Spieler[i].Ready = true
-				}
 				pongStart(frisch)
 			}
 		}

@@ -34,7 +34,6 @@ type SchiffeSchiff struct {
 type SchiffeSpieler struct {
 	ID       string          `json:"id"`
 	Name     string          `json:"name"`
-	Ready    bool            `json:"ready"`
 	Fertig   bool            `json:"fertig"`
 	Schiffe  []SchiffeSchiff `json:"-"`
 	Feld     [][]int         `json:"-"` // -1 Wasser, sonst Index des Schiffes
@@ -59,7 +58,6 @@ type SchiffeGame struct {
 type SchiffeSpielerSicht struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
-	Ready    bool   `json:"ready"`
 	Fertig   bool   `json:"fertig"`
 	Schiffe  int    `json:"schiffe"`
 	Treffer  int    `json:"treffer"`
@@ -302,7 +300,7 @@ func schiffeAnsicht(g *SchiffeGame, id string) *SchiffeAnsicht {
 		a.ZugID = g.Spieler[g.Zug].ID
 	}
 	for _, p := range g.Spieler {
-		sicht := SchiffeSpielerSicht{ID: p.ID, Name: p.Name, Ready: p.Ready, Fertig: p.Fertig, Schiffe: len(p.Schiffe)}
+		sicht := SchiffeSpielerSicht{ID: p.ID, Name: p.Name, Fertig: p.Fertig, Schiffe: len(p.Schiffe)}
 		for _, s := range p.Schiffe {
 			sicht.Treffer += s.Treffer
 			if s.Versenkt {
@@ -430,27 +428,7 @@ func schiffeHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		game.Spieler = append(game.Spieler, schiffeNeuerSpieler(input.ID, player.Name))
-		game.Note = player.Name + " sitzt mit am Tisch. Beide drücken BEREIT."
-
-	case "ready":
-		game := room.Schiffe
-		if game == nil || game.Status != "invited" {
-			mu.Unlock()
-			http.Error(w, "Bereit drücken geht nur vor dem Start.", http.StatusConflict)
-			return
-		}
-		sitz := schiffeSitz(game, input.ID)
-		if sitz < 0 {
-			mu.Unlock()
-			http.Error(w, "Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
-			return
-		}
-		game.Spieler[sitz].Ready = !game.Spieler[sitz].Ready
-		if game.Spieler[sitz].Ready {
-			game.Note = player.Name + " ist bereit."
-		} else {
-			game.Note = player.Name + " wartet noch."
-		}
+		game.Note = player.Name + " sitzt mit am Tisch."
 
 	case "start":
 		game := room.Schiffe
@@ -468,13 +446,6 @@ func schiffeHandler(w http.ResponseWriter, r *http.Request) {
 			mu.Unlock()
 			http.Error(w, "Nur der Gastgeber startet die Partie.", http.StatusForbidden)
 			return
-		}
-		for _, p := range game.Spieler {
-			if !p.Ready {
-				mu.Unlock()
-				http.Error(w, "Erst müssen beide BEREIT drücken.", http.StatusConflict)
-				return
-			}
 		}
 		game.Status = "setzen"
 		game.Zug = -1
@@ -576,23 +547,16 @@ func schiffeHandler(w http.ResponseWriter, r *http.Request) {
 			Spieler:  []SchiffeSpieler{},
 			BotID:    game.BotID,
 			BotStufe: game.BotStufe,
-			Note:     "Neue Partie – erst BEREIT drücken.",
+			Note:     "Neue Partie – der Gastgeber startet.",
 		}
 		for _, p := range game.Spieler {
-			neu := schiffeNeuerSpieler(p.ID, p.Name)
-			if p.ID == frisch.BotID {
-				neu.Ready = true
-			}
-			frisch.Spieler = append(frisch.Spieler, neu)
+			frisch.Spieler = append(frisch.Spieler, schiffeNeuerSpieler(p.ID, p.Name))
 		}
 		room.Schiffe = frisch
-		// Gegen Computer entfällt die Bereit-Abfrage: der Bot hat seine
-		// Flotte sofort gesetzt, der Mensch setzt nur noch seine eigene.
+		// Gegen Computer setzt der Bot seine Flotte sofort; der Mensch setzt
+		// nur noch seine eigene.
 		if frisch.BotID != "" {
 			if botSitz := schiffeSitz(frisch, frisch.BotID); botSitz >= 0 {
-				for i := range frisch.Spieler {
-					frisch.Spieler[i].Ready = true
-				}
 				frisch.Status = "setzen"
 				frisch.Zug = -1
 				if fehler := schiffeSetzen(frisch, botSitz, schiffeBotFlotte()); fehler == "" {

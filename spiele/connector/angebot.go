@@ -29,10 +29,6 @@ type Angebot struct {
 	Kind       string    `json:"kind,omitempty"`
 	MaxPlayers int       `json:"maxPlayers,omitempty"`
 	Zeit       time.Time `json:"-"`
-	// Bereit ist abgeleitet: Das Spiel kennt einen Bereit-Knopf. Gesetzt wird
-	// der Wert beim Kopieren (bereitSpiele), gespeichert nicht – so weiß die
-	// Tischkarte vor dem Klick, ob sie überhaupt einen Knopf zeigen soll.
-	Bereit bool `json:"bereit"`
 	// Beigetreten sind die Spieler, die diesen Tisch angenommen haben. Der
 	// Ersteller sitzt immer mit; die Liste wächst nur, solange der Tisch offen
 	// ist. Wer den Raum verlässt, verschwindet daraus (angeboteVonSpieler).
@@ -240,7 +236,6 @@ func angeboteKopie(room *Room) []Angebot {
 		}
 		behalten = append(behalten, a)
 		kopie := *a
-		kopie.Bereit = kenntBereit(a.Game)
 		kopie.Sitze = sitzeVon(a)
 		offen = append(offen, kopie)
 	}

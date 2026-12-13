@@ -23,11 +23,10 @@ import (
 
 // SyncSpieler ist ein Sitz am Tisch.
 type SyncSpieler struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Platz  int    `json:"platz"`
-	Bereit bool   `json:"bereit"`
-	Bot    bool   `json:"bot,omitempty"`
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Platz int    `json:"platz"`
+	Bot   bool   `json:"bot,omitempty"`
 }
 
 // SyncGame ist eine Partie eines Spiels mit verteiltem Spielstand.
@@ -306,19 +305,6 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 		}
 		g.Version++
 
-	case "ready":
-		if g == nil || g.Status != "invited" {
-			fehler(http.StatusConflict, "Bereit drücken geht nur vor dem Start.")
-			return
-		}
-		k := syncPlatzVon(g, input.ID)
-		if k < 0 {
-			fehler(http.StatusForbidden, "Du sitzt nicht an diesem Tisch.")
-			return
-		}
-		g.Spieler[k].Bereit = !g.Spieler[k].Bereit
-		g.Version++
-
 	case "config":
 		if art != "menschaerger" {
 			fehler(http.StatusBadRequest, "Unbekannte Aktion.")
@@ -363,13 +349,6 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 		if len(g.Spieler) < g.Anzahl {
 			fehler(http.StatusConflict, "Es fehlen noch Spieler: "+strconv.Itoa(len(g.Spieler))+" von "+strconv.Itoa(g.Anzahl)+" Plätzen besetzt.")
 			return
-		}
-		syncSitzOrdnung(g)
-		for _, p := range g.Spieler {
-			if !p.Bereit {
-				fehler(http.StatusConflict, p.Name+" ist noch nicht bereit.")
-				return
-			}
 		}
 		syncSitzOrdnung(g)
 		g.Status = "active"
@@ -506,16 +485,13 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 			return
 		}
 		// Dieselben Sitze, neuer Stand: die Reihenfolge beginnt wieder vorn.
-		for i := range g.Spieler {
-			g.Spieler[i].Bereit = false
-		}
 		g.Status = "invited"
 		g.Stand = nil
 		g.Current = 0
 		g.Sieger = -1
 		g.ZugNr = 0
 		g.Version++
-		g.Note = "Neue Runde – bitte bereit drücken."
+		g.Note = "Neue Runde – der Gastgeber startet."
 
 	default:
 		fehler(http.StatusBadRequest, "Unbekannte Aktion.")

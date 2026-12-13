@@ -57,7 +57,6 @@ type HalmaSpieler struct {
 	Name   string `json:"name"`
 	Platz  int    `json:"platz"`
 	Art    string `json:"art"`
-	Bereit bool   `json:"bereit"`
 	ImZiel int    `json:"imZiel"`
 }
 
@@ -682,19 +681,6 @@ func halmaHandler(w http.ResponseWriter, r *http.Request) {
 			g.Note = player.Name + " ist wieder dabei."
 		}
 
-	case "ready":
-		g := room.Halma
-		if g == nil || g.Status != "invited" {
-			fehler(http.StatusConflict, "Bereit drücken geht nur vor dem Start.")
-			return
-		}
-		k := halmaPlatzVon(g, input.ID)
-		if k < 0 {
-			fehler(http.StatusForbidden, "Du sitzt nicht an diesem Tisch.")
-			return
-		}
-		g.Spieler[k].Bereit = !g.Spieler[k].Bereit
-
 	case "start":
 		g := room.Halma
 		if g == nil || g.Status != "invited" {
@@ -708,12 +694,6 @@ func halmaHandler(w http.ResponseWriter, r *http.Request) {
 		if len(g.Spieler) < 2 {
 			fehler(http.StatusConflict, "Halma braucht mindestens zwei Spieler.")
 			return
-		}
-		for _, p := range g.Spieler {
-			if !p.Bereit {
-				fehler(http.StatusConflict, p.Name+" ist noch nicht bereit.")
-				return
-			}
 		}
 		// Nur die Häuser der tatsächlich Sitzenden besetzen: wer nicht
 		// mitgekommen ist, hat auch keine Figuren auf dem Brett.

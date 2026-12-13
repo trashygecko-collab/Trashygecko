@@ -28,10 +28,7 @@ func rechenTestTisch(t *testing.T, stufe, mode string, level int) *Room {
 	g := rechenNewGame("mensch", "Mensch")
 	g.Mode, g.Level = mode, level
 	g.BotID, g.Bots, g.BotStufe = botID(1), []string{botID(1)}, stufe
-	g.Players = append(g.Players, &RechenPlayer{ID: botID(1), Name: testBotName(1), Ready: true})
-	for _, p := range g.Players {
-		p.Ready = true
-	}
+	g.Players = append(g.Players, &RechenPlayer{ID: botID(1), Name: testBotName(1)})
 	room.Rechen = g
 	if status, meldung := rechenStart(room, g, "mensch"); meldung != "" {
 		t.Fatalf("Start klappt nicht (%d): %s", status, meldung)

@@ -24,7 +24,7 @@ func TestKniffelErsterWurfIgnoriertHalten(t *testing.T) {
 // --- Helfer -------------------------------------------------------------
 
 // kniffelRundeStarten legt eine Runde an und startet sie: zwei Spieler,
-// bereit, Start. Danach ist Sitz 0 am Zug.
+// Start durch den Gastgeber. Danach ist Sitz 0 am Zug.
 func kniffelRundeStarten(t *testing.T, code string, ids []string) {
 	t.Helper()
 	for _, a := range []struct {
@@ -33,8 +33,6 @@ func kniffelRundeStarten(t *testing.T, code string, ids []string) {
 	}{
 		{"create", ids[0]},
 		{"join", ids[1]},
-		{"ready", ids[0]},
-		{"ready", ids[1]},
 		{"start", ids[0]},
 	} {
 		if nr, text := mpAktion(t, "kniffel", code, a.aktion, a.id, nil); nr != 200 {

@@ -89,6 +89,7 @@
     var b = document.createElement("button");
     b.type = "button";
     b.textContent = text;
+    b.dataset.art = art || "normal";
     var stil = [
       "font:inherit", "padding:7px 13px", "border-radius:9px", "cursor:pointer",
       "border:1px solid #ffffff33"
@@ -258,7 +259,7 @@
   /* ---------------------------------------------------------------- Anzeigen */
   function namen() {
     return (spiel.spieler || []).map(function (p) {
-      return p.name + (p.bot ? " (KI)" : "") + (p.bereit ? " ✓" : "");
+      return p.name + (p.bot ? " (KI)" : "");
     }).join(" · ");
   }
 
@@ -286,14 +287,7 @@
         knopf("Platz nehmen", function () { sende("join"); }, "haupt");
         return;
       }
-      if (meinPlatz !== 0) {
-        // Der Knopf schickt den gewünschten Zustand, nicht „schalte um“: Ein
-        // zweiter Druck (Doppelklick, langsamer Ruf) hebt die Bereitschaft
-        // damit nicht wieder auf.
-        var ichBereit = !!spiel.spieler[meinPlatz].bereit;
-        knopf(ichBereit ? "Doch nicht bereit" : "Bereit", function () { sende("ready", { bereit: !ichBereit }); });
-        return;
-      }
+      if (meinPlatz !== 0) return;
       // Gastgeber: Modus, Tempo, Start.
       var modus = auswahl([["welt", "Weltherrschaft"], ["schnell", "Schnellspiel"],
         ["kontinent", "Kontinentkrieg"], ["mission", "Geheime Mission"],
@@ -376,7 +370,7 @@
     var zeichen = JSON.stringify([spiel.status, spiel.phase, spiel.runde, spiel.amZug,
       spiel.pool, spiel.anzahl, meinPlatz, spiel.sieger, spiel.grund, letzterFehler,
       (spiel.spieler || []).map(function (p) {
-        return [p.id, p.name, p.land, p.armeen, p.bereit];
+        return [p.id, p.name, p.land, p.armeen];
       })]);
     if (zeichen === letzteZeichnung) return;
     letzteZeichnung = zeichen;

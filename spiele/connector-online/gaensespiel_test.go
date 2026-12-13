@@ -241,9 +241,6 @@ func TestGaenseRegeln(t *testing.T) {
 	if r := ruf("e", "join"); r.Code != http.StatusConflict {
 		t.Fatalf("fünfter Spieler: %d", r.Code)
 	}
-	for _, id := range []string{"a", "b", "c", "d"} {
-		ruf(id, "ready")
-	}
 	if r := ruf("a", "start"); r.Code != http.StatusOK {
 		t.Fatalf("start: %d %s", r.Code, r.Body.String())
 	}

@@ -34,10 +34,6 @@ func TestUnoTischVerlassenUndAufloesen(t *testing.T) {
 		map[string]any{"id": ids[1]}); nr != 200 {
 		t.Fatalf("join: %d %.200s", nr, text)
 	}
-	if nr, text := mpRuf(t, http.MethodPost, "/api/uno?room="+code+"&action=ready",
-		map[string]any{"id": ids[1]}); nr != 200 {
-		t.Fatalf("ready: %d %.200s", nr, text)
-	}
 	if nr, text := mpRuf(t, http.MethodPost, "/api/uno?room="+code+"&action=start",
 		map[string]any{"id": ids[0]}); nr != 200 {
 		t.Fatalf("start: %d %.200s", nr, text)

@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../../schrift.css">
 <link rel="stylesheet" href="../../brettspiele/regeln.css">
 <script src="../../brettspiele/regeln.js"></script>
+<script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <script src="zehntausend-regeln.js"></script>
 <style>
@@ -204,14 +205,14 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 }
 .wuerfel .haken{
   position:absolute;
-  right:6%;
-  top:6%;
-  width:26%;
+  right:5%;
+  top:5%;
+  width:30%;
   aspect-ratio:1;
   border-radius:50%;
   background:var(--haken-bg);
   color:var(--haken-text);
-  font-size:clamp(9px,1.4vw,13px);
+  font-size:clamp(12px,2vw,17px);
   line-height:1;
   display:grid;
   place-items:center;
@@ -1161,20 +1162,7 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
         <span class="stand" id="wurfStand">Zug 1</span>
       </div>
 
-      <div class="werte">
-        <div class="wert"><span class="etikett">Wurf</span><strong id="wertWurf">0</strong></div>
-        <div class="wert"><span class="etikett">Zug</span><strong id="wertZug">0</strong></div>
-        <div class="wert betont"><span class="etikett">Konto</span><strong id="wertKonto">0</strong></div>
-        <div class="wert klein"><span class="etikett">Ziel</span><strong id="wertZiel">10.000</strong></div>
-      </div>
-
-      <div class="schwelle" id="schwelle">
-        <div class="balken" aria-hidden="true"><i id="balkenFuellung"></i></div>
-        <span id="schwelleText">350 zum Sichern</span>
-      </div>
-
       <section id="seitenbereich" aria-label="Spieler und Regeln">
-        <h2>Spieler</h2>
         <ul class="spieler" id="spielerListe"></ul>
 
         <div class="regeln" hidden>
@@ -1192,6 +1180,18 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
           </ul>
         </div>
       </section>
+
+      <div class="werte">
+        <div class="wert"><span class="etikett">Wurf</span><strong id="wertWurf">0</strong></div>
+        <div class="wert"><span class="etikett">Zug</span><strong id="wertZug">0</strong></div>
+        <div class="wert betont"><span class="etikett">Konto</span><strong id="wertKonto">0</strong></div>
+        <div class="wert klein"><span class="etikett">Ziel</span><strong id="wertZiel">10.000</strong></div>
+      </div>
+
+      <div class="schwelle" id="schwelle">
+        <div class="balken" aria-hidden="true"><i id="balkenFuellung"></i></div>
+        <span id="schwelleText">350 zum Sichern</span>
+      </div>
 
       <div class="wuerfelFeld" id="wuerfelFeld"></div>
 
@@ -1219,7 +1219,7 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
     <div class="start-block" id="stilBlock">
       <div class="start-label">Grafikstil</div>
       <div class="stil-knoepfe" id="stilKnoepfe" role="group" aria-label="Grafikstil">
-        <button type="button" data-stil="normal" aria-pressed="true"><i aria-hidden="true"></i>Normal</button>
+        <button type="button" data-stil="normal" aria-pressed="true"><i aria-hidden="true"></i>Klassisch</button>
         <button type="button" data-stil="maedchen" aria-pressed="false"><i aria-hidden="true"></i>Mädchen</button>
         <button type="button" data-stil="buben" aria-pressed="false"><i aria-hidden="true"></i>Buben</button>
       </div>
@@ -1355,9 +1355,7 @@ const AUGEN = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2,
    ============================================================ */
 // Bestehender Schlüssel bleibt erhalten, damit laufende Partien nicht weg sind.
 const SPEICHER_SPIEL = "tg-zehntausend-spiel";
-const STIL_SCHLUESSEL = "zehntausendStil";
 const FIGUR_BOT = "KI";
-let stilVonAussen = false;
 
 let zufall = () => 1 + Math.floor(Math.random() * 6);
 
@@ -1546,7 +1544,8 @@ function zeichne() {
         : w ? "nicht ausgewählt" : "leer";
     b.setAttribute("aria-label", "Würfel " + (i + 1) + ": " + (w || "leer") + ", " + stand);
     b.setAttribute("aria-pressed", S.auswahl[i] ? "true" : "false");
-    const zeichen = S.gesichert[i] ? "✓" : S.auswahl[i] ? (gilt ? "✓" : "!") : "";
+    const marke = MARKE[document.body.dataset.stil] || MARKE.normal;
+    const zeichen = S.gesichert[i] ? marke : S.auswahl[i] ? (gilt ? marke : "!") : "";
     let haken = b.querySelector(".haken");
     if (zeichen && !haken) {
       haken = document.createElement("span");
@@ -2226,13 +2225,29 @@ function laden() {
 /* ============================================================
    Ansichten (nur Optik, der Spielstand bleibt)
    ============================================================ */
+const MARKE = { normal: "✓", maedchen: "♥", buben: "☠\uFE0E" };
+// Die Spielansichten heißen normal/maedchen/buben; die gemeinsame Wahl
+// spiele/stil.js kennt klassisch/maedchen/buben. Einmal abgebildet:
+const STIL_NAMEN = { normal: "normal", klassisch: "normal", maedchen: "maedchen", buben: "buben" };
+const STIL_TG = { normal: "klassisch", maedchen: "maedchen", buben: "buben" };
+
 function stilWert(stil) {
-  return ["normal", "maedchen", "buben"].includes(stil) ? stil : "normal";
+  return STIL_NAMEN[stil] || "normal";
 }
 
-function stilSetzen(stil, merken) {
+function stilAusTGStil() {
+  if (!window.TGStil || typeof TGStil.lokal !== "function") return "normal";
+  return stilWert(TGStil.lokal({ klassisch: "normal", maedchen: "maedchen", buben: "buben" }));
+}
+
+function stilSetzen(stil) {
   stil = stilWert(stil);
   document.body.dataset.stil = stil;
+  // Sichtbare Marken sofort an den neuen Stil anpassen (Spielstand bleibt).
+  const marke = MARKE[stil] || MARKE.normal;
+  document.querySelectorAll(".wuerfel .haken").forEach((h) => {
+    if (h.textContent !== "!") h.textContent = marke;
+  });
   const meta = document.querySelector('meta[name="color-scheme"]');
   if (meta) meta.setAttribute("content", stil === "maedchen" ? "light" : "dark");
   document.documentElement.style.colorScheme = stil === "maedchen" ? "light" : "dark";
@@ -2242,17 +2257,6 @@ function stilSetzen(stil, merken) {
       b.setAttribute("aria-pressed", b.dataset.stil === stil ? "true" : "false");
     });
   }
-  if ($("stilBlock")) $("stilBlock").hidden = stilVonAussen;
-  if (merken) {
-    try { localStorage.setItem(STIL_SCHLUESSEL, stil); } catch (e) { /* ohne */ }
-  }
-}
-
-function eigenerStil() {
-  let gespeichert = "";
-  try { gespeichert = localStorage.getItem(STIL_SCHLUESSEL) || ""; } catch (e) { /* ohne */ }
-  if (gespeichert) return stilWert(gespeichert);
-  return "normal";
 }
 
 /* ============================================================
@@ -2375,7 +2379,7 @@ function zustandsKopie() {
     sieger: S.sieger || "",
     modus: S.modus,
     stil: document.body.dataset.stil || "normal",
-    stilWahl: !stilVonAussen,
+    stilWahl: true,
     spieler: S.spieler.map((sp) => ({ name: sp.name, punkte: sp.punkte, bot: !!sp.bot })),
     dran: S.dran,
     amZug: p ? p.name : "",
@@ -2399,7 +2403,7 @@ function einstellungsKopie() {
     spielerAnzahl: S.spieler.length,
     stile: ["normal", "maedchen", "buben"],
     stil: document.body.dataset.stil || "normal",
-    stilWahl: !stilVonAussen,
+    stilWahl: true,
     spieler: S.spieler.map((sp) => sp.name),
     ziel: ZIEL,
     einstieg: EINSTIEG
@@ -2438,8 +2442,7 @@ const API = {
       if (!erlaubt.includes(feld)) return { ok: false, fehler: "unbekanntes-feld", feld: feld };
     }
     if (Object.prototype.hasOwnProperty.call(k, "stil")) {
-      stilVonAussen = true;
-      stilSetzen(k.stil, false);
+      stilSetzen(k.stil);
     }
     const hatStil = Object.prototype.hasOwnProperty.call(k, "stil");
     const hatSpieler = Object.prototype.hasOwnProperty.call(k, "spieler");
@@ -2595,7 +2598,13 @@ window.Zehntausend = API;
    ============================================================ */
 function initialisieren() {
   baueWuerfel();
-  stilSetzen(eigenerStil(), false);
+  stilSetzen(stilAusTGStil());
+  // Connector und andere Spiele ändern tg-stil. Dann sofort umfärben – auch
+  // mitten in einer Partie und ohne den Spielstand anzufassen. Der
+  // storage-Listener in stil.js erreicht dieses Fenster auch im Rahmen.
+  if (window.TGStil && typeof TGStil.beiWechsel === "function") {
+    TGStil.beiWechsel((wert) => stilSetzen(wert));
+  }
 
   $("anzahl").addEventListener("change", namensZeilen);
   $("modus").addEventListener("change", () => {
@@ -2611,7 +2620,13 @@ function initialisieren() {
   const stile = $("stilKnoepfe");
   if (stile) {
     stile.querySelectorAll("button[data-stil]").forEach((b) => {
-      b.addEventListener("click", () => stilSetzen(b.dataset.stil, true));
+      b.addEventListener("click", () => {
+        stilSetzen(b.dataset.stil);
+        // Eine Wahl, alle Spiele: in der gemeinsamen Einstellung speichern.
+        if (window.TGStil && typeof TGStil.setze === "function") {
+          TGStil.setze(STIL_TG[b.dataset.stil] || "klassisch");
+        }
+      });
     });
   }
 
@@ -2794,7 +2809,7 @@ function standUebernehmen(g, ich) {
   if (g.status === "invited") {
     S.laeuft = false;
     $("endeSchleier").hidden = true;
-    hinweis("10.000: " + spieler.length + " am Tisch – alle drücken im Connector BEREIT.", "");
+    hinweis("10.000: " + spieler.length + " am Tisch – der Gastgeber startet.", "");
     zeichne();
     return { ok: true, status: "invited" };
   }

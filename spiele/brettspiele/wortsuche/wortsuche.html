@@ -268,7 +268,7 @@ body[data-stil="buben"] .start-wahl.aktiv {
 <main id="spielFeld" hidden>
   <header class="kopf">
     <div class="kopf-links">
-      <small id="lage">Bereit</small>
+      <small id="lage">Keine Runde</small>
       <span class="modus-chip" id="modusChip">Einzelspieler</span>
     </div>
     <div class="leiste" id="startLeiste">
@@ -278,7 +278,6 @@ body[data-stil="buben"] .start-wahl.aktiv {
     </div>
     <div class="leiste versteckt" id="onlineLeiste">
       <button class="aktion haupt" id="btnErstellen">Runde eröffnen</button>
-      <button class="aktion" id="btnBereit">Bereit</button>
       <button class="aktion" id="btnLos">Los</button>
       <button class="aktion" id="btnSolo">Allein spielen</button>
     </div>
@@ -718,7 +717,6 @@ function zeichneOnline() {
     elNotiz.textContent = "Eröffne eine Runde – Mitspieler treten im Raum bei.";
     elEnde.classList.add("versteckt");
     $("btnErstellen").classList.remove("versteckt");
-    $("btnBereit").classList.add("versteckt");
     $("btnLos").classList.add("versteckt");
     onlineGitter = [];
     return;
@@ -732,11 +730,9 @@ function zeichneOnline() {
   zeichneGitter(onlineGitter, g.funde);
   const ich = (g.spieler || []).find((s) => s.id === MYID);
   $("btnErstellen").classList.toggle("versteckt", true);
-  $("btnBereit").classList.toggle("versteckt", g.status !== "invited");
   $("btnLos").classList.toggle("versteckt", g.status !== "invited");
   if (g.status === "invited") {
-    $("btnBereit").textContent = ich && ich.ready ? "Nicht bereit" : "Bereit";
-    $("btnLos").textContent = "Los (" + g.spieler.filter((s) => s.ready).length + "/" + g.spieler.length + " bereit)";
+    $("btnLos").textContent = "Los";
   }
 }
 
@@ -863,7 +859,6 @@ $("btnMenue").addEventListener("click", () => {
   startbildschirmZeigen();
 });
 $("btnErstellen").addEventListener("click", () => schicke("create"));
-$("btnBereit").addEventListener("click", () => schicke("ready"));
 $("btnLos").addEventListener("click", () => schicke("start"));
 
 // ------------------------------------------------------------------ Ansicht

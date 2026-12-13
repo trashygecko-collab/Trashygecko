@@ -10,13 +10,13 @@
 
    Das Spiel kennt weder Raum noch Server. Online kommt der Stand über
    aktion("stand", { spiel, hinweis }) herein; eigene Absichten gehen als
-   Ereignisse arschloch:spielen/passen/next/create/beitreten/bereit/start
+   Ereignisse arschloch:spielen/passen/next/create/beitreten/start
    hinaus. Lokal rechnet das Spiel Regeln und Bots selbst.
 
    Öffentlich: window.Arschloch (eingefroren)
    Aktionen: start, pause, weiter, neu, karte {index}, spielen {karten},
              passen, stil {stil}, regeln, stand {spiel,hinweis},
-             eröffnen/eroeffnen, beitreten, bereit, start-online
+             eröffnen/eroeffnen, beitreten, start-online
    =========================================================================== */
 (function () {
   "use strict";
@@ -250,7 +250,7 @@
     $("marke").hidden = true;
     $("pauseKnopf").hidden = true;
     $("menueKnopf").hidden = true;
-    $("lage").textContent = "Bereit";
+    $("lage").textContent = "Spiel";
     $("lage").className = "lage";
   }
   function zeigeSpiel() {
@@ -724,7 +724,7 @@
       z.textContent = p.count + " Karten";
       var r = document.createElement("span");
       r.className = "rang";
-      r.textContent = p.rank ? p.rank + ". " + ArschlochRegeln.rangName(p.rank, g.seats.length) : (p.passed ? "passt" : (p.ready ? "bereit" : "im Spiel"));
+      r.textContent = p.rank ? p.rank + ". " + ArschlochRegeln.rangName(p.rank, g.seats.length) : (p.passed ? "passt" : "im Spiel");
       d.append(n, z, r);
       box.appendChild(d);
     });
@@ -939,7 +939,7 @@
     var plaetze = g && Array.isArray(g.seats) ? g.seats : [];
     $("onlineLeiste").hidden = false;
     $("onlineText").textContent = "";
-    ["erstellenKnopf", "beitretenKnopf", "bereitKnopf", "startOnlineKnopf"].forEach(function (id) { $(id).hidden = true; });
+    ["erstellenKnopf", "beitretenKnopf", "startOnlineKnopf"].forEach(function (id) { $(id).hidden = true; });
     if (!g) {
       $("lage").textContent = "Warte auf Runde";
       $("lage").className = "lage";
@@ -971,23 +971,17 @@
       $("tableTitle").textContent = "Online-Lobby";
       $("needInfo").textContent = "";
       renderTisch([], "");
-      $("onlineText").textContent = plaetze.length + " von " + (g.maxPlayers || MAX) + " Plätzen · " +
-        plaetze.filter(function (s) { return s.ready; }).length + " bereit";
-      $("ruleHelp").textContent = g.note || "Mindestens drei Spieler; alle müssen bereit sein.";
+      $("onlineText").textContent = plaetze.length + " von " + (g.maxPlayers || MAX) + " Plätzen";
+      $("ruleHelp").textContent = g.note || "Mindestens drei Spieler; der Gastgeber startet.";
       $("handPanel").hidden = true;
       $("rangPanel").hidden = true;
       $("pauseKnopf").hidden = true;
       $("menueKnopf").hidden = true;
       var ich = meinSitz();
       if (!ich && plaetze.length < (g.maxPlayers || MAX)) $("beitretenKnopf").hidden = false;
-      if (ich) {
-        $("bereitKnopf").hidden = false;
-        $("bereitKnopf").textContent = ich.ready ? "Doch nicht bereit" : "Bereit";
-      }
       if (ich && g.isHost) {
         $("startOnlineKnopf").hidden = false;
-        $("startOnlineKnopf").disabled = plaetze.length < (g.minPlayers || MIN) ||
-          !plaetze.every(function (s) { return s.ready; });
+        $("startOnlineKnopf").disabled = plaetze.length < (g.minPlayers || MIN);
       }
       return;
     }
@@ -1309,7 +1303,7 @@
           name: p.name, bot: false, karten: p.count || 0, aktiv: !!p.active,
           gepasst: !!p.passed, rang: p.rank || 0,
           imZug: !!(g && g.phase === "playing" && g.current === i),
-          bereit: !!p.ready, ich: p.id === S.onlineId
+          ich: p.id === S.onlineId
         };
       });
     } else if (sp) {
@@ -1318,7 +1312,7 @@
           name: p.name, bot: !!p.bot, karten: p.hand.length, aktiv: !!p.active,
           gepasst: !!p.passed, rang: p.rank || 0,
           imZug: sp.status === "playing" && sp.current === i,
-          bereit: true, ich: i === 0 && !p.bot
+          ich: i === 0 && !p.bot
         };
       });
     }
@@ -1454,7 +1448,7 @@
     }
     var sig = [g.round, g.status, g.phase, g.current, g.trickSeat, g.need,
       (g.trick || []).length, (g.seats || []).map(function (p) {
-        return [p.count, p.rank, p.passed ? 1 : 0, p.active ? 1 : 0, p.ready ? 1 : 0].join(":");
+        return [p.count, p.rank, p.passed ? 1 : 0, p.active ? 1 : 0].join(":");
       }).join("|"), (g.result || []).join("§")].join("~");
     if (sig !== S.onlineSig) {
       if (S.onlineSig && g.status === "active") S.tick++;
@@ -1588,11 +1582,6 @@
       ereignis("arschloch:beitreten", {});
       return { ok: true, gesendet: true };
     }
-    if (name === "bereit") {
-      if (!S.online || !S.game || S.game.status !== "invited" || !meinSitz()) return fehler("aktion-nicht-erlaubt");
-      ereignis("arschloch:bereit", {});
-      return { ok: true, gesendet: true };
-    }
     if (name === "start-online") {
       if (!S.online || !S.game || S.game.status !== "invited" || !S.game.isHost) return fehler("aktion-nicht-erlaubt");
       ereignis("arschloch:start", {});
@@ -1663,11 +1652,6 @@
   $("beitretenKnopf").addEventListener("click", function () {
     if (S.online && S.game && S.game.status === "invited" && !meinSitz()) {
       ereignis("arschloch:beitreten", {});
-    }
-  });
-  $("bereitKnopf").addEventListener("click", function () {
-    if (S.online && S.game && S.game.status === "invited" && meinSitz()) {
-      ereignis("arschloch:bereit", {});
     }
   });
   $("startOnlineKnopf").addEventListener("click", function () {

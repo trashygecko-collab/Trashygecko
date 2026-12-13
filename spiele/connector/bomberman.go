@@ -35,7 +35,6 @@ const (
 type BomberSpieler struct {
 	ID      string  `json:"id"`
 	Name    string  `json:"name"`
-	Ready   bool    `json:"ready"`
 	Nr      int     `json:"-"`
 	X       float64 `json:"-"`
 	Y       float64 `json:"-"`
@@ -103,7 +102,6 @@ type BomberGame struct {
 type BomberSpielerSicht struct {
 	ID      string  `json:"id"`
 	Name    string  `json:"name"`
-	Ready   bool    `json:"ready"`
 	Nr      int     `json:"nr"`
 	X       float64 `json:"x"`
 	Y       float64 `json:"y"`
@@ -229,10 +227,8 @@ func bomberNeueRunde(g *BomberGame) {
 	for i := range g.Spieler {
 		nr := g.Spieler[i].Nr
 		sieg := g.Spieler[i].Sieg
-		ready := g.Spieler[i].Ready
 		g.Spieler[i] = bomberNeuerSpieler(nr, g.Spieler[i].ID, g.Spieler[i].Name)
 		g.Spieler[i].Sieg = sieg
-		g.Spieler[i].Ready = ready
 	}
 	g.Vorlauf = bomberVorlauf
 	g.Gewinner = -1
@@ -577,7 +573,7 @@ func bomberAnsicht(g *BomberGame, id string) *BomberAnsicht {
 	a.Powerups = []BomberPowerupSicht{}
 	for _, p := range g.Spieler {
 		a.Spieler = append(a.Spieler, BomberSpielerSicht{
-			ID: p.ID, Name: p.Name, Ready: p.Ready, Nr: p.Nr,
+			ID: p.ID, Name: p.Name, Nr: p.Nr,
 			X: p.X, Y: p.Y, DX: p.DX, DY: p.DY, BlickDX: p.BlickDX, BlickDY: p.BlickDY,
 			BombMax: p.BombMax, Feuer: p.Feuer, Tempo: p.Tempo,
 			Leben: p.Leben, Sieg: p.Sieg, LaufT: p.LaufT, TotSeit: p.TotSeit,
@@ -695,27 +691,7 @@ func bomberHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		game.Spieler = append(game.Spieler, bomberNeuerSpieler(2, input.ID, player.Name))
-		game.Note = player.Name + " sitzt mit am Tisch. Beide drücken BEREIT."
-
-	case "ready":
-		game := room.Bomberman
-		if game == nil || game.Status != "invited" {
-			mu.Unlock()
-			http.Error(w, "Bereit drücken geht nur vor dem Start.", http.StatusConflict)
-			return
-		}
-		sitz := bomberSitz(game, input.ID)
-		if sitz < 0 {
-			mu.Unlock()
-			http.Error(w, "Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
-			return
-		}
-		game.Spieler[sitz].Ready = !game.Spieler[sitz].Ready
-		if game.Spieler[sitz].Ready {
-			game.Note = player.Name + " ist bereit."
-		} else {
-			game.Note = player.Name + " wartet noch."
-		}
+		game.Note = player.Name + " sitzt mit am Tisch. Der Gastgeber startet."
 
 	case "start":
 		game := room.Bomberman
@@ -733,13 +709,6 @@ func bomberHandler(w http.ResponseWriter, r *http.Request) {
 			mu.Unlock()
 			http.Error(w, "Nur der Gastgeber startet die Partie.", http.StatusForbidden)
 			return
-		}
-		for _, p := range game.Spieler {
-			if !p.Ready {
-				mu.Unlock()
-				http.Error(w, "Erst müssen beide BEREIT drücken.", http.StatusConflict)
-				return
-			}
 		}
 		bomberStarten(game)
 
@@ -781,7 +750,7 @@ func bomberStarten(g *BomberGame) {
 }
 
 // bomberAktion führt einen Spielzug aus – für Menschen und Bots dieselbe
-// Prüfung. create, join, ready und start bleiben im Handler, weil sie Namen
+// Prüfung. create, join und start bleiben im Handler, weil sie Namen
 // und Meldungen des Raums brauchen.
 func bomberAktion(room *Room, id, aktion string, dx, dy int) (int, string) {
 	g := room.Bomberman
@@ -837,18 +806,10 @@ func bomberAktion(room *Room, id, aktion string, dx, dy int) (int, string) {
 		}
 		frisch := bomberNeu(g.ID, g.HostID, []BomberSpieler{})
 		frisch.Bots, frisch.BotStufe = g.Bots, g.BotStufe
-		frisch.Note = "Neue Partie – erst BEREIT drücken."
+		frisch.Note = "Neue Partie – der Gastgeber startet."
 		for _, p := range g.Spieler {
-			neu := bomberNeuerSpieler(p.Nr, p.ID, p.Name)
-			for _, bot := range frisch.Bots {
-				if p.ID == bot {
-					neu.Ready = true
-				}
-			}
-			frisch.Spieler = append(frisch.Spieler, neu)
+			frisch.Spieler = append(frisch.Spieler, bomberNeuerSpieler(p.Nr, p.ID, p.Name))
 		}
-		// Ein einzelner Mensch gegen Computer beginnt sofort; gemischte
-		// Runden warten weiterhin auf die Bereitschaft der Menschen.
 		menschen := 0
 		for _, p := range frisch.Spieler {
 			istBot := false
@@ -863,9 +824,6 @@ func bomberAktion(room *Room, id, aktion string, dx, dy int) (int, string) {
 			}
 		}
 		if len(frisch.Bots) > 0 && menschen == 1 {
-			for i := range frisch.Spieler {
-				frisch.Spieler[i].Ready = true
-			}
 			bomberStarten(frisch)
 			frisch.BotFrist = time.Now().Add(botWartezeit(frisch.BotStufe))
 			frisch.Note = frisch.Spieler[0].Name + " spielt gegen " + frisch.Spieler[1].Name + " (" + botStufeText(frisch.BotStufe) + ")."

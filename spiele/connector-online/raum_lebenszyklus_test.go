@@ -27,7 +27,7 @@ func TestLetzterSpielerSchliesstRaumUndPlan(t *testing.T) {
 		MsgTimes: map[string][]time.Time{},
 		Angebote: []*Angebot{{ID: "A1", Game: "kniffel", VonID: "anna-lz", VonName: "Anna"}},
 	}
-	autoPartien[code] = &autoPartie{Spiel: "kniffel", HostID: "anna-lz", Spieler: []string{"anna-lz", "ben-lz"}, Bereit: map[string]bool{}, Stand: "warten"}
+	autoPartien[code] = &autoPartie{Spiel: "kniffel", HostID: "anna-lz", Spieler: []string{"anna-lz", "ben-lz"}, SeiteGeladen: map[string]bool{}, Stand: "warten"}
 	einladungen[ziel] = &Einladung{VonID: "anna-lz", ZielID: ziel, Raum: code, Stand: "angenommen"}
 	mu.Unlock()
 	t.Cleanup(func() {

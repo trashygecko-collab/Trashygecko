@@ -36,7 +36,6 @@ type ScPlayer struct {
 	ID      string `json:"id"`
 	Name    string `json:"name"`
 	Color   string `json:"color"`
-	Ready   bool   `json:"ready"`
 	Halten  []int  `json:"halten"`  // gesicherte Spezialwürfel: Schiff, Kapitän, Maat
 	Wuerfel []int  `json:"wuerfel"` // der letzte Wurf der noch freien Würfel
 	Wuerfe  int    `json:"wuerfe"`
@@ -573,21 +572,6 @@ func shipcrewHandler(w http.ResponseWriter, r *http.Request) {
 func shipcrewAktion(room *Room, id, aktion string, index int, wert *int) (int, string) {
 	game := room.ShipCrew
 	switch aktion {
-	case "ready":
-		if game == nil || game.Status != "invited" {
-			return http.StatusConflict, "Bereit drücken geht nur, solange die Runde noch nicht läuft."
-		}
-		seat := scFind(game, id)
-		if seat < 0 {
-			return http.StatusForbidden, "Du sitzt nicht an diesem Tisch."
-		}
-		game.Players[seat].Ready = !game.Players[seat].Ready
-		if game.Players[seat].Ready {
-			game.Note = game.Players[seat].Name + " ist bereit."
-		} else {
-			game.Note = game.Players[seat].Name + " wartet noch."
-		}
-
 	case "start":
 		if game == nil || game.Status != "invited" {
 			return http.StatusConflict, "Es wartet keine Runde auf den Start."
@@ -597,11 +581,6 @@ func shipcrewAktion(room *Room, id, aktion string, index int, wert *int) (int, s
 		}
 		if len(game.Players) < 2 {
 			return http.StatusConflict, "Ship Captain Crew braucht mindestens zwei Spieler."
-		}
-		for _, p := range game.Players {
-			if !p.Ready {
-				return http.StatusConflict, "Erst müssen alle Spieler BEREIT drücken."
-			}
 		}
 		game.Runde = 1
 		game.Letzte = nil
@@ -718,21 +697,11 @@ func shipcrewAktion(room *Room, id, aktion string, index int, wert *int) (int, s
 			BotID: game.BotID, Bots: append([]string(nil), game.Bots...), BotStufe: game.BotStufe,
 		}
 		for i, p := range game.Players {
-			neu := scNewPlayer(p.ID, p.Name, i)
-			if p.ID == fresh.BotID {
-				neu.Ready = true
-			}
-			for _, bot := range fresh.Bots {
-				if p.ID == bot {
-					neu.Ready = true
-				}
-			}
-			fresh.Players = append(fresh.Players, neu)
+			fresh.Players = append(fresh.Players, scNewPlayer(p.ID, p.Name, i))
 		}
-		fresh.Note = "Neue Partie – alle drücken BEREIT, dann startet der Gastgeber."
+		fresh.Note = "Neue Partie – der Gastgeber startet."
 		room.ShipCrew = fresh
-		// Gegen Computer beginnt die Revanche sofort; Menschen drücken nur
-		// in gemischten Runden selbst.
+		// Gegen Computer beginnt die Revanche sofort.
 		if fresh.BotID != "" || len(fresh.Bots) > 0 {
 			menschen := 0
 			for _, p := range fresh.Players {
@@ -747,9 +716,6 @@ func shipcrewAktion(room *Room, id, aktion string, index int, wert *int) (int, s
 				}
 			}
 			if menschen == 1 {
-				for i := range fresh.Players {
-					fresh.Players[i].Ready = true
-				}
 				shipcrewAktion(room, fresh.HostID, "start", 0, nil)
 			}
 		}

@@ -863,23 +863,19 @@
     onlineLobby.hidden = false;
     const sp = Array.isArray(view.spieler) ? view.spieler : [];
     const du = Number.isInteger(view.du) ? view.du : -1;
-    const alle = sp.length >= 2 && sp.every((p) => p.ready);
     const zielHinweis = Number(view.ziel) ? " Ziel: " + Number(view.ziel) + " Punkte." : "";
     $("lobbyText").textContent = (du < 0
       ? "Ein Platz ist noch frei. Tritt bei, sobald der Tisch offen ist."
       : sp.length < 2
         ? "Warte auf den zweiten Spieler. Der Tisch ist offen."
-        : alle
-          ? "Beide sind bereit. Der Gastgeber startet."
-          : "Beide drücken Bereit, dann startet der Gastgeber.") + zielHinweis;
+        : "Der Gastgeber startet.") + zielHinweis;
     const liste = $("lobbyListe"); liste.textContent = "";
     sp.forEach((p, i) => {
       const li = document.createElement("li");
-      li.className = (p.ready ? "bereit " : "") + (i === du ? "ich" : "");
+      li.className = i === du ? "ich" : "";
       const pu = document.createElement("span"); pu.className = "punkt";
       const na = document.createElement("span"); na.textContent = p.name + (p.id === view.hostId ? " · Gastgeber" : "");
-      const st = document.createElement("span"); st.className = "status"; st.textContent = p.ready ? "bereit" : "wartet";
-      li.append(pu, na, st); liste.appendChild(li);
+      li.append(pu, na); liste.appendChild(li);
     });
     const box = $("lobbyKnoepfe"); box.textContent = "";
     if (du < 0) {
@@ -887,14 +883,9 @@
         const b = document.createElement("button"); b.type = "button"; b.className = "lobby-knopf haupt"; b.textContent = "Mitspielen";
         b.addEventListener("click", () => emit("beitreten", {})); box.appendChild(b);
       }
-    } else {
-      const b = document.createElement("button"); b.type = "button"; b.className = "lobby-knopf haupt";
-      b.textContent = sp[du] && sp[du].ready ? "Doch nicht bereit" : "Bereit";
-      b.addEventListener("click", () => emit("bereit", {})); box.appendChild(b);
-      if (du === 0 && alle) {
-        const s = document.createElement("button"); s.type = "button"; s.className = "lobby-knopf haupt"; s.textContent = "Partie starten";
-        s.addEventListener("click", () => emit("start", {})); box.appendChild(s);
-      }
+    } else if (du === 0 && sp.length >= 2) {
+      const s = document.createElement("button"); s.type = "button"; s.className = "lobby-knopf haupt"; s.textContent = "Partie starten";
+      s.addEventListener("click", () => emit("start", {})); box.appendChild(s);
     }
   }
 
@@ -1666,7 +1657,7 @@
     let auf = 0, ber = [0, 0], rallye = 0, runde = 1, tick = 0, sieger = "";
     if (view) {
       punkte = Array.isArray(view.punkte) ? view.punkte.slice(0, 2) : [0, 0];
-      spieler = (Array.isArray(view.spieler) ? view.spieler : []).map((p, i) => ({ id: p.id, name: p.name, punkte: Number(p.punkte) || 0, ready: !!p.ready, x: Number(p.x) || 0, y: Number(p.y) || 0, vx: Number(p.vx) || 0, vy: Number(p.vy) || 0, amBoden: p.amBoden !== false, seite: i }));
+      spieler = (Array.isArray(view.spieler) ? view.spieler : []).map((p, i) => ({ id: p.id, name: p.name, punkte: Number(p.punkte) || 0, x: Number(p.x) || 0, y: Number(p.y) || 0, vx: Number(p.vx) || 0, vy: Number(p.vy) || 0, amBoden: p.amBoden !== false, seite: i }));
       ball = { x: Number(view.ball?.x) || 0, y: Number(view.ball?.y) || 0, vx: Number(view.ball?.vx) || 0, vy: Number(view.ball?.vy) || 0, r: BALL_R };
       auf = Number(view.aufschlag) || 0; ber = Array.isArray(view.beruehrungen) ? view.beruehrungen.slice(0, 2) : [0, 0];
       rallye = Number(view.rallye) || 0; runde = Number(view.runde) || 1; tick = Number(view.tick) || 0; sieger = view.sieger || "";

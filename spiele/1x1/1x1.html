@@ -799,7 +799,6 @@ body.online .stat.zeit { display: block; }
     font-size: 14px;
 }
 
-.online-seat.bereit { border-color: var(--plus); }
 
 .online-seat strong {
     color: var(--sieger);
@@ -1242,7 +1241,6 @@ html[data-stil="normal"] .submit:active, html:not([data-stil]) body:not([data-st
         </div>
 
         <button class="ol-btn" id="onlineJoin">MITSPIELEN</button>
-        <button class="ol-btn" id="onlineReady" hidden>BEREIT</button>
         <button class="ol-btn" id="onlineStart" hidden>RUNDE STARTEN</button>
         <button class="ol-btn zweit" id="onlineLeave">SPIEL VERLASSEN</button>
 
@@ -2731,7 +2729,6 @@ function showOnlineLobby(view) {
     const note = document.getElementById("onlineNote");
     const stand = document.getElementById("onlineSeats");
     const join = document.getElementById("onlineJoin");
-    const ready = document.getElementById("onlineReady");
     const start = document.getElementById("onlineStart");
     const settings = document.getElementById("onlineSettings");
     const meta = document.getElementById("onlineMeta");
@@ -2741,7 +2738,6 @@ function showOnlineLobby(view) {
         note.textContent = "Im Connector bei einer Spielkarte „1×1-Rennen“ einsteigen.";
         stand.innerHTML = "";
         join.hidden = true;
-        ready.hidden = true;
         start.hidden = true;
         settings.style.display = "none";
         return;
@@ -2758,21 +2754,18 @@ function showOnlineLobby(view) {
     }
 
     stand.innerHTML = view.seats.map(s =>
-        '<div class="online-seat' + (s.ready ? " bereit" : "") + '">' +
+        '<div class="online-seat">' +
         "<span>" + escapeHtml(s.name) + (s.id === PLAYER_ID ? " (du)" : "") + "</span>" +
-        "<strong>" + (s.ready ? "BEREIT" : "wartet") + "</strong></div>"
+        "<strong>dabei</strong></div>"
     ).join("");
 
     const me = view.seats.find(s => s.id === PLAYER_ID);
     join.hidden = !!me;
-    ready.hidden = !me;
-    ready.textContent = me && me.ready ? "DOCH NICHT BEREIT" : "BEREIT";
     start.hidden = !view.isHost;
-    const alleBereit = view.seats.length >= 2 && view.seats.every(s => s.ready);
-    start.disabled = !alleBereit;
+    start.disabled = view.seats.length < 2;
     start.title = view.seats.length < 2
         ? "Für ein Rennen braucht es mindestens zwei Spieler."
-        : (alleBereit ? "Los geht's" : "Erst müssen alle Spieler BEREIT drücken.");
+        : "Los geht's";
 
     settings.style.display = view.isHost ? "flex" : "none";
     document.getElementById("onlineMode").value = view.mode;
@@ -2983,7 +2976,6 @@ if (ONLINE) {
     bildschirm("onlineLobby");
 
     document.getElementById("onlineJoin").onclick = () => { onlineAction("join"); };
-    document.getElementById("onlineReady").onclick = () => { onlineAction("ready"); };
     document.getElementById("onlineStart").onclick = () => { onlineAction("start"); };
     document.getElementById("onlineMode").onchange = () => {
         onlineStufenFuellen(document.getElementById("onlineMode").value);

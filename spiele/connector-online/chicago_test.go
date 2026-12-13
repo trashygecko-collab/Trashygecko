@@ -384,11 +384,6 @@ func TestChicagoHTTPPartie(t *testing.T) {
 	if c, _ := chRuf(t, code, "start", "b"); c != 403 {
 		t.Fatalf("start durch Nicht-Gastgeber: %d", c)
 	}
-	if c, _ := chRuf(t, code, "start", "a"); c != 409 {
-		t.Fatalf("start ohne Bereitschaft: %d", c)
-	}
-	chRuf(t, code, "ready", "a")
-	chRuf(t, code, "ready", "b")
 	if c, antwort := chRuf(t, code, "start", "a"); c != 200 {
 		t.Fatalf("start: %d", c)
 	} else {

@@ -288,7 +288,6 @@
   gehoert.set(spiel.fenster, dokument);
   spiel.fenster.addEventListener("geckovolley:create", ev => erzeuge(spiel, ev && ev.detail ? ev.detail.ziel : 0));
   spiel.fenster.addEventListener("geckovolley:beitreten", () => aktion("join", {}, spiel));
-  spiel.fenster.addEventListener("geckovolley:bereit", () => aktion("ready", {}, spiel));
   spiel.fenster.addEventListener("geckovolley:start", () => aktion("start", {}, spiel));
   spiel.fenster.addEventListener("geckovolley:neu", () => aktion("reset", {}, spiel));
   spiel.fenster.addEventListener("geckovolley:eingabe", ev => {

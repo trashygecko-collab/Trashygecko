@@ -30,7 +30,6 @@ type PokerSpieler struct {
 	Hand      []string `json:"hand"`    // zwei Karten, leer bei den anderen
 	Raus      bool     `json:"raus"`    // gepasst
 	AllIn     bool     `json:"allIn"`
-	Ready     bool     `json:"ready"`
 	Gezeigt   bool     `json:"gezeigt"`   // Karten offen (Showdown)
 	Gehandelt bool     `json:"gehandelt"` // in dieser Setzrunde dran gewesen
 }
@@ -651,21 +650,6 @@ func pokerAktion(room *Room, id, aktion string, betrag int) (int, string) {
 	game := room.Poker
 
 	switch aktion {
-	case "ready":
-		if game == nil || game.Status != "invited" {
-			return http.StatusConflict, "Bereit drücken geht nur vor dem Start."
-		}
-		sitz := pokerSitz(game, id)
-		if sitz < 0 {
-			return http.StatusForbidden, "Du sitzt nicht an diesem Tisch."
-		}
-		game.Spieler[sitz].Ready = !game.Spieler[sitz].Ready
-		if game.Spieler[sitz].Ready {
-			game.Note = game.Spieler[sitz].Name + " ist bereit."
-		} else {
-			game.Note = game.Spieler[sitz].Name + " wartet noch."
-		}
-
 	case "start":
 		if game == nil || game.Status != "invited" {
 			return http.StatusConflict, "Es wartet keine Partie auf den Start."
@@ -675,11 +659,6 @@ func pokerAktion(room *Room, id, aktion string, betrag int) (int, string) {
 		}
 		if len(game.Spieler) < 2 {
 			return http.StatusConflict, "Poker braucht mindestens zwei Spieler."
-		}
-		for _, p := range game.Spieler {
-			if !p.Ready {
-				return http.StatusConflict, "Erst müssen alle BEREIT drücken."
-			}
 		}
 		game.Status = "active"
 		game.Dealer = len(game.Spieler) - 1
@@ -803,22 +782,13 @@ func pokerAktion(room *Room, id, aktion string, betrag int) (int, string) {
 			BotID:    game.BotID,
 			Bots:     append([]string(nil), game.Bots...),
 			BotStufe: game.BotStufe,
-			Note:     "Neue Partie – jeder wieder mit 10 €. Erst BEREIT drücken.",
+			Note:     "Neue Partie – jeder wieder mit 10 €. Der Gastgeber startet.",
 		}
 		for _, p := range game.Spieler {
-			neu := pokerNeuerSpieler(p.ID, p.Name)
-			if p.ID == frisch.BotID {
-				neu.Ready = true
-			}
-			for _, bot := range frisch.Bots {
-				if p.ID == bot {
-					neu.Ready = true
-				}
-			}
-			frisch.Spieler = append(frisch.Spieler, neu)
+			frisch.Spieler = append(frisch.Spieler, pokerNeuerSpieler(p.ID, p.Name))
 		}
 		room.Poker = frisch
-		// Gegen Computer beginnt die Revanche ohne zweite Bereit-Runde.
+		// Gegen Computer beginnt die Revanche sofort.
 		if len(frisch.Bots) > 0 || frisch.BotID != "" {
 			menschen := 0
 			for _, p := range frisch.Spieler {
@@ -833,9 +803,6 @@ func pokerAktion(room *Room, id, aktion string, betrag int) (int, string) {
 				}
 			}
 			if menschen == 1 {
-				for i := range frisch.Spieler {
-					frisch.Spieler[i].Ready = true
-				}
 				pokerAktion(room, frisch.HostID, "start", 0)
 			}
 		}

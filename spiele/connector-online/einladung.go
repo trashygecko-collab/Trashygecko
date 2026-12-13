@@ -55,7 +55,7 @@ func einladungAufraeumen(jetzt time.Time) {
 					}
 				}
 				p.Spieler = rest
-				delete(p.Bereit, e.ZielID)
+				delete(p.SeiteGeladen, e.ZielID)
 				if len(rest) == 0 {
 					delete(autoPartien, e.Raum)
 				}
@@ -241,14 +241,14 @@ func einladungHandler(w http.ResponseWriter, r *http.Request) {
 			priv.Players[ich] = platz
 		}
 		einladungen[ziel] = &Einladung{
-			VonID:    ich,
-			VonName:  ein.Name,
-			ZielID:   ziel,
-			ZielName: zielSpieler.Name,
-			Raum:     priv.Code,
-			Stand:    "offen",
-			Zeit:     time.Now(),
-			Spiel:    spiel,
+			VonID:     ich,
+			VonName:   ein.Name,
+			ZielID:    ziel,
+			ZielName:  zielSpieler.Name,
+			Raum:      priv.Code,
+			Stand:     "offen",
+			Zeit:      time.Now(),
+			Spiel:     spiel,
 			Hauptraum: raumAusKontext(r),
 		}
 		mu.Unlock()
@@ -331,7 +331,7 @@ func einladungHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			mu.Unlock()
 			if erwartet {
-				// Die übrigen Gäste können jetzt starten, wenn sie bereit sind.
+				// Die übrigen Gäste können jetzt starten.
 				autoStartPruefen(code)
 			}
 		}

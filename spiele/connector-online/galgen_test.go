@@ -61,9 +61,6 @@ func TestGalgenRegeln(t *testing.T) {
 	}
 	ruf("b", "join", nil)
 	ruf("c", "join", nil)
-	ruf("a", "ready", nil)
-	ruf("b", "ready", nil)
-	ruf("c", "ready", nil)
 	if r := ruf("a", "start", nil); r.Code != http.StatusOK {
 		t.Fatalf("start: %d %s", r.Code, r.Body.String())
 	}

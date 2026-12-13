@@ -126,7 +126,7 @@
   /* ------------------------------------------------------------------ Anzeige */
   function namenListe() {
     return (spiel.spieler || []).map(function (p) {
-      return p.name + (p.bot ? " (Computer)" : "") + (p.bereit ? " ✓" : "");
+      return p.name + (p.bot ? " (Computer)" : "");
     }).join(" · ");
   }
 
@@ -138,7 +138,6 @@
       var anzahl = spiel.anzahl;
       leisteText.textContent = "Lobby " + spiel.spieler.length + "/" + anzahl + ": " + namenListe() +
         (meinPlatz < 0 ? " – du sitzt noch nicht" : "");
-      if (meinPlatz >= 0) knopf("Bereit", function () { aktion("ready"); });
       if (meinPlatz === 0) {
         knopf("Start", function () { aktion("start"); });
       }

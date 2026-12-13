@@ -130,11 +130,6 @@ func TestMaexchenHTTP(t *testing.T) {
 	if c, _ := mxRuf(t, code, "join", "b", nil); c != 200 {
 		t.Fatalf("join: %d", c)
 	}
-	if c, _ := mxRuf(t, code, "start", "a", nil); c != 409 {
-		t.Fatalf("start ohne Bereitschaft: %d", c)
-	}
-	mxRuf(t, code, "ready", "a", nil)
-	mxRuf(t, code, "ready", "b", nil)
 	if c, _ := mxRuf(t, code, "start", "a", nil); c != 200 {
 		t.Fatalf("start: %d", c)
 	}
@@ -258,8 +253,6 @@ func TestMaexchenAnsageRegeln(t *testing.T) {
 
 	mxRuf(t, code, "create", "a", nil)
 	mxRuf(t, code, "join", "b", nil)
-	mxRuf(t, code, "ready", "a", nil)
-	mxRuf(t, code, "ready", "b", nil)
 	mxRuf(t, code, "start", "a", nil)
 
 	// Ansage ohne Wurf geht nicht.
@@ -307,8 +300,6 @@ func TestMaexchenLuege(t *testing.T) {
 
 	mxRuf(t, code, "create", "a", nil)
 	mxRuf(t, code, "join", "b", nil)
-	mxRuf(t, code, "ready", "a", nil)
-	mxRuf(t, code, "ready", "b", nil)
 	mxRuf(t, code, "start", "a", nil)
 
 	if c, _ := mxRuf(t, code, "roll", "a", nil); c != 200 {

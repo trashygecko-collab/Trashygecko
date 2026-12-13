@@ -5,8 +5,7 @@ import "testing"
 func TestBotPigGanzePartien(t *testing.T) {
 	for _, stufe := range []string{botLeicht, botMittel, botSchwer} {
 		g := pigNeuesSpiel("mensch", "Anna", "P1")
-		g.Spieler = append(g.Spieler, PigSpieler{ID: botID(1), Name: testBotName(1), Farbe: 1, Ready: true})
-		g.Spieler[0].Ready = true
+		g.Spieler = append(g.Spieler, PigSpieler{ID: botID(1), Name: testBotName(1), Farbe: 1})
 		g.Runde = 1
 		g.pigRunde()
 		g.BotID, g.BotStufe = botID(1), stufe
@@ -30,8 +29,7 @@ func TestBotPigGanzePartien(t *testing.T) {
 func TestBotSchlangenGanzePartien(t *testing.T) {
 	for _, stufe := range []string{botLeicht, botMittel, botSchwer} {
 		g := schlangenNeuesSpiel("mensch", "Anna", "S1")
-		g.Spieler = append(g.Spieler, SchlangenSpieler{ID: botID(1), Name: testBotName(1), Farbe: 1, Ready: true})
-		g.Spieler[0].Ready = true
+		g.Spieler = append(g.Spieler, SchlangenSpieler{ID: botID(1), Name: testBotName(1), Farbe: 1})
 		g.Runde = 1
 		g.schlangenRunde()
 		g.BotID, g.BotStufe = botID(1), stufe
@@ -50,8 +48,7 @@ func TestBotSchlangenGanzePartien(t *testing.T) {
 func TestBotGaenseGanzePartien(t *testing.T) {
 	for _, stufe := range []string{botLeicht, botMittel, botSchwer} {
 		g := gaenseNeuesSpiel("mensch", "Anna", "G1")
-		g.Spieler = append(g.Spieler, GaenseSpieler{ID: botID(1), Name: testBotName(1), Farbe: 1, Ready: true})
-		g.Spieler[0].Ready = true
+		g.Spieler = append(g.Spieler, GaenseSpieler{ID: botID(1), Name: testBotName(1), Farbe: 1})
 		g.Runde = 1
 		g.gaenseRunde()
 		g.BotID, g.BotStufe = botID(1), stufe

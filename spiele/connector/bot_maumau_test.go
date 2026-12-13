@@ -18,8 +18,8 @@ import (
 func maumauTestSpiel(stufe string) *MauMauGame {
 	g := &MauMauGame{ID: "M1", HostID: "anna", Status: "invited", Phase: "lobby", PendingMau: -1}
 	g.Players = []*MauPlayer{
-		{ID: "anna", Name: "Anna", Ready: true},
-		{ID: botID(1), Name: testBotName(1), Ready: true},
+		{ID: "anna", Name: "Anna"},
+		{ID: botID(1), Name: testBotName(1)},
 	}
 	g.BotID, g.BotStufe = botID(1), stufe
 	maumauDeal(g)

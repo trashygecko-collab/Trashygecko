@@ -16,8 +16,7 @@ import (
 // halmaBotSpiel baut eine laufende Partie zwischen zwei Bots.
 func halmaBotSpiel(variante string, stufeA, stufeB string) *HalmaGame {
 	g := halmaNeu("a", "Anna", variante, 2)
-	g.Spieler[0].Bereit = true
-	g.Spieler = append(g.Spieler, HalmaSpieler{ID: "b", Name: "Ben", Platz: g.Plaetze[1], Art: "bot", Bereit: true})
+	g.Spieler = append(g.Spieler, HalmaSpieler{ID: "b", Name: "Ben", Platz: g.Plaetze[1], Art: "bot"})
 	b := halmaBrettFuer(g)
 	g.Plaetze = halmaSitzplaetze(g)
 	g.Belegung = halmaAufstellung(b, g.Plaetze)

@@ -52,7 +52,7 @@ func tronRaum(t *testing.T) (func(id, aktion string, koerper map[string]any) *ht
 	return ruf, sicht
 }
 
-// starteTron spielt create→join→ready→start durch.
+// starteTron spielt create→join→start durch.
 func starteTron(t *testing.T, ruf func(id, aktion string, koerper map[string]any) *httptest.ResponseRecorder) {
 	t.Helper()
 	if rec := ruf("a", "create", nil); rec.Code != http.StatusOK {
@@ -61,8 +61,6 @@ func starteTron(t *testing.T, ruf func(id, aktion string, koerper map[string]any
 	if rec := ruf("b", "join", nil); rec.Code != http.StatusOK {
 		t.Fatalf("join: %d %s", rec.Code, rec.Body.String())
 	}
-	ruf("a", "ready", nil)
-	ruf("b", "ready", nil)
 	if rec := ruf("a", "start", nil); rec.Code != http.StatusOK {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
 	}
@@ -73,11 +71,6 @@ func TestTronTischUndStart(t *testing.T) {
 
 	ruf("a", "create", nil)
 	ruf("b", "join", nil)
-	if rec := ruf("a", "start", nil); rec.Code != http.StatusConflict {
-		t.Fatalf("start ohne bereit: erwartet 409, war %d", rec.Code)
-	}
-	ruf("a", "ready", nil)
-	ruf("b", "ready", nil)
 	if rec := ruf("a", "start", nil); rec.Code != http.StatusOK {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
 	}

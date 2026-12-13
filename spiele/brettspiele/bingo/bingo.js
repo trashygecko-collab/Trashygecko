@@ -6,7 +6,7 @@
      start, pause, weiter, ziehen, markieren {zahl}, bingo, naechste, neu, stand
    Ereignisse:
      bingo:bereit|ende|pausiert|weiter
-     online: bingo:create|beitreten|bereit|start|ziehen|markieren|bingo|naechste|reset
+     online: bingo:create|beitreten|start|ziehen|markieren|bingo|naechste|reset
 */
 (function () {
   "use strict";
@@ -483,7 +483,6 @@
       $("btnZiehen").disabled = true;
       $("btnBingo").disabled = true;
       $("btnErstellen").classList.remove("versteckt");
-      $("btnBereit").classList.add("versteckt");
       $("btnLos").classList.add("versteckt");
       $("btnPause").disabled = true;
       zeigeKugel([]);
@@ -498,11 +497,9 @@
     zeichneAlles(g);
     zeichneKarte(karte, marken);
     $("btnErstellen").classList.toggle("versteckt", true);
-    $("btnBereit").classList.toggle("versteckt", g.status !== "invited" || !ich);
     $("btnLos").classList.toggle("versteckt", g.status !== "invited" || !ich);
     if (g.status === "invited") {
-      $("btnBereit").textContent = ich && ich.ready ? "Nicht bereit" : "Bereit";
-      $("btnLos").textContent = "Los (" + (g.spieler || []).filter((s) => s.ready).length + "/" + (g.spieler || []).length + " bereit)";
+      $("btnLos").textContent = "Los";
       elKarte.innerHTML = "";
       elKarte.classList.add("aus");
     }
@@ -626,7 +623,6 @@
     $("btnNochmal").addEventListener("click", () => aktion("naechste"));
     $("btnNeu").addEventListener("click", () => aktion("neu"));
     $("btnErstellen").addEventListener("click", () => { emit("create"); });
-    $("btnBereit").addEventListener("click", () => { emit("bereit"); });
     $("btnLos").addEventListener("click", () => { emit("start"); });
     $("btnPause").addEventListener("click", () => {
       if (pausiert) resume(); else pause();

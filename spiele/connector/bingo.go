@@ -29,7 +29,6 @@ var bingoBuchstaben = [5]string{"B", "I", "N", "G", "O"}
 type BingoSpieler struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
-	Ready     bool   `json:"ready"`
 	Fehlgriff int    `json:"fehlgriff"`
 	Verpasst  bool   `json:"verpasst"` // nach falschem Bingo für diese Runde gesperrt
 	Gewonnen  bool   `json:"gewonnen"`
@@ -144,7 +143,6 @@ func bingoNeuesSpiel(hostID, hostName, id string) *BingoGame {
 		ID: id, HostID: hostID, Status: "invited",
 		// Leere Listen statt null: die Seiten rechnen mit ihnen.
 		Gezogen: []int{}, Letzte: []string{}, Rest: bingoMaxZahl,
-		// Auch der Gastgeber erklärt sich bereit: niemand startet im Alleingang.
 		Spieler: []BingoSpieler{{ID: hostID, Name: hostName}},
 	}
 }
@@ -403,13 +401,6 @@ func bingoHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		g.Spieler = append(g.Spieler, BingoSpieler{ID: input.ID, Name: player.Name})
-	case "ready":
-		g, sitz, problem, code := amTisch("invited", "Es gibt keine offene Runde.", "Du sitzt nicht an diesem Tisch.")
-		if problem != "" {
-			fail(problem, code)
-			return
-		}
-		g.Spieler[sitz].Ready = !g.Spieler[sitz].Ready
 	case "start":
 		g, _, problem, code := amTisch("invited", "Es gibt keine offene Runde.", "Du sitzt nicht an diesem Tisch.")
 		if problem != "" {
@@ -419,12 +410,6 @@ func bingoHandler(w http.ResponseWriter, r *http.Request) {
 		if len(g.Spieler) < 2 {
 			fail("Bingo braucht mindestens zwei Spieler.", http.StatusConflict)
 			return
-		}
-		for _, s := range g.Spieler {
-			if !s.Ready {
-				fail("Noch nicht alle sind bereit.", http.StatusConflict)
-				return
-			}
 		}
 		g.Runde = 1
 		g.bingoKarten()

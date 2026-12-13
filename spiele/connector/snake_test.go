@@ -8,8 +8,6 @@ func snakeTestSpiel(t *testing.T) *SnakeGame {
 		snakeNeuerSpieler(1, "p1", "Anna"),
 		snakeNeuerSpieler(2, "p2", "Ben"),
 	}, 7)
-	g.Spieler[0].Ready = true
-	g.Spieler[1].Ready = true
 	g.Runde = 1
 	g.Status = "spiel"
 	g.snakeNeueRunde()

@@ -26,6 +26,13 @@ button{font-family:inherit;font-size:15px;padding:10px 14px;border-radius:7px;cu
 button:hover{filter:brightness(1.08)}
 button:disabled{opacity:.4;cursor:default;filter:none}
 button.still{background:var(--panel);color:var(--gold);border:1px solid var(--rand-6);font-weight:normal}
+/* Klassisch: Haupt- und Startknöpfe aus Goldmetall. */
+html:not([data-stil="maedchen"]):not([data-stil="buben"]) button:not(.still):not([aria-pressed]){
+  background:linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 48%,#b8860b 74%,#704b12 100%);
+  border-color:#e6c45c;color:#382407;
+  box-shadow:inset 0 1px 0 #fff5c0,inset 0 -2px 3px #704b1280,0 1px 2px #0005,0 3px 8px -3px #000000a6;
+  text-shadow:0 1px 0 #fff6d566;
+}
 .zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .mitte{text-align:center}
 small,.klein{color:var(--muted);font-size:13px}

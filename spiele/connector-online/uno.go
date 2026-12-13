@@ -34,7 +34,6 @@ type UnoPlayer struct {
 	ID     string    `json:"id"`
 	Name   string    `json:"name"`
 	Hand   []UnoCard `json:"-"`
-	Ready  bool      `json:"ready"`
 	Punkte int       `json:"punkte"`
 }
 
@@ -80,7 +79,6 @@ type UnoSeatView struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	Count  int    `json:"count"`
-	Ready  bool   `json:"ready"`
 	Punkte int    `json:"punkte"`
 	Bot    bool   `json:"bot"`
 }
@@ -222,7 +220,6 @@ func unoDeal(g *UnoGame) {
 	g.Discard = nil
 	for _, p := range g.Players {
 		p.Hand = nil
-		p.Ready = false
 		unoGive(g, unoSeat(g, p.ID), unoHandSize)
 	}
 	first, ok := unoDrawCard(g)
@@ -397,7 +394,7 @@ func (g *UnoGame) viewFor(id string) UnoView {
 	}
 	for _, p := range g.Players {
 		view.Seats = append(view.Seats, UnoSeatView{
-			ID: p.ID, Name: p.Name, Count: len(p.Hand), Ready: p.Ready, Punkte: p.Punkte,
+			ID: p.ID, Name: p.Name, Count: len(p.Hand), Punkte: p.Punkte,
 			Bot: g.BotID != "" && p.ID == g.BotID,
 		})
 	}
@@ -675,10 +672,6 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 		Index int    `json:"index"`
 		Color string `json:"color"`
 		Stufe string `json:"stufe"`
-		// Ready/Bereit setzen die Bereitschaft ausdrücklich. Ohne die Felder
-		// schaltet "ready" um – so wie der Knopf in der Seite.
-		Ready  *bool `json:"ready"`
-		Bereit *bool `json:"bereit"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -719,7 +712,6 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		room.Uno = unoNewGame(input.ID, player.Name, randomCode())
-		room.Uno.Players[0].Ready = true
 		room.Uno.Note = player.Name + " eröffnet eine UNO-Runde – bis zu 4 Spieler, mitspielen über die Spielkarte."
 		room.addMessage(Message{
 			Name:     player.Name,
@@ -749,29 +741,6 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 			SenderID: input.ID,
 		})
 
-	case "ready":
-		if game == nil || game.Status != "invited" {
-			fail("Bereit drücken geht nur, solange die Runde noch nicht läuft.", http.StatusConflict)
-			return
-		}
-		seat := unoSeat(game, input.ID)
-		if seat < 0 {
-			fail("Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
-			return
-		}
-		if input.Ready != nil {
-			game.Players[seat].Ready = *input.Ready
-		} else if input.Bereit != nil {
-			game.Players[seat].Ready = *input.Bereit
-		} else {
-			game.Players[seat].Ready = !game.Players[seat].Ready
-		}
-		if game.Players[seat].Ready {
-			game.Note = player.Name + " ist bereit."
-		} else {
-			game.Note = player.Name + " wartet noch."
-		}
-
 	case "start":
 		if game == nil || game.Status != "invited" {
 			fail("Es wartet keine UNO-Runde auf den Start.", http.StatusConflict)
@@ -784,12 +753,6 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 		if len(game.Players) < 2 {
 			fail("UNO braucht mindestens zwei Spieler am Tisch.", http.StatusConflict)
 			return
-		}
-		for _, p := range game.Players {
-			if !p.Ready {
-				fail("Erst müssen alle Spieler BEREIT drücken.", http.StatusConflict)
-				return
-			}
 		}
 		unoDeal(game)
 		room.addMessage(Message{
@@ -841,15 +804,11 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 			Direction: 1, PendingUno: -1, BotID: game.BotID, BotStufe: game.BotStufe,
 		}
 		for _, p := range game.Players {
-			// Nur der Bot ist automatisch bereit. Menschen bestätigen auch
-			// nach einer Revanche selbst – außer die Partie läuft ohne sie
-			// sofort als reine Bot-Runde weiter.
-			bereit := game.BotID != "" && p.ID == game.BotID
-			fresh.Players = append(fresh.Players, &UnoPlayer{ID: p.ID, Name: p.Name, Ready: bereit})
+			fresh.Players = append(fresh.Players, &UnoPlayer{ID: p.ID, Name: p.Name})
 		}
-		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
+		fresh.Note = "Neue Runde – der Gastgeber startet."
 		room.Uno = fresh
-		// Gegen Computer beginnt die Revanche ohne zweite Bereit-Runde.
+		// Gegen Computer beginnt die Revanche sofort.
 		if fresh.BotID != "" {
 			menschen := 0
 			for _, p := range fresh.Players {
@@ -858,15 +817,7 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			if menschen == 1 {
-				for _, p := range fresh.Players {
-					p.Ready = true
-				}
 				unoDeal(fresh)
-				for _, p := range fresh.Players {
-					if p.ID == fresh.BotID {
-						p.Ready = true
-					}
-				}
 			}
 		}
 
@@ -936,7 +887,7 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 
 	room.LastActive = time.Now()
 	if room.Uno != nil {
-		// Lebenszyklus-Aktionen (create/join/ready/start/next/reset) haben
+		// Lebenszyklus-Aktionen (create/join/start/next/reset) haben
 		// keinen eigenen Spielzug. Jeder erfolgreiche POST bekommt trotzdem
 		// eine neue Revision, damit Polls nicht ältere Stände zurückschreiben.
 		room.Uno.Seq++

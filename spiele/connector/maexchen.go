@@ -23,7 +23,6 @@ type MXPlayer struct {
 	Name  string `json:"name"`
 	Color string `json:"color"`
 	Euro  int    `json:"euro"`
-	Ready bool   `json:"ready"`
 	Out   bool   `json:"out"`
 
 	// Bluffs zählt, wie oft dieser Spieler beim Aufdecken als Lügner dastand.
@@ -494,24 +493,6 @@ func maexchenHandler(w http.ResponseWriter, r *http.Request) {
 			SenderID: input.ID,
 		})
 
-	case "ready":
-		game := room.Maexchen
-		if game == nil || game.Status != "invited" {
-			fehler(http.StatusConflict, "Bereit drücken geht nur, solange die Runde noch nicht läuft.")
-			return
-		}
-		seat := mxFind(game, input.ID)
-		if seat < 0 {
-			fehler(http.StatusForbidden, "Du sitzt nicht an diesem Tisch.")
-			return
-		}
-		game.Players[seat].Ready = !game.Players[seat].Ready
-		if game.Players[seat].Ready {
-			game.Note = player.Name + " ist bereit."
-		} else {
-			game.Note = player.Name + " wartet noch."
-		}
-
 	case "start":
 		game := room.Maexchen
 		if game == nil || game.Status != "invited" {
@@ -525,12 +506,6 @@ func maexchenHandler(w http.ResponseWriter, r *http.Request) {
 		if len(game.Players) < 2 {
 			fehler(http.StatusConflict, "Lügen Mäxchen braucht mindestens zwei Spieler am Tisch.")
 			return
-		}
-		for _, p := range game.Players {
-			if !p.Ready {
-				fehler(http.StatusConflict, "Erst müssen alle Spieler BEREIT drücken.")
-				return
-			}
 		}
 		game.Status = "active"
 		game.Runde = 0 // mxNeueRunde zählt hoch: die erste Runde ist die 1.
@@ -583,18 +558,9 @@ func maexchenHandler(w http.ResponseWriter, r *http.Request) {
 			BotStufen: append([]string(nil), game.BotStufen...), BotStufe: game.BotStufe,
 		}
 		for i, p := range game.Players {
-			neu := mxNewPlayer(p.ID, p.Name, i)
-			if p.ID == fresh.BotID {
-				neu.Ready = true
-			}
-			for _, bot := range fresh.Bots {
-				if p.ID == bot {
-					neu.Ready = true
-				}
-			}
-			fresh.Players = append(fresh.Players, neu)
+			fresh.Players = append(fresh.Players, mxNewPlayer(p.ID, p.Name, i))
 		}
-		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
+		fresh.Note = "Neue Runde am Tisch – der Gastgeber startet."
 		room.Maexchen = fresh
 		// Gegen Computer geht die Revanche ohne Wartezeit direkt los.
 		if len(fresh.Bots) > 0 {
@@ -611,9 +577,6 @@ func maexchenHandler(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			if menschen == 1 {
-				for i := range fresh.Players {
-					fresh.Players[i].Ready = true
-				}
 				fresh.Status = "active"
 				fresh.Runde = 0
 				mxNeueRunde(fresh, 0)

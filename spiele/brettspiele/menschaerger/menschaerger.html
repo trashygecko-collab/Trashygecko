@@ -390,7 +390,6 @@ html[data-stil="normal"] .starten:active, html[data-stil="normal"] .online-knoep
       </div>
       <p class="online-status" id="onlineStatus">Warte auf den Connector …</p>
       <div class="online-knoepfe" id="onlineKnoepfe" hidden>
-        <button type="button" id="onlineBereit">Ich bin bereit</button>
         <button type="button" id="onlineStart" class="haupt" hidden>Spiel starten</button>
         <button type="button" id="onlineSpeichern" hidden>Tisch einrichten</button>
       </div>
@@ -589,7 +588,6 @@ const el = {
   onlineStufe: document.getElementById("onlineStufe"),
   onlineStatus: document.getElementById("onlineStatus"),
   onlineKnoepfe: document.getElementById("onlineKnoepfe"),
-  onlineBereit: document.getElementById("onlineBereit"),
   onlineStart: document.getElementById("onlineStart"),
   onlineSpeichern: document.getElementById("onlineSpeichern")
 };
@@ -2184,14 +2182,10 @@ function onlineLobby(d, ich){
   if (humanSeats.length < menschen){
     text += " · warte auf " + (menschen - humanSeats.length) + " menschliche" +
       ((menschen - humanSeats.length) === 1 ? "n Spieler" : " Spieler");
-  } else if (!humanSeats.every(p => p.bereit)){
-    text += " · noch nicht alle bereit";
   }
   el.onlineStatus.textContent = text;
   el.onlineKnoepfe.hidden = false;
-  el.onlineBereit.hidden = !me;
-  el.onlineBereit.textContent = me && me.bereit ? "Bereit ✓" : "Ich bin bereit";
-  const startbar = S.onlineHost && humanSeats.length >= menschen && humanSeats.every(p => p.bereit);
+  const startbar = S.onlineHost && humanSeats.length >= menschen;
   el.onlineStart.hidden = !startbar;
   el.onlineStart.textContent = bots ? "Spiel starten (" + bots + " Computer)" : "Spiel starten";
 
@@ -2515,10 +2509,6 @@ el.onlineSpeichern.addEventListener("click", () => {
     menschen:Number(el.onlineMenschen.value) || 2,
     stufe:el.onlineStufe.value
   });
-});
-el.onlineBereit.addEventListener("click", () => {
-  if (!window.MenschOnline) return;
-  window.MenschOnline.sende("ready");
 });
 el.onlineStart.addEventListener("click", () => {
   if (!S.onlineHost || !window.MenschOnline) return;

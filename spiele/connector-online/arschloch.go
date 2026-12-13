@@ -42,7 +42,6 @@ type ArschPlayer struct {
 	Active bool        `json:"active"`
 	Passed bool        `json:"passed"`
 	Rank   int         `json:"rank"`
-	Ready  bool        `json:"ready"`
 }
 
 type ArschlochGame struct {
@@ -76,7 +75,6 @@ type ArschSeatView struct {
 	Active bool   `json:"active"`
 	Passed bool   `json:"passed"`
 	Rank   int    `json:"rank"`
-	Ready  bool   `json:"ready"`
 	// Cards liegt erst nach der Runde offen: Dann sieht jeder, wer was hatte.
 	Cards []ArschCard `json:"cards,omitempty"`
 }
@@ -591,7 +589,6 @@ func (g *ArschlochGame) viewFor(id string) ArschlochView {
 			Active: p.Active,
 			Passed: p.Passed,
 			Rank:   p.Rank,
-			Ready:  p.Ready,
 		}
 		if g.Phase != "playing" {
 			seat.Cards = append([]ArschCard(nil), p.Hand...)
@@ -736,23 +733,6 @@ func arschlochHandler(w http.ResponseWriter, r *http.Request) {
 			SenderID: input.ID,
 		})
 
-	case "ready":
-		if game == nil || game.Status != "invited" {
-			fail("Bereit drücken geht nur, solange die Runde noch nicht läuft.", http.StatusConflict)
-			return
-		}
-		seat := arschSeat(game, input.ID)
-		if seat < 0 {
-			fail("Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
-			return
-		}
-		game.Players[seat].Ready = !game.Players[seat].Ready
-		if game.Players[seat].Ready {
-			game.Note = player.Name + " ist bereit."
-		} else {
-			game.Note = player.Name + " wartet noch."
-		}
-
 	case "start":
 		if game == nil || game.Status != "invited" {
 			fail("Es wartet keine Runde auf den Start.", http.StatusConflict)
@@ -765,12 +745,6 @@ func arschlochHandler(w http.ResponseWriter, r *http.Request) {
 		if len(game.Players) < arschMinPlayers {
 			fail("Arschloch braucht mindestens drei Spieler am Tisch.", http.StatusConflict)
 			return
-		}
-		for _, p := range game.Players {
-			if !p.Ready {
-				fail("Erst müssen alle Spieler BEREIT drücken.", http.StatusConflict)
-				return
-			}
 		}
 		game.Round = 1
 		game.arschDeal()

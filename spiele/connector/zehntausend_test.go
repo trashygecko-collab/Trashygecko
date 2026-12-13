@@ -59,8 +59,8 @@ func ztTestSpiel() *ZehnTausendGame {
 	g := &ZehnTausendGame{ID: "T", HostID: "a", Status: "active"}
 	ztNeuerZug(g)
 	g.Players = []ZTPlayer{
-		{ID: "a", Name: "Anna", Punkte: 0, Ready: true},
-		{ID: "b", Name: "Ben", Punkte: 0, Ready: true},
+		{ID: "a", Name: "Anna", Punkte: 0},
+		{ID: "b", Name: "Ben", Punkte: 0},
 	}
 	return g
 }
@@ -317,12 +317,6 @@ func TestZehnTausendHTTP(t *testing.T) {
 	if c, _ := ztRuf(t, code, "join", "b", nil); c != 200 {
 		t.Fatalf("join: %d", c)
 	}
-	// Start erst, wenn beide bereit sind.
-	if c, _ := ztRuf(t, code, "start", "a", nil); c != 409 {
-		t.Fatalf("start ohne Bereitschaft: %d", c)
-	}
-	ztRuf(t, code, "ready", "a", nil)
-	ztRuf(t, code, "ready", "b", nil)
 	if c, _ := ztRuf(t, code, "start", "a", nil); c != 200 {
 		t.Fatalf("start: %d", c)
 	}
@@ -412,7 +406,7 @@ func TestZehnTausendWertungGeprueft(t *testing.T) {
 	bauen := func() {
 		mu.Lock()
 		game := &ZehnTausendGame{ID: "G9", HostID: "a", Status: "active", Current: 0,
-			Players: []ZTPlayer{{ID: "a", Name: "Anna", Ready: true}, {ID: "b", Name: "Ben", Ready: true}}}
+			Players: []ZTPlayer{{ID: "a", Name: "Anna"}, {ID: "b", Name: "Ben"}}}
 		ztNeuerZug(game)
 		game.Wuerfel = []int{1, 1, 1, 3, 4, 2}
 		game.Wuerfe = 1
@@ -539,7 +533,7 @@ func TestZehnTausendWaehlenOhneWurf(t *testing.T) {
 	code := "ZTWA"
 	mu.Lock()
 	game := &ZehnTausendGame{ID: "GWA", HostID: "a", Status: "active", Current: 0,
-		Players: []ZTPlayer{{ID: "a", Name: "Anna", Ready: true}, {ID: "b", Name: "Ben", Ready: true}}}
+		Players: []ZTPlayer{{ID: "a", Name: "Anna"}, {ID: "b", Name: "Ben"}}}
 	ztNeuerZug(game)
 	game.Wuerfel = []int{1, 5, 2, 3, 4, 6}
 	game.Wuerfe = 1

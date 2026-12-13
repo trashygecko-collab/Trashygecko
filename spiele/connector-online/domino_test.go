@@ -31,7 +31,7 @@ func dominoPasstTest(g *DominoGame, stein [2]int) bool {
 }
 
 // TestDominoRegeln spielt eine ganze Runde über die Schnittstelle: Ausgeben,
-// Beitreten, Bereit, Start, Legen/Ziehen/Passen bis zum Ende, Punkte, neue
+// Beitreten, Start, Legen/Ziehen/Passen bis zum Ende, Punkte, neue
 // Runde, Zeit- und Sonderfälle.
 func TestDominoRegeln(t *testing.T) {
 	now := time.Now()
@@ -81,11 +81,6 @@ func TestDominoRegeln(t *testing.T) {
 	if r := ruf("c", "join", nil); r.Code != http.StatusConflict {
 		t.Fatalf("dritter Spieler: %d", r.Code)
 	}
-	if r := ruf("a", "start", nil); r.Code != http.StatusConflict {
-		t.Fatalf("Start ohne Bereitschaft: %d", r.Code)
-	}
-	ruf("a", "ready", nil)
-	ruf("b", "ready", nil)
 	if r := ruf("a", "start", nil); r.Code != http.StatusOK {
 		t.Fatalf("start: %d %s", r.Code, r.Body.String())
 	}

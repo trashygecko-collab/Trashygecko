@@ -77,15 +77,6 @@ func TestGeckoVolleyTischUndStart(t *testing.T) {
 	if rec := ruf("b", "join", nil); rec.Code != http.StatusOK {
 		t.Fatalf("join: %d %s", rec.Code, rec.Body.String())
 	}
-	if rec := ruf("a", "start", nil); rec.Code != http.StatusConflict {
-		t.Fatalf("start ohne bereit: erwartet 409, war %d", rec.Code)
-	}
-	if rec := ruf("a", "ready", nil); rec.Code != http.StatusOK {
-		t.Fatalf("ready Anna: %d %s", rec.Code, rec.Body.String())
-	}
-	if rec := ruf("b", "ready", nil); rec.Code != http.StatusOK {
-		t.Fatalf("ready Ben: %d %s", rec.Code, rec.Body.String())
-	}
 	if rec := ruf("b", "start", nil); rec.Code != http.StatusForbidden {
 		t.Fatalf("start durch Gast: erwartet 403, war %d", rec.Code)
 	}
@@ -115,8 +106,6 @@ func TestGeckoVolleyEingabeUndGrenzen(t *testing.T) {
 	_, ruf, sicht := geckoTestRaum(t)
 	ruf("a", "create", nil)
 	ruf("b", "join", nil)
-	ruf("a", "ready", nil)
-	ruf("b", "ready", nil)
 	ruf("a", "start", nil)
 
 	if rec := ruf("a", "input", map[string]any{"x": 5, "sprung": true}); rec.Code != http.StatusOK {
@@ -312,10 +301,5 @@ func TestGeckoVolleyNeuePartieNachEnde(t *testing.T) {
 	g := sicht("a")
 	if g.Status != "invited" || g.Ziel != 21 || len(g.Spieler) != 2 {
 		t.Fatalf("neue Partie: %+v", g)
-	}
-	for _, p := range g.Spieler {
-		if p.Ready {
-			t.Fatalf("Spieler nach Reset noch bereit: %+v", p)
-		}
 	}
 }

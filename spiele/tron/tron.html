@@ -918,17 +918,16 @@ function zeigeLobby(g){
  if(!meiner){
   knoepfe.push({label:"Mitspielen",haupt:true,aktion:()=>tu("join")});
  }else{
-  knoepfe.push({label:meiner.ready?"Doch nicht bereit":"Bereit",haupt:!meiner.ready,aktion:()=>tu("ready")});
   if(g.hostId===ID){
    knoepfe.push({label:"Partie starten",
-    aus:g.spieler.length<2||!g.spieler.every(p=>p.ready),
+    aus:g.spieler.length<2,
     aktion:()=>tu("start")});
   }
  }
- const namen=g.spieler.map(p=>p.name+(p.id===g.hostId?" · Gastgeber":"")+(p.ready?" · bereit":"")).join("  ·  ");
+ const namen=g.spieler.map(p=>p.name+(p.id===g.hostId?" · Gastgeber":"")).join("  ·  ");
  const text=(g.spieler.length<2
   ?"Ein Platz ist noch frei – wer mitspielen will, drückt MITSPIELEN. "
-  :(g.spieler.every(p=>p.ready)?"Beide sind bereit – der Gastgeber startet. ":"Beide drücken BEREIT, dann startet der Gastgeber. "))+namen;
+  :"Der Gastgeber startet die Partie. ")+namen;
  onlineMeldung("TRON",text,knoepfe);
  $("hinweis").textContent=g.note||"";
 }
@@ -1066,7 +1065,7 @@ function meldung(titel,text,knopf){
 }
 function meldungZu(){ $("meldung").hidden=true; }
 
-/* Online braucht mehr als einen Knopf (Bereit, Start, nächste Runde). */
+/* Online braucht mehr als einen Knopf (Start, nächste Runde). */
 function onlineMeldung(titel,text,knoepfe){
  $("meldungTitel").textContent=titel;
  $("meldungText").textContent=text;

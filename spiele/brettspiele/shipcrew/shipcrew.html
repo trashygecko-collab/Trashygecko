@@ -704,7 +704,6 @@ html[data-stil="buben"] #einsatzText,html[data-stil="buben"] #dranText,html[data
     <div class="namen" id="lobbyListe"></div>
     <p class="hinweiszeile" id="lobbyHinweis"></p>
     <button type="button" class="gross" id="neuKnopf" hidden>Runde eröffnen</button>
-    <button type="button" class="zweitknopf" id="bereitKnopf" hidden>Bereit</button>
     <button type="button" class="gross" id="startKnopf" hidden>Spiel starten</button>
   </div>
 </div>
@@ -1144,7 +1143,6 @@ function lokalLobbyZeigen() {
   $("lokalBlock").hidden = false;
   $("modusBlock").hidden = false;
   $("lobbyListe").innerHTML = "";
-  $("bereitKnopf").hidden = true;
   $("neuKnopf").hidden = true;
   $("startKnopf").hidden = false;
   $("startKnopf").disabled = false;
@@ -1170,7 +1168,6 @@ function lokalNeueSpieler() {
     name: name,
     bot: lokalModus === "bot" && i > 0,
     stufe: lokalModus === "bot" && i > 0 ? lokalStufe : "",
-    ready: true,
     halten: [],
     wuerfel: [],
     wuerfe: 0,
@@ -1364,7 +1361,7 @@ function zeigeLobby() {
   $("startTitel").textContent = "Ship Captain Crew";
   const n = G.players.length;
   $("startUnter").textContent = "Im Spielraum " + ROOM + " – " + n +
-    " von 6 am Tisch. Alle drücken BEREIT, dann startet der Gastgeber.";
+    " von 6 am Tisch. Der Gastgeber startet die Partie.";
   $("lobbyHinweis").textContent = n < 2
     ? "Ship Captain Crew braucht mindestens zwei Spieler."
     : G.runden + (G.runden === 1 ? " Runde" : " Runden") + " · gesucht sind 6, 5 und 4.";
@@ -1376,27 +1373,19 @@ function zeigeLobby() {
     zeile.className = "zeile";
     const nr = document.createElement("span");
     nr.className = "nr";
-    nr.textContent = p.ready ? "✓" : "·";
+    nr.textContent = "·";
     const nm = document.createElement("span");
     nm.className = "nm";
     nm.textContent = p.name + (p.id === ICH ? " (Du)" : "") + (p.id === G.hostId ? " · Gastgeber" : "");
-    const st = document.createElement("span");
-    st.className = "st";
-    st.textContent = p.ready ? "bereit" : "wartet";
-    zeile.append(nr, nm, st);
+    zeile.append(nr, nm);
     liste.appendChild(zeile);
   });
 
-  const ich = G.players.find((p) => p.id === ICH);
-  const bereit = $("bereitKnopf");
-  bereit.hidden = !ich;
-  bereit.textContent = ich && ich.ready ? "Doch nicht bereit" : "Bereit";
-
-  const alle = G.players.length >= 2 && G.players.every((p) => p.ready);
+  const genug = G.players.length >= 2;
   const start = $("startKnopf");
   start.hidden = G.hostId !== ICH;
-  start.disabled = !alle;
-  start.textContent = alle ? "Spiel starten" : "Erst alle bereit";
+  start.disabled = !genug;
+  start.textContent = genug ? "Spiel starten" : "Mindestens zwei Spieler";
   // Der Gastgeber darf den Modus vor dem Start noch wählen.
   $("modusBlock").hidden = !(G.hostId === ICH && G.status === "invited");
   $("neuKnopf").hidden = true;
@@ -1555,7 +1544,6 @@ function uebernehme(game) {
       "Eröffne sie hier oder über die Spielkarte im Connector.";
     $("lobbyListe").innerHTML = "";
     $("lobbyHinweis").textContent = "";
-    $("bereitKnopf").hidden = true;
     $("startKnopf").hidden = true;
     $("modusBlock").hidden = !ONLINE;
     $("neuKnopf").hidden = !ONLINE;
@@ -1652,7 +1640,6 @@ $("bestaetigenKnopf").addEventListener("click", () => {
   // Die Seite schickt ihre Ladung mit; der Server prüft nur die Grenzen.
   if (ONLINE) aktion("bestaetigen", { wert: ladungVon(meinSpieler()) }); else lokalBestaetigen();
 });
-$("bereitKnopf").addEventListener("click", () => { if (ONLINE) aktion("ready"); });
 $("startKnopf").addEventListener("click", () => {
   if (ONLINE) aktion("start"); else lokalStart();
 });
@@ -1676,7 +1663,6 @@ if (ONLINE) {
   $("startUnter").textContent = "Verbinde mit dem Spielraum " + ROOM + " …";
   $("modusBlock").hidden = false;
   $("neuKnopf").hidden = false;
-  $("bereitKnopf").hidden = false;
   $("startKnopf").hidden = true;
   nachAnmelden().then(hole);
   setInterval(nachAnmelden, 5000);
@@ -1818,7 +1804,7 @@ const shipcrewApi = Object.freeze({
       const eintrag = {
         id: p.id, name: p.name, punkte: Number(p.punkte) || 0,
         siegpunkte: ONLINE ? (Number(p.siegpunkte) || 0) : (Number(p.siege) || 0),
-        dran: i === G.current, ready: !!p.ready,
+        dran: i === G.current,
         halten: Array.isArray(p.halten) ? p.halten.slice() : [],
         wuerfe: Number(p.wuerfe) || 0
       };

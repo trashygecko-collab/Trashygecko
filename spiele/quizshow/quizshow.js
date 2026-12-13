@@ -198,7 +198,7 @@
     $("stufeWahl").disabled = !onlineArt && Z.boten === 0;
     if (onlineArt) {
       $("onlineStatus").textContent = Z.onlineGame
-        ? "Im Raum läuft eine Show. Beitreten oder im Connector bereit melden."
+        ? "Im Raum läuft eine Show. Beitreten oder im Connector die Show öffnen."
         : "Noch keine Show im Raum. Eröffne sie hier – Mitspieler können danach beitreten.";
       elStartHinweis.textContent = "Online: Raum und Mitspieler verwaltet der Connector.";
     } else {
@@ -669,7 +669,7 @@
       id: p.id, name: p.name, punkte: Number(p.punkte) || 0,
       antwort: p.antwort === undefined ? null : p.antwort,
       punkteRunde: Number(p.punkteRunde) || 0,
-      richtig: !!p.richtig, ready: !!p.ready, bot: false
+      richtig: !!p.richtig, bot: false
     })) : [];
     Z.runden = Number(g.runden) || 0;
     Z.restMs = Math.max(0, Number(g.restMs) || 0);
@@ -739,8 +739,7 @@
       const punkt = document.createElement("span"); punkt.className = "punkt";
       const name = document.createElement("span"); name.textContent = p.name + (p.id === ichId() ? " (du)" : "");
       const b = document.createElement("b");
-      if (Z.status === "invited") b.textContent = p.ready ? "bereit" : "wartet";
-      else b.textContent = String(p.punkte);
+      b.textContent = Z.status === "invited" ? "am Tisch" : String(p.punkte);
       d.append(punkt, name, b);
       elSpieler.appendChild(d);
     });
@@ -806,14 +805,13 @@
     }
     txt.textContent = (Z.onlineGame.modusName || "Scherzshow") + " · " + Z.onlineGame.runden + " Fragen" +
       (Z.onlineGame.zeitMs ? " · " + Math.round(Z.onlineGame.zeitMs / 1000) + " s je Frage" : "") +
-      " · " + (Z.spieler.filter(x => x.ready).length) + "/" + Z.spieler.length + " bereit.";
+      " · " + Z.spieler.length + " Spieler.";
     p.appendChild(txt);
     const liste = document.createElement("div"); liste.className = "liste";
     Z.spieler.forEach(x => {
       const d = document.createElement("div"); d.className = "sp" + (x.id === ichId() ? " ich" : "");
       const n = document.createElement("span"); n.textContent = x.name;
-      const b = document.createElement("b"); b.textContent = x.ready ? "bereit" : "wartet";
-      d.append(n, b); liste.appendChild(d);
+      d.append(n); liste.appendChild(d);
     });
     p.appendChild(liste);
     const box = document.createElement("div"); box.className = "knoepfe"; box.style.marginTop = "10px";
@@ -824,8 +822,7 @@
       p.appendChild(w);
     }
     if (meins) {
-      box.appendChild(knopf(meins.ready ? "Doch nicht bereit" : "Bereit", meins.ready ? "" : "haupt", () => sende("bereit", {})));
-      if (Z.spieler.length >= 2 && Z.onlineGame.hostId === ichId() && Z.spieler.every(x => x.ready)) {
+      if (Z.spieler.length >= 2 && Z.onlineGame.hostId === ichId()) {
         box.appendChild(knopf("Show starten", "haupt", () => sende("start", {})));
       }
     } else {
@@ -907,7 +904,7 @@
     }
     if (Z.status === "invited") {
       zeichneLobby();
-      elNotiz.textContent = "Alle drücken Bereit, dann startet der Gastgeber.";
+      elNotiz.textContent = "Der Gastgeber startet die Show.";
       return;
     }
     if (Z.status === "ende") {
@@ -1032,7 +1029,7 @@
       if (Z.art === "online") {
         if (Z.onlineGame) {
           sende("beitreten");
-          elStartHinweis.textContent = "Beitritt gesendet – bereit melden und Start im Connector.";
+          elStartHinweis.textContent = "Beitritt gesendet – der Gastgeber startet im Connector.";
         } else {
           sende("create", { modus: Z.modus, runden: Z.runden, kat: Z.kategorie });
           elStartHinweis.textContent = "Show wird eröffnet …";

@@ -35,7 +35,6 @@ type SchwimmPlayer struct {
 	Hand  []SchwimmCard `json:"-"`
 	Lives int           `json:"lives"`
 	Out   bool          `json:"out"`
-	Ready bool          `json:"ready"`
 }
 
 type SchwimmenGame struct {
@@ -82,7 +81,6 @@ type SchwimmSeatView struct {
 	Count int     `json:"count"`
 	Lives int     `json:"lives"`
 	Out   bool    `json:"out"`
-	Ready bool    `json:"ready"`
 	Score float64 `json:"score"`
 	Shown bool    `json:"shown"`
 	// Cards wird erst nach der Runde gefüllt: Dann liegen alle Karten offen,
@@ -312,7 +310,6 @@ func schwimmDeal(g *SchwimmenGame) {
 	g.Result = nil
 	for _, p := range g.Players {
 		p.Hand = nil
-		p.Ready = false
 		if p.Out {
 			continue
 		}
@@ -451,7 +448,6 @@ func (g *SchwimmenGame) viewFor(id string) SchwimmenView {
 			Count: len(p.Hand),
 			Lives: p.Lives,
 			Out:   p.Out,
-			Ready: p.Ready,
 		}
 		// Punkte und Karten der anderen bleiben verborgen, solange die Runde läuft.
 		if p.Out || g.Phase != "playing" {
@@ -715,23 +711,6 @@ func schwimmenHandler(w http.ResponseWriter, r *http.Request) {
 			SenderID: input.ID,
 		})
 
-	case "ready":
-		if game == nil || game.Status != "invited" {
-			fail("Bereit drücken geht nur, solange die Runde noch nicht läuft.", http.StatusConflict)
-			return
-		}
-		seat := schwimmSeat(game, input.ID)
-		if seat < 0 {
-			fail("Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
-			return
-		}
-		game.Players[seat].Ready = !game.Players[seat].Ready
-		if game.Players[seat].Ready {
-			game.Note = player.Name + " ist bereit."
-		} else {
-			game.Note = player.Name + " wartet noch."
-		}
-
 	case "start":
 		if game == nil || game.Status != "invited" {
 			fail("Es wartet keine Runde auf den Start.", http.StatusConflict)
@@ -744,12 +723,6 @@ func schwimmenHandler(w http.ResponseWriter, r *http.Request) {
 		if len(game.Players) < 2 {
 			fail("31 braucht mindestens zwei Spieler am Tisch.", http.StatusConflict)
 			return
-		}
-		for _, p := range game.Players {
-			if !p.Ready {
-				fail("Erst müssen alle Spieler BEREIT drücken.", http.StatusConflict)
-				return
-			}
 		}
 		game.Current = 0
 		game.Round = 1
@@ -773,12 +746,11 @@ func schwimmenHandler(w http.ResponseWriter, r *http.Request) {
 		fresh := &SchwimmenGame{ID: game.ID, HostID: game.HostID, Status: "invited", Phase: "lobby", Direction: 1, FinalTurns: -1, Round: 1}
 		fresh.BotID, fresh.BotStufe = game.BotID, game.BotStufe
 		for _, p := range game.Players {
-			bereit := p.ID == fresh.BotID
-			fresh.Players = append(fresh.Players, &SchwimmPlayer{ID: p.ID, Name: p.Name, Lives: schwimmLives, Ready: bereit})
+			fresh.Players = append(fresh.Players, &SchwimmPlayer{ID: p.ID, Name: p.Name, Lives: schwimmLives})
 		}
-		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
+		fresh.Note = "Neue Runde – der Gastgeber startet."
 		room.Schwimmen = fresh
-		// Gegen Computer beginnt die Revanche ohne zweite Bereit-Runde.
+		// Gegen Computer beginnt die Revanche sofort.
 		if fresh.BotID != "" {
 			menschen := 0
 			for _, p := range fresh.Players {
@@ -787,9 +759,6 @@ func schwimmenHandler(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			if menschen == 1 {
-				for _, p := range fresh.Players {
-					p.Ready = true
-				}
 				fresh.Current = 0
 				schwimmDeal(fresh)
 			}

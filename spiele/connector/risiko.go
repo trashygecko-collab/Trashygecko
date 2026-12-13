@@ -76,7 +76,6 @@ type RisikoSpieler struct {
 	Ausgeschieden bool          `json:"ausgeschieden"`
 	Team          int           `json:"team"`
 	StartPool     int           `json:"startPool,omitempty"`
-	Bereit        bool          `json:"bereit"`
 }
 
 // RisikoMission ist das persönliche Ziel im Modus „mission“.
@@ -228,7 +227,6 @@ func risikoNeuesSpiel(einst RisikoEinstellung, r *rand.Rand) *RisikoSpiel {
 			Wesen:     wesen,
 			Team:      -1,
 			StartPool: startArmeen,
-			Bereit:    true,
 		}
 		if modus == "team" {
 			g.Spieler[k].Team = k % 2

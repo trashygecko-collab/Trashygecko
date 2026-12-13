@@ -850,7 +850,7 @@
       "Eröffne sie, die anderen kommen über den Raum dazu.";
   }
 
-  /* Lobby vor dem Start: Bereit-Knopf für alle, Start nur für den Gastgeber. */
+  /* Lobby vor dem Start: Start nur für den Gastgeber. */
   function lobbyZeigen(game) {
     var leiste = $("onlineLeiste");
     var offen = game.status === "invited";
@@ -858,11 +858,8 @@
     if (!offen) return;
     var ich = null;
     game.spieler.forEach(function (p) { if (p.id === S.ich) ich = p; });
-    var bereit = game.spieler.filter(function (p) { return p.bereit; }).length;
     $("onlineText").textContent = game.spieler.length + " von " + game.anzahl +
-      " am Tisch · bereit: " + bereit;
-    $("bereitKnopf").hidden = !ich;
-    $("bereitKnopf").textContent = ich && ich.bereit ? "Doch nicht bereit" : "Bereit";
+      " am Tisch";
     $("startOnlineKnopf").hidden = game.hostId !== S.ich;
   }
 
@@ -1132,7 +1129,6 @@
       if (!S.room) { meldung("Für eine Online-Partie bitte über einen Spielraum starten.", 4200); return; }
       aktion("create", { variante: S.variante, anzahl: S.anzahl });
     });
-    $("bereitKnopf").addEventListener("click", function () { aktion("ready"); });
     $("startOnlineKnopf").addEventListener("click", function () { aktion("start"); });
     $("dialogSchleier").addEventListener("click", function (e) {
       if (e.target === $("dialogSchleier")) dialogZu();

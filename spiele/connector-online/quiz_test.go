@@ -362,12 +362,6 @@ func TestScherzshowUeberDieRouten(t *testing.T) {
 		map[string]any{"id": ids[1]}); nr != 200 {
 		t.Fatalf("join: %d %.200s", nr, text)
 	}
-	for _, id := range ids {
-		if nr, text := mpRuf(t, http.MethodPost, ziel("ready"),
-			map[string]any{"id": id}); nr != 200 {
-			t.Fatalf("ready: %d %.200s", nr, text)
-		}
-	}
 	if nr, text := mpRuf(t, http.MethodPost, ziel("start"),
 		map[string]any{"id": ids[0]}); nr != 200 {
 		t.Fatalf("start: %d %.200s", nr, text)
@@ -694,12 +688,6 @@ func TestScherzshowTempoEndetSofort(t *testing.T) {
 	if nr, text := mpRuf(t, http.MethodPost, ziel("join"),
 		map[string]any{"id": ids[1]}); nr != 200 {
 		t.Fatalf("join: %d %.200s", nr, text)
-	}
-	for _, id := range ids {
-		if nr, text := mpRuf(t, http.MethodPost, ziel("ready"),
-			map[string]any{"id": id}); nr != 200 {
-			t.Fatalf("ready: %d %.200s", nr, text)
-		}
 	}
 	if nr, text := mpRuf(t, http.MethodPost, ziel("start"),
 		map[string]any{"id": ids[0]}); nr != 200 {

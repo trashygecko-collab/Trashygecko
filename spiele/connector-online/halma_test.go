@@ -372,11 +372,6 @@ func TestHalmaHTTPPartie(t *testing.T) {
 	if c, _ := halmaRuf(t, code, "start", "b", nil); c != 403 {
 		t.Fatalf("start durch Nicht-Gastgeber: %d", c)
 	}
-	if c, _ := halmaRuf(t, code, "start", "a", nil); c != 409 {
-		t.Fatalf("start ohne Bereitschaft: %d", c)
-	}
-	halmaRuf(t, code, "ready", "a", nil)
-	halmaRuf(t, code, "ready", "b", nil)
 	if c, antwort := halmaRuf(t, code, "start", "a", nil); c != 200 {
 		t.Fatalf("start: %d", c)
 	} else if g := antwort["game"].(map[string]any); g["status"].(string) != "active" {
@@ -450,8 +445,6 @@ func TestHalmaHTTPRejoin(t *testing.T) {
 	code := halmaRaum(t)
 	halmaRuf(t, code, "create", "a", map[string]any{"variante": "klassisch", "anzahl": 4})
 	halmaRuf(t, code, "join", "b", nil)
-	halmaRuf(t, code, "ready", "a", nil)
-	halmaRuf(t, code, "ready", "b", nil)
 	halmaRuf(t, code, "start", "a", nil)
 
 	spielerZahl := func(antwort map[string]any) int {
@@ -480,8 +473,6 @@ func TestHalmaHTTPRejoin(t *testing.T) {
 	mu.Unlock()
 	halmaRuf(t, code, "create", "a", map[string]any{"variante": "klassisch", "anzahl": 2})
 	halmaRuf(t, code, "join", "b", nil)
-	halmaRuf(t, code, "ready", "a", nil)
-	halmaRuf(t, code, "ready", "b", nil)
 	halmaRuf(t, code, "start", "a", nil)
 	if c, _ := halmaRuf(t, code, "rejoin", "c", nil); c != 409 {
 		t.Fatalf("rejoin in volle Partie: %d", c)
@@ -500,8 +491,6 @@ func TestHalmaHTTPEndeUndNeustart(t *testing.T) {
 	code := halmaRaum(t)
 	halmaRuf(t, code, "create", "a", map[string]any{"variante": "klassisch", "anzahl": 2})
 	halmaRuf(t, code, "join", "b", nil)
-	halmaRuf(t, code, "ready", "a", nil)
-	halmaRuf(t, code, "ready", "b", nil)
 	halmaRuf(t, code, "start", "a", nil)
 
 	mu.Lock()
@@ -614,9 +603,6 @@ func TestHalmaHTTPVerlassen(t *testing.T) {
 	halmaRuf(t, code, "create", "a", map[string]any{"variante": halmaKlassisch, "anzahl": 4})
 	halmaRuf(t, code, "join", "b", nil)
 	halmaRuf(t, code, "join", "c", nil)
-	for _, id := range []string{"a", "b", "c"} {
-		halmaRuf(t, code, "ready", id, nil)
-	}
 	if c, _ := halmaRuf(t, code, "start", "a", nil); c != 200 {
 		t.Fatalf("start: %d", c)
 	}
@@ -718,8 +704,6 @@ func TestHalmaHTTPStartZuZweitVonVier(t *testing.T) {
 	code := halmaRaum(t)
 	halmaRuf(t, code, "create", "a", map[string]any{"variante": halmaKlassisch, "anzahl": 4})
 	halmaRuf(t, code, "join", "b", nil)
-	halmaRuf(t, code, "ready", "a", nil)
-	halmaRuf(t, code, "ready", "b", nil)
 	c, antwort := halmaRuf(t, code, "start", "a", nil)
 	if c != 200 {
 		t.Fatalf("start: %d", c)

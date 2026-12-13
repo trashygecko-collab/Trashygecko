@@ -198,7 +198,6 @@ function rahmen() {
   gehoert.add(spiel.fenster);
   spiel.fenster.addEventListener("pong:create", () => erzeuge(spiel));
   spiel.fenster.addEventListener("pong:beitreten", () => aktion("join", {}, spiel));
-  spiel.fenster.addEventListener("pong:bereit", () => aktion("ready", {}, spiel));
   spiel.fenster.addEventListener("pong:start", () => aktion("start", {}, spiel));
   spiel.fenster.addEventListener("pong:neu", () => aktion("reset", {}, spiel));
   spiel.fenster.addEventListener("pong:schlaeger", ev => {

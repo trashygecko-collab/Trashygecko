@@ -163,10 +163,9 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
 
 <main class="wg-app" id="spielFeld">
   <header class="wg-kopf">
-    <small id="lage">Bereit</small>
+    <small id="lage">Keine Runde</small>
     <div class="wg-leiste wg-versteckt" id="onlineLeiste">
       <button class="wg-btn haupt" id="btnErstellen">Runde eröffnen</button>
-      <button class="wg-btn" id="btnBereit">Bereit</button>
       <button class="wg-btn" id="btnLos">Los</button>
     </div>
   </header>
@@ -619,11 +618,9 @@ function leisteOnline(g) {
   $("onlineLeiste").classList.remove("wg-versteckt");
   const ich = g ? g.spieler.find((s) => s.id === MYID) : null;
   $("btnErstellen").classList.toggle("wg-versteckt", !!g);
-  $("btnBereit").classList.toggle("wg-versteckt", !g || g.status !== "invited");
   $("btnLos").classList.toggle("wg-versteckt", !g || g.status !== "invited");
   if (g && g.status === "invited") {
-    $("btnBereit").textContent = ich && ich.ready ? "Nicht bereit" : "Bereit";
-    $("btnLos").textContent = "Los (" + g.spieler.filter((s) => s.ready).length + "/" + g.spieler.length + " bereit)";
+    $("btnLos").textContent = "Los";
   }
 }
 
@@ -646,10 +643,6 @@ $("btnNochmal").addEventListener("click", async () => {
 });
 $("btnErstellen").addEventListener("click", async () => {
   const r = await netz.schicke("create");
-  if (r.ok && r.game) await uebernehmen(r.game);
-});
-$("btnBereit").addEventListener("click", async () => {
-  const r = await netz.schicke("ready");
   if (r.ok && r.game) await uebernehmen(r.game);
 });
 $("btnLos").addEventListener("click", async () => {

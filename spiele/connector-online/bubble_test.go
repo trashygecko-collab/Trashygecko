@@ -110,8 +110,6 @@ func TestBubbleNachschubUndLinie(t *testing.T) {
 		{ID: "p1", Name: "Anna", Nr: 1},
 		{ID: "p2", Name: "Ben", Nr: 2},
 	})
-	g.Spieler[0].Ready = true
-	g.Spieler[1].Ready = true
 	g.starten()
 	b := g.Spieler[0].Brett
 	reihen := len(b.Feld)

@@ -302,8 +302,6 @@ func TestShipCrewHTTPPartie(t *testing.T) {
 	if c, _ := scRuf(t, code, "start", "b", 0); c != 403 {
 		t.Fatalf("start durch Nicht-Gastgeber: %d", c)
 	}
-	scRuf(t, code, "ready", "a", 0)
-	scRuf(t, code, "ready", "b", 0)
 	if c, antwort := scRuf(t, code, "start", "a", 0); c != 200 {
 		t.Fatalf("start: %d", c)
 	} else {

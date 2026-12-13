@@ -32,7 +32,6 @@ type SechsundsechzigSpieler struct {
 	Augen    int     `json:"augen"`
 	Ansage   int     `json:"ansage"`
 	Rest     int     `json:"rest"`
-	Ready    bool    `json:"ready"`
 }
 
 type SechsundsechzigZug struct {
@@ -88,7 +87,6 @@ type SechsundsechzigSpielerSicht struct {
 	Augen    int    `json:"augen"`
 	Ansage   int    `json:"ansage"`
 	Rest     int    `json:"rest"`
-	Ready    bool   `json:"ready"`
 	Ansagbar []int  `json:"ansagbar"` // Farben, in denen König und Dame auf der Hand liegen
 }
 
@@ -412,7 +410,6 @@ func sechsundsechzigAnsicht(g *SechsundsechzigGame, wer string) *Sechsundsechzig
 			Augen:  p.Augen,
 			Ansage: p.Ansage,
 			Rest:   p.Rest,
-			Ready:  p.Ready,
 		}
 		if p.ID == wer {
 			hand := append([]int{}, p.Hand...)
@@ -597,21 +594,6 @@ func sechsundsechzigAktion(room *Room, id, aktion string, karte, farbe int) (int
 	game := room.Sechsundsechzig
 
 	switch aktion {
-	case "ready":
-		if game == nil || game.Status != "invited" {
-			return http.StatusConflict, "Bereit drücken geht nur vor dem Start."
-		}
-		sitz := sechsundsechzigSitz(game, id)
-		if sitz < 0 {
-			return http.StatusForbidden, "Du sitzt nicht an diesem Tisch."
-		}
-		game.Spieler[sitz].Ready = !game.Spieler[sitz].Ready
-		if game.Spieler[sitz].Ready {
-			game.Note = game.Spieler[sitz].Name + " ist bereit."
-		} else {
-			game.Note = game.Spieler[sitz].Name + " wartet noch."
-		}
-
 	case "start":
 		if game == nil || game.Status != "invited" {
 			return http.StatusConflict, "Es wartet keine Runde auf den Start."
@@ -621,11 +603,6 @@ func sechsundsechzigAktion(room *Room, id, aktion string, karte, farbe int) (int
 		}
 		if len(game.Spieler) < 2 {
 			return http.StatusConflict, "Sechsundsechzig braucht zwei Spieler."
-		}
-		for _, p := range game.Spieler {
-			if !p.Ready {
-				return http.StatusConflict, "Erst müssen beide BEREIT drücken."
-			}
 		}
 		game.Runde = 0
 		game.Geber = 1 // Vorhand ist damit Platz 0 in der ersten Runde
@@ -809,23 +786,13 @@ func sechsundsechzigAktion(room *Room, id, aktion string, karte, farbe int) (int
 			BotID:    game.BotID,
 			Bots:     append([]string(nil), game.Bots...),
 			BotStufe: game.BotStufe,
-			Note:     "Neue Partie – erst BEREIT drücken.",
+			Note:     "Neue Partie – der Gastgeber startet.",
 		}
 		for _, p := range game.Spieler {
-			neu := sechsundsechzigNeuerSpieler(p.ID, p.Name)
-			if p.ID == frisch.BotID {
-				neu.Ready = true
-			}
-			for _, bot := range frisch.Bots {
-				if p.ID == bot {
-					neu.Ready = true
-				}
-			}
-			frisch.Spieler = append(frisch.Spieler, neu)
+			frisch.Spieler = append(frisch.Spieler, sechsundsechzigNeuerSpieler(p.ID, p.Name))
 		}
 		room.Sechsundsechzig = frisch
-		// Gegen Computer beginnt die Revanche sofort; Menschen drücken nur
-		// in gemischten Runden selbst.
+		// Gegen Computer beginnt die Revanche sofort.
 		if frisch.BotID != "" || len(frisch.Bots) > 0 {
 			menschen := 0
 			for _, p := range frisch.Spieler {
@@ -840,9 +807,6 @@ func sechsundsechzigAktion(room *Room, id, aktion string, karte, farbe int) (int
 				}
 			}
 			if menschen == 1 {
-				for i := range frisch.Spieler {
-					frisch.Spieler[i].Ready = true
-				}
 				sechsundsechzigAktion(room, frisch.HostID, "start", 0, 0)
 			}
 		}

@@ -15,8 +15,7 @@ import (
 // dominoTestSpiel baut eine Partie Mensch gegen Bot, wie action=bot sie anlegt.
 func dominoTestSpiel(stufe string) *DominoGame {
 	g := dominoNeuesSpiel("mensch", "Mensch", "DO-"+stufe)
-	g.Spieler[0].Ready = true
-	g.Spieler = append(g.Spieler, DominoSpieler{ID: botID(1), Name: "Robi", Ready: true})
+	g.Spieler = append(g.Spieler, DominoSpieler{ID: botID(1), Name: "Robi"})
 	g.BotID, g.BotStufe = botID(1), stufe
 	g.Runde = 1
 	g.dominoRunde()

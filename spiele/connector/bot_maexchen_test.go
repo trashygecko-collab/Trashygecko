@@ -10,7 +10,6 @@ func mxTestSpiel(stufen []string) *MaexchenGame {
 	g := &MaexchenGame{ID: "MX-TEST", Status: "active", Phase: "wurf"}
 	for i, stufe := range stufen {
 		p := mxNewPlayer(botID(i+1), testBotName(i+1), i)
-		p.Ready = true
 		g.Players = append(g.Players, p)
 		g.Bots = append(g.Bots, botID(i+1))
 		g.BotStufen = append(g.BotStufen, stufe)

@@ -650,12 +650,6 @@
       const klein = document.createElement("small");
       klein.textContent = "Karten";
       el.append(name, zahl, klein);
-      if (p.ready) {
-        const r = document.createElement("span");
-        r.className = "bereit";
-        r.textContent = "BEREIT";
-        el.appendChild(r);
-      }
       box.appendChild(el);
     });
   }
@@ -801,7 +795,6 @@
       if (!v) {
         $("createButton").classList.remove("hidden");
         $("joinButton").classList.add("hidden");
-        $("readyButton").classList.add("hidden");
         $("startButton").classList.add("hidden");
         $("lobbyHint").textContent = onlineHinweis || "Noch keine Runde im Raum. Eröffne einen Tisch.";
         return;
@@ -812,10 +805,7 @@
         const n = document.createElement("span");
         n.textContent = seat.name + (seat.id === onlineConfig.id ? " (du)" : "") +
           (seat.id === v.hostId ? " · Gastgeber" : "");
-        const st = document.createElement("span");
-        st.className = seat.ready ? "ok" : "wartet";
-        st.textContent = seat.ready ? "BEREIT" : "wartet";
-        row.append(n, st);
+        row.append(n);
         list.appendChild(row);
       });
       const dabei = v.you >= 0;
@@ -823,8 +813,6 @@
       $("createButton").classList.add("hidden");
       $("joinButton").classList.toggle("hidden", dabei);
       $("joinButton").disabled = false;
-      $("readyButton").classList.toggle("hidden", !dabei);
-      $("readyButton").textContent = dabei && v.seats[v.you].ready ? "DOCH NICHT BEREIT" : "BEREIT";
       $("startButton").classList.toggle("hidden", !host);
       $("lobbyHint").textContent = onlineHinweis || v.note ||
         ((v.seats || []).length + " von 7 Plätzen belegt.");
@@ -838,7 +826,7 @@
 
     const viewer = v.you;
     const hand = v.hand || [];
-    const seats = (v.seats || []).map(s => ({ name: s.name, count: s.count, ready: s.ready }));
+    const seats = (v.seats || []).map(s => ({ name: s.name, count: s.count }));
     zeichneSpieler(seats, v.current, SPIELER_FARBEN);
     zeichneAblage(v.top, v.you === v.current);
     zeichneBadge(v.wished, v.top, !!v.mustChooseSuit);
@@ -931,7 +919,7 @@
   function onlineAktion(name, daten) {
     if (!onlineModus) return fehler("nur-online");
     if (pausiert && name !== "stand") return fehler("aktion-nicht-erlaubt");
-    const erlaubt = ["create", "beitreten", "bereit", "start", "ziehen", "legen", "behalten", "farbe", "mau", "erwischen", "reset"];
+    const erlaubt = ["create", "beitreten", "start", "ziehen", "legen", "behalten", "farbe", "mau", "erwischen", "reset"];
     if (erlaubt.indexOf(name) < 0) return fehler("unbekannte-aktion");
     sende(name, daten || {});
     return ok({ gesendet: true });
@@ -1003,7 +991,7 @@
         stil: stil,
         phase: v.phase || "playing",
         amZug: v.current,
-        spieler: (v.seats || []).map(s => ({ id: s.id, name: s.name, count: s.count, ready: s.ready })),
+        spieler: (v.seats || []).map(s => ({ id: s.id, name: s.name, count: s.count })),
         hand: kopieHand(v.hand),
         playable: (v.playable || []).slice(),
         top: kopie(v.top),
@@ -1257,7 +1245,7 @@
       if (r && r.ok) { render(); planenBots(); }
       return r || fehler("aktion-nicht-erlaubt");
     }
-    if (onlineModus && ["create", "beitreten", "bereit", "reset"].indexOf(name) >= 0) {
+    if (onlineModus && ["create", "beitreten", "reset"].indexOf(name) >= 0) {
       return onlineAktion(name, daten);
     }
     if (name === "online") return fehler("nur-intern");
@@ -1331,7 +1319,6 @@
   });
   $("createButton").addEventListener("click", () => onlineTu("create"));
   $("joinButton").addEventListener("click", () => onlineTu("beitreten"));
-  $("readyButton").addEventListener("click", () => onlineTu("bereit"));
   $("startButton").addEventListener("click", () => onlineTu("start"));
 
   function pauseUmschalten() {

@@ -6,7 +6,7 @@
    Adresse.
 
    Lokale Aktionen: spielen {karte}, heiraten {farbe}, sperren, melden,
-   naechste, reset. Online zusätzlich: create, beitreten, bereit, start, stand.
+   naechste, reset. Online zusätzlich: create, beitreten, start, stand.
    =========================================================================== */
 (function () {
   "use strict";
@@ -161,7 +161,7 @@
 
   function neueSpieler(id, name, bot) {
     return { id: id, name: name, hand: [], angesagt: [false, false, false, false],
-      stiche: 0, augen: 0, ansage: 0, rest: START_BUMMEL, ready: false, bot: !!bot };
+      stiche: 0, augen: 0, ansage: 0, rest: START_BUMMEL, bot: !!bot };
   }
 
   function meinIndex() {
@@ -724,7 +724,7 @@
     const meine = meineSpieler();
     if (!spiel) {
       liste.innerHTML = '<p class="klein">Noch kein Tisch in diesem Raum. Eröffne einen – der andere steigt über die Spielkarte ein.</p>';
-      const b = $("btnBereit");
+      const b = $("btnMitspielen");
       b.hidden = false;
       b.textContent = "Tisch eröffnen";
       b.onclick = () => onlineAktion("create", {});
@@ -733,16 +733,15 @@
       return;
     }
     liste.innerHTML = spiel.spieler.map((p) => '<div class="sitz"><div class="kopf"><span class="name">' +
-      escapeHtml(p.name) + (p.id === spiel.hostId ? " · gibt" : "") + "</span><span class=\"info\">" +
-      (p.ready ? "bereit" : "wartet auf Bereit") + "</span></div></div>").join("");
+      escapeHtml(p.name) + (p.id === spiel.hostId ? " · gibt" : "") + "</span></div></div>").join("");
     const drin = !!meine;
-    const b = $("btnBereit");
-    b.hidden = false;
-    b.textContent = !drin ? "Mitspielen" : (meine.ready ? "Doch nicht bereit" : "Bereit");
-    b.onclick = () => onlineAktion(drin ? "bereit" : "beitreten", {});
+    const b = $("btnMitspielen");
+    b.hidden = drin;
+    b.textContent = "Mitspielen";
+    b.onclick = () => onlineAktion("beitreten", {});
     const start = $("btnLobbyStart");
     start.hidden = !(drin && meine.id === spiel.hostId);
-    start.disabled = spiel.spieler.length < 2 || !spiel.spieler.every((p) => p.ready);
+    start.disabled = spiel.spieler.length < 2;
     start.onclick = () => onlineAktion("start", {});
     const frisch = onlineHinweis && Date.now() - onlineHinweisZeit < 10000 ? onlineHinweis : "";
     $("lobbyNote").textContent = [spiel.note, frisch].filter(Boolean).join(" ");
@@ -955,7 +954,7 @@
       spieler: spiel.spieler.map((p) => ({
         id: p.id, name: p.name, hand: p === meine ? sortiereHand(p.hand) : [],
         anzahl: p.hand.length, stiche: p.stiche, augen: p.augen, ansage: p.ansage,
-        rest: p.rest, ready: p.ready, bot: !!p.bot,
+        rest: p.rest, bot: !!p.bot,
         ansagbar: p === meine ? ansagbarFuer(p) : []
       })),
       startbildschirm: false
@@ -1083,7 +1082,7 @@
     const spieler = (Array.isArray(g.spieler) ? g.spieler : []).map((p) => ({
       id: p.id, name: p.name, hand: Array.isArray(p.hand) ? p.hand.slice() : [],
       anzahl: p.anzahl || 0, stiche: p.stiche || 0, augen: p.augen || 0,
-      ansage: p.ansage || 0, rest: p.rest || 0, ready: !!p.ready, bot: !!p.bot,
+      ansage: p.ansage || 0, rest: p.rest || 0, bot: !!p.bot,
       ansagbar: Array.isArray(p.ansagbar) ? p.ansagbar.slice() : []
     }));
     spiel = {
@@ -1114,12 +1113,12 @@
       return fehler("daten-muessen-objekt-sein");
     }
     const erlaubt = ["spielen", "heiraten", "sperren", "melden", "naechste", "reset",
-      "stand", "create", "beitreten", "bereit", "start"];
+      "stand", "create", "beitreten", "start"];
     if (erlaubt.indexOf(name) < 0) return fehler("unbekannte-aktion");
     if (name === "stand") return standUebernehmen(daten, daten.hinweis);
     if (online) {
       if (name === "stand") return fehler("aktion-nicht-erlaubt");
-      if (["create", "beitreten", "bereit", "start", "spielen", "heiraten", "sperren", "melden", "naechste", "reset"].indexOf(name) < 0) {
+      if (["create", "beitreten", "start", "spielen", "heiraten", "sperren", "melden", "naechste", "reset"].indexOf(name) < 0) {
         return fehler("unbekannte-aktion");
       }
       return onlineAktion(name, daten);

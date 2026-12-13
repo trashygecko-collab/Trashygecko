@@ -168,11 +168,6 @@ func TestLabyrinthVeralteterStandWirdAbgelehnt(t *testing.T) {
 	if nr, text := ruf(ids[1], "join", map[string]any{"id": ids[1]}); nr != http.StatusOK {
 		t.Fatalf("join: %d %.200s", nr, text)
 	}
-	for _, id := range ids {
-		if nr, text := ruf(id, "ready", map[string]any{"id": id}); nr != http.StatusOK {
-			t.Fatalf("ready %s: %d %.200s", id, nr, text)
-		}
-	}
 	if nr, text := ruf(ids[0], "start", map[string]any{"id": ids[0]}); nr != http.StatusOK {
 		t.Fatalf("start: %d %.200s", nr, text)
 	}

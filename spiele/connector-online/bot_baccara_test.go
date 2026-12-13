@@ -32,9 +32,6 @@ func baccTestTisch(t *testing.T, stufe string) *Room {
 	}
 	g.Spieler = append(g.Spieler, baccaraNeuerSpieler("mensch", "Mensch"))
 	g.Spieler = append(g.Spieler, baccaraNeuerSpieler(botID(1), testBotName(1)))
-	for i := range g.Spieler {
-		g.Spieler[i].Ready = true
-	}
 	room.Baccara = g
 	if _, meldung := baccaraAktion(room, "mensch", "start", 0); meldung != "" {
 		t.Fatalf("Start klappt nicht: %s", meldung)

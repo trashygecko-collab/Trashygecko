@@ -35,7 +35,6 @@ type SnaPunkt struct {
 type SnakeSpieler struct {
 	ID       string     `json:"id"`
 	Name     string     `json:"name"`
-	Ready    bool       `json:"ready"`
 	Nr       int        `json:"-"`
 	Segmente []SnaPunkt `json:"-"` // [0] ist der Kopf
 	Wartet   []SnaPunkt `json:"-"`
@@ -67,7 +66,6 @@ type SnakeGame struct {
 type SnakeSpielerSicht struct {
 	ID       string   `json:"id"`
 	Name     string   `json:"name"`
-	Ready    bool     `json:"ready"`
 	Nr       int      `json:"nr"`
 	Laenge   int      `json:"laenge"`
 	Punkte   int      `json:"punkte"`
@@ -180,10 +178,8 @@ func (g *SnakeGame) snakeNeueRunde() {
 	for i := range g.Spieler {
 		nr := g.Spieler[i].Nr
 		sieg := g.Spieler[i].Sieg
-		ready := g.Spieler[i].Ready
 		g.Spieler[i] = snakeNeuerSpieler(nr, g.Spieler[i].ID, g.Spieler[i].Name)
 		g.Spieler[i].Sieg = sieg
-		g.Spieler[i].Ready = ready
 	}
 	g.apfelSetzen()
 	g.Gewinner = -1
@@ -405,7 +401,7 @@ func snakeAnsicht(g *SnakeGame, id string) *SnakeAnsicht {
 	a.Spieler = []SnakeSpielerSicht{}
 	for _, p := range g.Spieler {
 		a.Spieler = append(a.Spieler, SnakeSpielerSicht{
-			ID: p.ID, Name: p.Name, Ready: p.Ready, Nr: p.Nr,
+			ID: p.ID, Name: p.Name, Nr: p.Nr,
 			Laenge: len(p.Segmente), Punkte: p.Punkte, Sieg: p.Sieg,
 			Tot: !p.Leben, Richtung: snakeRichtungName(p.Richtung), Kopf: p.Segmente[0],
 		})
@@ -477,7 +473,7 @@ func snakeHandler(w http.ResponseWriter, r *http.Request) {
 	zeit := uhrzeit(time.Now())
 
 	switch action {
-	// Gegen den Server-Bot: Mensch links, Computer rechts, beide bereit.
+	// Gegen den Server-Bot: Mensch links, Computer rechts.
 	case "create":
 		if room.Snake != nil && room.Snake.Status != "ende" {
 			mu.Unlock()
@@ -509,27 +505,7 @@ func snakeHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		game.Spieler = append(game.Spieler, snakeNeuerSpieler(2, input.ID, player.Name))
-		game.Note = player.Name + " sitzt mit am Tisch. Beide drücken BEREIT."
-
-	case "ready":
-		game := room.Snake
-		if game == nil || game.Status != "invited" {
-			mu.Unlock()
-			http.Error(w, "Bereit drücken geht nur vor dem Start.", http.StatusConflict)
-			return
-		}
-		sitz := snakeSitz(game, input.ID)
-		if sitz < 0 {
-			mu.Unlock()
-			http.Error(w, "Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
-			return
-		}
-		game.Spieler[sitz].Ready = !game.Spieler[sitz].Ready
-		if game.Spieler[sitz].Ready {
-			game.Note = player.Name + " ist bereit."
-		} else {
-			game.Note = player.Name + " wartet noch."
-		}
+		game.Note = player.Name + " sitzt mit am Tisch. Der Gastgeber startet."
 
 	case "start":
 		game := room.Snake
@@ -547,13 +523,6 @@ func snakeHandler(w http.ResponseWriter, r *http.Request) {
 			mu.Unlock()
 			http.Error(w, "Nur der Gastgeber startet die Partie.", http.StatusForbidden)
 			return
-		}
-		for _, p := range game.Spieler {
-			if !p.Ready {
-				mu.Unlock()
-				http.Error(w, "Erst müssen beide BEREIT drücken.", http.StatusConflict)
-				return
-			}
 		}
 		for i := range game.Spieler {
 			game.Spieler[i].Sieg = 0
@@ -630,16 +599,13 @@ func snakeHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		frisch := snakeNeu(game.ID, game.HostID, []SnakeSpieler{}, time.Now().UnixNano())
-		frisch.Note = "Neue Partie – erst BEREIT drücken."
+		frisch.Note = "Neue Partie – der Gastgeber startet."
 		for _, p := range game.Spieler {
 			frisch.Spieler = append(frisch.Spieler, snakeNeuerSpieler(p.Nr, p.ID, p.Name))
 		}
 		frisch.BotID, frisch.BotStufe = game.BotID, game.BotStufe
 		if frisch.BotID != "" {
-			// Der Bot drückt nicht selbst: er ist bereit, die Partie startet
-			// mit demselben Klick.
 			for i := range frisch.Spieler {
-				frisch.Spieler[i].Ready = true
 				frisch.Spieler[i].Sieg = 0
 			}
 			frisch.Runde = 1

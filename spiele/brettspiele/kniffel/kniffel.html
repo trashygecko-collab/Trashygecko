@@ -439,9 +439,8 @@ html[data-stil="normal"] .primary:active, html:not([data-stil]) body:not([data-s
     <option value="mittel" selected>MITTEL – nimmt die beste Kategorie</option>
     <option value="schwer">SCHWER – rechnet und sichert den Bonus</option>
   </select>
-  <button class="bigbtn" id="readyBtn" type="button" style="display:none">BEREIT</button>
   <button class="bigbtn primary" id="startBtn">SPIEL STARTEN</button>
-  <div class="hint" id="lobbyHint" style="display:none">Mindestens 2 Spieler – und alle drücken BEREIT.</div>
+  <div class="hint" id="lobbyHint" style="display:none">Mindestens 2 Spieler – der Gastgeber startet.</div>
 </section>
 
 <section id="game" class="hidden">
@@ -961,9 +960,6 @@ $("modusWahl").addEventListener("click",(e)=>{
 });
 $("botStufe").addEventListener("change",()=>{botStufe=$("botStufe").value;});
 modusSetzen("bot");
-$("readyBtn").addEventListener("click",()=>{
- if(ONLINE){ kniffelEmit("bereit"); return; }
-});
 $("rollBtn").addEventListener("click",()=>rollDice(false));
 $("finishBtn").addEventListener("click",finishRound);
 $("strikeBtn").addEventListener("click",strikeRound);
@@ -1057,7 +1053,7 @@ function applyOnlineState(game){
     $("botStufeLabel").classList.add("hidden");
     label.textContent="AM TISCH: "+game.players.length+" VON 6";
 
-    // Wer sitzt am Tisch und wer hat schon BEREIT gedrückt?
+    // Wer sitzt am Tisch.
     const lobby=$("kniffelLobby");
     lobby.classList.remove("hidden");
     lobby.innerHTML="";
@@ -1067,36 +1063,24 @@ function applyOnlineState(game){
       const name=document.createElement("span");
       name.textContent=p.name+(p.id===PLAYER_ID?" (Du)":"");
       name.style.color=p.color;
-      const state=document.createElement("strong");
-      state.textContent=p.ready?"BEREIT":"WARTET";
-      state.style.color=p.ready?"#b9e3c6":"#d9bc7c";
-      row.append(name,state);
+      row.append(name);
       lobby.appendChild(row);
     });
 
-    const me=game.players.find(p=>p.id===PLAYER_ID);
-    const readyBtn=$("readyBtn");
-    if(me){
-      readyBtn.style.display="";
-      readyBtn.textContent=me.ready?"DOCH NICHT BEREIT":"BEREIT";
-    }else{
-      readyBtn.style.display="none";
-    }
-
-    // Starten darf nur der Gastgeber – und erst, wenn alle bereit sind.
-    const allReady=game.players.length>=2&&game.players.every(p=>p.ready);
+    // Starten darf der Gastgeber, sobald genug Spieler am Tisch sitzen.
+    const genug=game.players.length>=2;
     const hint=$("lobbyHint");
     hint.style.display="";
     if(game.hostId===PLAYER_ID){
       startBtn.style.display="";
-      startBtn.disabled=!allReady;
-      startBtn.textContent=allReady?"SPIEL STARTEN":"ERST ALLE BEREIT";
-      hint.textContent=allReady
-        ?"Alle sind bereit – du kannst starten."
-        :"Mindestens 2 Spieler – und alle drücken BEREIT.";
+      startBtn.disabled=!genug;
+      startBtn.textContent=genug?"SPIEL STARTEN":"MINDESTENS 2 SPIELER";
+      hint.textContent=genug
+        ?"Du kannst starten."
+        :"Mindestens 2 Spieler.";
     }else{
       startBtn.style.display="none";
-      hint.textContent="Der Gastgeber startet, sobald alle BEREIT gedrückt haben.";
+      hint.textContent="Der Gastgeber startet die Partie.";
     }
     if(onlineGame.note)setStatus(onlineGame.note);
     return;
@@ -1105,7 +1089,6 @@ function applyOnlineState(game){
   $("setup").classList.add("hidden");
   $("result").classList.add("hidden");
   $("kniffelLobby").classList.add("hidden");
-  $("readyBtn").style.display="none";
   $("lobbyHint").style.display="none";
 
   if(onlineGame.status==="finished"){
@@ -1360,7 +1343,7 @@ const kniffelApi = Object.freeze({
         wuerfe: g ? (g.rolls || 0) : 0,
         spieler: g && Array.isArray(g.players) ? g.players.map((p, i) => ({
           name: p.name, punkte: playerTotal({ scores: p.scores || {}, kniffelBonus: p.kniffelBonus || 0 }),
-          scores: Object.assign({}, p.scores || {}), dran: i === g.current, ready: !!p.ready
+          scores: Object.assign({}, p.scores || {}), dran: i === g.current
         })) : [],
         stil: kniffelStil()
       };

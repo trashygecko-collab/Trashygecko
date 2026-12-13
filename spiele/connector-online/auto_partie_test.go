@@ -37,7 +37,7 @@ func TestAutoPartiePlaetze(t *testing.T) {
 	}
 
 	// Ein Gast, der nicht im Plan steht, meldet keine Seite.
-	if autoSeiteBereit("TG-TESTPLAN", "fremd") != nil {
+	if autoSeiteGeladen("TG-TESTPLAN", "fremd") != nil {
 		t.Fatal("fremde Kennung wurde angenommen")
 	}
 }

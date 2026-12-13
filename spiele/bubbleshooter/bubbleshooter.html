@@ -1764,17 +1764,16 @@ function zeigeLobby(g){
  if(!meiner){
   knoepfe.push({label:"Mitspielen",haupt:true,aktion:()=>tu("join")});
  }else{
-  knoepfe.push({label:meiner.ready?"Doch nicht bereit":"Bereit",haupt:!meiner.ready,aktion:()=>tu("ready")});
   if(g.hostId===ID){
    knoepfe.push({label:"Duell starten",
-    aus:g.spieler.length<2||!g.spieler.every(p=>p.ready),
+    aus:g.spieler.length<2,
     aktion:()=>tu("start")});
   }
  }
- const namen=g.spieler.map(p=>p.name+(p.id===g.hostId?" · Gastgeber":"")+(p.ready?" · bereit":"")).join("  ·  ");
+ const namen=g.spieler.map(p=>p.name+(p.id===g.hostId?" · Gastgeber":"")).join("  ·  ");
  const text=(g.spieler.length<2
   ?"Ein Platz ist noch frei – wer mitspielen will, drückt MITSPIELEN. "
-  :(g.spieler.every(p=>p.ready)?"Beide sind bereit – der Gastgeber startet. ":"Beide drücken BEREIT, dann startet der Gastgeber. "))+namen;
+  :"Der Gastgeber startet die Partie. ")+namen;
  onlineMeldung("BUBBLE SHOOTER",text+" "+(g.note||""),knoepfe);
  $("hinweis").textContent=g.note||"";
 }
@@ -1795,7 +1794,7 @@ function hauptKnopf(){
  if(!$("meldung").hidden&&!$("meldungKnopf").hidden)$("meldungKnopf").click();
 }
 
-/* Online braucht mehr als einen Knopf (Bereit, Start, neues Duell). */
+/* Online braucht mehr als einen Knopf (Start, neues Duell). */
 function onlineMeldung(titel,text,knoepfe){
  $("meldungTitel").textContent=titel;
  $("meldungText").textContent=text;
@@ -1928,7 +1927,7 @@ function apiZustand(){
  const richtung=s?{x:Number(Math.sin(s.winkel).toFixed(3)),y:Number(-Math.cos(s.winkel).toFixed(3))}:{x:0,y:-1};
  const spieler=[];
  if(ONLINE&&fern&&Array.isArray(fern.spieler)){
-  fern.spieler.forEach(p=>spieler.push({name:p.name,punkte:p.punkte,ready:!!p.ready,verloren:!!p.verloren}));
+  fern.spieler.forEach(p=>spieler.push({name:p.name,punkte:p.punkte,verloren:!!p.verloren}));
  }else{
   spieler.push({name:"Spieler 1",punkte:s?s.punkte:0});
   if(modus==="duell"||bretter.length>1)spieler.push({name:"Spieler 2",punkte:s2?s2.punkte:0});

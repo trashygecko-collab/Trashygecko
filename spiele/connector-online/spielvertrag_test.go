@@ -49,9 +49,6 @@ func TestVertragVollstaendigBleibt(t *testing.T) {
 		if name := nameFuer(v.ID); name != v.Name {
 			t.Errorf("%s: nameFuer liefert %q, Vertrag %q", v.ID, name, v.Name)
 		}
-		if v.Startbedingung == "" {
-			t.Errorf("%s: keine Startbedingung", v.ID)
-		}
 	}
 }
 
@@ -81,16 +78,6 @@ func TestEintrittsschritte(t *testing.T) {
 	}
 }
 
-// "Bereit" gibt es nur, wo die Spiel-API es kennt: das steht im Register.
-func TestBereitNurWoDieApiEsKennt(t *testing.T) {
-	if kenntBereit("der-turm") {
-		t.Errorf("der-turm: Würfelfamilie kennt kein ready")
-	}
-	if !kenntBereit("skyjo") {
-		t.Errorf("skyjo: hat ein ready, wird aber als ohne gemeldet")
-	}
-}
-
 // vertragMit liest einen Vertrag oder beendet den Test.
 func vertragMit(t *testing.T, spiel string) Spielvertrag {
 	t.Helper()
@@ -103,7 +90,7 @@ func vertragMit(t *testing.T, spiel string) Spielvertrag {
 
 // Die Eintrittsart bestimmt, welche Aktionen der Connector selbst aufruft.
 func TestVertragAktionenJeEintritt(t *testing.T) {
-	standard := map[string]bool{"create": true, "join": true, "ready": true, "start": true}
+	standard := map[string]bool{"create": true, "join": true, "start": true}
 	for _, v := range []struct{ eintritt, aktion string }{
 		{"standard", "create"}, {"standard", "start"},
 		{"einladung", "invite"}, {"einladung", "accept"},

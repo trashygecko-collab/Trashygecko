@@ -27,7 +27,6 @@ type SiebzehnSpieler struct {
 	Einsatz int    `json:"einsatz"`
 	Karten  []int  `json:"karten"`
 	Status  string `json:"status"` // wartet, setzt, spielt, haelt, ueberkauft, pleite
-	Ready   bool   `json:"ready"`
 	Feuer   bool   `json:"feuer"`
 }
 
@@ -72,7 +71,6 @@ type SiebzehnSpielerSicht struct {
 	Karten  []int  `json:"karten"`
 	Summe   int    `json:"summe"`
 	Status  string `json:"status"`
-	Ready   bool   `json:"ready"`
 	Feuer   bool   `json:"feuer"`
 }
 
@@ -496,7 +494,6 @@ func siebzehnAnsicht(g *SiebzehnGame) *SiebzehnAnsicht {
 			Karten:  append([]int{}, p.Karten...),
 			Summe:   siebzehnSumme(p.Karten),
 			Status:  p.Status,
-			Ready:   p.Ready,
 			Feuer:   p.Feuer,
 		}
 		if i == g.BankSitz && p.Kasse <= 0 {
@@ -804,26 +801,6 @@ func siebzehnHandler(w http.ResponseWriter, r *http.Request) {
 		game.Spieler = append(game.Spieler, siebzehnNeuerSpieler(input.ID, player.Name))
 		game.Note = player.Name + " setzt sich dazu."
 
-	case "ready":
-		game := room.Siebzehn
-		if game == nil || game.Status != "invited" {
-			mu.Unlock()
-			http.Error(w, "Bereit drücken geht nur vor dem Start.", http.StatusConflict)
-			return
-		}
-		sitz := siebzehnSitz(game, input.ID)
-		if sitz < 0 {
-			mu.Unlock()
-			http.Error(w, "Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
-			return
-		}
-		game.Spieler[sitz].Ready = !game.Spieler[sitz].Ready
-		if game.Spieler[sitz].Ready {
-			game.Note = player.Name + " ist bereit."
-		} else {
-			game.Note = player.Name + " wartet noch."
-		}
-
 	case "start":
 		game := room.Siebzehn
 		if game == nil || game.Status != "invited" {
@@ -840,13 +817,6 @@ func siebzehnHandler(w http.ResponseWriter, r *http.Request) {
 			mu.Unlock()
 			http.Error(w, "17 und 4 braucht mindestens zwei Spieler.", http.StatusConflict)
 			return
-		}
-		for _, p := range game.Spieler {
-			if !p.Ready {
-				mu.Unlock()
-				http.Error(w, "Erst müssen alle BEREIT drücken.", http.StatusConflict)
-				return
-			}
 		}
 		game.BankSitz = 0
 		game.Runde = 0
@@ -876,23 +846,14 @@ func siebzehnHandler(w http.ResponseWriter, r *http.Request) {
 			BotID:     game.BotID,
 			Bots:      append([]string(nil), game.Bots...),
 			BotStufe:  game.BotStufe,
-			Note:      "Neue Partie – erst BEREIT drücken.",
+			Note:      "Neue Partie – der Gastgeber startet.",
 		}
 		for _, p := range game.Spieler {
-			neu := siebzehnNeuerSpieler(p.ID, p.Name)
-			if p.ID == frisch.BotID {
-				neu.Ready = true
-			}
-			for _, bot := range frisch.Bots {
-				if p.ID == bot {
-					neu.Ready = true
-				}
-			}
-			frisch.Spieler = append(frisch.Spieler, neu)
+			frisch.Spieler = append(frisch.Spieler, siebzehnNeuerSpieler(p.ID, p.Name))
 		}
 		room.Siebzehn = frisch
 		// Gegen Computer startet die Revanche direkt in der Bankphase; der
-		// Bot legt seine Bank, der Mensch setzt ohne Bereit-Abfrage.
+		// Bot legt seine Bank, der Mensch setzt sofort.
 		if len(frisch.Bots) > 0 {
 			menschen := 0
 			for _, p := range frisch.Spieler {
@@ -907,9 +868,6 @@ func siebzehnHandler(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			if botSitz := siebzehnSitz(frisch, frisch.Bots[0]); menschen == 1 && botSitz >= 0 {
-				for i := range frisch.Spieler {
-					frisch.Spieler[i].Ready = true
-				}
 				frisch.Status = "bank"
 				frisch.BankSitz = botSitz
 				frisch.Bank = 0

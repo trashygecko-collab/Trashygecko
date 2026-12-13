@@ -7,7 +7,7 @@
 
    Lokale Aktionen: bank {betrag}, setzen {betrag, sitz}, banco {sitz},
    geben {sitz}, ziehen {sitz}, halten {sitz}, naechste {sitz},
-   abgeben {sitz}, reset. Online zusätzlich: create, beitreten, bereit,
+   abgeben {sitz}, reset. Online zusätzlich: create, beitreten,
    start, stand.
    =========================================================================== */
 (function () {
@@ -182,7 +182,7 @@
   function neueSpieler(id, name, bot) {
     return {
       id: id, name: name, kasse: KASSE_START, einsatz: 0, karten: [],
-      status: "wartet", ready: false, feuer: false, bot: !!bot
+      status: "wartet", feuer: false, bot: !!bot
     };
   }
 
@@ -807,7 +807,7 @@
     const meine = meineSpieler();
     if (!spiel) {
       liste.innerHTML = '<p class="klein">Noch kein Tisch in diesem Raum. Eröffne einen – die anderen steigen über die Spielkarte ein.</p>';
-      const b = $("btnBereit");
+      const b = $("btnMitspielen");
       b.hidden = false;
       b.textContent = "Tisch eröffnen";
       b.onclick = () => onlineAktion("create", {});
@@ -816,16 +816,15 @@
       return;
     }
     liste.innerHTML = spiel.spieler.map((p) => '<div class="sitz"><div class="kopf"><span class="name">' +
-      escapeHtml(p.name) + (p.id === spiel.hostId ? " · gibt" : "") + '</span><span class="info">' +
-      (p.ready ? "bereit" : "wartet auf Bereit") + "</span></div></div>").join("");
+      escapeHtml(p.name) + (p.id === spiel.hostId ? " · gibt" : "") + '</span></div></div>').join("");
     const drin = !!meine;
-    const b = $("btnBereit");
-    b.hidden = false;
-    b.textContent = !drin ? "Mitspielen" : (meine.ready ? "Doch nicht bereit" : "Bereit");
-    b.onclick = () => onlineAktion(drin ? "bereit" : "beitreten", {});
+    const b = $("btnMitspielen");
+    b.hidden = drin;
+    b.textContent = "Mitspielen";
+    b.onclick = () => onlineAktion("beitreten", {});
     const start = $("btnLobbyStart");
     start.hidden = !(drin && meine.id === spiel.hostId);
-    start.disabled = spiel.spieler.length < 2 || !spiel.spieler.every((p) => p.ready);
+    start.disabled = spiel.spieler.length < 2;
     start.onclick = () => onlineAktion("start", {});
     const frisch = onlineHinweis && Date.now() - onlineHinweisZeit < 10000 ? onlineHinweis : "";
     $("lobbyNote").textContent = [spiel.note, frisch].filter(Boolean).join(" ");
@@ -1071,7 +1070,7 @@
       spieler: spiel.spieler.map((p) => ({
         id: p.id, name: p.name, kasse: p.kasse, einsatz: p.einsatz,
         karten: sortiereKarten(p.karten), summe: SiebzehnRegeln.summe(p.karten),
-        status: p.status, ready: !!p.ready, bot: !!p.bot, feuer: !!p.feuer
+        status: p.status, bot: !!p.bot, feuer: !!p.feuer
       })),
       startbildschirm: false
     });
@@ -1204,7 +1203,7 @@
     const spieler = (Array.isArray(g.spieler) ? g.spieler : []).map((p) => ({
       id: p.id, name: p.name, kasse: p.kasse || 0, einsatz: p.einsatz || 0,
       karten: Array.isArray(p.karten) ? p.karten.slice() : [],
-      status: p.status || "wartet", ready: !!p.ready, bot: !!p.bot, feuer: !!p.feuer
+      status: p.status || "wartet", bot: !!p.bot, feuer: !!p.feuer
     }));
     spiel = {
       id: g.id || "", hostId: g.hostId || "", status: g.status || "invited",
@@ -1231,12 +1230,12 @@
       return fehler("daten-muessen-objekt-sein");
     }
     const erlaubt = ["bank", "setzen", "banco", "geben", "ziehen", "halten", "naechste", "abgeben",
-      "reset", "stand", "create", "beitreten", "bereit", "start"];
+      "reset", "stand", "create", "beitreten", "start"];
     if (erlaubt.indexOf(name) < 0) return fehler("unbekannte-aktion");
     if (name === "stand") return standUebernehmen(daten, daten.hinweis);
     if (online) {
       if (["bank", "setzen", "banco", "geben", "ziehen", "halten", "naechste", "abgeben",
-        "reset", "create", "beitreten", "bereit", "start"].indexOf(name) < 0) {
+        "reset", "create", "beitreten", "start"].indexOf(name) < 0) {
         return fehler("unbekannte-aktion");
       }
       return onlineAktion(name, daten);

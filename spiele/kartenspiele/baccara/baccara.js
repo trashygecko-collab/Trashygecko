@@ -9,7 +9,7 @@
    Öffentlich: window.Baccara (eingefroren)
    Aktionen: start, pause, weiter/fortsetzen, neu, stil, regeln, stand,
              bank {betrag}, setzen {betrag, spieler?}, banco, geben, karte,
-             stehen, naechste, abgeben, eröffnen/create, beitreten, bereit,
+             stehen, naechste, abgeben, eröffnen/create, beitreten,
              start-online, reset
    =========================================================================== */
 (function () {
@@ -587,7 +587,6 @@
         kasse: KASSE,
         einsatz: 0,
         status: "wartet",
-        ready: true,
         bot: istBot
       });
     }
@@ -793,7 +792,7 @@
       g.id, g.status, g.runde, g.bank, g.bankSitz, g.ponteSitz, g.zug, g.belegt,
       JSON.stringify(g.ponteKarten || []), JSON.stringify(g.bankKarten || []),
       JSON.stringify((g.spieler || []).map(function (p) {
-        return [p.id, p.kasse, p.einsatz, p.status, p.ready ? 1 : 0];
+        return [p.id, p.kasse, p.einsatz, p.status];
       }))
     ].join("~");
     if (!S.game || S.game.id !== g.id) {
@@ -852,11 +851,6 @@
     if (name === "beitreten") {
       if (!g || g.status !== "invited" || sitz >= 0) return fehler("aktion-nicht-erlaubt");
       ereignis("baccara:beitreten", {});
-      return { ok: true, gesendet: true };
-    }
-    if (name === "bereit") {
-      if (!g || g.status !== "invited" || sitz < 0) return fehler("aktion-nicht-erlaubt");
-      ereignis("baccara:bereit", {});
       return { ok: true, gesendet: true };
     }
     if (name === "start-online") {
@@ -1318,7 +1312,7 @@
       links.textContent = p.name + (i === g.bankSitz && g.status !== "invited" ? " · Bank" : "");
       var rechts = document.createElement("span");
       rechts.className = "klein";
-      rechts.textContent = g.status === "invited" ? (p.ready ? "bereit" : "wartet") : euro(p.kasse);
+      rechts.textContent = g.status === "invited" ? "am Tisch" : euro(p.kasse);
       zeile.appendChild(links);
       zeile.appendChild(rechts);
       liste.appendChild(zeile);
@@ -1333,17 +1327,12 @@
       mit.addEventListener("click", function () { tu("beitreten"); });
       knoepfe.appendChild(mit);
     } else {
-      var bereitKnopf = document.createElement("button");
-      bereitKnopf.type = "button";
-      bereitKnopf.textContent = g.spieler[me].ready ? "Doch nicht bereit" : "Bereit";
-      bereitKnopf.addEventListener("click", function () { tu("bereit"); });
-      knoepfe.appendChild(bereitKnopf);
       if (onlineHostIch()) {
         var start = document.createElement("button");
         start.type = "button";
         start.className = "haupt";
         start.textContent = "Runde starten";
-        start.disabled = g.spieler.length < 2 || !g.spieler.every(function (p) { return p.ready; });
+        start.disabled = g.spieler.length < 2;
         start.addEventListener("click", function () { tu("start-online"); });
         knoepfe.appendChild(start);
       }

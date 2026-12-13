@@ -27,7 +27,6 @@ type BaccaraSpieler struct {
 	Kasse   int    `json:"kasse"`
 	Einsatz int    `json:"einsatz"`
 	Status  string `json:"status"` // wartet, setzt, ponte, pleite
-	Ready   bool   `json:"ready"`
 }
 
 type BaccaraErgebnis struct {
@@ -609,21 +608,6 @@ func baccaraAktion(room *Room, id, aktion string, betrag int) (int, string) {
 	game := room.Baccara
 
 	switch aktion {
-	case "ready":
-		if game == nil || game.Status != "invited" {
-			return http.StatusConflict, "Bereit drücken geht nur vor dem Start."
-		}
-		sitz := baccaraSitz(game, id)
-		if sitz < 0 {
-			return http.StatusForbidden, "Du sitzt nicht an diesem Tisch."
-		}
-		game.Spieler[sitz].Ready = !game.Spieler[sitz].Ready
-		if game.Spieler[sitz].Ready {
-			game.Note = game.Spieler[sitz].Name + " ist bereit."
-		} else {
-			game.Note = game.Spieler[sitz].Name + " wartet noch."
-		}
-
 	case "start":
 		if game == nil || game.Status != "invited" {
 			return http.StatusConflict, "Es wartet keine Runde auf den Start."
@@ -633,11 +617,6 @@ func baccaraAktion(room *Room, id, aktion string, betrag int) (int, string) {
 		}
 		if len(game.Spieler) < 2 {
 			return http.StatusConflict, "Baccara braucht mindestens zwei Spieler."
-		}
-		for _, p := range game.Spieler {
-			if !p.Ready {
-				return http.StatusConflict, "Erst müssen alle BEREIT drücken."
-			}
 		}
 		game.BankSitz = 0
 		game.Runde = 0
@@ -781,20 +760,13 @@ func baccaraAktion(room *Room, id, aktion string, betrag int) (int, string) {
 			BotID:     game.BotID,
 			Bots:      append([]string(nil), game.Bots...),
 			BotStufe:  game.BotStufe,
-			Note:      "Neue Partie – erst BEREIT drücken.",
+			Note:      "Neue Partie – der Gastgeber startet.",
 		}
 		for _, p := range game.Spieler {
-			neu := baccaraNeuerSpieler(p.ID, p.Name)
-			for _, bot := range frisch.Bots {
-				if p.ID == bot {
-					neu.Ready = true
-				}
-			}
-			frisch.Spieler = append(frisch.Spieler, neu)
+			frisch.Spieler = append(frisch.Spieler, baccaraNeuerSpieler(p.ID, p.Name))
 		}
 		room.Baccara = frisch
-		// Gegen Computer ist die Revanche sofort spielbar: Bots bleiben
-		// bereit, der einzige Mensch muss nicht noch einmal drücken.
+		// Gegen Computer ist die Revanche sofort spielbar.
 		menschen := 0
 		for _, p := range frisch.Spieler {
 			istBot := false
@@ -809,9 +781,6 @@ func baccaraAktion(room *Room, id, aktion string, betrag int) (int, string) {
 			}
 		}
 		if len(frisch.Bots) > 0 && menschen == 1 {
-			for i := range frisch.Spieler {
-				frisch.Spieler[i].Ready = true
-			}
 			if _, meldung := baccaraAktion(room, frisch.HostID, "start", 0); meldung == "" {
 				if botSitz := baccaraSitz(frisch, frisch.Bots[0]); botSitz >= 0 {
 					frisch.BankSitz = botSitz

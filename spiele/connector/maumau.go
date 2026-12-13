@@ -29,10 +29,9 @@ type MauCard struct {
 }
 
 type MauPlayer struct {
-	ID    string    `json:"id"`
-	Name  string    `json:"name"`
-	Hand  []MauCard `json:"-"`
-	Ready bool      `json:"ready"`
+	ID   string    `json:"id"`
+	Name string    `json:"name"`
+	Hand []MauCard `json:"-"`
 }
 
 type MauMauGame struct {
@@ -68,7 +67,6 @@ type MauSeatView struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Count int    `json:"count"`
-	Ready bool   `json:"ready"`
 }
 
 // MauMauView ist der Spielstand aus Sicht eines Spielers: eigenes Blatt,
@@ -212,7 +210,6 @@ func maumauDeal(g *MauMauGame) {
 	g.Discard = nil
 	for _, p := range g.Players {
 		p.Hand = nil
-		p.Ready = false
 		for i := 0; i < maumauHandSize; i++ {
 			card, ok := maumauDrawCard(g)
 			if !ok {
@@ -333,7 +330,7 @@ func (g *MauMauGame) viewFor(id string) MauMauView {
 		MustChooseSuit: g.Phase == "chooseSuit" && maumauSeat(g, id) == g.Current,
 	}
 	for _, p := range g.Players {
-		view.Seats = append(view.Seats, MauSeatView{ID: p.ID, Name: p.Name, Count: len(p.Hand), Ready: p.Ready})
+		view.Seats = append(view.Seats, MauSeatView{ID: p.ID, Name: p.Name, Count: len(p.Hand)})
 	}
 	if view.You >= 0 {
 		me := g.Players[view.You]
@@ -636,23 +633,6 @@ func maumauHandler(w http.ResponseWriter, r *http.Request) {
 			SenderID: input.ID,
 		})
 
-	case "ready":
-		if game == nil || game.Status != "invited" {
-			fail("Bereit drücken geht nur, solange die Runde noch nicht läuft.", http.StatusConflict)
-			return
-		}
-		seat := maumauSeat(game, input.ID)
-		if seat < 0 {
-			fail("Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
-			return
-		}
-		game.Players[seat].Ready = !game.Players[seat].Ready
-		if game.Players[seat].Ready {
-			game.Note = player.Name + " ist bereit."
-		} else {
-			game.Note = player.Name + " wartet noch."
-		}
-
 	case "start":
 		if game == nil || game.Status != "invited" {
 			fail("Es wartet keine Mau-Mau-Runde auf den Start.", http.StatusConflict)
@@ -665,12 +645,6 @@ func maumauHandler(w http.ResponseWriter, r *http.Request) {
 		if len(game.Players) < 2 {
 			fail("Mau Mau braucht mindestens zwei Spieler am Tisch.", http.StatusConflict)
 			return
-		}
-		for _, p := range game.Players {
-			if !p.Ready {
-				fail("Erst müssen alle Spieler BEREIT drücken.", http.StatusConflict)
-				return
-			}
 		}
 		maumauDeal(game)
 		room.addMessage(Message{
@@ -694,16 +668,9 @@ func maumauHandler(w http.ResponseWriter, r *http.Request) {
 		for _, p := range game.Players {
 			fresh.Players = append(fresh.Players, &MauPlayer{ID: p.ID, Name: p.Name})
 		}
-		// Der Bot ist immer bereit, sonst käme eine neue Runde nie zustande.
-		for _, p := range fresh.Players {
-			if p.ID == fresh.BotID {
-				p.Ready = true
-			}
-		}
-		fresh.Note = "Neue Runde – alle drücken BEREIT, dann startet der Gastgeber."
+		fresh.Note = "Neue Runde – der Gastgeber startet."
 		room.MauMau = fresh
-		// Gegen Computer teilt der Server sofort neu aus; niemand wartet auf
-		// eine Bereitschaftsbestätigung des Bots.
+		// Gegen Computer teilt der Server sofort neu aus.
 		if fresh.BotID != "" {
 			menschen := 0
 			for _, p := range fresh.Players {
@@ -712,9 +679,6 @@ func maumauHandler(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			if menschen == 1 {
-				for _, p := range fresh.Players {
-					p.Ready = true
-				}
 				maumauDeal(fresh)
 			}
 		}

@@ -149,22 +149,6 @@ func zustandHandler(w http.ResponseWriter, r *http.Request) {
 	aktiv := room.aktivesSpiel(id)
 	mu.Unlock()
 
-	// Bereitschaft je offenem Tisch – eine Abfrage, alle Tische. Der Stand
-	// kommt aus den Spielen selbst (Etappe 5), damit er hier nicht doppelt
-	// gepflegt wird und nicht auseinanderläuft.
-	bereit := map[string][]string{}
-	for _, a := range angebote {
-		if _, schon := bereit[a.Game]; schon {
-			continue
-		}
-		// Spiele ohne Bereit-Knopf brauchen keinen Spielstandsabruf.
-		if !kenntBereit(a.Game) {
-			bereit[a.Game] = []string{}
-			continue
-		}
-		bereit[a.Game] = bereitFuer(code, a.Game, a.VonID)
-	}
-
 	jsonResponse(w, map[string]any{
 		"ok":       true,
 		"name":     player.Name,
@@ -172,7 +156,6 @@ func zustandHandler(w http.ResponseWriter, r *http.Request) {
 		"messages": msgs,
 		"players":  zeilen,
 		"angebote": angebote,
-		"bereit":   bereit,
 		"einladungen": map[string]any{
 			"eingehend": eingehend,
 			"ausgehend": ausgehend,

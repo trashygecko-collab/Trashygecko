@@ -28,7 +28,6 @@ type RechenTask struct {
 type RechenPlayer struct {
 	ID       string
 	Name     string
-	Ready    bool
 	Index    int // so viele Aufgaben sind beantwortet
 	Correct  int
 	Done     bool
@@ -571,7 +570,6 @@ func (g *RechenGame) resultLines() []string {
 type RechenSeatView struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
-	Ready    bool   `json:"ready"`
 	Done     bool   `json:"done"`
 	Correct  int    `json:"correct"`
 	Answered int    `json:"answered"`
@@ -624,7 +622,6 @@ func (g *RechenGame) viewFor(id string) RechenView {
 		view.Seats = append(view.Seats, RechenSeatView{
 			ID:       p.ID,
 			Name:     p.Name,
-			Ready:    p.Ready,
 			Done:     p.Done,
 			Correct:  p.Correct,
 			Answered: p.Index,
@@ -790,23 +787,6 @@ func einsxeinsHandler(w http.ResponseWriter, r *http.Request) {
 			SenderID: input.ID,
 		})
 
-	case "ready":
-		if game == nil || game.Status != "invited" {
-			fail("Bereit drücken geht nur, solange das Rennen noch nicht läuft.", http.StatusConflict)
-			return
-		}
-		seat := rechenSeat(game, input.ID)
-		if seat < 0 {
-			fail("Du bist bei diesem Rennen nicht dabei.", http.StatusForbidden)
-			return
-		}
-		game.Players[seat].Ready = !game.Players[seat].Ready
-		if game.Players[seat].Ready {
-			game.Note = player.Name + " ist bereit."
-		} else {
-			game.Note = player.Name + " wartet noch."
-		}
-
 	case "settings":
 		if game == nil || game.Status != "invited" {
 			fail("Die Einstellungen lassen sich nur vor dem Start ändern.", http.StatusConflict)
@@ -863,18 +843,11 @@ func einsxeinsHandler(w http.ResponseWriter, r *http.Request) {
 		game.StartedAt = time.Time{}
 		game.Winner = ""
 		for _, p := range game.Players {
-			p.Ready = p.ID == game.BotID
-			for _, bot := range game.Bots {
-				if p.ID == bot {
-					p.Ready = true
-				}
-			}
 			p.Index, p.Correct, p.Done, p.Finished = 0, 0, false, time.Time{}
 		}
 		game.Tasks = nil
-		game.Note = player.Name + " will noch eine Runde – alle bitte BEREIT drücken."
-		// Gegen Computer entfällt die zweite Bereit-Runde: der eine Mensch
-		// und alle Bots sind sofort bereit, das Rennen startet direkt.
+		game.Note = player.Name + " will noch eine Runde – der Gastgeber startet."
+		// Gegen Computer startet das Rennen direkt.
 		if game.BotID != "" || len(game.Bots) > 0 {
 			menschen := 0
 			for _, p := range game.Players {
@@ -889,9 +862,6 @@ func einsxeinsHandler(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			if menschen == 1 {
-				for _, p := range game.Players {
-					p.Ready = true
-				}
 				if _, meldung := rechenStart(room, game, game.HostID); meldung == "" {
 					game.BotFrist = time.Now().Add(rechenBotDenkzeit(game.BotStufe))
 				}
@@ -961,11 +931,6 @@ func rechenStart(room *Room, game *RechenGame, id string) (int, string) {
 	}
 	if len(game.Players) < rechenMinPlayers {
 		return http.StatusConflict, "Für ein Rennen braucht es mindestens zwei Spieler."
-	}
-	for _, p := range game.Players {
-		if !p.Ready {
-			return http.StatusConflict, "Erst müssen alle Spieler BEREIT drücken."
-		}
 	}
 	game.Round++
 	game.Tasks = rechenNewTasks(game.Mode, game.Level)

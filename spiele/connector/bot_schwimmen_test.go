@@ -14,8 +14,7 @@ import (
 
 func schwimmTestSpiel(stufe string) *SchwimmenGame {
 	g := schwimmNewGame("anna", "Anna", "S1")
-	g.Players = append(g.Players, &SchwimmPlayer{ID: botID(1), Name: testBotName(1), Lives: schwimmLives, Ready: true})
-	g.Players[0].Ready = true
+	g.Players = append(g.Players, &SchwimmPlayer{ID: botID(1), Name: testBotName(1), Lives: schwimmLives})
 	g.BotID, g.BotStufe = botID(1), stufe
 	g.Current = 0
 	g.Round = 1

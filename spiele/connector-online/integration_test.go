@@ -43,7 +43,7 @@ func TestJedesSpielIstImRaumSichtbar(t *testing.T) {
 			}
 			// Erst mit dem Start läuft die Partie – vorher ist sie ein Tisch.
 			// Denselben Weg nimmt die Spielseite (bereit melden, starten).
-			mpBereit(t, s, code, ids)
+			mpStarten(t, s, code, ids)
 			mu.Lock()
 			room := rooms[code]
 			erkannt := map[string]string{}

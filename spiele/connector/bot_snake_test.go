@@ -18,9 +18,6 @@ func snaTestMatch(stufe [2]string, saat int64, grenze int) (int, [2]int, int) {
 		snakeNeuerSpieler(1, "a", "A"),
 		snakeNeuerSpieler(2, "b", "B"),
 	}, saat)
-	for i := range g.Spieler {
-		g.Spieler[i].Ready = true
-	}
 	g.Status = "spiel"
 	g.snakeNeueRunde()
 	schritte := 0

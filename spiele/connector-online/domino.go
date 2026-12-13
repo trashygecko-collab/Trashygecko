@@ -24,7 +24,6 @@ const (
 type DominoSpieler struct {
 	ID     string   `json:"id"`
 	Name   string   `json:"name"`
-	Ready  bool     `json:"ready"`
 	Punkte int      `json:"punkte"`
 	Runden int      `json:"runden"`
 	Hand   [][2]int `json:"hand,omitempty"` // nur die eigene Hand wird ausgegeben
@@ -65,7 +64,6 @@ func dominoNeuesSpiel(hostID, hostName, id string) *DominoGame {
 	return &DominoGame{
 		ID: id, HostID: hostID, Status: "invited",
 		Kette: [][2]int{}, Enden: [2]int{-1, -1},
-		// Auch der Gastgeber erklärt sich bereit.
 		Spieler: []DominoSpieler{{ID: hostID, Name: hostName}},
 	}
 }
@@ -462,13 +460,6 @@ func dominoHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		g.Spieler = append(g.Spieler, DominoSpieler{ID: input.ID, Name: player.Name})
-	case "ready":
-		g, sitz, problem, status := amTisch("invited", "Es gibt keine offene Runde.", "Du sitzt nicht an diesem Tisch.")
-		if problem != "" {
-			fail(problem, status)
-			return
-		}
-		g.Spieler[sitz].Ready = !g.Spieler[sitz].Ready
 	case "start":
 		g, _, problem, status := amTisch("invited", "Es gibt keine offene Runde.", "Du sitzt nicht an diesem Tisch.")
 		if problem != "" {
@@ -478,12 +469,6 @@ func dominoHandler(w http.ResponseWriter, r *http.Request) {
 		if len(g.Spieler) < 2 {
 			fail("Domino braucht zwei Spieler.", http.StatusConflict)
 			return
-		}
-		for _, s := range g.Spieler {
-			if !s.Ready {
-				fail("Noch nicht alle sind bereit.", http.StatusConflict)
-				return
-			}
 		}
 		g.Runde = 1
 		g.dominoRunde()

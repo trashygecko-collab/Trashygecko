@@ -37,9 +37,6 @@ func shipcrewTestTisch(t *testing.T, stufe string, runden int) *Room {
 	}
 	game.Players = append(game.Players, scNewPlayer("mensch", "Mensch", 0))
 	game.Players = append(game.Players, scNewPlayer(botID(1), testBotName(1), 1))
-	for i := range game.Players {
-		game.Players[i].Ready = true
-	}
 	room.ShipCrew = game
 	if status, meldung := shipcrewAktion(room, "mensch", "start", 0, nil); meldung != "" {
 		t.Fatalf("Start klappt nicht (%d): %s", status, meldung)

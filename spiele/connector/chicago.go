@@ -26,7 +26,6 @@ type ChPlayer struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	Color  string `json:"color"`
-	Ready  bool   `json:"ready"`
 	Deckel int    `json:"deckel"` // Bierfilze
 	Halten []int  `json:"halten"` // liegende Würfel dieser Runde
 	Wuerfe int    `json:"wuerfe"` // verbrauchte Würfe dieser Runde
@@ -763,21 +762,6 @@ func chNaechsterOderAuswerten(g *ChicagoGame, ab int) {
 func chicagoAktion(room *Room, id, aktion string, indizes []int, wert *int) (int, string) {
 	game := room.Chicago
 	switch aktion {
-	case "ready":
-		if game == nil || game.Status != "invited" {
-			return http.StatusConflict, "Bereit drücken geht nur, solange die Runde noch nicht läuft."
-		}
-		seat := chFind(game, id)
-		if seat < 0 {
-			return http.StatusForbidden, "Du sitzt nicht an diesem Tisch."
-		}
-		game.Players[seat].Ready = !game.Players[seat].Ready
-		if game.Players[seat].Ready {
-			game.Note = game.Players[seat].Name + " ist bereit."
-		} else {
-			game.Note = game.Players[seat].Name + " wartet noch."
-		}
-
 	case "start":
 		if game == nil || game.Status != "invited" {
 			return http.StatusConflict, "Es wartet keine Chicago-Runde auf den Start."
@@ -787,11 +771,6 @@ func chicagoAktion(room *Room, id, aktion string, indizes []int, wert *int) (int
 		}
 		if len(game.Players) < 2 {
 			return http.StatusConflict, "Chicago braucht mindestens zwei Spieler am Tisch."
-		}
-		for _, p := range game.Players {
-			if !p.Ready {
-				return http.StatusConflict, "Erst müssen alle Spieler BEREIT drücken."
-			}
 		}
 		game.Phase = 1
 		game.Runde = 1
@@ -922,22 +901,12 @@ func chicagoAktion(room *Room, id, aktion string, indizes []int, wert *int) (int
 			BotID: game.BotID, Bots: append([]string(nil), game.Bots...), BotStufe: game.BotStufe,
 		}
 		for i, p := range game.Players {
-			neu := chNewPlayer(p.ID, p.Name, i)
-			if p.ID == fresh.BotID {
-				neu.Ready = true
-			}
-			for _, bot := range fresh.Bots {
-				if p.ID == bot {
-					neu.Ready = true
-				}
-			}
-			fresh.Players = append(fresh.Players, neu)
+			fresh.Players = append(fresh.Players, chNewPlayer(p.ID, p.Name, i))
 		}
 		fresh.FilzeMax = len(fresh.Players) + 1
-		fresh.Note = "Neue Partie – alle drücken BEREIT, dann startet der Gastgeber."
+		fresh.Note = "Neue Partie – der Gastgeber startet."
 		room.Chicago = fresh
-		// Ein einzelner Mensch gegen Computer startet die Revanche sofort;
-		// bei mehreren Menschen bleibt die Bereitschaftsrunde erhalten.
+		// Ein einzelner Mensch gegen Computer startet die Revanche sofort.
 		if fresh.BotID != "" || len(fresh.Bots) > 0 {
 			menschen := 0
 			for _, p := range fresh.Players {
@@ -952,9 +921,6 @@ func chicagoAktion(room *Room, id, aktion string, indizes []int, wert *int) (int
 				}
 			}
 			if menschen == 1 {
-				for i := range fresh.Players {
-					fresh.Players[i].Ready = true
-				}
 				chicagoAktion(room, fresh.HostID, "start", nil, nil)
 			}
 		}

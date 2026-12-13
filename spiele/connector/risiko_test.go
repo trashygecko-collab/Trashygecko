@@ -420,9 +420,6 @@ func TestRisikoStandOhneFortsetzungWirdVerworfen(t *testing.T) {
 	fertig.Status = risikoStatusBeendet
 	fertigPfad := anlegen("TG-ENDE", fertig)
 	aktiv := zweiSitze()
-	for i := range aktiv.Spieler {
-		aktiv.Spieler[i].Bereit = true
-	}
 	if err := risikoStarten(aktiv, "anna", time.Now()); err != nil {
 		t.Fatalf("Start fehlgeschlagen: %v", err)
 	}
@@ -469,7 +466,7 @@ func TestRisikoLobbyUndStart(t *testing.T) {
 		t.Fatal("Lobby falsch aufgebaut")
 	}
 	lobby.Spieler = append(lobby.Spieler, RisikoSpieler{
-		ID: "bot-1", Name: "Toastbrot", Bot: true, Stufe: "schwer", Wesen: "kontinent", Bereit: true,
+		ID: "bot-1", Name: "Toastbrot", Bot: true, Stufe: "schwer", Wesen: "kontinent",
 	})
 	lobby.Spieler = append(lobby.Spieler, RisikoSpieler{ID: "m2", Name: "Ben"})
 	risikoAufbau(lobby, rand.New(rand.NewSource(3)))

@@ -280,9 +280,6 @@ func routes() http.Handler {
 	// Stummschaltungen, laufende Partie und Lebenszeichen in einem. Die
 	// Connector-Seite fragt damit im Takt statt mit sieben Timern.
 	mux.HandleFunc("/api/zustand", zustandHandler)
-	// Eine Tür für die Bereitschaft: Sie schaltet über die Aktion des Spiels
-	// und antwortet mit dem frischen Stand (Etappe 5).
-	mux.HandleFunc("/api/bereit", bereitHandler)
 	// Identität und Sitzung: /api/ich sagt, wer man ist und wo man sitzt,
 	// /api/sitzung meldet an, stellt eine Sitzung wieder her oder meldet ein
 	// Gerät ab. Eine neue Identität entsteht nur bei "anmelden".

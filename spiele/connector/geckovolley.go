@@ -53,7 +53,6 @@ const (
 type GeckoVolleySpieler struct {
 	ID           string  `json:"id"`
 	Name         string  `json:"name"`
-	Ready        bool    `json:"ready"`
 	X            float64 `json:"x"`
 	Y            float64 `json:"y"`
 	VX           float64 `json:"-"`
@@ -101,7 +100,6 @@ type GeckoVolleyBall struct {
 type GeckoVolleySpielerSicht struct {
 	ID      string  `json:"id"`
 	Name    string  `json:"name"`
-	Ready   bool    `json:"ready"`
 	X       float64 `json:"x"`
 	Y       float64 `json:"y"`
 	VX      float64 `json:"vx"`
@@ -641,7 +639,7 @@ func geckoAnsicht(g *GeckoVolleyGame, id string) *GeckoVolleyAnsicht {
 	}
 	for i, p := range g.Spieler {
 		a.Spieler = append(a.Spieler, GeckoVolleySpielerSicht{
-			ID: p.ID, Name: p.Name, Ready: p.Ready, X: p.X, Y: p.Y,
+			ID: p.ID, Name: p.Name, X: p.X, Y: p.Y,
 			VX: p.VX, VY: p.VY, AmBoden: p.AmBoden, Punkte: g.Punkte[i],
 		})
 	}
@@ -756,27 +754,7 @@ func geckoVolleyHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		g.Spieler = append(g.Spieler, geckoNeuerSpieler(input.ID, player.Name, len(g.Spieler)))
-		g.Note = player.Name + " sitzt mit am Tisch. Beide drücken BEREIT."
-
-	case "ready":
-		g := room.GeckoVolley
-		if g == nil || g.Status != "invited" {
-			mu.Unlock()
-			http.Error(w, "Bereit drücken geht nur vor dem Start.", http.StatusConflict)
-			return
-		}
-		sitz := geckoSitz(g, input.ID)
-		if sitz < 0 {
-			mu.Unlock()
-			http.Error(w, "Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
-			return
-		}
-		g.Spieler[sitz].Ready = !g.Spieler[sitz].Ready
-		if g.Spieler[sitz].Ready {
-			g.Note = player.Name + " ist bereit."
-		} else {
-			g.Note = player.Name + " wartet noch."
-		}
+		g.Note = player.Name + " sitzt mit am Tisch. Der Gastgeber startet."
 
 	case "start":
 		g := room.GeckoVolley
@@ -794,13 +772,6 @@ func geckoVolleyHandler(w http.ResponseWriter, r *http.Request) {
 			mu.Unlock()
 			http.Error(w, "Nur der Gastgeber startet die Partie.", http.StatusForbidden)
 			return
-		}
-		for _, p := range g.Spieler {
-			if !p.Ready {
-				mu.Unlock()
-				http.Error(w, "Erst müssen beide BEREIT drücken.", http.StatusConflict)
-				return
-			}
 		}
 		geckoStart(g)
 
@@ -838,7 +809,7 @@ func geckoVolleyHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		frisch := geckoNeu(g.ID, g.HostID, nil)
 		frisch.Ziel = g.Ziel
-		frisch.Note = "Neue Partie – erst BEREIT drücken."
+		frisch.Note = "Neue Partie – der Gastgeber startet."
 		for i, p := range g.Spieler {
 			np := geckoNeuerSpieler(p.ID, p.Name, i)
 			frisch.Spieler = append(frisch.Spieler, np)

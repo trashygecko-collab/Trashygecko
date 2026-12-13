@@ -436,7 +436,6 @@ func (b *bubBrett) kugeln() int {
 type BubbleSpieler struct {
 	ID    string    `json:"id"`
 	Name  string    `json:"name"`
-	Ready bool      `json:"ready"`
 	Nr    int       `json:"-"`
 	Brett *bubBrett `json:"-"`
 }
@@ -473,7 +472,6 @@ type BubbleBrettSicht struct {
 type BubbleSpielerSicht struct {
 	ID               string `json:"id"`
 	Name             string `json:"name"`
-	Ready            bool   `json:"ready"`
 	Nr               int    `json:"nr"`
 	Punkte           int    `json:"punkte"`
 	Kugeln           int    `json:"kugeln"`
@@ -609,7 +607,7 @@ func bubbleAnsicht(g *BubbleGame, id string) *BubbleAnsicht {
 	}
 	a.Spieler = []BubbleSpielerSicht{}
 	for _, p := range g.Spieler {
-		s := BubbleSpielerSicht{ID: p.ID, Name: p.Name, Ready: p.Ready, Nr: p.Nr}
+		s := BubbleSpielerSicht{ID: p.ID, Name: p.Name, Nr: p.Nr}
 		if p.Brett != nil {
 			s.Punkte = p.Brett.Punkte
 			s.Kugeln = p.Brett.kugeln()
@@ -711,7 +709,7 @@ func bubbleHandler(w http.ResponseWriter, r *http.Request) {
 
 	switch action {
 	// Gegen den Server-Bot: der Mensch bleibt Gastgeber, der Computer sitzt
-	// bereit am zweiten Feld, und das Duell startet sofort.
+	// am zweiten Feld, und das Duell startet sofort.
 	case "create":
 		if room.Bubble != nil && room.Bubble.Status != "ende" {
 			mu.Unlock()
@@ -743,27 +741,7 @@ func bubbleHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		game.Spieler = append(game.Spieler, BubbleSpieler{ID: input.ID, Name: player.Name, Nr: 2})
-		game.Note = player.Name + " sitzt mit am Tisch. Beide drücken BEREIT."
-
-	case "ready":
-		game := room.Bubble
-		if game == nil || game.Status != "invited" {
-			mu.Unlock()
-			http.Error(w, "Bereit drücken geht nur vor dem Start.", http.StatusConflict)
-			return
-		}
-		sitz := bubbleSitz(game, input.ID)
-		if sitz < 0 {
-			mu.Unlock()
-			http.Error(w, "Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
-			return
-		}
-		game.Spieler[sitz].Ready = !game.Spieler[sitz].Ready
-		if game.Spieler[sitz].Ready {
-			game.Note = player.Name + " ist bereit."
-		} else {
-			game.Note = player.Name + " wartet noch."
-		}
+		game.Note = player.Name + " sitzt mit am Tisch. Der Gastgeber startet."
 
 	case "start":
 		game := room.Bubble
@@ -781,13 +759,6 @@ func bubbleHandler(w http.ResponseWriter, r *http.Request) {
 			mu.Unlock()
 			http.Error(w, "Nur der Gastgeber startet das Duell.", http.StatusForbidden)
 			return
-		}
-		for _, p := range game.Spieler {
-			if !p.Ready {
-				mu.Unlock()
-				http.Error(w, "Erst müssen beide BEREIT drücken.", http.StatusConflict)
-				return
-			}
 		}
 		game.starten()
 
@@ -828,19 +799,12 @@ func bubbleHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		frisch := bubbleNeu(game.ID, game.HostID, []BubbleSpieler{})
-		frisch.Note = "Neues Duell – erst BEREIT drücken."
+		frisch.Note = "Neues Duell – der Gastgeber startet."
 		for _, p := range game.Spieler {
 			frisch.Spieler = append(frisch.Spieler, BubbleSpieler{ID: p.ID, Name: p.Name, Nr: p.Nr})
 		}
 		frisch.BotID, frisch.BotStufe = game.BotID, game.BotStufe
 		if frisch.BotID != "" {
-			// Der Bot drückt nicht selbst: er sitzt bereit, und die neue Runde
-			// beginnt mit demselben Klick.
-			for i := range frisch.Spieler {
-				if frisch.Spieler[i].ID == frisch.BotID {
-					frisch.Spieler[i].Ready = true
-				}
-			}
 			frisch.starten()
 		}
 		room.Bubble = frisch

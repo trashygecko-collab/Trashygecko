@@ -56,13 +56,7 @@ func TestBingoRegeln(t *testing.T) {
 	}
 	ruf("b", "join", nil)
 	ruf("c", "join", nil)
-	// Vor der Bereitschaft startet niemand.
-	if r := ruf("a", "start", nil); r.Code != http.StatusConflict {
-		t.Fatalf("Start ohne Bereitschaft: %d", r.Code)
-	}
-	for _, id := range []string{"a", "b", "c"} {
-		ruf(id, "ready", nil)
-	}
+	// Der Gastgeber startet sofort; niemand bestätigt vorher.
 	if r := ruf("a", "start", nil); r.Code != http.StatusOK {
 		t.Fatalf("start: %d %s", r.Code, r.Body.String())
 	}
@@ -338,10 +332,10 @@ func TestBingoTisch(t *testing.T) {
 	if !istTisch("bingo") {
 		t.Fatal("Bingo fehlt bei den Tischspielen")
 	}
-	if nr, text := spielAufruf(mussApi(t,"bingo"), room.Code, "create", map[string]any{"id": "a"}); nr >= 300 {
+	if nr, text := spielAufruf(mussApi(t, "bingo"), room.Code, "create", map[string]any{"id": "a"}); nr >= 300 {
 		t.Fatalf("create über den Connector: %d %s", nr, text)
 	}
-	if nr, text := spielAufruf(mussApi(t,"bingo"), room.Code, "join", map[string]any{"id": "b"}); nr >= 300 {
+	if nr, text := spielAufruf(mussApi(t, "bingo"), room.Code, "join", map[string]any{"id": "b"}); nr >= 300 {
 		t.Fatalf("join über den Connector: %d %s", nr, text)
 	}
 	mu.Lock()

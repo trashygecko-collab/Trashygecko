@@ -6,7 +6,7 @@
    Adresse.
 
    Aktionen: fold, check, call, raise {betrag}, allin, naechste, reset.
-   Online zusätzlich: create, beitreten, bereit, start, stand.
+   Online zusätzlich: create, beitreten, start, stand.
    =========================================================================== */
 (function () {
   "use strict";
@@ -117,7 +117,7 @@
   function neuerSpieler(id, name, istBot) {
     return {
       id: id, name: name, chips: START_CHIPS, einsatz: 0, gesetzt: 0,
-      hand: [], raus: false, allIn: false, ready: true,
+      hand: [], raus: false, allIn: false,
       gezeigt: false, gehandelt: false, bot: !!istBot
     };
   }
@@ -454,7 +454,6 @@
     passOffen = modus === "lokal";
     endGemeldet = false;
     ziel = 0;
-    spieler.forEach((p) => { p.ready = true; });
     pokerNeueHand(spiel);
     render();
     planenBot();
@@ -485,7 +484,7 @@
       if (spiel.status !== "ende") return fehler("aktion-nicht-erlaubt");
       spiel.spieler.forEach((p) => {
         p.chips = START_CHIPS; p.hand = []; p.einsatz = 0; p.gesetzt = 0;
-        p.raus = false; p.allIn = false; p.gezeigt = false; p.gehandelt = false; p.ready = true;
+        p.raus = false; p.allIn = false; p.gezeigt = false; p.gehandelt = false;
       });
       spiel.status = "active";
       spiel.dealer = spiel.spieler.length - 1;
@@ -645,7 +644,7 @@
       spieler: spiel.spieler.map((p) => ({
         id: p.id, name: p.name, chips: p.chips, einsatz: p.einsatz,
         gesetzt: p.gesetzt, hand: p.hand.slice(), raus: p.raus,
-        allIn: p.allIn, ready: p.ready, gezeigt: p.gezeigt,
+        allIn: p.allIn, gezeigt: p.gezeigt,
         gehandelt: p.gehandelt, bot: !!p.bot
       })),
       tisch: spiel.tisch.slice()
@@ -742,7 +741,7 @@
   function onlineAktion(name, daten) {
     if (name === "stand") return standUebernehmen(daten);
     if (pausiert) return fehler("aktion-nicht-erlaubt");
-    const erlaubt = ["create", "beitreten", "bereit", "start", "fold", "check", "call", "raise", "allin", "naechste", "reset"];
+    const erlaubt = ["create", "beitreten", "start", "fold", "check", "call", "raise", "allin", "naechste", "reset"];
     if (erlaubt.indexOf(name) < 0) return fehler("unbekannte-aktion");
     if ((name === "raise" || name === "allin") && name === "raise") {
       if (!daten || !Number.isFinite(Number(daten.betrag))) return fehler("betrag-ungueltig");
@@ -837,27 +836,25 @@
     const spieler = spiel ? spiel.spieler : [];
     liste.innerHTML = spieler.length ? spieler.map((p) =>
       "<div><span>" + escapeHtml(p.name) + (spiel.hostId === p.id ? " <small>· Geber</small>" : "") +
-      '</span><span class="bereit">' + (p.ready ? "bereit" : euro(p.chips)) + "</span></div>"
+      '</span><span class="bereit">' + euro(p.chips) + "</span></div>"
     ).join("") : '<p class="klein">Noch kein Tisch in diesem Raum.</p>';
 
-    const bereit = $("btnBereit");
+    const lobbyAktion = $("btnLobbyAktion");
     const start = $("btnLobbyStart");
     if (!spiel) {
-      bereit.hidden = false;
-      bereit.textContent = "Tisch eröffnen";
-      bereit.onclick = () => onlineAktion("create", {});
+      lobbyAktion.hidden = false;
+      lobbyAktion.textContent = "Tisch eröffnen";
+      lobbyAktion.onclick = () => onlineAktion("create", {});
       start.hidden = true;
     } else if (!meine) {
-      bereit.hidden = false;
-      bereit.textContent = "Mitspielen";
-      bereit.onclick = () => onlineAktion("beitreten", {});
+      lobbyAktion.hidden = false;
+      lobbyAktion.textContent = "Mitspielen";
+      lobbyAktion.onclick = () => onlineAktion("beitreten", {});
       start.hidden = true;
     } else {
-      bereit.hidden = false;
-      bereit.textContent = meine.ready ? "Doch nicht bereit" : "Bereit";
-      bereit.onclick = () => onlineAktion("bereit", {});
+      lobbyAktion.hidden = true;
       start.hidden = !(meine.id === spiel.hostId);
-      start.disabled = spiel.spieler.length < 2 || !spiel.spieler.every((p) => p.ready);
+      start.disabled = spiel.spieler.length < 2;
       start.onclick = () => onlineAktion("start", {});
     }
     const frischerHinweis = onlineHinweis && Date.now() - onlineHinweisZeit < 10000 ? onlineHinweis : "";

@@ -112,9 +112,6 @@ func TestPigRegeln(t *testing.T) {
 	}
 	ruf("b", "join")
 	ruf("c", "join")
-	for _, id := range []string{"a", "b", "c"} {
-		ruf(id, "ready")
-	}
 	if r := ruf("a", "start"); r.Code != http.StatusOK {
 		t.Fatalf("start: %d %s", r.Code, r.Body.String())
 	}

@@ -199,7 +199,6 @@ func TestBotBombermanPlanMehrereSpieler(t *testing.T) {
 	room := bomberTestFeld(t, botSchwer)
 	g := room.Bomberman
 	g.Spieler = append(g.Spieler, bomberNeuerSpieler(3, "dritter", "Dritter"))
-	g.Spieler[2].Ready = true
 	bomberTestSetze(&g.Spieler[0], 1, 11)
 	bomberTestSetze(&g.Spieler[1], 5, 5)
 	bomberTestSetze(&g.Spieler[2], 13, 1)

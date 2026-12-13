@@ -9,11 +9,10 @@ package main
 //      Raum, ohne dass er einen Code suchen oder erneut beitreten muss.
 //   3. Sobald alle reservierten Spieler ihre Spielseite geladen haben (die
 //      Seite meldet sich über /api/partie), legt der Server die Partie über die
-//      Spiel-API an, setzt alle bereit und startet sie – kein Klick auf
-//      "Bereit" oder "Start".
+//      Spiel-API an und startet sie – kein Klick auf "Bereit" oder "Start".
 //
 // Der Server kennt dabei keine Regel: Er ruft nur die vorhandenen Aktionen
-// create/join/ready/start der Spiel-API auf, mit dem Token des jeweiligen
+// create/join/start der Spiel-API auf, mit dem Token des jeweiligen
 // Spielers. Lehnt das Spiel den Start ab (zu wenige Spieler, eigene Regel),
 // bleibt der Plan offen und nennt den Grund.
 
@@ -29,14 +28,14 @@ import (
 // autoPartie ist der Plan für eine eingeladene Partie. Er hängt am privaten
 // Raum; ein Raum ohne Plan verhält sich wie bisher (manueller Ablauf).
 type autoPartie struct {
-	Spiel     string          `json:"spiel"`
-	HostID    string          `json:"hostId"`
-	Spieler   []string        `json:"spieler"` // Reihenfolge: Gastgeber zuerst
-	Bereit    map[string]bool `json:"bereit"`  // Spielseite geladen und bereit
-	Gestartet bool            `json:"gestartet"`
-	Fehler    string          `json:"fehler,omitempty"`
-	Stand     string          `json:"stand"`
-	Zeit      time.Time       `json:"-"`
+	Spiel        string          `json:"spiel"`
+	HostID       string          `json:"hostId"`
+	Spieler      []string        `json:"spieler"`      // Reihenfolge: Gastgeber zuerst
+	SeiteGeladen map[string]bool `json:"seiteGeladen"` // Spielseite geladen
+	Gestartet    bool            `json:"gestartet"`
+	Fehler       string          `json:"fehler,omitempty"`
+	Stand        string          `json:"stand"`
+	Zeit         time.Time       `json:"-"`
 }
 
 var autoPartien = map[string]*autoPartie{} // Raumcode → Plan; unter mu
@@ -50,12 +49,12 @@ func autoAnlegen(raum, spiel, hostID string) *autoPartie {
 		return alt
 	}
 	p := &autoPartie{
-		Spiel:   spiel,
-		HostID:  hostID,
-		Spieler: []string{hostID},
-		Bereit:  map[string]bool{},
-		Stand:   "warten",
-		Zeit:    time.Now(),
+		Spiel:        spiel,
+		HostID:       hostID,
+		Spieler:      []string{hostID},
+		SeiteGeladen: map[string]bool{},
+		Stand:        "warten",
+		Zeit:         time.Now(),
 	}
 	autoPartien[raum] = p
 	return p
@@ -76,7 +75,7 @@ func autoSpielerHinzu(raum, id string) {
 		}
 	}
 	p.Spieler = append(p.Spieler, id)
-	p.Bereit[id] = false
+	p.SeiteGeladen[id] = false
 }
 
 // autoSpielerEntfernen gibt einen reservierten Platz frei (Ablehnung, Frist).
@@ -94,7 +93,7 @@ func autoSpielerEntfernen(raum, id string) (leer bool) {
 		}
 	}
 	p.Spieler = rest
-	delete(p.Bereit, id)
+	delete(p.SeiteGeladen, id)
 	if len(rest) == 0 {
 		delete(autoPartien, raum)
 		return true
@@ -112,16 +111,16 @@ func autoPlan(raum string) *autoPartie {
 	}
 	k := *p
 	k.Spieler = append([]string(nil), p.Spieler...)
-	k.Bereit = map[string]bool{}
-	for s, b := range p.Bereit {
-		k.Bereit[s] = b
+	k.SeiteGeladen = map[string]bool{}
+	for s, b := range p.SeiteGeladen {
+		k.SeiteGeladen[s] = b
 	}
 	return &k
 }
 
-// autoSeiteBereit meldet die geladene Spielseite eines Spielers. Fremde
+// autoSeiteGeladen meldet die geladene Spielseite eines Spielers. Fremde
 // Kennungen und Plätze nach dem Start werden abgewiesen.
-func autoSeiteBereit(raum, id string) *autoPartie {
+func autoSeiteGeladen(raum, id string) *autoPartie {
 	mu.Lock()
 	p := autoPartien[raum]
 	if p == nil {
@@ -146,7 +145,7 @@ func autoSeiteBereit(raum, id string) *autoPartie {
 		mu.Unlock()
 		return autoPlan(raum)
 	}
-	p.Bereit[id] = true
+	p.SeiteGeladen[id] = true
 	p.Zeit = time.Now()
 	mu.Unlock()
 
@@ -154,7 +153,7 @@ func autoSeiteBereit(raum, id string) *autoPartie {
 	return autoPlan(raum)
 }
 
-// autoStartPruefen startet, sobald alle reservierten Plätze bereit sind und die
+// autoStartPruefen startet, sobald alle reservierten Spielseiten geladen sind und die
 // erforderliche Spielerzahl erreicht ist. Mehrfach aufrufbar.
 func autoStartPruefen(raum string) {
 	mu.Lock()
@@ -173,9 +172,9 @@ func autoStartPruefen(raum string) {
 			}
 		}
 		p.Spieler = rest
-		for id := range p.Bereit {
+		for id := range p.SeiteGeladen {
 			if !enthaelt(rest, id) {
-				delete(p.Bereit, id)
+				delete(p.SeiteGeladen, id)
 			}
 		}
 	}
@@ -190,7 +189,7 @@ func autoStartPruefen(raum string) {
 		return
 	}
 	for _, s := range p.Spieler {
-		if !p.Bereit[s] {
+		if !p.SeiteGeladen[s] {
 			mu.Unlock()
 			return
 		}
@@ -217,7 +216,7 @@ func autoStartPruefen(raum string) {
 
 // autoStarten führt die Eintrittsschritte des Vertrags aus. Die Schritte
 // kommen aus Eintrittsschritte (spielvertrag.go): Standard ist
-// create/join/ready/start, eine eigene Einladung wird zu invite/accept
+// create/join/start, eine eigene Einladung wird zu invite/accept
 // übersetzt, eine gemeinsame Fläche nur zu join. Der Server kennt keine Regel
 // und keine Spielmechanik.
 func autoStarten(raum, spiel string) string {
@@ -268,7 +267,7 @@ func autoStarten(raum, spiel string) string {
 				continue
 			}
 			for i := range ids {
-				if f := autoRuf(spiel, v.API, schritt.Aktion, raum, ids[i], tokens[i], namen[i], schritt.Zusatz); f != "" && schritt.Aktion != "join" && schritt.Aktion != "ready" {
+				if f := autoRuf(spiel, v.API, schritt.Aktion, raum, ids[i], tokens[i], namen[i], schritt.Zusatz); f != "" && schritt.Aktion != "join" {
 					fehler = f
 				}
 			}
@@ -322,7 +321,7 @@ func autoRuf(spiel, api, aktion, raum, id, token, name string, zusatz map[string
 	return ""
 }
 
-// autoPartieHandler: GET liefert den Plan (Raum, Spiel, Spieler, Bereitschaft),
+// autoPartieHandler: GET liefert den Plan (Raum, Spiel, Spieler, geladene Seiten),
 // GET ohne Raum die Partie, die auf diesen Spieler wartet, und
 // POST action=seite meldet die geladene Spielseite, action=verlassen trägt den
 // Spieler aus dem Plan aus.
@@ -383,7 +382,7 @@ func autoPartieHandler(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewDecoder(r.Body).Decode(&in)
 	switch strings.ToLower(strings.TrimSpace(in.Action)) {
 	case "seite":
-		p := autoSeiteBereit(code, ich)
+		p := autoSeiteGeladen(code, ich)
 		if p == nil {
 			http.Error(w, "Für diesen Raum ist keine automatische Partie geplant.", http.StatusNotFound)
 			return
