@@ -181,18 +181,20 @@
         aktualisiere();
       });
     },
-    // Eine Partie ist offen: Knopf setzen, Chat zugeklappt lassen. Der
-    // Spielstart und jeder Spielwechsel zeigen den Chat nicht von selbst –
-    // das Spielfeld ist sofort frei. Öffnen kann ihn der Spieler über den
-    // Knopf; offen bleibt er dann, bis er ihn am Chatkopf (▾) oder beim
-    // nächsten Spielwechsel wieder zuklappt.
+    // Eine Partie ist offen: Knopf setzen. Am PC bleibt der Chat wie bisher
+    // offen – er steht in seiner linken Spalte, das Spielfeld daneben bleibt
+    // frei. Am Handy liegt er über dem Spiel und bleibt darum zugeklappt;
+    // erreichbar ist er dort über den schwebenden Knopf. Die Erkennung kommt
+    // aus der Seite (istPc), sonst gilt die Layout-Grenze 1024 px.
     spielGeoeffnet: function (seite) {
       // Nur der Pfad ohne Abfragerest: derselbe Spielplatz gilt für Chat- und
       // Kachelstart, und ein neuer v=-Zusatz erzeugt keinen neuen Platz.
       spiel = String(seite || "").replace(/^https?:\/\/[^/]+/, "").split("?")[0] || "spiel";
       var platz = lade();
       setzePosition(platz.x, platz.y, false);
-      chatZeigen(false);
+      var pc = typeof window.istPc === "function" ? window.istPc()
+        : window.matchMedia("(min-width: 1024px)").matches;
+      chatZeigen(pc);
     },
     spielZu: function () {
       spiel = "";

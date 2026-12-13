@@ -614,6 +614,10 @@ body.griff-aktiv iframe{pointer-events:none}
  body.spiel-offen #zurueckUebersicht{display:inline-flex;align-items:center;gap:6px}
  body.spiel-offen #rechtsKopf{position:sticky;top:0;z-index:6;min-height:44px;padding:4px 10px}
  body.spiel-offen #spielVoll{width:40px;height:36px;font-size:17px}
+/* Auch das Schließen-X steht am Handy in dieser Zeile: ‹ Spieleauswahl,
+   Name, LOS, ⛶ und × passen bei 390 px nebeneinander, ohne Umbruch. */
+ body.spiel-offen #spielZu{display:inline-flex;align-items:center;justify-content:center;
+  width:40px;height:36px;font-size:17px;flex:0 0 auto}
  body.spiel-offen #spielFenster{display:flex;flex-direction:column;
   border-top:1px solid var(--c-rahmen)}
  /* Spiel offen: Die Spielspalte bleibt im normalen Fluss und ist genau eine
