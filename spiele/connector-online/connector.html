@@ -285,6 +285,18 @@ small{color:var(--c-leise)}
 #game-status{line-height:1.45;margin-top:12px;box-sizing:border-box;min-height:140px;display:flex;flex-direction:column;gap:8px;justify-content:flex-start}
 /* Kein offenes Spiel: kein Kasten, kein Text – nur die Überschrift bleibt. */
 #game-status.leer{display:none}
+/* Eine Statuszeile trägt rechts ihren festen Schließen-Knopf (×). Damit lässt
+   sich ein altes Spielangebot aus dem eigenen Status nehmen, ohne die Partie
+   am Server zu beenden. */
+#game-status .status-zeile{display:flex;align-items:flex-start;gap:10px;width:100%}
+#game-status .status-zeile>span{flex:1 1 auto;min-width:0}
+#game-status .status-zu{flex:0 0 auto;width:30px;height:30px;padding:0;border-radius:50%;
+ border:1px solid var(--c-rahmen);background:none;color:var(--c-sanft);
+ font-size:15px;line-height:1;cursor:pointer}
+#game-status .status-zu:hover{color:var(--c-knopf-text);border-color:var(--c-akzent)}
+@media(max-width:700px){
+ #game-status .status-zu{width:34px;height:34px;font-size:17px}
+}
 /* Aufklappbarer Kopf der Bereiche (Lokale Verbindung). */
 details summary{cursor:pointer;font-size:20px;font-weight:bold;color:var(--c-akzent-2);padding:2px 0;outline:none}
 details summary::-webkit-details-marker{display:none}
@@ -2085,7 +2097,7 @@ async function join(roomDisplayName, wieder){
   if(nameGeaendert)await nameAnServerSenden();
   // Ein anderer Raum beginnt mit einem leeren Chatverlauf. Beim Wiederverbinden
   // im selben Raum bleibt der bereits gesehene Verlauf dagegen stehen.
-  if(chatRaum!==code){ chatVerlauf=[]; chatRaum=code; sendeStatusLeeren(); ausgang=[]; }
+  if(chatRaum!==code){ const neuerRaum=!!chatRaum; chatVerlauf=[]; chatRaum=code; sendeStatusLeeren(); ausgang=[]; if(neuerRaum){ statusAbgelegt.clear(); statusZuMerken(); } }
   // Kein Raum im Sitzungsspeicher: Nach einem Neuladen landet jeder wieder im
   // gemeinsamen Spielraum, nie in einem privaten.
   try{ sessionStorage.removeItem("tg-room"); }catch(e){}
@@ -2771,8 +2783,23 @@ let statusZyklus=false;
 let statusPuffer=null;       // {text, gameId, leer, knoepfe:[{label,handler}]}
 let statusFrisch=false;      // gehört der nächste addStatusButton zu dieser Meldung?
 let statusGezeichnet=null;   // was zuletzt wirklich in der Box stand
+// Am × geschlossene Einträge (Spielkennung). Sie bleiben für diesen Tab zu,
+// bis der Spieler das Spiel wieder öffnet; am Server ändert das nichts.
+let statusAbgelegt=new Set();
+try{
+ const gemerkt=sessionStorage.getItem("tg-status-zu");
+ if(gemerkt)JSON.parse(gemerkt).forEach(id=>statusAbgelegt.add(String(id)));
+}catch(e){}
+function statusZuMerken(){
+ try{ sessionStorage.setItem("tg-status-zu",JSON.stringify([...statusAbgelegt])); }catch(e){}
+}
 
 function statusMerken(text, gameId, leer, vorrang){
+ // Ein am × geschlossener Eintrag bleibt zu – auch beim nächsten Durchlauf.
+ if(gameId&&statusAbgelegt.has(gameId)){
+  if(statusZyklus)statusFrisch=false;
+  return;
+ }
  if(statusZyklus){
   // Überstimmt: ein Knopf dieser Meldung darf nicht mehr dazukommen.
   // Eine Antwort auf einen Klick (Fehler beim Beitreten, Angebot abgelehnt)
@@ -2798,7 +2825,27 @@ function statusAnzeigen(meldung){
  statusGezeichnet=kennung;
  const box=document.getElementById("game-status");
  box.classList.toggle("leer", !!meldung.leer);  // sonst steht etwas Echtes da
- box.textContent=meldung.text||"";
+ box.textContent="";
+ // Text und der feste Schließen-Knopf gehören zur selben Zeile.
+ const zeile=document.createElement("div");
+ zeile.className="status-zeile";
+ const textFeld=document.createElement("span");
+ textFeld.textContent=meldung.text||"";
+ zeile.appendChild(textFeld);
+ if(meldung.gameId){
+  const zu=document.createElement("button");
+  zu.type="button";
+  zu.className="status-zu";
+  zu.title="Eintrag schließen";
+  zu.setAttribute("aria-label","Eintrag schließen: "+gameName(meldung.gameId));
+  zu.textContent="×";
+  zu.onclick=function(ereignis){
+   if(ereignis&&ereignis.stopPropagation)ereignis.stopPropagation();
+   statusEintragSchliessen(meldung.gameId);
+  };
+  zeile.appendChild(zu);
+ }
+ box.appendChild(zeile);
  if(meldung.hinweis){
   const zeile=document.createElement("span");
   zeile.className="angebot-ende";
@@ -2824,6 +2871,22 @@ function statusAnzeigen(meldung){
   button.onclick=k.handler;
   box.appendChild(button);
  });
+}
+
+/* × an einem Status-Eintrag: Der Eintrag verschwindet sofort aus dem eigenen
+   Status und kommt nicht wieder, bis der Spieler das Spiel selbst neu öffnet.
+   Die Partie am Server läuft weiter – andere Spieler bleiben im Spiel. */
+function statusEintragSchliessen(gameId){
+ if(!gameId)return;
+ statusAbgelegt.add(gameId);
+ statusZuMerken();
+ zeigeLos(null);
+ if(statusZyklus){ statusPuffer=null; statusFrisch=false; }
+ statusGezeichnet=null;
+ statusAnzeigen({text:"", gameId:"", leer:true, knoepfe:[]});
+ if(typeof refreshGames==="function"&&typeof currentPlayersList!=="undefined"){
+  Promise.resolve().then(()=>refreshGames(currentPlayersList||[])).catch(()=>{});
+ }
 }
 
 function tttStatus(text, gameId, vorrang){
@@ -2874,6 +2937,8 @@ function openGame(path, art, modus){
  const def=spielDef(path);
  // Ein neues Spiel erbt keinen Startknopf vom vorigen.
  zeigeLos(null);
+ // Wer das Spiel wieder öffnet, will seinen Status wieder sehen.
+ if(def&&statusAbgelegt.delete(def.id))statusZuMerken();
  // Online nur bei ausdrücklichem Wunsch. Die Kachel "Am Gerät spielen"
  // öffnet dieselbe Seite ebenfalls mit room/id und muss lokal bleiben.
  const wunsch=modus||"";
@@ -2992,7 +3057,7 @@ async function refreshGames(players){
  }
  // Läuft eine Partie, deren Spielstand noch nicht da ist, sagt die Zeile das –
  // statt weiter "Noch keine Runde offen" zu behaupten.
- if(!statusPuffer&&aktivesSpielId){
+ if(!statusPuffer&&aktivesSpielId&&!statusAbgelegt.has(aktivesSpielId)){
   statusPuffer={text:"Partie wird geöffnet …", gameId:aktivesSpielId, leer:false, knoepfe:[]};
  }
  // Ohne Partie bleibt nichts stehen: die alte Zeile samt Knopf muss weg.
@@ -4109,6 +4174,9 @@ const TGBruecke = (function () {
    }
    standSchieben(game);
    zuhoeren(spielImRahmen());
+   // Ein am × geschlossener Eintrag kommt nicht wieder. Der Stand wird
+   // weitergeführt, damit die Partie der anderen unberührt bleibt.
+   if (statusAbgelegt.has(k.statusId || k.id)) return game;
    // Der Startknopf gehört nur zu dem Spiel, das gerade im Rahmen offen ist,
    // und nur dem Gastgeber: Gäste dürfen die Runde nicht starten.
    const startImKopf = !!(framePartie && framePartie.gameId === k.id) &&
