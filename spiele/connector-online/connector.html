@@ -8056,6 +8056,7 @@ const LAB_TAKT = 1100;
 let labTakt = 0, labZugLaeuft = false, labStandText = "", labGezeigt = -1;
 let labApi = null, labSchleier = null, labMeldung = "", labKnoepfe = [];
 let labAufbauFuer = "";
+let labLosAktion = null;      // der LOS-Knopf des Labyrinths, solange er steht
 
 function labOnlineGewuenscht() {
   /* Nur der ausdrückliche Online-Weg („Online spielen“) darf die Brücke
@@ -8121,7 +8122,12 @@ function labSchleierBauen() {
   document.body.appendChild(labSchleier);
 }
 
+/* Der Takt läuft nach dem Spielwechsel weiter. labVerstecken darf deshalb
+   nur den eigenen LOS-Knopf räumen – sonst löschte es den Startknopf des
+   neuen Spiels (z. B. SKYJO) jede Sekunde. Die Aktion selbst ist die
+   Kennung: Sie gehört nur solange zum Labyrinth, wie labLobby sie setzt. */
 function labVerstecken() {
+  if (losAktion && losAktion === labLosAktion) zeigeLos(null);
   if (!labSchleier) return;
   labSchleier.style.display = "none";
   // Beim Verstecken alles leeren: Beim nächsten Einblenden darf kein
@@ -8150,6 +8156,8 @@ function labPlatzieren() {
 }
 
 function labZeige(text, knoepfe) {
+  // Der LOS-Knopf im Kopf gilt nur für die Lobby; labLobby setzt ihn danach.
+  zeigeLos(null);
   const rahmen = document.getElementById("spielRahmen");
   if (!rahmen) return;
   const r = rahmen.getBoundingClientRect();
@@ -8185,17 +8193,17 @@ async function labAktion(name, daten) {
   }
 }
 
-/* Lobby: Sitze und Start liegen beim Connector. */
+/* Lobby: Sitze und Start liegen beim Connector. Der Start steht wie bei den
+   anderen Spielen oben im Spielkopf; die Box über dem Brett zeigt nur den
+   Text. Die Aktion bleibt dieselbe (labAktion("start")). */
 function labLobby(game, platz) {
   const namen = (game.spieler || []).map(function (p) {
     return p.name;
   }).join(" · ");
-  const knoepfe = [];
-  if (platz === 0) {
-    knoepfe.push(["Start", function () { labAktion("start"); }]);
-  }
   labZeige("Lobby " + (game.spieler || []).length + "/" + game.anzahl + ": " + namen +
-    (platz < 0 ? " – du sitzt noch nicht" : ""), knoepfe);
+    (platz < 0 ? " – du sitzt noch nicht" : ""), []);
+  labLosAktion = platz === 0 ? function () { labAktion("start"); } : null;
+  zeigeLos(labLosAktion);
 }
 
 /* Erste Seite: Aufstellung bauen und als Stand melden. */
