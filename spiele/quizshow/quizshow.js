@@ -1043,7 +1043,6 @@
       if (!r.ok) elStartHinweis.textContent = r.hinweis || "Die Show konnte nicht starten.";
     });
     $("regelnKnopf").addEventListener("click", regelnZeigen);
-    $("regelnKurzKnopf").addEventListener("click", regelnZeigen);
     $("regelnZu").addEventListener("click", regelnZu);
     $("pauseKnopf").addEventListener("click", pause);
     $("weiterSpielen").addEventListener("click", resume);

@@ -118,8 +118,8 @@
   min-height: 44px;
   border-radius: var(--knopf-radius, 10px);
   border: var(--haupt-rand, 1px solid #a96d78);
-  background: var(--haupt-bg, #e8cd8e);
-  color: var(--haupt-text, #23301f);
+  background: var(--haupt-bg, linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 48%,#b8860b 74%,#704b12 100%));
+  color: var(--haupt-text, #382407);
   font: inherit;
   font-weight: 600;
   cursor: pointer;

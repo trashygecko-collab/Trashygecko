@@ -554,10 +554,21 @@ body.spiel-offen .chat-kopf{display:flex;align-items:center;justify-content:spac
  line-height:1;border-radius:8px;border:1px solid var(--c-kopf-rand);
  background:#ffffff26;color:#fff;cursor:pointer}
 .chat-kopf button:hover{background:#ffffff40}
-/* Am PC liegt der Chat über der leeren linken Spalte statt über dem Spiel:
-   dort war vorher sein Platz, und das Spielfeld bleibt ganz frei. */
+/* Am PC bleibt der Chat an seinem festen Platz in der linken Spalte. Er
+   schwebt dort nicht über den Knöpfen; nur am Handy und Tablet liegt er als
+   Overlay über dem Spiel. Zugeklappt bleibt der schwebende Knopf. */
 @media (min-width:1024px){
- body.spiel-offen #chatbox{left:10px;right:auto;width:min(396px,calc(32vw - 20px))}
+ body.spiel-offen #chatbox{position:static;left:auto;right:auto;top:auto;bottom:auto;
+  width:auto;height:auto;min-height:0;z-index:auto;display:flex;flex:1 1 auto;
+  flex-direction:column;margin:0;padding:8px 12px 10px;background:none;
+  border:none;border-radius:0;box-shadow:none;overflow:visible}
+ body.spiel-offen:not(.chat-offen) #chatbox{display:none}
+ body.spiel-offen #chat{flex:1 1 auto;height:auto;min-height:0;max-height:none;
+  overflow-y:auto;padding:10px;border:1px solid var(--c-rahmen-55);border-bottom:none;
+  border-radius:8px 8px 0 0}
+ body.spiel-offen .chat-compose{flex:0 0 auto;padding:8px;margin:0;
+  border:1px solid var(--c-rahmen-55);border-top:none;border-radius:0 0 8px 8px;
+  background:var(--c-flaeche-2)}
 }
 /* --- Spiel neben dem Chat: nur auf großen Bildschirmen (PC) -------------- */
 #spielFenster{display:none}
@@ -960,11 +971,8 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 </details>
 
 <section class="zentrale" id="zentrale" aria-label="Spielzentrale">
-<h3 class="multi-titel" id="zr-titel">Gemeinsamer Spielraum</h3>
-<p class="zr-hinweis" id="zr-hinweis">Alle Spieler sind hier zusammen – Chat und Spielangebote gelten für alle.</p>
 <div class="zr-einladungen" id="zr-einladungen" hidden></div>
 <div class="zr-privat" id="zr-privat" hidden>
-<span id="zr-privatText">Privater Raum</span>
 <button type="button" class="zr-knopf" id="zr-zurueck">Zurück zum Spielraum</button>
 </div>
 <h3 class="multi-titel" id="zr-spielerTitel">Anwesende Spieler</h3>
@@ -1657,16 +1665,8 @@ let einladungGemeldet="";
 let einladungWartend=false;
 
 function zentraleZeichnen(){
- const titel=document.getElementById("zr-titel");
- if(titel)titel.textContent=privatRaum?("Privater Raum – "+privatRaum.partner):"Gemeinsamer Spielraum";
  const banner=document.getElementById("zr-privat");
  if(banner)banner.hidden=!privatRaum;
- const text=document.getElementById("zr-privatText");
- if(text&&privatRaum)text.textContent="Ihr spielt zu zweit: "+privatRaum.partner+" und du.";
- const hinweis=document.getElementById("zr-hinweis");
- if(hinweis)hinweis.textContent=privatRaum
-  ? "Nur ihr beide seid hier – Chat, Angebote und Partien bleiben unter euch."
-  : "Alle Spieler sind hier zusammen – Chat und Spielangebote gelten für alle.";
  zentraleSpielerZeichnen();
  zentralePartienZeichnen();
 }

@@ -473,7 +473,6 @@ html[data-stil="buben"] .figur.dame::after{content:"✦";color:#1a1d22;text-shad
       <p class="so-gehts">
         <b>So geht's</b>
         <span class="so-text">Diagonal ziehen, Gegner überspringen (Schlagzwang) und in der letzten Reihe Dame werden.</span>
-        <button type="button" class="so-mehr">Spielregeln</button>
       </p>
     </div>
   </section>
@@ -1436,8 +1435,7 @@ function stilSetzen(s) {
 }
 
 function zeigeRegeln() {
-  var knopf = document.querySelector(".so-mehr");
-  if (knopf && typeof knopf.click === "function") knopf.click();
+  if (window.TGRegeln && window.TGRegeln.oeffnen) window.TGRegeln.oeffnen($("btnRegeln"));
 }
 
 function binde() {

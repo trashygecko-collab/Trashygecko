@@ -181,14 +181,16 @@
         aktualisiere();
       });
     },
-    // Eine Partie ist offen: Knopf setzen, Chat zuklappen.
+    // Eine Partie ist offen: Knopf setzen und den Chat offen lassen. Der
+    // Spielstart und jeder Wechsel der Spielansicht dürfen den Chat nicht
+    // ausblenden; zuklappen kann ihn der Spieler selbst am Chatkopf.
     spielGeoeffnet: function (seite) {
       // Nur der Pfad ohne Abfragerest: derselbe Spielplatz gilt für Chat- und
       // Kachelstart, und ein neuer v=-Zusatz erzeugt keinen neuen Platz.
       spiel = String(seite || "").replace(/^https?:\/\/[^/]+/, "").split("?")[0] || "spiel";
       var platz = lade();
       setzePosition(platz.x, platz.y, false);
-      chatZeigen(false);
+      chatZeigen(true);
     },
     spielZu: function () {
       spiel = "";

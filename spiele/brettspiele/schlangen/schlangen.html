@@ -96,6 +96,20 @@ html[data-stil="maedchen"] body{--nummer:#8f2450}
   background:linear-gradient(180deg,#f0d79c,#d9bc7c);border:1px solid #f0d79c;border-radius:.625rem;
   box-shadow:0 4px 0 #8f7233;cursor:pointer}
 .start-knopf:hover,.start-knopf:focus-visible{background:linear-gradient(180deg,#ffe8b8,#e4c98b)}
+html[data-stil="klassisch"] .start-knopf,
+html:not([data-stil]) .start-knopf {
+  background:linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 48%,#b8860b 74%,#704b12 100%);border-color:#e6c45c;color:#382407;
+  box-shadow:inset 0 1px 0 #fff5c0,inset 0 -2px 3px #704b1280,0 1px 2px #0005,0 3px 8px -3px #000000a6;text-shadow:0 1px 0 #fff6d566;
+}
+html[data-stil="klassisch"] .start-knopf:hover,
+html[data-stil="klassisch"] .start-knopf:focus-visible,
+html:not([data-stil]) .start-knopf:hover {
+  background:linear-gradient(180deg,#fffdf2 0%,#ffe9a0 16%,#d9a92e 48%,#c99215 74%,#805512 100%);box-shadow:inset 0 1px 0 #fffdf2,inset 0 -2px 3px #7a501080,0 1px 2px #0005,0 4px 11px -2px #e0b04a4d;filter:none;
+}
+html[data-stil="klassisch"] .start-knopf:active,
+html:not([data-stil]) .start-knopf:active {
+  filter:brightness(.86);box-shadow:inset 0 3px 7px #4d2f05cc,inset 0 -1px 0 #d8a94a33;text-shadow:none;
+}
 .startfehler{min-height:1.125rem;margin:.5rem 0 0!important;font-size:.75rem!important;color:#ffb4a8}
 html[data-stil="maedchen"] .start{background:#fff6fa;border-color:#ef7aa8;box-shadow:0 10px 26px rgba(181,42,99,.25)}
 html[data-stil="maedchen"] .start h1{color:#a11e57}
