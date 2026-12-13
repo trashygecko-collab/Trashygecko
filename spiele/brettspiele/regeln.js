@@ -103,6 +103,9 @@
     if (zu) zu.focus();
   }
 
+  /* Ein Seitenknopf darf das Blatt auch ohne „so-mehr“ öffnen. */
+  window.TGRegeln = { oeffnen: function (knopf) { oeffnen(knopf); } };
+
   function verdrahten() {
     var stellen = document.querySelectorAll(".so-gehts");
     for (var i = 0; i < stellen.length; i++) {

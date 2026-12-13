@@ -1175,7 +1175,6 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
       <p class="so-gehts">
         <b>So geht's</b>
         <span class="so-text">Sechs Würfel, drei Würfe: Einsen und Fünfen zählen, Pasche als Satz – gesichert wird erst ab 350 Punkten.</span>
-        <button type="button" class="so-mehr">Spielregeln</button>
       </p>
     </section>
 
@@ -1183,8 +1182,7 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
       <h2>Spieler</h2>
       <ul class="spieler" id="spielerListe"></ul>
 
-      <details class="regeln">
-        <summary>Regeln</summary>
+      <div class="regeln" hidden>
         <ul>
           <li><b>Sechs Würfel</b>, wer zuerst <b>10.000</b> Punkte hat, gewinnt.</li>
           <li><b>Spielarten:</b> Einzelspieler gegen den Bot, mehrere Menschen an einem Gerät oder gemischt. Der Bot würfelt, wählt und sichert nach denselben Regeln.</li>
@@ -1197,7 +1195,7 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
           <li>Sind <b>alle sechs Würfel</b> verbraucht, kommen alle sechs zurück.</li>
           <li>Gespeichert wird erst ab <b>350 Punkten</b> im Zug – darunter bleibt der Knopf gesperrt.</li>
         </ul>
-      </details>
+      </div>
     </aside>
 
   </main>
@@ -2620,8 +2618,7 @@ function initialisieren() {
   });
   $("neuesSpiel").addEventListener("click", zeigeStart);
   $("btnRegeln").addEventListener("click", () => {
-    const mehr = document.querySelector(".so-gehts .so-mehr");
-    if (mehr) mehr.click();
+    if (window.TGRegeln) window.TGRegeln.oeffnen($("btnRegeln"));
   });
   $("btnPause").addEventListener("click", () => {
     if (S.pausiert) fortsetzen();
