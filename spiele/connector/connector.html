@@ -814,6 +814,16 @@ html[data-stil="maedchen"] body.connector-seite #linkeSpalte .name-tipp{color:#4
 #zurueckUebersicht{display:none;flex:0 0 auto;min-height:0;padding:7px 12px;font-size:14px;
  border-radius:8px;border:1px solid var(--c-rahmen-2);background:var(--c-flaeche-3);color:var(--c-text)}
 #zurueckUebersicht:hover{border-color:var(--c-aktiv);color:var(--c-akzent)}
+/* Auf schmalen Bildschirmen nimmt „Spieleauswahl“ dem Spielnamen den Platz weg:
+   dort bleibt nur das ‹ stehen, der Name bekommt die Zeile. */
+@media (max-width:480px){
+ #zurueckUebersicht{padding:7px 10px}
+ #zurueckUebersicht .zurueck-wort{display:none}
+ /* Engere Abstände und eine Nummer kleiner: so passt auch ein langer
+    Spielname neben LOS, ⛶ und × in die Zeile. */
+ body.spiel-offen #rechtsKopf{gap:6px}
+ body.spiel-offen #rechtsTitel{font-size:14px}
+}
 /* Vollbild und Spiel schließen stehen in der Kopfzeile der Spielspalte, bei
    offener Partie auf PC und Handy an derselben Stelle. Am Handy schließt
    weiter „‹ Spieleauswahl“, das × gibt es nur am PC – dort stand es früher
@@ -824,10 +834,10 @@ html[data-stil="maedchen"] body.connector-seite #linkeSpalte .name-tipp{color:#4
  background:var(--c-flaeche-3);color:var(--c-text);cursor:pointer;font-family:inherit}
 #spielVoll{margin-left:auto}
 #spielVoll:hover,#spielZu:hover{border-color:var(--c-aktiv);color:var(--c-akzent)}
-/* „LOS“ für 10.000 in der Kopfzeile der Spielspalte – rechts neben dem
-   Spielnamen, links neben dem Vollbildsymbol. Es steht nur dort, solange die
-   Runde im Raum noch nicht gestartet ist; die Aktion kommt unverändert aus
-   dem Spielstatus (kein zweiter Startweg). */
+/* „LOS“ in der Kopfzeile der Spielspalte – rechts neben dem Spielnamen,
+   links neben dem Vollbildsymbol. Es steht nur dort, solange die Runde im
+   Raum noch nicht gestartet ist; die Aktion kommt unverändert aus dem
+   Spielstatus (kein zweiter Startweg). */
 #losKnopf{display:none;flex:0 0 auto;height:32px;padding:0 12px;border-radius:8px;
  border:1px solid var(--c-rahmen-2);background:var(--c-flaeche-3);color:var(--c-text);
  font:inherit;font-size:13px;font-weight:700;letter-spacing:.06em;cursor:pointer}
@@ -1121,7 +1131,7 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 <!-- Rechte Spalte: Spieleübersicht, beim Spielen das Spielfeld. -->
 <section id="rechteSpalte" aria-label="Spiele">
 <div id="rechtsKopf">
- <button type="button" id="zurueckUebersicht">‹ Spieleauswahl</button>
+ <button type="button" id="zurueckUebersicht" aria-label="Spieleauswahl">‹ <span class="zurueck-wort">Spieleauswahl</span></button>
  <span id="rechtsTitel">Spiele</span>
  <button type="button" id="losKnopf" hidden>LOS</button>
  <button type="button" id="spielVoll" title="Vollbild"
@@ -2862,7 +2872,8 @@ function spielDef(path){
 // PC: rechts neben dem Chat. Handy: unter dem Chat, in derselben Seite.
 function openGame(path, art, modus){
  const def=spielDef(path);
- if (!def || def.id !== "zehntausend") zeigeLos(null);
+ // Ein neues Spiel erbt keinen Startknopf vom vorigen.
+ zeigeLos(null);
  // Online nur bei ausdrücklichem Wunsch. Die Kachel "Am Gerät spielen"
  // öffnet dieselbe Seite ebenfalls mit room/id und muss lokal bleiben.
  const wunsch=modus||"";
@@ -3728,7 +3739,7 @@ async function refreshGalgen(players){
  if(!ich){
   addStatusButton("Mitspielen",async()=>{ if(await gameApiAction("galgen","join"))await refreshPlayers(); });
  }else{
-  addStatusButton("Los",async()=>{ if(await gameApiAction("galgen","start"))openGame(gamePath("galgen"), null, "online"); });
+  addStatusButton("Los",async()=>{ if(await gameApiAction("galgen","start"))openGame(gamePath("galgen"), null, "online"); }, true);
  }
 }
 
@@ -3757,7 +3768,7 @@ async function refreshQuiz(players){
  if(!ich){
   addStatusButton("Mitspielen",async()=>{ if(await gameApiAction("quizshow","join"))await refreshPlayers(); });
  }else{
-  addStatusButton("Los",async()=>{ if(await gameApiAction("quizshow","start"))openGame(gamePath("quizshow"), null, "online"); });
+  addStatusButton("Los",async()=>{ if(await gameApiAction("quizshow","start"))openGame(gamePath("quizshow"), null, "online"); }, true);
  }
 }
 
@@ -3849,7 +3860,7 @@ async function refreshWuerfelspiel(id){
  if(!ich){
   addStatusButton("Mitspielen",async()=>{ if(await ueberTischBeitreten(id, ()=>wuerfelAktion(id,"join"))) await refreshPlayers(); });
  }else if(game.hostId===sessionID){
-  addStatusButton("Los",async()=>{ if(await wuerfelAktion(id,"start"))openGame(gamePath(id),null,"online"); });
+  addStatusButton("Los",async()=>{ if(await wuerfelAktion(id,"start"))openGame(gamePath(id),null,"online"); }, true);
  }
 }
 
@@ -3894,7 +3905,7 @@ async function refreshRisiko(players){
  if(!ich){
   addStatusButton("Mitspielen",async()=>{ if(await risikoAktion("join"))await refreshPlayers(); });
  }else if(game.hostId===sessionID){
-  addStatusButton("Los",async()=>{ if(await risikoAktion("start"))openGame(gamePath("risiko"),null,"online"); });
+  addStatusButton("Los",async()=>{ if(await risikoAktion("start"))openGame(gamePath("risiko"),null,"online"); }, true);
  }
 }
 
@@ -3922,7 +3933,7 @@ async function refreshWortsuche(players){
  if(!ich){
   addStatusButton("Mitspielen",async()=>{ if(await gameApiAction("wortsuche","join"))await refreshPlayers(); });
  }else{
-  addStatusButton("Los",async()=>{ if(await gameApiAction("wortsuche","start"))openGame(gamePath("wortsuche"), null, "online"); });
+  addStatusButton("Los",async()=>{ if(await gameApiAction("wortsuche","start"))openGame(gamePath("wortsuche"), null, "online"); }, true);
  }
 }
 
@@ -3951,7 +3962,7 @@ async function refreshSchlangen(players){
  if(!ich){
   addStatusButton("Mitspielen",async()=>{ if(await gameApiAction("schlangen","join"))await refreshPlayers(); });
  }else{
-  addStatusButton("Los",async()=>{ if(await gameApiAction("schlangen","start"))openGame(gamePath("schlangen"), null, "online"); });
+  addStatusButton("Los",async()=>{ if(await gameApiAction("schlangen","start"))openGame(gamePath("schlangen"), null, "online"); }, true);
  }
 }
 
@@ -4072,6 +4083,8 @@ const TGBruecke = (function () {
   }
 
   async function refresh() {
+   // Jeder Durchlauf entscheidet neu, ob ein Startknopf oben steht.
+   zeigeLos(null);
    let game = null;
    try {
     const antwort = await fetch(k.api + "?room=" + encodeURIComponent(activeRoom) + "&id=" + encodeURIComponent(sessionID), { cache: "no-store" });
@@ -4096,18 +4109,30 @@ const TGBruecke = (function () {
    }
    standSchieben(game);
    zuhoeren(spielImRahmen());
+   // Der Startknopf gehört nur zu dem Spiel, das gerade im Rahmen offen ist,
+   // und nur dem Gastgeber: Gäste dürfen die Runde nicht starten.
+   const startImKopf = !!(framePartie && framePartie.gameId === k.id) &&
+    (!game.hostId || game.hostId === sessionID);
+   // Startknopf nach oben, alles andere in den Status. Ein Startknopf eines
+   // anderen Spiels fällt weg.
+   const knoepfeZeichnen = liste => {
+    for (const b of liste) {
+     if (b.start && !startImKopf) continue;
+     addStatusButton(b.text, b.ausfuehren, b.start);
+    }
+   };
    const liste = k.spieler ? k.spieler(game) : (game.spieler || game.players || []);
    const ich = liste.find(x => x.id === sessionID);
    const statusId = k.statusId || k.id;
    if (game.status !== "invited") {
     const text = k.status ? k.status(game, ich, liste) : "";
     if (text) tttStatus(text, statusId);
-    for (const b of (k.knoepfe ? k.knoepfe(game, ich) : [])) addStatusButton(b.text, b.ausfuehren);
+    knoepfeZeichnen(k.knoepfe ? k.knoepfe(game, ich) : []);
     return game;
    }
    const lobbyText = k.lobbyStatus ? k.lobbyStatus(game, ich, liste) : "";
    if (lobbyText) tttStatus(lobbyText, statusId);
-   for (const b of (k.lobbyKnoepfe ? k.lobbyKnoepfe(game, ich) : [])) addStatusButton(b.text, b.ausfuehren);
+   knoepfeZeichnen(k.lobbyKnoepfe ? k.lobbyKnoepfe(game, ich) : []);
    return game;
   }
 
@@ -4171,13 +4196,13 @@ const TGBruecke = (function () {
 /* Lobby-Knöpfe: beitreten, danach startet der Gastgeber. */
 function lobbyKnoepfe(id, ich) {
  if (!ich) return [{ text: "Mitspielen", ausfuehren: async () => { if (await ueberTischBeitreten(id, () => gameApiAction(id, "join"))) await refreshPlayers(); } }];
- return [{ text: "Los", ausfuehren: async () => { if (await gameApiAction(id, "start")) openGame(gamePath(id), null, "online"); } }];
+ return [{ text: "Los", start: true, ausfuehren: async () => { if (await gameApiAction(id, "start")) openGame(gamePath(id), null, "online"); } }];
 }
 
-/* Der Start von 10.000 sitzt oben in der Kopfzeile der Spielspalte. Die
-   Aktion kommt unverändert aus dem Spielstatus (lobbyKnoepfe); hier wird sie
-   nur an den Knopf in der Kopfzeile gereicht, damit sie ohne Scrollen
-   erreichbar ist. Ohne offene Runde oder ohne Hostrecht bleibt er weg. */
+/* Der Start sitzt oben in der Kopfzeile der Spielspalte. Die Aktion kommt
+   unverändert aus dem Spielstatus (knoepfe/lobbyKnoepfe); hier wird sie nur
+   an den Knopf in der Kopfzeile gereicht, damit sie ohne Scrollen erreichbar
+   ist. Ohne offene Runde oder ohne Hostrecht bleibt er weg. */
 let losAktion = null;
 function zeigeLos(aktion){
  const knopf = document.getElementById("losKnopf");
@@ -4531,20 +4556,10 @@ const BRUECKE_ZEHNTAUSEND = TGBruecke.anmelden({
   return "10.000 läuft – " + liste.map(s => s.name + ": " + (s.punkte || 0)).join(", ") +
    ". Am Zug: " + (dran ? dran.name : "—") + ".";
  },
- knoepfe: (game, ich) => {
-  zeigeLos(null);
-  return ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("zehntausend"), null, "online") }] : [];
- },
+ knoepfe: (game, ich) => (ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("zehntausend"), null, "online") }] : []),
  lobbyStatus: (game, ich, liste) => "10.000: " + liste.length + " am Tisch.",
- /* Der Start wandert in die Kopfzeile: der Status behält Text und Zahl der
-    Spieler, der Knopf „Los“ steht oben neben dem Spielnamen. */
- lobbyKnoepfe: (game, ich) => {
-  const liste = lobbyKnoepfe("zehntausend", ich);
-  const los = liste.find(b => b.text === "Los");
-  const darf = los && (!game.hostId || game.hostId === sessionID);
-  zeigeLos(darf ? los.ausfuehren : null);
-  return liste.filter(b => b.text !== "Los");
- }
+ // Der Start geht wie bei allen anderen Spielen über den LOS-Knopf oben.
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("zehntausend", ich)
 });
 
 /* Tic Tac Toe über die generische Brücke: Einladung, Stand, Zug und neue
@@ -4824,7 +4839,7 @@ const BRUECKE_HALMA = TGBruecke.anmelden({
    return [];
   }
   const knoepfe = [];
-  if (game.hostId === sessionID) knoepfe.push({ text: "Spiel starten", ausfuehren: () => BRUECKE_HALMA.senden("start", {}) });
+  if (game.hostId === sessionID) knoepfe.push({ text: "Spiel starten", start: true, ausfuehren: () => BRUECKE_HALMA.senden("start", {}) });
   knoepfe.push({ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("halma"), null, "online") });
   return knoepfe;
  }
@@ -5205,7 +5220,7 @@ const BRUECKE_DOODLE = TGBruecke.anmelden({
  lobbyKnoepfe: (game, ich) => {
   if (!ich) return [{ text: "Mitspielen", ausfuehren: async () => { if (await BRUECKE_DOODLE.senden("beitreten", {})) await refreshPlayers(); } }];
   if (ich.id !== game.hostId) return [];
-  return [{ text: "Start", ausfuehren: async () => {
+  return [{ text: "Start", start: true, ausfuehren: async () => {
    const liste = Array.isArray(game.spieler) ? game.spieler : [];
    if (await BRUECKE_DOODLE.senden("start", { spieler: Math.max(2, liste.length) })) openGame(gamePath("doodlejump"), null, "online");
   } }];
@@ -5850,7 +5865,7 @@ async function refreshMaen(players){
     if(await gameApiAction("menschaerger", "start")){
      openGame(gamePath("menschaerger"), null, "online");
     }
-   });
+   }, true);
   }
  }
 }
@@ -5888,7 +5903,11 @@ function zeigeLeerenStatus(){
  statusMerken("", "", true);
 }
 
-function addStatusButton(label, handler){
+function addStatusButton(label, handler, start){
+ // Startknöpfe gehören in die Kopfzeile neben den Spielnamen: dort sind sie
+ // auch am Handy ohne Scrollen erreichbar. Der Status behält nur den Text.
+ // Die Aktion selbst bleibt dieselbe, es gibt also keinen zweiten Startweg.
+ if(start){ zeigeLos(handler); return; }
  // Im Durchlauf kommt nur der Knopf der Meldung mit, die den Durchlauf gewonnen
  // hat. Vorher hängte jedes Spiel seinen Knopf an, auch wenn seine Meldung gar
  // nicht angezeigt wurde – dadurch blinkten die Knöpfe.
