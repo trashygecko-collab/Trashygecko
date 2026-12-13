@@ -1863,6 +1863,13 @@ function versteckePech() {
   clearTimeout(pechTimer);
   pechTimer = null;
   $("pechSchleier").hidden = true;
+  /* Online: Nach der Anzeige ist der Nächste dran. Die Sperre fällt hier und
+     nicht schon beim nächsten Stand – sonst wäre der Tisch während der
+     Meldung wieder bedienbar. */
+  if (online && S.gesperrt && !onlineWahlWartet) {
+    S.gesperrt = false;
+    zeichne();
+  }
 }
 
 /* ============================================================
@@ -2942,6 +2949,10 @@ let onlineStandMarke = "";
 let onlineWahlWartet = false; // eigene Wertung noch nicht vom Server bestätigt
 let onlineWahlWerte = null;
 let onlineWahlTimer = 0;
+// Nummer des zuletzt gezeigten Fehlwurfs. Der Server lässt sie stehen, bis ein
+// neuer Fehlwurf kommt; so geht keine Meldung durch eine langsame Leitung
+// verloren. null = noch kein Stand gesehen (dann nichts nachholen).
+let onlinePechNr = null;
 
 function meldeZehn(name, daten) {
   try {
@@ -2980,6 +2991,7 @@ function standUebernehmen(g, ich) {
     S.laeuft = false;
     S.beendet = false;
     S.spieler = [];
+    onlinePechNr = null;
     hinweis("In diesem Spielraum läuft gerade keine 10.000-Runde.", "");
     zeichne();
     return { ok: true, status: "leer" };
@@ -3029,11 +3041,15 @@ function standUebernehmen(g, ich) {
       S.gesperrt = true;
     }
   }
+  /* Während der Fehlwurf-Anzeige bleibt der Tisch gesperrt – auch wenn der
+     nächste Stand schon ankommt. */
+  if (!$("pechSchleier").hidden) S.gesperrt = true;
   S.sieger = g.winner || "";
   $("startSchleier").hidden = true;
 
   if (g.status === "invited") {
     S.laeuft = false;
+    onlinePechNr = Number(g.fehlwurfNr) || 0;
     $("endeSchleier").hidden = true;
     hinweis("10.000: " + spieler.length + " am Tisch – der Gastgeber startet.", "");
     zeichne();
@@ -3077,8 +3093,27 @@ function standUebernehmen(g, ich) {
       blinkeWuerfelOnline();
     }
   }
+  /* Ein Fehlwurf wird an seiner Nummer erkannt, nicht an der Notiz: Die Notiz
+     gehört schon zum nächsten Zug, und eine langsame Leitung holt den Stand
+     womöglich erst danach. Die Nummer bleibt bis zum nächsten Fehlwurf
+     stehen – so sehen ihn alle Spieler, auch der, der ihn gewürfelt hat. */
+  const pechNr = Number(g.fehlwurfNr) || 0;
+  let neuerPech = false;
+  if (onlinePechNr === null) {
+    onlinePechNr = pechNr;   // erster Stand: nichts aus der Vergangenheit zeigen
+  } else if (pechNr > onlinePechNr) {
+    onlinePechNr = pechNr;
+    neuerPech = true;
+    const geworfen = Array.isArray(g.fehlwurfWuerfel) ? g.fehlwurfWuerfel.map(Number) : [];
+    zeigePech(geworfen, Number(g.fehlwurfVerloren) || 0,
+      String(g.fehlwurfNaechster || (spieler[S.dran] ? spieler[S.dran].name : "")));
+    S.gesperrt = true;
+    zeichne();
+  }
   const dran = spieler[S.dran];
-  if (dran && online && dran.id !== online.id) {
+  if (neuerPech && g.fehlwurf && g.note) {
+    hinweis(g.note, "schlecht");
+  } else if (dran && online && dran.id !== online.id) {
     hinweis("Warte auf " + dran.name + " …", "");
   } else if (g.note && neuerStand) {
     hinweis(g.note, g.fehlwurf ? "schlecht" : "");

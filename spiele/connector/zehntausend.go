@@ -44,6 +44,14 @@ type ZehnTausendGame struct {
 	// Fehlwurf ist nur ein Kennzeichen für die Seite: heißt der letzte Zug
 	// mit einem Fehlwurf geendet. Was geschah, steht in der Notiz.
 	Fehlwurf bool `json:"fehlwurf,omitempty"`
+	// Der letzte Fehlwurf bleibt mit Nummer, Würfeln, verlorenen Punkten und
+	// dem nächsten Spieler im Stand. Die Seite erkennt ihn an der Nummer; so
+	// sieht ihn auch ein Gerät mit langsamer Leitung, dessen Abruf erst nach
+	// dem nächsten Zug ankommt. Die Nummer steigt bei jedem Fehlwurf.
+	FehlwurfNr        int    `json:"fehlwurfNr,omitempty"`
+	FehlwurfWuerfel   []int  `json:"fehlwurfWuerfel,omitempty"`
+	FehlwurfVerloren  int    `json:"fehlwurfVerloren,omitempty"`
+	FehlwurfNaechster string `json:"fehlwurfNaechster,omitempty"`
 }
 
 // ztHoechstwert ist der höchste Wert, den sechs Würfel in einem Schritt
@@ -210,6 +218,10 @@ func ztFehlwurf(g *ZehnTausendGame, geworfen []int, name string) bool {
 	verloren := g.ZugPunkte
 	ztNaechster(g)
 	g.Fehlwurf = true
+	g.FehlwurfNr++
+	g.FehlwurfWuerfel = append([]int(nil), geworfen...)
+	g.FehlwurfVerloren = verloren
+	g.FehlwurfNaechster = g.Players[g.Current].Name
 	g.Note = name + " hat einen Fehlwurf (" + ztListe(geworfen) + ")"
 	if verloren > 0 {
 		g.Note += " – " + strconv.Itoa(verloren) + " Punkte sind weg."
@@ -237,6 +249,7 @@ func cloneZehnTausend(g *ZehnTausendGame) *ZehnTausendGame {
 	c.Wuerfel = append([]int(nil), g.Wuerfel...)
 	c.Gesichert = append([]bool(nil), g.Gesichert...)
 	c.WurfGesichert = append([]bool(nil), g.WurfGesichert...)
+	c.FehlwurfWuerfel = append([]int(nil), g.FehlwurfWuerfel...)
 	return &c
 }
 
