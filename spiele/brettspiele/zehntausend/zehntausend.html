@@ -1151,6 +1151,9 @@ body[data-stil="buben"] .wuerfelFeld::before{
     font-size:24px;line-height:1;touch-action:manipulation}
   #btnZurueck{display:none}
 }
+/* Läuft das Spiel im Connector, hat dessen Kopfzeile schon ein ×. Das eigene
+   × bleibt dort weg, damit am Handy nur eines zu sehen ist. */
+body.im-connector #btnSchliessen{display:none}
 
 /* ---- Red Reactor: Titel und Knopfaufschrift in Silber, Rot nur als LED-Akzent ---- */
 body[data-stil="buben"] .titel,
@@ -2864,6 +2867,8 @@ function initialisieren() {
     if (typeof window.tgZurueck === "function") window.tgZurueck();
     else location.href = "../../spiele.html";
   });
+  // Im Rahmen der Connector-Seite schließt dessen × die Partie.
+  if (window.parent && window.parent !== window) document.body.classList.add("im-connector");
   $("btnSchliessen").addEventListener("click", () => {
     // Im Connector dieselbe Funktion wie das × am PC: nur den Rahmen leeren,
     // nicht den Raum verlassen und keine Partie löschen.
