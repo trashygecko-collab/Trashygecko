@@ -70,6 +70,10 @@
   // erst versuchen, den Tab zu schließen (er wurde vom Connector geöffnet) und
   // sonst wie bisher auf den Connector umleiten.
   function weg(hinweis) {
+    // Wer die Partie verlässt, sendet kein Lebenszeichen mehr. Ohne dieses
+    // Stoppen liefe der Wächter im Rahmen weiter und hielte einen Platz
+    // frisch, den der Spieler gerade aufgegeben hat.
+    clearInterval(takt);
     if (imRahmen) {
       rahmenMelden("verlassen", hinweis);
       return;
@@ -215,6 +219,9 @@
       .catch(function () { laeuft = false; });
   }
   takt = setInterval(wachen, 2500);
+  // Merker für wuerfel-common.js: Dieser Takt fragt /api/imspiel bereits.
+  // Ein zweiter Takt dort wäre derselbe Ruf doppelt.
+  window.TGNetzTaktLaeuft = true;
   setTimeout(wachen, 1200);
 
   // Zurückgeholter Tab: sofort nachsehen statt bis zum nächsten Takt zu warten.

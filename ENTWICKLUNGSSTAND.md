@@ -16,6 +16,87 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 14.12.2026 · Online-Spiele: überlappende Statusrufe waren die Ursache der Aussetzer
+
+**Gemessen zuerst** (Chromium, echter Connector auf Port 8766, zwei Spieler in `TG-HALLE`, Kniffel über die Spielkarte geöffnet, Spiel im Rahmen, zusätzlich UNO). Zeitachse je `fetch` mit `Date.now()`, Parallelität der offenen Rufe, MutationObserver im Rahmen, Long Tasks, CDP-Profiler; gedrosselt mit `Emulation.setCPUThrottlingRate` und `Network.emulateNetworkConditions`.
+
+| Fall | `/api/kniffel` | gleichzeitig offen | Rahmen im Leerlauf |
+|---|---|---|---|
+| Ruhe, ohne Drosselung, 12 s | 18 Rufe | – | wenig |
+| Ruhe, **1200 ms Latenz**, 14 s | **21 Rufe**, Antwort 1235 ms | **5** | **39 Mutationen / 12 s** |
+| nach der Änderung, 1200 ms, 14 s | 9 Rufe, Antwort max 1236 ms | **1** | **0 Mutationen / 8 s** |
+
+**Ursache:** Der Takt der Brücke (`TGBruecke`, `taktStarten`) rief `refresh()` jede Sekunde, ohne zu prüfen, ob der vorige Ruf schon beantwortet war. Auf schwacher Leitung (Handy, 400–1200 ms) liefen bis zu fünf `/api/kniffel`-Rufe gleichzeitig; ihre Antworten kamen in beliebiger Reihenfolge an und jede schob den Stand erneut in den Rahmen. Der Rahmen baut bei **jedem** `stand` die Anzeige vollständig neu auf (`render()` mit `innerHTML=""` für Spieler, Würfel, Punkte) – auch wenn sich nichts geändert hatte. Dazu kostete eine Aktion zwei Wegstrecken: `gameApiAction()` warf den Stand aus der Antwort weg, `senden()` holte ihn mit einem zweiten GET. Auf dem PC ist das Rechnen billig (Profil bei 4× CPU und 400 ms: `renderScore` 10 ms/12 s, keine Long Tasks) – die Aussetzer entstanden durch die Überlappung und die Anzeige, die auf die Reihenfolge der Antworten wartet, nicht durch einen einzelnen langen Task.
+
+**Änderung (`connector.html`, Brücke; beide Kopien):**
+1. `refresh()` ist jetzt ein Wächter um `refreshJetzt()`: läuft schon ein Ruf, kommt der laufende Stand zurück, kein zweiter Ruf.
+2. `standSchieben()` vergleicht den Stand als JSON und schickt ihn nur bei Änderung; der Schlüssel wird erst nach dem Absenden gesetzt.
+3. Der Vergleich steht **vor** `vorStand`, weil Spiele wie UNO dort selbst schieben; nach einem neuen Dokument (`zuhoeren`, `an`) wird einmal neu geschickt.
+4. `gameApiAction()` gibt den Stand aus der Antwort zurück, `senden()` zeigt ihn sofort – eine Wegstrecke statt zwei.
+
+**Nachher:** Klick auf „WÜRFELN“ bei 4× CPU und 400 ms Latenz: sichtbare Änderung nach **426 ms** (eine Wegstrecke), 41 Mutationen; im Leerlauf **0 Mutationen/8 s** (vorher 39/12 s). Keine Long Tasks. Seite mitten in der Partie neu geladen: Rahmen kommt zurück, Brett mit beiden Spielern und Runde sichtbar – die Zehn-Minuten-Wiederverbindungsregel (`WIEDERHERSTELLUNG_FRIST`, `netz.js`, `/api/imspiel`) wurde nicht angefasst.
+
+**UNO (Kartenspiel):** zwei Spieler, gleicher Aufbau; `/api/uno` und `/api/zustand` je höchstens 1 gleichzeitig offen, keine Long Tasks. Der Stand wird nur einmal geschickt (im Stand-Vergleich nachgewiesen), die Lobby der Spielseite baut sich im Rahmen trotzdem ~1,5-mal je Sekunde neu auf (15 Aufbauten/10 s); allein geöffnet 0. Das ist ein Rest in der Spielseite, messbar ohne Blockade (keine Long Tasks, Profil ohne Anteil an der Rechenzeit) und nicht der Netzwerkweg – offen notiert.
+
+**Kontrolle:** beide Ablagen byte-gleich (`connector.html` `96a35ef2…`, `connector-online/connector.html` `102900e1…`), Spielregeln, Takte der Spiele und `netz.js` unverändert, nichts committet.
+
+## 14.12.2026 · Retro-Emulator (dingbat): die Bildausgabe war der Engpass, nicht die Emulation
+
+**Gemessen zuerst** (Chromium 159, echter Connector auf Port 8766, Spiele aus der Liste, jede Messung 6 s nach 3 s Warmlauf). Emulationszeit entsteht durch Umwickeln von `Module._loop_tick`, Bildzeit über `requestAnimationFrame`, `WebGL2RenderingContext.texSubImage2D`/`drawArrays` und Long-Task-Beobachtung.
+
+| Fall | FPS | rAF-Abstand | Emulation je Bild | JS je Tick |
+|---|---|---|---|---|
+| GBA Mario Kart, direkt, mit Grafikkarte | 60,1 | 16,68 ms | 1,97 ms (p95 3,4) | 2,41 ms |
+| GBA Bomberman, Connector-Rahmen, mit Grafikkarte | 60,1 | 16,68 ms | 0,58 ms | 0,99 ms |
+| GB Mario Land 2, Connector-Rahmen, mit Grafikkarte | 60,1 | 16,68 ms | 1,17 ms | 1,59 ms |
+| GBA Mario Kart, **ohne Hardware-Beschleunigung** | **7,5** | 137,6 ms | 1,01 ms | 2,28 ms |
+
+Die Emulation war nie der Engpass: 0,6–2,0 ms je Bild bei 16,7 ms Zeit. Ohne Hardware-Beschleunigung standen je Bild **48 Long Tasks mit 153 ms** an, davon nur 2,3 ms eigenes JS – die Zeit lag im Zusammensetzen der Leinwand. Drei Gegenproben im selben Lauf: Leinwand versteckt **50,0 FPS**, Leinwand auf 240 × 160 gesetzt **60,2 FPS**, mit Grafikkarte bei 1920 × 1080 **60,2 FPS** (Leinwand 1542 × 1028 CSS-Pixel). Damit war klar: die Kosten hängen an der Pixelzahl der Leinwand, nicht am Kern.
+
+**Ursache:** `glScale()` gab immer 4 zurück (GBA-Leinwand 960 × 640, GB 640 × 576), obwohl der Filter „None“ im Fragment-Shader nur den Texel durchreicht (`u_filter == 0`). 16-mal so viele Pixel wurden je Bild hochgeladen, schattiert und zusammengesetzt – für dasselbe Bild. Das erklärt auch die gemeldeten ~28 FPS: auf einem Gerät mit schwacher oder fehlender Grafikkarte ist genau dieser Weg der teuerste.
+
+**Änderung (`app/index.js`, `glScale`):** „None“ zeichnet jetzt in voller Konsolengröße (240 × 160 bzw. 160 × 144); der Browser vergrößert mit `image-rendering: pixelated` (stand schon in `styles.css`), also genauso NEAREST wie der Shader. Die Filter „LCD grid“, „hq4x“ und „xBR“ bleiben bei 4, „RGB“ bei 6, weil sie Ausgabepixel brauchen. Aufnahmen, Screenshots und Miniaturbilder lesen weiter die native Framebuffer-Kopie (`nativeFrameCanvas`), ihre Auflösung ändert sich nicht.
+
+**Nachher gemessen:** ohne Hardware-Beschleunigung 1600 × 900 **57,1 FPS** (rAF 17,6 ms, vorher 7,5), im Connector-Rahmen **60,1 FPS** (vorher dort nicht messbar, dieselbe Ursache), mit Grafikkarte unverändert **60,1 FPS** (Mario Kart 365 Ticks in 6,07 s, Emulation 1,99 ms, JS 2,43 ms), GB im Rahmen **60,1 FPS**. Bild geprüft: Mario Kart und Mario Land 2 im Rahmen scharf und farbrichtig.
+
+**Link-Kabel:** Zwei Browser-Kontexte, beide Bomberman im selben Raum, verbinden sich selbst (Rollback-Modus). Beide Seiten **60,1 FPS**, rAF 16,68 ms, JS 2,3–2,5 ms, „Disconnect Link Cable“ sichtbar – die Optimierung berührt den Netzwerkweg nicht, es wird weiter nur Eingabe getauscht.
+
+**Kontrolle:** `node --check app/index.js` grün; beide Ablagen byte-gleich (`index.js` `21242095…`). WebSocket, Audio und Worker wurden nicht angefasst; geprüft ist, dass sie im Messfenster keine Zeit kosten (Audio und Statusabfragen liegen in den 2,4 ms JS je Tick).
+
+**Grenzen:** Die gemeldeten 28 FPS konnte ich auf diesem PC mit Grafikkarte nicht nachstellen – dort liefen alle drei Spiele schon vor der Änderung mit 60. Gemessen ist der Fall ohne Hardware-Beschleunigung (7,5 → 57/60). Kein echtes Handy, keine vollständige Partie in Mario Kart oder Bomberman (nur Startbildschirm und Link-Verbindung). Nicht committet.
+
+---
+
+## 14.12.2026 · Gecko Wars: Online-Partie über den Connector
+
+**Befund:** Gecko Wars hatte keine Online-Anbindung. In `multiplayer-register.js` fehlte der Eintrag, es gab keinen Server-Endpunkt und keine Logik in der Spielseite. Der Connector zeigte nur „Am Gerät spielen“.
+
+**Neu:** Register-Eintrag `geckowars` (Tisch, 2 Spieler, `profil: runde`), Route `/api/geckowars` mit Tischverwaltung (Host schreibt den Stand, Gast schickt Züge, der Server führt nur den Tisch) und `js/online.js` in der Spielseite. Der Host rechnet die Partie; der Gast zeichnet den Stand und schickt Winkel, Kraft, Waffe, Bewegung und „Feuer“. Krater, Geschosse, Treffer und Zugwechsel kommen vom Host.
+
+**Schnittstelle:** GET `?room=…&id=…` liefert `{game, du}`; POST `create`, `join`, `start`, `input`, `snapshot`, `leave`, `reset`. Stand höchstens 1 MiB, Seed-Prüfung gegen alte Stände.
+
+**Tests (Chromium, echter Connector, Port 8766):** Einzelspieler unverändert (2 Spieler, Schuss löst aus, keine Seitenfehler). „Am Gerät spielen“ öffnet ohne Online-Overlay. Online mit zwei Clients (PC-Host, Handy-Gast 390 × 844): Tisch öffnet, Gast tritt bei, Host startet, beide sehen Zug, Wind und HP gleich. Schuss des Hosts: HP 100 → 71 auf beiden Seiten, 1 Krater auf beiden; Gast-Ziel 135°/88 % kommt beim Host an, Geschoss erscheint auf beiden, Zug wechselt hin und zurück. `go vet` und `go test ./...` in `connector` (153,7 s) und `connector-online` (64,5 s) grün; Testtabellen um `geckowars` ergänzt (62 → 63 Spiele).
+
+**Grenzen:** Nur zwei Spieler, ein Kämpfer je Seite (die Online-Runde startet fest mit dieser Auswahl). Kein echtes Android-Gerät, nur Chromium mit Handy-Ansicht. Der Gast zeichnet den Stand im 120-ms-Takt und rechnet Geschosse dazwischen weiter; bei sehr schlechter Verbindung kann das sichtbar nachziehen. Nicht committet.
+
+---
+
+## 14.12.2026 · Gecko Volley: Schleimwesen und runde Trefferfläche
+
+**Auftrag:** Die beiden Figuren als kleine, dicke Schleimwesen aufwerten; Ballkontakt am runden Kopf statt an einer Ellipse.
+
+**Grafik:** `drawGecko` neu: runder Blob-Körper (48 px) mit Radialverlauf, Glanzlicht, Bauch, unterem Schatten, Schleimsaum, Ärmchen, Kamm je Stil, großen Augen mit Blick zum Ball, Wangen, Blinzeln. Ruheatmung, Wackeln, Landestauchung (0,76), Sprungstreckung (1,08), Trefferstauchung (0,72). Gesicht nach dem Treffer wieder neutral.
+
+**Treffer:** Kreis um den Körpermittelpunkt (R 46, Ball 19) statt Ellipse 63 × 73. Ball wird am Kontaktpunkt herausgesetzt und am Kreis gespiegelt; Vorwärtsanteil mindestens 380 + 0,2 · Laufgeschwindigkeit, Aufwärtsanteil mindestens 250–380 je Trefferhöhe. Server (`geckovolley.go`) rechnet gleich.
+
+**Tests:** Treffer oben, seitlich, schräg oben, schräg unten, am Rand: alle getroffen, Abstand 66 px, Ball nach außen, vorwärts und aufwärts; 4 px außerhalb kein Treffer; Treffer im Sprung (y 380) erkannt; Landung squash 0,78; Absprung stretch 1,08. 30-s-Partie: 2 : 6, 8 Punktewechsel, keine NaN, keine Seitenfehler. Bildrate 390 × 844 dpr 3, 4× CPU: 57,0 fps (vorher 58,0), 1 Bild > 34 ms; 360 × 800: 58,3 fps; PC 59,9/59,3 fps. `go test ./...` in beiden Connector-Ordnern grün.
+
+**Grenzen:** Nur Chromium mit 4-facher CPU-Drossel, kein echtes Android-Gerät. Online mit zwei Clients geprüft (58,8 fps), aber im Testbrowser ohne WebSocket (HTTP-Weg). Nicht committet.
+
+**Sicherung:** `arbeit/temp/ausgelagert-2026-12-09/Homepage/sicherung-aus-arbeitskopie/gecko-volley-2026-12-14-blobs/`.
+
+---
+
 ## 10.12.2026 · Mario Land 2: +$12 der Posen ist $80, Münze entfällt
 
 **Frage:** Ist das Byte `+$12` (`$A2A9`) bei den Posenrekorden wirklich `$80`, damit die Münze unter einem `$01`-Block entfällt?

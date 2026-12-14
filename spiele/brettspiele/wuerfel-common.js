@@ -117,7 +117,10 @@ window.WG = (() => {
     };
     const bereit = (async () => { await da(); await seite(); })();
     setInterval(da, presenceTakt);
-    setInterval(seite, takt);
+    // netz.js fragt /api/imspiel auf denselben Seiten schon im selben Takt
+    // (2,5 s). Ein zweiter Lauf wäre derselbe Ruf doppelt, deshalb gibt es
+    // hier nur einen Takt: entweder netz.js oder dieser.
+    if (!window.TGNetzTaktLaeuft) setInterval(seite, takt);
     document.addEventListener("visibilitychange", seite);
     return bereit;
   }

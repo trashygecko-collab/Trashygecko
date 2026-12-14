@@ -2965,7 +2965,11 @@ async function gameApiAction(gameId, action, data={}){
   tttStatus(detail||"Die Spielaktion ist fehlgeschlagen.");
   return false;
  }
- return true;
+ // Der neue Stand kommt mit der Antwort. Wer eine Aktion schickt, sieht sie
+ // damit nach einer Wegstrecke statt nach zweien (Aktion + nächster Takt).
+ let stand=null;
+ try{ stand=(await response.json()).game||null; }catch(e){ stand=null; }
+ return stand||true;
 }
 
 
@@ -4069,7 +4073,13 @@ const TGBruecke = (function () {
   // gehoert merkt je Fenster, an welchem Dokument die Zuhörer hängen. Ein
   // Rahmen behält beim Neuladen dasselbe Fenster-Objekt, bekommt aber ein neues
   // Dokument – daran erkennt die Brücke, dass sie neu anmelden muss.
-  const takt = { timer: 0, letztes: null, gehoert: new WeakMap(), sendet: false };
+  // holt: ein Statusruf ist offen. Auf schwacher Leitung dauerte eine Antwort
+  // länger als der 1-s-Takt; bis zu fünf Rufe liefen gleichzeitig (gemessen),
+  // ihre Antworten kamen in beliebiger Reihenfolge an und bauten den Stand
+  // mehrmals hintereinander neu auf – das waren die Aussetzer.
+  // gesendet: der zuletzt in den Rahmen geschobene Stand.
+  const takt = { timer: 0, letztes: null, gehoert: new WeakMap(), sendet: false,
+                 holt: false, gesendet: null };
 
   function spielImRahmen() {
    const treffer = apiImRahmen();
@@ -4081,15 +4091,30 @@ const TGBruecke = (function () {
    if (!onlineModusAktiv()) return false;
    const spiel = spielImRahmen();
    if (!spiel || !game) return false;
+   // Denselben Stand nicht noch einmal schicken: Jedes `stand` baut im Spiel
+   // die Anzeige neu auf. Im 1-s-Takt wurde so die ganze Anzeige jede Sekunde
+   // neu gebaut, obwohl sich nichts geändert hatte. Der Vergleich steht VOR
+   // vorStand: Manche Spiele (UNO) schieben den Stand dort selbst hinein.
+   let grob;
+   try { grob = JSON.stringify(game); } catch (e) { grob = ""; }
+   if (grob && takt.gesendet === "g|" + grob) return false;
    // Manche Spiele brauchen vor dem Stand ihre Rolle (Marke, Gegner). Das ist
    // reine Anzeige – Netzwerk und Takt bleiben hier.
    if (k.vorStand) { try { k.vorStand(spiel.api, game); } catch (e) { /* egal */ } }
    let nutz;
    try { nutz = k.stand ? k.stand(game, spiel) : { spiel: game, ich: { id: sessionID } }; } catch (e) { return false; }
-   if (nutz === null || nutz === undefined || nutz === false) return false;
+   if (nutz === null || nutz === undefined || nutz === false) {
+    // vorStand hat schon geschoben: den Stand als gesendet merken.
+    takt.gesendet = grob ? "g|" + grob : null;
+    return false;
+   }
+   let schluessel;
+   try { schluessel = JSON.stringify(nutz); } catch (e) { schluessel = ""; }
+   if (schluessel && schluessel === takt.gesendet) return false;
    try {
     spiel.api.aktion("stand", nutz);
    } catch (e) { return false; }
+   takt.gesendet = schluessel;   // erst nach dem Absenden merken
    return true;
   }
 
@@ -4104,6 +4129,9 @@ const TGBruecke = (function () {
    } finally {
     takt.sendet = false;
    }
+   // Die Antwort der Aktion trägt den neuen Stand: sofort zeigen, statt auf
+   // den nächsten Takt zu warten.
+   if (ok && typeof ok === "object") standSchieben(ok);
    if (!ok) zeigeSpielHinweis("Verbindung unterbrochen – die Aktion wurde nicht gesendet.");
    refresh().catch(() => {});
    return ok;
@@ -4115,6 +4143,7 @@ const TGBruecke = (function () {
    try { dok = spiel.fenster.document; } catch (e) { return; }
    if (!dok || takt.gehoert.get(spiel.fenster) === dok) return;
    takt.gehoert.set(spiel.fenster, dok);
+   takt.gesendet = null;   // neues Dokument: es hat noch keinen Stand
    // Schnittstelle 2.0: Erst dieser Ruf sagt dem Spiel, dass der Connector den
    // Stand fuehrt (start({online:...})). Ohne ihn haelt sich das Spiel fuer
    // ein lokales Spiel und fuehrt seine Knoepfe selbst aus - deshalb konnte
@@ -4148,6 +4177,16 @@ const TGBruecke = (function () {
   }
 
   async function refresh() {
+   // Ein Ruf zur Zeit (siehe takt.holt): Der nächste Takt holt erst wieder,
+   // wenn der vorige beantwortet ist. Der laufende Stand bleibt so lange
+   // stehen – nichts flackert, nichts kommt in falscher Reihenfolge an.
+   if (takt.holt) return takt.letztes;
+   takt.holt = true;
+   try { return await refreshJetzt(); }
+   finally { takt.holt = false; }
+  }
+
+  async function refreshJetzt() {
    // Jeder Durchlauf entscheidet neu, ob ein Startknopf oben steht.
    zeigeLos(null);
    let game = null;
@@ -4155,7 +4194,13 @@ const TGBruecke = (function () {
     const antwort = await fetch(k.api + "?room=" + encodeURIComponent(activeRoom) + "&id=" + encodeURIComponent(sessionID), { cache: "no-store" });
     // 404 heißt bei manchen Spielen "noch keine Partie im Raum" – dann gilt der
     // Leerzustand der Brücke statt eines stehengebliebenen Platzhalters.
-    if (!antwort.ok && antwort.status !== 404) return;
+    // Andere Absagen (403, 409, 5xx) heißen: Der Server kennt den Tisch nicht
+    // mehr – nach einem Neustart ist die Partie weg. Spiele mit eigenem
+    // Aufräumen erfahren das hier, statt ein totes Brett stehen zu lassen.
+    if (!antwort.ok && antwort.status !== 404) {
+     if (k.keinTisch) { try { k.keinTisch(); } catch (e) { /* egal */ } }
+     return;
+    }
     if (antwort.ok) game = (await antwort.json()).game;
    } catch (e) { return; }
    takt.letztes = game;
@@ -4228,6 +4273,7 @@ const TGBruecke = (function () {
    if (!activeRoom || !sessionID) return false;
    if (k.start) { try { k.start(spiel.api); } catch (e) { /* Spiel startet beim ersten Stand */ } }
    taktStarten();
+   takt.gesendet = null;   // frisch geöffnet: Stand einmal schicken
    if (takt.letztes) standSchieben(takt.letztes);
    refresh().catch(() => {});
    return true;
@@ -4541,6 +4587,37 @@ const BRUECKE_SCHWIMMEN = TGBruecke.anmelden({
 
 /* Skyjo über die generische Brücke: Stand über aktion("stand", {spiel, ich}),
    Absichten als skyjo:*. 2 bis 8 Plätze. */
+// Der Server hält die Partie nur im Speicher. Nach einem Neustart (jede
+// Veröffentlichung) antwortet /api/skyjo mit 403 oder 404. Ohne Meldung blieb
+// das Brett stehen und nahm keine Klicks mehr an – beide Spieler sahen ein
+// totes Spiel. skyjoWeg räumt das genau einmal auf.
+let skyjoWeg = false;
+// Einmal aufräumen: Brett zu, Meldung in der Raumzeile, Knopf für einen neuen
+// Tisch. Die Statusbox taugt dafür nicht – der Durchlauf leert sie, sobald
+// keine Partie mehr im Raum steht.
+function skyjoTischWeg() {
+ if (skyjoWeg) return;
+ skyjoWeg = true;
+ spielSchliessen();
+ // Die Statusbox leert der Durchlauf, sobald keine Partie mehr im Raum steht.
+ // Die Raumzeile bleibt stehen, bis wieder ein Tisch da ist.
+ const zeile = document.getElementById("roomstatus");
+ if (!zeile) return;
+ zeile.textContent = "Skyjo: Die Partie ist nicht mehr am Server (Neustart).";
+ zeile.hidden = false;
+ const neu = document.createElement("button");
+ neu.type = "button";
+ neu.className = "open-game";
+ neu.textContent = "Tisch eröffnen";
+ neu.onclick = () => BRUECKE_SKYJO.senden("create", {});
+ zeile.appendChild(neu);
+}
+
+// Sobald wieder ein Tisch da ist, verschwindet die Meldung.
+function skyjoWegZeileWeg() {
+ const zeile = document.getElementById("roomstatus");
+ if (zeile && (zeile.textContent || "").indexOf("Skyjo: Die Partie ist nicht mehr") === 0) setRoomStatus("");
+}
 const BRUECKE_SKYJO = TGBruecke.anmelden({
  id: "skyjo", api: "/api/skyjo", spielName: "Skyjo", praefix: "skyjo", statusId: "skyjo",
  takt: { spiel: 1000 },
@@ -4555,12 +4632,21 @@ const BRUECKE_SKYJO = TGBruecke.anmelden({
   neu: "reset"
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
- stand: game => { currentSkyjoGame = game; return { spiel: game, ich: { id: sessionID } }; },
- ohneStand: () => ({
-  text: "Skyjo: noch kein Tisch im Raum.",
-  knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_SKYJO.senden("create", {}) }]
- }),
+ stand: game => { skyjoWeg = false; skyjoWegZeileWeg(); currentSkyjoGame = game; return { spiel: game, ich: { id: sessionID } }; },
+ // Kein Tisch mehr am Server: Brett schließen und einen neuen anbieten.
+ keinTisch: () => skyjoTischWeg(),
+ ohneStand: () => {
+  // Ein offenes Brett ohne Partie am Server ist tot – dann aufräumen. Ohne
+  // offenes Brett ist das nur der leere Raum und bleibt still.
+  if (framePartie && framePartie.gameId === "skyjo") skyjoTischWeg();
+  return {
+   text: "Skyjo: noch kein Tisch im Raum.",
+   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_SKYJO.senden("create", {}) }]
+  };
+ },
  status: (game, ich, liste) => {
+  // Ein Tisch ist wieder da: Meldung und Merker zurücksetzen.
+  skyjoWeg = false; skyjoWegZeileWeg();
   const stand = liste.map(p => p.name + " " + p.gesamt).join(" · ");
   if (game.status === "active") {
    if (game.phase === "between") return "Skyjo – Runde " + game.runde + " beendet: " + stand + ". " + (game.notiz || "");
@@ -4571,8 +4657,11 @@ const BRUECKE_SKYJO = TGBruecke.anmelden({
   return "";
  },
  knoepfe: (game, ich) => ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("skyjo"), null, "online") }] : [],
- lobbyStatus: (game, ich, liste) => "Skyjo: " + liste.map(p => p.name).join(", ") + " am Tisch – " +
-  (liste.length < 2 ? "mindestens zwei Plätze nötig, der Gastgeber startet." : "der Gastgeber startet, weitere Spieler können mitspielen."),
+ lobbyStatus: (game, ich, liste) => {
+  skyjoWeg = false; skyjoWegZeileWeg();
+  return "Skyjo: " + liste.map(p => p.name).join(", ") + " am Tisch – " +
+   (liste.length < 2 ? "mindestens zwei Plätze nötig, der Gastgeber startet." : "der Gastgeber startet, weitere Spieler können mitspielen.");
+ },
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("skyjo", ich)
 });
 

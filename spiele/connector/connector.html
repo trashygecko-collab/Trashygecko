@@ -282,21 +282,6 @@ small{color:var(--c-leise)}
  .chat-send-row button{width:auto}
 }
 
-#game-status{line-height:1.45;margin-top:12px;box-sizing:border-box;min-height:140px;display:flex;flex-direction:column;gap:8px;justify-content:flex-start}
-/* Kein offenes Spiel: kein Kasten, kein Text – nur die Überschrift bleibt. */
-#game-status.leer{display:none}
-/* Eine Statuszeile trägt rechts ihren festen Schließen-Knopf (×). Damit lässt
-   sich ein altes Spielangebot aus dem eigenen Status nehmen, ohne die Partie
-   am Server zu beenden. */
-#game-status .status-zeile{display:flex;align-items:flex-start;gap:10px;width:100%}
-#game-status .status-zeile>span{flex:1 1 auto;min-width:0}
-#game-status .status-zu{flex:0 0 auto;width:30px;height:30px;padding:0;border-radius:50%;
- border:1px solid var(--c-rahmen);background:none;color:var(--c-sanft);
- font-size:15px;line-height:1;cursor:pointer}
-#game-status .status-zu:hover{color:var(--c-knopf-text);border-color:var(--c-akzent)}
-@media(max-width:700px){
- #game-status .status-zu{width:34px;height:34px;font-size:17px}
-}
 /* Aufklappbarer Kopf der Bereiche (Lokale Verbindung). */
 details summary{cursor:pointer;font-size:20px;font-weight:bold;color:var(--c-akzent-2);padding:2px 0;outline:none}
 details summary::-webkit-details-marker{display:none}
@@ -364,7 +349,6 @@ html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn.admin::afte
 /* Begrüßung für Neue: eigener kleiner Kasten mit genau einem Knopf. */
 #chat .willkommen{border:1px solid var(--c-rahmen-40);border-radius:9px;padding:10px 12px;margin:8px 0;background:var(--c-flaeche-3)}
 #chat .willkommen b{color:var(--c-akzent)}
-#chat .willkommen button{display:block;width:100%;margin-top:8px;padding:9px 10px;min-height:40px;font-size:15px}
 .mute-popover{margin-top:4px;padding:6px;background:var(--c-flaeche-3);border:1px solid var(--c-akzent);border-radius:6px;display:flex;align-items:center;gap:6px;font-size:13px;flex-wrap:wrap}
 .mute-popover button{padding:4px 8px;font-size:12px;border-radius:4px}
 .mute-list-tag{color:var(--c-fluester);font-size:12px;margin-top:4px}
@@ -425,9 +409,11 @@ html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn.admin::afte
 .zr-partien{display:flex;flex-direction:column;gap:7px;margin:6px 0}
 .zr-partie{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:9px 11px;border:1px solid var(--c-rahmen);border-radius:10px;background:var(--c-flaeche-3)}
 .zr-partie b{font-weight:700}
-.zr-partie small{display:block;color:var(--c-leise);font-weight:normal}
+.zr-partie-aktionen{display:flex;gap:6px;align-items:center}
 .zr-partie button{font:inherit;font-size:13px;padding:7px 11px;border-radius:8px;border:1px solid var(--c-akzent);background:transparent;color:var(--c-akzent);cursor:pointer}
 .zr-partie button:hover{background:var(--c-akzent);color:var(--c-bg)}
+.zr-partie button.zr-zu{border-color:var(--c-rahmen);color:var(--c-leise)}
+.zr-partie button.zr-zu:hover{background:var(--c-rahmen);color:var(--c-bg)}
 .name-tipp{display:block;margin-top:8px;font-size:11px;color:var(--c-leise);line-height:1.4}
 
 /* Grafikstil: gehoert dem Spieler, nicht dem Raum – steht oben, ohne Reiter. */
@@ -466,8 +452,8 @@ html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn.admin::afte
  padding:12px 10px;border:1px solid var(--c-rahmen);border-radius:8px;background:var(--c-flaeche-2);
  color:var(--c-akzent);text-decoration:none;font-size:16px;text-align:center;line-height:1.3}
 .solo-link:hover{border-color:var(--c-rahmen-2);background:var(--c-flaeche-3)}
-/* Status und Link unter der Spieleliste: gleicher stiller Stil wie der
-   Spielstatus im Multiplayer. */
+/* Status und Link unter der Spieleliste: gleicher stiller Stil wie die
+   Hinweiszeile im Multiplayer. */
 #soloListe .empty{margin:10px 0 0;padding:9px 12px;text-align:center;
  border:1px solid var(--c-rahmen-20);border-radius:6px;background:var(--c-flaeche-2);
  color:var(--c-leise);font-size:13px;line-height:1.35;font-style:italic}
@@ -482,7 +468,7 @@ html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn.admin::afte
  border:1px solid var(--c-rahmen-20);border-radius:6px;cursor:pointer}
 .solo-schalter:hover{border-color:var(--c-rahmen-55);background:var(--c-flaeche-3);color:var(--c-akzent)}
 /* Adresse und QR-Code: ein Knopf, der aufklappt. Die Überschrift sieht aus
-   wie "Anwesende Spieler" und "Spielstatus". */
+   wie "Anwesende Spieler". */
 #addressbox{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
 #addressbox summary{font-size:12px;font-weight:normal;letter-spacing:1px;
  text-transform:uppercase;color:var(--c-leise);line-height:1.4;padding:2px 0}
@@ -506,7 +492,6 @@ html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn.admin::afte
 .games-main{min-width:0}
 .games-side{background:var(--c-flaeche-2);border:1px solid var(--c-rahmen-2);border-radius:10px;padding:10px 12px}
 .games-side h3{margin:0 0 6px;font-size:14px;color:var(--c-akzent)}
-.games-side #game-status,.games-side #game-status.leer{margin-top:0}
 /* --- Kleine Handys (etwa 6 Zoll): eine Spur kompakter, aber lesbar ------ */
 @media(max-width:600px){
  body{padding:4px 1px 6px}
@@ -532,7 +517,6 @@ html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn.admin::afte
  /* Vollbild-Knopf nicht mehr schwebend: auf dem Handy deckte er beim Scrollen
     die Knöpfe zu. Er sitzt jetzt oben rechts im Kopf und scrollt mit. */
  #fullscreenBtn{position:absolute;top:4px;right:8px;font-size:16px;padding:7px 10px;opacity:.88}
- #game-status{margin-top:6px}
  /* Chat: flacher, die Eingabe bleibt beim Lesen unten kleben. */
  #chat{height:380px;padding:8px;font-size:14px;line-height:1.35}
  .chat-compose{position:sticky;bottom:0;background:var(--c-flaeche-2);padding-top:6px;gap:6px}
@@ -601,12 +585,10 @@ body.griff-aktiv iframe{pointer-events:none}
    die ganze Seite); die Eingabe sitzt unten in diesem Block. Die Seite
    scrollt, damit Spiel und Auswahl erreichbar bleiben. */
 @media (max-width:1023px){
- /* Reihenfolge am Handy: Einstellungen, Spieler, Spielstatus, dann der
-    Chat. Über der Eingabezeile bleibt so genug Platz für das Smiley-Fenster. */
+ /* Reihenfolge am Handy: Einstellungen, Spieler, dann der Chat. Über der Eingabezeile bleibt so genug Platz für das Smiley-Fenster. */
  #linkeSpalte #einstellungen{order:1}
  #linkeSpalte #zentrale{order:2}
  #linkeSpalte #roomstatus{order:2}
- #linkeSpalte #spielstatus{order:3}
  #linkeSpalte #chatbox{order:4}
  /* Spieler kompakt: keine 16-px-Titelabstaende, kein Rest unter der Liste. */
  #linkeSpalte #zentrale{margin:0;padding:6px 12px}
@@ -676,7 +658,6 @@ body.griff-aktiv iframe{pointer-events:none}
    "Runde anbieten" folgt direkt - nichts ueberlagert etwas. */
 @media (max-width:600px){
   background:var(--c-flaeche-3);border:1px solid var(--c-rahmen);border-radius:10px}
- #game-status{min-height:0}
  .solo-gruppe{margin:16px 0 0}
  .solo-raster{gap:9px;grid-auto-rows:auto}
  .solo-link{min-height:56px;padding:10px 8px;font-size:17px;line-height:1.25;
@@ -789,16 +770,6 @@ body.griff-aktiv iframe{pointer-events:none}
 #einstellungen[data-verbindung="weg"]>summary::before,
 #einstellungen[data-verbindung="ende"]>summary::before,
 #einstellungen[data-verbindung="dateien"]>summary::before{background:var(--c-getrennt)}
-/* Spielstatus: links unter den Einstellungen und über dem Chat, auf PC und
-   Handy derselbe Block. Vorher stand er rechts unter der Spieleauswahl; bei
-   offener Partie war die rechte Spalte verdeckt. */
-#spielstatus{margin:0;padding:8px 12px;background:none;border:none;
- border-bottom:1px solid var(--c-rahmen);border-radius:0}
-#spielstatus #game-status{margin-top:4px;min-height:0}
-/* Leere Überschrift: Steht kein Inhalt darunter, fällt der Abstand darunter
-   weg – sonst bleiben 15 px Leerraum unter „Spielstatus“. */
-#spielstatus:has(#game-status.leer) .multi-titel{margin-bottom:0}
-#spielstatus:has(#game-status.leer){padding-bottom:4px}
 #einstellungen>summary{cursor:pointer;padding:7px 12px;font-size:12px;
  font-weight:normal;line-height:1.4;letter-spacing:1px;text-transform:uppercase;
  color:var(--c-leise);list-style:none}
@@ -848,8 +819,8 @@ html[data-stil="maedchen"] body.connector-seite #linkeSpalte .name-tipp{color:#4
 #spielVoll:hover,#spielZu:hover{border-color:var(--c-aktiv);color:var(--c-akzent)}
 /* „LOS“ in der Kopfzeile der Spielspalte – rechts neben dem Spielnamen,
    links neben dem Vollbildsymbol. Es steht nur dort, solange die Runde im
-   Raum noch nicht gestartet ist; die Aktion kommt unverändert aus dem
-   Spielstatus (kein zweiter Startweg). */
+   Raum noch nicht gestartet ist; die Aktion kommt unverändert aus den
+   Knöpfen der Spielabfrage (kein zweiter Startweg). */
 #losKnopf{display:none;flex:0 0 auto;height:32px;padding:0 12px;border-radius:8px;
  border:1px solid var(--c-rahmen-2);background:var(--c-flaeche-3);color:var(--c-text);
  font:inherit;font-size:13px;font-weight:700;letter-spacing:.06em;cursor:pointer}
@@ -861,6 +832,12 @@ body.spiel-offen #rechtsKopf.mit-los #losKnopf{display:inline-flex;align-items:c
 #rechtsKopf.mit-los #spielVoll{margin-left:0}
 body.spiel-offen #spielVoll{display:inline-flex;align-items:center;justify-content:center}
 #uebersicht{min-width:0}
+/* Die Spieleübersicht liegt direkt auf der Seite: kein eigener Kasten mit
+   Hintergrund, Rahmen, Rundung oder Polsterung und kein Außenabstand.
+   Sonst zog der allgemeine Abschnittsstil ("section") einen zweiten Rahmen
+   um Filter, Highlights und Kategorien, mit einem schmalen Rand zum
+   Seitengrund. Karten, Filter und Gruppen bleiben unverändert. */
+#modusbox{padding:0;margin:0;background:none;border:none;border-radius:0}
 body.spiel-offen #uebersicht{display:none}
 .name-box{margin:0}
 /* Das Namenskästchen war 10 px höher als nötig: über und unter der Zeile
@@ -876,27 +853,24 @@ body.spiel-offen #uebersicht{display:none}
   height:100dvh;max-height:100dvh;overflow:hidden;align-items:stretch;gap:0}
  #linkeSpalte{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;
   overflow:hidden;margin:0;padding:0;border-right:1px solid var(--c-rahmen)}
- /* Mädchen: Spieler, Einstellungen und Spielstatus teilen sich einen
-    vertikalen Rollbalken. Klassisch und Buben behalten ihre zwei Bereiche. */
+ /* Mädchen: Spieler und Einstellungen teilen sich einen vertikalen
+    Rollbalken. Klassisch und Buben behalten ihre zwei Bereiche. */
  /* flex:0 0 auto – der obere Bereich schrumpft nicht, sonst nimmt sich der
     Chat den Platz und die Einstellungen rutschen aus dem Bild. */
  html[data-stil="maedchen"] .links-rolle{display:block;flex:0 0 auto;min-height:0;
   max-height:62vh;overflow-y:auto;overscroll-behavior:contain}
  html[data-stil="maedchen"] #linkeSpalte #zentrale{flex:0 0 auto;max-height:none;
   overflow:visible}
- html[data-stil="maedchen"] #linkeSpalte #spielstatus{flex:0 0 auto;max-height:none;
-  overflow:visible}
  /* Spieler kompakt unter dem Kopf. */
  #linkeSpalte #zentrale{flex:0 1 auto;max-height:30vh;overflow-y:auto;margin:0;
   padding:8px 12px;border-bottom:1px solid var(--c-rahmen);border-radius:0;background:none}
  #linkeSpalte #zr-titel,#linkeSpalte #zr-hinweis{display:none}
  #linkeSpalte #zentrale .multi-titel{margin:2px 0 4px;font-size:10px;letter-spacing:.08em}
- /* "Anwesende Spieler" bleibt so groß wie "Adresse" und "Spielstatus". */
+ /* "Anwesende Spieler" bleibt so groß wie "Adresse". */
  #linkeSpalte #zentrale #zr-spielerTitel{font-size:12px;letter-spacing:1px}
  #linkeSpalte .zr-spieler{max-height:none;margin:0 0 4px}
  #linkeSpalte .zr-partien{max-height:none;margin:0}
  #linkeSpalte #einstellungen{flex:0 0 auto}
- #linkeSpalte #spielstatus{flex:0 1 auto;max-height:32vh;overflow-y:auto}
  #linkeSpalte .stil-zeile{margin:0}
  #linkeSpalte #addressbox{margin:0;padding:0;background:none;border:none}
  /* Chat: füllt den Rest der linken Spalte, die Eingabe bleibt unten. */
@@ -943,10 +917,9 @@ html[data-stil="klassisch"] #rechteSpalte{background:transparent}
    deckend gefüllt. Sie lässt jetzt denselben Verlauf wie die linke Seite
    durch. Karten, Gruppen und Knöpfe behalten ihren Grund. */
 html[data-stil="maedchen"] #rechteSpalte{background:transparent}
-/* Die zwei großen hellen Flächen darüber deckten den Verlauf wieder ab:
-   der Inhaltkasten (#modusbox) und die Kopfleiste. Nur diese beiden werden
-   angepasst; Karten, Gruppen und Knöpfe behalten ihre Fläche. */
-html[data-stil="maedchen"] #modusbox{background:transparent}
+/* Die große helle Fläche darüber deckte den Verlauf wieder ab: die
+   Kopfleiste. Nur sie wird angepasst; Karten, Gruppen und Knöpfe behalten
+   ihre Fläche. */
 /* Die Kopfleiste bleibt beim Rollen stehen. Sie bekommt deshalb denselben
    Verlauf mit festem Bezug zum Fenster: optisch wie der Seitengrund, aber
    ohne dass Karten durch die Überschrift scheinen. */
@@ -1024,8 +997,8 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 <body class="connector-seite">
 <div class="zentrale-geruest">
 <main id="linkeSpalte">
-<!-- Ein Rollbereich: Spieler und Spielstatus teilen sich links einen einzigen
-     Scrollbalken, der Chat bleibt ein eigener. -->
+<!-- Ein Rollbereich: Spieler und Einstellungen teilen sich links einen
+     einzigen Scrollbalken, der Chat bleibt ein eigener. -->
 <div class="links-rolle" id="linksRolle">
 <details id="einstellungen" data-verbindung="start">
 <summary>Einstellungen</summary>
@@ -1072,13 +1045,6 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
      Vollbild, Umbenennen, Beitritt und Systemaktionen. -->
 <p id="roomstatus" hidden></p>
 
-<!-- Spielstatus: links unter den Einstellungen und direkt über dem Chat, auf
-     PC und Handy an derselben Stelle. Früher stand die Anzeige rechts unter
-     der Spieleauswahl. -->
-<section id="spielstatus" aria-label="Spielstatus">
-<h3 class="multi-titel">Spielstatus</h3>
-<div id="game-status" class="empty leer"></div>
-</section>
 </div><!-- /linksRolle -->
 
 <section id="chatbox" hidden>
@@ -1175,7 +1141,7 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 <script>
 // Harte Obergrenze für jeden API-Ruf. Ohne sie kann ein einziger hängender
 // Request die Seite dauerhaft blockieren: refresh() setzt chatBusy und würde
-// nie wieder freigeben – Chat und Spielstatus blieben für immer stehen, bis
+// nie wieder freigeben – Chat und Partienliste blieben für immer stehen, bis
 // man die Seite neu lädt.
 (function(){
  const vorher=window.fetch;
@@ -1711,28 +1677,60 @@ function zentralePartienZeichnen(){
  const box=document.getElementById("zr-partien");
  if(!box)return;
  const liste=laufendePartien();
- if(!liste.length){
-  box.innerHTML='<p class="empty">Keine Partie läuft.</p>';
+ // Nur neu bauen, wenn sich die Partien ändern. Ein ständiger Neuaufbau
+ // würde den Klick auf „Schließen“ unter der Maus wegziehen.
+ const signatur=liste.map(e=>e.def.id).join(",");
+ if(box.dataset.partienSignatur!==signatur){
+  box.dataset.partienSignatur=signatur;
+  if(!liste.length){
+   box.innerHTML='<p class="empty">Keine Partie läuft.</p>';
+  }else{
+   box.textContent="";
+   // Genau eine Zeile je Partie: Name, „Zum Spiel“, „Schließen“. Keine
+   // Spielernamen, keine Runde, kein Zug, keine Fehlermeldung – Fehler
+   // erscheinen nur in der Meldung nach einem Klick.
+   liste.forEach(e=>{
+    const zeile=document.createElement("div");
+    zeile.className="zr-partie";
+    const titel=document.createElement("b");
+    titel.textContent=e.def.name;
+    zeile.appendChild(titel);
+    const aktionen=document.createElement("div");
+    aktionen.className="zr-partie-aktionen";
+    const auf=document.createElement("button");
+    auf.type="button";
+    auf.textContent="Zum Spiel";
+    auf.onclick=()=>openGame(e.def.path, null, "online");
+    const zu=document.createElement("button");
+    zu.type="button";
+    zu.className="zr-zu";
+    zu.textContent="Schließen";
+    zu.onclick=()=>partieSchliessen(e.def);
+    aktionen.appendChild(auf); aktionen.appendChild(zu);
+    zeile.appendChild(aktionen);
+    box.appendChild(zeile);
+   });
+  }
+ }
+}
+// „Schließen“ beendet die Partie über den bestehenden Weg (/api/leave): Der
+// Spieler bleibt im Raum, nur sein Spiel endet. Danach ist die Zeile weg.
+async function partieSchliessen(def){
+ if(!def||!activeRoom||!sessionID)return;
+ try{
+  const r=await fetch("/api/leave?room="+encodeURIComponent(activeRoom),{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({id:sessionID})
+  });
+  if(!r.ok){ throw new Error((await r.text()).trim()||"Schließen fehlgeschlagen."); }
+ }catch(e){
+  zeigeSpielHinweis(String(e&&e.message||e));
   return;
  }
- box.textContent="";
- liste.forEach(e=>{
-  const zeile=document.createElement("div");
-  zeile.className="zr-partie";
-  const text=document.createElement("div");
-  const titel=document.createElement("b");
-  titel.textContent=e.def.name;
-  const wer=document.createElement("small");
-  wer.textContent=e.spieler.length?e.spieler.join(", "):"läuft";
-  text.appendChild(titel); text.appendChild(wer);
-  zeile.appendChild(text);
-  const knopf=document.createElement("button");
-  knopf.type="button";
-  knopf.textContent="Fortsetzen";
-  knopf.onclick=()=>openGame(e.def.path, null, "online");
-  zeile.appendChild(knopf);
-  box.appendChild(zeile);
- });
+ // Nur das Brett dieser Partie schließen – ein anderes offenes Spiel bleibt.
+ if(typeof framePartie!=="undefined"&&framePartie&&framePartie.gameId===def.id)rahmenLeeren();
+ try{ await synchronisieren(); }catch(e){}
+ zentraleZeichnen();
 }
 
 // Privater Raum (nur auf Einladung). Sein Code steht nirgends auf der Seite –
@@ -2097,7 +2095,7 @@ async function join(roomDisplayName, wieder){
   if(nameGeaendert)await nameAnServerSenden();
   // Ein anderer Raum beginnt mit einem leeren Chatverlauf. Beim Wiederverbinden
   // im selben Raum bleibt der bereits gesehene Verlauf dagegen stehen.
-  if(chatRaum!==code){ const neuerRaum=!!chatRaum; chatVerlauf=[]; chatRaum=code; sendeStatusLeeren(); ausgang=[]; if(neuerRaum){ statusAbgelegt.clear(); statusZuMerken(); } }
+  if(chatRaum!==code){ chatVerlauf=[]; chatRaum=code; sendeStatusLeeren(); ausgang=[]; }
   // Kein Raum im Sitzungsspeicher: Nach einem Neuladen landet jeder wieder im
   // gemeinsamen Spielraum, nie in einem privaten.
   try{ sessionStorage.removeItem("tg-room"); }catch(e){}
@@ -2145,8 +2143,8 @@ let userActed=false;
 });
 
 /* Verbindungsanzeige: eigener Kanal. Sie schreibt nur in #verbindung und lässt
-   #roomstatus (Hinweise) und #game-status (Spiel/Einladung/Angebot) in Ruhe.
-   Geprüft wird mit dem vorhandenen Lebenszeichen – kein neuer Endpunkt. */
+   #roomstatus (Hinweise) in Ruhe. Geprüft wird mit dem vorhandenen
+   Lebenszeichen – kein neuer Endpunkt. */
 /* Fehlt spiele/token.js, hängt die Seite an keinen API-Ruf ein Token: Der
    Server weist ihn dann mit 403 ab. Das ist keine Netzstörung, sondern eine
    fehlende eigene Datei - und soll auch so dastehen. */
@@ -2371,9 +2369,19 @@ function serverNeustartGemeldet(){
  const serverPartie=!!(framePartie&&(framePartie.modus==="online"||framePartie.gameId==="malen"));
  if(serverPartie)rahmenLeeren();
  verbindungZeigen("zurueck");
- verbindungText(serverPartie
+ const neustartText=serverPartie
   ? "Spielserver neu gestartet: Chat und laufende Partie sind verloren."
-  : "Spielserver neu gestartet: Chat ist verloren. Dein lokales Spiel läuft weiter.",4000);
+  : "Spielserver neu gestartet: Chat ist verloren. Dein lokales Spiel läuft weiter.";
+ verbindungText(neustartText,4000);
+ // Zusätzlich in der Raumzeile: Die Verbindungsanzeige überschreibt ihren
+ // Text nach wenigen Sekunden. Der Neustart ist aber die Ursache für die
+ // verlorene Partie und muss erkennbar bleiben – ohne Verwechslung mit
+ // einem normalen Funkloch.
+ setRoomStatus(neustartText);
+ setTimeout(()=>{
+  const zeile=document.getElementById("roomstatus");
+  if(zeile&&zeile.textContent===neustartText)setRoomStatus("");
+ },15000);
 }
 
 // „Zurück ins Spiel“: der ausdrückliche Weg zurück, wenn die Automatik
@@ -2769,129 +2777,12 @@ function mpPickerNeu(){
 // Beim Start einmal nachsehen, ob die Liste angekommen ist.
 mpRegisterPruefen();
 
-// refreshGames fragt alle Spiele nacheinander ab, und jedes schreibt in
-// dieselbe Statusbox. Vorher schrieb jedes Spiel sofort in die Seite: erst
-// stand "Noch keine Runde offen." da, dann die Meldung eines Spiels, dann die
-// nächste – der Text sprang bei jedem Durchlauf mehrfach um, was wie Blinken
-// aussah. Schlimmer: ein Spiel, dessen Meldung gar nicht angezeigt wurde,
-// hängte trotzdem seinen Knopf an die Box.
-//
-// Jetzt sammelt ein Durchlauf nur in statusPuffer, gezeichnet wird einmal am
-// Ende. Im Durchlauf gewinnt die erste Meldung, eine Meldung mit Knopf hat
-// Vorrang vor einer reinen Textmeldung.
-let statusZyklus=false;
-let statusPuffer=null;       // {text, gameId, leer, knoepfe:[{label,handler}]}
-let statusFrisch=false;      // gehört der nächste addStatusButton zu dieser Meldung?
-let statusGezeichnet=null;   // was zuletzt wirklich in der Box stand
-// Am × geschlossene Einträge (Spielkennung). Sie bleiben für diesen Tab zu,
-// bis der Spieler das Spiel wieder öffnet; am Server ändert das nichts.
-let statusAbgelegt=new Set();
-try{
- const gemerkt=sessionStorage.getItem("tg-status-zu");
- if(gemerkt)JSON.parse(gemerkt).forEach(id=>statusAbgelegt.add(String(id)));
-}catch(e){}
-function statusZuMerken(){
- try{ sessionStorage.setItem("tg-status-zu",JSON.stringify([...statusAbgelegt])); }catch(e){}
-}
+// Die Spielabfragen laufen weiter; eine Statuszeile gibt es nicht mehr.
+let spieleAbfrageLaeuft=false;
 
-function statusMerken(text, gameId, leer, vorrang){
- // Ein am × geschlossener Eintrag bleibt zu – auch beim nächsten Durchlauf.
- if(gameId&&statusAbgelegt.has(gameId)){
-  if(statusZyklus)statusFrisch=false;
-  return;
- }
- if(statusZyklus){
-  // Überstimmt: ein Knopf dieser Meldung darf nicht mehr dazukommen.
-  // Eine Antwort auf einen Klick (Fehler beim Beitreten, Angebot abgelehnt)
-  // muss aber sichtbar werden: Ohne vorrang verschluckten die zwei Zeilen
-  // darunter sie, solange irgendeine Spielmeldung in der Box stand – der
-  // Klick tat dann scheinbar nichts.
-  if(!vorrang && statusPuffer && statusPuffer.gameId){ statusFrisch=false; return; }            // Knopf steht schon
-  if(!vorrang && statusPuffer && !statusPuffer.leer && !gameId){ statusFrisch=false; return; }  // Text steht schon
-  statusPuffer={text:text, gameId:gameId||"", leer:!!leer, knoepfe:[]};
-  statusFrisch=!leer;   // der leere Platzhalter trägt keinen Knopf
-  return;
- }
- statusAnzeigen({text:text, gameId:gameId||"", leer:!!leer, knoepfe:[]});
- statusFrisch=!leer;
-}
-
-// Schreibt eine Meldung samt Knöpfen in die Box – aber nur, wenn sich etwas
-// geändert hat; sonst würde der Kasten bei jedem Durchlauf neu aufgebaut.
-function statusAnzeigen(meldung){
- const kennung=meldung.text+"|"+meldung.gameId+"|"+(meldung.leer?1:0)+"|"+
-  (meldung.hinweis||"")+"|"+meldung.knoepfe.map(k=>k.label).join(",");
- if(kennung===statusGezeichnet)return;
- statusGezeichnet=kennung;
- const box=document.getElementById("game-status");
- box.classList.toggle("leer", !!meldung.leer);  // sonst steht etwas Echtes da
- box.textContent="";
- // Text und der feste Schließen-Knopf gehören zur selben Zeile.
- const zeile=document.createElement("div");
- zeile.className="status-zeile";
- const textFeld=document.createElement("span");
- textFeld.textContent=meldung.text||"";
- zeile.appendChild(textFeld);
- if(meldung.gameId){
-  const zu=document.createElement("button");
-  zu.type="button";
-  zu.className="status-zu";
-  zu.title="Eintrag schließen";
-  zu.setAttribute("aria-label","Eintrag schließen: "+gameName(meldung.gameId));
-  zu.textContent="×";
-  zu.onclick=function(ereignis){
-   if(ereignis&&ereignis.stopPropagation)ereignis.stopPropagation();
-   statusEintragSchliessen(meldung.gameId);
-  };
-  zeile.appendChild(zu);
- }
- box.appendChild(zeile);
- if(meldung.hinweis){
-  const zeile=document.createElement("span");
-  zeile.className="angebot-ende";
-  zeile.textContent=meldung.hinweis;
-  box.appendChild(zeile);
- }
- const def=meldung.gameId?SUPPORTED_GAMES.find(g=>g.id===meldung.gameId):null;
- // Manche Spiele setzen "Spiel öffnen" zusätzlich selbst – dann nicht zweimal.
- const schonDa=meldung.knoepfe.some(k=>k.label==="Spiel öffnen");
- if(def && !schonDa){
-  const open=document.createElement("button");
-  open.type="button";
-  open.className="open-game";
-  open.textContent="Spiel öffnen";
-  open.onclick=()=>openGame(def.path, null, "online");
-  box.appendChild(open);
- }
- meldung.knoepfe.forEach(k=>{
-  const button=document.createElement("button");
-  button.type="button";
-  button.className="open-game";
-  button.textContent=k.label;
-  button.onclick=k.handler;
-  box.appendChild(button);
- });
-}
-
-/* × an einem Status-Eintrag: Der Eintrag verschwindet sofort aus dem eigenen
-   Status und kommt nicht wieder, bis der Spieler das Spiel selbst neu öffnet.
-   Die Partie am Server läuft weiter – andere Spieler bleiben im Spiel. */
-function statusEintragSchliessen(gameId){
- if(!gameId)return;
- statusAbgelegt.add(gameId);
- statusZuMerken();
- zeigeLos(null);
- if(statusZyklus){ statusPuffer=null; statusFrisch=false; }
- statusGezeichnet=null;
- statusAnzeigen({text:"", gameId:"", leer:true, knoepfe:[]});
- if(typeof refreshGames==="function"&&typeof currentPlayersList!=="undefined"){
-  Promise.resolve().then(()=>refreshGames(currentPlayersList||[])).catch(()=>{});
- }
-}
-
-function tttStatus(text, gameId, vorrang){
- statusMerken(text, gameId||"", false, !!vorrang);
-}
+// Die Spielstände werden weiter abgefragt. Eine Statuszeile gibt es nicht
+// mehr, deshalb nimmt diese Stelle die Meldung nur noch entgegen.
+function tttStatus(){}
 
 // Adresse einer Partie: Raum, Name, Kennung und ein Frische-Marker, damit kein
 // Browser eine alte Spielseite aus dem Zwischenspeicher zeigt (anderes Brett,
@@ -2937,8 +2828,6 @@ function openGame(path, art, modus){
  const def=spielDef(path);
  // Ein neues Spiel erbt keinen Startknopf vom vorigen.
  zeigeLos(null);
- // Wer das Spiel wieder öffnet, will seinen Status wieder sehen.
- if(def&&statusAbgelegt.delete(def.id))statusZuMerken();
  // Online nur bei ausdrücklichem Wunsch. Die Kachel "Am Gerät spielen"
  // öffnet dieselbe Seite ebenfalls mit room/id und muss lokal bleiben.
  const wunsch=modus||"";
@@ -2965,7 +2854,11 @@ async function gameApiAction(gameId, action, data={}){
   tttStatus(detail||"Die Spielaktion ist fehlgeschlagen.");
   return false;
  }
- return true;
+ // Der neue Stand kommt mit der Antwort. Wer eine Aktion schickt, sieht sie
+ // damit nach einer Wegstrecke statt nach zweien (Aktion + nächster Takt).
+ let stand=null;
+ try{ stand=(await response.json()).game||null; }catch(e){ stand=null; }
+ return stand||true;
 }
 
 
@@ -2998,40 +2891,23 @@ const SPIEL_ABFRAGEN={
  quizshow:refreshQuiz
 };
 
-// Sitze ich nur zu, sagt die Spielerliste, wer worin spielt (/api/players
-// liefert je Spieler die Kennung seiner Partie mit). Die Zuschauerzeile kostet
-// damit keinen einzigen Spielabruf.
-function zuschauerStatus(){
- const andere=currentPlayersList.filter(p=>p.spiel&&p.id!==sessionID);
- if(!andere.length)return null;
- const spiel=andere[0].spiel;
- const namen=andere.filter(p=>p.spiel===spiel).map(p=>p.name).filter(Boolean);
- if(!namen.length)return null;
- const wer=namen.length===1?namen[0]
-  :namen.slice(0,-1).join(", ")+" und "+namen[namen.length-1];
- return {text:wer+(namen.length>1?" spielen gerade ":" spielt gerade ")+gameName(spiel)+".",
-  gameId:"", leer:false, knoepfe:[]};
-}
-
 async function refreshGames(players){
  // Läuft schon ein Durchlauf, reicht der. Sonst stapeln sich bei langsamer
  // Leitung die Runden und es bleiben immer mehr Abfragen offen.
- if(statusZyklus)return;
+ if(spieleAbfrageLaeuft)return;
  // Nur das laufende Spiel und Spiele mit einer offenen Einladung: 36 Rufe je
- // Sekunde hielten Chat und Spielstatus dauerhaft hinter dem Geschehen.
+ // Sekunde hielten Chat und Anzeige dauerhaft hinter dem Geschehen.
  const ids=new Set(einladungsSpiele);
  if(aktivesSpielId)ids.add(aktivesSpielId);
- // Die im Rahmen offene Partie gehört immer dazu – sonst bliebe ihre
- // Statuszeile stehen, solange keine Einladung mehr offen ist.
+ // Die im Rahmen offene Partie gehört immer dazu – sonst bliebe ihr Stand
+ // stehen, solange keine Einladung mehr offen ist.
  if(typeof framePartie!=="undefined"&&framePartie&&framePartie.gameId)ids.add(framePartie.gameId);
  // Jede Partie, die der Raum führt, wird mitgelesen. So sieht auch der Client
  // Stand und Ende, der das Spielfenster nicht offen hat. Der Server trägt eine
  // Partie bei create/start selbst ein und merkt sie zehn Minuten – eine eigene
  // Frist braucht die Seite dafür nicht.
  for(const id of raumSpiele)ids.add(id);
- // Ein Durchlauf: alle Spiele sammeln, gezeichnet wird erst am Ende (siehe
- // statusMerken).
- statusZyklus=true; statusPuffer=null; statusFrisch=false;
+ spieleAbfrageLaeuft=true;
  try{
   // Ein einzelnes Spiel darf den Durchlauf nicht aufhalten.
   await Promise.all([...ids].map(id=>{
@@ -3046,26 +2922,8 @@ async function refreshGames(players){
     einladungsSpiele.delete(id);
   }
  }finally{
-  // Ab hier darf wieder sofort gezeichnet werden (z. B. aus einem Knopf).
-  statusZyklus=false;
+  spieleAbfrageLaeuft=false;
  }
- // Ohne eigenes Spiel und ohne Angebot zählt die Partie der anderen; gibt es
- // auch die nicht, muss die alte Zeile weg - sie würde sonst bis zum Neuladen
- // "Spiel läuft" behaupten.
- if(!ids.size){
-  statusPuffer=zuschauerStatus()||{text:"", gameId:"", leer:true, knoepfe:[]};
- }
- // Läuft eine Partie, deren Spielstand noch nicht da ist, sagt die Zeile das –
- // statt weiter "Noch keine Runde offen" zu behaupten.
- if(!statusPuffer&&aktivesSpielId&&!statusAbgelegt.has(aktivesSpielId)){
-  statusPuffer={text:"Partie wird geöffnet …", gameId:aktivesSpielId, leer:false, knoepfe:[]};
- }
- // Ohne Partie bleibt nichts stehen: die alte Zeile samt Knopf muss weg.
- if(!statusPuffer){
-  statusPuffer={text:"", gameId:"", leer:true, knoepfe:[]};
- }
- statusAnzeigen(statusPuffer);
- statusPuffer=null; statusFrisch=false;
 }
 
 // Aktueller Spielstand des jeweiligen Spiels, für die Einladungen im Chat.
@@ -4069,7 +3927,43 @@ const TGBruecke = (function () {
   // gehoert merkt je Fenster, an welchem Dokument die Zuhörer hängen. Ein
   // Rahmen behält beim Neuladen dasselbe Fenster-Objekt, bekommt aber ein neues
   // Dokument – daran erkennt die Brücke, dass sie neu anmelden muss.
-  const takt = { timer: 0, letztes: null, gehoert: new WeakMap(), sendet: false };
+  // holt: ein Statusruf ist offen. Auf schwacher Leitung dauerte eine Antwort
+  // länger als der 1-s-Takt; bis zu fünf Rufe liefen gleichzeitig (gemessen),
+  // ihre Antworten kamen in beliebiger Reihenfolge an und bauten den Stand
+  // mehrmals hintereinander neu auf – das waren die Aussetzer.
+  // gesendet: der zuletzt in den Rahmen geschobene Stand.
+  const takt = { timer: 0, letztes: null, gehoert: new WeakMap(), sendet: false,
+                 holt: false, gesendet: null };
+  let fehlSeit = 0;
+  // Text der Störungsmeldung. Er bleibt stehen, solange die Partie nicht
+  // erreichbar ist, und verschwindet genau dann wieder, wenn sie zurück ist.
+  const STOERUNG = "Verbindung unterbrochen – die Partie wird wiederhergestellt.";
+  function stoerungWeg() {
+   const zeile = document.getElementById("roomstatus");
+   if (zeile && (zeile.textContent || "") === STOERUNG) setRoomStatus("");
+  }
+
+  // Holt den Spielerplatz zurück, wenn eine Absage nur heißt, dass er kurz
+  // fehlte. Der Server prüft Kennung, Token und Sitzung; ein fremder Platz
+  // entsteht dabei nicht.
+  async function platzZurueckHolen() {
+   if (!activeRoom || !sessionID) return false;
+   try {
+    const r = await fetch("/api/presence", {
+     method: "POST", headers: { "Content-Type": "application/json" },
+     body: JSON.stringify({ room: activeRoom, id: sessionID, name: playerName(), neu: true })
+    });
+    return !!r && r.ok;
+   } catch (e) { return false; }
+  }
+
+  async function standHolen() {
+   const antwort = await fetch(k.api + "?room=" + encodeURIComponent(activeRoom) + "&id=" + encodeURIComponent(sessionID), { cache: "no-store" });
+   if (!antwort.ok) return { ok: false, status: antwort.status, game: null };
+   let game = null;
+   try { game = (await antwort.json()).game; } catch (e) { game = null; }
+   return { ok: true, status: antwort.status, game: game };
+  }
 
   function spielImRahmen() {
    const treffer = apiImRahmen();
@@ -4081,15 +3975,30 @@ const TGBruecke = (function () {
    if (!onlineModusAktiv()) return false;
    const spiel = spielImRahmen();
    if (!spiel || !game) return false;
+   // Denselben Stand nicht noch einmal schicken: Jedes `stand` baut im Spiel
+   // die Anzeige neu auf. Im 1-s-Takt wurde so die ganze Anzeige jede Sekunde
+   // neu gebaut, obwohl sich nichts geändert hatte. Der Vergleich steht VOR
+   // vorStand: Manche Spiele (UNO) schieben den Stand dort selbst hinein.
+   let grob;
+   try { grob = JSON.stringify(game); } catch (e) { grob = ""; }
+   if (grob && takt.gesendet === "g|" + grob) return false;
    // Manche Spiele brauchen vor dem Stand ihre Rolle (Marke, Gegner). Das ist
    // reine Anzeige – Netzwerk und Takt bleiben hier.
    if (k.vorStand) { try { k.vorStand(spiel.api, game); } catch (e) { /* egal */ } }
    let nutz;
    try { nutz = k.stand ? k.stand(game, spiel) : { spiel: game, ich: { id: sessionID } }; } catch (e) { return false; }
-   if (nutz === null || nutz === undefined || nutz === false) return false;
+   if (nutz === null || nutz === undefined || nutz === false) {
+    // vorStand hat schon geschoben: den Stand als gesendet merken.
+    takt.gesendet = grob ? "g|" + grob : null;
+    return false;
+   }
+   let schluessel;
+   try { schluessel = JSON.stringify(nutz); } catch (e) { schluessel = ""; }
+   if (schluessel && schluessel === takt.gesendet) return false;
    try {
     spiel.api.aktion("stand", nutz);
    } catch (e) { return false; }
+   takt.gesendet = schluessel;   // erst nach dem Absenden merken
    return true;
   }
 
@@ -4104,7 +4013,15 @@ const TGBruecke = (function () {
    } finally {
     takt.sendet = false;
    }
-   if (!ok) zeigeSpielHinweis("Verbindung unterbrochen – die Aktion wurde nicht gesendet.");
+   // Die Antwort der Aktion trägt den neuen Stand: sofort zeigen, statt auf
+   // den nächsten Takt zu warten.
+   if (ok && typeof ok === "object") standSchieben(ok);
+   if (!ok) {
+    // Eine Absage kann nur der fehlende Spielerplatz sein: erst zurückholen,
+    // dann den Stand neu holen. Die Partie wird nicht abgeschrieben.
+    await platzZurueckHolen();
+    zeigeSpielHinweis("Verbindung unterbrochen – die Aktion wurde nicht gesendet.");
+   }
    refresh().catch(() => {});
    return ok;
   }
@@ -4115,6 +4032,7 @@ const TGBruecke = (function () {
    try { dok = spiel.fenster.document; } catch (e) { return; }
    if (!dok || takt.gehoert.get(spiel.fenster) === dok) return;
    takt.gehoert.set(spiel.fenster, dok);
+   takt.gesendet = null;   // neues Dokument: es hat noch keinen Stand
    // Schnittstelle 2.0: Erst dieser Ruf sagt dem Spiel, dass der Connector den
    // Stand fuehrt (start({online:...})). Ohne ihn haelt sich das Spiel fuer
    // ein lokales Spiel und fuehrt seine Knoepfe selbst aus - deshalb konnte
@@ -4148,16 +4066,46 @@ const TGBruecke = (function () {
   }
 
   async function refresh() {
+   // Ein Ruf zur Zeit (siehe takt.holt): Der nächste Takt holt erst wieder,
+   // wenn der vorige beantwortet ist. Der laufende Stand bleibt so lange
+   // stehen – nichts flackert, nichts kommt in falscher Reihenfolge an.
+   if (takt.holt) return takt.letztes;
+   takt.holt = true;
+   try { return await refreshJetzt(); }
+   finally { takt.holt = false; }
+  }
+
+  async function refreshJetzt() {
    // Jeder Durchlauf entscheidet neu, ob ein Startknopf oben steht.
    zeigeLos(null);
-   let game = null;
-   try {
-    const antwort = await fetch(k.api + "?room=" + encodeURIComponent(activeRoom) + "&id=" + encodeURIComponent(sessionID), { cache: "no-store" });
-    // 404 heißt bei manchen Spielen "noch keine Partie im Raum" – dann gilt der
-    // Leerzustand der Brücke statt eines stehengebliebenen Platzhalters.
-    if (!antwort.ok && antwort.status !== 404) return;
-    if (antwort.ok) game = (await antwort.json()).game;
-   } catch (e) { return; }
+   let stand = null;
+   try { stand = await standHolen(); } catch (e) { return; }
+   // 403/409 heißt nicht automatisch "Tisch weg": Meist fehlt nur der
+   // Spielerplatz (kurze Stille, eingefrorener Tab, Neuladen). Erst den Platz
+   // zurückholen und genau einmal erneut fragen – das Brett bleibt stehen.
+   if (!stand.ok && (stand.status === 403 || stand.status === 409)) {
+    if (await platzZurueckHolen()) {
+     try { stand = await standHolen(); } catch (e) { /* egal */ }
+    }
+   }
+   // 404 heißt bei manchen Spielen "noch keine Partie im Raum" – dann gilt der
+   // Leerzustand der Brücke. Andere Absagen sind erst nach einer echten
+   // Wartezeit ein Beweis, dass die Partie weg ist: Eine einzelne Störung
+   // darf das Brett nicht entfernen.
+   if (!stand.ok && stand.status !== 404) {
+    if (!fehlSeit) {
+     fehlSeit = Date.now();
+     // Der Hinweis bleibt stehen, bis die Partie wieder antwortet – nicht nur
+     // zwölf Sekunden, denn die Störung dauert oft länger.
+     setRoomStatus(STOERUNG);
+    }
+    if (Date.now() - fehlSeit < 15000) return;
+    if (k.keinTisch) { try { k.keinTisch(); } catch (e) { /* egal */ } }
+    return;
+   }
+   fehlSeit = 0;
+   stoerungWeg();
+   let game = stand.game;
    takt.letztes = game;
    if (!game) {
     // Noch keine Partie im Raum: manche Spiele brauchen dann eine eigene
@@ -4174,9 +4122,6 @@ const TGBruecke = (function () {
    }
    standSchieben(game);
    zuhoeren(spielImRahmen());
-   // Ein am × geschlossener Eintrag kommt nicht wieder. Der Stand wird
-   // weitergeführt, damit die Partie der anderen unberührt bleibt.
-   if (statusAbgelegt.has(k.statusId || k.id)) return game;
    // Der Startknopf gehört nur zu dem Spiel, das gerade im Rahmen offen ist,
    // und nur dem Gastgeber: Gäste dürfen die Runde nicht starten.
    const startImKopf = !!(framePartie && framePartie.gameId === k.id) &&
@@ -4228,6 +4173,7 @@ const TGBruecke = (function () {
    if (!activeRoom || !sessionID) return false;
    if (k.start) { try { k.start(spiel.api); } catch (e) { /* Spiel startet beim ersten Stand */ } }
    taktStarten();
+   takt.gesendet = null;   // frisch geöffnet: Stand einmal schicken
    if (takt.letztes) standSchieben(takt.letztes);
    refresh().catch(() => {});
    return true;
@@ -4268,7 +4214,7 @@ function lobbyKnoepfe(id, ich) {
 }
 
 /* Der Start sitzt oben in der Kopfzeile der Spielspalte. Die Aktion kommt
-   unverändert aus dem Spielstatus (knoepfe/lobbyKnoepfe); hier wird sie nur
+   unverändert aus der Spielabfrage (knoepfe/lobbyKnoepfe); hier wird sie nur
    an den Knopf in der Kopfzeile gereicht, damit sie ohne Scrollen erreichbar
    ist. Ohne offene Runde oder ohne Hostrecht bleibt er weg. */
 let losAktion = null;
@@ -4457,6 +4403,30 @@ const BRUECKE_POKER = TGBruecke.anmelden({
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("poker", ich)
 });
 
+// Wie bei Skyjo: Erst wenn der Spielerplatz auch nach der Wiederherstellung
+// fehlt, wird das Brett geschlossen – und der Grund genannt, statt eine
+// vorübergehende Störung als Neustart auszugeben.
+let unoWeg = false;
+function unoTischWeg() {
+ if (unoWeg) return;
+ unoWeg = true;
+ spielSchliessen();
+ const zeile = document.getElementById("roomstatus");
+ if (!zeile) return;
+ zeile.textContent = "UNO: Die Partie ist nicht mehr erreichbar – bitte Tisch neu eröffnen.";
+ zeile.hidden = false;
+ const neu = document.createElement("button");
+ neu.type = "button";
+ neu.className = "open-game";
+ neu.textContent = "Tisch eröffnen";
+ neu.onclick = () => BRUECKE_UNO.senden("create", {});
+ zeile.appendChild(neu);
+}
+function unoWegZeileWeg() {
+ const zeile = document.getElementById("roomstatus");
+ if (zeile && (zeile.textContent || "").indexOf("UNO: Die Partie ist nicht mehr") === 0) setRoomStatus("");
+}
+
 /* UNO über die generische Brücke: Die Seite schickt alle Absichten als ein
    Ereignis uno:aktion mit detail.aktion – die Brücke nimmt daraus den Namen
    der API-Aktion. Den Stand schiebt die Seite über api.stand() hinein. */
@@ -4479,6 +4449,7 @@ const BRUECKE_UNO = TGBruecke.anmelden({
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
  vorStand: (api, game) => { currentUnoGame = game; api.stand(game); },
  stand: () => null,
+ keinTisch: () => unoTischWeg(),
  ohneStand: () => {
   try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Uno") spiel.api.stand(null); } catch (e) { /* egal */ }
   return {
@@ -4487,6 +4458,7 @@ const BRUECKE_UNO = TGBruecke.anmelden({
   };
  },
  status: (game, ich, liste) => {
+  unoWeg = false; unoWegZeileWeg();
   const punkte = liste.map(p => p.name + " " + (p.punkte || 0) + " P.").join(" · ");
   if (game.status === "active") {
    const dran = liste[game.current];
@@ -4499,7 +4471,10 @@ const BRUECKE_UNO = TGBruecke.anmelden({
   return "";
  },
  knoepfe: (game, ich) => ich ? [{ text: "Spiel öffnen", ausfuehren: () => openGame(gamePath("uno"), null, "online") }] : [],
- lobbyStatus: (game, ich, liste) => "UNO: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 4 Plätzen belegt.",
+ lobbyStatus: (game, ich, liste) => {
+  unoWeg = false; unoWegZeileWeg();
+  return "UNO: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 4 Plätzen belegt.";
+ },
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("uno", ich)
 });
 
@@ -4541,6 +4516,37 @@ const BRUECKE_SCHWIMMEN = TGBruecke.anmelden({
 
 /* Skyjo über die generische Brücke: Stand über aktion("stand", {spiel, ich}),
    Absichten als skyjo:*. 2 bis 8 Plätze. */
+// Der Server hält die Partie nur im Speicher. Nach einem Neustart (jede
+// Veröffentlichung) antwortet /api/skyjo mit 403 oder 404. Ohne Meldung blieb
+// das Brett stehen und nahm keine Klicks mehr an – beide Spieler sahen ein
+// totes Spiel. skyjoWeg räumt das genau einmal auf.
+let skyjoWeg = false;
+// Einmal aufräumen: Brett zu, Meldung in der Raumzeile, Knopf für einen neuen
+// Tisch. Die Statusbox taugt dafür nicht – der Durchlauf leert sie, sobald
+// keine Partie mehr im Raum steht.
+function skyjoTischWeg() {
+ if (skyjoWeg) return;
+ skyjoWeg = true;
+ spielSchliessen();
+ // Die Statusbox leert der Durchlauf, sobald keine Partie mehr im Raum steht.
+ // Die Raumzeile bleibt stehen, bis wieder ein Tisch da ist.
+ const zeile = document.getElementById("roomstatus");
+ if (!zeile) return;
+ zeile.textContent = "Skyjo: Die Partie ist nicht mehr erreichbar – bitte Tisch neu eröffnen.";
+ zeile.hidden = false;
+ const neu = document.createElement("button");
+ neu.type = "button";
+ neu.className = "open-game";
+ neu.textContent = "Tisch eröffnen";
+ neu.onclick = () => BRUECKE_SKYJO.senden("create", {});
+ zeile.appendChild(neu);
+}
+
+// Sobald wieder ein Tisch da ist, verschwindet die Meldung.
+function skyjoWegZeileWeg() {
+ const zeile = document.getElementById("roomstatus");
+ if (zeile && (zeile.textContent || "").indexOf("Skyjo: Die Partie ist nicht mehr") === 0) setRoomStatus("");
+}
 const BRUECKE_SKYJO = TGBruecke.anmelden({
  id: "skyjo", api: "/api/skyjo", spielName: "Skyjo", praefix: "skyjo", statusId: "skyjo",
  takt: { spiel: 1000 },
@@ -4555,12 +4561,21 @@ const BRUECKE_SKYJO = TGBruecke.anmelden({
   neu: "reset"
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
- stand: game => { currentSkyjoGame = game; return { spiel: game, ich: { id: sessionID } }; },
- ohneStand: () => ({
-  text: "Skyjo: noch kein Tisch im Raum.",
-  knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_SKYJO.senden("create", {}) }]
- }),
+ stand: game => { skyjoWeg = false; skyjoWegZeileWeg(); currentSkyjoGame = game; return { spiel: game, ich: { id: sessionID } }; },
+ // Kein Tisch mehr am Server: Brett schließen und einen neuen anbieten.
+ keinTisch: () => skyjoTischWeg(),
+ ohneStand: () => {
+  // Ein offenes Brett ohne Partie am Server ist tot – dann aufräumen. Ohne
+  // offenes Brett ist das nur der leere Raum und bleibt still.
+  if (framePartie && framePartie.gameId === "skyjo") skyjoTischWeg();
+  return {
+   text: "Skyjo: noch kein Tisch im Raum.",
+   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_SKYJO.senden("create", {}) }]
+  };
+ },
  status: (game, ich, liste) => {
+  // Ein Tisch ist wieder da: Meldung und Merker zurücksetzen.
+  skyjoWeg = false; skyjoWegZeileWeg();
   const stand = liste.map(p => p.name + " " + p.gesamt).join(" · ");
   if (game.status === "active") {
    if (game.phase === "between") return "Skyjo – Runde " + game.runde + " beendet: " + stand + ". " + (game.notiz || "");
@@ -4571,8 +4586,11 @@ const BRUECKE_SKYJO = TGBruecke.anmelden({
   return "";
  },
  knoepfe: (game, ich) => ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("skyjo"), null, "online") }] : [],
- lobbyStatus: (game, ich, liste) => "Skyjo: " + liste.map(p => p.name).join(", ") + " am Tisch – " +
-  (liste.length < 2 ? "mindestens zwei Plätze nötig, der Gastgeber startet." : "der Gastgeber startet, weitere Spieler können mitspielen."),
+ lobbyStatus: (game, ich, liste) => {
+  skyjoWeg = false; skyjoWegZeileWeg();
+  return "Skyjo: " + liste.map(p => p.name).join(", ") + " am Tisch – " +
+   (liste.length < 2 ? "mindestens zwei Plätze nötig, der Gastgeber startet." : "der Gastgeber startet, weitere Spieler können mitspielen.");
+ },
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("skyjo", ich)
 });
 
@@ -5963,38 +5981,10 @@ function gamePath(id){
  return def?def.path:"/connector";
 }
 
-// Zusätzlicher Knopf unter dem Spielstatus (z. B. "Spiel starten").
-// Nichts offen: kein Text, der Kasten bleibt unsichtbar.
-function zeigeLeerenStatus(){
- // Im Durchlauf ist das nur ein Platzhalter: eine echte Meldung eines späteren
- // Spiels überstimmt ihn noch (siehe statusMerken).
- statusMerken("", "", true);
-}
-
+// Startknöpfe gehören in die Kopfzeile neben den Spielnamen. Andere Knöpfe
+// hätten im entfernten Spielstatus gestanden und entfallen.
 function addStatusButton(label, handler, start){
- // Startknöpfe gehören in die Kopfzeile neben den Spielnamen: dort sind sie
- // auch am Handy ohne Scrollen erreichbar. Der Status behält nur den Text.
- // Die Aktion selbst bleibt dieselbe, es gibt also keinen zweiten Startweg.
- if(start){ zeigeLos(handler); return; }
- // Im Durchlauf kommt nur der Knopf der Meldung mit, die den Durchlauf gewonnen
- // hat. Vorher hängte jedes Spiel seinen Knopf an, auch wenn seine Meldung gar
- // nicht angezeigt wurde – dadurch blinkten die Knöpfe.
- if(statusZyklus){
-  if(!statusFrisch||!statusPuffer)return;
-  statusPuffer.knoepfe.push({label:label, handler:handler});
-  return;
- }
- const box=document.getElementById("game-status");
- // Denselben Knopf nicht zweimal unter dieselbe Meldung hängen.
- if([...box.querySelectorAll("button")].some(b=>b.textContent===label))return;
- const button=document.createElement("button");
- button.type="button";
- button.className="open-game";
- button.textContent=label;
- button.onclick=handler;
- box.appendChild(button);
- // Der Knopf gehört jetzt zur Box, die gemerkte Kennung stimmt nicht mehr.
- statusGezeichnet=null;
+ if(start)zeigeLos(handler);
 }
 
 // Zeigt alle Spieler des Raums. Ein Klick auf einen Spieler lädt ihn sofort
@@ -6120,11 +6110,24 @@ function ueberKarte(e, akzent) {
 
 // Eine Runde anbieten, ohne erst das Aufklappfeld zu bemühen. Spiele mit
 // Zusatzangaben (Paare, Sitze, Brettform, Runden) zeigen zuerst ihre Felder.
-function spielAnbieten(id) {
+async function spielAnbieten(id) {
   const def = SUPPORTED_GAMES.find(function (g) { return g.id === id; });
   if (!def) return;
   selectedGame = id;
   renderGamePicker(currentPlayersList);
+  // Tische frisch holen: Der gemerkte Stand kann älter sein als der Tisch,
+  // der gerade im Raum eröffnet wurde.
+  await ladeAngebote();
+  // Steht für dieses Spiel schon der Tisch eines anderen Spielers offen,
+  // tritt die Karte bei, statt einen zweiten Tisch zu verlangen. Der Server
+  // lehnt den zweiten Tisch ab (409); diese Absage hätte seit dem entfernten
+  // Spielstatus keinen sichtbaren Platz mehr.
+  const offen = (Array.isArray(angebote) ? angebote : [])
+    .find(function (a) { return a.game === id && a.vonId !== sessionID; });
+  if (offen) {
+    beitreten(id, offen.id);
+    return;
+  }
   if (id === "labyrinth") {
     labyrinthOnlineOeffnen(def);
     return;
@@ -6649,7 +6652,7 @@ async function beitreten(spiel,tischId){
  }
 }
 
-/* „Mitspielen“ im Spielstatus nimmt denselben Weg wie die Karte: Wer über
+/* „Mitspielen“ in der Kopfzeile nimmt denselben Weg wie die Karte: Wer über
    einen offenen Tisch beitritt, steht danach auch in dessen Sitzen. Sonst
    zeigten Karte und Spiel verschiedene Teilnehmer. Der Ersteller bietet
    nicht noch einmal an – er ist über vonId schon am Tisch. ersatz ist der
@@ -6672,6 +6675,14 @@ let ausgang=[];
    ganz, wenn zwei Abrufe sich überholen. Beim Raumwechsel wird er geleert. */
 let chatVerlauf=[];
 let chatRaum="";
+/* Jede Chatzeile bleibt höchstens zehn Minuten sichtbar. Maßgeblich ist der
+   Zeitpunkt der Nachricht (ts vom Server), nicht das Öffnen des Chats. So
+   verschwinden auch Zeilen, die beim Neuladen aus der Historie kommen. */
+const CHAT_FRIST=10*60*1000;
+function chatAbgelaufen(m){
+ const ts=Number(m&&m.ts);
+ return !!(ts&&Date.now()-ts>CHAT_FRIST);
+}
 /* Für den Sprung zum Chat: nur eine wirklich neue letzte Nachricht zählt,
    nicht jedes Neuzeichnen (Status, Stummschaltung, laufende Runde). */
 let letzteChatZeile="";
@@ -6720,7 +6731,8 @@ function chatVerlaufMischen(msgs){
   if(gesehen.has(k))continue;
   out.push(m); gesehen.add(k);
  }
- chatVerlauf=out.slice(-200);
+ // Abgelaufene Zeilen fallen hier heraus – auch die aus der Serverhistorie.
+ chatVerlauf=out.filter(m=>!chatAbgelaufen(m)).slice(-200);
  return chatVerlauf;
 }
 
@@ -6748,7 +6760,7 @@ async function refresh(daten){
   }
   // Immer der zusammengeführte Stand, nie die bloße (möglicherweise leere
   // oder veraltete) Antwort eines einzelnen Abrufs.
-  msgs=chatVerlaufMischen(Array.isArray(msgs)?msgs:[]);
+  msgs=chatVerlaufMischen(Array.isArray(msgs)?msgs:[]).filter(m=>!chatAbgelaufen(m));
   // Eine bestätigte eigene Zeile wird aus dem Ausgang entfernt, sobald sie im
   // Serververlauf steht. Fehlt sie dort noch, bleibt sie sichtbar.
   const eigeneImServer=new Set(msgs.filter(m=>m.senderId===sessionID&&m.msgId).map(m=>m.msgId));
@@ -6975,14 +6987,6 @@ async function refresh(daten){
      d.appendChild(bild);
     }
     d.append(sm);
-    // In der Begrüßung genau eine Aktion: der Weg zum eigenen Namen.
-    if(m.name==="Der Raum" && m.whisper){
-     const umbenennen=document.createElement("button");
-     umbenennen.type="button";
-     umbenennen.textContent="Namen ändern";
-     umbenennen.onclick=()=>setModus("name", true);
-     d.appendChild(umbenennen);
-    }
 
     if(isRoomOwner && selectedMuteSender===m.senderId){
      const pop=document.createElement("div");
@@ -7055,6 +7059,21 @@ async function refresh(daten){
   chatBusy=false;
  }
 }
+// Abgelaufene Zeilen auch ohne neue Nachricht entfernen. Läuft alle 15 s und
+// beim Zurückkommen in den Tab; neu gezeichnet wird nur, wenn wirklich etwas
+// abgelaufen ist – also kein zusätzlicher Netzwerkverkehr im Normalfall.
+function chatAblaufPruefen(){
+ if(!activeRoom)return;
+ const vorher=chatVerlauf.length;
+ chatVerlauf=chatVerlauf.filter(m=>!chatAbgelaufen(m));
+ if(chatVerlauf.length!==vorher){
+  lastChatSignature="";
+  refresh().catch(()=>{});
+ }
+}
+window.setInterval(chatAblaufPruefen,15000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden)chatAblaufPruefen(); });
+
 // Sprüche-Auswahl: ein Klick auf einen Namen im Chat.
 let toneTargetId=null;
 let toneTargetName="";
