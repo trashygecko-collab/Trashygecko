@@ -57,26 +57,30 @@ func TestKurzerAussetzerBeendetPartieNicht(t *testing.T) {
 		t.Fatalf("Meldung %d mal statt einmal", n)
 	}
 
-	// Nach der Schonfrist der Partie (150 s) endet sie – der Platz bleibt aber
-	// noch bis presenceTimeout (180 s) stehen, damit Bert die Meldung sieht.
+	// Seit der einheitlichen Regel bleibt die Partie samt Platz bis zur
+	// Wiederverbindungsfrist stehen (10 Minuten) – nicht nur bis gameTimeout.
+	// So übersteht ein eingefrorener Tab die Partie.
 	bertPlatz := raum.Players[bert]
 	bertPlatz.Last = jetzt.Add(-160 * time.Second)
 	raum.Players[bert] = bertPlatz
 	raum.cleanPlayers()
-	if raum.TicTacToe != nil && raum.TicTacToe.Status == "active" {
-		t.Fatal("Partie läuft nach 160 s noch")
+	if raum.TicTacToe == nil || raum.TicTacToe.Status != "active" {
+		t.Fatal("Partie wurde nach 160 s beendet, obwohl die Wiederverbindungsfrist läuft")
 	}
 	if _, da := raum.Players[bert]; !da {
-		t.Fatal("Platz von Bert ist schon nach 160 s weg (Schonfrist 180 s)")
+		t.Fatal("Platz von Bert ist nach 160 s verschwunden")
 	}
 
-	// Erst nach der vollen Platzfrist verschwindet auch der Platz.
+	// Erst nach der Wiederverbindungsfrist endet die Partie und der Platz fällt.
 	bertPlatz = raum.Players[bert]
-	bertPlatz.Last = jetzt.Add(-190 * time.Second)
+	bertPlatz.Last = jetzt.Add(-wiederverbindungFrist - time.Second)
 	raum.Players[bert] = bertPlatz
 	raum.cleanPlayers()
+	if raum.TicTacToe != nil && raum.TicTacToe.Status == "active" {
+		t.Fatal("Partie läuft nach der Wiederverbindungsfrist noch")
+	}
 	if _, da := raum.Players[bert]; da {
-		t.Fatal("Platz von Bert ist nach 190 s noch da")
+		t.Fatal("Platz von Bert ist nach der Wiederverbindungsfrist noch da")
 	}
 }
 
@@ -339,4 +343,52 @@ func zaehleSystemzeilen(r *Room, teil string) int {
 
 func hatSystemzeile(r *Room, teil string) bool {
 	return zaehleSystemzeilen(r, teil) > 0
+}
+// Zwei eingefrorene Geräte: Kein Lebenszeichen und keine Spielseite mehr. Die
+// 90-Sekunden-Regel „niemand mehr am Spielbrett“ darf die laufende Partie
+// nicht beenden, solange die Wiederverbindungsfrist (10 Minuten) läuft.
+func TestStummesGeraetBeendetPartieNichtVorDerWiederverbindungsfrist(t *testing.T) {
+	code := "TG-STUMM"
+	anna, bert := "anna-stumm", "bert-stumm"
+	jetzt := time.Now()
+	stumm := jetzt.Add(-200 * time.Second)
+	spielAlt := jetzt.Add(-100 * time.Second)
+	mu.Lock()
+	rooms[code] = &Room{
+		Code: code, Name: "Test", Created: jetzt, LastActive: jetzt,
+		Players: map[string]Player{
+			anna: {Name: "Anna", Last: stumm, LastAction: stumm, ImSpiel: spielAlt},
+			bert: {Name: "Bert", Last: stumm, LastAction: stumm, ImSpiel: spielAlt},
+		},
+		Mutes:     map[string]time.Time{},
+		MsgTimes:  map[string][]time.Time{},
+		TicTacToe: &TicTacToeGame{Status: "active", XID: anna, OID: bert},
+	}
+	mu.Unlock()
+	t.Cleanup(func() {
+		mu.Lock()
+		delete(rooms, code)
+		mu.Unlock()
+	})
+
+	raum := rooms[code]
+	raum.cleanPlayers()
+
+	if raum.TicTacToe == nil || raum.TicTacToe.Status != "active" {
+		t.Fatal("Partie wurde nach 100 s ohne Spielseite beendet, obwohl die Wiederverbindungsfrist läuft")
+	}
+	if _, da := raum.Players[anna]; !da {
+		t.Fatal("Annas Platz fiel trotz laufender Wiederverbindungsfrist weg")
+	}
+
+	// Gegenprobe: Beide sind wieder im Raum (frisches Lebenszeichen), nur die
+	// Spielseite ist alt. Jetzt löst die Frist die Partie wie bisher auf.
+	for id, p := range raum.Players {
+		p.Last = jetzt
+		raum.Players[id] = p
+	}
+	raum.cleanPlayers()
+	if raum.TicTacToe != nil && raum.TicTacToe.Status == "active" {
+		t.Fatal("Partie blieb stehen, obwohl alle wieder im Raum sind")
+	}
 }

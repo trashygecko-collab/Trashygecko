@@ -8,6 +8,10 @@
    angepasst werden muss. Es läuft vor allen anderen Skripten der Seite. */
 (function () {
   var original = window.fetch;
+  /* Eine Frist für alle Seiten: Der Server hält Platz und Partie zehn Minuten.
+     Connector-Seite und Spielseiten lesen denselben Wert (window.TGWiederFrist),
+     statt die Zahl je Seite erneut zu setzen. */
+  window.TGWiederFrist = 10 * 60 * 1000;
   if (!original || window.fetchMitToken) {
     return;
   }
@@ -323,6 +327,142 @@
     return /beitreten/i.test(text || "");
   }
 
+  /* --- Funkloch: offene Aktion nachholen ---------------------------------
+     Nur wenn ein API-Ruf am Netz scheitert, wird geprüft, ob der Server wieder
+     da ist (1, 2, 4, 8, 16, dann alle 30 s, höchstens zehn Minuten). Im
+     Normalbetrieb läuft nichts. Nach der Rückkehr wird ein nicht bestätigter
+     Spielzug genau einmal mit derselben Marke wiederholt – der Server führt
+     ihn dank X-Aktion nicht doppelt aus. Auf Connector-Seiten und in Spielen
+     mit eigenem Wächter (netz.js) prüft bereits deren Takt; dort wiederholt
+     nur das Ereignis "tg-wiederverbunden" die Aktion. */
+  var ausstehend = [];  // nicht bestätigte POSTs {ziel, optionen}
+  var funklochSeit = 0; // erster Fehlschlag; 0 = kein Funkloch
+  var probeUhr = 0;     // geplanter Prüfruf
+  var probeVersuche = 0;
+  var probeLaeuft = false;
+
+  function eigenerWaechter() {
+    return !!(window.TGNetzTaktLaeuft || document.getElementById("verbindung"));
+  }
+
+  function kopfWert(kopf, name) {
+    if (!kopf) {
+      return "";
+    }
+    if (typeof kopf.get === "function") {
+      return kopf.get(name) || "";
+    }
+    for (var k in kopf) {
+      if (Object.prototype.hasOwnProperty.call(kopf, k) && k.toLowerCase() === name.toLowerCase()) {
+        return String(kopf[k] || "");
+      }
+    }
+    return "";
+  }
+
+  function merkeAusstehend(ziel, optionen) {
+    if (!kopfWert(optionen && optionen.headers, "X-Aktion")) {
+      return; // ohne Marke nicht sicher wiederholbar
+    }
+    if (ausstehend.length >= 8) {
+      ausstehend.shift();
+    }
+    var kopie = {};
+    if (optionen) {
+      for (var name in optionen) {
+        if (Object.prototype.hasOwnProperty.call(optionen, name) && name !== "signal") {
+          kopie[name] = optionen[name];
+        }
+      }
+    }
+    if (!funklochSeit) {
+      funklochSeit = Date.now(); // die Frist läuft ab dem ersten Fehlschlag
+    }
+    ausstehend.push({ ziel: ziel, optionen: kopie });
+  }
+
+  // Ende des Funklochs: offene Züge einmal senden und die Frist zurücksetzen.
+  function nachholen() {
+    var liste = ausstehend;
+    ausstehend = [];
+    var zuAlt = funklochSeit && Date.now() - funklochSeit > window.TGWiederFrist;
+    funklochSeit = 0;
+    probeVersuche = 0;
+    clearTimeout(probeUhr);
+    probeUhr = 0;
+    if (!liste.length || zuAlt) {
+      return; // ein später „online“ sendet keinen alten Zug
+    }
+    // Gleiche Adresse, gleiche Marke: höchstens einmal, nie doppelt.
+    for (var i = 0; i < liste.length; i++) {
+      original(liste[i].ziel, liste[i].optionen).catch(function () {});
+    }
+  }
+
+  function probePlanen(ms) {
+    clearTimeout(probeUhr);
+    probeUhr = setTimeout(probe, ms);
+  }
+
+  function probe() {
+    probeUhr = 0;
+    if (probeLaeuft || !ausstehend.length) {
+      return;
+    }
+    if (!funklochSeit) {
+      funklochSeit = Date.now();
+    }
+    if (Date.now() - funklochSeit > window.TGWiederFrist) {
+      // Zu alt: Der Server hält den Platz nicht mehr. Nichts nachsenden.
+      ausstehend = [];
+      funklochSeit = 0;
+      probeVersuche = 0;
+      return;
+    }
+    probeLaeuft = true;
+    original("/api/status?netz=" + Date.now(), { cache: "no-store" })
+      .then(function (a) { return !!(a && a.ok); })
+      .catch(function () { return false; })
+      .then(function (ok) {
+        probeLaeuft = false;
+        if (!ok) {
+          probeVersuche += 1;
+          probePlanen(Math.min(30000, 1000 * Math.pow(2, Math.min(probeVersuche - 1, 5))));
+          return;
+        }
+        // Erst den Spielstand holen lassen, dann den offenen Zug senden.
+        setTimeout(nachholen, 900);
+      });
+  }
+
+  function netzGestört() {
+    if (eigenerWaechter()) {
+      return; // Connector oder netz.js prüft bereits
+    }
+    if (probeUhr || probeLaeuft || !ausstehend.length) {
+      return;
+    }
+    probeVersuche = 0;
+    probePlanen(1000);
+  }
+
+  window.addEventListener("tg-wiederverbunden", function () {
+    setTimeout(nachholen, 600);
+  });
+  window.addEventListener("online", function () {
+    if (!ausstehend.length) {
+      return; // Normalbetrieb: nichts tun
+    }
+    if (eigenerWaechter()) {
+      setTimeout(nachholen, 900);
+      return;
+    }
+    // Kein neues Zeitfenster: Ein kurzer Wechsel verlängert die Frist nicht.
+    clearTimeout(probeUhr);
+    probeUhr = 0;
+    probe();
+  });
+
   window.fetchMitToken = function (adresse, optionen) {
     if (typeof adresse !== "string" || adresse.indexOf("/api/") < 0) {
       return original(adresse, optionen);
@@ -336,6 +476,17 @@
     }
     gefragt = mitAktionsmarke(ziel, gefragt);
     var laeuft = original(ziel, gefragt);
+    // Ein Funkloch ist kein HTTP-Fehler: offene Aktion merken und die Rückkehr
+    // abwarten. Die Marke bleibt, damit nichts doppelt gespielt wird.
+    if (laeuft && laeuft.then) {
+      laeuft = laeuft.catch(function (fehler) {
+        if (!/abort/i.test(String(fehler && fehler.name))) {
+          merkeAusstehend(ziel, gefragt);
+          netzGestört();
+        }
+        throw fehler;
+      });
+    }
     // Verlorener Platz (Server neu gestartet, Lebenszeichen weg): einmal
     // beitreten und dieselbe Anfrage wiederholen. GET ist wiederholbar, POST
     // trägt die Marke und wird vom Server nicht doppelt ausgeführt.

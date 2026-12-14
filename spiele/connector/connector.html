@@ -2185,7 +2185,37 @@ let wiederZiel="";             // Raum, dem „Zurück ins Spiel“ beitreten so
 let zurueckUhr=0;
 let letzteWiederholung=0;
 let wiederFrisch=false;   // Wiederverbindung steht an, Partie noch prüfen
-const WIEDER_VERSUCHE=6;
+/* Die Frist steht einmal in /spiele/token.js (lädt vor dieser Seite): Platz und
+   Partie halten so lange, der Wiederanlauf versucht es so lange. Danach steht
+   der ehrliche Fehler samt Knopf da. */
+const WIEDER_FRIST=window.TGWiederFrist;
+const WIEDER_MINUTEN=Math.round(WIEDER_FRIST/60000);
+let wiederBis=0;      // Ende des laufenden Wiederanlaufs
+let wiederWecken=0;   // schlafender Versuch, den „online“ sofort weckt
+
+// Einen wartenden Versuch sofort aufwecken – der Browser meldet neues Netz.
+function wiederWeckenJetzt(){
+ if(!wiederWecken)return;
+ const los=wiederWecken;
+ wiederWecken=0;
+ los();
+}
+
+// Pause zwischen zwei Versuchen; „online“ beendet sie vorzeitig.
+function wiederWarten(ms){
+ return new Promise(fertig=>{
+  let erledigt=false;
+  const los=()=>{
+   if(erledigt)return;
+   erledigt=true;
+   wiederWecken=0;
+   clearTimeout(uhr);
+   fertig();
+  };
+  const uhr=setTimeout(los,ms);
+  wiederWecken=los;
+ });
+}
 
 function verbindungZeigen(zustand){
  if(!VERBINDUNG_TEXT[zustand])return;
@@ -2237,6 +2267,7 @@ function verbindungMelden(ok){
  if(ok){
   verbindungFehlschlaege=0;
   wiederAus=false;
+  wiederBis=0;
   if(verbindungStand==="weg"||verbindungStand==="neu"||verbindungStand==="ende"){
    // Zurück kommt die Seite nur mit einer echten Prüfung: Der zentrale
    // Statusruf hat gerade geantwortet, die Sitzung ist also wieder da.
@@ -2274,21 +2305,24 @@ function verbindungMelden(ok){
 }
 
 // Wiederverbindung: dieselbe Kennung, dasselbe Token, derselbe Raum. Die
-// Versuche laufen mit wachsender Pause (1, 2, 4, 8 s), höchstens sechs – danach
-// steht ein ehrlicher Fehler samt Knopf da, statt einer Endlosschleife.
+// Versuche laufen mit wachsender Pause (1, 2, 4, 8, 16, dann alle 30 s) bis zu
+// zehn Minuten – so lange hält der Server Platz und Partie. Ein „online“ weckt
+// den schlafenden Versuch sofort; nach Erfolg ist Schluss.
 async function wiederAnlaufen(){
  if(!activeRoom||wiederLaeuft||wiederAus)return;
  wiederLaeuft=true;
  wiederVersuche=0;
- while(wiederVersuche<WIEDER_VERSUCHE){
+ if(!wiederBis)wiederBis=Date.now()+WIEDER_FRIST;
+ while(!wiederAus&&Date.now()<wiederBis){
   wiederVersuche+=1;
   verbindungZeigen("neu");
   const el=document.getElementById("verbindungKurz");
-  if(el)el.textContent=VERBINDUNG_TEXT.neu+" (Versuch "+wiederVersuche+" von "+WIEDER_VERSUCHE+")";
+  if(el)el.textContent=VERBINDUNG_TEXT.neu+" (Versuch "+wiederVersuche+")";
   const ergebnis=await join(activeRoom,true);
   if(ergebnis==="ok"){
    wiederLaeuft=false;
    wiederVersuche=0;
+   wiederBis=0;
    verbindungFehlschlaege=0;
    verbindungZeigen("zurueck");
    // Die Partieprüfung macht synchronisieren() mit dem frischen Stand.
@@ -2297,18 +2331,28 @@ async function wiederAnlaufen(){
   }
   if(ergebnis==="raum-weg"){
    wiederLaeuft=false;
+   wiederBis=0;
    await raumVerlorenMelden();
    return;
   }
   if(ergebnis==="fremdes-geraet"){
    wiederLaeuft=false;
+   wiederBis=0;
    verbindungEnde("Dieser Platz gehört zu einem anderen Gerät. Öffne die Seite neu oder tritt ausdrücklich bei.");
    return;
   }
-  await new Promise(fertig=>setTimeout(fertig,Math.min(8000,1000*Math.pow(2,wiederVersuche-1))));
+  const rest=wiederBis-Date.now();
+  if(rest<=0)break;
+  // 1, 2, 4, 8, 16, dann alle 30 s – nie über das Ende hinaus.
+  const pause=Math.min(30000,rest,1000*Math.pow(2,Math.min(wiederVersuche-1,5)));
+  verbindungText("Nächster Versuch in "+Math.ceil(pause/1000)+" s.",pause);
+  await wiederWarten(pause);
  }
  wiederLaeuft=false;
- verbindungEnde("Die Verbindung ließ sich nicht wiederherstellen. Prüfe dein Netz und tippe auf „Zurück ins Spiel“.");
+ wiederBis=0;
+ // Kam die Rückkehr über den Statusruf, ist alles gut – kein Fehler anzeigen.
+ if(wiederAus||verbindungStand==="zurueck"||verbindungStand==="ok")return;
+ verbindungEnde("Die Verbindung ließ sich in "+WIEDER_MINUTEN+" Minuten nicht wiederherstellen. Prüfe dein Netz und tippe auf „Zurück ins Spiel“.");
 }
 
 // Der Raum ist am Server verschwunden (Neustart). Nicht still einen neuen
@@ -2392,6 +2436,7 @@ function serverNeustartGemeldet(){
  knopf.addEventListener("click",async()=>{
   knopf.hidden=true;
   wiederAus=false;
+  wiederBis=0;
   if(wiederZiel&&wiederZiel!==activeRoom){
    const ziel=wiederZiel;
    wiederZiel="";
@@ -2508,7 +2553,14 @@ async function synchronisieren(){
 // Netz zurück oder App wieder sichtbar: sofort nachsehen statt bis zu 5 s warten.
 window.addEventListener("online",()=>{
  spielMerkerAufraeumen();
- if(activeRoom){ wiederAus=false; verbindungZeigen("weg"); wiederAnlaufen(); }
+ if(activeRoom){
+  wiederAus=false;
+  // Ein Funkloch startet kein neues Zeitfenster: erst nach zehn Minuten
+  // ohne Verbindung gibt die Automatik auf.
+  wiederWeckenJetzt();
+  verbindungZeigen("neu");
+  wiederAnlaufen();
+ }
  else startRaumSicherstellen();
 });
 window.addEventListener("offline",()=>{ verbindungFehlschlaege=2; verbindungZeigen("weg"); });

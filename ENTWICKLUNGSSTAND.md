@@ -63,7 +63,7 @@ Die Emulation war nie der Engpass: 0,6–2,0 ms je Bild bei 16,7 ms Zeit. Ohne H
 
 **Kontrolle:** `node --check app/index.js` grün; beide Ablagen byte-gleich (`index.js` `21242095…`). WebSocket, Audio und Worker wurden nicht angefasst; geprüft ist, dass sie im Messfenster keine Zeit kosten (Audio und Statusabfragen liegen in den 2,4 ms JS je Tick).
 
-**Grenzen:** Die gemeldeten 28 FPS konnte ich auf diesem PC mit Grafikkarte nicht nachstellen – dort liefen alle drei Spiele schon vor der Änderung mit 60. Gemessen ist der Fall ohne Hardware-Beschleunigung (7,5 → 57/60). Kein echtes Handy, keine vollständige Partie in Mario Kart oder Bomberman (nur Startbildschirm und Link-Verbindung). Nicht committet.
+**Grenzen:** Die gemeldeten 28 FPS konnte ich auf diesem PC mit Grafikkarte nicht nachstellen – dort liefen alle drei Spiele schon vor der Änderung mit 60. Gemessen ist der Fall ohne Hardware-Beschleunigung (7,5 → 57/60). Kein echtes Handy, keine vollständige Partie in Mario Kart oder Bomberman (nur Startbildschirm und Link-Verbindung). Mit diesem Stand veröffentlicht (14.12.2026).
 
 ---
 
@@ -77,7 +77,7 @@ Die Emulation war nie der Engpass: 0,6–2,0 ms je Bild bei 16,7 ms Zeit. Ohne H
 
 **Tests (Chromium, echter Connector, Port 8766):** Einzelspieler unverändert (2 Spieler, Schuss löst aus, keine Seitenfehler). „Am Gerät spielen“ öffnet ohne Online-Overlay. Online mit zwei Clients (PC-Host, Handy-Gast 390 × 844): Tisch öffnet, Gast tritt bei, Host startet, beide sehen Zug, Wind und HP gleich. Schuss des Hosts: HP 100 → 71 auf beiden Seiten, 1 Krater auf beiden; Gast-Ziel 135°/88 % kommt beim Host an, Geschoss erscheint auf beiden, Zug wechselt hin und zurück. `go vet` und `go test ./...` in `connector` (153,7 s) und `connector-online` (64,5 s) grün; Testtabellen um `geckowars` ergänzt (62 → 63 Spiele).
 
-**Grenzen:** Nur zwei Spieler, ein Kämpfer je Seite (die Online-Runde startet fest mit dieser Auswahl). Kein echtes Android-Gerät, nur Chromium mit Handy-Ansicht. Der Gast zeichnet den Stand im 120-ms-Takt und rechnet Geschosse dazwischen weiter; bei sehr schlechter Verbindung kann das sichtbar nachziehen. Nicht committet.
+**Grenzen:** Nur zwei Spieler, ein Kämpfer je Seite (die Online-Runde startet fest mit dieser Auswahl). Kein echtes Android-Gerät, nur Chromium mit Handy-Ansicht. Der Gast zeichnet den Stand im 120-ms-Takt und rechnet Geschosse dazwischen weiter; bei sehr schlechter Verbindung kann das sichtbar nachziehen. Mit diesem Stand veröffentlicht (14.12.2026).
 
 ---
 
@@ -91,7 +91,7 @@ Die Emulation war nie der Engpass: 0,6–2,0 ms je Bild bei 16,7 ms Zeit. Ohne H
 
 **Tests:** Treffer oben, seitlich, schräg oben, schräg unten, am Rand: alle getroffen, Abstand 66 px, Ball nach außen, vorwärts und aufwärts; 4 px außerhalb kein Treffer; Treffer im Sprung (y 380) erkannt; Landung squash 0,78; Absprung stretch 1,08. 30-s-Partie: 2 : 6, 8 Punktewechsel, keine NaN, keine Seitenfehler. Bildrate 390 × 844 dpr 3, 4× CPU: 57,0 fps (vorher 58,0), 1 Bild > 34 ms; 360 × 800: 58,3 fps; PC 59,9/59,3 fps. `go test ./...` in beiden Connector-Ordnern grün.
 
-**Grenzen:** Nur Chromium mit 4-facher CPU-Drossel, kein echtes Android-Gerät. Online mit zwei Clients geprüft (58,8 fps), aber im Testbrowser ohne WebSocket (HTTP-Weg). Nicht committet.
+**Grenzen:** Nur Chromium mit 4-facher CPU-Drossel, kein echtes Android-Gerät. Online mit zwei Clients geprüft (58,8 fps), aber im Testbrowser ohne WebSocket (HTTP-Weg). Mit diesem Stand veröffentlicht (14.12.2026).
 
 **Sicherung:** `arbeit/temp/ausgelagert-2026-12-09/Homepage/sicherung-aus-arbeitskopie/gecko-volley-2026-12-14-blobs/`.
 

@@ -697,6 +697,34 @@
 
   var rasterCache = {};
   var hintergrundCache = {};
+  var letzteHintergrundPruefung = 0;
+
+  /* Nur das aktuelle Gebiet halten. Drei weltgroße Bilder gleichzeitig waren
+     rund 41 MB; auf schwachen Handys verwirft der Browser solche Flächen, und
+     danach blieben Hintergrund und Bäume (beides steckt in diesem Bild) leer,
+     während Figuren und Boss weiter gezeichnet wurden. */
+  function merkeHintergrund(key, c) {
+    hintergrundCache = {};
+    hintergrundCache[key] = c;
+  }
+
+  /* Ein verworfener Canvas ist transparent, bleibt aber im Cache. Die Prüfung
+     kopiert einen Punkt aus der Mitte in ein 1x1-Bild und liest nur dieses aus:
+     ein getImageData auf der großen Fläche würde sie dauerhaft auf den
+     Software-Weg zwingen und jedes Bild teuer machen. Alle drei Gebiete
+     füllen ihre Fläche vollständig deckend. */
+  var probeFeld = null;
+  function hintergrundGesund(bild) {
+    if (!bild || !bild.width || !bild.height) return false;
+    try {
+      if (!probeFeld) { probeFeld = document.createElement("canvas"); probeFeld.width = 1; probeFeld.height = 1; }
+      var pg = probeFeld.getContext("2d", { willReadFrequently: true });
+      if (!pg) return true;
+      pg.clearRect(0, 0, 1, 1);
+      pg.drawImage(bild, bild.width >> 1, bild.height >> 1, 1, 1, 0, 0, 1, 1);
+      return pg.getImageData(0, 0, 1, 1).data[3] > 0;
+    } catch (e) { return true; }
+  }
 
   function farbe(stil, name) {
     var p = PALETTEN[stil] || PALETTEN.normal;
@@ -1393,10 +1421,7 @@
     g.lineWidth = 24;
     g.strokeRect(12, 12, w - 24, h - 24);
 
-    hintergrundCache[key] = c;
-    // Cache klein halten (Stilwechsel, neue Läufe)
-    var keys = Object.keys(hintergrundCache);
-    if (keys.length > 4) delete hintergrundCache[keys[0]];
+    merkeHintergrund(key, c);
     return c;
   }
 
@@ -1569,9 +1594,7 @@
     g.globalAlpha = 1;
     g.strokeStyle = "#00000066"; g.lineWidth = 24;
     g.strokeRect(12, 12, w - 24, h - 24);
-    hintergrundCache[key] = c;
-    var keys = Object.keys(hintergrundCache);
-    if (keys.length > 4) delete hintergrundCache[keys[0]];
+    merkeHintergrund(key, c);
     return c;
   }
 
@@ -1706,9 +1729,7 @@
     g.globalAlpha = 1;
     g.strokeStyle = "#00000077"; g.lineWidth = 26;
     g.strokeRect(12, 12, w - 24, h - 24);
-    hintergrundCache[key] = c;
-    var keys2 = Object.keys(hintergrundCache);
-    if (keys2.length > 4) delete hintergrundCache[keys2[0]];
+    merkeHintergrund(key, c);
     return c;
   }
 
@@ -1798,6 +1819,16 @@
 
   function zeichneHintergrund(ctx, welt, stil, kamera) {
     var bild = baeueHintergrund(welt, stil);
+    // Selbstheilung: Ist das Bild verworfen (transparent), wird es neu
+    // aufgebaut. Die Probe kostet höchstens einmal je Sekunde ein Pixel.
+    var jetzt = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (!bild || jetzt - letzteHintergrundPruefung > 1000) {
+      letzteHintergrundPruefung = jetzt;
+      if (!hintergrundGesund(bild)) {
+        hintergrundCache = {};
+        bild = baeueHintergrund(welt, stil);
+      }
+    }
     ctx.imageSmoothingEnabled = false;
     // Wird im bereits verschobenen Weltkoordinatensystem gezeichnet. Der
     // Ausschnitt wird an den Weltgrenzen beschnitten; außerhalb bleibt die
@@ -1807,7 +1838,7 @@
     var sy = Math.max(0, Math.floor(kamera.y));
     var ex = Math.min(welt.breite, Math.ceil(kamera.x + kamera.b));
     var ey = Math.min(welt.hoehe, Math.ceil(kamera.y + kamera.h));
-    if (ex > sx && ey > sy) {
+    if (bild && ex > sx && ey > sy) {
       ctx.drawImage(bild, sx, sy, ex - sx, ey - sy, sx, sy, ex - sx, ey - sy);
     }
   }

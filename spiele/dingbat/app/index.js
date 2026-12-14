@@ -14078,6 +14078,8 @@ const loadRom = async (romName, originalName, opts = {}) => {
   // body.gb-mode drops the L/R row; body.nds-mode adds X/Y and the stylus
   // and drops what the DS core lacks.
   document.body.classList.toggle("gb-mode", !["GBA", "DS"].includes(systemOf(romName)));
+  // GBA: no shoulder row; X/Y take L/R (styles.css four-button cluster).
+  document.body.classList.toggle("gba-mode", systemOf(romName) === "GBA");
   ndsApplyModeClasses();
   if (ds) ndsNoteDriveSkip();
   // Before the class, not after: body.running hides #home, and a flight
@@ -17034,7 +17036,7 @@ const unloadGame = async ({ flushSave = true, picture = true } = {}) => {
   paused = true; // keep the orphaned core frozen
   pauseButton.classList.remove("paused", "active");
   pauseButton.title = "Pause";
-  document.body.classList.remove("has-game", "running", "paused", "gb-mode");
+  document.body.classList.remove("has-game", "running", "paused", "gb-mode", "gba-mode");
   // syncBrand, not a flat 0: if the library is still scrolled down, the
   // bar keeps its brand for that reason instead, and the flight is from
   // wherever the scroll says it should end up.
@@ -21555,8 +21557,17 @@ const coreArrived = () => {
   coreFailToast = null;
 };
 
-const getInputs = (element) =>
-  element?.getAttribute("data-inputs")?.split(" ").map(Number) ?? [];
+const getInputs = (element) => {
+  // X / Y carry no Game Boy button: on the DS they are its own
+  // (data-inputs 10/11), on the GBA the shoulders L/R, on GB/GBC
+  // nothing at all.
+  if (element?.id === "x" || element?.id === "y") {
+    if (document.body.classList.contains("gb-mode")) return [];
+    if (!document.body.classList.contains("nds-mode"))
+      return [element.id === "x" ? 8 : 9];
+  }
+  return element?.getAttribute("data-inputs")?.split(" ").map(Number) ?? [];
+};
 
 const setInputs = (inputs, down) => {
   for (let id of inputs) routeP1Input(id, down);
@@ -21695,8 +21706,11 @@ document
   .forEach((element) => {
     element.addEventListener("touchstart", (event) => {
       event.preventDefault();
+      // X/Y on a Game Boy: no input, so no pressed look or tick.
+      const inputs = getInputs(element);
+      if (!inputs.length) return;
       element.classList.add("pressed");
-      setInputs(getInputs(element), true);
+      setInputs(inputs, true);
       haptic();
     });
     const release = () => {

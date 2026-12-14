@@ -156,7 +156,7 @@ einen goldenen Ring am Boden. Die Wächter selbst skalieren mit
   0 = zusätzlich weniger Partikel und kleinere Innenauflösung). Auf schwachen
   Geräten sinkt sie nach etwa einer Sekunde Dauerlast, auf schnellen steigt sie
   wieder. Ein einzelner Ausreißer schaltet nichts herunter.
-- Beide Spieler laden dieselbe Skriptfassung (`js/spiel.js?v=2.2.0`). Eine im
+- Beide Spieler laden dieselbe Skriptfassung (`js/spiel.js?v=2.2.1`). Eine im
   Browser zwischengespeicherte alte Fassung wird dadurch nicht mehr verwendet.
 
 ## Messungen 4. Dezember 2026 (2.2.0)
@@ -207,6 +207,55 @@ denselben Feldern wie `geckoreborn.go` (zwei Tabs, Host und Gast).
   nachgebildeter API.
 - Polling bleibt Polling. Ein WebSocket-Kanal wäre die saubere Lösung,
   braucht aber Serverarbeit.
+
+## Messungen 14. Dezember 2026 (2.2.1)
+
+Gemessen mit Chromium (headless), echten Touch-Ereignissen über CDP und
+320 × 568, 360 × 800, 390 × 844 (DPR 2/3) sowie 1280 × 800; Koop mit zwei Tabs
+und Host-Snapshots im 90-ms-Takt.
+
+**Gefundene Ursachen**
+
+- Die Spielfeld-Steuerung setzt nur ein Laufziel (`S.weg`). Der Gast schickte an
+den Host aber ausschließlich `richtungLokal()` – also Tasten und Steuerkreuz.
+  Im Modus „Spielfeld“ kam dort immer (0, 0) an. Die Gastfigur lief auf dem Host
+  nicht, und jeder Snapshot zog die lokal vorausgerechnete Figur auf den alten
+  Host-Stand zurück: **10 px in 1,2 s statt 175 px**.
+- Das Heranziehen bei jeder Abweichung über 16 px bremste den Gast zusätzlich um
+  rund 40 % und nagelte ihn bei verlorenem Eingabekanal fest.
+- Jedes Gebiet hielt sein weltgroßes Hintergrundbild (Flüsterwald 2400 × 1500 =
+  13,7 MB, Glutschlucht 2800 × 1700 = 18,2 MB, Wurzelthron 1800 × 1400 =
+  9,6 MB). Nach drei Gebieten lagen **41,5 MB** gleichzeitig im Cache; geleert
+  wurde er nur beim nächsten Lauf.
+- Boden, Weg und **Bäume** stecken in diesem einen Bild. Figuren, Boss, Feuer,
+  Truhen und Tor werden in jedem Bild direkt auf die Spielfläche gezeichnet.
+  Verwirft der Browser die große Fläche (auf schwachen Handys unter
+  Speicherdruck), bleibt genau das gemeldete Bild: leeres Feld, aber sichtbarer
+  Boss und lauffähige Figur.
+- Im Modus **Tasten** reagiert das Spielfeld absichtlich nicht (0 px gemessen);
+  dort läuft die Figur über das Steuerkreuz. Die Wahl steht auf dem
+  Startbildschirm und im Lager.
+
+**Ergebnisse**
+
+| Messung | vorher | jetzt |
+|---|---|---|
+| Gast tippt rechts, 1,2 s (Netz normal) | 10 px | **175 px**, Host 10 px dahinter |
+| Gast bei verlorener Eingabe | 5–28 px, Ruckeln | läuft lokal, gleicht erst ab 120 px ab |
+| Weltbilder im Cache nach drei Gebieten | 3 (41,5 MB) | **1 (max. 18,2 MB)** |
+| Geleertes Weltbild | blieb leer | nach ≤ 1 s neu aufgebaut |
+| Tippen/Ziehen 320/360/390/Desktop | – | 144–174 px, kein `pointercancel` |
+| Gegner antippen | – | läuft hin, besiegt Gegner |
+| Schock / Ausweichen (Schaltflächen) | – | Cooldown setzt ein |
+| Steuerkreuz 1,5 s gehalten | – | 239 px |
+
+**Noch offen**
+
+- Kein echtes Android-Gerät: Die Touch-Pfade sind mit echten Pointer- und
+  Touch-Ereignissen in Chromium gemessen, nicht auf Tanjas Handy.
+- Der Auslöser der Bildverwerfung ist browserspezifisch. Das Spiel hält jetzt
+  nur ein Gebiet und baut ein leeres Bild selbst wieder auf; die Speichergrenzen
+  einzelner Geräte bleiben ungemessen.
 
 ## Online-Koop
 

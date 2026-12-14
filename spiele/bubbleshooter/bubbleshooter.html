@@ -157,18 +157,46 @@ main{max-width:760px;margin:auto}
  border-radius:var(--radius);touch-action:none;box-shadow:inset 0 0 40px var(--buehne-schatten)}
 .buehne.duell canvas{max-width:196px;border-radius:var(--radius-klein);
  box-shadow:0 0 0 1px var(--rahmen), inset 0 0 40px var(--buehne-schatten)}
-/* Feld samt Schussknopf soll ohne Scrollen ins Bild passen. Die Breite folgt
-   der Fensterhöhe, damit das Seitenverhältnis der Kugeln erhalten bleibt
-   (Feld 400×600, im Duell 196×560). */
-.brettwrap{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 0;
- max-width:min(400px,calc((100vh - 200px) * 0.667))}
-.buehne.duell .brettwrap{max-width:min(196px,calc((100vh - 200px) * 0.35))}
-/* Am Handy zählt die sichtbare Höhe: 100dvh lässt die Adressleisten weg.
-   Die Feinabstimmung macht passeAn() im Skript, das hier ist der Rückfall. */
-@supports (height: 100dvh){
- .brettwrap{max-width:min(400px,calc((100dvh - 210px) * 0.667))}
- .buehne.duell .brettwrap{max-width:min(196px,calc((100dvh - 210px) * 0.35))}
+/* Im Spiel füllt die Seite genau einen Bildschirm: kein Scrollen, keine
+   feste Feldhöhe. Titel, Leisten, Bühne und Schussknopf teilen sich die
+   sichtbare Höhe; die Feldgröße setzt passeAn() aus dem freien Platz. */
+html.spiel-an{height:100vh}
+@supports (height:100dvh){ html.spiel-an{height:100dvh} }
+html.spiel-an,html.spiel-an body{overflow:hidden;overscroll-behavior:none}
+html.spiel-an body{height:100%;padding:0;background:var(--feld-dunkel)}
+html.spiel-an main{max-width:min(760px,100%);height:100%;margin:0 auto;display:flex;flex-direction:column;
+ border-radius:0;border-left:0;border-right:0;box-shadow:none}
+html.spiel-an #spielbereich{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+html.spiel-an .fuss,html.spiel-an #regeln,html.spiel-an .startbildschirm{display:none !important}
+html.spiel-an .titelleiste{padding:4px 8px;flex:0 0 auto}
+html.spiel-an .titelleiste .titel{font-size:12px}
+html.spiel-an .vollbild-knopf{padding:4px 8px;font-size:11px}
+html.spiel-an .menueleiste{padding:4px 6px;gap:5px;flex:0 0 auto}
+html.spiel-an .menueleiste button{padding:5px 9px;font-size:12px}
+html.spiel-an .statuszeile{padding:3px 9px;font-size:12px;flex:0 0 auto}
+html.spiel-an .buehne{flex:1 1 auto;min-height:0;padding:5px;
+ align-items:stretch;justify-content:center;gap:8px}
+html.spiel-an .buehne.duell{gap:8px}
+html.spiel-an .buehne.duell .brettwrap{justify-content:center}
+html.spiel-an .brettwrap{flex:1 1 auto;min-height:0;min-width:0;max-width:none;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+html.spiel-an .brettwrap canvas{flex:0 1 auto;width:auto;height:auto;max-width:100%;max-height:100%}
+html.spiel-an .schuss{margin:0;padding:11px 8px;font-size:14px;flex:0 0 auto;width:100%;max-width:420px}
+html.spiel-an .meldung{inset:4px}
+html.spiel-an .meldung .kasten{max-width:min(360px,100%)}
+/* Quer gehaltene Handys sind flach: Knopf neben das Feld, Leisten flach. */
+@media (max-height:560px){
+ html.spiel-an .titelleiste{display:none}
+ html.spiel-an .menueleiste{padding:3px 5px;gap:4px}
+ html.spiel-an .menueleiste button{padding:4px 8px;font-size:11px}
+ html.spiel-an .statuszeile{padding:2px 8px;font-size:11px}
+ html.spiel-an .buehne{padding:4px}
+ html.spiel-an .brettwrap{flex-direction:row;gap:7px}
+ html.spiel-an .schuss{width:82px;height:100%;max-height:150px;min-height:60px;
+  padding:0;font-size:12px;letter-spacing:.04em}
+ html.spiel-an .buehne.duell .schuss{width:66px;font-size:11px}
 }
+
 
 /* Schussknopf: Geschossen wird nur hier, nicht beim Tippen ins Feld. */
 .schuss{display:block;width:100%;margin-top:6px;padding:13px 8px;
@@ -290,7 +318,7 @@ html[data-stil="maedchen"] .statuszeile,html[data-stil="maedchen"] .fuss,html[da
     <div class="startvorschaufuss"><span>Feldvorschau</span><b id="startFeldName">Kugelfeld</b></div>
    </div>
    <div class="startoptionen">
-    <p class="starttext">Ziele mit dem Finger oder der Maus und schieße farbige Kugeln in die Reihen. Drei gleiche Farben platzen, was keinen Halt mehr hat, fällt herunter.</p>
+    <p class="starttext">Ziele mit dem Finger oder der Maus und schieße farbige Kugeln in die Reihen. Drei gleiche Farben platzen, was keinen Halt mehr hat, fällt herunter. Oben rücken Reihen nach – der Zeitbalken zeigt, wann.</p>
     <div class="startblock">
      <span class="startlabel">Spieler</span>
      <div id="startModus" class="startmodus" role="group" aria-label="Spieleranzahl">
@@ -361,7 +389,12 @@ html[data-stil="maedchen"] .statuszeile,html[data-stil="maedchen"] .fuss,html[da
    <li><b>Zielen:</b> Finger oder Maus ins Feld setzen oder ziehen – die Ziellinie zeigt den Weg samt Abpraller an der Wand.</li>
    <li><b>Schießen:</b> Nur der Knopf <b>SCHIESSEN</b> unter dem Feld schießt. Ein Tipp ins Feld ändert lediglich die Richtung.</li>
    <li><b>Absturz:</b> Kugeln, die nach dem Platzen keinen Halt mehr an der Decke haben, fallen herunter und bringen Extrapunkte.</li>
-   <li><b>Nachschub:</b> Nach je acht Schüssen schiebt sich oben eine neue Reihe nach. Berührt eine Kugel die goldene Linie, ist das Spiel vorbei.</li>
+   <li><b>Nachschub:</b> Unten läuft ein Zeitbalken. Ist er leer, rückt oben eine neue
+   Kugelreihe nach – anfangs nach gut 20 Sekunden, mit jeder Reihe schneller. Berührt eine
+   Kugel die goldene Linie, ist die Runde vorbei.</li>
+   <li><b>Sonderkugeln:</b> Die dunkle <b>Bombe</b> mit Zündschnur räumt beim Einschlag alle
+   Kugeln in der Nähe weg. Ab vier gleichen Kugeln gibt es Bonuspunkte und die nächste Reihe
+   wartet länger; ab fünf löst zusätzlich eine Kettenreaktion die Umgebung auf.</li>
    <li><b>Tasten:</b> Pfeiltasten links/rechts zielen, Leertaste oder Pfeil nach oben schießt.</li>
    <li><b>Ansicht:</b> Schlicht (Grün und Gold), Süß (Zuckerbäckerei mit Glitzer) oder Hart (Neon-Kanone mit Warnstreifen). Die Ansicht ist reine Anzeige – gespielt wird überall dasselbe, die Wahl bleibt gespeichert.</li>
    <li><b>Zwei Spieler:</b> Jeder hat sein eigenes Feld. Wer zuerst die goldene Linie überschreitet, verliert – der andere gewinnt.</li>
@@ -925,6 +958,13 @@ function Brett(canvas,opt){
  const SCHUSS_Y=H-26;
  const FARBENZAHL=opt.farben;
 
+ /* Zeitgesteuerte Reihen gibt es nur lokal; im Online-Duell rechnet der Server
+    weiter nach Schüssen. reihenSekunden ist der Abstand der ersten Reihe. */
+ const REIHEN_START=opt.reihenSekunden||0;
+ const REIHEN_SCHRITT=opt.reihenSchritt||1.8;
+ const REIHEN_MIN=opt.reihenMin||8;
+ const BOMBEN=!!opt.bomben&&!online;
+
  let feld=[];              // [{v:0|1, z:[farbe|null,...]}, ...]
  let zufall=mulberry32(1);
  let zustand="start";
@@ -934,10 +974,33 @@ function Brett(canvas,opt){
  let winkel=0;
  let schuesse=0;
  let reihenBisNeu=opt.reihenBisNeu;
+ let reihenTimer=REIHEN_START, reihenAbstand=REIHEN_START, reihenAnzahl=0;
+ let einfahren=0;          // Restzeit der Einfahr-Animation in Sekunden
+ let bombenWarten=0, bombenGeplatzt=0, kombis=0, ketten=0;
+ let effekte=[], texte=[]; // kurze Canvas-Effekte, keine DOM-Knoten
  let aufPunkte=opt.onPunkte||function(){};
  let aufEnde=opt.onEnde||function(){};
 
  const zufallsFarbe=()=>Math.floor(zufall()*FARBENZAHL);
+
+ function kugelnImFeld(){
+  let n=0;
+  for(let r=0;r<feld.length;r++)for(let c=0;c<SP;c++)if(feld[r].z[c]!=null)n++;
+  return n;
+ }
+
+ /* Nächste Kugel: selten eine Bombe (-1), und erst wenn genug im Feld liegt.
+    So bleibt sie ein besonderer Moment statt Dauerzustand. */
+ function naechsteFarbe(){
+  if(BOMBEN){
+   if(bombenWarten<=0&&kugelnImFeld()>=6){
+    bombenWarten=9+Math.floor(zufall()*6);
+    return -1;
+   }
+   bombenWarten--;
+  }
+  return zufallsFarbe();
+ }
 
  // Versatz einer Reihe; unterhalb des Rasters gibt es eine gedachte neue Reihe
  function reihenV(r){
@@ -975,8 +1038,18 @@ function Brett(canvas,opt){
   schuesse=0;
   winkel=0;
   zustand="start";
+  reihenTimer=REIHEN_START;
+  reihenAbstand=REIHEN_START;
+  reihenAnzahl=0;
+  einfahren=0;
+  effekte=[];
+  texte=[];
+  bombenWarten=6+Math.floor(zufall()*4);
+  bombenGeplatzt=0;
+  kombis=0;
+  ketten=0;
   aktuell=zufallsFarbe();
-  naechste=zufallsFarbe();
+  naechste=naechsteFarbe();
   aufPunkte(punkte);
   zeichne();
  }
@@ -1006,7 +1079,7 @@ function Brett(canvas,opt){
    farbe:aktuell
   };
   aktuell=naechste;
-  naechste=zufallsFarbe();
+  naechste=naechsteFarbe();
   schuesse++;
  }
 
@@ -1029,8 +1102,94 @@ function Brett(canvas,opt){
   return [...set.values()];
  }
 
+ /* Kurze Effekte: Ringe, Partikel und Punkte-Texte. Sie leben nur im Canvas
+    und werden in schritt() abgebaut – kein DOM-Aufbau pro Bild. */
+ function effektHinzu(x,y,r,art){
+  if(effekte.length>9)effekte.shift();
+  const dauer=art==="kette"?0.6:0.42;
+  effekte.push({x,y,r,art,leben:dauer,max:dauer});
+ }
+ function textHinzu(x,y,t){
+  if(texte.length>5)texte.shift();
+  /* Zwei Meldungen am selben Fleck (Gruppe + Kette) sollen sich nicht
+     überdecken: die neuere rutscht eine Zeile höher. */
+  let yy=Math.max(44,Math.min(H-46,y));
+  for(let i=0;i<texte.length;i++){
+   if(Math.abs(texte[i].x-x)<80&&Math.abs(texte[i].y-yy)<18)yy-=20;
+  }
+  texte.push({x:Math.max(52,Math.min(W-52,x)),y:Math.max(26,yy),text:t,leben:0.95,max:0.95});
+ }
+
+ function verzoegereReihe(s){
+  if(!REIHEN_START||zustand!=="laeuft")return;
+  reihenTimer=Math.min(reihenAbstand,reihenTimer+s);
+ }
+
+ /* Bombe: alles im Umkreis weg. Liegt nichts im Umkreis, nimmt sie die
+    nächste Kugel samt Nachbarn – ein Fehlschuss soll nicht wirkungslos sein. */
+ function explodiere(x,y){
+  const radius=R*2.8;
+  const weg=new Map();
+  for(let r=0;r<feld.length;r++)for(let c=0;c<SP;c++){
+   if(!kugelBei(r,c))continue;
+   const dx=zelleX(r,c)-x, dy=zelleY(r)-y;
+   if(dx*dx+dy*dy<=radius*radius)weg.set(r+"_"+c,[r,c]);
+  }
+  if(!weg.size){
+   let best=null, bd=Infinity;
+   for(let r=0;r<feld.length;r++)for(let c=0;c<SP;c++){
+    if(!kugelBei(r,c))continue;
+    const dx=zelleX(r,c)-x, dy=zelleY(r)-y;
+    const d=dx*dx+dy*dy;
+    if(d<bd){ bd=d; best=[r,c]; }
+   }
+   if(best){
+    weg.set(best[0]+"_"+best[1],best);
+    nachbarn(best[0],best[1]).forEach(([r,c])=>{ if(kugelBei(r,c))weg.set(r+"_"+c,[r,c]); });
+   }
+  }
+  let anzahl=0;
+  weg.forEach(([r,c])=>{ if(feld[r].z[c]!=null){ feld[r].z[c]=null; anzahl++; } });
+  punkte+=15*anzahl;
+  bombenGeplatzt++;
+  effektHinzu(x,y,radius,"bombe");
+  if(anzahl>=7){ verzoegereReihe(2); textHinzu(x,y-R,"+"+2+" s"); }
+  else if(anzahl>=2)textHinzu(x,y-R,"+"+(15*anzahl));
+  schwebende().forEach(([rr,cc])=>{
+   if(feld[rr].z[cc]==null)return;
+   feld[rr].z[cc]=null;
+   punkte+=20;
+  });
+  aufPunkte(punkte);
+  pruefeEnde();
+ }
+
+ /* Kettenreaktion: eine große Gruppe reißt die Umgebung mit. Gedeckelt,
+    damit eine Explosion nicht das halbe Feld leert. */
+ function kette(x,y){
+  const radius=R*3.4;
+  let anzahl=0, schutz=0;
+  for(let r=0;r<feld.length&&schutz<14;r++)for(let c=0;c<SP&&schutz<14;c++){
+   if(!kugelBei(r,c))continue;
+   const dx=zelleX(r,c)-x, dy=zelleY(r)-y;
+   if(dx*dx+dy*dy>radius*radius)continue;
+   feld[r].z[c]=null;
+   punkte+=25;
+   anzahl++; schutz++;
+  }
+  if(anzahl){
+   ketten++;
+   effektHinzu(x,y,radius,"kette");
+   /* Meldung unterhalb der Gruppe, damit sie nicht mit den Bonuspunkten
+      darüber kollidiert. */
+   textHinzu(x,y+R*2.4,"Kette! +"+(25*anzahl));
+  }
+ }
+
  function anhaengen(x,y){
   const farbe=schuss.farbe;
+  schuss=null;
+  if(farbe===-1){ explodiere(x,y); return; }
   const kandidaten=freieZellen();
   let beste=null, bestD=Infinity;
   kandidaten.forEach(([r,c])=>{
@@ -1038,7 +1197,6 @@ function Brett(canvas,opt){
    const d=dx*dx+dy*dy;
    if(d<bestD){ bestD=d; beste=[r,c]; }
   });
-  schuss=null;
   if(!beste)return;
   const [r,c]=beste;
   if(r>=feld.length)feld.push({v:reihenV(r),z:new Array(SP).fill(null)});
@@ -1095,8 +1253,25 @@ function Brett(canvas,opt){
  function pruefen(r,c){
   const gruppe=gleiche(r,c);
   if(gruppe.length>=3){
-   gruppe.forEach(([rr,cc])=>{ feld[rr].z[cc]=null; });
+   let mx=0, my=0;
+   gruppe.forEach(([rr,cc])=>{
+    mx+=zelleX(rr,cc); my+=zelleY(rr);
+    feld[rr].z[cc]=null;
+   });
+   mx/=gruppe.length; my/=gruppe.length;
    punkte+=10*gruppe.length;
+   effektHinzu(mx,my,R*0.9,"platz");
+   if(gruppe.length>=4){
+    kombis++;
+    const bonus=25*(gruppe.length-3);
+    punkte+=bonus;
+    verzoegereReihe(1.5);
+    textHinzu(mx,my-R*1.6,"+"+bonus+" · +1,5 s");
+   }
+   if(gruppe.length>=5){
+    kette(mx,my);
+    verzoegereReihe(2);
+   }
    schwebende().forEach(([rr,cc])=>{
     if(feld[rr].z[cc]==null)return;
     feld[rr].z[cc]=null;
@@ -1121,6 +1296,13 @@ function Brett(canvas,opt){
   const z=new Array(SP).fill(null);
   for(let c=0;c<SP;c++)z[c]=zufallsFarbe();
   feld.unshift({v,z});
+  einfahren=0.45;
+  if(REIHEN_START){
+   reihenAnzahl++;
+   // Jede Reihe verkürzt den Abstand, aber nie unter REIHEN_MIN Sekunden.
+   reihenAbstand=Math.max(REIHEN_MIN,REIHEN_START-reihenAnzahl*REIHEN_SCHRITT);
+   reihenTimer=reihenAbstand;
+  }
   pruefeEnde();
  }
 
@@ -1148,11 +1330,23 @@ function Brett(canvas,opt){
   return false;
  }
 
- function schritt(){
+ /* dt in Sekunden. Der Zeitgeber läuft unabhängig vom Schuss weiter; die
+    Steuerung bleibt davon unberührt, weil zielen() nur den Winkel setzt. */
+ function schritt(dt){
   if(online)return;                      // gerechnet wird auf dem Server
   if(zustand!=="laeuft")return;
+  const d=dt>0?Math.min(0.05,dt):1/60;
+  if(einfahren>0)einfahren=Math.max(0,einfahren-d);
+  for(let i=effekte.length-1;i>=0;i--){ effekte[i].leben-=d; if(effekte[i].leben<=0)effekte.splice(i,1); }
+  for(let i=texte.length-1;i>=0;i--){ texte[i].leben-=d; if(texte[i].leben<=0)texte.splice(i,1); }
+  if(REIHEN_START){
+   reihenTimer-=d;
+   if(reihenTimer<=0)neueReihe();
+  }else if(!schuss&&schuesse>=reihenBisNeu){
+   schuesse=0;
+   neueReihe();
+  }
   if(schuss)bewegen();
-  else if(schuesse>=reihenBisNeu){ schuesse=0; neueReihe(); }
  }
 
  function ende(){
@@ -1187,7 +1381,41 @@ function Brett(canvas,opt){
   return punkte;
  }
 
+ /* Bombe: dunkle Kugel mit Zündschnur und Funke – in allen Ansichten gleich,
+    damit sie sofort auffällt. */
+ function bombe(x,y,rr,t){
+  const v=ctx.createRadialGradient(x-rr*0.35,y-rr*0.4,rr*0.1,x,y,rr);
+  v.addColorStop(0,"#98a2ac");
+  v.addColorStop(.55,"#39424c");
+  v.addColorStop(1,"#0c1013");
+  ctx.fillStyle=v;
+  ctx.beginPath();
+  ctx.arc(x,y,rr,0,Math.PI*2);
+  ctx.fill();
+  ctx.strokeStyle="#e8cd8e";
+  ctx.lineWidth=Math.max(1.5,rr*0.13);
+  ctx.stroke();
+  ctx.strokeStyle="#cbb48d";
+  ctx.lineWidth=Math.max(1.4,rr*0.16);
+  ctx.beginPath();
+  ctx.moveTo(x+rr*0.45,y-rr*0.7);
+  ctx.quadraticCurveTo(x+rr*1.0,y-rr*1.1,x+rr*0.8,y-rr*1.35);
+  ctx.stroke();
+  const gl=0.5+0.5*Math.sin(t*11+x*0.1);
+  ctx.fillStyle="rgba(255,176,64,"+gl.toFixed(2)+")";
+  ctx.beginPath();
+  ctx.arc(x+rr*0.8,y-rr*1.35,rr*0.24,0,Math.PI*2);
+  ctx.fill();
+  ctx.strokeStyle="#f6e7c6";
+  ctx.lineWidth=Math.max(1,rr*0.11);
+  ctx.beginPath();
+  ctx.moveTo(x-rr*0.32,y); ctx.lineTo(x+rr*0.32,y);
+  ctx.moveTo(x,y-rr*0.32); ctx.lineTo(x,y+rr*0.32);
+  ctx.stroke();
+ }
+
  function kugel(x,y,rr,farbe){
+  if(farbe===undefined||farbe<0){ bombe(x,y,rr,performance.now()/1000); return; }
   STIL().kugel(ctx,x,y,rr,farbe);
  }
 
@@ -1201,17 +1429,48 @@ function Brett(canvas,opt){
   // Ziellinie (simulierte Flugbahn samt Abpraller)
   if(zustand==="laeuft") st.ziel(ctx,zielLinie());
 
-  // Kugeln
+  // Kugeln; beim Nachrücken schiebt sich das ganze Feld eine Reihe nach unten
+  const p=einfahren>0?Math.min(1,einfahren/0.45):0;
+  const versatz=einfahren>0?-RH*p*p:0;
   for(let r=0;r<feld.length;r++){
    for(let c=0;c<SP;c++){
     const f=feld[r].z[c];
     if(f==null)continue;
-    kugel(zelleX(r,c),zelleY(r),R-1,farben[f]);
+    kugel(zelleX(r,c),zelleY(r)+versatz,R-1,farben[f]);
    }
   }
 
   // Verlustlinie (goldene Linie) – je Ansicht anders betont
   st.tod(ctx,W,TOD,t);
+
+  // Effekte: Ringe und Funken, danach die Punkte-Texte
+  for(const e of effekte){
+   const q=1-e.leben/e.max;
+   ctx.save();
+   ctx.globalAlpha=Math.max(0,1-q)*0.9;
+   ctx.strokeStyle=e.art==="kette"?"#9be0ff":"#f0c67a";
+   ctx.lineWidth=Math.max(2,R*0.18);
+   ctx.beginPath();
+   ctx.arc(e.x,e.y,e.r*(0.45+q*1.6),0,Math.PI*2);
+   ctx.stroke();
+   if(e.art==="kette"||e.art==="bombe"){
+    ctx.globalAlpha*=0.65;
+    ctx.beginPath();
+    ctx.arc(e.x,e.y,e.r*(0.3+q*2.3),0,Math.PI*2);
+    ctx.stroke();
+   }
+   ctx.restore();
+  }
+  for(const x of texte){
+   const q=1-x.leben/x.max;
+   ctx.save();
+   ctx.globalAlpha=Math.max(0,1-q*q);
+   ctx.fillStyle=farben[1]||st.text;
+   ctx.font="bold "+Math.max(12,Math.round(R*0.8))+"px "+st.schrift;
+   ctx.textAlign="center";
+   ctx.fillText(x.text,x.x,Math.max(16,x.y-q*22));
+   ctx.restore();
+  }
 
   // Kanone samt Ziellinie und Sockel – Form und Farbe je Ansicht
   const cx=W/2, cy=SCHUSS_Y;
@@ -1234,6 +1493,27 @@ function Brett(canvas,opt){
   // fliegende Kugel
   if(schuss)kugel(schuss.x,schuss.y,R*0.86,farben[schuss.farbe]);
 
+  /* Zeitbalken direkt über der Gefahrenlinie: zeigt, wann die nächste Reihe
+     kommt, und blinkt in den letzten drei Sekunden. */
+  if(REIHEN_START&&zustand==="laeuft"){
+   const anteil=Math.max(0,Math.min(1,reihenTimer/reihenAbstand));
+   const warn=reihenTimer<=3;
+   const links=R, breite=Math.max(30,W-2*R), by=TOD+5;
+   ctx.save();
+   ctx.fillStyle="#00000055";
+   ctx.fillRect(links,by,breite,4);
+   ctx.globalAlpha=warn?(0.55+0.45*Math.abs(Math.sin(t*8))):0.9;
+   ctx.fillStyle=warn?"#e8675a":(farben[1]||st.text);
+   ctx.fillRect(links,by,breite*anteil,4);
+   ctx.restore();
+   ctx.save();
+   ctx.fillStyle=warn?"#f4938a":st.text;
+   ctx.font="11px "+st.schrift;
+   ctx.textAlign="left";
+   ctx.fillText(warn?"Neue Reihe!":"Reihe in "+Math.ceil(reihenTimer)+" s",links,by+16);
+   ctx.restore();
+  }
+
   ctx.strokeStyle=st.rahmen;
   ctx.lineWidth=3;
   ctx.strokeRect(1.5,1.5,W-3,H-3);
@@ -1244,7 +1524,14 @@ function Brett(canvas,opt){
   neu,los,schiessen,zielen,winkelAendern,schritt,zeichne,
   stand:()=>({zustand,punkte,schuesse,aktuell,naechste,winkel:Number(winkel.toFixed(3)),
    schuss:schuss?{x:Math.round(schuss.x),y:Math.round(schuss.y),farbe:schuss.farbe}:null,
-   reihen:feld.length,schuesseBisReihe:reihenBisNeu-schuesse,
+   reihen:feld.length,
+   sp:SP,
+   schuesseBisReihe:REIHEN_START?0:reihenBisNeu-schuesse,
+   naechsteReihe:REIHEN_START?Math.max(0,Math.round(reihenTimer*10)/10):0,
+   reihenAbstand:REIHEN_START?Math.round(reihenAbstand*10)/10:0,
+   bomben:bombenGeplatzt,
+   kombis:kombis,
+   ketten:ketten,
    kugeln:feld.reduce((s,re)=>s+re.z.filter(v=>v!=null).length,0)}),
   feld:()=>feld.map(re=>({v:re.v,z:re.z.slice()})),
   /* Stand vom Server ins eigene Feld übernehmen (null = noch kein Duell). */
@@ -1268,6 +1555,39 @@ function Brett(canvas,opt){
   farbeSetzen:(a,n2)=>{ aktuell=a; if(n2!=null)naechste=n2; }
  };
 }
+
+/* Fläche, die dem Spielfeld im Spiel bleibt: Bühne minus Ränder, im Duell
+   zwei Felder, im Querformat den Schussknopf neben dem Feld. */
+function spielFlaeche(){
+ const buehne=$("buehne");
+ const st=getComputedStyle(buehne);
+ const n=(!ONLINE&&modus==="duell")?2:1;
+ const quer=window.matchMedia("(max-height:560px)").matches;
+ const luecke=(parseFloat(st.columnGap)||0)*(n-1);
+ const knoepfe=quer?(n>1?73:89)*n:0;
+ const w=buehne.clientWidth-(parseFloat(st.paddingLeft)||0)-(parseFloat(st.paddingRight)||0)-luecke-knoepfe;
+ const h=buehne.clientHeight-(parseFloat(st.paddingTop)||0)-(parseFloat(st.paddingBottom)||0)-(quer?0:53);
+ return {w:Math.max(120,w/n),h:Math.max(160,h)};
+}
+
+/* Feldmaße aus der freien Fläche. Die Spaltenzahl folgt der Breite, damit die
+   Kugeln groß bleiben; die Höhe folgt dem Seitenverhältnis. */
+function geometrieWaehlen(){
+ const f=spielFlaeche();
+ let ar=f.w/f.h;
+ ar=Math.max(0.6,Math.min(0.8,ar));
+ if(f.w>f.h*1.05)ar=Math.min(1.25,Math.max(0.8,f.w/f.h));
+ const R=17;
+ const nutz=Math.min(f.w,f.h*ar);
+ /* Im Duell liegen zwei Felder nebeneinander: weniger Spalten, dafür größere
+    Kugeln, sonst wären sie auf dem Handy kaum zu erkennen. */
+ const minSp=(!ONLINE&&modus==="duell")?7:9;
+ const sp=Math.max(minSp,Math.min(13,Math.floor((nutz-4)/(2*R))));
+ const W=2*R*sp+2;
+ const H=Math.round(W/ar);
+ return {W,H,R,sp,reihen:H>=430?5:4,tod:Math.max(58,Math.round(H*0.13))};
+}
+
 
 // ---------------------------------------------------------------- Aufbau der Seite
 
@@ -1293,6 +1613,7 @@ function spielAufbauen(){
  bretter=[];
  $("startbildschirm").hidden=true;
  $("spielbereich").hidden=false;
+ document.documentElement.classList.add("spiel-an");
  startbildschirmOffen=false;
  pausiert=false;
  spielBeendet=false;
@@ -1324,6 +1645,8 @@ function spielAufbauen(){
   $("meldungKnopf").onclick=()=>{};
   $("meldung").hidden=false;
   verbinden();
+  passeAn();
+  requestAnimationFrame(passeAn);
   return;
  }
 
@@ -1333,8 +1656,10 @@ function spielAufbauen(){
   $("wrap2").hidden=true;
   $("kopf1").hidden=true;
 
+  const g=geometrieWaehlen();
   const brett=Brett($("feld1"),{
-   W:400,H:600,R:17,reihen:5,tod:76,reihenBisNeu:8,farben:4,seed:7,
+   W:g.W,H:g.H,R:g.R,reihen:g.reihen,tod:g.tod,farben:4,seed:7,
+   reihenSekunden:22,reihenSchritt:1.8,reihenMin:8,bomben:true,
    onPunkte:(p)=>{ const el=document.getElementById("punkte"); if(el)el.textContent=p; },
    onEnde:(p)=>endeSolo(p)
   });
@@ -1354,9 +1679,11 @@ function spielAufbauen(){
   $("wrap2").hidden=false;
   $("kopf1").hidden=false;
 
+  const g=geometrieWaehlen();
   [1,2].forEach(nr=>{
    const b=Brett($("feld"+nr),{
-    W:196,H:560,R:13,reihen:6,tod:66,reihenBisNeu:6,farben:4,seed:7,
+    W:g.W,H:g.H,R:g.R,reihen:g.reihen,tod:g.tod,farben:4,seed:7,
+    reihenSekunden:22,reihenSchritt:1.8,reihenMin:8,bomben:true,
     onPunkte:(p)=>{
      const el=document.getElementById("k"+nr);
      if(el)el.textContent=p;
@@ -1378,6 +1705,7 @@ function spielAufbauen(){
 
  verbinden();
  passeAn();
+ requestAnimationFrame(passeAn);
  if($("startRekord"))$("startRekord").textContent=Math.max(rekord,rekordLaden());
 }
 
@@ -1423,35 +1751,26 @@ function verbinden(){
  });
 }
 
-/* Feld samt Schussknopf an die freie Höhe anpassen: Die Breite des Feldes
-   folgt der Höhe, das Seitenverhältnis bleibt (400×600 bzw. 196×560). Damit
-   passt am Handy alles ins Bild, ohne dass das Feld höher wird als der
-   Bildschirm; am PC bleibt es wie bisher bei höchstens 400 px Breite. */
+/* Feld auf den freien Platz setzen: Die Bühne gibt Breite und Höhe vor, der
+   Schussknopf (im Querformat daneben) und die Ränder werden abgezogen. Die
+   Canvas-Maße selbst bleiben fest; nur die Anzeigegröße ändert sich. */
 function passeAn(){
  if(!bretter.length)return;
- const vv=window.visualViewport;
- const hoehe=(vv&&vv.height)||window.innerHeight;
  const buehne=$("buehne");
  if(!buehne)return;
- const feld0=$("feld1"), knopf0=$("schuss1");
- const f0=feld0.getBoundingClientRect();
- /* Alles, was unter dem Feld steht (Kopfzeile, Abstand, Schussknopf), bleibt
-    in seiner Höhe gleich – darum einmal messen und von der Fensterhöhe
-    abziehen. Gerechnet wird in Seitenkoordinaten, damit Scrollen nichts
-    verschiebt. */
- const extra=(knopf0&&!$("wrap1").hidden)?(knopf0.getBoundingClientRect().bottom-f0.bottom)+2:0;
- const oben=f0.top+window.scrollY;
- const platz=Math.max(80,hoehe-oben-extra-6);
- const stil=getComputedStyle(buehne);
- const innen=buehne.clientWidth-(parseFloat(stil.paddingLeft)||0)-(parseFloat(stil.paddingRight)||0);
+ const st=getComputedStyle(buehne);
+ const quer=window.matchMedia("(max-height:560px)").matches;
  const n=bretter.length;
- const luecke=n>1?(parseFloat(stil.columnGap)||0):0;
- const proBreite=(innen-luecke*(n-1))/n;
- ["wrap1","wrap2"].forEach(id=>{ const el=$(id); if(el)el.style.maxWidth="none"; });
+ const luecke=(parseFloat(st.columnGap)||0)*(n-1);
+ const knopf=$("schuss1");
+ const kb=quer&&knopf?knopf.offsetWidth+7:0;
+ const kh=quer?0:(knopf?knopf.offsetHeight+5:0);
+ const innenB=buehne.clientWidth-(parseFloat(st.paddingLeft)||0)-(parseFloat(st.paddingRight)||0)-luecke-kb*n;
+ const innenH=buehne.clientHeight-(parseFloat(st.paddingTop)||0)-(parseFloat(st.paddingBottom)||0)-kh;
  bretter.forEach(({canvas})=>{
   const ar=canvas.width/canvas.height;
-  const w=Math.max(64,Math.min(proBreite,platz*ar));
-  canvas.style.maxWidth="none";        // keine feste Grenze mehr aus dem CSS
+  /* Höchstens 1:1 zur Zeichenfläche: größer skaliert wäre es unscharf. */
+  const w=Math.max(64,Math.min(innenB/n,innenH*ar,canvas.width));
   canvas.style.width=Math.round(w)+"px";
   canvas.style.height=Math.round(w/ar)+"px";
  });
@@ -1471,6 +1790,7 @@ function apiEreignis(was,detail){
 }
 
 function startAnzeigen(){
+ document.documentElement.classList.remove("spiel-an");
  startbildschirmOffen=true;
  pausiert=false;
  spielBeendet=false;
@@ -1891,6 +2211,33 @@ function apiAktion(name,daten){
   neuStart(); starten();
   return {ok:true, modus:modus};
  }
+ /* Prüfhilfe: Zeit vorspulen (nur lokal). So lassen sich Reihen,
+     Bomben und Ketten ohne langes Warten prüfen. */
+ if(name==="tick"){
+  if(ONLINE||startbildschirmOffen||pausiert||spielBeendet||!bretter.length)
+   return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  let s=Number(d.sekunden);
+  if(!Number.isFinite(s)||s<=0)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  s=Math.min(120,s);
+  let i=0;
+  for(;i<Math.round(s*60)&&gesamtZustand()==="laeuft";i++){
+   bretter.forEach(({brett})=>brett.schritt(1/60));
+   tick++;
+  }
+  bretter.forEach(({brett})=>brett.zeichne());
+  return {ok:true, schritte:i};
+ }
+ /* Prüfhilfe: festes Feld setzen (nur lokal), damit Bomben, Ketten und die
+    Gefahrenlinie ohne Zufall geprüft werden können. */
+ if(name==="szene"){
+  if(ONLINE||!bretter.length||!Array.isArray(d.reihen))
+   return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  bretter[0].brett.setzeFeld(d.reihen.map(re=>({v:re.v?1:0,z:(re.z||[]).map(v=>v==null?null:v)})));
+  if(Number.isInteger(d.farbe))bretter[0].brett.farbeSetzen(d.farbe,d.farbe);
+  bretter[0].brett.setzeZustand("laeuft");
+  bretter[0].brett.zeichne();
+  return {ok:true};
+ }
  if(name==="zielen"){
   if(startbildschirmOffen||pausiert||spielBeendet||!bretter.length||gesamtZustand()!=="laeuft")
    return {ok:false, fehler:"aktion-nicht-erlaubt"};
@@ -1953,6 +2300,14 @@ function apiZustand(){
   kugeln:s?s.kugeln:0,
   schuesse:s?s.schuesse:0,
   reihen:s?s.reihen:0,
+  naechsteReihe:s?s.naechsteReihe:0,
+  reihenAbstand:s?s.reihenAbstand:0,
+  sp:s?s.sp:0,
+  aktuell:s?s.aktuell:0,
+  naechste:s?s.naechste:0,
+  bomben:s?s.bomben:0,
+  kombis:s?s.kombis:0,
+  ketten:s?s.ketten:0,
   schuss:s?s.schuss:null,
   winkel:s?s.winkel:0,
   rekord:Math.max(rekord,rekordLaden()),
@@ -2001,7 +2356,7 @@ function schleife(zeit){
  while(akku>=1/60&&schutz<5){
   akku-=1/60;
   if(!ONLINE&&!pausiert&&!startbildschirmOffen&&!spielBeendet&&gesamtZustand()==="laeuft"){
-   bretter.forEach(({brett})=>brett.schritt());
+   bretter.forEach(({brett})=>brett.schritt(1/60));
    tick++;
   }
   schutz++;

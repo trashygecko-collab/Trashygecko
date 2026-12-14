@@ -89,6 +89,14 @@
   }
   var laeuft = false; // eine Abfrage ist offen
   var takt = 0; // Hintergrundabfrage
+  var taktMs = 2500; // Abstand; wächst im Funkloch bis 15 s
+
+  // Selbst geplant statt setInterval: So wächst der Abstand bei einem
+  // Funkloch, ohne im Normalbetrieb auch nur eine Anfrage mehr zu machen.
+  function taktPlanen(ms) {
+    clearTimeout(takt);
+    takt = setTimeout(function () { wachen(); }, ms);
+  }
 
   function zurueckInDenRaum(hinweis) {
     if (unterwegs) {
@@ -170,6 +178,7 @@
   }
 
   var gesehen = false; // eigene Partie auf dieser Seite schon gesehen
+  var warWeg = false; // letzter Ruf scheiterte am Netz
   var ohneSpiel = 0; // Abfragen ohne Partie, ohne je eine gesehen zu haben
 
   // Im Hintergrund meldet sich die Seite mit seite=versteckt: Der Server hält
@@ -191,6 +200,13 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         laeuft = false;
+        taktMs = 2500; // Der Server antwortet: normaler Takt.
+        if (warWeg) {
+          // Einmal melden, dass der Server wieder da ist: token.js wiederholt
+          // dann den offenen Spielzug genau einmal.
+          warWeg = false;
+          try { window.dispatchEvent(new CustomEvent("tg-wiederverbunden")); } catch (e) {}
+        }
         if (!d || unterwegs) {
           return;
         }
@@ -216,9 +232,15 @@
           zurueckInDenRaum("");
         }
       })
-      .catch(function () { laeuft = false; });
+      .catch(function () {
+        laeuft = false;
+        warWeg = true;
+        // 2,5 → 5 → 10 → 15 s. Kein neuer Prozess, nur weniger Rufe.
+        taktMs = Math.min(15000, Math.max(5000, taktMs * 2));
+      })
+      .then(function () { taktPlanen(taktMs); });
   }
-  takt = setInterval(wachen, 2500);
+  taktPlanen(2500);
   // Merker für wuerfel-common.js: Dieser Takt fragt /api/imspiel bereits.
   // Ein zweiter Takt dort wäre derselbe Ruf doppelt.
   window.TGNetzTaktLaeuft = true;
@@ -231,4 +253,13 @@
     wachen();
   });
   window.addEventListener("focus", wachen);
+  // Netz zurück (WLAN, mobile Daten, Router): sofort nachsehen. Netz weg:
+  // seltener fragen, damit ein langer Ausfall keine Anfragen im Kreis schickt.
+  window.addEventListener("online", function () {
+    taktMs = 2500;
+    wachen();
+  });
+  window.addEventListener("offline", function () {
+    taktMs = 15000;
+  });
 })();

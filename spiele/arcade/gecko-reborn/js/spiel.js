@@ -19,7 +19,7 @@
   var GRAFIK = window.TGGeckoRebornGrafik;
   try { delete window.TGGeckoRebornGrafik; } catch (e) { /* nur aufräumen */ }
 
-  var VERSION = "2.2.0";
+  var VERSION = "2.2.1";
   var SPEICHER = "gecko-reborn-spielstand";
   var BAU = 2;
 
@@ -239,6 +239,7 @@
     mausAktiv: false,
     tasten: {},
     stick: { aktiv: false, x: 0, y: 0, id: null },
+    lokalRichtung: { x: 0, y: 0 },
     weg: null,
     wegSeite: 0,
     wegStill: 0,
@@ -1064,6 +1065,9 @@
     if (!isFinite(x)) x = 0; if (!isFinite(y)) y = 0;
     var l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
+    // Merken, wohin die eigene Figur wirklich läuft (Tasten, Steuerkreuz oder
+    // getipptes Ziel). Der Gast schickt genau diesen Wert an den Host.
+    if (!netz && p === S.spieler) { S.lokalRichtung.x = x; S.lokalRichtung.y = y; }
     if (p.ausweichZeit > 0) {
       var wd = p.ausweichWinkel == null ? p.schauWinkel : p.ausweichWinkel;
       bewegeKoerper(p, Math.cos(wd) * 540 * dt, Math.sin(wd) * 540 * dt, true);
@@ -2059,7 +2063,11 @@
     // sonst im Cache bleiben (mehrere Megabyte je Lauf).
     if (GRAFIK.hintergrundLeeren) GRAFIK.hintergrundLeeren();
     S.welt = baueWelt(seed, 0);
-    S.spieler = neuerSpieler(475, 900, "Gecko", meta.begleiter && gefaehrteFrei(meta.begleiter) ? meta.begleiter : "", meta.skills);
+    // Im Koop muss die eigene Figur dort stehen, wo der Host die Gastfigur
+    // sieht (600). Startete der Gast bei 475, lagen beide Stände von Anfang
+    // an 125 px auseinander und liefen nie sauber zusammen.
+    var startX = (S.online.aktiv && S.online.rolle === "guest") ? 600 : 475;
+    S.spieler = neuerSpieler(startX, 900, "Gecko", meta.begleiter && gefaehrteFrei(meta.begleiter) ? meta.begleiter : "", meta.skills);
     S.spieler.schauWinkel = 0;
     S.partner = null;
     if (S.online.aktiv) {
@@ -2069,7 +2077,7 @@
       var partnerSkills = onlineDaten && onlineDaten.partnerSkills && typeof onlineDaten.partnerSkills === "object" ? onlineDaten.partnerSkills : meta.skills;
       var partnerBegleiter = S.online.partnerBegleiter;
       if (!GEFAHRTEN.some(function (g) { return g.id === partnerBegleiter; })) partnerBegleiter = "";
-      S.partner = neuerSpieler(600, 900, S.online.partnerName, partnerBegleiter, partnerSkills);
+      S.partner = neuerSpieler(startX === 600 ? 475 : 600, 900, S.online.partnerName, partnerBegleiter, partnerSkills);
     }
     S.gegner = [];
     S.gefaehrten = [];
@@ -2101,6 +2109,7 @@
     S.rot = 0;
     S.tasten = {};
     S.stick = { aktiv: false, x: 0, y: 0, id: null };
+    S.lokalRichtung = { x: 0, y: 0 };
     stoppeDirekt();
     if (!S.online.aktiv || S.online.rolle === "host") spawneGegner();
     baueGefaehrten();
@@ -2272,6 +2281,7 @@
     var l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
     S.online.remote = { x: x, y: y };
+    S.online.empfang = performance.now();
     S.partner.schauWinkel = Number(d.winkel);
     if (!isFinite(S.partner.schauWinkel)) S.partner.schauWinkel = Math.atan2(y, x) || 0;
     if (d.angriff) spielerAngriff(S.partner, Number(d.winkel) || S.partner.schauWinkel);
@@ -2324,8 +2334,17 @@
           // Kleine Abweichung ist nur Netzverzug und wird sanft nachgezogen.
           // Große Sprünge (Röhre, Treffer, Wiederbelebung) werden übernommen.
           var abw = Math.hypot(sdx, sdy);
-          if (abw > 72) { neuerStand.x = zx; neuerStand.y = zy; }
-          else if (abw > 16) { neuerStand.x = alt.x + sdx * 0.4; neuerStand.y = alt.y + sdy * 0.4; }
+          // Der Host-Stand ist rund 90 ms alt und hinkt der lokalen Vorhersage
+          // hinterher. Bisher wurde die Gastfigur bei jeder kleinen Abweichung
+          // auf den Host-Stand gezogen; das bremste sie um rund 40 % und
+          // nagelte sie ganz fest, wenn ihre Eingabe den Host nicht erreichte.
+          // Die eigene Figur behält deshalb ihre lokal berechnete Position;
+          // nur echte Sprünge (Gebietswechsel, Treffer, Wiederbelebung) werden
+          // übernommen. Kollisionen rechnet sie selbst. 120 px sind deutlich
+          // mehr als der normale Netzverzug (unter 20 px) und dennoch unter
+          // einer Sekunde Laufweg.
+          if (abw > 120) { neuerStand.x = zx; neuerStand.y = zy; }
+          else { neuerStand.x = alt.x; neuerStand.y = alt.y; }
         }
       }
       if (alt) {
@@ -2448,8 +2467,12 @@
     }
     spielerAktualisieren(S.spieler, dt, false);
     if (S.partner) {
-      if (S.online.aktiv) spielerAktualisieren(S.partner, dt, true);
-      else spielerAktualisieren(S.partner, dt, false);
+      if (S.online.aktiv) {
+        // Bleibt die Gasteingabe aus (Funkloch, App im Hintergrund), läuft die
+        // Gastfigur nicht mit der zuletzt gemeldeten Richtung weiter.
+        if (performance.now() - (S.online.empfang || 0) > 600) S.online.remote = { x: 0, y: 0 };
+        spielerAktualisieren(S.partner, dt, true);
+      } else spielerAktualisieren(S.partner, dt, false);
     }
     wiederbelebenPruefen(dt);
     S.gegner.forEach(function (g) { gegnerAktualisieren(g, dt); });
@@ -2480,7 +2503,15 @@
   function gastEingabeSenden(sofort) {
     if (!S.online.aktiv || S.online.rolle !== "guest") return;
     if (!sofort && S.tick % 6 !== 0) return;
+    // Die Spielfeld-Steuerung (tippen/ziehen) steckt nicht in richtungLokal().
+    // Ohne die zuletzt tatsächlich gelaufene Richtung stand die Gastfigur auf
+    // dem Host still, während sie lokal vorlief – und wurde von jedem
+    // Snapshot wieder zurückgezogen.
     var r = richtungLokal();
+    if (Math.abs(r.x) + Math.abs(r.y) <= 0.04) {
+      var lokal = S.lokalRichtung || { x: 0, y: 0 };
+      if (Math.abs(lokal.x) + Math.abs(lokal.y) > 0.04) r = lokal;
+    }
     var d = {
       x: Math.round(r.x * 100) / 100, y: Math.round(r.y * 100) / 100,
       winkel: Math.round(blickWinkel(S.spieler) * 100) / 100,

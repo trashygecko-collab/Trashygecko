@@ -183,7 +183,9 @@ func TestTimeoutGehtDenGleichenWeg(t *testing.T) {
 	rooms[code].OwnerID = ids[0]
 	rooms[code].OwnerName = "Anna"
 	alt := rooms[code].Players[ids[0]]
-	alt.Last = time.Now().Add(-presenceTimeout - time.Second)
+	// Seit der einheitlichen Regel bleibt ein Platz in einer laufenden Partie
+	// bis zur Wiederverbindungsfrist stehen; danach geht er denselben Weg.
+	alt.Last = time.Now().Add(-wiederverbindungFrist - time.Second)
 	rooms[code].Players[ids[0]] = alt
 	rooms[code].cleanPlayers()
 	mu.Unlock()

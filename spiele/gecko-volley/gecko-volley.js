@@ -8,7 +8,7 @@
 
    Aktionen:
      richtung {spieler?, x:-1|0|1}   Laufen (ein gehaltener Zustand)
-     sprung   {spieler?}             Sprungflanke
+     sprung   {spieler?}             Sprungflanke; löst den eigenen Aufschlag
      aufschlag                        Aufschlag vorzeitig lösen (lokal)
      stand    {spiel, hinweis}       Online-Serverstand übernehmen
      pause / weiter / neu / start
@@ -330,7 +330,7 @@
       online: false, onlineId: "", onlineDu: -1,
       players: [neuerSpieler(0, "Du"), neuerSpieler(1, m === "lokal" ? "Spieler 2" : botName)],
       ball: { x: 260, y: 414, vx: 0, vy: 0, rotation: 0, trail: [] },
-      punkte: [0, 0], aufschlag: 0, beruehrungen: [0, 0], rallye: 0, runde: 1,
+      punkte: [0, 0], aufschlag: 0, aufschlagWartet: false, beruehrungen: [0, 0], rallye: 0, runde: 1,
       tick: 0, aufschlaege: 0, serveTimer: SERVE_TIME, pointTimer: 0, punktWer: 0, punktGrund: "",
       message: "", winner: -1, endeGemeldet: false, lastHit: -1,
       effects: [], shake: 0, flash: 0, aiSeed: Math.random() * 10,
@@ -349,6 +349,8 @@
     G.laeuft = true;
     G.status = "serve";
     G.serveTimer = SERVE_TIME;
+    // Der Mensch schlägt erst auf, wenn er springt (siehe lokalSchritt).
+    G.aufschlagWartet = aufschlagVonMensch(0);
     G.startbildschirm = false;
     G.endeGemeldet = false;
     if (m === "computer") botName = botNamenZiehen(1)[0];
@@ -581,6 +583,11 @@
     G.lastHit = -1;
     if (G.ball) { G.ball.vx = 0; G.ball.vy = 0; G.ball.trail = []; }
   }
+  // Nur der Bot schlägt von selbst auf. Im Modus "lokal" sind beide Seiten
+  // Menschen, also warten beide auf die Sprungtaste.
+  function aufschlagVonMensch(wer) {
+    return !(G && G.modus === "computer" && wer === 1);
+  }
   function serveStellen(wer) {
     if (!G) return;
     G.status = "serve";
@@ -600,6 +607,7 @@
     G.ball.y = p.y - PRY - 18;
     G.ball.vx = 0; G.ball.vy = 0; G.ball.rotation = 0; G.ball.trail = [];
     G.netzT = 0;
+    G.aufschlagWartet = aufschlagVonMensch(wer);
   }
   function aufschlagLoesen() {
     if (!G || G.status !== "serve") return false;
@@ -608,6 +616,7 @@
     G.ball.vy = -520;
     G.status = "play";
     G.serveTimer = 0;
+    G.aufschlagWartet = false;
     G.tick++;
     G.aufschlaege++;
     ton("serve");
@@ -868,6 +877,9 @@
       const p = G.players[G.aufschlag];
       G.ball.x = p.x + (G.aufschlag === 0 ? 45 : -45);
       G.ball.y = p.y - PRY - 18;
+      // Eigener Aufschlag: Der Ball bleibt an der Aufschlagposition, bis der
+      // Mensch springt. Nur der Bot löst nach der Uhr aus.
+      if (G.aufschlagWartet) { G.serveTimer = SERVE_TIME; return; }
       G.serveTimer -= dt;
       if (G.serveTimer <= 0) aufschlagLoesen();
       return;
@@ -1117,6 +1129,8 @@
     if (seite < 0 || seite >= G.players.length) return false;
     if (G.modus === "computer" && seite === 1) return false;
     G.players[seite].jumpQueued = true;
+    // Der eigene Aufschlag geht mit dem Sprung los – nicht vorher.
+    if (G.status === "serve" && G.aufschlagWartet && seite === G.aufschlag) aufschlagLoesen();
     return true;
   }
   const tastaturGehalten = [new Set(), new Set()];
