@@ -1560,7 +1560,7 @@ async function startRaum(){
    const anderer=(currentPlayersList||[]).find(p=>p&&p.id!==sessionID);
    if(anderer&&anderer.name)privatRaum.partner=anderer.name;
    zentraleZeichnen();
-   tttStatus("Privater Raum wiederhergestellt.");
+   meldung("Privater Raum wiederhergestellt.");
    return;
   }
   privatRaum=null;
@@ -1662,13 +1662,17 @@ function zentraleKopieren(text, was){
 // meldet dort die Kennung seiner Partie mit.
 function laufendePartien(){
  const gefunden=new Map();
+ // Der Server führt jede Partie des Raums in /api/zustand (Feld "spiele");
+ // die Spielerliste trägt keine Spielkennung mehr. Vorher stand hier deshalb
+ // immer "Keine Partie läuft."
+ (raumSpiele||[]).forEach(id=>{
+  const def=SUPPORTED_GAMES.find(g=>g.id===id);
+  if(def)gefunden.set(def.id, {def:def, spieler:[]});
+ });
  (currentPlayersList||[]).forEach(p=>{
   if(!p||!p.spiel)return;
-  const def=SUPPORTED_GAMES.find(g=>g.id===p.spiel);
-  if(!def)return;
-  const eintrag=gefunden.get(def.id)||{def:def, spieler:[]};
-  if(p.name&&eintrag.spieler.indexOf(p.name)<0)eintrag.spieler.push(p.name);
-  gefunden.set(def.id, eintrag);
+  const eintrag=gefunden.get(p.spiel);
+  if(eintrag&&p.name&&eintrag.spieler.indexOf(p.name)<0)eintrag.spieler.push(p.name);
  });
  return [...gefunden.values()];
 }
@@ -1839,7 +1843,7 @@ async function autoSpielOeffnen(spiel){
   }catch(e){}
  }
  if(gemeldet){
-  tttStatus("Partie startet – der Server legt sie für euch an.");
+  meldung("Partie startet – der Server legt sie für euch an.");
  }else{
   // Kein Treffer (Seite lud nicht, Plan weg): Eine spätere Einladung im
   // selben Raum darf es erneut versuchen.
@@ -1851,17 +1855,17 @@ async function autoSpielOeffnen(spiel){
 // Hintergrund – niemand muss einen Code sehen oder eintippen.
 async function privatEinladen(id, name){
  if(!activeRoom||!sessionID||!id)return;
- if(privatRaum){ tttStatus("Ihr seid schon im privaten Raum."); return; }
- tttStatus("Einladung an "+name+" ist unterwegs …");
+ if(privatRaum){ meldung("Ihr seid schon im privaten Raum."); return; }
+ meldung("Einladung an "+name+" ist unterwegs …");
  try{
   const r=await fetch("/api/einladung?room="+encodeURIComponent(activeRoom),{
    method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({id:sessionID,action:"senden",zielId:id,spiel:spielFuerEinladung()})
   });
-  if(!r.ok){ tttStatus((await r.text()).trim()||"Einladung nicht möglich."); return; }
+  if(!r.ok){ meldung((await r.text()).trim()||"Einladung nicht möglich."); return; }
   einladungWartend=true;
-  tttStatus(name+" bekommt die Einladung angezeigt.");
- }catch(e){ tttStatus("Verbindung verloren."); }
+  meldung(name+" bekommt die Einladung angezeigt.");
+ }catch(e){ meldung("Verbindung verloren."); }
 }
 
 // Eingehende und laufende Einladungen abfragen. Nimmt der andere an, steht
@@ -1890,12 +1894,12 @@ async function ladeEinladungen(daten){
   // Bleibenden mit aufräumen.
   if(eingehend&&einladungGemeldet!=="ein:"+eingehend.vonId){
    einladungGemeldet="ein:"+eingehend.vonId;
-   tttStatus(eingehend.vonName+" lädt dich privat ein – im Reiter Multiplayer annehmen.");
+   meldung(eingehend.vonName+" lädt dich privat ein – im Reiter Multiplayer annehmen.");
   }
   if(ausgehend&&ausgehend.stand==="abgelehnt"&&einladungGemeldet!==ausgehend.vonId+ausgehend.zielId){
    einladungGemeldet=ausgehend.vonId+ausgehend.zielId;
    einladungWartend=false;
-   tttStatus((ausgehend.zielName||"Der Spieler")+" hat abgelehnt.");
+   meldung((ausgehend.zielName||"Der Spieler")+" hat abgelehnt.");
   }
   if(einladungWartend&&ausgehend&&ausgehend.stand==="angenommen"&&ausgehend.raum&&(!privatRaum||privatRaum.code!==ausgehend.raum)){
    einladungWartend=false;
@@ -1930,7 +1934,7 @@ async function einladungAnnehmen(vonId){
  // Ein Abbruch genau beim Beitritt darf die Annahme nicht verschlucken:
  // Der Klick gilt, also wird er nachgeholt, sobald die Verbindung steht.
  // Eine echte Absage des Servers (4xx) wird nicht wiederholt.
- tttStatus("Trete bei …");
+ meldung("Trete bei …");
  for(let versuch=0;versuch<40;versuch++){
   let r=null;
   try{
@@ -1945,11 +1949,11 @@ async function einladungAnnehmen(vonId){
    if(d.spiel)autoSpielOeffnen(d.spiel);
    return;
   }
-  if(r){ tttStatus((await r.text()).trim()||"Die Einladung gilt nicht mehr."); return; }
-  tttStatus("Verbindung weg – der Beitritt wird nachgeholt …");
+  if(r){ meldung((await r.text()).trim()||"Die Einladung gilt nicht mehr."); return; }
+  meldung("Verbindung weg – der Beitritt wird nachgeholt …");
   await new Promise(f=>setTimeout(f,1500));
  }
- tttStatus("Verbindung verloren.");
+ meldung("Verbindung verloren.");
 }
 
 async function einladungAblehnen(vonId){
@@ -2006,7 +2010,7 @@ async function raumWechseln(code, partner){
  document.getElementById("room").value=code;
  await join("Privater Raum", false);
  zentraleZeichnen();
- if(activeRoom===code)tttStatus("Privater Raum mit "+privatRaum.partner+" – Chat und Partie gelten nur für euch.");
+ if(activeRoom===code)meldung("Privater Raum mit "+privatRaum.partner+" – Chat und Partie gelten nur für euch.");
 }
 
 // Zurück in den gemeinsamen Spielraum. Der private Platz wird freigegeben;
@@ -2027,7 +2031,7 @@ async function zurueckInHauptraum(){
  rahmenLeeren();
  await joinSingleRoom();
  zentraleZeichnen();
- tttStatus("Wieder im gemeinsamen Spielraum.");
+ meldung("Wieder im gemeinsamen Spielraum.");
 }
 
 async function join(roomDisplayName, wieder){
@@ -2832,8 +2836,22 @@ mpRegisterPruefen();
 // Die Spielabfragen laufen weiter; eine Statuszeile gibt es nicht mehr.
 let spieleAbfrageLaeuft=false;
 
-// Die Spielstände werden weiter abgefragt. Eine Statuszeile gibt es nicht
-// mehr, deshalb nimmt diese Stelle die Meldung nur noch entgegen.
+// Antwort auf einen Klick, eine Einladung, einen Beitritt oder einen
+// Verbindungsfehler: diese Meldung steht in der vorhandenen Zeile #roomstatus.
+// Am Handy liegt die Zeile über der Spieleliste und ist beim Klick oft aus dem
+// Bild – dann holt sie sich herein, sonst bliebe die Antwort unsichtbar.
+function meldung(text){
+ if(!text) return;
+ setRoomStatus(text);
+ const el=document.getElementById("roomstatus");
+ if(!el) return;
+ const r=el.getBoundingClientRect();
+ if(r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({block:"nearest"});
+}
+
+// Die regelmäßigen Spielzeilen („Pong läuft …“, „2 von 2 Plätzen belegt“)
+// bleiben still. Stünden sie auch in #roomstatus, überschrieben sie die
+// Meldung im Sekundentakt.
 function tttStatus(){}
 
 // Adresse einer Partie: Raum, Name, Kennung und ein Frische-Marker, damit kein
@@ -2903,7 +2921,7 @@ async function gameApiAction(gameId, action, data={}){
  });
  if(!response.ok){
   const detail=(await response.text()).trim();
-  tttStatus(detail||"Die Spielaktion ist fehlgeschlagen.");
+  meldung(detail||"Die Spielaktion ist fehlgeschlagen.");
   return false;
  }
  // Der neue Stand kommt mit der Antwort. Wer eine Aktion schickt, sieht sie
@@ -6675,7 +6693,7 @@ async function angebotAktion(action,spiel,tischId,zielId){
   if(!r.ok){
    // Vorrang: Die Ablehnung des Servers ist die Antwort auf den Klick und
    // darf nicht hinter einer laufenden Spielmeldung verschwinden.
-   tttStatus((await r.text()).trim()||"Das hat nicht geklappt.", "", true);
+   meldung((await r.text()).trim()||"Das hat nicht geklappt.");
    return false;
   }
   await ladeAngebote();
@@ -6684,7 +6702,7 @@ async function angebotAktion(action,spiel,tischId,zielId){
   renderGamePicker(currentPlayersList);
   return true;
  }catch(e){
-  tttStatus("Verbindung verloren.");
+  meldung("Verbindung verloren.");
   return false;
  }
 }

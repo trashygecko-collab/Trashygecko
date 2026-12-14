@@ -16,6 +16,64 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 14.12.2026 · Connector: Spielstatus entfernt, „Laufende Partien“ wieder gefüllt
+
+**Was entfernt wurde:** In `spiele/connector-online/connector.html` stand noch der Block
+„Spielstatus“ (Überschrift, Kasten `#game-status` samt CSS) mit der Statusmaschine
+`statusMerken`, `statusAnzeigen`, `statusAbgelegt`, `statusZuMerken`, `statusEintragSchliessen`
+und der Zuschauerzeile `zuschauerStatus` („Anna spielt gerade Kniffel.“). In der Arbeitskopie
+`spiele/connector/connector.html` war das schon weg (`tttStatus(){}`, `addStatusButton` nur noch
+für Startknöpfe). Jetzt sind beide Fassungen gleich: keine Statuszeile, keine Zuschauerzeile,
+kein eigener Kasten; `tttStatus(){}` nimmt die Meldungen der Spiele nur noch entgegen.
+
+**Warum:** Der Kasten zeigte bei Ruhe nur die Überschrift (46 px) über dem Chat, und bei einer
+fremden Partie dieselbe Auskunft wie die Liste „Laufende Partien“. Einladungen, Tischkarten,
+Chat-Karten und Startknöpfe bleiben unberührt.
+
+**„Laufende Partien“ war leer:** Die Liste las `p.spiel` aus `/api/players` – dieses Feld gibt es
+nicht mehr, deshalb stand dort immer „Keine Partie läuft.“ Jetzt kommt sie aus `/api/zustand`
+(Feld `spiele`), die Namen weiter aus der Spielerliste, sofern sie eines tragen.
+
+**Gemessen (Chromium, echter Connector Port 8820, Anna am PC 1280 × 900, Bert am Handy 390 × 844):**
+kein `#spielstatus` im DOM, keine Überschrift „Spielstatus“; Chat **782 → 827 px** (+45 px, die
+Überschrift); Tischkarte „Kniffel · Am Tisch: Anna · Mitspielen“ sichtbar, Beitritt öffnet den
+Rahmen (388 px), „Laufende Partien“ zeigt **„Kniffel · Anna, Bert · Fortsetzen“**; keine
+Skriptfehler in beiden Fenstern. 11 Inline-Skripte je Fassung mit `node --check` ohne Fehler.
+
+**Wiederverbindung:** `temp/live_reconnect.js` gegen denselben Server **23 von 23 Prüfungen**
+bestanden (Funkloch, gleiche Spiel-ID, gleicher Punktestand); `netz.js`, `token.js` und die
+Go-Seite sind unverändert.
+
+**Grenzen:** Nur zwei Fenster in Chromium, kein echtes Handy. Keine Partie zu Ende gespielt,
+nur Beitritt und Start geprüft. Nichts committet, nichts veröffentlicht.
+**Nachtrag: Meldungen wieder sichtbar.** Nach dem Entfernen des Kastens gingen Antworten wie
+„Verbindung verloren.“ oder „Die Einladung gilt nicht mehr.“ ins Leere.
+
+- Neu `meldung(text)` schreibt in die vorhandene Zeile `#roomstatus`; 16 Stellen umgestellt:
+  Einladung senden, Beitritt („Trete bei …“), Einladung annehmen, privater Raum, Fehler aus
+  `gameApiAction` und `angebotAktion`, „Verbindung verloren.“
+- `tttStatus()` bleibt still. Die regelmäßigen Spielzeilen („Pong läuft …“, „2 von 2 Plätzen
+  belegt“) dürfen die Zeile nicht füllen, sonst überschrieben sie eine Fehlermeldung im
+  Sekundentakt.
+- Am Handy liegt `#roomstatus` in der linken Spalte über dem Chat, die Spieleliste steht
+  daneben: beim Klick war die Zeile bei y = −279 px aus dem Bild. `meldung()` holt sie mit
+  `scrollIntoView({block:"nearest"})` herein, wenn sie außerhalb des Bildes liegt – nur dann,
+  also kein Springen ohne Meldung.
+
+**Gemessen (Chromium, Port 8822, Anna und Bert am Pong-Tisch, Carla am Handy 390 × 844):**
+Carla klickt „Mitspielen“ → `#roomstatus` zeigt **„Pong ist ein Duell – der Tisch ist voll.“**
+(sichtbar, 16 px) und steht nach 4 s unverändert. Die Seite holt die Zeile dabei ins Bild
+(Oberkante 0 px statt −279 px; Screenshot `arbeit/temp/beitritt-fehler.png`). Eine laufende
+Partie hält die Zeile leer (0 px, `hidden`). Keine Skriptfehler. Wiederverbindung **23 von 23**
+auf frischem Server (Port 8827), Kastenprüfung **8 von 8** (Port 8826). Ein Lauf auf 8822
+scheiterte an einem im selben Speicher liegenden vollen Pong-Tisch aus dem Beitrittstest,
+nicht an der Änderung.
+
+**Grenzen:** Nur drei Fenster in Chromium, kein echtes Handy. Keine Partie zu Ende gespielt,
+nur Beitritt, Fehlbeitritt und Start geprüft. Im Commit festgehalten; Push und Render-Neubau
+stehen noch aus.
+
+
 ## 14.12.2026 · Online-Spiele: überlappende Statusrufe waren die Ursache der Aussetzer
 
 **Gemessen zuerst** (Chromium, echter Connector auf Port 8766, zwei Spieler in `TG-HALLE`, Kniffel über die Spielkarte geöffnet, Spiel im Rahmen, zusätzlich UNO). Zeitachse je `fetch` mit `Date.now()`, Parallelität der offenen Rufe, MutationObserver im Rahmen, Long Tasks, CDP-Profiler; gedrosselt mit `Emulation.setCPUThrottlingRate` und `Network.emulateNetworkConditions`.
