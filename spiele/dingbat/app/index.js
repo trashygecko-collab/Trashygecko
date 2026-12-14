@@ -12298,7 +12298,15 @@ var upscaleFilter = "none";
 // Backing store = native * glScale(); NEAREST sampling makes it a crisp
 // integer upscale. The RGB look needs 6: two whole backing pixels per
 // stripe, where 4 gives 4/3 and aliases into moire.
-const glScale = () => (upscaleFilter === "rgb" ? 6 : 4);
+//
+// A plain picture needs no more backing pixels than the console has: the
+// #canvas rule is image-rendering: pixelated, so the compositor magnifies it
+// with NEAREST, exactly as the shader's u_filter 0 does. At 4x the display
+// path shaded and uploaded 16x the pixels for the same picture: on a browser
+// without hardware acceleration that cost ~150 ms a frame (7 fps at
+// 960x640), and at 1x the same page held 60 (measured).
+const glScale = () => (upscaleFilter === "rgb" ? 6
+  : upscaleFilter === "none" ? 1 : 4);
 
 const canvasEl = /** @type {HTMLCanvasElement} */ (document.getElementById("canvas"));
 const stageEl = document.getElementById("stage");
