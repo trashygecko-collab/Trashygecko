@@ -85,7 +85,9 @@ TGW.anmelden({
   unter: "Drei Würfel · zehn Hölzer je Spieler · Einsen und Sechsen wandern",
   botNamen: BOT_NAMEN,
   botNamenZiehen: botNamenZiehen,
+  /* Ein Wurf pro Zug, keine Wahl: deshalb keine Bot-Stufen. */
   bot: function () { return { art: "wurf" }; },
+  botStufen: [],
   spieler: { min: 2, max: 6, standard: 3 },
   kurz: "Zehn Hölzer: Einsen wandern nach links, Sechsen in die Mitte. Wer zuletzt Hölzer hat, gewinnt.",
   erklaerung: {

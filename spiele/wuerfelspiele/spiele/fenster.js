@@ -85,20 +85,23 @@ TGW.anmelden({
   unter: "Drei Würfel · bis zu drei Würfe · nur Zweien zählen · Ziel 30",
   botNamen: BOT_NAMEN,
   botNamenZiehen: botNamenZiehen,
+  /* Weiterwürfeln lohnt immer – es gibt keinen Fehlwurf. Damit fehlt dem Bot
+     jede Wahl, also gibt es auch keine Bot-Stufen. */
   bot: function (z) {
     var p = z.spieler[z.dran];
     return p.wuerfe < 3 ? { art: "wurf" } : { art: "halten" };
   },
+  botStufen: [],
   spieler: { min: 1, max: 6, standard: 2 },
   kurz: "Drei Würfel, nur Zweien zählen: eine = 1, zwei = 4, drei = 9. Ziel sind 30.",
   erklaerung: {
     ziel: "Zuerst 30 Zweierpunkte sammeln.",
-    zug: "Mit drei Würfeln werfen; gezählt werden nur Zweien. Danach „Halten“ oder weiterwürfeln.",
+    zug: "Mit drei Würfeln werfen; gezählt werden nur Zweien. Danach „Zug beenden“ oder weiterwürfeln.",
     wuerfel: "Eine Zwei = 1 Punkt, zwei Zweien = 4 Punkte, drei Zweien = 9 Punkte. Alle anderen Zahlen bringen nichts.",
     nochmal: "Bis zu drei Würfe pro Zug. Jeder Wurf zählt sofort, auch wenn später nichts mehr kommt.",
     sieg: "Wer zuerst 30 Punkte erreicht.",
     besonders: [
-      "„Halten“ beendet den Zug nur früher – die Punkte bleiben in jedem Fall.",
+      "„Zug beenden“ beendet den Zug früher – die Punkte bleiben in jedem Fall.",
       "Drei Zweien auf einmal sind fast ein Drittel des Ziels."
     ]
   },
@@ -106,7 +109,7 @@ TGW.anmelden({
     "Wer am Zug ist, hat bis zu drei Würfe mit drei Würfeln.",
     "Es zählen nur Zweien: eine einzelne Zwei bringt 1 Punkt, ein Zweierpasch 4 Punkte, drei Zweien 9 Punkte.",
     "Alle anderen Augenzahlen bringen nichts.",
-    "Nach jedem Wurf darf man aufhören („Halten“) oder weiterwürfeln.",
+    "Nach jedem Wurf darf man den Zug beenden („Zug beenden“) oder weiterwürfeln.",
     "Wer zuerst 30 Zweierpunkte erreicht, gewinnt."
   ],
   ZIEL: 30,
@@ -123,10 +126,12 @@ TGW.anmelden({
       wuerfel: z.wuerfel,
       summe: wert,
       summeText: "Zweier",
-      hinweis: "Wurf " + (p.wuerfe + 1) + " von 3 · " + p.punkte + " Punkte",
-      klein: "Eine Zwei = 1 · Pasch = 4 · drei Zweien = 9",
+      hinweis: "Wurf " + Math.min(p.wuerfe + 1, 3) + " von 3 · " + p.punkte + " Punkte",
+      klein: (z.wuerfel.length
+        ? "Letzter Wurf: " + (wert ? "+" + wert : "nichts") + " · "
+        : "") + "Punkte bleiben beim Beenden erhalten",
       knopf: { text: "Würfeln", art: "wurf", an: p.wuerfe < 3 },
-      knopf2: z.wuerfel.length ? { text: "Halten", art: "halten" } : null,
+      knopf2: z.wuerfel.length ? { text: "Zug beenden", art: "halten" } : null,
       tabelle: {
         titel: "Zweierpunkte",
         spalten: ["Spieler", "Punkte"],

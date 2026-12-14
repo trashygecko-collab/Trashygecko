@@ -79,29 +79,64 @@ function botNamenZiehen(anzahl, belegt) {
   return frei.slice(0, Math.max(0, anzahl));
 }
 
+/* Klang beim Ablegen eines Blatts – ohne Tonbibliothek bleibt es still. */
+function ton(name) {
+  if (typeof TGSound === "undefined") return;
+  try { TGSound.spielen(name); } catch (e) { /* Ton ist Beiwerk */ }
+}
+
 TGW.anmelden({
   id: "wuerfelpoker",
   titel: "Würfelpoker",
   unter: "Fünf Würfel · zwei Nachwürfe · drei Blätter je Spieler",
   botNamen: BOT_NAMEN,
   botNamenZiehen: botNamenZiehen,
+  /* Stufen: leicht behält nichts, mittel die häufigste Zahl, schwer zusätzlich
+     eine begonnene Straße, solange noch kein Paar da ist. */
   bot: function (z) {
     var p = z.spieler[z.dran];
     if (!p.hand || !p.hand.length) return { art: "wurf" };
     if (p.nachwuerfe >= this.NACHWUERFE) return { art: "fertig" };
+    var stufe = z.botStufe || "mittel";
     var blatt = this.werten(p.hand);
-    if (blatt.rang >= 4 || (blatt.rang >= 3 && p.nachwuerfe >= 1)) return { art: "fertig" };
-    var zaehl = {};
-    p.hand.forEach(function (x) { zaehl[x] = (zaehl[x] || 0) + 1; });
-    var best = p.hand[0], n = -1;
-    Object.keys(zaehl).map(Number).sort(function (a, b) { return b - a; }).forEach(function (x) {
-      if (zaehl[x] > n) { n = zaehl[x]; best = x; }
-    });
-    var soll = p.hand.map(function (x) { return x === best; });
+    if (stufe !== "leicht" && (blatt.rang >= 4 || (blatt.rang >= 3 && p.nachwuerfe >= 1))) {
+      return { art: "fertig" };
+    }
+    var soll = this.behalten(p.hand, stufe);
     for (var i = 0; i < 5; i++) {
       if (p.halten[i] !== soll[i]) return { art: "wuerfel", daten: { index: i } };
     }
     return { art: "nochmal" };
+  },
+  /* Welche Würfel bleiben sollen. */
+  behalten: function (hand, stufe) {
+    var soll = hand.map(function () { return false; });
+    if (stufe === "leicht") return soll;
+    var zaehl = {};
+    hand.forEach(function (x) { zaehl[x] = (zaehl[x] || 0) + 1; });
+    var best = hand[0], n = 0;
+    Object.keys(zaehl).map(Number).sort(function (a, b) { return b - a; }).forEach(function (x) {
+      if (zaehl[x] > n) { n = zaehl[x]; best = x; }
+    });
+    if (stufe === "schwer" && n <= 1) {
+      var lauf = this.lauf(hand);
+      if (lauf.length >= 3) {
+        return hand.map(function (x) { return lauf.indexOf(x) >= 0; });
+      }
+    }
+    return hand.map(function (x) { return x === best; });
+  },
+  /* Längste Folge aufeinanderfolgender Zahlen – die halbe Straße. */
+  lauf: function (hand) {
+    var da = {};
+    hand.forEach(function (x) { da[x] = true; });
+    var best = [];
+    for (var start = 1; start <= 6; start++) {
+      var folge = [];
+      for (var k = start; k <= 6 && da[k]; k++) folge.push(k);
+      if (folge.length > best.length) best = folge;
+    }
+    return best;
   },
   spieler: { min: 1, max: 6, standard: 2 },
   kurz: "Fünf Würfel, zwei Nachwürfe, drei Blätter – volle Pokerwertung, höchste Summe gewinnt.",
@@ -239,6 +274,7 @@ TGW.anmelden({
     if (art === "fertig") {
       if (p.hand.length === 0) return false;
       p.ergebnis = this.werten(p.hand);
+      ton("karte");
       p.punkte += p.ergebnis.punkte;
       p.haende.push(p.ergebnis);
       p.blatt += 1;

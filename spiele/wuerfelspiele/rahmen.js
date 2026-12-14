@@ -567,6 +567,12 @@
      Ein Band unter den Würfeln; die gewürfelten Augen bleiben stehen. Nach
      ERGEBNIS_DAUER verschwindet es von selbst, die Tasten werden wieder frei.
      Es gibt genau einen Timer: eine neue Meldung ersetzt die alte. */
+  /* Die Spiele schreiben erst das Ergebnis und hängen dann „Jetzt ist … dran.“
+     an. Die Ankündigung darf deshalb im Satz stehen – sie muss aber am Ende
+     stehen und mit einem Satzzeichen davor beginnen, damit ein Name wie
+     „Jetzt ist“ keinen Fehlalarm auslöst. */
+  var ZUGANKUENDIGUNG = /(^|[.!?]\s)Jetzt ist [^.!?]+ dran\.\s*$/;
+
   function zeigeErgebnis(s) {
     var log = (z && z.log) || [];
     var oben = log.length ? String(log[0] || "") : "";
@@ -580,7 +586,7 @@
     var text = "";
     for (var i = 0; i < log.length; i++) {
       if (log[i] === alt) break;
-      if (/^Jetzt ist .+ dran\.$/.test(String(log[i] || ""))) {
+      if (ZUGANKUENDIGUNG.test(String(log[i] || ""))) {
         text = String(log[i]);
         break;
       }
@@ -774,6 +780,14 @@
     regelBlatt = schleier;
   }
 
+  /* Welche Bot-Stufen das Spiel wirklich unterscheidet, steht im Regelmodul
+     (`botStufen`). Ohne Angabe gelten alle drei; eine leere Liste heißt: Das
+     Spiel hat keine Wahl, dann gibt es auch keinen Schalter. */
+  function botStufen() {
+    if (spiel && Array.isArray(spiel.botStufen)) return spiel.botStufen.slice();
+    return ["leicht", "mittel", "schwer"];
+  }
+
   /* --- Aufbau der Seite ------------------------------------------------ */
   function baueSeite() {
     var kopf = document.createElement("header");
@@ -839,32 +853,40 @@
     modusBox.append(modusTitel, el.botKnopf, el.lokalKnopf);
     el.einrichten.insertBefore(modusBox, el.namen);
 
-    el.stufe = document.createElement("div");
-    el.stufe.className = "rundenzahl";
-    el.stufe.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px";
-    var stufeTitel = document.createElement("span");
-    stufeTitel.textContent = "Bot-Stufe:";
-    stufeTitel.style.color = "var(--matt)";
-    el.stufe.appendChild(stufeTitel);
-    ["leicht", "mittel", "schwer"].forEach(function (stufe) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "knopf";
-      b.textContent = stufe.charAt(0).toUpperCase() + stufe.slice(1);
-      b.setAttribute("data-stufe", stufe);
-      b.addEventListener("click", function () {
-        botStufe = stufe;
-        el.stufe.querySelectorAll("button").forEach(function (x) {
-          x.setAttribute("aria-pressed", x === b ? "true" : "false");
+    /* Bot-Stufe nur, wenn das Spiel sie wirklich unterscheidet. Sonst gäbe es
+       einen Schalter ohne Wirkung. */
+    var stufen = botStufen();
+    if (stufen.indexOf(botStufe) < 0) botStufe = stufen[0] || "";
+    if (stufen.length > 1) {
+      el.stufe = document.createElement("div");
+      el.stufe.className = "rundenzahl";
+      el.stufe.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px";
+      var stufeTitel = document.createElement("span");
+      stufeTitel.textContent = "Bot-Stufe:";
+      stufeTitel.style.color = "var(--matt)";
+      el.stufe.appendChild(stufeTitel);
+      stufen.forEach(function (stufe) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "knopf";
+        b.textContent = stufe.charAt(0).toUpperCase() + stufe.slice(1);
+        b.setAttribute("data-stufe", stufe);
+        b.addEventListener("click", function () {
+          botStufe = stufe;
+          el.stufe.querySelectorAll("button").forEach(function (x) {
+            x.setAttribute("aria-pressed", x === b ? "true" : "false");
+          });
         });
+        el.stufe.appendChild(b);
       });
-      el.stufe.appendChild(b);
-    });
-    el.einrichten.insertBefore(el.stufe, el.namen);
-    setzeBotModus(botModus);
-    el.stufe.querySelectorAll("button").forEach(function (x) {
-      x.setAttribute("aria-pressed", x.getAttribute("data-stufe") === botStufe ? "true" : "false");
-    });
+      el.einrichten.insertBefore(el.stufe, el.namen);
+      setzeBotModus(botModus);
+      el.stufe.querySelectorAll("button").forEach(function (x) {
+        x.setAttribute("aria-pressed", x.getAttribute("data-stufe") === botStufe ? "true" : "false");
+      });
+    } else {
+      setzeBotModus(botModus);
+    }
 
     var steuerung = document.createElement("div");
     steuerung.className = "tasten";
@@ -1193,8 +1215,8 @@
       return {
         modi: ["bot", "lokal"],
         modus: botModus ? "bot" : "lokal",
-        botStufen: ["leicht", "mittel", "schwer"],
-        botStufe: botStufe,
+        botStufen: botStufen(),
+        botStufe: botStufen().length ? botStufe : "",
         spielerzahlen: zahlen,
         spielerzahl: zahl,
         stil: window.TGStil ? TGStil.hole() : "klassisch",

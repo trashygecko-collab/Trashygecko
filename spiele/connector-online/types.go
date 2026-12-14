@@ -14,12 +14,11 @@ import (
 const maxNameLen = 24
 
 // presenceTimeout bestimmt, wie lange ein Spieler ohne Lebenszeichen im Raum
-// bleibt. Handys sperren den Bildschirm, wechseln kurz die App oder verlieren
-// im WLAN ein paar Pakete – mit zu kurzer Frist flogen Spieler dabei aus dem
-// Raum und ihre Partie wurde weggeworfen.
-// Sie liegt bewusst über gameTimeout: Erst endet die Partie (150 s), dann
-// verschwindet der Platz (180 s). So steht ein Spieler, dessen Partie gerade
-// aufgelöst wurde, noch im Raum und sieht die Meldung dazu.
+// bleibt, wenn keine Partie läuft. Handys sperren den Bildschirm, wechseln
+// kurz die App oder verlieren im WLAN ein paar Pakete – mit zu kurzer Frist
+// flogen Spieler dabei aus dem Raum.
+// In einer laufenden Partie gilt stattdessen wiederverbindungFrist; der Platz
+// bleibt dann so lange stehen wie die Partie.
 const presenceTimeout = 180 * time.Second
 
 // abgangFrist: So lange nach der Meldung "mein Tab geht zu" bleibt der Platz
@@ -34,9 +33,9 @@ const emptyRoomGameGrace = 5 * time.Minute
 
 // gameTimeout: Nach dieser Stille erfahren die Mitspieler einmal, dass es
 // hakt; ohne laufende Partie gilt der Spieler danach als weg. Eine laufende
-// Partie bleibt dagegen samt Platz bis zur wiederverbindungFrist stehen –
-// ein Funkloch, ein gesperrtes Handy oder ein eingefrorener Tab darf sie
-// nicht beenden.
+// Partie bleibt dagegen samt Platz bis zur wiederverbindungFrist stehen (siehe
+// dort) – ein Funkloch, ein gesperrtes Handy oder ein eingefrorener Tab darf
+// sie nicht beenden.
 const gameTimeout = 150 * time.Second
 
 // wiederverbindungFrist: So lange bleiben Platz und Partie stehen, wenn ein
@@ -105,9 +104,13 @@ type Hinweis struct {
 const afkAfter = time.Minute
 
 type Message struct {
-	Name       string `json:"name"`
-	Text       string `json:"text"`
-	Time       string `json:"time"`
+	Name string `json:"name"`
+	Text string `json:"text"`
+	Time string `json:"time"`
+	// Zeit ist der Zeitpunkt der Nachricht in Millisekunden. Die Seite
+	// entfernt damit jede Chatzeile nach zehn Minuten – auch nach einem
+	// Neuladen, weil die Zeit am Server hängt und nicht am Öffnen des Chats.
+	Zeit       int64  `json:"ts,omitempty"`
 	SenderID   string `json:"senderId"`
 	ToID       string `json:"toId,omitempty"`
 	ToName     string `json:"toName,omitempty"`
@@ -172,8 +175,8 @@ type Player struct {
 	// damit dieselbe Stille nicht jede Minute neu gemeldet wird.
 	WegGemeldet bool `json:"-"`
 	// WarteGemeldet merkt sich die eine Meldung „Partie wartet auf
-	// Wiederverbindung“. Ein frisches Lebenszeichen löscht die Marke, damit
-	// dieselbe Stille nicht doppelt gemeldet wird.
+	// Wiederverbindung“ bei einem Brückenspiel. Ein frisches Lebenszeichen
+	// löscht die Marke, damit dieselbe Stille nicht doppelt gemeldet wird.
 	WarteGemeldet bool `json:"-"`
 }
 
@@ -421,9 +424,6 @@ func (r *Room) cleanPlayers() {
 		if r.risikoBotPartieFuer(id) && now.Sub(p.Last) <= risikoBotSpielFrist {
 			continue
 		}
-		// Erst nach der vollen Schonfrist endet die Partie. Zwischendurch wird
-		// einmal gesagt, dass es hakt – nicht aufgelöst. Der Platz bleibt bis
-		// presenceTimeout reserviert, und solange er steht, steht die Partie.
 		// Nach gameTimeout wird einmal gesagt, dass es hakt – nicht
 		// aufgelöst. Platz und Partie bleiben bis zur Wiederverbindungsfrist
 		// stehen.
@@ -763,6 +763,11 @@ func (r *Room) isMuted(id string) (bool, time.Duration) {
 }
 
 func (r *Room) addMessage(msg Message) {
+	// Jede Zeile bekommt ihren Zeitpunkt hier – an einer Stelle, damit keine
+	// Nachrichtenart ihn vergessen kann.
+	if msg.Zeit == 0 {
+		msg.Zeit = time.Now().UnixMilli()
+	}
 	r.Messages = append(r.Messages, msg)
 	if len(r.Messages) > 100 {
 		r.Messages = r.Messages[len(r.Messages)-100:]

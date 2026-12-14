@@ -85,11 +85,15 @@ TGW.anmelden({
   unter: "Zwei Würfel · Ansage vor dem Wurf · nur Spielpunkte",
   botNamen: BOT_NAMEN,
   botNamenZiehen: botNamenZiehen,
+  /* Stufen: leicht rät auch mal auf die Sieben, mittel nimmt unter oder über,
+     schwer immer die Seite mit dem besseren Erwartungswert (unter). */
   bot: function (z) {
     var p = z.spieler[z.dran];
     if (!p.tipp) {
+      var stufe = z.botStufe || "mittel";
       var tipp = "unter";
-      if (z.botStufe === "leicht") tipp = ["unter", "ueber", "sieben"][Math.floor(Math.random() * 3)];
+      if (stufe === "leicht") tipp = ["unter", "ueber", "sieben"][Math.floor(Math.random() * 3)];
+      else if (stufe === "mittel") tipp = Math.random() < 0.5 ? "unter" : "ueber";
       return { art: "ansage", daten: { tipp: tipp } };
     }
     return { art: "wurf" };
@@ -125,12 +129,17 @@ TGW.anmelden({
   sicht: function (z) {
     var p = z.spieler[z.dran];
     var namen = { unter: "unter sieben", ueber: "über sieben", sieben: "genau sieben" };
+    /* Die Würfel im Zustand gehören immer dem Vorgänger: Wer am Zug ist,
+       sagt erst an und würfelt dann. Während der Ansage wären sie nur ein
+       altes Bild und würden den Tipp verleiten – deshalb bleibt die
+       Würfelfläche leer. Der letzte Wurf steht als Text in der Kurzzeile. */
+    var letzter = z.letzter && z.letzter.text ? z.letzter.name + ": " + z.letzter.text + " · " : "";
     return {
-      wuerfel: z.wuerfel,
-      summe: z.wuerfel.length === 2 ? z.wuerfel[0] + z.wuerfel[1] : null,
+      wuerfel: [],
+      summe: null,
       summeText: "Summe",
       hinweis: p.tipp ? "Tipp: " + namen[p.tipp] : "Was sagst du voraus?",
-      klein: "Zug " + (p.zuege + 1) + " von " + this.ZUEGE + " · Sieben zählt doppelt",
+      klein: letzter + "Zug " + (p.zuege + 1) + " von " + this.ZUEGE + " · Sieben zählt doppelt",
       knopf: { text: "Würfeln", art: "wurf", an: !!p.tipp },
       auswahl: [
         { text: "Unter sieben (+5)", art: "ansage", daten: { tipp: "unter" } },
@@ -160,6 +169,7 @@ TGW.anmelden({
     else punkte = tipp === "ueber" ? 5 : (tipp === "unter" ? -5 : -10);
     p.punkte += punkte;
     p.zuege += 1;
+    z.letzter = { name: p.name, text: w[0] + "+" + w[1] + " = " + summe + " · " + (punkte > 0 ? "+" : "") + punkte };
     TGW.note(z, p.name + ": " + w[0] + "+" + w[1] + " = " + summe + " · " + (punkte > 0 ? "+" : "") + punkte + " (" + p.punkte + ")");
     p.tipp = null;
     if (p.zuege >= this.ZUEGE) p.fertig = true;

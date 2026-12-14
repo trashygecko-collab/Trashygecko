@@ -563,6 +563,7 @@ func (r *Room) abgangBeenden(id, name, grund string) (bool, string) {
 	// keinen Spieler und keine Trennung. Hinweise entfallen: alle sind im Raum.
 	if grund == "zurueck" {
 		text := strings.Join(namen, ", ") + " beendet – niemand war mehr am Spielbrett."
+		ereignis("Partie aufgelöst", r.Code, "", "niemand war mehr am Spielbrett: "+strings.Join(namen, ", "))
 		r.addMessage(Message{Text: text, System: true})
 		r.LastActive = time.Now()
 		r.imSpielVergessen()
@@ -574,6 +575,12 @@ func (r *Room) abgangBeenden(id, name, grund string) (bool, string) {
 		verb = "hat die Verbindung verloren"
 	}
 	text := name + " " + verb + " – " + strings.Join(namen, ", ") + " beendet."
+	switch grund {
+	case "verbindung":
+		ereignis("Partie aufgelöst", r.Code, name, "Verbindung fehlte: "+strings.Join(namen, ", "))
+	default:
+		ereignis("Partie aufgelöst", r.Code, name, "Spiel verlassen: "+strings.Join(namen, ", "))
+	}
 	r.addMessage(Message{Text: text, System: true})
 	r.LastActive = time.Now()
 	r.imSpielVergessen()
@@ -604,6 +611,16 @@ func (r *Room) spielerGeht(id, grund string) bool {
 	if !ok {
 		return false
 	}
+	// Diagnose ohne Geheimnisse: Wer seinen Platz verliert und warum.
+	// Token und Sitzungskennung stehen bewusst nicht im Protokoll.
+	was := "Verbindung fehlte"
+	switch grund {
+	case "verlassen":
+		was = "hat den Raum verlassen"
+	case "zurueck":
+		was = "war nicht mehr am Spielbrett"
+	}
+	ereignis("Spielerplatz entfernt", r.Code, p.Name, was)
 	// Partien dieses Spielers enden (mit Meldung im Chat), seine offenen
 	// Tische verschwinden – beides in abgangBeenden, der einen Liste aller
 	// Partien. Sitzt er in keiner, bleibt es bei der Chatzeile unten.

@@ -85,10 +85,13 @@ TGW.anmelden({
   unter: "Drei Würfel · Zahlen 1–16 vorwärts und rückwärts",
   botNamen: BOT_NAMEN,
   botNamenZiehen: botNamenZiehen,
+  /* Alle angebotenen Formeln ergeben dieselbe Zahl – es gibt nichts zu
+     wählen. Deshalb keine Bot-Stufen. */
   bot: function (z) {
     if (z.phase === "wurf") return { art: "wurf" };
     return { art: "bilden", daten: { zahl: this.ziel(z.spieler[z.dran]) } };
   },
+  botStufen: [],
   spieler: { min: 1, max: 6, standard: 2 },
   kurz: "Bilde die Zahlen 1 bis 16 aus drei Würfeln – erst vorwärts, dann rückwärts.",
   erklaerung: {

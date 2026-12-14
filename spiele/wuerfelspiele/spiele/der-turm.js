@@ -79,13 +79,21 @@ function botNamenZiehen(anzahl, belegt) {
   return frei.slice(0, Math.max(0, anzahl));
 }
 
+/* Klang für bewegte Steine – ohne Tonbibliothek bleibt es still. */
+function ton(name) {
+  if (typeof TGSound === "undefined") return;
+  try { TGSound.spielen(name); } catch (e) { /* Ton ist Beiwerk */ }
+}
+
 TGW.anmelden({
   id: "der-turm",
   titel: "Der Turm",
   unter: "Drei Würfel · eigene Stichzahl · gemeinsamer Turm",
   botNamen: BOT_NAMEN,
   botNamenZiehen: botNamenZiehen,
+  /* Ein Wurf pro Zug, keine Wahl: deshalb keine Bot-Stufen. */
   bot: function () { return { art: "wurf" }; },
+  botStufen: [],
   spieler: { min: 2, max: 6, standard: 2 },
   kurz: "Jeder hat eine eigene Stichzahl; Treffer holen Steine aus dem Turm – oder geben sie weiter.",
   erklaerung: {
@@ -131,7 +139,9 @@ TGW.anmelden({
         return {
           name: q.name,
           wert: q.stich === null ? "—" : q.stich,
-          neben: q.stich === null ? "ohne Stichzahl" : (q.steine + " Steine")
+          neben: q.stich === null
+            ? "Stichzahl offen"
+            : ("Stichzahl " + q.stich + " · " + q.steine + " Steine")
         };
       }),
       tabelle: {
@@ -161,18 +171,23 @@ TGW.anmelden({
     }
     var w = z.wurf(3);
     var treffer = w.filter(function (x) { return x === p.stich; }).length;
+    var bewegt = 0;
     if (z.turm > 0) {
       var nehmen = Math.min(treffer, z.turm);
       z.turm -= nehmen;
       p.steine += nehmen;
+      bewegt = nehmen;
       TGW.note(z, p.name + ": " + treffer + " Treffer · " + nehmen + " Steine aus dem Turm");
     } else {
       var geben = Math.min(treffer, p.steine);
       p.steine -= geben;
       var naechster = z.spieler[(z.dran + 1) % z.spieler.length];
       if (naechster !== p) naechster.steine += geben;
+      bewegt = geben;
       TGW.note(z, p.name + ": " + treffer + " Treffer · " + geben + " Steine weiter");
     }
+    /* Ein Klang je Wurf, und nur wenn wirklich Steine wandern. */
+    if (bewegt > 0) ton("stein");
     if (z.turm === 0 && p.steine === 0) {
       TGW.sieger(z, [z.dran], "Turm leer und keine Steine mehr.");
       return;

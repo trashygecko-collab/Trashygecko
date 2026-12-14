@@ -104,14 +104,28 @@ TGW.anmelden(TGW.wurfDannWahl({
   ],
   botNamen: BOT_NAMEN,
   botNamenZiehen: botNamenZiehen,
+  /* Stufen: leicht nimmt einen zufälligen Würfel, mittel den höchsten mit
+     gelegentlichem Fehlgriff, schwer immer den höchsten. */
   bot: function (z, s) {
     if (z.phase === "wurf") return { art: "wurf" };
+    var liste = (s.auswahl || []).slice();
+    if (!liste.length) return null;
+    var stufe = z.botStufe || "mittel";
+    if (stufe === "leicht") {
+      var zufall = liste[Math.floor(Math.random() * liste.length)];
+      return { art: zufall.art, daten: zufall.daten };
+    }
     var beste = null, wert = -1;
-    (s.auswahl || []).forEach(function (w) {
+    liste.forEach(function (w) {
       var m = /=\s*(\d+)/.exec(w.text || "");
       var v = m ? Number(m[1]) : 0;
       if (v > wert) { wert = v; beste = w; }
     });
+    if (stufe === "mittel" && liste.length > 1 && Math.random() < 0.2) {
+      var andere = liste.filter(function (w) { return w !== beste; });
+      var ersatz = andere[Math.floor(Math.random() * andere.length)];
+      return { art: ersatz.art, daten: ersatz.daten };
+    }
     return beste ? { art: beste.art, daten: beste.daten } : null;
   },
   ZAHLEN: [3, 4, 5, 6, 7, 8],

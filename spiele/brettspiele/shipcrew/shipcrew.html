@@ -868,6 +868,21 @@ function ladungVon(p) {
   return ShipCrewRegeln.ladung(p.halten, p.wuerfel);
 }
 
+/* Nach dem eigenen Wurf: sagt, ob der gesuchte Würfel dabei ist. Der Server
+   setzt dafür keine Notiz, und die lokale Notiz nennt nur den Wurf. */
+function wurfHinweis() {
+  if (!G || G.status !== "active" || !ichDran()) return "";
+  const p = meinSpieler();
+  if (!p || p.fertig || !p.wuerfe) return "";
+  const ziel = erwartet(p);
+  if (!ziel) return "";
+  const namen = { 6: "Schiff", 5: "Kapitän", 4: "Maat" };
+  const dabei = Array.isArray(p.wuerfel) && p.wuerfel.indexOf(ziel) >= 0;
+  return dabei
+    ? namen[ziel] + " (" + ziel + ") ist dabei – antippen zum Sichern."
+    : "Keine " + ziel + " (" + namen[ziel] + ") dabei – noch einmal würfeln oder bestätigen.";
+}
+
 /* ---- Frachtfächer ---- */
 function zeichneFracht() {
   const akt = G && G.players ? (G.players[G.current] || null) : null;
@@ -1032,7 +1047,14 @@ function zeichne() {
 
   zeichneKnoepfe();
   zeichneSpieler();
-  setzeHinweis(hinweisText || (G && G.note ? G.note : ""), hinweisArt);
+  /* Nach dem eigenen Wurf geht der Wurf-Hinweis vor: hinweisText hält sonst
+     die zuletzt gesetzte Meldung fest, auch wenn sie nicht mehr stimmt.
+     Eine Fehlermeldung (Art "schlecht") bleibt aber stehen, bis eine Aktion
+     sie löscht – sie ist wichtiger als der Hinweis zum eigenen Wurf. */
+  const wurfText = wurfHinweis();
+  const fehlerText = hinweisArt === "schlecht" ? hinweisText : "";
+  setzeHinweis(fehlerText || wurfText || hinweisText || (G && G.note ? G.note : ""),
+    fehlerText ? "schlecht" : (wurfText ? "" : hinweisArt));
 
   if (G && G.status === "invited") {
     zeigeLobby();

@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#10241d">
 <title>Pick – Das Schweinchen-Würfelspiel</title>
 <link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="../regeln.css">
 <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6">
 <style>
 /* =========================================================================
@@ -140,6 +141,21 @@ html[data-stil="maedchen"] .pk-blase{background:#fff;color:#4a1230}
 html[data-stil="maedchen"] .pk-blase.schlecht{background:#ffc2da}
 html[data-stil="maedchen"] .pk-regeln{color:#4a1230}
 html[data-stil="maedchen"] .pk-regeln li::marker{color:#c2306f}
+/* Kurzzeile und Regelblatt (../regeln.css) in den drei Welten */
+html[data-stil="maedchen"] .so-gehts{color:#6b2a45;border-top-color:#e58ab1}
+html[data-stil="maedchen"] .so-gehts b,html[data-stil="maedchen"] .so-mehr{color:#a3175c}
+html[data-stil="maedchen"] .so-mehr{border-color:#e58ab1}
+html[data-stil="maedchen"] .regeln-blatt{background:linear-gradient(180deg,#fff7fb,#ffe9f2);border-color:#e58ab1;color:#4a1230}
+html[data-stil="maedchen"] .regeln-kopf h2,html[data-stil="maedchen"] .regeln-kopf .regeln-marke{color:#a3175c}
+html[data-stil="maedchen"] .regeln-inhalt li{color:#6b2a45}
+html[data-stil="maedchen"] .regeln-zu{color:#7c1147;border-color:#e58ab1}
+html[data-stil="maedchen"] .regeln-fuss button{background:linear-gradient(180deg,#ff9dc4,#e2568f);color:#3d0f24;border-color:#c2306f}
+html[data-stil="buben"] .so-gehts{color:#c9b3ab;border-top-color:#7a2226}
+html[data-stil="buben"] .so-gehts b,html[data-stil="buben"] .so-mehr{color:#ff9a86}
+html[data-stil="buben"] .so-mehr{border-color:#7a2226}
+html[data-stil="buben"] .regeln-blatt{background:linear-gradient(180deg,#2a1113,#170a0b);border-color:#7a2226}
+html[data-stil="buben"] .regeln-kopf h2{color:#ff9a86}
+html[data-stil="buben"] .regeln-fuss button{background:linear-gradient(180deg,#ff8a72,#c8342c);color:#fff;border-color:#6d1a1f}
 
 html[data-stil="buben"] body{background:radial-gradient(120% 90% at 50% 0%,#2a1113 0%,#150809 55%,#080405 100%);color:#efe6de}
 html[data-stil="buben"] .pk-start-links,html[data-stil="buben"] .pk-start-rechts,
@@ -238,13 +254,19 @@ html[data-stil="buben"] .pk-karte h2{color:#ff9a86}
         </div>
       </div>
       <div class="pk-gruppe">
-        <span>So geht's</span>
-        <ul class="pk-regeln">
-          <li>Würfeln bringt 2–6 Punkte in den Zug; eine 1 löscht die Zugsumme.</li>
-          <li>Sichern legt die Zugsumme aufs Konto und gibt weiter.</li>
-          <li>Bei 100 Konto-Punkten ist die Partie gewonnen.</li>
-          <li>Die Bots würfeln fair mit demselben Würfel wie du.</li>
-        </ul>
+        <p class="so-gehts">
+          <b>So geht's</b>
+          <span class="so-text">Ein Würfel, hundert Punkte: 2 bis 6 zählen, eine 1 nimmt den ganzen Zug.</span>
+          <button type="button" class="so-mehr">Spielregeln</button>
+        </p>
+        <div class="regeln">
+          <ul class="pk-regeln">
+            <li>Würfeln bringt 2–6 Punkte in den Zug; eine 1 löscht die Zugsumme.</li>
+            <li>Sichern legt die Zugsumme aufs Konto und gibt weiter.</li>
+            <li>Bei 100 Konto-Punkten ist die Partie gewonnen.</li>
+            <li>Die Bots würfeln fair mit demselben Würfel wie du.</li>
+          </ul>
+        </div>
       </div>
     </div>
   </section>
@@ -267,6 +289,11 @@ html[data-stil="buben"] .pk-karte h2{color:#ff9a86}
       <div class="pk-zeile"><b id="rundenTitel">Runde 1</b><span class="pk-notiz" id="zugText"></span></div>
       <div id="spielerListe"></div>
       <p class="pk-notiz" id="notiz"></p>
+      <p class="so-gehts">
+        <b>So geht's</b>
+        <span class="so-text">Würfeln, sichern, bei 100 gewinnen.</span>
+        <button type="button" class="so-mehr">Spielregeln</button>
+      </p>
       <div class="pk-log" id="verlauf"></div>
     </aside>
   </section>
@@ -297,6 +324,7 @@ html[data-stil="buben"] .pk-karte h2{color:#ff9a86}
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
+<script src="../regeln.js"></script>
 <script src="pig-regeln.js"></script>
 <script>
 (() => {

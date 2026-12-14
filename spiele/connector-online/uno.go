@@ -638,6 +638,7 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if _, ok := room.Players[id]; !ok {
+			// Den Platz stellt withIdentity für jedes Spiel wieder her.
 			mu.Unlock()
 			http.Error(w, "Bitte zuerst dem Spielraum beitreten.", http.StatusForbidden)
 			return

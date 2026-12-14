@@ -674,6 +674,7 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		player, ok := room.Players[id]
 		if !ok {
+			// Den Platz stellt withIdentity für jedes Spiel wieder her.
 			mu.Unlock()
 			http.Error(w, "Bitte zuerst dem Spielraum beitreten.", http.StatusForbidden)
 			return

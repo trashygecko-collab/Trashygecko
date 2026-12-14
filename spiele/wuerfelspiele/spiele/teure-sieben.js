@@ -85,10 +85,28 @@ TGW.anmelden({
   unter: "Zwei Würfel · Zahlen 2–6 und 8–12 · Sieben streicht doppelt",
   botNamen: BOT_NAMEN,
   botNamenZiehen: botNamenZiehen,
+  /* Stufen: leicht streicht zufällig, mittel die erste offene Zahl, schwer die
+     seltenste – 2 und 12 kommen nur einmal in 36 Würfen. */
   bot: function (z) {
     if (z.phase === "wurf") return { art: "wurf" };
     var frei = this.frei(z.spieler[z.dran]);
-    return frei.length ? { art: "waehlen", daten: { zahl: frei[0] } } : null;
+    if (!frei.length) return null;
+    var stufe = z.botStufe || "mittel";
+    if (stufe === "leicht") {
+      return { art: "waehlen", daten: { zahl: frei[Math.floor(Math.random() * frei.length)] } };
+    }
+    if (stufe === "schwer") {
+      var def = this;
+      var selten = frei.slice().sort(function (a, b) {
+        return def.gewicht(a) - def.gewicht(b);
+      });
+      return { art: "waehlen", daten: { zahl: selten[0] } };
+    }
+    return { art: "waehlen", daten: { zahl: frei[0] } };
+  },
+  /* Wie oft eine Summe mit zwei Würfeln fällt (Anzahl der Möglichkeiten). */
+  gewicht: function (n) {
+    return { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 }[n] || 6;
   },
   spieler: { min: 2, max: 6, standard: 2 },
   kurz: "Streiche 2–6 und 8–12; die Sieben erlaubt zwei Striche, doppelte Zahlen wandern weiter.",
@@ -135,13 +153,15 @@ TGW.anmelden({
       summe: z.wuerfel.length === 2 ? z.wuerfel[0] + z.wuerfel[1] : null,
       summeText: "Summe",
       hinweis: z.phase === "waehlen"
-        ? "Sieben! Bis zu zwei Zahlen streichen (" + Math.max(0, 2 - p.wahl) + " offen)"
+        ? (p.wahl === 0
+          ? "Sieben! Bis zu zwei Zahlen streichen – oder gleich Fertig"
+          : "Sieben! Noch eine Zahl – oder Fertig")
         : "Würfeln",
       klein: "Schon gestrichene Zahlen gehen als Bonus an den Nächsten.",
       knopf: z.phase === "wurf" ? { text: "Würfeln", art: "wurf" } : null,
       auswahl: z.phase === "waehlen" ? frei.map(function (n) {
         return { text: "Streichen: " + n, art: "waehlen", daten: { zahl: n } };
-      }) : [],
+      }).concat([{ text: "Fertig", art: "fertig" }]) : [],
       leisten: z.spieler.map(function (q) {
         return {
           titel: q.name + " – " + (this.ZAHLEN.length - this.frei(q).length) + "/10",
@@ -155,6 +175,15 @@ TGW.anmelden({
   },
   aktion: function (z, art, daten) {
     var p = z.spieler[z.dran];
+    /* Nach einem Strich darf der Zug freiwillig enden: „bis zu zwei“ heißt
+       null, eins oder zwei Striche. */
+    if (art === "fertig") {
+      if (z.phase !== "waehlen") return false;
+      TGW.note(z, p.name + " beendet den Sieben-Zug nach " + p.wahl +
+        (p.wahl === 1 ? " Strich" : " Strichen"));
+      this.zugBeenden(z);
+      return;
+    }
     if (art === "wurf") {
       if (z.phase !== "wurf") return false;
       var w = z.wurf(2);

@@ -320,6 +320,18 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
   letter-spacing:.03em;
   white-space:nowrap;
 }
+/* Fehlwurf-Chance unter dem Balken: gleiche Höhe, damit nichts springt. */
+.risiko{
+  margin:-6px 0 clamp(8px,1.3vw,14px);
+  min-height:1.2em;
+  font-size:clamp(10px,1.15vw,12px);
+  color:var(--muted);
+  letter-spacing:.03em;
+}
+.risiko[data-stufe="mittel"]{color:var(--risiko-mittel,#d9b66d)}
+.risiko[data-stufe="hoch"]{color:var(--risiko-hoch,#e8948a)}
+body[data-stil="maedchen"] .risiko[data-stufe="mittel"]{color:#8a5a12}
+body[data-stil="maedchen"] .risiko[data-stufe="hoch"]{color:#a33a2a}
 
 /* ---- Knöpfe ---- */
 .knoepfe{
@@ -1360,6 +1372,7 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
         <div class="balken" aria-hidden="true"><i id="balkenFuellung"></i></div>
         <span id="schwelleText">350 zum Sichern</span>
       </div>
+      <p class="risiko" id="risikoText"></p>
 
       <div class="wuerfelFeld" id="wuerfelFeld"></div>
 
@@ -1640,6 +1653,43 @@ function allesVerbraucht() {
   return S.gesichert.every(Boolean);
 }
 
+/* Fehlwurf-Chance je Würfelzahl. Ein Wurf bringt nichts, wenn weder 1 noch 5
+   fällt und keine Zahl dreimal vorkommt. Die Tabelle wird einmal aus allen
+   Möglichkeiten gezählt (1 + 2 + … + 6 Würfel = 55.986 Fälle) und dann
+   gemerkt; sie stimmt damit mit der Regel überein, auch beim Pasch.
+   Gemessen: 66,7 · 44,4 · 27,8 · 15,7 · 7,7 · 3,1 Prozent. */
+let fehlwurfTabelle = null;
+
+function fehlwurfChance(n) {
+  if (!fehlwurfTabelle) {
+    fehlwurfTabelle = {};
+    for (let k = 1; k <= 6; k++) {
+      let gesamt = 0, schlecht = 0;
+      const augen = new Array(k).fill(1);
+      const zaehle = (pos) => {
+        if (pos === k) {
+          gesamt++;
+          if (!wurfZaehlt(augen)) schlecht++;
+          return;
+        }
+        for (let a = 1; a <= 6; a++) { augen[pos] = a; zaehle(pos + 1); }
+      };
+      zaehle(0);
+      fehlwurfTabelle[k] = schlecht / gesamt;
+    }
+  }
+  return fehlwurfTabelle[n];
+}
+
+function wurfZaehlt(w) {
+  const zaehl = {};
+  for (const a of w) {
+    if (a === 1 || a === 5) return true;
+    zaehl[a] = (zaehl[a] || 0) + 1;
+  }
+  return Object.keys(zaehl).some((a) => zaehl[a] >= 3);
+}
+
 // Menschliche Bedienung und Bot teilen dieselben Regeln, aber nicht dieselbe
 // Berechtigung: Ohne `vonBot` bleibt die Schnittstelle für Menschen gesperrt.
 function handelnErlaubt(vonBot) {
@@ -1771,7 +1821,30 @@ function zeichne() {
 
   $("wuerfelnKnopf").textContent = S.wuerfe > 0 ? "Weiterwürfeln" : "Würfeln";
   $("wuerfelnKnopf").disabled = !wuerfelnMoeglich();
-  $("sichernKnopf").disabled = !darfSichern();
+
+  /* Der Betrag steht am Knopf, damit man nicht zum Zähler schauen muss. */
+  const sicherbar = darfSichern();
+  $("sichernKnopf").disabled = !sicherbar;
+  $("sichernKnopf").textContent = sicherbar
+    ? "Punkte sichern (" + S.zugPunkte.toLocaleString("de-DE") + ")"
+    : "Punkte sichern";
+
+  /* Fehlwurf-Chance für den nächsten Wurf: (2/3)^n, n = Würfel, die neu
+     geworfen werden. Ohne sinnvollen Weiterwurf bleibt die Zeile leer. */
+  let risiko = "";
+  let risikoStufe = "niedrig";
+  if (darfWeiter()) {
+    const n = allesVerbraucht() ? 6 : freieWuerfel().length;
+    if (n > 0) {
+      const chance = fehlwurfChance(n);
+      risiko = "Fehlwurf " + (Math.round(chance * 1000) / 10).toFixed(1).replace(".", ",") +
+        " % bei " + n + (n === 1 ? " Würfel" : " Würfeln");
+      risikoStufe = chance >= 0.5 ? "hoch" : chance >= 0.25 ? "mittel" : "niedrig";
+    }
+  }
+  const risikoFeld = $("risikoText");
+  risikoFeld.textContent = risiko;
+  risikoFeld.dataset.stufe = risikoStufe;
   $("btnPause").disabled = !S.laeuft || S.beendet || S.pausiert || S.gesperrt || !$("pechSchleier").hidden;
   $("btnPause").setAttribute("aria-pressed", S.pausiert ? "true" : "false");
   document.body.classList.toggle("pausiert", !!S.pausiert);
