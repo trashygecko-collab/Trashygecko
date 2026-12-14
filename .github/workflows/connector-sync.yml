@@ -1,0 +1,41 @@
+# Verbindliche Sync-Pruefung: laeuft bei jedem Push auf main und bei jedem
+# Pull Request. Der lokale Veroeffentlichungsbefehl
+# (werkzeuge/veroeffentlichen.py) prueft dasselbe vor dem Commit; diese
+# Pruefung ist das Netz danach.
+#
+# Hinweis: Die Go-Testdateien sind per spiele/.gitignore bewusst nicht im Repo
+# (GitHub ist das Endprodukt). Eine Teststufe gaebe es hier also nur mit dem
+# Vermerk "no test files" und ohne Aussage. Deshalb prueft dieser Workflow nur
+# Synchronisation, go vet und die Builds; die vollen Tests laufen lokal im
+# Veroeffentlichungsbefehl (werkzeuge/veroeffentlichen.py).
+name: Connector-Sperre
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  sperre:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: spiele/connector/go.mod
+          cache-dependency-path: spiele/connector/go.sum
+
+      - name: Beide Connector-Fassungen synchron (sync.py --pruefen)
+        run: python3 spiele/connector-online/sync.py --pruefen
+
+      - name: Beide Fassungen bauen (Windows und Linux/amd64)
+        run: |
+          set -e
+          cd spiele/connector
+          go vet ./...
+          go build -o /tmp/connector.exe .
+          cd ../connector-online
+          go vet ./...
+          go build -o /tmp/online.exe .
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o /tmp/online-linux .

@@ -305,7 +305,9 @@ html[data-stil="buben"] body.connector-seite input,
 html[data-stil="buben"] body.connector-seite select,
 html[data-stil="buben"] body.connector-seite textarea {
   border-color: var(--tg-rahmen-stark);
-  background: var(--tg-flaeche-2);
+  /* Mädchen: eigenes helleres Rosé für Eingaben; Buben bleiben bei ihrer
+     Fläche, weil --tg-eingabe dort nicht gesetzt ist. */
+  background: var(--tg-eingabe, var(--tg-flaeche-2));
   color: var(--tg-text);
 }
 html[data-stil="maedchen"] body.connector-seite input::placeholder,
@@ -451,7 +453,7 @@ html[data-stil="buben"] body.connector-seite .chat-compose {
 }
 html[data-stil="maedchen"] body.connector-seite .chat-send-row input,
 html[data-stil="buben"] body.connector-seite .chat-send-row input {
-  background: var(--tg-flaeche-3);
+  background: var(--tg-eingabe, var(--tg-flaeche-3));
   border-color: var(--tg-rahmen-stark);
   color: var(--tg-text);
 }
@@ -494,6 +496,12 @@ html[data-stil="buben"] body.connector-seite #fullscreenBtn {
 html[data-stil="maedchen"] body.connector-seite #verbindung[data-zustand="ok"],
 html[data-stil="buben"] body.connector-seite #verbindung[data-zustand="ok"] {
   color: #35b95f;
+}
+/* Auf dem hellen Rosé war das frische Grün als Text zu blass (2,3 : 1).
+   Der Punkt bleibt hellgrün, die Schrift wird dunkler – Grün heißt weiter
+   „verbunden“. Nur Mädchen; Buben behalten ihre Farbe. */
+html[data-stil="maedchen"] body.connector-seite #verbindung[data-zustand="ok"] {
+  color: #176a33;
 }
 html[data-stil="maedchen"] body.connector-seite #verbindung[data-zustand="start"],
 html[data-stil="maedchen"] body.connector-seite #verbindung[data-zustand="neu"],
@@ -637,7 +645,7 @@ html[data-stil="buben"] body.connector-seite .tone-rename {
 }
 html[data-stil="maedchen"] body.connector-seite .tone-rename input,
 html[data-stil="buben"] body.connector-seite .tone-rename input {
-  background: var(--tg-flaeche-3);
+  background: var(--tg-eingabe, var(--tg-flaeche-3));
   border-color: var(--tg-rahmen-stark);
   color: var(--tg-text);
 }

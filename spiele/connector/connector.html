@@ -47,13 +47,18 @@ if (/\.github\.io$/.test(location.hostname)) {
 }
 html[data-stil="maedchen"]{
  --c-bg-1:#f5a9cf; --c-bg-2:#e278b4; --c-bg-3:#972f6c;
- --c-flaeche:#fff8fdf5; --c-flaeche-2:#ffeef7; --c-flaeche-3:#ffe0ef; --c-grund:#ffe3f1;
- --c-text:#3a1030; --c-sanft:#6b3a5e; --c-leise:#8b5f7c;
- --c-akzent:#a8326e; --c-akzent-2:#c2417f; --c-akzent-hell:#d15f9c;
+ /* Warmes Rosé statt fast weiß: die Flächen bleiben hell, leuchten aber
+    nicht mehr. Das kräftige Rosa bleibt Grundfarbe und Akzent. */
+ --c-flaeche:#f5e8ef; --c-flaeche-2:#f0dfe9; --c-flaeche-3:#ead4e0; --c-grund:#f3e3eb;
+ --c-eingabe:#f8edf3; --c-nachricht:#faeff4;
+ --c-text:#3a1030; --c-sanft:#6b3a5e; --c-leise:#7d4f6d;
+ /* Ein Grad dunkler als vorher (#a8326e): auf dem Rosé reicht das Pink
+    sonst knapp nicht für 4,5 : 1 bei kleiner Schrift. */
+ --c-akzent:#9e2a65; --c-akzent-2:#b23a78; --c-akzent-hell:#d15f9c;
  --c-knopf:linear-gradient(180deg,#ffe6f0 0%,#ffb9d0 14%,#f795b7 34%,#e97ba4 60%,#dc6492 80%,#f6a2be 95%,#a8355e 100%);
  --c-knopf-hover:linear-gradient(180deg,#ffeff5 0%,#ffc6da 14%,#f9a4c3 34%,#ee8ab0 60%,#e0709e 80%,#f7aec7 95%,#b03a64 100%);
  --c-knopf-text:#2a0a1a;
- --c-rahmen:#e598c2; --c-rahmen-2:#e9a8ca; --c-linie:#c2417f3d;
+ --c-rahmen:#e5c8d7; --c-rahmen-2:#dcb8cb; --c-linie:#dcbccd;
  --c-rahmen-20:var(--c-rahmen-20); --c-rahmen-25:var(--c-rahmen-25);
  --c-rahmen-40:var(--c-rahmen-40); --c-rahmen-45:var(--c-rahmen-45);
  --c-rahmen-55:var(--c-rahmen-55);
@@ -63,6 +68,17 @@ html[data-stil="maedchen"]{
  --c-fokus-40:var(--c-fokus-40);
  --c-ok:#b0267a; --c-weg:#a3123f; --c-fehler:#ff9c9c; --c-fluester:#ffd36a;
  --c-kopf:linear-gradient(#e0559f,#b02c72); --c-kopf-rand:#ffd0e455;
+}
+/* design.css malt die Connector-Flächen über --tg-*. Damit es nur eine
+   Rosé-Palette gibt, zeigen diese Namen im Connector auf die --c-Werte.
+   Die Regel gilt nur für body.connector-seite: Spieleübersicht und Spiele
+   behalten ihre eigenen Flächen. */
+html[data-stil="maedchen"] body.connector-seite{
+ --tg-flaeche:var(--c-flaeche); --tg-flaeche-2:var(--c-flaeche-2);
+ --tg-flaeche-3:var(--c-flaeche-3); --tg-eingabe:var(--c-eingabe);
+ --tg-rahmen:var(--c-rahmen); --tg-rahmen-stark:var(--c-rahmen-2);
+ --tg-linie:var(--c-linie); --tg-text:var(--c-text); --tg-sanft:var(--c-sanft);
+ --tg-leise:var(--c-leise); --tg-akzent:var(--c-akzent);
 }
 html[data-stil="buben"]{
  --c-bg-1:#1c1d1f; --c-bg-2:#141517; --c-bg-3:#0a0a0b;
@@ -100,7 +116,7 @@ button{background:var(--c-knopf);color:var(--c-knopf-text);font-weight:bold;curs
 button:hover{background:var(--c-knopf-hover);filter:none}
 /* Abgeschaltet bleibt lesbar, ist aber erkennbar nicht bedienbar. */
 button:disabled{opacity:.55;cursor:default;filter:none}
-input,select{background:var(--c-flaeche-2);color:var(--c-text);max-width:100%;min-width:0}
+input,select{background:var(--c-eingabe,var(--c-flaeche-2));color:var(--c-text);max-width:100%;min-width:0}
 .line{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .line input{flex:1}
 #addresses{text-align:center;margin-top:12px}
@@ -129,6 +145,13 @@ input,select{background:var(--c-flaeche-2);color:var(--c-text);max-width:100%;mi
  text-overflow:ellipsis;white-space:nowrap}
 .sende-fehler button{margin:0;padding:0 7px;font-size:12px}
 .msg:last-child{border-bottom:none;padding-bottom:2px}
+/* Mädchen: jede Nachricht liegt als helle Rosé-Karte auf dem Chatgrund.
+   Die Trennlinie tritt zurück, die farbigen Tonstreifen links bleiben. */
+html[data-stil="maedchen"] body.connector-seite #chat .msg:not(.msg-system){
+ background:var(--c-nachricht);border-bottom-color:transparent;
+ border-radius:9px;padding:8px 10px;margin:6px 0}
+html[data-stil="maedchen"] body.connector-seite #chat .msg:last-child{
+ padding-bottom:8px}
 /* Uhrzeit hinter der Nachricht: klein, in Serife, gedämpftes Gold. */
 .msg small{font-family:var(--tg-schrift);font-size:11px;
  font-weight:normal;letter-spacing:.08em;color:var(--c-leise);
@@ -194,7 +217,7 @@ small{color:var(--c-leise)}
  padding:12px;
  border-radius:7px;
  border:1px solid var(--c-rahmen);
- background:var(--c-flaeche-2);
+ background:var(--c-eingabe,var(--c-flaeche-2));
  color:var(--c-text);
  font-size:16px;
 }
@@ -212,7 +235,7 @@ small{color:var(--c-leise)}
  flex:1;
  width:0;
  min-width:0;
- background:var(--c-flaeche-2);
+ background:var(--c-eingabe,var(--c-flaeche-2));
  border:1px solid var(--c-rahmen-25);
 }
 .chat-send-row button{
@@ -240,7 +263,7 @@ small{color:var(--c-leise)}
  background:var(--c-flaeche-2);border:1px solid var(--c-rahmen);border-radius:10px;box-shadow:0 10px 26px var(--c-schatten-schwach)}
 .smiley-panel[hidden]{display:none}
 .smiley-kopf{display:flex;gap:6px}
-.smiley-kopf input{flex:1;min-width:0;padding:7px 9px;font-size:14px;background:var(--c-flaeche-3);
+.smiley-kopf input{flex:1;min-width:0;padding:7px 9px;font-size:14px;background:var(--c-eingabe,var(--c-flaeche-3));
  border:1px solid var(--c-rahmen);border-radius:6px;color:var(--c-text)}
 .smiley-zu{flex:0 0 auto;width:30px;min-width:30px;padding:0;font-size:16px;background:var(--c-flaeche-3);
  border:1px solid var(--c-rahmen);border-radius:6px;color:var(--c-aktiv);cursor:pointer}
@@ -340,7 +363,7 @@ html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn.admin::afte
 .tone-rename label{display:block;margin-bottom:6px;font-size:15px;color:var(--c-text)}
 .tone-rename label strong{color:var(--c-akzent)}
 .tone-rename input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:8px;
- border:1px solid var(--c-rahmen);background:var(--c-flaeche-2);color:var(--c-text);font-family:var(--tg-schrift);
+ border:1px solid var(--c-rahmen);background:var(--c-eingabe,var(--c-flaeche-2));color:var(--c-text);font-family:var(--tg-schrift);
  font-size:16px;min-height:44px}
 .tone-rename input:focus{outline:none;border-color:var(--c-akzent);box-shadow:0 0 0 2px var(--c-fokus-20)}
 .tone-rename-aktionen{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}

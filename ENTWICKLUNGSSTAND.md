@@ -16,6 +16,112 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 14.12.2026 · Mädchen-Stil im Connector: warmes Rosé statt fast Weiß
+
+**Ursache:** Die hellen Connector-Flächen hingen an zwei Paletten: `--c-*` in
+`connector.html` und `--tg-*` in `design.css` (nur `body.connector-seite`).
+Beide standen fast auf Weiß (`#fff8fdf5`, `#ffeef7`, `#ffe0ef`). Der Chat lag
+auf `#ffeef7` und wirkte neben dem kräftigen Pink wie eine leere weiße Fläche.
+
+**Jetzt (nur Mädchen):** Eine Palette in `connector.html`; die `--tg-*`-Namen
+zeigen im Connector per Alias-Block auf die `--c-*`-Werte, damit `design.css`
+keine zweite Rosé-Palette braucht. Ränder und Flächen:
+
+| Fläche | vorher | jetzt |
+|---|---|---|
+| Hauptfläche (`section`, Karten) | `#fff8fdf5` | `#f5e8ef` |
+| Chat | `#ffeef7` | `#f0dfe9` |
+| Nachricht (neu als Karte) | transparent | `#faeff4` |
+| Eingabefelder | `#ffe0ef`/`#ffeef7` | `#f8edf3` |
+| Bereichskopf, Dialogflächen | `#ffe0ef` | `#ead4e0` |
+| Rahmen | `#e598c2` | `#e5c8d7` |
+| leise Schrift | `#8b5f7c` | `#7d4f6d` |
+| Akzent | `#a8326e` | `#9e2a65` |
+| „Verbunden“-Text | `#35b95f` | `#176a33` |
+
+Das kräftige Rosa bleibt Grundfarbe (Seitenverlauf unverändert) und die
+Knöpfe behalten ihren Pinkverlauf. Neue Eingabefarbe `--c-eingabe`; in
+`design.css` lesen die drei Eingaberegeln `var(--tg-eingabe, …)`, damit Buben
+und die Spieleübersicht unverändert bleiben. Die Nachrichten liegen im Chat
+als helle Rosé-Karten, die farbigen Tonstreifen links bleiben.
+
+**Gemessen (Chromium, 1280 × 900 und 390 × 844, lokal Port 8790):**
+Chat-Text 12,68 : 1, Zeit 5,12 : 1, Willkommenskarte 6,30 : 1, heller Knopf
+5,53 : 1, „Verbunden“ 5,22 : 1. Kein Querscrollen bei 320, 390, 768 und
+1024 px (`scrollWidth` = Fensterbreite). Klassisch und Buben liefern weiter
+ihre alten Werte (z. B. Chat `#0f3128` bzw. `#0e0f10`, Karte `#0f3128` bzw.
+`#0e0f10`). Smiley-Panel und Namens-Dialog geprüft; 0 Seitenfehler.
+
+**Geändert:** `spiele/connector/connector.html` (per `sync.py` auch in
+`connector-online`) und `spiele/design.css`, beide Ablagen byte-gleich;
+`sync.py --pruefen` in beiden Ablagen synchron (281 Dateien).
+**Sicherung:** `arbeit/temp/maedchen-rose-2026-12-14/` (sechs Dateien),
+Bilder `maedchen-vorher-*`, `maedchen-final-*`, `maedchen-smiley.png`,
+`maedchen-dialog.png`.
+**Grenzen:** Nur Chromium mit Handy-Ansicht, kein echtes Telefon; keine lange
+Chat-Sitzung, kein Durchspielen. Kein Commit, keine Veröffentlichung.
+
+## 14.12.2026 · Verbindliche Sync-Sperre vor jeder Veröffentlichung
+
+**Neu:** `werkzeuge/veroeffentlichen.py` in `Documents\arbeit` ist der zentrale
+Veröffentlichungsbefehl; einen solchen gab es vorher nicht. Er baut nur auf
+vorhandenen Teilen auf: `sync.py --pruefen`, `sync.py --nur-kopieren` und den
+Vergleichsregeln aus `werkzeuge/stand_pruefen.py`.
+
+**Ablauf der Sperre (immer, in beiden Ablagen):**
+
+1. `python sync.py --pruefen` in `spiele/connector-online` – fehlende und
+   abweichende gemeinsame Dateien werden mit Namen gemeldet, dazu Zeitstempel
+   und letzter Commit je Datei in `connector` und `connector-online`.
+2. `go vet ./...` und drei Builds je Ablage: `connector` (Windows),
+   `connector-online` (Windows) und `connector-online` für Linux/amd64 (das
+   baut Render im Dockerfile).
+3. `go test ./... -count=1` in beiden Fassungen beider Ablagen; der volle
+   Ausdruck wird unter `arbeit/temp/veroeffentlichen-tests/` abgelegt.
+4. Vergleich Homepage ↔ GitHub (nur Information; gespiegelt wird im
+   Veröffentlichungsschritt).
+
+Schon ein Fehler bricht ab, bevor etwas committet oder gepusht wird.
+
+**Modi:** ohne Argument nur die Sperre (`--pruefen`), `--veroeffentlichen`
+spiegelt Homepage → GitHub, committet, pusht auf `main` und vergleicht danach
+die ausgelieferten Bytes von Pages und Render, `--synchronisieren` zeigt erst
+den Befund und kopiert dann über `sync.py --nur-kopieren`. Ist eine
+Online-Datei neuer als ihre Quelle, stoppt `--synchronisieren` mit
+„KONFLIKT“ und kopiert nichts.
+
+**GitHub Actions:** neu `.github/workflows/connector-sync.yml` (beide Ablagen
+byte-gleich). Bei jedem Push auf `main` und jedem Pull Request: dieselbe
+`sync.py --pruefen`, `go vet` und die drei Builds. Eine Teststufe gibt es dort
+bewusst nicht: die Go-Testdateien liegen per `spiele/.gitignore` nicht im Repo,
+ein `go test ./...` meldete nur „no test files“ und täuschte eine Prüfung vor.
+Die vollen Tests laufen lokal in der Sperre.
+
+**Tests der Sperre** (alle in `arbeit/temp/veroeffentlichungs-sperre/`):
+
+| Fall | Aufbau | Ergebnis |
+|---|---|---|
+| Fehlende Datei | `b.go` nur in `connector` | Exit 1, „fehlt in connector-online: b.go“, nichts committet |
+| Geänderte Datei | `a.go` ein Byte anders | Exit 1, „weicht ab: a.go“, nichts committet |
+| Roter Go-Test | absichtlich fehlschlagender Test in beiden Fassungen | Exit 1, „FAIL … go test … (connector, 1,0 s)“ |
+| Konflikt | Online-Datei neuer als Quelle | Exit 1, „KONFLIKT … es wurde nichts kopiert“ |
+| Erfolg (echter Stand) | beide Ablagen, nichts geändert | Exit 0; `sync.py`: 281 gemeinsame Dateien synchron; Tests: `connector` 93,7 s, `connector-online` 84,0 s (Homepage), 62,7 s / 72,4 s (GitHub) |
+| Erfolg (Probelauf) | kleiner Sandkasten mit lokalem Bare-Repository | Exit 0; gespiegelt, Commit `6dab152`, Push angekommen, Live-Prüfung mit `--ohne-live` übersprungen |
+
+**Erster echter Lauf:** 14:17 Uhr rot in `connector-online` nach 60,5 s (einer
+der bekannten Zufallstests). Der Wiederholungslauf derselben Suite allein war
+grün (69,9 s), der zweite volle Lauf ebenfalls. Der Befehl bricht bei einem
+roten Lauf ab; die Fehlerzeilen stehen jetzt vor den Serverprotokollen.
+
+**Grenzen:** Nichts wurde committet, gepusht oder veröffentlicht; der echte
+Push- und Live-Weg (`--veroeffentlichen` ohne `--ohne-live`) ist deshalb nicht
+gelaufen. GitHub Actions ist lokal angelegt, aber noch nicht auf GitHub
+gelaufen. Der Workflow kann Pages und Render nicht selbst stoppen (beide
+bauen aus dem Branch, nicht aus dem Workflow); die Sperre sitzt vor dem Push.
+Die Go-Testdateien sind per `spiele/.gitignore` nicht im Repo – in Actions
+laufen deshalb nur `go vet`, die Builds und die vorhandenen Tests, die vollen
+Tests laufen lokal in der Sperre. Ein voller Lauf dauert rund sechs Minuten.
+
 ## 14.12.2026 · Veröffentlichung: zwei Ursachen für die alte Online-Fassung
 
 **Ursache 1 – nicht veröffentlicht:** `main` lag einen Commit vor `origin/main` (`60f1af5`),

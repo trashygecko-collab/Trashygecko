@@ -29,6 +29,22 @@ Der Go-Code hat eine Quelle (`spiele/connector`), `spiele/connector-online` beko
 Kopien über `python sync.py --nur-kopieren`; nie umgekehrt von Hand kopieren.
 **Nichts committen und nichts veröffentlichen**, solange es nicht ausdrücklich verlangt ist.
 
+### Veröffentlichen nur mit Sperre
+
+Der zentrale Befehl ist `python werkzeuge/veroeffentlichen.py` (liegt in
+`Documents\arbeit`, nicht im Repo).
+
+- Ohne Argument prüft er nur: `sync.py --pruefen` in beiden Ablagen, `go vet`,
+  drei Builds (Windows, Windows, Linux/amd64) und `go test ./...` in beiden
+  Fassungen beider Ablagen. Schon eine Abweichung bricht ab, bevor etwas
+  committet wird.
+- `--veroeffentlichen` spiegelt danach Homepage → GitHub, committet, pusht auf
+  `main` und prüft Pages und Render an den ausgelieferten Bytes.
+- `--synchronisieren` zeigt zuerst den Befund (Zeitstempel und letzter Commit je
+  abweichender Datei) und kopiert erst dann über `sync.py --nur-kopieren`.
+- GitHub Actions (`.github/workflows/connector-sync.yml`) prüft dieselbe
+  Synchronisation und den Bau bei jedem Push auf `main`.
+
 ## 3. Bauen
 
 ### Android-App (nur so entsteht die APK)
