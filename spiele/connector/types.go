@@ -14,12 +14,11 @@ import (
 const maxNameLen = 24
 
 // presenceTimeout bestimmt, wie lange ein Spieler ohne Lebenszeichen im Raum
-// bleibt. Handys sperren den Bildschirm, wechseln kurz die App oder verlieren
-// im WLAN ein paar Pakete – mit zu kurzer Frist flogen Spieler dabei aus dem
-// Raum und ihre Partie wurde weggeworfen.
-// Sie liegt bewusst über gameTimeout: Erst endet die Partie (150 s), dann
-// verschwindet der Platz (180 s). So steht ein Spieler, dessen Partie gerade
-// aufgelöst wurde, noch im Raum und sieht die Meldung dazu.
+// bleibt, wenn keine Partie läuft. Handys sperren den Bildschirm, wechseln
+// kurz die App oder verlieren im WLAN ein paar Pakete – mit zu kurzer Frist
+// flogen Spieler dabei aus dem Raum.
+// In einer laufenden Partie gilt stattdessen wiederverbindungFrist; der Platz
+// bleibt dann so lange stehen wie die Partie.
 const presenceTimeout = 180 * time.Second
 
 // abgangFrist: So lange nach der Meldung "mein Tab geht zu" bleibt der Platz
@@ -32,17 +31,23 @@ const abgangFrist = 10 * time.Second
 // noch so lange liegen und gehen erst danach verloren.
 const emptyRoomGameGrace = 5 * time.Minute
 
-// gameTimeout: Ein Teilnehmer einer laufenden Partie ohne Lebenszeichen gilt
-// nach dieser Frist als weg. Die Partie wird dann beendet und der verbliebene
-// Spieler erfährt es sofort – er soll nicht auf jemanden warten, der weg ist.
-//
-// Die Frist ist bewusst so lang wie presenceTimeout: Ein Funkloch, ein
-// gesperrtes Handy oder ein Neustart des Browsers darf eine laufende Partie
-// nicht beenden. Vorher stand sie bei 90 s – damit endete eine Partie, obwohl
-// der Platz im Raum noch reserviert war; die Spieler sahen „Verbindung
-// wackelt“ und danach eine leere Partie. Jetzt bleibt der Platz zwei Minuten
-// stehen, und solange er steht, steht auch die Partie.
+// gameTimeout: Nach dieser Stille erfahren die Mitspieler einmal, dass es
+// hakt; ohne laufende Partie gilt der Spieler danach als weg. Eine laufende
+// Partie bleibt dagegen samt Platz bis zur wiederverbindungFrist stehen (siehe
+// dort) – ein Funkloch, ein gesperrtes Handy oder ein eingefrorener Tab darf
+// sie nicht beenden.
 const gameTimeout = 150 * time.Second
+
+// wiederverbindungFrist: So lange bleiben Platz und Partie stehen, wenn ein
+// Spieler mitten in einer laufenden Partie stumm wird. Das gilt für jedes
+// Spiel – egal ob die Seite einen eigenen Takt hat oder am Statusruf der
+// Connector-Seite hängt. Wird ein Tab eingefroren (Handy in der Tasche,
+// App-Wechsel) oder bricht die Verbindung kurz ab, kommt bis zur Rückkehr
+// kein Lebenszeichen. Ohne diese Frist würde die Partie nach gameTimeout
+// aufgelöst und der Platz nach presenceTimeout gelöscht, obwohl nur die
+// Verbindung fehlte. Ein ausdrückliches „Spiel verlassen“ beendet weiterhin
+// sofort; die Frist ist keine Verlängerung der übrigen Zeitlimits.
+const wiederverbindungFrist = 10 * time.Minute
 
 // wegHinweisNach: So lange nach dem letzten Lebenszeichen erfahren die
 // Mitspieler einmal, dass es hakt – lange bevor die Partie nach gameTimeout
@@ -99,9 +104,13 @@ type Hinweis struct {
 const afkAfter = time.Minute
 
 type Message struct {
-	Name       string `json:"name"`
-	Text       string `json:"text"`
-	Time       string `json:"time"`
+	Name string `json:"name"`
+	Text string `json:"text"`
+	Time string `json:"time"`
+	// Zeit ist der Zeitpunkt der Nachricht in Millisekunden. Die Seite
+	// entfernt damit jede Chatzeile nach zehn Minuten – auch nach einem
+	// Neuladen, weil die Zeit am Server hängt und nicht am Öffnen des Chats.
+	Zeit       int64  `json:"ts,omitempty"`
 	SenderID   string `json:"senderId"`
 	ToID       string `json:"toId,omitempty"`
 	ToName     string `json:"toName,omitempty"`
@@ -165,6 +174,10 @@ type Player struct {
 	// wegHinweisNach gehört haben. Jedes neue Lebenszeichen löscht die Marke,
 	// damit dieselbe Stille nicht jede Minute neu gemeldet wird.
 	WegGemeldet bool `json:"-"`
+	// WarteGemeldet merkt sich die eine Meldung „Partie wartet auf
+	// Wiederverbindung“ bei einem Brückenspiel. Ein frisches Lebenszeichen
+	// löscht die Marke, damit dieselbe Stille nicht doppelt gemeldet wird.
+	WarteGemeldet bool `json:"-"`
 }
 
 // verstecktAktiv meldet, ob dieser Spieler gerade mit einem Tab im Hintergrund
@@ -229,17 +242,17 @@ type Room struct {
 	// EmptySince merkt sich, seit wann niemand mehr im Raum ist. Solange das
 	// nicht lange her ist, bleiben laufende Partien liegen (Handy gesperrt,
 	// Rechner zu, kurze Pause).
-	EmptySince      time.Time
-	Name            string // e.g. "Spielername Raum"
-	Created         time.Time
-	LastActive      time.Time
-	Players         map[string]Player
-	Messages        []Message
+	EmptySince time.Time
+	Name       string // e.g. "Spielername Raum"
+	Created    time.Time
+	LastActive time.Time
+	Players    map[string]Player
+	Messages   []Message
 	// LetzteSpiele merkt sich, welche Partien dieser Raum zuletzt geführt hat
 	// (Kennung → Zeitpunkt). Der Statusruf nennt sie noch eine Weile weiter,
 	// damit auch ein Client ohne geöffnetes Spielfenster den Endstand sieht –
 	// sonst fällt die Kennung genau in dem Moment weg, in dem die Partie endet.
-	LetzteSpiele map[string]time.Time
+	LetzteSpiele    map[string]time.Time
 	TicTacToe       *TicTacToeGame
 	VierGewinnt     *VierGewinntGame
 	Dame            *DameGame
@@ -273,6 +286,7 @@ type Room struct {
 	Pong            *PongGame        // Pong (Online-Duell)
 	GeckoVolley     *GeckoVolleyGame // Gecko Volley (Online-Duell)
 	GeckoReborn     *GeckoRebornGame // Gecko Reborn (Online-Koop)
+	GeckoWars       *GeckoWarsGame   // Gecko Wars (Online-Duell)
 	Tron            *TronGame        // Tron (Lichtrennen online)
 	Bomberman       *BomberGame      // Bomberman (Bomben-Duell online)
 	Bubble          *BubbleGame      // Bubble Shooter (Duell online)
@@ -364,6 +378,11 @@ func (r *Room) cleanPlayers() {
 			if r.risikoBotPartieFuer(id) && now.Sub(p.Last) <= risikoBotSpielFrist {
 				continue
 			}
+			// Läuft eine Partie mit diesem Spieler, bleibt der Platz für die
+			// Wiederverbindung stehen – für jedes Spiel (siehe Frist oben).
+			if r.aktivesSpiel(id) != "" && now.Sub(p.Last) <= wiederverbindungFrist {
+				continue
+			}
 			// Wer den Raum verlässt, darf keine Partie offen lassen. Der Weg
 			// ist derselbe wie beim Schließen des Tabs (spielerGeht).
 			r.spielerGeht(id, "verbindung")
@@ -387,8 +406,9 @@ func (r *Room) cleanPlayers() {
 	for id, p := range r.Players {
 		// Ein frisches Lebenszeichen räumt die Pausenmeldung weg – dieselbe
 		// Stille darf später erneut gemeldet werden.
-		if p.WegGemeldet && now.Sub(p.Last) <= wegHinweisNach {
+		if (p.WegGemeldet || p.WarteGemeldet) && now.Sub(p.Last) <= wegHinweisNach {
 			p.WegGemeldet = false
+			p.WarteGemeldet = false
 			r.Players[id] = p
 		}
 		if now.Sub(p.Last) <= wegHinweisNach {
@@ -404,10 +424,25 @@ func (r *Room) cleanPlayers() {
 		if r.risikoBotPartieFuer(id) && now.Sub(p.Last) <= risikoBotSpielFrist {
 			continue
 		}
-		// Erst nach der vollen Schonfrist endet die Partie. Zwischendurch wird
-		// einmal gesagt, dass es hakt – nicht aufgelöst. Der Platz bleibt bis
-		// presenceTimeout reserviert, und solange er steht, steht die Partie.
+		// Nach gameTimeout wird einmal gesagt, dass es hakt – nicht
+		// aufgelöst. Platz und Partie bleiben bis zur Wiederverbindungsfrist
+		// stehen.
 		if now.Sub(p.Last) > gameTimeout {
+			// Laufende Partie: Sie bleibt samt Sitzordnung stehen, bis der
+			// Spieler zurück ist oder die Wiederverbindungsfrist endet. Das
+			// gilt für jedes Spiel, nicht nur für die Brückenspiele.
+			if r.aktivesSpiel(id) != "" && now.Sub(p.Last) <= wiederverbindungFrist {
+				if !p.WarteGemeldet {
+					p.WarteGemeldet = true
+					r.Players[id] = p
+					r.addMessage(Message{
+						Text:   p.Name + " ist nicht erreichbar – die Partie bleibt stehen, bis " + p.Name + " zurück ist.",
+						Time:   uhrzeit(now),
+						System: true,
+					})
+				}
+				continue
+			}
 			r.abgangBeenden(id, p.Name, "verbindung")
 			continue
 		}
@@ -415,7 +450,7 @@ func (r *Room) cleanPlayers() {
 			p.WegGemeldet = true
 			r.Players[id] = p
 			r.addMessage(Message{
-				Text:   p.Name + " ist gerade nicht erreichbar – die Partie bleibt bis zu zwei Minuten stehen.",
+				Text:   p.Name + " ist gerade nicht erreichbar – die Partie bleibt vorerst stehen.",
 				Time:   uhrzeit(now),
 				System: true,
 			})
@@ -649,7 +684,7 @@ func (r *Room) seitenAlleWeg(now time.Time) bool {
 		}
 	}
 	gespielt := false
-	for _, p := range r.Players {
+	for id, p := range r.Players {
 		// Wer im Hintergrund sitzt, ist nicht "zurück im Raum": Die Partie
 		// bleibt stehen, solange die Versteckt-Frist läuft.
 		if p.verstecktAktiv(now) {
@@ -660,6 +695,16 @@ func (r *Room) seitenAlleWeg(now time.Time) bool {
 		}
 		gespielt = true
 		if now.Sub(p.ImSpiel) < spielSeiteFrist {
+			return false
+		}
+		// Seit der Frist keine Spielseite mehr – aber auch kein Lebenszeichen
+		// mehr: Das Gerät ist stumm (eingefroren, Funkloch), der Spieler ist
+		// nicht in den Raum zurückgegangen. Dann gilt die
+		// Wiederverbindungsfrist (10 Minuten) und die Partie bleibt stehen.
+		// Ohne diese Ausnahme beendete die 90-Sekunden-Regel eine laufende
+		// Partie, sobald zwei Geräte gleichzeitig einfroren.
+		if now.Sub(p.Last) > spielSeiteFrist &&
+			r.aktivesSpiel(id) != "" && now.Sub(p.Last) <= wiederverbindungFrist {
 			return false
 		}
 	}
@@ -718,6 +763,11 @@ func (r *Room) isMuted(id string) (bool, time.Duration) {
 }
 
 func (r *Room) addMessage(msg Message) {
+	// Jede Zeile bekommt ihren Zeitpunkt hier – an einer Stelle, damit keine
+	// Nachrichtenart ihn vergessen kann.
+	if msg.Zeit == 0 {
+		msg.Zeit = time.Now().UnixMilli()
+	}
 	r.Messages = append(r.Messages, msg)
 	if len(r.Messages) > 100 {
 		r.Messages = r.Messages[len(r.Messages)-100:]

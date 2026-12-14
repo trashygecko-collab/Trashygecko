@@ -55,6 +55,7 @@
     this.winner = null;
     this.winText = '';
     this.wind = 0;
+    this.craters = [];
     this.revision = 0;
     this.time = 0;
     this.running = false;
@@ -913,6 +914,8 @@
 
   Game.prototype.explode = function (x, y, radius, damage, ownerPlayerId, weaponId) {
     this.terrain.carve(x, y, radius, this.style);
+    // Krater für die Online-Ansicht merken: Der Gast baut dieselben Löcher.
+    this.craters.push([x, y, radius]);
     this.explosions.push(new GW.Entities.Explosion({
       x: x,
       y: y,

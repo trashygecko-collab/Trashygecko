@@ -75,3 +75,66 @@ func TestMaenDreiFehlversucheDannWeiter(t *testing.T) {
 		t.Fatalf("Nach drei Fehlversuchen muss B am Zug sein: %d", z.AmZug)
 	}
 }
+// TestMaenDreimalWuerfelnTrotzZielfiguren: Figuren auf der Zielstraße dürfen
+// die drei Würfe nicht sperren. Maßgeblich ist allein die Laufbahn (0..39).
+func TestMaenDreimalWuerfelnTrotzZielfiguren(t *testing.T) {
+	faelle := []struct {
+		name    string
+		figuren []int
+	}{
+		{"vier zu Hause", []int{-1, -1, -1, -1}},
+		{"eine im Ziel", []int{40, -1, -1, -1}},
+		{"zwei im Ziel", []int{40, 41, -1, -1}},
+		{"drei im Ziel", []int{40, 41, 42, -1}},
+	}
+	for _, f := range faelle {
+		z := maenTestStand()
+		z.Spieler[0].Figuren = append([]int(nil), f.figuren...)
+		g := &SyncGame{Spieler: []SyncSpieler{{ID: "a"}, {ID: "b"}}, Status: "active"}
+		for i := 0; i < 2; i++ {
+			if err := maenWurf(g, z, 4); err != nil {
+				t.Fatal(err)
+			}
+			if z.AmZug != 0 || z.Versuche != i+1 {
+				t.Fatalf("%s: Versuch %d: AmZug=%d Versuche=%d", f.name, i+1, z.AmZug, z.Versuche)
+			}
+		}
+		if err := maenWurf(g, z, 4); err != nil {
+			t.Fatal(err)
+		}
+		if z.AmZug != 1 {
+			t.Fatalf("%s: nach drei Versuchen muss B am Zug sein: %d", f.name, z.AmZug)
+		}
+	}
+}
+
+// TestMaenLaufbahnSperrtDieWiederholung: Steht eine eigene Figur auf der
+// Laufbahn, gilt die normale Regel – ein Wurf ohne Zug gibt den Zug weiter.
+func TestMaenLaufbahnSperrtDieWiederholung(t *testing.T) {
+	z := maenTestStand()
+	z.Spieler[0].Figuren = []int{39, -1, -1, -1}
+	g := &SyncGame{Spieler: []SyncSpieler{{ID: "a"}, {ID: "b"}}, Status: "active"}
+	if err := maenWurf(g, z, 5); err != nil {
+		t.Fatal(err)
+	}
+	if z.AmZug != 1 || z.Versuche != 0 {
+		t.Fatalf("Ohne Wiederholung muss B am Zug sein: AmZug=%d Versuche=%d", z.AmZug, z.Versuche)
+	}
+}
+
+// TestMaenVierImZielGewinnt: Die vierte Figur im Ziel beendet die Partie.
+func TestMaenVierImZielGewinnt(t *testing.T) {
+	z := maenTestStand()
+	z.Spieler[0].Figuren = []int{41, 42, 43, 39}
+	z.Wurf = 1
+	g := &SyncGame{Spieler: []SyncSpieler{{ID: "a", Name: "A"}, {ID: "b", Name: "B"}}, Status: "active"}
+	if err := maenZiehen(g, z, 3); err != nil {
+		t.Fatal(err)
+	}
+	if !z.Beendet || z.Sieger != 0 {
+		t.Fatalf("Vier im Ziel muss gewinnen: beendet=%v Sieger=%d", z.Beendet, z.Sieger)
+	}
+	if g.Status != "finished" {
+		t.Fatalf("Partie muss beendet sein: %s", g.Status)
+	}
+}

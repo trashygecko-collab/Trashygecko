@@ -52,6 +52,7 @@ var spielFeld = map[string]string{
 	"pong":             "Pong",
 	"geckovolley":      "GeckoVolley",
 	"geckoreborn":      "GeckoReborn",
+	"geckowars":        "GeckoWars",
 	"tron":             "Tron",
 	"bomberman":        "Bomberman",
 	"bubble":           "Bubble",

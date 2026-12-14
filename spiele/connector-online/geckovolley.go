@@ -18,17 +18,20 @@ import (
 // vorbei mogeln. Regeln, Grafik, Bots und Startbildschirm bleiben im Spiel.
 
 const (
-	geckoBreite        = 1000.0
-	geckoHoehe         = 600.0
-	geckoBoden         = 540.0
-	geckoNetzX         = 500.0
-	geckoNetzOben      = 330.0
-	geckoNetzBreite    = 12.0
-	geckoWandLinks     = 20.0
-	geckoWandRechts    = 980.0
-	geckoDecke         = 20.0
-	geckoSpielerRX     = 44.0
-	geckoSpielerRY     = 54.0
+	geckoBreite     = 1000.0
+	geckoHoehe      = 600.0
+	geckoBoden      = 540.0
+	geckoNetzX      = 500.0
+	geckoNetzOben   = 330.0
+	geckoNetzBreite = 12.0
+	geckoWandLinks  = 20.0
+	geckoWandRechts = 980.0
+	geckoDecke      = 20.0
+	geckoSpielerRX  = 44.0
+	geckoSpielerRY  = 54.0
+	// Runde Trefferfläche der Blobs: Kreis um den sichtbaren Körper.
+	geckoBlobR         = 46.0
+	geckoBlobCY        = -2.0
 	geckoSpielerY      = geckoBoden - geckoSpielerRY
 	geckoBallR         = 19.0
 	geckoMaxSpieler    = 2
@@ -415,8 +418,9 @@ func geckoNetzKollision(g *GeckoVolleyGame) {
 	}
 }
 
-// geckoSpielerTreffer prüft die Ellipse eines Spielers und schlägt den Ball
-// zurück. Die Richtung hängt von der Trefferhöhe und der Laufbewegung ab.
+// geckoSpielerTreffer prüft den runden Blob-Körper eines Spielers und schlägt
+// den Ball am Kontaktpunkt zurück. Die Flugrichtung folgt der Reflexion am
+// Kreis; ein Vorwärtsanteil und die Trefferhöhe halten den Ball im Spiel.
 // Ein vierter Treffer derselben Seite ist ein Fehler.
 func geckoSpielerTreffer(g *GeckoVolleyGame, sitz int) bool {
 	if g == nil || g.Status != "spiel" || sitz < 0 || sitz >= len(g.Spieler) {
@@ -431,11 +435,13 @@ func geckoSpielerTreffer(g *GeckoVolleyGame, sitz int) bool {
 	if sitz == 1 && g.BallX < geckoNetzX {
 		return false
 	}
-	rx := geckoSpielerRX + geckoBallR
-	ry := geckoSpielerRY + geckoBallR
-	dx := g.BallX - p.X
-	dy := g.BallY - p.Y
-	if dx*dx/(rx*rx)+dy*dy/(ry*ry) > 1 {
+	cx := p.X
+	cy := p.Y + geckoBlobCY
+	kx, ky := g.BallX, g.BallY
+	dx, dy := kx-cx, ky-cy
+	d := math.Hypot(dx, dy)
+	grenze := geckoBlobR + geckoBallR
+	if d > grenze {
 		return false
 	}
 	if g.TrefferCooldown[sitz] > 0 {
@@ -450,9 +456,14 @@ func geckoSpielerTreffer(g *GeckoVolleyGame, sitz int) bool {
 	if sitz == 1 {
 		seite = -1
 	}
-	// Den Ball aus der Ellipse heraussetzen, damit er nicht im Spieler klebt.
-	g.BallX = p.X + seite*(geckoSpielerRX+geckoBallR+1)
-	g.BallY = math.Min(g.BallY, p.Y)
+	if d < 0.001 {
+		dx, dy = seite, -1
+		d = math.Hypot(dx, dy)
+	}
+	nx, ny := dx/d, dy/d
+	// Den Ball am Kontaktpunkt heraussetzen, damit er nicht im Spieler klebt.
+	g.BallX = cx + nx*(grenze+1)
+	g.BallY = cy + ny*(grenze+1)
 	// Nicht über das Netz hinaussetzen: Ein Treffer aus der Nähe soll den Ball
 	// auf der eigenen Seite lösen, nicht direkt auf die andere Seite teleportieren.
 	if sitz == 0 && g.BallX > geckoNetzX-geckoBallR-2 {
@@ -462,13 +473,26 @@ func geckoSpielerTreffer(g *GeckoVolleyGame, sitz int) bool {
 	}
 	g.BallX = geckoClamp(g.BallX, geckoWandLinks+geckoBallR, geckoWandRechts-geckoBallR)
 
-	hoehe := geckoClamp((-dy)/ry, 0, 1)
-	tempoX := 520 + math.Abs(p.VX)*0.18 + 70*hoehe
-	g.BallVX = seite * tempoX
-	g.BallVY = -430 - 220*hoehe
-	if p.VY < 0 {
-		g.BallVY -= 90
+	// Reflexion am Kreis: Einfallswinkel gleich Ausfallswinkel.
+	vn := g.BallVX*nx + g.BallVY*ny
+	rvx := g.BallVX - 2*vn*nx
+	rvy := g.BallVY - 2*vn*ny
+	// Vorwärtsanteil sichern, sonst fällt der Ball nach einem Kopftreffer
+	// wieder auf die eigene Seite.
+	vor := rvx * seite
+	mindest := 380 + math.Abs(p.VX)*0.2
+	if vor < mindest {
+		rvx += seite * (mindest - vor)
 	}
+	// Oben getroffen steigt der Ball steiler als seitlich getroffen.
+	hoehe := geckoClamp((cy-ky)/grenze, 0, 1)
+	if lim := -250 - 130*hoehe; rvy > lim {
+		rvy = lim
+	}
+	if p.VY < 0 {
+		rvy -= 60
+	}
+	g.BallVX, g.BallVY = rvx, rvy
 	geckoBallBegrenzen(g)
 
 	g.Beruehrungen[sitz]++

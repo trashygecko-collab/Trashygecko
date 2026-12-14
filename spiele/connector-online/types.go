@@ -229,17 +229,17 @@ type Room struct {
 	// EmptySince merkt sich, seit wann niemand mehr im Raum ist. Solange das
 	// nicht lange her ist, bleiben laufende Partien liegen (Handy gesperrt,
 	// Rechner zu, kurze Pause).
-	EmptySince      time.Time
-	Name            string // e.g. "Spielername Raum"
-	Created         time.Time
-	LastActive      time.Time
-	Players         map[string]Player
-	Messages        []Message
+	EmptySince time.Time
+	Name       string // e.g. "Spielername Raum"
+	Created    time.Time
+	LastActive time.Time
+	Players    map[string]Player
+	Messages   []Message
 	// LetzteSpiele merkt sich, welche Partien dieser Raum zuletzt geführt hat
 	// (Kennung → Zeitpunkt). Der Statusruf nennt sie noch eine Weile weiter,
 	// damit auch ein Client ohne geöffnetes Spielfenster den Endstand sieht –
 	// sonst fällt die Kennung genau in dem Moment weg, in dem die Partie endet.
-	LetzteSpiele map[string]time.Time
+	LetzteSpiele    map[string]time.Time
 	TicTacToe       *TicTacToeGame
 	VierGewinnt     *VierGewinntGame
 	Dame            *DameGame
@@ -273,6 +273,7 @@ type Room struct {
 	Pong            *PongGame        // Pong (Online-Duell)
 	GeckoVolley     *GeckoVolleyGame // Gecko Volley (Online-Duell)
 	GeckoReborn     *GeckoRebornGame // Gecko Reborn (Online-Koop)
+	GeckoWars       *GeckoWarsGame   // Gecko Wars (Online-Duell)
 	Tron            *TronGame        // Tron (Lichtrennen online)
 	Bomberman       *BomberGame      // Bomberman (Bomben-Duell online)
 	Bubble          *BubbleGame      // Bubble Shooter (Duell online)

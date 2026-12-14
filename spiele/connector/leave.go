@@ -510,6 +510,14 @@ func (r *Room) partien() []partie {
 				return nil
 			},
 			func() { r.GeckoReborn = nil }),
+		ohneSitz("Gecko Wars",
+			func() []string {
+				if g := r.GeckoWars; g != nil {
+					return geckoWarsIDs(g)
+				}
+				return nil
+			},
+			func() { r.GeckoWars = nil }),
 		ohneSitz("Schiffe versenken",
 			func() []string {
 				if g := r.Schiffe; g != nil {
@@ -555,6 +563,7 @@ func (r *Room) abgangBeenden(id, name, grund string) (bool, string) {
 	// keinen Spieler und keine Trennung. Hinweise entfallen: alle sind im Raum.
 	if grund == "zurueck" {
 		text := strings.Join(namen, ", ") + " beendet – niemand war mehr am Spielbrett."
+		ereignis("Partie aufgelöst", r.Code, "", "niemand war mehr am Spielbrett: "+strings.Join(namen, ", "))
 		r.addMessage(Message{Text: text, System: true})
 		r.LastActive = time.Now()
 		r.imSpielVergessen()
@@ -566,6 +575,12 @@ func (r *Room) abgangBeenden(id, name, grund string) (bool, string) {
 		verb = "hat die Verbindung verloren"
 	}
 	text := name + " " + verb + " – " + strings.Join(namen, ", ") + " beendet."
+	switch grund {
+	case "verbindung":
+		ereignis("Partie aufgelöst", r.Code, name, "Verbindung fehlte: "+strings.Join(namen, ", "))
+	default:
+		ereignis("Partie aufgelöst", r.Code, name, "Spiel verlassen: "+strings.Join(namen, ", "))
+	}
 	r.addMessage(Message{Text: text, System: true})
 	r.LastActive = time.Now()
 	r.imSpielVergessen()
@@ -596,6 +611,16 @@ func (r *Room) spielerGeht(id, grund string) bool {
 	if !ok {
 		return false
 	}
+	// Diagnose ohne Geheimnisse: Wer seinen Platz verliert und warum.
+	// Token und Sitzungskennung stehen bewusst nicht im Protokoll.
+	was := "Verbindung fehlte"
+	switch grund {
+	case "verlassen":
+		was = "hat den Raum verlassen"
+	case "zurueck":
+		was = "war nicht mehr am Spielbrett"
+	}
+	ereignis("Spielerplatz entfernt", r.Code, p.Name, was)
 	// Partien dieses Spielers enden (mit Meldung im Chat), seine offenen
 	// Tische verschwinden – beides in abgangBeenden, der einen Liste aller
 	// Partien. Sitzt er in keiner, bleibt es bei der Chatzeile unten.
@@ -1052,6 +1077,13 @@ func (r *Room) aktivesSpiel(id string) string {
 			}
 		}
 	}
+	if g := r.GeckoWars; g != nil && (g.Status == "spiel" || g.Status == "ergebnis") {
+		for _, p := range g.Spieler() {
+			if p == id {
+				return "geckowars"
+			}
+		}
+	}
 	if g := r.Schiffe; g != nil {
 		if s := fuerSitz("schiffe", g.Status, idsVon(g.Spieler, func(p SchiffeSpieler) string { return p.ID })); s != "" {
 			return s
@@ -1237,6 +1269,12 @@ func (r *Room) playerInGame(id string) bool {
 		},
 		func() []string {
 			if g := r.GeckoReborn; g != nil {
+				return g.Spieler()
+			}
+			return nil
+		},
+		func() []string {
+			if g := r.GeckoWars; g != nil {
 				return g.Spieler()
 			}
 			return nil

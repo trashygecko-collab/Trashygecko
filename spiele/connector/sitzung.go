@@ -193,6 +193,44 @@ func platzVonSpieler(spielerID string) (Player, bool) {
 // Raum, in dem er Mitglied ist. Die Halle und eine private Runde schließen
 // sich damit nicht mehr aus; ein Lebenszeichen gilt für alle. Muss unter mu
 // laufen.
+// platzZurueck holt einen Spielerplatz zurück, den die Fristen entfernt
+// haben, obwohl seine Sitzung noch gilt (eingefrorener Tab, kurzer
+// Verbindungsverlust, Neuladen). Dabei entsteht weder ein neuer Spieler noch
+// eine neue Sitzung: Ohne gültige Sitzung genau dieses Spielers bleibt es bei
+// false. Name und Token stammen aus der Sitzung bzw. dem Spielplatz, nie aus
+// dem Aufruf eines Fremden. Muss unter mu laufen.
+func platzZurueck(room *Room, id, token, geraet, name string) bool {
+	if room == nil || id == "" {
+		return false
+	}
+	if _, da := room.Players[id]; da {
+		return true
+	}
+	token = strings.TrimSpace(token)
+	if !sitzungPasst(id, token) {
+		ereignis("Wiederverbindung fehlgeschlagen", room.Code, id, "keine gültige Sitzung")
+		return false
+	}
+	if name == "" {
+		name = profilKopie(id).Name
+	}
+	if name == "" {
+		name = "Wiederverbunden"
+	}
+	jetzt := time.Now()
+	geraet = strings.TrimSpace(geraet)
+	if geraet == "" {
+		if sitzung := sitzungen[token]; sitzung != nil {
+			geraet = sitzung.Geraet
+		}
+	}
+	room.Players[id] = Player{Name: name, Token: token, Geraet: geraet, Last: jetzt, LastAction: jetzt}
+	spielerMerken(id, name)
+	sitzungMerken(id, geraet, token)
+	ereignis("Wiederverbindung erfolgreich", room.Code, name, "Platz aus gültiger Sitzung wiederhergestellt")
+	return true
+}
+
 func fuerAllePlaetze(id string, aendern func(raum *Room, platz *Player)) {
 	if id == "" || aendern == nil {
 		return

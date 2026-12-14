@@ -338,6 +338,11 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 		// Laufen und springen; beides nimmt der Server im Spiel an.
 		return []mpKandidat{k("input", map[string]any{"x": 1, "sprung": true}),
 			k("input", map[string]any{"x": -1, "sprung": false})}
+	case "geckowars":
+		// Der Host schreibt den Stand; der Gast darf das nicht.
+		return []mpKandidat{k("snapshot", map[string]any{"stand": map[string]any{
+			"v": 1, "phase": "spiel", "tick": 1,
+		}})}
 	case "geckoreborn":
 		// Der Host schreibt den Stand; der Gast darf das nicht.
 		// Ohne Seed: Der Server prüft bei echten Ständen, ob sie zur aktuellen

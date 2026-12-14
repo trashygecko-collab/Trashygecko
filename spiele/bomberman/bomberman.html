@@ -108,19 +108,29 @@ main{max-width:880px;margin:auto}
 canvas{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--leinwand-rand);
  background:var(--leinwand-bg);touch-action:none}
 
-.pads{display:flex;gap:10px;justify-content:space-between;width:100%;max-width:600px}
+/* Steuerung je Spieler: Richtungstasten links, Bombenknopf rechts, dazwischen
+   Luft. Beide Bereiche liegen im Fluss unter dem Spielfeld und verdecken
+   nichts. */
+.pads{display:flex;flex-direction:column;gap:8px;width:100%;max-width:600px}
 .pads:empty{display:none}
+.steuer{display:flex;align-items:center;justify-content:space-between;gap:18px;
+ width:100%;touch-action:none}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
- gap:3px;width:126px;height:126px;touch-action:none}
+ gap:3px;width:126px;height:126px;touch-action:none;flex:0 0 auto}
 .pad button{font-family:inherit;font-size:15px;border-radius:8px;cursor:pointer;
  border:1px solid var(--pad-rand);background:var(--pad-bg);color:var(--pad-text);touch-action:none;padding:0}
 .pad button:active{background:var(--pad-aktiv-bg);color:var(--pad-aktiv-text)}
 .pad [data-dir="hoch"]{grid-area:1/2}
 .pad [data-dir="links"]{grid-area:2/1}
-.pad [data-dir="bombe"]{grid-area:2/2;font-size:17px;background:var(--pad-bombe-bg);color:var(--pad-bombe-text);
- border-color:var(--pad-bombe-rand)}
 .pad [data-dir="rechts"]{grid-area:2/3}
 .pad [data-dir="runter"]{grid-area:3/2}
+.bombe{flex:0 0 auto;width:92px;height:92px;border-radius:50%;font-family:inherit;
+ font-size:30px;line-height:1;cursor:pointer;touch-action:none;padding:0;
+ border:2px solid var(--pad-bombe-rand);background:var(--pad-bombe-bg);color:var(--pad-bombe-text);
+ box-shadow:0 0 0 4px #00000022}
+.bombe:active{background:var(--pad-aktiv-bg);color:var(--pad-aktiv-text)}
+/* Am PC mit Maus bleibt der Bombenknopf dicht neben dem Kreuz. */
+@media (min-width:1024px){ .steuer{justify-content:flex-start} }
 .pad1 button{border-color:#ff8a5c88}
 .pad2 button{border-color:#5ce0ff88}
 .pad3 button{border-color:#7fe08a88}
@@ -141,14 +151,14 @@ canvas{display:block;width:100%;height:auto;border-radius:8px;border:1px solid v
  font-family:Consolas,monospace;font-size:11.5px;color:var(--pi-text)}
 .fuss{padding:6px 10px 10px;font-size:13px;color:var(--fuss-text);min-height:24px}
 
-/* Handy: das Steuerkreuz sitzt unten rechts, damit der rechte Daumen es ohne
-   Umgreifen erreicht. Die Richtungstasten behalten Lage und Abstand (3 px,
-   Kreuzform); die Bombentaste rückt aus der Mitte in die Ecke unten rechts –
-   von dort ist sie mit demselben Daumen erreichbar, ohne eine Richtung zu
-   treffen. Alles bleibt im Fluss unter dem Spielfeld, verdeckt also nichts. */
+/* Handy: Richtungstasten links, Bombenknopf rechts. Der Abstand dazwischen
+   hält die Daumen auseinander, der Knopf ist groß genug für blindes Tippen.
+   Alles bleibt im Fluss unter dem Spielfeld, verdeckt also nichts. */
 @media (max-width:1023px){
- .pads{justify-content:flex-end;padding-right:2px}
- .pad [data-dir="bombe"]{grid-area:3/3}
+ .steuer{gap:14px}
+ .bombe{width:96px;height:96px;font-size:32px}
+ /* Tastaturhinweise gelten nur am PC; auf dem Handy kosten sie Platz. */
+ .tasten{display:none}
  .tisch{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
  .fuss{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 }
@@ -160,6 +170,7 @@ canvas{display:block;width:100%;height:auto;border-radius:8px;border:1px solid v
  .statuszeile{padding:4px 8px}
  .tisch{padding-top:4px;gap:4px}
  .pad{width:120px;height:120px}
+ .bombe{width:88px;height:88px}
 }
 #regeln{margin-top:12px;padding:0 10px 10px}
 #regeln summary{cursor:pointer;color:var(--regel-b);font-size:14px;padding:6px 0}
@@ -1759,9 +1770,12 @@ function bauePadOnline(){
  const oben=$("padsOben"), unten=$("padsUnten");
  while(oben.firstChild)oben.removeChild(oben.firstChild);
  while(unten.firstChild)unten.removeChild(unten.firstChild);
+ // Eine Reihe: Richtungstasten links, Bombenknopf rechts.
+ const reihe=document.createElement("div");
+ reihe.className="steuer";
  const pad=document.createElement("div");
  pad.className="pad pad"+meinNr;
- [["hoch","▲"],["links","◀"],["bombe","✸"],["rechts","▶"],["runter","▼"]].forEach(([dir,text])=>{
+ [["hoch","▲"],["links","◀"],["rechts","▶"],["runter","▼"]].forEach(([dir,text])=>{
   const b=document.createElement("button");
   b.type="button";
   b.dataset.dir=dir;          // sonst greifen die Raster-Regeln (Kreuz) nicht
@@ -1769,16 +1783,26 @@ function bauePadOnline(){
   const richtung={hoch:[0,-1],runter:[0,1],links:[-1,0],rechts:[1,0]}[dir];
   b.addEventListener("pointerdown",e=>{
    e.preventDefault();
-   if(dir==="bombe")bombeOnline();
-   else lenkenOnline(richtung[0],richtung[1]);
+   lenkenOnline(richtung[0],richtung[1]);
   });
-  const los=()=>{ if(dir!=="bombe")lenkenOnline(0,0); };
+  const los=()=>lenkenOnline(0,0);
   b.addEventListener("pointerup",los);
   b.addEventListener("pointerleave",los);
   b.addEventListener("pointercancel",los);
   pad.appendChild(b);
  });
- unten.appendChild(pad);
+ const bombe=document.createElement("button");
+ bombe.type="button";
+ bombe.className="bombe";
+ bombe.textContent="✸";
+ bombe.setAttribute("aria-label","Bombe legen");
+ bombe.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  bombeOnline();
+ });
+ reihe.appendChild(pad);
+ reihe.appendChild(bombe);
+ unten.appendChild(reihe);
  padNr=meinNr;
 }
 
@@ -1894,10 +1918,13 @@ function bauePads(){
  while (oben.firstChild) oben.removeChild(oben.firstChild); while (unten.firstChild) unten.removeChild(unten.firstChild);
  const knopf=(nr,dir,text)=>"";
  for(let nr=1;nr<=anzahl;nr++){
+  // Eine Reihe je Spieler: Richtungstasten links, Bombenknopf rechts.
+  const reihe=document.createElement("div");
+  reihe.className="steuer";
   const pad=document.createElement("div");
   pad.className="pad pad"+nr;
   pad.dataset.nr=nr;
-  [["hoch","▲"],["links","◀"],["bombe","✸"],["rechts","▶"],["runter","▼"]].forEach(([dir,text])=>{
+  [["hoch","▲"],["links","◀"],["rechts","▶"],["runter","▼"]].forEach(([dir,text])=>{
    const b=document.createElement("button");
    b.type="button";
    b.dataset.dir=dir;
@@ -1905,16 +1932,26 @@ function bauePads(){
    const richtung={hoch:[0,-1],runter:[0,1],links:[-1,0],rechts:[1,0]}[dir];
    b.addEventListener("pointerdown",e=>{
     e.preventDefault();
-    if(dir==="bombe")legeBombe(nr);
-    else setzeRichtung(nr,richtung[0],richtung[1]);
+    setzeRichtung(nr,richtung[0],richtung[1]);
    });
-   const los=()=>{ if(dir!=="bombe")setzeRichtung(nr,0,0); };
+   const los=()=>setzeRichtung(nr,0,0);
    b.addEventListener("pointerup",los);
    b.addEventListener("pointerleave",los);
    b.addEventListener("pointercancel",los);
    pad.appendChild(b);
   });
-  (nr<=2?unten:oben).appendChild(pad);
+  const bombe=document.createElement("button");
+  bombe.type="button";
+  bombe.className="bombe";
+  bombe.textContent="✸";
+  bombe.setAttribute("aria-label","Bombe legen");
+  bombe.addEventListener("pointerdown",e=>{
+   e.preventDefault();
+   legeBombe(nr);
+  });
+  reihe.appendChild(pad);
+  reihe.appendChild(bombe);
+  (nr<=2?unten:oben).appendChild(reihe);
  }
 }
 

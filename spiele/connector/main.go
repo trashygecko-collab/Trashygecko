@@ -145,6 +145,7 @@ func main() {
 		}()
 	}
 
+	log.Printf("Ereignis: Serverstart | Startzeit %d | Chat und laufende Partien aus dem Speicher sind verloren", serverStart)
 	log.Printf("TrashyGecko Connector startet: %s", addr)
 	log.Printf("Homepage: %s", home)
 	// Ohne spiele-Ordner läuft der Chat, aber jede Spielseite wäre ein 404 –

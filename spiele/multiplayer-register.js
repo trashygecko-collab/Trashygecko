@@ -168,6 +168,8 @@ window.TGMultiplayer = {
       "text": "Pong: Schläger unten und oben, der Ball wird mit jedem Schlag schneller." },
     { "id": "geckovolley", "name": "Gecko Volley", "kat": "weitere", "pfad": "/spiele/gecko-volley/gecko-volley.html", "api": "geckovolley", "fensterApi": "GeckoVolley", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",
       "text": "Gecko Volley: elastische Geckos, Netz und Ball – Volleyball für zwei." },
+    { "id": "geckowars", "name": "Gecko Wars", "kat": "weitere", "pfad": "/spiele/gecko-wars/index.html", "api": "geckowars", "fensterApi": "GeckoWars", "min": 2, "max": 2, "profil": "runde", "eintritt": "standard", "art": "tisch",
+      "text": "Gecko Wars: winzige Geckos, Winkel und Kraft – Artillerie-Duell für zwei." },
     { "id": "geckoreborn", "name": "Gecko Reborn", "kat": "weitere", "pfad": "/spiele/arcade/gecko-reborn/gecko-reborn.html", "api": "geckoreborn", "fensterApi": "GeckoReborn", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",
       "text": "Gecko Reborn: gemeinsames Pixel-Roguelite – zu zweit durch den Flüsterwald bis zum Wurzelkönig." },
     { "id": "tron", "name": "Tron", "kat": "weitere", "pfad": "/spiele/tron/tron.html", "api": "tron", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",

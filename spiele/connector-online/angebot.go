@@ -103,6 +103,10 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.GeckoReborn; g != nil {
 			return g.Status, true
 		}
+	case "geckowars":
+		if g := r.GeckoWars; g != nil {
+			return g.Status, true
+		}
 	case "tron":
 		if g := r.Tron; g != nil {
 			return g.Status, true

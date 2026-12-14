@@ -20,6 +20,8 @@
   const W = 1000, H = 600, FLOOR = 540, NET_X = 500, NET_TOP = 330;
   const WALL_L = 20, WALL_R = 980, CEIL = 20;
   const PRX = 44, PRY = 54, BALL_R = 19, PLAYER_Y = FLOOR - PRY;
+  // Runde Trefferfläche der Blobs: Kreis um den sichtbaren Körper.
+  const BLOB_R = 46, BLOB_CY = -2;
   const SPEED = 360, JUMP = -760, GRAV = 1900;
   const ACCEL = 4200, DECEL = 5600, JUMP_BUFFER = 0.12, COYOTE = 0.09;
   const BALL_G = 1050, BALL_MAX = 1500, SERVE_TIME = 1.0, HIT_COOLDOWN = 0.18;
@@ -199,11 +201,16 @@
   einstellungenLaden();
   stilSetzen(stilAusTG(), false);
 
+  // Bildpunkte je Spielfeld-Pixel. Wird in passeFeld aus Anzeigebreite und
+  // Gerätedichte gesetzt; der Startwert gilt nur bis zum ersten Anpassen.
+  let feldSkal = 1;
+  // Der statische Hintergrund (Himmel, Wand, Zuschauer, Sand, Netz, Banner)
+  // ändert sich nicht. Er wird einmal gezeichnet und dann nur noch kopiert.
+  let arenaBild = null;
+  let arenaSchluessel = "";
   if (feld) {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    feld.width = Math.round(W * dpr);
-    feld.height = Math.round(H * dpr);
-    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    feld.width = W;
+    feld.height = H;
   }
   if (vorschau) {
     vorschau.width = W;
@@ -221,12 +228,20 @@
       feld.style.width = Math.max(120, Math.round(b)) + "px";
       feld.style.height = Math.max(72, Math.round(b * H / W)) + "px";
     }
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+    // So viele Bildpunkte, wie das Gerät wirklich braucht: Anzeigebreite ×
+    // Gerätedichte. Vorher stand hier fest 1000 × 600 × dpr. Auf einem
+    // 390-px-Handy waren das 2000 × 1200 Punkte für rund 374 Anzeigepixel –
+    // gut fünffach überabgetastet. Das Füllen kostete dort die meiste Zeit.
+    const dichte = Math.min(3, window.devicePixelRatio || 1);
+    const cssBreite = feld.clientWidth || W;
+    const skal = Math.max(0.4, Math.min(2.5, (cssBreite * dichte) / W));
+    const bw = Math.round(W * skal), bh = Math.round(H * skal);
     if (feld.width !== bw || feld.height !== bh) {
       feld.width = bw; feld.height = bh;
-      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      arenaBild = null;
     }
+    feldSkal = bw / W;
+    if (ctx) ctx.setTransform(feldSkal, 0, 0, feldSkal, 0, 0);
   }
 
   /* ---------------------------------------------------------------- Start */
@@ -641,6 +656,7 @@
     p.stretch = lerp(p.stretch, p.onGround ? 1 : (p.vy < 0 ? 1.06 : 1.025), dt * 8);
     p.runPhase += Math.abs(p.vx) * dt * 0.065;
     p.hitT = Math.max(0, p.hitT - dt);
+    if (p.hitT === 0 && p.face === "hit") p.face = "idle";
     p.blink -= dt;
     if (p.blink < -0.12) p.blink = 1.8 + Math.random() * 2.7;
   }
@@ -649,22 +665,41 @@
     if (p.seite === 0 && G.ball.x > NET_X) return false;
     if (p.seite === 1 && G.ball.x < NET_X) return false;
     if (G.ballHit > 0) return false;
-    const rx = PRX + BALL_R, ry = PRY + BALL_R;
-    const dx = (G.ball.x - p.x) / rx, dy = (G.ball.y - p.y) / ry;
-    if (dx * dx + dy * dy > 1) return false;
+    // Runder Körper: Kreis um den sichtbaren Blob-Mittelpunkt.
+    const cx = p.x, cy = p.y + BLOB_CY;
+    const kx = G.ball.x, ky = G.ball.y;
+    let dx = kx - cx, dy = ky - cy;
+    let d = Math.hypot(dx, dy);
+    const grenze = BLOB_R + BALL_R;
+    if (d > grenze) return false;
     if (G.beruehrungen[p.seite] >= 3) {
       punkt(1 - p.seite, "vierte Berührung");
       return true;
     }
     const richtung = p.seite === 0 ? 1 : -1;
-    const hoehe = clamp((p.y + PRY - G.ball.y) / (PRY + BALL_R), 0, 1);
-    G.ball.x = p.x + richtung * (PRX + BALL_R + 1);
+    if (d < 0.001) { dx = richtung; dy = -1; d = Math.hypot(dx, dy); }
+    const nx = dx / d, ny = dy / d;
+    // Ball am Kontaktpunkt aus der Form setzen, nicht in sie hinein.
+    G.ball.x = cx + nx * (grenze + 1);
+    G.ball.y = cy + ny * (grenze + 1);
     if (p.seite === 0 && G.ball.x > NET_X - BALL_R - 2) G.ball.x = NET_X - BALL_R - 2;
     if (p.seite === 1 && G.ball.x < NET_X + BALL_R + 2) G.ball.x = NET_X + BALL_R + 2;
     G.ball.x = clamp(G.ball.x, WALL_L + BALL_R, WALL_R - BALL_R);
-    G.ball.y = Math.min(G.ball.y, p.y);
-    G.ball.vx = richtung * (520 + Math.abs(p.vx) * 0.18 + 70 * hoehe);
-    G.ball.vy = -430 - 220 * hoehe - (p.vy < 0 ? 90 : 0);
+    G.ball.y = clamp(G.ball.y, CEIL + BALL_R, FLOOR - BALL_R);
+    // Reflexion am Kreis: Einfallswinkel gleich Ausfallswinkel.
+    const vn = G.ball.vx * nx + G.ball.vy * ny;
+    let rvx = G.ball.vx - 2 * vn * nx;
+    let rvy = G.ball.vy - 2 * vn * ny;
+    // Vorwärtsanteil sichern, sonst fällt der Ball nach einem Kopftreffer
+    // wieder auf die eigene Seite.
+    const vor = rvx * richtung;
+    const mindest = 380 + Math.abs(p.vx) * 0.2;
+    if (vor < mindest) rvx += richtung * (mindest - vor);
+    // Oben getroffen steigt der Ball steiler als seitlich getroffen.
+    const hoehe = clamp((cy - ky) / grenze, 0, 1);
+    rvy = Math.min(rvy, -250 - 130 * hoehe);
+    if (p.vy < 0) rvy -= 60;
+    G.ball.vx = rvx; G.ball.vy = rvy;
     const tempo = Math.hypot(G.ball.vx, G.ball.vy);
     if (tempo > BALL_MAX) { G.ball.vx *= BALL_MAX / tempo; G.ball.vy *= BALL_MAX / tempo; }
     G.beruehrungen[p.seite]++;
@@ -1186,7 +1221,7 @@
   /* ---------------------------------------------------------------- Zeichnen */
   function palette() { return STILBILDER[stil] || STILBILDER.normal; }
 
-  function drawArena(c, t, snap, preview) {
+  function arenaStatisch(c) {
     const p = palette();
     const sky = c.createLinearGradient(0, 0, 0, FLOOR);
     sky.addColorStop(0, p.sky1); sky.addColorStop(0.6, p.sky2); sky.addColorStop(1, p.sky3);
@@ -1276,6 +1311,29 @@
     c.fillStyle = p.line; c.font = "700 13px 'Atkinson Hyperlegible',sans-serif"; c.textAlign = "center";
     c.fillText("GECKO VOLLEY", 0, 5);
     c.restore();
+  }
+
+  // Einmalbild des Hintergrunds in Gerätepixeln. Schlüssel: Stil und Größe.
+  function arenaBauen() {
+    const skal = feldSkal || 1;
+    const bild = document.createElement("canvas");
+    bild.width = Math.max(1, Math.round(W * skal));
+    bild.height = Math.max(1, Math.round(H * skal));
+    const bc = bild.getContext("2d");
+    bc.setTransform(skal, 0, 0, skal, 0, 0);
+    arenaStatisch(bc);
+    arenaBild = bild;
+    arenaSchluessel = arenaSchluesselFuer(bild);
+    return bild;
+  }
+  function arenaSchluesselFuer(bild) {
+    return stil + "|" + (bild ? bild.width + "x" + bild.height : "0");
+  }
+
+  function drawArena(c, t, snap, preview) {
+    const p = palette();
+    if (!arenaBild || arenaSchluessel !== arenaSchluesselFuer(arenaBild)) arenaBauen();
+    c.drawImage(arenaBild, 0, 0, W, H);
 
     if (!preview) {
       drawServing(c, t, snap, p);
@@ -1317,6 +1375,19 @@
     c.restore();
   }
 
+  /* Die Figuren sind kleine, dicke Schleimwesen: ein großer runder Körper,
+     der auf dem Sand sitzt. Die Kollision ist ein Kreis um denselben
+     Mittelpunkt (BLOB_R), damit Treffer zur sichtbaren Form passen. */
+  function blobPfad(c, r) {
+    c.beginPath();
+    c.moveTo(-r, 0);
+    c.bezierCurveTo(-r * 1.02, -r * 0.96, -r * 0.58, -r * 1.12, 0, -r * 1.12);
+    c.bezierCurveTo(r * 0.58, -r * 1.12, r * 1.02, -r * 0.96, r, 0);
+    c.bezierCurveTo(r * 1.05, r * 0.56, r * 0.66, r * 0.9, 0, r * 0.9);
+    c.bezierCurveTo(-r * 0.66, r * 0.9, -r * 1.05, r * 0.56, -r, 0);
+    c.closePath();
+  }
+
   function drawGecko(c, pl, p, t, seite, ball) {
     const pal = seite === 0 ? p.left : p.right;
     const sq = clamp(pl.squash || 1, 0.65, 1.18);
@@ -1324,91 +1395,121 @@
     const dir = seite === 0 ? 1 : -1;
     const lauf = clamp(Math.abs(pl.vx || 0) / SPEED, 0, 1);
     const phase = pl.runPhase || 0;
-    const bob = Math.sin(t * 0.004 + seite * 2) * (1.7 + lauf * 1.3);
+    // Ruheatmung und Wackeln: klein, aber sichtbar.
+    const atem = Math.sin(t * 0.0021 + seite * 1.7);
+    const bob = atem * (1.5 + lauf * 1.1);
+    const wob = Math.sin(t * 0.0033 + phase * 0.6 + seite * 2) * (0.012 + lauf * 0.02);
     // Squash macht breiter und flacher, Stretch schmaler und höher.
-    const squashX = 1 + (1 - sq) * 0.55;
-    const squashY = 1 - (1 - sq) * 0.45;
+    const squashX = (1 + (1 - sq) * 0.6) * (1 + wob);
+    const squashY = (1 - (1 - sq) * 0.5) * (1 - wob * 0.9);
+    const R = 48;
     c.save();
     c.translate(pl.x, pl.y + bob);
     c.scale(squashX / st, squashY * st);
-    // Schwanz
-    c.fillStyle = pal.body2;
-    c.beginPath();
-    c.moveTo(-dir * 29, 20);
-    c.bezierCurveTo(-dir * 68, 29 + Math.sin(t * 0.005 + phase * 0.4) * 4, -dir * 78, -9, -dir * 46, -24);
-    c.bezierCurveTo(-dir * 63, -4, -dir * 52, 16, -dir * 25, 13);
-    c.closePath(); c.fill();
-    // Füße: im Laufen abwechselnd vorn und hinten, beim Sprung angezogen.
-    c.fillStyle = pal.foot;
-    const fussWippe = pl.onGround === false ? 0 : Math.sin(phase) * 5 * lauf;
-    for (const [i, fx] of [-25, 23].entries()) {
-      const versatz = pl.onGround === false ? -5 : fussWippe * (i === 0 ? 1 : -1);
-      c.beginPath(); c.ellipse(fx + versatz, 50 + (pl.onGround === false ? -4 : 0), 14, 7, fx < 0 ? -0.15 : 0.15, 0, Math.PI * 2); c.fill();
-    }
-    // Körper
-    const body = c.createLinearGradient(-30, -50, 28, 48);
-    body.addColorStop(0, pal.body); body.addColorStop(1, pal.body2);
-    c.fillStyle = body;
-    c.beginPath(); c.ellipse(0, 0, 42, 52, 0, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = "#00000022"; c.lineWidth = 2; c.stroke();
-    // Bauch
-    c.fillStyle = pal.belly;
-    c.beginPath(); c.ellipse(dir * 7, 13, 27, 33, 0, 0, Math.PI * 2); c.fill();
-    // Rückenkamm
+
+    // Kamm bzw. Schleimzopf: bleibt hinter dem Körper und schaut oben heraus.
     c.fillStyle = pal.crest;
     if (stil === "maedchen") {
-      c.beginPath(); c.arc(-dir * 20, -49, 12, Math.PI, 0); c.fill();
-      c.beginPath(); c.arc(-dir * 4, -53, 11, Math.PI, 0); c.fill();
-      c.fillStyle = "#fff0f7"; c.beginPath(); c.arc(-dir * 33, -48, 6, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(-dir * 9, -52, 9, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(dir * 9, -52, 9, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#fff0f7"; c.beginPath(); c.arc(0, -52, 4.5, 0, Math.PI * 2); c.fill();
     } else if (stil === "buben") {
       for (let i = 0; i < 3; i++) {
-        const x = -dir * (22 - i * 16);
-        c.beginPath(); c.moveTo(x - 10, -44); c.lineTo(x, -62 - (i % 2) * 7); c.lineTo(x + 10, -44); c.closePath(); c.fill();
+        const x = -dir * (14 - i * 14);
+        c.beginPath(); c.moveTo(x - 8, -46); c.lineTo(x, -64 - (i % 2) * 6); c.lineTo(x + 8, -46); c.closePath(); c.fill();
       }
     } else {
       for (let i = 0; i < 3; i++) {
-        c.beginPath(); c.ellipse(-dir * (21 - i * 17), -48 - (i % 2) * 3, 9, 12, -dir * 0.25, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(-dir * (13 - i * 13), -50 - (i % 2) * 3, 7, 11, -dir * 0.3, 0, Math.PI * 2); c.fill();
       }
     }
+
+    // Schleimsaum: flacher Fuß, der den Körper mit dem Sand verbindet.
+    const fuss = c.createLinearGradient(0, 26, 0, 56);
+    fuss.addColorStop(0, pal.body); fuss.addColorStop(1, pal.body2);
+    c.fillStyle = fuss;
+    c.beginPath(); c.ellipse(0, 40, 43, 15, 0, 0, Math.PI * 2); c.fill();
+
+    // Körper: große runde Blobform, Licht von links oben.
+    const body = c.createRadialGradient(-16, -22, 4, 0, 0, 66);
+    body.addColorStop(0, pal.body);
+    body.addColorStop(0.55, pal.body);
+    body.addColorStop(1, pal.body2);
+    c.fillStyle = body;
+    blobPfad(c, R); c.fill();
+    c.strokeStyle = "rgba(0,0,0,0.16)"; c.lineWidth = 2.5; c.stroke();
+
+    // Ärmchen: kleine Stummel, die seitlich aus dem Körper schauen.
+    const armSchwung = Math.sin(phase) * 0.3 * lauf + (pl.onGround === false ? -0.4 : 0);
+    for (const seiteArm of [-1, 1]) {
+      c.save();
+      c.translate(seiteArm * 43, 10);
+      c.rotate(seiteArm * (0.35 + armSchwung * 0.5));
+      c.fillStyle = pal.body2;
+      c.beginPath(); c.ellipse(0, 0, 10, 7, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "rgba(255,255,255,0.22)";
+      c.beginPath(); c.ellipse(-1.5, -2, 5, 3, -0.3, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+
+    // Bauch, unterer Schatten und Glanz, alles im Körper eingeschlossen.
+    c.save();
+    blobPfad(c, R); c.clip();
+    const bauch = c.createRadialGradient(dir * 4, 10, 4, dir * 4, 14, 40);
+    bauch.addColorStop(0, pal.belly); bauch.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = bauch;
+    c.beginPath(); c.ellipse(dir * 4, 16, 30, 32, 0, 0, Math.PI * 2); c.fill();
+    const unten = c.createLinearGradient(0, 6, 0, 50);
+    unten.addColorStop(0, "rgba(0,0,0,0)"); unten.addColorStop(1, "rgba(0,0,0,0.22)");
+    c.fillStyle = unten; c.fillRect(-R, 6, R * 2, 48);
+    const glanz = c.createRadialGradient(-18, -26, 1, -18, -26, 22);
+    glanz.addColorStop(0, "rgba(255,255,255,0.7)"); glanz.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = glanz;
+    c.beginPath(); c.ellipse(-18, -26, 20, 15, -0.5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "rgba(255,255,255,0.85)";
+    c.beginPath(); c.ellipse(-25, -32, 4.5, 3, -0.5, 0, Math.PI * 2); c.fill();
+    c.restore();
+
     // Augen schauen zum Ball, solange er in der Nähe ist.
-    const augenX = dir * 7;
-    const augenY = -17;
-    const blickX = ball ? clamp((ball.x - pl.x) / 180, -1, 1) * 1.8 : 0;
-    const blickY = ball ? clamp((ball.y - pl.y) / 220, -1, 1) * 1.2 : 0;
+    const augenY = -14;
+    const blickX = ball ? clamp((ball.x - pl.x) / 200, -1, 1) * 2 : 0;
+    const blickY = ball ? clamp((ball.y - pl.y) / 240, -1, 1) * 1.4 : 0;
     const blinzeln = (pl.blink || 0) < 0;
-    c.fillStyle = "#fffdf4";
-    for (const ax of [-dir * 12, dir * 12]) {
-      c.beginPath(); c.ellipse(ax + augenX * 0.15, augenY, 9, blinzeln ? 2 : 10, 0, 0, Math.PI * 2); c.fill();
+    for (const s of [-1, 1]) {
+      c.fillStyle = "#fffdf4";
+      c.beginPath(); c.ellipse(s * 14, augenY, 10.5, blinzeln ? 1.8 : 12, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = "rgba(0,0,0,0.10)"; c.lineWidth = 1.2; c.stroke();
     }
     if (!blinzeln) {
-      c.fillStyle = pal.eye;
-      for (const ax of [-dir * 12, dir * 12]) {
-        c.beginPath(); c.arc(ax + augenX * 0.15 + dir * 1.8 + blickX, augenY + 1 + blickY, 3.6, 0, Math.PI * 2); c.fill();
-        c.fillStyle = "#ffffff"; c.beginPath(); c.arc(ax + augenX * 0.15 + dir * 2.8 + blickX, augenY - 1.4 + blickY, 1.1, 0, Math.PI * 2); c.fill();
+      for (const s of [-1, 1]) {
+        const px = s * 14 + dir * 1.6 + blickX, py = augenY + 1.5 + blickY;
         c.fillStyle = pal.eye;
+        c.beginPath(); c.arc(px, py, 5.2, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "#ffffff";
+        c.beginPath(); c.arc(px - 1.6, py - 2.1, 1.8, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(px + 1.9, py + 1.9, 0.9, 0, Math.PI * 2); c.fill();
       }
     }
     // Wangen
-    c.fillStyle = pal.cheek; c.globalAlpha = 0.6;
-    for (const ax of [-dir * 27, dir * 27]) { c.beginPath(); c.ellipse(ax, 2, 7, 4, 0, 0, Math.PI * 2); c.fill(); }
+    for (const s of [-1, 1]) {
+      const wange = c.createRadialGradient(s * 30, 4, 1, s * 30, 4, 10);
+      wange.addColorStop(0, pal.cheek); wange.addColorStop(1, "rgba(255,255,255,0)");
+      c.fillStyle = wange; c.globalAlpha = 0.75;
+      c.beginPath(); c.ellipse(s * 30, 4, 10, 7, 0, 0, Math.PI * 2); c.fill();
+    }
     c.globalAlpha = 1;
     // Mund
-    c.strokeStyle = pal.eye; c.lineWidth = 2.2; c.lineCap = "round";
-    c.beginPath();
+    c.strokeStyle = pal.eye; c.lineWidth = 2.4; c.lineCap = "round";
     if (pl.face === "hit") {
-      c.fillStyle = pal.eye; c.beginPath(); c.ellipse(0, 17, 8, 9, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#ff8d9a"; c.beginPath(); c.ellipse(0, 21, 5, 3, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = pal.eye; c.beginPath(); c.ellipse(0, 14, 7, 8, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#ff8d9a"; c.beginPath(); c.ellipse(0, 18, 4.5, 2.6, 0, 0, Math.PI * 2); c.fill();
     } else if (pl.face === "happy") {
-      c.arc(0, 11, 11, 0.1, Math.PI - 0.1); c.stroke();
+      c.beginPath(); c.arc(0, 8, 10, 0.15, Math.PI - 0.15); c.stroke();
     } else if (pl.face === "sad") {
-      c.arc(0, 25, 10, Math.PI + 0.2, -0.2); c.stroke();
+      c.beginPath(); c.arc(0, 22, 9, Math.PI + 0.25, -0.25); c.stroke();
     } else {
-      c.arc(0, 14, 7, 0.2, Math.PI - 0.2); c.stroke();
+      c.beginPath(); c.arc(0, 10, 6.5, 0.25, Math.PI - 0.25); c.stroke();
     }
-    // Ärmchen
-    c.strokeStyle = pal.body2; c.lineWidth = 7; c.lineCap = "round";
-    c.beginPath(); c.moveTo(-dir * 30, 15); c.lineTo(-dir * 43, 30); c.stroke();
-    c.beginPath(); c.moveTo(dir * 31, 17); c.lineTo(dir * 44, 27); c.stroke();
     c.restore();
   }
 
@@ -1493,37 +1594,56 @@
     }
   }
 
+  // Ein wiederverwendeter Schnappschuss: kein neues Objekt und keine Kopien
+  // je Bild. Die Zeichenfunktionen lesen nur, deshalb dürfen sie direkt auf
+  // Spielstand und Online-Darstellung schauen.
+  const lokalSnap = { players: null, ball: null, punkte: null, aufschlag: 0, beruehrungen: null, status: "", message: "", effects: [], ziel: 0 };
+  let onlineSnap = null;
+  let onlineSnapQuelle = null;
   function buildSnapshot(now) {
     if (G && G.online && onlineView && onlineRender) {
-      return {
-        players: onlineRender.players.map((p, i) => ({
-          x: p.x, y: p.y, seite: i, vx: p.vx, vy: p.vy, onGround: p.onGround, runPhase: p.runPhase || 0,
-          squash: 1, stretch: p.onGround === false ? 1.06 : 1, blink: 1,
-          face: onlineView.status === "ende"
-            ? ((Number(onlineView.siegerSitz) === -1 || Number(onlineView.siegerSitz) === i) ? "happy" : "sad")
-            : "focus", hitT: 0
-        })),
-        ball: { ...onlineRender.ball, rotation: now * 0.004 },
-        punkte: G.punkte, aufschlag: G.aufschlag, beruehrungen: G.beruehrungen,
-        status: onlineView.status === "spiel" ? (Number(onlineView.pause) > 0 ? "serve" : "play") : onlineView.status === "ende" ? "end" : "online",
-        message: onlineView.note || "", effects: G.effects || [], ziel: G.ziel
-      };
+      if (onlineSnapQuelle !== onlineRender || !onlineSnap) {
+        onlineSnap = { players: [], ball: onlineRender.ball, punkte: G.punkte, aufschlag: G.aufschlag, beruehrungen: G.beruehrungen, status: "", message: "", effects: G.effects || [], ziel: G.ziel };
+        onlineSnapQuelle = onlineRender;
+      }
+      const z = onlineSnap;
+      const src = onlineRender.players;
+      for (let i = 0; i < src.length; i++) {
+        const p = src[i];
+        const d = z.players[i] || (z.players[i] = {});
+        d.x = p.x; d.y = p.y; d.seite = i; d.vx = p.vx; d.vy = p.vy;
+        d.onGround = p.onGround; d.runPhase = p.runPhase || 0;
+        d.squash = 1; d.stretch = p.onGround === false ? 1.06 : 1; d.blink = 1;
+        d.face = onlineView.status === "ende"
+          ? ((Number(onlineView.siegerSitz) === -1 || Number(onlineView.siegerSitz) === i) ? "happy" : "sad")
+          : "focus";
+        d.hitT = 0;
+      }
+      z.players.length = src.length;
+      onlineRender.ball.rotation = now * 0.004;
+      z.punkte = G.punkte; z.aufschlag = G.aufschlag; z.beruehrungen = G.beruehrungen;
+      z.status = onlineView.status === "spiel" ? (Number(onlineView.pause) > 0 ? "serve" : "play") : onlineView.status === "ende" ? "end" : "online";
+      z.message = onlineView.note || ""; z.effects = G.effects || []; z.ziel = G.ziel;
+      return z;
     }
     if (G) {
-      return {
-        players: G.players.map((p) => ({ ...p })),
-        ball: { ...G.ball, trail: G.ball.trail.slice() },
-        punkte: G.punkte.slice(), aufschlag: G.aufschlag, beruehrungen: G.beruehrungen.slice(),
-        status: G.status, message: G.message, effects: G.effects, ziel: G.ziel
-      };
+      lokalSnap.players = G.players;
+      lokalSnap.ball = G.ball;
+      lokalSnap.punkte = G.punkte;
+      lokalSnap.aufschlag = G.aufschlag;
+      lokalSnap.beruehrungen = G.beruehrungen;
+      lokalSnap.status = G.status;
+      lokalSnap.message = G.message;
+      lokalSnap.effects = G.effects;
+      lokalSnap.ziel = G.ziel;
+      return lokalSnap;
     }
     return null;
   }
 
   function zeichne(now) {
     if (!ctx) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(feldSkal, 0, 0, feldSkal, 0, 0);
     ctx.clearRect(0, 0, W, H);
     const snap = buildSnapshot(now);
     if (snap) {
@@ -1575,8 +1695,11 @@
       }
       if (G) {
         for (const p of G.players) p.blink -= dt;
-        for (const e of G.effects) e.t += dt;
-        G.effects = G.effects.filter((e) => e.t < e.d);
+        for (let i = G.effects.length - 1; i >= 0; i--) {
+          const e = G.effects[i];
+          e.t += dt;
+          if (e.t >= e.d) G.effects.splice(i, 1);
+        }
         if (G.status === "end") {
           for (const p of G.players) if (!p.online) p.face = p.seite === G.winner ? "happy" : "sad";
         }

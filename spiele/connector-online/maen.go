@@ -212,17 +212,17 @@ func maenWurf(g *SyncGame, z *maenStand, augen int) error {
 	z.LetzterWurf = augen
 	liste := maenZuege(z, z.AmZug, augen)
 	if len(liste) == 0 {
+		// Drei Würfe gibt es nur, solange keine eigene Figur auf der Laufbahn
+		// steht (0..39). Figuren auf der Zielstraße (40..43) ändern daran
+		// nichts – früher sperrten sie die Wiederholung, sobald zwei oder drei
+		// Figuren im Ziel lagen.
 		aufBahn := false
-		zielFrei := false
 		for _, wert := range p.Figuren {
 			if wert >= 0 && wert <= 39 {
 				aufBahn = true
 			}
-			if wert >= 40 && wert < 43 {
-				zielFrei = true
-			}
 		}
-		if augen != 6 && !aufBahn && !zielFrei && !z.Zusatz {
+		if augen != 6 && !aufBahn && !z.Zusatz {
 			z.Versuche++
 			if z.Versuche < 3 {
 				g.Note = p.Name + " würfelt " + strconv.Itoa(augen) + " – noch " +

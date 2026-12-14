@@ -217,6 +217,15 @@ func withIdentity(next http.Handler) http.Handler {
 			// Platz noch ein älteres Token trägt (zweiter Tab, ein anderes
 			// Gerät desselben Spielers).
 			sitzungGilt := sitzungPasst(id, token)
+			// Einheitliche Wiederverbindung für jedes Spiel: Fehlt der Platz,
+			// gilt aber die Sitzung und der Spieler sitzt noch in einer
+			// laufenden Partie, wird der Platz hier wiederhergestellt – vor
+			// jedem Handler, ohne eigene Kopie je Spiel-API.
+			if room := rooms[code]; room != nil && !bekannt && sitzungGilt {
+				if _, da := room.Players[id]; !da && room.aktivesSpiel(id) != "" {
+					platzZurueck(room, id, token, geraet, "")
+				}
+			}
 			mu.Unlock()
 			// Nur ein bereits bekannter Platz mit Token kann abgewiesen werden;
 			// ein neuer Spieler entsteht im Beitritt.
@@ -335,6 +344,7 @@ func routes() http.Handler {
 	mux.HandleFunc("/api/partie", autoPartieHandler)
 	mux.HandleFunc("/api/vertrag", vertragHandler)
 	mux.HandleFunc("/api/geckoreborn", geckoRebornHandler)
+	mux.HandleFunc("/api/geckowars", geckoWarsHandler)
 	mux.HandleFunc("/api/tron", tronHandler)
 	mux.HandleFunc("/api/bomberman", bomberHandler)
 	mux.HandleFunc("/api/bubble", bubbleHandler)

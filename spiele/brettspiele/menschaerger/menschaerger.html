@@ -1678,11 +1678,12 @@ function nachWurf(){
   if (!S.laeuft || S.beendet) return;
   const p = S.spieler[S.amZug];
   const liste = zuege(S.amZug, S.wurf);
+  // Drei Würfe gibt es nur, solange keine eigene Figur auf der Laufbahn steht
+  // (0..39). Figuren auf der Zielstraße (40..43) ändern daran nichts.
   const aufBahn = p.figuren.some(w => w >= 0 && w <= 39);
-  const zielFrei = p.figuren.some(w => w >= 40 && w < 43);
 
   if (!liste.length){
-    if (S.wurf !== 6 && !aufBahn && !zielFrei && !S.zusatz){
+    if (S.wurf !== 6 && !aufBahn && !S.zusatz){
       S.versuche++;
       if (S.versuche < 3){
         zeigeWuerfel(S.wurf);

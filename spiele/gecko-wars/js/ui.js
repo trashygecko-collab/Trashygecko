@@ -544,7 +544,13 @@
     var wind = game.wind;
     els.windLabel.textContent = 'WIND ' + Math.abs(wind / 10).toFixed(1) + ' ' + (wind > 0 ? '→' : (wind < 0 ? '←' : '·'));
     els.activePlayerLabel.textContent = player ? player.name : '—';
-    els.squadOwner.textContent = player ? player.name + (player.isBot ? ' · BOT' : ' · DU') : '—';
+    // Online: „DU“ nur für den eigenen Platz, sonst „GEGNER“. Lokal (ohne
+    // Marke) bleibt der aktive Spieler wie bisher „DU“.
+    var lokal = typeof window.GeckoWarsLokal === 'number' ? window.GeckoWarsLokal : -1;
+    var eigener = lokal < 0 || (player && currentGame && player === currentGame.players[lokal]);
+    els.squadOwner.textContent = player
+      ? player.name + (player.isBot ? ' · BOT' : (eigener ? ' · DU' : ' · GEGNER'))
+      : '—';
     var weapon = GW.WEAPON_BY_ID[game.turn.weaponId] || GW.WEAPON_BY_ID.bazooka;
     els.ammoSummary.textContent = GW.Util.weaponName(weapon.id, selectedStyle) + ' ' + ammoText(player ? player.ammo[weapon.id] : 0);
     els.ammoHint.textContent = 'Aktuell: ' + GW.Util.weaponName(weapon.id, selectedStyle);
