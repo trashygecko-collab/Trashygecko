@@ -16,6 +16,36 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 14.12.2026 · Veröffentlichung: zwei Ursachen für die alte Online-Fassung
+
+**Ursache 1 – nicht veröffentlicht:** `main` lag einen Commit vor `origin/main` (`60f1af5`),
+und 13 Spieldateien waren nicht committet. Pages und Render bauten deshalb `cf1317d`
+vom 14.12. 08:48 UTC.
+
+**Ursache 2 – nicht gespiegelt:** `spiele/connector-online` war seit dem 13.12. nicht mehr
+über `sync.py` nachgezogen (`--pruefen`: 2 Dateien fehlten, 9 wichen ab, darunter `sitzung.go`,
+`server.go`, `leave.go`, `types.go`, `protokoll.go` und `connector.html`). Render fehlten
+damit die Wiederverbindung (`platzZurueck`, Aufruf in `server.go`), der Chat-Zeitpunkt für die
+Zehn-Minuten-Regel und die neue Liste „Laufende Partien“.
+
+**Behoben:** `python sync.py --nur-kopieren`, danach `go vet` und `go test ./...` in
+`connector-online` grün (64,7 s). Gesichert vorher unter `arbeit/temp/veroeff-pruef/`.
+Commit `a8877a3`, Push auf `main`; beide Ablagen stehen auf diesem Commit.
+
+**Geprüft (14.12., nach dem Deploy):** Pages-Build `a8877a3` erfolgreich; Render meldet
+`gebaut: 2026-12-14T11:50:29Z`. Ausgeliefert und byte-gleich mit der Arbeitskopie: `rahmen.js`,
+`stil.css`, `der-turm.js`, `teure-sieben.js`, `wuerfelpoker.js`, `pig.html`, `shipcrew.html`,
+`zehntausend.html` (Pages und Render) sowie `/connector`. Schon vorher live und gleich:
+Gecko Reborn, Gecko Volley, Gecko Wars, Dingbat (`app/index.js`).
+
+Live in Chromium (1280 × 900): Bot-Stufen **3** bei `teure-sieben`, `wuerfelpoker`,
+`unter-oder-ueber`, **keine** bei `der-turm`; 10.000 mit `#risikoText` und `#sichernKnopf`;
+keine Seitenfehler. Live-API: Chatzeile trägt `ts` (Zehn-Minuten-Regel), `/api/zustand`
+liefert das Feld `spiele`.
+
+**Grenzen:** Render nur über die öffentliche Adresse geprüft, keine zwei Browser am selben
+Tisch, kein echtes Handy. Der Dienst schläft im Free-Plan nach 15 Minuten ohne Anfrage ein.
+
 ## 14.12.2026 · Connector: Spielstatus entfernt, „Laufende Partien“ wieder gefüllt
 
 **Was entfernt wurde:** In `spiele/connector-online/connector.html` stand noch der Block
