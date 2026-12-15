@@ -40,6 +40,13 @@
       glutling:{ G: "#e0762f", D: "#963f16", L: "#ffcb6b", E: "#fff3cf", P: "#3a1405", C: "#ffd166" },
       aschefliege:{ G: "#5b4b58", D: "#2e242c", L: "#9c8597", E: "#ffb347", P: "#180f16", C: "#c25a3c" },
       golem:  { G: "#6b6455", D: "#3a352c", L: "#9c927c", E: "#ffd977", P: "#211d16", S: "#8a5a3a", C: "#a8b08a", M: "#7c8a7a" },
+      kristallkriecher: { G: "#6f9ad6", D: "#3a5580", L: "#cfe6ff", E: "#f6fdff", P: "#10203a", S: "#8fbfe8", M: "#8ce8ff" },
+      wassergeist:     { G: "#58b0cf", D: "#2d6b87", L: "#c9f2ff", E: "#fffdf3", P: "#123039", S: "#3f8fa8", M: "#8feaff" },
+      krabbe:          { G: "#d07a52", D: "#7f4128", L: "#f5b48d", E: "#fffdf3", P: "#2a100a", S: "#b85f3d", M: "#ffd08a" },
+      sturmflatter:    { G: "#7c8a99", D: "#3f4954", L: "#c6d3de", E: "#ffe066", P: "#10161d", S: "#5c6874", M: "#a7dcff" },
+      kristallhueter:  { G: "#5a7fa8", D: "#2d4260", L: "#a9d6f2", E: "#f6fdff", P: "#0c1725", S: "#3f5b7a", M: "#bfe9ff", C: "#8ce8ff" },
+      tempelwaechter:  { G: "#82906c", D: "#48513a", L: "#c0cba2", E: "#ffe9a8", P: "#1d221a", S: "#5f6b4c", M: "#9aa886", C: "#8fd08a" },
+      sturmriese:      { G: "#6d7b8a", D: "#38434f", L: "#b0bec9", E: "#ffd166", P: "#121a22", S: "#4d5a68", M: "#8fd8ff", C: "#9fe4ff" },
       welt: {
         grund:["#3b754b","#417f51","#478857","#356c45"], weg:["#a98457","#967247","#b89361"],
         wasser:"#3f8193", wasserL:"#78b8be", baum:["#2c5a3b","#3b7048","#4a8355"], baumL:"#6fa563",
@@ -66,6 +73,13 @@
       glutling:{ G: "#ff9ec2", D: "#bd5a86", L: "#ffd7e7", E: "#fff6d6", P: "#4a1730", C: "#ffd0e0" },
       aschefliege:{ G: "#8f7394", D: "#523c58", L: "#c7a9cc", E: "#ffcf7a", P: "#281630", C: "#e08ca4" },
       golem:  { G: "#a995a8", D: "#675568", L: "#d9c6d9", E: "#ffe6a0", P: "#2e2032", S: "#c98aa8", C: "#e8c0d8", M: "#c0a8c8" },
+      kristallkriecher: { G: "#d69ad8", D: "#8a5a9a", L: "#f4d2f6", E: "#fff8ff", P: "#401a4a", S: "#c48ad8", M: "#ffc4f0" },
+      wassergeist:     { G: "#9fd0f0", D: "#5f8fb8", L: "#e2f6ff", E: "#fffdf8", P: "#2a3a52", S: "#7fb8dc", M: "#d6f4ff" },
+      krabbe:          { G: "#f0a0b8", D: "#a85a74", L: "#ffd4e0", E: "#fffdf8", P: "#451228", S: "#e08aa8", M: "#ffe0a8" },
+      sturmflatter:    { G: "#c9a6e0", D: "#7a5a94", L: "#eed6ff", E: "#fff0a8", P: "#2c1a3a", S: "#a988c8", M: "#ffe0f4" },
+      kristallhueter:  { G: "#b48ad6", D: "#6d4a90", L: "#e6ccff", E: "#fff8ff", P: "#2a1440", S: "#a06ec8", M: "#f0d8ff", C: "#ffc4f0" },
+      tempelwaechter:  { G: "#cfae9a", D: "#8a6a58", L: "#f2ddc8", E: "#fff0b8", P: "#3a2418", S: "#c09a7c", M: "#e8d2ba", C: "#b8e8a0" },
+      sturmriese:      { G: "#b8a0c0", D: "#6d5878", L: "#e8d8f0", E: "#ffe0a0", P: "#2a1e33", S: "#9c84a8", M: "#ffd6e8", C: "#ffd0f0" },
       welt: {
         grund:["#7fbd8a","#8cc995","#9ad3a2","#73b17f"], weg:["#e6b9c8","#d7a2b6","#f0cad7"],
         wasser:"#82c7dc", wasserL:"#c5f0f5", baum:["#5a9e70","#70b07e","#86c390"], baumL:"#a9dda8",
@@ -92,6 +106,13 @@
       glutling:{ G: "#b0431d", D: "#65210c", L: "#e8803a", E: "#ffe6c0", P: "#1e0703", C: "#ff7a2f" },
       aschefliege:{ G: "#494049", D: "#221c24", L: "#756a78", E: "#ff5560", P: "#100b12", C: "#a8332f" },
       golem:  { G: "#4b4a44", D: "#23231f", L: "#726f63", E: "#ff5560", P: "#121210", S: "#5a3c2c", C: "#7d8570", M: "#5f6a5f" },
+      kristallkriecher: { G: "#2a4a66", D: "#122334", L: "#4f88b0", E: "#b8ffff", P: "#04101a", S: "#356082", M: "#63f0ff" },
+      wassergeist:     { G: "#1f4a5a", D: "#0d2630", L: "#3f7f92", E: "#b8ffff", P: "#04141a", S: "#2a5f70", M: "#6dfcff" },
+      krabbe:          { G: "#7a3a2a", D: "#3a1710", L: "#b05a3c", E: "#ffd0a0", P: "#1a0602", S: "#8f4a32", M: "#ff6a3d" },
+      sturmflatter:    { G: "#47525c", D: "#1f262d", L: "#79858f", E: "#ff4b55", P: "#060b10", S: "#333c44", M: "#9fe4ff" },
+      kristallhueter:  { G: "#33475e", D: "#16212e", L: "#5f86a8", E: "#d8ffff", P: "#060e16", S: "#26384a", M: "#7fd8f0", C: "#63f0ff" },
+      tempelwaechter:  { G: "#46503a", D: "#20261a", L: "#6d7a58", E: "#ffdb70", P: "#0c1008", S: "#333c28", M: "#7a8a64", C: "#8fd08a" },
+      sturmriese:      { G: "#3a444f", D: "#181f26", L: "#62717d", E: "#ff4b55", P: "#070b10", S: "#2a333c", M: "#9fe4ff", C: "#6dfcff" },
       welt: {
         grund:["#2e3430","#353c37","#3d443d","#282e2a"], weg:["#4e4840","#5d564b","#403b35"],
         wasser:"#334a52", wasserL:"#5f7e86", baum:["#242b25","#30392e","#3b4537"], baumL:"#55624a",
@@ -692,6 +713,296 @@
         ".GG.DD..DD.GG.",
         ".............."
       ]
+    ],
+    kristallkriecher: [
+      [
+        "................",
+        "................",
+        ".....L...CL.....",
+        "....C.C...C.....",
+        "....LD....DL....",
+        ".....GGGGGGG....",
+        "....EPEGGEPEG...",
+        "...GEESSSSEEGG..",
+        "...GGGSSSSGGGG..",
+        "..D.DGDGGDGDGD..",
+        "..D..GDGGGGD....",
+        "....D....D...D.."
+      ],
+      [
+        "................",
+        "................",
+        ".....L...CL.....",
+        "....C.C...C.....",
+        "....LD....DL....",
+        ".....GGGGGGG....",
+        "....EPEGGEPEG...",
+        "...GEESSSSEEGG..",
+        "...GGGSSSSGGGG..",
+        "..D.DGDGGDGDGD..",
+        "....DGGGGDGG.D..",
+        "..D...D....D...."
+      ]
+    ],
+    wassergeist: [
+      [
+        "..............",
+        "..............",
+        ".....GGGGG....",
+        "....GLLGGGG...",
+        "....LLLLGGG...",
+        "...GLLLLGGGG..",
+        "...GGPGGGPGG..",
+        "....GGGGGGG...",
+        "....GGGGGGG...",
+        "...DDLLLLDDD..",
+        "....GGGCGGG...",
+        ".....DDCDD....",
+        "......GGG.....",
+        "..C.........G.",
+        "....G.....C...",
+        "......C.G....."
+      ],
+      [
+        "..............",
+        "..............",
+        ".....GGGGG....",
+        "....GLLGGGG...",
+        "....LLLLGGG...",
+        "...GLLLLGGGG..",
+        "...GGPGGGPGG..",
+        "....GGGGGGG...",
+        "....GGGGGGG...",
+        "...DDLLLLDDD..",
+        "....GGGCGGG...",
+        ".....DDCDD....",
+        "......GGG.....",
+        "..G.........C.",
+        "....C.....G...",
+        "......G.C....."
+      ]
+    ],
+    krabbe: [
+      [
+        "................",
+        "....D......D....",
+        "DC.PE......EP.CD",
+        "GGG...GGGGG..GGG",
+        "GGG.GLLLLLLGGGGG",
+        "GGG.DGGGGGGDGGGG",
+        "..D.GGSSSSGGGD..",
+        "...D.DGDDGD.D...",
+        "...D.G.DG.D.G...",
+        "................"
+      ],
+      [
+        "................",
+        "....D......D....",
+        "DC.PE......EP.CD",
+        "GGG...GGGGG..GGG",
+        "GGG.GLLLLLLGGGGG",
+        "GGG.DGGGGGGDGGGG",
+        "..D.GGSSSSGGGD..",
+        "...D.DGDDGD.D...",
+        "...G.D.GD.G.D...",
+        "................"
+      ]
+    ],
+    sturmflatter: [
+      [
+        "..................",
+        "..................",
+        ".L...............L",
+        "..LLL.........LLL.",
+        "..LDLLLLGLGLLLLDL.",
+        "...LDDDGEGEGDDDL..",
+        "...LD..GGPGG..DL..",
+        "........GGG.......",
+        "........CCC.......",
+        ".........C........"
+      ],
+      [
+        "..................",
+        ".LL............LL.",
+        ".L...............L",
+        "..LLL.........LLL.",
+        "..LDLLLLGLGLLLLDL.",
+        "...LDDDGEGEGDDDL..",
+        "...LD..GGPGG..DL..",
+        "........GGG.......",
+        "........CCC.......",
+        ".........C........"
+      ]
+    ],
+    kristallhueter: [
+      [
+        "........................",
+        "...........CLC..........",
+        "..........CLCCC.........",
+        ".........CCCCCCC........",
+        ".........CCCCCCC........",
+        "........LCCCCCCCL.......",
+        ".....L..CDCCCCCDC..L....",
+        ".....C.....CCC.....C....",
+        "....GGGGGGGGGGGGGGGG....",
+        "....GGGGGGGGGGGGGGGG....",
+        "....GGGGGGGGGGGGGGGG....",
+        "...LGGGGLLGGGGGGGGGGL...",
+        "...GGGGGLLGCCCGGGGGGG...",
+        "...GGGGGLLCCLCCGGGGGG...",
+        "...GGGGGLLCCCCCGGGGGG...",
+        "...GGGGGLLCLCCCGGGGGG...",
+        "...GGGGGLLGCCCGGGGGGG...",
+        "...GDGGGLLGGGGGGGGGDG...",
+        ".......GGGGGGGGGG.......",
+        ".......DDDD...DDDD......",
+        ".......DDDD...DDDD......",
+        ".......DDDD...DDDD......",
+        ".......DDDD...DDDD......",
+        "........................"
+      ],
+      [
+        "........................",
+        "...........CLC..........",
+        "..........CLCCC.........",
+        ".........CCCCCCC........",
+        ".........CCCCCCC........",
+        "........LCCCCCCCL.......",
+        ".....L..CDCCCCCDC..L....",
+        ".....C.....CCC.....C....",
+        "....GGGGGGGGGGGGGGGG....",
+        "....GGGGGGGGGGGGGGGG....",
+        "....GGGGGGGGGGGGGGGG....",
+        "...LLLLGLLGGGGGGGLLLL...",
+        "...GLLLGLLGCCCGGGLLLG...",
+        "...GGGGGLLCCLCCGGGGGG...",
+        "...GGGGGLLCCCCCGGGGGG...",
+        "...GGGGGLLCLCCCGGGGGG...",
+        "...GGGGGLLGCCCGGGGGGG...",
+        "...GDGGGLLGGGGGGGGGDG...",
+        ".......GGGGGGGGGG.......",
+        ".......DGGD...DGGD......",
+        ".......DGGD...DGGD......",
+        ".......DGGD...DGGD......",
+        ".......DGGD...DGGD......",
+        "........................"
+      ]
+    ],
+    tempelwaechter: [
+      [
+        "........................",
+        "......L..L..L..L..L.....",
+        "......M..M..M..M..M.....",
+        ".....MMMMMMMMMMMMMM.....",
+        ".....MMMMMMMMMMMMMM.....",
+        ".....MMMMMMMMMMMMMM.....",
+        "........GGGGGGGG........",
+        "........GGGGGGGG........",
+        "........GEPGGPEG........",
+        "........GGGGGGGG........",
+        "........GDDDDDDG........",
+        "...GLLGGGGGGGGGGGGLLG...",
+        "...GLLGGGGGGGGGGGGLLG...",
+        "..DDDLGGGGGGGGGGGGLDDD..",
+        "..DDDGGGGGGGGGGGGGGDDD..",
+        "..DDDSSSSSSSSSSSSSSDDD..",
+        "..DDDGGGGGGGGGGGGGGDDD..",
+        "..DDDLLLLLLLLLLLLLLDDD..",
+        "..DDDGGGGGGGGGGGGGGDDD..",
+        "..DDDLLLLLLLLLLLLLLDDD..",
+        "..DMDGGGGGGGGGGGGGGDMD..",
+        "...LLLLLLLLLLLLLLLLLL...",
+        "......GGGGGGGGGGGG......",
+        "....DDDDDDDDDDDDDDDD....",
+        "....DDDDDDDDDDDDDDDD....",
+        "........................"
+      ],
+      [
+        "........................",
+        "......L..L..L..L..L.....",
+        "......M..M..M..M..M.....",
+        ".....MMMMMMMMMMMMMM.....",
+        ".....MMMMMMMMMMMMMM.....",
+        ".....MMMMMMMMMMMMMM.....",
+        "........GGGGGGGG........",
+        "........GGGGGGGG........",
+        "........GEPGGPEG........",
+        "........GGGGGGGG........",
+        "........GDDDDDDG........",
+        "...GLLGGGGGGGGGGGGLLG...",
+        "...GLLGGGGGGGGGGGGLLG...",
+        "..DDDLGGGGGGGGGGGGLDDD..",
+        "..DGGGGGGGGGGGGGGGGGGD..",
+        "..DGGSSSSSSSSSSSSSSGGD..",
+        "..DGGGGGGGGGGGGGGGGGGD..",
+        "..DGGLLLLLLLLLLLLLLGGD..",
+        "..DGGGGGGGGGGGGGGGGGGD..",
+        "..DGGLLLLLLLLLLLLLLGGD..",
+        "..DGGGGGGGGGGGGGGGGGGD..",
+        "...LLLLLLLLLLLLLLLLLL...",
+        "......GGGGGGGGGGGG......",
+        "....GGGGGGGGGGGGGGGG....",
+        "....GGGGGGGGGGGGGGGG....",
+        "........................"
+      ]
+    ],
+    sturmriese: [
+      [
+        "........................",
+        "........................",
+        "......D..........D......",
+        ".....D.D..GGGGG.D.D.....",
+        ".........GGGGGGG........",
+        "........GGGGGGGGG.......",
+        "........GEPGGGPEG.......",
+        "........GGGGGGGGG.......",
+        ".........GDDDDGG........",
+        "...GLLLGGGGGGGGGGLLLG...",
+        "...GLLLGGGGGGGGGGLLLG...",
+        "...GLLLGGGGGGGGGGLLLG...",
+        "...GGGGGGGGGGGGGGGGGG...",
+        "...GGGGGLLGGGGGGGGGGG...",
+        "..C....GLLGGGGGGG....L..",
+        ".......GLLGGGGGGG.......",
+        ".L.....GLLGGGGGGG.....C.",
+        ".......GLLMMMMGGG.......",
+        "..C....GLLGGGGGGG....L..",
+        ".......GLLGGGGGGG.......",
+        ".......GGGGGGGGGG.......",
+        ".......DDDD...DDDD......",
+        ".......DDDD...DDDD......",
+        ".......DDDD...DDDD......",
+        ".......DDDD...DDDD......",
+        "...C..L.....C.....L..C.."
+      ],
+      [
+        "........................",
+        "........................",
+        "......D..........D......",
+        ".....D.D..GGGGG.D.D.....",
+        ".........GGGGGGG........",
+        "........GGGGGGGGG.......",
+        "........GEPGGGPEG.......",
+        "........GGGGGGGGG.......",
+        ".........GDDDDGG........",
+        "...GLLLGGGGGGGGGGLLLG...",
+        "...GLLLGGGGGGGGGGLLLG...",
+        "...GLLLGGGGGGGGGGLLLG...",
+        "...GGGGGGGGGGGGGGGGGG...",
+        "...GGGGGLLGGGGGGGGGGG...",
+        "..L....GLLGGGGGGG....C..",
+        ".......GLLGGGGGGG.......",
+        ".C.....GLLGGGGGGG.....L.",
+        ".......GLLMMMMGGG.......",
+        "..L....GLLGGGGGGG....C..",
+        ".......GLLGGGGGGG.......",
+        ".......GGGGGGGGGG.......",
+        ".......DGGD...DGGD......",
+        ".......DGGD...DGGD......",
+        ".......DGGD...DGGD......",
+        ".......DGGD...DGGD......",
+        "...C..L.....C.....L..C.."
+      ]
     ]
   };
 
@@ -1153,16 +1464,27 @@
       g.lineTo(punkte[punkte.length - 1][0], punkte[punkte.length - 1][1]);
       g.stroke();
     }
-    var wegPunkte = [[300, 790], [620, 780], [900, 840], [1180, 720], [1480, 805], [1740, 720], [1950, 720], [2080, 740]];
+    function zufallWegPunkt(punkte, rr) {
+      var gesamt = 0, i;
+      for (i = 1; i < punkte.length; i++) gesamt += Math.hypot(punkte[i][0] - punkte[i - 1][0], punkte[i][1] - punkte[i - 1][1]);
+      var s = rr() * gesamt;
+      for (i = 1; i < punkte.length; i++) {
+        var dx = punkte[i][0] - punkte[i - 1][0], dy = punkte[i][1] - punkte[i - 1][1];
+        var l = Math.hypot(dx, dy) || 1;
+        if (s <= l) return { x: punkte[i - 1][0] + dx * s / l, y: punkte[i - 1][1] + dy * s / l };
+        s -= l;
+      }
+      return { x: punkte[punkte.length - 1][0], y: punkte[punkte.length - 1][1] };
+    }
+    var wegPunkte = welt.wegPunkte || [[300, 790], [500, 760], [700, 400], [920, 340], [1000, 1180], [1180, 1320], [1400, 1300], [1560, 820], [1700, 400], [1860, 520], [2000, 1050], [2110, 750]];
     weg(wegPunkte, 104, f.weg[1]);
     weg(wegPunkte, 78, f.weg[0]);
     weg(wegPunkte, 36, f.weg[2]);
     for (var w2 = 0; w2 < 70; w2++) {
-      var px = 280 + r() * 1850;
-      if (px > 1850) continue;
+      var q2 = zufallWegPunkt(wegPunkte, r);
       g.fillStyle = r() > 0.5 ? f.weg[2] : f.weg[1];
       g.globalAlpha = 0.45;
-      g.fillRect(px, 770 + Math.sin(px / 210) * 55 + (r() - 0.5) * 48, 6, 6);
+      g.fillRect(q2.x + (r() - 0.5) * 74, q2.y + (r() - 0.5) * 74, 6, 6);
     }
     g.globalAlpha = 1;
 
@@ -1733,10 +2055,796 @@
     return c;
   }
 
+  /* ------------------------------------------------------- Gebiete 3 bis 5 */
+
+  /* Höhle: dunkler Fels, leuchtende Adern und Kristallgruppen. */
+  function baeueKristall(welt, stil) {
+    var key = "kristall|" + stil + "|" + welt.seed;
+    if (hintergrundCache[key]) return hintergrundCache[key];
+    var w = welt.breite, h = welt.hoehe;
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    var g = c.getContext("2d");
+    var r = rngVon(welt.seed ^ 0x2b7e);
+    var maedchen = stil === "maedchen", buben = stil === "buben";
+    var grund = maedchen ? ["#2a1b33", "#33213d", "#3c2747", "#241730"]
+      : buben ? ["#070c12", "#0a1119", "#0d1620", "#05090e"]
+      : ["#141b26", "#182130", "#1d2839", "#101620"];
+    var stein = maedchen ? ["#4a3357", "#5d4269", "#3a2745"]
+      : buben ? ["#1b2733", "#243444", "#121b24"]
+      : ["#2c3a4c", "#38495e", "#202b39"];
+    var glanz = maedchen ? "#ff9ed8" : buben ? "#6dfcff" : "#7fe3ff";
+    var glanzHell = maedchen ? "#ffd6f0" : buben ? "#c8ff5a" : "#c8f6ff";
+    g.imageSmoothingEnabled = false;
+    g.fillStyle = grund[0]; g.fillRect(0, 0, w, h);
+    for (var y = 0; y < h; y += 30) {
+      for (var x = 0; x < w; x += 30) {
+        var q = r();
+        if (q > 0.45) { g.fillStyle = grund[1 + Math.floor(q * 3) % 3]; g.fillRect(x, y, 30, 30); }
+      }
+    }
+    for (var i = 0; i < 2600; i++) {
+      g.fillStyle = r() > 0.5 ? grund[3] : grund[2];
+      g.globalAlpha = 0.2 + r() * 0.3;
+      g.fillRect(Math.floor(r() * w / 4) * 4, Math.floor(r() * h / 4) * 4, 4, 4);
+    }
+    g.globalAlpha = 1;
+
+    // Leuchtende Adern: Orientierung in der Dunkelheit.
+    for (var ad = 0; ad < 54; ad++) {
+      var ax = 60 + r() * (w - 120), ay = 80 + r() * (h - 160);
+      var len = 60 + r() * 180, ang = r() * Math.PI * 2;
+      g.strokeStyle = ad % 3 ? glanz : glanzHell;
+      g.globalAlpha = 0.28 + r() * 0.32;
+      g.lineWidth = 2 + r() * 2;
+      g.beginPath(); g.moveTo(ax, ay);
+      var px = ax, py = ay;
+      for (var s2 = 0; s2 < 4; s2++) {
+        ang += (r() - 0.5) * 1.1;
+        px += Math.cos(ang) * len / 4; py += Math.sin(ang) * len / 4;
+        g.lineTo(px, py);
+      }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+
+    var punkte = welt.wegPunkte || [[120, 900], [w * 0.45, 860], [w - 160, 850]];
+    wegZeichnen(g, punkte, 96, stein[1]);
+    wegZeichnen(g, punkte, 70, stein[0]);
+    wegZeichnen(g, punkte, 26, stein[2]);
+    g.globalAlpha = 0.35;
+    wegZeichnen(g, punkte, 6, glanz);
+    g.globalAlpha = 1;
+
+    // Splitter am Wegrand
+    for (var sp = 0; sp < 120; sp++) {
+      var si = 1 + Math.floor(r() * (punkte.length - 1));
+      var sx = punkte[si - 1][0] + r() * (punkte[si][0] - punkte[si - 1][0]);
+      var sy = punkte[si - 1][1] + r() * (punkte[si][1] - punkte[si - 1][1]);
+      g.fillStyle = r() > 0.55 ? glanz : stein[0];
+      g.globalAlpha = 0.5 + r() * 0.4;
+      g.fillRect(sx + (r() - 0.5) * 110, sy + (r() - 0.5) * 110, 3 + r() * 3, 4 + r() * 5);
+      g.globalAlpha = 1;
+    }
+
+    // Lager: Felssockel mit Feuerstelle.
+    var lager = welt.lager;
+    g.fillStyle = stein[2];
+    g.beginPath(); g.ellipse(lager.x, lager.y + 14, 225, 165, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = grund[1];
+    g.beginPath(); g.ellipse(lager.x, lager.y + 14, 198, 140, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = maedchen ? "#f6c3d8" : buben ? "#3b2b33" : "#a5663c";
+    g.beginPath(); g.moveTo(lager.x - 118, lager.y + 62); g.lineTo(lager.x - 38, lager.y - 92); g.lineTo(lager.x + 42, lager.y + 62); g.closePath(); g.fill();
+    g.fillStyle = "#241a22";
+    g.beginPath(); g.moveTo(lager.x - 46, lager.y + 62); g.lineTo(lager.x - 38, lager.y - 24); g.lineTo(lager.x - 4, lager.y + 62); g.closePath(); g.fill();
+    g.fillStyle = stein[0];
+    g.beginPath(); g.ellipse(lager.x + 12, lager.y + 48, 54, 18, 0, 0, Math.PI * 2); g.fill();
+    for (var fs = 0; fs < 12; fs++) {
+      var fa = fs / 12 * Math.PI * 2;
+      g.fillStyle = stein[fs % 3];
+      g.fillRect(lager.x + 12 + Math.cos(fa) * 48 - 5, lager.y + 46 + Math.sin(fa) * 16 - 5, 10, 9);
+    }
+
+    // Hindernisse: Felsnadeln, Kristallgruppen, Findlinge.
+    (welt.objekte || []).forEach(function (o) {
+      if (o.art === "baum") {
+        var hh = o.r * 3.4;
+        g.fillStyle = "#00000077";
+        g.beginPath(); g.ellipse(o.x + 7, o.y + 4, o.r * 0.9, o.r * 0.26, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = stein[2];
+        g.beginPath();
+        g.moveTo(o.x - o.r * 0.62, o.y);
+        g.lineTo(o.x - o.r * 0.14, o.y - hh);
+        g.lineTo(o.x + o.r * 0.2, o.y - hh * 0.72);
+        g.lineTo(o.x + o.r * 0.58, o.y);
+        g.closePath(); g.fill();
+        g.fillStyle = stein[1];
+        g.beginPath();
+        g.moveTo(o.x - o.r * 0.62, o.y);
+        g.lineTo(o.x - o.r * 0.14, o.y - hh);
+        g.lineTo(o.x - o.r * 0.02, o.y - hh * 0.28);
+        g.lineTo(o.x - o.r * 0.2, o.y);
+        g.closePath(); g.fill();
+        g.fillStyle = glanz; g.globalAlpha = 0.5;
+        g.fillRect(o.x + o.r * 0.02, o.y - hh * 0.6, 3, hh * 0.34);
+        g.globalAlpha = 1;
+      } else if (o.art === "kristall") {
+        var gl = g.createRadialGradient(o.x, o.y - o.r * 0.8, 2, o.x, o.y - o.r * 0.8, o.r * 2.4);
+        gl.addColorStop(0, glanzHell); gl.addColorStop(0.5, glanz); gl.addColorStop(1, "rgba(0,0,0,0)");
+        g.globalAlpha = 0.28; g.fillStyle = gl;
+        g.beginPath(); g.arc(o.x, o.y - o.r * 0.8, o.r * 2.4, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = 1;
+        var shards = [[-0.55, 1.5, 0.26], [0, 2.2, 0.34], [0.55, 1.7, 0.26]];
+        shards.forEach(function (sh) {
+          g.fillStyle = stein[2];
+          g.beginPath();
+          g.moveTo(o.x + sh[0] * o.r - o.r * sh[2], o.y);
+          g.lineTo(o.x + sh[0] * o.r, o.y - o.r * sh[1]);
+          g.lineTo(o.x + sh[0] * o.r + o.r * sh[2], o.y);
+          g.closePath(); g.fill();
+          g.fillStyle = glanz;
+          g.beginPath();
+          g.moveTo(o.x + sh[0] * o.r - o.r * sh[2] * 0.5, o.y - 2);
+          g.lineTo(o.x + sh[0] * o.r, o.y - o.r * sh[1] * 0.94);
+          g.lineTo(o.x + sh[0] * o.r + o.r * sh[2] * 0.1, o.y - 2);
+          g.closePath(); g.fill();
+          g.fillStyle = glanzHell;
+          g.fillRect(o.x + sh[0] * o.r - 1, o.y - o.r * sh[1] * 0.7, 2, o.r * sh[1] * 0.5);
+        });
+      } else {
+        g.fillStyle = stein[2];
+        g.beginPath(); g.ellipse(o.x, o.y - o.r * 0.2, o.r, o.r * 0.7, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = stein[0];
+        g.beginPath(); g.ellipse(o.x - o.r * 0.18, o.y - o.r * 0.42, o.r * 0.62, o.r * 0.42, 0, 0, Math.PI * 2); g.fill();
+      }
+    });
+
+    // Arena: große Halle mit Kristallkreis.
+    var arena = welt.arena;
+    var ar = { b: 360, h: 240 };
+    g.fillStyle = maedchen ? "#3a2444" : buben ? "#0b141c" : "#1b2635";
+    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b, ar.h, 0, 0, Math.PI * 2); g.fill();
+    // Weiches Licht aus der Mitte, damit die Halle nicht flach wirkt.
+    var halle = g.createRadialGradient(arena.x, arena.y, 24, arena.x, arena.y, ar.b);
+    halle.addColorStop(0, maedchen ? "#5a3a68" : buben ? "#122430" : "#2b3c52");
+    halle.addColorStop(0.68, maedchen ? "#412a4c" : buben ? "#0d1822" : "#1f2c3d");
+    halle.addColorStop(1, maedchen ? "#2c1a34" : buben ? "#070d13" : "#141d29");
+    g.fillStyle = halle;
+    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b - 4, ar.h - 4, 0, 0, Math.PI * 2); g.fill();
+
+    // Bodenplatten: Fugen als Ringe und Speichen.
+    g.strokeStyle = stein[2]; g.globalAlpha = 0.4; g.lineWidth = 2;
+    for (var fuge = 1; fuge <= 3; fuge++) {
+      g.beginPath(); g.ellipse(arena.x, arena.y, ar.b * fuge / 4, ar.h * fuge / 4, 0, 0, Math.PI * 2); g.stroke();
+    }
+    for (var speiche = 0; speiche < 12; speiche++) {
+      var spw = speiche / 12 * Math.PI * 2 + 0.13;
+      g.beginPath();
+      g.moveTo(arena.x + Math.cos(spw) * ar.b * 0.18, arena.y + Math.sin(spw) * ar.h * 0.18);
+      g.lineTo(arena.x + Math.cos(spw) * ar.b * 0.96, arena.y + Math.sin(spw) * ar.h * 0.96);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+
+    // Risse mit Glanz, vom Rand zur Mitte.
+    for (var riss = 0; riss < 9; riss++) {
+      var rw = riss / 9 * Math.PI * 2 + r() * 0.3;
+      var rr0 = ar.b * (0.35 + r() * 0.2);
+      g.strokeStyle = glanz; g.globalAlpha = 0.22 + r() * 0.2; g.lineWidth = 1 + r() * 2;
+      g.beginPath();
+      var cx3 = arena.x + Math.cos(rw) * rr0, cy3 = arena.y + Math.sin(rw) * rr0 * 0.66;
+      g.moveTo(cx3, cy3);
+      for (var rs2 = 0; rs2 < 3; rs2++) {
+        cx3 += Math.cos(rw + (r() - 0.5) * 0.5) * 34;
+        cy3 += Math.sin(rw + (r() - 0.5) * 0.5) * 22;
+        g.lineTo(cx3, cy3);
+      }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+
+    // Ringe aus poliertem Kristall.
+    for (var ring = 0; ring < 3; ring++) {
+      g.strokeStyle = ring % 2 ? glanz : glanzHell;
+      g.globalAlpha = 0.5 - ring * 0.12;
+      g.lineWidth = 8 - ring * 2;
+      g.beginPath();
+      g.ellipse(arena.x, arena.y, ar.b * (0.94 - ring * 0.16), ar.h * (0.94 - ring * 0.16), 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+
+    // Kristallstelen am Rand: unterschiedlich hoch, teils gebrochen.
+    for (var ru = 0; ru < 14; ru++) {
+      var ra = ru / 14 * Math.PI * 2 + 0.1;
+      var rx2 = arena.x + Math.cos(ra) * ar.b * 0.86;
+      var ry2 = arena.y + Math.sin(ra) * ar.h * 0.86;
+      var hoch = 26 + (ru % 4) * 12 + (ru === 3 || ru === 9 ? -14 : 0);
+      g.fillStyle = stein[2];
+      g.beginPath();
+      g.moveTo(rx2 - 9, ry2); g.lineTo(rx2 - 3, ry2 - hoch); g.lineTo(rx2 + 4, ry2 - hoch * 0.82); g.lineTo(rx2 + 9, ry2);
+      g.closePath(); g.fill();
+      g.fillStyle = glanz; g.globalAlpha = 0.75;
+      g.fillRect(rx2 - 2, ry2 - hoch + 4, 3, hoch * 0.6);
+      g.globalAlpha = 1;
+      if (ru % 3 === 0) {
+        var lh = g.createRadialGradient(rx2, ry2 - hoch * 0.5, 2, rx2, ry2 - hoch * 0.5, 34);
+        lh.addColorStop(0, glanzHell); lh.addColorStop(1, "rgba(0,0,0,0)");
+        g.globalAlpha = 0.22; g.fillStyle = lh;
+        g.beginPath(); g.arc(rx2, ry2 - hoch * 0.5, 34, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = 1;
+      }
+    }
+
+    // Zwei gebrochene Kristallpfeiler am Westrand (nur Optik).
+    [-1, 1].forEach(function (seite) {
+      var bx = arena.x - ar.b * 0.92, by = arena.y + seite * 54;
+      g.fillStyle = stein[2];
+      g.fillRect(bx - 12, by - 96, 24, 96);
+      g.fillStyle = stein[1];
+      g.fillRect(bx - 12, by - 96, 8, 96);
+      g.fillStyle = glanz; g.globalAlpha = 0.5;
+      g.fillRect(bx - 2, by - 88, 3, 70);
+      g.globalAlpha = 1;
+      g.fillStyle = stein[2];
+      g.beginPath(); g.moveTo(bx - 12, by - 96); g.lineTo(bx + 6, by - 128); g.lineTo(bx + 12, by - 96); g.closePath(); g.fill();
+    });
+
+    // Geröll außen, Splitter innen.
+    for (var ge = 0; ge < 26; ge++) {
+      var ga = r() * Math.PI * 2, gd = 1 + r() * 0.12;
+      var gx2 = arena.x + Math.cos(ga) * ar.b * gd, gy2 = arena.y + Math.sin(ga) * ar.h * gd;
+      g.fillStyle = ge % 3 ? stein[2] : stein[0];
+      g.beginPath(); g.ellipse(gx2, gy2, 4 + r() * 7, 3 + r() * 4, 0, 0, Math.PI * 2); g.fill();
+    }
+    for (var spl = 0; spl < 18; spl++) {
+      var sa3 = r() * Math.PI * 2, sd = r() * 0.8;
+      var sx3 = arena.x + Math.cos(sa3) * ar.b * sd, sy3 = arena.y + Math.sin(sa3) * ar.h * sd;
+      g.fillStyle = glanz; g.globalAlpha = 0.5 + r() * 0.3;
+      g.fillRect(sx3, sy3, 2 + r() * 3, 2);
+    }
+    g.globalAlpha = 1;
+
+    // Kristallstaub
+    for (var st = 0; st < 260; st++) {
+      g.fillStyle = r() > 0.7 ? glanzHell : glanz;
+      g.globalAlpha = 0.1 + r() * 0.3;
+      g.fillRect(r() * w, r() * h, 2, 2);
+    }
+    g.globalAlpha = 1;
+    g.strokeStyle = "#00000088"; g.lineWidth = 24;
+    g.strokeRect(12, 12, w - 24, h - 24);
+    merkeHintergrund(key, c);
+    return c;
+  }
+
+  /* Ruinen: Moosstein, Wasserbecken mit Spiegelung, Säulen und Plattenwege. */
+  function baeueRuinen(welt, stil) {
+    var key = "ruinen|" + stil + "|" + welt.seed;
+    if (hintergrundCache[key]) return hintergrundCache[key];
+    var w = welt.breite, h = welt.hoehe;
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    var g = c.getContext("2d");
+    var r = rngVon(welt.seed ^ 0x3d91);
+    var maedchen = stil === "maedchen", buben = stil === "buben";
+    var grund = maedchen ? ["#b9a68f", "#c9b8a0", "#a8957e", "#8f7c68"]
+      : buben ? ["#1f2a22", "#26332a", "#2e3d32", "#18211b"]
+      : ["#5d6b4e", "#6a7959", "#77875f", "#4b5840"];
+    var stein = maedchen ? ["#d9cbb4", "#efe3cd", "#b8a68d"]
+      : buben ? ["#3d4a3f", "#51614f", "#2c362d"]
+      : ["#8f8f78", "#a9a890", "#6f7060"];
+    var wasser = maedchen ? ["#8fd6e8", "#c8f2f8", "#5fb0c8"]
+      : buben ? ["#123a3a", "#1f5a55", "#0a2426"]
+      : ["#3f8f96", "#78c6c2", "#2b6a70"];
+    var moos = maedchen ? "#9ec78a" : buben ? "#3f6a3a" : "#6c9a52";
+    g.imageSmoothingEnabled = false;
+    g.fillStyle = grund[0]; g.fillRect(0, 0, w, h);
+    for (var y = 0; y < h; y += 34) {
+      for (var x = 0; x < w; x += 34) {
+        var q = r();
+        if (q > 0.4) { g.fillStyle = grund[1 + Math.floor(q * 3) % 3]; g.fillRect(x, y, 34, 34); }
+      }
+    }
+    // Bodenplatten mit Fugen
+    g.strokeStyle = grund[3]; g.globalAlpha = 0.35; g.lineWidth = 2;
+    for (var gy = 0; gy < h; gy += 96) {
+      g.beginPath(); g.moveTo(0, gy); g.lineTo(w, gy); g.stroke();
+    }
+    for (var gx = 0; gx < w; gx += 96) {
+      g.beginPath(); g.moveTo(gx, 0); g.lineTo(gx, h); g.stroke();
+    }
+    g.globalAlpha = 1;
+    // Moos und Unebenheiten
+    for (var i = 0; i < 2200; i++) {
+      g.fillStyle = r() > 0.6 ? moos : grund[3];
+      g.globalAlpha = 0.16 + r() * 0.3;
+      g.fillRect(Math.floor(r() * w / 4) * 4, Math.floor(r() * h / 4) * 4, 4, 4);
+    }
+    g.globalAlpha = 1;
+
+    var punkte = welt.wegPunkte || [[120, 900], [w * 0.45, 860], [w - 160, 850]];
+    wegZeichnen(g, punkte, 96, stein[2]);
+    wegZeichnen(g, punkte, 70, stein[0]);
+    wegZeichnen(g, punkte, 28, stein[1]);
+    // Fugen quer über den Plattenweg
+    for (var seg = 1; seg < punkte.length; seg++) {
+      var dx = punkte[seg][0] - punkte[seg - 1][0], dy = punkte[seg][1] - punkte[seg - 1][1];
+      var l = Math.hypot(dx, dy) || 1;
+      var nx = -dy / l, ny = dx / l;
+      for (var t = 0; t < 1; t += 0.18) {
+        var fx = punkte[seg - 1][0] + dx * t, fy = punkte[seg - 1][1] + dy * t;
+        g.strokeStyle = stein[2]; g.globalAlpha = 0.5; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(fx - nx * 34, fy - ny * 34); g.lineTo(fx + nx * 34, fy + ny * 34); g.stroke();
+      }
+    }
+    g.globalAlpha = 1;
+
+    // Wasserbecken: Rand, Fläche, Spiegelung. Sie bremsen im Spiel.
+    (welt.water || []).forEach(function (b) {
+      g.fillStyle = stein[2];
+      g.beginPath(); g.ellipse(b.x, b.y, b.rx + 10, b.ry + 8, 0, 0, Math.PI * 2); g.fill();
+      var wg = g.createRadialGradient(b.x - b.rx * 0.2, b.y - b.ry * 0.3, 4, b.x, b.y, Math.max(b.rx, b.ry));
+      wg.addColorStop(0, wasser[1]); wg.addColorStop(0.6, wasser[0]); wg.addColorStop(1, wasser[2]);
+      g.fillStyle = wg;
+      g.beginPath(); g.ellipse(b.x, b.y, b.rx, b.ry, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = wasser[1]; g.globalAlpha = 0.55; g.lineWidth = 2;
+      g.beginPath(); g.ellipse(b.x, b.y, b.rx * 0.72, b.ry * 0.68, 0, 0, Math.PI * 2); g.stroke();
+      g.globalAlpha = 1;
+      for (var sp2 = 0; sp2 < 5; sp2++) {
+        g.fillStyle = "#ffffff"; g.globalAlpha = 0.16 + r() * 0.14;
+        g.fillRect(b.x - b.rx * 0.5 + r() * b.rx * 0.7, b.y - b.ry * 0.4 + r() * b.ry * 0.6, 10 + r() * 22, 2);
+      }
+      g.globalAlpha = 1;
+      for (var pl = 0; pl < 4; pl++) {
+        var pa = r() * Math.PI * 2;
+        var px2 = b.x + Math.cos(pa) * b.rx * 0.9, py2 = b.y + Math.sin(pa) * b.ry * 0.9;
+        g.strokeStyle = moos; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(px2, py2); g.lineTo(px2 + (r() - 0.5) * 8, py2 - 12 - r() * 12); g.stroke();
+      }
+    });
+
+    // Lager: Tempelvorplatz
+    var lager = welt.lager;
+    g.fillStyle = stein[2];
+    g.fillRect(lager.x - 210, lager.y - 150, 420, 300);
+    g.fillStyle = stein[0];
+    g.fillRect(lager.x - 190, lager.y - 132, 380, 268);
+    g.strokeStyle = stein[2]; g.globalAlpha = 0.6; g.lineWidth = 3;
+    for (var lx = lager.x - 190; lx < lager.x + 190; lx += 76) {
+      g.beginPath(); g.moveTo(lx, lager.y - 132); g.lineTo(lx, lager.y + 136); g.stroke();
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = maedchen ? "#f6c3d8" : buben ? "#3b2b33" : "#a5663c";
+    g.beginPath(); g.moveTo(lager.x - 110, lager.y + 66); g.lineTo(lager.x - 34, lager.y - 84); g.lineTo(lager.x + 44, lager.y + 66); g.closePath(); g.fill();
+    g.fillStyle = "#241a22";
+    g.beginPath(); g.moveTo(lager.x - 42, lager.y + 66); g.lineTo(lager.x - 34, lager.y - 20); g.lineTo(lager.x - 2, lager.y + 66); g.closePath(); g.fill();
+    g.fillStyle = stein[2];
+    g.beginPath(); g.ellipse(lager.x + 16, lager.y + 52, 52, 18, 0, 0, Math.PI * 2); g.fill();
+
+    // Hindernisse: Bäume, Säulen, Steinblöcke.
+    (welt.objekte || []).forEach(function (o) {
+      if (o.art === "baum") {
+        g.fillStyle = "#00000055";
+        g.beginPath(); g.ellipse(o.x + 6, o.y + 4, o.r * 0.95, o.r * 0.3, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = maedchen ? "#6d5c4a" : buben ? "#2a2118" : "#4a3b2a";
+        g.fillRect(o.x - o.r * 0.22, o.y - o.r * 1.9, o.r * 0.44, o.r * 1.9);
+        g.fillStyle = maedchen ? "#8a7461" : buben ? "#3a2f22" : "#65513a";
+        g.fillRect(o.x - o.r * 0.22, o.y - o.r * 1.9, o.r * 0.14, o.r * 1.9);
+        g.fillStyle = moos;
+        g.beginPath(); g.arc(o.x, o.y - o.r * 2.0, o.r * 0.62, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(o.x - o.r * 0.5, o.y - o.r * 2.2, o.r * 0.4, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(o.x + o.r * 0.52, o.y - o.r * 2.15, o.r * 0.36, 0, Math.PI * 2); g.fill();
+      } else if (o.art === "saeule") {
+        var sh2 = o.r * 3.2;
+        g.fillStyle = "#00000055";
+        g.beginPath(); g.ellipse(o.x + 5, o.y + 3, o.r * 0.9, o.r * 0.3, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = stein[2];
+        g.fillRect(o.x - o.r * 0.7, o.y - 8, o.r * 1.4, 8);
+        g.fillRect(o.x - o.r * 0.5, o.y - sh2, o.r, sh2);
+        g.fillStyle = stein[0];
+        g.fillRect(o.x - o.r * 0.5, o.y - sh2, o.r * 0.36, sh2);
+        g.fillStyle = stein[1];
+        g.fillRect(o.x - o.r * 0.72, o.y - sh2 - 10, o.r * 1.44, 10);
+        g.fillRect(o.x - o.r * 0.72, o.y - sh2 - 14, o.r * 1.44, 4);
+        g.strokeStyle = stein[2]; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(o.x - o.r * 0.2, o.y - sh2 * 0.7); g.lineTo(o.x + o.r * 0.1, o.y - sh2 * 0.4); g.stroke();
+        if (o.r > 20) {
+          g.fillStyle = moos; g.globalAlpha = 0.7;
+          g.fillRect(o.x - o.r * 0.5, o.y - sh2 * 0.25, o.r * 0.4, 5);
+          g.globalAlpha = 1;
+        }
+      } else {
+        g.fillStyle = stein[2];
+        g.fillRect(o.x - o.r, o.y - o.r * 0.9, o.r * 2, o.r * 0.9);
+        g.fillStyle = stein[0];
+        g.fillRect(o.x - o.r, o.y - o.r * 0.9, o.r * 2, o.r * 0.36);
+        g.fillStyle = moos; g.globalAlpha = 0.55;
+        g.fillRect(o.x - o.r * 0.7, o.y - o.r * 0.95, o.r * 0.6, 4);
+        g.globalAlpha = 1;
+      }
+    });
+
+    // Arena: Tempelplattform mit Stufen und Säulenring.
+    var arena = welt.arena;
+    var ar = { b: 360, h: 240 };
+    // Zwei Stufen außen herum.
+    g.fillStyle = stein[2];
+    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b + 34, ar.h + 26, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = stein[0];
+    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b + 18, ar.h + 14, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = stein[2];
+    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b + 16, ar.h + 12, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = stein[0];
+    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b, ar.h, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = stein[1];
+    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b * 0.74, ar.h * 0.72, 0, 0, Math.PI * 2); g.fill();
+
+    // Plattenfugen: Ringe und Speichen wie ein alter Tempelboden.
+    g.strokeStyle = stein[2]; g.globalAlpha = 0.4; g.lineWidth = 2;
+    for (var sr = 0; sr < 3; sr++) {
+      g.beginPath();
+      g.ellipse(arena.x, arena.y, ar.b * (0.9 - sr * 0.1), ar.h * (0.88 - sr * 0.1), 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+    for (var sf = 0; sf < 12; sf++) {
+      var fw = sf / 12 * Math.PI * 2 + 0.2;
+      g.beginPath();
+      g.moveTo(arena.x + Math.cos(fw) * ar.b * 0.2, arena.y + Math.sin(fw) * ar.h * 0.2);
+      g.lineTo(arena.x + Math.cos(fw) * ar.b * 0.98, arena.y + Math.sin(fw) * ar.h * 0.98);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+
+    // Moos in den Fugen und an den Rändern. Eigener Ton, weil das dunkle
+    // Gebietsmoos auf der hellen Platte (Buben) kaum zu sehen war.
+    var moosHell = maedchen ? "#b6d8a0" : buben ? "#6fae52" : "#8fbf6a";
+    for (var mf = 0; mf < 26; mf++) {
+      var mw = r() * Math.PI * 2, md = 0.25 + r() * 0.7;
+      var mx2 = arena.x + Math.cos(mw) * ar.b * md, my2 = arena.y + Math.sin(mw) * ar.h * md;
+      g.fillStyle = moosHell; g.globalAlpha = 0.18 + r() * 0.22;
+      g.beginPath(); g.ellipse(mx2, my2, 6 + r() * 12, 3 + r() * 5, 0, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 1;
+
+    // Säulenring: unterschiedlich hoch, zwei umgestürzt.
+    for (var sae = 0; sae < 10; sae++) {
+      var aa = sae / 10 * Math.PI * 2;
+      var ax2 = arena.x + Math.cos(aa) * ar.b * 0.94;
+      var ay2 = arena.y + Math.sin(aa) * ar.h * 0.94;
+      var sh = sae === 2 || sae === 7 ? 26 : 48 + (sae % 3) * 12;
+      g.fillStyle = stein[2];
+      g.fillRect(ax2 - 9, ay2 - sh, 18, sh);
+      g.fillStyle = stein[0];
+      g.fillRect(ax2 - 9, ay2 - sh, 6, sh);
+      g.fillStyle = stein[1];
+      g.fillRect(ax2 - 12, ay2 - sh - 6, 24, 8);
+      g.fillStyle = moosHell; g.globalAlpha = 0.5;
+      g.fillRect(ax2 - 8, ay2 - sh + 4, 7, 5);
+      g.globalAlpha = 1;
+    }
+    // Umgestürzte Säulentrommeln auf der Plattform.
+    [[-0.55, 0.42, 0.2], [0.5, -0.35, -0.3], [0.18, 0.62, 0.9]].forEach(function (t) {
+      var dx2 = arena.x + ar.b * t[0], dy2 = arena.y + ar.h * t[1];
+      g.save(); g.translate(dx2, dy2); g.rotate(t[2]);
+      g.fillStyle = stein[2]; g.fillRect(-26, -8, 52, 16);
+      g.fillStyle = stein[0]; g.fillRect(-26, -8, 52, 5);
+      g.fillStyle = stein[1]; g.fillRect(-26, 3, 52, 5);
+      g.fillStyle = moosHell; g.globalAlpha = 0.55; g.fillRect(-18, -7, 16, 4); g.globalAlpha = 1;
+      g.restore();
+    });
+
+    // Altar mit Stufe und Ranken.
+    g.fillStyle = stein[2];
+    g.fillRect(arena.x - 44, arena.y - 20, 88, 34);
+    g.fillStyle = stein[0];
+    g.fillRect(arena.x - 44, arena.y - 20, 88, 8);
+    g.fillStyle = stein[1];
+    g.fillRect(arena.x - 34, arena.y - 26, 68, 8);
+    g.fillStyle = moosHell; g.globalAlpha = 0.7;
+    g.fillRect(arena.x - 40, arena.y - 22, 22, 4);
+    g.fillRect(arena.x + 8, arena.y + 8, 26, 3);
+    g.globalAlpha = 1;
+    for (var ranke = 0; ranke < 3; ranke++) {
+      g.strokeStyle = moosHell; g.globalAlpha = 0.5; g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(arena.x - 40 + ranke * 30, arena.y - 24);
+      g.lineTo(arena.x - 34 + ranke * 30, arena.y - 8);
+      g.lineTo(arena.x - 38 + ranke * 30, arena.y + 6);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+
+    // Pfützen in den Fugen und Grasbüschel am Rand.
+    for (var pfu = 0; pfu < 5; pfu++) {
+      var pw = r() * Math.PI * 2, pd = 0.3 + r() * 0.55;
+      var px2 = arena.x + Math.cos(pw) * ar.b * pd, py2 = arena.y + Math.sin(pw) * ar.h * pd;
+      g.fillStyle = maedchen ? "#b9d6dc" : buben ? "#2c4a4a" : "#6f9a92";
+      g.globalAlpha = 0.45;
+      g.beginPath(); g.ellipse(px2, py2, 10 + r() * 14, 5 + r() * 7, 0, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 0.7; g.fillStyle = "#e8f6ee";
+      g.fillRect(px2 - 4, py2 - 1, 6, 1);
+      g.globalAlpha = 1;
+    }
+    for (var gb2 = 0; gb2 < 22; gb2++) {
+      var gw = r() * Math.PI * 2, gdd = 0.9 + r() * 0.14;
+      var gx3 = arena.x + Math.cos(gw) * ar.b * gdd, gy3 = arena.y + Math.sin(gw) * ar.h * gdd;
+      g.strokeStyle = moosHell; g.globalAlpha = 0.6; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(gx3, gy3); g.lineTo(gx3 - 2 + r() * 4, gy3 - 5 - r() * 5); g.stroke();
+      g.globalAlpha = 1;
+    }
+
+    for (var po = 0; po < 200; po++) {
+      g.fillStyle = r() > 0.5 ? "#f4e6b8" : moos;
+      g.globalAlpha = 0.12 + r() * 0.22;
+      g.fillRect(r() * w, r() * h, 2, 2);
+    }
+    g.globalAlpha = 1;
+    g.strokeStyle = "#00000077"; g.lineWidth = 26;
+    g.strokeRect(12, 12, w - 24, h - 24);
+    merkeHintergrund(key, c);
+    return c;
+  }
+
+  /* Klippen: rauer Fels, Gischt, Windstreifen und schmale Grate. */
+  function baeueKlippen(welt, stil) {
+    var key = "klippen|" + stil + "|" + welt.seed;
+    if (hintergrundCache[key]) return hintergrundCache[key];
+    var w = welt.breite, h = welt.hoehe;
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    var g = c.getContext("2d");
+    var r = rngVon(welt.seed ^ 0x6c2f);
+    var maedchen = stil === "maedchen", buben = stil === "buben";
+    var grund = maedchen ? ["#c9bcc8", "#d7ccd4", "#b7a9b6", "#9c8f9e"]
+      : buben ? ["#2b3038", "#333a43", "#3c444e", "#21262c"]
+      : ["#6d7360", "#7b816c", "#878e77", "#5a6050"];
+    var fels = maedchen ? ["#a89aa8", "#c4b6c2", "#8a7d8c"]
+      : buben ? ["#4a525c", "#5f6873", "#343b44"]
+      : ["#8a887a", "#a3a08e", "#6d6b5f"];
+    var gras = maedchen ? "#a8cf9a" : buben ? "#3f5a3a" : "#7fa85c";
+    var gischt = maedchen ? "#fff4fa" : buben ? "#c8e8ff" : "#e8f4f4";
+    var sturm = maedchen ? "#ffb8d8" : buben ? "#ff5560" : "#c8d8e0";
+    g.imageSmoothingEnabled = false;
+    g.fillStyle = grund[0]; g.fillRect(0, 0, w, h);
+    for (var y = 0; y < h; y += 28) {
+      for (var x = 0; x < w; x += 28) {
+        var q = r();
+        if (q > 0.44) { g.fillStyle = grund[1 + Math.floor(q * 3) % 3]; g.fillRect(x, y, 28, 28); }
+      }
+    }
+    for (var i = 0; i < 2400; i++) {
+      g.fillStyle = r() > 0.55 ? gras : grund[3];
+      g.globalAlpha = 0.14 + r() * 0.26;
+      g.fillRect(Math.floor(r() * w / 4) * 4, Math.floor(r() * h / 4) * 4, 4, 4);
+    }
+    g.globalAlpha = 1;
+
+    // Klippenkanten: dunkle Risse mit Gischt.
+    for (var k = 0; k < 22; k++) {
+      var kx = 60 + r() * (w - 120), ky = 60 + r() * (h - 120);
+      var kl = 120 + r() * 260, ka = r() * Math.PI * 2;
+      g.strokeStyle = fels[2]; g.globalAlpha = 0.5; g.lineWidth = 6 + r() * 6;
+      g.beginPath(); g.moveTo(kx, ky);
+      var qx = kx, qy = ky;
+      for (var ks = 0; ks < 4; ks++) {
+        ka += (r() - 0.5) * 0.9;
+        qx += Math.cos(ka) * kl / 4; qy += Math.sin(ka) * kl / 4;
+        g.lineTo(qx, qy);
+      }
+      g.stroke();
+      g.strokeStyle = gischt; g.globalAlpha = 0.22; g.lineWidth = 2;
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+
+    var punkte = welt.wegPunkte || [[120, 820], [w * 0.45, 780], [w - 160, 800]];
+    wegZeichnen(g, punkte, 96, fels[2]);
+    wegZeichnen(g, punkte, 70, fels[0]);
+    wegZeichnen(g, punkte, 28, grund[2]);
+
+    // Grasnarben an den Wegkanten
+    for (var gr = 0; gr < 240; gr++) {
+      var gi = 1 + Math.floor(r() * (punkte.length - 1));
+      var gx2 = punkte[gi - 1][0] + r() * (punkte[gi][0] - punkte[gi - 1][0]);
+      var gy2 = punkte[gi - 1][1] + r() * (punkte[gi][1] - punkte[gi - 1][1]);
+      var off = 56 + r() * 60;
+      g.fillStyle = gras; g.globalAlpha = 0.5 + r() * 0.4;
+      g.fillRect(gx2 + (r() - 0.5) * off, gy2 + (r() - 0.5) * off, 3, 5 + r() * 5);
+      g.globalAlpha = 1;
+    }
+
+    // Windfelder: Streifen in Richtung des Windes.
+    (welt.wind || []).forEach(function (bz) {
+      for (var st = 0; st < 26; st++) {
+        var sx = bz.x + (r() - 0.5) * bz.rx * 2;
+        var sy = bz.y + (r() - 0.5) * bz.ry * 2;
+        var ln = 26 + r() * 60;
+        g.strokeStyle = sturm; g.globalAlpha = 0.1 + r() * 0.16; g.lineWidth = 1 + r();
+        g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + bz.dx * ln / 60, sy + bz.dy * ln / 60); g.stroke();
+      }
+      g.globalAlpha = 1;
+    });
+
+    // Gischt am Weltrand
+    for (var ed = 0; ed < 5; ed++) {
+      g.strokeStyle = gischt; g.globalAlpha = 0.18 + r() * 0.1; g.lineWidth = 3 + r() * 4;
+      g.beginPath();
+      for (var ex = 0; ex <= w; ex += 40) {
+        var ey = 20 + ed * 12 + Math.sin(ex / 90 + ed) * 6;
+        if (ex === 0) g.moveTo(ex, ey); else g.lineTo(ex, ey);
+      }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+
+    // Lager: windgeschützte Mulde
+    var lager = welt.lager;
+    g.fillStyle = fels[2];
+    g.beginPath(); g.ellipse(lager.x, lager.y + 12, 230, 168, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = grund[1];
+    g.beginPath(); g.ellipse(lager.x, lager.y + 12, 204, 144, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = maedchen ? "#f6c3d8" : buben ? "#3b2b33" : "#a5663c";
+    g.beginPath(); g.moveTo(lager.x - 116, lager.y + 62); g.lineTo(lager.x - 36, lager.y - 92); g.lineTo(lager.x + 42, lager.y + 62); g.closePath(); g.fill();
+    g.fillStyle = "#241a22";
+    g.beginPath(); g.moveTo(lager.x - 44, lager.y + 62); g.lineTo(lager.x - 36, lager.y - 24); g.lineTo(lager.x - 2, lager.y + 62); g.closePath(); g.fill();
+    g.fillStyle = fels[0];
+    g.beginPath(); g.ellipse(lager.x + 14, lager.y + 48, 52, 18, 0, 0, Math.PI * 2); g.fill();
+
+    // Hindernisse: windgebeugte Bäume, Findlinge, Salzkristalle.
+    (welt.objekte || []).forEach(function (o) {
+      if (o.art === "baum") {
+        g.fillStyle = "#00000066";
+        g.beginPath(); g.ellipse(o.x + 6, o.y + 4, o.r * 0.95, o.r * 0.28, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = maedchen ? "#6d5c66" : buben ? "#2a2218" : "#4a3b2a";
+        g.fillRect(o.x - o.r * 0.2, o.y - o.r * 1.8, o.r * 0.4, o.r * 1.8);
+        g.fillStyle = maedchen ? "#8a7480" : buben ? "#3a2f22" : "#65513a";
+        g.fillRect(o.x - o.r * 0.2, o.y - o.r * 1.8, o.r * 0.14, o.r * 1.8);
+        for (var cb = 0; cb < 4; cb++) {
+          g.fillStyle = gras;
+          g.beginPath();
+          g.ellipse(o.x + o.r * (0.5 + cb * 0.32), o.y - o.r * (1.9 + cb * 0.12), o.r * (0.52 - cb * 0.07), o.r * 0.3, 0.2, 0, Math.PI * 2);
+          g.fill();
+        }
+        g.fillStyle = maedchen ? "#d6b8cc" : buben ? "#4a5a3a" : "#8fb86a";
+        g.fillRect(o.x + o.r * 0.3, o.y - o.r * 2.1, o.r * 0.9, 3);
+      } else if (o.art === "kristall") {
+        g.fillStyle = fels[2];
+        g.beginPath(); g.ellipse(o.x, o.y, o.r * 0.9, o.r * 0.5, 0, 0, Math.PI * 2); g.fill();
+        for (var cs = 0; cs < 3; cs++) {
+          var cx2 = o.x + (cs - 1) * o.r * 0.5;
+          g.fillStyle = sturm; g.globalAlpha = 0.85;
+          g.beginPath();
+          g.moveTo(cx2 - o.r * 0.22, o.y);
+          g.lineTo(cx2, o.y - o.r * (1.1 + (cs % 2) * 0.5));
+          g.lineTo(cx2 + o.r * 0.22, o.y);
+          g.closePath(); g.fill();
+          g.globalAlpha = 1;
+        }
+      } else {
+        g.fillStyle = fels[2];
+        g.beginPath(); g.ellipse(o.x, o.y - o.r * 0.2, o.r, o.r * 0.7, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = fels[0];
+        g.beginPath(); g.ellipse(o.x - o.r * 0.18, o.y - o.r * 0.42, o.r * 0.6, o.r * 0.4, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = gras; g.globalAlpha = 0.5;
+        g.fillRect(o.x - o.r * 0.5, o.y - o.r * 0.86, o.r * 0.5, 4);
+        g.globalAlpha = 1;
+      }
+    });
+
+    // Arena: Felsplateau mit Steinkreis.
+    var arena = welt.arena;
+    var ar = { b: 360, h: 240 };
+    g.fillStyle = fels[2];
+    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b + 14, ar.h + 10, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = fels[0];
+    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b, ar.h, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = grund[1];
+    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b * 0.76, ar.h * 0.74, 0, 0, Math.PI * 2); g.fill();
+
+    // Felsrisse und Grasnarben auf dem Plateau.
+    for (var fr = 0; fr < 10; fr++) {
+      var fw2 = r() * Math.PI * 2, fd = r() * 0.8;
+      var fx2 = arena.x + Math.cos(fw2) * ar.b * fd, fy2 = arena.y + Math.sin(fw2) * ar.h * fd;
+      g.strokeStyle = fels[2]; g.globalAlpha = 0.55; g.lineWidth = 1 + r() * 2;
+      g.beginPath(); g.moveTo(fx2, fy2);
+      var nx2 = fx2, ny2 = fy2;
+      for (var fs2 = 0; fs2 < 3; fs2++) {
+        nx2 += (r() - 0.5) * 46; ny2 += (r() - 0.5) * 26;
+        g.lineTo(nx2, ny2);
+      }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    for (var gn = 0; gn < 16; gn++) {
+      var gw2 = r() * Math.PI * 2, gd2 = 0.2 + r() * 0.7;
+      var gx4 = arena.x + Math.cos(gw2) * ar.b * gd2, gy4 = arena.y + Math.sin(gw2) * ar.h * gd2;
+      g.fillStyle = gras; g.globalAlpha = 0.22 + r() * 0.2;
+      g.beginPath(); g.ellipse(gx4, gy4, 8 + r() * 14, 4 + r() * 6, 0, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 1;
+
+    // Steinkreis: hohe und niedrige Steine, zwei geneigt.
+    for (var st2 = 0; st2 < 14; st2++) {
+      var sa2 = st2 / 14 * Math.PI * 2;
+      var sx2 = arena.x + Math.cos(sa2) * ar.b * 0.92;
+      var sy2 = arena.y + Math.sin(sa2) * ar.h * 0.92;
+      var sh2 = 20 + (st2 % 4) * 9;
+      g.save(); g.translate(sx2, sy2); g.rotate(st2 === 4 ? 0.18 : st2 === 11 ? -0.14 : 0);
+      g.fillStyle = st2 % 2 ? fels[1] : fels[2];
+      g.fillRect(-8, -sh2, 16, sh2);
+      g.fillStyle = fels[0];
+      g.fillRect(-8, -sh2, 5, sh2);
+      g.fillStyle = gras; g.globalAlpha = 0.45;
+      g.fillRect(-6, -sh2 + 3, 6, 4);
+      g.globalAlpha = 1;
+      g.restore();
+    }
+
+    // Findlinge, Treibholz und Pfützen.
+    [[-0.62, 0.3, 16], [0.55, 0.5, 12], [0.3, -0.55, 14], [-0.25, -0.62, 10]].forEach(function (b3) {
+      var bx2 = arena.x + ar.b * b3[0], by2 = arena.y + ar.h * b3[1], br2 = b3[2];
+      g.fillStyle = fels[2];
+      g.beginPath(); g.ellipse(bx2, by2, br2, br2 * 0.66, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = fels[0];
+      g.beginPath(); g.ellipse(bx2 - br2 * 0.2, by2 - br2 * 0.3, br2 * 0.6, br2 * 0.36, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = gras; g.globalAlpha = 0.4;
+      g.fillRect(bx2 - br2 * 0.5, by2 - br2 * 0.5, br2 * 0.5, 3);
+      g.globalAlpha = 1;
+    });
+    g.save();
+    g.translate(arena.x + ar.b * 0.12, arena.y + ar.h * 0.58);
+    g.rotate(-0.22);
+    g.fillStyle = maedchen ? "#a98f7c" : buben ? "#2a2420" : "#6b5540";
+    g.fillRect(-30, -4, 60, 8);
+    g.fillStyle = maedchen ? "#c8ab95" : buben ? "#3a322b" : "#8a7052";
+    g.fillRect(-30, -4, 60, 3);
+    g.restore();
+    for (var pf2 = 0; pf2 < 4; pf2++) {
+      var pw2 = r() * Math.PI * 2, pd2 = 0.25 + r() * 0.5;
+      var px3 = arena.x + Math.cos(pw2) * ar.b * pd2, py3 = arena.y + Math.sin(pw2) * ar.h * pd2;
+      g.fillStyle = maedchen ? "#bcd6da" : buben ? "#27403f" : "#6d938c";
+      g.globalAlpha = 0.4;
+      g.beginPath(); g.ellipse(px3, py3, 9 + r() * 12, 4 + r() * 6, 0, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 0.65; g.fillStyle = "#e6f4ee";
+      g.fillRect(px3 - 3, py3 - 1, 5, 1);
+      g.globalAlpha = 1;
+    }
+
+    // Windböen über das Plateau. Eigener Ton: das rote Gebietsrot (Buben)
+    // wirkte wie eine Gefahrenlinie, nicht wie Wind.
+    var wind = maedchen ? "#ffb8d8" : buben ? "#9fe8ff" : "#c8d8e0";
+    for (var wb = 0; wb < 7; wb++) {
+      var wy2 = arena.y - ar.h * 0.7 + r() * ar.h * 1.4;
+      var wx2 = arena.x - ar.b * 0.8 + r() * ar.b * 0.5;
+      g.strokeStyle = wind; g.globalAlpha = 0.18 + r() * 0.18; g.lineWidth = 1 + r();
+      g.beginPath();
+      g.moveTo(wx2, wy2);
+      g.quadraticCurveTo(wx2 + 60, wy2 - 8, wx2 + 120 + r() * 60, wy2 + 2);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    g.strokeStyle = wind; g.globalAlpha = 0.34; g.lineWidth = 4;
+    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b * 0.66, ar.h * 0.64, 0, 0, Math.PI * 2); g.stroke();
+    g.globalAlpha = 1;
+
+    // Staub und Böen
+    for (var du = 0; du < 240; du++) {
+      g.fillStyle = r() > 0.5 ? gischt : sturm;
+      g.globalAlpha = 0.1 + r() * 0.24;
+      g.fillRect(r() * w, r() * h, 2, 2);
+    }
+    g.globalAlpha = 1;
+    g.strokeStyle = "#00000088"; g.lineWidth = 26;
+    g.strokeRect(12, 12, w - 24, h - 24);
+    merkeHintergrund(key, c);
+    return c;
+  }
+
   function baeueHintergrund(welt, stil) {
     var gebiet = welt.gebiet || 0;
     if (gebiet === 1) return baeueSchlucht(welt, stil);
     if (gebiet === 2) return baeueThron(welt, stil);
+    if (gebiet === 3) return baeueKristall(welt, stil);
+    if (gebiet === 4) return baeueRuinen(welt, stil);
+    if (gebiet === 5) return baeueKlippen(welt, stil);
     return baeueWald(welt, stil);
   }
 

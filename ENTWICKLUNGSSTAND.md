@@ -61,6 +61,101 @@ Bilder `maedchen-vorher-*`, `maedchen-final-*`, `maedchen-smiley.png`,
 **Grenzen:** Nur Chromium mit Handy-Ansicht, kein echtes Telefon; keine lange
 Chat-Sitzung, kein Durchspielen. Kein Commit, keine Veröffentlichung.
 
+## 14.12.2026 · Gecko Reborn: drei neue Gebiete, sechs Level (2.3.0)
+
+**Neu:** Nach dem Wurzelthron geht der Lauf weiter – Kristallhöhlen,
+Versunkene Ruinen, Sturmklippen. Die alten drei Gebiete und ihre Wächter sind
+unverändert (nur der Tor-Text des Wurzelthrons zeigt jetzt nach Osten).
+
+- **Wege:** 5065 / 5354 / 5086 px, je 16–17 Stützpunkte, in x steigend.
+  Flächen 2800 × 1700, 3000 × 1800, 3200 × 1600.
+- **Hindernisse:** dieselben fünf Gruppen (Engstelle, Kampfplatz, Ruine,
+  zweite Engstelle, Tor), aber je Gebiet aus Kristall, Säule oder Fels. Neu ist
+  `abstandZumWeg`: Objekte werden gegen die ganze Weglinie geprüft, nicht nur
+  gegen `wegMitte(x)` – sonst landeten bei den Kehren Steine mitten auf dem Weg.
+- **Gegner:** acht Abschnitte, 14 / 14 / 15 (Gemütlich), 17 / 17 / 18 (Normal),
+  21 / 22 / 22 (Herausfordernd). Erster Gegner bei 506 / 535 / 509 px, letzter
+  bei 4238 / 4184 / 4303 px. Elite 3 / 3 / 5 (Gemütlich), nur in der zweiten
+  Hälfte. Zehn neue Typen mit eigenen Werten und Bildern.
+- **Wasser (Ruinen):** fünf Becken auf dem Weg, Tempo 58 % (89 statt 154 px/s).
+- **Wind (Klippen):** vier Felder, 54 px/s Schub quer zum Weg.
+- **Wächter:** Kristallwächter (981 HP), Tempelwächter (1246), Sturmriese
+  (1561, Gemütlich). Eigene Formen (`bossForm`), der Kristallwächter
+  schleudert nach dem Schlag acht Splitter, Tempelwächter und Sturmriese rufen
+  Verstärkung.
+- **Abschluss:** nach dem Sturmriesen „Sechs Gebiete frei“ mit allen sechs
+  Namen und „6 / 6 Gebiete“; HUD, Startbildschirm und README nennen sechs
+  Gebiete.
+
+**Geprüft (Chromium, 390 × 844, echter Seitenaufruf):**
+- Ganzer Lauf der neuen Gebiete: 12 / 13 / 14 Kills, alle drei Wächter besiegt,
+  Übergänge 4 → 5 → 6, Endsieg (`Sieg true`, Phase `ergebnis`), keine
+  Seitenfehler. Die alten drei Gebiete liefen im selben Test bis zum Übergang
+  in die Kristallhöhlen.
+- Host/Gast mit gleichem Seed: Gast baut die Welt des Hosts exakt nach –
+  14/14 bzw. 15/15 Gegner, 0 abweichende Positionen, 0 fehlende Objekte.
+- Kollision: Figur stoppt 23 px vor einem Kristall (r 15 + 8) und gleitet
+  seitlich vorbei, kein Hängenbleiben.
+- Bildrate mit 22 Gegnern: 60,1 fps, mit 8-facher CPU-Drosselung 36,9 fps,
+  kein Querscrollen bei 390 px.
+- Objekte näher als 76 px am Weg: 0 in allen drei Gebieten.
+
+**Wächterarenen (nachgezogen):** Die drei Plattformen haben jetzt Gelände –
+Kristallhöhlen: Bodenfugen, Risse, Kristallstelen mit Leuchthof, zwei
+gebrochene Pfeiler, Geröll und Splitter; Ruinen: zwei Stufen, Plattenfugen,
+Moos, umgestürzte Säulentrommeln, Altar mit Ranken, Pfützen und Grasbüschel;
+Sturmklippen: Felsrisse, Grasnarben, hohe und geneigte Steine, Findlinge,
+Treibholz, Pfützen und Windböen. Nur `js/grafik.js` geändert, Radius, Wege,
+Kollisionen und Kämpfe unverändert.
+**Alle drei Stile geprüft** (je Gebiet ein Bild bei 390 × 844). Zwei Farben
+passten im Buben-Stil nicht und sind jetzt eigene Arenafarben: die Windböen
+und der Innenring der Klippen waren rot (`#ff5560`, wirkte wie eine
+Gefahrenlinie) und sind kühl (`#9fe8ff`); das Moos der Ruinen war auf der
+hellen Platte fast unsichtbar (`#3f6a3a`) und ist dort heller (`#6fae52`).
+Mädchen und Klassisch bleiben bei ihren bisherigen Tönen.
+
+**Grenzen:** Kein echtes Android-Gerät. Die Wächterkämpfe liefen mit vollem
+Test-Spielstand (Talente und Schmiede max). Kein Commit, keine
+Veröffentlichung.
+
+## 14.12.2026 · Gecko Reborn: längere Wege, verteilte Gegner
+
+**Vorher:** Drei Gebiete mit fast geradem Weg (Flüsterwald rund 1.800 px,
+Glutschlucht 2.600 px, Wurzelthron 1.600 px). Die Gegner wurden zufällig über
+die Fläche verteilt und lagen dadurch teils am Start oder weit ab vom Weg.
+
+**Jetzt:**
+- Wege als lange Bögen: Flüsterwald **4.151 px** (2,3×), Glutschlucht
+  **5.132 px** (2,0×), Wurzelthron **2.763 px** (1,7×). Flüsterwald zeichnet
+  den Weg jetzt aus `welt.wegPunkte` statt aus einer zweiten, festen Liste.
+- Fünf Hindernisgruppen je Gebiet (Engstelle, Kampfplatz, Ruine, zweite
+  Engstelle, Tor aus zwei Steinen). Sie liegen seitlich des Wegs und werden
+  vor den Bäumen gesetzt, damit die Reihen frei bleiben.
+- Gegner in acht Wegabschnitten mit fester Verteilung (vorn wenig, hinten
+  mehr). Erster Gegner im Flüsterwald bei 412 px, letzter bei 3.736 px (90 %
+  des Wegs); je Abschnitt mindestens einer. Elite-Gegner nur im letzten
+  Drittel, im letzten Abschnitt fest einer. Mindestabstand 105 px, 300 px
+  Abstand zum Start, 220 px zur Arena, keine Lava, keine Bäume.
+- Gegnerzahl: 12/13/13 (Gemütlich), 15/17/17 (Normal), 19/21/21
+  (Herausfordernd); höchstens 22 gleichzeitig.
+- Tor und Wächter unverändert: Sperre bei x = 1.840 bzw. 2.160, Schwelle
+  8 bzw. 10 Kills; danach Wächter, Tor, nächstes Gebiet.
+
+**Geprüft (Chromium, 390 × 844 und 800 × 600; Host/Gast mit Seed 4.242):**
+- Ganzer Lauf durch alle drei Gebiete mit Kämpfen, beiden Wächtern und beiden
+  Übergängen (Flüsterwald → Glutschlucht → Wurzelthron); Endboss aktiv.
+- Sperre hält bei x = 1.840 ohne Kills; Stein blockiert (Endabstand 29 px bei
+  Kollision 15,9 px, kein Durchdringen).
+- Host und Gast: 12 Gegner im Snapshot des Hosts, im Gast exakt dieselben
+  Positionen; 90 Objekte im Gast alle beim Host vorhanden.
+- Bildrate 60,3 fps; mit 8-facher CPU-Drosselung 33,8 fps, die Qualitätsregel
+  greift weiter.
+- Keine Seitenfehler.
+
+**Grenzen:** Kein echtes Android-Gerät; die Wächterkämpfe liefen mit vollem
+Test-Spielstand (Talente und Schmiede max). Kein Commit, keine
+Veröffentlichung.
+
 ## 14.12.2026 · Verbindliche Sync-Sperre vor jeder Veröffentlichung
 
 **Neu:** `werkzeuge/veroeffentlichen.py` in `Documents\arbeit` ist der zentrale

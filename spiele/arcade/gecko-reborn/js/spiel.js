@@ -19,15 +19,15 @@
   var GRAFIK = window.TGGeckoRebornGrafik;
   try { delete window.TGGeckoRebornGrafik; } catch (e) { /* nur aufräumen */ }
 
-  var VERSION = "2.2.1";
+  var VERSION = "2.3.0";
   var SPEICHER = "gecko-reborn-spielstand";
   var BAU = 2;
 
   var STUFEN_XP = [0, 40, 110, 220, 380, 600, 900, 1300, 1800, 2400, 3100, 3900, 4800];
   var STUFEN = {
-    gemuetlich: { name: "Gemütlich", kurz: "Wenig Gegner · sanfte Treffer", hp: 0.82, dmg: 0.62, anzahl: 10, heilung: 1.35, glut: 0.9, gold: 0.9 },
-    normal: { name: "Normal", kurz: "Ausgewogen · gutes Tempo", hp: 1, dmg: 1, anzahl: 12, heilung: 1, glut: 1, gold: 1 },
-    herausfordernd: { name: "Herausfordernd", kurz: "Stärkere Gegner · mehr Lohn", hp: 1.32, dmg: 1.32, anzahl: 15, heilung: 0.9, glut: 1.3, gold: 1.3 }
+    gemuetlich: { name: "Gemütlich", kurz: "Wenig Gegner · sanfte Treffer", hp: 0.82, dmg: 0.62, anzahl: 12, heilung: 1.35, glut: 0.9, gold: 0.9 },
+    normal: { name: "Normal", kurz: "Ausgewogen · gutes Tempo", hp: 1, dmg: 1, anzahl: 15, heilung: 1, glut: 1, gold: 1 },
+    herausfordernd: { name: "Herausfordernd", kurz: "Stärkere Gegner · mehr Lohn", hp: 1.32, dmg: 1.32, anzahl: 19, heilung: 0.9, glut: 1.3, gold: 1.3 }
   };
   var STIL_NAMEN = { normal: "Klassisch", maedchen: "Mädchen", buben: "Buben" };
   var STIL_SHARED = { normal: "klassisch", maedchen: "maedchen", buben: "buben" };
@@ -133,8 +133,35 @@
       tor: { x: 1700, y: 700 }, schwelle: 0, anzahl: 6,
       gegner: ["geist", "flatter", "wolf", "golem"],
       boss: { art: "koenig", name: "Wurzelkönig", hp: 760, tempo: 30, schaden: 18, r: 54, groesse: 158 },
-      torText: "",
+      torText: "Der Weg in die Kristallhöhlen ist frei.",
       ziel: "Stürze den Wurzelkönig"
+    },
+    {
+      id: "kristallhoehlen", name: "Kristallhöhlen", breite: 2800, hoehe: 1700,
+      lager: { x: 240, y: 860 }, arena: { x: 2440, y: 820 }, start: { x: 330, y: 930 },
+      tor: { x: 2640, y: 820 }, schwelle: 12, anzahl: 17,
+      gegner: ["kristallkriecher", "hoehenflatterer", "kristallgeist", "sporenwaechter", "golem"],
+      boss: { art: "kristallhueter", name: "Kristallwächter", hp: 620, tempo: 30, schaden: 18, r: 50, groesse: 148 },
+      torText: "Der Abstieg in die versunkenen Ruinen ist offen.",
+      ziel: "Zerschlage den Kristallwächter in der großen Halle"
+    },
+    {
+      id: "ruinen", name: "Versunkene Ruinen", breite: 3000, hoehe: 1800,
+      lager: { x: 240, y: 900 }, arena: { x: 2660, y: 860 }, start: { x: 340, y: 980 },
+      tor: { x: 2860, y: 860 }, schwelle: 13, anzahl: 18,
+      gegner: ["sumpfschleim", "wassergeist", "mooswolf", "golem", "kristallgeist"],
+      boss: { art: "tempelwaechter", name: "Tempelwächter", hp: 700, tempo: 28, schaden: 19, r: 52, groesse: 152 },
+      torText: "Der Aufstieg zu den Sturmklippen ist frei.",
+      ziel: "Erwecke den Tempelwächter nicht umsonst"
+    },
+    {
+      id: "sturmklippen", name: "Sturmklippen", breite: 3200, hoehe: 1600,
+      lager: { x: 260, y: 820 }, arena: { x: 2880, y: 800 }, start: { x: 360, y: 900 },
+      tor: { x: 3060, y: 800 }, schwelle: 14, anzahl: 19,
+      gegner: ["klippenkrabbe", "sturmflatter", "windgeist", "golem", "mooswolf"],
+      boss: { art: "sturmriese", name: "Sturmriese", hp: 780, tempo: 32, schaden: 21, r: 56, groesse: 164 },
+      torText: "",
+      ziel: "Bezwinge den Sturmriesen auf der letzten Klippe"
     }
   ];
 
@@ -151,7 +178,10 @@
   var GEBIET_STAERKE = [
     { hp: 1.00, dmg: 1.00, tempo: 1.00, takt: 1.10, aggression: 0.92, elite: 0.00, fern: 1.00, bossDmg: 1.00, bossTakt: 1.05 },
     { hp: 1.45, dmg: 1.30, tempo: 1.10, takt: 0.84, aggression: 1.12, elite: 0.12, fern: 0.85, bossDmg: 1.15, bossTakt: 0.92 },
-    { hp: 2.10, dmg: 1.62, tempo: 1.18, takt: 0.66, aggression: 1.30, elite: 0.34, fern: 0.72, bossDmg: 1.35, bossTakt: 0.80 }
+    { hp: 2.10, dmg: 1.62, tempo: 1.18, takt: 0.66, aggression: 1.30, elite: 0.34, fern: 0.72, bossDmg: 1.35, bossTakt: 0.80 },
+    { hp: 2.55, dmg: 1.72, tempo: 1.22, takt: 0.62, aggression: 1.36, elite: 0.36, fern: 0.68, bossDmg: 1.34, bossTakt: 0.77 },
+    { hp: 2.95, dmg: 1.82, tempo: 1.26, takt: 0.58, aggression: 1.42, elite: 0.38, fern: 0.64, bossDmg: 1.42, bossTakt: 0.74 },
+    { hp: 3.40, dmg: 1.92, tempo: 1.30, takt: 0.54, aggression: 1.50, elite: 0.40, fern: 0.60, bossDmg: 1.50, bossTakt: 0.71 }
   ];
   function staerkeWerte(gebiet) {
     return GEBIET_STAERKE[clamp(gebiet == null ? (S.gebiet || 0) : gebiet, 0, GEBIET_STAERKE.length - 1)];
@@ -168,7 +198,20 @@
     golem: { name: "Steinwächter", sprite: "golem", hp: 92, tempo: 26, r: 21, groesse: 52, schaden: 14, glut: 12, gold: [5, 9], haerte: 0.82 },
     hueter: { name: "Wurzelwächter", sprite: "hueter", hp: 250, tempo: 34, r: 44, groesse: 116, schaden: 13, glut: 30, gold: [14, 22] },
     koloss: { name: "Glutkoloss", sprite: "koloss", hp: 430, tempo: 26, r: 52, groesse: 138, schaden: 17, glut: 45, gold: [22, 34] },
-    koenig: { name: "Wurzelkönig", sprite: "boss", hp: 760, tempo: 30, r: 54, groesse: 158, schaden: 18, glut: 70, gold: [30, 45] }
+    koenig: { name: "Wurzelkönig", sprite: "boss", hp: 760, tempo: 30, r: 54, groesse: 158, schaden: 18, glut: 70, gold: [30, 45] },
+    kristallkriecher: { name: "Kristallkriecher", sprite: "kristallkriecher", hp: 46, tempo: 74, r: 17, groesse: 38, schaden: 10, glut: 8, gold: [4, 7], haerte: 0.92 },
+    hoehenflatterer: { name: "Höhlenflatterer", sprite: "flatter", hp: 30, tempo: 94, r: 14, groesse: 32, schaden: 8, glut: 7, gold: [3, 5] },
+    kristallgeist: { name: "Kristallgeist", sprite: "geist", hp: 44, tempo: 48, r: 16, groesse: 42, schaden: 10, glut: 8, gold: [4, 6] },
+    sporenwaechter: { name: "Sporenwächter", sprite: "pilz", hp: 56, tempo: 30, r: 18, groesse: 42, schaden: 10, glut: 9, gold: [4, 6] },
+    sumpfschleim: { name: "Sumpfschleim", sprite: "schleim", hp: 64, tempo: 44, r: 19, groesse: 40, schaden: 11, glut: 9, gold: [4, 7] },
+    wassergeist: { name: "Wassergeist", sprite: "wassergeist", hp: 58, tempo: 50, r: 17, groesse: 44, schaden: 12, glut: 10, gold: [4, 8] },
+    mooswolf: { name: "Mooswolf", sprite: "wolf", hp: 84, tempo: 62, r: 20, groesse: 48, schaden: 14, glut: 11, gold: [5, 8] },
+    klippenkrabbe: { name: "Klippenkrabbe", sprite: "krabbe", hp: 70, tempo: 58, r: 19, groesse: 40, schaden: 13, glut: 10, gold: [5, 8], haerte: 0.9 },
+    sturmflatter: { name: "Sturmflatterer", sprite: "sturmflatter", hp: 48, tempo: 104, r: 15, groesse: 34, schaden: 10, glut: 9, gold: [4, 6] },
+    windgeist: { name: "Windgeist", sprite: "geist", hp: 62, tempo: 54, r: 17, groesse: 44, schaden: 12, glut: 10, gold: [5, 7] },
+    kristallhueter: { name: "Kristallwächter", sprite: "kristallhueter", hp: 620, tempo: 30, r: 50, groesse: 148, schaden: 18, glut: 55, gold: [26, 40] },
+    tempelwaechter: { name: "Tempelwächter", sprite: "tempelwaechter", hp: 700, tempo: 28, r: 52, groesse: 152, schaden: 19, glut: 65, gold: [30, 44] },
+    sturmriese: { name: "Sturmriese", sprite: "sturmriese", hp: 780, tempo: 32, r: 56, groesse: 164, schaden: 21, glut: 80, gold: [34, 48] }
   };
 
   var dom = {};
@@ -455,7 +498,10 @@
   /* -------------------------------------------------------------- Weltbau */
   // Dieselben Stützpunkte wie der gezeichnete Weg in js/grafik.js. So bleiben
   // Bäume und Steine wirklich neben dem begehbaren Pfad und blockieren ihn nicht.
-  var WEG_PUNKTE = [[300, 790], [620, 780], [900, 840], [1180, 720], [1480, 805], [1740, 720], [1950, 720], [2080, 740]];
+  /* Der Weg schlängelt sich in drei großen Bögen durch den Wald. Er bleibt
+     in x aufsteigend, damit wegMitte(x) und die Sperre am Tor weiter tragen;
+     die Bögen machen die Strecke rund doppelt so lang wie die alte Gerade. */
+  var WEG_PUNKTE = [[300, 790], [500, 760], [700, 400], [920, 340], [1000, 1180], [1180, 1320], [1400, 1300], [1560, 820], [1700, 400], [1860, 520], [2000, 1050], [2110, 750]];
 
   function wegMitte(x) {
     if (x <= WEG_PUNKTE[0][0]) return WEG_PUNKTE[0][1];
@@ -497,16 +543,20 @@
       seed: seed,
       lager: { x: 300, y: 790 },
       arena: { x: 2110, y: 750 },
+      wegPunkte: WEG_PUNKTE,
       objekte: [],
       chests: [
-        { x: 870, y: 540, offen: false },
-        { x: 1480, y: 1050, offen: false },
-        { x: 1720, y: 530, offen: false },
-        { x: 1060, y: 1230, offen: false },
-        { x: 1220, y: 320, offen: false, geheim: true },
-        { x: 2180, y: 1290, offen: false, geheim: true }
+        { x: 690, y: 560, offen: false },
+        { x: 1140, y: 1330, offen: false },
+        { x: 1520, y: 520, offen: false },
+        { x: 1780, y: 980, offen: false },
+        { x: 980, y: 150, offen: false, geheim: true },
+        { x: 2230, y: 1230, offen: false, geheim: true }
       ]
     };
+    // Erst die Hindernisse, dann die Bäume: so bleiben die Steinreihen frei
+    // und die Bäume halten ihren Abstand dazu ein.
+    baueHindernisse(w);
     // Bäume im Flüsterwald: nicht auf dem Weg, nicht im Lager, nicht in der Arena.
     var i, x, y, rr;
     for (i = 0; i < 128; i++) {
@@ -567,6 +617,104 @@
     return punkte[punkte.length - 1][1];
   }
 
+  /* Echter Abstand zur ganzen Weglinie. wegMitteVon(x) reicht nicht, sobald
+     der Weg zurückschwingt: dann liegt ein Punkt neben dem einen Abschnitt,
+     aber mitten auf einem anderen. */
+  function abstandZumWeg(w, x, y) {
+    var punkte = w && w.wegPunkte;
+    if (!punkte || punkte.length < 2) return 9999;
+    var best = 9999;
+    for (var i = 1; i < punkte.length; i++) {
+      var a = punkte[i - 1], b = punkte[i];
+      var dx = b[0] - a[0], dy = b[1] - a[1];
+      var l2 = dx * dx + dy * dy || 1;
+      var t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l2, 0, 1);
+      var d = Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+
+  function wegLaenge(punkte) {
+    var summe = 0;
+    for (var i = 1; i < punkte.length; i++) summe += Math.hypot(punkte[i][0] - punkte[i - 1][0], punkte[i][1] - punkte[i - 1][1]);
+    return summe;
+  }
+
+  /* Punkt in s Pixeln Entfernung vom Start samt Normale und Tangente. */
+  function wegPunkt(punkte, s) {
+    var rest = Math.max(0, s);
+    for (var i = 1; i < punkte.length; i++) {
+      var a = punkte[i - 1], b = punkte[i];
+      var dx = b[0] - a[0], dy = b[1] - a[1];
+      var l = Math.hypot(dx, dy) || 1;
+      if (rest <= l) {
+        var t = rest / l;
+        return { x: a[0] + dx * t, y: a[1] + dy * t, nx: -dy / l, ny: dx / l, i: i };
+      }
+      rest -= l;
+    }
+    var e = punkte[punkte.length - 1];
+    return { x: e[0], y: e[1], nx: 0, ny: 1, i: punkte.length - 1 };
+  }
+
+  /* Steine als Linie. Sie werden nur gesetzt, wenn sie frei stehen und nicht
+     in der Lava liegen; die Route selbst bleibt frei. */
+  function steinLinie(w, x1, y1, x2, y2, anzahl, r0, art) {
+    var form = art || w.hindernisArt || "stein";
+    for (var i = 0; i < anzahl; i++) {
+      var t = anzahl === 1 ? 0.5 : i / (anzahl - 1);
+      var x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
+      var rr = r0 * (0.85 + 0.3 * ((i * 7) % 5) / 4);
+      if (x - rr < 30 || y - rr < 30 || x + rr > w.breite - 30 || y + rr > w.hoehe - 30) continue;
+      if (inLava(w, x, y, rr + 12)) continue;
+      if (Math.hypot(x - w.lager.x, y - w.lager.y) < 300) continue;
+      if (Math.hypot(x - w.arena.x, y - w.arena.y) < 260) continue;
+      if (abstandZumWeg(w, x, y) < 76 + rr * 0.5) continue;
+      if (!positionFreiIn(w, x, y, rr)) continue;
+      w.objekte.push({ art: form, x: x, y: y, r: rr, kollision: form === "stein" ? rr * 0.55 : rr * 0.48, fest: true });
+    }
+  }
+
+  /* Hindernisse geben dem Weg einen Rhythmus: Engstelle, Kampfplatz mit
+     Steinrändern, Ruine und ein Tor aus zwei großen Steinen. Alle liegen
+     seitlich, damit die Route begehbar bleibt. */
+  function baueHindernisse(w) {
+    var punkte = w.wegPunkte;
+    if (!punkte || punkte.length < 2) return;
+    var gesamt = wegLaenge(punkte);
+    var stellen = [
+      { t: 0.15, art: "eng" },
+      { t: 0.33, art: "platz" },
+      { t: 0.52, art: "ruine" },
+      { t: 0.70, art: "eng" },
+      { t: 0.86, art: "tor" }
+    ];
+    stellen.forEach(function (st) {
+      var q = wegPunkt(punkte, st.t * gesamt);
+      var tx = q.ny, ty = -q.nx;
+      if (st.art === "eng") {
+        [-1, 1].forEach(function (s) {
+          var ox = q.nx * 104 * s, oy = q.ny * 104 * s;
+          steinLinie(w, q.x + ox - tx * 120, q.y + oy - ty * 120, q.x + ox + tx * 120, q.y + oy + ty * 120, 3, 19);
+        });
+      } else if (st.art === "platz") {
+        [-1, 1].forEach(function (s) {
+          var bx = q.nx * 190 * s, by = q.ny * 190 * s;
+          steinLinie(w, q.x + bx - tx * 190, q.y + by - ty * 190, q.x + bx + tx * 190, q.y + by + ty * 190, 5, 17);
+        });
+      } else if (st.art === "ruine") {
+        steinLinie(w, q.x + q.nx * 128 - tx * 150, q.y + q.ny * 128 - ty * 150, q.x + q.nx * 150 + tx * 60, q.y + q.ny * 150 + ty * 60, 3, 26);
+        steinLinie(w, q.x - q.nx * 132 + tx * 40, q.y - q.ny * 132 + ty * 40, q.x - q.nx * 150 + tx * 180, q.y - q.ny * 150 + ty * 180, 3, 26);
+      } else {
+        [-1, 1].forEach(function (s) {
+          steinLinie(w, q.x + q.nx * 112 * s - tx * 18, q.y + q.ny * 112 * s - ty * 18,
+            q.x + q.nx * 112 * s + tx * 18, q.y + q.ny * 112 * s + ty * 18, 1, 34);
+        });
+      }
+    });
+  }
+
   function inLava(w, x, y, pad) {
     return (w.lava || []).some(function (l) {
       return Math.hypot(x - l.x, y - l.y) < Math.max(l.rx, l.ry) + (pad || 0);
@@ -586,7 +734,10 @@
       return w;
     }
     if (g === 1) return baueSchluchtWelt(seed);
-    return baueThronWelt(seed);
+    if (g === 2) return baueThronWelt(seed);
+    if (g === 3) return baueHoehlenWelt(seed);
+    if (g === 4) return baueRuinenWelt(seed);
+    return baueKlippenWelt(seed);
   }
 
   function baueSchluchtWelt(seed) {
@@ -599,7 +750,7 @@
       arena: { x: geb.arena.x, y: geb.arena.y },
       tor: { x: geb.tor.x, y: geb.tor.y, offen: false },
       sperreX: 2160,
-      wegPunkte: [[200, 900], [650, 880], [1150, 940], [1650, 870], [2100, 900], [2460, 850]],
+      wegPunkte: [[200, 900], [420, 860], [600, 520], [820, 320], [1000, 700], [1120, 1200], [1300, 1420], [1500, 1050], [1620, 600], [1780, 320], [1920, 760], [2040, 1240], [2200, 1400], [2340, 1000], [2460, 850]],
       objekte: [], chests: [], lava: [], geheim: [],
       chestsOffen: 0, torOffen: false
     };
@@ -608,10 +759,11 @@
       { x: 1300, y: 420, rx: 100, ry: 62 },
       { x: 1680, y: 1300, rx: 140, ry: 78 },
       { x: 2060, y: 470, rx: 110, ry: 64 },
-      { x: 2260, y: 1190, rx: 92, ry: 56 },
-      { x: 980, y: 610, rx: 82, ry: 50 },
+      { x: 2530, y: 1200, rx: 92, ry: 56 },
+      { x: 760, y: 980, rx: 82, ry: 50 },
       { x: 420, y: 1320, rx: 70, ry: 44 }
     ];
+    baueHindernisse(w);
     var i, x, y;
     for (i = 0; i < 78; i++) {
       x = 120 + r() * (w.breite - 240);
@@ -634,12 +786,12 @@
       w.objekte.push({ art: "stein", x: x, y: y, r: rr, kollision: rr * 0.55, fest: true });
     }
     w.chests = [
-      { x: 720, y: 560, offen: false },
-      { x: 1510, y: 1230, offen: false },
-      { x: 1980, y: 1080, offen: false, geheim: true },
-      { x: 1120, y: 1370, offen: false },
-      { x: 2380, y: 430, offen: false, geheim: true },
-      { x: 2080, y: 700, offen: false }
+      { x: 720, y: 640, offen: false },
+      { x: 1240, y: 760, offen: false },
+      { x: 1560, y: 1250, offen: false },
+      { x: 1980, y: 1180, offen: false },
+      { x: 2350, y: 560, offen: false, geheim: true },
+      { x: 1180, y: 300, offen: false, geheim: true }
     ];
     w.chests.forEach(function (c) {
       for (var k = 0; k < 24; k++) {
@@ -660,15 +812,16 @@
       arena: { x: geb.arena.x, y: geb.arena.y },
       tor: { x: geb.tor.x, y: geb.tor.y, offen: false },
       sperreX: 0,
-      wegPunkte: [[160, 700], [600, 700], [900, 700], [1220, 700], [1700, 700]],
+      wegPunkte: [[160, 700], [320, 380], [520, 300], [680, 640], [780, 1020], [940, 1120], [1080, 880], [1120, 480], [1180, 320], [1220, 700]],
       objekte: [], chests: [], lava: [], geheim: [],
       chestsOffen: 0, torOffen: false
     };
+    baueHindernisse(w);
     var i, x, y;
     for (i = 0; i < 42; i++) {
       x = 90 + r() * (w.breite - 180);
       y = 150 + r() * (w.hoehe - 300);
-      if (Math.abs(y - 700) < 150 && x < 1500) continue;
+      if (Math.abs(y - wegMitteVon(w.wegPunkte, x)) < 140) continue;
       if (Math.hypot(x - w.lager.x, y - w.lager.y) < 300) continue;
       if (Math.hypot(x - w.arena.x, y - w.arena.y) < 380) continue;
       var tr = 28 + r() * 22;
@@ -678,15 +831,17 @@
     for (i = 0; i < 16; i++) {
       x = 120 + r() * (w.breite - 240);
       y = 180 + r() * (w.hoehe - 360);
-      if (Math.abs(y - 700) < 130 && x < 1500) continue;
+      if (Math.abs(y - wegMitteVon(w.wegPunkte, x)) < 125) continue;
       var rr = 20 + r() * 16;
       if (!baumPasst(w, x, y, rr)) continue;
       w.objekte.push({ art: "stein", x: x, y: y, r: rr, kollision: rr * 0.55, fest: true });
     }
     w.chests = [
-      { x: 620, y: 1120, offen: false },
-      { x: 980, y: 300, offen: false },
-      { x: 1460, y: 1160, offen: false, geheim: true }
+      { x: 420, y: 520, offen: false },
+      { x: 820, y: 800, offen: false },
+      { x: 1080, y: 600, offen: false },
+      { x: 1300, y: 1150, offen: false, geheim: true },
+      { x: 1600, y: 400, offen: false, geheim: true }
     ];
     w.chests.forEach(function (c) {
       for (var k = 0; k < 24; k++) {
@@ -695,6 +850,165 @@
       }
     });
     return w;
+  }
+
+  /* ------------------------------------------------- Gebiete 4 bis 6 (Welt) */
+  var HOEHLEN_WEG = [[240, 860], [420, 780], [560, 520], [760, 300], [980, 420], [1080, 820], [1110, 1220], [1180, 1480], [1400, 1380], [1520, 1000], [1680, 620], [1860, 380], [2060, 560], [2200, 980], [2340, 1320], [2440, 820]];
+  var RUINEN_WEG = [[240, 900], [420, 820], [600, 500], [820, 320], [1040, 520], [1140, 960], [1180, 1340], [1200, 1560], [1420, 1420], [1560, 1040], [1700, 700], [1900, 460], [2120, 640], [2260, 1080], [2400, 1460], [2560, 1180], [2660, 860]];
+  var KLIPPEN_WEG = [[260, 820], [480, 760], [680, 460], [900, 300], [1120, 520], [1220, 900], [1280, 1240], [1340, 1420], [1580, 1300], [1720, 980], [1860, 640], [2080, 420], [2300, 560], [2440, 980], [2600, 1320], [2760, 1180], [2880, 800]];
+
+  function streueObjekte(w, r, anzahl, art, minAbstand, maxAbstand, wegLuft, lagerLuft, arenaLuft, kollisionFaktor) {
+    for (var i = 0; i < anzahl; i++) {
+      var x = 110 + r() * (w.breite - 220);
+      var y = 140 + r() * (w.hoehe - 280);
+      if (abstandZumWeg(w, x, y) < wegLuft) continue;
+      if (Math.hypot(x - w.lager.x, y - w.lager.y) < lagerLuft) continue;
+      if (Math.hypot(x - w.arena.x, y - w.arena.y) < arenaLuft) continue;
+      if (inLava(w, x, y, 40)) continue;
+      var rr = minAbstand + r() * (maxAbstand - minAbstand);
+      if (!positionFreiIn(w, x, y, rr + 4)) continue;
+      w.objekte.push({ art: art, x: x, y: y, r: rr, kollision: rr * (kollisionFaktor || 0.24), fest: true });
+    }
+  }
+
+  /* Höhle 4: enge Gänge, Felsnadeln und leuchtende Kristallgruppen. */
+  function baueHoehlenWelt(seed) {
+    seed = (seed >>> 0) || 1;
+    var r = rng(seed ^ 0x2b7e);
+    var geb = GEBIETE[3];
+    var w = {
+      breite: geb.breite, hoehe: geb.hoehe, seed: seed, gebiet: 3, name: geb.name,
+      lager: { x: geb.lager.x, y: geb.lager.y },
+      arena: { x: geb.arena.x, y: geb.arena.y },
+      tor: { x: geb.tor.x, y: geb.tor.y, offen: false },
+      sperreX: 2080,
+      wegPunkte: HOEHLEN_WEG,
+      hindernisArt: "kristall",
+      objekte: [], chests: [], lava: [], water: [], wind: [], geheim: [],
+      chestsOffen: 0, torOffen: false
+    };
+    baueHindernisse(w);
+    streueObjekte(w, r, 84, "baum", 30, 52, 150, 340, 360, 0.24);
+    streueObjekte(w, r, 34, "kristall", 20, 40, 132, 320, 330, 0.30);
+    streueObjekte(w, r, 22, "stein", 20, 34, 132, 320, 330, 0.35);
+    w.chests = [
+      { x: 720, y: 620, offen: false },
+      { x: 1040, y: 1000, offen: false },
+      { x: 1300, y: 1500, offen: false },
+      { x: 1720, y: 760, offen: false },
+      { x: 1960, y: 1080, offen: false, geheim: true },
+      { x: 900, y: 260, offen: false, geheim: true }
+    ];
+    w.chests.forEach(function (c) {
+      for (var k = 0; k < 24; k++) {
+        if (positionFreiIn(w, c.x, c.y, 28)) break;
+        c.x += 26; c.y += 22;
+      }
+    });
+    return w;
+  }
+
+  /* Ruinen 5: Wasserbecken auf dem Weg bremsen, Säulen und Mauern engen ihn ein. */
+  function baueRuinenWelt(seed) {
+    seed = (seed >>> 0) || 1;
+    var r = rng(seed ^ 0x3d91);
+    var geb = GEBIETE[4];
+    var w = {
+      breite: geb.breite, hoehe: geb.hoehe, seed: seed, gebiet: 4, name: geb.name,
+      lager: { x: geb.lager.x, y: geb.lager.y },
+      arena: { x: geb.arena.x, y: geb.arena.y },
+      tor: { x: geb.tor.x, y: geb.tor.y, offen: false },
+      sperreX: 2320,
+      wegPunkte: RUINEN_WEG,
+      hindernisArt: "saeule",
+      objekte: [], chests: [], lava: [], geheim: [],
+      water: [
+        { x: 1140, y: 980, rx: 150, ry: 96 },
+        { x: 1200, y: 1300, rx: 128, ry: 86 },
+        { x: 1430, y: 1430, rx: 132, ry: 88 },
+        { x: 1700, y: 720, rx: 140, ry: 94 },
+        { x: 2310, y: 1150, rx: 124, ry: 84 }
+      ],
+      wind: [],
+      chestsOffen: 0, torOffen: false
+    };
+    baueHindernisse(w);
+    streueObjekte(w, r, 70, "baum", 30, 50, 152, 340, 360, 0.24);
+    streueObjekte(w, r, 40, "saeule", 18, 24, 132, 320, 330, 0.34);
+    streueObjekte(w, r, 26, "stein", 20, 38, 132, 320, 330, 0.35);
+    w.chests = [
+      { x: 660, y: 620, offen: false },
+      { x: 1120, y: 700, offen: false },
+      { x: 1280, y: 1520, offen: false },
+      { x: 1820, y: 560, offen: false },
+      { x: 2240, y: 920, offen: false, geheim: true },
+      { x: 2460, y: 1400, offen: false, geheim: true }
+    ];
+    w.chests.forEach(function (c) {
+      for (var k = 0; k < 24; k++) {
+        if (positionFreiIn(w, c.x, c.y, 28)) break;
+        c.x += 26; c.y += 20;
+      }
+    });
+    return w;
+  }
+
+  /* Klippen 6: schmale Grate, Windfelder schieben die Figur zur Seite. */
+  function baueKlippenWelt(seed) {
+    seed = (seed >>> 0) || 1;
+    var r = rng(seed ^ 0x6c2f);
+    var geb = GEBIETE[5];
+    var w = {
+      breite: geb.breite, hoehe: geb.hoehe, seed: seed, gebiet: 5, name: geb.name,
+      lager: { x: geb.lager.x, y: geb.lager.y },
+      arena: { x: geb.arena.x, y: geb.arena.y },
+      tor: { x: geb.tor.x, y: geb.tor.y, offen: false },
+      sperreX: 2540,
+      wegPunkte: KLIPPEN_WEG,
+      hindernisArt: "stein",
+      objekte: [], chests: [], lava: [], water: [], geheim: [],
+      wind: [
+        { x: 1000, y: 360, rx: 210, ry: 150, dx: 0, dy: 58 },
+        { x: 1600, y: 1120, rx: 220, ry: 150, dx: 0, dy: -54 },
+        { x: 2200, y: 700, rx: 200, ry: 160, dx: 0, dy: 62 },
+        { x: 2650, y: 1240, rx: 200, ry: 140, dx: 0, dy: -58 }
+      ],
+      chestsOffen: 0, torOffen: false
+    };
+    baueHindernisse(w);
+    streueObjekte(w, r, 52, "baum", 28, 46, 158, 340, 360, 0.24);
+    streueObjekte(w, r, 34, "stein", 22, 40, 132, 320, 330, 0.35);
+    streueObjekte(w, r, 20, "kristall", 20, 30, 132, 320, 330, 0.30);
+    w.chests = [
+      { x: 700, y: 660, offen: false },
+      { x: 1160, y: 900, offen: false },
+      { x: 1460, y: 1400, offen: false },
+      { x: 2080, y: 820, offen: false },
+      { x: 2500, y: 1240, offen: false, geheim: true },
+      { x: 980, y: 180, offen: false, geheim: true }
+    ];
+    w.chests.forEach(function (c) {
+      for (var k = 0; k < 24; k++) {
+        if (positionFreiIn(w, c.x, c.y, 28)) break;
+        c.x += 26; c.y += 20;
+      }
+    });
+    return w;
+  }
+
+  /* Wasser und Wind wirken auf den Spieler, nicht auf die Karte. */
+  function imWasser(w, x, y) {
+    return (w.water || []).some(function (l) {
+      var dx = (x - l.x) / l.rx, dy = (y - l.y) / l.ry;
+      return dx * dx + dy * dy <= 1;
+    });
+  }
+  function imWind(w, x, y) {
+    var liste = (w.wind || []).filter(function (l) {
+      var dx = (x - l.x) / l.rx, dy = (y - l.y) / l.ry;
+      return dx * dx + dy * dy <= 1;
+    });
+    return liste[0] || null;
   }
 
   function positionFreiIn(w, x, y, radius, ignoriert) {
@@ -1074,7 +1388,8 @@
       p.bewegung = 2;
       p.laufFrame += dt * 16;
     } else {
-      var tempo = 154 * tempoFaktor(p) * (p.angriffAnim > 0 ? 0.84 : 1);
+      var tempo = 154 * tempoFaktor(p) * (p.angriffAnim > 0 ? 0.84 : 1) *
+        (S.welt && imWasser(S.welt, p.x, p.y) ? 0.58 : 1);
       if (Math.abs(x) + Math.abs(y) > 0.04) {
         bewegeKoerper(p, x * tempo * dt, y * tempo * dt, true);
         p.schauWinkel = Math.atan2(y, x);
@@ -1085,6 +1400,10 @@
         p.bewegung = 0;
       }
     }
+    // Windfelder schieben die Figur zur Seite. Das rechnet jedes Gerät aus
+    // derselben Welt, damit Host und Gast denselben Wind spüren.
+    var windFeld = S.welt ? imWind(S.welt, p.x, p.y) : null;
+    if (windFeld && !p.down) bewegeKoerper(p, windFeld.dx * dt, windFeld.dy * dt, true);
     // Ziel hinter einem Stamm: kurz um ihn herumlaufen; klemmt die Figur
     // trotzdem fest, gibt sie das Ziel nach gut einer Sekunde auf.
     if (p === S.spieler && S.weg) {
@@ -1220,30 +1539,141 @@
     }, extra || {});
   }
 
+  /* Wie viele Gegner je Wegabschnitt? Vorn wenige, in der Mitte und hinten
+     mehr. Jeder Abschnitt bekommt mindestens einen, damit keine großen
+     leeren Strecken entstehen. */
+  function gegnerPlan(anzahl, segmente) {
+    var gewicht = [0.55, 0.85, 1.0, 1.15, 1.3, 1.35, 1.15, 0.85];
+    var summe = 0, i;
+    for (i = 0; i < segmente; i++) summe += gewicht[i];
+    var plan = [], verteilt = 0;
+    for (i = 0; i < segmente; i++) {
+      var n = Math.max(1, Math.round(anzahl * gewicht[i] / summe));
+      plan.push(n); verteilt += n;
+    }
+    var k = 2;
+    while (verteilt < anzahl) { plan[k % segmente]++; verteilt++; k++; }
+    while (verteilt > anzahl) {
+      if (plan[segmente - 1] > 1) { plan[segmente - 1]--; verteilt--; }
+      else break;
+    }
+    return plan;
+  }
+
+  /* Gegnertypen nach Levelfortschritt: erst einfache, dann zähe und zum
+     Schluss die stärksten des Gebiets. */
+  function gegnerTypen(gebiet, anteil) {
+    if (gebiet === 0) {
+      if (anteil < 0.25) return ["schleim", "flatter"];
+      if (anteil < 0.5) return ["schleim", "pilz", "flatter"];
+      if (anteil < 0.75) return ["pilz", "wolf", "flatter"];
+      return ["wolf", "geist"];
+    }
+    if (gebiet === 1) {
+      if (anteil < 0.25) return ["glutling", "aschefliege"];
+      if (anteil < 0.5) return ["glutling", "wolf", "schleim"];
+      if (anteil < 0.75) return ["golem", "wolf", "aschefliege"];
+      return ["golem", "geist", "wolf"];
+    }
+    if (gebiet === 2) {
+      if (anteil < 0.25) return ["flatter", "geist"];
+      if (anteil < 0.55) return ["wolf", "geist"];
+      return ["golem", "wolf", "geist"];
+    }
+    if (gebiet === 3) {
+      if (anteil < 0.3) return ["kristallkriecher", "hoehenflatterer"];
+      if (anteil < 0.6) return ["kristallkriecher", "sporenwaechter", "kristallgeist"];
+      if (anteil < 0.8) return ["kristallgeist", "golem", "kristallkriecher"];
+      return ["golem", "kristallgeist", "kristallkriecher"];
+    }
+    if (gebiet === 4) {
+      if (anteil < 0.3) return ["sumpfschleim", "wassergeist"];
+      if (anteil < 0.6) return ["sumpfschleim", "mooswolf", "wassergeist"];
+      if (anteil < 0.8) return ["mooswolf", "golem", "wassergeist"];
+      return ["golem", "mooswolf", "wassergeist"];
+    }
+    if (anteil < 0.3) return ["klippenkrabbe", "sturmflatter"];
+    if (anteil < 0.6) return ["sturmflatter", "klippenkrabbe", "windgeist"];
+    if (anteil < 0.8) return ["windgeist", "golem", "klippenkrabbe"];
+    return ["golem", "windgeist", "sturmflatter"];
+  }
+
+  /* Freier Platz neben dem Weg. Nicht auf dem Weg, nicht in Lava, nicht im
+     Lager oder in der Arena und nicht dicht neben einem anderen Gegner. */
+  function gegnerPunkt(w, r, t, radius, liste, start) {
+    var q = wegPunkt(w.wegPunkte, clamp(t, 0.03, 0.96) * wegLaenge(w.wegPunkte));
+    for (var v = 0; v < 22; v++) {
+      var seite = v % 2 ? 1 : -1;
+      var ab = 64 + r() * 84 + (v > 10 ? 48 : 0);
+      var x = clamp(q.x + q.nx * ab * seite, 50, w.breite - 50);
+      var y = clamp(q.y + q.ny * ab * seite, 50, w.hoehe - 50);
+      if (!positionFreiIn(w, x, y, radius + 8)) continue;
+      if (inLava(w, x, y, radius + 24)) continue;
+      if (Math.hypot(x - w.lager.x, y - w.lager.y) < 360) continue;
+      if (Math.hypot(x - w.arena.x, y - w.arena.y) < 220) continue;
+      if (start && Math.hypot(x - start.x, y - start.y) < 300) continue;
+      var zuNah = false;
+      for (var k = 0; k < liste.length; k++) {
+        if (Math.hypot(x - liste[k].x, y - liste[k].y) < 105) { zuNah = true; break; }
+      }
+      if (zuNah) continue;
+      return { x: x, y: y };
+    }
+    return null;
+  }
+
+  /* Vor dem Tor müssen genug Gegner liegen, sonst bleibt es zu lange zu. */
+  function versetzeVorTor(w, liste, r) {
+    var sperre = w.sperreX || 0;
+    if (!sperre || S.schwelle <= 0) return;
+    var vor = 0, i;
+    for (i = 0; i < liste.length; i++) if (liste[i].x < sperre) vor++;
+    for (var n = 0; n < liste.length && vor < S.schwelle; n++) {
+      var g = liste[liste.length - 1 - n];
+      if (g.x < sperre) continue;
+      var p = gegnerPunkt(w, r, 0.12 + 0.58 * ((n * 0.17) % 1), g.r, liste, w.lager);
+      if (!p) continue;
+      g.x = p.x; g.y = p.y; g.heimX = p.x; g.heimY = p.y; vor++;
+    }
+  }
+
   function spawneGegner() {
-    var geb = GEBIETE[S.gebiet] || GEBIETE[0];
     var wert = stufeWerte();
-    var anzahl = clamp(Math.round(wert.anzahl * (S.gebiet === 0 ? 1 : 1.12)), 6, 22);
-    var r = rng(S.welt.seed ^ 0x9e3779b9);
+    var w = S.welt;
+    var segmente = 8;
+    // Die drei alten Gebiete behalten ihre Zahl; ab den Höhlen wächst sie mit.
+    var faktor = (S.gebiet || 0) === 0 ? 1 : (S.gebiet || 0) <= 2 ? 1.12 : 1 + S.gebiet * 0.05;
+    var anzahl = clamp(Math.round(wert.anzahl * faktor), 6, 22);
+    var r = rng(w.seed ^ 0x9e3779b9);
+    var plan = gegnerPlan(anzahl, segmente);
+    var start = S.spieler ? { x: S.spieler.x, y: S.spieler.y } : w.lager;
     var liste = [];
-    for (var i = 0; i < anzahl; i++) {
-      var typ = geb.gegner[Math.floor(r() * geb.gegner.length)] || "schleim";
-      var t = TYPEN[typ] || TYPEN.schleim;
-      var x = 0, y = 0, versuche = 0;
-      do {
-        x = 380 + r() * Math.max(200, S.welt.breite - 760);
-        y = 160 + r() * Math.max(200, S.welt.hoehe - 320);
-        versuche++;
-      } while (versuche < 24 && (
-        !positionFreiIn(S.welt, x, y, t.r + 8) ||
-        Math.hypot(x - S.welt.lager.x, y - S.welt.lager.y) < 350 ||
-        Math.hypot(x - S.welt.arena.x, y - S.welt.arena.y) < 300 ||
-        Math.abs(y - wegMitteVon(S.welt.wegPunkte, x)) < 58 ||
-        inLava(S.welt, x, y, 40)
-      ));
-      liste.push(neuerGegner(typ, x, y));
+    for (var s = 0; s < segmente; s++) {
+      var anteil = (s + 0.5) / segmente;
+      var typen = gegnerTypen(S.gebiet, anteil);
+      var eliteChance = (S.gebiet || 0) === 0 ? (anteil > 0.6 ? 0.18 : 0)
+        : S.gebiet === 1 ? (anteil > 0.5 ? 0.22 : 0)
+        : S.gebiet === 2 ? (anteil > 0.4 ? 0.34 : 0)
+        : anteil > 0.5 ? Math.min(0.42, 0.18 + S.gebiet * 0.045) : 0;
+      for (var k = 0; k < plan[s]; k++) {
+        var typ = typen[Math.floor(r() * typen.length)] || "schleim";
+        var basis = TYPEN[typ] || TYPEN.schleim;
+        var t = (s + (k + 0.5) / plan[s] + (r() - 0.5) * 0.18) / segmente;
+        // Der erste Abschnitt beginnt erst nach dem Lager, damit kein Gegner
+        // direkt neben dem Start steht; der letzte endet vor der Arena.
+        var tMin = s === 0 ? 0.10 : 0.04;
+        var tMax = s === segmente - 1 ? 0.90 : 0.96;
+        var p = gegnerPunkt(w, r, clamp(Math.max(tMin, t), tMin, tMax), basis.r, liste, start);
+        // Kein Platz? Dann weiter vorn oder hinten am Weg suchen. Lieber ein
+        // Gegner weniger als einer, der im Baum oder neben dem Start steht.
+        for (var z = 1; !p && z < 10; z++) p = gegnerPunkt(w, r, tMin + 0.08 * z, basis.r, liste, start);
+        if (!p) continue;
+        var elite = r() < eliteChance || (s === segmente - 1 && k === 0);
+        liste.push(neuerGegner(typ, p.x, p.y, { elite: elite }));
+      }
     }
     S.gegner = liste;
+    versetzeVorTor(w, liste, r);
   }
 
   function zielFuerGegner(g) {
@@ -1529,6 +1959,16 @@
     };
   }
 
+  /* Form und Reichweite je Wächter. Die alten drei behalten ihre Werte. */
+  function bossForm(art) {
+    if (art === "sturmriese") return { radius: 188, naehe: 350, ring: 12, windup: 1.0 };
+    if (art === "tempelwaechter") return { radius: 168, naehe: 320, ring: 9, windup: 0.9 };
+    if (art === "kristallhueter") return { radius: 158, naehe: 305, ring: 9, windup: 0.88 };
+    if (art === "koloss") return { radius: 176, naehe: 330, ring: 10, windup: 0.96 };
+    if (art === "koenig") return { radius: 152, naehe: 285, ring: 8, windup: 0.82 };
+    return { radius: 132, naehe: 285, ring: 8, windup: 0.96 };
+  }
+
   function bossAktualisieren(dt) {
     var b = S.boss;
     if (!b || b.tot) return;
@@ -1538,7 +1978,7 @@
       if (S.spieler && S.spieler.x > b.x - 250 && S.kills >= S.schwelle) {
         b.aktiv = true;
         b.zustand = "ruhig";
-        toast("Der Wurzelkönig erwacht!");
+        toast((b.name || "Der Wächter") + " erwacht!");
         S.shake = 10;
         funken(b.x, b.y - 60, S.stil === "buben" ? "#ff3946" : "#ffe29a", 28, "puff");
       }
@@ -1560,11 +2000,22 @@
       if (b.zustandZeit <= 0) {
         var fx = b.flaeche ? b.flaeche.x : b.x;
         var fy = b.flaeche ? b.flaeche.y : b.y;
-        var radius = b.art === "koloss" ? 176 : b.art === "koenig" ? 152 : 132;
+        var radius = bossForm(b.art).radius;
         [S.spieler, S.partner].forEach(function (p) {
           if (p && !p.down && Math.hypot(p.x - fx, p.y - fy) < radius + p.r) schadeSpieler(p, b.schaden * 1.7, b);
         });
         S.effekte.push({ art: "ring", x: fx, y: fy, radius: 20, zielRadius: radius, leben: 0.5, max: 0.5, farbe: S.stil === "buben" ? "#ff3946" : "#d6a25e" });
+        if (b.art === "kristallhueter") {
+          // Der Wächter zerspringt in Splitter und schleudert sie nach außen.
+          for (var sp = 0; sp < 8; sp++) {
+            var spa = sp / 8 * Math.PI * 2 + b.laufFrame * 0.2;
+            S.projektile.push({
+              x: fx, y: fy - 20, vx: Math.cos(spa) * 148, vy: Math.sin(spa) * 148,
+              r: 8, schaden: b.schaden * 0.5, leben: 2.6, art: "splitter",
+              farbe: S.stil === "buben" ? "#8cd8ff" : S.stil === "maedchen" ? "#e5b8ff" : "#a8e0ff"
+            });
+          }
+        }
         funken(fx, fy - 10, S.stil === "buben" ? "#ff3946" : "#d6a25e", 24, "puff");
         S.shake = 12;
         S.flaechen = [];
@@ -1582,17 +2033,17 @@
     }
     if (b.attackCd <= 0) {
       b.attackCd = zufall(2.2, 3.2) * (b.bossTakt || 1);
-      if (d < (b.art === "koloss" ? 330 : 285)) {
+      if (d < bossForm(b.art).naehe) {
         b.zustand = "windup";
-        b.zustandZeit = b.art === "koenig" ? 0.82 : 0.96;
-        var fRadius = b.art === "koloss" ? 176 : b.art === "koenig" ? 152 : 132;
+        b.zustandZeit = bossForm(b.art).windup;
+        var fRadius = bossForm(b.art).radius;
         var f = { x: ziel.x, y: ziel.y, radius: fRadius, leben: 0.96 };
         b.flaeche = f;
         S.flaechen.push(f);
         S.shake = 4;
       } else {
         // Wurzelring
-        var anzahl = (b.art === "koloss" ? 10 : 8) + (b.hp < b.maxHp * 0.55 ? 4 : 0);
+        var anzahl = bossForm(b.art).ring + (b.hp < b.maxHp * 0.55 ? 4 : 0);
         for (var i = 0; i < anzahl; i++) {
           var a = i / anzahl * Math.PI * 2 + b.laufFrame * 0.1;
           S.projektile.push({
@@ -1604,15 +2055,17 @@
         S.shake = 5;
       }
     }
-    if (b.art === "koenig" && b.summonCd <= 0 && b.hp < b.maxHp * 0.72 && S.gegner.filter(function (g) { return !g.tot; }).length < 9) {
+    if ((b.art === "koenig" || b.art === "tempelwaechter" || b.art === "sturmriese") && b.summonCd <= 0 &&
+      b.hp < b.maxHp * 0.72 && S.gegner.filter(function (g) { return !g.tot; }).length < 9) {
       b.summonCd = 12;
+      var ruf = b.art === "tempelwaechter" ? "wassergeist" : b.art === "sturmriese" ? "sturmflatter" : "flatter";
       for (var k = 0; k < 2; k++) {
         var p = freierPunkt(S.welt, b.x + zufall(-140, 140), b.y + zufall(-90, 90), 22);
-        var ng = neuerGegner(k ? "flatter" : "geist", p.x, p.y, { heimX: p.x, heimY: p.y });
+        var ng = neuerGegner(k || b.art === "tempelwaechter" ? ruf : "geist", p.x, p.y, { heimX: p.x, heimY: p.y });
         S.gegner.push(ng);
         funken(p.x, p.y - 20, "#b678c8", 8, "puff");
       }
-      toast("Der König ruft seine Kinder.");
+      toast(b.name + " ruft Verstärkung.");
     }
     // Kontakt
     [S.spieler, S.partner].forEach(function (p) {
@@ -1645,7 +2098,7 @@
     meta.bestesGebiet = Math.max(meta.bestesGebiet, S.gebiet);
     if (letzter) {
       S.siegTimer = 1.9;
-      toast("Der Wurzelkönig ist gefallen!");
+      toast((b.name || "Der Wächter") + " ist gefallen!");
     } else {
       S.welt.torOffen = true;
       if (S.welt.tor) S.welt.tor.offen = true;
@@ -2018,7 +2471,7 @@
     if (!S.welt) return "";
     var geb = GEBIETE[S.gebiet] || GEBIETE[0];
     if (S.boss && S.boss.tot) {
-      return S.gebiet >= GEBIETE.length - 1 ? "Der Wurzelkönig ist besiegt" : "Das Tor ist offen – nach Osten";
+      return S.gebiet >= GEBIETE.length - 1 ? "Alle Gebiete sind bezwungen" : "Das Tor ist offen – nach Osten";
     }
     if (S.boss && S.boss.aktiv) return "Besiege " + S.boss.name;
     if (S.schwelle > 0 && S.kills < S.schwelle) {
@@ -3482,10 +3935,10 @@
     dom.pauseKnopf.hidden = true;
     dom.lagerKnopfOben.hidden = false;
     var gewonnen = e.grund === "gewonnen";
-    dom.ergebnisMarke.textContent = gewonnen ? "DER WALD ATMET AUF" : "DER WALD HAT GEWONNEN";
-    dom.ergebnisTitel.textContent = gewonnen ? "Der König fällt" : "Zurück ins Lager";
+    dom.ergebnisMarke.textContent = gewonnen ? "SECHS GEBIETE FREI" : "DER STURM HAT GEWONNEN";
+    dom.ergebnisTitel.textContent = gewonnen ? "Der letzte Wächter fällt" : "Zurück ins Lager";
     dom.ergebnisText.textContent = gewonnen
-      ? "Flüsterwald, Glutschlucht und Wurzelthron sind bezwungen. Deine Glut und dein Gold bleiben – die Schmiede wartet auf den nächsten Lauf."
+      ? GEBIETE.map(function (g) { return g.name; }).join(", ") + " sind bezwungen. Deine Glut und dein Gold bleiben – die Schmiede wartet auf den nächsten Lauf."
       : "Deine Glut bleibt. Die Schmiede macht daraus dauerhafte Stärke – beim nächsten Mal wird es leichter.";
     dom.ergebnisWerte.innerHTML =
       '<div><b>' + e.kills + '</b><span>Gegner</span></div>' +

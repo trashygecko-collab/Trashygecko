@@ -260,11 +260,12 @@ html[data-stil="maedchen"] figure.geraet figcaption,html[data-stil="maedchen"] f
         var gesehen = {};
         kopf.forEach(function (e) { gesehen[e.href] = true; });
         var spiele = [];
-        doc.querySelectorAll(".spiele-kacheln a").forEach(function (a) {
+        doc.querySelectorAll(".karten a.karte").forEach(function (a) {
           var href = (a.getAttribute("href") || "").trim();
           if (!/\.html$/i.test(href) || href === "zoll.html" || gesehen[href]) return;
           gesehen[href] = true;
-          spiele.push({ href: href, name: a.textContent.trim() });
+          var name = a.querySelector(".karte-name");
+          spiele.push({ href: href, name: (name || a).textContent.trim() });
         });
         spiele.sort(function (a, b) { return a.name.localeCompare(b.name, "de"); });
         fuelle(kopf.concat(spiele));

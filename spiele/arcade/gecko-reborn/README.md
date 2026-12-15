@@ -1,8 +1,9 @@
 # Gecko Reborn
 
 Kleines Pixel-Roguelite für die TrashyGecko-Spielhalle: ein Lauf führt vom Lager
-durch den Flüsterwald in die Wurzelarena. Tod und Sieg bringen Glut und Gold;
-im Lager verbessert man sich dauerhaft und startet sofort den nächsten Versuch.
+durch sechs Gebiete – Flüsterwald, Glutschlucht, Wurzelthron, Kristallhöhlen,
+versunkene Ruinen und Sturmklippen. Tod und Sieg bringen Glut und Gold; im Lager
+verbessert man sich dauerhaft und startet sofort den nächsten Versuch.
 
 - Einzelspieler läuft vollständig offline, ohne Connector und ohne CDN.
 - Online-Koop für genau zwei Geräte über den Connector (Schnittstelle 2.0).
@@ -125,7 +126,29 @@ Identität und Transport.
   Stamm im Weg (Seite wird gemerkt, damit nichts pendelt). Klemmt die Figur
   trotzdem, gibt sie das Ziel nach 1,1 s auf.
 
-## Schwierigkeitskurve der drei Gebiete
+## Sechs Gebiete (2.3.0)
+
+Die drei alten Gebiete sind unverändert. Dahinter liegen drei neue, jedes mit
+eigenem Weg, eigenen Hindernissen, Gegnern und Wächter:
+
+| Gebiet | Fläche | Weg | Besonderheit | Wächter |
+| --- | --- | --- | --- | --- |
+| 4 Kristallhöhlen | 2800 × 1700 | 5065 px | Kristallgruppen als Hindernis und Leuchtpunkte, enge Felsnadeln | Kristallwächter |
+| 5 Versunkene Ruinen | 3000 × 1800 | 5354 px | Wasserbecken auf dem Weg bremsen auf 58 %, Säulen und Mauerreste | Tempelwächter |
+| 6 Sturmklippen | 3200 × 1600 | 5086 px | Windfelder schieben mit 54 px/s zur Seite, schmale Grate | Sturmriese |
+
+- Jeder Weg hat 16–17 Stützpunkte und acht Gegnerabschnitte; die Zahl steigt
+  nach hinten, Elite-Gegner gibt es erst ab der zweiten Hälfte.
+- Neue Gegnertypen: Kristallkriecher, Höhlenflatterer, Kristallgeist,
+  Sporenwächter, Sumpfschleim, Wassergeist, Mooswolf, Klippenkrabbe,
+  Sturmflatterer, Windgeist. Sie nutzen die vorhandenen Verhaltensweisen
+  (Wolf, Golem, Geist) mit eigenen Werten und Bildern.
+- Wasser und Wind rechnet jedes Gerät aus derselben Welt; sie stehen im
+  Seed-Aufbau und brauchen keine Netzwerkdaten.
+- Nach dem sechsten Wächter endet der Lauf mit dem Siegbildschirm
+  („Sechs Gebiete frei“).
+
+## Schwierigkeitskurve der sechs Gebiete
 
 `GEBIET_STAERKE` in `js/spiel.js` multipliziert die Grundwerte der Gegnertypen:
 
@@ -134,6 +157,9 @@ Identität und Transport.
 | Flüsterwald (1) | 1,00 | 1,00 | 1,00 | 1,16 s | 0,92 | – | 1,00 / 1,05 s |
 | Glutschlucht (2) | 1,45 | 1,30 | 1,10 | 0,88 s | 1,12 | 12 % | 1,15 / 0,92 s |
 | Wurzelthron (3) | 2,10 | 1,62 | 1,18 | 0,69 s | 1,30 | 34 % | 1,35 / 0,80 s |
+| Kristallhöhlen (4) | 2,55 | 1,72 | 1,22 | 0,65 s | 1,36 | 36 % | 1,34 / 0,77 s |
+| Versunkene Ruinen (5) | 2,95 | 1,82 | 1,26 | 0,61 s | 1,42 | 38 % | 1,42 / 0,74 s |
+| Sturmklippen (6) | 3,40 | 1,92 | 1,30 | 0,57 s | 1,50 | 40 % | 1,50 / 0,71 s |
 
 Dazu kommen Verhalten: Wölfe setzen ab Gebiet 2 ein zweites Mal nach,
 Sporenpilze schießen Fächer aus zwei bzw. drei Sporen, Steinwächter schlagen
@@ -156,7 +182,7 @@ einen goldenen Ring am Boden. Die Wächter selbst skalieren mit
   0 = zusätzlich weniger Partikel und kleinere Innenauflösung). Auf schwachen
   Geräten sinkt sie nach etwa einer Sekunde Dauerlast, auf schnellen steigt sie
   wieder. Ein einzelner Ausreißer schaltet nichts herunter.
-- Beide Spieler laden dieselbe Skriptfassung (`js/spiel.js?v=2.2.1`). Eine im
+- Beide Spieler laden dieselbe Skriptfassung (`js/spiel.js?v=2.3.0`). Eine im
   Browser zwischengespeicherte alte Fassung wird dadurch nicht mehr verwendet.
 
 ## Messungen 4. Dezember 2026 (2.2.0)

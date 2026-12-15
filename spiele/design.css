@@ -467,9 +467,16 @@ html[data-stil="buben"] body.connector-seite .smiley-panel {
   background: var(--tg-flaeche-2);
   border-color: var(--tg-rahmen);
 }
+/* Reiter im Smiley-Panel tragen dieselbe Eingabefarbe wie das Suchfeld.
+   Nur Mädchen; Buben behalten ihre bisherige Fläche. */
+html[data-stil="maedchen"] body.connector-seite .smiley-tab {
+  background: var(--tg-eingabe, var(--tg-flaeche-2));
+  border-color: var(--tg-rahmen);
+  color: var(--tg-akzent);
+}
 html[data-stil="maedchen"] body.connector-seite .smiley-tab.aktiv,
 html[data-stil="buben"] body.connector-seite .smiley-tab.aktiv {
-  background: var(--tg-flaeche-3);
+  background: var(--tg-eingabe, var(--tg-flaeche-3));
   border-color: var(--tg-akzent);
   color: var(--tg-akzent);
 }
@@ -878,7 +885,7 @@ html[data-stil] body.connector-seite button:hover:not(:disabled) {
 html[data-stil] body.connector-seite input,
 html[data-stil] body.connector-seite select,
 html[data-stil] body.connector-seite textarea {
-  background: var(--c-flaeche-2);
+  background: var(--tg-eingabe, var(--c-flaeche-2));
   border-color: var(--c-rahmen);
   color: var(--c-text);
 }

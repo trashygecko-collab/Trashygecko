@@ -35,11 +35,11 @@
           <p class="start-marke">KLEINES ROGUELITE · GROSSE RÜCKKEHR</p>
           <h1 class="start-titel">GECKO <em>REBORN</em></h1>
           <p class="start-claim">Ein Wald, ein Lager, ein ewiger Kreis aus Scheitern und Wachsen.</p>
-          <p class="start-text">Drei Gebiete, ein Weg: Flüsterwald, Glutschlucht und Wurzelthron. Sammle Glut, schmiede dein Schwert und stelle dich dem Wurzelkönig. Stirbst du, behältst du Glut und Gold – und kommst stärker zurück.</p>
+          <p class="start-text">Sechs Gebiete, ein Weg: Flüsterwald, Glutschlucht und Wurzelthron, dann Kristallhöhlen, versunkene Ruinen und die Sturmklippen. Sammle Glut, schmiede dein Schwert und stelle dich dem Wächter jedes Gebiets. Stirbst du, behältst du Glut und Gold – und kommst stärker zurück.</p>
         </div>
         <div class="start-held__bild">
           <canvas id="startVorschau" width="390" height="190" aria-label="Vorschau der gewählten Welt"></canvas>
-          <span class="start-stempel">DREI GEBIETE<br>EIN WEG</span>
+          <span class="start-stempel">SECHS GEBIETE<br>EIN WEG</span>
         </div>
       </div>
 
@@ -64,8 +64,10 @@
             <p class="abschnitt">Dein Lauf</p>
             <div class="start-weg">
               <div class="start-weg__schritt"><span>1</span><b>Lager</b><small>Glut ausgeben, Begleiter wählen.</small></div>
-              <div class="start-weg__schritt"><span>2</span><b>Flüsterwald</b><small>Kämpfen, Truhen öffnen, Tor aufstoßen.</small></div>
-              <div class="start-weg__schritt"><span>3</span><b>Wurzelarena</b><small>Den Wurzelkönig bezwingen.</small></div>
+              <div class="start-weg__schritt"><span>2</span><b>Flüsterwald · Glutschlucht · Wurzelthron</b><small>Drei alte Gebiete, drei Wächter, drei Tore.</small></div>
+              <div class="start-weg__schritt"><span>3</span><b>Kristallhöhlen</b><small>Leuchtende Gänge, enge Felsnadeln, Kristallwächter.</small></div>
+              <div class="start-weg__schritt"><span>4</span><b>Versunkene Ruinen</b><small>Wasserbecken, Säulen und der Tempelwächter.</small></div>
+              <div class="start-weg__schritt"><span>5</span><b>Sturmklippen</b><small>Schmale Grate im Wind – und der Sturmriese.</small></div>
             </div>
           </div>
         </div>
@@ -103,7 +105,7 @@
       </div>
 
       <footer class="start-fuss">
-        <p class="start-version">Version 2.2.0 · Steuerung gilt für beide Spieler</p>
+        <p class="start-version">Version 2.3.0 · Steuerung gilt für beide Spieler</p>
         <p><b>PC</b> WASD laufen · Maus/Leertaste angreifen (halten lädt auf) · Q Spezial · E ausweichen · Esc Pause</p>
         <p><b>Handy</b> Spielfeld tippen oder ziehen · Gegner antippen · Schock und Ausweichen unten rechts · Steuerung oben wählbar (Spielfeld oder Tasten), gilt auch im Online-Koop.</p>
       </footer>
@@ -118,7 +120,7 @@
       </div>
       <div class="hud-mitte">
         <div id="bossLeiste" class="boss-leiste" hidden>
-          <span id="bossName">Wurzelkönig</span>
+          <span id="bossName">Wächter</span>
           <div><i id="bossBalken"></i></div>
         </div>
         <p id="zielText" class="hud-ziel">Sammle Glut im Flüsterwald</p>
@@ -244,13 +246,13 @@
     <div id="hinweis" class="reborn-toast" hidden aria-live="polite"></div>
   </main>
 
-  <p class="reborn-fussnote">Handgezeichnete Figuren · Drei Gebiete · Schmiede, Talente und Begleiter · Der Fortschritt bleibt erhalten.</p>
+  <p class="reborn-fussnote">Handgezeichnete Figuren · Sechs Gebiete · Schmiede, Talente und Begleiter · Der Fortschritt bleibt erhalten.</p>
 </div>
 
 <script src="../../stil.js"></script>
 <script src="../../spiel-start.js"></script>
-<script src="js/grafik.js?v=2.2.1"></script>
-<script src="js/spiel.js?v=2.2.1"></script>
+<script src="js/grafik.js?v=2.3.0"></script>
+<script src="js/spiel.js?v=2.3.0"></script>
 <script src="../../zurueck.js" data-kein-knopf="1"></script>
 </body>
 </html>

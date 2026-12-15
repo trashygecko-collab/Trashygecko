@@ -2,8 +2,8 @@
    HALMA – Computergegner
 
    Drei Stufen, alle mit denselben Regeln wie Menschen:
-   * leicht – bewertet jeden Zug grob und wählt unter den brauchbaren einen
-     aus, damit Anfänger mitkommen.
+   * leicht – wählt unter den fast gleich guten Zügen einen aus (nicht
+     immer den besten), damit Anfänger mitkommen.
    * mittel – nimmt den besten Zug nach vollständiger Bewertung (Fortschritt,
      Sprungketten, Figuren im Ziel).
    * schwer – prüft zusätzlich die beste Antwort des Gegners und meidet Züge,
@@ -108,13 +108,40 @@
     return w;
   }
 
+  /* Gegnerische Figuren im eigenen Ziel, die keinen Zug mehr haben.
+     Sie können nur heraus, wenn der Spieler eine Figur aus dem Weg zieht.
+     Zählt nur kurz vor Schluss (Ziel fast voll), sonst wären die Figuren
+     in der Startecke des Gegners ein falscher Alarm. */
+  function gefangeneGegner(brett, belegung, varianteId, spieler) {
+    var R = HB.Regeln;
+    var zone = R.zielZone(brett, spieler);
+    var liste = [];
+    for (var i = 0; i < zone.length; i++) {
+      var f = zone[i], v = belegung[f];
+      if (v >= 0 && v !== spieler && R.zuegeVon(brett, belegung, varianteId, f).length === 0) {
+        liste.push(f);
+      }
+    }
+    return liste;
+  }
+
   /* Alle Züge mit Wert, absteigend sortiert. */
   function kandidaten(brett, belegung, varianteId, spieler) {
     var R = HB.Regeln;
+    var zone = R.zielZone(brett, spieler);
+    var endspiel = R.imZiel(brett, belegung, spieler) >= zone.length - 3;
+    var vorherGefangen = endspiel ? gefangeneGegner(brett, belegung, varianteId, spieler).length : 0;
     var zuege = R.alleZuege(brett, belegung, varianteId, spieler);
     var liste = zuege.map(function (zug) {
       var nachher = R.ziehe(belegung, zug);
-      return { zug: zug, wert: zugWert(brett, belegung, nachher, spieler, zug), nachher: nachher };
+      var wert = zugWert(brett, belegung, nachher, spieler, zug);
+      if (endspiel) {
+        /* Eine gefangene Figur im eigenen Ziel muss erst wieder heraus können,
+           sonst ist das Ziel nicht zu füllen. Befreien belohnen, Einsperren meiden. */
+        var nachherGefangen = gefangeneGegner(brett, nachher, varianteId, spieler).length;
+        wert += (vorherGefangen - nachherGefangen) * 500;
+      }
+      return { zug: zug, wert: wert, nachher: nachher };
     });
     liste.sort(function (a, b) { return b.wert - a.wert; });
     return liste;
@@ -126,10 +153,13 @@
     var liste = kandidaten(brett, belegung, varianteId, spieler);
     if (!liste.length) return null;
     if (stufe === "leicht") {
-      /* Nicht der beste Zug jedes Mal – aber nie ein schlechter. */
-      var grenze = Math.max(1, Math.ceil(liste.length * 0.45));
-      var i = Math.floor(zuf() * grenze);
-      return liste[i].zug;
+      /* Nicht der beste Zug jedes Mal – aber nur Züge, die fast so viel
+         bringen wie der beste und wirklich vorankommen. */
+      var beste = liste[0].wert;
+      var nah = liste.filter(function (k) { return k.wert >= beste - 4 && k.wert > 0; });
+      if (!nah.length) return liste[0].zug;
+      var grenze = Math.min(nah.length, 4);
+      return nah[Math.floor(zuf() * grenze)].zug;
     }
     if (stufe !== "schwer") return liste[0].zug;
 

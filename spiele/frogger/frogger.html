@@ -678,8 +678,19 @@ function neueBahnen(){
   const teile=[];
   const schritt=b.breite+b.abstand;
   const palette=b.art==="lkw"?LKW_FARBEN:AUTO_FARBEN;
+  /* Die Spur direkt vor der Startwiese beginnt mit einer Lücke um die
+     Startspalte. Sonst steht dort beim Levelstart ein Fahrzeug und der
+     erste Vorwärtssprung landet ohne Chance im Auto. */
+  let startX=-b.breite;
+  if(b.reihe===START_ZEILE-1){
+   const mitte=6*Z+Z/2, halb=10, rand=24;
+   const erster=b.richtung>0
+    ? mitte+halb+rand-b.abstand-b.breite
+    : mitte-halb-rand+b.abstand;
+   startX=erster-Math.ceil((erster+b.breite)/schritt)*schritt;
+  }
   let nr=0;
-  for(let x=-b.breite;x<W+b.breite;x+=schritt){
+  for(let x=startX;x<W+b.breite;x+=schritt){
    teile.push({x:x,y:b.reihe*Z+4,w:b.breite,h:Z-8,farbe:palette[nr%palette.length]});
    nr++;
   }

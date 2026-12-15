@@ -83,7 +83,7 @@
   function zugText(brett, zug) {
     if (!zug) return "";
     if (zug.art === "sprung") {
-      return "Sprung mit " + (zug.weg.length + 1) + " Feld(ern) Weite" +
+      return "Sprung mit " + (zug.weg.length + 1) + " Feldern Weite" +
         (zug.weg.length > 1 ? " – Kette über " + zug.weg.length + " Figuren" : "") + ".";
     }
     return "Ein Schritt auf das Nachbarfeld.";

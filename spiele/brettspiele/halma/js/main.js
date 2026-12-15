@@ -192,7 +192,7 @@
       var best = bestwert(a.id);
       b.innerHTML = "<b>" + a.titel + "</b><span>" + a.text.slice(0, 78) + "…</span>" +
         '<span class="best">' + (best ? "Bestwert: " + zuegeText(best) : "noch nicht gelöst") +
-        " · höchstens " + a.maxZuege + " Züge</span>";
+        " · höchstens " + zuegeText(a.maxZuege) + "</span>";
       b.addEventListener("click", function () { S.raetselId = a.id; aufgabenBauen(); });
       box.appendChild(b);
     });
@@ -271,7 +271,7 @@
     $("tippKnopf").hidden = false;
     $("loesungKnopf").hidden = false;
     zeichne();
-    lern("<b>" + a.titel + "</b> – " + a.text + " Höchstens " + a.maxZuege + " Züge.", 9000);
+    lern("<b>" + a.titel + "</b> – " + a.text + " Höchstens " + zuegeText(a.maxZuege) + ".", 9000);
   }
 
   function spielZeigen() {
@@ -343,10 +343,54 @@
 
   /* ---------------------------------------------------------- Feldlupe -- */
   /* Am Handy sind die 16×16-Felder nur gut 20 px breit – ein Daumen trifft
-     dann leicht das Nachbarfeld. Die Lupe zeigt den 5×5-Ausschnitt um das
-     angetippte Feld vergrößert (60 px je Feld); erst der zweite Tipp wählt.
-     Sie erscheint nur, wo die Felder wirklich schmal sind (unter 26 px). */
-  var LUPE_WEITE = 5;
+     dann leicht das Nachbarfeld. Die Lupe zeigt den Ausschnitt um das
+     angetippte Feld vergrößert; erst der zweite Tipp wählt. Sie erscheint
+     nur, wo die Felder wirklich schmal sind (unter 26 px). Sie legt sich
+     in den freien Streifen über oder unter das Brett, damit das Spielfeld
+     sichtbar bleibt: 5×5, wenn dort genug Platz ist, sonst 3×3 mit großen
+     Feldern. Reicht der Platz für keins von beiden, steht sie über dem
+     Finger. */
+  var LUPE_ZELLEN = 56;
+  var LUPE_MINDESTZELLE = 40;
+  /* Maße ohne Gitter (Rahmen, Polster, Kopfzeile) – gemessen am Aufbau. */
+  var LUPE_RAHMEN_B = 14, LUPE_RAHMEN_H = 47;
+
+  function lupeGitterMass(weite, zelle) {
+    return {
+      breite: weite * zelle + (weite - 1) * 2 + LUPE_RAHMEN_B,
+      hoehe: weite * zelle + (weite - 1) * 2 + LUPE_RAHMEN_H
+    };
+  }
+
+  /* Freier Streifen über oder unter dem Brett, in dem die Lupe das Brett
+     nicht verdeckt. */
+  function lupeBahn() {
+    var el = $("brett");
+    if (!el) return null;
+    var b = el.getBoundingClientRect();
+    var rand = 8, luecke = 8;
+    var oben = Math.floor(b.top - rand - luecke);
+    var unten = Math.floor(window.innerHeight - b.bottom - rand - luecke);
+    return {
+      seite: oben >= unten ? "oben" : "unten",
+      hoehe: Math.max(oben, unten),
+      breite: Math.max(0, window.innerWidth - rand * 2),
+      rand: rand, luecke: luecke, brett: b
+    };
+  }
+
+  function lupeAnordnung(bahn) {
+    if (!bahn) return null;
+    var weiten = [5, 3];
+    for (var k = 0; k < weiten.length; k++) {
+      var w = weiten[k];
+      var zelleB = Math.floor((bahn.breite - LUPE_RAHMEN_B - (w - 1) * 2) / w);
+      var zelleH = Math.floor((bahn.hoehe - LUPE_RAHMEN_H - (w - 1) * 2) / w);
+      var zelle = Math.min(LUPE_ZELLEN, zelleB, zelleH);
+      if (zelle >= LUPE_MINDESTZELLE) return { weite: w, zelle: zelle, seite: bahn.seite, bahn: bahn };
+    }
+    return null;
+  }
 
   function feldBreite() {
     var el = $("brett");
@@ -390,33 +434,54 @@
     var r = HB.Brett.rahmen(S.brett);
     var spalten = r.breite, reihen = r.hoehe;
     var i = S.lupeMitte;
-    var halb = (LUPE_WEITE - 1) / 2;
-    var x0 = Math.min(Math.max((i % spalten) - halb, 0), Math.max(spalten - LUPE_WEITE, 0));
-    var y0 = Math.min(Math.max(Math.floor(i / spalten) - halb, 0), Math.max(reihen - LUPE_WEITE, 0));
+    var bahn = lupeBahn();
+    var anordnung = lupeAnordnung(bahn);
+    var weite = anordnung ? anordnung.weite : 5;
+    var zelle = anordnung ? anordnung.zelle : LUPE_ZELLEN;
+    var halb = (weite - 1) / 2;
+    var x0 = Math.min(Math.max((i % spalten) - halb, 0), Math.max(spalten - weite, 0));
+    var y0 = Math.min(Math.max(Math.floor(i / spalten) - halb, 0), Math.max(reihen - weite, 0));
     g.innerHTML = "";
-    for (var yy = 0; yy < LUPE_WEITE; yy++) {
-      for (var xx = 0; xx < LUPE_WEITE; xx++) {
+    g.style.gridTemplateColumns = "repeat(" + weite + ", " + zelle + "px)";
+    g.style.gridAutoRows = zelle + "px";
+    for (var yy = 0; yy < weite; yy++) {
+      for (var xx = 0; xx < weite; xx++) {
         var idx = (y0 + yy) * spalten + (x0 + xx);
-        var zelle = document.createElement("div");
-        zelle.className = "lupe-zelle" + (idx === i ? " mitte" : "");
-        zelle.dataset.i = String(idx);
-        zelle.setAttribute("role", "button");
-        zelle.tabIndex = 0;
+        var z = document.createElement("div");
+        z.className = "lupe-zelle" + (idx === i ? " mitte" : "");
+        z.dataset.i = String(idx);
+        z.setAttribute("role", "button");
+        z.tabIndex = 0;
         var original = quelle.children[idx];
-        if (original) zelle.appendChild(original.cloneNode(true));
-        g.appendChild(zelle);
+        if (original) z.appendChild(original.cloneNode(true));
+        g.appendChild(z);
       }
     }
     g.setAttribute("aria-label", "Vergrößerung um " + feldName(i));
     if (!lupeOffen()) l.hidden = false;
     var box = l.getBoundingClientRect();
-    var py = S.lupePunkt.y;
-    /* Waagerecht immer mittig: so liegt die Lupe bei jedem Finger weit
-       genug vom Bildrand entfernt und das Feld bleibt ganz sichtbar. */
-    var links = Math.max((window.innerWidth - box.width) / 2, 8);
-    var oben = py - box.height - 18;              // über dem Finger
-    if (oben < 8) oben = Math.min(py + 26, window.innerHeight - box.height - 8);
-    if (oben < 8) oben = 8;
+    var vw = window.innerWidth, vh = window.innerHeight, rand = 8;
+    var px = S.lupePunkt.x, py = S.lupePunkt.y;
+    var links, oben;
+    if (anordnung) {
+      var feld = quelle.children[i];
+      if (feld) {
+        var fb = feld.getBoundingClientRect();
+        px = fb.left + fb.width / 2;
+      }
+      links = Math.min(Math.max(px - box.width / 2, rand), Math.max(rand, vw - box.width - rand));
+      var b = bahn.brett;
+      oben = anordnung.seite === "oben"
+        ? b.top - box.height - bahn.luecke
+        : b.bottom + bahn.luecke;
+      oben = Math.min(Math.max(oben, rand), Math.max(rand, vh - box.height - rand));
+    } else {
+      /* Kein Platz neben dem Brett: mittig über dem Finger. */
+      links = Math.max((vw - box.width) / 2, rand);
+      oben = py - box.height - 18;
+      if (oben < rand) oben = Math.min(py + 26, vh - box.height - rand);
+      if (oben < rand) oben = rand;
+    }
     l.style.left = Math.round(links) + "px";
     l.style.top = Math.round(oben) + "px";
   }
@@ -452,6 +517,9 @@
   function lupeGitterKlick(ev) {
     var z = ev.target.closest(".lupe-zelle");
     if (!z) return;
+    /* Der Tipp ist erledigt: nicht zum Rahmen weiterreichen – der würde
+       die Lupe nach dem Schließen sofort wieder öffnen. */
+    ev.stopPropagation();
     lupeZu();
     feldKlick(Number(z.dataset.i));
   }
@@ -486,7 +554,7 @@
       el.className = "feld";
       el.innerHTML = "";
       if (ziele[i] !== undefined || startFelder[i]) el.classList.add("zone");
-      if (startFelder[i]) el.classList.add("start");
+      if (startFelder[i]) el.classList.add("startzone");
       if (marken[i] === "sprung") el.classList.add("mark", "sprung");
       else if (marken[i]) el.classList.add("mark");
       if (letzteFelder[i]) el.classList.add("letzter");
@@ -513,11 +581,13 @@
     $("zugMarke").textContent = S.modus === "raetsel"
       ? "Zug " + S.raetselZuege + " / " + S.zugLimit
       : "Zug " + S.zugNr;
-    $("dranMarke").textContent = S.sieger >= 0 ? "Partie beendet"
-      : (S.modus === "raetsel" ? (S.raetselZuege + " von " + S.zugLimit + " Zügen")
-        : (dran ? (S.online && S.current === serverPlatz()
-          ? "Du bist dran" : nameVon(S.current) + " ist dran") : "–"));
-    $("dranMarke").classList.toggle("dran", S.sieger < 0);
+    $("dranMarke").textContent = S.online && S.onlineWeg
+      ? "Verbindung unterbrochen – versuche erneut …"
+      : (S.sieger >= 0 ? "Partie beendet"
+        : (S.modus === "raetsel" ? (S.raetselZuege + " von " + (S.zugLimit === 1 ? "1 Zug" : S.zugLimit + " Zügen"))
+          : (dran ? (S.online && S.current === serverPlatz()
+            ? "Du bist dran" : nameVon(S.current) + " ist dran") : "–")));
+    $("dranMarke").classList.toggle("dran", S.sieger < 0 && !(S.online && S.onlineWeg));
 
     letzterText();
     spielerZeichnen();
@@ -764,7 +834,7 @@
       S.sieger = 0;
       apiEnde("verloren");
       dialog("Zuglimit erreicht",
-        "<p>Die Aufgabe war in " + S.zugLimit + " Zügen nicht geschafft. " +
+        "<p>Die Aufgabe war in " + (S.zugLimit === 1 ? "einem Zug" : S.zugLimit + " Zügen") + " nicht geschafft. " +
         "Versuch es noch einmal – oder schau dir den Tipp an.</p>",
         [["Nochmal", function () { dialogZu(); raetselStarten(a.id); }],
          ["Zum Menü", function () { dialogZu(); zumMenue(); }]]);
@@ -830,6 +900,8 @@
   function onlineStarten() {
     S.online = true;
     S.modus = "online";
+    S.onlineWeg = false;
+    S.holeLaeuft = false;
     $("menue").hidden = true;
     $("spielbereich").hidden = false;
     $("spielerbereich").hidden = true;
@@ -878,22 +950,49 @@
       if (d.game) uebernehmen(d.game);
       return d;
     } catch (e) {
-      if (!still) lern(e.message, 5000);
+      if (!still) meldung(onlineFehlerText(e), 5000);
       return null;
     } finally {
       S.busy = false;
     }
   }
 
+  /* Fehlertext für den Spieler: ein Netzabbruch ist kein „Failed to fetch“. */
+  function onlineFehlerText(e) {
+    var text = (e && e.message) || "";
+    if (!text || /Failed to fetch|NetworkError|Load failed|Netzwerkfehler|abort|abgebrochen/i.test(text) ||
+        (e && (e.name === "AbortError" || e.name === "TypeError"))) {
+      return "Keine Verbindung zum Spielraum – bitte kurz warten, es wird automatisch erneut versucht.";
+    }
+    return text;
+  }
+
+  /* Verbindung weg: Das Brett bleibt stehen, die Kopfzeile sagt warum. */
+  function onlineGetrennt() {
+    if (S.onlineWeg || !S.online) return;
+    S.onlineWeg = true;
+    $("dranMarke").textContent = "Verbindung unterbrochen – versuche erneut …";
+    $("dranMarke").classList.remove("dran");
+  }
+
   async function hole() {
+    /* Keine überlappenden Abfragen: nach einer Funkstörung könnten sonst
+       mehrere Antworten kreuzweise eintreffen und einen alten Stand über
+       den neuen schreiben. */
+    if (S.holeLaeuft) return null;
+    S.holeLaeuft = true;
     try {
       var d = await onlineFetch(API + "?room=" + encodeURIComponent(S.room) + "&id=" + encodeURIComponent(S.ich),
         { cache: "no-store" });
+      if (!S.online) return null;    // inzwischen zum Menü zurückgegangen
       if (d.game) {
+        var wiederDa = S.onlineWeg;
+        S.onlineWeg = false;
         uebernehmen(d.game);
+        if (wiederDa) meldung("Verbindung wieder da – die Partie läuft weiter.", 2600);
         return d.game;
       }
-      if (S.online) warteAufEroeffnung();
+      warteAufEroeffnung();
     } catch (e) {
       var text = (e && e.message) || "";
       /* Nur ein endgültiges Nein des Servers beendet das Abfragen: Raum weg
@@ -904,11 +1003,16 @@
         clearInterval(S.pollUhr);
         S.pollUhr = null;
         S.game = null;
+        S.onlineWeg = false;
         warteAufEroeffnung();
         $("menueHinweis").textContent = "Der Spielraum ist weg – „" + text +
           "“. Bitte im Chat neu beitreten.";
         meldung("Verbindung zum Spielraum verloren – bitte im Chat neu beitreten.", 6000);
+      } else if (!/zuerst .*beitreten/i.test(text)) {
+        onlineGetrennt();
       }
+    } finally {
+      S.holeLaeuft = false;
     }
     return null;
   }
@@ -1036,6 +1140,8 @@
     S.pausiert = false;
     S.sieger = -1;
     S.online = false;
+    S.onlineWeg = false;
+    S.holeLaeuft = false;
     S.endeGezeigt = false;
     $("menue").hidden = false;
     $("spielbereich").hidden = true;
