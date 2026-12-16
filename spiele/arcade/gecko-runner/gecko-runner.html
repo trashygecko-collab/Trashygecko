@@ -7,7 +7,7 @@
 <title>Gecko Runner – TrashyGecko Arcade</title>
 <link rel="stylesheet" href="../../schrift.css">
 <link rel="stylesheet" href="../../spiel-start.css">
-<link rel="stylesheet" href="gecko-runner.css">
+<link rel="stylesheet" href="gecko-runner.css?v=1.1.0">
 </head>
 <body data-gr-stil="normal" data-tg-online="geckorunner">
 <!-- Connector-Anbindung: /api/geckorunner. Dieses Spiel ruft den Endpunkt nie selbst auf; die Brücke im Connector vermittelt. -->
@@ -65,6 +65,21 @@
             <strong id="startRekord">0 m</strong>
             <span id="startRekordMuenzen">0 Münzen</span>
           </div>
+          <p class="gr-stil-titel">Figur wählen</p>
+          <div class="gr-stil-wahl" data-gr-stil-wahl role="group" aria-label="Figur wählen">
+            <button type="button" class="gr-stil-knopf" data-gr-stil-wert="normal" aria-pressed="true" aria-label="Figur Klassisch">
+              <canvas class="gr-stil-vorschau" data-gr-vorschau="normal" width="264" height="176" aria-hidden="true"></canvas>
+              <span class="gr-stil-name">Klassisch</span>
+            </button>
+            <button type="button" class="gr-stil-knopf" data-gr-stil-wert="maedchen" aria-pressed="false" aria-label="Figur Mädchen">
+              <canvas class="gr-stil-vorschau" data-gr-vorschau="maedchen" width="264" height="176" aria-hidden="true"></canvas>
+              <span class="gr-stil-name">Mädchen</span>
+            </button>
+            <button type="button" class="gr-stil-knopf" data-gr-stil-wert="buben" aria-pressed="false" aria-label="Figur Buben">
+              <canvas class="gr-stil-vorschau" data-gr-vorschau="buben" width="264" height="176" aria-hidden="true"></canvas>
+              <span class="gr-stil-name">Buben</span>
+            </button>
+          </div>
           <button type="button" id="startKnopf" class="arcade-knopf arcade-knopf--haupt gr-start-knopf">SOLO STARTEN</button>
           <div class="gr-start-optionen">
             <button type="button" id="geistKnopf" class="arcade-knopf gr-option" aria-pressed="true">Rekord-Geist: An</button>
@@ -87,6 +102,21 @@
           <h2 class="gr-blatt-titel">Zwei Geckos, eine Strecke</h2>
           <p id="lobbyText" class="gr-blatt-text">Warte auf deinen Gegner …</p>
           <div id="lobbyPaare" class="gr-lobby-paare"></div>
+          <p class="gr-stil-titel">Figur wählen</p>
+          <div class="gr-stil-wahl" data-gr-stil-wahl role="group" aria-label="Figur wählen">
+            <button type="button" class="gr-stil-knopf" data-gr-stil-wert="normal" aria-pressed="true" aria-label="Figur Klassisch">
+              <canvas class="gr-stil-vorschau" data-gr-vorschau="normal" width="264" height="176" aria-hidden="true"></canvas>
+              <span class="gr-stil-name">Klassisch</span>
+            </button>
+            <button type="button" class="gr-stil-knopf" data-gr-stil-wert="maedchen" aria-pressed="false" aria-label="Figur Mädchen">
+              <canvas class="gr-stil-vorschau" data-gr-vorschau="maedchen" width="264" height="176" aria-hidden="true"></canvas>
+              <span class="gr-stil-name">Mädchen</span>
+            </button>
+            <button type="button" class="gr-stil-knopf" data-gr-stil-wert="buben" aria-pressed="false" aria-label="Figur Buben">
+              <canvas class="gr-stil-vorschau" data-gr-vorschau="buben" width="264" height="176" aria-hidden="true"></canvas>
+              <span class="gr-stil-name">Buben</span>
+            </button>
+          </div>
           <button type="button" id="lobbyStartKnopf" class="arcade-knopf arcade-knopf--haupt" hidden>RENNEN STARTEN</button>
           <p id="lobbyHinweis" class="gr-blatt-hinweis">Beide laufen auf derselben Strecke. Wer zuerst scheitert, verliert.</p>
           <button type="button" id="lobbyVerlassen" class="arcade-knopf arcade-knopf--zweit">Zum Chat</button>
@@ -155,8 +185,8 @@
 
 <script src="../../stil.js"></script>
 <script src="../../spiel-start.js"></script>
-<script src="js/grafik.js?v=1.0.0"></script>
-<script src="js/spiel.js?v=1.0.0"></script>
+<script src="js/grafik.js?v=1.1.0"></script>
+<script src="js/spiel.js?v=1.1.0"></script>
 <script src="../../zurueck.js" data-kein-knopf="1"></script>
 </body>
 </html>

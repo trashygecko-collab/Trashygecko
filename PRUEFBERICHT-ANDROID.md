@@ -490,3 +490,30 @@ Ausgeführt in `spiele/connector` (und nach `sync.py` in `spiele/connector-onlin
   **alten** `quiz.go` aus `sicherung/quizzeit-2026-11-24/` (nicht mehr vorhanden) trat derselbe Fehlschlag auf
   (6 Läufe, mindestens einer rot) – die Zeitsteuerung ist nicht die Ursache. Der Test
   gehört zum Moderator-Vorrat und wurde nicht verändert.
+---
+
+## 7. Gecko Runner: drei Figuren, Auswahl und Gegner-Geist, Prüfung am 16.12.2026 (Go-Tests und Chromium, kein Android-Gerät)
+
+Ausgeführt in `arbeit/temp/gecko-runner-2026-12-16` gegen den lokalen Connector auf
+`127.0.0.1:8917` (Chromium headless) und in beiden Go-Bäumen:
+
+- `figuren-e2e.cjs`: **46 Prüfungen grün**, 0 unerwartete Konsolenfehler. Je Figur
+  (`normal`, `maedchen`, `buben`) Auswahl im Startbildschirm, Speicherung in
+  `localStorage` `tg-stil`, drei animierte und unterschiedliche Vorschauen,
+  Lauf/Sprung/Rutsch, tödliche Kollision, Einzelspieler-Ergebnis; Mobil 390 × 844
+  mit Touch-Sprung und Touch-Rutschen, kein Querscrollen; Mehrspieler mit zwei echten
+  Connector-Clients: A wählt Mädchen, B wählt Buben, beide sehen die eigene Figur und
+  den Gegner-Geist in der Figur des anderen (`online.partner.stil`), Lobby zeigt beide;
+  Auswahl bleibt nach Neuladen erhalten.
+- `solo-e2e.cjs`: **64 Prüfungen grün**, 0 Konsolenfehler, inklusive 390 × 844 und
+  320 × 568 sowie `file://` ohne `/api/`-Aufrufe.
+- `online-e2e.cjs` und `online-tod-e2e.cjs` grün: Lobby, Start, Sync, Aufgabe, Revanche,
+  Reload/Resume, Distanz-/Münzen-/Gleichstands-/Karenz-Entscheidung, Todesanimation vor
+  dem Ergebnis; `collision-e2e.cjs`: 7/7 Hindernistypen tödlich.
+- `go test -run TestGeckoRunner .` in `spiele/connector/` und
+  `spiele/connector-online/` (beide Ablagen) grün, inklusive `TestGeckoRunnerStil`;
+  `python sync.py --pruefen` in beiden Ablagen synchron (283 gemeinsame Dateien).
+- Angesehen: Startvorschauen (Desktop und Mobil), Lauf/Sprung/Rutsch von Mädchen und
+  Buben, Mehrspieler-Screenshots mit beiden Geist-Figuren, normaler Gecko unverändert.
+- **Nicht geprüft:** echtes Android-Telefon; die Touch-Pfade liefen mit echten
+  Touch-/Pointer-Ereignissen in Chromium.

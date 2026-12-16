@@ -8,8 +8,12 @@ gegen einen Freund auf derselben Strecke.
 - Einzelspieler läuft vollständig offline (`file://` und Spielhalle, ohne
   Connector, ohne CDN).
 - Online-Rennen für genau zwei Geräte über den Connector (Schnittstelle 2.0).
-- Drei Stile über `TGStil`/`stil`: `normal`, `maedchen`, `buben` – gleiche
-  Mechanik, eigenes Aussehen. Kein eigener Stil-Schalter im Spiel.
+- Drei eigenständige Figuren über `TGStil`/`stil`: `normal` (bisheriger Gecko),
+  `maedchen` (niedliche Gecko-Figur mit großen Augen, Schleifchen, Rüschen und
+  Herzschwanz) und `buben` (cooler, sportlicher Gecko mit Kappe, Sneakern,
+  Zackenkamm und Blitzschwanz). Auswahl mit animierter Vorschau im
+  Startbildschirm und in der Online-Lobby; die Wahl wird über `TGStil`
+  gespeichert (`tg-stil`).
 - Canvas 2D ohne Framework; Grafik und Ton sind selbst gezeichnet bzw.
   synthetisiert (WebAudio), keine fremden Assets.
 
@@ -49,8 +53,12 @@ sind getrennt erfasst, damit beide gleichzeitig funktionieren.
 - Vier Gebiete: Wald (0–280 m), Wüste (280–620 m), Dschungel (620–980 m),
   Eis (ab 980 m, danach alle 380 m wiederholend), jeweils mit eigenem
   Parallax-Hintergrund und Boden.
-- Figur: Lauf-, Sprung-, Rutsch-, Treffer- und Sturz-/Spielende-Animation,
-  Schildkugel, Magnetspuren, Partikel (Staub, Münzfunken, Treffer, Konfetti).
+- Figuren: drei eigene Charaktere mit unterschiedlichen Gesichtern,
+  Silhouetten, Accessoires und Lauf-/Sprung-/Rutsch-/Trefferanimationen;
+  `normal` bleibt die bisherige Gecko-Zeichnung. Im Online-Rennen erscheint
+  der Gegner weiter als transparenter Geist, aber in seiner gewählten Figur.
+  Schildkugel, Magnetspuren und Partikel (Staub, Münzfunken, Treffer, Konfetti)
+  bleiben für alle Figuren gleich.
 - Ton: synthetische Musik und Effekte für Sprung, Landung, Rutschen, Münzen,
   Goldgecko, Schild, Magnet, Treffer, Spielende und Sieg; Ton und Musik sind
   getrennt abschaltbar.
@@ -63,6 +71,9 @@ Gespeichert wird unter `localStorage`:
   ist die Aufzeichnung des besten Laufs (Zeit, Distanz, Höhe, Ducken) für den
   Rekord-Geist.
 - `gecko-runner-optionen-v1`: `{ rekordGeist, ton, musik }`.
+- `tg-stil`: zentrale Stilwahl über `TGStil` (`klassisch` → `normal`,
+  `maedchen`, `buben`); die Figurenauswahl im Spiel schreibt dorthin und bleibt
+  so auch nach einem Neuladen erhalten.
 
 Der Rekord-Geist läuft als halbtransparente Figur entlang des gespeicherten
 Rekords und lässt sich auf dem Startbildschirm ein-/ausschalten.
@@ -87,9 +98,10 @@ GeckoRunner.aktion(name, daten)
 `start({})` startet einen Einzelspieler-Lauf. `start({ online: {...} })` wird
 von der Connector-Brücke mit `status: "invited" | "spiel" | "ergebnis"`,
 `rolle: "host" | "guest"`, `seed`, `startAt`, `eigeneId`, `eigeneName`,
-`partnerId`, `partnerName`, `jetzt` und optional
+`partnerId`, `partnerName`, `partnerStil`, `jetzt` und optional
 `resume: { distanz, muenzen, lebt, fertig, zeit }` aufgerufen. `zustand()`
-enthält kein `stil`-Feld (Spec 3.4).
+enthält kein `stil`-Feld (Spec 3.4); die eigene Figur steht in
+`einstellungen().stil`, die Figur des Gegners in `zustand().online.partner.stil`.
 
 Aktionen: `start`, `nochmal`, `sprung`, `ducken` (`{ an }`), `pause`,
 `weiter`, `onlineStand`, `onlineWeg`, `onlineAufgeben`, `onlineStarten`,
@@ -98,8 +110,8 @@ Aktionen: `start`, `nochmal`, `sprung`, `ducken` (`{ an }`), `pause`,
 (`{ seed, bisMeter }`, liefert die deterministische Planung mit Hindernissen,
 Münzen und Extras). Ereignisse: `geckorunner:bereit`, `geckorunner:ende`,
 `geckorunner:pausiert`, `geckorunner:weiter`; für die Brücke zusätzlich
-`geckorunner:onlineSync`, `onlineTot`, `onlineAufgeben`, `onlineStarten`,
-`onlineNochmal`, `onlineVerlassen`.
+`geckorunner:onlineSync`, `onlineTot`, `onlineStil`, `onlineAufgeben`,
+`onlineStarten`, `onlineNochmal`, `onlineVerlassen`.
 
 Die Strecke wird rein aus Seed und Musternummer erzeugt (`erzeugeMuster`).
 Beide Geräte im Online-Rennen erhalten denselben Seed und rechnen Physik,
@@ -114,20 +126,27 @@ erkennt den Rahmen an `/spiele/arcade/gecko-runner/gecko-runner.html` mit
 bei (`join`) und schiebt den Serverstand über `onlineStand` ins Spiel. Der
 Fortschritt wird etwa alle 100 ms per `sync` geschickt (nur der neueste Stand,
 höchstens eine Anfrage gleichzeitig, Frist 2,5 s). Ein GET-Takt holt den Stand
-in Lobby, nach dem eigenen Tod und im Ergebnis; die Brücke versucht den
-Start nicht bei jeder Antwort neu (sonst würde das Ergebnis zurückgesetzt).
+in Lobby, nach dem eigenen Tod und im Ergebnis; bei einem 409 auf `sync` holt
+die Brücke das Ergebnis sofort per GET, statt bis zum nächsten Takt zu warten.
+Die Brücke versucht den Start nicht bei jeder Antwort neu (sonst würde das
+Ergebnis zurückgesetzt). Trifft das Ergebnis ein, während der eigene
+Todessturz noch läuft, wird es bis zum Ende der 0,95-s-Animation gehalten und
+dann angezeigt.
 
 Server (identisch in `spiele/connector/` und `spiele/connector-online/`, Datei
 `geckorunner.go`):
 
 - `GET /api/geckorunner?room=…&id=…` liefert `{ game, du, jetzt }`.
-- `POST` mit `?action=create|join|start|sync|aufgeben|reset|leave`.
+- `POST` mit `?action=create|join|start|sync|stil|aufgeben|reset|leave`.
 - Status: `invited` → `spiel` → `ergebnis`. Der Host startet (`start`), der
   Server setzt `startAt = jetzt + 1800 ms` und einen neuen Seed; Revanche aus
   dem Ergebnis setzt beides zurück.
-- `sync` nimmt `{ distanz, muenzen, punkte, lebt, zeit, hoehe, ducken }` an.
-  Ein Tod (`lebt: false`) wird mit Zeitpunkt festgehalten; späte Pakete
+- `sync` nimmt `{ distanz, muenzen, punkte, lebt, zeit, hoehe, ducken, stil }`
+  an. Ein Tod (`lebt: false`) wird mit Zeitpunkt festgehalten; späte Pakete
   überschreiben ihn nicht und ein toter Spieler wird nicht wiederbelebt.
+- `stil` setzt die Figur eines Spielers (`normal`, `maedchen`, `buben`) schon
+  in der Lobby oder während des Rennens; `spieler[].stil` steht in jeder
+  Ansicht. `start` und `reset` behalten die gewählten Figuren.
 - Ergebnis: Scheitern beide innerhalb von 450 ms, entscheidet die Distanz
   (Toleranz 0,049 m), danach die Münzen, sonst Gleichstand. Scheitert nur
   einer, gewinnt der Überlebende nach 850 ms Karenz
@@ -163,7 +182,25 @@ Am 16.12.2026 geprüft (Chromium headless, lokaler Connector auf 127.0.0.1):
   gleichem Seed und identischer `strecke`, Sync in beide Richtungen,
   Aufgeben mit Sieg/Niederlage, Revanche mit neuem Seed, Rahmen-Reload mit
   `resume`, `onlineWeg` nach Verlassen; keine unerwarteten Fehler.
-- Go: `go vet ./...` und `go test ./...` in beiden Bäumen grün.
+- Online bis zum echten Tod beider Spieler (zwei echte Connector-Clients,
+  `online-tod-e2e.cjs`): Distanz-Entscheidung (149,1 m gegen 55,9 m, 15 ms
+  Abstand, `grund: "distanz"`), Münzen-Entscheidung (250,5 m gleich, 21 zu 20
+  Münzen, `grund: "muenzen"`), Gleichstand (250,5 m und 21 Münzen,
+  `grund: "gleichstand"`, `siegerId: ""`), Karenzzeit (A tot bei 55,9 m, B lebt
+  weiter; Ergebnis für B nach 931 ms, für A nach 1069 ms, `grund: "ueberlebt"`)
+  und beide tot mit 625 ms Abstand (`grund: "ueberlebt"` für den später
+  Gestorbenen). Todesanimation läuft vor dem Ergebnis (970–1020 ms).
+- Figuren (`figuren-e2e.cjs`): **46 Prüfungen grün**, 0 unerwartete
+  Konsolenfehler. Je Figur (`normal`, `maedchen`, `buben`): Auswahl im
+  Startbildschirm, Speicherung in `tg-stil`, animierte und unterschiedliche
+  Vorschauen, Lauf/Sprung/Rutsch mit Screenshots, tödliche Kollision,
+  Einzelspieler-Ergebnis; Mobil 390 × 844 mit Touch-Sprung und Touch-Rutschen;
+  Mehrspieler mit zwei echten Connector-Clients: A wählt Mädchen, B wählt
+  Buben, beide sehen ihre eigene Figur und den Gegner-Geist in der Figur des
+  anderen (`online.partner.stil`), Lobby zeigt beide Figuren. Auswahl bleibt
+  nach Neuladen erhalten.
+- Go: `go test -run TestGeckoRunner .` in `connector/` grün (inklusive neuer
+  Stilprüfung); `connector-online/` per `sync.py --nur-kopieren` gespiegelt.
 
 Hinweis: Beim ersten Öffnen eines Rahmens ohne Tisch antwortet der Server
 erwartungsgemäß mit 404; die Brücke legt den Tisch dann einmal an. Diese

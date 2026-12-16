@@ -335,3 +335,53 @@ func TestGeckoRunnerAusserhalbFensterUndReset(t *testing.T) {
 	}
 	p.status("a", "sync", map[string]any{"distanz": 1, "lebt": true}, http.StatusNotFound)
 }
+
+func TestGeckoRunnerStil(t *testing.T) {
+	p := grNeu(t)
+	p.ok("a", "create", nil)
+	g := p.ok("b", "join", nil)
+	if grSitz(g, "a")["stil"] != "normal" || grSitz(g, "b")["stil"] != "normal" {
+		t.Fatalf("Standardstil nicht normal: a=%v b=%v", grSitz(g, "a")["stil"], grSitz(g, "b")["stil"])
+	}
+	// Jeder wählt seine Figur schon in der Lobby.
+	g = p.ok("a", "stil", map[string]any{"stil": "maedchen"})
+	g = p.ok("b", "stil", map[string]any{"stil": "buben"})
+	if grSitz(g, "a")["stil"] != "maedchen" || grSitz(g, "b")["stil"] != "buben" {
+		t.Fatalf("Stil in Lobby: a=%v b=%v", grSitz(g, "a")["stil"], grSitz(g, "b")["stil"])
+	}
+	p.status("a", "stil", map[string]any{"stil": "alien"}, http.StatusBadRequest)
+	p.status("c", "stil", map[string]any{"stil": "normal"}, http.StatusForbidden)
+
+	// Start und Revanche behalten die gewählte Figur.
+	g = p.ok("a", "start", map[string]any{"seed": 123})
+	if grSitz(g, "a")["stil"] != "maedchen" || grSitz(g, "b")["stil"] != "buben" {
+		t.Fatalf("Stil nach Start: a=%v b=%v", grSitz(g, "a")["stil"], grSitz(g, "b")["stil"])
+	}
+	// Sync darf den Stil aktualisieren; Unbekanntes wird ignoriert.
+	p.ok("a", "sync", map[string]any{"distanz": 10, "lebt": true, "stil": "buben"})
+	g, _ = p.sicht("b")
+	if grSitz(g, "a")["stil"] != "buben" {
+		t.Fatalf("Stil nach Sync: %v", grSitz(g, "a")["stil"])
+	}
+	p.ok("a", "sync", map[string]any{"distanz": 12, "lebt": true, "stil": "quatsch"})
+	g, _ = p.sicht("b")
+	if grSitz(g, "a")["stil"] != "buben" {
+		t.Fatalf("Unbekannter Stil hat überschrieben: %v", grSitz(g, "a")["stil"])
+	}
+	p.ok("a", "sync", map[string]any{"distanz": 20, "lebt": false})
+	g = p.ok("b", "sync", map[string]any{"distanz": 5, "lebt": false})
+	if g["status"] != "ergebnis" {
+		t.Fatalf("Runde nicht beendet: %v", g["status"])
+	}
+	g = p.ok("a", "start", nil)
+	if grSitz(g, "a")["stil"] != "buben" || grSitz(g, "b")["stil"] != "buben" {
+		t.Fatalf("Stil nach Revanche: a=%v b=%v", grSitz(g, "a")["stil"], grSitz(g, "b")["stil"])
+	}
+	// Auch reset behält die Figuren.
+	p.ok("a", "sync", map[string]any{"distanz": 20, "lebt": false})
+	p.ok("b", "sync", map[string]any{"distanz": 5, "lebt": false})
+	g = p.ok("a", "reset", nil)
+	if g["status"] != "invited" || grSitz(g, "a")["stil"] != "buben" || grSitz(g, "b")["stil"] != "buben" {
+		t.Fatalf("Stil nach Reset: status=%v a=%v b=%v", g["status"], grSitz(g, "a")["stil"], grSitz(g, "b")["stil"])
+	}
+}

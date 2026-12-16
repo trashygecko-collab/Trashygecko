@@ -16,6 +16,54 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 16.12.2026 · Gecko Runner: drei eigenständige Figuren mit Auswahl und Gegner-Geist
+
+**Auftrag:** Gecko Runner um drei klar eigenständige, auswählbare Figuren (`normal`, `maedchen`, `buben`) erweitern: Vorschau vor Spielbeginn, eigene Gesichter/Silhouetten/Accessoires und Lauf-/Sprung-/Rutsch-/Trefferanimationen, Auswahl in Einzel- und Mehrspieler, Gegner-Geist in dessen Figur, Speicherung über `TGStil`, Online-Übertragung der Figuren; danach prüfen, bytegleich in Homepage/GitHub ablegen und committen/pushen.
+
+**Neu:**
+- `js/grafik.js`: `normal` bleibt die bisherige Gecko-Zeichnung. `maedchen` ist eine eigene Figur mit großem runden Kopf, großen freundlichen Augen mit Wimpern, rosa Wangen, Schleifchen, Rüschenröckchen und geschwungenem Schwanz mit Herzspitze; `buben` mit Kappe (verkehrt herum), Zackenkamm, markanten Augen, schrägen Brauen, frechem Grinsen, Sneakern, Armbändchen und Blitzschwanz. Eigene Lauf-, Sprung-, Rutsch- und Trefferposen; die Geist-Variante zeichnet Silhouette, Gesicht und Accessoire der gewählten Figur in der bisherigen Geistfarbe. Neue `zeichneVorschau` für kleine animierte Vorschauen (Lauf → Sprung → Rutsch), nur auf Start/Lobby gezeichnet.
+- `gecko-runner.html`/`.css`: Figurenauswahl mit drei Vorschau-Karten im Startbildschirm und in der Online-Lobby, aktive Karte hervorgehoben; kompakt auf 390/320 px und im Querformat.
+- `js/spiel.js`: Auswahl über `TGStil.setze`/`lokal`/`beiWechsel` (Speicher `tg-stil`), Fallback `localStorage`; `stilUebernehmen` aktualisiert Karten und meldet im Online-Rennen `onlineStil`; `onlineKonfigPruefen`/`onlineDatenAusKonfig`/`onlineStandVerarbeiten` führen `partnerStil` bzw. `partner.stil`; `zeichnePartnerGeist` nutzt die Figur des Gegners; `sendeSync`/`onlineTot` senden `stil`; `zustand().online.partner.stil` neu, `zustand()` weiter ohne `stil`.
+- `gecko-runner-bruecke.js`: `partnerStil` an das Spiel, neuer Listener `onlineStil` → POST `stil`.
+- `geckorunner.go` (beide Bäume): `stil` je Spieler in Fortschritt/Sitz/Eingabe, Aktion `stil`, `sync` übernimmt gültige Stile, `start`/`reset` behalten die Figuren; neue Go-Testprüfung `TestGeckoRunnerStil`.
+
+**Geprüft (16.12.2026, Chromium headless, lokaler Connector auf 127.0.0.1:8917):**
+- `figuren-e2e.cjs`: **46 Prüfungen grün**, 0 unerwartete Konsolenfehler. Je Figur Auswahl/Speicherung, animierte und unterschiedliche Vorschauen, Lauf/Sprung/Rutsch (Screenshots), tödliche Kollision, Einzelspieler-Ergebnis; Mobil 390 × 844 mit Touch-Sprung/-Rutschen; Mehrspieler mit zwei echten Connector-Clients (A Mädchen, B Buben): beide sehen eigene Figur und Gegner-Geist in der Figur des anderen, Lobby zeigt beide; Auswahl bleibt nach Neuladen erhalten.
+- `solo-e2e.cjs`: **64 Prüfungen grün**, 0 Konsolenfehler (inkl. 390 × 844 und 320 × 568, `file://`).
+- `online-e2e.cjs` und `online-tod-e2e.cjs` grün (Distanz, Münzen, Gleichstand, Karenz, Todesanimation, Revanche, Reload/Resume); `collision-e2e.cjs` 7/7 Hindernistypen tödlich.
+- `node --check` für `grafik.js`, `spiel.js`, `gecko-runner-bruecke.js`; `go test -run TestGeckoRunner .` in `connector/` grün; `connector-online/` per `sync.py --nur-kopieren` gespiegelt.
+- Angesehen: Startvorschauen aller drei Figuren (Desktop und Mobil), Lauf/Sprung/Rutsch von Mädchen und Buben, Mehrspieler-Screenshots mit beiden Geist-Figuren, normaler Gecko unverändert.
+
+**Geändert:** `spiele/arcade/gecko-runner/gecko-runner.html`, `gecko-runner.css`, `js/grafik.js`, `js/spiel.js`, `README.md`, `spiele/gecko-runner-bruecke.js`, `spiele/connector/geckorunner.go`, `geckorunner_test.go` (gespiegelt nach `connector-online/`), `ENTWICKLUNGSSTAND.md`, `PRUEFBERICHT-ANDROID.md`; bytegleich in Homepage und GitHub, committet und gepusht.
+
+## 16.12.2026 · Gecko Runner: Online-Tod-Test und Korrekturen
+
+**Auftrag:** Online-Rennen mit zwei echten Connector-Clients bis zum echten Tod
+beider Spieler testen; Distanz-/Münzen-Entscheidung, Gleichstand und Karenzzeit
+prüfen und gefundene Fehler beheben.
+
+**Geprüft:** `online-tod-e2e.cjs` mit zwei echten Connector-Clients (Chromium
+headless, lokaler Connector): Distanz (149,1 m gegen 55,9 m, 15 ms Abstand,
+`grund: "distanz"`), Münzen (250,5 m gleich, 21 zu 20, `grund: "muenzen"`),
+Gleichstand (250,5 m und 21 Münzen, `grund: "gleichstand"`, `siegerId: ""`),
+Karenzzeit (A tot bei 55,9 m, B lebt weiter; Ergebnis für B nach 931 ms, für A
+nach 1069 ms, `grund: "ueberlebt"`) und beide tot mit 625 ms Abstand
+(`grund: "ueberlebt"` für den später Gestorbenen). Alle Prüfungen grün, keine
+unerwarteten Konsolenfehler (nur erwartete 404 vor `create` und 409 nach
+Rundenende).
+
+**Behoben:**
+- `spiel.js`: Ein Online-Ergebnis, das während des eigenen Todessturzes
+  eintrifft, wird bis zum Ende der 0,95-s-Animation gehalten und danach
+  angezeigt (vorher wurde die Todesanimation abgeschnitten).
+- `gecko-runner-bruecke.js`: Bei einem 409 auf `sync` holt die Brücke das
+  Ergebnis sofort per GET, statt bis zum nächsten GET-Takt zu warten (das
+  Karenz-Ergebnis kam dadurch bis zu ~650 ms später).
+
+**Geändert:** `spiele/arcade/gecko-runner/js/spiel.js`,
+`spiele/gecko-runner-bruecke.js`, `spiele/arcade/gecko-runner/README.md`,
+`ENTWICKLUNGSSTAND.md`; bytegleich in Homepage und GitHub, nicht committet.
+
 ## 16.12.2026 · Gecko Runner: neues Arcade-Spiel mit Online-Rennen
 
 **Auftrag:** Neues Arcade-Spiel **Gecko Runner** für die TrashyGecko-Spielhalle

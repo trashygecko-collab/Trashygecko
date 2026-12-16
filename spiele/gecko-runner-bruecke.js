@@ -191,6 +191,7 @@
    eigeneName: ich ? ich.name : "",
    partnerId: partner ? partner.id : "",
    partnerName: partner ? partner.name : "",
+   partnerStil: partner && partner.stil ? partner.stil : "normal",
    rolle: du,
    jetzt: antwort.jetzt || g.jetzt || Date.now()
   };
@@ -286,9 +287,14 @@
     return;
    }
    if (e && e.status === 403) { spielWeg(sp, "Du sitzt nicht mehr an diesem Tisch."); return; }
-   // 409: Runde ist vorbei oder der Server hat den Stand schon beendet –
-   // der nächste GET-Takt holt das Ergebnis.
-   if (!(e && e.status === 409) && fehlerSerie++ === 0) melden("Verbindung wackelt – der Lauf geht lokal weiter.");
+   if (e && e.status === 409) {
+    // Runde ist vorbei oder der Server hat den Stand schon beendet –
+    // Ergebnis sofort holen, statt bis zum nächsten GET-Takt zu warten.
+    syncWartend = null;
+    ruf("", null, NETZ_FRIST).then(function (a) { if (a) wendeAn(a, sp); }).catch(function () {});
+    return;
+   }
+   if (fehlerSerie++ === 0) melden("Verbindung wackelt – der Lauf geht lokal weiter.");
    if (syncWartend) syncSpuelen();
   });
  }
@@ -315,6 +321,19 @@
    eigeneTot = true;
    if (!d) return;
    syncSenden(Object.assign({}, d, { lebt: false, fertig: false }));
+  });
+  sp.fenster.addEventListener("geckorunner:onlineStil", function (ev) {
+   const d = ev && ev.detail ? ev.detail : null;
+   if (!d || !d.stil) return;
+   const s = spielJetzt();
+   if (!s) return;
+   ruf("stil", { stil: d.stil }, NETZ_FRIST).then(function (antwort) {
+    if (antwort) wendeAn(antwort, s);
+   }, function (e) {
+    if (e && (e.status === 409 || e.status === 404)) {
+     ruf("", null, NETZ_FRIST).then(function (a) { if (a) wendeAn(a, s); }).catch(function () {});
+    } else if (fehlerSerie++ === 0) melden("Figur: " + (e && e.message ? e.message : "Verbindung"));
+   });
   });
   sp.fenster.addEventListener("geckorunner:onlineAufgeben", function () {
    const s = spielJetzt();

@@ -39,6 +39,7 @@
   var STIL_NAMEN = { normal: true, maedchen: true, buben: true };
   var SHARED_STIL = { normal: "klassisch", maedchen: "maedchen", buben: "buben" };
   var SHARED_ZU_STIL = { klassisch: "normal", normal: "normal", maedchen: "maedchen", buben: "buben" };
+  var STIL_TEXTE = { normal: "Klassisch", maedchen: "Mädchen", buben: "Buben" };
   var BIOM_ANZAHL = 4;
 
   /* -------------------------------------------------------------- Werkzeug */
@@ -324,7 +325,7 @@
     return {
       aktiv: false, status: "", seed: 0, startAt: 0, eigeneId: "", eigeneName: "",
       partnerId: "", partnerName: "", rolle: "", du: "",
-      partner: { name: "", distanz: 0, muenzen: 0, punkte: 0, h: 0, ducken: false, lebt: true, fertig: false },
+      partner: { name: "", distanz: 0, muenzen: 0, punkte: 0, h: 0, ducken: false, lebt: true, fertig: false, stil: "normal" },
       ergebnis: null, totGemeldet: false, endeFuerSeed: 0, clockOffset: 0, lobbyText: ""
     };
   }
@@ -595,10 +596,12 @@
     var ichName = o.eigeneName || "Du";
     var gegnerName = o.partnerName || "Wartet auf Mitspieler …";
     dom.lobbyPaare.innerHTML = "";
-    dom.lobbyPaare.appendChild(lobbyPaar(ichName, o.rolle === "host" ? "Gastgeber" : (o.rolle === "guest" ? "Herausforderer" : "Du"), "ich"));
+    var ichRolle = o.rolle === "host" ? "Gastgeber" : (o.rolle === "guest" ? "Herausforderer" : "Du");
+    dom.lobbyPaare.appendChild(lobbyPaar(ichName, ichRolle + " · " + STIL_TEXTE[stilNormalisieren(S.stil)], "ich"));
     var vs = document.createElement("span"); vs.className = "gr-lobby-vs"; vs.textContent = "VS";
     dom.lobbyPaare.appendChild(vs);
-    dom.lobbyPaare.appendChild(lobbyPaar(gegnerName, "Gegner", "gegner"));
+    var gegnerUnter = "Gegner" + (o.partnerId ? " · " + STIL_TEXTE[stilNormalisieren(o.partner.stil)] : "");
+    dom.lobbyPaare.appendChild(lobbyPaar(gegnerName, gegnerUnter, "gegner"));
     var bereit = !!(o.partnerId);
     if (o.rolle === "host") {
       dom.lobbyText.textContent = bereit ? "Beide Geckos sind da. Starte das Rennen, sobald du bereit bist." : "Warte auf einen Mitspieler …";
@@ -849,6 +852,16 @@
     if (dom.startKnopf) dom.startKnopf.addEventListener("click", function () {
       audioKontextStarten(); ton("klick"); starteSolo(); try { dom.startKnopf.blur(); } catch (e) {}
     });
+    var stilKnoepfe = document.querySelectorAll("[data-gr-stil-wert]");
+    for (var si = 0; si < stilKnoepfe.length; si++) {
+      (function (el) {
+        el.addEventListener("click", function () {
+          audioKontextStarten();
+          stilWaehlen(el.getAttribute("data-gr-stil-wert"));
+          try { el.blur(); } catch (e) {}
+        });
+      })(stilKnoepfe[si]);
+    }
     if (dom.geistKnopf) dom.geistKnopf.addEventListener("click", function () {
       S.optionen.rekordGeist = !S.optionen.rekordGeist; optionenSpeichern(); startUIAktualisieren(); ton("klick");
       try { dom.geistKnopf.blur(); } catch (e) {}
@@ -923,6 +936,7 @@
     o.eigeneName = String(k.eigeneName || "");
     o.partnerId = String(k.partnerId || "");
     o.partnerName = String(k.partnerName || "");
+    o.partner.stil = stilNormalisieren(k.partnerStil);
     o.rolle = k.rolle === "guest" ? "guest" : (k.rolle === "host" ? "host" : "");
     o.clockOffset = (isFinite(Number(k.jetzt)) ? Number(k.jetzt) : Date.now()) - Date.now();
     return o;
@@ -958,6 +972,7 @@
         if (k.rolle) oI.rolle = k.rolle === "guest" ? "guest" : "host";
         if (k.partnerId !== undefined) oI.partnerId = String(k.partnerId || "");
         if (k.partnerName !== undefined) oI.partnerName = String(k.partnerName || "");
+        if (k.partnerStil !== undefined) oI.partner.stil = stilNormalisieren(k.partnerStil);
         if (isFinite(Number(k.jetzt))) oI.clockOffset = Number(k.jetzt) - Date.now();
         if (S.phase === "spiel" || S.phase === "countdown") return { ok: true, online: true };
         if (S.phase === "lobby") { S.online.status = "invited"; lobbyAktualisieren(); return { ok: true, online: true }; }
@@ -965,8 +980,9 @@
       S.phase = "lobby"; S.laeuft = false; S.pausiert = false;
       S.online.status = "invited"; S.online.startAt = 0;
       S.online.startVersucht = false;
-      S.online.partner = { name: S.online.partnerName, distanz: 0, muenzen: 0, punkte: 0, h: 0, ducken: false, lebt: true, fertig: false };
+      S.online.partner = { name: S.online.partnerName, distanz: 0, muenzen: 0, punkte: 0, h: 0, ducken: false, lebt: true, fertig: false, stil: stilNormalisieren(k.partnerStil) };
       lobbyAnzeigen();
+      onlineStilMelden();
       return { ok: true, online: true };
     }
 
@@ -989,8 +1005,10 @@
     if (schonAktiv) {
       if (k.partnerName) S.online.partnerName = String(k.partnerName);
       if (k.partnerId) S.online.partnerId = String(k.partnerId);
+      if (k.partnerStil !== undefined) S.online.partner.stil = stilNormalisieren(k.partnerStil);
       if (k.eigeneName) S.online.eigeneName = String(k.eigeneName);
       if (isFinite(Number(k.jetzt))) S.online.clockOffset = Number(k.jetzt) - Date.now();
+      onlineStilMelden();
       return { ok: true, online: true, fortgesetzt: true };
     }
     var resume = k.resume && typeof k.resume === "object" ? k.resume : null;
@@ -998,6 +1016,7 @@
     var o = onlineDatenAusKonfig(k);
     o.status = "spiel";
     S.online = o;
+    onlineStilMelden();
     var jetzt = onlineUhrJetzt();
     var rest = startAt - jetzt;
     alleOverlaysAus();
@@ -1048,6 +1067,11 @@
   function onlineErgebnisUebernehmen(g, eigen, gegner) {
     if (!g) return;
     if (S.online.endeFuerSeed === g.seed && S.endeGemeldet) return;
+    if (S.phase === "tot" && S.todesTimer < 0.95) {
+      S.online.ergebnis = { g: g, eigen: eigen, gegner: gegner };
+      return;
+    }
+    S.online.ergebnis = null;
     var eigeneId = S.online.eigeneId;
     var siegerId = g.siegerId || "";
     var grund = siegerId === "" ? "unentschieden" : (siegerId === eigeneId ? "gewonnen" : "verloren");
@@ -1115,7 +1139,8 @@
         punkte: Math.max(0, Math.floor(zahlOder(gegner.punkte, 0))),
         h: Math.max(0, zahlOder(gegner.hoehe, 0)),
         ducken: !!gegner.ducken,
-        lebt: gegner.lebt !== false, fertig: !!gegner.fertig
+        lebt: gegner.lebt !== false, fertig: !!gegner.fertig,
+        stil: stilNormalisieren(gegner.stil)
       };
     }
     if (g.status === "invited") {
@@ -1192,7 +1217,7 @@
         S.online.totGemeldet = true;
         emit("onlineTot", {
           distanz: rund(S.distanz, 1), muenzen: S.muenzen, punkte: punkteBerechnen(),
-          lebt: false, zeit: rund(S.zeit, 2), hoehe: rund(Math.max(0, S.h), 1), ducken: false
+          lebt: false, zeit: rund(S.zeit, 2), hoehe: rund(Math.max(0, S.h), 1), ducken: false, stil: S.stil
         });
       }
     }
@@ -1461,6 +1486,11 @@
     }
     partikelAktualisieren(dt);
     if (S.todesTimer >= 0.95) {
+      if (S.phase === "tot" && S.online.aktiv && S.online.ergebnis) {
+        var p = S.online.ergebnis;
+        onlineErgebnisUebernehmen(p.g, p.eigen, p.gegner);
+        return;
+      }
       if (S.phase === "tot" && S.ergebnis) {
         S.phase = "ergebnis";
         zeigeErgebnis(S.ergebnis);
@@ -1476,7 +1506,7 @@
     emit("onlineSync", {
       distanz: rund(S.distanz, 1), muenzen: S.muenzen, punkte: punkteBerechnen(),
       lebt: S.lebt, fertig: false, zeit: rund(S.zeit, 2),
-      hoehe: rund(Math.max(0, S.h), 1), ducken: !!S.ducking
+      hoehe: rund(Math.max(0, S.h), 1), ducken: !!S.ducking, stil: S.stil
     });
   }
 
@@ -1522,7 +1552,7 @@
     gx = clamp(gx, 36, W - 36);
     var gh = clamp(p.h || 0, 0, 420);
     var anim = S.phase === "countdown" ? "lauf" : (gh > 2 ? "sprung" : (p.ducken ? "rutsch" : "lauf"));
-    GRAFIK.zeichneGecko(ctx, gx, BODEN - gh, S.stil, {
+    GRAFIK.zeichneGecko(ctx, gx, BODEN - gh, stilNormalisieren(p.stil), {
       anim: anim, t: S.phase === "countdown" ? S.attractZeit : S.zeit, vy: 0,
       geist: true, alpha: 0.5, groundY: BODEN
     });
@@ -1655,18 +1685,49 @@
     if (!daten || typeof daten !== "object" || Array.isArray(daten)) return null;
     return daten;
   }
+  function stilNormalisieren(wert) {
+    return STIL_NAMEN[wert] ? wert : "normal";
+  }
+  function stilUIAktualisieren() {
+    var knoepfe = document.querySelectorAll("[data-gr-stil-wert]");
+    for (var i = 0; i < knoepfe.length; i++) {
+      var an = knoepfe[i].getAttribute("data-gr-stil-wert") === S.stil;
+      knoepfe[i].classList.toggle("aktiv", an);
+      knoepfe[i].setAttribute("aria-pressed", an ? "true" : "false");
+    }
+  }
+  function stilSpeichern(wert) {
+    var shared = SHARED_STIL[wert] || "klassisch";
+    if (window.TGStil && typeof TGStil.setze === "function") {
+      try { TGStil.setze(shared); return; } catch (e) { /* Fallback unten */ }
+    }
+    try { localStorage.setItem("tg-stil", shared); } catch (e) { /* egal */ }
+  }
+  function stilWaehlen(wert) {
+    if (!STIL_NAMEN[wert]) return;
+    stilSpeichern(wert);
+    stilUebernehmen(wert);
+    ton("klick");
+  }
+  function onlineStilMelden() {
+    if (S.online.aktiv) emit("onlineStil", { stil: S.stil });
+  }
   function stilUebernehmen(wert) {
     if (!STIL_NAMEN[wert]) return;
+    var geaendert = S.stil !== wert;
     S.stil = wert;
     try {
       document.body.setAttribute("data-gr-stil", wert);
       document.documentElement.setAttribute("data-gr-stil", wert);
     } catch (e) { /* egal */ }
+    stilUIAktualisieren();
+    if (S.phase === "lobby" && S.online.aktiv) lobbyAktualisieren();
+    if (geaendert && S.online.aktiv) emit("onlineStil", { stil: wert });
   }
 
   function onlineKonfigPruefen(roh) {
     if (!roh || typeof roh !== "object" || Array.isArray(roh)) return null;
-    var erlaubt = ["status", "seed", "startAt", "eigeneId", "eigeneName", "partnerId", "partnerName", "rolle", "resume", "jetzt"];
+    var erlaubt = ["status", "seed", "startAt", "eigeneId", "eigeneName", "partnerId", "partnerName", "partnerStil", "rolle", "resume", "jetzt"];
     for (var key in roh) {
       if (hat(roh, key) && erlaubt.indexOf(key) < 0) return null;
     }
@@ -1682,6 +1743,7 @@
       eigeneName: typeof roh.eigeneName === "string" ? roh.eigeneName.slice(0, 40) : "",
       partnerId: typeof roh.partnerId === "string" ? roh.partnerId.slice(0, 80) : "",
       partnerName: typeof roh.partnerName === "string" ? roh.partnerName.slice(0, 40) : "",
+      partnerStil: stilNormalisieren(roh.partnerStil),
       jetzt: isFinite(Number(roh.jetzt)) && Number(roh.jetzt) > 0 ? Number(roh.jetzt) : Date.now(),
       resume: null
     };
@@ -1796,7 +1858,8 @@
         partner: {
           name: o.partner.name, distanz: rund(o.partner.distanz, 1), muenzen: o.partner.muenzen,
           punkte: o.partner.punkte, h: rund(o.partner.h, 1), ducken: !!o.partner.ducken,
-          lebt: o.partner.lebt !== false, fertig: !!o.partner.fertig
+          lebt: o.partner.lebt !== false, fertig: !!o.partner.fertig,
+          stil: stilNormalisieren(o.partner.stil)
         }
       },
       stats: S.statistik
@@ -1936,6 +1999,17 @@
     f.n = 0; f.summe = 0;
   }
 
+  function vorschauZeichnen() {
+    if (!dom.vorschau || !dom.vorschau.length) return;
+    if (S.phase !== "start" && S.phase !== "lobby") return;
+    for (var i = 0; i < dom.vorschau.length; i++) {
+      var v = dom.vorschau[i];
+      if (!v.ctx) continue;
+      v.ctx.setTransform(2, 0, 0, 2, 0, 0);
+      GRAFIK.zeichneVorschau(v.ctx, 132, 88, v.stil, S.attractZeit + i * 0.35);
+    }
+  }
+
   function schleife(ts) {
     window.requestAnimationFrame(schleife);
     var dt = zuletztFrame ? (ts - zuletztFrame) / 1000 : 0;
@@ -1986,6 +2060,7 @@
     }
     musikPflegen();
     zeichnen();
+    vorschauZeichnen();
   }
 
   /* ---------------------------------------------------------------- Start */
@@ -2013,6 +2088,12 @@
     };
     canvas = $("feld");
     ctx = canvas ? canvas.getContext("2d") : null;
+    dom.vorschau = [];
+    var vorschauKnoepfe = document.querySelectorAll("[data-gr-vorschau]");
+    for (var vi = 0; vi < vorschauKnoepfe.length; vi++) {
+      var vc = vorschauKnoepfe[vi];
+      dom.vorschau.push({ canvas: vc, ctx: vc.getContext("2d"), stil: vc.getAttribute("data-gr-vorschau") });
+    }
     S.optionen = optionenLaden();
     S.rekord = rekordLaden();
     var startStil = "normal";

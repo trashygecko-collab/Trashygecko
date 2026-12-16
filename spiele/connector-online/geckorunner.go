@@ -48,6 +48,7 @@ type GeckoRunnerFortschritt struct {
 	Zeit    float64 `json:"zeit"`
 	Hoehe   float64 `json:"hoehe"`
 	Ducken  bool    `json:"ducken"`
+	Stil    string  `json:"stil"`
 	TotAt   int64   `json:"-"` // Serverzeit in ms, ab der ausgeschieden
 }
 
@@ -82,6 +83,7 @@ type GeckoRunnerSitz struct {
 	Zeit    float64 `json:"zeit"`
 	Hoehe   float64 `json:"hoehe"`
 	Ducken  bool    `json:"ducken"`
+	Stil    string  `json:"stil"`
 }
 
 type GeckoRunnerAnsicht struct {
@@ -113,6 +115,7 @@ type geckoRunnerEingabe struct {
 	Zeit    float64 `json:"zeit"`
 	Hoehe   float64 `json:"hoehe"`
 	Ducken  bool    `json:"ducken"`
+	Stil    string  `json:"stil"`
 }
 
 func geckoRunnerNeuerSeed(alt uint32) uint32 {
@@ -134,7 +137,22 @@ func geckoRunnerNeuerSeed(alt uint32) uint32 {
 }
 
 func geckoRunnerLeer() GeckoRunnerFortschritt {
-	return GeckoRunnerFortschritt{Lebt: true}
+	return GeckoRunnerFortschritt{Lebt: true, Stil: "normal"}
+}
+
+func geckoRunnerStil(wert string) string {
+	switch strings.ToLower(strings.TrimSpace(wert)) {
+	case "normal", "maedchen", "buben":
+		return strings.ToLower(strings.TrimSpace(wert))
+	}
+	return ""
+}
+
+func geckoRunnerStilOderNormal(wert string) string {
+	if s := geckoRunnerStil(wert); s != "" {
+		return s
+	}
+	return "normal"
 }
 
 func geckoRunnerNeu(id, hostID, hostName string) *GeckoRunnerGame {
@@ -188,12 +206,14 @@ func geckoRunnerAnsicht(g *GeckoRunnerGame, jetztMs int64) *GeckoRunnerAnsicht {
 		ID: g.HostID, Name: g.HostName, Rolle: "host",
 		Distanz: g.Host.Distanz, Muenzen: g.Host.Muenzen, Punkte: g.Host.Punkte,
 		Lebt: g.Host.Lebt, Fertig: g.Host.Fertig, Zeit: g.Host.Zeit, Hoehe: g.Host.Hoehe, Ducken: g.Host.Ducken,
+		Stil: geckoRunnerStilOderNormal(g.Host.Stil),
 	})
 	if g.GuestID != "" {
 		a.Spieler = append(a.Spieler, GeckoRunnerSitz{
 			ID: g.GuestID, Name: g.GuestName, Rolle: "guest",
 			Distanz: g.Guest.Distanz, Muenzen: g.Guest.Muenzen, Punkte: g.Guest.Punkte,
 			Lebt: g.Guest.Lebt, Fertig: g.Guest.Fertig, Zeit: g.Guest.Zeit, Hoehe: g.Guest.Hoehe, Ducken: g.Guest.Ducken,
+			Stil: geckoRunnerStilOderNormal(g.Guest.Stil),
 		})
 	}
 	return a
@@ -460,8 +480,12 @@ func geckoRunnerHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		g.StartAt = jetztMs + geckoRunnerVorlaufMs
 		g.Status = "spiel"
+		hostStil := geckoRunnerStilOderNormal(g.Host.Stil)
+		guestStil := geckoRunnerStilOderNormal(g.Guest.Stil)
 		g.Host = geckoRunnerLeer()
+		g.Host.Stil = hostStil
 		g.Guest = geckoRunnerLeer()
+		g.Guest.Stil = guestStil
 		g.SiegerID, g.SiegerName, g.Grund, g.Text = "", "", "", ""
 		g.Rev++
 		g.Zuletzt = time.Now()
@@ -490,6 +514,9 @@ func geckoRunnerHandler(w http.ResponseWriter, r *http.Request) {
 			s.Zeit = geckoRunnerZahl(input.Zeit, geckoRunnerMaxZeit)
 			s.Hoehe = geckoRunnerZahl(input.Hoehe, geckoRunnerMaxHoehe)
 			s.Ducken = input.Ducken
+			if st := geckoRunnerStil(input.Stil); st != "" {
+				s.Stil = st
+			}
 			tot := input.Fertig || (input.Lebt != nil && !*input.Lebt)
 			if tot {
 				s.Lebt = false
@@ -499,6 +526,28 @@ func geckoRunnerHandler(w http.ResponseWriter, r *http.Request) {
 			g.Zuletzt = time.Now()
 		}
 		geckoRunnerPruefen(g, jetztMs)
+
+	case "stil":
+		g := room.GeckoRunner
+		if g == nil {
+			fail("Es läuft gerade keine Partie Gecko Runner.", http.StatusNotFound)
+			return
+		}
+		if input.ID != g.HostID && (g.GuestID == "" || input.ID != g.GuestID) {
+			fail("Du sitzt nicht an diesem Tisch.", http.StatusForbidden)
+			return
+		}
+		stil := geckoRunnerStil(input.Stil)
+		if stil == "" {
+			fail("Unbekannter Stil.", http.StatusBadRequest)
+			return
+		}
+		s := geckoRunnerSitz(g, input.ID)
+		if s != nil {
+			s.Stil = stil
+		}
+		g.Rev++
+		g.Zuletzt = time.Now()
 
 	case "aufgeben":
 		g := room.GeckoRunner
@@ -561,8 +610,12 @@ func geckoRunnerHandler(w http.ResponseWriter, r *http.Request) {
 		g.Status = "invited"
 		g.Seed = 0
 		g.StartAt = 0
+		hostStil := geckoRunnerStilOderNormal(g.Host.Stil)
+		guestStil := geckoRunnerStilOderNormal(g.Guest.Stil)
 		g.Host = geckoRunnerLeer()
+		g.Host.Stil = hostStil
 		g.Guest = geckoRunnerLeer()
+		g.Guest.Stil = guestStil
 		g.SiegerID, g.SiegerName, g.Grund, g.Text = "", "", "", ""
 		g.Rev++
 		g.Zuletzt = time.Now()

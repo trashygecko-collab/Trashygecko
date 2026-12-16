@@ -1041,12 +1041,12 @@
     ctx.beginPath(); ctx.arc(fx + 12, fy - 1, 2, 0, Math.PI * 2); ctx.fill();
   }
 
-  function zeichneGecko(ctx, sx, feetY, stil, z) {
+  function zeichneGeckoNormal(ctx, sx, feetY, stil, z) {
     z = z || {};
     var anim = z.anim || "lauf";
     var t = z.t || 0;
     var phase = t * 13;
-    var pal = STILE[z.geist ? "geist" : (STILE[stil] ? stil : "normal")];
+    var pal = STILE[z.geist ? "geist" : "normal"];
     // Schatten auf dem Boden
     if (!z.geist) {
       var gy = z.groundY === undefined ? BODEN : z.groundY;
@@ -1182,19 +1182,6 @@
     ctx.fillStyle = pal.kamm;
     ctx.beginPath(); ctx.moveTo(8, -80); ctx.lineTo(12, -93); ctx.lineTo(20, -83); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(20, -84); ctx.lineTo(26, -95); ctx.lineTo(32, -84); ctx.closePath(); ctx.fill();
-    // Stil-Extras
-    if (!z.geist && stil === "maedchen") {
-      ctx.fillStyle = "#fff2f7";
-      for (var f = 0; f < 5; f++) {
-        var fa = f * Math.PI * 2 / 5 - 0.4;
-        ctx.beginPath(); ctx.ellipse(14 + Math.cos(fa) * 6, -86 + Math.sin(fa) * 6, 5, 3.4, fa, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(14, -86, 3.4, 0, Math.PI * 2); ctx.fill();
-    } else if (!z.geist && stil === "buben") {
-      ctx.fillStyle = pal.kamm;
-      ctx.beginPath(); ctx.moveTo(16, -84); ctx.quadraticCurveTo(28, -96, 44, -86); ctx.lineTo(60, -88); ctx.lineTo(46, -78); ctx.quadraticCurveTo(30, -82, 16, -78); ctx.closePath(); ctx.fill();
-    }
-
     // --- Beine vorne (nah)
     ctx.fillStyle = pal.koerper;
     if (rutsch) {
@@ -1249,11 +1236,496 @@
     }
   }
 
+  /* ---------------------------------------------------- Mädchen & Buben */
+  function geckoSchattenZeichnen(ctx, sx, feetY, z) {
+    if (z.geist) return;
+    var gy = z.groundY === undefined ? BODEN : z.groundY;
+    var luft = Math.max(0, gy - feetY);
+    if (feetY < gy + 46) {
+      var sch = Math.max(0.35, 1 - luft / 260);
+      ctx.save();
+      ctx.globalAlpha = 0.22 * sch;
+      ctx.fillStyle = "#000000";
+      ctx.beginPath(); ctx.ellipse(sx, gy + 3, 32 * sch, 8 * sch, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function geckoExtrasZeichnen(ctx, sx, feetY, t, rutsch, z) {
+    if (z.schild || z.schildBlinken) {
+      var cy = rutsch ? -22 : -46;
+      ctx.save();
+      ctx.translate(sx, feetY + cy);
+      var r = 62 + Math.sin(t * 5) * 3;
+      var sg = ctx.createRadialGradient(0, 0, r * 0.55, 0, 0, r);
+      sg.addColorStop(0, "rgba(140,230,255,0)"); sg.addColorStop(0.8, "rgba(140,230,255,0.28)"); sg.addColorStop(1, "rgba(220,250,255,0.72)");
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = z.schildBlinken ? "rgba(160,235,255,0.5)" : "rgba(225,250,255,0.9)";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, r, t * 1.5, t * 1.5 + 4.2); ctx.stroke();
+      ctx.restore();
+    }
+    if (z.magnet > 0) {
+      ctx.save();
+      ctx.translate(sx, feetY - 46);
+      for (var q = 0; q < 3; q++) {
+        var wa = t * 3.2 + q * 2.1;
+        ctx.fillStyle = q === 1 ? "rgba(255,150,220,0.95)" : "rgba(140,235,255,0.95)";
+        ctx.beginPath(); ctx.arc(Math.cos(wa) * 48, Math.sin(wa) * 52, 4.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(255,160,220,0.55)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 44 + Math.sin(t * 4) * 4, t * 1.2, t * 1.2 + 1.6); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function bubenBein(ctx, hx, hy, fx, fy, kx, ky, farbe, breite, schuh, akzent) {
+    ctx.strokeStyle = farbe; ctx.lineWidth = breite; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
+    ctx.fillStyle = schuh;
+    ctx.beginPath(); ctx.ellipse(fx + 5, fy + 1, 10, 5.2, 0.08, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = akzent;
+    ctx.beginPath(); ctx.ellipse(fx + 5, fy + 3.2, 9.5, 2.2, 0.08, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = farbe;
+    ctx.beginPath(); ctx.arc(fx + 12, fy + 1, 2.2, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function bubenArm(ctx, hx, hy, fx, fy, kx, ky, farbe, breite, akzent) {
+    ctx.strokeStyle = farbe; ctx.lineWidth = breite; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
+    var wx = fx + (kx - fx) * 0.3, wy = fy + (ky - fy) * 0.3;
+    ctx.strokeStyle = akzent; ctx.lineWidth = breite * 0.95; ctx.lineCap = "butt";
+    ctx.beginPath(); ctx.moveTo(wx - 2.5, wy - 2.5); ctx.lineTo(wx + 2.5, wy + 2.5); ctx.stroke();
+    ctx.fillStyle = farbe; ctx.beginPath(); ctx.arc(fx, fy, breite * 0.52, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function zeichneGeckoMaedchen(ctx, sx, feetY, stil, z) {
+    z = z || {};
+    var anim = z.anim || "lauf";
+    var t = z.t || 0;
+    var phase = t * 13;
+    var pal = z.geist ? STILE.geist : STILE.maedchen;
+    var schleife = z.geist ? pal.kamm : "#ff6aa8";
+    var schleifeHell = z.geist ? pal.hell : "#ffd3e6";
+    var herz = z.geist ? pal.kamm : "#ff5f9e";
+    geckoSchattenZeichnen(ctx, sx, feetY, z);
+    ctx.save();
+    ctx.globalAlpha = z.alpha === undefined ? 1 : z.alpha;
+    if (z.geist) { ctx.shadowColor = "rgba(130,235,255,0.9)"; ctx.shadowBlur = 14; }
+    ctx.translate(sx, feetY);
+
+    var lauf = anim === "lauf" || anim === "stehen";
+    var sprung = anim === "sprung";
+    var rutsch = anim === "rutsch";
+    var treffer = anim === "treffer";
+    var bob = lauf ? Math.sin(phase * 2) * 3.0 : 0;
+    ctx.translate(0, bob);
+    if (treffer) {
+      ctx.translate(0, -42); ctx.rotate(z.spin || 0); ctx.translate(0, 42);
+    } else if (sprung) {
+      var rot = Math.max(-0.24, Math.min(0.28, (z.vy || 0) * 0.00026));
+      ctx.translate(0, -42); ctx.rotate(rot); ctx.translate(0, 42);
+    } else if (rutsch) {
+      ctx.translate(4, 2); ctx.rotate(-0.10); ctx.scale(1.06, 0.58);
+    } else if (lauf) {
+      ctx.rotate(Math.sin(phase) * 0.025);
+    }
+
+    // --- geschwungener Schwanz mit Herzspitze
+    var sw = lauf ? Math.sin(phase) * 11 : (sprung ? Math.sin(phase * 0.5) * 5 : 0);
+    ctx.strokeStyle = pal.dunkel; ctx.lineWidth = 13; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-24, -44);
+    if (rutsch) { ctx.quadraticCurveTo(-54, -20 + sw * 0.3, -84, -10); }
+    else if (sprung) { ctx.quadraticCurveTo(-58, -42, -78, -72 + sw * 0.4); }
+    else { ctx.quadraticCurveTo(-58, -38, -76, -58 + sw); }
+    ctx.stroke();
+    ctx.strokeStyle = pal.koerper; ctx.lineWidth = 8.5;
+    ctx.beginPath(); ctx.moveTo(-24, -44);
+    if (rutsch) { ctx.quadraticCurveTo(-54, -20 + sw * 0.3, -84, -10); }
+    else if (sprung) { ctx.quadraticCurveTo(-58, -42, -78, -72 + sw * 0.4); }
+    else { ctx.quadraticCurveTo(-58, -38, -76, -58 + sw); }
+    ctx.stroke();
+    var hx = rutsch ? -86 : (sprung ? -80 : -78);
+    var hy = rutsch ? -8 : (sprung ? -74 + sw * 0.4 : -60 + sw);
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(rutsch ? 0.5 : (sprung ? -0.5 : 0.2 + Math.sin(phase) * 0.12));
+    ctx.fillStyle = herz;
+    ctx.beginPath();
+    ctx.moveTo(0, 5);
+    ctx.bezierCurveTo(-10, -3, -8, -11, -2, -8);
+    ctx.bezierCurveTo(0, -7, 0, -6, 0, -6);
+    ctx.bezierCurveTo(0, -6, 0, -7, 2, -8);
+    ctx.bezierCurveTo(8, -11, 10, -3, 0, 5);
+    ctx.closePath(); ctx.fill();
+    if (!z.geist) { ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.beginPath(); ctx.ellipse(-3, -4, 2, 1.4, -0.4, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+
+    // --- Beine hinten
+    if (rutsch) {
+      geckoBein(ctx, -18, -28, -48, -8, -32, -18, pal.dunkel, 7.5);
+      geckoBein(ctx, 12, -28, 42, -8, 28, -18, pal.dunkel, 7.5);
+    } else if (sprung) {
+      geckoBein(ctx, -16, -30, -34, -14, -24, -24, pal.dunkel, 7.5);
+      geckoBein(ctx, 12, -28, 24, -18, 18, -30, pal.dunkel, 7.5);
+    } else if (treffer) {
+      geckoBein(ctx, -16, -30, -26, -12, -22, -24, pal.dunkel, 7.5);
+      geckoBein(ctx, 12, -28, 22, -10, 18, -24, pal.dunkel, 7.5);
+    } else {
+      var b1 = Math.sin(phase), b2 = Math.sin(phase + Math.PI);
+      geckoBein(ctx, -16, -30, -16 + b1 * 18, -2 - Math.max(0, Math.cos(phase)) * 7, -14 + b1 * 9, -17, pal.dunkel, 7.5);
+      geckoBein(ctx, 12, -28, 12 + b2 * 18, -2 - Math.max(0, -Math.cos(phase)) * 7, 12 + b2 * 9, -16, pal.dunkel, 7.5);
+    }
+
+    // --- runder Körper
+    var bg = ctx.createLinearGradient(-32, -70, 24, -26);
+    bg.addColorStop(0, pal.hell); bg.addColorStop(0.45, pal.koerper); bg.addColorStop(1, pal.dunkel);
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.ellipse(-2, -48, 33, 22, -0.08, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pal.bauch;
+    ctx.beginPath(); ctx.ellipse(-2, -40, 22, 11.5, -0.1, 0, Math.PI * 2); ctx.fill();
+    // weiche Rückenwölbungen
+    ctx.fillStyle = pal.hell;
+    for (var k = 0; k < 3; k++) {
+      var kx = -24 + k * 13, ky = -66 + k * 2.4;
+      ctx.beginPath(); ctx.arc(kx, ky, 5.5, Math.PI, 0); ctx.fill();
+    }
+    ctx.fillStyle = pal.fleck; ctx.globalAlpha *= 0.4;
+    ctx.beginPath(); ctx.arc(-18, -56, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-5, -60, 3.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-12, -45, 2.8, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha /= 0.4;
+
+    // --- Rüschenröckchen
+    var sway = lauf ? Math.sin(phase * 2 + 0.5) * 2 : (sprung ? -3 : (rutsch ? 4 : 0));
+    ctx.fillStyle = schleifeHell;
+    ctx.beginPath();
+    ctx.moveTo(-26, -36);
+    ctx.quadraticCurveTo(-2, -30, 20, -36);
+    ctx.quadraticCurveTo(24 + sway, -27, 16 + sway, -22);
+    ctx.quadraticCurveTo(8 + sway, -26, 2 + sway, -21);
+    ctx.quadraticCurveTo(-6 + sway, -26, -12 + sway, -21);
+    ctx.quadraticCurveTo(-20 + sway, -26, -28 + sway, -23);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = schleife; ctx.lineWidth = 2; ctx.stroke();
+
+    // --- großer runder Kopf
+    ctx.fillStyle = pal.koerper;
+    ctx.beginPath(); ctx.ellipse(24, -66, 27, 23, -0.05, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(47, -58, 16, 12.5, 0.06, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pal.bauch;
+    ctx.beginPath(); ctx.ellipse(42, -51, 15, 6.5, 0.05, 0, Math.PI * 2); ctx.fill();
+    // rosa Wangen
+    ctx.fillStyle = pal.wange; ctx.globalAlpha *= 0.65;
+    ctx.beginPath(); ctx.ellipse(19, -57, 6.5, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(51, -55, 5.5, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha /= 0.65;
+    // Mund
+    ctx.strokeStyle = pal.dunkel; ctx.lineWidth = 2.1; ctx.lineCap = "round";
+    if (sprung) {
+      ctx.fillStyle = "#7a2a4a";
+      ctx.beginPath(); ctx.ellipse(45, -51, 5.5, 4.2, 0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = pal.dunkel; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(45, -51, 5.5, 4.2, 0.1, 0, Math.PI * 2); ctx.stroke();
+    } else if (treffer) {
+      ctx.beginPath(); ctx.moveTo(40, -52); ctx.quadraticCurveTo(45, -48, 50, -52); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(38, -53); ctx.quadraticCurveTo(45, -48, 54, -53); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(54, -53); ctx.lineTo(56, -55); ctx.stroke();
+    }
+    ctx.fillStyle = pal.dunkel; ctx.beginPath(); ctx.arc(59, -61, 1.6, 0, Math.PI * 2); ctx.fill();
+    // große freundliche Augen
+    var augen = [[25, -71, 9.5], [44, -69, 8.5]];
+    for (var ai = 0; ai < 2; ai++) {
+      var ax = augen[ai][0], ay = augen[ai][1], ar = augen[ai][2];
+      if (treffer) {
+        ctx.strokeStyle = pal.pupille; ctx.lineWidth = 3; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(ax - ar * 0.55, ay - ar * 0.55); ctx.lineTo(ax + ar * 0.55, ay + ar * 0.55);
+        ctx.moveTo(ax + ar * 0.55, ay - ar * 0.55); ctx.lineTo(ax - ar * 0.55, ay + ar * 0.55); ctx.stroke();
+      } else if ((z.blink || 0) > 0) {
+        ctx.strokeStyle = pal.pupille; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(ax - ar * 0.75, ay); ctx.quadraticCurveTo(ax, ay + ar * 0.35, ax + ar * 0.75, ay); ctx.stroke();
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(ax + ar * 0.65, ay + 1); ctx.lineTo(ax + ar * 0.95, ay - 2); ctx.stroke();
+      } else {
+        ctx.fillStyle = "#fffaf5"; ctx.beginPath(); ctx.arc(ax, ay, ar, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = pal.dunkel; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.arc(ax, ay, ar, 0, Math.PI * 2); ctx.stroke();
+        var blick = z.blick || 0;
+        ctx.fillStyle = pal.pupille; ctx.beginPath(); ctx.ellipse(ax + 1.5 + blick * 0.8, ay + 0.5, ar * 0.52, ar * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(ax + ar * 0.18 + blick * 0.8, ay - ar * 0.28, ar * 0.28, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.beginPath(); ctx.arc(ax - ar * 0.25 + blick * 0.8, ay + ar * 0.3, ar * 0.14, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = pal.pupille; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(ax - ar * 0.55, ay - ar * 0.78); ctx.lineTo(ax - ar * 0.85, ay - ar * 1.05); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ax - ar * 0.15, ay - ar * 0.95); ctx.lineTo(ax - ar * 0.3, ay - ar * 1.25); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ax + ar * 0.35, ay - ar * 0.88); ctx.lineTo(ax + ar * 0.55, ay - ar * 1.15); ctx.stroke();
+      }
+    }
+    // feine Brauen
+    ctx.strokeStyle = pal.dunkel; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(16, -82); ctx.quadraticCurveTo(24, -86, 32, -82); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(37, -81); ctx.quadraticCurveTo(44, -84, 51, -80); ctx.stroke();
+    // Schleifchen
+    var bowW = Math.sin(phase * 2 + 0.6) * 0.12 + (sprung ? -0.18 : (rutsch ? 0.25 : 0));
+    ctx.save(); ctx.translate(10, -88); ctx.rotate(bowW);
+    ctx.fillStyle = schleife; ctx.strokeStyle = pal.dunkel; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-2, 2); ctx.quadraticCurveTo(-10, 12, -16, 10); ctx.quadraticCurveTo(-10, 6, -5, 0); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(2, 2); ctx.quadraticCurveTo(10, 12, 16, 8); ctx.quadraticCurveTo(9, 5, 5, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = schleife;
+    ctx.beginPath(); ctx.ellipse(-9, -2, 9, 6.5, -0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(9, -2, 9, 6.5, 0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = pal.dunkel; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = schleifeHell;
+    ctx.beginPath(); ctx.ellipse(-9, -3, 4.5, 3, -0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(9, -3, 4.5, 3, 0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = schleifeHell; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = pal.dunkel; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.restore();
+
+    // --- Beine und Ärmchen vorn
+    if (rutsch) {
+      geckoBein(ctx, -14, -28, -50, -4, -34, -16, pal.koerper, 8.5);
+      geckoBein(ctx, 14, -26, 44, -4, 30, -16, pal.koerper, 8.5);
+      geckoBein(ctx, 22, -34, 38, -22, 32, -28, pal.koerper, 7);
+    } else if (sprung) {
+      geckoBein(ctx, -14, -30, -34, -12, -24, -24, pal.koerper, 8.5);
+      geckoBein(ctx, 14, -28, 28, -20, 20, -30, pal.koerper, 8.5);
+      geckoBein(ctx, 20, -50, 42, -66, 32, -58, pal.koerper, 7);
+      geckoBein(ctx, -6, -48, -26, -62, -16, -55, pal.koerper, 7);
+    } else if (treffer) {
+      geckoBein(ctx, -14, -30, -28, -10, -22, -22, pal.koerper, 8.5);
+      geckoBein(ctx, 14, -28, 28, -10, 22, -22, pal.koerper, 8.5);
+      geckoBein(ctx, 20, -50, 40, -42, 30, -46, pal.koerper, 7);
+    } else {
+      var v1 = Math.sin(phase + Math.PI), v2 = Math.sin(phase);
+      geckoBein(ctx, -12, -30, -12 + v1 * 19, -2 - Math.max(0, -Math.cos(phase)) * 7, -12 + v1 * 9, -17, pal.koerper, 8.5);
+      geckoBein(ctx, 14, -28, 14 + v2 * 19, -2 - Math.max(0, Math.cos(phase)) * 7, 14 + v2 * 9, -16, pal.koerper, 8.5);
+      var arm = Math.sin(phase + 0.4) * 7;
+      geckoBein(ctx, 20, -49, 34 + arm, -38 + Math.abs(arm) * 0.2, 28 + arm * 0.5, -44, pal.koerper, 7);
+    }
+    ctx.restore();
+    geckoExtrasZeichnen(ctx, sx, feetY, t, rutsch, z);
+  }
+
+  function zeichneGeckoBuben(ctx, sx, feetY, stil, z) {
+    z = z || {};
+    var anim = z.anim || "lauf";
+    var t = z.t || 0;
+    var phase = t * 13;
+    var pal = z.geist ? STILE.geist : STILE.buben;
+    var cap = z.geist ? pal.dunkel : "#16324f";
+    var capHell = z.geist ? pal.hell : "#2a557f";
+    var akzent = z.geist ? pal.kamm : "#ff8a3d";
+    var schuh = z.geist ? pal.hell : "#f4f7fb";
+    var schuhAkzent = z.geist ? pal.koerper : "#ff8a3d";
+    geckoSchattenZeichnen(ctx, sx, feetY, z);
+    ctx.save();
+    ctx.globalAlpha = z.alpha === undefined ? 1 : z.alpha;
+    if (z.geist) { ctx.shadowColor = "rgba(130,235,255,0.9)"; ctx.shadowBlur = 14; }
+    ctx.translate(sx, feetY);
+
+    var lauf = anim === "lauf" || anim === "stehen";
+    var sprung = anim === "sprung";
+    var rutsch = anim === "rutsch";
+    var treffer = anim === "treffer";
+    var bob = lauf ? Math.sin(phase * 2) * 2.4 : 0;
+    ctx.translate(0, bob);
+    if (treffer) {
+      ctx.translate(0, -42); ctx.rotate(z.spin || 0); ctx.translate(0, 42);
+    } else if (sprung) {
+      var rot = Math.max(-0.28, Math.min(0.30, (z.vy || 0) * 0.00028));
+      ctx.translate(0, -42); ctx.rotate(rot); ctx.translate(0, 42);
+    } else if (rutsch) {
+      ctx.translate(6, 2); ctx.rotate(-0.16); ctx.scale(1.10, 0.54);
+    } else if (lauf) {
+      ctx.rotate(0.035 + Math.sin(phase) * 0.018);
+    }
+
+    // --- kräftiger Schwanz mit Blitzspitze
+    var sw = lauf ? Math.sin(phase + 0.3) * 10 : (sprung ? Math.sin(phase * 0.5) * 4 : 0);
+    ctx.strokeStyle = pal.dunkel; ctx.lineWidth = 15; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(-26, -46);
+    if (rutsch) { ctx.lineTo(-58, -24); ctx.lineTo(-86, -14); }
+    else if (sprung) { ctx.lineTo(-56, -46); ctx.lineTo(-82, -72 + sw * 0.4); }
+    else { ctx.quadraticCurveTo(-58, -38, -78, -62 + sw); }
+    ctx.stroke();
+    ctx.strokeStyle = pal.koerper; ctx.lineWidth = 9.5;
+    ctx.beginPath(); ctx.moveTo(-26, -46);
+    if (rutsch) { ctx.lineTo(-58, -24); ctx.lineTo(-86, -14); }
+    else if (sprung) { ctx.lineTo(-56, -46); ctx.lineTo(-82, -72 + sw * 0.4); }
+    else { ctx.quadraticCurveTo(-58, -38, -78, -62 + sw); }
+    ctx.stroke();
+    var bx = rutsch ? -88 : (sprung ? -84 : -80);
+    var by = rutsch ? -12 : (sprung ? -74 + sw * 0.4 : -64 + sw);
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(rutsch ? 0.3 : (sprung ? -0.5 : 0.15));
+    ctx.fillStyle = akzent;
+    ctx.beginPath(); ctx.moveTo(-2, -12); ctx.lineTo(8, -2); ctx.lineTo(2, -1); ctx.lineTo(7, 10); ctx.lineTo(-6, 0); ctx.lineTo(0, -1); ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    // --- Beine hinten
+    if (rutsch) {
+      bubenBein(ctx, -20, -30, -58, -8, -38, -18, pal.dunkel, 9, schuh, schuhAkzent);
+      bubenBein(ctx, 12, -28, 44, -8, 28, -18, pal.dunkel, 9, schuh, schuhAkzent);
+    } else if (sprung) {
+      bubenBein(ctx, -18, -32, -38, -12, -26, -24, pal.dunkel, 9, schuh, schuhAkzent);
+      bubenBein(ctx, 14, -30, 30, -20, 22, -32, pal.dunkel, 9, schuh, schuhAkzent);
+    } else if (treffer) {
+      bubenBein(ctx, -18, -32, -28, -12, -24, -24, pal.dunkel, 9, schuh, schuhAkzent);
+      bubenBein(ctx, 14, -30, 26, -10, 22, -24, pal.dunkel, 9, schuh, schuhAkzent);
+    } else {
+      var b1 = Math.sin(phase), b2 = Math.sin(phase + Math.PI);
+      bubenBein(ctx, -18, -32, -18 + b1 * 25, -2 - Math.max(0, Math.cos(phase)) * 10, -16 + b1 * 12, -18, pal.dunkel, 9, schuh, schuhAkzent);
+      bubenBein(ctx, 14, -30, 14 + b2 * 25, -2 - Math.max(0, -Math.cos(phase)) * 10, 14 + b2 * 12, -17, pal.dunkel, 9, schuh, schuhAkzent);
+    }
+
+    // --- sportlicher Körper
+    var bg = ctx.createLinearGradient(-34, -72, 26, -26);
+    bg.addColorStop(0, pal.hell); bg.addColorStop(0.45, pal.koerper); bg.addColorStop(1, pal.dunkel);
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.ellipse(-2, -50, 35, 21, -0.12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pal.bauch;
+    ctx.beginPath(); ctx.ellipse(-2, -42, 23, 10.5, -0.12, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = akzent; ctx.lineWidth = 3; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(8, -58); ctx.quadraticCurveTo(16, -50, 10, -40); ctx.stroke();
+    // Zackenkamm
+    ctx.fillStyle = pal.kamm;
+    for (var k = 0; k < 4; k++) {
+      var kx = -28 + k * 13, ky = -67 + k * 2.8;
+      ctx.beginPath(); ctx.moveTo(kx - 5, ky + 5); ctx.lineTo(kx, ky - 8); ctx.lineTo(kx + 6, ky + 5); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = pal.fleck; ctx.globalAlpha *= 0.5;
+    ctx.beginPath(); ctx.arc(-20, -58, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-6, -62, 3.6, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha /= 0.5;
+
+    // --- Kopf mit selbstbewusstem Ausdruck
+    ctx.fillStyle = pal.koerper;
+    ctx.beginPath(); ctx.ellipse(26, -66, 25, 21, -0.08, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(32, -82); ctx.quadraticCurveTo(56, -82, 64, -65);
+    ctx.quadraticCurveTo(66, -54, 50, -49); ctx.quadraticCurveTo(32, -46, 22, -54); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = pal.bauch;
+    ctx.beginPath(); ctx.moveTo(30, -54); ctx.quadraticCurveTo(48, -48, 62, -58); ctx.quadraticCurveTo(60, -48, 48, -46); ctx.quadraticCurveTo(36, -45, 26, -50); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = akzent; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(16, -58); ctx.lineTo(22, -54); ctx.lineTo(18, -51); ctx.stroke();
+    ctx.strokeStyle = pal.dunkel; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+    if (sprung) {
+      ctx.fillStyle = "#1b3550"; ctx.beginPath(); ctx.ellipse(46, -52, 6, 4.5, 0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = pal.dunkel; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(46, -52, 6, 4.5, 0.1, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(50, -55); ctx.lineTo(52, -50); ctx.lineTo(54, -55); ctx.closePath(); ctx.fill();
+    } else if (treffer) {
+      ctx.beginPath(); ctx.moveTo(40, -52); ctx.quadraticCurveTo(46, -48, 52, -52); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(38, -54); ctx.quadraticCurveTo(48, -50, 58, -57); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(58, -57); ctx.lineTo(60, -59); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(50, -52); ctx.lineTo(52, -48); ctx.lineTo(54, -52); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = pal.dunkel; ctx.beginPath(); ctx.arc(58, -64, 1.8, 0, Math.PI * 2); ctx.fill();
+    // markante Augen
+    var augen = [[29, -72, 8.8], [47, -70, 7.8]];
+    for (var ai = 0; ai < 2; ai++) {
+      var ax = augen[ai][0], ay = augen[ai][1], ar = augen[ai][2];
+      if (treffer) {
+        ctx.strokeStyle = pal.pupille; ctx.lineWidth = 3; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(ax - ar * 0.55, ay - ar * 0.55); ctx.lineTo(ax + ar * 0.55, ay + ar * 0.55);
+        ctx.moveTo(ax + ar * 0.55, ay - ar * 0.55); ctx.lineTo(ax - ar * 0.55, ay + ar * 0.55); ctx.stroke();
+      } else if ((z.blink || 0) > 0) {
+        ctx.strokeStyle = pal.pupille; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(ax - ar * 0.75, ay); ctx.lineTo(ax + ar * 0.75, ay); ctx.stroke();
+      } else {
+        ctx.fillStyle = "#fffdf4"; ctx.beginPath(); ctx.arc(ax, ay, ar, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = pal.dunkel; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(ax, ay, ar, 0, Math.PI * 2); ctx.stroke();
+        var blick = z.blick || 0;
+        ctx.fillStyle = pal.pupille; ctx.beginPath(); ctx.ellipse(ax + 1.8 + blick * 0.8, ay + 0.4, ar * 0.48, ar * 0.68, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(ax + ar * 0.2 + blick * 0.8, ay - ar * 0.3, ar * 0.24, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // schräge, coole Brauen
+    ctx.strokeStyle = pal.dunkel; ctx.lineWidth = 3; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(19, -82); ctx.lineTo(34, -77); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(40, -78); ctx.lineTo(54, -82); ctx.stroke();
+    // wilde Haare unter der Kappe
+    ctx.fillStyle = pal.kamm;
+    ctx.beginPath(); ctx.moveTo(34, -84); ctx.lineTo(44, -96); ctx.lineTo(44, -82); ctx.lineTo(54, -90); ctx.lineTo(50, -78); ctx.closePath(); ctx.fill();
+    // coole Kappe (verkehrt herum)
+    var capW = Math.sin(phase * 2 + 0.4) * 0.05 + (sprung ? -0.12 : (rutsch ? 0.16 : 0));
+    ctx.save(); ctx.translate(16, -80); ctx.rotate(capW);
+    ctx.fillStyle = cap;
+    ctx.beginPath();
+    ctx.moveTo(-22, -4); ctx.quadraticCurveTo(-22, -18, 0, -18); ctx.quadraticCurveTo(22, -18, 22, -4); ctx.quadraticCurveTo(0, 4, -22, -4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = akzent;
+    ctx.beginPath(); ctx.moveTo(-18, -2); ctx.quadraticCurveTo(-36, -4, -40, 2); ctx.quadraticCurveTo(-32, 6, -16, 4); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = capHell; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-10, -12); ctx.quadraticCurveTo(0, -16, 10, -12); ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.moveTo(2, -12); ctx.lineTo(8, -5); ctx.lineTo(4, -4); ctx.lineTo(7, 2); ctx.lineTo(-2, -6); ctx.lineTo(2, -6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = akzent; ctx.beginPath(); ctx.arc(0, -16, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // --- Beine und Arme vorn
+    if (rutsch) {
+      bubenBein(ctx, -16, -30, -60, -4, -38, -16, pal.koerper, 10, schuh, schuhAkzent);
+      bubenBein(ctx, 14, -28, 46, -4, 30, -16, pal.koerper, 10, schuh, schuhAkzent);
+      bubenArm(ctx, 18, -40, -2, -28, 8, -34, pal.koerper, 8, akzent);
+    } else if (sprung) {
+      bubenBein(ctx, -16, -32, -38, -12, -26, -24, pal.koerper, 10, schuh, schuhAkzent);
+      bubenBein(ctx, 16, -30, 30, -20, 22, -32, pal.koerper, 10, schuh, schuhAkzent);
+      bubenArm(ctx, 22, -52, 48, -66, 36, -60, pal.koerper, 8, akzent);
+      bubenArm(ctx, -8, -50, -28, -62, -18, -56, pal.koerper, 8, akzent);
+    } else if (treffer) {
+      bubenBein(ctx, -16, -32, -30, -10, -24, -24, pal.koerper, 10, schuh, schuhAkzent);
+      bubenBein(ctx, 16, -30, 30, -10, 24, -24, pal.koerper, 10, schuh, schuhAkzent);
+      bubenArm(ctx, 22, -52, 44, -44, 34, -48, pal.koerper, 8, akzent);
+    } else {
+      var v1 = Math.sin(phase + Math.PI), v2 = Math.sin(phase);
+      bubenBein(ctx, -16, -32, -16 + v1 * 26, -2 - Math.max(0, -Math.cos(phase)) * 10, -16 + v1 * 12, -18, pal.koerper, 10, schuh, schuhAkzent);
+      bubenBein(ctx, 16, -30, 16 + v2 * 26, -2 - Math.max(0, Math.cos(phase)) * 10, 16 + v2 * 12, -17, pal.koerper, 10, schuh, schuhAkzent);
+      var arm = Math.sin(phase + 0.5) * 10;
+      bubenArm(ctx, 22, -52, 38 + arm, -40 + Math.abs(arm) * 0.2, 30 + arm * 0.5, -46, pal.koerper, 8, akzent);
+    }
+    ctx.restore();
+    geckoExtrasZeichnen(ctx, sx, feetY, t, rutsch, z);
+  }
+
+  function zeichneGecko(ctx, sx, feetY, stil, z) {
+    if (stil === "maedchen") return zeichneGeckoMaedchen(ctx, sx, feetY, stil, z);
+    if (stil === "buben") return zeichneGeckoBuben(ctx, sx, feetY, stil, z);
+    return zeichneGeckoNormal(ctx, sx, feetY, "normal", z);
+  }
+
+  function zeichneVorschau(ctx, w, h, stil, t) {
+    var key = stil === "maedchen" ? "maedchen" : (stil === "buben" ? "buben" : "normal");
+    ctx.clearRect(0, 0, w, h);
+    var g = ctx.createLinearGradient(0, 0, 0, h);
+    if (key === "maedchen") { g.addColorStop(0, "#5a2a44"); g.addColorStop(1, "#2d1624"); }
+    else if (key === "buben") { g.addColorStop(0, "#1c3a5c"); g.addColorStop(1, "#0a111c"); }
+    else { g.addColorStop(0, "#1c4d3a"); g.addColorStop(1, "#071a14"); }
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    var rg = ctx.createRadialGradient(w * 0.52, h * 0.48, 4, w * 0.52, h * 0.48, h * 0.55);
+    rg.addColorStop(0, key === "maedchen" ? "rgba(255,180,215,0.28)" : (key === "buben" ? "rgba(127,212,255,0.24)" : "rgba(142,224,122,0.22)"));
+    rg.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.fillRect(0, h - 9, w, 1.5);
+    var zy = ((t % 4.2) + 4.2) % 4.2;
+    var anim = "lauf", hh = 0, vy = 0;
+    if (zy >= 1.7 && zy < 2.5) {
+      anim = "sprung"; var u = (zy - 1.7) / 0.8;
+      hh = Math.sin(u * Math.PI) * 26; vy = Math.cos(u * Math.PI) * 520;
+    } else if (zy >= 2.5 && zy < 3.4) {
+      anim = "rutsch";
+    }
+    var scale = Math.min(w / 165, h / 138);
+    ctx.save();
+    ctx.translate(w * 0.52, h - 6);
+    ctx.scale(scale, scale);
+    zeichneGecko(ctx, 0, -hh, key, {
+      anim: anim, t: t, vy: vy, geist: false, alpha: 1, groundY: 0,
+      blink: ((t % 3.4) < 0.11) ? 1 : 0, blick: 1, schild: false, magnet: 0
+    });
+    ctx.restore();
+  }
+
   window.TGGeckoRunnerGrafik = {
     W: W, H: H, BODEN: BODEN, BIOME: BIOME, biomeInfo: biomeInfo, zahl: zahl,
     zeichneHintergrund: zeichneHintergrund, zeichneBoden: zeichneBoden,
     zeichneHindernis: zeichneHindernis, zeichneMuenze: zeichneMuenze,
-    zeichneGecko: zeichneGecko, zeichnePartikel: zeichnePartikel
+    zeichneGecko: zeichneGecko, zeichneVorschau: zeichneVorschau, zeichnePartikel: zeichnePartikel
   };
 
 })();
