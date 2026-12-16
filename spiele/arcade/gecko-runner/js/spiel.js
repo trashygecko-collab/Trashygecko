@@ -1635,7 +1635,7 @@
         var info = {};
         if (o.art === "walze") info.roll = weltX / 29;
         else if (o.art === "pendel") info.dx = pendelVersatz(o);
-        GRAFIK.zeichneHindernis(ctx, o.art, biome.index, ox + o.w / 2, o.w, o.h, info);
+        GRAFIK.zeichneHindernis(ctx, o.art, biome.index, ox + o.w / 2, o.w, o.h, info, biome.next, biome.blend);
       }
       zeichneRekordGeist();
       zeichnePartnerGeist();

@@ -50,9 +50,15 @@ sind getrennt erfasst, damit beide gleichzeitig funktionieren.
   nächsten Treffer ab, zerstört das Hindernis, 1 s unverwundbar) und `magnet`
   (zieht 8 s lang Münzen und Goldgeckos an). Power-ups erscheinen ab dem
   8. Muster im Wechsel Schild/Magnet, Goldgeckos ab dem 4. Muster.
-- Vier Gebiete: Wald (0–280 m), Wüste (280–620 m), Dschungel (620–980 m),
-  Eis (ab 980 m, danach alle 380 m wiederholend), jeweils mit eigenem
-  Parallax-Hintergrund und Boden.
+- Vier Gebiete im Wechsel: Wald, Wüste, Dschungel, Eis. Jedes Gebiet bleibt
+  1200 m lang, danach folgt ein 240 m langer, fließender Übergang ins nächste
+  Gebiet (Wald → Wüste → Dschungel → Eis → Wald …; ein voller Zyklus dauert
+  5760 m). Himmel, Sonne, Ferne, Mitte, Nähe, Wetter, Boden und Hindernisse
+  blenden über die Laufstrecke weich über; alte Elemente bleiben sichtbar,
+  neue kommen hinzu, dazwischen liegen glaubwürdige Zwischenstufen (lichter
+  werdender Wald, grünende Wüste, kühler Dschungel mit ersten Schneeflächen,
+  tauendes Eis mit Felsen und ersten Bäumen). Die Übergänge hängen nur von der
+  Laufstrecke ab und sind in beiden Online-Clients identisch.
 - Figuren: drei eigene Charaktere mit unterschiedlichen Gesichtern,
   Silhouetten, Accessoires und Lauf-/Sprung-/Rutsch-/Trefferanimationen;
   `normal` bleibt die bisherige Gecko-Zeichnung. Im Online-Rennen erscheint
@@ -169,38 +175,41 @@ cd spiele/connector-online && go test ./...
 
 Am 16.12.2026 geprüft (Chromium headless, lokaler Connector auf 127.0.0.1):
 
-- Einzelspieler/API: 64 Prüfungen grün – Start, Pause, Tastatur, Touch
-  (390 × 844 und 320 × 568), Sprung trotz gehaltenem Ducken, Rekord und
-  Rekord-Geist, Optionen, drei Stile, `strecke` deterministisch, alle 7
-  Hindernistypen, Extras, vier Biome, Tod/Ergebnis, `file://` ohne
-  `/api/`-Aufrufe, keine Konsolenfehler.
-- Autopilot: 1015 m ohne Treffer durch Wald, Wüste, Dschungel und Eis;
-  Tempo 675,1 px/s bei 1015,3 m; 95 Münzen, 1 Goldgecko, 1 Schild.
-- Kollisionen: alle 7 Hindernistypen führen bei absichtlicher Berührung zum
-  Tod (Stein, Stamm, niedrig, Grube, Duck, Walze, Pendel).
-- Online mit zwei echten Connector-Clients: Lobby, Start durch Host mit
-  gleichem Seed und identischer `strecke`, Sync in beide Richtungen,
-  Aufgeben mit Sieg/Niederlage, Revanche mit neuem Seed, Rahmen-Reload mit
-  `resume`, `onlineWeg` nach Verlassen; keine unerwarteten Fehler.
-- Online bis zum echten Tod beider Spieler (zwei echte Connector-Clients,
-  `online-tod-e2e.cjs`): Distanz-Entscheidung (149,1 m gegen 55,9 m, 15 ms
-  Abstand, `grund: "distanz"`), Münzen-Entscheidung (250,5 m gleich, 21 zu 20
-  Münzen, `grund: "muenzen"`), Gleichstand (250,5 m und 21 Münzen,
-  `grund: "gleichstand"`, `siegerId: ""`), Karenzzeit (A tot bei 55,9 m, B lebt
-  weiter; Ergebnis für B nach 931 ms, für A nach 1069 ms, `grund: "ueberlebt"`)
-  und beide tot mit 625 ms Abstand (`grund: "ueberlebt"` für den später
-  Gestorbenen). Todesanimation läuft vor dem Ergebnis (970–1020 ms).
+- Landschaft (`landschaft-e2e.cjs`): **132 Prüfungen grün**, 0 unerwartete
+  Konsolenfehler. Autopilot durch 5850 m: Wald (0–1200 m), Übergang
+  Wald→Wüste (1200–1440 m), Wüste (1440–2640 m), Übergang Wüste→Dschungel
+  (2640–2880 m), Dschungel (2880–4080 m), Übergang Dschungel→Eis
+  (4080–4320 m), Eis (4320–5520 m), Übergang Eis→Wald (5520–5760 m), danach
+  wieder Wald. Jedes Gebiet 1200 m lang, jeder Übergang 240 m; Reihenfolge
+  Wald → Wüste → Dschungel → Eis → Wald.
+- Übergänge gemessen (Mittelwert RGB je Band): Gesamtänderung Himmel 72–256,
+  Mitte 112–251, Boden 154–358; maximale Rate 0,47–1,56 RGB/m (Himmel),
+  0,98–1,98 (Mitte), 0,87–2,69 (Boden); an den Grenzen 1439→1443 m,
+  2879→2883 m, 4319→4323 m, 5759→5763 m jeweils Δ ≤ 3,0 RGB. Keine
+  abrupten Farb-, Boden- oder Ebenensprünge.
+- Hochformat 390 × 844: alle vier Übergänge und Gebiete erreicht, kein
+  Querscrollen (390/390), Canvas 372 × 208 px. Zwei echte Connector-Clients
+  im Rennen: gleicher Seed, in Wald→Wüste, Wüste, Wüste→Dschungel und
+  Dschungel jeweils Δ Distanz 0,0 m und Δ RGB ≤ 0,17 – beide sehen dieselbe
+  Landschaft.
+- Einzelspieler/API (`solo-e2e.cjs`): **63 Prüfungen grün** – Start, Pause,
+  Tastatur, Touch (390 × 844 und 320 × 568), Sprung trotz gehaltenem Ducken,
+  Rekord und Rekord-Geist, Optionen, drei Stile, `strecke` deterministisch,
+  alle 7 Hindernistypen, Extras, vier Biome, Tod/Ergebnis, `file://` ohne
+  `/api/`-Aufrufe, keine Konsolenfehler. Autopilot bis 1500 m ohne Treffer:
+  Wald bis 660 m, Wüste ab 1440 m, 800 px/s, 158 Münzen.
+- Kollisionen (`collision-e2e.cjs`): alle 7 Hindernistypen führen bei
+  absichtlicher Berührung zum Tod (Stein, Stamm, niedrig, Grube, Duck, Walze,
+  Pendel).
 - Figuren (`figuren-e2e.cjs`): **46 Prüfungen grün**, 0 unerwartete
-  Konsolenfehler. Je Figur (`normal`, `maedchen`, `buben`): Auswahl im
-  Startbildschirm, Speicherung in `tg-stil`, animierte und unterschiedliche
-  Vorschauen, Lauf/Sprung/Rutsch mit Screenshots, tödliche Kollision,
-  Einzelspieler-Ergebnis; Mobil 390 × 844 mit Touch-Sprung und Touch-Rutschen;
-  Mehrspieler mit zwei echten Connector-Clients: A wählt Mädchen, B wählt
-  Buben, beide sehen ihre eigene Figur und den Gegner-Geist in der Figur des
-  anderen (`online.partner.stil`), Lobby zeigt beide Figuren. Auswahl bleibt
-  nach Neuladen erhalten.
-- Go: `go test -run TestGeckoRunner .` in `connector/` grün (inklusive neuer
-  Stilprüfung); `connector-online/` per `sync.py --nur-kopieren` gespiegelt.
+  Konsolenfehler; drei Figuren, Vorschauen, Touch, Mobil und Mehrspieler mit
+  Gegner-Geist in der Figur des anderen.
+- Online (`online-e2e.cjs`, `online-tod-e2e.cjs`): Lobby, Start mit gleichem
+  Seed, Sync, Aufgeben, Revanche, Reload/`resume`, `onlineWeg` sowie echte
+  Todesfälle mit Distanz-, Münzen-, Gleichstands- und Karenz-Entscheidung
+  grün (erwartete 404/409-Meldungen).
+- Go-Code in diesem Schritt unverändert; Strecke, Tempo, Kollisionen und
+  Server-Synchronisierung wurden nicht angefasst.
 
 Hinweis: Beim ersten Öffnen eines Rahmens ohne Tisch antwortet der Server
 erwartungsgemäß mit 404; die Brücke legt den Tisch dann einmal an. Diese

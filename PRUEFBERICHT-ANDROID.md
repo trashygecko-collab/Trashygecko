@@ -517,3 +517,31 @@ Ausgeführt in `arbeit/temp/gecko-runner-2026-12-16` gegen den lokalen Connector
   Buben, Mehrspieler-Screenshots mit beiden Geist-Figuren, normaler Gecko unverändert.
 - **Nicht geprüft:** echtes Android-Telefon; die Touch-Pfade liefen mit echten
   Touch-/Pointer-Ereignissen in Chromium.
+
+---
+
+## 8. Gecko Runner: lange Landschaften mit weichen Übergängen, Prüfung am 16.12.2026 (Chromium, kein Android-Gerät)
+
+Ausgeführt in `arbeit/temp/gecko-runner-2026-12-16` gegen den lokalen Connector auf
+`127.0.0.1:8917` (Chromium headless):
+
+- `landschaft-e2e.cjs`: **132 Prüfungen grün**, 0 unerwartete Konsolenfehler. Autopilot
+  durch 5850 m: Wald 0–1200 m, Übergang Wald→Wüste 1200–1440 m, Wüste 1440–2640 m,
+  Übergang Wüste→Dschungel 2640–2880 m, Dschungel 2880–4080 m, Übergang
+  Dschungel→Eis 4080–4320 m, Eis 4320–5520 m, Übergang Eis→Wald 5520–5760 m, danach
+  wieder Wald. Jedes Gebiet 1200 m, jeder Übergang 240 m.
+- Farbmessung (Mittelwert RGB je Band): Gesamtänderung Himmel 72–256, Mitte 112–251,
+  Boden 154–358; maximale Änderungsrate 0,47–1,56 RGB/m (Himmel), 0,98–1,98 (Mitte),
+  0,87–2,69 (Boden); an den Grenzen 1439→1443 m, 2879→2883 m, 4319→4323 m und
+  5759→5763 m jeweils Δ ≤ 3,0 RGB – keine abrupten Farb-, Boden- oder Ebenensprünge.
+- Hochformat 390 × 844: alle vier Gebiete und Übergänge erreicht, kein Querscrollen
+  (390/390), Canvas 372 × 208 px. Zwei echte Connector-Clients im Rennen: gleicher Seed,
+  in Wald→Wüste, Wüste, Wüste→Dschungel und Dschungel jeweils Δ Distanz 0,0 m und
+  Δ RGB ≤ 0,17.
+- `solo-e2e.cjs`: 63 Prüfungen grün, 0 Konsolenfehler; `collision-e2e.cjs`: 7/7
+  Hindernistypen tödlich; `figuren-e2e.cjs`: 46 Prüfungen grün; `online-e2e.cjs` und
+  `online-tod-e2e.cjs` grün.
+- Angesehen: reine Landschaften, Start/Mitte/Ende jedes Übergangs und
+  Hochformat-Screenshots; alte Elemente bleiben eine Weile sichtbar, neue kommen
+  schrittweise hinzu.
+- **Nicht geprüft:** echtes Android-Telefon; das Hochformat lief in Chromium 390 × 844.

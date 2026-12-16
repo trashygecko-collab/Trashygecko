@@ -16,6 +16,24 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 16.12.2026 · Gecko Runner: lange Landschaften mit weichen Übergängen
+
+**Auftrag:** Wald, Wüste, Dschungel und Eis sollen deutlich länger bleiben und weich ineinander übergehen: Farben, Parallax-Ebenen, Boden, Vegetation und Hindernisse schrittweise austauschen, alte Elemente sichtbar lassen, neue nach und nach einblenden, glaubwürdige Zwischenstufen zeigen. Steuerung nur über die Laufstrecke; Tempo, Kollisionen, Seed und Online-Synchronisierung dürfen sich nicht ändern; beide Online-Spieler sehen dieselbe Landschaft; Test im Hochformat; bytegleich in Homepage/GitHub ablegen und committen/pushen.
+
+**Neu:**
+- `js/grafik.js`: Jedes Gebiet bleibt **1200 m** lang, danach folgt ein **240 m** langer Übergang (`BIOME_STRECKE=1200`, `BIOME_UEBERGANG=240`, `BIOME_BLOCK=1440`); Reihenfolge Wald → Wüste → Dschungel → Eis → Wald, volle Runde 5760 m. `biomeInfo(meter)` berechnet `index`, `next` und `blend` ausschließlich aus der Laufstrecke. Himmel, Sonne und Dunst mischen weich; Ferne, Mitte, Nähe und Wetter blenden die alte Landschaft zuerst aus (bis 72 % des Übergangs) und die neue ab 28 % ein; Bodenfarben und Bodenstrukturen blenden über. Zwischenstufen: lichter werdender Wald mit kahlen Stämmen, trockenen Büschen und sandigen Stellen; grünende Wüste mit jungen Palmen, Farnsprossen und Moosflecken; kühler Dschungel mit kahlen Ästen, Frost und ersten Schneeflächen; tauendes Eis mit kahlen Felsen und ersten Setzlingen. Steine, Stämme, Walzen und Pendel mischen ihre Farben samt Laub/Schnee-Details, niedrige und Duck-Hindernisse kreuzen ihre Formen weich. Münzen bleiben unverändert.
+- `js/spiel.js`: `zeichneHindernis` bekommt `biome.next` und `biome.blend` übergeben; Tempo, Kollisionen, Streckenbau, Seed und Online-Sync sind unverändert.
+- `README.md`: Gebietsfolge, Längen und Übergänge beschrieben, Messwerte und Prüfungen ergänzt.
+
+**Geprüft (16.12.2026, Chromium headless, lokaler Connector auf 127.0.0.1:8917):**
+- `landschaft-e2e.cjs`: **132 Prüfungen grün**, 0 unerwartete Konsolenfehler. Autopilot durch **5850 m** ohne Treffer: alle vier Gebiete (je 1200 m) und alle vier Übergänge (je 240 m) in Reihenfolge Wald → Wüste → Dschungel → Eis → Wald. Farbmessung über die Übergänge: Gesamtänderung Himmel 72–256, Mitte 112–251, Boden 154–358 RGB; maximale Rate 0,47–1,56 RGB/m (Himmel), 0,98–1,98 (Mitte), 0,87–2,69 (Boden); an den Grenzen 1439→1443 m, 2879→2883 m, 4319→4323 m, 5759→5763 m jeweils Δ ≤ 3,0 RGB. Hochformat 390 × 844: alle vier Übergänge und Gebiete erreicht, kein Querscrollen (390/390), Canvas 372 × 208 px. Zwei echte Connector-Clients im Rennen: gleicher Seed, in Wald→Wüste, Wüste, Wüste→Dschungel und Dschungel jeweils Δ Distanz 0,0 m und Δ RGB ≤ 0,17.
+- `solo-e2e.cjs`: **63 Prüfungen grün**, 0 Konsolenfehler (Wald bis 660 m, Wüste ab 1440 m, Autopilot 1500 m ohne Treffer, 800 px/s, 390 × 844 und 320 × 568, `file://`).
+- `collision-e2e.cjs`: 7/7 Hindernistypen tödlich; `figuren-e2e.cjs`: 46 Prüfungen grün; `online-e2e.cjs` und `online-tod-e2e.cjs` grün (Lobby, Start, Sync, Revanche, Reload/Resume, Distanz/Münzen/Gleichstand/Karenz).
+- `node --check` für `js/grafik.js` und `js/spiel.js` grün; Go-Code in diesem Schritt unverändert.
+- Angesehen: alle vier reinen Landschaften, Start/Mitte/Ende jedes Übergangs, Hochformat-Screenshots der Übergänge; alte Elemente bleiben sichtbar, neue kommen hinzu, keine abrupten Sprünge.
+
+**Geändert:** `spiele/arcade/gecko-runner/js/grafik.js`, `js/spiel.js`, `README.md`, `ENTWICKLUNGSSTAND.md`, `PRUEFBERICHT-ANDROID.md`; bytegleich in Homepage und GitHub, committet und gepusht.
+
 ## 16.12.2026 · Gecko Runner: drei eigenständige Figuren mit Auswahl und Gegner-Geist
 
 **Auftrag:** Gecko Runner um drei klar eigenständige, auswählbare Figuren (`normal`, `maedchen`, `buben`) erweitern: Vorschau vor Spielbeginn, eigene Gesichter/Silhouetten/Accessoires und Lauf-/Sprung-/Rutsch-/Trefferanimationen, Auswahl in Einzel- und Mehrspieler, Gegner-Geist in dessen Figur, Speicherung über `TGStil`, Online-Übertragung der Figuren; danach prüfen, bytegleich in Homepage/GitHub ablegen und committen/pushen.

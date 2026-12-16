@@ -25,7 +25,10 @@
       boden: ["#f4fbff", "#a8d3ec", "#6f9dc0"], bodenKante: "#ffffff", text: "#f2fbff", wetter: "schnee" }
   ];
 
+  var BIOME_STRECKE = 1200, BIOME_UEBERGANG = 240, BIOME_BLOCK = BIOME_STRECKE + BIOME_UEBERGANG;
+
   function farbMisch(a, b, t) {
+    t = t < 0 ? 0 : (t > 1 ? 1 : t);
     function zahlAus(s, i) { return parseInt(s.slice(i, i + 2), 16); }
     var r = Math.round(zahlAus(a, 1) + (zahlAus(b, 1) - zahlAus(a, 1)) * t);
     var g = Math.round(zahlAus(a, 3) + (zahlAus(b, 3) - zahlAus(a, 3)) * t);
@@ -43,20 +46,21 @@
 
   function biomeInfo(meter) {
     meter = Math.max(0, Number(meter) || 0);
-    var idx, ende;
-    if (meter < 280) { idx = 0; ende = 280; }
-    else if (meter < 620) { idx = 1; ende = 620; }
-    else if (meter < 980) { idx = 2; ende = 980; }
-    else {
-      var k = Math.floor((meter - 980) / 380);
-      idx = 3 + k;
-      ende = 980 + (k + 1) * 380;
-    }
-    var biome = idx % 4;
+    var block = Math.floor(meter / BIOME_BLOCK);
+    var lokal = meter - block * BIOME_BLOCK;
+    var biome = block % 4;
     var next = (biome + 1) % 4;
-    var blend = clamp(1 - (ende - meter) / 38, 0, 1);
-    if (meter >= ende) blend = 0;
-    return { index: biome, next: next, blend: blend, name: BIOME[biome].name, ende: ende, runde: Math.floor(idx / 4) + 1 };
+    var blend = lokal > BIOME_STRECKE ? clamp((lokal - BIOME_STRECKE) / BIOME_UEBERGANG, 0, 1) : 0;
+    return {
+      index: biome, next: next, blend: blend, name: BIOME[biome].name,
+      ende: (block + 1) * BIOME_BLOCK, uebergang: lokal > BIOME_STRECKE,
+      runde: Math.floor(block / 4) + 1
+    };
+  }
+
+  function glattMisch(t) {
+    t = clamp(t, 0, 1);
+    return t * t * (3 - 2 * t);
   }
 
   function jedesElement(offset, spacing, cb) {
@@ -66,19 +70,25 @@
   }
 
   /* ---------------------------------------------------------- Hintergrund */
-  function sonne(ctx, biome, pal, zeit) {
-    var x = pal.sonnenX, y = pal.sonnenY;
-    var r = biome === 1 ? 54 : (biome === 3 ? 36 : 42);
+  function sonneGemischt(ctx, biome, pal, biomeN, palN, misch) {
+    var xA = pal.sonnenX, yA = pal.sonnenY, xB = palN.sonnenX, yB = palN.sonnenY;
+    var x = xA + (xB - xA) * misch, y = yA + (yB - yA) * misch;
+    var rA = biome === 1 ? 54 : (biome === 3 ? 36 : 42);
+    var rB = biomeN === 1 ? 54 : (biomeN === 3 ? 36 : 42);
+    var r = rA + (rB - rA) * misch;
+    var farbe = farbMisch(pal.sonne, palN.sonne, misch);
+    var glanzA = biome === 3 ? 0.55 : 0.42, glanzB = biomeN === 3 ? 0.55 : 0.42;
+    var kernA = biome === 3 ? 0.9 : 0.95, kernB = biomeN === 3 ? 0.9 : 0.95;
     var g = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 3.4);
-    g.addColorStop(0, pal.sonne);
-    g.addColorStop(0.28, pal.sonne);
+    g.addColorStop(0, farbe);
+    g.addColorStop(0.28, farbe);
     g.addColorStop(1, "rgba(255,255,255,0)");
     ctx.save();
-    ctx.globalAlpha = biome === 3 ? 0.55 : 0.42;
+    ctx.globalAlpha = glanzA + (glanzB - glanzA) * misch;
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(x, y, r * 3.4, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = biome === 3 ? 0.9 : 0.95;
-    ctx.fillStyle = pal.sonne;
+    ctx.globalAlpha = kernA + (kernB - kernA) * misch;
+    ctx.fillStyle = farbe;
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
@@ -492,6 +502,118 @@
     ctx.restore();
   }
 
+  function uebergangMittel(ctx, biome, pal, palN, weltX, zeit, bruecke) {
+    if (bruecke <= 0.001) return;
+    ctx.save();
+    ctx.globalAlpha = bruecke;
+    var off = weltX * 0.34;
+    jedesElement(off, 250, function (sx, i) {
+      if (zahl(i * 4.1 + 5) < 0.32) return;
+      var bx = sx + 70 + zahl(i * 2.7 + 1) * 130;
+      var s = 0.8 + zahl(i * 6.1 + 3) * 0.45;
+      if (biome === 0) { // Wald wird lichter: kahle Stämme und trockene Büsche
+        ctx.fillStyle = "#5d4a35";
+        ctx.fillRect(bx - 3 * s, BODEN - 88 * s, 6 * s, 92 * s);
+        ctx.strokeStyle = "#5d4a35"; ctx.lineWidth = 3 * s; ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(bx, BODEN - 64 * s); ctx.lineTo(bx - 22 * s, BODEN - 86 * s);
+        ctx.moveTo(bx, BODEN - 72 * s); ctx.lineTo(bx + 20 * s, BODEN - 96 * s);
+        ctx.stroke();
+        ctx.fillStyle = "#a98654";
+        ctx.beginPath(); ctx.ellipse(bx - 24 * s, BODEN - 18 * s, 30 * s, 14 * s, 0, Math.PI, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(bx + 28 * s, BODEN - 14 * s, 26 * s, 12 * s, 0, Math.PI, Math.PI * 2); ctx.fill();
+      } else if (biome === 1) { // Wüste wird grün: erste Büsche und junge Palmen
+        ctx.strokeStyle = "#6b5236"; ctx.lineWidth = 7 * s; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(bx, BODEN + 2);
+        ctx.quadraticCurveTo(bx - 8 * s, BODEN - 42 * s, bx + 4 * s, BODEN - 76 * s); ctx.stroke();
+        ctx.fillStyle = palN.mittel;
+        for (var k = 0; k < 5; k++) {
+          ctx.save(); ctx.translate(bx + 4 * s, BODEN - 76 * s);
+          ctx.rotate(-Math.PI * 0.9 + k * 0.45 + Math.sin(zeit + i + k) * 0.04);
+          ctx.beginPath(); ctx.ellipse(30 * s, 0, 32 * s, 10 * s, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = palN.mittel2;
+        ctx.beginPath(); ctx.ellipse(bx - 34 * s, BODEN - 10 * s, 34 * s, 16 * s, 0, Math.PI, Math.PI * 2); ctx.fill();
+      } else if (biome === 2) { // Dschungel kühler: kahle Äste mit Frost und Schnee
+        ctx.fillStyle = "#5a5d63";
+        ctx.fillRect(bx - 3 * s, BODEN - 82 * s, 6 * s, 86 * s);
+        ctx.strokeStyle = "#5a5d63"; ctx.lineWidth = 3 * s; ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(bx, BODEN - 58 * s); ctx.lineTo(bx - 24 * s, BODEN - 78 * s);
+        ctx.moveTo(bx, BODEN - 66 * s); ctx.lineTo(bx + 22 * s, BODEN - 88 * s);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(240,250,255,0.88)";
+        ctx.beginPath(); ctx.ellipse(bx, BODEN - 82 * s, 12 * s, 4 * s, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(bx - 24 * s, BODEN - 79 * s, 10 * s, 3 * s, -0.4, 0, Math.PI * 2); ctx.fill();
+      } else { // Eis taut auf: kahle Felsen und erste junge Bäume
+        ctx.fillStyle = "#7f8388";
+        ctx.beginPath();
+        ctx.moveTo(bx - 40 * s, BODEN); ctx.lineTo(bx - 22 * s, BODEN - 28 * s);
+        ctx.lineTo(bx + 4 * s, BODEN - 38 * s); ctx.lineTo(bx + 34 * s, BODEN - 16 * s);
+        ctx.lineTo(bx + 42 * s, BODEN); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.35)";
+        ctx.beginPath(); ctx.moveTo(bx - 22 * s, BODEN - 28 * s); ctx.lineTo(bx + 4 * s, BODEN - 38 * s);
+        ctx.lineTo(bx + 12 * s, BODEN - 26 * s); ctx.lineTo(bx - 12 * s, BODEN - 18 * s); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#5f452f";
+        ctx.fillRect(bx - 34 * s, BODEN - 52 * s, 5 * s, 54 * s);
+        ctx.fillStyle = palN.mittel;
+        ctx.beginPath();
+        ctx.arc(bx - 32 * s, BODEN - 66 * s, 20 * s, 0, Math.PI * 2);
+        ctx.arc(bx - 46 * s, BODEN - 56 * s, 14 * s, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+    ctx.restore();
+  }
+
+  function uebergangNahe(ctx, biome, weltX, zeit, bruecke) {
+    if (bruecke <= 0.001) return;
+    ctx.save();
+    ctx.globalAlpha = bruecke;
+    var off = weltX * 0.63;
+    jedesElement(off, 210, function (sx, i) {
+      if (zahl(i * 5.7 + 4) < 0.28) return;
+      var bx = sx + 50 + zahl(i * 3.3 + 2) * 110;
+      var s = 0.8 + zahl(i * 2.1 + 7) * 0.4;
+      if (biome === 0) { // Wald wird lichter: trockene Grasbüschel und erste Steine
+        ctx.strokeStyle = "#9b8150"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+        for (var k = -2; k <= 2; k++) {
+          ctx.beginPath(); ctx.moveTo(bx + k * 4, BODEN + 2);
+          ctx.quadraticCurveTo(bx + k * 6, BODEN - 12, bx + k * 8 + Math.sin(zeit * 1.6 + i) * 2, BODEN - 22 - Math.abs(k) * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(155,120,90,0.8)";
+        ctx.beginPath(); ctx.ellipse(bx + 26 * s, BODEN + 1, 15 * s, 7 * s, 0, Math.PI, 0); ctx.fill();
+      } else if (biome === 1) { // Wüste bekommt Grün: Farnsprossen
+        ctx.strokeStyle = "#3f7f4a"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+        for (var f = -2; f <= 2; f++) {
+          ctx.beginPath(); ctx.moveTo(bx, BODEN + 2);
+          ctx.quadraticCurveTo(bx + f * 9, BODEN - 16, bx + f * 17 + Math.sin(zeit * 1.4 + i + f) * 2, BODEN - 30 * s);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(107,176,90,0.75)";
+        ctx.beginPath(); ctx.ellipse(bx - 18, BODEN + 1, 20, 6, 0, Math.PI, 0); ctx.fill();
+      } else if (biome === 2) { // Dschungel kühlt ab: Schneehügel und Frostklumpen
+        ctx.fillStyle = "rgba(244,252,255,0.92)";
+        ctx.beginPath();
+        ctx.moveTo(bx - 30, BODEN); ctx.quadraticCurveTo(bx - 18, BODEN - 22 * s, bx + 4, BODEN - 18 * s);
+        ctx.quadraticCurveTo(bx + 24, BODEN - 14 * s, bx + 34, BODEN); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "rgba(176,220,244,0.75)";
+        ctx.beginPath(); ctx.ellipse(bx + 8, BODEN - 4, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
+      } else { // Eis taut auf: erste Setzlinge und kahle Steine
+        ctx.fillStyle = "rgba(130,132,136,0.9)";
+        ctx.beginPath(); ctx.ellipse(bx - 22, BODEN + 1, 20 * s, 10 * s, 0, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = "#5d452e"; ctx.lineWidth = 4; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(bx + 14, BODEN + 2); ctx.lineTo(bx + 14, BODEN - 28 * s); ctx.stroke();
+        ctx.fillStyle = "#4f9b4e";
+        ctx.beginPath();
+        ctx.arc(bx + 14, BODEN - 36 * s, 13 * s, 0, Math.PI * 2);
+        ctx.arc(bx + 25, BODEN - 28 * s, 10 * s, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+    ctx.restore();
+  }
+
   function wetter(ctx, biome, weltX, zeit, alpha, qualitaet) {
     var pal = BIOME[biome];
     var anzahl = qualitaet > 0.5 ? 34 : 18;
@@ -532,59 +654,58 @@
 
   function zeichneHintergrund(ctx, biome, nextBiome, blend, weltX, zeit, qualitaet) {
     var pal = BIOME[biome], palN = BIOME[nextBiome];
+    var misch = glattMisch(blend);
+    var alt = 1 - glattMisch(blend / 0.72);
+    var neu = glattMisch((blend - 0.28) / 0.72);
+    var bruecke = 4 * misch * (1 - misch);
     var g = ctx.createLinearGradient(0, 0, 0, BODEN + 60);
-    g.addColorStop(0, farbMisch(pal.himmel[0], palN.himmel[0], blend));
-    g.addColorStop(0.55, farbMisch(pal.himmel[1], palN.himmel[1], blend));
-    g.addColorStop(1, farbMisch(pal.himmel[2], palN.himmel[2], blend));
+    g.addColorStop(0, farbMisch(pal.himmel[0], palN.himmel[0], misch));
+    g.addColorStop(0.55, farbMisch(pal.himmel[1], palN.himmel[1], misch));
+    g.addColorStop(1, farbMisch(pal.himmel[2], palN.himmel[2], misch));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
-    sonne(ctx, biome, pal, zeit);
-    if (blend > 0.02) sonne(ctx, nextBiome, palN, zeit);
+    sonneGemischt(ctx, biome, pal, nextBiome, palN, misch);
     wolken(ctx, weltX, zeit, "#ffffff", 0.55);
 
     function weit(b, p, a) {
+      if (a <= 0.001) return;
       if (b === 0) ferneWald(ctx, p, weltX, a);
       else if (b === 1) ferneWueste(ctx, p, weltX, a);
       else if (b === 2) ferneDschungel(ctx, p, weltX, a, zeit);
       else ferneEis(ctx, p, weltX, a);
     }
     function mitte(b, p, a) {
+      if (a <= 0.001) return;
       if (b === 0) mittelWald(ctx, p, weltX, a, zeit);
       else if (b === 1) mittelWueste(ctx, p, weltX, a);
       else if (b === 2) mittelDschungel(ctx, p, weltX, a, zeit);
       else mittelEis(ctx, p, weltX, a);
     }
-    weit(biome, pal, 1);
-    if (blend > 0.01) weit(nextBiome, palN, blend);
-    mitte(biome, pal, 1);
-    if (blend > 0.01) mitte(nextBiome, palN, blend);
+    weit(biome, pal, alt);
+    weit(nextBiome, palN, neu);
+    mitte(biome, pal, alt);
+    mitte(nextBiome, palN, neu);
+    uebergangMittel(ctx, biome, pal, palN, weltX, zeit, bruecke);
     if (qualitaet > 0.5) {
-      naheEbene(ctx, biome, pal, weltX, 1, zeit);
+      naheEbene(ctx, biome, pal, weltX, alt, zeit);
+      if (neu > 0.001) naheEbene(ctx, nextBiome, palN, weltX, neu, zeit);
+      uebergangNahe(ctx, biome, weltX, zeit, bruecke);
     }
-    wetter(ctx, biome, weltX, zeit, 1, qualitaet);
-    if (blend > 0.01) wetter(ctx, nextBiome, weltX, zeit, blend, qualitaet);
+    wetter(ctx, biome, weltX, zeit, alt, qualitaet);
+    if (neu > 0.001) wetter(ctx, nextBiome, weltX, zeit, neu, qualitaet);
     // Leichter Dunst zum Boden hin für Tiefe
     var dunst = ctx.createLinearGradient(0, BODEN - 130, 0, BODEN + 10);
     dunst.addColorStop(0, "rgba(255,255,255,0)");
-    dunst.addColorStop(1, farbMisch(pal.bodenKante, palN.bodenKante, blend).replace("rgb", "rgba").replace(")", ",0.16)"));
+    dunst.addColorStop(1, farbMisch(pal.bodenKante, palN.bodenKante, misch).replace("rgb", "rgba").replace(")", ",0.16)"));
     ctx.fillStyle = dunst;
     ctx.fillRect(0, BODEN - 130, W, 140);
   }
 
   /* ---------------------------------------------------------------- Boden */
-  function zeichneBoden(ctx, biome, nextBiome, blend, weltX, zeit, gruben, qualitaet) {
-    var pal = BIOME[biome], palN = BIOME[nextBiome];
-    var cOben = farbMisch(pal.boden[0], palN.boden[0], blend);
-    var cMitte = farbMisch(pal.boden[1], palN.boden[1], blend);
-    var cUnten = farbMisch(pal.boden[2], palN.boden[2], blend);
-    var cKante = farbMisch(pal.bodenKante, palN.bodenKante, blend);
-    var g = ctx.createLinearGradient(0, BODEN, 0, H);
-    g.addColorStop(0, cOben); g.addColorStop(0.22, cMitte); g.addColorStop(1, cUnten);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, BODEN, W, H - BODEN);
-
-    // Struktur im Boden (bewegt sich mit der Welt)
+  function bodenStruktur(ctx, biome, weltX, alpha) {
+    if (alpha <= 0.001) return;
     ctx.save();
+    ctx.globalAlpha = alpha;
     var off = weltX % 90;
     if (off < 0) off += 90;
     for (var x = -off - 90; x < W + 90; x += 90) {
@@ -615,6 +736,64 @@
         ctx.lineTo(x + 58, BODEN + 18 + r * 8); ctx.lineTo(x + 82, BODEN + 32); ctx.stroke();
       }
     }
+    ctx.restore();
+  }
+
+  function bodenUebergang(ctx, biome, weltX, bruecke) {
+    if (bruecke <= 0.001) return;
+    ctx.save();
+    ctx.globalAlpha = bruecke;
+    jedesElement(weltX, 150, function (sx, i) {
+      if (zahl(i * 4.9 + 8) < 0.22) return;
+      var bx = sx + 40 + zahl(i * 3.1 + 2) * 90;
+      var yy = BODEN + 14 + zahl(i * 6.3 + 1) * 28;
+      if (biome === 0) { // sandige lichte Stellen im Waldboden
+        ctx.fillStyle = "rgba(244,205,143,0.5)";
+        ctx.beginPath(); ctx.ellipse(bx, yy, 34 + zahl(i) * 18, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(170,140,80,0.45)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bx - 14, yy - 2); ctx.lineTo(bx + 12, yy - 2); ctx.stroke();
+      } else if (biome === 1) { // erste Gras- und Moosflecken im Sand
+        ctx.fillStyle = "rgba(107,176,90,0.48)";
+        ctx.beginPath(); ctx.ellipse(bx, yy, 30 + zahl(i) * 20, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(61,127,69,0.65)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+        for (var g = -1; g <= 1; g++) {
+          ctx.beginPath(); ctx.moveTo(bx + g * 7, yy + 1); ctx.lineTo(bx + g * 8, yy - 8); ctx.stroke();
+        }
+      } else if (biome === 2) { // Raureif und erste Schneeflecken
+        ctx.fillStyle = "rgba(235,249,255,0.58)";
+        ctx.beginPath(); ctx.ellipse(bx, yy, 36 + zahl(i) * 22, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(160,210,240,0.55)"; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(bx - 20, yy + 2); ctx.lineTo(bx + 16, yy + 1); ctx.stroke();
+      } else { // auftauende Erde und erste Grasnarbe
+        ctx.fillStyle = "rgba(126,96,62,0.42)";
+        ctx.beginPath(); ctx.ellipse(bx, yy, 32 + zahl(i) * 18, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(127,191,94,0.48)";
+        ctx.beginPath(); ctx.ellipse(bx + 18, yy + 4, 24 + zahl(i) * 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+    ctx.restore();
+  }
+
+  function zeichneBoden(ctx, biome, nextBiome, blend, weltX, zeit, gruben, qualitaet) {
+    var pal = BIOME[biome], palN = BIOME[nextBiome];
+    var misch = glattMisch(blend);
+    var alt = 1 - glattMisch(blend / 0.72);
+    var neu = glattMisch((blend - 0.28) / 0.72);
+    var bruecke = 4 * misch * (1 - misch);
+    var cOben = farbMisch(pal.boden[0], palN.boden[0], misch);
+    var cMitte = farbMisch(pal.boden[1], palN.boden[1], misch);
+    var cUnten = farbMisch(pal.boden[2], palN.boden[2], misch);
+    var cKante = farbMisch(pal.bodenKante, palN.bodenKante, misch);
+    var g = ctx.createLinearGradient(0, BODEN, 0, H);
+    g.addColorStop(0, cOben); g.addColorStop(0.22, cMitte); g.addColorStop(1, cUnten);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, BODEN, W, H - BODEN);
+
+    // Struktur im Boden (bewegt sich mit der Welt)
+    bodenStruktur(ctx, biome, weltX, alt);
+    bodenStruktur(ctx, nextBiome, weltX, neu);
+    bodenUebergang(ctx, biome, weltX, bruecke);
+    ctx.save();
     // Kante oben
     ctx.fillStyle = cKante;
     ctx.fillRect(0, BODEN - 4, W, 6);
@@ -667,14 +846,15 @@
     ctx.beginPath(); ctx.ellipse(x, BODEN + 3, w * 0.56, h * 0.16 + 4, 0, 0, Math.PI * 2); ctx.fill();
   }
 
-  function stein(ctx, biome, x, w, h) {
+  function stein(ctx, biome, nextBiome, misch, x, w, h) {
     schatten(ctx, x, w, h);
-    var farben = [
+    var paletten = [
       ["#8b8d96", "#c9ccd4", "#5c5f6b"],
       ["#b87850", "#e1a678", "#7d4b30"],
       ["#64756a", "#93a797", "#3f4f45"],
       ["#9fbdd6", "#e7f5ff", "#6488aa"]
-    ][biome];
+    ];
+    var farben = paletten[biome].map(function (f, idx) { return farbMisch(f, paletten[nextBiome][idx], misch); });
     var top = BODEN - h;
     ctx.fillStyle = farben[2];
     ctx.beginPath();
@@ -699,21 +879,37 @@
     ctx.closePath(); ctx.fill();
     ctx.strokeStyle = "rgba(30,30,45,0.35)"; ctx.lineWidth = 2; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(x + 4, top + h * 0.34); ctx.lineTo(x - 8, BODEN - h * 0.3); ctx.lineTo(x + 3, BODEN - h * 0.18); ctx.stroke();
-    if (biome === 0 || biome === 2) {
-      ctx.fillStyle = biome === 0 ? "rgba(120,180,90,0.9)" : "rgba(100,170,90,0.85)";
+    function moos(alpha, b) {
+      if (alpha <= 0.001) return;
+      ctx.save(); ctx.globalAlpha = alpha;
+      ctx.fillStyle = b === 0 ? "rgba(120,180,90,0.9)" : "rgba(100,170,90,0.85)";
       ctx.beginPath(); ctx.ellipse(x - w * 0.14, top + h * 0.16, w * 0.2, 5, -0.2, 0, Math.PI * 2); ctx.fill();
-    } else if (biome === 3) {
+      ctx.restore();
+    }
+    function schnee(alpha) {
+      if (alpha <= 0.001) return;
+      ctx.save(); ctx.globalAlpha = alpha;
       ctx.fillStyle = "rgba(255,255,255,0.9)";
       ctx.beginPath(); ctx.ellipse(x, top + h * 0.1, w * 0.3, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    if (biome === 0 || biome === 2) moos(1 - misch, biome);
+    else if (biome === 3) schnee(1 - misch);
+    if (nextBiome !== biome) {
+      if (nextBiome === 0 || nextBiome === 2) moos(misch, nextBiome);
+      else if (nextBiome === 3) schnee(misch);
     }
   }
 
-  function stamm(ctx, biome, x, w, h) {
+  function stamm(ctx, biome, nextBiome, misch, x, w, h) {
     schatten(ctx, x, w, h);
     var top = BODEN - h;
-    var rinde = ["#7a5232", "#a57248", "#4e6a45", "#7b92a5"][biome];
-    var hell = ["#a8784d", "#c99a66", "#75905f", "#bcd7e6"][biome];
-    var dunkel = ["#4f3420", "#6e4528", "#2e4630", "#4e6578"][biome];
+    var rinden = ["#7a5232", "#a57248", "#4e6a45", "#7b92a5"];
+    var helle = ["#a8784d", "#c99a66", "#75905f", "#bcd7e6"];
+    var dunkle = ["#4f3420", "#6e4528", "#2e4630", "#4e6578"];
+    var rinde = farbMisch(rinden[biome], rinden[nextBiome], misch);
+    var hell = farbMisch(helle[biome], helle[nextBiome], misch);
+    var dunkel = farbMisch(dunkle[biome], dunkle[nextBiome], misch);
     ctx.fillStyle = dunkel;
     ctx.beginPath();
     ctx.moveTo(x - w * 0.5, BODEN);
@@ -739,13 +935,26 @@
     ctx.beginPath(); ctx.ellipse(x + w * 0.46, BODEN - h * 0.5, 8, h * 0.42, 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = dunkel; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(x + w * 0.46, BODEN - h * 0.5, 5, h * 0.26, 0, 0, Math.PI * 2); ctx.stroke();
-    if (biome === 0) {
+    function laub(alpha) {
+      if (alpha <= 0.001) return;
+      ctx.save(); ctx.globalAlpha = alpha;
       ctx.fillStyle = "#5da35a";
       ctx.beginPath(); ctx.ellipse(x - w * 0.16, top + 4, w * 0.16, 6, -0.1, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#7cc66c"; ctx.beginPath(); ctx.ellipse(x + w * 0.1, top + 9, 8, 4, 0.4, 0, Math.PI * 2); ctx.fill();
-    } else if (biome === 3) {
+      ctx.restore();
+    }
+    function schnee(alpha) {
+      if (alpha <= 0.001) return;
+      ctx.save(); ctx.globalAlpha = alpha;
       ctx.fillStyle = "rgba(255,255,255,0.92)";
       ctx.beginPath(); ctx.ellipse(x, top + 4, w * 0.42, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    if (biome === 0) laub(1 - misch);
+    else if (biome === 3) schnee(1 - misch);
+    if (nextBiome !== biome) {
+      if (nextBiome === 0) laub(misch);
+      else if (nextBiome === 3) schnee(misch);
     }
   }
 
@@ -869,16 +1078,17 @@
     }
   }
 
-  function walze(ctx, biome, x, w, h, info) {
+  function walze(ctx, biome, nextBiome, misch, x, w, h, info) {
     var r = w * 0.5;
     var cy = BODEN - r + 2;
     schatten(ctx, x, w * 1.2, h);
-    var farben = [
+    var paletten = [
       ["#8a8c95", "#c4c7cf", "#5b5e69"],
       ["#b87850", "#e6ad80", "#7b4a31"],
       ["#63766a", "#9bb09f", "#3d4d44"],
       ["#9bbbd4", "#e8f6ff", "#5f84a6"]
-    ][biome];
+    ];
+    var farben = paletten[biome].map(function (f, idx) { return farbMisch(f, paletten[nextBiome][idx], misch); });
     ctx.save();
     ctx.translate(x, cy);
     ctx.rotate(info.roll || 0);
@@ -896,26 +1106,31 @@
     ctx.restore();
   }
 
-  function pendel(ctx, biome, x, w, h, info) {
+  function pendel(ctx, biome, nextBiome, misch, x, w, h, info) {
     var r = 25;
     var px = x + (info.dx || 0);
     var cy = BODEN - h - r;
-    var fels = biome === 3 ? "#d9f3ff" : (biome === 1 ? "#c78358" : "#6d4c33");
+    var felsPal = ["#6d4c33", "#c78358", "#6d4c33", "#d9f3ff"];
+    var seilPal = ["#6d4c33", "#a86f45", "#3e6e3f", "#7aa9cc"];
+    var c1Pal = ["#7b5a3a", "#b97a4d", "#4b6f45", "#8db8d8"];
+    var c2Pal = ["#a98058", "#d99d6b", "#6f9560", "#c9e8fa"];
+    var kerbePal = ["#5a3c26", "#5a3c26", "#e8c77a", "#e6f7ff"];
+    var fels = farbMisch(felsPal[biome], felsPal[nextBiome], misch);
     ctx.fillStyle = fels;
     ctx.fillRect(x - 34, -6, 68, 20);
-    ctx.strokeStyle = ["#6d4c33", "#a86f45", "#3e6e3f", "#7aa9cc"][biome];
+    ctx.strokeStyle = farbMisch(seilPal[biome], seilPal[nextBiome], misch);
     ctx.lineWidth = 5; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(x, 12); ctx.lineTo(px, cy - r + 6); ctx.stroke();
     ctx.save();
     ctx.translate(px, cy);
     ctx.rotate((info.dx || 0) * 0.008);
-    var c1 = ["#7b5a3a", "#b97a4d", "#4b6f45", "#8db8d8"][biome];
-    var c2 = ["#a98058", "#d99d6b", "#6f9560", "#c9e8fa"][biome];
+    var c1 = farbMisch(c1Pal[biome], c1Pal[nextBiome], misch);
+    var c2 = farbMisch(c2Pal[biome], c2Pal[nextBiome], misch);
     ctx.fillStyle = c1;
     ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = c2;
     ctx.beginPath(); ctx.arc(-r * 0.25, -r * 0.28, r * 0.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = biome === 3 ? "#e6f7ff" : (biome === 2 ? "#e8c77a" : "#5a3c26");
+    ctx.fillStyle = farbMisch(kerbePal[biome], kerbePal[nextBiome], misch);
     for (var i = 0; i < 8; i++) {
       var a = i * Math.PI / 4;
       ctx.save(); ctx.rotate(a);
@@ -925,15 +1140,29 @@
     ctx.restore();
   }
 
-  function zeichneHindernis(ctx, art, biome, sx, w, h, info) {
+  function zeichneHindernis(ctx, art, biome, sx, w, h, info, nextBiome, blend) {
     info = info || {};
     if (info.zerbrochen) return;
-    if (art === "stein") stein(ctx, biome, sx, w, h);
-    else if (art === "stamm") stamm(ctx, biome, sx, w, h);
-    else if (art === "niedrig") niedrig(ctx, biome, sx, w, h);
-    else if (art === "duck") duckHindernis(ctx, biome, sx, w, h);
-    else if (art === "walze") walze(ctx, biome, sx, w, h, info);
-    else if (art === "pendel") pendel(ctx, biome, sx, w, h, info);
+    var nb = (nextBiome === undefined || nextBiome === null) ? biome : nextBiome;
+    var misch = glattMisch(clamp(Number(blend) || 0, 0, 1));
+    if (art === "stein") stein(ctx, biome, nb, misch, sx, w, h);
+    else if (art === "stamm") stamm(ctx, biome, nb, misch, sx, w, h);
+    else if (art === "niedrig") {
+      if (misch < 0.999) {
+        ctx.save(); ctx.globalAlpha = 1 - misch; niedrig(ctx, biome, sx, w, h); ctx.restore();
+      }
+      if (misch > 0.001 && nb !== biome) {
+        ctx.save(); ctx.globalAlpha = misch; niedrig(ctx, nb, sx, w, h); ctx.restore();
+      }
+    } else if (art === "duck") {
+      if (misch < 0.999) {
+        ctx.save(); ctx.globalAlpha = 1 - misch; duckHindernis(ctx, biome, sx, w, h); ctx.restore();
+      }
+      if (misch > 0.001 && nb !== biome) {
+        ctx.save(); ctx.globalAlpha = misch; duckHindernis(ctx, nb, sx, w, h); ctx.restore();
+      }
+    } else if (art === "walze") walze(ctx, biome, nb, misch, sx, w, h, info);
+    else if (art === "pendel") pendel(ctx, biome, nb, misch, sx, w, h, info);
   }
 
   /* ------------------------------------------------------- Münzen & Extras */
