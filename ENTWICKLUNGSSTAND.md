@@ -16,6 +16,74 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 16.12.2026 · Chicago: Regeln und Bedienung für Anfänger überarbeitet
+
+**Auftrag:** Das Würfelspiel Chicago (`spiele/brettspiele/chicago/chicago.html`) so
+überarbeiten, dass absolute Anfänger Ziel, Regeln, Punkte und Bedienung ohne
+Vorkenntnisse verstehen – am PC und auf dem Smartphone.
+
+**Sicherung:** `arbeit/temp/chicago-ueberarbeitung-2026-12-16/vorher/`
+(`chicago.html`, `chicago-regeln.js`, `chicago-vektor.json`, beide `connector.html`,
+`chicago.go` und `bot_chicago.go`). Geändert wurde nur `chicago.html`; Regelwerk
+(`chicago-regeln.js`), Go-Server, Connector und Schnittstelle 2.0 blieben unverändert.
+
+**Was neu ist:**
+- **Regelvariante bleibt:** bayerisches Chicago mit Bierfilzen (3 Würfel, bis 3
+  Würfe, 1 = 100, 6 = 60, „Mit ist Shit“, Chic, Sechser drehen, Phase 1/2). Die Texte
+  erklären die tatsächlich implementierte Fassung: Gleichstand reicht nicht, der
+  frühere Wurf ist besser; tief ist, wer zuletzt den Bestwert nicht überbietet; Chic
+  entfernt nur die **eigenen** Bierfilze.
+- **Start:** kurzes Ziel und Punkte in einfachen Sätzen, „Gegen Computer“ statt „Bots“,
+  eigener Grafikstil-Schalter entfernt (Stil kommt weiterhin über `TGStil` bzw.
+  `start({stil})`). Regeln als kurze, einfache Liste.
+- **Tisch:** dynamischer Hinweis statt roher Servernotiz. Er nennt nach jedem Wurf die
+  Punktrechnung (z. B. `1 + 6 + 4 = 100 + 60 + 4 = 164 Punkte`), ob der Bestwert
+  überboten ist, was Gleichstand bedeutet, wie viele Würfe übrig sind, was der
+  Vorleger festlegt und was als Nächstes zu tun ist. Die Spielerliste zeigt in der
+  Zeile „Vorne“, wer gerade führt.
+- **Knöpfe:** „LIEGEN LASSEN“ entfällt. Der Hauptknopf heißt je nach Situation
+  „WÜRFELN“, „NOCHMAL WÜRFELN“, „AUSWAHL BEHALTEN (n)“ oder „MIT n WÜRFELN
+  WEITERWÜRFELN“ und führt keine Aktion mehr aus, die der Auswahl widerspricht.
+  „WEITERGEBEN“ zeigt die Summe, „SECHSEN DREHEN“ beschreibt die Umwandlung. Nach dem
+  Drehen sind die Einsen automatisch ausgewählt, damit niemand die umgewandelten
+  Würfel versehentlich neu wirft.
+- **Ablauf:** lokale Rundenblätter kündigen den Wechsel zu Phase 2 an („Phase 2
+  starten“); das endgültige Endblatt erscheint lokal ohne unnötigen Zwischenklick.
+  Gewinner grün, Verlierer rot. Die Online-Lobby beschriftet den Gastgeber als
+  „Gastgeber“ statt „Gast“.
+- **Mobil:** Startknöpfe 48 px, Spielknöpfe 50 px, Rund-/Auswahlknöpfe 48 px,
+  Regeln- und Blattknöpfe mindestens 48 px; auf 320 × 568 überdeckt der Ton-Schalter
+  den Startknopf nicht mehr.
+
+**Geprüft (Chromium, echter Seitenaufruf über den lokalen HTTP-Server):**
+- `arbeit/temp/chicago_gesamt_test.js`: **144 Prüfungen, 0 Fehler**, 0 Seitenfehler in
+  allen Durchläufen. Abgedeckt: Start und Einrichtung (2–6 Spieler, Zählergrenzen),
+  Regeln-Blatt, Wurf, Auswahl umschalten, Behalten, Weiterwürfeln, Weitergeben,
+  Gleichstand, „tief“, Runden- und Spielerwechsel, Phase 1 → 2, 3 Sechser drehen,
+  2 Sechser drehen, Chic, automatisches Abgeben, Direkt-Endstand, „Nochmal spielen“,
+  Pause/Fortsetzen, ungültige API-Aufrufe, Online-Lobby, Online-Events (`wurf`,
+  `halten`, `weitergeben`, `drehen`, `weiter`, `neu`), Wartezustand und Endblatt.
+- Eine Bot-Runde mit 2 Computern bis zum Rundenblatt lief ohne Fehler; in der Bot-Zeit
+  zeigt der Hinweis „… (Computer) ist dran und würfelt … Bitte warten.“ und sperrt die
+  Knöpfe.
+- Layout bei 320 × 568, 390 × 844 und 1280 × 800 jeweils ohne Querscrollen; 390 × 844:
+  Startseite 844 px hoch, „SPIELEN“ endet bei 580 px; 320 × 568: Startseite 771 px,
+  Kernknöpfe im Spiel 50 px; PC: Würfelreihe 390 px breit.
+- `node --check` des Inline-Skripts grün; `go test -run Chicago ./...` in
+  `spiele/connector` und `spiele/connector-online` grün; `python sync.py --pruefen`
+  in beiden Ablagen synchron. Beide `chicago.html` bytegleich: 85.182 B, SHA-256
+  `651d9258f37c0663ee5d8acd58832efe59f3ed836c4314af66f842c6a93d0245`.
+- Bilder: `arbeit/temp/chicago-test-ende.png`, `chicago-test-phase2.png`,
+  `chicago-test-regeln.png`, `chicago-test-layout-320.png`,
+  `chicago-test-layout-pc.png`, `chicago-start-320-neu.png`.
+
+**Grenze:** Kein echtes Telefon und kein echter zweiter Online-Server; Online wurde mit
+gestubbtem Spielstand und Event-Protokoll geprüft, die Go-Regeltests laufen unverändert.
+Commit und Push auf `main` erfolgen über die GitHub-Ablage; die Homepage-Ablage bleibt
+mit ihr bytegleich.
+
+---
+
 ## 14.12.2026 · Mädchen-Stil im Connector: warmes Rosé statt fast Weiß
 
 **Ursache:** Die hellen Connector-Flächen hingen an zwei Paletten: `--c-*` in
