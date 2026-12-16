@@ -172,6 +172,8 @@ window.TGMultiplayer = {
       "text": "Gecko Wars: winzige Geckos, Winkel und Kraft – Artillerie-Duell für zwei." },
     { "id": "geckoreborn", "name": "Gecko Reborn", "kat": "weitere", "pfad": "/spiele/arcade/gecko-reborn/gecko-reborn.html", "api": "geckoreborn", "fensterApi": "GeckoReborn", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",
       "text": "Gecko Reborn: gemeinsames Pixel-Roguelite – zu zweit durch den Flüsterwald bis zum Wurzelkönig." },
+    { "id": "geckorunner", "name": "Gecko Runner", "kat": "weitere", "pfad": "/spiele/arcade/gecko-runner/gecko-runner.html", "api": "geckorunner", "fensterApi": "GeckoRunner", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",
+      "text": "Gecko Runner: Endless-Runner – springen, rutschen, Münzen sammeln, im Online-Rennen gegen den anderen Gecko." },
     { "id": "tron", "name": "Tron", "kat": "weitere", "pfad": "/spiele/tron/tron.html", "api": "tron", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",
       "text": "Tron: Lichtspuren ziehen – wer anstößt, verliert die Runde." },
     { "id": "bomberman", "name": "Bomberman", "kat": "weitere", "pfad": "/spiele/bomberman/bomberman.html", "api": "bomberman", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",

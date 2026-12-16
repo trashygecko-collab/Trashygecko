@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#102a22">
+<title>Gecko Runner – TrashyGecko Arcade</title>
+<link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="../../spiel-start.css">
+<link rel="stylesheet" href="gecko-runner.css">
+</head>
+<body data-gr-stil="normal" data-tg-online="geckorunner">
+<!-- Connector-Anbindung: /api/geckorunner. Dieses Spiel ruft den Endpunkt nie selbst auf; die Brücke im Connector vermittelt. -->
+<div class="gr-seite">
+  <header class="gr-kopf">
+    <a class="gr-zurueck" href="../../spiele.html" data-tg-zurueck aria-label="Zurück zur Spieleübersicht"><span aria-hidden="true">‹</span> Spiele</a>
+    <div class="gr-kopf-titel">
+      <span class="gr-kopf-marke">TRASHYGECKO · ARCADE</span>
+      <span class="gr-kopf-name">GECKO RUNNER</span>
+    </div>
+    <div class="gr-kopf-knoepfe">
+      <button type="button" id="vollbildKnopf" class="arcade-knopf gr-klein arcade-vollbild" aria-pressed="false"><span aria-hidden="true">⛶</span> <span class="vb-text">Vollbild</span></button>
+      <button type="button" id="pauseKnopf" class="arcade-knopf gr-klein" hidden>Pause</button>
+      <button type="button" id="aufgebenKnopf" class="arcade-knopf gr-klein gr-aufgeben" hidden>Aufgeben</button>
+    </div>
+  </header>
+
+  <main id="buehne" class="gr-buehne" aria-label="Gecko Runner">
+    <div id="grRahmen" class="gr-rahmen">
+      <canvas id="feld" width="960" height="540" tabindex="0" aria-label="Gecko Runner: mit Leertaste oder Pfeil hoch springen, mit Pfeil runter rutschen"></canvas>
+
+      <!-- HUD -->
+      <div id="hud" class="gr-hud" hidden aria-label="Spielstand">
+        <div class="gr-hud-block">
+          <span class="gr-hud-label">DISTANZ</span>
+          <strong id="hudDistanz">0 m</strong>
+          <span class="gr-hud-neben"><i class="gr-muenz-ikon" aria-hidden="true"></i><b id="hudMuenzen">0</b><span id="hudPunkte">0 P</span></span>
+        </div>
+        <div class="gr-hud-mitte">
+          <span id="hudBiom" class="gr-hud-biom">Wald</span>
+          <span id="hudRekord" class="gr-hud-rekord">Rekord 0 m</span>
+        </div>
+        <div class="gr-hud-block gr-hud-rechts">
+          <span id="hudSchild" class="gr-chip gr-chip--schild" hidden>Schild</span>
+          <span id="hudMagnet" class="gr-chip gr-chip--magnet" hidden>Magnet</span>
+        </div>
+      </div>
+      <div id="gegnerAnzeige" class="gr-gegner" hidden>
+        <span class="gr-gegner-punkt" aria-hidden="true"></span>
+        <b id="gegnerName">Gegner</b>
+        <span id="gegnerWert">0 m</span>
+        <span id="gegnerStatus" class="gr-gegner-status"></span>
+      </div>
+      <div id="banner" class="gr-banner" hidden aria-live="polite"></div>
+      <div id="countdown" class="gr-countdown" hidden aria-live="polite"></div>
+
+      <!-- Startbildschirm -->
+      <section id="startBildschirm" class="gr-overlay gr-start" aria-label="Startbildschirm">
+        <div class="gr-start-karte">
+          <p class="gr-start-marke">TRASHYGECKO · ARCADE</p>
+          <h1 class="gr-start-titel">GECKO <em>RUNNER</em></h1>
+          <p class="gr-start-text">Springen. Rutschen. Münzen sammeln. Wer läuft am längsten?</p>
+          <div class="gr-rekord-zeile">
+            <span class="gr-rekord-label">Dein Rekord</span>
+            <strong id="startRekord">0 m</strong>
+            <span id="startRekordMuenzen">0 Münzen</span>
+          </div>
+          <button type="button" id="startKnopf" class="arcade-knopf arcade-knopf--haupt gr-start-knopf">SOLO STARTEN</button>
+          <div class="gr-start-optionen">
+            <button type="button" id="geistKnopf" class="arcade-knopf gr-option" aria-pressed="true">Rekord-Geist: An</button>
+            <button type="button" id="soundKnopf" class="arcade-knopf gr-option" aria-pressed="true">Ton: An</button>
+            <button type="button" id="musikKnopf" class="arcade-knopf gr-option" aria-pressed="true">Musik: An</button>
+          </div>
+          <div class="gr-steuer-hinweis">
+            <span><kbd>Leertaste</kbd> / <kbd>↑</kbd> springen</span>
+            <span><kbd>↓</kbd> rutschen</span>
+            <span class="gr-touch-hinweis"><kbd>Sprung</kbd> / <kbd>Rutschen</kbd> am Bildschirm</span>
+          </div>
+          <p class="gr-start-fuss">Vier Gebiete · Schild &amp; Magnet · Online-Rennen im Connector</p>
+        </div>
+      </section>
+
+      <!-- Online-Lobby -->
+      <section id="lobbyBildschirm" class="gr-overlay" hidden aria-label="Online-Rennen">
+        <div class="gr-blatt">
+          <p class="gr-blatt-marke">ONLINE-RENNEN</p>
+          <h2 class="gr-blatt-titel">Zwei Geckos, eine Strecke</h2>
+          <p id="lobbyText" class="gr-blatt-text">Warte auf deinen Gegner …</p>
+          <div id="lobbyPaare" class="gr-lobby-paare"></div>
+          <button type="button" id="lobbyStartKnopf" class="arcade-knopf arcade-knopf--haupt" hidden>RENNEN STARTEN</button>
+          <p id="lobbyHinweis" class="gr-blatt-hinweis">Beide laufen auf derselben Strecke. Wer zuerst scheitert, verliert.</p>
+          <button type="button" id="lobbyVerlassen" class="arcade-knopf arcade-knopf--zweit">Zum Chat</button>
+        </div>
+      </section>
+
+      <!-- Pause -->
+      <section id="pauseBildschirm" class="gr-overlay" hidden aria-label="Pause">
+        <div class="gr-blatt">
+          <p class="gr-blatt-marke">PAUSE</p>
+          <h2 class="gr-blatt-titel">Kurz durchatmen</h2>
+          <p class="gr-blatt-text">Der Lauf wartet auf dich.</p>
+          <div class="gr-blatt-knoepfe">
+            <button type="button" id="weiterKnopf" class="arcade-knopf arcade-knopf--haupt">WEITER</button>
+            <button type="button" id="pauseNeustart" class="arcade-knopf">NEUSTART</button>
+            <button type="button" id="pauseStart" class="arcade-knopf arcade-knopf--zweit">ZUR AUSWAHL</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ergebnis -->
+      <section id="ergebnisBildschirm" class="gr-overlay" hidden aria-label="Ergebnis">
+        <div class="gr-blatt gr-blatt--ergebnis">
+          <p id="ergebnisMarke" class="gr-blatt-marke">GAME OVER</p>
+          <h2 id="ergebnisTitel" class="gr-blatt-titel">Guter Lauf!</h2>
+          <p id="ergebnisText" class="gr-blatt-text">Noch ein Versuch?</p>
+          <div id="ergebnisWerte" class="gr-werte"></div>
+          <p id="ergebnisWarten" class="gr-blatt-hinweis" hidden>Ergebnis wird ermittelt …</p>
+          <div class="gr-blatt-knoepfe">
+            <button type="button" id="ergebnisNochmal" class="arcade-knopf arcade-knopf--haupt">NOCHMAL</button>
+            <button type="button" id="ergebnisZweit" class="arcade-knopf arcade-knopf--zweit">ZUR AUSWAHL</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Verbindung beendet -->
+      <section id="onlineWeg" class="gr-overlay" hidden aria-label="Verbindung beendet">
+        <div class="gr-blatt">
+          <p class="gr-blatt-marke">ONLINE-RENNEN</p>
+          <h2 class="gr-blatt-titel">Verbindung beendet</h2>
+          <p id="onlineWegText" class="gr-blatt-text">Die Partie ist im Raum nicht mehr erreichbar.</p>
+          <div class="gr-blatt-knoepfe">
+            <button type="button" id="onlineWegSolo" class="arcade-knopf arcade-knopf--haupt">SOLO WEITERSPIELEN</button>
+            <button type="button" id="onlineWegChat" class="arcade-knopf arcade-knopf--zweit">ZUM CHAT</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="toast" class="gr-toast" hidden aria-live="polite"></div>
+    </div>
+  </main>
+
+  <!-- Große Touch-Tasten -->
+  <div id="touchSteuerung" class="gr-touch" hidden aria-label="Touch-Steuerung">
+    <button type="button" id="touchSprung" class="gr-touch-knopf gr-touch-sprung" aria-label="Springen"><span class="gr-touch-symbol" aria-hidden="true">▲</span><span class="gr-touch-text">SPRUNG</span></button>
+    <button type="button" id="touchDuck" class="gr-touch-knopf gr-touch-duck" aria-label="Rutschen / Ducken"><span class="gr-touch-symbol" aria-hidden="true">▼</span><span class="gr-touch-text">RUTSCHEN</span></button>
+  </div>
+
+  <footer class="gr-fuss">
+    <span><kbd>Leertaste</kbd>/<kbd>↑</kbd> springen</span>
+    <span><kbd>↓</kbd> rutschen</span>
+    <span><kbd>P</kbd>/<kbd>Esc</kbd> Pause</span>
+  </footer>
+  <div id="srMeldung" class="gr-sr" aria-live="polite"></div>
+</div>
+
+<script src="../../stil.js"></script>
+<script src="../../spiel-start.js"></script>
+<script src="js/grafik.js?v=1.0.0"></script>
+<script src="js/spiel.js?v=1.0.0"></script>
+<script src="../../zurueck.js" data-kein-knopf="1"></script>
+</body>
+</html>

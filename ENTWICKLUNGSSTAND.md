@@ -16,6 +16,84 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 16.12.2026 · Gecko Runner: neues Arcade-Spiel mit Online-Rennen
+
+**Auftrag:** Neues Arcade-Spiel **Gecko Runner** für die TrashyGecko-Spielhalle
+bauen: 2D-Endless-Runner mit eigenem Gecko, vier Gebieten, Münzen, besonderen
+Sammelobjekten, Schild/Magnet, Rekord-Geist, Tap-/Tastatursteuerung und einem
+Online-Rennen für zwei Geräte über den Connector (gemeinsamer Seed, lokale
+Physik, Server nur für Tisch/Startzeit/Fortschritt/Ergebnis). Dazu Spielhalle,
+Multiplayer-Register, Connector, Android-Katalog, Tests und bytegleiche Ablage.
+
+**Sicherung:** `arbeit/temp/gecko-runner-2026-12-16/vorher/` (19 Dateien) sowie
+`/tmp/connector_before.html`.
+
+**Neu:**
+- `spiele/arcade/gecko-runner/` (`gecko-runner.html`, `gecko-runner.css`,
+  `js/grafik.js`, `js/spiel.js`, `README.md`): komplett eigene Canvas-2D-Grafik
+  (Gecko mit Lauf-/Sprung-/Rutsch-/Trefferanimation, vier Parallax-Gebiete Wald,
+  Wüste, Dschungel, Eis, Münzen, Partikel) und WebAudio-Klänge/Musik. Drei Stile
+  ausschließlich über `TGStil`/`start({stil})` (`normal`, `maedchen`, `buben`);
+  kein eigener Stil-Schalter.
+- Mechanik: automatisches Laufen, Sprung (Leertaste/↑/W), Ducken/Rutschen
+  (↓/S, halten), große Touch-Tasten (105 × 105 px bei 390 px Breite); Springen
+  funktioniert auch bei gehaltenem Ducken. Tempo `330 + min(470, 0,34·m)` px/s.
+  Sieben Hindernistypen (`stein`, `stamm`, `niedrig`, `grube`, `duck`, `walze`,
+  `pendel`), Kombinationen ab 150 m, faire erste fünf Muster. Münzen in
+  mehreren Höhen, Goldgecko (+5), Schild (fängt einen Treffer ab) und Magnet
+  (8 s). Vier Biome: Wald 0–280 m, Wüste 280–620 m, Dschungel 620–980 m, Eis ab
+  980 m. Rekord mit Trace und zuschaltbarem transparentem Rekord-Geist,
+  `localStorage` `gecko-runner-rekord-v1` und `gecko-runner-optionen-v1`.
+- Schnittstelle 2.0: eingefrorenes `window.GeckoRunner` (Version `2.0.0`) mit
+  `start`, `einstellungen`, `zustand` (ohne `stil`), `pause`, `resume`, `stop`,
+  `aktion` (`sprung`, `ducken`, `pause`, `weiter`, `nochmal`, Online-Aktionen
+  sowie Prüfaktionen `vorspulen`/`strecke`); Events `geckorunner:bereit|ende|
+  pausiert|weiter` und `geckorunner:onlineSync|onlineTot|onlineAufgeben|
+  onlineStarten|onlineNochmal|onlineVerlassen`.
+- Online: `spiele/gecko-runner-bruecke.js` (nur bei `modus=online`) und
+  `geckorunner.go` in `spiele/connector/` (gespiegelt nach `connector-online/`).
+  Aktionen `create/join/start/sync/aufgeben/reset/leave`; `startAt = jetzt +
+  1800 ms`; `sync` ~alle 100 ms; Tod wird festgehalten; bei Scheitern innerhalb
+  450 ms entscheidet Distanz (Toleranz 0,049 m), dann Münzen, sonst Gleichstand;
+  Karenz 850 ms für den Überlebenden; `aufgeben` sofort Sieg für den Gegner;
+  `start` aus dem Ergebnis startet eine Revanche mit neuem Seed; Reload setzt
+  per `resume` fort; `leave` führt zu `onlineWeg`.
+- Einbindung: `spiele/connector/` (`types.go`, `server.go`, `angebot.go`,
+  `leave.go`, `umbenennen.go`, `geckorunner.go`, Tests) und
+  `spiele/multiplayer-register.js`; `connector.html` um Abfrage, Lobby-Hinweis
+  und Skript-Tag ergänzt; `connector-online/` per `python sync.py --nur-kopieren`
+  gespiegelt. `spieldaten.js` und `spiele.html` (Arcade-Karte, Zähler 28),
+  `android/start/app.html` (94 Spiele / 64 mit mehreren).
+
+**Geprüft (16.12.2026, Chromium headless, lokaler Connector auf 127.0.0.1):**
+- Einzelspieler/Mobil/API: `temp/gecko-runner-2026-12-16/solo-e2e.cjs` mit
+  **64 Prüfungen grün**, 0 Konsolenfehler: API-Vertrag, Start, Pause/Fortsetzen
+  (P, Escape, Knopf, API), Tastatur, Touch bei 390 × 844 und 320 × 568
+  (kein Querscrollen, Tasten 104–105 px, Touch-Ducken halten + Sprung), Rekord,
+  Rekord-Geist, Optionen, drei Stile, `file://` ohne `/api/`-Aufrufe.
+- Autopilot: **1015 m ohne Treffer** durch alle vier Biome; Tempo **675,1 px/s**
+  bei 1015,3 m; 95 Münzen, 1 Goldgecko, 1 Schild; Strecke deterministisch, erste
+  fünf Muster `stein,stamm,niedrig,grube,duck`, alle 7 Hindernistypen und Extras
+  geplant; Hochformat-Overlays (Start/Pause/Lobby/Ergebnis) unter dem Kopf auf
+  dem Handy lesbar statt auf 200 px beschnitten.
+- Kollisionen: alle 7 Hindernistypen (`stein`, `stamm`, `niedrig`, `grube`,
+  `duck`, `walze`, `pendel`) führen bei absichtlicher Berührung zum Tod
+  (`collision-e2e.cjs`, 7/7).
+- Online mit zwei echten Connector-Clients: Lobby, Start durch Host mit
+  identischem Seed und identischer `strecke`, Sync in beide Richtungen,
+  Aufgeben mit Sieg/Niederlage, Revanche mit neuem Seed, Rahmen-Reload mitten
+  im Lauf mit `resume`, `onlineWeg` nach Verlassen von B. Die zwei erwarteten
+  404-Antworten beim ersten GET vor `create` sind normal.
+- Go: `go vet ./...` und `go test -count=1 ./...` in `connector/` (**62,5 s**) und
+  `connector-online/` (**78,0 s**) grün.
+- `python spiele/pruefe-spieldaten.py`: 34 Abweichungen / 6 Hinweise (vorher 35/6;
+  eine Abweichung weniger durch die nachgezogene App-Zahl), keine neuen
+  Abweichungen zu Gecko Runner; App-Zahlen 94/64 passen.
+
+**Offen:** Ein Test auf einem echten Android-Telefon war auf diesem Rechner
+nicht möglich; die Touch-Pfade sind mit echten Touch-/Pointer-Ereignissen in
+Chromium geprüft.
+
 ## 16.12.2026 · Chicago: Regeln und Bedienung für Anfänger überarbeitet
 
 **Auftrag:** Das Würfelspiel Chicago (`spiele/brettspiele/chicago/chicago.html`) so

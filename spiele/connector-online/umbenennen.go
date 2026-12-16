@@ -294,6 +294,14 @@ func (r *Room) spielerUmbenennen(id, neu string) {
 			g.GuestName = neu
 		}
 	}
+	if g := r.GeckoRunner; g != nil {
+		if g.HostID == id {
+			g.HostName = neu
+		}
+		if g.GuestID == id {
+			g.GuestName = neu
+		}
+	}
 	if g := r.GeckoWars; g != nil {
 		if g.HostID == id {
 			g.HostName = neu

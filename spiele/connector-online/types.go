@@ -286,6 +286,7 @@ type Room struct {
 	Pong            *PongGame        // Pong (Online-Duell)
 	GeckoVolley     *GeckoVolleyGame // Gecko Volley (Online-Duell)
 	GeckoReborn     *GeckoRebornGame // Gecko Reborn (Online-Koop)
+	GeckoRunner     *GeckoRunnerGame // Gecko Runner (Online-Rennen)
 	GeckoWars       *GeckoWarsGame   // Gecko Wars (Online-Duell)
 	Tron            *TronGame        // Tron (Lichtrennen online)
 	Bomberman       *BomberGame      // Bomberman (Bomben-Duell online)

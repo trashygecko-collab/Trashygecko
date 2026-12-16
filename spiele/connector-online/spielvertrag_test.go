@@ -118,7 +118,7 @@ func TestVertragAktionenJeEintritt(t *testing.T) {
 // Test hält die Liste fest, damit sie nicht unbemerkt wächst.
 func TestEchtzeitProfilBleibtBewusst(t *testing.T) {
 	erwartet := map[string]bool{
-		"pong": true, "geckovolley": true, "geckoreborn": true, "tron": true,
+		"pong": true, "geckovolley": true, "geckoreborn": true, "geckorunner": true, "tron": true,
 		"bomberman": true, "bubble": true, "snake": true, "schlangen": true,
 		"doodlejump": true,
 	}

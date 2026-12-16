@@ -2775,6 +2775,7 @@ let currentSchiffeGame=null;
 let currentPongGame=null;
 let currentGeckoVolleyGame=null;
 let currentGeckoRebornGame=null;
+let currentGeckoRunnerGame=null;
 let currentTronGame=null;
 let currentBombermanGame=null;
 let currentBubbleGame=null;
@@ -2970,7 +2971,7 @@ const SPIEL_ABFRAGEN={
  shipcrew:()=>BRUECKE_SHIPCREW.refresh(),
  schach:refreshSchach, chicago:()=>BRUECKE_CHICAGO.refresh(), go:()=>BRUECKE_GO.refresh(), backgammon:()=>BRUECKE_BACKGAMMON.refresh(),
  maumau:()=>BRUECKE_MAUMAU.refresh(), siebzehn:()=>BRUECKE_SIEBZEHN.refresh(), baccara:()=>BRUECKE_BACCARA.refresh(),
- schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
+ schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  poker:()=>BRUECKE_POKER.refresh(),
  uno:()=>BRUECKE_UNO.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
  einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen,
@@ -3375,6 +3376,47 @@ async function refreshGeckoReborn(players){
  if(game.status==="ergebnis"){
   tttStatus("Gecko Reborn beendet – zurück ins Lager.","geckoreborn");
   if(meiner)addStatusButton("Zum Ergebnis",()=>openGame(gamePath("geckoreborn"),null,"online"));
+ }
+}
+
+// Gecko Runner: Zwei laufen auf derselben Strecke. Der Server führt Tisch,
+// Startzeit, Fortschritt und Ergebnis; die Brücke im Spielrahmen schickt
+// Fortschritt (sync) und holt den Stand.
+async function refreshGeckoRunner(players){
+ let game=null;
+ try{
+  const response=await fetch("/api/geckorunner?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!response.ok)throw Error();
+  game=(await response.json()).game;
+ }catch(e){
+  return;
+ }
+ currentGeckoRunnerGame=game;
+ if(!game)return;
+ const meiner=game.hostId===sessionID||game.guestId===sessionID;
+ const namen=game.hostName+(game.guestName?" und "+game.guestName:"");
+ if(game.status==="invited"){
+  tttStatus("Gecko Runner: "+namen+(game.guestName?" – Tisch bereit.":" – sucht noch einen Mitspieler."),"geckorunner");
+  if(meiner){
+   addStatusButton("Spiel öffnen",()=>openGame(gamePath("geckorunner"),null,"online"));
+  }else{
+   addStatusButton("Mitspielen",async()=>{
+    if(await gameApiAction("geckorunner","join")){
+     openGame(gamePath("geckorunner"),null,"online");
+    }
+   });
+  }
+  return;
+ }
+ if(game.status==="spiel"){
+  tttStatus("Gecko Runner läuft – "+namen+" laufen um die Wette.","geckorunner");
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("geckorunner"),null,"online"));
+  return;
+ }
+ if(game.status==="ergebnis"){
+  const ende=game.siegerName?game.siegerName+" gewinnt.":(game.text||"Gleichstand.");
+  tttStatus("Gecko Runner beendet – "+ende,"geckorunner");
+  if(meiner)addStatusButton("Zum Ergebnis",()=>openGame(gamePath("geckorunner"),null,"online"));
  }
 }
 
@@ -9299,5 +9341,6 @@ zentraleAufbau();
 <script src="/spiele/pong-bruecke.js"></script>
 <script src="/spiele/gecko-volley-bruecke.js"></script>
 <script src="/spiele/gecko-reborn-bruecke.js?v=2.2.0"></script>
+<script src="/spiele/gecko-runner-bruecke.js?v=1.0.0"></script>
 </body>
 </html>

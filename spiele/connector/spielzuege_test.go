@@ -42,7 +42,7 @@ type mpKandidat struct {
 // Takt selbst ist flüchtig. Für sie gilt: der Zug muss angenommen werden und
 // beide müssen danach dasselbe sehen.
 var mpLaufend = map[string]bool{
-	"pong": true, "geckovolley": true, "geckoreborn": true, "tron": true, "snake": true, "bomberman": true,
+	"pong": true, "geckovolley": true, "geckoreborn": true, "geckorunner": true, "tron": true, "snake": true, "bomberman": true,
 	"bubble": true, "tetris": true, "einsxeins": true,
 }
 
@@ -350,6 +350,11 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 		return []mpKandidat{k("snapshot", map[string]any{"stand": map[string]any{
 			"v": 1, "phase": "spiel", "tick": 1,
 		}})}
+	case "geckorunner":
+		// Jeder Spieler meldet seinen Fortschritt; der Server nimmt ihn an.
+		return []mpKandidat{k("sync", map[string]any{
+			"distanz": 25, "muenzen": 5, "punkte": 30, "lebt": true, "zeit": 1.2, "hoehe": 0, "ducken": false,
+		})}
 	case "tron", "snake":
 		// Eine Richtung, in die die Figur noch nicht läuft. Welche wirkt,
 		// entscheidet der Stand – der Test nimmt die erste sichtbare Änderung.
