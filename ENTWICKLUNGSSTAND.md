@@ -160,6 +160,42 @@ Multiplayer-Register, Connector, Android-Katalog, Tests und bytegleiche Ablage.
 nicht möglich; die Touch-Pfade sind mit echten Touch-/Pointer-Ereignissen in
 Chromium geprüft.
 
+## 16.12.2026 · Bop 'n Rumble: 24 Gegnertypen, Spezialmoves und Angriffe aus der Duckhaltung
+
+**Auftrag:** Bop 'n Rumble um eigenständige Gegnertypen mit Spezialmoves und KI-Profilen erweitern sowie Angriffe aus der Duckhaltung ermöglichen, ohne die bestehenden Angriffe, Trefferzonen oder die Touch-Bedienung zu verschlechtern.
+
+**Neu:**
+- `js/grafik.js`: 24 Gegnertypen mit eigener Figur, eigenem Spezialmove (Vorbereitung, Hauptanimation, Trefferreaktion) und eigenen Posen für Hocke, geduckten Jab und geduckten Tritt; Arme und Handschuhe bleiben sauber von Kopf und Händen getrennt.
+- `js/spiel.js`, `js/level.js`: eigene KI-Profile (Kombo, Ausweichen, Blocken, Kontern, Wut), Spezialmove mit Namensschild und Abklingzeit, Gegnerliste und neue Zustandsfelder; Ducken gedrückt halten und dabei Jab/Tritt auslösen – beide Angriffe bleiben in der Hocke, bis Ducken losgelassen wird, Reichweite je 6 px kürzer und flachere Trefferhöhe. Neue Test-/Demo-Aktionen `gegner` und `gegnerSpezial`, Ereignisse `bopnrumble:gegnerspezial` und `bopnrumble:gegneraktion`.
+- `bop-n-rumble.html`/`.css` und `README.md`: Anpassungen an Bedienung, Gegnerbeschreibung und Prüfabschnitt.
+
+**Geprüft (16.12.2026, Chromium headless, 127.0.0.1:8792):**
+- `pruefe-tasten.js` (PC 1280 × 900): 67 Bilder, davon 0 ohne Duckhaltung, 28 Jab-, 24 Tritt-Bilder und 15 Pausen mit Duckhaltung; Loslassen richtet auf, normale Angriffe/Sprung danach grün, 0 Konsolenfehler.
+- `pruefe-touch.js` (390 × 844, echte CDP-Touch-Events): 54 Bilder (14 Jab, 24 Tritt, 0 ohne Duckhaltung) und 70 Pointer-Bilder (28 Jab, 24 Tritt, 0 ohne Duckhaltung); kein Querscrollen (390/390), Tasten 56/64/56 px, 0 Fehler.
+- `pruefe-treffer.js`: größter Trefferabstand stehend/geduckt Jab 104/98 px, Tritt 135/129 px (je 6 px kürzer geduckt); bei 60 px treffen alle vier Varianten; 0 Fehler.
+- `pruefe-ablauf.js`: geduckte Angriffe ohne IK-Zielverfehlung, Start und Ende 0 px von der Hocke entfernt; Handschuhe–Kopf mind. 14,88 E, Handschuhe zueinander mind. 10,01 E; 0 Fehler.
+- `node --check` für `js/grafik.js`, `js/level.js`, `js/spiel.js` grün.
+
+**Geändert:** `spiele/arcade/bop-n-rumble/README.md`, `bop-n-rumble.css`, `bop-n-rumble.html`, `js/grafik.js`, `js/level.js`, `js/spiel.js`, `ENTWICKLUNGSSTAND.md`, `PRUEFBERICHT-ANDROID.md`; bytegleich in Homepage und GitHub, committet und gepusht.
+
+## 16.12.2026 · Gecko Reborn: aufgeräumter Start, neuer Held, Gegnerverteilung und Aggro
+
+**Auftrag:** Gecko Reborn mit klarem Startbildschirm und ausklappbaren Einstellungen, neuer Heldendarstellung mit acht Laufrichtungen und Trefferreaktion sowie geordneter Gegnerverteilung mit Sichtlinie und Leine versehen; Regeln, Stufen und Online-Schnittstelle bleiben unverändert.
+
+**Neu:**
+- `gecko-reborn.html`/`.css`: Startbildschirm zeigt nur `GECKO REBORN`, `SPIELEN` und `EINSTELLUNGEN`; die fünf Einstellungsgruppen (Modus, Stufe, Stil, Begleiter, Handy-Steuerung) liegen im standardmäßig versteckten Panel `#startEinstellungen`, das per Knopf öffnet und per FERTIG, Escape oder Klick auf den Schleier schließt.
+- `js/grafik.js`: `zeichneHeld` als prozedurale Pseudo-3D-Figur mit acht Laufrichtungen, Vorder-/Rück-/Seitenansicht, schwingendem Schwanz, Schal, Laufzyklus, Angriffsphasen, Aufladen und Schwungbogen; Gegner mit Treffer-Squash, Rotation und Hop.
+- `js/spiel.js`: Panelsteuerung und Treffer-/Laufwinkel; 18 Gegnerarten mit eigener Wahrnehmung (225–365 px), Sichtlinie gegen feste Hindernisse, Leine (1,5 × Radius), Heimkehr nach Verlust; `GEGNER_AUFBAU` mit 8–11 Abschnitten je Gebiet, Gruppen von 1–4 Gegnern, reinen Artabschnitten, gezielten Mischungen und 2–4 Nebenbereichen; Mengenskalierung über die Stufe, Elite im letzten Abschnitt; Testoption `start({gebiet: 0..5})` und erweiterte `umgebung`-Angaben.
+
+**Geprüft (16.12.2026, Chromium headless, 127.0.0.1:8792):**
+- `pruefe-umbau.js`: Start auf PC 1280 × 800 und Mobil 390 × 844 mit exakt 34 Zeichen sichtbarem Text, verstecktem Panel, allen fünf Gruppen (2/3/3/4/2 Knöpfe), keinem Querscrollen (1280/1280, 390/390), Panel öffnet und schließt per FERTIG/Escape/Schleier, SPIELEN startet, Touch auf Mobil sichtbar; alle 8 Laufrichtungen passen, Gegner-Treffer bestätigt (`pilz`, getroffen); 0 Konsolen-/Seitenfehler.
+- `pruefe-verteilung.js`: 0 Fehler; Gegnerzahlen Normal 23/27/29/30/32/33, Gemütlich 14→18, Herausfordernd 32→48; Startabstand 492–552 px gegen größten Wahrnehmungsradius 360–395 px; 8–11 Abschnitte, höchstens 4 Gegner je Abschnitt, letzter Abschnitt mit Elite.
+- `pruefe-aggro.js`: 0 Start-Aggro in allen sechs Gebieten; erster Aggro erst innerhalb des eigenen Radius (209–291 px) und nur im eigenen Abschnitt; Verlieren und Heimkehr in allen sechs Gebieten nachgewiesen, blockierte Sichtlinien belegt; 0 Fehler.
+- `pruefe-bot.js` (Gebiete 0–5): alle sechs Gebiete per Bot erreicht, kein Tod; Kills 19/23/24/26/26/27 bei Schwellen 8/10/0/12/13/14; 0 Fehler.
+- `node --check` für `js/grafik.js` und `js/spiel.js` grün.
+
+**Geändert:** `spiele/arcade/gecko-reborn/gecko-reborn.css`, `gecko-reborn.html`, `js/grafik.js`, `js/spiel.js`, `ENTWICKLUNGSSTAND.md`, `PRUEFBERICHT-ANDROID.md`; bytegleich in Homepage und GitHub, committet und gepusht.
+
 ## 16.12.2026 · Chicago: Regeln und Bedienung für Anfänger überarbeitet
 
 **Auftrag:** Das Würfelspiel Chicago (`spiele/brettspiele/chicago/chicago.html`) so

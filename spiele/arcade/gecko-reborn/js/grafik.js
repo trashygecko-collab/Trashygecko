@@ -1209,14 +1209,24 @@
     var o = opt || {};
     var pal = farbe(stil, "gecko");
     var s = (hoehe || 54) / 54;
-    var richtung = o.richtung === -1 ? -1 : 1;
     var t = o.zeit || 0;
     var lauf = o.laufFrame || 0;
-    var gehend = Boolean(o.bewegung);
-    var phase = lauf * Math.PI * 2;
-    var schritt = gehend ? Math.sin(phase) : Math.sin(t * 1.8) * 0.08;
-    var huepf = gehend ? Math.abs(Math.sin(phase)) * 2.1 : Math.sin(t * 2.1) * 0.7;
-    var angriff = Math.max(0, Math.min(1, o.angriff || 0));
+    var winkel = o.winkel;
+    if (winkel == null || !isFinite(winkel)) winkel = o.richtung === -1 ? Math.PI : 0;
+    while (winkel > Math.PI) winkel -= Math.PI * 2;
+    while (winkel < -Math.PI) winkel += Math.PI * 2;
+    // Lokale Achsen des Geckos: v = Blickrichtung, u = seine rechte Seite.
+    // Die schräge Aufsicht staucht die Tiefe (KY), daraus ergeben sich alle
+    // acht Laufrichtungen mit echter Perspektive statt bloßem Spiegeln.
+    var fx = Math.cos(winkel), fy = Math.sin(winkel);
+    var rx = -fy, ry = fx;
+    var KY = 0.58;
+    var bewegung = o.bewegung;
+    var gb = o.laufBlend != null && isFinite(o.laufBlend) ? Math.max(0, Math.min(1, o.laufBlend)) : (bewegung ? 1 : 0);
+    if (bewegung && gb <= 0) gb = 1;
+    var ausweichen = bewegung === 2;
+    var phase = lauf * 0.92;
+    var p = Math.max(0, Math.min(1, o.angriff || 0));
     var laden = Math.max(0, Math.min(1, o.aufladen || 0));
     var blitz = Boolean(o.flash);
     var G = blitz ? "#fffdf4" : pal.G;
@@ -1225,169 +1235,352 @@
     var E = blitz ? "#ffffff" : (pal.E || "#fffdf3");
     var P = blitz ? "#ffc9a8" : (pal.P || "#18301f");
     var S = blitz ? "#ffffff" : (pal.S || "#e3a54b");
-    var blick = angriff > 0 ? (angriff - 0.5) * 0.3 : 0;
+    var C = blitz ? "#ffe0d0" : (pal.C || "#ef9b8f");
+    var kontur = blitz ? "#ffe6cf" : "rgba(8,26,18,0.58)";
+
+    // Angriffs-Timeline: Ausholen (0–0.18), Schlag (0.16–0.44), Nachschwung,
+    // Zurückziehen (0.58–1.0).
+    var windup = 0, strike = 0;
+    if (p > 0) {
+      if (p < 0.18) windup = p / 0.18;
+      else if (p < 0.34) windup = 1 - (p - 0.18) / 0.16;
+      if (p > 0.16) {
+        if (p < 0.34) strike = Math.pow((p - 0.16) / 0.18, 0.8);
+        else if (p < 0.58) strike = 1;
+        else strike = Math.max(0, 1 - (p - 0.58) / 0.42);
+      }
+    }
+    windup = Math.max(windup, laden * 0.9);
+
+    var bob = (Math.cos(2 * phase) * 0.5 + 0.5) * 1.8 * gb + Math.sin(t * 2.0) * 0.55 * (1 - gb);
+    var atem = Math.sin(t * 1.7) * 0.45 * (1 - gb);
+    var hipU = Math.sin(phase) * 1.5 * gb;
+    var duck = windup * 2.0 + (ausweichen ? 3.2 : 0);
+    var torsoBaseV = 0.7 + 2.0 * gb + 3.0 * strike - 1.4 * windup;
+    var torsoZ = 26.5 + bob - duck * 0.35 + atem * 0.4;
+    var hipZ = 16.5 + bob - duck;
+    var bodyRot = fx * (0.10 * strike - 0.06 * windup - (ausweichen ? 0.16 : 0));
 
     ctx.save();
-    ctx.translate(x, y - huepf * s);
-    ctx.scale(richtung, 1);
+    ctx.translate(x, y);
     ctx.imageSmoothingEnabled = false;
-
-    // Schwanz: dick am Körper, läuft in eine Spitze aus und pendelt mit.
-    var schwung = Math.sin(t * 3.2) * 2.4 + schritt * 1.6;
-    ctx.fillStyle = D;
-    ctx.beginPath();
-    ctx.moveTo(-7 * s, -24 * s);
-    ctx.quadraticCurveTo(-20 * s, -24 * s, -31 * s, (-10 + schwung) * s);
-    ctx.quadraticCurveTo(-26 * s, (-4 + schwung) * s, -13 * s, -14 * s);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = G;
-    ctx.beginPath();
-    ctx.moveTo(-8 * s, -26 * s);
-    ctx.quadraticCurveTo(-19 * s, -23 * s, -27 * s, (-11 + schwung) * s);
-    ctx.quadraticCurveTo(-22 * s, (-8 + schwung) * s, -12 * s, -17 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    // Beine mit deutlichem Schritt und Füßen
-    for (var bein = 0; bein < 2; bein++) {
-      var versatz = bein === 0 ? schritt : -schritt;
-      var bx = bein === 0 ? -7 : 5;
-      var bh = 13 + Math.abs(versatz) * 3;
-      ctx.fillStyle = D;
-      ctx.fillRect((bx - 3) * s, -14 * s, 6 * s, (bh + 2) * s);
-      ctx.fillStyle = G;
-      ctx.fillRect((bx - 3) * s, -14 * s, 4.4 * s, bh * s);
-      ctx.fillStyle = S;
-      ctx.fillRect((bx - 5 + versatz * 2) * s, (bh - 14) * s, 9 * s, 4 * s);
+    if (bodyRot) {
+      ctx.translate(0, -18 * s);
+      ctx.rotate(bodyRot);
+      ctx.translate(0, 18 * s);
     }
+    if (ausweichen) ctx.translate(fx * 3 * s, 0);
 
-    // Umhang/Schal hinter dem Körper
-    ctx.fillStyle = S;
-    ctx.beginPath();
-    ctx.moveTo(2 * s, -37 * s);
-    ctx.lineTo(12 * s, -35 * s);
-    ctx.lineTo(10 * s, -29 * s);
-    ctx.quadraticCurveTo(-6 * s, (-30 + Math.sin(t * 4) * 1.5) * s, -17 * s, -24 * s);
-    ctx.quadraticCurveTo(-7 * s, -28 * s, 0, -29 * s);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = blitz ? "#ffffff" : "#00000033";
-    ctx.fillRect(-2 * s, -31 * s, 9 * s, 1.4 * s);
-
-    // Rumpf
-    ctx.fillStyle = G;
-    ctx.beginPath();
-    ctx.moveTo(-11 * s, -35 * s);
-    ctx.quadraticCurveTo(-17 * s, -25 * s, -10 * s, -13 * s);
-    ctx.lineTo(11 * s, -13 * s);
-    ctx.quadraticCurveTo(16 * s, -24 * s, 10 * s, -35 * s);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = L;
-    ctx.beginPath();
-    ctx.ellipse(1 * s, -23 * s, 6.4 * s, 9 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = D;
-    ctx.fillRect(-12 * s, -18 * s, 3 * s, 5 * s);
-    ctx.fillRect(9 * s, -18 * s, 3 * s, 5 * s);
-
-    // Brustriemen
-    ctx.fillStyle = S;
-    ctx.beginPath();
-    ctx.moveTo(-8 * s, -34 * s);
-    ctx.lineTo(-2 * s, -34 * s);
-    ctx.lineTo(6 * s, -15 * s);
-    ctx.lineTo(1 * s, -14 * s);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = blitz ? "#ffffff" : "#00000022";
-    ctx.fillRect(-8 * s, -33 * s, 2 * s, 3 * s);
-
-    // Kopf
-    var kopfN = Math.sin(t * 2.1) * 0.8 + blick * 4;
-    ctx.fillStyle = D;
-    ctx.beginPath();
-    ctx.ellipse(2 * s, (-44 + kopfN) * s, 13.4 * s, 10.4 * s, -0.06, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = G;
-    ctx.beginPath();
-    ctx.ellipse(2 * s, (-45 + kopfN) * s, 12 * s, 9.2 * s, -0.06, 0, Math.PI * 2);
-    ctx.fill();
-    // Schnauze
-    ctx.fillStyle = G;
-    ctx.beginPath();
-    ctx.moveTo(9 * s, (-49 + kopfN) * s);
-    ctx.quadraticCurveTo(21 * s, (-47 + kopfN) * s, 20 * s, (-40 + kopfN) * s);
-    ctx.quadraticCurveTo(15 * s, (-36 + kopfN) * s, 8 * s, (-38 + kopfN) * s);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = L;
-    ctx.beginPath();
-    ctx.ellipse(12 * s, (-39 + kopfN) * s, 5.4 * s, 3.2 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // Nüstern und Mund
-    ctx.fillStyle = P;
-    ctx.fillRect(18 * s, (-43 + kopfN) * s, 2 * s, 1.6 * s);
-    ctx.fillRect(11 * s, (-38 + kopfN) * s, 7 * s, 1.5 * s);
-
-    // Kamm: drei Stacheln, die im Lauf leicht federn
-    ctx.fillStyle = L;
-    for (var k = 0; k < 3; k++) {
-      var kx = (-7 + k * 5) * s;
-      var ky = (-52 + kopfN) * s;
-      var kh = (5 + Math.sin(t * 5 + k) * 1.2 + (k === 1 ? 2 : 0)) * s;
+    function mix(a, b, k) { return a + (b - a) * k; }
+    // Projektion: u quer, v vorwärts, z hoch (Weltkoordinaten um die Füße).
+    function proj(u, v, z) {
+      return {
+        x: (u * rx + v * fx) * s,
+        y: (-z + (u * ry + v * fy) * KY) * s,
+        d: u * ry + v * fy
+      };
+    }
+    function strich(a, b, breite, farbe, kante) {
+      ctx.lineCap = "round";
+      if (kante) {
+        ctx.strokeStyle = kante;
+        ctx.lineWidth = breite * s + 2.2 * s;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      ctx.strokeStyle = farbe;
+      ctx.lineWidth = Math.max(1, breite * s);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    function flaeche(cx, cy, rxx, ryy, farbe, kante, rot) {
       ctx.beginPath();
-      ctx.moveTo(kx, ky + 2 * s);
-      ctx.lineTo(kx + 2.6 * s, ky - kh);
-      ctx.lineTo(kx + 5.2 * s, ky + 2 * s);
-      ctx.closePath();
+      ctx.ellipse(cx, cy, Math.max(0.5, rxx), Math.max(0.5, ryy), rot || 0, 0, Math.PI * 2);
+      ctx.fillStyle = farbe;
       ctx.fill();
+      if (kante) { ctx.strokeStyle = kante; ctx.lineWidth = 1.2 * s; ctx.stroke(); }
     }
-    ctx.fillStyle = D;
-    ctx.fillRect(-9 * s, (-48 + kopfN) * s, 5 * s, 2 * s);
 
-    // Auge: groß, mit Pupille und Lichtpunkt
-    var augX = (7.5 + blick * 2) * s, augY = (-47 + kopfN) * s;
-    ctx.fillStyle = E;
-    ctx.beginPath();
-    ctx.ellipse(augX, augY, 4.6 * s, 5.1 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = P;
-    ctx.beginPath();
-    ctx.ellipse(augX + 1.1 * s, augY + 0.4 * s, 2.3 * s, 3 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(augX - 1.6 * s, augY - 2.8 * s, 1.8 * s, 1.8 * s);
-    // Braue
-    ctx.fillStyle = D;
-    ctx.fillRect((4 + blick * 2) * s, augY - 6 * s, 7 * s, 1.8 * s);
+    // Arme: der Schwertarm (rechts) schwingt gegenläufig zum rechten Bein,
+    // holt beim Angriff weit aus und führt den Hieb quer vor den Körper.
+    var armSwing = Math.sin(phase) * gb;
+    var atk = Math.max(windup, strike);
+    var schR = proj(8.6, torsoBaseV + 0.4, 32.0 + bob - duck * 0.35);
+    var hRl = {
+      u: mix(10.4, 8.6, atk),
+      v: mix(0.6 + armSwing * 4.8, 4.2 + strike * 9.0 - windup * 4.4, atk),
+      z: mix(22.4 + bob * 0.5 + atem, 29.4 + windup * 7.6 - strike * 4.0, atk)
+    };
+    var handR = proj(hRl.u, hRl.v, hRl.z);
+    var ellR = proj(mix(11.6, 10.2, atk), torsoBaseV + mix(0.2 + armSwing * 1.8, 1.6, atk), 27.0 + bob * 0.5);
+    var schL = proj(-8.6, torsoBaseV + 0.4, 32.0 + bob - duck * 0.35);
+    var hLl = {
+      u: mix(-10.4, -10.6, atk),
+      v: mix(0.6 - armSwing * 4.8, -2.8 - strike * 4.2 + windup * 2.4, atk),
+      z: mix(22.4 + bob * 0.5 + atem, 28.2 + windup * 2.0, atk)
+    };
+    var handL = proj(hLl.u, hLl.v, hLl.z);
+    var ellL = proj(mix(-11.6, -10.8, atk), torsoBaseV + mix(0.2 - armSwing * 1.8, 0.4, atk), 27.0 + bob * 0.5);
 
-    // Arm und Schwert
-    var winkel = angriff > 0 ? (-1.25 + angriff * 2.5) : (-0.45 + Math.sin(t * 2) * 0.04);
-    if (laden > 0) winkel = -1.5 - laden * 0.45;
-    var hx = 11 * s, hy = (-27 + kopfN * 0.4) * s;
-    ctx.save();
-    ctx.translate(hx, hy);
-    ctx.rotate(winkel);
-    ctx.fillStyle = G;
-    ctx.fillRect(-2 * s, -3.2 * s, 11 * s, 6.4 * s);
-    ctx.fillStyle = S;
-    ctx.fillRect(7 * s, -2.4 * s, 5 * s, 4.8 * s);
-    ctx.restore();
-    var handX = hx + Math.cos(winkel) * 10 * s;
-    var handY = hy + Math.sin(winkel) * 10 * s;
-    zeichneWaffe(ctx, o.waffe || "holzschwert", handX, handY, winkel, 30 * s, stil);
-    if (laden > 0.12) {
+    // Schwertführung im Bildschirmraum. Ruhend zeigt die Klinge schräg nach
+    // vorn und leicht nach außen (nie über den Rücken), beim Ausholen über
+    // Kopf/Schulter zurück und beim Schlag quer nach vorn unten.
+    function winkelZu(x, y) { return Math.atan2(y, x); }
+    function winkelAbstand(von, bis) {
+      var d = bis - von;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      return d;
+    }
+    var fwdL = Math.hypot(fx, fy * KY) || 1;
+    var fwdX = fx / fwdL, fwdY = (fy * KY) / fwdL;
+    var idleWinkel = winkelZu(fx * 20 + rx * 10, fy * KY * 20 - 9);
+    var windWinkel = winkelZu(-fwdX * 0.35 - rx * 0.85, -0.85 - fwdY * 0.2);
+    var strikeWinkel = winkelZu(fwdX * 0.85 + rx * 0.65, fwdY * 0.85 + 0.4);
+    var schwertWinkel = idleWinkel;
+    if (p > 0) {
+      if (p <= 0.17) schwertWinkel = idleWinkel + winkelAbstand(idleWinkel, windWinkel) * windup;
+      else if (p < 0.58) schwertWinkel = windWinkel + winkelAbstand(windWinkel, strikeWinkel) * strike;
+      else schwertWinkel = strikeWinkel + winkelAbstand(strikeWinkel, idleWinkel) * (1 - strike);
+    } else if (laden > 0.02) {
+      schwertWinkel = idleWinkel + winkelAbstand(idleWinkel, windWinkel) * laden * 0.85;
+    }
+    if (p <= 0) schwertWinkel += Math.sin(phase) * 0.07 * gb * (1 - Math.min(0.8, laden));
+
+    // Rumpf- und Kopfmaße (perspektivische Ellipsen).
+    var cT = proj(hipU * 0.45, torsoBaseV, torsoZ);
+    var Rtor = Math.hypot(fx * 8.0, rx * 10.8) * s;
+    var horT = Math.hypot(fx * 10.8, fy * 8.0);
+    var Vtor = Math.sqrt(10.4 * 10.4 + KY * KY * horT * horT) * s * 1.03;
+    var Rhead = Math.hypot(fx * 8.6, rx * 9.6) * s;
+    var horH = Math.hypot(fx * 9.6, fy * 8.6);
+    var Vhead = Math.sqrt(9.8 * 9.8 + KY * KY * horH * horH) * s;
+
+    // Schwanz: sechs Glieder, die schwingen und im Profil wie im Rückenbild
+    // hinter dem Körper liegen.
+    var tail = [];
+    for (var ti = 0; ti < 6; ti++) {
+      var tw = Math.sin(t * 3.1 - ti * 0.75 + phase * 0.4) * (0.8 + ti * 0.65);
+      var tv = -5.6 - ti * 4.5 + tw * 0.4;
+      var tu = Math.sin(phase + ti * 0.4) * 1.5 * gb * (ti / 5) + tw * 0.5;
+      var tz = 18.6 + bob * 0.5 - ti * 2.55 + Math.sin(t * 2.4 - ti * 0.9) * (0.35 + ti * 0.22) + (ti === 5 ? 1.6 : 0) - duck * 0.2;
+      tail.push(proj(tu, tv, tz));
+    }
+    function zeichneSchwanz() {
+      for (var i = 0; i < tail.length - 1; i++) {
+        strich(tail[i], tail[i + 1], 7.6 - i * 1.05, i >= 4 ? L : G, kontur);
+      }
+      for (var k = 1; k < 4; k++) flaeche(tail[k].x, tail[k].y, 1.5 * s, 1.2 * s, D);
+    }
+
+    // Schal: flatterndes Band und geschlossener Ring um den Hals.
+    var schal = [];
+    for (var si = 0; si < 5; si++) {
+      var sv = -4.0 - si * 4.0 - (torsoBaseV - 0.7) * 0.6;
+      var su = Math.sin(t * 4.3 + si * 0.95) * (0.4 + si * 0.95) + hipU * 0.5 + si * 0.25 * (fx >= 0 ? -1 : 1);
+      var sz = 34.5 + bob * 0.9 - si * 1.75 + Math.sin(t * 3.5 + si * 0.8) * (0.35 + si * 0.28);
+      schal.push(proj(su, sv, sz));
+    }
+    function zeichneSchalBand() {
+      for (var i = 0; i < schal.length - 1; i++) {
+        strich(schal[i], schal[i + 1], 5.6 - i * 0.85, i > 1 ? S : C, kontur);
+      }
+    }
+    function zeichneSchalRing() {
+      var pts = [];
+      for (var i = 0; i < 10; i++) {
+        var a = i / 10 * Math.PI * 2;
+        pts.push(proj(hipU * 0.3 + Math.cos(a) * 8.4, torsoBaseV * 0.4 + Math.sin(a) * 6.0, 35.2 + bob - duck * 0.3));
+      }
+      ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.strokeStyle = kontur; ctx.lineWidth = 5.8 * s;
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+      for (var j = 1; j < pts.length; j++) ctx.lineTo(pts[j].x, pts[j].y);
+      ctx.closePath(); ctx.stroke();
+      ctx.strokeStyle = S; ctx.lineWidth = 3.8 * s; ctx.stroke();
+      var kn = proj(hipU * 0.3 + 4.2, torsoBaseV * 0.4 + 5.4, 34.4 + bob - duck * 0.3);
+      flaeche(kn.x, kn.y, 2.6 * s, 2.4 * s, C, kontur);
+    }
+
+    // Beine: Hüfte, Knie, Fuß und Stiefelspitze als Gelenkkette.
+    function beinDaten(seite) {
+      var th = phase + (seite < 0 ? 0 : Math.PI);
+      var sw = Math.sin(th) * gb;
+      var hub = Math.max(0, Math.cos(th)) * 3.6 * gb + (ausweichen ? 1.5 : 0);
+      var vFoot = sw * 6.3;
+      var zFoot = 1.3 + hub;
+      var uHip = seite * 5.4 + hipU;
+      var uFoot = seite * 5.6 + hipU * 0.35;
+      var vKnee = vFoot * 0.42 + 2.5 + hub * 0.55 + (ausweichen ? 1.0 : 0);
+      var zKnee = (hipZ + zFoot) * 0.5 + 1.0 + hub * 0.25;
+      var hip = proj(uHip, 0.4, hipZ);
+      var knee = proj((uHip + uFoot) * 0.5, vKnee, zKnee);
+      var fuss = proj(uFoot, vFoot, zFoot);
+      var zeh = proj(uFoot + seite * 0.2, vFoot + 3.4, zFoot - 0.2);
+      return { hip: hip, knee: knee, fuss: fuss, zeh: zeh, d: fuss.d };
+    }
+    function zeichneBein(b) {
+      strich(b.hip, b.knee, 5.6, G, kontur);
+      strich(b.knee, b.fuss, 4.8, D, kontur);
+      strich(b.fuss, b.zeh, 5.2, S, kontur);
+      flaeche(b.zeh.x, b.zeh.y, 2.7 * s, 2.5 * s, S, kontur);
+    }
+    function zeichneArm(sch, ell, hand, farbe) {
+      strich(sch, ell, 5.0, farbe, kontur);
+      strich(ell, hand, 4.4, farbe, kontur);
+      flaeche(hand.x, hand.y, 3.5 * s, 3.2 * s, S, kontur);
+    }
+
+    function zeichneRumpf() {
+      flaeche(cT.x, cT.y, Rtor + 1.3 * s, Vtor + 1.3 * s, kontur);
+      flaeche(cT.x, cT.y, Rtor, Vtor, G);
+      flaeche(cT.x - Rtor * 0.24, cT.y - Vtor * 0.3, Rtor * 0.55, Vtor * 0.48, L, null, -0.25);
+      var vorn = Math.max(0, Math.min(1, (fy + 0.25) / 1.1));
+      if (vorn > 0.04) {
+        var cB = proj(hipU * 0.45, torsoBaseV + 2.4, torsoZ - 1.6);
+        var rxB = (2.8 + 4.4 * Math.abs(rx)) * s;
+        ctx.save();
+        ctx.globalAlpha = 0.55 + 0.4 * vorn;
+        flaeche(cB.x, cB.y, rxB, 7.6 * s, L);
+        ctx.restore();
+      }
+      if (fy < -0.08) {
+        for (var k = 0; k < 3; k++) {
+          var sc = proj(hipU * 0.45, torsoBaseV - 5.6, torsoZ + 4.4 - k * 4.0);
+          flaeche(sc.x, sc.y, (3.6 - k * 0.5) * s, (2.4 - k * 0.3) * s, D);
+          flaeche(sc.x, sc.y - 0.5 * s, (2.2 - k * 0.3) * s, 1.1 * s, L);
+        }
+      }
+      if (Math.abs(rx) > 0.35) {
+        for (var sp = 0; sp < 3; sp++) {
+          var q = proj(hipU * 0.45 + rx * 6.2, torsoBaseV - 1.2 + sp * 2.6, torsoZ + 5.0 - sp * 4.4);
+          flaeche(q.x, q.y, 1.6 * s, 1.9 * s, C);
+        }
+      }
+    }
+
+    function zeichneKopf() {
+      var headV = torsoBaseV + 1.8 + 1.6 * strike - 0.9 * windup;
+      var headU = hipU * 0.25 + Math.sin(t * 1.8) * 0.25 * (1 - gb);
+      var headZ = 43.4 + bob - duck * 0.45 + atem + Math.sin(t * 2.1) * 0.35 * (1 - gb);
+      var cH = proj(headU, headV, headZ);
+      var sichtVorn = fy > -0.22;
+      var kopfNeigung = fx * (0.06 * Math.sin(phase) * gb + 0.10 * windup - 0.07 * strike);
+
+      var halsA = proj(headU * 0.3, torsoBaseV * 0.7, 34.0 + bob - duck * 0.3);
+      var halsB = proj(headU, headV - 1.5, headZ - 5.5);
+      strich(halsA, halsB, 8.6, G, kontur);
+      if (sichtVorn) strich(proj(headU * 0.8, torsoBaseV * 0.8 + 4.4, 33.4 + bob), proj(headU, headV + 3.0, headZ - 7.2), 4.4, L);
+
+      function zeichneSchnauze(mitDetails) {
+        var s0 = proj(headU, headV + 4.4, headZ - 1.8);
+        var s1 = proj(headU, headV + 16.8, headZ - 3.4);
+        strich(s0, s1, 9.2, G, kontur);
+        if (!mitDetails) return;
+        strich(proj(headU, headV + 6.0, headZ - 4.4), proj(headU, headV + 15.2, headZ - 5.2), 3.8, L);
+        strich(proj(headU, headV + 10.6, headZ - 6.2), proj(headU, headV + 15.4, headZ - 6.1), 1.3, P);
+        var n1 = proj(headU - 1.6, headV + 15.4, headZ - 1.6);
+        var n2 = proj(headU + 1.6, headV + 15.4, headZ - 1.6);
+        flaeche(n1.x, n1.y, 1.0 * s, 0.8 * s, P);
+        flaeche(n2.x, n2.y, 1.0 * s, 0.8 * s, P);
+      }
+
+      ctx.save();
+      ctx.translate(cH.x, cH.y);
+      ctx.rotate(kopfNeigung);
+      ctx.translate(-cH.x, -cH.y);
+      if (!sichtVorn) zeichneSchnauze(false);
+      flaeche(cH.x, cH.y, Rhead + 1.3 * s, Vhead + 1.3 * s, kontur);
+      flaeche(cH.x, cH.y, Rhead, Vhead, G);
+      flaeche(cH.x - Rhead * 0.22, cH.y - Vhead * 0.3, Rhead * 0.55, Vhead * 0.46, L, null, -0.2);
+
+      for (var k = 0; k < 3; k++) {
+        var bu = k === 1 ? -0.4 : 0.4;
+        var b0 = proj(headU + bu - 2.0, headV + 2.4 - k * 3.1, headZ + 7.6 - k * 0.3);
+        var b1 = proj(headU + bu + 2.0, headV + 2.4 - k * 3.1, headZ + 7.6 - k * 0.3);
+        var bt = proj(headU + bu, headV + 0.9 - k * 3.8, headZ + 13.0 - k * 0.9 + Math.sin(t * 5 + k) * 0.3);
+        ctx.beginPath(); ctx.moveTo(b0.x, b0.y); ctx.lineTo(bt.x, bt.y); ctx.lineTo(b1.x, b1.y); ctx.closePath();
+        ctx.fillStyle = blitz ? "#ffffff" : L; ctx.fill();
+        ctx.strokeStyle = kontur; ctx.lineWidth = 1.1 * s; ctx.stroke();
+      }
+
+      var augen = [];
+      for (var es = -1; es <= 1; es += 2) {
+        var ny = fy * 0.78 + ry * es * 0.62;
+        if (ny <= 0.05) continue;
+        var sz = Math.max(0.12, Math.min(1, ny));
+        augen.push({ p: proj(headU + es * 5.4, headV + 8.4, headZ + 2.6), sz: sz, seite: es, ny: ny });
+      }
+      augen.sort(function (a, b) { return a.ny - b.ny; });
+      augen.forEach(function (a) {
+        var R = 3.9 * s * (0.36 + 0.64 * a.sz);
+        var V = 4.7 * s * (0.55 + 0.45 * a.sz);
+        flaeche(a.p.x, a.p.y, R, V, E, kontur);
+        var lx = fx * 1.25 * s, ly = fy * KY * 1.25 * s;
+        flaeche(a.p.x + lx, a.p.y + ly, 1.75 * s * (0.45 + 0.55 * a.sz), 2.75 * s, P);
+        flaeche(a.p.x + lx - 0.8 * s, a.p.y + ly - 1.3 * s, 1.05 * s, 1.05 * s, "#ffffff");
+        var wut = Math.max(windup, strike);
+        if (wut > 0.1) {
+          ctx.strokeStyle = D; ctx.lineWidth = 1.5 * s; ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(a.p.x - R * 1.1, a.p.y - V * 1.15 + a.seite * 0.6 * s);
+          ctx.lineTo(a.p.x + R * 1.1, a.p.y - V * 1.15 - a.seite * (0.4 + 0.8 * wut) * s);
+          ctx.stroke();
+        }
+      });
+      if (sichtVorn) zeichneSchnauze(true);
+      ctx.restore();
+    }
+
+    var beine = [beinDaten(-1), beinDaten(1)];
+    var rumpfD = torsoBaseV * fy;
+    var hintenR = handR.d < rumpfD - 0.4;
+    var hintenL = handL.d < rumpfD - 0.4;
+
+    if (fy >= -0.05) zeichneSchwanz();
+    if (fy < -0.05) zeichneSchalBand();
+    zeichneBein(beine[0].d <= beine[1].d ? beine[0] : beine[1]);
+    zeichneBein(beine[0].d <= beine[1].d ? beine[1] : beine[0]);
+    if (hintenL) zeichneArm(schL, ellL, handL, D);
+    if (hintenR) zeichneArm(schR, ellR, handR, D);
+    zeichneRumpf();
+    if (!hintenL) zeichneArm(schL, ellL, handL, G);
+    if (!hintenR) zeichneArm(schR, ellR, handR, G);
+    zeichneSchalRing();
+    zeichneKopf();
+    if (fy < -0.05) zeichneSchwanz(); else zeichneSchalBand();
+
+    zeichneWaffe(ctx, o.waffe || "holzschwert", handR.x, handR.y, schwertWinkel, 29 * s, stil);
+
+    if (laden > 0.08) {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      var glr = (10 + laden * 22) * s;
-      var gl = ctx.createRadialGradient(handX, handY, 1, handX, handY, glr);
-      gl.addColorStop(0, "rgba(255,226,154," + (0.25 + laden * 0.45) + ")");
+      var glr = (8 + laden * 20) * s;
+      var gl = ctx.createRadialGradient(handR.x, handR.y, 1, handR.x, handR.y, glr);
+      gl.addColorStop(0, "rgba(255,226,154," + (0.2 + laden * 0.45) + ")");
       gl.addColorStop(1, "rgba(255,226,154,0)");
       ctx.fillStyle = gl;
-      ctx.fillRect(handX - glr, handY - glr, glr * 2, glr * 2);
+      ctx.fillRect(handR.x - glr, handR.y - glr, glr * 2, glr * 2);
       ctx.restore();
+    }
+
+    if (p > 0 && strike > 0.04 && p < 0.76) {
+      var staerke = Math.min(1, strike * 1.4) * (p > 0.58 ? Math.max(0, 1 - (p - 0.58) / 0.18) : 1);
+      if (staerke > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = 0.55 * staerke;
+        ctx.strokeStyle = stil === "buben" ? "#ff8a92" : stil === "maedchen" ? "#ffd0e2" : "#fff0b8";
+        ctx.lineWidth = (laden > 0.5 ? 6.5 : 4.8) * s;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(cT.x, cT.y - 6 * s, (30 + strike * 3) * s, schwertWinkel - 1.15, schwertWinkel + 0.08);
+        ctx.stroke();
+        ctx.globalAlpha *= 0.6;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.8 * s;
+        ctx.beginPath();
+        ctx.arc(cT.x, cT.y - 6 * s, (25 + strike * 2) * s, schwertWinkel - 0.95, schwertWinkel + 0.02);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
     ctx.restore();
   }

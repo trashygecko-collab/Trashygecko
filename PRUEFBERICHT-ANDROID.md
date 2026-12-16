@@ -545,3 +545,47 @@ Ausgeführt in `arbeit/temp/gecko-runner-2026-12-16` gegen den lokalen Connector
   Hochformat-Screenshots; alte Elemente bleiben eine Weile sichtbar, neue kommen
   schrittweise hinzu.
 - **Nicht geprüft:** echtes Android-Telefon; das Hochformat lief in Chromium 390 × 844.
+
+---
+
+## 9. Bop 'n Rumble: Gegnertypen und Duckhaltung, Prüfung am 16.12.2026 (Chromium, kein Android-Gerät)
+
+Ausgeführt in `arbeit/temp/2026-12-16-bop-n-rumble` gegen den lokalen Connector auf
+`127.0.0.1:8792` (Chromium headless):
+
+- `pruefe-tasten.js`: PC 1280 × 900, 67 Bilder, 0 ohne Duckhaltung, 28 Jab-, 24 Tritt-Bilder,
+  15 Pausen mit Duckhaltung; Loslassen richtet auf, normale Angriffe und Sprung danach grün;
+  0 Konsolenfehler.
+- `pruefe-touch.js`: 390 × 844 mit echten CDP-Touch-Events, 54 Bilder (14 Jab, 24 Tritt,
+  0 ohne Duckhaltung) und 70 Pointer-Bilder (28 Jab, 24 Tritt, 0 ohne Duckhaltung); kein
+  Querscrollen (390/390), Tasten 56/64/56 px; 0 Fehler.
+- `pruefe-treffer.js`: größter Trefferabstand stehend/geduckt Jab 104/98 px, Tritt
+  135/129 px (je 6 px kürzer geduckt); bei 60 px treffen alle vier Varianten.
+- `pruefe-ablauf.js`: geduckte Angriffe ohne IK-Zielverfehlung, Start und Ende 0 px von der
+  Hocke; Handschuhe–Kopf mind. 14,88 E, Handschuhe zueinander mind. 10,01 E; 0 Fehler.
+- `node --check` für `js/grafik.js`, `js/level.js`, `js/spiel.js` grün.
+- **Nicht geprüft:** echtes Android-Telefon; die Touch-Pfade liefen mit echten Touch-Events in
+  Chromium.
+
+---
+
+## 10. Gecko Reborn: Start, Held, Gegnerverteilung und Aggro, Prüfung am 16.12.2026 (Chromium, kein Android-Gerät)
+
+Ausgeführt in `arbeit/temp/2026-12-14-gecko-reborn` gegen den lokalen Connector auf
+`127.0.0.1:8792` (Chromium headless):
+
+- `pruefe-umbau.js`: Start PC 1280 × 800 und Mobil 390 × 844, sichtbarer Text exakt
+  `GECKO REBORN SPIELEN EINSTELLUNGEN` (34 Zeichen), Panel versteckt, öffnet mit fünf Gruppen
+  (2/3/3/4/2 Knöpfe), kein Querscrollen, Schließen per FERTIG/Escape/Schleier, SPIELEN
+  startet, Touch auf Mobil sichtbar; alle 8 Laufrichtungen passen, Gegner-Treffer bestätigt;
+  0 Konsolen-/Seitenfehler.
+- `pruefe-verteilung.js`: 0 Fehler; Normal 23/27/29/30/32/33, Gemütlich 14→18,
+  Herausfordernd 32→48; Startabstand 492–552 px gegen größten Radius 360–395 px; 8–11
+  Abschnitte, höchstens 4 Gegner je Abschnitt, letzter Abschnitt mit Elite.
+- `pruefe-aggro.js`: 0 Start-Aggro in allen sechs Gebieten; erster Aggro innerhalb des
+  eigenen Radius (209–291 px), nur im eigenen Abschnitt; Verlieren und Heimkehr in allen
+  sechs Gebieten, blockierte Sichtlinien belegt; 0 Fehler.
+- `pruefe-bot.js` Gebiete 0–5: alle Gebiete erreicht, kein Tod; Kills 19/23/24/26/26/27,
+  Schwellen 8/10/0/12/13/14; 0 Fehler.
+- `node --check` für `js/grafik.js` und `js/spiel.js` grün.
+- **Nicht geprüft:** echtes Android-Telefon; die Touch-Pfade liefen in Chromium 390 × 844.

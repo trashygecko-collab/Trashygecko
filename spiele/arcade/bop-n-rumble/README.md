@@ -51,13 +51,28 @@ Gegner liegen; die Restzeit wird am Bühnenende in Punkte umgerechnet
 - **Schläge:** Jab 9, Tritt 15, Spezialmove 27–38 Schaden. Der Tritt trifft
   bis zu zwei Gegner, der Spezialmove alle im Radius. Die Serie steigt mit
   jedem Treffer und erhöht Punkte und Schaden (maximal ×5).
-- **Gegner:** Schläger, Straßenhund, Gorilla, Flaschenzwerg, Basketballer,
-  Bierbauch, Karatekämpfer, Motorradrowdy, Oma mit Tasche, kleines Mädchen
-  und die drei Bosse. Werfer halten Abstand und werfen Flaschen bzw.
-  Handtaschen; der Motorradrowdy nimmt Anlauf; der Hund ist zu tief für
-  einen Jab aus dem Stand.
-- **Kleines Mädchen:** nicht angreifen. Ein Treffer kostet 6 Energie, die
-  Serie fällt auf 0, und sie läuft weinend weg.
+- **Aus der Duckhaltung:** Ducken gedrückt halten und Jab oder Tritt auslösen.
+  Beide Angriffe haben eigene tiefe Animationen (Haken, flacher Tritt), eine
+  kürzere Reichweite (54 statt 60 px beim Jab, 78 statt 84 px beim Tritt) und
+  eine flachere Trefferhöhe (62 statt 100 px). Nach dem Angriff bleibt die
+  Figur in der Hocke, solange Ducken gehalten wird; erst beim Loslassen
+  richtet sie sich wieder auf.
+- **Gegner (24 Typen):** Schläger, Straßenhund, Gorilla, Flaschenzwerg,
+  Basketballer, Bierbauch, Karatekämpfer, Motorradrowdy, Oma mit Tasche,
+  kleines Mädchen, Dojo-Meister, Der Riese, Der Bop-König sowie Opa mit
+  Stock, Boxer, Bodybuilder, Punk, Koch, Ninja, Anzugträger, Türsteher,
+  Rollschuhfahrer, Zauberer und Kellner. Jeder Typ hat eine eigene Figur,
+  einen eigenen Spezialmove mit Vorbereitung, Hauptanimation und
+  Trefferreaktion sowie ein eigenes KI-Profil.
+- **Verhalten:** Manche Gegner greifen schnell und in Kombos an, andere
+  lauern auf eine Lücke, weichen zurück, blocken und kontern oder laufen um
+  den Spieler herum. Der Anzugträger verliert unter 55 % Energie die
+  Beherrschung, der Punk zappelt unruhig, der Motorradrowdy nimmt Anlauf,
+  Werfer halten Abstand, und der Hund ist zu tief für einen Jab aus dem
+  Stand. Spezialmoves sind an ihrem Namensschild über dem Gegner erkennbar.
+- **Kleines Mädchen:** nicht angreifen. Ein Treffer löst ihr harmloses
+  Heul-Konzert aus (kein Schaden, aber Rückstoß), die Serie fällt auf 0,
+  und sie läuft weinend weg.
 - **Mantelzwerg:** kommt nach einiger Zeit von rechts und wirft ein Herz
   (+35 Energie) oder eine Bombe. Bomben liegen drei Sekunden, piepen und
   müssen entschärft werden.
@@ -99,6 +114,8 @@ und 9.
 | `ducken` | `{an}` | laufende Partie |
 | `richtung` | `{richtung: "links"\|"rechts"\|"stop"}` | laufende Partie |
 | `defusen` | – | laufende Partie, Bombe in Reichweite |
+| `gegner` | `{typ, abstand?, spezCd?}` | laufende Partie; Test/Demo, spawnt einen Typ |
+| `gegnerSpezial` | `{typ}` | laufende Partie; Test/Demo, startet dessen Spezialmove |
 | `pause` / `weiter` | – | laufende bzw. pausierte Partie |
 | `neu` | – | Pause, Bühnenende oder Game over |
 | `level` | `{level}` | Startbildschirm |
@@ -111,18 +128,23 @@ Feste Fehlercodes: `spiel-laeuft`, `spiel-laeuft-nicht`,
 ### Ereignisse
 
 `bopnrumble:bereit`, `bopnrumble:ende`, `bopnrumble:pausiert`,
-`bopnrumble:weiter`.
+`bopnrumble:weiter`, `bopnrumble:gegnerspezial`, `bopnrumble:gegneraktion`.
 
 - `bereit`: `{version}` genau einmal.
 - `ende`: `{grund: "gewonnen"|"verloren", punkte, level, levelAnzahl, leben,
   waffen}` genau einmal je ausgespielter Partie.
 - `pausiert`/`weiter`: `{tick}` nur bei einer echten Zustandsänderung.
+- `gegnerspezial`: `{typ, name, phase: "vor"|"haupt"|"nach"|"ende", x, boss}`.
+- `gegneraktion`: `{typ, aktion: "kombo"|"ausweichen"|"block"|"konter"|"wut", index?}`.
 - `stop()`/`startbildschirm()` lösen **kein** `:ende` aus.
 
 `zustand()` liefert unter anderem `phase`, `level`, `punkte`, `leben`,
 `energie`, `zeit`, `gegner`, `combo`, `waffen`, `ausgangOffen`,
-`spezialBereit`, `inDerLuft`, `duckt`, `helferAktiv`, `bomben`, `beute` und
-den nächsten Gegner (`naechster` mit `typ`, `abstand`, `hp`, `maxHp`).
+`spezialBereit`, `inDerLuft`, `duckt`, `helferAktiv`, `bomben`, `beute`,
+`trefferArt` und den nächsten Gegner (`naechster` mit `typ`, `abstand`, `hp`,
+`maxHp`, `zustand`, `spezAktiv`, `spezPhase`, `spezQ`, `spezName`, `spezCd`,
+`wut`, `blockT`). `gegnerListe` enthält dieselben Angaben für alle aktiven
+Gegner.
 
 ## Grafik und Ton
 
@@ -209,3 +231,37 @@ Verfügung. Die Prüfung lief in Chromium mit Android-Viewports, `hasTouch` und
 echten Touch-Events, ersetzt aber **keine** Handyprüfung mit echtem Finger,
 Android-Chrome-Adressleiste, Notch/Safe-Area, Lautsprecherausgabe, Vollbild
 oder Geräteleistung. Diese Punkte bleiben offen.
+
+## Geprüft (16.12.2026, Angriffe aus der Duckhaltung)
+
+- **PC-Tastatur (Chromium, 1280 × 900):** `↓` gehalten, dann Leertaste (Jab),
+  `K` (Tritt) und noch einmal Leertaste. Alle drei Angriffe liefen aus der
+  Hocke, und über 68 aufgezeichnete Bilder gab es kein Bild ohne Duckhaltung
+  (`duckt: false` in 0 Bildern, Pausen zwischen den Angriffen 16 Bilder, davon
+  16 mit Duckhaltung). Nach dem Loslassen `duckt: false`; normaler Jab, Tritt,
+  Spezialmove und Sprung funktionieren weiter.
+- **Mobile Touchsteuerung (390 × 844, echte CDP-Touch-Events):** Ducken mit
+  einem Finger halten, BOP und KICK mit weiteren Fingern drücken. 53 Bilder,
+  davon 14 Jab- und 24 Tritt-Bilder, alle mit Duckhaltung; in 0 Bildern fehlte
+  die Hocke. Zusätzlich mit Touch-Pointern durchgespielt: Jab → Tritt → Jab,
+  70 Bilder, 0 ohne Duckhaltung. Nach dem Loslassen normale Haltung.
+- **Treffer und Reichweiten (gesteuerte Testuhr, Türsteher als Ziel):** Größter
+  Startabstand mit Treffer stehend/geduckt: Jab **104/98 px**, Tritt
+  **134/128 px**; jeweils 6 px kürzer aus der Hocke. Bei 60 px treffen beide
+  geduckten Angriffe. Die Trefferhöhe ist mit 62 px getrennt eingestellt
+  (stehend 100 px).
+- **Bilder:** `temp/2026-12-16-bop-n-rumble/pose-*.png` zeigen Hocke, Jab und
+  Tritt stehend sowie geduckt.
+- **Ellbogenkorrektur (bewegter Ablauf, 60 Bilder/s):** Die Handziele von
+  Duckhaltung und geduckten Angriffen liegen jetzt außerhalb der
+  IK-Mindestreichweite (Rohabstand mindestens 6,0 statt bis 0,5 Einheiten;
+  keine geklemmten Armziele). Über alle 15 Jab- bzw. 24 Tritt-Bilder: Ellbogen
+  max. 23,6 px (Jab rechts), 9,5 px (Jab links) und 2,7 px (Tritt) pro Bild,
+  Oberarmdrehung max. 28,7° (vorher 178,8°); Start und Ende weichen 0 px von
+  der Hocke ab. Die Hockhaltung wurde getrennt (nahe Hand tief, ferne Hand
+  vorn hoch) und der linke Jab neu geführt: Über alle 15 Bilder bleiben Arme
+  und Handschuhe frei vom Kopf (Unterarm–Kopf mind. 3,31 E, Handschuhe–Kopf
+  mind. 4,49 E; vorher Handschuhe bis 1,05 E im Kopf) und die Handschuhe
+  überlappen nie (Trennung mind. 3,19 E, Mittelabstand mind. 12,72 E; vorher
+  Überlappung bis 5,48 E). Rechter Jab und Tritt auf die getrennte Hockhaltung
+  abgestimmt (keine neuen Ellbogen- oder Winkelspitzen).

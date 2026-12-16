@@ -161,6 +161,9 @@ main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   color: var(--gold);
 }
 .start-bild { position: relative; }
+/* Der gemeinsame Start-Rahmen begrenzt .start-bild auf 112 px; hier zeigt das
+   Bild seinen Gecko in voller Höhe. */
+#startBildschirm .start-bild { max-height: none !important; height: auto !important; }
 .start-bild canvas {
   display: block;
   width: 100%;
@@ -437,9 +440,6 @@ kbd {
   touch-action: none;
 }
 
-/* Mobil-Infoblatt zwischen Feld und Tasten (nur hochkant). */
-.mobil-info { display: none; }
-
 /* ------------------------------------------------------------ Overlay */
 .overlay {
   position: absolute;
@@ -643,27 +643,6 @@ kbd {
      läuft seitlich aus dem Bild. */
   .buehne { flex: 0 0 auto; width: 100%; aspect-ratio: 16 / 9; }
   .buehne canvas { width: 100% !important; height: 100% !important; max-height: none; }
-  .mobil-info {
-    display: flex;
-    flex: 1 1 auto;
-    min-height: 0;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    padding: 12px 18px;
-    text-align: center;
-    background: radial-gradient(90% 120% at 50% 0%, #0d2224, #050b0c 72%);
-  }
-  .mi-kicker { margin: 0; font-size: 9.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--orange); font-weight: 700; }
-  .mi-name { margin: 0; font-family: var(--comic); font-size: clamp(22px, 7vw, 30px); line-height: 1; color: var(--creme); }
-  .mi-punkte { display: flex; gap: 6px; }
-  .mi-punkte i { width: 7px; height: 7px; border-radius: 50%; background: #ffffff26; }
-  .mi-punkte i.an { background: var(--gold); box-shadow: 0 0 7px var(--gold); }
-  .mi-spezial { margin: 0; font-size: 12px; color: var(--muted); }
-  .mi-spezial span { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--orange); font-weight: 700; margin-right: 5px; }
-  .mi-spezial b { color: var(--gold); }
-  .mi-tipp { margin: 0; font-size: 10.5px; line-height: 1.45; color: #7f958c; max-width: 300px; }
   .touch {
     margin-top: auto;
     gap: 8px;
@@ -695,26 +674,6 @@ kbd {
   .taste--schlag { width: 64px; height: 64px; font-size: 14px; }
   .taste--klein { font-size: 16px; }
   .taste small { font-size: 8.5px; }
-}
-
-/* Etwas kurz: Der lange Tipp entfällt, Name, Punkte und Spezial bleiben. */
-@media (max-width: 560px) and (max-height: 620px) {
-  .mi-tipp { display: none; }
-  .mobil-info { gap: 5px; padding: 8px 14px; }
-}
-
-/* Kurze Displays (z. B. 320×568 mit Android-Adressleiste): Nur der
-   Bühnenname bleibt zwischen Feld und Tasten stehen. So passen Feld und
-   alle sieben Tasten ohne Abschneiden in den sichtbaren Bereich. */
-@media (max-width: 560px) and (max-height: 560px) {
-  .mobil-info {
-    flex: 0 0 auto;
-    min-height: 0;
-    gap: 0;
-    padding: 4px 12px 5px;
-  }
-  .mi-kicker, .mi-punkte, .mi-spezial, .mi-tipp { display: none; }
-  .mi-name { font-size: 18px; }
 }
 
 @media (max-width: 360px) {

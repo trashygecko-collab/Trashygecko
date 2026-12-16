@@ -30,85 +30,41 @@
 
     <!-- Startbildschirm -->
     <section id="startBildschirm" class="reborn-start" aria-label="Startbildschirm">
-      <div class="start-held">
-        <div class="start-held__text">
-          <p class="start-marke">KLEINES ROGUELITE · GROSSE RÜCKKEHR</p>
-          <h1 class="start-titel">GECKO <em>REBORN</em></h1>
-          <p class="start-claim">Ein Wald, ein Lager, ein ewiger Kreis aus Scheitern und Wachsen.</p>
-          <p class="start-text">Sechs Gebiete, ein Weg: Flüsterwald, Glutschlucht und Wurzelthron, dann Kristallhöhlen, versunkene Ruinen und die Sturmklippen. Sammle Glut, schmiede dein Schwert und stelle dich dem Wächter jedes Gebiets. Stirbst du, behältst du Glut und Gold – und kommst stärker zurück.</p>
-        </div>
-        <div class="start-held__bild">
-          <canvas id="startVorschau" width="390" height="190" aria-label="Vorschau der gewählten Welt"></canvas>
-          <span class="start-stempel">SECHS GEBIETE<br>EIN WEG</span>
-        </div>
+      <h1 class="start-titel">GECKO <em>REBORN</em></h1>
+
+      <div class="start-aktionen">
+        <button type="button" id="startKnopf" class="arcade-knopf arcade-knopf--haupt">SPIELEN</button>
+        <button type="button" id="einstellungenKnopf" class="arcade-knopf start-einstellungen-knopf" aria-expanded="false" aria-controls="startEinstellungen">EINSTELLUNGEN</button>
       </div>
 
-      <div class="start-raster">
-        <div class="start-spalte">
+      <div id="startEinstellungen" class="start-einstellungen" hidden>
+        <div class="start-einstellungen__blatt" role="dialog" aria-modal="true" aria-labelledby="startEinstellungenTitel">
+          <div class="start-einstellungen__kopf">
+            <h2 id="startEinstellungenTitel">EINSTELLUNGEN</h2>
+            <button type="button" id="einstellungenSchliessen" class="arcade-knopf start-einstellungen-schliessen">FERTIG</button>
+          </div>
           <div class="start-block">
             <p class="abschnitt">Spielmodus</p>
             <div id="modusWahl" class="reborn-wahl" role="group" aria-label="Spielmodus"></div>
-            <p id="modusHinweis" class="reborn-hinweis">Einzelspieler – läuft vollständig offline.</p>
           </div>
           <div class="start-block">
             <p class="abschnitt">Schwierigkeit</p>
             <div id="stufenWahl" class="reborn-wahl reborn-wahl--stufe" role="group" aria-label="Schwierigkeit"></div>
-            <p id="stufenHinweis" class="reborn-hinweis">Ausgewogen. Mehr Gegner, mehr Belohnung – jederzeit im Lager änderbar.</p>
+          </div>
+          <div class="start-block">
+            <p class="abschnitt">Grafikstil</p>
+            <div id="stilWahl" class="reborn-wahl reborn-wahl--stil" role="group" aria-label="Grafikstil"></div>
+          </div>
+          <div class="start-block start-block--breit">
+            <p class="abschnitt">Begleiter</p>
+            <div id="begleiterWahl" class="reborn-wahl reborn-wahl--begleiter" role="group" aria-label="Begleiter"></div>
           </div>
           <div class="start-block">
             <p class="abschnitt">Handy-Steuerung</p>
             <div id="startTouch" class="reborn-wahl reborn-wahl--stufe" role="group" aria-label="Handy-Steuerung"></div>
-            <p id="startTouchHinweis" class="reborn-hinweis">Tippen und wischen im Feld – im Online-Koop auf beiden Geräten gleich.</p>
-          </div>
-          <div class="start-block start-extra">
-            <p class="abschnitt">Dein Lauf</p>
-            <div class="start-weg">
-              <div class="start-weg__schritt"><span>1</span><b>Lager</b><small>Glut ausgeben, Begleiter wählen.</small></div>
-              <div class="start-weg__schritt"><span>2</span><b>Flüsterwald · Glutschlucht · Wurzelthron</b><small>Drei alte Gebiete, drei Wächter, drei Tore.</small></div>
-              <div class="start-weg__schritt"><span>3</span><b>Kristallhöhlen</b><small>Leuchtende Gänge, enge Felsnadeln, Kristallwächter.</small></div>
-              <div class="start-weg__schritt"><span>4</span><b>Versunkene Ruinen</b><small>Wasserbecken, Säulen und der Tempelwächter.</small></div>
-              <div class="start-weg__schritt"><span>5</span><b>Sturmklippen</b><small>Schmale Grate im Wind – und der Sturmriese.</small></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="start-spalte start-spalte--breit">
-          <div class="start-block">
-            <div class="start-block__kopf">
-              <p class="abschnitt">Dein Fortschritt</p>
-              <button type="button" id="lagerKnopfStart" class="reborn-textknopf">Lager &amp; Talente ›</button>
-            </div>
-            <div id="startWerte" class="reborn-werte" aria-live="polite"></div>
-          </div>
-          <div class="start-block start-block--zwei">
-            <div>
-              <p class="abschnitt">Grafikstil</p>
-              <div id="stilWahl" class="reborn-wahl reborn-wahl--stil" role="group" aria-label="Grafikstil"></div>
-            </div>
-            <div>
-              <p class="abschnitt">Begleiter</p>
-              <div id="begleiterWahl" class="reborn-wahl reborn-wahl--begleiter" role="group" aria-label="Begleiter"></div>
-            </div>
-          </div>
-          <div class="start-block start-extra">
-            <p class="abschnitt">Was bleibt</p>
-            <p class="start-extra__text">Glut und Gold bleiben nach jedem Tod. Im Lager kaufst du dauerhafte Talente – aus jedem Scheitern wird ein stärkerer nächster Lauf.</p>
-            <div class="start-skillchips">
-              <span>❤️ Leben</span><span>⚔️ Angriff</span><span>🛡️ Verteidigung</span><span>👟 Bewegung</span><span>🍀 Beute</span>
-            </div>
-          </div>
-          <div class="start-start">
-            <button type="button" id="startKnopf" class="arcade-knopf arcade-knopf--haupt">Abenteuer starten <span aria-hidden="true">›</span></button>
-            <p id="startStatus" class="start-status">Normal · Solo · Flüsterwald</p>
           </div>
         </div>
       </div>
-
-      <footer class="start-fuss">
-        <p class="start-version">Version 2.3.0 · Steuerung gilt für beide Spieler</p>
-        <p><b>PC</b> WASD laufen · Maus/Leertaste angreifen (halten lädt auf) · Q Spezial · E ausweichen · Esc Pause</p>
-        <p><b>Handy</b> Spielfeld tippen oder ziehen · Gegner antippen · Schock und Ausweichen unten rechts · Steuerung oben wählbar (Spielfeld oder Tasten), gilt auch im Online-Koop.</p>
-      </footer>
     </section>
 
     <!-- HUD -->
@@ -246,7 +202,6 @@
     <div id="hinweis" class="reborn-toast" hidden aria-live="polite"></div>
   </main>
 
-  <p class="reborn-fussnote">Handgezeichnete Figuren · Sechs Gebiete · Schmiede, Talente und Begleiter · Der Fortschritt bleibt erhalten.</p>
 </div>
 
 <script src="../../stil.js"></script>
