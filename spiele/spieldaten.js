@@ -42,15 +42,15 @@ window.TGSpieldaten = (function () {
     ["Cabo", "kartenspiele/cabo/cabo.html", "karten", "lokal computer"],
     ["Mau Mau", "kartenspiele/maumau/maumau.html", "karten", "lokal zwei", "maumau"],
     ["Poker", "kartenspiele/poker/poker.html", "karten", "", "texas holdem"],
-    ["Sechsundsechzig", "kartenspiele/sechsundsechzig/sechsundsechzig.html", "karten", "lokal bot zwei computer", "66"],
-    ["17 und 4", "kartenspiele/siebzehn/siebzehn.html", "karten", "lokal bot computer", "blackjack siebzehn"],
+    ["Sechsundsechzig", "kartenspiele/sechsundsechzig/sechsundsechzig.html", "karten", "lokal zwei computer", "66"],
+    ["17 und 4", "kartenspiele/siebzehn/siebzehn.html", "karten", "lokal zwei computer", "blackjack siebzehn"],
     ["SKYJO", "kartenspiele/skyjo/skyjo.html", "karten", "lokal zwei"],
     ["Solitär", "kartenspiele/solitaer/solitaer.html", "karten", "solo", "klondike spider freecell pyramid tripeaks patience solitaire"],
-    ["31 Schwimmen", "kartenspiele/schwimmen/schwimmen.html", "karten", "lokal bot zwei computer", "einunddreissig knack"],
+    ["31 Schwimmen", "kartenspiele/schwimmen/schwimmen.html", "karten", "lokal zwei computer", "einunddreissig knack"],
     ["UNO", "kartenspiele/uno/uno.html", "karten", "lokal zwei"],
 
     /* --- Würfelspiele -------------------------------------------------- */
-    ["10.000", "brettspiele/zehntausend/zehntausend.html", "wuerfel", "lokal bot zwei bis sechs 2-6 computer", "10000 zehntausend"],
+    ["10.000", "brettspiele/zehntausend/zehntausend.html", "wuerfel", "lokal zwei computer", "10000 zehntausend"],
     ["Chicago", "brettspiele/chicago/chicago.html", "wuerfel", "lokal zwei computer"],
     ["Kniffel", "brettspiele/kniffel/kniffel.html", "wuerfel", "lokal zwei computer", "yahtzee"],
     ["Lügen Mäxchen", "brettspiele/maexchen/maexchen.html", "wuerfel", "lokal zwei computer", "maexchen mäxchen"],
@@ -93,19 +93,19 @@ window.TGSpieldaten = (function () {
 
     /* --- Denkspiele ---------------------------------------------------- */
     ["1×1-Training", "1x1/1x1.html", "denk", "solo", "einmaleins rechnen mathe"],
-    ["Bejeweled", "bejeweled/bejeweled.html", "denk", "solo online highscore", "juwelen match 3 online duell zwei spieler"],
+    ["Bejeweled", "bejeweled/bejeweled.html", "denk", "solo highscore", "juwelen match 3 online duell zwei spieler"],
     ["Galgenmännchen", "brettspiele/galgen/galgen.html", "denk", "solo", "hangman galgen"],
     ["Lights Out", "lightsout/lightsout.html", "denk", "solo highscore", "lichter"],
     ["Mastermind", "brettspiele/mastermind/mastermind.html", "denk", "solo highscore", "farbcode"],
     ["Memory", "brettspiele/memory/memory.html", "denk", "solo highscore", "kartenspiel gedaechtnis"],
-    ["Minensucher", "minesweeper/minesweeper.html", "denk", "solo online highscore", "minesweeper"],
+    ["Minensucher", "minesweeper/minesweeper.html", "denk", "solo highscore", "minesweeper"],
     ["Paare finden", "brettspiele/paare/paare.html", "denk", "solo", "memory paare"],
     ["15-Puzzle", "puzzle15/puzzle15.html", "denk", "solo highscore", "schiebepuzzle puzzel"],
-    ["SameGame", "samegame/samegame.html", "denk", "solo lokal zwei online highscore", "steine wegklicken gruppen formen"],
+    ["SameGame", "samegame/samegame.html", "denk", "solo lokal zwei highscore", "steine wegklicken gruppen formen"],
     ["Sokoban", "sokoban/sokoban.html", "denk", "solo highscore", "kisten schieben"],
     ["Steine-Solitär", "brettspiele/solitaer/solitaer.html", "denk", "solo highscore", "solitär solitaire peg steine"],
     ["21 Streichhölzer", "brettspiele/streichholzspiel/streichholzspiel.html", "denk", "lokal zwei", "streichhoelzer nim"],
-    ["Sudoku", "sudoku/sudoku.html", "denk", "solo online zwei kooperativ highscore", "raetsel zahlen gemeinsam"],
+    ["Sudoku", "sudoku/sudoku.html", "denk", "solo highscore", "raetsel zahlen gemeinsam"],
     ["Wortsuche", "brettspiele/wortsuche/wortsuche.html", "denk", "solo", "wortsalat buchstaben"],
 
     /* --- Quiz und Partyspiele ------------------------------------------ */

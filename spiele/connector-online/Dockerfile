@@ -49,6 +49,12 @@ COPY --from=bauen /bau/connector.html /app/connector.html
 COPY --from=webseite /web /app/webseite
 # ROMs getrennt von der Webseite, damit kein direkter Download moeglich ist.
 COPY --from=webseite /roms /app/roms
+# Bauzeit des Abbilds: Der Go-Bauschritt kann aus dem Docker-Zwischenspeicher
+# kommen, wenn sich nur die Webseite geändert hat. Diese Datei entsteht erst
+# nach allen COPY-Schichten und wird deshalb bei jeder neuen Webseite oder
+# Programmdatei neu geschrieben; /api/status liest sie.
+RUN date -u +%Y-%m-%dT%H:%M:%SZ > /app/gebaut
+ENV TG_BAUZEIT_DATEI=/app/gebaut
 ENV SITE_DIR=/app/webseite
 ENV TG_DINGBAT_ROMS=/app/roms
 ENV PORT=8080

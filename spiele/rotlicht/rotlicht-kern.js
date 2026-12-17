@@ -2124,6 +2124,7 @@
       gesamtAusgaben: 0,
       personal: {},
       charaktere: {},
+      portraits: neuePortraitZuordnung(),
       ruf: 50,
       zimmer: 0,
       personalLevel: {},
@@ -4975,6 +4976,88 @@
     return runde(def.gage * (1 + 0.06 * (lvl - 1)) * eigenschaftWert(def, "gage", 1) * karriere * rolle);
   }
 
+  /* ------------------------------------------------------- Portraits */
+  /* 28 ausgewählte Portraits (7 je Qualität und Geschlecht). Die Qualität
+     folgt dem bestehenden Stufen-/Preissystem: Stufen 1–4 sind die günstigen
+     Anwerbungen, Stufen 5–10 die teuren. Die Zuordnung wird je Spielstand
+     einmal zufällig gewürfelt und mitgespeichert. */
+  function portraitReihe(art) {
+    var liste = [];
+    for (var i = 1; i <= 7; i++) liste.push("portraits/" + art + "-0" + i + ".webp");
+    return liste;
+  }
+
+  var PORTRAITS = {
+    schlecht: { w: portraitReihe("frau-schlecht"), m: portraitReihe("mann-schlecht") },
+    gut: { w: portraitReihe("frau-gut"), m: portraitReihe("mann-gut") }
+  };
+
+  function portraitQualitaet(def) {
+    return def && zahl(def.stufe, 1) >= 5 ? "gut" : "schlecht";
+  }
+
+  function portraitPool(def) {
+    var q = PORTRAITS[portraitQualitaet(def)];
+    if (def && def.g === "m") return q.m;
+    if (def && def.g === "w") return q.w;
+    return q.w.concat(q.m);
+  }
+
+  function portraitErlaubt(def, pfad) {
+    return !!def && typeof pfad === "string" && portraitPool(def).indexOf(pfad) >= 0;
+  }
+
+  function portraitMischen(liste) {
+    var b = liste.slice();
+    for (var i = b.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = b[i]; b[i] = b[j]; b[j] = t;
+    }
+    return b;
+  }
+
+  function neuePortraitZuordnung() {
+    var o = {};
+    function verteile(qual) {
+      var uebrig = [];
+      ["w", "m"].forEach(function (g) {
+        var deck = [];
+        for (var i = 0; i < CHARAKTERE.length; i++) {
+          var def = CHARAKTERE[i];
+          if (portraitQualitaet(def) !== qual || def.g !== g) continue;
+          if (!deck.length) deck = portraitMischen(PORTRAITS[qual][g]);
+          o[def.id] = deck.pop();
+        }
+        uebrig = uebrig.concat(deck);
+      });
+      var divers = [];
+      for (var j = 0; j < CHARAKTERE.length; j++) {
+        if (portraitQualitaet(CHARAKTERE[j]) === qual && CHARAKTERE[j].g === "n") divers.push(CHARAKTERE[j].id);
+      }
+      if (!divers.length) return;
+      var alle = PORTRAITS[qual].w.concat(PORTRAITS[qual].m);
+      uebrig = portraitMischen(uebrig.length ? uebrig : alle);
+      for (var d = 0; d < divers.length; d++) {
+        o[divers[d]] = uebrig.length ? uebrig.pop() : portraitMischen(alle)[0];
+      }
+    }
+    verteile("schlecht");
+    verteile("gut");
+    return o;
+  }
+
+  function charakterPortrait(s, id) {
+    var def = charakterDef(id);
+    if (!def || !s) return "";
+    if (!s.portraits || typeof s.portraits !== "object") s.portraits = {};
+    var p = s.portraits[id];
+    if (typeof p === "string" && portraitErlaubt(def, p)) return p;
+    var pool = portraitPool(def);
+    p = pool[Math.floor(Math.random() * pool.length)];
+    s.portraits[id] = p;
+    return p;
+  }
+
   function charakterSpeicher(s) {
     var o = {};
     if (!s || !s.charaktere) return o;
@@ -5654,6 +5737,7 @@
       gesamtAusgaben: runde(zahl(s.gesamtAusgaben, 0)),
       personal: s.personal,
       charaktere: charakterSpeicher(s),
+      portraits: s.portraits,
       ruf: firmenRuf(s),
       zimmer: Math.max(0, ganz(s.zimmer)),
       personalLevel: s.personalLevel,
@@ -5904,6 +5988,12 @@
         for (var cu = 0; cu < CHARAKTER_UPGRADES.length; cu++) {
           if (chRoh.ups && chRoh.ups[CHARAKTER_UPGRADES[cu].id]) s.charaktere[chId].ups[CHARAKTER_UPGRADES[cu].id] = true;
         }
+      }
+    }
+    if (o.portraits && typeof o.portraits === "object") {
+      for (var pvId in o.portraits) {
+        var pvDef = charakterDef(pvId);
+        if (pvDef && portraitErlaubt(pvDef, o.portraits[pvId])) s.portraits[pvId] = o.portraits[pvId];
       }
     }
     /* Alte Stände ohne Bett-Flag: die zuerst Eingestellten passen ins Haus,
@@ -6285,6 +6375,10 @@
     STRASSE_ANTEIL: STRASSE_ANTEIL,
     CHARAKTER_UPGRADES: CHARAKTER_UPGRADES,
     charakterDef: charakterDef,
+    PORTRAITS: PORTRAITS,
+    portraitQualitaet: portraitQualitaet,
+    portraitErlaubt: portraitErlaubt,
+    portraitFuer: charakterPortrait,
     charakterLevel: charakterLevel,
     charakterHired: charakterHired,
     charakterImDreh: charakterImDreh,

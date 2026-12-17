@@ -1338,8 +1338,12 @@
     var teile = [];
     teile.push("<article class='karte char-karte" + (gesperrt ? " gesperrt" : "") +
       (eigen && e.imDreh ? " im-dreh" : "") + "' data-char-karte='" + esc(def.id) + "'>");
+    var portrait = RL.portraitFuer ? RL.portraitFuer(s, def.id) : "";
+    var portraitHtml = portrait
+      ? "<img class='p-foto' src='" + esc(portrait) + "' width='128' height='168' alt='' loading='lazy' decoding='async'>"
+      : (window.RG ? RG.portrait(def.id, def.id, def.g) : esc(def.av));
     teile.push("<div class='k-kopf p-kopf'><span class='p-avatar' aria-hidden='true'>" +
-      (window.RG ? RG.portrait(def.id, def.id, def.g) : esc(def.av)) +
+      portraitHtml +
       "</span><div class='p-ident'><div class='k-name'>" + esc(def.name) +
       (eigen ? " <span class='p-level'>LV " + lvl + "</span>" : "") +
       (eigen && e.rang > 0 ? " <span class='p-rang'>" + esc(e.rangName) + "</span>" : "") +

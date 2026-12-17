@@ -2801,9 +2801,12 @@ const DRIVE_BROKER_RETRY_MS = 60 * 1000;     // after a failure, popups own rene
 const DRIVE_CODE_WAIT_MS = 5 * 60 * 1000;    // an abandoned consent popup gives up
 
 // Same host as the signaling socket (netplay.js decides: prod, LAN or
-// ?signal=), over http(s). "" when netplay.js is not loaded.
+// ?signal=), over http(s). "" when netplay.js is not loaded, or when the
+// connector is the signaling server: it has no token broker, so probing
+// /oauth there only produces a 404.
 const driveBrokerBase = () => {
   if (typeof NET_SIGNAL_URL === "undefined") return "";
+  if (/\/api\/dingbat\/signal(?:[?#]|$)/.test(NET_SIGNAL_URL)) return "";
   let m = /^(wss?):\/\/([^/?#]+)/.exec(NET_SIGNAL_URL);
   return m ? (m[1] === "wss" ? "https://" : "http://") + m[2] : "";
 };

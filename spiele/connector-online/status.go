@@ -3,13 +3,27 @@ package main
 import (
 	"net"
 	"net/http"
+	"os"
 	"strings"
 )
 
 // bauZeit setzt der Bau (Dockerfile, -ldflags -X main.bauZeit=…).
+// Im Online-Abbild schreibt der letzte Bauabschnitt die Zeit zusätzlich in
+// eine Datei (TG_BAUZEIT_DATEI). Sie hat Vorrang: Der Go-Bauschritt kann aus
+// dem Docker-Zwischenspeicher kommen, wenn sich nur die Webseite geändert hat.
 // Ohne Angabe steht dort "unbekannt". Damit ist von außen sichtbar,
 // welcher Stand wirklich läuft.
 var bauZeit = "unbekannt"
+
+func init() {
+	if p := strings.TrimSpace(os.Getenv("TG_BAUZEIT_DATEI")); p != "" {
+		if roh, err := os.ReadFile(p); err == nil {
+			if t := strings.TrimSpace(string(roh)); t != "" {
+				bauZeit = t
+			}
+		}
+	}
+}
 
 // localIPv4s sammelt alle nutzbaren IPv4-Adressen dieses PCs, die primäre zuerst.
 func localIPv4s() []string {
