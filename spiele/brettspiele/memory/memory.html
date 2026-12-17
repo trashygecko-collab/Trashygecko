@@ -177,6 +177,12 @@ html[data-stil="buben"] .karte__vorn.sym2{color:#7bb8ff}html[data-stil="buben"] 
 html[data-stil="buben"] .karte__vorn.sym4{color:#be8cff}html[data-stil="buben"] .karte__vorn.sym5{color:#ffab5a}
 html[data-stil="buben"] .karte__vorn.sym6{color:#74ef88}html[data-stil="buben"] .karte__vorn.sym7{color:#ff79c8}
 html[data-stil="buben"] .karte__vorn.sym8{color:#e6ff6a}html[data-stil="buben"] .karte__vorn.sym9{color:#64e0ff}
+html[data-stil="maedchen"] .karte__vorn[data-motiv],
+html[data-stil="buben"] .karte__vorn[data-motiv]{font-size:0;color:transparent;text-shadow:none}
+html[data-stil="maedchen"] .karte__vorn[data-motiv]::before,
+html[data-stil="buben"] .karte__vorn[data-motiv]::before{content:"";position:absolute;left:50%;top:50%;width:80%;aspect-ratio:1;transform:translate(-50%,-50%);background-repeat:no-repeat;background-size:500% 200%;background-position:var(--motiv-x,0%) var(--motiv-y,0%);pointer-events:none}
+html[data-stil="maedchen"] .karte__vorn[data-motiv]::before{background-image:url("memory-maedchen.png")}
+html[data-stil="buben"] .karte__vorn[data-motiv]::before{background-image:url("memory-buben.png")}
 .karte.gehoert-rot .karte__vorn{box-shadow:0 0 0 2px #d9a441 inset,0 0 17px #d9a44155}
 .karte.gehoert-blau .karte__vorn{box-shadow:0 0 0 2px #6c9fe0 inset,0 0 17px #6c9fe055}
 .blatt{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:#04100ccc;backdrop-filter:blur(4px)}
@@ -255,9 +261,9 @@ html[data-stil="buben"] .blatt h2{color:#f0f2f4}
     <div class="block" id="stufeBlock">
      <p class="block__titel">Bot-Stärke</p>
      <div class="reihe" id="stufeKnoepfe" role="group" aria-label="Bot-Stärke">
-      <button type="button" class="wahl" data-stufe="leicht" aria-pressed="false"><span class="wahl-titel">Leicht</span><span class="wahl-text">kleines Gedächtnis</span></button>
-      <button type="button" class="wahl" data-stufe="mittel" aria-pressed="true"><span class="wahl-titel">Normal</span><span class="wahl-text">merkt sich fast alles</span></button>
-      <button type="button" class="wahl" data-stufe="schwer" aria-pressed="false"><span class="wahl-titel">Schwer</span><span class="wahl-text">kein Fehler, gutes Gedächtnis</span></button>
+      <button type="button" class="wahl" data-stufe="leicht" aria-pressed="false"><span class="wahl-titel">Leicht</span><span class="wahl-text">wenig Gedächtnis, viele Fehler</span></button>
+      <button type="button" class="wahl" data-stufe="mittel" aria-pressed="true"><span class="wahl-titel">Mittel</span><span class="wahl-text">merkt sich einiges, macht Fehler</span></button>
+      <button type="button" class="wahl" data-stufe="schwer" aria-pressed="false"><span class="wahl-titel">Schwer</span><span class="wahl-text">starkes Gedächtnis, strategisch</span></button>
      </div>
     </div>
     <div class="block" id="brettBlock">
@@ -324,7 +330,7 @@ html[data-stil="buben"] .blatt h2{color:#f0f2f4}
 var VERSION = "2.0.0";
 var STILE = ["normal", "maedchen", "buben"];
 var STUFEN = ["leicht", "mittel", "schwer"];
-var STUFEN_TEXT = { leicht: "Leicht", mittel: "Normal", schwer: "Schwer" };
+var STUFEN_TEXT = { leicht: "Leicht", mittel: "Mittel", schwer: "Schwer" };
 var BRETTER = {
  klein: { sp: 4, rei: 3, paare: 6, text: "4 × 3 · 6 Paare" },
  mittel: { sp: 4, rei: 4, paare: 8, text: "4 × 4 · 8 Paare" },
@@ -332,6 +338,10 @@ var BRETTER = {
 };
 var SYMBOLE = ["◆", "★", "▲", "●", "■", "♥", "♣", "♠", "✚", "✿"];
 var SYMBOL_NAMEN = ["Raute", "Stern", "Dreieck", "Kreis", "Viereck", "Herz", "Klee", "Pik", "Kreuz", "Blume"];
+var MOTIV_NAMEN = {
+ maedchen: ["Teddy", "Einhorn", "Kätzchen", "Hase", "Prinzessin", "Reh", "Schmetterling", "Katzenbaby", "Welpe", "Regenbogen"],
+ buben: ["Drache", "Monster", "Roboter", "Lindwurm", "Fellmonster", "Pirat", "Zyklop", "Drache (blau)", "Teufel", "Ork"]
+};
 var STIL_TEXT = {
  normal: "Zwei Karten. Ein Paar. Ein gutes Gedächtnis.",
  maedchen: "Süße Paare, sanfte Karten – ganz ohne Eile.",
@@ -340,8 +350,8 @@ var STIL_TEXT = {
 var STIL_SCHLUESSEL = "memoryStil";
 var BEST_SCHLUESSEL = "memoryBest2";
 var BILANZ_SCHLUESSEL = "memoryBilanz2";
-var BOT_DENKZEIT = 680;
-var BOT_ZWISCHENZEIT = 520;
+var SICHT_MIN = 1450;
+var BOT_DENKZEIT = 600;
 /* 65 eigene Bot-Namen – nur für dieses Spiel, keine gemeinsame Quelle. */
 var BOT_NAMEN = [
  "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
@@ -422,6 +432,8 @@ var S = {
  turn: "red", status: "idle", winner: "", namen: { red: "Du", blue: "Gegner" },
  botWeiss: {}, botReihe: [], gesperrt: false, gesendet: false,
  hinweis: "", endeGemeldet: false, gesamt: 0, startZeit: 0, timer: null,
+ sichtBis: 0, aufSeit: {}, zeigeAktiv: false, zeigeBis: 0, zeigeSchluessel: "", zuletztGezeigt: "",
+ wartenderStand: null, letzteId: "", onlineHinweis: "",
  bilanz: bilanzLesen()
 };
 var botTimer = null, botZwischenTimer = null, schliessTimer = null, blattTimer = null;
@@ -434,6 +446,7 @@ function zeige(node, an) { if (!node) return; if (an) node.removeAttribute("hidd
 function ereignis(name, detail) { try { window.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (e) {} }
 function formatiere(sek) { return Math.max(0, sek).toFixed(1).replace(".", ",") + " s"; }
 function farbeName(i) { return SYMBOL_NAMEN[i % SYMBOL_NAMEN.length]; }
+function motivName(i) { var liste = MOTIV_NAMEN[S.stil]; return liste ? liste[i % liste.length] : farbeName(i); }
 
 function leseZahl(roh) {
  try { var n = Number(roh); return Number.isFinite(n) ? n : 0; } catch (e) { return 0; }
@@ -501,6 +514,7 @@ function stilSetzen(w) {
  }
  passeBrett();
  schreibePunkte();
+ aktualisiereKarten();
 }
 function initStil() {
  var umgebung = stilAusUmgebung();
@@ -586,9 +600,19 @@ function neuesBrett() {
  S.endeGemeldet = false;
  S.gesamt = 0;
  S.startZeit = 0;
+ S.sichtBis = 0;
+ S.aufSeit = {};
+ S.zeigeAktiv = false;
+ S.zeigeBis = 0;
+ S.zeigeSchluessel = "";
+ S.zuletztGezeigt = "";
+ S.wartenderStand = null;
+ S.letzteId = "";
+ S.onlineHinweis = "";
 }
 function startePartie() {
  clearAlleTimer();
+ blattZu();
  namenSetzen();
  neuesBrett();
  S.laeuft = true;
@@ -686,6 +710,7 @@ function aktualisiereKarten() {
   if (!b) return;
   var vorn = b.querySelector(".karte__vorn");
   var offen = !!k.auf || (k.besitzer >= 0);
+  if (!offen) b.classList.remove("falsch", "paar");
   b.classList.toggle("offen", offen);
   b.classList.toggle("gefunden", k.besitzer >= 0);
   b.classList.toggle("gehoert-rot", k.besitzer === 0);
@@ -693,11 +718,23 @@ function aktualisiereKarten() {
   b.disabled = k.besitzer >= 0 || (S.online && !istDran());
   if (k.wert === undefined || k.wert === null) {
    vorn.textContent = "";
+   vorn.removeAttribute("data-motiv");
+   vorn.removeAttribute("data-spalte");
+   vorn.removeAttribute("data-zeile");
+   vorn.style.removeProperty("--motiv-x");
+   vorn.style.removeProperty("--motiv-y");
    b.setAttribute("aria-label", "Karte " + (i + 1) + ", verdeckt");
   } else {
-   vorn.textContent = SYMBOLE[k.wert % SYMBOLE.length];
-   vorn.className = "karte__seite karte__vorn sym" + (k.wert % 10);
-   b.setAttribute("aria-label", "Karte " + (i + 1) + ", " + farbeName(k.wert) + (k.besitzer >= 0 ? ", gefunden" : ", offen"));
+   var wi = k.wert % SYMBOLE.length;
+   var msp = wi % 5, mze = Math.floor(wi / 5);
+   vorn.textContent = SYMBOLE[wi];
+   vorn.className = "karte__seite karte__vorn sym" + wi;
+   vorn.setAttribute("data-motiv", String(wi));
+   vorn.setAttribute("data-spalte", String(msp));
+   vorn.setAttribute("data-zeile", String(mze));
+   vorn.style.setProperty("--motiv-x", (msp * 25) + "%");
+   vorn.style.setProperty("--motiv-y", (mze * 100) + "%");
+   b.setAttribute("aria-label", "Karte " + (i + 1) + ", " + motivName(k.wert) + (k.besitzer >= 0 ? ", gefunden" : ", offen"));
   }
  });
 }
@@ -756,10 +793,14 @@ function klick(i) {
  flipLokal(i);
 }
 
+function sichtRest() { return Math.max(0, S.sichtBis - performance.now()); }
+
 function flipLokal(i) {
  var k = S.karten[i];
  if (!k || k.auf || k.gefunden || S.gesperrt) return;
+ var jetzt = performance.now();
  k.auf = true;
+ k.aufSeit = jetzt;
  S.offen.push(i);
  botMerken(i);
  S.hinweis = "";
@@ -768,15 +809,18 @@ function flipLokal(i) {
  aktualisiereKarten();
  if (S.offen.length < 2) {
   S.hinweis = "Noch eine Karte aufdecken.";
+  S.sichtBis = jetzt + SICHT_MIN;
   schreibeStatus();
-  if (S.modus === "bot" && S.turn === "blue") botPlanen(BOT_ZWISCHENZEIT);
+  if (S.modus === "bot" && S.turn === "blue") botPlanen(SICHT_MIN);
   return;
  }
  S.zuege++;
  var farbe = S.turn;
  var a = S.offen[0], b = S.offen[1];
+ var seitA = S.karten[a].aufSeit || jetzt;
  S.offen = [];
  S.letzte = [a, b];
+ S.sichtBis = Math.max(seitA, jetzt) + SICHT_MIN;
  var aus = MemoryRegeln.auswerten(S.karten[a].wert, S.karten[b].wert, farbe);
  if (aus.treffer) {
   S.karten[a].besitzer = aus.sitz;
@@ -793,7 +837,7 @@ function flipLokal(i) {
    return;
   }
   zeichneAlles();
-  if (S.modus === "bot" && S.turn === "blue") botPlanen(BOT_DENKZEIT);
+  if (S.modus === "bot" && S.turn === "blue") botPlanen(SICHT_MIN);
   return;
  }
  S.gesperrt = true;
@@ -802,15 +846,29 @@ function flipLokal(i) {
  S.karten[a].el.classList.add("falsch");
  S.karten[b].el.classList.add("falsch");
  zeichneAlles();
+ schliesseNachSicht(a, b);
+}
+
+function schliesseNachSicht(a, b) {
+ clearTimeout(schliessTimer);
+ var rest = sichtRest();
  schliessTimer = setTimeout(function () {
+  schliessTimer = null;
+  if (S.pausiert || S.status !== "active") return;
+  if (performance.now() < S.sichtBis) { schliesseNachSicht(a, b); return; }
+  if (!S.karten[a] || !S.karten[b]) return;
   S.karten[a].auf = false;
   S.karten[b].auf = false;
-  S.karten[a].el.classList.remove("offen", "falsch");
-  S.karten[b].el.classList.remove("offen", "falsch");
+  S.karten[a].aufSeit = 0;
+  S.karten[b].aufSeit = 0;
+  if (S.karten[a].el) S.karten[a].el.classList.remove("offen", "falsch");
+  if (S.karten[b].el) S.karten[b].el.classList.remove("offen", "falsch");
   S.gesperrt = false;
+  S.sichtBis = 0;
+  S.hinweis = (S.turn === "red" ? S.namen.red : S.namen.blue) + " ist dran.";
   zeichneAlles();
   if (S.modus === "bot" && S.turn === "blue" && S.laeuft && !S.pausiert) botPlanen(BOT_DENKZEIT);
- }, 760);
+ }, rest);
 }
 
 function beendeSpiel() {
@@ -818,6 +876,9 @@ function beendeSpiel() {
  S.status = "finished";
  S.laeuft = false;
  S.gesperrt = false;
+ clearTimeout(botTimer); botTimer = null;
+ clearTimeout(schliessTimer); schliessTimer = null;
+ S.sichtBis = 0;
  if (S.timer) { clearInterval(S.timer); S.timer = null; }
  S.gesamt = S.gesamt;
  var w = MemoryRegeln.sieger(S.punkte);
@@ -831,7 +892,7 @@ function beendeSpiel() {
  }
  zeichneAlles();
  ereignis("memory:ende", { grund: w === S.mark ? "gewonnen" : w === "draw" ? "remis" : "verloren", sieger: w, punkte: [S.punkte.red, S.punkte.blue], zuege: S.zuege, brett: S.brett, stufe: S.stufe, zeit: S.gesamt, modus: S.modus });
- setTimeout(blattZeigen, 450);
+ blattTimer = setTimeout(blattZeigen, 450);
 }
 
 function blattZeigen() {
@@ -849,23 +910,35 @@ function blattZeigen() {
 function blattZu() { el.blattWrap.hidden = true; }
 
 /* ---------------------------------------------------------------- Bot */
-function botGedaechtnisGrenze() {
- return S.stufe === "leicht" ? 3 : S.stufe === "schwer" ? 99 : 8;
+function botStufeDaten() {
+ var t = {
+  leicht: { merken: 2, partner: 25, paar: 10, verw: 30 },
+  mittel: { merken: 7, partner: 65, paar: 55, verw: 10 },
+  schwer: { merken: 16, partner: 97, paar: 95, verw: 0 }
+ };
+ return t[S.stufe] || t.mittel;
 }
-function botFehler() {
- return S.stufe === "leicht" ? 35 : S.stufe === "schwer" ? 0 : 8;
-}
+function botGedaechtnisGrenze() { return botStufeDaten().merken; }
 function botMerken(feld) {
  if (S.modus !== "bot" || S.online) return;
  var k = S.karten[feld];
  if (!k || k.wert === undefined) return;
+ var p = botStufeDaten();
+ for (var q = S.botReihe.length - 1; q >= 0; q--) {
+  var qf = S.botReihe[q];
+  if (S.karten[qf] && S.karten[qf].besitzer >= 0) { S.botReihe.splice(q, 1); delete S.botWeiss[qf]; }
+ }
  if (S.botWeiss[feld] !== undefined) return;
+ if (S.botReihe.length && Math.random() * 100 < p.verw) {
+  var w = Math.floor(Math.random() * S.botReihe.length);
+  var alt = S.botReihe.splice(w, 1)[0];
+  delete S.botWeiss[alt];
+ }
  S.botWeiss[feld] = k.wert;
  S.botReihe.push(feld);
- var grenze = botGedaechtnisGrenze();
- while (S.botReihe.length > grenze) {
-  var alt = S.botReihe.shift();
-  delete S.botWeiss[alt];
+ while (S.botReihe.length > p.merken) {
+  var alt2 = S.botReihe.shift();
+  delete S.botWeiss[alt2];
  }
 }
 function botFrei() {
@@ -875,35 +948,53 @@ function botFrei() {
  });
  return out;
 }
+function botZufall(liste) { return liste[Math.floor(Math.random() * liste.length)]; }
 function botWaehle() {
  var frei = botFrei();
  if (!frei.length) return -1;
- var fehler = botFehler();
- var zufall = Math.random() * 100;
+ var p = botStufeDaten();
  if (S.offen.length === 1) {
   var wert = S.karten[S.offen[0]].wert;
   var partner = frei.filter(function (f) { return S.botWeiss[f] === wert; });
-  if (partner.length && zufall >= fehler) return partner[0];
+  if (partner.length) {
+   if (Math.random() * 100 < p.partner) return botZufall(partner);
+   if (Math.random() * 100 < p.verw) {
+    var falsch = frei.filter(function (f) { return S.botWeiss[f] !== undefined && S.botWeiss[f] !== wert; });
+    if (falsch.length) return botZufall(falsch);
+   }
+  }
+  var unbekannt = frei.filter(function (f) { return S.botWeiss[f] === undefined; });
+  if (unbekannt.length) return botZufall(unbekannt);
+  return botZufall(frei);
  }
- var bekannt = {}, paar = -1;
- for (var i = 0; i < frei.length; i++) {
-  var f = frei[i], w = S.botWeiss[f];
-  if (w === undefined) continue;
-  if (bekannt[w] !== undefined) { paar = f; break; }
-  bekannt[w] = f;
+ if (Math.random() * 100 < p.paar) {
+  var bekannt = {};
+  for (var i = 0; i < frei.length; i++) {
+   var f = frei[i], w = S.botWeiss[f];
+   if (w === undefined) continue;
+   if (bekannt[w] !== undefined) return f;
+   bekannt[w] = f;
+  }
  }
- if (paar >= 0 && zufall >= fehler) return paar;
- var unbekannt = frei.filter(function (f) { return S.botWeiss[f] === undefined; });
- var auswahl = unbekannt.length ? unbekannt : frei;
- return auswahl[Math.floor(Math.random() * auswahl.length)];
+ if (Math.random() * 100 < p.verw) {
+  var gesehen = frei.filter(function (f) { return S.botWeiss[f] !== undefined; });
+  if (gesehen.length) return botZufall(gesehen);
+ }
+ var unbekannt2 = frei.filter(function (f) { return S.botWeiss[f] === undefined; });
+ var auswahl = unbekannt2.length ? unbekannt2 : frei;
+ return botZufall(auswahl);
 }
 function botPlanen(verzoegerung) {
  clearTimeout(botTimer);
- botTimer = setTimeout(botZug, verzoegerung);
+ var warten = Math.max(0, verzoegerung || 0, S.sichtBis - performance.now());
+ botTimer = setTimeout(botZug, warten);
 }
 function botZug() {
+ botTimer = null;
  if (S.modus !== "bot" || S.online || S.pausiert || S.status !== "active" || S.turn !== "blue") return;
  if (S.offen.length >= 2) return;
+ if (S.gesperrt) { botPlanen(100); return; }
+ if (performance.now() < S.sichtBis) { botPlanen(0); return; }
  var feld = botWaehle();
  if (feld < 0) return;
  flipLokal(feld);
@@ -926,8 +1017,11 @@ function pause() {
   S.letzte.forEach(function (i) {
    if (!S.karten[i]) return;
    S.karten[i].auf = false;
+   S.karten[i].aufSeit = 0;
    if (S.karten[i].el) S.karten[i].el.classList.remove("offen", "falsch");
   });
+  S.sichtBis = 0;
+  S.aufSeit = {};
  }
  S.gesperrt = false;
  S.gesamt = (performance.now() - S.startZeit) / 1000;
@@ -992,18 +1086,72 @@ el.blattHaupt.addEventListener("click", function () {
   schreibeStatus();
   return;
  }
- startePartie();
+ blattZu();
+ var r = startePartie();
+ return r;
 });
 el.blattZweit.addEventListener("click", zumStart);
 
 /* ---------------------------------------------------------------- Online */
+function onlineZeigeAufraeumen() {
+ if (zeigeTimer) { clearTimeout(zeigeTimer); zeigeTimer = null; }
+ S.zeigeAktiv = false;
+ S.zeigeBis = 0;
+ S.zeigeSchluessel = "";
+ S.gesperrt = false;
+}
+function eventuellStandAnwenden() {
+ if (S.wartenderStand) {
+  var d = S.wartenderStand;
+  S.wartenderStand = null;
+  standUebernehmen(d);
+ }
+}
+function onlineZeigeTimerStarten() {
+ if (zeigeTimer) clearTimeout(zeigeTimer);
+ var rest = Math.max(0, S.zeigeBis - Date.now() + 30);
+ zeigeTimer = setTimeout(function () {
+  zeigeTimer = null;
+  onlineZeigeWeiter();
+ }, rest);
+}
+function onlineZeigeWeiter() {
+ if (!S.online || S.status !== "active") { onlineZeigeAufraeumen(); return; }
+ if (Date.now() < S.zeigeBis) { onlineZeigeTimerStarten(); return; }
+ S.karten.forEach(function (k) { if (k.zeigt && k.besitzer < 0) k.auf = false; });
+ S.zeigeAktiv = false;
+ S.zeigeBis = 0;
+ S.zuletztGezeigt = S.zeigeSchluessel;
+ S.zeigeSchluessel = "";
+ S.gesperrt = false;
+ if (S.hinweis === "Kein Paar – die Karten werden kurz gezeigt.") S.hinweis = S.onlineHinweis || "";
+ zeichneAlles();
+ eventuellStandAnwenden();
+}
+
 function standUebernehmen(d) {
  if (!istObjekt(d)) return { ok: false, fehler: "daten-muessen-objekt-sein" };
  var g = d.spiel;
  if (!istObjekt(g)) return { ok: false, fehler: "stand-fehlt" };
  var mark = typeof d.mark === "string" && d.mark ? d.mark : S.mark;
  if (mark !== "red" && mark !== "blue") return { ok: false, fehler: "mark-fehlt" };
- if (zeigeTimer) { clearTimeout(zeigeTimer); zeigeTimer = null; }
+ var neueId = typeof g.id === "string" ? g.id : "";
+ // Während der Mindest-Sichtzeit bleibt das Brett stehen; nur den letzten Stand vormerken.
+ if (S.zeigeAktiv && Date.now() < S.zeigeBis && (!neueId || neueId === S.letzteId)) {
+  S.wartenderStand = d;
+  return { ok: true, status: S.status, wartet: true };
+ }
+ var idWechsel = !!(neueId && S.letzteId && neueId !== S.letzteId);
+ if (idWechsel) onlineZeigeAufraeumen();
+ if (S.zeigeAktiv) {
+  if (zeigeTimer) { clearTimeout(zeigeTimer); zeigeTimer = null; }
+  S.karten.forEach(function (k) { if (k.zeigt && k.besitzer < 0) k.auf = false; });
+  S.zuletztGezeigt = S.zeigeSchluessel;
+  S.zeigeAktiv = false;
+  S.zeigeBis = 0;
+  S.zeigeSchluessel = "";
+  S.gesperrt = false;
+ }
  if (sendeTimer) { clearTimeout(sendeTimer); sendeTimer = null; }
  S.online = true;
  S.modus = "online";
@@ -1018,20 +1166,26 @@ function standUebernehmen(d) {
  S.status = typeof g.status === "string" ? g.status : "active";
  S.winner = g.winner || "";
  var serverHinweis = typeof d.hinweis === "string" && d.hinweis ? d.hinweis : (g.note || "");
+ S.onlineHinweis = serverHinweis;
  S.hinweis = serverHinweis;
  S.gesendet = false;
- S.gesperrt = false;
+ var zeigeRoh = S.status === "active" && Array.isArray(g.karten) && g.karten.some(function (k) { return !!(k && k.zeige && !(k.besitzer >= 0)); });
+ var zeigeKey = (neueId || S.marke || "") + ":" + S.turn + ":" + S.punkte.red + ":" + S.punkte.blue + ":" +
+  (Array.isArray(g.zuege) ? g.zuege.join("-") : String(S.zuege)) + ":" + (Array.isArray(g.letzte) ? g.letzte.join("-") : "");
+ var zeigtKarten = zeigeRoh && zeigeKey !== S.zuletztGezeigt;
  var neueKarten = Array.isArray(g.karten) ? g.karten.map(function (k, i) {
   var v = (k && k.wert !== undefined) ? Number(k.wert) : undefined;
-  var zeigt = !!(k && k.zeige);
-  return { wert: v, auf: !!(k && (k.offen || zeigt)), zeigt: zeigt, gefunden: !!(k && k.besitzer >= 0), besitzer: k && k.besitzer >= 0 ? Number(k.besitzer) : -1, el: (S.karten[i] && S.karten[i].el) || null };
+  var zeigt = !!(zeigtKarten && k && k.zeige && !(k.besitzer >= 0));
+  return { wert: v, auf: !!(k && k.offen) || zeigt, zeigt: zeigt, gefunden: !!(k && k.besitzer >= 0), besitzer: k && k.besitzer >= 0 ? Number(k.besitzer) : -1, el: (S.karten[i] && S.karten[i].el) || null };
  }) : [];
- var anders = neueKarten.length !== S.karten.length || !el.brett.children.length;
+ var anders = neueKarten.length !== S.karten.length || !el.brett.children.length || idWechsel;
+ S.letzteId = neueId;
  S.karten = neueKarten;
  S.offen = Array.isArray(g.offen) ? g.offen.slice() : [];
  S.letzte = Array.isArray(g.letzte) ? g.letzte.slice() : [];
  S.brett = neueKarten.length <= 12 ? "klein" : neueKarten.length >= 20 ? "gross" : "mittel";
  if (S.status === "invited") {
+  onlineZeigeAufraeumen();
   S.startbildschirm = true;
   S.laeuft = false;
   el.startWarten.innerHTML = "<b>Du sitzt am Tisch.</b><br>Sobald jemand mitspielt, geht es hier von selbst los – die Einladung steht im Chat des Connectors.";
@@ -1041,6 +1195,7 @@ function standUebernehmen(d) {
   return { ok: true, status: S.status };
  }
  if (S.status === "declined") {
+  onlineZeigeAufraeumen();
   S.startbildschirm = true;
   S.laeuft = false;
   el.startWarten.innerHTML = "<b>Einladung abgelehnt.</b><br>Der Tisch bleibt frei – im Connector lässt sich eine neue Runde anbieten.";
@@ -1054,7 +1209,8 @@ function standUebernehmen(d) {
  zeigeStart(false);
  if (anders) baueBrett();
  if (S.status === "finished") {
-  var stellung = "f:" + S.winner + ":" + S.punkte.red + ":" + S.punkte.blue;
+  S.gesperrt = false;
+  var stellung = "f:" + S.winner + ":" + S.punkte.red + ":" + S.punkte.blue + ":" + (neueId || S.marke || "");
   if (stellung !== gemeldeteStellung) {
    gemeldeteStellung = stellung;
    if (!S.endeGemeldet) {
@@ -1069,21 +1225,24 @@ function standUebernehmen(d) {
   S.endeGemeldet = false;
   blattZu();
  }
- var zeigtKarten = S.status === "active" && S.karten.some(function (k) { return k.zeigt && k.besitzer < 0; });
+ if (S.status !== "active") {
+  S.gesperrt = false;
+  zeichneAlles();
+  return { ok: true, status: S.status };
+ }
  if (zeigtKarten) {
   S.gesperrt = true;
   S.hinweis = "Kein Paar – die Karten werden kurz gezeigt.";
+ } else {
+  S.gesperrt = false;
  }
  zeichneAlles();
  if (zeigtKarten) {
-  zeigeTimer = setTimeout(function () {
-   zeigeTimer = null;
-   if (!S.online || S.status !== "active") return;
-   S.karten.forEach(function (k) { if (k.zeigt && k.besitzer < 0) k.auf = false; });
-   S.gesperrt = false;
-   if (S.hinweis === "Kein Paar – die Karten werden kurz gezeigt.") S.hinweis = serverHinweis;
-   zeichneAlles();
-  }, 760);
+  S.zeigeAktiv = true;
+  S.zeigeSchluessel = zeigeKey;
+  var sichtRest = Math.max(SICHT_MIN, Number(g.sichtMs) || 0, 1000);
+  S.zeigeBis = Date.now() + sichtRest + 80;
+  onlineZeigeTimerStarten();
  }
  return { ok: true, status: S.status };
 }
@@ -1105,6 +1264,12 @@ function starteOnline(info) {
  S.zuege = 0;
  S.gesendet = false;
  S.endeGemeldet = false;
+ onlineZeigeAufraeumen();
+ S.zuletztGezeigt = "";
+ S.letzteId = "";
+ S.wartenderStand = null;
+ S.onlineHinweis = "";
+ S.zeigeSchluessel = "";
  blattZu();
  if (!S.mark) {
   el.startWarten.innerHTML = "<b>Du sitzt am Tisch.</b><br>Sobald jemand mitspielt, geht es hier von selbst los – die Einladung steht im Chat des Connectors.";
