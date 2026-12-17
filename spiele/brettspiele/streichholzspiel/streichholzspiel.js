@@ -8,6 +8,9 @@
   const VERSION = "2.0.0";
   const TOTAL = StreichholzRegeln.TOTAL;
   const STILE = ["normal", "maedchen", "buben"];
+  let total = TOTAL;
+  let maxNehmen = 3;
+  let letzter = "verliert";
 
   const FEHLER = {
     "spiel-nicht-bereit": "Das Spiel ist noch nicht bereit.",
@@ -102,9 +105,12 @@
   }
 
   function resetZustand() {
-    remaining = TOTAL;
+    total = TOTAL;
+    maxNehmen = 3;
+    letzter = "verliert";
+    remaining = total;
     current = "red";
-    takenBy = Array(TOTAL).fill(null);
+    takenBy = Array(total).fill(null);
     tick = 0;
     winner = "";
     loser = "";
@@ -136,9 +142,11 @@
       stil: stil,
       online: onlineModus,
       status: status,
-      total: TOTAL,
+      total: total,
+      maxnehmen: maxNehmen,
+      letzter: letzter,
       remaining: remaining,
-      genommen: TOTAL - remaining,
+      genommen: total - remaining,
       taken: takenBy.slice(),
       current: current,
       namen: { red: namen.red, blue: namen.blue },
@@ -168,7 +176,7 @@
   function drawMatches() {
     if (!matches) return;
     matches.textContent = "";
-    for (let i = 0; i < TOTAL; i++) {
+    for (let i = 0; i < total; i++) {
       const match = document.createElement("div");
       match.className = "match";
       if (takenBy[i]) match.classList.add("taken", takenBy[i]);
@@ -214,20 +222,23 @@
     if (pausiert) {
       questionDisplay.textContent = "Das Spiel ist angehalten.";
     } else if (beendet) {
+      const taker = letzter === "gewinnt" ? winner : loser;
       questionDisplay.textContent = onlineHinweis ||
-        (aktionName(loser) + " hat das letzte Streichholz genommen.");
+        (aktionName(taker) + " hat das letzte Streichholz genommen.");
     } else if (onlineWarten) {
       questionDisplay.textContent = onlineHinweis || "Warte auf den Spielstand …";
     } else {
       questionDisplay.textContent = onlineHinweis || "Wie viele möchtest du nehmen?";
     }
     if (beendet) {
-      endeText.textContent = aktionName(winner) + " gewinnt. " + aktionName(loser) +
+      const taker = letzter === "gewinnt" ? winner : loser;
+      endeText.textContent = aktionName(winner) + " gewinnt. " + aktionName(taker) +
         " hat das letzte Streichholz genommen.";
     }
 
     takeButtons.forEach((button) => {
       const amount = Number(button.dataset.take);
+      button.hidden = amount > maxNehmen;
       button.disabled = beendet || pausiert || !laeuft || onlineWarten || amount > remaining;
     });
     btnPause.textContent = pausiert ? "Weiter" : "Pause";
@@ -339,7 +350,11 @@
   function nehmen(anzahl) {
     const n = Number(anzahl);
     if (!Number.isInteger(n)) return fehler("anzahl-muss-ganzzahl-sein");
-    if (!StreichholzRegeln.erlaubt(n, remaining)) return fehler("anzahl-nicht-erlaubt");
+    if (!StreichholzRegeln.erlaubt(n, remaining, maxNehmen)) {
+      const f = fehler("anzahl-nicht-erlaubt");
+      f.grund = "Es können nur 1 bis " + maxNehmen + " Hölzer genommen werden.";
+      return f;
+    }
     if (startbildschirm) return fehler("spiel-laeuft-nicht");
     if (!laeuft || beendet) return fehler("spiel-laeuft-nicht");
     if (pausiert) return fehler("aktion-nicht-erlaubt");
@@ -350,7 +365,7 @@
       return ok({ aktion: "nehmen", anzahl: n });
     }
 
-    const zug = StreichholzRegeln.nehmen(remaining, n, current);
+    const zug = StreichholzRegeln.nehmen(remaining, n, current, letzter, maxNehmen);
     for (let i = remaining - n; i < remaining; i++) takenBy[i] = current;
     remaining = zug.rest;
     tick += 1;
@@ -408,14 +423,17 @@
     }
     namen.red = String(g.redName || "KUPFER");
     namen.blue = String(g.blueName || "GOLD");
+    total = Number(g.total) > 0 ? Number(g.total) : TOTAL;
+    maxNehmen = Number(g.maxnehmen) > 0 ? Number(g.maxnehmen) : 3;
+    letzter = g.letzter === "gewinnt" ? "gewinnt" : "verliert";
     current = g.current === "blue" ? "blue" : "red";
-    remaining = Math.max(0, Math.min(TOTAL, Number.isFinite(Number(g.remaining)) ? Number(g.remaining) : TOTAL));
+    remaining = Math.max(0, Math.min(total, Number.isFinite(Number(g.remaining)) ? Number(g.remaining) : total));
     const liste = Array.isArray(g.taken) ? g.taken : [];
-    takenBy = Array.from({ length: TOTAL }, (_, i) => {
+    takenBy = Array.from({ length: total }, (_, i) => {
       const farbe = liste[i];
       return farbe === "red" || farbe === "blue" ? farbe : null;
     });
-    tick = Number.isFinite(Number(g.zuege)) ? Math.max(0, Number(g.zuege)) : TOTAL - remaining;
+    tick = Number.isFinite(Number(g.zuege)) ? Math.max(0, Number(g.zuege)) : total - remaining;
     beendet = g.status === "finished";
     laeuft = g.status === "active";
     onlineWarten = g.status === "invited";
@@ -485,10 +503,12 @@
         return;
       }
       if (pausiert) return;
-      if (ereignis.key === "1" || ereignis.key === "2" || ereignis.key === "3") {
+      if (/^[1-9]$/.test(ereignis.key)) {
+        const zahl = Number(ereignis.key);
+        if (zahl < 1 || zahl > maxNehmen) return;
         const ziel = document.activeElement;
         if (ziel && (ziel.tagName === "INPUT" || ziel.tagName === "TEXTAREA" || ziel.tagName === "SELECT")) return;
-        nehmen(Number(ereignis.key));
+        nehmen(zahl);
       }
     });
   }

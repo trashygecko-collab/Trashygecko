@@ -25,6 +25,7 @@
   var spiel = null;
   var erstellt = false;
   var gestartet = false;
+  var hostStartLaeuft = false;
   var letzterStand = -1;
   var letzterInput = 0;
   var laeuft = false;
@@ -121,7 +122,8 @@
         map: g.config.map,
         arsenal: g.config.arsenal,
         stil: g.style,
-        fightersPerPlayer: g.config.fightersPerPlayer
+        fightersPerPlayer: g.config.fightersPerPlayer,
+        battle: g.config.battle
       },
       state: g.state,
       wind: g.wind,
@@ -352,6 +354,17 @@
   }
 
   /* --------------------------------------------------------------- Ablauf */
+  function serverKonfig(config, quelle) {
+    if (!quelle) return config;
+    if (GW.MAP_IDS && GW.MAP_IDS.indexOf(String(quelle.map)) !== -1) config.map = quelle.map;
+    if (GW.ARSENAL_IDS && GW.ARSENAL_IDS.indexOf(String(quelle.arsenal)) !== -1) config.arsenal = quelle.arsenal;
+    if (quelle.stil === 'normal' || quelle.stil === 'maedchen' || quelle.stil === 'buben') config.stil = quelle.stil;
+    var fpp = Number(quelle.fightersPerPlayer);
+    if (isFinite(fpp) && fpp >= 1 && fpp <= 4) config.fightersPerPlayer = Math.floor(fpp);
+    if (quelle.battle === 'team' || quelle.battle === 'ffa') config.battle = quelle.battle;
+    return config;
+  }
+
   function konfiguration(seed, hostName, gastName) {
     return {
       playerCount: 2,
@@ -372,24 +385,24 @@
   }
 
   function hostStarten() {
-    var seed = (Math.floor(Math.random() * 0x7FFFFFFE) + 1) >>> 0;
+    var seed = spiel && spiel.seed ? spiel.seed >>> 0 : ((Math.floor(Math.random() * 0x7FFFFFFE) + 1) >>> 0);
     var config = konfiguration(seed, spiel.hostName, spiel.guestName);
+    serverKonfig(config, spiel && spiel.config);
+    hostStartLaeuft = true;
     aktion('start', { seed: seed, config: config, stil: config.stil }).then(function () {
       window.GeckoWarsLokal = 0;
       hostSpiel = GW.UI.start(config);
-      if (!hostSpiel) return;
+      if (!hostSpiel) { hostStartLaeuft = false; return; }
       sperreHost(hostSpiel);
       gestartet = true;
       verstecke();
       taktStarten();
-    }).catch(function (e) { zeige('Start fehlgeschlagen: ' + e.message); });
+    }).catch(function (e) { hostStartLaeuft = false; zeige('Start fehlgeschlagen: ' + e.message); });
   }
 
   function gastStarten(s) {
     var config = konfiguration(s.seed, s.players[0] ? s.players[0].name : 'Host', s.players[1] ? s.players[1].name : NAME);
-    config.map = (s.config && s.config.map) || 'zufall';
-    config.arsenal = (s.config && s.config.arsenal) || 'standard';
-    config.stil = (s.config && s.config.stil) || stilWert();
+    serverKonfig(config, s.config);
     window.GeckoWarsLokal = 1;
     gastSpiel = GW.UI.start(config);
     if (!gastSpiel) return;
@@ -443,13 +456,15 @@
         }
         return;
       }
+      if (spiel.status === 'spiel' && !spiel.snapshot) {
+        if (!hostStartLaeuft) hostStarten();
+        return;
+      }
       if (spiel.status === 'spiel' && spiel.snapshot) {
         // Nach einem Neuladen: Stand übernehmen, statt neu zu starten.
         var s = spiel.snapshot;
         var config = konfiguration(s.seed, spiel.hostName, spiel.guestName);
-        config.map = (s.config && s.config.map) || 'zufall';
-        config.arsenal = (s.config && s.config.arsenal) || 'standard';
-        config.stil = (s.config && s.config.stil) || stilWert();
+        serverKonfig(config, s.config);
         hostSpiel = GW.UI.start(config);
         if (!hostSpiel) return;
         sperreHost(hostSpiel);

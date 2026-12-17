@@ -151,6 +151,26 @@ a{color:var(--gold)}
  .start-fuss{margin-top:4px}
 }
 
+/* ---- Kooperativ online -------------------------------------------------- */
+.online-leiste{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;padding:6px 10px;background:var(--titel-2);
+ border-bottom:1px solid var(--rand-schwach);font-size:12px;color:var(--meldung-text)}
+.online-tag{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold-rand);
+ border-radius:999px;padding:2px 7px;white-space:nowrap}
+.online-spieler{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;padding:2px 8px;border-radius:999px;
+ border:1px solid var(--rand-schwach);background:var(--leiste);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.online-spieler.ich{border-color:var(--gold-rand)}
+.online-spieler .punkt{width:7px;height:7px;border-radius:50%;background:var(--hinweis-text);flex:0 0 auto;display:inline-block}
+.online-spieler.getrennt{opacity:.68}
+.online-spieler.getrennt .punkt{background:var(--muted)}
+.online-spieler .rolle{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.online-spieler .on-status{font-size:10.5px;color:var(--muted)}
+.online-zuletzt{margin-left:auto;color:var(--muted);font-size:11.5px;text-align:right}
+@media (max-width:480px){
+ .online-leiste{padding:5px 8px;gap:4px 6px}
+ .online-spieler{font-size:11px;padding:2px 6px}
+ .online-zuletzt{margin-left:0;width:100%;text-align:left}
+}
+
 /* ---- Grafikstil (zentral): Klassisch bleibt unveraendert ---- */
 html[data-stil="maedchen"]{
 --bg-1:#ffe0ef;--bg-2:#f7a6d4;--bg-3:#eb7bc0;
@@ -191,7 +211,7 @@ html[data-stil="buben"]{
 <body>
 <div class="app">
 <section class="start" id="start" aria-labelledby="startTitel">
- <div class="marke"><span class="spiel">Sudoku</span><span>Denkspiel · 1 Spieler</span></div>
+ <div class="marke"><span class="spiel">Sudoku</span><span>Denkspiel · 1 Spieler · Online kooperativ zu zweit</span></div>
  <h1 id="startTitel">SUDOKU</h1>
  <p class="untertitel">Jede Reihe, jede Spalte und jeder 3×3-Block enthält die Zahlen 1 bis 9 genau einmal. Wähle eine Stufe und fülle das Gitter.</p>
  <div class="start-bild" aria-hidden="true">
@@ -227,6 +247,7 @@ html[data-stil="buben"]{
  </div>
  <button id="startKnopf" class="haupt">SPIEL STARTEN</button>
  <p class="start-hinweis">Zelle antippen, Zahl wählen · Notizen für Merkzahlen · Hinweis kostet 30 Sekunden</p>
+ <p class="start-hinweis">Online kooperativ: im Connector „Sudoku“ anbieten – beide Spieler lösen dasselbe Rätsel.</p>
  <p class="start-fuss"><a href="../spiele.html" data-tg-zurueck>Zurück zur Spieleübersicht</a></p>
 </section>
 
@@ -247,11 +268,18 @@ html[data-stil="buben"]{
   <button id="btnHinweis">Hinweis</button>
  </div>
 
+ <div class="online-leiste" id="onlineLeiste" hidden>
+  <span class="online-tag">Kooperativ · 2 Spieler</span>
+  <span class="online-spieler" id="onSpieler0" hidden></span>
+  <span class="online-spieler" id="onSpieler1" hidden></span>
+  <span class="online-zuletzt" id="onlineZuletzt"></span>
+ </div>
+
  <div class="statuszeile">
   <span>Zeit <b id="zeit">0:00</b></span>
   <span>Fehler <b id="fehler">0</b></span>
   <span>Frei <b id="frei">81</b></span>
-  <span>Bestzeit <b id="bestzeit">–</b></span>
+  <span id="bestzeitBox">Bestzeit <b id="bestzeit">–</b></span>
  </div>
 
  <div class="buehne">
@@ -325,6 +353,16 @@ let pausiert=false;
 let zuege=0;
 let letzterHinweis=-1;
 let stil="normal";
+let onlineAktiv=false;
+let onlineSpiel=null;
+let onlineIch={id:"",name:""};
+let meldungAusgeblendet=false;
+let onlineFehlerFelder=new Set();
+let onlineWarteschlange=[];
+let onlineSendet=false;
+let onlineSendTimer=0;
+let onlineSendBasisRev=0;
+let onlineSendJob=null;
 
 // ---------------------------------------------------------------- Sudoku-Kern
 
@@ -481,6 +519,12 @@ function zeichneAlles(){
 }
 
 function fehlerMarkieren(){
+ if(onlineAktiv){
+  for(const i of onlineFehlerFelder){
+   if(brett.children[i])brett.children[i].classList.add("fehler");
+  }
+  return;
+ }
  // Falsche Zahlen werden sofort rot markiert, Doppelbelegungen ebenfalls.
  for(let i=0;i<81;i++){
   if(!werte[i]||gegeben[i])continue;
@@ -531,7 +575,7 @@ function timerStoppen(){
 function timerStarten(){
  timerStoppen();
  timer=setInterval(()=>{
-  if(!spielAktiv||amStart||pausiert||geloest)return;
+  if(onlineAktiv||!spielAktiv||amStart||pausiert||geloest)return;
   sekunden++;
   $("zeit").textContent=zeitFormat(sekunden);
  },1000);
@@ -541,12 +585,30 @@ function timerStarten(){
 
 function zeigeStart(){
  timerStoppen();
+ onlineAktiv=false;
+ onlineSpiel=null;
+ onlineWarteschlange=[];
+ onlineSendet=false;
+ onlineSendJob=null;
+ if(onlineSendTimer){clearTimeout(onlineSendTimer);onlineSendTimer=0;}
  spielAktiv=false;
  amStart=true;
  pausiert=false;
  geloest=false;
  gewaehlt=-1;
  notizModus=false;
+ meldungAusgeblendet=false;
+ onlineFehlerFelder=new Set();
+ $("onlineLeiste").hidden=true;
+ $("btnPause").hidden=false;
+ $("btnMenue").hidden=false;
+ $("bestzeitBox").hidden=false;
+ $("stufe").disabled=false;
+ $("btnNeu").textContent="Neues Spiel";
+ $("meldungNochmal").hidden=false;
+ $("meldungNochmal").textContent="NOCHMAL";
+ $("meldungMenue").hidden=false;
+ $("meldungMenue").textContent="MENÜ";
  $("btnNotizen").classList.remove("aktiv");
  $("pauseMeldung").hidden=true;
  $("meldung").hidden=true;
@@ -561,6 +623,12 @@ function zeigeStart(){
 }
 
 function neuesSpiel(){
+ if(onlineAktiv){
+  if(!onlineSpiel||onlineSpiel.status==="invited"){ $("hinweis").textContent="Die Partie wurde noch nicht gestartet."; return abweisung("spiel-laeuft-nicht"); }
+  onlineSenden("neu",{});
+  $("hinweis").textContent="Neue Runde wird gestartet …";
+  return {ok:true,online:true,gesendet:true,neu:true};
+ }
  const info=STUFEN[stufe];
  const {loesung:voll,raetsel}=neuesRaster(info.geben);
  loesung=voll;
@@ -614,6 +682,15 @@ function stufeSetzen(wert,ausSpiel){
 // ---------------------------------------------------------------- Spielen
 
 function waehlen(i){
+ if(onlineAktiv){
+  if(!onlineSpiel||onlineSpiel.status!=="active")return abweisung("spiel-laeuft-nicht");
+  if(!Number.isInteger(i)||i<0||i>80)return abweisung("feld-nicht-erlaubt");
+  gewaehlt=i;
+  zeichneAlles();
+  if(notizModus)$("hinweis").textContent="Notizen an – Zahl wählen setzt eine Merkzahl.";
+  else $("hinweis").textContent=gegeben[i]?"Vorgegebene Zahl – nicht änderbar.":"Zahl wählen oder Rücktaste zum Löschen.";
+  return {ok:true,feld:i};
+ }
  if(amStart)return abweisung("spiel-laeuft-nicht");
  if(pausiert||geloest)return abweisung("aktion-nicht-erlaubt");
  if(!Number.isInteger(i)||i<0||i>80)return abweisung("feld-nicht-erlaubt");
@@ -623,6 +700,22 @@ function waehlen(i){
 }
 
 function zahlEintragen(i,zahl){
+ if(onlineAktiv){
+  if(!onlineSpiel||onlineSpiel.status!=="active")return abweisung("spiel-laeuft-nicht");
+  if(!Number.isInteger(i)||i<0||i>80)return abweisung("feld-nicht-erlaubt");
+  if(!Number.isInteger(zahl)||zahl<1||zahl>9)return abweisung("zahl-muss-1-bis-9-sein");
+  if(gegeben[i])return abweisung("aktion-nicht-erlaubt");
+  if(notizModus){
+   if(werte[i]){ $("hinweis").textContent="Für dieses Feld ist schon eine Zahl eingetragen."; return abweisung("aktion-nicht-erlaubt"); }
+   onlineSenden("notiz",{feld:i,zahl:zahl});
+   $("hinweis").textContent="Notiz wird übertragen …";
+   return {ok:true,online:true,gesendet:true,feld:i,zahl:zahl,notiz:!notizen[i].has(zahl)};
+  }
+  if(werte[i]===zahl&&!notizen[i].size)return {ok:true,online:true,feld:i,zahl:zahl,unveraendert:true};
+  onlineSenden("setzen",{feld:i,zahl:zahl});
+  $("hinweis").textContent="Zahl wird übertragen …";
+  return {ok:true,online:true,gesendet:true,feld:i,zahl:zahl};
+ }
  if(amStart)return abweisung("spiel-laeuft-nicht");
  if(pausiert||geloest)return abweisung("aktion-nicht-erlaubt");
  if(!Number.isInteger(i)||i<0||i>80)return abweisung("feld-nicht-erlaubt");
@@ -662,6 +755,15 @@ function zahlSetzen(zahl){
 }
 
 function zahlLoeschen(i=gewaehlt){
+ if(onlineAktiv){
+  if(!onlineSpiel||onlineSpiel.status!=="active")return abweisung("spiel-laeuft-nicht");
+  if(!Number.isInteger(i)||i<0||i>80)return abweisung("feld-nicht-erlaubt");
+  if(gegeben[i])return abweisung("aktion-nicht-erlaubt");
+  if(!werte[i]&&!notizen[i].size)return {ok:true,online:true,feld:i,geloescht:false};
+  onlineSenden("loeschen",{feld:i});
+  $("hinweis").textContent="Feld wird gelöscht …";
+  return {ok:true,online:true,gesendet:true,feld:i,geloescht:true};
+ }
  if(amStart)return abweisung("spiel-laeuft-nicht");
  if(pausiert||geloest)return abweisung("aktion-nicht-erlaubt");
  if(!Number.isInteger(i)||i<0||i>80)return abweisung("feld-nicht-erlaubt");
@@ -685,6 +787,13 @@ function notizenUmschalten(an){
 }
 
 function hinweisGeben(){
+ if(onlineAktiv){
+  if(!onlineSpiel||onlineSpiel.status!=="active")return abweisung("spiel-laeuft-nicht");
+  const ziel=(gewaehlt>=0&&!gegeben[gewaehlt])?gewaehlt:-1;
+  onlineSenden("hinweis",{feld:ziel});
+  $("hinweis").textContent="Hinweis wird übertragen (+30 Sekunden) …";
+  return {ok:true,online:true,gesendet:true};
+ }
  if(amStart)return abweisung("spiel-laeuft-nicht");
  if(pausiert||geloest)return abweisung("aktion-nicht-erlaubt");
  let ziel=gewaehlt;
@@ -709,6 +818,7 @@ function hinweisGeben(){
 }
 
 function pruefeFertig(){
+ if(onlineAktiv)return geloest;
  if(geloest)return true;
  const voll=werte.every((w,i)=>w===loesung[i]);
  if(!voll)return false;
@@ -746,8 +856,243 @@ function abweisung(fehler,extra){
 
 function emit(name,detail){
  try{
-  document.dispatchEvent(new CustomEvent("sudoku:"+name,{detail:detail||{}}));
+  document.dispatchEvent(new CustomEvent("sudoku:"+name,{detail:detail||{},bubbles:true}));
  }catch(e){}
+}
+
+// ---------------------------------------------------------------- Kooperativ online
+
+function onlineIstHost(){
+ return !!(onlineSpiel&&String(onlineSpiel.hostId||"")===String(onlineIch.id||""));
+}
+
+function onlineSenden(aktion,daten){
+ onlineWarteschlange.push({aktion:aktion,daten:daten||{}});
+ onlineSendeNaechste();
+}
+function onlineSendeNaechste(){
+ if(!onlineAktiv||onlineSendet||!onlineWarteschlange.length)return;
+ const job=onlineWarteschlange.shift();
+ onlineSendet=true;
+ onlineSendJob=job;
+ job.vorherRunde=onlineSpiel?Number(onlineSpiel.runde)||0:0;
+ const feld=Number(job.daten&&job.daten.feld);
+ if(job.aktion==="notiz"&&Number.isInteger(feld)&&notizen[feld]){
+  job.vorherNotiz=notizen[feld].has(Number(job.daten.zahl));
+ }
+ onlineSendBasisRev=onlineSpiel?Number(onlineSpiel.rev)||0:0;
+ emit(job.aktion,job.daten);
+ if(onlineSendTimer)clearTimeout(onlineSendTimer);
+ onlineSendTimer=setTimeout(function(){
+  onlineSendTimer=0;
+  onlineSendet=false;
+  onlineSendJob=null;
+  onlineSendeNaechste();
+ },1500);
+}
+function onlineJobErledigt(g){
+ const j=onlineSendJob;
+ if(!j||!g||Number(g.rev)<=onlineSendBasisRev)return false;
+ const d=j.daten||{};
+ const feld=Number(d.feld);
+ if(j.aktion==="setzen")return Array.isArray(g.brett)&&g.brett[feld]===Number(d.zahl);
+ if(j.aktion==="notiz"){
+  const liste=Array.isArray(g.notizen&&g.notizen[feld])?g.notizen[feld]:[];
+  return liste.includes(Number(d.zahl))!==!!j.vorherNotiz;
+ }
+ if(j.aktion==="loeschen"){
+  const liste=Array.isArray(g.notizen&&g.notizen[feld])?g.notizen[feld]:[];
+  return Array.isArray(g.brett)&&g.brett[feld]===0&&liste.length===0;
+ }
+ if(j.aktion==="einstellungen")return g.stufe===d.stufe;
+ if(j.aktion==="start"||j.aktion==="neu")return g.status==="active"&&Number(g.runde)>j.vorherRunde;
+ if(j.aktion==="hinweis"){
+  if(g.letzterId===onlineIch.id&&g.letzteAktion==="hinweis")return true;
+  return feld>=0&&Number.isInteger(feld)&&Array.isArray(g.brett)&&g.brett[feld]!==0;
+ }
+ return true;
+}
+function onlineSendeFrei(){
+ if(onlineSendTimer){clearTimeout(onlineSendTimer);onlineSendTimer=0;}
+ onlineSendet=false;
+ onlineSendJob=null;
+ if(onlineWarteschlange.length)setTimeout(onlineSendeNaechste,45);
+}
+
+function onlineSpielerLeiste(g){
+ for(let i=0;i<2;i++){
+  const el=$("onSpieler"+i);
+  const p=g&&Array.isArray(g.spieler)?g.spieler[i]:null;
+  if(!p){ el.hidden=true; el.replaceChildren(); continue; }
+  el.hidden=false;
+  const ich=onlineIch.id&&String(p.id)===String(onlineIch.id);
+  el.className="online-spieler"+(ich?" ich":"")+(p.verbunden?"":" getrennt");
+  el.replaceChildren();
+  const punkt=document.createElement("span"); punkt.className="punkt"; el.appendChild(punkt);
+  const name=document.createElement("span"); name.className="on-name";
+  name.textContent=(p.name||"Spieler")+(ich?" (Du)":""); el.appendChild(name);
+  const rolle=document.createElement("span"); rolle.className="rolle";
+  rolle.textContent=p.rolle==="host"?"Host":"Gast"; el.appendChild(rolle);
+  const status=document.createElement("span"); status.className="on-status";
+  status.textContent=p.verbunden?"verbunden":"getrennt"; el.appendChild(status);
+ }
+ const z=$("onlineZuletzt");
+ if(!g||!g.letzterName){ z.textContent="Noch keine Eingabe."; return; }
+ let was="geändert";
+ if(g.letzteAktion==="setzen")was="Zahl "+(g.letzteZahl||"")+" gesetzt";
+ else if(g.letzteAktion==="notiz")was="Notiz "+(g.letzteZahl||"")+" geändert";
+ else if(g.letzteAktion==="loeschen")was="Feld gelöscht";
+ else if(g.letzteAktion==="hinweis")was="Hinweis gesetzt";
+ z.textContent="Zuletzt: "+(g.letzterName||"?")+" · "+was;
+}
+
+function onlineWartenZeichnen(){
+ timerStoppen();
+ onlineAktiv=true;
+ onlineSpiel=null;
+ onlineWarteschlange=[];
+ onlineSendet=false;
+ onlineSendJob=null;
+ if(onlineSendTimer){clearTimeout(onlineSendTimer);onlineSendTimer=0;}
+ amStart=false;
+ spielAktiv=false;
+ pausiert=false;
+ geloest=false;
+ gewaehlt=-1;
+ notizModus=false;
+ meldungAusgeblendet=false;
+ onlineFehlerFelder=new Set();
+ werte=new Array(81).fill(0);
+ gegeben=new Array(81).fill(false);
+ notizen=Array.from({length:81},()=>new Set());
+ fehler=0;
+ zuege=0;
+ sekunden=0;
+ $("start").hidden=true;
+ $("spiel").hidden=false;
+ $("onlineLeiste").hidden=false;
+ onlineSpielerLeiste(null);
+ $("pauseMeldung").hidden=true;
+ $("btnPause").hidden=true;
+ $("btnMenue").hidden=true;
+ $("bestzeitBox").hidden=true;
+ $("btnNeu").textContent="Neue Runde";
+ $("stufe").disabled=true;
+ $("btnNotizen").classList.remove("aktiv");
+ $("meldungTitel").textContent="ONLINE";
+ $("meldungText").textContent="Sudoku wird über den Connector geladen …";
+ $("meldungNochmal").hidden=true;
+ $("meldungMenue").hidden=true;
+ $("meldung").hidden=false;
+ $("hinweis").textContent="Verbinde mit dem Connector …";
+ zeichneAlles();
+ statusZeigen();
+}
+
+function onlineLobbyAnzeigen(g){
+ const host=onlineIstHost();
+ const gastDa=!!g.guestId;
+ let text;
+ if(host)text=gastDa?"Spieler 2 ist da. Wähle die Schwierigkeit und starte die Partie.":"Warte auf einen Mitspieler. Sobald Spieler 2 beitritt, kannst du starten.";
+ else text="Warte auf den Start durch den Gastgeber. Der Gastgeber wählt die Schwierigkeit.";
+ $("meldungTitel").textContent="ONLINE-LOBBY";
+ $("meldungText").textContent=text;
+ $("meldungNochmal").textContent="SPIEL STARTEN";
+ $("meldungNochmal").hidden=!(host&&gastDa);
+ $("meldungMenue").hidden=true;
+ $("meldung").hidden=false;
+ $("hinweis").textContent=host?(gastDa?"Bereit – „Spiel starten“ beginnt das gemeinsame Rätsel.":"Warte auf Mitspieler …"):"Warte auf den Gastgeber …";
+}
+
+function onlineEndeAnzeigen(g){
+ const namen=(g.spieler||[]).map(p=>p.name).filter(Boolean).join(" und ");
+ const text=g.text||(namen?namen+" haben das Sudoku gemeinsam gelöst!":"Gemeinsam gelöst!");
+ $("meldungTitel").textContent="GEMEINSAM GELÖST!";
+ $("meldungText").textContent=text+" · Zeit: "+zeitFormat(Number(g.zeit)||0)+" · Fehler: "+(Number(g.fehler)||0);
+ $("meldungNochmal").textContent="NEUE RUNDE";
+ $("meldungNochmal").hidden=false;
+ $("meldungMenue").textContent="BRETT ANSEHEN";
+ $("meldungMenue").hidden=false;
+ $("meldung").hidden=false;
+ $("hinweis").textContent="Gemeinsam gelöst – „Neue Runde“ startet ein neues Rätsel für beide.";
+}
+
+function onlineSpielUebernehmen(spiel){
+ if(!spiel||typeof spiel!=="object"||!spiel.id){
+  if(onlineAktiv&&!onlineSpiel)onlineWartenZeichnen();
+  return;
+ }
+ if(onlineSpiel&&onlineSpiel.id===spiel.id&&Number(spiel.rev)<Number(onlineSpiel.rev))return;
+ const neueRunde=!onlineSpiel||onlineSpiel.id!==spiel.id||Number(spiel.runde)!==Number(onlineSpiel.runde);
+ const alteRev=onlineSpiel?Number(onlineSpiel.rev)||0:0;
+ const alteStatus=onlineSpiel?onlineSpiel.status:"";
+ onlineSpiel=spiel;
+ onlineAktiv=true;
+ amStart=false;
+ pausiert=false;
+ if(neueRunde){ gewaehlt=-1; letzterHinweis=-1; meldungAusgeblendet=false; onlineFehlerFelder=new Set(); }
+ $("start").hidden=true;
+ $("spiel").hidden=false;
+ $("onlineLeiste").hidden=false;
+ $("pauseMeldung").hidden=true;
+ $("btnPause").hidden=true;
+ $("btnMenue").hidden=true;
+ $("bestzeitBox").hidden=true;
+ $("btnNeu").textContent="Neue Runde";
+ timerStoppen();
+ document.body.classList.remove("pausiert");
+ $("btnPause").textContent="Pause";
+ $("btnPause").classList.remove("aktiv");
+ const st=spiel.stufe||stufe;
+ if(st&&STUFEN[st])stufe=st;
+ $("stufe").value=stufe;
+ $("stufe").disabled=!(spiel.status==="invited"&&onlineIstHost());
+ onlineSpielerLeiste(spiel);
+ if(onlineSendet&&onlineJobErledigt(spiel)){
+  onlineSendeFrei();
+  if(spiel.status==="active")$("hinweis").textContent="Gemeinsam rätseln – Zelle antippen, Zahl wählen.";
+ }
+ if(spiel.status==="invited"){
+  spielAktiv=false;
+  geloest=false;
+  werte=new Array(81).fill(0);
+  gegeben=new Array(81).fill(false);
+  notizen=Array.from({length:81},()=>new Set());
+  onlineFehlerFelder=new Set();
+  fehler=0;
+  zuege=0;
+  sekunden=0;
+  notizModus=false;
+  $("btnNotizen").classList.remove("aktiv");
+  $("zeit").textContent="0:00";
+  zeichneAlles();
+  statusZeigen();
+  onlineLobbyAnzeigen(spiel);
+  return;
+ }
+ werte=Array.isArray(spiel.brett)?spiel.brett.slice():new Array(81).fill(0);
+ while(werte.length<81)werte.push(0);
+ gegeben=Array.isArray(spiel.gegeben)?spiel.gegeben.slice():new Array(81).fill(false);
+ while(gegeben.length<81)gegeben.push(false);
+ notizen=Array.from({length:81},(_,i)=>new Set(Array.isArray(spiel.notizen&&spiel.notizen[i])?spiel.notizen[i]:[]));
+ onlineFehlerFelder=new Set(Array.isArray(spiel.fehlerFelder)?spiel.fehlerFelder:[]);
+ fehler=Number(spiel.fehler)||0;
+ zuege=Number(spiel.zuege)||0;
+ sekunden=Number(spiel.zeit)||0;
+ $("zeit").textContent=zeitFormat(sekunden);
+ zeichneAlles();
+ statusZeigen();
+ if(spiel.status==="finished"){
+  spielAktiv=false;
+  geloest=true;
+  if(!meldungAusgeblendet)onlineEndeAnzeigen(spiel);
+  else $("meldung").hidden=true;
+ }else{
+  spielAktiv=true;
+  geloest=false;
+  $("meldung").hidden=true;
+  if(neueRunde||alteStatus==="invited"||alteStatus==="")$("hinweis").textContent="Gemeinsam rätseln – Zelle antippen, Zahl wählen.";
+ }
 }
 
 function stilSetzen(name){
@@ -764,9 +1109,9 @@ function startPruefen(konfiguration){
  if(konfiguration===undefined||konfiguration===null)return {ok:true,leer:true,stufe:null,stil:null};
  if(typeof konfiguration!=="object"||Array.isArray(konfiguration))return abweisung("konfiguration-muss-objekt-sein");
  for(const feld of Object.keys(konfiguration)){
-  if(feld!=="stufe"&&feld!=="stil")return abweisung("unbekanntes-feld",{feld:feld});
+  if(feld!=="stufe"&&feld!=="stil"&&feld!=="online")return abweisung("unbekanntes-feld",{feld:feld});
  }
- let neueStufe=null,neuerStil=null;
+ let neueStufe=null,neuerStil=null,neuesOnline=null;
  if("stufe" in konfiguration){
   if(typeof konfiguration.stufe!=="string")return abweisung("stufe-muss-text-sein");
   if(!STUFEN[konfiguration.stufe])return abweisung("unbekannte-stufe");
@@ -777,18 +1122,38 @@ function startPruefen(konfiguration){
   if(!STIL_ALIASE[konfiguration.stil])return abweisung("unbekannter-stil");
   neuerStil=STIL_ALIASE[konfiguration.stil];
  }
+ if("online" in konfiguration){
+  if(konfiguration.online===null||typeof konfiguration.online!=="object"||Array.isArray(konfiguration.online))return abweisung("online-muss-objekt-sein");
+  neuesOnline={id:konfiguration.online.id?String(konfiguration.online.id):"",name:konfiguration.online.name?String(konfiguration.online.name):""};
+ }
+ const anzahlOnline=neuesOnline===null?0:1;
  return {
   ok:true,
   leer:false,
   stufe:neueStufe,
   stil:neuerStil,
-  nurStil:neuerStil!==null&&neueStufe===null&&Object.keys(konfiguration).length===1
+  online:neuesOnline,
+  nurStil:neuerStil!==null&&neueStufe===null&&anzahlOnline===0&&Object.keys(konfiguration).length===1
  };
 }
 
 function einstellungenKopie(){
  const best={};
  for(const key of Object.keys(STUFEN))best[key]=bestzeitLaden(key);
+ if(onlineAktiv){
+  return {
+   betrieb:"online",
+   stufe:(onlineSpiel&&onlineSpiel.stufe)||stufe,
+   stufen:Object.keys(STUFEN),
+   stufenInfo:Object.keys(STUFEN).map(key=>({wert:key,label:STUFEN[key].label,geben:STUFEN[key].geben})),
+   stile:["normal","maedchen","buben"],
+   stil:stil,
+   bestzeiten:best,
+   modus:"kooperativ",
+   online:onlineSpiel?JSON.parse(JSON.stringify(onlineSpiel)):null,
+   ich:{id:onlineIch.id,name:onlineIch.name}
+  };
+ }
  return {
   betrieb:"lokal",
   stufe:stufe,
@@ -802,6 +1167,45 @@ function einstellungenKopie(){
 }
 
 function zustandKopie(){
+ if(onlineAktiv){
+  const g=onlineSpiel;
+  return {
+   betrieb:"online",
+   startbildschirm:false,
+   laeuft:!!(g&&g.status==="active")&&!geloest,
+   pausiert:false,
+   beendet:!!(g&&g.status==="finished"),
+   tick:zuege,
+   zuege:zuege,
+   richtung:{x:0,y:0},
+   level:0,
+   punkte:0,
+   extras:[],
+   stufe:stufe,
+   stufeLabel:(STUFEN[stufe]||{}).label||stufe,
+   zeit:sekunden,
+   fehler:fehler,
+   frei:freiZaehlen(),
+   gewaehlt:gewaehlt,
+   brett:werte.slice(),
+   gegeben:gegeben.slice(),
+   notizen:notizen.map(s=>[...s].sort((a,b)=>a-b)),
+   notizModus:notizModus,
+   geloest:geloest,
+   bestzeit:bestzeitLaden(),
+   stil:stil,
+   spieler:g&&Array.isArray(g.spieler)?g.spieler.map(p=>({...p})):[],
+   letzterId:g?g.letzterId||"":"",
+   letzterName:g?g.letzterName||"":"",
+   letzteAktion:g?g.letzteAktion||"":"",
+   fehlerFelder:g&&Array.isArray(g.fehlerFelder)?g.fehlerFelder.slice():[],
+   text:g?g.text||"":"",
+   rev:g?Number(g.rev)||0:0,
+   runde:g?Number(g.runde)||0:0,
+   online:g?JSON.parse(JSON.stringify(g)):null,
+   ich:{id:onlineIch.id,name:onlineIch.name}
+  };
+ }
  return {
   betrieb:"lokal",
   startbildschirm:amStart,
@@ -842,6 +1246,17 @@ function aktion(name,daten){
  const d=daten===undefined?{}:daten;
  if(d===null||typeof d!=="object"||Array.isArray(d))return abweisung("daten-muessen-objekt-sein");
  if(typeof name!=="string")return abweisung("unbekannte-aktion");
+ if(name==="stand"){
+  if(!onlineAktiv){ onlineAktiv=true; onlineWartenZeichnen(); }
+  if(d.ich&&typeof d.ich==="object"){
+   if(d.ich.id)onlineIch.id=String(d.ich.id);
+   if(d.ich.name)onlineIch.name=String(d.ich.name);
+  }
+  const spiel=d.spiel&&typeof d.spiel==="object"?d.spiel:(d.id?d:null);
+  if(spiel)onlineSpielUebernehmen(spiel);
+  else if(onlineAktiv&&!onlineSpiel)onlineWartenZeichnen();
+  return {ok:true,online:true};
+ }
  switch(name){
   case "waehlen":{
    if(amStart)return abweisung("spiel-laeuft-nicht");
@@ -870,6 +1285,16 @@ function aktion(name,daten){
    return notizenUmschalten(d.an);
   }
   case "notiz":{
+   if(onlineAktiv){
+    if(!onlineSpiel||onlineSpiel.status!=="active")return abweisung("spiel-laeuft-nicht");
+    const feld=feldAus(d);
+    if(feld<0||feld>80)return abweisung("feld-nicht-erlaubt");
+    if(!Number.isInteger(d.zahl)||d.zahl<1||d.zahl>9)return abweisung("zahl-muss-1-bis-9-sein");
+    if(gegeben[feld]||werte[feld])return abweisung("aktion-nicht-erlaubt");
+    onlineSenden("notiz",{feld:feld,zahl:d.zahl});
+    $("hinweis").textContent="Notiz wird übertragen …";
+    return {ok:true,online:true,gesendet:true,feld:feld,zahl:d.zahl,notiz:!notizen[feld].has(d.zahl)};
+   }
    if(amStart)return abweisung("spiel-laeuft-nicht");
    if(pausiert||geloest)return abweisung("aktion-nicht-erlaubt");
    const feld=feldAus(d);
@@ -902,6 +1327,15 @@ const api=Object.freeze({
   const p=startPruefen(konfiguration);
   if(!p.ok)return abweisung(p.fehler,p.feld?{feld:p.feld}:null);
   if(p.stil!==null)stilSetzen(p.stil);
+  if(p.online){
+   const neu=!onlineAktiv;
+   onlineAktiv=true;
+   if(p.online.id)onlineIch.id=String(p.online.id);
+   if(p.online.name)onlineIch.name=String(p.online.name);
+   if(p.stufe!==null&&STUFEN[p.stufe])stufe=p.stufe;
+   if(neu||!onlineSpiel)onlineWartenZeichnen();
+   return {ok:true,online:true,stil:stil,modus:"online",nurAnsicht:!neu};
+  }
   if(p.nurStil)return {ok:true,stil:stil,nurAnsicht:true};
   if(!amStart)return abweisung("spiel-laeuft");
   if(p.stufe!==null)stufe=p.stufe;
@@ -918,6 +1352,7 @@ const api=Object.freeze({
  stop:function(){ return zeigeStart(); },
 
  pause:function(){
+  if(onlineAktiv)return abweisung("online-nicht-pausierbar");
   if(amStart||!spielAktiv)return abweisung("spiel-laeuft-nicht");
   if(geloest)return abweisung("aktion-nicht-erlaubt");
   if(pausiert)return {ok:true,pausiert:true};
@@ -932,6 +1367,7 @@ const api=Object.freeze({
  },
 
  resume:function(){
+  if(onlineAktiv)return abweisung("online-nicht-pausierbar");
   if(amStart||!spielAktiv)return abweisung("spiel-laeuft-nicht");
   if(geloest)return abweisung("aktion-nicht-erlaubt");
   if(!pausiert)return {ok:true,pausiert:false};
@@ -958,12 +1394,39 @@ $("btnPause").onclick=()=>{
 };
 $("btnNotizen").onclick=()=>notizenUmschalten();
 $("btnHinweis").onclick=()=>hinweisGeben();
-$("meldungNochmal").onclick=()=>neuesSpiel();
-$("meldungMenue").onclick=()=>zeigeStart();
+$("meldungNochmal").onclick=()=>{
+ if(onlineAktiv){
+  if(onlineSpiel&&onlineSpiel.status==="invited"){
+   if(onlineIstHost()&&onlineSpiel.guestId){ onlineSenden("start",{}); $("hinweis").textContent="Start wird gesendet …"; }
+   return;
+  }
+  if(onlineSpiel&&onlineSpiel.status==="finished"){ neuesSpiel(); }
+  return;
+ }
+ neuesSpiel();
+};
+$("meldungMenue").onclick=()=>{
+ if(onlineAktiv){ meldungAusgeblendet=true; $("meldung").hidden=true; return; }
+ zeigeStart();
+};
 $("pauseWeiter").onclick=()=>api.resume();
 $("pauseMenue").onclick=()=>zeigeStart();
 $("startKnopf").onclick=()=>api.start();
-$("stufe").onchange=()=>stufeSetzen($("stufe").value,true);
+$("stufe").onchange=()=>{
+ if(onlineAktiv){
+  const wert=$("stufe").value;
+  if(!onlineSpiel||onlineSpiel.status!=="invited"||!onlineIstHost()){
+   $("stufe").value=(onlineSpiel&&onlineSpiel.stufe)||stufe;
+   $("hinweis").textContent="Nur der Gastgeber wählt die Schwierigkeit vor dem Start.";
+   return;
+  }
+  if(!STUFEN[wert])return;
+  onlineSenden("einstellungen",{stufe:wert});
+  $("hinweis").textContent="Schwierigkeit wird gespeichert …";
+  return;
+ }
+ stufeSetzen($("stufe").value,true);
+};
 for(const b of document.querySelectorAll("#startStufen button")){
  b.onclick=()=>stufeSetzen(b.dataset.stufe,false);
 }

@@ -504,6 +504,7 @@ let pausiert = false;
 let tick = 0;
 let botTimer = 0;
 let online = null;         // {id, name}
+function zielWert() { return sp && Number(sp.ziel) > 0 ? Number(sp.ziel) : ZIEL; }
 
 /* Eigene Bot-Namen dieses Spiels – bewusst hier und nicht im Connector. */
 const BOT_NAMEN = [
@@ -1294,7 +1295,7 @@ function mitteZeichnen() {
   el.status.textContent = pausiert ? "Pausiert." : (sp ? sp.notiz : "");
   el.nachzieh.textContent = sp && sp.deck.length ? "?" : "–";
   el.rundInfo.textContent = !sp ? "" :
-    "Runde " + sp.runde + " · Ziel " + ZIEL + "\n" +
+    "Runde " + sp.runde + " · Ziel " + zielWert() + "\n" +
     (sp.ablage.length ? "Ablage: " + sp.ablage.length + (sp.ablage.length === 1 ? " Karte" : " Karten") : "Ablage leer");
   el.stapelZahl.textContent = sp ? sp.deck.length + " Karten" : "";
 
@@ -1393,7 +1394,7 @@ function blattZeigen() {
   const besteRunde = Math.min(...runde.werte);
   const besteGesamt = Math.min(...sp.spieler.map((p) => p.punkte));
   el.blattText.textContent = fertig
-    ? "Endstand nach " + sp.runde + (sp.runde === 1 ? " Runde" : " Runden") + " – wer zuerst 100 Punkte hat, verliert."
+    ? "Endstand nach " + sp.runde + (sp.runde === 1 ? " Runde" : " Runden") + " – wer zuerst " + zielWert() + " Punkte hat, verliert."
     : (sp.notiz || "Punkte dieser Runde und Gesamtstand. Die nächste Runde beginnt nur auf Knopfdruck.");
   el.blattTabelle.innerHTML = "";
   sp.spieler.forEach((p, i) => {
@@ -1499,7 +1500,7 @@ function zustand() {
     return kopie({
       laeuft: false, pausiert, tick, richtung: { x: 0, y: 0 }, level: 0, punkte: 0,
       extras: [], startbildschirm: !sp || sp.phase === "warten", version: "2.0.0", modus: sp ? sp.modus : (auswahl.modus || "lokal"),
-      spieler: [], zug: 0, amZug: null, phase: sp ? sp.phase : "start", runde: sp ? sp.runde : 0, ziel: ZIEL
+      spieler: [], zug: 0, amZug: null, phase: sp ? sp.phase : "start", runde: sp ? sp.runde : 0, ziel: zielWert()
     });
   }
   const p = sp.spieler[sicht] || sp.spieler[0];
@@ -1507,7 +1508,7 @@ function zustand() {
     laeuft: sp.phase !== "fertig" && sp.phase !== "between",
     pausiert, tick, richtung: { x: 0, y: 0 }, level: sp.runde, punkte: p.punkte,
     extras: [], startbildschirm: sp.phase === "warten", version: "2.0.0",
-    modus: sp.modus, phase: sp.phase, runde: sp.runde, ziel: ZIEL,
+    modus: sp.modus, phase: sp.phase, runde: sp.runde, ziel: zielWert(),
     spieler: sp.spieler.map((x) => ({ name: x.name, bot: x.bot, stufe: x.bot ? x.stufe : null, punkte: x.punkte, runde: x.runde, offen: anzOffen(x), verdeckt: verdecktZahl(x) })),
     zug: sp.zug, amZug: sp.spieler[sp.zug] ? sp.spieler[sp.zug].name : null,
     eigeneKarten: p.karten.map((k) => ({ wert: k.offen ? k.w : null, offen: k.offen, weg: k.weg })),
@@ -1741,6 +1742,7 @@ function standUebernehmen(g, ich) {
     gezogen: g.gezogen === null || g.gezogen === undefined ? null : Number(g.gezogen),
     quelle: g.quelle || "",
     runde: Number(g.runde) || 1,
+    ziel: Number(g.ziel) > 0 ? Number(g.ziel) : ZIEL,
     startSpieler: meinIndex, finisher: g.finisher ?? -1, restZuege: 0,
     sieger: Array.isArray(g.sieger) ? g.sieger : null,
     notiz: g.notiz || "", letzteRunde: g.letzteRunde || null, ende: g.status === "finished",
@@ -1807,7 +1809,7 @@ el.btnRegeln.addEventListener("click", () => {
     "Wer alle Karten offen hat, löst die letzte Runde aus – jeder andere hat noch genau einen Zug.",
     "Danach werden alle Karten aufgedeckt; die Summe ist das Rundenergebnis.",
     "Wer die Runde beendet und nicht die niedrigste Summe hat, bekommt seine Punkte verdoppelt.",
-    "Gespielt wird bis 100 Gesamtpunkte – wer am Ende am wenigsten hat, gewinnt."
+    "Gespielt wird bis " + zielWert() + " Gesamtpunkte – wer am Ende am wenigsten hat, gewinnt."
   ];
   regeln.forEach((t) => {
     const z = document.createElement("div");

@@ -192,7 +192,7 @@ html[data-stil="buben"] .pause-knoepfe button:first-child{background:#e0242f;col
 }
 .buttons{
   display:grid;
-  grid-template-columns:repeat(3,1fr);
+  grid-template-columns:repeat(auto-fit,minmax(110px,1fr));
   gap:12px;
   max-width:520px;
   margin:0 auto 25px;
@@ -485,6 +485,7 @@ html[data-stil="maedchen"] .players small{color:#8f2450}
     <button class="take" data-take="1">1 <span>NEHMEN</span></button>
     <button class="take" data-take="2">2 <span>NEHMEN</span></button>
     <button class="take" data-take="3">3 <span>NEHMEN</span></button>
+    <button class="take" data-take="4" hidden>4 <span>NEHMEN</span></button>
   </div>
 
   <section class="board">

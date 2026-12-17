@@ -8,7 +8,10 @@
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none !important}
-body{margin:0;padding:6px 6px 18px;
+html{background:#071a14}
+html[data-stil="maedchen"]{background:#f7d3e2}
+html[data-stil="buben"]{background:#060708}
+body{margin:0;padding:6px 6px 18px;min-height:100vh;
  background:var(--seite) fixed;
  color:var(--text);font:15px var(--tg-schrift);
  --seite:radial-gradient(circle 900px at 50% -6%,#1d4b3e 0%,#123329 46%,#0a211b 100%);
@@ -26,9 +29,10 @@ body{margin:0;padding:6px 6px 18px;
  --meldung-knopf-bg:#e8cd8e;--meldung-knopf-text:#0b241d;--meldung-knopf-rand:#d9bc7c;
  --fuss-text:#a9c3b6;--regeln-titel:#e8cd8e;--regeln-text:#d8d2bf;--regeln-b:#f1dca8;--link:#e8cd8e;
  --theme:#0b241d;
-}
-
-/* ---------------------------------------------------------------- Ansichten */
+ --buehne-rand:#d9bc7c44;--buehne-glanz:#0d3329;
+ --du-rand:#e8cd8e;--du-bg:#163f33;--geg-rand:#d9bc7c33;--geg-bg:#0b241d;
+ --kombo-bg:#e8cd8e;--kombo-text:#0b241d;
+ -webkit-tap-highlight-color:transparent;user-select:none;overflow-x:hidden}
 
 body[data-stil="maedchen"]{
  --seite:radial-gradient(circle 900px at 50% -6%,#f7a6d4 0%,#eb7bc0 46%,#c94f92 100%);
@@ -46,6 +50,9 @@ body[data-stil="maedchen"]{
  --meldung-knopf-bg:#ff7fb2;--meldung-knopf-text:#ffffff;--meldung-knopf-rand:#e2537f;
  --fuss-text:#a9547a;--regeln-titel:#c2386c;--regeln-text:#7d4a60;--regeln-b:#b32a5f;--link:#c2386c;
  --theme:#ffe6f0;
+ --buehne-rand:#ffc3da;--buehne-glanz:#ffe0ee;
+ --du-rand:#c2386c;--du-bg:#ffe4f0;--geg-rand:#ffc3da;--geg-bg:#fff6fa;
+ --kombo-bg:#ff7fb2;--kombo-text:#ffffff;
 }
 
 body[data-stil="buben"]{
@@ -64,9 +71,12 @@ body[data-stil="buben"]{
  --meldung-knopf-bg:#e0242f;--meldung-knopf-text:#150a0c;--meldung-knopf-rand:#e0242f;
  --fuss-text:#7f868f;--regeln-titel:#e0242f;--regeln-text:#c7c4c2;--regeln-b:#ffd6d9;--link:#e0242f;
  --theme:#100f0f;
+ --buehne-rand:#2b3038;--buehne-glanz:#14171c;
+ --du-rand:#e0242f;--du-bg:#1d1113;--geg-rand:#2b3038;--geg-bg:#0c0e11;
+ --kombo-bg:#e0242f;--kombo-text:#ffffff;
 }
- -webkit-tap-highlight-color:transparent;user-select:none;overflow-x:hidden}
-main{max-width:760px;margin:auto}
+
+main{max-width:820px;margin:auto}
 
 .fenster{border:1px solid var(--fenster-rand);border-radius:var(--radius);overflow:hidden;
  background:var(--fenster-bg);box-shadow:var(--schatten)}
@@ -78,33 +88,74 @@ main{max-width:760px;margin:auto}
 
 .menueleiste{display:flex;gap:6px;flex-wrap:wrap;padding:7px 8px;background:var(--leiste-bg);
  border-bottom:1px solid var(--leiste-rand)}
-.menueleiste button{font-family:inherit;font-size:13px;padding:7px 10px;border-radius:6px;
+.menueleiste button{font-family:inherit;font-size:13px;padding:8px 12px;border-radius:6px;
  border:1px solid var(--knopf-rand);background:var(--knopf-bg);color:var(--knopf-text);cursor:pointer}
 .menueleiste button:hover{background:var(--knopf-hover)}
+body.online #btnNeu,body.online #btnMischen{display:none}
 
-.statuszeile{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;
- padding:6px 10px;font-size:13px;color:var(--status-text);background:var(--status-bg);border-bottom:1px solid var(--status-rand)}
-.statuszeile b{color:var(--status-b);font-weight:normal}
+.statuszeile{display:flex;gap:8px 16px;flex-wrap:wrap;justify-content:space-between;
+ padding:7px 10px;font-size:13px;color:var(--status-text);background:var(--status-bg);border-bottom:1px solid var(--status-rand)}
+.statuszeile b{color:var(--status-b);font-weight:bold;font-size:15px;font-variant-numeric:tabular-nums}
+.statuszeile span{display:inline-flex;gap:5px;align-items:baseline;white-space:nowrap}
+body.online #rekordBlock{display:none}
 
-.zeit{height:6px;background:var(--zeit-bg);border-bottom:1px solid var(--status-rand)}
+.online-leiste{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;
+ background:var(--status-bg);border-bottom:1px solid var(--status-rand)}
+.online-leiste .op{position:relative;display:grid;grid-template-columns:1fr auto;gap:1px 8px;align-items:center;
+ padding:7px 10px;border-radius:10px;border:1px solid var(--geg-rand);background:var(--geg-bg);min-width:0}
+.online-leiste .op.du{border:2px solid var(--du-rand);background:var(--du-bg);
+ box-shadow:0 0 0 1px #ffffff10,0 4px 14px -6px #00000088}
+.online-leiste .op-rolle{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--status-text)}
+.online-leiste .op.du .op-rolle{color:var(--status-b)}
+.online-leiste .op-name{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:1}
+.online-leiste .op-punkte{grid-column:2;grid-row:1 / span 2;font-size:27px;font-weight:bold;font-variant-numeric:tabular-nums;
+ color:var(--text);text-shadow:0 1px 0 #00000055}
+.online-leiste .op.du .op-punkte{color:var(--status-b)}
+.online-leiste .op-info{grid-column:1;font-size:11px;color:var(--status-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.online-leiste .op.vorn .op-name::after{content:" ▲";font-size:9px;color:#6dff9a}
+body[data-stil="maedchen"] .online-leiste .op.vorn .op-name::after{color:#2a8f6a}
+
+.zeit{height:7px;background:var(--zeit-bg);border-bottom:1px solid var(--status-rand);overflow:hidden}
 .zeit > i{display:block;height:100%;width:100%;background:var(--balken);
- border-radius:0 3px 3px 0;transition:width .12s linear}
+ border-radius:0 4px 4px 0;transition:width .12s linear}
+.zeit > i.knapp{background:linear-gradient(90deg,#ff5a4e,#ffb36b);box-shadow:0 0 10px #ff5a4e88}
 
-.buehne{position:relative;padding:8px;display:flex;justify-content:center;background:var(--buehne-bg)}
-canvas{display:block;width:100%;max-width:400px;height:auto;border-radius:var(--radius);touch-action:none;
- border:1px solid var(--canvas-rand);box-shadow:var(--canvas-schatten)}
+.buehne{position:relative;padding:10px;display:flex;justify-content:center;background:
+ radial-gradient(circle at 50% 30%,var(--buehne-glanz),var(--buehne-bg) 72%)}
+.buehne canvas{display:block;width:100%;max-width:520px;height:auto;aspect-ratio:1/1;border-radius:14px;touch-action:none;
+ border:1px solid var(--buehne-rand);box-shadow:var(--canvas-schatten),0 10px 26px -12px #000000aa}
+body.pausiert canvas{filter:saturate(.6) brightness(.75)}
 
-.meldung{position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;
- background:var(--meldung-bg);border-radius:var(--radius);padding:14px;text-align:center}
-.meldung .kasten{background:var(--kasten-bg);border:1px solid var(--kasten-rand);border-radius:12px;
- padding:16px 18px;max-width:320px;box-shadow:0 8px 22px #00000022}
-.meldung h2{margin:0 0 6px;color:var(--meldung-titel);font-weight:normal;letter-spacing:.14em;font-size:19px}
-.meldung p{margin:0 0 12px;color:var(--meldung-text);font-size:14px;line-height:1.5}
-.meldung button{font-family:inherit;font-size:15px;padding:10px 16px;border-radius:999px;cursor:pointer;
+.kombo{position:absolute;left:50%;top:16%;transform:translate(-50%,0);pointer-events:none;
+ padding:6px 18px;border-radius:999px;font-weight:bold;letter-spacing:.08em;font-size:clamp(17px,4.6vw,25px);
+ background:var(--kombo-bg);color:var(--kombo-text);box-shadow:0 6px 20px #00000066,0 0 0 1px #ffffff33 inset;
+ opacity:0;white-space:nowrap;z-index:3}
+.kombo.an{animation:komboPop .95s ease-out both}
+@keyframes komboPop{
+ 0%{opacity:0;transform:translate(-50%,10px) scale(.6)}
+ 18%{opacity:1;transform:translate(-50%,-8px) scale(1.12)}
+ 32%{transform:translate(-50%,-8px) scale(1)}
+ 78%{opacity:1;transform:translate(-50%,-10px) scale(1)}
+ 100%{opacity:0;transform:translate(-50%,-26px) scale(.94)}
+}
+
+.meldung{position:absolute;inset:10px;display:flex;align-items:center;justify-content:center;
+ background:var(--meldung-bg);border-radius:14px;padding:14px;text-align:center;z-index:4;backdrop-filter:blur(2px)}
+.meldung .kasten{background:var(--kasten-bg);border:1px solid var(--kasten-rand);border-radius:14px;
+ padding:18px 20px;max-width:360px;box-shadow:0 12px 30px #00000055}
+.meldung h2{margin:0 0 8px;color:var(--meldung-titel);font-weight:bold;letter-spacing:.14em;font-size:21px}
+.meldung p{margin:0 0 14px;color:var(--meldung-text);font-size:14px;line-height:1.55;white-space:pre-line}
+.meldung p:last-child{margin-bottom:0}
+.meldung button{font-family:inherit;font-size:15px;padding:11px 20px;border-radius:999px;cursor:pointer;
  border:1px solid var(--meldung-knopf-rand);background:var(--meldung-knopf-bg);color:var(--meldung-knopf-text);
  font-weight:bold}
+.meldung.sieg h2{color:#8ff0a8;text-shadow:0 0 18px #6dff9a66}
+.meldung.niederlage h2{color:#ff8f8f;text-shadow:0 0 18px #ff5a4e55}
+.meldung.unentschieden h2{color:var(--meldung-titel)}
+body[data-stil="maedchen"] .meldung.sieg h2{color:#1f8a56;text-shadow:none}
+body[data-stil="maedchen"] .meldung.niederlage h2{color:#c2386c;text-shadow:none}
 
-.fuss{padding:6px 10px;font-size:13px;color:var(--fuss-text);min-height:28px}
+.fuss{padding:7px 10px;font-size:13px;color:var(--fuss-text);min-height:30px}
 
 #regeln{margin-top:12px;padding:0 10px 10px}
 #regeln summary{cursor:pointer;color:var(--regeln-titel);font-size:14px;padding:6px 0}
@@ -121,107 +172,118 @@ body[data-stil="buben"] .titelleiste .titel,
 body[data-stil="buben"] .fenster .titel,
 body[data-stil="buben"] h2,
 body[data-stil="buben"] .meldung h2,
-body[data-stil="buben"] #regeln summary {
-  color: #e6e9ec;
-}
-body[data-stil="buben"] .titel,
-body[data-stil="buben"] .titelleiste .titel {
-  text-shadow: none;
-}
-
-/* Red Reactor: Knopfaufschrift in Silber, Rot nur an Kante und Aktiv-Zustand */
+body[data-stil="buben"] #regeln summary { color:#e6e9ec; text-shadow:none }
 body[data-stil="buben"] button,
 body[data-stil="buben"] .menueleiste button,
-body[data-stil="buben"] .knopf,
-body[data-stil="buben"] select {
-  color: #e6e9ec;
-}
+body[data-stil="buben"] .knopf { color:#e6e9ec }
 body[data-stil="buben"] button:hover:not(:disabled),
-body[data-stil="buben"] .menueleiste button:hover,
-body[data-stil="buben"] .knopf:hover:not(:disabled) {
-  color: #ffffff;
-}
-body[data-stil="buben"] button.aktiv,
-body[data-stil="buben"] .menueleiste button.aktiv,
-body[data-stil="buben"] .knopf.aktiv,
-body[data-stil="buben"] button.haupt,
-body[data-stil="buben"] .aktion.haupt,
-body[data-stil="buben"] .meldung button {
-  color: #ffffff;
-  text-shadow: none;
-}
+body[data-stil="buben"] .menueleiste button:hover { color:#ffffff }
+body[data-stil="buben"] button.aktiv,body[data-stil="buben"] button.haupt,
+body[data-stil="buben"] .meldung button { color:#ffffff;text-shadow:none }
+html[data-stil="buben"] .statuszeile b,body[data-stil="buben"] .statuszeile b,
+html[data-stil="buben"] #regeln summary,body[data-stil="buben"] #regeln summary,
+html[data-stil="buben"] #regeln b,body[data-stil="buben"] #regeln b,
+html[data-stil="buben"] a,body[data-stil="buben"] a { color:#ff7b84 }
+body[data-stil="maedchen"] #meldungKnopf{color:#3a0f24}
 
-/* Lesbarkeit 2: geprüft 21.11.2026 */
-html[data-stil="buben"] .statuszeile b,body[data-stil="buben"] .statuszeile b,html[data-stil="buben"] #regeln summary,body[data-stil="buben"] #regeln summary,
-html[data-stil="buben"] #regeln b,body[data-stil="buben"] #regeln b,html[data-stil="buben"] a,body[data-stil="buben"] a,html[data-stil="buben"] .kreuz,body[data-stil="buben"] .kreuz{color:#ff7b84}
-
-/* Lesbarkeit 3: geprüft 21.11.2026 */
-body[data-stil="maedchen"] #meldungKnopf,html[data-stil="maedchen"] #meldungKnopf{color:#3a0f24}
 /* ---- Startbildschirm ---- */
-
 .start{width:100%;max-width:760px;margin:auto;padding:22px;text-align:center;
  background:var(--fenster-bg);border:1px solid var(--fenster-rand);
  border-radius:var(--radius);box-shadow:var(--schatten);color:var(--text)}
 .start-dach{margin:0;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--fuss-text)}
-.start h1{margin:.15em 0 0;font-size:clamp(30px,8vw,42px);font-weight:normal;
- letter-spacing:.12em;line-height:1.1;color:var(--titel-text)}
-.start-bild{width:min(132px,34vw);height:auto;margin:10px auto 12px;display:block}
-.start-bild .zeichen{stroke:var(--kreuz-text)}
-.start-bild .stein{stroke:var(--titel-text)}
-.start-text{margin:0 auto 14px;max-width:42ch;font-size:13.5px;line-height:1.55;color:var(--regeln-text)}
-.start-regeln{margin:0 auto 16px;padding:0;list-style:none;display:grid;gap:7px;
- max-width:44ch;text-align:left;font-size:12.5px;line-height:1.45;color:var(--regeln-text)}
+.start h1{margin:.15em 0 0;font-size:clamp(30px,8vw,44px);font-weight:normal;
+ letter-spacing:.13em;line-height:1.1;color:var(--titel-text)}
+.start-bild{width:min(186px,48vw);height:auto;margin:8px auto 10px;display:block;filter:drop-shadow(0 6px 12px #00000055)}
+.start-text{margin:0 auto 12px;max-width:46ch;font-size:13.5px;line-height:1.55;color:var(--regeln-text)}
+.start-hilfe{max-width:48ch;margin:0 auto 14px;text-align:left}
+.start-hilfe summary{cursor:pointer;color:var(--regeln-titel);font-size:13.5px;padding:4px 0}
+.start-regeln{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:7px;
+ font-size:12.5px;line-height:1.45;color:var(--regeln-text)}
 .start-regeln li{position:relative;padding-left:24px}
-.start-regeln li::before{content:"▲";position:absolute;left:5px;top:0;font-size:9px;color:var(--regeln-titel)}
-.start-knopf{padding:14px 30px;border:1px solid var(--meldung-knopf-rand);border-radius:12px;
+.start-regeln li::before{content:"◆";position:absolute;left:5px;top:0;font-size:9px;color:var(--regeln-titel)}
+.start-knopf{padding:14px 32px;border:1px solid var(--meldung-knopf-rand);border-radius:12px;
  background:var(--meldung-knopf-bg);color:var(--meldung-knopf-text);font-family:inherit;
  font-size:16px;font-weight:bold;letter-spacing:.06em;cursor:pointer}
 .start-knopf:active{transform:scale(.97)}
 .start-fehler{min-height:20px;margin:8px 0 0;font-size:12.5px;color:var(--titel-text)}
-body.pausiert canvas{opacity:.35}
-@media (max-width:430px),(max-height:640px){
- .start{padding:14px 12px;border-radius:12px}
- .start-bild{width:82px;margin:4px auto 6px}
- .start h1{font-size:28px}
- .start-text{font-size:12.5px;margin-bottom:8px}
- .start-regeln{gap:4px;margin-bottom:10px;font-size:11.5px}
- .start-knopf{padding:11px 24px;font-size:15px}
- .start-fehler{min-height:14px;margin-top:6px}
-}
-/* Klassisch: Goldmetall wie im Connector. */
-body[data-stil="normal"] .start-knopf, body[data-stil="normal"] .meldung button, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .start-knopf, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .meldung button {
+body[data-stil="normal"] .start-knopf, body[data-stil="normal"] .meldung button,
+body[data-stil="klassisch"] .start-knopf, body[data-stil="klassisch"] .meldung button {
   background:linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 48%,#b8860b 74%,#704b12 100%);border-color:#e6c45c;color:#382407;
   box-shadow:inset 0 1px 0 #fff5c0,inset 0 -2px 3px #704b1280,0 1px 2px #0005,0 3px 8px -3px #000000a6;text-shadow:0 1px 0 #fff6d566;
 }
-body[data-stil="normal"] .start-knopf:hover, body[data-stil="normal"] .meldung button:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .start-knopf:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .meldung button:hover {
-  background:linear-gradient(180deg,#fffdf2 0%,#ffe9a0 16%,#d9a92e 48%,#c99215 74%,#805512 100%);box-shadow:inset 0 1px 0 #fffdf2,inset 0 -2px 3px #7a501080,0 1px 2px #0005,0 4px 11px -2px #e0b04a4d;filter:none;
+body[data-stil="normal"] .start-knopf:hover, body[data-stil="normal"] .meldung button:hover,
+body[data-stil="klassisch"] .start-knopf:hover, body[data-stil="klassisch"] .meldung button:hover {
+  background:linear-gradient(180deg,#fffdf2 0%,#ffe9a0 16%,#d9a92e 48%,#c99215 74%,#805512 100%);
+  box-shadow:inset 0 1px 0 #fffdf2,inset 0 -2px 3px #7a501080,0 1px 2px #0005,0 4px 11px -2px #e0b04a4d;filter:none;
 }
-body[data-stil="normal"] .start-knopf:active, body[data-stil="normal"] .meldung button:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .start-knopf:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .meldung button:active {
+body[data-stil="normal"] .start-knopf:active, body[data-stil="normal"] .meldung button:active,
+body[data-stil="klassisch"] .start-knopf:active, body[data-stil="klassisch"] .meldung button:active {
   filter:brightness(.86);box-shadow:inset 0 3px 7px #4d2f05cc,inset 0 -1px 0 #d8a94a33;text-shadow:none;
+}
+@media (max-width:520px){
+ .buehne{padding:6px}
+ .buehne canvas{border-radius:10px}
+ .meldung{inset:6px;border-radius:10px}
+ .online-leiste{padding:6px 8px;gap:6px}
+ .online-leiste .op{padding:6px 8px}
+ .online-leiste .op-punkte{font-size:22px}
+ .menueleiste button{padding:9px 12px}
+}
+@media (max-width:430px),(max-height:640px){
+ .start{padding:14px 12px;border-radius:12px}
+ .start-bild{width:104px;margin:4px auto 4px}
+ .start h1{font-size:29px}
+ .start-text{font-size:12.5px;margin-bottom:8px}
+ .start-regeln{gap:4px;font-size:11.5px}
+ .start-knopf{padding:11px 24px;font-size:15px}
+ .start-fehler{min-height:14px;margin-top:6px}
 }
 </style>
 <link rel="stylesheet" href="../schrift.css">
 <script src="../stil.js"></script>
   <link rel="stylesheet" href="../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
-<body data-stil="klassisch">
+<body data-stil="normal">
+<!-- Connector-Anbindung: /api/bejeweled. Dieses Spiel ruft den Endpunkt nie selbst auf; die Brücke im Connector vermittelt. -->
 
 <section class="start" id="startbildschirm">
- <p class="start-dach">Denkspiel · 60 Sekunden</p>
+ <p class="start-dach">Edelsteinspiel · 60 Sekunden · Solo oder Duell</p>
  <h1>BEJEWELED</h1>
- <svg class="start-bild" viewBox="0 0 148 96" aria-hidden="true">
-  <polygon class="stein" points="34,14 52,36 34,74 16,36" fill="none" stroke-width="3" stroke-linejoin="round"/>
-  <polygon class="zeichen" points="74,14 102,30 102,62 74,78 46,62 46,30" fill="none" stroke-width="3" stroke-linejoin="round"/>
-  <rect class="stein" x="104" y="28" width="34" height="34" rx="8" transform="rotate(45 121 45)" fill="none" stroke-width="3"/>
+ <svg class="start-bild" viewBox="0 0 186 96" aria-hidden="true">
+  <defs>
+   <linearGradient id="gGruen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8ffe2"/><stop offset=".45" stop-color="#27c98b"/><stop offset="1" stop-color="#0b6b4c"/></linearGradient>
+   <linearGradient id="gRot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc6cc"/><stop offset=".45" stop-color="#ff4757"/><stop offset="1" stop-color="#8f1622"/></linearGradient>
+   <linearGradient id="gBlau" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c5e1ff"/><stop offset=".45" stop-color="#3f8cff"/><stop offset="1" stop-color="#153e8a"/></linearGradient>
+   <radialGradient id="gGlanz" cx=".35" cy=".3" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g transform="translate(34 48) rotate(45)">
+   <rect x="-23" y="-23" width="46" height="46" rx="9" fill="url(#gGruen)" stroke="#d5ffe9" stroke-width="1.6"/>
+   <rect x="-16" y="-16" width="32" height="32" rx="5" fill="none" stroke="#ffffff66" stroke-width="1.2"/>
+   <rect x="-23" y="-23" width="46" height="46" rx="9" fill="url(#gGlanz)"/>
+  </g>
+  <g transform="translate(93 48)">
+   <circle r="26" fill="url(#gRot)" stroke="#ffd9dc" stroke-width="1.6"/>
+   <path d="M0-25 12-10 25 0 12 10 0 25-12 10-25 0-12-10Z" fill="none" stroke="#ffffff55" stroke-width="1.2"/>
+   <circle r="12" fill="none" stroke="#ffffff44" stroke-width="1.1"/>
+   <circle r="26" fill="url(#gGlanz)"/>
+  </g>
+  <g transform="translate(152 48) rotate(45)">
+   <path d="M0-27 24 0 0 27-24 0Z" fill="url(#gBlau)" stroke="#d6e8ff" stroke-width="1.6"/>
+   <path d="M0-14 12 0 0 14-12 0Z" fill="none" stroke="#ffffff66" stroke-width="1.2"/>
+   <path d="M0-27 0 27M-24 0 24 0" stroke="#ffffff33" stroke-width="1"/>
+   <path d="M0-27 24 0 0 27-24 0Z" fill="url(#gGlanz)"/>
+  </g>
  </svg>
- <p class="start-text">Tausche zwei benachbarte Steine, damit drei oder mehr gleiche in einer Reihe liegen – und sammle in 60 Sekunden so viele Punkte wie möglich.</p>
+ <p class="start-text">Tausche zwei benachbarte Edelsteine, damit drei oder mehr gleiche in einer Reihe liegen – und sammle in 60 Sekunden so viele Punkte wie möglich. Im Online-Duell spielt ihr auf eigenen Feldern mit demselben Startbrett gegen die Uhr.</p>
  <details class="start-hilfe">
    <summary>So geht's</summary>
    <ul class="start-regeln">
-  <li>Stein antippen, dann einen Nachbarn antippen – oder gleich hinüberziehen.</li>
-  <li>Jede Reihe gibt 20 Punkte je Stein und etwas Zeit zurück; Ketten zählen doppelt so viel wie die vorige.</li>
-  <li>Läuft die Zeit ab, ist die Runde vorbei. Den Rekord merkt sich der Browser.</li>
- </ul>
+    <li>Stein antippen, dann einen Nachbarn antippen – oder den Stein mit dem Finger bzw. der Maus hinüberziehen.</li>
+    <li><b>4er</b> macht einen Flammenstein (3×3-Explosion), <b>T/L</b> einen Sternstein (ganze Reihe und Spalte), <b>5er</b> einen Hyperstein (räumt eine ganze Farbe ab).</li>
+    <li>Ketten zählen ×2, ×3 … – Kombos und Spezialkombinationen bringen extra Punkte.</li>
+    <li>Geht kein Zug mehr, mischt sich das Feld von selbst neu.</li>
+    <li>Online: 60 Sekunden für beide, gleiches Startbrett, getrennte Felder. Es gewinnt, wer mehr Punkte hat – bei Gleichstand unentschieden.</li>
+   </ul>
  </details>
  <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
  <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
@@ -230,25 +292,41 @@ body[data-stil="normal"] .start-knopf:active, body[data-stil="normal"] .meldung 
 <main class="fenster" id="spielFeld" hidden>
 
  <div class="menueleiste">
-  <button id="btnNeu">Neues Spiel</button>
-  <button id="btnMischen">Neu mischen</button>
+  <button id="btnNeu" type="button">Neues Spiel</button>
+  <button id="btnMischen" type="button">Neu mischen</button>
  </div>
 
+ <div class="online-leiste" id="onlineLeiste" hidden>
+  <div class="op du" id="opDu">
+   <span class="op-rolle">Du</span>
+   <span class="op-name" id="opDuName">Spieler</span>
+   <span class="op-punkte" id="opDuPunkte">0</span>
+   <span class="op-info" id="opDuInfo">Kombos 0 · Spezial 0</span>
+  </div>
+  <div class="op" id="opGegner">
+   <span class="op-rolle">Gegner</span>
+   <span class="op-name" id="opGegnerName">Warte …</span>
+   <span class="op-punkte" id="opGegnerPunkte">0</span>
+   <span class="op-info" id="opGegnerInfo">Kombos 0 · Spezial 0</span>
+  </div>
+ </div>
 
  <div class="statuszeile">
   <span>Punkte <b id="punkte">0</b></span>
   <span>Zeit <b id="zeit">60</b></span>
-  <span>Rekord <b id="rekord">0</b></span>
+  <span>Stufe <b id="stufe">1</b></span>
+  <span id="rekordBlock">Rekord <b id="rekord">0</b></span>
  </div>
  <div class="zeit"><i id="zeitbalken"></i></div>
 
  <div class="buehne">
-  <canvas id="feld" width="400" height="400"></canvas>
-  <div class="meldung" id="meldung">
+  <canvas id="feld" width="520" height="520" aria-label="Bejeweled-Spielfeld"></canvas>
+  <div class="kombo" id="kombo" aria-live="polite"></div>
+  <div class="meldung" id="meldung" hidden>
    <div class="kasten">
     <h2 id="meldungTitel">BEJEWELED</h2>
-    <p id="meldungText">Tausche zwei benachbarte Steine, damit drei oder mehr gleiche in einer Reihe liegen.</p>
-    <button id="meldungKnopf">Starten</button>
+    <p id="meldungText"></p>
+    <button id="meldungKnopf" type="button">Starten</button>
    </div>
   </div>
  </div>
@@ -260,13 +338,15 @@ body[data-stil="normal"] .start-knopf:active, body[data-stil="normal"] .meldung 
  <details id="regeln">
   <summary>Regeln</summary>
   <ol>
-   <li><b>Ziel:</b> In 60 Sekunden so viele Punkte wie möglich sammeln. Jeder Treffer verlängert die Zeit wieder.</li>
+   <li><b>Ziel:</b> In 60 Sekunden so viele Punkte wie möglich sammeln. Im Solo-Spiel verlängert jeder Treffer die Zeit wieder – mit steigender Stufe wird der Zeitbonus kleiner und das Tempo höher.</li>
    <li><b>Tauschen:</b> Stein antippen und einen direkt benachbarten antippen – oder vom Stein zum Nachbarn ziehen. Ein Tausch, der keine Reihe bildet, wird zurückgenommen.</li>
-   <li><b>Reihen:</b> Drei oder mehr gleiche Steine waagerecht oder senkrecht verschwinden. Je Stein gibt es 20 Punkte.</li>
-   <li><b>Ketten:</b> Fallen danach neue Steine nach und bilden wieder Reihen, zählt jede Kaskade doppelt so viel wie die vorige.</li>
+   <li><b>Reihen:</b> Drei oder mehr gleiche Steine waagerecht oder senkrecht verschwinden. Je Stein gibt es 20 Punkte; jede Kaskade in einem Zug zählt ×2, ×3 …</li>
+   <li><b>Vierer – Flammenstein:</b> Entsteht aus einer Vierer-Reihe. Wird er abgeräumt, explodiert er im 3×3-Feld um sich herum.</li>
+   <li><b>T/L – Sternstein:</b> Entsteht aus einer T- oder L-förmigen Kombination. Er räumt beim Abräumen die ganze Reihe und Spalte ab.</li>
+   <li><b>Fünfer – Hyperstein:</b> Der stärkste Stein. Tausche ihn mit einem beliebigen Stein, um alle Steine dieser Farbe zu entfernen. Zwei Spezialsteine zusammen lösen eigene Kombinationseffekte aus.</li>
    <li><b>Kein Zug mehr:</b> Geht nichts mehr, mischt sich das Feld von selbst neu.</li>
-   <li><b>Ende:</b> Läuft die Zeit ab, ist die Runde vorbei. Die Bestmarke merkt sich der Browser.</li>
-   <li><b>Ansicht:</b> Über <b>Klassisch</b>, <b>Mädchen</b> oder <b>Buben</b> wechselt die Optik. Die Steine, Punkte und die Zeit bleiben gleich, nur Farben und Formen ändern sich.</li>
+   <li><b>Online-Duell:</b> Beide starten mit derselben Ausgangsanordnung und haben dieselbe Spielzeit. Die Felder entwickeln sich unabhängig; die Punkte werden laufend abgeglichen. Nach Ablauf der Zeit gewinnt der höhere Punktestand, bei Gleichstand unentschieden.</li>
+   <li><b>Ansicht:</b> Über <b>Klassisch (normal)</b>, <b>Mädchen</b> oder <b>Buben</b> wechselt die Optik. Regeln und Punkte bleiben gleich.</li>
   </ol>
   <p class="klein mitte"><a href="../spiele.html">Zurück zur Spieleübersicht</a></p>
  </details>
@@ -274,952 +354,2348 @@ body[data-stil="normal"] .start-knopf:active, body[data-stil="normal"] .meldung 
 
 <script>
 (() => {
+"use strict";
+/* ------------------------------------------------------------------ Aufbau */
 const canvas=document.getElementById("feld");
 const ctx=canvas.getContext("2d");
 const $=id=>document.getElementById(id);
 
-const W=400, H=400;
-canvas.width=W;
-canvas.height=H;
+const W=520,H=520,RAND=26,N=8,ZELLE=(W-2*RAND)/N,ARTEN=6,STARTZEIT=60;
+const PUNKTE_JE_STEIN=20,PI=Math.PI,PI2=Math.PI*2;
+const dpr=Math.min(2,Math.max(1,window.devicePixelRatio||1));
+canvas.width=Math.round(W*dpr);
+canvas.height=Math.round(H*dpr);
 
-const N=8;                 // Feldgröße
-const RAND=8;              // Rand im Bild
-const ZELLE=(W-2*RAND)/N;  // 48 px
-const ARTEN=6;             // Anzahl Steinsorten
-const STARTZEIT=60;
+const STIL_NAMEN=["normal","maedchen","buben"];
+const API_VERSION="2.1.0";
 
-const FARBEN=["#4fb3a0","#e8cd8e","#6f9fd8","#d98b8b","#a58bd8","#e3a76f"];
+/* ------------------------------------------------------------------ Farben */
+function hexTeile(hex){
+ const h=hex.replace("#","");
+ if(h.length===3)return [parseInt(h[0]+h[0],16),parseInt(h[1]+h[1],16),parseInt(h[2]+h[2],16)];
+ return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];
+}
+function mische(hex,ziel,n){
+ const [a,b,c]=hexTeile(hex);
+ const h=v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0");
+ return "#"+h(a+(ziel[0]-a)*n)+h(b+(ziel[1]-b)*n)+h(c+(ziel[2]-c)*n);
+}
+const hell=(hex,n)=>mische(hex,[255,255,255],n);
+const dunkel=(hex,n)=>mische(hex,[0,0,0],n);
+function rgba(hex,alpha){
+ const [r,g,b]=hexTeile(hex);
+ return "rgba("+r+","+g+","+b+","+Math.max(0,Math.min(1,alpha)).toFixed(3)+")";
+}
+function zahlText(n){
+ return String(Math.round(Number(n)||0)).replace(/\B(?=(\d{3})+(?!\d))/g,"\u202f");
+}
 
-let feld=[];               // feld[reihe][spalte] = 0..ARTEN-1
-let zustand="start";       // start, ruhe, blitz, ende
-let punkte=0;
-let zeit=STARTZEIT;
-let rekord=0;
-let kaskade=1;
-let blinken=[];            // Zellen, die gerade verschwinden
-let blitzTimer=0;
-let auswahl=null;          // {r,c}
-let zeigerStart=null;
-let letzteZeit=0;
-let zuege=0;               // erfolgreiche Tauschzüge (2.0: tick)
-let amStart=true;          // Startbildschirm sichtbar
+/* ------------------------------------------------------------------ Stile */
+const STILE={
+ normal:{
+  farben:["#27c98b","#ff4757","#3f8cff","#ffc531","#a566ff","#22d3d3"],
+  akzent:"#e8cd8e",akzent2:"#7de3c2",text:"#ffe9b0",
+  tisch:["#1c5b48","#0e372a","#071c16"],
+  kachelA:"#124233",kachelB:"#0d3529",kachelRand:"rgba(255,255,255,.08)",
+  kante:"rgba(255,255,255,.26)",
+  rahmen:["#fff1c4","#d9bc7c","#7a5a25","#d9bc7c"],
+  schatten:"rgba(0,0,0,.55)",vignette:"rgba(0,0,0,.42)",
+  funke:"#fff3c4",sterne:true
+ },
+ maedchen:{
+  farben:["#ff6fae","#ffbe4d","#6fb7ff","#b98cff","#58e0c2","#ff9b6b"],
+  akzent:"#ff7fb2",akzent2:"#ffd36e",text:"#b32a5f",
+  tisch:["#fff8fc","#ffeaf4","#f6d2e3"],
+  kachelA:"#ffffff",kachelB:"#fff0f8",kachelRand:"rgba(255,160,200,.55)",
+  kante:"rgba(255,255,255,.9)",
+  rahmen:["#ffffff","#ffd0e2","#ff9ec4","#e2537f"],
+  schatten:"rgba(170,55,105,.32)",vignette:"rgba(205,80,135,.16)",
+  funke:"#ff6fae",sterne:false
+ },
+ buben:{
+  farben:["#39ff88","#ff3b4e","#3fa9ff","#ffd23f","#c06bff","#2ff5e8"],
+  akzent:"#e0242f",akzent2:"#35e0ff",text:"#ffffff",
+  tisch:["#191c22","#0e1014","#050607"],
+  kachelA:"#16191f",kachelB:"#111419",kachelRand:"rgba(255,255,255,.055)",
+  kante:"rgba(255,255,255,.06)",
+  rahmen:["#ff7b84","#e0242f","#3a3f47","#e0242f"],
+  schatten:"rgba(0,0,0,.75)",vignette:"rgba(0,0,0,.5)",
+  funke:"#ff4d57",sterne:false
+ }
+};
+
+/* ------------------------------------------------------------------ Zufall */
+let rndS=1;
+function rndNeu(seed){ rndS=(Number(seed)>>>0)||1; }
+function rnd(){
+	let t=rndS+=0x6D2B79F5;
+	t=Math.imul(t^(t>>>15),t|1);
+	t^=t+Math.imul(t^(t>>>7),t|61);
+	return ((t^(t>>>14))>>>0)/4294967296;
+}
+function rndInt(n){ return Math.floor(rnd()*n); }
+
+/* ------------------------------------------------------------------ Zustand */
+let feld=[];                 // feld[r][c] = {art:0..5|-1, spez:"", id} | null
+let naechsteId=1;
+let phase="start";           // start | ruhe | tausch | clear | fall | mischen | ende | online-warten | online-warte-ergebnis | online-ende
+let anim=null;               // laufende Animation
+let amStart=true;
 let pausiert=false;
 let pauseRueckmeldung="";
+let punkte=0,rekord=0,zuege=0,kaskade=0,besteKombo=0,spezialAnzahl=0,stufe=1;
+let zeit=STARTZEIT;
+let letzteZeit=0,globalT=0;
+let auswahl=null;            // [r,c]
+let auswahlZiele=null;       // Set von "r_c", die mit der Auswahl tauschbar sind
+let zug=null;                // Zeiger-/Zieh-Zustand
+let letzterTausch=null;      // [a,b] des letzten Zuges
+let erschuetterung=0;
+let brettBg=null,brettBgStil="";
+let sprites={};
+let komboTimer=0;
+let zugTimer=0;
 
-const rndInt=n=>Math.floor(Math.random()*n);
+/* Online-Zustand */
+let onlineModus=false;
+let online={id:"",name:"Spieler"};
+let onlineStand=null;
+let onlineGegner={name:"Gegner",punkte:0,kombos:0,spezial:0};
+let onlineSpielId="",onlineSeed=0,onlineStartAt=0,onlineEndeAt=0;
+let onlineClockOffset=0,onlineUhrGesetzt=false;
+let onlineRundeAktiv=false,onlineRundeFertig=false,onlineEndeGemeldet=false;
+let onlineRundeSchluessel="";
+let syncSeq=0,syncDirty=false,syncUhr=0,letzterSyncPunkte=-1,letzterSyncKombos=-1,letzterSyncSpezial=-1;
+let letzteMeldungTitel="",letzteMeldungText="";
+let stilWahl="normal";
 
-// ---------------------------------------------------------------- Aufbau
+let partikel=[];
+let effekte=[];
 
-function neuesBrett(){
- do{
-  feld=[];
-  for(let r=0;r<N;r++){
-   const reihe=[];
-   for(let c=0;c<N;c++)reihe.push(rndInt(ARTEN));
-   feld.push(reihe);
-  }
-  // Startreihen auflösen
-  let schutz=0;
-  while(gleicheReihen().length&&schutz<200){
-   gleicheReihen().forEach(([r,c])=>{ feld[r][c]=rndInt(ARTEN); });
-   schutz++;
-  }
- }while(!hatZug());
+/* ------------------------------------------------------------------ Steine */
+function neuerStein(art,spez){
+	return {art:art,spez:spez||"",id:naechsteId++};
 }
-
-function neuesSpiel(){
- neuesBrett();
- zustand="start";
- punkte=0;
- zuege=0;
- zeit=STARTZEIT;
- kaskade=1;
- blinken=[];
- auswahl=null;
- aktualisiere();
- $("meldung").hidden=false;
- $("meldungTitel").textContent="BEJEWELED";
- $("meldungText").textContent="Tausche zwei benachbarte Steine, damit drei oder mehr gleiche in einer Reihe liegen.";
- $("meldungKnopf").textContent="Starten";
- $("meldungKnopf").onclick=starten;
- $("hinweis").textContent="Stein antippen, dann einen Nachbarn antippen – oder gleich hinüberziehen.";
- zeichne();
+function zelleFrei(r,c){
+	return r>=0&&r<N&&c>=0&&c<N&&feld[r][c];
 }
-
-function starten(){
- zustand="ruhe";
- auswahl=null;
- zeit=STARTZEIT;
- letzteZeit=performance.now();
- $("meldung").hidden=true;
- aktualisiere();
+function tauscheObjekte(a,b){
+	const t=feld[a[0]][a[1]];
+	feld[a[0]][a[1]]=feld[b[0]][b[1]];
+	feld[b[0]][b[1]]=t;
 }
-
-function rekordLaden(){
- try{ return Number(localStorage.getItem("bejeweled-rekord")||0); }catch(e){ return 0; }
-}
-
-function aktualisiere(){
- $("punkte").textContent=punkte;
- $("zeit").textContent=Math.max(0,Math.ceil(zeit));
- $("zeitbalken").style.width=Math.max(0,Math.min(100,zeit/STARTZEIT*100))+"%";
- $("rekord").textContent=Math.max(rekord,rekordLaden());
-}
-
-// ---------------------------------------------------------------- Regeln
-
-function gleicheReihen(){
- const treffer=new Set();
- // waagerecht
- for(let r=0;r<N;r++){
-  let lauf=1;
-  for(let c=1;c<=N;c++){
-   const gleich=c<N&&feld[r][c]!=null&&feld[r][c]===feld[r][c-1];
-   if(gleich)lauf++;
-   else{
-    if(lauf>=3&&feld[r][c-1]!=null){
-     for(let k=c-lauf;k<c;k++)treffer.add(r+"_"+k);
-    }
-    lauf=1;
-   }
-  }
- }
- // senkrecht
- for(let c=0;c<N;c++){
-  let lauf=1;
-  for(let r=1;r<=N;r++){
-   const gleich=r<N&&feld[r][c]!=null&&feld[r][c]===feld[r-1][c];
-   if(gleich)lauf++;
-   else{
-    if(lauf>=3&&feld[r-1][c]!=null){
-     for(let k=r-lauf;k<r;k++)treffer.add(k+"_"+c);
-    }
-    lauf=1;
-   }
-  }
- }
- return [...treffer].map(s=>s.split("_").map(Number));
-}
-
 function tauschMoeglich(a,b){
- if(a[0]===b[0]&&Math.abs(a[1]-b[1])===1)return true;
- if(a[1]===b[1]&&Math.abs(a[0]-b[0])===1)return true;
- return false;
+	if(!a||!b)return false;
+	const dr=Math.abs(a[0]-b[0]),dc=Math.abs(a[1]-b[1]);
+	return dr+dc===1;
+}
+function zelleMitte(r,c){
+	return {x:RAND+c*ZELLE+ZELLE/2,y:RAND+r*ZELLE+ZELLE/2};
+}
+function key(r,c){ return r*N+c; }
+
+/* Baut aus dem aktuellen RNG-Zustand ein Brett ohne Startreihen und mit
+   mindestens einem gültigen Zug. Beide Online-Clients erhalten denselben Seed
+   und durchlaufen dieselben Zufallsschritte – also dieselbe Anordnung. */
+function baueBrettMitSeed(seed){
+	rndNeu(seed);
+	let schutz=0;
+	do{
+		feld=[];
+		for(let r=0;r<N;r++){
+			const reihe=[];
+			for(let c=0;c<N;c++){
+				let art,versuche=0;
+				do{
+					art=rndInt(ARTEN); versuche++;
+				}while(versuche<40&&((c>=2&&reihe[c-1]&&reihe[c-2]&&reihe[c-1].art===art&&reihe[c-2].art===art)||(r>=2&&feld[r-1][c]&&feld[r-2][c]&&feld[r-1][c].art===art&&feld[r-2][c].art===art)));
+				reihe.push(neuerStein(art,""));
+			}
+			feld.push(reihe);
+		}
+		schutz++;
+	}while(!hatZug()&&schutz<80);
+}
+function neuesSoloBrett(){
+	const seed=((Date.now()&0xffffffff)^Math.floor(Math.random()*0xffffffff))>>>0||1;
+	naechsteId=1;
+	baueBrettMitSeed(seed);
 }
 
+/* ------------------------------------------------------------------ Treffer */
+// findet alle waagerechten und senkrechten Reihen ab 3 gleichen Farben
+function findeLaeufe(b){
+	const H=[],V=[];
+	for(let r=0;r<N;r++){
+		let c=0;
+		while(c<N){
+			const g=b[r][c];
+			if(!g||g.art<0){ c++; continue; }
+			let e=c+1;
+			while(e<N&&b[r][e]&&b[r][e].art===g.art)e++;
+			if(e-c>=3)H.push({dir:"h",r,c,len:e-c,art:g.art});
+			c=e;
+		}
+	}
+	for(let c=0;c<N;c++){
+		let r=0;
+		while(r<N){
+			const g=b[r][c];
+			if(!g||g.art<0){ r++; continue; }
+			let e=r+1;
+			while(e<N&&b[e][c]&&b[e][c].art===g.art)e++;
+			if(e-r>=3)V.push({dir:"v",r,c,len:e-r,art:g.art});
+			r=e;
+		}
+	}
+	return {H,V};
+}
+function laufZellen(lauf){
+	const out=[];
+	for(let i=0;i<lauf.len;i++){
+		if(lauf.dir==="h")out.push([lauf.r,lauf.c+i]);
+		else out.push([lauf.r+i,lauf.c]);
+	}
+	return out;
+}
+// Vollständige Trefferauswertung inkl. Spezialstein-Erzeugung (4er, 5er, T/L)
+function findeTreffer(){
+	const {H,V}=findeLaeufe(feld);
+	const zellen=new Set();
+	for(const lauf of H)for(const [r,c] of laufZellen(lauf))zellen.add(key(r,c));
+	for(const lauf of V)for(const [r,c] of laufZellen(lauf))zellen.add(key(r,c));
+	const spawns=[];
+	if(!zellen.size)return {zellen,spawns};
+	const belegt=new Set();
+	const kreuzung=cell=>{
+		for(const h of H){
+			if(cell.r!==h.r||cell.c<h.c||cell.c>=h.c+h.len)continue;
+			for(const v of V){
+				if(v.art!==h.art||cell.c!==v.c||cell.r<v.r||cell.r>=v.r+v.len)continue;
+				return {h,v};
+			}
+		}
+		return null;
+	};
+	const laeufe=[...H,...V];
+	// 1) T/L-Formen: Schnittpunkte aus waagerechter und senkrechter Reihe
+	for(const lauf of laeufe){
+		for(const [r,c] of laufZellen(lauf)){
+			const k=key(r,c);
+			if(belegt.has(k))continue;
+			const kr=kreuzung({r,c});
+			if(kr&&feld[r][c]&&feld[r][c].art===lauf.art){
+				spawns.push({r,c,typ:"stern",art:lauf.art});
+				belegt.add(k);
+			}
+		}
+	}
+	// 2) Gerade Fünfer (Hyperstein) und Vierer (Flammenstein)
+	const hatKreuzung=lauf=>laufZellen(lauf).some(([r,c])=>spawns.some(s=>s.r===r&&s.c===c));
+	const sortiert=laeufe.slice().sort((a,b)=>b.len-a.len);
+	for(const lauf of sortiert){
+		if(lauf.len<4)continue;
+		if(hatKreuzung(lauf))continue;
+		const typ=lauf.len>=5?"hyper":"flamme";
+		const zellenLauf=laufZellen(lauf);
+		let ziel=null;
+		if(letzterTausch){
+			for(const t of letzterTausch){
+				if(zellenLauf.some(([r,c])=>r===t[0]&&c===t[1])&&!belegt.has(key(t[0],t[1]))){ ziel=t; break; }
+			}
+		}
+		if(!ziel){
+			const mitte=zellenLauf[Math.floor(zellenLauf.length/2)];
+			if(!belegt.has(key(mitte[0],mitte[1])))ziel=mitte;
+		}
+		if(!ziel){
+			for(const z of zellenLauf)if(!belegt.has(key(z[0],z[1]))){ ziel=z; break; }
+		}
+		if(ziel){
+			spawns.push({r:ziel[0],c:ziel[1],typ,art:lauf.art});
+			belegt.add(key(ziel[0],ziel[1]));
+		}
+	}
+	return {zellen,spawns};
+}
+
+/* Nur Farbenreihen prüfen – für Zugsuche und Tauschprüfung. */
+function hatReihe(b){
+	const {H,V}=findeLaeufe(b||feld);
+	return H.length>0||V.length>0;
+}
+function sonderTauschErlaubt(a,b){
+	const A=feld[a[0]][a[1]],B=feld[b[0]][b[1]];
+	if(!A||!B)return false;
+	if(A.spez==="hyper"||B.spez==="hyper")return true;
+	return !!(A.spez&&B.spez);
+}
+function zugMoeglich(a,b){
+	if(!tauschMoeglich(a,b))return false;
+	const A=feld[a[0]][a[1]],B=feld[b[0]][b[1]];
+	if(!A||!B)return false;
+	if(sonderTauschErlaubt(a,b))return true;
+	tauscheObjekte(a,b);
+	const ok=hatReihe();
+	tauscheObjekte(a,b);
+	return ok;
+}
 function hatZug(){
- for(let r=0;r<N;r++){
-  for(let c=0;c<N;c++){
-   if(c+1<N){
-    tauscheZellen([r,c],[r,c+1]);
-    const t=gleicheReihen().length>0;
-    tauscheZellen([r,c],[r,c+1]);
-    if(t)return true;
-   }
-   if(r+1<N){
-    tauscheZellen([r,c],[r+1,c]);
-    const t=gleicheReihen().length>0;
-    tauscheZellen([r,c],[r+1,c]);
-    if(t)return true;
-   }
-  }
- }
- return false;
+	for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+		if(c+1<N&&zugMoeglich([r,c],[r,c+1]))return true;
+		if(r+1<N&&zugMoeglich([r,c],[r+1,c]))return true;
+	}
+	return false;
 }
 
-function tauscheZellen(a,b){
- const t=feld[a[0]][a[1]];
- feld[a[0]][a[1]]=feld[b[0]][b[1]];
- feld[b[0]][b[1]]=t;
+/* ------------------------------------------------------------------ Effekte */
+function partikelSpawn(x,y,farbe,anzahl,kraft,spezial){
+	const n=Math.max(1,Math.round(anzahl));
+	for(let i=0;i<n&&partikel.length<520;i++){
+		const a=Math.random()*PI2;
+		const v=(0.35+Math.random()*0.95)*(kraft||1)*150;
+		const splitter=spezial||Math.random()<0.45;
+		partikel.push({
+			x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-30,
+			leben:0.42+Math.random()*0.55,max:0.42+Math.random()*0.55,
+			gr:(splitter?3.2:2.2)+Math.random()*(spezial?4.6:3.4),
+			farbe:farbe,form:splitter?"splitter":"funke",
+			rot:Math.random()*PI2,vr:(Math.random()-0.5)*10,grav:splitter?260:80
+		});
+	}
+}
+function effektRing(x,y,r,farbe,dauer,maxR){
+	effekte.push({typ:"ring",x,y,r:r||8,maxR:maxR||70,farbe:farbe||"#fff",leben:dauer||0.36,max:dauer||0.36});
+}
+function effektKreuz(r,c,farbe){
+	effekte.push({typ:"kreuz",r,c,farbe:farbe||"#ffe9b0",leben:0.46,max:0.46});
+}
+function effektExplosion(r,c,farbe){
+	effekte.push({typ:"explosion",r,c,farbe:farbe||"#ffb347",leben:0.48,max:0.48});
+}
+function effektRegenbogen(r,c){
+	effekte.push({typ:"regenbogen",r,c,leben:0.6,max:0.6});
+}
+function effektText(x,y,text,farbe,groesse){
+	effekte.push({typ:"text",x,y,text,farbe:farbe||"#fff",groesse:groesse||22,leben:1,max:1,dy:0});
+}
+function effekteAktualisieren(dt){
+	for(const p of partikel){
+		p.leben-=dt;
+		p.x+=p.vx*dt; p.y+=p.vy*dt;
+		p.vx*=(1-1.6*dt); p.vy+=p.grav*dt; p.rot+=p.vr*dt;
+	}
+	if(partikel.length)partikel=partikel.filter(p=>p.leben>0);
+	for(const e of effekte){
+		e.leben-=dt;
+		if(e.typ==="text")e.dy+=54*dt;
+	}
+	if(effekte.length)effekte=effekte.filter(e=>e.leben>0);
+	erschuetterung*=Math.pow(0.0015,dt);
+	if(erschuetterung<0.15)erschuetterung=0;
+}
+function komboZeigen(text){
+	const el=$("kombo");
+	if(!el)return;
+	el.textContent=text;
+	el.classList.remove("an");
+	void el.offsetWidth;
+	el.classList.add("an");
+	komboTimer=1.05;
+}
+/* ------------------------------------------------------------------ Zeichnen: Steine */
+function rrPfad(c,x,y,w,h,r){
+	const b=Math.min(r,w/2,h/2);
+	c.beginPath();
+	c.moveTo(x+b,y);
+	c.arcTo(x+w,y,x+w,y+h,b);
+	c.arcTo(x+w,y+h,x,y+h,b);
+	c.arcTo(x,y+h,x,y,b);
+	c.arcTo(x,y,x+w,y,b);
+	c.closePath();
+}
+function vieleckPfad(c,punkte){
+	c.beginPath();
+	for(let i=0;i<punkte.length;i++){
+		const p=punkte[i];
+		if(i===0)c.moveTo(p[0],p[1]); else c.lineTo(p[0],p[1]);
+	}
+	c.closePath();
+}
+function pfadArt(c,art,R){
+	c.beginPath();
+	if(art===0){
+		// Smaragd: achteckiger Smaragdschliff
+		vieleckPfad(c,[[-0.6*R,-R],[0.6*R,-R],[R,-0.56*R],[R,0.56*R],[0.6*R,R],[-0.6*R,R],[-R,0.56*R],[-R,-0.56*R]]);
+	}else if(art===1){
+		// Rubin: runder Brillant
+		c.arc(0,0,R,0,PI2);
+	}else if(art===2){
+		// Saphir: Radiant-Schliff (Quadrat)
+		rrPfad(c,-0.86*R,-0.86*R,1.72*R,1.72*R,0.24*R);
+	}else if(art===3){
+		// Topas: Raute
+		vieleckPfad(c,[[0,-R],[0.84*R,0],[0,R],[-0.84*R,0]]);
+	}else if(art===4){
+		// Amethyst: Tropfen
+		c.moveTo(0,-R);
+		c.bezierCurveTo(0.42*R,-0.42*R,0.98*R,0.06*R,0.82*R,0.52*R);
+		c.bezierCurveTo(0.68*R,0.92*R,0.34*R,R,0,R);
+		c.bezierCurveTo(-0.34*R,R,-0.68*R,0.92*R,-0.82*R,0.52*R);
+		c.bezierCurveTo(-0.98*R,0.06*R,-0.42*R,-0.42*R,0,-R);
+		c.closePath();
+	}else{
+		// Aquamarin: Trillion (Dreieck)
+		vieleckPfad(c,[[0,-R],[0.93*R,0.72*R],[-0.93*R,0.72*R]]);
+	}
+}
+function zeichneFacetten(c,art,R){
+	c.save();
+	c.lineJoin="round";
+	if(art===0){
+		// Stufenfacetten eines Smaragdschliffs
+		c.fillStyle="rgba(255,255,255,.14)";
+		vieleckPfad(c,[[-0.6*R,-R],[0.6*R,-R],[0.42*R,-0.6*R],[-0.42*R,-0.6*R]]); c.fill();
+		c.fillStyle="rgba(0,0,0,.2)";
+		vieleckPfad(c,[[-0.6*R,R],[0.6*R,R],[0.42*R,0.6*R],[-0.42*R,0.6*R]]); c.fill();
+		for(const s of [0.7,0.44]){
+			vieleckPfad(c,[[-0.6*s*R,-s*R],[0.6*s*R,-s*R],[s*R,-0.56*s*R],[s*R,0.56*s*R],[0.6*s*R,s*R],[-0.6*s*R,s*R],[-s*R,0.56*s*R],[-s*R,-0.56*s*R]]);
+			c.strokeStyle="rgba(255,255,255,"+(s===0.7?.34:.24)+")"; c.lineWidth=1.5; c.stroke();
+		}
+		c.strokeStyle="rgba(0,0,0,.18)"; c.lineWidth=1;
+		c.beginPath(); c.moveTo(-0.6*R,-R); c.lineTo(-0.42*R,-0.6*R); c.moveTo(0.6*R,-R); c.lineTo(0.42*R,-0.6*R);
+		c.moveTo(-0.6*R,R); c.lineTo(-0.42*R,0.6*R); c.moveTo(0.6*R,R); c.lineTo(0.42*R,0.6*R); c.stroke();
+	}else if(art===1){
+		// Acht Brillant-Facetten
+		for(let i=0;i<8;i++){
+			const a1=-Math.PI/2+i*Math.PI/4,a2=a1+Math.PI/4;
+			c.beginPath(); c.moveTo(0,0);
+			c.lineTo(Math.cos(a1)*R*1.1,Math.sin(a1)*R*1.1);
+			c.lineTo(Math.cos(a2)*R*1.1,Math.sin(a2)*R*1.1);
+			c.closePath();
+			c.fillStyle=i%2?"rgba(255,255,255,.17)":"rgba(0,0,0,.14)";
+			c.fill();
+		}
+		c.beginPath();
+		for(let i=0;i<8;i++){
+			const a=-Math.PI/2+i*Math.PI/4;
+			const px=Math.cos(a)*R*0.52,py=Math.sin(a)*R*0.52;
+			if(i===0)c.moveTo(px,py); else c.lineTo(px,py);
+		}
+		c.closePath(); c.strokeStyle="rgba(255,255,255,.45)"; c.lineWidth=1.5; c.stroke();
+		c.beginPath();
+		for(let i=0;i<8;i++){
+			const a=-Math.PI/2+i*Math.PI/4;
+			c.moveTo(Math.cos(a)*R*0.52,Math.sin(a)*R*0.52);
+			c.lineTo(Math.cos(a)*R,Math.sin(a)*R);
+		}
+		c.strokeStyle="rgba(255,255,255,.22)"; c.lineWidth=1.2; c.stroke();
+	}else if(art===2){
+		// Radiantschliff: konzentrische Quadrate und Diagonalen
+		c.fillStyle="rgba(255,255,255,.15)";
+		vieleckPfad(c,[[-0.86*R,-0.86*R],[0.86*R,-0.86*R],[0,-0.05*R]]); c.fill();
+		c.fillStyle="rgba(0,0,0,.18)";
+		vieleckPfad(c,[[0.86*R,0.86*R],[-0.86*R,0.86*R],[0,0.05*R]]); c.fill();
+		const s=0.58*R;
+		rrPfad(c,-s,-s,2*s,2*s,0.12*R); c.strokeStyle="rgba(255,255,255,.4)"; c.lineWidth=1.6; c.stroke();
+		rrPfad(c,-s*0.5,-s*0.5,s,s,0.06*R); c.strokeStyle="rgba(255,255,255,.28)"; c.lineWidth=1.2; c.stroke();
+		c.strokeStyle="rgba(255,255,255,.24)"; c.lineWidth=1.2;
+		c.beginPath();
+		c.moveTo(-0.86*R,-0.86*R); c.lineTo(-s,-s); c.moveTo(0.86*R,-0.86*R); c.lineTo(s,-s);
+		c.moveTo(-0.86*R,0.86*R); c.lineTo(-s,s); c.moveTo(0.86*R,0.86*R); c.lineTo(s,s); c.stroke();
+	}else if(art===3){
+		// Rautenschliff
+		c.fillStyle="rgba(255,255,255,.18)";
+		vieleckPfad(c,[[0,-R],[-0.84*R,0],[0,0]]); c.fill();
+		c.fillStyle="rgba(0,0,0,.18)";
+		vieleckPfad(c,[[0,R],[0.84*R,0],[0,0]]); c.fill();
+		const s=0.55*R;
+		vieleckPfad(c,[[0,-s],[0.84*s,0],[0,s],[-0.84*s,0]]); c.strokeStyle="rgba(255,255,255,.44)"; c.lineWidth=1.6; c.stroke();
+		const s2=0.28*R;
+		vieleckPfad(c,[[0,-s2],[0.84*s2,0],[0,s2],[-0.84*s2,0]]); c.strokeStyle="rgba(255,255,255,.3)"; c.lineWidth=1.1; c.stroke();
+		c.strokeStyle="rgba(255,255,255,.2)"; c.lineWidth=1;
+		c.beginPath(); c.moveTo(0,-R); c.lineTo(0,R); c.moveTo(-0.84*R,0); c.lineTo(0.84*R,0); c.stroke();
+	}else if(art===4){
+		// Tropfenschliff
+		c.fillStyle="rgba(255,255,255,.14)";
+		c.beginPath(); c.moveTo(0,-R); c.bezierCurveTo(0.2*R,-0.35*R,-0.1*R,0.1*R,-0.7*R,0.25*R);
+		c.bezierCurveTo(-0.85*R,-0.05*R,-0.4*R,-0.45*R,0,-R); c.fill();
+		c.fillStyle="rgba(0,0,0,.16)";
+		c.beginPath(); c.moveTo(0,R); c.bezierCurveTo(0.45*R,0.94*R,0.8*R,0.55*R,0.82*R,0.3*R);
+		c.bezierCurveTo(0.4*R,0.7*R,0.1*R,0.85*R,0,R); c.fill();
+		c.save();
+		c.translate(0,0.22*R); c.scale(0.56,0.56); c.translate(0,-0.1*R);
+		c.moveTo(0,-R);
+		c.bezierCurveTo(0.42*R,-0.42*R,0.98*R,0.06*R,0.82*R,0.52*R);
+		c.bezierCurveTo(0.68*R,0.92*R,0.34*R,R,0,R);
+		c.bezierCurveTo(-0.34*R,R,-0.68*R,0.92*R,-0.82*R,0.52*R);
+		c.bezierCurveTo(-0.98*R,0.06*R,-0.42*R,-0.42*R,0,-R);
+		c.closePath();
+		c.strokeStyle="rgba(255,255,255,.44)"; c.lineWidth=2.4; c.stroke();
+		c.restore();
+		c.strokeStyle="rgba(255,255,255,.22)"; c.lineWidth=1.2;
+		c.beginPath(); c.moveTo(0,-R); c.quadraticCurveTo(0.5*R,0.1*R,0,R); c.stroke();
+	}else{
+		// Dreiecksschliff
+		c.fillStyle="rgba(255,255,255,.16)";
+		vieleckPfad(c,[[0,-R],[-0.93*R,0.72*R],[0,0.2*R]]); c.fill();
+		c.fillStyle="rgba(0,0,0,.16)";
+		vieleckPfad(c,[[0.93*R,0.72*R],[-0.93*R,0.72*R],[0,0.2*R]]); c.fill();
+		vieleckPfad(c,[[0,-0.3*R],[0.52*R,0.44*R],[-0.52*R,0.44*R]]);
+		c.strokeStyle="rgba(255,255,255,.42)"; c.lineWidth=1.6; c.stroke();
+		c.strokeStyle="rgba(255,255,255,.24)"; c.lineWidth=1.2;
+		c.beginPath();
+		c.moveTo(0,-R); c.lineTo(0,-0.3*R);
+		c.moveTo(0.93*R,0.72*R); c.lineTo(0.52*R,0.44*R);
+		c.moveTo(-0.93*R,0.72*R); c.lineTo(-0.52*R,0.44*R);
+		c.stroke();
+	}
+	c.restore();
+}
+const SPRITE_R=60, SPRITE_S=176;
+function zeichneSteinSprite(art,farbe,stil){
+	const c=document.createElement("canvas");
+	c.width=SPRITE_S; c.height=SPRITE_S;
+	const x=c.getContext("2d");
+	x.translate(SPRITE_S/2,SPRITE_S/2);
+	x.lineJoin="round"; x.lineCap="round";
+	const R=SPRITE_R;
+	// farbiger Schimmer hinter dem Stein (besonders bei Buben)
+	if(stil==="buben"){
+		x.save();
+		x.globalCompositeOperation="lighter";
+		const gl=x.createRadialGradient(0,0,R*0.3,0,0,R*1.42);
+		gl.addColorStop(0,rgba(farbe,.5)); gl.addColorStop(1,rgba(farbe,0));
+		x.fillStyle=gl; x.beginPath(); x.arc(0,0,R*1.42,0,PI2); x.fill();
+		x.restore();
+	}
+	// Grundkörper mit Farbverlauf
+	const g=x.createLinearGradient(-R*0.8,-R,R*0.8,R);
+	g.addColorStop(0,hell(farbe,.62));
+	g.addColorStop(0.32,hell(farbe,.16));
+	g.addColorStop(0.62,farbe);
+	g.addColorStop(0.86,dunkel(farbe,.42));
+	g.addColorStop(1,dunkel(farbe,.66));
+	x.save();
+	pfadArt(x,art,R);
+	x.fillStyle=g;
+	x.fill();
+	x.clip();
+	// innere Tiefe: Licht oben links, Schatten unten rechts
+	const rg=x.createRadialGradient(-R*0.36,-R*0.44,R*0.04,-R*0.08,-R*0.12,R*1.36);
+	rg.addColorStop(0,"rgba(255,255,255,.68)");
+	rg.addColorStop(0.28,"rgba(255,255,255,.16)");
+	rg.addColorStop(0.66,"rgba(0,0,0,0)");
+	rg.addColorStop(1,"rgba(0,0,0,.36)");
+	x.fillStyle=rg; x.fillRect(-SPRITE_S/2,-SPRITE_S/2,SPRITE_S,SPRITE_S);
+	zeichneFacetten(x,art,R);
+	// untere Glanzkante (Lichtbrechung)
+	const ug=x.createLinearGradient(0,R*0.35,0,R);
+	ug.addColorStop(0,rgba(farbe,0)); ug.addColorStop(1,hell(farbe,.55));
+	x.globalAlpha=0.34; x.fillStyle=ug; x.fillRect(-R,R*0.3,2*R,R);
+	x.globalAlpha=1;
+	x.restore();
+	// Konturen
+	x.save();
+	x.lineJoin="round";
+	pfadArt(x,art,R-0.8);
+	x.lineWidth=stil==="buben"?2.4:2;
+	x.strokeStyle=hell(farbe,.78); x.globalAlpha=0.85; x.stroke();
+	pfadArt(x,art,R);
+	x.lineWidth=1.3; x.strokeStyle="rgba(0,0,0,.48)"; x.globalAlpha=0.7; x.stroke();
+	x.restore();
+	// großer Glanzreflex oben links
+	x.save();
+	x.rotate(-0.42);
+	const sg=x.createRadialGradient(-R*0.32,-R*0.46,0,-R*0.32,-R*0.46,R*0.46);
+	sg.addColorStop(0,"rgba(255,255,255,.95)");
+	sg.addColorStop(0.45,"rgba(255,255,255,.34)");
+	sg.addColorStop(1,"rgba(255,255,255,0)");
+	x.fillStyle=sg;
+	x.beginPath(); x.ellipse(-R*0.32,-R*0.46,R*0.42,R*0.2,0,0,PI2); x.fill();
+	x.restore();
+	// kleiner klarer Lichtpunkt
+	x.fillStyle="rgba(255,255,255,.92)";
+	x.beginPath(); x.arc(R*0.3,-R*0.42,R*0.075,0,PI2); x.fill();
+	x.fillStyle="rgba(255,255,255,.55)";
+	x.beginPath(); x.arc(R*0.42,-R*0.3,R*0.04,0,PI2); x.fill();
+	return c;
+}
+function holeSprite(stil,art){
+	const k=stil+"|"+art;
+	if(sprites[k])return sprites[k];
+	const farbe=(STILE[stil]||STILE.normal).farben[art]||"#fff";
+	sprites[k]=zeichneSteinSprite(art,farbe,stil);
+	return sprites[k];
 }
 
-// ---------------------------------------------------------------- Ablauf
+function zeichneStern4(c,x,y,r,farbe,glanz){
+	c.save();
+	c.translate(x,y);
+	c.beginPath();
+	for(let i=0;i<8;i++){
+		const a=-Math.PI/2+i*Math.PI/4;
+		const rr=i%2?r*0.32:r;
+		const px=Math.cos(a)*rr,py=Math.sin(a)*rr;
+		if(i===0)c.moveTo(px,py); else c.lineTo(px,py);
+	}
+	c.closePath();
+	c.fillStyle=farbe;
+	c.shadowColor=farbe; c.shadowBlur=glanz==null?12:glanz;
+	c.fill();
+	c.restore();
+}
+
+function zeichneHyper(c,x,y,r,t){
+	c.save();
+	// Regenbogen-Aura
+	c.save();
+	c.globalCompositeOperation="lighter";
+	const gl=c.createRadialGradient(x,y,r*0.25,x,y,r*1.7);
+	gl.addColorStop(0,"rgba(255,255,255,.55)");
+	gl.addColorStop(0.42,"rgba(190,150,255,.34)");
+	gl.addColorStop(1,"rgba(0,0,0,0)");
+	c.fillStyle=gl; c.beginPath(); c.arc(x,y,r*1.7,0,PI2); c.fill();
+	c.restore();
+	// Kugel
+	c.beginPath(); c.arc(x,y,r*0.88,0,PI2); c.fillStyle="#f7f2ff"; c.fill();
+	c.save();
+	c.beginPath(); c.arc(x,y,r*0.86,0,PI2); c.clip();
+	c.translate(x,y); c.rotate(t*0.85);
+	const farben=["#ff4d6d","#ffb347","#ffe94d","#4dffb8","#4db8ff","#9d6bff","#ff6be0"];
+	const seg=PI2/14;
+	for(let i=0;i<14;i++){
+		c.beginPath(); c.moveTo(0,0); c.arc(0,0,r*1.05,i*seg,(i+1)*seg+0.02); c.closePath();
+		c.fillStyle=farben[i%farben.length]; c.globalAlpha=0.88; c.fill();
+	}
+	c.globalAlpha=1;
+	const rg=c.createRadialGradient(-r*0.3,-r*0.36,0,0,0,r*0.95);
+	rg.addColorStop(0,"rgba(255,255,255,.85)"); rg.addColorStop(0.4,"rgba(255,255,255,.12)"); rg.addColorStop(1,"rgba(0,0,0,.3)");
+	c.fillStyle=rg; c.beginPath(); c.arc(0,0,r,0,PI2); c.fill();
+	c.restore();
+	// Ring und rotierender Stern
+	c.strokeStyle="rgba(255,255,255,.9)"; c.lineWidth=r*0.1;
+	c.beginPath(); c.arc(x,y,r*0.56,0,PI2); c.stroke();
+	c.save(); c.translate(x,y); c.rotate(-t*1.3);
+	zeichneStern4(c,0,0,r*0.52,"#ffffff",16);
+	c.rotate(PI/4); zeichneStern4(c,0,0,r*0.28,"#fff6cc",8);
+	c.restore();
+	c.beginPath(); c.arc(x,y,r*0.88,0,PI2); c.lineWidth=r*0.09; c.strokeStyle="rgba(255,255,255,.88)"; c.stroke();
+	c.restore();
+}
+
+function zeichneFlammeOverlay(c,x,y,r,t,art){
+	const farbe=(STILE[stilWahl]||STILE.normal).farben[art]||"#ffb347";
+	const puls=0.78+0.22*Math.sin(t*6.2);
+	c.save();
+	c.globalCompositeOperation="lighter";
+	const gl=c.createRadialGradient(x,y,r*0.15,x,y,r*1.65*puls);
+	gl.addColorStop(0,"rgba(255,196,92,.55)");
+	gl.addColorStop(0.5,"rgba(255,110,40,.26)");
+	gl.addColorStop(1,"rgba(255,80,0,0)");
+	c.fillStyle=gl; c.beginPath(); c.arc(x,y,r*1.65*puls,0,PI2); c.fill();
+	c.restore();
+	// Flammenkranz
+	c.save();
+	c.translate(x,y);
+	for(let i=0;i<5;i++){
+		const a=-Math.PI/2+i*PI2/5+Math.sin(t*3+i)*0.08;
+		const fx=Math.cos(a)*r*0.74,fy=Math.sin(a)*r*0.74;
+		c.save(); c.translate(fx,fy); c.rotate(a+Math.PI/2);
+		c.beginPath();
+		c.moveTo(0,-r*0.24*puls);
+		c.quadraticCurveTo(r*0.17,0,0,r*0.2);
+		c.quadraticCurveTo(-r*0.17,0,0,-r*0.24*puls);
+		c.closePath();
+		c.fillStyle="rgba(255,190,80,.82)";
+		c.fill();
+		c.restore();
+	}
+	// Flammensymbol in der Mitte
+	const fg=c.createLinearGradient(0,-r*0.4,0,r*0.42);
+	fg.addColorStop(0,"#fff7d1"); fg.addColorStop(0.45,"#ffd05a"); fg.addColorStop(1,"#ff6a2a");
+	c.beginPath();
+	c.moveTo(0,-r*0.52*puls);
+	c.bezierCurveTo(r*0.36,-r*0.16,r*0.34,r*0.28,0,r*0.42);
+	c.bezierCurveTo(-r*0.34,r*0.28,-r*0.36,-r*0.16,0,-r*0.52*puls);
+	c.closePath();
+	c.fillStyle=fg;
+	c.shadowColor="#ffb347"; c.shadowBlur=9;
+	c.fill();
+	c.shadowBlur=0;
+	c.beginPath();
+	c.moveTo(0,-r*0.16);
+	c.bezierCurveTo(r*0.16,r*0.04,r*0.13,r*0.26,0,r*0.32);
+	c.bezierCurveTo(-r*0.13,r*0.26,-r*0.16,r*0.04,0,-r*0.16);
+	c.fillStyle="rgba(255,255,240,.92)";
+	c.fill();
+	c.restore();
+	// Ring
+	c.save();
+	c.strokeStyle="rgba(255,190,90,"+(0.5+0.3*puls).toFixed(2)+")";
+	c.lineWidth=2.2;
+	c.beginPath(); c.arc(x,y,r*0.95,puls*0.2,PI2+0.2); c.stroke();
+	c.restore();
+}
+
+function zeichneSternOverlay(c,x,y,r,t,art){
+	const farbe=(STILE[stilWahl]||STILE.normal).farben[art]||"#ffe08a";
+	const puls=0.8+0.2*Math.sin(t*5.4);
+	c.save();
+	c.globalCompositeOperation="lighter";
+	const gl=c.createRadialGradient(x,y,r*0.15,x,y,r*1.6*puls);
+	gl.addColorStop(0,"rgba(255,244,180,.55)");
+	gl.addColorStop(0.5,rgba(farbe,.28));
+	gl.addColorStop(1,"rgba(255,255,255,0)");
+	c.fillStyle=gl; c.beginPath(); c.arc(x,y,r*1.6*puls,0,PI2); c.fill();
+	c.restore();
+	c.save();
+	c.translate(x,y);
+	c.rotate(t*0.55);
+	c.globalAlpha=0.6+0.25*puls;
+	zeichneStern4(c,0,0,r*1.05,"#fff3c4",14);
+	c.rotate(-t*1.4);
+	c.globalAlpha=1;
+	zeichneStern4(c,0,0,r*0.6,"#ffffff",10);
+	c.restore();
+	c.save();
+	c.strokeStyle="rgba(255,236,170,"+(0.55+0.3*puls).toFixed(2)+")";
+	c.lineWidth=2;
+	c.beginPath(); c.arc(x,y,r*0.96,t*0.8,t*0.8+4.4); c.stroke();
+	c.beginPath(); c.arc(x,y,r*0.96,t*0.8+PI,t*0.8+PI+4.4); c.stroke();
+	c.restore();
+}
+/* ------------------------------------------------------------------ Zeichnen: Brett */
+let bgFunken=[];
+function baueBgFunken(){
+	bgFunken=[];
+	const r=new (function(){ let s=20261217; return function(){ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; })();
+	for(let i=0;i<18;i++){
+		bgFunken.push({x:14+r()*(W-28),y:14+r()*(H-28),p:r()*6.28,s:0.7+r()*1.6,g:0.5+r()*1.4});
+	}
+}
+function eckenSchmuck(x,st,name){
+	const ecken=[[15,15,1,1],[W-15,15,-1,1],[15,H-15,1,-1],[W-15,H-15,-1,-1]];
+	x.save();
+	x.lineCap="round";
+	for(const [px,py,sx,sy] of ecken){
+		if(name==="maedchen"){
+			// kleine Herzchen/Perlen an den Ecken
+			x.fillStyle="#ff8fbd";
+			x.beginPath(); x.arc(px+sx*5,py+sy*5,3.2,0,PI2); x.fill();
+			x.fillStyle="#fff";
+			x.beginPath(); x.arc(px+sx*5-1,py+sy*5-1,1.1,0,PI2); x.fill();
+			x.strokeStyle="#ffb3cf"; x.lineWidth=1.4;
+			x.beginPath(); x.moveTo(px+sx*12,py+sy*4); x.lineTo(px+sx*4,py+sy*12); x.stroke();
+		}else if(name==="buben"){
+			x.strokeStyle="#e0242f"; x.lineWidth=2.4; x.shadowColor="#e0242f"; x.shadowBlur=7;
+			x.beginPath(); x.moveTo(px+sx*15,py); x.lineTo(px,py); x.lineTo(px,py+sy*15); x.stroke();
+			x.shadowBlur=0;
+			x.fillStyle="#2ff5e8";
+			x.beginPath(); x.arc(px+sx*7,py+sy*7,1.6,0,PI2); x.fill();
+		}else{
+			x.strokeStyle=st.rahmen[0]; x.lineWidth=2.2;
+			x.beginPath(); x.moveTo(px+sx*16,py); x.lineTo(px,py); x.lineTo(px,py+sy*16); x.stroke();
+			x.fillStyle=st.rahmen[1];
+			x.save(); x.translate(px+sx*8,py+sy*8); x.rotate(Math.PI/4);
+			x.fillRect(-2.4,-2.4,4.8,4.8); x.restore();
+		}
+	}
+	x.restore();
+}
+function zeichneBrettHintergrund(name){
+	const st=STILE[name]||STILE.normal;
+	const c=document.createElement("canvas");
+	c.width=W*2; c.height=H*2;
+	const x=c.getContext("2d");
+	x.scale(2,2);
+	// äußerer Rahmenbereich
+	const aussen=x.createLinearGradient(0,0,W,H);
+	if(name==="maedchen"){
+		aussen.addColorStop(0,"#fff3f9"); aussen.addColorStop(0.5,"#ffd7e8"); aussen.addColorStop(1,"#f3b2cf");
+	}else if(name==="buben"){
+		aussen.addColorStop(0,"#2a2e36"); aussen.addColorStop(0.5,"#15171c"); aussen.addColorStop(1,"#0b0c0f");
+	}else{
+		aussen.addColorStop(0,"#2c7359"); aussen.addColorStop(0.5,"#154534"); aussen.addColorStop(1,"#0a251c");
+	}
+	rrPfad(x,0,0,W,H,22); x.fillStyle=aussen; x.fill();
+	// Tischfläche
+	const FR=11;
+	x.save();
+	rrPfad(x,FR,FR,W-2*FR,H-2*FR,15); x.clip();
+	const tisch=x.createLinearGradient(0,FR,0,H-FR);
+	tisch.addColorStop(0,st.tisch[0]); tisch.addColorStop(0.55,st.tisch[1]); tisch.addColorStop(1,st.tisch[2]);
+	x.fillStyle=tisch; x.fillRect(FR,FR,W-2*FR,H-2*FR);
+	// weicher Lichtschein von oben
+	const licht=x.createRadialGradient(W*0.5,H*0.05,10,W*0.5,H*0.12,W*0.78);
+	licht.addColorStop(0,name==="maedchen"?"rgba(255,255,255,.9)":name==="buben"?"rgba(120,180,255,.10)":"rgba(210,255,230,.22)");
+	licht.addColorStop(0.55,"rgba(255,255,255,.03)");
+	licht.addColorStop(1,"rgba(255,255,255,0)");
+	x.fillStyle=licht; x.fillRect(FR,FR,W-2*FR,H-2*FR);
+	// Kacheln
+	for(let r=0;r<N;r++)for(let c2=0;c2<N;c2++){
+		const px=RAND+c2*ZELLE,py=RAND+r*ZELLE,inn=2.4;
+		rrPfad(x,px+inn,py+inn,ZELLE-2*inn,ZELLE-2*inn,9);
+		x.fillStyle=(r+c2)%2?st.kachelA:st.kachelB;
+		x.fill();
+		x.strokeStyle=st.kachelRand; x.lineWidth=1; x.stroke();
+		// feine Lichtkante oben
+		x.save();
+		rrPfad(x,px+inn+6,py+inn,ZELLE-2*inn-12,3,1.5);
+		x.fillStyle=st.kante; x.globalAlpha=0.36; x.fill();
+		x.restore();
+	}
+	// Tiefe / Vignette
+	const vig=x.createRadialGradient(W/2,H/2,100,W/2,H/2,340);
+	vig.addColorStop(0,"rgba(0,0,0,0)"); vig.addColorStop(1,st.vignette);
+	x.fillStyle=vig; x.fillRect(FR,FR,W-2*FR,H-2*FR);
+	x.restore();
+	// doppelte Rahmenlinie
+	const rg=x.createLinearGradient(0,0,W,H);
+	rg.addColorStop(0,st.rahmen[0]); rg.addColorStop(0.28,st.rahmen[1]); rg.addColorStop(0.52,st.rahmen[2]);
+	rg.addColorStop(0.76,st.rahmen[1]); rg.addColorStop(1,st.rahmen[0]);
+	x.save(); x.lineJoin="round";
+	rrPfad(x,5.5,5.5,W-11,H-11,18);
+	x.strokeStyle=rg; x.lineWidth=6; x.stroke();
+	rrPfad(x,10.2,10.2,W-20.4,H-20.4,13.5);
+	x.strokeStyle=name==="buben"?"rgba(224,36,47,.55)":name==="maedchen"?"rgba(255,255,255,.9)":"rgba(0,0,0,.35)";
+	x.lineWidth=1.3; x.stroke();
+	x.restore();
+	eckenSchmuck(x,st,name);
+	return c;
+}
+function zeichneHintergrundEffekte(t){
+	if(!bgFunken.length)baueBgFunken();
+	// wandernder Lichtschein
+	ctx.save();
+	ctx.globalCompositeOperation="lighter";
+	const bx=((t*36)%(W+280))-180;
+	const lg=ctx.createLinearGradient(bx,0,bx+170,H*0.55);
+	lg.addColorStop(0,"rgba(255,255,255,0)");
+	lg.addColorStop(0.5,stilWahl==="buben"?"rgba(120,200,255,.045)":stilWahl==="maedchen"?"rgba(255,255,255,.28)":"rgba(255,246,210,.055)");
+	lg.addColorStop(1,"rgba(255,255,255,0)");
+	ctx.fillStyle=lg;
+	rrPfad(ctx,12,12,W-24,H-24,14); ctx.fill();
+	ctx.restore();
+	// Funkeln
+	const st=STILE[stilWahl]||STILE.normal;
+	ctx.save();
+	for(const f of bgFunken){
+		const a=Math.max(0,Math.sin(t*f.g+f.p));
+		if(a<0.55)continue;
+		const al=(a-0.55)/0.45;
+		const s=f.s*(0.6+al*0.9);
+		ctx.globalAlpha=al*0.5;
+		ctx.fillStyle=st.funke;
+		ctx.beginPath();
+		if(st.sterne){
+			ctx.moveTo(f.x,f.y-s*2.2); ctx.lineTo(f.x+s*0.6,f.y); ctx.lineTo(f.x,f.y+s*2.2); ctx.lineTo(f.x-s*0.6,f.y); ctx.closePath();
+		}else{
+			ctx.arc(f.x,f.y,s*1.1,0,PI2);
+		}
+		ctx.fill();
+	}
+	ctx.restore();
+	// rote Warnung bei knapper Zeit
+	if(!amStart&&phase!=="start"&&phase!=="ende"&&phase!=="online-ende"&&!pausiert){
+		const rest=zeitAnzeige();
+		if(rest<=10&&rest>0&&(!onlineModus||onlineRundeAktiv)){
+			const p=0.5+0.5*Math.sin(t*7);
+			const vg=ctx.createRadialGradient(W/2,H/2,150,W/2,H/2,360);
+			vg.addColorStop(0,"rgba(255,60,40,0)");
+			vg.addColorStop(1,"rgba(255,50,30,"+(0.10+0.14*p).toFixed(3)+")");
+			ctx.fillStyle=vg; rrPfad(ctx,12,12,W-24,H-24,14); ctx.fill();
+		}
+	}
+}
+
+function zeichneSteinAn(gem,x,y,skala,alpha,rot){
+	if(!gem||alpha<=0)return;
+	const r=ZELLE*0.455*(skala==null?1:skala);
+	ctx.save();
+	ctx.globalAlpha=alpha;
+	// Bodenschatten für räumliche Wirkung
+	if(!pausiert){
+		ctx.save();
+		ctx.globalAlpha=alpha*0.4;
+		ctx.fillStyle="#000";
+		ctx.beginPath(); ctx.ellipse(x+2,y+r*0.86,r*0.82,r*0.32,0,0,PI2); ctx.fill();
+		ctx.restore();
+	}
+	ctx.translate(x,y);
+	if(rot)ctx.rotate(rot);
+	if(gem.spez==="hyper"){
+		zeichneHyper(ctx,0,0,r,globalT);
+	}else{
+		const sp=holeSprite(stilWahl,gem.art);
+		const g=SPRITE_S*(r/SPRITE_R);
+		ctx.drawImage(sp,-g/2,-g/2,g,g);
+		if(gem.spez==="flamme")zeichneFlammeOverlay(ctx,0,0,r,globalT,gem.art);
+		else if(gem.spez==="stern")zeichneSternOverlay(ctx,0,0,r,globalT,gem.art);
+	}
+	ctx.restore();
+}
+
+function zeichneAuswahlMarkierung(t){
+	if(!auswahl)return;
+	const [r,c]=auswahl;
+	const {x,y}=zelleMitte(r,c);
+	const st=STILE[stilWahl]||STILE.normal;
+	const puls=0.5+0.5*Math.sin(t*5.4);
+	ctx.save();
+	// Rahmen mit Leuchten
+	ctx.save();
+	ctx.shadowColor=st.akzent; ctx.shadowBlur=12+6*puls;
+	rrPfad(ctx,x-ZELLE/2+2.6,y-ZELLE/2+2.6,ZELLE-5.2,ZELLE-5.2,10);
+	ctx.strokeStyle=st.akzent; ctx.lineWidth=2.6; ctx.globalAlpha=0.72+0.28*puls; ctx.stroke();
+	ctx.restore();
+	// Ecken
+	ctx.strokeStyle=stilWahl==="maedchen"?"#ffffff":"#ffffff";
+	ctx.globalAlpha=0.85; ctx.lineWidth=2; ctx.lineCap="round";
+	const e=8, px=x-ZELLE/2+2.6, py=y-ZELLE/2+2.6, qx=x+ZELLE/2-2.6, qy=y+ZELLE/2-2.6;
+	ctx.beginPath();
+	ctx.moveTo(px+e,py); ctx.lineTo(px,py); ctx.lineTo(px,py+e);
+	ctx.moveTo(qx-e,py); ctx.lineTo(qx,py); ctx.lineTo(qx,py+e);
+	ctx.moveTo(px+e,qy); ctx.lineTo(px,qy); ctx.lineTo(px,qy-e);
+	ctx.moveTo(qx-e,qy); ctx.lineTo(qx,qy); ctx.lineTo(qx,qy-e);
+	ctx.stroke();
+	// mögliche Tauschziele dezent anzeigen
+	if(auswahlZiele){
+		for(const k of auswahlZiele){
+			const zr=Math.floor(k/N),zc=k%N;
+			const p=zelleMitte(zr,zc);
+			const istZiel=zug&&zug.ziehen&&zug.ziel&&zug.ziel[0]===zr&&zug.ziel[1]===zc;
+			ctx.save();
+			rrPfad(ctx,p.x-ZELLE/2+5,p.y-ZELLE/2+5,ZELLE-10,ZELLE-10,9);
+			ctx.fillStyle=rgba(st.akzent,istZiel?0.20:0.07+0.05*puls);
+			ctx.fill();
+			ctx.strokeStyle=rgba(st.akzent,istZiel?0.85:0.34+0.2*puls);
+			ctx.lineWidth=istZiel?2:1.2;
+			ctx.setLineDash(istZiel?[]:[4,4]);
+			ctx.stroke();
+			ctx.restore();
+		}
+	}
+	ctx.restore();
+}
+
+function partikelZeichnen(){
+	if(!partikel.length)return;
+	ctx.save();
+	for(const p of partikel){
+		const a=Math.max(0,Math.min(1,p.leben/p.max));
+		ctx.globalAlpha=a;
+		ctx.save();
+		ctx.translate(p.x,p.y);
+		if(p.form==="splitter"){
+			ctx.rotate(p.rot);
+			ctx.fillStyle=p.farbe;
+			ctx.beginPath();
+			ctx.moveTo(-p.gr,p.gr*0.5); ctx.lineTo(p.gr*1.1,0); ctx.lineTo(-p.gr*0.4,p.gr); ctx.closePath();
+			ctx.fill();
+		}else{
+			ctx.globalCompositeOperation="lighter";
+			ctx.fillStyle=p.farbe;
+			ctx.shadowColor=p.farbe; ctx.shadowBlur=8;
+			ctx.beginPath(); ctx.arc(0,0,p.gr*0.7,0,PI2); ctx.fill();
+		}
+		ctx.restore();
+	}
+	ctx.restore();
+}
+function effekteZeichnen(){
+	if(!effekte.length)return;
+	ctx.save();
+	for(const e of effekte){
+		const p=Math.max(0,Math.min(1,1-e.leben/e.max));
+		if(e.typ==="ring"){
+			const rr=e.r+(e.maxR-e.r)*(1-Math.pow(1-p,2.4));
+			ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=(1-p)*0.85;
+			ctx.strokeStyle=e.farbe; ctx.lineWidth=4.5*(1-p)+1;
+			ctx.shadowColor=e.farbe; ctx.shadowBlur=12;
+			ctx.beginPath(); ctx.arc(e.x,e.y,rr,0,PI2); ctx.stroke(); ctx.restore();
+		}else if(e.typ==="kreuz"){
+			const {x,y}=zelleMitte(e.r,e.c);
+			const laenge=W;
+			const a=(1-p);
+			ctx.save(); ctx.globalCompositeOperation="lighter";
+			const lg=ctx.createLinearGradient(0,y-13,0,y+13);
+			lg.addColorStop(0,"rgba(255,255,255,0)"); lg.addColorStop(0.5,rgba(e.farbe,0.85*a)); lg.addColorStop(1,"rgba(255,255,255,0)");
+			ctx.fillStyle=lg; ctx.fillRect(10,y-13,laenge-20,26);
+			const sg=ctx.createLinearGradient(x-13,0,x+13,0);
+			sg.addColorStop(0,"rgba(255,255,255,0)"); sg.addColorStop(0.5,rgba(e.farbe,0.85*a)); sg.addColorStop(1,"rgba(255,255,255,0)");
+			ctx.fillStyle=sg; ctx.fillRect(x-13,10,26,laenge-20);
+			const w=24*(1-p)+4;
+			ctx.fillStyle=rgba("#ffffff",0.9*a);
+			ctx.fillRect(10,y-w/6,laenge-20,w/3);
+			ctx.fillRect(x-w/6,10,w/3,laenge-20);
+			ctx.restore();
+		}else if(e.typ==="explosion"){
+			const {x,y}=zelleMitte(e.r,e.c);
+			ctx.save(); ctx.globalCompositeOperation="lighter";
+			const rr=10+ZELLE*(1-Math.pow(1-p,2))*1.55;
+			const gr=ctx.createRadialGradient(x,y,0,x,y,rr);
+			gr.addColorStop(0,"rgba(255,250,220,"+(0.9*(1-p)).toFixed(3)+")");
+			gr.addColorStop(0.45,rgba("#ffb347",0.7*(1-p)));
+			gr.addColorStop(1,"rgba(255,80,0,0)");
+			ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(x,y,rr,0,PI2); ctx.fill();
+			ctx.strokeStyle="rgba(255,236,170,"+(0.8*(1-p)).toFixed(3)+")"; ctx.lineWidth=2.5*(1-p)+0.6;
+			ctx.beginPath(); ctx.arc(x,y,rr,0,PI2); ctx.stroke();
+			ctx.restore();
+		}else if(e.typ==="regenbogen"){
+			const {x,y}=zelleMitte(e.r,e.c);
+			ctx.save(); ctx.globalCompositeOperation="lighter";
+			const farben=["#ff4d6d","#ffb347","#ffe94d","#4dffb8","#4db8ff","#9d6bff"];
+			for(let i=0;i<farben.length;i++){
+				const rr=14+(1-Math.pow(1-p,2))*(W*0.55)+i*5;
+				ctx.globalAlpha=(1-p)*0.62;
+				ctx.strokeStyle=farben[i]; ctx.lineWidth=5;
+				ctx.beginPath(); ctx.arc(x,y,rr,0,PI2); ctx.stroke();
+			}
+			ctx.restore();
+		}else if(e.typ==="text"){
+			ctx.save();
+			ctx.globalAlpha=Math.max(0,1-p*p);
+			const sc=1+0.25*Math.max(0,1-p*5);
+			ctx.translate(e.x,e.y-e.dy);
+			ctx.scale(sc,sc);
+			ctx.font="bold "+e.groesse+"px 'Trebuchet MS','Segoe UI',system-ui,sans-serif";
+			ctx.textAlign="center"; ctx.textBaseline="middle";
+			ctx.lineJoin="round";
+			ctx.strokeStyle="rgba(0,0,0,.7)"; ctx.lineWidth=4.5;
+			ctx.strokeText(e.text,0,0);
+			ctx.fillStyle=e.farbe; ctx.fillText(e.text,0,0);
+			ctx.restore();
+		}
+	}
+	ctx.restore();
+}
+
+/* ------------------------------------------------------------------ Zeichnen: Haupt */
+function zeichne(t){
+	if(brettBgStil!==stilWahl||!brettBg){
+		brettBg=zeichneBrettHintergrund(stilWahl);
+		brettBgStil=stilWahl;
+		sprites={};
+	}
+	ctx.setTransform(dpr,0,0,dpr,0,0);
+	ctx.clearRect(0,0,W,H);
+	ctx.drawImage(brettBg,0,0,W,H);
+	zeichneHintergrundEffekte(t);
+
+	let sx=0,sy=0;
+	if(erschuetterung>0){
+		sx=(Math.random()-0.5)*erschuetterung;
+		sy=(Math.random()-0.5)*erschuetterung;
+	}
+	ctx.save();
+	ctx.translate(sx,sy);
+
+	const animAktiv=anim&&!amStart;
+	if(phase==="tausch"&&animAktiv&&anim.typ==="tausch"){
+		const p=easeInOut(anim.p);
+		const a=anim.a,b=anim.b;
+		for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+			if((r===a[0]&&c===a[1])||(r===b[0]&&c===b[1]))continue;
+			const g=feld[r][c];
+			if(g){ const m=zelleMitte(r,c); zeichneSteinAn(g,m.x,m.y,1,1,0); }
+		}
+		const ma=zelleMitte(a[0],a[1]),mb=zelleMitte(b[0],b[1]);
+		const gA=feld[a[0]][a[1]],gB=feld[b[0]][b[1]];
+		if(gA)zeichneSteinAn(gA,ma.x+(mb.x-ma.x)*(1-p),ma.y+(mb.y-ma.y)*(1-p),1.06,1,0);
+		if(gB)zeichneSteinAn(gB,mb.x+(ma.x-mb.x)*(1-p),mb.y+(ma.y-mb.y)*(1-p),1.06,1,0);
+	}else if(phase==="clear"&&animAktiv&&anim.typ==="clear"){
+		for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+			const g=feld[r][c];
+			if(g){ const m=zelleMitte(r,c); zeichneSteinAn(g,m.x,m.y,1,1,0); }
+		}
+		const e=easeOut(anim.p), alpha=Math.max(0,1-anim.p*anim.p);
+		for(const s of anim.snaps){
+			const m=zelleMitte(s.r,s.c);
+			zeichneSteinAn(s.gem,m.x,m.y,1+0.34*e,alpha,s.dreh*e);
+			if(anim.p<0.55){
+				ctx.save(); ctx.globalCompositeOperation="lighter";
+				ctx.globalAlpha=(1-anim.p/0.55)*0.85;
+				const gl=ctx.createRadialGradient(m.x,m.y,2,m.x,m.y,ZELLE*0.72);
+				gl.addColorStop(0,"rgba(255,255,255,.95)"); gl.addColorStop(1,"rgba(255,255,255,0)");
+				ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(m.x,m.y,ZELLE*0.72,0,PI2); ctx.fill();
+				ctx.restore();
+			}
+		}
+	}else if(phase==="fall"&&animAktiv&&anim.typ==="fall"){
+		const imFall=new Set(anim.fallend.map(f=>f.gem.id));
+		for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+			const g=feld[r][c];
+			if(g&&!imFall.has(g.id)){ const m=zelleMitte(r,c); zeichneSteinAn(g,m.x,m.y,1,1,0); }
+		}
+		const e=easeOutCubic(anim.p);
+		const basisY=RAND+ZELLE/2;
+		for(const f of anim.fallend){
+			const y=basisY+(f.vonR+(f.nachR-f.vonR)*e)*ZELLE;
+			const x=RAND+f.c*ZELLE+ZELLE/2;
+			// kleiner Aufprall-Stauch kurz vor dem Ziel
+			const rest=1-e;
+			const skala=1+Math.min(0.06,rest*0.2);
+			zeichneSteinAn(f.gem,x,y,skala,1,0);
+		}
+	}else if(phase==="mischen"&&animAktiv&&anim.typ==="mischen"){
+		const p=anim.p, w=Math.sin(p*Math.PI);
+		ctx.save();
+		ctx.translate(W/2,H/2);
+		ctx.rotate(w*0.16);
+		ctx.scale(1-0.2*w,1-0.2*w);
+		ctx.translate(-W/2,-H/2);
+		for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+			const g=feld[r][c];
+			if(g){ const m=zelleMitte(r,c); zeichneSteinAn(g,m.x,m.y,1,1-0.35*w,0); }
+		}
+		ctx.restore();
+		ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=w*0.35;
+		const rg=ctx.createRadialGradient(W/2,H/2,20,W/2,H/2,W*0.6);
+		rg.addColorStop(0,"rgba(255,255,255,.9)"); rg.addColorStop(0.5,"rgba(180,230,255,.3)"); rg.addColorStop(1,"rgba(255,255,255,0)");
+		ctx.fillStyle=rg; rrPfad(ctx,12,12,W-24,H-24,14); ctx.fill();
+		ctx.restore();
+	}else{
+		// Ruhezustand (auch mit Zieh-Vorschau und Auswahl)
+		let ziehA=null,ziehB=null;
+		if(zug&&zug.ziehen&&auswahl&&zug.vx!=null){
+			ziehA={r:auswahl[0],c:auswahl[1],dx:zug.vx,dy:zug.vy};
+			if(zug.ziel)ziehB={r:zug.ziel[0],c:zug.ziel[1],dx:-zug.vx*0.34,dy:-zug.vy*0.34};
+		}
+		for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+			const g=feld[r][c];
+			if(!g)continue;
+			const m=zelleMitte(r,c);
+			let x=m.x,y=m.y,skala=1;
+			if(ziehA&&ziehA.r===r&&ziehA.c===c){ x+=ziehA.dx; y+=ziehA.dy; skala=1.07; }
+			else if(ziehB&&ziehB.r===r&&ziehB.c===c){ x+=ziehB.dx; y+=ziehB.dy; }
+			else if(!ziehA&&auswahl&&auswahl[0]===r&&auswahl[1]===c&&(phase==="ruhe")){
+				y+=Math.sin(t*5.2)*1.1;
+				skala=1.06;
+			}
+			zeichneSteinAn(g,x,y,skala,1,0);
+		}
+		if(auswahl&&phase==="ruhe"&&!pausiert&&darfBewegen())zeichneAuswahlMarkierung(t);
+	}
+
+	partikelZeichnen();
+	effekteZeichnen();
+	ctx.restore();
+}
+
+function easeOut(p){ p=Math.max(0,Math.min(1,p)); return 1-Math.pow(1-p,3); }
+function easeOutCubic(p){ p=Math.max(0,Math.min(1,p)); return 1-Math.pow(1-p,3); }
+function easeInOut(p){ p=Math.max(0,Math.min(1,p)); return p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2; }
+/* ------------------------------------------------------------------ Ablauf */
+function darfBewegen(){
+	if(amStart||pausiert)return false;
+	if(phase!=="ruhe")return false;
+	if(onlineModus)return onlineLaeuft();
+	return true;
+}
+function tempoFaktor(){
+	if(onlineModus)return 1;
+	return Math.min(1.45,1+0.05*(stufe-1));
+}
+function dauerFuer(ms){ return Math.max(70,ms/tempoFaktor()); }
+function zeitBonusProStein(){ return Math.max(0.12,0.55/(1+0.10*(stufe-1))); }
+
+function haeufigsteArt(){
+	const zaehler=new Array(ARTEN).fill(0);
+	for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+		const g=feld[r][c];
+		if(g&&g.art>=0)zaehler[g.art]++;
+	}
+	let beste=0,wert=-1;
+	for(let i=0;i<ARTEN;i++)if(zaehler[i]>wert){wert=zaehler[i];beste=i;}
+	return beste;
+}
+
+// löst Spezialsteine aus, die in den Trefferzellen liegen, und erweitert die
+// Treffermenge um Explosionen, Kreuzstrahlen und Hyper-Effekte.
+function expandiereEffekte(zellen,effListe,info,ueberspringen){
+	const ausgeloest=new Set();
+	let offen=Array.from(zellen);
+	while(offen.length){
+		const k=offen.pop();
+		if(ausgeloest.has(k))continue;
+		ausgeloest.add(k);
+		if(ueberspringen&&ueberspringen.has(k))continue;
+		const r=Math.floor(k/N),c=k%N;
+		const g=feld[r][c];
+		if(!g||!g.spez)continue;
+		const neu=[];
+		const add=(rr,cc)=>{
+			if(rr<0||rr>=N||cc<0||cc>=N)return;
+			const kk=key(rr,cc);
+			if(!zellen.has(kk)){ zellen.add(kk); neu.push(kk); }
+		};
+		const mitte=zelleMitte(r,c);
+		if(g.spez==="flamme"){
+			for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)add(r+dr,c+dc);
+			effListe.push({typ:"explosion",r,c,farbe:(STILE[stilWahl]||STILE.normal).farben[g.art]});
+			effektRing(mitte.x,mitte.y,8,(STILE[stilWahl]||STILE.normal).farben[g.art]||"#ffb347",0.42,ZELLE*1.9);
+			partikelSpawn(mitte.x,mitte.y,"#ffb347",18,1.5,false);
+			partikelSpawn(mitte.x,mitte.y,"#fff1c4",10,1.2,false);
+			info.spezialTreffer++;
+			erschuetterung=Math.max(erschuetterung,6);
+		}else if(g.spez==="stern"){
+			for(let cc=0;cc<N;cc++)add(r,cc);
+			for(let rr=0;rr<N;rr++)add(rr,c);
+			effListe.push({typ:"kreuz",r,c,farbe:(STILE[stilWahl]||STILE.normal).akzent});
+			for(let i=0;i<N;i+=2){
+				partikelSpawn(zelleMitte(r,i).x,zelleMitte(r,i).y,"#fff3c4",2,0.8,false);
+				partikelSpawn(zelleMitte(i,c).x,zelleMitte(i,c).y,"#fff3c4",2,0.8,false);
+			}
+			info.spezialTreffer++;
+			erschuetterung=Math.max(erschuetterung,7);
+		}else if(g.spez==="hyper"){
+			const art=haeufigsteArt();
+			for(let rr=0;rr<N;rr++)for(let cc=0;cc<N;cc++){
+				const h=feld[rr][cc];
+				if(h&&h.art===art)add(rr,cc);
+			}
+			effListe.push({typ:"regenbogen",r,c});
+			effektRing(mitte.x,mitte.y,10,"#ffffff",0.5,W*0.52);
+			partikelSpawn(mitte.x,mitte.y,"#ffffff",16,1.4,true);
+			info.spezialTreffer++;
+			erschuetterung=Math.max(erschuetterung,9);
+		}
+		for(const kk of neu)offen.push(kk);
+	}
+}
+
+/* Punkte, Partikel, Klang der Treffer und Start der Auflöse-Animation. */
+function starteClearRunde(zellen,spawns,kaskadeJetzt,opt){
+	opt=opt||{};
+	kaskade=Math.max(1,kaskadeJetzt||1);
+	const effListe=opt.effekte||[];
+	const info={spezialTreffer:0};
+	expandiereEffekte(zellen,effListe,info,opt.ueberspringen);
+	const spawnsN=spawns||[];
+	const snaps=[];
+	for(const k of zellen){
+		const r=Math.floor(k/N),c=k%N;
+		const g=feld[r][c];
+		if(!g)continue;
+		snaps.push({r,c,gem:g,dreh:(Math.random()-0.5)*0.55});
+		feld[r][c]=null;
+	}
+	const anzahl=snaps.length;
+	if(!anzahl){ phase="ruhe"; return; }
+	let extra=0,spawnText="";
+	for(const s of spawnsN){
+		if(s.typ==="flamme"){ extra+=60; spawnText="FLAMMENSTEIN!"; }
+		else if(s.typ==="stern"){ extra+=100; spawnText="STERNSTEIN!"; }
+		else if(s.typ==="hyper"){ extra+=200; spawnText="HYPERSTEIN!"; }
+	}
+	const gewinn=PUNKTE_JE_STEIN*anzahl*kaskade+extra;
+	punkte+=gewinn;
+	besteKombo=Math.max(besteKombo,kaskade);
+	stufe=1+Math.floor(punkte/1200);
+	if(!onlineModus)zeit=Math.min(STARTZEIT,zeit+zeitBonusProStein()*anzahl);
+	spezialAnzahl+=info.spezialTreffer+spawnsN.length;
+	// Funken und Splitter
+	let sx=0,sy=0;
+	const farben=(STILE[stilWahl]||STILE.normal).farben;
+	for(const s of snaps){
+		const m=zelleMitte(s.r,s.c);
+		sx+=m.x; sy+=m.y;
+		const farbe=farben[Math.max(0,s.gem.art)]||"#ffffff";
+		if(s.gem.spez==="hyper"){
+			for(let i=0;i<7;i++)partikelSpawn(m.x,m.y,farben[i%farben.length],2,1.2,false);
+		}else{
+			partikelSpawn(m.x,m.y,farbe,s.gem.spez?14:8,s.gem.spez?1.35:1,!!s.gem.spez);
+		}
+	}
+	sx/=anzahl; sy/=anzahl;
+	effektRing(sx,sy,10,(STILE[stilWahl]||STILE.normal).akzent,0.36,ZELLE*(1.8+anzahl*0.24));
+	effektText(sx,sy-ZELLE*0.15,"+"+zahlText(gewinn),kaskade>1?"#ffe9a0":"#ffffff",kaskade>2?27:22);
+	if(spawnText)effektText(sx,sy-ZELLE*1.05,spawnText,"#ffe08a",19);
+	if(kaskade>=2)komboZeigen("KOMBO ×"+kaskade);
+	else if(opt.komboText)komboZeigen(opt.komboText);
+	if(onlineModus)syncMerken();
+	phase="clear";
+	anim={typ:"clear",p:0,dauer:dauerFuer(255+Math.min(120,anzahl*4)),snaps,spawns:spawnsN,effekte:effListe};
+	aktualisiereWerte();
+}
+
+/* Direkte Spezialkombination nach einem Tausch (Sonderfälle ohne Reihe). */
+function starteDirektSonder(a,b){
+	const pa=a,pb=b;
+	const g1=feld[pa[0]][pa[1]],g2=feld[pb[0]][pb[1]];
+	if(!g1||!g2)return;
+	const zellen=new Set(),ueberspringen=new Set(),effListe=[];
+	let komboText="";
+	const add=(r,c)=>{ if(r>=0&&r<N&&c>=0&&c<N)zellen.add(key(r,c)); };
+	const hyper1=g1.spez==="hyper",hyper2=g2.spez==="hyper";
+	if(hyper1&&hyper2){
+		for(let r=0;r<N;r++)for(let c=0;c<N;c++)add(r,c);
+		ueberspringen.add(key(pa[0],pa[1])); ueberspringen.add(key(pb[0],pb[1]));
+		effListe.push({typ:"regenbogen",r:pa[0],c:pa[1]});
+		komboText="SUPERNOVA!"; erschuetterung=14;
+	}else if(hyper1||hyper2){
+		const hp=hyper1?pa:pb, op=hyper1?pb:pa;
+		const anderer=hyper1?g2:g1;
+		ueberspringen.add(key(hp[0],hp[1]));
+		add(hp[0],hp[1]);
+		if(anderer.spez==="flamme"||anderer.spez==="stern"){
+			for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+				const g=feld[r][c];
+				if(g&&g.art===anderer.art&&g.spez!=="hyper"){ g.spez=anderer.spez; add(r,c); }
+			}
+			komboText=anderer.spez==="flamme"?"REGENBOGEN-FLAMME!":"REGENBOGEN-STERN!";
+			erschuetterung=12;
+		}else{
+			for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+				const g=feld[r][c];
+				if(g&&g.art===anderer.art)add(r,c);
+			}
+			effListe.push({typ:"regenbogen",r:hp[0],c:hp[1]});
+			komboText="HYPER-BLITZ!"; erschuetterung=9;
+		}
+		const m=zelleMitte(op[0],op[1]);
+		effektRing(m.x,m.y,10,"#ffffff",0.5,W*0.5);
+	}else{
+		const s1=g1.spez,s2=g2.spez;
+		const hatFlamme=s1==="flamme"||s2==="flamme";
+		const hatStern=s1==="stern"||s2==="stern";
+		ueberspringen.add(key(pa[0],pa[1])); ueberspringen.add(key(pb[0],pb[1]));
+		const posFlamme=s1==="flamme"?pa:(s2==="flamme"?pb:null);
+		const posStern=s1==="stern"?pa:(s2==="stern"?pb:null);
+		if(hatFlamme&&hatStern){
+			const rF=posFlamme[0],cF=posFlamme[1],rS=posStern[0],cS=posStern[1];
+			for(let r=Math.max(0,rF-1);r<=Math.min(N-1,rF+1);r++)for(let c=0;c<N;c++)add(r,c);
+			for(let r=Math.max(0,rS-1);r<=Math.min(N-1,rS+1);r++)for(let c=0;c<N;c++)add(r,c);
+			for(let c=Math.max(0,cF-1);c<=Math.min(N-1,cF+1);c++)for(let r=0;r<N;r++)add(r,c);
+			for(let c=Math.max(0,cS-1);c<=Math.min(N-1,cS+1);c++)for(let r=0;r<N;r++)add(r,c);
+			effListe.push({typ:"explosion",r:rF,c:cF,farbe:"#ffb347"});
+			effListe.push({typ:"kreuz",r:rS,c:cS,farbe:"#ffe08a"});
+			komboText="FEUERSTERN!"; erschuetterung=13;
+		}else if(hatFlamme){
+			const r1=pa[0],r2=pb[0],c1=pa[1],c2=pb[1];
+			for(let r=Math.max(0,Math.min(r1,r2)-2);r<=Math.min(N-1,Math.max(r1,r2)+2);r++)
+				for(let c=Math.max(0,Math.min(c1,c2)-2);c<=Math.min(N-1,Math.max(c1,c2)+2);c++)add(r,c);
+			effListe.push({typ:"explosion",r:pa[0],c:pa[1],farbe:"#ffb347"});
+			effListe.push({typ:"explosion",r:pb[0],c:pb[1],farbe:"#ffb347"});
+			komboText="DOPPEL-FLAMME!"; erschuetterung=11;
+		}else{
+			for(let c=0;c<N;c++){ add(pa[0],c); add(pb[0],c); }
+			for(let r=0;r<N;r++){ add(r,pa[1]); add(r,pb[1]); }
+			effListe.push({typ:"kreuz",r:pa[0],c:pa[1],farbe:"#ffe08a"});
+			effListe.push({typ:"kreuz",r:pb[0],c:pb[1],farbe:"#ffe08a"});
+			komboText="KREUZ-STURM!"; erschuetterung=12;
+		}
+	}
+	starteClearRunde(zellen,[],1,{effekte:effListe,ueberspringen,komboText});
+}
+
+function starteTauschAnim(a,b,dauer,danach){
+	phase="tausch";
+	anim={typ:"tausch",a:a.slice(),b:b.slice(),p:0,dauer:dauerFuer(dauer||150),danach};
+}
+
+function gravityAnwenden(sofort){
+	const fallend=[];
+	let maxFall=1;
+	for(let c=0;c<N;c++){
+		let ziel=N-1;
+		for(let r=N-1;r>=0;r--){
+			const g=feld[r][c];
+			if(g){
+				if(r!==ziel){
+					feld[ziel][c]=g; feld[r][c]=null;
+					fallend.push({gem:g,c,vonR:r,nachR:ziel});
+					maxFall=Math.max(maxFall,ziel-r);
+				}
+				ziel--;
+			}
+		}
+		const fehl=ziel+1;
+		for(let r=ziel;r>=0;r--){
+			const g=neuerStein(rndInt(ARTEN),"");
+			feld[r][c]=g;
+			fallend.push({gem:g,c,vonR:r-fehl,nachR:r});
+			maxFall=Math.max(maxFall,fehl);
+		}
+	}
+	if(sofort){ anim=null; phase="ruhe"; return; }
+	if(!fallend.length){ anim=null; naechsterFallSchritt(); return; }
+	phase="fall";
+	anim={typ:"fall",p:0,dauer:dauerFuer(Math.min(430,170+maxFall*34)),fallend};
+}
+
+function naechsterFallSchritt(){
+	anim=null;
+	kaskade++;
+	const t=findeTreffer();
+	if(t.zellen.size>0){
+		starteClearRunde(t.zellen,t.spawns,kaskade);
+		return;
+	}
+	kaskade=0;
+	phase="ruhe";
+	if(onlineModus)speichereSnapshot();
+	if(phase==="ruhe"&&!hatZug())starteAutoMischen();
+}
+
+function animationAbschliessen(){
+	if(!anim)return;
+	const a=anim;
+	if(a.typ==="tausch"){
+		anim=null;
+		if(a.danach)a.danach();
+	}else if(a.typ==="clear"){
+		anim=null;
+		for(const s of (a.spawns||[])){
+			if(s.r<0||s.r>=N||s.c<0||s.c>=N)continue;
+			const g=s.typ==="hyper"?neuerStein(-1,"hyper"):neuerStein(s.art,s.typ);
+			if(!feld[s.r][s.c])feld[s.r][s.c]=g;
+			const m=zelleMitte(s.r,s.c);
+			const farbe=s.typ==="flamme"?"#ffb347":s.typ==="stern"?"#ffe08a":"#ffffff";
+			partikelSpawn(m.x,m.y,farbe,10,1.15,false);
+			effektRing(m.x,m.y,6,farbe,0.4,ZELLE*1.3);
+		}
+		gravityAnwenden(false);
+	}else if(a.typ==="fall"){
+		anim=null;
+		naechsterFallSchritt();
+	}else if(a.typ==="mischen"){
+		anim=null;
+		phase="ruhe";
+		if(onlineModus)speichereSnapshot();
+	}
+}
 
 function tauschVersuchen(a,b){
- if(zustand!=="ruhe"||pausiert)return false;
- auswahl=null;
- tauscheZellen(a,b);
- const treffer=gleicheReihen();
- if(!treffer.length){
-  tauscheZellen(a,b);
-  return false;
- }
- kaskade=1;
- zuege++;
- punkteTreffer(treffer);
- return true;
+	if(phase!=="ruhe"||pausiert||amStart)return false;
+	if(onlineModus&&!onlineLaeuft())return false;
+	if(!tauschMoeglich(a,b))return false;
+	const A=feld[a[0]][a[1]],B=feld[b[0]][b[1]];
+	if(!A||!B)return false;
+	auswahl=null; auswahlZiele=null; zug=null;
+	const direkt=sonderTauschErlaubt(a,b);
+	tauscheObjekte(a,b);
+	if(direkt){
+		letzterTausch=[a.slice(),b.slice()]; zuege++;
+		starteTauschAnim(a,b,165,()=>starteDirektSonder(a,b));
+		return true;
+	}
+	const t=findeTreffer();
+	if(t.zellen.size>0){
+		letzterTausch=[a.slice(),b.slice()]; zuege++; kaskade=1;
+		starteTauschAnim(a,b,145,()=>starteClearRunde(t.zellen,t.spawns,1));
+		return true;
+	}
+	// Kein Treffer: Tausch wird sichtbar zurückgenommen
+	starteTauschAnim(a,b,125,()=>{
+		tauscheObjekte(a,b);
+		starteTauschAnim(a,b,115,()=>{
+			phase="ruhe";
+			if(!hatZug())starteAutoMischen();
+		});
+	});
+	return false;
 }
 
-function punkteTreffer(treffer){
- punkte+=20*treffer.length*kaskade;
- zeit=Math.min(STARTZEIT,zeit+0.55*treffer.length);
- blinken=treffer;
- zustand="blitz";
- blitzTimer=0.2;
- aktualisiere();
+function starteAutoMischen(){
+	if(phase!=="ruhe"||amStart||pausiert)return false;
+	if(hatZug())return false;
+	starteMischen(true);
+	return true;
+}
+function starteMischen(auto){
+	if(onlineModus&&!auto)return false;
+	if(phase!=="ruhe")return false;
+	auswahl=null; auswahlZiele=null; zug=null;
+	const alle=[];
+	for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(feld[r][c])alle.push(feld[r][c]);
+	if(alle.length<N*N)return false;
+	let schutz=0;
+	do{
+		for(let i=alle.length-1;i>0;i--){ const j=rndInt(i+1); const t=alle[i]; alle[i]=alle[j]; alle[j]=t; }
+		let k=0;
+		for(let r=0;r<N;r++)for(let c=0;c<N;c++)feld[r][c]=alle[k++];
+		schutz++;
+	}while((findeLaeufe(feld).H.length||findeLaeufe(feld).V.length||!hatZug())&&schutz<200);
+	if(schutz>=200){
+		baueBrettMitSeed((rndS^0x9e3779b9)>>>0||1);
+	}
+	kaskade=0;
+	phase="mischen";
+	anim={typ:"mischen",p:0,dauer:dauerFuer(420)};
+	const st=STILE[stilWahl]||STILE.normal;
+	effektRing(W/2,H/2,40,st.akzent,0.5,W*0.55);
+	for(let i=0;i<26;i++){
+		const a=Math.random()*PI2,rr=60+Math.random()*190;
+		partikelSpawn(W/2+Math.cos(a)*rr,H/2+Math.sin(a)*rr,st.funke,2,0.7,false);
+	}
+	if(auto){
+		komboZeigen("NEU GEMISCHT");
+		setzeHinweis("Kein Zug mehr möglich – das Feld wurde automatisch neu gemischt.");
+	}else{
+		setzeHinweis("Feld neu gemischt.");
+	}
+	return true;
 }
 
-function entfernen(){
- blinken.forEach(([r,c])=>{ feld[r][c]=null; });
- blinken=[];
- // Steine fallen lassen
- for(let c=0;c<N;c++){
-  const rest=[];
-  for(let r=N-1;r>=0;r--)if(feld[r][c]!=null)rest.push(feld[r][c]);
-  for(let r=N-1;r>=0;r--){
-   if(N-1-r<rest.length)feld[r][c]=rest[N-1-r];
-   else feld[r][c]=null;
-  }
-  // oben auffüllen
-  for(let r=0;r<N;r++){
-   if(feld[r][c]==null)feld[r][c]=rndInt(ARTEN);
-  }
- }
+function abschlussErzwingen(){
+	if(!anim)return;
+	if(anim.typ==="clear"){
+		const spawns=anim.spawns||[];
+		anim=null;
+		for(const s of spawns){
+			if(s.r<0||s.r>=N||s.c<0||s.c>=N)continue;
+			if(!feld[s.r][s.c])feld[s.r][s.c]=s.typ==="hyper"?neuerStein(-1,"hyper"):neuerStein(s.art,s.typ);
+		}
+		gravityAnwenden(true);
+	}else{
+		anim=null;
+	}
+}
+/* ------------------------------------------------------------------ Anzeige */
+function setz(id,text){ const el=$(id); if(el&&el.textContent!==text)el.textContent=text; }
+function setzeHinweis(text){ setz("hinweis",text); }
+
+function onlineJetztMs(){ return Date.now()+onlineClockOffset; }
+function onlineLaeuft(){
+	return !!(onlineModus&&onlineRundeAktiv&&onlineStand&&onlineStand.status==="active"&&onlineJetztMs()>=onlineStartAt&&onlineJetztMs()<onlineEndeAt);
+}
+function zeitAnzeige(){
+	if(onlineModus){
+		if(onlineStand&&onlineStand.status==="invited")return STARTZEIT;
+		if(onlineRundeAktiv&&onlineStand&&onlineStand.status==="active"){
+			return Math.max(0,Math.min(STARTZEIT,(onlineEndeAt-onlineJetztMs())/1000));
+		}
+		return 0;
+	}
+	return Math.max(0,zeit);
+}
+function aktualisiereZeit(){
+	const rest=zeitAnzeige();
+	const sek=Math.max(0,Math.ceil(rest));
+	setz("zeit",String(sek));
+	const anteil=Math.max(0,Math.min(1,rest/STARTZEIT));
+	const balken=$("zeitbalken");
+	if(balken){
+		balken.style.width=(anteil*100).toFixed(1)+"%";
+		balken.classList.toggle("knapp",rest<=10&&rest>0&&!pausiert&&!amStart);
+	}
+}
+function aktualisiereOnlineLeiste(){
+	if(!onlineModus)return;
+	setz("opDuName",online.name||"Spieler");
+	setz("opDuPunkte",zahlText(punkte));
+	setz("opDuInfo","Kombos "+besteKombo+" · Spezial "+spezialAnzahl);
+	setz("opGegnerName",onlineGegner.name||"Gegner");
+	setz("opGegnerPunkte",zahlText(onlineGegner.punkte));
+	setz("opGegnerInfo","Kombos "+(onlineGegner.kombos||0)+" · Spezial "+(onlineGegner.spezial||0));
+	const du=$("opDu"),geg=$("opGegner");
+	if(du)du.classList.toggle("vorn",punkte>onlineGegner.punkte);
+	if(geg)geg.classList.toggle("vorn",onlineGegner.punkte>punkte);
+}
+function aktualisiereWerte(){
+	setz("punkte",zahlText(punkte));
+	setz("stufe",String(stufe));
+	setz("rekord",zahlText(Math.max(rekord,rekordLaden())));
+	aktualisiereZeit();
+	aktualisiereOnlineLeiste();
+}
+function zeigeMeldung(titel,text,knopfText,knopfFn,klasse){
+	const m=$("meldung");
+	m.hidden=false;
+	m.className="meldung"+(klasse?" "+klasse:"");
+	setz("meldungTitel",titel);
+	setz("meldungText",text);
+	letzteMeldungTitel=titel; letzteMeldungText=text;
+	const b=$("meldungKnopf");
+	if(knopfText){
+		b.hidden=false;
+		b.textContent=knopfText;
+		b.onclick=typeof knopfFn==="function"?e=>{ e.preventDefault(); knopfFn(); }:null;
+	}else{
+		b.hidden=true;
+		b.onclick=null;
+	}
+}
+function versteckeMeldung(){
+	const m=$("meldung");
+	m.hidden=true;
+	letzteMeldungTitel=""; letzteMeldungText="";
 }
 
-function nachBlitz(){
- kaskade++;
- const treffer=gleicheReihen();
- if(treffer.length){
-  punkteTreffer(treffer);
-  return;
- }
- kaskade=1;
- if(!hatZug()){
-  mischen();
- }
- zustand="ruhe";
- aktualisiere();
+/* ------------------------------------------------------------------ Rekord */
+function rekordLaden(){
+	try{ return Number(localStorage.getItem("bejeweled-rekord")||0)||0; }catch(e){ return 0; }
 }
 
-function mischen(){
- let schutz=0;
- do{
-  const alle=[];
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++)alle.push(feld[r][c]);
-  for(let i=alle.length-1;i>0;i--){
-   const j=rndInt(i+1);
-   const t=alle[i]; alle[i]=alle[j]; alle[j]=t;
-  }
-  let k=0;
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++)feld[r][c]=alle[k++];
-  schutz++;
- }while((gleicheReihen().length||!hatZug())&&schutz<300);
- $("hinweis").textContent="Kein Zug mehr möglich – das Feld wurde neu gemischt.";
+/* ------------------------------------------------------------------ Online-Ablauf */
+let heartbeatUhr=0;
+function onlineSchluessel(){
+	return "bejeweled-online:"+onlineSpielId+":"+onlineSeed+":"+onlineStartAt;
+}
+function speichereSnapshot(){
+	if(!onlineModus||!onlineRundeAktiv||!onlineSpielId||!onlineSeed)return;
+	try{
+		const daten={
+			v:1,spielId:onlineSpielId,seed:onlineSeed,startAt:onlineStartAt,
+			punkte:punkte,seq:syncSeq,kombos:besteKombo,spezial:spezialAnzahl,zuege:zuege,rndS:rndS,
+			brett:feld.map(row=>row.map(g=>g?[g.art,g.spez]:null))
+		};
+		localStorage.setItem(onlineSchluessel(),JSON.stringify(daten));
+	}catch(e){}
+}
+function ladeSnapshot(){
+	try{
+		const roh=localStorage.getItem(onlineSchluessel());
+		if(!roh)return null;
+		const s=JSON.parse(roh);
+		if(!s||s.v!==1||s.spielId!==onlineSpielId||s.seed!==onlineSeed||s.startAt!==onlineStartAt)return null;
+		return s;
+	}catch(e){ return null; }
+}
+function syncPayload(){
+	return {punkte:punkte,seq:syncSeq,kombos:besteKombo,spezial:spezialAnzahl};
+}
+function syncMerken(){
+	if(!onlineModus)return;
+	if(punkte===letzterSyncPunkte&&besteKombo===letzterSyncKombos&&spezialAnzahl===letzterSyncSpezial)return;
+	letzterSyncPunkte=punkte; letzterSyncKombos=besteKombo; letzterSyncSpezial=spezialAnzahl;
+	syncSeq++;
+	syncDirty=true; syncUhr=0;
+	syncJetztSenden(false);
+}
+function syncJetztSenden(fertig){
+	if(!onlineModus||!onlineRundeAktiv)return;
+	syncUhr=0;
+	if(fertig)syncDirty=false;
+	emit("sync",syncPayload());
+}
+function syncTicker(dt){
+	if(!onlineModus||!onlineRundeAktiv)return;
+	syncUhr+=dt; heartbeatUhr+=dt;
+	if(phase==="online-warte-ergebnis"){
+		// Letztes Ergebnis mehrfach mit derselben Sequenznummer senden, bis der
+		// Server die Partie beendet hat. Wiederholungen zählen nicht doppelt.
+		if(syncUhr>=0.55)syncJetztSenden(false);
+		return;
+	}
+	if(syncDirty&&syncUhr>=0.35)syncJetztSenden(true);
+	else if(heartbeatUhr>=1.6){
+		heartbeatUhr=0;
+		emit("sync",syncPayload());
+	}
 }
 
-function ende(){
- if(zustand==="ende")return;
- zustand="ende";
- if(punkte>rekordLaden()){
-  try{ localStorage.setItem("bejeweled-rekord",String(punkte)); }catch(e){}
-  rekord=punkte;
- }
- aktualisiere();
- $("meldungTitel").textContent="Vorbei";
- $("meldungText").textContent="Punkte: "+punkte+" · Rekord: "+Math.max(rekord,rekordLaden());
- $("meldungKnopf").textContent="Nochmal";
- $("meldungKnopf").onclick=rundeStarten;
- $("meldung").hidden=false;
- auswahl=null;
- zeigerStart=null;
- emit("ende",{grund:"zeit-um",punkte:punkte,rekord:Math.max(rekord,rekordLaden()),zuege:zuege,tick:zuege});
+function onlineRundeInitialisieren(ich){
+	auswahl=null; auswahlZiele=null; zug=null; anim=null; kaskade=0; zuege=0; heartbeatUhr=0;
+	const serverPunkte=Math.max(0,Number(ich&&ich.punkte)||0);
+	const serverSeq=Math.max(0,Number(ich&&ich.seq)||0);
+	const snap=ladeSnapshot();
+	let wiederhergestellt=false;
+	if(snap&&Array.isArray(snap.brett)&&snap.brett.length===N){
+		try{
+			const neu=[];
+			for(let r=0;r<N;r++){
+				const reihe=[];
+				if(!Array.isArray(snap.brett[r])||snap.brett[r].length!==N)throw new Error("brett");
+				for(let c=0;c<N;c++){
+					const z=snap.brett[r][c];
+					if(z===null||z===undefined){ reihe.push(null); continue; }
+					if(!Array.isArray(z))throw new Error("zelle");
+					const art=Number(z[0]),spez=String(z[1]||"");
+					if(!Number.isInteger(art)||art<-1||art>=ARTEN)throw new Error("art");
+					if(["","flamme","stern","hyper"].indexOf(spez)<0)throw new Error("spez");
+					reihe.push({art:art,spez:spez,id:0});
+				}
+				neu.push(reihe);
+			}
+			feld=neu;
+			naechsteId=1;
+			for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(feld[r][c])feld[r][c].id=naechsteId++;
+			rndS=(Number(snap.rndS)>>>0)||1;
+			punkte=Math.max(serverPunkte,Math.max(0,Number(snap.punkte)||0));
+			syncSeq=Math.max(serverSeq,Math.max(0,Number(snap.seq)||0));
+			besteKombo=Math.max(Math.max(0,Number(snap.kombos)||0),Number(ich&&ich.kombos)||0);
+			spezialAnzahl=Math.max(Math.max(0,Number(snap.spezial)||0),Number(ich&&ich.spezial)||0);
+			zuege=Math.max(0,Number(snap.zuege)||0);
+			wiederhergestellt=true;
+		}catch(e){ wiederhergestellt=false; }
+	}
+	if(!wiederhergestellt){
+		naechsteId=1;
+		baueBrettMitSeed(onlineSeed||1);
+		punkte=serverPunkte;
+		syncSeq=serverSeq;
+		besteKombo=Math.max(0,Number(ich&&ich.kombos)||0);
+		spezialAnzahl=Math.max(0,Number(ich&&ich.spezial)||0);
+		zuege=0;
+	}
+	stufe=1+Math.floor(punkte/1200);
+	letzterSyncPunkte=punkte; letzterSyncKombos=besteKombo; letzterSyncSpezial=spezialAnzahl;
+	syncDirty=false; syncUhr=0;
+	if(punkte>serverPunkte){ syncSeq++; syncDirty=true; syncUhr=0.4; }
+	onlineEndeGemeldet=false;
+	const jetzt=onlineJetztMs();
+	if(jetzt>=onlineStartAt&&jetzt<onlineEndeAt){
+		phase="ruhe";
+		versteckeMeldung();
+	}else{
+		phase="online-warten";
+	}
+	setzeHinweis("Duell gegen "+(onlineGegner.name||"Gegner")+" – tausche Steine und sammle Punkte!");
+	aktualisiereWerte();
 }
 
-// ---------------------------------------------------------------- Zeichnen
+function onlineStandUebernehmen(game){
+	if(!onlineModus)return;
+	if(!game||typeof game!=="object"||Array.isArray(game))return;
+	onlineStand=game;
+	if(typeof game.jetzt==="number"&&game.jetzt>0){
+		const ziel=game.jetzt-Date.now();
+		if(!onlineUhrGesetzt){ onlineClockOffset=ziel; onlineUhrGesetzt=true; }
+		else{
+			const neu=onlineClockOffset*0.7+ziel*0.3;
+			onlineClockOffset=Math.abs(ziel-onlineClockOffset)>1200?ziel:neu;
+		}
+	}
+	if(typeof game.id==="string")onlineSpielId=game.id;
+	if(typeof game.seed==="number")onlineSeed=game.seed;
+	if(typeof game.startAt==="number")onlineStartAt=game.startAt;
+	if(typeof game.endeAt==="number")onlineEndeAt=game.endeAt;
+	const liste=Array.isArray(game.spieler)?game.spieler:[];
+	const ich=liste.find(p=>p&&p.id===online.id)||null;
+	const geg=liste.find(p=>p&&p.id!==online.id)||null;
+	if(geg)onlineGegner={name:geg.name||"Gegner",punkte:Math.max(0,Number(geg.punkte)||0),kombos:Math.max(0,Number(geg.kombos)||0),spezial:Math.max(0,Number(geg.spezial)||0)};
+	else onlineGegner={name:"Warte …",punkte:0,kombos:0,spezial:0};
 
-function zelleMitte(r,c){
- return {x:RAND+ZELLE*c+ZELLE/2, y:RAND+ZELLE*r+ZELLE/2};
+	if(game.status==="invited"){
+		onlineRundeAktiv=false;
+		onlineRundeSchluessel="";
+		if(phase==="online-ende"){
+			// Der Gastgeber hat eine neue Runde eröffnet: zurück in die Lobby.
+			phase="online-warten";
+			punkte=0; zuege=0; kaskade=0; besteKombo=0; spezialAnzahl=0; stufe=1;
+			auswahl=null; auswahlZiele=null; zug=null; anim=null;
+			onlineGegner={name:onlineGegner.name||"Gegner",punkte:0,kombos:0,spezial:0};
+			versteckeMeldung();
+		}else if(phase!=="start"){
+			phase="online-warten";
+		}
+		aktualisiereWerte();
+		onlineOverlayPflegen();
+		return;
+	}
+	if(game.status==="active"){
+		const schluessel=String(game.id||"")+"|"+String(game.seed||0)+"|"+String(game.startAt||0);
+		if(!onlineRundeAktiv||onlineRundeSchluessel!==schluessel){
+			onlineRundeAktiv=true;
+			onlineRundeFertig=false;
+			onlineEndeGemeldet=false;
+			onlineRundeSchluessel=schluessel;
+			onlineRundeInitialisieren(ich);
+		}else if(ich){
+			const sp=Math.max(0,Number(ich.punkte)||0);
+			if(sp>punkte&&phase==="ruhe"){
+				punkte=sp;
+				stufe=1+Math.floor(punkte/1200);
+			}
+			if(typeof ich.seq==="number"&&ich.seq>syncSeq)syncSeq=ich.seq;
+			if(typeof ich.kombos==="number"&&ich.kombos>besteKombo)besteKombo=ich.kombos;
+			if(typeof ich.spezial==="number"&&ich.spezial>spezialAnzahl)spezialAnzahl=ich.spezial;
+		}
+		const jetzt=onlineJetztMs();
+		if(jetzt>=onlineEndeAt&&phase!=="online-warte-ergebnis"&&phase!=="online-ende"){
+			onlineZeitAbgelaufen();
+		}else if(jetzt>=onlineStartAt&&phase==="online-warten"){
+			starteOnlineLauf();
+		}
+		aktualisiereWerte();
+		return;
+	}
+	if(game.status==="finished"){
+		onlineRundeAktiv=false;
+		onlineRundeFertig=true;
+		if(phase!=="online-ende")zeigeOnlineErgebnis(game);
+		aktualisiereWerte();
+	}
 }
 
-// Abgerundetes Rechteck als eigener Pfad: ctx.roundRect fehlt in aelteren
-// Browsern (Android-WebView, Safari vor 16.4).  Dort brach zeichne() ab und das
-// Feld blieb leer - Starten und Tippen wirkten wie tot.
-function rundesRechteck(x,y,w,h,r){
- const b=Math.min(r,w/2,h/2);
- ctx.moveTo(x+b,y);
- ctx.arcTo(x+w,y,x+w,y+h,b);
- ctx.arcTo(x+w,y+h,x,y+h,b);
- ctx.arcTo(x,y+h,x,y,b);
- ctx.arcTo(x,y,x+w,y,b);
- ctx.closePath();
+function starteOnlineLauf(){
+	if(!onlineModus||!onlineRundeAktiv)return;
+	if(phase==="online-ende"||phase==="online-warte-ergebnis")return;
+	phase="ruhe";
+	versteckeMeldung();
+	setzeHinweis("Duell gegen "+(onlineGegner.name||"Gegner")+" – tausche Steine und sammle Punkte!");
+	aktualisiereWerte();
 }
 
-function form(art,x,y,r){
- ctx.beginPath();
- if(art===0){
-  ctx.arc(x,y,r,0,Math.PI*2);
- }else if(art===1){
-  ctx.moveTo(x,y-r); ctx.lineTo(x+r,y); ctx.lineTo(x,y+r); ctx.lineTo(x-r,y); ctx.closePath();
- }else if(art===2){
-  for(let i=0;i<6;i++){
-   const a=-Math.PI/2+i*Math.PI/3;
-   const px=x+Math.cos(a)*r, py=y+Math.sin(a)*r;
-   if(i===0)ctx.moveTo(px,py); else ctx.lineTo(px,py);
-  }
-  ctx.closePath();
- }else if(art===3){
-  const s=r*0.82;
-  rundesRechteck(x-s,y-s,s*2,s*2,7);
- }else if(art===4){
-  ctx.moveTo(x,y-r*1.05);
-  ctx.lineTo(x+r*1.05,y+r*0.85);
-  ctx.lineTo(x-r*1.05,y+r*0.85);
-  ctx.closePath();
- }else{
-  for(let i=0;i<10;i++){
-   const a=-Math.PI/2+i*Math.PI/5;
-   const rr=i%2?r*0.44:r;
-   const px=x+Math.cos(a)*rr, py=y+Math.sin(a)*rr;
-   if(i===0)ctx.moveTo(px,py); else ctx.lineTo(px,py);
-  }
-  ctx.closePath();
- }
+function onlineZeitAbgelaufen(){
+	if(!onlineModus||phase==="online-warte-ergebnis"||phase==="online-ende")return;
+	abschlussErzwingen();
+	auswahl=null; auswahlZiele=null; zug=null; kaskade=0;
+	phase="online-warte-ergebnis";
+	zeigeMeldung("ZEIT ABGELAUFEN","Dein Ergebnis: "+zahlText(punkte)+" Punkte\nEs wird mit dem Gegner abgeglichen …","",null,"");
+	speichereSnapshot();
+	syncUhr=1;
+	aktualisiereWerte();
 }
 
-// ---------------------------------------------------------------- Ansichten
-
-// Farben mischen: n=0 Ausgangsfarbe, n=1 Ziel (255 weiß bzw. 0 schwarz).
-function mische(hex,ziel,n){
- const a=parseInt(hex.slice(1,3),16), b=parseInt(hex.slice(3,5),16), c=parseInt(hex.slice(5,7),16);
- const r=Math.round(a+(ziel-a)*n), g=Math.round(b+(ziel-b)*n), bl=Math.round(c+(ziel-c)*n);
- const h=v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,"0");
- return "#"+h(r)+h(g)+h(bl);
-}
-const hell=(hex,n)=>mische(hex,255,n);
-const dunkel=(hex,n)=>mische(hex,0,n);
-
-// Jede Ansicht bringt ihre eigenen Farben und ihr eigenes Zeichnen mit:
-// Brett, Stein, Auswahlrahmen und Feldrand. Regeln und Punkte sind gleich.
-const STILE={
- klassisch:{
-  farben:FARBEN,
-  hintergrund(){
-   const g=ctx.createLinearGradient(0,0,0,H);
-   g.addColorStop(0,"#123f31");
-   g.addColorStop(.6,"#0c2c23");
-   g.addColorStop(1,"#071912");
-   ctx.fillStyle=g;
-   ctx.fillRect(0,0,W,H);
-   ctx.strokeStyle="#ffffff0a";
-   ctx.lineWidth=1;
-   for(let i=0;i<=N;i++){
-    const p=RAND+i*ZELLE;
-    ctx.beginPath();
-    ctx.moveTo(p,RAND);
-    ctx.lineTo(p,H-RAND);
-    ctx.moveTo(RAND,p);
-    ctx.lineTo(W-RAND,p);
-    ctx.stroke();
-   }
-  },
-  stein(art,x,y,r,alpha){
-   const farbe=this.farben[art];
-   ctx.globalAlpha=alpha==null?1:alpha;
-   const g=ctx.createRadialGradient(x-r*0.35,y-r*0.4,r*0.15,x,y,r*1.15);
-   g.addColorStop(0,"#ffffffbb");
-   g.addColorStop(.35,farbe);
-   g.addColorStop(1,"#0b241dcc");
-   form(art,x,y,r);
-   ctx.fillStyle=g;
-   ctx.fill();
-   ctx.strokeStyle="#06141099";
-   ctx.lineWidth=1.6;
-   ctx.stroke();
-   ctx.globalAlpha=1;
-  },
-  auswahl(r,c){
-   const {x,y}=zelleMitte(r,c);
-   ctx.strokeStyle="#f1dca8";
-   ctx.lineWidth=3;
-   ctx.beginPath();
-   rundesRechteck(x-ZELLE/2+3,y-ZELLE/2+3,ZELLE-6,ZELLE-6,8);
-   ctx.stroke();
-  },
-  rahmen(){
-   ctx.strokeStyle="#d9bc7c44";
-   ctx.lineWidth=3;
-   ctx.strokeRect(1.5,1.5,W-3,H-3);
-  }
- },
-
- maedchen:{
-  farben:["#ff77ad","#ffc94d","#5fdcc0","#b48cff","#ff9a5c","#7fc8ff"],
-  hintergrund(t){
-   const g=ctx.createLinearGradient(0,0,0,H);
-   g.addColorStop(0,"#fffafd");
-   g.addColorStop(.55,"#fff0f6");
-   g.addColorStop(1,"#ffe2ee");
-   ctx.fillStyle=g;
-   ctx.fillRect(0,0,W,H);
-   // weiche Lichtflecken
-   const b1=ctx.createRadialGradient(60,50,8,60,50,150);
-   b1.addColorStop(0,"rgba(255,196,224,.55)");
-   b1.addColorStop(1,"rgba(255,196,224,0)");
-   ctx.fillStyle=b1;
-   ctx.fillRect(0,0,W,H);
-   const b2=ctx.createRadialGradient(340,350,8,340,350,170);
-   b2.addColorStop(0,"rgba(255,228,170,.5)");
-   b2.addColorStop(1,"rgba(255,228,170,0)");
-   ctx.fillStyle=b2;
-   ctx.fillRect(0,0,W,H);
-   // Zellen als Zuckerplättchen
-   for(let r=0;r<N;r++){
-    for(let c=0;c<N;c++){
-     if((r+c)%2)continue;
-     ctx.fillStyle="#ffffff99";
-     ctx.beginPath();
-     rundesRechteck(RAND+c*ZELLE+2,RAND+r*ZELLE+2,ZELLE-4,ZELLE-4,11);
-     ctx.fill();
-     ctx.strokeStyle="#ffd7e6";
-     ctx.lineWidth=1;
-     ctx.stroke();
-    }
-   }
-   // Glitzer
-   const gl=.55+.45*Math.sin(t*1.8);
-   ctx.strokeStyle="rgba(255,255,255,"+(0.55+0.35*gl).toFixed(2)+")";
-   ctx.lineWidth=1.4;
-   [[34,120],[356,84],[300,330],[70,300]].forEach(([sx,sy])=>{
-    ctx.beginPath();
-    ctx.moveTo(sx-4,sy);
-    ctx.lineTo(sx+4,sy);
-    ctx.moveTo(sx,sy-4);
-    ctx.lineTo(sx,sy+4);
-    ctx.stroke();
-   });
-  },
-  stein(art,x,y,r,alpha){
-   const farbe=this.farben[art];
-   ctx.globalAlpha=alpha==null?1:alpha;
-   const v=ctx.createRadialGradient(x-r*0.3,y-r*0.36,r*0.1,x,y,r*1.2);
-   v.addColorStop(0,"#ffffff");
-   v.addColorStop(.28,hell(farbe,.6));
-   v.addColorStop(.72,farbe);
-   v.addColorStop(1,dunkel(farbe,.22));
-   form(art,x,y,r);
-   ctx.fillStyle=v;
-   ctx.fill();
-   ctx.strokeStyle="#ffffffdd";
-   ctx.lineWidth=2;
-   ctx.stroke();
-   ctx.fillStyle="#ffffffee";
-   ctx.beginPath();
-   ctx.arc(x-r*0.34,y-r*0.4,Math.max(1.5,r*0.16),0,Math.PI*2);
-   ctx.fill();
-   ctx.globalAlpha=1;
-  },
-  auswahl(r,c){
-   const {x,y}=zelleMitte(r,c);
-   ctx.save();
-   ctx.shadowColor="rgba(255,119,173,.75)";
-   ctx.shadowBlur=12;
-   ctx.strokeStyle="#ff5c9c";
-   ctx.lineWidth=3;
-   ctx.beginPath();
-   rundesRechteck(x-ZELLE/2+3,y-ZELLE/2+3,ZELLE-6,ZELLE-6,13);
-   ctx.stroke();
-   ctx.restore();
-  },
-  rahmen(){
-   ctx.strokeStyle="#ffffffcc";
-   ctx.lineWidth=7;
-   ctx.beginPath();
-   rundesRechteck(3.5,3.5,W-7,H-7,15);
-   ctx.stroke();
-   ctx.strokeStyle="#ffb3cf";
-   ctx.lineWidth=2;
-   ctx.beginPath();
-   rundesRechteck(3.5,3.5,W-7,H-7,15);
-   ctx.stroke();
-  }
- },
-
- buben:{
-  farben:["#ff5a63","#d3d0cf","#ff2d95","#ffb020","#a855f7","#e0242f"],
-  hintergrund(t){
-   const g=ctx.createLinearGradient(0,0,0,H);
-   g.addColorStop(0,"#181b1f");
-   g.addColorStop(.65,"#100f0f");
-   g.addColorStop(1,"#060708");
-   ctx.fillStyle=g;
-   ctx.fillRect(0,0,W,H);
-   // dunkle Kacheln
-   for(let r=0;r<N;r++){
-    for(let c=0;c<N;c++){
-     ctx.fillStyle=(r+c)%2?"#14161a":"#181b1f";
-     ctx.beginPath();
-     rundesRechteck(RAND+c*ZELLE+1.5,RAND+r*ZELLE+1.5,ZELLE-3,ZELLE-3,5);
-     ctx.fill();
-    }
-   }
-   // Raster
-   ctx.strokeStyle="#22252b";
-   ctx.lineWidth=1;
-   for(let i=0;i<=N;i++){
-    const p=RAND+i*ZELLE;
-    ctx.beginPath();
-    ctx.moveTo(p,RAND);
-    ctx.lineTo(p,H-RAND);
-    ctx.moveTo(RAND,p);
-    ctx.lineTo(W-RAND,p);
-    ctx.stroke();
-   }
-   // Lichtsaum von unten, linear – sonst steht eine harte Kante im Feld
-   const puls=.6+.4*Math.sin(t*2);
-   const s=ctx.createLinearGradient(0,H-150,0,H);
-   s.addColorStop(0,"rgba(34,211,238,0)");
-   s.addColorStop(1,"rgba(34,211,238,"+(0.16*puls).toFixed(3)+")");
-   ctx.fillStyle=s;
-   ctx.fillRect(0,H-150,W,150);
-  },
-  stein(art,x,y,r,alpha){
-   const farbe=this.farben[art];
-   ctx.globalAlpha=alpha==null?1:alpha;
-   const v=ctx.createRadialGradient(x-r*0.3,y-r*0.36,r*0.1,x,y,r*1.25);
-   v.addColorStop(0,hell(farbe,.92));
-   v.addColorStop(.42,farbe);
-   v.addColorStop(1,dunkel(farbe,.4));
-   ctx.save();
-   ctx.shadowColor=farbe;
-   ctx.shadowBlur=9;
-   form(art,x,y,r);
-   ctx.fillStyle=v;
-   ctx.fill();
-   ctx.restore();
-   form(art,x,y,r);
-   ctx.strokeStyle=hell(farbe,.35);
-   ctx.lineWidth=2;
-   ctx.stroke();
-   // Facette innen
-   form(art,x,y,r*0.55);
-   ctx.strokeStyle="rgba(255,255,255,.4)";
-   ctx.lineWidth=1;
-   ctx.stroke();
-   // Glanzpunkt
-   ctx.fillStyle="#ffffffee";
-   ctx.beginPath();
-   ctx.arc(x-r*0.32,y-r*0.36,Math.max(1.4,r*0.15),0,Math.PI*2);
-   ctx.fill();
-   ctx.globalAlpha=1;
-  },
-  auswahl(r,c){
-   const {x,y}=zelleMitte(r,c);
-   ctx.save();
-   ctx.shadowColor="rgba(200,255,61,.8)";
-   ctx.shadowBlur=12;
-   ctx.strokeStyle="#e0242f";
-   ctx.lineWidth=2.4;
-   ctx.beginPath();
-   rundesRechteck(x-ZELLE/2+3,y-ZELLE/2+3,ZELLE-6,ZELLE-6,5);
-   ctx.stroke();
-   ctx.restore();
-  },
-  rahmen(){
-   ctx.strokeStyle="#353a42";
-   ctx.lineWidth=3;
-   ctx.strokeRect(1.5,1.5,W-3,H-3);
-   // Ecken in Acid
-   ctx.strokeStyle="#e0242f";
-   ctx.lineWidth=2.5;
-   const e=14;
-   [[RAND-4,RAND-4,1,1],[W-RAND+4,RAND-4,-1,1],[RAND-4,H-RAND+4,1,-1],[W-RAND+4,H-RAND+4,-1,-1]]
-    .forEach(([px,py,sx,sy])=>{
-     ctx.beginPath();
-     ctx.moveTo(px+sx*e,py);
-     ctx.lineTo(px,py);
-     ctx.lineTo(px,py+sy*e);
-     ctx.stroke();
-    });
-  }
- }
-};
-
-let stilWahl="klassisch";
-stilWahl=TGStil.lokal();
-
-function STIL(){ return STILE[stilWahl]||STILE.klassisch; }
-
-function stilSetzen(name,merken){
- if(!STILE[name])name="klassisch";
- stilWahl=name;
- document.body.dataset.stil=name;
- const meta=document.querySelector('meta[name="theme-color"]');
- if(meta){
-  const wert=getComputedStyle(document.body).getPropertyValue("--theme").trim();
-  if(wert)meta.setAttribute("content",wert);
- }
- zeichne();
+function zeigeOnlineErgebnis(game){
+	onlineRundeAktiv=false; onlineRundeFertig=true;
+	phase="online-ende"; auswahl=null; auswahlZiele=null; zug=null; anim=null;
+	const liste=Array.isArray(game.spieler)?game.spieler:[];
+	const ich=liste.find(p=>p&&p.id===online.id)||null;
+	const geg=liste.find(p=>p&&p.id!==online.id)||null;
+	const meine=ich?Math.max(0,Number(ich.punkte)||0):punkte;
+	const fremde=geg?Math.max(0,Number(geg.punkte)||0):0;
+	if(ich)punkte=meine;
+	if(geg)onlineGegner={name:geg.name||"Gegner",punkte:fremde,kombos:Math.max(0,Number(geg.kombos)||0),spezial:Math.max(0,Number(geg.spezial)||0)};
+	try{ localStorage.removeItem(onlineSchluessel()); }catch(e){}
+	let titel="UNENTSCHIEDEN",klasse="unentschieden",ergebnis="gleichstand";
+	if(game.siegerId){
+		if(game.siegerId===online.id){ titel="SIEG!"; klasse="sieg"; ergebnis="sieg"; }
+		else{ titel="NIEDERLAGE"; klasse="niederlage"; ergebnis="niederlage"; }
+	}
+	const istHost=game.hostId===online.id;
+	let txt="Du ("+((ich&&ich.name)||online.name||"Spieler")+"): "+zahlText(meine)+" Punkte\n"+
+		((geg&&geg.name)||"Gegner")+": "+zahlText(fremde)+" Punkte"+
+		(game.text?"\n\n"+game.text:"");
+	if(!istHost)txt+="\n\nDer Gastgeber kann eine neue Runde starten.";
+	zeigeMeldung(titel,txt,istHost?"Neue Runde":"",istHost?()=>{ emit("neu",{}); }:null,klasse);
+	aktualisiereWerte();
+	if(!onlineEndeGemeldet){
+		onlineEndeGemeldet=true;
+		emit("ende",{grund:"zeit-um",punkte:meine,rekord:Math.max(rekord,rekordLaden()),zuege:zuege,tick:zuege,
+			online:true,ergebnis:ergebnis,gegnerPunkte:fremde,spielId:onlineSpielId||game.id||""});
+	}
 }
 
-function zeichne(){
- const st=STIL();
- const t=performance.now()/1000;
-
- st.hintergrund(t);
-
- // Steine
- for(let r=0;r<N;r++){
-  for(let c=0;c<N;c++){
-   const art=feld[r][c];
-   if(art==null)continue;
-   const {x,y}=zelleMitte(r,c);
-   const weg=blinken.some(([br,bc])=>br===r&&bc===c);
-   st.stein(art,x,y,ZELLE*0.38,weg?0.45:1);
-  }
- }
-
- // Auswahl
- if(auswahl) st.auswahl(auswahl[0],auswahl[1],t);
-
- st.rahmen();
+function onlineOverlayPflegen(){
+	if(!onlineModus)return;
+	if(phase==="online-ende")return;
+	if(!onlineStand){
+		const t="Verbinde …",txt="Warte auf den Spielstand aus dem Spielraum.";
+		if(letzteMeldungTitel!==t||letzteMeldungText!==txt)zeigeMeldung(t,txt,"",null,"");
+		return;
+	}
+	const status=onlineStand.status;
+	if(status==="invited"){
+		const namen=(onlineStand.spieler||[]).map(p=>p.name||"?").join("  vs.  ");
+		const t="BEJEWELED – DUELL";
+		const txt="Beide spielen auf eigenen Feldern mit demselben Startbrett.\n\n"+
+			(namen||"Warte auf Mitspieler …")+"\n\nDer Gastgeber startet das Duell.";
+		if(letzteMeldungTitel!==t||letzteMeldungText!==txt)zeigeMeldung(t,txt,"",null,"");
+		return;
+	}
+	if(status==="active"){
+		const jetzt=onlineJetztMs();
+		if(jetzt<onlineStartAt){
+			const sec=Math.max(1,Math.ceil((onlineStartAt-jetzt)/1000));
+			const t="BEREIT?";
+			const txt=(online.name||"Du")+"  vs.  "+(onlineGegner.name||"Gegner")+"\n\nDas Duell startet in "+sec+" …";
+			if(letzteMeldungTitel!==t||letzteMeldungText!==txt)zeigeMeldung(t,txt,"",null,"");
+		}else if(phase==="online-warten"){
+			starteOnlineLauf();
+		}
+		return;
+	}
+	if(status==="finished"){
+		if(phase!=="online-ende")zeigeOnlineErgebnis(onlineStand);
+	}
 }
 
-// ---------------------------------------------------------------- Schleife
-
-function schritt(dt){
- if(pausiert)return;
- if(zustand==="ruhe"){
-  zeit-=dt;
-  if(zeit<=0){ zeit=0; aktualisiere(); ende(); return; }
-  aktualisiere();
- }else if(zustand==="blitz"){
-  blitzTimer-=dt;
-  if(blitzTimer<=0){
-   entfernen();
-   nachBlitz();
-  }
- }
+/* ------------------------------------------------------------------ Solo-Ablauf */
+function neuesSoloSpiel(){
+	onlineModus=false;
+	document.body.classList.remove("online","pausiert");
+	$("onlineLeiste").hidden=true;
+	$("btnNeu").hidden=false;
+	$("btnMischen").hidden=false;
+	naechsteId=1;
+	neuesSoloBrett();
+	phase="start";
+	punkte=0; zuege=0; kaskade=0; besteKombo=0; spezialAnzahl=0; stufe=1;
+	zeit=STARTZEIT;
+	auswahl=null; auswahlZiele=null; zug=null; anim=null; pausiert=false;
+	partikel=[]; effekte=[]; erschuetterung=0;
+	rekord=Math.max(rekord,rekordLaden());
+	setzeHinweis("Stein antippen, dann einen Nachbarn antippen – oder gleich hinüberziehen.");
+	aktualisiereWerte();
+}
+function rundeStarten(){
+	onlineModus=false;
+	document.body.classList.remove("online","pausiert");
+	$("onlineLeiste").hidden=true;
+	amStart=false; pausiert=false; pauseRueckmeldung="";
+	$("startFehler").textContent="";
+	$("startbildschirm").hidden=true;
+	$("spielFeld").hidden=false;
+	neuesSoloSpiel();
+	phase="ruhe";
+	versteckeMeldung();
+	letzteZeit=performance.now();
+	aktualisiereWerte();
+}
+function soloEnde(){
+	if(phase==="ende")return;
+	phase="ende"; auswahl=null; auswahlZiele=null; zug=null; anim=null; kaskade=0;
+	if(punkte>rekordLaden()){
+		try{ localStorage.setItem("bejeweled-rekord",String(punkte)); }catch(e){}
+	}
+	rekord=Math.max(rekord,rekordLaden());
+	aktualisiereWerte();
+	zeigeMeldung("Vorbei","Punkte: "+zahlText(punkte)+"\nRekord: "+zahlText(rekord)+"\nStufe: "+stufe+" · Züge: "+zuege,"Nochmal",()=>rundeStarten(),"");
+	emit("ende",{grund:"zeit-um",punkte:punkte,rekord:rekord,zuege:zuege,tick:zuege});
+}
+function startbildschirmZeigen(){
+	if(onlineModus)return abweisung("spiel-laeuft");
+	phase="start"; amStart=true; pausiert=false;
+	auswahl=null; auswahlZiele=null; zug=null; anim=null;
+	partikel=[]; effekte=[]; erschuetterung=0;
+	document.body.classList.remove("pausiert");
+	$("startbildschirm").hidden=false;
+	$("spielFeld").hidden=true;
+	$("onlineLeiste").hidden=true;
+	document.body.classList.remove("online");
+	versteckeMeldung();
+	setzeHinweis("Stein antippen, dann einen Nachbarn antippen – oder gleich hinüberziehen.");
+	aktualisiereWerte();
+	return {ok:true};
+}
+/* ------------------------------------------------------------------ Stil und API */
+function normalisiereStil(s){
+	if(s==="klassisch"||s==="normal")return "normal";
+	if(s==="maedchen"||s==="buben")return s;
+	return null;
+}
+function aktuellerStil(){
+	let s=null;
+	try{
+		if(typeof TGStil!=="undefined"&&TGStil&&typeof TGStil.lokal==="function"){
+			s=TGStil.lokal({klassisch:"normal",maedchen:"maedchen",buben:"buben"});
+		}
+	}catch(e){}
+	return normalisiereStil(s)||stilWahl||"normal";
+}
+function stilSetzen(name){
+	const n=normalisiereStil(name);
+	if(!n)return false;
+	stilWahl=n;
+	document.body.dataset.stil=n;
+	const meta=document.querySelector('meta[name="theme-color"]');
+	if(meta){
+		const wert=getComputedStyle(document.body).getPropertyValue("--theme").trim();
+		if(wert)meta.setAttribute("content",wert);
+	}
+	brettBg=null; brettBgStil="";
+	return true;
+}
+function setzeStil(stil){
+	const n=normalisiereStil(stil);
+	if(!n)return;
+	if(typeof TGStil!=="undefined"&&TGStil&&typeof TGStil.setze==="function"){
+		TGStil.setze(n==="normal"?"klassisch":n);
+	}
+	stilSetzen(n);
+}
+function emit(name,detail){
+	try{ window.dispatchEvent(new CustomEvent("bejeweled:"+name,{detail:detail||{}})); }catch(e){}
+}
+function abweisung(fehler,zusatz){
+	return Object.assign({ok:false,fehler:fehler},zusatz||{});
+}
+function ganzzahl(wert){
+	return typeof wert==="number"&&isFinite(wert)&&Math.floor(wert)===wert;
+}
+function zelleGueltig(z){
+	return Boolean(z)&&typeof z==="object"&&!Array.isArray(z)&&ganzzahl(z.r)&&ganzzahl(z.c)&&z.r>=0&&z.r<N&&z.c>=0&&z.c<N;
 }
 
-function schleife(zeitpunkt){
- const dt=Math.min(0.05,(zeitpunkt-letzteZeit)/1000||0.016);
- letzteZeit=zeitpunkt;
- schritt(dt);
- if(!pausiert)zeichne();
- requestAnimationFrame(schleife);
+function onlineStarten(o){
+	const wechsel=!onlineModus||online.id!==o.id;
+	if(wechsel){
+		onlineModus=true;
+		online={id:o.id,name:o.name||"Spieler"};
+		onlineStand=null; onlineSpielId=""; onlineSeed=0; onlineStartAt=0; onlineEndeAt=0;
+		onlineClockOffset=0; onlineUhrGesetzt=false;
+		onlineRundeAktiv=false; onlineRundeFertig=false; onlineEndeGemeldet=false; onlineRundeSchluessel="";
+		onlineGegner={name:"Warte …",punkte:0,kombos:0,spezial:0};
+		punkte=0; zuege=0; kaskade=0; besteKombo=0; spezialAnzahl=0; stufe=1;
+		syncSeq=0; syncDirty=false; syncUhr=0; heartbeatUhr=0;
+		letzterSyncPunkte=-1; letzterSyncKombos=-1; letzterSyncSpezial=-1;
+		auswahl=null; auswahlZiele=null; zug=null; anim=null;
+		partikel=[]; effekte=[]; erschuetterung=0;
+		phase="online-warten";
+	}else{
+		online.name=o.name||online.name;
+	}
+	amStart=false; pausiert=false;
+	document.body.classList.remove("pausiert");
+	document.body.classList.add("online");
+	$("startFehler").textContent="";
+	$("startbildschirm").hidden=true;
+	$("spielFeld").hidden=false;
+	$("onlineLeiste").hidden=false;
+	letzteMeldungTitel=""; letzteMeldungText="";
+	if(!onlineStand)zeigeMeldung("Verbinde …","Warte auf den Spielstand aus dem Spielraum.","",null,"");
+	setzeHinweis("Online-Duell: Beide spielen auf eigenen Feldern mit demselben Startbrett.");
+	aktualisiereWerte();
 }
 
-// ---------------------------------------------------------------- Eingabe
+function startApi(konfiguration){
+	const k=(konfiguration===undefined||konfiguration===null)?{}:konfiguration;
+	if(typeof k!=="object"||Array.isArray(k))return abweisung("konfiguration-muss-objekt-sein");
+	for(const f in k){
+		if(f!=="stil"&&f!=="online")return abweisung("unbekanntes-feld",{feld:f});
+	}
+	let stil=null;
+	if("stil" in k){
+		if(typeof k.stil!=="string")return abweisung("stil-muss-text-sein");
+		const n=normalisiereStil(k.stil);
+		if(!n)return abweisung("unbekannter-stil");
+		stil=n;
+		setzeStil(n);
+	}
+	if("online" in k){
+		const o=k.online;
+		if(o===null||typeof o!=="object"||Array.isArray(o))return abweisung("online-muss-objekt-sein");
+		for(const f in o){
+			if(f!=="id"&&f!=="name")return abweisung("unbekanntes-feld",{feld:"online."+f});
+		}
+		if(typeof o.id!=="string"||!o.id)return abweisung("online-id-fehlt");
+		if(o.name!==undefined&&typeof o.name!=="string")return abweisung("online-name-muss-text-sein");
+		onlineStarten({id:o.id,name:o.name||"Spieler"});
+		return {ok:true,stil:stil||stilWahl,modus:"online",online:true,gestartet:false};
+	}
+	if(onlineModus)return abweisung("spiel-laeuft");
+	if(stil&&Object.keys(k).length===1&&amStart)return {ok:true,stil:stil,nurAnsicht:true};
+	if(!amStart)return abweisung("spiel-laeuft");
+	rundeStarten();
+	return {ok:true,feld:N,steinsorten:ARTEN,startzeit:STARTZEIT,stil:stil||stilWahl,modus:"lokal",gestartet:true};
+}
 
+function einstellungenApi(){
+	return {
+		feld:N,steinsorten:ARTEN,startzeit:STARTZEIT,
+		punkteJeStein:PUNKTE_JE_STEIN,zeitJeStein:0.55,
+		betrieb:onlineModus?"online":"lokal",
+		stil:stilWahl,stile:STIL_NAMEN.slice(),
+		modi:["solo","online"],online:onlineModus
+	};
+}
+function feldZahlen(){
+	return feld.map(row=>row.map(g=>g?g.art:null));
+}
+function zustandApi(){
+	const jetzt=onlineJetztMs();
+	return {
+		laeuft:!amStart&&phase==="ruhe"&&!pausiert&&(!onlineModus||onlineLaeuft()),
+		pausiert:pausiert,
+		startbildschirm:amStart,
+		beendet:phase==="ende"||phase==="online-ende",
+		phase:phase,
+		punkte:punkte,
+		zeit:Math.max(0,Math.ceil(zeitAnzeige())),
+		zeitgenau:Math.round(zeitAnzeige()*10)/10,
+		rekord:Math.max(rekord,rekordLaden()),
+		zuege:zuege,tick:zuege,
+		stufe:stufe,kombos:besteKombo,besteKombo:besteKombo,spezial:spezialAnzahl,
+		auswahl:auswahl?{r:auswahl[0],c:auswahl[1]}:null,
+		feld:feldZahlen(),
+		spez:feld.map(row=>row.map(g=>g?g.spez:"")),
+		stil:stilWahl,
+		betrieb:onlineModus?"online":"lokal",
+		online:onlineModus?{
+			aktiv:true,id:online.id,name:online.name,spielId:onlineSpielId,
+			status:(onlineStand&&onlineStand.status)||"",
+			seed:onlineSeed,startAt:onlineStartAt,endeAt:onlineEndeAt,jetzt:jetzt,
+			restzeit:onlineRundeAktiv&&onlineStand&&onlineStand.status==="active"?Math.max(0,(onlineEndeAt-jetzt)/1000):0,
+			eigenePunkte:punkte,
+			gegner:{name:onlineGegner.name,punkte:onlineGegner.punkte,kombos:onlineGegner.kombos||0,spezial:onlineGegner.spezial||0},
+			syncSeq:syncSeq
+		}:{aktiv:false}
+	};
+}
+
+function pauseApi(){
+	if(amStart)return abweisung("spiel-laeuft-nicht");
+	if(onlineModus)return abweisung("aktion-nicht-erlaubt");
+	if(phase==="ende")return abweisung("aktion-nicht-erlaubt");
+	if(pausiert)return abweisung("aktion-nicht-erlaubt");
+	pausiert=true; auswahl=null; auswahlZiele=null; zug=null;
+	document.body.classList.add("pausiert");
+	pauseRueckmeldung=$("hinweis").textContent;
+	setzeHinweis("PAUSE – die Partie ist angehalten.");
+	zeigeMeldung("PAUSE","Die Zeit steht. Tippe auf WEITERSPIELEN, um fortzusetzen.","WEITERSPIELEN",()=>api.resume(),"");
+	emit("pausiert",{punkte:punkte,zeit:Math.max(0,Math.ceil(zeitAnzeige())),zuege:zuege,tick:zuege});
+	return {ok:true,pausiert:true};
+}
+function resumeApi(){
+	if(amStart)return abweisung("spiel-laeuft-nicht");
+	if(onlineModus)return abweisung("aktion-nicht-erlaubt");
+	if(!pausiert)return abweisung("nicht-pausiert");
+	pausiert=false;
+	document.body.classList.remove("pausiert");
+	setzeHinweis(pauseRueckmeldung||"Stein antippen, dann einen Nachbarn antippen – oder gleich hinüberziehen.");
+	versteckeMeldung();
+	aktualisiereWerte();
+	emit("weiter",{punkte:punkte,zeit:Math.max(0,Math.ceil(zeitAnzeige())),zuege:zuege,tick:zuege});
+	return {ok:true,pausiert:false};
+}
+
+function aktionStand(d){
+	if(!onlineModus)return abweisung("online-nicht-gestartet");
+	if(!d||typeof d!=="object"||Array.isArray(d))return abweisung("daten-muessen-objekt-sein");
+	onlineStandUebernehmen(d);
+	return {ok:true};
+}
+function aktionApi(name,daten){
+	if(typeof name!=="string"||!name)return abweisung("unbekannte-aktion");
+	if(daten!==undefined&&daten!==null&&(typeof daten!=="object"||Array.isArray(daten)))return abweisung("daten-muessen-objekt-sein");
+	const d=daten||{};
+	if(name==="stand")return aktionStand(d);
+	if(name==="tauschen"){
+		if(amStart)return abweisung("spiel-laeuft-nicht");
+		if(pausiert||phase!=="ruhe")return abweisung("aktion-nicht-erlaubt");
+		if(onlineModus&&!onlineLaeuft())return abweisung("aktion-nicht-erlaubt");
+		const von=d.von,nach=d.nach;
+		if(!zelleGueltig(von)||!zelleGueltig(nach))return abweisung("zelle-nicht-erlaubt");
+		if(!tauschMoeglich([von.r,von.c],[nach.r,nach.c]))return abweisung("tausch-nicht-benachbart");
+		if(!tauschVersuchen([von.r,von.c],[nach.r,nach.c]))return abweisung("tausch-ohne-reihe");
+		return {ok:true,punkte:punkte,zuege:zuege,tick:zuege};
+	}
+	if(name==="mischen"){
+		if(amStart)return abweisung("spiel-laeuft-nicht");
+		if(pausiert||phase!=="ruhe")return abweisung("aktion-nicht-erlaubt");
+		if(onlineModus)return abweisung("aktion-nicht-erlaubt");
+		if(!starteMischen(false))return abweisung("aktion-nicht-erlaubt");
+		return {ok:true,punkte:punkte,zuege:zuege,tick:zuege};
+	}
+	if(name==="neu"){
+		if(onlineModus)return abweisung("aktion-nicht-erlaubt");
+		if(amStart)return abweisung("spiel-laeuft-nicht");
+		if(pausiert||phase==="ende")return abweisung("aktion-nicht-erlaubt");
+		rundeStarten();
+		return {ok:true,neu:true,punkte:punkte,zuege:0,tick:0};
+	}
+	if(name==="weiter"){
+		if(onlineModus)return abweisung("aktion-nicht-erlaubt");
+		if(amStart)return abweisung("spiel-laeuft-nicht");
+		if(phase!=="ende")return abweisung("aktion-nicht-erlaubt");
+		rundeStarten();
+		return {ok:true,weiter:true,punkte:punkte,zuege:0,tick:0};
+	}
+	if(name==="start"){
+		if(onlineModus&&onlineLaeuft()){ starteOnlineLauf(); return {ok:true}; }
+		return abweisung("aktion-nicht-erlaubt");
+	}
+	return abweisung("unbekannte-aktion");
+}
+
+function startbildschirmApi(){
+	if(!amStart)return abweisung("spiel-laeuft");
+	return startbildschirmZeigen();
+}
+function stopApi(){
+	if(onlineModus)return {ok:true};
+	startbildschirmZeigen();
+	return {ok:true};
+}
+
+/* ------------------------------------------------------------------ Eingabe */
 function zelleAusEvent(e){
- const r=canvas.getBoundingClientRect();
- const x=(e.clientX-r.left)/r.width*W;
- const y=(e.clientY-r.top)/r.height*H;
- const c=Math.floor((x-RAND)/ZELLE);
- const rr=Math.floor((y-RAND)/ZELLE);
- if(rr<0||rr>=N||c<0||c>=N)return null;
- return [rr,c];
+	const r=canvas.getBoundingClientRect();
+	if(!r.width||!r.height)return null;
+	const x=(e.clientX-r.left)/r.width*W;
+	const y=(e.clientY-r.top)/r.height*H;
+	const c=Math.floor((x-RAND)/ZELLE);
+	const rr=Math.floor((y-RAND)/ZELLE);
+	if(rr<0||rr>=N||c<0||c>=N)return null;
+	return [rr,c];
 }
-
+function berechneZiele(a){
+	const out=new Set();
+	for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){
+		const nr=a[0]+dr,nc=a[1]+dc;
+		if(nr<0||nr>=N||nc<0||nc>=N)continue;
+		if(zugMoeglich(a,[nr,nc]))out.add(key(nr,nc));
+	}
+	return out.size?out:null;
+}
 canvas.addEventListener("pointerdown",e=>{
- if(amStart||pausiert)return;
- if(zustand==="start"){ starten(); return; }
- if(zustand!=="ruhe")return;
- const z=zelleAusEvent(e);
- if(!z)return;
- zeigerStart=z;
- if(auswahl&&(auswahl[0]!==z[0]||auswahl[1]!==z[1])&&tauschMoeglich(auswahl,z)){
-  const a=auswahl;
-  auswahl=null;
-  tauschVersuchen(a,z);
- }else if(auswahl&&auswahl[0]===z[0]&&auswahl[1]===z[1]){
-  auswahl=null;
- }else{
-  auswahl=z;
- }
- e.preventDefault();
+	if(amStart||pausiert||phase!=="ruhe"||!darfBewegen())return;
+	if(zug!==null)return; // laufende Geste oder zweiter Finger: nicht doppelt auslösen
+	const z=zelleAusEvent(e);
+	if(!z)return;
+	e.preventDefault();
+	try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+	if(auswahl&&(auswahl[0]!==z[0]||auswahl[1]!==z[1])&&tauschMoeglich(auswahl,z)){
+		const a=auswahl.slice();
+		auswahl=null; auswahlZiele=null;
+		zug={pointerId:e.pointerId,start:z,erledigt:true,ziehen:false,x0:e.clientX,y0:e.clientY,vx:0,vy:0,ziel:null};
+		tauschVersuchen(a,z);
+		return;
+	}
+	if(auswahl&&auswahl[0]===z[0]&&auswahl[1]===z[1]){
+		auswahl=null; auswahlZiele=null;
+		zug={pointerId:e.pointerId,start:z,erledigt:true,ziehen:false,x0:e.clientX,y0:e.clientY,vx:0,vy:0,ziel:null};
+		return;
+	}
+	auswahl=[z[0],z[1]];
+	auswahlZiele=berechneZiele(auswahl);
+	zug={pointerId:e.pointerId,start:z,erledigt:false,ziehen:false,x0:e.clientX,y0:e.clientY,vx:0,vy:0,ziel:null};
 });
-
-canvas.addEventListener("pointerup",e=>{
- if(amStart||pausiert||zustand!=="ruhe"||!zeigerStart)return;
- const z=zelleAusEvent(e);
- if(z&&(z[0]!==zeigerStart[0]||z[1]!==zeigerStart[1])&&tauschMoeglich(zeigerStart,z)){
-  auswahl=null;
-  tauschVersuchen(zeigerStart,z);
- }
- zeigerStart=null;
+canvas.addEventListener("pointermove",e=>{
+	if(!zug||zug.erledigt||zug.pointerId!==e.pointerId)return;
+	if(phase!=="ruhe"||!darfBewegen())return;
+	const rect=canvas.getBoundingClientRect();
+	if(!rect.width||!rect.height)return;
+	const dx=(e.clientX-zug.x0)/rect.width*W;
+	const dy=(e.clientY-zug.y0)/rect.height*H;
+	const dist=Math.hypot(dx,dy);
+	if(!zug.ziehen){
+		if(dist<ZELLE*0.2)return;
+		zug.ziehen=true;
+	}
+	let dr,dc;
+	if(Math.abs(dx)>Math.abs(dy)){ dr=0; dc=dx>0?1:-1; }
+	else{ dr=dy>0?1:-1; dc=0; }
+	const nr=zug.start[0]+dr,nc=zug.start[1]+dc;
+	if(nr<0||nr>=N||nc<0||nc>=N){ zug.ziehen=false; zug.vx=0; zug.vy=0; zug.ziel=null; return; }
+	zug.ziel=[nr,nc];
+	const max=ZELLE*0.42;
+	const f=Math.min(1,dist/(ZELLE*0.72));
+	const vlen=Math.hypot(dx,dy)||1;
+	zug.vx=(dx/vlen)*max*f;
+	zug.vy=(dy/vlen)*max*f;
 });
-
-canvas.addEventListener("pointercancel",()=>{ zeigerStart=null; });
+function zugBeenden(e,abbruch){
+	if(!zug||zug.pointerId!==e.pointerId)return;
+	const z=zug;
+	zug=null;
+	if(z.erledigt)return;
+	if(z.ziehen&&z.ziel&&!abbruch){
+		const a=z.start.slice(),b=z.ziel.slice();
+		if(tauschMoeglich(a,b)&&darfBewegen()){
+			auswahl=null; auswahlZiele=null;
+			tauschVersuchen(a,b);
+		}
+	}
+}
+canvas.addEventListener("pointerup",e=>zugBeenden(e,false));
+canvas.addEventListener("pointercancel",e=>zugBeenden(e,true));
 
 window.addEventListener("keydown",e=>{
- if(e.key!==" ")return;
- if(amStart){ ausStart({}); e.preventDefault(); return; }
- if(zustand==="start"&&!pausiert){ starten(); e.preventDefault(); }
+	if(e.key==="Escape"){
+		if(auswahl){ auswahl=null; auswahlZiele=null; zug=null; }
+		return;
+	}
+	if(e.key!==" ")return;
+	const tag=(e.target&&e.target.tagName)||"";
+	if(tag==="BUTTON"||tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA"||tag==="SUMMARY")return;
+	if(amStart){ ausStart({}); e.preventDefault(); return; }
+	if(phase==="online-warten"||phase==="start"){ e.preventDefault(); }
 });
 
-$("btnNeu").onclick=()=>{ if(!amStart&&!pausiert)rundeStarten(); };
+$("btnNeu").onclick=()=>{ if(!amStart&&!pausiert&&!onlineModus)rundeStarten(); };
 $("btnMischen").onclick=()=>{
- if(amStart||pausiert||zustand!=="ruhe")return;
- mischen();
- $("hinweis").textContent="Feld neu gemischt.";
+	if(amStart||pausiert||phase!=="ruhe"||onlineModus)return;
+	starteMischen(false);
 };
 
-rekord=rekordLaden();
-neuesSpiel();
-stilSetzen(stilWahl);
-TGStil.beiWechsel(()=>stilSetzen(TGStil.lokal()));
-requestAnimationFrame(schleife);
-
-/* ---------- Startbildschirm und 2.0-API ---------- */
-
-const STIL_NAMEN=["klassisch","maedchen","buben"];
-
-function ganzzahl(wert){
- return typeof wert==="number"&&isFinite(wert)&&Math.floor(wert)===wert;
+/* ------------------------------------------------------------------ Schleife */
+function schritt(dt){
+	if(pausiert)return;
+	if(komboTimer>0){
+		komboTimer-=dt;
+		if(komboTimer<=0){ const el=$("kombo"); if(el)el.classList.remove("an"); }
+	}
+	if(!onlineModus&&!amStart&&phase!=="start"&&phase!=="ende"){
+		zeit-=dt;
+		if(zeit<=0){ zeit=0; aktualisiereZeit(); soloEnde(); }
+	}
+	if(anim&&phase!=="start"){
+		anim.p+=dt/(Math.max(0.05,anim.dauer)/1000);
+		if(anim.p>=1){
+			anim.p=1;
+			animationAbschliessen();
+		}
+	}
+	if(onlineModus){
+		if(onlineRundeAktiv&&onlineStand&&onlineStand.status==="active"){
+			const jetzt=onlineJetztMs();
+			if(jetzt>=onlineEndeAt&&phase!=="online-warte-ergebnis"&&phase!=="online-ende"){
+				onlineZeitAbgelaufen();
+			}else if(jetzt>=onlineStartAt&&phase==="online-warten"){
+				starteOnlineLauf();
+			}
+		}
+		syncTicker(dt);
+		onlineOverlayPflegen();
+	}
+	effekteAktualisieren(dt);
+	if(!onlineModus)aktualisiereZeit();
+}
+function schleife(ts){
+	const dt=Math.min(0.12,(ts-letzteZeit)/1000||0.016);
+	letzteZeit=ts;
+	globalT=ts/1000;
+	if(!pausiert)schritt(dt);
+	if(!amStart&&!$("spielFeld").hidden&&!pausiert)zeichne(globalT);
+	requestAnimationFrame(schleife);
 }
 
-function zelleGueltig(z){
- return Boolean(z)&&typeof z==="object"&&!Array.isArray(z)
-  &&ganzzahl(z.r)&&ganzzahl(z.c)&&z.r>=0&&z.r<N&&z.c>=0&&z.c<N;
-}
-
-function aktStil(){
- const wert=document.body.dataset.stil;
- return STIL_NAMEN.indexOf(wert)>=0?wert:"klassisch";
-}
-
-function setzeStil(stil){
- if(typeof TGStil!=="undefined"&&TGStil&&typeof TGStil.setze==="function")TGStil.setze(stil);
- else stilSetzen(stil);
-}
-
-function emit(name,detail){
- try{
-  window.dispatchEvent(new CustomEvent("bejeweled:"+name,{detail:detail||{}}));
- }catch(e){}
-}
-
-function abweisung(fehler,zusatz){
- return Object.assign({ok:false,fehler:fehler},zusatz||{});
-}
-
-function rundeStarten(){
- amStart=false;
- pausiert=false;
- pauseRueckmeldung="";
- document.body.classList.remove("pausiert");
- $("startFehler").textContent="";
- document.getElementById("startbildschirm").hidden=true;
- document.getElementById("spielFeld").hidden=false;
- neuesSpiel();
- starten();
-}
-
-function startbildschirmZeigen(){
- neuesSpiel();
- amStart=true;
- pausiert=false;
- auswahl=null;
- zeigerStart=null;
- blinken=[];
- document.body.classList.remove("pausiert");
- $("meldung").hidden=true;
- $("hinweis").textContent="Stein antippen, dann einen Nachbarn antippen – oder gleich hinüberziehen.";
- document.getElementById("startbildschirm").hidden=false;
- document.getElementById("spielFeld").hidden=true;
- return {ok:true};
-}
-
-function ausStart(konfiguration){
-
- const r=api.start(konfiguration===undefined?{}:konfiguration);
- const feld=$("startFehler");
-
- if(r.ok){
-  feld.textContent="";
- }else{
-  feld.textContent=r.fehler==="unbekannter-stil"
-   ?"Diesen Stil gibt es nicht."
-   :"Start nicht möglich ("+r.fehler+").";
- }
-
- return r;
-}
-
-const bereitVersprechen=Promise.resolve({ok:true,version:"2.0.0",name:"Bejeweled"});
-
-const api=Object.freeze({
-
- name:"Bejeweled",
- version:"2.0.0",
- bereit:true,
-
- whenReady:function(){
-  return bereitVersprechen;
- },
-
- start:function(konfiguration){
-
-  const k=(konfiguration===undefined||konfiguration===null)?{}:konfiguration;
-
-  if(typeof k!=="object"||k===null||Array.isArray(k)){
-   return abweisung("konfiguration-muss-objekt-sein");
-  }
-
-  for(const feld in k){
-   if(feld!=="stil")return abweisung("unbekanntes-feld",{feld:feld});
-  }
-
-  let stil=null;
-
-  if("stil" in k){
-   if(typeof k.stil!=="string")return abweisung("stil-muss-text-sein");
-   if(STIL_NAMEN.indexOf(k.stil)<0)return abweisung("unbekannter-stil");
-   stil=k.stil;
-   setzeStil(stil);
-  }
-
-  if(stil&&Object.keys(k).length===1&&amStart){
-   startbildschirmZeigen();
-   return {ok:true,stil:stil,nurAnsicht:true};
-  }
-
-  if(!amStart)return abweisung("spiel-laeuft");
-
-  rundeStarten();
-
-  return {
-   ok:true,
-   feld:N,
-   steinsorten:ARTEN,
-   startzeit:STARTZEIT,
-   stil:stil||aktStil()
-  };
- },
-
- einstellungen:function(){
-  return {
-   feld:N,
-   steinsorten:ARTEN,
-   startzeit:STARTZEIT,
-   punkteJeStein:20,
-   zeitJeStein:0.55,
-   betrieb:"lokal",
-   stil:aktStil(),
-   stile:STIL_NAMEN.slice()
-  };
- },
-
- zustand:function(){
-  return {
-   laeuft:!amStart&&zustand==="ruhe"&&!pausiert,
-   pausiert:pausiert,
-   startbildschirm:amStart,
-   beendet:zustand==="ende",
-   punkte:punkte,
-   zeit:Math.max(0,Math.ceil(zeit)),
-   zeitgenau:Math.round(zeit*10)/10,
-   rekord:Math.max(rekord,rekordLaden()),
-   zuege:zuege,
-   tick:zuege,
-   auswahl:auswahl?{r:auswahl[0],c:auswahl[1]}:null,
-   feld:feld.map(reihe=>reihe.slice()),
-   stil:aktStil()
-  };
- },
-
- startbildschirm:function(){
-  if(!amStart)return abweisung("spiel-laeuft");
-  return startbildschirmZeigen();
- },
-
- stop:function(){
-  startbildschirmZeigen();
-  return {ok:true};
- },
-
- pause:function(){
-
-  if(amStart)return abweisung("spiel-laeuft-nicht");
-  if(zustand==="ende")return abweisung("aktion-nicht-erlaubt");
-  if(pausiert)return abweisung("aktion-nicht-erlaubt");
-
-  pausiert=true;
-  auswahl=null;
-  zeigerStart=null;
-  document.body.classList.add("pausiert");
-
-  pauseRueckmeldung=$("hinweis").textContent;
-  $("hinweis").textContent="PAUSE – die Partie ist angehalten.";
-  $("meldungTitel").textContent="PAUSE";
-  $("meldungText").textContent="Die Zeit steht. Tippe auf WEITERSPIELEN, um fortzusetzen.";
-  $("meldungKnopf").textContent="WEITERSPIELEN";
-  $("meldungKnopf").onclick=()=>api.resume();
-  $("meldung").hidden=false;
-
-  emit("pausiert",{punkte:punkte,zeit:Math.max(0,Math.ceil(zeit)),zuege:zuege,tick:zuege});
-  return {ok:true,pausiert:true};
- },
-
- resume:function(){
-
-  if(amStart)return abweisung("spiel-laeuft-nicht");
-  if(!pausiert)return abweisung("nicht-pausiert");
-
-  pausiert=false;
-  document.body.classList.remove("pausiert");
-  $("hinweis").textContent=pauseRueckmeldung||"Stein antippen, dann einen Nachbarn antippen – oder gleich hinüberziehen.";
-  $("meldung").hidden=true;
-  zeichne();
-
-  emit("weiter",{punkte:punkte,zeit:Math.max(0,Math.ceil(zeit)),zuege:zuege,tick:zuege});
-  return {ok:true,pausiert:false};
- },
-
- aktion:function(name,daten){
-
-  if(typeof name!=="string"||!name)return abweisung("unbekannte-aktion");
-
-  if(daten!==undefined&&(typeof daten!=="object"||daten===null||Array.isArray(daten))){
-   return abweisung("daten-muessen-objekt-sein");
-  }
-
-  if(name==="tauschen"){
-   if(amStart)return abweisung("spiel-laeuft-nicht");
-   if(pausiert||zustand!=="ruhe")return abweisung("aktion-nicht-erlaubt");
-   const von=daten&&daten.von, nach=daten&&daten.nach;
-   if(!zelleGueltig(von)||!zelleGueltig(nach))return abweisung("zelle-nicht-erlaubt");
-   if(!tauschMoeglich([von.r,von.c],[nach.r,nach.c]))return abweisung("tausch-nicht-benachbart");
-   if(!tauschVersuchen([von.r,von.c],[nach.r,nach.c]))return abweisung("tausch-ohne-reihe");
-   return {ok:true,punkte:punkte,zuege:zuege,tick:zuege};
-  }
-
-  if(name==="mischen"){
-   if(amStart)return abweisung("spiel-laeuft-nicht");
-   if(pausiert||zustand!=="ruhe")return abweisung("aktion-nicht-erlaubt");
-   mischen();
-   $("hinweis").textContent="Feld neu gemischt.";
-   return {ok:true,punkte:punkte,zuege:zuege,tick:zuege};
-  }
-
-  if(name==="neu"){
-   if(amStart)return abweisung("spiel-laeuft-nicht");
-   if(pausiert||zustand==="ende")return abweisung("aktion-nicht-erlaubt");
-   rundeStarten();
-   return {ok:true,neu:true,punkte:punkte,zuege:0,tick:0};
-  }
-
-  if(name==="weiter"){
-   if(amStart)return abweisung("spiel-laeuft-nicht");
-   if(zustand!=="ende")return abweisung("aktion-nicht-erlaubt");
-   rundeStarten();
-   return {ok:true,weiter:true,punkte:punkte,zuege:0,tick:0};
-  }
-
-  return abweisung("unbekannte-aktion");
- }
+window.addEventListener("pagehide",()=>{
+	if(onlineModus&&onlineRundeAktiv&&phase!=="online-ende")speichereSnapshot();
+});
+document.addEventListener("visibilitychange",()=>{
+	if(document.hidden&&onlineModus&&onlineRundeAktiv&&phase!=="online-ende")speichereSnapshot();
 });
 
+/* ------------------------------------------------------------------ Start */
+const bereitVersprechen=Promise.resolve({ok:true,version:API_VERSION,name:"Bejeweled"});
+const api=Object.freeze({
+	name:"Bejeweled",
+	version:API_VERSION,
+	bereit:true,
+	whenReady:function(){ return bereitVersprechen; },
+	start:startApi,
+	einstellungen:einstellungenApi,
+	zustand:zustandApi,
+	startbildschirm:startbildschirmApi,
+	stop:stopApi,
+	pause:pauseApi,
+	resume:resumeApi,
+	stand:function(daten){ return aktionStand(daten); },
+	aktion:aktionApi
+});
 window.Bejeweled=api;
 
-document.getElementById("btnStart").addEventListener("click",function(){
- ausStart({});
-});
+function ausStart(konfiguration){
+	const r=api.start(konfiguration===undefined?{}:konfiguration);
+	const feldFehler=$("startFehler");
+	if(r.ok)feldFehler.textContent="";
+	else feldFehler.textContent=r.fehler==="unbekannter-stil"
+		?"Diesen Stil gibt es nicht."
+		:"Start nicht möglich ("+r.fehler+").";
+	return r;
+}
 
-emit("bereit",{version:"2.0.0"});
-
+stilSetzen(aktuellerStil());
+if(typeof TGStil!=="undefined"&&TGStil&&typeof TGStil.beiWechsel==="function"){
+	TGStil.beiWechsel(()=>stilSetzen(aktuellerStil()));
+}
+rekord=rekordLaden();
+neuesSoloSpiel();
+amStart=true;
+$("spielFeld").hidden=true;
+$("startbildschirm").hidden=false;
+$("btnStart").addEventListener("click",function(){ ausStart({}); });
+letzteZeit=performance.now();
+globalT=letzteZeit/1000;
+requestAnimationFrame(schleife);
+emit("bereit",{version:API_VERSION});
 })();
 </script>
 <script src="../zurueck.js" data-ziel=".menueleiste"></script>

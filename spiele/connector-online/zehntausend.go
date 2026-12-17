@@ -30,6 +30,8 @@ type ZTPlayer struct {
 type ZehnTausendGame struct {
 	ID            string     `json:"id"`
 	HostID        string     `json:"hostId"`
+	Ziel          int        `json:"ziel"`
+	Einstieg      int        `json:"einstieg"`
 	Players       []ZTPlayer `json:"players"`
 	Current       int        `json:"current"`
 	Wuerfel       []int      `json:"wuerfel"`
@@ -183,6 +185,22 @@ type ztEingabe struct {
 	Punkte    *int   `json:"punkte"`
 	Dazu      *int   `json:"dazu"`
 	ZugPunkte *int   `json:"zugPunkte"`
+	Ziel      int    `json:"ziel"`
+	Einstieg  int    `json:"einstieg"`
+}
+
+func ztZielFuer(g *ZehnTausendGame) int {
+	if g != nil && g.Ziel > 0 {
+		return g.Ziel
+	}
+	return ztZiel
+}
+
+func ztEinstiegFuer(g *ZehnTausendGame) int {
+	if g != nil && g.Einstieg > 0 {
+		return g.Einstieg
+	}
+	return ztEinstieg
 }
 
 // ztSichereMitRumpf prüft die Wertung aus dem Rumpf und trägt sie ein.
@@ -280,14 +298,16 @@ func zehnTausendRemoveSeat(g *ZehnTausendGame, id, name string) (bool, bool, int
 // Die 350 Punkte fürs Speichern sind noch nicht erreicht. Bei 10.000 endet
 // die Partie; der Aufrufer setzt keine weitere Meldung mehr.
 func ztBank(g *ZehnTausendGame, seat int) bool {
-	if seat < 0 || seat >= len(g.Players) || g.ZugPunkte < ztEinstieg {
+	einstieg := ztEinstiegFuer(g)
+	ziel := ztZielFuer(g)
+	if seat < 0 || seat >= len(g.Players) || g.ZugPunkte < einstieg {
 		return false
 	}
 	summe := g.ZugPunkte
 	g.Players[seat].Punkte += summe
 	g.Note = g.Players[seat].Name + " sichert " + strconv.Itoa(summe) + " Punkte. Konto: " +
-		strconv.Itoa(g.Players[seat].Punkte) + " von " + strconv.Itoa(ztZiel) + "."
-	if g.Players[seat].Punkte >= ztZiel {
+		strconv.Itoa(g.Players[seat].Punkte) + " von " + strconv.Itoa(ziel) + "."
+	if g.Players[seat].Punkte >= ziel {
 		g.Status = "finished"
 		g.Winner = g.Players[seat].Name
 		g.Note = g.Players[seat].Name + " gewinnt mit " + strconv.Itoa(g.Players[seat].Punkte) + " Punkten!"
@@ -394,10 +414,30 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "In diesem Spielraum läuft bereits eine 10.000-Runde.", http.StatusConflict)
 			return
 		}
+		ziel := input.Ziel
+		if ziel == 0 {
+			ziel = ztZiel
+		}
+		if ziel != 5000 && ziel != 10000 && ziel != 15000 {
+			mu.Unlock()
+			http.Error(w, "Ziel muss 5000, 10000 oder 15000 Punkte sein.", http.StatusBadRequest)
+			return
+		}
+		einstieg := input.Einstieg
+		if einstieg == 0 {
+			einstieg = ztEinstieg
+		}
+		if einstieg != 350 && einstieg != 500 {
+			mu.Unlock()
+			http.Error(w, "Einstieg muss 350 oder 500 Punkte sein.", http.StatusBadRequest)
+			return
+		}
 		game := &ZehnTausendGame{
-			ID:     randomCode(),
-			HostID: input.ID,
-			Status: "invited",
+			ID:       randomCode(),
+			HostID:   input.ID,
+			Status:   "invited",
+			Ziel:     ziel,
+			Einstieg: einstieg,
 		}
 		ztNeuerZug(game)
 		game.Players = append(game.Players, ztNewPlayer(input.ID, player.Name, 0))
@@ -545,8 +585,9 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		if !ztBank(game, seat) {
 			mu.Unlock()
-			http.Error(w, "Erst ab "+strconv.Itoa(ztEinstieg)+" Punkten speichern – es fehlen noch "+
-				strconv.Itoa(ztEinstieg-game.ZugPunkte)+".", http.StatusConflict)
+			einstieg := ztEinstiegFuer(game)
+			http.Error(w, "Erst ab "+strconv.Itoa(einstieg)+" Punkten speichern – es fehlen noch "+
+				strconv.Itoa(einstieg-game.ZugPunkte)+".", http.StatusConflict)
 			return
 		}
 
@@ -563,9 +604,11 @@ func zehnTausendHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		fresh := &ZehnTausendGame{
-			ID:     game.ID,
-			HostID: game.HostID,
-			Status: "invited",
+			ID:       game.ID,
+			HostID:   game.HostID,
+			Status:   "invited",
+			Ziel:     ztZielFuer(game),
+			Einstieg: ztEinstiegFuer(game),
 		}
 		ztNeuerZug(fresh)
 		for i, p := range game.Players {

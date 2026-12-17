@@ -503,15 +503,17 @@ async function pollOnline(){
     const game=await fetchOnlineGame();
     if(!game)return;
     onlineGame=game;
+    const spieler=Array.isArray(game.spieler)?game.spieler:[];
+    const andere=spieler.filter(s=>s.id!==playerId);
     const iAmRed=game.redId===playerId;
-    opponentId=iAmRed?game.blueId:game.redId;
-    opponentName=iAmRed?game.blueName:game.redName;
+    opponentId=andere.length?andere[0].id:(iAmRed?game.blueId:game.redId);
+    opponentName=andere.length?andere.map(s=>s.name||"Spieler").join(", "):(iAmRed?game.blueName:game.redName);
     if($("onlineStatus")){
       // Der Einladende hat Paare und Zeichenart vorgegeben.
       const kinds={numbers:"Zahlen",letters:"Buchstaben",symbols:"Sonderzeichen"};
       const settings=" · "+game.pairs+" Paare · "+(kinds[game.kind]||game.kind);
       $("onlineStatus").textContent=(game.status==="invited"
-        ? "Warte auf die Annahme der Einladung …"
+        ? "Warte auf weitere Spieler …"
         : "Spiel startet gleich …")+settings;
     }
     if(game.status==="active"&&game.id!==seenGameId){
@@ -520,9 +522,12 @@ async function pollOnline(){
     }
     if(game.status==="finished"){
       if(myDone)showOnlineResult();
-      else if(game.redDone||game.blueDone){
-        $("opponentStatus").classList.remove("hidden");
-        $("opponentStatus").textContent=(opponentName||"Dein Mitspieler")+" ist fertig. Spiel deine Runde zu Ende.";
+      else {
+        const fertig=spieler.find(s=>s.id!==playerId&&s.done);
+        if(fertig||game.redDone||game.blueDone){
+          $("opponentStatus").classList.remove("hidden");
+          $("opponentStatus").textContent=(fertig?fertig.name:(opponentName||"Dein Mitspieler"))+" ist fertig. Spiel deine Runde zu Ende.";
+        }
       }
     }
   }catch(e){
@@ -583,7 +588,7 @@ function launchMatch(id,settings,startAt){
   $("feedback").textContent="Bereit machen ...";
   $("feedback").className="feedback";
   $("opponentStatus").classList.toggle("hidden",mode!=="multi");
-  $("opponentStatus").textContent="Gegen "+(opponentName||"deinen Mitspieler")+": gleiche Zeichen, andere Anordnung.";
+  $("opponentStatus").textContent="Gleiche Zeichen, andere Anordnung – gegen "+(opponentName||"deine Mitspieler")+".";
   spielZeigen();
   showScreen("gameScreen");
   pendingStartAt=startAt;
@@ -702,15 +707,49 @@ async function finishRound(){
       $("feedback").textContent="Fertig – Ergebnis konnte nicht gesendet werden.";
     }
     $("opponentStatus").classList.remove("hidden");
-    $("opponentStatus").textContent="Du bist fertig. Warte auf "+(opponentName||"deinen Mitspieler")+" ...";
+    $("opponentStatus").textContent="Du bist fertig. Warte auf "+(opponentName||"deine Mitspieler")+" ...";
     await pollOnline();
   }else{
     showSoloResult();
   }
 }
-// Ergebnis aus dem Spielstand des Connectors: der Server kennt beide Zeiten.
+// Ergebnis aus dem Spielstand des Connectors: der Server kennt alle Zeiten.
 function showOnlineResult(){
   if(!onlineGame||!myDone||onlineGame.status!=="finished"||resultShown)return;
+  const spieler=Array.isArray(onlineGame.spieler)?onlineGame.spieler:[];
+  if(spieler.length){
+    const meine=spieler.find(s=>s.id===playerId);
+    const meins=(meine&&meine.done)||myDone;
+    if(!meins)return;
+    const zeilen=spieler.map(s=>{
+      const res=s.done||(s.id===playerId?myDone:null);
+      return (s.id===playerId?"Du":(s.name||"Spieler"))+": "+(res?formatTime(res.time)+" · "+res.mistakes+" Fehler":"läuft noch");
+    });
+    const gewinner=onlineGame.gewinnerId||"";
+    let title,text;
+    if(gewinner==="draw"||onlineGame.winner==="draw"){
+      title="UNENTSCHIEDEN!";
+      text="Alle Spieler waren gleich schnell.";
+    }else if(gewinner===playerId){
+      title="DU HAST GEWONNEN!";
+      text="Deine Zeit: "+formatTime(meins.time);
+    }else{
+      const w=spieler.find(s=>s.id===gewinner);
+      const wname=w&&w.name?w.name:"Mitspieler";
+      title=wname.toUpperCase()+" GEWINNT!";
+      text="Deine Zeit: "+formatTime(meins.time);
+    }
+    if(window.TGErgebnis&&!resultShown){
+      if(gewinner===playerId||(onlineGame.winner==="draw"))TGErgebnis.gewonnen();
+      else TGErgebnis.verloren();
+    }
+    resultShown=true;
+    $("resultTitle").textContent=title;
+    $("resultTime").textContent=formatTime(meins.time);
+    $("resultText").textContent=(lobText?lobText+"\n\n":"")+text+"\n\n"+zeilen.join("\n");
+    showScreen("resultScreen");
+    return;
+  }
   const iAmRed=onlineGame.redId===playerId;
   const mine=(iAmRed?onlineGame.redDone:onlineGame.blueDone)||myDone;
   const theirs=iAmRed?onlineGame.blueDone:onlineGame.redDone;

@@ -168,8 +168,12 @@ func geckoWarsHandler(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		ID       string           `json:"id"`
 		Token    string           `json:"token"`
-		Stil     string           `json:"stil"`
-		Seed     uint32           `json:"seed"`
+		Stil              string           `json:"stil"`
+		FightersPerPlayer int              `json:"fightersPerPlayer"`
+		Battle            string           `json:"battle"`
+		Karte             string           `json:"map"`
+		Arsenal           string           `json:"arsenal"`
+		Seed              uint32           `json:"seed"`
 		Config   json.RawMessage  `json:"config"`
 		Stand    json.RawMessage  `json:"stand"`
 		Snapshot json.RawMessage  `json:"snapshot"`
@@ -212,6 +216,32 @@ func geckoWarsHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		g.HostName = player.Name
 		g.Zuletzt = time.Now()
+		opts := map[string]any{}
+		if len(g.Config) > 0 {
+			_ = json.Unmarshal(g.Config, &opts)
+			if opts == nil {
+				opts = map[string]any{}
+			}
+		}
+		if input.FightersPerPlayer >= 1 && input.FightersPerPlayer <= 4 {
+			opts["fightersPerPlayer"] = input.FightersPerPlayer
+		}
+		if input.Battle == "ffa" || input.Battle == "team" {
+			opts["battle"] = input.Battle
+		}
+		switch input.Karte {
+		case "zufall", "huegel", "canyon", "inseln", "festung":
+			opts["map"] = input.Karte
+		}
+		switch input.Arsenal {
+		case "standard", "heavy", "chaos":
+			opts["arsenal"] = input.Arsenal
+		}
+		if len(opts) > 0 {
+			if roh, err := json.Marshal(opts); err == nil {
+				g.Config = roh
+			}
+		}
 
 	case "join":
 		g := room.GeckoWars

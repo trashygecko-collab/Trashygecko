@@ -62,8 +62,9 @@ type WortsucheGame struct {
 	HostID   string             `json:"hostId"`
 	Status   string             `json:"status"` // invited, spiel, ende
 	Runde    int                `json:"runde"`
-	Kante    int                `json:"kante"`
-	Gitter   [][]string         `json:"gitter"`
+	Kante      int                `json:"kante"`
+	WortAnzahl int                `json:"wortAnzahl"`
+	Gitter     [][]string         `json:"gitter"`
 	Worte    []string           `json:"worte"`
 	Funde    []WortsucheFund    `json:"funde"`
 	Spieler  []WortsucheSpieler `json:"spieler"`
@@ -80,7 +81,7 @@ type WortsucheGame struct {
 func wortsucheNeuesSpiel(hostID, hostName, id string) *WortsucheGame {
 	return &WortsucheGame{
 		ID: id, HostID: hostID, Status: "invited",
-		Kante: wortsucheKante, Gitter: [][]string{}, Worte: []string{}, Funde: []WortsucheFund{},
+		Kante: wortsucheKante, WortAnzahl: wortsucheWorte, Gitter: [][]string{}, Worte: []string{}, Funde: []WortsucheFund{},
 		Rest:    wortsucheDauer,
 		Spieler: []WortsucheSpieler{{ID: hostID, Name: hostName}},
 	}
@@ -156,7 +157,17 @@ func (g *WortsucheGame) sitz(id string) int {
 
 // wortsucheRunde startet ein frisches Gitter mit neuen Wörtern.
 func (g *WortsucheGame) wortsucheRunde() {
-	g.Gitter, g.Worte = wortsucheGitter(g.Kante, wortsucheWorte)
+	kante := g.Kante
+	if kante != 8 && kante != 10 {
+		kante = wortsucheKante
+	}
+	anzahl := g.WortAnzahl
+	if anzahl < 4 || anzahl > 8 {
+		anzahl = wortsucheWorte
+	}
+	g.Kante = kante
+	g.WortAnzahl = anzahl
+	g.Gitter, g.Worte = wortsucheGitter(kante, anzahl)
 	g.Funde = []WortsucheFund{}
 	for i := range g.Spieler {
 		g.Spieler[i].Punkte = 0
@@ -337,6 +348,8 @@ func wortsucheHandler(w http.ResponseWriter, r *http.Request) {
 		Von   [2]int `json:"von"`
 		Bis   [2]int `json:"bis"`
 		Stufe string `json:"stufe"`
+		Kante int    `json:"kante"`
+		Worte int    `json:"worte"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -383,6 +396,12 @@ func wortsucheHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		room.Wortsuche = wortsucheNeuesSpiel(input.ID, player.Name, randomCode())
+		if input.Kante == 8 || input.Kante == 10 {
+			room.Wortsuche.Kante = input.Kante
+		}
+		if input.Worte >= 4 && input.Worte <= 8 {
+			room.Wortsuche.WortAnzahl = input.Worte
+		}
 		room.Wortsuche.Note = player.Name + " eröffnet eine Runde Wortsuche."
 	case "join":
 		g := room.Wortsuche

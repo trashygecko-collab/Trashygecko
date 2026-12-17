@@ -71,6 +71,7 @@ type SkyjoGame struct {
 	Notiz       string         `json:"notiz"`
 	LetzteRunde *SkyjoRunde    `json:"letzteRunde,omitempty"`
 	Sitze       int            `json:"sitze"`
+	Ziel        int            `json:"ziel"`
 	BotFrist    time.Time      `json:"-"`
 }
 
@@ -113,11 +114,18 @@ func skyjoAusteilen(g *SkyjoGame) {
 }
 
 func skyjoNeu(id, hostID, hostName string, sitze int) *SkyjoGame {
-	g := &SkyjoGame{ID: id, HostID: hostID, Runde: 1, Status: "invited", Finisher: -1, Sitze: sitze}
+	g := &SkyjoGame{ID: id, HostID: hostID, Runde: 1, Status: "invited", Finisher: -1, Sitze: sitze, Ziel: skyjoZiel}
 	g.Spieler = []SkyjoSpieler{{ID: hostID, Name: hostName}}
 	g.Ablage = []int{}
 	g.Notiz = "Warte auf Mitspieler."
 	return g
+}
+
+func skyjoZielFuer(g *SkyjoGame) int {
+	if g != nil && g.Ziel > 0 {
+		return g.Ziel
+	}
+	return skyjoZiel
 }
 
 func (g *SkyjoGame) indexVon(id string) int {
@@ -366,7 +374,7 @@ func (g *SkyjoGame) rundeBeenden() {
 		g.Notiz = "Runde " + itoa(g.Runde) + " beendet – unentschieden."
 	}
 	for i := range g.Spieler {
-		if g.Spieler[i].Gesamt >= skyjoZiel {
+		if g.Spieler[i].Gesamt >= skyjoZielFuer(g) {
 			g.spielBeenden()
 			return
 		}
@@ -652,7 +660,7 @@ func skyjoSicht(g *SkyjoGame, id string) map[string]any {
 		"spieler": spieler, "deckCount": len(g.Deck), "ablageOben": oben,
 		"gezogen": g.Gezogen, "quelle": g.Quelle, "finisher": g.Finisher,
 		"sieger": g.Sieger, "notiz": g.Notiz, "letzteRunde": g.LetzteRunde,
-		"eigeneKarten": eigene, "ich": me, "sitze": g.Sitze,
+		"eigeneKarten": eigene, "ich": me, "sitze": g.Sitze, "ziel": skyjoZielFuer(g),
 	}
 }
 
@@ -721,6 +729,7 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 		Sitze  int    `json:"spieler"`
 		Anzahl int    `json:"anzahl"`
 		Max    int    `json:"maxPlayers"`
+		Ziel   int    `json:"ziel"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -744,11 +753,20 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if input.Ziel != 0 && input.Ziel != 50 && input.Ziel != 100 && input.Ziel != 150 {
+		mu.Unlock()
+		http.Error(w, "Ziel muss 50, 100 oder 150 Punkte sein.", http.StatusBadRequest)
+		return
+	}
+
 	switch action {
 	case "create", "join":
 		g := room.Skyjo
 		if g == nil || g.Status == "finished" {
 			g = skyjoNeu(randomCode(), input.ID, player.Name, 2)
+			if input.Ziel > 0 {
+				g.Ziel = input.Ziel
+			}
 			g.Spieler[0].Geraet = player.Geraet
 			room.Skyjo = g
 		}
@@ -843,6 +861,7 @@ func skyjoHandler(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			frisch := skyjoNeu(g.ID, g.HostID, g.name(0), g.Sitze)
+			frisch.Ziel = skyjoZielFuer(g)
 			frisch.Spieler = make([]SkyjoSpieler, len(g.Spieler))
 			for i, s := range g.Spieler {
 				frisch.Spieler[i] = SkyjoSpieler{ID: s.ID, Name: s.Name, Bot: s.Bot, Stufe: s.Stufe, Geraet: s.Geraet}

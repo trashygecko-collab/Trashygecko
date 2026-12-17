@@ -63,6 +63,49 @@
     return (v / 100).toFixed(2).replace(".", ",") + " €";
   }
 
+  function schrittFuer(g) {
+    const s = g && Number.isFinite(Number(g.schritt)) ? Number(g.schritt) : 0;
+    return s > 0 ? s : SCHRITT;
+  }
+
+  function blindsFuer(g) {
+    const b = g && Array.isArray(g.blinds) && g.blinds.length >= 2 ? g.blinds : null;
+    let klein = b ? Number(b[0]) : KLEINER_BLIND;
+    let gross = b ? Number(b[1]) : GROSSER_BLIND;
+    if (!Number.isFinite(klein) || klein <= 0) klein = KLEINER_BLIND;
+    if (!Number.isFinite(gross) || gross < klein) gross = Math.max(klein, GROSSER_BLIND);
+    return [klein, gross];
+  }
+
+  function startChipsFuer(g) {
+    const n = g && Number.isFinite(Number(g.startChips)) ? Number(g.startChips) : 0;
+    return n > 0 ? n : START_CHIPS;
+  }
+
+  function chipKurz(c) {
+    const n = Math.max(0, Math.round(Number(c) || 0));
+    return n < 100 ? n + " ct" : euro(n);
+  }
+
+  function konfigHinweis(g) {
+    const blinds = blindsFuer(g);
+    return "Jeder beginnt mit " + euro(startChipsFuer(g)) + ". Kleiner Blind " + chipKurz(blinds[0]) +
+      ", großer Blind " + chipKurz(blinds[1]) + " · Schritt " + chipKurz(schrittFuer(g)) + ".";
+  }
+
+  function regelnAktualisieren(g) {
+    const chips = startChipsFuer(g);
+    const blinds = blindsFuer(g);
+    const schritt = schrittFuer(g);
+    const start = document.getElementById("regelStart");
+    if (start) start.innerHTML = "<b>Startgeld:</b> Jeder bekommt " + euro(chips) + " (" + chips +
+      " Chips). Gesetzt wird in Schritten von " + chipKurz(schritt) + ", kleiner Blind " + chipKurz(blinds[0]) +
+      ", großer Blind " + chipKurz(blinds[1]) + ".";
+    const setzen = document.getElementById("regelSetzen");
+    if (setzen) setzen.innerHTML = "<b>Setzen:</b> Reihum kannst du <b>passen</b>, <b>schieben</b> (ohne Einsatz, wenn niemand vor dir gesetzt hat), " +
+      "<b>mitgehen</b> oder <b>erhöhen</b>. Wer erhöht, setzt mindestens " + chipKurz(schritt) + " mehr als der höchste Einsatz.";
+  }
+
   function escapeHtml(text) {
     return String(text == null ? "" : text).replace(/[&<>"]/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"
@@ -114,9 +157,10 @@
   const pokerWert5 = (karten) => PokerRegeln.wert5(karten);
   const pokerBest = (karten) => PokerRegeln.best(karten);
 
-  function neuerSpieler(id, name, istBot) {
+  function neuerSpieler(id, name, istBot, chips) {
+    const start = Number.isFinite(Number(chips)) && Number(chips) > 0 ? Number(chips) : START_CHIPS;
     return {
-      id: id, name: name, chips: START_CHIPS, einsatz: 0, gesetzt: 0,
+      id: id, name: name, chips: start, einsatz: 0, gesetzt: 0,
       hand: [], raus: false, allIn: false,
       gezeigt: false, gehandelt: false, bot: !!istBot
     };
@@ -195,8 +239,9 @@
 
     const klein = pokerNaechster(g, g.dealer);
     const gross = pokerNaechster(g, klein);
-    pokerLege(g, klein, KLEINER_BLIND);
-    pokerLege(g, gross, GROSSER_BLIND);
+    const blinds = blindsFuer(g);
+    pokerLege(g, klein, blinds[0]);
+    pokerLege(g, gross, blinds[1]);
     g.amZug = pokerNaechster(g, gross);
     const p = g.spieler[g.amZug];
     if (!p || p.raus || p.allIn) {
@@ -207,8 +252,8 @@
       }
       g.amZug = naechster;
     }
-    g.note = "Neue Hand – " + g.spieler[klein].name + " setzt 10 ct, " +
-      g.spieler[gross].name + " 20 ct. " + g.spieler[g.amZug].name + " ist dran.";
+    g.note = "Neue Hand – " + g.spieler[klein].name + " setzt " + chipKurz(blinds[0]) + ", " +
+      g.spieler[gross].name + " " + chipKurz(blinds[1]) + ". " + g.spieler[g.amZug].name + " ist dran.";
   }
 
   function pokerWeiter(g) {
@@ -338,9 +383,10 @@
 
   function botZiel(g, sitz, zuschlag) {
     const p = g.spieler[sitz];
+    const schritt = schrittFuer(g);
     let z = g.hoechster + zuschlag;
-    if (z < g.hoechster + SCHRITT) z = g.hoechster + SCHRITT;
-    z = Math.floor(z / SCHRITT) * SCHRITT;
+    if (z < g.hoechster + schritt) z = g.hoechster + schritt;
+    z = Math.floor(z / schritt) * schritt;
     if (z > p.einsatz + p.chips) z = p.einsatz + p.chips;
     return z;
   }
@@ -348,7 +394,7 @@
   function botErhoehe(g, sitz, zuschlag) {
     const p = g.spieler[sitz];
     const z = botZiel(g, sitz, zuschlag);
-    if (z <= p.einsatz || z - p.einsatz < SCHRITT) {
+    if (z <= p.einsatz || z - p.einsatz < schrittFuer(g)) {
       return g.hoechster > p.einsatz ? ["call", 0] : ["check", 0];
     }
     if (z === p.einsatz + p.chips) return ["allin", 0];
@@ -447,6 +493,7 @@
       id: "lokal", hostId: spieler[0].id, status: "active", spieler: spieler,
       tisch: [], pot: 0, hoechster: 0, amZug: 0, runde: "preflop", hand: 0,
       dealer: spieler.length - 1, note: "", gewinner: "", blinds: [KLEINER_BLIND, GROSSER_BLIND],
+      startChips: START_CHIPS, schritt: SCHRITT,
       deck: [], modus: modus, stufe: stufe, spielerzahl: anzahl
     };
     tick = 0;
@@ -483,7 +530,7 @@
     if (name === "reset") {
       if (spiel.status !== "ende") return fehler("aktion-nicht-erlaubt");
       spiel.spieler.forEach((p) => {
-        p.chips = START_CHIPS; p.hand = []; p.einsatz = 0; p.gesetzt = 0;
+        p.chips = startChipsFuer(spiel); p.hand = []; p.einsatz = 0; p.gesetzt = 0;
         p.raus = false; p.allIn = false; p.gezeigt = false; p.gehandelt = false;
       });
       spiel.status = "active";
@@ -529,11 +576,12 @@
     } else {
       let z = name === "allin" ? p.einsatz + p.chips : Number(daten && daten.betrag);
       if (!Number.isFinite(z) || z <= p.einsatz) return fehler("betrag-ungueltig");
+      const schritt = schrittFuer(spiel);
       if (name !== "allin") {
-        z = Math.floor(z / SCHRITT) * SCHRITT;
+        z = Math.floor(z / schritt) * schritt;
         if (z > p.einsatz + p.chips) z = p.einsatz + p.chips;
       }
-      const minimum = spiel.hoechster + SCHRITT;
+      const minimum = spiel.hoechster + schritt;
       if (z < minimum && z < p.einsatz + p.chips) return fehler("betrag-zu-klein", { minimum: minimum });
       const gezahlt = pokerLege(spiel, sitz, z - p.einsatz);
       p.gehandelt = true;
@@ -637,6 +685,7 @@
       hand: spiel.hand,
       pot: spiel.pot,
       hoechster: spiel.hoechster,
+      startChips: startChipsFuer(spiel), blinds: blindsFuer(spiel), schritt: schrittFuer(spiel),
       amZug: spiel.amZug,
       dealer: spiel.dealer,
       gewinner: spiel.gewinner,
@@ -726,6 +775,9 @@
     if (spiel) {
       spiel.modus = "online";
       spiel.stufe = spiel.stufe || "mittel";
+      if (!Number.isFinite(Number(spiel.startChips)) || Number(spiel.startChips) <= 0) spiel.startChips = START_CHIPS;
+      if (!Array.isArray(spiel.blinds) || spiel.blinds.length < 2) spiel.blinds = [KLEINER_BLIND, GROSSER_BLIND];
+      if (!Number.isFinite(Number(spiel.schritt)) || Number(spiel.schritt) <= 0) spiel.schritt = schrittFuer(spiel);
       if (!Array.isArray(spiel.spieler)) spiel.spieler = [];
       spiel.spieler.forEach((p) => { if (typeof p.bot !== "boolean") p.bot = false; });
       if (onlineHinweis && Date.now() - onlineHinweisZeit < 10000) spiel.hinweis = onlineHinweis;
@@ -831,6 +883,9 @@
     zeige("lobby", true);
     zeige("spieltisch", false);
     zeige("ende", false);
+    const hilfe = $("lobbyHilfe");
+    if (hilfe) hilfe.textContent = konfigHinweis(spiel);
+    regelnAktualisieren(spiel);
     const liste = $("lobbyListe");
     const meine = ich();
     const spieler = spiel ? spiel.spieler : [];
@@ -875,6 +930,12 @@
     zeige("spieltisch", true);
     const meine = ich();
     const zeigeHand = !passOffen;
+    const schritt = schrittFuer(spiel);
+    const hilfe = $("lobbyHilfe");
+    if (hilfe) hilfe.textContent = konfigHinweis(spiel);
+    regelnAktualisieren(spiel);
+    $("btnWeniger").textContent = "− " + chipKurz(schritt);
+    $("btnMehr").textContent = "+ " + chipKurz(schritt);
     $("strasse").textContent = strassenText(spiel);
     const potAnzeige = spiel.spieler.reduce((summe, p) => summe + (p.einsatz || 0), spiel.pot);
     $("pot").textContent = euro(potAnzeige);
@@ -941,12 +1002,12 @@
       allin.onclick = () => führeAktion("allin");
       zug.appendChild(allin);
 
-      const minimum = spiel.hoechster + SCHRITT;
+      const minimum = spiel.hoechster + schritt;
       const maximum = meine.einsatz + meine.chips;
       if (maximum >= minimum) {
         $("erhoehen").hidden = false;
-        if (ziel < minimum || ziel > maximum) ziel = Math.min(maximum, minimum + SCHRITT);
-        ziel = Math.max(minimum, Math.min(maximum, Math.floor(ziel / SCHRITT) * SCHRITT));
+        if (ziel < minimum || ziel > maximum) ziel = Math.min(maximum, minimum + schritt);
+        ziel = Math.max(minimum, Math.min(maximum, Math.floor(ziel / schritt) * schritt));
         $("zielBetrag").textContent = euro(ziel);
         $("btnWeniger").disabled = ziel <= minimum;
         $("btnMehr").disabled = ziel >= maximum;
@@ -1079,13 +1140,15 @@
     $("btnEndeStart").addEventListener("click", () => stop());
     $("btnNeu").addEventListener("click", () => führeAktion("reset"));
     $("btnWeniger").addEventListener("click", () => {
-      ziel = Math.max((spiel ? spiel.hoechster : 0) + SCHRITT, ziel - SCHRITT);
+      const schritt = schrittFuer(spiel);
+      ziel = Math.max((spiel ? spiel.hoechster : 0) + schritt, ziel - schritt);
       render();
     });
     $("btnMehr").addEventListener("click", () => {
       const meine = ich();
       if (!meine) return;
-      ziel = Math.min(meine.einsatz + meine.chips, ziel + SCHRITT);
+      const schritt = schrittFuer(spiel);
+      ziel = Math.min(meine.einsatz + meine.chips, ziel + schritt);
       render();
     });
     document.addEventListener("keydown", (ev) => {

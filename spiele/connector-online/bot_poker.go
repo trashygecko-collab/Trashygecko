@@ -144,11 +144,12 @@ func pokerBotStaerke(hand, tisch []string) float64 {
 // dann Zuschlag, immer in 10-Cent-Schritten und nie über die eigenen Chips.
 func pokerBotZiel(g *PokerGame, sitz, zuschlag int) int {
 	p := &g.Spieler[sitz]
+	schritt := pokerSchrittFuer(g)
 	ziel := g.Hoechster + zuschlag
-	if ziel < g.Hoechster+pokerSchritt {
-		ziel = g.Hoechster + pokerSchritt
+	if ziel < g.Hoechster+schritt {
+		ziel = g.Hoechster + schritt
 	}
-	ziel = (ziel / pokerSchritt) * pokerSchritt
+	ziel = (ziel / schritt) * schritt
 	if ziel > p.Einsatz+p.Chips {
 		ziel = p.Einsatz + p.Chips
 	}
@@ -160,7 +161,7 @@ func pokerBotZiel(g *PokerGame, sitz, zuschlag int) int {
 func pokerBotErhoehe(g *PokerGame, sitz, zuschlag int) (string, int) {
 	p := &g.Spieler[sitz]
 	ziel := pokerBotZiel(g, sitz, zuschlag)
-	if ziel <= p.Einsatz || ziel-p.Einsatz < pokerSchritt {
+	if ziel <= p.Einsatz || ziel-p.Einsatz < pokerSchrittFuer(g) {
 		if g.Hoechster > p.Einsatz {
 			return "call", 0
 		}

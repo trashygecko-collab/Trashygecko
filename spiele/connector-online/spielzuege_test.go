@@ -206,6 +206,54 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 	case "doodlejump":
 		// Höhenrennen: Eine gemeldete Höhe ist der Zug.
 		return []mpKandidat{k("hoehe", map[string]any{"hoehe": 10, "punkte": 10})}
+	case "bejeweled":
+		// Punkteduell: Jeder meldet seinen fortlaufenden Punktestand.
+		return []mpKandidat{k("sync", map[string]any{"punkte": 240, "seq": 1, "kombos": 2, "spezial": 1})}
+	case "samegame":
+		// Erste Gruppe aus mindestens zwei gleichen Steinen suchen.
+		feld := mpListe(stand["feld"])
+		ze := len(feld)
+		sp := 0
+		if ze > 0 {
+			sp = len(mpListe(feld[0]))
+		}
+		grid := make([][]int, ze)
+		for z := 0; z < ze; z++ {
+			zeile := mpListe(feld[z])
+			grid[z] = make([]int, sp)
+			for s := 0; s < sp && s < len(zeile); s++ {
+				grid[z][s] = mpZahl(zeile[s])
+			}
+		}
+		gesehen := map[[2]int]bool{}
+		for z := 0; z < ze; z++ {
+			for s := 0; s < sp; s++ {
+				if grid[z][s] < 0 || gesehen[[2]int{z, s}] {
+					continue
+				}
+				farbe := grid[z][s]
+				stapel := [][2]int{{z, s}}
+				gesehen[[2]int{z, s}] = true
+				n := 0
+				for len(stapel) > 0 {
+					p := stapel[len(stapel)-1]
+					stapel = stapel[:len(stapel)-1]
+					n++
+					for _, d := range [][2]int{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {
+						nz, ns := p[0]+d[0], p[1]+d[1]
+						if nz < 0 || nz >= ze || ns < 0 || ns >= sp || gesehen[[2]int{nz, ns}] || grid[nz][ns] != farbe {
+							continue
+						}
+						gesehen[[2]int{nz, ns}] = true
+						stapel = append(stapel, [2]int{nz, ns})
+					}
+				}
+				if n >= 2 {
+					return []mpKandidat{k("zug", map[string]any{"z": z, "s": s})}
+				}
+			}
+		}
+		return nil
 	case "schlangen", "gaensespiel":
 		return []mpKandidat{k("wuerfeln", nil)}
 
@@ -345,6 +393,18 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 			}
 		}
 		return out
+	case "sudoku":
+		// Erstes freies, nicht vorgegebenes Feld mit einer Zahl belegen.
+		for i, v := range mpListe(stand["brett"]) {
+			gegeben := false
+			if liste := mpListe(stand["gegeben"]); i < len(liste) {
+				gegeben, _ = liste[i].(bool)
+			}
+			if !gegeben && mpZahl(v) == 0 {
+				return []mpKandidat{k("setzen", map[string]any{"feld": i, "zahl": 1})}
+			}
+		}
+		return nil
 	case "hold":
 		return []mpKandidat{k("line", map[string]any{"a": 0, "b": 1})}
 	case "kaesekaestche":

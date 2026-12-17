@@ -24,8 +24,10 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -45,6 +47,26 @@ type spielEintrag struct {
 	FensterAPI string         `json:"fensterApi"`
 	Text       string         `json:"text"`
 	Optionen   map[string]any `json:"einstellungen"`
+	Felder     []SpielFeld    `json:"felder"`
+}
+
+// SpielWert ist eine Auswahlmoeglichkeit einer Spieleinstellung. Wert kann
+// eine Zeichenkette oder eine Zahl sein (z. B. Rundenzahl, Spielziel).
+type SpielWert struct {
+	Wert any    `json:"wert"`
+	Text string `json:"text"`
+}
+
+// SpielFeld beschreibt eine Einstellung, die die gemeinsame Spielvorbereitung
+// fuer dieses Spiel anbietet. Die Werte kommen aus der zentralen Spieleliste.
+type SpielFeld struct {
+	Schluessel string      `json:"schluessel"`
+	Label      string      `json:"label"`
+	Typ        string      `json:"typ"` // wahl | zahl
+	Werte      []SpielWert `json:"werte,omitempty"`
+	Min        int         `json:"min,omitempty"`
+	Max        int         `json:"max,omitempty"`
+	Standard   any         `json:"standard,omitempty"`
 }
 
 type registerInhalt struct {
@@ -65,6 +87,7 @@ type Spielvertrag struct {
 	Min        int            `json:"min"`
 	Max        int            `json:"max"`
 	Optionen   map[string]any `json:"einstellungen,omitempty"`
+	Felder     []SpielFeld    `json:"felder,omitempty"`
 	// Aktionen nennt die Aktionen, die der Connector für dieses Spiel selbst
 	// aufruft. Sie kommen aus der Eintrittsart, nicht aus dem Spiel.
 	Aktionen []string `json:"aktionen"`
@@ -167,6 +190,7 @@ func registerAusText(text string) ([]Spielvertrag, error) {
 			Profil: profil, Eintritt: eintritt, Min: e.Min, Max: e.Max,
 			FensterAPI: e.FensterAPI,
 			Optionen:   e.Optionen,
+			Felder:     e.Felder,
 		}
 		if v.API == "" {
 			v.API = v.ID
@@ -331,4 +355,217 @@ func hatStart(schritte []Eintrittsschritt) bool {
 		}
 	}
 	return false
+}
+
+// --- Gemeinsame Spielvorbereitung: Einstellungen pruefen und erklaeren --------
+
+func feldWertGleich(a, b any) bool {
+	return strings.EqualFold(strings.TrimSpace(fmt.Sprint(a)), strings.TrimSpace(fmt.Sprint(b)))
+}
+
+// feldWertText liefert die lesbare Beschriftung eines Auswahlwerts.
+func feldWertText(f SpielFeld, wert any) string {
+	for _, w := range f.Werte {
+		if feldWertGleich(w.Wert, wert) {
+			if w.Text != "" {
+				return w.Text
+			}
+			return fmt.Sprint(w.Wert)
+		}
+	}
+	return fmt.Sprint(wert)
+}
+
+// feldWertKanonisch prueft einen Wert gegen die Felddefinition und liefert ihn
+// in der Schreibweise der Spieleliste (Zahl bleibt Zahl, Text bleibt Text).
+func feldWertKanonisch(f SpielFeld, wert any) (any, bool) {
+	switch strings.ToLower(strings.TrimSpace(f.Typ)) {
+	case "zahl":
+		var n int
+		switch v := wert.(type) {
+		case float64:
+			if v != float64(int(v)) {
+				return nil, false
+			}
+			n = int(v)
+		case int:
+			n = v
+		case string:
+			z, err := strconv.Atoi(strings.TrimSpace(v))
+			if err != nil {
+				return nil, false
+			}
+			n = z
+		default:
+			return nil, false
+		}
+		if f.Min != 0 && n < f.Min {
+			return nil, false
+		}
+		if f.Max != 0 && n > f.Max {
+			return nil, false
+		}
+		if len(f.Werte) > 0 {
+			for _, w := range f.Werte {
+				if feldWertGleich(w.Wert, n) {
+					return w.Wert, true
+				}
+			}
+			return nil, false
+		}
+		return n, true
+	default:
+		for _, w := range f.Werte {
+			if feldWertGleich(w.Wert, wert) {
+				return w.Wert, true
+			}
+		}
+		return nil, false
+	}
+}
+
+// standardWert eines Feldes, falls der Spielleiter nichts waehlt.
+func feldStandard(f SpielFeld, optionen map[string]any) any {
+	if f.Standard != nil {
+		return f.Standard
+	}
+	if optionen != nil {
+		if w, ok := optionen[f.Schluessel]; ok {
+			if k, ok2 := feldWertKanonisch(f, w); ok2 {
+				return k
+			}
+		}
+	}
+	if len(f.Werte) > 0 {
+		return f.Werte[0].Wert
+	}
+	return nil
+}
+
+// EinstellungenNormalisieren prueft die Auswahl des Spielleiters gegen die
+// Felder der Spieleliste. Unbekannte Felder oder ungueltige Werte werden
+// abgelehnt, damit kein Spiel still mit einem anderen Wert startet.
+func EinstellungenNormalisieren(spiel string, eingabe map[string]any) (map[string]any, string) {
+	v, ok := vertragFuer(spiel)
+	if !ok || len(v.Felder) == 0 {
+		if len(eingabe) == 0 {
+			return map[string]any{}, ""
+		}
+		// Ohne Feldbeschreibung nur die vom Spiel selbst hinterlegten Optionen
+		// zulassen (alte Registerstaende).
+		out := map[string]any{}
+		for k, w := range eingabe {
+			if _, da := v.Optionen[k]; da {
+				out[k] = w
+				continue
+			}
+			return nil, "Diese Einstellung gibt es für dieses Spiel nicht: " + k
+		}
+		return out, ""
+	}
+	// Gebraeuchliche Kurzformen aus aelteren Aufrufern auf die Feldnamen legen.
+	roh := map[string]any{}
+	for k, w := range eingabe {
+		roh[k] = w
+	}
+	if spiel == "paare" {
+		if w, da := roh["art"]; da {
+			if _, hat := roh["kind"]; !hat {
+				roh["kind"] = w
+			}
+		}
+		if w, da := roh["paare"]; da {
+			if _, hat := roh["pairs"]; !hat {
+				roh["pairs"] = w
+			}
+		}
+	}
+	erlaubt := map[string]bool{}
+	out := map[string]any{}
+	for _, f := range v.Felder {
+		erlaubt[f.Schluessel] = true
+		wert, da := roh[f.Schluessel]
+		if !da {
+			wert = feldStandard(f, v.Optionen)
+		}
+		if wert == nil {
+			continue
+		}
+		k, gueltig := feldWertKanonisch(f, wert)
+		if !gueltig {
+			return nil, "Ungültiger Wert für " + f.Label + "."
+		}
+		out[f.Schluessel] = k
+	}
+	for k := range roh {
+		if !erlaubt[k] {
+			if spiel == "paare" && (k == "art" || k == "paare") {
+				continue
+			}
+			return nil, "Diese Einstellung gibt es für dieses Spiel nicht: " + k
+		}
+	}
+	return out, ""
+}
+
+// EinstellungenZusammenfassung ist die verstaendliche Kurzfassung fuer die
+// Einladung im Chat.
+// spielerzahlEinstellung prueft, ob die gewaehlte Spielerzahl zur gewaehlten
+// Einstellung passt. Halma erlaubt je Brettform unterschiedliche Zahlen.
+func spielerzahlEinstellung(spiel string, anzahl int, gewaehlt map[string]any) string {
+	if spiel == "halma" {
+		variante := strings.ToLower(strings.TrimSpace(fmt.Sprint(gewaehlt["variante"])))
+		if variante == "stern" {
+			switch anzahl {
+			case 2, 3, 4, 6:
+				return ""
+			}
+			return "Für Sternhalma sind 2, 3, 4 oder 6 Spieler erlaubt."
+		}
+		switch anzahl {
+		case 2, 4:
+			return ""
+		}
+		return "Für Klassisches Halma sind 2 oder 4 Spieler erlaubt."
+	}
+	return ""
+}
+
+func EinstellungenZusammenfassung(spiel string, gewaehlt map[string]any) string {
+	v, ok := vertragFuer(spiel)
+	if !ok {
+		return ""
+	}
+	teile := []string{}
+	for _, f := range v.Felder {
+		wert, da := gewaehlt[f.Schluessel]
+		if !da {
+			wert = feldStandard(f, v.Optionen)
+		}
+		if wert == nil {
+			continue
+		}
+		teile = append(teile, f.Label+": "+feldWertText(f, wert))
+	}
+	return strings.Join(teile, " · ")
+}
+
+// EinstellungenRumpf baut den Anfrage-Rumpf fuer einen automatischen
+// Spielstart: Standardwerte des Spiels, dann die Auswahl des Spielleiters.
+func EinstellungenRumpf(spiel, id string, gewaehlt map[string]any) map[string]any {
+	rumpf := eintrittsRumpf(spiel, id)
+	for k, w := range gewaehlt {
+		rumpf[k] = w
+	}
+	// Paare finden kennt die Felder kind/pairs direkt; aeltere Aufrufer nutzen
+	// art/paare. Beide Schreibweisen werden durchgereicht.
+	if spiel == "paare" {
+		if w, da := rumpf["kind"]; da {
+			rumpf["kind"] = w
+		}
+		if w, da := rumpf["pairs"]; da {
+			rumpf["pairs"] = w
+		}
+	}
+	return rumpf
 }

@@ -124,7 +124,11 @@ type Message struct {
 	Tone   string `json:"tone,omitempty"`
 	Game   string `json:"game,omitempty"`
 	GameID string `json:"gameId,omitempty"`
-	System bool   `json:"system,omitempty"`
+	// Details und Spielerzahl stehen an einer vorbereiteten Spieleinladung im
+	// Chat: Einstellungszusammenfassung und gewuenschte Gesamtzahl.
+	Details     string `json:"details,omitempty"`
+	Spielerzahl int    `json:"spielerzahl,omitempty"`
+	System      bool   `json:"system,omitempty"`
 	// Gone markiert "verlässt den Raum" – der Name ist dann nicht anklickbar.
 	Gone bool `json:"gone,omitempty"`
 	// Bild ist der Dateiname einer Grafik aus dem eigenen Smiley-Bestand
@@ -275,6 +279,9 @@ type Room struct {
 	ShipCrew        *ShipCrewGame    // Schiffe versenken (Ship Captain Crew, Würfel)
 	Halma           *HalmaGame       // Halma (klassisch, Stern, Sprung)
 	Minensucher     *MinensucherGame // Minensucher (gemeinsam / gegeneinander)
+	Bejeweled       *BejeweledGame   // Bejeweled (Punkteduell, getrennte Felder)
+	SameGame        *SameGameGame    // SameGame (gemeinsames Brett, abwechselnde Züge)
+	Sudoku          *SudokuGame      // Sudoku kooperativ (gemeinsames Rätsel, freie Felder)
 	Schach          *ChessGame
 	Go              *GoGame
 	Backgammon      *BackgammonGame
@@ -868,6 +875,16 @@ func clonePaare(g *PaareGame) *PaareGame {
 	if g.BlueDone != nil {
 		result := *g.BlueDone
 		c.BlueDone = &result
+	}
+	if len(g.Spieler) > 0 {
+		c.Spieler = make([]PaareSpieler, len(g.Spieler))
+		for i, sp := range g.Spieler {
+			c.Spieler[i] = sp
+			if sp.Done != nil {
+				result := *sp.Done
+				c.Spieler[i].Done = &result
+			}
+		}
 	}
 	if g.BotPlan != nil {
 		plan := *g.BotPlan

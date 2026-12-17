@@ -3,11 +3,13 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 )
 
 // 21 Streichhölzer, abwechselnd 1 bis 3 nehmen – wer das letzte nimmt, verliert.
+// Hölzerzahl, Höchstmenge je Zug und Regel für das letzte Holz sind einstellbar.
 const streichholzTotal = 21
 
 type StreichholzGame struct {
@@ -17,6 +19,8 @@ type StreichholzGame struct {
 	BlueID    string   `json:"blueId"`
 	BlueName  string   `json:"blueName"`
 	Total     int      `json:"total"`
+	MaxNehmen int      `json:"maxnehmen"`
+	Letzter   string   `json:"letzter"`
 	Remaining int      `json:"remaining"`
 	Taken     []string `json:"taken"` // pro Holz: "", "red" oder "blue"
 	Current   string   `json:"current"`
@@ -38,11 +42,27 @@ func streichholzNewGame(hostID, hostName, guestID, guestName, id string) *Streic
 		BlueID:    guestID,
 		BlueName:  guestName,
 		Total:     streichholzTotal,
+		MaxNehmen: 3,
+		Letzter:   "verliert",
 		Remaining: streichholzTotal,
 		Taken:     make([]string, streichholzTotal),
 		Current:   "red",
 		Status:    "invited",
 	}
+}
+
+func streichholzMaxFuer(g *StreichholzGame) int {
+	if g != nil && g.MaxNehmen > 0 {
+		return g.MaxNehmen
+	}
+	return 3
+}
+
+func streichholzLetzterFuer(g *StreichholzGame) string {
+	if g != nil && g.Letzter == "gewinnt" {
+		return "gewinnt"
+	}
+	return "verliert"
 }
 
 func streichholzColorOf(g *StreichholzGame, id string) string {
@@ -73,8 +93,12 @@ func streichholzNehmen(g *StreichholzGame, color string, amount int) (int, strin
 	if g.Current != color {
 		return http.StatusConflict, "Der andere Spieler ist an der Reihe."
 	}
-	if amount < 1 || amount > 3 {
-		return http.StatusBadRequest, "Es dürfen nur 1, 2 oder 3 Hölzer sein."
+	max := streichholzMaxFuer(g)
+	if amount < 1 || amount > max {
+		if max == 3 {
+			return http.StatusBadRequest, "Es dürfen nur 1, 2 oder 3 Hölzer sein."
+		}
+		return http.StatusBadRequest, "Es dürfen nur 1 bis " + strconv.Itoa(max) + " Hölzer genommen werden."
 	}
 	if amount > g.Remaining {
 		return http.StatusConflict, "So viele Hölzer liegen nicht mehr."
@@ -89,13 +113,23 @@ func streichholzNehmen(g *StreichholzGame, color string, amount int) (int, strin
 	}
 	if g.Remaining == 0 {
 		g.Status = "finished"
-		g.Loser = color
-		if color == "red" {
-			g.Winner = "blue"
+		if streichholzLetzterFuer(g) == "gewinnt" {
+			g.Winner = color
+			if color == "red" {
+				g.Loser = "blue"
+			} else {
+				g.Loser = "red"
+			}
+			g.Note = name + " nimmt das letzte Streichholz und gewinnt."
 		} else {
-			g.Winner = "red"
+			g.Loser = color
+			if color == "red" {
+				g.Winner = "blue"
+			} else {
+				g.Winner = "red"
+			}
+			g.Note = name + " nimmt das letzte Streichholz und verliert."
 		}
-		g.Note = name + " nimmt das letzte Streichholz und verliert."
 		return 0, ""
 	}
 	if color == "red" {
@@ -142,10 +176,13 @@ func streichholzHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var input struct {
-		ID     string `json:"id"`
-		ToID   string `json:"toId"`
-		Amount int    `json:"amount"`
-		Stufe  string `json:"stufe"` // nur bei action=bot
+		ID        string `json:"id"`
+		ToID      string `json:"toId"`
+		Amount    int    `json:"amount"`
+		Stufe     string `json:"stufe"` // nur bei action=bot
+		Hoelzer   int    `json:"hoelzer"`
+		MaxNehmen int    `json:"maxnehmen"`
+		Letzter   string `json:"letzter"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -183,7 +220,40 @@ func streichholzHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "In diesem Spielraum läuft bereits eine Streichholz-Partie oder Einladung.", http.StatusConflict)
 			return
 		}
-		room.Streichholz = streichholzNewGame(input.ID, player.Name, input.ToID, target.Name, randomCode())
+		hoelzer := input.Hoelzer
+		if hoelzer == 0 {
+			hoelzer = streichholzTotal
+		}
+		if hoelzer != 15 && hoelzer != 21 && hoelzer != 31 {
+			mu.Unlock()
+			http.Error(w, "Es müssen 15, 21 oder 31 Hölzer sein.", http.StatusBadRequest)
+			return
+		}
+		maxNehmen := input.MaxNehmen
+		if maxNehmen == 0 {
+			maxNehmen = 3
+		}
+		if maxNehmen != 2 && maxNehmen != 3 && maxNehmen != 4 {
+			mu.Unlock()
+			http.Error(w, "Es dürfen 2, 3 oder 4 Hölzer je Zug sein.", http.StatusBadRequest)
+			return
+		}
+		letzter := strings.ToLower(strings.TrimSpace(input.Letzter))
+		if letzter == "" {
+			letzter = "verliert"
+		}
+		if letzter != "verliert" && letzter != "gewinnt" {
+			mu.Unlock()
+			http.Error(w, "Letztes Holz muss verlieren oder gewinnen.", http.StatusBadRequest)
+			return
+		}
+		spiel := streichholzNewGame(input.ID, player.Name, input.ToID, target.Name, randomCode())
+		spiel.Total = hoelzer
+		spiel.Remaining = hoelzer
+		spiel.Taken = make([]string, hoelzer)
+		spiel.MaxNehmen = maxNehmen
+		spiel.Letzter = letzter
+		room.Streichholz = spiel
 		room.addMessage(Message{
 			Name:       player.Name,
 			Text:       "lädt dich zum Streichholzspiel ein.",
@@ -242,7 +312,16 @@ func streichholzHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Eine neue Runde ist erst nach Spielende möglich.", http.StatusConflict)
 			return
 		}
+		total := game.Total
+		if total <= 0 {
+			total = streichholzTotal
+		}
 		fresh := streichholzNewGame(game.RedID, game.RedName, game.BlueID, game.BlueName, game.ID)
+		fresh.Total = total
+		fresh.Remaining = total
+		fresh.Taken = make([]string, total)
+		fresh.MaxNehmen = streichholzMaxFuer(game)
+		fresh.Letzter = streichholzLetzterFuer(game)
 		fresh.Status = "active"
 		fresh.BotID = game.BotID
 		fresh.BotStufe = game.BotStufe

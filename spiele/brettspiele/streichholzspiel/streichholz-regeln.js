@@ -8,27 +8,34 @@
   "use strict";
 
   const TOTAL = 21;
+  const MAX = 3;
 
   function andere(farbe) {
     return farbe === "red" ? "blue" : "red";
   }
 
   /* Darf dieser Spieler jetzt so viele Hölzer nehmen? */
-  function erlaubt(anzahl, rest) {
+  function erlaubt(anzahl, rest, max) {
     const n = Number(anzahl);
-    return Number.isInteger(n) && n >= 1 && n <= 3 && n <= rest;
+    const m = max === undefined ? MAX : Number(max);
+    return Number.isInteger(n) && m >= 1 && n >= 1 && n <= m && n <= rest;
   }
 
   /* Ein Zug: neuer Rest, wer danach dran ist, und ob die Partie endet. */
-  function nehmen(rest, anzahl, farbe) {
+  function nehmen(rest, anzahl, farbe, letzter, max) {
     const n = Number(anzahl);
-    if (!erlaubt(n, rest)) return null;
+    if (!erlaubt(n, rest, max)) return null;
     const restNeu = rest - n;
     if (restNeu === 0) {
-      return { rest: 0, naechste: farbe, beendet: true, verlierer: farbe, sieger: andere(farbe) };
+      const gewinnt = letzter === "gewinnt";
+      return {
+        rest: 0, naechste: farbe, beendet: true,
+        verlierer: gewinnt ? andere(farbe) : farbe,
+        sieger: gewinnt ? farbe : andere(farbe)
+      };
     }
     return { rest: restNeu, naechste: andere(farbe), beendet: false, verlierer: "", sieger: "" };
   }
 
-  return { TOTAL: TOTAL, erlaubt: erlaubt, nehmen: nehmen };
+  return { TOTAL: TOTAL, MAX: MAX, erlaubt: erlaubt, nehmen: nehmen };
 });

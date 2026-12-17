@@ -37,7 +37,7 @@ func streichholzBotTreiben(g *StreichholzGame, jetzt time.Time) bool {
 		return false
 	}
 	g.BotFrist = time.Time{}
-	amount := streichholzBotZug(g.Remaining, g.BotStufe)
+	amount := streichholzBotZugMit(g.Remaining, streichholzMaxFuer(g), streichholzLetzterFuer(g), g.BotStufe)
 	if amount < 1 {
 		return false
 	}
@@ -45,18 +45,31 @@ func streichholzBotTreiben(g *StreichholzGame, jetzt time.Time) bool {
 	return nr == 0
 }
 
-// streichholzBotZug wählt 1 bis 3 Hölzer.
+// streichholzBotZug wählt 1 bis 3 Hölzer nach den Standardregeln.
 func streichholzBotZug(remaining int, stufe string) int {
+	return streichholzBotZugMit(remaining, 3, "verliert", stufe)
+}
+
+// streichholzBotZugMit wählt 1 bis maxNehmen Hölzer für die gewählte Regel.
+func streichholzBotZugMit(remaining, maxNehmen int, letzter, stufe string) int {
 	if remaining <= 0 {
 		return 0
 	}
-	max := 3
+	if maxNehmen < 1 {
+		maxNehmen = 3
+	}
+	max := maxNehmen
 	if remaining < max {
 		max = remaining
 	}
 	stufe = botStufe(stufe)
 
-	richtig := (remaining - 1) % 4
+	var richtig int
+	if letzter == "gewinnt" {
+		richtig = remaining % (maxNehmen + 1)
+	} else {
+		richtig = (remaining - 1) % (maxNehmen + 1)
+	}
 	if richtig < 1 || richtig > max {
 		richtig = 1
 	}
@@ -72,8 +85,12 @@ func streichholzBotZug(remaining int, stufe string) int {
 		}
 	}
 	// Schwer: immer die richtige Zahl, wenn sie möglich ist; in einer
-	// verlorenen Lage (Rest 1 bei Vier) nimmt er ein Holz.
-	if remaining%4 == 1 {
+	// verlorenen Lage nimmt er ein Holz.
+	if letzter == "gewinnt" {
+		if remaining%(maxNehmen+1) == 0 {
+			return 1
+		}
+	} else if remaining%(maxNehmen+1) == 1 {
 		return 1
 	}
 	return richtig

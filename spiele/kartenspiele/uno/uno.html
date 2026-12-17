@@ -506,8 +506,8 @@ html[data-stil="buben"] #spieltisch::after{border-color:#c9a22722;box-shadow:ins
   <p class="intro" id="startIntro">Lege eine Karte mit gleicher Farbe oder gleicher Zahl. Aussetzen, Richtungswechsel, +2 und +4 bringen den Nächsten ins Schwitzen – wer keine Karte hat, zieht. Wer zuerst alle Karten los ist, gewinnt die Runde.</p>
   <ul class="infos">
    <li><b>108</b>Karten</li>
-   <li><b>7</b>auf der Hand</li>
-   <li><b>500</b>Punkte zum Sieg</li>
+   <li><b id="stStartKarten">7</b>auf der Hand</li>
+   <li><b id="stStartZiel">500</b>Punkte zum Sieg</li>
   </ul>
   <button id="startKnopf" type="button">SPIEL STARTEN</button>
   <p class="startHinweis" id="startHinweis">Du spielst gegen zwei Bots.</p>
@@ -642,6 +642,8 @@ const BOT_STUFEN={leicht:{name:"Leicht"},normal:{name:"Normal"},schwer:{name:"Sc
 const CONNECTOR_ZIEL=/(^|\.)github\.io$/i.test(location.hostname)
  ? "https://trashygecko.onrender.com/connector" : "/connector";
 const ZIEL=UnoRegeln.ziel;
+const HANDKARTEN=7;
+function zielAktuell(){ return modus==="online"&&onlineStand&&Number(onlineStand.ziel)>0?Number(onlineStand.ziel):ZIEL; }
 const UNO_FRIST=5000;
 
 /* ------------------------------------------------------------- Stil */
@@ -1095,7 +1097,7 @@ function sicht(){
    seats:(g.seats||[]).map((s,i)=>({name:s.name,count:s.count,punkte:s.punkte||0,bot:!!s.bot,aktiv:i===g.current})),
    hand:(g.hand||[]).map(karte),playable:g.playable||[],top:karte(g.top),
    farbe:LOKAL_FARBE[g.activeColor]||g.activeColor,
-   richtung:g.direction||1,zug:g.current,runde:g.runde||1,ziel:g.ziel||ZIEL,
+   richtung:g.direction||1,zug:g.current,runde:g.runde||1,ziel:g.ziel||ZIEL,handkarten:Number(g.handkarten)||HANDKARTEN,
    punkte:g.punkte||0,drawn:karte(g.drawn),mustColor:!!g.mustChooseColor,
    mustChallenge:!!g.mustChallenge,unoSitz:g.pendingUno>=0?g.pendingUno:-1,
    challenge:g.challenge,sieger:g.winner||"",matchSieger:g.matchSieger||"",
@@ -1117,7 +1119,7 @@ function sicht(){
   seats:spiel.spieler.map((p,i)=>({name:p.name,count:p.hand.length,punkte:p.punkte,bot:p.bot,aktiv:i===spiel.zug})),
   hand:spiel.spieler[ich].hand,playable:spiel.spieler[ich].hand.map(k=>handeln&&passtAuf(k)),
   top:spiel.oben,farbe:spiel.farbe,richtung:spiel.richtung,zug:spiel.zug,
-  runde:spiel.runde,ziel:spiel.ziel,punkte:spiel.spieler[ich].punkte,
+  runde:spiel.runde,ziel:spiel.ziel,handkarten:HANDKARTEN,punkte:spiel.spieler[ich].punkte,
   drawn:spiel.drawn,mustColor:phase==="farbe",mustChallenge:phase==="challenge"&&!!spiel.challenge&&spiel.challenge.challenger===ich,
   unoSitz:spiel.unoSitz,challenge:spiel.challenge,sieger:spiel.sieger,matchSieger:spiel.matchSieger,
   notiz:spiel.notiz,ich:ich,host:true
@@ -1146,6 +1148,10 @@ function zeichne(){
  if(amTisch){ app.classList.add("spielt"); app.classList.remove("zeigt-start"); }
  else { app.classList.remove("spielt"); app.classList.add("zeigt-start"); }
  if(!s){ $("handReihe").textContent=""; $("gegnerReihe").textContent=""; zeichneStart(null); return; }
+ const sichtZiel=s&&Number(s.ziel)>0?Number(s.ziel):ZIEL;
+ const sichtKarten=s&&Number(s.handkarten)>0?Number(s.handkarten):HANDKARTEN;
+ if($("stStartZiel"))$("stStartZiel").textContent=String(sichtZiel);
+ if($("stStartKarten"))$("stStartKarten").textContent=String(sichtKarten);
  if(!amTisch){
   $("handReihe").textContent=""; $("gegnerReihe").textContent="";
   zeichneStart(s);
@@ -1356,6 +1362,10 @@ function onlineAufloesen(){
 }
 function zeichneStart(s){
  $("app").classList.add("zeigt-start"); $("app").classList.remove("spielt");
+ const sichtZiel=s&&Number(s.ziel)>0?Number(s.ziel):ZIEL;
+ const sichtKarten=s&&Number(s.handkarten)>0?Number(s.handkarten):HANDKARTEN;
+ if($("stStartZiel"))$("stStartZiel").textContent=String(sichtZiel);
+ if($("stStartKarten"))$("stStartKarten").textContent=String(sichtKarten);
  $("btnPause").hidden=true;
  const onlineAktiv=modus==="online"&&!!onlineStand;
  document.querySelectorAll("#modusKnoepfe .modus-karte").forEach(b=>{
@@ -1477,7 +1487,7 @@ function zeigeRegeln(){
  const warPause=pausiert;
  if(phase==="spielen"&&!pausiert)pausieren();
  dialogBauen('<h2>So geht UNO</h2><div id="regeln"><ol>'+
-  '<li><b>Ziel:</b> Wer zuerst keine Karten mehr hat, gewinnt die Runde. Die Karten der anderen zählen als Punkte; ab 500 ist die Partie gewonnen.</li>'+
+  '<li><b>Ziel:</b> Wer zuerst keine Karten mehr hat, gewinnt die Runde. Die Karten der anderen zählen als Punkte; ab '+zielAktuell()+' ist die Partie gewonnen.</li>'+
   '<li><b>Legen:</b> Gleiche Farbe oder gleicher Wert wie oben. Farbwahl und +4 passen immer.</li>'+
   '<li><b>Aktionen:</b> Aussetzen überspringt den Nächsten, Richtungswechsel dreht die Runde, +2 gibt zwei Karten und setzt aus, +4 gibt vier Karten und du wählst die Farbe.</li>'+
   '<li><b>Ziehen:</b> Keine passende Karte? Eine ziehen. Passt sie, legen; sonst passen.</li>'+
@@ -1619,7 +1629,7 @@ function einstellungenApi(){
   stile:STILE.slice(),stil:stil,stilWahl:stilWahl,
   modi:["bot","lokal","online"],modus:modus,
   bots:botAnzahl,botStufen:["leicht","normal","schwer"],botStufe:botStufe,
-  menschen:menschen,ziel:ZIEL,version:VERSION
+  menschen:menschen,ziel:ZIEL,handkarten:HANDKARTEN,version:VERSION
  };
 }
 function startApi(config){
@@ -1688,7 +1698,7 @@ function zustandApi(){
   laeuft:!!s&&s.status==="active"&&(s.phase==="spielen"||s.phase==="farbe"||s.phase==="challenge"),
   startbildschirm:!s||s.status==="invited"||s.phase==="start",
   pausiert:pausiert,phase:s?s.phase:phase,modus:modus,rundenPhase:s?s.phase:"start",
-  runde:s?s.runde:1,ziel:ZIEL,punkte:s?s.punkte:0,
+  runde:s?s.runde:1,ziel:s?s.ziel:ZIEL,handkarten:s&&s.handkarten?s.handkarten:HANDKARTEN,punkte:s?s.punkte:0,
   spieler:s?s.seats:[],zug:s?s.zug:0,richtung:s?s.richtung:1,
   hand:s?s.hand:[],playable:s?s.playable:[],top:s?s.top:null,
   farbe:s?s.farbe:"rot",drawn:s?s.drawn:null,

@@ -7,6 +7,14 @@ import (
 	"time"
 )
 
+const (
+	memorySichtFrist = 1450 * time.Millisecond // Mindestzeit, die aufgedeckte Karten sichtbar bleiben
+	memoryBotPause   = 1500 * time.Millisecond // Abstand zwischen zwei Aufdeckungen des Bots
+)
+
+// memoryJetzt ist die Uhr für Sicht- und Bot-Zeiten; Tests können sie ersetzen.
+var memoryJetzt = time.Now
+
 // Memory zu zweit: ein gemeinsames Brett, abwechselnd zwei Karten aufdecken.
 // Wer ein Paar findet, behält es und ist noch einmal dran. Am Ende gewinnt,
 // wer mehr Paare hat.
@@ -33,6 +41,7 @@ type MemoryGame struct {
 	Bots     []string  `json:"bots,omitempty"`
 	BotStufe string    `json:"botStufe,omitempty"`
 	BotFrist time.Time `json:"-"`
+	SichtBis time.Time `json:"-"` // bis dahin bleiben die letzten zwei Karten sichtbar
 
 	BotWeiss map[int]int `json:"-"` // Bot-Gedächtnis: Feld → Wert
 	BotReihe []int       `json:"-"` // Reihenfolge fürs Vergessen
@@ -87,6 +96,18 @@ func memorySitz(g *MemoryGame, id string) int {
 	return -1
 }
 
+// memorySichtMs liefert die verbleibende Mindest-Sichtzeit der letzten Karten.
+func memorySichtMs(g *MemoryGame) int64 {
+	if g == nil || g.Status != "active" || g.SichtBis.IsZero() {
+		return 0
+	}
+	rest := g.SichtBis.Sub(memoryJetzt()).Milliseconds()
+	if rest < 0 {
+		return 0
+	}
+	return rest
+}
+
 // memorySicht baut den Spielstand für ein Gerät: nur aufgedeckte und
 // gefundene Karten zeigen ihren Wert, der Rest bleibt verdeckt.
 func memorySicht(g *MemoryGame, id string) map[string]any {
@@ -131,6 +152,7 @@ func memorySicht(g *MemoryGame, id string) map[string]any {
 		"status":   g.Status,
 		"winner":   g.Winner,
 		"note":     g.Note,
+		"sichtMs":  memorySichtMs(g),
 		"redId":    g.RedID,
 		"redName":  g.RedName,
 		"blueId":   g.BlueID,
@@ -173,10 +195,15 @@ func memoryAktion(room *Room, id, aktion string, feld int) (int, string) {
 				return http.StatusConflict, "Diese Karte liegt schon offen."
 			}
 		}
+		jetzt := memoryJetzt()
+		if !g.SichtBis.IsZero() && jetzt.Before(g.SichtBis) {
+			return http.StatusConflict, "Die Karten sind noch zu sehen."
+		}
 		g.Letzte = nil
 		g.Offen = append(g.Offen, feld)
 		memoryBotMerken(g, feld)
 		if len(g.Offen) < 2 {
+			g.SichtBis = time.Time{}
 			return 0, ""
 		}
 
@@ -184,10 +211,12 @@ func memoryAktion(room *Room, id, aktion string, feld int) (int, string) {
 		g.Zuege[sitz]++
 		g.Offen = []int{}
 		g.Letzte = []int{a, b}
+		jetzt = memoryJetzt()
 		if g.Karten[a] == g.Karten[b] {
 			g.Besitzer[a], g.Besitzer[b] = sitz, sitz
 			g.Punkte[sitz]++
 			g.Treffer = true
+			g.SichtBis = time.Time{}
 			if memoryFertig(g) {
 				g.Status = "finished"
 				g.Winner = memorySieger(g)
@@ -200,7 +229,14 @@ func memoryAktion(room *Room, id, aktion string, feld int) (int, string) {
 		}
 		g.Treffer = false
 		g.Turn = memoryOther(farbe)
+		g.SichtBis = jetzt.Add(memorySichtFrist)
 		g.Note = "Kein Paar – " + memoryName(g, g.Turn) + " ist dran (" + memoryStand(g) + ")."
+		if len(g.Bots) > 0 && g.Turn == "blue" {
+			frist := jetzt.Add(memoryBotPause)
+			if g.BotFrist.Before(frist) {
+				g.BotFrist = frist
+			}
+		}
 
 	case "reset":
 		if g.Status != "finished" || (id != g.RedID && id != g.BlueID) {
@@ -209,7 +245,7 @@ func memoryAktion(room *Room, id, aktion string, feld int) (int, string) {
 		fresh := memoryNewGame(g.RedID, g.RedName, g.BlueID, g.BlueName, randomCode(), g.Paare)
 		fresh.Bots, fresh.BotStufe = g.Bots, g.BotStufe
 		if len(fresh.Bots) > 0 {
-			fresh.BotFrist = time.Now().Add(botWartezeit(fresh.BotStufe))
+			fresh.BotFrist = memoryJetzt().Add(memoryBotPause)
 		}
 		room.Memory = fresh
 
@@ -285,7 +321,7 @@ func memoryHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Bitte zuerst dem Spielraum beitreten.", http.StatusForbidden)
 			return
 		}
-		memoryBotTreiben(room, time.Now())
+		memoryBotTreiben(room, memoryJetzt())
 		sicht := memorySicht(room.Memory, id)
 		mu.Unlock()
 		jsonResponse(w, map[string]any{"game": sicht})

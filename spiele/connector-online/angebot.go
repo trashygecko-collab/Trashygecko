@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -29,6 +30,18 @@ type Angebot struct {
 	Kind       string    `json:"kind,omitempty"`
 	MaxPlayers int       `json:"maxPlayers,omitempty"`
 	Zeit       time.Time `json:"-"`
+	// Vorbereitete Einladung: gewaehlte Spielerzahl (inkl. Spielleiter),
+	// Einstellungen und die gezielt eingeladenen Spieler. Ein Angebot ohne
+	// Spielerzahl bleibt beim alten Ablauf (sofort offener Tisch).
+	Spielerzahl     int            `json:"spielerzahl,omitempty"`
+	Einstellungen   map[string]any `json:"einstellungen,omitempty"`
+	Zusammenfassung string         `json:"zusammenfassung,omitempty"`
+	Ziele           []string       `json:"ziele,omitempty"`
+	Abgelehnt       []string       `json:"abgelehnt,omitempty"`
+	Gestartet       bool           `json:"gestartet,omitempty"`
+	StartFehler     string         `json:"startFehler,omitempty"`
+	GestartetAm     time.Time      `json:"-"`
+	Startet         bool           `json:"-"`
 	// Beigetreten sind die Spieler, die diesen Tisch angenommen haben. Der
 	// Ersteller sitzt immer mit; die Liste wächst nur, solange der Tisch offen
 	// ist. Wer den Raum verlässt, verschwindet daraus (angeboteVonSpieler).
@@ -37,12 +50,18 @@ type Angebot struct {
 	// Damit zeigt die Tischkarte, wer schon sitzt, ohne den Spielstand zu
 	// lesen – und ein Beigetretener bekommt kein zweites "Mitspielen".
 	Sitze []string `json:"sitze"`
+	// Angenommen ist dieselbe Liste fuer die Anzeige in der Vorbereitung.
+	Angenommen []string `json:"angenommen,omitempty"`
 }
 
 // angebotFrist: So lange wartet eine direkte Einladung auf Antwort. Danach
 // fällt der Tisch weg; sonst bliebe das Spiel besetzt, ohne dass jemand
 // antworten kann.
 const angebotFrist = 5 * time.Minute
+
+// So lange bleibt eine gestartete Einladung sichtbar, damit alle Geraete den
+// Start mitbekommen und die Spielseite von selbst oeffnen koennen.
+const angebotStartAnzeige = 2 * time.Minute
 
 func spielName(id string) string { return nameFuer(id) }
 
@@ -207,6 +226,22 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.Minensucher; g != nil {
 			return g.Status, true
 		}
+	case "bejeweled":
+		if g := r.Bejeweled; g != nil {
+			return g.Status, true
+		}
+	case "samegame":
+		if g := r.SameGame; g != nil {
+			return g.Status, true
+		}
+	case "sudoku":
+		if g := r.Sudoku; g != nil {
+			return g.Status, true
+		}
+	case "paare":
+		if g := r.Paare; g != nil {
+			return g.Status, true
+		}
 	default:
 		// Die 18 Würfelspiele teilen sich einen Tisch – gemeint ist nur der,
 		// der auch angeboten wurde.
@@ -238,17 +273,39 @@ func angeboteKopie(room *Room) []Angebot {
 		if a == nil {
 			continue
 		}
-		// Eine direkte Einladung, die niemand beantwortet, verfällt: Sonst
-		// bliebe ihr Spiel besetzt, obwohl niemand mehr antworten kann.
-		if a.ZielID != "" && jetzt.Sub(a.Zeit) > angebotFrist {
-			continue
-		}
-		if !room.angebotNochOffen(a) {
-			continue
+		if a.Spielerzahl > 0 {
+			if a.Gestartet {
+				if jetzt.Sub(a.GestartetAm) > angebotStartAnzeige {
+					continue
+				}
+			} else {
+				angebotBeigetretenBereinigen(room, a)
+				if !room.angebotNochOffen(a) {
+					continue
+				}
+			}
+		} else {
+			// Eine direkte Einladung, die niemand beantwortet, verfällt: Sonst
+			// bliebe ihr Spiel besetzt, obwohl niemand mehr antworten kann.
+			if a.ZielID != "" && jetzt.Sub(a.Zeit) > angebotFrist {
+				continue
+			}
+			if !room.angebotNochOffen(a) {
+				continue
+			}
 		}
 		behalten = append(behalten, a)
 		kopie := *a
 		kopie.Sitze = sitzeVon(a)
+		kopie.Angenommen = append([]string(nil), a.Beigetreten...)
+		kopie.Ziele = append([]string(nil), a.Ziele...)
+		kopie.Abgelehnt = append([]string(nil), a.Abgelehnt...)
+		if a.Einstellungen != nil {
+			kopie.Einstellungen = map[string]any{}
+			for k, w := range a.Einstellungen {
+				kopie.Einstellungen[k] = w
+			}
+		}
 		offen = append(offen, kopie)
 	}
 	room.Angebote = behalten
@@ -294,7 +351,7 @@ func angebotFuerSpiel(room *Room, spiel string) *Angebot {
 		return nil
 	}
 	for _, a := range room.Angebote {
-		if a != nil && a.Game == spiel {
+		if a != nil && a.Game == spiel && !a.Gestartet {
 			return a
 		}
 	}
@@ -364,6 +421,9 @@ func angeboteVonSpielerFuer(room *Room, id, spiel string) bool {
 func (r *Room) angebotNochOffen(a *Angebot) bool {
 	if a == nil {
 		return false
+	}
+	if a.Spielerzahl > 0 {
+		return !a.Gestartet && !a.Startet
 	}
 	// Malen ist eine gemeinsame Fläche ohne Plätze: sie bleibt offen.
 	if istGemeinsam(a.Game) {
@@ -444,6 +504,11 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 		MaxPlayers int    `json:"maxPlayers"`
 		Menschen   int    `json:"menschen"`
 		Stufe      string `json:"stufe"`
+		// Gemeinsame Spielvorbereitung: gewaehlte Spielerzahl (inkl. Spielleiter),
+		// Einstellungen und die gezielt eingeladenen Spieler.
+		Spielerzahl   int            `json:"spielerzahl"`
+		Einstellungen map[string]any `json:"einstellungen"`
+		Ziele         []string       `json:"ziele"`
 		// Zwei Spiele brauchen beim Eröffnen eine Angabe: Halma die Brettform,
 		// Ship Captain Crew die Rundenzahl. Beides steht in der Spielauswahl und
 		// wird hier an das Spiel durchgereicht.
@@ -480,6 +545,84 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Bitte erneut dem Spielraum beitreten.", http.StatusForbidden)
 			return
 		}
+		vorbereitet := input.Spielerzahl > 0
+		var gewaehlt map[string]any
+		var zusammenfassung string
+		var zielIDs []string
+		var ersetzt bool
+		if vorbereitet {
+			minZahl, maxZahl := spielerzahl(spiel)
+			if input.Spielerzahl < minZahl || (maxZahl > 0 && input.Spielerzahl > maxZahl) {
+				mu.Unlock()
+				http.Error(w, "Bitte eine passende Spielerzahl wählen.", http.StatusBadRequest)
+				return
+			}
+			// Top-Level-Felder aelterer Aufrufer in die Einstellungskarte heben.
+			eingabe := map[string]any{}
+			for k, v := range input.Einstellungen {
+				eingabe[k] = v
+			}
+			if _, da := eingabe["pairs"]; !da && input.Pairs > 0 {
+				eingabe["pairs"] = input.Pairs
+			}
+			if _, da := eingabe["kind"]; !da && input.Kind != "" {
+				eingabe["kind"] = input.Kind
+			}
+			if _, da := eingabe["variante"]; !da && input.Variante != "" {
+				eingabe["variante"] = input.Variante
+			}
+			if _, da := eingabe["runden"]; !da && input.Runden > 0 {
+				eingabe["runden"] = input.Runden
+			}
+			if _, da := eingabe["stufe"]; !da && input.Stufe != "" {
+				eingabe["stufe"] = input.Stufe
+			}
+			var fehler string
+			gewaehlt, fehler = EinstellungenNormalisieren(spiel, eingabe)
+			if fehler != "" {
+				mu.Unlock()
+				http.Error(w, fehler, http.StatusBadRequest)
+				return
+			}
+			if fehler = spielerzahlEinstellung(spiel, input.Spielerzahl, gewaehlt); fehler != "" {
+				mu.Unlock()
+				http.Error(w, fehler, http.StatusBadRequest)
+				return
+			}
+			zusammenfassung = EinstellungenZusammenfassung(spiel, gewaehlt)
+			gesehen := map[string]bool{}
+			for _, roh := range input.Ziele {
+				z := strings.TrimSpace(roh)
+				if z == "" || z == input.ID || gesehen[z] {
+					continue
+				}
+				gs, da := room.Players[z]
+				if !da {
+					mu.Unlock()
+					http.Error(w, "Ein eingeladener Spieler ist nicht mehr im Spielraum.", http.StatusNotFound)
+					return
+				}
+				if !gs.anwesend(time.Now()) {
+					mu.Unlock()
+					http.Error(w, "Ein eingeladener Spieler ist gerade nicht da.", http.StatusConflict)
+					return
+				}
+				gesehen[z] = true
+				zielIDs = append(zielIDs, z)
+			}
+			if len(zielIDs) == 0 {
+				for zid, gs := range room.Players {
+					if zid != input.ID && gs.anwesend(time.Now()) {
+						zielIDs = append(zielIDs, zid)
+					}
+				}
+			}
+			if len(zielIDs) < input.Spielerzahl-1 {
+				mu.Unlock()
+				http.Error(w, "Es sind nicht genug Mitspieler im Spielraum ("+strconv.Itoa(len(zielIDs))+" von "+strconv.Itoa(input.Spielerzahl-1)+" nötig).", http.StatusConflict)
+				return
+			}
+		}
 		// Je Spiel ein Tisch: Wer denselben Tisch noch einmal anbietet, ersetzt
 		// seinen eigenen; ein fremder Tisch bleibt stehen (sonst würde ein
 		// zweiter Spieler den ersten still verdrängen).
@@ -493,17 +636,23 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 			// Dann ist der Klick "noch einmal anbieten" der Wunsch, diese
 			// Runde zu öffnen. Ein neues Eröffnen würde am laufenden Spiel
 			// mit 409 scheitern und den Tisch sogar aus der Lobby nehmen.
-			if status, da := room.spielStatus(spiel); da && status != "finished" {
+			if status, da := room.spielStatus(spiel); da && status != "finished" && !vorbereitet {
 				mu.Unlock()
 				w.WriteHeader(http.StatusNoContent)
 				return
 			}
+			if status, da := room.spielStatus(spiel); da && status != "finished" && vorbereitet {
+				mu.Unlock()
+				http.Error(w, "Für dieses Spiel läuft gerade eine Partie. Bitte erst beenden.", http.StatusConflict)
+				return
+			}
 			angebotEntfernen(room, alt.ID)
+			ersetzt = alt.Spielerzahl > 0
 		}
 		// Direkte Einladung: Der Eingeladene muss da sein, sonst kommt sie nie an.
 		ziel := strings.TrimSpace(input.ZielID)
 		zielName := ""
-		if ziel != "" {
+		if !vorbereitet && ziel != "" {
 			if ziel == input.ID {
 				mu.Unlock()
 				http.Error(w, "Bitte einen anderen Spieler auswählen.", http.StatusBadRequest)
@@ -522,7 +671,7 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			zielName = zielSpieler.Name
 		}
-		room.Angebote = append(room.Angebote, &Angebot{
+		neu := &Angebot{
 			ID:         randomCode(),
 			Game:       spiel,
 			GameName:   spielName(spiel),
@@ -534,10 +683,43 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 			Kind:       input.Kind,
 			MaxPlayers: input.MaxPlayers,
 			Zeit:       time.Now(),
-		})
-		tischID := room.Angebote[len(room.Angebote)-1].ID
+		}
+		if vorbereitet {
+			neu.Spielerzahl = input.Spielerzahl
+			neu.Einstellungen = gewaehlt
+			neu.Zusammenfassung = zusammenfassung
+			neu.Ziele = zielIDs
+		}
+		room.Angebote = append(room.Angebote, neu)
+		tischID := neu.ID
 		room.LastActive = time.Now()
 		mu.Unlock()
+
+		if vorbereitet {
+			mu.Lock()
+			if room := rooms[code]; room != nil {
+				if ersetzt {
+					room.addMessage(Message{
+						Text: "Die Einladung zu " + spielName(spiel) + " wurde geändert – bitte neu annehmen.",
+						Time: uhrzeit(time.Now()), System: true,
+					})
+				}
+				text := player.Name + " lädt zu " + spielName(spiel) + " ein (" + strconv.Itoa(input.Spielerzahl) + " Spieler"
+				if zusammenfassung != "" {
+					text += " · " + zusammenfassung
+				}
+				text += ")."
+				room.addMessage(Message{
+					Name: player.Name, Text: text, Time: uhrzeit(time.Now()),
+					SenderID: input.ID, GameInvite: true, Angebot: true,
+					Game: spiel, GameID: tischID,
+					Details: zusammenfassung, Spielerzahl: input.Spielerzahl,
+				})
+			}
+			mu.Unlock()
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 
 		// Tischspiele sofort eröffnen: der Ersteller sitzt schon, die anderen
 		// kommen über den Knopf im Chat dazu.
@@ -581,6 +763,18 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 					input.Runden = 5
 				}
 				felder["runden"] = input.Runden
+			}
+			// Paare finden: Ohne Angabe (alter Aufruf) gilt die bisherige
+			// Standardauswahl, damit bestehende Tische weiter funktionieren.
+			if spiel == "paare" {
+				if input.Pairs == 0 {
+					input.Pairs = 8
+				}
+				if input.Kind == "" {
+					input.Kind = "numbers"
+				}
+				felder["pairs"] = input.Pairs
+				felder["kind"] = input.Kind
 			}
 			// Mensch ärgere dich nicht: Die Sitzzahl steht in der Spielauswahl
 			// (maxPlayers), das Spiel liest sie beim Eröffnen als "anzahl". Ohne
@@ -655,6 +849,84 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 		if tisch == nil {
 			mu.Unlock()
 			http.Error(w, "Es steht gerade kein Angebot offen.", http.StatusConflict)
+			return
+		}
+		if tisch.Spielerzahl > 0 {
+			if tisch.VonID == input.ID {
+				mu.Unlock()
+				http.Error(w, "Du hast die Runde selbst eingeladen.", http.StatusBadRequest)
+				return
+			}
+			if tisch.Gestartet {
+				mu.Unlock()
+				http.Error(w, "Die Partie läuft bereits.", http.StatusConflict)
+				return
+			}
+			if tisch.Startet {
+				mu.Unlock()
+				http.Error(w, "Die Partie startet bereits.", http.StatusConflict)
+				return
+			}
+			if len(tisch.Ziele) > 0 && !enthaelt(tisch.Ziele, input.ID) {
+				mu.Unlock()
+				http.Error(w, "Du bist zu dieser Einladung nicht eingeladen.", http.StatusForbidden)
+				return
+			}
+			if enthaelt(tisch.Beigetreten, input.ID) {
+				mu.Unlock()
+				http.Error(w, "Du hast bereits zugesagt.", http.StatusConflict)
+				return
+			}
+			if enthaelt(tisch.Abgelehnt, input.ID) {
+				mu.Unlock()
+				http.Error(w, "Du hast diese Einladung abgelehnt.", http.StatusConflict)
+				return
+			}
+			angebotBeigetretenBereinigen(room, tisch)
+			if len(tisch.Beigetreten) >= tisch.Spielerzahl-1 {
+				mu.Unlock()
+				http.Error(w, "Die Partie ist bereits voll.", http.StatusConflict)
+				return
+			}
+			tisch.Beigetreten = append(tisch.Beigetreten, input.ID)
+			voll := len(tisch.Beigetreten) >= tisch.Spielerzahl-1
+			if voll {
+				tisch.Startet = true
+			}
+			tischID := tisch.ID
+			spiel := tisch.Game
+			room.addMessage(Message{Text: player.Name + " sagt zu " + spielName(spiel) + ".", Time: uhrzeit(time.Now()), System: true})
+			room.LastActive = time.Now()
+			mu.Unlock()
+			if !voll {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			fehler := angebotStarten(code, tischID)
+			mu.Lock()
+			startMeldung := ""
+			if r2 := rooms[code]; r2 != nil {
+				if q := angebotMitID(r2, tischID); q != nil && !q.Gestartet {
+					q.Startet = false
+					if fehler == "" {
+						q.Gestartet = true
+						q.GestartetAm = time.Now()
+						q.StartFehler = ""
+						startMeldung = angebotStartMeldung(r2, q, "")
+					} else {
+						q.StartFehler = fehler
+						startMeldung = angebotStartMeldung(r2, q, fehler)
+					}
+					if startMeldung != "" {
+						r2.addMessage(Message{Text: startMeldung, Time: uhrzeit(time.Now()), System: true})
+					}
+				}
+			}
+			mu.Unlock()
+			if fehler == "" {
+				spielSpurMerken(code, spiel)
+			}
+			w.WriteHeader(http.StatusNoContent)
 			return
 		}
 		if tisch.VonID == input.ID {
@@ -758,6 +1030,34 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Es steht gerade kein Angebot offen.", http.StatusConflict)
 			return
 		}
+		if tisch.Spielerzahl > 0 {
+			if tisch.VonID == input.ID {
+				http.Error(w, "Du hast die Runde selbst eingeladen.", http.StatusBadRequest)
+				return
+			}
+			if tisch.Gestartet || tisch.Startet {
+				http.Error(w, "Die Partie läuft bereits.", http.StatusConflict)
+				return
+			}
+			if len(tisch.Ziele) > 0 && !enthaelt(tisch.Ziele, input.ID) {
+				http.Error(w, "Du bist zu dieser Einladung nicht eingeladen.", http.StatusForbidden)
+				return
+			}
+			if enthaelt(tisch.Beigetreten, input.ID) {
+				http.Error(w, "Du hast bereits zugesagt.", http.StatusConflict)
+				return
+			}
+			if !enthaelt(tisch.Abgelehnt, input.ID) {
+				tisch.Abgelehnt = append(tisch.Abgelehnt, input.ID)
+			}
+			room.LastActive = time.Now()
+			room.addMessage(Message{
+				Text: player.Name + " lehnt die Einladung zu " + tisch.GameName + " ab.",
+				Time: uhrzeit(time.Now()), System: true,
+			})
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		if tisch.VonID == input.ID {
 			http.Error(w, "Du hast die Runde selbst angeboten.", http.StatusBadRequest)
 			return
@@ -805,12 +1105,92 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Es steht kein eigenes Angebot offen.", http.StatusConflict)
 			return
 		}
+		if tisch.Spielerzahl > 0 {
+			text := player.Name + " zieht die Einladung zu " + tisch.GameName + " zurück."
+			if len(tisch.Beigetreten) > 0 {
+				text = player.Name + " bricht die Partie " + tisch.GameName + " ab."
+				if namen := namenFuerIds(room, tisch.Beigetreten); len(namen) > 0 {
+					text += " Zugesagt hatten: " + strings.Join(namen, ", ") + "."
+				}
+			}
+			angebotEntfernen(room, tisch.ID)
+			room.addMessage(Message{Text: text, Time: uhrzeit(time.Now()), System: true})
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		angebotEntfernen(room, tisch.ID)
 		room.addMessage(Message{
 			Text:   player.Name + " zieht das Angebot zurück.",
 			Time:   uhrzeit(time.Now()),
 			System: true,
 		})
+		w.WriteHeader(http.StatusNoContent)
+		return
+
+	case "starten":
+		mu.Lock()
+		room := rooms[code]
+		if room == nil {
+			mu.Unlock()
+			http.Error(w, "Spielraum nicht gefunden", http.StatusNotFound)
+			return
+		}
+		if _, ok := room.Players[input.ID]; !ok {
+			mu.Unlock()
+			http.Error(w, "Bitte erneut dem Spielraum beitreten.", http.StatusForbidden)
+			return
+		}
+		tisch := angebotMitID(room, input.AngebotID)
+		if tisch == nil {
+			tisch = angebotFuerSpiel(room, strings.ToLower(strings.TrimSpace(input.Game)))
+		}
+		if tisch == nil || tisch.VonID != input.ID || tisch.Spielerzahl <= 0 {
+			mu.Unlock()
+			http.Error(w, "Es steht keine eigene vorbereitete Einladung offen.", http.StatusConflict)
+			return
+		}
+		if tisch.Gestartet {
+			mu.Unlock()
+			http.Error(w, "Die Partie läuft bereits.", http.StatusConflict)
+			return
+		}
+		if tisch.Startet {
+			mu.Unlock()
+			http.Error(w, "Die Partie startet bereits.", http.StatusConflict)
+			return
+		}
+		angebotBeigetretenBereinigen(room, tisch)
+		if len(tisch.Beigetreten) < tisch.Spielerzahl-1 {
+			mu.Unlock()
+			http.Error(w, "Es fehlen noch Spieler.", http.StatusConflict)
+			return
+		}
+		tisch.Startet = true
+		tisch.StartFehler = ""
+		tischID, spiel := tisch.ID, tisch.Game
+		mu.Unlock()
+		fehler := angebotStarten(code, tischID)
+		mu.Lock()
+		if r2 := rooms[code]; r2 != nil {
+			if q := angebotMitID(r2, tischID); q != nil && !q.Gestartet {
+				q.Startet = false
+				q.StartFehler = fehler
+				if fehler == "" {
+					q.Gestartet = true
+					q.GestartetAm = time.Now()
+				}
+				if m := angebotStartMeldung(r2, q, fehler); m != "" {
+					r2.addMessage(Message{Text: m, Time: uhrzeit(time.Now()), System: true})
+				}
+			}
+		}
+		mu.Unlock()
+		if fehler == "" {
+			spielSpurMerken(code, spiel)
+		} else {
+			http.Error(w, fehler, http.StatusConflict)
+			return
+		}
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}

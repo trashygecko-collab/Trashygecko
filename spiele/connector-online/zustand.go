@@ -209,7 +209,7 @@ func (r *Room) spieleVonSpieler(id string) []string {
 	if g := r.Memory; g != nil && (g.RedID == id || g.BlueID == id) && spielStatusOffen(g.Status) {
 		add("memory")
 	}
-	if g := r.Paare; g != nil && (g.RedID == id || g.BlueID == id) && spielStatusOffen(g.Status) {
+	if g := r.Paare; g != nil && paareSpielerIndex(g, id) >= 0 && spielStatusOffen(g.Status) {
 		add("paare")
 	}
 	for _, a := range r.Angebote {

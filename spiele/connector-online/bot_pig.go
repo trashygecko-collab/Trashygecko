@@ -36,7 +36,7 @@ func pigBotTreiben(g *PigGame, jetzt time.Time) bool {
 	}
 	g.BotFrist = time.Time{}
 	sp := &g.Spieler[sitz]
-	if sp.Punkte+sp.Runde >= pigZiel || pigBotSichern(g, sp, g.BotStufe) {
+	if sp.Punkte+sp.Runde >= g.ziel() || pigBotSichern(g, sp, g.BotStufe) {
 		g.pigSichern(sitz)
 		return true
 	}
@@ -57,10 +57,10 @@ func pigBotSichern(g *PigGame, sp *PigSpieler, stufe string) bool {
 	case botSchwer:
 		// Erwartungswert: (5/6)*(+4) - (1/6)*Runde > 0  ⇔  Runde < 20.
 		// Kurz vor dem Ziel zählt der sichere Abschluss mehr.
-		if sp.Punkte+sp.Runde >= pigZiel {
+		if sp.Punkte+sp.Runde >= g.ziel() {
 			return true
 		}
-		return sp.Runde >= 20 || sp.Punkte+sp.Runde >= pigZiel-6 && sp.Runde >= 12
+		return sp.Runde >= 20 || sp.Punkte+sp.Runde >= g.ziel()-6 && sp.Runde >= 12
 	}
 	return sp.Runde >= 20
 }

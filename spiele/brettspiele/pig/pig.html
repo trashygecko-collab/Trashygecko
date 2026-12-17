@@ -208,7 +208,7 @@ html[data-stil="buben"] .pk-karte h2{color:#ff9a86}
     <div class="pk-start-links">
       <div class="pk-schwein-buehne" id="startSchwein"></div>
       <h1>PICK</h1>
-      <p class="unter">Ein Schwein, ein Würfel, hundert Punkte. Jede Zahl von 2 bis 6 zählt in
+      <p class="unter" id="startUnter">Ein Schwein, ein Würfel, hundert Punkte. Jede Zahl von 2 bis 6 zählt in
         diesem Zug – eine 1 nimmt alles. Wer zuerst 100 auf dem Konto hat, gewinnt.</p>
       <button class="pk-knopf" id="btnStart" type="button">Starten</button>
     </div>
@@ -256,14 +256,14 @@ html[data-stil="buben"] .pk-karte h2{color:#ff9a86}
       <div class="pk-gruppe">
         <p class="so-gehts">
           <b>So geht's</b>
-          <span class="so-text">Ein Würfel, hundert Punkte: 2 bis 6 zählen, eine 1 nimmt den ganzen Zug.</span>
+          <span class="so-text" id="soTextStart">Ein Würfel, hundert Punkte: 2 bis 6 zählen, eine 1 nimmt den ganzen Zug.</span>
           <button type="button" class="so-mehr">Spielregeln</button>
         </p>
         <div class="regeln">
           <ul class="pk-regeln">
             <li>Würfeln bringt 2–6 Punkte in den Zug; eine 1 löscht die Zugsumme.</li>
             <li>Sichern legt die Zugsumme aufs Konto und gibt weiter.</li>
-            <li>Bei 100 Konto-Punkten ist die Partie gewonnen.</li>
+            <li id="regelZiel">Bei 100 Konto-Punkten ist die Partie gewonnen.</li>
             <li>Die Bots würfeln fair mit demselben Würfel wie du.</li>
           </ul>
         </div>
@@ -291,7 +291,7 @@ html[data-stil="buben"] .pk-karte h2{color:#ff9a86}
       <p class="pk-notiz" id="notiz"></p>
       <p class="so-gehts">
         <b>So geht's</b>
-        <span class="so-text">Würfeln, sichern, bei 100 gewinnen.</span>
+        <span class="so-text" id="soTextSpiel">Würfeln, sichern, bei 100 gewinnen.</span>
         <button type="button" class="so-mehr">Spielregeln</button>
       </p>
       <div class="pk-log" id="verlauf"></div>
@@ -333,7 +333,7 @@ html[data-stil="buben"] .pk-karte h2{color:#ff9a86}
 /* ======================================================================
    Zustand
    ====================================================================== */
-const ZIEL = PigRegeln.ZIEL;
+const ZIEL_STANDARD = PigRegeln.ZIEL;
 const STUFEN = ["leicht", "normal", "schwer"];
 const STILE = ["normal", "maedchen", "buben"];
 const $ = (id) => document.getElementById(id);
@@ -354,6 +354,18 @@ const el = {
 
 const auswahl = { modus: "bot", stufe: "normal", bots: 1, spieler: 1, stil: "normal" };
 let sp = null;              // laufende Partie oder null
+function zielWert() { return sp && Number(sp.ziel) > 0 ? Number(sp.ziel) : ZIEL_STANDARD; }
+function zielTexte() {
+  const z = zielWert();
+  const unter = document.getElementById("startUnter");
+  if (unter) unter.textContent = "Ein Schwein, ein Würfel, " + z + " Punkte. Jede Zahl von 2 bis 6 zählt in diesem Zug – eine 1 nimmt alles. Wer zuerst " + z + " auf dem Konto hat, gewinnt.";
+  const startText = document.getElementById("soTextStart");
+  if (startText) startText.textContent = "Ein Würfel, " + z + " Punkte: 2 bis 6 zählen, eine 1 nimmt den ganzen Zug.";
+  const spielText = document.getElementById("soTextSpiel");
+  if (spielText) spielText.textContent = "Würfeln, sichern, bei " + z + " gewinnen.";
+  const regel = document.getElementById("regelZiel");
+  if (regel) regel.textContent = "Bei " + z + " Konto-Punkten ist die Partie gewonnen.";
+}
 let pausiert = false;
 let tick = 0;
 let botTimer = 0;
@@ -460,7 +472,7 @@ let dpW = null;
 
 function dpBauen() {
   if (dpW) return dpW;
-  const N = ZIEL;
+  const N = zielWert();
   const idx = (a, b) => a * N + b;
   let W = new Float64Array(N * N).fill(0.5);
   const V = new Float64Array(N + 8);
@@ -501,7 +513,7 @@ function dpBauen() {
 
 function dpEntscheidung(p, q, t) {
   const W = dpBauen();
-  const N = ZIEL;
+  const N = zielWert();
   const idx = (a, b) => a * N + b;
   p = Math.max(0, Math.min(N - 1, Math.round(p)));
   q = Math.max(0, Math.min(N - 1, Math.round(q)));
@@ -542,7 +554,7 @@ function botEntscheidung(bot) {
     let grenze = 21;
     if (p - gegner >= 25) grenze -= 4;        // klare Führung: früher sichern
     if (gegner - p >= 25) grenze += 6;        // Rückstand: mehr riskieren
-    if (p + t >= ZIEL) return "sichern";
+    if (p + t >= zielWert()) return "sichern";
     if (t >= grenze + 4) return "sichern";
     if (t >= grenze - 3) return Math.random() < 0.18 ? "wuerfeln" : "sichern";
     if (Math.random() < 0.07) return t > 30 ? "wuerfeln" : "sichern";  // Fehler
@@ -550,7 +562,7 @@ function botEntscheidung(bot) {
   }
   // leicht: sichert zu spät oder zu früh, überschätzt das Glück, aber nicht planlos
   const grenze = 55 + (p > gegner ? 6 : 0) - (gegner - p > 35 ? 6 : 0);
-  if (p + t >= ZIEL) return "sichern";
+  if (p + t >= zielWert()) return "sichern";
   if (t >= 58) return Math.random() < 0.6 ? "sichern" : "wuerfeln";
   if (t >= grenze) return Math.random() < 0.35 ? "sichern" : "wuerfeln";
   if (t >= 10 && t <= 24 && Math.random() < 0.3) return "sichern";
@@ -578,7 +590,7 @@ function partieBauen() {
   return {
     modus: auswahl.modus, stufe: auswahl.stufe, stil: auswahl.stil,
     spieler: liste, zug: 0, runde: 1, status: "spiel", sieger: null,
-    wuerfel: 0, note: "", verlauf: []
+    wuerfel: 0, note: "", verlauf: [], ziel: ZIEL_STANDARD
   };
 }
 
@@ -632,6 +644,7 @@ async function wuerfelZeigen(augen) {
 
 function anzeige() {
   if (!sp) return;
+  zielTexte();
   const wer = dran();
   el.rundenTitel.textContent = "Runde " + sp.runde;
   el.zugText.textContent = sp.status === "ende"
@@ -820,6 +833,7 @@ function zeigeStartbildschirm(an) {
 function startAuswahl() {
   anzeigeStil();
   syncAuswahl();
+  zielTexte();
   zeigeStartbildschirm(true);
   schweinSetzen(el.startSchwein, stilVonAussen ? auswahl.stil : auswahl.stil);
 }
@@ -874,9 +888,11 @@ function standUebernehmen(g, ich) {
   }));
   const zug = Number.isInteger(g.zug) ? Math.max(0, Math.min(liste.length - 1, g.zug)) : 0;
   const vorherWurf = sp ? Number(sp.wuerfel) || 0 : 0;
+  const neuesZiel = Number(g.ziel) > 0 ? Number(g.ziel) : ZIEL_STANDARD;
+  if (!sp || Number(sp.ziel) !== neuesZiel) dpW = null;
   sp = {
     modus: "online", online: true, stufe: g.botStufe || "normal", stil: auswahl.stil,
-    spieler: liste, zug, runde: Number(g.runde) || 1,
+    spieler: liste, zug, runde: Number(g.runde) || 1, ziel: neuesZiel,
     status: g.status === "ende" ? "ende" : (g.status === "spiel" ? "spiel" : "warten"),
     sieger: g.sieger || null, wuerfel: Number(g.wurf) || 0, note: g.note || "",
     verlauf: Array.isArray(g.verlauf) ? g.verlauf.slice(-12) : []
@@ -1123,7 +1139,7 @@ function einstellungen() {
     spielerAnzahl: { min: 2, max: 4 },
     stil: auswahl.stil,
     stilWahl: !stilVonAussen,
-    ziel: ZIEL
+    ziel: zielWert()
   });
 }
 
@@ -1134,7 +1150,7 @@ function zustand() {
       level: 1, punkte: 0, extras: [], startbildschirm: true,
       version: "2.0.0", modus: auswahl.modus, stufe: auswahl.stufe,
       stil: auswahl.stil, stilWahl: !stilVonAussen, spieler: [], zug: 0,
-      runde: 0, amZug: null, wuerfel: 0, zugSumme: 0, ziel: ZIEL,
+      runde: 0, amZug: null, wuerfel: 0, zugSumme: 0, ziel: zielWert(),
       sieger: null, beendet: false, botDenkt: false
     });
   }
@@ -1147,7 +1163,7 @@ function zustand() {
     stilWahl: !stilVonAussen,
     spieler: sp.spieler.map((s) => ({ name: s.name, bot: s.bot, stufe: s.stufe, punkte: s.punkte, runde: s.runde })),
     zug: sp.zug, runde: sp.runde, amZug: wer ? wer.name : null,
-    wuerfel: sp.wuerfel, zugSumme: wer ? wer.runde : 0, ziel: ZIEL,
+    wuerfel: sp.wuerfel, zugSumme: wer ? wer.runde : 0, ziel: zielWert(),
     sieger: sp.sieger, beendet: sp.status === "ende",
     botDenkt: !!(wer && wer.bot && sp.status === "spiel" && !pausiert)
   });
@@ -1216,6 +1232,7 @@ window.Pick = Object.freeze(Schnittstelle);
   wuerfelZeichnen(0);
   anzeigeStil();
   syncAuswahl();
+  zielTexte();
   schweinSetzen(el.startSchwein, auswahl.stil);
   schweinSetzen(el.feldSchwein, auswahl.stil);
   zeigeStartbildschirm(true);

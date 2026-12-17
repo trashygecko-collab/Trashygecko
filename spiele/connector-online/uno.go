@@ -72,6 +72,7 @@ type UnoGame struct {
 	DiscardCount int           `json:"discardCount"`
 	Runde        int           `json:"runde"`
 	Ziel         int           `json:"ziel"`
+	HandKarten   int           `json:"handkarten"`
 	MatchSieger  string        `json:"matchSieger,omitempty"`
 }
 
@@ -109,6 +110,7 @@ type UnoView struct {
 	MustChallenge   bool          `json:"mustChallenge"`
 	Runde           int           `json:"runde"`
 	Ziel            int           `json:"ziel"`
+	Handkarten      int           `json:"handkarten"`
 	MatchSieger     string        `json:"matchSieger,omitempty"`
 	Punkte          int           `json:"punkte"`
 }
@@ -160,6 +162,7 @@ func unoNewGame(hostID, hostName, id string) *UnoGame {
 		Direction:  1,
 		PendingUno: -1,
 		Ziel:       unoZiel,
+		HandKarten: unoHandSize,
 	}
 	g.Players = append(g.Players, &UnoPlayer{ID: hostID, Name: hostName})
 	return g
@@ -214,13 +217,18 @@ func unoGive(g *UnoGame, seat, count int) int {
 	return given
 }
 
-// unoDeal verteilt sieben Karten und deckt eine Zahlenkarte auf.
+// unoDeal verteilt die eingestellte Handkartenzahl und deckt eine Zahlenkarte auf.
 func unoDeal(g *UnoGame) {
 	g.Deck = unoDeck()
 	g.Discard = nil
+	handSize := g.HandKarten
+	if handSize <= 0 {
+		handSize = unoHandSize
+	}
+	g.HandKarten = handSize
 	for _, p := range g.Players {
 		p.Hand = nil
-		unoGive(g, unoSeat(g, p.ID), unoHandSize)
+		unoGive(g, unoSeat(g, p.ID), handSize)
 	}
 	first, ok := unoDrawCard(g)
 	for ok && first.Color == "wild" {
@@ -366,6 +374,14 @@ func (g *UnoGame) unoEffect(card UnoCard) {
 
 func (g *UnoGame) viewFor(id string) UnoView {
 	g.refreshCounts()
+	ziel := g.Ziel
+	if ziel == 0 {
+		ziel = unoZiel
+	}
+	handkarten := g.HandKarten
+	if handkarten == 0 {
+		handkarten = unoHandSize
+	}
 	view := UnoView{
 		ID:              g.ID,
 		Seq:             g.Seq,
@@ -389,7 +405,8 @@ func (g *UnoGame) viewFor(id string) UnoView {
 		MustChooseColor: g.Phase == "chooseColor" && unoSeat(g, id) == g.Current,
 		MustChallenge:   g.Challenge != nil && unoSeat(g, id) == g.Challenge.Challenger,
 		Runde:           g.Runde,
-		Ziel:            g.Ziel,
+		Ziel:            ziel,
+		Handkarten:      handkarten,
 		MatchSieger:     g.MatchSieger,
 	}
 	for _, p := range g.Players {
@@ -669,10 +686,12 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var input struct {
-		ID    string `json:"id"`
-		Index int    `json:"index"`
-		Color string `json:"color"`
-		Stufe string `json:"stufe"`
+		ID         string `json:"id"`
+		Index      int    `json:"index"`
+		Color      string `json:"color"`
+		Stufe      string `json:"stufe"`
+		Ziel       int    `json:"ziel"`
+		Handkarten int    `json:"handkarten"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -712,7 +731,25 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 			fail("An diesem Tisch läuft schon eine UNO-Runde.", http.StatusConflict)
 			return
 		}
+		ziel := input.Ziel
+		if ziel == 0 {
+			ziel = unoZiel
+		}
+		if ziel != 200 && ziel != 300 && ziel != 500 {
+			fail("Ziel muss 200, 300 oder 500 Punkte sein.", http.StatusBadRequest)
+			return
+		}
+		handkarten := input.Handkarten
+		if handkarten == 0 {
+			handkarten = unoHandSize
+		}
+		if handkarten != 5 && handkarten != 7 {
+			fail("Handkarten müssen 5 oder 7 sein.", http.StatusBadRequest)
+			return
+		}
 		room.Uno = unoNewGame(input.ID, player.Name, randomCode())
+		room.Uno.Ziel = ziel
+		room.Uno.HandKarten = handkarten
 		room.Uno.Note = player.Name + " eröffnet eine UNO-Runde – bis zu 4 Spieler, mitspielen über die Spielkarte."
 		room.addMessage(Message{
 			Name:     player.Name,
@@ -800,9 +837,18 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 			fail("Du gehörst nicht zu dieser Partie.", http.StatusForbidden)
 			return
 		}
+		ziel := game.Ziel
+		if ziel == 0 {
+			ziel = unoZiel
+		}
+		handkarten := game.HandKarten
+		if handkarten == 0 {
+			handkarten = unoHandSize
+		}
 		fresh := &UnoGame{
 			ID: game.ID, HostID: game.HostID, Status: "invited", Phase: "lobby",
 			Direction: 1, PendingUno: -1, BotID: game.BotID, BotStufe: game.BotStufe,
+			Ziel: ziel, HandKarten: handkarten,
 		}
 		for _, p := range game.Players {
 			fresh.Players = append(fresh.Players, &UnoPlayer{ID: p.ID, Name: p.Name})

@@ -93,7 +93,7 @@ window.TGSpieldaten = (function () {
 
     /* --- Denkspiele ---------------------------------------------------- */
     ["1×1-Training", "1x1/1x1.html", "denk", "solo", "einmaleins rechnen mathe"],
-    ["Bejeweled", "bejeweled/bejeweled.html", "denk", "solo highscore", "juwelen match 3"],
+    ["Bejeweled", "bejeweled/bejeweled.html", "denk", "solo online highscore", "juwelen match 3 online duell zwei spieler"],
     ["Galgenmännchen", "brettspiele/galgen/galgen.html", "denk", "solo", "hangman galgen"],
     ["Lights Out", "lightsout/lightsout.html", "denk", "solo highscore", "lichter"],
     ["Mastermind", "brettspiele/mastermind/mastermind.html", "denk", "solo highscore", "farbcode"],
@@ -101,11 +101,11 @@ window.TGSpieldaten = (function () {
     ["Minensucher", "minesweeper/minesweeper.html", "denk", "solo online highscore", "minesweeper"],
     ["Paare finden", "brettspiele/paare/paare.html", "denk", "solo", "memory paare"],
     ["15-Puzzle", "puzzle15/puzzle15.html", "denk", "solo highscore", "schiebepuzzle puzzel"],
-    ["SameGame", "samegame/samegame.html", "denk", "solo highscore", "steine wegklicken"],
+    ["SameGame", "samegame/samegame.html", "denk", "solo lokal zwei online highscore", "steine wegklicken gruppen formen"],
     ["Sokoban", "sokoban/sokoban.html", "denk", "solo highscore", "kisten schieben"],
     ["Steine-Solitär", "brettspiele/solitaer/solitaer.html", "denk", "solo highscore", "solitär solitaire peg steine"],
     ["21 Streichhölzer", "brettspiele/streichholzspiel/streichholzspiel.html", "denk", "lokal zwei", "streichhoelzer nim"],
-    ["Sudoku", "sudoku/sudoku.html", "denk", "solo highscore"],
+    ["Sudoku", "sudoku/sudoku.html", "denk", "solo online zwei kooperativ highscore", "raetsel zahlen gemeinsam"],
     ["Wortsuche", "brettspiele/wortsuche/wortsuche.html", "denk", "solo", "wortsalat buchstaben"],
 
     /* --- Quiz und Partyspiele ------------------------------------------ */
@@ -200,7 +200,7 @@ window.TGSpieldaten = (function () {
     "brettspiele/viergewinnt/viergewinnt.html": "Steine fallen lassen und vier in eine Reihe bringen.",
 
     "1x1/1x1.html": "Einmaleins üben – gegen die Zeit oder andere.",
-    "bejeweled/bejeweled.html": "Juwelen tauschen und Reihen sprengen.",
+    "bejeweled/bejeweled.html": "Juwelen tauschen, Kombos und Spezialsteine – solo oder im Online-Duell.",
     "brettspiele/galgen/galgen.html": "Buchstaben raten, bevor das Männchen fertig ist.",
     "lightsout/lightsout.html": "Lichter ausschalten – jeder Klick kippt die Nachbarn.",
     "brettspiele/mastermind/mastermind.html": "Den Farbcode in möglichst wenigen Versuchen knacken.",
@@ -208,11 +208,11 @@ window.TGSpieldaten = (function () {
     "minesweeper/minesweeper.html": "Minen markieren, ohne auf eine zu treten.",
     "brettspiele/paare/paare.html": "Dasselbe Brett lösen – wer ist schneller?",
     "puzzle15/puzzle15.html": "Steine schieben, bis die Zahlen stimmen.",
-    "samegame/samegame.html": "Gleichfarbige Blöcke wegklicken, bis nichts mehr bleibt.",
+    "samegame/samegame.html": "Gleichfarbige Gruppen wegklicken – allein, zu zweit am Gerät oder online mit abwechselnden Zügen.",
     "sokoban/sokoban.html": "Kisten in die richtigen Ecken schieben.",
     "brettspiele/solitaer/solitaer.html": "Steine überspringen, bis nur einer übrig bleibt.",
     "brettspiele/streichholzspiel/streichholzspiel.html": "Reihum ein bis drei nehmen – wer das letzte nimmt, verliert.",
-    "sudoku/sudoku.html": "Zahlen 1 bis 9 in jede Reihe, Spalte und Box.",
+    "sudoku/sudoku.html": "Zahlen 1 bis 9 in jede Reihe, Spalte und Box – allein oder kooperativ zu zweit online.",
     "brettspiele/wortsuche/wortsuche.html": "Wörter im Buchstabengitter finden.",
 
     "quizshow/quizshow.html": "Vier Antworten, schnelle Finger – Wissen ist nicht gefragt.",

@@ -36,6 +36,7 @@ type PigGame struct {
 	Letzte   string       `json:"letzte,omitempty"`
 	Verlauf  []string     `json:"verlauf"`
 	Sieger   string       `json:"sieger,omitempty"`
+	Ziel     int          `json:"ziel"`
 	Note     string       `json:"note,omitempty"`
 	BotID    string       `json:"botId,omitempty"`
 	BotStufe string       `json:"-"`
@@ -44,9 +45,16 @@ type PigGame struct {
 
 func pigNeuesSpiel(hostID, hostName, id string) *PigGame {
 	return &PigGame{
-		ID: id, HostID: hostID, Status: "invited", Verlauf: []string{},
+		ID: id, HostID: hostID, Status: "invited", Verlauf: []string{}, Ziel: pigZiel,
 		Spieler: []PigSpieler{{ID: hostID, Name: hostName}},
 	}
+}
+
+func (g *PigGame) ziel() int {
+	if g != nil && g.Ziel > 0 {
+		return g.Ziel
+	}
+	return pigZiel
 }
 
 func (g *PigGame) sitz(id string) int {
@@ -69,7 +77,7 @@ func (g *PigGame) pigRunde() {
 		g.Spieler[i].Runde = 0
 	}
 	g.Status = "spiel"
-	g.Note = "Würfle so oft du willst – eine 1 nimmt alles aus diesem Zug. Bei 100 Punkten auf dem Konto gewinnst du."
+	g.Note = "Würfle so oft du willst – eine 1 nimmt alles aus diesem Zug. Bei " + strconv.Itoa(g.ziel()) + " Punkten auf dem Konto gewinnst du."
 }
 
 func (g *PigGame) verlauf(text string) {
@@ -110,7 +118,7 @@ func (g *PigGame) pigWurf(sitz, wurf int) string {
 		return ""
 	}
 	sp.Runde += wurf
-	if sp.Punkte+sp.Runde >= pigZiel {
+	if sp.Punkte+sp.Runde >= g.ziel() {
 		g.verlauf(sp.Name + " würfelt " + strconv.Itoa(wurf) + " – " + strconv.Itoa(sp.Runde) + " Punkte in diesem Zug. Mit Sichern ist das Spiel gewonnen.")
 		return ""
 	}
@@ -133,7 +141,7 @@ func (g *PigGame) pigSichern(sitz int) string {
 	sp.Punkte += sp.Runde
 	g.verlauf(sp.Name + " sichert " + strconv.Itoa(sp.Runde) + " Punkte und steht bei " + strconv.Itoa(sp.Punkte) + ".")
 	sp.Runde = 0
-	if sp.Punkte >= pigZiel {
+	if sp.Punkte >= g.ziel() {
 		g.Status = "ende"
 		g.Sieger = sp.ID
 		g.Note = sp.Name + " hat " + strconv.Itoa(sp.Punkte) + " Punkte und gewinnt."
@@ -187,6 +195,7 @@ func pigHandler(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		ID    string `json:"id"`
 		Stufe string `json:"stufe"`
+		Ziel  int    `json:"ziel"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -237,8 +246,17 @@ func pigHandler(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
+		ziel := input.Ziel
+		if ziel == 0 {
+			ziel = pigZiel
+		}
+		if ziel != 50 && ziel != 100 && ziel != 150 {
+			fail("Ziel muss 50, 100 oder 150 Punkte sein.", http.StatusBadRequest)
+			return
+		}
 		room.Pig = pigNeuesSpiel(input.ID, player.Name, randomCode())
-		room.Pig.Note = player.Name + " eröffnet eine Runde Pig."
+		room.Pig.Ziel = ziel
+		room.Pig.Note = player.Name + " eröffnet eine Runde Pig – Ziel " + strconv.Itoa(ziel) + " Punkte."
 	case "join":
 		g := room.Pig
 		if g == nil || g.Status != "invited" {

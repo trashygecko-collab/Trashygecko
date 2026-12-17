@@ -10,8 +10,9 @@ import (
 	"time"
 )
 
-// Texas Hold'em für den Connector. Jeder startet mit 10 € (1000 Cent),
-// kleine Blinds 10 ct, große 20 ct. Gesetzt wird in 10-Cent-Schritten.
+// Texas Hold'em für den Connector. Standard: 10 € (1000 Cent) Startchips,
+// kleine Blinds 10 ct, große 20 ct, Schrittweite 10 ct. Startchips und
+// Blinds sind pro Tisch einstellbar; der Schritt ist der kleine Blind.
 
 const (
 	pokerStartChips = 1000
@@ -20,6 +21,59 @@ const (
 	pokerMaxSpieler = 6
 	pokerSchritt    = 10
 )
+
+func pokerChipsFuer(g *PokerGame) int {
+	if g != nil && g.StartChips > 0 {
+		return g.StartChips
+	}
+	return pokerStartChips
+}
+
+func pokerSchrittFuer(g *PokerGame) int {
+	if g != nil && g.Schritt > 0 {
+		return g.Schritt
+	}
+	return pokerSchritt
+}
+
+func pokerBlindsFuer(g *PokerGame) (int, int) {
+	if g != nil && len(g.Blinds) >= 2 && g.Blinds[0] > 0 && g.Blinds[1] >= g.Blinds[0] {
+		return g.Blinds[0], g.Blinds[1]
+	}
+	return pokerKleinerBB, pokerGrosserBB
+}
+
+func pokerBlindText(cent int) string {
+	if cent < 100 {
+		return strconv.Itoa(cent) + " ct"
+	}
+	return pokerEuro(cent)
+}
+
+func pokerEinstellungen(startChips int, blinds string) (int, []int, int, string) {
+	if startChips == 0 {
+		startChips = pokerStartChips
+	}
+	if startChips != 500 && startChips != 1000 && startChips != 2000 {
+		return 0, nil, 0, "Startchips müssen 500, 1000 oder 2000 sein."
+	}
+	blinds = strings.TrimSpace(blinds)
+	if blinds == "" {
+		blinds = "10/20"
+	}
+	klein, gross := 0, 0
+	switch blinds {
+	case "5/10":
+		klein, gross = 5, 10
+	case "10/20":
+		klein, gross = 10, 20
+	case "25/50":
+		klein, gross = 25, 50
+	default:
+		return 0, nil, 0, "Blinds müssen 5/10, 10/20 oder 25/50 sein."
+	}
+	return startChips, []int{klein, gross}, klein, ""
+}
 
 type PokerSpieler struct {
 	ID        string   `json:"id"`
@@ -35,21 +89,23 @@ type PokerSpieler struct {
 }
 
 type PokerGame struct {
-	ID        string         `json:"id"`
-	HostID    string         `json:"hostId"`
-	Status    string         `json:"status"` // invited, active, ende
-	Spieler   []PokerSpieler `json:"spieler"`
-	Tisch     []string       `json:"tisch"`
-	Pot       int            `json:"pot"`
-	Hoechster int            `json:"hoechster"`
-	AmZug     int            `json:"amZug"`
-	Runde     string         `json:"runde"` // preflop, flop, turn, river, showdown
-	Hand      int            `json:"hand"`
-	Dealer    int            `json:"dealer"`
-	Note      string         `json:"note"`
-	Gewinner  string         `json:"gewinner,omitempty"`
-	Blinds    []int          `json:"blinds"`
-	Deck      []string       `json:"-"`
+	ID         string         `json:"id"`
+	HostID     string         `json:"hostId"`
+	Status     string         `json:"status"` // invited, active, ende
+	Spieler    []PokerSpieler `json:"spieler"`
+	Tisch      []string       `json:"tisch"`
+	Pot        int            `json:"pot"`
+	Hoechster  int            `json:"hoechster"`
+	AmZug      int            `json:"amZug"`
+	Runde      string         `json:"runde"` // preflop, flop, turn, river, showdown
+	Hand       int            `json:"hand"`
+	Dealer     int            `json:"dealer"`
+	Note       string         `json:"note"`
+	Gewinner   string         `json:"gewinner,omitempty"`
+	Blinds     []int          `json:"blinds"`
+	StartChips int            `json:"startChips"`
+	Schritt    int            `json:"schritt"`
+	Deck       []string       `json:"-"`
 
 	// Bots am Tisch (action=bot). Sie setzen über pokerAktion – dieselbe
 	// Prüfung wie ein menschlicher Klick.
@@ -188,8 +244,12 @@ func pokerBest(karten []string) int64 {
 
 // ---------------------------------------------------------------- Tisch
 
-func pokerNeuerSpieler(id, name string) PokerSpieler {
-	return PokerSpieler{ID: id, Name: name, Chips: pokerStartChips, Hand: []string{}}
+func pokerNeuerSpieler(id, name string, chips ...int) PokerSpieler {
+	start := pokerStartChips
+	if len(chips) > 0 && chips[0] > 0 {
+		start = chips[0]
+	}
+	return PokerSpieler{ID: id, Name: name, Chips: start, Hand: []string{}}
 }
 
 func pokerSitz(g *PokerGame, id string) int {
@@ -303,8 +363,9 @@ func pokerNeueHand(room *Room, g *PokerGame) {
 
 	klein := pokerNaechster(g, g.Dealer)
 	gross := pokerNaechster(g, klein)
-	pokerLege(g, klein, pokerKleinerBB)
-	pokerLege(g, gross, pokerGrosserBB)
+	kleinBlind, grossBlind := pokerBlindsFuer(g)
+	pokerLege(g, klein, kleinBlind)
+	pokerLege(g, gross, grossBlind)
 
 	// Wer nach dem großen Blind dran wäre, kann schon all-in sein (kleiner
 	// Blind mit letztem Geld). Dann rückt der Zug weiter; kann niemand mehr
@@ -318,8 +379,8 @@ func pokerNeueHand(room *Room, g *PokerGame) {
 		}
 		g.AmZug = naechster
 	}
-	g.Note = "Neue Hand – " + g.Spieler[klein].Name + " setzt 10 ct, " +
-		g.Spieler[gross].Name + " 20 ct. " + g.Spieler[g.AmZug].Name + " ist dran."
+	g.Note = "Neue Hand – " + g.Spieler[klein].Name + " setzt " + pokerBlindText(kleinBlind) + ", " +
+		g.Spieler[gross].Name + " " + pokerBlindText(grossBlind) + ". " + g.Spieler[g.AmZug].Name + " ist dran."
 }
 
 // pokerWeiter sammelt die Einsätze ein und öffnet die nächste Straße.
@@ -552,9 +613,11 @@ func pokerHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var input struct {
-		ID     string `json:"id"`
-		Betrag int    `json:"betrag"`
-		Stufe  string `json:"stufe"`
+		ID         string `json:"id"`
+		Betrag     int    `json:"betrag"`
+		Stufe      string `json:"stufe"`
+		StartChips int    `json:"startchips"`
+		Blinds     string `json:"blinds"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -587,18 +650,26 @@ func pokerHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "An diesem Tisch läuft schon eine Partie.", http.StatusConflict)
 			return
 		}
+		startChips, blinds, schritt, meldung := pokerEinstellungen(input.StartChips, input.Blinds)
+		if meldung != "" {
+			mu.Unlock()
+			http.Error(w, meldung, http.StatusBadRequest)
+			return
+		}
 		game := &PokerGame{
-			ID:      randomCode(),
-			HostID:  input.ID,
-			Status:  "invited",
-			Blinds:  []int{pokerKleinerBB, pokerGrosserBB},
-			Spieler: []PokerSpieler{pokerNeuerSpieler(input.ID, player.Name)},
-			Note:    "Tisch eröffnet – bis zu 6 Spieler, jeder mit 10 €.",
+			ID:         randomCode(),
+			HostID:     input.ID,
+			Status:     "invited",
+			Blinds:     blinds,
+			StartChips: startChips,
+			Schritt:    schritt,
+			Spieler:    []PokerSpieler{pokerNeuerSpieler(input.ID, player.Name, startChips)},
+			Note:       "Tisch eröffnet – bis zu 6 Spieler, jeder mit " + pokerEuro(startChips) + ".",
 		}
 		room.Poker = game
 		room.addMessage(Message{
 			Name:     player.Name,
-			Text:     "eröffnet einen Poker-Tisch – Setzrunde ab 10 ct, mitspielen über die Spielkarte.",
+			Text:     "eröffnet einen Poker-Tisch – Setzrunde ab " + pokerBlindText(blinds[0]) + ", mitspielen über die Spielkarte.",
 			Time:     zeit,
 			SenderID: input.ID,
 		})
@@ -618,7 +689,7 @@ func pokerHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Dieser Tisch ist mit 6 Spielern voll.", http.StatusConflict)
 			return
 		}
-		game.Spieler = append(game.Spieler, pokerNeuerSpieler(input.ID, player.Name))
+		game.Spieler = append(game.Spieler, pokerNeuerSpieler(input.ID, player.Name, pokerChipsFuer(game)))
 		game.Note = player.Name + " setzt sich an den Tisch."
 		room.addMessage(Message{
 			Name:     player.Name,
@@ -715,17 +786,18 @@ func pokerAktion(room *Room, id, aktion string, betrag int) (int, string) {
 				return http.StatusBadRequest, "Der Einsatz muss höher sein."
 			}
 			// All-in geht ohne Rundung: die ganzen Chips sind selten ein
-			// Vielfaches von 10 Cent, abgerundet lägen sie unter dem
+			// Vielfaches der Schrittweite, abgerundet lägen sie unter dem
 			// Mindestbetrag und der Tisch stünde.
+			schritt := pokerSchrittFuer(game)
 			if aktion != "allin" {
-				ziel = (ziel / pokerSchritt) * pokerSchritt
+				ziel = (ziel / schritt) * schritt
 				if ziel > p.Einsatz+p.Chips {
 					ziel = p.Einsatz + p.Chips
 				}
 			}
-			minimum := game.Hoechster + pokerSchritt
+			minimum := game.Hoechster + schritt
 			if ziel < minimum && ziel < p.Einsatz+p.Chips {
-				return http.StatusConflict, "Mindestens " + pokerEuro(minimum) + " – in 10-Cent-Schritten."
+				return http.StatusConflict, "Mindestens " + pokerEuro(minimum) + " – in " + strconv.Itoa(schritt) + "-Cent-Schritten."
 			}
 			gezahlt := pokerLege(game, sitz, ziel-p.Einsatz)
 			p.Gehandelt = true
@@ -773,19 +845,23 @@ func pokerAktion(room *Room, id, aktion string, betrag int) (int, string) {
 		if pokerSitz(game, id) < 0 {
 			return http.StatusForbidden, "Du gehörst nicht zu dieser Partie."
 		}
+		startChips := pokerChipsFuer(game)
+		kleinBlind, grossBlind := pokerBlindsFuer(game)
 		frisch := &PokerGame{
-			ID:       game.ID,
-			HostID:   game.HostID,
-			Status:   "invited",
-			Blinds:   []int{pokerKleinerBB, pokerGrosserBB},
-			Spieler:  []PokerSpieler{},
-			BotID:    game.BotID,
-			Bots:     append([]string(nil), game.Bots...),
-			BotStufe: game.BotStufe,
-			Note:     "Neue Partie – jeder wieder mit 10 €. Der Gastgeber startet.",
+			ID:         game.ID,
+			HostID:     game.HostID,
+			Status:     "invited",
+			Blinds:     []int{kleinBlind, grossBlind},
+			StartChips: startChips,
+			Schritt:    pokerSchrittFuer(game),
+			Spieler:    []PokerSpieler{},
+			BotID:      game.BotID,
+			Bots:       append([]string(nil), game.Bots...),
+			BotStufe:   game.BotStufe,
+			Note:       "Neue Partie – jeder wieder mit " + pokerEuro(startChips) + ". Der Gastgeber startet.",
 		}
 		for _, p := range game.Spieler {
-			frisch.Spieler = append(frisch.Spieler, pokerNeuerSpieler(p.ID, p.Name))
+			frisch.Spieler = append(frisch.Spieler, pokerNeuerSpieler(p.ID, p.Name, startChips))
 		}
 		room.Poker = frisch
 		// Gegen Computer beginnt die Revanche sofort.

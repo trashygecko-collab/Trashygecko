@@ -643,6 +643,7 @@ let NAME="Spieler";
 let onlineMarke="";
 let onlineHinweis="";
 let zugGesendet=false;
+let onlineZufallFertig=false;
 
 const GROESSE=SchiffeRegeln.GROESSE;
 const SPALTEN="ABCDEFGHIJ".split("");
@@ -2579,6 +2580,7 @@ function schnittstelleStart(daten){
    onlineMarke=marke;
    game=null;
    zugGesendet=false;
+   onlineZufallFertig=false;
    onlineHinweis="";
    setzung=SCHIFFE.map(()=>null);
    auswahl=0; richtung=true; vorschau=null;
@@ -2720,8 +2722,9 @@ function schnittstelleStand(daten){
  treffer:s.treffer|0,versenkt:!!s.versenkt
  })):[];
  const neu=(d.id||"")!==(game&&game.id||"");
+ const statusVorher=game&&game.status?game.status:"";
  game={
- id:d.id||"",hostId:d.hostId||"",status:d.status||"",zug:typeof d.zug==="number"?d.zug:-1,
+ id:d.id||"",hostId:d.hostId||"",status:d.status||"",aufstellung:d.aufstellung==="zufall"?"zufall":"selbst",zug:typeof d.zug==="number"?d.zug:-1,
  zugId:d.zugId||"",meldung:d.meldung||"",art:d.art||"",note:d.note||"",sieger:d.sieger||"",
  spieler:Array.isArray(d.spieler)?d.spieler.map(p=>({
   id:p.id||"",name:p.name||"",ready:!!p.ready,fertig:!!p.fertig,
@@ -2733,9 +2736,12 @@ function schnittstelleStand(daten){
  onlineHinweis=typeof d.hinweis==="string"?d.hinweis:"";
  if(onlineHinweis)fehler(onlineHinweis);
  zugGesendet=false;
+ if(neu||statusVorher!=="setzen")onlineZufallFertig=false;
  if(neu&&!game.eigen.fertig){ setzung=SCHIFFE.map(()=>null); auswahl=0; vorschau=null; }
  if(game.eigen.fertig)vorschau=null;
- zeichne();
+ const autoSetzen=game.status==="setzen"&&game.aufstellung==="zufall"&&!game.eigen.fertig&&!onlineZufallFertig;
+ if(autoSetzen){ onlineZufallFertig=true; zufallSetzen(false); zeichne(); flotteFertig(); }
+ else zeichne();
  return antwortOk({phase:game.status,amZug:game.zugId===ICH});
 }
 

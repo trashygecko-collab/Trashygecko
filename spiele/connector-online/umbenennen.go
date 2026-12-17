@@ -250,6 +250,39 @@ func (r *Room) spielerUmbenennen(id, neu string) {
 	if g := r.Minensucher; g != nil {
 		benenne(g.Spieler, id, neu, func(p *MinensucherSpieler) string { return p.ID }, func(p *MinensucherSpieler) *string { return &p.Name })
 	}
+	if g := r.Bejeweled; g != nil {
+		if g.HostID == id {
+			g.HostName = neu
+			g.Host.Name = neu
+		}
+		if g.GuestID == id {
+			g.GuestName = neu
+			g.Guest.Name = neu
+		}
+	}
+	if g := r.SameGame; g != nil {
+		if g.HostID == id {
+			g.HostName = neu
+			g.Host.Name = neu
+		}
+		if g.GuestID == id {
+			g.GuestName = neu
+			g.Guest.Name = neu
+		}
+	}
+	if g := r.Sudoku; g != nil {
+		if g.HostID == id {
+			g.HostName = neu
+		}
+		if g.GuestID == id {
+			g.GuestName = neu
+		}
+		for i := range g.Spieler {
+			if g.Spieler[i].ID == id {
+				g.Spieler[i].Name = neu
+			}
+		}
+	}
 	if g := r.Chicago; g != nil {
 		benenne(g.Players, id, neu, func(p *ChPlayer) string { return p.ID }, func(p *ChPlayer) *string { return &p.Name })
 		if g.HochID == id {

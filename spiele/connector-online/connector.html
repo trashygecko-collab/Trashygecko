@@ -1016,6 +1016,29 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 </style>
 <link rel="stylesheet" href="/spiele/design.css">
 <link rel="stylesheet" href="/spiele/schrift.css">
+
+<style id="spielvorbereitung-stil">
+.sv-overlay{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:12px;overflow-y:auto}
+.sv-panel{width:min(100%,470px);max-height:calc(100vh - 24px);overflow-y:auto;background:var(--c-flaeche,#12332a);color:var(--c-text,#f6edda);border:1px solid var(--c-rahmen,#2c5a49);border-radius:16px;padding:16px;box-shadow:0 18px 50px #0009}
+.sv-panel h2{margin:0 0 4px;font-size:20px;color:var(--c-akzent,#e8cd8e)}
+.sv-unter{margin:0 0 12px;font-size:13px;color:var(--c-leise,#a9c3b6)}
+.sv-block{margin:12px 0;padding:0;border:0}
+.sv-block legend,.sv-label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px;color:var(--c-text,#f6edda)}
+.sv-waehlen{display:flex;flex-wrap:wrap;gap:8px}
+.sv-wahl{padding:9px 12px;min-height:42px;border:1px solid var(--c-rahmen,#2c5a49);border-radius:10px;background:var(--c-flaeche-2,#184536);color:var(--c-text,#f6edda);font:inherit;cursor:pointer}
+.sv-wahl.aktiv{border:2px solid var(--c-akzent,#e8cd8e);background:var(--c-knopf,#2c5a49);color:var(--c-knopf-text,#fff)}
+.sv-panel select,.sv-panel input[type=number]{width:100%;padding:10px;border-radius:9px;border:1px solid var(--c-rahmen,#2c5a49);background:var(--c-flaeche-2,#184536);color:var(--c-text,#f6edda);font:inherit}
+.sv-spieler-liste{display:grid;gap:6px;margin-top:4px}
+.sv-spieler-zeile{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--c-rahmen,#2c5a49);border-radius:9px;background:var(--c-flaeche-2,#184536);cursor:pointer;min-height:42px}
+.sv-spieler-zeile input{width:20px;height:20px;accent-color:var(--c-akzent,#e8cd8e)}
+.sv-hinweis{font-size:12.5px;color:var(--c-leise,#a9c3b6);line-height:1.45;margin:6px 0 0}
+.sv-fehler{min-height:18px;color:#e8b3a6;font-size:13px;margin:8px 0 0}
+.sv-knoepfe{display:grid;gap:8px;margin-top:12px}
+.sv-senden{padding:14px;border-radius:11px;border:1px solid var(--c-akzent,#e8cd8e);background:var(--c-akzent,#e8cd8e);color:#0b241d;font:inherit;font-weight:bold;letter-spacing:.03em;cursor:pointer}
+.sv-senden:disabled{opacity:.45;cursor:not-allowed}
+.sv-abbruch{padding:11px;border-radius:10px;border:1px solid var(--c-rahmen,#2c5a49);background:transparent;color:var(--c-text,#f6edda);font:inherit;cursor:pointer}
+@media(max-width:480px){.sv-panel{padding:13px;border-radius:13px}.sv-wahl{flex:1 1 auto}}
+</style>
 </head>
 <body class="connector-seite">
 <div class="zentrale-geruest">
@@ -2835,7 +2858,10 @@ function baueSpiele(liste){
   min: g.min || 2,
   max: g.max || 2,
   art: g.art || "einladung", online: g.online !== false,
-  text: g.text || ""
+  text: g.text || "",
+  eintritt: g.eintritt || "",
+  einstellungen: g.einstellungen || {},
+  felder: Array.isArray(g.felder) ? g.felder : []
  }));
 }
 let SUPPORTED_GAMES = baueSpiele(MP_REGISTER.spiele);
@@ -2907,7 +2933,11 @@ function spielAdresse(path, art, modus){
  // Spieler nur am Gerät oder gegen den Computer spielen will.
  let zusatz="";
  if(modus)zusatz+="&modus="+encodeURIComponent(modus);
- if(modus==="online"&&def&&def.id==="menschaerger")zusatz+="&anzahl="+encodeURIComponent(selectedSeats);
+ if(modus==="online"&&def&&def.id==="menschaerger"){
+  const t=(angebote||[]).find(a=>a&&a.game==="menschaerger"&&!a.gestartet)||(angebote||[]).find(a=>a&&a.game==="menschaerger");
+  const n=t?(Number(t.spielerzahl)||Number(t.maxPlayers)||selectedSeats):selectedSeats;
+  zusatz+="&anzahl="+encodeURIComponent(n);
+ }
  return path+"?room="+encodeURIComponent(activeRoom)+
   "&name="+encodeURIComponent(playerName())+
   "&id="+encodeURIComponent(sessionID)+
@@ -2980,7 +3010,7 @@ async function gameApiAction(gameId, action, data={}){
 // steht (siehe SUPPORTED_GAMES).
 const SPIEL_ABFRAGEN={
  tictactoe:()=>BRUECKE_TICTACTOE.refresh(), viergewinnt:()=>BRUECKE_VIERGEWINNT.refresh(),
- dame:()=>BRUECKE_DAME.refresh(), halma:()=>BRUECKE_HALMA.refresh(), minensucher:()=>BRUECKE_MINENSUCHER.refresh(),
+ dame:()=>BRUECKE_DAME.refresh(), halma:()=>BRUECKE_HALMA.refresh(), minensucher:()=>BRUECKE_MINENSUCHER.refresh(), bejeweled:()=>BRUECKE_BEJEWELED.refresh(), samegame:()=>BRUECKE_SAMEGAME.refresh(), sudoku:()=>BRUECKE_SUDOKU.refresh(),
  paare:refreshPaare, menschaerger:refreshMaen, kaesekaestche:refreshKaese,
  sim:refreshSim, tetris:refreshTetris, kalaha:refreshKalaha,
  streichholzspiel:refreshStreichholz, muehle:()=>BRUECKE_MUEHLE.refresh(), reversi:()=>BRUECKE_REVERSI.refresh(),
@@ -4115,7 +4145,11 @@ const TGBruecke = (function () {
 
   async function standHolen() {
    const antwort = await fetch(k.api + "?room=" + encodeURIComponent(activeRoom) + "&id=" + encodeURIComponent(sessionID), { cache: "no-store" });
-   if (!antwort.ok) return { ok: false, status: antwort.status, game: null };
+   if (!antwort.ok) {
+    let text = "";
+    try { text = await antwort.text(); } catch (e) { text = ""; }
+    return { ok: false, status: antwort.status, text: text, game: null };
+   }
    let game = null;
    try { game = (await antwort.json()).game; } catch (e) { game = null; }
    return { ok: true, status: antwort.status, game: game };
@@ -4236,6 +4270,21 @@ const TGBruecke = (function () {
    zeigeLos(null);
    let stand = null;
    try { stand = await standHolen(); } catch (e) { return; }
+   // „Du sitzt nicht an diesem Tisch.“ ist für einen Zuschauer im Raum
+   // normal. Er ist kein Spieler: kein Platz zurückholen, keine Störung und
+   // kein Brett wegräumen. Nur wer selbst am Tisch saß oder das Spiel offen
+   // hat, behandelt eine 403 als verlorenen Platz.
+   if (!stand.ok && stand.status === 403 &&
+       (stand.text || "").indexOf("Du sitzt nicht an diesem Tisch") >= 0) {
+    const letzte = takt.letztes;
+    let warAmTisch = false;
+    if (letzte && letzte.status !== "finished") {
+     let liste = [];
+     try { liste = k.spieler ? k.spieler(letzte) : (letzte.spieler || letzte.players || []); } catch (e) { liste = []; }
+     warAmTisch = Array.isArray(liste) && liste.some(x => x && x.id === sessionID);
+    }
+    if (!warAmTisch && !spielImRahmen()) return null;
+   }
    // 403/409 heißt nicht automatisch "Tisch weg": Meist fehlt nur der
    // Spielerplatz (kurze Stille, eingefrorener Tab, Neuladen). Erst den Platz
    // zurückholen und genau einmal erneut fragen – das Brett bleibt stehen.
@@ -5536,6 +5585,154 @@ const BRUECKE_DOODLE = TGBruecke.anmelden({
  }
 });
 
+/* Bejeweled über die generische Brücke: Beide spielen auf ihrem eigenen Feld
+   mit demselben serverseitig festgelegten Seed. Der Connector hält Tisch,
+   gemeinsame Startzeit und die gemeldeten Punkte; die Seite rechnet Felder,
+   Spezialsteine und Ketten selbst. */
+const BRUECKE_BEJEWELED = TGBruecke.anmelden({
+ id: "bejeweled", api: "/api/bejeweled", spielName: "Bejeweled", praefix: "bejeweled", statusId: "bejeweled",
+ takt: { spiel: 400 },
+ spieler: game => (Array.isArray(game.spieler) ? game.spieler : []),
+ aktionen: {
+  create: "create", beitreten: "join", start: "start",
+  sync: { aktion: "sync", daten: d => ({ punkte: Number(d && d.punkte) || 0, seq: Number(d && d.seq) || 0, kombos: Number(d && d.kombos) || 0, spezial: Number(d && d.spezial) || 0 }) },
+  neu: "reset"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ stand: game => game,
+ ohneStand: () => ({
+  text: "Bejeweled: noch kein Duell im Raum – zwei Spieler, 60 Sekunden, gleiches Startbrett.",
+  knoepfe: [{ text: "Duell eröffnen", ausfuehren: () => BRUECKE_BEJEWELED.senden("create", {}) }]
+ }),
+ status: (game, ich, liste) => {
+  const spieler = liste || game.spieler || [];
+  const stand = spieler.slice().sort((a, b) => (b.punkte || 0) - (a.punkte || 0))
+   .map(s => (s.name || "?") + " " + (s.punkte || 0)).join(" · ");
+  if (game.status === "active") return "Bejeweled läuft – " + stand + ".";
+  if (game.status === "finished") return "Bejeweled beendet – " + (game.text || stand) + ".";
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const liste = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("bejeweled"), null, "online") }];
+  if (game.status === "finished" && game.hostId === sessionID) liste.push({ text: "Neue Runde", ausfuehren: () => BRUECKE_BEJEWELED.senden("neu", {}) });
+  return liste;
+ },
+ lobbyStatus: (game, ich, liste) => {
+  const spieler = liste || game.spieler || [];
+  const namen = spieler.map(s => s.name || "?").join(" · ");
+  return "Bejeweled: " + namen + " – " + (spieler.length < 2 ? "es fehlt noch ein Mitspieler." : (game.hostId === sessionID ? "der Gastgeber startet das Duell." : "warte auf den Start des Gastgebers."));
+ },
+ lobbyKnoepfe: (game, ich) => {
+  const meiner = (game.spieler || []).some(p => p.id === sessionID);
+  if (!meiner) return [{ text: "Mitspielen", ausfuehren: async () => { if (await BRUECKE_BEJEWELED.senden("beitreten", {})) await refreshPlayers(); } }];
+  const knoepfe = [];
+  if (game.hostId === sessionID && game.guestId) knoepfe.push({ text: "Spiel starten", start: true, ausfuehren: async () => { if (await BRUECKE_BEJEWELED.senden("start", {})) openGame(gamePath("bejeweled"), null, "online"); } });
+  knoepfe.push({ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("bejeweled"), null, "online") });
+  return knoepfe;
+ }
+});
+
+/* SameGame über die generische Brücke: Beide spielen auf demselben Brett und
+   wechseln sich nach jedem Zug ab. Der Server führt Brett, aktuellen Spieler
+   und getrennte Punkte; die Seite sendet Züge und zeigt den Stand nur an. */
+const BRUECKE_SAMEGAME = TGBruecke.anmelden({
+ id: "samegame", api: "/api/samegame", spielName: "SameGame", praefix: "samegame", statusId: "samegame",
+ takt: { spiel: 400 },
+ spieler: game => (Array.isArray(game.spieler) ? game.spieler : []),
+ aktionen: {
+  create: "create", beitreten: "join", start: "start",
+  zug: { aktion: "zug", daten: d => ({ z: Number(d && d.z), s: Number(d && d.s) }) },
+  neu: { aktion: "neu", daten: d => { const e = d && d.einstellungen; return e ? { einstellungen: { groesse: e.groesse, schwierigkeit: e.schwierigkeit, form: e.form, darstellung: e.darstellung, thema: e.thema } } : {}; } },
+  einstellungen: { aktion: "einstellungen", daten: d => { const e = d && d.einstellungen; return e ? { einstellungen: { groesse: e.groesse, schwierigkeit: e.schwierigkeit, form: e.form, darstellung: e.darstellung, thema: e.thema } } : {}; } }
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ stand: game => ({ spiel: game, ich: { id: sessionID, name: playerName() }, hinweis: "" }),
+ ohneStand: () => ({
+  text: "SameGame: noch keine Partie im Raum – zwei Spieler, gemeinsames Brett, abwechselnde Züge.",
+  knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_SAMEGAME.senden("create", {}) }]
+ }),
+ status: (game, ich, liste) => {
+  const sp = liste || game.spieler || [];
+  const stand = sp.map(s => (s.name || "?") + " " + (s.punkte || 0)).join(" · ");
+  if (game.status === "active") return "SameGame läuft – " + stand + ". " + (game.aktuellerName || "?") + " ist am Zug.";
+  if (game.status === "finished") return "SameGame beendet – " + (game.text || stand) + ".";
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const liste = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("samegame"), null, "online") }];
+  if (game.status === "finished" && game.hostId === sessionID) liste.push({ text: "Neue Runde", ausfuehren: () => BRUECKE_SAMEGAME.senden("neu", {}) });
+  return liste;
+ },
+ lobbyStatus: (game, ich, liste) => {
+  const sp = liste || game.spieler || [];
+  const namen = sp.map(s => s.name || "?").join(" · ");
+  return "SameGame: " + namen + " – " + (sp.length < 2 ? "es fehlt noch ein Mitspieler." : (game.hostId === sessionID ? "der Gastgeber startet die Partie." : "warte auf den Start des Gastgebers."));
+ },
+ lobbyKnoepfe: (game, ich) => {
+  const meiner = (game.spieler || []).some(p => p.id === sessionID);
+  if (!meiner) return [{ text: "Mitspielen", ausfuehren: async () => { if (await BRUECKE_SAMEGAME.senden("beitreten", {})) await refreshPlayers(); } }];
+  const knoepfe = [];
+  if (game.hostId === sessionID && game.guestId) knoepfe.push({ text: "Spiel starten", start: true, ausfuehren: async () => { if (await BRUECKE_SAMEGAME.senden("start", {})) openGame(gamePath("samegame"), null, "online"); } });
+  knoepfe.push({ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("samegame"), null, "online") });
+  return knoepfe;
+ }
+});
+
+/* Sudoku kooperativ über die generische Brücke: Beide Spieler lösen
+   dasselbe Rätsel. Der Server führt Brett, Notizen, Fehler und Revision; die
+   Seite sendet gerichtete Änderungen und zeigt den Stand nur an. */
+const BRUECKE_SUDOKU = TGBruecke.anmelden({
+ id: "sudoku", api: "/api/sudoku", spielName: "Sudoku", praefix: "sudoku", statusId: "sudoku",
+ takt: { spiel: 400 },
+ spieler: game => (Array.isArray(game.spieler) ? game.spieler : []),
+ aktionen: {
+  create: { aktion: "create", daten: d => ({ stufe: d && d.stufe ? d.stufe : "mittel" }) },
+  beitreten: "join",
+  start: { aktion: "start", daten: d => (d && d.stufe ? { stufe: d.stufe } : {}) },
+  setzen: { aktion: "setzen", daten: d => ({ feld: Number(d && d.feld), zahl: Number(d && d.zahl) }) },
+  notiz: { aktion: "notiz", daten: d => ({ feld: Number(d && d.feld), zahl: Number(d && d.zahl) }) },
+  loeschen: { aktion: "loeschen", daten: d => ({ feld: Number(d && d.feld) }) },
+  hinweis: { aktion: "hinweis", daten: d => ({ feld: d && d.feld !== undefined && Number.isFinite(Number(d.feld)) ? Number(d.feld) : -1 }) },
+  neu: "neu",
+  einstellungen: { aktion: "einstellungen", daten: d => ({ stufe: d && d.stufe ? d.stufe : "mittel" }) }
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ stand: game => {
+  if (!game || !(game.spieler || []).some(p => p.id === sessionID)) return null;
+  return { spiel: game, ich: { id: sessionID, name: playerName() }, hinweis: "" };
+ },
+ ohneStand: () => ({
+  text: "Sudoku kooperativ: noch keine Partie im Raum – zwei Spieler, ein Rätsel.",
+  knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_SUDOKU.senden("create", spielEinstellungen("sudoku")) }]
+ }),
+ status: (game, ich, liste) => {
+  const sp = liste || game.spieler || [];
+  const stand = sp.map(s => (s.name || "?") + (s.verbunden ? "" : " (getrennt)")).join(" · ");
+  if (game.status === "active") return "Sudoku läuft – " + (sp.length ? stand : "zwei Spieler") + " · " + (game.frei || 0) + " Felder frei, " + (game.fehler || 0) + " Fehler.";
+  if (game.status === "finished") return "Sudoku beendet – " + (game.text || "gemeinsam gelöst!") + ".";
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  return [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("sudoku"), null, "online") }];
+ },
+ lobbyStatus: (game, ich, liste) => {
+  const sp = liste || game.spieler || [];
+  const namen = sp.map(s => s.name || "?").join(" · ");
+  return "Sudoku kooperativ: " + namen + " – " + (sp.length < 2 ? "es fehlt noch ein Mitspieler." : (game.hostId === sessionID ? "der Gastgeber startet die Partie." : "warte auf den Start des Gastgebers."));
+ },
+ lobbyKnoepfe: (game, ich) => {
+  const meiner = (game.spieler || []).some(p => p.id === sessionID);
+  if (!meiner) return [{ text: "Mitspielen", ausfuehren: async () => { if (await BRUECKE_SUDOKU.senden("beitreten", {})) await refreshPlayers(); } }];
+  const knoepfe = [];
+  if (game.hostId === sessionID && game.guestId) knoepfe.push({ text: "Spiel starten", start: true, ausfuehren: async () => { if (await BRUECKE_SUDOKU.senden("start", {})) openGame(gamePath("sudoku"), null, "online"); } });
+  knoepfe.push({ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("sudoku"), null, "online") });
+  return knoepfe;
+ }
+});
+
 /* Backgammon über die generische Brücke: Der Connector hält Raum, Kennung
    und Abfrage; Brett, Züge, Treffer, Bar, Auswürfeln und Auswertung rechnet
    das Spiel. Der Stand kommt mit aktion("stand", {spiel, hinweis}) hinein,
@@ -5889,7 +6086,8 @@ function streichholzZuhören(treffer){
  streichholzGehoert.set(treffer.fenster,dok);
  treffer.fenster.addEventListener("streichholz:nehmen",(ereignis)=>{
   const anzahl=ereignis&&ereignis.detail?Number(ereignis.detail.anzahl):0;
-  if(anzahl>=1&&anzahl<=3)streichholzAktion("take",{amount:anzahl});
+  const max=Number(currentStreichholzGame&&currentStreichholzGame.maxnehmen)||3;
+  if(anzahl>=1&&anzahl<=max)streichholzAktion("take",{amount:anzahl});
  });
  treffer.fenster.addEventListener("streichholz:neu",()=>{
   streichholzAktion("reset",{});
@@ -5974,7 +6172,8 @@ async function refreshStreichholz(players,hinweis){
  }
 
  if(game.status==="finished"){
-  tttStatus("Streichholzspiel beendet – "+nameOf(game.winner)+" gewinnt, "+nameOf(game.loser)+" nahm das letzte Holz.", "streichholzspiel");
+  const taker=game.letzter==="gewinnt"?game.winner:game.loser;
+  tttStatus("Streichholzspiel beendet – "+nameOf(game.winner)+" gewinnt, "+nameOf(taker)+" nahm das letzte Holz.", "streichholzspiel");
   addStatusButton("Zum Spiel",()=>openGame(gamePath("streichholzspiel"),null,"online"));
   return;
  }
@@ -6331,36 +6530,363 @@ function ueberKarte(e, akzent) {
   return karte;
 }
 
-// Eine Runde anbieten, ohne erst das Aufklappfeld zu bemühen. Spiele mit
-// Zusatzangaben (Paare, Sitze, Brettform, Runden) zeigen zuerst ihre Felder.
+// ------------------------------------------------------------ Spielvorbereitung
+// Vor jeder Online-Partie waehlt der Spielleiter Spielerzahl und samtliche
+// Einstellungen, die das Spiel auch allein anbietet. Erst "EINLADUNG
+// VERSCHICKEN" legt die Einladung im vorhandenen Connector-Chat an.
+let spielvorbereitung = null;
+
+function svSpielerOptionen(def, vorhanden, tisch) {
+  const min = Math.max(2, Number(def.min) || 2);
+  const max = Math.max(min, Number(def.max) || min);
+  const liste = [];
+  for (let n = min; n <= max; n++) liste.push(n);
+  return liste;
+}
+
+// Halma erlaubt je Brettform unterschiedliche Spielerzahlen; die Auswahl
+// richtet sich nach der gewaehlten Variante.
+function svErlaubteSpielerzahlen(def, werte) {
+  if (def.id === "halma") {
+    const v = String((werte && werte.variante) || "klassisch");
+    if (v === "stern") return [2, 3, 4, 6];
+    return [2, 4];
+  }
+  return svSpielerOptionen(def);
+}
+
+function svStandardEinstellungen(def, tisch) {
+  const out = {};
+  const quelle = (tisch && tisch.einstellungen) ? tisch.einstellungen : {};
+  const defaults = def.einstellungen || {};
+  (def.felder || []).forEach(function (f) {
+    let wert = quelle[f.schluessel];
+    if (wert === undefined) wert = defaults[f.schluessel];
+    if (wert === undefined) wert = f.standard;
+    if (wert !== undefined) out[f.schluessel] = wert;
+  });
+  Object.keys(defaults).forEach(function (k) { if (out[k] === undefined) out[k] = defaults[k]; });
+  return out;
+}
+
+function spielVorbereitungOeffnen(spielId, tisch) {
+  const def = SUPPORTED_GAMES.find(function (g) { return g.id === spielId; });
+  if (!def || !activeRoom || !sessionID) return;
+  const vorhanden = (currentPlayersList || []).filter(function (p) {
+    return p && p.id !== sessionID && p.anwesend !== false;
+  });
+  const werte = svStandardEinstellungen(def, tisch);
+  const zahlen = svErlaubteSpielerzahlen(def, werte);
+  let spielerzahl = (tisch && Number(tisch.spielerzahl)) ? Number(tisch.spielerzahl) : zahlen[0];
+  if (!zahlen.includes(spielerzahl)) spielerzahl = zahlen[0];
+
+  let overlay = document.getElementById("sv-overlay");
+  if (overlay) overlay.remove();
+  overlay = document.createElement("div");
+  overlay.id = "sv-overlay";
+  overlay.className = "sv-overlay";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-labelledby", "sv-titel");
+  const panel = document.createElement("div");
+  panel.className = "sv-panel";
+  overlay.appendChild(panel);
+
+  const titel = document.createElement("h2");
+  titel.id = "sv-titel";
+  titel.textContent = "Spielvorbereitung · " + def.name;
+  const unter = document.createElement("p");
+  unter.className = "sv-unter";
+  unter.textContent = "Spielleiter: " + playerName() + " · Einstellungen gelten für alle.";
+  panel.append(titel, unter);
+
+  // Spielerzahl (gesamt inkl. Spielleiter)
+  const zahlBlock = document.createElement("fieldset");
+  zahlBlock.className = "sv-block";
+  const zahlLabel = document.createElement("label");
+  zahlLabel.className = "sv-label";
+  zahlLabel.htmlFor = "sv-spielerzahl";
+  zahlLabel.textContent = "Spielerzahl (inklusive dir)";
+  const zahlSelect = document.createElement("select");
+  zahlSelect.id = "sv-spielerzahl";
+  zahlen.forEach(function (n) {
+    const o = document.createElement("option");
+    o.value = String(n);
+    o.textContent = n + " Spieler insgesamt (" + (n - 1) + " Mitspieler zusätzlich)";
+    if (n === spielerzahl) o.selected = true;
+    zahlSelect.appendChild(o);
+  });
+  zahlBlock.append(zahlLabel, zahlSelect);
+  panel.appendChild(zahlBlock);
+
+  // Spieleinstellungen aus der zentralen Spieleliste
+  const felder = Array.isArray(def.felder) ? def.felder : [];
+  if (felder.length) {
+    const feldBlock = document.createElement("fieldset");
+    feldBlock.className = "sv-block";
+    const feldTitel = document.createElement("legend");
+    feldTitel.className = "sv-label";
+    feldTitel.textContent = "Spieleinstellungen";
+    feldBlock.appendChild(feldTitel);
+    felder.forEach(function (f, idx) {
+      const wrap = document.createElement("div");
+      wrap.style.margin = "8px 0";
+      const label = document.createElement("label");
+      label.className = "sv-label";
+      label.htmlFor = "sv-feld-" + idx;
+      label.textContent = f.label || f.schluessel;
+      wrap.appendChild(label);
+      const typ = String(f.typ || "").toLowerCase();
+      const wert = werte[f.schluessel];
+      if (typ === "zahl") {
+        const input = document.createElement("input");
+        input.type = "number";
+        input.id = "sv-feld-" + idx;
+        input.dataset.schluessel = f.schluessel;
+        input.dataset.typ = "zahl";
+        if (f.min !== undefined) input.min = String(f.min);
+        if (f.max !== undefined) input.max = String(f.max);
+        input.step = "1";
+        input.value = wert !== undefined ? String(wert) : (f.min !== undefined ? String(f.min) : "1");
+        wrap.appendChild(input);
+      } else {
+        const select = document.createElement("select");
+        select.id = "sv-feld-" + idx;
+        select.dataset.schluessel = f.schluessel;
+        select.dataset.typ = "wahl";
+        (f.werte || []).forEach(function (w) {
+          const o = document.createElement("option");
+          o.value = String(w.wert);
+          o.textContent = w.text || String(w.wert);
+          if (String(w.wert) === String(wert)) o.selected = true;
+          select.appendChild(o);
+        });
+        if (def.id === "halma" && f.schluessel === "variante") {
+          select.onchange = function () {
+            const neu = svErlaubteSpielerzahlen(def, { variante: select.value });
+            const alt = Number(zahlSelect.value) || 2;
+            zahlSelect.textContent = "";
+            neu.forEach(function (n) {
+              const o = document.createElement("option");
+              o.value = String(n);
+              o.textContent = n + " Spieler insgesamt (" + (n - 1) + " Mitspieler zusätzlich)";
+              zahlSelect.appendChild(o);
+            });
+            if (neu.includes(alt)) zahlSelect.value = String(alt);
+            else zahlSelect.value = String(neu[0]);
+            fehler.textContent = "";
+            leuteMalen();
+          };
+        }
+        wrap.appendChild(select);
+      }
+      feldBlock.appendChild(wrap);
+    });
+    panel.appendChild(feldBlock);
+  } else {
+    const hinweis = document.createElement("p");
+    hinweis.className = "sv-hinweis";
+    hinweis.textContent = "Für dieses Spiel gibt es außer der Spielerzahl keine weiteren Einstellungen.";
+    panel.appendChild(hinweis);
+  }
+
+  // Mitspieler auswaehlen
+  const leuteBlock = document.createElement("fieldset");
+  leuteBlock.className = "sv-block";
+  const leuteTitel = document.createElement("legend");
+  leuteTitel.className = "sv-label";
+  leuteTitel.textContent = "Mitspieler einladen";
+  leuteBlock.appendChild(leuteTitel);
+  const leuteListe = document.createElement("div");
+  leuteListe.className = "sv-spieler-liste";
+  leuteBlock.appendChild(leuteListe);
+  const leuteHinweis = document.createElement("p");
+  leuteHinweis.className = "sv-hinweis";
+  leuteBlock.appendChild(leuteHinweis);
+  panel.appendChild(leuteBlock);
+
+  const fehler = document.createElement("p");
+  fehler.className = "sv-fehler";
+  fehler.id = "sv-fehler";
+  fehler.setAttribute("role", "alert");
+  panel.appendChild(fehler);
+
+  const knoepfe = document.createElement("div");
+  knoepfe.className = "sv-knoepfe";
+  const senden = document.createElement("button");
+  senden.type = "button";
+  senden.className = "sv-senden";
+  senden.id = "sv-senden";
+  senden.textContent = "EINLADUNG VERSCHICKEN";
+  const abbrechen = document.createElement("button");
+  abbrechen.type = "button";
+  abbrechen.className = "sv-abbruch";
+  abbrechen.textContent = "Abbrechen";
+  knoepfe.append(senden, abbrechen);
+  panel.appendChild(knoepfe);
+
+  const gewaehlt = new Set();
+  const vorher = (tisch && Array.isArray(tisch.ziele)) ? tisch.ziele : [];
+
+  function passendeAuswahl() {
+    const n = Math.max(0, Number(zahlSelect.value) - 1);
+    const ids = vorhanden.map(function (p) { return p.id; });
+    // Bereits gewaehlte, noch anwesende Spieler behalten; Rest auffuellen.
+    const behalten = [...gewaehlt].filter(function (id) { return ids.includes(id); });
+    const neu = behalten.slice(0, n);
+    for (const id of ids) {
+      if (neu.length >= n) break;
+      if (!neu.includes(id)) neu.push(id);
+    }
+    return new Set(neu);
+  }
+
+  function leuteMalen() {
+    const n = Math.max(0, Number(zahlSelect.value) - 1);
+    const soll = passendeAuswahl();
+    leuteListe.textContent = "";
+    if (!vorhanden.length) {
+      const p = document.createElement("p");
+      p.className = "sv-hinweis";
+      p.textContent = "Es ist gerade kein weiterer Spieler im Raum.";
+      leuteListe.appendChild(p);
+    }
+    vorhanden.forEach(function (sp) {
+      const zeile = document.createElement("label");
+      zeile.className = "sv-spieler-zeile";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.value = sp.id;
+      cb.checked = soll.has(sp.id);
+      cb.onchange = function () {
+        const n2 = Math.max(0, Number(zahlSelect.value) - 1);
+        let anzahl = [...leuteListe.querySelectorAll("input:checked")].length;
+        if (cb.checked && anzahl > n2) { cb.checked = false; anzahl--; }
+        fehler.textContent = "";
+        aktualisieren();
+      };
+      const name = document.createElement("span");
+      name.textContent = sp.name || "Spieler";
+      zeile.append(cb, name);
+      leuteListe.appendChild(zeile);
+    });
+    leuteHinweis.textContent = "Wähle " + n + " Mitspieler aus (" + vorhanden.length + " im Raum).";
+    aktualisieren();
+  }
+
+  function aktualisieren() {
+    const n = Math.max(0, Number(zahlSelect.value) - 1);
+    const boxes = [...leuteListe.querySelectorAll("input")];
+    const angekreuzt = boxes.filter(function (b) { return b.checked; }).length;
+    boxes.forEach(function (b) {
+      if (!b.checked && angekreuzt >= n) b.disabled = true;
+      else b.disabled = false;
+    });
+    const genugLeute = vorhanden.length >= n;
+    senden.disabled = !genugLeute || angekreuzt !== n;
+    if (!genugLeute) {
+      fehler.textContent = "Es fehlen Mitspieler: " + vorhanden.length + " von " + n + " sind im Raum.";
+    } else if (angekreuzt !== n) {
+      fehler.textContent = "Bitte genau " + n + " Mitspieler auswählen (ausgewählt: " + angekreuzt + ").";
+    } else if (fehler.textContent && fehler.textContent.indexOf("Mitspieler") >= 0) {
+      fehler.textContent = "";
+    }
+  }
+
+  // Vorbelegung: beim Aendern die alten Ziele, sonst erste passende Spieler.
+  if (vorher.length) vorher.forEach(function (id) { if (vorhanden.some(function (p) { return p.id === id; })) gewaehlt.add(id); });
+  const initial = passendeAuswahl();
+  gewaehlt.clear();
+  initial.forEach(function (id) { gewaehlt.add(id); });
+
+  zahlSelect.onchange = function () { fehler.textContent = ""; leuteMalen(); };
+  leuteMalen();
+
+  abbrechen.onclick = function () { spielvorbereitungSchliessen(); };
+  overlay.addEventListener("click", function (ev) { if (ev.target === overlay) spielvorbereitungSchliessen(); });
+  overlay.addEventListener("keydown", function (ev) { if (ev.key === "Escape") spielvorbereitungSchliessen(); });
+
+  senden.onclick = async function () {
+    const n = Number(zahlSelect.value);
+    const ziele = [...leuteListe.querySelectorAll("input:checked")].map(function (b) { return b.value; });
+    if (ziele.length !== n - 1) {
+      fehler.textContent = "Bitte genau " + (n - 1) + " Mitspieler auswählen.";
+      return;
+    }
+    const einstellungen = {};
+    let feldFehler = "";
+    felder.forEach(function (f, idx) {
+      const el = document.getElementById("sv-feld-" + idx);
+      if (!el) return;
+      if (String(f.typ || "").toLowerCase() === "zahl") {
+        const wert = Number(el.value);
+        if (!Number.isFinite(wert) || !Number.isInteger(wert) || (f.min !== undefined && wert < f.min) || (f.max !== undefined && wert > f.max)) {
+          feldFehler = (f.label || f.schluessel) + ": bitte eine gültige ganze Zahl wählen.";
+          return;
+        }
+        einstellungen[f.schluessel] = wert;
+      } else {
+        const treffer = (f.werte || []).find(function (w) { return String(w.wert) === String(el.value); });
+        einstellungen[f.schluessel] = treffer ? treffer.wert : el.value;
+      }
+    });
+    if (feldFehler) { fehler.textContent = feldFehler; return; }
+    senden.disabled = true;
+    senden.textContent = "Wird verschickt …";
+    const ok = await angebotAktion("bieten", spielId, null, null, {
+      spielerzahl: n,
+      einstellungen: einstellungen,
+      ziele: ziele
+    });
+    senden.disabled = false;
+    senden.textContent = "EINLADUNG VERSCHICKEN";
+    if (!ok) {
+      fehler.textContent = "Die Einladung konnte nicht verschickt werden – siehe Meldung oben.";
+      return;
+    }
+    spielvorbereitungSchliessen();
+    meldung("Einladung zu " + def.name + " verschickt – warte auf die Zusagen.");
+  };
+
+  document.body.appendChild(overlay);
+  spielvorbereitung = { overlay: overlay, spiel: spielId, tisch: tisch || null };
+  try { zahlSelect.focus({ preventScroll: true }); } catch (e) {}
+}
+
+function spielvorbereitungSchliessen() {
+  const ov = document.getElementById("sv-overlay");
+  if (ov) ov.remove();
+  spielvorbereitung = null;
+}
+
+// Online spielen: erst die gemeinsame Spielvorbereitung, nie ein Start mit
+// festen Standardwerten. Steht schon eine Einladung eines anderen Spielers,
+// wird sie angezeigt bzw. angenommen.
 async function spielAnbieten(id) {
   const def = SUPPORTED_GAMES.find(function (g) { return g.id === id; });
   if (!def) return;
   selectedGame = id;
   renderGamePicker(currentPlayersList);
-  // Tische frisch holen: Der gemerkte Stand kann älter sein als der Tisch,
-  // der gerade im Raum eröffnet wurde.
   await ladeAngebote();
-  // Steht für dieses Spiel schon der Tisch eines anderen Spielers offen,
-  // tritt die Karte bei, statt einen zweiten Tisch zu verlangen. Der Server
-  // lehnt den zweiten Tisch ab (409); diese Absage hätte seit dem entfernten
-  // Spielstatus keinen sichtbaren Platz mehr.
-  const offen = (Array.isArray(angebote) ? angebote : [])
-    .find(function (a) { return a.game === id && a.vonId !== sessionID; });
-  if (offen) {
-    beitreten(id, offen.id);
-    return;
-  }
-  if (id === "labyrinth") {
-    labyrinthOnlineOeffnen(def);
-    return;
-  }
-  angebotAktion("bieten", id).then(function (ok) {
-    if (!ok) return;
-    if (id === "malen") openMalen();
-    else openGame(def.path, null, "online");
+  const offen = (Array.isArray(angebote) ? angebote : []).find(function (a) {
+    return a && a.game === id && a.vonId !== sessionID && !a.gestartet;
   });
+  if (offen) {
+    if (Number(offen.spielerzahl) > 0) {
+      const eingeladen = !Array.isArray(offen.ziele) || !offen.ziele.length || offen.ziele.includes(sessionID);
+      const angenommen = Array.isArray(offen.angenommen) && offen.angenommen.includes(sessionID);
+      const abgelehnt = Array.isArray(offen.abgelehnt) && offen.abgelehnt.includes(sessionID);
+      if (eingeladen && !angenommen && !abgelehnt) { beitreten(id, offen.id); return; }
+      meldung(offen.vonName + " hat für " + def.name + " bereits eine Einladung vorbereitet – siehe Chat.");
+      return;
+    }
+    beitreten(id, aTischId(offen));
+    return;
+  }
+  spielVorbereitungOeffnen(id, null);
 }
+
+function aTischId(t) { return t && t.id ? t.id : null; }
 
 /* Labyrinth: Ein offener Tisch wird fortgesetzt, statt ihn erneut anzubieten.
    Nur wenn noch keine Partie im Raum liegt, wird eine eröffnet. */
@@ -6682,7 +7208,7 @@ function renderGamePicker(players){
  // Neu zeichnen, wenn sich Spiel, Angebot, Sitze oder die Spieler geändert
  // haben. Die Sitze gehören in die Signatur: Wer beitritt, ändert weder Spiel
  // noch Ersteller – ohne sie bliebe die Karte auf dem alten Stand stehen.
- const sig=[selectedGame,isRoomOwner,angebote.map(a=>a.id+"|"+a.game+"|"+a.vonId+"|"+(a.zielId||"")+"|"+(a.sitze||[]).join("+")).join(",")]
+ const sig=[selectedGame,isRoomOwner,angebote.map(a=>[a.id,a.game,a.vonId,a.zielId||"",a.spielerzahl||0,a.zusammenfassung||"",a.gestartet?"g":"",a.startFehler||"",(a.ziele||[]).join("+"),(a.angenommen||[]).join("+"),(a.abgelehnt||[]).join("+"),(a.sitze||[]).join("+")].join("|")).join(",")]
   .concat(players.map(p=>p.id+":"+p.name)).join("|");
  if(inhalt.dataset.sig!==sig){
   inhalt.dataset.sig=sig;
@@ -6708,30 +7234,118 @@ function tischeSortiert(){
 function tischKarte(tisch,players){
  const karte=document.createElement("div");
  karte.className="runde-angebot";
+ karte.dataset.angebotId=tisch.id||"";
  const titel=document.createElement("strong");
  titel.textContent=tisch.gameName;
  const meins=tisch.vonId===sessionID;
  const mirGilt=tisch.zielId===sessionID;
+ const neu=Number(tisch.spielerzahl)>0;
  const sitze=Array.isArray(tisch.sitze)?tisch.sitze:[];
  const imRaum=new Set(players.map(p=>p.id));
- /* Nur wer jetzt im Raum ist, zählt als Teilnehmer dieses Tisches. Sonst
-    blieben Namen aus einer früheren Runde oder von gegangenen Spielern stehen. */
  const sitzeJetzt=sitze.filter(id=>imRaum.has(id));
  const sitztIch=sitze.indexOf(sessionID)>=0;
- /* Nur die Sätze, die ein Angebot erklären. Ein offener Tisch braucht keinen
-    Werbetext: „Mitspielen“ sagt schon alles. */
+ karte.append(titel);
+
+ if(neu){
+  const summary=document.createElement("small");
+  summary.className="runde-info";
+  const teile=[tisch.spielerzahl+" Spieler insgesamt"];
+  if(tisch.zusammenfassung)teile.push(tisch.zusammenfassung);
+  summary.textContent=teile.join(" · ");
+  karte.appendChild(summary);
+  const angenommen=Array.isArray(tisch.angenommen)?tisch.angenommen.filter(id=>imRaum.has(id)):[];
+  const abgelehnt=Array.isArray(tisch.abgelehnt)?tisch.abgelehnt.filter(id=>imRaum.has(id)):[];
+  const fortschritt=document.createElement("small");
+  fortschritt.className="runde-info";
+  const namen=angenommen.map(id=>{const p=players.find(x=>x.id===id);return p?p.name:"Spieler";});
+  fortschritt.textContent="Zugesagt: "+angenommen.length+" / "+Math.max(0,tisch.spielerzahl-1)+(namen.length?" ("+namen.join(", ")+")":"");
+  karte.appendChild(fortschritt);
+  if(abgelehnt.length){
+   const ab=document.createElement("small");
+   ab.className="runde-info";
+   ab.textContent="Abgelehnt: "+abgelehnt.map(id=>{const p=players.find(x=>x.id===id);return p?p.name:"Spieler";}).join(", ");
+   karte.appendChild(ab);
+  }
+  if(tisch.gestartet){
+   const los=document.createElement("small");
+   los.className="runde-info";
+   los.textContent="Partie gestartet.";
+   karte.appendChild(los);
+  }else if(tisch.startFehler){
+   const fe=document.createElement("small");
+   fe.className="runde-info";
+   fe.style.color="#e8b3a6";
+   fe.textContent="Start nicht möglich: "+tisch.startFehler;
+   karte.appendChild(fe);
+  }
+  const knoepfe=document.createElement("div");
+  knoepfe.className="runde-knoepfe";
+  if(tisch.gestartet){
+   if(sitztIch){
+    const oeffnen=document.createElement("button");
+    oeffnen.type="button"; oeffnen.className="los"; oeffnen.textContent="Spiel öffnen";
+    oeffnen.onclick=()=>{ if(tisch.game==="malen")openMalen(); else{const def=SUPPORTED_GAMES.find(g=>g.id===tisch.game);if(def)openGame(def.path,null,"online");} };
+    knoepfe.appendChild(oeffnen);
+   }
+  }else if(meins){
+   const aendern=document.createElement("button");
+   aendern.type="button"; aendern.className="sekundaer"; aendern.textContent="Einstellungen ändern";
+   aendern.onclick=()=>spielVorbereitungOeffnen(tisch.game,tisch);
+   knoepfe.appendChild(aendern);
+   if(tisch.startFehler&&angenommen.length>=tisch.spielerzahl-1){
+    const nochmal=document.createElement("button");
+    nochmal.type="button"; nochmal.className="los"; nochmal.textContent="Start erneut versuchen";
+    nochmal.onclick=()=>angebotAktion("starten",tisch.game,tisch.id);
+    knoepfe.appendChild(nochmal);
+   }
+   const zurueck=document.createElement("button");
+   zurueck.type="button"; zurueck.className="sekundaer";
+   zurueck.textContent=angenommen.length?"Partie abbrechen":"Einladung zurückziehen";
+   zurueck.onclick=()=>angebotAktion("zurueck",tisch.game,tisch.id);
+   knoepfe.appendChild(zurueck);
+  }else if(!tisch.gestartet){
+   const ziele=Array.isArray(tisch.ziele)?tisch.ziele:[];
+   const eingeladen=!ziele.length||ziele.includes(sessionID);
+   if(!eingeladen){
+    const klein=document.createElement("small");
+    klein.className="runde-info";
+    klein.textContent="Diese Einladung ist nicht an dich gerichtet.";
+    karte.appendChild(klein);
+   }else if(sitztIch||(Array.isArray(tisch.angenommen)&&tisch.angenommen.includes(sessionID))){
+    const klein=document.createElement("small");
+    klein.className="runde-info";
+    klein.textContent="Du hast zugesagt – warte auf weitere Spieler.";
+    karte.appendChild(klein);
+   }else if(Array.isArray(tisch.abgelehnt)&&tisch.abgelehnt.includes(sessionID)){
+    const klein=document.createElement("small");
+    klein.className="runde-info";
+    klein.textContent="Du hast abgelehnt.";
+    karte.appendChild(klein);
+   }else{
+    const mit=document.createElement("button");
+    mit.type="button"; mit.className="los"; mit.textContent="Annehmen";
+    mit.onclick=()=>beitreten(tisch.game,tisch.id);
+    knoepfe.appendChild(mit);
+    const nein=document.createElement("button");
+    nein.type="button"; nein.className="sekundaer"; nein.textContent="Ablehnen";
+    nein.onclick=()=>angebotAktion("ablehnen",tisch.game,tisch.id);
+    knoepfe.appendChild(nein);
+   }
+  }
+  if(knoepfe.children.length)karte.appendChild(knoepfe);
+  return karte;
+ }
+
+ /* Altes Angebot (ohne Spielerzahl): bisheriger Ablauf. */
  let text="";
  if(meins&&tisch.zielId) text="Deine Einladung an "+tisch.zielName+" steht im Chat.";
  else if(mirGilt) text=tisch.vonName+" lädt dich ein.";
  else if(!sitztIch&&tisch.zielId) text=tisch.vonName+" wartet auf "+tisch.zielName+".";
- karte.append(titel);
  if(text){
   const klein=document.createElement("small");
   klein.textContent=text;
   karte.appendChild(klein);
  }
- // Sitze stehen am Tisch: Ersteller und alle, die schon beigetreten sind.
- // Ohne diese Zeile sähe ein Beitretender nicht, dass sein Platz schon gilt.
  if(sitzeJetzt.length){
   const namen=sitzeJetzt.map(id=>players.find(x=>x.id===id).name);
   const zeile=document.createElement("small");
@@ -6749,7 +7363,6 @@ function tischKarte(tisch,players){
   zurueck.onclick=()=>angebotAktion("zurueck",tisch.game,tisch.id);
   knoepfe.appendChild(zurueck);
  }else if(sitztIch){
-  // Schon dabei: kein zweites Beitreten, sondern das Feld öffnen.
   const oeffnen=document.createElement("button");
   oeffnen.type="button";
   oeffnen.className="los";
@@ -6766,8 +7379,6 @@ function tischKarte(tisch,players){
   mit.textContent="Mitspielen";
   mit.onclick=()=>beitreten(tisch.game,tisch.id);
   knoepfe.appendChild(mit);
-  // Zu zweit gibt es kein „die anderen kommen noch“ – also auch ein
-  // Ablehnen wie bei einer Einladung. Eine direkte Einladung immer.
   if(mirGilt||anwesende()===2){
    const nein=document.createElement("button");
    nein.type="button";
@@ -6778,7 +7389,6 @@ function tischKarte(tisch,players){
   }
  }
  if(knoepfe.children.length)karte.appendChild(knoepfe);
- // Malen: der Ersteller öffnet das Brett von hier aus.
  if(tisch.game==="malen"&&meins&&!sitztIch){
   const flaeche=document.createElement("button");
   flaeche.type="button";
@@ -6808,7 +7418,7 @@ function rundeInhalt(box,players){
 // Offene Spieltische abfragen. Kommen sie aus dem zentralen Ruf, entfällt der Ruf.
 async function ladeAngebote(daten){
  if(!activeRoom)return;
- if(daten&&Array.isArray(daten.angebote)){angebote=daten.angebote;return;}
+ if(daten&&Array.isArray(daten.angebote)){angebote=daten.angebote;gestarteteAngeboteOeffnen();return;}
  try{
   // Eine Antwort: die Liste aller offenen Tische.
   const r=await fetch("/api/angebot?room="+encodeURIComponent(activeRoom),{cache:"no-store"});
@@ -6817,6 +7427,26 @@ async function ladeAngebote(daten){
    angebote=Array.isArray(liste)?liste:[];
   }
  }catch(e){}
+ gestarteteAngeboteOeffnen();
+}
+
+// Sobald der Server eine vorbereitete Einladung gestartet hat, oeffnen alle
+// zugesagten Geraete die Spielseite von selbst – ohne Klick auf "Starten".
+const autoGestarteteAngebote=new Set();
+function gestarteteAngeboteOeffnen(){
+ if(!Array.isArray(angebote)||!sessionID)return;
+ for(const t of angebote){
+  if(!t||!t.gestartet||!(Number(t.spielerzahl)>0))continue;
+  const sitze=Array.isArray(t.sitze)?t.sitze:[];
+  if(!sitze.includes(sessionID))continue;
+  if(autoGestarteteAngebote.has(t.id))continue;
+  autoGestarteteAngebote.add(t.id);
+  const def=SUPPORTED_GAMES.find(g=>g.id===t.game);
+  meldung("Die Partie "+t.gameName+" startet jetzt.");
+  if(spielvorbereitung)spielvorbereitungSchliessen();
+  if(t.game==="malen")openMalen();
+  else if(def)openGame(def.path,null,"online");
+ }
 }
 
 // Die Spielparameter, die der Connector beim Start mitschickt. Die Sitzzahl
@@ -6832,16 +7462,20 @@ function spielParameter(spielId){
 
 // Bieten, beitreten, ablehnen oder zurückziehen. tischId nennt den Tisch;
 // zielId macht aus dem Bieten eine direkte Einladung an genau diesen Spieler.
-async function angebotAktion(action,spiel,tischId,zielId){
+// extra traegt die gewaehlte Spielerzahl und Einstellungen der Vorbereitung.
+async function angebotAktion(action,spiel,tischId,zielId,extra){
  if(!activeRoom||!sessionID)return false;
  const spielId=spiel||selectedGame;
+ const zusatz = extra||{};
+ const vorbereitet = !!(zusatz.einstellungen||zusatz.spielerzahl);
  try{
   const r=await fetch("/api/angebot?room="+encodeURIComponent(activeRoom),{
    method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify(Object.assign({id:sessionID,action,game:spielId},
     tischId?{angebotId:tischId}:{},
     zielId?{zielId}:{},
-    spielParameter(spielId)))
+    vorbereitet?{}:spielParameter(spielId),
+    zusatz))
   });
   if(!r.ok){
    // Vorrang: Die Ablehnung des Servers ist die Antwort auf den Klick und
@@ -6860,17 +7494,27 @@ async function angebotAktion(action,spiel,tischId,zielId){
  }
 }
 
-// Einem offenen Tisch beitreten und das Spiel öffnen.
+// Einem offenen Tisch beitreten. Bei einer vorbereiteten Einladung wird nur
+// zugesagt; die Spielseite oeffnet sich automatisch, sobald alle beisammen sind.
 async function beitreten(spiel,tischId){
  const def=SUPPORTED_GAMES.find(g=>g.id===spiel);
+ const tisch=angebote.find(t=>t&&t.id===tischId);
+ const neu=tisch&&Number(tisch.spielerzahl)>0;
  // Mensch ärgere dich nicht: Die Sitzzahl hängt am Tisch, nicht an der
  // eigenen Auswahl – sonst öffnet der Beitretende die Runde mit 2 Sitzen.
- if(spiel==="menschaerger"){
-  const tisch=angebote.find(t=>t.id===tischId);
-  const n=tisch?Number(tisch.maxPlayers):0;
+ if(!neu&&spiel==="menschaerger"&&tisch){
+  const n=Number(tisch.maxPlayers)||0;
   if(n>=2&&n<=4)selectedSeats=n;
  }
  if(await angebotAktion("annehmen",spiel,tischId)){
+  const jetzt=angebote.find(t=>t&&t.id===tischId)||tisch;
+  if(neu){
+   if(jetzt&&jetzt.gestartet)return; // automatisches Oeffnen uebernahm ladeAngebote
+   const angenommen=jetzt&&Array.isArray(jetzt.angenommen)?jetzt.angenommen.length+1:1;
+   const noetig=jetzt?Math.max(0,Number(jetzt.spielerzahl)-1):0;
+   meldung("Zugesagt – warte auf weitere Spieler ("+Math.min(angenommen,noetig)+" / "+noetig+").");
+   return;
+  }
   if(def)openGame(def.path, null, "online");
  }
 }
@@ -7001,9 +7645,10 @@ async function refresh(daten){
   const signature=msgs.map(m=>[
    m.msgId||"",m.senderId||"",m.name||"",m.time||"",m.text||"",m.bild||"",
    m.game||"",m.gameId||"",m.gameInvite?"i":"",m.toId||"",m.toName||"",
+   m.details||"",m.spielerzahl||0,
    m.tone||"",m.system?"s":"",m.whisper?"w":"",m.gone?"g":""
   ].join("|")).join("`")
-   +"#"+isRoomOwner+"#"+selectedMuteSender+"#"+angebote.map(a=>a.id).join(",")+"#"+anwesende()
+   +"#"+isRoomOwner+"#"+selectedMuteSender+"#"+angebote.map(a=>a.id+":"+(a.spielerzahl||0)+":"+(a.gestartet?"g":"")+":"+(a.angenommen||[]).join("+")+":"+(a.abgelehnt||[]).join("+")+":"+(a.startFehler||"")).join(",")+"#"+anwesende()
    +"#a"+ausgang.map(e=>e.msgId+":"+e.zustand).join(",")
    +"#"+ (currentTTTGame?currentTTTGame.status:"")+(currentVGGame?currentVGGame.status:"")+(currentDameGame?currentDameGame.status:"");
   if(signature===lastChatSignature)return;
@@ -7030,18 +7675,106 @@ async function refresh(daten){
     const def=SUPPORTED_GAMES.find(g=>g.id===m.game)||{name:m.game||"Spiel",path:""};
     const tisch=tischMitId(m.gameId);
     const mirGilt=!!tisch&&tisch.zielId===sessionID;
+    const neu=tisch&&Number(tisch.spielerzahl)>0;
     const title=document.createElement("strong");
-    title.textContent=mine?"Dein Angebot: ":(mirGilt?m.name+" lädt dich ein: ":m.name+" bietet an: ");
+    title.textContent=mine?"Dein Angebot: ":(neu?"":(mirGilt?m.name+" lädt dich ein: ":m.name+" bietet an: "));
+    if(neu)title.textContent=mine?"Deine Einladung: ":m.name+" lädt ein: ";
     const spielText=document.createElement("span");
     spielText.textContent=def.name;
     const sm=document.createElement("small");
     sm.textContent="  "+m.time;
     d.append(title,spielText,sm);
     if(!tisch){
+     if(m.details||m.spielerzahl){
+      const z=document.createElement("small");
+      z.className="angebot-ende";
+      z.textContent=[m.spielerzahl?m.spielerzahl+" Spieler insgesamt":"",m.details||""].filter(Boolean).join(" · ");
+      d.appendChild(z);
+     }
      const ende=document.createElement("small");
      ende.className="angebot-ende";
      ende.textContent="Angebot beendet.";
      d.appendChild(ende);
+     box.appendChild(d);
+     return;
+    }
+    if(neu){
+     const details=document.createElement("small");
+     details.className="angebot-ende";
+     const teile=[tisch.spielerzahl+" Spieler insgesamt"];
+     const zus= tisch.zusammenfassung||m.details||"";
+     if(zus)teile.push(zus);
+     details.textContent=teile.join(" · ");
+     d.appendChild(details);
+     const angenommen=Array.isArray(tisch.angenommen)?tisch.angenommen:[];
+     const fortschritt=document.createElement("small");
+     fortschritt.className="angebot-ende";
+     let ftext="Zugesagt: "+angenommen.length+" / "+Math.max(0,tisch.spielerzahl-1);
+     if(angenommen.length){
+      const pn=angenommen.map(id=>{const p=(currentPlayersList||[]).find(x=>x.id===id);return p?p.name:"Spieler";});
+      ftext+=" ("+pn.join(", ")+")";
+     }
+     fortschritt.textContent=ftext;
+     d.appendChild(fortschritt);
+     const actions=document.createElement("div");
+     actions.className="game-invite-actions";
+     if(tisch.gestartet){
+      const txt=document.createElement("small");
+      txt.className="angebot-ende";
+      txt.textContent="Partie gestartet.";
+      d.appendChild(txt);
+      if((tisch.sitze||[]).includes(sessionID)){
+       const oeffnen=document.createElement("button");
+       oeffnen.textContent="Spiel öffnen";
+       oeffnen.onclick=()=>{ if(tisch.game==="malen")openMalen(); else openGame(def.path,null,"online"); };
+       actions.appendChild(oeffnen);
+      }
+     }else if(mine){
+      const aendern=document.createElement("button");
+      aendern.textContent="Einstellungen ändern";
+      aendern.onclick=()=>spielVorbereitungOeffnen(tisch.game,tisch);
+      actions.appendChild(aendern);
+      const zurueck=document.createElement("button");
+      zurueck.textContent=angenommen.length?"Partie abbrechen":"Einladung zurückziehen";
+      zurueck.onclick=()=>angebotAktion("zurueck",tisch.game,tisch.id);
+      actions.appendChild(zurueck);
+      if(tisch.startFehler){
+       const erneut=document.createElement("button");
+       erneut.textContent="Start erneut versuchen";
+       erneut.onclick=()=>angebotAktion("starten",tisch.game,tisch.id);
+       actions.appendChild(erneut);
+      }
+     }else{
+      const ziele=Array.isArray(tisch.ziele)?tisch.ziele:[];
+      const eingeladen=!ziele.length||ziele.includes(sessionID);
+      const abgelehnt=Array.isArray(tisch.abgelehnt)&&tisch.abgelehnt.includes(sessionID);
+      if(!eingeladen){
+       const txt=document.createElement("small");
+       txt.className="angebot-ende";
+       txt.textContent="Diese Einladung ist nicht an dich gerichtet.";
+       d.appendChild(txt);
+      }else if((tisch.angenommen||[]).includes(sessionID)){
+       const txt=document.createElement("small");
+       txt.className="angebot-ende";
+       txt.textContent="Du hast zugesagt – warte auf weitere Spieler.";
+       d.appendChild(txt);
+      }else if(abgelehnt){
+       const txt=document.createElement("small");
+       txt.className="angebot-ende";
+       txt.textContent="Du hast abgelehnt.";
+       d.appendChild(txt);
+      }else{
+       const ja=document.createElement("button");
+       ja.textContent="Annehmen";
+       ja.onclick=async()=>{ await beitreten(tisch.game,tisch.id); await refresh(); };
+       actions.appendChild(ja);
+       const nein=document.createElement("button");
+       nein.textContent="Ablehnen";
+       nein.onclick=async()=>{ await angebotAktion("ablehnen",tisch.game,tisch.id); await refresh(); };
+       actions.appendChild(nein);
+      }
+     }
+     if(actions.children.length)d.appendChild(actions);
      box.appendChild(d);
      return;
     }
@@ -7980,7 +8713,7 @@ function onlineTaktsStoppen(){
  BRUECKE_UNO.taktStoppen(); BRUECKE_SCHWIMMEN.taktStoppen();
  BRUECKE_MAEXCHEN.taktStoppen(); BRUECKE_ARSCHLOCH.taktStoppen(); BRUECKE_SKYJO.taktStoppen(); BRUECKE_DOODLE.taktStoppen();
  BRUECKE_REVERSI.taktStoppen(); BRUECKE_MASTERMIND.taktStoppen(); BRUECKE_BINGO.taktStoppen(); BRUECKE_PIG.taktStoppen(); BRUECKE_ZEHNTAUSEND.taktStoppen(); quizshowTaktStoppen();
- streichholzTaktStoppen(); BRUECKE_MUEHLE.taktStoppen(); BRUECKE_DAME.taktStoppen(); BRUECKE_HALMA.taktStoppen(); BRUECKE_MINENSUCHER.taktStoppen();
+ streichholzTaktStoppen(); BRUECKE_MUEHLE.taktStoppen(); BRUECKE_DAME.taktStoppen(); BRUECKE_HALMA.taktStoppen(); BRUECKE_MINENSUCHER.taktStoppen(); BRUECKE_BEJEWELED.taktStoppen();
  BRUECKE_DOMINO.taktStoppen(); BRUECKE_GAENSE.taktStoppen();
  if(typeof labTakt!=="undefined"&&labTakt){clearInterval(labTakt);labTakt=0;}
  if(typeof malTakt!=="undefined"&&malTakt){clearInterval(malTakt);malTakt=0;}
@@ -8330,7 +9063,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Halma","Minensucher","Domino","Gaensespiel","Kniffel","ShipCaptainCrew","Arschloch","Baccara","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen","Maexchen","Bingo","SameGame","Sokoban","Sudoku","SteineSolitaer","Streichholz","Acia","BubbleShooter","FlappyBird","Snake","SpaceInvaders","Tetris","Tron","Flipper","Bomberman","Labyrinth","LabyrinthPlus","TowerBloxx","Durst","Rotlicht"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Halma","Minensucher","Bejeweled","Domino","Gaensespiel","Kniffel","ShipCaptainCrew","Arschloch","Baccara","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen","Maexchen","Bingo","SameGame","Sokoban","Sudoku","SteineSolitaer","Streichholz","Acia","BubbleShooter","FlappyBird","Snake","SpaceInvaders","Tetris","Tron","Flipper","Bomberman","Labyrinth","LabyrinthPlus","TowerBloxx","Durst","Rotlicht"];
 
 /* Der Stil ist nur die Startvorgabe des Connectors. Die Online-Brücken rufen
    start({stil}) bei jeder Zustandsaktualisierung erneut auf; ohne diese Sperre
@@ -8570,7 +9303,10 @@ async function labAufbau(game) {
     const namen = (game.spieler || []).map(function (p) { return p.name; });
     spiel.api.start({
       stil: labThema(), online: true, modus: "mehrspieler", spielerzahl: game.anzahl,
-      groesse: 7, kreuze: true, aufgaben: 5, namen: namen
+      groesse: game.groesse || 7,
+      kreuze: typeof game.kreuze === "boolean" ? game.kreuze : true,
+      aufgaben: game.aufgaben || 5,
+      namen: namen
     });
     const z = spiel.api.zustand();
     const stand = labStandAus(z);
@@ -9068,6 +9804,7 @@ function rahmenLeeren(){
  BRUECKE_DAME.taktStoppen();
  BRUECKE_HALMA.taktStoppen();
  BRUECKE_MINENSUCHER.taktStoppen();
+ BRUECKE_BEJEWELED.taktStoppen();
  schachTaktStoppen();
  BRUECKE_BACKGAMMON.taktStoppen();
  BRUECKE_GO.taktStoppen();
@@ -9170,7 +9907,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 document.getElementById("spielRahmen").addEventListener("load", () => {
  stilAnSpiel();
  if(onlineModusAktiv()){
-  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); BRUECKE_MASTERMIND.an(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); BRUECKE_CHICAGO.an(); BRUECKE_KNIFFEL.an(); BRUECKE_SHIPCREW.an(); quizshowBrueckeAn(); BRUECKE_ARSCHLOCH.an(); BRUECKE_BACCARA.an(); BRUECKE_MAUMAU.an(); BRUECKE_POKER.an(); BRUECKE_SECHSUNDSECHZIG.an(); BRUECKE_SIEBZEHN.an(); BRUECKE_SCHWIMMEN.an(); BRUECKE_MAEXCHEN.an(); BRUECKE_BINGO.an(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); BRUECKE_SKYJO.an(); BRUECKE_UNO.an(); BRUECKE_DOODLE.an(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_MINENSUCHER.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); BRUECKE_BACKGAMMON.an(); BRUECKE_GO.an(); BRUECKE_REVERSI.an();
+  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); BRUECKE_MASTERMIND.an(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); BRUECKE_CHICAGO.an(); BRUECKE_KNIFFEL.an(); BRUECKE_SHIPCREW.an(); quizshowBrueckeAn(); BRUECKE_ARSCHLOCH.an(); BRUECKE_BACCARA.an(); BRUECKE_MAUMAU.an(); BRUECKE_POKER.an(); BRUECKE_SECHSUNDSECHZIG.an(); BRUECKE_SIEBZEHN.an(); BRUECKE_SCHWIMMEN.an(); BRUECKE_MAEXCHEN.an(); BRUECKE_BINGO.an(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); BRUECKE_SKYJO.an(); BRUECKE_UNO.an(); BRUECKE_DOODLE.an(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_MINENSUCHER.an(); BRUECKE_BEJEWELED.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); BRUECKE_BACKGAMMON.an(); BRUECKE_GO.an(); BRUECKE_REVERSI.an();
  }else{
   // Lokal: kein Online-Takt darf im Hintergrund weiterfragen.
   onlineTaktsStoppen();

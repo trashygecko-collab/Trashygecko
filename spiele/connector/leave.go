@@ -415,6 +415,30 @@ func (r *Room) partien() []partie {
 				return false, false, 0
 			},
 			func() { r.Galgen = nil }),
+		duell("Bejeweled",
+			func() (string, string) {
+				if g := r.Bejeweled; g != nil {
+					return g.HostID, g.GuestID
+				}
+				return "", ""
+			},
+			func() { r.Bejeweled = nil }),
+		duell("SameGame",
+			func() (string, string) {
+				if g := r.SameGame; g != nil {
+					return g.HostID, g.GuestID
+				}
+				return "", ""
+			},
+			func() { r.SameGame = nil }),
+		duell("Sudoku",
+			func() (string, string) {
+				if g := r.Sudoku; g != nil {
+					return g.HostID, g.GuestID
+				}
+				return "", ""
+			},
+			func() { r.Sudoku = nil }),
 		sitz("Doodle Jump",
 			func(id, n string) (bool, bool, int) {
 				if g := r.Doodle; g != nil {
@@ -1109,6 +1133,21 @@ func (r *Room) aktivesSpiel(id string) string {
 			}
 		}
 	}
+	if g := r.Bejeweled; g != nil && g.Status == bejeweledStatusActive {
+		if bejeweledSitz(g, id) != nil {
+			return "bejeweled"
+		}
+	}
+	if g := r.SameGame; g != nil && g.Status == samegameStatusActive {
+		if samegameSitz(g, id) != nil {
+			return "samegame"
+		}
+	}
+	if g := r.Sudoku; g != nil && g.Status == sudokuStatusActive {
+		if sudokuSitz(g, id) != nil {
+			return "sudoku"
+		}
+	}
 	if g := r.Arschloch; g != nil && g.Status == "active" {
 		for _, p := range g.Players {
 			if p.ID == id {
@@ -1270,6 +1309,15 @@ func (r *Room) playerInGame(id string) bool {
 	if wuerfelSitzt(r.Wuerfel, id) {
 		return true
 	}
+	if g := r.Bejeweled; g != nil && bejeweledSitz(g, id) != nil {
+		return true
+	}
+	if g := r.SameGame; g != nil && samegameSitz(g, id) != nil {
+		return true
+	}
+	if g := r.Sudoku; g != nil && sudokuSitz(g, id) != nil {
+		return true
+	}
 	if g := r.TicTacToe; g != nil && (g.XID == id || g.OID == id) {
 		return true
 	}
@@ -1279,7 +1327,7 @@ func (r *Room) playerInGame(id string) bool {
 	if g := r.Dame; g != nil && (g.RedID == id || g.BlueID == id) {
 		return true
 	}
-	if g := r.Paare; g != nil && (g.RedID == id || g.BlueID == id) {
+	if g := r.Paare; g != nil && paareSpielerIndex(g, id) >= 0 {
 		return true
 	}
 	if g := r.Kaese; g != nil && (g.RedID == id || g.BlueID == id) {

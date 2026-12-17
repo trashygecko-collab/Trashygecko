@@ -44,6 +44,7 @@ type SchiffeGame struct {
 	ID       string           `json:"id"`
 	HostID   string           `json:"hostId"`
 	Status   string           `json:"status"` // invited, setzen, spiel, ende
+	Aufstellung string        `json:"aufstellung,omitempty"`
 	Spieler  []SchiffeSpieler `json:"spieler"`
 	Zug      int              `json:"zug"`
 	Meldung  string           `json:"meldung"`
@@ -68,6 +69,7 @@ type SchiffeAnsicht struct {
 	ID      string                `json:"id"`
 	HostID  string                `json:"hostId"`
 	Status  string                `json:"status"`
+	Aufstellung string            `json:"aufstellung,omitempty"`
 	Zug     int                   `json:"zug"`
 	ZugID   string                `json:"zugId"`
 	Spieler []SchiffeSpielerSicht `json:"spieler"`
@@ -287,10 +289,11 @@ func schiffeAnsicht(g *SchiffeGame, id string) *SchiffeAnsicht {
 	}
 	sitz := schiffeSitz(g, id)
 	a := &SchiffeAnsicht{
-		ID:      g.ID,
-		HostID:  g.HostID,
-		Status:  g.Status,
-		Zug:     g.Zug,
+		ID:          g.ID,
+		HostID:      g.HostID,
+		Status:      g.Status,
+		Aufstellung: g.Aufstellung,
+		Zug:         g.Zug,
 		Meldung: g.Meldung,
 		Art:     g.Art,
 		Note:    g.Note,
@@ -365,6 +368,7 @@ func schiffeHandler(w http.ResponseWriter, r *http.Request) {
 		Y       int             `json:"y"`
 		Schiffe []SchiffeSchiff `json:"schiffe"`
 		Stufe   string          `json:"stufe"`
+		Aufstellung string      `json:"aufstellung"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -397,11 +401,16 @@ func schiffeHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Es läuft schon eine Partie Schiffe versenken.", http.StatusConflict)
 			return
 		}
+		aufstellung := strings.ToLower(strings.TrimSpace(input.Aufstellung))
+		if aufstellung != "zufall" {
+			aufstellung = "selbst"
+		}
 		room.Schiffe = &SchiffeGame{
-			ID:      randomCode(),
-			HostID:  input.ID,
-			Status:  "invited",
-			Zug:     -1,
+			ID:          randomCode(),
+			HostID:      input.ID,
+			Status:      "invited",
+			Aufstellung: aufstellung,
+			Zug:         -1,
 			Spieler: []SchiffeSpieler{schiffeNeuerSpieler(input.ID, player.Name)},
 			Note:    "Tisch eröffnet – gesucht wird ein zweiter Spieler.",
 		}
@@ -540,10 +549,11 @@ func schiffeHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		frisch := &SchiffeGame{
-			ID:       game.ID,
-			HostID:   game.HostID,
-			Status:   "invited",
-			Zug:      -1,
+			ID:          game.ID,
+			HostID:      game.HostID,
+			Status:      "invited",
+			Aufstellung: game.Aufstellung,
+			Zug:         -1,
 			Spieler:  []SchiffeSpieler{},
 			BotID:    game.BotID,
 			BotStufe: game.BotStufe,

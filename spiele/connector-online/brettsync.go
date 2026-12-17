@@ -39,7 +39,11 @@ type SyncGame struct {
 	// dürfen. Die übrigen Sitze füllt der Server beim Start mit Bots. Ohne
 	// dieses Feld gilt die alte Regel: alle Sitze sind für Menschen gedacht.
 	MenschSitze int             `json:"menschSitze,omitempty"`
-	Current     int             `json:"current"`
+	// Labyrinth-Einstellungen gelten ab dem Eröffnen für die ganze Partie.
+	Groesse  int   `json:"groesse,omitempty"`
+	Aufgaben int   `json:"aufgaben,omitempty"`
+	Kreuze   *bool `json:"kreuze,omitempty"`
+	Current  int   `json:"current"`
 	Sieger      int             `json:"sieger"`
 	ZugNr       int             `json:"zugNr"`
 	Stand       json.RawMessage `json:"stand"`
@@ -208,6 +212,9 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 		Stufe    string          `json:"stufe"`
 		Platz    int             `json:"platz"`
 		Figur    int             `json:"figur"`
+		Groesse  int             `json:"groesse"`
+		Aufgaben int             `json:"aufgaben"`
+		Kreuze   *bool           `json:"kreuze"`
 		Stand    json.RawMessage `json:"stand"`
 		// Version ist die Version, auf der der eingereichte Stand beruht.
 		// Der Client sendet sie; fehlt sie, lässt sich kein veralteter Stand
@@ -262,6 +269,23 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 			Sieger: -1, ZugNr: 0, Version: 1, HostID: input.ID,
 			Spieler: []SyncSpieler{{ID: input.ID, Name: player.Name, Platz: 0}},
 			Note:    player.Name + " eröffnet " + regeln.Name + ".",
+		}
+		if art == "labyrinth" {
+			neu.Groesse = 7
+			switch input.Groesse {
+			case 5, 7, 9:
+				neu.Groesse = input.Groesse
+			}
+			neu.Aufgaben = 5
+			switch input.Aufgaben {
+			case 3, 5, 7:
+				neu.Aufgaben = input.Aufgaben
+			}
+			kreuze := true
+			if input.Kreuze != nil {
+				kreuze = *input.Kreuze
+			}
+			neu.Kreuze = &kreuze
 		}
 		*feld = neu
 		room.addMessage(Message{
