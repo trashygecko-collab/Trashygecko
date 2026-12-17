@@ -16,6 +16,16 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 17.12.2026 · Memory online: zwei Karten je Zug, Anzeige vor dem Wechsel
+
+**Fehler:** Im Online-Modus wurde die zweite Karte nicht sichtbar: `memorySicht` (`spiele/connector/memory.go`) lieferte beim Fehlgriff nur die erste offene Karte; nach der zweiten Karte schloss der Server sofort beide, ohne den Wert der zweiten zu senden. Damit sah man nur eine aufgedeckte Karte; die gemeinsame Anzeige beider Karten und der Spielerwechsel danach fehlten.
+
+**Behoben:** `memorySicht` markiert bei einem Fehlgriff beide Karten aus `Letzte` mit `zeige:true` und liefert ihren Wert (nur bei `status=active` und `treffer=false`). `memory.html` zeigt beide Karten 760 ms offen, sperrt währenddessen die Eingabe, schließt danach beide und zeigt dann den Serverhinweis („Kein Paar – X ist dran“). `klick` ignoriert bereits offene und gefundene Karten; ein Wächter (2,5 s) löst `gesendet` nach einer Absage. `zustand()` enthält `gesperrt`. Regeln, Solo-Modus und Bot-Logik sind unverändert.
+
+**Geprüft (17.12.2026, lokaler Connector 8792, zwei echte Browser-Clients Anna/Bert):** 5 Züge auf 4×4 (16 Karten). Fehlgriff Zug 1 (Karten 0/1, Werte 2/1): beide Clients sahen beide Karten offen (`[0,1]`), danach zu, Wechsel zu Blau. Zug 2–4 abwechselnd Blau/Rot, gleiche Sicht. Paar Zug 5 (Karten 2/7, beide Wert 3): beide sahen `[2,7]`, beide als gefunden, Punkt Rot 1, Zug blieb Rot. Doppelklick auf Karte 0: 1 POST, `offen:[0]`, keine Doppelwertung. Zwischen erster und zweiter Karte: Gegneraktion `aktion-nicht-erlaubt`, 0 POSTs, Brett unverändert, Knöpfe gesperrt. Gefundene Karte erneut: `karte-nicht-verfuegbar`, 0 POSTs. Keine Konsolenfehler, keine abgelehnten POSTs. Lokal (Zwei am Gerät): Paar zählt, Doppelklick zählt nicht doppelt, Fehlgriff wechselt nach 760 ms zu Blau. Go-Tests `TestBotMemory*`, `TestMemoryVektor*`, `TestSpielTabellenVollstaendig`, `TestJedesAngeboteneSpielZuZweit/memory` in beiden Bäumen grün; `go vet ./...` 0; `sync.py --pruefen` synchron (285 gemeinsame Dateien). bytegleich in Homepage und GitHub, committet und gepusht.
+
+---
+
 ## 17.12.2026 · Minensucher: Online zu zweit (gemeinsam / gegeneinander)
 
 **Neu:** `spiele/connector/minensucher.go` und die Spiel-API `/api/minensucher` (auch in `connector-online`). Das Minenfeld wird genau einmal beim Eröffnen serverseitig erzeugt und an beide Spieler verteilt (9×9, 10 Minen; Stufen optional). Varianten: **Gemeinsam lösen** (ein Feld, ein Fortschritt, gemeinsame Bombe = verloren) und **Gegeneinander** (gleiches Feld, getrennte Kopien/Fortschritte, Gegnerfortschritt sichtbar; wer zuerst eine Mine trifft, verliert; beide innerhalb von 300 ms = unentschieden, `sieger:"draw"`). Aktionen: `create`, `join`, `start`, `variante` (nur vor dem Start, nur Gastgeber), `oeffnen`, `flagge`, `nachbarn`, `reset`; Schutz gegen doppelte Pakete über `X-Aktion`. Wiedereintritt behält Feld und Platz.

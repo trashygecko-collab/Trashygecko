@@ -425,6 +425,7 @@ var S = {
  bilanz: bilanzLesen()
 };
 var botTimer = null, botZwischenTimer = null, schliessTimer = null, blattTimer = null;
+var zeigeTimer = null, sendeTimer = null;
 var gemeldeteStellung = "";
 
 /* ---------------------------------------------------------------- Helfer */
@@ -626,6 +627,8 @@ function clearAlleTimer() {
  clearTimeout(botZwischenTimer); botZwischenTimer = null;
  clearTimeout(schliessTimer); schliessTimer = null;
  clearTimeout(blattTimer); blattTimer = null;
+ clearTimeout(zeigeTimer); zeigeTimer = null;
+ clearTimeout(sendeTimer); sendeTimer = null;
  if (S.timer) { clearInterval(S.timer); S.timer = null; }
 }
 
@@ -731,9 +734,20 @@ function schreibePunkte() {
 
 function klick(i) {
  if (!istDran()) return;
+ var k = S.karten[i];
+ if (!k || k.auf || k.gefunden) return;
  if (S.online) {
   if (S.gesendet) return;
   S.gesendet = true;
+  if (sendeTimer) clearTimeout(sendeTimer);
+  sendeTimer = setTimeout(function () {
+   sendeTimer = null;
+   if (S.online && S.gesendet) {
+    S.gesendet = false;
+    if (S.hinweis === "Karte wird aufgedeckt …") S.hinweis = "Bitte die Karte noch einmal antippen.";
+    zeichneAlles();
+   }
+  }, 2500);
   ereignis("memory:flip", { feld: i });
   S.hinweis = "Karte wird aufgedeckt …";
   schreibeStatus();
@@ -989,6 +1003,8 @@ function standUebernehmen(d) {
  if (!istObjekt(g)) return { ok: false, fehler: "stand-fehlt" };
  var mark = typeof d.mark === "string" && d.mark ? d.mark : S.mark;
  if (mark !== "red" && mark !== "blue") return { ok: false, fehler: "mark-fehlt" };
+ if (zeigeTimer) { clearTimeout(zeigeTimer); zeigeTimer = null; }
+ if (sendeTimer) { clearTimeout(sendeTimer); sendeTimer = null; }
  S.online = true;
  S.modus = "online";
  S.mark = mark;
@@ -1001,12 +1017,14 @@ function standUebernehmen(d) {
  S.turn = g.turn === "blue" ? "blue" : "red";
  S.status = typeof g.status === "string" ? g.status : "active";
  S.winner = g.winner || "";
- S.hinweis = typeof d.hinweis === "string" && d.hinweis ? d.hinweis : (g.note || "");
+ var serverHinweis = typeof d.hinweis === "string" && d.hinweis ? d.hinweis : (g.note || "");
+ S.hinweis = serverHinweis;
  S.gesendet = false;
  S.gesperrt = false;
  var neueKarten = Array.isArray(g.karten) ? g.karten.map(function (k, i) {
   var v = (k && k.wert !== undefined) ? Number(k.wert) : undefined;
-  return { wert: v, auf: !!(k && k.offen), gefunden: !!(k && k.besitzer >= 0), besitzer: k && k.besitzer >= 0 ? Number(k.besitzer) : -1, el: (S.karten[i] && S.karten[i].el) || null };
+  var zeigt = !!(k && k.zeige);
+  return { wert: v, auf: !!(k && (k.offen || zeigt)), zeigt: zeigt, gefunden: !!(k && k.besitzer >= 0), besitzer: k && k.besitzer >= 0 ? Number(k.besitzer) : -1, el: (S.karten[i] && S.karten[i].el) || null };
  }) : [];
  var anders = neueKarten.length !== S.karten.length || !el.brett.children.length;
  S.karten = neueKarten;
@@ -1051,7 +1069,22 @@ function standUebernehmen(d) {
   S.endeGemeldet = false;
   blattZu();
  }
+ var zeigtKarten = S.status === "active" && S.karten.some(function (k) { return k.zeigt && k.besitzer < 0; });
+ if (zeigtKarten) {
+  S.gesperrt = true;
+  S.hinweis = "Kein Paar – die Karten werden kurz gezeigt.";
+ }
  zeichneAlles();
+ if (zeigtKarten) {
+  zeigeTimer = setTimeout(function () {
+   zeigeTimer = null;
+   if (!S.online || S.status !== "active") return;
+   S.karten.forEach(function (k) { if (k.zeigt && k.besitzer < 0) k.auf = false; });
+   S.gesperrt = false;
+   if (S.hinweis === "Kein Paar – die Karten werden kurz gezeigt.") S.hinweis = serverHinweis;
+   zeichneAlles();
+  }, 760);
+ }
  return { ok: true, status: S.status };
 }
 
@@ -1152,7 +1185,7 @@ function zustand() {
   online: S.online, mark: S.mark, gegner: S.gegner, marke: S.marke,
   turn: S.turn, status: S.status, winner: S.winner,
   punkte: { red: S.punkte.red, blue: S.punkte.blue },
-  zuege: S.zuege, zeit: S.gesamt, namen: { red: S.namen.red, blue: S.namen.blue }, gesendet: S.gesendet,
+  zuege: S.zuege, zeit: S.gesamt, namen: { red: S.namen.red, blue: S.namen.blue }, gesendet: S.gesendet, gesperrt: S.gesperrt,
   karten: S.karten.map(function (k) { return { wert: k.wert, auf: !!k.auf, gefunden: !!k.gefunden, besitzer: k.besitzer }; }),
   offen: S.offen.slice(), hinweis: S.hinweis
  };

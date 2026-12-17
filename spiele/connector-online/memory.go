@@ -98,10 +98,23 @@ func memorySicht(g *MemoryGame, id string) map[string]any {
 	for _, i := range g.Offen {
 		offen[i] = true
 	}
+	// Ein nicht passendes Paar bleibt für eine kurze Anzeige markiert:
+	// beide Geräte sehen dieselben zwei Karten, bevor sie wieder zuklappen.
+	zeige := map[int]bool{}
+	if g.Status == "active" && !g.Treffer {
+		for _, i := range g.Letzte {
+			if i >= 0 && i < len(g.Karten) {
+				zeige[i] = true
+			}
+		}
+	}
 	for i, wert := range g.Karten {
 		eintrag := map[string]any{"besitzer": g.Besitzer[i], "offen": offen[i]}
-		if g.Besitzer[i] >= 0 || offen[i] {
+		if g.Besitzer[i] >= 0 || offen[i] || zeige[i] {
 			eintrag["wert"] = wert
+		}
+		if zeige[i] && g.Besitzer[i] < 0 {
+			eintrag["zeige"] = true
 		}
 		sicht[i] = eintrag
 	}
