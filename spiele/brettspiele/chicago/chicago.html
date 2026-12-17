@@ -197,25 +197,6 @@ html[data-stil="buben"] .start-titel{letter-spacing:.3em;text-shadow:0 0 18px #d
 .zielzeile{margin:-2px 0 8px;font-size:clamp(12px,1.3vw,13.5px);line-height:1.4;color:var(--muted)}
 .zielzeile b{color:var(--akzent)}
 
-.filzreihe{
-  display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;
-  padding:6px 9px;border-radius:10px;background:var(--chip);border:1px solid var(--panel-rand);
-  min-height:40px;
-}
-.filzreihe .marke{margin-right:2px}
-.filzreihe .frei{margin-left:auto;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-.filz{
-  width:24px;height:24px;border-radius:50%;flex:0 0 auto;position:relative;
-  background:radial-gradient(circle at 32% 26%,#ffffff66 0%,#0000 46%),var(--farbe,#e8cd8e);
-  box-shadow:0 3px 6px #00000066,inset 0 0 0 2px #ffffff38,inset 0 -3px 6px #00000033;
-  animation:filzWippen 3.8s ease-in-out infinite;
-}
-.filz::after{content:"";position:absolute;inset:4px;border-radius:50%;border:1px dashed #ffffff80}
-.filz.neu{animation:filzPlopp .5s cubic-bezier(.2,1.4,.4,1),filzWippen 3.8s ease-in-out .5s infinite}
-@keyframes filzWippen{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-2px) rotate(6deg)}}
-@keyframes filzPlopp{0%{transform:translateY(-18px) scale(.5);opacity:0}60%{transform:translateY(1px) scale(1.12);opacity:1}100%{transform:none}}
-.leerfilz{width:24px;height:24px;border-radius:50%;border:1px dashed var(--panel-rand);color:var(--muted);display:grid;place-items:center;font-size:12px}
-
 .wuerfelreihe{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,2vw,16px);width:min(100%,390px);margin:0 auto clamp(8px,1.4vw,14px)}
 .slot{display:flex;flex-direction:column;gap:5px;min-width:0}
 .w{
@@ -277,16 +258,17 @@ html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffff
 .fuehrt b{color:var(--gut)}
 .spieler{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
 .spieler li{
-  display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"m n f" "m s s";
-  gap:0 8px;align-items:center;padding:7px 9px;border-radius:10px;
-  background:var(--chip);border:1px solid transparent;font-size:clamp(12px,1.3vw,14px);
+  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"m n" "m b" "m s";
+  gap:2px 9px;align-items:start;padding:8px 10px;border-radius:10px;
+  background:var(--chip);border:1px solid transparent;font-size:clamp(12.5px,1.3vw,14px);
 }
 .spieler li .m{grid-area:m;width:9px;height:9px;border-radius:50%;background:var(--fc,var(--akzent));align-self:start;margin-top:6px}
-.spieler li .n{grid-area:n;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.spieler li .f{grid-area:f;display:flex;align-items:center;gap:4px;color:var(--akzent);font-variant-numeric:tabular-nums;font-size:12px;font-weight:700}
-.spieler li .f .filz{width:14px;height:14px;box-shadow:0 1px 3px #00000070,inset 0 0 0 1px #ffffff33}
-.spieler li .f .filz::after{inset:2px}
-.spieler li .s{grid-area:s;font-size:11px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.spieler li .n{grid-area:n;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spieler li .b{grid-area:b;display:flex;align-items:center;gap:6px;min-height:24px;color:var(--text);font-size:clamp(12.5px,1.25vw,13.5px);font-weight:600;line-height:1.25}
+.spieler li .b .filzSymbol{width:20px;height:20px;border-radius:50%;flex:0 0 auto;position:relative;background:radial-gradient(circle at 32% 26%,#ffffff80 0%,#0000 46%),var(--fc,var(--akzent));box-shadow:0 2px 5px #00000055,inset 0 0 0 1px #ffffff40,inset 0 -2px 4px #00000026}
+.spieler li .b .filzSymbol::after{content:"";position:absolute;inset:3px;border-radius:50%;border:1px dashed #ffffff99}
+.spieler li .b .filzZahl{color:var(--text);font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;line-height:1}
+.spieler li .s{grid-area:s;font-size:11px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center;line-height:1.3}
 .spieler li.aktiv{background:var(--panel);border-color:var(--akzent);box-shadow:0 0 0 1px var(--akzent) inset}
 .spieler li.aktiv .n{color:var(--akzent)}
 .spieler li.fertig .s{color:var(--gut)}
@@ -349,7 +331,10 @@ html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffff
   .summen{grid-template-columns:repeat(2,1fr)}
   .knoepfe{grid-template-columns:1fr 1fr}
   .wuerfelreihe{gap:8px;width:100%}
-  .spieler li{font-size:12px}
+  .spieler li{font-size:12.5px;padding:8px 9px;gap:2px 8px}
+  .spieler li .b{font-size:12.5px;gap:5px}
+  .spieler li .b .filzSymbol{width:18px;height:18px}
+  .spieler li .b .filzZahl{font-size:14.5px}
   .tisch .so-mehr{min-height:48px;padding:10px 14px;font-size:12.5px}
   .mini,#tgZurueck{min-height:44px}
   .seite{padding-bottom:56px}
@@ -456,7 +441,6 @@ html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffff
         <span class="dran" id="dran">–</span>
       </div>
       <p class="zielzeile" id="zielzeile"></p>
-      <div class="filzreihe" id="filzReihe" aria-label="Bierfilze"></div>
       <div class="wuerfelreihe" id="wuerfel" aria-label="Drei Würfel"></div>
       <div class="summen">
         <div><span class="marke">Punkte</span><b id="wert">0</b></div>
@@ -1111,7 +1095,6 @@ function zeichneTisch() {
   } else {
     dran.textContent = "–"; dran.classList.remove("ich");
   }
-  zeichneFilze();
   zeichneWuerfel();
   const halten = p ? (p.halten || []) : [];
   const offen = p && G.wer === p.id ? (G.wuerfel || []) : [];
@@ -1234,41 +1217,6 @@ function zeichneKnoepfe() {
   drehen.textContent = sechsen === 3 ? "3 SECHSEN → 2 EINSER DREHEN" : "2 SECHSEN → 1 EINS DREHEN";
   document.querySelector(".knoepfe").classList.toggle("hat-drehen", zeigeDrehen);
 }
-function zeichneFilze() {
-  if (!G) return;
-  const reihe = $("filzReihe");
-  reihe.innerHTML = "";
-  const m = document.createElement("span");
-  m.className = "marke";
-  m.textContent = "Bierfilze";
-  reihe.appendChild(m);
-  const neu = {};
-  (G.players || []).forEach((p, i) => {
-    const n = p.deckel || 0;
-    const frisch = n > (letzteFilze[p.id] || 0);
-    for (let k = 0; k < n; k++) {
-      const f = document.createElement("span");
-      f.className = "filz" + (frisch && k === n - 1 ? " neu" : "");
-      f.style.setProperty("--farbe", "var(--f" + (i % 6) + ")");
-      f.title = "Bierfilz von " + p.name;
-      reihe.appendChild(f);
-    }
-    neu[p.id] = n;
-  });
-  letzteFilze = neu;
-  const max = G.filzeMax || 0;
-  for (let i = 0; i < Math.max(0, max - (G.filze || 0)); i++) {
-    const l = document.createElement("span");
-    l.className = "leerfilz";
-    l.textContent = "·";
-    reihe.appendChild(l);
-  }
-  const frei = document.createElement("span");
-  frei.className = "frei";
-  frei.textContent = (G.filze || 0) + " von " + max + " vergeben";
-  reihe.appendChild(frei);
-}
-let letzteFilze = {};
 function fuehrtText() {
   if (!G || G.status === "finished") return "";
   const aktiv = (G.players || []).filter((p) => !p.raus);
@@ -1296,6 +1244,9 @@ function zeichneSpieler() {
   (G.players || []).forEach((p, i) => {
     const li = document.createElement("li");
     li.style.setProperty("--fc", "var(--f" + (i % 6) + ")");
+    li.dataset.spieler = p.id;
+    const anzahl = p.deckel || 0;
+    li.dataset.filze = String(anzahl);
     if (G.status === "active" && i === G.current) li.classList.add("aktiv");
     if (p.fertig && G.status === "active") li.classList.add("fertig");
     if (p.raus) li.classList.add("raus");
@@ -1304,16 +1255,21 @@ function zeichneSpieler() {
     const n = document.createElement("span");
     n.className = "n";
     n.textContent = p.name + (p.id === ICH ? " (Du)" : "");
-    const f = document.createElement("span");
-    f.className = "f";
-    const anzahl = p.deckel || 0;
-    for (let k = 0; k < anzahl; k++) {
-      const puck = document.createElement("span");
-      puck.className = "filz";
-      puck.style.setProperty("--farbe", "var(--f" + (i % 6) + ")");
-      f.appendChild(puck);
-    }
-    f.appendChild(document.createTextNode(anzahl === 0 ? "0" : String(anzahl)));
+    const b = document.createElement("span");
+    b.className = "b";
+    b.dataset.filze = String(anzahl);
+    b.setAttribute("aria-label", p.name + ": Bierfilze: " + anzahl);
+    const symbol = document.createElement("span");
+    symbol.className = "filzSymbol";
+    symbol.setAttribute("aria-hidden", "true");
+    const filzText = document.createElement("span");
+    filzText.className = "filzText";
+    filzText.appendChild(document.createTextNode("Bierfilze: "));
+    const zahl = document.createElement("b");
+    zahl.className = "filzZahl";
+    zahl.textContent = String(anzahl);
+    filzText.appendChild(zahl);
+    b.append(symbol, filzText);
     const s = document.createElement("span");
     s.className = "s";
     if (p.chic) {
@@ -1336,7 +1292,7 @@ function zeichneSpieler() {
     else if (G.status === "active" && i === G.current) text.textContent = p.bot ? "würfelt …" : "ist dran";
     else text.textContent = "wartet";
     s.appendChild(text);
-    li.append(m, n, f, s);
+    li.append(m, n, b, s);
     liste.appendChild(li);
   });
 }

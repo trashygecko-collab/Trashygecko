@@ -7,7 +7,7 @@
 <title>Gecko Runner – TrashyGecko Arcade</title>
 <link rel="stylesheet" href="../../schrift.css">
 <link rel="stylesheet" href="../../spiel-start.css">
-<link rel="stylesheet" href="gecko-runner.css?v=1.1.0">
+<link rel="stylesheet" href="gecko-runner.css?v=1.2.0">
 </head>
 <body data-gr-stil="normal" data-tg-online="geckorunner">
 <!-- Connector-Anbindung: /api/geckorunner. Dieses Spiel ruft den Endpunkt nie selbst auf; die Brücke im Connector vermittelt. -->
@@ -48,7 +48,8 @@
       <div id="gegnerAnzeige" class="gr-gegner" hidden>
         <span class="gr-gegner-punkt" aria-hidden="true"></span>
         <b id="gegnerName">Gegner</b>
-        <span id="gegnerWert">0 m</span>
+        <span id="gegnerWert" class="gr-gegner-wert">0 m</span>
+        <span id="gegnerAbstand" class="gr-gegner-abstand">0 m</span>
         <span id="gegnerStatus" class="gr-gegner-status"></span>
       </div>
       <div id="banner" class="gr-banner" hidden aria-live="polite"></div>
@@ -186,7 +187,7 @@
 <script src="../../stil.js"></script>
 <script src="../../spiel-start.js"></script>
 <script src="js/grafik.js?v=1.1.0"></script>
-<script src="js/spiel.js?v=1.1.0"></script>
+<script src="js/spiel.js?v=1.2.0"></script>
 <script src="../../zurueck.js" data-kein-knopf="1"></script>
 </body>
 </html>

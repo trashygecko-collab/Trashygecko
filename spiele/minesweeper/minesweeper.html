@@ -156,6 +156,7 @@ html[data-stil="maedchen"] .menueleiste{background:#ffeaf3;border-bottom-color:#
 html[data-stil="maedchen"] .menueleiste button{background:#fff6fa;border-color:#ef7aa8;color:#8f2450}
 html[data-stil="maedchen"] .menueleiste .stufeName{color:#8f2450}
 html[data-stil="maedchen"] .menueleiste #btnFlagge.an{border-color:#b06bff;color:#7a2fbf;background:#ffe3ef}
+body.online .menueleiste button{min-height:44px;padding:8px 14px}
 html[data-stil="maedchen"] .kasten{background:#ffd9ec}
 html[data-stil="maedchen"] .spiel{background:#ffeaf3;border-top-color:#fff;border-left-color:#fff;border-right-color:#ef7aa8;border-bottom-color:#ef7aa8}
 html[data-stil="maedchen"] .kopf{border-top-color:#ef7aa8;border-left-color:#ef7aa8;border-right-color:#fff;border-bottom-color:#fff}
@@ -217,6 +218,89 @@ html[data-stil="buben"] #regeln ol{color:#adb4bc}
 html[data-stil="buben"] #regeln b{color:#e6e9ec}
 html[data-stil="buben"] .klein{color:#adb4bc}
 html[data-stil="buben"] a{color:#c8ff3d}
+/* ---- Online ---- */
+.online-start{width:100%;padding:16px;text-align:center;background:linear-gradient(160deg,#0f2b23,#0a211b);
+ border:1px solid #d9bc7c66;border-radius:16px;color:#efe6d2;box-shadow:0 6px 18px #00000055}
+.online-dach{margin:0;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:#a9c3b6}
+.online-start h2{margin:.2em 0 8px;font-size:clamp(18px,5vw,25px);font-weight:normal;letter-spacing:.05em;color:#e8cd8e}
+.online-namen{margin:0 0 10px;font-size:13px;line-height:1.5;color:#a9c3b6}
+.online-variante{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+.online-start .start-wahl{min-height:54px;padding:8px 6px;border-radius:10px;border:1px solid #d9bc7c66;
+ background:#0f2b23;color:#efe6d2;font-family:inherit;font-weight:bold;font-size:clamp(11px,3vw,14px);
+ cursor:pointer;line-height:1.15;overflow-wrap:anywhere}
+.online-start .start-wahl small{display:block;font-size:10px;font-weight:normal;color:#a9c3b6;margin-top:3px}
+.online-start .start-wahl.aktiv{border:2px solid #e8cd8e;background:#3b3221;color:#e8cd8e}
+.online-start .start-wahl:disabled{opacity:.75;cursor:default}
+.online-hinweis{margin:6px 0 0;font-size:12.5px;color:#a9c3b6;min-height:18px}
+.online-leiste{padding:8px 10px;background:#0b241d;border-bottom:1px solid #d9bc7c33;display:grid;gap:6px}
+.online-kopf{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.online-modus{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#e8cd8e}
+.online-kopf button{font-family:inherit;font-size:13px;padding:7px 12px;border-radius:8px;border:1px solid #e8cd8e;
+ background:#e8cd8e;color:#0b241d;cursor:pointer;font-weight:bold;min-height:44px}
+.online-spieler{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.online-spieler .op{display:grid;gap:3px;padding:6px 8px;border:1px solid #d9bc7c44;border-radius:8px;background:#0f2b23;min-width:0}
+.online-spieler .op.du{border-color:#e8cd8e}
+.online-spieler .op-name{font-size:12.5px;color:#efe6d2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.online-spieler .op-zahl{font-size:11px;color:#a9c3b6}
+.online-spieler .op-balken{display:block;height:7px;border-radius:4px;background:#00000055;overflow:hidden}
+.online-spieler .op-balken i{display:block;height:100%;width:0;background:#e8cd8e;transition:width .2s}
+.online-spieler .op.fertig .op-balken i{background:#6dff4a}
+.online-spieler .op.bombe .op-balken i{background:#ff6b5e}
+.online-status{margin:0;font-size:12px;color:#a9c3b6;min-height:16px}
+body.online #btnMenue,body.online #btnNeu,body.online .menueleiste .stufeName{display:none}
+body.online .fuss .zeitgut{display:none}
+html[data-stil="maedchen"] .online-start{background:linear-gradient(160deg,#fffafd,#ffeaf3);border-color:#ffd0e6;color:#3a0f24;box-shadow:0 12px 32px #b52a6340}
+html[data-stil="maedchen"] .online-dach,html[data-stil="maedchen"] .online-namen,html[data-stil="maedchen"] .online-hinweis,html[data-stil="maedchen"] .online-status,html[data-stil="maedchen"] .online-spieler .op-zahl{color:#5b2340}
+html[data-stil="maedchen"] .online-start h2,html[data-stil="maedchen"] .online-modus{color:#6b0d3b}
+html[data-stil="maedchen"] .online-start .start-wahl{background:#fff0f7;border-color:#ffd0e6;color:#3a0f24}
+html[data-stil="maedchen"] .online-start .start-wahl small{color:#5b2340}
+html[data-stil="maedchen"] .online-start .start-wahl.aktiv{background:#efe2ff;border-color:#6b0d3b;color:#6b0d3b}
+html[data-stil="maedchen"] .online-start .start-knopf{background:linear-gradient(#ff9ec4,#ff77ad);border-color:#e2537f;color:#3a0f24}
+html[data-stil="maedchen"] .online-leiste{background:#ffeaf3;border-bottom-color:#ef7aa8}
+html[data-stil="maedchen"] .online-spieler .op{background:#fff6fa;border-color:#ef7aa8}
+html[data-stil="maedchen"] .online-spieler .op.du{border-color:#6b0d3b}
+html[data-stil="maedchen"] .online-spieler .op-name{color:#3a0f24}
+html[data-stil="maedchen"] .online-spieler .op-balken{background:#ffd0e4}
+html[data-stil="maedchen"] .online-spieler .op-balken i{background:#b0286a}
+html[data-stil="maedchen"] .online-kopf button{background:#8f2450;border-color:#8f2450;color:#fff}
+/* Mädchen: Spielfeld im Online-Betrieb klarer trennen, Ergebnis und Mine färben. */
+html[data-stil="maedchen"] body.online .zelle{background:#ffd2e8;border-top-color:#fff4fa;border-left-color:#fff4fa;border-right-color:#cf4e8a;border-bottom-color:#cf4e8a}
+html[data-stil="maedchen"] body.online .zelle.offen{background:#fff8fb;border-color:#f0b9d3}
+html[data-stil="maedchen"] body.online .zelle.mine{background:#fff8fb}
+html[data-stil="maedchen"] body.online .zelle.daneben{background:#e0242f;color:#fff}
+html[data-stil="maedchen"] body.online .zelle.falsch{background:#f3b3ce}
+html[data-stil="maedchen"] .online-spieler .op.fertig{border-color:#2a8f6a;background:#f2fbf7}
+html[data-stil="maedchen"] .online-spieler .op.fertig .op-balken i{background:#2a8f6a}
+html[data-stil="maedchen"] .online-spieler .op.fertig .op-zahl{color:#1f6f52;font-weight:bold}
+html[data-stil="maedchen"] .online-spieler .op.bombe{border-color:#d83a4d;background:#fff2f4}
+html[data-stil="maedchen"] .online-spieler .op.bombe .op-balken i{background:#e0242f}
+html[data-stil="maedchen"] .online-spieler .op.bombe .op-zahl{color:#a3172a;font-weight:bold}
+html[data-stil="buben"] .online-start{background:linear-gradient(160deg,#14161a,#0b0d10);border-color:#2b3038;color:#e6e9ec;box-shadow:0 12px 32px #000000aa}
+html[data-stil="buben"] .online-dach,html[data-stil="buben"] .online-namen,html[data-stil="buben"] .online-hinweis,html[data-stil="buben"] .online-status,html[data-stil="buben"] .online-spieler .op-zahl{color:#adb4bc}
+html[data-stil="buben"] .online-start h2,html[data-stil="buben"] .online-modus{color:#ffffff}
+html[data-stil="buben"] .online-start .start-wahl{background:#191c21;border-color:#2b3038;color:#e6e9ec}
+html[data-stil="buben"] .online-start .start-wahl small{color:#adb4bc}
+html[data-stil="buben"] .online-start .start-wahl.aktiv{background:#12200f;border-color:#6dff4a;color:#c8ff3d}
+html[data-stil="buben"] .online-start .start-knopf{background:#e0242f;border-color:#ff6b74;color:#fff}
+html[data-stil="buben"] .online-leiste{background:#0b0e11;border-bottom-color:#23262c}
+html[data-stil="buben"] .online-spieler .op{background:#16181c;border-color:#2b3540}
+html[data-stil="buben"] .online-spieler .op.du{border-color:#c8ff3d}
+html[data-stil="buben"] .online-spieler .op-name{color:#e6e9ec}
+html[data-stil="buben"] .online-spieler .op-balken{background:#000}
+html[data-stil="buben"] .online-spieler .op-balken i{background:#c8ff3d}
+html[data-stil="buben"] .online-kopf button{background:#c8ff3d;border-color:#c8ff3d;color:#0b0e11}
+html[data-stil="buben"] .online-spieler .op.fertig{border-color:#6dff4a;background:#0f1a0c}
+html[data-stil="buben"] .online-spieler .op.fertig .op-balken i{background:#6dff4a}
+html[data-stil="buben"] .online-spieler .op.fertig .op-zahl{color:#c8ff3d;font-weight:bold}
+html[data-stil="buben"] .online-spieler .op.bombe{border-color:#ff5560;background:#1f1113}
+html[data-stil="buben"] .online-spieler .op.bombe .op-balken i{background:#ff5560}
+html[data-stil="buben"] .online-spieler .op.bombe .op-zahl{color:#ff8a90;font-weight:bold}
+@media(max-width:430px){
+ .online-start{padding:10px;border-radius:14px}
+ .online-start .start-knopf{min-height:44px;padding:11px 20px}
+ .online-spieler{gap:6px}
+ .online-spieler .op{padding:5px 6px}
+}
 /* Lesbarkeit: geprüft 21.11.2026 */
 html[data-stil="buben"] .kopf button{color:#e6e9ec}
 
@@ -281,7 +365,30 @@ html[data-stil="maedchen"] .titelleiste .titel{color:#3a0f24}
  <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
 </section>
 
+<!-- ONLINE: Lobby vor dem Start (beide Namen, Variante, Start nur Gastgeber) -->
+<section class="online-start" id="onlineStart" hidden aria-label="Minensucher online">
+ <p class="online-dach">Minensucher · Online</p>
+ <h2>Gemeinsam oder gegeneinander?</h2>
+ <p class="online-namen" id="onlineNamen"></p>
+ <span class="start-label">VARIANTE</span>
+ <div class="online-variante">
+  <button class="start-wahl aktiv" type="button" id="varGemeinsam" data-variante="gemeinsam" aria-pressed="true">Gemeinsam lösen<small>Ein Feld, ein Fortschritt</small></button>
+  <button class="start-wahl" type="button" id="varGegeneinander" data-variante="gegeneinander" aria-pressed="false">Gegeneinander<small>Gleiches Feld, wer zuerst fertig ist</small></button>
+ </div>
+ <p class="online-hinweis" id="onlineLobbyText" role="status" aria-live="polite">Warte auf die Partie …</p>
+ <button class="start-knopf" id="btnOnlineStart" type="button" hidden>SPIEL STARTEN</button>
+</section>
+
 <main class="fenster" id="spielFeld" hidden>
+
+ <div class="online-leiste" id="onlineLeiste" hidden>
+  <div class="online-kopf">
+   <span class="online-modus" id="onlineModus">Gemeinsam lösen</span>
+   <button id="btnOnlineNeu" type="button" hidden>Neue Runde</button>
+  </div>
+  <div class="online-spieler" id="onlineSpieler"></div>
+  <p class="online-status" id="onlineStatus" role="status" aria-live="polite"></p>
+ </div>
 
  <div class="menueleiste">
   <button id="btnMenue">Menü</button>
@@ -355,6 +462,11 @@ let endeZeit=0;
 let uhr=null;
 let langdruckTimer=null;
 let klickUnterdruecken=false;
+let onlineAktiv=false;
+let onlineSpiel=null;
+let onlineIchId="";
+let onlineName="";
+let onlineMarke="";
 
 const $=id=>document.getElementById(id);
 const brett=$("brett");
@@ -528,6 +640,10 @@ function aufdecken(i){
 }
 
 function flaggeUmschalten(i){
+ if(onlineAktiv){
+  if(onlineSpiel&&onlineSpiel.status==="active"&&onlineMeinSpieler())api.aktion("flagge",{feld:i});
+  return;
+ }
  if(amStart||pausiert||fertig)return;
  const feld=felder[i];
  if(!feld||feld.offen)return;
@@ -601,9 +717,189 @@ function pruefeSieg(){
   mienen:mienen,bestzeit:best[stufe],neueBestzeit:neu});
 }
 
+// ---------------------------------------------------------------- Online
+
+function onlineMeinSpieler(){
+ if(!onlineSpiel)return null;
+ return (onlineSpiel.spieler||[]).find(p=>p.id===onlineIchId)||null;
+}
+function onlineZielZahl(){
+ if(!onlineSpiel)return 0;
+ return Math.max(0,(onlineSpiel.spalten||0)*(onlineSpiel.reihen||0)-(onlineSpiel.minen||0));
+}
+function onlineMinenSet(){
+ const set=new Set();
+ if(onlineSpiel&&Array.isArray(onlineSpiel.minenFelder)){
+  for(const f of onlineSpiel.minenFelder)set.add(Number(f));
+ }
+ return set;
+}
+function onlineZahl(i,mine){
+ const sp=onlineSpiel.spalten||0, rh=onlineSpiel.reihen||0;
+ const x=i%sp, y=Math.floor(i/sp);
+ let n=0;
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+  if(dx===0&&dy===0)continue;
+  const nx=x+dx, ny=y+dy;
+  if(nx<0||ny<0||nx>=sp||ny>=rh)continue;
+  if(mine.has(ny*sp+nx))n++;
+ }
+ return n;
+}
+function onlineVariantenName(v){
+ return v==="gegeneinander"?"Gegeneinander":"Gemeinsam lösen";
+}
+function onlineErgebnisText(){
+ const s=onlineSpiel;
+ if(!s)return "";
+ if(s.variante==="gemeinsam"){
+  if(s.ergebnis==="gewonnen")return "Alle sicheren Felder aufgedeckt – gemeinsam gewonnen!";
+  if(s.ergebnis==="verloren")return "Mine getroffen – gemeinsam verloren.";
+  return "";
+ }
+ if(s.ergebnis==="unentschieden")return "Unentschieden – beide gleichzeitig auf eine Mine getreten.";
+ const sieger=(s.spieler||[]).find(p=>p.id===s.sieger);
+ if(!sieger)return "Runde beendet.";
+ if(sieger.id===onlineIchId)return "Du hast gewonnen!";
+ return sieger.name+" hat gewonnen.";
+}
+function onlineStatusText(){
+ const s=onlineSpiel;
+ if(!s)return "Warte auf die Partie …";
+ if(s.status==="invited")return "Die Partie wurde noch nicht gestartet.";
+ if(s.status==="finished")return onlineErgebnisText();
+ if(s.variante==="gemeinsam")return "Gemeinsam: deckt alle sicheren Felder auf – eine Mine verliert die Runde.";
+ return "Gegeneinander: wer zuerst alle sicheren Felder aufdeckt oder keine Mine trifft, gewinnt.";
+}
+function onlineBrettZeichnen(){
+ if(!onlineSpiel)return;
+ const sp=onlineSpiel.spalten||9, rh=onlineSpiel.reihen||9, gesamt=sp*rh;
+ document.documentElement.style.setProperty("--spalten",sp);
+ const me=onlineMeinSpieler();
+ const offen=(me&&Array.isArray(me.offen))?me.offen:[];
+ const flaggen=(me&&Array.isArray(me.flaggen))?me.flaggen:[];
+ const mine=onlineMinenSet();
+ const beendet=onlineSpiel.status==="finished";
+ const bombeFeld=(typeof onlineSpiel.bombeFeld==="number")?onlineSpiel.bombeFeld:-1;
+ brett.innerHTML="";
+ const fragment=document.createDocumentFragment();
+ for(let i=0;i<gesamt;i++){
+  const el=document.createElement("button");
+  el.type="button"; el.className="zelle"; el.dataset.i=String(i);
+  const istMine=mine.has(i);
+  if(offen[i]){
+   el.classList.add("offen");
+   if(istMine){
+    el.classList.add("mine"); el.textContent="💣";
+    if(i===bombeFeld)el.classList.add("daneben");
+   }else{
+    const n=onlineZahl(i,mine);
+    if(n>0){ el.textContent=ZAHLEN[n]; el.classList.add("n"+n); }
+   }
+  }else if(flaggen[i]){
+   el.textContent="🚩";
+   if(beendet&&!istMine)el.classList.add("falsch");
+  }else if(beendet&&istMine){
+   el.classList.add("offen","mine"); el.textContent="💣";
+   if(i===bombeFeld)el.classList.add("daneben");
+  }
+  fragment.appendChild(el);
+ }
+ brett.appendChild(fragment);
+ let flags=0;
+ for(let i=0;i<flaggen.length;i++)if(flaggen[i])flags++;
+ $("mienenAnzeige").textContent=led((onlineSpiel.minen||0)-flags);
+ $("zeitAnzeige").textContent="000";
+ let gesicht="🙂";
+ if(beendet){
+  const sieg=onlineSpiel.variante==="gemeinsam"?onlineSpiel.ergebnis==="gewonnen":onlineSpiel.sieger===onlineIchId;
+  gesicht=sieg?"😎":"😵";
+ }
+ $("smiley").textContent=gesicht;
+}
+function onlineSpielUebernehmen(spiel,ich){
+ if(!onlineAktiv||!spiel)return;
+ if(ich&&ich.id)onlineIchId=String(ich.id);
+ if(spiel.id&&spiel.id!==onlineMarke)onlineMarke=String(spiel.id);
+ onlineSpiel=spiel;
+ onlineZeichnen();
+}
+function onlineZeichnen(){
+ if(!onlineAktiv)return;
+ document.body.classList.add("online");
+ $("startbildschirm").hidden=true;
+ if(!onlineSpiel){
+  $("onlineStart").hidden=false;
+  $("spielFeld").hidden=true;
+  $("onlineNamen").textContent=onlineName?"Angemeldet als "+onlineName:"Warte auf die Partie …";
+  $("onlineLobbyText").textContent="Warte auf die Partie …";
+  $("btnOnlineStart").hidden=true;
+  return;
+ }
+ const s=onlineSpiel;
+ const me=onlineMeinSpieler();
+ const host=s.hostId===onlineIchId;
+ const spieler=s.spieler||[];
+ const lobby=s.status==="invited";
+ $("onlineStart").hidden=!lobby;
+ $("spielFeld").hidden=lobby;
+ if(lobby){
+  $("onlineLeiste").hidden=true;
+  const namen=spieler.map(p=>p.id===onlineIchId?(p.name+" (Du)"):p.name);
+  if(namen.length<2)namen.push("Wartet auf zweiten Spieler …");
+  $("onlineNamen").textContent=namen.join("  ·  ");
+  for(const paar of [["varGemeinsam","gemeinsam"],["varGegeneinander","gegeneinander"]]){
+   const k=$(paar[0]);
+   const an=s.variante===paar[1];
+   k.classList.toggle("aktiv",an);
+   k.setAttribute("aria-pressed",an?"true":"false");
+   k.disabled=!(host&&me);
+  }
+  let text="";
+  if(!me)text="Du schaust nur zu.";
+  else if(host&&spieler.length<2)text="Du bist Gastgeber – warte auf den zweiten Spieler.";
+  else if(host)text="Du bist Gastgeber: Variante wählen und starten.";
+  else text="Warte auf den Start durch den Gastgeber.";
+  $("onlineLobbyText").textContent=text;
+  $("btnOnlineStart").hidden=!(host&&me&&spieler.length>=2);
+  return;
+ }
+ const stufeName=(STUFEN[s.stufe]&&STUFEN[s.stufe].name)||"";
+ $("onlineModus").textContent=onlineVariantenName(s.variante)+(stufeName?" · "+stufeName:"");
+ $("btnOnlineNeu").hidden=s.status!=="finished";
+ const ziel=onlineZielZahl();
+ const box=$("onlineSpieler");
+ box.innerHTML="";
+ for(const p of spieler){
+  const op=document.createElement("div");
+  op.className="op"+(p.id===onlineIchId?" du":"")+(p.fertig?" fertig":"")+(p.bombe?" bombe":"");
+  const name=document.createElement("span");
+  name.className="op-name";
+  name.textContent=p.name+(p.id===onlineIchId?" (Du)":"");
+  const zahl=document.createElement("span");
+  zahl.className="op-zahl";
+  let zusatz="";
+  if(p.bombe)zusatz=" · Mine";
+  else if(p.fertig&&s.status==="finished")zusatz=" · fertig";
+  zahl.textContent=(p.fortschritt||0)+" / "+ziel+" Felder"+zusatz;
+  const balken=document.createElement("span");
+  balken.className="op-balken";
+  const fuell=document.createElement("i");
+  fuell.style.width=(ziel>0?Math.min(100,Math.round((p.fortschritt||0)/ziel*100)):0)+"%";
+  balken.appendChild(fuell);
+  op.appendChild(name); op.appendChild(zahl); op.appendChild(balken);
+  box.appendChild(op);
+ }
+ $("onlineStatus").textContent=onlineStatusText();
+ $("hinweis").textContent=onlineStatusText();
+ $("onlineLeiste").hidden=false;
+ onlineBrettZeichnen();
+}
+
 // ---------------------------------------------------------------- Zeichnen
 
 function zeichne(explodiert){
+ if(onlineAktiv){ onlineBrettZeichnen(); return; }
  brett.innerHTML="";
  const fragment=document.createDocumentFragment();
  felder.forEach((feld,i)=>{
@@ -664,6 +960,15 @@ brett.addEventListener("click",e=>{
  if(!el)return;
  if(klickUnterdruecken){ klickUnterdruecken=false; return; }
  const i=Number(el.dataset.i);
+ if(onlineAktiv){
+  if(!onlineSpiel||onlineSpiel.status!=="active")return;
+  const me=onlineMeinSpieler();
+  if(!me)return;
+  if(flaggenModus)api.aktion("flagge",{feld:i});
+  else if(me.offen&&me.offen[i])api.aktion("nachbarn",{feld:i});
+  else api.aktion("oeffnen",{feld:i});
+  return;
+ }
  if(flaggenModus)flaggeUmschalten(i);
  else if(felder[i].offen)zahlOeffnen(i);
  else aufdecken(i);
@@ -746,7 +1051,7 @@ const api=Object.freeze({
   if(typeof k!=="object"||Array.isArray(k))return abweisung("konfiguration-muss-objekt-sein");
 
   for(const feld in k){
-   if(feld!=="stil"&&feld!=="stufe")return abweisung("unbekanntes-feld",{feld:feld});
+   if(feld!=="stil"&&feld!=="stufe"&&feld!=="online")return abweisung("unbekanntes-feld",{feld:feld});
   }
 
   let stil=null, st=null;
@@ -768,6 +1073,34 @@ const api=Object.freeze({
    return {ok:true,stil:stil,nurAnsicht:true};
   }
 
+  if(k.online!==undefined){
+   if(k.online===null||typeof k.online!=="object"||Array.isArray(k.online)){
+    return abweisung("online-muss-objekt-sein");
+   }
+   if(onlineAktiv){
+    if(k.online.id)onlineIchId=String(k.online.id);
+    if(k.online.name)onlineName=String(k.online.name);
+    const marke=k.online.marke?String(k.online.marke):onlineMarke;
+    if(marke!==onlineMarke){ onlineMarke=marke; onlineSpiel=null; }
+    onlineZeichnen();
+    return {ok:true,online:true,stil:stil||aktStil()};
+   }
+   onlineAktiv=true;
+   onlineSpiel=null;
+   onlineMarke=k.online.marke?String(k.online.marke):"";
+   onlineIchId=k.online.id?String(k.online.id):"";
+   onlineName=k.online.name?String(k.online.name):"";
+   taktStoppen();
+   document.body.classList.add("online");
+   $("startbildschirm").hidden=true;
+   $("onlineLeiste").hidden=true;
+   $("onlineStart").hidden=false;
+   $("spielFeld").hidden=true;
+   onlineZeichnen();
+   return {ok:true,online:true,stil:stil||aktStil()};
+  }
+  if(onlineAktiv)return {ok:true,nurAnsicht:true,stil:stil||aktStil()};
+
   if(!amStart)return abweisung("spiel-laeuft");
 
   const s=st||stufe;
@@ -784,6 +1117,10 @@ const api=Object.freeze({
  },
 
  einstellungen:function(){
+  if(onlineAktiv){
+   return {betrieb:"online",online:true,stil:aktStil(),stile:STIL_NAMEN.slice(),
+    flaggenModus:flaggenModus,variante:onlineSpiel?onlineSpiel.variante:null};
+  }
   return {
    betrieb:"lokal",
    stufe:stufe,
@@ -800,6 +1137,12 @@ const api=Object.freeze({
  },
 
  zustand:function(){
+  if(onlineAktiv){
+   return {betrieb:"online",online:true,
+    laeuft:!!(onlineSpiel&&onlineSpiel.status==="active"),pausiert:false,
+    startbildschirm:false,beendet:!!(onlineSpiel&&onlineSpiel.status==="finished"),
+    spiel:onlineSpiel,ich:{id:onlineIchId,name:onlineName},flaggenModus:flaggenModus,stil:aktStil()};
+  }
   const best=bestzeitenLaden()[stufe];
   return {
    betrieb:"lokal",
@@ -829,11 +1172,13 @@ const api=Object.freeze({
  },
 
  startbildschirm:function(){
+  if(onlineAktiv)return abweisung("online-partie-laeuft");
   if(!amStart)return abweisung("spiel-laeuft");
   return startbildschirmZeigen();
  },
 
  stop:function(){
+  if(onlineAktiv)return abweisung("online-partie-laeuft");
   startbildschirmZeigen();
   return {ok:true};
  },
@@ -869,6 +1214,40 @@ const api=Object.freeze({
   if(typeof name!=="string"||!name)return abweisung("unbekannte-aktion");
   if(daten!==undefined&&(typeof daten!=="object"||daten===null||Array.isArray(daten))){
    return abweisung("daten-muessen-objekt-sein");
+  }
+
+  if(onlineAktiv){
+   if(name==="stand"){
+    const nutz=daten||{};
+    if(nutz.ich&&nutz.ich.id)onlineIchId=String(nutz.ich.id);
+    if(nutz.spiel)onlineSpielUebernehmen(nutz.spiel,nutz.ich);
+    else onlineZeichnen();
+    return {ok:true,online:true};
+   }
+   if(name==="oeffnen"||name==="flagge"||name==="nachbarn"){
+    if(!onlineSpiel||onlineSpiel.status!=="active"||!onlineMeinSpieler())return abweisung("aktion-nicht-erlaubt");
+    const feld=Number(daten&&daten.feld);
+    if(!Number.isInteger(feld))return abweisung("feld-muss-ganzzahl-sein");
+    emit(name,{feld:feld});
+    return {ok:true,online:true};
+   }
+   if(name==="variante"){
+    const v=(daten&&daten.variante)==="gegeneinander"?"gegeneinander":"gemeinsam";
+    if(!onlineSpiel||onlineSpiel.status!=="invited"||onlineSpiel.hostId!==onlineIchId)return abweisung("aktion-nicht-erlaubt");
+    emit("variante",{variante:v});
+    return {ok:true,online:true};
+   }
+   if(name==="start"){
+    if(!onlineSpiel||onlineSpiel.status!=="invited"||onlineSpiel.hostId!==onlineIchId)return abweisung("aktion-nicht-erlaubt");
+    emit("start",{});
+    return {ok:true,online:true};
+   }
+   if(name==="neu"||name==="weiter"){
+    if(!onlineSpiel||onlineSpiel.status!=="finished")return abweisung("aktion-nicht-erlaubt");
+    emit("neu",{});
+    return {ok:true,online:true};
+   }
+   return abweisung("unbekannte-aktion");
   }
 
   if(name==="oeffnen"){
@@ -938,6 +1317,11 @@ $("btnFlagge").addEventListener("click",function(){
  $("btnFlagge").textContent=flaggenModus?"🚩 Flaggen an":"🚩 Flaggen";
 });
 $("smiley").addEventListener("click",function(){ api.aktion("neu"); });
+for(const k of document.querySelectorAll("#onlineStart [data-variante]")){
+ k.addEventListener("click",function(){ api.aktion("variante",{variante:k.dataset.variante}); });
+}
+$("btnOnlineStart").addEventListener("click",function(){ api.aktion("start"); });
+$("btnOnlineNeu").addEventListener("click",function(){ api.aktion("neu"); });
 
 for(const k of document.querySelectorAll("#stufeWahl [data-stufe]")){
  k.addEventListener("click",function(){

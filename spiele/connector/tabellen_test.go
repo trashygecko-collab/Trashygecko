@@ -40,6 +40,7 @@ var spielFeld = map[string]string{
 	"chicago":          "Chicago",
 	"shipcrew":         "ShipCrew",
 	"halma":            "Halma",
+	"minensucher":      "Minensucher",
 	"risiko":           "Risiko",
 	"labyrinth":        "Labyrinth",
 	"schach":           "Schach",

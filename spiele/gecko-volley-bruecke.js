@@ -145,6 +145,11 @@
    api = spiel.api;
    fenster = spiel.fenster;
    try { spiel.api.start({ stil: thema(), online: {} }); } catch (e) {}
+   // Beim Öffnen im Connector liegt der Fokus noch im Elternfenster. Ohne
+   // diesen Fokus kommen Tastendrücke nicht im Spielrahmen an, bis man
+   // hineinklickt. Nur beim ersten Start je Dokument setzen, damit der
+   // Chatfokus danach nicht bei jedem Abgleich gestohlen wird.
+   setTimeout(() => { try { spiel.fenster.focus(); } catch (e) {} }, 0);
   }
   zuhoeren(spiel);
   return true;

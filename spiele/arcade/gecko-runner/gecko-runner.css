@@ -121,6 +121,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gr-gold);outline-of
 }
 .gr-gegner b{letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;max-width:190px}
 .gr-gegner-punkt{width:9px;height:9px;border-radius:50%;background:#7fe6ff;box-shadow:0 0 10px #7fe6ff}
+.gr-gegner-wert{color:#d6fbff}
+.gr-gegner-abstand{color:#bff4ff;font-weight:800;font-variant-numeric:tabular-nums;padding:1px 7px;border-radius:999px;background:#103945;border:1px solid #7fe6ff55}
 .gr-gegner-status{color:#ffd7a1;font-weight:700}
 .gr-gegner.gestorben .gr-gegner-punkt{background:#ff7b7b;box-shadow:0 0 10px #ff7b7b}
 .gr-gegner.fuehrt{border-color:#ffe08a}
@@ -281,8 +283,9 @@ body.ist-vollbild .gr-rahmen,body.vollbild-an .gr-rahmen{
   .gr-klein{padding:7px 8px!important;font-size:10px!important}
   .gr-hud-mitte{display:none}
   .gr-hud-block strong{font-size:22px}
-  .gr-gegner{top:clamp(48px,11vw,62px);font-size:11px;padding:4px 9px}
-  .gr-gegner b{max-width:110px}
+  .gr-gegner{top:clamp(48px,11vw,62px);font-size:11px;padding:4px 9px;max-width:96%}
+  .gr-gegner b{max-width:90px}
+  .gr-gegner-wert{display:none}
   .gr-rahmen{border-radius:10px}
   .gr-start-text{font-size:12px}
   .gr-start-titel{font-size:clamp(28px,9vw,44px)}

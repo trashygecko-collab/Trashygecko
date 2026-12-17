@@ -274,6 +274,7 @@ type Room struct {
 	Chicago         *ChicagoGame     // Chicago (Würfelspiel mit Bierfilzen)
 	ShipCrew        *ShipCrewGame    // Schiffe versenken (Ship Captain Crew, Würfel)
 	Halma           *HalmaGame       // Halma (klassisch, Stern, Sprung)
+	Minensucher     *MinensucherGame // Minensucher (gemeinsam / gegeneinander)
 	Schach          *ChessGame
 	Go              *GoGame
 	Backgammon      *BackgammonGame

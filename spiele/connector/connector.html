@@ -1196,8 +1196,12 @@ let aktivesSpielId="";
 let einladungsSpiele=new Set();
 // Kennungen der Partien, die der Raum gerade führt (Feld "spiele" im
 // zentralen Ruf). Das ist die einzige Stelle, die auch eine fremd eröffnete
-// Partie ohne Einladung und ohne offenes Spielfenster kennt.
+// Partie ohne Einladung und ohne offenes Spielfenster kennt. "verlauf" hält
+// nur beendete Partien für den Endstand-Abgleich; "meineSpiele" nennt die
+// eigenen Partien für das geordnete Verlassen beim Spielwechsel.
 let raumSpiele=[];
+let raumVerlauf=[];
+let meineSpiele=[];
 let currentPlayersList=[];
 // Wer zählt als da? Der Server markiert Spieler, die nur noch im Raum
 // stehen (kein Lebenszeichen mehr oder Tab im Hintergrund) mit
@@ -1740,22 +1744,33 @@ function zentralePartienZeichnen(){
   }
  }
 }
-// „Schließen“ beendet die Partie über den bestehenden Weg (/api/leave): Der
-// Spieler bleibt im Raum, nur sein Spiel endet. Danach ist die Zeile weg.
+// „Schließen“ verlässt gezielt diese Partie über /api/leave (Feld "spiel"):
+// Der Spieler wird aus ihr entfernt, leere Spielstände und offene Tische
+// verschwinden serverseitig. Andere Partien im Raum bleiben unberührt.
 async function partieSchliessen(def){
  if(!def||!activeRoom||!sessionID)return;
+ let daten=null;
  try{
   const r=await fetch("/api/leave?room="+encodeURIComponent(activeRoom),{
    method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({id:sessionID})
+   body:JSON.stringify({id:sessionID,spiel:def.id})
   });
   if(!r.ok){ throw new Error((await r.text()).trim()||"Schließen fehlgeschlagen."); }
+  try{ daten=await r.json(); }catch(e){ daten=null; }
  }catch(e){
   zeigeSpielHinweis(String(e&&e.message||e));
   return;
  }
+ if(daten&&(daten.left||daten.ended)){
+  meineSpiele=(meineSpiele||[]).filter(x=>x!==def.id);
+  if(daten.ended){
+   raumSpiele=(raumSpiele||[]).filter(x=>x!==def.id);
+   raumVerlauf=(raumVerlauf||[]).filter(x=>x!==def.id);
+  }
+ }
  // Nur das Brett dieser Partie schließen – ein anderes offenes Spiel bleibt.
  if(typeof framePartie!=="undefined"&&framePartie&&framePartie.gameId===def.id)rahmenLeeren();
+ zentraleZeichnen();
  try{ await synchronisieren(); }catch(e){}
  zentraleZeichnen();
 }
@@ -2535,6 +2550,8 @@ async function synchronisieren(){
  const d=await zustandHolen();
  if(!d)return;
  if(Array.isArray(d.spiele))raumSpiele=d.spiele;
+ raumVerlauf=Array.isArray(d.verlauf)?d.verlauf:[];
+ if(Array.isArray(d.meineSpiele))meineSpiele=d.meineSpiele;
  // Ein anderer Startzeitpunkt heißt: Der Server wurde neu gestartet. Sein
  // Speicher ist leer – Chat und Partie von vorher gibt es nicht mehr. Das
  // wird gesagt, statt einen toten Rahmen weiterlaufen zu lassen.
@@ -2753,6 +2770,7 @@ let currentTTTGame=null;
 let currentVGGame=null;
 let currentDameGame=null;
 let currentHalmaGame=null;
+let currentMinensucherGame=null;
 let currentMMGame=null;
 let currentMemoryGame=null;
 let currentPaareGame=null;
@@ -2962,7 +2980,7 @@ async function gameApiAction(gameId, action, data={}){
 // steht (siehe SUPPORTED_GAMES).
 const SPIEL_ABFRAGEN={
  tictactoe:()=>BRUECKE_TICTACTOE.refresh(), viergewinnt:()=>BRUECKE_VIERGEWINNT.refresh(),
- dame:()=>BRUECKE_DAME.refresh(), halma:()=>BRUECKE_HALMA.refresh(),
+ dame:()=>BRUECKE_DAME.refresh(), halma:()=>BRUECKE_HALMA.refresh(), minensucher:()=>BRUECKE_MINENSUCHER.refresh(),
  paare:refreshPaare, menschaerger:refreshMaen, kaesekaestche:refreshKaese,
  sim:refreshSim, tetris:refreshTetris, kalaha:refreshKalaha,
  streichholzspiel:refreshStreichholz, muehle:()=>BRUECKE_MUEHLE.refresh(), reversi:()=>BRUECKE_REVERSI.refresh(),
@@ -3001,6 +3019,8 @@ async function refreshGames(players){
  // Partie bei create/start selbst ein und merkt sie zehn Minuten – eine eigene
  // Frist braucht die Seite dafür nicht.
  for(const id of raumSpiele)ids.add(id);
+ // Beendete Partien bleiben im Verlauf kurz für den Endstand-Abgleich.
+ for(const id of raumVerlauf)ids.add(id);
  spieleAbfrageLaeuft=true;
  try{
   // Ein einzelnes Spiel darf den Durchlauf nicht aufhalten.
@@ -3068,6 +3088,7 @@ function gameStateFor(gameId){
  if(gameId==="gaensespiel")return currentGaenseGame;
  if(gameId==="doodlejump")return currentDoodleGame;
  if(gameId==="risiko")return currentRisikoGame;
+ if(gameId==="minensucher")return currentMinensucherGame;
  if(currentWuerfelGames[gameId])return currentWuerfelGames[gameId];
  if(gameId==="quizshow")return currentQuizGame;
  if(gameId==="tictactoe")return currentTTTGame;
@@ -5062,6 +5083,73 @@ const BRUECKE_HALMA = TGBruecke.anmelden({
   const knoepfe = [];
   if (game.hostId === sessionID) knoepfe.push({ text: "Spiel starten", start: true, ausfuehren: () => BRUECKE_HALMA.senden("start", {}) });
   knoepfe.push({ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("halma"), null, "online") });
+  return knoepfe;
+ }
+});
+
+/* Minensucher über die generische Brücke: Die Partie liegt auf dem Server;
+   beide Spieler bekommen dasselbe, einmal erzeugte Minenfeld. Die Seite zeigt
+   den Stand über aktion("stand") und meldet ihre Absichten als
+   minensucher:oeffnen / :flagge / :nachbarn / :variante / :start / :neu. */
+const BRUECKE_MINENSUCHER = TGBruecke.anmelden({
+ id: "minensucher", api: "/api/minensucher", spielName: "Minensucher", praefix: "minensucher", statusId: "minensucher",
+ takt: { spiel: 1000 },
+ aktionen: {
+  create: { aktion: "create", daten: d => ({ variante: d.variante || "gemeinsam", stufe: d.stufe || "anfaenger" }) },
+  beitreten: "join",
+  start: "start",
+  oeffnen: { aktion: "oeffnen", daten: d => ({ feld: Number(d.feld) }) },
+  flagge: { aktion: "flagge", daten: d => ({ feld: Number(d.feld) }) },
+  nachbarn: { aktion: "nachbarn", daten: d => ({ feld: Number(d.feld) }) },
+  variante: { aktion: "variante", daten: d => ({ variante: d.variante }) },
+  neu: "reset"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
+ vorStand: (api, game) => {
+  const meiner = game && (game.spieler || []).some(p => p.id === sessionID);
+  if (!meiner) return false;
+  api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: game.id || "" } });
+  return true;
+ },
+ stand: game => {
+  currentMinensucherGame = game;
+  if (!game || !(game.spieler || []).some(p => p.id === sessionID)) return null;
+  return { spiel: game, ich: { id: sessionID } };
+ },
+ ohneStand: () => ({
+  text: "Minensucher: noch keine Partie im Raum.",
+  knoepfe: [{ text: "Partie eröffnen", ausfuehren: () => BRUECKE_MINENSUCHER.senden("create", spielEinstellungen("minensucher")) }]
+ }),
+ status: (game, ich, liste) => {
+  const spieler = liste || game.spieler || [];
+  const ziel = Math.max(0, (game.spalten || 0) * (game.reihen || 0) - (game.minen || 0));
+  const stand = p => (p.name || "?") + " " + (p.fortschritt || 0) + "/" + ziel;
+  if (game.status === "active") {
+   const art = game.variante === "gegeneinander" ? "Gegeneinander" : "Gemeinsam";
+   const wer = spieler.length >= 2 ? spieler.map(stand).join(" · ") : "";
+   return "Minensucher läuft – " + art + (wer ? " · " + wer : "") + ".";
+  }
+  if (game.status === "finished") {
+   if (game.ergebnis === "unentschieden") return "Minensucher beendet – unentschieden, beide gleichzeitig auf eine Mine.";
+   if (game.variante === "gemeinsam") return game.ergebnis === "gewonnen" ? "Minensucher beendet – gemeinsam gewonnen!" : "Minensucher beendet – gemeinsam verloren.";
+   const sieger = spieler.find(p => p.id === game.sieger);
+   return "Minensucher beendet – " + (sieger ? sieger.name + " gewinnt" : "kein Sieger") + ".";
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const liste = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("minensucher"), null, "online") }];
+  if (game.status === "finished") liste.push({ text: "Neue Runde", ausfuehren: () => BRUECKE_MINENSUCHER.senden("reset", {}) });
+  return liste;
+ },
+ lobbyStatus: game => "Minensucher: " + (game.spieler || []).length + " von 2 am Tisch – " + (game.variante === "gegeneinander" ? "Gegeneinander" : "Gemeinsam lösen") + ".",
+ lobbyKnoepfe: (game, ich) => {
+  const meiner = (game.spieler || []).some(p => p.id === sessionID);
+  if (!meiner) return lobbyKnoepfe("minensucher", null);
+  const knoepfe = [];
+  if (game.hostId === sessionID) knoepfe.push({ text: "Spiel starten", start: true, ausfuehren: () => BRUECKE_MINENSUCHER.senden("start", {}) });
+  knoepfe.push({ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("minensucher"), null, "online") });
   return knoepfe;
  }
 });
@@ -7892,7 +7980,7 @@ function onlineTaktsStoppen(){
  BRUECKE_UNO.taktStoppen(); BRUECKE_SCHWIMMEN.taktStoppen();
  BRUECKE_MAEXCHEN.taktStoppen(); BRUECKE_ARSCHLOCH.taktStoppen(); BRUECKE_SKYJO.taktStoppen(); BRUECKE_DOODLE.taktStoppen();
  BRUECKE_REVERSI.taktStoppen(); BRUECKE_MASTERMIND.taktStoppen(); BRUECKE_BINGO.taktStoppen(); BRUECKE_PIG.taktStoppen(); BRUECKE_ZEHNTAUSEND.taktStoppen(); quizshowTaktStoppen();
- streichholzTaktStoppen(); BRUECKE_MUEHLE.taktStoppen(); BRUECKE_DAME.taktStoppen(); BRUECKE_HALMA.taktStoppen();
+ streichholzTaktStoppen(); BRUECKE_MUEHLE.taktStoppen(); BRUECKE_DAME.taktStoppen(); BRUECKE_HALMA.taktStoppen(); BRUECKE_MINENSUCHER.taktStoppen();
  BRUECKE_DOMINO.taktStoppen(); BRUECKE_GAENSE.taktStoppen();
  if(typeof labTakt!=="undefined"&&labTakt){clearInterval(labTakt);labTakt=0;}
  if(typeof malTakt!=="undefined"&&malTakt){clearInterval(malTakt);malTakt=0;}
@@ -8153,7 +8241,52 @@ function chatBedienungEinrichten(){
  if(zu)zu.addEventListener("click",()=>TGMobil.chatSchliessen());
 }
 
-function spielOeffnen(name,url,info){
+// Eigene Partien, die beim Öffnen eines anderen Spiels verlassen werden
+// müssen. Der Server nennt sie in "meineSpiele"; örtliche Fenster und offene
+// Tische ergänzen den Stand, bevor der nächste Statusruf da ist.
+function eigeneOffeneSpiele(){
+ const ids=new Set();
+ (meineSpiele||[]).forEach(id=>{ if(id&&id!=="malen")ids.add(id); });
+ if(typeof framePartie!=="undefined"&&framePartie&&framePartie.modus==="online"&&framePartie.gameId&&framePartie.gameId!=="malen")ids.add(framePartie.gameId);
+ if(aktivesSpielId&&aktivesSpielId!=="malen")ids.add(aktivesSpielId);
+ (currentPlayersList||[]).forEach(p=>{ if(p&&p.id===sessionID&&p.spiel&&p.spiel!=="malen")ids.add(p.spiel); });
+ (angebote||[]).forEach(a=>{
+  if(!a||!a.game||a.game==="malen")return;
+  if(a.vonId===sessionID)ids.add(a.game);
+  else if(Array.isArray(a.sitze)&&a.sitze.indexOf(sessionID)>=0)ids.add(a.game);
+ });
+ return [...ids];
+}
+
+async function spielWechselVorbereiten(zielId, zielModus){
+ if(!activeRoom||!sessionID)return false;
+ const online=zielModus==="online";
+ const alt=eigeneOffeneSpiele().filter(id=>id&&(id!==zielId||!online));
+ let geaendert=false;
+ for(const id of alt){
+  try{
+   const r=await fetch("/api/leave?room="+encodeURIComponent(activeRoom),{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({id:sessionID,spiel:id})
+   });
+   if(!r.ok)continue;
+   let d=null;
+   try{ d=await r.json(); }catch(e){ d=null; }
+   geaendert=true;
+   meineSpiele=(meineSpiele||[]).filter(x=>x!==id);
+   if(d&&d.ended){
+    raumSpiele=(raumSpiele||[]).filter(x=>x!==id);
+    raumVerlauf=(raumVerlauf||[]).filter(x=>x!==id);
+   }
+   if(typeof framePartie!=="undefined"&&framePartie&&framePartie.gameId===id)rahmenLeeren();
+   zentraleZeichnen();
+  }catch(e){}
+ }
+ return geaendert;
+}
+
+async function spielOeffnen(name,url,info){
+ await spielWechselVorbereiten(info&&info.gameId?String(info.gameId):"",(info&&info.modus)||"");
  const rahmen=document.getElementById("spielRahmen");
  url=mitHerkunft(url);
  if(rahmen.getAttribute("src")!==url||!document.body.classList.contains("spiel-offen"))spielStilVorgabeOffen=true;
@@ -8197,7 +8330,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Halma","Domino","Gaensespiel","Kniffel","ShipCaptainCrew","Arschloch","Baccara","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen","Maexchen","Bingo","SameGame","Sokoban","Sudoku","SteineSolitaer","Streichholz","Acia","BubbleShooter","FlappyBird","Snake","SpaceInvaders","Tetris","Tron","Flipper","Bomberman","Labyrinth","LabyrinthPlus","TowerBloxx","Durst","Rotlicht"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Muehle","Dame","Schach","Go","Reversi","Halma","Minensucher","Domino","Gaensespiel","Kniffel","ShipCaptainCrew","Arschloch","Baccara","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen","Maexchen","Bingo","SameGame","Sokoban","Sudoku","SteineSolitaer","Streichholz","Acia","BubbleShooter","FlappyBird","Snake","SpaceInvaders","Tetris","Tron","Flipper","Bomberman","Labyrinth","LabyrinthPlus","TowerBloxx","Durst","Rotlicht"];
 
 /* Der Stil ist nur die Startvorgabe des Connectors. Die Online-Brücken rufen
    start({stil}) bei jeder Zustandsaktualisierung erneut auf; ohne diese Sperre
@@ -8934,6 +9067,7 @@ function rahmenLeeren(){
  streichholzTaktStoppen();
  BRUECKE_DAME.taktStoppen();
  BRUECKE_HALMA.taktStoppen();
+ BRUECKE_MINENSUCHER.taktStoppen();
  schachTaktStoppen();
  BRUECKE_BACKGAMMON.taktStoppen();
  BRUECKE_GO.taktStoppen();
@@ -9036,7 +9170,7 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 document.getElementById("spielRahmen").addEventListener("load", () => {
  stilAnSpiel();
  if(onlineModusAktiv()){
-  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); BRUECKE_MASTERMIND.an(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); BRUECKE_CHICAGO.an(); BRUECKE_KNIFFEL.an(); BRUECKE_SHIPCREW.an(); quizshowBrueckeAn(); BRUECKE_ARSCHLOCH.an(); BRUECKE_BACCARA.an(); BRUECKE_MAUMAU.an(); BRUECKE_POKER.an(); BRUECKE_SECHSUNDSECHZIG.an(); BRUECKE_SIEBZEHN.an(); BRUECKE_SCHWIMMEN.an(); BRUECKE_MAEXCHEN.an(); BRUECKE_BINGO.an(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); BRUECKE_SKYJO.an(); BRUECKE_UNO.an(); BRUECKE_DOODLE.an(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); BRUECKE_BACKGAMMON.an(); BRUECKE_GO.an(); BRUECKE_REVERSI.an();
+  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); BRUECKE_MASTERMIND.an(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); BRUECKE_CHICAGO.an(); BRUECKE_KNIFFEL.an(); BRUECKE_SHIPCREW.an(); quizshowBrueckeAn(); BRUECKE_ARSCHLOCH.an(); BRUECKE_BACCARA.an(); BRUECKE_MAUMAU.an(); BRUECKE_POKER.an(); BRUECKE_SECHSUNDSECHZIG.an(); BRUECKE_SIEBZEHN.an(); BRUECKE_SCHWIMMEN.an(); BRUECKE_MAEXCHEN.an(); BRUECKE_BINGO.an(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); BRUECKE_SKYJO.an(); BRUECKE_UNO.an(); BRUECKE_DOODLE.an(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_MINENSUCHER.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); BRUECKE_BACKGAMMON.an(); BRUECKE_GO.an(); BRUECKE_REVERSI.an();
  }else{
   // Lokal: kein Online-Takt darf im Hintergrund weiterfragen.
   onlineTaktsStoppen();
@@ -9341,6 +9475,6 @@ zentraleAufbau();
 <script src="/spiele/pong-bruecke.js"></script>
 <script src="/spiele/gecko-volley-bruecke.js"></script>
 <script src="/spiele/gecko-reborn-bruecke.js?v=2.2.0"></script>
-<script src="/spiele/gecko-runner-bruecke.js?v=1.0.0"></script>
+<script src="/spiele/gecko-runner-bruecke.js?v=1.1.0"></script>
 </body>
 </html>

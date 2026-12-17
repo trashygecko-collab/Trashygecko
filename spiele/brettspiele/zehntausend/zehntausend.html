@@ -1701,18 +1701,18 @@ function handelnErlaubt(vonBot) {
 function darfWeiter(vonBot) {
   if (!handelnErlaubt(vonBot) || S.wuerfe === 0) return false;
   // Alle sechs liegen: sie kommen zurück, auch ohne neue Markierung.
-  if (allesVerbraucht()) return true;
+  if (wertungJetzt().alle) return true;
   // Ein Wurf darf nur weitergehen, wenn mindestens ein Würfel dieses
   // Wurfs tatsächlich gewertet und damit beiseitegelegt wurde. Eine
   // liegende Eins oder Fünf allein reicht nicht, solange sie nicht
   // markiert ist.
-  if (S.wurfPunkte <= 0) return false;
-  return freieWuerfel().length > 0;
+  if (wertungJetzt().wurfPunkte <= 0) return false;
+  return wertungJetzt().gesichert.some((s) => !s);
 }
 
 function darfSichern(vonBot) {
   if (!handelnErlaubt(vonBot) || S.wuerfe === 0) return false;
-  return S.zugPunkte >= EINSTIEG;
+  return wertungJetzt().zugPunkte >= EINSTIEG;
 }
 
 /* ============================================================
@@ -1801,17 +1801,18 @@ function zeichne() {
     else if (haken) haken.remove();
   });
 
+  const vorschau = wertungJetzt();
   const konto = p ? p.punkte : 0;
-  $("wertWurf").textContent = S.wurfPunkte.toLocaleString("de-DE");
-  $("wertZug").textContent = S.zugPunkte.toLocaleString("de-DE");
+  $("wertWurf").textContent = vorschau.wurfPunkte.toLocaleString("de-DE");
+  $("wertZug").textContent = vorschau.zugPunkte.toLocaleString("de-DE");
   $("wertKonto").textContent = konto.toLocaleString("de-DE");
   $("wertZiel").textContent = ZIEL.toLocaleString("de-DE");
-  if (S.wurfPunkte !== letzteWerte.wurf) pulsieren($("wertWurf").parentElement);
-  if (S.zugPunkte !== letzteWerte.zug) pulsieren($("wertZug").parentElement);
+  if (vorschau.wurfPunkte !== letzteWerte.wurf) pulsieren($("wertWurf").parentElement);
+  if (vorschau.zugPunkte !== letzteWerte.zug) pulsieren($("wertZug").parentElement);
   if (konto !== letzteWerte.konto) pulsieren($("wertKonto").parentElement);
-  letzteWerte = { wurf: S.wurfPunkte, zug: S.zugPunkte, konto: konto };
+  letzteWerte = { wurf: vorschau.wurfPunkte, zug: vorschau.zugPunkte, konto: konto };
 
-  const summe = S.zugPunkte;
+  const summe = vorschau.zugPunkte;
   const anteil = Math.min(100, (summe / EINSTIEG) * 100);
   $("balkenFuellung").style.width = S.wuerfe > 0 ? anteil + "%" : "0%";
   $("schwelle").classList.toggle("offen", summe >= EINSTIEG);
@@ -1826,7 +1827,7 @@ function zeichne() {
   const sicherbar = darfSichern();
   $("sichernKnopf").disabled = !sicherbar;
   $("sichernKnopf").textContent = sicherbar
-    ? "Punkte sichern (" + S.zugPunkte.toLocaleString("de-DE") + ")"
+    ? "Punkte sichern (" + vorschau.zugPunkte.toLocaleString("de-DE") + ")"
     : "Punkte sichern";
 
   /* Fehlwurf-Chance für den nächsten Wurf: (2/3)^n, n = Würfel, die neu
@@ -1834,7 +1835,7 @@ function zeichne() {
   let risiko = "";
   let risikoStufe = "niedrig";
   if (darfWeiter()) {
-    const n = allesVerbraucht() ? 6 : freieWuerfel().length;
+    const n = vorschau.alle ? 6 : vorschau.gesichert.filter((s) => !s).length;
     if (n > 0) {
       const chance = fehlwurfChance(n);
       risiko = "Fehlwurf " + (Math.round(chance * 1000) / 10).toFixed(1).replace(".", ",") +
@@ -1953,53 +1954,30 @@ function wuerfelKlick(i) {
   if (S.gesichert[i] || S.wuerfel[i] === 0) return;
   S.auswahl[i] = !S.auswahl[i];
   const wert = S.wuerfel[i];
-  /* Die Wertung wird beim Markieren gerechnet – im Spielraum genauso wie
-     gegen den Bot. Nur der Weg danach ist anders: Online schickt die Seite
-     das Ergebnis sofort als „waehlen“ an den Server, damit der Gegner
-     denselben Stand sieht, und sperrt bis zur Bestätigung die Knöpfe. */
-  const auswahl = S.auswahl.slice();
-  const dazu = S.auswahl[i] ? sichereAuswahl() : 0;
-  if (S.gesichert[i]) {
-    hinweis(
-      wert + " gesichert" + (dazu > 0 ? ": +" + dazu.toLocaleString("de-DE") + " Punkte" : "") +
-      " – Zug " + S.zugPunkte.toLocaleString("de-DE") + ".",
-      "gut"
-    );
-  } else if (S.auswahl[i]) {
-    const gewaehlt = S.wuerfel.map((w, k) => (S.auswahl[k] && w > 0 ? w : 0));
-    const noch = 3 - REGELN.zaehle(gewaehlt)[wert];
-    hinweis(
-      "Eine " + wert + " zählt nicht einzeln. Noch " + Math.max(1, noch) +
-      " × die " + wert + ", dann gibt es " + REGELN.dreier(wert).toLocaleString("de-DE") +
-      " Punkte – bis dahin bleibt der Würfel liegen.",
-      ""
-    );
+  const vorschau = wertungJetzt();
+  /* Die Auswahl bleibt bis zum Weiterwürfeln oder Sichern umschaltbar.
+     Die Wertung wird auf einer Kopie gerechnet, damit die Anzeige sofort
+     stimmt, ohne den Würfel schon festzuschreiben. */
+  if (S.auswahl[i]) {
+    if (vorschau.gesichert[i]) {
+      hinweis(
+        wert + " ausgewählt – Zug " + vorschau.zugPunkte.toLocaleString("de-DE") + " Punkte.",
+        "gut"
+      );
+    } else {
+      const gewaehlt = S.wuerfel.map((w, k) => (S.auswahl[k] && w > 0 ? w : 0));
+      const noch = 3 - REGELN.zaehle(gewaehlt)[wert];
+      hinweis(
+        "Eine " + wert + " zählt nicht einzeln. Noch " + Math.max(1, noch) +
+        " × die " + wert + ", dann gibt es " + REGELN.dreier(wert).toLocaleString("de-DE") +
+        " Punkte – bis dahin bleibt der Würfel liegen.",
+        ""
+      );
+    }
   } else {
     hinweis("");
   }
   zeichne();
-  if (online) {
-    if (dazu > 0) {
-      onlineWahlWartet = true;
-      onlineWahlWerte = { wurf: S.wurfPunkte, zug: S.zugPunkte };
-      S.gesperrt = true;
-      zeichne();
-      meldeZehn("waehlen", {
-        auswahl: auswahl,
-        punkte: S.wurfPunkte,
-        dazu: dazu,
-        zugPunkte: S.zugPunkte
-      });
-      clearTimeout(onlineWahlTimer);
-      onlineWahlTimer = setTimeout(() => {
-        if (!onlineWahlWartet) return;
-        onlineWahlWartet = false;
-        S.gesperrt = false;
-        zeichne();
-      }, 4000);
-    }
-    return;
-  }
   speichern();
 }
 
@@ -2652,6 +2630,7 @@ function kopie(obj) {
 
 function zustandsKopie() {
   const p = aktiverSpieler();
+  const vorschau = wertungJetzt();
   return {
     laeuft: !!(S.laeuft && !S.beendet),
     pausiert: !!S.pausiert,
@@ -2671,10 +2650,10 @@ function zustandsKopie() {
     dran: S.dran,
     amZug: p ? p.name : "",
     wuerfel: S.wuerfel.slice(),
-    gesichert: S.gesichert.slice(),
+    gesichert: vorschau.gesichert.slice(),
     auswahl: S.auswahl.slice(),
-    wurfPunkte: S.wurfPunkte,
-    zugPunkte: S.zugPunkte,
+    wurfPunkte: vorschau.wurfPunkte,
+    zugPunkte: vorschau.zugPunkte,
     wuerfe: S.wuerfe,
     botDenkt: !!S.botDenkt,
     ziel: ZIEL,

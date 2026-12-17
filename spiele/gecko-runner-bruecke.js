@@ -90,6 +90,22 @@
 
  /* Jede Anfrage hat eine Frist, damit ein hängender Ruf den Takt nicht
     dauerhaft blockiert. */
+ function uhrJetzt() {
+  return (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+ }
+
+ /* Serverzeit beim Empfang schätzen: Die Antwort trägt den Serverzeitpunkt
+    kurz vor dem Absenden. Die halbe Laufzeit (RTT/2) gleicht die Leitung
+    aus, damit beide Clients denselben Countdown und dieselbe Rennzeit-Basis
+    verwenden. Die Rohwerte des Servers bleiben unverändert. */
+ function serverJetzt(antwort) {
+  const roh = Number(antwort && antwort.jetzt);
+  if (isFinite(roh) && roh > 0) {
+   return roh + Math.max(0, Number(antwort && antwort._rttMs) || 0) / 2;
+  }
+  return Date.now();
+ }
+
  async function ruf(aktion, daten, frist) {
   const raum = raumId(), spieler = spielerId();
   if (!raum || !spieler) throw new Error("Kein Raum");
@@ -107,9 +123,11 @@
    opt.signal = steuerung.signal;
    uhr = setTimeout(function () { try { steuerung.abort(); } catch (e) {} }, frist || NETZ_FRIST);
   }
+  const start = uhrJetzt();
   try {
    const r = await fetch(url, opt);
    const text = await r.text();
+   const rtt = Math.max(0, uhrJetzt() - start);
    let d = null;
    try { d = text ? JSON.parse(text) : null; } catch (e) { /* unten */ }
    if (!r.ok) {
@@ -117,6 +135,7 @@
     fehler.status = r.status;
     throw fehler;
    }
+   if (d && typeof d === "object" && !Array.isArray(d)) d._rttMs = rtt;
    return d;
   } catch (e) {
    if (e && e.name === "AbortError") {
@@ -193,7 +212,7 @@
    partnerName: partner ? partner.name : "",
    partnerStil: partner && partner.stil ? partner.stil : "normal",
    rolle: du,
-   jetzt: antwort.jetzt || g.jetzt || Date.now()
+   jetzt: serverJetzt(antwort)
   };
   if (g.status === "spiel" && ich) {
    online.resume = {
@@ -252,7 +271,7 @@
   }
   spielStarten(sp, antwort);
   try {
-   sp.api.aktion("onlineStand", { game: g, du: du, jetzt: antwort.jetzt || g.jetzt || Date.now() });
+   sp.api.aktion("onlineStand", { game: g, du: du, jetzt: serverJetzt(antwort) });
   } catch (e) { /* nächste Antwort */ }
   if (g.status === "ergebnis") melden("Ergebnis steht bereit.");
   else if (g.status === "spiel") melden("");

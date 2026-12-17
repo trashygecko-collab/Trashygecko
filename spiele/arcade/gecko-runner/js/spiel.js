@@ -41,6 +41,17 @@
   var SHARED_ZU_STIL = { klassisch: "normal", normal: "normal", maedchen: "maedchen", buben: "buben" };
   var STIL_TEXTE = { normal: "Klassisch", maedchen: "Mädchen", buben: "Buben" };
   var BIOM_ANZAHL = 4;
+  var PARTNER_VORHERSAGE_MAX = 0.40; // s, höchstens so weit wird bei Paketlücken vorhergesagt
+  var PARTNER_PUFFER_MAX = 12;
+  var PARTNER_KORREKTUR_TAU = 0.075; // s, weiche Angleichung nach Korrekturen
+  var PARTNER_KORREKTUR_MIN_D = 12; // m/s, kleine Korrekturen bleiben ruhig
+  var PARTNER_KORREKTUR_MAX_D = 180; // m/s, große Korrekturen holen zügig auf
+  var PARTNER_KORREKTUR_MAX_H = 600; // px/s
+  var PARTNER_SOFORT_AB = 40; // m, ab hier liegt der Gegner sicher außerhalb des Bildes
+  var TODES_ART_TEXT = {
+    stein: "Stein", stamm: "Stamm", niedrig: "niedriges Hindernis", grube: "Grube",
+    duck: "Überhänger", walze: "Walze", pendel: "Pendel"
+  };
 
   /* -------------------------------------------------------------- Werkzeug */
   function $(id) { return document.getElementById(id); }
@@ -321,11 +332,22 @@
   var touchFaehig = false;
   var geistLaeuft = null;
 
+  function partnerLeer() {
+    return {
+      name: "", distanz: 0, muenzen: 0, punkte: 0, h: 0, vy: 0, ducken: false,
+      lebt: true, fertig: false, stil: "normal", zeit: 0, seq: 0, aktualisiert: 0, todesArt: ""
+    };
+  }
   function onlineLeer() {
     return {
       aktiv: false, status: "", seed: 0, startAt: 0, eigeneId: "", eigeneName: "",
       partnerId: "", partnerName: "", rolle: "", du: "",
-      partner: { name: "", distanz: 0, muenzen: 0, punkte: 0, h: 0, ducken: false, lebt: true, fertig: false, stil: "normal" },
+      partner: partnerLeer(),
+      partnerNetz: null, partnerPuffer: [], partnerAnzeigeBereit: false,
+      partnerZielD: 0, partnerZielH: 0,
+      partnerTotGemeldet: false, partnerTotAt: 0, partnerTodesArt: "", partnerSpin: 0,
+      partnerInLuft: false, partnerSprungBis: 0, partnerLandungBis: 0,
+      sendeSeq: 0,
       ergebnis: null, totGemeldet: false, endeFuerSeed: 0, clockOffset: 0, lobbyText: ""
     };
   }
@@ -685,17 +707,21 @@
     dom.gegner.hidden = !on;
     if (on) {
       var p = S.online.partner || {};
+      var totPartner = !!(p.fertig || p.lebt === false);
+      var gap = (p.distanz || 0) - S.distanz;
+      var abstand;
+      if (S.phase === "countdown") abstand = "0 m";
+      else if (gap > 0.5) abstand = "+" + Math.round(gap) + " m vor";
+      else if (gap < -0.5) abstand = "-" + Math.round(-gap) + " m zurück";
+      else abstand = "0 m · gleichauf";
       dom.gegnerName.textContent = S.online.partnerName || "Gegner";
       dom.gegnerWert.textContent = Math.floor(p.distanz || 0) + " m · " + (p.muenzen || 0) + " Münzen";
-      var status;
-      if (p.fertig || p.lebt === false) status = "ausgeschieden";
-      else if (S.phase === "countdown") status = "am Start";
-      else if ((p.distanz || 0) > S.distanz + 0.5) status = "vorn";
-      else if ((p.distanz || 0) < S.distanz - 0.5) status = "hinter dir";
-      else status = "gleichauf";
+      if (dom.gegnerAbstand) dom.gegnerAbstand.textContent = abstand;
+      var status = partnerAktionText();
+      if (!status) status = gap > 0.5 ? "vorn" : (gap < -0.5 ? "hinter dir" : "gleichauf");
       dom.gegnerStatus.textContent = status;
-      dom.gegner.classList.toggle("gestorben", !!(p.fertig || p.lebt === false));
-      dom.gegner.classList.toggle("fuehrt", !(p.fertig || p.lebt === false) && (p.distanz || 0) > S.distanz + 0.5);
+      dom.gegner.classList.toggle("gestorben", totPartner);
+      dom.gegner.classList.toggle("fuehrt", !totPartner && gap > 0.5);
     }
     if (dom.banner && !dom.banner.hidden && Date.now() > bannerBis) dom.banner.hidden = true;
     if (dom.toast && !dom.toast.hidden && Date.now() > toastBis) dom.toast.hidden = true;
@@ -949,6 +975,16 @@
     S.ducking = false; S.duckSperre = false; S.duckHeld = false; S.duckTastatur = false; S.duckTouch = false;
     S.sprungPuffer = 0; S.muenzen = 0; S.punkte = 0;
     S.hindernisse = []; S.muenzenListe = []; S.gen = liveKontextBauen(S.seed); liveGenerieren();
+    if (S.online.aktiv) {
+      S.online.partnerPuffer = []; S.online.partnerNetz = null; S.online.partnerAnzeigeBereit = false;
+      S.online.partnerZielD = 0; S.online.partnerZielH = 0; S.online.partnerInLuft = false;
+      S.online.partnerSprungBis = 0; S.online.partnerLandungBis = 0;
+      S.online.partnerTotGemeldet = false; S.online.partnerTotAt = 0; S.online.partnerTodesArt = ""; S.online.partnerSpin = 0;
+      if (S.online.partner) {
+        S.online.partner.distanz = 0; S.online.partner.h = 0; S.online.partner.vy = 0; S.online.partner.ducken = false;
+        S.online.partner.lebt = true; S.online.partner.fertig = false; S.online.partner.todesArt = "";
+      }
+    }
     S.phase = "spiel"; S.laeuft = true;
     dom.countdown.hidden = true;
     zuletztFrame = 0; letzteSyncZeit = 0; letzterSync = 0;
@@ -980,7 +1016,12 @@
       S.phase = "lobby"; S.laeuft = false; S.pausiert = false;
       S.online.status = "invited"; S.online.startAt = 0;
       S.online.startVersucht = false;
-      S.online.partner = { name: S.online.partnerName, distanz: 0, muenzen: 0, punkte: 0, h: 0, ducken: false, lebt: true, fertig: false, stil: stilNormalisieren(k.partnerStil) };
+      S.online.partner = partnerLeer();
+      S.online.partner.name = S.online.partnerName || "";
+      S.online.partner.stil = stilNormalisieren(k.partnerStil);
+      S.online.partnerPuffer = []; S.online.partnerNetz = null; S.online.partnerAnzeigeBereit = false;
+      S.online.partnerTotGemeldet = false; S.online.partnerTotAt = 0; S.online.partnerTodesArt = "";
+      S.online.partnerInLuft = false; S.online.sendeSeq = 0;
       lobbyAnzeigen();
       onlineStilMelden();
       return { ok: true, online: true };
@@ -1111,6 +1152,240 @@
     melde("Ergebnis: " + e.titel);
   }
 
+  function partnerUhrMs() {
+    return (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+  }
+
+  function partnerStaub(distanz, anzahl) {
+    var x = PLAYER_X + (distanz - S.distanz) * PX_PER_M;
+    if (x < 8 || x > W - 8) return;
+    for (var i = 0; i < anzahl; i++) {
+      var leben = 0.25 + Math.random() * 0.25;
+      partikelHinzu({
+        art: "staub", x: x + (Math.random() - 0.5) * 26, y: BODEN - Math.random() * 5,
+        vx: -20 - Math.random() * 80, vy: -10 - Math.random() * 40,
+        schwerkraft: 60, groesse: 4 + Math.random() * 4, leben: leben, maxLeben: leben,
+        farbe: "rgba(255,242,214,0.8)", alpha: 0.85
+      });
+    }
+  }
+
+  function partnerTreffer(snap, x) {
+    if (x < 12 || x > W - 12) return;
+    var y = BODEN - clamp(snap.h || 0, 0, 420) - 42;
+    for (var i = 0; i < 14; i++) {
+      var a = Math.random() * Math.PI * 2, s = 110 + Math.random() * 230;
+      var leben = 0.3 + Math.random() * 0.35;
+      partikelHinzu({
+        art: "treffer", x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 70,
+        schwerkraft: 460, groesse: 8 + Math.random() * 7, leben: leben, maxLeben: leben,
+        winkel: Math.random() * 6, farbe: i % 3 === 0 ? "#ff8a5c" : (i % 3 === 1 ? "#ffe36a" : "#ffffff")
+      });
+    }
+  }
+
+  function partnerDistanzVorhersage(d, dt) {
+    if (!(dt > 0)) return d;
+    var schritte = Math.max(1, Math.min(8, Math.ceil(dt / 0.025)));
+    var step = dt / schritte;
+    for (var i = 0; i < schritte; i++) {
+      d += tempoFuerMeter(d) * step / PX_PER_M;
+      if (d >= MAX_DISTANZ_M) return MAX_DISTANZ_M;
+    }
+    return clamp(d, 0, MAX_DISTANZ_M);
+  }
+
+  function partnerZiel() {
+    var o = S.online, hist = o.partnerPuffer || [];
+    if (!hist.length) return null;
+    var letzte = hist[hist.length - 1];
+    if (S.phase === "countdown") {
+      return { distanz: 0, h: 0, vy: 0, ducken: false, lebt: true, fertig: false };
+    }
+    var ziel = { distanz: letzte.d, h: letzte.h, vy: letzte.vy, ducken: letzte.ducken, lebt: letzte.lebt, fertig: letzte.fertig };
+    if (S.phase !== "spiel" || !letzte.lebt || letzte.fertig) return ziel;
+    var t = S.zeit;
+    var a = null, b = null;
+    for (var i = 0; i < hist.length; i++) {
+      if (hist[i].z <= t) a = hist[i];
+      else { b = hist[i]; break; }
+    }
+    if (a && b && b.z > a.z && (b.z - a.z) <= 0.5 && (t - a.z) <= 0.5 && (b.z - t) <= 0.5) {
+      // Zwischen zwei dicht beieinanderliegenden empfangenen Stützstellen
+      // auf derselben Rennzeit-Achse interpolieren.
+      var f = clamp((t - a.z) / (b.z - a.z), 0, 1);
+      ziel.distanz = a.d + (b.d - a.d) * f;
+      ziel.h = a.h + (b.h - a.h) * f;
+      ziel.ducken = f < 0.5 ? a.ducken : b.ducken;
+      ziel.lebt = b.lebt; ziel.fertig = b.fertig;
+      return ziel;
+    }
+    var dtZeit = t - letzte.z;
+    var dtEmpfang = (partnerUhrMs() - letzte.empfangen) / 1000;
+    // Normaler Netzabstand: seit dem Sendezeitpunkt des Partners weiterrechnen.
+    // Bei sehr großer Abweichung (anderer Client deutlich vor/nach oder sehr
+    // langsamer Takt) nicht mit der fremden Rennuhr rechnen, sondern seit
+    // Empfang und seit dem Serverzeitpunkt des Standes.
+    var dt = dtZeit;
+    if (!(dtZeit > 0 && dtZeit <= 0.65)) {
+      var dtServer = 0;
+      if (letzte.aktualisiert > 0) {
+        dtServer = clamp((onlineUhrJetzt() - letzte.aktualisiert) / 1000, 0, PARTNER_VORHERSAGE_MAX);
+      }
+      dt = dtEmpfang + dtServer;
+    }
+    dt = clamp(dt, 0, PARTNER_VORHERSAGE_MAX);
+    ziel.distanz = partnerDistanzVorhersage(letzte.d, dt);
+    if (letzte.hatVy) {
+      var schritte = Math.max(1, Math.ceil(dt / 0.02));
+      var step = dt / schritte;
+      for (var k = 0; k < schritte; k++) {
+        ziel.h += ziel.vy * step;
+        ziel.vy -= GRAV * step;
+        if (ziel.h <= 0) { ziel.h = 0; ziel.vy = 0; break; }
+      }
+    } else {
+      ziel.vy = 0;
+    }
+    ziel.h = clamp(ziel.h, 0, 420);
+    ziel.ducken = letzte.ducken && ziel.h <= 1;
+    return ziel;
+  }
+
+  function partnerAktionText() {
+    var o = S.online, p = o.partner;
+    if (!p) return "";
+    if (p.fertig || p.lebt === false) {
+      var art = o.partnerTodesArt || p.todesArt;
+      return art ? "Treffer: " + (TODES_ART_TEXT[art] || art) : "ausgeschieden";
+    }
+    if (S.phase === "countdown") return "am Start";
+    var jetzt = Date.now();
+    if (p.h > 2 || p.vy > 24) return "springt";
+    if (jetzt < o.partnerLandungBis) return "Landung";
+    if (p.ducken) return "rutscht";
+    if (jetzt < o.partnerSprungBis) return "Sprung";
+    return "";
+  }
+
+  function onlinePartnerAktualisieren(dt) {
+    var o = S.online, p = o.partner;
+    if (!o.aktiv || !p) return;
+    var ziel = partnerZiel();
+    if (!ziel) return;
+    var jetzt = Date.now();
+    var erster = !o.partnerAnzeigeBereit;
+    var warInLuft = !!o.partnerInLuft;
+    if (erster) {
+      p.distanz = ziel.distanz; p.h = ziel.h; p.vy = ziel.vy; p.ducken = ziel.ducken;
+      o.partnerZielD = ziel.distanz; o.partnerZielH = ziel.h;
+      o.partnerAnzeigeBereit = true;
+    } else if (dt > 0) {
+      if (Math.abs(ziel.distanz - p.distanz) > PARTNER_SOFORT_AB) {
+        // Weit außerhalb des Bildes: den Abstand sofort korrekt setzen;
+        // sichtbar ist nur der Randpfeil mit Meterangabe.
+        p.distanz = ziel.distanz; p.h = ziel.h; p.ducken = ziel.ducken;
+        o.partnerZielD = ziel.distanz; o.partnerZielH = ziel.h;
+      } else {
+        // Natürliche Zielbewegung vorwegnehmen und nur den Fehler weich und
+        // begrenzt ausgleichen. So entsteht weder ein fester Rückstand noch ein
+        // Sprung nach einer verspäteten Korrektur. Große Fehler werden zügiger
+        // aufgeholt, kleine bleiben ruhig.
+        var vD = clamp((ziel.distanz - o.partnerZielD) / dt, 0, SPEED_MAX / PX_PER_M + 2);
+        var vH = clamp((ziel.h - o.partnerZielH) / dt, -900, 900);
+        var neuD = p.distanz + vD * dt;
+        var neuH = p.h + vH * dt;
+        var alpha = 1 - Math.exp(-dt / PARTNER_KORREKTUR_TAU);
+        var fehlerD = ziel.distanz - neuD;
+        var maxTempoD = clamp(Math.abs(fehlerD) / 0.25, PARTNER_KORREKTUR_MIN_D, PARTNER_KORREKTUR_MAX_D);
+        var maxD = maxTempoD * dt;
+        var maxH = PARTNER_KORREKTUR_MAX_H * dt;
+        neuD += clamp(fehlerD * alpha, -maxD, maxD);
+        neuH += clamp((ziel.h - neuH) * alpha, -maxH, maxH);
+        p.distanz = clamp(neuD, 0, MAX_DISTANZ_M);
+        p.h = clamp(neuH, 0, 420);
+        p.vy = ziel.vy;
+        p.ducken = ziel.ducken;
+        o.partnerZielD = ziel.distanz; o.partnerZielH = ziel.h;
+      }
+    } else {
+      return;
+    }
+    p.lebt = ziel.lebt; p.fertig = ziel.fertig;
+    if (ziel.lebt === false || ziel.fertig) { p.ducken = false; p.vy = 0; }
+    var inLuft = p.lebt !== false && !p.fertig && (p.h > 1.2 || p.vy > 20);
+    if (!erster) {
+      if (inLuft && !warInLuft) { o.partnerSprungBis = jetzt + 320; partnerStaub(p.distanz, 4); }
+      if (warInLuft && !inLuft && p.lebt !== false) { o.partnerLandungBis = jetzt + 280; partnerStaub(p.distanz, 5); }
+    }
+    o.partnerInLuft = inLuft;
+    if (!p.lebt) o.partnerInLuft = false;
+    if (o.partnerTotAt > 0) o.partnerSpin = Math.min(5.2, (jetzt - o.partnerTotAt) / 1000 * 5.5);
+  }
+
+  function onlinePartnerAusServer(s) {
+    var o = S.online, p = o.partner, jetzt = Date.now();
+    var name = s.name || o.partnerName || p.name || "Gegner";
+    var stil = stilNormalisieren(s.stil);
+    o.partnerId = s.id || o.partnerId;
+    o.partnerName = s.name || o.partnerName;
+    p.name = name; p.stil = stil;
+    p.muenzen = Math.max(0, Math.floor(zahlOder(s.muenzen, 0)));
+    p.punkte = Math.max(0, Math.floor(zahlOder(s.punkte, 0)));
+    var seq = Math.max(0, Math.floor(zahlOder(s.seq, 0)));
+    var akt = Math.max(0, zahlOder(s.aktualisiert, 0));
+    var alt = o.partnerNetz;
+    if (alt) {
+      if (seq > 0 && alt.seq > 0 && seq < alt.seq) return;
+      if (akt > 0 && alt.aktualisiert > 0 && akt < alt.aktualisiert && seq <= alt.seq) return;
+    }
+    var snap = {
+      seq: seq, aktualisiert: akt,
+      z: Math.max(0, zahlOder(s.zeit, S.zeit)),
+      d: Math.max(0, zahlOder(s.distanz, 0)),
+      h: Math.max(0, zahlOder(s.hoehe, 0)),
+      vy: clamp(zahlOder(s.vy, 0), -1400, 1400),
+      hatVy: s.vy !== undefined && s.vy !== null && isFinite(Number(s.vy)),
+      ducken: !!s.ducken,
+      lebt: s.lebt !== false, fertig: !!s.fertig,
+      todesArt: String(s.todesArt || ""),
+      empfangen: partnerUhrMs(), name: name, stil: stil
+    };
+    if (seq === 0 && alt && Math.abs(alt.d - snap.d) < 0.001 && Math.abs(alt.z - snap.z) < 0.001 &&
+        alt.h === snap.h && alt.ducken === snap.ducken && alt.lebt === snap.lebt && alt.fertig === snap.fertig) return;
+    var hist = o.partnerPuffer;
+    var letzter = hist.length ? hist[hist.length - 1] : null;
+    if (letzter) {
+      if (seq > 0 && letzter.seq > 0 && seq <= letzter.seq && snap.z <= letzter.z) return;
+      if (snap.z + 0.001 < letzter.z) {
+        if (seq > letzter.seq) hist.length = 0;
+        else return;
+      }
+    }
+    o.partnerNetz = snap;
+    hist.push(snap);
+    if (hist.length > PARTNER_PUFFER_MAX) hist.splice(0, hist.length - PARTNER_PUFFER_MAX);
+    p.zeit = snap.z; p.seq = seq; p.aktualisiert = akt; p.todesArt = snap.todesArt;
+    if (!snap.lebt || snap.fertig) {
+      p.lebt = false; p.fertig = true;
+      if (!o.partnerTotGemeldet) {
+        o.partnerTotGemeldet = true;
+        o.partnerTotAt = jetzt;
+        o.partnerTodesArt = snap.todesArt || "";
+        p.todesArt = o.partnerTodesArt;
+        var txt = name + " ist bei " + Math.floor(snap.d) + " m ausgeschieden";
+        if (o.partnerTodesArt) txt += " (" + (TODES_ART_TEXT[o.partnerTodesArt] || o.partnerTodesArt) + ")";
+        txt += ".";
+        zeigeToast(txt, 2.4);
+        partnerTreffer(snap, PLAYER_X + (snap.d - S.distanz) * PX_PER_M);
+      }
+    } else {
+      p.lebt = true; p.fertig = false;
+      o.partnerTodesArt = ""; o.partnerTotAt = 0; o.partnerTotGemeldet = false;
+    }
+    onlinePartnerAktualisieren(0);
+  }
+
   function onlineStandVerarbeiten(d) {
     if (!d || typeof d !== "object") return;
     if (isFinite(Number(d.jetzt))) S.online.clockOffset = Number(d.jetzt) - Date.now();
@@ -1132,16 +1407,16 @@
     if (gegner) {
       S.online.partnerId = gegner.id || S.online.partnerId;
       S.online.partnerName = gegner.name || S.online.partnerName;
-      S.online.partner = {
-        name: gegner.name || S.online.partnerName || "Gegner",
-        distanz: Math.max(0, zahlOder(gegner.distanz, 0)),
-        muenzen: Math.max(0, Math.floor(zahlOder(gegner.muenzen, 0))),
-        punkte: Math.max(0, Math.floor(zahlOder(gegner.punkte, 0))),
-        h: Math.max(0, zahlOder(gegner.hoehe, 0)),
-        ducken: !!gegner.ducken,
-        lebt: gegner.lebt !== false, fertig: !!gegner.fertig,
-        stil: stilNormalisieren(gegner.stil)
-      };
+      if (g.status === "invited") {
+        var pL = S.online.partner;
+        pL.name = gegner.name || S.online.partnerName || "Gegner";
+        pL.stil = stilNormalisieren(gegner.stil);
+        pL.distanz = 0; pL.h = 0; pL.vy = 0; pL.ducken = false; pL.lebt = true; pL.fertig = false;
+        pL.muenzen = 0; pL.punkte = 0; pL.todesArt = "";
+        S.online.partnerTodesArt = ""; S.online.partnerTotAt = 0; S.online.partnerTotGemeldet = false;
+      } else {
+        onlinePartnerAusServer(gegner);
+      }
     }
     if (g.status === "invited") {
       if (S.phase === "lobby") lobbyAktualisieren();
@@ -1215,9 +1490,12 @@
       };
       if (!S.online.totGemeldet) {
         S.online.totGemeldet = true;
+        S.online.sendeSeq = (S.online.sendeSeq || 0) + 1;
         emit("onlineTot", {
+          seq: S.online.sendeSeq,
           distanz: rund(S.distanz, 1), muenzen: S.muenzen, punkte: punkteBerechnen(),
-          lebt: false, zeit: rund(S.zeit, 2), hoehe: rund(Math.max(0, S.h), 1), ducken: false, stil: S.stil
+          lebt: false, zeit: rund(S.zeit, 2), hoehe: rund(Math.max(0, S.h), 1), vy: rund(S.vy, 1), ducken: false, stil: S.stil,
+          todesArt: S.todHindernis || S.todesArt || ""
         });
       }
     }
@@ -1503,10 +1781,13 @@
 
   function sendeSync() {
     if (!S.online.aktiv) return;
+    S.online.sendeSeq = (S.online.sendeSeq || 0) + 1;
     emit("onlineSync", {
+      seq: S.online.sendeSeq,
       distanz: rund(S.distanz, 1), muenzen: S.muenzen, punkte: punkteBerechnen(),
       lebt: S.lebt, fertig: false, zeit: rund(S.zeit, 2),
-      hoehe: rund(Math.max(0, S.h), 1), ducken: !!S.ducking, stil: S.stil
+      hoehe: rund(Math.max(0, S.h), 1), vy: rund(S.vy, 1), ducken: !!S.ducking, stil: S.stil,
+      todesArt: S.lebt ? "" : (S.todHindernis || S.todesArt || "")
     });
   }
 
@@ -1541,31 +1822,76 @@
     ctx.closePath();
   }
 
+  function partnerAbstandKurz(gap) {
+    var m = Math.round(Math.abs(gap));
+    return (gap > 0.5 ? "+" : (gap < -0.5 ? "-" : "")) + m + " m";
+  }
+
   function zeichnePartnerGeist() {
     var o = S.online;
     if (!o.aktiv || !o.partner) return;
     if (S.phase !== "spiel" && S.phase !== "countdown") return;
     var p = o.partner;
-    if (p.lebt === false || p.fertig) return;
+    var totPartner = !!(p.fertig || p.lebt === false);
     var gx = PLAYER_X + (p.distanz - S.distanz) * PX_PER_M;
-    if (Math.abs(gx - PLAYER_X) < 56) gx = PLAYER_X + 64;
-    gx = clamp(gx, 36, W - 36);
     var gh = clamp(p.h || 0, 0, 420);
-    var anim = S.phase === "countdown" ? "lauf" : (gh > 2 ? "sprung" : (p.ducken ? "rutsch" : "lauf"));
-    GRAFIK.zeichneGecko(ctx, gx, BODEN - gh, stilNormalisieren(p.stil), {
-      anim: anim, t: S.phase === "countdown" ? S.attractZeit : S.zeit, vy: 0,
-      geist: true, alpha: 0.5, groundY: BODEN
-    });
-    var label = p.name || o.partnerName || "Gegner";
+    var anim;
+    var spin = 0;
+    if (S.phase === "countdown") anim = "lauf";
+    else if (totPartner) { anim = "treffer"; spin = o.partnerSpin || 0; }
+    else if (gh > 2 || (p.vy || 0) > 24) anim = "sprung";
+    else if (p.ducken) anim = "rutsch";
+    else anim = "lauf";
+    var labelName = p.name || o.partnerName || "Gegner";
+    var aktion = partnerAktionText();
+    var label = labelName + (aktion ? " · " + aktion : "");
+    var gap = (p.distanz || 0) - S.distanz;
+    var sichtbar = gx > 0 && gx < W;
     ctx.save();
     ctx.font = "bold 15px system-ui, -apple-system, Segoe UI, sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    var tw = Math.min(260, ctx.measureText(label).width + 20);
-    var ly = Math.max(26, BODEN - gh - 112);
-    ctx.fillStyle = "rgba(10,32,26,0.72)";
-    rundPfad(gx - tw / 2, ly - 12, tw, 24, 12); ctx.fill();
-    ctx.fillStyle = "#d6fbff";
-    ctx.fillText(label, gx, ly + 1, tw - 12);
+    if (sichtbar) {
+      // Bei fast gleicher Position den Geist leicht versetzt zeichnen, damit
+      // beide Figuren sichtbar bleiben; die Abstandsrechnung bleibt unberührt.
+      var sx = Math.abs(gx - PLAYER_X) < 30 ? PLAYER_X - 34 : gx;
+      var feetY = BODEN - gh;
+      if (totPartner && o.partnerTodesArt === "grube") {
+        feetY += Math.min(110, Math.max(0, (Date.now() - o.partnerTotAt) / 1000) * 120);
+      }
+      GRAFIK.zeichneGecko(ctx, sx, feetY, stilNormalisieren(p.stil), {
+        anim: anim, t: S.phase === "countdown" ? S.attractZeit : S.zeit, vy: totPartner ? 0 : (p.vy || 0),
+        geist: true, alpha: totPartner ? 0.42 : 0.5, groundY: BODEN, spin: spin
+      });
+      var tw = Math.min(360, ctx.measureText(label).width + 22);
+      var lx = clamp(sx, tw / 2 + 6, W - tw / 2 - 6);
+      var ly = Math.max(28, BODEN - gh - 106);
+      ctx.fillStyle = "rgba(10,32,26,0.78)";
+      rundPfad(lx - tw / 2, ly - 13, tw, 26, 13); ctx.fill();
+      ctx.fillStyle = totPartner ? "#ffb0a0" : "#d6fbff";
+      ctx.fillText(label, lx, ly + 1, tw - 12);
+      if (totPartner) {
+        ctx.font = "bold 11px system-ui, -apple-system, Segoe UI, sans-serif";
+        ctx.fillStyle = "#fff0c8";
+        ctx.fillText("bei " + Math.floor(p.distanz || 0) + " m", lx, ly + 22);
+      }
+    } else {
+      // Außerhalb des Bildes: Randpfeil mit Name und echtem Abstand in Metern.
+      var rechts = gx >= W;
+      var markerText = labelName + " · " + partnerAbstandKurz(gap);
+      var mw = Math.min(W - 110, ctx.measureText(markerText).width + 24);
+      var px = rechts ? W - 38 - mw : 38;
+      px = clamp(px, 6, W - 6 - mw);
+      var my = Math.max(134, BODEN - gh - 72);
+      ctx.fillStyle = totPartner ? "rgba(255,150,130,0.92)" : "rgba(130,235,255,0.92)";
+      ctx.beginPath();
+      if (rechts) { ctx.moveTo(W - 12, my); ctx.lineTo(W - 30, my - 10); ctx.lineTo(W - 30, my + 10); }
+      else { ctx.moveTo(12, my); ctx.lineTo(30, my - 10); ctx.lineTo(30, my + 10); }
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(10,32,26,0.82)";
+      rundPfad(px, my - 13, mw, 26, 13); ctx.fill();
+      ctx.fillStyle = totPartner ? "#ffb0a0" : "#d6fbff";
+      ctx.fillText(markerText, px + mw / 2, my + 1, mw - 12);
+    }
     ctx.restore();
   }
 
@@ -1857,10 +2183,15 @@
         partnerName: o.partnerName, rolle: o.rolle,
         partner: {
           name: o.partner.name, distanz: rund(o.partner.distanz, 1), muenzen: o.partner.muenzen,
-          punkte: o.partner.punkte, h: rund(o.partner.h, 1), ducken: !!o.partner.ducken,
+          punkte: o.partner.punkte, h: rund(o.partner.h, 1), vy: rund(o.partner.vy || 0, 1), ducken: !!o.partner.ducken,
           lebt: o.partner.lebt !== false, fertig: !!o.partner.fertig,
-          stil: stilNormalisieren(o.partner.stil)
-        }
+          stil: stilNormalisieren(o.partner.stil), zeit: rund(o.partner.zeit || 0, 2),
+          seq: o.partner.seq || 0, todesArt: o.partner.todesArt || ""
+        },
+        abstand: rund((o.partner.distanz || 0) - S.distanz, 1),
+        partnerAktion: partnerAktionText(),
+        netzDistanz: o.partnerNetz ? rund(o.partnerNetz.d, 1) : null,
+        pufferAnzahl: o.partnerPuffer ? o.partnerPuffer.length : 0
       },
       stats: S.statistik
     });
@@ -2050,6 +2381,9 @@
     } else if (S.phase === "ergebnis") {
       partikelAktualisieren(dt);
     }
+    if (S.online.aktiv && (S.phase === "spiel" || S.phase === "countdown" || S.phase === "tot")) {
+      onlinePartnerAktualisieren(dt);
+    }
     if (S.phase === "start" || S.phase === "lobby") {
       S.attractZeit += dt;
       S.attractDistanz += dt * 12;
@@ -2071,7 +2405,7 @@
       ergebnis: $("ergebnisBildschirm"), onlineWeg: $("onlineWeg"),
       hud: $("hud"), hudDistanz: $("hudDistanz"), hudMuenzen: $("hudMuenzen"), hudPunkte: $("hudPunkte"),
       hudBiom: $("hudBiom"), hudRekord: $("hudRekord"), hudSchild: $("hudSchild"), hudMagnet: $("hudMagnet"),
-      gegner: $("gegnerAnzeige"), gegnerName: $("gegnerName"), gegnerWert: $("gegnerWert"), gegnerStatus: $("gegnerStatus"),
+      gegner: $("gegnerAnzeige"), gegnerName: $("gegnerName"), gegnerWert: $("gegnerWert"), gegnerStatus: $("gegnerStatus"), gegnerAbstand: $("gegnerAbstand"),
       banner: $("banner"), countdown: $("countdown"),
       startKnopf: $("startKnopf"), geistKnopf: $("geistKnopf"), soundKnopf: $("soundKnopf"), musikKnopf: $("musikKnopf"),
       startRekord: $("startRekord"), startRekordMuenzen: $("startRekordMuenzen"),

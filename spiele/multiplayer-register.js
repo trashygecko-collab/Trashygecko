@@ -143,6 +143,8 @@ window.TGMultiplayer = {
       "text": "Memory: Kartenpaare finden, abwechselnd, wer ein Paar hat bleibt dran." },
     { "id": "halma", "name": "Halma", "kat": "brett", "pfad": "/spiele/brettspiele/halma/halma.html", "api": "halma", "fensterApi": "Halma", "min": 2, "max": 6, "profil": "runde", "eintritt": "standard", "art": "tisch", "einstellungen": {"variante": "klassisch", "anzahl": 2},
       "text": "Halma: die eigenen Figuren ins gegenüberliegende Haus bringen." },
+    { "id": "minensucher", "name": "Minensucher", "kat": "brett", "pfad": "/spiele/minesweeper/minesweeper.html", "api": "minensucher", "fensterApi": "Minensucher", "min": 2, "max": 2, "profil": "runde", "eintritt": "standard", "art": "tisch", "einstellungen": {"variante": "gemeinsam", "stufe": "anfaenger"},
+      "text": "Minensucher: dasselbe Feld zu zweit – gemeinsam lösen oder gegeneinander." },
     { "id": "risiko", "name": "Risiko", "kat": "brett", "pfad": "/spiele/brettspiele/risiko/risiko.html", "api": "risiko", "min": 2, "max": 6, "profil": "runde", "eintritt": "standard", "art": "tisch", "fensterApi": "Risiko", "einstellungen": {"anzahl": 2},
       "text": "Risiko: Welteroberung mit Armeen, Würfeln und geheimen Missionen für zwei bis sechs Spieler." },
     { "id": "labyrinth", "name": "Das verrückte Labyrinth", "kat": "brett", "pfad": "/spiele/brettspiele/verruecktes-labyrinth/verruecktes-labyrinth.html", "api": "labyrinth", "fensterApi": "Labyrinth", "min": 2, "max": 4, "profil": "runde", "eintritt": "standard", "art": "tisch",

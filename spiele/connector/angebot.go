@@ -203,6 +203,10 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.Halma; g != nil {
 			return g.Status, true
 		}
+	case "minensucher":
+		if g := r.Minensucher; g != nil {
+			return g.Status, true
+		}
 	default:
 		// Die 18 Würfelspiele teilen sich einen Tisch – gemeint ist nur der,
 		// der auch angeboten wurde.
@@ -316,12 +320,29 @@ func angebotEntfernen(room *Room, id string) {
 // Sonst stünde auf einer Tischkarte noch jemand, der längst weg ist.
 // Muss unter mu laufen.
 func angeboteVonSpieler(room *Room, id string) {
+	angeboteVonSpielerFuer(room, id, "")
+}
+
+// angeboteVonSpielerFuer räumt nur die Tische des genannten Spiels auf. Beim
+// Wechsel von einem Spiel zum anderen bleibt so ein bereits neu geöffneter
+// Tisch eines anderen Spiels unangetastet. Rückgabe: wurde etwas geändert?
+// Muss unter mu laufen.
+func angeboteVonSpielerFuer(room *Room, id, spiel string) bool {
 	if room == nil || id == "" {
-		return
+		return false
 	}
+	geaendert := false
 	rest := room.Angebote[:0]
 	for _, a := range room.Angebote {
-		if a == nil || a.VonID == id {
+		if a == nil {
+			continue
+		}
+		if spiel != "" && a.Game != spiel {
+			rest = append(rest, a)
+			continue
+		}
+		if a.VonID == id {
+			geaendert = true
 			continue
 		}
 		if enthaelt(a.Beigetreten, id) {
@@ -332,10 +353,12 @@ func angeboteVonSpieler(room *Room, id string) {
 				}
 			}
 			a.Beigetreten = bleibt
+			geaendert = true
 		}
 		rest = append(rest, a)
 	}
 	room.Angebote = rest
+	return geaendert
 }
 
 func (r *Room) angebotNochOffen(a *Angebot) bool {
@@ -542,6 +565,16 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 				}
 				felder["variante"] = input.Variante
 				felder["anzahl"] = input.Anzahl
+			}
+			if spiel == "minensucher" {
+				if input.Variante == "" {
+					input.Variante = "gemeinsam"
+				}
+				if input.Stufe == "" {
+					input.Stufe = "anfaenger"
+				}
+				felder["variante"] = input.Variante
+				felder["stufe"] = input.Stufe
 			}
 			if spiel == "shipcrew" {
 				if input.Runden == 0 {

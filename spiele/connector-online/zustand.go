@@ -103,36 +103,43 @@ func zustandHandler(w http.ResponseWriter, r *http.Request) {
 		return strings.ToLower(zeilen[i].Name) < strings.ToLower(zeilen[j].Name)
 	})
 
-	// Welche Partien in diesem Raum laufen, als reine Kennungen. Die Seite
-	// fragt sonst nur Spiele mit Einladung, offenem Spielfenster oder eigener
-	// Partie ab – eine Partie, die der andere ohne Einladung eröffnet hat,
-	// blieb dadurch unsichtbar und ihr Endstand kam nie an.
+	// Welche Partien in diesem Raum gerade laufen bzw. besetzt sind, als reine
+	// Kennungen. Beendete oder abgelehnte Spielstände gehören nicht in die
+	// Liste „Laufende Partien“; sie bleiben nur im Feld "verlauf" für den
+	// Endstand-Abgleich der Clients eine Weile erhalten.
 	spiele := make([]string, 0, len(zeilen))
+	if liste, err := vertraege(); err == nil {
+		for _, v := range liste {
+			if status, da := room.spielStatus(v.ID); da && spielStatusOffen(status) && !enthaelt(spiele, v.ID) {
+				spiele = append(spiele, v.ID)
+			}
+		}
+	}
 	for _, z := range zeilen {
 		if z.Spiel == "" || enthaelt(spiele, z.Spiel) {
 			continue
 		}
-		spiele = append(spiele, z.Spiel)
+		if status, da := room.spielStatus(z.Spiel); !da || spielStatusOffen(status) {
+			spiele = append(spiele, z.Spiel)
+		}
 	}
-	// Partien, die der Raum eben noch geführt hat, bleiben eine Weile in der
-	// Liste. Eine Partie, die zwischen zwei Statusrufen endet, wäre sonst nie
-	// zu sehen – weder ihr Stand noch ihr Ende.
+	sort.Strings(spiele)
 	if room.LetzteSpiele == nil {
 		room.LetzteSpiele = map[string]time.Time{}
 	}
 	for _, id := range spiele {
 		room.LetzteSpiele[id] = jetzt
 	}
+	verlauf := make([]string, 0, len(room.LetzteSpiele))
 	for id, zeit := range room.LetzteSpiele {
 		if jetzt.Sub(zeit) > 10*time.Minute {
 			delete(room.LetzteSpiele, id)
 			continue
 		}
-		if !enthaelt(spiele, id) {
-			spiele = append(spiele, id)
-		}
+		verlauf = append(verlauf, id)
 	}
-	sort.Strings(spiele)
+	sort.Strings(verlauf)
+	meineSpiele := room.spieleVonSpieler(id)
 
 	owner := room.OwnerID
 	angebote := angeboteKopie(room)
@@ -160,13 +167,58 @@ func zustandHandler(w http.ResponseWriter, r *http.Request) {
 			"eingehend": eingehend,
 			"ausgehend": ausgehend,
 		},
-		"mutes":   mutes,
-		"inGame":  inGame,
-		"start":   serverStart,
-		"aktiv":   aktiv,
-		"hinweis": hinweis,
-		"spiele":  spiele,
+		"mutes":       mutes,
+		"inGame":      inGame,
+		"start":       serverStart,
+		"aktiv":       aktiv,
+		"hinweis":     hinweis,
+		"spiele":      spiele,
+		"verlauf":     verlauf,
+		"meineSpiele": meineSpiele,
 	})
+}
+
+// spielStatusOffen sagt, ob ein Spielstand noch als laufende/besetzte Partie
+// zählt. Beendete und abgelehnte Runden bleiben nur im Verlauf für den
+// Endstand-Abgleich.
+func spielStatusOffen(status string) bool {
+	switch strings.ToLower(strings.TrimSpace(status)) {
+	case "", "ende", "finished", "declined":
+		return false
+	}
+	return true
+}
+
+// spieleVonSpieler nennt die Partien, in denen genau dieser Spieler gerade
+// sitzt oder die er selbst als Tisch angeboten hat. Damit kann die Seite beim
+// Öffnen eines anderen Spiels gezielt die bisherige Partie verlassen.
+func (r *Room) spieleVonSpieler(id string) []string {
+	out := []string{}
+	if r == nil || id == "" {
+		return out
+	}
+	add := func(spiel string) {
+		if spiel != "" && spiel != "malen" && !enthaelt(out, spiel) {
+			out = append(out, spiel)
+		}
+	}
+	add(r.aktivesSpiel(id))
+	if g := r.Bubble; g != nil && g.Status != "ende" && bubbleSitz(g, id) >= 0 {
+		add("bubble")
+	}
+	if g := r.Memory; g != nil && (g.RedID == id || g.BlueID == id) && spielStatusOffen(g.Status) {
+		add("memory")
+	}
+	if g := r.Paare; g != nil && (g.RedID == id || g.BlueID == id) && spielStatusOffen(g.Status) {
+		add("paare")
+	}
+	for _, a := range r.Angebote {
+		if a != nil && a.Game != "" && a.Game != "malen" && (a.VonID == id || enthaelt(a.Beigetreten, id)) {
+			add(a.Game)
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // spielSpurMerken hält eine Partie im Raum fest, sobald sie eröffnet wird.

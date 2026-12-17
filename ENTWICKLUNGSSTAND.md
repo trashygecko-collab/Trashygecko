@@ -16,6 +16,16 @@ Was getestet wurde, gehört zusätzlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERI
 
 ---
 
+## 17.12.2026 · Minensucher: Online zu zweit (gemeinsam / gegeneinander)
+
+**Neu:** `spiele/connector/minensucher.go` und die Spiel-API `/api/minensucher` (auch in `connector-online`). Das Minenfeld wird genau einmal beim Eröffnen serverseitig erzeugt und an beide Spieler verteilt (9×9, 10 Minen; Stufen optional). Varianten: **Gemeinsam lösen** (ein Feld, ein Fortschritt, gemeinsame Bombe = verloren) und **Gegeneinander** (gleiches Feld, getrennte Kopien/Fortschritte, Gegnerfortschritt sichtbar; wer zuerst eine Mine trifft, verliert; beide innerhalb von 300 ms = unentschieden, `sieger:"draw"`). Aktionen: `create`, `join`, `start`, `variante` (nur vor dem Start, nur Gastgeber), `oeffnen`, `flagge`, `nachbarn`, `reset`; Schutz gegen doppelte Pakete über `X-Aktion`. Wiedereintritt behält Feld und Platz.
+
+**Oberfläche:** `minesweeper.html` hat einen Online-Lobbybereich (beide Namen, Variantenauswahl, Start nur Gastgeber) und eine HUD-Leiste (Modus, beide Spieler mit Fortschritt/Balken, Status, „Neue Runde“); Online-Brett aus `offen`/`flaggen` und `minenFelder`; drei Grafikstile berücksichtigt. `connector.html` bindet Minensucher über `TGBruecke` an (Ereignisse `minensucher:oeffnen|flagge|nachbarn|variante|start|neu`), Register-Eintrag in `multiplayer-register.js`, Karte auf `spiele.html` mit Online-Kennzeichen, Merkmal in `spieldaten.js`. Einzelspieler unverändert.
+
+**Geprüft:** `go vet ./...` 0; gezielte Go-Tests (`TestMinensucher*`, `TestSpieltabellenVollstaendig`, `TestRegisterDecktAlleSpieleAb`, `TestSpieleverwaltungPasstZuGo`, `TestJedesAngeboteneSpielZuZweit/minensucher`) in `connector` und `connector-online` grün; `sync.py --pruefen` synchron. **Zwei echte Browser-Clients (Playwright/Chromium, Port 8792):** Gemeinsam – gleiches Feld, Aufdecken geteilt (Fortschritt 54/54), Flagge geteilt, Mine = „gemeinsam verloren“ bei beiden, „Neue Runde“ mit neuem Feld. Gegeneinander – gleiches Feld, A-Fortschritt für B sichtbar, Felder getrennt (B sieht A-Feld nicht offen), B neu geladen → gleiches Feld und Fortschritt 1, B trifft Mine → „Du hast gewonnen!“ / „Namenloser 3 hat gewonnen.“, gleichzeitiger Minentreffer → „Unentschieden – beide gleichzeitig auf eine Mine getreten.“; 390 px ohne Querscrollen (`scrollWidth` 388). Einzelspieler (390×844): Start, sicheres erstes Feld, 81 Zellen, keine Online-Elemente. Keine Konsolenfehler. Keine Commits.
+
+---
+
 ## 16.12.2026 · Gecko Runner: lange Landschaften mit weichen Übergängen
 
 **Auftrag:** Wald, Wüste, Dschungel und Eis sollen deutlich länger bleiben und weich ineinander übergehen: Farben, Parallax-Ebenen, Boden, Vegetation und Hindernisse schrittweise austauschen, alte Elemente sichtbar lassen, neue nach und nach einblenden, glaubwürdige Zwischenstufen zeigen. Steuerung nur über die Laufstrecke; Tempo, Kollisionen, Seed und Online-Synchronisierung dürfen sich nicht ändern; beide Online-Spieler sehen dieselbe Landschaft; Test im Hochformat; bytegleich in Homepage/GitHub ablegen und committen/pushen.

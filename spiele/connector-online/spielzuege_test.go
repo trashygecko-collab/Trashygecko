@@ -320,6 +320,31 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 		return mpDameKandidaten(t, stand, id)
 	case "halma":
 		return mpHalmaKandidaten(stand)
+	case "minensucher":
+		// Sicheres, noch nicht offenes Feld aus dem serverseitig gelegten Feld.
+		minen := map[int]bool{}
+		for _, v := range mpListe(stand["minenFelder"]) {
+			minen[mpZahl(v)] = true
+		}
+		offen := map[int]bool{}
+		for _, p := range mpListe(stand["spieler"]) {
+			if mpText(mpWert(p, "id")) != id {
+				continue
+			}
+			for i, v := range mpListe(mpWert(p, "offen")) {
+				if b, _ := v.(bool); b {
+					offen[i] = true
+				}
+			}
+		}
+		gesamt := mpZahl(stand["spalten"]) * mpZahl(stand["reihen"])
+		var out []mpKandidat
+		for i := 0; i < gesamt; i++ {
+			if !minen[i] && !offen[i] {
+				out = append(out, k("oeffnen", map[string]any{"feld": i}))
+			}
+		}
+		return out
 	case "hold":
 		return []mpKandidat{k("line", map[string]any{"a": 0, "b": 1})}
 	case "kaesekaestche":

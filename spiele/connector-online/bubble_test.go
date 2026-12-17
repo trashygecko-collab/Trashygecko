@@ -224,3 +224,451 @@ func TestBubbleWandUndAnsicht(t *testing.T) {
 		t.Fatalf("Restzeit nach dem Nachrechnen: %v", g.Rest)
 	}
 }
+
+// ---------------------------------------------------------------- Erweiterung
+
+func bubTestFeld(b *bubBrett, reihen ...[]int) {
+	b.Feld = nil
+	for r, z := range reihen {
+		b.Feld = append(b.Feld, bubReihe{V: r % 2, Z: append([]int(nil), z...)})
+	}
+	b.Kugel = nil
+	b.SchussAktiv = false
+	b.SchussEntfernt = 0
+	b.SchussGruppe = 0
+	b.SchussAbsturz = 0
+	b.SchussBounces = 0
+	b.Schuesse = 0
+	b.AngriffRuhe = 0
+}
+
+func bubTestReihe(farbe int, ausnahmen map[int]int) []int {
+	z := make([]int, bubSp)
+	for c := range z {
+		z[c] = farbe
+	}
+	for c, v := range ausnahmen {
+		z[c] = v
+	}
+	return z
+}
+
+func bubTestSchuss(b *bubBrett, t *testing.T, winkel float64, wahl ...int) {
+	t.Helper()
+	if !b.schiessen(winkel, wahl...) {
+		t.Fatal("Schuss ging nicht los")
+	}
+	for i := 0; i < 900 && b.Kugel != nil; i++ {
+		b.schritt()
+	}
+	if b.Kugel != nil {
+		t.Fatal("Kugel hängt in der Luft")
+	}
+}
+
+func bubTestHatEreignis(b *bubBrett, art string) int {
+	n := 0
+	for _, e := range b.Ereignisse {
+		if e.Art == art {
+			n++
+		}
+	}
+	return n
+}
+
+// TestBubbleStufenUndDecke prüft den steigenden Schwierigkeitsgrad über alle
+// sechs Stufen: Decke, Farben und Abstand der neuen Reihen.
+func TestBubbleStufenUndDecke(t *testing.T) {
+	b := bubNeuesBrett()
+	b.los()
+	if b.Stufe != 1 || b.Decke != 0 || b.FarbenAktiv != bubFarben {
+		t.Fatalf("Start: Stufe %d, Decke %v, Farben %d", b.Stufe, b.Decke, b.FarbenAktiv)
+	}
+	pruefe := func(nach int, stufe int, decke float64, farben int, bisNeu int) {
+		t.Helper()
+		for i := 0; i < nach*60; i++ {
+			b.schritt()
+		}
+		if b.Stufe != stufe {
+			t.Fatalf("nach %d s: Stufe %d, erwartet %d", nach, b.Stufe, stufe)
+		}
+		if b.Decke != decke {
+			t.Fatalf("Stufe %d: Decke %v, erwartet %v", stufe, b.Decke, decke)
+		}
+		if b.FarbenAktiv != farben {
+			t.Fatalf("Stufe %d: %d Farben, erwartet %d", stufe, b.FarbenAktiv, farben)
+		}
+		if b.ReihenBisNeu != bisNeu {
+			t.Fatalf("Stufe %d: Reihen nach %d Schüssen, erwartet %d", stufe, b.ReihenBisNeu, bisNeu)
+		}
+	}
+	pruefe(25, 2, 7, 4, 5)
+	pruefe(25, 3, 14, 5, 4)
+	pruefe(25, 4, 21, 5, 3)
+	pruefe(25, 5, 28, 5, 3)
+	pruefe(25, 6, 35, 5, 3)
+	if len(b.Feld) != bubReihen || b.Zustand != "laeuft" {
+		t.Fatalf("Stufenwechsel verändert das Feld unerwartet: %d Reihen, Zustand %q", len(b.Feld), b.Zustand)
+	}
+	for i := 0; i < 30*60; i++ {
+		b.schritt()
+	}
+	if b.Stufe != bubStufenMax {
+		t.Fatalf("Stufe steigt über das Maximum: %d", b.Stufe)
+	}
+	a := bubbleAnsicht(&BubbleGame{Spieler: []BubbleSpieler{{ID: "p1", Brett: b}}}, "p1")
+	if a.Brett == nil || a.Brett.Stufe != bubStufenMax || a.Brett.Farben != bubFarbenMax || a.Brett.Decke != 35 {
+		t.Fatalf("Ansicht zeigt die Stufe nicht: %+v", a.Brett)
+	}
+}
+
+// TestBubbleSonderkugelnVerteilung: die fünf Sorten kommen reihum gemischt, nie
+// direkt hintereinander und nie dauerhaft; auf einem fast leeren Feld gibt es
+// wieder normale Farben.
+func TestBubbleSonderkugelnVerteilung(t *testing.T) {
+	b := bubNeuesBrett()
+	b.los()
+	gueltig := map[int]bool{bubBombe: true, bubBlitz: true, bubRegenbogen: true, bubFeuer: true, bubFarbwechsel: true}
+	zaehler := map[int]int{}
+	letzte, luecke, normals, minLuecke := 0, 0, 0, 1<<30
+	hatteSpezial := false
+	for i := 0; i < 240; i++ {
+		k := b.naechsteKugel()
+		if gueltig[k] {
+			if hatteSpezial && luecke < minLuecke {
+				minLuecke = luecke
+			}
+			if k == letzte {
+				t.Fatalf("Sonderkugel %d direkt zweimal hintereinander", k)
+			}
+			hatteSpezial = true
+			luecke = 0
+			letzte = k
+			zaehler[k]++
+		} else {
+			if k < 0 || k >= b.FarbenAktiv {
+				t.Fatalf("ungültige Farbe %d", k)
+			}
+			normals++
+			luecke++
+		}
+	}
+	for typ := range gueltig {
+		if zaehler[typ] == 0 {
+			t.Fatalf("Sonderkugel %d kam nie vor", typ)
+		}
+	}
+	if normals == 0 || minLuecke < 3 {
+		t.Fatalf("Sonderkugeln zu häufig: %d normal, kleinste Pause %d", normals, minLuecke)
+	}
+
+	leer := bubNeuesBrett()
+	leer.los()
+	leer.Feld = []bubReihe{{V: 0, Z: make([]int, bubSp)}}
+	leer.Feld[0].Z[0] = 1
+	for i := 0; i < 80; i++ {
+		k := leer.naechsteKugel()
+		if k < 0 || k >= leer.FarbenAktiv {
+			t.Fatalf("auf fast leerem Feld kam Sonderkugel %d", k)
+		}
+	}
+}
+
+func TestBubbleSonderkugelBombe(t *testing.T) {
+	b := bubNeuesBrett()
+	b.los()
+	bubTestFeld(b, bubTestReihe(1, nil), bubTestReihe(2, nil), bubTestReihe(1, nil), bubTestReihe(2, nil))
+	vor := b.kugeln()
+	b.Aktuell, b.Naechste = bubBombe, 0
+	bubTestSchuss(b, t, 0)
+	if b.kugeln() > vor-5 || b.SchussEntfernt < 5 {
+		t.Fatalf("Bombe räumt zu wenig: %d → %d Kugeln, entfernt %d", vor, b.kugeln(), b.SchussEntfernt)
+	}
+	if b.SchussEntfernt > 9 {
+		t.Fatalf("Bombe räumt zu viel: %d Kugeln", b.SchussEntfernt)
+	}
+	if bubTestHatEreignis(b, "bombe") == 0 {
+		t.Fatal("Bombe ohne Ereignis")
+	}
+	if b.Punkte < 15*b.SchussEntfernt {
+		t.Fatalf("Bombenpunkte zu niedrig: %d bei %d Kugeln", b.Punkte, b.SchussEntfernt)
+	}
+	if b.kugeln() != vor-b.SchussEntfernt {
+		t.Fatalf("Bombe hat angehängt statt gesprengt: %d → %d, entfernt %d", vor, b.kugeln(), b.SchussEntfernt)
+	}
+}
+
+func TestBubbleSonderkugelBlitz(t *testing.T) {
+	b := bubNeuesBrett()
+	b.los()
+	bubTestFeld(b, bubTestReihe(1, nil), bubTestReihe(2, nil), bubTestReihe(1, nil), bubTestReihe(2, nil))
+	vor := b.kugeln()
+	b.Aktuell, b.Naechste = bubBlitz, 0
+	bubTestSchuss(b, t, 0)
+	if b.SchussEntfernt < bubSp {
+		t.Fatalf("Blitz entfernt nur %d Kugeln (mindestens eine Reihe von %d erwartet)", b.SchussEntfernt, bubSp)
+	}
+	if b.kugeln() != vor-b.SchussEntfernt {
+		t.Fatalf("Blitz: %d → %d, entfernt %d", vor, b.kugeln(), b.SchussEntfernt)
+	}
+	if bubTestHatEreignis(b, "blitz") == 0 {
+		t.Fatal("Blitz ohne Ereignis")
+	}
+}
+
+func TestBubbleSonderkugelRegenbogen(t *testing.T) {
+	b := bubNeuesBrett()
+	b.los()
+	// Oben drei Farb-0-Kugeln, dann zwei Farb-1-Kugeln; der Regenbogen landet
+	// darunter und wählt die größere angrenzende Gruppe (Farb-1-Paar → Dreier).
+	bubTestFeld(b, []int{1, 1, 1, 2, 2, 1, 1})
+	b.Aktuell, b.Naechste = bubRegenbogen, 0
+	bubTestSchuss(b, t, 0)
+	if b.kugeln() != 5 {
+		t.Fatalf("Regenbogen: %d Kugeln übrig, erwartet 5", b.kugeln())
+	}
+	if b.SchussEntfernt != 3 || b.Punkte != 30+35 {
+		t.Fatalf("Regenbogen: entfernt %d, Punkte %d (30 + 35 erwartet)", b.SchussEntfernt, b.Punkte)
+	}
+	if bubTestHatEreignis(b, "regenbogen") == 0 {
+		t.Fatal("Regenbogen ohne Ereignis")
+	}
+}
+
+func TestBubbleSonderkugelFeuer(t *testing.T) {
+	b := bubNeuesBrett()
+	b.los()
+	bubTestFeld(b, bubTestReihe(1, nil), bubTestReihe(2, nil), bubTestReihe(1, nil), bubTestReihe(2, nil))
+	vor := b.kugeln()
+	b.Aktuell, b.Naechste = bubFeuer, 0
+	bubTestSchuss(b, t, 0)
+	if b.SchussEntfernt != bubFeuerDurch {
+		t.Fatalf("Feuer durchschlägt %d Kugeln, erwartet %d", b.SchussEntfernt, bubFeuerDurch)
+	}
+	if b.kugeln() != vor-bubFeuerDurch {
+		t.Fatalf("Feuer: %d → %d Kugeln", vor, b.kugeln())
+	}
+	if bubTestHatEreignis(b, "feuer") != bubFeuerDurch {
+		t.Fatalf("Feuer-Ereignisse: %d, erwartet %d", bubTestHatEreignis(b, "feuer"), bubFeuerDurch)
+	}
+	if b.Punkte != 3*15+30 {
+		t.Fatalf("Feuerpunkte %d (45 + 30 erwartet)", b.Punkte)
+	}
+}
+
+func TestBubbleSonderkugelFarbwechsel(t *testing.T) {
+	b := bubNeuesBrett()
+	b.los()
+	bubTestFeld(b, []int{1, 1, 1, 2, 2, 1, 1})
+	b.Aktuell, b.Naechste = bubFarbwechsel, 0
+	bubTestSchuss(b, t, 0, 1)
+	if b.kugeln() != 5 || b.SchussEntfernt != 3 {
+		t.Fatalf("Farbwechsel: %d Kugeln, entfernt %d (5 und 3 erwartet)", b.kugeln(), b.SchussEntfernt)
+	}
+	if b.Farbwahl != 1 {
+		t.Fatalf("Farbwahl %d, erwartet 1", b.Farbwahl)
+	}
+	if b.Punkte != 30+25 {
+		t.Fatalf("Farbwechsel-Punkte %d (30 + 25 erwartet)", b.Punkte)
+	}
+	// Die gewählte Farbe wird nur bei der Farbwechselkugel verwendet und nur,
+	// wenn sie im aktuellen Farbvorrat liegt.
+	b2 := bubNeuesBrett()
+	b2.los()
+	b2.Aktuell, b2.Naechste, b2.Farbwahl = bubFarbwechsel, 0, 0
+	if !b2.schiessen(0, 99) || b2.Farbwahl != 0 {
+		t.Fatalf("ungültige Farbe wurde übernommen: Farbwahl %d", b2.Farbwahl)
+	}
+}
+
+func TestBubbleKomboUndKette(t *testing.T) {
+	b := bubNeuesBrett()
+	b.los()
+	reihe := []int{1, 2, 2, 2, 1, 1, 1}
+	bubTestFeld(b, reihe)
+	b.Aktuell, b.Naechste = 1, 0
+	bubTestSchuss(b, t, 0)
+	if b.Combo != 1 || b.SchussGruppe != 4 || b.Punkte != 65 {
+		t.Fatalf("erster Vierertreffer: Kombo %d, Gruppe %d, Punkte %d", b.Combo, b.SchussGruppe, b.Punkte)
+	}
+	if len(b.Ausgang) != 1 || b.Ausgang[0].Staerke != 1 {
+		t.Fatalf("Vierergruppe schickt keinen Angriff der Stärke 1: %+v", b.Ausgang)
+	}
+	// Zweiter Vierertreffer: 65 Punkte + Kombobonus 25 = 90.
+	bubTestFeld(b, reihe)
+	b.Aktuell, b.Naechste = 1, 0
+	bubTestSchuss(b, t, 0)
+	if b.Combo != 2 || b.BesteCombo != 2 || b.Punkte != 65+90 {
+		t.Fatalf("zweiter Treffer: Kombo %d, beste %d, Punkte %d", b.Combo, b.BesteCombo, b.Punkte)
+	}
+	if len(b.Ausgang) != 2 || b.Ausgang[1].Staerke != 1 {
+		t.Fatalf("zweiter Angriff fehlt: %+v", b.Ausgang)
+	}
+	if bubTestHatEreignis(b, "kombo") != 1 {
+		t.Fatalf("Komboereignis fehlt oder doppelt: %d", bubTestHatEreignis(b, "kombo"))
+	}
+
+	// Fünfergruppe löst eine Kettenreaktion aus und schickt einen Angriff der
+	// Stärke 2.
+	k := bubNeuesBrett()
+	k.los()
+	bubTestFeld(k, []int{0, 0, 2, 2, 2, 2, 0}, []int{0, 0, 0, 0, 1, 0, 0})
+	k.Aktuell, k.Naechste = 1, 0
+	bubTestSchuss(k, t, 0)
+	if k.Ketten < 1 {
+		t.Fatalf("Fünfergruppe ohne Kette: Ketten %d", k.Ketten)
+	}
+	if k.SchussEntfernt < 5 {
+		t.Fatalf("Fünfergruppe entfernt nur %d Kugeln", k.SchussEntfernt)
+	}
+	if len(k.Ausgang) != 1 || k.Ausgang[0].Staerke != 2 {
+		t.Fatalf("Fünfergruppe schickt keinen Angriff der Stärke 2: %+v", k.Ausgang)
+	}
+	if bubTestHatEreignis(k, "kette") == 0 {
+		t.Fatal("Kettenereignis fehlt")
+	}
+}
+
+func TestBubbleAngriffSchutzUndRettung(t *testing.T) {
+	g := bubbleNeu("BG-TEST", "p1", []BubbleSpieler{
+		{ID: "p1", Name: "Anna", Nr: 1},
+		{ID: "p2", Name: "Ben", Nr: 2},
+	})
+	g.starten()
+	anna, ben := g.Spieler[0].Brett, g.Spieler[1].Brett
+	reihenVorher := len(ben.Feld)
+	anna.Ausgang = []bubAngriff{{Staerke: 1}}
+	g.angriffeWeiterreichen()
+	if len(ben.Feld) != reihenVorher+1 {
+		t.Fatalf("Angriff legt keine Reihe an: %d → %d", reihenVorher, len(ben.Feld))
+	}
+	steine := 0
+	for _, v := range ben.Feld[0].Z {
+		if v == bubStein {
+			steine++
+		}
+	}
+	if steine != 2 {
+		t.Fatalf("Steinreihe hat %d Steine, erwartet 2", steine)
+	}
+	if ben.AngriffRuhe != bubAngriffRuhe {
+		t.Fatalf("Angriffssperre %d, erwartet %d", ben.AngriffRuhe, bubAngriffRuhe)
+	}
+	if bubTestHatEreignis(anna, "angriff_gesendet") != 1 || bubTestHatEreignis(ben, "angriff") != 1 {
+		t.Fatal("Angriffsereignisse fehlen")
+	}
+
+	// Zweiter Angriff während der Sperre wird abgewehrt.
+	reihenNachErstem := len(ben.Feld)
+	anna.Ausgang = []bubAngriff{{Staerke: 2}}
+	g.angriffeWeiterreichen()
+	if len(ben.Feld) != reihenNachErstem {
+		t.Fatalf("Schutz hielt den zweiten Angriff nicht ab: %d → %d", reihenNachErstem, len(ben.Feld))
+	}
+	if bubTestHatEreignis(ben, "schutz") == 0 {
+		t.Fatal("Schutzereignis fehlt")
+	}
+	// Nach Ablauf der Sperre trifft der nächste Angriff wieder.
+	for i := 0; i < bubAngriffRuhe; i++ {
+		ben.schritt()
+	}
+	if ben.AngriffRuhe != 0 {
+		t.Fatalf("Angriffssperre läuft nicht ab: %d", ben.AngriffRuhe)
+	}
+	anna.Ausgang = []bubAngriff{{Staerke: 3}}
+	g.angriffeWeiterreichen()
+	if len(ben.Feld) != reihenNachErstem+1 {
+		t.Fatalf("Angriff nach Ablauf der Sperre fehlt: %d", len(ben.Feld))
+	}
+	steine = 0
+	for _, v := range ben.Feld[0].Z {
+		if v == bubStein {
+			steine++
+		}
+	}
+	if steine != 3 {
+		t.Fatalf("Großangriff hat %d Steine, erwartet 3", steine)
+	}
+
+	// Rettungslinie: Ben steht so tief, dass eine weitere Reihe die goldene
+	// Linie erreichen würde – der Angriff wird abgewehrt, das Feld bleibt.
+	ben.AngriffRuhe = 0
+	ben.Feld = nil
+	for r := 0; r < 19; r++ {
+		ben.Feld = append(ben.Feld, bubReihe{V: r % 2, Z: make([]int, bubSp)})
+	}
+	ben.Feld[18].Z[0] = 1
+	// Rettungslinie prüft nur die Lage, nicht die Verbindung zur Decke.
+	reihenBen := len(ben.Feld)
+	if ben.zelleY(18)+bubRh+bubR+bubRh*bubAngriffSicherheit < bubH-bubTod {
+		t.Fatalf("Testaufbau zu hoch: %.1f", ben.zelleY(18)+bubRh+bubR+bubRh*bubAngriffSicherheit)
+	}
+	anna.Ausgang = []bubAngriff{{Staerke: 3}}
+	g.angriffeWeiterreichen()
+	if len(ben.Feld) != reihenBen {
+		t.Fatalf("Rettungslinie hielt den Angriff nicht ab: %d → %d", reihenBen, len(ben.Feld))
+	}
+	if ben.Zustand != "laeuft" {
+		t.Fatalf("abgewehrter Angriff beendet das Feld: %q", ben.Zustand)
+	}
+	schutzText := ""
+	for _, e := range ben.Ereignisse {
+		if e.Art == "schutz" {
+			schutzText = e.Text
+		}
+	}
+	if schutzText != "Rettungslinie – Angriff abgewehrt!" {
+		t.Fatalf("Rettungslinien-Ereignis fehlt: %q", schutzText)
+	}
+
+	// Ohne Rettungsbremse darf ein Angriff genau dann ankommen, wenn zwei
+	// Reihen Luft bleiben.
+	ben.Feld = nil
+	for r := 0; r < 18; r++ {
+		ben.Feld = append(ben.Feld, bubReihe{V: r % 2, Z: make([]int, bubSp)})
+	}
+	ben.Feld[17].Z[0] = 1
+	ben.AngriffRuhe = 0
+	anna.Ausgang = []bubAngriff{{Staerke: 1}}
+	g.angriffeWeiterreichen()
+	if len(ben.Feld) != 19 {
+		t.Fatalf("Angriff mit genug Luft wurde abgewehrt: %d Reihen", len(ben.Feld))
+	}
+}
+
+func TestBubbleDuellEndeUeberWeiter(t *testing.T) {
+	g := bubbleNeu("BG-TEST", "p1", []BubbleSpieler{
+		{ID: "p1", Name: "Anna", Nr: 1},
+		{ID: "p2", Name: "Ben", Nr: 2},
+	})
+	g.starten()
+	ben := g.Spieler[1].Brett
+	ben.Feld = nil
+	for r := 0; r < 21; r++ {
+		ben.Feld = append(ben.Feld, bubReihe{V: r % 2, Z: make([]int, bubSp)})
+	}
+	ben.Feld[20].Z[0] = 1
+	if ben.zelleY(20)+bubR >= bubH-bubTod {
+		t.Fatal("Testaufbau steht schon auf der goldenen Linie")
+	}
+	ben.Schuesse = ben.ReihenBisNeu
+	g.Zuletzt = time.Now().Add(-2 * time.Second)
+	bubbleWeiter(g)
+	if g.Status != "ende" || g.Gewinner != 1 || g.Sieger != "Anna" {
+		t.Fatalf("Duellende über neue Reihe falsch: Status %s, Gewinner %d, Sieger %q", g.Status, g.Gewinner, g.Sieger)
+	}
+	if g.Meldung == "" || g.Note == "" {
+		t.Fatal("Meldung oder Hinweis fehlt")
+	}
+	// Ein weiterer Aufruf ändert das Ergebnis nicht.
+	bubbleWeiter(g)
+	if g.Sieger != "Anna" {
+		t.Fatal("Sieger wurde nachträglich geändert")
+	}
+	// Die Ansicht für beide Spieler bleibt konsistent.
+	a := bubbleAnsicht(g, "p1")
+	b := bubbleAnsicht(g, "p2")
+	if a.Status != "ende" || b.Status != "ende" || a.Gewinner != 1 || b.Gewinner != 1 {
+		t.Fatalf("Ansichten uneinig: %+v / %+v", a, b)
+	}
+}

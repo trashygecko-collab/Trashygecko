@@ -65,6 +65,7 @@ func geckoTestSpiel() *GeckoVolleyGame {
 	})
 	geckoStart(g)
 	g.Pause = 0
+	g.AufschlagWartet = false
 	return g
 }
 
@@ -235,11 +236,46 @@ func TestGeckoVolleyZielUndVorsprung(t *testing.T) {
 func TestGeckoVolleyAufschlagKommtInsSpiel(t *testing.T) {
 	g := geckoTestSpiel()
 	g.Pause = geckoServePause
+	g.AufschlagWartet = true
+	geckoBallAufschlag(g)
 	for i := 0; i < 130; i++ {
 		geckoSchritt(g, geckoTakt)
 	}
-	if g.Pause != 0 || g.BallVX <= 0 || g.BallX <= geckoAufschlagX {
-		t.Fatalf("Aufschlag wurde nicht ausgeführt: pause=%.2f ball=(%.1f,%.1f) vx=%.1f", g.Pause, g.BallX, g.BallY, g.BallVX)
+	if !g.AufschlagWartet || g.Pause <= 0 || g.BallVX != 0 || g.BallVY != 0 {
+		t.Fatalf("Zeit-Aufschlag ohne Sprung: wartet=%v pause=%.2f vx=%.1f vy=%.1f", g.AufschlagWartet, g.Pause, g.BallVX, g.BallVY)
+	}
+	// Der Gegner darf den fremden Aufschlag nicht auslösen.
+	geckoEingabe(g, 1, 0, true)
+	if !g.AufschlagWartet || g.BallVX != 0 || g.BallVY != 0 {
+		t.Fatalf("Gegner-Sprung hat den Aufschlag ausgelöst: vx=%.1f vy=%.1f", g.BallVX, g.BallVY)
+	}
+	// Der Aufschläger löst ihn mit seinem Sprung aus.
+	if !geckoEingabe(g, 0, 0, true) {
+		t.Fatal("Sprung des Aufschlägers wurde abgelehnt")
+	}
+	if g.AufschlagWartet || g.Pause != 0 || g.BallVX <= 0 || g.BallVY >= 0 {
+		t.Fatalf("Sprung-Aufschlag fehlt: wartet=%v pause=%.2f vx=%.1f vy=%.1f", g.AufschlagWartet, g.Pause, g.BallVX, g.BallVY)
+	}
+	for i := 0; i < 20; i++ {
+		geckoSchritt(g, geckoTakt)
+	}
+	if g.BallX <= geckoAufschlagX {
+		t.Fatalf("Aufschlag bewegt sich nicht: x=%.1f", g.BallX)
+	}
+
+	// Dasselbe für den rechten Aufschläger: nur sein eigener Sprung löst aus.
+	g = geckoTestSpiel()
+	geckoPunkt(g, 1)
+	if g.Aufschlag != 1 || !g.AufschlagWartet {
+		t.Fatalf("Aufschlag rechts nicht vorbereitet: aufschlag=%d wartet=%v", g.Aufschlag, g.AufschlagWartet)
+	}
+	geckoEingabe(g, 0, 0, true)
+	if !g.AufschlagWartet || g.BallVX != 0 {
+		t.Fatalf("Linker Sprung hat den rechten Aufschlag ausgelöst: vx=%.1f", g.BallVX)
+	}
+	geckoEingabe(g, 1, 0, true)
+	if g.AufschlagWartet || g.Pause != 0 || g.BallVX >= 0 || g.BallVY >= 0 {
+		t.Fatalf("Rechter Sprung-Aufschlag fehlt: wartet=%v pause=%.2f vx=%.1f vy=%.1f", g.AufschlagWartet, g.Pause, g.BallVX, g.BallVY)
 	}
 }
 

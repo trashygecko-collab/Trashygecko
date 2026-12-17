@@ -161,6 +161,8 @@ func roomsHandler(w http.ResponseWriter, r *http.Request) {
 				game = "Ship Captain Crew"
 			} else if room.Halma != nil && (room.Halma.Status == "active" || room.Halma.Status == "invited") {
 				game = "Halma"
+			} else if room.Minensucher != nil && (room.Minensucher.Status == "active" || room.Minensucher.Status == "invited") {
+				game = "Minensucher"
 			} else if room.Schach != nil && (room.Schach.Status == "active" || room.Schach.Status == "invited") {
 				game = "Schach"
 			} else if room.Go != nil && (room.Go.Status == "active" || room.Go.Status == "invited") {

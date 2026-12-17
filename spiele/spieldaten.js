@@ -98,7 +98,7 @@ window.TGSpieldaten = (function () {
     ["Lights Out", "lightsout/lightsout.html", "denk", "solo highscore", "lichter"],
     ["Mastermind", "brettspiele/mastermind/mastermind.html", "denk", "solo highscore", "farbcode"],
     ["Memory", "brettspiele/memory/memory.html", "denk", "solo highscore", "kartenspiel gedaechtnis"],
-    ["Minensucher", "minesweeper/minesweeper.html", "denk", "solo highscore", "minesweeper"],
+    ["Minensucher", "minesweeper/minesweeper.html", "denk", "solo online highscore", "minesweeper"],
     ["Paare finden", "brettspiele/paare/paare.html", "denk", "solo", "memory paare"],
     ["15-Puzzle", "puzzle15/puzzle15.html", "denk", "solo highscore", "schiebepuzzle puzzel"],
     ["SameGame", "samegame/samegame.html", "denk", "solo highscore", "steine wegklicken"],

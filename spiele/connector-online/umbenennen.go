@@ -247,6 +247,9 @@ func (r *Room) spielerUmbenennen(id, neu string) {
 	if g := r.Halma; g != nil {
 		benenne(g.Spieler, id, neu, func(p *HalmaSpieler) string { return p.ID }, func(p *HalmaSpieler) *string { return &p.Name })
 	}
+	if g := r.Minensucher; g != nil {
+		benenne(g.Spieler, id, neu, func(p *MinensucherSpieler) string { return p.ID }, func(p *MinensucherSpieler) *string { return &p.Name })
+	}
 	if g := r.Chicago; g != nil {
 		benenne(g.Players, id, neu, func(p *ChPlayer) string { return p.ID }, func(p *ChPlayer) *string { return &p.Name })
 		if g.HochID == id {

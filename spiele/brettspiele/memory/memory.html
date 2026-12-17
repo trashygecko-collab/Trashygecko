@@ -1097,6 +1097,17 @@ function start(optionen) {
  if (S.stilVorgabe || o.stil) S.stilVorgabe = true;
  stilSetzen(stil);
  if (istObjekt(o.online)) {
+  if (S.online && S.karten.length > 0 && (S.status === "active" || S.status === "finished")) {
+   // Der Connector schickt vor jedem Stand erneut die Rolle (Kennung, Gegner,
+   // Marke). Läuft die Partie schon, ist das nur eine Auffrischung – kein
+   // Neustart, sonst springt das Brett bei jedem Takt auf den Startbildschirm.
+   if (o.online.mark === "red" || o.online.mark === "blue") S.mark = o.online.mark;
+   if (typeof o.online.gegner === "string" && o.online.gegner) S.gegner = o.online.gegner;
+   if (typeof o.online.marke === "string" && o.online.marke) S.marke = o.online.marke;
+   if (S.mark === "red") { S.namen.red = "Du"; S.namen.blue = S.gegner || "Blau"; }
+   else if (S.mark === "blue") { S.namen.blue = "Du"; S.namen.red = S.gegner || "Rot"; }
+   return { ok: true, gestartet: false, stil: S.stil, online: true, mark: S.mark, modus: "online" };
+  }
   starteOnline(o.online);
   return { ok: true, gestartet: false, stil: S.stil, online: true, mark: S.mark, modus: "online" };
  }

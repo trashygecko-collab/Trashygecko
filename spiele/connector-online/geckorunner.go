@@ -36,20 +36,25 @@ const (
 	geckoRunnerMaxPunkte    = 50000000
 	geckoRunnerMaxZeit      = 100000.0
 	geckoRunnerMaxHoehe     = 400.0
+	geckoRunnerMaxVy        = 2000.0
 	geckoRunnerMaxBodyBytes = 64 << 10
 )
 
 type GeckoRunnerFortschritt struct {
-	Distanz float64 `json:"distanz"`
-	Muenzen int     `json:"muenzen"`
-	Punkte  int     `json:"punkte"`
-	Lebt    bool    `json:"lebt"`
-	Fertig  bool    `json:"fertig"`
-	Zeit    float64 `json:"zeit"`
-	Hoehe   float64 `json:"hoehe"`
-	Ducken  bool    `json:"ducken"`
-	Stil    string  `json:"stil"`
-	TotAt   int64   `json:"-"` // Serverzeit in ms, ab der ausgeschieden
+	Distanz      float64 `json:"distanz"`
+	Muenzen      int     `json:"muenzen"`
+	Punkte       int     `json:"punkte"`
+	Lebt         bool    `json:"lebt"`
+	Fertig       bool    `json:"fertig"`
+	Zeit         float64 `json:"zeit"`
+	Hoehe        float64 `json:"hoehe"`
+	Vy           float64 `json:"vy"`
+	Ducken       bool    `json:"ducken"`
+	Stil         string  `json:"stil"`
+	TodesArt     string  `json:"todesArt,omitempty"`
+	Seq          int64   `json:"seq"`
+	Aktualisiert int64   `json:"aktualisiert,omitempty"`
+	TotAt        int64   `json:"-"` // Serverzeit in ms, ab der ausgeschieden
 }
 
 type GeckoRunnerGame struct {
@@ -72,18 +77,22 @@ type GeckoRunnerGame struct {
 }
 
 type GeckoRunnerSitz struct {
-	ID      string  `json:"id"`
-	Name    string  `json:"name"`
-	Rolle   string  `json:"rolle"`
-	Distanz float64 `json:"distanz"`
-	Muenzen int     `json:"muenzen"`
-	Punkte  int     `json:"punkte"`
-	Lebt    bool    `json:"lebt"`
-	Fertig  bool    `json:"fertig"`
-	Zeit    float64 `json:"zeit"`
-	Hoehe   float64 `json:"hoehe"`
-	Ducken  bool    `json:"ducken"`
-	Stil    string  `json:"stil"`
+	ID           string  `json:"id"`
+	Name         string  `json:"name"`
+	Rolle        string  `json:"rolle"`
+	Distanz      float64 `json:"distanz"`
+	Muenzen      int     `json:"muenzen"`
+	Punkte       int     `json:"punkte"`
+	Lebt         bool    `json:"lebt"`
+	Fertig       bool    `json:"fertig"`
+	Zeit         float64 `json:"zeit"`
+	Hoehe        float64 `json:"hoehe"`
+	Vy           float64 `json:"vy"`
+	Ducken       bool    `json:"ducken"`
+	Stil         string  `json:"stil"`
+	TodesArt     string  `json:"todesArt,omitempty"`
+	Seq          int64   `json:"seq"`
+	Aktualisiert int64   `json:"aktualisiert"`
 }
 
 type GeckoRunnerAnsicht struct {
@@ -104,18 +113,21 @@ type GeckoRunnerAnsicht struct {
 }
 
 type geckoRunnerEingabe struct {
-	ID      string  `json:"id"`
-	Token   string  `json:"token"`
-	Seed    uint32  `json:"seed"`
-	Distanz float64 `json:"distanz"`
-	Muenzen int     `json:"muenzen"`
-	Punkte  int     `json:"punkte"`
-	Lebt    *bool   `json:"lebt"`
-	Fertig  bool    `json:"fertig"`
-	Zeit    float64 `json:"zeit"`
-	Hoehe   float64 `json:"hoehe"`
-	Ducken  bool    `json:"ducken"`
-	Stil    string  `json:"stil"`
+	ID       string  `json:"id"`
+	Token    string  `json:"token"`
+	Seed     uint32  `json:"seed"`
+	Distanz  float64 `json:"distanz"`
+	Muenzen  int     `json:"muenzen"`
+	Punkte   int     `json:"punkte"`
+	Lebt     *bool   `json:"lebt"`
+	Fertig   bool    `json:"fertig"`
+	Zeit     float64 `json:"zeit"`
+	Hoehe    float64 `json:"hoehe"`
+	Vy       float64 `json:"vy"`
+	Ducken   bool    `json:"ducken"`
+	Stil     string  `json:"stil"`
+	TodesArt string  `json:"todesArt"`
+	Seq      int64   `json:"seq"`
 }
 
 func geckoRunnerNeuerSeed(alt uint32) uint32 {
@@ -205,15 +217,15 @@ func geckoRunnerAnsicht(g *GeckoRunnerGame, jetztMs int64) *GeckoRunnerAnsicht {
 	a.Spieler = append(a.Spieler, GeckoRunnerSitz{
 		ID: g.HostID, Name: g.HostName, Rolle: "host",
 		Distanz: g.Host.Distanz, Muenzen: g.Host.Muenzen, Punkte: g.Host.Punkte,
-		Lebt: g.Host.Lebt, Fertig: g.Host.Fertig, Zeit: g.Host.Zeit, Hoehe: g.Host.Hoehe, Ducken: g.Host.Ducken,
-		Stil: geckoRunnerStilOderNormal(g.Host.Stil),
+		Lebt: g.Host.Lebt, Fertig: g.Host.Fertig, Zeit: g.Host.Zeit, Hoehe: g.Host.Hoehe, Vy: g.Host.Vy, Ducken: g.Host.Ducken,
+		Stil: geckoRunnerStilOderNormal(g.Host.Stil), TodesArt: g.Host.TodesArt, Seq: g.Host.Seq, Aktualisiert: g.Host.Aktualisiert,
 	})
 	if g.GuestID != "" {
 		a.Spieler = append(a.Spieler, GeckoRunnerSitz{
 			ID: g.GuestID, Name: g.GuestName, Rolle: "guest",
 			Distanz: g.Guest.Distanz, Muenzen: g.Guest.Muenzen, Punkte: g.Guest.Punkte,
-			Lebt: g.Guest.Lebt, Fertig: g.Guest.Fertig, Zeit: g.Guest.Zeit, Hoehe: g.Guest.Hoehe, Ducken: g.Guest.Ducken,
-			Stil: geckoRunnerStilOderNormal(g.Guest.Stil),
+			Lebt: g.Guest.Lebt, Fertig: g.Guest.Fertig, Zeit: g.Guest.Zeit, Hoehe: g.Guest.Hoehe, Vy: g.Guest.Vy, Ducken: g.Guest.Ducken,
+			Stil: geckoRunnerStilOderNormal(g.Guest.Stil), TodesArt: g.Guest.TodesArt, Seq: g.Guest.Seq, Aktualisiert: g.Guest.Aktualisiert,
 		})
 	}
 	return a
@@ -237,6 +249,28 @@ func geckoRunnerGanz(v, max int) int {
 		return max
 	}
 	return v
+}
+
+func geckoRunnerVorzeichenZahl(v, max float64) float64 {
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return 0
+	}
+	if v > max {
+		return max
+	}
+	if v < -max {
+		return -max
+	}
+	return v
+}
+
+func geckoRunnerTodesArt(wert string) string {
+	s := strings.ToLower(strings.TrimSpace(wert))
+	switch s {
+	case "stein", "stamm", "niedrig", "grube", "duck", "walze", "pendel":
+		return s
+	}
+	return ""
 }
 
 func geckoRunnerSetzeErgebnis(g *GeckoRunnerGame, siegerID, siegerName, grund, text string, jetztMs int64) {
@@ -505,18 +539,29 @@ func geckoRunnerHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s := geckoRunnerSitz(g, input.ID)
-		if s != nil && s.Lebt {
-			// Nach dem Ausscheiden bleibt der Todesstand stehen; verspätete
-			// Pakete aus derselben Runde dürfen ihn nicht überschreiben.
+		// Nach dem Ausscheiden bleibt der Todesstand stehen; verspätete
+		// Pakete aus derselben Runde dürfen ihn nicht überschreiben. Ein
+		// verspätetes Paket mit kleinerer Sequenz darf den Stand nicht
+		// zurücksetzen (die Reihenfolge der Antworten kann wechseln).
+		veraltet := input.Seq > 0 && s != nil && s.Seq > 0 && input.Seq < s.Seq
+		if s != nil && s.Lebt && !veraltet {
 			s.Distanz = geckoRunnerZahl(input.Distanz, geckoRunnerMaxDistanz)
 			s.Muenzen = geckoRunnerGanz(input.Muenzen, geckoRunnerMaxMuenzen)
 			s.Punkte = geckoRunnerGanz(input.Punkte, geckoRunnerMaxPunkte)
 			s.Zeit = geckoRunnerZahl(input.Zeit, geckoRunnerMaxZeit)
 			s.Hoehe = geckoRunnerZahl(input.Hoehe, geckoRunnerMaxHoehe)
+			s.Vy = geckoRunnerVorzeichenZahl(input.Vy, geckoRunnerMaxVy)
 			s.Ducken = input.Ducken
 			if st := geckoRunnerStil(input.Stil); st != "" {
 				s.Stil = st
 			}
+			if art := geckoRunnerTodesArt(input.TodesArt); art != "" {
+				s.TodesArt = art
+			}
+			if input.Seq > s.Seq {
+				s.Seq = input.Seq
+			}
+			s.Aktualisiert = jetztMs
 			tot := input.Fertig || (input.Lebt != nil && !*input.Lebt)
 			if tot {
 				s.Lebt = false

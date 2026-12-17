@@ -17,12 +17,17 @@ func leaveGameHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	code := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("room")))
 	var input struct {
-		ID string `json:"id"`
+		ID    string `json:"id"`
+		Spiel string `json:"spiel"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&input)
 	// Die Kennung kommt aus der geprüften Sitzung (withIdentity), nicht
 	// aus dem Rumpf.
 	id := kennung(r)
+	spiel := strings.ToLower(strings.TrimSpace(input.Spiel))
+	if spiel == "" {
+		spiel = strings.ToLower(strings.TrimSpace(r.URL.Query().Get("spiel")))
+	}
 	if code == "" || id == "" {
 		http.Error(w, "Spielraum oder Spieler fehlt", http.StatusBadRequest)
 		return
@@ -42,29 +47,74 @@ func leaveGameHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Bitte erneut dem Spielraum beitreten.", http.StatusForbidden)
 		return
 	}
-	ende, text := room.abgangBeenden(id, player.Name, "verlassen")
+	ende, links, text := room.abgangBeendenFuer(id, player.Name, "verlassen", spiel)
 	if ende {
 		room.LastActive = time.Now()
 	}
 	mu.Unlock()
 
-	links := 0
-	if ende {
-		links = 1
+	left := 0
+	if links {
+		left = 1
 	}
-	jsonResponse(w, map[string]any{"ok": true, "left": links, "ended": ende, "text": text})
+	jsonResponse(w, map[string]any{"ok": true, "left": left, "ended": ende, "text": text})
 }
 
 // partie ist ein Eintrag in der Liste aller Partien eines Raums. Alles, was
 // mit Abgängen zu tun hat, läuft über diese eine Liste – kein Spiel wird an
 // zwei Stellen behandelt.
 type partie struct {
+	id   string
 	name string
 	// betroffen meldet, ob dieser Spieler in der Partie sitzt, und ob sie
 	// danach zu Ende ist. Bei Tischen mit Sitzplatzverwaltung entfernt der
 	// Aufruf zugleich den Platz; der Tisch kann mit genug Spielern weiterlaufen.
 	betroffen func(id, name string) (drin, fertig bool)
 	ende      func()
+}
+
+// partieKuerzel ordnet die abweichenden Anzeigenamen aus partien() der
+// Kennung aus der Spieleliste zu. Alle übrigen Namen stimmen (ohne Rücksicht
+// auf Groß-/Kleinschreibung) mit dem Register überein.
+var partieKuerzel = map[string]string{
+	"Paare":            "paare",
+	"Streichholzspiel": "streichholzspiel",
+	"Hold":             "hold",
+	"Mau-Mau":          "maumau",
+	"Schwimmen":        "schwimmen",
+	"1x1":              "einsxeins",
+	"Siebzehn":         "siebzehn",
+	"Würfelspiel":      "wuerfel",
+}
+
+func partieKennung(name string) string {
+	if id, ok := partieKuerzel[name]; ok {
+		return id
+	}
+	liste, err := vertraege()
+	if err == nil {
+		for _, v := range liste {
+			if strings.EqualFold(strings.TrimSpace(v.Name), strings.TrimSpace(name)) {
+				return v.ID
+			}
+		}
+	}
+	return ""
+}
+
+func (p partie) passt(ziel string) bool {
+	if ziel == "" || p.id == ziel {
+		return true
+	}
+	if p.id == "wuerfel" {
+		if ziel == "wuerfel" {
+			return true
+		}
+		if api, ok := apiFuer(ziel); ok && api == "wuerfel" {
+			return true
+		}
+	}
+	return false
 }
 
 // partien listet alle Partien des Raums mit ihrer Abgangsregel.
@@ -100,7 +150,7 @@ func (r *Room) partien() []partie {
 		}
 	}
 
-	return []partie{
+	liste := []partie{
 		sitz("Risiko",
 			func(id, n string) (bool, bool, int) {
 				drin, fertig, anzahl := risikoSitzWeg(r.Risiko, id, n)
@@ -341,6 +391,14 @@ func (r *Room) partien() []partie {
 				return false, false, 0
 			},
 			func() { r.Halma = nil }),
+		sitz("Minensucher",
+			func(id, n string) (bool, bool, int) {
+				if g := r.Minensucher; g != nil {
+					return minensucherRaus(g, id, n)
+				}
+				return false, false, 0
+			},
+			func() { r.Minensucher = nil }),
 		sitz("Arschloch",
 			func(id, n string) (bool, bool, int) {
 				if g := r.Arschloch; g != nil {
@@ -470,12 +528,9 @@ func (r *Room) partien() []partie {
 				return nil
 			},
 			func() { r.Bomberman = nil }),
-		ohneSitz("Bubble Shooter",
-			func() []string {
-				if g := r.Bubble; g != nil {
-					return idsVon(g.Spieler, func(p BubbleSpieler) string { return p.ID })
-				}
-				return nil
+		sitz("Bubble Shooter",
+			func(id, n string) (bool, bool, int) {
+				return bubbleSitzWeg(r.Bubble, id, n)
 			},
 			func() { r.Bubble = nil }),
 		ohneSitz("Snake",
@@ -543,6 +598,10 @@ func (r *Room) partien() []partie {
 			},
 			func() { r.Sechsundsechzig = nil }),
 	}
+	for i := range liste {
+		liste[i].id = partieKennung(liste[i].name)
+	}
+	return liste
 }
 
 // abgangBeenden löst alle Partien, in denen dieser Spieler sitzt. Es ist die
@@ -551,21 +610,49 @@ func (r *Room) partien() []partie {
 // Lebenszeichen ausgeblieben sind (grund "verbindung") oder ob alle wieder im
 // Raum sind (grund "zurueck").
 func (r *Room) abgangBeenden(id, name, grund string) (bool, string) {
+	ende, _, text := r.abgangBeendenFuer(id, name, grund, "")
+	return ende, text
+}
+
+// abgangBeendenFuer ist derselbe Abgang, optional nur für ein bestimmtes Spiel
+// (ziel). Beim Spielwechsel oder „Schließen“ bleibt so eine zweite Partie
+// unberührt. Rückgabe: Ende der Partie, ob der Spieler irgendwo entfernt wurde,
+// und die Meldung für beendete Partien.
+func (r *Room) abgangBeendenFuer(id, name, grund, ziel string) (bool, bool, string) {
 	if id == "" {
-		return false, ""
+		return false, false, ""
 	}
+	ziel = strings.ToLower(strings.TrimSpace(ziel))
 	var namen []string
+	verlassen := false
 	for _, p := range r.partien() {
-		if drin, fertig := p.betroffen(id, name); drin && fertig {
+		if ziel != "" && !p.passt(ziel) {
+			continue
+		}
+		drin, fertig := p.betroffen(id, name)
+		if !drin {
+			continue
+		}
+		verlassen = true
+		if fertig {
 			p.ende()
 			namen = append(namen, p.name)
 		}
 	}
 	// Offene Tische dieses Spielers kann niemand mehr annehmen.
-	angeboteVonSpieler(r, id)
-	if len(namen) == 0 {
-		return false, ""
+	angebotWeg := false
+	if ziel == "" {
+		angeboteVonSpieler(r, id)
+	} else {
+		angebotWeg = angeboteVonSpielerFuer(r, id, ziel)
 	}
+	if len(namen) == 0 {
+		if verlassen || angebotWeg {
+			r.LastActive = time.Now()
+		}
+		return false, verlassen || angebotWeg, ""
+	}
+	links := verlassen || angebotWeg
 
 	// Beim Zurück-Knopf ist niemand gegangen – die Meldung nennt deshalb
 	// keinen Spieler und keine Trennung. Hinweise entfallen: alle sind im Raum.
@@ -575,7 +662,7 @@ func (r *Room) abgangBeenden(id, name, grund string) (bool, string) {
 		r.addMessage(Message{Text: text, System: true})
 		r.LastActive = time.Now()
 		r.imSpielVergessen()
-		return true, text
+		return true, links, text
 	}
 
 	verb := "hat das Spiel verlassen"
@@ -603,7 +690,7 @@ func (r *Room) abgangBeenden(id, name, grund string) (bool, string) {
 			r.hinweisFuer(pid, text)
 		}
 	}
-	return true, text
+	return true, links, text
 }
 
 // spielerGeht nimmt einen Spieler aus dem Raum. Es ist die einzige Stelle, an
@@ -1015,6 +1102,13 @@ func (r *Room) aktivesSpiel(id string) string {
 			}
 		}
 	}
+	if g := r.Minensucher; g != nil && g.Status == "active" {
+		for _, p := range g.Spieler {
+			if p.ID == id {
+				return "minensucher"
+			}
+		}
+	}
 	if g := r.Arschloch; g != nil && g.Status == "active" {
 		for _, p := range g.Players {
 			if p.ID == id {
@@ -1404,6 +1498,13 @@ func (r *Room) playerInGame(id string) bool {
 		}
 	}
 	if g := r.Halma; g != nil {
+		for _, p := range g.Spieler {
+			if p.ID == id {
+				return true
+			}
+		}
+	}
+	if g := r.Minensucher; g != nil {
 		for _, p := range g.Spieler {
 			if p.ID == id {
 				return true

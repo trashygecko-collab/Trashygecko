@@ -34,6 +34,11 @@ func bubKopie(b *bubBrett) *bubBrett {
 		k := *b.Kugel
 		c.Kugel = &k
 	}
+	// Ausgang und Ereignisse gehören zum echten Brett und dürfen in der
+	// Probefassung nicht verändert werden.
+	c.Ausgang = nil
+	c.Ereignisse = nil
+	c.SpezialReihe = append([]int{}, b.SpezialReihe...)
 	return &c
 }
 

@@ -77,6 +77,7 @@ type GeckoVolleyGame struct {
 	BallVX          float64              `json:"-"`
 	BallVY          float64              `json:"-"`
 	Aufschlag       int                  `json:"-"`
+	AufschlagWartet bool                 `json:"-"`
 	Beruehrungen    [2]int               `json:"-"`
 	Rallye          int                  `json:"-"`
 	Runde           int                  `json:"-"`
@@ -196,6 +197,28 @@ func geckoBallAufschlag(g *GeckoVolleyGame) {
 	g.BallVY = 0
 }
 
+// geckoAufschlagLoesen startet den Aufschlag ausschließlich durch den Sprung
+// des Aufschlägers. Ein Timer oder eine gehaltene Taste löst ihn nicht aus.
+func geckoAufschlagLoesen(g *GeckoVolleyGame) {
+	if g == nil || g.Status != "spiel" || !g.AufschlagWartet ||
+		g.Aufschlag < 0 || g.Aufschlag >= len(g.Spieler) {
+		return
+	}
+	p := &g.Spieler[g.Aufschlag]
+	seite := 1.0
+	if g.Aufschlag == 1 {
+		seite = -1
+	}
+	g.BallX = p.X + seite*45
+	g.BallY = p.Y - geckoSpielerRY - 18
+	g.BallVX = seite * 560
+	g.BallVY = -520
+	g.Pause = 0
+	g.AufschlagWartet = false
+	g.SeitAufschlag = 0
+	g.Note = "Aufschlag – der Ball ist im Spiel."
+}
+
 func geckoNeu(ID, hostID string, spieler []GeckoVolleySpieler) *GeckoVolleyGame {
 	g := &GeckoVolleyGame{
 		ID:             ID,
@@ -229,6 +252,7 @@ func geckoStart(g *GeckoVolleyGame) {
 	g.Beruehrungen = [2]int{}
 	g.Rallye = 0
 	g.Pause = geckoServePause
+	g.AufschlagWartet = true
 	g.LetzterTreffer = -1
 	g.SeitAufschlag = 0
 	g.TrefferCooldown = [2]float64{}
@@ -238,11 +262,12 @@ func geckoStart(g *GeckoVolleyGame) {
 		geckoAufStartplatz(&g.Spieler[i], i)
 	}
 	geckoBallAufschlag(g)
-	g.Note = "Aufschlag links – der Ball kommt in einer Sekunde."
+	g.Note = "Aufschlag links – spring, um aufzuschlagen."
 }
 
 // geckoPunkt vergibt einen Punkt. Nach einem Punkt serviert die Seite, die ihn
-// gemacht hat; die Spieler stehen wieder an ihren Startplätzen.
+// gemacht hat, und wartet auf ihren Sprung; die Spieler stehen wieder an ihren
+// Startplätzen.
 func geckoPunkt(g *GeckoVolleyGame, wer int) {
 	if g == nil || g.Status != "spiel" || (wer != 0 && wer != 1) {
 		return
@@ -251,6 +276,7 @@ func geckoPunkt(g *GeckoVolleyGame, wer int) {
 	g.Runde++
 	g.Rallye = 0
 	g.Pause = geckoServePause
+	g.AufschlagWartet = true
 	g.Aufschlag = wer
 	g.Beruehrungen = [2]int{}
 	g.LetzterTreffer = -1
@@ -266,6 +292,7 @@ func geckoPunkt(g *GeckoVolleyGame, wer int) {
 		g.Sieger = g.Spieler[wer].Name
 		g.SiegerSitz = wer
 		g.Pause = 0
+		g.AufschlagWartet = false
 		g.Meldung = g.Spieler[wer].Name + " gewinnt mit " +
 			strconv.Itoa(g.Punkte[wer]) + " : " + strconv.Itoa(g.Punkte[1-wer]) + "."
 		g.Note = "Neue Partie startet mit einem Klick."
@@ -366,6 +393,10 @@ func geckoEingabe(g *GeckoVolleyGame, sitz int, x float64, sprung bool) bool {
 			p.AmBoden = false
 			p.SprungPuffer = 0
 			p.Y -= 0.01
+		}
+		// Der eigene Aufschlag geht nur mit dem Sprung des Aufschlägers los.
+		if g.AufschlagWartet && sitz == g.Aufschlag {
+			geckoAufschlagLoesen(g)
 		}
 	}
 	return true
@@ -576,34 +607,22 @@ func geckoSchritt(g *GeckoVolleyGame, dt float64) {
 		}
 		geckoSpielerSchritt(&g.Spieler[i], i, dt)
 	}
-	if g.Pause > 0 {
-		g.Pause -= dt
-		if g.Pause > 0 {
-			// Ball bleibt über dem Aufschläger.
-			if g.Aufschlag >= 0 && g.Aufschlag < len(g.Spieler) {
-				p := g.Spieler[g.Aufschlag]
-				seite := 1.0
-				if g.Aufschlag == 1 {
-					seite = -1
-				}
-				g.BallX = p.X + seite*45
-				g.BallY = p.Y - geckoSpielerRY - 18
+	if g.AufschlagWartet {
+		// Der Ball bleibt über dem Aufschläger, bis dieser tatsächlich springt.
+		// Kein Zeitgeber löst den Aufschlag aus.
+		if g.Aufschlag >= 0 && g.Aufschlag < len(g.Spieler) {
+			p := g.Spieler[g.Aufschlag]
+			seite := 1.0
+			if g.Aufschlag == 1 {
+				seite = -1
 			}
-			return
+			g.BallX = p.X + seite*45
+			g.BallY = p.Y - geckoSpielerRY - 18
 		}
-		g.Pause = 0
-		// Der Ball bleibt beim Lösen dort, wo er während der Pause über dem
-		// Aufschläger schwebte; kein Sprung zur alten Mittelmarke.
-		links := g.Aufschlag == 0
-		if links {
-			g.BallVX = 560
-			g.BallVY = -520
-		} else {
-			g.BallVX = -560
-			g.BallVY = -520
-		}
-		g.SeitAufschlag = 0
-		g.Note = "Aufschlag – der Ball ist im Spiel."
+		g.BallVX = 0
+		g.BallVY = 0
+		g.Pause = geckoServePause
+		return
 	}
 	geckoBallSchritt(g, dt)
 }
