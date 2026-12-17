@@ -258,8 +258,8 @@ window.TGSpieldaten = (function () {
       text: "Weltkarte, Armeen, Würfel – Eroberung für zwei bis sechs Spieler." },
     { pfad: "brettspiele/verruecktes-labyrinth/verruecktes-labyrinth.html", bild: "bilder/highlights/labyrinth.jpg",
       text: "Gänge schieben, Schätze einsammeln – das Brett verändert sich mit jedem Zug." },
-    { pfad: "flipper/flipper.html", bild: "bilder/highlights/flipper.jpg",
-      text: "Silberkugel, Flipperfinger, Mittelstift – eine Runde am Tisch." },
+    { pfad: "flipper/flipper.html",
+      text: "Retro-Spiele – Game Boy und GBA im Connector-Raum." },
     { pfad: "quizshow/quizshow.html", bild: "bilder/highlights/quizshow.jpg",
       text: "Scherzshow mit Moderator: Fragen, Antworten, Punkte – auch mit Freunden." }
   ];

@@ -1,14 +1,20 @@
 # TrashyGecko Android – Architektur
 
-Stand: 23.11.2026. Dieses Dokument beschreibt **zuerst den tatsächlichen Ist-Zustand**
-(im Code gelesen, nicht vermutet) und danach das **Zielbild**. Was getestet ist und was
-nicht, steht ausschließlich in [`PRUEFBERICHT-ANDROID.md`](PRUEFBERICHT-ANDROID.md).
+> **Historischer Stand:** Der Gradle-Quellordner `spiele/android/` wurde gelöscht; dort
+> liegt nur noch `spiele/android/tspiele.apk` (Verteil-APK). Die folgenden Abschnitte
+> beschreiben den früheren Aufbau (Stand 23.11.2026). Genannte Quellen, Dateien und
+> Bauwege unter `spiele/android/` existieren nicht mehr.
+
+Stand: 23.11.2026. Dieses Dokument beschreibt **zuerst den damaligen Ist-Zustand**
+(im Code gelesen, nicht vermutet) und danach das **damalige Zielbild**. Was getestet ist
+und was nicht, steht ausschließlich in
+[`PRUEFBERICHT-ANDROID.md`](PRUEFBERICHT-ANDROID.md).
 
 ---
 
-## 1. Es gibt zwei Android-Projekte
+## 1. Die beiden Android-Projekte (Stand 23.11.2026)
 
-| | `spiele/android` | `apps/t-spiele` |
+| | `spiele/android` (Quellordner gelöscht; nur `tspiele.apk`) | `apps/t-spiele` |
 |---|---|---|
 | Rolle | **die App** (TrashyGecko) | Altlast: Startbildschirm mit zwei Knöpfen |
 | Paket | `de.trashygecko.tmahjong` | `de.trashygecko.tspiele` |
@@ -28,7 +34,7 @@ Spiele ein. Sie wird nicht weiterentwickelt, bleibt aber als Verteilkopie besteh
 
 ---
 
-## 2. Ist-Zustand: Aufbau der App
+## 2. Aufbau der App (Stand 23.11.2026)
 
 ```
                     ┌───────────────────────────────────────────┐
