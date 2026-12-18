@@ -115,11 +115,17 @@ canvas#leinwand{display:block;width:100%;height:auto;background:var(--ac-c64-0);
 .meldung p{margin:0 0 14px;font-size:14px;line-height:1.55;color:var(--weich)}
 .meldung button{font-family:inherit;font-size:14px;font-weight:600;padding:10px 18px;border-radius:10px;
  cursor:pointer;border:none;background:linear-gradient(180deg,var(--akzent-1),var(--akzent-2));color:var(--akzent-text)}
-.pads{display:flex;gap:26px;flex-wrap:wrap;justify-content:center}
+.pads{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.padbox{display:flex;flex-direction:column;align-items:center;gap:4px}
+.padlabel{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#padbox1 .padlabel{color:var(--ac-p1)}
+#padbox2 .padlabel{color:var(--ac-p2)}
 .pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:4px}
-.pad button{font-family:inherit;font-size:16px;border-radius:12px;border:1px solid var(--kante);
- background:var(--flaeche);color:var(--knopf-text);cursor:pointer;touch-action:none;padding:0}
-.pad button:active{background:linear-gradient(180deg,var(--akzent-1),var(--akzent-2));color:var(--akzent-text)}
+.pad button{font-family:inherit;font-size:18px;border-radius:12px;border:1px solid var(--kante);
+ background:var(--flaeche);color:var(--knopf-text);cursor:pointer;touch-action:none;padding:0;
+ -webkit-user-select:none;user-select:none}
+.pad button:active,.pad button.aktiv{background:linear-gradient(180deg,var(--akzent-1),var(--akzent-2));color:var(--akzent-text)}
+@media(max-width:420px){.pad{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,50px)}}
 .pad [data-d="o"]{grid-area:1/2}
 .pad [data-d="l"]{grid-area:2/1}
 .pad [data-d="r"]{grid-area:2/3}
@@ -243,6 +249,7 @@ body.ist-vollbild{padding:0}
  .starthinweis{grid-column:1/-1;margin:0}
 }
 </style>
+<script src="../token.js"></script>
 <script src="../stil.js"></script>
 <script src="../spiel-start.js"></script>
 <script>
@@ -260,7 +267,7 @@ body.ist-vollbild{padding:0}
 </script>
 
 <link rel="stylesheet" href="../schrift.css">
-  <link rel="stylesheet" href="../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
+<link rel="stylesheet" href="../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <main class="fenster">
@@ -283,7 +290,7 @@ body.ist-vollbild{padding:0}
     <div class="startvorschaufuss"><span id="startFeldName">Feld 1 · Rauten</span><span id="startFeldZeit">65 s</span></div>
    </div>
    <div class="startoptionen">
-    <p class="starttext">Fahr durch das Feld, zerspringe die farbigen Blöcke und finde den Ausgang. Dein Fahrzeug fährt immer weiter – du steuerst nur die Richtung.</p>
+    <p class="starttext">Steuere dein Fahrzeug direkt in vier Richtungen: links, rechts, oben, unten. Solange du eine Richtung hältst, fährt das Fahrzeug – beim Loslassen stoppt es. Zerspringe die farbigen Blöcke und finde den Ausgang.</p>
     <div class="startblock">
      <span class="startlabel">Feld</span>
      <div id="startLevel" class="startlevel" role="group" aria-label="Startfeld"></div>
@@ -304,7 +311,7 @@ body.ist-vollbild{padding:0}
      </div>
     </div>
     <button id="startLos" class="startlos" type="button">SPIEL STARTEN</button>
-    <p class="starthinweis">Pfeiltasten steuern Spieler 1 · W A S D Spieler 2 · P pausiert</p>
+    <p class="starthinweis">Pfeiltasten steuern Spieler 1 · W A S D Spieler 2 · Gedrückt halten fährt, loslassen stoppt · P pausiert</p>
    </div>
   </div>
  </section>
@@ -344,18 +351,24 @@ body.ist-vollbild{padding:0}
    </div>
   </div>
   <div class="pads">
-   <div class="pad" id="pad1">
-    <button data-d="o">▲</button><button data-d="l">◀</button>
-    <button data-d="r">▶</button><button data-d="u">▼</button>
+   <div class="padbox" id="padbox1">
+    <span class="padlabel">Spieler 1</span>
+    <div class="pad" id="pad1">
+     <button data-d="o" aria-label="Spieler 1 oben">▲</button><button data-d="l" aria-label="Spieler 1 links">◀</button>
+     <button data-d="r" aria-label="Spieler 1 rechts">▶</button><button data-d="u" aria-label="Spieler 1 unten">▼</button>
+    </div>
    </div>
-   <div class="pad" id="pad2" hidden>
-    <button data-d="o">▲</button><button data-d="l">◀</button>
-    <button data-d="r">▶</button><button data-d="u">▼</button>
+   <div class="padbox" id="padbox2" hidden>
+    <span class="padlabel">Spieler 2</span>
+    <div class="pad" id="pad2">
+     <button data-d="o" aria-label="Spieler 2 oben">▲</button><button data-d="l" aria-label="Spieler 2 links">◀</button>
+     <button data-d="r" aria-label="Spieler 2 rechts">▶</button><button data-d="u" aria-label="Spieler 2 unten">▼</button>
+    </div>
    </div>
   </div>
  </div>
 
- <div class="fuss"><span id="hinweis">Pfeiltasten (Spieler 1) und W A S D (Spieler 2) – das Fahrzeug fährt immer weiter.</span></div>
+ <div class="fuss"><span id="hinweis">Pfeiltasten (Spieler 1) und W A S D (Spieler 2) – gedrückt halten fährt, loslassen stoppt.</span></div>
 
  <div id="editor" hidden>
   <div class="edkopf">
@@ -381,12 +394,12 @@ body.ist-vollbild{padding:0}
   <summary>Regeln</summary>
   <ol>
    <li><b>Ziel:</b> Alle farbigen Blöcke abräumen und danach zum <b>Ausgang</b> fahren – wie im Original wird das Tor erst frei, wenn kein Block mehr steht.</li>
-   <li><b>Fahrzeug:</b> Es fährt <b>immer weiter</b> – du steuerst nur die Richtung. An Wänden und fremden Blöcken prallt es ab: <b>Hältst du die Richtung in die Wand, bleibt es dort stehen</b>, und beim <b>Loslassen</b> fährt es in die Abprallrichtung weiter.</li>
+   <li><b>Fahrzeug:</b> Du steuerst direkt in vier Richtungen. <b>Gedrückt halten</b> lässt das Fahrzeug in diese Richtung fahren, <b>loslassen</b> stoppt es sofort. An Wänden und andersfarbigen Blöcken bleibt es stehen. Zwei gleichzeitige Richtungen (diagonal) sind möglich, das Fahrzeug wird dadurch nicht schneller.</li>
    <li><b>Farbe:</b> Ein Block zerbricht nur, wenn das Fahrzeug dieselbe Farbe hat. An andersfarbigen Blöcken prallt es ab. Der erste Treffer auf eine <b>zweifarbige Kiste</b> gibt 5 Punkte; danach steht sie einfarbig weiter und zählt wie ein normaler Block.</li>
    <li><b>Schild:</b> Drei Schildpunkte schützen das Fahrzeug – jeder Treffer kostet ein Schild, erst ohne Schild kostet er ein Leben. Alle <b>1500 Punkte</b> kommt ein Schild dazu (höchstens 99).</li>
    <li><b>Farbwechsler:</b> Die farbigen Kreise im Feld färben das Fahrzeug um – so kommst du an jede Blockfarbe.</li>
    <li><b>Blinkende Kacheln:</b> Sie wechseln alle halbe Sekunde ihr Aussehen. Sieht eine Kachel <b>wie Boden aus</b>, setzt sie das Fahrzeug auf die <b>diagonal gegenüberliegende</b> Kachel (unten links ↔ oben rechts, unten rechts ↔ oben links). <b>Leuchtet</b> sie dagegen, kostet die Berührung ein Leben – das Fahrzeug startet wieder am Startkreuz. Nach einem Sprung bleibt kurz Zeit, die Kachel zu verlassen.</li>
-   <li><b>Gegner:</b> Die schwebenden Objekte fahren ihre Bahnen aus dem Original (0,5 Pixel je Bild) und prallen an Blöcken und Rändern ab. Berührung kostet ein Leben.</li>
+   <li><b>Gegner:</b> Die schwebenden Objekte fahren ihre Bahnen aus dem Original und prallen an Blöcken und Rändern ab. Berührung kostet ein Leben.</li>
    <li><b>Zeit:</b> Wie im Original zählt die Uhr in halben Sekunden (ein Schritt je 25 Bilder) auf null; bei 0 endet das Level.</li>
    <li><b>Feld 2 und 10</b> sind im Original leere Plätze: Ihre Zeit steht auf 000, die Uhr ist sofort „abgelaufen" und es erscheinen keine Gegner. Hier sind sie mit 100 Sekunden spielbar gemacht.</li>
    <li><b>Leben:</b> Drei Leben. Ist die Zeit leer, ist das Level verloren.</li>
@@ -427,6 +440,11 @@ const FAHRTEN=[{"nr": 1, "spieler": {"x": 64, "y": 175, "bild": 44, "anim": [44]
 (() => {
 "use strict";
 const $=id=>document.getElementById(id);
+const params=new URLSearchParams((typeof location!=="undefined"?location.search:"")||"");
+const ROOM=(params.get("room")||"").toUpperCase();
+const ID=params.get("id")||"";
+const NAME=params.get("name")||"Spieler";
+const ONLINE=params.get("modus")==="online"&&!!(ROOM&&ID);
 
 // ---- Ton: die Effekte des Originals ($2B00-$2CB0), am SID gemessen ----
 // Effekt 1 (Kiste) rauscht 17 Bilder, Effekt 3 (Ballverlust) 11 Bilder, Effekt 2
@@ -913,7 +931,7 @@ function grundNeu(){
  g.fillStyle=C64[0]; g.fillRect(0,0,PX,PY);
  for(let ty=0;ty<ZEILEN;ty++)for(let tx=0;tx<SPALTEN;tx++){
   const z=feld[ty*SPALTEN+tx];
-  zeichneKachel(g,tx,ty,z);
+  if(z)zeichneKachel(g,tx,ty,z);
  }
 }
 function zeichneKachel(g,tx,ty,z){
@@ -949,7 +967,7 @@ function zeichne(){
    const puls=0.3+0.35*Math.sin(performance.now()/220);
    ctx.save(); ctx.globalAlpha=puls; ctx.strokeStyle=F.popup; ctx.lineWidth=1;
    for(let ty=0;ty<ZEILEN;ty++)for(let tx=0;tx<SPALTEN;tx++){
-    if(feld[ty*SPALTEN+tx].rolle==="ausgang")ctx.strokeRect(tx*16+1,ty*16+1,14,14);
+    if(feld[ty*SPALTEN+tx]&&feld[ty*SPALTEN+tx].rolle==="ausgang")ctx.strokeRect(tx*16+1,ty*16+1,14,14);
    }
    ctx.restore();
   }
@@ -1075,7 +1093,7 @@ function gegnerTrifft(s){
 // ---------------------------------------------------------------- Bewegung
 function bewege(s,h){
  if(s.pause>0)return;          // Treffer-Pause, siehe PAUSE_TREFFER
- const r=0.5, vx=s.dx*TEMPO*h, vy=s.dy*TEMPO*h;
+ const r=0.5, tf=s.tempo||1, vx=s.dx*TEMPO*h*tf, vy=s.dy*TEMPO*h*tf;
  s.x+=vx; s.y+=vy;
 
  // Rand
@@ -1161,12 +1179,14 @@ function bewege(s,h){
   }else if(z.rolle==="gefahr"){
    getroffen(s);
    return;
-  }else if(z.rolle!=="block"&&zelleSperrt(z,s.dx,s.dy)){
+  }else if(z.rolle!=="block"&&z.rolle!=="ausgang"&&z.rolle!=="wechsler"&&z.rolle!=="portal"&&z.rolle!=="gefahr"){
    // Waende sperren richtungsabhaengig (Tabellen oben); in den uebrigen
-   // Richtungen faehrt das Schiff durch. Es bleibt an der Kante stehen, ohne
-   // die Fahrtrichtung umzudrehen.
-   if(s.dx!==0){ s.x+=(s.x<tx+0.5?-ox:ox); }
-   else{ s.y+=(s.y<ty+0.5?-oy:oy); }
+   // Richtungen faehrt das Schiff durch. Bei diagonaler Fahrt werden beide
+   // Achsen einzeln geprueft, damit keine Wand durchquert wird.
+   const sperrtX=s.dx!==0&&zelleSperrt(z,s.dx,0);
+   const sperrtY=s.dy!==0&&zelleSperrt(z,0,s.dy);
+   if(sperrtX)s.x+=(s.x<tx+0.5?-ox:ox);
+   if(sperrtY)s.y+=(s.y<ty+0.5?-oy:oy);
   }
  }
 }
@@ -1279,6 +1299,11 @@ function levelGeschafft(){
  }
  levelLaden(levelNr+1);
  zustand="spiel";
+ // Gehaltene Tasten bleiben über den Feldwechsel hinweg aktiv.
+ for(let i=0;i<schiffe.length;i++){
+  const v=vektorAusKarte(quellen[i]);
+  if(v[0]||v[1])tasteSetzen(i,v[0],v[1]);
+ }
  zeigeStatus();
  pops.push({x:PX/2,y:PY/2,text:"Level "+(levelNr+1)+" · Bonus "+bonus,leben:1.6});
  levelWechsel=true;               // die alte Schiffsliste nicht weiterbewegen
@@ -1329,13 +1354,17 @@ function update(dt){
  for(const s of schiffe){
   if(s.aus)continue;                       // Spieler ohne Leben faehrt nicht mehr
   if(s.pause>0){ s.rest=0; continue; }   // Treffer-Pause: das Schiff steht still
+  // Direkte Vier-Richtungs-Steuerung: ohne gehaltene Richtung steht das Schiff.
+  if(!s.taste&&!s.frei){ s.dx=0; s.dy=0; s.tempo=1; s.rest=0; continue; }
   s.rest=(s.rest||0)+dt;
   let n=0;
   while(s.rest>=BILDZEIT&&n++<8){
    s.rest-=BILDZEIT;
-   if(s.taste){ s.dx=s.taste[0]; s.dy=s.taste[1]; }   // wie der Joystick im Original
+   if(s.taste){ s.dx=s.taste[0]; s.dy=s.taste[1]; }
+   s.tempo=(s.dx&&s.dy)?Math.SQRT1_2:1;
    bewege(s,BILDZEIT);
    if(zustand!=="spiel"||levelWechsel)return;
+   if(s.aus)break;
   }
  }
 }
@@ -1344,68 +1373,361 @@ function update(dt){
 function schleife(jetzt){
  const dt=Math.min(0.05,(jetzt-letzte)/1000||0)*ZEITFAKTOR;
  letzte=jetzt;
- update(dt);
- zeichne();
+ if(ONLINE)onlineZeichnen();
+ else { update(dt); zeichne(); }
  requestAnimationFrame(schleife);
 }
 
 // ---------------------------------------------------------------- Steuerung
 const RICHT={};
+// Jede gehaltene Quelle (Taste, Fingertipp) zählt einzeln. Zwei senkrechte
+// Richtungen ergeben eine Diagonale, die um 1/sqrt(2) skaliert wird; gleiche
+// Gegenrichtungen heben sich auf. Loslassen entfernt die Quelle sofort.
+const quellen=[new Map(),new Map()];
+const pointerQuellen=new Map();
+function vektorAusKarte(k){
+ let dx=0,dy=0;
+ for(const v of k.values()){ dx+=v[0]; dy+=v[1]; }
+ dx=Math.max(-1,Math.min(1,dx));
+ dy=Math.max(-1,Math.min(1,dy));
+ return [dx,dy];
+}
+function tasteSetzen(i,dx,dy){
+ const s=schiffe[i]; if(!s)return;
+ s.frei=false;
+ if(dx===0&&dy===0){ s.taste=null; s.dx=0; s.dy=0; s.tempo=1; s.rest=0; }
+ else { s.taste=[dx,dy]; s.dx=dx; s.dy=dy; s.tempo=(dx&&dy)?Math.SQRT1_2:1; }
+}
 function richtung(i,dx,dy){
  if(zustand!=="spiel")return;
  const s=schiffe[i]; if(!s)return;
- s.dx=dx; s.dy=dy;
+ // Prüfstand/Wiederholung: gesetzte Richtung fährt weiter, auch wenn sie nach
+ // einem Abpraller vom Original abgewandelt wird (kein gehaltener Tastendruck).
+ s.taste=null; s.frei=true; s.dx=dx; s.dy=dy; s.tempo=(dx&&dy)?Math.SQRT1_2:1;
 }
-// Wie der Joystick im Original: die gehaltene Richtung wird in jedem Bild neu
-// gesetzt (siehe update). Deshalb bleibt das Schiff an einer Wand stehen,
-// solange man hinein faehrt; loslassen schickt es in die abgeprallte
-// Richtung davon (Original, Feld 9 Ausgang).
-function halte(i,dx,dy){
- const s=schiffe[i]; if(!s)return;
- s.taste=[dx,dy];
- richtung(i,dx,dy);
+function quelleSetzen(i,id,dx,dy){
+ if(i!==0&&i!==1)return;
+ if(ONLINE){
+  if(onlineDu<0||i!==onlineDu)return;
+  if(dx===0&&dy===0)quellen[i].delete(id); else quellen[i].set(id,[dx,dy]);
+  onlineEingabeSenden(vektorAusKarte(quellen[i]));
+  return;
+ }
+ if(i===1&&modus!==2)return;
+ if(dx===0&&dy===0)quellen[i].delete(id); else quellen[i].set(id,[dx,dy]);
+ const v=vektorAusKarte(quellen[i]);
+ tasteSetzen(i,v[0],v[1]);
 }
+function quelleLoesen(i,id){
+ if(i!==0&&i!==1)return;
+ if(ONLINE){
+  if(onlineDu<0||i!==onlineDu)return;
+  quellen[i].delete(id);
+  onlineEingabeSenden(vektorAusKarte(quellen[i]));
+  return;
+ }
+ quellen[i].delete(id);
+ const v=vektorAusKarte(quellen[i]);
+ tasteSetzen(i,v[0],v[1]);
+}
+function alleQuellenLeeren(){
+ for(let i=0;i<2;i++)quellen[i].clear();
+ pointerQuellen.clear();
+ document.querySelectorAll(".pad button.aktiv").forEach(b=>b.classList.remove("aktiv"));
+ if(ONLINE){ if(onlineDu>=0)onlineEingabeSenden([0,0]); return; }
+ for(let i=0;i<schiffe.length;i++)tasteSetzen(i,0,0);
+}
+// Für Prüfstand und Aufrufer, die eine Richtung dauerhaft setzen wollen.
+function halte(i,dx,dy){ quelleSetzen(i,"halt",dx,dy); }
 function loslassen(i,dx,dy){
- const s=schiffe[i]; if(!s)return;
- if(s.taste&&s.taste[0]===dx&&s.taste[1]===dy)s.taste=null;
+ const v=quellen[i].get("halt");
+ if(!v||v[0]!==dx||v[1]!==dy)return;
+ quelleLoesen(i,"halt");
 }
 const TASTEN1={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
 const TASTEN2={w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0]};
 function istEingabefeld(el){
  return !!el&&/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(el.tagName||"");
 }
+function istTextfeld(el){
+ return !!el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName||"");
+}
+function tasteFuerSpieler(k){
+ if(ONLINE){
+  if(onlineDu<0)return null;
+  const v=TASTEN1[k]||TASTEN2[k];
+  return v?[onlineDu,v]:null;
+ }
+ if(TASTEN1[k])return [0,TASTEN1[k]];
+ if(TASTEN2[k]&&modus===2)return [1,TASTEN2[k]];
+ return null;
+}
 window.addEventListener("keydown",e=>{
  const k=e.key;
  if((k==="p"||k==="P")&&!istEingabefeld(e.target)){
   e.preventDefault();
+  if(ONLINE)return;
   if(zustand==="spiel")pause(); else if(zustand==="pausiert")resume();
   return;
  }
- if(TASTEN1[k]){ e.preventDefault(); halte(0,...TASTEN1[k]); return; }
- if(TASTEN2[k]&&modus===2){ e.preventDefault(); halte(1,...TASTEN2[k]); return; }
+ if(istTextfeld(e.target))return;
+ const t=tasteFuerSpieler(k);
+ if(t){ e.preventDefault(); quelleSetzen(t[0],"key:"+k,t[1][0],t[1][1]); return; }
  if((k===" "||k==="Enter")&&!istEingabefeld(e.target)){
-  if(zustand==="start"){ e.preventDefault(); start(); return; }
-  if(!$("meldung").hidden){ e.preventDefault(); $("meldungKnopf").click(); }
+  if(!ONLINE&&zustand==="start"){ e.preventDefault(); start(); return; }
+  if(!$("meldung").hidden){ const mb=$("meldungKnopf"); if(!mb.hidden){ e.preventDefault(); mb.click(); } }
  }
 });
 window.addEventListener("keyup",e=>{
  const k=e.key;
- if(TASTEN1[k])loslassen(0,...TASTEN1[k]);
- else if(TASTEN2[k]&&modus===2)loslassen(1,...TASTEN2[k]);
+ const t=tasteFuerSpieler(k);
+ if(t)quelleLoesen(t[0],"key:"+k);
 });
-window.addEventListener("blur",()=>{for(const s of schiffe)s.taste=null;});
+window.addEventListener("blur",()=>alleQuellenLeeren());
+document.addEventListener("visibilitychange",()=>{ if(document.hidden)alleQuellenLeeren(); });
+function padLos(ev){
+ const q=pointerQuellen.get(ev.pointerId);
+ if(!q)return;
+ pointerQuellen.delete(ev.pointerId);
+ if(q.el)q.el.classList.remove("aktiv");
+ quelleLoesen(q.i,q.id);
+}
+window.addEventListener("pointerup",e=>padLos(e));
+window.addEventListener("pointercancel",e=>padLos(e));
 function padBinden(el,index){
  el.querySelectorAll("button").forEach(b=>{
   const d=b.dataset.d;
   const v={o:[0,-1],u:[0,1],l:[-1,0],r:[1,0]}[d];
-  b.addEventListener("pointerdown",ev=>{ev.preventDefault();halte(index,...v);});
-  b.addEventListener("pointerup",ev=>{ev.preventDefault();loslassen(index,...v);});
-  b.addEventListener("pointercancel",()=>loslassen(index,...v));
-  b.addEventListener("pointerleave",()=>loslassen(index,...v));
+  if(!v)return;
+  b.addEventListener("pointerdown",ev=>{
+   ev.preventDefault();
+   const i=ONLINE?onlineDu:index;
+   if(i<0||i>1)return;
+   if(!ONLINE&&index===1&&modus!==2)return;
+   const id="pad:"+index+":"+d+":"+ev.pointerId;
+   pointerQuellen.set(ev.pointerId,{i,id,el:b});
+   b.classList.add("aktiv");
+   quelleSetzen(i,id,v[0],v[1]);
+  });
+  b.addEventListener("pointerleave",ev=>{
+   const q=pointerQuellen.get(ev.pointerId);
+   if(q&&q.el===b)padLos(ev);
+  });
  });
 }
 padBinden($("pad1"),0);
 padBinden($("pad2"),1);
+
+// ---------------------------------------------------------------- Online
+let onlineSpiel=null, onlineDu=-1, onlineHoleLaeuft=false, onlineHoleTimer=0;
+let onlineSendeLaeuft=false, onlineSendeNoetig=false;
+let onlineHeld=[0,0], onlineFeldSig="", onlineZielSchiffe=null, onlineAnzeigeSchiffe=null;
+let onlineLevelAlt=-1, onlineBereitGemacht=false;
+function onlinePadsZeigen(){
+ const b1=document.getElementById("padbox1"), b2=document.getElementById("padbox2");
+ const p2=document.getElementById("pad2");
+ if(b1)b1.hidden=onlineDu!==0;
+ if(b2)b2.hidden=onlineDu!==1;
+ if(p2)p2.hidden=onlineDu!==1;
+}
+function onlineMeldung(titel,text,label,aktion,zeigen){
+ meldung(titel,text,label||"OK");
+ const b=$("meldungKnopf");
+ b.hidden=!zeigen;
+ b.onclick=zeigen?()=>onlineAktion(aktion):null;
+}
+async function onlineAktion(aktion, felder){
+ try{
+  const r=await fetch("/api/acia?room="+encodeURIComponent(ROOM)+"&action="+encodeURIComponent(aktion),{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({id:ID},felder||{}))
+  });
+  const text=await r.text();
+  if(!r.ok){ $("hinweis").textContent=text.trim()||("Fehler "+r.status); return null; }
+  const d=JSON.parse(text);
+  if(d.game)onlineUebernehmen(d.game);
+  return d.game||null;
+ }catch(e){
+  $("hinweis").textContent="Verbindung fehlgeschlagen.";
+  return null;
+ }
+}
+function onlineEingabeSenden(v){
+ if(!ONLINE)return;
+ onlineHeld=[v[0]||0,v[1]||0];
+ onlineSendeRichtung();
+}
+async function onlineSendeRichtung(){
+ if(!ONLINE||!onlineSpiel||onlineSpiel.status!=="spiel")return;
+ if(onlineSendeLaeuft){ onlineSendeNoetig=true; return; }
+ onlineSendeLaeuft=true;
+ const ctr=new AbortController();
+ const to=setTimeout(()=>ctr.abort(),1600);
+ try{
+  const r=await fetch("/api/acia?room="+encodeURIComponent(ROOM)+"&action=richtung",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({id:ID,dx:onlineHeld[0],dy:onlineHeld[1]}),signal:ctr.signal
+  });
+  const text=await r.text();
+  if(r.ok){ const d=JSON.parse(text); if(d.game)onlineUebernehmen(d.game); }
+  else if(r.status===403){ $("hinweis").textContent="Du bist nicht mehr im Raum – bitte über den Connector neu einsteigen."; }
+ }catch(e){
+  // Bei kurzer Unterbrechung sendet der Client nicht weiter; der Server löscht
+  // die gehaltene Richtung nach kurzer Zeit, onlineHeld bleibt der aktuelle Stand.
+ }finally{
+  clearTimeout(to);
+  onlineSendeLaeuft=false;
+  if(onlineSendeNoetig){ onlineSendeNoetig=false; onlineSendeRichtung(); }
+ }
+}
+async function onlineHolen(){
+ if(!ONLINE||onlineHoleLaeuft)return;
+ onlineHoleLaeuft=true;
+ let weiter=true, fehler=false;
+ try{
+  const r=await fetch("/api/acia?room="+encodeURIComponent(ROOM)+"&id="+encodeURIComponent(ID),{cache:"no-store"});
+  if(r.status===403){ $("hinweis").textContent="Du bist nicht mehr im Raum – bitte über den Connector neu einsteigen."; weiter=false; return; }
+  if(!r.ok)throw Error();
+  const d=await r.json();
+  onlineUebernehmen(d.game||null);
+ }catch(e){ fehler=true; $("hinweis").textContent="Verbindung sucht …"; }
+ finally{
+  onlineHoleLaeuft=false;
+  clearTimeout(onlineHoleTimer);
+  if(weiter){
+   let takt2=450;
+   if(fehler)takt2=300;
+   else if(onlineSpiel&&onlineSpiel.status==="spiel")takt2=40;
+   onlineHoleTimer=setTimeout(onlineHolen,takt2);
+  }
+ }
+}
+function onlinePunkteSetzen(g){
+ punkte=[g.punkte[0]|0,g.punkte[1]|0];
+ leben=[g.leben[0]|0,g.leben[1]|0];
+ schild=[g.schild[0]|0,g.schild[1]|0];
+ hunderter=[0,0];
+ zeit=g.zeit||0; zeitMax=g.zeitMax||0;
+ blockGesamt=g.gesamt|0; blockWeg=blockGesamt-(g.bloecke|0);
+ ausgangOffen=!!g.ausgangOffen;
+ takt=g.takt|0;
+}
+function onlineFeldSetzen(g){
+ const sig=(g.felder||[]).map(t=>t.join(",")).join(";");
+ if(sig===onlineFeldSig&&onlineLevelAlt===g.levelNr)return;
+ onlineFeldSig=sig;
+ onlineLevelAlt=g.levelNr;
+ feld=new Array(SPALTEN*ZEILEN);
+ for(let i=0;i<SPALTEN*ZEILEN;i++){
+  const t=(g.felder&&g.felder[i])||[0,0,0,0];
+  const z=zelleAusId(t[0]);
+  z.weg=!!t[1];
+  if(t[2])z.stufe=t[2];
+  z.farbe=t[3];
+  feld[i]=z;
+ }
+ feldAusZellen(feld);
+ grundNeu();
+}
+function onlineUebernehmen(g){
+ const vorherStatus=onlineSpiel&&onlineSpiel.status;
+ if(!g){
+  onlineSpiel=null; onlineDu=-1; onlineZielSchiffe=null; onlineAnzeigeSchiffe=null; schiffe=[];
+  if(!onlineBereitGemacht)onlineStartAnsicht();
+  onlinePadsZeigen();
+  onlineMeldung("ACIA","Noch kein Tisch in diesem Raum.","Tisch eröffnen","create",true);
+  $("hinweis").textContent="Noch kein Tisch in diesem Raum.";
+  return;
+ }
+ const levelWechselAlt=onlineLevelAlt!==(g.levelNr|0);
+ onlineSpiel=g; onlineDu=g.du>=0?g.du:-1; modus=2; levelNr=g.levelNr|0;
+ onlinePunkteSetzen(g);
+ onlineFeldSetzen(g);
+ const lv=(LEVELS[levelNr]||{});
+ $("levelName").textContent="Level "+(g.level||1)+" · "+(lv.name||"Feld");
+ onlineZielSchiffe=g.schiffe||[];
+ if(!onlineAnzeigeSchiffe||onlineAnzeigeSchiffe.length!==onlineZielSchiffe.length||levelWechselAlt){
+  onlineAnzeigeSchiffe=onlineZielSchiffe.map(s=>Object.assign({},s));
+ }
+ schiffe=onlineAnzeigeSchiffe;
+ gegner=(g.gegner||[]).map(x=>({x:x.x,y:x.y,dx:0,dy:0,bild:x.bild,anim:x.anim||[x.bild],farbe:x.farbe,phase:x.phase||0}));
+ if(!onlineBereitGemacht)onlineStartAnsicht();
+ onlinePadsZeigen();
+ zeigeStatus();
+ if(g.status==="spiel"){
+  if(vorherStatus!=="spiel"){
+   if(onlineDu>=0&&quellen[onlineDu])quellen[onlineDu].clear();
+   pointerQuellen.clear();
+   onlineHeld=[0,0];
+  }
+  meldungZu();
+  $("meldungKnopf").hidden=false;
+  $("hinweis").textContent=g.note||"Los! Vier Richtungen – gedrückt halten fährt, loslassen stoppt.";
+ }else if(g.status==="ende"){
+  const titel=g.titel||(g.grund==="gewonnen"?"GESCHAFFT!":g.grund==="zeit"?"ZEIT UM":"VORBEI");
+  onlineMeldung(titel,g.meldung||"","Neue Partie","reset",true);
+  $("hinweis").textContent=g.note||"";
+ }else{
+  onlineLobby(g);
+ }
+}
+function onlineLobby(g){
+ const meiner=g.du>=0?g.spieler[g.du]:null;
+ const namen=g.spieler.map(p=>p.name+(p.id===g.hostId?" · Gastgeber":"")).join("  ·  ");
+ const anzahl=g.spieler.length;
+ if(!meiner){
+  onlineMeldung("ACIA",(anzahl<2?"Ein Platz ist noch frei – wer mitspielen will, drückt MITSPIELEN. ":"Der Gastgeber startet die Partie. ")+namen,"Mitspielen","join",true);
+ }else if(g.hostId===ID&&anzahl>=2){
+  onlineMeldung("ACIA","Beide Spieler sind da. "+namen,"Partie starten","start",true);
+ }else if(g.hostId===ID){
+  onlineMeldung("ACIA","Ein Platz ist noch frei – warte auf den zweiten Spieler. "+namen,"",null,false);
+ }else{
+  onlineMeldung("ACIA","Warte auf den Gastgeber. "+namen,"",null,false);
+ }
+ $("hinweis").textContent=g.note||"";
+}
+function onlineStartAnsicht(){
+ onlineBereitGemacht=true;
+ startbildschirmAn(false);
+ const ml=document.querySelector(".menueleiste"); if(ml)ml.hidden=true;
+ const ed=document.getElementById("editor"); if(ed)ed.hidden=true;
+ const rg=document.getElementById("regeln"); if(rg)rg.hidden=true;
+ onlinePadsZeigen();
+}
+function onlineLebenszeichen(){
+ const da=async()=>{ try{ await fetch("/api/presence",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({room:ROOM,id:ID,name:NAME,active:true})}); }catch(e){} };
+ const seite=async()=>{ try{ await fetch("/api/imspiel?room="+encodeURIComponent(ROOM)+"&id="+encodeURIComponent(ID)+(document.visibilityState==="hidden"?"&seite=versteckt":""),{cache:"no-store"}); }catch(e){} };
+ da(); seite();
+ setInterval(da,30000);
+ setInterval(seite,2500);
+ document.addEventListener("visibilitychange",seite);
+}
+function onlineZeichnen(){
+ if(onlineAnzeigeSchiffe&&onlineZielSchiffe){
+  for(let i=0;i<onlineAnzeigeSchiffe.length;i++){
+   const d=onlineAnzeigeSchiffe[i], z=onlineZielSchiffe[i];
+   if(!d||!z)continue;
+   const dx=z.x-d.x, dy=z.y-d.y;
+   if(Math.abs(dx)>1.5||Math.abs(dy)>1.5){ d.x=z.x; d.y=z.y; }
+   else if(dx||dy){ d.x+=dx*0.45; d.y+=dy*0.45; }
+   d.farbe=z.farbe; d.dx=z.dx; d.dy=z.dy; d.aus=z.aus;
+   d.blitz=z.blitz; d.blitzFarbe=z.blitzFarbe; d.schutz=z.schutz;
+   d.pause=z.pause; d.treffer=z.treffer;
+  }
+  schiffe=onlineAnzeigeSchiffe;
+ }
+ zeichne();
+}
+function onlineInit(){
+ onlineStartAnsicht();
+ $("hinweis").textContent="Spielstand wird geladen …";
+ onlineMeldung("ACIA","Spielstand wird geladen …","",null,false);
+ onlineLebenszeichen();
+ onlineHolen();
+ setInterval(()=>{ if(onlineSpiel&&onlineSpiel.status==="spiel"&&onlineDu>=0)onlineSendeRichtung(); },200);
+ window.addEventListener("online",()=>{ onlineHolen(); if(onlineSpiel&&onlineSpiel.status==="spiel")onlineSendeRichtung(); });
+ window.addEventListener("offline",()=>{ $("hinweis").textContent="Verbindung sucht …"; });
+}
 
 // ---------------------------------------------------------------- Anzeige
 function zeigeStatus(){
@@ -1445,7 +1767,7 @@ document.querySelectorAll("[data-modus]").forEach(b=>{
   modus=Number(b.dataset.modus);
   document.querySelectorAll("[data-modus]").forEach(x=>x.classList.remove("aktiv"));
   b.classList.add("aktiv");
-  $("pad2").hidden=modus!==2;
+  padsAnzeigen();
   allesNeu(); meldungZu(); zeigeStatus();
  };
 });
@@ -1752,11 +2074,17 @@ function startbildschirmAn(an){
   startLevelBauen(); startAnzeigen(); startVorschauZeichnen();
  }
 }
+function padsAnzeigen(){
+ if(ONLINE){ onlinePadsZeigen(); return; }
+ const b1=document.getElementById("padbox1"), b2=document.getElementById("padbox2"), p2=document.getElementById("pad2");
+ if(b1)b1.hidden=false;
+ if(b2)b2.hidden=modus!==2;
+ if(p2)p2.hidden=modus!==2;
+}
 function modusSetzen(m){
  if(m!==1&&m!==2)return false;
  modus=m;
- const p2=document.getElementById("pad2");
- if(p2)p2.hidden=modus!==2;
+ padsAnzeigen();
  startAnzeigen();
  return true;
 }
@@ -1772,6 +2100,7 @@ function spielStartIntern(){
 }
 function start(konfiguration){
  if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:false,fehler:"online-nur-ueber-connector"};
  if(konfiguration===undefined||konfiguration===null)konfiguration={};
  if(typeof konfiguration!=="object"||Array.isArray(konfiguration))return {ok:false,fehler:"konfiguration-muss-objekt-sein"};
  const erlaubt=["level","stil","spieler"];
@@ -1806,6 +2135,7 @@ function start(konfiguration){
 }
 function startbildschirm(){
  if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:false,fehler:"online-nur-ueber-connector"};
  zustand="start";
  startbildschirmAn(true);
  startAnzeigen();
@@ -1814,6 +2144,7 @@ function startbildschirm(){
 function stop(){ return startbildschirm(); }
 function pause(){
  if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:false,fehler:"aktion-nicht-erlaubt"};
  if(zustand==="pausiert")return {ok:true,pausiert:true};
  if(zustand!=="spiel")return {ok:false,fehler:"spiel-laeuft-nicht"};
  for(const s of schiffe)s.taste=null;
@@ -1824,6 +2155,7 @@ function pause(){
 }
 function resume(){
  if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:false,fehler:"aktion-nicht-erlaubt"};
  if(zustand!=="pausiert")return {ok:false,fehler:"spiel-laeuft-nicht"};
  meldungZu();
  zustand="spiel";
@@ -1833,10 +2165,21 @@ function resume(){
 function einstellungen(){
  return {level:levelNr+1,levelAnzahl:alleLevel().length,
   levelNamen:alleLevel().map(l=>l.name||"Feld"),
-  spieler:modus,modi:[1,2],stufen:[],
-  stile:API_STILE.slice(),stil:stilApi(),stilWahl:stilWahl&&!stilExtern};
+  spieler:modus,modi:ONLINE?[]:[1,2],stufen:[],
+  stile:API_STILE.slice(),stil:stilApi(),stilWahl:stilWahl&&!stilExtern,online:ONLINE};
 }
 function zustandApi(){
+ if(ONLINE){
+  const g=onlineSpiel, meiner=g&&onlineDu>=0?g.schiffe[onlineDu]:null;
+  return {laeuft:!!g&&g.status==="spiel",pausiert:false,tick:g?g.tick:0,
+   richtung:{x:meiner?meiner.dx:0,y:meiner?meiner.dy:0},
+   level:g?g.level:levelNr+1,levelAnzahl:LEVELS.length,
+   punkte:g?g.punkte[0]:0,punkteP2:g?g.punkte[1]:0,extras:[],startbildschirm:false,
+   beendet:!!g&&g.status==="ende",modus:2,spieler:2,online:true,
+   stil:stilApi(),bloecke:g?g.bloecke:0,gesamt:g?g.gesamt:0,
+   zeit:Math.ceil(g?g.zeit:0),leben:g?g.leben.slice():[0,0],schild:g?g.schild.slice():[0,0],
+   name:g&&LEVELS[g.levelNr]?LEVELS[g.levelNr].name:""};
+ }
  const s=schiffe[0]||{dx:0,dy:0};
  return {laeuft:zustand==="spiel",pausiert:zustand==="pausiert",tick:tick,
   richtung:{x:s.dx,y:s.dy},level:levelNr+1,levelAnzahl:alleLevel().length,
@@ -1850,6 +2193,19 @@ function aktion(name,daten){
  if(!apiBereit)return {ok:false,fehler:"spiel-nicht-bereit"};
  if(daten===undefined||daten===null)daten={};
  if(typeof daten!=="object"||Array.isArray(daten))return {ok:false,fehler:"daten-muessen-objekt-sein"};
+ if(ONLINE){
+  if(name==="richtung"){
+   if(!onlineSpiel||onlineSpiel.status!=="spiel")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+   const sp=daten.spieler==null?1:daten.spieler;
+   if(sp!==1&&sp!==2)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+   if(sp-1!==onlineDu)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+   const x=daten.x,y=daten.y;
+   if(!Number.isInteger(x)||!Number.isInteger(y)||Math.abs(x)+Math.abs(y)!==1)return {ok:false,fehler:"aktion-nicht-erlaubt"};
+   onlineEingabeSenden([x,y]);
+   return {ok:true,spieler:sp,richtung:{x:x,y:y}};
+  }
+  if(name!=="ton")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+ }
  if(name==="richtung"){
   if(zustand!=="spiel")return {ok:false,fehler:"aktion-nicht-erlaubt"};
   const sp=daten.spieler==null?1:daten.spieler;
@@ -1904,15 +2260,30 @@ window.Acia=Object.freeze({
 });
 
 window.__acia={
- stand:()=>({zustand,levelNr,modus,punkte:punkte.slice(),leben:leben.slice(),
-  zeit:Math.round(zeit),bloecke:blockGesamt-blockWeg,gesamt:blockGesamt,
-  schiffe:schiffe.map(s=>({x:Math.round(s.x*100)/100,y:Math.round(s.y*100)/100,
-   dx:s.dx,dy:s.dy,farbe:s.farbe})),name:alleLevel()[levelNr]&&alleLevel()[levelNr].name,
-  gegner:gegner.map(g=>({x:Math.round(g.x),y:Math.round(g.y),dx:g.dx,dy:g.dy,farbe:g.farbe}))}),
+ stand:()=>{
+  if(ONLINE){
+   const g=onlineSpiel;
+   return {zustand:g?(g.status==="spiel"?"spiel":g.status==="ende"?"ende":"start"):"start",
+    levelNr:g?(g.levelNr|0):0,modus:2,online:true,du:g?g.du:-1,status:g?g.status:"",
+    hostId:g?g.hostId:"",spieler:g?g.spieler:[],
+    punkte:g?g.punkte.slice():[0,0],leben:g?g.leben.slice():[3,3],
+    schild:g?g.schild.slice():[3,3],zeit:g?Math.round(g.zeit):0,
+    bloecke:g?g.bloecke:0,gesamt:g?g.gesamt:0,
+    schiffe:(g?g.schiffe:[]).map(s=>({x:Math.round(s.x*100)/100,y:Math.round(s.y*100)/100,
+     dx:s.dx,dy:s.dy,farbe:s.farbe,aus:!!s.aus})),
+    name:g&&LEVELS[g.levelNr]?LEVELS[g.levelNr].name:"",
+    gegner:g?(g.gegner||[]).map(x=>({x:Math.round(x.x),y:Math.round(x.y),farbe:x.farbe})):[]};
+  }
+  return {zustand,levelNr,modus,punkte:punkte.slice(),leben:leben.slice(),
+   zeit:Math.round(zeit),bloecke:blockGesamt-blockWeg,gesamt:blockGesamt,
+   schiffe:schiffe.map(s=>({x:Math.round(s.x*100)/100,y:Math.round(s.y*100)/100,
+    dx:s.dx,dy:s.dy,farbe:s.farbe})),name:alleLevel()[levelNr]&&alleLevel()[levelNr].name,
+   gegner:gegner.map(g=>({x:Math.round(g.x),y:Math.round(g.y),dx:g.dx,dy:g.dy,farbe:g.farbe}))};
+ },
  levelLaden:(n)=>{levelLaden(n);},
  starten:()=>{zustand="spiel";startbildschirmAn(false);meldungZu();},
  schritt:(n,dt)=>{for(let i=0;i<(n||1);i++)update(dt||1/50);},
- richtung:(i,dx,dy)=>richtung(i,dx,dy),
+ richtung:(i,dx,dy)=>{ if(ONLINE){ if(i===onlineDu)onlineEingabeSenden([dx,dy]); return; } richtung(i,dx,dy); },
  setze:(i,x,y,farbe)=>{const s=schiffe[i];s.x=x;s.y=y;s.schutz=0;s.portalSperre=0;
   if(farbe!=null)s.farbe=farbe;},
  // nur fuer den Fahrten-Pruefstand: Gegner weg, damit nur die Fahrregeln zaehlen
@@ -1952,17 +2323,27 @@ document.querySelectorAll("[data-modus]").forEach(b=>{
 if(window.TGSpiel&&TGSpiel.vollbild)TGSpiel.vollbild.knopf(document.getElementById("vollbild"),{textAn:"Vollbild beenden",textAus:"Vollbild"});
 if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(()=>startAnzeigen());
 
-levelLaden(0,true);
-zustand="start";
-edZeichnen();
-startbildschirmAn(true);
-startAnzeigen();
-apiBereit=true;
+if(ONLINE){
+ // Vor dem ersten Serverstand ein leeres Feld zeichnen, damit die Anzeige
+ // beim Laden nicht auf undefinierte Kacheln zugreift.
+ feld=feldAusIds(new Array(SPALTEN*ZEILEN).fill(0));
+ grundNeu();
+ apiBereit=true;
+ onlineInit();
+}else{
+ levelLaden(0,true);
+ zustand="start";
+ edZeichnen();
+ startbildschirmAn(true);
+ startAnzeigen();
+ apiBereit=true;
+}
 aciaEreignis("bereit",{version:API_VERSION});
 
 requestAnimationFrame(j=>{ letzte=j; schleife(j); });
 })();
 </script>
+<script src="../verlassen.js"></script>
 <script src="../zurueck.js" data-ziel=".titelleiste" data-vor=".kreuz"></script>
 </body>
 </html>

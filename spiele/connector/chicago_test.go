@@ -301,6 +301,64 @@ func TestChicagoZweiPhasen(t *testing.T) {
 	}
 }
 
+func TestChicagoWurfListeFuerAnzeige(t *testing.T) {
+	g := chTestSpiel()
+	chRundeStarten(g, 0)
+	chWurfMit(g, 0, []int{2, 5, 1})
+	if len(g.WurfListe) != 1 {
+		t.Fatalf("WurfListe nach erstem Wurf: %d Einträge", len(g.WurfListe))
+	}
+	w := g.WurfListe[0]
+	if w.Nr != 1 || w.ID != "a" || w.Name != "Anna" || w.Wert != 107 ||
+		len(w.Wuerfel) != 3 || w.Wuerfel[0] != 2 || w.Wuerfel[1] != 5 || w.Wuerfel[2] != 1 {
+		t.Fatalf("erster Eintrag: %+v", w)
+	}
+	// Dritter Wurf beendet den Zug: der Tisch wird leer, die Wurfanzeige
+	// behält die tatsächlich gewürfelten Würfel samt Spielernamen.
+	g.Players[0].Wuerfe = 2
+	chWurfMit(g, 0, []int{6, 6, 3})
+	chWeitergeben(g, 0, chAutoEndwert(g, 0))
+	if len(g.Wuerfel) != 0 {
+		t.Fatalf("Tisch nach dem Zug nicht leer: %v", g.Wuerfel)
+	}
+	if len(g.WurfListe) != 2 {
+		t.Fatalf("WurfListe nach dem Zug: %d Einträge", len(g.WurfListe))
+	}
+	letzter := g.WurfListe[1]
+	if letzter.Nr != 2 || letzter.ID != "a" || letzter.Name != "Anna" || letzter.Wert != 123 ||
+		len(letzter.Wuerfel) != 3 || letzter.Wuerfel[0] != 6 || letzter.Wuerfel[2] != 3 {
+		t.Fatalf("letzter Eintrag nach dem Zug: %+v", letzter)
+	}
+	// Die Sicht kopiert die Liste; spätere Änderungen wirken nicht zurück.
+	sicht := chSicht(g)
+	if sicht == nil || len(sicht.WurfListe) != 2 {
+		t.Fatalf("Sicht ohne WurfListe: %+v", sicht)
+	}
+	sicht.WurfListe[1].Wuerfel[0] = 1
+	if g.WurfListe[1].Wuerfel[0] != 6 {
+		t.Fatal("Sicht teilt die Würfelliste mit dem Spiel")
+	}
+	roh, err := json.Marshal(sicht)
+	if err != nil || !strings.Contains(string(roh), `"wurfListe"`) {
+		t.Fatalf("WurfListe fehlt im JSON: %v %s", err, string(roh))
+	}
+	// Neue Runde: alte Würfe gehören nicht mehr zur Anzeige.
+	chRundeStarten(g, 1)
+	if len(g.WurfListe) != 0 {
+		t.Fatalf("WurfListe nach Rundenstart: %d Einträge", len(g.WurfListe))
+	}
+	// Innerhalb einer Runde geht kein Wurf verloren.
+	for i := 0; i < 14; i++ {
+		chWurfMit(g, 0, nil)
+	}
+	if len(g.WurfListe) != 14 {
+		t.Fatalf("WurfListe nach 14 Würfen: %d Einträge", len(g.WurfListe))
+	}
+	if g.WurfListe[13].Nr != g.WurfNr {
+		t.Fatalf("letzter Wurf Nr %d, Zähler %d", g.WurfListe[13].Nr, g.WurfNr)
+	}
+}
+
 // ---- HTTP ----
 
 func chRuf(t *testing.T, code, aktion, id string) (int, map[string]any) {

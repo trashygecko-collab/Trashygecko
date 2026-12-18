@@ -19,15 +19,7 @@ func kannFuerTest(g *DominoGame, hand [][2]int) bool {
 }
 
 func dominoPasstTest(g *DominoGame, stein [2]int) bool {
-	if len(g.Kette) == 0 {
-		return true
-	}
-	for _, e := range g.Enden {
-		if stein[0] == e || stein[1] == e {
-			return true
-		}
-	}
-	return false
+	return g.dominoPasstJetzt(g.Zug, stein)
 }
 
 // TestDominoRegeln spielt eine ganze Runde über die Schnittstelle: Ausgeben,
@@ -311,10 +303,10 @@ func TestDominoBlockiert(t *testing.T) {
 		t.Fatalf("rechts angelegt: %v / %v", g2.Kette, g2.Enden)
 	}
 	// Ben hat 0|3: passt an keine Seite (links 1, rechts 6).
-	if text := g2.dominoLegen(1, [2]int{0, 3}, "links"); text != "Dieser Stein passt nicht an die linke Seite." {
+	if text := g2.dominoLegen(1, [2]int{0, 3}, "links"); text != "Dieser Stein passt an keine Seite." {
 		t.Fatalf("falsche Seite: %q", text)
 	}
-	if text := g2.dominoLegen(1, [2]int{0, 3}, "rechts"); text != "Dieser Stein passt nicht an die rechte Seite." {
+	if text := g2.dominoLegen(1, [2]int{0, 3}, "rechts"); text != "Dieser Stein passt an keine Seite." {
 		t.Fatalf("falsche Seite rechts: %q", text)
 	}
 	if text := g2.dominoZiehen(1); text != "" {
@@ -323,8 +315,14 @@ func TestDominoBlockiert(t *testing.T) {
 	if len(g2.Spieler[1].Hand) != 2 || g2.Talon != 0 {
 		t.Fatalf("nach dem Ziehen: %d Steine, Vorrat %d", len(g2.Spieler[1].Hand), g2.Talon)
 	}
-	// Passt der gezogene Stein nicht, geht der Zug weiter.
-	if g2.Zug != 0 {
+	// Der gezogene Stein passt nicht; der Zug bleibt bei Ben, der jetzt passen muss.
+	if g2.Zug != 1 {
 		t.Fatalf("Zug nach dem Ziehen: %d", g2.Zug)
+	}
+	if text := g2.dominoPassen(1); text != "" {
+		t.Fatalf("Ben passt: %q", text)
+	}
+	if g2.Zug != 0 {
+		t.Fatalf("Zug nach dem Passen: %d", g2.Zug)
 	}
 }

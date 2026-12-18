@@ -1,4 +1,20 @@
-﻿## 17.12.2026 · Bejeweled in der Echtzeitliste und Skyjo-Zuschauer ohne Falschmeldung
+﻿## 17.12.2026 · Admin-Befehl im Connector wiederhergestellt
+
+**Auftrag:** Der Chat-Befehl `/admin` mit dem Passwort `admin` muss im Connector dauerhaft funktionieren, sowohl als `/admin admin` als auch als `/Admin admin`.  
+**Ursache:** In `spiele/connector/chat.go` (und der Kopie in `connector-online`) war das feste Passwort durch `TG_ADMIN_PASSWORT` bzw. ein Zufallspasswort je Start ersetzt worden. `/admin admin` wurde deshalb mit 403 „Falsches Passwort für /Admin.“ abgewiesen; die Seite zeigte den Befehl als „Nicht gesendet – Admin-Befehl“ statt Admin-Rechte zu geben.
+
+**Umgesetzt:**
+- **Fester Befehl:** `adminPasswort` ist wieder die Konstante `admin`. Der Kommentar direkt an `adminPasswort` und an `messages` dokumentiert die endgültige Betreiber-Vorgabe und verbietet das Entfernen oder Ersetzen bei späteren Bereinigungen. Der Server prüft den Befehl exakt als `/admin <Passwort>` (Groß-/Kleinschreibung egal), speichert ihn nicht als Chatzeile und setzt `room.OwnerID` auf den Absender.
+- **Gleiche Logik in beiden Fassungen:** `chat.go` per `sync.py --nur-kopieren` nach `connector-online` übernommen; beide Dateien sind bytegleich.
+- **Regressionstest:** `admin_befehl_test.go` prüft `/admin admin` und `/Admin admin` (Status 204, Besitzwechsel, keine Chatzeile mit dem Befehl, Admin-Kennung in `/api/players`, Admin-Funktion Umbenennen) sowie falsches Passwort (403, keine Änderung).
+- **Programme:** `trashygecko-connector.exe` neu gebaut, in `connector-online` `trashygecko-connector-online.exe` und `trashygecko-connector-online-linux` neu gebaut.
+
+**Geprüft (17.12.2026):**
+- **Go:** `go vet ./...` und `go test -run 'Test(Chat|AdminBefehl)' -v ./...` in `connector` und `connector-online` grün (jeweils 4 Tests, Exit 0).
+- **Browser (Playwright/Chromium, frischer Testserver Port 18899):** Zwei getrennte Spieler im Chat. `/admin admin` setzt Admin-Rechte für A (Admin-Namensknopf für B sichtbar), `/Admin admin` übernimmt sie für B. Beide Befehle erscheinen nicht im Chatverlauf, `#sendeStatus` bleibt verborgen, keine Meldung „Nicht gesendet“, keine Seitenfehler. B benennt A als Admin über die Oberfläche in „AnnaNeu“ um; `/api/players` bestätigt die Änderung.
+- **Spiegel:** Geänderte Dateien in `Homepage` und `GitHub/Homepage` bytegleich (`cmp`): `chat.go`, `admin_befehl_test.go` je beide Fassungen sowie die drei neu gebauten Programme. `sync.py --pruefen`: 291 gemeinsame Dateien synchron. Testserver beendet, Testskripte entfernt, Sicherung unter `arbeit/temp/connector-admin-2026-12-17/`. Nichts committet oder veröffentlicht.
+
+## 17.12.2026 · Bejeweled in der Echtzeitliste und Skyjo-Zuschauer ohne Falschmeldung
 
 **Auftrag:** Den bestehenden Go-Testfehler (`TestEchtzeitProfilBleibtBewusst`) und die stillen 403/404-Abfragen klären; danach Bejeweled in die Echtzeit-Testliste aufnehmen, die falsche Skyjo-Meldung für Zuschauer beheben, die Tests grün laufen lassen und veröffentlichen.
 
@@ -9692,3 +9708,277 @@ Spurtest 3952 Bilder md5 `e5c42b09…` – gegen die alte Kameralogik weicht nur
 camX ab (106 Bilder, 1 px), x/y/vx gleich. Browser mit echten Tasten: Mündung
 x 1157/y 420 → ↓ → Raum 1157/612 (Kamera 1074/584) → → bis 1468 → Sprung+↑ →
 Fahrt ab Bild 18 → Hauptebene x 1477/y 436 (Kamera 1502/466) → ← Bild-X 96.
+
+## Rotlicht Tycoon: Neue Benutzerführung, Raumverwaltung und Hausübersicht (17.12.2026)
+
+**Sicherung.** Die vier Ausgangsdateien liegen unter
+`C:\Users\DarkP\Documents\arbeit\sicherung\rotlicht-umbau-2026-12-17\`.
+
+**Kern (`rotlicht-kern.js`).** Jede Person hat jetzt ein optionales, abwärtskompatibles
+Feld `raum` (`zimmer-1` … / `standort-1` …). Neue Helfer: `raumName`, `raumListe`,
+`raumBelegt`, `raumVonCharakter`, `freierRaum`, `raumNormalisieren`. Einstellen, Betten
+auffüllen und `charakterZuweisen` (neuer optionaler fünfter Parameter `raum`) führen die
+Raumkennung mit; alte Aufrufe mit vier Parametern funktionieren weiter. `charakterSpeicher`
+speichert `raum`, `laden` liest es und ordnet alte Stände ohne `raum` automatisch den
+freien Räumen zu. Preise, Verdienst, Gage, Kapazität, Ausbaukosten und alle
+wirtschaftlichen Regeln sind unverändert; `haus` bleibt das wirtschaftlich wirksame Flag.
+Die dauerhafte Porträtzuordnung in `s.portraits` blieb unangetastet.
+
+**Oberfläche und Gestaltung.** `rotlicht.html` wurde auf den hellen Comic-Stil umgestellt
+(warmes Papier, dunkle Plum-Tinte, kräftige Umrandungen, Offset-Schatten, Himbeer/Gelb/
+Türkis). Die Hauptnavigation führt jetzt Haus, Personal, Sexshop, ROSA Pictures,
+Schwarzmarkt, Szene und Archiv; Haus und Personal sind einflächige Bereiche ohne
+Untertabs. Neu sind der „Nächster Schritt“-Leitfaden (`#leitfaden`), Punkte an Haus/Personal
+für offene sinnvolle Aktionen und die Gebäudeübersicht mit Stufe, Kennzahlen, RG-Bild,
+Grundriss mit Raumkarten und Porträts, Bauoptionen, Ausbauvorschau, Stufenpfad und
+Verbesserungen. Aufträge sowie Stammgäste/Beziehungen sind einklappbar. Personal zeigt
+Teamkarten mit Porträt, Status, Kennzahlen und Aktionen, Filter/Sortierung nach Bereich,
+Status und Wert, den Personalmarkt mit Verfügbarkeit/Kategorie/Sortierung und „Mehr
+anzeigen“ sowie die Stammcrew. Räume zeigen Funktion, Belegung, Netto, Haus-Ausstattung
+und bieten direkte Zuordnung über einen Raum-Picker; unzulässige Belegungen nennen den
+Grund. Die bestehenden Bereiche (Sexshop, ROSA Pictures, Schwarzmarkt, Szene, Archiv,
+Startbildschirm, Offline-Bericht) behalten ihre Funktionen und wurden an die helle Palette
+angepasst. Alte Tabnamen leiten weiter auf die neuen Bereiche um.
+
+**Geprüft.** `node --check` für `rotlicht-kern.js` und `rotlicht-oberflaeche.js` grün.
+Playwright/Chromium (PC 1280 × 950 und Mobil 390 × 844, echte Klicks): Start, zwei Zimmer
+bauen, drei Personen einstellen (zwei im Haus, eine auf der Straße), Entfernen aus dem
+Zimmer mit Nachrücken der wartenden Person, Umzug Zimmer 1 → Zimmer 2 über den
+Raum-Picker, Ablehnung einer Doppelbelegung (`raum-belegt`), Gebäudestufe 1 → 2,
+Zusatzstandort eröffnen, Team-/Marktfilter und Sortierung, alte Tabnamen, Archiv,
+Speichern/Neuladen (Zimmer, Stufe, Standort, Räume und Porträts identisch), alter Stand
+ohne `raum`, `portraits` und `haus`-Flags (automatische Zuordnung und 39 neue Porträts).
+Mobil: 0 px horizontales Scrollen in Haus, Personal, Sexshop, ROSA Pictures,
+Schwarzmarkt und Szene, kein Überlauf im Raum-Picker, Schaltflächen mindestens 40 px hoch
+(Hauptknöpfe 44 px, Raum-Picker 50 px, Navigation 46 px). Stilwechsel Klassisch/Mädchen/
+Buben schaltet `data-stil` und `theme-color`; 0 Konsolen- oder Seitenfehler.
+**Nicht geprüft:** echtes Android-Telefon oder Emulator; die Mobilprüfung lief in
+Chromium mit 390 × 844.
+
+**Spiegel.** `spiele/rotlicht/` wurde nach erfolgreicher Prüfung bytegleich nach
+`Documents\GitHub\Homepage\spiele\rotlicht\` übernommen; Hash-Vergleich durchgeführt.
+Keine Commits, keine Veröffentlichung.
+
+## Rotlicht Tycoon: Aufräumen und Randfälle (17.12.2026)
+
+**Entfernt.** In `rotlicht-oberflaeche.js` lagen noch die alte, ungenutzte
+Personalbau-Funktion `bauePersonalAlt` samt `karteCharakter`, `personalPlanerZeile`,
+`personalEntwicklung`, `charakterStatus` und `charakterAktion` sowie das alte
+`baueAusbau` (rund 32.000 Zeichen toter Code). Dazu entfernt: die Zustände
+`personalAnsicht` und `neuEingestellt`, unbenutzte Variablen (`gesamtNicht`, `waiting`,
+`imDreh` in `bauePersonal`) und die nur dort verwendeten CSS-Regeln (Entwicklung,
+Zimmer-Chips, Stufenkarten, `k-preis`, `char-status`).
+
+**Vereinfacht.** `charakterZuweisen` prüft Raum, freien Platz und Kapazität jetzt in
+einem Block vor dem Abrechnen; doppelte Prüfungen und der Sonderfall eines leeren
+`raum`-Felds bei bereits im Haus lebenden Personen sind bereinigt. Bei alten Tabnamen
+steuert eine Tabelle `TAB_ZU_ZIEL` die Sprungziele, neu auch `leute` → `personal-team`
+und `beziehungen` → `haus-nebeninfos`. Die Marktsumme nutzt `RL.freierRaum` direkt.
+
+**Randfälle behoben.** Der Knopf „Zur Straßen-Crew“ im Haus sprang bisher nicht zu
+Personal, weil der Teamfilter-Zweig vor `data-gehe` griff; jetzt wechselt er zu Personal
+und setzt den Straßenfilter. Eine leere Markt-Kategorie meldet nicht mehr fälschlich
+„Team komplett“, sondern den Bereich. Das Nachleuchten der frisch eingestellten Karte
+hängt nicht mehr am dauerhaften Zustand `neuEingestellt` (das nur bei jedem Neuzeichnen
+wieder kam).
+
+**Geprüft.** `node --check` für Kern und Oberfläche grün. Differenzvergleich alt/neu in
+Node über 23 Schritte (Zimmer, Standort, Stufen, Upgrade, Einstellen, Zuordnen mit alter
+4-Parameter-Signatur, Abrechnen, Ereignis, Laden): wirtschaftlicher Zustand, Werte und
+Ergebnisse gleich, Unterschiede nur im neuen Feld `raum` und im Chroniktext. Playwright/
+Chromium erneut: 3 eingestellt (2 Haus, 1 wartend), Entfernen mit Nachrücken, freies Bett
++ 2 Straße, Straßen-Crew-Sprung mit Filter (2 Karten), Raum-Picker (3 Kandidaten, Einzug,
+Umzug), Doppelbelegung `raum-belegt`, 3. Zimmer, Stufe 2, Standort 1, 7 eingestellt mit
+Nachrücken, Teamfilter, Sortierung, leere Kategorie `film`, alte Tabnamen sichtbar,
+Speichern/Neuladen mit 39 Porträts, alter Stand ohne `haus`/`raum`/`portraits` (4 im Haus,
+gültige eindeutige Räume, 39 Porträts), doppelte/ungültige Räume bereinigt.
+Mobil 390 × 844: 0 px Überlauf in allen sechs Bereichen, Raum-Picker 390/390,
+sichtbare Knöpfe 40–66 px; 0 Konsolen-/Seitenfehler. **Nicht geprüft:** echtes
+Android-Gerät oder Emulator.
+
+**Spiegel.** Beide Ablagen bytegleich nachgezogen; keine Commits, keine Veröffentlichung.
+
+## Rotlicht Tycoon: Sexshop neu gestaltet (17.12.2026)
+
+**Ausgangsstand gesichert.** `rotlicht.html`, `rotlicht-oberflaeche.js`,
+`rotlicht-kern.js` und `rotlicht-grafik.js` liegen unverändert in
+`arbeit/sicherung/rotlicht-sexshop-umbau-2026-12-17/`. Der Kern wurde in dieser
+Runde nicht verändert (SHA-256 weiterhin `4a134d79…`, identisch zur Sicherung).
+
+**Sortiment.** 58 Produkte in 12 Kategorien als einheitliche Produktkarten mit
+Preis, Verkaufspreis, Kurzwirkung, Bestand, Nachfrage/Marge und Restlaufzeiten.
+Jedes Produkt hat eine eigene SVG-Illustration (`RG.sortimentBild`, 58 eindeutige
+Motive) im Comic-Stil; die vier Grundregale haben eigene Motive (`RG.regalBild`).
+Kategorie-Chips mit Zählern filtern das Raster (auch „Sonderartikel & Luxus“);
+keine aufklappbaren Textlisten mehr pro Karte. Boni, Sets und Hüllen bleiben als
+kleine Marken sichtbar, Bernds Kommentar steht als Tooltip auf der Illustration.
+
+**Warenkorb und Bestellung.** Der Warenkorb ist reiner Oberflächenzustand (nicht
+im Spielstand). Er zeigt offene Positionen mit Bild, Menge, Einzel- und
+Gesamtpreis, Kassenstand vor/nach der Bestellung und markiert Artikel für offene
+Wünsche. Die Bestellung ruft je Position weiterhin `sortimentKaufen` auf; Preise
+kommen aus `sortimentKaufPreis`, Bestand, Fächer, Lieferungen und Geld prüft der
+Kern. Nach dem Kauf erscheint ein Beleg „Zuletzt bestellt“ mit Positionen und
+Summe; offene Positionen und Nachbestellungen bleiben getrennt sichtbar.
+
+**Sonderwünsche und Sammelbestellungen.** Der große Textblock ist ersetzt durch
+eine kompakte Wunschkarte mit Illustration(en): Einzelwunsch oder
+Sammelbestellung (Set-Wunsch) bleibt als **eine** Karte zusammen. Beide Teile
+tragen denselben Hinweis „Sammelbestellung · [Set]“ und werden gemeinsam in den
+Korb gelegt, bestellt und erfüllt. Fehlende Artikel lassen sich direkt aus der
+Wunschkarte oder aus der Set-Karte in den Korb legen; Bonusquellen, Match und
+Stammgäste stehen in einem eingeklappten Bereich. Auf der Kasse-Seite gibt es
+nur einen kleinen Verweis auf den offenen Wunsch, keine zweite Wunschkarte.
+
+**Untertabs.** `Sortiment` (Standard), `Kasse` (Ladenkasse, Nachbestellungen,
+Boni, Bernd) und `Lager & Sets` (9 Set-Karten mit je zwei Illustrationen und
+fehlenden Teilen, 4 Grundregale). Alte Untertab-Namen `sets` und `grundware`
+werden auf `lager` abgebildet. Sets, Grundware und alle Kernfunktionen bleiben
+erhalten.
+
+**Geprüft.** `node --check` für Grafik, Kern und Oberfläche grün. Playwright/
+Chromium 1280 × 950 und 390 × 844: 41 Prüfungen grün, 0 Konsolen-/Seitenfehler.
+Alle 58 Produkte und 58 eindeutigen Illustrationen, 12 Kategorie-Filter, Warenkorb
+(2 Artikel, Menge erhöhen, Summe = Kernpreise, Belastung exakt 19 €, Bestand
+2/1), Einzelwunsch (zuordnen, bestellen, erfüllen) und Sammelbestellung „Handfest“
+(ein Paket, zwei Teile im Korb markiert, gemeinsamer Erlös 36,48 €, Erfüllung
+verbraucht beide Teile), 9 Set-Karten mit 18 Bildern, 4 Grundregale, Kasse-Tab,
+Speichern/Neuladen (Geld, Bestand, 58 Karten). Mobil 390 × 844: 0 px Überlauf,
+2-spaltiges Raster (Karten 183 px, gleiche Höhen), sichtbare Knöpfe ≥ 40 px,
+Warenkorb ohne Überlauf. **Nicht geprüft:** echtes Android-Gerät/Emulator.
+
+**Spiegel.** Beide Ablagen bytegleich nachgezogen; keine Commits, keine Veröffentlichung.
+
+## Rotlicht Tycoon: Natürliche Unternehmensentwicklung (17.12.2026)
+
+**Ausgangsstand gesichert.** `rotlicht-kern.js`, `rotlicht-oberflaeche.js`,
+`rotlicht-grafik.js` und `rotlicht.html` liegen unverändert in
+`arbeit/sicherung/rotlicht-natuerliche-entwicklung-2026-12-17/`.
+
+**Gebäude statt Level.** Neun Immobilien ersetzen die künstlichen Stufen als
+Fortschritt: Kleines Haus (0 €, Faktor 1,72, 2 Startzimmer, höchstens 4 Räume),
+Geschäftshaus (21.500 €, 8 Räume, Büro), Freudenhaus (924.500 €, 12 Räume,
+Fotostudio), Etablissement (39.753.500 €, 18 Räume, Filmstudio), Mehrstöckiges
+Rotlichtgebäude (1.709.400.500 €, 26 Räume, Gastraum), Luxus-Freudenhaus
+(73.504.221.500 €, 34 Räume, Hotel), Großes Stundenhotel (3.160.681.524.500 €,
+44 Räume), Luxushotel (135.909.305.535.000 €, 56 Räume) und Internationales
+Luxusimperium (5.844.100.138.005.000 €, 72 Räume). Faktoren und Preise entsprechen
+den alten Stufen 2–10; `stufe` bleibt als abgeleiteter Kompatibilitätswert erhalten.
+Ein Zimmerkauf prüft den festen Bauplatz des Gebäudes (`max-raeume`).
+
+**Anlagen und echte Voraussetzungen.** Fünf Funktionsräume kosten je einen Bauplatz:
+Büro (500 €), Fotostudio (8.000 €), Filmstudio (40.000 €), Gastraum (25.000 €) und
+Hotel (250.000 €). `maxRaeume = max(Gebäudewert, vorhandene Zimmer + gebaute Anlagen)`
+erhält Altbestände. Ausstattung prüft `upgradeFehlt`: Ladenausstattung braucht den
+Sexshop, Buchhaltung das Büro, Studio-Technik das Fotostudio, Kulisse/Schnitt/Werbung
+das Filmstudio, VIP/Lounge den Gastraum, Wäscherei/Chauffeur das Hotel. Personal ist
+über `CHARAKTER_BEREICH` an Büro, Fotostudio, Filmstudio, Gastraum oder Hotel gebunden
+und braucht ein freies Zimmer; ohne Bereich oder Ruf erscheint ein natürlicher
+Sperrgrund. Filmgenres hängen nur noch am Ruf; `filmBereitInfo` verlangt Fotostudio,
+Filmstudio, Kamera und Licht. Der Schwarzmarkt braucht Sexshop, Büro, Ruf 45 und ein
+Produkt im Laden; `schwarzStufe` bleibt der physische Ausbau. Erfolge, Szene-Aktionen
+und Meldungen beziehen sich auf Gebäudeindex, Anlagen und Ruf. Der Unternehmensstatus
+(`CHEF`) steigt automatisch aus Aktionen, Räumen, Büro, Filmen, Ruf und Hotel – ohne
+XP, ohne Aufstiegsknopf.
+
+**Oberfläche.** Kopfzeile und Startbildschirm zeigen das Gebäude („Kleines Haus ·
+2 Zimmer“); der Starttext erklärt den Aufbau. Der Haus-Tab zeigt Grundriss,
+Zimmer, Funktionsraum-Karten mit Bauplätzen, Immobilien und Ausstattung. Nicht
+vorhandene Räume bieten keine Funktionen und erklären ehrlich, was fehlt. Sichtbare
+XP- und Stufenanzeigen sind entfernt; bestehende Wirtschafts-, Personal-, Film- und
+Schwarzmarktregeln bleiben erhalten.
+
+**Migration.** `laden` übernimmt `gebaeude` oder leitet es aus `stufe` ab, ergänzt
+`anlagen` aus alten Studio-Upgrades, Filmen, `sexshopBesitz`, `berndRang` und
+`schwarzStufe`, setzt `zimmer` mindestens auf 2 und prüft den Unternehmensstatus.
+Charaktere, Porträts, Raumzuordnungen, Ränge, Erfolge und Filme bleiben erhalten.
+
+**Geprüft.** `node --check` für Kern und Oberfläche grün. Playwright/Chromium
+1280 × 950 und 390 × 844: **40/40 Prüfungen grün, 0 Konsolen-/Seitenfehler, 0 px
+Überlauf.** Geprüft wurden Neustart (Kleines Haus, 2/4 Zimmer), fünftes Zimmer
+(`max-raeume`), Personal mit/ohne Zimmer, Nina ohne Büro, Geschäftshaus, Büro,
+Bernd, Sexshop-Produkt ohne Stufensperre, Fotostudio, ehrliche ROSA-Sperre,
+Filmstudio, Filmstart, Gastraum, Hotel, VIP-Bedingung, Unternehmensstatus ohne XP,
+Altstand-Migration (Stufe 4 → Freudenhaus, 5 Zimmer, Büro/Studios, Charakter,
+Raum, Porträt, Rang, Film, Schwarzmarkt) und Sichtprüfung von fünf Screenshots.
+Dabei fiel ein falscher ROSA-Hinweis („ab Etablissement“ trotz vorhandenem
+Fotostudio) auf; er zeigt jetzt den tatsächlich nächsten nötigen Raum. **Nicht
+geprüft:** echtes Android-Gerät oder Emulator.
+
+**Spiegel.** Beide Ablagen bytegleich nachgezogen; keine Commits, keine Veröffentlichung.
+
+## Rotlicht Tycoon: Frischprüfung und Vereinfachung (17.12.2026)
+
+**Gebäude- und Raumlogik.** `gebaeudeNaechsteMit` bündelt die Suche nach dem
+nächsten Gebäude mit einem Funktionsraum; `anlageFehlt`, die Haus-Karten und
+`filmBereitInfo` nutzen sie. `filmBereitInfo` liefert den Hinweis auf den
+nächsten fehlenden Raum jetzt selbst, statt ihn in der Oberfläche mehrfach zu
+berechnen. Fehlt das Gebäude für einen Raum, kennzeichnet die Oberfläche die
+Karte mit „GEBÄUDE FEHLT“ statt „PLATZ FEHLT“; der doppelte Standort-Hinweis
+ist entfernt.
+
+**Personal.** `charakterEinstellen` prüft über `charakterFehlt` dieselben
+Bedingungen wie der Markt (Bereich/Gebäude, Ruf, freies Zimmer) und baut die
+Sperrgründe nicht mehr doppelt nach. Die alte Regel „zur Not Straße“ ist nur
+noch ein Kommentarrest gewesen und ist bereinigt; das bestehende Verhalten
+mit Zimmerbegrenzung bleibt.
+
+**Altcode und XP-Reste.** Entfernt: `chefXp`, `chefSeen`, der ungenutzte
+`altOhneChef`, die leeren No-ops `chefXpGeben`/`chefXpPruefen`, der alte
+`chefBefoerdern`-Knopfpfad, XP-Felder in Auftragsbelohnungen, der tote
+`ab.stufe`-Zweig in Szene-Anforderungen, tote Stufen-Zweige in Produkt- und
+Set-Karten sowie die nicht mehr genutzten CSS-Blöcke `.chef-xp`,
+`.stufe-chip`, `.fortschritt` und `.chef-streifen`. Sichtbare Texte heißen
+jetzt „Sicherheitstechnik ausgebaut auf 1“ und „Alarmanlage, Ausbau, Risiko“.
+Kompatibilitätsfelder wie `stufe`, `STUFEN`, `chefRang` und Erfolgs-IDs bleiben
+für alte Spielstände erhalten; Preise, Faktoren und Wirtschaftsformeln sind
+nicht verändert.
+
+**Migration.** Zusätzlich zu Sexshop/Bernd/Schwarzmarkt und Studio-Upgrades/
+Filmen setzt vorhandene Ausstattung jetzt auch die passenden Räume voraus:
+Buchhaltung → Büro, VIP/Lounge → Gastraum, Wäscherei/Chauffeur → Hotel.
+Alte `chefXp`/`chefSeen`-Felder werden ignoriert; Charaktere, Porträts, Räume,
+Personalzuordnungen, Ränge und Filme bleiben erhalten. Speichern schreibt
+keine XP- oder `chefSeen`-Felder mehr.
+
+**Geprüft.** `node --check` für Kern und Oberfläche grün. Playwright/Chromium
+auf PC 1280 × 950 und Mobil 390 × 844: **18/18 Prüfungen grün, 0 Konsole-/Seitenfehler,
+0 px Überlauf.** Geprüft wurden Neustart (Kleines Haus 2/4), fünftes Zimmer
+(`max-raeume`), fünfte Person (`zimmer`), Nina ohne Büro (`bedingung`),
+Geschäftshaus/Büro/Bernd/Sexshop, Filmhinweise, ROSA-Sperre, Filmstart,
+Gastraum/Marco, Hotel/Carla, Migration (Stufe 5 mit Buchhaltung/VIP/Wäscherei
+→ Etablissement mit Büro/Gastraum/Hotel; alter Studio-/Filmstand → Freudenhaus
+mit Fotostudio/Filmstudio; Charakter, Raum, Porträt, Rang erhalten),
+Speichern/Laden ohne XP-Felder sowie keine sichtbaren XP-/Stufen-Texte in sechs
+Bereichen. **Nicht geprüft:** echtes Android-Gerät oder Emulator.
+
+**Spiegel.** Beide Ablagen bytegleich nachgezogen; keine Commits, keine Veröffentlichung.
+
+## 10.000: Große Straße erkannt (17.12.2026)
+
+**Fehler und Ursache.** `punkte` wertete bei 1–2–3–4–5–6 nur die einzelne 1
+und 5 (150 Punkte); `buchung` legte nur diese beiden Würfel beiseite. Die
+Kombination galt daher nicht als eigene Straße und brachte nicht 1.000 Punkte.
+
+**Änderung.** `istGrosseStrasse` in `zehntausend-regeln.js` erkennt alle sechs
+Zahlen 1 bis 6 genau einmal in beliebiger Reihenfolge. `punkte` prüft die
+Straße vor Einzelwerten und Pasches (1.000), `hatPunkte` liefert true,
+`buchung` legt alle sechs Würfel gemeinsam beiseite (auch wenn 1 und 5 in
+demselben Wurf schon gesichert waren). Die Oberfläche markiert alle sechs
+Würfel als gültig, der Bot wählt die Straße, Regelblatt und „So geht's“ nennen
+sie. Die Connector-Kopien (`connector`, `connector-online`) erkennen die Straße
+in `ztSichere`/`ztHatPunkte`; der Prüfvektor enthält beide Reihenfolgen. Alle
+anderen Wertungen bleiben unverändert.
+
+**Geprüft.** `node arbeit/zehntausend_regeln_pruefen.js`: **753 Fälle grün**
+(17 Vektor-Fälle inkl. 1–2–3–4–5–6 und 6–3–1–5–2–4, alle 720 Reihenfolgen,
+Teilfolge 1+5 → 1.000, Bestandswerte). `go test -run 'TestZehnTausend' .` in
+`spiele/connector` und `spiele/connector-online` grün. Playwright/Chromium
+1280 × 950: **19/19 Ablaufprüfungen grün, 0 Konsolen-/Seitenfehler** (Straße
+antippen und sichern → 1.000 auf dem Konto; Weiterwürfeln → alle sechs zurück,
+Zug bleibt 1.000, Sichern möglich; 1 und 5 zuerst, dann ergänzen; Bot sichert
+1.000). **Nicht geprüft:** echtes Android-Gerät oder Online-Partie im Browser
+(der Server ist über die Go-Tests abgedeckt).
+
+**Spiegel.** Bytegleich nach `Documents/GitHub/Homepage` kopiert; keine Commits,
+keine Veröffentlichung.

@@ -43,7 +43,7 @@ type mpKandidat struct {
 // beide müssen danach dasselbe sehen.
 var mpLaufend = map[string]bool{
 	"pong": true, "geckovolley": true, "geckoreborn": true, "geckorunner": true, "tron": true, "snake": true, "bomberman": true,
-	"bubble": true, "tetris": true, "einsxeins": true,
+	"bubble": true, "tetris": true, "einsxeins": true, "acia": true,
 }
 
 // mpStarten startet die Partie. Alle Anwesenden sind dabei.
@@ -304,16 +304,51 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 	case "skyjo":
 		return []mpKandidat{k("reveal", map[string]any{"index": 0}), k("reveal", map[string]any{"index": 1})}
 	case "domino":
-		var stein []int
-		for _, p := range mpListe(stand["spieler"]) {
-			if mpText(mpWert(p, "id")) == id {
-				if h := mpListe(mpWert(p, "hand")); len(h) > 0 {
-					stein = []int{mpZahl(mpZahlIm(h[0], 0)), mpZahl(mpZahlIm(h[0], 1))}
+		// Eröffnung nur mit dem Startstein des Startspielers, danach nur an
+		// passende offene Enden; sonst ziehen (Vorrat) oder passen (leer).
+		spieler := mpListe(stand["spieler"])
+		sitz, hand := -1, [][2]int{}
+		for i, p := range spieler {
+			if mpText(mpWert(p, "id")) != id {
+				continue
+			}
+			sitz = i
+			for _, h := range mpListe(mpWert(p, "hand")) {
+				hand = append(hand, [2]int{mpZahl(mpZahlIm(h, 0)), mpZahl(mpZahlIm(h, 1))})
+			}
+		}
+		if sitz < 0 || sitz != mpZahl(stand["zug"]) {
+			return nil
+		}
+		kette := mpListe(stand["kette"])
+		if len(kette) == 0 {
+			start := mpListe(stand["startStein"])
+			if len(start) == 2 {
+				sw := [2]int{mpZahl(start[0]), mpZahl(start[1])}
+				for _, k0 := range hand {
+					if (k0[0] == sw[0] && k0[1] == sw[1]) || (k0[0] == sw[1] && k0[1] == sw[0]) {
+						return []mpKandidat{k("legen", map[string]any{"stein": []int{k0[0], k0[1]}, "seite": "rechts"})}
+					}
+				}
+			}
+			return nil
+		}
+		enden := mpListe(stand["enden"])
+		if len(enden) == 2 {
+			links, rechts := mpZahl(enden[0]), mpZahl(enden[1])
+			for _, k0 := range hand {
+				if k0[0] == links || k0[1] == links {
+					return []mpKandidat{k("legen", map[string]any{"stein": []int{k0[0], k0[1]}, "seite": "links"})}
+				}
+				if k0[0] == rechts || k0[1] == rechts {
+					return []mpKandidat{k("legen", map[string]any{"stein": []int{k0[0], k0[1]}, "seite": "rechts"})}
 				}
 			}
 		}
-		return []mpKandidat{k("legen", map[string]any{"stein": stein, "seite": "links"}),
-			k("ziehen", nil)}
+		if mpZahl(stand["talon"]) > 0 {
+			return []mpKandidat{k("ziehen", nil)}
+		}
+		return []mpKandidat{k("passen", nil)}
 
 	// --- Brettspiele --------------------------------------------------------
 	case "tictactoe":
@@ -393,6 +428,44 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 			}
 		}
 		return out
+	case "sokoban":
+		// Die eigene Figur einen Schritt in eine Richtung gehen lassen.
+		for _, p := range mpListe(stand["spieler"]) {
+			pm := p.(map[string]any)
+			if mpText(pm["id"]) != id {
+				continue
+			}
+			return []mpKandidat{
+				k("richtung", map[string]any{"x": 0, "y": -1}),
+				k("richtung", map[string]any{"x": 0, "y": 1}),
+				k("richtung", map[string]any{"x": -1, "y": 0}),
+				k("richtung", map[string]any{"x": 1, "y": 0}),
+			}
+		}
+		return nil
+	case "puzzle15":
+		// Eine Platte direkt neben dem Loch verschieben.
+		feld := mpListe(stand["feld"])
+		n := mpZahl(stand["n"])
+		loch := -1
+		for i, v := range feld {
+			if mpZahl(v) == 0 {
+				loch = i
+				break
+			}
+		}
+		if loch < 0 || n < 2 {
+			return nil
+		}
+		z, s := loch/n, loch%n
+		var out []mpKandidat
+		for _, d := range [][2]int{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {
+			nz, ns := z+d[0], s+d[1]
+			if nz >= 0 && nz < n && ns >= 0 && ns < n {
+				out = append(out, k("schieben", map[string]any{"feld": nz*n + ns}))
+			}
+		}
+		return out
 	case "sudoku":
 		// Erstes freies, nicht vorgegebenes Feld mit einer Zahl belegen.
 		for i, v := range mpListe(stand["brett"]) {
@@ -450,6 +523,9 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 		return out
 	case "bomberman":
 		return []mpKandidat{k("richtung", map[string]any{"dx": 1, "dy": 0})}
+	case "acia":
+		return []mpKandidat{k("richtung", map[string]any{"dx": 1, "dy": 0}),
+			k("richtung", map[string]any{"dx": 0, "dy": 1})}
 	case "bubble":
 		return []mpKandidat{k("schiessen", map[string]any{"winkel": 0.0}),
 			k("schiessen", map[string]any{"winkel": 0.6})}
@@ -488,7 +564,8 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 			{"x": 0, "y": 8, "laenge": 1, "waagerecht": true},
 		}})}
 	case "bingo":
-		return []mpKandidat{k("ziehen", nil)}
+		// Bingo zieht selbst im Drei-Sekunden-Takt; Pause ist ein gültiger Zug.
+		return []mpKandidat{k("pause", nil)}
 	case "mau":
 		return nil
 	}

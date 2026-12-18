@@ -1,112 +1,321 @@
-/* Bingo – Startbildschirm und Bedienrahmen für Schnittstelle 2.0 */
+/* Bingo – neue Oberfläche: große Karte, große aktuelle Zahl, klare Ziehungsliste. */
 
 [hidden]{display:none!important}
+*{box-sizing:border-box}
 
-.vollbildKnopf{
-  font:inherit;font-size:13px;padding:7px 10px;border-radius:8px;cursor:pointer;
-  background:#14382d;color:var(--ink);border:1px solid var(--line);
-  display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.vollbildKnopf:hover{background:#1b4a3a}
-.vollbildKnopf[aria-pressed="true"]{background:var(--gold);color:#0a211b;border-color:var(--gold)}
+:root,html[data-stil="normal"]{
+  --bg:#081d18; --bg-1:#16443a; --panel:#123328; --panel2:#0b241d; --line:#1d4a3a;
+  --gold:#e8cd8e; --gold2:#f5d778; --ink:#f6edda; --muted:#a9c3b6;
+  --ok:#4fbf72; --rot:#e04b3f; --blau:#6cb8e8; --orange:#f2a65a;
+  --zelle:#14382d; --zelle-hover:#1b4a3a; --mark-bg:#4a3c22; --mark-ink:#ffeec4;
+  --kugel-bg:radial-gradient(circle at 32% 26%,#fff6e2,#e8cd8e 46%,#a9853f 100%);
+  --kugel-ink:#26200f; --kugel-leer:radial-gradient(circle at 32% 26%,#1b4a3a,#0f2b23);
+  --kugel-leer-ink:#a9c3b6; --schatten:#00000066;
+  --haupt-bg:linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 52%,#b8860b 78%,#704b12 100%);
+  --haupt-hover:linear-gradient(180deg,#fffdf2 0%,#ffe9a0 16%,#d9a92e 52%,#c99215 78%,#805512 100%);
+  --haupt-ink:#382407; --haupt-line:#e6c45c;
+}
+html[data-stil="maedchen"]{
+  --bg:#eb7bc0; --bg-1:#ffe0ef; --panel:#fff6fa; --panel2:#ffeaf3; --line:#ef7aa8;
+  --gold:#8f2450; --gold2:#b06bff; --ink:#3a0f24; --muted:#8f2450;
+  --ok:#2a8f6a; --rot:#c92a4a; --blau:#b06bff; --orange:#d15f9c;
+  --zelle:#ffffff; --zelle-hover:#ffeaf3; --mark-bg:#ffe3ef; --mark-ink:#5b2340;
+  --kugel-bg:radial-gradient(circle at 32% 26%,#ffffff,#ffd0e4 46%,#ef7aa8 100%);
+  --kugel-ink:#5b2340; --kugel-leer:radial-gradient(circle at 32% 26%,#ffe3ef,#ffd0e4);
+  --kugel-leer-ink:#8f2450; --schatten:#b52a6340;
+  --haupt-bg:linear-gradient(100deg,#ff9ec4,#eb7bc0); --haupt-hover:linear-gradient(100deg,#ffb5d2,#f08bc8);
+  --haupt-ink:#3a0f24; --haupt-line:#ef7aa8;
+}
+html[data-stil="buben"]{
+  --bg:#04070b; --bg-1:#1c2a3d; --panel:#111316; --panel2:#16181c; --line:#2b3540;
+  --gold:#c8ff3d; --gold2:#57f0ff; --ink:#e6e9ec; --muted:#adb4bc;
+  --ok:#6dff4a; --rot:#ff5560; --blau:#57f0ff; --orange:#ff8a4a;
+  --zelle:#12161a; --zelle-hover:#1b2027; --mark-bg:#1d2a12; --mark-ink:#d8ffb8;
+  --kugel-bg:radial-gradient(circle at 32% 26%,#eef1f3,#c9d1d9 46%,#7e8892 100%);
+  --kugel-ink:#0a0d10; --kugel-leer:radial-gradient(circle at 32% 26%,#1b1e23,#12161a);
+  --kugel-leer-ink:#7e8892; --schatten:#000000aa;
+  --haupt-bg:#c8ff3d; --haupt-hover:#d8ff6a; --haupt-ink:#0b241d; --haupt-line:#6dff4a;
+}
+
+html,body{min-height:100%}
+body{
+  margin:0;padding:10px;min-height:100dvh;
+  background:radial-gradient(circle 900px at 50% -8%,var(--bg-1) 0%,var(--bg) 58%) fixed;
+  color:var(--ink);font-family:var(--tg-schrift),Arial,sans-serif;
+  display:flex;justify-content:center;
+}
+.app{width:min(1240px,100%);min-height:0;display:flex;flex-direction:column;gap:10px;flex:1 1 auto}
+body:not(.zeigt-start) .app{height:calc(100dvh - 20px)}
+body.zeigt-start .app{height:auto;justify-content:flex-start}
+
+/* ---------- Kopf ---------- */
+.kopf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;justify-content:space-between;flex:0 0 auto}
+.marke{display:flex;align-items:baseline;gap:8px;min-width:0}
+.marke b{font-size:clamp(19px,2.6vw,28px);color:var(--gold);letter-spacing:4px;font-weight:700;line-height:1}
+.marke small{color:var(--muted);font-size:12px;letter-spacing:.04em;white-space:nowrap}
+.kopfRechts{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.lage{font-size:13px;color:var(--muted)}
+.lage.lauft{color:var(--ok);font-weight:700}
+.lage.ende{color:var(--gold);font-weight:700}
+
+/* ---------- Buttons ---------- */
+.aktion,.vollbildKnopf{
+  font:inherit;font-size:14px;padding:9px 13px;border-radius:10px;cursor:pointer;
+  background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+  min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  touch-action:manipulation;line-height:1.2;
+}
+.aktion:hover:not(:disabled),.vollbildKnopf:hover{background:var(--zelle-hover)}
+.aktion:disabled{opacity:.45;cursor:default}
+.aktion.haupt{background:var(--haupt-bg);color:var(--haupt-ink);border-color:var(--haupt-line);font-weight:700;box-shadow:inset 0 1px 0 #ffffff55,0 2px 0 #00000055}
+.aktion.haupt:hover:not(:disabled){background:var(--haupt-hover)}
+.vollbildKnopf[aria-pressed="true"]{background:var(--gold);color:var(--haupt-ink);border-color:var(--gold)}
 .vb-symbol{font-size:15px;line-height:1}
+.aktion:focus-visible,.vollbildKnopf:focus-visible,.wahl button:focus-visible,.startKnopf:focus-visible,
+.zelle:focus-visible,details summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
-body.zeigt-start .mitte{display:none}
-body.zeigt-start .app{height:100%}
-
-.start{
-  flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
-  padding:clamp(8px,2vh,22px) 0}
+/* ---------- Start ---------- */
+.start{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:clamp(6px,2vh,20px) 0}
 .startKarte{
-  width:min(760px,100%);max-height:100%;overflow:auto;
-  background:linear-gradient(165deg,#123328,#0a211b);
+  width:min(780px,100%);max-height:100%;overflow:auto;
+  background:linear-gradient(165deg,var(--panel),var(--panel2));
   border:1px solid var(--line);border-radius:18px;
-  padding:clamp(14px,2.6vh,26px) clamp(14px,3vw,28px);
-  box-shadow:0 18px 44px #00000055;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,14px)}
-.startKarte .marke{display:block;margin:0;color:var(--muted);font-size:11px;letter-spacing:.18em;text-transform:uppercase}
-.startKarte h1{margin:0;color:var(--gold);font-size:clamp(30px,7vh,54px);line-height:1;letter-spacing:.12em}
-.startKarte .startText{margin:0;color:var(--ink);font-size:clamp(13px,1.8vh,16px);line-height:1.55;max-width:62ch}
-.startBlock h2{margin:0 0 6px;color:var(--muted);font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:normal}
+  padding:clamp(16px,2.6vh,28px) clamp(16px,3vw,30px);
+  box-shadow:0 18px 44px var(--schatten);display:flex;flex-direction:column;gap:clamp(9px,1.5vh,14px);
+}
+.startKarte .startMarke{margin:0;color:var(--muted);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.startKarte h1{margin:0;color:var(--gold);font-size:clamp(34px,7vh,56px);line-height:1;letter-spacing:.1em}
+.startKarte .startText{margin:0;color:var(--ink);font-size:clamp(14px,1.8vh,16px);line-height:1.5;max-width:66ch}
+#start .startKarte .startBlock h2{margin:0 0 6px!important;color:var(--muted)!important;font-size:11px!important;line-height:1.3!important;letter-spacing:.16em!important;text-transform:uppercase;font-weight:400!important;overflow-wrap:normal!important}
 .startBlock .wahl{display:flex;flex-wrap:wrap;gap:7px}
 .startBlock .wahl button{
-  font:inherit;font-size:13px;padding:8px 13px;border-radius:8px;cursor:pointer;
-  background:#14382d;color:var(--ink);border:1px solid var(--line)}
-.startBlock .wahl button[aria-pressed="true"]{background:var(--gold);color:#0a211b;border-color:var(--gold);font-weight:bold}
-.startBlock .hinweis{margin:7px 0 0;color:var(--muted);font-size:12px;line-height:1.45}
+  font:inherit;font-size:14px;padding:9px 14px;border-radius:9px;cursor:pointer;
+  background:var(--zelle);color:var(--ink);border:1px solid var(--line);min-height:42px;
+}
+.startBlock .wahl button:hover{background:var(--zelle-hover)}
+.startBlock .wahl button[aria-pressed="true"]{background:var(--gold);color:var(--haupt-ink);border-color:var(--gold);font-weight:700}
+.startBlock .hinweis{margin:7px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
 .startKarte .startKnopf{
-  font:inherit;font-size:clamp(15px,2.2vh,18px);font-weight:bold;letter-spacing:.04em;
-  padding:13px 22px;border-radius:10px;cursor:pointer;
-  background:linear-gradient(100deg,#f1dca8,var(--gold));color:#0a211b;border:1px solid #d9bc7c;
-  box-shadow:0 4px 0 #00000055}
+  font:inherit;font-size:clamp(16px,2.2vh,19px);font-weight:700;letter-spacing:.03em;
+  padding:14px 22px;border-radius:12px;cursor:pointer;min-height:52px;
+  background:var(--haupt-bg);color:var(--haupt-ink);border:1px solid var(--haupt-line);
+  box-shadow:inset 0 1px 0 #ffffff66,0 4px 0 #00000055;
+}
+.startKarte .startKnopf:hover{background:var(--haupt-hover)}
 .startKarte .startKnopf:active{transform:translateY(2px);box-shadow:0 2px 0 #00000055}
-.startKarte .startFehler{min-height:16px;margin:0;color:#ffb4aa;font-size:12px}
-.startKarte details{border-top:1px solid var(--line);padding-top:9px;color:var(--muted);font-size:12px}
-.startKarte summary{cursor:pointer;color:var(--gold);letter-spacing:.04em}
-.startKarte details ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;line-height:1.45}
+.startKarte .startFehler{min-height:18px;margin:0;color:var(--rot);font-size:13px;font-weight:700}
+.onlineStartHinweis{margin:0;color:var(--muted);font-size:12px;line-height:1.4}
+.startKarte details{border-top:1px solid var(--line);padding-top:10px;color:var(--muted);font-size:13px}
+.startKarte summary{cursor:pointer;color:var(--gold);letter-spacing:.03em;font-weight:700;padding:4px 0}
+.startKarte details ul{margin:8px 0 0;padding-left:20px;display:grid;gap:5px;line-height:1.5}
 .startKarte details b{color:var(--ink)}
 
-.pauseSchleier{
-  position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
-  background:#02080799;backdrop-filter:blur(4px);padding:16px}
-.pauseKarte{
-  width:min(360px,100%);padding:22px;border-radius:14px;text-align:center;
-  background:linear-gradient(165deg,#123328,#0a211b);border:1px solid var(--gold);
-  box-shadow:0 18px 44px #00000088}
-.pauseKarte h2{margin:0 0 6px;color:var(--gold);font-size:22px;letter-spacing:.12em}
-.pauseKarte p{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.5}
-.pauseKarte .leiste{justify-content:center}
+/* ---------- Spielfläche ---------- */
+.spiel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px}
+.spielLayout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px;flex:1 1 auto;min-height:0}
+.haupt{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+.seite{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
 
-html[data-stil="maedchen"] .startKarte{background:linear-gradient(165deg,#fff6fa,#ffeaf3);border-color:#ef7aa8;box-shadow:0 18px 44px #b52a6333}
-html[data-stil="maedchen"] .startKarte h1,html[data-stil="maedchen"] .startKarte summary{color:#8f2450}
-html[data-stil="maedchen"] .startKarte .startText,html[data-stil="maedchen"] .startKarte details b{color:#3a0f24}
-html[data-stil="maedchen"] .startKarte .marke,html[data-stil="maedchen"] .startBlock h2,html[data-stil="maedchen"] .startBlock .hinweis,html[data-stil="maedchen"] .startKarte details{color:#8f2450}
-html[data-stil="maedchen"] .startBlock .wahl button,html[data-stil="maedchen"] .vollbildKnopf{background:#fff6fa;border-color:#ef7aa8;color:#5b2340}
-html[data-stil="maedchen"] .startBlock .wahl button[aria-pressed="true"]{background:#eb7bc0;border-color:#ef7aa8;color:#3a0f24}
-html[data-stil="maedchen"] .pauseKarte{background:linear-gradient(165deg,#fff6fa,#ffeaf3);border-color:#ef7aa8}
-html[data-stil="maedchen"] .pauseKarte h2{color:#8f2450}
-html[data-stil="maedchen"] .pauseKarte p{color:#5b2340}
-
-html[data-stil="buben"] .startKarte{background:linear-gradient(165deg,#141a21,#0a0d10);border-color:#2b3540;box-shadow:0 18px 44px #000000aa}
-html[data-stil="buben"] .startKarte h1,html[data-stil="buben"] .startKarte summary{color:#c8ff3d}
-html[data-stil="buben"] .startKarte .startText,html[data-stil="buben"] .startKarte details b{color:#e6e9ec}
-html[data-stil="buben"] .startKarte .marke,html[data-stil="buben"] .startBlock h2,html[data-stil="buben"] .startBlock .hinweis,html[data-stil="buben"] .startKarte details{color:#adb4bc}
-html[data-stil="buben"] .startBlock .wahl button,html[data-stil="buben"] .vollbildKnopf{background:#12161a;border-color:#2b3540;color:#e6e9ec}
-html[data-stil="buben"] .startBlock .wahl button[aria-pressed="true"]{background:#c8ff3d;border-color:#6dff4a;color:#0b241d}
-html[data-stil="buben"] .pauseKarte{background:linear-gradient(165deg,#141a21,#0a0d10);border-color:#2b3540}
-html[data-stil="buben"] .pauseKarte h2{color:#c8ff3d}
-html[data-stil="buben"] .pauseKarte p{color:#adb4bc}
-
-@media (max-width:760px){
-  .start{align-items:stretch;padding:0}
-  .startKarte{border-radius:12px}
-  body.zeigt-start .app{gap:6px}
+.ziehHero{
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;
+  background:linear-gradient(165deg,var(--panel),var(--panel2));border:1px solid var(--line);
+  border-radius:18px;padding:12px 18px;flex:0 0 auto;position:relative;overflow:hidden;
 }
-@media (max-height:620px){
-  .startKarte{gap:6px;padding:9px 14px}
-  .startKarte h1{font-size:28px}
-  .startKarte .startText{font-size:12px;line-height:1.35}
-  .startBlock h2{margin-bottom:3px}
-  .startBlock .wahl button{padding:6px 10px;font-size:12px}
-  .startKarte .startKnopf{padding:9px 18px}
-  .startKarte details{font-size:11px}
+.ziehInfo{display:flex;flex-direction:column;gap:5px;min-width:0}
+.ziehInfo.links{align-items:flex-start}
+.ziehInfo.rechts{align-items:flex-end;text-align:right}
+.fortschrittText{font-size:13px;color:var(--muted);line-height:1.1}
+.fortschrittText b{font-size:22px;color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
+.balken{width:100%;max-width:190px;height:8px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin-top:2px}
+.balken i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--gold));transition:width .3s ease}
+.kugelWrap{display:flex;flex-direction:column;align-items:center;gap:5px}
+.kugel{
+  width:clamp(112px,13vw,162px);height:clamp(112px,13vw,162px);border-radius:50%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:var(--kugel-bg);color:var(--kugel-ink);box-shadow:0 8px 22px var(--schatten),inset 0 -7px 14px #00000033;
+  transition:transform .18s ease,filter .18s ease;flex:0 0 auto;
+}
+.kugel.leer{background:var(--kugel-leer);color:var(--kugel-leer-ink);box-shadow:inset 0 0 0 1px var(--line)}
+.kugel .kugelLabel{font-size:clamp(9px,1vw,11px);letter-spacing:.12em;text-transform:uppercase;opacity:.72;line-height:1;white-space:nowrap}
+.kugel .kugelZahl{font-size:clamp(54px,7.4vw,94px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.kugel.plopp{animation:kugelPlopp .42s ease}
+@keyframes kugelPlopp{0%{transform:scale(.9)}55%{transform:scale(1.07)}100%{transform:scale(1)}}
+.kugel.pausiert{filter:saturate(.55) brightness(.9)}
+.taktZeile{font-size:13px;color:var(--muted);min-height:18px;font-weight:700;text-align:center}
+.zielBadge{display:inline-block;padding:4px 9px;border-radius:999px;border:1px solid var(--gold);background:var(--panel2);font-size:12px;color:var(--gold);font-weight:700;white-space:nowrap}
+.rundeText{font-size:13px;color:var(--muted)}
+.notiz{font-size:12.5px;color:var(--muted);min-height:17px;line-height:1.35;overflow-wrap:anywhere}
+.pausenBanner{
+  background:var(--panel2);border:1px solid var(--gold);color:var(--gold);
+  border-radius:12px;padding:8px 12px;text-align:center;font-weight:700;font-size:14px;flex:0 0 auto;
 }
 
-/* Klassisch: Startknopf aus Goldmetall. */
-html[data-stil="klassisch"] .startKarte .startKnopf,
-html[data-stil="normal"] .startKarte .startKnopf,
-body[data-stil="normal"] .startKarte .startKnopf,
-html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .startKarte .startKnopf {
-  background:linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 48%,#b8860b 74%,#704b12 100%);border-color:#e6c45c;color:#382407;
-  box-shadow:inset 0 1px 0 #fff5c0,inset 0 -2px 3px #704b1280,0 1px 2px #0005,0 3px 8px -3px #000000a6;text-shadow:0 1px 0 #fff6d566;
+/* ---------- Karten ---------- */
+.kartenZone{display:grid;gap:12px;align-items:start;justify-content:center;min-height:0}
+.kartenZone.eins{grid-template-columns:minmax(0,min(100%,580px))}
+.kartenZone.zwei{grid-template-columns:repeat(2,minmax(0,1fr))}
+.karteBox{
+  background:linear-gradient(165deg,var(--panel),var(--panel2));border:1px solid var(--line);
+  border-top:4px solid var(--gold);border-radius:18px;padding:10px;min-width:0;
+  box-shadow:0 8px 22px var(--schatten);
 }
-html[data-stil="klassisch"] .startKarte .startKnopf:hover,
-html[data-stil="normal"] .startKarte .startKnopf:hover,
-body[data-stil="normal"] .startKarte .startKnopf:hover,
-html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .startKarte .startKnopf:hover {
-  background:linear-gradient(180deg,#fffdf2 0%,#ffe9a0 16%,#d9a92e 48%,#c99215 74%,#805512 100%);box-shadow:inset 0 1px 0 #fffdf2,inset 0 -2px 3px #7a501080,0 1px 2px #0005,0 4px 11px -2px #e0b04a4d;filter:none;
+.karteBox.farbe-0{border-top-color:var(--blau)}
+.karteBox.farbe-1{border-top-color:var(--orange)}
+.karteBox.eigene{border-top-color:var(--gold)}
+.karteBox.gewinner{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok),0 8px 26px var(--schatten)}
+.karteKopf{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:1px 3px 8px;min-width:0}
+.karteName{font-size:clamp(15px,2vw,19px);font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.karteBox.farbe-0 .karteName{color:var(--blau)}
+.karteBox.farbe-1 .karteName{color:var(--orange)}
+.karteBox.eigene .karteName{color:var(--gold)}
+.karteUnter{font-size:12px;color:var(--muted);white-space:nowrap}
+.karteGrid{aspect-ratio:1/1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:clamp(4px,.7vw,8px)}
+.zelle{
+  border:2px solid var(--line);border-radius:clamp(8px,1.2vw,14px);background:var(--zelle);
+  color:var(--ink);font:inherit;font-weight:700;font-size:clamp(16px,4.6vw,34px);
+  cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;
+  padding:0;min-width:0;min-height:0;aspect-ratio:auto;line-height:1;
+  font-variant-numeric:tabular-nums;user-select:none;touch-action:manipulation;
+  transition:background .14s,border-color .14s,transform .08s,box-shadow .16s;
 }
-html[data-stil="klassisch"] .startKarte .startKnopf:active,
-html[data-stil="normal"] .startKarte .startKnopf:active,
-body[data-stil="normal"] .startKarte .startKnopf:active,
-html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .startKarte .startKnopf:active {
-  filter:brightness(.86);box-shadow:inset 0 3px 7px #4d2f05cc,inset 0 -1px 0 #d8a94a33;text-shadow:none;
+.kartenZone.eins .zelle{font-size:clamp(25px,7vw,44px)}
+.zelle:hover:not(:disabled){background:var(--zelle-hover);border-color:var(--gold)}
+.zelle:active:not(:disabled){transform:scale(.96)}
+.zelle:disabled{cursor:default}
+.zelle:not(.markiert):not(.gezogen):disabled{opacity:.72}
+.zelle.gezogen:not(.markiert){border-color:var(--gold);background:var(--panel);box-shadow:inset 0 0 0 2px var(--gold)}
+.zelle.markiert{background:var(--mark-bg);border-color:var(--gold);color:var(--mark-ink);box-shadow:inset 0 0 0 2px var(--gold)}
+.zelle.markiert::after{content:"✓";position:absolute;top:3px;right:5px;font-size:clamp(10px,1.5vw,15px);line-height:1;color:var(--gold);font-weight:700}
+.zelle.aktuell{box-shadow:0 0 0 3px var(--gold),inset 0 0 0 2px var(--gold)}
+.zelle.aktuell:not(.markiert):not(.gezogen){border-color:var(--gold)}
+.zelle.fertig{border-color:var(--ok)}
+.zelle.fertig.markiert{box-shadow:inset 0 0 0 2px var(--ok),0 0 0 2px var(--ok)}
+.karteBox.gewinner .zelle.markiert{background:var(--mark-bg)}
+@media(prefers-reduced-motion:reduce){
+  .kugel,.kugel.plopp,.zelle,.balken i{transition:none;animation:none}
+}
+
+/* ---------- Seite ---------- */
+.box{
+  background:linear-gradient(165deg,var(--panel),var(--panel2));border:1px solid var(--line);
+  border-radius:16px;padding:12px;min-width:0;min-height:0;
+}
+.box h3{margin:0 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:400}
+.boxKopf{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.boxKopf h3{margin:0}
+.boxKopf span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.zahlenListe{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;max-height:250px;overflow:auto;padding:2px}
+.chip{
+  min-width:34px;text-align:center;padding:4px 6px;border-radius:8px;border:1px solid var(--line);
+  background:var(--zelle);color:var(--ink);font-size:14px;font-weight:700;line-height:1.2;
+  font-variant-numeric:tabular-nums;
+}
+.chip.neu{border-color:var(--gold);color:var(--gold);background:var(--panel2);box-shadow:0 0 0 1px var(--gold)}
+.listenLeer{color:var(--muted);font-size:13px;line-height:1.4}
+.spielerListe{display:flex;flex-direction:column;gap:6px;max-height:170px;overflow:auto}
+.spielerZeile{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);
+  font-size:13px;min-width:0;
+}
+.spielerZeile.ich{border-color:var(--gold)}
+.spielerZeile.sieger{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)}
+.spielerName{display:flex;align-items:center;gap:6px;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.spielerPunkt{width:10px;height:10px;border-radius:50%;flex:0 0 auto;background:var(--gold)}
+.spielerZeile.farbe-0 .spielerPunkt{background:var(--blau)}
+.spielerZeile.farbe-1 .spielerPunkt{background:var(--orange)}
+.spielerWert{color:var(--muted);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.spielerZeile.sieger .spielerWert{color:var(--ok);font-weight:700}
+.tippBox p{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted)}
+
+/* ---------- Online-Lobby ---------- */
+.onlineBox{
+  background:linear-gradient(165deg,var(--panel),var(--panel2));border:1px solid var(--gold);
+  border-radius:18px;padding:22px;text-align:center;max-width:560px;margin:auto;width:100%;
+  display:flex;flex-direction:column;gap:10px;align-items:center;
+}
+.onlineBox h2{margin:0;color:var(--gold);font-size:22px}
+.onlineBox p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+.onlineBox .aktion{min-width:190px;min-height:48px;font-size:16px}
+
+/* ---------- Ende ---------- */
+.endeSchleier{
+  position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:#020807b0;backdrop-filter:blur(3px);
+}
+.endeKarte{
+  width:min(470px,100%);background:linear-gradient(165deg,var(--panel),var(--panel2));
+  border:2px solid var(--gold);border-radius:20px;padding:24px;text-align:center;
+  box-shadow:0 20px 60px var(--schatten);
+}
+.endeKicker{margin:0;color:var(--muted);font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+.endeKarte h2{margin:6px 0 8px;color:var(--gold);font-size:clamp(30px,6vw,44px);line-height:1.05;overflow-wrap:anywhere}
+.endeKarte p{margin:0;color:var(--ink);font-size:15px;line-height:1.5}
+.endeKnoepfe{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.endeKnoepfe .aktion{min-width:160px;min-height:48px;font-size:16px}
+
+/* ---------- Handy und schmale Fenster ---------- */
+@media(max-width:820px){
+  body{padding:8px}
+  body:not(.zeigt-start) .app{height:auto;min-height:calc(100dvh - 16px)}
+  .spielLayout{grid-template-columns:minmax(0,1fr);gap:8px}
+  .seite{order:2;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:8px;align-items:start}
+  .tippBox{display:none}
+  .box{padding:10px;border-radius:14px}
+  .ziehHero{padding:10px 12px;gap:8px;border-radius:16px}
+  .kugel{width:clamp(96px,26vw,132px);height:clamp(96px,26vw,132px)}
+  .kugel .kugelZahl{font-size:clamp(48px,13vw,74px)}
+  .fortschrittText b{font-size:18px}
+  .balken{max-width:120px}
+  .zahlenListe{max-height:108px}
+  .spielerListe{max-height:108px}
+  .kartenZone{gap:8px}
+  .karteBox{padding:8px;border-radius:15px}
+  .karteKopf{padding:0 2px 6px}
+  .karteName{font-size:15px}
+  .karteUnter{font-size:11px}
+  .zelle{border-radius:9px}
+  .kartenZone.zwei .zelle{font-size:clamp(16px,4.6vw,28px);border-width:2px}
+  .kartenZone.eins .karteBox{max-width:560px;width:100%;margin:0 auto}
+}
+@media(max-width:520px){
+  .startKarte .startMarke{display:none}
+  .kopf{gap:5px 8px}
+  .marke small{display:none}
+  .kopfRechts{gap:5px}
+  .aktion,.vollbildKnopf{font-size:13px;padding:8px 10px;min-height:38px}
+  .ziehHero{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"kugel kugel" "links rechts";row-gap:6px;column-gap:10px;padding:10px}
+  .kugelWrap{grid-area:kugel}
+  .ziehInfo.links{grid-area:links;flex-direction:row;align-items:center;flex-wrap:wrap;gap:4px 10px}
+  .ziehInfo.rechts{grid-area:rechts;gap:3px}
+  .balken{flex-basis:100%;max-width:none}
+  .seite{grid-template-columns:minmax(0,1fr)}
+  .zahlenListe{max-height:120px}
+  .spielerZeile{padding:6px 8px;font-size:12.5px;flex-wrap:wrap}
+  .zahlenListe{gap:4px}
+  .chip{min-width:31px;padding:4px 5px;font-size:13px}
+  .kartenZone.zwei{gap:6px}
+  .kartenZone.zwei .karteBox{padding:6px;border-radius:13px}
+  .kartenZone.zwei .karteGrid{gap:3px}
+  .kartenZone.zwei .karteName{font-size:14px}
+  .kartenZone.zwei .karteUnter{display:none}
+  .endeKarte{padding:18px}
+  .endeKnoepfe .aktion{min-width:0;flex:1 1 130px;min-height:46px;font-size:15px}
+}
+@media(max-width:350px){
+  .seite{grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:821px) and (max-height:880px){
+  .ziehHero{padding:8px 16px}
+  .kugel{width:clamp(104px,16vh,140px);height:clamp(104px,16vh,140px)}
+  .kugel .kugelZahl{font-size:clamp(52px,18vh,80px)}
+  .kartenZone.eins{grid-template-columns:minmax(0,min(100%,500px))}
+  .kartenZone.eins .zelle{font-size:clamp(25px,5.4vh,38px)}
+}
+@media(max-height:620px) and (min-width:821px){
+  body:not(.zeigt-start) .app{height:auto;min-height:calc(100dvh - 20px)}
+  .kugel{width:96px;height:96px}
+  .kugel .kugelZahl{font-size:48px}
+  .zeichHero{padding:8px 14px}
+  .kartenZone.eins{grid-template-columns:minmax(0,min(100%,470px))}
 }

@@ -294,7 +294,7 @@
     2,
     4,
     6,
-    3
+    6
    ],
    "auswahl": [
     true,
@@ -961,6 +961,222 @@
     "wurfPunkte": 50,
     "zugPunkte": 50,
     "alle": false
+   }
+  },
+  {
+   "name": "grosse_strasse",
+   "wurf": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "auswahl": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "vorher": {
+    "gesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfPunkte": 0,
+    "zugPunkte": 0
+   },
+   "punkteWurf": 1000,
+   "hatPunkte": true,
+   "erwartet": {
+    "gesichert": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "wurfGesichert": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "werte": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "punkte": 1000,
+    "dazu": 1000,
+    "wurfPunkte": 1000,
+    "zugPunkte": 1000,
+    "alle": true
+   }
+  },
+  {
+   "name": "grosse_strasse_gemischt",
+   "wurf": [
+    6,
+    3,
+    1,
+    5,
+    2,
+    4
+   ],
+   "auswahl": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "vorher": {
+    "gesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfGesichert": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wurfPunkte": 0,
+    "zugPunkte": 0
+   },
+   "punkteWurf": 1000,
+   "hatPunkte": true,
+   "erwartet": {
+    "gesichert": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "wurfGesichert": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "werte": [
+     6,
+     3,
+     1,
+     5,
+     2,
+     4
+    ],
+    "punkte": 1000,
+    "dazu": 1000,
+    "wurfPunkte": 1000,
+    "zugPunkte": 1000,
+    "alle": true
+   }
+  },
+  {
+   "name": "grosse_strasse_nachgesichert",
+   "wurf": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "auswahl": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "vorher": {
+    "gesichert": [
+     true,
+     false,
+     false,
+     false,
+     true,
+     false
+    ],
+    "wurfGesichert": [
+     true,
+     false,
+     false,
+     false,
+     true,
+     false
+    ],
+    "wurfPunkte": 150,
+    "zugPunkte": 150
+   },
+   "punkteWurf": 1000,
+   "hatPunkte": true,
+   "erwartet": {
+    "gesichert": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "wurfGesichert": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "werte": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "punkte": 1000,
+    "dazu": 850,
+    "wurfPunkte": 1000,
+    "zugPunkte": 1000,
+    "alle": true
    }
   }
  ],

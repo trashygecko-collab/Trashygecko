@@ -56,6 +56,15 @@ type ChRunde struct {
 	Filze      int          `json:"filze"` // wie viele Filze nach der Runde verteilt sind
 }
 
+// ChWurf ist ein einzelner Wurf für die Wurfanzeige beider Spieler.
+type ChWurf struct {
+	Nr      int    `json:"nr"`
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Wuerfel []int  `json:"wuerfel"`
+	Wert    int    `json:"wert"`
+}
+
 type ChicagoGame struct {
 	ID        string     `json:"id"`
 	HostID    string     `json:"hostId"`
@@ -68,6 +77,7 @@ type ChicagoGame struct {
 	Wuerfel   []int      `json:"wuerfel"`  // der letzte Wurf
 	WurfNr    int        `json:"wurfNr"`
 	Wer       string     `json:"wer"`
+	WurfListe []ChWurf   `json:"wurfListe,omitempty"` // letzte Würfe für die Anzeige (auch nach dem Zugende)
 	Hoch      int        `json:"hoch"` // bester Wert der Runde
 	HochID    string     `json:"hochId"`
 	HochName  string     `json:"hochName"`
@@ -197,6 +207,15 @@ func chSicht(g *ChicagoGame) *ChicagoGame {
 		c.Players[i].Halten = append([]int{}, p.Halten...)
 	}
 	c.Wuerfel = append([]int{}, g.Wuerfel...)
+	if len(g.WurfListe) > 0 {
+		c.WurfListe = make([]ChWurf, len(g.WurfListe))
+		for i, w := range g.WurfListe {
+			w.Wuerfel = append([]int{}, w.Wuerfel...)
+			c.WurfListe[i] = w
+		}
+	} else {
+		c.WurfListe = nil
+	}
 	if g.Letzte != nil {
 		l := *g.Letzte
 		l.Ergebnisse = append([]ChErgebnis{}, g.Letzte.Ergebnisse...)
@@ -223,6 +242,7 @@ func chRundeStarten(g *ChicagoGame, start int) {
 		g.Players[i].Chic = false
 	}
 	g.Wuerfel = []int{}
+	g.WurfListe = nil
 	g.Wer = ""
 	g.Wurfzahl = 0
 	g.Hoch = 0
@@ -280,6 +300,13 @@ func chWurfMit(g *ChicagoGame, idx int, augen []int) ([]int, bool) {
 	g.Wuerfel = w
 	g.WurfNr++
 	g.Wer = p.ID
+	// Für die Wurfanzeige beider Spieler bleibt jeder Wurf der Runde erhalten –
+	// auch wenn der dritte Wurf den Zug sofort beendet und den Tisch leert.
+	// chRundeStarten leert die Liste; mehr als Spieler × 3 Würfe entstehen nicht.
+	g.WurfListe = append(g.WurfListe, ChWurf{
+		Nr: g.WurfNr, ID: p.ID, Name: p.Name,
+		Wuerfel: append([]int{}, w...), Wert: chAutoWert(w),
+	})
 
 	if chIstChic(w) {
 		p.Chic = true

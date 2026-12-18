@@ -3,13 +3,36 @@
    Die Hände sind feste Plätze 0..n; ein Platz kann leer werden (Satzablage),
    die übrigen Plätze bleiben stehen und rutschen nicht nach. Ein misslungener
    Satz fügt Karten hinzu, deshalb kann eine Reihe länger als vier werden.
-   Wer welche Karte kennt, steht in g.wissen; offen sichtbare Karten in g.offen. */
+   Wer welche Karte kennt, steht in g.wissen; offen sichtbare Karten in g.offen.
+
+   Unterschiede zur ersten Ausgabe / deutschen Ausgabe (bewusst so):
+   - 2 bis 4 Spieler statt 2 bis 5.
+   - Karten vom Ablagestapel bleiben offen vor dem Spieler liegen.
+   - Fehlgeschlagener Satz: Karten bleiben offen liegen, gezogene Karte kommt
+     dazu; bei drei oder mehr gewählten Karten eine zusätzliche verdeckte Karte.
+   - 10 Strafpunkte für ein verfehltes Cabo.
+   - Alle erhalten ihre Kartensumme; nur der Cabo-Rufer bekommt 0 (bei
+     kleinster Summe oder Gleichstand) bzw. Summe + 10.
+   - Eine Runde endet auch, wenn der Nachziehstapel leer ist (kein Nachmischen).
+   - Genau 100 -> 50 nur einmal je Spieler und Partie.
+*/
 const CaboRegeln = (() => {
   "use strict";
   const PLAETZE = 4, BLICK = 2, ZIEL = 100, STRAFE = 10, KAMIKAZE = 50, MAX_SPIELER = 4;
 
   // ---------------------------------------------------------------- Karten
   // 52 Karten: zwei Nullen, je vier Karten 1..12, zwei Dreizehner.
+  const AKTIONEN = {
+    7: { art: "peek", name: "PEEK", text: "Eigene Karte ansehen" },
+    8: { art: "peek", name: "PEEK", text: "Eigene Karte ansehen" },
+    9: { art: "spy", name: "SPY", text: "Gegnerkarte ansehen" },
+    10: { art: "spy", name: "SPY", text: "Gegnerkarte ansehen" },
+    11: { art: "swap", name: "SWAP", text: "Blind tauschen" },
+    12: { art: "swap", name: "SWAP", text: "Blind tauschen" }
+  };
+  function aktionFuer(wert) {
+    return Object.prototype.hasOwnProperty.call(AKTIONEN, wert) ? AKTIONEN[wert] : null;
+  }
   function vollesDeck() {
     const a = [0, 0];
     for (let w = 1; w <= 12; w++) for (let i = 0; i < 4; i++) a.push(w);
@@ -79,18 +102,21 @@ const CaboRegeln = (() => {
   // ---------------------------------------------------------------- Aufbau
   function neuesSpiel(o) {
     const opt = o || {};
-    const namen = (opt.namen || ["Du", "Bot 1", "Bot 2"]).slice(0, MAX_SPIELER);
+    const namen = (opt.namen || ["Du", "Mia", "Ben"]).slice(0, MAX_SPIELER);
     const bots = opt.bots || namen.map((_, i) => i > 0);
     const rnd = opt.rnd || Math.random;
     const g = {
       rnd, runde: 0, phase: "anschauen", spieler: [], deck: [], ablage: [],
       zug: 0, start: 0, caboVon: -1, rest: 0, gezogen: null, zuege: 0,
-      wissen: [], offen: {}, rundenPunkte: [], rundenSieger: [], sieger: "", note: ""
+      wissen: [], offen: {}, rundenPunkte: [], rundenSieger: [], rundenGrund: "",
+      sieger: "", note: ""
     };
     namen.forEach((name, i) => {
       g.spieler.push({
-        name, bot: !!bots[i], stufe: opt.stufe || "mittel", hand: [null, null, null, null],
-        punkte: 0, ruecksetzer: false, anschauen: 0, caboRufe: 0
+        name, bot: !!bots[i],
+        stufe: (opt.stufen && opt.stufen[i]) || opt.stufe || "mittel",
+        hand: [null, null, null, null], punkte: 0, ruecksetzer: false,
+        anschauen: 0, caboRufe: 0
       });
       g.wissen.push({});
     });
@@ -100,8 +126,7 @@ const CaboRegeln = (() => {
 
   function neueRunde(g, start) {
     const n = g.spieler.length;
-    const deck = mischen(vollesDeck(), g.rnd);
-    g.deck = deck;
+    g.deck = mischen(vollesDeck(), g.rnd);
     g.ablage = [];
     g.runde++;
     g.phase = "anschauen";
@@ -112,6 +137,7 @@ const CaboRegeln = (() => {
     g.offen = {};
     g.rundenPunkte = [];
     g.rundenSieger = [];
+    g.rundenGrund = "";
     g.sieger = "";
     g.wissen = g.spieler.map(() => ({}));
     for (const p of g.spieler) {
@@ -119,7 +145,7 @@ const CaboRegeln = (() => {
       p.anschauen = 0;
     }
     g.ablage.push(g.deck.pop());
-    g.start = start % n;
+    g.start = ((start % n) + n) % n;
     g.zug = g.start;
     g.note = "Runde " + g.runde + ". Start: " + g.spieler[g.start].name + ".";
   }
@@ -134,7 +160,7 @@ const CaboRegeln = (() => {
       rest: o.rest || 0, gezogen: o.gezogen === undefined ? null : o.gezogen,
       wissen: [], offen: Object.assign({}, o.offen || {}),
       rundenPunkte: o.rundenPunkte || [], rundenSieger: o.rundenSieger || [],
-      sieger: o.sieger || "", note: o.note || ""
+      rundenGrund: o.rundenGrund || "", sieger: o.sieger || "", note: o.note || ""
     };
     haende.forEach((h, i) => {
       g.spieler.push({
@@ -170,21 +196,11 @@ const CaboRegeln = (() => {
   }
 
   // ---------------------------------------------------------------- Nachziehen
-  function nachfuellen(g) {
-    if (g.deck.length > 0) return true;
-    if (g.ablage.length <= 1) return false;
-    const oben = g.ablage.pop();
-    g.deck = mischen(g.ablage, g.rnd);
-    g.ablage = [oben];
-    g.note = "Nachziehstapel neu gemischt.";
-    return g.deck.length > 0;
-  }
-
   function ziehen(g, sitz) {
     const e = zugFehler(g, sitz);
     if (e) return e;
     if (g.gezogen) return fehler("Du hast schon eine Karte gezogen.");
-    if (!nachfuellen(g)) return fehler("Es ist keine Karte mehr da.");
+    if (g.deck.length === 0) return fehler("Der Nachziehstapel ist leer – die Runde endet.");
     const wert = g.deck.pop();
     g.gezogen = { wert, quelle: "stapel" };
     const p = g.spieler[sitz];
@@ -223,15 +239,19 @@ const CaboRegeln = (() => {
     if (!platzDa(p, pos) || p.hand[pos] === null) return fehler("Wähle eine deiner Karten.");
     const alt = p.hand[pos];
     const neu = g.gezogen.wert;
-    const vonAblageStapel = g.gezogen.quelle === "ablage";
+    const quelle = g.gezogen.quelle;
     p.hand[pos] = neu;
     g.ablage.push(alt);
     vergessenAlle(g, sitz, pos);
-    // Die vom Ablagestapel genommene Karte bleibt offen liegen; eine vom
-    // Nachziehstapel gezogene Karte kennt nur der Spieler selbst.
-    if (vonAblageStapel) zeigenAllen(g, sitz, pos, neu);
+    // Karten vom Ablagestapel bleiben offen; vom Nachziehstapel nur für den
+    // Spieler selbst sichtbar.
+    if (quelle === "ablage") zeigenAllen(g, sitz, pos, neu);
     else merken(g, sitz, sitz, pos, neu);
-    g.note = (p.bot ? p.name + ": " : "") + "Die " + neu + " auf Platz " + (pos + 1) + " gelegt, die " + alt + " kommt auf die Ablage.";
+    const prefix = p.bot ? p.name + ": " : "";
+    // Keine verdeckte Karte aus dem Stapel im öffentlichen Protokoll nennen.
+    g.note = quelle === "ablage"
+      ? prefix + "Die " + neu + " offen auf Platz " + (pos + 1) + " gelegt; die " + alt + " kommt auf die Ablage."
+      : prefix + "Karte auf Platz " + (pos + 1) + " gelegt; die " + alt + " kommt auf die Ablage.";
     g.gezogen = null;
     zugWeiter(g);
     return gut();
@@ -262,34 +282,48 @@ const CaboRegeln = (() => {
     if (pos.some(x => p.hand[x] === null)) return fehler("Diese Karten hast du nicht.");
     const werte = pos.map(x => p.hand[x]);
     const neu = g.gezogen.wert;
+    const quelle = g.gezogen.quelle;
     const prefix = p.bot ? p.name + ": " : "";
 
     if (!werte.every(w => w === werte[0])) {
-      /* Misserfolg: die gezeigten Karten bleiben offen liegen, die gezogene Karte
-         kommt offen in die eigene Reihe, ab drei Karten zusätzlich eine verdeckte. */
+      /* Misserfolg (2. Ausgabe): Die aufgedeckten Karten kommen offen an ihren
+         Platz zurück. Die gezogene Karte kommt ans Ende der Reihe (von der
+         Ablage offen, vom Stapel verdeckt und nur dem Spieler bekannt). Bei
+         drei oder mehr gewählten Karten kommt eine zusätzliche verdeckte Karte
+         vom Nachziehstapel dazu, ohne dass sie jemand ansieht. */
       const gezeigt = pos.map(x => ({ pos: x, wert: p.hand[x] }));
       for (const z of gezeigt) zeigenAllen(g, sitz, z.pos, z.wert);
       p.hand.push(neu);
-      merken(g, sitz, sitz, p.hand.length - 1, neu);
-      const extra = pos.length >= 3 && nachfuellen(g);
-      if (extra) p.hand.push(g.deck.pop());     // verdeckt und ungesehen
-      g.note = prefix + "Kein Satz: " + werte.join(", ") + ". Die " + neu + " kommt dazu"
-        + (extra ? ", außerdem eine verdeckte Karte." : ".");
+      const neupos = p.hand.length - 1;
+      if (quelle === "ablage") zeigenAllen(g, sitz, neupos, neu);
+      else merken(g, sitz, sitz, neupos, neu);
+      let extra = false;
+      if (pos.length >= 3 && g.deck.length > 0) {
+        p.hand.push(g.deck.pop());     // verdeckt und ungesehen
+        extra = true;
+      }
+      g.note = prefix + "Kein Satz: " + werte.join(", ") + ". Die Karten bleiben offen liegen; die gezogene Karte kommt ans Ende der Reihe"
+        + (quelle === "ablage" ? " (offen)" : "")
+        + (extra ? ", dazu eine verdeckte Karte vom Stapel." : ".");
       g.gezogen = null;
       zugWeiter(g);
-      return gut({ zeigen: { art: "satzFalsch", karten: gezeigt, neu, extra }, falsch: true });
+      return gut({ zeigen: { art: "satzFalsch", karten: gezeigt, neu, extra, quelle }, falsch: true });
     }
 
     /* Erfolg: die gewählten Karten auf die Ablage, die gezogene Karte auf den
-       ersten Platz, die übrigen Plätze werden leer. */
+       ersten Platz, die übrigen Plätze werden leer. Die neue Karte liegt bei
+       einer Karte vom Ablagestapel offen, sonst verdeckt. */
     for (const x of pos) {
       g.ablage.push(p.hand[x]);
       vergessenAlle(g, sitz, x);
       p.hand[x] = null;
     }
     p.hand[pos[0]] = neu;
-    merken(g, sitz, sitz, pos[0], neu);
-    g.note = prefix + pos.length + " gleiche " + werte[0] + "er abgelegt, die " + neu + " liegt jetzt auf Platz " + (pos[0] + 1) + ".";
+    if (quelle === "ablage") zeigenAllen(g, sitz, pos[0], neu);
+    else merken(g, sitz, sitz, pos[0], neu);
+    g.note = prefix + pos.length + " gleiche Karten mit Wert " + werte[0] + " abgelegt. "
+      + (quelle === "ablage" ? "Die " + neu + " liegt offen auf Platz " + (pos[0] + 1) + "."
+        : "Die neue Karte liegt verdeckt auf Platz " + (pos[0] + 1) + ".");
     g.gezogen = null;
     zugWeiter(g);
     return gut();
@@ -303,13 +337,14 @@ const CaboRegeln = (() => {
     if (g.gezogen.quelle !== "stapel") return fehler("Vom Ablagestapel genommene Karten haben keine Aktion.");
     const wert = g.gezogen.wert;
     const p = g.spieler[sitz];
-    const moeglich = (art === "peek" && (wert === 7 || wert === 8)) ||
+    const möglich = (art === "peek" && (wert === 7 || wert === 8)) ||
       (art === "spy" && (wert === 9 || wert === 10)) ||
       (art === "swap" && (wert === 11 || wert === 12));
-    if (!moeglich) return fehler("Diese Karte hat keine solche Aktion.");
+    if (!möglich) return fehler("Diese Karte hat keine solche Aktion.");
     let zeigen = null;
     if (art === "peek") {
       if (!platzDa(p, pos) || p.hand[pos] === null) return fehler("Wähle eine deiner Karten.");
+      if (offenKarte(g, sitz, pos)) return fehler("Diese Karte liegt offen – Peek gilt nur für verdeckte Karten.");
       merken(g, sitz, sitz, pos, p.hand[pos]);
       zeigen = { art, pos, wert: p.hand[pos] };
       g.note = (p.bot ? p.name + ": " : "") + "Peek: Platz " + (pos + 1) + " angesehen.";
@@ -317,6 +352,7 @@ const CaboRegeln = (() => {
       if (!Number.isInteger(ziel) || ziel < 0 || ziel >= g.spieler.length || ziel === sitz) return fehler("Wähle einen Mitspieler.");
       const z = g.spieler[ziel];
       if (!platzDa(z, pos) || z.hand[pos] === null) return fehler("Diese Karte gibt es nicht.");
+      if (offenKarte(g, ziel, pos)) return fehler("Diese Karte liegt offen – Spy gilt nur für verdeckte Karten.");
       merken(g, sitz, ziel, pos, z.hand[pos]);
       zeigen = { art, ziel, pos, wert: z.hand[pos] };
       g.note = (p.bot ? p.name + ": " : "") + "Spy bei " + z.name + ": Platz " + (pos + 1) + " angesehen.";
@@ -325,26 +361,32 @@ const CaboRegeln = (() => {
       const z = g.spieler[ziel];
       if (!platzDa(p, pos) || p.hand[pos] === null) return fehler("Wähle zuerst deine Karte.");
       if (!platzDa(z, pos2) || z.hand[pos2] === null) return fehler("Wähle danach eine gegnerische Karte.");
-      // Bekanntes Wissen wandert mit, aber nichts wird aufgedeckt.
+      // Bekanntes Wissen wandert mit; die Karten werden nicht aufgedeckt.
+      // Die Ausrichtung (offen/verdeckt) bleibt bei der jeweiligen Karte.
       const ichKenneMeine = bekannt(g, sitz, sitz, pos);
       const ichKenneSeine = bekannt(g, sitz, ziel, pos2);
       const erKenntMeine = bekannt(g, ziel, sitz, pos);
       const erKenntSeine = bekannt(g, ziel, ziel, pos2);
-      const offenMeine = offenKarte(g, sitz, pos) ? p.hand[pos] : null;
-      const offenSeine = offenKarte(g, ziel, pos2) ? z.hand[pos2] : null;
+      const offenMeine = offenKarte(g, sitz, pos);
+      const offenSeine = offenKarte(g, ziel, pos2);
       const a = p.hand[pos], b = z.hand[pos2];
-      p.hand[pos] = b; z.hand[pos2] = a;
+      p.hand[pos] = b;
+      z.hand[pos2] = a;
       vergessenAlle(g, sitz, pos);
       vergessenAlle(g, ziel, pos2);
-      // Vier unabhaengige Wissensfaelle: Jeder behaelt nur, was er selbst kannte.
-      if (ichKenneSeine !== null) merken(g, sitz, sitz, pos, ichKenneSeine);
-      if (erKenntMeine !== null) merken(g, ziel, ziel, pos2, erKenntMeine);
-      if (ichKenneMeine !== null) merken(g, sitz, ziel, pos2, ichKenneMeine);
-      if (erKenntSeine !== null) merken(g, ziel, sitz, pos, erKenntSeine);
-      // Offen liegende Karten bleiben offen – jetzt an ihrem neuen Platz.
-      if (offenMeine !== null) zeigenAllen(g, ziel, pos2, offenMeine);
-      if (offenSeine !== null) zeigenAllen(g, sitz, pos, offenSeine);
-      g.note = (p.bot ? p.name + ": " : "") + "Blinder Tausch mit " + z.name + ".";
+      // Eigener Platz (jetzt Karte b):
+      if (offenSeine) zeigenAllen(g, sitz, pos, b);
+      else {
+        if (ichKenneSeine !== null) merken(g, sitz, sitz, pos, ichKenneSeine);
+        if (erKenntSeine !== null) merken(g, ziel, sitz, pos, erKenntSeine);
+      }
+      // Gegnerischer Platz (jetzt Karte a):
+      if (offenMeine) zeigenAllen(g, ziel, pos2, a);
+      else {
+        if (erKenntMeine !== null) merken(g, ziel, ziel, pos2, erKenntMeine);
+        if (ichKenneMeine !== null) merken(g, sitz, ziel, pos2, ichKenneMeine);
+      }
+      g.note = (p.bot ? p.name + ": " : "") + "Blinder Tausch mit " + z.name + " (nichts wird aufgedeckt).";
     }
     g.ablage.push(wert);
     g.gezogen = null;
@@ -371,51 +413,58 @@ const CaboRegeln = (() => {
     g.zuege++;
     if (g.caboVon >= 0) {
       g.rest--;
-      if (g.rest <= 0) { werten(g); return; }
+      if (g.rest <= 0) { werten(g, "cabo"); return; }
     }
+    // Zweite Ausgabe: Ist der Nachziehstapel leer, endet die Runde sofort.
+    if (g.deck.length === 0) { werten(g, "stapel"); return; }
     g.zug = (g.zug + 1) % g.spieler.length;
   }
 
-  function werten(g) {
+  function werten(g, grund) {
     const n = g.spieler.length;
     const summen = g.spieler.map(p => summe(p.hand));
+    const rundeGrund = grund || (g.caboVon >= 0 ? "cabo" : (g.deck.length === 0 ? "stapel" : "wertung"));
+    g.rundenGrund = rundeGrund;
     let kam = -1;
-    g.spieler.forEach((p, i) => { if (hat(p.hand, 12) === 2 && hat(p.hand, 13) === 2) kam = i; });
+    // Kamikaze nur mit genau zwei 12ern, beiden 13ern und keinen weiteren Karten.
+    g.spieler.forEach((p, i) => {
+      if (anzahl(p.hand) === 4 && hat(p.hand, 12) === 2 && hat(p.hand, 13) === 2) kam = i;
+    });
     const rp = new Array(n).fill(0);
-    let sieger = [];
     if (kam >= 0) {
       rp.fill(KAMIKAZE);
       rp[kam] = 0;
-      sieger = [kam];
-      g.note = "Kamikaze! Zwei 12er und beide 13er: 0 Punkte, alle anderen 50.";
-    } else {
-      const min = Math.min.apply(null, summen);
-      // Jeder bekommt zuerst seine Summe.
+      g.note = "Kamikaze! Genau zwei 12er und beide 13er: 0 Punkte für " + g.spieler[kam].name + ", 50 für alle anderen.";
+    } else if (g.caboVon >= 0) {
+      // Zweite Ausgabe: Zuerst erhält jeder seine Kartensumme.
       for (let i = 0; i < n; i++) rp[i] = summen[i];
-      if (g.caboVon >= 0 && summen[g.caboVon] === min) {
-        // Erfolgreiches Cabo: nur der Rufer 0, alle anderen ihre Summe.
-        rp[g.caboVon] = 0;
-        sieger = [g.caboVon];
-        g.note = "Cabo erfolgreich. Runde gewertet, kleinste Summe: " + min + ".";
+      const min = Math.min.apply(null, summen);
+      const rufer = g.caboVon;
+      if (summen[rufer] === min) {
+        rp[rufer] = 0;
+        g.note = "Cabo erfolgreich: " + g.spieler[rufer].name + " hat die kleinste Summe (" + min + ") und bekommt 0 Punkte. Alle anderen erhalten ihre Kartensumme.";
       } else {
-        for (let i = 0; i < n; i++) if (summen[i] === min) { rp[i] = 0; sieger.push(i); }
-        if (g.caboVon >= 0) {
-          rp[g.caboVon] = summen[g.caboVon] + STRAFE;
-          g.note = "Cabo daneben: " + summen[g.caboVon] + " + " + STRAFE + " Strafpunkte.";
-        } else {
-          g.note = "Runde gewertet. Kleinste Summe: " + min + ".";
-        }
+        rp[rufer] = summen[rufer] + STRAFE;
+        g.note = "Cabo daneben: " + g.spieler[rufer].name + " erhält " + summen[rufer] + " + " + STRAFE + " Strafpunkte. Alle anderen erhalten ihre Kartensumme.";
       }
+    } else {
+      // Ohne Cabo (Runde durch leeren Nachziehstapel beendet): jeder seine Summe.
+      for (let i = 0; i < n; i++) rp[i] = summen[i];
+      g.note = (rundeGrund === "stapel" ? "Nachziehstapel leer – die Runde endet. " : "Runde gewertet. ")
+        + "Niemand hat Cabo gerufen; jeder erhält die Summe seiner Karten.";
     }
     g.rundenPunkte = rp;
-    g.rundenSieger = sieger;
+    const minR = Math.min.apply(null, rp);
+    g.rundenSieger = [];
+    g.spieler.forEach((_, i) => { if (rp[i] === minR) g.rundenSieger.push(i); });
+
     g.spieler.forEach((p, i) => {
       p.punkte += rp[i];
       // Genau 100 wird zu 50 – in der zweiten Ausgabe nur einmal je Spieler.
       if (p.punkte === 100 && !p.ruecksetzer) {
         p.ruecksetzer = true;
         p.punkte = 50;
-        g.note += " " + p.name + " hat genau 100 und steht jetzt bei 50.";
+        g.note += " " + p.name + " hat genau 100 und steht jetzt bei 50 (einmalig).";
       }
     });
     g.phase = "wertung";
@@ -424,24 +473,36 @@ const CaboRegeln = (() => {
       const min = Math.min.apply(null, g.spieler.map(p => p.punkte));
       let kandidaten = [];
       g.spieler.forEach((p, i) => { if (p.punkte === min) kandidaten.push(i); });
-      // Gleichstand: die niedrigere Punktzahl der letzten Runde entscheidet.
+      // Gleichstand beim Spielende: die niedrigere Punktzahl der letzten Runde entscheidet.
       if (kandidaten.length > 1) {
         const rmin = Math.min.apply(null, kandidaten.map(i => g.rundenPunkte[i] || 0));
         kandidaten = kandidaten.filter(i => (g.rundenPunkte[i] || 0) === rmin);
       }
       g.sieger = kandidaten.map(i => g.spieler[i].name).join(" und ");
       g.phase = "ende";
-      g.note = "Partie beendet. Kleinste Summe: " + min + " Punkte.";
+      g.note += " Partie beendet: " + g.sieger + (kandidaten.length > 1 ? " gewinnen" : " gewinnt")
+        + " mit " + min + " Punkten.";
     }
     return rp;
   }
 
   function weiter(g) {
     if (g.phase !== "wertung") return fehler("Die Runde ist noch nicht gewertet.");
-    const kandidaten = g.rundenSieger.length ? g.rundenSieger : [0];
-    const min = Math.min(...kandidaten.map(i => g.spieler[i].punkte));
-    const k = kandidaten.filter(i => g.spieler[i].punkte === min);
-    const start = k.length === 1 ? k[0] : k[Math.floor(g.rnd() * k.length)];
+    const n = g.spieler.length;
+    const vorherStart = g.start;
+    const min = Math.min.apply(null, g.rundenPunkte);
+    const k = [];
+    g.rundenPunkte.forEach((p, i) => { if (p === min) k.push(i); });
+    let start = k.length ? k[0] : vorherStart;
+    if (k.length > 1) {
+      // Zweite Ausgabe: Bei Gleichstand beginnt der dem bisherigen Startspieler
+      // am nächsten sitzende Spieler (im Uhrzeigersinn, Abstand 0 = er selbst).
+      let besterAbstand = Infinity;
+      for (const i of k) {
+        const abstand = (i - vorherStart + n) % n;
+        if (abstand < besterAbstand) { besterAbstand = abstand; start = i; }
+      }
+    }
     neueRunde(g, start);
     g.note = "Runde " + g.runde + ": " + g.spieler[start].name + " beginnt.";
     return gut();
@@ -470,6 +531,7 @@ const CaboRegeln = (() => {
     return {
       sitz, runde: g.runde, zuege: g.zuege, phase: g.phase, zug: g.zug, start: g.start, meinZug: g.zug === sitz,
       caboVon: g.caboVon, rest: g.rest, note: g.note, sieger: g.sieger,
+      rundenGrund: g.rundenGrund || "",
       stapel: g.deck.length, ablageOben: g.ablage.length ? g.ablage[g.ablage.length - 1] : null,
       ablageAnzahl: g.ablage.length,
       gezogen: g.gezogen && g.zug === sitz ? { wert: g.gezogen.wert, quelle: g.gezogen.quelle } : (g.gezogen ? { quelle: g.gezogen.quelle } : null),
@@ -480,7 +542,7 @@ const CaboRegeln = (() => {
   }
 
   return {
-    PLAETZE, BLICK, ZIEL, STRAFE, KAMIKAZE, MAX_SPIELER,
+    PLAETZE, BLICK, ZIEL, STRAFE, KAMIKAZE, MAX_SPIELER, AKTIONEN, aktionFuer,
     vollesDeck, mischen, summe, anzahl, hat, key, platzDa,
     neuesSpiel, testZustand, neueRunde, anschauen, ziehen, vonAblage, zurueck,
     tauschen, abwerfen, satz, aktion, cabo, weiter, sicht, werten

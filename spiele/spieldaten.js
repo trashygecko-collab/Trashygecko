@@ -69,7 +69,7 @@ window.TGSpieldaten = (function () {
 
     /* --- Brettspiele --------------------------------------------------- */
     ["Backgammon", "brettspiele/backgammon/backgammon.html", "brett", "lokal zwei"],
-    ["Bingo", "brettspiele/bingo/bingo.html", "brett", "solo"],
+    ["Bingo", "brettspiele/bingo/bingo.html", "brett", "solo lokal zwei"],
     ["Dame", "brettspiele/dame/dame.html", "brett", "lokal zwei", "checkers"],
     ["Das verrückte Labyrinth", "brettspiele/verruecktes-labyrinth/verruecktes-labyrinth.html", "brett", "lokal zwei computer", "gaenge schieben schaetze labyrinth"],
     ["Domino", "brettspiele/domino/domino.html", "brett", "lokal zwei computer"],
@@ -100,9 +100,9 @@ window.TGSpieldaten = (function () {
     ["Memory", "brettspiele/memory/memory.html", "denk", "solo highscore", "kartenspiel gedaechtnis"],
     ["Minensucher", "minesweeper/minesweeper.html", "denk", "solo highscore", "minesweeper"],
     ["Paare finden", "brettspiele/paare/paare.html", "denk", "solo", "memory paare"],
-    ["15-Puzzle", "puzzle15/puzzle15.html", "denk", "solo highscore", "schiebepuzzle puzzel"],
+    ["15-Puzzle", "puzzle15/puzzle15.html", "denk", "solo online highscore", "schiebepuzzle puzzel"],
     ["SameGame", "samegame/samegame.html", "denk", "solo lokal zwei highscore", "steine wegklicken gruppen formen"],
-    ["Sokoban", "sokoban/sokoban.html", "denk", "solo highscore", "kisten schieben"],
+    ["Sokoban", "sokoban/sokoban.html", "denk", "solo online highscore", "kisten schieben"],
     ["Steine-Solitär", "brettspiele/solitaer/solitaer.html", "denk", "solo highscore", "solitär solitaire peg steine"],
     ["21 Streichhölzer", "brettspiele/streichholzspiel/streichholzspiel.html", "denk", "lokal zwei", "streichhoelzer nim"],
     ["Sudoku", "sudoku/sudoku.html", "denk", "solo highscore", "raetsel zahlen gemeinsam"],
@@ -177,7 +177,7 @@ window.TGSpieldaten = (function () {
     "wuerfelspiele/wuerfelpoker.html": "Fünf Würfel, zwei Nachwürfe, volle Pokerwertung.",
 
     "brettspiele/backgammon/backgammon.html": "24 Punkte, Würfel und der eigene Heimbereich.",
-    "brettspiele/bingo/bingo.html": "Zahlen ziehen und Reihen auf der eigenen Karte abhaken.",
+    "brettspiele/bingo/bingo.html": "Zahlen im Drei-Sekunden-Takt, Reihen auf der eigenen Karte markieren.",
     "brettspiele/dame/dame.html": "Mit Schlagzwang – wer keine Figur mehr hat, verliert.",
     "brettspiele/verruecktes-labyrinth/verruecktes-labyrinth.html": "Gänge verschieben und Gegenstände einsammeln.",
     "brettspiele/domino/domino.html": "Passende Steine anlegen, sonst nachziehen.",

@@ -14,16 +14,19 @@
   /* Sechs Bereiche. Ausbau ist ein Unterbereich des Hauses, das Archiv
      liegt als Schublade darüber. Die alten Reiternamen bleiben als Alias. */
   var BEREICHE = {
-    haus: { name: "Haus", unter: [["betrieb", "Betrieb"], ["zimmer", "Zimmer"], ["beziehungen", "Beziehungen"], ["auftraege", "Aufträge"], ["ausbau", "Ausbau"]] },
-    sexshop: { name: "Sexshop", unter: [["theke", "Theke"], ["sortiment", "Sortiment"], ["sets", "Sets"], ["grundware", "Grundware"]] },
+    haus: { name: "Haus", unter: [["haus", "Haus"]] },
+    sexshop: { name: "Sexshop", unter: [["sortiment", "Sortiment"], ["theke", "Kasse"], ["lager", "Grundware & Sets"]] },
     rosa: { name: "ROSA Pictures", unter: [["dreh", "Dreh"], ["requisiten", "Requisiten"], ["archiv", "Archiv"], ["studio", "Studio"]] },
     schwarz: { name: "Schwarzmarkt", unter: [["ware", "Ware"], ["sicherheit", "Sicherheit"]] },
     szene: { name: "Szene", unter: [["lage", "Lage"], ["aktionen", "Aktionen"]] },
-    personal: { name: "Personal", unter: [["leute", "Einstellen & Leute"], ["stammcrew", "Stammcrew"]] }
+    personal: { name: "Personal", unter: [["personal", "Personal"]] }
   };
   var ARCHIV_TABS = [["chronik", "Chronik"], ["entscheidungen", "Entscheidungen"], ["erfolge", "Erfolge"], ["zahlen", "Zahlen"]];
-  var TAB_ZU_BEREICH = { laden: "sexshop", film: "rosa", ausbau: "haus", erfolge: "archiv", chronik: "archiv" };
-  var untertab = { haus: "betrieb", sexshop: "theke", rosa: "dreh", schwarz: "ware", szene: "lage", personal: "leute" };
+  var TAB_ZU_BEREICH = { laden: "sexshop", film: "rosa", ausbau: "haus", erfolge: "archiv", chronik: "archiv",
+    zimmer: "haus", betrieb: "haus", beziehungen: "haus", auftraege: "haus", leute: "personal", stammcrew: "personal" };
+  var TAB_ZU_ZIEL = { ausbau: "haus-ausbau", zimmer: "haus-grundriss", betrieb: "haus-grundriss",
+    auftraege: "haus-auftraege", beziehungen: "haus-nebeninfos", leute: "personal-team", stammcrew: "personal-stammcrew" };
+  var untertab = { haus: "haus", sexshop: "sortiment", rosa: "dreh", schwarz: "ware", szene: "lage", personal: "personal" };
   var FEST = 1; /* Bernd ist immer da. Ob er will oder nicht. */
 
   /* Vor der Übernahme ist der Sexshop ein Einkauf, kein Geschäft. */
@@ -57,7 +60,17 @@
   var uiScroll = {};
   var personalMarktFilter = "frei";
   var personalMarktSort = "standard";
-  var personalAnsicht = "karten";
+  var teamFilter = "alle";
+  var teamSort = "standard";
+  var teamKategorie = "alle";
+  var marktKategorie = "alle";
+  var marktLimit = 9;
+  var raumPicker = "";
+  var raeumeAlle = false;
+  var ladenKategorie = "alle";
+  var ladenAnsicht = "alle";       /* alle | lager | fehlt | angebot */
+  var ladenLimit = 12;
+  var letzterLeitfaden = "";
   var e = {};
   var letzteAnsicht = { tab: "", stand: "" };
   var letzterSpruch = "";
@@ -66,6 +79,7 @@
   /* --------------------------------------------------------------- Start */
   function start() {
     e = {
+      leitfaden: document.getElementById("leitfaden"),
       geld: document.getElementById("geld"),
       proStunde: document.getElementById("proStunde"),
       szene: document.getElementById("szene"),
@@ -75,7 +89,7 @@
       volk: document.getElementById("volk"),
       skyline: document.getElementById("skyline"),
       sterne: document.getElementById("sterne"),
-      chefXpKopf: document.getElementById("chefXpKopf"),
+      kopfGebaeude: document.getElementById("kopfGebaeude"),
       aktionHand: document.getElementById("aktionHand"),
       aktionExtra: document.getElementById("aktionExtra"),
       betragHand: document.getElementById("betragHand"),
@@ -99,6 +113,7 @@
       neuAnfangen: document.getElementById("neuAnfangen"),
       startSchleier: document.getElementById("startSchleier"),
       startStufe: document.getElementById("startStufe"),
+      startText: document.getElementById("startText"),
       startGeld: document.getElementById("startGeld"),
       startPersonal: document.getElementById("startPersonal"),
       startLos: document.getElementById("startLos"),
@@ -225,38 +240,32 @@
     if (e.kopfRuf) e.kopfRuf.textContent = RL.firmenRuf(s);
     zeichneChef();
     aktualisiereReiter();
+    aktualisiereLeitfaden();
+    aktualisiereReiterPunkte();
   }
 
-  /* Die Karriere steht im Szene-Bereich. Im Kopf bleibt nur die XP-Zahl,
-     damit Rang und nächste Bedingung nicht dauerhaft Platz kosten. */
+  /* Im Kopf steht das Gebäude, nicht ein künstlicher Fortschrittswert. Der
+     Unternehmensstatus ergibt sich aus dem, was tatsächlich aufgebaut ist. */
   function zeichneChef() {
     var info = RL.chefInfo(s);
-    if (e.chefXpKopf) e.chefXpKopf.textContent = Math.round(info.xp) + " XP";
+    if (e.kopfGebaeude) e.kopfGebaeude.textContent = RL.gebaeudeAktuell(s).kurz;
     if (!e.inhalt) return;
     var karte = e.inhalt.querySelector("[data-karriere]");
     if (!karte) return;
     var name = karte.querySelector("[data-chef-name]");
-    var xp = karte.querySelector("[data-chef-xp]");
     var balken = karte.querySelector("[data-chef-balken]");
     var faehig = karte.querySelector("[data-chef-faehig]");
     var fehlt = karte.querySelector("[data-chef-fehlt]");
-    var knopf = karte.querySelector("[data-chef-aufstieg]");
     if (name) name.textContent = info.name;
-    if (xp) xp.textContent = Math.round(info.xp) + " XP";
     if (faehig) faehig.textContent = info.faehig + ": " + info.effekt;
     if (info.naechste) {
       if (balken) balken.style.transform = "scaleX(" + info.naechste.anteil.toFixed(3) + ")";
       if (fehlt) fehlt.textContent = info.naechste.frei
-        ? "Nächster Rang: " + info.naechste.name + " – bereit."
-        : "Nächster Rang: " + info.naechste.name + " · es fehlt: " + info.naechste.fehlt.join(" · ") + ".";
-      if (knopf) {
-        knopf.textContent = "Aufsteigen: " + info.naechste.name;
-        knopf.hidden = !info.naechste.frei;
-      }
+        ? "Nächster Status: " + info.naechste.name + " – erreicht, sobald der Betrieb es hergibt."
+        : "Nächster Status: " + info.naechste.name + " · es fehlt: " + info.naechste.fehlt.join(" · ") + ".";
     } else {
       if (balken) balken.style.transform = "scaleX(1)";
-      if (fehlt) fehlt.textContent = "König der Nacht. Mehr Rang gibt es nicht, nur mehr Nacht.";
-      if (knopf) knopf.hidden = true;
+      if (fehlt) fehlt.textContent = "König der Nacht. Mehr Status gibt es nicht, nur mehr Nacht.";
     }
   }
 
@@ -373,20 +382,30 @@
     });
 
     e.inhalt.addEventListener("change", function (ev) {
-      var sortFeld = ev.target.closest("[data-personal-sort]");
-      if (!sortFeld) return;
-      personalMarktSort = sortFeld.value;
-      neuZeichnen();
+      var feld = ev.target.closest("select");
+      if (!feld) return;
+      if (feld.hasAttribute("data-personal-sort")) { personalMarktSort = feld.value; marktLimit = 9; neuZeichnen(); }
+      else if (feld.hasAttribute("data-personal-kategorie")) { marktKategorie = feld.value; marktLimit = 9; neuZeichnen(); }
+      else if (feld.hasAttribute("data-team-sort")) { teamSort = feld.value; neuZeichnen(); }
+      else if (feld.hasAttribute("data-team-kategorie")) { teamKategorie = feld.value; neuZeichnen(); }
     });
 
     function klickBehandeln(ev) {
       var knopf = ev.target.closest("button");
       if (!knopf || knopf.disabled) return;
-      var pAnsicht = knopf.getAttribute("data-personal-ansicht");
-      if (pAnsicht) {
-        if (pAnsicht !== personalAnsicht) {
-          personalAnsicht = pAnsicht;
-          neuZeichnen();
+      var gehe = knopf.getAttribute("data-gehe");
+      if (gehe) {
+        if (gehe === "personal") {
+          var tf = knopf.getAttribute("data-team-filter");
+          if (tf) teamFilter = tf;
+          var pf = knopf.getAttribute("data-personal-filter");
+          if (pf) { personalMarktFilter = pf; marktLimit = 9; }
+        }
+        zeigeBereich(gehe);
+        var zielId = knopf.getAttribute("data-ziel");
+        if (zielId) {
+          var zielEl = document.getElementById(zielId);
+          if (zielEl && zielEl.scrollIntoView) zielEl.scrollIntoView({ block: "start" });
         }
         return;
       }
@@ -394,8 +413,57 @@
       if (pFilter) {
         if (pFilter !== personalMarktFilter) {
           personalMarktFilter = pFilter;
+          marktLimit = 9;
           neuZeichnen();
         }
+        return;
+      }
+      var tFilter = knopf.getAttribute("data-team-filter");
+      if (tFilter) {
+        if (tFilter !== teamFilter) {
+          teamFilter = tFilter;
+          neuZeichnen();
+        }
+        return;
+      }
+      if (knopf.hasAttribute("data-mehr-markt")) {
+        marktLimit += 9;
+        neuZeichnen();
+        return;
+      }
+      if (knopf.hasAttribute("data-raeume-mehr")) {
+        raeumeAlle = true;
+        neuZeichnen();
+        return;
+      }
+      if (knopf.hasAttribute("data-raeume-weniger")) {
+        raeumeAlle = false;
+        neuZeichnen();
+        return;
+      }
+      var raumOeffnen = knopf.getAttribute("data-raum-oeffnen");
+      if (raumOeffnen !== null) {
+        raumPicker = raumPicker === raumOeffnen ? "" : raumOeffnen;
+        neuZeichnen();
+        var rk = e.inhalt.querySelector("[data-raum-karte='" + raumOeffnen + "']");
+        if (rk && rk.scrollIntoView) rk.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      if (knopf.hasAttribute("data-raum-zu")) {
+        raumPicker = "";
+        neuZeichnen();
+        return;
+      }
+      var raumZiel = knopf.getAttribute("data-char-raum");
+      if (raumZiel) {
+        var rTeile = raumZiel.split("|");
+        var rPerson = rTeile[0], rRaum = rTeile[1];
+        var rZw = RL.charakterZuweisen(s, rPerson, true, Date.now(), rRaum);
+        if (!rZw.ok) { kaufFehler(rZw); return; }
+        var rName = RL.raumName ? RL.raumName(rZw.raum || rRaum) : rRaum;
+        toast(rZw.name + " zieht in " + (rName || rRaum) + " – " + RL.formatGeld(rZw.ertrag) + "/h", "gold");
+        raumPicker = "";
+        speichern(); zeichneKopf(); neuZeichnen();
         return;
       }
       if (knopf.hasAttribute("data-kondome-kaufen")) {
@@ -411,18 +479,25 @@
           return;
         }
         toast("Sexshop übernommen: Bernd leitet den Laden. Ab jetzt laufen Einkauf, Lager und Verkauf über deine Kasse.", "gold");
+        untertab.sexshop = "sortiment";
         speichern(); zeichneKopf(); neuZeichnen();
         return;
       }
-      if (knopf.hasAttribute("data-chef-aufstieg")) {
-        var rca = RL.chefBefoerdern(s, Date.now());
-        if (!rca.ok) {
-          toast(rca.grund === "bedingung" ? "Es fehlt noch: " + (rca.fehlt || []).join(" · ")
-            : "Weiter geht es nicht. Der König sitzt schon.", "");
-          return;
-        }
-        toast(rca.name + " – " + rca.faehig + ": " + rca.effekt + ". " + rca.spruch, "gold");
-        speichern(); zeichneKopf(); neuZeichnen();
+      var gebaeudeKauf = knopf.getAttribute("data-gebaeude");
+      if (gebaeudeKauf) {
+        var rgb = RL.gebaeudeKaufen(s, Date.now(), gebaeudeKauf);
+        if (!rgb.ok) { kaufFehler(rgb); return; }
+        toast("Neues Gebäude bezogen: " + rgb.name + " · " + rgb.maxRaeume + " Räume Platz · −" + RL.formatGeld(rgb.preis), "gold");
+        baueSzene(); speichern(); zeichneKopf(); neuZeichnen();
+        return;
+      }
+      var anlageKauf = knopf.getAttribute("data-anlage");
+      if (anlageKauf) {
+        var ra = RL.anlageKaufen(s, anlageKauf, Date.now());
+        if (!ra.ok) { kaufFehler(ra); return; }
+        var ad = RL.anlageDef(anlageKauf);
+        toast(ad.name + " eingerichtet · −" + RL.formatGeld(ra.preis) + ". " + ad.wirkung, "gold");
+        baueSzene(); speichern(); zeichneKopf(); neuZeichnen();
         return;
       }
       var auftragAnnehmenId = knopf.getAttribute("data-auftrag-annehmen");
@@ -514,19 +589,95 @@
         speichern(); zeichneKopf(); neuZeichnen();
         return;
       }
+      var katFilter = knopf.getAttribute("data-kat-filter");
+      if (katFilter !== null) {
+        if (katFilter !== ladenKategorie) { ladenKategorie = katFilter; ladenLimit = 12; neuZeichnen(); }
+        return;
+      }
+      var ansicht = knopf.getAttribute("data-laden-ansicht");
+      if (ansicht) {
+        if (ansicht !== ladenAnsicht) { ladenAnsicht = ansicht; ladenLimit = 12; neuZeichnen(); }
+        return;
+      }
+      if (knopf.hasAttribute("data-laden-mehr")) {
+        ladenLimit += 12;
+        neuZeichnen();
+        return;
+      }
+      if (knopf.hasAttribute("data-laden-reset")) {
+        ladenKategorie = "alle";
+        ladenAnsicht = "alle";
+        ladenLimit = 12;
+        neuZeichnen();
+        return;
+      }
+      var produktZeigen = knopf.getAttribute("data-produkt-zeigen");
+      if (produktZeigen) {
+        zeigeProduktImSortiment(produktZeigen);
+        return;
+      }
+      var unterGehe = knopf.getAttribute("data-untertab-gehe");
+      if (unterGehe) {
+        if (knopf.hasAttribute("data-ansicht-ziel")) {
+          ladenAnsicht = knopf.getAttribute("data-ansicht-ziel");
+          ladenKategorie = "alle";
+          ladenLimit = 12;
+        }
+        untertab.sexshop = unterGehe;
+        neuZeichnen();
+        if (knopf.hasAttribute("data-zum-wunsch")) {
+          var wunschZiel = e.inhalt && e.inhalt.querySelector("#wunschKarte");
+          if (wunschZiel && wunschZiel.scrollIntoView) wunschZiel.scrollIntoView({ block: "center" });
+        }
+        return;
+      }
+      if (knopf.hasAttribute("data-fach-kaufen")) {
+        var rfk = RL.fachKaufen(s, Date.now());
+        if (!rfk.ok) { kaufFehler(rfk); return; }
+        toast("Lagerfach gekauft: +" + rfk.plaetze + " Fächer · jetzt " + rfk.fachMax + " Fächer (" +
+          rfk.lagerbestand + " belegt, " + rfk.fachFrei + " frei) · −" + RL.formatGeld(rfk.preis), "gold");
+        speichern(); zeichneKopf(); neuZeichnen();
+        return;
+      }
+      if (knopf.hasAttribute("data-wunsch-kaufen")) {
+        if (!s.wunsch) return;
+        var wunschListe = RL.wunschProdukte(s.wunsch), wunschIds = [];
+        for (var wi = 0; wi < wunschListe.length; wi++) wunschIds.push(wunschListe[wi].id);
+        var rwk = produkteKaufen(wunschIds, Date.now());
+        if (!rwk.ok) { toast(kaufProblemText(rwk), ""); neuZeichnen(); return; }
+        if (rwk.anzahl > 0) {
+          toast(rwk.anzahl + (rwk.anzahl === 1 ? " Produkt" : " Produkte") + " für den Wunsch ins Lager gelegt · −" +
+            RL.formatGeld(rwk.preis) + (rwk.namen.length ? " · " + rwk.namen[0] : ""), "gut");
+          speichern(); regaleAktualisieren(); zeichneKopf(); neuZeichnen();
+        }
+        return;
+      }
+      var setKaufId = knopf.getAttribute("data-set-kaufen");
+      if (setKaufId) {
+        var setKauf = RL.setDef(setKaufId);
+        if (!setKauf) return;
+        var rsk = produkteKaufen(setKauf.teile, Date.now());
+        if (!rsk.ok) { toast(kaufProblemText(rsk), ""); neuZeichnen(); return; }
+        if (rsk.anzahl > 0) {
+          toast(rsk.anzahl + (rsk.anzahl === 1 ? " Teil" : " Teile") + " für „" + setKauf.name + "“ ins Lager gelegt · −" +
+            RL.formatGeld(rsk.preis), "gut");
+          speichern(); regaleAktualisieren(); zeichneKopf(); neuZeichnen();
+        }
+        return;
+      }
       var wunschAktion = knopf.getAttribute("data-wunsch");
       if (wunschAktion) {
         if (wunschAktion === "bedienen") {
           var rw = RL.wunschBedienen(s, Date.now());
           if (!rw.ok) {
             toast(rw.grund === "ausverkauft"
-              ? "Fehlt im Produktregal: " + (rw.fehlt || [rw.name || "der Artikel"]).join(" + ") +
-                ". Erst einkaufen, dann kann Bernd wieder glänzen."
+              ? "Fehlt im Lager: " + (rw.fehlt || [rw.name || "der Artikel"]).join(" + ") +
+                ". Erst kaufen, dann kann Bernd wieder glänzen."
               : "Der Wunsch ist weg – wie die letzte Ausrede.", "");
             neuZeichnen();
             return;
           }
-          toast("Wunsch erfüllt – die Kundschaft strahlt: " + rw.produkt + " · +" + RL.formatGeld(rw.preis) +
+          toast("Wunsch erfüllt – verkauft: " + rw.produkt + " · +" + RL.formatGeld(rw.preis) +
             (rw.set ? " · Set " + rw.set : "") +
             (rw.match && rw.match.bonus > 0 ? " · Match " + rw.match.text : "") +
             (rw.stammNeu && rw.stammNeu.length ? " · Stammkunde: " +
@@ -599,7 +750,7 @@
             : "Mehr Sicherheit geht nicht. Opi hat schon zweimal gefragt, ob er darf.", "");
           return;
         }
-        toast("Sicherheitstechnik Stufe " + rsl.stufe +
+        toast("Sicherheitstechnik ausgebaut auf " + rsl.stufe +
           (rsl.gratis ? " – Opi hat sie gebaut und sich dabei selbst ausgesperrt." :
             " · −" + RL.formatGeld(rsl.preis) + ". Sie piept bei jedem, nur nicht bei Opi."), "gold");
         speichern(); zeichneKopf(); neuZeichnen();
@@ -608,17 +759,11 @@
       var produktId = knopf.getAttribute("data-produkt");
       if (produktId) {
         var rp = RL.sortimentKaufen(s, produktId, 1, Date.now());
-        if (!rp.ok) { kaufFehler(rp); return; }
-        toast(rp.anzahl + " × " + rp.name + " eingekauft – Neuheit: Boni ×2 für 3 Minuten · −" +
-          RL.formatGeld(rp.preis), "gut");
-        speichern(); regaleAktualisieren(); zeichneKopf(); neuZeichnen();
-        return;
-      }
-      if (knopf.hasAttribute("data-nachbestellen")) {
-        var rnb = RL.nachbestellen(s, Date.now());
-        if (!rnb.ok) { toast("Nichts nachzubestellen – Regal voll, Lieferung unterwegs oder Kasse leer.", ""); return; }
-        toast(rnb.anzahl + " Sorten nachbestellt · −" + RL.formatGeld(rnb.preis) +
-          (rnb.namen.length ? " · " + rnb.namen[0] : ""), "gut");
+        if (!rp.ok) { kaufFehler(rp); neuZeichnen(); return; }
+        var wunschBereit = s.wunsch && !RL.wunschFehlt(s, s.wunsch).length;
+        toast(rp.anzahl + " × " + rp.name + " ins Lager gelegt · −" + RL.formatGeld(rp.preis) +
+          " · " + rp.bestand + " von max. " + rp.max + " Stück" +
+          (wunschBereit ? " · Sonderwunsch jetzt erfüllbar" : ""), wunschBereit ? "gold" : "gut");
         speichern(); regaleAktualisieren(); zeichneKopf(); neuZeichnen();
         return;
       }
@@ -635,8 +780,12 @@
       if (charZimmer || charStrasse) {
         var rz = RL.charakterZuweisen(s, charZimmer || charStrasse, !!charZimmer, Date.now());
         if (!rz.ok) { kaufFehler(rz); return; }
-        toast(rz.name + (rz.haus ? " arbeitet jetzt im Zimmer – " : " arbeitet wieder auf der Straße – ") +
-          RL.formatGeld(rz.ertrag) + "/h", rz.haus ? "gold" : "");
+        var rzRaum = rz.raum && RL.raumName ? RL.raumName(rz.raum) : "";
+        toast(rz.name + (rz.haus ? " zieht in " + (rzRaum || "ein Zimmer") + " – " : " arbeitet wieder auf der Straße – ") +
+          RL.formatGeld(rz.ertrag) + "/h" +
+          (!rz.haus && rz.aufgefuellt ? " · " + rz.aufgefuellt + " Person zieht ins frei gewordene Bett" : ""),
+          rz.haus ? "gold" : "");
+        raumPicker = "";
         speichern(); zeichneKopf(); neuZeichnen();
         return;
       }
@@ -644,7 +793,9 @@
       if (charHire) {
         var rh = RL.charakterEinstellen(s, charHire, Date.now());
         if (!rh.ok) { kaufFehler(rh); return; }
-        toast(rh.name + " ist an Bord – " + (rh.imHaus ? "eigenes Bett" : "erstmal Straße") +
+        var rhRaum = rh.imHaus ? (RL.raumVonCharakter ? RL.raumName(RL.raumVonCharakter(s, charHire)) : "") : "";
+        teamFilter = "alle";
+        toast(rh.name + " ist an Bord – " + (rh.imHaus ? "eigenes Bett in " + (rhRaum || "einem Zimmer") : "erstmal Straße") +
           " · " + RL.formatGeld(rh.stunde) + "/h Ertrag, " + RL.formatGeld(rh.gage) +
           "/h Gage · −" + RL.formatGeld(rh.preis), "gold");
         speichern(); zeichneKopf(); neuZeichnen();
@@ -746,7 +897,7 @@
       if (knopf.hasAttribute("data-stufe")) {
         var rs = RL.stufeKaufen(s, Date.now());
         if (!rs.ok) { kaufFehler(rs); return; }
-        toast("Ausgebaut – die Nachbarschaft hat es gesehen: " + rs.name, "gold");
+        toast("Neues Gebäude bezogen: " + rs.name, "gold");
         baueSzene();
         speichern(); zeichneKopf(); neuZeichnen();
         return;
@@ -767,17 +918,26 @@
   function kaufFehler(r) {
     if (!r) return;
     if (r.grund === "geld") toast("Die Kasse gibt nicht mehr her: " + RL.formatGeld(r.preis), "");
-    else if (r.grund === "gesperrt") toast("Erst ab Stufe " + r.ab + ".", "");
+    else if (r.grund === "bedingung") toast("Es fehlt noch: " + (r.fehlt || []).join(" · ") + ".", "");
+    else if (r.grund === "max-raeume") toast("Kein Bauplatz frei (" + r.max + " Räume belegt). " +
+      (r.naechste ? "Dafür brauchst du ein größeres Gebäude: " + r.naechste + "." : "Baue erst einen Funktionsraum oder kaufe ein größeres Gebäude."), "");
+    else if (r.grund === "gesperrt") toast("Dafür fehlt eine Voraussetzung.", "");
     else if (r.grund === "max") toast("Weiter geht es nicht – du bist oben. Genieß die Aussicht.", "gold");
     else if (r.grund === "kein-personal") toast("Erst einstellen – ohne Crew gibt es niemanden zum Ausbilden.", "");
-    else if (r.grund === "zimmer") toast("Kein Bett frei (" + r.plaetze + "). Erst ein Zimmer anbauen – " + RL.formatGeld(r.preis) + ".", "");
+    else if (r.grund === "zimmer") toast(r.plaetze !== undefined
+      ? "Kein Bett frei (" + r.plaetze + " belegt). Erst ein Zimmer anbauen – " + RL.formatGeld(r.preis) + "."
+      : "Kein freies Zimmer. Erst ein Zimmer bauen oder ein größeres Gebäude kaufen.", "");
+    else if (r.grund === "raum-belegt") toast("Dieser Raum ist schon belegt. Wähle einen freien Platz im Grundriss.", "");
+    else if (r.grund === "raum") toast("Diesen Raum gibt es nicht mehr – der Grundriss wurde geändert.", "");
     else if (r.grund === "ruf") toast("Der Ruf reicht nicht: " + r.ab + " nötig, aktuell " + r.ruf + ". Erst gute Arbeit, dann gute Leute.", "");
     else if (r.grund === "eingestellt") toast(r.name + " arbeitet schon hier. Doppelt gibt es nicht.", "");
     else if (r.grund === "level") toast("Dafür fehlt Level " + r.ab + " bei diesem Mitarbeiter.", "");
     else if (r.grund === "gekauft") toast("Hast du schon. Doppelt hält nicht besser.", "");
     else if (r.grund === "voll") toast("Regal voll – Bernd passt selbst kaum noch rein.", "");
-    else if (r.grund === "bestand-voll") toast("Produktregal voll: maximal " + r.max + " Stück. Erst verkaufen, dann nachbestellen.", "");
-    else if (r.grund === "fach") toast("Kein Produktfach frei. Verkaufe etwas oder erweitere die Regale im Ausbau.", "");
+    else if (r.grund === "bestand-voll") toast("Sorte voll: maximal " + r.max + " Stück. Erst über einen Sonderwunsch verkaufen, dann nachbestellen.", "");
+    else if (r.grund === "fach") toast("Alle Lagerfächer sind belegt (" + (r.fachBelegt !== undefined ? r.fachBelegt : RL.fachBelegt(s)) +
+      " von " + (r.fachMax !== undefined ? r.fachMax : RL.fachMax(s)) + "). Kaufe im Sortiment ein Lagerfach dazu oder erfülle einen Sonderwunsch.", "");
+    else if (r.grund === "kein-besitz") toast("Der Sexshop muss zuerst übernommen werden.", "");
     else if (r.grund === "lieferung") toast("Nächste Lieferung in " + RL.formatDauer(r.rest) + " – der Lieferant hat noch andere Kunden.", "");
   }
 
@@ -804,9 +964,7 @@
   }
 
   function baueHausBereich() {
-    return bauePersonal() +
-      "<div class='ux-sec' data-ux-sec='auftraege'>" + baueAuftraege() + "</div>" +
-      "<div class='ux-sec' data-ux-sec='ausbau'>" + baueAusbau() + "</div>";
+    return baueHaus();
   }
 
   function baueSchwarzBereich() {
@@ -847,10 +1005,11 @@
 
     e.inhalt.innerHTML = baueBereich(name);
     akteWiederherstellen();
-    if (e.untertabs) e.untertabs.hidden = false;
     untertabsZeichnen();
     zeigeUntertab(untertab[name], true);
     zeichneKaufbarkeit();
+    aktualisiereLeitfaden();
+    aktualisiereReiterPunkte();
 
     if (!ohneScroll) {
       var ziel = uiScroll[name + "/" + untertab[name]];
@@ -870,6 +1029,7 @@
   function untertabsZeichnen() {
     if (!e.untertabs) return;
     var liste = unterBereiche(tab), teile = [];
+    e.untertabs.hidden = liste.length <= 1;
     for (var i = 0; i < liste.length; i++) {
       teile.push("<button type='button' data-untertab='" + liste[i][0] + "'" +
         (untertab[tab] === liste[i][0] ? " class='aktiv'" : "") + ">" + esc(liste[i][1]) + "</button>");
@@ -879,6 +1039,10 @@
 
   function zeigeUntertab(id, still) {
     if (!BEREICHE[tab]) return;
+    if (tab === "sexshop") {
+      if (id === "sets" || id === "grundware") id = "lager";
+      if (id === "waren") id = "sortiment";
+    }
     var liste = unterBereiche(tab), gueltig = false, i;
     for (i = 0; i < liste.length; i++) if (liste[i][0] === id) gueltig = true;
     if (!gueltig) { id = liste[0][0]; gueltig = true; }
@@ -930,16 +1094,848 @@
 
   /* Alte Schnittstelle: Prüfskripte und Aufrufe mit den bisherigen Namen. */
   function zeigeTab(name, ohneScroll) {
-    if (name === "chronik" || name === "erfolge") {
+    if (name === "chronik" || name === "erfolge" || name === "archiv") {
       zeigeArchiv(true, name);
       return;
     }
-    if (name === "ausbau") {
-      zeigeBereich("haus", ohneScroll);
-      zeigeUntertab("ausbau");
-      return;
+    var ziel = TAB_ZU_BEREICH[name] || name;
+    zeigeBereich(ziel, ohneScroll);
+    var zielId = TAB_ZU_ZIEL[name];
+    if (zielId) {
+      var zielEl = document.getElementById(zielId);
+      if (zielEl && zielEl.scrollIntoView) zielEl.scrollIntoView({ block: "start" });
     }
-    zeigeBereich(name, ohneScroll);
+  }
+
+  /* ------------------------------------------------- Neue Spielübersicht */
+  var KATEGORIEN = [["service", "Service & Empfang"], ["film", "Film & Bühne"],
+    ["technik", "Technik & Sicherheit"], ["management", "Management & Recht"]];
+
+  function charKategorie(def) {
+    var rolle = String(def && def.rolle || "");
+    if (/Film|Darsteller|Showgirl|Studio|Produzent|Regie|Kamera/i.test(rolle)) return "film";
+    if (/Sicherheit|Türsteher|Chauffeur|Hausmeister|Haustechnik|Technik|Einkauf/i.test(rolle)) return "technik";
+    if (/Buchhaltung|Anwalt|Marketing|PR-Agentur|^PR$|Immobilien|Vermögens|Concierge|Lobbyist|Verhandl|Leitung|Manager|Direktor|Chef/i.test(rolle)) return "management";
+    return "service";
+  }
+
+  function kategorieName(id) {
+    for (var i = 0; i < KATEGORIEN.length; i++) if (KATEGORIEN[i][0] === id) return KATEGORIEN[i][1];
+    return "Service & Empfang";
+  }
+
+  function kategorieOptionen(wert) {
+    var t = ["<option value='alle'" + (wert === "alle" ? " selected" : "") + ">Alle Bereiche</option>"];
+    for (var i = 0; i < KATEGORIEN.length; i++) {
+      t.push("<option value='" + KATEGORIEN[i][0] + "'" + (wert === KATEGORIEN[i][0] ? " selected" : "") + ">" + KATEGORIEN[i][1] + "</option>");
+    }
+    return t.join("");
+  }
+
+  function charStatusArt(e) {
+    return e.imDreh ? "dreh" : (e.imHaus ? "haus" : "strasse");
+  }
+
+  function teamNetto(e) {
+    return e.imDreh ? -e.gage : e.ertrag - e.gage;
+  }
+
+  function portraitHtmlFuer(def, extraKlasse) {
+    var portrait = RL.portraitFuer ? RL.portraitFuer(s, def.id) : "";
+    var inhalt = portrait
+      ? "<img class='p-foto' src='" + esc(portrait) + "' width='128' height='168' alt='' loading='lazy' decoding='async'>"
+      : (window.RG ? RG.portrait(def.id, def.id, def.g) : esc(def.av));
+    return "<span class='p-avatar " + (extraKlasse || "") + "' aria-hidden='true'>" + inhalt + "</span>";
+  }
+
+  function raumBezeichnung(id) {
+    if (!id) return "";
+    if (RL.raumName) return RL.raumName(id);
+    if (id.indexOf("zimmer-") === 0) return "Zimmer " + id.slice(7);
+    if (id.indexOf("standort-") === 0) return "Zusatzstandort " + id.slice(9);
+    return "";
+  }
+
+  function leitfadenDaten() {
+    var w = RL.werte(s);
+    var zimmer = Math.max(0, Math.round(zahl(s.zimmer, 0)));
+    var kap = Math.max(0, Math.round(zahl(w.kapazitaet, 0)));
+    var belegt = Math.round(zahl(w.belegt, 0));
+    var frei = Math.max(0, kap - belegt);
+    var liste = RL.charakterListe(s), street = 0, i;
+    for (i = 0; i < liste.length; i++) {
+      if (!liste[i].imDreh && !liste[i].imHaus) street++;
+    }
+    var markt = RL.charakterMarkt(s), verfuegbar = [];
+    for (i = 0; i < markt.length; i++) if (!markt[i].hired && markt[i].frei) verfuegbar.push(markt[i]);
+    verfuegbar.sort(function (a, b) { return a.preis - b.preis; });
+    var g = RL.gebaeudeAktuell(s), naechste = RL.gebaeudeNaechste(s);
+    var zk = RL.zimmerKosten(s), stk = RL.standortKosten(s);
+    var bauplaetze = RL.freieBauplaetze(s);
+    var d = { text: "", btnAttr: "", btnText: "", zweiteAttr: "", zweiteText: "" };
+    function knopf(attr, kosten, text) { d.btnAttr = attr + " data-kosten='" + kosten + "'"; d.btnText = text; }
+    function gehe(ziel, zielId, text) { d.btnAttr = "data-gehe='" + ziel + "' data-ziel='" + zielId + "'"; d.btnText = text; }
+    if (!liste.length && verfuegbar.length && s.geld >= verfuegbar[0].preis && frei > 0) {
+      d.text = "Stelle dein erstes Teammitglied ein: " + esc(verfuegbar[0].def.name) + " wartet im Personalmarkt.";
+      gehe("personal", "personal-markt", "Zum Personalmarkt");
+    } else if (frei === 0 && street > 0) {
+      d.text = "Alle " + kap + " Betten sind belegt. Das nächste Zimmer schafft Platz für eine weitere Person.";
+      if (bauplaetze > 0 && s.geld >= zk) knopf("data-zimmer='1'", zk, "Zimmer bauen · " + RL.formatGeld(zk));
+      else gehe("haus", "haus-grundriss", "Grundriss ansehen");
+    } else if (zimmer < g.maxRaeume && bauplaetze > 0 && s.geld >= zk) {
+      d.text = "Ein weiteres Zimmer bringt mehr Platz und volle Einnahmen. In " + esc(g.name) + " sind noch " + bauplaetze + " Bauplätze frei.";
+      knopf("data-zimmer='1'", zk, "Zimmer bauen · " + RL.formatGeld(zk));
+    } else if (!RL.anlageGebaut(s, "buero") && RL.gebaeudeBietet(s, "buero") && s.geld >= RL.anlageDef("buero").kosten && bauplaetze > 0) {
+      d.text = "Richte ein Büro ein: erst dann kannst du Bernd den Sexshop abkaufen und Verwaltungspersonal einstellen.";
+      knopf("data-anlage='buero'", RL.anlageDef("buero").kosten, "Büro einrichten · " + RL.formatGeld(RL.anlageDef("buero").kosten));
+    } else if (naechste && (bauplaetze === 0 || s.geld >= naechste.kosten)) {
+      d.text = (bauplaetze === 0 ? "In " + esc(g.name) + " ist kein Bauplatz mehr frei. " : "") +
+        "Nächstes Gebäude: " + esc(naechste.name) + " mit " + naechste.maxRaeume + " Räumen und neuem Einkommensfaktor ×" + naechste.faktor + ".";
+      if (s.geld >= naechste.kosten) knopf("data-gebaeude='" + naechste.id + "'", naechste.kosten, "" + esc(naechste.name) + " kaufen · " + RL.formatGeld(naechste.kosten));
+      else gehe("haus", "haus-ausbau", "Immobilien ansehen");
+    } else if (!RL.anlageGebaut(s, "buero") && s.geld >= 500) {
+      d.text = "Sichere dir ein Büro, sobald du ein Geschäftshaus hast: es öffnet Verwaltung, Sekretariat und den Sexshop.";
+      gehe("haus", "haus-ausbau", "Immobilien ansehen");
+    } else if (frei > 0 && street > 0) {
+      d.text = frei + (frei === 1 ? " freies Bett" : " freie Betten") + ", " + street + " auf der Straße – hol dein Personal ins Haus für den vollen Verdienst.";
+      gehe("haus", "haus-grundriss", "Zimmer besetzen");
+    } else if (naechste) {
+      d.text = "Spare auf " + esc(naechste.name) + ": es fehlen noch " + RL.formatGeld(Math.max(0, naechste.kosten - s.geld)) + ".";
+      gehe("haus", "haus-ausbau", "Immobilien ansehen");
+    } else {
+      d.text = "Höchstes Gebäude erreicht – baue Funktionsräume, Zimmer und Ausstattung weiter aus.";
+      gehe("haus", "haus-ausbau", "Zum Ausbau");
+    }
+    return d;
+  }
+
+  function aktualisiereLeitfaden() {
+    if (!e.leitfaden || !s) return;
+    var d = leitfadenDaten();
+    var sig = d.text + "|" + d.btnAttr + "|" + d.btnText;
+    if (sig === letzterLeitfaden) return;
+    letzterLeitfaden = sig;
+    e.leitfaden.innerHTML = "<span class='leit-badge'>Nächster Schritt</span>" +
+      "<div class='leit-text'>" + d.text + "</div>" +
+      (d.btnText ? "<button type='button' class='knopf kauf klein leit-knopf' " + d.btnAttr + ">" + d.btnText + "</button>" : "");
+  }
+
+  function aktualisiereReiterPunkte() {
+    if (!s || !e.reiter) return;
+    var w = RL.werte(s), zimmer = Math.max(0, Math.round(zahl(s.zimmer, 0)));
+    var frei = Math.max(0, Math.round(zahl(w.kapazitaet, 0)) - Math.round(zahl(w.belegt, 0)));
+    var liste = RL.charakterListe(s), street = 0, i;
+    for (i = 0; i < liste.length; i++) if (!liste[i].imDreh && !liste[i].imHaus) street++;
+    var markt = RL.charakterMarkt(s), hireBar = false;
+    for (i = 0; i < markt.length; i++) if (!markt[i].hired && markt[i].frei && markt[i].preis <= s.geld) hireBar = true;
+    var naechste = RL.gebaeudeNaechste(s);
+    var hausPunkt = (RL.freieBauplaetze(s) > 0 && s.geld >= RL.zimmerKosten(s) && frei === 0) ||
+      (RL.gebaeudeBietet(s, "buero") && !RL.anlageGebaut(s, "buero") && s.geld >= 500 && RL.freieBauplaetze(s) > 0) ||
+      (!!naechste && s.geld >= naechste.kosten) ||
+      (RL.anlageGebaut(s, "buero") && s.geld >= RL.standortKosten(s));
+    var personalPunkt = (frei > 0 && street > 0) || hireBar;
+    var bH = e.reiter.querySelector("button[data-bereich='haus']");
+    var bP = e.reiter.querySelector("button[data-bereich='personal']");
+    if (bH) { if (hausPunkt) bH.setAttribute("data-punkt", "1"); else bH.removeAttribute("data-punkt"); }
+    if (bP) { if (personalPunkt) bP.setAttribute("data-punkt", "1"); else bP.removeAttribute("data-punkt"); }
+  }
+
+  function teamSortieren(liste) {
+    var out = liste.slice(), sort = teamSort || "standard";
+    if (sort === "name") out.sort(function (a, b) { return a.def.name < b.def.name ? -1 : 1; });
+    else if (sort === "stufe") out.sort(function (a, b) { return b.def.stufe - a.def.stufe || (a.def.name < b.def.name ? -1 : 1); });
+    else if (sort === "level") out.sort(function (a, b) { return b.level - a.level || (a.def.name < b.def.name ? -1 : 1); });
+    else if (sort === "verdienst") out.sort(function (a, b) { return b.ertrag - a.ertrag || (a.def.name < b.def.name ? -1 : 1); });
+    else if (sort === "netto") out.sort(function (a, b) { return teamNetto(b) - teamNetto(a) || (a.def.name < b.def.name ? -1 : 1); });
+    return out;
+  }
+
+  function teamGefiltert(liste) {
+    var out = [], i, e;
+    for (i = 0; i < liste.length; i++) {
+      e = liste[i];
+      if (teamKategorie !== "alle" && charKategorie(e.def) !== teamKategorie) continue;
+      if (teamFilter !== "alle" && charStatusArt(e) !== teamFilter) continue;
+      out.push(e);
+    }
+    return teamSortieren(out);
+  }
+
+  function entwicklungHtml(e) {
+    var def = e.def, id = def.id, teile = [], i;
+    var ki = RL.karriereInfo(s, id);
+    if (ki && ki.naechste) {
+      if (ki.naechste.frei) {
+        teile.push("<div class='char-zeile karriere'><span>Nächster Rang: <b>" + esc(ki.naechste.name) +
+          "</b></span><button class='knopf klein kauf' data-char-karriere='" + id + "' data-kosten='" +
+          ki.naechste.kosten + "'>Befördern · " + RL.formatGeld(ki.naechste.kosten) + "</button></div>");
+      } else if (!ki.naechste.erlaubt) {
+        teile.push("<div class='char-zeile karriere'><span>Kein weiterer Aufstieg: keine Führungspersönlichkeit.</span></div>");
+      } else {
+        teile.push("<div class='char-zeile karriere'><span>Nächster Rang: <b>" + esc(ki.naechste.name) + "</b> · " +
+          esc(ki.naechste.fehlt.join(" · ")) + "</span></div>");
+      }
+    }
+    var ri = RL.rolleInfo(s, id);
+    if (ri) {
+      if (ri.aktiv) {
+        teile.push("<div class='char-zeile karriere'><span><b class='p-rolle'>" + esc(ri.name) + "</b> · " +
+          esc(ri.effekt || "") + "</span></div>");
+      } else if (ri.frei) {
+        teile.push("<div class='char-zeile karriere'><span>Sonderrolle: <b>" + esc(ri.name) +
+          "</b></span><button class='knopf klein kauf' data-char-rolle='" + id + "' data-kosten='" + ri.kosten +
+          "'>" + esc(ri.name) + " · " + RL.formatGeld(ri.kosten) + "</button></div>");
+      } else {
+        teile.push("<div class='char-zeile karriere'><span>Sonderrolle: <b>" + esc(ri.name) + "</b> · " +
+          esc(ri.fehlt.join(" · ")) + "</span></div>");
+      }
+    }
+    var lvlKosten = RL.charakterLevelKosten(s, id);
+    teile.push("<div class='char-zeile'><span>Level <b>" + e.level + " / " + RL.CHARAKTERE_MAX +
+      "</b> · Spezialität wirkt ab Level 2</span>");
+    if (e.level >= RL.CHARAKTERE_MAX) teile.push("<em class='p-up-aktiv'>MAX</em>");
+    else teile.push("<button class='knopf klein kauf' data-char-level='" + id + "' data-kosten='" + lvlKosten +
+      "'>Level " + (e.level + 1) + " · " + RL.formatGeld(lvlKosten) + "</button>");
+    teile.push("</div>");
+    teile.push("<div class='char-ups'>");
+    for (i = 0; i < RL.CHARAKTER_UPGRADES.length; i++) {
+      var up = RL.CHARAKTER_UPGRADES[i];
+      var aktiv = RL.charakterUpgradeGekauft(s, id, up.id);
+      var ok = e.level >= up.ab;
+      var kosten = RL.charakterUpgradeKosten(s, id, up.id);
+      teile.push("<div class='char-up" + (aktiv ? " aktiv" : "") + (!aktiv && !ok ? " gesperrt" : "") + "'>" +
+        "<b>" + esc(up.name) + "</b><small>ab Level " + up.ab + " · " + esc(up.text) + "</small>");
+      if (aktiv) teile.push("<em class='p-up-aktiv'>AKTIV</em>");
+      else if (!ok) teile.push("<em class='p-up-gesperrt'>Level " + up.ab + " fehlt</em>");
+      else teile.push("<button class='knopf klein kauf' data-char-up='" + id + ":" + up.id + "' data-kosten='" +
+        kosten + "'>" + RL.formatGeld(kosten) + "</button>");
+      teile.push("</div>");
+    }
+    teile.push("</div>");
+    return teile.join("");
+  }
+
+  function charTeamKarte(e, frei, freiRaumName) {
+    var def = e.def, id = def.id, lvl = e.level;
+    var eigDef = RL.eigenschaftDef(def);
+    var art = charStatusArt(e);
+    var raumName = e.imHaus ? (raumBezeichnung(e.raum) || "Im Zimmer") : "";
+    var statusText = art === "dreh" ? "Im Filmstudio" : (art === "haus" ? raumName : "Auf der Straße");
+    var netto = teamNetto(e);
+    var drehRest = e.imDreh ? charakterDrehRest(id) : 0;
+    var strasseSatz = Math.round(e.stunde * RL.STRASSE_ANTEIL * 100) / 100;
+    var teile = [];
+    teile.push("<article class='karte char-karte team-karte status-" + art +
+      "' data-char-karte='" + esc(id) + "'>");
+    teile.push("<div class='team-kopf'>" + portraitHtmlFuer(def, "p-avatar-gross") +
+      "<div class='p-ident'><div class='k-name'>" + esc(def.name) +
+      (e.rang > 0 ? " <span class='p-rang'>" + esc(e.rangName) + "</span>" : "") + "</div>" +
+      "<span class='k-rolle'>" + esc(def.rolle) + " · " + esc(kategorieName(charKategorie(def))) + "</span>" +
+      "<div class='char-badges'><span class='p-level'>LV " + lvl + "</span>" +
+      (e.rolle ? "<span class='p-rolle-pill'>" + esc(e.rolle) + "</span>" : "") +
+      (def.eigName ? "<span class='eig-pill'>" + esc(def.eigName) + "</span>" : "") + "</div></div>" +
+      "<span class='status-pill status-" + art + "'>" + esc(statusText) + "</span></div>");
+    teile.push("<div class='char-kennzahlen'>" +
+      "<div><span>Zimmer</span><b>" + RL.formatGeld(e.stunde) + "/h</b></div>" +
+      "<div><span>Straße</span><b>" + RL.formatGeld(strasseSatz) + "/h</b></div>" +
+      "<div><span>Gage</span><b>−" + RL.formatGeld(e.gage) + "/h</b></div>" +
+      "<div><span>Netto</span><b class='" + (netto < 0 ? "minus" : "plus") + "'>" +
+      (netto < 0 ? "−" : "+") + RL.formatGeld(Math.abs(netto)) + "/h</b></div></div>");
+    if (def.eigName) {
+      teile.push("<div class='char-eig-kurz'><b>" + esc(def.eigName) + "</b><span>" +
+        esc(RL.eigenschaftText(def)) + "</span></div>");
+    }
+    if (e.imDreh) {
+      teile.push("<div class='k-sperre char-hinweis-linie'>Im Filmstudio · noch <b data-char-dreh-rest='" + esc(id) +
+        "'>" + RL.formatDauer(drehRest / 1000) + "</b> · vorübergehend nicht verfügbar" +
+        (e.imHaus ? " · Bett bleibt reserviert" : "") + "</div>");
+    } else if (e.imHaus) {
+      teile.push("<div class='char-hinweis-linie gut'>Arbeitet in <b>" + esc(raumName) +
+        "</b> · voller Satz 100 %</div>");
+    } else if (frei > 0) {
+      teile.push("<div class='char-hinweis-linie gut'>Ein Bett ist frei: <b>" + esc(freiRaumName || "Zimmer") +
+        "</b> · hier einziehen für +" + RL.formatGeld(e.stunde - e.ertrag) + "/h</div>");
+    } else {
+      teile.push("<div class='char-hinweis-linie'>Kein Bett frei (" + Math.round(zahl(RL.werte(s).kapazitaet, 0)) +
+        " Plätze belegt). Nächstes Zimmer: " + RL.formatGeld(RL.zimmerKosten(s)) + ".</div>");
+    }
+    teile.push("<div class='k-kauf char-aktionen'>");
+    if (e.imDreh) {
+      teile.push("<button class='knopf klein' type='button' disabled>Im Dreh · nicht verfügbar</button>");
+    } else if (e.imHaus) {
+      teile.push("<button class='knopf' type='button' data-char-strasse='" + id +
+        "'>Aus dem Zimmer entfernen · auf die Straße</button>");
+      teile.push("<small class='char-aktion-hinweis'>Danach Straßensatz: −" + RL.formatGeld(e.stunde - strasseSatz) + "/h</small>");
+    } else if (frei > 0) {
+      teile.push("<button class='knopf kauf' type='button' data-char-zimmer='" + id + "'>In " +
+        esc(freiRaumName || "Zimmer") + " holen · +" + RL.formatGeld(e.stunde - e.ertrag) + "/h</button>");
+    } else {
+      teile.push("<button class='knopf' type='button' disabled>Kein Bett frei</button>");
+      teile.push("<button class='knopf klein' type='button' data-gehe='haus' data-ziel='haus-grundriss'>Zum Grundriss</button>");
+    }
+    teile.push("</div>");
+    teile.push("<details class='akte' data-akte='char:" + esc(id) + "'><summary>Personalakte · Eigenschaften, Entwicklung &amp; Werte</summary>");
+    teile.push("<p class='k-text'>" + esc(def.text) + "</p>");
+    if (def.eigName) {
+      teile.push("<div class='char-eig'><b>" + esc(def.eigName) + "</b><span>" + esc(RL.eigenschaftText(def)) + "</span></div>");
+      if (eigDef && eigDef.nachteil) teile.push("<p class='char-macke'>" + esc(eigDef.nachteil) + "</p>");
+      if (def.zitat) teile.push("<p class='char-zitat'>„" + esc(def.zitat) + "“</p>");
+    }
+    teile.push("<div class='char-daten'>" +
+      "<span>Zimmer <b>" + RL.formatGeld(e.stunde) + "/h</b></span>" +
+      "<span>Straße <b>" + RL.formatGeld(strasseSatz) + "/h</b></span>" +
+      "<span>Gage <b>" + RL.formatGeld(e.gage) + "/h</b></span>" +
+      "<span>Filmtalent <b>" + RL.filmTalentWert(def, lvl, RL.filmErfahrung(s, id), e.rang || 0) + "</b></span>" +
+      "<span>Spezialität <b>" + esc(def.artName) + "</b></span></div>");
+    teile.push(entwicklungHtml(e));
+    teile.push("</details></article>");
+    return teile.join("");
+  }
+
+  function charMarktKarte(e, freiBettName) {
+    var def = e.def, id = def.id;
+    var eigDef = RL.eigenschaftDef(def);
+    var gesperrt = !e.frei;
+    var mw = marktWert(e);
+    var strasseSatz = Math.round(zahl(e.stunde, 0) * RL.STRASSE_ANTEIL * 100) / 100;
+    var fehlt = e.fehlt || [];
+    var bereichName = e.bereich ? RL.anlageDef(e.bereich).name : "";
+    var teile = [];
+    teile.push("<article class='karte char-karte markt-karte" + (gesperrt ? " gesperrt" : "") +
+      "' data-char-karte='" + esc(id) + "'>");
+    teile.push("<div class='team-kopf'>" + portraitHtmlFuer(def, "p-avatar-gross") +
+      "<div class='p-ident'><div class='k-name'>" + esc(def.name) + "</div>" +
+      "<span class='k-rolle'>" + esc(def.rolle) + " · " + esc(kategorieName(charKategorie(def))) + "</span>" +
+      "<div class='char-badges'>" +
+      (bereichName ? "<span class='stufe-pill'>" + esc(bereichName) + "</span>" : "") +
+      (def.ruf > 0 ? "<span class='ruf-pill'>Ruf " + def.ruf + "</span>" : "") +
+      (def.eigName ? "<span class='eig-pill'>" + esc(def.eigName) + "</span>" : "") + "</div></div>" +
+      "<span class='preis-pill'>" + RL.formatGeld(e.preis) + "</span></div>");
+    teile.push("<div class='char-kennzahlen'>" +
+      "<div><span>Zimmer</span><b>" + RL.formatGeld(e.stunde) + "/h</b></div>" +
+      "<div><span>Straße</span><b>" + RL.formatGeld(strasseSatz) + "/h</b></div>" +
+      "<div><span>Gage</span><b>−" + RL.formatGeld(e.gage) + "/h</b></div>" +
+      "<div><span>Netto Zimmer</span><b class='plus'>+" + RL.formatGeld(mw.netto) + "/h</b></div></div>");
+    if (def.eigName) {
+      teile.push("<div class='char-eig-kurz'><b>" + esc(def.eigName) + "</b><span>" +
+        esc(RL.eigenschaftText(def)) + "</span></div>");
+    }
+    teile.push("<div class='markt-meta'><span>Filmtalent <b>" + mw.film + "</b></span>" +
+      "<span>Amortisation <b>" + (isFinite(mw.amort) ? RL.formatDauer(mw.amort * 3600) : "—") + "</b></span></div>");
+    if (gesperrt) {
+      teile.push("<div class='k-sperre'>Noch gesperrt – es fehlt: <b>" + esc(fehlt.join(" · ")) + "</b></div>");
+    } else {
+      var einstieg = freiBettName
+        ? "Zimmer frei: zieht direkt in " + esc(freiBettName) + " ein."
+        : "Ein freies Zimmer ist vorhanden – zieht direkt ins Haus.";
+      teile.push("<div class='markt-einstieg'>" + einstieg + "</div>");
+      teile.push("<div class='k-kauf'><button class='knopf kauf gross' type='button' data-char-hire='" + id +
+        "' data-kosten='" + e.preis + "'>Einstellen · " + RL.formatGeld(e.preis) + "</button></div>");
+    }
+    teile.push("<details class='akte' data-akte='char:" + esc(id) + "'><summary>Personalakte · Beschreibung &amp; Eigenschaften</summary>");
+    teile.push("<p class='k-text'>" + esc(def.text) + "</p>");
+    if (def.eigName) {
+      teile.push("<div class='char-eig'><b>" + esc(def.eigName) + "</b><span>" + esc(RL.eigenschaftText(def)) + "</span></div>");
+      if (eigDef && eigDef.nachteil) teile.push("<p class='char-macke'>" + esc(eigDef.nachteil) + "</p>");
+      if (def.zitat) teile.push("<p class='char-zitat'>„" + esc(def.zitat) + "“</p>");
+    }
+    teile.push("<div class='char-daten'>" +
+      "<span>Zimmer <b>" + RL.formatGeld(e.stunde) + "/h</b></span>" +
+      "<span>Straße <b>" + RL.formatGeld(strasseSatz) + "/h</b></span>" +
+      "<span>Gage <b>" + RL.formatGeld(e.gage) + "/h</b></span>" +
+      "<span>Filmtalent <b>" + mw.film + "</b></span>" +
+      "<span>Spezialität <b>" + esc(def.artName) + "</b></span></div>");
+    teile.push("</details></article>");
+    return teile.join("");
+  }
+
+  function raumPickerHtml(room, liste) {
+    var kandidaten = [], i, e;
+    for (i = 0; i < liste.length; i++) {
+      e = liste[i];
+      if (e.imDreh) continue;
+      if (e.imHaus && e.raum === room.id) continue;
+      kandidaten.push(e);
+    }
+    var teile = ["<div class='raum-picker'>"];
+    teile.push("<div class='raum-picker-kopf'><b>Wer zieht in " + esc(room.name) + "?</b>" +
+      "<button class='knopf klein' type='button' data-raum-zu='1'>Abbrechen</button></div>");
+    if (!liste.length) {
+      teile.push("<p class='raum-picker-leer'>Noch niemand eingestellt. Stelle zuerst im Personalmarkt jemanden ein.</p>");
+      teile.push("<button class='knopf kauf klein' type='button' data-gehe='personal' data-ziel='personal-markt'>Zum Personalmarkt</button>");
+    } else if (!kandidaten.length) {
+      teile.push("<p class='raum-picker-leer'>Alle Mitarbeiter sind gerade im Filmstudio oder schon in diesem Raum.</p>");
+    } else {
+      teile.push("<div class='raum-kandidaten'>");
+      for (i = 0; i < kandidaten.length; i++) {
+        e = kandidaten[i];
+        var akt = e.imHaus ? (raumBezeichnung(e.raum) || "anderem Zimmer") : "Straße";
+        var gewinn = e.imHaus ? 0 : e.stunde - e.ertrag;
+        teile.push("<button type='button' class='raum-kandidat' data-char-raum='" + esc(e.def.id) + "|" + esc(room.id) + "'>" +
+          portraitHtmlFuer(e.def, "p-avatar-mini") +
+          "<span class='rk-text'><b>" + esc(e.def.name) + "</b><small>" + esc(e.def.rolle) + " · aktuell " + esc(akt) + "</small></span>" +
+          "<span class='rk-ziel'>" + (e.imHaus ? "Wechseln" : "Einziehen · +" + RL.formatGeld(gewinn) + "/h") + "</span></button>");
+      }
+      teile.push("</div>");
+    }
+    teile.push("</div>");
+    return teile.join("");
+  }
+
+  function hausAusstattungNamen() {
+    var namen = [];
+    for (var i = 0; i < RL.UPGRADES.length; i++) {
+      var u = RL.UPGRADES[i];
+      if (s.upgrades[u.id] && u.art !== "studio") namen.push(u.name);
+    }
+    return namen;
+  }
+
+  function raumKarte(room, occupant, liste, ausstattung) {
+    var istZimmer = room.art === "zimmer";
+    var teile = [];
+    var zustand = occupant ? (occupant.imDreh ? "dreh" : "belegt") : "frei";
+    teile.push("<article class='raum-karte comic-panel zustand-" + zustand + "' data-raum-karte='" + esc(room.id) + "' id='raum-" + esc(room.id) + "'>");
+    teile.push("<div class='raum-kopf'><span class='raum-label'>" + (istZimmer ? "ZIMMER " + room.nr : "ZUSATZSTANDORT " + room.nr) + "</span>" +
+      "<span class='raum-status status-" + zustand + "'>" + (zustand === "belegt" ? "BELEGT" : (zustand === "dreh" ? "IM DREH" : "FREI")) + "</span></div>");
+    teile.push("<div class='raum-funktion'><b>" + (istZimmer ? "Eigenes Arbeitszimmer" : "Außenstelle") + "</b><span>" +
+      (istZimmer ? "1 Bett · voller Satz 100 %" : "1 Bett · +5 % Einnahmen für alle") + "</span></div>");
+    if (occupant) {
+      var def = occupant.def, id = def.id;
+      var drehRest = occupant.imDreh ? charakterDrehRest(id) : 0;
+      var netto = occupant.imDreh ? -occupant.gage : occupant.stunde - occupant.gage;
+      teile.push("<div class='raum-person'>" + portraitHtmlFuer(def, "p-avatar-raum") +
+        "<div class='raum-person-text'><b>" + esc(def.name) + "</b><span>" + esc(def.rolle) + " · LV " + occupant.level + "</span>" +
+        "<em class='" + (netto < 0 ? "minus" : "plus") + "'>" + (occupant.imDreh ? "Im Dreh · Gage −" : "Netto +") +
+        RL.formatGeld(Math.abs(netto)) + "/h</em></div></div>");
+      teile.push("<div class='raum-werte'><span>Zimmer <b>" + RL.formatGeld(occupant.stunde) + "/h</b></span>" +
+        "<span>Straße <b>" + RL.formatGeld(Math.round(occupant.stunde * RL.STRASSE_ANTEIL * 100) / 100) + "/h</b></span>" +
+        "<span>Gage <b>" + RL.formatGeld(occupant.gage) + "/h</b></span></div>");
+      if (occupant.imDreh) {
+        teile.push("<div class='raum-dreh'>Im Filmstudio · noch <b data-char-dreh-rest='" + esc(id) + "'>" +
+          RL.formatDauer(drehRest / 1000) + "</b> · das Bett bleibt reserviert.</div>");
+      } else {
+        teile.push("<div class='k-kauf raum-aktion'><button class='knopf klein' type='button' data-char-strasse='" + id +
+          "'>Aus dem Zimmer entfernen</button></div>");
+      }
+    } else {
+      teile.push("<div class='raum-person raum-leer'><span class='raum-frei-symbol' aria-hidden='true'>🛏️</span>" +
+        "<div class='raum-person-text'><b>Freies Bett</b><span>Wartet auf Personal aus deinem Team.</span></div></div>");
+      teile.push("<div class='k-kauf raum-aktion'><button class='knopf kauf' type='button' data-raum-oeffnen='" + esc(room.id) +
+        "'>Person einziehen lassen</button></div>");
+      if (raumPicker === room.id) teile.push(raumPickerHtml(room, liste));
+    }
+    var chips = [];
+    var anzeige = ausstattung.slice(0, 3);
+    if (!anzeige.length) chips.push("<span class='ausstattung-chip basis'>Basis-Ausstattung</span>");
+    else for (var a = 0; a < anzeige.length; a++) chips.push("<span class='ausstattung-chip'>" + esc(anzeige[a]) + "</span>");
+    if (ausstattung.length > 3) chips.push("<span class='ausstattung-chip mehr'>+" + (ausstattung.length - 3) + " weitere</span>");
+    teile.push("<div class='raum-ausstattung'><span>Haus-Ausstattung</span><div class='chips'>" + chips.join("") + "</div></div>");
+    teile.push("</article>");
+    return teile.join("");
+  }
+
+  function baueHaus() {
+    var w = RL.werte(s);
+    var zimmer = Math.max(0, Math.round(zahl(s.zimmer, 0)));
+    var standorte = Math.max(0, Math.round(zahl(s.standorte, 0)));
+    var kap = Math.max(0, Math.round(zahl(w.kapazitaet, 0)));
+    var belegt = Math.max(0, Math.round(zahl(w.belegt, 0)));
+    var frei = Math.max(0, kap - belegt);
+    var liste = RL.charakterListe(s);
+    var raeume = RL.raumListe ? RL.raumListe(s) : [];
+    var belegung = {}, i;
+    for (i = 0; i < liste.length; i++) if (liste[i].imHaus && liste[i].raum) belegung[liste[i].raum] = liste[i];
+    var street = 0;
+    for (i = 0; i < liste.length; i++) if (!liste[i].imDreh && !liste[i].imHaus) street++;
+    var geb = RL.gebaeudeAktuell(s);
+    var naechste = RL.gebaeudeNaechste(s);
+    var zk = RL.zimmerKosten(s), stk = RL.standortKosten(s);
+    var maxR = RL.maxRaeume(s), bauplaetze = RL.freieBauplaetze(s), anlagenN = RL.anlagenAnzahl(s);
+    var ausstattung = hausAusstattungNamen();
+    var bild = geb.bild;
+    var teile = [];
+    teile.push("<div class='ux-sec' data-ux-sec='haus'>");
+
+    /* Gebäudeübersicht */
+    teile.push("<section class='haus-hero comic-panel'>");
+    teile.push("<div class='haus-hero-text'><span class='eyebrow'>DEIN BETRIEB</span><h1>" + esc(geb.name) + "</h1>" +
+      "<div class='stufen-marke'><b>" + maxR + " Räume</b><span>Einnahmen ×" + zahlKurz(geb.faktor) + " · " +
+      (bauplaetze > 0 ? bauplaetze + " Bauplätze frei" : "alle Bauplätze belegt") + "</span></div>" +
+      "<p>" + esc(geb.text) + "</p>");
+    teile.push("<div class='haus-zahlen'>" +
+      "<div><span>Zimmer</span><b>" + zimmer + " / " + maxR + "</b></div>" +
+      "<div><span>Funktionsräume</span><b>" + anlagenN + "</b></div>" +
+      "<div><span>Betten belegt</span><b>" + belegt + " / " + kap + "</b></div>" +
+      "<div><span>Einnahmen</span><b>" + RL.formatGeld(w.proStunde) + "/h</b></div></div>");
+    if (frei > 0 && street > 0) {
+      teile.push("<div class='haus-callout'><span><b>" + frei + (frei === 1 ? " Bett" : " Betten") + " frei</b> · " + street +
+        " Personen arbeiten auf der Straße. Hol sie ins Haus für den vollen Satz.</span>" +
+        "<button type='button' class='knopf kauf klein' data-gehe='personal' data-team-filter='strasse'>Zur Straßen-Crew</button></div>");
+    } else if (bauplaetze === 0 && naechste) {
+      teile.push("<div class='haus-callout ruhig'><span><b>Alle " + maxR + " Bauplätze in " + esc(geb.name) + " sind belegt.</b> " +
+        "Mehr Platz gibt es nur in einem größeren Gebäude: " + esc(naechste.name) + ".</span>" +
+        "<button type='button' class='knopf kauf klein' data-gehe='haus' data-ziel='haus-ausbau'>Immobilien ansehen</button></div>");
+    } else if (bauplaetze > 0 && frei === 0 && s.geld >= zk) {
+      teile.push("<div class='haus-callout ruhig'><span><b>Alle " + kap + " Betten belegt.</b> Das nächste Zimmer schafft Platz für +1 Person.</span>" +
+        "<button type='button' class='knopf kauf klein' data-zimmer='1' data-kosten='" + zk + "'>Zimmer · " + RL.formatGeld(zk) + "</button></div>");
+    }
+    teile.push("<div class='haus-sprung'><a href='#haus-grundriss'>Grundriss &amp; Räume</a><a href='#haus-ausbau'>Immobilien &amp; Ausbau</a><a href='#haus-auftraege'>Aufträge</a></div></div>");
+    teile.push("<div class='haus-hero-bild'><div class='haus-bildrahmen'>" +
+      (window.RG ? (zimmer < 1 && !anlagenN ? RG.strasse(0) : RG.bordell(bild)) : "") + "</div>" +
+      "<span class='haus-bild-badge'>" + esc(geb.kurz) + " · " + esc(geb.maxRaeume + " Räume") + "</span></div>");
+    teile.push("</section>");
+
+    /* Grundriss & Räume */
+    teile.push("<section id='haus-grundriss' class='haus-sektion'>");
+    teile.push("<div class='sektions-kopf'><div><span class='eyebrow'>GRUNDRISS</span><h2>Räume &amp; Belegung</h2></div>" +
+      "<div class='sektions-summe'><b>" + belegt + " / " + kap + "</b> belegt · <b>" + frei + "</b> frei · <b>" + bauplaetze + "</b> Bauplätze frei</div></div>");
+    teile.push("<div class='belegungs-balken'><i style='width:" + Math.min(100, Math.round(belegt / Math.max(1, kap) * 100)) + "%'></i></div>");
+    if (!raeume.length && !anlagenN) {
+      teile.push("<article class='karte raum-leer-karte'><span class='raum-frei-symbol' aria-hidden='true'>🏠</span>" +
+        "<div><h3>Noch kein Zimmer</h3><p>Mit dem ersten Zimmer bekommst du einen eigenen Arbeitsplatz und ein Bett für Personal.</p>" +
+        "<button type='button' class='knopf kauf' data-zimmer='1' data-kosten='" + zk + "'>Erstes Zimmer bauen · " + RL.formatGeld(zk) + "</button></div></article>");
+    } else {
+      var sichtbar = raeume, versteckt = 0;
+      if (!raeumeAlle && raeume.length > 6) { versteckt = raeume.length - 6; sichtbar = raeume.slice(0, 6); }
+      var zimmerR = [], standortR = [];
+      for (i = 0; i < sichtbar.length; i++) (sichtbar[i].art === "zimmer" ? zimmerR : standortR).push(sichtbar[i]);
+      function raumGruppe(titel, hinweis, listeR) {
+        if (!listeR.length) return "";
+        var t = ["<div class='raum-gruppe'><h3>" + titel + " <span>" + hinweis + "</span></h3><div class='raum-grid'>"];
+        for (var j = 0; j < listeR.length; j++) t.push(raumKarte(listeR[j], belegung[listeR[j].id] || null, liste, ausstattung));
+        t.push("</div></div>");
+        return t.join("");
+      }
+      teile.push(raumGruppe("Zimmer", zimmerR.length + " eigene Arbeitszimmer", zimmerR));
+      teile.push(raumGruppe("Zusatzstandorte", standortR.length + " Außenstellen mit je +5 % Einnahmen", standortR));
+      if (versteckt > 0) {
+        teile.push("<div class='mehr-zeile'><button type='button' class='knopf klein' data-raeume-mehr='1'>Alle " + raeume.length + " Räume anzeigen (+" + versteckt + ")</button></div>");
+      } else if (raeume.length > 6) {
+        teile.push("<div class='mehr-zeile'><button type='button' class='knopf klein' data-raeume-weniger='1'>Weniger Räume anzeigen</button></div>");
+      }
+    }
+
+    /* Funktionsräume: echte Räume im Grundriss, keine unsichtbaren Menüs. */
+    teile.push("<div class='raum-gruppe anlagen-gruppe'><h3>Funktionsräume <span>" + anlagenN +
+      " / " + RL.ANLAGEN.length + " eingerichtet · " + bauplaetze + " Bauplätze frei</span></h3><div class='raum-grid'>");
+    for (i = 0; i < RL.ANLAGEN.length; i++) {
+      var an = RL.ANLAGEN[i], gebaut = RL.anlageGebaut(s, an.id), bietet = RL.gebaeudeBietet(s, an.id);
+      if (gebaut) {
+        teile.push("<article class='karte anlage-karte fertig'><div class='k-kopf'><div><div class='k-name'>" + an.icon + " " + esc(an.name) +
+          "</div><span class='k-rolle'>" + esc(an.wirkung) + "</span></div><span class='k-badge'>EINGERICHTET</span></div>" +
+          "<p class='k-text'>" + esc(an.text) + "</p></article>");
+      } else if (!bietet) {
+        var bMit = RL.gebaeudeNaechsteMit(s, an.id);
+        teile.push("<article class='karte anlage-karte gesperrt'><div class='k-kopf'><div><div class='k-name'>" + an.icon + " " + esc(an.name) +
+          "</div><span class='k-rolle'>" + esc(an.wirkung) + "</span></div><span class='k-badge aus'>GEBÄUDE FEHLT</span></div>" +
+          "<p class='k-text'>" + esc(an.text) + "</p><div class='k-sperre'>Dafür braucht dein Betrieb ein passendes Gebäude" +
+          (bMit ? ": " + esc(bMit.name) + "." : ".") + "</div></article>");
+      } else {
+        var anFehlt = RL.anlageFehlt(s, an.id), anOffen = !anFehlt.length;
+        teile.push("<article class='karte anlage-karte" + (anOffen ? "" : " gesperrt") + "'><div class='k-kopf'><div><div class='k-name'>" + an.icon + " " + esc(an.name) +
+          "</div><span class='k-rolle'>" + esc(an.wirkung) + "</span></div><span class='k-badge" + (anOffen ? "" : " aus") + "'>" +
+          (anOffen ? RL.formatGeld(an.kosten) : "GESPERRT") + "</span></div>" +
+          "<p class='k-text'>" + esc(an.text) + "</p>");
+        if (anOffen) teile.push("<div class='k-kauf'><button type='button' class='knopf kauf' data-anlage='" + an.id +
+          "' data-kosten='" + an.kosten + "'>" + esc(an.name) + " einrichten · " + RL.formatGeld(an.kosten) + "</button></div>");
+        else teile.push("<div class='k-sperre'>Es fehlt noch: " + esc(anFehlt.join(" · ")) + ".</div>");
+        teile.push("</article>");
+      }
+    }
+    teile.push("</div></div>");
+
+    teile.push("<div class='bau-optionen'>");
+    teile.push("<article class='karte bau-karte'><span class='bau-symbol' aria-hidden='true'>🛏️</span><div class='bau-text'>" +
+      "<span class='eyebrow'>NÄCHSTES ZIMMER</span><h3>Zimmer " + (zimmer + 1) + " bauen</h3>" +
+      "<p>+1 Bett im Haus. Wer hier wohnt, verdient den vollen Satz statt 35 % auf der Straße.</p>" +
+      "<div class='bau-meta'><span>Kosten <b>" + RL.formatGeld(zk) + "</b></span><span>Platz <b>" + bauplaetze + " Bauplätze frei</b></span></div>" +
+      "<small class='bau-hinweis'>" + (bauplaetze > 0 ? "Voraussetzung: ein freier Bauplatz in " + esc(geb.name) + "."
+        : "Kein Bauplatz mehr frei in " + esc(geb.name) + " – dafür brauchst du ein größeres Gebäude.") + "</small></div>" +
+      (bauplaetze > 0 ? "<button type='button' class='knopf kauf' data-zimmer='1' data-kosten='" + zk + "'>Zimmer bauen · " + RL.formatGeld(zk) + "</button>"
+        : "<button type='button' class='knopf' disabled>Kein Bauplatz frei</button>") + "</article>");
+    teile.push("<article class='karte bau-karte'><span class='bau-symbol' aria-hidden='true'>🏙️</span><div class='bau-text'>" +
+      "<span class='eyebrow'>NÄCHSTER ZUSATZSTANDORT</span><h3>Außenstelle " + (standorte + 1) + " eröffnen</h3>" +
+      "<p>+1 Bett und dauerhaft +5 % Einnahmen für dein ganzes Haus (aktuell ×" + zahlKurz(w.standortFaktor) + ").</p>" +
+      "<div class='bau-meta'><span>Kosten <b>" + RL.formatGeld(stk) + "</b></span><span>Platz <b>+1 Bett</b></span></div>" +
+      "<small class='bau-hinweis'>Voraussetzung: ein eingerichtetes Büro.</small></div>" +
+      (RL.anlageGebaut(s, "buero") ?
+        "<button type='button' class='knopf kauf' data-standort='1' data-kosten='" + stk + "'>Standort eröffnen · " + RL.formatGeld(stk) + "</button>" :
+        "<button type='button' class='knopf' disabled>Büro nötig</button>") + "</article>");
+    teile.push("</div></section>");
+
+    /* Immobilien & Ausbau */
+    teile.push("<section id='haus-ausbau' class='haus-sektion'>");
+    teile.push("<div class='sektions-kopf'><div><span class='eyebrow'>IMMOBILIEN</span><h2>So wächst dein Betrieb</h2></div>" +
+      "<div class='sektions-summe'><b>" + esc(geb.kurz) + "</b> · ×" + zahlKurz(geb.faktor) + " · " + maxR + " Räume</div></div>");
+    teile.push("<div class='ausbau-buehne comic-panel'>");
+    if (naechste) {
+      var fehlen = Math.max(0, naechste.kosten - s.geld);
+      var anteil = Math.min(1, s.geld / Math.max(1, naechste.kosten));
+      var neueBereiche = [];
+      for (i = 0; i < naechste.bereiche.length; i++) {
+        if (geb.bereiche.indexOf(naechste.bereiche[i]) < 0) neueBereiche.push(RL.anlageDef(naechste.bereiche[i]).name);
+      }
+      teile.push("<div class='ausbau-text'><span class='eyebrow'>NÄCHSTES GEBÄUDE</span>" +
+        "<h3>" + esc(naechste.name) + "</h3><p>" + esc(naechste.text) + "</p>" +
+        "<div class='ausbau-vorteile'><span class='vorteil'>Einnahmen <b>×" + naechste.faktor + "</b> statt ×" + zahlKurz(geb.faktor) +
+        " <em>(+" + Math.round((naechste.faktor / geb.faktor - 1) * 100) + " %)</em></span>" +
+        "<span class='vorteil'>Platz für <b>" + naechste.maxRaeume + " Räume</b> statt " + geb.maxRaeume + "</span>" +
+        "<span class='vorteil'>Neu nutzbar: <b>" + esc(neueBereiche.length ? neueBereiche.join(", ") : "größere Räume und Ausstattung") + "</b></span></div>" +
+        "<div class='ausbau-preis'><span>Kaufpreis</span><b>" + RL.formatGeld(naechste.kosten) + "</b></div>" +
+        "<div class='ausbau-balken'><i style='width:" + Math.round(anteil * 100) + "%'></i></div>" +
+        "<small class='ausbau-hinweis'>" + (fehlen <= 0 ? "Die Kasse reicht – das Gebäude ist bezahlbar." : "Es fehlen noch " + RL.formatGeld(fehlen) + " in der Kasse.") +
+        " Voraussetzung: nur der Kaufpreis.</small>" +
+        "<button type='button' class='knopf kauf gross' data-gebaeude='" + naechste.id + "' data-kosten='" + naechste.kosten + "'>" + esc(naechste.name) + " kaufen · " + RL.formatGeld(naechste.kosten) + "</button></div>");
+      teile.push("<div class='ausbau-vorschau'><span class='vorschau-badge'>Vorschau · " + esc(naechste.kurz) + "</span>" +
+        "<div class='ausbau-bild'>" + (window.RG ? RG.bordell(naechste.bild) : "") + "</div>" +
+        "<small>Nach dem Kauf wechselt die Fassade auf der Bühne und im Grundriss entstehen neue Bauplätze.</small></div>");
+    } else {
+      teile.push("<div class='ausbau-text'><span class='eyebrow'>HÖCHSTES GEBÄUDE ERREICHT</span><h3>Internationales Luxusimperium</h3>" +
+        "<p>Mehr Gebäude gibt es nicht. Jetzt wachsen nur noch Funktionsräume, Zimmer, Zusatzstandorte und Ausstattung.</p></div>");
+    }
+    teile.push("</div>");
+    teile.push("<h3 class='unter-titel'>Gebäudeentwicklung</h3><div class='stufen-pfad'>");
+    var gIdx = RL.gebaeudeIndex(s);
+    for (i = 0; i < RL.GEBAEUDE.length; i++) {
+      var st = RL.GEBAEUDE[i], erreicht = i <= gIdx, aktuell = i === gIdx;
+      var naechsteKlasse = naechste && i === gIdx + 1 ? " naechste" : "";
+      teile.push("<div class='stufe-tile" + (erreicht ? " erreicht" : "") + (aktuell ? " aktuell" : "") + naechsteKlasse + "'>" +
+        "<span class='stufe-nr'>" + (erreicht ? "✓" : i + 1) + "</span><div><b>" + esc(st.name) + "</b><small>" +
+        (aktuell ? "Du stehst hier · " + st.maxRaeume + " Räume · ×" + zahlKurz(st.faktor)
+          : (erreicht ? "erreicht · " + st.maxRaeume + " Räume · ×" + zahlKurz(st.faktor)
+            : st.maxRaeume + " Räume · ×" + zahlKurz(st.faktor) + " · " + RL.formatGeld(st.kosten))) +
+        "</small></div></div>");
+    }
+    teile.push("</div>");
+
+    var offen = [], gesperrt = [], gekauft = [];
+    for (i = 0; i < RL.UPGRADES.length; i++) {
+      var u = RL.UPGRADES[i];
+      if (s.upgrades[u.id]) gekauft.push(u);
+      else {
+        var uFehlt = RL.upgradeFehlt(s, u);
+        if (uFehlt.length) { u._fehlt = uFehlt; gesperrt.push(u); }
+        else offen.push(u);
+      }
+    }
+    function nachPreis(a, b) { return a.preis - b.preis; }
+    offen.sort(nachPreis); gekauft.sort(nachPreis); gesperrt.sort(nachPreis);
+    function upgradeKarte(u, modus) {
+      var t = ["<article class='karte upgrade-karte" + (modus === "gekauft" ? " fertig" : (modus === "gesperrt" ? " gesperrt" : "")) + "'>"];
+      t.push("<div class='k-kopf'><div><div class='k-name'>" + esc(u.name) + "</div><span class='k-rolle'>" + esc(wirkungText(u)) + "</span></div>" +
+        "<span class='k-badge" + (modus === "gekauft" ? "" : " aus") + "'>" + (modus === "gekauft" ? "✓ AKTIV" : (modus === "gesperrt" ? "GESPERRT" : "VERFÜGBAR")) + "</span></div>");
+      t.push("<p class='k-text'>" + esc(u.text) + "</p>");
+      if (modus === "offen") t.push("<div class='k-kauf'><button type='button' class='knopf kauf' data-upgrade='" + u.id + "' data-kosten='" + u.preis + "'>Kaufen · " + RL.formatGeld(u.preis) + "</button></div>");
+      else if (modus === "gesperrt") t.push("<div class='k-sperre'>Es fehlt noch: " + esc((u._fehlt || RL.upgradeFehlt(s, u)).join(" · ")) + ".</div>");
+      else t.push("<div class='k-werte'><span>Wirkt dauerhaft</span><span><b>aktiv</b></span></div>");
+      t.push("</article>");
+      return t.join("");
+    }
+    teile.push("<div class='sektions-kopf unter-kopf'><div><span class='eyebrow'>AUSSTATTUNG</span><h2>Verbesserungen</h2></div>" +
+      "<div class='sektions-summe'><b>" + gekauft.length + "</b> gekauft · <b>" + offen.length + "</b> jetzt verfügbar</div></div>");
+    if (offen.length) {
+      teile.push("<div class='karten upgrade-karten'>");
+      for (i = 0; i < offen.length; i++) teile.push(upgradeKarte(offen[i], "offen"));
+      teile.push("</div>");
+    } else {
+      teile.push("<p class='film-leer'>Alles aktuell Verfügbare ist gekauft. Die nächsten Verbesserungen kommen mit neuen Räumen, Gebäuden oder dem Sexshop.</p>");
+    }
+    if (gesperrt.length) {
+      teile.push("<details class='bereich-klapp'><summary>Noch gesperrt · " + gesperrt.length + " <span>Voraussetzungen ansehen</span></summary><div class='karten upgrade-karten klapp-inhalt'>");
+      for (i = 0; i < gesperrt.length; i++) teile.push(upgradeKarte(gesperrt[i], "gesperrt"));
+      teile.push("</div></details>");
+    }
+    if (gekauft.length) {
+      teile.push("<details class='bereich-klapp'><summary>Bereits gekauft · " + gekauft.length + " <span>wirken dauerhaft</span></summary><div class='karten upgrade-karten klapp-inhalt'>");
+      for (i = 0; i < gekauft.length; i++) teile.push(upgradeKarte(gekauft[i], "gekauft"));
+      teile.push("</div></details>");
+    }
+    teile.push("</section>");
+
+    /* Aufträge & Nebeninfos */
+    var auftragInfo = RL.auftraegeInfo(s, Date.now());
+    var auftragOffen = auftragInfo.aktiv.length > 0 ? " open" : "";
+    teile.push("<section id='haus-auftraege' class='haus-sektion'><details class='bereich-klapp haus-klapp'" + auftragOffen + ">" +
+      "<summary>Aufträge &amp; dreckige Deals <span>" + auftragInfo.aktiv.length + " laufend · " + auftragInfo.angebote.length + " Angebote</span></summary>" +
+      "<div class='klapp-inhalt'>" + baueAuftraege() + "</div></details></section>");
+    var bez = RL.beziehungen(s);
+    var stammInfo = RL.stammkundenInfo(s);
+    teile.push("<section id='haus-nebeninfos' class='haus-sektion'><details class='bereich-klapp haus-klapp'><summary>Stammgäste &amp; Beziehungen <span>" +
+      stammInfo.anzahl + " Stammgäste · " + bez.length + " Paarungen</span></summary><div class='klapp-inhalt haus-neben-grid'>" +
+      "<div>" + baueStammkunden() + "</div><div>");
+    if (!bez.length) teile.push("<div class='abschnitt'><h2>Zwischenmenschliches</h2><span>noch keine bekannten Paarungen</span></div><p class='film-leer'>Noch keine bekannten Paarungen. Das Haus redet trotzdem – bisher nur über Bernds Kaffeebecher.</p>");
+    else {
+      teile.push("<div class='abschnitt'><h2>Zwischenmenschliches</h2><span>" + bez.length + " bekämpfte und geliebte Paare</span></div><div class='bez-liste'>");
+      for (i = 0; i < bez.length; i++) teile.push("<article class='bez-paar " + esc(bez[i].ton) + "'><b>" + esc(bez[i].name) + "</b><span>" + esc(bez[i].text) + "</span></article>");
+      teile.push("</div>");
+    }
+    teile.push("</div></div></details></section>");
+    teile.push("</div>");
+    return teile.join("");
+  }
+
+  function bauePersonal() {
+    var w = RL.werte(s);
+    var markt = RL.charakterMarkt(s);
+    var liste = RL.charakterListe(s);
+    var belegt = Math.max(0, Math.round(zahl(w.belegt, 0)));
+    var kap = Math.max(0, Math.round(zahl(w.kapazitaet, 0)));
+    var frei = Math.max(0, kap - belegt);
+    var i;
+    var street = 0, hausN = 0, drehN = 0, waiting = 0;
+    for (i = 0; i < liste.length; i++) {
+      var art = charStatusArt(liste[i]);
+      if (art === "haus") hausN++; else if (art === "strasse") street++; else drehN++;
+      if (!liste[i].imDreh && liste[i].wartet) waiting++;
+    }
+    var kapFreiRaum = RL.raumName(RL.freierRaum(s));
+    var marktFrei = 0, marktGesamt = 0;
+    for (i = 0; i < markt.length; i++) if (!markt[i].hired) { marktGesamt++; if (markt[i].frei) marktFrei++; }
+    var nettoTeam = w.charakterLohn - w.gehaltStunde;
+    var teile = [];
+    teile.push("<div class='ux-sec' data-ux-sec='personal'>");
+    teile.push("<section class='personal-hero comic-panel'><div class='hero-text'><span class='eyebrow'>PERSONAL</span>" +
+      "<h1>Dein Team</h1><p>Einstellen, einsetzen, fördern. Jede Person hat Porträt, Stärken und eine Macke – hier behältst du den Überblick.</p></div>" +
+      "<div class='hero-zahlen'>" +
+      "<div><span>Eingestellt</span><b>" + liste.length + "</b></div>" +
+      "<div><span>Im Haus</span><b>" + hausN + "</b></div>" +
+      "<div><span>Auf der Straße</span><b>" + street + "</b></div>" +
+      "<div><span>Im Filmstudio</span><b>" + drehN + "</b></div>" +
+      "<div><span>Freie Betten</span><b>" + frei + "</b></div>" +
+      "<div><span>Team netto</span><b class='" + (nettoTeam < 0 ? "minus" : "plus") + "'>" + (nettoTeam < 0 ? "−" : "+") + RL.formatGeld(Math.abs(nettoTeam)) + "/h</b></div></div></section>");
+    if (frei > 0 && street > 0) {
+      teile.push("<div class='personal-callout'><span><b>" + frei + (frei === 1 ? " freies Bett" : " freie Betten") + ":</b> " + street +
+        " Personen arbeiten auf der Straße. Im Grundriss kannst du sie direkt in einen Raum holen.</span>" +
+        "<button type='button' class='knopf kauf klein' data-gehe='haus' data-ziel='haus-grundriss'>Zum Grundriss</button></div>");
+    } else if (frei === 0 && waiting > 0) {
+      teile.push("<div class='personal-callout'><span><b>" + waiting + (waiting === 1 ? " Person wartet" : " Personen warten") + " auf ein Bett.</b> " +
+        "Das nächste Zimmer kostet " + RL.formatGeld(RL.zimmerKosten(s)) + ".</span>" +
+        "<button type='button' class='knopf kauf klein' data-zimmer='1' data-kosten='" + RL.zimmerKosten(s) + "'>Zimmer bauen · " + RL.formatGeld(RL.zimmerKosten(s)) + "</button></div>");
+    }
+
+    /* Team */
+    teile.push("<section id='personal-team' class='personal-sektion'>");
+    teile.push("<div class='sektions-kopf'><div><span class='eyebrow'>MEIN TEAM</span><h2>Im Einsatz</h2></div>" +
+      "<div class='sektions-summe'><b>" + liste.length + "</b> eingestellt · <b>" + hausN + "</b> im Haus · <b>" + street + "</b> Straße</div></div>");
+    if (!liste.length) {
+      teile.push("<article class='karte leer-karte'><span class='leer-symbol' aria-hidden='true'>👋</span><div><h3>Noch niemand eingestellt</h3>" +
+        "<p>Im Personalmarkt warten Charaktere mit Porträt, Fähigkeiten und Macke. Der erste Klick auf „Einstellen“ holt sie an Bord.</p>" +
+        "<a class='knopf kauf' href='#personal-markt'>Zum Personalmarkt</a></div></article>");
+    } else {
+      teile.push("<div class='filter-zeile'><div class='chips-filter' role='group' aria-label='Team filtern'>");
+      var tFilter = [["alle", "Alle", liste.length], ["haus", "Im Haus", hausN], ["strasse", "Straße", street], ["dreh", "Filmstudio", drehN]];
+      for (i = 0; i < tFilter.length; i++) {
+        teile.push("<button type='button' class='filter-chip" + (teamFilter === tFilter[i][0] ? " aktiv" : "") + "' data-team-filter='" + tFilter[i][0] +
+          "' aria-pressed='" + (teamFilter === tFilter[i][0] ? "true" : "false") + "'>" + tFilter[i][1] + " · " + tFilter[i][2] + "</button>");
+      }
+      teile.push("</div><div class='auswahl-zeile'>");
+      teile.push("<select data-team-kategorie aria-label='Team nach Bereich filtern'>" + kategorieOptionen(teamKategorie) + "</select>");
+      teile.push("<select data-team-sort aria-label='Team sortieren'>" +
+        "<option value='standard'" + (teamSort === "standard" ? " selected" : "") + ">Sortierung: Standard</option>" +
+        "<option value='name'" + (teamSort === "name" ? " selected" : "") + ">Name</option>" +
+        "<option value='stufe'" + (teamSort === "stufe" ? " selected" : "") + ">Gebäude</option>" +
+        "<option value='level'" + (teamSort === "level" ? " selected" : "") + ">Level</option>" +
+        "<option value='verdienst'" + (teamSort === "verdienst" ? " selected" : "") + ">Verdienst</option>" +
+        "<option value='netto'" + (teamSort === "netto" ? " selected" : "") + ">Netto je Stunde</option>" +
+        "</select></div></div>");
+      var teamListe = teamGefiltert(liste);
+      if (!teamListe.length) {
+        teile.push("<p class='film-leer'>Keine Person passt zu diesem Filter. <button type='button' class='knopf klein' data-team-filter='alle'>Filter zurücksetzen</button></p>");
+      } else {
+        teile.push("<div class='karten char-karten team-karten'>");
+        for (i = 0; i < teamListe.length; i++) teile.push(charTeamKarte(teamListe[i], frei, kapFreiRaum));
+        teile.push("</div>");
+      }
+    }
+    teile.push("</section>");
+
+    /* Markt */
+    teile.push("<section id='personal-markt' class='personal-sektion'>");
+    teile.push("<div class='sektions-kopf'><div><span class='eyebrow'>PERSONALMARKT</span><h2>Leute einstellen</h2></div>" +
+      "<div class='sektions-summe'><b>" + marktFrei + "</b> sofort verfügbar · <b>" + marktGesamt + "</b> offen</div></div>");
+    teile.push("<p class='markt-hinweis'>" + (frei > 0
+      ? "<b>" + frei + (frei === 1 ? " Zimmer ist frei:" : " Zimmer sind frei:") + "</b> Neue Leute ziehen direkt in " + esc(kapFreiRaum || "ein Zimmer") + " ein. Außerdem braucht jede Person den passenden Arbeitsbereich."
+      : "<b>Alle " + kap + " Betten belegt:</b> Erst ein Zimmer bauen oder ein größeres Gebäude kaufen – ohne freies Zimmer wird niemand eingestellt.") + "</p>");
+    teile.push("<div class='filter-zeile'><div class='chips-filter' role='group' aria-label='Personalmarkt filtern'>");
+    /* Kategorien zählen nur offene, nicht eingestellte Charaktere. */
+    var marktGef = [];
+    for (i = 0; i < markt.length; i++) {
+      if (markt[i].hired) continue;
+      if (marktKategorie !== "alle" && charKategorie(markt[i].def) !== marktKategorie) continue;
+      marktGef.push(markt[i]);
+    }
+    var offenM = [], zuM = [];
+    for (i = 0; i < marktGef.length; i++) (marktGef[i].frei ? offenM : zuM).push(marktGef[i]);
+    offenM = sortiereMarkt(offenM); zuM = sortiereMarkt(zuM);
+    var leerMarkt = marktKategorie !== "alle"
+      ? "Keine Person in diesem Bereich gefunden. Wähle einen anderen Bereich."
+      : "Alle Charaktere sind bereits eingestellt. Dein Team ist komplett.";
+    var mFilter = [["frei", "Sofort verfügbar", offenM.length], ["alle", "Alle offenen", offenM.length + zuM.length], ["gesperrt", "Gesperrt", zuM.length]];
+    for (i = 0; i < mFilter.length; i++) {
+      teile.push("<button type='button' class='filter-chip" + (personalMarktFilter === mFilter[i][0] ? " aktiv" : "") + "' data-personal-filter='" + mFilter[i][0] +
+        "' aria-pressed='" + (personalMarktFilter === mFilter[i][0] ? "true" : "false") + "'>" + mFilter[i][1] + " · " + mFilter[i][2] + "</button>");
+    }
+    teile.push("</div><div class='auswahl-zeile'>");
+    teile.push("<select data-personal-kategorie aria-label='Personalmarkt nach Bereich filtern'>" + kategorieOptionen(marktKategorie) + "</select>");
+    teile.push("<select data-personal-sort aria-label='Personalmarkt sortieren'>" +
+      "<option value='standard'" + (personalMarktSort === "standard" ? " selected" : "") + ">Sortierung: Standard</option>" +
+      "<option value='netto'" + (personalMarktSort === "netto" ? " selected" : "") + ">Netto/h</option>" +
+      "<option value='amort'" + (personalMarktSort === "amort" ? " selected" : "") + ">Amortisation</option>" +
+      "<option value='film'" + (personalMarktSort === "film" ? " selected" : "") + ">Filmtalent</option>" +
+      "<option value='preis'" + (personalMarktSort === "preis" ? " selected" : "") + ">Preis</option>" +
+      "</select></div></div>");
+    teile.push("<p class='markt-hinweis klein'>Netto und Amortisation rechnen mit dem Zimmer-Satz. Filter und Sortierung ändern nur die Anzeige – keine Werte.</p>");
+    function marktGrid(listeM, hinweisBett) {
+      if (!listeM.length) return "";
+      var t = ["<div class='karten char-karten markt-karten'>"];
+      var ende = Math.min(listeM.length, marktLimit);
+      for (var k = 0; k < ende; k++) t.push(charMarktKarte(listeM[k], hinweisBett));
+      t.push("</div>");
+      return t.join("");
+    }
+    function mehrKnopf() {
+      var rest = personalMarktFilter === "frei" ? Math.max(0, offenM.length - marktLimit)
+        : personalMarktFilter === "gesperrt" ? Math.max(0, zuM.length - marktLimit)
+        : Math.max(0, offenM.length - marktLimit) + Math.max(0, zuM.length - marktLimit);
+      if (rest <= 0) return "";
+      return "<div class='mehr-zeile'><button type='button' class='knopf klein' data-mehr-markt='1'>Weitere anzeigen · noch " + rest + "</button></div>";
+    }
+    if (personalMarktFilter === "gesperrt") {
+      if (zuM.length) {
+        teile.push("<h3 class='unter-titel'>Gesperrt · " + zuM.length + " <span>Raum, Gebäude, Ruf oder Zimmer fehlt</span></h3>");
+        teile.push(marktGrid(zuM, ""));
+        teile.push(mehrKnopf());
+      } else {
+        teile.push("<p class='film-leer'>" + (marktKategorie !== "alle"
+          ? "In diesem Bereich ist zurzeit niemand gesperrt."
+          : "Zurzeit ist niemand gesperrt. Alle offenen Leute kannst du einstellen.") + "</p>");
+      }
+    } else if (personalMarktFilter === "alle") {
+      if (offenM.length) {
+        teile.push("<h3 class='unter-titel'>Sofort verfügbar · " + offenM.length + "</h3>");
+        teile.push(marktGrid(offenM, kapFreiRaum));
+      }
+      if (zuM.length) {
+        teile.push("<details class='bereich-klapp'><summary>Gesperrt · " + zuM.length + " <span>Voraussetzung fehlt · aufklappen</span></summary><div class='klapp-inhalt'>" + marktGrid(zuM, "") + "</div></details>");
+      }
+      teile.push(mehrKnopf());
+      if (!offenM.length && !zuM.length) teile.push("<p class='film-leer'>" + leerMarkt + "</p>");
+    } else if (offenM.length) {
+      teile.push(marktGrid(offenM, kapFreiRaum));
+      teile.push(mehrKnopf());
+    } else if (!zuM.length) {
+      teile.push("<p class='film-leer'>" + leerMarkt + "</p>");
+    } else {
+      teile.push("<p class='film-leer'>Zurzeit ist niemand sofort verfügbar. " + zuM.length + " Personen sind noch gesperrt – sieh unter „Gesperrt“ nach, welcher Raum, welches Gebäude, welcher Ruf oder welches Zimmer fehlt. <button type='button' class='knopf klein' data-personal-filter='gesperrt'>Gesperrte ansehen</button></p>");
+    }
+    teile.push("</section>");
+
+    teile.push("<section id='personal-stammcrew' class='personal-sektion'>");
+    teile.push(baueStammcrew());
+    teile.push("</section>");
+    teile.push("</div>");
+    return teile.join("");
   }
 
   /* --------------------------------------------------------------- Personal */
@@ -983,487 +1979,6 @@
       if (p && (p.cast === id || p.crew === id)) return Math.max(0, zahl(p.ende, 0) - t);
     }
     return 0;
-  }
-
-  function charakterStatus(e) {
-    return e.imDreh ? "FILMSTUDIO" : (e.imHaus ? "BORDELL · ZIMMER" : "BORDELL · STRASSE");
-  }
-
-  function charakterAktion(e, frei) {
-    var id = esc(e.def.id);
-    if (e.imDreh) return "<button class='knopf klein' disabled>Im Dreh · nicht verfügbar</button>";
-    if (e.imHaus) {
-      var strasseSatz = Math.round(e.stunde * RL.STRASSE_ANTEIL * 100) / 100;
-      return "<button class='knopf klein' data-char-strasse='" + id + "'>Auf die Straße · −" +
-        RL.formatGeld(e.stunde - strasseSatz) + "/h</button>";
-    }
-    if (frei > 0) return "<button class='knopf klein kauf' data-char-zimmer='" + id + "'>Ins Zimmer · +" +
-      RL.formatGeld(e.stunde - e.ertrag) + "/h</button>";
-    return "<button class='knopf klein' disabled>Kein Bett frei · Zimmer " +
-      RL.formatGeld(RL.zimmerKosten(s)) + "</button>";
-  }
-
-  function personalPlanerZeile(e, frei) {
-    var id = esc(e.def.id);
-    var netto = e.imDreh ? -e.gage : e.ertrag - e.gage;
-    var rest = e.imDreh ? charakterDrehRest(e.def.id) : 0;
-    return "<article class='personal-planer-zeile" + (e.imDreh ? " im-dreh" : "") +
-      "' data-char-karte='" + id + "'>" +
-      "<div class='planer-person'><b>" + esc(e.def.name) + "</b><small>LV " + e.level + " · " +
-      esc(e.def.rolle) + (e.rang > 0 ? " · " + esc(e.rangName) : "") +
-      (e.rolle ? " · " + esc(e.rolle) : "") + "</small></div>" +
-      "<div class='planer-status'><span class='k-badge'>" + charakterStatus(e) + "</span>" +
-      (e.imDreh ? "<small>noch <b data-char-dreh-rest='" + id + "'>" +
-        RL.formatDauer(rest / 1000) + "</b></small>" : "") + "</div>" +
-      "<div class='planer-netto" + (netto < 0 ? " minus" : "") + "'>" +
-      (e.imDreh ? "Gage −" : (netto >= 0 ? "Netto +" : "Netto −")) +
-      RL.formatGeld(Math.abs(netto)) + "/h</div>" +
-      "<div class='planer-aktion'>" + charakterAktion(e, frei) + "</div></article>";
-  }
-
-  function personalEntwicklung(liste) {
-    var aktionen = [], i, u;
-    function knopf(attr, wert, kosten, text) {
-      return "<button class='knopf klein kauf' " + attr + "='" + esc(wert) + "' data-kosten='" +
-        kosten + "'>" + text + "</button>";
-    }
-    for (i = 0; i < liste.length; i++) {
-      var e = liste[i], id = e.def.id;
-      var lvlKosten = RL.charakterLevelKosten(s, id);
-      if (lvlKosten > 0) aktionen.push({ rang: 3, kosten: lvlKosten, html: knopf("data-char-level", id, lvlKosten,
-        esc(e.def.name) + " · Level " + (e.level + 1) + " · " + RL.formatGeld(lvlKosten)) });
-      var ki = RL.karriereInfo(s, id);
-      if (ki && ki.naechste && ki.naechste.frei && ki.naechste.kosten > 0) {
-        aktionen.push({ rang: 0, kosten: ki.naechste.kosten, html: knopf("data-char-karriere", id, ki.naechste.kosten,
-          esc(e.def.name) + " · " + esc(ki.naechste.name) + " · " + RL.formatGeld(ki.naechste.kosten)) });
-      }
-      var ri = RL.rolleInfo(s, id);
-      if (ri && ri.frei && ri.kosten > 0) {
-        aktionen.push({ rang: 1, kosten: ri.kosten, html: knopf("data-char-rolle", id, ri.kosten,
-          esc(e.def.name) + " · " + esc(ri.name) + " · " + RL.formatGeld(ri.kosten)) });
-      }
-      for (u = 0; u < RL.CHARAKTER_UPGRADES.length; u++) {
-        var up = RL.CHARAKTER_UPGRADES[u];
-        if (e.level < up.ab || RL.charakterUpgradeGekauft(s, id, up.id)) continue;
-        var upKosten = RL.charakterUpgradeKosten(s, id, up.id);
-        if (upKosten <= 0) continue;
-        aktionen.push({ rang: 2, kosten: upKosten, html: knopf("data-char-up", id + ":" + up.id, upKosten,
-          esc(e.def.name) + " · " + esc(up.name) + " · " + RL.formatGeld(upKosten)) });
-      }
-    }
-    if (!aktionen.length) return "";
-    aktionen.sort(function (a, b) {
-      return a.rang - b.rang || a.kosten - b.kosten || (a.html < b.html ? -1 : 1);
-    });
-    var kopfText = aktionen.length > 8
-      ? "8 von " + aktionen.length + " möglich · wichtigste zuerst"
-      : aktionen.length + " möglich · wichtigste zuerst";
-    var teile = ["<div class='abschnitt personal-entwicklung-kopf'><h2>Entwicklung</h2><span>" +
-      kopfText + "</span></div>", "<div class='personal-entwicklung'>"];
-    for (i = 0; i < aktionen.length && i < 8; i++) teile.push(aktionen[i].html);
-    if (aktionen.length > 8) teile.push("<span class='personal-mehr'>+" +
-      (aktionen.length - 8) + " weitere in den Akten</span>");
-    teile.push("</div>");
-    return teile.join("");
-  }
-
-  function bauePersonal() {
-    var w = RL.werte(s);
-    var markt = RL.charakterMarkt(s);
-    var liste = RL.charakterListe(s);
-    var belegt = w.belegt, kap = w.kapazitaet, imDreh = w.imDreh, i;
-    var frei = Math.max(0, kap - belegt);
-    var drehId = "", drehRestTop = 0;
-    for (i = 0; i < liste.length; i++) {
-      if (liste[i].imDreh) {
-        drehId = liste[i].def.id;
-        drehRestTop = charakterDrehRest(drehId);
-        break;
-      }
-    }
-    var marktFrei = 0, stammAnzahl = 0;
-    for (i = 0; i < markt.length; i++) if (markt[i].frei && !markt[i].hired) marktFrei++;
-    for (i = 0; i < RL.PERSONAL.length; i++) stammAnzahl += Math.max(0, Math.round(zahl(s.personal[RL.PERSONAL[i].id], 0)));
-    var teile = [];
-    teile.push("<div class='ux-sec' data-ux-sec='betrieb'>");
-
-    var zimmerJetzt = Math.max(0, Math.round(zahl(s.zimmer, 0)));
-    var bstufe = zimmerJetzt < 5 ? 1 : (zimmerJetzt < 7 ? 2 : 3);
-    if (window.RG) {
-      if (zimmerJetzt < 1) {
-        teile.push(rgStreifen(RG.strasse(0), "Straßenarbeit",
-          "Kein eigenes Zimmer, keine eigene Tür. Eine Laterne, ein Mülleimer und die eigene Hand."));
-      } else if (zimmerJetzt < 3) {
-        teile.push(rgStreifen(RG.zimmer((zimmerJetzt - 1) % 3), "Eigenes Zimmer",
-          zimmerJetzt + (zimmerJetzt === 1 ? " eigenes" : " eigene") + " Zimmer, " + kap + " Betten. Mehr ist noch nicht da – auch wenn Omi schon großzügig zählt."));
-      } else {
-        teile.push(rgStreifen(RG.bordell(bstufe), "Dein Haus",
-          zimmerJetzt + " Zimmer, " + kap + " Betten. Omi hängt das Schild ab, zählt die Betten und nennt den Rest Fassade."));
-      }
-    }
-    teile.push("<div class='abschnitt'><h2>Die Belegschaft</h2><span>" + belegt +
-      " im Haus · " + w.strasse + " auf der Straße · Ruf " + w.ruf + " / 100" +
-      (imDreh ? " · " + imDreh + " im Dreh" : "") + "</span></div>");
-    if (kap < 1) {
-      teile.push("<article class='karte strasse-karte'><div class='k-kopf'><div>" +
-        "<div class='k-name'>Straßenarbeit</div>" +
-        "<span class='k-rolle'>Noch kein eigenes Zimmer. Du bist dein eigener Betrieb: Hand anlegen und " +
-        "Extra verkaufen bringen das Startkapital – von allein kommt hier nichts.</span>" +
-        "</div><span class='k-badge'>0 BETTEN</span></div>" +
-        "<div class='film-daten'><span>Hand <b>" + RL.formatGeld(RL.aktionsBetrag(s, "hand")) + "</b></span>" +
-        "<span>Extra <b>" + RL.formatGeld(RL.aktionsBetrag(s, "extra")) + "</b></span>" +
-        "<span>Erstes Zimmer <b>" + RL.formatGeld(RL.zimmerKosten(s)) + "</b></span></div></article>");
-    }
-    teile.push(baueStammkunden());
-
-    teile.push("</div>");
-    teile.push("<div class='ux-sec' data-ux-sec='zimmer'>");
-
-    /* ------ Zimmer & Betten ------ */
-    var zk = RL.zimmerKosten(s);
-    var zimmer = Math.max(0, Math.round(zahl(s.zimmer, 0)));
-    var standorte = Math.max(0, Math.round(zahl(s.standorte, 0)));
-    teile.push("<article class='karte zimmer-karte'>");
-    var zimmerRolle = zimmer < 1
-      ? "Noch kein eigenes Zimmer. Auf der Straße arbeitet dein Personal trotzdem weiter."
-      : "Omi zählt die Betten, der Rest ist Fassade. Wer kein Bett hat, arbeitet weiter auf der Straße.";
-    teile.push("<div class='k-kopf'><div><div class='k-name'>Zimmer & Betten</div>" +
-      "<span class='k-rolle'>" + zimmerRolle + "</span></div>" +
-      "<span class='k-badge'>" + belegt + " / " + kap + "</span></div>");
-    if (zimmer + standorte > 0) {
-      var chips = [];
-      for (i = 0; i < zimmer; i++) {
-        chips.push("<span class='zimmer-chip'>Zimmer " + (i + 1) + " - 1 Bett</span>");
-      }
-      for (i = 0; i < standorte; i++) {
-        chips.push("<span class='zimmer-chip'>Zusatzstandort " + (i + 1) + " - 1 Bett</span>");
-      }
-      teile.push("<div class='zimmer-liste'>" + chips.join("") + "</div>");
-    } else {
-      teile.push("<p class='stamm-leer'>Straßenarbeit: kein Zimmer, kein Bett, keine eigene Tür. Das erste Zimmer schaltet einen Arbeitsplatz frei.</p>");
-    }
-    teile.push("<div class='zimmer-balken'><i style='width:" +
-      Math.min(100, Math.round(belegt / Math.max(1, kap) * 100)) + "%'></i></div>");
-    teile.push("<div class='film-daten'><span>Eigene Zimmer <b>" + zimmer + "</b></span>" +
-      "<span>Zusatzstandorte <b>" + standorte + "</b></span>" +
-      "<span>Betten <b>" + kap + "</b></span>" +
-      "<span>Personal ohne Bett <b>" + w.strasse + "</b></span></div>");
-    teile.push("<div class='k-kauf'><button class='knopf kauf' data-zimmer='1' data-kosten='" + zk +
-      "'>Nächstes Zimmer · " + RL.formatGeld(zk) + "</button></div>");
-    teile.push("</article>");
-
-    teile.push("</div>");
-    teile.push("<div class='ux-sec' data-ux-sec='leute'>");
-
-    /* ------ Geschäftsbereiche auf einen Blick ------ */
-    teile.push("<div class='film-daten personal-lage'>" +
-      "<span><b>" + (zimmer < 1 ? "Straße" : "Zimmer") + "</b> " + belegt + " Betten belegt · " + w.strasse + " auf der Straße</span>" +
-      "<span><b>Sexshop</b> " + (RL.sexshopBesitz(s) ? "dein Laden" : "Bernd") + "</span>" +
-      "<span><b>Stammcrew</b> " + stammAnzahl + " Leute · eigener Altbestand</span>" +
-      "<span><b>Filmstudio</b> " + imDreh + " im Dreh</span></div>");
-    var nettoPersonal = w.charakterLohn - w.gehaltStunde;
-    teile.push("<div class='film-daten personal-cockpit'>" +
-      "<span>Bordell <b>" + RL.formatGeld(w.zimmerStunde + w.strasseStunde) + "/h</b> · " +
-      belegt + " / " + kap + " Betten · " + frei + " frei</span>" +
-      "<span>Filmstudio <b>" + RL.formatGeld(w.filmStunde) + "/h</b> · " + imDreh + " im Dreh" +
-      (drehId ? " · zurück in <b data-char-dreh-rest='" + esc(drehId) + "'>" +
-        RL.formatDauer(drehRestTop / 1000) + "</b>" : "") + "</span>" +
-      "<span>Sexshop <b>" + RL.formatGeld(w.ladenStunde) + "/h</b> · Bernd</span>" +
-      "<span>Personal netto <b>" + (nettoPersonal >= 0 ? "+" : "−") + RL.formatGeld(Math.abs(nettoPersonal)) +
-      "/h</b> · Gagen −" + RL.formatGeld(w.gehaltStunde) + "/h</span></div>");
-
-    /* ------ Schnellsprung: beide Personalwege ohne Suchen ------ */
-    teile.push("<div class='personal-sprung'>" +
-      "<a href='#personal-einstellen'>Personal einstellen</a>" +
-      "<a href='#personal-leute'>Eigene Leute · " + liste.length + "</a></div>");
-
-    /* ------ Markt: immer offen, ganz oben ------ */
-    var marktOffen = [], marktZu = [];
-    for (i = 0; i < markt.length; i++) {
-      if (markt[i].hired) continue;
-      (markt[i].frei ? marktOffen : marktZu).push(markt[i]);
-    }
-    teile.push("<div class='abschnitt personal-markt-kopf'><h2 id='personal-einstellen'>Personal einstellen · Markt</h2><span>" +
-      marktFrei + " sofort verfügbar · " + markt.length + " Charaktere · Preis steht am Einstellen-Knopf</span></div>");
-    teile.push("<p class='personal-hinweis'>In der Standardsortierung stehen neue Leute zuerst. Wer Stufe oder Ruf nicht erfüllt, " +
-      "kommt unter „Gesperrt“ mit Sperrgrund; in „Alle“ bleibt die Gruppe eingeklappt. " +
-      "Die Sortierung ändert nur die Reihenfolge; Netto und Amortisation rechnen mit dem Zimmer-Satz.</p>");
-
-    var filter = personalMarktFilter || "frei";
-    var filterListe = [
-      ["frei", "Sofort verfügbar", marktOffen.length],
-      ["alle", "Alle", marktOffen.length + marktZu.length],
-      ["gesperrt", "Gesperrt", marktZu.length]
-    ];
-    teile.push("<div class='personal-filter' role='group' aria-label='Personalmarkt filtern'>");
-    for (i = 0; i < filterListe.length; i++) {
-      var f = filterListe[i];
-      teile.push("<button type='button' class='knopf klein" + (filter === f[0] ? " kauf" : "") +
-        "' data-personal-filter='" + f[0] + "' aria-pressed='" + (filter === f[0] ? "true" : "false") +
-        "'>" + f[1] + " · " + f[2] + "</button>");
-    }
-    teile.push("</div>");
-
-    var sortOptionen = [["standard", "Standard"], ["netto", "Netto/h"], ["amort", "Amortisation"],
-      ["film", "Filmtalent"], ["preis", "Preis"]];
-    teile.push("<label class='personal-sort'>Sortierung <select data-personal-sort>");
-    for (i = 0; i < sortOptionen.length; i++) {
-      var so = sortOptionen[i];
-      teile.push("<option value='" + so[0] + "'" + (personalMarktSort === so[0] ? " selected" : "") +
-        ">" + so[1] + "</option>");
-    }
-    teile.push("</select></label>");
-    marktOffen = sortiereMarkt(marktOffen);
-    marktZu = sortiereMarkt(marktZu);
-
-    function marktKarten(liste) {
-      var block = "<div class='karten char-karten'>";
-      for (var k = 0; k < liste.length; k++) block += karteCharakter(liste[k], false);
-      return block + "</div>";
-    }
-
-    if (filter === "gesperrt") {
-      if (marktZu.length) {
-        teile.push("<h3 class='char-gruppe'>Gesperrt · " + marktZu.length +
-          " · Stufe oder Ruf fehlt</h3>");
-        teile.push(marktKarten(marktZu));
-      } else {
-        teile.push("<p class='film-leer'>Zurzeit ist niemand gesperrt. Alle verfügbaren Leute kannst du einstellen.</p>");
-      }
-    } else if (filter === "alle") {
-      if (marktOffen.length) teile.push(marktKarten(marktOffen));
-      if (marktZu.length) {
-        teile.push("<details class='stamm-alt personal-gesperrt'><summary>Gesperrt · " + marktZu.length +
-          " <span>Stufe oder Ruf fehlt · aufklappen zum Ansehen</span></summary>" +
-          marktKarten(marktZu) + "</details>");
-      }
-      if (!marktOffen.length && !marktZu.length) {
-        teile.push("<p class='film-leer'>Alle Charaktere sind bereits eingestellt.</p>");
-      }
-    } else if (marktOffen.length) {
-      teile.push(marktKarten(marktOffen));
-    } else if (!marktZu.length) {
-      teile.push("<p class='film-leer'>Alle Charaktere sind bereits eingestellt.</p>");
-    } else {
-      teile.push("<p class='film-leer'>Zurzeit ist niemand sofort verfügbar. " +
-        "Unter „Gesperrt“ siehst du, wem noch Stufe oder Ruf fehlt.</p>");
-    }
-
-    /* ------ Eigener Bestand ------ */
-    teile.push("<div class='abschnitt'><h2 id='personal-leute'>Eigene Leute</h2><span>" + liste.length +
-      " feste Charaktere · " + belegt + " / " + kap + " Betten · " +
-      w.strasse + " auf der Straße · " + imDreh + " im Dreh</span></div>");
-    if (!liste.length) {
-      teile.push("<p class='film-leer'>Noch niemand fest angestellt. Oben im Markt steht, wer sofort " +
-        "verfügbar ist – ein Klick auf „Einstellen“ reicht.</p>");
-    } else {
-      teile.push("<div class='personal-ansicht' role='group' aria-label='Personalansicht'>" +
-        "<button type='button' class='knopf klein" + (personalAnsicht === "karten" ? " kauf" : "") +
-        "' data-personal-ansicht='karten' aria-pressed='" + (personalAnsicht === "karten" ? "true" : "false") +
-        "'>Karten</button>" +
-        "<button type='button' class='knopf klein" + (personalAnsicht === "planer" ? " kauf" : "") +
-        "' data-personal-ansicht='planer' aria-pressed='" + (personalAnsicht === "planer" ? "true" : "false") +
-        "'>Planer</button></div>");
-      teile.push(personalEntwicklung(liste));
-      if (personalAnsicht === "planer") {
-        teile.push("<div class='personal-planer'>");
-        for (i = 0; i < liste.length; i++) teile.push(personalPlanerZeile(liste[i], frei));
-        teile.push("</div>");
-      } else {
-        var drehListe = [], zimmerListe = [], strassenListe = [];
-        for (i = 0; i < liste.length; i++) {
-          if (liste[i].imDreh) drehListe.push(liste[i]);
-          else if (liste[i].imHaus) zimmerListe.push(liste[i]);
-          else strassenListe.push(liste[i]);
-        }
-        if (zimmerListe.length) {
-          teile.push("<h3 class='char-gruppe'>Bordell · " + zimmerListe.length +
-            " im Zimmer</h3>");
-          teile.push("<div class='karten char-karten'>");
-          for (i = 0; i < zimmerListe.length; i++) teile.push(karteCharakter(zimmerListe[i], true));
-          teile.push("</div>");
-        }
-        if (strassenListe.length) {
-          teile.push("<h3 class='char-gruppe'>Bordell · " + strassenListe.length +
-            " auf der Straße · 35 % Satz</h3>");
-          teile.push("<div class='karten char-karten'>");
-          for (i = 0; i < strassenListe.length; i++) teile.push(karteCharakter(strassenListe[i], true));
-          teile.push("</div>");
-        }
-        if (drehListe.length) {
-          var drehRest = charakterDrehRest(drehListe[0].def.id);
-          teile.push("<h3 class='char-gruppe'>Filmstudio · " + drehListe.length +
-            " im Dreh · zurück in <b data-char-dreh-rest='" + esc(drehListe[0].def.id) + "'>" +
-            RL.formatDauer(drehRest / 1000) + "</b> · vorübergehend nicht verfügbar · Zimmer bleibt reserviert</h3>");
-          teile.push("<div class='karten char-karten'>");
-          for (i = 0; i < drehListe.length; i++) teile.push(karteCharakter(drehListe[i], true));
-          teile.push("</div>");
-        }
-      }
-    }
-
-    teile.push("</div>");
-    teile.push("<div class='ux-sec' data-ux-sec='beziehungen'>");
-
-    /* ------ Zwischenmenschliches ------ */
-    var bez = RL.beziehungen(s);
-    if (!bez.length) {
-      teile.push("<p class='film-leer'>Noch keine bekannten Paarungen. Das Haus redet trotzdem – " +
-        "bisher nur über Bernds Kaffeebecher.</p>");
-    }
-    if (bez.length) {
-      teile.push("<div class='abschnitt'><h2>Zwischenmenschliches</h2><span>" + bez.length +
-        " bekannte Paarungen · das Haus redet, das Personal auch</span></div>");
-      teile.push("<div class='bez-liste'>");
-      for (i = 0; i < bez.length; i++) {
-        teile.push("<article class='bez-paar " + esc(bez[i].ton) + "'><b>" + esc(bez[i].name) +
-          "</b><span>" + esc(bez[i].text) + "</span></article>");
-      }
-      teile.push("</div>");
-    }
-
-    teile.push("</div>");
-    teile.push("<div class='ux-sec' data-ux-sec='stammcrew'>");
-    teile.push(baueStammcrew());
-    teile.push("</div>");
-    return teile.join("");
-  }
-
-  function karteCharakter(e, eigen) {
-    var def = e.def, lvl = eigen ? e.level : 0;
-    var art = { w: "weiblich", m: "männlich", n: "divers" }[def.g] || "divers";
-    var gesperrt = !eigen && !e.frei;
-    var preisKlasse = (!eigen && !gesperrt) ? " k-preis" : "";
-    var drehRest = eigen && e.imDreh ? charakterDrehRest(def.id) : 0;
-    var teile = [];
-    teile.push("<article class='karte char-karte" + (gesperrt ? " gesperrt" : "") +
-      (eigen && e.imDreh ? " im-dreh" : "") + "' data-char-karte='" + esc(def.id) + "'>");
-    var portrait = RL.portraitFuer ? RL.portraitFuer(s, def.id) : "";
-    var portraitHtml = portrait
-      ? "<img class='p-foto' src='" + esc(portrait) + "' width='128' height='168' alt='' loading='lazy' decoding='async'>"
-      : (window.RG ? RG.portrait(def.id, def.id, def.g) : esc(def.av));
-    teile.push("<div class='k-kopf p-kopf'><span class='p-avatar' aria-hidden='true'>" +
-      portraitHtml +
-      "</span><div class='p-ident'><div class='k-name'>" + esc(def.name) +
-      (eigen ? " <span class='p-level'>LV " + lvl + "</span>" : "") +
-      (eigen && e.rang > 0 ? " <span class='p-rang'>" + esc(e.rangName) + "</span>" : "") +
-      (eigen && e.rolle ? " <span class='p-rolle'>" + esc(e.rolle) + "</span>" : "") +
-      "</div><span class='k-rolle'>" + esc(def.rolle) + " · " + art + "</span></div>" +
-      "<span class='k-badge" + (gesperrt ? " aus" : "") + preisKlasse + "'>" +
-      (eigen ? charakterStatus(e) :
-        (gesperrt ? "STUFE " + def.stufe : "EINSTELLEN · " + RL.formatGeld(e.preis))) +
-      "</span></div>");
-    var kurzSatz = eigen ? e.stunde : def.stunde;
-    teile.push("<div class='char-kurz'>Zimmer " + RL.formatGeld(kurzSatz) + "/h · Straße " +
-      RL.formatGeld(Math.round(kurzSatz * RL.STRASSE_ANTEIL * 100) / 100) + "/h" +
-      (eigen ? " · Gage " + RL.formatGeld(e.gage) + "/h" : "") + "</div>");
-    if (eigen) {
-      teile.push("<div class='char-kurz char-status" + (e.imDreh ? " dreh" : "") + "'>" +
-        (e.imDreh ? "Arbeitsplatz: Filmstudio · noch <b data-char-dreh-rest='" + esc(def.id) +
-          "'>" + RL.formatDauer(drehRest / 1000) + "</b> · vorübergehend nicht fürs Bordell verfügbar" +
-          (e.imHaus ? " · Zimmer bleibt reserviert" : "") :
-          (e.imHaus ? "Arbeitsplatz: Bordell · eigenes Zimmer" :
-            "Arbeitsplatz: Bordell · Straße (35 % Satz)")) + "</div>");
-    } else {
-      var mw = marktWert(e);
-      teile.push("<div class='char-eignung'>" +
-        "<span>Netto Zimmer <b>+" + RL.formatGeld(mw.netto) + "/h</b></span>" +
-        "<span>Amortisation <b>" + (isFinite(mw.amort) ? RL.formatDauer(mw.amort * 3600) : "—") + "</b></span>" +
-        "<span>Filmtalent <b>" + mw.film + "</b></span></div>");
-    }
-    teile.push("<details class='akte' data-akte='char:" + def.id + "'><summary>Personalakte · Eigenschaften, Karriere &amp; Upgrades</summary>");
-    teile.push("<p class='k-text'>" + esc(def.text) + "</p>");
-    if (def.eigName) {
-      var eigDef = RL.eigenschaftDef(def);
-      teile.push("<div class='char-eig'><b>" + esc(def.eigName) + "</b><span>" +
-        esc(RL.eigenschaftText(def)) + "</span></div>");
-      if (eigDef && eigDef.nachteil) teile.push("<p class='char-macke'>" + esc(eigDef.nachteil) + "</p>");
-      if (def.zitat) teile.push("<p class='char-zitat'>„" + esc(def.zitat) + "“</p>");
-    }
-    var satz = eigen ? e.stunde : def.stunde;
-    teile.push("<div class='char-daten'>" +
-      "<span>Zimmer <b>" + RL.formatGeld(satz) + "/h</b></span>" +
-      "<span>Straße <b>" + RL.formatGeld(Math.round(satz * RL.STRASSE_ANTEIL * 100) / 100) + "/h</b></span>" +
-      "<span>Gage <b>" + RL.formatGeld(eigen ? e.gage : def.gage) + "/h</b></span>" +
-      "<span>Filmtalent <b>" + RL.filmTalentWert(def, eigen ? lvl : 1,
-        RL.filmErfahrung(s, def.id), eigen ? (e.rang || 0) : 0) + "</b></span>" +
-      "<span>Spezialität <b>" + esc(def.artName) + "</b></span></div>");
-
-    if (eigen) {
-      var ki = RL.karriereInfo(s, def.id);
-      if (ki && ki.naechste) {
-        if (ki.naechste.frei) {
-          teile.push("<div class='char-zeile karriere'><span>Nächster Schritt: <b>" +
-            esc(ki.naechste.name) + "</b></span><button class='knopf klein kauf' data-char-karriere='" +
-            def.id + "' data-kosten='" + ki.naechste.kosten + "'>Befördern · " +
-            RL.formatGeld(ki.naechste.kosten) + "</button></div>");
-        } else if (!ki.naechste.erlaubt) {
-          teile.push("<div class='char-zeile karriere'><span>Kein weiterer Aufstieg: keine Führungspersönlichkeit.</span></div>");
-        } else {
-          teile.push("<div class='char-zeile karriere'><span>Nächster Schritt: <b>" +
-            esc(ki.naechste.name) + "</b> · " + esc(ki.naechste.fehlt.join(" · ")) + "</span></div>");
-        }
-      }
-      var ri = RL.rolleInfo(s, def.id);
-      if (ri) {
-        if (ri.aktiv) {
-          teile.push("<div class='char-zeile karriere'><span><b class='p-rolle'>" + esc(ri.name) +
-            "</b> · " + esc(ri.effekt || "") + "</span></div>");
-        } else if (ri.frei) {
-          teile.push("<div class='char-zeile karriere'><span>Rolle: <b>" + esc(ri.name) +
-            "</b></span><button class='knopf klein kauf' data-char-rolle='" + def.id +
-            "' data-kosten='" + ri.kosten + "'>" + esc(ri.name) + " · " +
-            RL.formatGeld(ri.kosten) + "</button></div>");
-        } else {
-          teile.push("<div class='char-zeile karriere'><span>Rolle: <b>" + esc(ri.name) +
-            "</b> · " + esc(ri.fehlt.join(" · ")) + "</span></div>");
-        }
-      }
-      var lvlKosten = RL.charakterLevelKosten(s, def.id);
-      teile.push("<div class='char-zeile'><span>Level <b>" + lvl + " / " + RL.CHARAKTERE_MAX +
-        "</b> · Spezialität wirkt ab Level 2</span>");
-      if (lvl >= RL.CHARAKTERE_MAX) teile.push("<em class='p-up-aktiv'>MAX</em>");
-      else teile.push("<button class='knopf klein kauf' data-char-level='" + def.id +
-        "' data-kosten='" + lvlKosten + "'>Level " + (lvl + 1) + " · " + RL.formatGeld(lvlKosten) + "</button>");
-      teile.push("</div>");
-      teile.push("<div class='char-ups'>");
-      for (var u = 0; u < RL.CHARAKTER_UPGRADES.length; u++) {
-        var up = RL.CHARAKTER_UPGRADES[u];
-        var aktiv = RL.charakterUpgradeGekauft(s, def.id, up.id);
-        var ok = lvl >= up.ab;
-        var kosten = RL.charakterUpgradeKosten(s, def.id, up.id);
-        teile.push("<div class='char-up" + (aktiv ? " aktiv" : "") + (!aktiv && !ok ? " gesperrt" : "") + "'>" +
-          "<b>" + esc(up.name) + "</b><small>ab Level " + up.ab + " · " + esc(up.text) + "</small>");
-        if (aktiv) teile.push("<em class='p-up-aktiv'>AKTIV</em>");
-        else if (!ok) teile.push("<em class='p-up-gesperrt'>Level " + up.ab + " fehlt</em>");
-        else teile.push("<button class='knopf klein kauf' data-char-up='" + def.id + ":" + up.id +
-          "' data-kosten='" + kosten + "'>" + RL.formatGeld(kosten) + "</button>");
-        teile.push("</div>");
-      }
-      teile.push("</div>");
-      teile.push("</details>");
-      var frei = RL.personalKapazitaet(s) - RL.personalImHaus(s);
-      teile.push("<div class='k-kauf'>" + charakterAktion(e, frei) + "</div>");
-      if (e.wartet) teile.push("<small class='char-fuss'>Wartet auf ein Bett: Sobald eines frei wird, " +
-        "bekommt es die älteste wartende Person – automatisch.</small>");
-      if (e.imDreh) teile.push("<div class='k-sperre'>FILMSTUDIO · vorübergehend nicht verfügbar – " +
-        "noch <b data-char-dreh-rest='" + esc(def.id) + "'>" + RL.formatDauer(drehRest / 1000) +
-        "</b> vor der Kamera. Das Bordell muss ohne " + esc(def.name) +
-        " auskommen, die Gage läuft weiter.</div>");
-    } else if (gesperrt) {
-      teile.push("</details>");
-      teile.push("<div class='k-sperre'>" + (e.grund === "stufe"
-        ? "Erst ab Stufe " + def.stufe + " · " + RL.STUFEN[def.stufe - 1].name
-        : "Ruf " + def.ruf + " nötig – aktuell " + RL.firmenRuf(s)) + "</div>");
-    } else {
-      teile.push("</details>");
-      teile.push("<div class='k-kauf'><button class='knopf kauf' data-char-hire='" + def.id +
-        "' data-kosten='" + def.preis + "'>Einstellen · " + RL.formatGeld(def.preis) + "</button></div>");
-      teile.push("<small class='char-fuss'>Einmal eingestellt, bleibt " + esc(def.name) +
-        ". Kein zweites Exemplar, keine Kopie, kein Zwilling aus dem Katalog.</small>");
-    }
-    teile.push("</article>");
-    return teile.join("");
   }
 
   function baueStammcrew() {
@@ -1563,40 +2078,187 @@
     return wert >= 3 ? "hoch" : (wert >= 2 ? "mittel" : "niedrig");
   }
 
-  function baueKundenwunsch() {
+  /* ----------------------------------------------------- Sortiment & Einkauf */
+  function attr(text) {
+    return esc(text).replace(/'/g, "&#39;");
+  }
+
+  var KAT_FARBEN = {
+    "Vibratoren": ["#ffe1ee", "#e8397f"],
+    "Dildos & Spezialmodelle": ["#e3f5ff", "#2480bd"],
+    "Paarspielzeug": ["#fff1c9", "#c07a00"],
+    "BDSM & Fesselzubehör": ["#efe3ff", "#7c46d9"],
+    "Handschellen & Leder": ["#ffe7d6", "#c25a1e"],
+    "Massage & Massagestifte": ["#d9f7ee", "#0f9a86"],
+    "Kostüme & Dessous": ["#ffe0f2", "#c22d74"],
+    "Fetisch & Rollenspiel": ["#e7e0ff", "#5a49c7"],
+    "Scherzartikel": ["#fff3b8", "#b57a00"],
+    "Gleitmittel": ["#dcf1ff", "#2480bd"],
+    "Pflege & Hygiene": ["#def7dc", "#2b8a4a"],
+    "Sonderanfertigungen & Luxus": ["#fff0c4", "#b86e0a"]
+  };
+  var KAT_TEXTE = {
+    "Vibratoren": "Summt, brummt, überzeugt – von diskret bis Dauerbetrieb.",
+    "Dildos & Spezialmodelle": "Form follows Fun. Mit Glitzer, Glas und Doppelauftritt.",
+    "Paarspielzeug": "Für zwei, die sich noch mögen – oder es gerade herausfinden.",
+    "BDSM & Fesselzubehör": "Sicher, samtig, abgesprochen. Anleitung liegt bei.",
+    "Handschellen & Leder": "Festhalten mit Stil – weich, schnell offen, ganz freiwillig.",
+    "Massage & Massagestifte": "Erst entspannen, dann weiterplanen. Offiziell Rücken.",
+    "Kostüme & Dessous": "Rolle rückwärts, Auftritt vorwärts. Der Flur ist jetzt Bühne.",
+    "Fetisch & Rollenspiel": "Klare Regeln, große Gesten, samtige Ausstattung.",
+    "Scherzartikel": "Lachen ist die beste Ausrede – und manchmal ein Zusatzverkauf.",
+    "Gleitmittel": "Damit nichts quietscht – außer Bernd vor Freude.",
+    "Pflege & Hygiene": "Sauber, weich, diskret. Riecht besser als die Ausrede danach.",
+    "Sonderanfertigungen & Luxus": "Handarbeit, Goldrand, Geheimfach. Teuer, aber sehr überzeugend."
+  };
+
+  function katAnzeige(kat) {
+    return kat === "Sonderanfertigungen & Luxus" ? "Sonderartikel & Luxus" : kat;
+  }
+
+  function katStil(kat) {
+    var f = KAT_FARBEN[kat] || ["#fff3d6", "#b86e0a"];
+    return "style='--kat-bg:" + f[0] + ";--kat-akzent:" + f[1] + "'";
+  }
+
+  function produktKurz(p) {
+    var text = RL.effektKurz(p) || "Sammlerstück";
+    return text.replace(/ auf Wünsche:.*$/, " auf Wünsche");
+  }
+
+  /* --------------------------------------------------- Einkauf & Kapazität */
+  function fehlendeProdukte(ids) {
+    var liste = [], gesehen = {};
+    for (var i = 0; i < ids.length; i++) {
+      var p = RL.sortimentDef(ids[i]);
+      if (!p || gesehen[p.id]) continue;
+      gesehen[p.id] = true;
+      if (RL.produktBestand(s, p.id) > 0) continue;
+      liste.push(p);
+    }
+    return liste;
+  }
+
+  function kaufSummeFuer(liste, jetzt) {
+    var summe = 0;
+    for (var i = 0; i < liste.length; i++) summe += RL.sortimentKaufPreis(liste[i].id, jetzt, s.stufe, s);
+    return Math.round(summe * 100) / 100;
+  }
+
+  function kaufProblemText(r) {
+    if (!r) return "Das geht gerade nicht.";
+    if (r.grund === "geld") return "Die Kasse reicht nicht: Es fehlen " + RL.formatGeld(Math.max(0, r.preis - s.geld)) + ".";
+    if (r.grund === "fach") return (r.fehlt === 1 ? "Es fehlt 1 Lagerfach." : "Es fehlen " + (r.fehlt || 1) + " Lagerfächer.") +
+      " Kaufe zuerst ein Lagerfach dazu.";
+    if (r.grund === "lieferung") return "Die Lieferung von " + (r.name || "dieser Ware") + " dauert noch " + RL.formatDauer(r.rest) + ".";
+    return "Das geht gerade nicht.";
+  }
+
+  /* Mehrere fehlende Produkte (Wunsch oder Set) auf einmal kaufen. Prüft
+     vorher Preis, Lagerfächer und Lieferzeiten, damit nichts halb gekauft wird. */
+  function produkteKaufen(ids, jetzt) {
+    var liste = fehlendeProdukte(ids);
+    if (!liste.length) return { ok: true, anzahl: 0, preis: 0, namen: [], schonDa: true };
+    var frei = RL.fachFrei(s);
+    if (frei < liste.length) return { ok: false, grund: "fach", fehlt: liste.length - frei, anzahl: liste.length };
+    for (var i = 0; i < liste.length; i++) {
+      var p = liste[i];
+      var lieferEnde = s.lieferungen && s.lieferungen[p.id] ? s.lieferungen[p.id] : 0;
+      var rest = Math.max(0, Math.ceil((lieferEnde - jetzt) / 1000));
+      if (rest > 0) return { ok: false, grund: "lieferung", rest: rest, name: p.name };
+    }
+    var summe = kaufSummeFuer(liste, jetzt);
+    if (s.geld + 1e-9 < summe) return { ok: false, grund: "geld", preis: summe };
+    var namen = [], ausgegeben = 0, stueck = 0;
+    for (i = 0; i < liste.length; i++) {
+      var r = RL.sortimentKaufen(s, liste[i].id, 1, jetzt);
+      if (!r.ok) return { ok: false, grund: r.grund, fehlt: 1, name: r.name || liste[i].name,
+        preis: r.preis, rest: r.rest, max: r.max };
+      namen.push(r.name);
+      ausgegeben += r.preis;
+      stueck += r.anzahl;
+    }
+    return { ok: true, anzahl: stueck, preis: ausgegeben, namen: namen };
+  }
+
+  function zeigeProduktImSortiment(id) {
+    var p = RL.sortimentDef(id);
+    if (!p) return;
+    ladenKategorie = p.kategorie;
+    ladenAnsicht = "alle";
+    ladenLimit = 12;
+    neuZeichnen();
+    var karte = e.inhalt && e.inhalt.querySelector("[data-produkt-karte='" + id + "']");
+    if (karte && karte.scrollIntoView) karte.scrollIntoView({ block: "center" });
+  }
+
+  function baueKundenwunsch(jetzt) {
     if (!s.wunsch) return "";
     var liste = RL.wunschProdukte(s.wunsch);
     if (!liste.length) return "";
+    jetzt = zahl(jetzt, Date.now());
     var p = liste[0];
     var set = s.wunsch.set ? RL.setDef(s.wunsch.set) : null;
-    var preis = RL.wunschPreis(s, s.wunsch, Date.now());
+    var preis = RL.wunschPreis(s, s.wunsch, jetzt);
     var fehlt = RL.wunschFehlt(s, s.wunsch);
+    var ids = [];
+    for (var a = 0; a < liste.length; a++) ids.push(liste[a].id);
+    var fehlende = fehlendeProdukte(ids);
+    var kaufSumme = kaufSummeFuer(fehlende, jetzt);
+    var frei = RL.fachFrei(s);
+    var fachPreis = RL.fachKosten(s);
     var kats = RL.wunschKategorien(s.wunsch);
     var stamm = RL.stammkundenInfo(s);
     var teile = [];
-    teile.push("<article class='karte wunsch-karte'>");
-    teile.push("<div class='k-kopf'><div><div class='k-name'>" + (set ? "Set-Wunsch · " + esc(set.name) : "Kundenwunsch") + "</div>" +
-      "<span class='k-rolle'>" + esc(kats.join(" · ")) + (set ? " · passendes Set" : "") + "</span></div>" +
-      (set ? "<span class='k-badge wunsch-selten'>SET</span>" : (p.selten ? "<span class='k-badge wunsch-selten'>SELTEN</span>" : "<span class='k-badge'>WUNSCH</span>")) + "</div>");
-    teile.push("<p class='wunsch-text'>„" + esc(set ? set.wunschText : p.wunsch) + "“</p>");
-    teile.push("<p class='wunsch-bernd'>Bernd: „" + esc(p.kommentar) + "“</p>");
-    teile.push("<div class='wunsch-artikel'>");
+    teile.push("<article class='karte wunsch-karte neu" + (set ? " sammel" : "") + "' id='wunschKarte' data-wunsch-karte='1'>");
+    teile.push("<div class='wk-kopf'><div class='wk-titel'><span class='wk-marke'>" +
+      (set ? "SAMMELBESTELLUNG" : "SONDERWUNSCH") + "</span><h3>" +
+      (set ? "Set „" + esc(set.name) + "“" : esc(p.name)) + "</h3>" +
+      "<span class='wk-rolle'>" + esc(kats.join(" · ")) + "</span></div>" +
+      "<span class='k-badge wunsch-selten'>" + (set ? "2 TEILE" : (p.selten ? "SELTEN" : "VERKAUF")) + "</span></div>");
+    teile.push("<p class='wk-quote'>„" + esc(set ? set.wunschText : p.wunsch) + "“</p>");
+    if (set) teile.push("<p class='wk-paket-hinweis'>Beide Teile werden zusammen verkauft: ein Paket, ein Preis.</p>");
+    teile.push("<div class='wunsch-paket'>");
     for (var i = 0; i < liste.length; i++) {
       var teil = liste[i];
       var bestand = RL.produktBestand(s, teil.id);
-      teile.push("<span class='wunsch-teil" + (bestand > 0 ? "" : " fehlt") + "'>" +
-        esc(teil.name) + " <b>" + bestand + "×</b></span>");
+      var lieferEnde = s.lieferungen && s.lieferungen[teil.id] ? s.lieferungen[teil.id] : 0;
+      var lieferRest = Math.max(0, Math.ceil((lieferEnde - jetzt) / 1000));
+      var status = bestand > 0 ? "Im Lager: " + bestand + " Stück" :
+        (lieferRest > 0 ? "Fehlt · Lieferung in " + RL.formatDauer(lieferRest) : "Fehlt im Lager");
+      teile.push("<div class='wk-teil " + (bestand > 0 ? "da" : "fehlt") + "'>" +
+        (window.RG ? "<span class='wk-bild'>" + RG.sortimentBild(teil.id) + "</span>" : "") +
+        "<div class='wk-teil-text'><b>" + esc(teil.name) + "</b><span>" + status + "</span></div></div>");
     }
     teile.push("</div>");
-    teile.push("<div class='k-werte'><span>Verkaufswert <b>" + RL.formatGeld(preis.basis) + "</b></span>" +
-      "<span>Erlös <b>" + RL.formatGeld(preis.gesamt) + "</b></span></div>");
+    teile.push("<div class='wk-summe'><div class='wk-preis'><span>" + (set ? "Verkaufserlös (Paket)" : "Verkaufserlös") +
+      "</span><b>+" + RL.formatGeld(preis.gesamt) + "</b><small>1 " + (set ? "Paket" : "Stück") +
+      " aus dem Lager verkaufen · Verkaufswert " + RL.formatGeld(preis.basis) +
+      (preis.bonus > 0 ? " + Bonus " + RL.personalProzentText(preis.bonus) : "") + "</small></div><div class='wk-aktion'>");
+    if (!fehlt.length) {
+      teile.push("<button class='knopf kauf' data-wunsch='bedienen'>Wunsch erfüllen · +" + RL.formatGeld(preis.gesamt) + "</button>");
+    } else if (frei < fehlende.length) {
+      teile.push("<button class='knopf kauf' data-fach-kaufen='1' data-kosten='" + fachPreis + "'>" +
+        "Lagerfach kaufen · " + RL.formatGeld(fachPreis) + "</button>");
+      teile.push("<small class='wk-schritt'>" +
+        (fehlende.length - frei === 1 ? "Es fehlt 1 Fach für den Wunsch." : "Es fehlen " + (fehlende.length - frei) + " Fächer für den Wunsch.") +
+        " Ein Fach bringt " + RL.FACH_AUSBAU_PLAETZE + " Plätze.</small>");
+    } else {
+      teile.push("<button class='knopf kauf' data-wunsch-kaufen='1' data-kosten='" + kaufSumme + "'>" +
+        "Fehlendes kaufen &amp; einlagern · " + RL.formatGeld(kaufSumme) + "</button>");
+      teile.push("<small class='wk-schritt'>Erst fehlende Ware kaufen, danach erscheint „Wunsch erfüllen“.</small>");
+    }
+    teile.push("<button class='knopf klein' data-wunsch='ablehnen'>Ablehnen</button>");
+    teile.push("</div></div>");
+    teile.push("<details class='wk-mehr' data-akte='wunsch:" + esc(s.wunsch.id) +
+      (s.wunsch.partnerId ? ":" + esc(s.wunsch.partnerId) : "") + "'><summary>Warum dieser Preis? Bonusquellen &amp; Stammgäste</summary>");
     if (preis.match.eintraege.length) {
       teile.push("<div class='wunsch-match'>Wunsch-Match: " + esc(preis.match.text) +
         (preis.match.gekappt ? " · gedeckelt" : "") + "</div>");
     } else {
       teile.push("<div class='wunsch-match leer'>Kein passender Mitarbeitertyp im Dienst – kein Match-Bonus.</div>");
     }
-    teile.push("<div class='wunsch-stamm'>Stammkunden <b>" + stamm.anzahl + " / " + stamm.max + "</b>" +
+    teile.push("<div class='wunsch-stamm'>Stammkunden <b>" + stamm.anzahl + " von " + stamm.max + "</b>" +
       (stamm.anzahl ? " · +" + esc(stamm.textWunsch) + " Wunsch" : " · noch kein Stammbonus") + " · " +
       (stamm.voll ? "Maximum erreicht" : "nächster in " + stamm.rest + " Stammpunkt" + (stamm.rest === 1 ? "" : "en")) + "</div>");
     if (preis.bonus > 0) {
@@ -1610,51 +2272,62 @@
       teile.push("<span class='wunsch-quelle'>Stammkunden <b>+" + RL.personalProzentText(q.stamm) + "</b></span>");
       teile.push("</div>");
     }
-    teile.push("<div class='k-kauf'>");
-    if (!fehlt.length) {
-      teile.push("<button class='knopf kauf' data-wunsch='bedienen'>Erlösen · +" + RL.formatGeld(preis.gesamt) + "</button>");
-    } else {
-      teile.push("<button class='knopf' disabled>Fehlt: " + esc(fehlt.join(" + ")) + "</button>");
-    }
-    teile.push("<button class='knopf' data-wunsch='ablehnen'>Abwimmeln</button>");
-    teile.push("</div></article>");
+    teile.push("<p class='wk-bernd'>Bernd: „" + esc(p.kommentar) + "“</p>");
+    teile.push("</details></article>");
     return teile.join("");
   }
 
   function baueTagesangebot(jetzt) {
     var ids = RL.tagesAngebotIds(jetzt, s.stufe);
     var ende = RL.tagesAngebotEnde(jetzt);
-    var namen = [];
+    var teile = [];
     for (var i = 0; i < ids.length; i++) {
       var p = RL.sortimentDef(ids[i]);
-      if (p) namen.push(esc(p.name) + " <b>" + RL.formatGeld(RL.sortimentKaufPreis(p.id, jetzt, s.stufe, s)) + "</b>");
+      if (!p) continue;
+      var preis = RL.sortimentKaufPreis(p.id, jetzt, s.stufe, s);
+      teile.push("<button type='button' class='angebot-item' data-produkt-zeigen='" + attr(p.id) + "'>" +
+        (window.RG ? "<span class='angebot-bild'>" + RG.sortimentBild(p.id) + "</span>" : "") +
+        "<span class='angebot-text'><b>" + esc(p.name) + "</b><small><s>" + RL.formatGeld(p.einkauf) + "</s> " +
+        RL.formatGeld(preis) + " Einkauf · Verkauf " + RL.formatGeld(p.verkauf) + "</small></span></button>");
     }
-    return "<div class='angebot-leiste'><div><span class='angebot-tag'>TAGESANGEBOT</span>" +
-      "<b>−20 %</b> auf " + namen.join(" · ") + "</div>" +
+    return "<div class='angebot-leiste'><div class='angebot-kopf'><span class='angebot-tag'>TAGESANGEBOT · −20 % EINKAUF</span>" +
       "<span class='angebot-rest'>endet in <b data-angebot-rest='" + ende + "'>" +
-      RL.formatDauer(Math.max(0, (ende - jetzt) / 1000)) + "</b></span></div>";
+      RL.formatDauer(Math.max(0, (ende - jetzt) / 1000)) + "</b></span></div>" +
+      "<div class='angebot-liste'>" + teile.join("") + "</div>" +
+      "<small class='angebot-hinweis'>Tippe auf ein Angebot, um es im Sortiment zu zeigen. Der Rabatt gilt nur für den Einkauf.</small></div>";
   }
 
   function baueBonusPanel(w, jetzt) {
     var pb = w.produktBoni;
     var teile = [];
     teile.push("<section class='bonus-panel'>");
-    teile.push("<div class='bonus-kopf'><div><span class='bonus-eyebrow'>BONUSKONTROLLE</span>" +
-      "<h3>Deine Produktboni</h3><p>" + (pb.anzahl ? pb.anzahl + " Artikel und " + pb.sets.length +
-        " Sets aktiv – solange der Bestand reicht." : "Noch kein Produkt im Regal. Unten einkaufen, dann rechnet Bernd anders.") +
-      "</p></div><span class='k-badge'>" + (pb.anzahl ? "AKTIV" : "LEER") + "</span></div>");
-    teile.push("<div class='bonus-grid'>");
-    teile.push(bonusWert("Einnahmen", "+" + Math.round(pb.einnahme * 100) + " %", "dauerhaft"));
-    teile.push(bonusWert("Aktionen", "+" + Math.round(pb.aktion * 100) + " %", "Handarbeit & Zusatz"));
-    teile.push(bonusWert("Wünsche", "+" + Math.round(pb.wunsch * 100) + " %", "passende Artikel"));
-    teile.push(bonusWert("Trinkgeld", "+" + Math.round(pb.trinkgeld * 100) + " %", "auf Wünsche"));
-    teile.push("</div>");
-    teile.push("<div class='bonus-zeiten'>");
-    teile.push("<span>Handarbeit <b>" + RL.formatDauer(w.cooldownBasis) + " → " + RL.formatDauer(w.cooldownHand) +
-      "</b><em>−" + RL.formatDauer(w.cooldownErsparnisHand) + "</em></span>");
-    teile.push("<span>Zusatzgeschäft <b>" + RL.formatDauer(w.cooldownBasis) + " → " + RL.formatDauer(w.cooldownExtra) +
-      "</b><em>−" + RL.formatDauer(w.cooldownErsparnisExtra) + "</em></span>");
-    teile.push("</div>");
+    teile.push("<div class='bonus-kopf'><div><span class='bonus-eyebrow'>PRODUKTBONI</span>" +
+      "<h3>Dein Sortiment wirkt</h3><p>" +
+      (pb.anzahl ? pb.anzahl + (pb.anzahl === 1 ? " Produkt" : " Produkte") + " aktiv" +
+        (pb.sets.length ? " · " + pb.sets.length + (pb.sets.length === 1 ? " Set" : " Sets") + " komplett" : "") +
+        " – Boni laufen, solange Vorrat im Lager ist." :
+        "Noch kein Produkt im Lager. Kaufe im Sortiment ein Produkt, dann laufen seine Boni, solange der Vorrat reicht.") +
+      "</p></div></div>");
+    var stats = [];
+    function zahlText(x) { return String(Math.round(x * 10) / 10).replace(".", ","); }
+    if (pb.einnahme > 0) stats.push(bonusWert("Einnahmen", "+" + Math.round(pb.einnahme * 100) + " %", "dauerhaft"));
+    if (pb.aktion > 0) stats.push(bonusWert("Aktionen", "+" + Math.round(pb.aktion * 100) + " %", "Handarbeit & Zusatz"));
+    if (pb.wunsch > 0) stats.push(bonusWert("Wünsche", "+" + Math.round(pb.wunsch * 100) + " %", "passende Artikel"));
+    if (pb.trinkgeld > 0) stats.push(bonusWert("Trinkgeld", "+" + Math.round(pb.trinkgeld * 100) + " %", "auf Wünsche"));
+    if (pb.laune > 0) stats.push(bonusWert("Laune", "+" + zahlText(pb.laune), "pro Aktion"));
+    if (pb.kunden > 0) stats.push(bonusWert("Kundenzufriedenheit", "+" + zahlText(pb.kunden), "pro Wunsch"));
+    if (pb.paar > 0) stats.push(bonusWert("Paar-Chance", "+" + Math.round(pb.paar * 100) + " %", "auf Wünsche"));
+    if (pb.selten > 0) stats.push(bonusWert("Selten-Chance", "+" + Math.round(pb.selten * 100) + " %", "auf Wünsche"));
+    if (pb.zusatz > 0) stats.push(bonusWert("Zusatzverkauf", Math.round(pb.zusatz * 100) + " %", "Chance"));
+    if (pb.event > 0) stats.push(bonusWert("Ereignisgeld", "+" + Math.round(pb.event * 100) + " %", "bei Ereignissen"));
+    if (stats.length) teile.push("<div class='bonus-grid'>" + stats.join("") + "</div>");
+    if (pb.cooldown > 0 || pb.cooldownHand > 0 || pb.cooldownExtra > 0) {
+      teile.push("<div class='bonus-zeiten'>" +
+        "<span>Abklingzeit Handarbeit <b>" + RL.formatDauer(w.cooldownBasis) + " → " + RL.formatDauer(w.cooldownHand) + "</b>" +
+        (w.cooldownErsparnisHand > 0 ? "<em>−" + RL.formatDauer(w.cooldownErsparnisHand) + "</em>" : "") + "</span>" +
+        "<span>Abklingzeit Zusatzgeschäft <b>" + RL.formatDauer(w.cooldownBasis) + " → " + RL.formatDauer(w.cooldownExtra) + "</b>" +
+        (w.cooldownErsparnisExtra > 0 ? "<em>−" + RL.formatDauer(w.cooldownErsparnisExtra) + "</em>" : "") + "</span></div>");
+    }
     if (pb.produkte.length) {
       teile.push("<div class='bonus-chips'>");
       for (var i = 0; i < pb.produkte.length; i++) {
@@ -1666,11 +2339,9 @@
             RL.formatDauer(rest) + "</i></em>" : "") + "</span>");
       }
       teile.push("</div>");
-    } else {
-      teile.push("<div class='leer'>Kaufe unten ein Produkt. Schon eine Flasche Gleitgel verändert die Abklingzeit.</div>");
     }
     if (pb.sets.length) {
-      teile.push("<div class='bonus-sets'><span>Set-Boni:</span>");
+      teile.push("<div class='bonus-sets'><span>Komplette Sets:</span>");
       for (i = 0; i < pb.sets.length; i++) teile.push("<b>" + esc(pb.sets[i].def.name) + "</b>");
       teile.push("</div>");
     }
@@ -1685,118 +2356,297 @@
   function baueProdukt(p, jetzt) {
     var bestand = RL.produktBestand(s, p.id);
     var max = RL.produktMax(p);
-    var frei = RL.fachFrei(s, p.regal);
     var preis = RL.sortimentKaufPreis(p.id, jetzt, s.stufe, s);
     var angebot = RL.istTagesAngebot(p.id, jetzt, s.stufe);
-    var gesperrt = p.ab && s.stufe < p.ab;
     var lieferEnde = s.lieferungen && s.lieferungen[p.id] ? s.lieferungen[p.id] : 0;
     var lieferRest = Math.max(0, Math.ceil((lieferEnde - jetzt) / 1000));
     var neuEnde = s.neuheitBis && s.neuheitBis[p.id] ? s.neuheitBis[p.id] : 0;
     var neuRest = Math.max(0, Math.ceil((neuEnde - jetzt) / 1000));
     var aktiv = bestand > 0;
-    var effekte = RL.effektWorte(p);
-    var sets = setNamenFuer(p);
     var voll = bestand >= max;
-    var kaufbar = !gesperrt && !voll && frei > 0 && lieferRest <= 0;
+    var belegt = RL.fachBelegt(s);
+    var lagerMax = RL.fachMax(s);
+    var lagerVoll = RL.fachFrei(s) < 1;
+    var fachPreis = RL.fachKosten(s);
+    var gewinn = Math.max(0, p.verkauf - preis);
+    var status;
+    if (voll) status = "Sorte voll (" + bestand + " von " + max + ") · erst über Sonderwunsch verkaufen";
+    else if (lieferRest > 0) status = "Nächste Lieferung in <b data-liefer-rest='" + lieferEnde + "'>" + RL.formatDauer(lieferRest) + "</b>";
+    else if (neuRest > 0) status = "Neuheit: Boni ×2 noch <b data-neuheit-rest='" + neuEnde + "'>" + RL.formatDauer(neuRest) + "</b>";
+    else if (lagerVoll) status = "Lager voll (" + belegt + " von " + lagerMax + " Fächern) · ein neues Fach schafft " + RL.FACH_AUSBAU_PLAETZE + " Plätze";
+    else if (aktiv) status = "Aktiv im Sortiment · Boni laufen";
+    else status = "Noch nicht im Sortiment";
     var teile = [];
-    teile.push("<article class='karte produkt-karte" + (aktiv ? " aktiv" : "") + (gesperrt ? " gesperrt" : "") + "'>");
-    teile.push("<div class='k-kopf'><div><div class='k-name'>" +
-      (window.RG ? "<span class='produkt-symbol'>" + RG.produkt(p.regal) + "</span>" : "") +
-      esc(p.name) + "</div>" +
-      "<span class='k-rolle'>" + esc(p.kategorie) + "</span></div>" +
-      "<span class='k-badge" + (aktiv ? "" : " aus") + "'>" + bestand + " / " + max + "</span></div>");
-    teile.push("<div class='produkt-marken'>");
-    teile.push("<span class='p-marke" + (aktiv ? " an" : "") + "'>" + (aktiv ? "Bonus aktiv" : "Bonus inaktiv") + "</span>");
-    if (p.selten) teile.push("<span class='p-marke selten'>SELTEN</span>");
-    if (angebot) teile.push("<span class='p-marke angebot'>−20 % EINKAUF</span>");
-    if (gesperrt) teile.push("<span class='p-marke gesperrt'>ab Stufe " + p.ab + "</span>");
+    teile.push("<article class='karte pk-karte" + (aktiv ? " aktiv" : "") + "' " +
+      katStil(p.kategorie) + " data-produkt-karte='" + esc(p.id) + "' data-produkt-bestand='" + bestand + "' data-produkt-max='" + max + "'>");
+    teile.push("<div class='pk-bild' title='Bernd: „" + attr(p.kommentar) + "“'>");
+    teile.push(window.RG ? "<span class='pk-icon'>" + RG.sortimentBild(p.id) + "</span>" : "");
+    teile.push("<span class='pk-flaggen'>");
+    if (p.selten) teile.push("<span class='pk-flagge selten'>SELTEN</span>");
+    if (angebot) teile.push("<span class='pk-flagge angebot'>−20 % EINKAUF</span>");
+    teile.push("</span>");
+    teile.push("<span class='pk-lager" + (voll ? " voll" : (aktiv ? "" : " leer")) + "' title='Lagerbestand: " +
+      bestand + " Stück von höchstens " + max + "'>" + bestand + " Stück</span></div>");
+    teile.push("<span class='pk-kat'>" + esc(katAnzeige(p.kategorie)) + "</span>");
+    teile.push("<h3 class='pk-name' title='" + attr(p.name) + "'>" + esc(p.name) + "</h3>");
+    teile.push("<div class='pk-effekt'>" + esc(produktKurz(p)) + "</div>");
+    teile.push("<div class='pk-preise'>");
+    teile.push("<div class='pk-preis-spalte'><span>Einkauf</span><b>" +
+      (angebot ? "<s>" + RL.formatGeld(p.einkauf) + "</s> " : "") + RL.formatGeld(preis) + "</b></div>");
+    teile.push("<div class='pk-preis-spalte verkauf'><span>Verkauf</span><b>" + RL.formatGeld(p.verkauf) + "</b></div>");
     teile.push("</div>");
-    teile.push("<details class='akte' data-akte='produkt:" + p.id + "'><summary>Beschreibung, Boni &amp; Sets</summary>");
-    teile.push("<p class='k-text produkt-text'>" + esc(p.kommentar) + "</p>");
-    teile.push("<div class='produkt-boni'><span>Boni:</span> " + (effekte.length ? esc(effekte.join(" · ")) : "keine") + "</div>");
-    teile.push("<div class='produkt-dauer'>Dauerhaft bei Bestand · Neuheit 3 Min. ×2 · Bonus endet bei 0 Stück</div>");
-    if (sets.length) teile.push("<div class='produkt-sets'>Set: " + esc(sets.join(" · ")) + "</div>");
-    teile.push("</details>");
-    teile.push("<div class='produkt-preise'><span>Einkauf <b>" +
-      (angebot ? "<s>" + RL.formatGeld(p.einkauf) + "</s> " : "") + RL.formatGeld(preis) + "</b></span>" +
-      "<span>Wunschverkauf <b>" + RL.formatGeld(p.verkauf) + "</b></span>" +
-      "<span>Marge <b>+" + RL.formatGeld(p.verkauf - p.einkauf) + "</b></span>" +
-      "<span>Nachfrage <b>" + nachfrageText(p.nachfrage) + "</b></span>" +
-      "<span>Verkauft <b>" + Math.round(zahl(s.verkauft && s.verkauft[p.id], 0)) + "×</b></span></div>");
-    teile.push("<div class='produkt-lager'><span>Fach " + RL.fachBelegt(s, p.regal) + " / " + RL.fachMax(s) + "</span>" +
-      "<span>Lager <b>" + bestand + " / " + max + "</b></span></div>");
-    teile.push("<div class='produkt-balken'><i style='width:" + Math.round(bestand / max * 100) + "%'></i></div>");
-    if (neuRest > 0) teile.push("<div class='produkt-neuheit'>Neuheit ×2 · noch <b data-neuheit-rest='" + neuEnde + "'>" + RL.formatDauer(neuRest) + "</b></div>");
-    if (lieferRest > 0) teile.push("<div class='produkt-lieferung'>Nächste Lieferung in <b data-liefer-rest='" + lieferEnde + "'>" + RL.formatDauer(lieferRest) + "</b></div>");
-    teile.push("<div class='k-kauf'>");
-    if (gesperrt) teile.push("<button class='knopf' disabled>Erst ab Stufe " + p.ab + "</button>");
-    else if (voll) teile.push("<button class='knopf' disabled>Produktregal voll</button>");
-    else if (lieferRest > 0) teile.push("<button class='knopf' disabled>Lieferung unterwegs</button>");
-    else if (frei < 1) teile.push("<button class='knopf' disabled>Kein Fach frei</button>");
-    else teile.push("<button class='knopf kauf' data-produkt='" + p.id + "' data-kosten='" + preis + "'>Einkaufen · " + RL.formatGeld(preis) + "</button>");
+    teile.push("<div class='pk-gewinn'>Gewinn je Stück <b>+" + RL.formatGeld(gewinn) + "</b> · Nachfrage <b>" +
+      nachfrageText(p.nachfrage) + "</b></div>");
+    teile.push("<div class='pk-bestand'><div class='pk-balken'><i style='width:" +
+      Math.round(Math.min(max, bestand) / max * 100) + "%'></i></div>" +
+      "<div class='pk-bestand-text'><span>Lagerbestand <b>" + bestand + " Stück</b> · belegt <b>" + bestand + " " +
+      (bestand === 1 ? "Fach" : "Fächer") + "</b></span><span>max. " + max + " pro Sorte</span></div></div>");
+    teile.push("<div class='pk-status'>" + status + "</div>");
+    teile.push("<div class='pk-fuss'>");
+    if (voll) {
+      teile.push("<button class='knopf pk-btn' disabled>Sorte voll (" + bestand + " von " + max + ")</button>");
+      teile.push("<span class='pk-hinweis'>Erst über einen Sonderwunsch 1 Stück verkaufen.</span>");
+    } else if (lieferRest > 0) {
+      teile.push("<button class='knopf pk-btn' disabled>Lieferung läuft</button>");
+    } else if (lagerVoll) {
+      teile.push("<button class='knopf kauf pk-btn' data-fach-kaufen='1' data-kosten='" + fachPreis + "'>" +
+        "Lagerfach kaufen · " + RL.formatGeld(fachPreis) + "</button>");
+      teile.push("<span class='pk-hinweis'>+" + RL.FACH_AUSBAU_PLAETZE + " Fächer · danach dieses Produkt kaufen.</span>");
+    } else {
+      teile.push("<button class='knopf kauf pk-btn' data-produkt='" + esc(p.id) + "' data-kosten='" + preis + "'>" +
+        (bestand > 0 ? "Nachbestellen" : "Kaufen") + " · " + RL.formatGeld(preis) + "</button>");
+      if (!aktiv) teile.push("<span class='pk-hinweis'>Kaufen legt 1 Stück ins Lager.</span>");
+    }
     teile.push("</div></article>");
     return teile.join("");
   }
 
-  function baueSets() {
-    var teile = ["<div class='abschnitt'><h2>Set-Kombinationen</h2><span>Produkte kombinieren, Kundenwünsche mit Set-Bonus erfüllen</span></div>"];
-    teile.push("<div class='set-grid'>");
+  function baueSets(jetzt) {
+    var teile = ["<div class='abschnitt'><h2>Set-Kombinationen</h2><span>Beide Teile im Lager = Set-Bonus aktiv</span></div>"];
+    teile.push("<p class='lager-tipp'>Jedes Set besteht aus zwei Produkten. Sind beide im Lager, läuft der Set-Bonus zusätzlich. Fehlende Teile kannst du hier direkt in einem Schritt kaufen.</p>");
+    teile.push("<div class='set-grid neu'>");
+    var frei = RL.fachFrei(s);
+    var fachPreis = RL.fachKosten(s);
     for (var i = 0; i < RL.SETS.length; i++) {
       var set = RL.SETS[i];
       var aktiv = RL.setAktiv(s, set);
+      var fehlende = fehlendeProdukte(set.teile);
       var fehlt = [];
-      for (var k = 0; k < set.teile.length; k++) if (RL.produktBestand(s, set.teile[k]) < 1) {
-        var p = RL.sortimentDef(set.teile[k]);
-        if (p) fehlt.push(p.name);
+      for (var k = 0; k < fehlende.length; k++) fehlt.push(fehlende[k].name);
+      var kaufSumme = kaufSummeFuer(fehlende, jetzt);
+      teile.push("<article class='set-karte neu" + (aktiv ? " aktiv" : "") + "' data-set-karte='" + esc(set.id) + "'>");
+      teile.push("<div class='set-bilder'>");
+      for (k = 0; k < set.teile.length; k++) {
+        if (k > 0) teile.push("<span class='set-plus' aria-hidden='true'>+</span>");
+        if (window.RG) teile.push("<span class='set-bild'>" + RG.sortimentBild(set.teile[k]) + "</span>");
       }
-      teile.push("<article class='set-karte" + (aktiv ? " aktiv" : "") + "'>");
-      teile.push("<div class='set-kopf'><b>" + esc(set.name) + "</b><span>" + (aktiv ? "AKTIV" : "unvollständig") + "</span></div>");
-      teile.push("<p>" + esc(set.text) + "</p>");
-      teile.push("<div class='set-teile'>" + esc(set.teile.map(function (id) {
-        var x = RL.sortimentDef(id);
-        return x ? x.name : id;
-      }).join(" + ")) + "</div>");
+      teile.push("</div>");
+      teile.push("<div class='set-kopf'><b>" + esc(set.name) + "</b><span>" +
+        (aktiv ? "AKTIV" : "unvollständig") + "</span></div>");
+      teile.push("<p class='set-text'>" + esc(set.text) + "</p>");
+      teile.push("<div class='set-teile neu'>");
+      for (k = 0; k < set.teile.length; k++) {
+        var da = RL.produktBestand(s, set.teile[k]) > 0;
+        var x = RL.sortimentDef(set.teile[k]);
+        teile.push("<span class='set-teil " + (da ? "da" : "fehlt") + "'>" + (da ? "✓ " : "○ ") +
+          esc(x ? x.name : set.teile[k]) + (da ? " · im Lager" : " · fehlt") + "</span>");
+      }
+      teile.push("</div>");
       var wunschBonus = set.wunschBonus + (set.effekt && set.effekt.wunsch ? set.effekt.wunsch : 0);
       teile.push("<div class='set-wirkung'>" + esc(RL.setWirkungText(set)) +
         " · Wunsch-Bonus +" + Math.round(wunschBonus * 100) + " %</div>");
-      if (fehlt.length) teile.push("<div class='set-fehlt'>Fehlt: " + esc(fehlt.join(" + ")) + "</div>");
+      if (aktiv) {
+        teile.push("<div class='set-aktiv-hinweis'>Beide Teile im Lager – der Bonus läuft.</div>");
+      } else if (fehlt.length) {
+        if (frei < fehlende.length) {
+          var setFachFehlt = fehlende.length - frei;
+          teile.push("<div class='set-fehlt'>Fehlt: " + esc(fehlt.join(" + ")) + " · " +
+            (setFachFehlt === 1 ? "1 Fach zu wenig." : setFachFehlt + " Fächer zu wenig.") + "</div>");
+          teile.push("<button class='knopf kauf' data-fach-kaufen='1' data-kosten='" + fachPreis + "'>Lagerfach kaufen · " + RL.formatGeld(fachPreis) + "</button>");
+        } else {
+          teile.push("<div class='set-fehlt'>Fehlt: " + esc(fehlt.join(" + ")) + "</div>");
+          teile.push("<button class='knopf kauf' data-set-kaufen='" + esc(set.id) + "' data-kosten='" + kaufSumme + "'>Fehlende Teile kaufen · " + RL.formatGeld(kaufSumme) + "</button>");
+        }
+      }
       teile.push("</article>");
     }
     teile.push("</div>");
     return teile.join("");
   }
 
-  /* Der Laden als eigener Geschäftszweig: Kasse, Regalwert, Nachbestellung. */
-  function baueLadenkasse(w, jetzt) {
-    var liste = RL.bestellListe(s, jetzt);
-    var frei = RL.fachMax(s);
-    for (var k = 0; k < RL.LAGER.length; k++) frei = Math.min(frei, RL.fachFrei(s, RL.LAGER[k].id));
-    var summe = 0, namen = [];
-    for (var i = 0; i < liste.length; i++) {
-      summe += liste[i].preis;
-      if (i < 4) namen.push(esc(liste[i].def.name));
+  function baueSortiment(jetzt) {
+    var w = RL.werte(s);
+    if (ladenKategorie !== "alle" && !KAT_FARBEN[ladenKategorie]) ladenKategorie = "alle";
+    var aktiv = RL.sortimentAktiv(s);
+    var lagerBelegt = RL.fachBelegt(s);
+    var lagerMax = RL.fachMax(s);
+    var lagerFrei = RL.fachFrei(s);
+    var fachPreis = RL.fachKosten(s);
+    var nachMax = lagerMax + RL.FACH_AUSBAU_PLAETZE;
+    var nachFrei = Math.max(0, nachMax - lagerBelegt);
+    var angebotIds = RL.tagesAngebotIds(jetzt, s.stufe);
+    var basis = ladenKategorie === "alle" ? RL.SORTIMENT : produkteDerKategorie(ladenKategorie);
+    var nLager = 0, nAngebot = 0;
+    for (var c = 0; c < basis.length; c++) {
+      if (RL.produktBestand(s, basis[c].id) > 0) nLager++;
+      if (angebotIds.indexOf(basis[c].id) >= 0) nAngebot++;
     }
+    var nFehlt = basis.length - nLager;
+    var gefiltert = [];
+    for (var q = 0; q < basis.length; q++) {
+      var pq = basis[q];
+      var hat = RL.produktBestand(s, pq.id) > 0;
+      if (ladenAnsicht === "lager" && !hat) continue;
+      if (ladenAnsicht === "fehlt" && hat) continue;
+      if (ladenAnsicht === "angebot" && angebotIds.indexOf(pq.id) < 0) continue;
+      gefiltert.push(pq);
+    }
+    if (ladenLimit < 12) ladenLimit = 12;
+    var sichtbar = gefiltert.slice(0, ladenLimit);
+    var teile = [];
+    teile.push("<section class='lagerfach-panel' data-lagerfach-panel data-lager-max='" + lagerMax +
+      "' data-lager-belegt='" + lagerBelegt + "' data-lager-frei='" + lagerFrei + "'>");
+    teile.push("<div class='lagerfach-info'><span class='eyebrow'>LAGERFÄCHER</span>" +
+      "<h3>" + lagerBelegt + " von " + lagerMax + " Fächern belegt · " + lagerFrei + " frei</h3>" +
+      "<div class='lager-balken lagerfach-balken'><i style='width:" +
+      Math.round(Math.min(lagerMax, lagerBelegt) / Math.max(1, lagerMax) * 100) + "%'></i></div>" +
+      "<p><b>1 Fach = 1 Produktstück.</b> Zusätzlich gilt pro Sorte ein eigenes Limit: normal 4 Stück, seltene Ware 2 Stück. " +
+      "Alle freien Fächer können von jedem Produkt genutzt werden.</p>");
+    if (lagerFrei < 1) {
+      teile.push("<p class='lagerfach-hinweis voll'>Alle Fächer sind belegt. Kaufe ein Lagerfach dazu oder erfülle einen Sonderwunsch – " +
+        "dabei verkaufst du 1 Stück aus dem Lager und schaffst wieder Platz.</p>");
+    }
+    if (lagerBelegt > lagerMax) {
+      teile.push("<p class='lagerfach-hinweis voll'>Überbestand aus einem alten Spielstand: " + lagerBelegt + " Stück bei " + lagerMax +
+        " Fächern. Der Bestand bleibt erhalten; nach Verkäufen kannst du wieder nachkaufen.</p>");
+    }
+    teile.push("</div><div class='lagerfach-kauf'><span class='lagerfach-plus'>Nächstes Lagerfach: <b>+" + RL.FACH_AUSBAU_PLAETZE + " Fächer</b></span>" +
+      "<button type='button' class='knopf kauf' data-fach-kaufen='1' data-kosten='" + fachPreis + "'>" +
+      "Lagerfach kaufen · " + RL.formatGeld(fachPreis) + "</button>" +
+      "<small>Danach: <b>" + nachMax + " Fächer</b> · " + nachFrei + " frei</small>" +
+      "<small class='lagerfach-vitrine'>Größere Erweiterung: Beleuchtete Produktvitrine mit +16 Fächern im Haus-Ausbau.</small></div></section>");
+
+    teile.push("<section class='shop-hero comic-panel'><div class='shop-hero-text'><span class='eyebrow'>SEXSHOP ROSA · DEIN LADEN</span>" +
+      "<h2>Was darf’s heute sein?</h2><p>Produkt kaufen, ins Lager legen, verkaufen: Laufkundschaft zahlt laufend Umsatz. " +
+      "Ein Sonderwunsch verkauft 1 Stück aus deinem Lager zum höheren Wunschpreis.</p></div>" +
+      "<div class='shop-hero-zahlen hero-zahlen'>" +
+      "<div><span>Ladenumsatz</span><b>" + RL.formatGeld(w.ladenStunde) + "/h</b><small>automatisch durch Laufkundschaft</small></div>" +
+      "<div><span>Lagerbestand</span><b>" + lagerBelegt + " Stück</b><small>in " + aktiv + (aktiv === 1 ? " Produkt" : " Produkten") + "</small></div>" +
+      "<div><span>Freie Fächer</span><b>" + lagerFrei + " von " + lagerMax + "</b><small>Lagerkapazität: " + lagerMax + " Fächer</small></div>" +
+      "<div><span>Aktive Produkte</span><b>" + aktiv + " von " + RL.SORTIMENT.length + "</b><small>Boni laufen, solange Vorrat da ist</small></div></div></section>");
+
+    teile.push(baueTagesangebot(jetzt));
+    teile.push(baueKundenwunsch(jetzt));
+
+    var kats = produktKategorien();
+    teile.push("<section class='shop-regal'>");
+    teile.push("<div class='regal-kopf'><div><span class='eyebrow'>PRODUKTE</span><h2>" +
+      (ladenKategorie === "alle" ? "Produktsortiment" : esc(katAnzeige(ladenKategorie))) + "</h2><p>" +
+      (ladenKategorie === "alle" ? "Wähle eine Kategorie oder filtere nach Bestand. Jede Karte zeigt Einkauf, Verkauf, Gewinn und Lagerplatz." :
+        esc(KAT_TEXTE[ladenKategorie] || "")) +
+      "</p></div><span class='regal-anzahl'>" + Math.min(ladenLimit, gefiltert.length) + " von " + gefiltert.length +
+      " Produkten</span></div>");
+    teile.push("<div class='shop-ansichten' role='group' aria-label='Produktansicht'>");
+    teile.push("<button type='button' class='shop-ansicht" + (ladenAnsicht === "alle" ? " aktiv" : "") +
+      "' data-laden-ansicht='alle'>Alle <b>" + basis.length + "</b></button>");
+    teile.push("<button type='button' class='shop-ansicht" + (ladenAnsicht === "lager" ? " aktiv" : "") +
+      "' data-laden-ansicht='lager'>Im Lager <b>" + nLager + "</b></button>");
+    teile.push("<button type='button' class='shop-ansicht" + (ladenAnsicht === "fehlt" ? " aktiv" : "") +
+      "' data-laden-ansicht='fehlt'>Fehlt <b>" + nFehlt + "</b></button>");
+    teile.push("<button type='button' class='shop-ansicht" + (ladenAnsicht === "angebot" ? " aktiv" : "") +
+      "' data-laden-ansicht='angebot'>Im Angebot <b>" + nAngebot + "</b></button>");
+    teile.push("</div>");
+    teile.push("<div class='shop-kats' role='group' aria-label='Produktkategorien'>");
+    teile.push("<button type='button' class='shop-kat" + (ladenKategorie === "alle" ? " aktiv" : "") +
+      "' data-kat-filter='alle'>Alle Kategorien <b>" + RL.SORTIMENT.length + "</b></button>");
+    for (var k = 0; k < kats.length; k++) {
+      var kat = kats[k];
+      var anzahl = produkteDerKategorie(kat).length;
+      if (!anzahl) continue;
+      var farbe = KAT_FARBEN[kat] || ["#fff3d6", "#b86e0a"];
+      teile.push("<button type='button' class='shop-kat" + (ladenKategorie === kat ? " aktiv" : "") +
+        (kat === "Sonderanfertigungen & Luxus" ? " sonder" : "") + "' style='--kat-akzent:" + farbe[1] +
+        ";--kat-bg:" + farbe[0] + "' data-kat-filter='" + attr(kat) + "'><i aria-hidden='true'></i>" +
+        esc(katAnzeige(kat)) + " <b>" + anzahl + "</b></button>");
+    }
+    teile.push("</div>");
+    if (!gefiltert.length) {
+      teile.push("<div class='laden-leer'><p>Keine Produkte in dieser Auswahl.</p>" +
+        "<button type='button' class='knopf klein' data-laden-reset='1'>Alle Produkte zeigen</button></div>");
+    } else {
+      teile.push("<div class='pk-grid'>");
+      for (var i = 0; i < sichtbar.length; i++) teile.push(baueProdukt(sichtbar[i], jetzt));
+      teile.push("</div>");
+      if (gefiltert.length > ladenLimit) {
+        teile.push("<div class='laden-mehr'><button type='button' class='knopf klein' data-laden-mehr='1'>Weitere " +
+          Math.min(12, gefiltert.length - ladenLimit) + " Produkte anzeigen (" + ladenLimit + " von " + gefiltert.length + ")</button></div>");
+      }
+    }
+    teile.push("</section>");
+    return teile.join("");
+  }
+
+  function baueGrundware(w) {
+    var teile = [];
+    var maxLager = RL.lagerMax(s);
+    var bonusGesamt = String(Math.round((w.lagerFaktor - 1) * 1000) / 10).replace(".", ",");
+    teile.push("<div class='abschnitt'><h2>Grundware</h2><span>" + RL.lagerAnzahl(s) + " von " +
+      (RL.LAGER.length * maxLager) + " Einheiten · Einnahmenbonus +" + bonusGesamt + " %</span></div>");
+    teile.push("<p class='lager-tipp'>Grundware ist der Vorrat für Laufkundschaft und belegt <b>keine</b> Produkt-Lagerfächer. " +
+      "Jedes der vier Grundregale bringt bis zu +3 % Einnahmen (voll ab 4 Einheiten). Produktboni laufen separat über dein Sortiment.</p>");
+    teile.push("<div class='karten'>");
+    for (var i = 0; i < RL.LAGER.length; i++) {
+      var def = RL.LAGER[i];
+      var menge = Math.round(zahl(s.lager && s.lager[def.id], 0));
+      var bonus = RL.lagerBonus(menge);
+      var bonusProzent = String(Math.round(bonus * 1000) / 10).replace(".", ",");
+      var kaufMenge = Math.min(def.paket, maxLager - menge);
+      var preis = RL.lagerKosten(s, def.id, menge);
+      var packText = kaufMenge < def.paket ? "Rest auffüllen (" + kaufMenge + ")" : def.paket + "er-Pack";
+      teile.push("<article class='karte lager-karte neu'>");
+      teile.push("<div class='lager-oben'>" + (window.RG ? "<span class='lager-bild'>" + RG.regalBild(def.id) + "</span>" : "") +
+        "<div class='lager-text'><div class='k-name'>" + esc(def.name) + "</div>" +
+        "<span class='k-rolle'>" + esc(def.text) + "</span></div>" +
+        "<span class='k-badge'>" + menge + " von " + maxLager + "</span></div>");
+      teile.push("<div class='lager-balken'><i style='width:" + Math.round(menge / maxLager * 100) + "%'></i></div>");
+      teile.push("<div class='k-werte'><span>" + esc(def.rolle) + " im Grundregal</span><span>Bonus <b>+" +
+        bonusProzent + " %</b> von max. +3 %</span></div>");
+      if (menge >= maxLager) {
+        teile.push("<div class='k-sperre'>Grundregal voll (" + maxLager + " von " + maxLager + " Einheiten).</div>");
+      } else {
+        teile.push("<div class='k-kauf'><button class='knopf kauf' data-lager='" + def.id +
+          "' data-kosten='" + preis + "'>" + packText + " · " + RL.formatGeld(preis) + "</button></div>");
+      }
+      teile.push("</article>");
+    }
+    teile.push("</div>");
+    return teile.join("");
+  }
+
+  /* Die Ladenkasse zeigt nur, was der Spieler für den Verkauf braucht. */
+  function baueLadenkasse(w, jetzt) {
+    var aktiv = RL.sortimentAktiv(s);
+    var offen = RL.SORTIMENT.length - aktiv;
     var teile = [];
     teile.push("<section class='karte laden-kasse'>");
     teile.push("<div class='laden-kopf'><div><span class='laden-auge'>SEXSHOP ROSA</span>" +
-      "<h3>" + (RL.berndLeiter(s) ? "Dein Laden" : "Bernds Laden") + "</h3><p>Offen, solange Ware im Regal steht: Marge, Nachfrage und Bestand " +
-      "bestimmen den Umsatz. Was ausverkauft ist, verkauft nichts – und was fehlt, bestellt Bernd nach.</p></div>" +
-      "<span class='k-badge'>" + RL.sortimentAktiv(s) + " von " + RL.SORTIMENT.length + " Sorten</span></div>");
+      "<h3>" + (RL.berndLeiter(s) ? "Dein Laden" : "Bernds Laden") + "</h3><p>Laufkundschaft kauft automatisch: " +
+      "Der Ladenumsatz hängt an Marge, Nachfrage und Bestand deiner Produkte. Sonderwünsche verkaufen zusätzlich " +
+      "1 Stück aus dem Lager zum Wunschpreis.</p></div>" +
+      "<span class='k-badge'>" + aktiv + (aktiv === 1 ? " aktives Produkt" : " aktive Produkte") + "</span></div>");
     teile.push("<div class='film-daten einkunft-zeile'>" +
       "<span>Ladenumsatz <b>" + RL.formatGeld(w.ladenStunde) + "/h</b></span>" +
-      "<span>Warenwert <b>" + RL.formatGeld(w.ladenWert) + "</b></span>" +
-      "<span>Kasse <b>" + RL.formatGeld(zahl(s.ladenEinnahmen, 0)) + "</b></span>" +
-      "<span>Verkauft <b>" + w.verkauft + " Stück</b></span>" +
-      "<span>Verkaufsfaktor <b>×" + (Math.round(w.verkaufFaktor * 100) / 100) + "</b></span>" +
-      "<span>Engstelle <b>" + frei + " Fach" + (frei === 1 ? "" : "e") + " frei</b></span></div>");
-    if (liste.length) {
-      teile.push("<div class='laden-bestell'><div><b>" + liste.length + " Sorte" +
-        (liste.length === 1 ? "" : "n") + " ausverkauft</b><small>" + namen.join(" · ") +
-        (liste.length > 4 ? " …" : "") + "</small></div>" +
-        "<button class='knopf klein kauf' data-nachbestellen='1' data-kosten='" + summe + "'>" +
-        "Nachbestellen · ab " + RL.formatGeld(summe) + "</button></div>");
+      "<span>Warenwert im Lager <b>" + RL.formatGeld(w.ladenWert) + "</b></span>" +
+      "<span>Ladeneinnahmen bisher <b>" + RL.formatGeld(zahl(s.ladenEinnahmen, 0)) + "</b></span>" +
+      "<span>Über Sonderwünsche verkauft <b>" + w.verkauft + " Stück</b></span>" +
+      (w.verkaufFaktor > 1.0001 ? "<span>Ladenbonus aus Ausbau <b>+" + Math.round((w.verkaufFaktor - 1) * 100) + " %</b></span>" : "") +
+      "</div>");
+    if (offen > 0) {
+      teile.push("<div class='laden-bestell ruhig'><div><b>" + offen + " Produkte fehlen noch im Sortiment</b>" +
+        "<small>Kaufe sie im Sortiment gezielt nach – dort siehst du Einkauf, Verkauf und Gewinn je Stück.</small></div>" +
+        "<button type='button' class='knopf klein' data-untertab-gehe='sortiment' data-ansicht-ziel='fehlt'>Fehlende ansehen</button></div>");
     } else {
-      teile.push("<div class='laden-bestell ruhig'><div><b>Alle Sorten im Regal</b>" +
+      teile.push("<div class='laden-bestell ruhig'><div><b>Alle Produkte sind im Sortiment</b>" +
         "<small>Bernd hat nichts zu bestellen und tut so, als wäre das eine Leistung.</small></div></div>");
     }
     teile.push("</section>");
@@ -1812,7 +2662,7 @@
       (info.offen ? esc(info.name) + " · " + info.belegt + " / " + info.plaetze +
         " Sorten · " + RL.formatGeld(info.umsatz) + "/h · Risiko " +
         Math.round(info.risiko * 100) + " %"
-        : "verschlossen · braucht Stufe, Ruf und einen Chef mit Erfahrung") + "</span></div>");
+        : "verschlossen · braucht Sexshop, Büro, Ruf und Ware im Laden") + "</span></div>");
 
     if (!info.offen) {
       if (window.RG) teile.push(rgStreifen(RG.schwarz(false), "Ein Fach, das es nicht gibt",
@@ -1853,7 +2703,7 @@
     teile.push("</article>");
     teile.push("</div>");
     teile.push("<div class='ux-sec' data-ux-sec='sicherheit'>");
-    teile.push("<div class='abschnitt'><h2>Sicherheit & Ausbau</h2><span>Alarmanlage, Stufen, Risiko</span></div>");
+    teile.push("<div class='abschnitt'><h2>Sicherheit & Ausbau</h2><span>Alarmanlage, Ausbau, Risiko</span></div>");
     teile.push("<div class='schwarz-knoepfe'>");
     if (info.naechste) {
       teile.push("<button class='knopf klein kauf' data-schwarz-ausbau='1' data-kosten='" +
@@ -1935,21 +2785,31 @@
     if (!RL.sexshopBesitz(s)) return baueSexshopVorBesitz();
     var w = RL.werte(s);
     letzterLadenTag = Math.floor(jetzt / 86400000);
-    var pb = w.produktBoni;
     var laune = Math.round(zahl(s.laune, 72));
     var kunden = Math.round(zahl(s.kundenzufriedenheit, 68));
     var teile = [];
-    teile.push("<div class='ux-sec' data-ux-sec='theke'>");
+
+    teile.push("<div class='ux-sec' data-ux-sec='sortiment'>");
     teile.push("<div class='shop-kauf'><span>Kondome für die eigene Arbeit · Vorrat <b>" +
       RL.formatZahl(s.kondome) + "</b> · Viererpack <b>5 €</b></span>" +
       "<button type='button' class='knopf klein kauf' data-kondome-kaufen='1'>Nachkaufen</button></div>");
-    teile.push(baueTagesangebot(jetzt));
+    teile.push(baueSortiment(jetzt));
+    teile.push("</div>");
+
+    teile.push("<div class='ux-sec' data-ux-sec='theke'>");
+    if (s.wunsch) {
+      var wset = s.wunsch.set ? RL.setDef(s.wunsch.set) : null;
+      var wp = RL.wunschPreis(s, s.wunsch, jetzt);
+      teile.push("<div class='shop-wunsch-zeiger'><span>" +
+        (wset ? "Eine Sammelbestellung („" + esc(wset.name) + "“) wartet im Sortiment: 1 Paket verkaufen bringt +" + RL.formatGeld(wp.gesamt) + "."
+          : "Ein Sonderwunsch wartet im Sortiment: 1 Stück verkaufen bringt +" + RL.formatGeld(wp.gesamt) + ".") +
+        "</span><button type='button' class='knopf klein' data-untertab-gehe='sortiment' data-zum-wunsch='1'>Zum Wunsch</button></div>");
+    }
     teile.push(baueLadenkasse(w, jetzt));
     if (window.RG) teile.push(rgStreifen(RG.laden(Math.min(2, Math.max(0, zahl(s.standorte, 1) - 1))), "Laden und Lager",
       "Theke, Regale, Bernd. Das Schild am Lager sagt „Inventur“, die Kisten sagen etwas anderes."));
-    teile.push("<div class='abschnitt'><h2>Laden & Lager</h2><span>" +
-      RL.lagerAnzahl(s) + " Grundware · " + RL.sortimentAktiv(s) + " Produkte aktiv · " +
-      RL.sortimentAnzahl(s) + " Produkteinheiten</span></div>");
+    teile.push("<div class='abschnitt'><h2>Deine Produktboni</h2><span>" +
+      RL.sortimentAktiv(s) + " aktive Produkte · " + RL.sortimentAnzahl(s) + " Stück im Lager</span></div>");
     teile.push(baueBonusPanel(w, jetzt));
 
     teile.push("<div class='bernd-karte'>");
@@ -1962,63 +2822,14 @@
     teile.push("<div class='bernd-wert'><span>Laune</span><i class='mini-balken'><b style='width:" + laune + "%'></b></i><em>" + laune + " %</em></div>");
     teile.push("<div class='bernd-wert'><span>Kunden</span><i class='mini-balken'><b style='width:" + kunden + "%'></b></i><em>" + kunden + " %</em></div>");
     teile.push("</div></div></div>");
-    teile.push(baueKundenwunsch());
+    teile.push("<p class='lager-tipp'>So läuft's: Produkt kaufen → Boni laufen, solange Vorrat da ist → Ladenumsatz läuft automatisch → " +
+      "Sonderwunsch verkauft 1 Stück mit Bonus. Nach dem Kauf sind Boni 3 Minuten doppelt so stark. Seltene Ware hat Lieferzeit; " +
+      "Tagesangebote wechseln um Mitternacht.</p>");
+    teile.push("</div>");
 
-    teile.push("<p class='lager-tipp'>Produktboni gelten dauerhaft, solange der Bestand reicht. Nach dem Kauf ist die Neuheit für 3 Minuten doppelt so stark. " +
-      "Seltene Ware wird nach dem Kauf erst wieder geliefert; Tagesangebote wechseln um Mitternacht. Dein Grundsortiment bleibt die breite Basis, die Produkte sind die feine Klinge.</p>");
-    teile.push("</div>");
-    teile.push("<div class='ux-sec' data-ux-sec='sortiment'>");
-    teile.push("<div class='abschnitt'><h2>Sortiment & Produktboni</h2><span>" + RL.SORTIMENT.length + " Artikel in " +
-      RL.SORTIMENT_KATEGORIEN.length + " Kategorien · " + RL.fachMax(s) + " Fächer je Regal</span></div>");
-    var kats = produktKategorien();
-    for (var k = 0; k < kats.length; k++) {
-      var liste = produkteDerKategorie(kats[k]);
-      if (!liste.length) continue;
-      teile.push("<details class='produkt-gruppe' data-akte='gruppe:" + esc(kats[k]) + "'><summary><b>" + esc(kats[k]) +
-        "</b><span>" + liste.length + " Artikel</span></summary>");
-      teile.push("<div class='karten produkt-karten'>");
-      for (var i = 0; i < liste.length; i++) teile.push(baueProdukt(liste[i], jetzt));
-      teile.push("</div></details>");
-    }
-
-    teile.push("</div>");
-    teile.push("<div class='ux-sec' data-ux-sec='sets'>");
-    teile.push(baueSets());
-    teile.push("</div>");
-    teile.push("<div class='ux-sec' data-ux-sec='grundware'>");
-
-    teile.push("<div class='abschnitt'><h2>Grundsortiment</h2><span>breite Basis für Laufkundschaft · " +
-      RL.lagerAnzahl(s) + " / " + (RL.LAGER.length * RL.lagerMax(s)) + " Einheiten · Regalbonus +" +
-      Math.round((w.lagerFaktor - 1) * 100) + " %</span></div>");
-    teile.push("<p class='lager-tipp'>Die vier Grundregale versorgen die Laufkundschaft und geben weiterhin einen Einnahmenbonus. " +
-      "Produktboni zählen separat und brauchen keinen Grundwarenbestand – nur ein freies Produktfach.</p>");
-    teile.push("<div class='karten'>");
-    for (i = 0; i < RL.LAGER.length; i++) {
-      var def = RL.LAGER[i];
-      var menge = Math.round(zahl(s.lager && s.lager[def.id], 0));
-      var maxLager = RL.lagerMax(s);
-      var bonus = RL.lagerBonus(menge);
-      var kaufMenge = Math.min(def.paket, maxLager - menge);
-      var preis = RL.lagerKosten(s, def.id, menge);
-      var packText = kaufMenge < def.paket ? "Auffüllen" : def.paket + "er-Pack";
-      var aktiveProdukte = 0;
-      for (var j = 0; j < RL.SORTIMENT.length; j++) if (RL.SORTIMENT[j].regal === def.id && RL.produktBestand(s, RL.SORTIMENT[j].id) > 0) aktiveProdukte++;
-      teile.push("<article class='karte lager-karte'>");
-      teile.push("<div class='k-kopf'><div><div class='k-name'>" + def.name + "</div>" +
-        "<span class='k-rolle'>" + def.text + "</span></div>" +
-        "<span class='k-badge'>" + menge + " / " + maxLager + "</span></div>");
-      teile.push("<div class='lager-balken'><i style='width:" + Math.round(menge / maxLager * 100) + "%'></i></div>");
-      teile.push("<div class='k-werte'><span>" + def.rolle + " im Regal · " + aktiveProdukte + " Produkte aktiv</span><span><b>+" +
-        Math.round(bonus * 100) + " %</b></span></div>");
-      if (menge >= maxLager) {
-        teile.push("<div class='k-sperre'>Grundregal voll – Bernd passt selbst kaum noch rein.</div>");
-      } else {
-        teile.push("<div class='k-kauf'><button class='knopf kauf' data-lager='" + def.id +
-          "' data-kosten='" + preis + "'>" + packText + " · " + RL.formatGeld(preis) + "</button></div>");
-      }
-      teile.push("</article>");
-    }
-    teile.push("</div>");
+    teile.push("<div class='ux-sec' data-ux-sec='lager'>");
+    teile.push(baueSets(jetzt));
+    teile.push(baueGrundware(w));
     teile.push("</div>");
     return teile.join("");
   }
@@ -2047,94 +2858,6 @@
       }
     }
     if (wechsel) neuZeichnen();
-  }
-
-  /* ----------------------------------------------------------------- Ausbau */
-  function baueAusbau() {
-    var w = RL.werte(s);
-    var naechste = RL.naechsteStufe(s);
-    var zimmer = Math.max(0, Math.round(zahl(s.zimmer, 0)));
-    var standorte = Math.max(0, Math.round(zahl(s.standorte, 0)));
-    var kap = Math.max(0, Math.round(zahl(w.kapazitaet, 0)));
-    var teile = [];
-
-    teile.push("<div class='karte entwicklung-karte'>");
-    teile.push("<div class='entwicklung-kopf'><span>ENTWICKLUNG</span><b>" +
-      (zimmer < 1 ? "Straßenarbeit" : zimmer + " eigene" + (zimmer === 1 ? "s" : "") + " Zimmer") + "</b></div>");
-    teile.push("<p class='entwicklung-jetzt'>" + (zimmer < 1
-      ? "Du hast kein Zimmer und keine eigenen Geschäftsräume. Du arbeitest auf der Straße und zahlst alles selbst."
-      : "Du besitzt " + zimmer + " Zimmer, " + standorte + " Zusatzstandorte und " + kap + " Betten. Weitere Zimmer und Gebäudestufen kommen einzeln dazu.") + "</p>");
-    if (zimmer < 1) {
-      var zk = RL.zimmerKosten(s);
-      teile.push("<div class='entwicklung-schritt'><b>Erster Ausbau · Kleine private Unterkunft</b>" +
-        "<span>Ein eigenes Zimmer, ein eigener Arbeitsplatz, ein Bett. Mehr ist es nicht – und genau das ist der Unterschied.</span>" +
-        "<button class='knopf kauf' data-zimmer='1' data-kosten='" + zk + "'>Zimmer kaufen · " +
-        RL.formatGeld(zk) + "</button></div>");
-    } else if (naechste) {
-      teile.push("<div class='entwicklung-schritt'><b>Nächste Gebäudestufe · " + naechste.name + "</b>" +
-        "<span>" + naechste.text + " · Einnahmen ×" + naechste.faktor + " statt ×" + w.stufe.faktor + ".</span>" +
-        "<button class='knopf kauf' data-stufe='1' data-kosten='" + naechste.kosten + "'>" +
-        "Gebäude ausbauen · " + RL.formatGeld(naechste.kosten) + "</button></div>");
-    } else {
-      teile.push("<div class='entwicklung-schritt'><b>Höchste Gebäudestufe erreicht.</b>" +
-        "<span>Jetzt zählen nur noch Standorte und Betten.</span></div>");
-    }
-    teile.push("<details class='akte'><summary>Gebäudestufen im Überblick</summary><div class='entwicklung-liste'>");
-    teile.push("<div class='entwicklung-punkt erreicht'><b>Ausgangslage</b><span>Straßenarbeit · kein Zimmer, kein Gebäude</span></div>");
-    for (var k = 1; k < RL.STUFEN.length; k++) {
-      var st = RL.STUFEN[k];
-      teile.push("<div class='entwicklung-punkt" + (s.stufe >= st.nr ? " erreicht" : "") + "'><b>" +
-        st.nr + ". " + st.name + "</b><span>" +
-        (s.stufe >= st.nr ? "erreicht" : RL.formatGeld(st.kosten)) + "</span></div>");
-    }
-    teile.push("</div></details></div>");
-
-    /* Standorte */
-    var standortPreis = RL.standortKosten(s);
-    teile.push("<div class='abschnitt'><h2>Zusatzstandorte</h2><span>" + standorte +
-      " · Faktor ×" + zahlKurz(w.standortFaktor) + "</span></div>");
-    teile.push("<div class='karten'><article class='karte'>");
-    teile.push("<div class='k-kopf'><div><div class='k-name'>Neuer Zusatzstandort</div>" +
-      "<span class='k-rolle'>Ein weiterer Arbeitsplatz · mit diskretem Hintereingang</span></div>" +
-      "<span class='k-badge'>×" + standorte + "</span></div>");
-    teile.push("<p class='k-text'>Jeder Zusatzstandort bringt ein Bett und erhöht alle Einnahmen um 5 %. " +
-      "Er ersetzt kein Zimmer, sondern kommt einzeln dazu.</p>");
-    teile.push("<div class='k-werte'><span>Nächster Zusatzstandort</span><span><b>" +
-      RL.formatGeld(standortPreis) + "</b></span></div>");
-    if (zimmer < 1) {
-      teile.push("<div class='k-sperre'>Erst ein eigenes Zimmer. Ein Zusatzstandort ist eine Erweiterung, kein Ersatz für die Straße.</div>");
-    } else {
-      teile.push("<div class='k-kauf'><button class='knopf kauf' data-standort='1' data-kosten='" +
-        standortPreis + "'>Zusatzstandort eröffnen · " + RL.formatGeld(standortPreis) + "</button></div>");
-    }
-    teile.push("</article></div>");
-
-    /* Upgrades */
-    teile.push("<div class='abschnitt'><h2>Verbesserungen mit Nebenwirkungen</h2><span>" +
-      RL.anzahlUpgrades(s) + " von " + RL.UPGRADES.length + " gekauft</span></div>");
-    teile.push("<div class='karten'>");
-    for (var i = 0; i < RL.UPGRADES.length; i++) {
-      var u = RL.UPGRADES[i];
-      var gekauft = !!s.upgrades[u.id];
-      var gesperrt = s.stufe < u.ab;
-      teile.push("<article class='karte" + (gekauft ? " fertig" : (gesperrt ? " gesperrt" : "")) + "'>");
-      teile.push("<div class='k-kopf'><div><div class='k-name'>" + u.name + "</div>" +
-        "<span class='k-rolle'>" + wirkungText(u) + "</span></div>" +
-        "<span class='k-badge" + (gekauft ? "" : " aus") + "'>" +
-        (gekauft ? "✓" : gesperrt ? "Stufe " + u.ab : "neu") + "</span></div>");
-      teile.push("<p class='k-text'>" + u.text + "</p>");
-      if (!gekauft && !gesperrt) {
-        teile.push("<div class='k-kauf'><button class='knopf kauf' data-upgrade='" + u.id +
-          "' data-kosten='" + u.preis + "'>Kaufen · " + RL.formatGeld(u.preis) + "</button></div>");
-      } else if (gekauft) {
-        teile.push("<div class='k-werte'><span>Läuft</span><span><b>aktiv</b></span></div>");
-      } else {
-        teile.push("<div class='k-sperre'>Gesperrt bis Stufe " + u.ab + "</div>");
-      }
-      teile.push("</article>");
-    }
-    teile.push("</div>");
-    return teile.join("");
   }
 
   /* ------------------------------------------------------------- Aufträge
@@ -2233,7 +2956,7 @@
     if (u.art === "einnahme") return "+" + Math.round((u.faktor - 1) * 100) + " % Einnahmen";
     if (u.art === "tempo") return "−" + Math.round((1 - u.faktor) * 100) + " % Wartezeit";
     if (u.art === "lager") return "+" + u.plaetze + " Plätze je Grundregal";
-    if (u.art === "fach") return "+" + u.plaetze + " Produktfächer je Regal";
+    if (u.art === "fach") return "+" + u.plaetze + " Lagerfächer";
     if (u.art === "verkauf") return "+" + Math.round((u.faktor - 1) * 100) + " % Ladenumsatz";
     if (u.art === "studio") return filmStudioText(u);
     return "+" + Math.round((u.faktor - 1) * 100) + " % Offline-Ertrag · +" + u.stunden + " h";
@@ -2246,17 +2969,15 @@
     var info = RL.chefInfo(s);
     var anteil = info.naechste ? info.naechste.anteil : 1;
     var text = info.naechste
-      ? (info.naechste.frei ? "Nächster Rang: " + info.naechste.name + " – bereit."
-        : "Nächster Rang: " + info.naechste.name + " · es fehlt: " + info.naechste.fehlt.join(" · ") + ".")
+      ? (info.naechste.frei ? "Nächster Status: " + info.naechste.name + " – erreicht, sobald der Betrieb es hergibt."
+        : "Nächster Status: " + info.naechste.name + " · es fehlt: " + info.naechste.fehlt.join(" · ") + ".")
       : "König der Nacht. Mehr Rang gibt es nicht, nur mehr Nacht.";
     return "<article class='karte karriere-karte' data-karriere>" +
-      "<div class='karriere-kopf'><span>KARRIERE</span><b data-chef-name>" + esc(info.name) +
-      "</b><em data-chef-xp>" + Math.round(info.xp) + " XP</em></div>" +
+      "<div class='karriere-kopf'><span>UNTERNEHMENSSTATUS</span><b data-chef-name>" + esc(info.name) +
+      "</b><em>automatisch</em></div>" +
       "<div class='karriere-balken'><b data-chef-balken style='transform:scaleX(" + anteil.toFixed(3) + ")'></b></div>" +
       "<p data-chef-faehig>" + esc(info.faehig + ": " + info.effekt) + "</p>" +
       "<p data-chef-fehlt>" + esc(text) + "</p>" +
-      "<button type='button' class='knopf kauf' data-chef-aufstieg='1'" +
-      (info.naechste && info.naechste.frei ? "" : " hidden") + ">Aufsteigen</button>" +
       "</article>";
   }
 
@@ -2446,7 +3167,8 @@
     else if (r.grund === "cast") toast(r.spruch || "Kein Darsteller frei – erst Personal einstellen.", "");
     else if (r.grund === "crew") toast(r.spruch || "Diese Kraft ist schon im Dreh oder nicht eingestellt.", "");
     else if (r.grund === "genre") toast("„" + (r.name || "Diese Produktion") +
-      "“ gibt es erst ab Ruf " + r.rufAb + " und Stufe " + r.ab + ".", "");
+      "“ gibt es erst ab Ruf " + r.rufAb + " – aktuell " + RL.firmenRuf(s) + ".", "");
+    else if (r.grund === "studio") toast("Für den Dreh fehlt noch: " + (r.fehlt || []).join(" · ") + ".", "");
     else if (r.grund === "vergeben") toast("Der Film ist schon verwertet. Ein zweites Mal zahlt niemand.", "");
     else if (r.grund === "bestand-voll") toast("Das Regal ist voll (" + r.bestand + " / " + r.max + "). Erst verkaufen, dann nachkaufen.", "");
     else if (r.grund === "fach") {
@@ -2454,7 +3176,6 @@
       toast("Kein Fach frei im Regal „" + regalName + "“ – erst Platz schaffen.", "");
     }
     else if (r.grund === "lieferung") toast("Lieferung unterwegs, noch " + RL.formatDauer(r.rest) + ".", "");
-    else if (r.grund === "gesperrt") toast("Gibt es erst ab Shop-Stufe " + r.ab + ".", "");
     else toast("Das kennt der Laden nicht. Bernd zuckt mit den Schultern.", "");
   }
 
@@ -2500,6 +3221,21 @@
     var verdient = RL.filmGesamtEinnahmen(s);
     var lizenzen = RL.filmLizenzAnzahl(s);
     var teile = [], i;
+    var bereit = RL.filmBereitInfo(s);
+    if (!bereit.bereit) {
+      var gJetzt = RL.gebaeudeAktuell(s);
+      return "<div class='ux-sec' data-ux-sec='dreh'><div class='abschnitt'><h2>ROSA PICTURES</h2><span>gesperrt · Studio und Technik fehlen</span></div>" +
+        "<article class='karte film-lock'><div class='k-kopf'><div><div class='k-name'>ROSA Pictures braucht ein Studio</div>" +
+        "<span class='k-rolle'>Ohne Fotostudio, Filmstudio und die passende Technik gibt es keine Produktionen.</span></div>" +
+        "<span class='k-badge aus'>GESPERRT</span></div>" +
+        (window.RG ? rgStreifen(RG.studio(0), "ROSA Pictures", "Noch steht hier kein Set. Kein Licht, keine Kamera, keine Aufnahme.") : "") +
+        "<p class='k-text'>Dein Betrieb ist " + esc(gJetzt.name) + ". Für Fotoshootings und Filme brauchst du echte Räume: erst ein Fotostudio, später ein Filmstudio, dazu Kamera und Licht.</p>" +
+        "<div class='k-sperre'>Es fehlt noch: <b>" + esc(bereit.fehlt.join(" · ")) + "</b></div>" +
+        "<p class='lager-tipp'>" + (bereit.hinweis ? esc(bereit.hinweis) + " " : "") +
+        "Räume und Ausstattung richtest du im Haus-Tab ein.</p>" +
+        "<div class='k-kauf'><button type='button' class='knopf kauf' data-gehe='haus' data-ziel='haus-grundriss'>Zum Grundriss</button>" +
+        "<button type='button' class='knopf klein' data-gehe='haus' data-ziel='haus-ausbau'>Ausstattung ansehen</button></div></article></div>";
+    }
     teile.push("<div class='ux-sec' data-ux-sec='dreh'>");
     var crew = RL.charakterListe(s), freiCast = [];
     for (i = 0; i < crew.length; i++) if (!crew[i].imDreh) freiCast.push(crew[i]);
@@ -2577,7 +3313,7 @@
     teile.push("<div class='abschnitt'><h2>Produktionsarten</h2><span>" +
       "Studio: +" + studio.qualitaet + " Qualität · ×" +
       (Math.round(studio.einnahme * 100) / 100) + " Lizenz · " +
-      "bessere Genres ab Ruf und Stufe</span></div>");
+      "bessere Genres ab Ruf</span></div>");
     teile.push("<div class='karten film-genres'>");
     for (i = 0; i < genres.length; i++) {
       var g = genres[i].def;
@@ -2595,9 +3331,7 @@
         "<span>Qualität <b>" + qb.min + "–" + qb.max + "</b></span>" +
         "<span>Lizenz <b>×" + (g.faktor.toString().replace(".", ",")) + "</b></span></div>");
       if (!frei) {
-        teile.push("<div class='k-sperre'>" + (genres[i].grund === "ruf"
-          ? "Erst ab Ruf " + g.rufAb + " – aktuell " + RL.firmenRuf(s) + "."
-          : "Erst ab Stufe " + g.ab + ".") + "</div>");
+        teile.push("<div class='k-sperre'>Erst ab Ruf " + g.rufAb + " – aktuell " + RL.firmenRuf(s) + ".</div>");
       } else if (anzahl < 1) {
         teile.push("<div class='k-sperre'>Mindestens eine Requisite aus dem eigenen Laden.</div>");
       } else if (laufen.length) {
@@ -2616,18 +3350,19 @@
 
     /* ------ Studioausbau ------ */
     teile.push("<div class='abschnitt'><h2>Studioausbau</h2><span>Kamera, Licht, Kulisse, Schnitt, Werbung · " +
-      "jede Stufe verändert Qualität, Dauer oder Lizenz</span></div>");
+      "jede Verbesserung verändert Qualität, Dauer oder Lizenz</span></div>");
     teile.push("<div class='karten film-studio'>");
     for (i = 0; i < RL.UPGRADES.length; i++) {
       var su = RL.UPGRADES[i];
       if (su.art !== "studio") continue;
       var suGekauft = !!s.upgrades[su.id];
-      var suGesperrt = s.stufe < su.ab;
+      var suFehlt = RL.upgradeFehlt(s, su);
+      var suGesperrt = suFehlt.length > 0;
       teile.push("<article class='karte" + (suGekauft ? " fertig" : (suGesperrt ? " gesperrt" : "")) + "'>");
       teile.push("<div class='k-kopf'><div><div class='k-name'>" + esc(su.name) + "</div>" +
         "<span class='k-rolle'>" + esc(filmStudioText(su)) + "</span></div>" +
         "<span class='k-badge" + (suGekauft ? "" : " aus") + "'>" +
-        (suGekauft ? "✓" : suGesperrt ? "Stufe " + su.ab : "neu") + "</span></div>");
+        (suGekauft ? "✓" : suGesperrt ? "GESPERRT" : "neu") + "</span></div>");
       teile.push("<p class='k-text'>" + esc(su.text) + "</p>");
       if (!suGekauft && !suGesperrt) {
         teile.push("<div class='k-kauf'><button class='knopf kauf' data-upgrade='" + su.id +
@@ -2635,7 +3370,7 @@
       } else if (suGekauft) {
         teile.push("<div class='k-werte'><span>Im Studio</span><span><b>aktiv</b></span></div>");
       } else {
-        teile.push("<div class='k-sperre'>Gesperrt bis Stufe " + su.ab + "</div>");
+        teile.push("<div class='k-sperre'>Es fehlt noch: " + esc(suFehlt.join(" · ")) + ".</div>");
       }
       teile.push("</article>");
     }
@@ -2661,9 +3396,7 @@
         "<span>Qualität <b>+" + r.def.wert + "</b></span>" +
         (r.def.verbrauch ? "<span>Verbrauch <b>1 Dreh</b></span>" : "<span>Bleibt <b>im Bestand</b></span>") +
         (art ? "<span>Einkauf <b>" + RL.formatGeld(r.preis) + "</b></span>" : "") + "</div>");
-      if (!r.vorhanden && art && r.gesperrt) {
-        teile.push("<div class='k-sperre'>Erst ab Shop-Stufe " + art.ab + " im Laden.</div>");
-      } else if (!r.vorhanden && art) {
+      if (!r.vorhanden && art) {
         teile.push("<div class='k-kauf'><button class='knopf kauf' data-film-kauf='" + r.def.id +
           "' data-kosten='" + r.preis + "'>Im Laden kaufen · " + RL.formatGeld(r.preis) + "</button></div>");
       }
@@ -2735,10 +3468,10 @@
       }
       speichern();
       zeichneKopf();
-      if (tab === "rosa" || tab === "personal") neuZeichnen();
+      if (tab === "rosa" || tab === "personal" || tab === "haus") neuZeichnen();
       return;
     }
-    if (tab === "personal") {
+    if (tab === "personal" || tab === "haus") {
       var drehKnoten = e.inhalt.querySelectorAll("[data-char-dreh-rest]");
       for (var d = 0; d < drehKnoten.length; d++) {
         var restId = drehKnoten[d].getAttribute("data-char-dreh-rest");
@@ -2890,7 +3623,14 @@
     letzterLadenTag = null;
     personalMarktFilter = "frei";
     personalMarktSort = "standard";
-    personalAnsicht = "karten";
+    teamFilter = "alle";
+    teamSort = "standard";
+    teamKategorie = "alle";
+    marktKategorie = "alle";
+    marktLimit = 9;
+    raumPicker = "";
+    raeumeAlle = false;
+    letzterLeitfaden = "";
     baueSzene();
     regaleAktualisieren();
     berndAktualisieren(Date.now());
@@ -2943,24 +3683,26 @@
   }
 
   function baueSzene() {
-    var d = SZENEN[Math.min(SZENEN.length, Math.max(1, s.stufe)) - 1];
+    var gi = RL.gebaeudeIndex(s), geb = RL.gebaeudeAktuell(s);
+    var d = SZENEN[Math.min(SZENEN.length, Math.max(1, gi + 1)) - 1];
     var zimmer = Math.max(0, Math.round(zahl(s.zimmer, 0)));
-    var kap = zimmer; /* Zusatzstandorte sind eigene Adressen, keine Fenster im Haus. */
-    e.szene.setAttribute("data-s", s.stufe);
-    /* Ohne Zimmer gibt es kein Haus. Jedes eigene Zimmer bekommt ein Fenster. */
-    e.haus.hidden = zimmer < 1;
-    e.haus.setAttribute("aria-hidden", zimmer < 1 ? "true" : "false");
-    if (zimmer < 1) {
+    var gebaut = zimmer + RL.anlagenAnzahl(s); /* Jeder gebaute Raum bekommt ein Fenster. */
+    var maxR = RL.maxRaeume(s);
+    e.szene.setAttribute("data-s", geb.stufe);
+    /* Das kleine Haus ist von Anfang an sichtbar; mit jedem Raum und Gebäude wächst es. */
+    e.haus.hidden = gebaut < 1;
+    e.haus.setAttribute("aria-hidden", gebaut < 1 ? "true" : "false");
+    if (gebaut < 1) {
       e.schild.textContent = "";
       e.fassade.innerHTML = "";
     } else {
-      var etagen = Math.min(5, Math.max(1, Math.ceil(kap / 3)));
-      e.haus.style.setProperty("--b", Math.min(58, 18 + kap * 4) + "%");
-      e.haus.style.setProperty("--h", Math.min(65, 24 + kap * 5) + "%");
-      e.schild.textContent = kap < 4 ? "ZIMMER" : (kap < 7 ? "HAUS ROSA" : "ETABLISSEMENT");
+      var etagen = Math.min(5, Math.max(1, Math.ceil(gebaut / 3)));
+      e.haus.style.setProperty("--b", Math.min(58, 18 + maxR * 2) + "%");
+      e.haus.style.setProperty("--h", Math.min(65, 24 + maxR * 2) + "%");
+      e.schild.textContent = d.schild;
       var reihen = [];
       for (var et = 0; et < etagen; et++) {
-        var zellen = [], proReihe = Math.min(3, kap - et * 3);
+        var zellen = [], proReihe = Math.min(3, gebaut - et * 3);
         for (var f = 0; f < proReihe; f++) {
           var nr = et * 3 + f;
           var klasse = "fenster";
@@ -3019,7 +3761,13 @@
     if (!s || !e.startStufe) return;
     var w = RL.werte(s);
     var zimmer = Math.max(0, Math.round(zahl(s.zimmer, 0)));
-    e.startStufe.textContent = zimmer < 1 ? "Straße" : zimmer + " Zimmer";
+    var geb = RL.gebaeudeAktuell(s);
+    e.startStufe.textContent = geb.kurz + " · " + zimmer + " Zimmer";
+    if (e.startText) {
+      e.startText.textContent = RL.gebaeudeIndex(s) > 0
+        ? "Dein Betrieb läuft weiter: " + geb.name + " mit " + zimmer + " Zimmern. Räume, Ausstattung und Personal findest du im Haus-Tab."
+        : "Du beginnst mit einem kleinen Haus, zwei Zimmern und einem Plan. Hier verdienst du die ersten Einnahmen – mehr als vier Zimmer passen nicht hinein. Wer mehr will, kauft ein größeres Gebäude, richtet ein Büro ein und baut sich Schritt für Schritt neue Geschäftszweige auf.";
+    }
     e.startGeld.textContent = RL.formatGeld(s.geld);
     e.startPersonal.textContent = RL.formatZahl(w.mitarbeiter + FEST);
   }
@@ -3033,7 +3781,7 @@
   }
 
   function stilGemalt(wert) {
-    var farbe = wert === "maedchen" ? "#ffe3ef" : (wert === "buben" ? "#04070b" : "#12040c");
+    var farbe = wert === "maedchen" ? "#fff1dc" : (wert === "buben" ? "#e9f8f4" : "#fff1dc");
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", farbe);
     if (s) { baueSzene(); zeichneKopf(); }
@@ -3049,7 +3797,7 @@
     if (e.startSchleier) e.startSchleier.hidden = true;
     pruefeBericht();
     speichern();
-    return { ok: true, gestartet: true, stil: apiStil(), stufe: s.stufe, geld: s.geld };
+    return { ok: true, gestartet: true, stil: apiStil(), stufe: s.stufe, gebaeude: RL.gebaeudeAktuell(s).id, geld: s.geld };
   }
 
   function spielPause() {
@@ -3094,7 +3842,12 @@
       geld: s.geld,
       proStunde: w.proStunde,
       stufe: s.stufe,
-      stufeName: w.stufe.name,
+      stufeName: RL.gebaeudeAktuell(s).name,
+      gebaeude: RL.gebaeudeAktuell(s).id,
+      gebaeudeName: RL.gebaeudeAktuell(s).name,
+      maxRaeume: RL.maxRaeume(s),
+      freieBauplaetze: RL.freieBauplaetze(s),
+      anlagen: s.anlagen || {},
       personal: w.mitarbeiter + FEST,
       upgrades: RL.anzahlUpgrades(s),
       erfolge: Object.keys(s.erfolge).length,
@@ -3151,11 +3904,18 @@
       speichern(); zeichneKopf(); neuZeichnen();
       return { ok: true, geld: s.geld, preis: ru.preis };
     }
-    if (name === "stufe") {
-      var rs = RL.stufeKaufen(s, Date.now());
+    if (name === "stufe" || name === "gebaeude") {
+      var rs = RL.gebaeudeKaufen(s, Date.now(), daten.id || "");
       if (!rs.ok) return rs;
       baueSzene(); speichern(); zeichneKopf(); neuZeichnen();
-      return { ok: true, stufe: rs.stufe, name: rs.name, preis: rs.preis, geld: s.geld };
+      return { ok: true, stufe: s.stufe, gebaeude: RL.gebaeudeAktuell(s).id, name: rs.name, preis: rs.preis, geld: s.geld };
+    }
+    if (name === "anlage") {
+      if (!daten.id) return { ok: false, grund: "anlage" };
+      var ran = RL.anlageKaufen(s, daten.id, Date.now());
+      if (!ran.ok) return ran;
+      baueSzene(); speichern(); zeichneKopf(); neuZeichnen();
+      return { ok: true, anlage: daten.id, preis: ran.preis, geld: s.geld };
     }
     if (name === "standort") {
       var rz = RL.standortKaufen(s, Date.now());
@@ -3177,7 +3937,9 @@
           stil: apiStil(),
           stilWahl: !stilVonAussen,
           stufe: s.stufe,
-          stufen: RL.STUFEN.length,
+          gebaeude: RL.gebaeudeAktuell(s).id,
+          gebaeudeName: RL.gebaeudeAktuell(s).name,
+          stufen: RL.GEBAEUDE.length,
           personal: RL.PERSONAL.length
         };
       },
@@ -3223,10 +3985,14 @@
     kaufeUpgrade: function (id) { var r = RL.upgradeKaufen(s, id, Date.now()); speichern(); zeichneKopf(); neuZeichnen(); return r; },
     kaufeProdukt: function (id, n) { var r = RL.sortimentKaufen(s, id, n || 1, Date.now()); speichern(); regaleAktualisieren(); zeichneKopf(); neuZeichnen(); return r; },
     kaufeStufe: function () { var r = RL.stufeKaufen(s, Date.now()); if (r.ok) baueSzene(); speichern(); zeichneKopf(); neuZeichnen(); return r; },
+    kaufeGebaeude: function (id) { var r = RL.gebaeudeKaufen(s, Date.now(), id || ""); if (r.ok) baueSzene(); speichern(); zeichneKopf(); neuZeichnen(); return r; },
+    kaufeAnlage: function (id) { var r = RL.anlageKaufen(s, id, Date.now()); if (r.ok) baueSzene(); speichern(); zeichneKopf(); neuZeichnen(); return r; },
     kaufeStandort: function () { var r = RL.standortKaufen(s, Date.now()); speichern(); zeichneKopf(); neuZeichnen(); return r; },
     filmStarten: function (castId, genreId, crewId) { var r = RL.filmStarten(s, Date.now(), castId || "", genreId || "", crewId || ""); speichern(); zeichneKopf(); neuZeichnen(); return r; },
     einstellen: function (id) { var r = RL.charakterEinstellen(s, id, Date.now()); speichern(); zeichneKopf(); neuZeichnen(); return r; },
     zuweisen: function (id, haus) { var r = RL.charakterZuweisen(s, id, haus, Date.now()); speichern(); zeichneKopf(); neuZeichnen(); return r; },
+    zuweisenRaum: function (id, raum) { var r = RL.charakterZuweisen(s, id, true, Date.now(), raum); speichern(); zeichneKopf(); neuZeichnen(); return r; },
+    raeume: function () { return RL.raumListe(s); },
     charakterLevel: function (id) { var r = RL.charakterLevelKaufen(s, id, Date.now()); speichern(); zeichneKopf(); neuZeichnen(); return r; },
     charakterUpgrade: function (id, up) { var r = RL.charakterUpgradeKaufen(s, id, up, Date.now()); speichern(); zeichneKopf(); neuZeichnen(); return r; },
     zimmer: function () { var r = RL.zimmerKaufen(s, Date.now()); speichern(); zeichneKopf(); neuZeichnen(); return r; },

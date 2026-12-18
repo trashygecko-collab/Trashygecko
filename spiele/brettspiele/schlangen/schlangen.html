@@ -7,86 +7,148 @@
 <meta name="theme-color" content="#0a211b">
 <meta name="color-scheme" content="dark">
 <title>Schlangen und Leitern</title>
+<link rel="icon" href="data:,">
 <script src="../../stil.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
 <link rel="stylesheet" href="../../brettspiele/wuerfel.css">
 <style>
-
 :root{
-/* Klassisch sind genau die alten Farben. Geruest, Leisten und Knoepfe
-   kommen aus wuerfel.css (--wg-...), das auch die Stilbloecke traegt.
-   Leiter und Schlange stecken als SVG-Attribut im Zeichencode; nur die
-   Stilbloecke ueberschreiben sie (--leiter, --schlange, --fig...). */
---feld:#14382d;--feld-rand:#1b4133;--feld-dunkel:#103026;--ziel:#3b3221;--ziel-rand:#e8cd8e;
---start:#1d4a3a;--nummer:#7f9c8c;--start-text:#a9c3b6;--figur-schatten:#0a211b;
-/* Wege: Leiter und Schlange zeichnet der Code, er liest nur diese Tokens. */
---leiter:#f0dca8;--leiter-dunkel:#7c5c2e;--leiter-hell:#d9b978;--leiter-schatten:#000000;
---schlange:#c85a45;--schlange-hell:#e07b5e;--schlange-rand:#6f2b1f;
---bauch:#f2cfa6;--zunge:#e0503f;--auge:#fff8ee;--pupille:#241713;--weg-schatten:#04140f;
+  --gold:#e8cd8e;
+  --fig-0:#e8cd8e;--fig-1:#7fb98a;--fig-2:#d98878;--fig-3:#8aa9d6;
 }
-
-.brett{position:relative;width:min(100%,calc(100dvh - 250px));max-width:100%;margin:0 auto;aspect-ratio:1;
-  overflow:visible}
-@media(max-height:520px){.brett{width:min(100%,calc(100dvh - 96px))}}
-.raster{position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,1fr);
-  grid-template-rows:repeat(10,1fr);gap:2px}
-.feld{position:relative;border-radius:5px;background:var(--feld);border:1px solid var(--feld-rand);
-  display:flex;align-items:flex-start;justify-content:flex-end;padding:1px 3px;
-  font-size:clamp(9px,1.6vh,13px);color:var(--nummer)}
-.feld.dunkel{background:var(--feld-dunkel)}
-.feld.ziel{background:var(--ziel);border-color:var(--ziel-rand);color:var(--ziel-rand)}
-.wege{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.startzone{position:absolute;left:0;right:0;bottom:-34px;height:30px;border:1px dashed var(--start);
-  border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--start-text);font-size:11px}
-.figuren{position:absolute;inset:0;pointer-events:none}
-.figuren .figur{position:absolute;width:clamp(12px,2.4vh,20px);height:clamp(12px,2.4vh,20px);
-  transform:translate(-50%,-50%);transition:left .11s linear,top .11s linear;z-index:3;
-  box-shadow:0 0 0 2px var(--figur-schatten),0 1px 3px rgba(0,0,0,.6)}
-.figuren .figur.weich{transition:left .42s ease-in-out,top .42s ease-in-out}
-/* ---- Grafikstil (zentral): Klassisch bleibt unveraendert ---- */
 html[data-stil="maedchen"]{
---feld:#fff6fa;--feld-rand:#ef7aa8;--feld-dunkel:#ffeaf3;--ziel:#ffd0e4;--ziel-rand:#8f2450;
---start:#ff9ec4;--nummer:#a2557a;--start-text:var(--ziel-rand);--figur-schatten:var(--feld-rand);
---fig-1:#2a8f6a;--fig-2:#ff8fb0;--fig-3:#7a5cff;
---leiter:#ffd23f;--leiter-dunkel:#b07c00;--leiter-hell:#fff0a0;
---schlange:var(--feld-rand);--schlange-hell:var(--ziel);--schlange-rand:#b0286a;
---bauch:#ffffff;--zunge:#b06bff;--auge:var(--bauch);--pupille:#5b2340;--weg-schatten:var(--pupille);--leiter-schatten:var(--ziel-rand);
+  --gold:#8f2450;
+  --fig-0:#c2185b;--fig-1:#2a8f8a;--fig-2:#e07a1f;--fig-3:#6a4fd0;
 }
 html[data-stil="buben"]{
---feld:#12161a;--feld-rand:#2b3540;--feld-dunkel:#0d1013;--ziel:#1b222b;--ziel-rand:#c8ff3d;
---start:#e0242f;--nummer:#7e8892;--start-text:#adb4bc;--figur-schatten:#000000;
---fig-1:#6dff4a;--fig-2:#ff5560;--fig-3:#7fb0ff;
---leiter:var(--ziel-rand);--leiter-dunkel:#5c7d15;--leiter-hell:#e8ff9e;
---schlange:var(--start);--schlange-hell:var(--fig-2);--schlange-rand:#6d1a1f;
---bauch:#ffb3b8;--zunge:var(--ziel-rand);--auge:#e6e9ec;--pupille:#0a0d10;--weg-schatten:var(--figur-schatten);--leiter-schatten:var(--figur-schatten);
+  --gold:#c8ff3d;
+  --fig-0:#ff5560;--fig-1:#38d7ff;--fig-2:#c8ff3d;--fig-3:#b06bff;
 }
-/* Spielfiguren: --farbe setzt der Zeichencode inline, daher !important */
-html[data-stil="maedchen"] .figur[data-sitz="0"],html[data-stil="buben"] .figur[data-sitz="0"]{--farbe:var(--fig-0) !important}
-html[data-stil="maedchen"] .figur[data-sitz="1"],html[data-stil="buben"] .figur[data-sitz="1"]{--farbe:var(--fig-1) !important}
-html[data-stil="maedchen"] .figur[data-sitz="2"],html[data-stil="buben"] .figur[data-sitz="2"]{--farbe:var(--fig-2) !important}
-html[data-stil="maedchen"] .figur[data-sitz="3"],html[data-stil="buben"] .figur[data-sitz="3"]{--farbe:var(--fig-3) !important}
-/* Erste Figur: in beiden neuen Stilen die Zielfarbe */
-html[data-stil="maedchen"],html[data-stil="buben"]{--fig-0:var(--ziel-rand)}
-/* Lesbarkeit: geprüft 21.11.2026 */
-html[data-stil="klassisch"] .feld{color:#9dbba9}
-
-/* Lesbarkeit 2: geprüft 21.11.2026 */
-html[data-stil="klassisch"] body{--nummer:#a5c3b1}
-html[data-stil="maedchen"] body{--nummer:#8f2450}
-
-/* ===================== Startbildschirm ===================== */
 [hidden]{display:none!important}
-.start-rahmen{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;
-  padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
-.start{width:min(34rem,100%);padding:1.5rem 1.375rem 1.25rem;text-align:center;
-  background:rgba(15,43,35,.96);border:1px solid #2c5a49;border-radius:1.125rem;box-shadow:0 0 30px #12332a}
+
+/* ------------------------------- Rahmen -------------------------------- */
+.wg-app{width:min(1240px,100%);gap:8px}
+.wg-kopf{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px 10px}
+.kopf-links{display:flex;align-items:baseline;gap:10px;min-width:0;margin-right:0}
+.wg-titel{font-size:clamp(18px,2.2vw,26px);letter-spacing:1.2px;color:var(--wg-gold);
+  text-shadow:0 1px 0 #0006;white-space:nowrap}
+.kopf-links small{font-size:12px;color:var(--wg-muted);white-space:nowrap}
+#onlineLeiste{order:2}
+#btnRegeln{order:1;min-height:34px;padding:5px 11px;font-size:12.5px}
+.wg-mitte{grid-template-columns:minmax(0,1fr) minmax(270px,300px);gap:10px}
+.wg-flaeche{
+  background:radial-gradient(ellipse at 50% 35%,var(--wg-flaeche-1) 0%,var(--wg-flaeche-2) 65%,var(--wg-bg) 100%);
+  border:1px solid var(--wg-line);border-radius:18px;padding:10px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  min-height:0;overflow:hidden;position:relative;box-shadow:inset 0 0 44px #00000055;
+}
+.brett-rahmen{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.brett{
+  position:relative;flex:0 0 auto;
+  width:min(100%,calc((100dvh - 100px) * 0.9434));
+  aspect-ratio:1000 / 1060;border-radius:18px;overflow:hidden;isolation:isolate;
+  background:#0a211b;
+  box-shadow:0 0 0 3px #2a1a0c,0 0 0 5px var(--wg-gold),0 14px 32px #00000066;
+}
+.brett-svg{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}
+.figuren{position:absolute;inset:0;z-index:4;pointer-events:none}
+.so-gehts{margin:0;font-size:11.5px;line-height:1.3;color:var(--wg-muted);text-align:center;
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ------------------------------- Figuren ------------------------------- */
+.figuren .figur{
+  position:absolute;width:clamp(15px,calc(2.6vmin + 4px),26px);height:clamp(15px,calc(2.6vmin + 4px),26px);
+  transform:translate(-50%,-50%) rotate(var(--neigung,0deg)) scale(var(--skala,1));
+  transition:left .11s linear,top .11s linear,transform .12s ease;
+  z-index:3;pointer-events:none;background:none;border:0;border-radius:0;box-shadow:none;
+  filter:drop-shadow(0 2px 2px #00000099);
+}
+.figuren .figur svg{width:100%;height:100%;display:block;overflow:visible}
+.figuren .figur.sofort,.figuren .figur.pfad{transition:none!important}
+.figuren .figur.dran{filter:drop-shadow(0 0 4px var(--wg-gold)) drop-shadow(0 2px 2px #000000aa)}
+.figuren .figur.klettert{filter:drop-shadow(0 0 5px var(--wg-gold)) drop-shadow(0 2px 2px #000000aa)}
+.figuren .figur.rutscht{filter:drop-shadow(0 0 5px #ff9a6a) drop-shadow(0 2px 2px #000000aa)}
+
+/* ------------------------------- Karte --------------------------------- */
+.wg-karte{padding:10px;gap:8px;border-radius:16px;box-shadow:0 8px 22px #00000033;
+  position:relative;overflow:hidden}
+.karte-kopf{justify-content:space-between;gap:8px}
+.karte-kopf b{color:var(--wg-gold);font-size:14px;white-space:nowrap}
+.karte-kopf .wg-notiz{text-align:right;flex:1 1 auto;min-width:0}
+.wurf-zone{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:13px;
+  background:linear-gradient(160deg,var(--wg-karte-1),var(--wg-karte-2));border:1px solid var(--wg-line)}
+.wurf-links{display:flex;flex-direction:column;align-items:flex-start;gap:4px;flex:0 0 auto}
+.wurf-halte{display:inline-flex;gap:6px;align-items:center}
+.wurf-text{font-size:11px;color:var(--wg-muted);white-space:nowrap}
+.wurf-zone .wuerfel{width:clamp(46px,7vh,58px);height:clamp(46px,7vh,58px);padding:6px}
+#btnWuerfeln{flex:1 1 auto;min-width:96px;min-height:48px;padding:10px 14px;font-size:16px}
+.wg-spieler{display:flex;flex-direction:column;gap:5px;min-height:0;overflow:auto}
+.wg-sp{position:relative;display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:9px;
+  font-size:12px;min-width:0}
+.wg-sp .figur{position:static;width:20px;height:20px;transform:none;transition:none;filter:none;
+  flex:0 0 auto;box-shadow:none;border:0;background:none}
+.wg-sp .figur svg{width:100%;height:100%;display:block;overflow:visible}
+.wg-sp .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.wg-sp b{font-size:11px;white-space:nowrap;color:var(--wg-gold)}
+.wg-sp.dran{border-color:var(--wg-gold);background:var(--wg-btn-dran);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--wg-gold) 45%,transparent),0 0 12px color-mix(in srgb,var(--wg-gold) 22%,transparent)}
+.dran-marke{display:none;font-size:9px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;
+  padding:2px 5px;border-radius:999px;background:var(--wg-gold);color:var(--wg-haupt-text);white-space:nowrap}
+.wg-sp.dran .dran-marke{display:inline-block}
+.wg-fehler:empty{display:none}
+.wg-notiz{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wg-log{max-height:calc(3 * 1.45em)}
+#btnNochmal{width:100%;min-height:44px;font-size:15px}
+
+/* ------------------------------- Würfel -------------------------------- */
+.wurf-zone .wuerfel{
+  background:linear-gradient(145deg,#fff8e7 0%,#f0dfb8 55%,#d9c08a 100%);
+  border:2px solid #b98a45;border-radius:12px;
+  box-shadow:0 4px 0 #6b4423,0 6px 12px #00000055,inset 0 1px 0 #fff;
+}
+.wurf-zone .wuerfel i.an{background:radial-gradient(circle at 35% 30%,#5a3a1c,#1a0f08 70%);
+  box-shadow:inset 0 1px 1px #fff5,0 1px 0 #fff8}
+html[data-stil="maedchen"] .wurf-zone .wuerfel{
+  background:linear-gradient(145deg,#fff,#ffe3ef 60%,#ffc2da);border-color:#ef7aa8;
+  box-shadow:0 4px 0 #b0286a,0 6px 12px #00000033,inset 0 1px 0 #fff;
+}
+html[data-stil="maedchen"] .wurf-zone .wuerfel i.an{background:radial-gradient(circle at 35% 30%,#c93f86,#8f2450 70%)}
+html[data-stil="buben"] .wurf-zone .wuerfel{
+  background:linear-gradient(145deg,#2a3540,#1e252d 60%,#111820);border-color:#e0242f;
+  box-shadow:0 4px 0 #0a0d10,0 6px 12px #00000088,inset 0 1px 0 #ffffff22;
+}
+html[data-stil="buben"] .wurf-zone .wuerfel i.an{background:radial-gradient(circle at 35% 30%,#e8ff9a,#c8ff3d 70%);box-shadow:0 0 6px #c8ff3d88}
+
+/* ------------------------------- Regeln -------------------------------- */
+.modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:#00000099;backdrop-filter:blur(3px)}
+.modal-panel{width:min(540px,100%);max-height:88dvh;overflow:auto;padding:18px 20px;
+  background:linear-gradient(160deg,var(--wg-karte-1),var(--wg-karte-2));color:var(--wg-ink);
+  border:1px solid var(--wg-gold);border-radius:16px;box-shadow:0 18px 50px #000000aa}
+.modal-panel h2{margin:0 0 10px;font-size:20px;color:var(--wg-gold);letter-spacing:.5px}
+.modal-panel ul{margin:0 0 14px;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}
+.modal-panel li::marker{color:var(--wg-gold)}
+.modal-panel .wg-btn{width:100%;min-height:44px;font-size:15px}
+
+/* ------------------------------- Start --------------------------------- */
+.start-rahmen{width:100%;min-height:calc(100vh - 16px);min-height:calc(100dvh - 16px);display:flex;align-items:center;justify-content:center;
+  padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));position:relative;overflow:hidden}
+.start-rahmen::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 18% 18%,#2f7a4a55,transparent 45%),radial-gradient(circle at 82% 82%,#b98a4555,transparent 45%)}
+.start{position:relative;width:min(34rem,100%);padding:1.5rem 1.375rem 1.25rem;text-align:center;
+  background:linear-gradient(160deg,rgba(18,58,45,.97),rgba(8,30,24,.98));
+  border:1px solid #b98a45;border-radius:1.25rem;
+  box-shadow:0 0 0 1px #e8cd8e33,0 18px 50px #00000088,inset 0 0 40px #00000033}
 .start h1{margin:0;font-size:clamp(1.55rem,6.2vw,2.05rem);line-height:1.18;letter-spacing:.14em;
-  font-weight:400;color:#f1dca8}
+  font-weight:400;color:#f1dca8;text-shadow:0 2px 0 #0006}
 .start-unter{margin:.35rem 0 .8rem;font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;color:#e8cd8e}
 .start-grafik{display:flex;justify-content:center;gap:.45rem;margin:0 0 .8rem;font-size:2.1rem;line-height:1;color:#e8cd8e}
 .start p{margin:0 auto .7rem;max-width:44ch;font-size:.875rem;line-height:1.55;color:#a9c3b6}
 .start-liste{margin:0 auto .75rem;padding:0;max-width:44ch;list-style:none;font-size:.8125rem;line-height:1.5;color:#a9c3b6}
 .start-liste li+li{margin-top:.125rem}
+.start-hilfe{margin:.1rem auto .75rem;max-width:44ch;text-align:left;font-size:.8125rem;color:#a9c3b6}
+.start-hilfe summary{cursor:pointer;color:#e8cd8e;font-weight:600;text-align:center;margin-bottom:.3rem}
+.start-hilfe .start-liste{margin:0 auto}
 .start-wahl{display:flex;align-items:center;justify-content:center;gap:.375rem;margin:0 0 .875rem}
 .start-wahl-titel{font-size:.75rem;letter-spacing:.14em;color:#e8cd8e;margin-right:.25rem}
 .start-wahl button{min-width:2.6rem;padding:.4rem .5rem;font-size:.9375rem;color:#e8cd8e;
@@ -97,42 +159,91 @@ html[data-stil="maedchen"] body{--nummer:#8f2450}
   box-shadow:0 4px 0 #8f7233;cursor:pointer}
 .start-knopf:hover,.start-knopf:focus-visible{background:linear-gradient(180deg,#ffe8b8,#e4c98b)}
 html[data-stil="klassisch"] .start-knopf,
-html:not([data-stil]) .start-knopf {
-  background:linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 48%,#b8860b 74%,#704b12 100%);border-color:#e6c45c;color:#382407;
-  box-shadow:inset 0 1px 0 #fff5c0,inset 0 -2px 3px #704b1280,0 1px 2px #0005,0 3px 8px -3px #000000a6;text-shadow:0 1px 0 #fff6d566;
+html:not([data-stil]) .start-knopf{
+  background:linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 48%,#b8860b 74%,#704b12 100%);
+  border-color:#e6c45c;color:#382407;
+  box-shadow:inset 0 1px 0 #fff5c0,inset 0 -2px 3px #704b1280,0 1px 2px #0005,0 3px 8px -3px #000000a6;
+  text-shadow:0 1px 0 #fff6d566;
 }
 html[data-stil="klassisch"] .start-knopf:hover,
 html[data-stil="klassisch"] .start-knopf:focus-visible,
-html:not([data-stil]) .start-knopf:hover {
-  background:linear-gradient(180deg,#fffdf2 0%,#ffe9a0 16%,#d9a92e 48%,#c99215 74%,#805512 100%);box-shadow:inset 0 1px 0 #fffdf2,inset 0 -2px 3px #7a501080,0 1px 2px #0005,0 4px 11px -2px #e0b04a4d;filter:none;
+html:not([data-stil]) .start-knopf:hover{
+  background:linear-gradient(180deg,#fffdf2 0%,#ffe9a0 16%,#d9a92e 48%,#c99215 74%,#805512 100%);
+  box-shadow:inset 0 1px 0 #fffdf2,inset 0 -2px 3px #7a501080,0 1px 2px #0005,0 4px 11px -2px #e0b04a4d;filter:none;
 }
 html[data-stil="klassisch"] .start-knopf:active,
-html:not([data-stil]) .start-knopf:active {
+html:not([data-stil]) .start-knopf:active{
   filter:brightness(.86);box-shadow:inset 0 3px 7px #4d2f05cc,inset 0 -1px 0 #d8a94a33;text-shadow:none;
 }
 .startfehler{min-height:1.125rem;margin:.5rem 0 0!important;font-size:.75rem!important;color:#ffb4a8}
-html[data-stil="maedchen"] .start{background:#fff6fa;border-color:#ef7aa8;box-shadow:0 10px 26px rgba(181,42,99,.25)}
+html[data-stil="maedchen"] .start{background:linear-gradient(160deg,#fff6fa,#ffe3ef);border-color:#ef7aa8;
+  box-shadow:0 10px 26px rgba(181,42,99,.25)}
 html[data-stil="maedchen"] .start h1{color:#a11e57}
-html[data-stil="maedchen"] .start-unter,html[data-stil="maedchen"] .start-wahl-titel{color:#8f2450}
-html[data-stil="maedchen"] .start p,html[data-stil="maedchen"] .start-liste{color:#5b2340}
+html[data-stil="maedchen"] .start-unter,html[data-stil="maedchen"] .start-wahl-titel,html[data-stil="maedchen"] .start-hilfe summary{color:#8f2450}
+html[data-stil="maedchen"] .start p,html[data-stil="maedchen"] .start-liste,html[data-stil="maedchen"] .start-hilfe{color:#5b2340}
 html[data-stil="maedchen"] .start-grafik{color:#a11e57}
 html[data-stil="maedchen"] .start-wahl button{color:#5b2340;background:#fff;border-color:#ef7aa8}
 html[data-stil="maedchen"] .start-wahl button[aria-pressed="true"]{background:#ef7aa8;color:#fff;border-color:#ef7aa8}
 html[data-stil="maedchen"] .start-knopf{color:#fff;background:linear-gradient(180deg,#ff9ec4,#ef6fa0);border-color:#d94f86;box-shadow:0 4px 0 #b52a63}
 html[data-stil="maedchen"] .startfehler{color:#a1132f}
-html[data-stil="buben"] .start{background:#111316;border-color:#2b3540;box-shadow:0 10px 26px rgba(0,0,0,.67)}
+html[data-stil="buben"] .start{background:linear-gradient(160deg,#111316,#0a0d10);border-color:#2b3540;box-shadow:0 10px 26px rgba(0,0,0,.67)}
 html[data-stil="buben"] .start h1{color:#c8ff3d}
-html[data-stil="buben"] .start-unter,html[data-stil="buben"] .start-wahl-titel{color:#adb4bc}
-html[data-stil="buben"] .start p,html[data-stil="buben"] .start-liste{color:#8b96a1}
+html[data-stil="buben"] .start-unter,html[data-stil="buben"] .start-wahl-titel,html[data-stil="buben"] .start-hilfe summary{color:#adb4bc}
+html[data-stil="buben"] .start p,html[data-stil="buben"] .start-liste,html[data-stil="buben"] .start-hilfe{color:#8b96a1}
 html[data-stil="buben"] .start-grafik{color:#c8ff3d}
 html[data-stil="buben"] .start-wahl button{color:#ff8a90;background:#141a1f;border-color:#e0242f}
 html[data-stil="buben"] .start-wahl button[aria-pressed="true"]{background:#c8ff3d;color:#0a0d10;border-color:#c8ff3d}
 html[data-stil="buben"] .start-knopf{color:#0a0d10;background:linear-gradient(180deg,#d6ff6a,#a7e02a);border-color:#c8ff3d;box-shadow:0 4px 0 #4f7a12}
 html[data-stil="buben"] .startfehler{color:#ff6b74}
-@media (max-width:380px){.start{padding:1.125rem 1rem 1rem}.start-grafik{font-size:1.8rem}.start p{font-size:.8125rem}}
-</style>
 
-  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
+/* ------------------------------- Mobil --------------------------------- */
+@media(max-width:880px){
+  .wg-app{gap:6px}
+  .wg-kopf{gap:6px;align-items:center}
+  .kopf-links{flex:0 1 auto;min-width:0;margin-right:0;gap:6px}
+  .kopf-links small{display:none}
+  .wg-titel{font-size:16px;letter-spacing:.5px}
+  #btnRegeln{order:1;margin-left:0;min-height:34px;padding:4px 8px;font-size:12px}
+  #onlineLeiste{order:3;flex:1 1 100%;width:100%;gap:8px}
+  #onlineLeiste .wg-btn{flex:1 1 45%;min-height:44px;font-size:14px}
+  .wg-mitte{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(80px,1fr) auto;gap:6px}
+  .wg-flaeche{padding:8px;border-radius:14px;gap:4px}
+  .wg-karte{padding:8px 8px 30px;gap:6px;border-radius:14px}
+  .wg-spieler{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;overflow:visible}
+  .wg-sp{flex-wrap:wrap;row-gap:0;padding:4px 7px;font-size:12px}
+  .wg-sp .figur{width:18px;height:18px}
+  .wg-sp b{flex:1 1 100%;padding-left:25px;font-size:11px;line-height:1.2}
+  .wg-sp .dran-marke{display:none!important}
+  .wg-log{display:none}
+  #btnNochmal{width:100%;min-height:46px;font-size:15px}
+  .wurf-zone{padding:6px 8px;gap:8px}
+  .wurf-zone .wuerfel{width:clamp(44px,7vh,54px);height:clamp(44px,7vh,54px);padding:6px}
+  #btnWuerfeln{min-height:50px;font-size:16px;padding:10px 14px}
+  .so-gehts{font-size:10.5px;white-space:normal}
+}
+@media(max-height:520px){
+  .wg-log{display:none}
+  .wg-flaeche{padding:6px}
+  .wg-karte{padding:6px;gap:4px}
+  .wg-sp{padding:3px 6px}
+  .wurf-zone{padding:4px 6px}
+  .wurf-zone .wuerfel{width:40px!important;height:40px!important;padding:5px}
+  #btnWuerfeln{min-height:40px;font-size:14px;padding:6px 10px}
+  .wg-notiz,.wg-fehler{font-size:11px}
+}
+@media(max-width:380px){
+  .start{padding:1.125rem 1rem 1rem}
+  .start-grafik{font-size:1.8rem}
+  .start p{font-size:.8125rem}
+}
+@keyframes glimmen{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:.95;transform:scale(1.15)}}
+.gluehwurm{animation:glimmen 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:reduce){
+  .figuren .figur,.figuren .figur.sofort,.figuren .figur.pfad{transition:none}
+  .gluehwurm{animation:none!important}
+}
+</style>
+<link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <section id="startbildschirm" class="start-rahmen" aria-label="Startbildschirm Schlangen und Leitern">
@@ -145,10 +256,10 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
     <details class="start-hilfe">
       <summary>So geht's</summary>
       <ul class="start-liste">
-      <li>Zu weit gewürfelt? Dann bleibt die Figur auf ihrem Feld stehen.</li>
-      <li>Sechs Leitern hinauf, sechs Schlangen hinunter.</li>
-      <li>Gespielt wird an einem Gerät, reihum.</li>
-    </ul>
+        <li>Zu weit gewürfelt? Dann bleibt die Figur auf ihrem Feld stehen.</li>
+        <li>Sechs Leitern hinauf, sechs Schlangen hinunter.</li>
+        <li>Gespielt wird an einem Gerät, reihum.</li>
+      </ul>
     </details>
     <div class="start-wahl" role="group" aria-label="Spielerzahl">
       <span class="start-wahl-titel">SPIELER</span>
@@ -163,39 +274,62 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
 
 <main class="wg-app" id="spielFeld">
   <header class="wg-kopf">
-    <small id="lage">Keine Runde</small>
-    <div class="wg-leiste wg-versteckt" id="onlineLeiste">
-      <button class="wg-btn haupt" id="btnErstellen">Runde eröffnen</button>
-      <button class="wg-btn" id="btnLos">Los</button>
+    <div class="kopf-links">
+      <b class="wg-titel">Schlangen &amp; Leitern</b>
+      <small id="lage">Keine Runde</small>
     </div>
+    <div class="wg-leiste wg-versteckt" id="onlineLeiste">
+      <button class="wg-btn haupt" id="btnErstellen" type="button">Runde eröffnen</button>
+      <button class="wg-btn" id="btnLos" type="button">Los</button>
+    </div>
+    <button class="wg-btn" id="btnRegeln" type="button" aria-haspopup="dialog" aria-label="Spielregeln">Regeln</button>
   </header>
 
   <section class="wg-mitte">
     <div class="wg-flaeche">
-      <div class="brett" id="brett">
-        <div class="raster" id="raster"></div>
-        <svg class="wege" id="wege" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
-        <div class="figuren" id="figuren"></div>
-        <div class="startzone">Start</div>
+      <div class="brett-rahmen">
+        <div class="brett" id="brett">
+          <svg class="brett-svg" id="brettSvg" viewBox="0 0 1000 1060" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+          <div class="figuren" id="figuren"></div>
+        </div>
       </div>
+      <p class="so-gehts">So geht's: Würfeln, Feld für Feld ziehen – Leitern hinauf, Schlangen hinunter, Feld 100 genau treffen.</p>
     </div>
 
     <aside class="wg-karte">
-      <div class="wg-leiste"><b id="rundenTitel">Runde 1</b><span class="wg-notiz" id="zugText"></span></div>
+      <div class="wg-leiste karte-kopf"><b id="rundenTitel">Runde 1</b><span class="wg-notiz" id="zugText"></span></div>
       <div class="wg-spieler" id="spieler"></div>
-      <div class="wg-leiste">
-        <span id="wuerfelHalte"></span>
-        <button class="wg-btn haupt gross" id="btnWuerfeln" disabled>Würfeln</button>
+      <div class="wurf-zone">
+        <div class="wurf-links">
+          <span id="wuerfelHalte" class="wurf-halte"></span>
+          <span class="wurf-text" id="wurfText">Würfel</span>
+        </div>
+        <button class="wg-btn haupt gross" id="btnWuerfeln" type="button" disabled>Würfeln</button>
       </div>
       <div class="wg-fehler" id="fehler"></div>
       <div class="wg-notiz" id="notiz"></div>
       <div class="wg-log" id="log"></div>
       <div class="wg-leiste wg-versteckt" id="ende">
-        <button class="wg-btn haupt" id="btnNochmal">Nächste Runde</button>
+        <button class="wg-btn haupt" id="btnNochmal" type="button">Nächste Runde</button>
       </div>
     </aside>
   </section>
 </main>
+
+<div class="modal wg-versteckt" id="regelnModal" role="dialog" aria-modal="true" aria-labelledby="regelnTitel">
+  <div class="modal-panel">
+    <h2 id="regelnTitel">Schlangen und Leitern – Regeln</h2>
+    <ul>
+      <li>Alle spielen auf 100 Feldern in zehn Reihen, abwechselnd von links nach rechts und zurück.</li>
+      <li>Gewürfelt wird mit einem Würfel. Die Figur zieht Feld für Feld vorwärts.</li>
+      <li><b>Leitern</b> tragen dich hinauf, <b>Schlangen</b> ziehen dich hinunter.</li>
+      <li>Zu weit gewürfelt? Dann bleibt die Figur auf ihrem Feld stehen.</li>
+      <li>Wer Feld 100 mit der genauen Augenzahl erreicht, gewinnt die Runde.</li>
+      <li>Gespielt wird mit 2–4 Spielern reihum – lokal oder online über den Connector.</li>
+    </ul>
+    <button class="wg-btn haupt" id="btnRegelnSchliessen" type="button">Schließen</button>
+  </div>
+</div>
 
 <script src="../../sound.js"></script>
 <script src="../../brettspiele/wuerfel-common.js"></script>
@@ -213,10 +347,12 @@ const MYNAME = (P.get("name") || "").trim() || "Spieler";
 
 const FELDER = 100, LEITERN = 6, SCHLANGEN = 6;
 const $ = (id) => document.getElementById(id);
-const elRaster = $("raster"), elWege = $("wege"), elFiguren = $("figuren"),
+const elBrettSvg = $("brettSvg"), elFiguren = $("figuren"),
       elSpieler = $("spieler"), elNotiz = $("notiz"), elLog = $("log"),
       elLage = $("lage"), elZug = $("zugText"), elRunde = $("rundenTitel"),
-      elEnde = $("ende"), elFehler = $("fehler"), btnWuerfeln = $("btnWuerfeln");
+      elEnde = $("ende"), elFehler = $("fehler"), btnWuerfeln = $("btnWuerfeln"),
+      elWurfText = $("wurfText"), elRegelnModal = $("regelnModal");
+let elWege = null;
 
 const dice = WG.wuerfelEl(0);
 $("wuerfelHalte").appendChild(dice);
@@ -226,6 +362,8 @@ let onlineGame = null;
 let anzeige = [0, 0, 0, 0];
 let sperre = false;
 let brettStand = "";
+let brettStil = "";
+let wegeDaten = { leitern: new Map(), schlangen: new Map() };
 
 // Schnittstelle 2.0: Auswahl, Pause und Ergebnis.
 let startAnzahl = 2;
@@ -237,7 +375,14 @@ let spielEnde = null;
 
 const warte = WG.warte;
 const fehler = (text) => { elFehler.textContent = text || ""; };
-const notiz = (text) => { elNotiz.textContent = text || ""; };
+const notiz = (text) => { elNotiz.textContent = text || ""; elNotiz.title = text || ""; };
+
+// Der zentrale Ergebnis-Spruch liegt fest am unteren Rand und würde zu Beginn
+// einer neuen Runde die Bedienung verdecken; beim Rundenwechsel ausblenden.
+function spruchWeg() {
+  const el = document.getElementById("tg-spruch");
+  if (el) { el.style.opacity = "0"; el.style.transform = "translate(-50%,10px)"; }
+}
 
 /* ------------------------------- Regeln -------------------------------- */
 function mischen(liste) {
@@ -322,7 +467,8 @@ function zugMachen(sp, sitz, wurf) {
   if (sp1.pos >= FELDER) {
     sp.status = "ende";
     sp.sieger = sp1.id;
-    sp.note = sp1.name + " erreicht Feld 100 und gewinnt.";  if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
+    sp.note = sp1.name + " erreicht Feld 100 und gewinnt.";
+    if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
     spielEnde = {
       grund: "gewonnen",
       punkte: 0,
@@ -339,164 +485,709 @@ function zugMachen(sp, sitz, wurf) {
   return "";
 }
 
-/* ------------------------------- Anzeige ------------------------------- */
-// Feld → Mittelpunkt in Prozent (Reihe 1 unten links, dann im Zickzack).
-function feldPos(nr) {
+/* --------------------------- Brett und Paletten ------------------------- */
+const VIEW_W = 1000, VIEW_H = 1060, PLAY = 1000, RAND = 50, ZELLE = 90;
+const START_SLOTS = [{ x: 260, y: 1040 }, { x: 420, y: 1040 }, { x: 580, y: 1040 }, { x: 740, y: 1040 }];
+
+function rnd(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+// Feld → Mittelpunkt in SVG-Einheiten (Reihe 1 unten links, dann im Zickzack).
+function feldMitte(nr) {
   const zeile = Math.floor((nr - 1) / 10);
   const spalte = (nr - 1) % 10;
   const c = zeile % 2 === 0 ? spalte : 9 - spalte;
-  return { x: (c + 0.5) * 10, y: (9 - zeile + 0.5) * 10 };
+  return { x: RAND + (c + 0.5) * ZELLE, y: RAND + (9 - zeile + 0.5) * ZELLE };
+}
+
+const PALETTEN = {
+  klassisch: {
+    bg1: "#0b2a22", bg2: "#174a3a", bg3: "#2a6a4f",
+    rahmen: "#2a1a0c", rahmen2: "#5a3a1c", gold: "#e8cd8e", gold2: "#b98a45",
+    tileA1: "#f0d9a6", tileA2: "#c9a468", tileB1: "#d9bd84", tileB2: "#a9854f",
+    tileRand: "#4a3418", tileLicht: "#fff3d0", tileSchatten: "#04140f",
+    nummerBg: "#12352b", nummerRand: "#e8cd8e", nummerText: "#fff3d0",
+    start1: "#2f8f6a", start2: "#145a44", startRand: "#f0d79c",
+    ziel1: "#ffe08a", ziel2: "#d49a2a", zielRand: "#fff3c4",
+    holz: "#8a5528", holzHell: "#d99a55", holzDunkel: "#4a2a10", holzLicht: "#ffd08a",
+    blatt1: "#2f7a4a", blatt2: "#4fa35e", blatt3: "#1f5a3a", blatt4: "#7fc46a",
+    blume1: "#ff8fb0", blume2: "#ffd166", blume3: "#ff7a59",
+    schatten: "#04140f",
+    schlangen: [
+      { base: "#2f9e6e", dark: "#14543a", light: "#7fe0a8", belly: "#f3e2a8", pattern: "#f0c75e", eye: "#ffe9a8", pupil: "#1a0f0a", tongue: "#e84a5f" },
+      { base: "#d95b45", dark: "#7a2418", light: "#ff9a7a", belly: "#ffe0b8", pattern: "#ffd166", eye: "#ffe9a8", pupil: "#1a0f0a", tongue: "#e84a5f" },
+      { base: "#d99a2b", dark: "#7a4a10", light: "#ffd27a", belly: "#fff0c8", pattern: "#8a4a12", eye: "#ffe9a8", pupil: "#1a0f0a", tongue: "#e84a5f" },
+      { base: "#7b5cc9", dark: "#3a256e", light: "#b9a0ff", belly: "#f0e6ff", pattern: "#ffd166", eye: "#ffe9a8", pupil: "#1a0f0a", tongue: "#e84a5f" },
+      { base: "#2a9d9a", dark: "#0f4f52", light: "#7fe3df", belly: "#e6fff8", pattern: "#f7e08a", eye: "#ffe9a8", pupil: "#1a0f0a", tongue: "#e84a5f" },
+      { base: "#b8324a", dark: "#5a1222", light: "#ff7a90", belly: "#ffe0d0", pattern: "#ffcf6a", eye: "#ffe9a8", pupil: "#1a0f0a", tongue: "#e84a5f" }
+    ]
+  },
+  maedchen: {
+    bg1: "#4a2148", bg2: "#7a3264", bg3: "#b04a82",
+    rahmen: "#3a1230", rahmen2: "#8f2450", gold: "#ffe0ef", gold2: "#ef7aa8",
+    tileA1: "#fff6fa", tileA2: "#ffd0e4", tileB1: "#ffeaf3", tileB2: "#f7b6d4",
+    tileRand: "#b0286a", tileLicht: "#ffffff", tileSchatten: "#3a0f24",
+    nummerBg: "#8f2450", nummerRand: "#ffe0ef", nummerText: "#fff6fa",
+    start1: "#ff9ec4", start2: "#c93f86", startRand: "#fff6fa",
+    ziel1: "#ffe58a", ziel2: "#e07a1f", zielRand: "#fff6fa",
+    holz: "#c0854e", holzHell: "#e8b47a", holzDunkel: "#7a4a24", holzLicht: "#ffe0b8",
+    blatt1: "#3f8f6a", blatt2: "#6fbf8a", blatt3: "#2f6a5a", blatt4: "#a8e0b8",
+    blume1: "#ff8fb0", blume2: "#ffe58a", blume3: "#ff6f9a",
+    schatten: "#2a0a20",
+    schlangen: [
+      { base: "#e85a9a", dark: "#8f2450", light: "#ffb3d4", belly: "#fff6fa", pattern: "#ffe58a", eye: "#fff6fa", pupil: "#3a0f24", tongue: "#ff4f8a" },
+      { base: "#8a5cd6", dark: "#4a2a8f", light: "#c9b0ff", belly: "#f4ecff", pattern: "#ffe58a", eye: "#fff6fa", pupil: "#3a0f24", tongue: "#ff4f8a" },
+      { base: "#2a9d9a", dark: "#0f5a5a", light: "#8fe8e0", belly: "#e6fff8", pattern: "#ffd0e4", eye: "#fff6fa", pupil: "#3a0f24", tongue: "#ff4f8a" },
+      { base: "#f08a4a", dark: "#9a4a18", light: "#ffc08a", belly: "#fff0d8", pattern: "#ffd0e4", eye: "#fff6fa", pupil: "#3a0f24", tongue: "#ff4f8a" },
+      { base: "#c94f86", dark: "#7a2450", light: "#ff9ec4", belly: "#ffe6f2", pattern: "#ffe58a", eye: "#fff6fa", pupil: "#3a0f24", tongue: "#ff4f8a" },
+      { base: "#5a8fd6", dark: "#2a4f8f", light: "#a8c8ff", belly: "#eef4ff", pattern: "#ffd0e4", eye: "#fff6fa", pupil: "#3a0f24", tongue: "#ff4f8a" }
+    ]
+  },
+  buben: {
+    bg1: "#04070b", bg2: "#0b1a1a", bg3: "#143a2a",
+    rahmen: "#0a0d10", rahmen2: "#2b3540", gold: "#c8ff3d", gold2: "#6d8f1a",
+    tileA1: "#1b242d", tileA2: "#111820", tileB1: "#151d25", tileB2: "#0d1319",
+    tileRand: "#2b6a4a", tileLicht: "#e6f5ea", tileSchatten: "#000000",
+    nummerBg: "#0a0d10", nummerRand: "#c8ff3d", nummerText: "#c8ff3d",
+    start1: "#1b3a2c", start2: "#0f241c", startRand: "#6dff4a",
+    ziel1: "#3a3a12", ziel2: "#1a1a08", zielRand: "#c8ff3d",
+    holz: "#8f6b3a", holzHell: "#c99a5a", holzDunkel: "#4a3418", holzLicht: "#e8ff9a",
+    blatt1: "#1f6a3a", blatt2: "#2f8f4a", blatt3: "#124a2a", blatt4: "#6dff4a",
+    blume1: "#ff5560", blume2: "#c8ff3d", blume3: "#38d7ff",
+    schatten: "#000000",
+    schlangen: [
+      { base: "#6dff4a", dark: "#1f6a2a", light: "#c8ff9a", belly: "#0f241c", pattern: "#c8ff3d", eye: "#e6f5ff", pupil: "#04070b", tongue: "#ff5560" },
+      { base: "#ff5560", dark: "#8f1a24", light: "#ff9a9f", belly: "#2a0a0e", pattern: "#ffb13d", eye: "#e6f5ff", pupil: "#04070b", tongue: "#ff5560" },
+      { base: "#38d7ff", dark: "#0f5a7a", light: "#a8f0ff", belly: "#08202a", pattern: "#c8ff3d", eye: "#e6f5ff", pupil: "#04070b", tongue: "#ff5560" },
+      { base: "#b06bff", dark: "#4a2a8f", light: "#d9b0ff", belly: "#1a0f2a", pattern: "#38d7ff", eye: "#e6f5ff", pupil: "#04070b", tongue: "#ff5560" },
+      { base: "#ffb13d", dark: "#8f5a10", light: "#ffd98a", belly: "#2a1a08", pattern: "#ff5560", eye: "#e6f5ff", pupil: "#04070b", tongue: "#ff5560" },
+      { base: "#ff7ad9", dark: "#8f2a6a", light: "#ffb3ec", belly: "#2a0a20", pattern: "#38d7ff", eye: "#e6f5ff", pupil: "#04070b", tongue: "#ff5560" }
+    ]
+  }
+};
+
+function aktuellerStil() { return window.TGStil ? TGStil.hole() : "klassisch"; }
+function PAL() { return PALETTEN[aktuellerStil()] || PALETTEN.klassisch; }
+
+/* ------------------------------ Dschungel ------------------------------- */
+function blatt(x, y, rot, s, farbe, opacity = 1) {
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" opacity="${opacity}">` +
+    `<path d="M0 0 C 10 -16 30 -18 44 0 C 30 18 10 16 0 0 Z" fill="${farbe}"/>` +
+    `<path d="M3 0 H39 M12 -6 L20 -1 M12 6 L20 1 M24 -7 L30 -2 M24 7 L30 2" stroke="#000" stroke-opacity=".22" stroke-width="1.2" fill="none" stroke-linecap="round"/>` +
+    `</g>`;
+}
+
+function farn(x, y, rot, s, farbe) {
+  let out = `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" opacity=".95">`;
+  out += `<path d="M0 0 Q 32 -12 72 -4" fill="none" stroke="${farbe}" stroke-width="3" stroke-linecap="round"/>`;
+  for (let i = 1; i <= 8; i++) {
+    const t = i / 9, px = 72 * t, py = -12 * Math.sin(t * Math.PI) * 0.8 - 4 * t;
+    const len = 10 * (1 - t * 0.5);
+    out += `<ellipse cx="${px}" cy="${py - len * 0.45}" rx="${len * 0.55}" ry="${len * 0.22}" transform="rotate(-35 ${px} ${py - len * 0.45})" fill="${farbe}" opacity=".9"/>`;
+    out += `<ellipse cx="${px}" cy="${py + len * 0.45}" rx="${len * 0.55}" ry="${len * 0.22}" transform="rotate(35 ${px} ${py + len * 0.45})" fill="${farbe}" opacity=".9"/>`;
+  }
+  return out + `</g>`;
+}
+
+function blume(x, y, s, farbe, mitte) {
+  let out = `<g transform="translate(${x} ${y}) scale(${s})">`;
+  for (let i = 0; i < 5; i++) {
+    const a = i * 72 * Math.PI / 180;
+    const px = Math.cos(a) * 7, py = Math.sin(a) * 7;
+    out += `<ellipse cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" rx="6" ry="4" transform="rotate(${i * 72} ${px.toFixed(2)} ${py.toFixed(2)})" fill="${farbe}" opacity=".95"/>`;
+  }
+  out += `<circle r="3.5" fill="${mitte}"/>`;
+  return out + `</g>`;
+}
+
+function schmetterling(x, y, s, farbe, farbe2, rot = 0) {
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" opacity=".95">` +
+    `<ellipse cx="-8" cy="-5" rx="9" ry="6" transform="rotate(-25 -8 -5)" fill="${farbe}"/>` +
+    `<ellipse cx="8" cy="-5" rx="9" ry="6" transform="rotate(25 8 -5)" fill="${farbe}"/>` +
+    `<ellipse cx="-6" cy="5" rx="6" ry="4" transform="rotate(20 -6 5)" fill="${farbe2}"/>` +
+    `<ellipse cx="6" cy="5" rx="6" ry="4" transform="rotate(-20 6 5)" fill="${farbe2}"/>` +
+    `<ellipse cx="0" cy="0" rx="2" ry="8" fill="#2a1a0c"/>` +
+    `<path d="M-2 -7 Q-6 -14 -9 -13 M2 -7 Q6 -14 9 -13" fill="none" stroke="#2a1a0c" stroke-width="1" stroke-linecap="round"/>` +
+    `</g>`;
+}
+
+function frosch(x, y, s, p) {
+  return `<g transform="translate(${x} ${y}) scale(${s})">` +
+    `<ellipse cx="0" cy="14" rx="34" ry="12" fill="${p.blatt3}" opacity=".85"/>` +
+    `<ellipse cx="0" cy="10" rx="22" ry="12" fill="${p.blatt2}"/>` +
+    `<ellipse cx="-14" cy="2" rx="10" ry="8" fill="${p.blatt4}"/>` +
+    `<ellipse cx="14" cy="2" rx="10" ry="8" fill="${p.blatt4}"/>` +
+    `<ellipse cx="0" cy="-2" rx="16" ry="12" fill="${p.blatt4}"/>` +
+    `<circle cx="-8" cy="-12" r="6" fill="${p.blatt4}"/><circle cx="8" cy="-12" r="6" fill="${p.blatt4}"/>` +
+    `<circle cx="-8" cy="-13" r="3.5" fill="#fff"/><circle cx="8" cy="-13" r="3.5" fill="#fff"/>` +
+    `<circle cx="-8" cy="-13" r="1.8" fill="#1a120a"/><circle cx="8" cy="-13" r="1.8" fill="#1a120a"/>` +
+    `<path d="M-6 0 Q0 5 6 0" fill="none" stroke="${p.blatt3}" stroke-width="1.8" stroke-linecap="round"/>` +
+    `<path d="M-18 8 Q-28 12 -30 18 M18 8 Q28 12 30 18" fill="none" stroke="${p.blatt2}" stroke-width="4" stroke-linecap="round"/>` +
+    `</g>`;
+}
+
+function papagei(x, y, s, p) {
+  return `<g transform="translate(${x} ${y}) scale(${s})">` +
+    `<path d="M-26 20 Q0 10 30 18" fill="none" stroke="${p.holzDunkel}" stroke-width="5" stroke-linecap="round"/>` +
+    `<path d="M-4 14 C-14 8 -14 -8 -4 -16 C4 -22 14 -18 16 -10 C18 -2 12 6 6 10 L18 30 L8 30 L0 14 L-8 32 L-16 30 Z" fill="${p.blume3}" stroke="${p.rahmen}" stroke-width="2"/>` +
+    `<path d="M-2 8 C-10 2 -8 -8 0 -12 C6 -14 10 -10 10 -4 C10 2 6 6 2 8 Z" fill="${p.blume2}" opacity=".9"/>` +
+    `<path d="M-2 14 L-10 30 L-4 30 L2 16 Z" fill="${p.blume1}"/>` +
+    `<circle cx="8" cy="-16" r="8" fill="${p.blume3}" stroke="${p.rahmen}" stroke-width="2"/>` +
+    `<circle cx="10" cy="-18" r="2.2" fill="#fff"/><circle cx="10.5" cy="-18" r="1" fill="#1a120a"/>` +
+    `<path d="M15 -16 Q24 -14 22 -8 Q18 -8 14 -11 Z" fill="${p.gold}" stroke="${p.rahmen}" stroke-width="1.2"/>` +
+    `<path d="M2 14 L2 20 M-2 14 L-2 20" stroke="${p.rahmen}" stroke-width="2" stroke-linecap="round"/>` +
+    `</g>`;
+}
+
+function dekoHtml(p) {
+  let out = "";
+  out += `<g fill="none" stroke="${p.blatt3}" stroke-width="4" stroke-linecap="round" opacity=".85">` +
+    `<path d="M 20 60 C 55 120 8 190 38 260 C 60 310 20 360 30 420"/>` +
+    `<path d="M 980 80 C 945 140 992 210 962 280 C 940 330 980 380 970 440"/>` +
+    `<path d="M 60 980 C 120 945 190 992 260 962"/>` +
+    `<path d="M 940 980 C 880 945 810 992 740 962"/></g>`;
+  const ranken = [[28,90,-30,.55],[18,150,40,.5],[34,220,-20,.6],[24,300,35,.5],[972,110,30,.55],[984,170,-40,.5],[966,240,25,.6],[976,320,-30,.5],[90,968,-20,.55],[150,976,25,.5],[210,966,-15,.55],[910,968,20,.55],[850,976,-25,.5],[790,966,15,.55]];
+  for (const [x, y, r, s] of ranken) out += blatt(x, y, r, s, p.blatt2, .9);
+  out += blatt(18, 24, -25, 1.25, p.blatt1);
+  out += blatt(42, 14, 25, 1.05, p.blatt2);
+  out += blatt(10, 62, -70, 1.1, p.blatt3);
+  out += farn(28, 38, 18, .95, p.blatt4);
+  out += blume(46, 54, .9, p.blume1, p.blume2);
+  out += blatt(982, 24, 205, 1.25, p.blatt1);
+  out += blatt(958, 14, 155, 1.05, p.blatt2);
+  out += blatt(990, 62, 250, 1.1, p.blatt3);
+  out += farn(972, 38, 162, .95, p.blatt4);
+  out += blume(954, 54, .9, p.blume3, p.blume2);
+  out += blatt(18, 976, 25, 1.25, p.blatt1);
+  out += blatt(42, 986, 155, 1.05, p.blatt2);
+  out += blatt(10, 938, 70, 1.1, p.blatt3);
+  out += farn(28, 962, -18, .95, p.blatt4);
+  out += frosch(42, 948, .85, p);
+  out += blatt(982, 976, 155, 1.25, p.blatt1);
+  out += blatt(958, 986, 25, 1.05, p.blatt2);
+  out += blatt(990, 938, 110, 1.1, p.blatt3);
+  out += farn(972, 962, 198, .95, p.blatt4);
+  out += blume(956, 946, 1, p.blume1, p.blume2);
+  out += blume(978, 922, .7, p.blume2, p.blume3);
+  for (let i = 0; i < 8; i++) {
+    const x = 120 + i * 105, y = 18 + (i % 2) * 8;
+    out += blatt(x, y, i % 2 ? 15 : -15, .55, i % 3 === 0 ? p.blatt2 : p.blatt4, .9);
+  }
+  for (let i = 0; i < 6; i++) {
+    const x = 110 + i * 150, y = 982 + (i % 2) * 5;
+    out += blatt(x, y, i % 2 ? 160 : 200, .5, p.blatt2, .85);
+  }
+  for (let i = 0; i < 50; i++) {
+    const gx = 50 + 90 * Math.floor(rnd(i * 4.1) * 11);
+    const gy = 50 + 90 * Math.floor(rnd(i * 7.7) * 11);
+    if (gx < 55 || gx > 945 || gy < 55 || gy > 945) continue;
+    out += blatt(gx, gy, rnd(i * 2.3) * 360, .22 + rnd(i * 5.5) * .18, i % 2 ? p.blatt1 : p.blatt3, .75);
+  }
+  out += papagei(966, 150, .95, p);
+  out += schmetterling(966, 880, .9, p.blume1, p.blume2, -15);
+  out += schmetterling(34, 820, .7, p.blume2, p.blume1, 20);
+  return out;
+}
+
+function dekoVornHtml(p) {
+  let out = "";
+  const fliegen = [[70, 40], [930, 40], [28, 520], [972, 520], [80, 990], [920, 990], [500, 24], [500, 988]];
+  for (const [x, y] of fliegen) out += `<circle class="gluehwurm" cx="${x}" cy="${y}" r="3.2" fill="${p.gold}" opacity=".8"/>`;
+  out += schmetterling(500, 24, .55, p.blume1, p.blume2, 10);
+  return out;
+}
+
+/* ------------------------------ Spielfeld ------------------------------- */
+function feldHtml(nr, p) {
+  const { x, y } = feldMitte(nr);
+  const zeile = Math.floor((nr - 1) / 10), spalte = (nr - 1) % 10;
+  const dunkel = (zeile + spalte) % 2 === 1;
+  const size = 75 + rnd(nr * 2.9) * 3, half = size / 2;
+  const rx = 15 + rnd(nr * 4.3) * 5;
+  const rot = (rnd(nr * 7.3) - 0.5) * 2.2;
+  const fill = nr === 1 ? "url(#startGrad)" : nr === 100 ? "url(#zielGrad)" : dunkel ? "url(#steinB)" : "url(#steinA)";
+  const stroke = nr === 1 ? p.startRand : nr === 100 ? p.zielRand : p.tileRand;
+  let extra = "";
+  if (nr === 1 || nr === 100) {
+    extra += `<circle cx="${x}" cy="${y}" r="54" fill="${nr === 1 ? p.start1 : p.ziel1}" opacity=".2"/>`;
+  }
+  if (nr !== 1 && nr !== 100) {
+    if (rnd(nr * 3.7) > 0.42) {
+      const mx = x - 26 + rnd(nr * 5.1) * 12, my = y + 20 + rnd(nr * 2.3) * 8;
+      extra += `<ellipse cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" rx="${(9 + rnd(nr) * 7).toFixed(1)}" ry="${(4 + rnd(nr * 2) * 3).toFixed(1)}" fill="${p.blatt3}" opacity=".42"/>`;
+      extra += `<circle cx="${(mx + 7).toFixed(1)}" cy="${(my - 2).toFixed(1)}" r="2.2" fill="${p.blatt2}" opacity=".55"/>`;
+    }
+    if (rnd(nr * 9.1) > 0.68) {
+      const cx = x - 20 + rnd(nr * 1.7) * 40, cy = y - 22 + rnd(nr * 2.1) * 44;
+      extra += `<path d="M${cx.toFixed(1)} ${cy.toFixed(1)} l6 5 l-3 6 l7 5" fill="none" stroke="${p.tileRand}" stroke-width="1.4" opacity=".28" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
+  }
+  if (nr === 1) {
+    extra += `<g transform="translate(${x - 25} ${y + 27})"><path d="M0 0 V-20" stroke="${p.rahmen}" stroke-width="3" stroke-linecap="round"/><path d="M1 -19 L17 -13 L1 -7 Z" fill="${p.gold}" stroke="${p.rahmen}" stroke-width="1.4" stroke-linejoin="round"/></g>`;
+  }
+  if (nr === 100) {
+    extra += `<g transform="translate(${x - 27} ${y + 27})"><path d="M0 0 V-14 L6 -8 L12 -16 L18 -8 L24 -14 V0 Z" fill="${p.gold}" stroke="${p.rahmen}" stroke-width="1.4" stroke-linejoin="round"/><circle cx="6" cy="-2" r="1.6" fill="${p.blume3}"/><circle cx="12" cy="-2" r="1.6" fill="${p.blume1}"/><circle cx="18" cy="-2" r="1.6" fill="${p.blume2}"/></g>`;
+  }
+  return `<g class="feld${nr === 1 ? " start" : ""}${nr === 100 ? " ziel" : ""}" data-feld="${nr}" transform="rotate(${rot.toFixed(2)} ${x} ${y})">` +
+    extra +
+    `<rect x="${(x - half + 3).toFixed(1)}" y="${(y - half + 5).toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" rx="${rx.toFixed(1)}" fill="${p.tileSchatten}" opacity=".45"/>` +
+    `<rect x="${(x - half).toFixed(1)}" y="${(y - half + 3).toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" rx="${rx.toFixed(1)}" fill="${p.tileRand}" opacity=".55"/>` +
+    `<rect x="${(x - half).toFixed(1)}" y="${(y - half).toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" rx="${rx.toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>` +
+    `<rect x="${(x - half + 5).toFixed(1)}" y="${(y - half + 5).toFixed(1)}" width="${(size - 10).toFixed(1)}" height="${(size - 10).toFixed(1)}" rx="${Math.max(8, rx - 4).toFixed(1)}" fill="none" stroke="${p.tileLicht}" stroke-width="1.3" opacity=".34"/>` +
+    `<path d="M${(x - half + 9).toFixed(1)} ${(y - half + 7).toFixed(1)} Q${x} ${(y - half + 3).toFixed(1)} ${(x + half - 9).toFixed(1)} ${(y - half + 7).toFixed(1)}" fill="none" stroke="${p.tileLicht}" stroke-width="2" opacity=".42" stroke-linecap="round"/>` +
+    `</g>`;
+}
+
+function nummerHtml(nr, p) {
+  const { x, y } = feldMitte(nr);
+  const istZiel = nr === 100;
+  const bx = x + (istZiel ? 14 : 19), by = y - 19;
+  const bg = nr === 1 ? p.start2 : istZiel ? p.rahmen : p.nummerBg;
+  const rand = nr === 1 ? p.startRand : istZiel ? p.zielRand : p.nummerRand;
+  const txt = nr === 1 ? p.startRand : istZiel ? p.zielRand : p.nummerText;
+  if (istZiel) {
+    return `<g class="nummer" data-nr="100">` +
+      `<rect x="${(bx - 22).toFixed(1)}" y="${(by - 13).toFixed(1)}" width="46" height="28" rx="10" fill="#000" opacity=".28"/>` +
+      `<rect x="${(bx - 23).toFixed(1)}" y="${(by - 15).toFixed(1)}" width="46" height="28" rx="10" fill="${bg}" stroke="${rand}" stroke-width="2"/>` +
+      `<text x="${bx.toFixed(1)}" y="${(by + 6).toFixed(1)}" text-anchor="middle" font-size="21" font-weight="800" fill="${txt}" font-family="Georgia, 'Times New Roman', serif">100</text></g>`;
+  }
+  return `<g class="nummer" data-nr="${nr}">` +
+    `<circle cx="${(bx + 1).toFixed(1)}" cy="${(by + 2).toFixed(1)}" r="18" fill="#000" opacity=".28"/>` +
+    `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="18" fill="${bg}" stroke="${rand}" stroke-width="2"/>` +
+    `<text x="${bx.toFixed(1)}" y="${(by + 7.5).toFixed(1)}" text-anchor="middle" font-size="23" font-weight="800" fill="${txt}" font-family="Georgia, 'Times New Roman', serif">${nr}</text></g>`;
 }
 
 function rasterBauen() {
-  elRaster.innerHTML = "";
-  for (let zeile = 9; zeile >= 0; zeile--) {
-    const von = zeile * 10 + 1, bis = zeile * 10 + 10;
-    const reihe = [];
-    for (let nr = von; nr <= bis; nr++) reihe.push(nr);
-    if (zeile % 2 === 1) reihe.reverse();
-    for (const nr of reihe) {
-      const d = document.createElement("div");
-      d.className = "feld" + ((zeile + nr) % 2 === 0 ? " dunkel" : "") + (nr === 100 ? " ziel" : "");
-      d.dataset.feld = nr;
-      d.textContent = nr;
-      elRaster.appendChild(d);
-    }
+  const p = PAL();
+  const defs = `
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${p.bg1}"/><stop offset=".55" stop-color="${p.bg2}"/><stop offset="1" stop-color="${p.bg3}"/>
+    </linearGradient>
+    <radialGradient id="lichtGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="${p.gold}" stop-opacity=".35"/><stop offset="1" stop-color="${p.gold}" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="steinA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${p.tileA1}"/><stop offset="1" stop-color="${p.tileA2}"/>
+    </linearGradient>
+    <linearGradient id="steinB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${p.tileB1}"/><stop offset="1" stop-color="${p.tileB2}"/>
+    </linearGradient>
+    <linearGradient id="startGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${p.start1}"/><stop offset="1" stop-color="${p.start2}"/>
+    </linearGradient>
+    <linearGradient id="zielGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${p.ziel1}"/><stop offset="1" stop-color="${p.ziel2}"/>
+    </linearGradient>
+    <linearGradient id="holzGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${p.holzHell}"/><stop offset=".5" stop-color="${p.holz}"/><stop offset="1" stop-color="${p.holzDunkel}"/>
+    </linearGradient>
+    <pattern id="bodenMuster" width="70" height="70" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="18" r="2" fill="${p.blatt4}" opacity=".25"/>
+      <circle cx="52" cy="44" r="1.5" fill="${p.gold}" opacity=".18"/>
+      <path d="M30 60 q 6 -8 12 0 q -6 4 -12 0" fill="${p.blatt2}" opacity=".22"/>
+      <path d="M8 50 q 4 -6 8 0" stroke="${p.blatt3}" stroke-width="1.5" fill="none" opacity=".3"/>
+    </pattern>
+    <filter id="weich" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>
+  `;
+  let bg = `<rect width="1000" height="1060" fill="url(#bgGrad)"/>`;
+  bg += `<rect width="1000" height="1060" fill="url(#bodenMuster)" opacity=".55"/>`;
+  bg += `<ellipse cx="220" cy="180" rx="520" ry="420" fill="url(#lichtGrad)" opacity=".55"/>`;
+  bg += `<g fill="none" stroke-linecap="round" opacity=".55">` +
+    `<path d="M -20 260 C 120 220 180 360 320 330 C 460 300 520 420 700 380 C 820 350 900 420 1020 390" stroke="${p.blatt3}" stroke-width="16"/>` +
+    `<path d="M -20 260 C 120 220 180 360 320 330 C 460 300 520 420 700 380 C 820 350 900 420 1020 390" stroke="${p.blatt2}" stroke-width="5" opacity=".5"/>` +
+    `<path d="M -20 700 C 140 740 220 620 380 660 C 540 700 620 580 780 620 C 880 650 940 600 1020 630" stroke="${p.blatt3}" stroke-width="14"/>` +
+    `<path d="M -20 700 C 140 740 220 620 380 660 C 540 700 620 580 780 620 C 880 650 940 600 1020 630" stroke="${p.blatt2}" stroke-width="4" opacity=".45"/>` +
+    `</g>`;
+  bg += `<rect x="5" y="5" width="990" height="990" rx="30" fill="none" stroke="${p.rahmen}" stroke-width="22"/>`;
+  bg += `<rect x="5" y="5" width="990" height="990" rx="30" fill="none" stroke="${p.rahmen2}" stroke-width="8" opacity=".8"/>`;
+  bg += `<rect x="19" y="19" width="962" height="962" rx="22" fill="none" stroke="${p.gold2}" stroke-width="3" opacity=".85"/>`;
+  bg += `<rect x="25" y="25" width="950" height="950" rx="18" fill="none" stroke="${p.gold}" stroke-width="1.2" opacity=".45"/>`;
+  bg += `<rect x="5" y="998" width="990" height="57" rx="20" fill="url(#holzGrad)" stroke="${p.rahmen}" stroke-width="4"/>`;
+  bg += `<rect x="12" y="1004" width="976" height="45" rx="15" fill="none" stroke="${p.gold2}" stroke-width="2" opacity=".7"/>`;
+  bg += `<text x="500" y="1017" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="4" fill="${p.gold}" opacity=".95" font-family="Georgia, 'Times New Roman', serif">BASISLAGER</text>`;
+  for (let i = 0; i < 4; i++) {
+    const s = START_SLOTS[i];
+    bg += `<circle cx="${s.x}" cy="${s.y}" r="18" fill="${p.rahmen}" stroke="${p.gold2}" stroke-width="2.5"/>` +
+      `<circle cx="${s.x}" cy="${s.y}" r="12" fill="${p.bg2}" opacity=".8"/>`;
   }
+  bg += dekoHtml(p);
+  let tiles = "", nums = "";
+  for (let nr = 1; nr <= 100; nr++) {
+    tiles += feldHtml(nr, p);
+    nums += nummerHtml(nr, p);
+  }
+  elBrettSvg.innerHTML = `<defs>${defs}</defs><g id="hintergrund">${bg}</g><g id="raster">${tiles}</g><g id="wege"></g><g id="nummern">${nums}</g><g id="dekoVorn">${dekoVornHtml(p)}</g>`;
+  elWege = $("wege");
+  wegeDaten = { leitern: new Map(), schlangen: new Map() };
 }
 
-/* Wege zeichnen: echte Holzleitern und Schlangen mit Kopf, Augen und Ringen.
-   Alles in Feld-Einheiten (0…100, ein Feld = 10). Leitern laufen von der Mitte
-   des Startfelds zur Mitte des Zielfelds, Schlangen vom Kopf am hohen Feld zum
-   Schwanz am tiefen. Der Kopf mit Augen und Zunge zeigt nach oben – so sieht
-   man auf einen Blick, wo es hinuntergeht und wo hinauf. */
+/* ------------------------------ Wege ------------------------------------ */
+function leiterHtml(a, b, p, idx) {
+  const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1;
+  const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+  const halfAt = (t) => 14 - 3 * t;
+  const rungCount = Math.max(4, Math.round(L / 19));
+  const rungs = [];
+  for (let k = 1; k <= rungCount; k++) {
+    const t = k / (rungCount + 1);
+    const cx = a.x + dx * t, cy = a.y + dy * t, h = halfAt(t) + 1.5;
+    rungs.push({ t, cx, cy, x1: cx + nx * h, y1: cy + ny * h, x2: cx - nx * h, y2: cy - ny * h });
+  }
+  const rails = [-1, 1].map((side) => ({
+    a: { x: a.x + nx * halfAt(0) * side, y: a.y + ny * halfAt(0) * side },
+    b: { x: b.x + nx * halfAt(1) * side, y: b.y + ny * halfAt(1) * side }
+  }));
+  let shadow = `<g transform="translate(5 7)" opacity=".35" fill="none" stroke="${p.schatten}" stroke-linecap="round">`;
+  for (const r of rails) shadow += `<line x1="${r.a.x.toFixed(1)}" y1="${r.a.y.toFixed(1)}" x2="${r.b.x.toFixed(1)}" y2="${r.b.y.toFixed(1)}" stroke-width="9"/>`;
+  for (const r of rungs) shadow += `<line x1="${r.x1.toFixed(1)}" y1="${r.y1.toFixed(1)}" x2="${r.x2.toFixed(1)}" y2="${r.y2.toFixed(1)}" stroke-width="7"/>`;
+  shadow += `</g>`;
+  let rungHtml = "";
+  for (const r of rungs) {
+    rungHtml += `<line x1="${r.x1.toFixed(1)}" y1="${r.y1.toFixed(1)}" x2="${r.x2.toFixed(1)}" y2="${r.y2.toFixed(1)}" stroke="${p.holzDunkel}" stroke-width="7" stroke-linecap="round"/>`;
+    rungHtml += `<line x1="${r.x1.toFixed(1)}" y1="${r.y1.toFixed(1)}" x2="${r.x2.toFixed(1)}" y2="${r.y2.toFixed(1)}" stroke="${p.holz}" stroke-width="4.5" stroke-linecap="round"/>`;
+    rungHtml += `<line x1="${(r.x1 - 1).toFixed(1)}" y1="${(r.y1 - 1).toFixed(1)}" x2="${(r.x2 - 1).toFixed(1)}" y2="${(r.y2 - 1).toFixed(1)}" stroke="${p.holzLicht}" stroke-width="1.5" stroke-linecap="round" opacity=".75"/>`;
+  }
+  let railHtml = "";
+  for (const r of rails) {
+    railHtml += `<line x1="${r.a.x.toFixed(1)}" y1="${r.a.y.toFixed(1)}" x2="${r.b.x.toFixed(1)}" y2="${r.b.y.toFixed(1)}" stroke="${p.holzDunkel}" stroke-width="10" stroke-linecap="round"/>`;
+    railHtml += `<line x1="${r.a.x.toFixed(1)}" y1="${r.a.y.toFixed(1)}" x2="${r.b.x.toFixed(1)}" y2="${r.b.y.toFixed(1)}" stroke="${p.holz}" stroke-width="7" stroke-linecap="round"/>`;
+    railHtml += `<line x1="${(r.a.x - 1.5).toFixed(1)}" y1="${(r.a.y - 1.5).toFixed(1)}" x2="${(r.b.x - 1.5).toFixed(1)}" y2="${(r.b.y - 1.5).toFixed(1)}" stroke="${p.holzLicht}" stroke-width="2" stroke-linecap="round" opacity=".7"/>`;
+    for (const e of [r.a, r.b]) {
+      railHtml += `<circle cx="${e.x.toFixed(1)}" cy="${e.y.toFixed(1)}" r="5.2" fill="${p.gold}" stroke="${p.holzDunkel}" stroke-width="1.6"/>`;
+      railHtml += `<circle cx="${(e.x - 1.2).toFixed(1)}" cy="${(e.y - 1.2).toFixed(1)}" r="1.8" fill="${p.holzLicht}" opacity=".8"/>`;
+    }
+  }
+  let nails = "";
+  for (const r of rungs) {
+    for (const pt of [{ x: r.x1, y: r.y1 }, { x: r.x2, y: r.y2 }]) {
+      nails += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="2" fill="${p.gold2}" stroke="${p.holzDunkel}" stroke-width=".8"/>`;
+    }
+  }
+  const punkte = [];
+  for (let i = 0; i <= 24; i++) punkte.push({ x: a.x + dx * i / 24, y: a.y + dy * i / 24 });
+  return { html: `<g class="leiter" data-start="${idx}">${shadow}${rungHtml}${railHtml}${nails}</g>`, punkte, rungCount };
+}
+
+function punktBeiStrecke(points, cum, dist) {
+  const total = cum[cum.length - 1];
+  dist = Math.max(0, Math.min(total, dist));
+  let lo = 0, hi = cum.length - 1;
+  while (lo < hi - 1) {
+    const mid = (lo + hi) >> 1;
+    if (cum[mid] <= dist) lo = mid; else hi = mid;
+  }
+  const seg = cum[hi] - cum[lo] || 1;
+  const f = (dist - cum[lo]) / seg;
+  const p0 = points[lo], p1 = points[hi];
+  const x = p0.x + (p1.x - p0.x) * f, y = p0.y + (p1.y - p0.y) * f;
+  const tx = p1.x - p0.x, ty = p1.y - p0.y, tl = Math.hypot(tx, ty) || 1;
+  return { x, y, tx: tx / tl, ty: ty / tl, nx: -ty / tl, ny: tx / tl, t: p0.t + (p1.t - p0.t) * f };
+}
+
+function schlangeHtml(a, b, p, idx) {
+  const sp = p.schlangen[idx % p.schlangen.length];
+  const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1;
+  const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+  const amp = Math.min(34, L * 0.09), phase = 0.5 + idx * 1.1;
+  const samples = 64, points = [];
+  for (let i = 0; i <= samples; i++) {
+    const t = i / samples;
+    const quer = Math.sin(Math.PI * t) * (amp * Math.sin(Math.PI * 2 * t + phase) + amp * 0.28 * Math.sin(Math.PI * 4 * t + phase * 1.7));
+    let x = a.x + dx * t + nx * quer, y = a.y + dy * t + ny * quer;
+    x = Math.max(62, Math.min(938, x)); y = Math.max(62, Math.min(938, y));
+    points.push({ x, y, t });
+  }
+  const cum = [0];
+  for (let i = 1; i < points.length; i++) cum.push(cum[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
+  const radius = (t) => 11.5 * Math.pow(1 - t, 0.6) + 1.5;
+  const normals = [];
+  for (let i = 0; i < points.length; i++) {
+    const q = points[Math.min(points.length - 1, i + 1)], r = points[Math.max(0, i - 1)];
+    const tx = q.x - r.x, ty = q.y - r.y, tl = Math.hypot(tx, ty) || 1;
+    normals.push({ x: -ty / tl, y: tx / tl });
+  }
+  const links = [], rechts = [], mitte = [];
+  for (let i = 0; i < points.length; i++) {
+    const pt = points[i], n = normals[i], w = radius(pt.t);
+    links.push(`${(pt.x + n.x * w).toFixed(2)} ${(pt.y + n.y * w).toFixed(2)}`);
+    rechts.push(`${(pt.x - n.x * w).toFixed(2)} ${(pt.y - n.y * w).toFixed(2)}`);
+    mitte.push(`${pt.x.toFixed(2)} ${pt.y.toFixed(2)}`);
+  }
+  const bodyPath = "M" + links.join(" L") + " L" + rechts.slice().reverse().join(" L") + " Z";
+  const centerPath = "M" + mitte.join(" L");
+  const total = cum[cum.length - 1];
+  let muster = "";
+  const art = idx % 3;
+  for (let dist = 18; dist < total - 14; dist += 27) {
+    const m = punktBeiStrecke(points, cum, dist);
+    const w = radius(m.t);
+    if (art === 0) {
+      const ang = Math.atan2(m.ty, m.tx) * 180 / Math.PI;
+      muster += `<path d="M-10 0 L0 -6 L10 0 L0 6 Z" transform="translate(${m.x.toFixed(1)} ${m.y.toFixed(1)}) rotate(${ang.toFixed(1)})" fill="${sp.pattern}" opacity=".85" stroke="${sp.dark}" stroke-width="1" stroke-opacity=".35"/>`;
+    } else if (art === 1) {
+      muster += `<line x1="${(m.x + m.nx * w * 1.1).toFixed(1)}" y1="${(m.y + m.ny * w * 1.1).toFixed(1)}" x2="${(m.x - m.nx * w * 1.1).toFixed(1)}" y2="${(m.y - m.ny * w * 1.1).toFixed(1)}" stroke="${sp.pattern}" stroke-width="6" stroke-linecap="round" opacity=".8"/>`;
+    } else {
+      for (const side of [-1, 1]) {
+        muster += `<circle cx="${(m.x + m.nx * w * 0.45 * side).toFixed(1)}" cy="${(m.y + m.ny * w * 0.45 * side).toFixed(1)}" r="3.4" fill="${sp.pattern}" opacity=".85"/>`;
+      }
+    }
+  }
+  const glanz = [];
+  for (let i = 0; i < points.length; i++) {
+    const pt = points[i], n = normals[i], w = radius(pt.t) * 0.45;
+    glanz.push(`${(pt.x + n.x * w).toFixed(2)} ${(pt.y + n.y * w).toFixed(2)}`);
+  }
+  const glanzPath = "M" + glanz.join(" L");
+  const hx = points[0].x - points[2].x, hy = points[0].y - points[2].y;
+  const hw = Math.atan2(hy, hx) * 180 / Math.PI;
+  const headPath = "M -18 -11 C -8 -18 8 -17 20 -8 C 25 -4 25 4 20 8 C 8 17 -8 18 -18 11 C -22 5 -22 -5 -18 -11 Z";
+  const html = `<g class="schlange" data-start="${idx}">` +
+    `<defs>` +
+      `<linearGradient id="snakeGrad${idx}" gradientUnits="userSpaceOnUse" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}">` +
+        `<stop offset="0" stop-color="${sp.light}"/><stop offset=".35" stop-color="${sp.base}"/><stop offset="1" stop-color="${sp.dark}"/>` +
+      `</linearGradient>` +
+      `<radialGradient id="snakeHead${idx}" cx="35%" cy="30%" r="80%">` +
+        `<stop offset="0" stop-color="${sp.light}"/><stop offset=".55" stop-color="${sp.base}"/><stop offset="1" stop-color="${sp.dark}"/>` +
+      `</radialGradient>` +
+      `<clipPath id="snakeClip${idx}"><path d="${bodyPath}"/></clipPath>` +
+    `</defs>` +
+    `<path d="${bodyPath}" transform="translate(5 7)" fill="${p.schatten}" opacity=".35"/>` +
+    `<path d="${bodyPath}" fill="url(#snakeGrad${idx})" stroke="${sp.dark}" stroke-width="2.6" stroke-linejoin="round"/>` +
+    `<g clip-path="url(#snakeClip${idx})">${muster}</g>` +
+    `<path d="${centerPath}" fill="none" stroke="${sp.belly}" stroke-width="5" stroke-dasharray="7 9" stroke-linecap="round" opacity=".9"/>` +
+    `<path d="${glanzPath}" fill="none" stroke="${sp.light}" stroke-width="2.2" stroke-linecap="round" opacity=".5"/>` +
+    `<path d="${bodyPath}" fill="none" stroke="${sp.dark}" stroke-width="2.6" stroke-linejoin="round"/>` +
+    `<g transform="translate(${(a.x + 4).toFixed(1)} ${(a.y + 6).toFixed(1)}) rotate(${hw.toFixed(1)})"><path d="${headPath}" fill="${p.schatten}" opacity=".3"/></g>` +
+    `<g transform="translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${hw.toFixed(1)})">` +
+      `<path d="${headPath}" fill="url(#snakeHead${idx})" stroke="${sp.dark}" stroke-width="2.6" stroke-linejoin="round"/>` +
+      `<path d="M -12 -7 C -2 -12 8 -11 16 -5 C 8 -8 -2 -8 -10 -4 Z" fill="${sp.light}" opacity=".55"/>` +
+      `<path d="M 2 -11 C 7 -13 12 -11 15 -7 M 2 11 C 7 13 12 11 15 7" fill="none" stroke="${sp.dark}" stroke-width="1.8" stroke-linecap="round" opacity=".7"/>` +
+      `<ellipse cx="8" cy="-8" rx="5.2" ry="4.2" fill="${sp.eye}" stroke="${sp.dark}" stroke-width="1.5"/>` +
+      `<ellipse cx="8" cy="8" rx="5.2" ry="4.2" fill="${sp.eye}" stroke="${sp.dark}" stroke-width="1.5"/>` +
+      `<ellipse cx="8.5" cy="-8" rx="1.6" ry="3.4" fill="${sp.pupil}"/>` +
+      `<ellipse cx="8.5" cy="8" rx="1.6" ry="3.4" fill="${sp.pupil}"/>` +
+      `<circle cx="10" cy="-9.2" r="1.1" fill="#fff" opacity=".9"/><circle cx="10" cy="6.8" r="1.1" fill="#fff" opacity=".9"/>` +
+      `<circle cx="20" cy="-3" r="1.2" fill="${sp.dark}" opacity=".8"/><circle cx="20" cy="3" r="1.2" fill="${sp.dark}" opacity=".8"/>` +
+      `<path d="M 24 0 L 36 0 M 36 0 L 43 -5 M 36 0 L 43 5" fill="none" stroke="${sp.tongue}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M -8 -2 l 3 -2 M -2 -4 l 3 -2 M 4 -3 l 3 -2" stroke="${sp.dark}" stroke-width="1" opacity=".35" fill="none"/>` +
+    `</g>` +
+    `<circle cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="2" fill="${sp.dark}" opacity=".65"/>` +
+    `</g>`;
+  return { html, punkte: points };
+}
+
 function wegeZeichnen(sp) {
+  if (!elWege) rasterBauen();
+  const p = PAL();
   const teile = [];
-
-  /* ---- Leitern: zwei Holme, Sprossen, Schatten, Messingknäufe ---- */
-  for (const [start, ziel] of sp.leitern) {
-    const a = feldPos(start), b = feldPos(ziel);
-    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len, ny = dx / len;            // Einheitsnormale
-    const halb = 1.9;                                // halber Holmabstand
-    const stufen = Math.max(4, Math.round(len / 6.5));
-    const holm = (seite) => `<line x1="${(a.x + nx * halb * seite).toFixed(2)}" y1="${(a.y + ny * halb * seite).toFixed(2)}"
-      x2="${(b.x + nx * halb * seite).toFixed(2)}" y2="${(b.y + ny * halb * seite).toFixed(2)}"/>`;
-    const sprosse = (t) => {
-      const x = a.x + dx * t, y = a.y + dy * t;
-      return `<line x1="${(x + nx * halb).toFixed(2)}" y1="${(y + ny * halb).toFixed(2)}"
-        x2="${(x - nx * halb).toFixed(2)}" y2="${(y - ny * halb).toFixed(2)}"/>`;
-    };
-    let streben = holm(1) + holm(-1);
-    for (let k = 1; k <= stufen; k++) streben += sprosse(k / (stufen + 1));
-    // Schatten leicht versetzt, dann dunkle Kontur, dann helleres Holz darauf
-    teile.push(`<g transform="translate(.8 1)" opacity=".26" stroke="var(--leiter-schatten)" fill="none"
-      stroke-width="2.8" stroke-linecap="round">${streben}</g>`);
-    teile.push(`<g fill="none" stroke-linecap="round">
-      <g stroke="var(--leiter-dunkel)" stroke-width="2">${streben}</g>
-      <g stroke="var(--leiter-hell)" stroke-width="1.05">${streben}</g></g>`);
-    const knauf = (p) => `<circle cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" r=".8"
-      fill="var(--leiter)" stroke="var(--leiter-dunkel)" stroke-width=".3"/>`;
-    teile.push(knauf(a) + knauf(b));
-  }
-
-  /* ---- Schlangen: schlanker Körper, Ringe, Kopf mit Augen und Zunge ---- */
-  for (const [start, ziel] of sp.schlangen) {
-    const a = feldPos(start), b = feldPos(ziel);      // a = Kopf (hohes Feld)
-    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len, ny = dx / len;
-    const bogen = Math.min(7, len * 0.13);
-    const schritte = 46;
-    const punkte = [];
-    for (let i = 0; i <= schritte; i++) {
-      const t = i / schritte;
-      const quer = Math.sin(t * Math.PI) * bogen + Math.sin(t * Math.PI * 3.2) * 1.7;
-      punkte.push({ x: a.x + dx * t + nx * quer, y: a.y + dy * t + ny * quer, t });
-    }
-    const halbBreite = (t) => 1.85 - 1.35 * t;         // Kopf dick, Schwanz dünn
-    const links = [], rechts = [];
-    for (let i = 0; i < punkte.length; i++) {
-      const p = punkte[i];
-      const q = punkte[Math.min(punkte.length - 1, i + 1)];
-      const r = punkte[Math.max(0, i - 1)];
-      let tx = q.x - r.x, ty = q.y - r.y;
-      const tl = Math.hypot(tx, ty) || 1;
-      const px = -ty / tl, py = tx / tl;
-      const w = halbBreite(p.t);
-      links.push((p.x + px * w).toFixed(2) + " " + (p.y + py * w).toFixed(2));
-      rechts.push((p.x - px * w).toFixed(2) + " " + (p.y - py * w).toFixed(2));
-    }
-    const koerper = "M" + links.join(" L") + " L" + rechts.reverse().join(" L") + " Z";
-    const mitte = "M" + punkte.map((p) => p.x.toFixed(2) + " " + p.y.toFixed(2)).join(" L");
-    teile.push(`<path d="${koerper}" transform="translate(.7 1)" fill="var(--weg-schatten)" opacity=".35" stroke="none"/>`);
-    teile.push(`<path d="${koerper}" fill="var(--schlange)" stroke="var(--schlange-rand)" stroke-width=".45" stroke-linejoin="round"/>`);
-    teile.push(`<path d="${mitte}" fill="none" stroke="var(--bauch)" stroke-width="1.05"
-      stroke-dasharray="1.5 2.6" stroke-linecap="round" opacity=".8"/>`);
-    // Kopf am hohen Feld, Blick aus dem Körper heraus
-    const k = punkte[0], n1 = punkte[2] || punkte[1];
-    let hx = k.x - n1.x, hy = k.y - n1.y;
-    const hl = Math.hypot(hx, hy) || 1;
-    const winkel = (Math.atan2(hy / hl, hx / hl) * 180) / Math.PI;
-    teile.push(`<g transform="translate(${k.x.toFixed(2)} ${k.y.toFixed(2)}) rotate(${winkel.toFixed(1)})">
-      <ellipse cx="1.15" cy="0" rx="2.45" ry="1.95" fill="var(--schlange)" stroke="var(--schlange-rand)" stroke-width=".4"/>
-      <ellipse cx="1.55" cy="0" rx="1.45" ry="1.2" fill="var(--schlange-hell)" opacity=".5"/>
-      <circle cx="2.05" cy="-.85" r=".52" fill="var(--auge)"/><circle cx="2.2" cy="-.85" r=".26" fill="var(--pupille)"/>
-      <circle cx="2.05" cy=".85" r=".52" fill="var(--auge)"/><circle cx="2.2" cy=".85" r=".26" fill="var(--pupille)"/>
-      <path d="M3.45 0 l1.35 -.75 M3.45 0 l1.35 .75" stroke="var(--zunge)" stroke-width=".32"
-        fill="none" stroke-linecap="round"/>
-    </g>`);
-    const s = punkte[punkte.length - 1];
-    teile.push(`<circle cx="${s.x.toFixed(2)}" cy="${s.y.toFixed(2)}" r=".5" fill="var(--schlange-rand)"/>`);
-  }
-
+  const daten = { leitern: new Map(), schlangen: new Map() };
+  (sp.leitern || []).forEach(([start, ziel], idx) => {
+    const info = leiterHtml(feldMitte(start), feldMitte(ziel), p, idx);
+    teile.push(info.html);
+    daten.leitern.set(start, { start, ziel, punkte: info.punkte, rungCount: info.rungCount });
+  });
+  (sp.schlangen || []).forEach(([start, ziel], idx) => {
+    const info = schlangeHtml(feldMitte(start), feldMitte(ziel), p, idx);
+    teile.push(info.html);
+    daten.schlangen.set(start, { start, ziel, punkte: info.punkte });
+  });
   elWege.innerHTML = teile.join("");
+  wegeDaten = daten;
+}
+
+/* ------------------------------ Figuren --------------------------------- */
+function figurSvg() {
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">` +
+    `<ellipse cx="32" cy="56" rx="20" ry="6" fill="#000" opacity=".35"/>` +
+    `<ellipse cx="32" cy="52" rx="18" ry="7" fill="#000" opacity=".25"/>` +
+    `<path d="M32 8 C24 8 19 14 19 21 C19 26 22 30 24 34 L20 47 C18 52 24 56 32 56 C40 56 46 52 44 47 L40 34 C42 30 45 26 45 21 C45 14 40 8 32 8 Z" fill="var(--farbe,#e8cd8e)" stroke="#1a120a" stroke-width="2.5" stroke-linejoin="round"/>` +
+    `<path d="M32 11 C26 11 22 15 21 21 C21 25 23 28 25 31 L22 44 C21 47 24 50 28 51 C25 47 27 39 29 34 C27 29 26 25 27 20 C28 16 30 13 32 11 Z" fill="#fff" opacity=".35"/>` +
+    `<path d="M39 34 C42 30 45 26 45 21 C45 16 42 12 38 10 C40 14 41 18 40 23 C39 27 37 31 36 34 Z" fill="#000" opacity=".22"/>` +
+    `<path d="M23 35 Q32 39 41 35 L40 39 Q32 43 24 39 Z" fill="#e8cd8e" stroke="#5a3a12" stroke-width="1.2"/>` +
+    `<circle cx="32" cy="21" r="9" fill="none" stroke="#fff" stroke-width="1.5" opacity=".25"/>` +
+    `<circle cx="27" cy="17" r="3" fill="#fff" opacity=".45"/>` +
+    `<path d="M32 41 l1.8 3.6 4 .6 -2.9 2.8 .7 4 -3.6 -1.9 -3.6 1.9 .7 -4 -2.9 -2.8 4 -.6 z" fill="#fff" opacity=".5"/>` +
+    `</svg>`;
+}
+
+function figurEl(sitz, name, farbe) {
+  const f = document.createElement("span");
+  f.className = "figur";
+  f.dataset.sitz = sitz;
+  const nr = (farbe === undefined ? sitz : farbe) % 4;
+  f.style.setProperty("--farbe", "var(--fig-" + nr + ")");
+  f.title = name || "";
+  f.setAttribute("aria-label", name || "Figur");
+  f.innerHTML = figurSvg();
+  return f;
 }
 
 function figurenSichern(anzahl) {
   elFiguren.innerHTML = "";
   for (let i = 0; i < anzahl; i++) {
-    const f = WG.figur(i, "Spieler " + (i + 1));
-    f.dataset.sitz = i;
+    const f = figurEl(i, "Spieler " + (i + 1));
     elFiguren.appendChild(f);
   }
 }
 
-function figurSetzen(sitz, pos, weich) {
+function figurPosition(sitz, x, y) {
   const f = elFiguren.querySelector('.figur[data-sitz="' + sitz + '"]');
   if (!f) return;
-  f.classList.toggle("weich", !!weich);
+  f.style.left = (x / VIEW_W * 100) + "%";
+  f.style.top = (y / VIEW_H * 100) + "%";
+}
+
+function figurSetzenXY(sitz, x, y, sofort) {
+  const f = elFiguren.querySelector('.figur[data-sitz="' + sitz + '"]');
+  if (!f) return;
+  if (sofort) f.classList.add("sofort");
+  figurPosition(sitz, x, y);
+  if (sofort) { void f.offsetWidth; f.classList.remove("sofort"); }
+}
+
+function figurSetzen(sitz, pos, weich) {
   if (!pos) {
-    f.style.left = (10 + sitz * 12) + "%";
-    f.style.top = "calc(100% + 16px)";
+    const slot = START_SLOTS[sitz % START_SLOTS.length];
+    figurSetzenXY(sitz, slot.x, slot.y, !weich);
   } else {
-    const p = feldPos(pos);
-    f.style.left = p.x + "%";
-    f.style.top = p.y + "%";
+    const c = feldMitte(pos);
+    figurSetzenXY(sitz, c.x - 6, c.y + 6, !weich);
   }
 }
 
+function figurenAnordnen(sp, sofort) {
+  if (!sp || !sp.spieler) return;
+  const gruppen = new Map();
+  sp.spieler.forEach((s, i) => {
+    const pos = anzeige[i] || 0;
+    if (pos > 0) {
+      if (!gruppen.has(pos)) gruppen.set(pos, []);
+      gruppen.get(pos).push(i);
+    }
+  });
+  sp.spieler.forEach((s, i) => {
+    const f = elFiguren.querySelector('.figur[data-sitz="' + i + '"]');
+    if (!f) return;
+    const pos = anzeige[i] || 0;
+    let x, y, skala = 1;
+    if (!pos) {
+      const slot = START_SLOTS[i % START_SLOTS.length];
+      x = slot.x; y = slot.y;
+    } else {
+      const c = feldMitte(pos);
+      const g = gruppen.get(pos) || [i];
+      const n = g.length, idx = g.indexOf(i);
+      let ox = 0, oy = 0;
+      if (n === 2) { ox = idx === 0 ? -18 : 18; skala = .95; }
+      else if (n === 3) { const arr = [[0, -18], [-18, 14], [18, 14]]; ox = arr[idx % 3][0]; oy = arr[idx % 3][1]; skala = .86; }
+      else if (n >= 4) { const arr = [[-17, -17], [17, -17], [-17, 17], [17, 17]]; ox = arr[idx % 4][0]; oy = arr[idx % 4][1]; skala = .8; }
+      x = c.x - 6 + ox; y = c.y + 6 + oy;
+    }
+    f.style.setProperty("--skala", skala);
+    f.classList.toggle("dran", sp.status === "spiel" && sp.zug === i);
+    f.style.zIndex = (sp.status === "spiel" && sp.zug === i) ? 6 : 3;
+    figurSetzenXY(i, x, y, sofort);
+  });
+}
+
+function punktAufPolylinie(punkte, t) {
+  const total = punkte.length - 1;
+  const f = Math.max(0, Math.min(1, t)) * total;
+  const i = Math.min(total - 1, Math.floor(f));
+  const frac = f - i, a = punkte[i], b = punkte[i + 1];
+  return { x: a.x + (b.x - a.x) * frac, y: a.y + (b.y - a.y) * frac };
+}
+
+async function pfadBewegen(sitz, art, daten, sp) {
+  const f = elFiguren.querySelector('.figur[data-sitz="' + sitz + '"]');
+  if (!f || !daten.punkte || daten.punkte.length < 2) return;
+  f.classList.add("pfad");
+  f.classList.add(art === "leiter" ? "klettert" : "rutscht");
+  f.style.zIndex = 12;
+  const dauer = art === "leiter" ? 600 : 720;
+  const rungCount = daten.rungCount || 8;
+  const start = performance.now();
+  await new Promise((resolve) => {
+    function frame(now) {
+      const t = Math.min(1, (now - start) / dauer);
+      const e = art === "leiter"
+        ? (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)
+        : (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const pos = punktAufPolylinie(daten.punkte, e);
+      const neigung = art === "leiter"
+        ? Math.sin(e * rungCount * Math.PI * 2) * 6
+        : Math.sin(e * Math.PI * 3) * 10;
+      f.style.setProperty("--neigung", neigung.toFixed(1) + "deg");
+      figurPosition(sitz, pos.x, pos.y);
+      if (t < 1) requestAnimationFrame(frame); else resolve();
+    }
+    requestAnimationFrame(frame);
+  });
+  f.classList.remove("pfad", "klettert", "rutscht");
+  f.style.setProperty("--neigung", "0deg");
+}
+
+async function bewegen(sp, sitz, ziel, wurf) {
+  const von = anzeige[sitz] || 0;
+  if (ziel === von) { figurenAnordnen(sp); return; }
+  let landung = ziel, pfad = null;
+  if (wurf && von + wurf <= FELDER) {
+    const w = von + wurf;
+    const l = wegeDaten.leitern.get(w), s = wegeDaten.schlangen.get(w);
+    if (l && l.ziel === ziel) { landung = w; pfad = { art: "leiter", daten: l }; }
+    else if (s && s.ziel === ziel) { landung = w; pfad = { art: "schlange", daten: s }; }
+    else if (ziel === w) { landung = w; }
+  }
+  if (!pfad) {
+    const l = wegeDaten.leitern.get(von), s = wegeDaten.schlangen.get(von);
+    if (l && l.ziel === ziel) { landung = von; pfad = { art: "leiter", daten: l }; }
+    else if (s && s.ziel === ziel) { landung = von; pfad = { art: "schlange", daten: s }; }
+  }
+  if (landung !== von) {
+    const richtung = landung > von ? 1 : -1;
+    for (let f = von + richtung; richtung > 0 ? f <= landung : f >= landung; f += richtung) {
+      anzeige[sitz] = f;
+      figurenAnordnen(sp);
+      await warte(105);
+    }
+  }
+  if (pfad) {
+    await warte(50);
+    await pfadBewegen(sitz, pfad.art, pfad.daten, sp);
+  }
+  anzeige[sitz] = ziel;
+  figurenAnordnen(sp);
+}
+
+/* ------------------------------- Anzeige ------------------------------- */
 function spielerZeichnen(sp) {
   elSpieler.innerHTML = "";
-  sp.spieler.forEach((s, i) => {
+  (sp.spieler || []).forEach((s, i) => {
     const p = document.createElement("p");
     p.className = "wg-sp" + (sp.status === "spiel" && sp.zug === i ? " dran" : "");
-    const f = WG.figur(s.farbe, s.name);
+    const f = figurEl(i, s.name, s.farbe);
     const n = document.createElement("span");
     n.className = "name";
     n.textContent = s.name;
+    const m = document.createElement("span");
+    m.className = "dran-marke";
+    m.textContent = "dran";
     const b = document.createElement("b");
     b.textContent = s.pos ? "Feld " + s.pos : "Start";
-    p.append(f, n, b);
+    p.append(f, n, m, b);
     elSpieler.appendChild(p);
   });
 }
 
 function kopfZeichnen(sp) {
   elRunde.textContent = "Runde " + sp.runde;
-  elLage.textContent = sp.status === "spiel" ? "Läuft" : "Runde vorbei";
+  elLage.textContent = sp.status === "spiel" ? "Läuft" : sp.status === "ende" ? "Runde vorbei" : "Wartet";
   const dran = sp.status === "spiel" ? sp.spieler[sp.zug] : null;
   elZug.textContent = dran ? "· " + (ONLINE && dran.id === MYID ? "du bist dran" : dran.name + " ist dran") : "";
   notiz(sp.note);
+  elWurfText.textContent = sp.wurf ? "Gewürfelt: " + sp.wurf : "Würfel";
   elLog.innerHTML = "";
   for (const z of (sp.verlauf || []).slice(-4)) {
     const d = document.createElement("div");
@@ -510,30 +1201,12 @@ function kopfZeichnen(sp) {
   btnWuerfeln.disabled = sperre || pausiert || !meinZug;
 }
 
-async function bewegen(sp, sitz, ziel, wurf) {
-  const von = anzeige[sitz];
-  if (ziel === von) { figurSetzen(sitz, ziel); return; }
-  if (wurf && ziel >= von && von + wurf <= FELDER) {
-    for (let f = von + 1; f <= von + wurf; f++) {
-      figurSetzen(sitz, f);
-      await warte(105);
-    }
-  } else if (ziel > von && ziel - von <= 6) {
-    for (let f = von + 1; f <= ziel; f++) { figurSetzen(sitz, f); await warte(105); }
-  }
-  if (ziel !== Math.min(FELDER, von + (wurf || 0))) {
-    await warte(70);
-    figurSetzen(sitz, ziel, true);
-    await warte(430);
-  }
-  anzeige[sitz] = ziel;
-}
-
 async function standZeigen(sp, wuerfeln) {
   sperre = true;
   const marke = JSON.stringify([sp.leitern, sp.schlangen]);
-  if (marke !== brettStand) {
+  if (marke !== brettStand || brettStil !== aktuellerStil()) {
     brettStand = marke;
+    brettStil = aktuellerStil();
     rasterBauen();
     wegeZeichnen(sp);
   }
@@ -549,6 +1222,8 @@ async function standZeigen(sp, wuerfeln) {
   for (let i = 0; i < sp.spieler.length; i++) {
     if (anzeige[i] !== sp.spieler[i].pos) await bewegen(sp, i, sp.spieler[i].pos, sp.wurf);
   }
+  figurenAnordnen(sp);
+  spielerZeichnen(sp);
   sperre = false;
   kopfZeichnen(sp);
 }
@@ -568,6 +1243,7 @@ async function lokalWuerfeln() {
 }
 
 function lokalStarten(weiter) {
+  spruchWeg();
   const anzahl = startAnzahl;
   const vorher = weiter && lokal ? lokal.sp.runde : 0;
   pausiert = false;
@@ -578,10 +1254,8 @@ function lokalStarten(weiter) {
   brettStand = "";
   fehler("");
   figurenSichern(anzahl);
-  // Ohne Position sitzen die Figuren in der linken oberen Ecke – beim
-  // Start gehören sie in die Startzone unter dem Brett.
-  for (let i = 0; i < anzahl; i++) figurSetzen(i, 0);
   WG.setzeWuerfel(dice, 0);
+  figurenAnordnen(lokal.sp, true);
   standZeigen(lokal.sp, false);
 }
 
@@ -594,19 +1268,30 @@ const netz = WG.netz({
 async function uebernehmen(g) {
   const alt = onlineGame;
   onlineGame = g;
-  if (!g) { fehler(""); spielerZeichnen({ spieler: [], status: "", zug: -1 }); leisteOnline(null); return; }
+  if (!g) {
+    fehler("");
+    anzeige = [0, 0, 0, 0];
+    brettStand = "";
+    elFiguren.innerHTML = "";
+    if (elWege) elWege.innerHTML = "";
+    wegeDaten = { leitern: new Map(), schlangen: new Map() };
+    spielerZeichnen({ spieler: [], status: "", zug: -1 });
+    leisteOnline(null);
+    return;
+  }
   if (!alt || alt.runde !== g.runde) {
     // Neue Runde: Brett neu aufbauen und alle Figuren an den Start.
+    spruchWeg();
     brettStand = "";
     anzeige = [0, 0, 0, 0];
     figurenSichern(g.spieler.length);
-    for (let i = 0; i < g.spieler.length; i++) figurSetzen(i, 0);
+    figurenAnordnen({ spieler: g.spieler, status: g.status, zug: g.zug }, true);
   }
   while (elFiguren.children.length < g.spieler.length) {
-    const f = WG.figur(elFiguren.children.length, "");
-    f.dataset.sitz = elFiguren.children.length;
+    const f = figurEl(elFiguren.children.length, "");
     elFiguren.appendChild(f);
   }
+  while (elFiguren.children.length > g.spieler.length) elFiguren.lastElementChild.remove();
   const neuerWurf = !alt || alt.wurf !== g.wurf || alt.zug !== g.zug || alt.runde !== g.runde;
   await standZeigen(g, neuerWurf);
   leisteOnline(g);
@@ -616,12 +1301,9 @@ function leisteOnline(g) {
   const sl = $("startLeiste");
   if (sl) sl.classList.add("wg-versteckt");
   $("onlineLeiste").classList.remove("wg-versteckt");
-  const ich = g ? g.spieler.find((s) => s.id === MYID) : null;
   $("btnErstellen").classList.toggle("wg-versteckt", !!g);
   $("btnLos").classList.toggle("wg-versteckt", !g || g.status !== "invited");
-  if (g && g.status === "invited") {
-    $("btnLos").textContent = "Los";
-  }
+  if (g && g.status === "invited") $("btnLos").textContent = "Los";
 }
 
 /* ------------------------------ Bedienung ------------------------------ */
@@ -650,7 +1332,35 @@ $("btnLos").addEventListener("click", async () => {
   if (r.ok && r.game) await uebernehmen(r.game);
 });
 
+function regelnZeigen(an) {
+  elRegelnModal.classList.toggle("wg-versteckt", !an);
+  if (an) $("btnRegelnSchliessen").focus();
+  else $("btnRegeln").focus();
+}
+$("btnRegeln").addEventListener("click", () => regelnZeigen(true));
+$("btnRegelnSchliessen").addEventListener("click", () => regelnZeigen(false));
+elRegelnModal.addEventListener("click", (e) => { if (e.target === elRegelnModal) regelnZeigen(false); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !elRegelnModal.classList.contains("wg-versteckt")) regelnZeigen(false);
+});
+
 rasterBauen();
+
+if (window.TGStil && TGStil.beiWechsel) {
+  TGStil.beiWechsel(() => {
+    brettStil = "";
+    brettStand = "";
+    const sp = laufenderStand();
+    rasterBauen();
+    if (sp) {
+      wegeZeichnen(sp);
+      brettStand = JSON.stringify([sp.leitern, sp.schlangen]);
+      brettStil = aktuellerStil();
+      figurenAnordnen(sp, true);
+      spielerZeichnen(sp);
+    }
+  });
+}
 
 if (ONLINE) {
   amStart = false;
@@ -659,6 +1369,7 @@ if (ONLINE) {
   const sl = $("startLeiste");
   if (sl) sl.classList.add("wg-versteckt");
   const hohle = async () => {
+    if (sperre) return;
     const r = await netz.hole();
     if (r.ok) { fehler(""); await uebernehmen(r.game); }
   };
@@ -693,8 +1404,6 @@ function emit(name, detail) {
   }
 }
 
-function aktuellerStil() { return window.TGStil ? TGStil.hole() : "klassisch"; }
-
 // Züge seit Partiebeginn: die Summe der Würfe aller Spieler.
 function zuegeGesamt(sp) {
   return (sp.spieler || []).reduce((summe, s) => summe + (s.zuege || 0), 0);
@@ -712,6 +1421,7 @@ function setzeAnzahl(wert) {
 
 function startbildschirmZeigen() {
   if (ONLINE) return antwort({ ignoriert: true });
+  spruchWeg();
   amStart = true;
   pausiert = false;
   spielEnde = null;

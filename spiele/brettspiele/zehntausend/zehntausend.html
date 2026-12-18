@@ -1384,7 +1384,7 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
       <p class="hinweis" id="hinweis" role="status" aria-live="polite"></p>
       <p class="so-gehts">
         <b>So geht's</b>
-        <span class="so-text" id="soText">Sechs Würfel, drei Würfe: Einsen und Fünfen zählen, Pasche als Satz – gesichert wird erst ab 350 Punkten.</span>
+        <span class="so-text" id="soText">Sechs Würfel, drei Würfe: Einsen und Fünfen zählen, Pasche als Satz, die große Straße 1–6 bringt 1.000 Punkte – gesichert wird erst ab 350 Punkten.</span>
       </p>
     </section>
 
@@ -1399,6 +1399,7 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
     <li><b>Sechs Würfel</b>, wer zuerst <b id="regelZielText">10.000</b> Punkte hat, gewinnt.</li>
     <li><b>Spielarten:</b> Einzelspieler gegen den Bot, mehrere Menschen an einem Gerät oder gemischt. Der Bot würfelt, wählt und sichert nach denselben Regeln.</li>
     <li><b>Wertung (fest):</b> eine 1 = 100, eine 5 = 50.</li>
+    <li><b>Große Straße:</b> 1–2–3–4–5–6 mit allen sechs Würfeln = <b>1.000 Punkte</b>, in beliebiger Reihenfolge. Alle sechs Würfel sind danach verbraucht.</li>
     <li><b>Dreierpasch:</b> drei 1er = 1.000, drei 2er = 200, drei 3er = 300, drei 4er = 400, drei 5er = 500, drei 6er = 600. Jeder weitere gleiche Würfel zählt den Satz noch einmal (vier 2er = 400).</li>
     <li>Andere Augenzahlen zählen nur als Dreierpasch – eine einzelne 2 bringt nichts.</li>
     <li>Gewürfelte Würfel antippen – eine 1, eine 5 oder ein vollständiger Pasch wird sofort fest gesichert und bleibt liegen.</li>
@@ -1561,7 +1562,7 @@ function setzeRegelwerte(ziel, einstieg) {
   const einstiegEl = regelElement("regelEinstiegText");
   if (einstiegEl) einstiegEl.textContent = EINSTIEG.toLocaleString("de-DE") + " Punkten";
   const soEl = document.getElementById("soText");
-  if (soEl) soEl.textContent = "Sechs Würfel, drei Würfe: Einsen und Fünfen zählen, Pasche als Satz – gesichert wird erst ab " + EINSTIEG.toLocaleString("de-DE") + " Punkten.";
+  if (soEl) soEl.textContent = "Sechs Würfel, drei Würfe: Einsen und Fünfen zählen, Pasche als Satz, die große Straße 1–6 bringt 1.000 Punkte – gesichert wird erst ab " + EINSTIEG.toLocaleString("de-DE") + " Punkten.";
 }
 // So lange steht die Fehlwurf-Meldung, bevor der Nächste übernimmt.
 const PECH_DAUER = 2400;
@@ -1622,7 +1623,7 @@ function auswahlWerte() {
   return werte;
 }
 
-// Nur vollständige Sätze und einzelne 1er/5er bringen Punkte.
+// Vollständige Sätze, einzelne 1er/5er und die große Straße bringen Punkte.
 function auswahlPunkte() {
   return REGELN.punkte(auswahlWerte());
 }
@@ -1640,6 +1641,7 @@ function zugSumme() {
 // nichts, wenn drei 2er auf dem Tisch liegen.
 function auswahlGilt(wert) {
   const gewaehlt = S.wuerfel.map((w, i) => (S.auswahl[i] && w > 0 ? w : 0));
+  if (REGELN.istGrosseStrasse(gewaehlt.filter(Boolean))) return true;
   return REGELN.zaehlt(wert, REGELN.zaehle(gewaehlt)[wert]);
 }
 
@@ -1988,7 +1990,7 @@ function wuerfelKlick(i) {
       hinweis(
         "Eine " + wert + " zählt nicht einzeln. Noch " + Math.max(1, noch) +
         " × die " + wert + ", dann gibt es " + REGELN.dreier(wert).toLocaleString("de-DE") +
-        " Punkte – bis dahin bleibt der Würfel liegen.",
+        " Punkte – bis dahin bleibt der Würfel liegen. Alle sechs Zahlen 1 bis 6 ergeben zusammen die große Straße mit 1.000 Punkten.",
         ""
       );
     }
@@ -2343,6 +2345,10 @@ function botPruefen(verzoegerung) {
 }
 
 function botAuswahl() {
+  const frei = S.wuerfel.filter((w, i) => w > 0 && !S.gesichert[i]);
+  if (REGELN.istGrosseStrasse(frei)) {
+    return S.wuerfel.map((w, i) => i).filter((i) => S.wuerfel[i] > 0 && !S.gesichert[i]);
+  }
   const zahl = REGELN.zaehle(S.wuerfel);
   const raus = [];
   S.wuerfel.forEach((w, i) => {

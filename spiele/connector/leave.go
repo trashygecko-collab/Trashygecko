@@ -399,6 +399,22 @@ func (r *Room) partien() []partie {
 				return false, false, 0
 			},
 			func() { r.Minensucher = nil }),
+		sitz("15-Puzzle",
+			func(id, n string) (bool, bool, int) {
+				if g := r.Puzzle15; g != nil {
+					return puzzle15Raus(g, id, n)
+				}
+				return false, false, 0
+			},
+			func() { r.Puzzle15 = nil }),
+		sitz("Sokoban",
+			func(id, n string) (bool, bool, int) {
+				if g := r.Sokoban; g != nil {
+					return sokobanRaus(g, id, n)
+				}
+				return false, false, 0
+			},
+			func() { r.Sokoban = nil }),
 		sitz("Arschloch",
 			func(id, n string) (bool, bool, int) {
 				if g := r.Arschloch; g != nil {
@@ -565,6 +581,14 @@ func (r *Room) partien() []partie {
 				return nil
 			},
 			func() { r.Snake = nil }),
+		ohneSitz("Acia",
+			func() []string {
+				if g := r.Acia; g != nil {
+					return idsVon(g.Spieler, func(p AciaSpieler) string { return p.ID })
+				}
+				return nil
+			},
+			func() { r.Acia = nil }),
 		ohneSitz("Pong",
 			func() []string {
 				if g := r.Pong; g != nil {
@@ -1133,6 +1157,20 @@ func (r *Room) aktivesSpiel(id string) string {
 			}
 		}
 	}
+	if g := r.Puzzle15; g != nil && g.Status == "active" {
+		for _, p := range g.Spieler {
+			if p.ID == id {
+				return "puzzle15"
+			}
+		}
+	}
+	if g := r.Sokoban; g != nil && g.Status == "active" {
+		for _, p := range g.Spieler {
+			if p.ID == id {
+				return "sokoban"
+			}
+		}
+	}
 	if g := r.Bejeweled; g != nil && g.Status == bejeweledStatusActive {
 		if bejeweledSitz(g, id) != nil {
 			return "bejeweled"
@@ -1198,6 +1236,11 @@ func (r *Room) aktivesSpiel(id string) string {
 	}
 	if g := r.Snake; g != nil {
 		if s := fuerSitz("snake", g.Status, idsVon(g.Spieler, func(p SnakeSpieler) string { return p.ID })); s != "" {
+			return s
+		}
+	}
+	if g := r.Acia; g != nil {
+		if s := fuerSitz("acia", g.Status, idsVon(g.Spieler, func(p AciaSpieler) string { return p.ID })); s != "" {
 			return s
 		}
 	}
@@ -1413,6 +1456,12 @@ func (r *Room) playerInGame(id string) bool {
 			return nil
 		},
 		func() []string {
+			if g := r.Acia; g != nil {
+				return idsVon(g.Spieler, func(p AciaSpieler) string { return p.ID })
+			}
+			return nil
+		},
+		func() []string {
 			if g := r.Pong; g != nil {
 				return idsVon(g.Spieler, func(p PongSpieler) string { return p.ID })
 			}
@@ -1553,6 +1602,20 @@ func (r *Room) playerInGame(id string) bool {
 		}
 	}
 	if g := r.Minensucher; g != nil {
+		for _, p := range g.Spieler {
+			if p.ID == id {
+				return true
+			}
+		}
+	}
+	if g := r.Puzzle15; g != nil {
+		for _, p := range g.Spieler {
+			if p.ID == id {
+				return true
+			}
+		}
+	}
+	if g := r.Sokoban; g != nil {
 		for _, p := range g.Spieler {
 			if p.ID == id {
 				return true

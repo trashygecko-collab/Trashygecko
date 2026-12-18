@@ -163,6 +163,10 @@ func roomsHandler(w http.ResponseWriter, r *http.Request) {
 				game = "Halma"
 			} else if room.Minensucher != nil && (room.Minensucher.Status == "active" || room.Minensucher.Status == "invited") {
 				game = "Minensucher"
+			} else if room.Puzzle15 != nil && (room.Puzzle15.Status == "active" || room.Puzzle15.Status == "invited") {
+				game = "15-Puzzle"
+			} else if room.Sokoban != nil && (room.Sokoban.Status == "active" || room.Sokoban.Status == "invited") {
+				game = "Sokoban"
 			} else if room.Bejeweled != nil && (room.Bejeweled.Status == "active" || room.Bejeweled.Status == "invited") {
 				game = "Bejeweled"
 			} else if room.SameGame != nil && (room.SameGame.Status == "active" || room.SameGame.Status == "invited") {

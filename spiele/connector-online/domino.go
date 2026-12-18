@@ -11,10 +11,12 @@ import (
 )
 
 // Domino: Zwei Spieler, je sieben Steine aus dem Doppelsechs-Satz (28 Steine),
-// der Rest liegt im Vorrat. Wer nicht legen kann, zieht einen Stein; ist der
-// Vorrat leer, wird gepasst. Wer zuerst alle Steine los ist, bekommt die Augen
-// des Gegners als Punkte. Können beide nicht mehr legen, gewinnt die kleinere
-// Augensumme.
+// der Rest liegt im Vorrat. Das höchste Doppel beginnt, sonst der höchste Stein.
+// Wer nicht legen kann, zieht einen Stein nach dem anderen, bis ein passender
+// kommt; der Zug bleibt beim selben Spieler. Ist der Vorrat leer und nichts
+// passt, wird gepasst. Wer zuerst alle Steine los ist, bekommt die Augen des
+// Gegners als Punkte. Können beide nicht mehr legen, gewinnt die kleinere
+// Augensumme; Gleichstand ergibt keine Punkte.
 const (
 	dominoMaxSpieler = 2
 	dominoHand       = 7
@@ -35,10 +37,13 @@ type DominoGame struct {
 	HostID   string          `json:"hostId"`
 	Status   string          `json:"status"` // invited, spiel, ende
 	Runde    int             `json:"runde"`
-	Kette    [][2]int        `json:"kette"` // in Anlege-Reihenfolge, links nach rechts
-	Enden    [2]int          `json:"enden"` // offene Werte links/rechts, -1 wenn leer
-	Talon    int             `json:"talon"` // Steine im Vorrat
-	Zug      int             `json:"zug"`   // Sitz, der legen muss
+	Kette      [][2]int `json:"kette"`      // in Anlege-Reihenfolge, links nach rechts
+	Enden      [2]int   `json:"enden"`      // offene Werte links/rechts, -1 wenn leer
+	Talon      int      `json:"talon"`      // Steine im Vorrat
+	Zug        int      `json:"zug"`        // Sitz, der legen muss
+	StartSitz  int      `json:"startSitz"`  // Sitz, der die Runde eröffnet (-1 = frei)
+	StartStein [2]int   `json:"startStein"` // erster Stein der Runde
+	StartIndex int      `json:"startIndex"` // Position des Eröffnungssteins in Kette
 	Spieler  []DominoSpieler `json:"spieler"`
 	Sieger   string          `json:"sieger,omitempty"`
 	Note     string          `json:"note,omitempty"`
@@ -64,8 +69,42 @@ func dominoNeuesSpiel(hostID, hostName, id string) *DominoGame {
 	return &DominoGame{
 		ID: id, HostID: hostID, Status: "invited",
 		Kette: [][2]int{}, Enden: [2]int{-1, -1},
+		StartSitz: -1, StartStein: [2]int{-1, -1},
 		Spieler: []DominoSpieler{{ID: hostID, Name: hostName}},
 	}
+}
+
+// dominoEroeffnungFinden bestimmt den Startspieler und den ersten Stein:
+// höchstes Doppel, sonst höchster Stein (Summe, dann höhere Augenzahl).
+func dominoEroeffnungFinden(haende [][][2]int) (int, [2]int, bool) {
+	bestSitz, bestStein, gefunden := -1, [2]int{}, false
+	for sitz, hand := range haende {
+		for _, stein := range hand {
+			if stein[0] != stein[1] {
+				continue
+			}
+			if !gefunden || stein[0] > bestStein[0] {
+				bestSitz, bestStein, gefunden = sitz, stein, true
+			}
+		}
+	}
+	if gefunden {
+		return bestSitz, bestStein, true
+	}
+	bestSumme, bestMax := -1, -1
+	for sitz, hand := range haende {
+		for _, stein := range hand {
+			summe := stein[0] + stein[1]
+			max := stein[0]
+			if stein[1] > max {
+				max = stein[1]
+			}
+			if !gefunden || summe > bestSumme || (summe == bestSumme && max > bestMax) {
+				bestSitz, bestStein, bestSumme, bestMax, gefunden = sitz, stein, summe, max, true
+			}
+		}
+	}
+	return bestSitz, bestStein, gefunden
 }
 
 func (g *DominoGame) sitz(id string) int {
@@ -83,6 +122,7 @@ func (g *DominoGame) dominoRunde() {
 	rand.Shuffle(len(satz), func(i, j int) { satz[i], satz[j] = satz[j], satz[i] })
 	g.Kette = [][2]int{}
 	g.Enden = [2]int{-1, -1}
+	g.StartIndex = 0
 	g.Sieger = ""
 	g.Zug = 0
 	for i := range g.Spieler {
@@ -94,10 +134,20 @@ func (g *DominoGame) dominoRunde() {
 			return hand[a][1] < hand[b][1]
 		})
 		g.Spieler[i].Hand = hand
+		g.Spieler[i].Anzahl = len(hand)
 	}
 	g.vorrat = append([][2]int{}, satz[dominoMaxSpieler*dominoHand:]...)
 	g.Talon = len(g.vorrat)
 	g.Status = "spiel"
+	haende := make([][][2]int, len(g.Spieler))
+	for i := range g.Spieler {
+		haende[i] = g.Spieler[i].Hand
+	}
+	if sitz, stein, ok := dominoEroeffnungFinden(haende); ok {
+		g.StartSitz, g.StartStein, g.Zug = sitz, stein, sitz
+	} else {
+		g.StartSitz, g.StartStein, g.Zug = -1, [2]int{-1, -1}, 0
+	}
 	g.Note = "Wer zuerst alle Steine los ist, bekommt die Augen des Gegners als Punkte."
 }
 
@@ -110,7 +160,7 @@ func (g *DominoGame) dominoAugen(sitz int) int {
 	return summe
 }
 
-// dominoPasstAn meldet, ob ein Stein an eine der offenen Seiten passt.
+// dominoPasstAn meldet, ob ein Stein grundsätzlich an eine der offenen Seiten passt.
 func (g *DominoGame) dominoPasstAn(stein [2]int) bool {
 	if len(g.Kette) == 0 {
 		return true
@@ -123,10 +173,48 @@ func (g *DominoGame) dominoPasstAn(stein [2]int) bool {
 	return false
 }
 
+func dominoGleich(a, b [2]int) bool {
+	return (a[0] == b[0] && a[1] == b[1]) || (a[0] == b[1] && a[1] == b[0])
+}
+
+// dominoPasstJetzt prüft das Anlegen inklusive Eröffnungsregel.
+func (g *DominoGame) dominoPasstJetzt(sitz int, stein [2]int) bool {
+	if len(g.Kette) == 0 {
+		if g.StartSitz >= 0 {
+			return sitz == g.StartSitz && dominoGleich(stein, g.StartStein)
+		}
+		return true
+	}
+	return g.dominoPasstAn(stein)
+}
+
+// dominoSeiten liefert die erlaubten Seiten für einen Stein des aktuellen Zuges.
+func (g *DominoGame) dominoSeiten(sitz int, stein [2]int) []string {
+	if len(g.Kette) == 0 {
+		if g.StartSitz >= 0 {
+			if sitz != g.StartSitz || !dominoGleich(stein, g.StartStein) {
+				return nil
+			}
+		}
+		return []string{"rechts"}
+	}
+	aus := make([]string, 0, 2)
+	if stein[0] == g.Enden[0] || stein[1] == g.Enden[0] {
+		aus = append(aus, "links")
+	}
+	if stein[0] == g.Enden[1] || stein[1] == g.Enden[1] {
+		aus = append(aus, "rechts")
+	}
+	return aus
+}
+
 // dominoKannLegen meldet, ob der Sitz überhaupt einen passenden Stein hat.
 func (g *DominoGame) dominoKannLegen(sitz int) bool {
+	if sitz < 0 || sitz >= len(g.Spieler) {
+		return false
+	}
 	for _, stein := range g.Spieler[sitz].Hand {
-		if g.dominoPasstAn(stein) {
+		if g.dominoPasstJetzt(sitz, stein) {
 			return true
 		}
 	}
@@ -210,28 +298,38 @@ func (g *DominoGame) dominoLegen(sitz int, stein [2]int, seite string) string {
 		return "Dieser Stein ist nicht auf deiner Hand."
 	}
 	leer := len(g.Kette) == 0
-	passtLinks := leer || stein[0] == g.Enden[0] || stein[1] == g.Enden[0]
-	passtRechts := leer || stein[0] == g.Enden[1] || stein[1] == g.Enden[1]
+	moeglich := g.dominoSeiten(sitz, stein)
+	if len(moeglich) == 0 {
+		if leer && g.StartSitz >= 0 {
+			if sitz != g.StartSitz {
+				return "Du bist nicht an der Reihe."
+			}
+			return "Die Runde beginnt mit " + dominoText(g.StartStein) + "."
+		}
+		return "Dieser Stein passt an keine Seite."
+	}
 	seite = strings.ToLower(strings.TrimSpace(seite))
-	switch seite {
-	case "links":
-		if !passtLinks {
-			return "Dieser Stein passt nicht an die linke Seite."
+	if seite != "" {
+		if seite != "links" && seite != "rechts" {
+			return "Unbekannte Seite."
 		}
-	case "rechts":
-		if !passtRechts {
-			return "Dieser Stein passt nicht an die rechte Seite."
+		passt := false
+		for _, s := range moeglich {
+			if s == seite {
+				passt = true
+				break
+			}
 		}
-	default:
-		switch {
-		case passtLinks && passtRechts:
-			seite = "rechts"
-		case passtLinks:
-			seite = "links"
-		case passtRechts:
-			seite = "rechts"
-		default:
-			return "Dieser Stein passt an keine Seite."
+		if !passt {
+			return "Dieser Stein passt nicht an die " + (map[string]string{"links": "linke", "rechts": "rechte"})[seite] + " Seite."
+		}
+	} else {
+		seite = moeglich[0]
+		for _, s := range moeglich {
+			if s == "rechts" {
+				seite = "rechts"
+				break
+			}
 		}
 	}
 	// Anlegen: links liegt der Stein vor der Kette, rechts dahinter. Die
@@ -239,6 +337,7 @@ func (g *DominoGame) dominoLegen(sitz int, stein [2]int, seite string) string {
 	if leer {
 		g.Kette = [][2]int{{stein[0], stein[1]}}
 		g.Enden = [2]int{stein[0], stein[1]}
+		g.StartIndex = 0
 	} else if seite == "links" {
 		// Die rechte Hälfte muss an die bisherige linke Kante zeigen.
 		neu := [2]int{stein[0], stein[1]}
@@ -247,6 +346,7 @@ func (g *DominoGame) dominoLegen(sitz int, stein [2]int, seite string) string {
 		}
 		g.Kette = append([][2]int{neu}, g.Kette...)
 		g.Enden[0] = neu[0]
+		g.StartIndex++
 	} else {
 		neu := [2]int{stein[0], stein[1]}
 		if neu[0] != g.Enden[1] {
@@ -269,8 +369,9 @@ func dominoText(stein [2]int) string {
 	return "[" + strconv.Itoa(stein[0]) + "|" + strconv.Itoa(stein[1]) + "]"
 }
 
-// dominoZiehen nimmt einen Stein aus dem Vorrat. Passt er nicht, geht der Zug
-// weiter.
+// dominoZiehen nimmt einen Stein aus dem Vorrat. Der Zug bleibt beim selben
+// Spieler: passt der Stein, muss er ihn legen; passt er nicht, darf er weiter
+// ziehen (solange Vorrat da ist) oder bei leerem Vorrat passen.
 func (g *DominoGame) dominoZiehen(sitz int) string {
 	if g.Status != "spiel" {
 		return "Gerade läuft keine Runde."
@@ -296,12 +397,15 @@ func (g *DominoGame) dominoZiehen(sitz int) string {
 	})
 	g.Spieler[sitz].Hand = hand
 	g.Spieler[sitz].Anzahl = len(hand)
-	if g.dominoPasstAn(stein) {
-		g.Note = g.Spieler[sitz].Name + " zieht " + dominoText(stein) + " – der Stein passt."
+	if g.dominoPasstJetzt(sitz, stein) {
+		g.Note = g.Spieler[sitz].Name + " zieht " + dominoText(stein) + " – der Stein passt und muss gelegt werden."
 		return ""
 	}
-	g.Note = g.Spieler[sitz].Name + " zieht " + dominoText(stein) + " – der Stein passt nicht, der Zug geht weiter."
-	g.naechsterZug()
+	if len(g.vorrat) > 0 {
+		g.Note = g.Spieler[sitz].Name + " zieht " + dominoText(stein) + " – passt nicht, bitte weiterziehen."
+	} else {
+		g.Note = g.Spieler[sitz].Name + " zieht " + dominoText(stein) + " – passt nicht, der Vorrat ist leer."
+	}
 	return ""
 }
 

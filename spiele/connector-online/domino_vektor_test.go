@@ -12,15 +12,18 @@ import (
 )
 
 type dominoVektorZustand struct {
-	Kette    [][2]int   `json:"kette"`
-	Enden    [2]int     `json:"enden"`
-	Vorrat   [][2]int   `json:"vorrat"`
-	Haende   [][][2]int `json:"haende"`
-	Zug      int        `json:"zug"`
-	Punkte   []int      `json:"punkte"`
-	Runden   []int      `json:"runden"`
-	Status   string     `json:"status"`
-	Gewinner int        `json:"gewinner"`
+	Kette      [][2]int   `json:"kette"`
+	Enden      [2]int     `json:"enden"`
+	Vorrat     [][2]int   `json:"vorrat"`
+	Haende     [][][2]int `json:"haende"`
+	Zug        int        `json:"zug"`
+	Punkte     []int      `json:"punkte"`
+	Runden     []int      `json:"runden"`
+	Status     string     `json:"status"`
+	Gewinner   int        `json:"gewinner"`
+	StartSitz  int        `json:"startSitz"`
+	StartStein [2]int     `json:"startStein"`
+	StartIndex int        `json:"startIndex"`
 }
 
 type dominoVektorFall struct {
@@ -41,11 +44,20 @@ type dominoVektorErwartet struct {
 	Gewinner  int      `json:"gewinner"`
 	Punkte    []int    `json:"punkte"`
 	Runden    []int    `json:"runden"`
-	Hand0     int      `json:"hand0"`
-	Vorrat    int      `json:"vorrat"`
-	Stein     [2]int   `json:"stein"`
-	Passt     bool     `json:"passt"`
-	Blockiert bool     `json:"blockiert"`
+	Hand0      int      `json:"hand0"`
+	Vorrat     int      `json:"vorrat"`
+	Stein      [2]int   `json:"stein"`
+	Passt      bool     `json:"passt"`
+	Blockiert  bool     `json:"blockiert"`
+	StartIndex int      `json:"startIndex"`
+}
+
+type dominoVektorEroeffnung struct {
+	Haende   [][][2]int `json:"haende"`
+	Erwartet *struct {
+		Sitz  int    `json:"sitz"`
+		Stein [2]int `json:"stein"`
+	} `json:"erwartet"`
 }
 
 type dominoVektorBeenden struct {
@@ -64,18 +76,20 @@ type dominoVektorBeenden struct {
 }
 
 type dominoVektor struct {
-	Passt     []dominoVektorFall    `json:"passt"`
-	KannLegen []dominoVektorFall    `json:"kannLegen"`
-	Seiten    []dominoVektorFall    `json:"seiten"`
-	Legen     []dominoVektorFall    `json:"legen"`
-	Ziehen    []dominoVektorFall    `json:"ziehen"`
-	Passen    []dominoVektorFall    `json:"passen"`
-	Beenden   []dominoVektorBeenden `json:"beenden"`
+	Passt      []dominoVektorFall       `json:"passt"`
+	KannLegen  []dominoVektorFall       `json:"kannLegen"`
+	Seiten     []dominoVektorFall       `json:"seiten"`
+	Eroeffnung []dominoVektorEroeffnung `json:"eroeffnung"`
+	Legen      []dominoVektorFall       `json:"legen"`
+	Ziehen     []dominoVektorFall       `json:"ziehen"`
+	Passen     []dominoVektorFall       `json:"passen"`
+	Beenden    []dominoVektorBeenden    `json:"beenden"`
 }
 
 // dominoVektorSpiel baut einen Spielstand aus einem Vektorfall.
 func dominoVektorSpiel(z dominoVektorZustand) *DominoGame {
-	g := &DominoGame{Kette: z.Kette, Enden: z.Enden, Zug: z.Zug, Status: z.Status, vorrat: z.Vorrat}
+	g := &DominoGame{Kette: z.Kette, Enden: z.Enden, Zug: z.Zug, Status: z.Status, vorrat: z.Vorrat,
+		StartSitz: z.StartSitz, StartStein: z.StartStein, StartIndex: z.StartIndex}
 	g.Spieler = make([]DominoSpieler, len(z.Haende))
 	for i := range g.Spieler {
 		g.Spieler[i].ID = strconv.Itoa(i)
@@ -157,19 +171,25 @@ func TestDominoVektorStimmt(t *testing.T) {
 			t.Fatalf("Erwartung lesen: %v", err)
 		}
 		sp := dominoVektorSpiel(f.Zustand)
-		got := []string{}
-		if len(sp.Kette) == 0 {
-			got = append(got, "rechts")
-		} else {
-			if f.Stein[0] == sp.Enden[0] || f.Stein[1] == sp.Enden[0] {
-				got = append(got, "links")
-			}
-			if f.Stein[0] == sp.Enden[1] || f.Stein[1] == sp.Enden[1] {
-				got = append(got, "rechts")
-			}
+		got := sp.dominoSeiten(f.Sitz, f.Stein)
+		if got == nil {
+			got = []string{}
 		}
 		if !reflect.DeepEqual(got, e) {
 			t.Errorf("seiten[%d]: %v, erwartet %v", i, got, e)
+		}
+	}
+
+	for i, f := range v.Eroeffnung {
+		sitz, stein, ok := dominoEroeffnungFinden(f.Haende)
+		if f.Erwartet == nil {
+			if ok {
+				t.Errorf("eroeffnung[%d]: %d/%v gefunden, erwartet nichts", i, sitz, stein)
+			}
+			continue
+		}
+		if !ok || sitz != f.Erwartet.Sitz || stein != f.Erwartet.Stein {
+			t.Errorf("eroeffnung[%d]: %d/%v ok=%v, erwartet %d/%v", i, sitz, stein, ok, f.Erwartet.Sitz, f.Erwartet.Stein)
 		}
 	}
 
@@ -197,6 +217,9 @@ func TestDominoVektorStimmt(t *testing.T) {
 		if len(g.Spieler[f.Sitz].Hand) != e.Hand0 {
 			t.Errorf("legen[%d] %s: Hand %d Steine, erwartet %d", i, f.Titel, len(g.Spieler[f.Sitz].Hand), e.Hand0)
 		}
+		if g.StartIndex != e.StartIndex {
+			t.Errorf("legen[%d] %s: StartIndex %d, erwartet %d", i, f.Titel, g.StartIndex, e.StartIndex)
+		}
 	}
 
 	for i, f := range v.Ziehen {
@@ -214,8 +237,8 @@ func TestDominoVektorStimmt(t *testing.T) {
 		if e.Fehler != "" {
 			continue
 		}
-		if oben != e.Stein || g.dominoPasstAn(oben) != e.Passt {
-			t.Errorf("ziehen[%d] %s: Stein %v passt %v", i, f.Titel, oben, g.dominoPasstAn(oben))
+		if oben != e.Stein || g.dominoPasstJetzt(f.Sitz, oben) != e.Passt {
+			t.Errorf("ziehen[%d] %s: Stein %v passt %v", i, f.Titel, oben, g.dominoPasstJetzt(f.Sitz, oben))
 		}
 		if g.Zug != e.Zug || len(g.vorrat) != e.Vorrat || len(g.Spieler[f.Sitz].Hand) != e.Hand0 {
 			t.Errorf("ziehen[%d] %s: Zug %d Vorrat %d Hand %d", i, f.Titel, g.Zug, len(g.vorrat), len(g.Spieler[f.Sitz].Hand))

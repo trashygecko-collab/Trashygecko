@@ -31,6 +31,9 @@ func TestZehnTausendPunkte(t *testing.T) {
 		{[]int{2, 5, 5, 3, 4, 6}, 100},
 		{[]int{1, 1, 1, 2, 2, 2}, 1200},
 		{[]int{5, 5, 5, 5}, 1000},
+		{[]int{1, 2, 3, 4, 5, 6}, 1000},
+		{[]int{6, 3, 1, 5, 2, 4}, 1000},
+		{[]int{1, 5, 2, 4, 6, 6}, 150},
 		{nil, 0},
 	}
 	for _, f := range faelle {
@@ -47,6 +50,8 @@ func TestZehnTausendPunkte(t *testing.T) {
 		{[]int{1, 2, 3, 4, 6, 2}, true},
 		{[]int{2, 2, 2, 3, 4, 6}, true},
 		{[]int{5, 3, 4, 6, 2, 3}, true},
+		{[]int{1, 2, 3, 4, 5, 6}, true},
+		{[]int{6, 3, 1, 5, 2, 4}, true},
 	}
 	for _, f := range hat {
 		if got := ztHatPunkte(f.werte); got != f.want {
@@ -471,6 +476,9 @@ func TestZehnTausendWertungGeprueft(t *testing.T) {
 // Seite (zehntausend-regeln.js) und im Prüfvektor; der Server rechnet sie
 // nicht mehr.
 func ztTestPunkte(werte []int) int {
+	if ztGrosseStrasse(werte) {
+		return 1000
+	}
 	zahl := make([]int, 7)
 	for _, w := range werte {
 		if w >= 1 && w <= 6 {

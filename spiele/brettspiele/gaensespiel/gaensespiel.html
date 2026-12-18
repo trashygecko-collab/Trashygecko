@@ -4,7 +4,7 @@
 <script src="../../token.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0a211b">
+<meta name="theme-color" content="#2a1a0e">
 <meta name="color-scheme" content="dark">
 <title>Gänsespiel</title>
 <script src="../../stil.js"></script>
@@ -12,214 +12,478 @@
 <link rel="stylesheet" href="../../brettspiele/wuerfel.css">
 <style>
 :root{
-/* Token-Ebene. Klassisch sind genau die alten Farben; Flaechen, Leisten und
-   Knoepfe kommen aus wuerfel.css (--wg-...), die Stilbloecke dort gelten auch hier. */
---filz-1:#1a4a3a;--filz-2:#123427;--tief:#0a211b;--filz-4:#06170f;--vignette:#0000007a;
---feld-text:#a9c6b8;--feld-rand:#2a6047;--feld-1:#1b4a38;--feld-2:#14382d;--feld-3:#0e2b22;
---misch:#0f2c22;--ton-basis:#7fb98a;
---ziel-1:#5b4a24;--ziel-2:#3b3221;--gold:#e8cd8e;--ziel-text:#f6edda;
---ziel-schein:#e8cd8e77;--ziel-schein-2:#e8cd8e33;--mitte-1:#2f7a5c;--mitte-2:#0b2a20;
---wir-schein:#e8cd8e88;--wir-schein-2:#e8cd8e22;
-/* Farbton je Feldart (Rand, Symbol, Schein) */
---ton-gans:#8fd6a0;--ton-bruecke:#dcbc7c;--ton-gasthaus:#9ab6e2;--ton-brunnen:#7fc6da;
---ton-labyrinth:#c4a0e2;--ton-gefaengnis:#e2907c;--ton-tod:#cc7a70;--ton-ziel:#f0dca8;
-/* Symbole im Feld (SVG-Attribute, per CSS ueberschrieben) */
---ik-holz:#c9a86a;--ik-1:#1d5c45;--ik-2:#2c7357;--ik-3:#63b58d;
-/* Legendenpunkt je Feldart (Farbe steht als Inline-Stil im Text) */
---lg-gans:#7fb98a;--lg-bruecke:#c9a86a;--lg-gasthaus:#8aa9d6;--lg-brunnen:#6fb3c9;
---lg-labyrinth:#b48ad6;--lg-gefaengnis:#d98878;--lg-tod:#b0645c;
+/* Klassisches, warmes Spielbrett: Holztisch, Wiese, Pergamentfelder. */
+--gold:#e8cd8e;--wir-schein:#e8cd8e88;--ziel-schein:#e8cd8e88;
+--brett-1:#f6e7c4;--brett-2:#e7cf9c;--brett-licht:#fff6dd;
+--wiese-1:#a9cf8c;--wiese-2:#7fb36a;--wiese-hell:#c6e3a8;
+--rahmen-holz:#6b4423;--rahmen-linie:#e8cd8e;
+--feld-1:#fff8e7;--feld-2:#f2e0b8;--feld-rand:#c9a86a;--feld-text:#3b2a17;
+--badge-text:#fffdf5;
+--start-1:#e2f5d0;--start-2:#a8e08a;--start-rand:#3f8a3a;--start-text:#24521f;
+--weg-rand:#b07a3a;--weg:#e8c78a;--weg-linie:#fff3d0;--weg-schatten:#00000033;
+--ton-gans:#3f7a32;--ton-bruecke:#8a5a14;--ton-gasthaus:#a84e22;--ton-brunnen:#1f6f7e;
+--ton-labyrinth:#4a7a32;--ton-gefaengnis:#6a5a7a;--ton-tod:#6a3f8a;--ton-ziel:#8a6410;--ton-start:#2f7a2a;
+--fig-0:#d94f3d;--fig-1:#2f8fbf;--fig-2:#3f9b5a;--fig-3:#8a5cc7;
+--ill-holz:#b97a3c;--ill-holz-hell:#e0a45e;--ill-holz-dunkel:#7a4a20;
+--ill-wasser:#5bb7d9;--ill-wasser-hell:#a8e0f2;--ill-wasser-dunkel:#2f7f9e;
+--ill-dach:#c8553d;--ill-dach-hell:#e87a5a;--ill-dach-dunkel:#8f2f20;
+--ill-wand:#f6e6c4;--ill-wand-schatten:#d9bf8f;
+--ill-gruen:#5da35a;--ill-gruen-hell:#8fd07a;--ill-gruen-dunkel:#2f6b3a;
+--ill-stein:#b9b3a6;--ill-stein-hell:#ded8ca;--ill-stein-dunkel:#7d776c;
+--ill-gold:#f2c94c;--ill-gold-hell:#ffe58a;--ill-gold-dunkel:#b8860b;
+--ill-geist:#f4f1ff;--ill-geist-schatten:#c9c2e8;
+--ill-rot:#d94f3d;--ill-wolke:#ffffff;--ill-blume:#ff8fb0;
+--tisch-1:#3a2a1a;--tisch-2:#24170d;--tisch-3:#140d07;
 }
-
-.brett{position:relative;width:min(100%,calc(100dvh - 262px));max-width:100%;margin:0 auto;aspect-ratio:1;
-  flex:0 0 auto;align-self:center;min-height:0;border-radius:50%;
-  box-shadow:0 12px 30px #00000055}
-/* Das Brett ist eine runde Filzfläche mit Licht von oben. Vorher hingen die
-   Felder ohne Untergrund im Nichts, und weil das Brett in der Spalte mitwuchs,
-   wurden aus den Kreisen Ellipsen (gemessen 51 x 71 px). */
-.brett::before{content:"";position:absolute;inset:1.5%;border-radius:50%;
-  background:radial-gradient(circle at 50% 34%,var(--filz-1) 0%,var(--filz-2) 45%,var(--tief) 76%,var(--filz-4) 100%);
-  box-shadow:inset 0 0 0 1px #ffffff10,inset 0 0 46px var(--vignette)}
-@media(max-height:520px){.brett{width:min(100%,calc(100dvh - 112px))}}
-.wg-flaeche{justify-content:center}
-.wege{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.feld{position:absolute;border-radius:50%;transform:translate(-50%,-50%);display:flex;align-items:center;
-  justify-content:center;color:var(--feld-text);border:1px solid var(--feld-rand);
-  background:radial-gradient(circle at 50% 28%,var(--feld-1) 0%,var(--feld-2) 62%,var(--feld-3) 100%);
-  box-shadow:inset 0 1px 0 #ffffff12,inset 0 -2px 4px #00000035,0 2px 4px #00000040;
-  font-size:clamp(9.5px,1.5vh,12px);line-height:1;z-index:1;--ton:var(--ton-basis)}
-.feld svg{position:absolute;inset:12%;width:76%;height:76%;opacity:.95}
-.feld .nr{position:relative;z-index:2;opacity:.82;font-weight:600;text-shadow:0 1px 2px #000000cc}
-.feld.sonder .nr{position:absolute;right:6%;bottom:4%;font-size:1em;opacity:.95}
-/* Jede Sonderart hat ihren eigenen Farbton für Rand, Symbol und Schein. */
-.feld.typ-gans{--ton:var(--ton-gans)}
-.feld.typ-bruecke{--ton:var(--ton-bruecke)}
-.feld.typ-gasthaus{--ton:var(--ton-gasthaus)}
-.feld.typ-brunnen{--ton:var(--ton-brunnen)}
-.feld.typ-labyrinth{--ton:var(--ton-labyrinth)}
-.feld.typ-gefaengnis{--ton:var(--ton-gefaengnis)}
-.feld.typ-tod{--ton:var(--ton-tod)}
-.feld.typ-ziel{--ton:var(--ton-ziel)}
-.feld.sonder{color:var(--ton);border-color:color-mix(in srgb,var(--ton) 55%,var(--misch));
-  box-shadow:inset 0 1px 0 #ffffff18,inset 0 0 10px color-mix(in srgb,var(--ton) 22%,transparent),0 2px 6px #00000055}
-.feld.ziel{background:radial-gradient(circle at 50% 28%,var(--ziel-1),var(--ziel-2) 70%);border-color:var(--gold);
-  color:var(--ziel-text);box-shadow:0 0 12px var(--ziel-schein),inset 0 0 10px var(--ziel-schein-2)}
-.feld.wir{box-shadow:0 0 0 2px var(--gold),0 0 14px var(--wir-schein),inset 0 0 10px var(--wir-schein-2)}
-.figuren{position:absolute;inset:0;pointer-events:none}
-.figuren .figur{position:absolute;width:clamp(10px,1.8vh,16px);height:clamp(10px,1.8vh,16px);
-  transform:translate(-50%,-50%);transition:left .12s linear,top .12s linear;z-index:3;
-  box-shadow:0 0 0 2px var(--tief)}
-.legende{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;font-size:10px;color:var(--wg-muted)}
-.legende span{display:flex;align-items:center;gap:3px}
-.legende svg{width:12px;height:12px}
-@media(max-height:520px){.legende{display:none}}
-/* ---- Grafikstil (zentral): Klassisch bleibt unveraendert ---- */
 html[data-stil="maedchen"]{
---filz-1:#ffd9ec;--filz-2:#ffc2da;--tief:#8f2450;--filz-4:#f7a6d4;--vignette:#8f245033;
---feld-text:#5b2340;--feld-rand:#f0a8c8;--feld-1:#ffffff;--feld-2:#fff6fa;--feld-3:#ffe3ef;
---misch:#ef7aa8;--ton-basis:#a2557a;
---ziel-1:#ffe3ef;--ziel-2:#ffd0e4;--gold:#8f2450;--ziel-text:#5b2340;
---ziel-schein:#8f245077;--ziel-schein-2:#8f245033;--mitte-1:#ffe3ef;--mitte-2:#ffc2da;
---wir-schein:#8f245088;--wir-schein-2:#8f245022;
---ton-gans:#c93f86;--ton-bruecke:#a8701f;--ton-gasthaus:#5a5cd6;--ton-brunnen:#1f7f8f;
---ton-labyrinth:#7a3fd0;--ton-gefaengnis:#c2405a;--ton-tod:#8f2450;--ton-ziel:#7a3f6b;
---ik-holz:#c0854e;--ik-1:#c2405a;--ik-2:#e0559a;--ik-3:#ff9ec4;
---fig-0:#8f2450;--fig-1:#2a8f6a;--fig-2:#ff8fb0;--fig-3:#7a5cff;
+--gold:#8f2450;--wir-schein:#8f245088;--ziel-schein:#8f245088;
+--brett-1:#fff6fa;--brett-2:#ffd9ec;--brett-licht:#ffffff;
+--wiese-1:#ffd0e4;--wiese-2:#ffb3d4;--wiese-hell:#ffe6f2;
+--rahmen-holz:#c95a8f;--rahmen-linie:#8f2450;
+--feld-1:#ffffff;--feld-2:#fff0f7;--feld-rand:#ef7aa8;--feld-text:#5b2340;
+--badge-text:#ffffff;
+--start-1:#fff0f7;--start-2:#ffd0e4;--start-rand:#c93f86;--start-text:#5b2340;
+--weg-rand:#e07aa8;--weg:#ffd0e4;--weg-linie:#fff6fa;--weg-schatten:#8f245033;
+--ton-gans:#c93f86;--ton-bruecke:#8a5a14;--ton-gasthaus:#5a5cd6;--ton-brunnen:#1f7f8f;
+--ton-labyrinth:#7a3fd0;--ton-gefaengnis:#c2405a;--ton-tod:#8f2450;--ton-ziel:#8a6410;--ton-start:#237a4a;
+--fig-0:#c2185b;--fig-1:#2a8f8a;--fig-2:#e07a1f;--fig-3:#6a4fd0;
+--ill-holz:#c0854e;--ill-holz-hell:#e8b47a;--ill-holz-dunkel:#8a5a30;
+--ill-wasser:#7fc6e0;--ill-wasser-hell:#c9eef8;--ill-wasser-dunkel:#3f8fa8;
+--ill-dach:#e0559a;--ill-dach-hell:#ff9ec4;--ill-dach-dunkel:#a8306a;
+--ill-wand:#fff6fa;--ill-wand-schatten:#f0c8dc;
+--ill-gruen:#8fd07a;--ill-gruen-hell:#b8e8a8;--ill-gruen-dunkel:#4f8f5a;
+--ill-stein:#d8c8d0;--ill-stein-hell:#f4eaf0;--ill-stein-dunkel:#8f6a7a;
+--ill-gold:#f2c94c;--ill-gold-hell:#ffe58a;--ill-gold-dunkel:#b8860b;
+--ill-geist:#ffffff;--ill-geist-schatten:#e0c8e8;
+--ill-rot:#d94f6a;--ill-wolke:#ffffff;--ill-blume:#ff6fa8;
+--tisch-1:#ffd9ec;--tisch-2:#f7a6d4;--tisch-3:#e07aa8;
 }
 html[data-stil="buben"]{
---filz-1:#1b2a38;--filz-2:#0e1620;--tief:#000000;--filz-4:#070b0f;--vignette:#000000a0;
---feld-text:#7e8892;--feld-rand:#2b3540;--feld-1:#151a20;--feld-2:#101419;--feld-3:#0b0e12;
---misch:#000000;--ton-basis:#7e8892;
---ziel-1:#1b222b;--ziel-2:#0d1013;--gold:#c8ff3d;--ziel-text:#e6e9ec;
---ziel-schein:#c8ff3d77;--ziel-schein-2:#c8ff3d33;--mitte-1:#1b222b;--mitte-2:#0a0d10;
---wir-schein:#c8ff3d88;--wir-schein-2:#c8ff3d22;
+--gold:#c8ff3d;--wir-schein:#c8ff3d88;--ziel-schein:#c8ff3d88;
+--brett-1:#16222c;--brett-2:#0b1117;--brett-licht:#1f3340;
+--wiese-1:#12251f;--wiese-2:#0b1814;--wiese-hell:#1b3a2c;
+--rahmen-holz:#1b1e23;--rahmen-linie:#c8ff3d;
+--feld-1:#1b242d;--feld-2:#111820;--feld-rand:#2b6a4a;--feld-text:#e6f5ea;
+--badge-text:#06100a;
+--start-1:#1b3a2c;--start-2:#0f241c;--start-rand:#6dff4a;--start-text:#c8ff3d;
+--weg-rand:#1f6a3a;--weg:#143a28;--weg-linie:#6dff4a;--weg-schatten:#00000066;
 --ton-gans:#6dff4a;--ton-bruecke:#ffb13d;--ton-gasthaus:#5aa8ff;--ton-brunnen:#38d7ff;
---ton-labyrinth:#b06bff;--ton-gefaengnis:#ff5560;--ton-tod:#e0242f;--ton-ziel:#c8ff3d;
---ik-holz:#8f6b3a;--ik-1:#5c7d15;--ik-2:#9ecb2a;--ik-3:#c8ff3d;
---fig-0:#c8ff3d;--fig-1:#6dff4a;--fig-2:#ff5560;--fig-3:#7fb0ff;
+--ton-labyrinth:#b06bff;--ton-gefaengnis:#ff5560;--ton-tod:#ff7a7a;--ton-ziel:#c8ff3d;--ton-start:#6dff4a;
+--fig-0:#ff5560;--fig-1:#38d7ff;--fig-2:#c8ff3d;--fig-3:#b06bff;
+--ill-holz:#8f6b3a;--ill-holz-hell:#c99a5a;--ill-holz-dunkel:#5a4020;
+--ill-wasser:#38d7ff;--ill-wasser-hell:#a8f0ff;--ill-wasser-dunkel:#1f7f9e;
+--ill-dach:#ff5560;--ill-dach-hell:#ff8a90;--ill-dach-dunkel:#a8202a;
+--ill-wand:#c9d2dc;--ill-wand-schatten:#8f9aa8;
+--ill-gruen:#6dff4a;--ill-gruen-hell:#b8ff9a;--ill-gruen-dunkel:#2f7a2a;
+--ill-stein:#7e8892;--ill-stein-hell:#b8c2cc;--ill-stein-dunkel:#4a545e;
+--ill-gold:#c8ff3d;--ill-gold-hell:#e8ff9a;--ill-gold-dunkel:#6d8f1a;
+--ill-geist:#e6f5ff;--ill-geist-schatten:#8fb8d0;
+--ill-rot:#ff5560;--ill-wolke:#e6f5ff;--ill-blume:#ff8fb0;
+--tisch-1:#101a24;--tisch-2:#070b10;--tisch-3:#030508;
 }
-/* Legendenpunkte zeigen in den neuen Stilen auf die Feldtoene;
-   Klassisch behaelt eigene Werte, weil sie dort abweichen. */
-html[data-stil="maedchen"],html[data-stil="buben"]{
---lg-gans:var(--ton-gans);--lg-bruecke:var(--ton-bruecke);--lg-gasthaus:var(--ton-gasthaus);--lg-brunnen:var(--ton-brunnen);
---lg-labyrinth:var(--ton-labyrinth);--lg-gefaengnis:var(--ton-gefaengnis);--lg-tod:var(--ton-tod);
+html[data-stil="klassisch"] body,
+html:not([data-stil]) body{
+  background:radial-gradient(ellipse at 50% 0%,#4a3420 0%,var(--tisch-1) 35%,var(--tisch-2) 70%,var(--tisch-3) 100%) fixed;
 }
-html[data-stil="maedchen"] svg [fill="#0a211b"],html[data-stil="buben"] svg [fill="#0a211b"]{fill:var(--tief)}
-html[data-stil="maedchen"] svg [fill="#c9a86a"],html[data-stil="buben"] svg [fill="#c9a86a"]{fill:var(--ik-holz)}
-html[data-stil="maedchen"] svg [fill="#f0dca8"],html[data-stil="buben"] svg [fill="#f0dca8"]{fill:var(--ton-ziel)}
-html[data-stil="maedchen"] stop[stop-color="#2f7a5c"],html[data-stil="buben"] stop[stop-color="#2f7a5c"]{stop-color:var(--mitte-1)}
-html[data-stil="maedchen"] stop[stop-color="#0b2a20"],html[data-stil="buben"] stop[stop-color="#0b2a20"]{stop-color:var(--mitte-2)}
-html[data-stil="maedchen"] svg [stroke="#0a211b"],html[data-stil="buben"] svg [stroke="#0a211b"]{stroke:var(--tief)}
-html[data-stil="maedchen"] svg [stroke="#1d5c45"],html[data-stil="buben"] svg [stroke="#1d5c45"]{stroke:var(--ik-1)}
-html[data-stil="maedchen"] svg [stroke="#2c7357"],html[data-stil="buben"] svg [stroke="#2c7357"]{stroke:var(--ik-2)}
-html[data-stil="maedchen"] svg [stroke="#63b58d"],html[data-stil="buben"] svg [stroke="#63b58d"]{stroke:var(--ik-3)}
-html[data-stil="maedchen"] svg [stroke="#e8cd8e"],html[data-stil="buben"] svg [stroke="#e8cd8e"]{stroke:var(--gold)}
-html[data-stil="maedchen"] .figur[data-sitz="0"],html[data-stil="buben"] .figur[data-sitz="0"]{--farbe:var(--fig-0) !important}
-html[data-stil="maedchen"] .figur[data-sitz="1"],html[data-stil="buben"] .figur[data-sitz="1"]{--farbe:var(--fig-1) !important}
-html[data-stil="maedchen"] .figur[data-sitz="2"],html[data-stil="buben"] .figur[data-sitz="2"]{--farbe:var(--fig-2) !important}
-html[data-stil="maedchen"] .figur[data-sitz="3"],html[data-stil="buben"] .figur[data-sitz="3"]{--farbe:var(--fig-3) !important}
-/* Lesbarkeit: geprüft 21.11.2026 */
-html[data-stil="klassisch"] .legende span{color:#e59a90}
-html[data-stil="klassisch"] .feld.sonder .nr{color:#f0b0a6}
+html[data-stil="maedchen"] body{
+  background:radial-gradient(ellipse at 50% 0%,#fff0f7 0%,var(--tisch-1) 35%,var(--tisch-2) 75%,var(--tisch-3) 100%) fixed;
+}
+html[data-stil="buben"] body{
+  background:radial-gradient(ellipse at 50% 0%,#1c2a3a 0%,var(--tisch-1) 35%,var(--tisch-2) 70%,var(--tisch-3) 100%) fixed;
+}
+.wg-app{width:min(1240px,100%);gap:8px}
+.wg-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.wg-kopf .tg-zurueck{order:0}
+.kopf-links{order:1;display:flex;align-items:baseline;gap:10px;min-width:0;margin-right:auto}
+.wg-titel{font-size:clamp(20px,2.4vw,28px);letter-spacing:1.5px;color:var(--gold);text-shadow:0 1px 0 #00000066}
+.kopf-links small{font-size:12px;color:var(--wg-muted);white-space:nowrap}
+#startLeiste,#onlineLeiste{order:2}
+#btnRegeln{order:3;min-height:36px;padding:6px 12px;font-size:13px}
+.wg-mitte{grid-template-columns:minmax(0,1fr) minmax(280px,310px);gap:10px}
+.wg-flaeche{
+  background:
+    repeating-linear-gradient(92deg,transparent 0 22px,#00000008 22px 23px),
+    radial-gradient(ellipse at 50% 28%,color-mix(in srgb,var(--tisch-1) 72%,#fff 8%) 0%,var(--tisch-2) 68%,var(--tisch-3) 100%);
+  border:1px solid color-mix(in srgb,var(--rahmen-linie) 32%,transparent);
+  border-radius:18px;padding:12px;display:flex;align-items:center;justify-content:center;
+  min-height:0;overflow:hidden;position:relative;box-shadow:inset 0 0 44px #00000055;
+}
+.wg-karte{position:relative;overflow:hidden;padding:10px;gap:8px;border-radius:16px;box-shadow:0 8px 22px #00000033}
+.wg-karte > :not(.karte-schmuck){position:relative;z-index:1}
+.karte-schmuck{position:absolute;right:-22px;bottom:-18px;width:200px;height:200px;opacity:.10;z-index:0;pointer-events:none;overflow:visible}
+.karte-kopf{justify-content:space-between;gap:8px}
+.karte-kopf b{color:var(--wg-gold);font-size:14px;white-space:nowrap}
+.karte-kopf .wg-notiz{text-align:right;flex:1 1 auto;min-width:0}
+.wurf-zone{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:13px;
+  background:linear-gradient(160deg,var(--wg-karte-1),var(--wg-karte-2));
+  border:1px solid var(--wg-line);
+}
+.wurf-links{display:flex;flex-direction:column;align-items:flex-start;gap:4px;flex:0 0 auto}
+.wurf-halte{display:inline-flex;gap:6px;align-items:center}
+.wurf-zone .wuerfel{width:clamp(46px,7vh,58px);height:clamp(46px,7vh,58px);padding:6px}
+.wurf-summe{font-size:12px;font-weight:700;color:var(--gold);white-space:nowrap;line-height:1.1}
+#btnWuerfeln{flex:1 1 auto;min-width:96px;min-height:48px;padding:10px 14px;font-size:16px}
+.wg-spieler{display:flex;flex-direction:column;gap:5px;min-height:0;overflow:auto}
+.wg-sp{position:relative;display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:9px;font-size:12px;min-width:0}
+.wg-sp .figur{position:static;width:20px;height:20px;transform:none;transition:none;filter:none;flex:0 0 auto;box-shadow:none;border:0;background:none}
+.wg-sp .figur svg{width:100%;height:100%;display:block;overflow:visible}
+.wg-sp .figur::after{display:none}
+.wg-sp .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.wg-sp b{font-size:11px;white-space:nowrap;color:var(--wg-gold)}
+.wg-sp.dran{border-color:var(--wg-gold);background:var(--wg-btn-dran);box-shadow:0 0 0 1px color-mix(in srgb,var(--wg-gold) 45%,transparent),0 0 12px color-mix(in srgb,var(--wg-gold) 22%,transparent)}
+.dran-marke{display:none;font-size:9px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:2px 5px;border-radius:999px;background:var(--wg-gold);color:var(--wg-haupt-text);white-space:nowrap}
+.wg-sp.dran .dran-marke{display:inline-block}
+.wg-fehler:empty{display:none}
+.wg-notiz{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feld-tipp{font-size:11px;line-height:1.2;color:var(--wg-muted);opacity:.85}
+.wg-log{max-height:calc(3 * 1.45em)}
 
-/* Lesbarkeit 2: geprüft 21.11.2026 */
-html[data-stil="klassisch"] .legende span{color:#e59a90 !important}
-html[data-stil="klassisch"] .feld.sonder .nr{color:#f0b0a6}
+/* ------------------------------- Spielbrett ------------------------------ */
+.brett{
+  --brett-breite:720px;--brett-hoehe:640px;--zelle:80px;
+  position:relative;flex:0 0 auto;width:var(--brett-breite);height:var(--brett-hoehe);
+  border-radius:calc(var(--zelle) * .38);overflow:hidden;isolation:isolate;
+  background:radial-gradient(circle at 34% 20%,var(--brett-licht) 0%,transparent 58%),linear-gradient(155deg,var(--brett-1),var(--brett-2));
+  box-shadow:
+    0 0 0 calc(var(--zelle) * .11) var(--rahmen-holz),
+    0 0 0 calc(var(--zelle) * .135) var(--rahmen-linie),
+    0 16px 34px #00000066;
+}
+.brett::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:6;
+  box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--rahmen-linie) 55%,transparent),inset 0 0 28px #00000033;
+}
+.brett-svg{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}
+.felder{position:absolute;inset:0;z-index:2}
+.feld,.start-feld{
+  position:absolute;transform:translate(-50%,-50%);
+  width:calc(var(--zelle) * .88);height:calc(var(--zelle) * .88);
+  margin:0;padding:0;border-radius:calc(var(--zelle) * .22);
+  border:2px solid var(--feld-rand);
+  background:linear-gradient(160deg,var(--feld-1),var(--feld-2));
+  color:var(--feld-text);font:inherit;line-height:1;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 0 #0000002e,inset 0 1px 0 #ffffff88;
+  transition:transform .12s ease,box-shadow .12s ease;
+  -webkit-tap-highlight-color:transparent;appearance:none;-webkit-appearance:none;
+  z-index:2;overflow:visible;
+}
+.feld:hover{transform:translate(-50%,-50%) scale(1.06);z-index:3}
+.feld:focus-visible,.start-feld:focus-visible{outline:3px solid var(--gold);outline-offset:2px;z-index:3}
+.feld .nr{
+  position:relative;z-index:2;font-size:calc(var(--zelle) * .38);font-weight:800;
+  letter-spacing:-.02em;line-height:1;color:var(--feld-text);
+  text-shadow:0 1px 0 #ffffff66;font-variant-numeric:tabular-nums;
+}
+.feld.sonder{
+  --typ:var(--ton-basis);
+  border-color:color-mix(in srgb,var(--typ) 62%,var(--feld-rand));
+  background:linear-gradient(160deg,color-mix(in srgb,var(--typ) 16%,var(--feld-1)),color-mix(in srgb,var(--typ) 30%,var(--feld-2)));
+  box-shadow:0 2px 0 #0000002e,inset 0 1px 0 #ffffff77,0 0 0 1px color-mix(in srgb,var(--typ) 22%,transparent);
+}
+.feld.typ-gans{--typ:var(--ton-gans)}
+.feld.typ-bruecke{--typ:var(--ton-bruecke)}
+.feld.typ-gasthaus{--typ:var(--ton-gasthaus)}
+.feld.typ-brunnen{--typ:var(--ton-brunnen)}
+.feld.typ-labyrinth{--typ:var(--ton-labyrinth)}
+.feld.typ-gefaengnis{--typ:var(--ton-gefaengnis)}
+.feld.typ-tod{--typ:var(--ton-tod)}
+.feld.typ-ziel{--typ:var(--ton-ziel)}
+.feld.typ-start{--typ:var(--ton-start)}
+.feld.sonder .feld-bild{
+  position:absolute;left:50%;top:46%;width:calc(var(--zelle) * .64);height:calc(var(--zelle) * .64);
+  transform:translate(-50%,-50%);overflow:visible;pointer-events:none;z-index:1;
+}
+.feld.sonder .nr{
+  position:absolute;right:calc(var(--zelle) * -.045);bottom:calc(var(--zelle) * -.045);
+  min-width:calc(var(--zelle) * .36);height:calc(var(--zelle) * .36);
+  padding:0 calc(var(--zelle) * .05);border-radius:999px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--typ);color:var(--badge-text);border:1.5px solid var(--feld-1);
+  font-size:calc(var(--zelle) * .27);font-weight:800;letter-spacing:0;
+  box-shadow:0 1px 2px #00000055;text-shadow:none;z-index:3;
+}
+.feld.ziel{
+  box-shadow:0 0 0 2px var(--gold),0 0 18px var(--ziel-schein),0 2px 0 #0000002e,inset 0 1px 0 #ffffff88;
+}
+.feld.wir,.start-feld.wir{
+  box-shadow:0 0 0 3px var(--gold),0 0 20px var(--wir-schein),0 2px 0 #0000002e,inset 0 1px 0 #ffffff88;
+  z-index:3;
+}
+.start-feld{
+  z-index:1;flex-direction:column;gap:0;
+  background:linear-gradient(160deg,var(--start-1),var(--start-2));
+  border-color:var(--start-rand);color:var(--start-text);
+  box-shadow:0 2px 0 #0000002e,inset 0 1px 0 #ffffff88;
+}
+.start-feld .start-bild{width:calc(var(--zelle) * .48);height:calc(var(--zelle) * .48);overflow:visible;display:block}
+.start-feld .start-text{font-size:calc(var(--zelle) * .21);font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:1;margin-top:calc(var(--zelle) * -.02)}
+.figuren{position:absolute;inset:0;z-index:4;pointer-events:none}
+.figuren .figur{
+  position:absolute;width:calc(var(--zelle) * .48);height:calc(var(--zelle) * .48);
+  transform:translate(-50%,-50%);z-index:4;pointer-events:none;
+  color:var(--farbe,var(--fig-0));
+  transition:left .11s linear,top .11s linear;
+  filter:drop-shadow(0 1px 1px #00000088);
+}
+.figuren .figur svg{width:100%;height:100%;display:block;overflow:visible}
+.figuren .figur.weich{transition:left .38s ease,top .38s ease}
+.figuren .figur.dran{filter:drop-shadow(0 0 3px var(--gold)) drop-shadow(0 2px 2px #00000088);z-index:5}
+.figuren .figur.dran::after{
+  content:"";position:absolute;inset:-16%;border-radius:50%;
+  border:2px solid var(--gold);opacity:.85;pointer-events:none;
+  animation:gaense-ring 1.7s ease-in-out infinite;
+}
+@keyframes gaense-ring{0%,100%{transform:scale(.92);opacity:.55}50%{transform:scale(1.08);opacity:.95}}
+.feld-info{
+  position:absolute;left:50%;bottom:2.2%;transform:translate(-50%,8px);z-index:8;
+  max-width:92%;display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:12px;
+  background:color-mix(in srgb,var(--tisch-3) 88%,#000);color:#fff8e7;
+  border:1px solid var(--gold);box-shadow:0 6px 18px #00000077;
+  font-size:clamp(11px,calc(var(--zelle) * .28),14px);line-height:1.25;
+  opacity:0;visibility:hidden;transition:opacity .18s ease,transform .18s ease;pointer-events:none;
+}
+.feld-info.zeigt{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.feld-info svg{width:clamp(24px,calc(var(--zelle) * .62),40px);height:clamp(24px,calc(var(--zelle) * .62),40px);flex:0 0 auto;overflow:visible}
+.feld-info b{display:block;color:var(--gold);font-size:1.05em;margin-bottom:1px}
+.feld-info span{display:block;color:#fff8e7}
 
-/* Lesbarkeit 3: geprüft 21.11.2026 */
-html[data-stil="maedchen"] .feld.sonder .nr,html[data-stil="maedchen"] .legende span{color:#6b3f0c}
+/* ------------------------------- Regeln ---------------------------------- */
+.modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:#00000099;backdrop-filter:blur(3px)}
+.modal-panel{
+  width:min(540px,100%);max-height:88dvh;overflow:auto;padding:18px 20px;
+  background:linear-gradient(160deg,var(--wg-karte-1),var(--wg-karte-2));
+  color:var(--wg-ink);border:1px solid var(--wg-gold);border-radius:16px;
+  box-shadow:0 18px 50px #000000aa;
+}
+.modal-panel h2{margin:0 0 10px;font-size:20px;color:var(--wg-gold);letter-spacing:.5px}
+.modal-panel ul{margin:0 0 14px;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}
+.modal-panel li::marker{color:var(--wg-gold)}
+.modal-panel .wg-btn{width:100%;min-height:44px;font-size:15px}
 
-/* Lesbarkeit 4: geprüft 21.11.2026 */
-html[data-stil="buben"] .feld.sonder .nr,html[data-stil="buben"] .legende span{color:#ff7b84}
-html[data-stil="maedchen"] .legende span{color:#5b2340 !important}
-
-/* Lesbarkeit 5: geprüft 21.11.2026 */
-html[data-stil="buben"] .legende span,body[data-stil="buben"] .legende span{color:#ff7b84 !important}
-
-/* Lesbarkeit 7: geprüft 21.11.2026 */
-html[data-stil="klassisch"] .feld .nr,body[data-stil="klassisch"] .feld .nr{color:#b8d2c4}
-html[data-stil="buben"] .feld .nr,body[data-stil="buben"] .feld .nr{color:#aab4be}
-
-/* Lesbarkeit 11: geprüft 21.11.2026 */
-html[data-stil="klassisch"] .feld.sonder .nr{color:#ffd8cf}
-
-/* Mobil: Lokal- und Online-Start getrennt, 48-px-Bedienung, Rückweg im Kopf */
-@media (max-width:900px){
- .wg-kopf{gap:6px;align-items:stretch}
- .wg-kopf .wg-titel{flex:1 1 auto;font-size:19px;letter-spacing:1px;align-self:center}
- .wg-kopf #lage{font-size:13px;align-self:center}
- .wg-kopf .tg-zurueck{flex:1 1 100%;min-height:48px;font-size:14px!important;padding:8px 10px!important}
- #startLeiste,#onlineLeiste{width:100%;gap:8px}
- #startLeiste #anzahl{flex:1 1 100%;min-height:48px;font-size:16px;padding:8px 10px}
- #startLeiste .wg-btn,#onlineLeiste .wg-btn{min-height:48px;font-size:16px;padding:10px 14px}
- #startLeiste .wg-btn{flex:1 1 100%}
- #onlineLeiste .wg-btn{flex:1 1 45%}
+@media(max-width:900px){
+  .wg-app{gap:6px}
+  .wg-kopf{gap:6px;align-items:center}
+  .wg-kopf .tg-zurueck{order:0;flex:1 1 100%;min-height:44px;font-size:14px!important;padding:8px 10px!important}
+  .kopf-links{order:1;flex:1 1 auto;min-width:0;margin-right:0}
+  .wg-titel{font-size:20px;letter-spacing:1px}
+  #btnRegeln{order:2;margin-left:auto;min-height:44px;padding:8px 12px;font-size:14px}
+  #startLeiste,#onlineLeiste{order:3;flex:1 1 100%;width:100%;gap:8px}
+  #startLeiste #anzahl{flex:1 1 100%;min-height:46px;font-size:15px;padding:8px 10px}
+  #startLeiste .wg-btn{flex:1 1 100%;min-height:46px;font-size:15px;padding:10px 14px}
+  #onlineLeiste .wg-btn{flex:1 1 45%;min-height:46px;font-size:15px;padding:10px 14px}
+  .wg-mitte{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(80px,1fr) auto;gap:6px}
+  .wg-flaeche{padding:8px;border-radius:14px}
+  .wg-karte{padding:8px;gap:6px;border-radius:14px}
+  .wg-spieler{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;overflow:visible}
+  .wg-sp{flex-wrap:wrap;row-gap:0;padding:4px 7px;font-size:12px}
+  .wg-sp .figur{width:18px;height:18px}
+  .wg-sp .name{flex:1 1 auto}
+  .wg-sp b{flex:1 1 100%;padding-left:25px;font-size:11px;line-height:1.2}
+  .wg-sp .dran-marke{display:none!important}
+  .wg-log{display:none}
+  .feld-tipp{display:none}
+  .karte-schmuck{display:none}
+  #notiz{padding-left:64px}
+  #btnNochmal{width:100%;min-height:46px;font-size:15px}
+  body.gaense-ende .wg-karte{padding-bottom:96px}
+  #tg-spruch{left:8px!important;right:8px!important;transform:none!important;max-width:none!important;width:auto!important;padding:9px 12px!important;font-size:13px!important;line-height:1.3!important}
+  .wurf-zone{padding:6px 8px;gap:8px}
+  .wurf-zone .wuerfel{width:clamp(44px,7vh,54px);height:clamp(44px,7vh,54px);padding:6px}
+  #btnWuerfeln{min-height:50px;font-size:16px;padding:10px 14px}
+}
+@media(max-height:520px){
+  .wg-log,.feld-tipp{display:none}
+  .wg-flaeche{padding:6px}
+  .wg-karte{padding:6px;gap:4px}
+  .wg-sp{padding:3px 6px}
+  .wurf-zone{padding:4px 6px}
+  .wurf-zone .wuerfel{width:40px!important;height:40px!important;padding:5px}
+  #btnWuerfeln{min-height:40px;font-size:14px;padding:6px 10px}
+  .wg-notiz,.wg-fehler{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  .feld,.feld-info,.figuren .figur,.figuren .figur.weich{transition:none}
+  .figuren .figur.dran::after{animation:none}
 }
 </style>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
 <svg style="display:none" aria-hidden="true">
-  <symbol id="i-gans" viewBox="0 0 24 24"><ellipse cx="9.2" cy="16" rx="5.8" ry="4.1" fill="currentColor"/><path d="M12.6 13.6c0-3.4.5-5.6 2.5-7.2 1-.8 1.5-1.7 1.5-2.7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="16.9" cy="3.5" r="2" fill="currentColor"/><circle cx="17.7" cy="3.2" r=".45" fill="#0a211b"/><path d="M18.6 4.1l2.7.9-2.7.9z" fill="currentColor"/><path d="M5.8 14.4c1.6-1.1 3.3-1.1 4.9 0" fill="none" stroke="#0a211b" stroke-width=".9" opacity=".45"/><path d="M4.4 20.4c1.5-.6 2.8-.6 4.3 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".6"/></symbol>
-  <symbol id="i-ziel" viewBox="0 0 24 24"><path d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.4 6.1 20.5l1.2-6.6-4.8-4.6 6.6-.9z" fill="currentColor"/></symbol>
-  <symbol id="i-bruecke" viewBox="0 0 24 24"><path d="M3 20v-6a9 9 0 0 1 18 0v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M3 15h18" stroke="currentColor" stroke-width="1.6"/></symbol>
-  <symbol id="i-gasthaus" viewBox="0 0 24 24"><path d="M4 20V11l8-7 8 7v9z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
-  <symbol id="i-brunnen" viewBox="0 0 24 24"><path d="M4 12h16v8H4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 16c1.6-1.4 3-1.4 4.6 0M13.4 16c1.6-1.4 3-1.4 4.6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 9l8-5 8 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
-  <symbol id="i-labyrinth" viewBox="0 0 24 24"><path d="M12 20a8 8 0 1 1 8-8 6 6 0 0 1-6 6 4 4 0 0 1-4-4 2 2 0 0 1 2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-  <symbol id="i-gefaengnis" viewBox="0 0 24 24"><path d="M6 4v16M11 4v16M16 4v16M21 4v16" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M3 4h18M3 20h18" stroke="currentColor" stroke-width="1.5"/></symbol>
-  <symbol id="i-tod" viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 1 7 7c0 2.4-1.2 4-2.6 5v3.4H7.6V15C6.2 14 5 12.4 5 10a7 7 0 0 1 7-7z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.4" cy="10.4" r="1.5" fill="currentColor"/><circle cx="14.6" cy="10.4" r="1.5" fill="currentColor"/><path d="M10.4 21v-2.6M13.6 21v-2.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-gans" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="53" rx="25" ry="6" style="fill:var(--ill-wasser)" opacity=".55"/>
+    <path d="M10 53c4-3 8-3 12 0M27 55c4-3 8-3 12 0M44 53c3-2 6-2 9 0" fill="none" style="stroke:var(--ill-wasser-hell)" stroke-width="2" stroke-linecap="round"/>
+    <path d="M13 39c0-8 7-14 16-14 8 0 14 4 16 10 1 4-1 8-6 10-5 2-12 2-18 0-5-2-8-3-8-6z" style="fill:#fffdf5;stroke:var(--ill-stein-dunkel)" stroke-width="1.6"/>
+    <path d="M13 39l-7-5 2 8-5 2 9 4z" style="fill:#fffdf5;stroke:var(--ill-stein-dunkel)" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M22 36c5-4 12-5 18-2-3 5-9 8-15 7-2-1-3-3-3-5z" style="fill:var(--ill-geist-schatten)" opacity=".85"/>
+    <path d="M40 33c1-8 2-14 7-18 3-2 7-2 9 1 2 3 1 7-2 9-2 1-4 1-5 3-1 3-1 6-1 9" fill="none" style="stroke:var(--ill-stein-dunkel)" stroke-width="9" stroke-linecap="round"/>
+    <path d="M40 33c1-8 2-14 7-18 3-2 7-2 9 1 2 3 1 7-2 9-2 1-4 1-5 3-1 3-1 6-1 9" fill="none" style="stroke:#fffdf5" stroke-width="6.4" stroke-linecap="round"/>
+    <circle cx="52" cy="14" r="6.2" style="fill:#fffdf5;stroke:var(--ill-stein-dunkel)" stroke-width="1.5"/>
+    <circle cx="54" cy="12.5" r="1.2" fill="#2a2630"/>
+    <path d="M57 13l6 2-6 3z" style="fill:#f08a24;stroke:#b85c12" stroke-width=".8" stroke-linejoin="round"/>
+    <path d="M20 40c4 2 9 2 13 0" fill="none" style="stroke:var(--ill-stein-dunkel)" stroke-width="1.2" opacity=".45" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-bruecke" viewBox="0 0 64 64">
+    <rect x="4" y="38" width="56" height="20" rx="7" style="fill:var(--ill-wasser)"/>
+    <path d="M8 46c4-3 8-3 12 0s8 3 12 0 8-3 12 0 8 3 12 0" fill="none" style="stroke:var(--ill-wasser-hell)" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="7" cy="40" rx="10" ry="6" style="fill:var(--ill-gruen)"/>
+    <ellipse cx="57" cy="40" rx="10" ry="6" style="fill:var(--ill-gruen)"/>
+    <path d="M8 39c8-19 40-19 48 0" fill="none" style="stroke:var(--ill-holz-dunkel)" stroke-width="8" stroke-linecap="round"/>
+    <path d="M12 39c7-14 33-14 40 0" fill="none" style="stroke:var(--ill-holz-hell)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M14 36V22M22 30V17M32 27V14M42 30V17M50 36V22" fill="none" style="stroke:var(--ill-holz-dunkel)" stroke-width="3" stroke-linecap="round"/>
+    <path d="M12 22c10-10 30-10 40 0" fill="none" style="stroke:var(--ill-holz)" stroke-width="3" stroke-linecap="round"/>
+    <path d="M18 38v-8M26 34v-9M38 34v-9M46 38v-8" fill="none" style="stroke:var(--ill-holz-dunkel)" stroke-width="2" opacity=".7"/>
+  </symbol>
+  <symbol id="i-gasthaus" viewBox="0 0 64 64">
+    <rect x="14" y="28" width="36" height="28" rx="3" style="fill:var(--ill-wand);stroke:var(--ill-holz-dunkel)" stroke-width="2"/>
+    <path d="M14 40h36M32 28v28" fill="none" style="stroke:var(--ill-holz)" stroke-width="2"/>
+    <path d="M8 30L32 10l24 20z" style="fill:var(--ill-dach);stroke:var(--ill-dach-dunkel)" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M14 27L32 13l18 14" fill="none" style="stroke:var(--ill-dach-hell)" stroke-width="2" opacity=".75" stroke-linecap="round"/>
+    <rect x="42" y="12" width="7" height="12" style="fill:var(--ill-stein);stroke:var(--ill-stein-dunkel)" stroke-width="1.5"/>
+    <path d="M46 10c-3-4 3-6 0-10" fill="none" style="stroke:var(--ill-wolke)" stroke-width="2" opacity=".8" stroke-linecap="round"/>
+    <rect x="28" y="40" width="9" height="16" rx="2" style="fill:var(--ill-holz-dunkel)"/>
+    <rect x="18" y="34" width="7" height="7" rx="1" style="fill:var(--ill-gold);stroke:var(--ill-holz-dunkel)" stroke-width="1.2"/>
+    <rect x="39" y="34" width="7" height="7" rx="1" style="fill:var(--ill-gold);stroke:var(--ill-holz-dunkel)" stroke-width="1.2"/>
+    <path d="M52 32h8" fill="none" style="stroke:var(--ill-holz-dunkel)" stroke-width="2" stroke-linecap="round"/>
+    <rect x="54" y="34" width="9" height="8" rx="2" style="fill:var(--ill-gold);stroke:var(--ill-holz-dunkel)" stroke-width="1.2"/>
+    <path d="M56 38h5" fill="none" style="stroke:var(--ill-holz-dunkel)" stroke-width="1.2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-brunnen" viewBox="0 0 64 64">
+    <path d="M14 34h36v18c0 4-8 6-18 6s-18-2-18-6z" style="fill:var(--ill-stein);stroke:var(--ill-stein-dunkel)" stroke-width="2"/>
+    <path d="M14 42h36M14 48h36M24 36v20M40 36v20" fill="none" style="stroke:var(--ill-stein-dunkel)" stroke-width="1.2" opacity=".55"/>
+    <ellipse cx="32" cy="34" rx="18" ry="6" style="fill:var(--ill-wasser);stroke:var(--ill-stein-dunkel)" stroke-width="2"/>
+    <path d="M22 34c3-2 6-2 9 0M36 35c3-2 6-2 9 0" fill="none" style="stroke:var(--ill-wasser-hell)" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M16 34V18M48 34V18" fill="none" style="stroke:var(--ill-holz-dunkel)" stroke-width="3" stroke-linecap="round"/>
+    <path d="M8 20L32 6l24 14z" style="fill:var(--ill-dach);stroke:var(--ill-dach-dunkel)" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M16 20h32" fill="none" style="stroke:var(--ill-holz-dunkel)" stroke-width="3" stroke-linecap="round"/>
+    <path d="M32 20v10" fill="none" style="stroke:var(--ill-holz-dunkel)" stroke-width="1.6"/>
+    <path d="M27 30h10l-2 8h-6z" style="fill:var(--ill-holz-hell);stroke:var(--ill-holz-dunkel)" stroke-width="1.5" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-labyrinth" viewBox="0 0 64 64">
+    <rect x="6" y="6" width="52" height="52" rx="9" style="fill:var(--ill-gruen);stroke:var(--ill-gruen-dunkel)" stroke-width="3"/>
+    <path d="M15 15h22v11h-9v9h20v11H36v8" fill="none" style="stroke:var(--ill-wand)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M49 15v11H38v9h11v8" fill="none" style="stroke:var(--ill-gruen-dunkel)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M15 49V38h11" fill="none" style="stroke:var(--ill-gruen-dunkel)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M32 32l2.2 4.4 4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8-3.5-3.4 4.8-.7z" style="fill:var(--ill-gold);stroke:var(--ill-gold-dunkel)" stroke-width="1"/>
+  </symbol>
+  <symbol id="i-gefaengnis" viewBox="0 0 64 64">
+    <rect x="16" y="18" width="32" height="38" rx="3" style="fill:var(--ill-stein);stroke:var(--ill-stein-dunkel)" stroke-width="2"/>
+    <path d="M14 18V10h8v5h6v-5h8v5h6v-5h8v8z" style="fill:var(--ill-stein);stroke:var(--ill-stein-dunkel)" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M24 34a8 8 0 0 1 16 0v14H24z" fill="#2a2630"/>
+    <path d="M28 30v18M32 28v20M36 30v18M24 38h16" fill="none" style="stroke:var(--ill-stein-hell)" stroke-width="2"/>
+    <rect x="28" y="42" width="8" height="7" rx="1.5" style="fill:var(--ill-gold);stroke:var(--ill-gold-dunkel)" stroke-width="1.2"/>
+    <circle cx="32" cy="45" r="1.2" fill="#2a2630"/>
+    <path d="M32 46v1.5" fill="none" stroke="#2a2630" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M18 56h28" fill="none" style="stroke:var(--ill-stein-dunkel)" stroke-width="2" opacity=".5"/>
+  </symbol>
+  <symbol id="i-tod" viewBox="0 0 64 64">
+    <path d="M44 10c-4 0-7 3-7 7v8l3-2 2 2 2-2 2 2 2-2 3 2v-8c0-4-3-7-7-7z" style="fill:var(--ill-geist);stroke:var(--ill-geist-schatten)" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="41.5" cy="16" r="1.2" fill="#2a2630"/><circle cx="46.5" cy="16" r="1.2" fill="#2a2630"/>
+    <path d="M16 54V28c0-10 7-18 16-18s16 8 16 18v26z" style="fill:var(--ill-stein);stroke:var(--ill-stein-dunkel)" stroke-width="2"/>
+    <path d="M21 54V29c0-7 5-13 11-13s11 6 11 13v25" fill="none" style="stroke:var(--ill-stein-hell)" stroke-width="2" opacity=".6"/>
+    <circle cx="32" cy="28" r="9" style="fill:#fffdf5;stroke:var(--ill-stein-dunkel)" stroke-width="1.5"/>
+    <circle cx="28.5" cy="27" r="2.2" fill="#2a2630"/><circle cx="35.5" cy="27" r="2.2" fill="#2a2630"/>
+    <path d="M32 30l-1.5 3h3z" fill="#2a2630"/>
+    <path d="M28 35v3M32 35v3M36 35v3" fill="none" stroke="#2a2630" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M12 54h40" fill="none" style="stroke:var(--ill-stein-dunkel)" stroke-width="2" opacity=".5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-ziel" viewBox="0 0 64 64">
+    <path d="M12 44L8 20l12 10 12-16 12 16 12-10-4 24z" style="fill:var(--ill-gold);stroke:var(--ill-gold-dunkel)" stroke-width="2.5" stroke-linejoin="round"/>
+    <rect x="12" y="42" width="40" height="11" rx="3" style="fill:var(--ill-gold);stroke:var(--ill-gold-dunkel)" stroke-width="2"/>
+    <circle cx="22" cy="47.5" r="2.2" style="fill:var(--ill-rot)"/>
+    <circle cx="32" cy="47.5" r="2.2" style="fill:var(--ill-wasser)"/>
+    <circle cx="42" cy="47.5" r="2.2" style="fill:var(--ill-gruen)"/>
+    <path d="M32 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z" style="fill:var(--ill-gold-hell);stroke:var(--ill-gold-dunkel)" stroke-width="1"/>
+  </symbol>
+  <symbol id="i-start" viewBox="0 0 64 64">
+    <ellipse cx="22" cy="54" rx="10" ry="4" style="fill:var(--ill-gruen-dunkel)" opacity=".7"/>
+    <path d="M22 54V10" fill="none" style="stroke:var(--ill-holz-dunkel)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M24 12l28 9-28 11z" style="fill:var(--ill-gruen);stroke:var(--ill-gruen-dunkel)" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M32 20l1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" style="fill:var(--ill-gold)"/>
+  </symbol>
+  <symbol id="i-figur" viewBox="0 0 32 44">
+    <ellipse cx="16" cy="40" rx="11" ry="3.5" fill="#000" opacity=".28"/>
+    <path d="M6 38c0-3 4-5 10-5s10 2 10 5v2H6z" fill="currentColor" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>
+    <path d="M10 34c0-7 3-12 6-15 3 3 6 8 6 15z" fill="currentColor" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>
+    <circle cx="16" cy="12" r="7" fill="currentColor" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>
+    <ellipse cx="13.5" cy="9.5" rx="2.2" ry="1.6" fill="#fff" opacity=".55"/>
+    <path d="M13 24c1-3 2-5 3-6" fill="none" stroke="#fff" stroke-width="1.6" opacity=".4" stroke-linecap="round"/>
+  </symbol>
 </svg>
 
 <main class="wg-app">
   <header class="wg-kopf">
-    <b class="wg-titel">Gänsespiel</b>
-    <small id="lage">Keine Runde</small>
+    <div class="kopf-links">
+      <b class="wg-titel">Gänsespiel</b>
+      <small id="lage">Keine Runde</small>
+    </div>
     <div class="wg-leiste" id="startLeiste">
       <select class="wg-btn" id="anzahl" aria-label="Spielerzahl">
         <option value="2">2 Spieler</option>
         <option value="3">3 Spieler</option>
         <option value="4">4 Spieler</option>
       </select>
-      <button class="wg-btn haupt" id="btnLokal">Lokal starten</button>
+      <button class="wg-btn haupt" id="btnLokal" type="button">Lokal starten</button>
     </div>
     <div class="wg-leiste wg-versteckt" id="onlineLeiste">
-      <button class="wg-btn haupt" id="btnErstellen">Runde eröffnen</button>
-      <button class="wg-btn" id="btnLos">Los</button>
+      <button class="wg-btn haupt" id="btnErstellen" type="button">Runde eröffnen</button>
+      <button class="wg-btn" id="btnLos" type="button">Los</button>
     </div>
+    <button class="wg-btn" id="btnRegeln" type="button" aria-haspopup="dialog">Regeln</button>
   </header>
 
   <section class="wg-mitte">
-    <div class="wg-flaeche">
+    <div class="wg-flaeche" id="flaeche">
       <div class="brett" id="brett">
-        <svg class="wege" id="wege" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+        <svg class="brett-svg" id="brettSvg" viewBox="0 0 900 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+        <div class="felder" id="felder"></div>
         <div class="figuren" id="figuren"></div>
-      </div>
-      <div class="legende">
-        <span style="color:var(--lg-gans)"><svg><use href="#i-gans"/></svg>Gans: noch einmal</span>
-        <span style="color:var(--lg-bruecke)"><svg><use href="#i-bruecke"/></svg>Brücke 6 → 12</span>
-        <span style="color:var(--lg-gasthaus)"><svg><use href="#i-gasthaus"/></svg>Gasthaus 19</span>
-        <span style="color:var(--lg-brunnen)"><svg><use href="#i-brunnen"/></svg>Brunnen 31</span>
-        <span style="color:var(--lg-labyrinth)"><svg><use href="#i-labyrinth"/></svg>Labyrinth 42</span>
-        <span style="color:var(--lg-gefaengnis)"><svg><use href="#i-gefaengnis"/></svg>Gefängnis 52</span>
-        <span style="color:var(--lg-tod)"><svg><use href="#i-tod"/></svg>Tod 58</span>
+        <div class="feld-info" id="feldInfo" role="status" aria-live="polite"></div>
       </div>
     </div>
 
     <aside class="wg-karte">
-      <div class="wg-leiste"><b id="rundenTitel">Runde 1</b><span class="wg-notiz" id="zugText"></span></div>
+      <div class="wg-leiste karte-kopf"><b id="rundenTitel">Runde 1</b><span class="wg-notiz" id="zugText"></span></div>
       <div class="wg-spieler" id="spieler"></div>
-      <div class="wg-leiste">
-        <span id="wurfHalte"></span>
-        <button class="wg-btn haupt gross" id="btnWuerfeln" disabled>Würfeln</button>
+      <div class="wurf-zone">
+        <div class="wurf-links">
+          <span id="wurfHalte" class="wurf-halte"></span>
+          <span class="wurf-summe" id="wurfSumme">Noch kein Wurf</span>
+        </div>
+        <button class="wg-btn haupt gross" id="btnWuerfeln" type="button" disabled>Würfeln</button>
       </div>
       <div class="wg-fehler" id="fehler"></div>
       <div class="wg-notiz" id="notiz"></div>
+      <div class="feld-tipp">Sonderfelder antippen für Erklärung</div>
       <div class="wg-log" id="log"></div>
       <div class="wg-leiste wg-versteckt" id="ende">
-        <button class="wg-btn haupt" id="btnNochmal">Nächste Runde</button>
+        <button class="wg-btn haupt" id="btnNochmal" type="button">Nächste Runde</button>
       </div>
+      <svg class="karte-schmuck" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-gans"/></svg>
     </aside>
   </section>
 </main>
+
+<div class="modal wg-versteckt" id="regelnModal" role="dialog" aria-modal="true" aria-labelledby="regelnTitel">
+  <div class="modal-panel">
+    <h2 id="regelnTitel">Gänsespiel – Regeln</h2>
+    <ul>
+      <li>Alle spielen auf einem Weg aus 63 Feldern. Gewürfelt wird mit zwei Würfeln; die Augenzahlen werden addiert.</li>
+      <li>Wer über Feld 63 hinauszieht, geht die überzähligen Felder wieder zurück.</li>
+      <li><b>Gänsefelder</b> (9, 18, 27, 36, 45, 54): Du ziehst noch einmal die gewürfelte Augenzahl.</li>
+      <li><b>Brücke</b> (Feld 6): Sie trägt dich auf Feld 12.</li>
+      <li><b>Gasthaus</b> (Feld 19): Du musst eine Runde aussetzen.</li>
+      <li><b>Brunnen</b> (Feld 31): Du wartest, bis jemand anderes auf Feld 31 landet.</li>
+      <li><b>Labyrinth</b> (Feld 42): Es schickt dich zurück auf Feld 30.</li>
+      <li><b>Gefängnis</b> (Feld 52): Du setzt drei Runden aus.</li>
+      <li><b>Tod</b> (Feld 58): Er schickt dich zurück auf Feld 1.</li>
+      <li>Wer als Erstes Feld 63 erreicht, gewinnt die Runde.</li>
+    </ul>
+    <button class="wg-btn haupt" id="btnRegelnSchliessen" type="button">Schließen</button>
+  </div>
+</div>
 
 <script src="../../sound.js"></script>
 <script src="../../brettspiele/wuerfel-common.js"></script>
@@ -242,7 +506,9 @@ const $ = (id) => document.getElementById(id);
 const elSpieler = $("spieler"), elNotiz = $("notiz"), elLog = $("log"),
       elLage = $("lage"), elZug = $("zugText"), elRunde = $("rundenTitel"),
       elEnde = $("ende"), elFehler = $("fehler"), elBrett = $("brett"),
-      elWege = $("wege"), elFiguren = $("figuren"), btnWuerfeln = $("btnWuerfeln");
+      elBrettSvg = $("brettSvg"), elFelder = $("felder"), elFiguren = $("figuren"),
+      elFeldInfo = $("feldInfo"), elFlaeche = $("flaeche"), elWurfSumme = $("wurfSumme"),
+      elRegelnModal = $("regelnModal"), btnWuerfeln = $("btnWuerfeln");
 
 const w1 = WG.wuerfelEl(0), w2 = WG.wuerfelEl(0);
 $("wurfHalte").append(w1, w2);
@@ -255,11 +521,20 @@ let apiPausiert = false;
 let apiTick = 0;
 let apiEndeGemeldet = false;
 let apiEndeMelden = function () {};
+let aktiverSitz = -1;
+let feldInfoTimer = 0;
 
 const warte = WG.warte;
 const fehler = (text) => { elFehler.textContent = text || ""; };
-const notiz = (text) => { elNotiz.textContent = text || ""; };
+const notiz = (text) => { elNotiz.textContent = text || ""; elNotiz.title = text || ""; };
 const istGans = (feld) => feld > 0 && feld % 9 === 0 && feld <= 54;
+
+// Der Ergebnis-Spruch liegt fest am unteren Rand und würde zu Beginn einer
+// neuen Runde die Bedienung verdecken; beim Rundenwechsel ausblenden.
+function spruchWeg() {
+  const el = document.getElementById("tg-spruch");
+  if (el) { el.style.opacity = "0"; el.style.transform = "translate(-50%,10px)"; }
+}
 
 /* ------------------------------- Regeln -------------------------------- */
 function neuerStand(anzahl) {
@@ -359,38 +634,47 @@ function zugMachen(sp, sitz, a, b) {
 }
 
 /* ------------------------------- Spielfeld ------------------------------ */
-// Drei Ringe: 1–26 außen, 27–48 in der Mitte, 49–63 innen. So bleibt jedes Feld
-// groß genug zum Lesen, und der Weg nach innen ist deutlich.
-const RINGE = [
-  { von: 1, bis: 26, r: 44.5, start: -90 },
-  { von: 27, bis: 48, r: 31, start: -81 },
-  { von: 49, bis: 63, r: 17.5, start: -73 }
-];
+// 9 × 8 Raster: Spalte 0 ist Start und Bach, Spalten 1–8 tragen das 8 × 8
+// Spiralbrett mit den Feldern 1–63. Feld 1 liegt oben links, Feld 63 nahe der
+// Mitte; die letzte freie Zelle in der Mitte ist eine kleine Baumwiese.
+const BRETT_SPALTEN = 9, BRETT_ZEILEN = 8;
 const POS = {};
 
-function posRechnen() {
-  for (const ring of RINGE) {
-    const anzahl = ring.bis - ring.von + 1;
-    const schritt = 360 / anzahl;
-    for (let k = 0; k < anzahl; k++) {
-      const nr = ring.von + k;
-      const w = (ring.start + k * schritt) * Math.PI / 180;
-      POS[nr] = { x: 50 + ring.r * Math.cos(w), y: 50 + ring.r * Math.sin(w) };
+function spiralPfad(n) {
+  const pfad = [], gesehen = new Set();
+  let x = 0, y = 0, dx = 1, dy = 0;
+  for (let i = 0; i < n * n; i++) {
+    pfad.push([x, y]);
+    gesehen.add(x + "," + y);
+    let nx = x + dx, ny = y + dy;
+    if (nx < 0 || nx >= n || ny < 0 || ny >= n || gesehen.has(nx + "," + ny)) {
+      const t = dx; dx = -dy; dy = t;
+      nx = x + dx; ny = y + dy;
     }
+    x = nx; y = ny;
+  }
+  return pfad;
+}
+const SPIRAL = spiralPfad(8);
+
+function posRechnen() {
+  POS[0] = { x: 50 / 900 * 100, y: 50 / 800 * 100, sx: 50, sy: 50 };
+  for (let i = 0; i < FELDER; i++) {
+    const [c, r] = SPIRAL[i];
+    const col = c + 1;
+    POS[i + 1] = {
+      x: (col + 0.5) / BRETT_SPALTEN * 100,
+      y: (r + 0.5) / BRETT_ZEILEN * 100,
+      sx: (col + 0.5) * 100,
+      sy: (r + 0.5) * 100
+    };
   }
 }
 
-function feldGroesse(nr) {
-  if (nr <= 26) return 8.6;
-  if (nr <= 48) return 7.6;
-  return 6.6;
-}
-
-// Jede Sonderart bekommt ihre eigene Klasse – daran hängen Farbton und Schein
-// in der Gestaltung (typ-gans, typ-bruecke, typ-brunnen …).
 function feldKlasse(nr) {
   if (nr >= FELDER) return " sonder ziel typ-ziel";
-  if (istGans(nr)) return " gans sonder typ-gans";
+  if (nr === 1) return " sonder typ-start";
+  if (istGans(nr)) return " sonder typ-gans";
   if (nr === BRUECKE[0]) return " sonder typ-bruecke";
   if (nr === GASTHAUS) return " sonder typ-gasthaus";
   if (nr === BRUNNEN) return " sonder typ-brunnen";
@@ -402,6 +686,7 @@ function feldKlasse(nr) {
 
 function symbolFuer(nr) {
   if (nr >= FELDER) return "i-ziel";
+  if (nr === 1) return "i-start";
   if (nr === BRUECKE[0]) return "i-bruecke";
   if (istGans(nr)) return "i-gans";
   if (nr === GASTHAUS) return "i-gasthaus";
@@ -412,62 +697,205 @@ function symbolFuer(nr) {
   return "";
 }
 
-let felderGebaut = "";
+function feldInfo(nr) {
+  if (nr === 0) return { titel: "Start", text: "Hier warten die Figuren auf den ersten Wurf.", symbol: "i-start" };
+  if (nr >= FELDER) return { titel: "Ziel", text: "Wer Feld 63 erreicht, gewinnt die Runde.", symbol: "i-ziel" };
+  if (nr === 1) return { titel: "Startfeld", text: "Hier beginnt der Weg. Von hier aus geht es mit zwei Würfeln vorwärts.", symbol: "i-start" };
+  if (nr === BRUECKE[0]) return { titel: "Brücke", text: "Die Brücke trägt dich von Feld 6 auf Feld 12.", symbol: "i-bruecke" };
+  if (istGans(nr)) return { titel: "Gans", text: "Gänsefeld: Du ziehst noch einmal die gewürfelte Augenzahl.", symbol: "i-gans" };
+  if (nr === GASTHAUS) return { titel: "Gasthaus", text: "Im Gasthaus musst du eine Runde aussetzen.", symbol: "i-gasthaus" };
+  if (nr === BRUNNEN) return { titel: "Brunnen", text: "Du fällst in den Brunnen und wartest, bis jemand anderes auf Feld 31 landet.", symbol: "i-brunnen" };
+  if (nr === LABYRINTH[0]) return { titel: "Labyrinth", text: "Das Labyrinth schickt dich zurück auf Feld 30.", symbol: "i-labyrinth" };
+  if (nr === GEFAENGNIS) return { titel: "Gefängnis", text: "Im Gefängnis setzt du drei Runden aus.", symbol: "i-gefaengnis" };
+  if (nr === TOD[0]) return { titel: "Tod", text: "Der Tod schickt dich zurück auf Feld 1.", symbol: "i-tod" };
+  return { titel: "Wegfeld", text: "Feld " + nr + " – ein normales Wegfeld ohne Sonderwirkung.", symbol: "" };
+}
+
+function feldAria(nr) {
+  const info = feldInfo(nr);
+  if (nr === 0) return "Start: " + info.text;
+  if (!info.symbol) return "Feld " + nr + ", normales Wegfeld";
+  return "Feld " + nr + ", " + info.titel + ": " + info.text;
+}
+
+function brettSvgHTML() {
+  const punkte = [POS[0]];
+  for (let nr = 1; nr <= FELDER; nr++) punkte.push(POS[nr]);
+  const d = punkte.map((p, i) => (i ? "L" : "M") + p.sx + " " + p.sy).join(" ");
+  return `
+  <defs>
+    <radialGradient id="brettLicht" cx="35%" cy="22%" r="80%">
+      <stop offset="0%" style="stop-color:var(--brett-licht);stop-opacity:.95"/>
+      <stop offset="100%" style="stop-color:var(--brett-2);stop-opacity:0"/>
+    </radialGradient>
+    <linearGradient id="bachGlanz" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" style="stop-color:var(--ill-wasser-hell);stop-opacity:.85"/>
+      <stop offset="100%" style="stop-color:var(--ill-wasser);stop-opacity:.2"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="900" height="800" style="fill:var(--brett-1)"/>
+  <rect x="0" y="0" width="900" height="800" fill="url(#brettLicht)"/>
+  <path d="M0 540c150-80 280-50 420-10s300 40 480-40V800H0z" style="fill:var(--wiese-1)" opacity=".55"/>
+  <path d="M0 640c180-60 320-20 450 20s280 20 450-30V800H0z" style="fill:var(--wiese-2)" opacity=".45"/>
+  <path d="M0 0h900v120c-180 50-360 30-540 0S180 70 0 110z" style="fill:var(--wiese-hell)" opacity=".35"/>
+  <path d="M50 108c-26 88 26 148 0 236s26 148 0 236 26 148 0 220" fill="none" style="stroke:var(--ill-wasser-dunkel)" stroke-width="58" stroke-linecap="round" opacity=".85"/>
+  <path d="M50 108c-26 88 26 148 0 236s26 148 0 236 26 148 0 220" fill="none" style="stroke:var(--ill-wasser)" stroke-width="48" stroke-linecap="round"/>
+  <path d="M50 108c-26 88 26 148 0 236s26 148 0 236 26 148 0 220" fill="none" stroke="url(#bachGlanz)" stroke-width="22" stroke-linecap="round"/>
+  <path d="M34 190c8-4 16-4 24 0M42 330c8-4 16-4 24 0M32 470c8-4 16-4 24 0M42 610c8-4 16-4 24 0M34 730c8-4 16-4 24 0" fill="none" style="stroke:var(--ill-wasser-hell)" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+  <path d="M22 170c-4-14-2-24 2-32M28 172c0-12 4-20 8-26M72 250c4-14 2-24-2-32M78 252c0-12-4-20-8-26M24 390c-4-14-2-24 2-32M74 520c4-14 2-24-2-32M26 660c-4-14-2-24 2-32M74 700c4-14 2-24-2-32" fill="none" style="stroke:var(--ill-gruen-dunkel)" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="36" cy="420" rx="11" ry="5" style="fill:var(--ill-gruen-hell)"/>
+  <ellipse cx="64" cy="560" rx="10" ry="4.5" style="fill:var(--ill-gruen-hell)"/>
+  <circle cx="36" cy="418" r="2.5" style="fill:var(--ill-blume)"/>
+  <circle cx="64" cy="558" r="2.2" style="fill:var(--ill-gold)"/>
+  <g transform="translate(18 270) scale(0.95)"><use href="#i-gans" width="64" height="64"/></g>
+  <g>
+    <ellipse cx="450" cy="492" rx="38" ry="10" style="fill:var(--ill-gruen-dunkel)" opacity=".25"/>
+    <rect x="442" y="452" width="16" height="38" rx="6" style="fill:var(--ill-holz-dunkel)"/>
+    <circle cx="450" cy="430" r="33" style="fill:var(--ill-gruen)"/>
+    <circle cx="424" cy="446" r="23" style="fill:var(--ill-gruen)"/>
+    <circle cx="476" cy="446" r="23" style="fill:var(--ill-gruen)"/>
+    <circle cx="438" cy="420" r="16" style="fill:var(--ill-gruen-hell)" opacity=".75"/>
+    <circle cx="464" cy="438" r="12" style="fill:var(--ill-gruen-hell)" opacity=".55"/>
+    <circle cx="420" cy="470" r="4" style="fill:var(--ill-blume)"/>
+    <circle cx="480" cy="470" r="4" style="fill:var(--ill-gold)"/>
+    <circle cx="450" cy="486" r="3.5" style="fill:var(--ill-blume)"/>
+    <path d="M420 470v10M480 470v10M450 486v8" fill="none" style="stroke:var(--ill-gruen-dunkel)" stroke-width="1.5"/>
+  </g>
+  <g style="fill:var(--ill-blume)">
+    <circle cx="200" cy="200" r="3"/><circle cx="206" cy="196" r="2.5"/><circle cx="194" cy="196" r="2.5"/>
+    <circle cx="700" cy="200" r="3"/><circle cx="706" cy="196" r="2.5"/><circle cx="694" cy="196" r="2.5"/>
+    <circle cx="200" cy="600" r="3"/><circle cx="206" cy="596" r="2.5"/><circle cx="194" cy="596" r="2.5"/>
+    <circle cx="700" cy="600" r="3"/><circle cx="706" cy="596" r="2.5"/><circle cx="694" cy="596" r="2.5"/>
+  </g>
+  <g fill="none" style="stroke:var(--ill-gruen-dunkel)" stroke-width="2" stroke-linecap="round" opacity=".7">
+    <path d="M200 210v-8M196 210v-5M204 210v-5"/>
+    <path d="M700 210v-8M696 210v-5M704 210v-5"/>
+    <path d="M200 610v-8M196 610v-5M204 610v-5"/>
+    <path d="M700 610v-8M696 610v-5M704 610v-5"/>
+  </g>
+  <path d="${d}" fill="none" style="stroke:var(--weg-schatten)" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${d}" fill="none" style="stroke:var(--weg-rand)" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${d}" fill="none" style="stroke:var(--weg)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${d}" fill="none" style="stroke:var(--weg-linie)" stroke-width="3" stroke-dasharray="10 12" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+  <path d="M92 42 L108 50 L92 58 Z" style="fill:var(--weg-rand)"/>
+  `;
+}
+
+let felderGebaut = false;
 
 function brettBauen() {
-  if (felderGebaut === "ja") return;
-  felderGebaut = "ja";
+  if (felderGebaut) return;
+  felderGebaut = true;
   posRechnen();
+  elBrettSvg.innerHTML = brettSvgHTML();
+  elFelder.innerHTML = "";
+  const st = document.createElement("button");
+  st.type = "button";
+  st.className = "start-feld";
+  st.id = "startFeld";
+  st.dataset.feld = "0";
+  st.style.left = POS[0].x + "%";
+  st.style.top = POS[0].y + "%";
+  st.setAttribute("aria-label", feldAria(0));
+  st.innerHTML = '<svg class="start-bild" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-start"/></svg><span class="start-text">Start</span>';
+  elFelder.appendChild(st);
   for (let nr = 1; nr <= FELDER; nr++) {
-    const p = POS[nr], groesse = feldGroesse(nr);
-    const d = document.createElement("div");
+    const p = POS[nr];
+    const d = document.createElement("button");
+    d.type = "button";
     d.className = "feld" + feldKlasse(nr);
     d.dataset.feld = nr;
     d.style.left = p.x + "%";
     d.style.top = p.y + "%";
-    d.style.width = groesse + "%";
-    d.style.height = groesse + "%";
+    d.setAttribute("aria-label", feldAria(nr));
     const sym = symbolFuer(nr);
-    if (sym) d.innerHTML = '<svg viewBox="0 0 24 24"><use href="#' + sym + '"/></svg>';
+    if (sym) d.innerHTML = '<svg class="feld-bild" viewBox="0 0 64 64" aria-hidden="true"><use href="#' + sym + '"/></svg>';
     const n = document.createElement("span");
     n.className = "nr";
     n.textContent = nr;
     d.appendChild(n);
-    elBrett.appendChild(d);
+    elFelder.appendChild(d);
   }
-  // Drei Ringbahnen durch die Feldmitten, darüber eine gestrichelte
-  // Laufrichtung – so ist der Weg auch zwischen den Feldern zu sehen.
-  const teile = [];
-  for (const ring of RINGE) {
-    teile.push('<circle cx="50" cy="50" r="' + ring.r +
-      '" fill="none" stroke="#1d5c45" stroke-width="3.4" opacity=".6"/>');
-    teile.push('<circle cx="50" cy="50" r="' + ring.r +
-      '" fill="none" stroke="#63b58d" stroke-width="1" stroke-dasharray="1.3 2.5" opacity=".5"/>');
-  }
-  for (let nr = 1; nr < FELDER; nr++) {
-    const a = POS[nr], b = POS[nr + 1];
-    teile.push('<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y +
-      '" stroke="#2c7357" stroke-width=".65" opacity=".85"/>');
-  }
-  // Mitte: Kompassrose im Goldring – der Kern war vorher nur leere Fläche.
-  teile.push('<defs><radialGradient id="mitteGlanz" cx="50%" cy="38%" r="62%">' +
-    '<stop offset="0%" stop-color="#2f7a5c" stop-opacity=".95"/>' +
-    '<stop offset="100%" stop-color="#0b2a20" stop-opacity=".25"/></radialGradient></defs>');
-  teile.push('<circle cx="50" cy="50" r="8.8" fill="url(#mitteGlanz)" stroke="#e8cd8e"' +
-    ' stroke-width=".45" opacity=".95"/>');
-  teile.push('<circle cx="50" cy="50" r="6.6" fill="none" stroke="#e8cd8e" stroke-width=".22"' +
-    ' stroke-dasharray=".8 1.3" opacity=".55"/>');
-  teile.push('<path d="M50 43.2 L51.4 49.3 L50 56.8 L48.6 49.3 Z" fill="#f0dca8" opacity=".8"/>');
-  teile.push('<path d="M43.2 50 L49.3 48.6 L56.8 50 L49.3 51.4 Z" fill="#c9a86a" opacity=".6"/>');
-  elWege.innerHTML = teile.join("");
+}
+
+function feldInfoZeigen(nr) {
+  const info = feldInfo(nr);
+  const kopf = nr === 0 ? info.titel : "Feld " + nr + " · " + info.titel;
+  elFeldInfo.innerHTML = (info.symbol ? '<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#' + info.symbol + '"/></svg>' : '') +
+    '<div><b>' + kopf + '</b><span>' + info.text + '</span></div>';
+  elFeldInfo.classList.add("zeigt");
+  clearTimeout(feldInfoTimer);
+  feldInfoTimer = setTimeout(() => elFeldInfo.classList.remove("zeigt"), 5500);
+}
+
+function feldInfoAus() {
+  clearTimeout(feldInfoTimer);
+  elFeldInfo.classList.remove("zeigt");
+}
+
+function brettAnpassen() {
+  if (!elFlaeche || !elBrett) return;
+  const cs = getComputedStyle(elFlaeche);
+  const pw = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  const ph = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const verfW = Math.max(120, elFlaeche.clientWidth - pw);
+  const verfH = Math.max(100, elFlaeche.clientHeight - ph);
+  const breite = Math.min(verfW, verfH * 9 / 8);
+  const hoehe = breite * 8 / 9;
+  elBrett.style.setProperty("--brett-breite", breite + "px");
+  elBrett.style.setProperty("--brett-hoehe", hoehe + "px");
+  elBrett.style.setProperty("--zelle", (breite / 9) + "px");
+}
+
+function spielfigur(sitz, name) {
+  const f = document.createElement("span");
+  f.className = "figur";
+  f.dataset.sitz = sitz;
+  f.style.setProperty("--farbe", "var(--fig-" + (sitz % 4) + ")");
+  f.title = name || "";
+  f.innerHTML = '<svg viewBox="0 0 32 44" aria-hidden="true"><use href="#i-figur"/></svg>';
+  return f;
 }
 
 function figurenSichern(anzahl) {
   elFiguren.innerHTML = "";
   for (let i = 0; i < anzahl; i++) {
-    const f = WG.figur(i, "Spieler " + (i + 1));
-    f.dataset.sitz = i;
+    const f = spielfigur(i, "Spieler " + (i + 1));
     elFiguren.appendChild(f);
+  }
+  figurenAnordnen();
+}
+
+function figurenAnordnen() {
+  const gruppen = new Map();
+  elFiguren.querySelectorAll(".figur").forEach((f) => {
+    const sitz = Number(f.dataset.sitz);
+    const pos = anzeige[sitz] || 0;
+    if (!gruppen.has(pos)) gruppen.set(pos, []);
+    gruppen.get(pos).push(sitz);
+  });
+  for (const [pos, sitze] of gruppen) {
+    const p = POS[pos] || POS[0];
+    const n = sitze.length;
+    sitze.forEach((sitz, i) => {
+      const f = elFiguren.querySelector('.figur[data-sitz="' + sitz + '"]');
+      if (!f) return;
+      let ox = 0, oy = 0;
+      if (n === 2) {
+        ox = i === 0 ? -0.25 : 0.25;
+      } else if (n === 3) {
+        if (i === 0) { ox = 0; oy = -0.25; }
+        else if (i === 1) { ox = -0.25; oy = 0.25; }
+        else { ox = 0.25; oy = 0.25; }
+      } else if (n >= 4) {
+        ox = i % 2 === 0 ? -0.25 : 0.25;
+        oy = i < 2 ? -0.25 : 0.25;
+      }
+      f.style.left = (p.x + ox * 100 / 9) + "%";
+      f.style.top = (p.y + oy * 100 / 8) + "%";
+      f.classList.toggle("dran", aktiverSitz === sitz);
+      f.setAttribute("aria-label", "Spielfigur " + (sitz + 1) + (pos ? " auf Feld " + pos : " am Start"));
+    });
   }
 }
 
@@ -475,33 +903,30 @@ function figurSetzen(sitz, pos, weich) {
   const f = elFiguren.querySelector('.figur[data-sitz="' + sitz + '"]');
   if (!f) return;
   f.classList.toggle("weich", !!weich);
-  if (!pos) {
-    const seite = sitz % 2 ? 1 : -1;
-    f.style.left = (50 + seite * 3.2) + "%";
-    f.style.top = (50 + (sitz > 1 ? 3.2 : -3.2)) + "%";
-    return;
-  }
-  const p = POS[pos] || POS[1];
-  const versatz = (sitz % 2 ? 1.7 : -1.7);
-  f.style.left = (p.x + versatz) + "%";
-  f.style.top = (p.y + (sitz > 1 ? 1.7 : -1.7)) + "%";
+  anzeige[sitz] = pos;
+  figurenAnordnen();
 }
 
 function markiere(sp) {
   const dran = sp.status === "spiel" ? sp.spieler[sp.zug] : null;
-  elBrett.querySelectorAll(".feld.wir").forEach((d) => d.classList.remove("wir"));
-  if (!dran || !dran.pos) return;
-  const d = elBrett.querySelector('.feld[data-feld="' + dran.pos + '"]');
-  if (d) d.classList.add("wir");
+  aktiverSitz = dran ? sp.zug : -1;
+  elBrett.querySelectorAll(".feld.wir, .start-feld.wir").forEach((d) => d.classList.remove("wir"));
+  if (dran) {
+    const ziel = dran.pos
+      ? elBrett.querySelector('.feld[data-feld="' + dran.pos + '"]')
+      : elBrett.querySelector(".start-feld");
+    if (ziel) ziel.classList.add("wir");
+  }
+  figurenAnordnen();
 }
 
 /* ------------------------------- Anzeige ------------------------------- */
 function spielerZeichnen(sp) {
   elSpieler.innerHTML = "";
   sp.spieler.forEach((s, i) => {
-    const p = document.createElement("p");
+    const p = document.createElement("div");
     p.className = "wg-sp" + (sp.status === "spiel" && sp.zug === i ? " dran" : "");
-    const f = WG.figur(s.farbe, s.name);
+    const f = spielfigur(s.farbe, s.name);
     const n = document.createElement("span");
     n.className = "name";
     n.textContent = s.name;
@@ -510,7 +935,10 @@ function spielerZeichnen(sp) {
     if (s.imBrunnen) text += " · Brunnen";
     else if (s.aussetzen > 0) text += " · " + s.aussetzen + "× aus";
     b.textContent = text;
-    p.append(f, n, b);
+    const marke = document.createElement("span");
+    marke.className = "dran-marke";
+    marke.textContent = "am Zug";
+    p.append(f, n, b, marke);
     elSpieler.appendChild(p);
   });
 }
@@ -528,8 +956,11 @@ function kopfZeichnen(sp) {
     elLog.appendChild(d);
   }
   elEnde.classList.toggle("wg-versteckt", sp.status !== "ende");
+  document.body.classList.toggle("gaense-ende", sp.status === "ende");
   const meinZug = ONLINE ? !!(dran && dran.id === MYID) : sp.status === "spiel";
   btnWuerfeln.disabled = sperre || !meinZug;
+  const w = sp.wuerfel || [0, 0];
+  elWurfSumme.textContent = w[0] && w[1] ? "Summe " + (w[0] + w[1]) : "Noch kein Wurf";
 }
 
 async function bewegen(sp, sitz, ziel, summe) {
@@ -555,6 +986,7 @@ async function bewegen(sp, sitz, ziel, summe) {
 async function standZeigen(sp, wuerfeln) {
   sperre = true;
   brettBauen();
+  brettAnpassen();
   if (wuerfeln && sp.wuerfel && sp.wuerfel[0]) {
     /* Ein echter Wurf mit zwei Würfeln: einmal klingen, auch wenn der Stand
        online vom Server kommt. Ohne Soundbibliothek bleibt alles wie vorher. */
@@ -599,11 +1031,16 @@ function lokalStarten(weiter) {
   apiPausiert = false;
   apiTick = 0;
   apiEndeGemeldet = false;
+  spruchWeg();
+  feldInfoAus();
+  document.body.classList.remove("gaense-ende");
   $("startLeiste").classList.add("wg-versteckt");
   $("onlineLeiste").classList.add("wg-versteckt");
   document.body.classList.remove("api-pausiert");
   anzeige = [0, 0, 0, 0];
+  aktiverSitz = -1;
   fehler("");
+  brettBauen();
   figurenSichern(anzahl);
   for (let i = 0; i < anzahl; i++) figurSetzen(i, 0);
   WG.setzeWuerfel(w1, 0); WG.setzeWuerfel(w2, 0);
@@ -618,19 +1055,29 @@ async function uebernehmen(g) {
   onlineGame = g;
   if (!g) {
     elSpieler.innerHTML = "";
+    anzeige = [0, 0, 0, 0];
+    aktiverSitz = -1;
+    figurenSichern(0);
+    elBrett.querySelectorAll(".feld.wir, .start-feld.wir").forEach((d) => d.classList.remove("wir"));
+    elWurfSumme.textContent = "Noch kein Wurf";
+    feldInfoAus();
+    document.body.classList.remove("gaense-ende");
     notiz("Eröffne eine Runde – Mitspieler treten im Raum bei.");
     leisteOnline(null);
     return;
   }
   if (!alt || alt.runde !== g.runde) {
+    spruchWeg();
+    feldInfoAus();
     anzeige = [0, 0, 0, 0];
+    brettBauen();
     figurenSichern(g.spieler.length);
     for (let i = 0; i < g.spieler.length; i++) figurSetzen(i, 0);
   }
   while (elFiguren.children.length < g.spieler.length) {
-    const f = WG.figur(elFiguren.children.length, "");
-    f.dataset.sitz = elFiguren.children.length;
+    const f = spielfigur(elFiguren.children.length, "");
     elFiguren.appendChild(f);
+    figurenAnordnen();
   }
   const neuerWurf = !alt || alt.zug !== g.zug || alt.runde !== g.runde ||
     !alt.wuerfel || alt.wuerfel[0] !== g.wuerfel[0] || alt.wuerfel[1] !== g.wuerfel[1];
@@ -650,6 +1097,12 @@ function leisteOnline(g) {
 }
 
 /* ------------------------------ Bedienung ------------------------------ */
+elBrett.addEventListener("click", (e) => {
+  const z = e.target.closest(".feld, .start-feld");
+  if (!z) return;
+  feldInfoZeigen(Number(z.dataset.feld));
+});
+
 btnWuerfeln.addEventListener("click", async () => {
   if (!ONLINE) { lokalWuerfeln(); return; }
   const r = await netz.schicke("wuerfeln");
@@ -670,7 +1123,22 @@ $("btnLos").addEventListener("click", async () => {
   if (r.ok && r.game) await uebernehmen(r.game);
 });
 
+const regelnSchliessen = () => { elRegelnModal.classList.add("wg-versteckt"); };
+$("btnRegeln").addEventListener("click", () => {
+  elRegelnModal.classList.remove("wg-versteckt");
+  const b = $("btnRegelnSchliessen");
+  if (b) b.focus();
+});
+$("btnRegelnSchliessen").addEventListener("click", regelnSchliessen);
+elRegelnModal.addEventListener("click", (e) => { if (e.target === elRegelnModal) regelnSchliessen(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !elRegelnModal.classList.contains("wg-versteckt")) regelnSchliessen();
+});
+
 brettBauen();
+brettAnpassen();
+if (window.ResizeObserver) new ResizeObserver(brettAnpassen).observe(elFlaeche);
+window.addEventListener("resize", brettAnpassen);
 
 if (ONLINE) {
   $("startLeiste").classList.add("wg-versteckt");
@@ -733,11 +1201,13 @@ function gaenseStartbildschirm() {
   if (ONLINE) return { ok: true, ignoriert: true };
   lokal = null;
   anzeige = [0, 0, 0, 0];
+  aktiverSitz = -1;
   sperre = false;
   apiPausiert = false;
   apiTick = 0;
   apiEndeGemeldet = false;
-  document.body.classList.remove("api-pausiert");
+  feldInfoAus();
+  document.body.classList.remove("api-pausiert", "gaense-ende");
   fehler("");
   notiz("Wähle oben die Spielerzahl und starte am selben Gerät.");
   elZug.textContent = "";
@@ -746,12 +1216,15 @@ function gaenseStartbildschirm() {
   elEnde.classList.add("wg-versteckt");
   elLage.textContent = "Keine Runde";
   elRunde.textContent = "Runde 1";
+  elWurfSumme.textContent = "Noch kein Wurf";
   $("startLeiste").classList.remove("wg-versteckt");
   $("onlineLeiste").classList.add("wg-versteckt");
   btnWuerfeln.disabled = true;
   try { WG.setzeWuerfel(w1, 0); WG.setzeWuerfel(w2, 0); } catch (e) {}
   brettBauen();
+  elBrett.querySelectorAll(".feld.wir, .start-feld.wir").forEach((d) => d.classList.remove("wir"));
   figurenSichern(0);
+  brettAnpassen();
   return { ok: true };
 }
 
@@ -863,8 +1336,7 @@ const gaenseApi = Object.freeze({
       richtung: { x: 0, y: 0 },
       level: 1,
       punkte: sp ? Math.max(0, ...sp.spieler.map((x) => x.pos || 0)) : 0,
-      extras: [],
-      startbildschirm: !lokal,
+      extras: [], startbildschirm: !lokal,
       ende: gaenseBeendet(),
       runde: sp ? sp.runde : 0,
       zug: sp ? sp.zug : 0,
@@ -962,7 +1434,7 @@ gaenseEmit("bereit", { version: "2.0.0" });
  const setze=function(){
   const m=document.querySelector('meta[name="theme-color"]');
   if(!m||!window.TGStil||!TGStil.hole)return;
-  m.content={klassisch:"#0a211b",maedchen:"#eb7bc0",buben:"#04070b"}[TGStil.hole()]||"#0a211b";
+  m.content={klassisch:"#2a1a0e",maedchen:"#eb7bc0",buben:"#04070b"}[TGStil.hole()]||"#2a1a0e";
  };
  setze();
  if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(setze);

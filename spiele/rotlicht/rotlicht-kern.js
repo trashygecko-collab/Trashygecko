@@ -36,6 +36,13 @@
     { id: "pflege", name: "Pflege", rolle: "Tube", preis: 20, paket: 4,
       text: "Creme, Öl und Reinigung: Damit alles geschmeidig bleibt – auch nach dem letzten Gast." }
   ];
+  /* Produktlager: ein gemeinsamer Vorrat aus Fächern. Früher hatte jedes der
+     vier Regale einen eigenen Topf; die Anzeige summierte sie aber, und ein
+     volles Regal blockierte Produkte, obwohl anderswo Fächer frei waren.
+     Grundbestand bleibt die alte Gesamtkapazität (4 × 8 = 32 Fächer). */
+  var FACH_AUSBAU_PLAETZE = 4;
+  var FACH_AUSBAU_PREIS = 1200;
+  var FACH_AUSBAU_FAKTOR = 1.75;
 
   var SORTIMENT_KATEGORIEN = [
     "Vibratoren",
@@ -493,6 +500,168 @@
     { nr: 10, name: "Internationales Luxusimperium", kosten: 5844100138005000, faktor: 3.48,
       text: "Von der Straße an die Börse. Die erste Laterne steht jetzt im Foyer – als Mahnmal für gute Haltung." }
   ];
+
+  /* ------------------------------------------------------------ Gebäude
+     Kein künstliches Fortschrittslevel: Der Betrieb wächst über echte
+     Immobilien. Jedes Gebäude hat eine feste Raumzahl, eigene Bereiche und
+     einen eigenen Einkommensfaktor. Die Faktoren und Kaufpreise entsprechen
+     der bisherigen Wirtschaftsleiter, damit alte Spielstände und Preise
+     erhalten bleiben. */
+  var GEBAEUDE = [
+    { id: "klein", name: "Kleines Haus", kurz: "Kleines Haus", kosten: 0, faktor: 1.72,
+      maxRaeume: 4, stufe: 2, bild: 1, bereiche: [],
+      text: "Ein kleines Haus mit zwei Zimmern und einem Flur, in dem jeder Schritt hallt. Mehr als vier Räume passen hier nicht hinein – für alles Weitere brauchst du ein größeres Gebäude." },
+    { id: "geschaeftshaus", name: "Geschäftshaus", kurz: "Geschäftshaus", kosten: 21500, faktor: 1.94,
+      maxRaeume: 8, stufe: 3, bild: 1, bereiche: ["buero"],
+      text: "Ein richtiges Geschäftshaus mit Schaufensterfront und Platz für acht Räume. Hier lässt sich ein Büro einrichten – die Voraussetzung für Verwaltung, Sexshop und weitere Geschäfte." },
+    { id: "freudenhaus", name: "Freudenhaus", kurz: "Freudenhaus", kosten: 924500, faktor: 2.16,
+      maxRaeume: 12, stufe: 4, bild: 2, bereiche: ["buero", "fotostudio"],
+      text: "Ein Freudenhaus mit zwölf Räumen und Platz für ein Fotostudio. Hier entstehen die ersten richtigen Aufnahmen und die Basis für ROSA Pictures." },
+    { id: "etablissement", name: "Etablissement", kurz: "Etablissement", kosten: 39753500, faktor: 2.38,
+      maxRaeume: 18, stufe: 5, bild: 2, bereiche: ["buero", "fotostudio", "filmstudio"],
+      text: "Ein Etablissement mit achtzehn Räumen und einem eigenen Filmstudio. Mit Kamera, Licht und Kulisse werden aus Aufnahmen richtige Filmproduktionen." },
+    { id: "rotlichtgebaeude", name: "Mehrstöckiges Rotlichtgebäude", kurz: "Rotlichtgebäude", kosten: 1709400500, faktor: 2.60,
+      maxRaeume: 26, stufe: 6, bild: 2, bereiche: ["buero", "fotostudio", "filmstudio", "gastraum"],
+      text: "Mehrere Etagen, Aufzug und ein eigener Gastraum mit Bar. Hier können Gäste bleiben, feiern und mehr ausgeben – und das Personal hat endlich Platz." },
+    { id: "luxus-freudenhaus", name: "Luxus-Freudenhaus", kurz: "Luxus-Freudenhaus", kosten: 73504221500, faktor: 2.82,
+      maxRaeume: 34, stufe: 7, bild: 3, bereiche: ["buero", "fotostudio", "filmstudio", "gastraum", "hotel"],
+      text: "Marmor, Samt und ein eigener Hotelbereich mit Gästezimmern. Wer hier arbeitet, braucht keine Ausreden mehr – nur noch einen freien Termin." },
+    { id: "stundenhotel", name: "Großes Stundenhotel", kurz: "Stundenhotel", kosten: 3160681524500, faktor: 3.04,
+      maxRaeume: 44, stufe: 8, bild: 3, bereiche: ["buero", "fotostudio", "filmstudio", "gastraum", "hotel"],
+      text: "Ein großes Stundenhotel mit 44 Räumen, Zimmerservice und eigenem Hotelbereich. Die Gäste kommen für eine Nacht und bleiben für die Rechnung." },
+    { id: "luxushotel", name: "Luxushotel in der Großstadt", kurz: "Luxushotel", kosten: 135909305535000, faktor: 3.26,
+      maxRaeume: 56, stufe: 9, bild: 3, bereiche: ["buero", "fotostudio", "filmstudio", "gastraum", "hotel"],
+      text: "Ein Luxushotel mit 56 Räumen, Concierge und Blick auf die Skyline. Die Zimmernummer kennt hier jeder, den Namen nur die Kasse." },
+    { id: "imperium", name: "Internationales Luxusimperium", kurz: "Luxusimperium", kosten: 5844100138005000, faktor: 3.48,
+      maxRaeume: 72, stufe: 10, bild: 3, bereiche: ["buero", "fotostudio", "filmstudio", "gastraum", "hotel"],
+      text: "Das internationale Luxusimperium mit 72 Räumen und allen Bereichen. Die erste Laterne steht im Foyer – als Mahnmal für gute Haltung." }
+  ];
+
+  /* Funktionsräume brauchen einen echten Bauplatz im Gebäude. */
+  var ANLAGEN = [
+    { id: "buero", name: "Büro", kurz: "Büro", icon: "🗂️", kosten: 500,
+      text: "Ein Schreibtisch, ein Aktenschrank und eine Tür, die schließt. Ab hier wird aus dem Betrieb ein Unternehmen.",
+      wirkung: "Verwaltung: Bernd kann den Sexshop übernehmen, Büro-Personal und Verwaltungsausstattung werden verfügbar." },
+    { id: "fotostudio", name: "Fotostudio", kurz: "Fotostudio", icon: "📸", kosten: 8000,
+      text: "Weiße Wand, weiches Licht, ein Stativ mit Kamera. Hier entstehen die ersten richtigen Aufnahmen.",
+      wirkung: "ROSA Pictures & Studioausstattung: Kamera, Licht und Requisiten werden verfügbar." },
+    { id: "filmstudio", name: "Filmstudio", kurz: "Filmstudio", icon: "🎬", kosten: 40000,
+      text: "Kulisse, Scheinwerfer und ein Schnittplatz. Hier werden aus Aufnahmen Filme.",
+      wirkung: "Filmproduktionen: Drehs, Kulisse, Schnitt und Werbung werden verfügbar." },
+    { id: "gastraum", name: "Gastraum & Bar", kurz: "Gastraum", icon: "🍸", kosten: 25000,
+      text: "Eine Theke, ein paar Sitzgruppen und eine Musikbox, die nie leise genug ist.",
+      wirkung: "Gastraum: Bar- und Servicepersonal sowie VIP- und Lounge-Ausbau werden verfügbar." },
+    { id: "hotel", name: "Hotelbereich", kurz: "Hotelbereich", icon: "🛎️", kosten: 250000,
+      text: "Eigene Gästezimmer mit frischer Bettwäsche und einem Empfang, der alles sieht und nichts sagt.",
+      wirkung: "Hotelbetrieb: Hotelpersonal, Wäscherei und Chauffeur-Service werden verfügbar." }
+  ];
+
+  function gebaeudeDef(id) {
+    for (var i = 0; i < GEBAEUDE.length; i++) if (GEBAEUDE[i].id === id) return GEBAEUDE[i];
+    return null;
+  }
+  function gebaeudeIdAusStufe(nr) {
+    var alt = Math.min(10, Math.max(1, ganz(nr) || 1));
+    var karte = { 1: "klein", 2: "klein", 3: "geschaeftshaus", 4: "freudenhaus",
+      5: "etablissement", 6: "rotlichtgebaeude", 7: "luxus-freudenhaus",
+      8: "stundenhotel", 9: "luxushotel", 10: "imperium" };
+    return karte[alt] || "klein";
+  }
+  function gebaeudeIndex(s) {
+    var id = s && typeof s.gebaeude === "string" ? s.gebaeude : "";
+    for (var i = 0; i < GEBAEUDE.length; i++) if (GEBAEUDE[i].id === id) return i;
+    var altId = gebaeudeIdAusStufe(s && s.stufe);
+    for (i = 0; i < GEBAEUDE.length; i++) if (GEBAEUDE[i].id === altId) return i;
+    return 0;
+  }
+  function gebaeudeAktuell(s) {
+    return GEBAEUDE[gebaeudeIndex(s)];
+  }
+  function gebaeudeNaechste(s) {
+    return GEBAEUDE[gebaeudeIndex(s) + 1] || null;
+  }
+  function gebaeudeNaechsteMit(s, art) {
+    for (var i = gebaeudeIndex(s) + 1; i < GEBAEUDE.length; i++) {
+      if (GEBAEUDE[i].bereiche.indexOf(art) >= 0) return GEBAEUDE[i];
+    }
+    return null;
+  }
+  function gebaeudeBietet(s, art) {
+    var g = gebaeudeAktuell(s);
+    return !!g && g.bereiche.indexOf(art) >= 0;
+  }
+  function anlageDef(id) {
+    for (var i = 0; i < ANLAGEN.length; i++) if (ANLAGEN[i].id === id) return ANLAGEN[i];
+    return null;
+  }
+  function anlageGebaut(s, id) {
+    return !!(s && s.anlagen && s.anlagen[id]);
+  }
+  function anlagenAnzahl(s) {
+    var n = 0;
+    for (var i = 0; i < ANLAGEN.length; i++) if (anlageGebaut(s, ANLAGEN[i].id)) n++;
+    return n;
+  }
+  function maxRaeume(s) {
+    var g = gebaeudeAktuell(s);
+    var basis = g ? g.maxRaeume : 4;
+    var gebaut = Math.max(0, ganz(s && s.zimmer)) + anlagenAnzahl(s);
+    /* Alte Spielstände mit mehr Räumen behalten ihren Bestand. */
+    return Math.max(basis, gebaut);
+  }
+  function freieBauplaetze(s) {
+    return Math.max(0, maxRaeume(s) - Math.max(0, ganz(s && s.zimmer)) - anlagenAnzahl(s));
+  }
+  function anlageFehlt(s, id) {
+    var def = anlageDef(id), fehlt = [];
+    if (!def) return ["Unbekannter Raum"];
+    if (anlageGebaut(s, id)) return fehlt;
+    if (!gebaeudeBietet(s, id)) {
+      var naechste = gebaeudeNaechsteMit(s, id);
+      fehlt.push(naechste ? "Gebäude mit " + def.name + " (" + naechste.name + ")" : "Gebäude mit " + def.name);
+    }
+    if (freieBauplaetze(s) < 1) fehlt.push("freier Bauplatz (" + maxRaeume(s) + " Räume belegt)");
+    return fehlt;
+  }
+  function anlageKaufen(s, id, jetzt) {
+    var t = zahl(jetzt, Date.now());
+    abrechnen(s, t);
+    var def = anlageDef(id);
+    if (!def) return { ok: false, grund: "unbekannt" };
+    if (anlageGebaut(s, id)) return { ok: false, grund: "gekauft", name: def.name };
+    var fehlt = anlageFehlt(s, id);
+    if (fehlt.length) return { ok: false, grund: "bedingung", fehlt: fehlt, name: def.name };
+    if (s.geld + 1e-9 < def.kosten) return { ok: false, grund: "geld", preis: def.kosten, name: def.name };
+    s.geld -= def.kosten;
+    s.gesamtAusgaben += def.kosten;
+    if (!s.anlagen) s.anlagen = {};
+    s.anlagen[id] = true;
+    chronik(s, def.name + " eingerichtet (−" + def.kosten + " €). " + def.wirkung, t);
+    erfolgePruefen(s, t);
+    return { ok: true, preis: def.kosten, name: def.name, id: id, wirkung: def.wirkung };
+  }
+  function gebaeudeKaufen(s, jetzt, zielId) {
+    var t = zahl(jetzt, Date.now());
+    abrechnen(s, t);
+    var jetztIdx = gebaeudeIndex(s), naechste = GEBAEUDE[jetztIdx + 1] || null;
+    if (!naechste) return { ok: false, grund: "max" };
+    var ziel = zielId ? gebaeudeDef(zielId) : naechste;
+    if (!ziel) return { ok: false, grund: "unbekannt" };
+    var zielIdx = GEBAEUDE.indexOf(ziel);
+    if (zielIdx <= jetztIdx) return { ok: false, grund: "besitz", name: ziel.name };
+    if (zielIdx !== jetztIdx + 1) return { ok: false, grund: "reihenfolge", name: naechste.name };
+    if (s.geld + 1e-9 < ziel.kosten) return { ok: false, grund: "geld", preis: ziel.kosten, name: ziel.name };
+    s.geld -= ziel.kosten;
+    s.gesamtAusgaben += ziel.kosten;
+    s.gebaeude = ziel.id;
+    s.stufe = ziel.stufe;
+    var aufgefuellt = bettenAuffuellen(s);
+    chronik(s, "Neues Gebäude bezogen: " + ziel.name + " (−" + ziel.kosten + " €). " +
+      ziel.maxRaeume + " Räume Platz, neue Bereiche inklusive.", t);
+    erfolgePruefen(s, t);
+    return { ok: true, preis: ziel.kosten, gebaeude: ziel.id, name: ziel.name,
+      maxRaeume: ziel.maxRaeume, plaetze: personalKapazitaet(s), aufgefuellt: aufgefuellt };
+  }
 
   /* -------------------------------------------------------------- Personal */
   /* preis = erster Mitarbeiter, stunde = Euro je Spielstunde und Kopf,
@@ -980,70 +1149,70 @@
       text: "Frische Bezüge, weiche Decke, ein Spiegel ohne Sprung – und ein Kopfkissen, das nicht nach dem letzten Gast fragt." },
     { id: "kalender", name: "Terminkalender", art: "tempo", faktor: 0.94, preis: 1500, ab: 1,
       text: "Doppelbuchungen werden weniger. Die Wartezeit auch – und die Ausrede „Ich war nur kurz Luft holen“." },
-    { id: "eingang", name: "Zweiter Eingang", art: "einnahme", faktor: 1.1, preis: 24000, ab: 2,
+    { id: "eingang", name: "Zweiter Eingang", art: "einnahme", faktor: 1.1, preis: 24000, ab: 2, bed: {},
       text: "Zwei Türen, zwei Wege – einer für die Kundschaft, einer für die, die nicht gesehen werden wollen." },
-    { id: "blatt", name: "Werbung im Lokalblatt", art: "einnahme", faktor: 1.12, preis: 80000, ab: 2,
+    { id: "blatt", name: "Werbung im Lokalblatt", art: "einnahme", faktor: 1.12, preis: 80000, ab: 2, bed: {},
       text: "Vier Zeilen, ein Foto vom Hinterkopf, erstaunlich viele Anrufe. Die Redaktion fragt nicht, was „Massage“ bedeutet." },
-    { id: "reinigung", name: "Reinigungspersonal", art: "einnahme", faktor: 1.08, preis: 180000, ab: 3,
+    { id: "reinigung", name: "Reinigungspersonal", art: "einnahme", faktor: 1.08, preis: 180000, ab: 3, bed: { gebaeude: 1 },
       text: "Riecht nach Zitrone statt nach Entscheidungen – und hat schon Dinge gesehen, die bleiben im Keller." },
-    { id: "sicherheit", name: "Sicherheitsdienst", art: "einnahme", faktor: 1.1, preis: 360000, ab: 3,
+    { id: "sicherheit", name: "Sicherheitsdienst", art: "einnahme", faktor: 1.1, preis: 360000, ab: 3, bed: { gebaeude: 1 },
       text: "Zwei kräftige Kollegen und ein Funkgerät. Sie lassen niemanden rein, der nicht ordentlich steht – die Tür bleibt trotzdem zu." },
     { id: "buchhaltung", name: "Automatische Buchhaltung", art: "offline", faktor: 1.1, stunden: 1,
-      preis: 600000, ab: 3,
+      preis: 600000, ab: 3, bed: { buero: true },
       text: "Zählt weiter, während niemand hinsieht – und findet es völlig normal, dass Betten mehr Umsatz machen als Betten." },
-    { id: "raeume", name: "Größere Räumlichkeiten", art: "einnahme", faktor: 1.14, preis: 1.6e+06, ab: 4,
+    { id: "raeume", name: "Größere Räumlichkeiten", art: "einnahme", faktor: 1.14, preis: 1.6e+06, ab: 4, bed: { gebaeude: 2 },
       text: "Mehr Zimmer heißt mehr Umsatz, mehr Flure – und mehr Gelegenheiten, sich zu verlaufen." },
-    { id: "marketing", name: "Professionelles Marketing", art: "einnahme", faktor: 1.16, preis: 4.8e+06, ab: 4,
+    { id: "marketing", name: "Professionelles Marketing", art: "einnahme", faktor: 1.16, preis: 4.8e+06, ab: 4, bed: { gebaeude: 2 },
       text: "Zielgruppe, Reichweite und rote Zahlen nur in der Bilanz. Der Rest ist Fleisch." },
-    { id: "kapazitaet", name: "Kundenkapazität verdoppelt", art: "einnahme", faktor: 1.2, preis: 1.6e+07, ab: 5,
+    { id: "kapazitaet", name: "Kundenkapazität verdoppelt", art: "einnahme", faktor: 1.2, preis: 1.6e+07, ab: 5, bed: { gebaeude: 3 },
       text: "Statt Wartezimmer jetzt Wartebereich mit Sitzsack und Bildschirm. Wer länger wartet, bekommt mehr Fantasie." },
-    { id: "etage", name: "Zusätzliche Etage", art: "einnahme", faktor: 1.12, preis: 6e+07, ab: 5,
+    { id: "etage", name: "Zusätzliche Etage", art: "einnahme", faktor: 1.12, preis: 6e+07, ab: 5, bed: { gebaeude: 3 },
       text: "Eine Treppe mehr, ein Aufzug weniger. Beschwerden: zwei – beide aus dem Treppenhaus." },
-    { id: "organisation", name: "Bessere Organisation", art: "tempo", faktor: 0.94, preis: 2e+08, ab: 6,
+    { id: "organisation", name: "Bessere Organisation", art: "tempo", faktor: 0.94, preis: 2e+08, ab: 6, bed: { gebaeude: 4 },
       text: "Schichtplan aus der Cloud. Der Kalender hat jetzt einen Kalender – und der hat schon einen Termin mit dir." },
-    { id: "neon", name: "Neonfassade", art: "einnahme", faktor: 1.14, preis: 8e+08, ab: 6,
+    { id: "neon", name: "Neonfassade", art: "einnahme", faktor: 1.14, preis: 8e+08, ab: 6, bed: { gebaeude: 4 },
       text: "Von drei Autobahnen aus sichtbar. Die Nachbarn haben aufgehört zu zählen, aber nicht aufzuhören." },
-    { id: "vip", name: "VIP-Bereich", art: "einnahme", faktor: 1.2, preis: 4e+09, ab: 7,
+    { id: "vip", name: "VIP-Bereich", art: "einnahme", faktor: 1.2, preis: 4e+09, ab: 7, bed: { gastraum: true },
       text: "Samt, Sekt und eine Tür, die nur nach oben aufgeht. Unten bleibt, wer nicht diskret genug war." },
-    { id: "waescherei", name: "Eigene Wäscherei", art: "einnahme", faktor: 1.08, preis: 2.4e+10, ab: 7,
+    { id: "waescherei", name: "Eigene Wäscherei", art: "einnahme", faktor: 1.08, preis: 2.4e+10, ab: 7, bed: { hotel: true },
       text: "Drei Maschinen, ein Trockner und ein Mitarbeiter mit starkem Rücken. Was da rauskommt, ist wieder sauber – offiziell." },
-    { id: "chauffeur", name: "Chauffeur-Service", art: "einnahme", faktor: 1.16, preis: 1.6e+11, ab: 8,
+    { id: "chauffeur", name: "Chauffeur-Service", art: "einnahme", faktor: 1.16, preis: 1.6e+11, ab: 8, bed: { hotel: true },
       text: "Abholung an der Haustür, Rückweg ohne Umwege, Scheiben undurchsichtig. Der Chauffeur sieht nichts, der Gast alles." },
-    { id: "interieur", name: "Designer-Interieur", art: "einnahme", faktor: 1.2, preis: 1.2e+12, ab: 8,
+    { id: "interieur", name: "Designer-Interieur", art: "einnahme", faktor: 1.2, preis: 1.2e+12, ab: 8, bed: { gebaeude: 6 },
       text: "Alles in Roségold. Sogar der Aschenbecher hat einen Namen – und der ist teurer als dein erster Kunde." },
-    { id: "pr", name: "Eigene PR-Abteilung", art: "einnahme", faktor: 1.24, preis: 8e+12, ab: 9,
+    { id: "pr", name: "Eigene PR-Abteilung", art: "einnahme", faktor: 1.24, preis: 8e+12, ab: 9, bed: { gebaeude: 7 },
       text: "Schreibt die Schlagzeilen selbst, bevor es jemand anders tut. Aus „Skandal“ wird „Szene“, aus „Sexshop“ ein „Wohlfühlort“." },
-    { id: "lounge", name: "Luxus-Lounge", art: "tempo", faktor: 0.92, preis: 8e+13, ab: 9,
+    { id: "lounge", name: "Luxus-Lounge", art: "tempo", faktor: 0.92, preis: 8e+13, ab: 9, bed: { gastraum: true },
       text: "Wer wartet, wartet jetzt auf einer Ledercouch mit Blick auf die Stadt – und auf die, die schon drinnen sind." },
     { id: "buchung", name: "Globales Buchungssystem", art: "offline", faktor: 1.12, stunden: 1,
-      preis: 1.2e+15, ab: 10,
+      preis: 1.2e+15, ab: 10, bed: { gebaeude: 8 },
       text: "Bucht rund um die Uhr, in jeder Zeitzone, ohne ein einziges Telefonat. Die Bettkante kennt keine Feiertage." },
-    { id: "jet", name: "Privatjet-Flotte", art: "einnahme", faktor: 1.32, preis: 2e+16, ab: 10,
+    { id: "jet", name: "Privatjet-Flotte", art: "einnahme", faktor: 1.32, preis: 2e+16, ab: 10, bed: { gebaeude: 8 },
       text: "Zwei Jets, eine Crew, sehr viele rote Koffer. Keiner fragt, was drin ist – nur, ob es warm bleibt." },
-    { id: "steuern", name: "Steueroptimierung Deluxe", art: "einnahme", faktor: 1.28, preis: 3.2e+17, ab: 10,
+    { id: "steuern", name: "Steueroptimierung Deluxe", art: "einnahme", faktor: 1.28, preis: 3.2e+17, ab: 10, bed: { gebaeude: 8 },
       text: "Der Firmensitz ist jetzt ein Briefkasten mit Meerblick. Das Finanzamt schickt Postkarten." },
-    { id: "regalflaeche", name: "Zusätzliche Regalfläche", art: "lager", plaetze: 6, preis: 2400, ab: 2,
+    { id: "regalflaeche", name: "Zusätzliche Regalfläche", art: "lager", plaetze: 6, preis: 2400, ab: 2, bed: { sexshop: true },
       text: "Zwei Meter mehr Regal, sechs Flaschen mehr Luft. Bernd hat endlich Platz für seine Würde – fast." },
-    { id: "vitrine", name: "Beleuchtete Produktvitrine", art: "fach", plaetze: 4, preis: 65000, ab: 3,
-      text: "Jedes Spielzeug bekommt einen eigenen Spot. Die Kundschaft bleibt stehen, die Kasse klingelt öfter." },
-    { id: "tresen", name: "Verkaufstresen „Rosa Kasse“", art: "verkauf", faktor: 1.12, preis: 3200, ab: 2,
+    { id: "vitrine", name: "Beleuchtete Produktvitrine", art: "fach", plaetze: 16, preis: 65000, ab: 3, bed: { sexshop: true },
+      text: "Sechzehn zusätzliche Lagerfächer mit eigenem Licht. Jedes Spielzeug bekommt einen Spot. Die Kundschaft bleibt stehen, die Kasse klingelt öfter." },
+    { id: "tresen", name: "Verkaufstresen „Rosa Kasse“", art: "verkauf", faktor: 1.12, preis: 3200, ab: 2, bed: { sexshop: true },
       text: "Eine Theke statt einer Kiste, ein Kartenleser statt eines Schuhkartons. Bernd zählt jetzt, statt zu schätzen." },
-    { id: "schaufenster", name: "Schaufenster mit Neonherz", art: "verkauf", faktor: 1.18, preis: 210000, ab: 4,
+    { id: "schaufenster", name: "Schaufenster mit Neonherz", art: "verkauf", faktor: 1.18, preis: 210000, ab: 4, bed: { sexshop: true },
       text: "Von der Straße sieht man nur Herz, Licht und Andeutungen. Das reicht für eine Fußgängerzone." },
-    { id: "kassensystem", name: "Kassensystem mit Treueprogramm", art: "verkauf", faktor: 1.22, preis: 9e8, ab: 6,
+    { id: "kassensystem", name: "Kassensystem mit Treueprogramm", art: "verkauf", faktor: 1.22, preis: 9e8, ab: 6, bed: { sexshop: true },
       text: "Jeder Einkauf wird erfasst, jeder Stammkunde erkannt, jeder Rabatt berechnet. Bernd hat jetzt eine PIN." },
-    { id: "studio-kamera", name: "Studio-Kamera „Rosa 4K“", art: "studio", qualitaet: 4, preis: 12000, ab: 2,
+    { id: "studio-kamera", name: "Studio-Kamera „Rosa 4K“", art: "studio", qualitaet: 4, preis: 12000, ab: 2, bed: { fotostudio: true },
       text: "Eine echte Kamera statt Handy auf Stativ. Der Autofokus findet jetzt auch Gesichter, nicht nur Haut." },
-    { id: "studio-licht", name: "Dauerlicht mit Warmton", art: "studio", qualitaet: 5, einnahme: 1.08, preis: 48000, ab: 3,
+    { id: "studio-licht", name: "Dauerlicht mit Warmton", art: "studio", qualitaet: 5, einnahme: 1.08, preis: 48000, ab: 3, bed: { fotostudio: true },
       text: "Kein Schatten mehr an der Wand, kein Rotstich auf der Haut. Nur der Kameramann schwitzt weiter." },
     { id: "studio-kulisse", name: "Kulissenbau „Zimmer ohne Nachbarn“", art: "studio", qualitaet: 3, dauer: 0.9,
-      preis: 260000, ab: 3,
+      preis: 260000, ab: 3, bed: { filmstudio: true },
       text: "Wand, Bett, Fenster – alles gebaut, nichts quietscht. Die Nachbarn haben endlich Ruhe, das Publikum nicht." },
     { id: "studio-schnitt", name: "Schnittplatz mit Übergängen", art: "studio", qualitaet: 2, einnahme: 1.15,
-      preis: 2.4e6, ab: 4,
+      preis: 2.4e6, ab: 4, bed: { filmstudio: true },
       text: "Blende, Überblendung, harter Schnitt. Am Ende sieht es aus, als hätte jemand einen Plan gehabt." },
     { id: "studio-werbung", name: "Filmplakat & Werbetrailer", art: "studio", einnahme: 1.25, kosten: 1.05,
-      preis: 4e7, ab: 5,
+      preis: 4e7, ab: 5, bed: { filmstudio: true },
       text: "Ein Plakat mit Silhouette und ein Trailer mit Bass. Die Nachbarschaft kennt den Titel auswendig." }
   ];
 
@@ -1066,16 +1235,16 @@
       pruef: function (s) { return anzahlPersonal(s) >= 50; } },
     { id: "stufe-3", name: "Eigene Räume", bonus: 0.0105,
       text: "Ein Schaufenster mit Neonherz. Kein Umweg mehr über die Straße, nur noch über den Hintereingang.",
-      pruef: function (s) { return s.stufe >= 3; } },
+      pruef: function (s) { return anlageGebaut(s, "buero") && sexshopBesitz(s); } },
     { id: "stufe-5", name: "Etablissement", bonus: 0.014,
       text: "Mit Bar. Die Bar war teurer als das Gebäude – und die Gäste bleiben länger als die Rechnung.",
-      pruef: function (s) { return s.stufe >= 5; } },
+      pruef: function (s) { return anlageGebaut(s, "gastraum"); } },
     { id: "stufe-7", name: "Luxus", bonus: 0.0175,
       text: "Marmor im Flur. Der Hausmeister trägt jetzt Handschuhe – nicht nur wegen der Fingerabdrücke.",
-      pruef: function (s) { return s.stufe >= 7; } },
+      pruef: function (s) { return gebaeudeIndex(s) >= 5; } },
     { id: "stufe-10", name: "Weltimperium", bonus: 0.028,
-      text: "Die Laterne aus Stufe 1 steht im Foyer unter Denkmalschutz. Sie hat mehr gesehen als der Architekt.",
-      pruef: function (s) { return s.stufe >= 10; } },
+      text: "Die Laterne aus dem kleinen Haus steht im Foyer unter Denkmalschutz. Sie hat mehr gesehen als der Architekt.",
+      pruef: function (s) { return gebaeudeIndex(s) >= 8; } },
     { id: "million", name: "Millionär", bonus: 0.014,
       text: "Eine Million Einnahmen. Die Bank fragt nicht mehr, woher – sie fragt nur noch, ob sie mitmachen darf.",
       pruef: function (s) { return s.gesamtEinnahmen >= 1e6; } },
@@ -1681,7 +1850,6 @@
     var o = {
       geld: Math.max(0, zahl(b.geld, 0)),
       ruf: begrenze(ganz(b.ruf), 0, 10),
-      xp: Math.max(0, ganz(b.xp)),
       buff: null,
       trophae: typeof b.trophae === "string" ? b.trophae.slice(0, 60) : ""
     };
@@ -1700,7 +1868,6 @@
     var teile = [];
     if (b.geld > 0) teile.push("+" + formatGeld(b.geld));
     if (b.ruf > 0) teile.push("Ruf +" + b.ruf);
-    if (b.xp > 0) teile.push("+" + b.xp + " Erfahrung");
     if (b.buff) teile.push(b.buff.minuten + " min +" + Math.round(b.buff.einnahmen * 100) + " % Einnahmen");
     if (b.trophae) teile.push("Trophäe: " + b.trophae);
     return teile.join(" · ") || "keine Belohnung";
@@ -1725,7 +1892,7 @@
     if (a.typ === "personalLevel" && !personalDef(extra.person)) return null;
     if (a.typ === "charLevel" && !charakterDef(extra.char)) return null;
     var belohnung = auftragBelohnungSauber(a.belohnung);
-    if (!belohnung) belohnung = { geld: 0, ruf: 0, xp: 0, buff: null, trophae: "" };
+    if (!belohnung) belohnung = { geld: 0, ruf: 0, buff: null, trophae: "" };
     return {
       id: typeof a.id === "string" && a.id ? a.id.slice(0, 40) : "",
       typ: a.typ,
@@ -1867,7 +2034,6 @@
       var kandidaten = [], alle = [], i;
       for (i = 0; i < SORTIMENT.length; i++) {
         var p = SORTIMENT[i];
-        if (p.ab && s.stufe < p.ab) continue;
         alle.push(p);
         if (produktBestand(s, p.id) > 0) kandidaten.push(p);
       }
@@ -1883,19 +2049,18 @@
 
   function auftragBelohnung(s, typ, ziel, extra) {
     extra = extra || {};
-    var b = { geld: 0, ruf: 0, xp: 0, buff: null, trophae: "" };
+    var b = { geld: 0, ruf: 0, buff: null, trophae: "" };
     var stufe = Math.max(1, ganz(s.stufe)), level = begrenze(ganz(extra.level), 1, 50);
-    if (typ === "umsatz") { b.geld = Math.max(80, Math.round(ziel * 0.3)); b.xp = 20 + stufe * 5; }
+    if (typ === "umsatz") { b.geld = Math.max(80, Math.round(ziel * 0.3)); }
     else if (typ === "verkauf") {
       var p = sortimentDef(extra.produkt);
       b.geld = Math.max(80, Math.round(ziel * (p ? p.verkauf : 30) * 0.35));
-      b.xp = 25 + stufe * 3;
-    } else if (typ === "film") { b.geld = 800 + stufe * 100; b.ruf = 2; b.xp = 60; }
-    else if (typ === "personalLevel") { b.geld = 200 + level * 100; b.xp = 30; }
-    else if (typ === "charLevel") { b.geld = 250 + level * 120; b.xp = 35; }
-    else if (typ === "ruf") { b.geld = 300 + stufe * 80; b.xp = 40; }
-    else if (typ === "ladenUmsatz") { b.geld = Math.max(80, Math.round(ziel * 0.2)); b.xp = 25; }
-    else if (typ === "filmUmsatz") { b.geld = Math.max(100, Math.round(ziel * 0.15)); b.xp = 30; }
+    } else if (typ === "film") { b.geld = 800 + stufe * 100; b.ruf = 2; }
+    else if (typ === "personalLevel") { b.geld = 200 + level * 100; }
+    else if (typ === "charLevel") { b.geld = 250 + level * 120; }
+    else if (typ === "ruf") { b.geld = 300 + stufe * 80; }
+    else if (typ === "ladenUmsatz") { b.geld = Math.max(80, Math.round(ziel * 0.2)); }
+    else if (typ === "filmUmsatz") { b.geld = Math.max(100, Math.round(ziel * 0.15)); }
     if (typ !== "ruf" && Math.random() < 0.45) b.ruf = 1;
     if (Math.random() < 0.3) b.buff = { name: "Auftragsrausch", minuten: 20, einnahmen: 0.03 };
     var liste = AUFTRAG_TROPHAEEN[typ];
@@ -2077,7 +2242,6 @@
       s.gesamtEinnahmen += b.geld;
     }
     if (b.ruf > 0) firmenRufAendern(s, b.ruf);
-    if (b.xp > 0) chefXpGeben(s, b.xp);
     if (b.buff) szeneBuffGeben(s, b.buff, jetzt);
     if (b.trophae) {
       if (s.auftraege.trophaeen.indexOf(b.trophae) < 0) s.auftraege.trophaeen.unshift(b.trophae);
@@ -2126,7 +2290,9 @@
       charaktere: {},
       portraits: neuePortraitZuordnung(),
       ruf: 50,
-      zimmer: 0,
+      zimmer: 2,
+      gebaeude: "klein",
+      anlagen: { buero: false, fotostudio: false, filmstudio: false, gastraum: false, hotel: false },
       personalLevel: {},
       personalUpgrades: {},
       upgrades: {},
@@ -2135,6 +2301,7 @@
       kondomeGekauft: 0,
       lager: { gleit: 4, spielzeug: 3, dessous: 2, pflege: 3 },
       sortiment: {},
+      fachAusbau: 0,
       verkauft: {},
       ladenEinnahmen: 0,
       neuheitBis: {},
@@ -2146,7 +2313,7 @@
       stammpunkte: 0,
       film: filmNeuerStand(),
       filmErfahrung: {},
-      stufe: 1,
+      stufe: 2,
       standorte: 0,
       klicks: 0,
       gespielt: 0,
@@ -2157,8 +2324,6 @@
       berndRang: 0,
       sexshopBesitz: false,
       chefRang: 0,
-      chefXp: 0,
-      chefSeen: {},
       schwarzStufe: 0,
       schwarz: { bestand: {}, lieferungen: {}, rest: 0 },
       schwarzOmi: "",
@@ -2196,9 +2361,39 @@
     for (var i = 0; i < PERSONAL.length; i++) if (PERSONAL[i].id === id) return PERSONAL[i];
     return null;
   }
+  var PERSONAL_BEREICH = {
+    bea: "fotostudio", krueger: "buero", ali: "buero", bohne: "buero",
+    steffi: "buero", glanz: "buero", guenther: "buero", family: "buero",
+    filz: "buero", conny: "hotel", concierge: "hotel"
+  };
+  function personalFehlt(s, p) {
+    var fehlt = [], b = PERSONAL_BEREICH[p.id] || "";
+    if (b) {
+      if (!anlageGebaut(s, b)) fehlt.push(anlageDef(b).name + " eingerichtet");
+    } else {
+      var gi = Math.max(0, (ganz(p.ab) || 1) - 2);
+      if (gebaeudeIndex(s) < gi) fehlt.push("Gebäude: " + GEBAEUDE[Math.min(GEBAEUDE.length - 1, gi)].name);
+    }
+    return fehlt;
+  }
   function upgradeDef(id) {
     for (var i = 0; i < UPGRADES.length; i++) if (UPGRADES[i].id === id) return UPGRADES[i];
     return null;
+  }
+  /* Natürliche Bedingungen einer Ausstattung: Gebäude, Bereich oder Sexshop. */
+  function upgradeFehlt(s, u) {
+    var fehlt = [], bed = (u && u.bed) || {};
+    if (bed.sexshop && !sexshopBesitz(s)) fehlt.push("Sexshop übernommen");
+    if (bed.buero && !anlageGebaut(s, "buero")) fehlt.push("Büro eingerichtet");
+    if (bed.fotostudio && !anlageGebaut(s, "fotostudio")) fehlt.push("Fotostudio eingerichtet");
+    if (bed.filmstudio && !anlageGebaut(s, "filmstudio")) fehlt.push("Filmstudio eingerichtet");
+    if (bed.gastraum && !anlageGebaut(s, "gastraum")) fehlt.push("Gastraum eingerichtet");
+    if (bed.hotel && !anlageGebaut(s, "hotel")) fehlt.push("Hotelbereich eingerichtet");
+    if (bed.gebaeude) {
+      var g = GEBAEUDE[Math.min(GEBAEUDE.length - 1, bed.gebaeude)];
+      if (gebaeudeIndex(s) < bed.gebaeude) fehlt.push("Gebäude: " + g.name);
+    }
+    return fehlt;
   }
   function anzahlPersonal(s) {
     var n = 0;
@@ -2244,25 +2439,45 @@
     return true;
   }
 
+  function fachBasis() {
+    return FACH_MAX * LAGER.length;
+  }
+
   function fachMax(s) {
-    var n = FACH_MAX;
+    var n = fachBasis();
     for (var i = 0; i < UPGRADES.length; i++) {
       var u = UPGRADES[i];
-      if (s.upgrades && s.upgrades[u.id] && u.art === "fach") n += zahl(u.plaetze, 0);
+      if (s && s.upgrades && s.upgrades[u.id] && u.art === "fach") n += zahl(u.plaetze, 0);
     }
+    n += Math.max(0, ganz(s && s.fachAusbau)) * FACH_AUSBAU_PLAETZE;
     return n;
   }
 
-  function fachBelegt(s, regal) {
-    var n = 0;
-    for (var i = 0; i < SORTIMENT.length; i++) {
-      if (SORTIMENT[i].regal === regal) n += produktBestand(s, SORTIMENT[i].id);
-    }
-    return n;
+  function fachBelegt(s) {
+    return sortimentAnzahl(s);
   }
 
-  function fachFrei(s, regal) {
-    return Math.max(0, fachMax(s) - fachBelegt(s, regal));
+  function fachFrei(s) {
+    return Math.max(0, fachMax(s) - fachBelegt(s));
+  }
+
+  function fachKosten(s) {
+    var n = Math.max(0, ganz(s && s.fachAusbau));
+    return runde(FACH_AUSBAU_PREIS * Math.pow(FACH_AUSBAU_FAKTOR, n));
+  }
+
+  function fachKaufen(s, jetzt) {
+    var t = zahl(jetzt, Date.now());
+    abrechnen(s, t);
+    if (!sexshopBesitz(s)) return { ok: false, grund: "kein-besitz" };
+    var preis = fachKosten(s);
+    if (s.geld + 1e-9 < preis) return { ok: false, grund: "geld", preis: preis };
+    s.geld -= preis;
+    s.gesamtAusgaben += preis;
+    s.fachAusbau = Math.max(0, ganz(s.fachAusbau)) + 1;
+    erfolgePruefen(s, t);
+    return { ok: true, preis: preis, plaetze: FACH_AUSBAU_PLAETZE,
+      fachMax: fachMax(s), fachFrei: fachFrei(s), lagerbestand: fachBelegt(s) };
   }
 
   function produktBoni(s, jetzt) {
@@ -2495,11 +2710,9 @@
     var tag = dt.getFullYear() * 10000 + (dt.getMonth() + 1) * 100 + dt.getDate();
     var seed = (tag * 9301 + 49297) % 233280;
     var ids = [], idx, schutz = 0;
-    var kandidaten = [];
-    for (var k = 0; k < SORTIMENT.length; k++) {
-      if (!stufe || !SORTIMENT[k].ab || SORTIMENT[k].ab <= stufe) kandidaten.push(SORTIMENT[k]);
-    }
-    if (kandidaten.length < 3) kandidaten = SORTIMENT;
+    /* Produkte hängen nicht mehr an einer Stufe: Alles, was im Laden
+       verfügbar ist, kann auch Tagesangebot werden. */
+    var kandidaten = SORTIMENT.slice();
     while (ids.length < 3 && schutz < 30) {
       seed = (seed * 9301 + 49297) % 233280;
       idx = seed % kandidaten.length;
@@ -2532,14 +2745,14 @@
     if (!sexshopBesitz(s)) return { ok: false, grund: "kein-besitz" };
     var p = sortimentDef(id);
     if (!p) return { ok: false, grund: "unbekannt" };
-    if (p.ab && s.stufe < p.ab) return { ok: false, grund: "gesperrt", ab: p.ab };
     var bestand = produktBestand(s, id);
     var max = produktMax(p);
     if (bestand >= max) return { ok: false, grund: "bestand-voll", bestand: bestand, max: max };
     var restLieferung = Math.ceil((zahl(s.lieferungen && s.lieferungen[id], 0) - t) / 1000);
     if (restLieferung > 0) return { ok: false, grund: "lieferung", rest: restLieferung };
-    var frei = fachFrei(s, p.regal);
-    if (frei < 1) return { ok: false, grund: "fach", regal: p.regal, frei: 0 };
+    var frei = fachFrei(s);
+    if (frei < 1) return { ok: false, grund: "fach", frei: 0,
+      fachMax: fachMax(s), fachBelegt: fachBelegt(s) };
     anzahl = Math.max(1, Math.floor(zahl(anzahl, 1)));
     anzahl = Math.min(anzahl, max - bestand, frei);
     var preis = runde(sortimentKaufPreis(id, t, s.stufe, s) * anzahl);
@@ -2556,14 +2769,14 @@
     chronik(s, "Wareneinkauf: " + p.name + " ×" + anzahl + " (−" + preis + " €)", t);
     erfolgePruefen(s, t);
     return { ok: true, preis: preis, anzahl: anzahl, bestand: s.sortiment[id], max: max,
-      name: p.name, neuheit: true, fachFrei: fachFrei(s, p.regal) };
+      name: p.name, neuheit: true, fachFrei: fachFrei(s) };
   }
 
   /* ------------------------------------------------------------ Ladenkasse */
   /* Der Laden verkauft an Laufkundschaft: Marge × Nachfrage × Regalstand.
      Jede Sorte zählt bis drei Stück voll, darunter sinkt der Umsatz; bei null
      steht das Fach still. Die Ware ist mit dem Einkauf bezahlt, der Umsatz ist
-     also Gewinn vor Gage – und hängt an Ruf, Stufe und Ausbau. */
+     also Gewinn vor Gage – und hängt an Ruf und Ausbau. */
   function verkaufFaktor(s) {
     var f = 1;
     for (var i = 0; i < UPGRADES.length; i++) {
@@ -2606,7 +2819,6 @@
     var t = zahl(jetzt, Date.now()), liste = [];
     for (var i = 0; i < SORTIMENT.length; i++) {
       var p = SORTIMENT[i];
-      if (p.ab && s.stufe < p.ab) continue;
       if (produktBestand(s, p.id) > 0) continue;
       if (zahl(s.lieferungen && s.lieferungen[p.id], 0) > t) continue;
       liste.push({ def: p, preis: sortimentKaufPreis(p.id, t, s.stufe, s),
@@ -2670,7 +2882,8 @@
         offlineStunden += zahl(u.stunden, 0);
       }
     }
-    var stufe = STUFEN[Math.min(STUFEN.length, Math.max(1, ganz(s.stufe))) - 1];
+    var gebaeude = gebaeudeAktuell(s);
+    var stufe = { nr: gebaeude.stufe, name: gebaeude.name, faktor: gebaeude.faktor };
     var standort = Math.pow(1.05, ganz(s.standorte));
     var erfolg = 1;
     for (var id in s.erfolge) if (s.erfolge[id] && ERFOLG_BONUS[id]) erfolg += ERFOLG_BONUS[id];
@@ -2708,6 +2921,10 @@
       mitarbeiter: anzahl,
       einnahmeFaktor: ein,
       stufenFaktor: stufe.faktor,
+      gebaeude: gebaeude,
+      gebaeudeIndex: gebaeudeIndex(s),
+      maxRaeume: maxRaeume(s),
+      freieBauplaetze: freieBauplaetze(s),
       standortFaktor: standort,
       erfolgFaktor: erfolg,
       lagerFaktor: regalFaktor,
@@ -2838,12 +3055,8 @@
       chefBoni(s).laune, 0, 100);
     var cd = art === "extra" ? w.cooldownExtra : w.cooldownHand;
     s.bereit[art] = t + cd * 1000;
-    /* Eigene Erfahrung: mit jeder Stufe lernt der Chef schneller. */
-    var xpGewinn = 1 + chefRang(s);
-    chefXpGeben(s, xpGewinn);
-    chefXpPruefen(s);
     erfolgePruefen(s, t);
-    return { ok: true, betrag: betrag, zusatz: zusatz, art: art, cooldown: cd, chefXp: xpGewinn };
+    return { ok: true, betrag: betrag, zusatz: zusatz, art: art, cooldown: cd };
   }
 
   function kondomeKaufen(s, pakete, jetzt) {
@@ -2930,10 +3143,7 @@
     var t = zahl(jetzt, Date.now());
     var pb = produktBoni(s, t);
     var passendeSets = [];
-    for (var i = 0; i < SETS.length; i++) {
-      if (s.stufe < zahl(SETS[i].ab, 1)) continue;
-      passendeSets.push(SETS[i]);
-    }
+    for (var i = 0; i < SETS.length; i++) passendeSets.push(SETS[i]);
     var setChance = Math.min(0.65, 0.24 + pb.paar);
     if (passendeSets.length && Math.random() < setChance) {
       var set = passendeSets[Math.floor(Math.random() * passendeSets.length)];
@@ -2945,7 +3155,6 @@
     var kandidaten = [];
     for (i = 0; i < SORTIMENT.length; i++) {
       var p = SORTIMENT[i];
-      if (p.ab && s.stufe < p.ab) continue;
       var gewicht = Math.max(1, zahl(p.nachfrage, 2)) * (1 + wunschMatchZug(s, p.kategorie));
       if (p.selten) gewicht *= 0.6;
       kandidaten.push({ def: p, gewicht: gewicht });
@@ -3136,7 +3345,7 @@
   var FILM_RUF_MAX = 100;
   var FILM_STREUUNG = 8;                /* Glück beim Dreh, 0 bis 8 Punkte */
 
-  /* Produktionsarten: klein anfangen, mit Ruf und Stufe wachsen.
+  /* Produktionsarten: klein anfangen, mit Ruf und Ausbau wachsen.
      `qualitaet` ist ein fester Zuschlag, `faktor` multipliziert die
      Lizenzeinnahmen, `kosten` und `dauer` skalieren Aufwand und Drehzeit. */
   var FILM_GENRES = [
@@ -3261,16 +3470,38 @@
     return null;
   }
 
-  /* Freigeschaltete Produktionsarten mit den aktuellen Studiofaktoren. */
+  /* Was für einen echten Dreh fehlt: beide Studios und die gekaufte Technik. */
+  function filmBereitInfo(s) {
+    var fehlt = [], hinweis = "";
+    var fehlendeAnlage = !anlageGebaut(s, "fotostudio") ? "fotostudio"
+      : (!anlageGebaut(s, "filmstudio") ? "filmstudio" : "");
+    if (fehlendeAnlage) {
+      var name = anlageDef(fehlendeAnlage).name;
+      if (gebaeudeBietet(s, fehlendeAnlage)) {
+        hinweis = "Richte im Haus-Tab ein " + name + " ein.";
+      } else {
+        var naechste = gebaeudeNaechsteMit(s, fehlendeAnlage);
+        if (naechste) hinweis = "Ein " + name + " ist ab dem Gebäude " + naechste.name + " möglich.";
+      }
+    }
+    if (!anlageGebaut(s, "fotostudio")) fehlt.push("Fotostudio eingerichtet");
+    if (!anlageGebaut(s, "filmstudio")) fehlt.push("Filmstudio eingerichtet");
+    if (!s || !s.upgrades || !s.upgrades["studio-kamera"]) fehlt.push("Studio-Kamera „Rosa 4K“");
+    if (!s || !s.upgrades || !s.upgrades["studio-licht"]) fehlt.push("Dauerlicht mit Warmton");
+    return { bereit: !fehlt.length, fehlt: fehlt, hinweis: hinweis };
+  }
+
+  /* Produktionsarten mit den aktuellen Studiofaktoren. Nur der Ruf begrenzt
+     sie – die Technik muss tatsächlich vorhanden sein. */
   function filmGenres(s) {
-    var studio = filmStudio(s), ruf = firmenRuf(s), stufe = Math.max(1, ganz(s && s.stufe));
+    var studio = filmStudio(s), ruf = firmenRuf(s);
     var liste = [];
     for (var i = 0; i < FILM_GENRES.length; i++) {
       var g = FILM_GENRES[i];
-      var freiRuf = ruf >= zahl(g.rufAb, 0), freiStufe = stufe >= zahl(g.ab, 1);
+      var freiRuf = ruf >= zahl(g.rufAb, 0);
       liste.push({
-        def: g, frei: freiRuf && freiStufe,
-        grund: !freiRuf ? "ruf" : (freiStufe ? "" : "stufe"),
+        def: g, frei: freiRuf,
+        grund: !freiRuf ? "ruf" : "",
         kosten: runde(g.kosten * studio.kosten * (1 - chefBoni(s).filmKosten)),
         dauer: Math.max(60, Math.round(g.dauer * studio.dauer))
       });
@@ -3304,7 +3535,7 @@
       liste.push({
         def: def, artikel: artikel, bestand: bestand, lagerId: lagerId, lagerBestand: lagerBestand,
         vorhanden: bestand > 0 || lagerBestand > 0,
-        gesperrt: !!(artikel && artikel.ab && s.stufe < artikel.ab),
+        gesperrt: false,
         quelle: lagerBestand > 0 ? "lager" : (bestand > 0 ? "regal" : ""),
         preis: artikel ? sortimentKaufPreis(def.id, t, s.stufe, s) : 0
       });
@@ -3434,6 +3665,7 @@
         (delta >= 0 ? "+" : "") + delta + ", " + eintrag.stunde + " €/h Lizenz)", t);
       fertig.push(eintrag);
     }
+    if (fertig.length) erfolgePruefen(s, t);
     return fertig;
   }
 
@@ -3443,11 +3675,13 @@
     if (!Array.isArray(s.film.produktionen)) s.film.produktionen = [];
     var t = zahl(jetzt, Date.now());
     if (s.film.produktionen.length > 0) return { ok: false, grund: "laeuft" };
+    var bereit = filmBereitInfo(s);
+    if (!bereit.bereit) return { ok: false, grund: "studio", fehlt: bereit.fehlt };
     var studio = filmStudio(s);
     var genre = filmGenreDef(genreId) || filmGenreDef("komoedie");
     if (!genre) return { ok: false, grund: "genre" };
-    if (firmenRuf(s) < zahl(genre.rufAb, 0) || s.stufe < zahl(genre.ab, 1)) {
-      return { ok: false, grund: "genre", name: genre.name, rufAb: genre.rufAb, ab: genre.ab };
+    if (firmenRuf(s) < zahl(genre.rufAb, 0)) {
+      return { ok: false, grund: "genre", name: genre.name, rufAb: genre.rufAb };
     }
     var preis = runde(genre.kosten * studio.kosten * (1 - chefBoni(s).filmKosten));
     var dauer = filmDauer(s, genre.id);
@@ -4015,7 +4249,13 @@
     var fehlt = [];
     if (rang < r.rang) fehlt.push("Rang " + KARRIERE[r.rang].name);
     if (lvl < r.level) fehlt.push("Level " + r.level);
-    if (s.stufe < r.stufe) fehlt.push("Stufe " + r.stufe);
+    if (id === "rico") {
+      if (!anlageGebaut(s, "fotostudio")) fehlt.push("Fotostudio eingerichtet");
+    } else if (id === "hilde") {
+      if (!anlageGebaut(s, "buero")) fehlt.push("Büro eingerichtet");
+    } else if (gebaeudeIndex(s) < Math.max(0, (ganz(r.stufe) || 1) - 2)) {
+      fehlt.push("Gebäude: " + GEBAEUDE[Math.min(GEBAEUDE.length - 1, Math.max(0, (ganz(r.stufe) || 1) - 2))].name);
+    }
     return {
       aktiv: false, name: r.name, text: r.text, effekt: r.effekt, spruch: r.spruch, kosten: kosten,
       fehlt: fehlt, frei: !fehlt.length
@@ -4047,7 +4287,7 @@
     }
     var kosten = 15000;
     var fehlt = [];
-    if (s.stufe < 3) fehlt.push("Stufe 3");
+    if (!anlageGebaut(s, "buero")) fehlt.push("Büro eingerichtet");
     if (firmenRuf(s) < 30) fehlt.push("Ruf 30");
     return { aktiv: false, name: "Leiter des Sexshops", kosten: kosten, fehlt: fehlt, frei: !fehlt.length };
   }
@@ -4064,62 +4304,43 @@
     s.gesamtAusgaben += info.kosten;
     s.berndRang = 1;
     s.sexshopBesitz = true;
+    if (!s.anlagen) s.anlagen = {};
+    s.anlagen.buero = true;
     firmenRufAendern(s, 1);
     chronik(s, "Der Sexshop gehört jetzt dir, Bernd führt die Kasse (−" + info.kosten +
       " €). Er hat eine Strategie. Er versteht sie nicht.", t, "chef");
+    erfolgePruefen(s, t);
     return { ok: true, name: "Bernd", rolle: info.name, kosten: info.kosten };
   }
 
-  /* ------------------------------------------------- Eigene Chefkarriere
-     Der Spieler steigt selbst auf: vom Straßenneuling zum König der Nacht.
-     Aufstieg braucht Erfahrung und nachweisbare Geschäfte – reine Spielzeit
-     reicht nicht. Jede Stufe bringt eine Fähigkeit mit echtem Effekt. */
+  /* ------------------------------------------------- Unternehmensstatus
+     Kein XP-Konto und kein Aufstiegsknopf: Der Status ergibt sich aus dem,
+     was tatsächlich aufgebaut ist – Zimmer, Büro, Filme, Ruf und Gebäude.
+     Die Fähigkeiten und ihre Effekte bleiben unverändert. */
   var CHEF = [
-    { nr: 0, name: "Straßenneuling", xp: 0, bed: {},
+    { nr: 0, name: "Straßenneuling", bed: {},
       faehig: "Noch nichts", effekt: "Eine Ecke, eine Decke, ein Plan",
       spruch: "Noch kein Name, nur eine Ecke. Aber es ist deine Ecke." },
-    { nr: 1, name: "Geschäftemacher", xp: 60, bed: { klicks: 40, stufe: 2 },
+    { nr: 1, name: "Geschäftemacher", bed: { zimmerBelegt: 1, klicks: 10 },
       aktion: 0.10,
       faehig: "Handgeld", effekt: "+10 % auf „Hand anlegen“ und „Extra“",
       spruch: "Geschäftemacher. Klingt nach Anzug, ist dieselbe Ecke – nur teurer." },
-    { nr: 2, name: "Etablierter Betreiber", xp: 350, bed: { klicks: 200, stufe: 4, ruf: 55 },
+    { nr: 2, name: "Etablierter Betreiber", bed: { buero: true, zimmer: 4, ruf: 55, einnahmen: 1000 },
       aktion: 0.05, einkauf: 0.05, filmKosten: 0.03,
       faehig: "Einkaufskonditionen", effekt: "+5 % Aktionen · Ware −5 % · Filmkosten −3 %",
       spruch: "Etabliert. Die Nachbarn grüßen jetzt, statt die Polizei zu rufen. Meistens." },
-    { nr: 3, name: "Rotlicht-Unternehmer", xp: 1200, bed: { klicks: 600, stufe: 6, ruf: 65, filme: 1 },
+    { nr: 3, name: "Rotlicht-Unternehmer", bed: { filmstudio: true, filme: 1, ruf: 65, zimmer: 8 },
       aktion: 0.10, laune: 1,
       faehig: "Mitarbeitermotivation", effekt: "+10 % Aktionen · +1 Laune je eigener Aktion",
       spruch: "Unternehmer. Du zahlst jetzt Steuern auf Dinge, die du früher nicht benannt hast." },
-    { nr: 4, name: "Branchenlegende", xp: 3000, bed: { klicks: 1500, stufe: 8, ruf: 75, filme: 3 },
+    { nr: 4, name: "Branchenlegende", bed: { gebaeude: 5, filme: 3, ruf: 75, zimmer: 12 },
       laden: 0.08, qualitaet: 2,
       faehig: "Ladenchef", effekt: "Sexshop +8 % · Filmqualität +2",
       spruch: "Branchenlegende. Die Konkurrenz nennt dich Vorbild, die Steuerfahndung ein Projekt." },
-    { nr: 5, name: "König der Nacht", xp: 5500, bed: { klicks: 3000, stufe: 10, ruf: 85, filme: 6 },
+    { nr: 5, name: "König der Nacht", bed: { gebaeude: 8, filme: 6, ruf: 85, zimmer: 20, hotel: true },
       aktion: 0.20, einnahmen: 0.05, entscheidung: 0.10,
       faehig: "König der Nacht", effekt: "+20 % Aktionen · +5 % Einnahmen · Chefsachen −10 % Kosten",
       spruch: "König der Nacht. Die Stadt schläft, du kassierst. Bernd nennt dich jetzt „Chef“ – mit Verbeugung." }
-  ];
-
-  /* Einmalige Erfahrung für Meilensteine. Läuft über eigene Marken, damit
-     kein Meilenstein zweimal zahlt. */
-  var CHEF_MEILENSTEINE = [
-    { id: "stufe3", xp: 30, text: "Stufe 3", pruef: function (s) { return s.stufe >= 3; } },
-    { id: "stufe5", xp: 60, text: "Stufe 5", pruef: function (s) { return s.stufe >= 5; } },
-    { id: "stufe7", xp: 100, text: "Stufe 7", pruef: function (s) { return s.stufe >= 7; } },
-    { id: "standort1", xp: 80, text: "Zweiter Standort", pruef: function (s) { return ganz(s.standorte) >= 1; } },
-    { id: "standort3", xp: 160, text: "Vier Standorte", pruef: function (s) { return ganz(s.standorte) >= 3; } },
-    { id: "film1", xp: 60, text: "Erster Film", pruef: function (s) { return filmArchivAnzahl(s) >= 1; } },
-    { id: "film3", xp: 120, text: "Drei Filme", pruef: function (s) { return filmArchivAnzahl(s) >= 3; } },
-    { id: "film6", xp: 200, text: "Sechs Filme", pruef: function (s) { return filmArchivAnzahl(s) >= 6; } },
-    { id: "ruf55", xp: 50, text: "Ruf 55", pruef: function (s) { return firmenRuf(s) >= 55; } },
-    { id: "ruf65", xp: 100, text: "Ruf 65", pruef: function (s) { return firmenRuf(s) >= 65; } },
-    { id: "ruf75", xp: 150, text: "Ruf 75", pruef: function (s) { return firmenRuf(s) >= 75; } },
-    { id: "ruf85", xp: 200, text: "Ruf 85", pruef: function (s) { return firmenRuf(s) >= 85; } },
-    { id: "erfolg6", xp: 60, text: "Sechs Erfolge", pruef: function (s) { return erfolgAnzahl(s) >= 6; } },
-    { id: "erfolg12", xp: 120, text: "Zwölf Erfolge", pruef: function (s) { return erfolgAnzahl(s) >= 12; } },
-    { id: "rolle", xp: 120, text: "Erste Sonderrolle", pruef: function (s) { return rolleAnzahl(s) >= 1; } },
-    { id: "legende", xp: 180, text: "Erste Hauslegende", pruef: function (s) { return legendenAnzahl(s) >= 1; } },
-    { id: "bernd", xp: 100, text: "Bernd als Leiter", pruef: function (s) { return berndLeiter(s); } }
   ];
 
   function filmArchivAnzahl(s) {
@@ -4164,64 +4385,61 @@
     return o;
   }
 
-  function chefInfo(s) {
-    var rang = chefRang(s), def = CHEF[rang], xp = Math.max(0, zahl(s && s.chefXp, 0));
-    var naechste = CHEF[rang + 1] || null;
-    var fehlt = [];
-    if (naechste) {
-      var bed = naechste.bed || {};
-      if (xp < naechste.xp) fehlt.push(Math.max(0, Math.ceil(naechste.xp - xp)) + " XP");
-      if (bed.klicks && ganz(s.klicks) < bed.klicks) fehlt.push(bed.klicks + " eigene Aktionen");
-      if (bed.stufe && s.stufe < bed.stufe) fehlt.push("Stufe " + bed.stufe);
-      if (bed.ruf && firmenRuf(s) < bed.ruf) fehlt.push("Ruf " + bed.ruf);
-      if (bed.filme && filmArchivAnzahl(s) < bed.filme) fehlt.push(bed.filme + " Filme");
+  function chefBedingungen(s, bed) {
+    bed = bed || {};
+    var liste = [];
+    if (bed.zimmerBelegt) liste.push({ text: bed.zimmerBelegt + (bed.zimmerBelegt === 1 ? " Zimmer belegt" : " Zimmer belegt"),
+      ok: personalImHaus(s) >= bed.zimmerBelegt });
+    if (bed.klicks) liste.push({ text: bed.klicks + " eigene Aktionen", ok: ganz(s.klicks) >= bed.klicks });
+    if (bed.buero) liste.push({ text: "Büro eingerichtet", ok: anlageGebaut(s, "buero") });
+    if (bed.filmstudio) liste.push({ text: "Filmstudio eingerichtet", ok: anlageGebaut(s, "filmstudio") });
+    if (bed.hotel) liste.push({ text: "Hotelbereich eingerichtet", ok: anlageGebaut(s, "hotel") });
+    if (bed.gebaeude) {
+      var g = GEBAEUDE[Math.min(GEBAEUDE.length - 1, bed.gebaeude)];
+      liste.push({ text: g.name, ok: gebaeudeIndex(s) >= bed.gebaeude });
     }
+    if (bed.zimmer) liste.push({ text: bed.zimmer + " Zimmer", ok: ganz(s.zimmer) >= bed.zimmer });
+    if (bed.ruf) liste.push({ text: "Ruf " + bed.ruf, ok: firmenRuf(s) >= bed.ruf });
+    if (bed.einnahmen) liste.push({ text: formatGeld(bed.einnahmen) + " Einnahmen", ok: zahl(s.gesamtEinnahmen, 0) >= bed.einnahmen });
+    if (bed.filme) liste.push({ text: bed.filme + (bed.filme === 1 ? " Film" : " Filme"), ok: filmArchivAnzahl(s) >= bed.filme });
+    return liste;
+  }
+
+  function chefInfo(s) {
+    var rang = chefRang(s), def = CHEF[rang];
+    var naechste = CHEF[rang + 1] || null;
+    var bedingungen = naechste ? chefBedingungen(s, naechste.bed) : [];
+    var fehlt = [];
+    for (var i = 0; i < bedingungen.length; i++) if (!bedingungen[i].ok) fehlt.push(bedingungen[i].text);
+    var erfuellt = bedingungen.length - fehlt.length;
     return {
-      rang: rang, name: def.name, xp: xp, faehig: def.faehig, effekt: def.effekt,
+      rang: rang, name: def.name, faehig: def.faehig, effekt: def.effekt,
       spruch: def.spruch, boni: chefBoni(s),
       naechste: naechste ? {
-        name: naechste.name, xp: naechste.xp, faehig: naechste.faehig, effekt: naechste.effekt,
-        fehlt: fehlt, frei: !fehlt.length,
-        anteil: naechste.xp > 0 ? Math.min(1, xp / naechste.xp) : 0
+        name: naechste.name, faehig: naechste.faehig, effekt: naechste.effekt,
+        bedingungen: bedingungen, fehlt: fehlt, frei: !fehlt.length,
+        anteil: bedingungen.length ? erfuellt / bedingungen.length : 1
       } : null
     };
   }
 
-  function chefXpGeben(s, n) {
-    var betrag = Math.max(0, zahl(n, 0));
-    if (!betrag || !s) return 0;
-    s.chefXp = Math.max(0, zahl(s.chefXp, 0) + betrag);
-    return betrag;
-  }
-
-  function chefXpPruefen(s) {
+  /* Prüft nach jeder echten Veränderung, ob der Betrieb einen neuen Status
+     erreicht hat. Das geschieht automatisch, ohne Knopf und ohne XP. */
+  function chefFortschrittPruefen(s, jetzt) {
     if (!s) return [];
-    if (!s.chefSeen || typeof s.chefSeen !== "object") s.chefSeen = {};
-    var neu = [];
-    for (var i = 0; i < CHEF_MEILENSTEINE.length; i++) {
-      var m = CHEF_MEILENSTEINE[i];
-      if (s.chefSeen[m.id]) continue;
-      if (!m.pruef(s)) continue;
-      s.chefSeen[m.id] = true;
-      chefXpGeben(s, m.xp);
-      neu.push(m);
+    var t = zahl(jetzt, Date.now()), neu = [], schutz = 0;
+    while (schutz++ < CHEF.length) {
+      var rang = chefRang(s), naechste = CHEF[rang + 1];
+      if (!naechste) break;
+      var bedingungen = chefBedingungen(s, naechste.bed), frei = true;
+      for (var i = 0; i < bedingungen.length; i++) if (!bedingungen[i].ok) { frei = false; break; }
+      if (!frei) break;
+      s.chefRang = rang + 1;
+      chronik(s, "Unternehmensstatus: " + naechste.name + " – " + naechste.faehig + ": " +
+        naechste.effekt + ". " + naechste.spruch, t, "chef");
+      neu.push(naechste);
     }
     return neu;
-  }
-
-  function chefBefoerdern(s, jetzt) {
-    var t = zahl(jetzt, Date.now());
-    abrechnen(s, t);
-    chefXpPruefen(s);
-    var info = chefInfo(s);
-    if (!info.naechste) return { ok: false, grund: "max" };
-    if (!info.naechste.frei) return { ok: false, grund: "bedingung", fehlt: info.naechste.fehlt };
-    s.chefRang = info.rang + 1;
-    var def = CHEF[s.chefRang];
-    s.chefXp = Math.max(Math.max(0, zahl(s.chefXp, 0)), def.xp);
-    chronik(s, "Aufstieg: " + def.name + " – " + def.faehig + ": " + def.effekt + ". " + def.spruch, t, "chef");
-    return { ok: true, rang: s.chefRang, name: def.name, faehig: def.faehig,
-      effekt: def.effekt, spruch: def.spruch };
   }
 
   /* -------------------------------------------------------- Schwarzmarkt
@@ -4401,9 +4619,9 @@
     var stufe = schwarzStufe(s), def = schwarzStufeDef(stufe);
     var fehlt = [];
     if (!schwarzOffen(s)) {
-      if (s.stufe < 4) fehlt.push("Stufe 4");
+      if (!sexshopBesitz(s)) fehlt.push("Sexshop übernommen");
+      if (!anlageGebaut(s, "buero")) fehlt.push("Büro eingerichtet");
       if (firmenRuf(s) < 45) fehlt.push("Ruf 45");
-      if (chefRang(s) < 2) fehlt.push("Chef-Rang: Etablierter Betreiber");
       if (sortimentAktiv(s) < 1) fehlt.push("mindestens ein Produkt im Laden");
     }
     var naechste = SCHWARZ_STUFEN[stufe + 1] || null;
@@ -4473,7 +4691,7 @@
     s.geld -= preis;
     if (preis) s.gesamtAusgaben += preis;
     s.schwarzAlarm = stufe + 1;
-    chronik(s, "Sicherheitstechnik Stufe " + s.schwarzAlarm +
+    chronik(s, "Sicherheitstechnik ausgebaut auf " + s.schwarzAlarm +
       (gratis ? " – Opi hat sie gebaut und sich dabei zweimal selbst ausgesperrt." :
         " (−" + preis + " €). Sie piept bei jedem, nur nicht bei Opi."), t, "schwarz");
     return { ok: true, stufe: s.schwarzAlarm, preis: preis, gratis: gratis };
@@ -4493,7 +4711,7 @@
         { p: 0.15, text: "Es wurde lauter als geplant. Die Polizei hat nur die Straße geräumt, nicht dein Konto.", einfluss: 2, schrecken: 1 }
       ] },
     { id: "biker", gruppe: "Biker-Gang", name: "Biker-Gang unterstützen", kosten: 25000,
-      ab: { stufe: 4, einfluss: 15 }, dauer: 600,
+      ab: { gebaeude: 2, einfluss: 15 }, dauer: 600,
       text: "Sprit, Werkstatt, ein Wort beim Vorstand. Die Gang nennt es „Patenschaft“, die Stadt nennt es anders.",
       ausgaenge: [
         { p: 0.5, text: "Die Gang steht jetzt vor deiner Tür. Sie sagt „Schutz“, meint „Präsenz“ und bleibt.", einfluss: 8, schrecken: 10, ruf: 2 },
@@ -4553,7 +4771,7 @@
         { p: 0.4, text: "Bernd kannte einen Mann, der einen Mann kannte. Der Mann war Bernd.", einfluss: 1, laune: 1 }
       ] },
     { id: "party", gruppe: "Öffentlichkeit", name: "Große Eröffnungsfeier", kosten: 40000,
-      ab: { stufe: 5 }, dauer: 900,
+      ab: { gebaeude: 3 }, dauer: 900,
       text: "Sekt, Schilder, ein Bürgermeister, der nicht weiß, wo er ist, aber gern fotografiert wird.",
       ausgaenge: [
         { p: 0.6, text: "Die Feier läuft. Die Nachbarschaft redet, die Kasse auch.", ruf: 4, laune: 3,
@@ -4573,7 +4791,7 @@
         { p: 0.15, text: "Der Promi wurde von der Presse erkannt – wegen etwas anderem. Deine Feier steht daneben.", ruf: -3, schrecken: 3 }
       ] },
     { id: "werbung", gruppe: "Öffentlichkeit", name: "Provokante Werbekampagne", kosten: 30000,
-      ab: { stufe: 4, ruf: 35 }, dauer: 720,
+      ab: { gebaeude: 2, ruf: 35 }, dauer: 720,
       text: "Groß, frech, schlecht zu übersehen. Rico will unbedingt im Mittelpunkt stehen – er droht mit Gesang.",
       ausgaenge: [
         { p: 0.55, text: "Die Kampagne hängt überall. Die Leute regen sich auf. Sie kommen trotzdem.", ruf: 4, schrecken: 4, kunden: 3,
@@ -4670,7 +4888,9 @@
 
   function szeneAnforderungen(s, def, jetzt) {
     var fehlt = [], ab = def.ab || {}, t = zahl(jetzt, Date.now());
-    if (ab.stufe && s.stufe < ab.stufe) fehlt.push("Stufe " + ab.stufe);
+    if (ab.gebaeude && gebaeudeIndex(s) < ab.gebaeude) {
+      fehlt.push("Gebäude: " + GEBAEUDE[Math.min(GEBAEUDE.length - 1, ab.gebaeude)].name);
+    }
     if (ab.einfluss && einfluss(s) < ab.einfluss) fehlt.push("Einfluss " + ab.einfluss);
     if (ab.ruf && firmenRuf(s) < ab.ruf) fehlt.push("Ruf " + ab.ruf);
     if (ab.biker && szeneBiker(s) < ab.biker) fehlt.push("Biker-Gang");
@@ -4883,6 +5103,38 @@
     return null;
   }
 
+  /* Natürliche Arbeitsbereiche: Wer im Büro, Studio, Gastraum oder Hotel
+     arbeitet, braucht genau diesen eingerichteten Raum. Alle anderen brauchen
+     ein Gebäude, das ihren Aufgaben gewachsen ist. */
+  var CHARAKTER_BEREICH = {
+    nina: "buero", desiree: "buero", knuth: "buero", kessler: "buero",
+    stella: "buero", brandt: "buero", gloria: "buero", gerd: "buero",
+    family: "buero", winkel: "buero", kalt: "buero", amir: "buero",
+    bella: "fotostudio", rico: "filmstudio", sven: "filmstudio",
+    marco: "gastraum", enzo: "gastraum", lola: "gastraum", vivien: "gastraum",
+    carla: "hotel", conny: "hotel", rouge: "hotel", jeanluc: "hotel"
+  };
+  function charakterBereich(id) {
+    return CHARAKTER_BEREICH[id] || "";
+  }
+  function charakterGebaeudeIndex(def) {
+    if (!def) return 0;
+    if (charakterBereich(def.id)) return 0;
+    return Math.max(0, (ganz(def.stufe) || 1) - 2);
+  }
+  function charakterFehlt(s, def) {
+    var fehlt = [], b = charakterBereich(def.id);
+    if (b) {
+      if (!anlageGebaut(s, b)) fehlt.push(anlageDef(b).name + " eingerichtet");
+    } else {
+      var gi = charakterGebaeudeIndex(def);
+      if (gebaeudeIndex(s) < gi) fehlt.push("Gebäude: " + GEBAEUDE[Math.min(GEBAEUDE.length - 1, gi)].name);
+    }
+    if (firmenRuf(s) < def.ruf) fehlt.push("Ruf " + def.ruf);
+    if (personalImHaus(s) >= personalKapazitaet(s)) fehlt.push("freies Zimmer");
+    return fehlt;
+  }
+
   function charakterLevel(s, id) {
     var c = s && s.charaktere ? s.charaktere[id] : null;
     return c ? begrenze(Math.floor(zahl(c.lvl, 1)), 1, CHARAKTERE_MAX) : 0;
@@ -4922,6 +5174,68 @@
     return Math.max(0, ganz(s && s.zimmer) + Math.max(0, ganz(s && s.standorte)));
   }
 
+  /* Räume als sichtbare Einheiten. Jedes Zimmer und jeder Zusatzstandort ist
+     ein Bett mit eigener Kennung (zimmer-1, standort-1 …). Die Wirtschaft
+     rechnet unverändert nur mit s.zimmer, s.standorte und dem haus-Flag;
+     die Raumnummer ordnet eine Person einem konkreten Raum zu und bleibt
+     im Spielstand erhalten. Alte Stände ohne Raumnummer werden beim Laden
+     automatisch den freien Räumen zugeordnet. */
+  function raumName(id) {
+    if (typeof id !== "string") return "";
+    if (id.indexOf("zimmer-") === 0) return "Zimmer " + id.slice(7);
+    if (id.indexOf("standort-") === 0) return "Zusatzstandort " + id.slice(9);
+    return "";
+  }
+
+  function raumListe(s) {
+    var liste = [], z = Math.max(0, ganz(s && s.zimmer)), st = Math.max(0, ganz(s && s.standorte)), i;
+    for (i = 1; i <= z; i++) liste.push({ id: "zimmer-" + i, nr: i, art: "zimmer", name: "Zimmer " + i });
+    for (i = 1; i <= st; i++) liste.push({ id: "standort-" + i, nr: i, art: "standort", name: "Zusatzstandort " + i });
+    return liste;
+  }
+
+  function raumBelegt(s, raumId) {
+    if (!s || !s.charaktere || !raumId) return "";
+    for (var id in s.charaktere) {
+      var c = s.charaktere[id];
+      if (c && c.haus && c.raum === raumId) return id;
+    }
+    return "";
+  }
+
+  function raumVonCharakter(s, id) {
+    var c = s && s.charaktere ? s.charaktere[id] : null;
+    return c && c.haus && typeof c.raum === "string" ? c.raum : "";
+  }
+
+  function freierRaum(s) {
+    var raeume = raumListe(s);
+    for (var i = 0; i < raeume.length; i++) {
+      if (!raumBelegt(s, raeume[i].id)) return raeume[i].id;
+    }
+    return "";
+  }
+
+  function raumNormalisieren(s) {
+    if (!s || !s.charaktere) return;
+    var raeume = raumListe(s), gueltig = {}, belegt = {}, i, id, c;
+    for (i = 0; i < raeume.length; i++) gueltig[raeume[i].id] = true;
+    for (id in s.charaktere) {
+      c = s.charaktere[id];
+      if (!c) continue;
+      if (!c.haus) { c.raum = ""; continue; }
+      var r = typeof c.raum === "string" ? c.raum : "";
+      if (!gueltig[r] || belegt[r]) c.raum = "";
+      else belegt[r] = id;
+    }
+    for (id in s.charaktere) {
+      c = s.charaktere[id];
+      if (!c || !c.haus || c.raum) continue;
+      var frei = freierRaum(s);
+      if (frei) c.raum = frei;
+    }
+  }
+
   function zimmerKosten(s) {
     var z = Math.max(0, ganz(s && s.zimmer));
     return runde(450 * Math.pow(2.1, z));
@@ -4930,6 +5244,11 @@
   function zimmerKaufen(s, jetzt) {
     var t = zahl(jetzt, Date.now());
     abrechnen(s, t);
+    if (freieBauplaetze(s) < 1) {
+      var g = gebaeudeAktuell(s);
+      return { ok: false, grund: "max-raeume", max: maxRaeume(s), gebaeude: g.name,
+        naechste: gebaeudeNaechste(s) ? gebaeudeNaechste(s).name : "" };
+    }
     var preis = zimmerKosten(s);
     if (s.geld + 1e-9 < preis) return { ok: false, grund: "geld", preis: preis };
     s.geld -= preis;
@@ -4938,7 +5257,7 @@
     var aufgefuellt = bettenAuffuellen(s);
     chronik(s, "Neues Zimmer eröffnet (" + s.zimmer + ". Bett) −" + preis + " €", t);
     return { ok: true, preis: preis, zimmer: s.zimmer, plaetze: personalKapazitaet(s),
-      aufgefuellt: aufgefuellt };
+      aufgefuellt: aufgefuellt, freieBauplaetze: freieBauplaetze(s) };
   }
 
   function charakterBoniFuer(s, def) {
@@ -5065,7 +5384,8 @@
       var def = CHARAKTERE[i], c = s.charaktere[def.id];
       if (!c) continue;
       o[def.id] = { lvl: begrenze(ganz(c.lvl), 1, CHARAKTERE_MAX), ups: {}, seit: zahl(c.seit, 0),
-        haus: !!c.haus, willStrasse: !!c.willStrasse, eig: String(c.eig || def.eig || ""),
+        haus: !!c.haus, willStrasse: !!c.willStrasse, raum: c.haus && typeof c.raum === "string" ? c.raum : "",
+        eig: String(c.eig || def.eig || ""),
         rang: begrenze(ganz(c.rang), 0, KARRIERE.length - 1),
         rolle: typeof c.rolle === "string" && c.rolle === def.id && ROLLEN[def.id] ? c.rolle : "" };
       for (var k = 0; k < CHARAKTER_UPGRADES.length; k++) {
@@ -5086,9 +5406,10 @@
       var stunde = charakterStunde(s, def);
       var imHaus = !!s.charaktere[def.id].haus;
       var willStrasse = !!s.charaktere[def.id].willStrasse;
+      var raum = imHaus && typeof s.charaktere[def.id].raum === "string" ? s.charaktere[def.id].raum : "";
       liste.push({
         def: def, level: charakterLevel(s, def.id), imDreh: charakterImDreh(s, def.id),
-        imHaus: imHaus, willStrasse: willStrasse, wartet: !imHaus && !willStrasse,
+        imHaus: imHaus, willStrasse: willStrasse, wartet: !imHaus && !willStrasse, raum: raum,
         stunde: stunde,
         ertrag: imHaus ? stunde : runde(stunde * STRASSE_ANTEIL),
         gage: charakterGage(s, def), eig: def.eig || "",
@@ -5121,7 +5442,12 @@
     }
     wartend.sort(function (a, b) { return (a.seit - b.seit) || (a.idx - b.idx); });
     var n = 0;
-    for (var k = 0; k < wartend.length && n < frei; k++) { wartend[k].c.haus = true; n++; }
+    for (var k = 0; k < wartend.length && n < frei; k++) {
+      wartend[k].c.haus = true;
+      wartend[k].c.raum = "";
+      wartend[k].c.raum = freierRaum(s);
+      n++;
+    }
     return n;
   }
 
@@ -5216,24 +5542,27 @@
     return { ok: true, level: lvl + 1, preis: preis, stunde: charakterStunde(s, def), ruf: firmenRuf(s) };
   }
 
-  /* Wer nicht eingestellt ist, steht im Markt – mit Sperrgrund, wenn Stufe oder
-     Ruf fehlen. Ein freies Bett ist keine Voraussetzung: zur Not Straße. */
+  /* Wer nicht eingestellt ist, steht im Markt – mit Sperrgrund, wenn Bereich,
+     Gebäude, Ruf oder ein freies Zimmer fehlen. */
   function charakterMarkt(s) {
     var liste = [];
     for (var i = 0; i < CHARAKTERE.length; i++) {
       var def = CHARAKTERE[i];
       var hired = charakterHired(s, def.id);
-      var frei = !hired && s.stufe >= def.stufe && firmenRuf(s) >= def.ruf;
-      var grund = hired ? "eingestellt" : (s.stufe < def.stufe ? "stufe" : (firmenRuf(s) < def.ruf ? "ruf" : ""));
+      var fehlt = hired ? [] : charakterFehlt(s, def);
+      var frei = !hired && !fehlt.length;
+      var grund = hired ? "eingestellt" : (fehlt.length ?
+        (fehlt[0] === "freies Zimmer" ? "zimmer" : (fehlt[0].indexOf("Ruf") === 0 ? "ruf" : "bedingung")) : "");
       liste.push({
-        def: def, hired: hired, frei: frei, grund: grund,
+        def: def, hired: hired, frei: frei, grund: grund, fehlt: fehlt,
+        bereich: charakterBereich(def.id), gebaeudeIndex: charakterGebaeudeIndex(def),
         preis: def.preis, gage: def.gage, stunde: def.stunde,
         level: charakterLevel(s, def.id)
       });
     }
-    /* Nach Stufe und Ruf sortiert – Legenden stehen nicht am Ende des Markts. */
+    /* Nach tatsächlichem Gebäude-/Bereichsbedarf und Ruf sortiert. */
     liste.sort(function (a, b) {
-      return (a.def.stufe - b.def.stufe) || (a.def.ruf - b.def.ruf) ||
+      return (a.gebaeudeIndex - b.gebaeudeIndex) || (a.def.ruf - b.def.ruf) ||
         (a.def.preis - b.def.preis) || (a.def.name < b.def.name ? -1 : 1);
     });
     return liste;
@@ -5245,13 +5574,22 @@
     var def = charakterDef(id);
     if (!def) return { ok: false, grund: "unbekannt" };
     if (charakterHired(s, id)) return { ok: false, grund: "eingestellt", name: def.name };
-    if (s.stufe < def.stufe) return { ok: false, grund: "stufe", ab: def.stufe, name: def.name };
-    if (firmenRuf(s) < def.ruf) return { ok: false, grund: "ruf", ab: def.ruf, ruf: firmenRuf(s), name: def.name };
+    var fehlt = charakterFehlt(s, def);
+    if (fehlt.length) {
+      if (fehlt[0] === "freies Zimmer") {
+        return { ok: false, grund: "zimmer", name: def.name, plaetze: personalKapazitaet(s),
+          preis: zimmerKosten(s) };
+      }
+      if (fehlt[0].indexOf("Ruf") === 0) {
+        return { ok: false, grund: "ruf", ab: def.ruf, ruf: firmenRuf(s), name: def.name };
+      }
+      return { ok: false, grund: "bedingung", fehlt: fehlt, name: def.name };
+    }
     if (s.geld + 1e-9 < def.preis) return { ok: false, grund: "geld", preis: def.preis, name: def.name };
     s.geld -= def.preis;
     s.gesamtAusgaben += def.preis;
     if (!s.charaktere) s.charaktere = {};
-    s.charaktere[id] = { lvl: 1, ups: {}, seit: t, haus: false, willStrasse: false,
+    s.charaktere[id] = { lvl: 1, ups: {}, seit: t, haus: false, willStrasse: false, raum: "",
       eig: String(def.eig || ""), rang: 0, rolle: "" };
     /* Bett gibt es nur, wenn wirklich eines frei ist – und dann nach Alter. */
     bettenAuffuellen(s);
@@ -5259,41 +5597,72 @@
     firmenRufAendern(s, def.stufe >= 6 ? 2 : 1);
     chronik(s, "Eingestellt: " + def.name + " (" + def.rolle + ")" +
       (imHaus ? " – eigenes Bett" : " – erstmal Straße") + " −" + def.preis + " €", t);
+    erfolgePruefen(s, t);
     return { ok: true, name: def.name, preis: def.preis, gage: def.gage, stunde: def.stunde,
       imHaus: imHaus, ruf: firmenRuf(s) };
   }
 
-  /* Zimmer oder Straße: der Spieler entscheidet, ein Bett ist die Grenze. */
-  function charakterZuweisen(s, id, haus, jetzt) {
+  /* Zimmer oder Straße: der Spieler entscheidet, ein Bett ist die Grenze.
+     Optional darf mit raum ein bestimmter Raum gewählt werden (z. B.
+     "zimmer-2" oder "standort-1"). Ohne Raumangabe wird der erste freie
+     Raum genommen. Ein Umzug zwischen zwei Räumen ist erlaubt, sofern der
+     Zielraum frei ist; im Dreh arbeitet niemand am Bett. */
+  function charakterZuweisen(s, id, haus, jetzt, raum) {
     var def = charakterDef(id);
     if (!def) return { ok: false, grund: "unbekannt" };
     if (!charakterHired(s, id)) return { ok: false, grund: "kein-personal" };
     haus = !!haus;
     var stunde = charakterStunde(s, def);
     var c = s.charaktere[id];
-    if (c.haus === haus && (haus || c.willStrasse)) {
-      return { ok: true, unveraendert: true, haus: haus, name: def.name,
-        ertrag: haus ? stunde : runde(stunde * STRASSE_ANTEIL) };
-    }
-    if (haus && personalImHaus(s) >= personalKapazitaet(s)) {
-      return { ok: false, grund: "zimmer", name: def.name, plaetze: personalKapazitaet(s),
-        preis: zimmerKosten(s) };
+    var ziel = typeof raum === "string" ? raum : "";
+    var zielRaum = "";
+    if (haus) {
+      if (ziel) {
+        var raeume = raumListe(s), gueltig = false, ri;
+        for (ri = 0; ri < raeume.length; ri++) if (raeume[ri].id === ziel) { gueltig = true; break; }
+        if (!gueltig) return { ok: false, grund: "raum", name: def.name };
+        var belegtVon = raumBelegt(s, ziel);
+        if (belegtVon && belegtVon !== id) {
+          return { ok: false, grund: "raum-belegt", name: def.name, raum: ziel };
+        }
+      }
+      if (c.haus && c.raum && (!ziel || c.raum === ziel)) {
+        return { ok: true, unveraendert: true, haus: true, name: def.name, raum: c.raum, ertrag: stunde };
+      }
+      zielRaum = ziel || freierRaum(s);
+      if ((!c.haus && personalImHaus(s) >= personalKapazitaet(s)) || !zielRaum) {
+        return { ok: false, grund: "zimmer", name: def.name, plaetze: personalKapazitaet(s),
+          preis: zimmerKosten(s) };
+      }
+    } else if (!c.haus && c.willStrasse) {
+      return { ok: true, unveraendert: true, haus: false, name: def.name, raum: "",
+        ertrag: runde(stunde * STRASSE_ANTEIL) };
     }
     var t = zahl(jetzt, Date.now());
     abrechnen(s, t);
-    c.haus = haus;
-    c.willStrasse = !haus;
-    /* Das frei gewordene Bett geht an die älteste wartende Person. */
-    if (!haus) bettenAuffuellen(s);
-    chronik(s, def.name + (haus ? " zieht ins Zimmer" : " arbeitet auf der Straße"), t);
-    return { ok: true, haus: haus, name: def.name,
+    var aufgefuellt = 0;
+    if (haus) {
+      c.haus = true;
+      c.willStrasse = false;
+      c.raum = zielRaum;
+      chronik(s, def.name + " zieht in " + (raumName(zielRaum) || "ein Zimmer"), t);
+    } else {
+      c.haus = false;
+      c.willStrasse = true;
+      c.raum = "";
+      /* Das frei gewordene Bett geht an die älteste wartende Person. */
+      aufgefuellt = bettenAuffuellen(s);
+      chronik(s, def.name + " arbeitet auf der Straße", t);
+    }
+    erfolgePruefen(s, t);
+    return { ok: true, haus: haus, name: def.name, raum: c.raum || "", aufgefuellt: aufgefuellt,
       ertrag: haus ? stunde : runde(stunde * STRASSE_ANTEIL) };
   }
 
   function berndSpruch(s, nicht) {
     var pool = BERND_SPRUECHE;
     if (s && berndLeiter(s) && Math.random() < 0.4) pool = BERND_LEITER;
-    else if (s && s.stufe >= 3 && s.film && (s.film.archiv.length || s.film.produktionen.length) && Math.random() < 0.45) pool = BERND_FILM;
+    else if (s && anlageGebaut(s, "filmstudio") && s.film && (s.film.archiv.length || s.film.produktionen.length) && Math.random() < 0.45) pool = BERND_FILM;
     else if (s && s.lager && ganz(s.lager.gleit) <= 0 && Math.random() < 0.65) pool = BERND_WENIG_GLEIT;
     else if (s && zahl(s.laune, 72) < 42 && Math.random() < 0.55) pool = BERND_GENERVT;
     else if (s && zahl(s.kundenzufriedenheit, 68) < 42 && Math.random() < 0.55) pool = BERND_KUNDEN;
@@ -5331,7 +5700,8 @@
     abrechnen(s, zahl(jetzt, Date.now()));
     var p = personalDef(id);
     if (!p) return { ok: false, grund: "unbekannt" };
-    if (s.stufe < p.ab) return { ok: false, grund: "gesperrt", ab: p.ab };
+    var fehlt = personalFehlt(s, p);
+    if (fehlt.length) return { ok: false, grund: "bedingung", fehlt: fehlt, name: p.name };
     anzahl = Math.max(1, Math.floor(zahl(anzahl, 1)));
     var einarbeitung = personalEinarbeitungKosten(s, p);
     var preis = personalKosten(s, p, anzahl);
@@ -5348,7 +5718,8 @@
     var u = upgradeDef(id);
     if (!u) return { ok: false, grund: "unbekannt" };
     if (s.upgrades[id]) return { ok: false, grund: "gekauft" };
-    if (s.stufe < u.ab) return { ok: false, grund: "gesperrt", ab: u.ab };
+    var fehlt = upgradeFehlt(s, u);
+    if (fehlt.length) return { ok: false, grund: "bedingung", fehlt: fehlt, name: u.name };
     if (s.geld + 1e-9 < u.preis) return { ok: false, grund: "geld", preis: u.preis };
     s.geld -= u.preis;
     s.gesamtAusgaben += u.preis;
@@ -5363,6 +5734,9 @@
 
   function standortKaufen(s, jetzt) {
     abrechnen(s, zahl(jetzt, Date.now()));
+    if (!anlageGebaut(s, "buero")) {
+      return { ok: false, grund: "bedingung", fehlt: ["Büro eingerichtet"] };
+    }
     var preis = standortKosten(s);
     if (s.geld + 1e-9 < preis) return { ok: false, grund: "geld", preis: preis };
     s.geld -= preis;
@@ -5374,20 +5748,15 @@
       aufgefuellt: aufgefuellt };
   }
 
+  /* Kompatibilität für alte Aufrufer: „Stufe“ ist jetzt das nächste Gebäude. */
   function naechsteStufe(s) {
-    return s.stufe < STUFEN.length ? STUFEN[s.stufe] : null;
+    return gebaeudeNaechste(s);
   }
 
   function stufeKaufen(s, jetzt) {
-    abrechnen(s, zahl(jetzt, Date.now()));
-    var n = naechsteStufe(s);
-    if (!n) return { ok: false, grund: "max" };
-    if (s.geld + 1e-9 < n.kosten) return { ok: false, grund: "geld", preis: n.kosten };
-    s.geld -= n.kosten;
-    s.gesamtAusgaben += n.kosten;
-    s.stufe = n.nr;
-    erfolgePruefen(s, jetzt);
-    return { ok: true, preis: n.kosten, stufe: n.nr, name: n.name };
+    var r = gebaeudeKaufen(s, jetzt);
+    if (r.ok) r.stufe = gebaeudeAktuell(s).stufe;
+    return r;
   }
 
   function erfolgePruefen(s, jetzt) {
@@ -5401,6 +5770,7 @@
         chronik(s, "Erfolg: " + a.name, jetzt);
       }
     }
+    chefFortschrittPruefen(s, jetzt);
     return neu;
   }
 
@@ -5565,7 +5935,7 @@
     var liste = [], gesamt = 0, i;
     for (i = 0; i < EREIGNISSE.length; i++) {
       var d = EREIGNISSE[i];
-      if (!d || s.stufe < zahl(d.ab, 1)) continue;
+      if (!d || gebaeudeIndex(s) < Math.max(0, zahl(d.ab, 1) - 2)) continue;
       if (!!d.wahl !== !!mitWahl) continue;
       if (d.art === "film" && !(s.film && (s.film.archiv.length || s.film.produktionen.length))) continue;
       /* Manche Ereignisse gehören bestimmten Leuten im Haus. */
@@ -5590,8 +5960,8 @@
       var g = 1;
       if (zahl(d.ab, 1) === s.stufe) g += 1.5;
       if (d.selten) g *= 0.4;
-      if (d.art === "laden" && s.stufe >= 2) g *= 1.25;
-      if (d.art === "film" && s.stufe >= 3) g *= 1.25;
+      if (d.art === "laden" && sexshopBesitz(s)) g *= 1.25;
+      if (d.art === "film" && filmBereitInfo(s).bereit) g *= 1.25;
       if (d.art === "schwarz") g *= 0.9;
       liste.push({ def: d, g: g });
       gesamt += g;
@@ -5679,7 +6049,7 @@
     var liste = [], i;
     for (i = 0; i < MELDUNGEN.length; i++) {
       var m = MELDUNGEN[i];
-      if (s.stufe < zahl(m.ab, 1)) continue;
+      if (gebaeudeIndex(s) < Math.max(0, zahl(m.ab, 1) - 2)) continue;
       if (s.meldungGesehen && s.meldungGesehen.indexOf(m.id) >= 0) continue;
       liste.push(m);
     }
@@ -5740,6 +6110,8 @@
       portraits: s.portraits,
       ruf: firmenRuf(s),
       zimmer: Math.max(0, ganz(s.zimmer)),
+      gebaeude: gebaeudeAktuell(s).id,
+      anlagen: s.anlagen || {},
       personalLevel: s.personalLevel,
       personalUpgrades: s.personalUpgrades,
       upgrades: s.upgrades,
@@ -5748,6 +6120,7 @@
       kondomeGekauft: s.kondomeGekauft,
       lager: s.lager,
       sortiment: s.sortiment,
+      fachAusbau: Math.max(0, ganz(s.fachAusbau)),
       verkauft: s.verkauft,
       ladenEinnahmen: runde(zahl(s.ladenEinnahmen, 0)),
       neuheitBis: s.neuheitBis,
@@ -5759,7 +6132,7 @@
       stammpunkte: s.stammpunkte,
       film: filmSpeicher(s),
       filmErfahrung: s.filmErfahrung,
-      stufe: s.stufe,
+      stufe: gebaeudeAktuell(s).stufe,
       standorte: s.standorte,
       klicks: s.klicks,
       gespielt: runde(zahl(s.gespielt, 0)),
@@ -5770,8 +6143,6 @@
       berndRang: ganz(s.berndRang),
       sexshopBesitz: sexshopBesitz(s),
       chefRang: chefRang(s),
-      chefXp: Math.round(Math.max(0, zahl(s.chefXp, 0))),
-      chefSeen: s.chefSeen,
       schwarzStufe: schwarzStufe(s),
       schwarz: s.schwarz || { bestand: {}, lieferungen: {}, rest: 0 },
       schwarzOmi: s.schwarzOmi === "dulden" || s.schwarzOmi === "verbieten" ? s.schwarzOmi : "",
@@ -5846,6 +6217,7 @@
       /* Alte Ereignisstände können über dem Einkaufsmaximum liegen; nicht beim Laden wegwerfen. */
       s.sortiment[sd.id] = begrenze(sb, 0, 9999);
     }
+    s.fachAusbau = begrenze(ganz(o.fachAusbau), 0, 9999);
     s.verkauft = {};
     if (o.verkauft && typeof o.verkauft === "object") {
       for (var vk = 0; vk < SORTIMENT.length; vk++) {
@@ -5870,7 +6242,18 @@
     }
     s.klicks = ganz(o.klicks);
     s.gespielt = Math.max(0, zahl(o.gespielt, 0));
-    s.stufe = Math.min(STUFEN.length, Math.max(1, ganz(o.stufe) || 1));
+    /* Gebäude und Funktionsräume: Neue Stände tragen sie direkt, alte Stände
+       werden über ihre bisherige Stufe und ihre tatsächlich vorhandenen
+       Funktionen zugeordnet. Nichts Vorhandenes geht verloren. */
+    s.gebaeude = typeof o.gebaeude === "string" && gebaeudeDef(o.gebaeude)
+      ? o.gebaeude : gebaeudeIdAusStufe(o.stufe);
+    s.stufe = gebaeudeDef(s.gebaeude).stufe;
+    s.anlagen = { buero: false, fotostudio: false, filmstudio: false, gastraum: false, hotel: false };
+    if (o.anlagen && typeof o.anlagen === "object") {
+      for (var ai = 0; ai < ANLAGEN.length; ai++) {
+        if (o.anlagen[ANLAGEN[ai].id] === true) s.anlagen[ANLAGEN[ai].id] = true;
+      }
+    }
     s.standorte = ganz(o.standorte);
     s.start = zahl(o.start, jetzt);
     s.letzte = zahl(o.letzte, jetzt);
@@ -5888,17 +6271,10 @@
         }
       }
     }
-    /* Eigene Karriere: alte Stände ohne Feld bekommen ihre Klicks als
-       Erfahrung gutgeschrieben, dazu die schon erreichten Meilensteine. */
-    var altOhneChef = (o.chefRang === undefined && o.chefXp === undefined);
+    /* Der bisherige Rang bleibt erhalten; XP gibt es nicht mehr. */
     s.chefRang = begrenze(ganz(o.chefRang), 0, CHEF.length - 1);
-    s.chefXp = altOhneChef ? Math.max(0, ganz(o.klicks)) : Math.max(0, zahl(o.chefXp, 0));
-    s.chefSeen = {};
-    if (o.chefSeen && typeof o.chefSeen === "object") {
-      for (var csId in o.chefSeen) {
-        if (o.chefSeen[csId]) s.chefSeen[csId] = true;
-      }
-    }
+    /* Alte Sexshop-, Schwarzmarkt- oder Bernd-Stände hatten faktisch ein Büro. */
+    if (s.sexshopBesitz || s.berndRang >= 1 || ganz(o.schwarzStufe) >= 1) s.anlagen.buero = true;
     s.naechstesEreignis = zahl(o.naechstesEreignis, jetzt + 120000);
     s.naechsteMeldung = zahl(o.naechsteMeldung, jetzt + 45000);
     s.naechsteEntscheidung = zahl(o.naechsteEntscheidung, jetzt + 150000);
@@ -5945,6 +6321,15 @@
       var uid = UPGRADES[i].id;
       if (o.upgrades && o.upgrades[uid]) s.upgrades[uid] = true;
     }
+    /* Vorhandene Ausstattung setzt die passenden Räume voraus. */
+    if (s.upgrades.buchhaltung) s.anlagen.buero = true;
+    if (s.upgrades.vip || s.upgrades.lounge) s.anlagen.gastraum = true;
+    if (s.upgrades.waescherei || s.upgrades.chauffeur) s.anlagen.hotel = true;
+    if (s.upgrades["studio-kamera"] || s.upgrades["studio-licht"]) s.anlagen.fotostudio = true;
+    if (s.upgrades["studio-kulisse"] || s.upgrades["studio-schnitt"] || s.upgrades["studio-werbung"]) {
+      s.anlagen.fotostudio = true;
+      s.anlagen.filmstudio = true;
+    }
     for (i = 0; i < ERFOLGE.length; i++) {
       var aid = ERFOLGE[i].id;
       if (o.erfolge && o.erfolge[aid]) s.erfolge[aid] = true;
@@ -5971,6 +6356,8 @@
        Straßenstände davor gar kein Feld. */
     s.zimmer = typeof o.zimmer === "number" ? Math.max(0, ganz(o.zimmer)) : 2;
     if (typeof o.zimmer === "number" && zahl(o.v, 1) < 2) s.zimmer += 2;
+    /* Auch alte Stände beginnen im kleinen Haus mit mindestens zwei Zimmern. */
+    if (s.zimmer < 2) s.zimmer = 2;
     s.charaktere = {};
     if (o.charaktere && typeof o.charaktere === "object") {
       for (var chId in o.charaktere) {
@@ -5981,6 +6368,7 @@
         s.charaktere[chId] = {
           lvl: begrenze(ganz(chRoh.lvl), 1, CHARAKTERE_MAX), ups: {}, seit: zahl(chRoh.seit, jetzt),
           haus: chRoh.haus === true, willStrasse: chRoh.willStrasse === true,
+          raum: chRoh.haus === true && typeof chRoh.raum === "string" ? chRoh.raum.slice(0, 24) : "",
           eig: typeof chRoh.eig === "string" && chRoh.eig ? chRoh.eig.slice(0, 24) : String(chDef.eig || ""),
           rang: begrenze(ganz(chRoh.rang), 0, KARRIERE.length - 1),
           rolle: typeof chRoh.rolle === "string" && chRoh.rolle === chId && ROLLEN[chId] ? chId : ""
@@ -6005,6 +6393,7 @@
       s.charaktere[chId2].willStrasse = false;
     }
     bettenAuffuellen(s);
+    raumNormalisieren(s);
 
     s.filmErfahrung = {};
     if (o.filmErfahrung && typeof o.filmErfahrung === "object") {
@@ -6087,6 +6476,11 @@
         }
       }
     }
+    /* Alte Filme belegen, dass Foto- und Filmstudio vorhanden waren. */
+    if (s.film && ((s.film.archiv && s.film.archiv.length) || (s.film.produktionen && s.film.produktionen.length))) {
+      s.anlagen.fotostudio = true;
+      s.anlagen.filmstudio = true;
+    }
     s.schwarzStufe = begrenze(ganz(o.schwarzStufe), 0, SCHWARZ_STUFEN.length - 1);
     s.schwarz = { bestand: {}, lieferungen: {}, rest: 0 };
     if (o.schwarz && typeof o.schwarz === "object") {
@@ -6135,8 +6529,8 @@
         s.szeneBis[zid] = zahl(o.szeneBis[zid], 0);
       }
     }
-    /* Schon erreichte Meilensteine einmalig gutschreiben. */
-    chefXpPruefen(s);
+    /* Der Unternehmensstatus wird aus dem vorhandenen Betrieb abgeleitet. */
+    chefFortschrittPruefen(s, jetzt);
     /* Alte Stände haben noch keine Aufträge. Die neuen Angebote entstehen aus
        dem bereits geladenen Stand, damit Umsatz- und Personalziele stimmen. */
     s.auftraege = auftragStandSauber(o.auftraege, jetzt);
@@ -6207,6 +6601,24 @@
     FACH_MAX: FACH_MAX,
     BERND_SPRUECHE: BERND_SPRUECHE,
     STUFEN: STUFEN,
+    GEBAEUDE: GEBAEUDE,
+    ANLAGEN: ANLAGEN,
+    gebaeudeDef: gebaeudeDef,
+    gebaeudeIndex: gebaeudeIndex,
+    gebaeudeAktuell: gebaeudeAktuell,
+    gebaeudeNaechste: gebaeudeNaechste,
+    gebaeudeNaechsteMit: gebaeudeNaechsteMit,
+    gebaeudeBietet: gebaeudeBietet,
+    gebaeudeKaufen: gebaeudeKaufen,
+    anlageDef: anlageDef,
+    anlageGebaut: anlageGebaut,
+    anlagenAnzahl: anlagenAnzahl,
+    maxRaeume: maxRaeume,
+    freieBauplaetze: freieBauplaetze,
+    anlageFehlt: anlageFehlt,
+    anlageKaufen: anlageKaufen,
+    upgradeFehlt: upgradeFehlt,
+    filmBereitInfo: filmBereitInfo,
     PERSONAL: PERSONAL,
     PERSONAL_PROFILE: PERSONAL_PROFILE,
     LEVEL_MAX: LEVEL_MAX,
@@ -6245,6 +6657,9 @@
     fachMax: fachMax,
     fachBelegt: fachBelegt,
     fachFrei: fachFrei,
+    fachKosten: fachKosten,
+    fachKaufen: fachKaufen,
+    FACH_AUSBAU_PLAETZE: FACH_AUSBAU_PLAETZE,
     produktBestand: produktBestand,
     produktMax: produktMax,
     sortimentAnzahl: sortimentAnzahl,
@@ -6338,10 +6753,9 @@
     sexshopBesitz: sexshopBesitz,
     CHEF: CHEF,
     chefInfo: chefInfo,
-    chefBefoerdern: chefBefoerdern,
     chefBoni: chefBoni,
     chefRang: chefRang,
-    chefXpPruefen: chefXpPruefen,
+    chefFortschrittPruefen: chefFortschrittPruefen,
     SCHWARZ: SCHWARZ,
     SCHWARZ_STUFEN: SCHWARZ_STUFEN,
     schwarzDef: schwarzDef,
@@ -6375,6 +6789,8 @@
     STRASSE_ANTEIL: STRASSE_ANTEIL,
     CHARAKTER_UPGRADES: CHARAKTER_UPGRADES,
     charakterDef: charakterDef,
+    charakterBereich: charakterBereich,
+    charakterFehlt: charakterFehlt,
     PORTRAITS: PORTRAITS,
     portraitQualitaet: portraitQualitaet,
     portraitErlaubt: portraitErlaubt,
@@ -6402,10 +6818,17 @@
     firmenRufAendern: firmenRufAendern,
     firmenRufFaktor: firmenRufFaktor,
     personalKapazitaet: personalKapazitaet,
+    raumName: raumName,
+    raumListe: raumListe,
+    raumBelegt: raumBelegt,
+    raumVonCharakter: raumVonCharakter,
+    freierRaum: freierRaum,
+    raumNormalisieren: raumNormalisieren,
     zimmerKosten: zimmerKosten,
     zimmerKaufen: zimmerKaufen,
     berndSpruch: berndSpruch,
     personalDef: personalDef,
+    personalFehlt: personalFehlt,
     personalProfil: personalProfil,
     personalSpezialInfo: personalSpezialInfo,
     personalMatchKategorien: personalMatchKategorien,

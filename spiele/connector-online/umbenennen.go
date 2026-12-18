@@ -250,6 +250,18 @@ func (r *Room) spielerUmbenennen(id, neu string) {
 	if g := r.Minensucher; g != nil {
 		benenne(g.Spieler, id, neu, func(p *MinensucherSpieler) string { return p.ID }, func(p *MinensucherSpieler) *string { return &p.Name })
 	}
+	if g := r.Puzzle15; g != nil {
+		benenne(g.Spieler, id, neu, func(p *Puzzle15Spieler) string { return p.ID }, func(p *Puzzle15Spieler) *string { return &p.Name })
+		if g.LetzterID == id {
+			g.LetzterName = neu
+		}
+	}
+	if g := r.Sokoban; g != nil {
+		benenne(g.Spieler, id, neu, func(p *SokobanSpieler) string { return p.ID }, func(p *SokobanSpieler) *string { return &p.Name })
+		if g.LetzterID == id {
+			g.LetzterName = neu
+		}
+	}
 	if g := r.Bejeweled; g != nil {
 		if g.HostID == id {
 			g.HostName = neu
@@ -315,6 +327,9 @@ func (r *Room) spielerUmbenennen(id, neu string) {
 	}
 	if g := r.Snake; g != nil {
 		benenne(g.Spieler, id, neu, func(p *SnakeSpieler) string { return p.ID }, func(p *SnakeSpieler) *string { return &p.Name })
+	}
+	if g := r.Acia; g != nil {
+		benenne(g.Spieler, id, neu, func(p *AciaSpieler) string { return p.ID }, func(p *AciaSpieler) *string { return &p.Name })
 	}
 	if g := r.Pong; g != nil {
 		benenne(g.Spieler, id, neu, func(p *PongSpieler) string { return p.ID }, func(p *PongSpieler) *string { return &p.Name })

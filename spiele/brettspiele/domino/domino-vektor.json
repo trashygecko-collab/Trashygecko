@@ -22,7 +22,13 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "stein": [
     3,
@@ -57,7 +63,13 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "stein": [
     6,
@@ -92,7 +104,13 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "stein": [
     2,
@@ -127,11 +145,17 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "stein": [
-    1,
-    2
+    2,
+    3
    ],
    "erwartet": false
   },
@@ -139,13 +163,13 @@
    "zustand": {
     "kette": [
      [
-      3,
-      3
+      6,
+      5
      ]
     ],
     "enden": [
-     3,
-     3
+     6,
+     5
     ],
     "vorrat": [],
     "haende": [
@@ -162,13 +186,60 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "stein": [
-    3,
-    3
+    5,
+    6
    ],
    "erwartet": true
+  },
+  {
+   "zustand": {
+    "kette": [
+     [
+      6,
+      5
+     ]
+    ],
+    "enden": [
+     6,
+     5
+    ],
+    "vorrat": [],
+    "haende": [
+     [],
+     []
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
+   },
+   "stein": [
+    0,
+    0
+   ],
+   "erwartet": false
   }
  ],
  "kannLegen": [
@@ -188,20 +259,11 @@
     "haende": [
      [
       [
-       1,
-       2
-      ],
-      [
-       6,
-       6
+       2,
+       3
       ]
      ],
-     [
-      [
-       0,
-       0
-      ]
-     ]
+     []
     ],
     "zug": 0,
     "punkte": [
@@ -213,10 +275,16 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "sitz": 0,
-   "erwartet": true
+   "erwartet": false
   },
   {
    "zustand": {
@@ -234,14 +302,56 @@
     "haende": [
      [
       [
-       1,
-       2
+       2,
+       3
+      ],
+      [
+       5,
+       4
+      ]
+     ],
+     []
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
+   },
+   "sitz": 0,
+   "erwartet": true
+  },
+  {
+   "zustand": {
+    "kette": [],
+    "enden": [
+     -1,
+     -1
+    ],
+    "vorrat": [],
+    "haende": [
+     [
+      [
+       6,
+       6
       ]
      ],
      [
       [
-       0,
-       0
+       6,
+       6
       ]
      ]
     ],
@@ -255,7 +365,13 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": 1,
+    "startStein": [
+     6,
+     6
+    ],
+    "startIndex": 0
    },
    "sitz": 0,
    "erwartet": false
@@ -269,12 +385,96 @@
     ],
     "vorrat": [],
     "haende": [
+     [],
      [
+      [
+       6,
+       6
+      ],
       [
        1,
        2
       ]
-     ],
+     ]
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": 1,
+    "startStein": [
+     6,
+     6
+    ],
+    "startIndex": 0
+   },
+   "sitz": 1,
+   "erwartet": true
+  },
+  {
+   "zustand": {
+    "kette": [],
+    "enden": [
+     -1,
+     -1
+    ],
+    "vorrat": [],
+    "haende": [
+     [],
+     [
+      [
+       6,
+       5
+      ],
+      [
+       1,
+       2
+      ]
+     ]
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": 1,
+    "startStein": [
+     6,
+     6
+    ],
+    "startIndex": 0
+   },
+   "sitz": 1,
+   "erwartet": false
+  },
+  {
+   "zustand": {
+    "kette": [
+     [
+      6,
+      5
+     ]
+    ],
+    "enden": [
+     6,
+     5
+    ],
+    "vorrat": [],
+    "haende": [
+     [],
      [
       [
        0,
@@ -292,10 +492,16 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
-   "sitz": 0,
-   "erwartet": true
+   "sitz": 1,
+   "erwartet": false
   }
  ],
  "seiten": [
@@ -321,7 +527,13 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "stein": [
     3,
@@ -333,15 +545,10 @@
   },
   {
    "zustand": {
-    "kette": [
-     [
-      6,
-      5
-     ]
-    ],
+    "kette": [],
     "enden": [
-     6,
-     5
+     -1,
+     -1
     ],
     "vorrat": [],
     "haende": [
@@ -358,16 +565,93 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": 0,
+    "startStein": [
+     6,
+     6
+    ],
+    "startIndex": 0
+   },
+   "stein": [
+    6,
+    6
+   ],
+   "erwartet": [
+    "rechts"
+   ]
+  },
+  {
+   "zustand": {
+    "kette": [],
+    "enden": [
+     -1,
+     -1
+    ],
+    "vorrat": [],
+    "haende": [
+     [],
+     []
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": 0,
+    "startStein": [
+     6,
+     6
+    ],
+    "startIndex": 0
    },
    "stein": [
     6,
     5
    ],
-   "erwartet": [
-    "links",
-    "rechts"
-   ]
+   "erwartet": []
+  },
+  {
+   "zustand": {
+    "kette": [],
+    "enden": [
+     -1,
+     -1
+    ],
+    "vorrat": [],
+    "haende": [
+     [],
+     []
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": 1,
+    "startStein": [
+     6,
+     6
+    ],
+    "startIndex": 0
+   },
+   "stein": [
+    6,
+    6
+   ],
+   "erwartet": []
   },
   {
    "zustand": {
@@ -396,7 +680,13 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "stein": [
     6,
@@ -433,50 +723,21 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "stein": [
-    5,
-    1
+    2,
+    5
    ],
    "erwartet": [
     "rechts"
    ]
-  },
-  {
-   "zustand": {
-    "kette": [
-     [
-      6,
-      5
-     ]
-    ],
-    "enden": [
-     6,
-     5
-    ],
-    "vorrat": [],
-    "haende": [
-     [],
-     []
-    ],
-    "zug": 0,
-    "punkte": [
-     0,
-     0
-    ],
-    "runden": [
-     0,
-     0
-    ],
-    "status": "spiel",
-    "gewinner": -1
-   },
-   "stein": [
-    1,
-    2
-   ],
-   "erwartet": []
   },
   {
    "zustand": {
@@ -506,21 +767,145 @@
     ],
     "status": "spiel",
     "gewinner": -1,
-    "talon": 12,
-    "spieler": [
-     {
-      "id": "a",
-      "punkte": 0
-     },
-     {
-      "id": "b",
-      "punkte": 3
-     }
-    ]
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "stein": [
-    6,
-    5
+    5,
+    6
+   ],
+   "erwartet": [
+    "links",
+    "rechts"
+   ]
+  },
+  {
+   "zustand": {
+    "kette": [
+     [
+      6,
+      5
+     ]
+    ],
+    "enden": [
+     6,
+     5
+    ],
+    "vorrat": [],
+    "haende": [
+     [],
+     []
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
+   },
+   "stein": [
+    2,
+    3
+   ],
+   "erwartet": []
+  },
+  {
+   "zustand": {
+    "kette": [
+     [
+      3,
+      3
+     ]
+    ],
+    "enden": [
+     3,
+     3
+    ],
+    "vorrat": [],
+    "haende": [
+     [],
+     []
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
+   },
+   "stein": [
+    3,
+    4
+   ],
+   "erwartet": [
+    "links",
+    "rechts"
+   ]
+  },
+  {
+   "zustand": {
+    "kette": [
+     [
+      3,
+      3
+     ]
+    ],
+    "enden": [
+     3,
+     3
+    ],
+    "vorrat": [],
+    "haende": [
+     [],
+     []
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
+   },
+   "stein": [
+    3,
+    3
    ],
    "erwartet": [
     "links",
@@ -528,9 +913,165 @@
    ]
   }
  ],
+ "eroeffnung": [
+  {
+   "haende": [
+    [
+     [
+      1,
+      2
+     ],
+     [
+      3,
+      4
+     ]
+    ],
+    [
+     [
+      5,
+      5
+     ],
+     [
+      0,
+      0
+     ]
+    ]
+   ],
+   "erwartet": {
+    "sitz": 1,
+    "stein": [
+     5,
+     5
+    ]
+   }
+  },
+  {
+   "haende": [
+    [
+     [
+      6,
+      6
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     [
+      5,
+      5
+     ],
+     [
+      4,
+      4
+     ]
+    ]
+   ],
+   "erwartet": {
+    "sitz": 0,
+    "stein": [
+     6,
+     6
+    ]
+   }
+  },
+  {
+   "haende": [
+    [
+     [
+      1,
+      2
+     ],
+     [
+      3,
+      4
+     ]
+    ],
+    [
+     [
+      5,
+      6
+     ],
+     [
+      0,
+      1
+     ]
+    ]
+   ],
+   "erwartet": {
+    "sitz": 1,
+    "stein": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "haende": [
+    [
+     [
+      6,
+      2
+     ],
+     [
+      5,
+      3
+     ]
+    ],
+    [
+     [
+      6,
+      1
+     ],
+     [
+      4,
+      2
+     ]
+    ]
+   ],
+   "erwartet": {
+    "sitz": 0,
+    "stein": [
+     6,
+     2
+    ]
+   }
+  },
+  {
+   "haende": [
+    [
+     [
+      0,
+      0
+     ]
+    ],
+    [
+     [
+      1,
+      1
+     ]
+    ]
+   ],
+   "erwartet": {
+    "sitz": 1,
+    "stein": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "haende": [
+    [],
+    []
+   ],
+   "erwartet": null
+  }
+ ],
  "legen": [
   {
-   "titel": "erster Stein",
+   "titel": "erster Stein ohne Startregel",
    "zustand": {
     "kette": [],
     "enden": [
@@ -566,7 +1107,13 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "sitz": 0,
    "stein": [
@@ -596,7 +1143,191 @@
      0,
      0
     ],
-    "hand0": 1
+    "hand0": 1,
+    "startIndex": 0
+   }
+  },
+  {
+   "titel": "Eröffnung mit höchstem Doppel",
+   "zustand": {
+    "kette": [],
+    "enden": [
+     -1,
+     -1
+    ],
+    "vorrat": [],
+    "haende": [
+     [
+      [
+       6,
+       6
+      ],
+      [
+       1,
+       2
+      ]
+     ],
+     [
+      [
+       3,
+       3
+      ]
+     ]
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": 0,
+    "startStein": [
+     6,
+     6
+    ],
+    "startIndex": 0
+   },
+   "sitz": 0,
+   "stein": [
+    6,
+    6
+   ],
+   "seite": "",
+   "erwartet": {
+    "kette": [
+     [
+      6,
+      6
+     ]
+    ],
+    "enden": [
+     6,
+     6
+    ],
+    "zug": 1,
+    "status": "spiel",
+    "gewinner": -1,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "hand0": 1,
+    "startIndex": 0
+   }
+  },
+  {
+   "titel": "falscher Eröffnungsstein",
+   "zustand": {
+    "kette": [],
+    "enden": [
+     -1,
+     -1
+    ],
+    "vorrat": [],
+    "haende": [
+     [
+      [
+       6,
+       6
+      ],
+      [
+       1,
+       2
+      ]
+     ],
+     [
+      [
+       3,
+       3
+      ]
+     ]
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": 0,
+    "startStein": [
+     6,
+     6
+    ],
+    "startIndex": 0
+   },
+   "sitz": 0,
+   "stein": [
+    1,
+    2
+   ],
+   "seite": "",
+   "erwartet": {
+    "fehler": "Die Runde beginnt mit [6|6]."
+   }
+  },
+  {
+   "titel": "nicht Startspieler eröffnet",
+   "zustand": {
+    "kette": [],
+    "enden": [
+     -1,
+     -1
+    ],
+    "vorrat": [],
+    "haende": [
+     [
+      [
+       6,
+       6
+      ]
+     ],
+     [
+      [
+       1,
+       1
+      ]
+     ]
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": 1,
+    "startStein": [
+     6,
+     6
+    ],
+    "startIndex": 0
+   },
+   "sitz": 0,
+   "stein": [
+    6,
+    6
+   ],
+   "seite": "",
+   "erwartet": {
+    "fehler": "Du bist nicht an der Reihe."
    }
   },
   {
@@ -641,7 +1372,13 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "sitz": 0,
    "stein": [
@@ -675,7 +1412,8 @@
      0,
      0
     ],
-    "hand0": 1
+    "hand0": 1,
+    "startIndex": 1
    }
   },
   {
@@ -683,19 +1421,105 @@
    "zustand": {
     "kette": [
      [
-      5,
-      6
+      6,
+      5
      ]
     ],
     "enden": [
-     5,
-     6
+     6,
+     5
     ],
     "vorrat": [],
     "haende": [
      [
       [
-       2,
+       5,
+       2
+      ],
+      [
+       0,
+       0
+      ]
+     ],
+     [
+      [
+       1,
+       1
+      ]
+     ]
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
+   },
+   "sitz": 0,
+   "stein": [
+    5,
+    2
+   ],
+   "seite": "rechts",
+   "erwartet": {
+    "kette": [
+     [
+      6,
+      5
+     ],
+     [
+      5,
+      2
+     ]
+    ],
+    "enden": [
+     6,
+     2
+    ],
+    "zug": 1,
+    "status": "spiel",
+    "gewinner": -1,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "hand0": 1,
+    "startIndex": 0
+   }
+  },
+  {
+   "titel": "beide Seiten links",
+   "zustand": {
+    "kette": [
+     [
+      6,
+      5
+     ]
+    ],
+    "enden": [
+     6,
+     5
+    ],
+    "vorrat": [],
+    "haende": [
+     [
+      [
+       5,
        6
       ],
       [
@@ -720,14 +1544,20 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "sitz": 0,
    "stein": [
-    2,
+    5,
     6
    ],
-   "seite": "rechts",
+   "seite": "links",
    "erwartet": {
     "kette": [
      [
@@ -736,12 +1566,12 @@
      ],
      [
       6,
-      2
+      5
      ]
     ],
     "enden": [
      5,
-     2
+     5
     ],
     "zug": 1,
     "status": "spiel",
@@ -754,11 +1584,12 @@
      0,
      0
     ],
-    "hand0": 1
+    "hand0": 1,
+    "startIndex": 1
    }
   },
   {
-   "titel": "falsche Seite",
+   "titel": "beide Seiten rechts",
    "zustand": {
     "kette": [
      [
@@ -775,7 +1606,7 @@
      [
       [
        5,
-       1
+       6
       ],
       [
        0,
@@ -799,37 +1630,73 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "sitz": 0,
    "stein": [
     5,
-    1
+    6
    ],
-   "seite": "links",
+   "seite": "rechts",
    "erwartet": {
-    "fehler": "Dieser Stein passt nicht an die linke Seite."
-   }
-  },
-  {
-   "titel": "nicht auf der Hand",
-   "zustand": {
     "kette": [
      [
       6,
       5
+     ],
+     [
+      5,
+      6
      ]
     ],
     "enden": [
      6,
-     5
+     6
+    ],
+    "zug": 1,
+    "status": "spiel",
+    "gewinner": -1,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "hand0": 1,
+    "startIndex": 0
+   }
+  },
+  {
+   "titel": "Doppel links",
+   "zustand": {
+    "kette": [
+     [
+      5,
+      6
+     ]
+    ],
+    "enden": [
+     5,
+     6
     ],
     "vorrat": [],
     "haende": [
      [
       [
-       2,
-       2
+       5,
+       5
+      ],
+      [
+       0,
+       0
       ]
      ],
      [
@@ -849,12 +1716,298 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "sitz": 0,
    "stein": [
-    2,
-    3
+    5,
+    5
+   ],
+   "seite": "links",
+   "erwartet": {
+    "kette": [
+     [
+      5,
+      5
+     ],
+     [
+      5,
+      6
+     ]
+    ],
+    "enden": [
+     5,
+     6
+    ],
+    "zug": 1,
+    "status": "spiel",
+    "gewinner": -1,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "hand0": 1,
+    "startIndex": 1
+   }
+  },
+  {
+   "titel": "Doppel rechts",
+   "zustand": {
+    "kette": [
+     [
+      6,
+      5
+     ]
+    ],
+    "enden": [
+     6,
+     5
+    ],
+    "vorrat": [],
+    "haende": [
+     [
+      [
+       5,
+       5
+      ],
+      [
+       0,
+       0
+      ]
+     ],
+     [
+      [
+       1,
+       1
+      ]
+     ]
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
+   },
+   "sitz": 0,
+   "stein": [
+    5,
+    5
+   ],
+   "seite": "rechts",
+   "erwartet": {
+    "kette": [
+     [
+      6,
+      5
+     ],
+     [
+      5,
+      5
+     ]
+    ],
+    "enden": [
+     6,
+     5
+    ],
+    "zug": 1,
+    "status": "spiel",
+    "gewinner": -1,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "hand0": 1,
+    "startIndex": 0
+   }
+  },
+  {
+   "titel": "falsche Seite",
+   "zustand": {
+    "kette": [
+     [
+      6,
+      5
+     ]
+    ],
+    "enden": [
+     6,
+     5
+    ],
+    "vorrat": [],
+    "haende": [
+     [
+      [
+       6,
+       1
+      ]
+     ],
+     [
+      [
+       1,
+       1
+      ]
+     ]
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
+   },
+   "sitz": 0,
+   "stein": [
+    6,
+    1
+   ],
+   "seite": "rechts",
+   "erwartet": {
+    "fehler": "Dieser Stein passt nicht an die rechte Seite."
+   }
+  },
+  {
+   "titel": "unbekannte Seite",
+   "zustand": {
+    "kette": [
+     [
+      6,
+      5
+     ]
+    ],
+    "enden": [
+     6,
+     5
+    ],
+    "vorrat": [],
+    "haende": [
+     [
+      [
+       6,
+       1
+      ]
+     ],
+     [
+      [
+       1,
+       1
+      ]
+     ]
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
+   },
+   "sitz": 0,
+   "stein": [
+    6,
+    1
+   ],
+   "seite": "mitte",
+   "erwartet": {
+    "fehler": "Unbekannte Seite."
+   }
+  },
+  {
+   "titel": "nicht auf der Hand",
+   "zustand": {
+    "kette": [
+     [
+      6,
+      5
+     ]
+    ],
+    "enden": [
+     6,
+     5
+    ],
+    "vorrat": [],
+    "haende": [
+     [
+      [
+       0,
+       0
+      ]
+     ],
+     [
+      [
+       1,
+       1
+      ]
+     ]
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
+   },
+   "sitz": 0,
+   "stein": [
+    6,
+    1
    ],
    "seite": "",
    "erwartet": {
@@ -878,8 +2031,8 @@
     "haende": [
      [
       [
-       2,
-       2
+       6,
+       1
       ]
      ],
      [
@@ -899,11 +2052,17 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "sitz": 1,
    "stein": [
-    1,
+    6,
     1
    ],
    "seite": "",
@@ -912,7 +2071,7 @@
    }
   },
   {
-   "titel": "letzter Stein",
+   "titel": "letzter Stein gewinnt",
    "zustand": {
     "kette": [
      [
@@ -928,14 +2087,18 @@
     "haende": [
      [
       [
-       6,
-       6
+       5,
+       2
       ]
      ],
      [
       [
-       2,
-       3
+       1,
+       1
+      ],
+      [
+       0,
+       0
       ]
      ]
     ],
@@ -949,91 +2112,48 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "sitz": 0,
    "stein": [
-    6,
-    6
+    5,
+    2
    ],
-   "seite": "",
+   "seite": "rechts",
    "erwartet": {
     "kette": [
      [
       6,
-      6
+      5
      ],
      [
-      6,
-      5
+      5,
+      2
      ]
     ],
     "enden": [
      6,
-     5
+     2
     ],
     "zug": 0,
     "status": "ende",
     "gewinner": 0,
     "punkte": [
-     5,
+     2,
      0
     ],
     "runden": [
      1,
      0
     ],
-    "hand0": 0
-   }
-  },
-  {
-   "titel": "Runde vorbei",
-   "zustand": {
-    "kette": [
-     [
-      6,
-      5
-     ]
-    ],
-    "enden": [
-     6,
-     5
-    ],
-    "vorrat": [],
-    "haende": [
-     [
-      [
-       6,
-       6
-      ]
-     ],
-     [
-      [
-       2,
-       3
-      ]
-     ]
-    ],
-    "zug": 0,
-    "punkte": [
-     0,
-     0
-    ],
-    "runden": [
-     0,
-     0
-    ],
-    "status": "ende",
-    "gewinner": -1
-   },
-   "sitz": 0,
-   "stein": [
-    6,
-    6
-   ],
-   "seite": "",
-   "erwartet": {
-    "fehler": "Gerade läuft keine Runde."
+    "hand0": 0,
+    "startIndex": 0
    }
   }
  ],
@@ -1081,7 +2201,13 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "sitz": 0,
    "erwartet": {
@@ -1126,7 +2252,13 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "sitz": 0,
    "erwartet": {
@@ -1176,7 +2308,13 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "sitz": 0,
    "erwartet": {
@@ -1186,12 +2324,12 @@
     ],
     "passt": true,
     "zug": 0,
-    "hand0": 2,
-    "vorrat": 0
+    "vorrat": 0,
+    "hand0": 2
    }
   },
   {
-   "titel": "Stein passt nicht",
+   "titel": "Stein passt nicht, Zug bleibt",
    "zustand": {
     "kette": [
      [
@@ -1207,6 +2345,10 @@
      [
       1,
       2
+     ],
+     [
+      5,
+      3
      ]
     ],
     "haende": [
@@ -1233,7 +2375,13 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "sitz": 0,
    "erwartet": {
@@ -1242,9 +2390,76 @@
      2
     ],
     "passt": false,
-    "zug": 1,
-    "hand0": 2,
-    "vorrat": 0
+    "zug": 0,
+    "vorrat": 1,
+    "hand0": 2
+   }
+  },
+  {
+   "titel": "zweiter Zug passt",
+   "zustand": {
+    "kette": [
+     [
+      6,
+      5
+     ]
+    ],
+    "enden": [
+     6,
+     5
+    ],
+    "vorrat": [
+     [
+      5,
+      3
+     ]
+    ],
+    "haende": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       2
+      ]
+     ],
+     [
+      [
+       0,
+       0
+      ]
+     ]
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
+   },
+   "sitz": 0,
+   "erwartet": {
+    "stein": [
+     5,
+     3
+    ],
+    "passt": true,
+    "zug": 0,
+    "vorrat": 0,
+    "hand0": 3
    }
   },
   {
@@ -1290,11 +2505,138 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "sitz": 1,
    "erwartet": {
     "fehler": "Du bist nicht an der Reihe."
+   }
+  },
+  {
+   "titel": "Eröffnung: gezogener Stein passt nicht",
+   "zustand": {
+    "kette": [],
+    "enden": [
+     -1,
+     -1
+    ],
+    "vorrat": [
+     [
+      2,
+      3
+     ]
+    ],
+    "haende": [
+     [
+      [
+       1,
+       1
+      ]
+     ],
+     [
+      [
+       6,
+       6
+      ]
+     ]
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": 1,
+    "startStein": [
+     6,
+     6
+    ],
+    "startIndex": 0
+   },
+   "sitz": 0,
+   "erwartet": {
+    "stein": [
+     2,
+     3
+    ],
+    "passt": false,
+    "zug": 0,
+    "vorrat": 0,
+    "hand0": 2
+   }
+  },
+  {
+   "titel": "Vorrat leer nach nicht passend",
+   "zustand": {
+    "kette": [
+     [
+      6,
+      5
+     ]
+    ],
+    "enden": [
+     6,
+     5
+    ],
+    "vorrat": [
+     [
+      1,
+      2
+     ]
+    ],
+    "haende": [
+     [
+      [
+       1,
+       1
+      ]
+     ],
+     [
+      [
+       0,
+       0
+      ]
+     ]
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
+   },
+   "sitz": 0,
+   "erwartet": {
+    "stein": [
+     1,
+     2
+    ],
+    "passt": false,
+    "zug": 0,
+    "vorrat": 0,
+    "hand0": 2
    }
   }
  ],
@@ -1337,7 +2679,13 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "sitz": 0,
    "erwartet": {
@@ -1345,7 +2693,7 @@
    }
   },
   {
-   "titel": "erst ziehen",
+   "titel": "Vorrat nicht leer",
    "zustand": {
     "kette": [
      [
@@ -1359,7 +2707,7 @@
     ],
     "vorrat": [
      [
-      1,
+      2,
       2
      ]
     ],
@@ -1387,7 +2735,13 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "sitz": 0,
    "erwartet": {
@@ -1395,7 +2749,7 @@
    }
   },
   {
-   "titel": "Gegner kann legen",
+   "titel": "passt, Gegner kann legen",
    "zustand": {
     "kette": [
      [
@@ -1417,8 +2771,8 @@
      ],
      [
       [
-       6,
-       6
+       5,
+       2
       ]
      ]
     ],
@@ -1432,7 +2786,13 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
    },
    "sitz": 0,
    "erwartet": {
@@ -1451,7 +2811,135 @@
    }
   },
   {
-   "titel": "beide gesperrt",
+   "titel": "blockiert, kleinere Augensumme gewinnt",
+   "zustand": {
+    "kette": [
+     [
+      1,
+      2
+     ]
+    ],
+    "enden": [
+     1,
+     2
+    ],
+    "vorrat": [],
+    "haende": [
+     [
+      [
+       4,
+       5
+      ]
+     ],
+     [
+      [
+       6,
+       6
+      ],
+      [
+       5,
+       5
+      ]
+     ]
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
+   },
+   "sitz": 0,
+   "erwartet": {
+    "blockiert": true,
+    "zug": 1,
+    "status": "ende",
+    "gewinner": 0,
+    "punkte": [
+     22,
+     0
+    ],
+    "runden": [
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "titel": "blockiert, Gleichstand",
+   "zustand": {
+    "kette": [
+     [
+      1,
+      2
+     ]
+    ],
+    "enden": [
+     1,
+     2
+    ],
+    "vorrat": [],
+    "haende": [
+     [
+      [
+       3,
+       3
+      ]
+     ],
+     [
+      [
+       6,
+       0
+      ]
+     ]
+    ],
+    "zug": 0,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ],
+    "status": "spiel",
+    "gewinner": -1,
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
+    ],
+    "startIndex": 0
+   },
+   "sitz": 0,
+   "erwartet": {
+    "blockiert": true,
+    "zug": 1,
+    "status": "ende",
+    "gewinner": -1,
+    "punkte": [
+     0,
+     0
+    ],
+    "runden": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "titel": "nicht am Zug",
    "zustand": {
     "kette": [
      [
@@ -1473,8 +2961,8 @@
      ],
      [
       [
-       2,
-       2
+       0,
+       0
       ]
      ]
     ],
@@ -1488,94 +2976,32 @@
      0
     ],
     "status": "spiel",
-    "gewinner": -1
-   },
-   "sitz": 0,
-   "erwartet": {
-    "blockiert": true,
-    "zug": 1,
-    "status": "ende",
-    "gewinner": 0,
-    "punkte": [
-     4,
-     0
-    ],
-    "runden": [
-     1,
-     0
-    ]
-   }
-  },
-  {
-   "titel": "gesperrt gleich",
-   "zustand": {
-    "kette": [
-     [
-      6,
-      5
-     ]
-    ],
-    "enden": [
-     6,
-     5
-    ],
-    "vorrat": [],
-    "haende": [
-     [
-      [
-       1,
-       2
-      ]
-     ],
-     [
-      [
-       1,
-       2
-      ]
-     ]
-    ],
-    "zug": 0,
-    "punkte": [
-     0,
-     0
-    ],
-    "runden": [
-     0,
-     0
-    ],
-    "status": "spiel",
-    "gewinner": -1
-   },
-   "sitz": 0,
-   "erwartet": {
-    "blockiert": true,
-    "zug": 1,
-    "status": "ende",
     "gewinner": -1,
-    "punkte": [
-     0,
-     0
+    "startSitz": -1,
+    "startStein": [
+     -1,
+     -1
     ],
-    "runden": [
-     0,
-     0
-    ]
+    "startIndex": 0
+   },
+   "sitz": 1,
+   "erwartet": {
+    "fehler": "Du bist nicht an der Reihe."
    }
   }
  ],
  "beenden": [
   {
    "haende": [
+    [],
     [
      [
-      0,
-      0
-     ]
-    ],
-    [
+      2,
+      3
+     ],
      [
-      6,
-      6
+      1,
+      1
      ]
     ]
    ],
@@ -1590,15 +3016,54 @@
    "gewinner": 0,
    "erwartet": {
     "gewinner": 0,
-    "punkte": 12,
+    "punkte": 7,
     "unentschieden": false,
     "punkteNach": [
-     12,
+     7,
      0
     ],
     "rundenNach": [
      1,
      0
+    ],
+    "status": "ende"
+   }
+  },
+  {
+   "haende": [
+    [
+     [
+      4,
+      5
+     ]
+    ],
+    [
+     [
+      1,
+      1
+     ]
+    ]
+   ],
+   "punkte": [
+    3,
+    5
+   ],
+   "runden": [
+    1,
+    2
+   ],
+   "gewinner": -1,
+   "erwartet": {
+    "gewinner": 1,
+    "punkte": 9,
+    "unentschieden": false,
+    "punkteNach": [
+     3,
+     14
+    ],
+    "rundenNach": [
+     1,
+     3
     ],
     "status": "ende"
    }
@@ -1613,18 +3078,18 @@
     ],
     [
      [
-      2,
-      4
+      4,
+      2
      ]
     ]
    ],
    "punkte": [
-    0,
-    0
+    1,
+    2
    ],
    "runden": [
-    0,
-    0
+    1,
+    1
    ],
    "gewinner": -1,
    "erwartet": {
@@ -1632,51 +3097,12 @@
     "punkte": 0,
     "unentschieden": true,
     "punkteNach": [
-     0,
-     0
-    ],
-    "rundenNach": [
-     0,
-     0
-    ],
-    "status": "ende"
-   }
-  },
-  {
-   "haende": [
-    [
-     [
-      1,
-      1
-     ]
-    ],
-    [
-     [
-      5,
-      5
-     ]
-    ]
-   ],
-   "punkte": [
-    3,
-    4
-   ],
-   "runden": [
-    1,
-    2
-   ],
-   "gewinner": -1,
-   "erwartet": {
-    "gewinner": 0,
-    "punkte": 10,
-    "unentschieden": false,
-    "punkteNach": [
-     13,
-     4
-    ],
-    "rundenNach": [
-     2,
+     1,
      2
+    ],
+    "rundenNach": [
+     1,
+     1
     ],
     "status": "ende"
    }

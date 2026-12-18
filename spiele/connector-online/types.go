@@ -279,6 +279,8 @@ type Room struct {
 	ShipCrew        *ShipCrewGame    // Schiffe versenken (Ship Captain Crew, Würfel)
 	Halma           *HalmaGame       // Halma (klassisch, Stern, Sprung)
 	Minensucher     *MinensucherGame // Minensucher (gemeinsam / gegeneinander)
+	Puzzle15        *Puzzle15Game    // 15-Puzzle (gemeinsam, freie Züge)
+	Sokoban         *SokobanGame     // Sokoban (gemeinsam, zwei Figuren)
 	Bejeweled       *BejeweledGame   // Bejeweled (Punkteduell, getrennte Felder)
 	SameGame        *SameGameGame    // SameGame (gemeinsames Brett, abwechselnde Züge)
 	Sudoku          *SudokuGame      // Sudoku kooperativ (gemeinsames Rätsel, freie Felder)
@@ -300,6 +302,7 @@ type Room struct {
 	Bomberman       *BomberGame      // Bomberman (Bomben-Duell online)
 	Bubble          *BubbleGame      // Bubble Shooter (Duell online)
 	Snake           *SnakeGame       // Snake (Duell online)
+	Acia            *AciaGame        // Acia (Farben und Blöcke, Duell online)
 	Schwimmen       *SchwimmenGame
 	Arschloch       *ArschlochGame
 	Sechsundsechzig *SechsundsechzigGame

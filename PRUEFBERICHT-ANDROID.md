@@ -589,3 +589,155 @@ Ausgeführt in `arbeit/temp/2026-12-14-gecko-reborn` gegen den lokalen Connector
   Schwellen 8/10/0/12/13/14; 0 Fehler.
 - `node --check` für `js/grafik.js` und `js/spiel.js` grün.
 - **Nicht geprüft:** echtes Android-Telefon; die Touch-Pfade liefen in Chromium 390 × 844.
+
+---
+
+## 11. Rotlicht Tycoon: Benutzerführung und Raumverwaltung, Prüfung am 17.12.2026 (Chromium, kein Android-Gerät)
+
+Ausgeführt gegen `http://127.0.0.1:8123/spiele/rotlicht/rotlicht.html` mit Chromium headless
+(PC 1280 × 950 und Mobil 390 × 844, echte Klicks; Teststand war ein lokaler Spielstand):
+
+- Startbildschirm, Stilwechsel Klassisch/Mädchen/Buben (`data-stil`, `theme-color`), Start.
+- Zwei Zimmer bauen, drei Personen einstellen: zwei im Haus (`zimmer-1`, `zimmer-2`), eine
+  auf der Straße. Entfernen über die Raumkarte ließ die wartende Person ins frei gewordene
+  Zimmer rücken (`belegt 2 / frei 0`).
+- Raum-Picker: Umzug von Zimmer 1 nach Zimmer 2 (`raum: zimmer-2`, wieder ein freies Zimmer);
+  Doppelbelegung über `RLSpiel.zuweisenRaum` wurde mit `{ok:false, grund:'raum-belegt'}`
+  abgelehnt. Entfernen und erneutes Einziehen auf dem Handy-Viewport geprüft.
+- Hausausbau: Stufe 1 → 2 (`#szene data-s=2`, Stufenpfad „Erreicht/Aktuell“), Zusatzstandort 1
+  eröffnet (`raumKarten` 3, Raum „Zusatzstandort 1“).
+- Filter und Sortierung (Team, Markt, Kategorie, „Gesperrt“), alte Tabnamen (`ausbau`,
+  `zimmer`, `stammcrew`), Archiv, Sexshop, ROSA Pictures, Schwarzmarkt, Szene.
+- Speichern/Neuladen: Zimmer 2, Stufe 2, Standort 1, Raumzuordnungen und alle 39 Porträts in
+  `s.portraits` bytegleich; Porträtbilder auf den Teamkarten stimmten mit `s.portraits`
+  überein. Alter Stand ohne `raum`, `portraits` und `haus`-Flags lud mit 2 Hauspersonen,
+  gültigen Räumen und 39 neu zugeordneten Porträts.
+- Mobil 390 × 844: `scrollWidth` = 390 in Haus, Personal, Sexshop, ROSA Pictures,
+  Schwarzmarkt und Szene; Raum-Picker ohne Überlauf; sichtbare Knöpfe mindestens 40 px,
+  Hauptknöpfe 44 px, Raum-Picker 50 px, Reiter 46 px. 0 Konsolen- und Seitenfehler.
+- `node --check` für `rotlicht-kern.js` und `rotlicht-oberflaeche.js` grün.
+- **Nicht geprüft:** echtes Android-Telefon oder Android-Emulator; die Mobilprüfung lief in
+  Chromium mit 390 × 844.
+
+### Nachtrag Aufräumen und Randfälle (17.12.2026, Chromium, kein Android-Gerät)
+
+- Differenzvergleich `rotlicht-diff.js` (Node, alt/neu, 23 Schritte mit Zimmern, Standort,
+  Stufen, Upgrade, Einstellen, Zuordnen mit alter 4-Parameter-Signatur, Abrechnen, Ereignis
+  und Laden): wirtschaftlicher Zustand, Werte und Ergebnisse gleich; Unterschiede nur im
+  neuen Feld `raum` und im Chroniktext.
+- `rotlicht-pruef.js` (Chromium 1280 × 950): 2 Zimmer über die Oberfläche gebaut, 3 Personen
+  eingestellt (2 Haus, 1 wartend), Entfernen mit Nachrücken, freies Bett + 2 Straße,
+  „Zur Straßen-Crew“ öffnet Personal mit Straßenfilter (2 Karten), Raum-Picker mit 3
+  Kandidaten, Einzug und Umzug, Doppelbelegung `raum-belegt`, Entfernen aus Raumkarte,
+  4. und drei weitere Personen (7 gesamt, 1 wartend), Nachrücken, Stufe 1 → 2, Standort 1,
+  Teamfilter, Sortierung, leere Markt-Kategorie `film` ohne falsche „Team komplett“-Meldung,
+  alte Tabnamen (`leute`, `ausbau`, `zimmer`, `beziehungen`, `stammcrew`, `auftraege`) im
+  Fenster sichtbar.
+- Speichern/Neuladen: Zimmer, Standorte, Stufe, Charaktere und 39 Porträts identisch,
+  Team-Porträtbilder unverändert. Alter Stand ohne `haus`/`raum`/`portraits`: 4 von 7 im
+  Haus, gültige eindeutige Räume, 39 Porträts. Doppelter und ungültiger Raum (`zimmer-99`)
+  beim Laden bereinigt.
+- Mobil 390 × 844: `scrollWidth` = 390 in Haus, Personal, Sexshop, ROSA Pictures,
+  Schwarzmarkt und Szene; Raum-Picker 390/390; sichtbare Knöpfe 40–66 px; 0 Konsolen- und
+  Seitenfehler. **Nicht geprüft:** echtes Android-Telefon oder Emulator.
+
+### Nachtrag Sexshop-Umbau (17.12.2026, Chromium, kein Android-Gerät)
+
+- `test-sexshop.js` (Chromium 1280 × 950 und 390 × 844): **41 Prüfungen grün, 0 FAIL,
+  0 Konsolen-/Seitenfehler.**
+- Sortiment: 58/58 Produktkarten, 58 eindeutige SVG-Illustrationen (`RG.sortimentBild`)
+  ohne leere Motive, 13 Kategorie-Chips inkl. „Sonderartikel & Luxus“, alle 12 Kategorien
+  filtern korrekt, „Alle“ stellt 58 Karten wieder her, PC-Überlauf 0 px.
+- Warenkorb: 2 offene Artikel im Dock, Gesamtpreis = Summe der Kernpreise, Menge erhöhen
+  aktualisiert den Preis, Bestellung belastet `gesamtAusgaben` exakt um 19 € (19 vs. 19),
+  Bestand `vib-mini` 2 / `gleit-samt` 1, Beleg „BESTELLT“ mit 3 Artikeln, Korb geleert.
+- Einzelwunsch (`dildo-glas`): eine Karte mit einer Illustration und einem Fehlteil,
+  „Sonderwunsch“-Marke, Fehlteil landet mit Wunsch-Zuordnung im Korb, nach Bestellung
+  „Wunsch erfüllen“ verfügbar, Erfüllung bucht Erlös, verbraucht Bestand, entfernt Karte.
+- Sammelbestellung (`handfest`: `gleit-samt` + `vib-mini`): eine Karte mit 2 Teilen und
+  2 Illustrationen, Kennzeichnung „SAMMELBESTELLUNG / SET · 2 TEILE“, gemeinsamer Hinweis
+  im Korb, beide Positionen mit „Sammelbestellung · Handfest“ markiert, Beleg listet beide
+  Teile, gemeinsamer Erlös 36,48 €, Erfüllung verbraucht beide Teile (0/0), Zahleingang
+  36,57 € inkl. laufender Einnahmen, vollständig in `ladenEinnahmen`.
+- Sets/Lager: 9 Set-Karten mit 18 Produktbildern, 4 Grundregale mit 4 Bildern,
+  „Fehlendes in den Korb“ springt ins Sortiment und legt beide fehlenden Teile ab;
+  Kasse-Tab zeigt Ladenkasse, Nachbestellungen, Boni und Bernd.
+- Speichern/Neuladen: Geld (987.654,32 € plus minimale laufende Einnahmen), Bestand
+  `dildo-glas` 3, Shop-Besitz und 58 Karten bleiben erhalten.
+- Mobil 390 × 844: Überlauf 0 px, 2-spaltiges Raster mit 183 px Kartenbreite und gleichen
+  Kartenhöhen, alle sichtbaren Buttons ≥ 40 px (inkl. Kategorie-Chips, Untertabs,
+  Mengen-/Entfernen-Schalter), Warenkorb mit Sammelbestellung 0/0 Überlauf, Sets einspaltig.
+- `node --check` für `rotlicht-grafik.js` und `rotlicht-oberflaeche.js` grün; Kern in dieser
+  Runde unverändert (SHA-256 `4a134d79…`, identisch zur Sicherung).
+- Sichtprüfung der Screenshots (PC Sortiment/Wunschkarte/Produkte/Beleg/Lager, Mobil
+  Sortiment/Produkte/Wunschkorb/Lager): nach Korrektur des Scroll-Abstands steht die
+  Warenkorb-Überschrift auf dem Smartphone nicht mehr unter dem Sticky-Kopf.
+- **Nicht geprüft:** echtes Android-Telefon oder Android-Emulator.
+
+### Nachtrag Natürliche Unternehmensentwicklung (17.12.2026, Chromium, kein Android-Gerät)
+
+- `node --check rotlicht-kern.js` und `node --check rotlicht-oberflaeche.js` grün.
+- Playwright/Chromium gegen `http://127.0.0.1:8123/spiele/rotlicht/rotlicht.html`:
+  **40/40 Prüfungen grün, 0 FAIL, 0 Konsolen-/Seitenfehler** auf PC 1280 × 950 und
+  Mobil 390 × 844.
+- Neustart: `gebaeude: klein`, `stufe: 2`, 2 Zimmer, `maxRaeume: 4`, 2 freie
+  Bauplätze, Kopfzeile „Kleines Haus“, Szene `data-s=2`, Haus sichtbar; Startbildschirm
+  nennt „Kleines Haus · 2 Zimmer“ und enthält kein „Wohnung“ oder „XP“.
+- Zimmer: zwei Käufe erhöhen auf 4 Zimmer; der dritte Kauf wird mit
+  `{ok:false, grund:'max-raeume', max:4, gebaeude:'Kleines Haus', naechste:'Geschäftshaus'}`
+  abgelehnt. Personal: Mia und Robby einstellbar; Kalle bei vollem Bett mit
+  `grund:'zimmer'` blockiert; Nina ohne Büro mit `grund:'bedingung'` und
+  `fehlt:['Büro eingerichtet']` blockiert.
+- Geschäftshaus: Kauf 21.500 €, `maxRaeume: 8`; Büro 500 € einrichtbar; danach Nina
+  einstellbar und `berndInfo.frei === true`; Bernd-Übernahme 15.000 € setzt
+  `sexshopBesitz`; Produktkauf `vib-mini` ohne Stufensperre erfolgreich.
+- Fotostudio: vor Freudenhaus `anlageFehlt: ['Gebäude mit Fotostudio (Freudenhaus)']`;
+  im Freudenhaus baubar. ROSA-Tab ohne Filmstudio zeigt „ROSA Pictures braucht ein
+  Studio“ und „Filmstudio eingerichtet“ als fehlend; nach Etablissement, Filmstudio,
+  Kamera und Licht ist `filmBereitInfo.bereit === true`, alle fünf Genres sind nur
+  noch Ruf-gesteuert, Filmstart mit Requisite und Nina erfolgreich.
+- Weitere Bereiche: Gastraum im Rotlichtgebäude und Marco einstellbar; Hotel im
+  Luxus-Freudenhaus und Carla einstellbar; `upgradeFehlt` für VIP ist leer.
+- Unternehmensstatus: kein „XP“ und kein Aufstiegsknopf im Szene-Tab; Haus-Tab zeigt
+  Gebäude, Funktionsräume und Bauplätze.
+- Altstand-Migration: `stufe:4`, 5 Zimmer, `sexshopBesitz`, `berndRang:1`,
+  `schwarzStufe:2`, Studio-Upgrades, Charakter mit Raum/Porträt und Filmarchiv wird zu
+  `gebaeude:'freudenhaus'`, `maxRaeume:12`, `anlagen:{buero:true, fotostudio:true,
+  filmstudio:true}`, Charakter, Raum, Porträt, `chefRang:3`, Film, Standort und
+  Schwarzmarkt bleiben erhalten. Alter Stand im Browser geladen: Startbildschirm
+  „Freudenhaus · 5 Zimmer“, Haus-Tab „5 / 12“.
+- Mobil 390 × 844: `scrollWidth` 390, 0 px Überlauf, Bühne 372 px, Haus sichtbar,
+  0 Konsolen-/Seitenfehler. Desktop 1280 × 950: `scrollWidth` 1280, 0 px Überlauf,
+  0 Konsolen-/Seitenfehler.
+- Sichtprüfung von fünf Screenshots (Start, Kleines Haus, Geschäftshaus mit Büro,
+  ROSA-Sperre, Mobil): Layout ohne Überlauf; der ROSA-Hinweis wurde korrigiert, damit
+  er bei vorhandenem Fotostudio nicht fälschlich „ab Etablissement“ nennt.
+- **Nicht geprüft:** echtes Android-Telefon oder Android-Emulator.
+
+### Nachtrag Frischprüfung und Vereinfachung (17.12.2026, Chromium, kein Android-Gerät)
+
+- `node --check rotlicht-kern.js` und `node --check rotlicht-oberflaeche.js` grün.
+- Playwright/Chromium 1280 × 950 und 390 × 844: **18/18 Prüfungen grün, 0 FAIL,
+  0 Konsolen-/Seitenfehler, 0 px Überlauf.**
+- Neustart: Kleines Haus, 2/4 Zimmer, 2 freie Bauplätze; kein `chefXp`/`chefSeen`
+  im Zustand, kein „XP“ im Startbildschirm oder Hauptbereich. Fünftes Zimmer:
+  `max-raeume`; fünfte Person: `zimmer`; Nina ohne Büro: `bedingung`.
+- Geschäftshaus, Büro, Büropersonal Nina, Bernd-Übernahme und Sexshop-Produkt
+  erfolgreich. Filmhinweise: Kleines Haus → „ab dem Gebäude Freudenhaus“,
+  Freudenhaus ohne Fotostudio → „Richte im Haus-Tab ein Fotostudio ein.“;
+  Freudenhaus mit Fotostudio ohne Filmstudio → ROSA-Sperre mit „ab dem Gebäude
+  Etablissement“ und ohne falschen Fotostudio-Hinweis; Filmstart mit Nina,
+  Kamera, Licht und Requisite erfolgreich.
+- Gastraum mit Marco und Hotel mit Carla (jeweils nach Zimmerbau) erfolgreich.
+- Migration: `stufe:5` + `buchhaltung`, `vip`, `waescherei` ergibt Etablissement
+  mit Büro, Gastraum und Hotel; `stufe:4` + Studio-Upgrades/Film ergibt
+  Freudenhaus mit Fotostudio und Filmstudio; Charakter (Level 4, `zimmer-1`),
+  Porträt und `chefRang:3` bleiben erhalten; alte `chefXp`/`chefSeen`-Felder werden
+  ignoriert. Speichern enthält kein `chefXp`/`chefSeen`; Laden erhält Gebäude,
+  Anlagen, Zimmer, Personal und Porträt.
+- Sechs Bereiche (Haus, Personal, Sexshop, ROSA, Schwarzmarkt, Szene) enthalten
+  sichtbar kein „XP“ und kein „Stufe [Zahl]“; Haus-Tab zeigt Funktionsräume.
+- Mobil 390 × 844: `scrollWidth` 390, 0 px Überlauf, Haus und Personalmarkt
+  sichtbar, 0 Konsolen-/Seitenfehler. Desktop 1280 × 950: 0 px Überlauf,
+  0 Konsolen-/Seitenfehler.
+- **Nicht geprüft:** echtes Android-Telefon oder Android-Emulator.

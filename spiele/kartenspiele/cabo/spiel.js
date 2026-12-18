@@ -11,257 +11,437 @@
     ablageBild: $("ablageBild"), chip: $("gezogenChip"), notiz: $("notiz"),
     meine: $("meine"), ichName: $("ichName"), ichPunkte: $("ichPunkte"),
     hinweis: $("hinweis"), knoepfe: $("knoepfe"), blatt: $("blatt"), blattInhalt: $("blattInhalt"),
-    hilfe: $("hilfeBlatt"), start: $("start")
+    hilfe: $("hilfeBlatt"), start: $("start"), regelnBtn: $("hilfe")
   };
   let g = null, timer = 0, modus = null, auswahl = [], swapA = null, swapZ = null;
   let fehlerText = "", ergebnisOffen = false;
   let spielerZahl = 3, stufe = "mittel";
   const MAX_SPIELER = R.MAX_SPIELER || 4;
 
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  const aktionFuer = (w) => (R.aktionFuer ? R.aktionFuer(w) : null);
+  const wertKlasse = (w) => w <= 4 ? "wert-niedrig" : w <= 8 ? "wert-mittel" : "wert-hoch";
+
+  // ------------------------------------------------------------ Karten
+  function beschreibeKarte(wer, pos, k, offen, sichtbarWert) {
+    let s = wer + ", Platz " + (pos + 1);
+    if (k.leer) return s + ", leer";
+    if (offen) {
+      const a = aktionFuer(sichtbarWert);
+      return s + ", offen " + sichtbarWert + (a ? ", " + a.name + " – " + a.text : "");
+    }
+    return s + ", verdeckt" + (k.wert !== null ? ", gemerkt" : "");
+  }
+
+  function baueKarte(o) {
+    const k = document.createElement(o.tag === "div" ? "div" : "button");
+    if (k.tagName === "BUTTON") k.type = "button";
+    const klassen = ["karte"];
+    if (o.extra) klassen.push(o.extra);
+    const akt = o.offen && o.wert !== null ? aktionFuer(o.wert) : null;
+    if (akt) klassen.push("akt-" + akt.art);
+    if (o.leer) klassen.push("leer");
+    else if (o.offen) klassen.push("offen", wertKlasse(o.wert));
+    else {
+      klassen.push("verdeckt");
+      if (o.bekannt) klassen.push("bekannt");
+    }
+    if (o.waehlbar) klassen.push("waehlbar");
+    if (o.gewaehlt) klassen.push("gewaehlt");
+    k.className = klassen.join(" ");
+    if (o.pos !== undefined && o.pos !== null) k.dataset.pos = String(o.pos);
+    if (o.aria) k.setAttribute("aria-label", o.aria);
+    if (o.title) k.title = o.title;
+    if (o.pos !== undefined && o.pos !== null) {
+      const nr = document.createElement("span");
+      nr.className = "karteNr";
+      nr.textContent = String(o.pos + 1);
+      k.appendChild(nr);
+    }
+    if (o.leer) {
+      const t = document.createElement("span");
+      t.className = "karteLeerText";
+      t.textContent = "leer";
+      k.appendChild(t);
+    } else if (!o.offen) {
+      const r = document.createElement("span");
+      r.className = "karteRueck";
+      r.textContent = o.rueckText || "CABO";
+      k.appendChild(r);
+      if (o.bekannt) {
+        const m = document.createElement("span");
+        m.className = "karteMarke";
+        m.textContent = "gemerkt";
+        k.appendChild(m);
+      }
+    } else {
+      const h = document.createElement("div");
+      h.className = "karteHaupt";
+      const w = document.createElement("span");
+      w.className = "karteWert";
+      w.textContent = String(o.wert);
+      h.appendChild(w);
+      if (akt) {
+        const a = document.createElement("span");
+        a.className = "karteAktion";
+        const n = document.createElement("span");
+        n.className = "karteAktionName";
+        n.textContent = akt.name;
+        const t = document.createElement("span");
+        t.className = "karteAktionText";
+        t.textContent = akt.text;
+        a.append(n, t);
+        h.appendChild(a);
+      }
+      k.appendChild(h);
+    }
+    if (o.onClick) k.addEventListener("click", o.onClick);
+    return k;
+  }
+
+  function badge(text, klasse) {
+    const b = document.createElement("span");
+    b.className = "badge" + (klasse ? " " + klasse : "");
+    b.textContent = text;
+    return b;
+  }
+
   // ------------------------------------------------------------ Zeichnen
   function zeichne() {
     if (!g) return;
     const s = R.sicht(g, ICH);
     const dran = s.spieler[s.zug];
-    el.kopfName.textContent = s.phase === "ende" ? "Partie beendet" : (s.zug === ICH ? "Du bist dran" : dran.name + " ist dran");
+    const ichS = s.spieler[ICH];
+    const offen = s.phase === "wertung" || s.phase === "ende";
+    el.kopfName.textContent = s.phase === "ende" ? "Partie beendet"
+      : s.phase === "wertung" ? "Runde gewertet"
+      : s.phase === "anschauen" ? "Karten ansehen"
+      : s.zug === ICH ? "Du bist dran" : dran.name + " ist dran";
     el.kopfStatus.textContent = s.phase === "anschauen" ? "Runde " + s.runde + " · zwei Karten ansehen"
-      : s.phase === "wertung" ? "Runde " + s.runde + " gewertet"
-      : s.phase === "ende" ? "Endstand" : "Runde " + s.runde + " · " + s.spieler[ICH].punkte + " Punkte"
-        + (s.caboVon >= 0 ? " · Cabo: noch " + s.rest + (s.rest === 1 ? " Zug" : " Züge") : "");
+      : s.phase === "wertung" ? "Runde " + s.runde + " · gewertet"
+      : s.phase === "ende" ? "Endstand"
+      : "Runde " + s.runde + " · " + ichS.punkte + " Punkte"
+        + (s.caboVon >= 0 ? " · Cabo: noch " + s.rest + (s.rest === 1 ? " Zug" : " Züge") : " · Stapel " + s.stapel);
     el.runde.textContent = String(s.runde || 1);
 
-    // Gegner
+    // Mitspieler
     el.gegner.innerHTML = "";
+    el.gegner.dataset.anzahl = String(Math.max(0, s.spieler.length - 1));
     for (const p of s.spieler) {
       if (p.sitz === ICH) continue;
       const box = document.createElement("div");
-      box.className = "gegner" + (p.zug && s.phase === "aktiv" ? " dran" : "");
-      const n = document.createElement("span");
-      n.className = "gegnerName";
-      n.textContent = p.name + (s.caboVon === p.sitz ? " ★" : "");
-      const pu = document.createElement("span");
-      pu.className = "gegnerPunkte";
-      pu.textContent = p.punkte + " P";
+      box.className = "gegner" + (p.zug && s.phase === "aktiv" ? " dran" : "") + (s.caboVon === p.sitz ? " cabo" : "");
+      const kopf = document.createElement("div");
+      kopf.className = "gegnerKopf";
+      const nm = document.createElement("span");
+      nm.className = "gegnerName";
+      nm.textContent = p.name;
+      kopf.appendChild(nm);
+      if (p.zug && s.phase === "aktiv") kopf.appendChild(badge("am Zug"));
+      if (s.caboVon === p.sitz) kopf.appendChild(badge("CABO", "cabo"));
+      const pt = document.createElement("span");
+      pt.className = "gegnerPunkte";
+      pt.textContent = p.punkte + " P";
+      kopf.appendChild(pt);
       const re = document.createElement("div");
       re.className = "gegnerKarten";
       for (const k of p.karten) {
-        const b = document.createElement("button");
-        if (k.leer) b.className = "mini leer";
-        else if (k.offen) {
-          b.className = "mini";
-          b.textContent = String(k.wert);
+        const waehlbar = s.phase === "aktiv" && s.meinZug && !!s.gezogen && (
+          (modus === "spy" && !k.leer && !k.offen) ||
+          (modus === "swap" && swapA !== null && !k.leer)
+        );
+        const gewaehlt = !!(swapZ && swapZ.sitz === p.sitz && swapZ.pos === k.pos);
+        const aria = k.leer ? "Karte von " + p.name + ", Platz " + (k.pos + 1) + ", leer"
+          : beschreibeKarte("Karte von " + p.name, k.pos, k, k.offen, k.offen ? k.wert : null);
+        if (k.leer) {
+          re.appendChild(baueKarte({ tag: "div", leer: true, pos: k.pos, extra: "mini", aria }));
         } else {
-          b.className = "mini verdeckt";
-          if (k.wert !== null) b.classList.add("bekannt");
+          re.appendChild(baueKarte({
+            tag: "button", wert: k.offen ? k.wert : null, offen: k.offen,
+            bekannt: !k.offen && k.wert !== null, pos: k.pos, extra: "mini",
+            waehlbar, gewaehlt, aria,
+            title: k.offen ? null : (k.wert !== null ? "Gemerkte Karte – Wert nur im Kopf" : "Verdeckte Karte"),
+            onClick: () => gegnerKlick(p.sitz, k.pos)
+          }));
         }
-        const waehlbar = (modus === "spy" || modus === "swap") && k.leer === false && (s.gezogen && s.meinZug);
-        if (waehlbar) b.classList.add("waehlbar");
-        if (swapZ && swapZ.sitz === p.sitz && swapZ.pos === k.pos) b.classList.add("gewaehlt");
-        b.setAttribute("aria-label", "Karte von " + p.name + ", Platz " + (k.pos + 1) + (k.leer ? ", leer" : k.offen ? ", offen " + k.wert : ", verdeckt") + (!k.offen && k.wert !== null ? ", gemerkt" : ""));
-        b.onclick = () => gegnerKlick(p.sitz, k.pos);
-        re.appendChild(b);
       }
-      box.append(n, pu, re);
+      box.append(kopf, re);
       el.gegner.appendChild(box);
     }
 
     // Stapel
     el.stapelZahl.textContent = String(s.stapel);
-    el.stapelBild.className = "stapelFlaeche" + (s.stapel === 0 ? " leer" : " zurueck");
-    el.stapelBild.textContent = s.stapel === 0 ? "leer" : "CABO";
-    el.ablageBild.className = "stapelFlaeche" + (s.ablageOben === null ? " leer" : "");
-    el.ablageBild.textContent = s.ablageOben === null ? "–" : String(s.ablageOben);
+    el.stapelBild.className = "stapelFlaeche" + (s.stapel === 0 ? " leer" : "");
+    el.stapelBild.innerHTML = "";
+    const st = document.createElement("span");
+    st.textContent = s.stapel === 0 ? "Leer" : "CABO";
+    el.stapelBild.appendChild(st);
+    el.stapelBild.setAttribute("aria-label", s.stapel === 0 ? "Nachziehstapel leer" : "Nachziehstapel, " + s.stapel + " Karten");
+    el.ablageBild.innerHTML = "";
+    if (s.ablageOben === null) {
+      el.ablageBild.appendChild(baueKarte({ tag: "div", leer: true, extra: "stapelLeer", aria: "Ablagestapel leer" }));
+    } else {
+      const a = aktionFuer(s.ablageOben);
+      const card = baueKarte({
+        tag: "div", wert: s.ablageOben, offen: true, aria: "Ablage oben: " + s.ablageOben + (a ? ", " + a.name + " – " + a.text : "")
+      });
+      el.ablageBild.appendChild(card);
+    }
+    el.chip.innerHTML = "";
     const chipAktiv = !!(s.gezogen && s.gezogen.wert !== undefined && s.meinZug);
-    el.chip.innerHTML = chipAktiv
-      ? "Gezogen: <b>" + s.gezogen.wert + "</b> " + (s.gezogen.quelle === "ablage" ? "von der Ablage" : "vom Stapel") : "";
-    el.chip.draggable = chipAktiv;
-    el.chip.ondragstart = (e) => { if (!chipAktiv) return; e.dataTransfer.setData("text/plain", "karte"); e.dataTransfer.effectAllowed = "move"; };
-    el.chip.title = chipAktiv ? "Karte auf eine deiner Karten ziehen" : "";
+    if (chipAktiv) {
+      const lab = document.createElement("span");
+      lab.className = "gezogenLabel";
+      lab.textContent = s.gezogen.quelle === "ablage" ? "Von der Ablage" : "Gezogen";
+      const card = baueKarte({ tag: "div", wert: s.gezogen.wert, offen: true, aria: "Gezogene Karte: " + s.gezogen.wert });
+      card.draggable = true;
+      card.title = "Karte auf eine eigene Karte ziehen oder unten eine Aktion wählen.";
+      card.addEventListener("dragstart", (e) => {
+        e.dataTransfer.setData("text/plain", "karte");
+        e.dataTransfer.effectAllowed = "move";
+      });
+      el.chip.append(lab, card);
+    }
     el.notiz.textContent = fehlerText || s.note || "";
 
-    // Eigene Karten
-    el.ichName.textContent = s.spieler[ICH].name + (s.meinZug && s.phase === "aktiv" ? " · am Zug" : "");
-    el.ichPunkte.textContent = s.spieler[ICH].punkte + " Punkte";
+    // Eigene Auslage
+    el.ichName.textContent = ichS.name + (s.meinZug && s.phase === "aktiv" ? " · am Zug" : "");
+    el.ichPunkte.textContent = ichS.punkte + " Punkte";
     el.meine.innerHTML = "";
-    const offen = s.phase === "wertung" || s.phase === "ende";
     for (const h of s.hand) {
-      const b = document.createElement("button");
       const sichtbar = (offen || h.offen) && h.wert !== null;
-      let cls = "platz";
-      if (h.leer) cls += " leer";
-      else if (sichtbar) cls += h.wert <= 4 ? " niedrig" : h.wert <= 8 ? " mittel" : " hoch";
-      else cls += " verdeckt";
-      if (modus === "tauschen" || modus === "peek" || modus === "satz" || modus === "swap") cls += " waehlbar";
-      if (auswahl.indexOf(h.pos) >= 0 || swapA === h.pos) cls += " gewaehlt";
-      b.className = cls;
-      if (!h.leer) {
-        if (sichtbar) {
-          const w = document.createElement("span"); w.className = "wert";
-          w.textContent = String(h.wert);
-          b.appendChild(w);
-        } else if (h.wert !== null) {
-          const m = document.createElement("span"); m.className = "marke"; m.textContent = "gemerkt"; b.appendChild(m);
-        }
+      const verdecktBekannt = !h.leer && !sichtbar && h.wert !== null;
+      let waehlbar = false;
+      if (s.phase === "anschauen") waehlbar = !h.leer && h.wert === null && g.spieler[ICH].anschauen < (R.BLICK || 2);
+      else if (s.phase === "aktiv" && s.meinZug) {
+        if (modus === "peek") waehlbar = !h.leer && !h.offen;
+        else if (modus === "swap" || modus === "satz" || modus === "tauschen") waehlbar = !h.leer;
+        else if (!modus && s.mussTauschen) waehlbar = !h.leer;
       }
-      const nr = document.createElement("span"); nr.className = "nr"; nr.textContent = String(h.pos + 1); b.appendChild(nr);
-      b.setAttribute("aria-label", "Platz " + (h.pos + 1) + (h.leer ? ", leer" : sichtbar ? ", offen " + h.wert : ", verdeckt") + (!h.leer && h.wert !== null && !sichtbar ? ", gemerkt" : ""));
-      b.onclick = () => meineKlick(h.pos);
-      if (!h.leer) {
-        b.draggable = true;
-        b.ondragstart = (e) => { e.dataTransfer.setData("text/plain", "k" + h.pos); e.dataTransfer.effectAllowed = "move"; };
-        /* Ohne preventDefault nimmt der Browser den Abwurf nicht an. Das galt
-           bisher nur im Satzmodus, deshalb kam die gezogene Karte ausserhalb
-           des Satzes nie auf einer eigenen Karte an (Mauspruefung 10.12.2026).
-           Was der Abwurf tun darf, entscheidet weiter `ablegen`. */
-        b.ondragover = (e) => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = "move"; };
-        b.ondrop = (e) => ablegen(e, h.pos);
+      const gewaehlt = (modus === "satz" && auswahl.includes(h.pos)) || (modus === "swap" && swapA === h.pos);
+      let aria = "Dein Platz " + (h.pos + 1);
+      if (h.leer) aria += ", leer";
+      else if (sichtbar) {
+        const a = aktionFuer(h.wert);
+        aria += ", offen " + h.wert + (a ? ", " + a.name + " – " + a.text : "");
+      } else {
+        aria += ", verdeckt" + (verdecktBekannt ? ", gemerkt" : "");
+        if (s.phase === "anschauen" && h.wert === null) aria += " – antippen zum Ansehen";
       }
-      el.meine.appendChild(b);
+      let k;
+      if (h.leer) {
+        k = baueKarte({ tag: "div", leer: true, pos: h.pos, extra: "platz", aria });
+      } else {
+        k = baueKarte({
+          tag: "button", wert: sichtbar ? h.wert : null, offen: sichtbar,
+          bekannt: verdecktBekannt, pos: h.pos, extra: "platz", waehlbar, gewaehlt, aria,
+          title: sichtbar ? null : (verdecktBekannt ? "Gemerkte Karte – Wert nur im Kopf" : "Noch unbekannt"),
+          onClick: () => meineKlick(h.pos)
+        });
+        k.draggable = s.phase === "aktiv" && s.meinZug && modus === "satz";
+        k.addEventListener("dragstart", (e) => {
+          e.dataTransfer.setData("text/plain", "k" + h.pos);
+          e.dataTransfer.effectAllowed = "move";
+        });
+        k.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+        });
+        k.addEventListener("drop", (e) => ablegen(e, h.pos));
+      }
+      el.meine.appendChild(k);
     }
-
     leiste(s);
   }
 
   // ------------------------------------------------------------ Leiste
-  function knopf(text, fn, klasse, gesperrt) {
+  function knopf(text, fn, klasse, gesperrt, titel) {
     const b = document.createElement("button");
+    b.type = "button";
     b.className = "knopf" + (klasse ? " " + klasse : "");
     b.textContent = text;
     if (gesperrt) b.disabled = true;
-    b.onclick = fn;
+    if (titel) b.title = titel;
+    if (fn) b.addEventListener("click", fn);
     el.knoepfe.appendChild(b);
     return b;
   }
+
+  function zielMoeglich(s, art) {
+    if (art === "peek") return s.hand.some(h => !h.leer && !h.offen);
+    if (art === "spy") return s.spieler.some(p => p.sitz !== ICH && p.karten.some(k => !k.leer && !k.offen));
+    if (art === "swap") return s.hand.some(h => !h.leer) && s.spieler.some(p => p.sitz !== ICH && p.karten.some(k => !k.leer));
+    return false;
+  }
+
   function leiste(s) {
     el.hinweis.textContent = "";
     el.knoepfe.innerHTML = "";
     if (s.phase === "anschauen") {
-      el.hinweis.textContent = "Schau dir zwei deiner Karten an (" + g.spieler[ICH].anschauen + "/2).";
+      const gesehen = g.spieler[ICH].anschauen;
+      el.hinweis.textContent = gesehen >= 2
+        ? "Du hast deine zwei Karten gesehen. Warte auf die anderen …"
+        : "Schau dir zwei deiner Karten an (" + gesehen + "/2). Tippe eine verdeckte Karte an.";
       return;
     }
-    if (s.phase !== "aktiv") { el.hinweis.textContent = "Runde beendet."; return; }
+    if (s.phase !== "aktiv") {
+      el.hinweis.textContent = "Runde beendet.";
+      return;
+    }
     if (!s.meinZug) {
       el.hinweis.textContent = s.spieler[s.zug].name + " überlegt …";
-      knopf("Bitte warten", () => {}, "leise", true);
+      knopf("Bitte warten", null, "leise", true);
       return;
     }
     if (!s.gezogen) {
-      el.hinweis.textContent = "Du bist dran: ziehen, Ablage nehmen oder Cabo ansagen.";
-      knopf("Ziehen", () => reagiere(R.ziehen(g, ICH)), "gold");
-      knopf("Ablage nehmen", () => reagiere(R.vonAblage(g, ICH)), "", s.ablageOben === null);
-      knopf("CABO", () => reagiere(R.cabo(g, ICH)), "", !s.darfCabo);
+      el.hinweis.textContent = "Du bist dran: Karte ziehen, offene Ablage nehmen oder Cabo ansagen.";
+      knopf("Karte ziehen", () => reagiere(R.ziehen(g, ICH)), "gold");
+      knopf("Ablage nehmen" + (s.ablageOben !== null ? " (" + s.ablageOben + ")" : ""),
+        () => reagiere(R.vonAblage(g, ICH)), "", s.ablageOben === null,
+        s.ablageOben === null ? "Der Ablagestapel ist leer." : "Oberste Ablagekarte nehmen und gegen eine eigene Karte tauschen.");
+      knopf("CABO ansagen", () => reagiere(R.cabo(g, ICH)), "cabo", !s.darfCabo);
       return;
     }
     const w = s.gezogen.wert;
+    const akt = aktionFuer(w);
     if (modus === "satz") {
-      el.hinweis.textContent = "Wähle zwei oder mehr Karten mit gleichem Wert. Stimmt es nicht, kommen die Karten offen zurück und die gezogene Karte kommt dazu.";
-      knopf("Ablegen (" + auswahl.length + ")", () => {
-        const r = R.satz(g, ICH, auswahl.slice());
-        reagiere(r);
-      }, "gold", auswahl.length < 2);
+      el.hinweis.textContent = "Wähle zwei oder mehr eigene Karten mit gleichem Wert. Stimmen sie nicht überein, bleiben sie offen liegen und die gezogene Karte kommt dazu.";
+      knopf("Satz tauschen (" + auswahl.length + ")", () => reagiere(R.satz(g, ICH, auswahl.slice())), "gold", auswahl.length < 2);
       knopf("Abbrechen", abbrechen, "leise");
       return;
     }
     if (s.gezogen.quelle === "ablage") {
-      el.hinweis.textContent = "Wähle die eigene Karte für die " + w + " – die kommt offen hin – oder lege einen Satz gleicher Karten ab.";
-      knopf("Satz", () => { modus = "satz"; auswahl = []; zeichne(); });
+      el.hinweis.textContent = "Wähle eine eigene Karte für die " + w + ". Sie bleibt offen liegen. Oder tausche einen Satz gleicher Karten.";
+      knopf("Satz tauschen", () => { modus = "satz"; auswahl = []; swapA = null; swapZ = null; zeichne(); });
       knopf("Zurücklegen", () => reagiere(R.zurueck(g, ICH)), "leise");
       return;
     }
     if (modus === "tauschen") {
-      el.hinweis.textContent = "Wähle die Karte, die du ersetzen möchtest.";
+      el.hinweis.textContent = "Wähle die eigene Karte, die du mit der gezogenen " + w + " ersetzen möchtest.";
       knopf("Abbrechen", abbrechen, "leise");
       return;
     }
     if (modus === "peek") {
-      el.hinweis.textContent = "Welche deiner Karten möchtest du ansehen?";
+      el.hinweis.textContent = "PEEK: Wähle eine eigene verdeckte Karte zum Ansehen.";
       knopf("Abbrechen", abbrechen, "leise");
       return;
     }
     if (modus === "spy") {
-      el.hinweis.textContent = "Wähle eine Karte eines Gegners.";
+      el.hinweis.textContent = "SPY: Wähle eine verdeckte Karte eines Gegners.";
       knopf("Abbrechen", abbrechen, "leise");
       return;
     }
     if (modus === "swap") {
       if (swapZ) {
-        el.hinweis.textContent = "Beide Karten sind gewählt. Tausch bestätigen?";
+        el.hinweis.textContent = "Beide Karten sind gewählt. Der Tausch ist blind – keine Karte wird aufgedeckt.";
         knopf("Tauschen", () => {
-          const r = R.aktion(g, ICH, "swap", swapZ.sitz, swapA, swapZ.pos);
-          reagiere(r);
+          reagiere(R.aktion(g, ICH, "swap", swapZ.sitz, swapA, swapZ.pos));
         }, "gold");
       } else if (swapA !== null) {
-        el.hinweis.textContent = "Jetzt eine Karte eines Gegners wählen.";
+        el.hinweis.textContent = "Jetzt eine Karte eines Gegners wählen. Getauscht wird blind.";
       } else {
-        el.hinweis.textContent = "Wähle zuerst deine Karte, danach eine gegnerische.";
+        el.hinweis.textContent = "Wähle zuerst eine eigene Karte, danach eine gegnerische.";
       }
       knopf("Abbrechen", abbrechen, "leise");
       return;
     }
-    el.hinweis.textContent = "Gezogen: " + w + ". Was möchtest du tun?";
-    knopf("Tauschen", () => { modus = "tauschen"; zeichne(); });
-    knopf("Satz", () => { modus = "satz"; auswahl = []; zeichne(); });
-    if (w === 7 || w === 8) knopf("Peek", () => { modus = "peek"; zeichne(); });
-    if (w === 9 || w === 10) knopf("Spy", () => { modus = "spy"; zeichne(); });
-    if (w === 11 || w === 12) knopf("Swap", () => { modus = "swap"; swapA = null; swapZ = null; zeichne(); });
+    el.hinweis.textContent = "Gezogen: " + w + (akt ? " · " + akt.name + ": " + akt.text : "")
+      + ". Behalten, Satz nutzen" + (akt ? ", Aktion nutzen" : "") + " oder ablegen?";
+    knopf("Karte behalten", () => { modus = "tauschen"; auswahl = []; swapA = null; swapZ = null; zeichne(); }, "gold");
+    knopf("Satz", () => { modus = "satz"; auswahl = []; swapA = null; swapZ = null; zeichne(); });
+    if (akt) {
+      const moeglich = zielMoeglich(s, akt.art);
+      const titel = moeglich ? akt.name + ": " + akt.text
+        : akt.art === "peek" ? "Keine verdeckte eigene Karte vorhanden."
+        : akt.art === "spy" ? "Keine verdeckte gegnerische Karte vorhanden."
+        : "Kein gültiges Tauschziel vorhanden.";
+      knopf(akt.name + " nutzen", () => {
+        if (akt.art === "peek") { modus = "peek"; swapA = null; swapZ = null; }
+        else if (akt.art === "spy") { modus = "spy"; swapA = null; swapZ = null; }
+        else { modus = "swap"; swapA = null; swapZ = null; }
+        zeichne();
+      }, "aktion", !moeglich, titel);
+      if (!moeglich) el.hinweis.textContent += " (" + akt.name + " nicht möglich: keine verdeckte Zielkarte.)";
+    }
     knopf("Abwerfen", () => reagiere(R.abwerfen(g, ICH)), "leise");
   }
+
   function abbrechen() {
     modus = null; auswahl = []; swapA = null; swapZ = null; fehlerText = ""; zeichne();
   }
 
   // ------------------------------------------------------------ Eingaben
-  // Mausziehen: die gezogene Karte auf eine eigene Karte ziehen ersetzt sie,
-  // im Satzmodus wählt Ziehen von Karte zu Karte beide Karten aus.
   function ablegen(e, ziel) {
     if (!g) return;
     e.preventDefault();
-    const daten = e.dataTransfer.getData("text/plain") || "";
+    const daten = (e.dataTransfer && e.dataTransfer.getData("text/plain")) || "";
     const s = R.sicht(g, ICH);
     if (s.phase !== "aktiv" || !s.meinZug) return;
-    /* Im Satzmodus sammelt der Abwurf nur Karten fuer den Satz; die gezogene
-       Karte ersetzt dort nichts (`R.tauschen` wuerde den Satz verlassen). */
     if (modus === "satz") {
       if (daten.charAt(0) !== "k") return;
       const von = Number(daten.slice(1));
-      for (const p of [von, ziel]) if (!auswahl.includes(p)) auswahl.push(p);
+      if (!s.hand[von] || s.hand[von].leer) return;
+      if (!auswahl.includes(von)) auswahl.push(von);
+      if (!auswahl.includes(ziel)) auswahl.push(ziel);
       zeichne();
       return;
     }
-    if (daten === "karte") { reagiere(R.tauschen(g, ICH, ziel)); return; }
+    if (daten === "karte" && s.hand[ziel] && !s.hand[ziel].leer) {
+      reagiere(R.tauschen(g, ICH, ziel));
+    }
   }
 
   function meineKlick(pos) {
     if (!g) return;
     const s = R.sicht(g, ICH);
+    const h = s.hand[pos];
+    if (!h || h.leer) return;
     if (s.phase === "anschauen") {
-      const r = R.anschauen(g, ICH, pos);
-      reagiere(r);
+      if (h.wert !== null) return;       // diese Karte wurde schon angesehen
+      reagiere(R.anschauen(g, ICH, pos));
       return;
     }
     if (s.phase !== "aktiv" || !s.meinZug) return;
-    if (s.hand[pos].leer) return;
-    if (!s.gezogen && !modus) return;
     if (modus === "satz") {
       const i = auswahl.indexOf(pos);
       if (i >= 0) auswahl.splice(i, 1); else auswahl.push(pos);
       zeichne();
       return;
     }
-    if (modus === "peek") { reagiere(R.aktion(g, ICH, "peek", -1, pos, -1)); return; }
-    if (modus === "swap") { swapA = pos; swapZ = null; zeichne(); return; }
-    if (s.mussTauschen || modus === "tauschen") { reagiere(R.tauschen(g, ICH, pos)); }
+    if (modus === "peek") {
+      if (h.offen) return;
+      reagiere(R.aktion(g, ICH, "peek", -1, pos, -1));
+      return;
+    }
+    if (modus === "swap") {
+      swapA = pos; swapZ = null; zeichne();
+      return;
+    }
+    if (modus === "tauschen" || s.mussTauschen) {
+      reagiere(R.tauschen(g, ICH, pos));
+    }
   }
+
   function gegnerKlick(sitz, pos) {
     if (!g) return;
     const s = R.sicht(g, ICH);
     if (s.phase !== "aktiv" || !s.meinZug || !s.gezogen) return;
-    if (!s.spieler[sitz] || s.spieler[sitz].karten[pos].leer) return;
-    if (modus === "spy") { reagiere(R.aktion(g, ICH, "spy", sitz, pos, -1)); return; }
-    if (modus === "swap" && swapA !== null) { swapZ = { sitz, pos }; zeichne(); }
+    const p = s.spieler[sitz];
+    if (!p) return;
+    const k = p.karten[pos];
+    if (!k || k.leer) return;
+    if (modus === "spy") {
+      if (k.offen) return;
+      reagiere(R.aktion(g, ICH, "spy", sitz, pos, -1));
+      return;
+    }
+    if (modus === "swap" && swapA !== null) {
+      swapZ = { sitz, pos };
+      zeichne();
+    }
   }
 
-  // ------------------------------------------------------------ Reaktionen
+  // ------------------------------------------------------------ Reaktionen / Blätter
   function reagiere(r) {
     if (!r) return;
     if (!r.ok) { fehlerText = r.fehler; zeichne(); return; }
@@ -271,32 +451,102 @@
     if (r.zeigen) zeigeKarten(r.zeigen);
     planen();
   }
+
+  function kartenBlattSchliessen() {
+    el.blatt.hidden = true;
+    zeichne();
+    planen();
+  }
+
   function zeigeKarten(z) {
-    let kopf = "Deine Karte", text = "Platz " + (z.pos + 1) + " · gut merken.";
-    if (z.art === "peek") { kopf = "Peek"; text = "Deine Karte auf Platz " + (z.pos + 1) + " · nur du siehst sie."; }
-    if (z.art === "spy") { kopf = "Spy"; text = "Bei " + g.spieler[z.ziel].name + ", Platz " + (z.pos + 1) + " · nur du siehst sie."; }
+    el.blattInhalt.innerHTML = "";
     if (z.art === "satzFalsch") {
-      const werte = z.karten.map(k => k.wert).join(" und ");
-      blattInhalt("<h2>Kein Satz</h2><p>" + werte + " sind nicht gleich. Die Karten bleiben offen an ihrem Platz. Die " + z.neu + " kommt zusätzlich in deine Reihe"
-        + (z.extra ? ", dazu eine verdeckte Karte vom Stapel" : "")
-        + ". Dein Zug ist vorbei.</p><div class=\"blattKnoepfe\"><button class=\"knopf gold\" id=\"blattZu\">Weiter</button></div>");
+      const h2 = document.createElement("h2");
+      h2.textContent = "Kein Satz";
+      el.blattInhalt.appendChild(h2);
+      const p = document.createElement("p");
+      p.textContent = "Die aufgedeckten Karten " + z.karten.map(k => k.wert).join(", ") + " sind nicht gleich. Sie bleiben offen an ihrem Platz.";
+      el.blattInhalt.appendChild(p);
+      const zeile = document.createElement("div");
+      zeile.className = "kartenZeile";
+      for (const k of z.karten) {
+        const s = document.createElement("span");
+        s.className = "kleineKarte " + wertKlasse(k.wert);
+        s.textContent = String(k.wert);
+        zeile.appendChild(s);
+      }
+      const plus = document.createElement("span");
+      plus.className = "kleineKarte wert-hoch";
+      plus.textContent = String(z.neu);
+      zeile.appendChild(plus);
+      if (z.extra) {
+        const verdeckt = document.createElement("span");
+        verdeckt.className = "kleineKarte leerKarte";
+        verdeckt.textContent = "?";
+        zeile.appendChild(verdeckt);
+      }
+      el.blattInhalt.appendChild(zeile);
+      const p2 = document.createElement("p");
+      p2.textContent = "Die " + z.neu + " kommt ans Ende deiner Reihe"
+        + (z.quelle === "ablage" ? " (offen)" : " (verdeckt)")
+        + (z.extra ? ", dazu eine verdeckte Karte vom Stapel." : ".");
+      el.blattInhalt.appendChild(p2);
+      const p3 = document.createElement("p");
+      p3.className = "blattHinweis";
+      p3.textContent = "Dein Zug ist vorbei.";
+      el.blattInhalt.appendChild(p3);
+      const knoepfe = document.createElement("div");
+      knoepfe.className = "blattKnoepfe";
+      const b = document.createElement("button");
+      b.type = "button"; b.id = "blattZu"; b.className = "knopf gold"; b.textContent = "Weiter";
+      b.addEventListener("click", kartenBlattSchliessen);
+      knoepfe.appendChild(b);
+      el.blattInhalt.appendChild(knoepfe);
+      el.blatt.hidden = false;
       return;
     }
-    blattInhalt("<h2>" + kopf + "</h2><div class=\"zeigeWert\">" + z.wert + "</div><div class=\"zeigeText\">" + text + "</div><div class=\"blattKnoepfe\"><button class=\"knopf gold\" id=\"blattZu\">Gemerkt</button></div>");
-  }
-  function blattInhalt(html) {
-    el.blattInhalt.innerHTML = html;
+    let kopf = "Deine Karte", text = "Platz " + (z.pos + 1) + " · merken und verdeckt liegen lassen.";
+    if (z.art === "peek") {
+      kopf = "PEEK";
+      text = "Deine Karte auf Platz " + (z.pos + 1) + " · nur du siehst sie.";
+    } else if (z.art === "spy") {
+      kopf = "SPY";
+      text = "Bei " + g.spieler[z.ziel].name + ", Platz " + (z.pos + 1) + " · nur du siehst sie.";
+    }
+    const h2 = document.createElement("h2");
+    h2.textContent = kopf;
+    el.blattInhalt.appendChild(h2);
+    const rahmen = document.createElement("div");
+    rahmen.className = "zeigeRahmen";
+    const wrap = document.createElement("div");
+    wrap.className = "modalKarte";
+    wrap.appendChild(baueKarte({ tag: "div", wert: z.wert, offen: true, aria: "Aufgedeckte Karte: " + z.wert }));
+    rahmen.appendChild(wrap);
+    el.blattInhalt.appendChild(rahmen);
+    const p = document.createElement("p");
+    p.className = "zeigeText";
+    p.textContent = text;
+    el.blattInhalt.appendChild(p);
+    const hin = document.createElement("p");
+    hin.className = "blattHinweis";
+    hin.textContent = "Diese Karte bleibt verdeckt. Nach dem Schließen nur noch als „gemerkt“ markiert.";
+    el.blattInhalt.appendChild(hin);
+    const knoepfe = document.createElement("div");
+    knoepfe.className = "blattKnoepfe";
+    const b = document.createElement("button");
+    b.type = "button"; b.id = "blattZu"; b.className = "knopf gold"; b.textContent = "Gemerkt";
+    b.addEventListener("click", kartenBlattSchliessen);
+    knoepfe.appendChild(b);
+    el.blattInhalt.appendChild(knoepfe);
     el.blatt.hidden = false;
-    const zu = $("blattZu");
-    if (zu) zu.onclick = () => { el.blatt.hidden = true; zeichne(); planen(); };
   }
 
   // ------------------------------------------------------------ Bots
   function planen() {
     if (timer) { clearTimeout(timer); timer = 0; }
     if (!g) return;
-    if (g.phase === "wertung" || g.phase === "ende") { zeigeErgebnis(); return; }
     if (!el.blatt.hidden) return;
+    if (g.phase === "wertung" || g.phase === "ende") { zeigeErgebnis(); return; }
     if (g.phase === "anschauen") {
       const b = g.spieler.findIndex(p => p.bot && p.anschauen < 2);
       if (b >= 0) timer = setTimeout(() => {
@@ -304,14 +554,16 @@
         if (!g || g.phase !== "anschauen") return;
         const a = B.entscheide(g, b);
         if (a && a.art === "anschauen") R.anschauen(g, b, a.pos);
-        zeichne(); planen();
-      }, 260);
+        zeichne();
+        planen();
+      }, 300);
       return;
     }
     if (g.phase === "aktiv" && g.spieler[g.zug].bot) {
-      timer = setTimeout(botZug, 640);
+      timer = setTimeout(botZug, 620);
     }
   }
+
   function botZug() {
     timer = 0;
     if (!g || g.phase !== "aktiv" || !g.spieler[g.zug].bot) return;
@@ -330,39 +582,108 @@
         }
       } else if (s.darfCabo) {
         r = R.cabo(g, sitz);
-      } else {
+      } else if (g.deck.length > 0) {
         r = R.ziehen(g, sitz);
+      } else {
+        r = R.werten(g, "stapel");
       }
       if (!r || !r.ok) fehlerText = "Der Computer kommt nicht weiter: " + (r && r.fehler ? r.fehler : "unbekannt");
     }
-    zeichne(); planen();
+    zeichne();
+    planen();
   }
 
   // ------------------------------------------------------------ Wertung
+  function regelnKnopf() {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "knopf leise"; b.textContent = "? Regeln";
+    b.addEventListener("click", () => { el.hilfe.hidden = false; });
+    return b;
+  }
+
   function zeigeErgebnis() {
     if (ergebnisOffen) return;
     ergebnisOffen = true;
     const fertig = g.phase === "ende";
-    let html = "<h2>" + (fertig ? "Partie beendet" : "Runde " + g.runde + " gewertet") + "</h2>";
-    html += "<p>" + (g.note || "") + "</p><table id=\"ergebnisTabelle\"><tr><th>Spieler</th><th>Karten</th><th class=\"zahl\">Summe</th><th class=\"zahl\">Runde</th><th class=\"zahl\">Gesamt</th></tr>";
-    g.spieler.forEach((p, i) => {
-      const karten = p.hand.map(w => w === null ? "<span class=\"kleineKarte leerKarte\">–</span>" : "<span class=\"kleineKarte\">" + w + "</span>").join("");
-      html += "<tr class=\"" + (i === ICH ? "ich" : "") + "\"><td>" + p.name + (g.caboVon === i ? " ★" : "") + "</td><td><span class=\"kartenZeile\">" + karten + "</span></td><td class=\"zahl\">" + R.summe(p.hand) + "</td><td class=\"zahl\">" + (g.rundenPunkte[i] === undefined ? 0 : g.rundenPunkte[i]) + "</td><td class=\"zahl\">" + p.punkte + "</td></tr>";
-    });
-    html += "</table>";
-    if (fertig) {
-      html += "<p><b>Sieger: " + g.sieger + ".</b></p><div class=\"blattKnoepfe\"><button class=\"knopf gold\" id=\"neuePartie\">Neue Partie</button></div>";
-    } else {
-      html += "<div class=\"blattKnoepfe\"><button class=\"knopf gold\" id=\"naechsteRunde\">Nächste Runde</button></div>";
+    el.blattInhalt.innerHTML = "";
+    const h2 = document.createElement("h2");
+    h2.textContent = fertig ? "Partie beendet" : "Runde " + g.runde + " gewertet";
+    el.blattInhalt.appendChild(h2);
+    const note = document.createElement("p");
+    note.textContent = g.note || "";
+    el.blattInhalt.appendChild(note);
+    const tabelle = document.createElement("table");
+    tabelle.id = "ergebnisTabelle";
+    const kopf = document.createElement("tr");
+    for (const [text, klasse] of [["Spieler", ""], ["Karten", ""], ["Summe", "zahl"], ["Runde", "zahl"], ["Gesamt", "zahl"]]) {
+      const th = document.createElement("th");
+      th.textContent = text;
+      if (klasse) th.className = klasse;
+      kopf.appendChild(th);
     }
-    blattInhalt(html);
-    const weiter = $("naechsteRunde");
-    if (weiter) weiter.onclick = () => {
-      el.blatt.hidden = true; ergebnisOffen = false;
-      R.weiter(g); zeichne(); planen();
-    };
-    const neu = $("neuePartie");
-    if (neu) neu.onclick = () => { el.blatt.hidden = true; ergebnisOffen = false; g = null; el.start.hidden = false; };
+    tabelle.appendChild(kopf);
+    g.spieler.forEach((p, i) => {
+      const tr = document.createElement("tr");
+      if (i === ICH) tr.className = "ich";
+      if (g.rundenSieger.indexOf(i) >= 0) tr.classList.add("sieger");
+      const name = document.createElement("td");
+      name.textContent = p.name + (g.caboVon === i ? " ★" : "") + (g.rundenSieger.indexOf(i) >= 0 ? " · Runde" : "");
+      const karten = document.createElement("td");
+      const zeile = document.createElement("span");
+      zeile.className = "kartenZeile";
+      for (const w of p.hand) {
+        const k = document.createElement("span");
+        k.className = "kleineKarte" + (w === null ? " leerKarte" : " " + wertKlasse(w));
+        k.textContent = w === null ? "–" : String(w);
+        const akt = w === null ? null : aktionFuer(w);
+        if (akt) k.title = akt.name + " – " + akt.text;
+        zeile.appendChild(k);
+      }
+      karten.appendChild(zeile);
+      const summe = document.createElement("td"); summe.className = "zahl"; summe.textContent = String(R.summe(p.hand));
+      const runde = document.createElement("td"); runde.className = "zahl"; runde.textContent = String(g.rundenPunkte[i] == null ? 0 : g.rundenPunkte[i]);
+      const gesamt = document.createElement("td"); gesamt.className = "zahl"; gesamt.textContent = String(p.punkte);
+      tr.append(name, karten, summe, runde, gesamt);
+      tabelle.appendChild(tr);
+    });
+    el.blattInhalt.appendChild(tabelle);
+    if (fertig) {
+      const sieg = document.createElement("p");
+      const b = document.createElement("b");
+      b.textContent = "Sieger: " + g.sieger + ".";
+      sieg.appendChild(b);
+      el.blattInhalt.appendChild(sieg);
+      const knoepfe = document.createElement("div");
+      knoepfe.className = "blattKnoepfe";
+      const neu = document.createElement("button");
+      neu.type = "button"; neu.id = "neuePartie"; neu.className = "knopf gold"; neu.textContent = "Neue Partie starten";
+      neu.addEventListener("click", () => {
+        el.blatt.hidden = true; ergebnisOffen = false;
+        starte();
+      });
+      const zuStart = document.createElement("button");
+      zuStart.type = "button"; zuStart.id = "zuStart"; zuStart.className = "knopf leise"; zuStart.textContent = "Einstellungen ändern";
+      zuStart.addEventListener("click", () => {
+        el.blatt.hidden = true; ergebnisOffen = false; g = null; el.start.hidden = false;
+      });
+      knoepfe.append(neu, regelnKnopf(), zuStart);
+      el.blattInhalt.appendChild(knoepfe);
+    } else {
+      const knoepfe = document.createElement("div");
+      knoepfe.className = "blattKnoepfe";
+      const weiter = document.createElement("button");
+      weiter.type = "button"; weiter.id = "naechsteRunde"; weiter.className = "knopf gold"; weiter.textContent = "Nächste Runde";
+      weiter.addEventListener("click", () => {
+        el.blatt.hidden = true; ergebnisOffen = false;
+        const r = R.weiter(g);
+        if (!r.ok) fehlerText = r.fehler;
+        zeichne();
+        planen();
+      });
+      knoepfe.append(weiter, regelnKnopf());
+      el.blattInhalt.appendChild(knoepfe);
+    }
+    el.blatt.hidden = false;
   }
 
   // ------------------------------------------------------------ Start
@@ -373,25 +694,32 @@
     for (let i = 0; i < spielerZahl - 1; i++) namen.push(BOT_NAMEN[i]);
     g = R.neuesSpiel({ namen, bots: namen.map((_, i) => i > 0), stufe });
     modus = null; auswahl = []; swapA = null; swapZ = null; fehlerText = ""; ergebnisOffen = false;
+    el.blatt.hidden = true;
     el.start.hidden = true;
-    zeichne(); planen();
+    zeichne();
+    planen();
   }
+
   function wahl(box, attr, wert) {
     for (const b of box.querySelectorAll("button")) b.classList.toggle("an", b.dataset[attr] === String(wert));
   }
-  $("wahlSpieler").onclick = (e) => {
+  $("wahlSpieler").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     spielerZahl = Math.min(MAX_SPIELER, Math.max(2, Number(b.dataset.n) || 3));
     wahl($("wahlSpieler"), "n", spielerZahl);
-  };
-  $("wahlStufe").onclick = (e) => {
+  });
+  $("wahlStufe").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     stufe = b.dataset.s; wahl($("wahlStufe"), "s", stufe);
-  };
-  $("los").onclick = starte;
-  $("hilfe").onclick = () => { el.hilfe.hidden = false; };
-  $("startHilfe").onclick = () => { el.hilfe.hidden = false; };
-  $("hilfeZu").onclick = () => { el.hilfe.hidden = true; };
+  });
+  $("los").addEventListener("click", starte);
+  $("hilfe").addEventListener("click", () => { el.hilfe.hidden = false; });
+  $("startHilfe").addEventListener("click", () => { el.hilfe.hidden = false; });
+  $("hilfeZu").addEventListener("click", () => { el.hilfe.hidden = true; });
+  el.hilfe.addEventListener("click", (e) => { if (e.target === el.hilfe) el.hilfe.hidden = true; });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !el.hilfe.hidden) el.hilfe.hidden = true;
+  });
 
   zeichne();
 })();

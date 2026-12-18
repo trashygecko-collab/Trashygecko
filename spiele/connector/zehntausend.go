@@ -65,8 +65,30 @@ func ztZaehlt(wert, anzahl int) bool {
 	return wert == 1 || wert == 5 || anzahl >= 3
 }
 
+// ztGrosseStrasse: 1 bis 6 mit allen sechs Würfeln, jede Zahl genau einmal.
+func ztGrosseStrasse(werte []int) bool {
+	if len(werte) != 6 {
+		return false
+	}
+	zahl := make([]int, 7)
+	for _, w := range werte {
+		if w >= 1 && w <= 6 {
+			zahl[w]++
+		}
+	}
+	for w := 1; w <= 6; w++ {
+		if zahl[w] != 1 {
+			return false
+		}
+	}
+	return true
+}
+
 // ztHatPunkte: Gibt es in diesem Wurf überhaupt einen Würfel, der zählt?
 func ztHatPunkte(werte []int) bool {
+	if ztGrosseStrasse(werte) {
+		return true
+	}
 	zahl := make([]int, 7)
 	for _, w := range werte {
 		if w >= 1 && w <= 6 {
@@ -149,13 +171,28 @@ func ztSichere(g *ZehnTausendGame, auswahl []bool, punkte, dazu, zug int) (int, 
 			gewaehlt[w]++
 		}
 	}
+	// Die große Straße dieses Wurfs zuerst erkennen: Liegen alle sechs Zahlen
+	// 1 bis 6 ausgewählt oder in diesem Wurf schon gesichert, kommen alle sechs
+	// Würfel gemeinsam beiseite – unabhängig von der Reihenfolge.
+	strasse := make([]int, 0, 6)
+	for i := 0; i < 6; i++ {
+		wurfFest := g.WurfGesichert[i]
+		neuGewaehlt := i < len(auswahl) && auswahl[i] && !g.Gesichert[i]
+		if !wurfFest && !neuGewaehlt {
+			continue
+		}
+		if w := g.Wuerfel[i]; w >= 1 && w <= 6 {
+			strasse = append(strasse, w)
+		}
+	}
+	grosseStrasse := ztGrosseStrasse(strasse)
 	neuFest := 0
 	for i := 0; i < 6; i++ {
 		if i >= len(auswahl) || !auswahl[i] || g.Gesichert[i] {
 			continue
 		}
 		w := g.Wuerfel[i]
-		if w == 0 || !ztZaehlt(w, gewaehlt[w]) {
+		if w < 1 || w > 6 || (!grosseStrasse && !ztZaehlt(w, gewaehlt[w])) {
 			continue
 		}
 		g.Gesichert[i] = true

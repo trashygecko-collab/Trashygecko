@@ -217,8 +217,6 @@ html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffff
 .slot .fuss{text-align:center;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .slot.fest .fuss{color:var(--akzent)}
 .slot.gewaehlt .fuss{color:var(--gut);font-weight:700}
-.wuerfelreihe.rollt .w.frisch{animation:mischer .42s ease-in-out}
-@keyframes mischer{0%{transform:none}30%{transform:translateY(-9px) rotate(-7deg)}65%{transform:translateY(3px) rotate(6deg)}100%{transform:none}}
 
 .summen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .summen div{padding:6px 9px;border-radius:10px;background:var(--chip);border:1px solid var(--panel-rand);display:grid;gap:1px;min-width:0}
@@ -275,6 +273,36 @@ html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffff
 .spieler li.raus{opacity:.5}
 .etikett{font-size:9px;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--panel-rand);border-radius:999px;padding:0 5px}
 .etikett.chic{color:var(--gut);border-color:var(--gut)}
+
+/* ---- Wurfanzeige: zeigt den Wurf für beide Spieler ---- */
+.wurf-schleier{
+  position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;
+  background:#040807b8;backdrop-filter:blur(2px);
+}
+.wurf-schleier[hidden]{display:none}
+.wurf-karte{
+  width:min(100%,380px);padding:clamp(14px,3vw,22px);border-radius:18px;
+  background:var(--panel);border:1px solid var(--panel-rand);
+  box-shadow:0 24px 60px #000000cc,inset 0 1px 0 #ffffff10;
+  display:grid;gap:clamp(8px,1.8vw,13px);justify-items:center;text-align:center;
+  animation:wurfRein .22s ease-out both;
+}
+.wurf-karte .wurf-unter{margin:0;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.wurf-karte h2{
+  margin:0;font-size:clamp(17px,2.6vw,23px);letter-spacing:.05em;color:var(--titel);
+  line-height:1.2;overflow-wrap:anywhere;
+}
+.wurf-wuerfel{
+  display:flex;justify-content:center;align-items:center;flex-wrap:wrap;
+  gap:clamp(8px,2.4vw,14px);width:100%;
+}
+.wurf-wuerfel .w{width:clamp(58px,17vw,84px);flex:0 0 auto;animation:wurfWackeln .5s ease-in-out .08s both}
+.wurf-wuerfel .w:nth-child(2){animation-delay:.16s}
+.wurf-wuerfel .w:nth-child(3){animation-delay:.24s}
+.wurf-wert{margin:0;font-size:clamp(13px,1.8vw,16px);font-weight:700;color:var(--akzent);font-variant-numeric:tabular-nums}
+@keyframes wurfRein{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes wurfWackeln{0%,100%{transform:none}20%{transform:rotate(-5deg)}45%{transform:rotate(5deg)}70%{transform:rotate(-2deg)}}
+@media(prefers-reduced-motion:reduce){.wurf-karte,.wurf-wuerfel .w{animation:none}}
 
 /* ---- Blatt (Runde, Ende, Pause) ---- */
 .blatt{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:12px;background:#040807cc;backdrop-filter:blur(3px)}
@@ -485,6 +513,16 @@ html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffff
   </details>
 </div>
 
+<!-- Wurfanzeige: zeigt den letzten Wurf beiden Spielern -->
+<div class="wurf-schleier" id="wurfSchleier" hidden role="status" aria-live="polite" aria-atomic="true">
+  <div class="wurf-karte">
+    <span class="wurf-unter">Letzter Wurf</span>
+    <h2 id="wurfTitel"></h2>
+    <div class="wurf-wuerfel" id="wurfWuerfel" aria-hidden="true"></div>
+    <p class="wurf-wert" id="wurfWert"></p>
+  </div>
+</div>
+
 <!-- Runde, Ende, Pause -->
 <div class="blatt" id="blatt" hidden>
   <div class="blatt-karte" role="dialog" aria-modal="true" aria-labelledby="blattTitel">
@@ -544,6 +582,11 @@ let G = null;                   // Spielstand (auch der des Connectors)
 let ONLINE = false, ICH = "", ICH_NAME = "", MARKE = "";
 let amStart = true, pausiert = false, auswahl = new Set();
 let botUhr = 0, tick = 0, blattArt = "", endeGemeldet = false, drehenMerken = false;
+/* Wurfanzeige: jeder Wurf bleibt mindestens WURF_DAUER sichtbar, schnelle
+   Würfe warten in der Schlange und überschreiben die Anzeige nicht. */
+const WURF_DAUER = 1800;
+let wurfTimer = 0, wurfSichtbar = false, letzterAngezeigterWurf = 0;
+const wurfWarteschlange = [];
 
 /* ---- kleine Helfer ---- */
 function kopie(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
@@ -575,7 +618,7 @@ function chRundeStarten(start) {
   G.players.forEach((p) => {
     p.halten = []; p.wuerfe = 0; p.wert = 0; p.fertig = false; p.chic = false;
   });
-  G.wuerfel = []; G.wer = ""; G.wurfzahl = 0;
+  G.wuerfel = []; G.wurfListe = []; G.wer = ""; G.wurfzahl = 0;
   G.hoch = 0; G.hochId = ""; G.hochName = ""; G.tiefId = ""; G.tiefName = "";
   G.status = "active";
   if (!G.players[start] || G.players[start].raus) {
@@ -592,6 +635,8 @@ function chWurf(idx) {
   for (let i = 0; i < n; i++) w.push(1 + Math.floor(Math.random() * 6));
   p.wuerfe++;
   G.wuerfel = w; G.wurfNr++; G.wer = p.id; tick = G.wurfNr;
+  if (!Array.isArray(G.wurfListe)) G.wurfListe = [];
+  G.wurfListe.push({ nr: G.wurfNr, id: p.id, name: p.name, wuerfel: w.slice(), wert: chWert(w) });
   if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(n); } catch (e) { /* Ton ist Beiwerk */ } }
   if (chIstChic(w)) {
     p.chic = true; p.fertig = true; p.wert = chWert(w);
@@ -730,7 +775,7 @@ function chDrehen() {
 
 /* ---- lokale Züge (Mensch wie Bot über dieselbe Prüfung) ---- */
 function zugMoeglich() {
-  if (!G || G.status !== "active" || pausiert) return null;
+  if (!G || G.status !== "active" || pausiert || wurfSichtbar) return null;
   const p = G.players[G.current];
   if (!p || p.fertig || p.raus) return null;
   return p;
@@ -853,7 +898,7 @@ function botAuftrag() {
   return { aktion: "wurf" };
 }
 function botPruefen() {
-  if (!G || ONLINE || pausiert || amStart || G.status !== "active") return;
+  if (!G || ONLINE || pausiert || amStart || G.status !== "active" || wurfSichtbar) return;
   const p = G.players[G.current];
   if (!p || !p.bot) return;
   const a = botAuftrag();
@@ -873,6 +918,58 @@ function botMachen(a) {
 /* ============================================================
    Anzeige
    ============================================================ */
+/* ---- Wurfanzeige ----
+   Jeder Wurf steht mindestens WURF_DAUER (1,8 s) groß auf dem Tisch.
+   Kommt währenddessen ein neuer Wurf – beim Bot oder online –, wartet er in
+   der Schlange, bis der vorige fertig gezeigt ist. */
+function wurfAnzeigeZuruecksetzen() {
+  if (wurfTimer) { clearTimeout(wurfTimer); wurfTimer = 0; }
+  wurfSichtbar = false;
+  wurfWarteschlange.length = 0;
+  letzterAngezeigterWurf = 0;
+  $("wurfSchleier").hidden = true;
+}
+function wurfAnzeigeMerken() {
+  if (!G || !Array.isArray(G.wurfListe)) return;
+  for (const w of G.wurfListe) {
+    if (!w || !Number.isInteger(w.nr) || w.nr <= letzterAngezeigterWurf) continue;
+    letzterAngezeigterWurf = w.nr;
+    if (!Array.isArray(w.wuerfel) || !w.wuerfel.length) continue;
+    wurfWarteschlange.push({
+      name: w.name || "Spieler",
+      wuerfel: w.wuerfel.slice(),
+      wert: typeof w.wert === "number" ? w.wert : chWert(w.wuerfel)
+    });
+  }
+  wurfAnzeigeWeiter();
+}
+function wurfAnzeigeWeiter() {
+  if (wurfSichtbar || !wurfWarteschlange.length) return;
+  const w = wurfWarteschlange.shift();
+  const punkte = w.wert;
+  const wuerfelFeld = $("wurfWuerfel");
+  wuerfelFeld.innerHTML = "";
+  w.wuerfel.forEach((a) => wuerfelFeld.appendChild(wuerfelEl(a)));
+  $("wurfTitel").textContent = w.name + " würfelt";
+  $("wurfWert").textContent = w.wuerfel.join(" + ") + " = " + punkte + " Punkte";
+  const schleier = $("wurfSchleier");
+  schleier.setAttribute("aria-label", w.name + " würfelt: " + w.wuerfel.join(" ") + " = " + punkte + " Punkte");
+  schleier.hidden = false;
+  wurfSichtbar = true;
+  zeichneWuerfel();
+  zeichneKnoepfe();
+  clearTimeout(wurfTimer);
+  wurfTimer = window.setTimeout(wurfAnzeigeEnde, WURF_DAUER);
+}
+function wurfAnzeigeEnde() {
+  clearTimeout(wurfTimer);
+  wurfTimer = 0;
+  wurfSichtbar = false;
+  if (wurfWarteschlange.length) { wurfAnzeigeWeiter(); return; }
+  $("wurfSchleier").hidden = true;
+  if (!amStart) zeichne();
+  botPruefen();
+}
 function stilSetzen(stil) {
   if (!stilOk(stil)) stil = "normal";
   WAHL.stil = stil;
@@ -1125,6 +1222,7 @@ function zeichneTisch() {
     hkl += summe > G.hoch ? " gut" : " schlecht";
   }
   h.className = hkl;
+  wurfAnzeigeMerken();
 }
 function zeichneWuerfel() {
   const reihe = $("wuerfel");
@@ -1133,7 +1231,7 @@ function zeichneWuerfel() {
   if (!p) return;
   const halten = p.halten || [];
   const offen = G.wuerfel || [];
-  const darf = ichDran() && G.wer === p.id;
+  const darf = ichDran() && G.wer === p.id && !wurfSichtbar;
   for (let i = 0; i < 3; i++) {
     const slot = document.createElement("div");
     slot.className = "slot";
@@ -1169,18 +1267,10 @@ function zeichneWuerfel() {
     slot.append(w, fuss);
     reihe.appendChild(slot);
   }
-  if (G.wurfNr && G.wurfNr !== letzterWurfNr) {
-    letzterWurfNr = G.wurfNr;
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      reihe.classList.add("rollt");
-      window.setTimeout(() => reihe.classList.remove("rollt"), 460);
-    }
-  }
 }
-let letzterWurfNr = 0;
 function zeichneKnoepfe() {
   const p = G ? G.players[G.current] : null;
-  const dran = !!p && ichDran() && !p.fertig && !p.raus;
+  const dran = !!p && ichDran() && !p.fertig && !p.raus && !wurfSichtbar;
   const max = chMaxWuerfe();
   const uebrig = p ? Math.max(0, max - (p.wuerfe || 0)) : 3;
   const halten = (p && p.halten) || [];
@@ -1419,11 +1509,12 @@ function neuePartie() {
   G = {
     id: "lokal", hostId: "p0", online: false, players: spieler,
     current: 0, status: "active", phase: 1, runde: 1, wurfzahl: 0,
-    wuerfel: [], wurfNr: 0, wer: "", hoch: 0, hochId: "", hochName: "",
+    wuerfel: [], wurfListe: [], wurfNr: 0, wer: "", hoch: 0, hochId: "", hochName: "",
     tiefId: "", tiefName: "", filze: 0, filzeMax: spieler.length + 1,
     letzte: null, verlierer: "", note: ""
   };
   tick = 0; auswahl.clear(); endeGemeldet = false; pausiert = false; drehenMerken = false;
+  wurfAnzeigeZuruecksetzen();
   blattZu();
   amStart = false;
   chRundeStarten(0);
@@ -1553,6 +1644,7 @@ function apiStart(d) {
       auswahl.clear();
       drehenMerken = false;
       blattZu();
+      wurfAnzeigeZuruecksetzen();
     }
     zeichne();
     return { ok: true, online: true, id: ICH, marke: MARKE, stil: WAHL.stil };
@@ -1647,6 +1739,7 @@ function apiStop() {
   auswahl.clear();
   drehenMerken = false;
   blattZu();
+  wurfAnzeigeZuruecksetzen();
   zeichne();
   return { ok: true };
 }
@@ -1655,6 +1748,7 @@ function apiStand(daten) {
   if (daten.spiel === null || daten.game === null) {
     G = null;
     amStart = true;
+    wurfAnzeigeZuruecksetzen();
     zeichne();
     return { ok: true, status: "leer" };
   }
@@ -1663,6 +1757,17 @@ function apiStand(daten) {
   const vorher = G;
   G = kopie(roh);
   G.online = true;
+  // Neues Spiel oder neue Runde: alte Anzeige und alte Wurfnummern vergessen.
+  if (!vorher || G.status === "invited" ||
+      (G.wurfNr || 0) < (vorher.wurfNr || 0)) {
+    wurfAnzeigeZuruecksetzen();
+  }
+  // Beim ersten Stand (Neuladen mitten in der Partie) nichts Altes nachholen.
+  if (!vorher) {
+    let hoechste = 0;
+    (G.wurfListe || []).forEach((w) => { if (w && Number.isInteger(w.nr) && w.nr > hoechste) hoechste = w.nr; });
+    letzterAngezeigterWurf = hoechste;
+  }
   /* Neuer Wurf aus dem Serverstand: einmal klingen, mit der Anzahl der
      Würfel dieses Wurfs. Ein reines Neuladen ändert wurfNr nicht. */
   if (vorher && (G.wurfNr || 0) > (vorher.wurfNr || 0) &&

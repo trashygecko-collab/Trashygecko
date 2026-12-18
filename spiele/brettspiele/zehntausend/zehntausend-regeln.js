@@ -20,6 +20,15 @@
     return wert === 1 ? 1000 : wert * 100;
   }
 
+  // Große Straße: 1, 2, 3, 4, 5 und 6 mit allen sechs Würfeln, jede Zahl genau
+  // einmal. Die Reihenfolge der Würfel spielt keine Rolle.
+  function istGrosseStrasse(werte) {
+    if (!Array.isArray(werte) || werte.length !== WUERFEL) return false;
+    const zahl = zaehle(werte);
+    for (let w = 1; w <= 6; w++) if (zahl[w] !== 1) return false;
+    return true;
+  }
+
   // Zählt diese Augenzahl in dieser Anzahl überhaupt?
   function zaehlt(wert, anzahl) {
     return wert === 1 || wert === 5 || anzahl >= 3;
@@ -35,6 +44,8 @@
   // Punkte einer Würfelmenge (Auswahl oder ganzer Wurf). Jeder gleiche Würfel
   // über drei hinaus zählt den Satz noch einmal: vier 2er = 400.
   function punkte(werte) {
+    // Die große Straße steht für sich allein: 1.000 Punkte, nicht 1 und 5.
+    if (istGrosseStrasse(werte)) return 1000;
     const zahl = zaehle(werte);
     let summe = 0;
     for (let w = 1; w <= 6; w++) {
@@ -49,6 +60,7 @@
 
   // Hat dieser Wurf mindestens einen Würfel, der zählt?
   function hatPunkte(werte) {
+    if (istGrosseStrasse(werte)) return true;
     const zahl = zaehle(werte);
     if (zahl[1] > 0 || zahl[5] > 0) return true;
     for (let w = 2; w <= 6; w++) if (zahl[w] >= 3) return true;
@@ -95,10 +107,21 @@
       if (w >= 1 && w <= 6) gewaehlt[w]++;
     }
     if (!Array.isArray(auswahl)) auswahl = [];
+    // Die große Straße dieses Wurfs zuerst erkennen: Liegen alle sechs Zahlen
+    // 1 bis 6 ausgewählt (auch in Teilen nachgesichert), kommen alle sechs
+    // Würfel gemeinsam beiseite – unabhängig von der Reihenfolge.
+    const strasse = [];
+    for (let i = 0; i < WUERFEL; i++) {
+      if (!wurfGesichert[i] && (gesichert[i] || !wahr(auswahl[i]))) continue;
+      const w = wuerfel[i];
+      if (w >= 1 && w <= 6) strasse.push(w);
+    }
+    const istStrasse = istGrosseStrasse(strasse);
     for (let i = 0; i < WUERFEL; i++) {
       if (!wahr(auswahl[i]) || gesichert[i]) continue;
       const w = wuerfel[i];
-      if (w < 1 || w > 6 || !zaehlt(w, gewaehlt[w])) continue;
+      if (w < 1 || w > 6) continue;
+      if (!istStrasse && !zaehlt(w, gewaehlt[w])) continue;
       gesichert[i] = true;
       wurfGesichert[i] = true;
     }
@@ -135,6 +158,7 @@
     ZIEL: ZIEL,
     EINSTIEG: EINSTIEG,
     dreier: dreier,
+    istGrosseStrasse: istGrosseStrasse,
     zaehlt: zaehlt,
     zaehle: zaehle,
     punkte: punkte,

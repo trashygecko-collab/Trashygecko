@@ -2794,6 +2794,8 @@ let currentVGGame=null;
 let currentDameGame=null;
 let currentHalmaGame=null;
 let currentMinensucherGame=null;
+let currentPuzzle15Game=null;
+let currentSokobanGame=null;
 let currentMMGame=null;
 let currentMemoryGame=null;
 let currentPaareGame=null;
@@ -2821,6 +2823,7 @@ let currentTronGame=null;
 let currentBombermanGame=null;
 let currentBubbleGame=null;
 let currentSnakeGame=null;
+let currentAciaGame=null;
 let currentSchachGame=null;
 let currentGoGame=null;
 let currentBackgammonGame=null;
@@ -3010,7 +3013,7 @@ async function gameApiAction(gameId, action, data={}){
 // steht (siehe SUPPORTED_GAMES).
 const SPIEL_ABFRAGEN={
  tictactoe:()=>BRUECKE_TICTACTOE.refresh(), viergewinnt:()=>BRUECKE_VIERGEWINNT.refresh(),
- dame:()=>BRUECKE_DAME.refresh(), halma:()=>BRUECKE_HALMA.refresh(), minensucher:()=>BRUECKE_MINENSUCHER.refresh(), bejeweled:()=>BRUECKE_BEJEWELED.refresh(), samegame:()=>BRUECKE_SAMEGAME.refresh(), sudoku:()=>BRUECKE_SUDOKU.refresh(),
+ dame:()=>BRUECKE_DAME.refresh(), halma:()=>BRUECKE_HALMA.refresh(), minensucher:()=>BRUECKE_MINENSUCHER.refresh(), puzzle15:()=>BRUECKE_PUZZLE15.refresh(), sokoban:()=>BRUECKE_SOKOBAN.refresh(), bejeweled:()=>BRUECKE_BEJEWELED.refresh(), samegame:()=>BRUECKE_SAMEGAME.refresh(), sudoku:()=>BRUECKE_SUDOKU.refresh(),
  paare:refreshPaare, menschaerger:refreshMaen, kaesekaestche:refreshKaese,
  sim:refreshSim, tetris:refreshTetris, kalaha:refreshKalaha,
  streichholzspiel:refreshStreichholz, muehle:()=>BRUECKE_MUEHLE.refresh(), reversi:()=>BRUECKE_REVERSI.refresh(),
@@ -3019,7 +3022,7 @@ const SPIEL_ABFRAGEN={
  shipcrew:()=>BRUECKE_SHIPCREW.refresh(),
  schach:refreshSchach, chicago:()=>BRUECKE_CHICAGO.refresh(), go:()=>BRUECKE_GO.refresh(), backgammon:()=>BRUECKE_BACKGAMMON.refresh(),
  maumau:()=>BRUECKE_MAUMAU.refresh(), siebzehn:()=>BRUECKE_SIEBZEHN.refresh(), baccara:()=>BRUECKE_BACCARA.refresh(),
- schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
+ schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake, acia:refreshAcia,
  poker:()=>BRUECKE_POKER.refresh(),
  uno:()=>BRUECKE_UNO.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
  einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen,
@@ -3099,6 +3102,7 @@ function gameStateFor(gameId){
  if(gameId==="bomberman")return currentBombermanGame;
  if(gameId==="bubble")return currentBubbleGame;
  if(gameId==="snake")return currentSnakeGame;
+ if(gameId==="acia")return currentAciaGame;
  if(gameId==="schach")return currentSchachGame;
  if(gameId==="go")return currentGoGame;
  if(gameId==="backgammon")return currentBackgammonGame;
@@ -3119,6 +3123,8 @@ function gameStateFor(gameId){
  if(gameId==="doodlejump")return currentDoodleGame;
  if(gameId==="risiko")return currentRisikoGame;
  if(gameId==="minensucher")return currentMinensucherGame;
+ if(gameId==="puzzle15")return currentPuzzle15Game;
+ if(gameId==="sokoban")return currentSokobanGame;
  if(currentWuerfelGames[gameId])return currentWuerfelGames[gameId];
  if(gameId==="quizshow")return currentQuizGame;
  if(gameId==="tictactoe")return currentTTTGame;
@@ -3513,6 +3519,48 @@ async function refreshPong(players){
   addStatusButton("Neue Partie", async()=>{
    if(await gameApiAction("pong","reset")){
     openGame(gamePath("pong"), null, "online");
+   }
+  });
+ }
+}
+
+// Acia: Feld, Fahrzeuge, Blöcke, Punkte und Zeit führt der Server – beide sehen dieselbe Partie.
+async function refreshAcia(players){
+ let game=null;
+ try{
+  const response=await fetch("/api/acia?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!response.ok)throw Error();
+  game=(await response.json()).game;
+ }catch(e){
+  return;
+ }
+ currentAciaGame=game;
+ if(!game)return;
+ const namen=game.spieler.map(p=>p.name).join(" gegen ");
+ const meiner=game.du>=0;
+ const stand="P1 "+game.punkte[0]+" · P2 "+game.punkte[1];
+ if(game.status==="invited"){
+  tttStatus("Acia: "+namen+" – "+game.spieler.length+" von 2 Plätzen belegt.");
+  if(meiner){
+   addStatusButton("Spiel öffnen",()=>openGame(gamePath("acia"),null,"online"));
+  }else{
+   addStatusButton("Mitspielen",async()=>{
+    if(await gameApiAction("acia","join")){
+     openGame(gamePath("acia"),null,"online");
+    }
+   });
+  }
+  return;
+ }
+ if(game.status==="spiel"){
+  tttStatus("Acia läuft – Level "+game.level+", "+stand+".","acia");
+  return;
+ }
+ if(game.status==="ende"){
+  tttStatus("Acia beendet – "+(game.meldung||"")+" "+stand+".","acia");
+  addStatusButton("Neue Partie",async()=>{
+   if(await gameApiAction("acia","reset")){
+    openGame(gamePath("acia"),null,"online");
    }
   });
  }
@@ -5203,6 +5251,119 @@ const BRUECKE_MINENSUCHER = TGBruecke.anmelden({
  }
 });
 
+/* 15-Puzzle über die generische Brücke: Ein gemeinsames Brett, freie Züge
+   für beide. Die Seite zeigt den Stand über aktion("stand") und meldet ihre
+   Absichten als puzzle15:schieben / :stufe / :start / :neu. */
+const BRUECKE_PUZZLE15 = TGBruecke.anmelden({
+ id: "puzzle15", api: "/api/puzzle15", spielName: "Puzzle15", praefix: "puzzle15", statusId: "puzzle15",
+ takt: { spiel: 600 },
+ aktionen: {
+  create: { aktion: "create", daten: d => ({ stufe: d.stufe || "vier" }) },
+  beitreten: "join",
+  start: "start",
+  schieben: { aktion: "schieben", daten: d => ({ feld: Number(d.feld) }) },
+  stufe: { aktion: "stufe", daten: d => ({ stufe: d.stufe }) },
+  neu: "neu"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
+ vorStand: (api, game) => {
+  const meiner = game && (game.spieler || []).some(p => p.id === sessionID);
+  if (!meiner) return false;
+  api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: game.id || "" } });
+  return true;
+ },
+ stand: game => {
+  currentPuzzle15Game = game;
+  if (!game || !(game.spieler || []).some(p => p.id === sessionID)) return null;
+  return { spiel: game, ich: { id: sessionID } };
+ },
+ ohneStand: () => ({
+  text: "15-Puzzle: noch keine Partie im Raum.",
+  knoepfe: [{ text: "Partie eröffnen", ausfuehren: () => BRUECKE_PUZZLE15.senden("create", spielEinstellungen("puzzle15")) }]
+ }),
+ status: (game, ich) => {
+  if (game.status === "active") {
+   return "15-Puzzle läuft – " + (game.n || 4) + " × " + (game.n || 4) + " · " +
+    (game.zuege || 0) + " Züge" + (game.letzterName ? " · zuletzt " + game.letzterName : "") + ".";
+  }
+  if (game.status === "finished") {
+   return "15-Puzzle gelöst – gemeinsam in " + (game.zuege || 0) + " Zügen!";
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const liste = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("puzzle15"), null, "online") }];
+  if (game.status === "finished") liste.push({ text: "Neues Puzzle", ausfuehren: () => BRUECKE_PUZZLE15.senden("neu", {}) });
+  return liste;
+ },
+ lobbyStatus: game => "15-Puzzle: " + (game.spieler || []).length + " von 2 am Tisch – " + (game.n || 4) + " × " + (game.n || 4) + ".",
+ lobbyKnoepfe: (game, ich) => {
+  const meiner = (game.spieler || []).some(p => p.id === sessionID);
+  if (!meiner) return lobbyKnoepfe("puzzle15", null);
+  const knoepfe = [];
+  if (game.hostId === sessionID) knoepfe.push({ text: "Spiel starten", start: true, ausfuehren: () => BRUECKE_PUZZLE15.senden("start", {}) });
+  knoepfe.push({ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("puzzle15"), null, "online") });
+  return knoepfe;
+ }
+});
+
+const BRUECKE_SOKOBAN = TGBruecke.anmelden({
+ id: "sokoban", api: "/api/sokoban", spielName: "Sokoban", praefix: "sokoban", statusId: "sokoban",
+ takt: { spiel: 400 },
+ aktionen: {
+  create: { aktion: "create", daten: d => ({ level: Number(d.level) || 1 }) },
+  beitreten: "join",
+  start: "start",
+  richtung: { aktion: "richtung", daten: d => ({ x: Number(d.x), y: Number(d.y) }) },
+  level: { aktion: "level", daten: d => ({ level: Number(d.level) }) },
+  neu: "neu",
+  weiter: "weiter"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
+ vorStand: (api, game) => {
+  const meiner = game && (game.spieler || []).some(p => p.id === sessionID);
+  if (!meiner) return false;
+  api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: game.id || "" } });
+  return true;
+ },
+ stand: game => {
+  currentSokobanGame = game;
+  if (!game || !(game.spieler || []).some(p => p.id === sessionID)) return null;
+  return { spiel: game, ich: { id: sessionID } };
+ },
+ ohneStand: () => ({
+  text: "Sokoban: noch keine Partie im Raum.",
+  knoepfe: [{ text: "Partie eröffnen", ausfuehren: () => BRUECKE_SOKOBAN.senden("create", spielEinstellungen("sokoban")) }]
+ }),
+ status: game => {
+  if (game.status === "active") {
+   return "Sokoban läuft – Level " + (game.level || 1) + " · " +
+    (game.zuege || 0) + " Züge · " + (game.kisten || []).length + " Kisten" +
+    (game.letzterName ? " · zuletzt " + game.letzterName : "") + ".";
+  }
+  if (game.status === "finished") {
+   return game.text || ("Sokoban Level " + (game.level || 1) + " gemeinsam gelöst in " + (game.zuege || 0) + " Zügen!");
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const liste = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("sokoban"), null, "online") }];
+  if (game.status === "finished") liste.push({ text: "Nächstes Level", ausfuehren: () => BRUECKE_SOKOBAN.senden("weiter", {}) });
+  return liste;
+ },
+ lobbyStatus: game => "Sokoban: " + (game.spieler || []).length + " von 2 am Tisch – Level " + (game.level || 1) + ".",
+ lobbyKnoepfe: (game, ich) => {
+  const meiner = (game.spieler || []).some(p => p.id === sessionID);
+  if (!meiner) return lobbyKnoepfe("sokoban", null);
+  const knoepfe = [];
+  if (game.hostId === sessionID) knoepfe.push({ text: "Spiel starten", start: true, ausfuehren: () => BRUECKE_SOKOBAN.senden("start", {}) });
+  knoepfe.push({ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("sokoban"), null, "online") });
+  return knoepfe;
+ }
+});
+
 /* Domino über die generische Brücke: Die Seite führt ihre Partie selbst
    (eigener Takt, eigene Rufe an /api/domino). Die Brücke hält deshalb nur
    Statuszeile, Lobby und „Partie eröffnen“ und schiebt keinen Stand. */
@@ -5832,14 +5993,15 @@ const BRUECKE_GO = TGBruecke.anmelden({
 
 /* Bingo über die generische Brücke: Regeln, Startbildschirm und lokale Runde
    liegen im Spiel; der Connector hält Raum, Kennung, Lobby und Serverstand.
-   Absichten kommen als bingo:ziehen / :markieren / :bingo / :naechste /
-   :reset und die Lobby-Absichten als bingo:create / :beitreten / :start. Eine Marke zählt nur zwischen 1 und 75. */
+   Der Server zieht alle drei Sekunden automatisch; Absichten kommen als
+   bingo:markieren / :pause / :weiter / :naechste / :reset und die
+   Lobby-Absichten als bingo:create / :beitreten / :start. Eine Marke zählt
+   nur zwischen 1 und 75. */
 const BRUECKE_BINGO = TGBruecke.anmelden({
  id: "bingo", api: "/api/bingo", spielName: "Bingo", praefix: "bingo", statusId: "bingo",
  takt: { spiel: 1000 },
  aktionen: {
   create: "create", beitreten: "join", start: "start",
-  ziehen: "ziehen",
   markieren: {
    dynamisch: d => {
     const z = Number(d && d.zahl);
@@ -5847,7 +6009,7 @@ const BRUECKE_BINGO = TGBruecke.anmelden({
    },
    daten: d => ({ zahl: Number(d.zahl) })
   },
-  bingo: "bingo", naechste: "naechste", reset: "reset"
+  pause: "pause", weiter: "weiter", naechste: "naechste", reset: "reset"
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
  vorStand: (api, game) => {
@@ -5868,8 +6030,14 @@ const BRUECKE_BINGO = TGBruecke.anmelden({
  status: (game, ich, liste) => {
   if (game.status === "spiel") {
    const gezogen = Array.isArray(game.gezogen) ? game.gezogen.length : 0;
-   const dran = Array.isArray(game.spieler) ? game.spieler[game.zug] : null;
-   return "Bingo läuft – " + gezogen + " Zahlen gezogen, " + (dran ? dran.name : "jemand") + " zieht als Nächstes.";
+   const rest = typeof game.rest === "number" ? game.rest : (75 - gezogen);
+   if (game.pausiert) return "Bingo pausiert – " + gezogen + " Zahlen gezogen, " + rest + " übrig.";
+   return "Bingo läuft – " + gezogen + " Zahlen gezogen, " + rest + " übrig.";
+  }
+  if (game.status === "ende") {
+   const name = game.siegerName || ((Array.isArray(game.spieler) ? game.spieler.find(p => game.sieger && p.id === game.sieger) : null) || {}).name;
+   if (name) return "Bingo: " + name + " gewinnt.";
+   return game.note || "Bingo beendet.";
   }
   return game.note || "Bingo beendet.";
  },

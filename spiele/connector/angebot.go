@@ -146,6 +146,10 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.Snake; g != nil {
 			return g.Status, true
 		}
+	case "acia":
+		if g := r.Acia; g != nil {
+			return g.Status, true
+		}
 	case "sechsundsechzig":
 		if g := r.Sechsundsechzig; g != nil {
 			return g.Status, true
@@ -224,6 +228,14 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		}
 	case "minensucher":
 		if g := r.Minensucher; g != nil {
+			return g.Status, true
+		}
+	case "puzzle15":
+		if g := r.Puzzle15; g != nil {
+			return g.Status, true
+		}
+	case "sokoban":
+		if g := r.Sokoban; g != nil {
 			return g.Status, true
 		}
 	case "bejeweled":
@@ -756,6 +768,12 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 					input.Stufe = "anfaenger"
 				}
 				felder["variante"] = input.Variante
+				felder["stufe"] = input.Stufe
+			}
+			if spiel == "puzzle15" {
+				if input.Stufe == "" {
+					input.Stufe = "vier"
+				}
 				felder["stufe"] = input.Stufe
 			}
 			if spiel == "shipcrew" {

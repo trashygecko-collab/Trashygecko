@@ -9,325 +9,528 @@ import (
 	"time"
 )
 
-func TestBingoRegeln(t *testing.T) {
-	// Feste Saat: Karten, Startspieler und Züge sind bei jedem Lauf gleich.
-	bingoSaat.Store(1)
-	bingoZaehler.Store(0)
-	t.Cleanup(func() { bingoSaat.Store(0) })
+func bingoTestRaum(t *testing.T, code string) *Room {
+	t.Helper()
 	now := time.Now()
-	room := &Room{Code: "TG-BIN1", OwnerID: "a", OwnerName: "Anna", Name: roomTitle("Anna"),
+	room := &Room{
+		Code: code, OwnerID: "a", OwnerName: "Anna", Name: roomTitle("Anna"),
 		Created: now, LastActive: now,
 		Players: map[string]Player{
 			"a": {Name: "Anna", Token: "ta", Last: now, LastAction: now},
 			"b": {Name: "Ben", Token: "tb", Last: now, LastAction: now},
 			"c": {Name: "Cem", Token: "tc", Last: now, LastAction: now},
 		},
-		Mutes: map[string]time.Time{}, MsgTimes: map[string][]time.Time{}}
+		Mutes: map[string]time.Time{}, MsgTimes: map[string][]time.Time{},
+	}
 	mu.Lock()
-	rooms[room.Code] = room
+	rooms[code] = room
 	mu.Unlock()
-	defer func() { mu.Lock(); delete(rooms, room.Code); mu.Unlock() }()
+	t.Cleanup(func() {
+		mu.Lock()
+		delete(rooms, code)
+		mu.Unlock()
+	})
+	return room
+}
 
-	ruf := func(id, aktion string, koerper map[string]any) *httptest.ResponseRecorder {
-		if koerper == nil {
-			koerper = map[string]any{}
+func bingoRuf(t *testing.T, room *Room, id, aktion string, koerper map[string]any) *httptest.ResponseRecorder {
+	t.Helper()
+	if koerper == nil {
+		koerper = map[string]any{}
+	}
+	koerper["id"] = id
+	rumpf, _ := json.Marshal(koerper)
+	req := httptest.NewRequest(http.MethodPost,
+		mitToken(room.Code, id, "/api/bingo?room="+room.Code+"&action="+aktion),
+		strings.NewReader(string(rumpf)))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	withIdentity(http.HandlerFunc(bingoHandler)).ServeHTTP(rec, req)
+	return rec
+}
+
+func bingoSicht(t *testing.T, room *Room, id string) *BingoGame {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodGet,
+		mitToken(room.Code, id, "/api/bingo?room="+room.Code+"&id="+id), nil)
+	rec := httptest.NewRecorder()
+	withIdentity(http.HandlerFunc(bingoHandler)).ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("Sicht %s: %d %s", id, rec.Code, rec.Body.String())
+	}
+	var antwort struct {
+		Game *BingoGame `json:"game"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &antwort); err != nil {
+		t.Fatalf("Sicht %s lesen: %v", id, err)
+	}
+	return antwort.Game
+}
+
+func bingoEigener(g *BingoGame, id string) BingoSpieler {
+	for _, s := range g.Spieler {
+		if s.ID == id {
+			return s
 		}
-		koerper["id"] = id
-		rumpf, _ := json.Marshal(koerper)
-		req := httptest.NewRequest(http.MethodPost, mitToken(room.Code, id, "/api/bingo?room="+room.Code+"&action="+aktion), strings.NewReader(string(rumpf)))
-		req.Header.Set("Content-Type", "application/json")
-		rec := httptest.NewRecorder()
-		withIdentity(http.HandlerFunc(bingoHandler)).ServeHTTP(rec, req)
-		return rec
 	}
-	sicht := func(id string) *BingoGame {
-		req := httptest.NewRequest(http.MethodGet, mitToken(room.Code, id, "/api/bingo?room="+room.Code+"&id="+id), nil)
-		rec := httptest.NewRecorder()
-		withIdentity(http.HandlerFunc(bingoHandler)).ServeHTTP(rec, req)
-		var antwort struct {
-			Game *BingoGame `json:"game"`
-		}
-		_ = json.Unmarshal(rec.Body.Bytes(), &antwort)
-		return antwort.Game
-	}
+	return BingoSpieler{}
+}
 
-	if r := ruf("a", "create", nil); r.Code != http.StatusOK {
-		t.Fatalf("create: %d %s", r.Code, r.Body.String())
-	}
-	ruf("b", "join", nil)
-	ruf("c", "join", nil)
-	// Der Gastgeber startet sofort; niemand bestätigt vorher.
-	if r := ruf("a", "start", nil); r.Code != http.StatusOK {
-		t.Fatalf("start: %d %s", r.Code, r.Body.String())
-	}
-
-	g := sicht("a")
-	if g.Status != "spiel" || g.Runde != 1 || len(g.Spieler) != 3 {
-		t.Fatalf("Start: status=%s runde=%d spieler=%d", g.Status, g.Runde, len(g.Spieler))
-	}
-	if g.Rest != 75 || len(g.Gezogen) != 0 {
-		t.Fatalf("Start mit gezogenen Zahlen: rest=%d gezogen=%d", g.Rest, len(g.Gezogen))
-	}
-
-	// Karte: 25 Felder, Mitte frei, je Spalte der richtige Bereich, keine Doppelten.
-	eigene := g.Spieler[0]
-	if len(eigene.Karte) != bingoFeld || eigene.Karte[bingoFrei] != 0 {
-		t.Fatalf("Karte unvollständig: %v", eigene.Karte)
+func bingoKartePruefen(t *testing.T, wer string, karte []int) {
+	t.Helper()
+	if len(karte) != bingoFeld {
+		t.Fatalf("%s: Karte hat %d Felder, erwartet %d", wer, len(karte), bingoFeld)
 	}
 	gesehen := map[int]bool{}
-	for feld, zahl := range eigene.Karte {
-		if feld == bingoFrei {
-			continue
-		}
-		spalte := feld % 5
-		if zahl < spalte*bingoSpalten+1 || zahl > spalte*bingoSpalten+bingoSpalten {
-			t.Fatalf("Zahl %d passt nicht in Spalte %d", zahl, spalte)
+	for _, zahl := range karte {
+		if zahl < 1 || zahl > bingoMaxZahl {
+			t.Fatalf("%s: Zahl %d außerhalb von 1–%d", wer, zahl, bingoMaxZahl)
 		}
 		if gesehen[zahl] {
-			t.Fatalf("Zahl %d doppelt auf der Karte", zahl)
+			t.Fatalf("%s: Zahl %d doppelt auf der Karte", wer, zahl)
 		}
 		gesehen[zahl] = true
 	}
-	if eigene.Anzahl != 1 || eigene.Linien != 0 {
-		t.Fatalf("ungemarkte Karte: anzahl=%d linien=%d", eigene.Anzahl, eigene.Linien)
+}
+
+func bingoTestUhr(t *testing.T, saat int64) *time.Time {
+	t.Helper()
+	alt := bingoJetzt
+	altSaat := bingoSaat.Load()
+	altZaehler := bingoZaehler.Load()
+	jetzt := time.Now().Add(time.Hour).Truncate(time.Second)
+	bingoJetzt = func() time.Time { return jetzt }
+	bingoSaat.Store(saat)
+	bingoZaehler.Store(0)
+	t.Cleanup(func() {
+		bingoJetzt = alt
+		bingoSaat.Store(altSaat)
+		bingoZaehler.Store(altZaehler)
+	})
+	return &jetzt
+}
+
+func TestBingoRegeln(t *testing.T) {
+	jetzt := bingoTestUhr(t, 1)
+	room := bingoTestRaum(t, "TG-BIN1")
+
+	if r := bingoRuf(t, room, "a", "create", nil); r.Code != http.StatusOK {
+		t.Fatalf("create: %d %s", r.Code, r.Body.String())
 	}
-	// Fremde Karten bleiben verborgen.
-	if len(g.Spieler[1].Karte) != 0 || len(g.Spieler[1].Markiert) != 0 {
-		t.Fatalf("fremde Karte sichtbar: %v", g.Spieler[1].Karte)
+	if r := bingoRuf(t, room, "b", "join", nil); r.Code != http.StatusOK {
+		t.Fatalf("join b: %d %s", r.Code, r.Body.String())
 	}
-	if fremd := sicht("b"); len(fremd.Spieler[0].Karte) != 0 || len(fremd.Spieler[1].Karte) != bingoFeld {
-		t.Fatal("Ansicht liefert die falsche Karte")
+	if r := bingoRuf(t, room, "c", "join", nil); r.Code != http.StatusOK {
+		t.Fatalf("join c: %d %s", r.Code, r.Body.String())
+	}
+	if r := bingoRuf(t, room, "a", "start", nil); r.Code != http.StatusOK {
+		t.Fatalf("start: %d %s", r.Code, r.Body.String())
 	}
 
-	// Nur wer dran ist, zieht.
-	dran := g.Spieler[g.Zug].ID
-	anderer := ""
-	for _, s := range g.Spieler {
-		if s.ID != dran {
-			anderer = s.ID
+	g := bingoSicht(t, room, "a")
+	if g == nil || g.Status != "spiel" || g.Runde != 1 || len(g.Spieler) != 3 {
+		t.Fatalf("Start: %+v", g)
+	}
+	if g.Ziel != "eins" || len(g.Gezogen) != 0 || g.Rest != bingoMaxZahl {
+		t.Fatalf("Startzustand: ziel=%q gezogen=%d rest=%d", g.Ziel, len(g.Gezogen), g.Rest)
+	}
+	if g.Pausiert || g.NaechsteZeit != jetzt.Add(bingoTakt).UnixMilli() {
+		t.Fatalf("Takt nach Start: pausiert=%v naechste=%d erwartet=%d", g.Pausiert, g.NaechsteZeit, jetzt.Add(bingoTakt).UnixMilli())
+	}
+
+	// Karten: 25 verschiedene Zahlen 1–75, je Spieler eine eigene, fremde Karten geheim.
+	karten := map[string][]int{}
+	for _, id := range []string{"a", "b", "c"} {
+		sicht := bingoSicht(t, room, id)
+		eigene := bingoEigener(sicht, id)
+		bingoKartePruefen(t, id, eigene.Karte)
+		karten[id] = eigene.Karte
+		if eigene.Anzahl != 0 || eigene.Linien != 0 || eigene.Gewonnen {
+			t.Fatalf("%s: frischer Stand falsch: %+v", id, eigene)
+		}
+		for _, s := range sicht.Spieler {
+			if s.ID != id && len(s.Karte) != 0 {
+				t.Fatalf("%s sieht fremde Karte von %s", id, s.ID)
+			}
 		}
 	}
-	if r := ruf(anderer, "ziehen", nil); r.Code != http.StatusConflict {
-		t.Fatalf("fremdes Ziehen: %d", r.Code)
-	}
-	if r := ruf(dran, "ziehen", nil); r.Code != http.StatusOK {
-		t.Fatalf("ziehen: %d %s", r.Code, r.Body.String())
-	}
-	g = sicht("a")
-	if len(g.Gezogen) != 1 || g.Rest != 74 {
-		t.Fatalf("nach dem Ziehen: gezogen=%d rest=%d", len(g.Gezogen), g.Rest)
-	}
-	gezogen := append([]int(nil), g.Gezogen...)
-
-	// Markieren: nur Zahlen der eigenen Karte, Mittelfeld nicht.
-	if r := ruf("a", "markieren", map[string]any{"zahl": 999}); r.Code != http.StatusConflict {
-		t.Fatalf("fremde Zahl markiert: %d", r.Code)
-	}
-	meine := sicht("a").Spieler[0]
-	if r := ruf("a", "markieren", map[string]any{"zahl": meine.Karte[0]}); r.Code != http.StatusOK {
-		t.Fatalf("markieren: %d %s", r.Code, r.Body.String())
-	}
-	// Zurücknehmen geht auch.
-	if r := ruf("a", "markieren", map[string]any{"zahl": meine.Karte[0]}); r.Code != http.StatusOK {
-		t.Fatalf("Marke zurücknehmen: %d", r.Code)
-	}
-	if sicht("a").Spieler[0].Anzahl != 1 {
-		t.Fatal("Marke blieb stehen")
-	}
-
-	// Volle erste Reihe ohne die fünfte gezogene Zahl: Bingo gilt nicht.
-	reihe := meine.Karte[0:5]
-	for _, zahl := range reihe {
-		if r := ruf("a", "markieren", map[string]any{"zahl": zahl}); r.Code != http.StatusOK {
-			t.Fatalf("Reihe markieren (%d): %d", zahl, r.Code)
+	for _, paar := range [][2]string{{"a", "b"}, {"a", "c"}, {"b", "c"}} {
+		if bingoKartenGleich(karten[paar[0]], karten[paar[1]]) {
+			t.Fatalf("%s und %s haben dieselbe Karte", paar[0], paar[1])
 		}
 	}
-	// Die Meldung gilt nicht: der Fehlgriff steht im Spielstand, die Antwort
-	// bleibt erfolgreich (der Zug ist angekommen, nur daneben).
-	rec := ruf("a", "bingo", nil)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("Bingo ohne gezogene Zahl: %d %s", rec.Code, rec.Body.String())
+
+	// Vor Ablauf der drei Sekunden wird nicht gezogen.
+	*jetzt = jetzt.Add(bingoTakt - time.Millisecond)
+	if g = bingoSicht(t, room, "a"); len(g.Gezogen) != 0 {
+		t.Fatalf("zu früh gezogen: %v", g.Gezogen)
 	}
-	if !strings.Contains(rec.Body.String(), "wurde noch nicht gezogen") {
-		t.Fatalf("falscher Grund: %s", rec.Body.String())
+	// Bei genau drei Sekunden: eine Zahl, bei allen gleich.
+	*jetzt = jetzt.Add(time.Millisecond)
+	ga := bingoSicht(t, room, "a")
+	gb := bingoSicht(t, room, "b")
+	if len(ga.Gezogen) != 1 || ga.Rest != 74 {
+		t.Fatalf("erste Ziehung: gezogen=%d rest=%d", len(ga.Gezogen), ga.Rest)
 	}
-	verpasst := sicht("a").Spieler[0]
-	if !verpasst.Verpasst || verpasst.Fehlgriff != 1 {
-		t.Fatalf("Fehlgriff nicht vermerkt: verpasst=%v fehlgriff=%d", verpasst.Verpasst, verpasst.Fehlgriff)
+	if !reflectIntsEqual(ga.Gezogen, gb.Gezogen) {
+		t.Fatalf("Spieler sehen verschiedene Ziehungen: a=%v b=%v", ga.Gezogen, gb.Gezogen)
 	}
-	// Wer daneben ruft, ist für die Runde gesperrt – auch mit gültiger Reihe.
-	if r := ruf("a", "bingo", nil); r.Code != http.StatusConflict {
-		t.Fatalf("zweiter Versuch nach Fehlgriff: %d", r.Code)
+	erste := append([]int{}, ga.Gezogen...)
+
+	// 2999 ms später keine neue Zahl, nach 3000 ms die zweite.
+	*jetzt = jetzt.Add(bingoTakt - time.Millisecond)
+	if g = bingoSicht(t, room, "b"); len(g.Gezogen) != 1 {
+		t.Fatalf("verfrühte zweite Ziehung: %v", g.Gezogen)
+	}
+	*jetzt = jetzt.Add(time.Millisecond)
+	g = bingoSicht(t, room, "a")
+	if len(g.Gezogen) != 2 {
+		t.Fatalf("zweite Ziehung fehlt: %v", g.Gezogen)
+	}
+	if g.Gezogen[0] != erste[0] || g.Gezogen[1] < 1 || g.Gezogen[1] > bingoMaxZahl || g.Gezogen[0] == g.Gezogen[1] {
+		t.Fatalf("Ziehungen nicht eindeutig: %v", g.Gezogen)
+	}
+	if b := bingoSicht(t, room, "c"); !reflectIntsEqual(g.Gezogen, b.Gezogen) || b.Rest != 73 {
+		t.Fatalf("c sieht anderen Stand: %v / rest=%d", b.Gezogen, b.Rest)
 	}
 
-	// Bis alle fünf Zahlen der Reihe gezogen sind, zieht reihum jeder.
-	for i := 0; i < 200; i++ {
-		g = sicht("a")
+	// Markieren: nur eigene Karte, nur gezogene Zahlen.
+	ich := bingoEigener(g, "a")
+	aufKarte := map[int]bool{}
+	for _, z := range ich.Karte {
+		aufKarte[z] = true
+	}
+	nichtAufKarte := 0
+	for z := 1; z <= bingoMaxZahl; z++ {
+		if !aufKarte[z] {
+			nichtAufKarte = z
+			break
+		}
+	}
+	if r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": nichtAufKarte}); r.Code != http.StatusConflict {
+		t.Fatalf("fremde Karten-Zahl markiert: %d %s", r.Code, r.Body.String())
+	}
+	nichtGezogen := 0
+	for _, z := range ich.Karte {
+		if !enthaeltZahl(g.Gezogen, z) {
+			nichtGezogen = z
+			break
+		}
+	}
+	if nichtGezogen == 0 {
+		t.Fatal("Testannahme verletzt: alle Kartenzahlen schon gezogen")
+	}
+	if r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": nichtGezogen}); r.Code != http.StatusConflict || !strings.Contains(r.Body.String(), "noch nicht gezogen") {
+		t.Fatalf("nicht gezogene Zahl markiert: %d %s", r.Code, r.Body.String())
+	}
+
+	// Bis mindestens eine Kartenzahl von A gezogen ist, weiter im Takt ziehen.
+	treffer := 0
+	for i := 0; i < 60; i++ {
+		g = bingoSicht(t, room, "a")
 		if g.Status != "spiel" {
 			break
 		}
-		alle := true
-		for _, zahl := range reihe {
-			if !enthaeltZahl(g.Gezogen, zahl) {
-				alle = false
-			}
-		}
-		if alle {
-			break
-		}
-		ruf(g.Spieler[g.Zug].ID, "ziehen", nil)
-	}
-	g = sicht("a")
-	if g.Status != "spiel" {
-		t.Fatalf("Runde endete zu früh: %s", g.Note)
-	}
-	for _, zahl := range reihe {
-		if !enthaeltZahl(g.Gezogen, zahl) {
-			t.Fatalf("Reihe nicht komplett gezogen: %v / %v", reihe, g.Gezogen)
-		}
-	}
-	// „a" war gesperrt; also gewinnt jemand anders mit seiner eigenen Reihe.
-	gewinner := ""
-	for _, s := range g.Spieler {
-		if s.ID == "a" {
-			continue
-		}
-		ei := sicht(s.ID)
-		var ich BingoSpieler
-		for _, x := range ei.Spieler {
-			if x.ID == s.ID {
-				ich = x
-			}
-		}
-		for zeile := 0; zeile < 5; zeile++ {
-			fertig := true
-			for _, zahl := range ich.Karte[zeile*5 : zeile*5+5] {
-				if !enthaeltZahl(ei.Gezogen, zahl) {
-					fertig = false
-				}
-			}
-			if !fertig {
-				continue
-			}
-			for _, zahl := range ich.Karte[zeile*5 : zeile*5+5] {
-				ruf(s.ID, "markieren", map[string]any{"zahl": zahl})
-			}
-			if r := ruf(s.ID, "bingo", nil); r.Code == http.StatusOK {
-				gewinner = s.ID
-			}
-			break
-		}
-		if gewinner != "" {
-			break
-		}
-	}
-	if gewinner == "" {
-		// Keine komplette Reihe bei den anderen: weiter ziehen, bis eine da ist.
-		for i := 0; i < 400 && gewinner == ""; i++ {
-			g = sicht("a")
-			if g.Status != "spiel" {
+		for _, z := range ich.Karte {
+			if enthaeltZahl(g.Gezogen, z) {
+				treffer = z
 				break
 			}
-			ruf(g.Spieler[g.Zug].ID, "ziehen", nil)
-			g = sicht("a")
-			for _, s := range g.Spieler {
-				if s.ID == "a" || s.Verpasst {
-					continue
-				}
-				ei := sicht(s.ID)
-				var ich BingoSpieler
-				for _, x := range ei.Spieler {
-					if x.ID == s.ID {
-						ich = x
-					}
-				}
-				for zeile := 0; zeile < 5; zeile++ {
-					fertig := true
-					for _, zahl := range ich.Karte[zeile*5 : zeile*5+5] {
-						if !enthaeltZahl(ei.Gezogen, zahl) {
-							fertig = false
-						}
-					}
-					if !fertig {
-						continue
-					}
-					for _, zahl := range ich.Karte[zeile*5 : zeile*5+5] {
-						ruf(s.ID, "markieren", map[string]any{"zahl": zahl})
-					}
-					if r := ruf(s.ID, "bingo", nil); r.Code == http.StatusOK {
-						gewinner = s.ID
-					}
-					break
-				}
-			}
+		}
+		if treffer != 0 {
+			break
+		}
+		*jetzt = jetzt.Add(bingoTakt)
+	}
+	if treffer == 0 {
+		t.Fatal("keine Kartenzahl von A gezogen")
+	}
+	if r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": treffer}); r.Code != http.StatusOK {
+		t.Fatalf("eigene gezogene Zahl markieren: %d %s", r.Code, r.Body.String())
+	}
+	if sichtA, sichtB := bingoSicht(t, room, "a"), bingoSicht(t, room, "b"); bingoEigener(sichtA, "a").Anzahl != 1 ||
+		!reflectIntsEqual(bingoEigener(sichtA, "a").Markiert, []int{treffer}) ||
+		bingoEigener(sichtB, "b").Anzahl != 0 || len(bingoEigener(sichtB, "a").Markiert) != 0 {
+		t.Fatalf("Markierung nicht getrennt: a=%+v b=%+v", bingoEigener(sichtA, "a"), bingoEigener(sichtB, "b"))
+	}
+	// Nochmal tippen entfernt die Markierung wieder.
+	if r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": treffer}); r.Code != http.StatusOK {
+		t.Fatalf("Markierung entfernen: %d %s", r.Code, r.Body.String())
+	}
+	if sicht := bingoSicht(t, room, "a"); bingoEigener(sicht, "a").Anzahl != 0 {
+		t.Fatal("Markierung blieb stehen")
+	}
+
+	// Pause: Ziehung steht, Markierungen bleiben möglich, Restzeit bleibt erhalten.
+	*jetzt = jetzt.Add(500 * time.Millisecond)
+	if r := bingoRuf(t, room, "b", "pause", nil); r.Code != http.StatusOK {
+		t.Fatalf("pause: %d %s", r.Code, r.Body.String())
+	}
+	g = bingoSicht(t, room, "a")
+	if !g.Pausiert || g.NaechsteZeit != 0 || g.RestMs <= 0 || g.RestMs > bingoTakt.Milliseconds() {
+		t.Fatalf("Pause nicht gesetzt: pausiert=%v naechste=%d rest=%d", g.Pausiert, g.NaechsteZeit, g.RestMs)
+	}
+	anzahlVorPause := len(g.Gezogen)
+	restMs := g.RestMs
+	*jetzt = jetzt.Add(30 * time.Second)
+	if g = bingoSicht(t, room, "a"); len(g.Gezogen) != anzahlVorPause || !g.Pausiert {
+		t.Fatalf("während Pause wurde gezogen: %v", g.Gezogen)
+	}
+	// Während der Pause kann A weiter markieren (gezogene Zahl auf eigener Karte).
+	markeWaehrendPause := 0
+	for _, z := range ich.Karte {
+		if enthaeltZahl(g.Gezogen, z) {
+			markeWaehrendPause = z
+			break
 		}
 	}
-	if gewinner == "" {
-		t.Fatal("niemand konnte Bingo melden")
+	if r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": markeWaehrendPause}); r.Code != http.StatusOK {
+		t.Fatalf("Markieren während Pause: %d %s", r.Code, r.Body.String())
 	}
-	g = sicht("a")
-	if g.Status != "ende" || g.Sieger != gewinner {
-		t.Fatalf("Ende: status=%s sieger=%s erwartet=%s", g.Status, g.Sieger, gewinner)
+	// Fortsetzen: die Restzeit läuft weiter, nicht wieder volle drei Sekunden.
+	if r := bingoRuf(t, room, "a", "weiter", nil); r.Code != http.StatusOK {
+		t.Fatalf("weiter: %d %s", r.Code, r.Body.String())
 	}
-	if len(gezogen) != 1 {
-		t.Fatalf("gezogene Zahlen verändert: %v", gezogen)
+	g = bingoSicht(t, room, "a")
+	if g.Pausiert || g.NaechsteZeit != jetzt.UnixMilli()+restMs {
+		t.Fatalf("Fortsetzen falsch: pausiert=%v naechste=%d erwartet=%d", g.Pausiert, g.NaechsteZeit, jetzt.UnixMilli()+restMs)
 	}
-
-	// Nächste Runde: neue Karten, leere Ziehung, Runde 2.
-	if r := ruf(gewinner, "naechste", nil); r.Code != http.StatusOK {
-		t.Fatalf("naechste: %d %s", r.Code, r.Body.String())
+	*jetzt = jetzt.Add(time.Duration(restMs-1) * time.Millisecond)
+	if g = bingoSicht(t, room, "a"); len(g.Gezogen) != anzahlVorPause {
+		t.Fatalf("zu früh nach Pause gezogen: %v", g.Gezogen)
 	}
-	g = sicht("a")
-	if g.Status != "spiel" || g.Runde != 2 || len(g.Gezogen) != 0 || g.Rest != 75 {
-		t.Fatalf("Runde 2: status=%s runde=%d gezogen=%d rest=%d", g.Status, g.Runde, len(g.Gezogen), g.Rest)
+	*jetzt = jetzt.Add(time.Millisecond)
+	if g = bingoSicht(t, room, "a"); g.Status == "spiel" && len(g.Gezogen) != anzahlVorPause+1 {
+		t.Fatalf("nach Pause keine Ziehung: %v", g.Gezogen)
 	}
-	if g.Spieler[0].Verpasst || g.Spieler[0].Anzahl != 1 || g.Spieler[0].Linien != 0 {
-		t.Fatalf("Karte der neuen Runde nicht frisch: %+v", g.Spieler[0])
-	}
-
-	// Alle Meldungen daneben: die Runde endet ohne Sieger.
-	for _, id := range []string{"a", "b", "c"} {
-		if r := ruf(id, "bingo", nil); r.Code != http.StatusOK {
-			t.Fatalf("Bingo ohne Marken (%s): %d %s", id, r.Code, r.Body.String())
-		}
-	}
-	g = sicht("a")
-	if g.Status != "ende" || g.Sieger != "" {
-		t.Fatalf("Runde ohne Sieger: status=%s sieger=%q", g.Status, g.Sieger)
+	if g = bingoSicht(t, room, "b"); g == nil || g.Status != "ende" && len(g.Gezogen) != anzahlVorPause+1 {
+		t.Fatalf("B sieht nach Pause anderen Stand: %+v", g)
 	}
 
-	// Verlassen nimmt den Platz, der letzte beendet die Runde.
-	if drin, fertig, rest := bingoRemoveSeat(room.Bingo, "c", "Cem"); !drin || fertig || rest != 2 {
+	// Verlassen und Aufräumen beschädigen den Raum nicht.
+	mu.Lock()
+	aktuell := rooms[room.Code].Bingo
+	mu.Unlock()
+	if drin, fertig, rest := bingoRemoveSeat(aktuell, "c", "Cem"); !drin || fertig || rest != 2 {
 		t.Fatalf("Cem raus: drin=%v fertig=%v rest=%d", drin, fertig, rest)
 	}
-	if drin, fertig, rest := bingoRemoveSeat(room.Bingo, "b", "Ben"); !drin || !fertig || rest != 1 {
+	if drin, fertig, rest := bingoRemoveSeat(aktuell, "b", "Ben"); !drin || !fertig || rest != 1 {
 		t.Fatalf("Ben raus: drin=%v fertig=%v rest=%d", drin, fertig, rest)
 	}
-	// Aufräumen durch den Gastgeber.
-	if r := ruf("a", "reset", nil); r.Code != http.StatusOK {
-		t.Fatalf("reset: %d", r.Code)
+	if r := bingoRuf(t, room, "a", "reset", nil); r.Code != http.StatusOK {
+		t.Fatalf("reset: %d %s", r.Code, r.Body.String())
 	}
-	if sicht("a") != nil {
-		t.Fatal("Runde blieb stehen")
+	if sicht := bingoSicht(t, room, "a"); sicht != nil {
+		t.Fatal("Runde blieb nach reset stehen")
 	}
-	t.Logf("OK: Karten geprüft, Ziehen/Markieren/Bingo, Sieg durch %s, Runde ohne Sieger, Verlassen", gewinner)
+}
+
+func reflectIntsEqual(a, b []int) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func TestBingoGewinnArtenUndNeueRunden(t *testing.T) {
+	arten := []struct {
+		name  string
+		linie []int
+	}{
+		{"waagerecht", []int{0, 1, 2, 3, 4}},
+		{"senkrecht", []int{0, 5, 10, 15, 20}},
+		{"diagonal", []int{0, 6, 12, 18, 24}},
+	}
+	for idx, art := range arten {
+		t.Run(art.name, func(t *testing.T) {
+			jetzt := bingoTestUhr(t, int64(200+idx))
+			room := bingoTestRaum(t, "TG-BIN-"+strings.ToUpper(art.name))
+			// Nur zwei Spieler für die Gewinnprüfung; Cem bleibt als Dritter draußen.
+			mu.Lock()
+			delete(room.Players, "c")
+			mu.Unlock()
+			if r := bingoRuf(t, room, "a", "create", nil); r.Code != http.StatusOK {
+				t.Fatalf("create: %d %s", r.Code, r.Body.String())
+			}
+			if r := bingoRuf(t, room, "b", "join", nil); r.Code != http.StatusOK {
+				t.Fatalf("join: %d %s", r.Code, r.Body.String())
+			}
+			if r := bingoRuf(t, room, "a", "start", nil); r.Code != http.StatusOK {
+				t.Fatalf("start: %d %s", r.Code, r.Body.String())
+			}
+			vorher := bingoSicht(t, room, "a")
+			karteA := bingoEigener(vorher, "a").Karte
+			karteB := bingoEigener(bingoSicht(t, room, "b"), "b").Karte
+			ziele := make([]int, len(art.linie))
+			for i, feld := range art.linie {
+				ziele[i] = karteA[feld]
+			}
+
+			// Im Takt ziehen, bis alle fünf Zahlen der gewählten Linie gezogen sind.
+			g := vorher
+			for {
+				alle := true
+				for _, z := range ziele {
+					if !enthaeltZahl(g.Gezogen, z) {
+						alle = false
+						break
+					}
+				}
+				if alle {
+					break
+				}
+				if g.Status != "spiel" {
+					t.Fatalf("Runde endete vor der Gewinnlinie: %s", g.Note)
+				}
+				*jetzt = jetzt.Add(bingoTakt)
+				g = bingoSicht(t, room, "a")
+			}
+			if g.Status != "spiel" {
+				t.Fatalf("Runde schon vor dem Markieren beendet: %s", g.Note)
+			}
+			for i, zahl := range ziele {
+				r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": zahl})
+				if r.Code != http.StatusOK {
+					t.Fatalf("Zielzahl %d markieren: %d %s", zahl, r.Code, r.Body.String())
+				}
+				if i < len(ziele)-1 {
+					if zwischen := bingoSicht(t, room, "a"); zwischen.Status != "spiel" {
+						t.Fatalf("Sieg zu früh nach %d Marken: %s", i+1, zwischen.Note)
+					}
+				}
+			}
+			// Der Sieg wird beim letzten Feld ausgelöst und ist für beide gleich.
+			ga, gb := bingoSicht(t, room, "a"), bingoSicht(t, room, "b")
+			if ga.Status != "ende" || ga.Sieger != "a" || ga.SiegerName != "Anna" {
+				t.Fatalf("Sieg falsch: status=%s sieger=%q name=%q note=%q", ga.Status, ga.Sieger, ga.SiegerName, ga.Note)
+			}
+			if gb.Status != "ende" || gb.Sieger != "a" || gb.SiegerName != "Anna" {
+				t.Fatalf("B sieht Sieg nicht: status=%s sieger=%q name=%q", gb.Status, gb.Sieger, gb.SiegerName)
+			}
+			if !bingoEigener(ga, "a").Gewonnen || bingoEigener(gb, "b").Gewonnen {
+				t.Fatalf("Gewonnen-Zustand falsch: a=%v b=%v", bingoEigener(ga, "a").Gewonnen, bingoEigener(gb, "b").Gewonnen)
+			}
+			if !reflectIntsEqual(ga.Gezogen, gb.Gezogen) {
+				t.Fatalf("Ziehungen nach Sieg verschieden: %v / %v", ga.Gezogen, gb.Gezogen)
+			}
+
+			// Nach dem Sieg wird nicht weitergezogen und nicht mehr markiert.
+			anzahlGezogen := len(ga.Gezogen)
+			*jetzt = jetzt.Add(bingoTakt * 3)
+			if nach := bingoSicht(t, room, "a"); len(nach.Gezogen) != anzahlGezogen || nach.Status != "ende" {
+				t.Fatalf("nach Sieg weitergezogen: %v", nach.Gezogen)
+			}
+			if r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": ziele[0]}); r.Code != http.StatusConflict {
+				t.Fatalf("Markieren nach Sieg: %d %s", r.Code, r.Body.String())
+			}
+			if r := bingoRuf(t, room, "a", "bingo", nil); r.Code != http.StatusBadRequest {
+				t.Fatalf("alter Bingo-Ruf muss abgelehnt werden: %d %s", r.Code, r.Body.String())
+			}
+			if r := bingoRuf(t, room, "a", "ziehen", nil); r.Code != http.StatusBadRequest {
+				t.Fatalf("altes manuelles Ziehen muss abgelehnt werden: %d %s", r.Code, r.Body.String())
+			}
+
+			// Neue Runde setzt Karten, Ziehungen, Marken, Sieger, Pause und Takt zurück.
+			if r := bingoRuf(t, room, "b", "naechste", nil); r.Code != http.StatusOK {
+				t.Fatalf("naechste: %d %s", r.Code, r.Body.String())
+			}
+			neu := bingoSicht(t, room, "a")
+			if neu.Status != "spiel" || neu.Runde != 2 || len(neu.Gezogen) != 0 || neu.Rest != bingoMaxZahl ||
+				neu.Sieger != "" || neu.SiegerName != "" || neu.Pausiert || neu.NaechsteZeit != jetzt.Add(bingoTakt).UnixMilli() {
+				t.Fatalf("neue Runde falsch: %+v", neu)
+			}
+			for _, id := range []string{"a", "b"} {
+				sicht := bingoSicht(t, room, id)
+				eigene := bingoEigener(sicht, id)
+				bingoKartePruefen(t, id+" Runde 2", eigene.Karte)
+				if eigene.Anzahl != 0 || eigene.Linien != 0 || eigene.Gewonnen || len(eigene.Markiert) != 0 {
+					t.Fatalf("%s Runde 2 nicht frisch: %+v", id, eigene)
+				}
+				alt := karteA
+				if id == "b" {
+					alt = karteB
+				}
+				if bingoKartenGleich(alt, eigene.Karte) {
+					t.Fatalf("%s hat in Runde 2 dieselbe Karte wie vorher", id)
+				}
+			}
+			if bingoKartenGleich(bingoEigener(bingoSicht(t, room, "a"), "a").Karte,
+				bingoEigener(bingoSicht(t, room, "b"), "b").Karte) {
+				t.Fatal("Runde 2: beide Spieler haben dieselbe Karte")
+			}
+
+			// Ohne Markierungen läuft die Runde bis alle 75 Zahlen gezogen sind und endet ohne Sieger.
+			vorRunde := neu.Runde
+			for i := 0; i < bingoMaxZahl; i++ {
+				*jetzt = jetzt.Add(bingoTakt)
+				gesehen := bingoSicht(t, room, "a")
+				if i == bingoMaxZahl-1 {
+					// Nach der 75. Zahl: kurze Gnadenfrist zum Fertigmarkieren, noch kein Ende.
+					if gesehen.Status != "spiel" || gesehen.Sieger != "" {
+						t.Fatalf("75. Ziehung beendet zu früh: status=%s sieger=%q note=%q", gesehen.Status, gesehen.Sieger, gesehen.Note)
+					}
+					if len(gesehen.Gezogen) != bingoMaxZahl {
+						t.Fatalf("nicht alle 75 gezogen: %d", len(gesehen.Gezogen))
+					}
+					alle := map[int]bool{}
+					for _, z := range gesehen.Gezogen {
+						if z < 1 || z > bingoMaxZahl || alle[z] {
+							t.Fatalf("Ziehungsliste ungültig: %v", gesehen.Gezogen)
+						}
+						alle[z] = true
+					}
+					if len(alle) != bingoMaxZahl || gesehen.Rest != 0 {
+						t.Fatalf("Ziehungsmenge unvollständig: %d rest=%d", len(alle), gesehen.Rest)
+					}
+					if b := bingoSicht(t, room, "b"); !reflectIntsEqual(b.Gezogen, gesehen.Gezogen) || b.Status != "spiel" {
+						t.Fatalf("B sieht 75. Ziehung anders: status=%s %v", b.Status, b.Gezogen)
+					}
+					// In der Gnadenfrist darf noch markiert werden.
+					marke := bingoEigener(gesehen, "a").Karte[0]
+					if r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": marke}); r.Code != http.StatusOK {
+						t.Fatalf("Markieren in Gnadenfrist: %d %s", r.Code, r.Body.String())
+					}
+					if r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": marke}); r.Code != http.StatusOK {
+						t.Fatalf("Entmarkieren in Gnadenfrist: %d %s", r.Code, r.Body.String())
+					}
+				}
+			}
+			// Nach Ablauf der Gnadenfrist endet die Runde ohne Sieger.
+			*jetzt = jetzt.Add(bingoTakt)
+			ende := bingoSicht(t, room, "a")
+			if ende.Status != "ende" || ende.Sieger != "" || ende.SiegerName != "" || len(ende.Gezogen) != bingoMaxZahl {
+				t.Fatalf("Ende nach Gnadenfrist falsch: status=%s sieger=%q name=%q gezogen=%d", ende.Status, ende.Sieger, ende.SiegerName, len(ende.Gezogen))
+			}
+			if b := bingoSicht(t, room, "b"); b.Status != "ende" || b.Sieger != "" || !reflectIntsEqual(b.Gezogen, ende.Gezogen) {
+				t.Fatalf("B sieht Ende anders: status=%s sieger=%q", b.Status, b.Sieger)
+			}
+			*jetzt = jetzt.Add(bingoTakt * 5)
+			if nach := bingoSicht(t, room, "a"); len(nach.Gezogen) != bingoMaxZahl || nach.Status != "ende" {
+				t.Fatalf("nach Rundenende weitergezogen: %v", nach.Gezogen)
+			}
+			if r := bingoRuf(t, room, "a", "naechste", nil); r.Code != http.StatusOK {
+				t.Fatalf("naechste nach Unentschieden: %d %s", r.Code, r.Body.String())
+			}
+			if dritte := bingoSicht(t, room, "a"); dritte.Status != "spiel" || dritte.Runde != vorRunde+1 || len(dritte.Gezogen) != 0 {
+				t.Fatalf("dritte Runde nicht frisch: %+v", dritte)
+			}
+		})
+	}
 }
 
 // TestBingoTisch: das Spiel lässt sich anbieten, beitreten und starten wie die
 // anderen Tischspiele.
 func TestBingoTisch(t *testing.T) {
-	now := time.Now()
-	room := &Room{Code: "TG-BIN2", OwnerID: "a", OwnerName: "Anna", Name: roomTitle("Anna"),
-		Created: now, LastActive: now,
-		Players: map[string]Player{
-			"a": {Name: "Anna", Token: "ta", Last: now, LastAction: now},
-			"b": {Name: "Ben", Token: "tb", Last: now, LastAction: now},
-		},
-		Mutes: map[string]time.Time{}, MsgTimes: map[string][]time.Time{}}
+	bingoTestUhr(t, 999)
+	room := bingoTestRaum(t, "TG-BIN2")
 	mu.Lock()
-	rooms[room.Code] = room
+	delete(room.Players, "c")
 	mu.Unlock()
-	defer func() { mu.Lock(); delete(rooms, room.Code); mu.Unlock() }()
 
 	if !istTisch("bingo") {
 		t.Fatal("Bingo fehlt bei den Tischspielen")
@@ -346,7 +549,6 @@ func TestBingoTisch(t *testing.T) {
 	}
 	// Umbenennen erreicht auch den Bingo-Tisch.
 	mu.Lock()
-	rooms[room.Code].Players["b"] = Player{Name: "Berta", Token: "tb", Last: now, LastAction: now}
 	rooms[room.Code].spielerUmbenennen("b", "Berta")
 	name := rooms[room.Code].Bingo.Spieler[1].Name
 	mu.Unlock()

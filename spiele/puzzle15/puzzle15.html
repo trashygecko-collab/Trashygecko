@@ -212,6 +212,38 @@ html[data-stil="buben"] #regeln ol{color:#adb4bc}
 html[data-stil="buben"] #regeln b{color:#e6e9ec}
 html[data-stil="buben"] .klein{color:#adb4bc}
 html[data-stil="buben"] a{color:#c8ff3d}
+/* ---- Online ---- */
+.online-start{padding:16px;text-align:center;border:1px solid var(--rand-schwach);border-radius:16px;
+ background:linear-gradient(160deg,var(--fenster),var(--bg-3));
+ --s-akzent:var(--gold);--s-text:var(--text);--s-muted:var(--muted);--s-rand:var(--rand-schwach);
+ --s-wahl:var(--knopf);--s-wahlbg:var(--titel-1);--s-knopfschrift:var(--leiste);--s-fehler:#e04b3f;
+ color:var(--s-text);box-shadow:0 6px 18px #00000055}
+.online-start h2{margin:.15em 0 8px;font-size:clamp(20px,5vw,28px);font-weight:normal;letter-spacing:.08em;color:var(--s-akzent)}
+.online-dach{margin:0;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--s-muted)}
+.online-namen{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--s-muted)}
+.online-hinweis{margin:8px 0 0;font-size:12.5px;color:var(--s-muted);min-height:18px}
+.online-start .start-wahl:disabled{opacity:.75;cursor:default}
+.online-start .start-wahl.aktiv{border:2px solid var(--s-akzent);background:var(--s-wahlbg);color:var(--s-akzent)}
+.online-leiste{padding:8px 10px;background:var(--leiste);border-bottom:1px solid var(--rand-schwach2);display:grid;gap:6px}
+.online-kopf{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.online-modus{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.online-kopf button{font-family:inherit;font-size:13px;padding:7px 12px;border-radius:8px;border:1px solid var(--gold-rand);
+ background:var(--gold);color:var(--leiste);cursor:pointer;font-weight:bold;min-height:40px}
+.online-spieler{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.online-spieler .op{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 9px;
+ border:1px solid var(--rand-schwach2);border-radius:8px;background:var(--fenster);min-width:0}
+.online-spieler .op.du{border-color:var(--gold-rand)}
+.online-spieler .op.zuletzt{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold-rand)}
+.online-spieler .op-name{font-size:12.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.online-spieler .op-tag{font-size:10px;letter-spacing:.04em;color:var(--gold);white-space:nowrap}
+.online-status{margin:0;font-size:12px;color:var(--muted);min-height:16px}
+.platte.letzter{border-color:var(--gold-hell) !important;box-shadow:0 0 0 2px var(--gold-hell),inset 0 0 14px var(--richtig-schein);animation:letzterPuls .8s ease}
+@keyframes letzterPuls{0%{filter:brightness(1.35)}100%{filter:brightness(1)}}
+body.online .menueleiste,body.online .nur-lokal{display:none}
+@media(max-width:430px),(max-height:660px){
+ .online-start{padding:10px;border-radius:14px}
+ .online-start h2{font-size:20px}
+}
 </style>
 
 <script src="../stil.js"></script>
@@ -269,7 +301,31 @@ html[data-stil="buben"] a{color:#c8ff3d}
  <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
 </section>
 
+<!-- ONLINE: Lobby vor dem Start (beide Namen, Größe, Start nur Gastgeber) -->
+<section class="online-start" id="onlineStart" hidden aria-label="15-Puzzle online">
+ <p class="online-dach">15-Puzzle · Online</p>
+ <h2>Gemeinsam knobeln</h2>
+ <p class="online-namen" id="onlineNamen"></p>
+ <span class="start-label">GRÖSSE</span>
+ <div class="start-wahl-reihe" id="onlineStufeWahl">
+  <button class="start-wahl" type="button" data-stufe="drei">3 × 3<small>8 Platten</small></button>
+  <button class="start-wahl aktiv" type="button" data-stufe="vier">4 × 4<small>15 Platten</small></button>
+  <button class="start-wahl" type="button" data-stufe="fuenf">5 × 5<small>24 Platten</small></button>
+ </div>
+ <p class="online-hinweis" id="onlineLobbyText" role="status" aria-live="polite">Warte auf die Partie …</p>
+ <button class="start-knopf" id="btnOnlineStart" type="button" hidden>SPIEL STARTEN</button>
+</section>
+
 <main class="fenster" id="spielFeld" hidden>
+
+ <div class="online-leiste" id="onlineLeiste" hidden>
+  <div class="online-kopf">
+   <span class="online-modus" id="onlineModus">Gemeinsam · 4 × 4</span>
+   <button id="btnOnlineNeu" type="button">Neues Puzzle</button>
+  </div>
+  <div class="online-spieler" id="onlineSpieler"></div>
+  <p class="online-status" id="onlineStatus" role="status" aria-live="polite"></p>
+ </div>
 
  <div class="menueleiste">
   <button id="btnMenue">Menü</button>
@@ -283,8 +339,8 @@ html[data-stil="buben"] a{color:#c8ff3d}
 
  <div class="statuszeile">
   <span>Züge <b id="zuege">0</b></span>
-  <span>Zeit <b id="zeit">0:00</b></span>
-  <span>Rekord <b id="rekord">–</b></span>
+  <span class="nur-lokal">Zeit <b id="zeit">0:00</b></span>
+  <span class="nur-lokal">Rekord <b id="rekord">–</b></span>
  </div>
 
  <div class="buehne">
@@ -360,6 +416,8 @@ let startZeit=0, pauseGesamt=0, pausenBeginn=0, endeZeit=0;
 let gestartet=false, laeuft=false, pausiert=false, fertig=false, amStart=true;
 let runde=1;
 let uhr=null;
+let onlineAktiv=false, onlineSpiel=null, onlineIchId="", onlineName="", onlineMarke="";
+let onlineGebaut="", onlineLetzterZug=0, onlineHighlightTimer=null;
 
 // ---------------------------------------------------------------- Uhr
 
@@ -611,10 +669,193 @@ function motivSetzen(id){
  motiv=id;
  try{ localStorage.setItem("puzzle15-motiv",id); }catch(e){}
  markiereWahl();
+ if(onlineAktiv){
+  if(onlineSpiel&&onlineSpiel.status!=="invited"){
+   onlineHighlightLoeschen();
+   onlineBaue();
+   onlinePositionen();
+  }
+  return;
+ }
  if(!amStart)neuesSpiel(true);
 }
 
 markiereWahl();
+
+// ---------------------------------------------------------------- Online
+
+function onlineMeinSpieler(){
+ if(!onlineSpiel)return null;
+ return (onlineSpiel.spieler||[]).find(p=>p.id===onlineIchId)||null;
+}
+function onlineHighlightLoeschen(){
+ if(onlineHighlightTimer){ clearTimeout(onlineHighlightTimer); onlineHighlightTimer=null; }
+ for(const el of plaetten.values())el.classList.remove("letzter");
+}
+function onlineBaue(){
+ if(!onlineSpiel)return;
+ const s=onlineSpiel, on=Number(s.n)||4;
+ while(brett.firstChild)brett.removeChild(brett.firstChild);
+ plaetten=new Map();
+ const zelle=100/on;
+ const m=motivJetzt();
+ for(let wert=1;wert<on*on;wert++){
+  const el=document.createElement("button");
+  el.type="button";
+  el.className="platte";
+  el.dataset.wert=String(wert);
+  el.setAttribute("aria-label","Platte "+wert);
+  el.style.width=(zelle-2)+"%";
+  el.style.height=(zelle-2)+"%";
+  if(m.bild){
+   el.classList.add("bild");
+   el.title="Platte "+wert;
+   const spalte=(wert-1)%on, reihe=Math.floor((wert-1)/on);
+   el.style.backgroundImage="url("+m.bild+")";
+   el.style.backgroundSize=(on*100)+"% "+(on*100)+"%";
+   el.style.backgroundPosition=(on>1?(spalte/(on-1)*100):0)+"% "+(on>1?(reihe/(on-1)*100):0)+"%";
+  }else{
+   el.textContent=String(wert);
+  }
+  brett.appendChild(el);
+  plaetten.set(wert,el);
+ }
+}
+function onlinePositionen(){
+ if(!onlineSpiel)return;
+ const s=onlineSpiel, on=Number(s.n)||4, werte=Array.isArray(s.feld)?s.feld:[];
+ const zelle=100/on;
+ const groesse=Math.max(14,Math.round(brett.clientWidth/on*0.42))+"px";
+ for(let i=0;i<werte.length;i++){
+  const wert=Number(werte[i]);
+  if(!wert)continue;
+  const el=plaetten.get(wert);
+  if(!el)continue;
+  el.style.left=((i%on)*zelle+1)+"%";
+  el.style.top=(Math.floor(i/on)*zelle+1)+"%";
+  el.style.fontSize=groesse;
+  el.classList.toggle("richtig",wert===i+1);
+ }
+}
+function onlineHighlightSetzen(){
+ onlineHighlightLoeschen();
+ if(!onlineSpiel)return;
+ const wert=Number(onlineSpiel.letzterWert)||0;
+ if(!wert)return;
+ const el=plaetten.get(wert);
+ if(!el)return;
+ el.classList.add("letzter");
+ onlineHighlightTimer=setTimeout(()=>{ onlineHighlightTimer=null; el.classList.remove("letzter"); },900);
+}
+function onlineErgebnisText(){
+ const s=onlineSpiel;
+ if(!s||s.status!=="finished")return "";
+ return s.text||("Gemeinsam gelöst in "+(s.zuege||0)+" Zügen!");
+}
+function onlineStatusText(){
+ const s=onlineSpiel;
+ if(!s)return "Warte auf die Partie …";
+ if(s.status==="invited")return "Die Partie wurde noch nicht gestartet.";
+ if(s.status==="finished")return onlineErgebnisText();
+ if((s.letzterZug||0)>0&&s.letzterName)return "Zuletzt gezogen: "+s.letzterName+" · Zug "+(s.zuege||0);
+ return "Gemeinsam: Jeder darf jederzeit eine Platte neben das Loch schieben.";
+}
+function onlineSpielerZeichnen(){
+ const s=onlineSpiel, box=$("onlineSpieler");
+ if(!box||!s)return;
+ box.innerHTML="";
+ for(const p of (s.spieler||[])){
+  const op=document.createElement("div");
+  op.className="op"+(p.id===onlineIchId?" du":"")+(p.id===s.letzterId&&(s.letzterZug||0)>0?" zuletzt":"");
+  const name=document.createElement("span");
+  name.className="op-name";
+  name.textContent=p.name+(p.id===onlineIchId?" (Du)":"");
+  op.appendChild(name);
+  if(p.id===s.letzterId&&(s.letzterZug||0)>0){
+   const tag=document.createElement("span");
+   tag.className="op-tag";
+   tag.textContent="zuletzt";
+   op.appendChild(tag);
+  }
+  box.appendChild(op);
+ }
+}
+function onlineZeichnen(){
+ if(!onlineAktiv)return;
+ document.body.classList.add("online");
+ $("startbildschirm").hidden=true;
+ if(!onlineSpiel){
+  $("onlineStart").hidden=false;
+  $("spielFeld").hidden=true;
+  $("onlineLeiste").hidden=true;
+  $("onlineNamen").textContent=onlineName?("Angemeldet als "+onlineName):"Warte auf die Partie …";
+  $("onlineLobbyText").textContent="Warte auf die Partie …";
+  $("btnOnlineStart").hidden=true;
+  return;
+ }
+ const s=onlineSpiel;
+ const spieler=s.spieler||[];
+ const me=onlineMeinSpieler();
+ const host=s.hostId===onlineIchId;
+ const lobby=s.status==="invited";
+ $("onlineStart").hidden=!lobby;
+ $("spielFeld").hidden=lobby;
+ if(lobby){
+  $("onlineLeiste").hidden=true;
+  const namen=spieler.map(p=>p.id===onlineIchId?(p.name+" (Du)"):p.name);
+  if(namen.length<2)namen.push("Wartet auf zweiten Spieler …");
+  $("onlineNamen").textContent=namen.join("  ·  ");
+  for(const k of document.querySelectorAll("#onlineStufeWahl [data-stufe]")){
+   const an=k.dataset.stufe===s.stufe;
+   k.classList.toggle("aktiv",an);
+   k.setAttribute("aria-pressed",an?"true":"false");
+   k.disabled=!(host&&me);
+  }
+  let text="";
+  if(!me)text="Du schaust nur zu.";
+  else if(host&&spieler.length<2)text="Du bist Gastgeber – warte auf den zweiten Spieler.";
+  else if(host)text="Du bist Gastgeber: Größe wählen und starten.";
+  else text="Warte auf den Start durch den Gastgeber.";
+  $("onlineLobbyText").textContent=text;
+  $("btnOnlineStart").hidden=!(host&&me&&spieler.length>=2);
+  $("meldung").hidden=true;
+  return;
+ }
+ const on=Number(s.n)||4;
+ $("onlineModus").textContent="Gemeinsam · "+on+" × "+on;
+ $("onlineLeiste").hidden=false;
+ const schluessel=(s.feldId||"")+":"+on;
+ const neuesBrett=schluessel!==onlineGebaut;
+ if(neuesBrett){
+  onlineGebaut=schluessel;
+  onlineLetzterZug=Number(s.letzterZug)||0;
+  onlineHighlightLoeschen();
+  onlineBaue();
+ }else{
+  const zug=Number(s.letzterZug)||0;
+  if(zug>onlineLetzterZug){ onlineLetzterZug=zug; onlineHighlightSetzen(); }
+  else if(zug<onlineLetzterZug){ onlineLetzterZug=zug; onlineHighlightLoeschen(); }
+ }
+ onlinePositionen();
+ onlineSpielerZeichnen();
+ $("zuege").textContent=String(Number(s.zuege)||0);
+ const statusText=onlineStatusText();
+ $("onlineStatus").textContent=statusText;
+ $("hinweis").textContent=statusText;
+ if(s.status==="finished"){
+  meldung("GEMEINSAM GELÖST",onlineErgebnisText(),"Neues Puzzle");
+ }else{
+  $("meldung").hidden=true;
+ }
+}
+function onlineSpielUebernehmen(spiel,ich){
+ if(!onlineAktiv||!spiel)return;
+ if(ich&&ich.id)onlineIchId=String(ich.id);
+ if(spiel.id&&spiel.id!==onlineMarke)onlineMarke=String(spiel.id);
+ if(onlineSpiel&&spiel.id===onlineSpiel.id&&Number(spiel.rev||0)<Number(onlineSpiel.rev||0))return;
+ onlineSpiel=spiel;
+ onlineZeichnen();
+}
 
 // ---------------------------------------------------------------- Grafikstil
 
@@ -681,7 +922,7 @@ const api=Object.freeze({
   if(typeof k!=="object"||Array.isArray(k))return abweisung("konfiguration-muss-objekt-sein");
 
   for(const feldName of Object.keys(k)){
-   if(feldName!=="stil"&&feldName!=="stufe"&&feldName!=="motiv"){
+   if(feldName!=="stil"&&feldName!=="stufe"&&feldName!=="motiv"&&feldName!=="online"){
     return abweisung("unbekanntes-feld",{feld:feldName});
    }
   }
@@ -711,6 +952,34 @@ const api=Object.freeze({
    return {ok:true,stil:stil,nurAnsicht:true};
   }
 
+  if(Object.prototype.hasOwnProperty.call(k,"online")){
+   const o=k.online;
+   if(o===null||typeof o!=="object"||Array.isArray(o))return abweisung("online-muss-objekt-sein");
+   if(onlineAktiv){
+    if(o.id)onlineIchId=String(o.id);
+    if(o.name)onlineName=String(o.name);
+    const marke=o.marke?String(o.marke):onlineMarke;
+    if(marke!==onlineMarke){ onlineMarke=marke; onlineSpiel=null; onlineGebaut=""; onlineLetzterZug=0; onlineHighlightLoeschen(); }
+    onlineZeichnen();
+    return {ok:true,online:true,stil:stil||aktStil()};
+   }
+   onlineAktiv=true;
+   onlineSpiel=null; onlineGebaut=""; onlineLetzterZug=0;
+   onlineMarke=o.marke?String(o.marke):"";
+   onlineIchId=o.id?String(o.id):"";
+   onlineName=o.name?String(o.name):"";
+   taktStoppen();
+   document.body.classList.add("online");
+   $("startbildschirm").hidden=true;
+   $("onlineStart").hidden=false;
+   $("onlineLeiste").hidden=true;
+   $("spielFeld").hidden=true;
+   $("meldung").hidden=true;
+   onlineZeichnen();
+   return {ok:true,online:true,stil:stil||aktStil()};
+  }
+  if(onlineAktiv)return {ok:true,nurAnsicht:true,stil:stil||aktStil()};
+
   if(!amStart)return abweisung("spiel-laeuft");
 
   if(st)stufe=st;
@@ -727,6 +996,16 @@ const api=Object.freeze({
  },
 
  einstellungen:function(){
+  if(onlineAktiv){
+   return {
+    betrieb:"online",online:true,
+    stufe:onlineSpiel?onlineSpiel.stufe:null,
+    motiv:motiv,
+    motive:MOTIVE.map(function(m){ return {id:m.id,name:m.name}; }),
+    stil:aktStil(),
+    stile:STIL_NAMEN.slice()
+   };
+  }
   return {
    betrieb:"lokal",
    stufe:stufe,
@@ -743,6 +1022,19 @@ const api=Object.freeze({
  },
 
  zustand:function(){
+  if(onlineAktiv){
+   return {
+    betrieb:"online",online:true,
+    laeuft:!!(onlineSpiel&&onlineSpiel.status==="active"),
+    pausiert:false,
+    startbildschirm:false,
+    beendet:!!(onlineSpiel&&onlineSpiel.status==="finished"),
+    spiel:onlineSpiel,
+    ich:{id:onlineIchId,name:onlineName},
+    motiv:motiv,
+    stil:aktStil()
+   };
+  }
   const w=bestWert(stufe);
   return {
    betrieb:"lokal",
@@ -771,11 +1063,13 @@ const api=Object.freeze({
  },
 
  startbildschirm:function(){
+  if(onlineAktiv)return abweisung("online-partie-laeuft");
   if(!amStart)return abweisung("spiel-laeuft");
   return startbildschirmZeigen();
  },
 
  stop:function(){
+  if(onlineAktiv)return abweisung("online-partie-laeuft");
   startbildschirmZeigen();
   return {ok:true};
  },
@@ -812,6 +1106,40 @@ const api=Object.freeze({
    return abweisung("daten-muessen-objekt-sein");
   }
 
+  if(onlineAktiv){
+   if(name==="stand"){
+    const nutz=daten||{};
+    if(nutz.ich&&nutz.ich.id)onlineIchId=String(nutz.ich.id);
+    if(nutz.spiel)onlineSpielUebernehmen(nutz.spiel,nutz.ich);
+    else onlineZeichnen();
+    return {ok:true,online:true};
+   }
+   if(name==="schieben"){
+    if(!onlineSpiel||onlineSpiel.status!=="active"||!onlineMeinSpieler())return abweisung("aktion-nicht-erlaubt");
+    if(!daten||typeof daten.feld!=="number"||!Number.isInteger(daten.feld))return abweisung("feld-muss-ganzzahl-sein");
+    emit("schieben",{feld:daten.feld});
+    return {ok:true,online:true};
+   }
+   if(name==="stufe"){
+    const st=daten&&daten.stufe;
+    if(!STUFEN[st])return abweisung("unbekannte-stufe");
+    if(!onlineSpiel||onlineSpiel.status!=="invited"||onlineSpiel.hostId!==onlineIchId)return abweisung("aktion-nicht-erlaubt");
+    emit("stufe",{stufe:st});
+    return {ok:true,online:true};
+   }
+   if(name==="start"){
+    if(!onlineSpiel||onlineSpiel.status!=="invited"||onlineSpiel.hostId!==onlineIchId)return abweisung("aktion-nicht-erlaubt");
+    emit("start",{});
+    return {ok:true,online:true};
+   }
+   if(name==="neu"){
+    if(!onlineSpiel||(onlineSpiel.status!=="active"&&onlineSpiel.status!=="finished")||!onlineMeinSpieler())return abweisung("aktion-nicht-erlaubt");
+    emit("neu",{});
+    return {ok:true,online:true};
+   }
+   return abweisung("unbekannte-aktion");
+  }
+
   if(name==="schieben"){
    if(amStart)return abweisung("spiel-laeuft-nicht");
    if(pausiert||fertig)return abweisung("aktion-nicht-erlaubt");
@@ -846,13 +1174,35 @@ window.Puzzle15=api;
 
 brett.addEventListener("click",e=>{
  const el=e.target.closest(".platte");
- if(!el||amStart||pausiert||fertig)return;
+ if(!el)return;
+ if(onlineAktiv){
+  if(!onlineSpiel||onlineSpiel.status!=="active"||!onlineMeinSpieler())return;
+  const werte=Array.isArray(onlineSpiel.feld)?onlineSpiel.feld:[];
+  const on=Number(onlineSpiel.n)||0;
+  const index=werte.indexOf(Number(el.dataset.wert));
+  const loch=werte.indexOf(0);
+  if(index<0||loch<0||on<2)return;
+  const z=Math.floor(index/on), s=index%on, lz=Math.floor(loch/on), ls=loch%on;
+  if(Math.abs(z-lz)+Math.abs(s-ls)!==1){
+   if(el.animate)el.animate([{transform:"translateX(0)"},{transform:"translateX(-2px)"},{transform:"translateX(2px)"},{transform:"translateX(0)"}],{duration:180});
+   $("hinweis").textContent="Diese Platte liegt nicht neben dem Loch.";
+   return;
+  }
+  api.aktion("schieben",{feld:index});
+  return;
+ }
+ if(amStart||pausiert||fertig)return;
  zug(feld.indexOf(Number(el.dataset.wert)));
 });
 
 $("btnMenue").onclick=()=>{ startbildschirmZeigen(); };
 $("btnNeu").onclick=()=>{ if(!amStart)neuesSpiel(true); };
-$("meldungKnopf").onclick=()=>{ neuesSpiel(true); };
+$("meldungKnopf").onclick=()=>{ if(onlineAktiv){ api.aktion("neu"); return; } neuesSpiel(true); };
+for(const k of document.querySelectorAll("#onlineStufeWahl [data-stufe]")){
+ k.onclick=()=>{ if(onlineAktiv)api.aktion("stufe",{stufe:k.dataset.stufe}); };
+}
+$("btnOnlineStart").onclick=()=>{ if(onlineAktiv)api.aktion("start"); };
+$("btnOnlineNeu").onclick=()=>{ if(onlineAktiv)api.aktion("neu"); };
 
 for(const k of document.querySelectorAll("#stufeWahl [data-stufe]")){
  k.onclick=()=>{
@@ -864,9 +1214,9 @@ for(const k of document.querySelectorAll("#stufeWahl [data-stufe]")){
 }
 $("btnStart").onclick=()=>{ ausStart({}); };
 
-window.addEventListener("resize",()=>{ setzePositionen(); });
+window.addEventListener("resize",()=>{ if(onlineAktiv)onlinePositionen(); else setzePositionen(); });
 window.addEventListener("keydown",e=>{
- if(e.key===" "&&!amStart&&!$("meldung").hidden){ $("meldungKnopf").click(); e.preventDefault(); }
+ if(e.key===" "&&!$("meldung").hidden&&(onlineAktiv||!amStart)){ $("meldungKnopf").click(); e.preventDefault(); }
 });
 
 markiereWahl();
