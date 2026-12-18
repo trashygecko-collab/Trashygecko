@@ -1,4 +1,4 @@
-# Prüfbericht Android
+﻿# Prüfbericht Android
 
 Grundregel: Hier steht nur, was **tatsächlich ausgeführt** wurde. Was nicht lief, steht als
 „nicht getestet“ – ein erfolgreicher Build ist **kein** Funktionsnachweis.
@@ -740,4 +740,48 @@ Ausgeführt gegen `http://127.0.0.1:8123/spiele/rotlicht/rotlicht.html` mit Chro
 - Mobil 390 × 844: `scrollWidth` 390, 0 px Überlauf, Haus und Personalmarkt
   sichtbar, 0 Konsolen-/Seitenfehler. Desktop 1280 × 950: 0 px Überlauf,
   0 Konsolen-/Seitenfehler.
+- **Nicht geprüft:** echtes Android-Telefon oder Android-Emulator.
+### Nachtrag Schlangen und Leitern (18.12.2026, Chromium, kein Android-Gerät)
+
+- `node --check` beider Inline-Skripte in `schlangen.html` grün.
+- Lokal 1280×800 und 390×844: Startbildschirm mit Bot/Mehrspieler, Stilen `normal`/`maedchen`/`buben` und Spielerzahl 2–4; drei Stile mit eigenen Farben, Figuren (Klassisch-Spielfigur, Mädchen-Figur, Buben-Roboter) und Brett-Dekoration (BASISLAGER/FEENGARTEN/NEON-ARENA) auch im laufenden Spiel; Bot würfelt automatisch (Zuganzeige „Bot ist dran“, Knopf gesperrt, `bot-ist-dran`), Pause/Resume stoppt/startet den Bot, komplette Bot-Partie bis Feld 100 (45 Züge, Sieger „Du“), Mehrspieler mit 3 Spielern reihum, Mobil ohne Querscrollen, 0 JS-Fehler.
+- Online mit Connector-Server 8796: 4 Züge synchron (`tick=4`, Positionen `[10,10]`), Stilwechsel im laufenden Spiel je Gerät. Connector-Rahmen: Schlangen lokal geöffnet, Stilwechsel klassisch→normal / maedchen / buben wirkt im Iframe, Bot im Rahmen aktiv. `go test -run Schlangen ./...` grün.
+- **Nicht geprüft:** echtes Android-Telefon oder Android-Emulator.
+
+
+
+### Nachtrag Minensucher (18.12.2026, Chromium, kein Android-Gerät)
+
+- `minesweeper.html`: drei Stile `normal`/`maedchen`/`buben` über zentrale Stilwahl (`TGStil`/Connector), eigene SVG-Symbole (Mine, Flagge, Uhr, Smiley), einheitliche Farben für Feld, Bedienelemente und Anzeigen.
+- Anordnung geprüft: Bomben links, Smiley mittig, Zeit rechts; Menü/Neues Spiel in der Kopfzeile; großer Flaggenknopf rechts unter dem Spielfeld ohne Überdeckung; mobil 390×844 `scrollWidth` 390, `scrollHeight` 844, Zellen 35/32/33 px, Flaggenknopf 283×58 bzw. 292×64 px, Menü/Neu 44 px hoch; PC 1280×800 Fenster kompakt ca. 440–466 px ohne Scrollen. Experte (480 Felder) ohne Querscrollen, Rahmen intern scrollbar.
+- Bedienung: Flaggenknopf schaltet mit einem Tipp zwischen Aufdecken und Flaggenmodus, aktiver Modus hervorgehoben, Mine direkt geflaggt (Zähler 010→009→010), erneutes Antippen zurück auf Aufdecken; Rechtsklick erhalten. Gewinn (alle sicheren Felder, „000“, Uhr steht) und Verlust (10 Minen, „Mine getroffen“, Uhr steht) geprüft; Kontraste der Zahlen gegen offene Zelle 4,74–17,95 (alle Stile), übrige Beschriftungen ≥ 4,5; 0 JS-Fehler.
+- Online über Connector mit zwei Browsern: Start mit beiden Namen, Aufdecken und Flagge synchron, Niederlage synchron, neue Runde; Rahmen mobil ohne Querscrollen.
+- **Nicht geprüft:** echtes Android-Telefon oder Android-Emulator.
+
+### Nachtrag Sokoban Startseite (18.12.2026, Chromium, kein Android-Gerät)
+
+- `sokoban.html`: lokale Startseite hat den Block `#startStilBlock` mit `Normal`, `Mädchen`, `Buben` (`data-stil="normal|maedchen|buben"`), Zentralwahl über `TGStil`/`tg-stil`; Klick zeichnet Seite und Feld über die vorhandenen `STILE`-Funktionen neu. Startseite mobil 390×844 `scrollWidth` 390, Knöpfe 94×48 px, PC 141×40 px, Kontraste 4,71–14,18, 0 JS-Fehler.
+- Auswahl wird bei Start, „Neues Spiel“, „Level neu“, „Menü“/Neustart und nach Neuladen übernommen; Feldfarben je Stil verschieden (Mittel normal 30/69/55, Mädchen 248/195/215, Buben 42/40/45). Stilwechsel im laufenden Spiel zeichnet neu, ohne Züge zu ändern.
+- Connector-Rahmen: externer Stil kommt an, lokale Auswahl verborgen, Wechsel `maedchen`→`buben` im Rahmen ohne Neustart; bestehende Solo- und Online-Tests grün.
+- **Nicht geprüft:** echtes Android-Telefon oder Android-Emulator.
+
+### Nachtrag SameGame (18.12.2026, Chromium, kein Android-Gerät)
+
+- `samegame.html`: Startseite zeigt in `#startEinstellungen` direkt nach `SPIELMODUS` die Gruppe `SPIELSTIL` mit `Normal`, `Mädchen`, `Buben` (`data-wert` = `normal`, `maedchen`, `buben`), nutzt `stilSetzen(..., true)`/`TGStil` und lässt alle bisherigen Gruppen und den Einstellungsdialog unverändert (26 Knöpfe = 23 alte + 3 Stil).
+- Geprüft mit Playwright/Chromium 1280×900 und 390×844: `stil_test.js` 62/62 grün, 0 JS-Fehler; bisherige `ui_test.js` 60/60 grün; Online-Connector `online_test.js` 47/47 grün. PC-Stilreihe `y=396`, `h=42`; mobil drei Knöpfe `113×48 px` bei `y=314–362` ohne Scrollen, `scrollWidth=390`. Alle drei Stile sofort umgestellt und bei Start, „Neues Spiel“, Einstellungen anwenden, Stop und Neuladen erhalten. Spielfeld-Fläche normal `rgba(217,188,124,0.094)`, maedchen `rgb(240,191,211)`, buben `rgba(255,255,255,0.08)`; Wechsel im laufenden Spiel ändert Fläche und Kachel-Schatten.
+- Connector: alle drei Stile im lokalen Rahmen übernommen, Wechsel `maedchen`→`buben` ohne Neuladen, Stilwahl im Spiel zentral übernommen; online A=`maedchen`, B=`buben`, Wechsel auf `normal` während laufender Partie synchron (`rev=4`).
+- **Nicht geprüft:** echtes Android-Telefon oder Android-Emulator.
+
+### Nachtrag Sudoku (18.12.2026, Chromium, kein Android-Gerät)
+
+- `sudoku.html`: Startbildschirm zeigt direkt vor der Schwierigkeitsauswahl den Block `SPIELSTIL` mit `#startStil` und `Normal`, `Mädchen`, `Buben` (`data-stil` = `normal`, `maedchen`, `buben`, `aria-pressed`), nutzt `STIL_ALIASE`, `stilSetzen(..., true)` und `TGStil`/`tg-stil`; `start({stil})` übernimmt die Vorgabe weiter, `zeigeStart()` markiert erneut. Schwierigkeiten, Regeln, Rätselmechanik und Online-Ablauf unverändert; keine anderen Spiele bearbeitet.
+- Geprüft mit Playwright/Chromium 1280×900 und 390×844: `stil_test.js` 53/53 grün, 0 JS-Fehler; bisherige Sudoku-Regression an aktuellen Connector-Einladungsablauf angepasst 37/37 grün, 0 JS-Fehler. PC-Stilknöpfe `149×42 px` bei `y=445–487`, Startfläche `760×672 px`; mobil drei Knöpfe `112×48 px` bei `y=365–413`, Startfläche `378×750 px`, `scrollWidth=390`. Startflächen normal `rgb(15,43,35)`, maedchen `rgb(255,246,250)`, buben `rgb(17,19,22)`; Spielfläche, freie Zahlen, Ziffernblock und Vorgabenzahlen je Stil verschieden. Stil bleibt bei Start, „Neues Spiel“, Menü, API-Start, Neuladen und zentralem Wechsel im laufenden Spiel erhalten; Leicht/Mittel/Schwer (44/36/29 Vorgaben) funktionieren weiter.
+- Connector: lokal alle drei Stile im Rahmen übernommen, Wechsel `maedchen`→`buben`→`normal` ohne Neuladen, Stilwahl im Rahmen zentral übernommen; online A=`maedchen`, B=`buben`, Stilwechsel A→`normal` während laufender Partie ohne Änderung von `rev=4`, neue Runde behält Stile; vorbereitete Einladung mit Stufe Leicht = 44 Vorgaben, komplette gemeinsame Partie bis Erfolg.
+- **Nicht geprüft:** echtes Android-Telefon oder Android-Emulator.
+
+### Nachtrag Gecko Shooter (18.12.2026, Chromium, kein Android-Gerät)
+
+- `spiele/arcade/gecko-shooter/`: Waffensteuerung ohne ±90°-Begrenzung (Drehpunkt am Griff unten in der Mitte, volle Drehung bis an beide Bildschirmränder, Maus und Touch), automatisches Nachladen sofort bei leerem Magazin mit sichtbarer Waffen-/Magazinanimation, Fortschrittsbalken, Prozentanzeige in HUD und Knopf, Schusssperre während des Nachladens und sofortiger Feuerbereitschaft danach; fünf Gegnerverhalten (`flug` mit vier Bahnen, `busch`, `deckung`, `kopf`, `ueberraschung`), Tiefe 0,5–1,38 mit Größen-/Tempo-/Dunststaffelung, Treffer- und Abschussanimationen; drei Hintergründe und drei Vordergründe erweitert, Canvas-Atmosphäre und Tiefenwirkung ergänzt, `lader.js` `VERSION` 2. Keine anderen Spiele geändert.
+- Geprüft mit Playwright/Chromium 1280×800 und 390×844 (Touch, DPR 2): 0 Konsolen-/Seitenfehler, 0 Grafikwarnungen. Waffe PC links `−2,63 rad`, rechts `−0,51 rad`, unten links `−3,1346 rad`, unten rechts `−0,0070 rad`, Mitte `−1,5708 rad`; Mobil links unten `−2,9707 rad`, rechts unten `−0,1709 rad`; Touch-Schuss `10 → 9`. Nachladen PC: 12. Schuss → `nachladen=true`, HUD `NACHLADEN 26 %`, Balken 26 %, Knopf `Lädt 26 %`; Schuss währenddessen blockiert (`schuesse` bleibt 12); nach 1,1 s `12 / 36`, sofortiger Schuss möglich. Doppelläufige nach 2 Schuss automatisch `nachladen=true`; Knopf-Nachladen `Lädt 15 %`. Mobil: HUD `NACHLADEN 77 %` einzeilig (9 px), Balken `83×3 px`, `scrollWidth=390`, danach `12 / 36`.
+- Gegner (20 s, Extrem, normal): Flug 946, Busch 98, Deckung 57, Kopf 56, Überraschung 16 Proben; Bahnen Welle/Gerade/Bogen/Diagonal = 170/363/213/200; Tiefe 0,54–1,34; Huhn 104,1–148,7 px bei Tiefe 0,77–1,10, Ente 95,0–174,5 px bei 0,73–1,34, Hahn 79,8–166,9 px bei 0,54–1,13. Busch y 501→467→514, Kopf 507→482→516, Deckung (früherer Lauf) 507→469→522, alle mit konstantem x und verschwunden; Überraschung 0,84 s sichtbar. Verstecktes Ziel nicht treffbar, sichtbares Versteckziel und Überraschung treffbar. Buben und Mädchen: alle fünf Verhalten in je 11 s. Bildrate: PC 60,1 fps, Mobil 54,0 fps. API-Regression (Version 2.0.0, Fehlercodes, Start/Pause/Resume/Stop) grün.
 - **Nicht geprüft:** echtes Android-Telefon oder Android-Emulator.

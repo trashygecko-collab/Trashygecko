@@ -122,6 +122,13 @@ a{color:var(--gold)}
  background:var(--gold);color:var(--leiste);font:bold 16px inherit;font-family:inherit;
  letter-spacing:.08em;cursor:pointer}
 .start .haupt:hover{filter:brightness(1.05)}
+.start-stil-block{max-width:460px;margin:0 auto 8px;text-align:left}
+.start-stil-titel{display:block;margin:0 2px 4px;color:var(--muted);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:normal}
+.start-stil{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.start-stil button{font-family:inherit;font-size:13px;padding:9px 6px;min-height:42px;border:1px solid var(--rand-schwach);border-radius:7px;
+ background:var(--knopf);color:var(--text);cursor:pointer;line-height:1.2;font-weight:normal}
+.start-stil button:hover{background:var(--knopf-hover)}
+.start-stil button.aktiv{background:var(--gold);border-color:var(--gold-rand);color:var(--leiste);font-weight:bold}
 .start-hinweis{margin:8px 0 0;color:var(--muted);font-size:11.5px;line-height:1.45}
 .start-fuss{margin:7px 0 0;font-size:12px}
 @media (max-width:420px){
@@ -131,6 +138,8 @@ a{color:var(--gold)}
  .start-bild{max-width:190px;margin-bottom:8px}
  .start-punkte>div{padding:5px 3px}
  .start-punkte b{font-size:14px}
+ .start-stil-block{margin-bottom:8px}
+ .start-stil button{min-height:48px;font-size:16px;padding:8px 4px}
  .start-stufen{grid-template-columns:1fr;gap:6px}
  .start-stufen button{display:flex;justify-content:space-between;align-items:center;min-width:0;min-height:48px;padding:8px 12px}
  .start-stufen button b,.start-stufen button span{display:inline;font-size:16px}
@@ -144,6 +153,9 @@ a{color:var(--gold)}
  .start-punkte{margin-bottom:6px}
  .start-punkte>div{padding:4px 3px}
  .start-punkte b{font-size:14px}
+ .start-stil-block{margin-bottom:6px}
+ .start-stil-titel{display:none}
+ .start-stil button{min-height:36px;padding:5px 4px}
  .start-stufen{margin-bottom:6px}
  .start-stufen button{padding:5px 3px}
  .start .haupt{padding:9px 14px;font-size:15px}
@@ -239,6 +251,14 @@ html[data-stil="buben"]{
   <div><b id="startBest">–</b><span>Bestzeit</span></div>
   <div><b>3</b><span>Stufen</span></div>
   <div><b>9×9</b><span>Gitter</span></div>
+ </div>
+ <div class="start-stil-block">
+  <span class="start-stil-titel" id="startStilTitel">Spielstil</span>
+  <div class="start-stil" id="startStil" role="group" aria-labelledby="startStilTitel">
+   <button type="button" data-stil="normal" class="aktiv" aria-pressed="true">Normal</button>
+   <button type="button" data-stil="maedchen" aria-pressed="false">Mädchen</button>
+   <button type="button" data-stil="buben" aria-pressed="false">Buben</button>
+  </div>
  </div>
  <div class="start-stufen" id="startStufen" role="group" aria-label="Schwierigkeit">
   <button type="button" data-stufe="leicht"><b>Leicht</b><span>44 Vorgaben</span></button>
@@ -619,6 +639,7 @@ function zeigeStart(){
  $("spiel").hidden=true;
  stufeAnzeigen();
  bestzeitZeigen();
+ stilMarkieren();
  return {ok:true};
 }
 
@@ -1095,13 +1116,32 @@ function onlineSpielUebernehmen(spiel){
  }
 }
 
-function stilSetzen(name){
+function stilMarkieren(){
+ const feld=$("startStil");
+ if(!feld)return;
+ for(const b of feld.querySelectorAll("button[data-stil]")){
+  const an=b.dataset.stil===stil;
+  b.classList.toggle("aktiv",an);
+  b.setAttribute("aria-pressed",an?"true":"false");
+ }
+}
+
+function stilSetzen(name,merken){
  const wert=STIL_ALIASE[name];
  if(!wert)return false;
  stil=wert;
  document.documentElement.dataset.stil=wert;
  const meta=document.querySelector('meta[name="theme-color"]');
  if(meta)meta.content=wert==="maedchen"?"#f7a6d4":wert==="buben"?"#0a0d10":"#0b241d";
+ if(merken&&window.TGStil&&typeof TGStil.setze==="function"){
+  const zentral=wert==="normal"?"klassisch":wert;
+  try{
+   if(typeof TGStil.hole!=="function"||TGStil.hole()!==zentral)TGStil.setze(zentral);
+  }catch(e){}
+  document.documentElement.dataset.stil=wert;
+  if(meta)meta.content=wert==="maedchen"?"#f7a6d4":wert==="buben"?"#0a0d10":"#0b241d";
+ }
+ stilMarkieren();
  return true;
 }
 
@@ -1326,7 +1366,7 @@ const api=Object.freeze({
  start:function(konfiguration){
   const p=startPruefen(konfiguration);
   if(!p.ok)return abweisung(p.fehler,p.feld?{feld:p.feld}:null);
-  if(p.stil!==null)stilSetzen(p.stil);
+  if(p.stil!==null)stilSetzen(p.stil,true);
   if(p.online){
    const neu=!onlineAktiv;
    onlineAktiv=true;
@@ -1430,6 +1470,9 @@ $("stufe").onchange=()=>{
 for(const b of document.querySelectorAll("#startStufen button")){
  b.onclick=()=>stufeSetzen(b.dataset.stufe,false);
 }
+for(const b of document.querySelectorAll("#startStil button[data-stil]")){
+ b.onclick=()=>stilSetzen(b.dataset.stil,true);
+}
 
 window.addEventListener("keydown",e=>{
  if(amStart||pausiert||geloest)return;
@@ -1465,7 +1508,9 @@ emit("bereit",{version:"2.0.0",name:"Sudoku"});
  const setze=function(){
   const m=document.querySelector('meta[name="theme-color"]');
   if(!m||!window.TGStil||!TGStil.hole)return;
-  m.content={klassisch:"#0b241d",normal:"#0b241d",maedchen:"#f7a6d4",buben:"#0a0d10"}[TGStil.hole()]||"#0b241d";
+  const zentral=TGStil.hole();
+  document.documentElement.dataset.stil={klassisch:"normal",normal:"normal",maedchen:"maedchen",buben:"buben"}[zentral]||"normal";
+  m.content={klassisch:"#0b241d",normal:"#0b241d",maedchen:"#f7a6d4",buben:"#0a0d10"}[zentral]||"#0b241d";
  };
  setze();
  if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(setze);

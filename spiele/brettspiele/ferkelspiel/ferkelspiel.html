@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="de" data-stil="klassisch">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1b2418">
+<title>Ferkelspiel – Das Schweinchen-Würfelspiel</title>
+<link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="ferkelspiel.css">
+</head>
+<body>
+<div class="fs">
+  <header class="fs-kopf">
+    <a class="fs-zurueck" href="../../spiele.html">‹ Spiele</a>
+    <h1 class="fs-titel">FERKELSPIEL</h1>
+    <div class="fs-kopf-rechts">
+      <button type="button" class="fs-kl" id="btnAnleitung">Spielregeln</button>
+      <button type="button" class="fs-kl" id="btnNeueRunde" hidden>Neue Runde</button>
+      <button type="button" class="fs-kl" id="btnNeustart" hidden>Neustart</button>
+    </div>
+  </header>
+
+  <!-- ----------------------------- Start / Lobby ----------------------------- -->
+  <main id="startbildschirm" class="fs-start">
+    <section class="fs-start-links">
+      <div class="fs-pig-stage" id="startPig"></div>
+      <h2>Ferkelspiel</h2>
+      <p class="fs-unter">Das Schweinchen-Würfelspiel nach ROMBOL Artikel 6407: 15 eingelassene Mulden, ein Loch in der Mitte und 50 kleine Schweinchen.</p>
+      <ul class="fs-kurzregeln">
+        <li>2 bis 6 Spieler – jeder erhält gleich viele Schweinchen.</li>
+        <li>1 bis 5: Ein eigenes Schweinchen in eine freie Mulde dieser Zahl setzen.</li>
+        <li>Ist keine Mulde dieser Zahl mehr frei, alle Schweinchen dieser Mulden in den Stall nehmen.</li>
+        <li>6: Ein eigenes Schweinchen fällt durch das Loch aus dem Spiel.</li>
+        <li>Wer zuerst keine Schweinchen mehr im Stall hat, gewinnt.</li>
+      </ul>
+    </section>
+
+    <section class="fs-start-rechts" id="startLokal">
+      <h3>Neue Runde vorbereiten</h3>
+      <div class="fs-gruppe" id="gruppeModus">
+        <span>Spielart</span>
+        <div class="fs-reihe" id="wahlModus">
+          <button type="button" class="fs-wahl" data-wert="bot">Gegen Bots</button>
+          <button type="button" class="fs-wahl" data-wert="lokal">Am Gerät</button>
+        </div>
+      </div>
+      <div class="fs-gruppe" id="gruppeSpieler">
+        <span>Spielerzahl</span>
+        <div class="fs-reihe" id="wahlSpieler">
+          <button type="button" class="fs-wahl" data-wert="2">2</button>
+          <button type="button" class="fs-wahl" data-wert="3">3</button>
+          <button type="button" class="fs-wahl" data-wert="4">4</button>
+          <button type="button" class="fs-wahl" data-wert="5">5</button>
+          <button type="button" class="fs-wahl" data-wert="6">6</button>
+        </div>
+      </div>
+      <div class="fs-gruppe" id="gruppeStufe">
+        <span>Bot-Stufe</span>
+        <div class="fs-reihe" id="wahlStufe">
+          <button type="button" class="fs-wahl" data-wert="leicht">Leicht</button>
+          <button type="button" class="fs-wahl" data-wert="mittel">Mittel</button>
+          <button type="button" class="fs-wahl" data-wert="schwer">Schwer</button>
+        </div>
+      </div>
+      <p class="fs-hinweis" id="startHinweis"></p>
+      <button type="button" class="fs-knopf" id="btnStart">Runde starten</button>
+    </section>
+
+    <section class="fs-start-rechts" id="startOnline" hidden>
+      <h3>Online-Runde</h3>
+      <p class="fs-hinweis" id="onlineHinweis">Verbinde mit dem Tisch …</p>
+      <div class="fs-lobby-liste" id="onlineSpielerListe"></div>
+      <p class="fs-hinweis" id="onlineHinweis2">Online spielen Menschen miteinander; Bots gibt es im lokalen Modus „Gegen Bots“.</p>
+    </section>
+  </main>
+
+  <!-- ------------------------------- Spiel ----------------------------------- -->
+  <main id="spielbereich" class="fs-spiel" hidden>
+    <section class="fs-buehne">
+      <div class="fs-buehne-kopf">
+        <span class="fs-runde" id="rundenText">Runde 1</span>
+        <span class="fs-zug-chip" id="zugChip"><span class="punkt"></span><span id="zugChipText">Am Zug</span></span>
+      </div>
+      <div class="fs-brettrahmen" id="brettrahmen">
+        <div class="fs-brett" id="brett">
+          <div class="fs-loch" id="loch" role="img" aria-label="Loch in der Mitte für die 6"><span class="fs-lochzahl">6</span></div>
+          <span class="fs-brett-marke" aria-hidden="true">ROMBOL · 6407</span>
+        </div>
+      </div>
+      <p class="fs-so-gehts"><b>So geht's</b> <span>1–5 setzt ein Schweinchen in eine freie Mulde, volle Mulden wandern in den Stall, die 6 schickt eines durchs Loch.</span> <button type="button" class="fs-so-mehr" id="btnRegelnKurz">Spielregeln</button></p>
+      <div class="fs-legende" id="legende" aria-label="Belegung der Mulden"></div>
+      <div class="fs-meldung" id="meldung" aria-live="polite"></div>
+    </section>
+
+    <aside class="fs-panel">
+      <section class="fs-zugbox">
+        <div class="fs-wer" id="werAmZug"><span>Bereit</span></div>
+        <div class="fs-wurfbereich">
+          <div class="fs-wuerfel" id="wuerfel" data-augen="0" role="img" aria-label="Noch kein Wurf">
+            <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+            <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+            <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+          </div>
+          <button type="button" class="fs-knopf fs-wurfknopf" id="btnWuerfeln">Würfeln</button>
+        </div>
+        <p class="fs-zug-hinweis" id="zugHinweis"></p>
+      </section>
+      <section class="fs-spieler" id="spielerListe" aria-label="Spieler und Schweinchenbestand"></section>
+      <section class="fs-logbox">
+        <h3>Verlauf</h3>
+        <div class="fs-log" id="verlauf"></div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<!-- ------------------------------ Anleitung ------------------------------ -->
+<div class="fs-blatt" id="regelnBlatt" hidden role="dialog" aria-modal="true" aria-labelledby="regelnTitel">
+  <div class="fs-karte fs-regeln">
+    <div class="fs-kartenkopf">
+      <h2 id="regelnTitel">Spielanleitung – Ferkelspiel</h2>
+      <button type="button" class="fs-kl" id="btnRegelnZu">Schließen</button>
+    </div>
+    <div class="fs-regeln-inhalt">
+      <p><b>Das Original:</b> Das Ferkelspiel orientiert sich an ROMBOL Artikel 6407 – ein quadratisches Holzbrett mit 15 eingelassenen, farbigen Mulden und einem runden Loch in der Mitte.</p>
+      <h3>Das Spielbrett</h3>
+      <ul>
+        <li><b>4 blaue Mulden</b> (Zahl 4) oben links im Quadrat.</li>
+        <li><b>3 gelbe Mulden</b> (Zahl 3) oben rechts auf der Diagonale.</li>
+        <li><b>5 rote Mulden</b> (Zahl 5) unten links im Quincunx (2 – 1 – 2).</li>
+        <li><b>1 weiße Mulde</b> (Zahl 1) und <b>2 grüne Mulden</b> (Zahl 2) rechts unten auf der Diagonale.</li>
+        <li><b>Das runde Loch</b> in der Mitte gehört zur Zahl <b>6</b>.</li>
+      </ul>
+      <h3>Vorbereitung</h3>
+      <p>50 Schweinchen liegen bereit. Jeder Spieler bekommt gleich viele Schweinchen in seinen Stall: bei 2 Spielern 25, bei 3 Spielern 16, bei 4 Spielern 12, bei 5 Spielern 10 und bei 6 Spielern 8. Der Rest bleibt in der Schachtel. Jeder würfelt einmal mit einem Würfel; wer die höchste Zahl hat, beginnt. Bei Gleichstand an der Spitze wird der Startwurf wiederholt. Gespielt wird im Uhrzeigersinn.</p>
+      <h3>Ablauf eines Zuges</h3>
+      <ol>
+        <li>Wer am Zug ist, würfelt <b>einmal</b>.</li>
+        <li><b>Zahl 1 bis 5:</b> Setze ein eigenes Schweinchen aus deinem Stall in eine freie Mulde dieser Zahl. Ist keine Mulde dieser Zahl mehr frei, nimmst du <b>alle</b> Schweinchen, die in den Mulden dieser Zahl liegen – auch die der Mitspieler – in deinen Stall. In beiden Fällen endet dein Zug.</li>
+        <li><b>Zahl 6:</b> Ein eigenes Schweinchen fällt durch das runde Loch und ist aus dem Spiel. Danach ist der Nächste am Zug.</li>
+      </ol>
+      <div class="fs-tipp"><b>Ziel:</b> Wer zuerst keine Schweinchen mehr im Stall hat, gewinnt sofort. Das kann beim Setzen des letzten Schweinchens passieren oder wenn das letzte Schweinchen durch das Loch fällt.</div>
+      <h3>Anzeige und Bestand</h3>
+      <p>Jede Mulde ist einzeln sichtbar; ein Schweinchen darin zeigt seine Farbe und gehört dem Spieler mit dieser Farbe. Unter dem Brett steht, wie viele Mulden jeder Zahl belegt sind. Im Seitenbereich siehst du für jeden Spieler, wie viele Schweinchen im Stall, auf dem Brett und durch das Loch draußen sind. Dein eigener Bestand ist mit „Du“ markiert.</p>
+      <h3>Bots und Bedienung</h3>
+      <p>„Gegen Bots“ spielt mit dir und bis zu fünf Bots. Die Stufen Leicht, Mittel und Schwer unterscheiden das Tempo und die Auswahl unter gleichwertigen freien Mulden; alle Bots würfeln sichtbar und halten sich an dieselben Regeln. „Am Gerät“ lässt 2 bis 6 Menschen abwechselnd am selben Bildschirm spielen. Mit <b>Würfeln</b> (oder der Leertaste) wird gewürfelt. <b>Neue Runde</b> startet mit denselben Spielern neu, <b>Neustart</b> führt zurück zur Auswahl.</p>
+      <h3>Online über den Connector</h3>
+      <p>Im Connector treffen sich 2 bis 6 Menschen an einem Tisch. Jeder sieht denselben Brettstand; Würfe werden auf dem Server gewürfelt und an alle übertragen. Der Gastgeber startet die Runde im Connector über „Los“. Bots gibt es im lokalen Modus „Gegen Bots“; der Online-Raum des Connectors verbindet nur Menschen.</p>
+    </div>
+    <div class="fs-kartenfuss">
+      <button type="button" class="fs-knopf" id="btnRegelnOk">Verstanden</button>
+    </div>
+  </div>
+</div>
+
+<!-- -------------------------------- Ende -------------------------------- -->
+<div class="fs-blatt" id="endeBlatt" hidden role="dialog" aria-modal="true" aria-labelledby="endeTitel">
+  <div class="fs-karte">
+    <div class="fs-pig-stage" id="endePig"></div>
+    <h2 id="endeTitel">Gewonnen!</h2>
+    <p id="endeText"></p>
+    <div class="fs-ende-tabelle" id="endeTabelle"></div>
+    <button type="button" class="fs-knopf" id="btnNochmal">Nächste Runde</button>
+    <button type="button" class="fs-kl" id="btnAuswahl">Zur Auswahl</button>
+  </div>
+</div>
+
+<script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
+<script src="ferkel-regeln.js"></script>
+<script>
+(() => {
+"use strict";
+
+/* ======================================================================
+   Zustand und Hilfen
+   ====================================================================== */
+const R = window.FerkelRegeln;
+const STUFEN = R.STUFEN;
+const STUFEN_TEXT = { leicht: "Leicht", mittel: "Mittel", schwer: "Schwer" };
+const FARB_LABEL = { blau: "blau", gelb: "gelb", rot: "rot", weiss: "weiß", gruen: "grün" };
+const STILE = ["klassisch", "maedchen", "buben"];
+const $ = (id) => document.getElementById(id);
+
+const el = {
+  start: $("startbildschirm"), spiel: $("spielbereich"),
+  startLokal: $("startLokal"), startOnline: $("startOnline"),
+  startPig: $("startPig"),
+  btnStart: $("btnStart"), btnWuerfeln: $("btnWuerfeln"),
+  btnAnleitung: $("btnAnleitung"), btnNeueRunde: $("btnNeueRunde"), btnNeustart: $("btnNeustart"),
+  btnRegelnZu: $("btnRegelnZu"), btnRegelnOk: $("btnRegelnOk"), regelnBlatt: $("regelnBlatt"),
+  endeBlatt: $("endeBlatt"), endePig: $("endePig"), endeTitel: $("endeTitel"),
+  endeText: $("endeText"), endeTabelle: $("endeTabelle"),
+  btnNochmal: $("btnNochmal"), btnAuswahl: $("btnAuswahl"),
+  brett: $("brett"), brettrahmen: $("brettrahmen"), loch: $("loch"),
+  legende: $("legende"), meldung: $("meldung"),
+  rundenText: $("rundenText"), zugChip: $("zugChip"), zugChipText: $("zugChipText"),
+  werAmZug: $("werAmZug"), wuerfel: $("wuerfel"), zugHinweis: $("zugHinweis"),
+  spielerListe: $("spielerListe"), verlauf: $("verlauf"),
+  onlineHinweis: $("onlineHinweis"), onlineHinweis2: $("onlineHinweis2"),
+  onlineSpielerListe: $("onlineSpielerListe")
+};
+
+const PIG_SVG = `
+<svg viewBox="0 0 64 56" aria-hidden="true">
+  <ellipse cx="32" cy="51" rx="19" ry="3.6" fill="rgba(0,0,0,.25)"/>
+  <path d="M18 22 L12 6 L28 14 Z" fill="var(--fell)" stroke="var(--rand)" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M46 22 L52 6 L36 14 Z" fill="var(--fell)" stroke="var(--rand)" stroke-width="1.7" stroke-linejoin="round"/>
+  <ellipse cx="32" cy="31" rx="23" ry="20" fill="var(--fell)" stroke="var(--rand)" stroke-width="1.8"/>
+  <ellipse cx="23" cy="27" rx="2.9" ry="3.5" fill="#2b1a17"/>
+  <ellipse cx="41" cy="27" rx="2.9" ry="3.5" fill="#2b1a17"/>
+  <circle cx="22" cy="25.8" r="1" fill="#fff" opacity=".8"/>
+  <circle cx="40" cy="25.8" r="1" fill="#fff" opacity=".8"/>
+  <ellipse cx="32" cy="38" rx="10" ry="7.4" fill="var(--rüssel)" stroke="var(--rand)" stroke-width="1.5"/>
+  <ellipse cx="28.6" cy="38" rx="1.5" ry="2.2" fill="#6b3a3a"/>
+  <ellipse cx="35.4" cy="38" rx="1.5" ry="2.2" fill="#6b3a3a"/>
+  <path d="M27 43 Q32 45.2 37 43" fill="none" stroke="var(--rand)" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>
+  <circle cx="14.5" cy="36" r="3.1" fill="var(--wange)" opacity=".55"/>
+  <circle cx="49.5" cy="36" r="3.1" fill="var(--wange)" opacity=".55"/>
+</svg>`;
+
+const auswahl = { modus: "bot", spieler: 2, stufe: "mittel" };
+let sp = null;                 // lokale oder Online-Partie
+let online = null;             // { id, name }
+let onlineGesetzt = false;     // Connector hat den Online-Modus geöffnet
+let onlineLobby = null;        // Stand im Status "invited"
+let lokalSolo = false;         // lokale Partie gehört dem Gerät, nicht dem Raum
+let pausiert = false;
+let sperre = false;            // während Wurf- oder Effekt-Animation
+let botTimer = 0;
+let spielToken = 0;              // schützt laufende Animationen vor Partiewechsel
+let letzteMeldung = "";
+let aktuelleMarke = "";
+let letzteSeq = -1;
+let onlineSendet = false;
+let onlineSendeTimer = 0;
+let muldenEls = {};
+let reduziert = false;
+try { reduziert = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { reduziert = false; }
+
+function delay(ms) { return new Promise((r) => setTimeout(r, ms)); }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function pigHtml(farbeIdx, klasse) {
+  const hatFarbe = Number.isInteger(farbeIdx) && farbeIdx >= 0;
+  const stil = hatFarbe ? ' style="--spieler:' + R.FARBEN[farbeIdx % R.FARBEN.length] + '"' : "";
+  return '<span class="fs-pig' + (hatFarbe ? "" : " fs-pig-neutral") + (klasse ? " " + klasse : "") + '"' + stil + ' aria-hidden="true">' + PIG_SVG + '</span>';
+}
+function zentralerStil() {
+  try {
+    if (window.TGStil && typeof TGStil.hole === "function") return TGStil.hole();
+  } catch (e) { /* egal */ }
+  return document.documentElement.getAttribute("data-stil") || "klassisch";
+}
+function stilName() {
+  const s = zentralerStil();
+  return s === "klassisch" ? "normal" : s;
+}
+function farbeVon(p) { return R.FARBEN[(Number(p && p.farbe) || 0) % R.FARBEN.length]; }
+function muldeEl(id) { return muldenEls[id] || document.querySelector('.fs-mulde[data-mulde="' + id + '"]'); }
+function karteEl(idx) { return document.querySelector('.fs-spieler-karte[data-spieler-index="' + idx + '"]'); }
+function mitte(vonEl) {
+  if (!vonEl) return null;
+  const r = vonEl.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+/* ======================================================================
+   Brett aufbauen
+   ====================================================================== */
+function brettBauen() {
+  R.MULDEN.forEach((m) => {
+    const d = document.createElement("div");
+    d.className = "fs-mulde";
+    d.dataset.mulde = String(m.id);
+    d.dataset.farbe = m.farbe;
+    d.style.left = m.x + "%";
+    d.style.top = m.y + "%";
+    el.brett.insertBefore(d, el.loch);
+    muldenEls[m.id] = d;
+  });
+  el.startPig.innerHTML = pigHtml(null, "fs-pig-gross");
+}
+
+/* ======================================================================
+   Anzeige
+   ====================================================================== */
+function spielerIndexIch() {
+  if (!sp) return -1;
+  if (sp.online) return online ? sp.spieler.findIndex((p) => p.id === online.id) : -1;
+  if (sp.modus === "bot") return 0;
+  return -1;
+}
+function istMeinZug() {
+  if (!sp || sp.status !== "spiel" || pausiert || sperre) return false;
+  const p = R.aktiverSpieler(sp);
+  if (!p || p.bot) return false;
+  if (sp.online) return !!(online && p.id === online.id) && !onlineSendet;
+  if (sp.modus === "bot") return sp.zug === 0;
+  return true;
+}
+
+function rendereBrett() {
+  if (!sp) return;
+  R.MULDEN.forEach((def) => {
+    const m = sp.mulden.find((x) => x.id === def.id) || { besitzer: -1 };
+    const node = muldenEls[def.id];
+    if (!node) return;
+    const bes = Number.isInteger(m.besitzer) ? m.besitzer : -1;
+    node.className = "fs-mulde" + (bes >= 0 ? " fs-belegt" : "");
+    const wer = bes >= 0 && sp.spieler[bes] ? sp.spieler[bes].name : "";
+    node.innerHTML = '<span class="fs-muldenzahl">' + def.zahl + '</span>' +
+      (bes >= 0 ? pigHtml(sp.spieler[bes].farbe, "fs-mulde-pig") : "");
+    const text = def.zahl + "er-Mulde " + FARB_LABEL[def.farbe] + ", " + (bes >= 0 ? "belegt von " + wer : "frei");
+    node.setAttribute("aria-label", text);
+    node.setAttribute("role", "img");
+    node.title = FARB_LABEL[def.farbe] + " · Zahl " + def.zahl + (bes >= 0 ? " · " + wer : " · frei");
+  });
+  /* Legende: Belegung je Zahl */
+  let html = "";
+  for (let z = 1; z <= 5; z++) {
+    const defs = R.MULDEN.filter((d) => d.zahl === z);
+    const belegt = defs.filter((d) => {
+      const m = sp.mulden.find((x) => x.id === d.id);
+      return m && m.besitzer >= 0;
+    }).length;
+    html += '<span class="fs-leg" data-farbe="' + defs[0].farbe + '" title="' + z + ' · ' + FARB_LABEL[defs[0].farbe] + '"><i></i><b>' + z + '</b> <small>' + belegt + '/' + defs.length + '</small></span>';
+  }
+  html += '<span class="fs-leg" data-farbe="loch" title="Zahl 6 · Loch"><i></i><b>6</b> <small>Loch</small></span>';
+  el.legende.innerHTML = html;
+}
+
+function rendereSpieler() {
+  if (!sp) { el.spielerListe.innerHTML = ""; return; }
+  const ichIdx = spielerIndexIch();
+  el.spielerListe.innerHTML = sp.spieler.map((p, i) => {
+    const dran = sp.status === "spiel" && i === sp.zug;
+    const gewonnen = sp.status === "ende" && i === sp.sieger;
+    const ich = sp.online ? !!(online && p.id === online.id) : (sp.modus === "bot" ? i === 0 : i === ichIdx);
+    const badges = [];
+    if (ich) badges.push('<span class="fs-sp-badge fs-b-ich">Du</span>');
+    if (p.bot) badges.push('<span class="fs-sp-badge">Bot · ' + (STUFEN_TEXT[p.stufe] || "Mittel") + '</span>');
+    if (dran) badges.push('<span class="fs-sp-badge fs-b-dran">Am Zug</span>');
+    if (gewonnen) badges.push('<span class="fs-sp-badge fs-b-dran">Gewonnen</span>');
+    return '<article class="fs-spieler-karte' + (dran ? " fs-dran" : "") + (ich ? " fs-ich" : "") + (gewonnen ? " fs-gewonnen" : "") +
+      '" data-spieler-index="' + i + '" style="--spieler:' + farbeVon(p) + '">' +
+      '<div class="fs-sp-kopf">' + pigHtml(p.farbe, "fs-pig-mini") +
+      '<span class="fs-sp-name">' + esc(p.name) + '</span>' + badges.join("") + '</div>' +
+      '<div class="fs-sp-zahlen">' +
+      '<div class="fs-zahl-feld"><b data-feld="stall">' + p.stall + '</b><small>im Stall</small></div>' +
+      '<div class="fs-zahl-feld"><b data-feld="brett">' + p.aufBrett + '</b><small>auf dem Brett</small></div>' +
+      '<div class="fs-zahl-feld"><b data-feld="loch">' + p.draussen + '</b><small>durchs Loch</small></div>' +
+      '</div></article>';
+  }).join("");
+}
+
+function wuerfelSetzen(a) {
+  const n = Number(a) || 0;
+  el.wuerfel.dataset.augen = String(n);
+  el.wuerfel.setAttribute("aria-label", n > 0 ? "Würfel zeigt " + n : "Noch kein Wurf");
+}
+
+function rendereStatus() {
+  if (!sp) return;
+  const n = sp.spieler.length;
+  const pro = Number(sp.rundenProSpieler) || R.startAnzahl(n);
+  el.rundenText.textContent = "Runde " + sp.runde + " · " + n + " Spieler · je " + pro + " Schweinchen";
+  const amZug = R.aktiverSpieler(sp);
+  const sieger = sp.status === "ende" ? sp.spieler[sp.sieger] : null;
+  const farbe = sieger ? farbeVon(sieger) : (amZug ? farbeVon(amZug) : "var(--gold)");
+  el.zugChip.style.setProperty("--zugfarbe", farbe);
+  el.zugChipText.textContent = sp.status === "ende"
+    ? "Spiel beendet"
+    : "Am Zug: " + (amZug ? amZug.name : "—");
+
+  const ichIdx = spielerIndexIch();
+  if (sp.status === "ende" && sieger) {
+    el.werAmZug.style.setProperty("--zugfarbe", farbe);
+    el.werAmZug.innerHTML = '<span style="color:' + farbe + '">' + esc(sieger.name) + ' hat gewonnen!</span>';
+  } else if (amZug) {
+    el.werAmZug.style.setProperty("--zugfarbe", farbe);
+    if (amZug.bot) {
+      el.werAmZug.innerHTML = '<span>' + esc(amZug.name) + ' ist am Zug</span><small>Bot · ' + (STUFEN_TEXT[amZug.stufe] || "Mittel") + '</small>';
+    } else if (sp.online) {
+      const ichDran = online && amZug.id === online.id;
+      el.werAmZug.innerHTML = ichDran
+        ? '<span>Du bist dran</span><small>' + esc(amZug.name) + '</small>'
+        : '<span>' + esc(amZug.name) + ' ist am Zug</span><small>Du bist nicht dran</small>';
+    } else if (sp.modus === "bot") {
+      el.werAmZug.innerHTML = sp.zug === 0
+        ? '<span>Du bist dran</span><small>' + esc(amZug.name) + '</small>'
+        : '<span>' + esc(amZug.name) + ' ist am Zug</span>';
+    } else {
+      el.werAmZug.innerHTML = '<span>' + esc(amZug.name) + ' ist am Zug</span><small>am selben Gerät</small>';
+    }
+  }
+
+  const darf = istMeinZug();
+  el.btnWuerfeln.disabled = !darf;
+  if (!amZug) {
+    el.btnWuerfeln.textContent = "Runde beendet";
+  } else if (sp.online && onlineSendet) {
+    el.btnWuerfeln.textContent = "Wurf gesendet …";
+  } else if (amZug.bot) {
+    el.btnWuerfeln.textContent = sp.online ? "Bot würfelt …" : "Bot würfelt gleich …";
+  } else if (sp.online && !(online && amZug.id === online.id)) {
+    el.btnWuerfeln.textContent = "Warte auf " + amZug.name;
+  } else {
+    el.btnWuerfeln.textContent = "Würfeln";
+  }
+
+  if (sp.status === "ende") {
+    el.zugHinweis.textContent = sp.note || "Die Runde ist beendet.";
+  } else if (amZug && amZug.bot) {
+    el.zugHinweis.textContent = sp.online
+      ? "Bot " + amZug.name + " würfelt automatisch – der Stand kommt vom Server."
+      : "Bot " + amZug.name + " überlegt kurz und würfelt dann sichtbar.";
+  } else if (sp.online && !(online && amZug && amZug.id === online.id)) {
+    el.zugHinweis.textContent = "Warte auf " + (amZug ? amZug.name : "den nächsten Spieler") + ". Der Brettstand wird automatisch abgeglichen.";
+  } else {
+    el.zugHinweis.textContent = "Würfle mit dem Knopf. 1–5 setzt ein Schweinchen, volle Mulden werden eingesammelt, die 6 schickt eines durchs Loch.";
+  }
+
+  if (!el.wuerfel.classList.contains("rollt")) wuerfelSetzen(sp.wurf || 0);
+
+  const meld = sp.letzte || sp.note || "";
+  if (meld && meld !== letzteMeldung) {
+    letzteMeldung = meld;
+    el.meldung.textContent = meld;
+    el.meldung.classList.remove("fs-aktiv");
+    void el.meldung.offsetWidth;
+    el.meldung.classList.add("fs-aktiv");
+  } else if (!meld) {
+    el.meldung.textContent = "";
+    letzteMeldung = "";
+  }
+
+  const verlauf = Array.isArray(sp.verlauf) ? sp.verlauf.slice(-9).reverse() : [];
+  el.verlauf.innerHTML = verlauf.map((z) => "<p>" + esc(z) + "</p>").join("") || "<p>Noch kein Zug.</p>";
+
+  el.btnNeueRunde.hidden = sp.online ? sp.status !== "ende" : false;
+  el.btnNeustart.hidden = !!sp.online;
+  el.brettrahmen.classList.toggle("fs-sieg-schimmer", sp.status === "ende");
+}
+
+function rendereAlles() {
+  if (!sp) return;
+  rendereBrett();
+  rendereSpieler();
+  rendereStatus();
+}
+
+/* ======================================================================
+   Startbildschirm, Auswahl, Lobby
+   ====================================================================== */
+function syncAuswahl() {
+  const setze = (boxId, wert) => {
+    const box = $(boxId);
+    if (!box) return;
+    box.querySelectorAll("button[data-wert]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.wert === String(wert)));
+    });
+  };
+  setze("wahlModus", auswahl.modus);
+  setze("wahlSpieler", auswahl.spieler);
+  setze("wahlStufe", auswahl.stufe);
+  $("gruppeStufe").hidden = auswahl.modus !== "bot";
+  const bots = Math.max(0, auswahl.spieler - 1);
+  if (auswahl.modus === "bot") {
+    $("startHinweis").textContent = "Du spielst gegen " + bots + (bots === 1 ? " Bot" : " Bots") + " (" + STUFEN_TEXT[auswahl.stufe] + "). Jeder erhält " + R.startAnzahl(auswahl.spieler) + " Schweinchen.";
+    el.btnStart.textContent = "Gegen " + bots + (bots === 1 ? " Bot" : " Bots") + " starten";
+  } else {
+    $("startHinweis").textContent = auswahl.spieler + " Menschen spielen abwechselnd am selben Gerät. Jeder erhält " + R.startAnzahl(auswahl.spieler) + " Schweinchen.";
+    el.btnStart.textContent = "Am Gerät starten";
+  }
+}
+
+function zeigeStartbildschirm(an) {
+  const warStart = !el.start.hidden;
+  el.start.hidden = !an;
+  el.spiel.hidden = an;
+  if (warStart !== an) {
+    try { window.scrollTo(0, 0); } catch (e) { /* egal */ }
+  }
+  const onlineAktiv = !!(onlineGesetzt || onlineLobby) && !lokalSolo;
+  el.startLokal.hidden = an && onlineAktiv;
+  el.startOnline.hidden = !(an && onlineAktiv);
+  if (an) {
+    el.btnNeueRunde.hidden = true;
+    el.btnNeustart.hidden = true;
+    el.endeBlatt.hidden = true;
+  } else if (sp) {
+    el.btnNeueRunde.hidden = sp.online ? sp.status !== "ende" : false;
+    el.btnNeustart.hidden = !!sp.online;
+  }
+}
+
+function zeigeOnlineWarten() {
+  el.onlineHinweis.textContent = "Verbinde mit dem Tisch …";
+  el.onlineSpielerListe.innerHTML = "";
+  el.onlineHinweis2.textContent = "Online spielen Menschen miteinander; Bots gibt es im lokalen Modus „Gegen Bots“.";
+}
+
+function zeigeOnlineLobby(g) {
+  const liste = Array.isArray(g.spieler) ? g.spieler : [];
+  const gastgeber = !!(online && g.hostId && g.hostId === online.id);
+  el.onlineHinweis.textContent = liste.length < 2
+    ? "Warte auf Mitspieler – mindestens zwei Plätze werden gebraucht. Der Gastgeber startet im Connector über „Los“."
+    : "Der Tisch ist bereit. Der Gastgeber startet die Runde im Connector über „Los“.";
+  el.onlineSpielerListe.innerHTML = liste.map((p, i) => {
+    const badges = [];
+    if (online && p.id === online.id) badges.push("Du");
+    if (p.bot) badges.push("Bot · " + (STUFEN_TEXT[p.stufe] || "Mittel"));
+    if (g.hostId && p.id === g.hostId) badges.push("Gastgeber");
+    return '<div class="fs-lobby-zeile" style="--spieler:' + farbeVon(p) + '">' +
+      pigHtml(p.farbe, "fs-pig-mini") +
+      '<span class="fs-name">' + esc(p.name || ("Spieler " + (i + 1))) + '</span>' +
+      '<small>' + esc(badges.join(" · ")) + '</small></div>';
+  }).join("");
+  el.onlineHinweis2.textContent = (gastgeber ? "Du startest die Runde im Connector über „Los“. " : "Sobald der Gastgeber startet, geht es automatisch los. ") +
+    "Online spielen Menschen miteinander; Bots gibt es im lokalen Modus.";
+}
+
+/* ======================================================================
+   Würfel- und Schweinchen-Animationen
+   ====================================================================== */
+function wuerfelAnimation(augen, kurz) {
+  return new Promise((resolve) => {
+    if (reduziert) {
+      wuerfelSetzen(augen);
+      setTimeout(resolve, 40);
+      return;
+    }
+    try { if (typeof TGSound !== "undefined") TGSound.wuerfel(1); } catch (e) { /* Ton ist Beiwerk */ }
+    el.wuerfel.classList.add("rollt");
+    const dauer = kurz ? 320 : 540;
+    const start = Date.now();
+    const timer = setInterval(() => {
+      if (Date.now() - start >= dauer) {
+        clearInterval(timer);
+        el.wuerfel.classList.remove("rollt");
+        wuerfelSetzen(augen);
+        setTimeout(resolve, 100);
+      } else {
+        wuerfelSetzen(1 + Math.floor(Math.random() * 6));
+      }
+    }, 65);
+  });
+}
+
+function geistAnimation(farbeIdx, von, nach, opts) {
+  const o = opts || {};
+  return new Promise((resolve) => {
+    if (reduziert || !von || !nach || typeof document.body.animate !== "function") { resolve(); return; }
+    const w = document.createElement("div");
+    w.className = "fs-geist" + (o.fall ? " fs-geist-fall" : "");
+    w.innerHTML = pigHtml(farbeIdx, "");
+    document.body.appendChild(w);
+    const dx = nach.x - von.x;
+    const dy = nach.y - von.y;
+    let frames;
+    if (o.fall) {
+      const zw = o.zwischen || { x: von.x + dx * 0.48, y: von.y + dy * 0.3 };
+      frames = [
+        { transform: "translate(" + (von.x - 21) + "px," + (von.y - 19) + "px) scale(.95) rotate(0deg)", opacity: 1, offset: 0 },
+        { transform: "translate(" + (zw.x - 21) + "px," + (zw.y - 19) + "px) scale(1.08) rotate(150deg)", opacity: 1, offset: .38 },
+        { transform: "translate(" + (nach.x - 21) + "px," + (nach.y - 19) + "px) scale(.78) rotate(310deg)", opacity: 1, offset: .7 },
+        { transform: "translate(" + (nach.x - 21) + "px," + (nach.y - 19 + 8) + "px) scale(.05) rotate(560deg)", opacity: 0, offset: 1 }
+      ];
+    } else {
+      const mx = dx * 0.5;
+      const my = dy * 0.5 - (o.hoch || 48);
+      const dreh = dx >= 0 ? -320 : 320;
+      frames = [
+        { transform: "translate(" + (von.x - 21) + "px," + (von.y - 19) + "px) scale(.95) rotate(0deg)", opacity: 1, offset: 0 },
+        { transform: "translate(" + (von.x - 21 + mx) + "px," + (von.y - 19 + my) + "px) scale(1.12) rotate(" + (dreh / 2) + "deg)", opacity: 1, offset: .52 },
+        { transform: "translate(" + (von.x - 21 + dx) + "px," + (von.y - 19 + dy) + "px) scale(.62) rotate(" + dreh + "deg)", opacity: 1, offset: 1 }
+      ];
+    }
+    let fertig = false;
+    const ende = () => {
+      if (fertig) return;
+      fertig = true;
+      try { w.remove(); } catch (e) { /* egal */ }
+      resolve();
+    };
+    try {
+      const anim = w.animate(frames, { duration: o.dauer || 560, easing: "cubic-bezier(.26,.6,.35,1)", fill: "forwards" });
+      anim.onfinish = ende;
+      anim.oncancel = ende;
+      setTimeout(ende, (o.dauer || 560) + 220);
+    } catch (e) { ende(); }
+  });
+}
+
+async function spieleEffekt(effekt) {
+  if (!effekt || !sp) return;
+  if (effekt.art === "setzen") {
+    const zEl = muldeEl(effekt.mulde);
+    const sEl = karteEl(effekt.spieler);
+    if (!zEl) return;
+    const pig = zEl.querySelector(".fs-pig");
+    if (pig && !reduziert) pig.style.opacity = "0";
+    await geistAnimation(effekt.spieler, mitte(sEl), mitte(zEl), { hoch: 46, dauer: 560 });
+    if (pig) {
+      pig.style.opacity = "";
+      if (!reduziert && typeof pig.animate === "function") {
+        try {
+          pig.animate([
+            { transform: "translate(-50%,-50%) scale(.55) translateY(-12px)" },
+            { transform: "translate(-50%,-50%) scale(1.14) translateY(1px)" },
+            { transform: "translate(-50%,-50%) scale(1)" }
+          ], { duration: 280, easing: "ease-out" });
+        } catch (e) { /* egal */ }
+      }
+    }
+    if (zEl && !reduziert) {
+      zEl.classList.add("fs-ziehmulde");
+      setTimeout(() => zEl.classList.remove("fs-ziehmulde"), 1200);
+    }
+  } else if (effekt.art === "sammeln") {
+    const ids = Array.isArray(effekt.mulden) ? effekt.mulden : [];
+    const ziel = karteEl(effekt.spieler);
+    for (let i = 0; i < ids.length; i++) {
+      const mEl = muldeEl(ids[i]);
+      if (!mEl || !ziel) continue;
+      geistAnimation(effekt.spieler, mitte(mEl), mitte(ziel), { hoch: 58, dauer: 500 });
+      if (!reduziert) await delay(75);
+    }
+    if (!reduziert) await delay(500);
+    if (ziel && !reduziert) {
+      ziel.classList.add("fs-zaehler-bump");
+      setTimeout(() => ziel.classList.remove("fs-zaehler-bump"), 420);
+    }
+  } else if (effekt.art === "loch") {
+    const quelle = karteEl(effekt.spieler);
+    if (quelle && el.loch) {
+      const ziel = mitte(el.loch);
+      // Erst über das Loch schweben, dann sichtbar hineinfallen.
+      await geistAnimation(effekt.spieler, mitte(quelle), ziel, {
+        fall: true, dauer: 840, zwischen: { x: ziel.x, y: ziel.y - 74 }
+      });
+      if (!reduziert) {
+        el.loch.classList.add("fs-loch-schluckt");
+        setTimeout(() => el.loch.classList.remove("fs-loch-schluckt"), 620);
+      }
+    }
+  }
+}
+
+/* ======================================================================
+   Lokale Partie
+   ====================================================================== */
+function lokaleSpielerListe() {
+  const liste = [];
+  if (auswahl.modus === "bot") {
+    liste.push({ id: "mensch", name: "Du", bot: false });
+    for (let i = 1; i < auswahl.spieler; i++) {
+      liste.push({ id: "bot-" + i, name: "Bot " + i, bot: true, stufe: auswahl.stufe });
+    }
+  } else {
+    for (let i = 0; i < auswahl.spieler; i++) {
+      liste.push({ id: "mensch-" + i, name: "Spieler " + (i + 1), bot: false });
+    }
+  }
+  return liste;
+}
+
+function starteLokal() {
+  clearTimeout(botTimer);
+  spielToken++;
+  online = null;
+  onlineGesetzt = false;
+  onlineLobby = null;
+  lokalSolo = true;
+  pausiert = false;
+  sperre = false;
+  onlineSendet = false;
+  letzteSeq = 0;
+  letzteMeldung = "";
+  aktuelleMarke = "";
+  sp = R.neuesSpiel(lokaleSpielerListe(), { zufall: Math.random, runde: 1 });
+  sp.online = false;
+  sp.modus = auswahl.modus;
+  el.endeBlatt.hidden = true;
+  zeigeStartbildschirm(false);
+  rendereAlles();
+  planeBot();
+  melde("start", { modus: sp.modus, spieler: sp.spieler.length });
+  return { ok: true, gestartet: true, spieler: sp.spieler.length };
+}
+
+function naechsteRunde() {
+  if (!sp) return { ok: false, fehler: "keine-partie" };
+  if (sp.online) {
+    if (sp.status !== "ende") return { ok: false, fehler: "runde-laeuft" };
+    el.endeBlatt.hidden = true;
+    melde("neu", { runde: sp.runde });
+    return { ok: true, gesendet: true };
+  }
+  clearTimeout(botTimer);
+  spielToken++;
+  const alt = sp;
+  const liste = alt.spieler.map((p) => ({ id: p.id, name: p.name, bot: !!p.bot, stufe: p.stufe || "" }));
+  pausiert = false;
+  sperre = false;
+  letzteMeldung = "";
+  sp = R.neuesSpiel(liste, { zufall: Math.random, runde: (Number(alt.runde) || 1) + 1 });
+  sp.online = false;
+  sp.modus = alt.modus;
+  el.endeBlatt.hidden = true;
+  zeigeStartbildschirm(false);
+  rendereAlles();
+  planeBot();
+  melde("neu", { runde: sp.runde });
+  return { ok: true, runde: sp.runde };
+}
+
+function neustart() {
+  if (sp && sp.online) return { ok: false, fehler: "online-nicht-lokal-neustarten" };
+  clearTimeout(botTimer);
+  spielToken++;
+  sp = null;
+  online = null;
+  onlineGesetzt = false;
+  onlineLobby = null;
+  lokalSolo = false;
+  pausiert = false;
+  sperre = false;
+  onlineSendet = false;
+  letzteMeldung = "";
+  el.endeBlatt.hidden = true;
+  el.regelnBlatt.hidden = true;
+  zeigeStartbildschirm(true);
+  syncAuswahl();
+  return { ok: true };
+}
+
+/* ======================================================================
+   Züge, Bots, Online
+   ====================================================================== */
+async function wuerfeln() {
+  if (!sp || sp.status !== "spiel" || pausiert || sperre) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+  const p = R.aktiverSpieler(sp);
+  if (!p) return { ok: false, fehler: "kein-spieler" };
+  if (sp.online) {
+    if (!online || p.id !== online.id) return { ok: false, fehler: "nicht-am-zug" };
+    if (onlineSendet || p.bot) return { ok: false, fehler: "nicht-am-zug" };
+    onlineSendet = true;
+    rendereStatus();
+    clearTimeout(onlineSendeTimer);
+    onlineSendeTimer = setTimeout(() => { onlineSendet = false; if (sp && sp.online) rendereStatus(); }, 1800);
+    melde("wurf", { spieler: p.name, runde: sp.runde });
+    return { ok: true, gesendet: true };
+  }
+  if (!istMeinZug()) return { ok: false, fehler: "nicht-am-zug" };
+  const token = spielToken, aktSp = sp;
+  sperre = true;
+  rendereStatus();
+  const augen = R.augenzahl();
+  await wuerfelAnimation(augen, false);
+  if (token !== spielToken || sp !== aktSp || aktSp.status !== "spiel") return { ok: false, fehler: "abgebrochen" };
+  const erg = R.wurf(aktSp, augen);
+  if (!erg.ok) { sperre = false; planeBot(); rendereStatus(); return erg; }
+  letzteSeq = aktSp.wurfSeq;
+  rendereAlles();
+  await spieleEffekt(erg.effekt);
+  if (token !== spielToken || sp !== aktSp) return { ok: false, fehler: "abgebrochen" };
+  sperre = false;
+  rendereAlles();
+  if (aktSp.status === "spiel") planeBot(); else zeigeEnde();
+  melde("wurf", { augen, spieler: p.name, zug: aktSp.zug, status: aktSp.status });
+  return erg;
+}
+
+function planeBot() {
+  clearTimeout(botTimer);
+  if (!sp || sp.status !== "spiel" || pausiert || sperre || sp.online) return;
+  const p = R.aktiverSpieler(sp);
+  if (!p || !p.bot) return;
+  const warte = R.botDenkzeit(p.stufe || "mittel");
+  rendereStatus();
+  botTimer = setTimeout(botZug, warte);
+}
+
+async function botZug() {
+  if (!sp || sp.status !== "spiel" || pausiert || sperre || sp.online) return;
+  const p = R.aktiverSpieler(sp);
+  if (!p || !p.bot) return;
+  const token = spielToken, aktSp = sp;
+  sperre = true;
+  rendereStatus();
+  const augen = R.augenzahl();
+  await wuerfelAnimation(augen, false);
+  if (token !== spielToken || sp !== aktSp || aktSp.status !== "spiel") return;
+  const opts = { zufall: Math.random };
+  if (augen >= 1 && augen <= 5) {
+    const frei = R.freieMulden(aktSp, augen);
+    if (frei.length) opts.mulde = R.botMulde(frei, p.stufe || "mittel", Math.random);
+  }
+  const erg = R.wurf(aktSp, augen, opts);
+  if (!erg.ok) { sperre = false; planeBot(); rendereStatus(); return; }
+  letzteSeq = aktSp.wurfSeq;
+  rendereAlles();
+  await spieleEffekt(erg.effekt);
+  if (token !== spielToken || sp !== aktSp) return;
+  sperre = false;
+  rendereAlles();
+  if (aktSp.status === "spiel") planeBot(); else zeigeEnde();
+  melde("wurf", { augen, spieler: p.name, bot: true, zug: aktSp.zug, status: aktSp.status });
+}
+
+function normalisiereOnline(g) {
+  const s = JSON.parse(JSON.stringify(g || {}));
+  s.online = true;
+  s.modus = "online";
+  s.spieler = (Array.isArray(s.spieler) ? s.spieler : []).map((p, i) => ({
+    id: p.id || ("spieler-" + i),
+    name: p.name || ("Spieler " + (i + 1)),
+    farbe: Number.isInteger(p.farbe) ? p.farbe : i,
+    stall: Number(p.stall) || 0,
+    draussen: Number(p.draussen) || 0,
+    aufBrett: Number.isInteger(p.aufBrett) ? p.aufBrett : null,
+    bot: !!p.bot,
+    stufe: p.stufe || ""
+  }));
+  s.zug = Number.isInteger(s.zug) ? Math.max(0, Math.min(s.spieler.length - 1, s.zug)) : 0;
+  s.mulden = (Array.isArray(s.mulden) ? s.mulden : []).map((m, i) => ({
+    id: Number.isInteger(m.id) ? m.id : i,
+    zahl: Number(m.zahl) || 0,
+    farbe: m.farbe || "blau",
+    besitzer: Number.isInteger(m.besitzer) ? m.besitzer : -1
+  }));
+  s.wurf = Number(s.wurf) || 0;
+  s.wurfSeq = Number(s.wurfSeq) || 0;
+  s.runde = Number(s.runde) || 1;
+  s.verlauf = Array.isArray(s.verlauf) ? s.verlauf.slice(-14) : [];
+  s.sieger = Number.isInteger(s.sieger) ? s.sieger : -1;
+  s.startWuerfe = Array.isArray(s.startWuerfe) ? s.startWuerfe : [];
+  s.effekt = s.effekt && typeof s.effekt === "object" ? s.effekt : null;
+  s.letzte = s.letzte || "";
+  s.note = s.note || "";
+  s.status = s.status === "ende" ? "ende" : "spiel";
+  if (s.spieler.some((p) => p.aufBrett == null)) {
+    const z = s.spieler.map(() => 0);
+    s.mulden.forEach((m) => { if (m.besitzer >= 0 && m.besitzer < z.length) z[m.besitzer]++; });
+    s.spieler.forEach((p, i) => { p.aufBrett = z[i]; });
+  }
+  return s;
+}
+
+function standUebernehmen(g, ich) {
+  if (!g || !Array.isArray(g.spieler) || !g.spieler.length) return { ok: false, fehler: "stand-fehlt" };
+  if (lokalSolo) return { ok: true, ignoriert: true };
+  if (ich && typeof ich.id === "string" && ich.id) {
+    if (!online || !online.id) online = { id: ich.id, name: ich.name || "Du" };
+  }
+  if (!online) online = { id: ich && ich.id ? ich.id : "", name: ich && ich.name ? ich.name : "Du" };
+  onlineGesetzt = true;
+  onlineSendet = false;
+  clearTimeout(onlineSendeTimer);
+
+  if (g.status === "invited") {
+    spielToken++;
+    onlineLobby = g;
+    sp = null;
+    el.endeBlatt.hidden = true;
+    zeigeStartbildschirm(true);
+    zeigeOnlineLobby(g);
+    return { ok: true, status: "invited" };
+  }
+
+  onlineLobby = null;
+  const neu = normalisiereOnline(g);
+  const marke = String(neu.id || "") + "#" + neu.runde;
+  let seq = Number(neu.wurfSeq) || 0;
+  let neuerWurf = false;
+  if (marke !== aktuelleMarke) {
+    aktuelleMarke = marke;
+    letzteSeq = -1;
+    letzteMeldung = "";
+    el.endeBlatt.hidden = true;
+  }
+  spielToken++;
+  sp = neu;
+  if (sp.status !== "ende") el.endeBlatt.hidden = true;
+  zeigeStartbildschirm(false);
+  rendereAlles();
+
+  if (letzteSeq < 0) {
+    letzteSeq = seq;
+    if (sp.status === "ende") zeigeEnde();
+  } else if (seq > letzteSeq) {
+    const delta = seq - letzteSeq;
+    letzteSeq = seq;
+    neuerWurf = true;
+    if (delta === 1) {
+      const effekt = sp.effekt;
+      const token = spielToken, aktSp = sp;
+      wuerfelAnimation(aktSp.wurf, true).then(() => spieleEffekt(effekt)).then(() => {
+        if (token !== spielToken || sp !== aktSp) return;
+        if (sp && sp.status === "ende") zeigeEnde();
+      });
+    } else if (sp.status === "ende") {
+      zeigeEnde();
+    }
+  }
+  if (sp.status === "ende") {
+    if (!neuerWurf) zeigeEnde();
+    rendereStatus();
+  }
+  return { ok: true, status: sp.status, zug: sp.zug, runde: sp.runde };
+}
+
+/* ======================================================================
+   Ende
+   ====================================================================== */
+function zeigeEnde() {
+  if (!sp || sp.status !== "ende" || sp.sieger < 0) return;
+  if (sp.sieger < 0 || !sp.spieler[sp.sieger]) return;
+  if (!el.endeBlatt.hidden) return;
+  const sieger = sp.spieler[sp.sieger];
+  const ichIdx = spielerIndexIch();
+  const binIch = sp.online
+    ? !!(online && sieger.id === online.id)
+    : (sp.modus === "bot" ? sp.sieger === 0 : false);
+  el.endePig.innerHTML = pigHtml(sieger.farbe, "fs-pig-gross");
+  el.endeTitel.textContent = binIch ? "Gewonnen!" : (sieger.name + " gewinnt");
+  el.endeText.textContent = sp.modus === "lokal"
+    ? sieger.name + " hat keine Schweinchen mehr im Stall und gewinnt die Runde."
+    : (binIch
+      ? "Du hast all deine Schweinchen losgebracht und gewinnst die Runde."
+      : sieger.name + " hat keine Schweinchen mehr im Stall und gewinnt die Runde.");
+  el.endeTabelle.innerHTML = sp.spieler.map((p, i) => {
+    const du = sp.online ? !!(online && p.id === online.id) : (sp.modus === "bot" && i === 0);
+    return '<div class="fs-ende-zeile' + (i === sp.sieger ? " fs-sieger" : "") + '" style="--spieler:' + farbeVon(p) + '">' +
+      pigHtml(p.farbe, "fs-pig-mini") +
+      '<b>' + esc(p.name) + (du ? " · Du" : "") + '</b>' +
+      '<small>Stall ' + p.stall + ' · Brett ' + p.aufBrett + ' · Loch ' + p.draussen + '</small></div>';
+  }).join("");
+  el.btnNochmal.textContent = sp.online ? "Nächste Runde" : "Nächste Runde";
+  el.btnAuswahl.hidden = !!sp.online;
+  el.endeBlatt.hidden = false;
+}
+
+/* ======================================================================
+   Pause, Start, öffentliche Schnittstelle
+   ====================================================================== */
+function pausieren() {
+  if (!sp || sp.status !== "spiel") return { ok: false, fehler: "keine-laufende-partie" };
+  pausiert = true;
+  clearTimeout(botTimer);
+  rendereStatus();
+  melde("pausiert", {});
+  return { ok: true };
+}
+function fortsetzen() {
+  if (!sp || sp.status !== "spiel") return { ok: false, fehler: "keine-laufende-partie" };
+  pausiert = false;
+  rendereAlles();
+  planeBot();
+  melde("weiter", {});
+  return { ok: true };
+}
+
+function melde(was, detail) {
+  try {
+    window.dispatchEvent(new CustomEvent("ferkel:" + was, { detail: JSON.parse(JSON.stringify(detail || {})) }));
+  } catch (e) { /* Ereignisse sind Beiwerk */ }
+}
+
+function starten(konf) {
+  if (konf && konf.online) {
+    if (typeof konf.online !== "object" || typeof konf.online.id !== "string" || !konf.online.id) {
+      return { ok: false, fehler: "online-muss-id-haben" };
+    }
+    if (sp && sp.status === "spiel" && !sp.online) return { ok: true, ignoriert: true };
+    if (konf.stil && typeof konf.stil === "string") { /* Stil bleibt Sache des Browsers (stil.js) */ }
+    lokalSolo = false;
+    online = { id: konf.online.id, name: typeof konf.online.name === "string" ? konf.online.name : "Du" };
+    onlineGesetzt = true;
+    if (!sp) {
+      zeigeStartbildschirm(true);
+      zeigeOnlineWarten();
+    }
+    return { ok: true, online: true, warte: true, startbildschirm: !sp };
+  }
+  if (sp && sp.status === "spiel") return { ok: false, fehler: "spiel-laeuft" };
+  if (konf && typeof konf !== "object") return { ok: false, fehler: "konfiguration-muss-objekt-sein" };
+  // Eine reine Stilvorgabe (Connector setzt html[data-stil]) startet kein Spiel.
+  if (konf && "stil" in konf && !("modus" in konf) && !("spieler" in konf) && !("stufe" in konf)) {
+    return { ok: true, ignoriert: true };
+  }
+  if (konf) {
+    const erlaubt = ["modus", "spieler", "stufe", "stil"];
+    for (const k of Object.keys(konf)) {
+      if (!erlaubt.includes(k)) return { ok: false, fehler: "unbekanntes-feld", feld: k };
+    }
+    if ("modus" in konf) {
+      if (konf.modus !== "bot" && konf.modus !== "lokal") return { ok: false, fehler: "unbekannter-modus" };
+      auswahl.modus = konf.modus;
+    }
+    if ("spieler" in konf) {
+      const n = Number(konf.spieler);
+      if (!Number.isInteger(n) || n < R.SPIELER_MIN || n > R.SPIELER_MAX) return { ok: false, fehler: "spielerzahl-2-bis-6" };
+      auswahl.spieler = n;
+    }
+    if ("stufe" in konf) {
+      if (!STUFEN.includes(konf.stufe)) return { ok: false, fehler: "unbekannte-stufe" };
+      auswahl.stufe = konf.stufe;
+    }
+  }
+  syncAuswahl();
+  return starteLokal();
+}
+
+const kopie = (o) => JSON.parse(JSON.stringify(o));
+
+function einstellungen() {
+  return kopie({
+    version: "2.0.0",
+    stufen: STUFEN.slice(),
+    stile: STILE.slice(),
+    stil: stilName(),
+    modi: ["bot", "lokal"],
+    modus: auswahl.modus,
+    spieler: auswahl.spieler,
+    spielerAnzahl: { min: R.SPIELER_MIN, max: R.SPIELER_MAX },
+    bots: auswahl.modus === "bot" ? auswahl.spieler - 1 : 0,
+    botAnzahl: { min: 1, max: 5 },
+    stufe: auswahl.stufe,
+    schweinchenProSpieler: R.startAnzahl(auswahl.spieler)
+  });
+}
+
+function zustand() {
+  if (!sp) {
+    return kopie({
+      laeuft: false, pausiert, startbildschirm: true, online: !!(onlineGesetzt || onlineLobby),
+      version: "2.0.0", modus: auswahl.modus, stufe: auswahl.stufe, stil: stilName(),
+      spieler: [], zug: 0, runde: 0, amZug: null, wuerfel: 0, sieger: null,
+      beendet: false, spiel: null
+    });
+  }
+  const amZug = R.aktiverSpieler(sp);
+  return kopie({
+    laeuft: sp.status === "spiel", pausiert, startbildschirm: false, online: !!sp.online,
+    version: "2.0.0", modus: sp.modus || auswahl.modus, stufe: auswahl.stufe, stil: stilName(),
+    spieler: sp.spieler.map((p) => ({ id: p.id, name: p.name, bot: !!p.bot, stufe: p.stufe || "", farbe: p.farbe, stall: p.stall, aufBrett: p.aufBrett, draussen: p.draussen })),
+    zug: sp.zug, runde: sp.runde, amZug: amZug ? amZug.name : null, wuerfel: sp.wurf,
+    sieger: sp.sieger >= 0 && sp.spieler[sp.sieger] ? sp.spieler[sp.sieger].name : null,
+    beendet: sp.status === "ende", ich: spielerIndexIch(), spiel: kopie(sp)
+  });
+}
+
+function aktion(name, daten) {
+  if (daten !== undefined && (daten === null || typeof daten !== "object" || Array.isArray(daten))) {
+    return { ok: false, fehler: "daten-muessen-objekt-sein" };
+  }
+  switch (name) {
+    case "wuerfeln":
+    case "wurf": return wuerfeln();
+    case "start": return starten(daten || {});
+    case "pause": return pausieren();
+    case "weiter": return fortsetzen();
+    case "neu": return naechsteRunde();
+    case "neustart": return neustart();
+    case "regeln": return { ok: true };
+    case "stand":
+      if (!daten || !daten.spiel) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+      return standUebernehmen(daten.spiel, daten.ich);
+    case "online": return starten({ online: daten && daten.online });
+    default: return { ok: false, fehler: "unbekannte-aktion" };
+  }
+}
+
+const Schnittstelle = {
+  version: "2.0.0",
+  bereit: true,
+  whenReady() { return Promise.resolve({ ok: true, version: this.version }); },
+  start: (konf) => starten(konf),
+  einstellungen,
+  zustand,
+  startbildschirm: () => { neustart(); return { ok: true }; },
+  stop: () => { neustart(); return { ok: true }; },
+  pause: pausieren,
+  resume: fortsetzen,
+  aktion
+};
+window.Ferkelspiel = Object.freeze(Schnittstelle);
+
+/* ======================================================================
+   Bedienung und Start
+   ====================================================================== */
+function regelnZeigen(an) {
+  el.regelnBlatt.hidden = !an;
+  if (an) { try { el.btnRegelnZu.focus(); } catch (e) { /* egal */ } }
+}
+el.btnAnleitung.addEventListener("click", () => regelnZeigen(true));
+$("btnRegelnKurz").addEventListener("click", () => regelnZeigen(true));
+el.btnRegelnZu.addEventListener("click", () => regelnZeigen(false));
+el.btnRegelnOk.addEventListener("click", () => regelnZeigen(false));
+el.regelnBlatt.addEventListener("click", (e) => { if (e.target === el.regelnBlatt) regelnZeigen(false); });
+
+el.btnStart.addEventListener("click", () => starteLokal());
+el.btnWuerfeln.addEventListener("click", () => { wuerfeln(); });
+el.btnNeueRunde.addEventListener("click", () => { naechsteRunde(); });
+el.btnNeustart.addEventListener("click", () => { neustart(); });
+el.btnNochmal.addEventListener("click", () => { naechsteRunde(); });
+el.btnAuswahl.addEventListener("click", () => { neustart(); });
+
+$("wahlModus").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-wert]");
+  if (!b) return;
+  auswahl.modus = b.dataset.wert;
+  syncAuswahl();
+});
+$("wahlSpieler").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-wert]");
+  if (!b) return;
+  auswahl.spieler = Number(b.dataset.wert);
+  syncAuswahl();
+});
+$("wahlStufe").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-wert]");
+  if (!b) return;
+  auswahl.stufe = b.dataset.wert;
+  syncAuswahl();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !el.regelnBlatt.hidden) { regelnZeigen(false); return; }
+  const ziel = e.target;
+  const feld = ziel && ziel.closest && ziel.closest("button,select,input,textarea,a[href],[contenteditable]");
+  if (feld) return;
+  if ((e.key === " " || e.key === "Enter") && sp && sp.status === "spiel" && !pausiert) {
+    e.preventDefault();
+    if (istMeinZug()) wuerfeln();
+  }
+});
+
+if (window.TGStil && typeof TGStil.beiWechsel === "function") {
+  TGStil.beiWechsel(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = zentralerStil() === "maedchen" ? "#f6c6da" : (zentralerStil() === "buben" ? "#150809" : "#1b2418");
+  });
+}
+
+(function init() {
+  brettBauen();
+  syncAuswahl();
+  zeigeStartbildschirm(true);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = zentralerStil() === "maedchen" ? "#f6c6da" : (zentralerStil() === "buben" ? "#150809" : "#1b2418");
+  melde("bereit", { version: Schnittstelle.version });
+})();
+})();
+</script>
+</body>
+</html>

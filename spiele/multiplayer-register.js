@@ -75,6 +75,8 @@ window.TGMultiplayer = {
       "text": "Schiff, Kapitän, Crew – drei Würfel in der richtigen Reihenfolge, dann 500 Punkte." },
     { "id": "pig", "name": "Pig", "kat": "wuerfel", "pfad": "/spiele/brettspiele/pig/pig.html", "api": "pig", "fensterApi": "Pick", "min": 2, "max": 4, "profil": "runde", "eintritt": "standard", "art": "tisch", "felder": [{"schluessel":"ziel","label":"Spielziel","typ":"wahl","werte":[{"wert":50,"text":"50 Punkte"},{"wert":100,"text":"100 Punkte"},{"wert":150,"text":"150 Punkte"}],"standard":100}],
       "text": "Würfeln und sammeln, aber vor der Eins aufhören – sonst ist die Runde weg." },
+    { "id": "ferkelspiel", "name": "Ferkelspiel", "kat": "wuerfel", "pfad": "/spiele/brettspiele/ferkelspiel/ferkelspiel.html", "api": "ferkelspiel", "fensterApi": "Ferkelspiel", "min": 2, "max": 6, "profil": "runde", "eintritt": "standard", "art": "tisch",
+      "text": "Ferkelspiel nach ROMBOL 6407: Schweinchen in die farbigen Mulden setzen, volle Mulden einsammeln, die 6 durchs Loch." },
 
     { "id": "der-turm", "name": "Der Turm", "kat": "wuerfel", "pfad": "/spiele/wuerfelspiele/der-turm.html", "api": "wuerfel", "fensterApi": "WuerfelOnline", "min": 2, "max": 6, "profil": "runde", "eintritt": "standard", "art": "tisch",
       "text": "Jeder hat eine eigene Stichzahl; Treffer holen Steine aus dem Turm – oder geben sie weiter." },
@@ -98,7 +100,7 @@ window.TGMultiplayer = {
       "text": "Karten aufdecken und tauschen, am Ende zählt die niedrigste Summe." },
     { "id": "maumau", "name": "Mau Mau", "kat": "karten", "pfad": "/spiele/kartenspiele/maumau/maumau.html", "api": "maumau", "fensterApi": "MauMau", "min": 2, "max": 7, "profil": "runde", "eintritt": "standard", "art": "tisch",
       "text": "Mau Mau: Farbe oder Zahl bedienen, sieben Karten ziehen, Mau sagen." },
-    { "id": "uno", "name": "UNO", "kat": "karten", "pfad": "/spiele/kartenspiele/uno/uno.html", "api": "uno", "fensterApi": "Uno", "min": 2, "max": 4, "profil": "runde", "eintritt": "standard", "art": "tisch", "felder": [{"schluessel":"ziel","label":"Spielziel","typ":"wahl","werte":[{"wert":200,"text":"200 Punkte"},{"wert":300,"text":"300 Punkte"},{"wert":500,"text":"500 Punkte"}],"standard":500},{"schluessel":"handkarten","label":"Startkarten","typ":"wahl","werte":[{"wert":5,"text":"5 Karten"},{"wert":7,"text":"7 Karten"}],"standard":7}],
+    { "id": "uno", "name": "UNO", "kat": "karten", "pfad": "/spiele/kartenspiele/uno/uno.html", "api": "uno", "fensterApi": "Uno", "min": 2, "max": 4, "profil": "runde", "eintritt": "standard", "art": "tisch", "felder": [{"schluessel":"ziel","label":"Spielziel","typ":"wahl","werte":[{"wert":200,"text":"200 Punkte"},{"wert":300,"text":"300 Punkte"},{"wert":500,"text":"500 Punkte"}],"standard":500},{"schluessel":"handkarten","label":"Startkarten","typ":"wahl","werte":[{"wert":5,"text":"5 Karten"},{"wert":7,"text":"7 Karten"}],"standard":7},{"schluessel":"regel","label":"Regelvariante","typ":"wahl","werte":[{"wert":"original","text":"Originalregeln"},{"wert":"heim","text":"Heimspielerregeln (+2/+4 stapeln)"}],"standard":"original"}],
       "text": "UNO mit Aussetzen, Richtungswechsel, +2 und +4." },
     { "id": "schwimmen", "name": "31 Schwimmen", "kat": "karten", "pfad": "/spiele/kartenspiele/schwimmen/schwimmen.html", "api": "schwimmen", "fensterApi": "Schwimmen", "min": 2, "max": 9, "profil": "runde", "eintritt": "standard", "art": "tisch",
       "text": "31 Schwimmen: drei Karten tauschen und klopfen – wer am nächsten an 31 ist." },

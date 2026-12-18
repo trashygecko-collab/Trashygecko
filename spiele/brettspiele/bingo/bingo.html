@@ -18,7 +18,7 @@
 <main class="app" id="app">
 
   <header class="kopf" id="kopf">
-    <div class="marke"><b>BINGO</b><small>Zahlen 1–75 · 5×5 · alle 3 Sekunden</small></div>
+    <div class="marke"><b>BINGO</b><small>Zahlen 1–75 · 5×5 · alle 5 Sekunden</small></div>
     <div class="kopfRechts">
       <span class="lage" id="lage">Bereit</span>
       <button type="button" class="vollbildKnopf" id="btnVollbild" aria-pressed="false"><span class="vb-symbol" aria-hidden="true">⛶</span> <span class="vb-text">Vollbild</span></button>
@@ -30,9 +30,9 @@
 
   <section class="start" id="start" aria-labelledby="startTitel">
     <div class="startKarte">
-      <p class="startMarke">Zahlenspiel · 3-Sekunden-Takt</p>
+      <p class="startMarke">Zahlenspiel · 5-Sekunden-Takt</p>
       <h1 id="startTitel">Bingo</h1>
-      <p class="startText">Jede Zahl kommt aus dem Beutel von 1 bis 75. Alle drei Sekunden erscheint automatisch eine neue Zahl. Markiere die passenden Zahlen auf deiner Karte – wer zuerst eine volle Reihe hat, gewinnt.</p>
+      <p class="startText">Jede Zahl kommt aus dem Beutel von 1 bis 75. Alle fünf Sekunden erscheint automatisch eine neue Zahl. Markiere die passenden Zahlen auf deiner Karte – wer zuerst eine volle Reihe hat, gewinnt.</p>
 
       <div class="startBlock">
         <h2>Spielart</h2>
@@ -40,7 +40,7 @@
           <button type="button" data-modus="solo" aria-pressed="true">Einzelspieler</button>
           <button type="button" data-modus="zwei" aria-pressed="false">Zweispieler lokal</button>
         </div>
-        <p class="hinweis" id="startHinweis">Eine Karte, ein Ziel. Die Ziehung läuft alle drei Sekunden automatisch.</p>
+        <p class="hinweis" id="startHinweis">Eine Karte, ein Ziel. Die Ziehung läuft alle fünf Sekunden automatisch.</p>
       </div>
 
       <div class="startBlock" id="zielFeld">
@@ -70,10 +70,10 @@
         <summary>So wird gespielt</summary>
         <ul>
           <li>Jede Karte hat 25 verschiedene Zahlen von 1 bis 75 – ohne Buchstaben und ohne Freifeld.</li>
-          <li>Alle drei Sekunden wird automatisch eine noch nicht gezogene Zahl aufgerufen.</li>
+          <li>Alle fünf Sekunden wird automatisch eine noch nicht gezogene Zahl aufgerufen.</li>
           <li>Markiere nur gezogene Zahlen auf deiner Karte. Ein weiterer Tipp entfernt die Markierung wieder.</li>
           <li>Eine volle waagerechte, senkrechte oder diagonale Reihe gewinnt. Im Einzelspieler wählst du auch zwei Reihen oder die volle Karte als Ziel.</li>
-          <li>Die Ziehung lässt sich jederzeit pausieren und fortsetzen. Nach der 75. Zahl hast du noch drei Sekunden zum Fertigmarkieren, danach endet die Runde.</li>
+          <li>Die Ziehung lässt sich jederzeit pausieren und fortsetzen. Nach der 75. Zahl hast du noch fünf Sekunden zum Fertigmarkieren, danach endet die Runde.</li>
         </ul>
       </details>
     </div>

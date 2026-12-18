@@ -186,6 +186,10 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.Pig; g != nil {
 			return g.Status, true
 		}
+	case "ferkelspiel":
+		if g := r.Ferkel; g != nil {
+			return g.Status, true
+		}
 	case "gaensespiel":
 		if g := r.Gaense; g != nil {
 			return g.Status, true

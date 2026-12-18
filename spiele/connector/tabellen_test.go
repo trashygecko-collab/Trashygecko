@@ -78,6 +78,7 @@ var spielFeld = map[string]string{
 	"domino":           "Domino",
 	"schlangen":        "Schlangen",
 	"pig":              "Pig",
+	"ferkelspiel":      "Ferkel",
 	"gaensespiel":      "Gaense",
 	"doodlejump":       "Doodle",
 	"malen":            "Mal",

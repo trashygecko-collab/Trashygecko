@@ -78,7 +78,7 @@ type ChicagoGame struct {
 	WurfNr    int        `json:"wurfNr"`
 	Wer       string     `json:"wer"`
 	WurfListe []ChWurf   `json:"wurfListe,omitempty"` // letzte Würfe für die Anzeige (auch nach dem Zugende)
-	Hoch      int        `json:"hoch"` // bester Wert der Runde
+	Hoch      int        `json:"hoch"`                // bester Wert der Runde
 	HochID    string     `json:"hochId"`
 	HochName  string     `json:"hochName"`
 	TiefID    string     `json:"tiefId"`
@@ -829,6 +829,30 @@ func chicagoAktion(room *Room, id, aktion string, indizes []int, wert *int) (int
 		}
 		if p.Wuerfe >= chMaxWuerfe(game) {
 			return http.StatusConflict, "Mehr Würfe gibt diese Runde nicht her."
+		}
+		// Ein-Klick-Weg "Weiter würfeln": Die Seite schickt die markierten
+		// Würfel als Indizes mit. Sie werden erst gesichert, dann wird mit den
+		// übrigen neu gewürfelt. Ohne Indizes bleibt es beim normalen Wurf.
+		if len(indizes) > 0 {
+			if len(game.Wuerfel) == 0 || game.Wer != id {
+				return http.StatusConflict, "Erst würfeln, dann Würfel sichern."
+			}
+			gesehen := map[int]bool{}
+			for _, i := range indizes {
+				if i < 0 || i >= len(game.Wuerfel) || gesehen[i] {
+					continue
+				}
+				gesehen[i] = true
+				if len(p.Halten) < 3 {
+					p.Halten = append(p.Halten, game.Wuerfel[i])
+				}
+			}
+			game.Wuerfel = []int{}
+			if len(p.Halten) >= 3 {
+				chWeitergeben(game, seat, chAutoEndwert(game, seat))
+				chNaechsterOderAuswerten(game, seat)
+				break
+			}
 		}
 		chWurfMit(game, seat, nil)
 		p = &game.Players[seat]

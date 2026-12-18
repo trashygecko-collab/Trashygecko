@@ -92,6 +92,20 @@ func unoBotSchritt(g *UnoGame, sitz int) bool {
 		return false
 	}
 	hand := g.Players[sitz].Hand
+	if g.StrafStapel > 0 {
+		// Heimspielerregeln: Strafkarten stapeln oder den ganzen Stapel ziehen.
+		if i := unoBotKarte(g, sitz); i >= 0 {
+			return unoBotTu(g, sitz, "play", i, "")
+		}
+		return unoBotTu(g, sitz, "strafziehen", 0, "")
+	}
+	if g.StrafFrei {
+		// Nach den Strafkarten darf der Bot eine passende Karte legen.
+		if i := unoBotKarte(g, sitz); i >= 0 {
+			return unoBotTu(g, sitz, "play", i, "")
+		}
+		return unoBotTu(g, sitz, "pass", 0, "")
+	}
 	if g.Drawn != nil {
 		// Nach dem Ziehen darf nur die gezogene Karte gelegt werden.
 		letzte := len(hand) - 1

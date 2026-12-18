@@ -12,6 +12,10 @@ oder über einen beliebigen statischen Server.
 - **Smartphone/Tablet:** auf das Feld tippen; die vier Waffenknöpfe und der
   große Nachladen-Knopf sitzen unter dem Feld. Hoch- und Querformat werden
   unterstützt, die Bühne nutzt `100dvh` und die Safe-Area-Ränder.
+- **Waffensteuerung:** Die Waffe dreht sich am Griff unten in der Mitte
+  vollständig in Richtung von Mauszeiger oder Finger – ohne Begrenzung auf
+  die Bildschirmmitte und ohne Nachlaufen. Der Zielpunkt wird nur so weit
+  begrenzt, dass die Waffe am unteren Rand nicht kopfüber kippt.
 - **Vollbild:** Knopf im Kopf; nutzt `spiel-start.js` (`TGSpiel`), wenn die
   Seite in der Sammlung läuft.
 
@@ -39,7 +43,13 @@ gespeicherten Level und steigert es automatisch.
 | Schnellfeuer | 30 | 90 | 95 ms | 1 | Dauerfeuer bei gehaltenem Zeiger |
 | Glitzerstrahl | 6 | 18 | 480 ms | 3 | Kette auf Nachbarziele im Umkreis von 180 px |
 
-Munition wird je Waffe getrennt geführt. Nachladen füllt aus der Reserve;
+Munition wird je Waffe getrennt geführt. Sobald das Magazin leer geschossen
+ist, startet das Nachladen automatisch (sofern Reserve vorhanden ist); `R`
+oder der Nachladen-Knopf startet es vorher. Während des Nachladens ist kein
+Schuss möglich, danach ist die Waffe sofort wieder feuerbereit. Die Waffe
+senkt sich dabei sichtbar ab, das Magazin fährt aus dem Griff und zurück (bei
+der Doppelläufigen wandert eine Patrone ins Patronenlager); HUD, Fortschritts-
+balken, Fadenkreuz und Nachladen-Knopf zeigen den Fortschritt in Prozent.
 Munitionskisten geben der aktuellen Waffe Munition. Im Präzisionsmodus gibt es
 keine Reserve und keine Munitionskisten.
 
@@ -61,6 +71,27 @@ Jede Welt hat zwei Animationsbilder je Figur (im Wechsel über die Zeit),
 eigene Treffer-Effekte, Umgebungspartikel und eine eigene Musikschleife.
 Ziele fliegen, schweben, laufen oder hüpfen; die Deckung am unteren Rand
 verdeckt tiefliegende Ziele, die Trefferprüfung endet an derselben Kante.
+
+### Gegnerverhalten
+
+Die Spawn-Reihenfolge mischt fünf Verhaltensweisen, damit nicht alle Ziele
+dasselbe Muster zeigen:
+
+- **Flug:** durchquert das Feld von links oder rechts, mit wechselnden
+  Geschwindigkeiten und vier Bahnen (`welle`, `gerade`, `bogen`, `diagonal`).
+- **Busch:** schaut plötzlich hinter einem Busch hervor, bleibt kurz oben und
+  taucht wieder ab.
+- **Deckung:** taucht schnell hinter Bäumen oder Grabsteinen auf, bleibt kurz
+  und verschwindet wieder.
+- **Kopf:** zeigt nur kurz den Kopf über der Deckung und duckt sich wieder.
+- **Überraschung:** seltener Gast, der plötzlich erscheint, nur kurz sichtbar
+  bleibt und wieder verschwindet; bringt 1,5-fache Punkte.
+
+Jedes Ziel hat eine Tiefe zwischen 0,5 und 1,38. Weit entfernte Ziele sind
+kleiner, langsamer und etwas dunstiger; nahe Ziele sind größer und werden
+zuletzt gezeichnet. Hervorschauende Ziele sind nur oberhalb der Deckungskante
+treffbar. Treffer zeigen einen Ring, Funken, Federn und eine kurze
+Abschussreaktion, bei der das Ziel taumelnd nach hinten fällt.
 
 ## Grafik austauschen
 
@@ -90,7 +121,7 @@ assets/sounds/
 **Neue Grafik einsetzen:** Datei im passenden Ordner ersetzen oder in der
 Weltkonfiguration einen neuen Pfad eintragen. Das Bild sollte transparentes
 PNG/SVG/WebP mit denselben ungefähren Seitenverhältnissen sein. Danach in
-`js/lader.js` `VERSION` erhöhen (aktuell `1`), damit der Browser nicht die
+`js/lader.js` `VERSION` erhöhen (aktuell `2`), damit der Browser nicht die
 alte Datei aus dem Cache nimmt.
 
 **Fehlende Grafik:** Der Lader protokolliert eine Warnung und zeichnet einen
@@ -109,7 +140,7 @@ GeckoShooter.bereit         // true nach der Initialisierung
 await GeckoShooter.whenReady()
 GeckoShooter.start({ stufe: "schwer", modus: "level", level: 4, waffe: "schrot", welt: "buben", sound: true })
 GeckoShooter.einstellungen()
-GeckoShooter.zustand()
+GeckoShooter.zustand()      // u. a. waffenWinkel, waffenPosition, nachladeFortschritt
 GeckoShooter.startbildschirm()
 GeckoShooter.stop()
 GeckoShooter.pause()
@@ -133,6 +164,9 @@ verborgen, auch nach `startbildschirm()`.
 | `neu` | – | nach Partieende oder in der Pause |
 | `start` | – | Startbildschirm |
 | `welt` / `stil` | `{welt}` bzw. `{stil}` | Startbildschirm, nur ohne externe Welt |
+
+`zustand().extras` enthält je Ziel zusätzlich `id`, `verhalten`, `tiefe`,
+`sichtbar`, `bahn`, `ueberraschung` und `richtung`.
 
 Ungültige Konfigurationen verändern den Zustand nicht. Die festen
 Fehlercodes sind `spiel-nicht-bereit`, `konfiguration-muss-objekt-sein`,

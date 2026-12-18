@@ -11,7 +11,7 @@ import (
 )
 
 // Bingo: Jeder hat eine eigene 5×5-Karte mit 25 verschiedenen Zahlen aus 1–75.
-// Es gibt keine Buchstaben und kein Freifeld. Der Server zieht alle drei
+// Es gibt keine Buchstaben und kein Freifeld. Der Server zieht alle fünf
 // Sekunden automatisch eine noch nicht gezogene Zahl; beide Spieler sehen
 // dieselbe Zahl und markieren nur auf ihrer eigenen Karte. Wer zuerst eine
 // volle waagerechte, senkrechte oder diagonale Reihe markiert, gewinnt.
@@ -22,7 +22,7 @@ const (
 	bingoMaxZahl    = 75
 )
 
-var bingoTakt = 3 * time.Second
+var bingoTakt = 5 * time.Second
 
 // bingoJetzt ist die Uhr des Servers; Tests stellen sie auf eine feste Zeit.
 var bingoJetzt = time.Now
@@ -268,7 +268,7 @@ func enthaeltZahl(zahlen []int, zahl int) bool {
 }
 
 // bingoZiehen zieht genau eine noch nicht gezogene Zahl. Nach der 75. Zahl
-// bleibt eine kurze Gnadenfrist von drei Sekunden zum Fertigmarkieren; erst
+// bleibt eine kurze Gnadenfrist von fünf Sekunden zum Fertigmarkieren; erst
 // danach endet die Runde ohne Gewinner.
 func (g *BingoGame) bingoZiehen() (int, string) {
 	if len(g.Gezogen) >= bingoMaxZahl {
@@ -296,7 +296,7 @@ func (g *BingoGame) bingoZiehen() (int, string) {
 	return zahl, ""
 }
 
-// bingoFortschreiben zieht alle Zahlen, deren Drei-Sekunden-Termin erreicht
+// bingoFortschreiben zieht alle Zahlen, deren Fünf-Sekunden-Termin erreicht
 // ist. Der Aufruf läuft unter der Raum-Sperre; die Clients holen den Stand
 // regelmäßig, sodass beide Seiten denselben Stand sehen.
 func (g *BingoGame) bingoFortschreiben() {
@@ -495,7 +495,7 @@ func bingoHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, text, status)
 	}
 	// Erst fällige Ziehungen nachholen, damit jede Aktion auf dem aktuellen
-	// Stand arbeitet (z. B. Markieren genau nach dem Drei-Sekunden-Takt).
+	// Stand arbeitet (z. B. Markieren genau nach dem Fünf-Sekunden-Takt).
 	if room.Bingo != nil {
 		room.Bingo.bingoFortschreiben()
 	}
@@ -548,7 +548,7 @@ func bingoHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		g.Runde = 1
 		g.bingoKarten()
-		g.Note = "Runde 1 läuft – alle 3 Sekunden eine neue Zahl."
+		g.Note = "Runde 1 läuft – alle 5 Sekunden eine neue Zahl."
 	case "pause":
 		g, sitz, problem, code := amTisch("spiel", "Gerade läuft keine Runde.", "Du spielst nicht mit.")
 		if problem != "" {
@@ -587,7 +587,7 @@ func bingoHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		g.Runde++
 		g.bingoKarten()
-		g.Note = "Runde " + strconv.Itoa(g.Runde) + " – neue Karten, alle 3 Sekunden eine neue Zahl."
+		g.Note = "Runde " + strconv.Itoa(g.Runde) + " – neue Karten, alle 5 Sekunden eine neue Zahl."
 	case "reset":
 		if room.Bingo != nil && room.Bingo.HostID != input.ID {
 			fail("Nur der Gastgeber kann die Runde schließen.", http.StatusForbidden)

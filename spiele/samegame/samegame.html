@@ -514,6 +514,7 @@ const SYMBOLE=[
 const SYMBOL_NAMEN=["Kreis","Dreieck","Quadrat","Stern","Raute","Kreuz"];
 
 const STIL_NAMEN=["normal","maedchen","buben"];
+const STIL_TEXTE={normal:"Normal",maedchen:"Mädchen",buben:"Buben"};
 const STIL_ALIASE={normal:"normal",klassisch:"normal",maedchen:"maedchen",buben:"buben"};
 let stil="normal";
 const LEGACY_STUFE={klein:"klein",mittel:"normal",gross:"gross",extra:"extra"};
@@ -586,6 +587,7 @@ function palettenTon(thema,index,modusDarstellung){
 }
 
 function optionenFuer(gruppe){
+ if(gruppe==="stil")return STIL_NAMEN.map(k=>({wert:k,titel:STIL_TEXTE[k]||k}));
  if(gruppe==="modus")return [
   {wert:"solo",titel:"Einzelspieler",klein:"Bestwert"},
   {wert:"lokal",titel:"2 Spieler lokal",klein:"abwechselnd"}
@@ -597,7 +599,7 @@ function optionenFuer(gruppe){
  if(gruppe==="thema")return THEMEN_NAMEN.map(k=>({wert:k,titel:THEMEN[k].name,klein:""}));
  return [];
 }
-const GRUPPEN_TITEL={modus:"SPIELMODUS",groesse:"SPIELFELDGRÖSSE",schwierigkeit:"SCHWIERIGKEITSGRAD",form:"KACHELFORM",darstellung:"DARSTELLUNG",thema:"DESIGN-THEMA"};
+const GRUPPEN_TITEL={modus:"SPIELMODUS",stil:"SPIELSTIL",groesse:"SPIELFELDGRÖSSE",schwierigkeit:"SCHWIERIGKEITSGRAD",form:"KACHELFORM",darstellung:"DARSTELLUNG",thema:"DESIGN-THEMA"};
 
 function baueGruppen(ziel,werte,optionen){
  const opt=optionen||{};
@@ -616,7 +618,8 @@ function baueGruppen(ziel,werte,optionen){
   for(const o of liste){
    const b=document.createElement("button"); b.type="button"; b.className="einst-knopf";
    b.dataset.gruppe=gruppe; b.dataset.wert=o.wert;
-   const aktiv=werte[gruppe]===o.wert;
+   const aktuell=gruppe==="stil"?stil:werte[gruppe];
+   const aktiv=aktuell===o.wert;
    if(aktiv){ b.classList.add("aktiv"); b.setAttribute("aria-pressed","true"); }
    else b.setAttribute("aria-pressed","false");
    if(gesperrt)b.disabled=true;
@@ -636,11 +639,15 @@ function baueGruppen(ziel,werte,optionen){
    }
    b.onclick=()=>{
     if(b.disabled)return;
-    const vorher=werte[gruppe];
-    werte[gruppe]=o.wert;
-    if(zielEl.id==="startEinstellungen"){
-     einst[gruppe]=o.wert;
-     if(gruppe==="groesse"){ /* Rekord aktualisieren */ }
+    const vorher=gruppe==="stil"?stil:werte[gruppe];
+    if(gruppe==="stil"){
+     stilSetzen(o.wert,true);
+    }else{
+     werte[gruppe]=o.wert;
+     if(zielEl.id==="startEinstellungen"){
+      einst[gruppe]=o.wert;
+      if(gruppe==="groesse"){ /* Rekord aktualisieren */ }
+     }
     }
     baueGruppen(zielEl,werte,optionen);
     if(zielEl.id==="startEinstellungen"){
@@ -661,8 +668,17 @@ function baueGruppen(ziel,werte,optionen){
 }
 
 function startEinstellungenZeichnen(){
- baueGruppen($("startEinstellungen"),einst,{gruppen:["modus","groesse","schwierigkeit","form","darstellung","thema"]});
+ baueGruppen($("startEinstellungen"),einst,{gruppen:["modus","stil","groesse","schwierigkeit","form","darstellung","thema"]});
  startVorschauZeichnen();
+}
+function stilAuswahlMarkieren(){
+ const feld=$("startEinstellungen");
+ if(!feld)return;
+ feld.querySelectorAll('.einst-knopf[data-gruppe="stil"]').forEach(b=>{
+  const an=b.dataset.wert===stil;
+  b.classList.toggle("aktiv",an);
+  b.setAttribute("aria-pressed",an?"true":"false");
+ });
 }
 
 function symbolSvg(farbe){
@@ -1434,6 +1450,10 @@ function stilSetzen(name,merken){
   try{
    if(typeof TGStil.hole!=="function"||TGStil.hole()!==zentral)TGStil.setze(zentral);
   }catch(e){}
+ }
+ if(amStart){
+  stilAuswahlMarkieren();
+  if($("startVorschau"))startVorschauZeichnen();
  }
  if(!amStart&&feld.length&&!sperre&&modus!=="online")zeichne();
  if(!amStart&&onlineAktiv&&onlineSpiel&&!sperre)zeichne();

@@ -2840,6 +2840,7 @@ let currentWortsucheGame=null;
 let currentDominoGame=null;
 let currentSchlangenGame=null;
 let currentPigGame=null;
+let currentFerkelGame=null;
 let currentGaenseGame=null;
 let currentQuizGame=null;
 let currentDoodleGame=null;
@@ -3027,7 +3028,7 @@ const SPIEL_ABFRAGEN={
  uno:()=>BRUECKE_UNO.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
  einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen,
  bingo:()=>BRUECKE_BINGO.refresh(), wortsuche:refreshWortsuche, domino:()=>BRUECKE_DOMINO.refresh(),
- schlangen:refreshSchlangen, pig:()=>BRUECKE_PIG.refresh(), zehntausend:()=>BRUECKE_ZEHNTAUSEND.refresh(), gaensespiel:()=>BRUECKE_GAENSE.refresh(),
+ schlangen:refreshSchlangen, pig:()=>BRUECKE_PIG.refresh(), ferkelspiel:()=>BRUECKE_FERKEL.refresh(), zehntausend:()=>BRUECKE_ZEHNTAUSEND.refresh(), gaensespiel:()=>BRUECKE_GAENSE.refresh(),
  doodlejump:()=>BRUECKE_DOODLE.refresh(), risiko:refreshRisiko,
  "der-turm":()=>refreshWuerfelspiel("der-turm"), "eins-bis-sechzehn":()=>refreshWuerfelspiel("eins-bis-sechzehn"),
  fenster:()=>refreshWuerfelspiel("fenster"), rentmeister:()=>refreshWuerfelspiel("rentmeister"),
@@ -3119,6 +3120,7 @@ function gameStateFor(gameId){
  if(gameId==="domino")return currentDominoGame;
  if(gameId==="schlangen")return currentSchlangenGame;
  if(gameId==="pig")return currentPigGame;
+ if(gameId==="ferkelspiel")return currentFerkelGame;
  if(gameId==="gaensespiel")return currentGaenseGame;
  if(gameId==="doodlejump")return currentDoodleGame;
  if(gameId==="risiko")return currentRisikoGame;
@@ -4695,6 +4697,7 @@ const BRUECKE_UNO = TGBruecke.anmelden({
     if (d.index !== undefined) daten.index = Number(d.index);
     if (d.color !== undefined) daten.color = d.color;
     if (d.stufe !== undefined) daten.stufe = d.stufe;
+    if (d.regel !== undefined) daten.regel = String(d.regel);
     return daten;
    }
   }
@@ -4867,6 +4870,28 @@ const BRUECKE_PIG = TGBruecke.anmelden({
  knoepfe: (game, ich) => ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("pig"), null, "online") }] : [],
  lobbyStatus: (game, ich, liste) => "Pig: " + liste.length + " am Tisch.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("pig", ich)
+});
+
+/* Ferkelspiel über die generische Brücke: Würfeln und neue Runde laufen
+   über /api/ferkelspiel. Die Seite heißt fensterseitig window.Ferkelspiel
+   und meldet ferkel:wurf und ferkel:neu. Bots bleiben wie überall im
+   Connector lokal im Spiel; der Online-Raum verbindet nur Menschen. */
+const BRUECKE_FERKEL = TGBruecke.anmelden({
+ id: "ferkelspiel", api: "/api/ferkelspiel", spielName: "Ferkelspiel", praefix: "ferkel", statusId: "ferkelspiel",
+ takt: { spiel: 700, lobby: 1500 },
+ aktionen: { wurf: "wurf", neu: "naechste", create: "create", beitreten: "join", start: "start" },
+ stand: game => { currentFerkelGame = game; return { spiel: game, ich: { id: sessionID } }; },
+ start: api => api.start({ online: { id: sessionID, name: (typeof aktuellerName === "function" ? aktuellerName() : "") }, stil: stilFuerSpiel() }),
+ status: (game, ich, liste) => {
+  if (game.status === "ende") return game.note || "Ferkelspiel: Runde beendet.";
+  const dran = liste[game.zug];
+  const stand = liste.map(s => s.name + ": " + (s.stall !== undefined ? s.stall + " im Stall" : "am Tisch")).join(", ");
+  return "Ferkelspiel läuft – " + stand + ". Am Zug: " + (dran ? dran.name : "—") + ".";
+ },
+ knoepfe: (game, ich) => ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("ferkelspiel"), null, "online") }] : [],
+ lobbyStatus: (game, ich, liste) => "Ferkelspiel: " + liste.map(p => p.name).join(", ") + " am Tisch – " +
+  (liste.length < 2 ? "mindestens zwei Plätze nötig, der Gastgeber startet." : "der Gastgeber startet, weitere Spieler können mitspielen."),
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("ferkelspiel", ich)
 });
 
 /* 10.000 über die generische Brücke (mit zwei Clients geprüft). */
@@ -5393,6 +5418,7 @@ const BRUECKE_DOMINO = TGBruecke.anmelden({
 const BRUECKE_GAENSE = TGBruecke.anmelden({
  id: "gaensespiel", api: "/api/gaensespiel", spielName: "Gaensespiel", praefix: "gaensespiel", statusId: "gaensespiel",
  takt: { spiel: 1200 },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
  stand: game => { currentGaenseGame = game; return null; },
  ohneStand: () => ({
   text: "Gänsespiel: noch keine Runde im Raum.",
@@ -5466,7 +5492,7 @@ const BRUECKE_SCHIFFE = TGBruecke.anmelden({
 
 /* Chicago über die generische Brücke: Die Seite ruft selbst kein /api/ auf.
    Der Stand kommt mit aktion("stand") in den Rahmen; das Spiel meldet seine
-   Absichten als chicago:wurf, chicago:halten (indizes), chicago:weitergeben,
+   Absichten als chicago:wurf (indizes), chicago:halten (indizes), chicago:weitergeben,
    chicago:drehen, chicago:weiter, chicago:neu,
    chicago:start, chicago:create und chicago:beitreten. */
 /* Weitergeben und Halten schicken die Wertung der Seite mit. */
@@ -5480,7 +5506,7 @@ const BRUECKE_CHICAGO = TGBruecke.anmelden({
  id: "chicago", api: "/api/chicago", spielName: "Chicago", praefix: "chicago", statusId: "chicago",
  takt: { spiel: 1000 },
  aktionen: {
-  wurf: "wurf",
+  wurf: { aktion: "wurf", daten: d => ({ indizes: (Array.isArray(d.indizes) ? d.indizes : []).filter(i => Number.isInteger(i) && i >= 0 && i <= 2) }) },
   halten: { aktion: "halten", daten: d => ({ indizes: (Array.isArray(d.indizes) ? d.indizes : []).filter(i => Number.isInteger(i) && i >= 0 && i <= 2), ...chicagoWertung(d) }) },
   weitergeben: { aktion: "weitergeben", daten: chicagoWertung },
   drehen: "drehen",
@@ -5993,7 +6019,7 @@ const BRUECKE_GO = TGBruecke.anmelden({
 
 /* Bingo über die generische Brücke: Regeln, Startbildschirm und lokale Runde
    liegen im Spiel; der Connector hält Raum, Kennung, Lobby und Serverstand.
-   Der Server zieht alle drei Sekunden automatisch; Absichten kommen als
+   Der Server zieht alle fünf Sekunden automatisch; Absichten kommen als
    bingo:markieren / :pause / :weiter / :naechste / :reset und die
    Lobby-Absichten als bingo:create / :beitreten / :start. Eine Marke zählt
    nur zwischen 1 und 75. */

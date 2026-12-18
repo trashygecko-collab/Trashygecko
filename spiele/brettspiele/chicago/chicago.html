@@ -29,7 +29,10 @@
   --f0:#e8cd8e; --f1:#8fd6a6; --f2:#d9a06a; --f3:#9fc7d6; --f4:#c9a9e0; --f5:#e8948a;
   --los:linear-gradient(180deg,#f4dfae,#d9b66d); --los-text:#231a09;
   --haupt:linear-gradient(180deg,#2c7a5f,#1d5a46); --haupt-text:#f4fff9;
+  --sichern:linear-gradient(180deg,#f4dfae,#d9b66d); --sichern-text:#231a09; --sichern-rand:#a9863e;
   --zweit:#123f36; --zweit-text:#dff3e8; --zweit-rand:1px solid #2b6a58;
+  --marke-bg:#1d5c46; --marke-text:#f6edda; --marke-ring:#e8cd8e;
+  --marke-glow:0 12px 22px #0000006b,0 0 0 4px #e8cd8e;
 }
 html[data-stil="maedchen"]{
   --bg:#fbe4ee; --bg2:#f6cfe1;
@@ -45,7 +48,10 @@ html[data-stil="maedchen"]{
   --f0:#f7a8c6; --f1:#c9a7e8; --f2:#ffc9a3; --f3:#a8d8e8; --f4:#f0b3d8; --f5:#b8e0c6;
   --los:linear-gradient(180deg,#ff9dc4,#e2568f); --los-text:#3d0f24;
   --haupt:linear-gradient(180deg,#ff8fbb,#d94f8a); --haupt-text:#3d0f24;
+  --sichern:linear-gradient(180deg,#ffe7bd,#e7be84); --sichern-text:#3d2410; --sichern-rand:#c99a5b;
   --zweit:#ffe9f2; --zweit-text:#7a2c50; --zweit-rand:1px solid #f3bcd4;
+  --marke-bg:linear-gradient(180deg,#e06b96,#b53c6d); --marke-text:#fff5fa; --marke-ring:#d94f8a;
+  --marke-glow:0 10px 20px #7a3f4d3d,0 0 0 4px #e58aad;
 }
 html[data-stil="buben"]{
   --bg:#08090b; --bg2:#14161a;
@@ -61,7 +67,10 @@ html[data-stil="buben"]{
   --f0:#d92b36; --f1:#7f8a96; --f2:#b3262f; --f3:#9aa3ad; --f4:#e05a3a; --f5:#6f7780;
   --los:linear-gradient(180deg,#c8232e,#7d1119); --los-text:#fff2f2;
   --haupt:linear-gradient(180deg,#b3222c,#6d0f16); --haupt-text:#fff;
+  --sichern:linear-gradient(180deg,#dfe4e8,#8d97a1); --sichern-text:#101216; --sichern-rand:#555e68;
   --zweit:#1a1d22; --zweit-text:#e6e8ea; --zweit-rand:1px solid #3a3f47;
+  --marke-bg:#e0242f; --marke-text:#fff; --marke-ring:#e0242f;
+  --marke-glow:0 12px 24px #000c,0 0 0 4px #e0242f;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -197,7 +206,7 @@ html[data-stil="buben"] .start-titel{letter-spacing:.3em;text-shadow:0 0 18px #d
 .zielzeile{margin:-2px 0 8px;font-size:clamp(12px,1.3vw,13.5px);line-height:1.4;color:var(--muted)}
 .zielzeile b{color:var(--akzent)}
 
-.wuerfelreihe{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,2vw,16px);width:min(100%,390px);margin:0 auto clamp(8px,1.4vw,14px)}
+.wuerfelreihe{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,2vw,16px);width:min(100%,420px);margin:0 auto clamp(8px,1.4vw,14px)}
 .slot{display:flex;flex-direction:column;gap:5px;min-width:0}
 .w{
   position:relative;aspect-ratio:1;width:100%;border-radius:var(--w-radius);
@@ -210,28 +219,38 @@ html[data-stil="buben"] .start-titel{letter-spacing:.3em;text-shadow:0 0 18px #d
 html[data-stil="buben"] .w .a.an{border-radius:0;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}
 html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffffffcc}
 .w.leer{background:var(--w-leer);box-shadow:none;border:var(--w-leer-rand);color:var(--muted);font-size:clamp(14px,2vw,20px)}
-.w.fest{box-shadow:var(--w-schatten),0 0 0 2px var(--akzent)}
+.w.fest,.w.gesichert{box-shadow:var(--w-schatten),var(--marke-glow);transform:translateY(-5px);outline:none}
+.w.fest{animation:markeRein .18s ease-out both}
 .w.frisch{cursor:pointer}
 .w.frisch:hover{transform:translateY(-2px)}
-.w.gewaehlt{box-shadow:var(--w-schatten),0 0 0 3px var(--gut);transform:translateY(-5px)}
-.slot .fuss{text-align:center;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.slot.fest .fuss{color:var(--akzent)}
-.slot.gewaehlt .fuss{color:var(--gut);font-weight:700}
+.w.frisch.gesichert{cursor:default}
+.w.frisch.gesichert:hover{transform:translateY(-5px)}
+@keyframes markeRein{from{transform:translateY(-1px) scale(.97)}to{transform:translateY(-5px) scale(1)}}
+.slot .fuss{display:flex;align-items:center;justify-content:center;gap:4px;min-height:22px;text-align:center;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);line-height:1.2;white-space:nowrap}
+.slot.fest .fuss,.slot.gesichert .fuss{color:var(--marke-ring);font-weight:700}
+.haken{display:inline-grid;place-items:center;flex:0 0 auto;width:20px;height:20px;border-radius:50%;background:var(--marke-bg);color:var(--marke-text);font-size:13px;font-weight:800;line-height:1;letter-spacing:0;box-shadow:0 2px 6px #00000055,inset 0 0 0 1px #ffffff33}
+html[data-stil="maedchen"] .haken{font-size:14px}
+html[data-stil="buben"] .haken{font-size:14px;border-radius:6px}
 
-.summen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
-.summen div{padding:6px 9px;border-radius:10px;background:var(--chip);border:1px solid var(--panel-rand);display:grid;gap:1px;min-width:0}
+.summen{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:6px;margin-bottom:6px}
+.summen div{padding:7px 10px;border-radius:10px;background:var(--chip);border:1px solid var(--panel-rand);display:grid;gap:1px;min-width:0}
 .summen b{font-size:clamp(14px,1.8vw,19px);color:var(--akzent);font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}
-.summen div:nth-child(1) b{color:var(--gut)}
+.summen .punkte-tile{border-color:var(--akzent);box-shadow:inset 0 0 0 1px var(--akzent)}
+.summen .punkte-tile b{font-size:clamp(24px,3.2vw,34px);color:var(--gut);line-height:1.05}
+.summen .punkte-tile small{font-size:10px;line-height:1.25;color:var(--muted);min-height:1.25em}
+.wertformel{margin:0 0 4px;font-size:clamp(12.5px,1.35vw,14px);line-height:1.35;color:var(--text);font-weight:600;min-height:1.4em}
+.punkte-hilfe{margin:0 0 8px;font-size:10.5px;letter-spacing:.02em;line-height:1.4;color:var(--muted)}
 
-.knoepfe{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.knoepfe{display:grid;grid-template-columns:1fr 1.15fr;gap:8px}
 .knopf{
-  min-height:50px;padding:9px 10px;border-radius:12px;border:0;
-  font-size:clamp(12px,1.4vw,14px);font-weight:700;letter-spacing:.08em;line-height:1.25;
+  min-height:52px;padding:10px 12px;border-radius:12px;border:0;
+  font-size:clamp(12.5px,1.5vw,15px);font-weight:800;letter-spacing:.04em;line-height:1.2;
   background:var(--zweit);color:var(--zweit-text);border:var(--zweit-rand);
 }
-.knopf.haupt{grid-column:1/-1;background:var(--haupt);color:var(--haupt-text);border:0;box-shadow:0 3px 0 #00000030}
-#btnGeben{grid-column:1/-1}
-.knoepfe.hat-drehen #btnGeben{grid-column:auto}
+.knopf.haupt{background:var(--haupt);color:var(--haupt-text);border:0;box-shadow:0 3px 0 #00000030}
+#btnWurf{grid-column:1}
+#btnGeben{grid-column:2;background:var(--sichern);color:var(--sichern-text);border:1px solid var(--sichern-rand);box-shadow:0 3px 0 #00000030}
+#btnDrehen{grid-column:1/-1;min-height:44px;font-size:clamp(11.5px,1.35vw,13.5px)}
 .knopf[hidden]{display:none}
 .knopf:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .knopf:not(:disabled):active{transform:translateY(1px)}
@@ -256,12 +275,16 @@ html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffff
 .fuehrt b{color:var(--gut)}
 .spieler{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
 .spieler li{
-  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"m n" "m b" "m s";
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"m n p" "m b p" "m s p";
   gap:2px 9px;align-items:start;padding:8px 10px;border-radius:10px;
   background:var(--chip);border:1px solid transparent;font-size:clamp(12.5px,1.3vw,14px);
 }
-.spieler li .m{grid-area:m;width:9px;height:9px;border-radius:50%;background:var(--fc,var(--akzent));align-self:start;margin-top:6px}
+.spieler li .m{grid-area:m;width:22px;height:22px;border-radius:50%;border:2px solid var(--fc,var(--akzent));display:grid;place-items:center;color:var(--text);font-size:11px;font-weight:800;line-height:1;align-self:start;margin-top:1px}
 .spieler li .n{grid-area:n;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spieler li .punkte{grid-area:p;display:grid;justify-items:end;align-content:start;gap:1px;padding-left:6px;line-height:1;text-align:right}
+.spieler li .punkte b{font-size:clamp(18px,2.2vw,22px);color:var(--akzent);font-variant-numeric:tabular-nums;line-height:1.05}
+.spieler li .punkte small{font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.spieler li.aktiv .punkte b,.spieler li.fertig .punkte b{color:var(--gut)}
 .spieler li .b{grid-area:b;display:flex;align-items:center;gap:6px;min-height:24px;color:var(--text);font-size:clamp(12.5px,1.25vw,13.5px);font-weight:600;line-height:1.25}
 .spieler li .b .filzSymbol{width:20px;height:20px;border-radius:50%;flex:0 0 auto;position:relative;background:radial-gradient(circle at 32% 26%,#ffffff80 0%,#0000 46%),var(--fc,var(--akzent));box-shadow:0 2px 5px #00000055,inset 0 0 0 1px #ffffff40,inset 0 -2px 4px #00000026}
 .spieler li .b .filzSymbol::after{content:"";position:absolute;inset:3px;border-radius:50%;border:1px dashed #ffffff99}
@@ -357,7 +380,9 @@ html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffff
   .start-titel{font-size:28px}
   .start-wuerfel{display:none}
   .summen{grid-template-columns:repeat(2,1fr)}
-  .knoepfe{grid-template-columns:1fr 1fr}
+  .punkte-tile{grid-column:1/-1}
+  .knoepfe{grid-template-columns:1fr;gap:7px}
+  #btnWurf,#btnGeben{grid-column:1}
   .wuerfelreihe{gap:8px;width:100%}
   .spieler li{font-size:12.5px;padding:8px 9px;gap:2px 8px}
   .spieler li .b{font-size:12.5px;gap:5px}
@@ -401,7 +426,7 @@ html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffff
     <div class="start-hero">
       <div class="start-titel">CHICAGO</div>
       <p class="start-ziel"><b>Ziel:</b> Wer am Ende noch Bierfilze hat, verliert. Wer keine Filze mehr hat, gewinnt.</p>
-      <p class="start-satz">3 Würfel, bis zu 3 Würfe: <b>1 = 100</b>, <b>6 = 60</b>, 2–5 = Augenzahl.</p>
+      <p class="start-satz">3 Würfel, bis zu 3 Würfe: <b>1 = 100</b>, <b>6 = 60</b>, 2–5 = Augenzahl. Drei gleiche sind ein Drilling; <b>1-1-1 (Chic) = 300</b>.</p>
       <div class="start-wuerfel" id="startWuerfel" aria-hidden="true"></div>
     </div>
 
@@ -454,7 +479,7 @@ html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffff
       <button type="button" class="los" id="btnLos">SPIELEN</button>
       <p class="so-gehts">
         <b>So geht's</b>
-        <span class="so-text">Mit 3 Würfeln hoch würfeln – wer am Ende noch Filze hat, verliert.</span>
+        <span class="so-text">Würfeln, Würfel antippen, weiterwürfeln oder mit „Punkte sichern“ deinen Wert nehmen. Wer am Ende noch Filze hat, verliert.</span>
         <button type="button" class="so-mehr">Spielregeln</button>
       </p>
     </div>
@@ -471,26 +496,28 @@ html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffff
       <p class="zielzeile" id="zielzeile"></p>
       <div class="wuerfelreihe" id="wuerfel" aria-label="Drei Würfel"></div>
       <div class="summen">
-        <div><span class="marke">Punkte</span><b id="wert">0</b></div>
+        <div class="punkte-tile"><span class="marke" id="wertLabel">Deine Punkte</span><b id="wert">0</b><small id="wertGesichert">Noch nicht gesichert</small></div>
         <div><span class="marke">Würfe übrig</span><b id="uebrig">3</b></div>
         <div><span class="marke">Bestwert</span><b id="hoch">–</b></div>
         <div><span class="marke" id="tiefMarke">Tief</span><b id="tief">–</b></div>
       </div>
+      <p class="wertformel" id="wertFormel">Noch kein Wurf.</p>
+      <p class="punkte-hilfe">1 = 100 · 6 = 60 · 2–5 = Augenzahl · 3 Gleiche = Drilling · Chic (1-1-1) = 300</p>
       <p class="hinweis" id="hinweis" role="status" aria-live="polite"></p>
       <div class="knoepfe">
-        <button type="button" class="knopf haupt" id="btnWurf" disabled>WÜRFELN</button>
-        <button type="button" class="knopf" id="btnGeben" disabled>WEITERGEBEN</button>
-        <button type="button" class="knopf" id="btnDrehen" hidden>SECHSEN DREHEN (6 → 1)</button>
+        <button type="button" class="knopf haupt" id="btnWurf" disabled>Würfeln</button>
+        <button type="button" class="knopf sichern" id="btnGeben" disabled>Punkte sichern</button>
+        <button type="button" class="knopf" id="btnDrehen" hidden>Zwei Sechsen drehen (6 → 1)</button>
       </div>
       <p class="so-gehts">
         <b>So geht's</b>
-        <span class="so-text">Würfeln, gute Würfel behalten, weitergeben. Wer den Bestwert nicht überbietet, wird tief.</span>
+        <span class="so-text">Würfel antippen = automatisch gesichert. Dann „Weiter würfeln“ oder „Punkte sichern“.</span>
         <button type="button" class="so-mehr">Spielregeln</button>
       </p>
     </div>
 
     <aside class="liste">
-      <h2>Spieler</h2>
+      <h2>Spieler · Reihenfolge</h2>
       <p class="fuehrt" id="fuehrt"></p>
       <ul class="spieler" id="spielerListe"></ul>
     </aside>
@@ -500,10 +527,11 @@ html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffff
     <summary>Regeln</summary>
     <ul>
       <li><b>Ziel:</b> Es gibt einen Bierfilz mehr als Spieler. Wer am Ende noch Bierfilze hat, verliert. Wer keine Filze mehr hat, gewinnt.</li>
-      <li><b>Würfeln:</b> Jeder spielt mit 3 Würfeln und hat bis zu 3 Würfe. Nach jedem Wurf darfst du Würfel liegen lassen und mit den restlichen weiterwürfeln. Was liegt, bleibt liegen.</li>
+      <li><b>Würfeln und sichern:</b> Jeder spielt mit 3 Würfeln und hat bis zu 3 Würfe. Tippe nach dem Wurf die Würfel an, die du behalten möchtest – sie sind automatisch gesichert. Mit <b>„Weiter würfeln“</b> werden die übrigen neu geworfen; mit <b>„Punkte sichern“</b> endet dein Zug.</li>
       <li><b>Punkte:</b> Eins zählt <b>100</b>, Sechs zählt <b>60</b>, Zwei bis Fünf zählen ihre Augenzahl. Beispiel: 1, 6, 4 = 100 + 60 + 4 = 164 Punkte.</li>
-      <li><b>Weitergeben:</b> Wenn du aufhörst, zählen deine liegenden Würfel und alle offenen Würfel deines letzten Wurfs. Danach bist du fertig.</li>
-      <li><b>Wurfzahl:</b> Der erste Spieler bestimmt sie. Gibt er nach 1 Wurf weiter, hat die ganze Runde nur 1 Wurf. Nach 2 Würfen 2, nach 3 Würfen 3.</li>
+      <li><b>Drilling:</b> Drei gleiche Würfel heißen Drilling. Sie werden genauso addiert wie einzelne Würfel: 3, 3, 3 = 9 Punkte; 5, 5, 5 = 15 Punkte; 6, 6, 6 = 180 Punkte. Es gibt keinen zusätzlichen Drilling-Bonus. Drei Einser (Chic) sind der höchste Drilling und zählen <b>300 Punkte</b>.</li>
+      <li><b>Punkte sichern:</b> Wenn du auf „Punkte sichern“ drückst, zählen deine liegenden und alle offenen Würfel deines letzten Wurfs. Danach bist du fertig und dein Ergebnis steht bei dir.</li>
+      <li><b>Wurfzahl:</b> Der erste Spieler bestimmt sie. Sichert er nach 1 Wurf, hat die ganze Runde nur 1 Wurf. Nach 2 Würfen 2, nach 3 Würfen 3.</li>
       <li><b>Überbieten:</b> Jeder Nachfolger muss den Bestwert überbieten. Bei Gleichstand ist der frühere Wurf besser („Mit ist Shit“): Wer den Bestwert nicht überbietet, wird tief. Wer am Ende tief ist, bekommt in Phase 1 einen Bierfilz.</li>
       <li><b>Sechsen drehen:</b> Zwei Sechser kannst du zu einer Eins machen; die zweite Sechs kommt zurück in den Becher. Aus drei Sechsern werden zwei Einser, mit dem dritten Würfel wird weitergewürfelt.</li>
       <li><b>Chic:</b> Drei Einser in einem Wurf. Du bist sofort fertig, bekommst in dieser Runde keinen Filz und gibst deine eigenen Bierfilze ab. Die Filze der anderen bleiben.</li>
@@ -582,6 +610,7 @@ let G = null;                   // Spielstand (auch der des Connectors)
 let ONLINE = false, ICH = "", ICH_NAME = "", MARKE = "";
 let amStart = true, pausiert = false, auswahl = new Set();
 let botUhr = 0, tick = 0, blattArt = "", endeGemeldet = false, drehenMerken = false;
+let sendeSperre = false, sendeSperreTimer = 0;
 /* Wurfanzeige: jeder Wurf bleibt mindestens WURF_DAUER sichtbar, schnelle
    Würfe warten in der Schlange und überschreiben die Anzeige nicht. */
 const WURF_DAUER = 1800;
@@ -593,6 +622,25 @@ function kopie(x) { return x === undefined ? undefined : JSON.parse(JSON.stringi
 function istZahl(x) { return typeof x === "number" && isFinite(x); }
 function stilOk(s) { return STILE.indexOf(s) >= 0; }
 function meldung(fehler, extra) { return Object.assign({ ok: false, fehler: fehler }, extra || {}); }
+const MARKE_ZEICHEN = { normal: "✓", maedchen: "♥", buben: "☠\uFE0E" };
+function markeJetzt() {
+  const s = document.documentElement.getAttribute("data-stil") || WAHL.stil || "normal";
+  return MARKE_ZEICHEN[s] || MARKE_ZEICHEN.normal;
+}
+function sendeSperreAn() {
+  if (!ONLINE) return;
+  sendeSperre = true;
+  if (sendeSperreTimer) clearTimeout(sendeSperreTimer);
+  sendeSperreTimer = window.setTimeout(() => {
+    sendeSperreTimer = 0; sendeSperre = false;
+    if (!amStart) zeichne();
+  }, 1800);
+  if (!amStart) zeichne();
+}
+function sendeSperreAus() {
+  sendeSperre = false;
+  if (sendeSperreTimer) { clearTimeout(sendeSperreTimer); sendeSperreTimer = 0; }
+}
 
 /* ============================================================
    Regelwerk – dieselben Regeln wie im Connector, nur hier.
@@ -819,9 +867,37 @@ function lokalHalten(indizes) {
   nach();
   return null;
 }
+function lokalWeiter(indizes) {
+  const p = zugMoeglich();
+  if (!p || G.wer !== p.id || !G.wuerfel.length || p.wuerfe >= chMaxWuerfe()) return "aktion-nicht-erlaubt";
+  const gesehen = new Set();
+  for (const i of (indizes || [])) {
+    if (!Number.isInteger(i) || i < 0 || i >= G.wuerfel.length || gesehen.has(i)) continue;
+    gesehen.add(i);
+    if (p.halten.length < 3) p.halten.push(G.wuerfel[i]);
+  }
+  G.wuerfel = [];
+  auswahl.clear();
+  if (p.halten.length >= 3) {
+    chWeitergeben(G.current);
+    chNach(G.current);
+    nach();
+    return null;
+  }
+  const chic = chWurf(G.current);
+  if (chic) {
+    if (G.wurfzahl === 0) G.wurfzahl = Math.max(1, p.wuerfe);
+    chNach(G.current);
+  } else if (p.wuerfe >= chMaxWuerfe()) {
+    chWeitergeben(G.current);
+    chNach(G.current);
+  }
+  nach();
+  return null;
+}
 function lokalGeben() {
   const p = zugMoeglich();
-  if (!p || G.wer !== p.id || !G.wuerfel.length) return "aktion-nicht-erlaubt";
+  if (!p || G.wer !== p.id || p.wuerfe <= 0) return "aktion-nicht-erlaubt";
   chWeitergeben(G.current);
   chNach(G.current);
   auswahl.clear();
@@ -951,7 +1027,7 @@ function wurfAnzeigeWeiter() {
   wuerfelFeld.innerHTML = "";
   w.wuerfel.forEach((a) => wuerfelFeld.appendChild(wuerfelEl(a)));
   $("wurfTitel").textContent = w.name + " würfelt";
-  $("wurfWert").textContent = w.wuerfel.join(" + ") + " = " + punkte + " Punkte";
+  $("wurfWert").textContent = punkteSatz(w.wuerfel);
   const schleier = $("wurfSchleier");
   schleier.setAttribute("aria-label", w.name + " würfelt: " + w.wuerfel.join(" ") + " = " + punkte + " Punkte");
   schleier.hidden = false;
@@ -1018,6 +1094,14 @@ function punkteSatz(werte) {
   const arr = (werte || []).slice(0, 3);
   if (!arr.length) return "0 Punkte";
   const summe = chWert(arr);
+  const teile = arr.map((a) => (a === 1 ? "100" : a === 6 ? "60" : String(a)));
+  const drilling = arr.length === 3 && arr[0] === arr[1] && arr[1] === arr[2];
+  if (drilling && arr[0] === 1) return "Chic (Drilling 1er) = " + teile.join(" + ") + " = " + summe + " Punkte";
+  if (drilling) {
+    const a = arr[0];
+    if (a === 6) return "Drilling (6, 6, 6) = " + teile.join(" + ") + " = " + summe + " Punkte";
+    return "Drilling (" + a + ", " + a + ", " + a + ") = " + a + " + " + a + " + " + a + " = " + summe + " Punkte";
+  }
   if (arr.length === 1) {
     const a = arr[0];
     if (a === 1) return "1 = 100 Punkte";
@@ -1025,7 +1109,6 @@ function punkteSatz(werte) {
     return a + " = " + summe + " Punkte";
   }
   if (arr.every((a) => a !== 1 && a !== 6)) return arr.join(" + ") + " = " + summe + " Punkte";
-  const teile = arr.map((a) => (a === 1 ? "100" : a === 6 ? "60" : String(a)));
   return arr.join(" + ") + " = " + teile.join(" + ") + " = " + summe + " Punkte";
 }
 function vergleichSatz(total) {
@@ -1066,34 +1149,32 @@ function hinweisFuerSituation() {
     const uebrig = Math.max(0, max - p.wuerfe);
     let s = "Dein Wurf: " + punkteSatz(alle) + ".";
     if (G.hoch > 0) s += " " + vergleichSatz(total);
-    if (auswahl.size > 0) {
-      s += " Drücke „Auswahl behalten“ (" + auswahl.size + ") oder „Weitergeben“ für " + total + " Punkte.";
-      if (G.wurfzahl === 0) s += " Gibst du jetzt weiter, hat die Runde " + p.wuerfe + (p.wuerfe === 1 ? " Wurf." : " Würfe.");
-      s += " Nochmal antippen hebt die Auswahl auf.";
-    } else if (uebrig > 0) {
-      if (G.wurfzahl === 0 && p.wuerfe === 1) {
-        s += " Du hast noch " + uebrig + " Würfe. Tippe Würfel an, die liegen bleiben sollen, oder würfle alle offenen neu.";
-        s += " Gibst du jetzt weiter, hat die Runde 1 Wurf; ein weiterer Wurf gibt jedem 2 Würfe.";
-      } else if (G.wurfzahl === 0 && p.wuerfe === 2) {
-        s += " Noch 1 Wurf übrig. Wenn du jetzt weitergibst, hat die Runde 2 Würfe; mit einem dritten Wurf hat jeder 3.";
+    if (uebrig > 0) {
+      const markiert = auswahl.size;
+      if (markiert > 0) {
+        s += " " + markiert + (markiert === 1 ? " Würfel ist" : " Würfel sind") + " gesichert. Mit „Weiter würfeln“ werden die übrigen neu geworfen; mit „Punkte sichern“ nimmst du " + total + " Punkte.";
       } else {
-        s += " Tippe Würfel an, die liegen bleiben sollen, oder würfle alle offenen neu.";
-        s += " Du hast noch " + uebrig + (uebrig === 1 ? " Wurf." : " Würfe.");
+        s += " Tippe Würfel an, die du behalten willst – sie sind automatisch gesichert. Mit „Weiter würfeln“ kommen die übrigen in den Becher; mit „Punkte sichern“ nimmst du " + total + " Punkte.";
+      }
+      if (G.wurfzahl === 0 && p.wuerfe === 1) {
+        s += " Wenn du jetzt sicherst, hat die Runde 1 Wurf; ein weiterer Wurf gibt jedem 2 Würfe.";
+      } else if (G.wurfzahl === 0 && p.wuerfe === 2) {
+        s += " Noch 1 Wurf übrig: Jetzt sichern heißt 2 Würfe für alle, weiterwürfeln heißt 3.";
       }
     } else {
-      s += " Du hast keine Würfe mehr – gib jetzt weiter.";
+      s += " Du hast keine Würfe mehr – sichere jetzt deine Punkte.";
     }
     if (sechsen >= 2) s += " Tipp: Mit „Sechsen drehen“ machst du aus zwei Sechsen eine Eins und bekommst einen Würfel zurück.";
     return s;
   }
   const uebrig = Math.max(0, max - p.wuerfe);
   const total = chWert(halten);
-  if (uebrig <= 0) return basis + ", du hast keine Würfe mehr – gib jetzt weiter.";
-  let s = basis + ". Du hast " + (halten.length === 1 ? "1 Würfel" : halten.length + " Würfel") + " behalten: " + punkteSatz(halten) + ".";
+  if (uebrig <= 0) return basis + ", du hast keine Würfe mehr – sichere jetzt deine Punkte.";
+  let s = basis + ". Gesichert: " + punkteSatz(halten) + ".";
   if (G.hoch > 0) s += " " + vergleichSatz(total);
   const rest = Math.max(1, 3 - halten.length);
-  s += " Würfle jetzt mit " + rest + (rest === 1 ? " Würfel" : " Würfeln") + " weiter.";
-  if (G.wurfzahl === 0) s += " Mit dem nächsten Wurf hat die Runde " + Math.min(3, p.wuerfe + 1) + " Würfe.";
+  s += " Mit „Weiter würfeln“ kommen " + (rest === 1 ? "1 Würfel" : rest + " Würfel") + " zurück in den Becher.";
+  if (G.wurfzahl === 0) s += " Mit dem nächsten Wurf hat die Runde " + Math.min(3, p.wuerfe + 1) + (Math.min(3, p.wuerfe + 1) === 1 ? " Wurf." : " Würfe.");
   return s;
 }
 function zeichne() {
@@ -1195,8 +1276,26 @@ function zeichneTisch() {
   zeichneWuerfel();
   const halten = p ? (p.halten || []) : [];
   const offen = p && G.wer === p.id ? (G.wuerfel || []) : [];
-  const summe = chWert(halten.concat(offen).slice(0, 3));
+  const werte = halten.concat(offen).slice(0, 3);
+  const summe = chWert(werte);
   $("wert").textContent = String(summe);
+  const label = $("wertLabel");
+  if (label) {
+    const meinZug = p && darfJetzt(p) && G.status === "active";
+    label.textContent = meinZug ? "Deine Punkte" : (p && p.name ? "Punkte · " + p.name : "Aktuelle Punkte");
+  }
+  const ges = $("wertGesichert");
+  if (ges) {
+    if (p && p.chic) ges.textContent = "Chic gesichert: " + summe + " Punkte";
+    else if (p && p.fertig) ges.textContent = "Gesichert: " + (p.wert || 0) + " Punkte";
+    else if (G.status === "active") ges.textContent = "Noch nicht gesichert";
+    else ges.textContent = "–";
+  }
+  const formel = $("wertFormel");
+  if (formel) {
+    if (!werte.length) formel.textContent = p && p.fertig && p.wert > 0 ? "Ergebnis: " + punkteSatz(p.halten || []) : "Noch kein Wurf.";
+    else formel.textContent = punkteSatz(werte);
+  }
   $("uebrig").textContent = String(p ? Math.max(0, chMaxWuerfe() - (p.wuerfe || 0)) : 3);
   const hoch = $("hoch");
   hoch.textContent = G.hoch > 0 ? G.hoch + (G.hochName ? " · " + G.hochName : "") : "–";
@@ -1224,14 +1323,43 @@ function zeichneTisch() {
   h.className = hkl;
   wurfAnzeigeMerken();
 }
+function setzeFuss(fuss, text, gesichert) {
+  fuss.textContent = "";
+  if (gesichert) {
+    const h = document.createElement("span");
+    h.className = "haken";
+    h.setAttribute("aria-hidden", "true");
+    h.textContent = markeJetzt();
+    fuss.appendChild(h);
+  }
+  const t = document.createElement("span");
+  t.textContent = text;
+  fuss.appendChild(t);
+}
+function wuerfelMarkieren(k) {
+  if (sendeSperre || !ichDran() || wurfSichtbar || pausiert) return;
+  const p = G && G.players[G.current];
+  if (!p || p.fertig || p.raus || G.wer !== p.id || !Array.isArray(G.wuerfel)) return;
+  if (k < 0 || k >= G.wuerfel.length) return;
+  const halten = p.halten || [];
+  if (auswahl.has(k) || halten.length + auswahl.size >= 3) return;
+  auswahl.add(k);
+  if (halten.length + auswahl.size >= 3) {
+    const indizes = [...auswahl];
+    auswahl.clear();
+    intent("halten", { indizes: indizes });
+    return;
+  }
+  zeichneTisch();
+}
 function zeichneWuerfel() {
   const reihe = $("wuerfel");
   reihe.innerHTML = "";
   const p = G && G.players[G.current];
   if (!p) return;
   const halten = p.halten || [];
-  const offen = G.wuerfel || [];
-  const darf = ichDran() && G.wer === p.id && !wurfSichtbar;
+  const offen = (G.wuerfel || []).slice(0, Math.max(0, 3 - halten.length));
+  const darf = ichDran() && G.wer === p.id && !wurfSichtbar && !sendeSperre;
   for (let i = 0; i < 3; i++) {
     const slot = document.createElement("div");
     slot.className = "slot";
@@ -1239,30 +1367,30 @@ function zeichneWuerfel() {
     fuss.className = "fuss";
     let w;
     if (i < halten.length) {
-      slot.className = "slot fest";
-      w = wuerfelEl(halten[i], "fest");
-      w.setAttribute("aria-label", "behalten: " + halten[i]);
-      fuss.textContent = "behalten";
+      slot.className = "slot fest gesichert";
+      w = wuerfelEl(halten[i], "fest gesichert");
+      w.setAttribute("aria-label", "Würfel " + halten[i] + ": gesichert");
+      setzeFuss(fuss, "gesichert", true);
     } else if (i - halten.length < offen.length) {
       const k = i - halten.length;
       const gewaehlt = auswahl.has(k);
-      slot.className = "slot frisch" + (gewaehlt ? " gewaehlt" : "");
-      w = wuerfelEl(offen[k], "frisch" + (gewaehlt ? " gewaehlt" : ""), darf);
-      if (darf) {
-        w.setAttribute("aria-pressed", gewaehlt ? "true" : "false");
-        w.setAttribute("aria-label", "Würfel " + offen[k] + (gewaehlt ? " – ausgewählt, nochmal antippen zum Abwählen" : " – antippen zum Behalten"));
-        w.addEventListener("click", () => {
-          if (auswahl.has(k)) auswahl.delete(k); else auswahl.add(k);
-          zeichneTisch();
-        });
+      slot.className = "slot frisch" + (gewaehlt ? " gesichert" : "");
+      w = wuerfelEl(offen[k], gewaehlt ? "gesichert" : "frisch", darf && !gewaehlt);
+      if (gewaehlt) {
+        w.setAttribute("aria-label", "Würfel " + offen[k] + ": gesichert");
+      } else if (darf) {
+        w.setAttribute("aria-label", "Würfel " + offen[k] + " – antippen zum Sichern");
+        w.addEventListener("click", () => wuerfelMarkieren(k));
+      } else {
+        w.setAttribute("aria-label", "Würfel " + offen[k] + ": gewürfelt");
       }
-      fuss.textContent = gewaehlt ? "ausgewählt" : (darf ? "antippen" : "gewürfelt");
+      setzeFuss(fuss, gewaehlt ? "gesichert" : (darf ? "antippen" : "gewürfelt"), gewaehlt);
     } else {
       slot.className = "slot leer";
       w = document.createElement("div");
       w.className = "w leer";
       w.textContent = "–";
-      fuss.textContent = "frei";
+      setzeFuss(fuss, "frei", false);
     }
     slot.append(w, fuss);
     reihe.appendChild(slot);
@@ -1270,42 +1398,28 @@ function zeichneWuerfel() {
 }
 function zeichneKnoepfe() {
   const p = G ? G.players[G.current] : null;
-  const dran = !!p && ichDran() && !p.fertig && !p.raus && !wurfSichtbar;
+  const dran = !!p && ichDran() && !p.fertig && !p.raus && !wurfSichtbar && !sendeSperre;
   const max = chMaxWuerfe();
-  const uebrig = p ? Math.max(0, max - (p.wuerfe || 0)) : 3;
   const halten = (p && p.halten) || [];
   const offenArr = (p && G.wer === p.id && Array.isArray(G.wuerfel))
     ? G.wuerfel.slice(0, Math.max(0, 3 - halten.length))
     : [];
-  const offen = offenArr.length > 0;
+  const wuerfe = p ? (p.wuerfe || 0) : 0;
   const w = $("btnWurf");
-  let wurfText = "WÜRFELN";
-  let wurfAktion = "wurf";
-  if (dran) {
-    if (offen && auswahl.size > 0) {
-      wurfText = "AUSWAHL BEHALTEN (" + auswahl.size + ")";
-      wurfAktion = "halten";
-    } else if (offen) {
-      wurfText = halten.length ? "REST NEU WÜRFELN" : "NOCHMAL WÜRFELN";
-    } else if (p.wuerfe > 0 && uebrig > 0) {
-      const rest = Math.max(1, 3 - halten.length);
-      wurfText = rest === 1 ? "MIT 1 WÜRFEL WEITERWÜRFELN" : "MIT " + rest + " WÜRFELN WEITERWÜRFELN";
-    }
-  }
-  w.disabled = !(dran && (offen || uebrig > 0));
-  w.textContent = wurfText;
-  w.dataset.aktion = wurfAktion;
-  const gebenWert = p ? chWert(halten.concat(offenArr).slice(0, 3)) : 0;
+  w.textContent = wuerfe === 0 ? "Würfeln" : "Weiter würfeln";
+  w.dataset.aktion = "wurf";
+  w.disabled = !(dran && p && wuerfe < max);
   const g = $("btnGeben");
-  g.disabled = !(dran && offen);
-  g.textContent = "WEITERGEBEN" + (offen && dran ? " (" + gebenWert + " PKT.)" : "");
+  g.textContent = "Punkte sichern";
+  g.disabled = !(dran && p && wuerfe > 0);
   const sechsen = offenArr.filter((a) => a === 6).length;
   const drehen = $("btnDrehen");
-  const zeigeDrehen = dran && sechsen >= 2;
+  const zeigeDrehen = dran && wuerfe > 0 && sechsen >= 2;
   drehen.hidden = !zeigeDrehen;
   drehen.disabled = !zeigeDrehen;
-  drehen.textContent = sechsen === 3 ? "3 SECHSEN → 2 EINSER DREHEN" : "2 SECHSEN → 1 EINS DREHEN";
-  document.querySelector(".knoepfe").classList.toggle("hat-drehen", zeigeDrehen);
+  drehen.textContent = sechsen === 3 ? "Drei Sechsen drehen (6 → 1)" : "Zwei Sechsen drehen (6 → 1)";
+  const box = document.querySelector(".knoepfe");
+  if (box) box.classList.toggle("hat-drehen", zeigeDrehen);
 }
 function fuehrtText() {
   if (!G || G.status === "finished") return "";
@@ -1325,6 +1439,16 @@ function fuehrtText() {
   }
   return text;
 }
+function punkteVon(p, i) {
+  if (!p) return 0;
+  if (p.chic) return p.wert || chWert([1, 1, 1]);
+  if (p.fertig) return p.wert || 0;
+  if (G && G.status === "active" && i === G.current) {
+    const offen = G.wer === p.id ? (G.wuerfel || []) : [];
+    return chWert((p.halten || []).concat(offen).slice(0, 3));
+  }
+  return p.wert || 0;
+}
 function zeichneSpieler() {
   const liste = $("spielerListe");
   liste.innerHTML = "";
@@ -1335,16 +1459,28 @@ function zeichneSpieler() {
     const li = document.createElement("li");
     li.style.setProperty("--fc", "var(--f" + (i % 6) + ")");
     li.dataset.spieler = p.id;
+    li.dataset.reihenfolge = String(i + 1);
+    const pwert = punkteVon(p, i);
+    li.dataset.punkte = String(pwert);
     const anzahl = p.deckel || 0;
     li.dataset.filze = String(anzahl);
     if (G.status === "active" && i === G.current) li.classList.add("aktiv");
-    if (p.fertig && G.status === "active") li.classList.add("fertig");
+    if (p.fertig) li.classList.add("fertig");
     if (p.raus) li.classList.add("raus");
     const m = document.createElement("span");
     m.className = "m";
+    m.textContent = String(i + 1);
+    m.title = "Platz " + (i + 1) + " in der Reihenfolge";
     const n = document.createElement("span");
     n.className = "n";
     n.textContent = p.name + (p.id === ICH ? " (Du)" : "");
+    const punkte = document.createElement("span");
+    punkte.className = "punkte";
+    const pb = document.createElement("b");
+    pb.textContent = String(pwert);
+    const ps = document.createElement("small");
+    ps.textContent = "Punkte";
+    punkte.append(pb, ps);
     const b = document.createElement("span");
     b.className = "b";
     b.dataset.filze = String(anzahl);
@@ -1375,14 +1511,14 @@ function zeichneSpieler() {
       s.appendChild(e);
     }
     const text = document.createElement("span");
-    if (p.chic) text.textContent = "Chic · 300 Punkte";
-    else if (p.fertig && p.wert > 0) text.textContent = p.wert + " Punkte · " + ((p.halten || []).join(" ") || "–");
-    else if ((p.halten || []).length) text.textContent = "behalten: " + p.halten.join(" ") + " = " + chWert(p.halten);
+    if (p.chic) text.textContent = "Chic · gesichert · 300 Punkte";
+    else if (p.fertig) text.textContent = "gesichert" + ((p.halten || []).length ? " · " + p.halten.join(" ") : "");
+    else if ((p.halten || []).length) text.textContent = "gesichert: " + p.halten.join(" ") + " = " + chWert(p.halten);
     else if (p.raus) text.textContent = "ist fertig";
-    else if (G.status === "active" && i === G.current) text.textContent = p.bot ? "würfelt …" : "ist dran";
+    else if (G.status === "active" && i === G.current) text.textContent = p.bot ? "am Zug · würfelt …" : "am Zug";
     else text.textContent = "wartet";
     s.appendChild(text);
-    li.append(m, n, b, s);
+    li.append(m, n, punkte, b, s);
     liste.appendChild(li);
   });
 }
@@ -1529,7 +1665,7 @@ function speichern() {
     localStorage.setItem("chicago-spieler", String(WAHL.spieler));
   } catch (e) { /* privat */ }
 }
-// Wert dieses Weitergebens: liegende Würfel und der letzte Wurf, höchstens
+// Wert dieses Sicherns: liegende Würfel und der letzte Wurf, höchstens
 // drei – genau die Zahl, die der Server als Zugwert speichert.
 function endwert() {
   const p = G && G.players[meinIndex()];
@@ -1558,10 +1694,19 @@ function wertNachHalten(indizes) {
 function intent(name, daten) {
   const d = daten || {};
   if (ONLINE) {
-    if (name === "weitergeben") ereignis("chicago:weitergeben", { wert: endwert() });
-    else if (name === "wurf" || name === "drehen") ereignis("chicago:" + name, {});
-    else if (name === "halten") ereignis("chicago:halten", { indizes: (d.indizes || []).slice(), wert: wertNachHalten(d.indizes) });
-    else if (name === "weiter") ereignis("chicago:weiter", {});
+    if (name === "weitergeben") {
+      sendeSperreAn();
+      ereignis("chicago:weitergeben", { wert: endwert() });
+    } else if (name === "wurf") {
+      sendeSperreAn();
+      ereignis("chicago:wurf", { indizes: (Array.isArray(d.indizes) ? d.indizes : []).map(Number).filter((i) => Number.isInteger(i) && i >= 0 && i <= 2) });
+    } else if (name === "drehen") {
+      sendeSperreAn();
+      ereignis("chicago:drehen", {});
+    } else if (name === "halten") {
+      sendeSperreAn();
+      ereignis("chicago:halten", { indizes: (d.indizes || []).slice(), wert: wertNachHalten(d.indizes) });
+    } else if (name === "weiter") ereignis("chicago:weiter", {});
     else if (name === "neu") ereignis("chicago:neu", {});
     else if (name === "beitreten") ereignis("chicago:beitreten", {});
     else if (name === "start") ereignis("chicago:start", {});
@@ -1570,8 +1715,10 @@ function intent(name, daten) {
     return { ok: true, gesendet: true };
   }
   let fehler = null;
-  if (name === "wurf") fehler = lokalWurf();
-  else if (name === "halten") fehler = lokalHalten(d.indizes);
+  if (name === "wurf") {
+    const ind = (d.indizes || []).slice();
+    fehler = ind.length ? lokalWeiter(ind) : lokalWurf();
+  } else if (name === "halten") fehler = lokalHalten(d.indizes);
   else if (name === "weitergeben") fehler = lokalGeben();
   else if (name === "drehen") fehler = lokalDrehen();
   else if (name === "weiter") {
@@ -1642,6 +1789,7 @@ function apiStart(d) {
       amStart = true;
       endeGemeldet = false;
       auswahl.clear();
+      sendeSperreAus();
       drehenMerken = false;
       blattZu();
       wurfAnzeigeZuruecksetzen();
@@ -1702,7 +1850,8 @@ function apiZustand() {
     spieler: G ? G.players : [],
     wuerfel: G ? G.wuerfel : [],
     halten: p ? p.halten : [],
-    wert: p ? chWert((p.halten || []).concat(G && G.wer === p.id ? G.wuerfel : [])) : 0,
+    markiert: [...auswahl],
+    wert: p ? chWert((p.halten || []).concat(G && G.wer === p.id ? G.wuerfel : []).slice(0, 3)) : 0,
     hoch: G ? G.hoch : 0, wurfzahl: G ? G.wurfzahl : 0,
     filze: G ? G.filze : 0, filzeMax: G ? G.filzeMax : 0,
     beendet: !!G && G.status === "finished",
@@ -1737,6 +1886,7 @@ function apiStop() {
   amStart = true;
   pausiert = false;
   auswahl.clear();
+  sendeSperreAus();
   drehenMerken = false;
   blattZu();
   wurfAnzeigeZuruecksetzen();
@@ -1745,6 +1895,7 @@ function apiStop() {
 }
 function apiStand(daten) {
   if (!ONLINE) return meldung("aktion-nicht-erlaubt");
+  sendeSperreAus();
   if (daten.spiel === null || daten.game === null) {
     G = null;
     amStart = true;
@@ -1806,6 +1957,10 @@ function apiAktion(name, daten) {
   if (name === "start") return apiStart({});
   if (name === "zum-start") return apiStop();
   if (["wurf", "halten", "weitergeben", "drehen", "weiter", "neu"].indexOf(name) < 0) return meldung("unbekannte-aktion");
+  if (name === "wurf") {
+    if (d.indizes !== undefined && !Array.isArray(d.indizes)) return meldung("daten-muessen-objekt-sein");
+    return intent("wurf", { indizes: (d.indizes || []).slice() });
+  }
   if (name === "halten") {
     if (d.indizes !== undefined && !Array.isArray(d.indizes)) return meldung("daten-muessen-objekt-sein");
     return intent("halten", { indizes: d.indizes || [] });
@@ -1879,16 +2034,16 @@ function binde() {
     neuePartie();
   });
   $("btnWurf").addEventListener("click", () => {
-    if ($("btnWurf").dataset.aktion === "halten" && auswahl.size > 0) {
-      const indizes = [...auswahl];
-      auswahl.clear();
-      intent("halten", { indizes: indizes });
-      return;
-    }
+    if ($("btnWurf").disabled) return;
+    const indizes = [...auswahl];
     auswahl.clear();
-    intent("wurf", {});
+    intent("wurf", { indizes: indizes });
   });
-  $("btnGeben").addEventListener("click", () => { auswahl.clear(); intent("weitergeben", {}); });
+  $("btnGeben").addEventListener("click", () => {
+    if ($("btnGeben").disabled) return;
+    auswahl.clear();
+    intent("weitergeben", {});
+  });
   $("btnDrehen").addEventListener("click", () => {
     auswahl.clear();
     if (ONLINE) drehenMerken = true;

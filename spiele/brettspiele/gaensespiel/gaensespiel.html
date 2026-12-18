@@ -81,7 +81,7 @@ html[data-stil="buben"]{
 --ill-rot:#ff5560;--ill-wolke:#e6f5ff;--ill-blume:#ff8fb0;
 --tisch-1:#101a24;--tisch-2:#070b10;--tisch-3:#030508;
 }
-html[data-stil="klassisch"] body,
+html[data-stil="normal"] body,
 html:not([data-stil]) body{
   background:radial-gradient(ellipse at 50% 0%,#4a3420 0%,var(--tisch-1) 35%,var(--tisch-2) 70%,var(--tisch-3) 100%) fixed;
 }
@@ -93,11 +93,11 @@ html[data-stil="buben"] body{
 }
 .wg-app{width:min(1240px,100%);gap:8px}
 .wg-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
-.wg-kopf .tg-zurueck{order:0}
+.gaense-zurueck{order:0;min-height:34px;padding:6px 10px;font-size:12px;white-space:nowrap}
 .kopf-links{order:1;display:flex;align-items:baseline;gap:10px;min-width:0;margin-right:auto}
 .wg-titel{font-size:clamp(20px,2.4vw,28px);letter-spacing:1.5px;color:var(--gold);text-shadow:0 1px 0 #00000066}
 .kopf-links small{font-size:12px;color:var(--wg-muted);white-space:nowrap}
-#startLeiste,#onlineLeiste{order:2}
+#onlineLeiste{order:2}
 #btnRegeln{order:3;min-height:36px;padding:6px 12px;font-size:13px}
 .wg-mitte{grid-template-columns:minmax(0,1fr) minmax(280px,310px);gap:10px}
 .wg-flaeche{
@@ -138,6 +138,46 @@ html[data-stil="buben"] body{
 .wg-notiz{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .feld-tipp{font-size:11px;line-height:1.2;color:var(--wg-muted);opacity:.85}
 .wg-log{max-height:calc(3 * 1.45em)}
+
+/* ------------------------------- Start ---------------------------------- */
+[hidden]{display:none!important}
+.gaense-start{flex:1 1 auto;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:8px 0}
+.gaense-start-karte{
+  width:min(700px,100%);margin:auto;padding:clamp(16px,2.6vw,28px);border-radius:18px;
+  border:1px solid var(--wg-gold);background:linear-gradient(160deg,var(--wg-karte-1),var(--wg-karte-2));
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--wg-gold) 28%,transparent),0 14px 38px #00000066;
+  text-align:center;display:flex;flex-direction:column;gap:12px;
+}
+.gaense-start-karte .start-unter{margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--wg-gold)}
+.gaense-start-karte h1{margin:0;color:var(--gold);font-size:clamp(24px,4vw,38px);font-weight:700;letter-spacing:.14em;line-height:1.1;text-shadow:0 2px 0 #00000033}
+.gaense-start-text{margin:0 auto;max-width:54ch;font-size:14px;line-height:1.5;color:var(--wg-muted)}
+.gaense-optionen{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;text-align:left}
+.gaense-feld{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--wg-feld) 58%,transparent);border:1px solid var(--wg-line)}
+.gaense-marke{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--wg-muted)}
+.gaense-segmente{display:flex;flex-wrap:wrap;gap:6px}
+.gaense-seg{
+  flex:1 1 0;min-height:42px;padding:8px 10px;border-radius:10px;border:1px solid var(--wg-line);
+  background:var(--wg-btn);color:var(--wg-ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;
+}
+.gaense-seg[aria-pressed="true"]{background:var(--wg-gold);color:var(--wg-haupt-text);border-color:var(--wg-gold);box-shadow:0 2px 0 #00000030}
+.gaense-seg:focus-visible,.gaense-startknopf:focus-visible,.gaense-zurueck:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#anzahlFeld select{width:100%;min-height:42px;font-size:14px;padding:8px 10px}
+.gaense-tipp{margin:0;font-size:11.5px;line-height:1.35;color:var(--wg-muted)}
+.gaense-startknopf{width:100%;min-height:48px;font-size:16px;letter-spacing:.04em}
+.gaense-startfehler{min-height:16px;margin:0;font-size:12px;color:var(--wg-rot)}
+.gaense-online-hinweis{margin:0;font-size:11.5px;line-height:1.4;color:var(--wg-muted)}
+html[data-stil="normal"] .wg-btn.haupt,
+html[data-stil="normal"] .wg-btn.haupt:hover:not(:disabled),
+html[data-stil="normal"] .wg-btn.haupt:active:not(:disabled){
+  background:linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 48%,#b8860b 74%,#704b12 100%);
+  border-color:#e6c45c;color:#382407;
+  box-shadow:inset 0 1px 0 #fff5c0,inset 0 -2px 3px #704b1280,0 1px 2px #0005,0 3px 8px -3px #000000a6;
+  text-shadow:0 1px 0 #fff6d566;
+}
+html[data-stil="normal"] .wg-btn.haupt:hover:not(:disabled){
+  background:linear-gradient(180deg,#fffdf2 0%,#ffe9a0 16%,#d9a92e 48%,#c99215 74%,#805512 100%);
+  box-shadow:inset 0 1px 0 #fffdf2,inset 0 -2px 3px #7a501080,0 1px 2px #0005,0 4px 11px -2px #e0b04a4d;
+}
 
 /* ------------------------------- Spielbrett ------------------------------ */
 .brett{
@@ -265,14 +305,15 @@ html[data-stil="buben"] body{
 @media(max-width:900px){
   .wg-app{gap:6px}
   .wg-kopf{gap:6px;align-items:center}
-  .wg-kopf .tg-zurueck{order:0;flex:1 1 100%;min-height:44px;font-size:14px!important;padding:8px 10px!important}
+  .gaense-zurueck{order:0;flex:1 1 100%;min-height:44px;font-size:14px!important;padding:8px 10px!important}
   .kopf-links{order:1;flex:1 1 auto;min-width:0;margin-right:0}
   .wg-titel{font-size:20px;letter-spacing:1px}
   #btnRegeln{order:2;margin-left:auto;min-height:44px;padding:8px 12px;font-size:14px}
-  #startLeiste,#onlineLeiste{order:3;flex:1 1 100%;width:100%;gap:8px}
-  #startLeiste #anzahl{flex:1 1 100%;min-height:46px;font-size:15px;padding:8px 10px}
-  #startLeiste .wg-btn{flex:1 1 100%;min-height:46px;font-size:15px;padding:10px 14px}
+  #onlineLeiste{order:3;flex:1 1 100%;width:100%;gap:8px}
   #onlineLeiste .wg-btn{flex:1 1 45%;min-height:46px;font-size:15px;padding:10px 14px}
+  .gaense-start-karte{padding:14px 12px}
+  .gaense-seg{min-height:46px;font-size:14px}
+  #anzahlFeld select{min-height:46px;font-size:15px}
   .wg-mitte{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(80px,1fr) auto;gap:6px}
   .wg-flaeche{padding:8px;border-radius:14px}
   .wg-karte{padding:8px;gap:6px;border-radius:14px}
@@ -419,14 +460,7 @@ html[data-stil="buben"] body{
       <b class="wg-titel">Gänsespiel</b>
       <small id="lage">Keine Runde</small>
     </div>
-    <div class="wg-leiste" id="startLeiste">
-      <select class="wg-btn" id="anzahl" aria-label="Spielerzahl">
-        <option value="2">2 Spieler</option>
-        <option value="3">3 Spieler</option>
-        <option value="4">4 Spieler</option>
-      </select>
-      <button class="wg-btn haupt" id="btnLokal" type="button">Lokal starten</button>
-    </div>
+    <button class="wg-btn gaense-zurueck" id="btnZurueck" type="button">Zurück zur Spielübersicht</button>
     <div class="wg-leiste wg-versteckt" id="onlineLeiste">
       <button class="wg-btn haupt" id="btnErstellen" type="button">Runde eröffnen</button>
       <button class="wg-btn" id="btnLos" type="button">Los</button>
@@ -434,7 +468,44 @@ html[data-stil="buben"] body{
     <button class="wg-btn" id="btnRegeln" type="button" aria-haspopup="dialog">Regeln</button>
   </header>
 
-  <section class="wg-mitte">
+  <section class="gaense-start" id="startbildschirm" aria-label="Start und Einstellungen">
+    <div class="gaense-start-karte">
+      <p class="start-unter">63 Felder · zwei Würfel · Glücksfelder</p>
+      <h1>GÄNSESPIEL</h1>
+      <p class="gaense-start-text">Würfelt reihum mit zwei Würfeln und zieht Feld für Feld bis 63. Gänsefelder ziehen euch weiter, Sonderfelder schicken zurück oder lassen aussetzen.</p>
+      <div class="gaense-optionen">
+        <div class="gaense-feld">
+          <span class="gaense-marke">Spielmodus</span>
+          <div class="gaense-segmente" id="modusWahl" role="group" aria-label="Spielmodus">
+            <button class="gaense-seg" type="button" data-modus="bot" aria-pressed="true">Gegen Bot</button>
+            <button class="gaense-seg" type="button" data-modus="lokal" aria-pressed="false">Mehrspieler</button>
+          </div>
+          <p class="gaense-tipp" id="modusTipp">Du spielst gegen einen Bot. Er würfelt wie du – mehr Entscheidungen gibt das Spiel nicht her.</p>
+        </div>
+        <div class="gaense-feld" id="anzahlFeld" hidden>
+          <span class="gaense-marke">Spieler am Gerät</span>
+          <select class="wg-btn" id="anzahl" aria-label="Spielerzahl">
+            <option value="2">2 Spieler</option>
+            <option value="3">3 Spieler</option>
+            <option value="4">4 Spieler</option>
+          </select>
+        </div>
+        <div class="gaense-feld">
+          <span class="gaense-marke">Spielstil</span>
+          <div class="gaense-segmente" id="stilWahl" role="group" aria-label="Spielstil">
+            <button class="gaense-seg" type="button" data-stilwahl="normal" aria-pressed="true">Normal</button>
+            <button class="gaense-seg" type="button" data-stilwahl="maedchen" aria-pressed="false">Mädchen</button>
+            <button class="gaense-seg" type="button" data-stilwahl="buben" aria-pressed="false">Buben</button>
+          </div>
+        </div>
+      </div>
+      <button class="wg-btn haupt gross gaense-startknopf" id="btnLokal" type="button">Spiel starten</button>
+      <p class="gaense-startfehler" id="startFehler" role="status"></p>
+      <p class="gaense-online-hinweis">Mehrspieler online: Gänsespiel im Connector öffnen und dort eine Runde eröffnen.</p>
+    </div>
+  </section>
+
+  <section class="wg-mitte" id="spielBereich" hidden>
     <div class="wg-flaeche" id="flaeche">
       <div class="brett" id="brett">
         <svg class="brett-svg" id="brettSvg" viewBox="0 0 900 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
@@ -523,6 +594,13 @@ let apiEndeGemeldet = false;
 let apiEndeMelden = function () {};
 let aktiverSitz = -1;
 let feldInfoTimer = 0;
+let botTimer = 0;
+let onlineTakt = 0;
+let onlineAktiv = true;
+let spielEpoch = 0;
+let verlasse = false;
+const GAENSE_STILE = ["normal", "maedchen", "buben"];
+const wahl = { modus: "bot", anzahl: 2 };
 
 const warte = WG.warte;
 const fehler = (text) => { elFehler.textContent = text || ""; };
@@ -537,14 +615,36 @@ function spruchWeg() {
 }
 
 /* ------------------------------- Regeln -------------------------------- */
-function neuerStand(anzahl) {
+function neuerStand(anzahl, modus) {
+  const botModus = modus === "bot";
+  const namen = botModus ? ["Du", "Bot"] : Array.from({ length: anzahl }, (_, i) => "Spieler " + (i + 1));
   return {
     runde: 1, zug: 0, wuerfel: [0, 0], status: "spiel", sieger: "", verlauf: [],
-    spieler: Array.from({ length: anzahl }, (_, i) => ({
-      id: "s" + i, name: "Spieler " + (i + 1), farbe: i, pos: 0, aussetzen: 0, imBrunnen: false
+    modus: botModus ? "bot" : "lokal",
+    spieler: namen.map((name, i) => ({
+      id: "s" + i, name: name, farbe: i, pos: 0, aussetzen: 0, imBrunnen: false, bot: botModus && i === 1
     })),
-    note: "Zwei Würfel. Wer Feld 63 erreicht, gewinnt."
+    note: botModus ? "Zwei Würfel gegen den Bot. Wer Feld 63 erreicht, gewinnt." : "Zwei Würfel. Wer Feld 63 erreicht, gewinnt."
   };
+}
+
+function lokalBotDran(sp) {
+  return !!(sp && sp.modus === "bot" && sp.status === "spiel" && sp.zug === 1);
+}
+
+function botTimerStoppen() {
+  if (botTimer) { clearTimeout(botTimer); botTimer = 0; }
+}
+
+function botPlanen() {
+  botTimerStoppen();
+  if (ONLINE || apiPausiert || sperre || !lokal) return;
+  const sp = lokal.sp;
+  if (!lokalBotDran(sp)) return;
+  botTimer = setTimeout(() => {
+    botTimer = 0;
+    lokalBotWuerfeln();
+  }, 900);
 }
 
 function ziehen(pos, schritte) {
@@ -857,10 +957,10 @@ function spielfigur(sitz, name) {
   return f;
 }
 
-function figurenSichern(anzahl) {
+function figurenSichern(anzahl, namen) {
   elFiguren.innerHTML = "";
   for (let i = 0; i < anzahl; i++) {
-    const f = spielfigur(i, "Spieler " + (i + 1));
+    const f = spielfigur(i, (namen && namen[i]) || "Spieler " + (i + 1));
     elFiguren.appendChild(f);
   }
   figurenAnordnen();
@@ -947,7 +1047,8 @@ function kopfZeichnen(sp) {
   elRunde.textContent = "Runde " + sp.runde;
   elLage.textContent = sp.status === "spiel" ? "Läuft" : "Runde vorbei";
   const dran = sp.status === "spiel" ? sp.spieler[sp.zug] : null;
-  elZug.textContent = dran ? "· " + (ONLINE && dran.id === MYID ? "du bist dran" : dran.name + " ist dran") : "";
+  const ichDran = ONLINE ? !!(dran && dran.id === MYID) : !!(dran && !(sp.modus === "bot" && sp.zug === 1));
+  elZug.textContent = dran ? "· " + (ichDran ? "du bist dran" : dran.name + " ist dran") : "";
   notiz(sp.note);
   elLog.innerHTML = "";
   for (const z of (sp.verlauf || []).slice(-4)) {
@@ -957,8 +1058,8 @@ function kopfZeichnen(sp) {
   }
   elEnde.classList.toggle("wg-versteckt", sp.status !== "ende");
   document.body.classList.toggle("gaense-ende", sp.status === "ende");
-  const meinZug = ONLINE ? !!(dran && dran.id === MYID) : sp.status === "spiel";
-  btnWuerfeln.disabled = sperre || !meinZug;
+  const meinZug = ONLINE ? !!(dran && dran.id === MYID) : (sp.status === "spiel" && !lokalBotDran(sp));
+  btnWuerfeln.disabled = sperre || apiPausiert || !meinZug;
   const w = sp.wuerfel || [0, 0];
   elWurfSumme.textContent = w[0] && w[1] ? "Summe " + (w[0] + w[1]) : "Noch kein Wurf";
 }
@@ -984,6 +1085,7 @@ async function bewegen(sp, sitz, ziel, summe) {
 }
 
 async function standZeigen(sp, wuerfeln) {
+  const epoche = spielEpoch;
   sperre = true;
   brettBauen();
   brettAnpassen();
@@ -996,12 +1098,14 @@ async function standZeigen(sp, wuerfeln) {
     WG.setzeWuerfel(w1, (sp.wuerfel && sp.wuerfel[0]) || 0);
     WG.setzeWuerfel(w2, (sp.wuerfel && sp.wuerfel[1]) || 0);
   }
+  if (epoche !== spielEpoch) { sperre = false; return; }
   spielerZeichnen(sp);
   kopfZeichnen(sp);
   for (let i = 0; i < sp.spieler.length; i++) {
     if (anzeige[i] !== sp.spieler[i].pos) {
       const summe = (sp.wuerfel && sp.wuerfel[0]) ? sp.wuerfel[0] + sp.wuerfel[1] : 0;
       await bewegen(sp, i, sp.spieler[i].pos, summe);
+      if (epoche !== spielEpoch) { sperre = false; return; }
     }
   }
   markiere(sp);
@@ -1013,20 +1117,50 @@ async function standZeigen(sp, wuerfeln) {
 async function lokalWuerfeln() {
   if (apiPausiert || sperre || !lokal || lokal.sp.status !== "spiel") return;
   const sp = lokal.sp;
+  if (lokalBotDran(sp)) return;
   const sitz = sp.zug;
+  const epoche = spielEpoch;
   const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6);
   sperre = true;
   kopfZeichnen(sp);
   await Promise.all([WG.wuerfeln(w1, a, 520), WG.wuerfeln(w2, b, 640)]);
+  if (epoche !== spielEpoch || !lokal || lokal.sp !== sp) { sperre = false; return; }
   zugMachen(sp, sitz, a, b);
   sperre = false;
   await standZeigen(sp, false);
+  if (epoche === spielEpoch) botPlanen();
 }
 
-function lokalStarten(weiter) {
-  const anzahl = Number($("anzahl").value) || 2;
-  const vorher = weiter && lokal ? lokal.sp.runde : 0;
-  lokal = { sp: neuerStand(anzahl) };
+async function lokalBotWuerfeln() {
+  if (ONLINE || apiPausiert || sperre || !lokal) return;
+  const sp = lokal.sp;
+  if (!lokalBotDran(sp)) return;
+  const sitz = sp.zug;
+  const epoche = spielEpoch;
+  const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6);
+  sperre = true;
+  kopfZeichnen(sp);
+  await Promise.all([WG.wuerfeln(w1, a, 520), WG.wuerfeln(w2, b, 640)]);
+  if (epoche !== spielEpoch || !lokal || lokal.sp !== sp) { sperre = false; return; }
+  zugMachen(sp, sitz, a, b);
+  sperre = false;
+  await standZeigen(sp, false);
+  if (epoche === spielEpoch) botPlanen();
+}
+
+function lokalStarten(weiter, vorgabe) {
+  botTimerStoppen();
+  spielEpoch++;
+  const vorherigeDaten = weiter && lokal ? { modus: lokal.modus, anzahl: lokal.sp.spieler.length, runde: lokal.sp.runde } : null;
+  const modus = (vorgabe && vorgabe.modus) || (vorherigeDaten && vorherigeDaten.modus) || wahl.modus || "bot";
+  const gewuenscht = modus === "bot" ? 2 : Number((vorgabe && vorgabe.anzahl) || $("anzahl").value) || wahl.anzahl || 2;
+  const anzahl = Math.max(2, Math.min(4, gewuenscht));
+  wahl.modus = modus === "bot" ? "bot" : "lokal";
+  wahl.anzahl = anzahl;
+  if (wahl.modus === "lokal") $("anzahl").value = String(anzahl);
+  wahlZeigen();
+  const vorher = vorherigeDaten ? vorherigeDaten.runde : 0;
+  lokal = { sp: neuerStand(anzahl, wahl.modus), modus: wahl.modus };
   if (vorher) lokal.sp.runde = vorher + 1;
   apiPausiert = false;
   apiTick = 0;
@@ -1034,21 +1168,35 @@ function lokalStarten(weiter) {
   spruchWeg();
   feldInfoAus();
   document.body.classList.remove("gaense-ende");
-  $("startLeiste").classList.add("wg-versteckt");
+  $("startbildschirm").hidden = true;
+  $("spielBereich").hidden = false;
   $("onlineLeiste").classList.add("wg-versteckt");
   document.body.classList.remove("api-pausiert");
   anzeige = [0, 0, 0, 0];
   aktiverSitz = -1;
   fehler("");
   brettBauen();
-  figurenSichern(anzahl);
+  brettAnpassen();
+  figurenSichern(anzahl, lokal.sp.spieler.map((s) => s.name));
   for (let i = 0; i < anzahl; i++) figurSetzen(i, 0);
   WG.setzeWuerfel(w1, 0); WG.setzeWuerfel(w2, 0);
-  standZeigen(lokal.sp, false);
+  standZeigen(lokal.sp, false).then(() => { if (lokal && lokal.sp && lokal.sp.status === "spiel") botPlanen(); });
 }
 
 /* -------------------------------- online ------------------------------- */
 const netz = WG.netz({ pfad: "/api/gaensespiel", room: ROOM, id: MYID, melde: (t) => fehler(t) });
+
+async function onlineHohle() {
+  if (!ONLINE || !onlineAktiv) return;
+  const r = await netz.hole();
+  if (!ONLINE || !onlineAktiv) return;
+  if (r.ok) { fehler(""); await uebernehmen(r.game); }
+}
+
+function onlineSichtbarkeit() {
+  if (!ONLINE || !onlineAktiv) return;
+  if (!document.hidden) onlineHohle();
+}
 
 async function uebernehmen(g) {
   const alt = onlineGame;
@@ -1086,7 +1234,8 @@ async function uebernehmen(g) {
 }
 
 function leisteOnline(g) {
-  $("startLeiste").classList.add("wg-versteckt");
+  $("startbildschirm").hidden = true;
+  $("spielBereich").hidden = false;
   $("onlineLeiste").classList.remove("wg-versteckt");
   const ich = g ? g.spieler.find((s) => s.id === MYID) : null;
   $("btnErstellen").classList.toggle("wg-versteckt", !!g);
@@ -1108,7 +1257,27 @@ btnWuerfeln.addEventListener("click", async () => {
   const r = await netz.schicke("wuerfeln");
   if (r.ok && r.game) await uebernehmen(r.game);
 });
-$("btnLokal").addEventListener("click", lokalStarten);
+$("btnLokal").addEventListener("click", () => {
+  $("startFehler").textContent = "";
+  lokalStarten(false);
+});
+$("modusWahl").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-modus]");
+  if (!b) return;
+  wahl.modus = b.dataset.modus === "lokal" ? "lokal" : "bot";
+  if (wahl.modus === "lokal") wahl.anzahl = Number($("anzahl").value) || wahl.anzahl || 2;
+  wahlZeigen();
+});
+$("anzahl").addEventListener("change", () => {
+  wahl.anzahl = Math.max(2, Math.min(4, Number($("anzahl").value) || 2));
+});
+$("stilWahl").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-stilwahl]");
+  if (!b) return;
+  wahl.stil = gaenseStilSetzen(b.dataset.stilwahl);
+  wahlZeigen();
+});
+$("btnZurueck").addEventListener("click", gaenseVerlassen);
 $("btnNochmal").addEventListener("click", async () => {
   if (!ONLINE) { lokalStarten(true); return; }
   const r = await netz.schicke("naechste");
@@ -1140,35 +1309,90 @@ brettAnpassen();
 if (window.ResizeObserver) new ResizeObserver(brettAnpassen).observe(elFlaeche);
 window.addEventListener("resize", brettAnpassen);
 
+gaenseStilAnwenden();
 if (ONLINE) {
-  $("startLeiste").classList.add("wg-versteckt");
-  const hohle = async () => {
-    const r = await netz.hole();
-    if (r.ok) { fehler(""); await uebernehmen(r.game); }
-  };
+  $("startbildschirm").hidden = true;
+  $("spielBereich").hidden = false;
   // Gemeinsames Lebenszeichen (wuerfel-common.js): erst den Platz sichern,
   // dann fragen – sonst antwortet der erste Abruf mit „Bitte zuerst dem
   // Spielraum beitreten“ und die Seite startet mit Fehler.
   const bereit = WG.leben({ room: ROOM, id: MYID, name: MYNAME });
-  (async () => { await bereit; hohle(); })();
-  setInterval(hohle, 1200);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) hohle(); });
-  window.addEventListener("focus", hohle);
+  (async () => { await bereit; onlineHohle(); })();
+  onlineTakt = setInterval(onlineHohle, 1200);
+  document.addEventListener("visibilitychange", onlineSichtbarkeit);
+  window.addEventListener("focus", onlineHohle);
 } else {
-  notiz("Wähle oben die Spielerzahl und starte am selben Gerät.");
-  elZug.textContent = "";
+  wahl.anzahl = Number($("anzahl").value) || 2;
+  wahl.modus = "bot";
+  wahlZeigen();
+  gaenseStartbildschirm();
 }
+window.addEventListener("pageshow", () => { verlasse = false; });
+window.addEventListener("pagehide", () => { gaenseSauberBeenden(); });
 
 /* ------------------------- Schnittstelle 2.0 ------------------------- */
-const GAENSE_STILE = ["klassisch", "maedchen", "buben"];
 const gaenseBereit = Promise.resolve({ ok: true, version: "2.0.0" });
 
+function gaenseStilAusWert(wert) {
+  if (wert === "maedchen" || wert === "buben" || wert === "normal") return wert;
+  if (wert === "klassisch") return "normal";
+  return "normal";
+}
+
 function gaenseStil() {
-  try { return TGStil.hole(); } catch (e) { return "klassisch"; }
+  try {
+    if (window.TGStil && typeof TGStil.lokal === "function") {
+      return gaenseStilAusWert(TGStil.lokal({ klassisch: "normal", normal: "normal", maedchen: "maedchen", buben: "buben" }));
+    }
+    if (window.TGStil && typeof TGStil.hole === "function") return gaenseStilAusWert(TGStil.hole());
+  } catch (e) {}
+  return gaenseStilAusWert(document.documentElement.dataset.stil);
+}
+
+function gaenseStilAnwenden(wert) {
+  const stil = gaenseStilAusWert(typeof wert === "string" ? wert : gaenseStil());
+  document.documentElement.dataset.stil = stil;
+  document.documentElement.style.colorScheme = stil === "buben" ? "dark" : "light";
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", stil === "buben" ? "#04070b" : stil === "maedchen" ? "#eb7bc0" : "#2a1a0e");
+  document.querySelectorAll("#stilWahl [data-stilwahl]").forEach((b) => {
+    b.setAttribute("aria-pressed", b.dataset.stilwahl === stil ? "true" : "false");
+  });
+  return stil;
 }
 
 function gaenseStilSetzen(stil) {
-  try { TGStil.setze(stil); } catch (e) { document.documentElement.dataset.stil = stil; }
+  const neu = gaenseStilAusWert(stil);
+  const abbild = { normal: "klassisch", maedchen: "maedchen", buben: "buben" };
+  try {
+    if (window.TGStil && typeof TGStil.setze === "function") TGStil.setze(abbild[neu]);
+    else document.documentElement.dataset.stil = neu;
+  } catch (e) { document.documentElement.dataset.stil = neu; }
+  return gaenseStilAnwenden(neu);
+}
+
+function wahlZeigen() {
+  document.querySelectorAll("#modusWahl [data-modus]").forEach((b) => {
+    b.setAttribute("aria-pressed", b.dataset.modus === wahl.modus ? "true" : "false");
+  });
+  const feld = $("anzahlFeld");
+  if (feld) feld.hidden = wahl.modus !== "lokal";
+  const tipp = $("modusTipp");
+  if (tipp) tipp.textContent = wahl.modus === "bot"
+    ? "Du spielst gegen einen Bot. Er würfelt wie du – mehr Entscheidungen gibt das Spiel nicht her."
+    : "Mehrere Spieler würfeln an diesem Gerät reihum.";
+  const select = $("anzahl");
+  if (select) select.value = String(wahl.anzahl || Number(select.value) || 2);
+  gaenseStilAnwenden();
+}
+
+if (window.TGStil && typeof TGStil.beiWechsel === "function") {
+  TGStil.beiWechsel(function () {
+    gaenseStilAnwenden();
+    // stil.js setzt bei einem Wechsel aus einem anderen Fenster zuerst den
+    // zentralen Wert (klassisch); danach gilt hier wieder die eigene Abbildung.
+    setTimeout(function () { gaenseStilAnwenden(); }, 0);
+  });
 }
 
 function gaenseEmit(was, detail) {
@@ -1197,9 +1421,19 @@ function gaensePauseCss() {
   document.head.appendChild(st);
 }
 
-function gaenseStartbildschirm() {
-  if (ONLINE) return { ok: true, ignoriert: true };
+function gaenseSauberBeenden() {
+  botTimerStoppen();
+  if (feldInfoTimer) { clearTimeout(feldInfoTimer); feldInfoTimer = 0; }
+  if (onlineTakt) { clearInterval(onlineTakt); onlineTakt = 0; }
+  if (ONLINE) {
+    onlineAktiv = false;
+    document.removeEventListener("visibilitychange", onlineSichtbarkeit);
+    window.removeEventListener("focus", onlineHohle);
+  }
+  onlineTakt = 0;
+  spielEpoch++;
   lokal = null;
+  onlineGame = null;
   anzeige = [0, 0, 0, 0];
   aktiverSitz = -1;
   sperre = false;
@@ -1209,7 +1443,6 @@ function gaenseStartbildschirm() {
   feldInfoAus();
   document.body.classList.remove("api-pausiert", "gaense-ende");
   fehler("");
-  notiz("Wähle oben die Spielerzahl und starte am selben Gerät.");
   elZug.textContent = "";
   elSpieler.innerHTML = "";
   elLog.innerHTML = "";
@@ -1217,13 +1450,43 @@ function gaenseStartbildschirm() {
   elLage.textContent = "Keine Runde";
   elRunde.textContent = "Runde 1";
   elWurfSumme.textContent = "Noch kein Wurf";
-  $("startLeiste").classList.remove("wg-versteckt");
-  $("onlineLeiste").classList.add("wg-versteckt");
   btnWuerfeln.disabled = true;
   try { WG.setzeWuerfel(w1, 0); WG.setzeWuerfel(w2, 0); } catch (e) {}
-  brettBauen();
   elBrett.querySelectorAll(".feld.wir, .start-feld.wir").forEach((d) => d.classList.remove("wir"));
   figurenSichern(0);
+}
+
+async function gaenseVerlassen() {
+  if (verlasse) return;
+  verlasse = true;
+  const warOnline = ONLINE;
+  gaenseSauberBeenden();
+  if (warOnline) {
+    try {
+      await fetch("/api/leave?room=" + encodeURIComponent(ROOM), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: MYID, spiel: "gaensespiel" })
+      });
+    } catch (e) {}
+  }
+  if (typeof window.tgZurueck === "function") {
+    window.tgZurueck();
+  } else {
+    try { history.back(); } catch (e) {}
+    location.href = "../../spiele.html";
+  }
+}
+
+function gaenseStartbildschirm() {
+  if (ONLINE) return { ok: true, ignoriert: true };
+  gaenseSauberBeenden();
+  $("startbildschirm").hidden = false;
+  $("spielBereich").hidden = true;
+  $("onlineLeiste").classList.add("wg-versteckt");
+  notiz("Wähle Spielmodus und Spielstil und starte die Runde.");
+  wahlZeigen();
+  brettBauen();
   brettAnpassen();
   return { ok: true };
 }
@@ -1250,7 +1513,7 @@ const gaenseApi = Object.freeze({
     if (typeof k !== "object" || Array.isArray(k)) return gaenseAbweisung("konfiguration-muss-objekt-sein");
 
     for (const feld of Object.keys(k)) {
-      if (["stil", "spieler", "anzahl", "online"].indexOf(feld) < 0) {
+      if (["stil", "spieler", "anzahl", "online", "modus"].indexOf(feld) < 0) {
         return gaenseAbweisung("unbekanntes-feld", { feld: feld });
       }
     }
@@ -1262,7 +1525,31 @@ const gaenseApi = Object.freeze({
       stil = k.stil;
     }
 
-    if (ONLINE) {
+    let modus = null;
+    if (Object.prototype.hasOwnProperty.call(k, "modus")) {
+      if (typeof k.modus !== "string") return gaenseAbweisung("modus-muss-text-sein");
+      if (["bot", "lokal", "mehrspieler", "online"].indexOf(k.modus) < 0) return gaenseAbweisung("unbekannter-modus");
+      modus = k.modus === "mehrspieler" ? "lokal" : k.modus;
+    }
+
+    let onlineWunsch = false;
+    if (Object.prototype.hasOwnProperty.call(k, "online")) {
+      if (k.online === true) {
+        onlineWunsch = true;
+      } else if (k.online && typeof k.online === "object" && !Array.isArray(k.online)) {
+        for (const feld of Object.keys(k.online)) {
+          if (["id", "name", "marke"].indexOf(feld) < 0) {
+            return gaenseAbweisung("unbekanntes-feld", { feld: "online." + feld });
+          }
+        }
+        if (typeof k.online.id !== "string" || !k.online.id.trim()) return gaenseAbweisung("online-id-fehlt");
+        onlineWunsch = true;
+      } else {
+        return gaenseAbweisung("online-muss-objekt-oder-wahr-sein");
+      }
+    }
+
+    if (ONLINE || onlineWunsch || modus === "online") {
       if (stil) gaenseStilSetzen(stil);
       return { ok: true, betrieb: "online", gestartet: false, stil: stil || gaenseStil() };
     }
@@ -1270,34 +1557,43 @@ const gaenseApi = Object.freeze({
     const hatSpieler = Object.prototype.hasOwnProperty.call(k, "spieler")
       || Object.prototype.hasOwnProperty.call(k, "anzahl");
     const hatStil = Object.prototype.hasOwnProperty.call(k, "stil");
-    if (hatStil && !hatSpieler) {
+    if (hatStil && !hatSpieler && !modus) {
       if (stil) gaenseStilSetzen(stil);
       return { ok: true, stil: stil || gaenseStil(), nurAnsicht: true };
     }
 
-    const anzahl = hatSpieler
-      ? (Object.prototype.hasOwnProperty.call(k, "spieler") ? k.spieler : k.anzahl)
-      : (Number($("anzahl").value) || 2);
-    if (!Number.isInteger(anzahl) || anzahl < 2 || anzahl > 4) {
-      return gaenseAbweisung("spieler-muessen-2-bis-4-sein");
-    }
-
     if (gaenseLaeuft()) return gaenseAbweisung("spiel-laeuft");
+
+    const zielModus = modus || (hatSpieler ? "lokal" : wahl.modus) || "bot";
+    let anzahl;
+    if (zielModus === "bot") {
+      anzahl = 2;
+    } else {
+      anzahl = hatSpieler
+        ? (Object.prototype.hasOwnProperty.call(k, "spieler") ? k.spieler : k.anzahl)
+        : (Number($("anzahl").value) || 2);
+      if (!Number.isInteger(anzahl) || anzahl < 2 || anzahl > 4) {
+        return gaenseAbweisung("spieler-muessen-2-bis-4-sein");
+      }
+    }
 
     if (stil) gaenseStilSetzen(stil);
     $("anzahl").value = String(anzahl);
-    lokalStarten(false);
+    wahl.anzahl = anzahl;
+    wahl.modus = zielModus;
+    lokalStarten(false, { modus: zielModus, anzahl: anzahl });
     return {
-      ok: true, betrieb: "lokal", gestartet: true, spieler: anzahl,
-      runde: lokal.sp.runde, stil: stil || gaenseStil()
+      ok: true, betrieb: "lokal", gestartet: true, modus: lokal.modus,
+      spieler: lokal.sp.spieler.length, runde: lokal.sp.runde, stil: stil || gaenseStil()
     };
   },
 
   einstellungen: function () {
     return {
       betrieb: ONLINE ? "online" : "lokal",
-      modi: ["lokal", "online"],
-      spieler: Number($("anzahl").value) || 2,
+      modi: ONLINE ? ["online"] : ["bot", "lokal", "online"],
+      modus: ONLINE ? "online" : wahl.modus,
+      spieler: ONLINE ? 2 : (wahl.modus === "bot" ? 2 : (Number($("anzahl").value) || wahl.anzahl || 2)),
       spielerAnzahl: [2, 3, 4],
       level: 1,
       levelAnzahl: 1,
@@ -1315,6 +1611,7 @@ const gaenseApi = Object.freeze({
         richtung: { x: 0, y: 0 }, level: 1,
         punkte: g && Array.isArray(g.spieler) ? Math.max(0, ...g.spieler.map((x) => x.pos || 0)) : 0,
         extras: [], startbildschirm: false, ende: !!g && g.status === "ende",
+        modus: "online", botDran: false,
         runde: g ? g.runde : 0, zug: g ? g.zug : 0,
         wuerfel: g && Array.isArray(g.wuerfel) ? g.wuerfel.slice() : [0, 0],
         status: g ? g.status : "leer", note: g ? (g.note || "") : "",
@@ -1338,6 +1635,8 @@ const gaenseApi = Object.freeze({
       punkte: sp ? Math.max(0, ...sp.spieler.map((x) => x.pos || 0)) : 0,
       extras: [], startbildschirm: !lokal,
       ende: gaenseBeendet(),
+      modus: sp ? sp.modus : wahl.modus,
+      botDran: !!(sp && lokalBotDran(sp)),
       runde: sp ? sp.runde : 0,
       zug: sp ? sp.zug : 0,
       status: sp ? sp.status : "start",
@@ -1346,7 +1645,7 @@ const gaenseApi = Object.freeze({
       wuerfel: sp && Array.isArray(sp.wuerfel) ? sp.wuerfel.slice() : [0, 0],
       spieler: sp ? sp.spieler.map((x) => ({
         id: x.id, name: x.name, pos: x.pos || 0, farbe: x.farbe,
-        aussetzen: x.aussetzen || 0, imBrunnen: !!x.imBrunnen
+        aussetzen: x.aussetzen || 0, imBrunnen: !!x.imBrunnen, bot: !!x.bot
       })) : [],
       stil: gaenseStil()
     };
@@ -1355,6 +1654,14 @@ const gaenseApi = Object.freeze({
   startbildschirm: function () { return gaenseStartbildschirm(); },
 
   stop: function () {
+    if (ONLINE) {
+      gaenseSauberBeenden();
+      $("startbildschirm").hidden = true;
+      $("spielBereich").hidden = false;
+      $("onlineLeiste").classList.add("wg-versteckt");
+      notiz("Spiel beendet.");
+      return { ok: true, betrieb: "online" };
+    }
     gaenseStartbildschirm();
     return { ok: true };
   },
@@ -1363,9 +1670,11 @@ const gaenseApi = Object.freeze({
     if (ONLINE) return gaenseAbweisung("online-nicht-unterstuetzt");
     if (!gaenseLaeuft()) return gaenseAbweisung("spiel-laeuft-nicht");
     if (apiPausiert || gaenseBeendet()) return gaenseAbweisung("aktion-nicht-erlaubt");
+    botTimerStoppen();
     gaensePauseCss();
     apiPausiert = true;
     document.body.classList.add("api-pausiert");
+    if (lokal && lokal.sp) kopfZeichnen(lokal.sp);
     gaenseEmit("pausiert", { tick: apiTick, runde: lokal.sp.runde });
     return { ok: true, pausiert: true };
   },
@@ -1376,6 +1685,8 @@ const gaenseApi = Object.freeze({
     if (!apiPausiert) return gaenseAbweisung("nicht-pausiert");
     apiPausiert = false;
     document.body.classList.remove("api-pausiert");
+    if (lokal && lokal.sp) kopfZeichnen(lokal.sp);
+    botPlanen();
     gaenseEmit("weiter", { tick: apiTick, runde: lokal.sp.runde });
     return { ok: true, pausiert: false };
   },
@@ -1384,6 +1695,14 @@ const gaenseApi = Object.freeze({
     if (typeof name !== "string" || !name) return gaenseAbweisung("unbekannte-aktion");
     if (daten !== undefined && (typeof daten !== "object" || daten === null || Array.isArray(daten))) {
       return gaenseAbweisung("daten-muessen-objekt-sein");
+    }
+
+    if (name === "stil") {
+      if (!daten || typeof daten.stil !== "string") return gaenseAbweisung("stil-muss-text-sein");
+      if (GAENSE_STILE.indexOf(daten.stil) < 0) return gaenseAbweisung("unbekannter-stil");
+      gaenseStilSetzen(daten.stil);
+      wahlZeigen();
+      return { ok: true, stil: daten.stil };
     }
 
     if (ONLINE) {
@@ -1400,6 +1719,7 @@ const gaenseApi = Object.freeze({
     if (name === "wuerfeln") {
       if (!gaenseLaeuft()) return gaenseAbweisung("spiel-laeuft-nicht");
       if (apiPausiert || sperre) return gaenseAbweisung("aktion-nicht-erlaubt");
+      if (lokalBotDran(lokal.sp)) return gaenseAbweisung("bot-ist-dran");
       lokalWuerfeln();
       return { ok: true, tick: apiTick };
     }
@@ -1410,13 +1730,6 @@ const gaenseApi = Object.freeze({
       if (lokal.sp.status !== "ende") return gaenseAbweisung("aktion-nicht-erlaubt");
       lokalStarten(true);
       return { ok: true, runde: lokal.sp.runde };
-    }
-
-    if (name === "stil") {
-      if (!daten || typeof daten.stil !== "string") return gaenseAbweisung("stil-muss-text-sein");
-      if (GAENSE_STILE.indexOf(daten.stil) < 0) return gaenseAbweisung("unbekannter-stil");
-      gaenseStilSetzen(daten.stil);
-      return { ok: true, stil: daten.stil };
     }
 
     return gaenseAbweisung("unbekannte-aktion");
@@ -1434,7 +1747,7 @@ gaenseEmit("bereit", { version: "2.0.0" });
  const setze=function(){
   const m=document.querySelector('meta[name="theme-color"]');
   if(!m||!window.TGStil||!TGStil.hole)return;
-  m.content={klassisch:"#2a1a0e",maedchen:"#eb7bc0",buben:"#04070b"}[TGStil.hole()]||"#2a1a0e";
+  m.content={normal:"#2a1a0e",klassisch:"#2a1a0e",maedchen:"#eb7bc0",buben:"#04070b"}[TGStil.hole()]||"#2a1a0e";
  };
  setze();
  if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(setze);
@@ -1442,6 +1755,6 @@ gaenseEmit("bereit", { version: "2.0.0" });
 </script>
 <!-- Ergebnis-Sprüche aus den zentralen Connector-Listen -->
 <script src="../../ergebnis.js"></script>
-<script src="../../zurueck.js" data-ziel=".wg-kopf" data-anfang="1"></script>
+<script src="../../zurueck.js" data-kein-knopf="1"></script>
 </body>
 </html>

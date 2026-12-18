@@ -1,12 +1,12 @@
 /* Bingo: gemeinsame Regeln für Seite und Server.
    Karte: 5×5 mit 25 verschiedenen Zahlen aus 1–75, kein Freifeld, keine Buchstaben.
-   Ziehung: jede Zahl 1–75 genau einmal, im Drei-Sekunden-Takt.
+   Ziehung: jede Zahl 1–75 genau einmal, im Fünf-Sekunden-Takt.
    Gewinn: 5 waagerechte, 5 senkrechte und 2 diagonale Reihen.
    Ziele: eine Reihe (Standard), zwei Reihen oder die volle Karte (25 Marken). */
 (function (global) {
   "use strict";
 
-  const FELDER = 25, REIHEN = 5, SPALTEN = 5, MAXZAHL = 75, ZIEHEN_MS = 3000;
+  const FELDER = 25, REIHEN = 5, SPALTEN = 5, MAXZAHL = 75, ZIEHEN_MS = 5000;
 
   const ZIELE = Object.freeze({
     eins: Object.freeze({ id: "eins", titel: "Eine Reihe", linien: 1, voll: false }),

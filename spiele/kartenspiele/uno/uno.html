@@ -100,6 +100,8 @@ button{font:inherit}
 .wahl.aktiv{border-color:var(--gold);color:var(--gold-hell);background:color-mix(in srgb,var(--gold) 12%,var(--panel))}
 .wahl:hover{border-color:var(--rand)}
 .modusKarten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#regelKnoepfe{grid-template-columns:repeat(2,minmax(0,1fr))}
+#regelHinweis{margin:0;font-size:11px;line-height:1.4;color:var(--muted)}
 .modus-karte{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:8px 7px;border-radius:8px;
  border:1px solid var(--rand-2);background:var(--panel);color:var(--muted);cursor:pointer;text-align:left;min-width:0}
 .modus-karte b{font-size:11.5px;color:var(--text);font-weight:700;line-height:1.15}
@@ -494,6 +496,7 @@ html[data-stil="buben"] #spieltisch::after{border-color:#c9a22722;box-shadow:ins
 <div class="statuszeile" id="statuszeile">
  <span>Runde <b id="stRunde">1</b></span>
  <span>Ziel <b id="stZiel">500</b></span>
+ <span>Regel <b id="stRegel">Originalregeln</b></span>
  <span>Punkte <b id="stPunkte">0</b></span>
  <span id="stZug">–</span>
 </div>
@@ -522,6 +525,14 @@ html[data-stil="buben"] #spieltisch::after{border-color:#c9a22722;box-shadow:ins
     <button type="button" class="modus-karte" data-modus="lokal"><b>Lokales Spiel</b><span>Mehrere am Gerät</span></button>
     <button type="button" class="modus-karte" data-modus="online"><b>Online</b><span>Über den Connector</span></button>
    </div>
+  </div>
+  <div class="kasten" id="regelBlock">
+   <h2>Regelvariante</h2>
+   <div class="modusKarten" id="regelKnoepfe" role="group" aria-label="Regelvariante">
+    <button type="button" class="modus-karte aktiv" data-regel="original"><b>Originalregeln</b><span>Offizielle UNO-Regeln</span></button>
+    <button type="button" class="modus-karte" data-regel="heim"><b>Heimspielerregeln</b><span>+2/+4 stapeln, nach Strafkarten weiterspielen</span></button>
+   </div>
+   <p id="regelHinweis"></p>
   </div>
   <div class="kasten" id="einstellungenBlock">
    <h2 id="konfigTitel">Spieler</h2>
@@ -581,6 +592,7 @@ html[data-stil="buben"] #spieltisch::after{border-color:#c9a22722;box-shadow:ins
  <div id="aktionen">
   <button id="unoKnopf" class="weg" type="button">UNO!</button>
   <button id="ziehKnopf" class="weg" type="button">Karte ziehen</button>
+  <button id="strafKnopf" class="weg" type="button">Strafkarten ziehen</button>
   <button id="passKnopf" class="weg" type="button">Passen</button>
   <span class="hinweis" id="aktionHinweis"></span>
  </div>
@@ -729,6 +741,7 @@ function zeichneVorschau(){
 /* ------------------------------------------------------------- Spielstand */
 let modus="bot";              // bot | lokal | online
 let botAnzahl=2, botStufe="normal", menschen=2;
+let regelVariante="original"; // original | heim (vor dem Spiel wählbar)
 let spiel=null;
 let phase="start";            // start | spielen | farbe | challenge | runde | spielende
 let pausiert=false;
@@ -741,6 +754,12 @@ let regelnPause=false;
 let apiBereit=false;
 let letzterZugSeat=-1;
 let letzteHandGroesse=-1;
+function regelWert(r){ return r==="heim"?"heim":"original"; }
+function regelAktuell(){
+ if(modus==="online"&&onlineStand&&onlineStand.regel)return regelWert(onlineStand.regel);
+ if(spiel&&spiel.regel)return regelWert(spiel.regel);
+ return regelWert(regelVariante);
+}
 
 function neuesDeck(){
  const deck=[];
@@ -755,6 +774,7 @@ function neuesDeck(){
 }
 function passtAuf(k){
  if(!spiel)return true;
+ if(spiel.regel==="heim"&&spiel.strafStapel>0)return k.wert===spiel.strafTyp;
  return UnoRegeln.passtAuf(k, spiel.oben, spiel.farbe);
 }
 function naechster(sitz,schritte){
@@ -790,6 +810,7 @@ function neuesLokalesSpiel(){
   spieler:namen.map(p=>({name:p.name,bot:!!p.bot,stufe:p.stufe||botStufe,hand:[],punkte:0})),
   deck:neuesDeck(),ablage:[],oben:null,farbe:"rot",richtung:1,zug:0,
   drawn:null,unoSitz:-1,unoBis:0,challenge:null,
+  regel:regelWert(regelVariante),strafStapel:0,strafTyp:"",strafFrei:false,
   runde:1,ziel:ZIEL,sieger:"",matchSieger:"",notiz:""
  };
  for(let i=0;i<spiel.spieler.length;i++)geben(i,7);
@@ -835,19 +856,27 @@ function lokaleAktion(akt,daten){
   const k=hand[idx];
   if(!passtAuf(k))return {ok:false,fehler:"passt-nicht"};
   hand.splice(idx,1);
-  spiel.ablage.push(k); spiel.oben=k; spiel.drawn=null;
+  spiel.ablage.push(k); spiel.oben=k; spiel.drawn=null; spiel.strafFrei=false;
   if(!hand.length){ rundeBeenden(sitz); return {ok:true}; }
   if(hand.length===1){ unoFenster(sitz); }
   if(k.farbe==="wild"){
    phase="farbe"; spiel.notiz="Wunschfarbe wählen"; zeichne(); planeBot(); return {ok:true};
   }
   spiel.farbe=k.farbe;
+  if(spiel.regel==="heim"&&k.wert==="draw2"){
+   spiel.strafTyp="draw2"; spiel.strafStapel+=2;
+   spiel.zug=naechster(sitz,1);
+   spiel.notiz=spiel.spieler[spiel.zug].name+" muss "+spiel.strafStapel+" Karten ziehen oder +2 stapeln.";
+   wechsleAbdeckung(); zeichne(); planeBot(); return {ok:true};
+  }
   effekt(k);
   zeichne(); planeBot(); return {ok:true};
  }
  if(akt==="draw"){
   if(pausiert||phase!=="spielen")return {ok:false,fehler:"phase"};
   const sitz=spiel.zug;
+  if(spiel.strafStapel>0)return {ok:false,fehler:"strafkarten"};
+  if(spiel.strafFrei)return {ok:false,fehler:"schon-gezogen"};
   if(spiel.drawn)return {ok:false,fehler:"schon-gezogen"};
   const k=spiel.deck.pop();
   if(!k)return {ok:false,fehler:"leer"};
@@ -855,9 +884,19 @@ function lokaleAktion(akt,daten){
   spiel.notiz="Karte gezogen – legen oder passen.";
   zeichne(); if(spiel.spieler[sitz].bot)planeBot(); return {ok:true};
  }
+ if(akt==="strafziehen"){
+  if(pausiert||phase!=="spielen")return {ok:false,fehler:"phase"};
+  if(spiel.regel!=="heim")return {ok:false,fehler:"nicht-erlaubt"};
+  if(spiel.strafStapel<=0||spiel.strafFrei)return {ok:false,fehler:"nicht-erlaubt"};
+  const sitz=spiel.zug;
+  const n=geben(sitz,spiel.strafStapel);
+  spiel.strafStapel=0; spiel.strafTyp=""; spiel.drawn=null; spiel.strafFrei=true;
+  spiel.notiz=spiel.spieler[sitz].name+" zieht "+n+" Strafkarten und darf weiterspielen.";
+  zeichne(); planeBot(); return {ok:true};
+ }
  if(akt==="pass"){
-  if(!spiel.drawn||pausiert)return {ok:false,fehler:"nicht-erlaubt"};
-  spiel.drawn=null; spiel.zug=naechster(spiel.zug,1);
+  if((!spiel.drawn&&!spiel.strafFrei)||pausiert)return {ok:false,fehler:"nicht-erlaubt"};
+  spiel.drawn=null; spiel.strafFrei=false; spiel.zug=naechster(spiel.zug,1);
   spiel.notiz=zugSatz(spiel.spieler[spiel.zug].name);
   wechsleAbdeckung(); zeichne(); planeBot(); return {ok:true};
  }
@@ -868,7 +907,14 @@ function lokaleAktion(akt,daten){
   const vorher=spiel.farbe;
   spiel.farbe=f; phase="spielen";
   if(spiel.oben&&spiel.oben.wert==="wild4"){
-   vierAnfrage(spiel.zug,vorher);
+   if(spiel.regel==="heim"){
+    spiel.strafTyp="wild4"; spiel.strafStapel+=4;
+    spiel.zug=naechster(spiel.zug,1);
+    spiel.notiz=spiel.spieler[spiel.zug].name+" muss "+spiel.strafStapel+" Karten ziehen oder +4 stapeln.";
+    wechsleAbdeckung();
+   }else{
+    vierAnfrage(spiel.zug,vorher);
+   }
   }else{
    spiel.notiz="Farbe "+FARB_TEXT[f]+" – "+zugSatz(spiel.spieler[naechster(spiel.zug,1)].name).replace(/^Du bist /,"du bist ");
    spiel.zug=naechster(spiel.zug,1);
@@ -971,6 +1017,7 @@ function rundeBeenden(sieger){
  s.punkte+=summe;
  spiel.sieger=s.name;
  spiel.unoSitz=-1; spiel.challenge=null; spiel.drawn=null;
+ spiel.strafStapel=0; spiel.strafTyp=""; spiel.strafFrei=false;
  if(s.punkte>=spiel.ziel){
   spiel.matchSieger=s.name;
   spiel.notiz=s.name+" gewinnt die Partie mit "+s.punkte+" Punkten!";
@@ -988,6 +1035,7 @@ function naechsteRundeLokal(){
  spiel.spieler.forEach(p=>{ p.hand=[]; });
  spiel.deck=neuesDeck(); spiel.ablage=[]; spiel.oben=null;
  spiel.runde++; spiel.sieger=""; spiel.challenge=null; spiel.drawn=null; spiel.unoSitz=-1;
+ spiel.strafStapel=0; spiel.strafTyp=""; spiel.strafFrei=false;
  clearTimeout(unoTimer); clearTimeout(unoBotTimer);
  spiel.spieler.forEach((p,i)=>geben(i,7));
  let k=spiel.deck.pop();
@@ -1034,6 +1082,16 @@ function botSchritt(){
   return;
  }
  if(phase!=="spielen")return;
+ if(spiel.strafStapel>0){
+  const idx=botKarte(sitz);
+  if(idx>=0)lokaleAktion("play",{index:idx}); else lokaleAktion("strafziehen",{});
+  return;
+ }
+ if(spiel.strafFrei){
+  const idx=botKarte(sitz);
+  if(idx>=0)lokaleAktion("play",{index:idx}); else lokaleAktion("pass",{});
+  return;
+ }
  if(spiel.drawn){
   const letzte=s.hand.length-1;
   if(letzte>=0&&passtAuf(s.hand[letzte]))lokaleAktion("play",{index:letzte});
@@ -1100,6 +1158,7 @@ function sicht(){
    richtung:g.direction||1,zug:g.current,runde:g.runde||1,ziel:g.ziel||ZIEL,handkarten:Number(g.handkarten)||HANDKARTEN,
    punkte:g.punkte||0,drawn:karte(g.drawn),mustColor:!!g.mustChooseColor,
    mustChallenge:!!g.mustChallenge,unoSitz:g.pendingUno>=0?g.pendingUno:-1,
+   regel:g.regel||"original",strafStapel:Number(g.strafStapel)||0,strafTyp:g.strafTyp||"",strafFrei:!!g.strafFrei,
    challenge:g.challenge,sieger:g.winner||"",matchSieger:g.matchSieger||"",
    notiz:g.note||"",ich:g.you,
    host:!!((g.seats||[])[g.you]&&(g.seats||[])[g.you].id===g.hostId)
@@ -1122,6 +1181,7 @@ function sicht(){
   runde:spiel.runde,ziel:spiel.ziel,handkarten:HANDKARTEN,punkte:spiel.spieler[ich].punkte,
   drawn:spiel.drawn,mustColor:phase==="farbe",mustChallenge:phase==="challenge"&&!!spiel.challenge&&spiel.challenge.challenger===ich,
   unoSitz:spiel.unoSitz,challenge:spiel.challenge,sieger:spiel.sieger,matchSieger:spiel.matchSieger,
+  regel:spiel.regel||"original",strafStapel:spiel.strafStapel||0,strafTyp:spiel.strafTyp||"",strafFrei:!!spiel.strafFrei,
   notiz:spiel.notiz,ich:ich,host:true
  };
 }
@@ -1159,6 +1219,7 @@ function zeichne(){
  }
  $("stRunde").textContent=s.runde;
  $("stZiel").textContent=s.ziel;
+ $("stRegel").textContent=regelWert(s.regel)==="heim"?"Heimspielerregeln":"Originalregeln";
  $("stPunkte").textContent=s.punkte;
  const dran=s.seats[s.zug];
  $("stZug").textContent=dran?(dran.name==="Du"?"Du bist am Zug":dran.name+" ist am Zug"):"";
@@ -1203,7 +1264,7 @@ function zeichne(){
    // einen Klick deshalb nicht schon wegen eines veralteten playable-Feldes:
    // Wer am Zug ist, darf jede Karte antippen; nach dem Ziehen nur die neu
    // gezogene (die letzte). Erst der Server lehnt eine unpassende Karte ab.
-   const klickbar=s.playable[i]||(modus==="online"&&!abdeckung&&darfHandeln()&&(s.drawn===null||i===s.hand.length-1));
+   const klickbar=s.playable[i]||(modus==="online"&&!abdeckung&&darfHandeln()&&!(s.strafStapel>0)&&!s.strafFrei&&(s.drawn===null||i===s.hand.length-1));
    if(klickbar){
     el.addEventListener("click",()=>karteGeklickt(i));
     const waehlen=()=>el.classList.add("gewaehlt");
@@ -1227,8 +1288,12 @@ function zeichne(){
 
  // Aktionen
  const handeln=darfHandeln()&&!abdeckung;
- $("ziehKnopf").classList.toggle("weg",!(handeln&&!s.drawn&&s.phase==="spielen"));
- $("passKnopf").classList.toggle("weg",!(handeln&&s.drawn&&s.phase==="spielen"));
+ const strafOffen=handeln&&s.phase==="spielen"&&s.strafStapel>0&&!s.strafFrei;
+ $("ziehKnopf").classList.toggle("weg",!(handeln&&!s.drawn&&!s.strafFrei&&s.strafStapel<=0&&s.phase==="spielen"));
+ $("strafKnopf").classList.toggle("weg",!strafOffen);
+ if(strafOffen)$("strafKnopf").textContent=s.strafStapel+" Karten ziehen";
+ $("passKnopf").classList.toggle("weg",!(handeln&&(s.drawn||s.strafFrei)&&s.phase==="spielen"));
+ $("passKnopf").textContent=s.strafFrei?"Weitergeben":"Passen";
  $("unoKnopf").classList.toggle("weg",!(s.unoSitz===s.ich&&s.phase==="spielen"&&!abdeckung));
  $("aktionHinweis").textContent=abdeckung?"":(s.notiz||"");
  $("abdeckung").hidden=!abdeckung;
@@ -1251,6 +1316,21 @@ function karteGeklickt(i){
 }
 
 /* ------------------------------------------------------------- Start/Lobby */
+function regelUI(){
+ const onlineAktiv=modus==="online"&&!!onlineStand;
+ const aktiv=onlineAktiv?regelWert(onlineStand.regel):regelWert(regelVariante);
+ document.querySelectorAll("#regelKnoepfe .modus-karte").forEach(b=>{
+  const an=b.dataset.regel===aktiv;
+  b.classList.toggle("aktiv",an); b.setAttribute("aria-pressed",an?"true":"false");
+  b.disabled=onlineAktiv;
+ });
+ const h=$("regelHinweis");
+ if(h){
+  if(onlineAktiv)h.textContent="Für diesen Online-Tisch gilt: "+(aktiv==="heim"?"Heimspielerregeln":"Originalregeln")+". Die Variante ist fest.";
+  else if(modus==="online")h.textContent="Der Gastgeber wählt die Variante beim Eröffnen des Tisches; danach gilt sie für alle.";
+  else h.textContent=aktiv==="heim"?"+2 und +4 stapeln, Strafkarten sammeln, danach mit passender Karte weiterspielen.":"Offizielle UNO-Regeln: +2 und +4 werden nicht gestapelt.";
+ }
+}
 function modusAnwenden(m,opt){
  modus=(m==="lokal"||m==="online")?m:"bot";
  $("zeileBots").hidden=modus!=="bot";
@@ -1273,6 +1353,7 @@ function modusAnwenden(m,opt){
  document.querySelectorAll("#botKnoepfe .wahl").forEach(b=>b.classList.toggle("aktiv",Number(b.dataset.bots)===botAnzahl));
  document.querySelectorAll("#stufeKnoepfe .wahl").forEach(b=>b.classList.toggle("aktiv",b.dataset.stufe===botStufe));
  document.querySelectorAll("#menschenKnoepfe .wahl").forEach(b=>b.classList.toggle("aktiv",Number(b.dataset.menschen)===menschen));
+ regelUI();
  if(phase==="start")zeichneStart(sicht());
 }
 function onlineLage(){
@@ -1339,7 +1420,7 @@ function onlineHauptAktion(){
   return;
  }
  const l=onlineLage();
- if(!l.g){ sende("create",{}); return; }
+ if(!l.g){ sende("create",{regel:regelWert(regelVariante)}); return; }
  if(!l.drin){ if(l.status==="invited")sende("join",{}); return; }
  if(l.status==="invited"){
   if(l.host&&l.anzahl>=2){ sende("start",{}); return; }
@@ -1362,6 +1443,7 @@ function onlineAufloesen(){
 }
 function zeichneStart(s){
  $("app").classList.add("zeigt-start"); $("app").classList.remove("spielt");
+ regelUI();
  const sichtZiel=s&&Number(s.ziel)>0?Number(s.ziel):ZIEL;
  const sichtKarten=s&&Number(s.handkarten)>0?Number(s.handkarten):HANDKARTEN;
  if($("stStartZiel"))$("stStartZiel").textContent=String(sichtZiel);
@@ -1486,14 +1568,22 @@ function zeigeRundenDialog(s){
 function zeigeRegeln(){
  const warPause=pausiert;
  if(phase==="spielen"&&!pausiert)pausieren();
- dialogBauen('<h2>So geht UNO</h2><div id="regeln"><ol>'+
+ const heim=regelAktuell()==="heim";
+ const bewegung=heim
+  ? '<li><b>Aktionen:</b> Aussetzen überspringt den Nächsten, Richtungswechsel dreht die Runde. +2 und +4 werden gestapelt: Auf +2 darf nur +2, auf +4 nur +4 gelegt werden; die Strafkarten werden gesammelt.</li>'+
+    '<li><b>Strafkarten:</b> Wer nicht weiter stapeln kann oder möchte, zieht die gesamte gesammelte Zahl und darf danach mit einer passenden Karte weiterspielen; sonst gibt er weiter.</li>'
+  : '<li><b>Aktionen:</b> Aussetzen überspringt den Nächsten, Richtungswechsel dreht die Runde, +2 gibt zwei Karten und setzt aus, +4 gibt vier Karten und du wählst die Farbe.</li>'+
+    '<li><b>Ziehen:</b> Keine passende Karte? Eine ziehen. Passt sie, legen; sonst passen.</li>';
+ const fuss=heim
+  ? 'Heimspielerregeln: +2 und +4 stapeln, Strafkarten sammeln, nach dem Ziehen weiterspielen. Die +4 wird nicht angezweifelt; wer nicht stapelt, zieht den ganzen Stapel.'
+  : 'Richtungswechsel mit zwei Spielern wirkt wie Aussetzen. Die +4 kann angezweifelt werden: Hatte der Spieler die alte Farbe, zieht er vier; sonst zieht der Zweifler sechs.';
+ dialogBauen('<h2>So geht UNO'+(heim?' – Heimspielerregeln':' – Originalregeln')+'</h2><div id="regeln"><ol>'+
   '<li><b>Ziel:</b> Wer zuerst keine Karten mehr hat, gewinnt die Runde. Die Karten der anderen zählen als Punkte; ab '+zielAktuell()+' ist die Partie gewonnen.</li>'+
   '<li><b>Legen:</b> Gleiche Farbe oder gleicher Wert wie oben. Farbwahl und +4 passen immer.</li>'+
-  '<li><b>Aktionen:</b> Aussetzen überspringt den Nächsten, Richtungswechsel dreht die Runde, +2 gibt zwei Karten und setzt aus, +4 gibt vier Karten und du wählst die Farbe.</li>'+
-  '<li><b>Ziehen:</b> Keine passende Karte? Eine ziehen. Passt sie, legen; sonst passen.</li>'+
+  bewegung+
   '<li><b>UNO:</b> Bei der vorletzten Karte „UNO!“ rufen. Wer es vergisst, zieht zwei Strafkarten.</li>'+
   '<li><b>Punkte:</b> Zahlen zählen ihre Zahl, Aussetzen/Richtungswechsel/+2 je 20, Farbwahl und +4 je 50.</li>'+
-  '</ol><p class="fuss">Richtungswechsel mit zwei Spielern wirkt wie Aussetzen. Die +4 kann angezweifelt werden: Hatte der Spieler die alte Farbe, zieht er vier; sonst zieht der Zweifler sechs.</p></div><div class="knoepfe"><button class="haupt" id="dlgRegelnZu" type="button">Weiterspielen</button></div>');
+  '</ol><p class="fuss">'+fuss+'</p></div><div class="knoepfe"><button class="haupt" id="dlgRegelnZu" type="button">Weiterspielen</button></div>');
  dialogArt="regeln";
  regelnPause=warPause;
  $("dlgRegelnZu").onclick=()=>{
@@ -1526,6 +1616,7 @@ function betreten(){
 }
 function standApi(game){
  onlineStand=game||null;
+ if(onlineStand&&onlineStand.regel)regelVariante=regelWert(onlineStand.regel);
  if(modus==="online"&&!onlineStand){
   $("app").classList.remove("spielt"); $("app").classList.add("zeigt-start");
  }
@@ -1578,6 +1669,14 @@ document.querySelectorAll("#modusKnoepfe .modus-karte").forEach(b=>{
   modusAnwenden(b.dataset.modus);
  });
 });
+document.querySelectorAll("#regelKnoepfe .modus-karte").forEach(b=>{
+ b.addEventListener("click",()=>{
+  if(modus==="online"&&onlineStand)return;
+  if(phase==="spielen"||phase==="farbe"||phase==="challenge")return;
+  regelVariante=regelWert(b.dataset.regel);
+  regelUI();
+ });
+});
 document.querySelectorAll("#botKnoepfe .wahl").forEach(b=>b.addEventListener("click",()=>{ botAnzahl=Number(b.dataset.bots); modusAnwenden(modus); }));
 document.querySelectorAll("#stufeKnoepfe .wahl").forEach(b=>b.addEventListener("click",()=>{ botStufe=b.dataset.stufe; modusAnwenden(modus); }));
 document.querySelectorAll("#menschenKnoepfe .wahl").forEach(b=>b.addEventListener("click",()=>{ menschen=Number(b.dataset.menschen); modusAnwenden(modus); }));
@@ -1599,9 +1698,10 @@ $("btnZurueck").onclick=()=>{ if(window.tgZurueck)window.tgZurueck(); };
 $("btnPause").onclick=()=>{ if(pausiert)fortsetzen(); else pausieren(); };
 $("btnRegeln").onclick=()=>zeigeRegeln();
 $("ziehKnopf").onclick=()=>{ sende("draw",{}); };
+$("strafKnopf").onclick=()=>{ sende("strafziehen",{}); };
 $("passKnopf").onclick=()=>{ sende("pass",{}); };
 $("unoKnopf").onclick=()=>{ sende("uno",{}); };
-$("ziehStapel").onclick=()=>{ if(darfHandeln()&&!sicht().drawn)sende("draw",{}); };
+$("ziehStapel").onclick=()=>{ const s=sicht(); if(darfHandeln()&&s&&!s.drawn&&!s.strafFrei&&!(s.strafStapel>0))sende("draw",{}); };
 $("abdeckKnopf").onclick=()=>{ abdeckung=false; zeichne(); };
 $("dialog").addEventListener("click",e=>{ if(e.target===$("dialog")&&dialogArt!=="runde"&&dialogArt!=="farb"){ $("dialog").hidden=true; dialogArt=""; } });
 
@@ -1629,7 +1729,7 @@ function einstellungenApi(){
   stile:STILE.slice(),stil:stil,stilWahl:stilWahl,
   modi:["bot","lokal","online"],modus:modus,
   bots:botAnzahl,botStufen:["leicht","normal","schwer"],botStufe:botStufe,
-  menschen:menschen,ziel:ZIEL,handkarten:HANDKARTEN,version:VERSION
+  menschen:menschen,ziel:ZIEL,handkarten:HANDKARTEN,regel:regelWert(regelVariante),regelVarianten:["original","heim"],version:VERSION
  };
 }
 function startApi(config){
@@ -1639,14 +1739,14 @@ function startApi(config){
   modusAnwenden("bot"); startenLokal(); return {ok:true,gestartet:true,modus:modus,stil:stil};
  }
  if(typeof config!=="object"||Array.isArray(config))return fehler("konfiguration-muss-objekt-sein");
- const erlaubt=["stil","modus","bots","stufe","menschen","online"];
+ const erlaubt=["stil","modus","bots","stufe","menschen","online","regel"];
  for(const k of Object.keys(config))if(erlaubt.indexOf(k)<0)return fehler("unbekanntes-feld",k);
  if(phase==="spielen"||phase==="farbe"||phase==="challenge")return fehler("spiel-laeuft");
  if(Object.keys(config).length===0){
   modusAnwenden("bot"); startenLokal();
   return {ok:true,gestartet:true,modus:modus,stil:stil};
  }
- const spielStart=["modus","bots","stufe","menschen"].some(k=>Object.prototype.hasOwnProperty.call(config,k));
+ const spielStart=["modus","bots","stufe","menschen","regel"].some(k=>Object.prototype.hasOwnProperty.call(config,k));
  if(Object.prototype.hasOwnProperty.call(config,"stil")){
   if(typeof config.stil!=="string")return fehler("stil-muss-text-sein","stil");
   stilAnwenden(config.stil,{extern:true});
@@ -1664,6 +1764,10 @@ function startApi(config){
  if(Object.prototype.hasOwnProperty.call(config,"stufe")){
   if(typeof config.stufe!=="string"||["leicht","normal","schwer"].indexOf(config.stufe)<0)return fehler("unbekannte-stufe","stufe");
   botStufe=config.stufe;
+ }
+ if(Object.prototype.hasOwnProperty.call(config,"regel")){
+  if(typeof config.regel!=="string"||["original","heim"].indexOf(config.regel)<0)return fehler("unbekannte-regel","regel");
+  regelVariante=config.regel;
  }
  if(Object.prototype.hasOwnProperty.call(config,"online")){
   const o=config.online;
@@ -1702,6 +1806,8 @@ function zustandApi(){
   spieler:s?s.seats:[],zug:s?s.zug:0,richtung:s?s.richtung:1,
   hand:s?s.hand:[],playable:s?s.playable:[],top:s?s.top:null,
   farbe:s?s.farbe:"rot",drawn:s?s.drawn:null,
+  regel:s&&s.regel?regelWert(s.regel):regelWert(regelVariante),regelVariante:regelWert(regelVariante),
+  strafStapel:s?(s.strafStapel||0):0,strafTyp:s?(s.strafTyp||""):"",strafFrei:!!(s&&s.strafFrei),
   unoSitz:s?s.unoSitz:-1,challenge:s?s.challenge:null,
   mustChooseColor:!!(s&&s.mustColor),mustChallenge:!!(s&&s.mustChallenge),
   sieger:s?s.sieger:"",matchSieger:s?s.matchSieger:"",notiz:s?s.notiz:"",
@@ -1735,6 +1841,7 @@ function aktionApi(name,daten){
   return sende("play",{index:Number(daten.index)||0});
  }
  if(name==="ziehen")return sende("draw",{});
+ if(name==="strafziehen")return sende("strafziehen",{});
  if(name==="passen")return sende("pass",{});
  if(name==="uno")return sende("uno",{});
  if(name==="farbe"){
@@ -1745,7 +1852,7 @@ function aktionApi(name,daten){
  if(name==="anfechten")return sende("challenge4",{});
  if(name==="naechsteRunde")return sende("next",{});
  if(name==="beitreten")return sende("join",{});
- if(name==="eröffnen"||name==="eroeffnen"||name==="create")return sende("create",{});
+ if(name==="eröffnen"||name==="eroeffnen"||name==="create")return sende("create",{regel:regelWert(regelVariante)});
  if(name==="runde")return sende("start",{});
  if(name==="neu"){ if(modus==="online")return sende("reset",{}); neuesLokalesSpiel(); return {ok:true}; }
  return fehler("unbekannte-aktion");

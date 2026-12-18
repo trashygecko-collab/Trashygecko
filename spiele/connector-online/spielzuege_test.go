@@ -171,6 +171,8 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 			"shipcrew": "wurf", "pig": "wuerfeln"}[s.ID], nil)}
 	case "chicago":
 		return []mpKandidat{k("wurf", nil)}
+	case "ferkelspiel":
+		return []mpKandidat{k("wurf", nil)}
 	case "der-turm",
 		"eins-bis-sechzehn", "fenster",
 		"rentmeister",
@@ -564,7 +566,7 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 			{"x": 0, "y": 8, "laenge": 1, "waagerecht": true},
 		}})}
 	case "bingo":
-		// Bingo zieht selbst im Drei-Sekunden-Takt; Pause ist ein gültiger Zug.
+		// Bingo zieht selbst im Fünf-Sekunden-Takt; Pause ist ein gültiger Zug.
 		return []mpKandidat{k("pause", nil)}
 	case "mau":
 		return nil
@@ -796,7 +798,7 @@ func mpFluechtig(a, b map[string]any) []string {
 	// Diese Felder laufen auch ohne Zug weiter und sind deshalb immer
 	// flüchtig – zwei Abrufe kurz hintereinander können denselben Takt
 	// treffen, ein dritter nicht.
-	for _, feld := range []string{"tick", "elapsedMs", "restMs", "ball", "brett", "zeit", "uhr", "takt"} {
+	for _, feld := range []string{"tick", "elapsedMs", "restMs", "ball", "brett", "zeit", "uhr", "takt", "jetzt"} {
 		if _, da := a[feld]; da {
 			pfade = append(pfade, feld)
 		}

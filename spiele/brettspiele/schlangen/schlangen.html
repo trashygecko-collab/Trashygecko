@@ -131,11 +131,11 @@ html[data-stil="buben"] .wurf-zone .wuerfel i.an{background:radial-gradient(circ
 .modal-panel .wg-btn{width:100%;min-height:44px;font-size:15px}
 
 /* ------------------------------- Start --------------------------------- */
-.start-rahmen{width:100%;min-height:calc(100vh - 16px);min-height:calc(100dvh - 16px);display:flex;align-items:center;justify-content:center;
-  padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));position:relative;overflow:hidden}
+.start-rahmen{width:100%;min-height:calc(100vh - 16px);min-height:calc(100dvh - 16px);display:flex;align-items:flex-start;justify-content:center;
+  padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));position:relative;overflow:auto}
 .start-rahmen::before{content:"";position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(circle at 18% 18%,#2f7a4a55,transparent 45%),radial-gradient(circle at 82% 82%,#b98a4555,transparent 45%)}
-.start{position:relative;width:min(34rem,100%);padding:1.5rem 1.375rem 1.25rem;text-align:center;
+.start{position:relative;margin:auto;width:min(37rem,100%);padding:1.5rem 1.375rem 1.25rem;text-align:center;
   background:linear-gradient(160deg,rgba(18,58,45,.97),rgba(8,30,24,.98));
   border:1px solid #b98a45;border-radius:1.25rem;
   box-shadow:0 0 0 1px #e8cd8e33,0 18px 50px #00000088,inset 0 0 40px #00000033}
@@ -154,11 +154,27 @@ html[data-stil="buben"] .wurf-zone .wuerfel i.an{background:radial-gradient(circ
 .start-wahl button{min-width:2.6rem;padding:.4rem .5rem;font-size:.9375rem;color:#e8cd8e;
   background:rgba(255,255,255,.06);border:1px solid #7c5c2e;border-radius:.5rem;cursor:pointer}
 .start-wahl button[aria-pressed="true"]{background:#f0dca8;color:#0b241d;border-color:#f0dca8;font-weight:bold}
+.schl-optionen{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.55rem;margin:0 0 .75rem;text-align:left}
+.schl-feld{display:flex;flex-direction:column;gap:.32rem;padding:.5rem .6rem;border-radius:.75rem;
+  background:rgba(255,255,255,.05);border:1px solid rgba(232,205,142,.28);min-width:0}
+.schl-feld:last-child{grid-column:1/-1}
+.schl-marke{font-size:.625rem;letter-spacing:.14em;text-transform:uppercase;color:#e8cd8e}
+.schl-segmente{display:flex;flex-wrap:wrap;gap:.3rem}
+.schl-seg{flex:1 1 0;min-height:2.25rem;padding:.35rem .4rem;border-radius:.5rem;cursor:pointer;
+  font:inherit;font-size:.8125rem;font-weight:600;white-space:nowrap;color:#e8cd8e;
+  background:rgba(255,255,255,.06);border:1px solid #7c5c2e}
+.schl-seg[aria-pressed="true"]{background:#f0dca8;color:#0b241d;border-color:#f0dca8}
+.schl-seg:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.schl-tipp{margin:0!important;font-size:.6875rem!important;line-height:1.35!important;color:#a9c3b6}
+.schl-feld .start-wahl{margin:0;justify-content:flex-start}
+.schl-feld .start-wahl-titel{display:none}
+.schl-feld .start-wahl button{flex:1 1 0;min-height:2.25rem}
 .start-knopf{padding:.75rem 1.75rem;font-size:1rem;font-weight:bold;letter-spacing:.1em;color:#0b241d;
   background:linear-gradient(180deg,#f0d79c,#d9bc7c);border:1px solid #f0d79c;border-radius:.625rem;
   box-shadow:0 4px 0 #8f7233;cursor:pointer}
 .start-knopf:hover,.start-knopf:focus-visible{background:linear-gradient(180deg,#ffe8b8,#e4c98b)}
 html[data-stil="klassisch"] .start-knopf,
+html[data-stil="normal"] .start-knopf,
 html:not([data-stil]) .start-knopf{
   background:linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 48%,#b8860b 74%,#704b12 100%);
   border-color:#e6c45c;color:#382407;
@@ -167,13 +183,28 @@ html:not([data-stil]) .start-knopf{
 }
 html[data-stil="klassisch"] .start-knopf:hover,
 html[data-stil="klassisch"] .start-knopf:focus-visible,
+html[data-stil="normal"] .start-knopf:hover,
+html[data-stil="normal"] .start-knopf:focus-visible,
 html:not([data-stil]) .start-knopf:hover{
   background:linear-gradient(180deg,#fffdf2 0%,#ffe9a0 16%,#d9a92e 48%,#c99215 74%,#805512 100%);
   box-shadow:inset 0 1px 0 #fffdf2,inset 0 -2px 3px #7a501080,0 1px 2px #0005,0 4px 11px -2px #e0b04a4d;filter:none;
 }
 html[data-stil="klassisch"] .start-knopf:active,
+html[data-stil="normal"] .start-knopf:active,
 html:not([data-stil]) .start-knopf:active{
   filter:brightness(.86);box-shadow:inset 0 3px 7px #4d2f05cc,inset 0 -1px 0 #d8a94a33;text-shadow:none;
+}
+html[data-stil="normal"] .wg-btn.haupt,
+html[data-stil="normal"] .wg-btn.haupt:hover:not(:disabled),
+html[data-stil="normal"] .wg-btn.haupt:active:not(:disabled){
+  background:linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 48%,#b8860b 74%,#704b12 100%);
+  border-color:#e6c45c;color:#382407;
+  box-shadow:inset 0 1px 0 #fff5c0,inset 0 -2px 3px #704b1280,0 1px 2px #0005,0 3px 8px -3px #000000a6;
+  text-shadow:0 1px 0 #fff6d566;
+}
+html[data-stil="normal"] .wg-btn.haupt:hover:not(:disabled){
+  background:linear-gradient(180deg,#fffdf2 0%,#ffe9a0 16%,#d9a92e 48%,#c99215 74%,#805512 100%);
+  box-shadow:inset 0 1px 0 #fffdf2,inset 0 -2px 3px #7a501080,0 1px 2px #0005,0 4px 11px -2px #e0b04a4d;
 }
 .startfehler{min-height:1.125rem;margin:.5rem 0 0!important;font-size:.75rem!important;color:#ffb4a8}
 html[data-stil="maedchen"] .start{background:linear-gradient(160deg,#fff6fa,#ffe3ef);border-color:#ef7aa8;
@@ -182,6 +213,17 @@ html[data-stil="maedchen"] .start h1{color:#a11e57}
 html[data-stil="maedchen"] .start-unter,html[data-stil="maedchen"] .start-wahl-titel,html[data-stil="maedchen"] .start-hilfe summary{color:#8f2450}
 html[data-stil="maedchen"] .start p,html[data-stil="maedchen"] .start-liste,html[data-stil="maedchen"] .start-hilfe{color:#5b2340}
 html[data-stil="maedchen"] .start-grafik{color:#a11e57}
+html[data-stil="maedchen"] .start-rahmen::before{background:radial-gradient(circle at 18% 18%,#ef7aa855,transparent 45%),radial-gradient(circle at 82% 82%,#ffd16644,transparent 45%)}
+html[data-stil="buben"] .start-rahmen::before{background:radial-gradient(circle at 18% 18%,#c8ff3d22,transparent 45%),radial-gradient(circle at 82% 82%,#e0242f33,transparent 45%)}
+html[data-stil="maedchen"] details.start-hilfe{background:#fff!important;border-color:#ef7aa8!important}
+html[data-stil="maedchen"] details.start-hilfe>summary{color:#8f2450!important}
+html[data-stil="buben"] details.start-hilfe{background:#0d1115!important;border-color:#2b3540!important}
+html[data-stil="buben"] details.start-hilfe>summary{color:#c8ff3d!important}
+html[data-stil="maedchen"] .schl-feld{background:rgba(255,255,255,.58);border-color:#ef7aa8}
+html[data-stil="maedchen"] .schl-marke{color:#8f2450}
+html[data-stil="maedchen"] .schl-tipp{color:#5b2340!important}
+html[data-stil="maedchen"] .schl-seg{color:#5b2340;background:#fff;border-color:#ef7aa8}
+html[data-stil="maedchen"] .schl-seg[aria-pressed="true"]{background:#ef7aa8;color:#fff;border-color:#ef7aa8}
 html[data-stil="maedchen"] .start-wahl button{color:#5b2340;background:#fff;border-color:#ef7aa8}
 html[data-stil="maedchen"] .start-wahl button[aria-pressed="true"]{background:#ef7aa8;color:#fff;border-color:#ef7aa8}
 html[data-stil="maedchen"] .start-knopf{color:#fff;background:linear-gradient(180deg,#ff9ec4,#ef6fa0);border-color:#d94f86;box-shadow:0 4px 0 #b52a63}
@@ -191,6 +233,11 @@ html[data-stil="buben"] .start h1{color:#c8ff3d}
 html[data-stil="buben"] .start-unter,html[data-stil="buben"] .start-wahl-titel,html[data-stil="buben"] .start-hilfe summary{color:#adb4bc}
 html[data-stil="buben"] .start p,html[data-stil="buben"] .start-liste,html[data-stil="buben"] .start-hilfe{color:#8b96a1}
 html[data-stil="buben"] .start-grafik{color:#c8ff3d}
+html[data-stil="buben"] .schl-feld{background:rgba(255,255,255,.04);border-color:#2b3540}
+html[data-stil="buben"] .schl-marke{color:#adb4bc}
+html[data-stil="buben"] .schl-tipp{color:#8b96a1!important}
+html[data-stil="buben"] .schl-seg{color:#ff8a90;background:#141a1f;border-color:#e0242f}
+html[data-stil="buben"] .schl-seg[aria-pressed="true"]{background:#c8ff3d;color:#0a0d10;border-color:#c8ff3d}
 html[data-stil="buben"] .start-wahl button{color:#ff8a90;background:#141a1f;border-color:#e0242f}
 html[data-stil="buben"] .start-wahl button[aria-pressed="true"]{background:#c8ff3d;color:#0a0d10;border-color:#c8ff3d}
 html[data-stil="buben"] .start-knopf{color:#0a0d10;background:linear-gradient(180deg,#d6ff6a,#a7e02a);border-color:#c8ff3d;box-shadow:0 4px 0 #4f7a12}
@@ -249,7 +296,7 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
 <section id="startbildschirm" class="start-rahmen" aria-label="Startbildschirm Schlangen und Leitern">
   <div class="start">
     <h1>SCHLANGEN<br>&amp; LEITERN</h1>
-    <p class="start-unter">100 Felder · ein Würfel · 2–4 Spieler</p>
+    <p class="start-unter">100 Felder · ein Würfel · Bot oder 2–4 Spieler</p>
     <div class="start-grafik" aria-hidden="true"><span>⚀</span><span>⚂</span><span>⚄</span></div>
     <p>Würfelt reihum und zieht eure Figur vorwärts. Leitern tragen hinauf,
        Schlangen ziehen hinunter – wer Feld 100 genau erreicht, gewinnt.</p>
@@ -258,14 +305,34 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
       <ul class="start-liste">
         <li>Zu weit gewürfelt? Dann bleibt die Figur auf ihrem Feld stehen.</li>
         <li>Sechs Leitern hinauf, sechs Schlangen hinunter.</li>
-        <li>Gespielt wird an einem Gerät, reihum.</li>
+        <li>Gegen einen Bot oder mit mehreren Spielern an einem Gerät.</li>
       </ul>
     </details>
-    <div class="start-wahl" role="group" aria-label="Spielerzahl">
-      <span class="start-wahl-titel">SPIELER</span>
-      <button type="button" data-anzahl="2" aria-pressed="true">2</button>
-      <button type="button" data-anzahl="3" aria-pressed="false">3</button>
-      <button type="button" data-anzahl="4" aria-pressed="false">4</button>
+    <div class="schl-optionen">
+      <div class="schl-feld">
+        <span class="schl-marke">Spielmodus</span>
+        <div class="schl-segmente" id="modusWahl" role="group" aria-label="Spielmodus">
+          <button class="schl-seg" type="button" data-modus="bot" aria-pressed="true">Gegen Bot</button>
+          <button class="schl-seg" type="button" data-modus="lokal" aria-pressed="false">Mehrspieler</button>
+        </div>
+        <p class="schl-tipp" id="modusTipp">Du spielst gegen einen Bot. Er würfelt wie du – mehr Entscheidungen gibt das Spiel nicht her.</p>
+      </div>
+      <div class="schl-feld" id="anzahlFeld" hidden>
+        <span class="schl-marke">Spieler am Gerät</span>
+        <div class="start-wahl" role="group" aria-label="Spielerzahl">
+          <button type="button" data-anzahl="2" aria-pressed="true">2</button>
+          <button type="button" data-anzahl="3" aria-pressed="false">3</button>
+          <button type="button" data-anzahl="4" aria-pressed="false">4</button>
+        </div>
+      </div>
+      <div class="schl-feld">
+        <span class="schl-marke">Spielstil</span>
+        <div class="schl-segmente" id="stilWahl" role="group" aria-label="Spielstil">
+          <button class="schl-seg" type="button" data-stilwahl="normal" aria-pressed="true">Normal</button>
+          <button class="schl-seg" type="button" data-stilwahl="maedchen" aria-pressed="false">Mädchen</button>
+          <button class="schl-seg" type="button" data-stilwahl="buben" aria-pressed="false">Buben</button>
+        </div>
+      </div>
     </div>
     <button type="button" class="start-knopf" id="btnStart">SPIEL STARTEN</button>
     <p class="startfehler" id="startFehler" role="status"></p>
@@ -297,7 +364,7 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
     </div>
 
     <aside class="wg-karte">
-      <div class="wg-leiste karte-kopf"><b id="rundenTitel">Runde 1</b><span class="wg-notiz" id="zugText"></span></div>
+      <div class="wg-leiste karte-kopf"><b id="rundenTitel">Runde 1</b><span class="wg-notiz" id="zugText" aria-live="polite"></span></div>
       <div class="wg-spieler" id="spieler"></div>
       <div class="wurf-zone">
         <div class="wurf-links">
@@ -325,7 +392,7 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
       <li><b>Leitern</b> tragen dich hinauf, <b>Schlangen</b> ziehen dich hinunter.</li>
       <li>Zu weit gewürfelt? Dann bleibt die Figur auf ihrem Feld stehen.</li>
       <li>Wer Feld 100 mit der genauen Augenzahl erreicht, gewinnt die Runde.</li>
-      <li>Gespielt wird mit 2–4 Spielern reihum – lokal oder online über den Connector.</li>
+      <li>Gespielt wird mit 2–4 Spielern reihum – gegen einen Bot oder mit mehreren Spielern, lokal oder online über den Connector.</li>
     </ul>
     <button class="wg-btn haupt" id="btnRegelnSchliessen" type="button">Schließen</button>
   </div>
@@ -357,7 +424,7 @@ let elWege = null;
 const dice = WG.wuerfelEl(0);
 $("wuerfelHalte").appendChild(dice);
 
-let lokal = null;        // { sp, anzahl }
+let lokal = null;        // { sp, modus, anzahl }
 let onlineGame = null;
 let anzeige = [0, 0, 0, 0];
 let sperre = false;
@@ -366,12 +433,16 @@ let brettStil = "";
 let wegeDaten = { leitern: new Map(), schlangen: new Map() };
 
 // Schnittstelle 2.0: Auswahl, Pause und Ergebnis.
+const STILE = ["normal", "maedchen", "buben"];
+const wahl = { modus: "bot", anzahl: 2 };
 let startAnzahl = 2;
 let startNamen = null;
 let apiBereit = false;
 let amStart = true;
 let pausiert = false;
 let spielEnde = null;
+let botTimer = 0;
+let spielEpoch = 0;
 
 const warte = WG.warte;
 const fehler = (text) => { elFehler.textContent = text || ""; };
@@ -425,20 +496,48 @@ function brettMachen() {
   return { leitern, schlangen };
 }
 
-function neuerStand(anzahl, namen) {
+function neuerStand(anzahl, namen, modus) {
+  const botModus = modus === "bot";
   const { leitern, schlangen } = brettMachen();
+  const spielerZahl = botModus ? 2 : anzahl;
+  const namensliste = botModus
+    ? [((namen && namen[0]) || "Du"), "Bot"]
+    : Array.from({ length: spielerZahl }, (_, i) => (namen && namen[i]) || ("Spieler " + (i + 1)));
   return {
     runde: 1, zug: 0, wurf: 0, status: "spiel", sieger: "",
+    modus: botModus ? "bot" : "lokal",
     leitern: leitern.map((p) => p.slice()),
     schlangen: schlangen.map((p) => p.slice()),
-    spieler: Array.from({ length: anzahl }, (_, i) => ({
+    spieler: namensliste.map((name, i) => ({
       id: "s" + i,
-      name: (namen && namen[i]) || ("Spieler " + (i + 1)),
-      farbe: i, pos: 0, zuege: 0
+      name: name,
+      farbe: i, pos: 0, zuege: 0,
+      bot: botModus && i === 1
     })),
     verlauf: [],
-    note: "Wer Feld 100 genau erreicht, gewinnt. Leitern hoch, Schlangen hinunter."
+    note: botModus
+      ? "Gegen den Bot: Wer Feld 100 genau erreicht, gewinnt. Leitern hoch, Schlangen hinunter."
+      : "Wer Feld 100 genau erreicht, gewinnt. Leitern hoch, Schlangen hinunter."
   };
+}
+
+function lokalBotDran(sp) {
+  return !!(sp && sp.modus === "bot" && sp.status === "spiel" &&
+    sp.spieler && sp.spieler[sp.zug] && sp.spieler[sp.zug].bot);
+}
+
+function botTimerStoppen() {
+  if (botTimer) { clearTimeout(botTimer); botTimer = 0; }
+}
+
+function botPlanen() {
+  botTimerStoppen();
+  if (ONLINE || pausiert || sperre || !lokal || amStart) return;
+  if (!lokalBotDran(lokal.sp)) return;
+  botTimer = setTimeout(() => {
+    botTimer = 0;
+    lokalBotWuerfeln();
+  }, 900);
 }
 
 function zielFuer(sp, feld, liste) {
@@ -503,7 +602,7 @@ function feldMitte(nr) {
 }
 
 const PALETTEN = {
-  klassisch: {
+  normal: {
     bg1: "#0b2a22", bg2: "#174a3a", bg3: "#2a6a4f",
     rahmen: "#2a1a0c", rahmen2: "#5a3a1c", gold: "#e8cd8e", gold2: "#b98a45",
     tileA1: "#f0d9a6", tileA2: "#c9a468", tileB1: "#d9bd84", tileB2: "#a9854f",
@@ -568,8 +667,46 @@ const PALETTEN = {
   }
 };
 
-function aktuellerStil() { return window.TGStil ? TGStil.hole() : "klassisch"; }
-function PAL() { return PALETTEN[aktuellerStil()] || PALETTEN.klassisch; }
+const STIL_ABBILD = { normal: "klassisch", maedchen: "maedchen", buben: "buben" };
+
+function stilAusWert(wert) {
+  if (wert === "maedchen" || wert === "buben" || wert === "normal") return wert;
+  if (wert === "klassisch") return "normal";
+  return "normal";
+}
+
+function aktuellerStil() {
+  try {
+    if (window.TGStil && typeof TGStil.lokal === "function") {
+      return stilAusWert(TGStil.lokal(STIL_ABBILD));
+    }
+    if (window.TGStil && typeof TGStil.hole === "function") return stilAusWert(TGStil.hole());
+  } catch (e) {}
+  return stilAusWert(document.documentElement.dataset.stil);
+}
+
+function stilAnwenden(wert) {
+  const stil = stilAusWert(typeof wert === "string" ? wert : aktuellerStil());
+  document.documentElement.dataset.stil = stil;
+  document.documentElement.style.colorScheme = stil === "buben" ? "dark" : "light";
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", stil === "buben" ? "#04070b" : stil === "maedchen" ? "#eb7bc0" : "#0a211b");
+  document.querySelectorAll("#stilWahl [data-stilwahl]").forEach((b) => {
+    b.setAttribute("aria-pressed", b.dataset.stilwahl === stil ? "true" : "false");
+  });
+  return stil;
+}
+
+function stilSetzen(stil) {
+  const neu = stilAusWert(stil);
+  try {
+    if (window.TGStil && typeof TGStil.setze === "function") TGStil.setze(STIL_ABBILD[neu]);
+    else document.documentElement.dataset.stil = neu;
+  } catch (e) { document.documentElement.dataset.stil = neu; }
+  return stilAnwenden(neu);
+}
+
+function PAL() { return PALETTEN[aktuellerStil()] || PALETTEN.normal; }
 
 /* ------------------------------ Dschungel ------------------------------- */
 function blatt(x, y, rot, s, farbe, opacity = 1) {
@@ -641,6 +778,32 @@ function papagei(x, y, s, p) {
     `</g>`;
 }
 
+function herz(x, y, s, farbe, opacity = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})" opacity="${opacity}">` +
+    `<path d="M0 8 C-12 -1 -10 -14 0 -9 C10 -14 12 -1 0 8 Z" fill="${farbe}" stroke="#fff" stroke-opacity=".45" stroke-width="1.2"/>` +
+    `<path d="M-4 -6 C-1 -8 2 -7 3 -4" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>` +
+    `</g>`;
+}
+
+function schleife(x, y, s, farbe, farbe2, rot = 0) {
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">` +
+    `<path d="M-2 0 C-16 -14 -24 -4 -18 2 C-25 8 -15 16 -2 4 Z" fill="${farbe}" stroke="${farbe2}" stroke-width="1.5"/>` +
+    `<path d="M2 0 C16 -14 24 -4 18 2 C25 8 15 16 2 4 Z" fill="${farbe}" stroke="${farbe2}" stroke-width="1.5"/>` +
+    `<circle cx="0" cy="2" r="5" fill="${farbe2}" stroke="#fff" stroke-opacity=".45" stroke-width="1"/>` +
+    `<path d="M-2 6 L-7 17 M2 6 L7 17" stroke="${farbe2}" stroke-width="2.5" stroke-linecap="round"/>` +
+    `</g>`;
+}
+
+function funke(x, y, s, farbe, opacity = .9) {
+  return `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -12 L3 -3 L12 0 L3 3 L0 12 L-3 3 L-12 0 L-3 -3 Z" fill="${farbe}" opacity="${opacity}"/>`;
+}
+
+function blitz(x, y, s, farbe, farbe2 = "none", rot = 0) {
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">` +
+    `<path d="M4 -26 L-14 2 L-2 2 L-8 26 L16 -6 L3 -6 Z" fill="${farbe}" stroke="${farbe2}" stroke-width="1.8" stroke-linejoin="round"/>` +
+    `</g>`;
+}
+
 function dekoHtml(p) {
   let out = "";
   out += `<g fill="none" stroke="${p.blatt3}" stroke-width="4" stroke-linecap="round" opacity=".85">` +
@@ -688,6 +851,29 @@ function dekoHtml(p) {
   out += papagei(966, 150, .95, p);
   out += schmetterling(966, 880, .9, p.blume1, p.blume2, -15);
   out += schmetterling(34, 820, .7, p.blume2, p.blume1, 20);
+  const stil = aktuellerStil();
+  if (stil === "maedchen") {
+    out += herz(42, 500, 1.15, p.blume3, .9);
+    out += herz(958, 460, 1.05, p.blume1, .9);
+    out += herz(150, 1027, .9, p.blume3, .9);
+    out += herz(850, 1027, .9, p.blume1, .9);
+    out += schleife(48, 760, .85, p.blume1, p.blume2, -10);
+    out += schleife(952, 780, .85, p.blume3, p.blume2, 12);
+    out += blume(76, 650, .8, p.blume1, p.blume2);
+    out += blume(924, 670, .8, p.blume2, p.blume3);
+    out += funke(102, 24, .5, p.gold, .9);
+    out += funke(898, 24, .5, p.gold, .9);
+  } else if (stil === "buben") {
+    out += blitz(46, 500, 1.1, p.gold, p.rahmen, -10);
+    out += blitz(954, 500, 1.1, p.gold, p.rahmen, 10);
+    out += blitz(160, 1028, .65, p.blume3, p.rahmen, 8);
+    out += blitz(840, 1028, .65, p.gold, p.rahmen, -8);
+    out += funke(82, 92, .8, p.gold, .9);
+    out += funke(918, 92, .8, p.blume3, .9);
+    out += funke(72, 896, .7, p.blume3, .85);
+    out += funke(928, 906, .7, p.gold, .9);
+    out += `<g fill="none" stroke="${p.gold}" stroke-width="2" opacity=".5"><path d="M 92 36 H 248 M 752 36 H 908 M 92 1024 H 120 M 880 1024 H 908"/></g>`;
+  }
   return out;
 }
 
@@ -696,6 +882,20 @@ function dekoVornHtml(p) {
   const fliegen = [[70, 40], [930, 40], [28, 520], [972, 520], [80, 990], [920, 990], [500, 24], [500, 988]];
   for (const [x, y] of fliegen) out += `<circle class="gluehwurm" cx="${x}" cy="${y}" r="3.2" fill="${p.gold}" opacity=".8"/>`;
   out += schmetterling(500, 24, .55, p.blume1, p.blume2, 10);
+  const stil = aktuellerStil();
+  if (stil === "maedchen") {
+    out += herz(130, 22, .42, p.blume3, .85);
+    out += herz(870, 22, .42, p.blume1, .85);
+    out += funke(500, 42, .42, p.gold, .9);
+    out += funke(44, 680, .4, p.gold, .85);
+    out += funke(956, 660, .4, p.gold, .85);
+  } else if (stil === "buben") {
+    out += funke(140, 22, .45, p.gold, .9);
+    out += funke(860, 22, .45, p.blume3, .9);
+    out += funke(500, 40, .42, p.gold, .9);
+    out += funke(46, 676, .42, p.blume3, .85);
+    out += funke(954, 656, .42, p.gold, .85);
+  }
   return out;
 }
 
@@ -806,7 +1006,8 @@ function rasterBauen() {
   bg += `<rect x="25" y="25" width="950" height="950" rx="18" fill="none" stroke="${p.gold}" stroke-width="1.2" opacity=".45"/>`;
   bg += `<rect x="5" y="998" width="990" height="57" rx="20" fill="url(#holzGrad)" stroke="${p.rahmen}" stroke-width="4"/>`;
   bg += `<rect x="12" y="1004" width="976" height="45" rx="15" fill="none" stroke="${p.gold2}" stroke-width="2" opacity=".7"/>`;
-  bg += `<text x="500" y="1017" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="4" fill="${p.gold}" opacity=".95" font-family="Georgia, 'Times New Roman', serif">BASISLAGER</text>`;
+  const banner = aktuellerStil() === "maedchen" ? "FEENGARTEN" : aktuellerStil() === "buben" ? "NEON-ARENA" : "BASISLAGER";
+  bg += `<text x="500" y="1017" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="4" fill="${p.gold}" opacity=".95" font-family="Georgia, 'Times New Roman', serif">${banner}</text>`;
   for (let i = 0; i < 4; i++) {
     const s = START_SLOTS[i];
     bg += `<circle cx="${s.x}" cy="${s.y}" r="18" fill="${p.rahmen}" stroke="${p.gold2}" stroke-width="2.5"/>` +
@@ -998,7 +1199,39 @@ function wegeZeichnen(sp) {
 }
 
 /* ------------------------------ Figuren --------------------------------- */
-function figurSvg() {
+function figurSvg(stil) {
+  const art = stilAusWert(stil || aktuellerStil());
+  if (art === "maedchen") {
+    return `<svg viewBox="0 0 64 64" aria-hidden="true">` +
+      `<ellipse cx="32" cy="57" rx="20" ry="5.5" fill="#000" opacity=".33"/>` +
+      `<circle cx="19" cy="17" r="5" fill="var(--farbe,#e8cd8e)" stroke="#3a1026" stroke-width="2"/>` +
+      `<circle cx="45" cy="17" r="5" fill="var(--farbe,#e8cd8e)" stroke="#3a1026" stroke-width="2"/>` +
+      `<path d="M32 8 C25 8 21 13 21 19 C21 23 23 26 26 28 L17 48 C15 53 22 57 32 57 C42 57 49 53 47 48 L38 28 C41 26 43 23 43 19 C43 13 39 8 32 8 Z" fill="var(--farbe,#e8cd8e)" stroke="#3a1026" stroke-width="2.5" stroke-linejoin="round"/>` +
+      `<path d="M25 12 L27 5 L32 9 L37 5 L39 12 Z" fill="#ffe58a" stroke="#7a4a24" stroke-width="1.6" stroke-linejoin="round"/>` +
+      `<circle cx="32" cy="8.5" r="1.6" fill="#ff6f9a"/>` +
+      `<circle cx="27.5" cy="19" r="1.7" fill="#3a1026"/><circle cx="36.5" cy="19" r="1.7" fill="#3a1026"/>` +
+      `<path d="M29 24 Q32 27 35 24" fill="none" stroke="#3a1026" stroke-width="1.6" stroke-linecap="round"/>` +
+      `<path d="M32 37 C28 33 23 36 25 40 L32 47 L39 40 C41 36 36 33 32 37 Z" fill="#fff" opacity=".82"/>` +
+      `<path d="M21 48 Q32 53 43 48" fill="none" stroke="#fff" stroke-width="1.8" opacity=".45" stroke-linecap="round"/>` +
+      `</svg>`;
+  }
+  if (art === "buben") {
+    return `<svg viewBox="0 0 64 64" aria-hidden="true">` +
+      `<ellipse cx="32" cy="57" rx="20" ry="5" fill="#000" opacity=".35"/>` +
+      `<path d="M32 9 V3" stroke="#0a0d10" stroke-width="2.4" stroke-linecap="round"/>` +
+      `<circle cx="32" cy="3" r="2.4" fill="#c8ff3d" stroke="#0a0d10" stroke-width="1.3"/>` +
+      `<rect x="21" y="9" width="22" height="15" rx="4.5" fill="var(--farbe,#e8cd8e)" stroke="#0a0d10" stroke-width="2.5"/>` +
+      `<rect x="24.5" y="13.5" width="15" height="6" rx="3" fill="#0a141c"/>` +
+      `<circle cx="28.5" cy="16.5" r="1.7" fill="#c8ff3d"/><circle cx="35.5" cy="16.5" r="1.7" fill="#c8ff3d"/>` +
+      `<rect x="11" y="28" width="7" height="14" rx="3" fill="var(--farbe,#e8cd8e)" stroke="#0a0d10" stroke-width="2"/>` +
+      `<rect x="46" y="28" width="7" height="14" rx="3" fill="var(--farbe,#e8cd8e)" stroke="#0a0d10" stroke-width="2"/>` +
+      `<rect x="19" y="26" width="26" height="21" rx="5" fill="var(--farbe,#e8cd8e)" stroke="#0a0d10" stroke-width="2.5"/>` +
+      `<circle cx="32" cy="36" r="5.2" fill="#0a141c" stroke="#0a0d10" stroke-width="1.6"/>` +
+      `<path d="M33 31 L29 37 L32 37 L31 42 L36 35 L33 35 Z" fill="#c8ff3d"/>` +
+      `<rect x="23" y="48" width="7" height="8" rx="2.4" fill="var(--farbe,#e8cd8e)" stroke="#0a0d10" stroke-width="2.2"/>` +
+      `<rect x="34" y="48" width="7" height="8" rx="2.4" fill="var(--farbe,#e8cd8e)" stroke="#0a0d10" stroke-width="2.2"/>` +
+      `</svg>`;
+  }
   return `<svg viewBox="0 0 64 64" aria-hidden="true">` +
     `<ellipse cx="32" cy="56" rx="20" ry="6" fill="#000" opacity=".35"/>` +
     `<ellipse cx="32" cy="52" rx="18" ry="7" fill="#000" opacity=".25"/>` +
@@ -1022,6 +1255,10 @@ function figurEl(sitz, name, farbe) {
   f.setAttribute("aria-label", name || "Figur");
   f.innerHTML = figurSvg();
   return f;
+}
+
+function figurenStilAnwenden() {
+  elFiguren.querySelectorAll(".figur").forEach((f) => { f.innerHTML = figurSvg(); });
 }
 
 function figurenSichern(anzahl) {
@@ -1166,14 +1403,14 @@ function spielerZeichnen(sp) {
   elSpieler.innerHTML = "";
   (sp.spieler || []).forEach((s, i) => {
     const p = document.createElement("p");
-    p.className = "wg-sp" + (sp.status === "spiel" && sp.zug === i ? " dran" : "");
+    p.className = "wg-sp" + (s.bot ? " bot" : "") + (sp.status === "spiel" && sp.zug === i ? " dran" : "");
     const f = figurEl(i, s.name, s.farbe);
     const n = document.createElement("span");
     n.className = "name";
     n.textContent = s.name;
     const m = document.createElement("span");
     m.className = "dran-marke";
-    m.textContent = "dran";
+    m.textContent = s.bot ? "Bot · dran" : "dran";
     const b = document.createElement("b");
     b.textContent = s.pos ? "Feld " + s.pos : "Start";
     p.append(f, n, m, b);
@@ -1185,7 +1422,12 @@ function kopfZeichnen(sp) {
   elRunde.textContent = "Runde " + sp.runde;
   elLage.textContent = sp.status === "spiel" ? "Läuft" : sp.status === "ende" ? "Runde vorbei" : "Wartet";
   const dran = sp.status === "spiel" ? sp.spieler[sp.zug] : null;
-  elZug.textContent = dran ? "· " + (ONLINE && dran.id === MYID ? "du bist dran" : dran.name + " ist dran") : "";
+  const ichDran = ONLINE
+    ? !!(dran && dran.id === MYID)
+    : !!(dran && sp.modus === "bot" && !dran.bot);
+  elZug.textContent = dran
+    ? "· " + (ichDran ? "du bist dran" : (dran.bot ? "Bot ist dran" : dran.name + " ist dran"))
+    : "";
   notiz(sp.note);
   elWurfText.textContent = sp.wurf ? "Gewürfelt: " + sp.wurf : "Würfel";
   elLog.innerHTML = "";
@@ -1197,7 +1439,7 @@ function kopfZeichnen(sp) {
   elEnde.classList.toggle("wg-versteckt", sp.status !== "ende");
   const meinZug = ONLINE
     ? !!(sp.status === "spiel" && sp.spieler[sp.zug] && sp.spieler[sp.zug].id === MYID)
-    : sp.status === "spiel";
+    : (sp.status === "spiel" && !lokalBotDran(sp));
   btnWuerfeln.disabled = sperre || pausiert || !meinZug;
 }
 
@@ -1208,6 +1450,7 @@ async function standZeigen(sp, wuerfeln) {
     brettStand = marke;
     brettStil = aktuellerStil();
     rasterBauen();
+    figurenStilAnwenden();
     wegeZeichnen(sp);
   }
   if (wuerfeln && sp.wurf) {
@@ -1231,32 +1474,71 @@ async function standZeigen(sp, wuerfeln) {
 /* -------------------------------- lokal -------------------------------- */
 async function lokalWuerfeln() {
   if (sperre || pausiert || !lokal || lokal.sp.status !== "spiel") return;
-  sperre = true;
+  if (lokalBotDran(lokal.sp)) return;
   const sp = lokal.sp;
   const sitz = sp.zug;
+  const epoche = spielEpoch;
+  sperre = true;
+  kopfZeichnen(sp);
   const wurf = 1 + Math.floor(Math.random() * 6);
   await WG.wuerfeln(dice, wurf, 560);
+  if (epoche !== spielEpoch || !lokal || lokal.sp !== sp) { sperre = false; return; }
   fehler(zugMachen(sp, sitz, wurf));
   await standZeigen(sp, false);
+  if (epoche !== spielEpoch) return;
   sperre = false;
   kopfZeichnen(sp);
+  botPlanen();
 }
 
-function lokalStarten(weiter) {
+async function lokalBotWuerfeln() {
+  if (ONLINE || pausiert || sperre || !lokal || amStart) return;
+  const sp = lokal.sp;
+  if (!lokalBotDran(sp)) return;
+  const sitz = sp.zug;
+  const epoche = spielEpoch;
+  sperre = true;
+  kopfZeichnen(sp);
+  const wurf = 1 + Math.floor(Math.random() * 6);
+  await WG.wuerfeln(dice, wurf, 560);
+  if (epoche !== spielEpoch || !lokal || lokal.sp !== sp) { sperre = false; return; }
+  fehler(zugMachen(sp, sitz, wurf));
+  await standZeigen(sp, false);
+  if (epoche !== spielEpoch) return;
+  sperre = false;
+  kopfZeichnen(sp);
+  botPlanen();
+}
+
+function lokalStarten(weiter, vorgabe) {
+  botTimerStoppen();
+  spielEpoch++;
+  const epoche = spielEpoch;
   spruchWeg();
-  const anzahl = startAnzahl;
-  const vorher = weiter && lokal ? lokal.sp.runde : 0;
+  const vorherige = weiter && lokal ? { runde: lokal.sp.runde } : null;
+  const modusRoh = (vorgabe && vorgabe.modus) || (lokal && lokal.modus) || wahl.modus || "bot";
+  const modus = modusRoh === "bot" ? "bot" : "lokal";
+  const gewuenscht = modus === "bot" ? 2
+    : Number((vorgabe && vorgabe.anzahl) || (lokal && lokal.sp ? lokal.sp.spieler.length : 0) || startAnzahl || wahl.anzahl) || 2;
+  const anzahl = Math.max(2, Math.min(4, gewuenscht));
+  const namen = (vorgabe && vorgabe.namen !== undefined) ? vorgabe.namen : startNamen;
+  wahl.modus = modus;
+  if (modus === "lokal") { startAnzahl = anzahl; wahl.anzahl = anzahl; }
   pausiert = false;
   spielEnde = null;
-  lokal = { sp: neuerStand(anzahl, startNamen) };
-  if (vorher) lokal.sp.runde = vorher + 1;
+  lokal = { sp: neuerStand(anzahl, namen, modus), modus, anzahl };
+  if (vorherige) lokal.sp.runde = vorherige.runde + 1;
   anzeige = [0, 0, 0, 0];
   brettStand = "";
+  sperre = false;
   fehler("");
   figurenSichern(anzahl);
   WG.setzeWuerfel(dice, 0);
   figurenAnordnen(lokal.sp, true);
-  standZeigen(lokal.sp, false);
+  wahlZeigen();
+  standZeigen(lokal.sp, false).then(() => {
+    if (epoche === spielEpoch && lokal && lokal.sp && lokal.sp.status === "spiel") botPlanen();
+  });
 }
 
 /* -------------------------------- online ------------------------------- */
@@ -1312,6 +1594,20 @@ btnWuerfeln.addEventListener("click", () => {
   else lokalWuerfeln();
 });
 
+$("modusWahl").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-modus]");
+  if (!b) return;
+  wahl.modus = b.dataset.modus === "lokal" ? "lokal" : "bot";
+  if (wahl.modus === "lokal") wahl.anzahl = startAnzahl;
+  wahlZeigen();
+});
+
+$("stilWahl").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-stilwahl]");
+  if (!b) return;
+  stilSetzen(b.dataset.stilwahl);
+});
+
 async function onlineWuerfeln() {
   if (sperre) return;
   const r = await netz.schicke("wuerfeln");
@@ -1344,14 +1640,17 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !elRegelnModal.classList.contains("wg-versteckt")) regelnZeigen(false);
 });
 
+stilAnwenden();
 rasterBauen();
 
-if (window.TGStil && TGStil.beiWechsel) {
+if (window.TGStil && typeof TGStil.beiWechsel === "function") {
   TGStil.beiWechsel(() => {
+    stilAnwenden();
     brettStil = "";
     brettStand = "";
     const sp = laufenderStand();
     rasterBauen();
+    figurenStilAnwenden();
     if (sp) {
       wegeZeichnen(sp);
       brettStand = JSON.stringify([sp.leitern, sp.schlangen]);
@@ -1359,6 +1658,23 @@ if (window.TGStil && TGStil.beiWechsel) {
       figurenAnordnen(sp, true);
       spielerZeichnen(sp);
     }
+    wahlZeigen();
+    // stil.js setzt bei einem Wechsel aus einem anderen Fenster zuerst den
+    // zentralen Wert (klassisch); danach gilt hier wieder die eigene Abbildung.
+    setTimeout(() => {
+      stilAnwenden();
+      brettStil = "";
+      const sp2 = laufenderStand();
+      rasterBauen();
+      figurenStilAnwenden();
+      if (sp2) {
+        wegeZeichnen(sp2);
+        brettStand = JSON.stringify([sp2.leitern, sp2.schlangen]);
+        brettStil = aktuellerStil();
+        figurenAnordnen(sp2, true);
+        spielerZeichnen(sp2);
+      }
+    }, 0);
   });
 }
 
@@ -1389,7 +1705,6 @@ if (ONLINE) {
 
 /* --------------------------- Schnittstelle 2.0 -------------------------- */
 const VERSION = "2.0.0";
-const STILE = ["klassisch", "maedchen", "buben"];
 
 function antwort(z) { return Object.assign({ ok: true }, z || {}); }
 function abweisung(code, z) { return Object.assign({ ok: false, fehler: code }, z || {}); }
@@ -1419,20 +1734,46 @@ function setzeAnzahl(wert) {
   });
 }
 
+function wahlZeigen() {
+  document.querySelectorAll("#modusWahl [data-modus]").forEach((b) => {
+    b.setAttribute("aria-pressed", b.dataset.modus === wahl.modus ? "true" : "false");
+  });
+  const feld = $("anzahlFeld");
+  if (feld) feld.hidden = wahl.modus !== "lokal";
+  const tipp = $("modusTipp");
+  if (tipp) tipp.textContent = wahl.modus === "bot"
+    ? "Du spielst gegen einen Bot. Er würfelt wie du – mehr Entscheidungen gibt das Spiel nicht her."
+    : "Mehrere Spieler würfeln an diesem Gerät reihum.";
+  setzeAnzahl(startAnzahl);
+  stilAnwenden();
+}
+
 function startbildschirmZeigen() {
   if (ONLINE) return antwort({ ignoriert: true });
+  botTimerStoppen();
+  spielEpoch++;
   spruchWeg();
   amStart = true;
   pausiert = false;
   spielEnde = null;
+  lokal = null;
+  sperre = false;
+  anzeige = [0, 0, 0, 0];
   $("spielFeld").hidden = true;
   $("startbildschirm").hidden = false;
   fehler("");
   const sf = $("startFehler");
   if (sf) sf.textContent = "";
   spielerZeichnen({ spieler: [], status: "", zug: -1 });
+  elEnde.classList.add("wg-versteckt");
+  elLog.innerHTML = "";
   elZug.textContent = "";
-  setzeAnzahl(startAnzahl);
+  elLage.textContent = "Keine Runde";
+  elRunde.textContent = "Runde 1";
+  elWurfText.textContent = "Würfel";
+  btnWuerfeln.disabled = true;
+  try { WG.setzeWuerfel(dice, 0); } catch (e) {}
+  wahlZeigen();
   return antwort({ startbildschirm: true });
 }
 
@@ -1452,11 +1793,20 @@ function start(konfiguration) {
     return abweisung("konfiguration-muss-objekt-sein");
   }
 
-  const erlaubt = ["spielerzahl", "namen", "stil"];
+  const erlaubt = ["spielerzahl", "namen", "stil", "modus"];
   for (const feld in k) {
     if (Object.prototype.hasOwnProperty.call(k, feld) && erlaubt.indexOf(feld) < 0) {
       return abweisung("unbekanntes-feld", { feld: feld });
     }
+  }
+
+  let modus = null;
+  if (k.modus !== undefined) {
+    if (typeof k.modus !== "string") return abweisung("modus-muss-text-sein");
+    if (k.modus === "bot") modus = "bot";
+    else if (k.modus === "lokal" || k.modus === "mehrspieler") modus = "lokal";
+    else if (k.modus === "online") return abweisung("online-nicht-unterstuetzt");
+    else return abweisung("unbekannter-modus");
   }
 
   if (k.spielerzahl !== undefined) {
@@ -1475,7 +1825,11 @@ function start(konfiguration) {
     if (STILE.indexOf(k.stil) < 0) return abweisung("unbekannter-stil");
   }
 
-  const zielAnzahl = k.spielerzahl !== undefined ? k.spielerzahl : startAnzahl;
+  const zielModus = modus || ((k.spielerzahl !== undefined || k.namen !== undefined) ? "lokal" : (wahl.modus || "bot"));
+  if (zielModus === "bot" && k.spielerzahl !== undefined && k.spielerzahl !== 2) {
+    return abweisung("bot-nur-zwei-spieler");
+  }
+  const zielAnzahl = zielModus === "bot" ? 2 : (k.spielerzahl !== undefined ? k.spielerzahl : startAnzahl);
 
   if (k.namen !== undefined) {
     if (!Array.isArray(k.namen)) return abweisung("namen-muessen-liste-sein");
@@ -1488,39 +1842,51 @@ function start(konfiguration) {
   }
 
   // Nur der Stil: Ansicht umstellen, Auswahl bleibt stehen.
-  const nurStil =
-    k.stil !== undefined && k.spielerzahl === undefined && k.namen === undefined;
+  const nurStil = k.stil !== undefined && k.spielerzahl === undefined &&
+    k.namen === undefined && k.modus === undefined;
 
   if (nurStil) {
-    if (window.TGStil) TGStil.setze(k.stil);
+    stilSetzen(k.stil);
+    wahlZeigen();
     return antwort({ stil: aktuellerStil() });
   }
 
   if (!amStart) return abweisung("spiel-laeuft");
 
-  if (window.TGStil && k.stil !== undefined) TGStil.setze(k.stil);
+  if (k.stil !== undefined) stilSetzen(k.stil);
 
-  startAnzahl = zielAnzahl;
+  wahl.modus = zielModus;
+  if (zielModus === "lokal") {
+    startAnzahl = zielAnzahl;
+    wahl.anzahl = zielAnzahl;
+  }
   startNamen = k.namen !== undefined
     ? k.namen.map((n) => String(n).trim().slice(0, 14))
     : null;
+  if (zielModus === "bot" && startNamen) startNamen = [startNamen[0] || "Du", "Bot"];
 
-  setzeAnzahl(startAnzahl);
+  wahlZeigen();
   spielZeigen();
-  lokalStarten(false);
+  lokalStarten(false, { modus: zielModus, anzahl: zielAnzahl, namen: startNamen });
 
-  return antwort({
-    spielerzahl: startAnzahl,
+  const werte = {
+    spielerzahl: lokal.sp.spieler.length,
     spieler: lokal.sp.spieler.map((s) => s.name),
     runde: lokal.sp.runde,
+    modus: lokal.modus,
     stil: aktuellerStil()
-  });
+  };
+  if (lokal.sp.spieler.some((s) => s.bot)) werte.bot = true;
+  return antwort(werte);
 }
 
 function einstellungen() {
+  const modus = ONLINE ? "online" : ((lokal && lokal.modus) || wahl.modus || "bot");
   return {
-    modus: ONLINE ? "online" : "lokal",
-    spielerzahl: startAnzahl,
+    betrieb: ONLINE ? "online" : "lokal",
+    modi: ONLINE ? ["online"] : ["bot", "lokal", "online"],
+    modus: modus,
+    spielerzahl: ONLINE ? 2 : (modus === "bot" ? 2 : startAnzahl),
     spielerzahlen: [2, 3, 4],
     stil: aktuellerStil(),
     stile: STILE.slice(),
@@ -1534,24 +1900,29 @@ function zustand() {
   const sp = laufenderStand();
   const spieler = sp
     ? sp.spieler.map((s, i) => ({
+        id: s.id,
         name: s.name,
         pos: s.pos,
         zuege: s.zuege,
         farbe: s.farbe,
+        bot: !!s.bot,
         dran: !!(sp.status === "spiel" && sp.zug === i)
       }))
     : [];
+  const modus = ONLINE ? "online" : (sp ? (sp.modus || "lokal") : (wahl.modus || "bot"));
 
   return {
+    betrieb: ONLINE ? "online" : "lokal",
     laeuft: !!(sp && sp.status === "spiel" && !amStart && !pausiert),
     pausiert: pausiert,
     tick: sp ? zuegeGesamt(sp) : 0,
     startbildschirm: amStart,
-    modus: ONLINE ? "online" : "lokal",
+    modus: modus,
+    botDran: !ONLINE && lokalBotDran(sp),
     runde: sp ? sp.runde : 0,
     status: sp ? sp.status : "start",
     dran: sp && sp.status === "spiel" ? sp.zug : -1,
-    spielerzahl: sp ? sp.spieler.length : startAnzahl,
+    spielerzahl: sp ? sp.spieler.length : (ONLINE ? 2 : (modus === "bot" ? 2 : startAnzahl)),
     spieler: spieler,
     wurf: sp ? sp.wurf : 0,
     leitern: sp ? sp.leitern.map((p) => p.slice()) : [],
@@ -1572,6 +1943,7 @@ function pause() {
   if (amStart) return abweisung("spiel-laeuft-nicht");
   if (!lokal || lokal.sp.status !== "spiel") return abweisung("aktion-nicht-erlaubt");
   if (pausiert || sperre) return abweisung("aktion-nicht-erlaubt");
+  botTimerStoppen();
   pausiert = true;
   notiz("Pausiert – Weiter setzt fort.");
   emit("pausiert", { tick: zuegeGesamt(lokal.sp) });
@@ -1588,6 +1960,7 @@ function resume() {
   notiz(lokal.sp.note);
   emit("weiter", { tick: zuegeGesamt(lokal.sp) });
   kopfZeichnen(lokal.sp);
+  botPlanen();
   return antwort({ pausiert: false });
 }
 
@@ -1600,12 +1973,21 @@ function aktion(name, daten) {
     return abweisung("daten-muessen-objekt-sein");
   }
 
+  if (name === "stil") {
+    if (!d || typeof d.stil !== "string") return abweisung("stil-muss-text-sein");
+    if (STILE.indexOf(d.stil) < 0) return abweisung("unbekannter-stil");
+    stilSetzen(d.stil);
+    wahlZeigen();
+    return antwort({ stil: aktuellerStil() });
+  }
+
   if (ONLINE) return abweisung("online-nicht-unterstuetzt");
 
   if (name === "wurf") {
     if (amStart) return abweisung("spiel-laeuft-nicht");
     if (!lokal || lokal.sp.status !== "spiel") return abweisung("aktion-nicht-erlaubt");
     if (pausiert || sperre) return abweisung("aktion-nicht-erlaubt");
+    if (lokalBotDran(lokal.sp)) return abweisung("bot-ist-dran");
     lokalWuerfeln();
     return antwort({ geworfen: true, spieler: lokal.sp.zug, tick: zuegeGesamt(lokal.sp) });
   }
@@ -1665,6 +2047,7 @@ if (startKnopf) {
 document.querySelectorAll("#startbildschirm .start-wahl button").forEach((knopf) => {
   knopf.addEventListener("click", () => {
     startAnzahl = Number(knopf.dataset.anzahl) || 2;
+    wahl.anzahl = startAnzahl;
     setzeAnzahl(startAnzahl);
   });
 });
@@ -1688,7 +2071,7 @@ meldeBereit();
  const setze=function(){
   const m=document.querySelector('meta[name="theme-color"]');
   if(!m||!window.TGStil||!TGStil.hole)return;
-  m.content={klassisch:"#0a211b",maedchen:"#eb7bc0",buben:"#04070b"}[TGStil.hole()]||"#0a211b";
+  m.content={normal:"#0a211b",klassisch:"#0a211b",maedchen:"#eb7bc0",buben:"#04070b"}[TGStil.hole()]||"#0a211b";
  };
  setze();
  if(window.TGStil&&TGStil.beiWechsel)TGStil.beiWechsel(setze);

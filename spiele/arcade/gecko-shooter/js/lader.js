@@ -8,7 +8,7 @@
   var versprechen = {};
   var fehlt = [];
   var weltVersprechen = {};
-  var VERSION = "1";
+  var VERSION = "2";
 
   /* Ein Versionsparameter verhindert, dass der Browser eine alte, einmal
      fehlerhafte Datei dauerhaft aus dem Cache behält. Beim Austauschen der

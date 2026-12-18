@@ -316,6 +316,7 @@ type Room struct {
 	Domino          *DominoGame            // Domino
 	Schlangen       *SchlangenGame         // Schlangen und Leitern
 	Pig             *PigGame               // Pig
+	Ferkel          *FerkelGame            // Ferkelspiel (ROMBOL 6407)
 	Gaense          *GaenseGame            // Gänsespiel
 	Risiko          *RisikoSpiel           // Risiko (servergeprüfter Stand)
 	Labyrinth       *SyncGame              // Das verrückte Labyrinth (Online)

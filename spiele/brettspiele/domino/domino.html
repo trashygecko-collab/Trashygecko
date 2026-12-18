@@ -633,10 +633,15 @@ function endePruefen() {
   if (!sp || sp.status !== "ende") return;
   const wer = lokalNamen();
   if (sp.gewinner >= 0) {
-    const grund = sp.endeGrund === "blockiert" ? " (kleinere Augensumme)" : "";
-    sp.note = wer[sp.gewinner] + " gewinnt die Runde" + grund + " – " + sp.letztePunkte + " Punkte.";
+    const punkte = sp.letztePunkte;
+    const sieger = lokal.modus === "computer"
+      ? (sp.gewinner === 0 ? "Du" : "Der Bot")
+      : wer[sp.gewinner];
+    const verb = sieger === "Du" ? "gewinnst" : "gewinnt";
+    const grund = sp.endeGrund === "blockiert" ? " mit der kleineren Augensumme" : "";
+    sp.note = sieger + " " + verb + " die Runde" + grund + "! +" + punkte + (punkte === 1 ? " Punkt." : " Punkte.");
   } else {
-    sp.note = "Runde blockiert – Gleichstand, keine Punkte.";
+    sp.note = "Die Runde ist blockiert – Gleichstand, keine Punkte.";
   }
   if (lokal.ergebnisRunde !== lokal.runde) {
     lokal.ergebnisRunde = lokal.runde;
@@ -1171,7 +1176,9 @@ function zeichneOnline() {
 
   const gewinner = g.gewinner >= 0 ? g.spieler[g.gewinner] : null;
   const gut = !!(gewinner && gewinner.id === MYID);
-  const ergebnisText = g.status === "ende" ? (g.note || (gewinner ? gewinner.name + " gewinnt" : "Unentschieden")) : "";
+  const ergebnisText = g.status === "ende" ? (g.note || (gewinner
+    ? (gewinner.id === MYID ? "Du gewinnst die Runde!" : gewinner.name + " gewinnt die Runde!")
+    : "Die Runde ist blockiert – Gleichstand, keine Punkte.")) : "";
   ergebnisZeigen(ergebnisText, gut);
   const reserviert = ergebnisText ? (elErgebnis.offsetHeight + 14) : 0;
   zeichneKette(g.kette, g.startIndex, {

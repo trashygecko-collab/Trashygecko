@@ -511,6 +511,14 @@ func (r *Room) partien() []partie {
 				return false, false, 0
 			},
 			func() { r.Pig = nil }),
+		sitz("Ferkelspiel",
+			func(id, n string) (bool, bool, int) {
+				if g := r.Ferkel; g != nil {
+					return ferkelRemoveSeat(g, id, n)
+				}
+				return false, false, 0
+			},
+			func() { r.Ferkel = nil }),
 		sitz("Gänsespiel",
 			func(id, n string) (bool, bool, int) {
 				if g := r.Gaense; g != nil {
@@ -1332,6 +1340,11 @@ func (r *Room) aktivesSpiel(id string) string {
 			return s
 		}
 	}
+	if g := r.Ferkel; g != nil {
+		if s := fuerSitz("ferkelspiel", g.Status, ferkelIDs(g)); s != "" {
+			return s
+		}
+	}
 	if g := r.Gaense; g != nil {
 		if s := fuerSitz("gaensespiel", g.Status, gaenseIDs(g)); s != "" {
 			return s
@@ -1679,6 +1692,13 @@ func (r *Room) playerInGame(id string) bool {
 		}
 	}
 	if g := r.Pig; g != nil {
+		for _, p := range g.Spieler {
+			if p.ID == id {
+				return true
+			}
+		}
+	}
+	if g := r.Ferkel; g != nil {
 		for _, p := range g.Spieler {
 			if p.ID == id {
 				return true

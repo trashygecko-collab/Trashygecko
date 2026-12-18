@@ -1,32 +1,86 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720"><defs><linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbeeff"/><stop offset="1" stop-color="#ffeaf6"/></linearGradient><linearGradient id="huegel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe3bd"/><stop offset="1" stop-color="#74cba2"/></linearGradient><linearGradient id="huegel2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd7ea"/><stop offset="1" stop-color="#f4b2d4"/></linearGradient><radialGradient id="wolke" cx="0.4" cy="0.35" r="0.85"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6f4ff"/></radialGradient><linearGradient id="schloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8fd"/><stop offset="1" stop-color="#e7c5e2"/></linearGradient></defs><rect width="1280" height="720" fill="url(#himmel)"/>
-    <circle cx="1080" cy="112" r="100" fill="#fff4c4" opacity=".3"/><circle cx="1080" cy="112" r="55" fill="#fff7da"/>
-    <g fill="#ffffff" opacity=".9"><ellipse cx="208" cy="112" rx="100" ry="34"/><ellipse cx="270" cy="90" rx="59" ry="37"/><ellipse cx="148" cy="92" rx="52" ry="30"/><ellipse cx="858" cy="78" rx="96" ry="30"/><ellipse cx="920" cy="61" rx="54" ry="26"/><ellipse cx="802" cy="62" rx="42" ry="22"/></g>
-    <g fill="none" stroke-linecap="round">
-      <path d="M110 300c110-164 302-206 474-138" stroke="#ff9ebf" stroke-width="16"/>
-      <path d="M133 319c99-141 265-177 416-119" stroke="#ffc06e" stroke-width="14"/>
-      <path d="M157 338c87-119 226-150 355-101" stroke="#ffe784" stroke-width="12"/>
-      <path d="M181 357c74-98 189-123 295-83" stroke="#a7e8b7" stroke-width="11"/>
-      <path d="M204 375c63-78 155-97 239-66" stroke="#a3d8ff" stroke-width="10"/>
-    </g>
-    <g transform="translate(796 238)">
-      <path d="M0 234V96l23-17 21 17v138z" fill="url(#schloss)"/>
-      <path d="M92 234V65l30-22 29 22v169z" fill="url(#schloss)"/>
-      <path d="M187 234V90l23-18 23 18v144z" fill="url(#schloss)"/>
-      <path d="M-16 96l39-33 39 33-12 13-27-21-27 21zM67 65L123 26l56 39-14 15-42-28-42 28zM166 91l43-37 43 37-12 13-31-24-31 24z" fill="#e39bc6"/>
-      <path d="M46 234v-63c0-16 12-26 26-26s26 10 26 26v63z" fill="#c68bb7" opacity=".7"/>
-      <path d="M112 234v-79c0-20 16-34 37-34s37 14 37 34v79z" fill="#bd82ae" opacity=".7"/>
-      <g fill="#fff7d1"><circle cx="30" cy="143" r="4"/><circle cx="75" cy="117" r="4"/><circle cx="209" cy="131" r="4"/><circle cx="237" cy="157" r="4"/></g>
-      <path d="M124 95h49M124 114h49" stroke="#fff2e9" stroke-width="2" opacity=".6"/>
-    </g>
-    <path d="M0 384c181-81 332-48 481 13 185 76 342 34 484-19 119-45 215-42 315-9v351H0z" fill="url(#huegel)"/>
-    <path d="M0 493c138-53 270-48 397-6 172 57 307 39 472 4 175-37 287-19 411 20v209H0z" fill="url(#huegel2)"/>
-    <path d="M0 555c163-35 298-11 459 12 184 26 351-2 509-19 118-13 216-2 312 18v154H0z" fill="#f8d9ea"/>
-    <g fill="#ffffff" opacity=".75"><ellipse cx="360" cy="597" rx="71" ry="18"/><ellipse cx="396" cy="584" rx="41" ry="20"/><ellipse cx="1014" cy="620" rx="83" ry="20"/><ellipse cx="1058" cy="605" rx="44" ry="19"/></g>
-    <g fill="#ff9fc5"><circle cx="178" cy="571" r="5"/><circle cx="212" cy="585" r="3.5"/><circle cx="832" cy="566" r="4"/><circle cx="1114" cy="594" r="4"/></g>
-    <g fill="#ffffff"><circle cx="130" cy="548" r="3"/><circle cx="905" cy="531" r="2.5"/><circle cx="1140" cy="541" r="3"/></g>
-    <g fill="#ffd86e"><circle cx="470" cy="65" r="3"/><circle cx="610" cy="96" r="2.5"/><circle cx="730" cy="49" r="3"/><circle cx="1190" cy="180" r="2.5"/><circle cx="335" cy="191" r="2.5"/></g>
-    <path transform="translate(1160 206) scale(0.5416666666666666)" d="M12 21C7 17.2 2 13.6 2 8.9 2 5.6 4.5 3.2 7.7 3.2c1.8 0 3.3.9 4.3 2.4 1-1.5 2.5-2.4 4.3-2.4C19.5 3.2 22 5.6 22 8.9c0 4.7-5 8.3-10 12.1z" fill="#ffb4d0" opacity="0.5"/><path d="M1006 206l2.4 5.28 5.6 .04-4.32 3.6 1.6 6.56-5.28-3.04-5.28 3.04 1.6-6.56-4.32-3.6 5.6-.04z" fill="#fff0a8" opacity="0.7"/><path transform="translate(720 187) scale(0.375)" d="M12 21C7 17.2 2 13.6 2 8.9 2 5.6 4.5 3.2 7.7 3.2c1.8 0 3.3.9 4.3 2.4 1-1.5 2.5-2.4 4.3-2.4C19.5 3.2 22 5.6 22 8.9c0 4.7-5 8.3-10 12.1z" fill="#ffb4d0" opacity="0.4"/>
-    <g transform="translate(82 440)">
-      <path d="M0 250V107l19-27 18 27v143z" fill="#d49ac5"/><path d="M-14 107L37 44l50 63-11 9-39-47-39 47z" fill="#b76da9"/>
-      <g fill="#ff9fc5"><circle cx="18" cy="132" r="10"/><circle cx="44" cy="160" r="8"/><circle cx="24" cy="189" r="11"/><circle cx="48" cy="215" r="7"/></g>
-    </g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe8ff"/><stop offset="0.55" stop-color="#e6e6ff"/><stop offset="1" stop-color="#ffeaf6"/></linearGradient>
+    <linearGradient id="huegel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe3bd"/><stop offset="1" stop-color="#74cba2"/></linearGradient>
+    <linearGradient id="huegel2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd7ea"/><stop offset="1" stop-color="#f4b2d4"/></linearGradient>
+    <radialGradient id="wolke" cx="0.4" cy="0.35" r="0.85"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6f4ff"/></radialGradient>
+    <linearGradient id="schloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8fd"/><stop offset="1" stop-color="#e7c5e2"/></linearGradient>
+    <radialGradient id="sonne" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#ffe08a"/></radialGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#himmel)"/>
+  <!-- Sonne und weiche Wolken -->
+  <circle cx="1080" cy="112" r="130" fill="url(#sonne)" opacity=".22"/>
+  <circle cx="1080" cy="112" r="100" fill="#fff4c4" opacity=".3"/><circle cx="1080" cy="112" r="55" fill="#fff7da"/>
+  <g fill="#ffffff" opacity=".9">
+    <ellipse cx="208" cy="112" rx="100" ry="34"/><ellipse cx="270" cy="90" rx="59" ry="37"/><ellipse cx="148" cy="92" rx="52" ry="30"/>
+    <ellipse cx="858" cy="78" rx="96" ry="30"/><ellipse cx="920" cy="61" rx="54" ry="26"/><ellipse cx="802" cy="62" rx="42" ry="22"/>
+  </g>
+  <g fill="#ffffff" opacity=".55">
+    <ellipse cx="520" cy="170" rx="86" ry="22"/><ellipse cx="570" cy="158" rx="48" ry="22"/><ellipse cx="474" cy="158" rx="38" ry="17"/>
+    <ellipse cx="1180" cy="230" rx="74" ry="19"/><ellipse cx="1220" cy="218" rx="42" ry="18"/>
+  </g>
+  <!-- Regenbogen mit Glitzer -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M110 300c110-164 302-206 474-138" stroke="#ff9ebf" stroke-width="16"/>
+    <path d="M133 319c99-141 265-177 416-119" stroke="#ffc06e" stroke-width="14"/>
+    <path d="M157 338c87-119 226-150 355-101" stroke="#ffe784" stroke-width="12"/>
+    <path d="M181 357c74-98 189-123 295-83" stroke="#a7e8b7" stroke-width="11"/>
+    <path d="M204 375c63-78 155-97 239-66" stroke="#a3d8ff" stroke-width="10"/>
+  </g>
+  <!-- Schloss mit Türmen und Fahnen -->
+  <g transform="translate(796 238)">
+    <path d="M0 234V96l23-17 21 17v138z" fill="url(#schloss)"/>
+    <path d="M92 234V65l30-22 29 22v169z" fill="url(#schloss)"/>
+    <path d="M187 234V90l23-18 23 18v144z" fill="url(#schloss)"/>
+    <path d="M-16 96l39-33 39 33-12 13-27-21-27 21zM67 65L123 26l56 39-14 15-42-28-42 28zM166 91l43-37 43 37-12 13-31-24-31 24z" fill="#e39bc6"/>
+    <path d="M46 234v-63c0-16 12-26 26-26s26 10 26 26v63z" fill="#c68bb7" opacity=".7"/>
+    <path d="M112 234v-79c0-20 16-34 37-34s37 14 37 34v79z" fill="#bd82ae" opacity=".7"/>
+    <g fill="#fff7d1"><circle cx="30" cy="143" r="4"/><circle cx="75" cy="117" r="4"/><circle cx="209" cy="131" r="4"/><circle cx="237" cy="157" r="4"/><circle cx="123" cy="150" r="4"/></g>
+    <path d="M124 95h49M124 114h49" stroke="#fff2e9" stroke-width="2" opacity=".6"/>
+    <path d="M123 26V-8" stroke="#d49ac5" stroke-width="3"/><path d="M123 -8l24 7-24 8z" fill="#ff9fc5"/>
+    <path d="M123 26l-16 8 16 8z" fill="#ffd86e" opacity=".8"/>
+    <g fill="#fff" opacity=".55"><circle cx="60" cy="80" r="3"/><circle cx="180" cy="70" r="3"/><circle cx="220" cy="110" r="2.5"/></g>
+  </g>
+  <!-- Schwebende Inseln -->
+  <g transform="translate(300 250)" opacity=".85">
+    <path d="M0 34c26-18 62-18 88 0-8 22-24 34-44 38-20-4-36-16-44-38z" fill="#c9a6d8"/>
+    <path d="M4 30c24-14 56-14 80 0-6 6-14 10-22 12H26c-8-2-16-6-22-12z" fill="#9fe3bd"/>
+    <circle cx="44" cy="18" r="14" fill="#fff0f8"/><circle cx="44" cy="18" r="6" fill="#ffd86e"/>
+  </g>
+  <g transform="translate(640 210)" opacity=".8">
+    <path d="M0 26c20-14 48-14 68 0-6 17-18 26-34 29-16-3-28-12-34-29z" fill="#c9a6d8"/>
+    <path d="M3 23c18-11 43-11 62 0-5 5-11 8-17 9H20c-6-1-12-4-17-9z" fill="#ffd7ea"/>
+    <circle cx="34" cy="14" r="10" fill="#fff" opacity=".8"/>
+  </g>
+  <!-- Hügel und Wiesen -->
+  <path d="M0 384c181-81 332-48 481 13 185 76 342 34 484-19 119-45 215-42 315-9v351H0z" fill="url(#huegel)"/>
+  <path d="M0 493c138-53 270-48 397-6 172 57 307 39 472 4 175-37 287-19 411 20v209H0z" fill="url(#huegel2)"/>
+  <path d="M0 555c163-35 298-11 459 12 184 26 351-2 509-19 118-13 216-2 312 18v154H0z" fill="#f8d9ea"/>
+  <g fill="#ffffff" opacity=".78"><ellipse cx="360" cy="597" rx="71" ry="18"/><ellipse cx="396" cy="584" rx="41" ry="20"/><ellipse cx="1014" cy="620" rx="83" ry="20"/><ellipse cx="1058" cy="605" rx="44" ry="19"/></g>
+  <g fill="#ff9fc5"><circle cx="178" cy="571" r="5"/><circle cx="212" cy="585" r="3.5"/><circle cx="832" cy="566" r="4"/><circle cx="1114" cy="594" r="4"/><circle cx="520" cy="610" r="4"/><circle cx="700" cy="590" r="3.5"/></g>
+  <g fill="#ffffff"><circle cx="130" cy="548" r="3"/><circle cx="905" cy="531" r="2.5"/><circle cx="1140" cy="541" r="3"/><circle cx="430" cy="540" r="2.5"/></g>
+  <g fill="#ffd86e"><circle cx="470" cy="65" r="3"/><circle cx="610" cy="96" r="2.5"/><circle cx="730" cy="49" r="3"/><circle cx="1190" cy="180" r="2.5"/><circle cx="335" cy="191" r="2.5"/><circle cx="980" cy="300" r="2.5"/><circle cx="150" cy="230" r="2.5"/></g>
+  <!-- Herzen, Sterne und Luftballons -->
+  <path transform="translate(1160 206) scale(0.5416666666666666)" d="M12 21C7 17.2 2 13.6 2 8.9 2 5.6 4.5 3.2 7.7 3.2c1.8 0 3.3.9 4.3 2.4 1-1.5 2.5-2.4 4.3-2.4C19.5 3.2 22 5.6 22 8.9c0 4.7-5 8.3-10 12.1z" fill="#ffb4d0" opacity="0.5"/>
+  <path d="M1006 206l2.4 5.28 5.6 .04-4.32 3.6 1.6 6.56-5.28-3.04-5.28 3.04 1.6-6.56-4.32-3.6 5.6-.04z" fill="#fff0a8" opacity="0.7"/>
+  <path transform="translate(720 187) scale(0.375)" d="M12 21C7 17.2 2 13.6 2 8.9 2 5.6 4.5 3.2 7.7 3.2c1.8 0 3.3.9 4.3 2.4 1-1.5 2.5-2.4 4.3-2.4C19.5 3.2 22 5.6 22 8.9c0 4.7-5 8.3-10 12.1z" fill="#ffb4d0" opacity="0.4"/>
+  <g transform="translate(560 300)">
+    <path d="M0 0c0-16 12-28 28-28s28 12 28 28c0 18-18 30-28 38C18 30 0 18 0 0z" fill="#ffb4d0" opacity=".8"/>
+    <path d="M28 38c-2 14 4 22 10 30" stroke="#d49ac5" stroke-width="2" fill="none"/>
+    <ellipse cx="20" cy="-8" rx="6" ry="9" fill="#fff" opacity=".45" transform="rotate(-25 20 -8)"/>
+  </g>
+  <g transform="translate(1130 340)">
+    <path d="M0 0c0-13 10-23 23-23s23 10 23 23c0 15-15 25-23 31C15 25 0 15 0 0z" fill="#b9e3ff" opacity=".8"/>
+    <path d="M23 31c-2 11 3 18 8 24" stroke="#9cc8e8" stroke-width="2" fill="none"/>
+    <ellipse cx="16" cy="-6" rx="5" ry="7" fill="#fff" opacity=".45" transform="rotate(-25 16 -6)"/>
+  </g>
+  <!-- Zauberhafte Blumen und Bäumchen -->
+  <g transform="translate(82 440)">
+    <path d="M0 250V107l19-27 18 27v143z" fill="#d49ac5"/><path d="M-14 107L37 44l50 63-11 9-39-47-39 47z" fill="#b76da9"/>
+    <g fill="#ff9fc5"><circle cx="18" cy="132" r="10"/><circle cx="44" cy="160" r="8"/><circle cx="24" cy="189" r="11"/><circle cx="48" cy="215" r="7"/></g>
+  </g>
+  <g transform="translate(1180 470)">
+    <path d="M0 190V70l14-20 14 20v120z" fill="#c9a6d8"/><path d="M-10 72L14 28l24 44-8 6-16-28-16 28z" fill="#a98bc4"/>
+    <g fill="#fff0a8"><circle cx="14" cy="92" r="7"/><circle cx="30" cy="120" r="6"/><circle cx="8" cy="146" r="6"/></g>
+  </g>
+</svg>

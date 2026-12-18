@@ -20,6 +20,10 @@ const (
 	unoWindow = 10 * time.Second
 	// unoChallengeWindow: So lange darf eine +4 angefochten werden.
 	unoChallengeWindow = 15 * time.Second
+	// Regelvarianten: original = offizielle UNO-Regeln, heim = Heimspielerregeln
+	// mit +2/+4 stapeln und Weiterspielen nach Strafkarten.
+	unoRegelOriginal = "original"
+	unoRegelHeim     = "heim"
 )
 
 var unoColors = []string{"red", "blue", "green", "yellow"}
@@ -73,6 +77,10 @@ type UnoGame struct {
 	Runde        int           `json:"runde"`
 	Ziel         int           `json:"ziel"`
 	HandKarten   int           `json:"handkarten"`
+	Regel        string        `json:"regel"`
+	StrafStapel  int           `json:"strafStapel"`
+	StrafTyp     string        `json:"strafTyp,omitempty"`
+	StrafFrei    bool          `json:"strafFrei,omitempty"`
 	MatchSieger  string        `json:"matchSieger,omitempty"`
 }
 
@@ -111,8 +119,32 @@ type UnoView struct {
 	Runde           int           `json:"runde"`
 	Ziel            int           `json:"ziel"`
 	Handkarten      int           `json:"handkarten"`
+	Regel           string        `json:"regel"`
+	StrafStapel     int           `json:"strafStapel"`
+	StrafTyp        string        `json:"strafTyp,omitempty"`
+	StrafFrei       bool          `json:"strafFrei,omitempty"`
 	MatchSieger     string        `json:"matchSieger,omitempty"`
 	Punkte          int           `json:"punkte"`
+}
+
+// regel liefert die aktive Variante; alte Spielstände ohne Feld sind Original.
+func (g *UnoGame) regel() string {
+	if g != nil && g.Regel == unoRegelHeim {
+		return unoRegelHeim
+	}
+	return unoRegelOriginal
+}
+
+// unoRegelNormal bessert die Eingabe aus der Startseite/Connector-Brücke aus.
+func unoRegelNormal(eingabe string) (string, bool) {
+	regel := strings.ToLower(strings.TrimSpace(eingabe))
+	if regel == "" {
+		return unoRegelOriginal, true
+	}
+	if regel == unoRegelOriginal || regel == unoRegelHeim {
+		return regel, true
+	}
+	return "", false
 }
 
 func unoDeck() []UnoCard {
@@ -163,6 +195,7 @@ func unoNewGame(hostID, hostName, id string) *UnoGame {
 		PendingUno: -1,
 		Ziel:       unoZiel,
 		HandKarten: unoHandSize,
+		Regel:      unoRegelOriginal,
 	}
 	g.Players = append(g.Players, &UnoPlayer{ID: hostID, Name: hostName})
 	return g
@@ -197,6 +230,10 @@ func (g *UnoGame) refreshCounts() {
 func unoPlayable(g *UnoGame, card UnoCard) bool {
 	if g.Top == nil {
 		return true
+	}
+	if g.StrafStapel > 0 {
+		// Heimspielerregeln: Auf +2 passt nur +2, auf +4 nur +4.
+		return card.Value == g.StrafTyp
 	}
 	if card.Color == "wild" {
 		return true
@@ -242,6 +279,9 @@ func unoDeal(g *UnoGame) {
 	g.Drawn = nil
 	g.PendingUno = -1
 	g.Challenge = nil
+	g.StrafStapel = 0
+	g.StrafTyp = ""
+	g.StrafFrei = false
 	g.Winner = ""
 	g.Phase = "playing"
 	g.Status = "active"
@@ -407,6 +447,10 @@ func (g *UnoGame) viewFor(id string) UnoView {
 		Runde:           g.Runde,
 		Ziel:            ziel,
 		Handkarten:      handkarten,
+		Regel:           g.regel(),
+		StrafStapel:     g.StrafStapel,
+		StrafTyp:        g.StrafTyp,
+		StrafFrei:       g.StrafFrei,
 		MatchSieger:     g.MatchSieger,
 	}
 	for _, p := range g.Players {
@@ -482,6 +526,12 @@ func (g *UnoGame) unoAktion(seat int, akt string, index int, color, name string)
 		if g.Current != seat || g.Phase != "playing" {
 			return http.StatusConflict, "Du bist nicht am Zug."
 		}
+		if g.StrafStapel > 0 {
+			return http.StatusConflict, "Du musst die Strafkarten ziehen oder stapeln."
+		}
+		if g.StrafFrei {
+			return http.StatusConflict, "Du hast die Strafkarten schon gezogen – lege eine passende Karte oder gib weiter."
+		}
 		if g.Drawn != nil {
 			return http.StatusConflict, "Du hast schon eine Karte gezogen."
 		}
@@ -494,10 +544,11 @@ func (g *UnoGame) unoAktion(seat int, akt string, index int, color, name string)
 		g.Note = "Karte gezogen – legen oder passen."
 
 	case "pass":
-		if g.Current != seat || g.Phase != "playing" || g.Drawn == nil {
+		if g.Current != seat || g.Phase != "playing" || (g.Drawn == nil && !g.StrafFrei) {
 			return http.StatusConflict, "Du hast keine gezogene Karte zum Passen."
 		}
 		g.Drawn = nil
+		g.StrafFrei = false
 		g.unoAdvance(1)
 		g.Note = name + " passt – " + g.Players[g.Current].Name + " ist am Zug."
 
@@ -519,6 +570,7 @@ func (g *UnoGame) unoAktion(seat int, akt string, index int, color, name string)
 		g.Players[seat].Hand = append(hand[:index], hand[index+1:]...)
 		g.Discard = append(g.Discard, card)
 		g.Drawn = nil
+		g.StrafFrei = false
 		g.LastPlayed = name
 		g.refreshCounts()
 
@@ -528,6 +580,8 @@ func (g *UnoGame) unoAktion(seat int, akt string, index int, color, name string)
 			g.Winner = name
 			g.PendingUno = -1
 			g.Challenge = nil
+			g.StrafStapel = 0
+			g.StrafTyp = ""
 			g.unoRundeAuswerten(seat)
 			break
 		}
@@ -545,6 +599,16 @@ func (g *UnoGame) unoAktion(seat int, akt string, index int, color, name string)
 		}
 
 		g.ActiveColor = card.Color
+		if g.regel() == unoRegelHeim && card.Value == "draw2" {
+			g.StrafTyp = "draw2"
+			g.StrafStapel += 2
+			g.unoAdvance(1)
+			g.Note = g.Players[g.Current].Name + " muss " + unoCountText(g.StrafStapel) + " ziehen oder +2 stapeln."
+			if g.PendingUno == seat {
+				g.Note += " UNO nicht vergessen!"
+			}
+			break
+		}
 		g.unoEffect(card)
 		if g.PendingUno == seat {
 			g.Note += " UNO nicht vergessen!"
@@ -572,6 +636,13 @@ func (g *UnoGame) unoAktion(seat int, akt string, index int, color, name string)
 		g.Phase = "playing"
 
 		if g.Top != nil && g.Top.Value == "wild4" {
+			if g.regel() == unoRegelHeim {
+				g.StrafTyp = "wild4"
+				g.StrafStapel += 4
+				g.unoAdvance(1)
+				g.Note = g.Players[g.Current].Name + " muss " + unoCountText(g.StrafStapel) + " ziehen oder +4 stapeln."
+				break
+			}
 			challenger := unoNext(g, seat)
 			g.Challenge = &UnoChallenge{
 				Offender:   seat,
@@ -593,6 +664,27 @@ func (g *UnoGame) unoAktion(seat int, akt string, index int, color, name string)
 		}
 		g.PendingUno = -1
 		g.Note = name + " ruft UNO!"
+
+	case "strafziehen":
+		if g.regel() != unoRegelHeim {
+			return http.StatusConflict, "Strafkarten ziehen gibt es nur mit Heimspielerregeln."
+		}
+		if g.Current != seat || g.Phase != "playing" {
+			return http.StatusConflict, "Du bist nicht am Zug."
+		}
+		if g.StrafFrei {
+			return http.StatusConflict, "Du hast die Strafkarten schon gezogen."
+		}
+		if g.StrafStapel <= 0 {
+			return http.StatusConflict, "Es liegen keine Strafkarten vor."
+		}
+		anzahl := g.StrafStapel
+		given := unoGive(g, seat, anzahl)
+		g.StrafStapel = 0
+		g.StrafTyp = ""
+		g.Drawn = nil
+		g.StrafFrei = true
+		g.Note = name + " zieht " + unoCountText(given) + " Strafkarten und darf weiterspielen."
 
 	case "accept4":
 		ch := g.Challenge
@@ -692,6 +784,7 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 		Stufe      string `json:"stufe"`
 		Ziel       int    `json:"ziel"`
 		Handkarten int    `json:"handkarten"`
+		Regel      string `json:"regel"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -747,9 +840,15 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 			fail("Handkarten müssen 5 oder 7 sein.", http.StatusBadRequest)
 			return
 		}
+		regel, gueltig := unoRegelNormal(input.Regel)
+		if !gueltig {
+			fail("Regelvariante muss original oder heim sein.", http.StatusBadRequest)
+			return
+		}
 		room.Uno = unoNewGame(input.ID, player.Name, randomCode())
 		room.Uno.Ziel = ziel
 		room.Uno.HandKarten = handkarten
+		room.Uno.Regel = regel
 		room.Uno.Note = player.Name + " eröffnet eine UNO-Runde – bis zu 4 Spieler, mitspielen über die Spielkarte."
 		room.addMessage(Message{
 			Name:     player.Name,
@@ -848,7 +947,7 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 		fresh := &UnoGame{
 			ID: game.ID, HostID: game.HostID, Status: "invited", Phase: "lobby",
 			Direction: 1, PendingUno: -1, BotID: game.BotID, BotStufe: game.BotStufe,
-			Ziel: ziel, HandKarten: handkarten,
+			Ziel: ziel, HandKarten: handkarten, Regel: game.regel(),
 		}
 		for _, p := range game.Players {
 			fresh.Players = append(fresh.Players, &UnoPlayer{ID: p.ID, Name: p.Name})
@@ -912,7 +1011,7 @@ func unoHandler(w http.ResponseWriter, r *http.Request) {
 			SenderID: input.ID,
 		})
 
-	case "draw", "play", "pass", "color", "uno", "accept4", "challenge4":
+	case "draw", "play", "pass", "color", "uno", "accept4", "challenge4", "strafziehen":
 		if game == nil || game.Status != "active" {
 			fail("Es läuft gerade keine aktive Partie.", http.StatusConflict)
 			return

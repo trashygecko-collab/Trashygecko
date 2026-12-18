@@ -119,6 +119,13 @@ a{color:var(--gold)}
 .start-level label{flex:0 0 auto;color:var(--muted);font-size:12px}
 .start-level select{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--knopf-rand);border-radius:7px;
  background:var(--taste);color:var(--ink);font:14px inherit;font-family:inherit}
+.start-stil{display:flex;align-items:center;gap:8px;max-width:460px;margin:0 auto 10px;text-align:left}
+.start-stil > span{flex:0 0 auto;color:var(--muted);font-size:12px}
+.start-stil .wahl{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.start-stil button{min-width:0;min-height:40px;padding:8px 6px;border:1px solid var(--knopf-rand);border-radius:7px;
+ background:var(--taste);color:var(--gold);font:13px inherit;font-family:inherit;cursor:pointer}
+.start-stil button:hover{background:var(--taste-hover)}
+.start-stil button.aktiv{background:var(--gold);border-color:var(--gold);color:var(--knopf-text);font-weight:bold}
 .start .haupt{width:min(100%,460px);padding:12px 18px;border:1px solid var(--meldung-rand);border-radius:8px;
  background:var(--gold);color:var(--knopf-text);font:bold 16px inherit;font-family:inherit;
  letter-spacing:.08em;cursor:pointer}
@@ -144,6 +151,7 @@ a{color:var(--gold)}
  .start-punkte > div{padding:5px 4px}
  .start-punkte b{font-size:15px}
  .start-level{margin-bottom:6px}
+ .start-stil{margin-bottom:6px}
  .start .haupt{padding:9px 14px;font-size:15px}
  .start-hinweis{margin-top:6px}
  .start-fuss{margin-top:5px}
@@ -262,6 +270,14 @@ html[data-stil="buben"] #regeln b,body[data-stil="buben"] #regeln b,html[data-st
  <div class="start-level">
   <label for="startLevel">Startlevel</label>
   <select id="startLevel"></select>
+ </div>
+ <div class="start-stil" id="startStilBlock">
+  <span id="startStilLabel">Stil</span>
+  <div class="wahl" id="startStil" role="group" aria-labelledby="startStilLabel">
+   <button type="button" data-stil="normal" aria-pressed="true">Normal</button>
+   <button type="button" data-stil="maedchen" aria-pressed="false">Mädchen</button>
+   <button type="button" data-stil="buben" aria-pressed="false">Buben</button>
+  </div>
  </div>
  <button id="startKnopf" class="haupt">SPIEL STARTEN</button>
  <p class="start-hinweis">Pfeiltasten / W A S D · Wischen · Z = zurück · R = neu</p>
@@ -842,8 +858,21 @@ const STILE={
 };
 STILE.normal=STILE.klassisch;
 const STIL_ALIASE={normal:"normal",klassisch:"normal",maedchen:"maedchen",buben:"buben"};
+const STIL_ZENTRAL={normal:"klassisch",klassisch:"klassisch",maedchen:"maedchen",buben:"buben"};
 let stil="normal";
+let stilVonAussen=false;
 function stilJetzt(){ return STILE[stil]||STILE.normal; }
+function stilKnoepfeMarkieren(){
+ const block=$("startStilBlock");
+ if(block)block.hidden=stilVonAussen;
+ const feld=$("startStil");
+ if(!feld)return;
+ for(const b of feld.querySelectorAll("button[data-stil]")){
+  const an=b.dataset.stil===stil;
+  b.classList.toggle("aktiv",an);
+  b.setAttribute("aria-pressed",an?"true":"false");
+ }
+}
 
 // ---------------------------------------------------------------- Online
 
@@ -1242,6 +1271,7 @@ function zeigeStart(){
  $("btnPause").classList.remove("aktiv");
  $("btnPause").disabled=false;
  $("startLevel").value=String(levelNr);
+ stilKnoepfeMarkieren();
  bedienungSperren(false);
  startWerte();
 }
@@ -1488,6 +1518,14 @@ $("startLevel").onchange=()=>{
  if(Number.isInteger(nr)&&nr>=0&&nr<LEVEL.length)levelNr=nr;
  startWerte();
 };
+$("startStil").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-stil]");
+ if(!b||stilVonAussen)return;
+ const intern=STIL_ALIASE[b.dataset.stil]||"normal";
+ const zentral=STIL_ZENTRAL[intern]||"klassisch";
+ if(window.TGStil&&typeof TGStil.setze==="function")TGStil.setze(zentral);
+ else stilSetzen(intern,true);
+});
 $("btnOnlineStart").onclick=()=>{ if(onlineAktiv)api.aktion("start"); };
 $("btnOnlineNeu").onclick=()=>{ if(onlineAktiv)api.aktion("neu"); };
 $("onlineLevel").onchange=()=>{
@@ -1537,12 +1575,15 @@ function stilSetzen(name,merken){
  document.body.dataset.stil=name;
  const meta=document.querySelector('meta[name="theme-color"]');
  if(meta)meta.content=name==="maedchen"?"#ffe8f2":name==="buben"?"#070c12":"#0b241d";
- if(onlineAktiv)onlineBrettZeichnen(); else zeichne();
+ if(onlineAktiv)onlineBrettZeichnen();
+ else if(spalten>0&&zeilen>0)zeichne();
+ stilKnoepfeMarkieren();
 }
 let startStil=STIL_ALIASE[TGStil.lokal()]||"normal";
 if(!STILE[startStil])startStil="normal";
 stil=startStil;
 document.body.dataset.stil=stil;
+stilKnoepfeMarkieren();
 TGStil.beiWechsel(()=>stilSetzen(TGStil.lokal()));
 
 const bereitVersprechen=Promise.resolve({ok:true,version:"2.0.0",name:"Sokoban"});
@@ -1563,7 +1604,7 @@ const api=Object.freeze({
     if(o.name)onlineName=String(o.name);
     const marke=o.marke?String(o.marke):onlineMarke;
     if(marke!==onlineMarke){ onlineMarke=marke; onlineSpiel=null; onlineGebaut=""; onlineLetzterZug=0; }
-    if(p.stil)stilSetzen(p.stil,true);
+    if(p.stil){ stilVonAussen=true; stilSetzen(p.stil,true); }
     onlineAnzeige();
     return {ok:true,online:true,stil:stil};
    }
@@ -1572,7 +1613,7 @@ const api=Object.freeze({
    onlineMarke=o.marke?String(o.marke):"";
    onlineIchId=o.id?String(o.id):"";
    onlineName=o.name?String(o.name):"";
-   if(p.stil)stilSetzen(p.stil,true);
+   if(p.stil){ stilVonAussen=true; stilSetzen(p.stil,true); }
    document.body.classList.add("online");
    $("start").hidden=true;
    $("onlineStart").hidden=false;
@@ -1584,16 +1625,17 @@ const api=Object.freeze({
    return {ok:true,online:true,stil:stil};
   }
   if(onlineAktiv){
-   if(p.stil)stilSetzen(p.stil,true);
+   if(p.stil){ stilVonAussen=true; stilSetzen(p.stil,true); }
    return {ok:true,nurAnsicht:true,stil:stil};
   }
   // Eine reine Stilvorgabe darf eine laufende Partie nicht neu starten.
   if(p.stil&&p.level===null&&!p.leer){
+   stilVonAussen=true;
    stilSetzen(p.stil,true);
    return {ok:true,stil:stil,nurAnsicht:true};
   }
   if(!amStart)return abweisung("spiel-laeuft");
-  if(p.stil)stilSetzen(p.stil,true);
+  if(p.stil){ stilVonAussen=true; stilSetzen(p.stil,true); }
   if(p.level!==null)levelNr=p.level-1;
   spielStarten();
   return {ok:true,level:levelNr+1,levelAnzahl:LEVEL.length,stil:stil};

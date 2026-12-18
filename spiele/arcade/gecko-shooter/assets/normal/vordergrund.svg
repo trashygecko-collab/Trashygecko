@@ -1,6 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="200" viewBox="0 0 1280 200"><defs><linearGradient id="busch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f7d3d"/><stop offset="1" stop-color="#24552a"/></linearGradient></defs><path d="M0 200V148c31-36 65-47 105-29 34-28 78-21 96 9 26-37 70-42 105-10 29-31 63-26 87 9 26-19 54-11 70 18 25-31 64-36 91-3 28-30 67-23 83 15 28-24 58-17 72 12 31-25 64-15 79 17 28-19 55-8 67 14v0z" fill="url(#busch)"/>
-    <g stroke="#e7d8b3" stroke-width="6"><path d="M26 165v56M105 156v60M774 164v56M1132 153v62"/><path d="M12 180h118M98 194h122M758 178h150M1118 181h116"/></g>
-    <g fill="#f8e8b1"><circle cx="206" cy="168" r="5"/><circle cx="226" cy="160" r="4"/><circle cx="418" cy="175" r="4.5"/><circle cx="881" cy="166" r="5"/><circle cx="904" cy="159" r="3.5"/><circle cx="1032" cy="177" r="4"/></g>
-    <g fill="#d8554a"><circle cx="210" cy="167" r="2.4"/><circle cx="421" cy="174" r="2.2"/><circle cx="884" cy="165" r="2.4"/></g>
-    <g transform="translate(538 0)"><path d="M0 200V58h26v142zM92 200V44h24v156zM9 62h98v15H9z" fill="#7b5530"/><path d="M9 85h98v8H9z" fill="#966a3d"/></g>
-    <path d="M0 190c150-12 300 9 450 2 220-11 360-18 540-2 100 9 200 4 290-3v13H0z" fill="#2d6030" opacity=".7"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="200" viewBox="0 0 1280 200">
+  <defs>
+    <linearGradient id="buschHinten" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f6337"/><stop offset="1" stop-color="#173a20"/></linearGradient>
+    <linearGradient id="buschMitte" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a8a43"/><stop offset="1" stop-color="#24552a"/></linearGradient>
+    <linearGradient id="buschVorn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6aa84f"/><stop offset="1" stop-color="#2f6a35"/></linearGradient>
+    <linearGradient id="gras" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4e8b3b"/><stop offset="1" stop-color="#244f2a"/></linearGradient>
+    <linearGradient id="holz" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6038"/><stop offset="0.5" stop-color="#6d4a2a"/><stop offset="1" stop-color="#4d321c"/></linearGradient>
+  </defs>
+  <!-- Hintere Buschreihe: gibt der Deckung räumliche Tiefe -->
+  <path d="M0 200V22c34-18 68-20 100-4 28-24 68-28 102-6 34-26 78-24 108 4 32-22 72-20 102 2 36-28 82-26 114 2 30-20 68-18 98 4 34-26 78-24 110 2 32-22 70-18 100 4 34-28 80-26 112 0 30-22 68-18 98 4 34-26 78-24 110 2 32-20 70-16 100 6 32-24 72-20 102 2 34-26 78-22 110 2 30-20 66-16 96 4 32-24 72-20 102 2 30-18 62-14 92 6v180z" fill="url(#buschHinten)"/>
+  <!-- Mittlere Buschreihe mit helleren Blattkronen -->
+  <path d="M0 200V58c38-24 76-22 108 0 30-28 74-30 108-4 34-26 78-24 110 2 34-24 74-20 106 4 36-30 84-28 116 0 32-22 70-18 102 4 34-26 78-24 110 2 32-22 70-18 100 4 34-28 80-26 112 0 30-22 68-18 98 4 34-26 78-24 110 2 32-20 70-16 100 6 32-24 72-20 102 2 34-26 78-22 110 2 30-20 66-16 96 4 32-24 72-20 102 2 30-18 62-14 92 6v112z" fill="url(#buschMitte)"/>
+  <g fill="#7fbf62" opacity=".38">
+    <ellipse cx="118" cy="72" rx="42" ry="16"/><ellipse cx="332" cy="66" rx="48" ry="18"/><ellipse cx="548" cy="74" rx="44" ry="16"/><ellipse cx="764" cy="68" rx="50" ry="18"/><ellipse cx="980" cy="74" rx="44" ry="16"/><ellipse cx="1188" cy="68" rx="46" ry="17"/>
+  </g>
+  <!-- Holzzaun zwischen den Büschen -->
+  <g fill="url(#holz)" stroke="#3c2715" stroke-width="2">
+    <rect x="42" y="26" width="17" height="150" rx="3"/><rect x="184" y="20" width="17" height="156" rx="3"/><rect x="326" y="28" width="17" height="148" rx="3"/><rect x="468" y="22" width="17" height="154" rx="3"/><rect x="610" y="30" width="17" height="146" rx="3"/><rect x="752" y="24" width="17" height="152" rx="3"/><rect x="894" y="30" width="17" height="146" rx="3"/><rect x="1036" y="22" width="17" height="154" rx="3"/><rect x="1178" y="28" width="17" height="148" rx="3"/>
+  </g>
+  <g fill="#9a7044" opacity=".55">
+    <rect x="45" y="30" width="4" height="140" rx="2"/><rect x="187" y="24" width="4" height="146" rx="2"/><rect x="329" y="32" width="4" height="138" rx="2"/><rect x="471" y="26" width="4" height="144" rx="2"/><rect x="613" y="34" width="4" height="136" rx="2"/><rect x="755" y="28" width="4" height="142" rx="2"/><rect x="897" y="34" width="4" height="136" rx="2"/><rect x="1039" y="26" width="4" height="144" rx="2"/><rect x="1181" y="32" width="4" height="138" rx="2"/>
+  </g>
+  <g stroke="#6d4a2a" stroke-width="11" stroke-linecap="round" fill="none">
+    <path d="M34 66h124M176 60h124M318 68h124M460 62h124M602 70h124M744 64h124M886 70h124M1028 62h124M1170 68h110"/>
+    <path d="M34 112h124M176 106h124M318 114h124M460 108h124M602 116h124M744 110h124M886 116h124M1028 108h124M1170 114h110"/>
+  </g>
+  <g stroke="#a77a4a" stroke-width="2.5" opacity=".55" fill="none">
+    <path d="M34 62h124M176 56h124M318 64h124M460 58h124M602 66h124M744 60h124M886 66h124M1028 58h124M1170 64h110"/>
+  </g>
+  <!-- Vordere Grashügel und Blätter -->
+  <path d="M0 200V132c42-26 86-24 124-4 38-30 86-30 124-2 40-26 86-22 124 4 42-30 90-28 132 0 38-24 84-20 122 4 42-28 90-26 132 0 38-24 84-20 122 4 42-28 90-26 132 0 38-24 84-20 122 4 42-28 90-26 132 0 38-24 84-20 122 4v58z" fill="url(#buschVorn)"/>
+  <path d="M0 200V164c70-18 138-10 204 4 92 18 178 4 268-4 112-10 214 10 326 12 118 2 228-16 344-12 108 4 208 18 318 8 72-6 140-4 220 4v24z" fill="url(#gras)"/>
+  <!-- Blüten und Grashalme -->
+  <g fill="#fff8dd" opacity=".92">
+    <circle cx="96" cy="118" r="7"/><circle cx="86" cy="128" r="5"/><circle cx="106" cy="128" r="5"/><circle cx="96" cy="118" r="3" fill="#f0c96b"/>
+    <circle cx="292" cy="142" r="6"/><circle cx="283" cy="151" r="4.5"/><circle cx="301" cy="151" r="4.5"/><circle cx="292" cy="142" r="2.6" fill="#f0c96b"/>
+    <circle cx="512" cy="126" r="7"/><circle cx="502" cy="136" r="5"/><circle cx="522" cy="136" r="5"/><circle cx="512" cy="126" r="3" fill="#f0c96b"/>
+    <circle cx="724" cy="148" r="6"/><circle cx="715" cy="157" r="4.5"/><circle cx="733" cy="157" r="4.5"/><circle cx="724" cy="148" r="2.6" fill="#f0c96b"/>
+    <circle cx="948" cy="124" r="7"/><circle cx="938" cy="134" r="5"/><circle cx="958" cy="134" r="5"/><circle cx="948" cy="124" r="3" fill="#f0c96b"/>
+    <circle cx="1152" cy="146" r="6"/><circle cx="1143" cy="155" r="4.5"/><circle cx="1161" cy="155" r="4.5"/><circle cx="1152" cy="146" r="2.6" fill="#f0c96b"/>
+  </g>
+  <g fill="#e05a4a" opacity=".9">
+    <circle cx="196" cy="152" r="5"/><circle cx="200" cy="146" r="4"/><circle cx="192" cy="146" r="4"/>
+    <circle cx="620" cy="160" r="5"/><circle cx="624" cy="154" r="4"/><circle cx="616" cy="154" r="4"/>
+    <circle cx="1040" cy="154" r="5"/><circle cx="1044" cy="148" r="4"/><circle cx="1036" cy="148" r="4"/>
+  </g>
+  <g stroke="#3f8f4c" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85">
+    <path d="M96 128c-2 18 2 30 6 42M292 151c-2 14 1 24 4 32M512 136c-2 16 2 26 5 36M724 157c-2 12 1 20 4 28M948 134c-2 16 2 26 5 36M1152 155c-2 12 1 20 4 28"/>
+    <path d="M150 188c-4-18 2-28 10-36M170 190c0-16 8-24 18-28M380 186c-4-16 2-26 10-32M402 188c0-14 7-22 16-26M820 188c-4-18 2-28 10-36M842 190c0-16 8-24 18-28M1220 186c-4-16 2-26 10-32"/>
+  </g>
+  <path d="M0 194c150-10 286 6 438 2 200-6 364-10 551 1 119 7 206 5 291-3v6H0z" fill="#173a20" opacity=".75"/>
+</svg>

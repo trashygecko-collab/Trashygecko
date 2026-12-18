@@ -3,6 +3,9 @@
    Grenzen; eigenes Rechnen gibt es nur beim Chic und beim dritten Wurf. */
 const ChicagoRegeln = (() => {
   // Wert eines Wurfs: Eins zählt 100, Sechs zählt 60, sonst die Augenzahl.
+  // Drei gleiche Würfel heißen Drilling; es gibt keinen Zusatzbonus, es zählen
+  // dieselben Werte je Auge. Drei Einser (Chic) sind mit 300 der höchste
+  // Drilling.
   function wert(wuerfel) {
     let s = 0;
     for (const a of (wuerfel || [])) s += (a === 1 ? 100 : a === 6 ? 60 : a);
@@ -13,6 +16,12 @@ const ChicagoRegeln = (() => {
   function istChic(wuerfel) {
     const w = wuerfel || [];
     return w.length === 3 && w[0] === 1 && w[1] === 1 && w[2] === 1;
+  }
+
+  // Drilling: drei gleiche Augen in einem Wurf.
+  function istDrilling(wuerfel) {
+    const w = wuerfel || [];
+    return w.length === 3 && w[0] === w[1] && w[1] === w[2];
   }
 
   // Würfe je Runde; 0 heißt: noch nicht festgelegt, dann gelten 3.
@@ -32,7 +41,7 @@ const ChicagoRegeln = (() => {
     return neu;
   }
 
-  return { wert, istChic, maxWuerfe, drehen };
+  return { wert, istChic, istDrilling, maxWuerfe, drehen };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = ChicagoRegeln;

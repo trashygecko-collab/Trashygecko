@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08120f">
+<title>Rommé – TrashyGecko</title>
+<link rel="stylesheet" href="../../schrift.css">
+<script src="../../stil.js"></script>
+<link rel="stylesheet" href="romme.css?v=1">
+</head>
+<body>
+<main id="app" class="zeigt-start">
+  <header class="topLeiste">
+    <div class="titelBlock">
+      <span class="titel">ROMMÉ</span>
+      <span class="kopfInfo" id="kopfInfo">Rundenspiel mit 107 Karten</span>
+    </div>
+    <div class="topAktionen">
+      <button type="button" id="btnRegeln">? Regeln</button>
+      <button type="button" id="btnStart" hidden>Startseite</button>
+    </div>
+  </header>
+
+  <section id="start" aria-labelledby="startTitel">
+    <div class="startText">
+      <p class="marke">TrashyGecko · Kartenspiel</p>
+      <h1 class="logo" id="startTitel">Rommé</h1>
+      <p class="unter">Figuren legen. Karten loswerden. Den Tisch im Griff behalten.</p>
+      <p class="intro">Ziehe eine Karte, lege Sätze und Folgen aus, hänge Karten an bestehende Figuren an und wirf zum Schluss eine Karte ab. Wer zuerst alle Handkarten los ist, gewinnt die Runde. Die erste Auslage braucht mindestens 40 Augen.</p>
+      <div class="vorschau" id="vorschau" aria-hidden="true"></div>
+      <ul class="infos">
+        <li><b>107</b>Karten</li>
+        <li><b>13</b>auf der Hand</li>
+        <li><b>40</b>Augen Erstauslage</li>
+      </ul>
+      <ul class="kurzRegeln">
+        <li><b>Satz:</b> 3–4 gleiche Werte in verschiedenen Farben.</li>
+        <li><b>Folge:</b> mindestens 3 aufeinanderfolgende Karten einer Farbe. Ass zählt tief oder hoch.</li>
+        <li><b>Joker:</b> ersetzt eine Karte – höchstens 1 in einer Dreierfigur, höchstens 2 ab vier Karten.</li>
+        <li><b>Zug:</b> eine Karte aufnehmen, auslegen oder anlegen, zum Schluss eine Karte abwerfen.</li>
+      </ul>
+    </div>
+
+    <div class="startSeite">
+      <div class="kasten">
+        <h2>Spieler</h2>
+        <div class="zeile"><span>Spieler insgesamt (du + Computer)</span>
+          <div class="wahlReihe" id="wahlSpieler" role="group" aria-label="Spieleranzahl">
+            <button type="button" class="wahl" data-anzahl="2">2</button>
+            <button type="button" class="wahl aktiv" data-anzahl="3">3</button>
+            <button type="button" class="wahl" data-anzahl="4">4</button>
+          </div>
+        </div>
+        <p class="klein" id="spielerText">Du spielst gegen zwei Computergegner.</p>
+      </div>
+
+      <div class="kasten">
+        <h2>Schwierigkeit der Computer</h2>
+        <div class="wahlReihe" id="wahlStufe" role="group" aria-label="Schwierigkeit">
+          <button type="button" class="wahl" data-stufe="leicht">Leicht</button>
+          <button type="button" class="wahl aktiv" data-stufe="mittel">Mittel</button>
+          <button type="button" class="wahl" data-stufe="schwer">Schwer</button>
+        </div>
+        <p class="klein" id="stufeText">Mittel: plant die Erstauslage, nutzt die Ablage und behält zusammenhängende Karten.</p>
+      </div>
+
+      <div class="kasten">
+        <h2>Spielziel</h2>
+        <div class="wahlReihe" id="wahlZiel" role="group" aria-label="Spielziel">
+          <button type="button" class="wahl" data-ziel="300">300</button>
+          <button type="button" class="wahl aktiv" data-ziel="500">500</button>
+          <button type="button" class="wahl" data-ziel="1000">1000</button>
+        </div>
+        <p class="klein">Die Partie endet, sobald nach einer Runde jemand die Zielpunktzahl erreicht hat.</p>
+      </div>
+
+      <div class="startAktionen">
+        <button type="button" id="startKnopf" class="hauptKnopf">SPIEL STARTEN</button>
+        <button type="button" id="startRegeln" class="zweitKnopf">Spielregeln ansehen</button>
+      </div>
+      <p class="fussnote">Lokal am Gerät · eine menschliche Hand gegen 1–3 Bots · Regeln jederzeit über „? Regeln“</p>
+    </div>
+  </section>
+
+  <section id="spiel" hidden aria-label="Rommé-Tisch">
+    <div id="gegnerReihe" aria-label="Mitspieler"></div>
+    <div id="tischBereich">
+      <div id="tischMitte">
+        <div class="stapelBlock">
+          <button type="button" id="ziehStapel" class="stapel" aria-label="Karte vom Nachziehstapel ziehen"></button>
+          <span class="stapelText">Nachziehstapel <b id="stapelZahl">0</b></span>
+        </div>
+        <div class="stapelBlock">
+          <button type="button" id="ablageStapel" class="ablage" aria-label="Obere Karte der Ablage nehmen"></button>
+          <span class="stapelText">Ablage <b id="ablageZahl">0</b></span>
+        </div>
+      </div>
+      <div id="tischFiguren" aria-label="Figuren auf dem Tisch"></div>
+      <div id="entwurfBereich" hidden></div>
+    </div>
+    <div id="eigenerBereich">
+      <div class="handKopf"><b id="handName">Du</b><span id="handInfo"></span></div>
+      <div id="handReihe" aria-label="Deine Handkarten"></div>
+    </div>
+    <div id="aktionen">
+      <div id="aktionsKnoepfe"></div>
+      <p id="hinweis" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+
+<div class="dialog" id="regelnDialog" hidden>
+  <div class="blatt regelnBlatt" role="dialog" aria-modal="true" aria-labelledby="regelnTitel">
+    <h2 id="regelnTitel">Rommé – Spielregeln</h2>
+    <p class="blattHinweis">Deutsches Rommé · 2 bis 4 Spieler · 2 Kartenspiele + 3 Joker = 107 Karten · 13 Handkarten</p>
+
+    <h3>Ziel</h3>
+    <p>Wer zuerst alle Handkarten ausgelegt, angelegt oder abgelegt hat und die letzte Karte abwirft, gewinnt die Runde. Nach mehreren Runden gewinnt, wer die Zielpunktzahl erreicht und am Ende die meisten Gesamtpunkte hat.</p>
+
+    <h3>Karte aufnehmen</h3>
+    <p>Zu Beginn deines Zuges nimmst du genau eine Karte auf: die oberste verdeckte Karte des Nachziehstapels oder die oberste offene Karte des Ablagestapels. Nur die oberste Ablagekarte ist frei; darunter darfst du nie schauen. Die vom Ablagestapel genommene Karte musst du im selben Zug in einer Figur verwenden – du darfst sie nicht sofort wieder abwerfen.</p>
+
+    <h3>Figuren</h3>
+    <ul>
+      <li><b>Satz:</b> 3 oder 4 Karten mit gleichem Wert in verschiedenen Farben, z. B. 7♥ 7♦ 7♠.</li>
+      <li><b>Folge:</b> mindestens 3 aufeinanderfolgende Karten derselben Farbe, z. B. 5♣ 6♣ 7♣. Das Ass darf tief vor der 2 (A-2-3) oder hoch nach dem König (D-K-A) liegen. K-A-2 ist nicht erlaubt.</li>
+      <li><b>Joker:</b> Ein Joker ersetzt jede beliebige Karte in einem Satz oder einer Folge. In einer Figur aus 3 Karten darf höchstens 1 Joker liegen, ab 4 Karten höchstens 2 Joker. Jede Figur braucht mindestens 2 natürliche Karten. Ein Joker zählt in der Erstauslage wie die Karte, die er ersetzt.</li>
+    </ul>
+
+    <h3>Erstauslage (mindestens 40 Augen)</h3>
+    <p>Bevor du an fremde Figuren anlegen oder Joker tauschen darfst, musst du deine eigenen neuen Figuren zusammen mit mindestens <b>40 Augen</b> auslegen. Du darfst mehrere Figuren in derselben Runde auslegen; die Oberfläche merkt sie vor, bis 40 Augen erreicht sind. Werte: Zahlenkarten ihren Wert, Bube/Dame/König 10, Ass 11 (in der Folge A-2-3 zählt das Ass 1). Ein Joker zählt wie die ersetzte Karte.</p>
+
+    <h3>Nach dem Eröffnen</h3>
+    <ul>
+      <li>Du darfst beliebig viele weitere eigene Figuren auslegen.</li>
+      <li><b>Anlegen:</b> Eine Karte aus deiner Hand passt an jede Figur auf dem Tisch – auch an Figuren der Mitspieler. Sätze haben höchstens 4 Karten; Folgen wachsen an beiden Enden weiter, solange die Reihe gültig bleibt.</li>
+      <li><b>Joker tauschen:</b> Liegt ein Joker in einer Tischfigur, darfst du ihn mit einer passenden natürlichen Karte aus deiner Hand ersetzen. Den Joker nimmst du auf die Hand und musst ihn im selben Zug wieder auslegen oder anlegen.</li>
+      <li>Die Joker-Grenzen (höchstens 1 Joker in einer Dreierfigur, höchstens 2 ab vier Karten) gelten auch beim Anlegen und Tauschen.</li>
+    </ul>
+
+    <h3>Zug beenden</h3>
+    <p>Zum Schluss wirfst du genau eine Karte auf den Ablagestapel. Du musst immer mindestens eine Karte zum Ablegen übrig behalten; die letzte Karte legst du ab und beendest damit die Runde. Danach ist der nächste Spieler im Uhrzeigersinn am Zug.</p>
+
+    <h3>Rundenende und Wertung</h3>
+    <p>Die Runde endet, sobald jemand seine letzte Karte abwirft. Ist zu Beginn eines Zuges der Nachziehstapel leer, endet die Runde ohne Gewinner. Zur Abrechnung werden die Restkarten aufgedeckt und gezählt:</p>
+    <ul>
+      <li>Joker = 20 Punkte, Ass = 11, Bube/Dame/König = 10, Zahlenkarten = ihr Wert.</li>
+      <li>Der Gewinner der Runde erhält die Summe aller Restkarten der Mitspieler gutgeschrieben. Jeder Verlierer schreibt die Summe seiner eigenen Restkarten als Minuspunkte.</li>
+      <li>Endet die Runde mit leerem Nachziehstapel ohne Gewinner, schreibt jeder seine Restkarten als Minuspunkte.</li>
+    </ul>
+    <p>Der Gewinner der Runde beginnt die nächste Runde. Endete die Runde ohne Gewinner, beginnt der nächste Spieler. Nach jeder Runde wird geprüft, ob jemand die Zielpunktzahl erreicht hat. Dann endet die Partie; es gewinnt die höchste Gesamtpunktzahl. Bei Gleichstand entscheidet die Zahl der RundenSiege, sonst teilen sich die Spieler den Sieg.</p>
+
+    <h3>Bedienung</h3>
+    <p>Wähle Handkarten durch Antippen aus. Drei oder mehr Karten bilden eine neue Figur, wenn sie gültig sind. Bei genau einer ausgewählten Karte erscheinen an passenden Tischfiguren die Knöpfe „Anlegen“ und „Joker tauschen“; „Karte ablegen“ wirft die gewählte Karte ab. Die vorläufige Erstauslage kannst du zurücknehmen, solange sie noch keine 40 Augen hat. „? Regeln“ öffnet dieses Blatt jederzeit.</p>
+
+    <div class="blattKnoepfe">
+      <button type="button" id="regelnZu" class="hauptKnopf">Verstanden</button>
+    </div>
+  </div>
+</div>
+
+<div class="dialog" id="dialog" hidden>
+  <div class="blatt" id="dialogBlatt" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="regeln.js"></script>
+<script src="bot.js"></script>
+<script src="spiel.js?v=1"></script>
+<script src="../../zurueck.js" data-ziel=".topLeiste" data-vor=".topAktionen"></script>
+</body>
+</html>

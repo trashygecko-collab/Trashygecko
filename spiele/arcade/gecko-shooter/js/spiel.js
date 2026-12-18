@@ -65,6 +65,7 @@
   var sprachTimer = 0;
   var zuletztHud = -1;
   var geladen = false;
+  var atmoGrad = {};
 
   /* --------------------------------------------------------------- Speicher */
   function kopie(wert) {
@@ -205,6 +206,8 @@
     el.hudCombo = $("#hudCombo");
     el.hudLeben = $("#hudLeben");
     el.hudMunition = $("#hudMunition");
+    el.hudLadebalken = $("#hudLadebalken");
+    el.hudLadebalkenFuell = $("#hudLadebalkenFuell");
     el.hudWaffe = $("#hudWaffe");
     el.hudMulti = $("#hudMulti");
     el.hudZiel = $("#hudZiel");
@@ -590,11 +593,20 @@
       texte: [],
       spuren: [],
       ambiente: [],
+      abgaenge: [],
+      ringe: [],
+      verhaltenReihe: [],
+      bahnReihe: [],
+      tiefeReihe: [],
+      winkel: -Math.PI / 2,
+      waffenPosition: { x: 0, y: 0 },
+      ladeBlitz: 0,
       waffen: neueWaffen(),
       magazin: 0,
       reserve: 0,
       nachladen: false,
       nachladeTimer: 0,
+      nachladeDauer: 0,
       schussCooldown: 0,
       recoil: 0,
       combo: 0,
@@ -653,7 +665,7 @@
     var box = el.buehne.getBoundingClientRect();
     var breite = Math.max(280, box.width);
     var hoehe = Math.max(220, box.height);
-    var dpr = Math.min(2.5, Math.max(1, window.devicePixelRatio || 1));
+    var dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
     F.breite = breite;
     F.hoehe = hoehe;
     F.dpr = dpr;
@@ -670,6 +682,17 @@
         z.x = Math.max(-z.breite, Math.min(breite + z.breite, z.x));
         z.y = Math.max(z.hoehe / 2 + 8, Math.min(hoehe - 4, z.y));
         z.grundY = Math.max(z.hoehe / 2 + 8, Math.min(hoehe - 4, z.grundY));
+        if (z.verhalten === "busch" || z.verhalten === "deckung" || z.verhalten === "kopf") {
+          z.verdecktY = F.deckungY + z.hoehe * 0.62;
+          if (z.verhalten === "busch") z.sichtY = F.deckungY - z.hoehe * 0.16;
+          else if (z.verhalten === "deckung") z.sichtY = F.deckungY - z.hoehe * 0.1;
+          else z.sichtY = F.deckungY + z.hoehe * 0.04;
+          z.grundY = z.sichtY;
+        } else if (z.verhalten === "ueberraschung") {
+          z.sichtY = z.y;
+          z.verdecktY = z.y;
+          z.grundY = z.y;
+        }
       });
     }
   }
@@ -719,6 +742,7 @@
     if (spiel.nachladen) {
       spiel.nachladen = false;
       spiel.nachladeTimer = 0;
+      spiel.nachladeDauer = 0;
     }
     spiel.waffeId = id;
     spiel.waffe = I.waffen[id];
@@ -726,6 +750,7 @@
     spiel.magazin = spiel.waffen[id].magazin;
     spiel.reserve = spiel.waffen[id].reserve;
     spiel.schussCooldown = Math.max(spiel.schussCooldown, 0.08);
+    spiel.ladeBlitz = 0;
     auswahl.waffe = id;
     speichereAuswahl();
     aktualisiereSteuerung();
@@ -745,6 +770,8 @@
     }
     spiel.nachladen = true;
     spiel.nachladeTimer = w.nachladezeit;
+    spiel.nachladeDauer = w.nachladezeit;
+    spiel.ladeBlitz = 0;
     if (I.ton) I.ton.spiele("nachladen", 0.5);
     aktualisiereHud();
     return { ok: true, nachgeladen: true };
@@ -759,6 +786,10 @@
     syncMunition();
     spiel.nachladen = false;
     spiel.nachladeTimer = 0;
+    spiel.nachladeDauer = 0;
+    spiel.schussCooldown = 0;
+    spiel.ladeBlitz = 0.5;
+    if (I.ton) I.ton.spiele("kiste", 0.22);
     aktualisiereHud();
   }
 
@@ -784,12 +815,17 @@
     for (var n = spiel.ziele.length - 1; n >= 0; n--) {
       var z = spiel.ziele[n];
       if (z.entfernt) continue;
+      if (z.verhalten === "busch" || z.verhalten === "deckung" || z.verhalten === "kopf") {
+        /* Solange das Ziel noch hinter der Deckung steckt, ist es nicht
+           sichtbar und darf auch nicht getroffen werden. */
+        if (z.y - z.hoehe * 0.5 > F.deckungY - 6) continue;
+      }
       var b = zielBox(z);
       if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
         /* Ein Ziel, das hinter dem Vordergrund liegt, ist nur oberhalb der
            Deckungskante sichtbar und darf auch nur dort getroffen werden. */
         var vorne = I.lader.bild(spiel.welt.vordergrund);
-        if (vorne && vorne.naturalWidth && z.grundY + z.hoehe * 0.2 > F.deckungY && y > F.deckungY - 3) continue;
+        if (vorne && vorne.naturalWidth && z.y + z.hoehe * 0.2 > F.deckungY && y > F.deckungY - 3) continue;
         return z;
       }
     }
@@ -821,6 +857,9 @@
     spiel.schussCooldown = w.feuerrate / 1000;
     spiel.recoil = 1;
     spiel.schuesse++;
+    /* Sobald das Magazin leer ist, beginnt das Nachladen sofort – nicht erst
+       beim nächsten Abzug. */
+    if (spiel.magazin <= 0 && spiel.reserve > 0) starteNachladen();
     zeiger.x = x;
     zeiger.y = y;
     if (I.ton) I.ton.spiele(w.sound, 0.52);
@@ -864,14 +903,46 @@
       if (spiel.combo > 0 && spiel.combo % 5 === 0) I.ton.spiele("combo", 0.48);
     }
     aktualisiereHud();
-    return { ok: true, geschossen: true, treffer: trefferAnzahl, munition: spiel.magazin };
+    return { ok: true, geschossen: true, treffer: trefferAnzahl, munition: spiel.magazin, nachladen: spiel.nachladen };
+  }
+
+  function starteAbgang(z) {
+    if (!spiel || !z) return;
+    var frames = z.typ.dateien || [];
+    var bild = frames.length ? I.lader.bild(frames[0]) : null;
+    spiel.abgaenge.push({
+      bild: bild,
+      x: z.x,
+      y: z.y,
+      breite: z.breite,
+      hoehe: z.hoehe,
+      vx: (z.vx || (Math.random() - 0.5) * 140) * 0.45,
+      vy: -70 - Math.random() * 70,
+      dreh: 0,
+      drehGeschw: (Math.random() - 0.5) * 7,
+      t: 0,
+      dauer: z.boss ? 0.7 : 0.46,
+      farbe: spiel.welt.farben.akzent,
+      gold: Boolean(z.gold),
+      boss: Boolean(z.boss)
+    });
   }
 
   function trefferZiel(z, schaden, x, y, kette) {
     if (!spiel || z.entfernt) return;
     z.hp -= schaden;
-    z.blinken = 0.16;
+    z.blinken = 0.18;
+    z.wackeln = 0.22;
+    if (z.verhalten === "flug") {
+      z.kbX = (z.vx ? -Math.sign(z.vx) : 0) * 150;
+      z.kbY = -55;
+    }
     spiel.treffer++;
+    spiel.ringe.push({
+      x: x, y: y, t: 0, dauer: 0.34,
+      farbe: z.bonus === "gold" || z.gold ? "#ffe58a" : spiel.welt.farben.akzent,
+      groesse: z.boss ? 70 : 34
+    });
     spiel.texte.push({
       x: x, y: y - 8, text: "+" + punkteFuer(z), leben: 0.9, max: 0.9, farbe: spiel.welt.farben.akzent, groesse: 15
     });
@@ -901,7 +972,11 @@
     }
     if (z.hp <= 0) {
       z.entfernt = true;
+      starteAbgang(z);
       spiel.punkte += punkteFuer(z);
+      if (z.ueberraschung) {
+        spiel.texte.push({ x: z.x, y: z.y - 42, text: "ÜBERRASCHUNG!", leben: 1.1, max: 1.1, farbe: "#fff0a8", groesse: 17 });
+      }
       if (z.boss) {
         spiel.bossAktiv = false;
         spiel.letzterBoss = spiel.zeit;
@@ -916,7 +991,8 @@
         spiel.texte.push({ x: z.x, y: z.y - 24, text: spiel.welt.bonusText, leben: 1.5, max: 1.5, farbe: "#ffe8a0", groesse: 20 });
         partikelStoss(z.x, z.y, "konfetti", 16, 1, 1.2);
       } else {
-        partikelStoss(z.x, z.y, z.typ.bewegung === "laufen" ? "rauch" : "feder", 7, 1, 0.85);
+        partikelStoss(z.x, z.y, z.typ.bewegung === "laufen" ? "rauch" : "feder", 8, 1, 0.9);
+        spiel.ringe.push({ x: z.x, y: z.y, t: 0, dauer: 0.42, farbe: spiel.welt.farben.akzent, groesse: 48 });
       }
       if (z.bonus !== "gold" && (!z.typ || !z.typ.bonus)) {
         spiel.fortschritt += 1;
@@ -927,6 +1003,15 @@
       spiel.punkte += Math.max(2, Math.round(punkteFuer(z) * 0.18));
       if (z.boss) {
         spiel.texte.push({ x: z.x, y: z.y - 30, text: "TREFFER", leben: 0.55, max: 0.55, farbe: "#fff0b8", groesse: 14 });
+      }
+      if (z.verhalten === "busch" || z.verhalten === "deckung" || z.verhalten === "kopf") {
+        /* Ein Treffer schreckt ein hervorschauendes Ziel auf: es bleibt noch
+           kurz sichtbar, bevor es sich wieder duckt. */
+        var rest = z.auf + z.halt - z.t;
+        if (rest < 0.35) {
+          z.halt += 0.35 - rest;
+          z.gesamt = z.auf + z.halt + z.ab;
+        }
       }
     }
     aktualisiereHud();
@@ -998,33 +1083,75 @@
     return namen[0];
   }
 
-  function spawnZiel(typName) {
+  function gemischt(liste) {
+    var a = liste.slice();
+    for (var n = a.length - 1; n > 0; n--) {
+      var j = Math.floor(Math.random() * (n + 1));
+      var h = a[n]; a[n] = a[j]; a[j] = h;
+    }
+    return a;
+  }
+
+  function waehleVerhalten(typ) {
+    if (!typ || typ.boss || typ.bonus) return "flug";
+    if (!spiel.verhaltenReihe || !spiel.verhaltenReihe.length) {
+      /* Gemischte Reihe: Flug, Busch, Deckung, Kopf und seltener
+         Überraschungsgast wechseln sich ab, damit nicht alle Ziele
+         dasselbe Muster zeigen. */
+      spiel.verhaltenReihe = gemischt([
+        "flug", "flug", "flug",
+        "busch", "busch",
+        "deckung", "deckung",
+        "kopf", "kopf",
+        "ueberraschung"
+      ]);
+    }
+    return spiel.verhaltenReihe.shift();
+  }
+
+  function spawnZiel(typName, verhaltenWahl) {
     if (!spiel) return;
-    var typ = spiel.welt.figuren[typName || waehleTyp()];
+    var name = typName || waehleTyp();
+    var typ = spiel.welt.figuren[name];
     if (!typ) return;
+    var verhalten = verhaltenWahl || waehleVerhalten(typ);
+    if (typ.boss || typ.bonus) verhalten = "flug";
     var stufe = spiel.stufe;
     var tempoFaktor = stufe.tempo * (1 + (spiel.level - 1) * 0.055);
     if (spiel.modusId === "endlos") tempoFaktor *= 1 + Math.min(0.75, spiel.zeit / 90);
     if (spiel.modusId === "praezision") tempoFaktor *= 0.94;
-    var tiefe = 0.74 + Math.random() * 0.5;
+    var tiefe;
+    if (typ.boss) tiefe = 1;
+    else if (typ.bonus) tiefe = 0.82 + Math.random() * 0.3;
+    else if (verhalten === "busch" || verhalten === "deckung" || verhalten === "kopf") tiefe = 0.7 + Math.random() * 0.5;
+    else if (verhalten === "ueberraschung") tiefe = 0.82 + Math.random() * 0.34;
+    else {
+      if (!spiel.tiefeReihe || !spiel.tiefeReihe.length) {
+        spiel.tiefeReihe = gemischt([0.55, 0.72, 0.9, 1.08, 1.25, 1.35]);
+      }
+      tiefe = spiel.tiefeReihe.shift() + (Math.random() - 0.5) * 0.04;
+      tiefe = Math.max(0.5, Math.min(1.38, tiefe));
+    }
     var breite = typ.breite * F.skala * tiefe;
     var hoehe = typ.hoehe * F.skala * tiefe;
     var vonLinks = Math.random() < 0.5;
-    var yMin = Math.max(70, hoehe / 2 + 12);
-    var yMax = Math.min(F.hoehe * 0.58, F.deckungY - hoehe * 0.3);
-    if (yMax < yMin + 40) yMax = yMin + 40;
-    var laufend = typ.bewegung === "laufen" || typ.bewegung === "huepfen";
-    var grundY = laufend ? Math.max(yMin, F.deckungY - hoehe * 0.28) : (yMin + Math.random() * (yMax - yMin));
+    var yMin = Math.max(62, hoehe / 2 + 12);
+    var yMax = Math.min(F.hoehe * 0.6, F.deckungY - hoehe * 0.3);
+    if (yMax < yMin + 36) yMax = yMin + 36;
+    var tiefenAnteil = Math.max(0, Math.min(1, (tiefe - 0.55) / 0.8));
+    var tempoVar = 0.82 + Math.random() * 0.42;
+    var tiefenTempo = 0.78 + tiefenAnteil * 0.36;
     var z = {
       id: "z" + (++tick) + "_" + Math.round(Math.random() * 99999),
-      typName: typName || null,
+      typName: name,
       typ: typ,
+      verhalten: verhalten,
       x: vonLinks ? -breite / 2 : F.breite + breite / 2,
-      grundY: grundY,
-      y: grundY,
+      grundY: 0,
+      y: 0,
       breite: breite,
       hoehe: hoehe,
-      vx: (vonLinks ? 1 : -1) * typ.tempo * F.skala * tempoFaktor,
+      vx: (vonLinks ? 1 : -1) * typ.tempo * F.skala * tempoFaktor * tempoVar * tiefenTempo,
       t: 0,
       phase: Math.random() * Math.PI * 2,
       seed: Math.random() * 1000,
@@ -1032,6 +1159,9 @@
       hp: typ.hp || 1,
       maxHp: typ.hp || 1,
       blinken: 0,
+      wackeln: 0,
+      kbX: 0,
+      kbY: 0,
       entfernt: false,
       gold: Boolean(typ.gold),
       bonus: typ.bonus || null,
@@ -1040,9 +1170,83 @@
       wellen: Boolean(typ.wellen),
       bewegung: typ.bewegung || "fliegen",
       tiefe: tiefe,
+      tiefenAnteil: tiefenAnteil,
+      frameMs: 105 + Math.random() * 70,
+      bahn: "gerade",
+      ueberraschung: false,
+      sichtbar: true,
+      yMin: yMin,
+      yMax: yMax,
       zaehlt: !typ.bonus || typ.bonus === "gold"
     };
-    z.typName = typName || null;
+
+    if (verhalten === "busch" || verhalten === "deckung" || verhalten === "kopf") {
+      var spots = [0.07, 0.19, 0.32, 0.45, 0.57, 0.69, 0.81, 0.93];
+      var spot = spots[Math.floor(Math.random() * spots.length)];
+      z.x = Math.max(breite / 2 + 8, Math.min(F.breite - breite / 2 - 8, F.breite * spot + (Math.random() - 0.5) * F.breite * 0.04));
+      z.verdecktY = F.deckungY + hoehe * 0.62;
+      if (verhalten === "busch") {
+        z.sichtY = F.deckungY - hoehe * 0.16;
+        z.auf = 0.38; z.halt = 1.0 + Math.random() * 0.55; z.ab = 0.42;
+      } else if (verhalten === "deckung") {
+        z.sichtY = F.deckungY - hoehe * 0.1;
+        z.auf = 0.18; z.halt = 0.7 + Math.random() * 0.45; z.ab = 0.22;
+      } else {
+        z.sichtY = F.deckungY + hoehe * 0.04;
+        z.auf = 0.14; z.halt = 0.45 + Math.random() * 0.3; z.ab = 0.18;
+      }
+      z.grundY = z.sichtY;
+      z.y = z.verdecktY;
+      z.vx = 0;
+      z.richtung = Math.random() < 0.5 ? -1 : 1;
+      z.bahn = "deckung";
+      z.gesamt = z.auf + z.halt + z.ab;
+      z.sichtbar = false;
+      z.zaehlt = true;
+    } else if (verhalten === "ueberraschung") {
+      z.x = breite / 2 + 20 + Math.random() * Math.max(20, F.breite - breite - 40);
+      z.y = yMin + (yMax - yMin) * (0.15 + Math.random() * 0.55);
+      z.grundY = z.y;
+      z.sichtY = z.y;
+      z.verdecktY = z.y;
+      z.auf = 0.12; z.halt = 0.55 + Math.random() * 0.35; z.ab = 0.16;
+      z.gesamt = z.auf + z.halt + z.ab;
+      z.vx = 0;
+      z.richtung = Math.random() < 0.5 ? -1 : 1;
+      z.bahn = "ueberraschung";
+      z.ueberraschung = true;
+      z.punkte = Math.round((typ.punkte || 10) * 1.5);
+      z.zaehlt = true;
+      spiel.ringe.push({ x: z.x, y: z.y, t: 0, dauer: 0.45, farbe: "#fff0a8", groesse: breite * 0.7 });
+      partikelStoss(z.x, z.y, "sparkle", 5, 0.7, 0.8);
+    } else {
+      var laufend = typ.bewegung === "laufen" || typ.bewegung === "huepfen";
+      var yMitte = yMin + (yMax - yMin) * (0.12 + tiefenAnteil * 0.72);
+      var grundY = laufend
+        ? yMin + (yMax - yMin) * (0.35 + tiefenAnteil * 0.6)
+        : yMitte + (Math.random() - 0.5) * (yMax - yMin) * 0.22;
+      grundY = Math.max(yMin, Math.min(yMax, grundY));
+      z.grundY = grundY;
+      z.y = grundY;
+      if (typ.bewegung === "fliegen") {
+        if (typ.boss) {
+          z.bahn = "welle";
+        } else {
+          if (!spiel.bahnReihe || !spiel.bahnReihe.length) {
+            spiel.bahnReihe = gemischt(["welle", "gerade", "bogen", "diagonal"]);
+          }
+          z.bahn = spiel.bahnReihe.shift();
+        }
+      }
+      z.amp = (typ.wellen ? 34 + Math.random() * 34 : 8 + Math.random() * 10) * F.skala * (0.75 + tiefenAnteil * 0.35);
+      z.freq = 1.25 + Math.random() * 0.8;
+      z.bogenAmp = (30 + Math.random() * 45) * F.skala;
+      if (z.bahn === "diagonal") {
+        z.steig = (Math.random() < 0.5 ? -1 : 1) * (24 + Math.random() * 46) * F.skala;
+        z.grundY = z.steig < 0 ? yMax : yMin;
+        z.y = z.grundY;
+      }
+    }
     spiel.ziele.push(z);
     return z;
   }
@@ -1082,6 +1286,7 @@
     if (!spiel || !laeuft || pausiert || beendet) return;
     spiel.zeit += dt;
     spiel.recoil = Math.max(0, spiel.recoil - dt * 7);
+    if (spiel.ladeBlitz > 0) spiel.ladeBlitz = Math.max(0, spiel.ladeBlitz - dt);
     if (spiel.bossWarnung > 0) spiel.bossWarnung -= dt;
     if (spiel.schussCooldown > 0) spiel.schussCooldown = Math.max(0, spiel.schussCooldown - dt);
     if (spiel.comboTimer > 0) {
@@ -1154,19 +1359,49 @@
     for (var n = spiel.ziele.length - 1; n >= 0; n--) {
       var z = spiel.ziele[n];
       z.t += dt;
-      z.x += z.vx * dt;
       if (z.blinken > 0) z.blinken -= dt;
-      if (z.bewegung === "fliegen") {
-        z.y = z.grundY + (z.wellen ? Math.sin(z.t * 1.7 + z.phase) * Math.min(58, F.hoehe * 0.09) : Math.sin(z.t * 1.1 + z.phase) * 8);
-      } else if (z.bewegung === "huepfen") {
-        var h = Math.abs(Math.sin(z.t * 2.1 + z.phase));
-        z.y = z.grundY - h * Math.min(110, F.hoehe * 0.18);
-      } else if (z.bewegung === "schweben") {
-        z.y = z.grundY + Math.sin(z.t * 1.25 + z.phase) * 20;
-      } else if (z.bewegung === "laufen") {
-        z.y = z.grundY + Math.sin(z.t * 7 + z.phase) * 2;
+      if (z.wackeln > 0) z.wackeln -= dt;
+      var weg = false;
+      if (z.verhalten === "busch" || z.verhalten === "deckung" || z.verhalten === "kopf") {
+        if (z.t < z.auf) {
+          var q = z.t / z.auf;
+          q = 1 - Math.pow(1 - q, 3);
+          z.y = z.verdecktY + (z.sichtY - z.verdecktY) * q;
+        } else if (z.t < z.auf + z.halt) {
+          z.y = z.sichtY + Math.sin((z.t - z.auf) * 5 + z.phase) * Math.min(3, z.hoehe * 0.02);
+        } else if (z.t < z.gesamt) {
+          var q2 = Math.min(1, (z.t - z.auf - z.halt) / z.ab);
+          q2 = q2 * q2;
+          z.y = z.sichtY + (z.verdecktY - z.sichtY) * q2;
+        } else {
+          weg = true;
+        }
+        z.sichtbar = (z.y - z.hoehe * 0.5) < F.deckungY - 4;
+      } else if (z.verhalten === "ueberraschung") {
+        z.sichtbar = z.t < z.gesamt;
+        if (z.t >= z.gesamt) weg = true;
+      } else {
+        z.x += z.vx * dt + z.kbX * dt;
+        z.kbX *= Math.pow(0.002, dt);
+        if (z.bewegung === "fliegen") {
+          if (z.bahn === "welle") z.y = z.grundY + Math.sin(z.t * z.freq + z.phase) * z.amp;
+          else if (z.bahn === "bogen") z.y = z.grundY - Math.sin(Math.min(Math.PI, z.t * 0.85 + z.phase * 0.15)) * z.bogenAmp;
+          else if (z.bahn === "diagonal") z.y = Math.max(z.yMin, Math.min(z.yMax, z.grundY + z.steig * z.t));
+          else z.y = z.grundY + Math.sin(z.t * 1.1 + z.phase) * 6;
+        } else if (z.bewegung === "huepfen") {
+          var h = Math.abs(Math.sin(z.t * 2.1 + z.phase));
+          z.y = z.grundY - h * Math.min(110, F.hoehe * 0.18) * (0.7 + z.tiefenAnteil * 0.4);
+        } else if (z.bewegung === "schweben") {
+          z.y = z.grundY + Math.sin(z.t * 1.25 + z.phase) * 20;
+        } else if (z.bewegung === "laufen") {
+          z.y = z.grundY + Math.sin(z.t * 7 + z.phase) * 2;
+        }
+        z.y += z.kbY;
+        z.kbY *= Math.pow(0.002, dt);
+        z.sichtbar = true;
+        if (z.x < -z.breite * 1.5 || z.x > F.breite + z.breite * 1.5) weg = true;
       }
-      if (z.x < -z.breite * 1.5 || z.x > F.breite + z.breite * 1.5) {
+      if (weg) {
         if (z.boss) spiel.bossAktiv = false;
         if (z.boss || z.bonus === "munition" || z.bonus === "multiplikator") {
           if (z.boss) spiel.letzterBoss = spiel.zeit;
@@ -1175,7 +1410,7 @@
           spiel.comboTimer = 0;
           if (spiel.modusId === "endlos") {
             spiel.leben--;
-            partikelStoss(z.x, z.y, "rauch", 4, 0.5, 0.8);
+            partikelStoss(z.x, Math.min(z.y, F.deckungY), "rauch", 4, 0.5, 0.8);
           }
         }
         spiel.ziele.splice(n, 1);
@@ -1205,6 +1440,19 @@
     for (var s = spiel.spuren.length - 1; s >= 0; s--) {
       spiel.spuren[s].leben -= dt;
       if (spiel.spuren[s].leben <= 0) spiel.spuren.splice(s, 1);
+    }
+    for (var a = spiel.abgaenge.length - 1; a >= 0; a--) {
+      var ab = spiel.abgaenge[a];
+      ab.t += dt;
+      ab.x += ab.vx * dt;
+      ab.y += ab.vy * dt;
+      ab.vy += 420 * dt;
+      ab.dreh += ab.drehGeschw * dt;
+      if (ab.t >= ab.dauer) spiel.abgaenge.splice(a, 1);
+    }
+    for (var r = spiel.ringe.length - 1; r >= 0; r--) {
+      spiel.ringe[r].t += dt;
+      if (spiel.ringe[r].t >= spiel.ringe[r].dauer) spiel.ringe.splice(r, 1);
     }
   }
 
@@ -1284,6 +1532,12 @@
     return true;
   }
 
+  function rundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+    else ctx.rect(x, y, w, h);
+  }
+
   function zeichneSzene(now) {
     if (!ctx || !spiel) return;
     var w = spiel.welt;
@@ -1297,12 +1551,20 @@
       ctx.fillRect(0, 0, F.breite, F.hoehe);
     }
 
+    /* Licht, Dunst und schwebende Partikel für Tiefe und Atmosphäre */
+    zeichneAtmosphaere();
+
     /* Umlaufende Atmosphäre hinter den Zielen */
     zeichneAmbiente();
 
-    /* Ziele */
-    var ziele = spiel.ziele.slice().sort(function (a, b) { return a.grundY - b.grundY; });
+    /* Ziele: weit entfernte zuerst, nahe Ziele überdecken sie */
+    var ziele = spiel.ziele.slice().sort(function (a, b) {
+      return (a.tiefe - b.tiefe) || (a.grundY - b.grundY);
+    });
     ziele.forEach(function (z) { zeichneZiel(z, now); });
+
+    /* Abschussreaktionen fallen hinter die Deckung */
+    zeichneAbgaenge();
 
     /* Vordergrund (Deckung) */
     var fg = I.lader.bild(w.vordergrund);
@@ -1313,6 +1575,7 @@
       ctx.drawImage(fg, -F.breite * 0.02, F.deckungY - 2, F.breite * 1.04, fh);
     }
 
+    zeichneRinge();
     zeichneSpuren();
     zeichnePartikel();
     zeichneTexte();
@@ -1323,30 +1586,154 @@
     if (spiel.modusId === "endlos" && spiel.leben <= 0 && !beendet) zeichneEndeHinweis();
   }
 
+  function zeichneAtmosphaere() {
+    var t = spiel.zeit;
+    var id = spiel.weltId;
+    ctx.save();
+    var gradKey = id + ":" + Math.round(F.breite) + "x" + Math.round(F.hoehe);
+    var gradCache = atmoGrad[gradKey];
+    if (!gradCache) {
+      gradCache = {};
+      if (id === "normal") {
+        var gsx = F.breite * 0.84, gsy = F.hoehe * 0.12;
+        gradCache.grad = ctx.createRadialGradient(gsx, gsy, 0, gsx, gsy, F.breite * 0.75);
+        gradCache.grad.addColorStop(0, "rgba(255,244,190,.20)");
+        gradCache.grad.addColorStop(0.45, "rgba(255,230,150,.06)");
+        gradCache.grad.addColorStop(1, "rgba(255,230,150,0)");
+      } else if (id === "buben") {
+        var gmx = F.breite * 0.81, gmy = F.hoehe * 0.17;
+        gradCache.grad = ctx.createRadialGradient(gmx, gmy, 0, gmx, gmy, F.breite * 0.55);
+        gradCache.grad.addColorStop(0, "rgba(220,230,255,.16)");
+        gradCache.grad.addColorStop(0.5, "rgba(150,180,220,.05)");
+        gradCache.grad.addColorStop(1, "rgba(150,180,220,0)");
+      } else {
+        gradCache.grad = ctx.createLinearGradient(0, 0, F.breite, F.hoehe);
+        gradCache.grad.addColorStop(0, "rgba(255,190,225,.10)");
+        gradCache.grad.addColorStop(0.5, "rgba(190,220,255,.05)");
+        gradCache.grad.addColorStop(1, "rgba(255,235,170,.10)");
+      }
+      atmoGrad[gradKey] = gradCache;
+    }
+    if (id === "normal") {
+      var sx = F.breite * 0.84, sy = F.hoehe * 0.12;
+      ctx.fillStyle = gradCache.grad;
+      ctx.fillRect(0, 0, F.breite, F.hoehe);
+      ctx.globalAlpha = 0.07;
+      ctx.fillStyle = "#fff3c4";
+      for (var i = 0; i < 3; i++) {
+        var off = Math.sin(t * 0.18 + i * 1.7) * 18;
+        ctx.beginPath();
+        ctx.moveTo(sx + off, sy);
+        ctx.lineTo(sx - F.breite * 0.55 + off + i * F.breite * 0.18, F.hoehe);
+        ctx.lineTo(sx - F.breite * 0.38 + off + i * F.breite * 0.18, F.hoehe);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = "#fff6c8";
+      for (var p = 0; p < 14; p++) {
+        var px = ((p * 137.5 + t * (8 + (p % 4) * 3)) % (F.breite + 40)) - 20;
+        var py = (p * 83.7 + Math.sin(t * 0.6 + p) * 18) % (F.hoehe * 0.72) + 20;
+        ctx.globalAlpha = 0.18 + 0.12 * Math.sin(t * 1.3 + p);
+        ctx.beginPath();
+        ctx.arc(px, py, 1.4 + (p % 3) * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (id === "buben") {
+      ctx.fillStyle = gradCache.grad;
+      ctx.fillRect(0, 0, F.breite, F.hoehe);
+      ctx.fillStyle = "#9fc3c0";
+      for (var f = 0; f < 4; f++) {
+        var fx = ((t * (10 + f * 4) + f * F.breite * 0.31) % (F.breite + 300)) - 150;
+        ctx.globalAlpha = 0.05 + f * 0.012;
+        ctx.beginPath();
+        ctx.ellipse(fx, F.deckungY - 40 - f * 28, F.breite * 0.28, 26 + f * 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#d8f08a";
+      for (var q = 0; q < 10; q++) {
+        var qx = ((q * 191 + Math.sin(t * 0.5 + q) * 30 + t * 6) % (F.breite + 20)) - 10;
+        var qy = F.hoehe * 0.35 + ((q * 67) % (F.hoehe * 0.38)) + Math.sin(t * 1.1 + q) * 12;
+        ctx.globalAlpha = 0.25 + 0.25 * Math.sin(t * 2 + q);
+        ctx.beginPath();
+        ctx.arc(qx, qy, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = gradCache.grad;
+      ctx.fillRect(0, 0, F.breite, F.hoehe);
+      ctx.fillStyle = "#fff6c8";
+      for (var s = 0; s < 16; s++) {
+        var sx2 = ((s * 149 + t * (7 + (s % 3) * 4)) % (F.breite + 30)) - 15;
+        var sy2 = (s * 97 + Math.sin(t * 0.7 + s * 1.3) * 22) % (F.hoehe * 0.75) + 15;
+        ctx.globalAlpha = 0.25 + 0.25 * Math.sin(t * 1.6 + s);
+        ctx.beginPath();
+        ctx.arc(sx2, sy2, 1.2 + (s % 3) * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   function zeichneZiel(z, now) {
     var frames = z.typ.dateien || [];
-    var bild = frames.length ? I.lader.bild(frames[Math.floor(now / 135 + z.seed) % frames.length]) : null;
+    var bild = frames.length ? I.lader.bild(frames[Math.floor(now / (z.frameMs || 135) + z.seed) % frames.length]) : null;
     var w = z.breite;
     var h = z.hoehe;
     var x = z.x;
     var y = z.y;
-    if (z.grundY + h * 0.2 > F.deckungY) {
+    var istVersteck = z.verhalten === "busch" || z.verhalten === "deckung" || z.verhalten === "kopf";
+    if (!istVersteck) {
       ctx.save();
-      ctx.fillStyle = "rgba(0,0,0,.16)";
+      ctx.fillStyle = "rgba(0,0,0," + (0.08 + z.tiefenAnteil * 0.1).toFixed(3) + ")";
       ctx.beginPath();
-      ctx.ellipse(x, z.grundY + h * 0.32, w * 0.36, h * 0.08, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, Math.min(F.hoehe - 4, z.grundY + h * 0.36), w * 0.34, h * 0.075, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
     ctx.save();
+    if (istVersteck) {
+      /* Hervorschauende Ziele werden sauber an der Deckungskante beschnitten. */
+      ctx.beginPath();
+      ctx.rect(0, 0, F.breite, F.deckungY + 2);
+      ctx.clip();
+    }
     ctx.translate(x, y);
-    if (z.vx < 0) ctx.scale(-1, 1);
-    var neigung = z.bewegung === "fliegen" ? Math.sin(z.t * 2.2 + z.phase) * 0.08 : Math.sin(z.t * 5 + z.phase) * 0.03;
+    var sk = 1;
+    var alpha = 0.84 + 0.16 * z.tiefenAnteil;
+    if (z.verhalten === "ueberraschung") {
+      if (z.t < z.auf) {
+        var qa = z.t / z.auf;
+        sk = 0.25 + 0.75 * (1 - Math.pow(1 - qa, 3));
+      } else if (z.t > z.auf + z.halt) {
+        var qb = Math.min(1, (z.t - z.auf - z.halt) / z.ab);
+        sk = 1 - 0.72 * qb * qb;
+        alpha *= 1 - qb * 0.65;
+      }
+    }
+    ctx.scale(sk, sk);
+    var flip = z.vx < 0 || (z.vx === 0 && z.richtung < 0);
+    if (flip) ctx.scale(-1, 1);
+    var neigung;
+    if (istVersteck) {
+      neigung = Math.sin(z.t * 3 + z.phase) * 0.045 + (z.wackeln > 0 ? Math.sin(z.wackeln * 42) * 0.14 : 0);
+    } else if (z.verhalten === "ueberraschung") {
+      neigung = Math.sin(z.t * 14 + z.phase) * 0.05;
+    } else if (z.bewegung === "fliegen") {
+      neigung = Math.sin(z.t * 2.2 + z.phase) * 0.08;
+      if (z.bahn === "diagonal" && z.steig) neigung += Math.atan2(z.steig, Math.abs(z.vx) || 100) * 0.35;
+    } else {
+      neigung = Math.sin(z.t * 5 + z.phase) * 0.03;
+    }
     ctx.rotate(neigung);
-    if (z.blinken > 0) ctx.globalAlpha = 0.55 + Math.sin(z.blinken * 80) * 0.25;
-    if (z.gold || z.bonus === "multiplikator" || z.boss) {
-      ctx.shadowColor = z.gold ? "#ffe58a" : (z.boss ? "#ff8a6a" : spiel.welt.farben.akzent);
-      ctx.shadowBlur = z.gold ? 24 : 14;
+    if (z.bewegung === "huepfen" && !istVersteck) {
+      var sq = Math.sin(z.t * 4.2 + z.phase) * 0.035;
+      ctx.scale(1 + sq, 1 - sq);
+    }
+    if (z.blinken > 0) alpha *= 0.55 + Math.sin(z.blinken * 80) * 0.25;
+    ctx.globalAlpha = Math.max(0.15, Math.min(1, alpha));
+    if (z.gold || z.bonus === "multiplikator" || z.boss || z.ueberraschung) {
+      ctx.shadowColor = z.gold || z.ueberraschung ? "#ffe58a" : (z.boss ? "#ff8a6a" : spiel.welt.farben.akzent);
+      ctx.shadowBlur = z.gold || z.ueberraschung ? 24 : 14;
     }
     if (bild && bild.naturalWidth) {
       ctx.drawImage(bild, -w / 2, -h / 2, w, h);
@@ -1359,13 +1746,53 @@
       var p = Math.max(0, z.hp / z.maxHp);
       ctx.save();
       ctx.fillStyle = "rgba(8,12,10,.72)";
-      ctx.beginPath();
-      ctx.roundRect ? ctx.roundRect(b.x, b.y - 14, b.w, 7, 4) : ctx.rect(b.x, b.y - 14, b.w, 7);
+      rundRect(b.x, b.y - 14, b.w, 7, 4);
       ctx.fill();
       ctx.fillStyle = p > 0.35 ? "#8ee36f" : "#ff8a6a";
       ctx.fillRect(b.x + 1, b.y - 13, Math.max(0, (b.w - 2) * p), 5);
       ctx.restore();
     }
+  }
+
+  function zeichneAbgaenge() {
+    spiel.abgaenge.forEach(function (ab) {
+      var p = Math.min(1, ab.t / ab.dauer);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - p);
+      ctx.translate(ab.x, ab.y);
+      ctx.rotate(ab.dreh);
+      var sk = 1 - 0.12 * p;
+      ctx.scale(sk, sk);
+      if (ab.bild && ab.bild.naturalWidth) {
+        ctx.drawImage(ab.bild, -ab.breite / 2, -ab.hoehe / 2, ab.breite, ab.hoehe);
+      } else {
+        ctx.fillStyle = ab.farbe;
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.min(ab.breite, ab.hoehe) * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+  }
+
+  function zeichneRinge() {
+    spiel.ringe.forEach(function (r) {
+      var p = Math.min(1, r.t / r.dauer);
+      var rad = r.groesse * (0.35 + p * 0.95);
+      ctx.save();
+      ctx.globalAlpha = (1 - p) * 0.8;
+      ctx.strokeStyle = r.farbe;
+      ctx.lineWidth = Math.max(1.5, 5 * (1 - p));
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, rad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = (1 - p) * 0.28;
+      ctx.fillStyle = r.farbe;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, rad * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
   }
 
   function zeichneAmbiente() {
@@ -1436,24 +1863,112 @@
     var zielX = Math.max(0, Math.min(F.breite, zeiger.x));
     var zielY = Math.max(0, Math.min(F.hoehe, zeiger.y));
     var gunX = F.breite * 0.5;
-    var gunY = F.hoehe - 4;
-    var winkel = Math.atan2(zielY - gunY, zielX - gunX);
-    if (winkel > Math.PI / 2) winkel = Math.PI / 2;
-    if (winkel < -Math.PI / 2) winkel = -Math.PI / 2;
+    var gunY = F.hoehe - 2;
+    /* Der Drehpunkt sitzt am Griff unten in der Mitte. Der Zielpunkt wird
+       höchstens auf die Höhe des Drehpunkts begrenzt, damit die Waffe am
+       unteren Rand nicht kopfüber kippt. Nach links und rechts dreht sie
+       ohne Begrenzung bis an den Bildschirmrand. */
+    var dy = Math.min(zielY - gunY, -2);
+    var winkel = Math.atan2(dy, zielX - gunX);
+    spiel.winkel = winkel;
+    spiel.waffenPosition = { x: gunX, y: gunY };
+    var ladeP = spiel.nachladen
+      ? 1 - Math.max(0, spiel.nachladeTimer) / Math.max(0.01, spiel.nachladeDauer || w.nachladezeit)
+      : 0;
+    ladeP = Math.max(0, Math.min(1, ladeP));
+    var ladeNeigung = spiel.nachladen ? Math.sin(Math.PI * ladeP) * 0.26 : 0;
+    var rueck = spiel.recoil * 22;
+    var px = gunX - Math.cos(winkel) * rueck;
+    var py = gunY - Math.sin(winkel) * rueck;
+    var pivotX = breite * 0.36;
+    var pivotY = hoehe * 0.59;
     ctx.save();
-    ctx.translate(gunX - Math.cos(winkel) * spiel.recoil * 20, gunY - Math.sin(winkel) * spiel.recoil * 20);
-    ctx.rotate(winkel);
-    if (img && img.naturalWidth) ctx.drawImage(img, -breite * 0.22, -hoehe / 2, breite, hoehe);
-    ctx.restore();
-    if (spiel.recoil > 0.25) {
-      var mx = gunX + Math.cos(winkel) * breite * 0.55;
-      var my = gunY + Math.sin(winkel) * breite * 0.55;
+    ctx.translate(px, py);
+    ctx.rotate(winkel + ladeNeigung);
+    if (img && img.naturalWidth) {
+      ctx.drawImage(img, -pivotX, -pivotY, breite, hoehe);
+    } else {
+      zeichnePlatzhalter(-pivotX, -pivotY, breite, hoehe, w.farbe);
+    }
+    if (spiel.nachladen) {
+      /* Passende Nachladeanimation: Magazin fährt aus dem Griff und zurück,
+         bei der Doppelläufigen wandert eine Patrone ins Patronenlager. */
+      var aus = Math.sin(Math.PI * ladeP);
       ctx.save();
-      ctx.globalAlpha = spiel.recoil * 0.8;
+      if (w.id === "schrot") {
+        ctx.translate(breite * 0.16, -hoehe * 0.02 + aus * hoehe * 0.38);
+        ctx.fillStyle = "#d9853f";
+        ctx.strokeStyle = "#5a2f16";
+        ctx.lineWidth = 2;
+        rundRect(-breite * 0.035, -hoehe * 0.09, breite * 0.07, hoehe * 0.18, 4);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.translate(breite * 0.16, -hoehe * 0.02 + aus * hoehe * 0.62);
+        ctx.fillStyle = w.id === "bonus" ? "#d6a6ff" : "#3b4650";
+        ctx.strokeStyle = "rgba(0,0,0,.45)";
+        ctx.lineWidth = 2;
+        var mw = breite * 0.075, mh = hoehe * 0.24;
+        rundRect(-mw / 2, 0, mw, mh, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,.35)";
+        ctx.fillRect(-mw / 2 + 2, mh * 0.2, mw - 4, 2);
+      }
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = 0.22 + 0.24 * Math.sin(ladeP * Math.PI);
+      ctx.strokeStyle = w.farbe;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(pivotX, pivotY, breite * 0.18, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+    if (spiel.recoil > 0.25 && !spiel.nachladen) {
+      var lx = breite * 0.55, ly = -hoehe * 0.24;
+      var mx = px + lx * Math.cos(winkel) - ly * Math.sin(winkel);
+      var my = py + lx * Math.sin(winkel) + ly * Math.cos(winkel);
+      ctx.save();
+      ctx.globalAlpha = spiel.recoil * 0.85;
       ctx.fillStyle = "#fff2b0";
       ctx.beginPath();
-      ctx.arc(mx, my, 5 + spiel.recoil * 9, 0, Math.PI * 2);
+      ctx.arc(mx, my, 5 + spiel.recoil * 10, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = "rgba(255,180,80,.8)";
+      ctx.beginPath();
+      ctx.arc(mx, my, 3 + spiel.recoil * 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    if (spiel.nachladen) {
+      var bw = Math.min(190, Math.max(120, F.breite * 0.2));
+      var bh = 10;
+      var bx = gunX - bw / 2;
+      var by = F.hoehe - 74;
+      ctx.save();
+      ctx.fillStyle = "rgba(6,14,11,.78)";
+      rundRect(bx - 8, by - 24, bw + 16, bh + 34, 9);
+      ctx.fill();
+      ctx.fillStyle = "#fff5dc";
+      ctx.font = "700 " + Math.max(10, Math.min(14, F.breite * 0.014)) + "px 'Atkinson Hyperlegible',Segoe UI,sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("NACHLADEN " + Math.round(ladeP * 100) + " %", gunX, by - 8);
+      ctx.fillStyle = "rgba(255,255,255,.16)";
+      rundRect(bx, by, bw, bh, 5);
+      ctx.fill();
+      ctx.fillStyle = w.farbe;
+      rundRect(bx, by, Math.max(4, bw * ladeP), bh, 5);
+      ctx.fill();
+      ctx.restore();
+    } else if (spiel.ladeBlitz > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, spiel.ladeBlitz / 0.25);
+      ctx.fillStyle = "#bdf3d0";
+      ctx.font = "700 " + Math.max(11, Math.min(15, F.breite * 0.015)) + "px 'Atkinson Hyperlegible',Segoe UI,sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("GELADEN", gunX, F.hoehe - 78);
       ctx.restore();
     }
   }
@@ -1478,7 +1993,7 @@
     ctx.arc(x, y, 2.4, 0, Math.PI * 2);
     ctx.fill();
     if (spiel.nachladen) {
-      var p = 1 - Math.max(0, spiel.nachladeTimer) / Math.max(0.01, aktuelleWaffe().nachladezeit);
+      var p = 1 - Math.max(0, spiel.nachladeTimer) / Math.max(0.01, spiel.nachladeDauer || aktuelleWaffe().nachladezeit);
       ctx.strokeStyle = w.farbe;
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -1539,6 +2054,8 @@
       el.hudCombo.textContent = "x1";
       el.hudLeben.textContent = "–";
       el.hudMunition.textContent = "–";
+      el.hudMunition.classList.remove("laedt");
+      if (el.hudLadebalken) el.hudLadebalken.hidden = true;
       el.hudWaffe.textContent = "–";
       el.hudMulti.textContent = "×1";
       el.hudZiel.textContent = "Bereit";
@@ -1551,8 +2068,21 @@
     if (spiel.modusId === "endlos") el.hudLeben.textContent = "♥".repeat(Math.max(0, spiel.leben));
     else if (spiel.modusId === "level") el.hudLeben.textContent = "LV " + spiel.level;
     else el.hudLeben.textContent = "–";
-    if (spiel.nachladen) el.hudMunition.textContent = "NACHLADEN " + Math.max(0, spiel.nachladeTimer).toFixed(1);
-    else el.hudMunition.textContent = spiel.magazin + " / " + spiel.reserve;
+    var ladeP = 0;
+    if (spiel.nachladen) {
+      ladeP = 1 - Math.max(0, spiel.nachladeTimer) / Math.max(0.01, spiel.nachladeDauer || spiel.waffe.nachladezeit);
+      ladeP = Math.max(0, Math.min(1, ladeP));
+      el.hudMunition.textContent = "NACHLADEN " + Math.round(ladeP * 100) + " %";
+      el.hudMunition.classList.add("laedt");
+      if (el.hudLadebalken) {
+        el.hudLadebalken.hidden = false;
+        if (el.hudLadebalkenFuell) el.hudLadebalkenFuell.style.width = Math.round(ladeP * 100) + "%";
+      }
+    } else {
+      el.hudMunition.textContent = spiel.magazin + " / " + spiel.reserve;
+      el.hudMunition.classList.remove("laedt");
+      if (el.hudLadebalken) el.hudLadebalken.hidden = true;
+    }
     el.hudWaffe.textContent = spiel.waffe.name;
     el.hudMulti.textContent = "×" + spiel.multi;
     if (spiel.modusId === "level") el.hudZiel.textContent = "Level " + spiel.level + " · " + spiel.fortschritt + "/" + spiel.quota;
@@ -1573,7 +2103,12 @@
     });
     if (el.nachladenKnopf) {
       el.nachladenKnopf.classList.toggle("aktiv", spiel.nachladen);
-      el.nachladenKnopf.textContent = spiel.nachladen ? "Lädt…" : "Nachladen";
+      if (spiel.nachladen) {
+        var lp = 1 - Math.max(0, spiel.nachladeTimer) / Math.max(0.01, spiel.nachladeDauer || spiel.waffe.nachladezeit);
+        el.nachladenKnopf.textContent = "Lädt " + Math.round(Math.max(0, Math.min(1, lp)) * 100) + " %";
+      } else {
+        el.nachladenKnopf.textContent = "Nachladen";
+      }
     }
   }
 
@@ -1698,10 +2233,12 @@
     if (s) {
       extras = s.ziele.map(function (z) {
         return {
-          x: z.x, y: z.y, type: z.typName || z.typ.name,
+          id: z.id, x: z.x, y: z.y, type: z.typName || z.typ.name,
           name: z.typ.name, breite: z.breite, hoehe: z.hoehe,
           hp: z.hp, maxHp: z.maxHp, boss: z.boss, bonus: z.bonus,
-          gold: z.gold, punkte: z.punkte
+          gold: z.gold, punkte: z.punkte,
+          verhalten: z.verhalten, tiefe: z.tiefe, sichtbar: z.sichtbar,
+          bahn: z.bahn, ueberraschung: z.ueberraschung, richtung: z.richtung
         };
       });
     }
@@ -1722,6 +2259,9 @@
       waffe: s ? s.waffeId : auswahl.waffe,
       munition: s ? { magazin: s.magazin, reserve: s.reserve } : { magazin: 0, reserve: 0 },
       nachladen: s ? s.nachladen : false,
+      nachladeFortschritt: s && s.nachladen ? Math.max(0, Math.min(1, 1 - s.nachladeTimer / Math.max(0.01, s.nachladeDauer || s.waffe.nachladezeit))) : 0,
+      waffenWinkel: s ? s.winkel : -Math.PI / 2,
+      waffenPosition: s ? { x: s.waffenPosition.x, y: s.waffenPosition.y } : { x: 0, y: 0 },
       combo: s ? s.combo : 0,
       besteCombo: s ? s.besteCombo : 0,
       leben: s ? s.leben : 0,

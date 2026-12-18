@@ -131,6 +131,7 @@ button { font: inherit; }
 .knopf--start span { font-size: 28px; line-height: .6; }
 .knopf--start:hover { filter: brightness(1.06); }
 .knopf--nachladen { flex: 0 0 auto; min-width: 104px; min-height: 48px; font-size: 12px; }
+.knopf--nachladen.aktiv { border-color: var(--akzent); background: color-mix(in srgb, var(--panel) 58%, var(--akzent)); color: #fff8e3; box-shadow: 0 0 0 1px var(--akzent), inset 0 1px 0 #ffffff22; }
 
 /* ------------------------------------------------------------------ App */
 .app { min-height: 0; position: relative; }
@@ -380,7 +381,11 @@ button { font: inherit; }
 .hud-block strong { display: block; color: var(--hell); font-size: 14px; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .hud-block--zeit strong { color: var(--akzent); }
 .hud-block--combo strong, .hud-block--multi strong { color: #ffd978; }
-.hud-block--munition strong { color: #bdf3d0; }
+.hud-block--munition { min-width: 96px; }
+.hud-block--munition strong { color: #bdf3d0; white-space: nowrap; }
+.hud-block--munition strong.laedt { color: #ffe08a; font-size: 11px; letter-spacing: 0; }
+.hud-ladebalken { display: block; height: 4px; margin-top: 2px; border-radius: 3px; background: #ffffff1f; overflow: hidden; }
+.hud-ladebalken i { display: block; height: 100%; width: 0%; border-radius: 3px; background: linear-gradient(90deg, var(--akzent), #bdf3d0); transition: width .08s linear; }
 .hud-block--waffe { min-width: 75px; }
 .hud-block--waffe strong { font-size: 11px; }
 .hud-block--ziel { min-width: 84px; margin-right: auto; }
@@ -555,6 +560,8 @@ button { font: inherit; }
   .hud-block--waffe, .hud-block--multi, .hud-block--leben { display: none; }
   .hud-block--zeit, .hud-block--punkte, .hud-block--combo, .hud-block--munition { border-right: 1px solid var(--linie); }
   .hud-block--munition { border-right: 0; }
+  .hud-block--munition strong.laedt { font-size: 8.5px; letter-spacing: -0.02em; }
+  .hud-ladebalken { height: 3px; margin-top: 1px; }
   .hud-block--ziel { grid-column: 1 / 3; grid-row: 2; margin: 0; border-right: 0; }
   .hud-block--ziel strong { font-size: 9px; }
   .hud-knoepfe { grid-column: 3 / 5; grid-row: 2; margin: 0; justify-content: flex-end; }

@@ -36,6 +36,148 @@ func TestChicagoWert(t *testing.T) {
 	}
 }
 
+// Alle 216 Würfelkombinationen: Wert, Chic und Drilling folgen den
+// bestehenden Chicago-Regeln. Drillinge haben keinen Zusatzbonus; drei
+// Einser (Chic) sind mit 300 der höchste Wert.
+func TestChicagoAlleWuerfel(t *testing.T) {
+	for a := 1; a <= 6; a++ {
+		for b := 1; b <= 6; b++ {
+			for c := 1; c <= 6; c++ {
+				w := []int{a, b, c}
+				want := 0
+				for _, x := range w {
+					switch x {
+					case 1:
+						want += 100
+					case 6:
+						want += 60
+					default:
+						want += x
+					}
+				}
+				if got := chAutoWert(w); got != want {
+					t.Fatalf("Wert von %v = %d, erwartet %d", w, got, want)
+				}
+				if got := chIstChic(w); got != (a == 1 && b == 1 && c == 1) {
+					t.Fatalf("Chic von %v = %v", w, got)
+				}
+			}
+		}
+	}
+	drillinge := map[int]int{1: 300, 2: 6, 3: 9, 4: 12, 5: 15, 6: 180}
+	for auge, want := range drillinge {
+		if got := chAutoWert([]int{auge, auge, auge}); got != want {
+			t.Fatalf("Drilling %d = %d, erwartet %d", auge, got, want)
+		}
+	}
+	if chAutoWert([]int{1, 1, 1}) != chHoechstwert {
+		t.Fatalf("Chic ist nicht der höchste Wert: %d", chAutoWert([]int{1, 1, 1}))
+	}
+}
+
+// Neuer Ein-Klick-Weg: markierte Würfel werden mit dem Weiterwürfeln in
+// einem Schritt gesichert, danach wird mit den übrigen neu gewürfelt.
+func TestChicagoWurfMitAuswahl(t *testing.T) {
+	room := chicagoTestTisch(t, botSchwer)
+	g := room.Chicago
+	g.Current = 0
+	g.Wer = g.Players[0].ID
+	g.Players[0].Wuerfe = 1
+	g.Wuerfel = []int{1, 6, 5}
+	if status, meldung := chicagoAktion(room, "mensch", "wurf", []int{0, 1}, nil); meldung != "" {
+		t.Fatalf("wurf mit Auswahl: %d %s", status, meldung)
+	}
+	p := g.Players[0]
+	if len(p.Halten) != 2 || p.Halten[0] != 1 || p.Halten[1] != 6 {
+		t.Fatalf("gesicherte Würfel: %v", p.Halten)
+	}
+	if len(g.Wuerfel) != 1 || p.Wuerfe != 2 || p.Fertig {
+		t.Fatalf("nach dem Weiterwürfeln: %s", chicagoTestLage(g))
+	}
+	if g.Current != 0 || g.Status != "active" {
+		t.Fatalf("Spielerwechsel zu früh: %s", chicagoTestLage(g))
+	}
+	// Letzten Würfel markieren und weiterwürfeln: drei gesichert = Zug endet.
+	letzte := g.Wuerfel[0]
+	if status, meldung := chicagoAktion(room, "mensch", "wurf", []int{0}, nil); meldung != "" {
+		t.Fatalf("wurf mit letzter Auswahl: %d %s", status, meldung)
+	}
+	p = g.Players[0]
+	if !p.Fertig || p.Wert != chAutoWert([]int{1, 6, letzte}) {
+		t.Fatalf("Abschluss mit drei gesicherten: %s", chicagoTestLage(g))
+	}
+	if len(g.Wuerfel) != 0 || p.Wuerfe != 2 {
+		t.Fatalf("kein neuer Wurf nach drei gesicherten Würfeln: %s", chicagoTestLage(g))
+	}
+	if g.Current == 0 {
+		t.Fatalf("Spielerwechsel fehlt: %s", chicagoTestLage(g))
+	}
+}
+
+func TestChicagoWurfDreiAuswahlEndet(t *testing.T) {
+	room := chicagoTestTisch(t, botSchwer)
+	g := room.Chicago
+	g.Current = 0
+	g.Wer = g.Players[0].ID
+	g.Players[0].Wuerfe = 1
+	g.Wuerfel = []int{2, 3, 4}
+	if status, meldung := chicagoAktion(room, "mensch", "wurf", []int{0, 1, 2}, nil); meldung != "" {
+		t.Fatalf("wurf mit drei markierten: %d %s", status, meldung)
+	}
+	p := g.Players[0]
+	if !p.Fertig || p.Wert != 9 || len(p.Halten) != 3 || p.Wuerfe != 1 {
+		t.Fatalf("drei gesicherte beenden den Zug: %s", chicagoTestLage(g))
+	}
+	if len(g.Wuerfel) != 0 || g.Wurfzahl != 1 || g.Current == 0 {
+		t.Fatalf("nach drei gesicherten: %s", chicagoTestLage(g))
+	}
+}
+
+func TestChicagoWurfAuswahlOhneWurf(t *testing.T) {
+	room := chicagoTestTisch(t, botSchwer)
+	g := room.Chicago
+	g.Current = 0
+	g.Players[0].Wuerfe = 1
+	g.Wuerfel = []int{1, 2, 3}
+	g.Wer = ""
+	if status, meldung := chicagoAktion(room, "mensch", "wurf", []int{0}, nil); meldung == "" || status != http.StatusConflict {
+		t.Fatalf("Auswahl ohne eigenen Wurf: %d %q", status, meldung)
+	}
+}
+
+func TestChicagoHTTPWurfMitAuswahl(t *testing.T) {
+	code := "CHWA"
+	mu.Lock()
+	rooms[code] = &Room{
+		Code: code, Created: time.Now(),
+		Players: map[string]Player{
+			"a": {Name: "Anna", Last: time.Now(), LastAction: time.Now()},
+			"b": {Name: "Ben", Last: time.Now(), LastAction: time.Now()},
+		},
+		Messages: []Message{}, Mutes: map[string]time.Time{}, MsgTimes: map[string][]time.Time{},
+	}
+	game := chTestSpiel()
+	game.Status = "active"
+	game.Current = 0
+	game.Wer = "a"
+	game.Players[0].Wuerfe = 1
+	game.Wuerfel = []int{1, 6, 5}
+	rooms[code].Chicago = game
+	mu.Unlock()
+	defer func() { mu.Lock(); delete(rooms, code); mu.Unlock() }()
+
+	roh, _ := json.Marshal(map[string]any{"id": "a", "indizes": []int{0, 1}})
+	req := httptest.NewRequest(http.MethodPost, "/api/chicago?room="+code+"&action=wurf", strings.NewReader(string(roh)))
+	rec := httptest.NewRecorder()
+	withIdentity(http.HandlerFunc(chicagoHandler)).ServeHTTP(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("wurf mit Auswahl über HTTP: %d %s", rec.Code, rec.Body.String())
+	}
+	if game.Players[0].Halten == nil || len(game.Players[0].Halten) != 2 || game.Players[0].Wuerfe != 2 {
+		t.Fatalf("HTTP-Auswahl nicht gesichert und weitergewürfelt: %s", chicagoTestLage(game))
+	}
+}
+
 // ---- Wurfaufbau ----
 
 func chTestSpiel() *ChicagoGame {

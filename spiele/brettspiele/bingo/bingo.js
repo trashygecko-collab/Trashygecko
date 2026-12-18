@@ -1,6 +1,6 @@
 /* Bingo – Schnittstelle 2.0, grundlegend erneuert
    Regeln: 5×5-Karte mit 25 verschiedenen Zahlen aus 1–75, keine Buchstaben,
-   keine Freifelder. Alle 3 Sekunden zieht die Runde automatisch eine neue Zahl.
+   keine Freifelder. Alle 5 Sekunden zieht die Runde automatisch eine neue Zahl.
    Einzelspieler (Ziele: eine Reihe, zwei Reihen, volle Karte), Zweispieler
    lokal (zwei getrennte Karten auf einem Gerät) und Online über den Connector.
 
@@ -80,8 +80,8 @@
   }
   function lokaleNotiz(modus) {
     return modus === "zwei"
-      ? "Beide Karten sind bereit – die erste Zahl kommt in 3 Sekunden."
-      : "Deine Karte ist bereit – die erste Zahl kommt in 3 Sekunden.";
+      ? "Beide Karten sind bereit – die erste Zahl kommt in 5 Sekunden."
+      : "Deine Karte ist bereit – die erste Zahl kommt in 5 Sekunden.";
   }
   function lokaleSpielerBauen(modus, karten) {
     return lokaleNamen(modus).map((name, i) => ({
@@ -121,7 +121,7 @@
     lokal.pausiert = false; lokal.restMs = 0;
     lokal.naechsteZeit = Date.now() + ZIEHEN_MS;
     lokal.sieger = ""; lokal.siegerName = "";
-    lokal.note = "Neue Karten – die nächste Zahl kommt in 3 Sekunden.";
+    lokal.note = "Neue Karten – die nächste Zahl kommt in 5 Sekunden.";
     endGemeldet = ""; letzteKugelZahl = 0; zahlenSignatur = null; kartenSignatur = ""; kartenDom = [];
     render();
     try { window.scrollTo(0, 0); } catch (e) { /* egal */ }
@@ -163,7 +163,7 @@
     tick++;
     lokal.note = "Zahl " + zahl + " gezogen.";
     if (lokal.gezogen.length >= MAXZAHL) {
-      // Letzte Chance: Nach der 75. Zahl bleiben drei Sekunden zum Fertigmarkieren.
+      // Letzte Chance: Nach der 75. Zahl bleiben fünf Sekunden zum Fertigmarkieren.
       lokal.naechsteZeit = Date.now() + ZIEHEN_MS;
       lokal.note = "Alle 75 Zahlen sind gezogen – letzte Chance zum Markieren.";
     }
@@ -705,7 +705,7 @@
     el.zielFeld.hidden = modusWunsch !== "solo";
     setText(el.startHinweis, modusWunsch === "zwei"
       ? "Zwei Karten auf einem Gerät: Beide sehen dieselbe Zahl und markieren nur ihre eigene Karte. Wer zuerst eine Reihe hat, gewinnt."
-      : "Eine Karte, ein Ziel. Die Ziehung läuft alle drei Sekunden automatisch.");
+      : "Eine Karte, ein Ziel. Die Ziehung läuft alle fünf Sekunden automatisch.");
     setText(el.zielHinweis, zielWunsch === "voll" ? "Markiere alle 25 Zahlen deiner Karte."
       : zielWunsch === "zwei" ? "Zwei volle Reihen – waagerecht, senkrecht oder diagonal."
       : "Waagerecht, senkrecht oder diagonal – eine volle Reihe genügt.");
