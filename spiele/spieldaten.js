@@ -147,7 +147,8 @@ window.TGSpieldaten = (function () {
     /* Ohne eigene Kategorie: Sie stehen im Bereich „Weitere“ unter Malen. */
     ["Würfelbecher", "wuerfel/wuerfel.html", "extras", "", "würfel becher sechs festhalten"],
     ["Sanduhr", "sanduhr/sanduhr.html", "extras", "", "sanduhr timer laufzeit"],
-    ["Taschenrechner", "rechner/rechner.html", "extras", "", "rechner taschenrechner neon"]
+    ["Taschenrechner", "rechner/rechner.html", "extras", "", "rechner taschenrechner neon"],
+    ["C64-Spiele", "c64/index.html", "extras", "lokal zwei controller", "c64 commodore retro emulator joystick touch bubble bobble"]
   ];
  var TEXTE = {
     "gecko-wars/index.html": "Rundenbasierte Artillerie: Winkel, Kraft und Gelände im Duell der Geckos.",
@@ -251,7 +252,8 @@ window.TGSpieldaten = (function () {
 
     "wuerfel/wuerfel.html": "Sechs Würfel, einzeln festhalten.",
     "sanduhr/sanduhr.html": "Neon-Sanduhr mit Laufzeit.",
-    "rechner/rechner.html": "Neon-Taschenrechner."
+    "rechner/rechner.html": "Neon-Taschenrechner.",
+    "c64/index.html": "Eigene C64-Auswahl mit Emulator, zwei Joystick-Ports und Touch-Steuerung."
   };
  var HIGHLIGHTS = [
     { pfad: "brettspiele/mahjong/mahjong.html", bild: "bilder/highlights/mahjong.jpg",

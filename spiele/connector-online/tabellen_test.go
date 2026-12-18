@@ -61,6 +61,7 @@ var spielFeld = map[string]string{
 	"geckorunner":      "GeckoRunner",
 	"geckowars":        "GeckoWars",
 	"tron":             "Tron",
+	"c64":              "C64",
 	"bomberman":        "Bomberman",
 	"bubble":           "Bubble",
 	"snake":            "Snake",

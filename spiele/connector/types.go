@@ -299,6 +299,7 @@ type Room struct {
 	GeckoRunner     *GeckoRunnerGame // Gecko Runner (Online-Rennen)
 	GeckoWars       *GeckoWarsGame   // Gecko Wars (Online-Duell)
 	Tron            *TronGame        // Tron (Lichtrennen online)
+	C64             *C64Game         // C64 zu zweit (eigene Emulatoren, Eingaben über Connector)
 	Bomberman       *BomberGame      // Bomberman (Bomben-Duell online)
 	Bubble          *BubbleGame      // Bubble Shooter (Duell online)
 	Snake           *SnakeGame       // Snake (Duell online)

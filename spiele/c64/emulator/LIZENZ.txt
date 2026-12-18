@@ -1,0 +1,39 @@
+C64-Emulator für Trashy Gecko (spiele/c64/emulator/emulator.js)
+================================================================
+
+Grundlage
+---------
+Viciious – A Commodore 64 Emulator in JavaScript
+von Mike Dean (https://github.com/luxocrates/viciious)
+
+Der Emulationscode (CPU, VIC-II, SID-Ansteuerung, CIAs, Speicher, Runloop)
+und die Host-Bausteine wurden aus Viciious übernommen. Laut README und
+package.json stehen der Emulationscode und die UI-Bausteine von Viciious in
+der Gemeinfreiheit (Public Domain).
+
+NICHT übernommen (und nicht in emulator.js enthalten):
+- src/target/rom/ (BASIC-, KERNAL- und Zeichensatz-ROM, Rechte ungeklärt)
+- die Wolfgang-Lorenz-Testsuite (src/tests/)
+- die Demo-Programme und sonstigen UI-/Frontend-Dateien
+
+Eigene Anpassungen für Trashy Gecko
+-----------------------------------
+- eigener, schlanker Video-Host (feste 402x282-PAL-Fläche, Canvas)
+- eigener Joystick-Host mit getrennten Ports 1 und 2
+- eigener Ladevorgang: ROM-Bytes werden beim Spielstart geladen, PRG direkt
+  in den RAM geschrieben, D64/T64 werden auf das erste PRG reduziert
+- Boot-Erkennung über den Bildschirmspeicher, Abbruch/Neustart ohne doppelte
+  Intervalle, Tastatur nur während eines laufenden Spiels, ohne Joystick-Tasten
+- Audio-Rückfrage für Safari entfernt, Mute über die UI-Gain steuerbar
+- Serializer-Registry verzeiht das erneute Anmelden beim Neustart
+
+System-ROMs
+-----------
+Die System-ROMs liegen separat unter spiele/c64/roms/open-roms/ und sind
+nicht Teil dieser Datei. Sie stammen vom Projekt MEGA65/open-roms
+(https://github.com/MEGA65/open-roms, Commit ad178dbe4d48cd6a317737a8e0e7e662f7e33d32)
+und stehen unter LGPL-3.0-or-later (einzelne BASIC-Teile zusätzlich MIT).
+Lizenz und Herkunft stehen in spiele/c64/roms/open-roms/.
+
+Der Emulator enthält keine urheberrechtlich geschützten System-ROMs und keine
+Spieleabbilder.

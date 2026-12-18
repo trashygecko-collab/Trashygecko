@@ -43,7 +43,7 @@ type mpKandidat struct {
 // beide müssen danach dasselbe sehen.
 var mpLaufend = map[string]bool{
 	"pong": true, "geckovolley": true, "geckoreborn": true, "geckorunner": true, "tron": true, "snake": true, "bomberman": true,
-	"bubble": true, "tetris": true, "einsxeins": true, "acia": true,
+	"bubble": true, "tetris": true, "einsxeins": true, "acia": true, "c64": true,
 }
 
 // mpStarten startet die Partie. Alle Anwesenden sind dabei.
@@ -515,6 +515,8 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 		return []mpKandidat{k("sync", map[string]any{
 			"distanz": 25, "muenzen": 5, "punkte": 30, "lebt": true, "zeit": 1.2, "hoehe": 0, "ducken": false,
 		})}
+	case "c64":
+		return []mpKandidat{k("ping", nil)}
 	case "tron", "snake":
 		// Eine Richtung, in die die Figur noch nicht läuft. Welche wirkt,
 		// entscheidet der Stand – der Test nimmt die erste sichtbare Änderung.

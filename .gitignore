@@ -66,3 +66,9 @@ spiele/connector/quiz-server.log
 
 # ROMs der Retro-Spiele: bleiben lokal, nie ins Repository.
 /spiele/dingbat/roms/
+
+# C64: lokale Spieleabbilder/ROMs bleiben draussen; nur die geprueften
+# Open-ROMs (LGPL-3.0-or-later) unter roms/open-roms/ gehoeren ins Repo.
+/spiele/c64/roms/*
+!/spiele/c64/roms/open-roms/
+!/spiele/c64/roms/open-roms/**

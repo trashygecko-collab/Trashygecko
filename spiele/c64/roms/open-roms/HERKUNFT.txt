@@ -1,0 +1,16 @@
+Open ROMs für den C64-Emulator
+=============================
+
+Quelle: https://github.com/MEGA65/open-roms
+Commit: ad178dbe4d48cd6a317737a8e0e7e662f7e33d32
+Lizenz: GNU Lesser General Public License v3.0 or later (LGPL-3.0-or-later),
+        einzelne BASIC-Dateien zusätzlich MIT – siehe LIZENZ.txt.
+
+Dateien (unverändert aus bin/ des Projekts, hier nur umbenannt):
+  basic.bin   <- basic_generic.rom    8192 Bytes  SHA-256 54a1464b4b27c9dc61bbd62a818fdd12ec99af9089111005a5add0ad0e6bd5ec
+  kernal.bin  <- kernal_generic.rom   8192 Bytes  SHA-256 88e86ed3d0c710edab8f90ad146faa8de1ead11f43494b176c7b54724ca721c6
+  chargen.bin <- chargen_openroms.rom 4096 Bytes  SHA-256 5e3451466841b93df7e01e4b635b07b8d8633351bae483b1961d96b3131186e7
+
+Diese ROMs sind freie Neuimplementierungen (Open ROMs) und ersetzen die
+urheberrechtlich geschützten Commodore-ROMs. Sie werden erst beim Start eines
+C64-Spiels geladen.

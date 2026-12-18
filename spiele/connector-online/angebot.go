@@ -134,6 +134,10 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.Tron; g != nil {
 			return g.Status, true
 		}
+	case "c64":
+		if g := r.C64; g != nil {
+			return g.Status, true
+		}
 	case "bomberman":
 		if g := r.Bomberman; g != nil {
 			return g.Status, true

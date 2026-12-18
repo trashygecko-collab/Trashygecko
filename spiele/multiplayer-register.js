@@ -208,6 +208,8 @@ window.TGMultiplayer = {
       "text": "Scherzfragen im Studio: vier Antworten, schnelle Finger oder ruhige Punkte – Wissen ist ausdrücklich nicht gefragt." },
     { "id": "wortsuche", "name": "Wortsuche", "kat": "weitere", "pfad": "/spiele/brettspiele/wortsuche/wortsuche.html", "api": "wortsuche", "min": 2, "max": 6, "profil": "runde", "eintritt": "standard", "art": "tisch", "felder": [{"schluessel":"kante","label":"Brettgröße","typ":"wahl","werte":[{"wert":8,"text":"8 × 8"},{"wert":10,"text":"10 × 10"}],"standard":10},{"schluessel":"worte","label":"Wörter","typ":"wahl","werte":[{"wert":4,"text":"4"},{"wert":5,"text":"5"},{"wert":6,"text":"6"},{"wert":7,"text":"7"},{"wert":8,"text":"8"}],"standard":8}],
       "text": "Wortsuche: beide suchen im selben Gitter – wer mehr Wörter findet." },
+    { "id": "c64", "name": "C64", "kat": "weitere", "pfad": "/spiele/c64/index.html", "api": "c64", "min": 2, "max": 2, "profil": "runde", "eintritt": "standard", "art": "tisch",
+      "text": "C64 zu zweit: jeder spielt auf eigenem Emulator, Spieler 1 an Joystick-Port 1, Spieler 2 an Port 2 – nur Eingaben laufen über den Connector." },
     { "id": "malen", "name": "Malen", "kat": "weitere", "pfad": "/spiele/malen/malen.html", "api": "malen", "min": 2, "max": 8, "profil": "runde", "eintritt": "gemeinsam", "art": "gemeinsam",
       "text": "Malen: eine gemeinsame Fläche, alle malen gleichzeitig darauf." }
   ]
