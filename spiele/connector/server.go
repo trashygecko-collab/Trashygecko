@@ -317,6 +317,7 @@ func routes() http.Handler {
 	mux.HandleFunc("/api/memory", memoryHandler)
 	mux.HandleFunc("/api/mastermind", mastermindHandler)
 	mux.HandleFunc("/api/skyjo", skyjoHandler)
+	mux.HandleFunc("/api/romme", rommeHandler)
 	mux.HandleFunc("/api/kniffel", kniffelHandler)
 	mux.HandleFunc("/api/zehntausend", zehnTausendHandler)
 	mux.HandleFunc("/api/maexchen", maexchenHandler)

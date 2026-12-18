@@ -34,6 +34,7 @@ var spielFeld = map[string]string{
 	"memory":           "Memory",
 	"mastermind":       "Mastermind",
 	"skyjo":            "Skyjo",
+	"romme":            "Romme",
 	"kniffel":          "Kniffel",
 	"zehntausend":      "ZehnTausend",
 	"maexchen":         "Maexchen",

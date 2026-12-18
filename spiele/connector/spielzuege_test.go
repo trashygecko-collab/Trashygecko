@@ -305,6 +305,8 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 		return out
 	case "skyjo":
 		return []mpKandidat{k("reveal", map[string]any{"index": 0}), k("reveal", map[string]any{"index": 1})}
+	case "romme":
+		return []mpKandidat{k("ziehen", map[string]any{"quelle": "stapel"})}
 	case "domino":
 		// Eröffnung nur mit dem Startstein des Startspielers, danach nur an
 		// passende offene Enden; sonst ziehen (Vorrat) oder passen (leer).
@@ -764,6 +766,14 @@ func mpSichtbar(spiel map[string]any, id, spielID string) map[string]any {
 				delete(m, "karten")
 			}
 		}
+	case "romme":
+		// Eigene Hand, Entwurf, Zugdaten und eigener Sitz sind persönlich.
+		delete(kopie, "sitz")
+		delete(kopie, "ausgelegt")
+		delete(kopie, "entwurf")
+		delete(kopie, "gezogen")
+		delete(kopie, "vomAblagestapel")
+		delete(kopie, "jokerPflicht")
 	}
 	_ = id
 	for _, liste := range []string{"players", "spieler", "seats"} {

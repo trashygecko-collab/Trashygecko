@@ -112,6 +112,8 @@ window.TGMultiplayer = {
       "text": "17 und 4: gegen die Bank auf 21 kommen, ohne zu überkaufen." },
     { "id": "baccara", "name": "Baccara", "kat": "karten", "pfad": "/spiele/kartenspiele/baccara/baccara.html", "api": "baccara", "fensterApi": "Baccara", "min": 2, "max": 6, "profil": "runde", "eintritt": "standard", "art": "tisch",
       "text": "Baccara: auf Spieler oder Bank setzen, näher an neun gewinnt." },
+    { "id": "romme", "name": "Rommé", "kat": "karten", "pfad": "/spiele/kartenspiele/romme/romme.html", "api": "romme", "fensterApi": "Romme", "min": 2, "max": 4, "profil": "runde", "eintritt": "standard", "art": "tisch", "felder": [{"schluessel":"ziel","label":"Spielziel","typ":"wahl","werte":[{"wert":300,"text":"300 Punkte"},{"wert":500,"text":"500 Punkte"},{"wert":1000,"text":"1000 Punkte"}],"standard":500}],
+      "text": "Rommé: Figuren auslegen, anlegen, Joker tauschen und als Erster alle Karten loswerden." },
     { "id": "sechsundsechzig", "name": "Sechsundsechzig", "kat": "karten", "pfad": "/spiele/kartenspiele/sechsundsechzig/sechsundsechzig.html", "api": "sechsundsechzig", "fensterApi": "Sechsundsechzig", "min": 2, "max": 2, "profil": "runde", "eintritt": "standard", "art": "tisch",
       "text": "Sechsundsechzig: 24 Karten, Stiche und 66 Punkte." },
 

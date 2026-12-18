@@ -149,6 +149,8 @@ func roomsHandler(w http.ResponseWriter, r *http.Request) {
 				game = "Hold the Line"
 			} else if room.Skyjo != nil && (room.Skyjo.Status == "active" || room.Skyjo.Status == "invited") {
 				game = "Skyjo"
+			} else if room.Romme != nil && (room.Romme.Status == "active" || room.Romme.Status == "invited") {
+				game = "Rommé"
 			} else if room.Kniffel != nil && (room.Kniffel.Status == "active" || room.Kniffel.Status == "invited") {
 				game = "Kniffel"
 			} else if room.ZehnTausend != nil && (room.ZehnTausend.Status == "active" || room.ZehnTausend.Status == "invited") {

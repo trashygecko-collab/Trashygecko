@@ -201,6 +201,9 @@ func (r *Room) spielerUmbenennen(id, neu string) {
 	if g := r.Skyjo; g != nil {
 		benenne(g.Spieler, id, neu, func(p *SkyjoSpieler) string { return p.ID }, func(p *SkyjoSpieler) *string { return &p.Name })
 	}
+	if g := r.Romme; g != nil {
+		rommeSpielerUmbenennen(g, id, neu)
+	}
 	if g := r.Schach; g != nil {
 		duell(&g.RedID, &g.RedName, &g.BlueID, &g.BlueName)
 	}

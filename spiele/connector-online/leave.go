@@ -286,6 +286,14 @@ func (r *Room) partien() []partie {
 				return skyjoRemoveSeat(r.Skyjo, id, n)
 			},
 			func() { r.Skyjo = nil }),
+		sitz("Rommé",
+			func(id, n string) (bool, bool, int) {
+				if g := r.Romme; g != nil {
+					return rommeRemoveSeat(g, id, n)
+				}
+				return false, false, 0
+			},
+			func() { r.Romme = nil }),
 		duell("Schach",
 			func() (string, string) {
 				if g := r.Schach; g != nil {
@@ -1088,6 +1096,11 @@ func (r *Room) aktivesSpiel(id string) string {
 			return "skyjo"
 		}
 	}
+	if g := r.Romme; g != nil {
+		if g.Status == "active" && g.sitz(id) >= 0 {
+			return "romme"
+		}
+	}
 	if g := r.Schach; g != nil {
 		if s := zwei("schach", g.Status, g.RedID, g.BlueID); s != "" {
 			return s
@@ -1430,6 +1443,9 @@ func (r *Room) playerInGame(id string) bool {
 		return true
 	}
 	if g := r.Skyjo; g != nil && g.indexVon(id) >= 0 {
+		return true
+	}
+	if g := r.Romme; g != nil && g.sitz(id) >= 0 {
 		return true
 	}
 	if g := r.Schach; g != nil && (g.RedID == id || g.BlueID == id) {
