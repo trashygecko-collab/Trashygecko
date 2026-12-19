@@ -112,32 +112,47 @@
     return spielen("wuerfel-" + n + ".wav");
   }
 
-  /* Kleiner Schalter für Spieler: Ton an oder aus, gespeichert. Er steht
-     unten rechts, überdeckt keine Spielfläche und braucht kein weiteres
-     Skript – wer diese Datei lädt, bekommt ihn. */
+  /* Kleiner Lautsprecher-Schalter für Spiele im eigenen Fenster: nur ein
+     Symbol, gespeichert unter tg-ton-aus. Im Connector-Rahmen gibt es die
+     Steuerleiste oben; dort wird kein eigener Schalter gebaut. */
   var schalterKnopf = null;
+
+  function imRahmen() {
+    try { return Boolean(global.parent) && global.parent !== global; }
+    catch (e) { return false; }
+  }
+
+  var SYMBOL_AN = '<svg class="tg-ton-an" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 8.8a4.6 4.6 0 0 1 0 6.4M18.2 6.2a8.2 8.2 0 0 1 0 11.6"/></svg>';
+  var SYMBOL_AUS = '<svg class="tg-ton-aus" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 4l16 16"/></svg>';
 
   function beschrifte() {
     if (!schalterKnopf) return;
-    schalterKnopf.textContent = stumm ? "Ton aus" : "Ton an";
-    schalterKnopf.setAttribute("aria-pressed", stumm ? "true" : "false");
-    schalterKnopf.title = stumm ? "Ton einschalten" : "Ton ausschalten";
+    var an = !stumm;
+    schalterKnopf.setAttribute("aria-pressed", an ? "true" : "false");
+    var text = an ? "Ton ausschalten" : "Ton einschalten";
+    schalterKnopf.title = text;
+    schalterKnopf.setAttribute("aria-label", text);
   }
 
   function schalterBauen() {
     if (schalterKnopf || !document.body) return schalterKnopf;
+    if (imRahmen()) return null;
     try {
       var stil = document.createElement("style");
       stil.textContent = ".tg-ton-schalter{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));" +
-        "z-index:9998;font:600 11px/1 system-ui,sans-serif;letter-spacing:.02em;padding:7px 10px;" +
+        "z-index:9998;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;" +
         "border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(12,20,18,.72);" +
         "color:#f2f7f4;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
-        ".tg-ton-schalter[aria-pressed=true]{opacity:.72}" +
+        ".tg-ton-schalter svg{display:block;width:18px;height:18px}" +
+        ".tg-ton-schalter .tg-ton-aus{display:none}" +
+        ".tg-ton-schalter[aria-pressed=false] .tg-ton-an{display:none}" +
+        ".tg-ton-schalter[aria-pressed=false] .tg-ton-aus{display:block}" +
         ".tg-ton-schalter:focus-visible{outline:2px solid #7fe0c0;outline-offset:2px}";
       document.head.appendChild(stil);
       var b = document.createElement("button");
       b.type = "button";
       b.className = "tg-ton-schalter";
+      b.innerHTML = SYMBOL_AN + SYMBOL_AUS;
       b.addEventListener("click", function () {
         stumm = !stumm;
         schreiben(SCHLUESSEL_STUMM, stumm ? "1" : "0");
@@ -153,11 +168,23 @@
     return schalterKnopf;
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", schalterBauen, { once: true });
-  } else {
-    schalterBauen();
+  if (!imRahmen()) {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", schalterBauen, { once: true });
+    } else {
+      schalterBauen();
+    }
   }
+
+  /* Ändert der Connector den Ton in seiner Leiste, kommt das hier an. */
+  try {
+    global.addEventListener("storage", function (e) {
+      if (e && e.key === SCHLUESSEL_STUMM) {
+        stumm = e.newValue === "1";
+        beschrifte();
+      }
+    });
+  } catch (e) { /* kein Fensterereignis: dann gilt der Zustand beim Laden */ }
 
   global.TGSound = {
     wuerfel: wuerfel,

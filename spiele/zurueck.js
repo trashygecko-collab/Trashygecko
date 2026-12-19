@@ -307,6 +307,9 @@
             '[data-stil="maedchen"] .tg-zurueck:hover,[data-stil="maedchen"] .tg-zurueck:focus-visible{',
             "  background:#ffe3ef;color:#3a0f24;border-color:#b06bff;",
             "}",
+            // Im Connector-Rahmen ist die Steuerleiste oben die einzige
+            // Zurück-Navigation; eigene Rückweg-Links bleiben dort unsichtbar.
+            ".tg-im-rahmen .tg-zurueck,.tg-im-rahmen [data-tg-zurueck]{display:none!important}",
             ".tg-zurueck--rechts{margin-left:auto}",
             // Eigene Zeile in einer Karte (1×1-Rennen, Paare).
             ".tg-zurueck--karte{display:block;margin:0 0 10px auto}",
@@ -334,6 +337,9 @@
     }
 
     function knopfEinsetzen() {
+        // Im Connector-Rahmen steht der Rückweg schon in der Steuerleiste
+        // oben. Ein zweiter Knopf im Spiel wäre doppelt.
+        if (imRahmen()) return;
         const knopf = document.createElement("button");
         const ziel = herkunft();
         const zumConnector = istConnector(ziel);
@@ -409,6 +415,12 @@
     // data-kein-knopf="1": nur die Funktionen bereitstellen, nichts einbauen.
     function start() {
         verweiseVersorgen();
+
+        if (imRahmen()) {
+            document.documentElement.classList.add("tg-im-rahmen");
+            stilEinsetzen();
+            return;
+        }
 
         if (daten.keinKnopf === "1") return;
 

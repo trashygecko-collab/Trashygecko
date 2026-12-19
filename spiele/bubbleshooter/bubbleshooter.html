@@ -992,6 +992,13 @@ function reihenIntervallFuer(st){ return Math.max(7,20-(st-1)*2.6); }
 const Ton=(()=>{
  let ctx=null, erlaubt=true, letzte={};
  try{ erlaubt=localStorage.getItem("tg-ton-aus")!=="1"; }catch(e){}
+ /* Der Connector schaltet den Ton über seine Leiste: jede Änderung von
+    tg-ton-aus gilt sofort auch für dieses laufende Spiel. */
+ function tonUebernehmen(stumm){ erlaubt=!stumm; }
+ try{
+  window.addEventListener("tg-ton",function(e){ if(e&&e.detail)tonUebernehmen(!!e.detail.stumm); });
+  window.addEventListener("storage",function(e){ if(e&&e.key==="tg-ton-aus")tonUebernehmen(e.newValue==="1"); });
+ }catch(e){}
  function kontext(){
   if(!erlaubt)return null;
   try{

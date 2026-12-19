@@ -630,9 +630,9 @@ body.griff-aktiv iframe{pointer-events:none}
  #uebersicht{padding:10px 12px 16px}
  body.spiel-offen #zurueckUebersicht{display:inline-flex;align-items:center;gap:6px}
  body.spiel-offen #rechtsKopf{position:sticky;top:0;z-index:6;min-height:44px;padding:4px 10px}
- body.spiel-offen #spielVoll{width:40px;height:36px;font-size:17px}
-/* Auch das Schließen-X steht am Handy in dieser Zeile: ‹ Spieleauswahl,
-   Name, LOS, ⛶ und × passen bei 390 px nebeneinander, ohne Umbruch. */
+ body.spiel-offen #spielTon,body.spiel-offen #spielVoll{width:40px;height:36px;font-size:17px}
+/* Auch Schließen-X und Ton stehen am Handy in dieser Zeile: ‹, Name, LOS,
+   Ton, ⛶ und × passen bei 390 px nebeneinander, ohne Umbruch. */
  body.spiel-offen #spielZu{display:inline-flex;align-items:center;justify-content:center;
   width:40px;height:36px;font-size:17px;flex:0 0 auto}
  body.spiel-offen #spielFenster{display:flex;flex-direction:column;
@@ -820,26 +820,29 @@ html[data-stil="maedchen"] body.connector-seite #linkeSpalte .name-tipp{color:#4
 #zurueckUebersicht{display:none;flex:0 0 auto;min-height:0;padding:7px 12px;font-size:14px;
  border-radius:8px;border:1px solid var(--c-rahmen-2);background:var(--c-flaeche-3);color:var(--c-text)}
 #zurueckUebersicht:hover{border-color:var(--c-aktiv);color:var(--c-akzent)}
-/* Auf schmalen Bildschirmen nimmt „Spieleauswahl“ dem Spielnamen den Platz weg:
-   dort bleibt nur das ‹ stehen, der Name bekommt die Zeile. */
+/* Auf schmalen Bildschirmen nimmt „Zurück zum Connector“ dem Spielnamen den
+   Platz weg: dort bleibt nur das ‹ stehen, der Name bekommt die Zeile. */
 @media (max-width:480px){
  #zurueckUebersicht{padding:7px 10px}
  #zurueckUebersicht .zurueck-wort{display:none}
  /* Engere Abstände und eine Nummer kleiner: so passt auch ein langer
-    Spielname neben LOS, ⛶ und × in die Zeile. */
+    Spielname neben LOS, Ton, ⛶ und × in die Zeile. */
  body.spiel-offen #rechtsKopf{gap:6px}
  body.spiel-offen #rechtsTitel{font-size:14px}
 }
-/* Vollbild und Spiel schließen stehen in der Kopfzeile der Spielspalte, bei
-   offener Partie auf PC und Handy an derselben Stelle. Am Handy schließt
-   weiter „‹ Spieleauswahl“, das × gibt es nur am PC – dort stand es früher
-   in einem eigenen Rahmenkopf. So gibt es einen ⛶, eine Stelle, eine
-   Beschriftung. */
-#spielVoll,#spielZu{display:none;flex:0 0 auto;width:36px;height:32px;
+/* Die Steuerleiste der Spielspalte: Zurück zum Connector, Name, LOS, Ton,
+   Vollbild und Spiel schließen stehen bei offener Partie auf PC und Handy an
+   derselben Stelle. Der Ton ist nur ein Lautsprecher-Symbol. */
+#spielTon,#spielVoll,#spielZu{display:none;flex:0 0 auto;width:36px;height:32px;
  padding:0;font-size:16px;line-height:1;border-radius:8px;border:1px solid var(--c-rahmen-2);
  background:var(--c-flaeche-3);color:var(--c-text);cursor:pointer;font-family:inherit}
-#spielVoll{margin-left:auto}
-#spielVoll:hover,#spielZu:hover{border-color:var(--c-aktiv);color:var(--c-akzent)}
+#spielTon{align-items:center;justify-content:center}
+#spielTon svg{display:block;width:18px;height:18px;pointer-events:none}
+#spielTon .ton-aus{display:none}
+#spielTon[aria-pressed="false"] .ton-an{display:none}
+#spielTon[aria-pressed="false"] .ton-aus{display:block}
+#spielTon{margin-left:auto}
+#spielTon:hover,#spielVoll:hover,#spielZu:hover{border-color:var(--c-aktiv);color:var(--c-akzent)}
 /* „LOS“ in der Kopfzeile der Spielspalte – rechts neben dem Spielnamen,
    links neben dem Vollbildsymbol. Es steht nur dort, solange die Runde im
    Raum noch nicht gestartet ist; die Aktion kommt unverändert aus den
@@ -852,8 +855,8 @@ html[data-stil="maedchen"] body.connector-seite #linkeSpalte .name-tipp{color:#4
 body.spiel-offen #rechtsKopf.mit-los #losKnopf{display:inline-flex;align-items:center;justify-content:center}
 /* Der Name gibt den Platz ab, damit LOS, ⛶ und × in einer Zeile bleiben. */
 #rechtsKopf.mit-los #rechtsTitel{flex:1 1 auto;min-width:0}
-#rechtsKopf.mit-los #spielVoll{margin-left:0}
-body.spiel-offen #spielVoll{display:inline-flex;align-items:center;justify-content:center}
+#rechtsKopf.mit-los #spielTon{margin-left:0}
+body.spiel-offen #spielTon,body.spiel-offen #spielVoll{display:inline-flex;align-items:center;justify-content:center}
 #uebersicht{min-width:0}
 /* Die Spieleübersicht liegt direkt auf der Seite: kein eigener Kasten mit
    Hintergrund, Rahmen, Rundung oder Polsterung und kein Außenabstand.
@@ -1155,9 +1158,13 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 <!-- Rechte Spalte: Spieleübersicht, beim Spielen das Spielfeld. -->
 <section id="rechteSpalte" aria-label="Spiele">
 <div id="rechtsKopf">
- <button type="button" id="zurueckUebersicht" aria-label="Spieleauswahl">‹ <span class="zurueck-wort">Spieleauswahl</span></button>
+ <button type="button" id="zurueckUebersicht" aria-label="Zurück zum Connector" title="Spiel schließen und zurück zum Connector">‹ <span class="zurueck-wort">Zurück zum Connector</span></button>
  <span id="rechtsTitel">Spiele</span>
  <button type="button" id="losKnopf" hidden>LOS</button>
+ <button type="button" id="spielTon" title="Ton ausschalten" aria-label="Ton ausschalten" aria-pressed="true">
+  <svg class="ton-an" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 8.8a4.6 4.6 0 0 1 0 6.4M18.2 6.2a8.2 8.2 0 0 1 0 11.6"/></svg>
+  <svg class="ton-aus" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 4l16 16"/></svg>
+ </button>
  <button type="button" id="spielVoll" title="Vollbild"
          aria-label="Vollbild">⛶</button>
  <button type="button" id="spielZu" title="Spiel schließen"
@@ -10192,6 +10199,8 @@ document.getElementById("spielRahmen").addEventListener("load",()=>{
 // Der Stil geht an jedes geladene Spiel und an jedes offene Spiel, sobald die
 // Wahl im Connector wechselt. Reine Übergabe, keine Spielsteuerung.
 document.getElementById("spielRahmen").addEventListener("load", () => {
+ spielRahmenAufraeumen();
+ setTimeout(spielRahmenAufraeumen, 400);
  stilAnSpiel();
  if(onlineModusAktiv()){
   BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); BRUECKE_MASTERMIND.an(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); BRUECKE_CHICAGO.an(); BRUECKE_KNIFFEL.an(); BRUECKE_SHIPCREW.an(); quizshowBrueckeAn(); BRUECKE_ARSCHLOCH.an(); BRUECKE_BACCARA.an(); BRUECKE_MAUMAU.an(); BRUECKE_POKER.an(); BRUECKE_SECHSUNDSECHZIG.an(); BRUECKE_SIEBZEHN.an(); BRUECKE_SCHWIMMEN.an(); BRUECKE_MAEXCHEN.an(); BRUECKE_BINGO.an(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); BRUECKE_SKYJO.an(); BRUECKE_UNO.an(); BRUECKE_DOODLE.an(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_MINENSUCHER.an(); BRUECKE_BEJEWELED.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); BRUECKE_BACKGAMMON.an(); BRUECKE_GO.an(); BRUECKE_REVERSI.an();
@@ -10238,6 +10247,98 @@ spielVoll.addEventListener("click",spielVollbildUmschalten);
 document.addEventListener("fullscreenchange",zeigeSpielVoll);
 document.addEventListener("webkitfullscreenchange",zeigeSpielVoll);
 zeigeSpielVoll();
+
+// Ton in der Steuerleiste: ein Lautsprecher-Symbol, das zwischen Ton an und
+// Ton aus umschaltet. Der Zustand liegt unter tg-ton-aus im Browser und gilt
+// für alle Spiele. Der Rahmen bekommt ihn sofort mitgeteilt.
+const spielTon=document.getElementById("spielTon");
+const TON_SCHLUESSEL="tg-ton-aus";
+let spielTonStumm=false;
+try{ spielTonStumm=localStorage.getItem(TON_SCHLUESSEL)==="1"; }catch(e){}
+function spielTonAnzeigen(){
+ if(!spielTon)return;
+ const an=!spielTonStumm;
+ spielTon.setAttribute("aria-pressed",an?"true":"false");
+ const text=an?"Ton ausschalten":"Ton einschalten";
+ spielTon.title=text;
+ spielTon.setAttribute("aria-label",text);
+}
+function spielTonInRahmenAnwenden(){
+ const rahmen=document.getElementById("spielRahmen");
+ if(!rahmen)return;
+ let w=null,d=null;
+ try{ w=rahmen.contentWindow; d=rahmen.contentDocument; }catch(e){ return; }
+ if(!w)return;
+ const stumm=spielTonStumm;
+ try{ if(w.TGSound&&typeof w.TGSound.stumm==="function")w.TGSound.stumm(stumm); }catch(e){}
+ // Spiele mit eigenem Tonknopf: der versteckte Knopf wird nur nachgestellt,
+ // wenn sein Zustand vom Zustand der Leiste abweicht.
+ if(d&&d.querySelectorAll){
+  d.querySelectorAll("#btnTon,#ton,#tonKnopf,#soundKnopf").forEach(b=>{
+   const gedrueckt=b.getAttribute("aria-pressed");
+   if(gedrueckt==="true"&&stumm)try{ b.click(); }catch(e){}
+   else if(gedrueckt==="false"&&!stumm)try{ b.click(); }catch(e){}
+  });
+ }
+ try{ w.dispatchEvent(new w.CustomEvent("tg-ton",{detail:{stumm:stumm,an:!stumm}})); }catch(e){}
+ try{ d.dispatchEvent(new w.CustomEvent("tg-ton",{detail:{stumm:stumm,an:!stumm}})); }catch(e){}
+}
+// Doppelte Navigation und eigene Tonanzeigen im Spielrahmen ausblenden:
+// Die Steuerleiste oben ist die einzige Stelle dafür.
+function spielRahmenAufraeumen(){
+ const rahmen=document.getElementById("spielRahmen");
+ if(!rahmen)return;
+ const src=rahmen.getAttribute("src")||"";
+ if(!src||src==="about:blank")return;
+ let w=null,d=null,pfad="";
+ try{
+  w=rahmen.contentWindow; d=rahmen.contentDocument;
+  if(!w||!d||!d.documentElement)return;
+  pfad=w.location.pathname||"";
+ }catch(e){ return; }
+ try{
+  if(!d.getElementById("tg-rahmen-steuerung")){
+   const stil=d.createElement("style");
+   stil.id="tg-rahmen-steuerung";
+   stil.textContent="#tgZurueck,.tg-zurueck,[data-tg-zurueck],.tg-ton-schalter,#btnTon,#ton,#tonKnopf,#soundKnopf{display:none!important}";
+   (d.head||d.documentElement).appendChild(stil);
+  }
+ }catch(e){}
+ try{
+  d.querySelectorAll("#tgZurueck,.tg-zurueck,[data-tg-zurueck],.tg-ton-schalter,#btnTon,#ton,#tonKnopf,#soundKnopf").forEach(el=>el.style.setProperty("display","none","important"));
+ }catch(e){}
+ try{
+  const basis=w.location.href;
+  d.querySelectorAll("a[href]").forEach(a=>{
+   try{
+    const u=new URL(a.getAttribute("href"),basis);
+    if(/(^|\/)spiele\.html$/i.test(u.pathname))a.style.setProperty("display","none","important");
+   }catch(e){}
+  });
+ }catch(e){}
+ try{
+  const sonder=[];
+  if(/\/doodlejump\//.test(pfad))sonder.push("#btnZurueck");
+  if(/\/kartenspiele\/uno\//.test(pfad))sonder.push("#btnZurueck");
+  if(/\/brettspiele\/maexchen\//.test(pfad))sonder.push("#btnZurueck");
+  if(/\/brettspiele\/gaensespiel\//.test(pfad))sonder.push("#btnZurueck");
+  if(/\/brettspiele\/backgammon\//.test(pfad))sonder.push("#heimBtn");
+  if(/\/c64\//.test(pfad))sonder.push("#zurueckLink");
+  sonder.forEach(sel=>{
+   try{ d.querySelectorAll(sel).forEach(el=>el.style.setProperty("display","none","important")); }catch(e){}
+  });
+ }catch(e){}
+ spielTonInRahmenAnwenden();
+}
+if(spielTon){
+ spielTon.addEventListener("click",()=>{
+  spielTonStumm=!spielTonStumm;
+  try{ localStorage.setItem(TON_SCHLUESSEL,spielTonStumm?"1":"0"); }catch(e){}
+  spielTonAnzeigen();
+  spielTonInRahmenAnwenden();
+ });
+ spielTonAnzeigen();
+}
 
 // --- Breite zwischen Chat und Spiel ziehen --------------------------------
 const griff=document.getElementById("spielGriff");
@@ -10291,7 +10392,18 @@ griff.addEventListener("keydown",e=>{
 // Das X im Rahmenkopf schließt nur das Brett. Die Partie bleibt am Server
 // stehen (siehe spielSchliessen) – nachfragen muss hier nichts mehr.
 document.getElementById("spielZu").addEventListener("click",spielSchliessen);
-document.getElementById("zurueckUebersicht").addEventListener("click",spielSchliessen);
+// Zurück zum Connector: Hat das Spiel den Rückweg (zurueck.js), übernimmt
+// sein tgZurueck() – genau wie bisher der Knopf im Spiel. Sonst wird der
+// Rahmen geschlossen.
+function zurueckZumConnector(){
+ const rahmen=document.getElementById("spielRahmen");
+ try{
+  const w=rahmen&&rahmen.contentWindow;
+  if(w&&typeof w.tgZurueck==="function"){ w.tgZurueck(); return; }
+ }catch(e){}
+ spielSchliessen();
+}
+document.getElementById("zurueckUebersicht").addEventListener("click",zurueckZumConnector);
 window.addEventListener("resize",()=>{
  // Am Handy steht das Spiel unter dem Chat: ein Größenwechsel (etwa die
  // eingeblendete Adressleiste) darf die Partie nicht schließen.
