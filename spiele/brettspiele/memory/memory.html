@@ -99,11 +99,21 @@ html[data-stil="maedchen"] .wahl.aktiv{background:linear-gradient(#fff,#ffe4f2);
 html[data-stil="buben"] .wahl.aktiv{background:linear-gradient(#242a31,#14181d);border-color:#b31c26}
 .wahl-titel{display:block;font-size:13.5px;font-weight:750;line-height:1.2}
 .wahl-text{display:block;margin-top:3px;font-size:11.5px;color:var(--muted);line-height:1.25}
-.stil-wahl{display:flex;gap:7px;flex-wrap:wrap}
-.stil-knopf{flex:1 1 115px;min-height:45px;border-radius:12px;border:1px solid var(--knopf-rand);background:var(--knopf-bg);color:var(--knopf-ink);cursor:pointer;font-weight:700;padding:7px}
-.stil-knopf.aktiv{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+#stilBlock{padding:11px 12px;border:1px solid var(--linie);border-radius:15px;background:color-mix(in srgb,var(--flaeche2) 72%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 12%,transparent) inset}
+#stilBlock .block__titel{margin-bottom:8px;color:var(--gold2)}
+.stil-wahl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stil-knopf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:102px;border-radius:13px;border:1px solid var(--knopf-rand);background:var(--knopf-bg);color:var(--knopf-ink);cursor:pointer;font-weight:700;padding:8px 6px;transition:border-color .15s,background .15s,transform .15s,box-shadow .15s}
+.stil-knopf:hover{transform:translateY(-1px)}
+.stil-knopf.aktiv{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset,0 4px 14px var(--schatten)}
+.stil-bild{width:50px;height:50px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none;background-repeat:no-repeat;background-position:center;background-size:cover;font-size:25px;line-height:1}
+.stil-bild-normal{color:#f6e5b3;background:radial-gradient(circle at 32% 24%,#2a725b,#103b2e 70%);border:1px solid #d9bc7c88;text-shadow:0 1px 0 #0008}
+.stil-bild-maedchen,.stil-bild-buben{background-size:500% 200%;background-position:0 0;border:1px solid var(--linie)}
+.stil-bild-maedchen{background-image:url("memory-maedchen.png");background-color:#ffeaf5}
+.stil-bild-buben{background-image:url("memory-buben.png");background-color:#171b20}
+.stil-name{font-size:13px;line-height:1.1;white-space:nowrap}
+.stil-hinweis{font-size:10px;line-height:1.2;color:var(--muted);font-weight:500}
 .stil-knopf[data-stil="normal"].aktiv{background:linear-gradient(#1c5c47,#0e3529);color:#f6e5b3}
-.stil-knopf[data-stil="maedchen"].aktiv{background:linear-gradient(#ffd3e7,#f48dbf);color:#4b1836}
+.stil-knopf[data-stil="maedchen"].aktiv{background:linear-gradient(#ffe1ef,#f7a5c9);color:#4b1836;border-color:#e967a5}
 .stil-knopf[data-stil="buben"].aktiv{background:linear-gradient(#2a3038,#101317);color:#fff;border-color:#b31c26}
 .start__knopf{width:100%;margin-top:14px;padding:15px 18px;font-size:17px;border-radius:13px}
 .start__bilanz{margin:10px 0 0;text-align:center;color:var(--muted);font-size:12px}
@@ -210,8 +220,12 @@ html[data-stil="buben"] .blatt h2{color:#f0f2f4}
  .wahl{min-width:0;flex:1 1 calc(50% - 4px);min-height:48px;padding:8px 6px;text-align:center}
  .wahl-text{display:none}.wahl-titel{font-size:16px}
  #stufeKnoepfe .wahl,#brettKnoepfe .wahl{flex:1 1 calc(33.333% - 5px)}
+ #stilBlock{padding:8px}
  .stil-wahl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
- .stil-knopf{min-height:48px;min-width:0;font-size:16px;padding:7px 3px}
+ .stil-knopf{min-height:88px;min-width:0;font-size:13.5px;padding:6px 3px;gap:3px}
+ .stil-bild{width:42px;height:42px;border-radius:9px;font-size:21px}
+ .stil-name{font-size:13.5px}
+ .stil-hinweis{font-size:9.5px}
  .start__knopf{padding:12px;font-size:16px;min-height:48px;margin-top:8px}
  .status{font-size:11.5px;padding:6px 8px;min-height:34px}.status__zahlen{font-size:10.5px}
  .partie{gap:5px}.spieler{padding:5px 7px;font-size:10.5px}.spieler b{font-size:11px}
@@ -226,7 +240,9 @@ html[data-stil="buben"] .blatt h2{color:#f0f2f4}
  .start h1{font-size:32px}.unter{font-size:11px;margin-top:3px}
  .block{padding:5px 0}.block__titel{margin-bottom:4px;font-size:9px}
  .wahl{min-height:34px;padding:5px 7px;flex-basis:110px}.wahl-titel{font-size:12px}.wahl-text{display:none}
- .stil-knopf{min-height:32px;font-size:12px}.start__knopf{margin-top:7px;padding:9px;font-size:14px}
+ .stil-knopf{min-height:52px;font-size:12px;padding:4px 5px;flex-direction:row;gap:5px}
+ .stil-bild{width:28px;height:28px;font-size:16px;border-radius:7px}
+ .stil-hinweis{display:none}.start__knopf{margin-top:7px;padding:9px;font-size:14px}
  .start__bilanz{display:none}
  .brett-rahmen{height:clamp(220px,50vh,420px)}
  .status{min-height:30px;padding:4px 7px}.partie{gap:4px}.statistik{font-size:10px;min-height:13px}
@@ -275,11 +291,11 @@ html[data-stil="buben"] .blatt h2{color:#f0f2f4}
      </div>
     </div>
     <div class="block" id="stilBlock">
-     <p class="block__titel">Design</p>
-     <div class="stil-wahl" id="stilKnoepfe" role="group" aria-label="Design">
-      <button type="button" class="stil-knopf" data-stil="normal" aria-pressed="true">Normal</button>
-      <button type="button" class="stil-knopf" data-stil="maedchen" aria-pressed="false">Mädchen</button>
-      <button type="button" class="stil-knopf" data-stil="buben" aria-pressed="false">Buben</button>
+     <p class="block__titel">Grafikstil</p>
+     <div class="stil-wahl" id="stilKnoepfe" role="group" aria-label="Grafikstil">
+      <button type="button" class="stil-knopf" data-stil="normal" aria-pressed="true"><span class="stil-bild stil-bild-normal" aria-hidden="true">◆</span><span class="stil-name">Klassisch</span><span class="stil-hinweis">Symbole &amp; Gold</span></button>
+      <button type="button" class="stil-knopf" data-stil="maedchen" aria-pressed="false"><span class="stil-bild stil-bild-maedchen" aria-hidden="true"></span><span class="stil-name">Mädchen</span><span class="stil-hinweis">Süße Motive</span></button>
+      <button type="button" class="stil-knopf" data-stil="buben" aria-pressed="false"><span class="stil-bild stil-bild-buben" aria-hidden="true"></span><span class="stil-name">Buben</span><span class="stil-hinweis">Monster &amp; Neon</span></button>
      </div>
     </div>
     <button type="button" class="knopf haupt start__knopf" id="knopfStarten">Partie starten</button>
@@ -424,7 +440,7 @@ var el = {
 };
 
 var S = {
- stil: "normal", stilVorgabe: false,
+ stil: "normal",
  modus: "bot", stufe: "mittel", brett: "mittel",
  startbildschirm: true, laeuft: false, pausiert: false,
  online: false, mark: "", gegner: "", marke: "",
@@ -516,11 +532,17 @@ function stilSetzen(w) {
  schreibePunkte();
  aktualisiereKarten();
 }
+function stilZentral(w) { return w === "normal" ? "klassisch" : (STILE.indexOf(w) >= 0 ? w : "klassisch"); }
+function stilLokal(z) { return z === "klassisch" ? "normal" : (STILE.indexOf(z) >= 0 ? z : "normal"); }
 function initStil() {
  var umgebung = stilAusUmgebung();
  var eigen = leseStil();
- if (umgebung) { S.stil = umgebung; S.stilVorgabe = true; }
- else S.stil = eigen || "normal";
+ var tg = "";
+ try { tg = localStorage.getItem("tg-stil") || ""; } catch (e) {}
+ if (!tg && eigen && window.TGStil && typeof TGStil.setze === "function") {
+  try { TGStil.setze(stilZentral(eigen)); } catch (e) {}
+ }
+ S.stil = (eigen || umgebung || "normal");
  stilSetzen(S.stil);
 }
 
@@ -545,7 +567,7 @@ function wahlZeichnen() {
   b[k].setAttribute("aria-pressed", an3 ? "true" : "false");
  }
  el.stufeBlock.hidden = S.modus === "lokal" || S.online;
- el.stilBlock.hidden = S.stilVorgabe;
+ el.stilBlock.hidden = false;
  el.brettBlock.hidden = S.online;
  el.modusBlock.hidden = S.online;
  el.knopfStarten.hidden = S.online && !S.mark;
@@ -1288,11 +1310,11 @@ function start(optionen) {
  for (var i = 0; i < schluessel.length; i++) if (["stil", "online"].indexOf(schluessel[i]) < 0) return { ok: false, fehler: "unbekanntes-feld", feld: schluessel[i] };
  var stil = typeof o.stil === "string" ? o.stil : S.stil;
  if (schluessel.length === 1 && schluessel[0] === "stil") {
-  S.stilVorgabe = true;
+  merkeStil(stilLokal(stil));
   stilSetzen(stil);
   return { ok: true, gestartet: false, stil: S.stil, online: S.online, mark: S.mark };
  }
- if (S.stilVorgabe || o.stil) S.stilVorgabe = true;
+ if (o.stil) merkeStil(stilLokal(stil));
  stilSetzen(stil);
  if (istObjekt(o.online)) {
   if (S.online && S.karten.length > 0 && (S.status === "active" || S.status === "finished")) {
@@ -1312,7 +1334,9 @@ function start(optionen) {
  if (S.online) {
   if (S.status === "active" || S.status === "finished") {
    S.startbildschirm = false;
+   S.laeuft = S.status === "active";
    zeigeStart(false);
+   zeichneAlles();
    return { ok: true, gestartet: true, online: true, mark: S.mark };
   }
   return { ok: false, fehler: "spiel-laeuft" };
@@ -1340,7 +1364,7 @@ function aktion(name, daten) {
 }
 function einstellungen() {
  var br = BRETTER[S.brett] || BRETTER.mittel;
- return { stil: S.stil, stile: STILE.slice(), stilWahl: !S.stilVorgabe, modi: ["bot", "lokal"], modus: S.modus, stufen: STUFEN.slice(), stufe: S.stufe, brett: S.brett, bretter: Object.keys(BRETTER), spalten: br.sp, reihen: br.rei, paare: br.paare, online: S.online, mark: S.mark };
+ return { stil: S.stil, stile: STILE.slice(), stilWahl: true, modi: ["bot", "lokal"], modus: S.modus, stufen: STUFEN.slice(), stufe: S.stufe, brett: S.brett, bretter: Object.keys(BRETTER), spalten: br.sp, reihen: br.rei, paare: br.paare, online: S.online, mark: S.mark };
 }
 function zustand() {
  var br = BRETTER[S.brett] || BRETTER.mittel;
@@ -1380,15 +1404,23 @@ document.querySelectorAll("[data-brett]").forEach(function (b) {
 el.stilKnoepfe.addEventListener("click", function (e) {
  var b = e.target.closest("[data-stil]");
  if (!b) return;
- S.stilVorgabe = false;
- merkeStil(b.dataset.stil);
- stilSetzen(b.dataset.stil);
+ var w = STILE.indexOf(b.dataset.stil) >= 0 ? b.dataset.stil : "normal";
+ merkeStil(w);
+ if (window.TGStil && typeof TGStil.setze === "function") {
+  try { TGStil.setze(stilZentral(w)); } catch (err) {}
+ }
+ stilSetzen(w);
  wahlZeichnen();
 });
 window.addEventListener("resize", passeBrett);
 window.addEventListener("orientationchange", function () { setTimeout(passeBrett, 180); });
 if (window.ResizeObserver && el.brettRahmen) new ResizeObserver(passeBrett).observe(el.brettRahmen);
-if (window.TGStil && TGStil.beiWechsel) TGStil.beiWechsel(function () { if (!S.stilVorgabe) { S.stil = TGStil.hole() === "klassisch" ? "normal" : TGStil.hole(); stilSetzen(S.stil); } });
+if (window.TGStil && TGStil.beiWechsel) TGStil.beiWechsel(function (wert) {
+ var w = stilLokal(wert || TGStil.hole());
+ merkeStil(w);
+ stilSetzen(w);
+ if (S.startbildschirm) wahlZeichnen();
+});
 if (window.TGSpiel && TGSpiel.vollbild) {
  TGSpiel.vollbild.knopf(el.knopfVollbild, { textAn: "Vollbild aus", textAus: "Vollbild" });
  TGSpiel.vollbild.beiWechsel(function () { setTimeout(passeBrett, 120); });
