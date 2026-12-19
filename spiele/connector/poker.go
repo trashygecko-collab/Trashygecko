@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"math/rand"
 	"net/http"
 	"sort"
@@ -50,6 +51,168 @@ func pokerBlindText(cent int) string {
 	return pokerEuro(cent)
 }
 
+// ---------------------------------------------------------------- Varianten
+
+// Reihenfolge der virtuellen Kleidungsstücke: zuerst außen, dann innen.
+var pokerKleidungStandard = []string{"jacke", "oberteil", "strümpfe", "hose", "schuhe", "accessoire"}
+
+var pokerReihenfolgePresets = map[string][]string{
+	"standard":    {"jacke", "oberteil", "strümpfe", "hose", "schuhe", "accessoire"},
+	"hausordnung": {"jacke", "schuhe", "strümpfe", "hose", "oberteil", "accessoire"},
+	"laessig":     {"jacke", "oberteil", "hose", "strümpfe", "schuhe", "accessoire"},
+	"umgekehrt":   {"accessoire", "schuhe", "hose", "strümpfe", "oberteil", "jacke"},
+}
+
+func pokerKleidungName(id string) string {
+	switch id {
+	case "jacke":
+		return "Jacke"
+	case "oberteil":
+		return "Oberteil"
+	case "strümpfe":
+		return "Strümpfe"
+	case "hose":
+		return "Hose/Rock"
+	case "schuhe":
+		return "Schuhe"
+	case "accessoire":
+		return "Accessoire"
+	}
+	return id
+}
+
+func pokerKleidungGueltig(id string) bool {
+	for _, x := range pokerKleidungStandard {
+		if x == id {
+			return true
+		}
+	}
+	return false
+}
+
+// pokerReihenfolgeAus liest eine Reihenfolge aus Vorgabe-Name, Komma-Liste
+// oder JSON-Liste. Leer heißt Standardreihenfolge.
+func pokerReihenfolgeAus(wert any) ([]string, string) {
+	if wert == nil {
+		return append([]string{}, pokerKleidungStandard...), ""
+	}
+	liste := []string{}
+	switch v := wert.(type) {
+	case string:
+		s := strings.TrimSpace(v)
+		if s == "" || strings.EqualFold(s, "standard") {
+			return append([]string{}, pokerKleidungStandard...), ""
+		}
+		if preset, ok := pokerReihenfolgePresets[strings.ToLower(s)]; ok {
+			return append([]string{}, preset...), ""
+		}
+		for _, teil := range strings.Split(s, ",") {
+			liste = append(liste, strings.TrimSpace(teil))
+		}
+	case []any:
+		for _, teil := range v {
+			liste = append(liste, fmt.Sprint(teil))
+		}
+	case []string:
+		liste = append(liste, v...)
+	default:
+		return nil, "Die Reihenfolge muss Text oder eine Liste sein."
+	}
+	out := []string{}
+	gesehen := map[string]bool{}
+	for _, roh := range liste {
+		id := strings.ToLower(strings.TrimSpace(roh))
+		if id == "" {
+			continue
+		}
+		if !pokerKleidungGueltig(id) {
+			return nil, "Unbekanntes Kleidungsstück: " + roh
+		}
+		if !gesehen[id] {
+			gesehen[id] = true
+			out = append(out, id)
+		}
+	}
+	if len(out) == 0 {
+		return nil, "Die Reihenfolge darf nicht leer sein."
+	}
+	return out, ""
+}
+
+type pokerTischRegeln struct {
+	Variante    string
+	Ziel        string
+	Zielwert    int
+	KleidungMax int
+	Reihenfolge []string
+}
+
+// pokerRegelnLesen prüft Variante und Spielziel. Standardziel ist klassisch
+// „Chips“ und bei Strip „Kleidung“.
+func pokerRegelnLesen(variante, ziel string, zielwert, kleidung int, reihenfolge any) (pokerTischRegeln, string) {
+	r := pokerTischRegeln{}
+	r.Variante = strings.ToLower(strings.TrimSpace(variante))
+	if r.Variante == "" {
+		r.Variante = "klassisch"
+	}
+	if r.Variante != "klassisch" && r.Variante != "strip" {
+		return r, "Spielvariante muss klassisch oder strip sein."
+	}
+
+	r.Ziel = strings.ToLower(strings.TrimSpace(ziel))
+	if r.Ziel == "" || r.Ziel == "standard" {
+		if r.Variante == "strip" {
+			r.Ziel = "kleidung"
+		} else {
+			r.Ziel = "chips"
+		}
+	}
+	if r.Ziel != "chips" && r.Ziel != "kleidung" && r.Ziel != "siege" && r.Ziel != "runden" {
+		return r, "Unbekanntes Spielziel."
+	}
+	if r.Variante == "klassisch" && r.Ziel == "kleidung" {
+		return r, "Das Kleidungsziel gibt es nur mit Strip-Poker."
+	}
+	if r.Variante == "strip" && r.Ziel == "chips" {
+		return r, "Das Chipsziel gibt es nur mit klassischem Poker."
+	}
+
+	if r.Ziel == "siege" || r.Ziel == "runden" {
+		if zielwert == 0 {
+			if r.Ziel == "siege" {
+				zielwert = 3
+			} else {
+				zielwert = 5
+			}
+		}
+		max := 20
+		if r.Ziel == "runden" {
+			max = 50
+		}
+		if zielwert < 1 || zielwert > max {
+			return r, "Der Zielwert muss zwischen 1 und " + strconv.Itoa(max) + " liegen."
+		}
+		r.Zielwert = zielwert
+	}
+
+	if kleidung == 0 {
+		kleidung = 6
+	}
+	if kleidung < 1 || kleidung > len(pokerKleidungStandard) {
+		return r, "Es können 1 bis 6 Kleidungsstücke eingestellt werden."
+	}
+	r.KleidungMax = kleidung
+	reihenfolgeListe, meldung := pokerReihenfolgeAus(reihenfolge)
+	if meldung != "" {
+		return r, meldung
+	}
+	if r.KleidungMax > len(reihenfolgeListe) {
+		r.KleidungMax = len(reihenfolgeListe)
+	}
+	r.Reihenfolge = reihenfolgeListe
+	return r, ""
+}
+
 func pokerEinstellungen(startChips int, blinds string) (int, []int, int, string) {
 	if startChips == 0 {
 		startChips = pokerStartChips
@@ -86,6 +249,33 @@ type PokerSpieler struct {
 	AllIn     bool     `json:"allIn"`
 	Gezeigt   bool     `json:"gezeigt"`   // Karten offen (Showdown)
 	Gehandelt bool     `json:"gehandelt"` // in dieser Setzrunde dran gewesen
+
+	// Strip-Poker: virtuelle Garderobe und Fortschritt je Spieler.
+	Kleidung       []string `json:"kleidung,omitempty"`
+	KleidungStart  int      `json:"kleidungStart,omitempty"`
+	RundenGewonnen int      `json:"rundenGewonnen,omitempty"`
+	Verloren       int      `json:"verloren,omitempty"`
+	Ausgestiegen   bool     `json:"ausgestiegen,omitempty"`
+}
+
+// PokerRundeAbgelegt hält fest, wer in der Runde welches Kleidungsstück ablegt.
+type PokerRundeAbgelegt struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Item     string `json:"item"`
+	ItemName string `json:"itemName"`
+}
+
+// PokerRunde ist das Ergebnis einer gespielten Hand/Runde.
+type PokerRunde struct {
+	Hand        int                  `json:"hand"`
+	Nummer      int                  `json:"nummer"`
+	Gleichstand bool                 `json:"gleichstand"`
+	SiegerID    string               `json:"siegerId,omitempty"`
+	SiegerName  string               `json:"siegerName,omitempty"`
+	Gewinner    []string             `json:"gewinner,omitempty"`
+	Abgelegt    []PokerRundeAbgelegt `json:"abgelegt,omitempty"`
+	Hinweis     string               `json:"hinweis,omitempty"`
 }
 
 type PokerGame struct {
@@ -106,6 +296,15 @@ type PokerGame struct {
 	StartChips int            `json:"startChips"`
 	Schritt    int            `json:"schritt"`
 	Deck       []string       `json:"-"`
+
+	// Variante und Spielziel. Leere Variante gilt als klassisch.
+	Variante       string      `json:"variante,omitempty"`
+	Ziel           string      `json:"ziel,omitempty"`
+	Zielwert       int         `json:"zielwert,omitempty"`
+	KleidungMax    int         `json:"kleidungMax,omitempty"`
+	Reihenfolge    []string    `json:"reihenfolge,omitempty"`
+	RundenGespielt int         `json:"rundenGespielt,omitempty"`
+	LetzteRunde    *PokerRunde `json:"letzteRunde,omitempty"`
 
 	// Bots am Tisch (action=bot). Sie setzen über pokerAktion – dieselbe
 	// Prüfung wie ein menschlicher Klick.
@@ -252,6 +451,66 @@ func pokerNeuerSpieler(id, name string, chips ...int) PokerSpieler {
 	return PokerSpieler{ID: id, Name: name, Chips: start, Hand: []string{}}
 }
 
+func pokerIstStrip(g *PokerGame) bool {
+	return g != nil && g.Variante == "strip"
+}
+
+func pokerZielArt(g *PokerGame) string {
+	if g == nil {
+		return "chips"
+	}
+	if g.Ziel != "" {
+		return g.Ziel
+	}
+	if pokerIstStrip(g) {
+		return "kleidung"
+	}
+	return "chips"
+}
+
+func pokerZielwertFuer(g *PokerGame) int {
+	if g == nil {
+		return 0
+	}
+	if g.Zielwert > 0 {
+		return g.Zielwert
+	}
+	switch pokerZielArt(g) {
+	case "siege":
+		return 3
+	case "runden":
+		return 5
+	}
+	return 0
+}
+
+// pokerKleidungGeben stattet einen Spieler mit der virtuellen Startgarderobe aus.
+func pokerKleidungGeben(g *PokerGame, p *PokerSpieler) {
+	if !pokerIstStrip(g) || p == nil {
+		return
+	}
+	order := g.Reihenfolge
+	if len(order) == 0 {
+		order = pokerKleidungStandard
+	}
+	max := g.KleidungMax
+	if max <= 0 || max > len(order) {
+		max = len(order)
+	}
+	p.Kleidung = append([]string{}, order[:max]...)
+	p.KleidungStart = len(p.Kleidung)
+}
+
+func pokerMitAusgestiegen(g *PokerGame) int {
+	n := 0
+	for _, p := range g.Spieler {
+		if !p.Ausgestiegen {
+			n++
+		}
+	}
+	return n
+}
+
 func pokerSitz(g *PokerGame, id string) int {
 	for i, p := range g.Spieler {
 		if p.ID == id {
@@ -286,6 +545,9 @@ func pokerNaechster(g *PokerGame, von int) int {
 	n := len(g.Spieler)
 	for i := 1; i <= n; i++ {
 		k := (von + i) % n
+		if g.Spieler[k].Ausgestiegen {
+			continue
+		}
 		if g.Spieler[k].Chips > 0 || !g.Spieler[k].Raus {
 			return k
 		}
@@ -337,13 +599,14 @@ func pokerNeueHand(room *Room, g *PokerGame) {
 	g.Hand++
 	g.Runde = "preflop"
 	g.Gewinner = ""
+	g.LetzteRunde = nil
 
 	for i := range g.Spieler {
 		p := &g.Spieler[i]
 		p.Hand = []string{}
 		p.Einsatz = 0
 		p.Gesetzt = 0
-		p.Raus = p.Chips <= 0
+		p.Raus = p.Chips <= 0 || p.Ausgestiegen
 		p.AllIn = false
 		p.Gezeigt = false
 		p.Gehandelt = false
@@ -540,17 +803,184 @@ func pokerShowdown(g *PokerGame) {
 		}
 	}
 
-	if pokerMitChips(g) <= 1 {
+	if pokerRundeAuswerten(g, werte) {
+		return
+	}
+
+	if pokerMitChips(g) <= 1 || pokerMitAusgestiegen(g) <= 1 {
 		g.Status = "ende"
+		g.Gewinner = ""
 		for i := range g.Spieler {
-			if g.Spieler[i].Chips > 0 {
+			if g.Spieler[i].Chips > 0 && !g.Spieler[i].Ausgestiegen {
 				g.Gewinner = g.Spieler[i].Name
+				break
 			}
 		}
 		if g.Gewinner != "" {
 			g.Note += " " + g.Gewinner + " hat den Tisch abgeräumt."
 		}
 	}
+}
+
+// pokerRundeAuswerten bestimmt Rundensieger, virtuelle Kleidung und das
+// Spielziel. Rückgabe true heißt: Die Partie ist beendet.
+func pokerRundeAuswerten(g *PokerGame, werte []int64) bool {
+	best := int64(-1)
+	sieger := []int{}
+	for i := range g.Spieler {
+		p := &g.Spieler[i]
+		if p.Raus || p.Ausgestiegen {
+			continue
+		}
+		if werte[i] > best {
+			best = werte[i]
+			sieger = []int{i}
+		} else if werte[i] == best {
+			sieger = append(sieger, i)
+		}
+	}
+	gleichstand := len(sieger) > 1
+	g.RundenGespielt++
+	lr := &PokerRunde{Hand: g.Hand, Nummer: g.RundenGespielt, Gleichstand: gleichstand}
+	for _, i := range sieger {
+		lr.Gewinner = append(lr.Gewinner, g.Spieler[i].Name)
+	}
+	if len(sieger) == 1 {
+		lr.SiegerID = g.Spieler[sieger[0]].ID
+		lr.SiegerName = g.Spieler[sieger[0]].Name
+	}
+
+	strip := pokerIstStrip(g)
+	if strip {
+		if gleichstand {
+			lr.Hinweis = "Gleichstand – es wird kein Kleidungsstück abgelegt."
+		} else if len(sieger) == 1 {
+			s := &g.Spieler[sieger[0]]
+			s.RundenGewonnen++
+			for i := range g.Spieler {
+				p := &g.Spieler[i]
+				if i == sieger[0] || p.Ausgestiegen {
+					continue
+				}
+				if len(p.Kleidung) > 0 {
+					item := p.Kleidung[0]
+					p.Kleidung = p.Kleidung[1:]
+					p.Verloren++
+					lr.Abgelegt = append(lr.Abgelegt, PokerRundeAbgelegt{
+						ID: p.ID, Name: p.Name, Item: item, ItemName: pokerKleidungName(item),
+					})
+				}
+			}
+			lr.Hinweis = s.Name + " gewinnt die Runde und behält Kleidung."
+			if len(lr.Abgelegt) > 0 {
+				teile := make([]string, 0, len(lr.Abgelegt))
+				for _, a := range lr.Abgelegt {
+					teile = append(teile, a.Name+" legt "+a.ItemName+" ab")
+				}
+				lr.Hinweis += " " + strings.Join(teile, ", ") + "."
+			} else {
+				lr.Hinweis += " Niemand hatte noch ein Kleidungsstück zum Ablegen."
+			}
+		} else {
+			lr.Hinweis = "Keine Wertung – es wird kein Kleidungsstück abgelegt."
+		}
+	} else {
+		if len(sieger) == 1 {
+			g.Spieler[sieger[0]].RundenGewonnen++
+		}
+		if gleichstand {
+			lr.Hinweis = "Gleichstand – der Pot wird geteilt."
+		}
+	}
+	g.LetzteRunde = lr
+	if lr.Hinweis != "" {
+		g.Note += " " + lr.Hinweis
+	}
+
+	ziel := pokerZielArt(g)
+	if ziel == "kleidung" && strip {
+		ohne := []int{}
+		for i := range g.Spieler {
+			p := &g.Spieler[i]
+			if !p.Ausgestiegen && p.KleidungStart > 0 && len(p.Kleidung) == 0 {
+				ohne = append(ohne, i)
+			}
+		}
+		if len(ohne) > 0 {
+			g.Status = "ende"
+			bestIdx := -1
+			for i := range g.Spieler {
+				p := &g.Spieler[i]
+				if p.Ausgestiegen {
+					continue
+				}
+				if bestIdx < 0 {
+					bestIdx = i
+					continue
+				}
+				b := &g.Spieler[bestIdx]
+				if len(p.Kleidung) > len(b.Kleidung) || (len(p.Kleidung) == len(b.Kleidung) && p.Chips > b.Chips) {
+					bestIdx = i
+				}
+			}
+			if bestIdx >= 0 {
+				g.Gewinner = g.Spieler[bestIdx].Name
+			}
+			namen := make([]string, 0, len(ohne))
+			for _, i := range ohne {
+				namen = append(namen, g.Spieler[i].Name)
+			}
+			if len(namen) == 1 {
+				g.Note += " " + namen[0] + " hat alle Kleidungsstücke verloren – die Partie ist beendet."
+			} else {
+				g.Note += " " + strings.Join(namen, " und ") + " haben alle Kleidungsstücke verloren – die Partie ist beendet."
+			}
+			if g.Gewinner != "" {
+				g.Note += " " + g.Gewinner + " gewinnt."
+			}
+			return true
+		}
+	}
+
+	if ziel == "siege" {
+		zw := pokerZielwertFuer(g)
+		for i := range g.Spieler {
+			p := &g.Spieler[i]
+			if !p.Ausgestiegen && p.RundenGewonnen >= zw {
+				g.Status = "ende"
+				g.Gewinner = p.Name
+				g.Note += " " + p.Name + " gewinnt die Partie mit " + strconv.Itoa(p.RundenGewonnen) + " gewonnenen Runden."
+				return true
+			}
+		}
+	}
+
+	if ziel == "runden" && g.RundenGespielt >= pokerZielwertFuer(g) {
+		g.Status = "ende"
+		rang := []int{}
+		for i := range g.Spieler {
+			if !g.Spieler[i].Ausgestiegen {
+				rang = append(rang, i)
+			}
+		}
+		sort.SliceStable(rang, func(a, b int) bool {
+			pa, pb := &g.Spieler[rang[a]], &g.Spieler[rang[b]]
+			if pa.RundenGewonnen != pb.RundenGewonnen {
+				return pa.RundenGewonnen > pb.RundenGewonnen
+			}
+			return pa.Chips > pb.Chips
+		})
+		if len(rang) > 1 && g.Spieler[rang[0]].RundenGewonnen == g.Spieler[rang[1]].RundenGewonnen {
+			g.Gewinner = "Gleichstand"
+			g.Note += " Nach " + strconv.Itoa(g.RundenGespielt) + " Runden Gleichstand an der Spitze."
+		} else if len(rang) > 0 {
+			top := &g.Spieler[rang[0]]
+			g.Gewinner = top.Name
+			g.Note += " Nach " + strconv.Itoa(g.RundenGespielt) + " Runden gewinnt " + top.Name + " mit " + strconv.Itoa(top.RundenGewonnen) + " Runden."
+		}
+		return true
+	}
+	return false
 }
 
 func pokerEuro(cent int) string {
@@ -567,7 +997,15 @@ func pokerAnsicht(g *PokerGame, id string) *PokerGame {
 	copy(c.Spieler, g.Spieler)
 	c.Tisch = append([]string{}, g.Tisch...)
 	c.Blinds = append([]int{}, g.Blinds...)
+	c.Reihenfolge = append([]string{}, g.Reihenfolge...)
+	if g.LetzteRunde != nil {
+		lr := *g.LetzteRunde
+		lr.Gewinner = append([]string{}, g.LetzteRunde.Gewinner...)
+		lr.Abgelegt = append([]PokerRundeAbgelegt{}, g.LetzteRunde.Abgelegt...)
+		c.LetzteRunde = &lr
+	}
 	for i := range c.Spieler {
+		c.Spieler[i].Kleidung = append([]string{}, c.Spieler[i].Kleidung...)
 		if c.Spieler[i].ID == id || c.Spieler[i].Gezeigt {
 			c.Spieler[i].Hand = append([]string{}, c.Spieler[i].Hand...)
 		} else {
@@ -613,11 +1051,16 @@ func pokerHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var input struct {
-		ID         string `json:"id"`
-		Betrag     int    `json:"betrag"`
-		Stufe      string `json:"stufe"`
-		StartChips int    `json:"startchips"`
-		Blinds     string `json:"blinds"`
+		ID          string `json:"id"`
+		Betrag      int    `json:"betrag"`
+		Stufe       string `json:"stufe"`
+		StartChips  int    `json:"startchips"`
+		Blinds      string `json:"blinds"`
+		Variante    string `json:"variante"`
+		Ziel        string `json:"ziel"`
+		Zielwert    int    `json:"zielwert"`
+		Kleidung    int    `json:"kleidung"`
+		Reihenfolge any    `json:"reihenfolge"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -656,16 +1099,34 @@ func pokerHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, meldung, http.StatusBadRequest)
 			return
 		}
-		game := &PokerGame{
-			ID:         randomCode(),
-			HostID:     input.ID,
-			Status:     "invited",
-			Blinds:     blinds,
-			StartChips: startChips,
-			Schritt:    schritt,
-			Spieler:    []PokerSpieler{pokerNeuerSpieler(input.ID, player.Name, startChips)},
-			Note:       "Tisch eröffnet – bis zu 6 Spieler, jeder mit " + pokerEuro(startChips) + ".",
+		regeln, meldung := pokerRegelnLesen(input.Variante, input.Ziel, input.Zielwert, input.Kleidung, input.Reihenfolge)
+		if meldung != "" {
+			mu.Unlock()
+			http.Error(w, meldung, http.StatusBadRequest)
+			return
 		}
+		host := pokerNeuerSpieler(input.ID, player.Name, startChips)
+		note := "Tisch eröffnet – bis zu 6 Spieler, jeder mit " + pokerEuro(startChips) + "."
+		if regeln.Variante == "strip" {
+			note = "Tisch eröffnet – Strip-Poker mit " + strconv.Itoa(regeln.KleidungMax) +
+				" virtuellen Kleidungsstücken, bis zu 6 Spieler, jeder mit " + pokerEuro(startChips) + "."
+		}
+		game := &PokerGame{
+			ID:          randomCode(),
+			HostID:      input.ID,
+			Status:      "invited",
+			Blinds:      blinds,
+			StartChips:  startChips,
+			Schritt:     schritt,
+			Variante:    regeln.Variante,
+			Ziel:        regeln.Ziel,
+			Zielwert:    regeln.Zielwert,
+			KleidungMax: regeln.KleidungMax,
+			Reihenfolge: regeln.Reihenfolge,
+			Spieler:     []PokerSpieler{host},
+			Note:        note,
+		}
+		pokerKleidungGeben(game, &game.Spieler[0])
 		room.Poker = game
 		room.addMessage(Message{
 			Name:     player.Name,
@@ -689,7 +1150,9 @@ func pokerHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Dieser Tisch ist mit 6 Spielern voll.", http.StatusConflict)
 			return
 		}
-		game.Spieler = append(game.Spieler, pokerNeuerSpieler(input.ID, player.Name, pokerChipsFuer(game)))
+		neu := pokerNeuerSpieler(input.ID, player.Name, pokerChipsFuer(game))
+		pokerKleidungGeben(game, &neu)
+		game.Spieler = append(game.Spieler, neu)
 		game.Note = player.Name + " setzt sich an den Tisch."
 		room.addMessage(Message{
 			Name:     player.Name,
@@ -734,6 +1197,15 @@ func pokerAktion(room *Room, id, aktion string, betrag int) (int, string) {
 		game.Status = "active"
 		game.Dealer = len(game.Spieler) - 1
 		game.Hand = 0
+		game.RundenGespielt = 0
+		game.LetzteRunde = nil
+		for i := range game.Spieler {
+			p := &game.Spieler[i]
+			p.RundenGewonnen = 0
+			p.Verloren = 0
+			p.Ausgestiegen = false
+			pokerKleidungGeben(game, p)
+		}
 		pokerNeueHand(room, game)
 
 	case "fold", "check", "call", "raise", "allin":
@@ -823,6 +1295,43 @@ func pokerAktion(room *Room, id, aktion string, betrag int) (int, string) {
 			game.AmZug = naechster
 		}
 
+	case "aussteigen":
+		if game == nil || game.Status != "active" {
+			return http.StatusConflict, "Gerade läuft keine Partie."
+		}
+		sitz := pokerSitz(game, id)
+		if sitz < 0 {
+			return http.StatusForbidden, "Du gehörst nicht zu dieser Partie."
+		}
+		p := &game.Spieler[sitz]
+		if p.Ausgestiegen {
+			break
+		}
+		p.Ausgestiegen = true
+		p.Raus = true
+		p.Gehandelt = true
+		game.Note = p.Name + " steigt aus."
+		if pokerMitAusgestiegen(game) < 2 {
+			game.Status = "ende"
+			game.Gewinner = ""
+			for i := range game.Spieler {
+				if !game.Spieler[i].Ausgestiegen {
+					game.Gewinner = game.Spieler[i].Name
+					break
+				}
+			}
+			game.Note += " Die Partie ist beendet."
+			break
+		}
+		if game.Runde != "showdown" && game.AmZug == sitz {
+			naechster := pokerNaechsterZumSetzen(game, sitz)
+			if pokerAktiv(game) <= 1 || naechster < 0 {
+				pokerWeiter(game)
+			} else {
+				game.AmZug = naechster
+			}
+		}
+
 	case "naechste":
 		if game == nil || game.Status != "active" || game.Runde != "showdown" {
 			return http.StatusConflict, "Die laufende Hand ist noch nicht zu Ende."
@@ -830,9 +1339,9 @@ func pokerAktion(room *Room, id, aktion string, betrag int) (int, string) {
 		if pokerSitz(game, id) < 0 {
 			return http.StatusForbidden, "Du gehörst nicht zu dieser Partie."
 		}
-		if pokerMitChips(game) < 2 {
+		if pokerMitChips(game) < 2 || pokerMitAusgestiegen(game) < 2 {
 			game.Status = "ende"
-			game.Note = "Nur noch ein Spieler hat Chips – die Partie ist vorbei."
+			game.Note = "Nur noch ein Spieler ist dabei – die Partie ist vorbei."
 			break
 		}
 		game.Dealer = pokerNaechster(game, game.Dealer)
@@ -848,20 +1357,30 @@ func pokerAktion(room *Room, id, aktion string, betrag int) (int, string) {
 		startChips := pokerChipsFuer(game)
 		kleinBlind, grossBlind := pokerBlindsFuer(game)
 		frisch := &PokerGame{
-			ID:         game.ID,
-			HostID:     game.HostID,
-			Status:     "invited",
-			Blinds:     []int{kleinBlind, grossBlind},
-			StartChips: startChips,
-			Schritt:    pokerSchrittFuer(game),
-			Spieler:    []PokerSpieler{},
-			BotID:      game.BotID,
-			Bots:       append([]string(nil), game.Bots...),
-			BotStufe:   game.BotStufe,
-			Note:       "Neue Partie – jeder wieder mit " + pokerEuro(startChips) + ". Der Gastgeber startet.",
+			ID:          game.ID,
+			HostID:      game.HostID,
+			Status:      "invited",
+			Blinds:      []int{kleinBlind, grossBlind},
+			StartChips:  startChips,
+			Schritt:     pokerSchrittFuer(game),
+			Variante:    game.Variante,
+			Ziel:        game.Ziel,
+			Zielwert:    game.Zielwert,
+			KleidungMax: game.KleidungMax,
+			Reihenfolge: append([]string{}, game.Reihenfolge...),
+			Spieler:     []PokerSpieler{},
+			BotID:       game.BotID,
+			Bots:        append([]string(nil), game.Bots...),
+			BotStufe:    game.BotStufe,
+			Note:        "Neue Partie – jeder wieder mit " + pokerEuro(startChips) + ". Der Gastgeber startet.",
 		}
 		for _, p := range game.Spieler {
-			frisch.Spieler = append(frisch.Spieler, pokerNeuerSpieler(p.ID, p.Name, startChips))
+			neu := pokerNeuerSpieler(p.ID, p.Name, startChips)
+			pokerKleidungGeben(frisch, &neu)
+			frisch.Spieler = append(frisch.Spieler, neu)
+		}
+		if pokerIstStrip(frisch) {
+			frisch.Note = "Neue Partie Strip-Poker – jeder wieder mit " + pokerEuro(startChips) + " und vollständiger Garderobe. Der Gastgeber startet."
 		}
 		room.Poker = frisch
 		// Gegen Computer beginnt die Revanche sofort.

@@ -5,7 +5,11 @@
    herein. Das Spiel ruft selbst kein /api/ auf und liest keinen Raum aus der
    Adresse.
 
-   Aktionen: fold, check, call, raise {betrag}, allin, naechste, reset.
+   Varianten: "klassisch" und "strip". Beide nutzen dieselbe Poker-Engine.
+   Strip-Poker ergänzt nur die virtuelle Garderobe und eigene Spielziele.
+
+   Aktionen: fold, check, call, raise {betrag}, allin, naechste, reset,
+             aussteigen.
    Online zusätzlich: create, beitreten, start, stand.
    =========================================================================== */
 (function () {
@@ -23,13 +27,39 @@
     return frei.slice(0, Math.max(0, anzahl));
   }
 
-  const VERSION = "2.0.0";
+  const VERSION = "2.1.0";
   const STILE = ["normal", "maedchen", "buben"];
   const START_CHIPS = 1000;
   const KLEINER_BLIND = 10;
   const GROSSER_BLIND = 20;
   const SCHRITT = 10;
   const MAX_SPIELER = 6;
+
+  const VARIANTEN = ["klassisch", "strip"];
+  const STUFEN = ["leicht", "mittel", "schwer"];
+  const STUFEN_TEXT = { leicht: "Anfänger", mittel: "Fortgeschritten", schwer: "Profi" };
+  const TYPEN = ["taktiker", "draufgaenger", "vorsichtig", "bluffer", "passiv"];
+  const TYPEN_TEXT = {
+    taktiker: "Taktiker", draufgaenger: "Draufgänger", vorsichtig: "Vorsichtig",
+    bluffer: "Bluffer", passiv: "Gemütlich"
+  };
+  const KLEIDUNG_ITEMS = [
+    { id: "jacke", name: "Jacke", kurz: "Jacke", icon: "🧥" },
+    { id: "oberteil", name: "Oberteil", kurz: "Top", icon: "👕" },
+    { id: "strümpfe", name: "Strümpfe", kurz: "Strümpfe", icon: "🧦" },
+    { id: "hose", name: "Hose/Rock", kurz: "Hose", icon: "👖" },
+    { id: "schuhe", name: "Schuhe", kurz: "Schuhe", icon: "👟" },
+    { id: "accessoire", name: "Accessoire", kurz: "Acc.", icon: "🎀" }
+  ];
+  const KLEIDUNG_MAP = {};
+  KLEIDUNG_ITEMS.forEach((x) => { KLEIDUNG_MAP[x.id] = x; });
+  const KLEIDUNG_STANDARD = KLEIDUNG_ITEMS.map((x) => x.id);
+  const REIHENFOLGE_PRESETS = {
+    standard: KLEIDUNG_STANDARD.slice(),
+    hausordnung: ["jacke", "schuhe", "strümpfe", "hose", "oberteil", "accessoire"],
+    laessig: ["jacke", "oberteil", "hose", "strümpfe", "schuhe", "accessoire"],
+    umgekehrt: ["accessoire", "schuhe", "hose", "strümpfe", "oberteil", "jacke"]
+  };
 
   const $ = (id) => document.getElementById(id);
   const hat = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
@@ -54,7 +84,20 @@
   let onlineHinweisZeit = 0;
   let stil = "normal";
   let stilExtern = false;
-  let wahl = { modus: "bot", stufe: "mittel", spielerzahl: 3, stil: "normal" };
+  let kleidungVorher = {};
+
+  function neueGegnerListe() {
+    return Array.from({ length: MAX_SPIELER - 1 }, (_, i) => ({
+      stufe: "mittel", typ: TYPEN[i % TYPEN.length]
+    }));
+  }
+
+  let wahl = {
+    modus: "bot", stufe: "mittel", spielerzahl: 3, stil: "normal",
+    variante: "klassisch", ziel: "chips", zielwert: 3,
+    kleidungMax: 6, reihenfolge: KLEIDUNG_STANDARD.slice(),
+    gegner: neueGegnerListe()
+  };
 
   // ------------------------------------------------------------- Grundwerte
   function euro(cent) {
@@ -87,10 +130,44 @@
     return n < 100 ? n + " ct" : euro(n);
   }
 
+  function kleidungName(id) {
+    return KLEIDUNG_MAP[id] ? KLEIDUNG_MAP[id].name : String(id || "");
+  }
+
+  function kleidungIcon(id) {
+    return KLEIDUNG_MAP[id] ? KLEIDUNG_MAP[id].icon : "•";
+  }
+
+  function reihenfolgeNormalisieren(roh) {
+    let liste = roh;
+    if (typeof liste === "string") {
+      if (hat(REIHENFOLGE_PRESETS, liste)) liste = REIHENFOLGE_PRESETS[liste].slice();
+      else liste = liste.split(",").map((x) => x.trim()).filter(Boolean);
+    }
+    if (!Array.isArray(liste)) return { fehler: "reihenfolge-muss-liste-sein" };
+    const out = [];
+    for (const rohId of liste) {
+      const id = String(rohId || "").trim().toLowerCase();
+      if (!hat(KLEIDUNG_MAP, id)) return { fehler: "unbekanntes-kleidungsstueck", stueck: rohId };
+      if (out.indexOf(id) < 0) out.push(id);
+    }
+    if (!out.length) return { fehler: "reihenfolge-muss-liste-sein" };
+    return { reihenfolge: out };
+  }
+
+  function varianteVon(g) {
+    return g && g.variante === "strip" ? "strip" : "klassisch";
+  }
+
   function konfigHinweis(g) {
     const blinds = blindsFuer(g);
-    return "Jeder beginnt mit " + euro(startChipsFuer(g)) + ". Kleiner Blind " + chipKurz(blinds[0]) +
+    let text = "Jeder beginnt mit " + euro(startChipsFuer(g)) + ". Kleiner Blind " + chipKurz(blinds[0]) +
       ", großer Blind " + chipKurz(blinds[1]) + " · Schritt " + chipKurz(schrittFuer(g)) + ".";
+    if (varianteVon(g) === "strip") {
+      const anzahl = Array.isArray(g.reihenfolge) ? Math.min(Number(g.kleidungMax) || 6, g.reihenfolge.length) : 6;
+      text += " Strip-Poker: " + anzahl + " virtuelle Kleidungsstücke, Abgabe von außen nach innen.";
+    }
+    return text;
   }
 
   function regelnAktualisieren(g) {
@@ -104,6 +181,8 @@
     const setzen = document.getElementById("regelSetzen");
     if (setzen) setzen.innerHTML = "<b>Setzen:</b> Reihum kannst du <b>passen</b>, <b>schieben</b> (ohne Einsatz, wenn niemand vor dir gesetzt hat), " +
       "<b>mitgehen</b> oder <b>erhöhen</b>. Wer erhöht, setzt mindestens " + chipKurz(schritt) + " mehr als der höchste Einsatz.";
+    const stripRegel = document.getElementById("regelStrip");
+    if (stripRegel) stripRegel.hidden = varianteVon(g) !== "strip";
   }
 
   function escapeHtml(text) {
@@ -157,12 +236,32 @@
   const pokerWert5 = (karten) => PokerRegeln.wert5(karten);
   const pokerBest = (karten) => PokerRegeln.best(karten);
 
-  function neuerSpieler(id, name, istBot, chips) {
+  const HAND_NAMEN = [
+    "Hohe Karte", "Ein Paar", "Zwei Paare", "Drilling", "Straße",
+    "Flush", "Full House", "Vierling", "Straight Flush"
+  ];
+  function pokerHandName(karten) {
+    if (!Array.isArray(karten) || karten.length < 5) return "";
+    const wert = pokerBest(karten);
+    const kat = Math.floor(wert / 1048576);
+    if (kat === 8) {
+      const hoch = Math.floor((wert % 1048576) / 65536);
+      if (hoch === 14) return "Royal Flush";
+    }
+    return HAND_NAMEN[kat] || "Hand";
+  }
+
+  function neuerSpieler(id, name, istBot, chips, optionen) {
     const start = Number.isFinite(Number(chips)) && Number(chips) > 0 ? Number(chips) : START_CHIPS;
+    const o = optionen || {};
     return {
       id: id, name: name, chips: start, einsatz: 0, gesetzt: 0,
       hand: [], raus: false, allIn: false,
-      gezeigt: false, gehandelt: false, bot: !!istBot
+      gezeigt: false, gehandelt: false, bot: !!istBot,
+      stufe: istBot ? (o.stufe || "mittel") : "",
+      typ: istBot ? (o.typ || "taktiker") : "",
+      kleidung: [], kleidungStart: 0, rundenGewonnen: 0, verloren: 0,
+      ausgestiegen: false
     };
   }
 
@@ -174,6 +273,10 @@
     return g.spieler.filter((p) => !p.raus).length;
   }
 
+  function pokerAktiveSpieler(g) {
+    return g.spieler.filter((p) => !p.ausgestiegen).length;
+  }
+
   function pokerMitChips(g) {
     return g.spieler.filter((p) => p.chips > 0).length;
   }
@@ -183,6 +286,7 @@
     for (let i = 1; i <= n; i++) {
       const k = (von + i) % n;
       const p = g.spieler[k];
+      if (p.ausgestiegen) continue;
       if (p.chips > 0 || !p.raus) return k;
     }
     return von;
@@ -193,7 +297,7 @@
     for (let i = 1; i <= n; i++) {
       const k = (von + i) % n;
       const p = g.spieler[k];
-      if (p.raus || p.allIn || p.chips <= 0) continue;
+      if (p.raus || p.allIn || p.chips <= 0 || p.ausgestiegen) continue;
       if (p.einsatz < g.hoechster || !p.gehandelt) return k;
     }
     return -1;
@@ -219,11 +323,12 @@
     g.hand++;
     g.runde = "preflop";
     g.gewinner = "";
+    g.letzteRunde = null;
     g.spieler.forEach((p) => {
       p.hand = [];
       p.einsatz = 0;
       p.gesetzt = 0;
-      p.raus = p.chips <= 0;
+      p.raus = p.chips <= 0 || !!p.ausgestiegen;
       p.allIn = false;
       p.gezeigt = false;
       p.gehandelt = false;
@@ -253,7 +358,8 @@
       g.amZug = naechster;
     }
     g.note = "Neue Hand – " + g.spieler[klein].name + " setzt " + chipKurz(blinds[0]) + ", " +
-      g.spieler[gross].name + " " + chipKurz(blinds[1]) + ". " + g.spieler[g.amZug].name + " ist dran.";
+      g.spieler[gross].name + " " + chipKurz(blinds[1]) + ". " +
+      (g.spieler[g.amZug].name === "Du" ? "Du bist dran." : g.spieler[g.amZug].name + " ist dran.");
   }
 
   function pokerWeiter(g) {
@@ -279,11 +385,12 @@
     }
     g.amZug = pokerNaechster(g, g.dealer);
     const p = g.spieler[g.amZug];
-    if (!p || p.raus || p.allIn) {
+    if (!p || p.raus || p.allIn || p.ausgestiegen) {
       pokerWeiter(g);
       return;
     }
-    g.note = "Nächste Straße: " + pokerStrassenName(g.runde) + " – " + g.spieler[g.amZug].name + " beginnt.";
+    g.note = "Nächste Straße: " + pokerStrassenName(g.runde) + " – " +
+      (g.spieler[g.amZug].name === "Du" ? "Du beginnst." : g.spieler[g.amZug].name + " beginnt.");
   }
 
   function pokerGebeTisch(g, anzahl) {
@@ -294,12 +401,73 @@
     return { preflop: "die ersten zwei Karten", flop: "der Flop", turn: "der Turn", river: "der River" }[runde] || runde;
   }
 
+  function pokerZielWert(g) {
+    const n = Number(g && g.zielwert) || 0;
+    if (n > 0) return n;
+    if (g && g.ziel === "runden") return 5;
+    if (g && g.ziel === "siege") return 3;
+    return 0;
+  }
+
+  function pokerZielErreicht(g) {
+    const zielArt = g.ziel || (g.variante === "strip" ? "kleidung" : "chips");
+    if (zielArt === "kleidung" && g.variante === "strip") {
+      const ohne = g.spieler.filter((p) => !p.ausgestiegen && (p.kleidungStart || 0) > 0 &&
+        Array.isArray(p.kleidung) && p.kleidung.length === 0);
+      if (ohne.length) {
+        g.status = "ende";
+        const uebrige = g.spieler.filter((p) => !p.ausgestiegen).slice().sort((a, b) =>
+          (b.kleidung ? b.kleidung.length : 0) - (a.kleidung ? a.kleidung.length : 0) || b.chips - a.chips);
+        const sieger = uebrige[0];
+        g.gewinner = sieger ? sieger.name : "";
+        const namen = ohne.map((p) => p.name);
+        const verb = namen.length === 1 ? (namen[0] === "Du" ? " hast" : " hat") : " haben";
+        g.note += " " + namen.join(" und ") + verb +
+          " alle Kleidungsstücke verloren – die Partie ist beendet.";
+        if (g.gewinner) g.note += g.gewinner === "Du" ? " Du gewinnst." : " " + g.gewinner + " gewinnt.";
+        return true;
+      }
+    }
+    if (zielArt === "siege") {
+      const zw = pokerZielWert(g);
+      const sieger = g.spieler.find((p) => !p.ausgestiegen && (p.rundenGewonnen || 0) >= zw);
+      if (sieger) {
+        g.status = "ende";
+        g.gewinner = sieger.name;
+        g.note += sieger.name === "Du"
+          ? " Du gewinnst die Partie mit " + sieger.rundenGewonnen + " gewonnenen Runden."
+          : " " + sieger.name + " gewinnt die Partie mit " + sieger.rundenGewonnen + " gewonnenen Runden.";
+        return true;
+      }
+    }
+    if (zielArt === "runden") {
+      const zw = pokerZielWert(g);
+      if ((g.rundenGespielt || 0) >= zw) {
+        g.status = "ende";
+        const rang = g.spieler.filter((p) => !p.ausgestiegen).slice().sort((a, b) =>
+          (b.rundenGewonnen || 0) - (a.rundenGewonnen || 0) || b.chips - a.chips);
+        const oben = rang[0];
+        const gleich = rang.length > 1 && (rang[0].rundenGewonnen || 0) === (rang[1].rundenGewonnen || 0);
+        if (gleich) {
+          g.gewinner = "Gleichstand";
+          g.note += " Nach " + zw + " Runden Gleichstand an der Spitze.";
+        } else if (oben) {
+          g.gewinner = oben.name;
+          g.note += " Nach " + zw + " Runden gewinnt " + (oben.name === "Du" ? "du" : oben.name) +
+            " mit " + (oben.rundenGewonnen || 0) + " Runden.";
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+
   function pokerShowdown(g) {
     g.spieler.forEach((p) => { g.pot += p.einsatz; p.einsatz = 0; });
     g.runde = "showdown";
     const werte = g.spieler.map(() => 0);
     g.spieler.forEach((p, i) => {
-      if (p.raus) return;
+      if (p.raus || p.ausgestiegen) return;
       p.gezeigt = true;
       werte[i] = pokerBest(p.hand.concat(g.tisch));
     });
@@ -316,7 +484,7 @@
       g.spieler.forEach((p, i) => {
         if (p.gesetzt < stufe) return;
         summe += stufe - vorher;
-        if (!p.raus) teilnehmer.push(i);
+        if (!p.raus && !p.ausgestiegen) teilnehmer.push(i);
       });
       vorher = stufe;
       if (summe === 0 || teilnehmer.length === 0) return;
@@ -339,46 +507,143 @@
     const beschreibung = Object.keys(gewinne).map(Number)
       .sort((a, b) => gewinne[b] - gewinne[a])
       .map((i) => satz(g.spieler[i].name, "Du gewinnst ", "gewinnt ") + euro(gewinne[i]));
-    g.note = beschreibung.length ? "Showdown – " + beschreibung.join(", ") + "." : "Showdown.";
 
-    g.spieler.forEach((p) => { if (!p.raus) p.gezeigt = true; });
-    if (pokerMitChips(g) <= 1) {
+    // Rundenwertung: bester Blattwert unter den verbliebenen Spielern.
+    let bestWert = -1;
+    let rundenSieger = [];
+    g.spieler.forEach((p, i) => {
+      if (p.raus || p.ausgestiegen) return;
+      if (werte[i] > bestWert) {
+        bestWert = werte[i]; rundenSieger = [i];
+      } else if (werte[i] === bestWert) rundenSieger.push(i);
+    });
+    const gleichstand = rundenSieger.length > 1;
+    const siegerSitz = rundenSieger.length === 1 ? rundenSieger[0] : -1;
+    g.rundenGespielt = (g.rundenGespielt || 0) + 1;
+    const lr = {
+      hand: g.hand, nummer: g.rundenGespielt, gleichstand: gleichstand,
+      siegerId: siegerSitz >= 0 ? g.spieler[siegerSitz].id : "",
+      siegerName: siegerSitz >= 0 ? g.spieler[siegerSitz].name : "",
+      gewinner: rundenSieger.map((i) => g.spieler[i].name),
+      abgelegt: [], hinweis: ""
+    };
+
+    if (g.variante === "strip") {
+      if (gleichstand) {
+        lr.hinweis = "Gleichstand – es wird kein Kleidungsstück abgelegt.";
+      } else if (siegerSitz >= 0) {
+        const w = g.spieler[siegerSitz];
+        w.rundenGewonnen = (w.rundenGewonnen || 0) + 1;
+        g.spieler.forEach((p, i) => {
+          if (i === siegerSitz || p.ausgestiegen) return;
+          if (Array.isArray(p.kleidung) && p.kleidung.length) {
+            const item = p.kleidung.shift();
+            p.verloren = (p.verloren || 0) + 1;
+            lr.abgelegt.push({ id: p.id, name: p.name, item: item, itemName: kleidungName(item) });
+          }
+        });
+        const abgelegtText = lr.abgelegt.map((a) =>
+          (a.name === "Du" ? "Du legst " : a.name + " legt ") + a.itemName + " ab").join(", ");
+        lr.hinweis = w.name === "Du"
+          ? "Du gewinnst die Runde und behältst deine Kleidung."
+          : w.name + " gewinnt die Runde und behält Kleidung.";
+        lr.hinweis += abgelegtText ? " " + abgelegtText + "." : " Niemand hatte noch ein Kleidungsstück zum Ablegen.";
+      } else {
+        lr.hinweis = "Keine Wertung – es wird kein Kleidungsstück abgelegt.";
+      }
+    } else {
+      if (siegerSitz >= 0) {
+        g.spieler[siegerSitz].rundenGewonnen = (g.spieler[siegerSitz].rundenGewonnen || 0) + 1;
+      }
+      if (gleichstand) lr.hinweis = "Gleichstand – der Pot wird geteilt.";
+    }
+
+    g.letzteRunde = lr;
+    g.note = (beschreibung.length ? "Showdown – " + beschreibung.join(", ") + "." : "Showdown.") +
+      (lr.hinweis ? " " + lr.hinweis : "");
+
+    g.spieler.forEach((p) => { if (!p.raus && !p.ausgestiegen) p.gezeigt = true; });
+
+    if (pokerZielErreicht(g)) return;
+    if (pokerMitChips(g) <= 1 || pokerAktiveSpieler(g) <= 1) {
       g.status = "ende";
-      const sieger = g.spieler.find((p) => p.chips > 0);
+      const sieger = g.spieler.find((p) => p.chips > 0 && !p.ausgestiegen);
       g.gewinner = sieger ? sieger.name : "";
-      if (g.gewinner) g.note += g.gewinner === "Du"
-        ? " Du hast den Tisch abgeräumt."
-        : " " + g.gewinner + " hat den Tisch abgeräumt.";
+      if (g.gewinner) {
+        g.note += g.gewinner === "Du"
+          ? " Du hast den Tisch abgeräumt."
+          : " " + g.gewinner + " hat den Tisch abgeräumt.";
+      }
     }
   }
 
   // ------------------------------------------------------------- Bots
-  function botStaerke(hand, tisch) {
+  function botStaerke(hand, tisch, gegnerAnzahl) {
     if (!Array.isArray(hand) || hand.length < 2) return 0;
+    let staerke;
     if (tisch.length < 3) {
       const r1 = pokerRang(hand[0]);
       const r2 = pokerRang(hand[1]);
       const hoch = Math.max(r1, r2);
       const tief = Math.min(r1, r2);
-      if (r1 === r2) return 0.45 + hoch / 14 * 0.5;
-      let staerke = 0.12 + (hoch + tief) / 28 * 0.36;
-      if (hand[0][1] === hand[1][1]) staerke += 0.05;
-      if (hoch - tief <= 2) staerke += 0.04;
-      return staerke;
+      if (r1 === r2) staerke = 0.45 + hoch / 14 * 0.5;
+      else {
+        staerke = 0.12 + (hoch + tief) / 28 * 0.36;
+        if (hand[0][1] === hand[1][1]) staerke += 0.05;
+        if (hoch - tief <= 2) staerke += 0.04;
+        if (hoch === 14 && tief >= 10) staerke += 0.04;
+      }
+    } else {
+      const best = pokerBest(hand.concat(tisch));
+      if (best <= 0) staerke = 0.2;
+      else {
+        const kategorie = Math.floor(best / 1048576);
+        const kicker = (best % 1048576) / 1048576;
+        if (kategorie === 0) staerke = 0.18 + 0.12 * kicker;
+        else if (kategorie === 1) staerke = 0.45 + 0.05 * kicker;
+        else if (kategorie === 2) staerke = 0.6 + 0.05 * kicker;
+        else if (kategorie === 3) staerke = 0.72 + 0.04 * kicker;
+        else if (kategorie === 4) staerke = 0.78 + 0.04 * kicker;
+        else if (kategorie === 5) staerke = 0.82 + 0.04 * kicker;
+        else if (kategorie === 6) staerke = 0.88 + 0.03 * kicker;
+        else if (kategorie === 7) staerke = 0.94 + 0.03 * kicker;
+        else staerke = 1;
+      }
+      // Einfache Draw-Unterstützung: gleiche Farbe oder offene Straße.
+      if (tisch.length >= 3 && tisch.length <= 4) {
+        const alle = hand.concat(tisch);
+        const farben = {};
+        alle.forEach((k) => { farben[k[1]] = (farben[k[1]] || 0) + 1; });
+        if (Object.keys(farben).some((f) => farben[f] === 4)) staerke += 0.05;
+      }
     }
-    const best = pokerBest(hand.concat(tisch));
-    if (best <= 0) return 0.2;
-    const kategorie = Math.floor(best / 1048576);
-    const kicker = (best % 1048576) / 1048576;
-    if (kategorie === 0) return 0.18 + 0.12 * kicker;
-    if (kategorie === 1) return 0.45 + 0.05 * kicker;
-    if (kategorie === 2) return 0.6 + 0.05 * kicker;
-    if (kategorie === 3) return 0.72 + 0.04 * kicker;
-    if (kategorie === 4) return 0.78 + 0.04 * kicker;
-    if (kategorie === 5) return 0.82 + 0.04 * kicker;
-    if (kategorie === 6) return 0.88 + 0.03 * kicker;
-    if (kategorie === 7) return 0.94 + 0.03 * kicker;
-    return 1;
+    const n = Math.max(1, Number(gegnerAnzahl) || 1);
+    return Math.max(0, Math.min(1, staerke - Math.max(0, n - 1) * 0.025));
+  }
+
+  function botProfil(p, g) {
+    const stufe = STUFEN.indexOf(p && p.stufe) >= 0 ? p.stufe : (g && g.stufe) || "mittel";
+    const typ = TYPEN.indexOf(p && p.typ) >= 0 ? p.typ : "taktiker";
+    const typWerte = {
+      taktiker: { raise: 0.64, call: 0.0, bluff: 0.03, aggro: 1.0, loose: 0.0 },
+      draufgaenger: { raise: 0.57, call: -0.04, bluff: 0.14, aggro: 1.4, loose: 0.04 },
+      vorsichtig: { raise: 0.72, call: 0.08, bluff: 0.0, aggro: 0.7, loose: -0.06 },
+      bluffer: { raise: 0.65, call: 0.02, bluff: 0.22, aggro: 1.2, loose: 0.02 },
+      passiv: { raise: 0.75, call: 0.1, bluff: 0.0, aggro: 0.6, loose: 0.06 }
+    }[typ];
+    const stufenWerte = {
+      leicht: { raise: 0.14, call: 0.05, bluff: 0.5, aggro: 0.8, loose: 0.05 },
+      mittel: { raise: 0.0, call: 0.0, bluff: 1.0, aggro: 1.0, loose: 0.0 },
+      schwer: { raise: -0.08, call: -0.05, bluff: 1.1, aggro: 1.1, loose: -0.02 }
+    }[stufe];
+    return {
+      stufe: stufe, typ: typ,
+      raise: typWerte.raise + stufenWerte.raise,
+      call: typWerte.call + stufenWerte.call,
+      bluff: typWerte.bluff * stufenWerte.bluff,
+      aggro: typWerte.aggro * stufenWerte.aggro,
+      loose: typWerte.loose + stufenWerte.loose
+    };
   }
 
   function botZiel(g, sitz, zuschlag) {
@@ -403,45 +668,70 @@
 
   function botEntscheidung(g, sitz) {
     const p = g.spieler[sitz];
-    const stufe = g.stufe || "mittel";
-    const staerke = botStaerke(p.hand, g.tisch);
-    let zu = g.hoechster - p.einsatz;
-    if (zu < 0) zu = 0;
+    const profil = botProfil(p, g);
+    const gegner = g.spieler.filter((x, i) => i !== sitz && !x.raus && !x.ausgestiegen).length;
+    let staerke = botStaerke(p.hand, g.tisch, gegner);
+    staerke = Math.max(0, Math.min(1, staerke + profil.loose * 0.12));
+    const zu = Math.max(0, g.hoechster - p.einsatz);
     let pot = g.pot;
-    g.spieler.forEach((x) => { pot += x.einsatz; });
-    const wurf = Math.random();
+    g.spieler.forEach((x) => { pot += x.einsatz || 0; });
+    const quote = zu > 0 ? zu / (pot + zu) : 0;
     const allIn = zu >= p.chips;
+    const wurf = Math.random();
 
-    if (stufe === "leicht") {
-      if (zu === 0) {
-        if (staerke > 0.8 && wurf < 0.5) return botErhoehe(g, sitz, Math.floor(pot / 4));
-        return ["check", 0];
-      }
-      if (allIn) return staerke > 0.75 ? ["call", 0] : ["fold", 0];
-      if (zu <= 40 || staerke > 0.7 || wurf < 0.15) return ["call", 0];
-      return ["fold", 0];
-    }
+    const stufe = profil.stufe;
+    const bluffChance = profil.bluff;
 
-    if (stufe === "mittel") {
-      if (zu === 0) {
-        if (staerke > 0.62 && wurf < 0.7) return botErhoehe(g, sitz, Math.floor(pot / 2));
-        return ["check", 0];
-      }
-      const quote = zu / (pot + zu);
-      if (staerke >= 0.85 && wurf < 0.8 && !allIn) return botErhoehe(g, sitz, Math.floor(pot * 3 / 4));
-      if (staerke >= quote + 0.18) return ["call", 0];
-      return ["fold", 0];
-    }
-
+    // Ohne Einsatz: starke Hände setzen, gelegentlich ein kontrollierter Bluff.
     if (zu === 0) {
-      if (staerke > 0.66) return botErhoehe(g, sitz, pot);
+      const stark = staerke >= profil.raise;
+      if (stark) {
+        const zuschlag = Math.max(schrittFuer(g), Math.floor(pot * (0.35 + 0.2 * profil.aggro)));
+        if (stufe === "leicht" && staerke < 0.82) return ["check", 0];
+        return botErhoehe(g, sitz, zuschlag);
+      }
+      if (staerke < 0.38 && bluffChance > 0 && wurf < bluffChance && pot > 0) {
+        return botErhoehe(g, sitz, Math.max(schrittFuer(g), Math.floor(pot * 0.4)));
+      }
       return ["check", 0];
     }
-    const quote = zu / (pot + zu);
-    if (allIn) return staerke > 0.78 ? ["call", 0] : ["fold", 0];
-    if (staerke >= 0.8) return botErhoehe(g, sitz, pot);
-    if (staerke >= quote + 0.2) return ["call", 0];
-    if (zu <= 20 && staerke > 0.35) return ["call", 0];
+
+    if (allIn) {
+      if (stufe === "leicht") return staerke >= 0.74 ? ["call", 0] : ["fold", 0];
+      if (stufe === "mittel") return staerke >= Math.max(0.5, quote + 0.16) ? ["call", 0] : ["fold", 0];
+      return staerke >= Math.max(0.52, quote + 0.08) ? ["call", 0] : ["fold", 0];
+    }
+
+    if (stufe === "leicht") {
+      // Anfänger: geht billig mit, passt bei teuren Einsätzen oder schwacher Hand.
+      const billig = zu <= Math.max(KLEINER_BLIND, Math.floor(pot * 0.18));
+      if (staerke >= 0.8 && staerke >= quote + 0.2 && wurf < 0.6) {
+        return botErhoehe(g, sitz, Math.max(schrittFuer(g), Math.floor(pot * 0.4)));
+      }
+      if (billig || staerke >= quote + 0.3 || (staerke > 0.58 && wurf < 0.35)) return ["call", 0];
+      return ["fold", 0];
+    }
+
+    const schwelle = quote + 0.14 + profil.call - profil.loose * 0.06;
+    if (stufe === "mittel") {
+      if (staerke >= 0.84 && staerke >= schwelle && wurf < 0.8) {
+        return botErhoehe(g, sitz, Math.max(schrittFuer(g), Math.floor(pot * (0.6 + 0.25 * profil.aggro))));
+      }
+      if (staerke >= schwelle) return ["call", 0];
+      if (staerke < 0.38 && bluffChance > 0 && wurf < bluffChance * 0.6) {
+        return botErhoehe(g, sitz, Math.max(schrittFuer(g), Math.floor(pot * 0.55)));
+      }
+      return ["fold", 0];
+    }
+
+    // Profi: Pot-Odds, sauberer Value-Raise und seltene, kontrollierte Bluffs.
+    if (staerke >= Math.max(0.72, quote + 0.24) && staerke >= profil.raise - 0.02) {
+      return botErhoehe(g, sitz, Math.max(schrittFuer(g), Math.floor(pot * (0.75 + 0.25 * profil.aggro))));
+    }
+    if (staerke >= schwelle) return ["call", 0];
+    if (staerke < 0.4 && bluffChance > 0 && wurf < bluffChance * 0.5 && quote < 0.35) {
+      return botErhoehe(g, sitz, Math.max(schrittFuer(g), Math.floor(pot * 0.65)));
+    }
     return ["fold", 0];
   }
 
@@ -450,23 +740,23 @@
     botTimer = 0;
     if (online || !spiel || spiel.status !== "active" || pausiert) return;
     if (spiel.runde === "showdown") {
-      const menschImSpiel = spiel.spieler.some((p) => p.id === "du" && !p.raus);
+      const menschImSpiel = spiel.spieler.some((p) => p.id === "du" && !p.raus && !p.ausgestiegen);
       if (!menschImSpiel) {
         autoTimer = setTimeout(() => {
           if (!pausiert && spiel && spiel.status === "active" && spiel.runde === "showdown") {
             spieleAktion("naechste", {}, true);
           }
-        }, 1800);
+        }, 2000);
       }
       return;
     }
     const p = spiel.spieler[spiel.amZug];
-    if (!p || !p.bot) return;
+    if (!p || !p.bot || p.ausgestiegen) return;
     botTimer = setTimeout(() => {
       botTimer = 0;
       if (pausiert || !spiel || spiel.status !== "active" || spiel.runde === "showdown") return;
       const aktuell = spiel.spieler[spiel.amZug];
-      if (!aktuell || !aktuell.bot) return;
+      if (!aktuell || !aktuell.bot || aktuell.ausgestiegen) return;
       const entscheidung = botEntscheidung(spiel, spiel.amZug);
       spieleAktion(entscheidung[0], { betrag: entscheidung[1] }, true);
     }, 650);
@@ -480,27 +770,56 @@
     return spiel.spieler.findIndex((p) => p.id === "du");
   }
 
-  function starteLokal(modus, stufe, anzahl) {
+  function startKleidungFuer(g) {
+    const order = Array.isArray(g.reihenfolge) && g.reihenfolge.length ? g.reihenfolge : KLEIDUNG_STANDARD;
+    const max = Math.max(1, Math.min(Number(g.kleidungMax) || 6, order.length));
+    return order.slice(0, max);
+  }
+
+  function starteLokal(modus, stufe, anzahl, regeln) {
+    const r = regeln || {};
+    const variante = r.variante === "strip" ? "strip" : "klassisch";
+    const zielArt = r.ziel || (variante === "strip" ? "kleidung" : "chips");
     const spieler = [];
+    const gegner = Array.isArray(r.gegner) ? r.gegner : [];
     if (modus === "bot") {
       spieler.push(neuerSpieler("du", "Du", false));
       const botNamen = botNamenZiehen(anzahl - 1, ["Du"]);
-      for (let i = 1; i < anzahl; i++) spieler.push(neuerSpieler("bot-" + i, botNamen[i - 1], true));
+      for (let i = 1; i < anzahl; i++) {
+        const g = gegner[i - 1] || {};
+        spieler.push(neuerSpieler("bot-" + i, botNamen[i - 1], true, START_CHIPS, {
+          stufe: STUFEN.indexOf(g.stufe) >= 0 ? g.stufe : stufe,
+          typ: TYPEN.indexOf(g.typ) >= 0 ? g.typ : TYPEN[(i - 1) % TYPEN.length]
+        }));
+      }
     } else {
       for (let i = 0; i < anzahl; i++) spieler.push(neuerSpieler("spieler-" + (i + 1), "Spieler " + (i + 1), false));
     }
+    const reihenfolge = Array.isArray(r.reihenfolge) && r.reihenfolge.length ? r.reihenfolge.slice() : KLEIDUNG_STANDARD.slice();
+    const kleidungMax = Number.isInteger(Number(r.kleidungMax)) ? Number(r.kleidungMax) : 6;
     spiel = {
       id: "lokal", hostId: spieler[0].id, status: "active", spieler: spieler,
       tisch: [], pot: 0, hoechster: 0, amZug: 0, runde: "preflop", hand: 0,
       dealer: spieler.length - 1, note: "", gewinner: "", blinds: [KLEINER_BLIND, GROSSER_BLIND],
       startChips: START_CHIPS, schritt: SCHRITT,
-      deck: [], modus: modus, stufe: stufe, spielerzahl: anzahl
+      deck: [], modus: modus, stufe: stufe, spielerzahl: anzahl,
+      variante: variante, ziel: zielArt, zielwert: Number(r.zielwert) || 0,
+      kleidungMax: Math.min(kleidungMax, reihenfolge.length), reihenfolge: reihenfolge,
+      rundenGespielt: 0, letzteRunde: null
     };
+    if (variante === "strip") {
+      const basis = startKleidungFuer(spiel);
+      spiel.spieler.forEach((p) => {
+        p.kleidung = basis.slice();
+        p.kleidungStart = basis.length;
+      });
+    }
     tick = 0;
     pausiert = false;
     passOffen = modus === "lokal";
     endGemeldet = false;
     ziel = 0;
+    kleidungVorher = {};
     pokerNeueHand(spiel);
     render();
     planenBot();
@@ -512,9 +831,9 @@
 
     if (name === "naechste") {
       if (spiel.status !== "active" || spiel.runde !== "showdown") return fehler("aktion-nicht-erlaubt");
-      if (pokerMitChips(spiel) < 2) {
+      if (pokerMitChips(spiel) < 2 || pokerAktiveSpieler(spiel) < 2) {
         spiel.status = "ende";
-        spiel.note = "Nur noch ein Spieler hat Chips – die Partie ist vorbei.";
+        spiel.note = "Nur noch ein Spieler ist dabei – die Partie ist vorbei.";
         render();
         return ok({ status: "ende" });
       }
@@ -528,22 +847,54 @@
     }
 
     if (name === "reset") {
-      if (spiel.status !== "ende") return fehler("aktion-nicht-erlaubt");
+      if (spiel.modus === "online") return fehler("aktion-nicht-erlaubt");
+      const basis = varianteVon(spiel) === "strip" ? startKleidungFuer(spiel) : [];
       spiel.spieler.forEach((p) => {
         p.chips = startChipsFuer(spiel); p.hand = []; p.einsatz = 0; p.gesetzt = 0;
         p.raus = false; p.allIn = false; p.gezeigt = false; p.gehandelt = false;
+        p.ausgestiegen = false; p.rundenGewonnen = 0; p.verloren = 0;
+        p.kleidung = basis.slice(); p.kleidungStart = basis.length;
       });
       spiel.status = "active";
       spiel.dealer = spiel.spieler.length - 1;
       spiel.hand = 0;
       spiel.gewinner = "";
+      spiel.note = "";
+      spiel.rundenGespielt = 0;
+      spiel.letzteRunde = null;
       tick++;
       endGemeldet = false;
       passOffen = spiel.modus === "lokal";
+      kleidungVorher = {};
       pokerNeueHand(spiel);
       render();
       planenBot();
       return ok();
+    }
+
+    if (name === "aussteigen") {
+      if (spiel.status !== "active") return fehler("aktion-nicht-erlaubt");
+      const sitz = spiel.modus === "lokal" ? spiel.amZug : pokerSitz(spiel, "du");
+      if (sitz < 0 || !spiel.spieler[sitz]) return fehler("aktion-nicht-erlaubt");
+      const p = spiel.spieler[sitz];
+      if (p.ausgestiegen) return ok();
+      p.ausgestiegen = true;
+      p.raus = true;
+      p.gehandelt = true;
+      spiel.status = "ende";
+      const uebrige = spiel.spieler.filter((x) => !x.ausgestiegen).slice()
+        .sort((a, b) => b.chips - a.chips || (b.kleidung ? b.kleidung.length : 0) - (a.kleidung ? a.kleidung.length : 0));
+      spiel.gewinner = uebrige.length ? uebrige[0].name : "";
+      spiel.note = (p.name === "Du" ? "Du steigst aus" : p.name + " steigt aus") +
+        " – die Partie ist beendet." +
+        (spiel.gewinner ? (spiel.gewinner === "Du" ? " Du gewinnst." : " " + spiel.gewinner + " gewinnt.") : "");
+      clearTimeout(botTimer);
+      clearTimeout(autoTimer);
+      botTimer = 0;
+      autoTimer = 0;
+      tick++;
+      render();
+      return ok({ ausgestiegen: true });
     }
 
     if (["fold", "check", "call", "raise", "allin"].indexOf(name) < 0) return fehler("unbekannte-aktion");
@@ -610,7 +961,7 @@
     if (!bereit) return fehler("spiel-nicht-bereit");
     if (konfig == null) konfig = {};
     if (typeof konfig !== "object" || Array.isArray(konfig)) return fehler("konfiguration-muss-objekt-sein");
-    const erlaubt = ["modus", "stufe", "spielerzahl", "stil", "online"];
+    const erlaubt = ["modus", "stufe", "spielerzahl", "stil", "online", "variante", "ziel", "zielwert", "kleidung", "reihenfolge", "gegner"];
     for (const feld in konfig) {
       if (!hat(konfig, feld)) continue;
       if (erlaubt.indexOf(feld) < 0) return fehler("unbekanntes-feld", { feld: feld });
@@ -619,6 +970,10 @@
     const nurStil = konfig.stil !== undefined && Object.keys(konfig).length === 1;
     const laeuft = spiel && spiel.status === "active";
     if (laeuft && !nurStil) return fehler("spiel-laeuft");
+    if (nurStil) {
+      setzeStil(konfig.stil, true);
+      return ok({ stil: stil });
+    }
 
     let modus = konfig.modus !== undefined ? konfig.modus : wahl.modus;
     if (modus !== "bot" && modus !== "lokal" && modus !== "online") return fehler("unbekannter-modus");
@@ -637,6 +992,7 @@
       endGemeldet = false;
       onlineHinweis = "";
       onlineHinweisZeit = 0;
+      kleidungVorher = {};
       $("pauseBlatt").hidden = true;
       tick = 0;
       render();
@@ -645,24 +1001,86 @@
 
     const stufe = konfig.stufe !== undefined ? konfig.stufe : wahl.stufe;
     if (typeof stufe !== "string") return fehler("stufe-muss-text-sein");
-    if (["leicht", "mittel", "schwer"].indexOf(stufe) < 0) return fehler("unbekannte-stufe");
+    if (STUFEN.indexOf(stufe) < 0) return fehler("unbekannte-stufe");
     const anzahl = konfig.spielerzahl !== undefined ? konfig.spielerzahl : wahl.spielerzahl;
     if (!Number.isInteger(anzahl) || anzahl < 2 || anzahl > MAX_SPIELER) {
       return fehler("spielerzahl-muss-2-bis-6-sein");
     }
+
+    const variante = konfig.variante !== undefined ? konfig.variante : wahl.variante;
+    if (VARIANTEN.indexOf(variante) < 0) return fehler("unbekannte-variante");
+    let zielArt = konfig.ziel !== undefined ? konfig.ziel : (variante === "strip" ? "kleidung" : "chips");
+    if (["chips", "kleidung", "siege", "runden"].indexOf(zielArt) < 0) return fehler("unbekanntes-ziel");
+    if (variante === "klassisch" && zielArt === "kleidung") return fehler("ziel-passt-nicht-zur-variante");
+    if (variante === "strip" && zielArt === "chips") return fehler("ziel-passt-nicht-zur-variante");
+
+    let zielwert = konfig.zielwert !== undefined ? Number(konfig.zielwert) : Number(wahl.zielwert) || 0;
+    if (zielArt === "siege" || zielArt === "runden") {
+      const maxWert = zielArt === "siege" ? 20 : 50;
+      if (!Number.isInteger(zielwert) || zielwert < 1 || zielwert > maxWert) {
+        return fehler("zielwert-ungueltig", { max: maxWert });
+      }
+    } else {
+      zielwert = 0;
+    }
+
+    let kleidungMax = konfig.kleidung !== undefined ? Number(konfig.kleidung) : Number(wahl.kleidungMax);
+    if (!Number.isInteger(kleidungMax) || kleidungMax < 1 || kleidungMax > KLEIDUNG_ITEMS.length) {
+      return fehler("kleidung-muss-1-bis-6-sein");
+    }
+    let reihenfolge = konfig.reihenfolge !== undefined ? konfig.reihenfolge : wahl.reihenfolge;
+    const rf = reihenfolgeNormalisieren(reihenfolge);
+    if (rf.fehler) return fehler(rf.fehler, rf.stueck !== undefined ? { stueck: rf.stueck } : {});
+    reihenfolge = rf.reihenfolge;
+    kleidungMax = Math.min(kleidungMax, reihenfolge.length);
+
+    let gegner = null;
+    if (modus === "bot") {
+      const roh = konfig.gegner !== undefined ? konfig.gegner : null;
+      if (roh !== null && !Array.isArray(roh)) return fehler("gegner-muessen-liste-sein");
+      gegner = [];
+      for (let i = 0; i < anzahl - 1; i++) {
+        const quelle = roh && roh[i] && typeof roh[i] === "object"
+          ? roh[i]
+          : (wahl.gegner[i] || {});
+        const gs = quelle.stufe !== undefined ? quelle.stufe : stufe;
+        const gt = quelle.typ !== undefined ? quelle.typ : TYPEN[i % TYPEN.length];
+        if (STUFEN.indexOf(gs) < 0) return fehler("unbekannte-stufe");
+        if (TYPEN.indexOf(gt) < 0) return fehler("unbekannte-persoenlichkeit");
+        gegner.push({ stufe: gs, typ: gt });
+      }
+    }
+
     if (konfig.stil !== undefined) setzeStil(konfig.stil, true);
-    if (nurStil) return ok({ stil: stil });
     online = false;
     onlineInfo = null;
     wahl.modus = modus;
     wahl.stufe = stufe;
     wahl.spielerzahl = anzahl;
-    starteLokal(modus, stufe, anzahl);
-    return ok({ modus: modus, stufe: stufe, spielerzahl: anzahl, stil: stil });
+    wahl.variante = variante;
+    wahl.ziel = zielArt;
+    wahl.zielwert = zielwert || wahl.zielwert;
+    wahl.kleidungMax = kleidungMax;
+    wahl.reihenfolge = reihenfolge.slice();
+    if (gegner) {
+      for (let i = 0; i < MAX_SPIELER - 1; i++) {
+        if (gegner[i]) wahl.gegner[i] = { stufe: gegner[i].stufe, typ: gegner[i].typ };
+      }
+    }
+    starteLokal(modus, stufe, anzahl, {
+      variante: variante, ziel: zielArt, zielwert: zielwert,
+      kleidungMax: kleidungMax, reihenfolge: reihenfolge, gegner: gegner
+    });
+    return ok({
+      modus: modus, stufe: stufe, spielerzahl: anzahl, stil: stil,
+      variante: variante, ziel: zielArt, zielwert: zielwert,
+      kleidung: kleidungMax, reihenfolge: reihenfolge.slice()
+    });
   }
 
   function zustand() {
     const meine = ichIndex();
+    const v = spiel ? varianteVon(spiel) : wahl.variante;
     const basis = {
       laeuft: !!(spiel && spiel.status === "active"),
       pausiert: pausiert,
@@ -676,6 +1094,11 @@
       stufe: spiel ? spiel.stufe : wahl.stufe,
       stil: stil,
       online: online,
+      variante: v,
+      ziel: spiel ? (spiel.ziel || (v === "strip" ? "kleidung" : "chips")) : wahl.ziel,
+      zielwert: spiel ? (spiel.zielwert || 0) : wahl.zielwert,
+      kleidungMax: spiel ? (spiel.kleidungMax || 0) : wahl.kleidungMax,
+      reihenfolge: spiel && Array.isArray(spiel.reihenfolge) ? spiel.reihenfolge.slice() : wahl.reihenfolge.slice(),
       status: spiel ? spiel.status : "start",
       you: meine
     };
@@ -683,6 +1106,7 @@
     return Object.assign(basis, {
       runde: spiel.runde,
       hand: spiel.hand,
+      rundenGespielt: spiel.rundenGespielt || 0,
       pot: spiel.pot,
       hoechster: spiel.hoechster,
       startChips: startChipsFuer(spiel), blinds: blindsFuer(spiel), schritt: schrittFuer(spiel),
@@ -690,11 +1114,18 @@
       dealer: spiel.dealer,
       gewinner: spiel.gewinner,
       note: spiel.note,
+      letzteRunde: spiel.letzteRunde ? kopie(spiel.letzteRunde) : null,
       spieler: spiel.spieler.map((p) => ({
         id: p.id, name: p.name, chips: p.chips, einsatz: p.einsatz,
         gesetzt: p.gesetzt, hand: p.hand.slice(), raus: p.raus,
         allIn: p.allIn, gezeigt: p.gezeigt,
-        gehandelt: p.gehandelt, bot: !!p.bot
+        gehandelt: p.gehandelt, bot: !!p.bot,
+        stufe: p.stufe || "", typ: p.typ || "",
+        kleidung: Array.isArray(p.kleidung) ? p.kleidung.slice() : [],
+        kleidungStart: p.kleidungStart || 0,
+        rundenGewonnen: p.rundenGewonnen || 0,
+        verloren: p.verloren || 0,
+        ausgestiegen: !!p.ausgestiegen
       })),
       tisch: spiel.tisch.slice()
     });
@@ -706,12 +1137,24 @@
       modi: ["bot", "lokal"],
       modus: wahl.modus,
       stufe: wahl.stufe,
-      stufen: ["leicht", "mittel", "schwer"],
+      stufen: STUFEN.slice(),
+      stufenText: kopie(STUFEN_TEXT),
       spielerzahl: wahl.spielerzahl,
       spielerzahlen: [2, 3, 4, 5, 6],
       stil: stil,
       stile: STILE.slice(),
-      stilWahl: !stilExtern && !online
+      stilWahl: !stilExtern && !online,
+      varianten: VARIANTEN.slice(),
+      variante: wahl.variante,
+      ziel: wahl.ziel,
+      zielwert: wahl.zielwert,
+      kleidung: wahl.kleidungMax,
+      reihenfolge: wahl.reihenfolge.slice(),
+      reihenfolgeOptionen: KLEIDUNG_ITEMS.map((x) => ({ id: x.id, name: x.name })),
+      reihenfolgePresets: kopie(REIHENFOLGE_PRESETS),
+      gegner: kopie(wahl.gegner),
+      persoenlichkeiten: TYPEN.slice(),
+      persoenlichkeitenText: kopie(TYPEN_TEXT)
     };
   }
 
@@ -728,6 +1171,7 @@
     endGemeldet = false;
     onlineHinweis = "";
     onlineHinweisZeit = 0;
+    kleidungVorher = {};
     tick = 0;
     $("pauseBlatt").hidden = true;
     render();
@@ -775,11 +1219,21 @@
     if (spiel) {
       spiel.modus = "online";
       spiel.stufe = spiel.stufe || "mittel";
+      spiel.variante = spiel.variante === "strip" ? "strip" : "klassisch";
+      if (!spiel.ziel) spiel.ziel = spiel.variante === "strip" ? "kleidung" : "chips";
+      if (!Array.isArray(spiel.reihenfolge) || !spiel.reihenfolge.length) spiel.reihenfolge = KLEIDUNG_STANDARD.slice();
       if (!Number.isFinite(Number(spiel.startChips)) || Number(spiel.startChips) <= 0) spiel.startChips = START_CHIPS;
       if (!Array.isArray(spiel.blinds) || spiel.blinds.length < 2) spiel.blinds = [KLEINER_BLIND, GROSSER_BLIND];
       if (!Number.isFinite(Number(spiel.schritt)) || Number(spiel.schritt) <= 0) spiel.schritt = schrittFuer(spiel);
       if (!Array.isArray(spiel.spieler)) spiel.spieler = [];
-      spiel.spieler.forEach((p) => { if (typeof p.bot !== "boolean") p.bot = false; });
+      spiel.spieler.forEach((p) => {
+        if (typeof p.bot !== "boolean") p.bot = false;
+        if (!Array.isArray(p.kleidung)) p.kleidung = [];
+        if (!Number.isFinite(Number(p.kleidungStart))) p.kleidungStart = 0;
+        if (!Number.isFinite(Number(p.rundenGewonnen))) p.rundenGewonnen = 0;
+        if (!Number.isFinite(Number(p.verloren))) p.verloren = 0;
+        p.ausgestiegen = !!p.ausgestiegen;
+      });
       if (onlineHinweis && Date.now() - onlineHinweisZeit < 10000) spiel.hinweis = onlineHinweis;
       if (spiel.status === "ende") {
         pausiert = false;
@@ -793,9 +1247,9 @@
   function onlineAktion(name, daten) {
     if (name === "stand") return standUebernehmen(daten);
     if (pausiert) return fehler("aktion-nicht-erlaubt");
-    const erlaubt = ["create", "beitreten", "start", "fold", "check", "call", "raise", "allin", "naechste", "reset"];
+    const erlaubt = ["create", "beitreten", "start", "fold", "check", "call", "raise", "allin", "naechste", "reset", "aussteigen"];
     if (erlaubt.indexOf(name) < 0) return fehler("unbekannte-aktion");
-    if ((name === "raise" || name === "allin") && name === "raise") {
+    if (name === "raise") {
       if (!daten || !Number.isFinite(Number(daten.betrag))) return fehler("betrag-ungueltig");
     }
     const detail = name === "raise" ? { betrag: Number(daten.betrag) } : {};
@@ -812,7 +1266,7 @@
     if (daten === null || typeof daten !== "object" || Array.isArray(daten)) return fehler("daten-muessen-objekt-sein");
     if (typeof name !== "string" || !name) return fehler("unbekannte-aktion");
     if (online) return onlineAktion(name, daten);
-    if (["fold", "check", "call", "raise", "allin", "naechste", "reset"].indexOf(name) < 0) {
+    if (["fold", "check", "call", "raise", "allin", "naechste", "reset", "aussteigen"].indexOf(name) < 0) {
       return fehler("unbekannte-aktion");
     }
     return spieleAktion(name, daten, false);
@@ -848,28 +1302,60 @@
     return i >= 0 ? spiel.spieler[i] : null;
   }
 
+  function zielOptionen(variante) {
+    return variante === "strip"
+      ? ["kleidung", "siege", "runden"]
+      : ["chips", "siege", "runden"];
+  }
+
+  function zielText(art, variante) {
+    const texte = {
+      chips: "Tisch abräumen", kleidung: "Alle Kleidungsstücke verloren",
+      siege: "Bis zu einer Anzahl gewonnener Runden", runden: "Feste Rundenzahl"
+    };
+    return texte[art] || art;
+  }
+
+  function zielwertOptionen(art) {
+    if (art === "siege") return [2, 3, 5];
+    if (art === "runden") return [5, 10, 15, 20];
+    return [];
+  }
+
   function zeichneStart() {
     zeige("start", true);
     zeige("spiel", false);
     zeige("pauseBlatt", false);
     zeige("passBlatt", false);
+    const variante = wahl.variante === "strip" ? "strip" : "klassisch";
+    document.documentElement.dataset.variante = variante;
     const feld = $("stilFeld");
-    if (feld) feld.hidden = stilExtern;
-    const stufeFeld = $("stufeFeld");
-    if (stufeFeld) stufeFeld.hidden = wahl.modus !== "bot";
-    const knopf = $("btnSolo");
-    if (knopf) knopf.textContent = wahl.modus === "bot" ? "Gegen Computer starten" : "Am Gerät starten";
-    const hinweis = $("anzahlHinweis");
-    if (hinweis) {
-      hinweis.textContent = wahl.modus === "bot"
-        ? "Du und " + (wahl.spielerzahl - 1) + " Computer."
-        : wahl.spielerzahl + " Menschen am Gerät.";
+    if (feld) feld.hidden = stilExtern || online;
+
+    const marke = $("szeneMarke");
+    if (marke) marke.textContent = variante === "strip" ? "STRIP POKER" : "TEXAS HOLD'EM";
+    const braue = $("startAugenbraue");
+    if (braue) braue.textContent = variante === "strip" ? "Strip-Poker · Virtuelle Garderobe" : "Texas Hold'em";
+    const unter = $("startUntertitel");
+    if (unter) {
+      unter.textContent = variante === "strip"
+        ? "Dieselben Pokerregeln, aber jede verlorene Runde kostet ein virtuelles Kleidungsstück. Nur Spielfiguren und Garderobe – keine Nacktdarstellung."
+        : "Zwei Karten, fünf offene, ein Pot. Setze geschickt, bluffe mit Bedacht und nimm den Tisch mit.";
     }
+
+    document.querySelectorAll("#variantenWahl button").forEach((b) => {
+      b.setAttribute("aria-pressed", b.dataset.variante === variante ? "true" : "false");
+    });
     document.querySelectorAll("#modusWahl button").forEach((b) => {
       b.setAttribute("aria-pressed", b.dataset.modus === wahl.modus ? "true" : "false");
     });
+    const bots = wahl.modus === "bot";
+    if ($("stufeFeld")) $("stufeFeld").hidden = !bots;
+    if ($("gegnerFeld")) $("gegnerFeld").hidden = !bots;
     document.querySelectorAll("#stufeWahl button").forEach((b) => {
-      b.setAttribute("aria-pressed", b.dataset.stufe === wahl.stufe ? "true" : "false");
+      const aktiv = bots && wahl.gegner.slice(0, Math.max(0, wahl.spielerzahl - 1))
+        .every((g) => g.stufe === b.dataset.stufe);
+      b.setAttribute("aria-pressed", aktiv ? "true" : "false");
     });
     document.querySelectorAll("#anzahlWahl button").forEach((b) => {
       b.setAttribute("aria-pressed", Number(b.dataset.anzahl) === wahl.spielerzahl ? "true" : "false");
@@ -877,22 +1363,123 @@
     document.querySelectorAll("#stilWahl button").forEach((b) => {
       b.setAttribute("aria-pressed", b.dataset.stil === stil ? "true" : "false");
     });
+    document.querySelectorAll("#kleidungWahl button").forEach((b) => {
+      b.setAttribute("aria-pressed", Number(b.dataset.kleidung) === Number(wahl.kleidungMax) ? "true" : "false");
+    });
+
+    // Gegnerauswahl: je Computer eine eigene Stärke und Persönlichkeit.
+    const gegnerBox = $("gegnerWahl");
+    if (gegnerBox) {
+      if (!bots) {
+        gegnerBox.innerHTML = "";
+      } else {
+        const anzahlBots = Math.max(0, wahl.spielerzahl - 1);
+        let html = "";
+        for (let i = 0; i < anzahlBots; i++) {
+          const g = wahl.gegner[i] || { stufe: wahl.stufe, typ: TYPEN[i % TYPEN.length] };
+          const stufeOptionen = STUFEN.map((s) => '<option value="' + s + '"' + (g.stufe === s ? " selected" : "") + ">" + STUFEN_TEXT[s] + "</option>").join("");
+          const typOptionen = TYPEN.map((t) => '<option value="' + t + '"' + (g.typ === t ? " selected" : "") + ">" + TYPEN_TEXT[t] + "</option>").join("");
+          html += '<div class="gegnerZeile" data-gegner="' + i + '">' +
+            '<span class="gegnerName">Gegner ' + (i + 1) + "</span>" +
+            '<select class="gegnerStufe" aria-label="Stärke Gegner ' + (i + 1) + '">' + stufeOptionen + "</select>" +
+            '<select class="gegnerTyp" aria-label="Persönlichkeit Gegner ' + (i + 1) + '">' + typOptionen + "</select>" +
+            "</div>";
+        }
+        gegnerBox.innerHTML = html;
+      }
+    }
+
+    // Spielziel und Zielwert.
+    const ziele = zielOptionen(variante);
+    if (ziele.indexOf(wahl.ziel) < 0) {
+      wahl.ziel = variante === "strip" ? "kleidung" : "chips";
+    }
+    const zielBox = $("zielWahl");
+    if (zielBox) {
+      zielBox.innerHTML = ziele.map((z) =>
+        '<button type="button" data-ziel="' + z + '" aria-pressed="' + (wahl.ziel === z ? "true" : "false") + '">' +
+        escapeHtml(zielText(z, variante)) + "</button>").join("");
+    }
+    const zwOptionen = zielwertOptionen(wahl.ziel);
+    const zwFeld = $("zielwertFeld");
+    const zwWahl = $("zielwertWahl");
+    if (zwFeld && zwWahl) {
+      zwFeld.hidden = zwOptionen.length === 0;
+      if (zwOptionen.length) {
+        if (zwOptionen.indexOf(Number(wahl.zielwert)) < 0) wahl.zielwert = zwOptionen[0];
+        zwWahl.innerHTML = zwOptionen.map((n) => '<option value="' + n + '"' + (Number(wahl.zielwert) === n ? " selected" : "") + ">" + n + "</option>").join("");
+        $("zielwertLabel").textContent = wahl.ziel === "siege" ? "Gewonnene Runden bis zum Sieg" : "Anzahl der Runden";
+      }
+    }
+
+    // Strip-Einstellungen
+    const stripFeld = $("stripFeld");
+    if (stripFeld) stripFeld.hidden = variante !== "strip";
+    const liste = $("reihenfolgeListe");
+    if (liste) {
+      liste.innerHTML = wahl.reihenfolge.map((id, idx) => {
+        const item = KLEIDUNG_MAP[id] || { name: id, icon: "•" };
+        const inaktiv = idx >= Number(wahl.kleidungMax);
+        return '<li class="' + (inaktiv ? "inaktiv" : "") + '" data-index="' + idx + '">' +
+          '<span class="reihenfolgePos">' + (idx + 1) + ".</span>" +
+          '<span class="reihenfolgeIcon" aria-hidden="true">' + item.icon + "</span>" +
+          '<span class="reihenfolgeName">' + escapeHtml(item.name) + "</span>" +
+          '<span class="reihenfolgePfeile">' +
+          '<button type="button" class="still pfeilKnopf" data-richtung="hoch" aria-label="' + escapeHtml(item.name) + ' nach oben"' + (idx === 0 ? " disabled" : "") + ">↑</button>" +
+          '<button type="button" class="still pfeilKnopf" data-richtung="runter" aria-label="' + escapeHtml(item.name) + ' nach unten"' + (idx === wahl.reihenfolge.length - 1 ? " disabled" : "") + ">↓</button>" +
+          "</span></li>";
+      }).join("");
+    }
+    const kleidungHinweis = $("kleidungHinweis");
+    if (kleidungHinweis) {
+      const aktiv = wahl.reihenfolge.slice(0, Math.min(Number(wahl.kleidungMax), wahl.reihenfolge.length));
+      kleidungHinweis.textContent = "Jeder startet mit " + aktiv.length + " virtuellen Kleidungsstücken (" +
+        aktiv.map((id) => kleidungName(id)).join(", ") + "). Nur Spielfiguren und Garderobe – keine echte Kleidung, keine Nacktdarstellung.";
+    }
+
+    const knopf = $("btnSolo");
+    if (knopf) {
+      knopf.textContent = (variante === "strip" ? "Strip-Poker" : "Klassisches Poker") +
+        (wahl.modus === "bot" ? " gegen Computer starten" : " am Gerät starten");
+    }
+    const hinweis = $("anzahlHinweis");
+    if (hinweis) {
+      hinweis.textContent = wahl.modus === "bot"
+        ? "Du und " + (wahl.spielerzahl - 1) + (wahl.spielerzahl - 1 === 1 ? " Computer." : " Computer.")
+        : wahl.spielerzahl + " Menschen am Gerät.";
+    }
+    const startHinweis = $("startHinweis");
+    if (startHinweis) {
+      startHinweis.textContent = variante === "strip"
+        ? "Jeder beginnt mit " + euro(START_CHIPS) + " und vollständig bekleidet (" + Math.min(wahl.kleidungMax, wahl.reihenfolge.length) + " virtuelle Stücke). Blinds 10 / 20 ct."
+        : "Jeder beginnt mit " + euro(START_CHIPS) + ". Kleiner Blind " + chipKurz(KLEINER_BLIND) + ", großer Blind " + chipKurz(GROSSER_BLIND) + ".";
+    }
   }
 
   function zeichneLobby() {
     zeige("lobby", true);
     zeige("spieltisch", false);
     zeige("ende", false);
+    const v = spiel ? varianteVon(spiel) : "klassisch";
+    document.documentElement.dataset.variante = v;
+    if ($("spielAugenbraue")) $("spielAugenbraue").textContent = v === "strip" ? "Strip-Poker · Virtuelle Garderobe" : "Texas Hold'em";
+    if ($("spielTitel")) $("spielTitel").textContent = "Poker";
+    if ($("btnNeustart")) $("btnNeustart").hidden = true;
+    if ($("btnAussteigen")) $("btnAussteigen").hidden = true;
     const hilfe = $("lobbyHilfe");
     if (hilfe) hilfe.textContent = konfigHinweis(spiel);
     regelnAktualisieren(spiel);
     const liste = $("lobbyListe");
     const meine = ich();
     const spieler = spiel ? spiel.spieler : [];
-    liste.innerHTML = spieler.length ? spieler.map((p) =>
-      "<div><span>" + escapeHtml(p.name) + (spiel.hostId === p.id ? " <small>· Geber</small>" : "") +
-      '</span><span class="bereit">' + euro(p.chips) + "</span></div>"
-    ).join("") : '<p class="klein">Noch kein Tisch in diesem Raum.</p>';
+    liste.innerHTML = spieler.length ? spieler.map((p) => {
+      const zusatz = v === "strip" && Array.isArray(p.kleidung) && p.kleidung.length
+        ? " · " + p.kleidung.length + " Kleidungsstücke"
+        : "";
+      return "<div><span>" + escapeHtml(p.name) + (spiel.hostId === p.id ? " <small>· Geber</small>" : "") +
+        escapeHtml(zusatz) +
+        '</span><span class="bereit">' + euro(p.chips) + "</span></div>";
+    }).join("") : '<p class="klein">Noch kein Tisch in diesem Raum.</p>';
 
     const lobbyAktion = $("btnLobbyAktion");
     const start = $("btnLobbyStart");
@@ -922,18 +1509,99 @@
   function strassenText(g) {
     if (g.runde === "showdown") return "Showdown";
     const namen = { preflop: "Vor dem Flop", flop: "Flop", turn: "Turn", river: "River" };
-    return (namen[g.runde] || g.runde) + " · Hand " + (g.hand || 1);
+    return (namen[g.runde] || g.runde) + " · " + (g.variante === "strip" ? "Runde " : "Hand ") + (g.hand || 1) +
+      (g.ziel === "runden" ? " / " + (g.zielwert || 5) : "");
+  }
+
+  function kleidungHtml(p, abgelegt, gross) {
+    if (!spiel || varianteVon(spiel) !== "strip" || !p) return "";
+    const order = Array.isArray(spiel.reihenfolge) && spiel.reihenfolge.length ? spiel.reihenfolge : KLEIDUNG_STANDARD;
+    const anzahlStart = Math.max(Number(p.kleidungStart) || 0,
+      Math.min(Number(spiel.kleidungMax) || order.length, order.length),
+      Array.isArray(p.kleidung) ? p.kleidung.length : 0);
+    const slots = order.slice(0, Math.min(order.length, anzahlStart));
+    const rest = new Set(Array.isArray(p.kleidung) ? p.kleidung : []);
+    const ab = new Set(Array.isArray(abgelegt) ? abgelegt : []);
+    const noch = Math.min(slots.length, rest.size);
+    const anteil = slots.length ? Math.round(noch / slots.length * 100) : 0;
+    const labels = slots.map((id) => {
+      const hat = rest.has(id);
+      return kleidungName(id) + " " + (hat ? "an" : "abgelegt");
+    }).join(", ");
+    const slotHtml = slots.map((id) => {
+      const item = KLEIDUNG_MAP[id] || { name: id, icon: "•", kurz: id };
+      const hat = rest.has(id);
+      const frischAb = !hat && ab.has(id);
+      return '<span class="kleidungsSlot ' + (hat ? "an" : "ab") + (frischAb ? " verlust" : "") +
+        '" title="' + escapeHtml(item.name) + '"><span class="slotIcon" aria-hidden="true">' + item.icon +
+        '</span><span class="slotName">' + escapeHtml(gross ? item.name : item.kurz) + "</span></span>";
+    }).join("");
+    return '<div class="garderobe' + (gross ? " gross" : "") + (ab.size ? " verlust" : "") + '" aria-label="Garderobe von ' +
+      escapeHtml(p.name) + ": " + escapeHtml(labels) + '">' +
+      '<div class="garderobeKopf"><span>Garderobe</span><b>' + noch + " / " + slots.length + " an</b></div>" +
+      '<div class="fortschritt" role="progressbar" aria-valuemin="0" aria-valuemax="' + slots.length +
+      '" aria-valuenow="' + (slots.length - noch) + '" aria-label="Abgelegte Kleidungsstücke"><i style="width:' + anteil + '%"></i></div>' +
+      '<div class="kleidungsSlots">' + slotHtml + "</div>" +
+      "</div>";
+  }
+
+  function rundenErgebnisHtml() {
+    if (!spiel || spiel.runde !== "showdown") return "";
+    const lr = spiel.letzteRunde;
+    if (!lr) return "";
+    const strip = varianteVon(spiel) === "strip";
+    const titel = lr.gleichstand
+      ? (strip ? "Gleichstand – keine Kleidung abgelegt" : "Gleichstand – der Pot wird geteilt")
+      : (lr.siegerName ? "Rundensieger: " + lr.siegerName : "Runde beendet");
+    const teile = [];
+    teile.push('<h3 class="ergebnisTitel">' + escapeHtml(titel) + "</h3>");
+    if (strip && Array.isArray(lr.abgelegt) && lr.abgelegt.length) {
+      teile.push('<ul class="abgelegtListe">' + lr.abgelegt.map((a) =>
+        "<li><b>" + escapeHtml(a.name) + "</b> " + (a.name === "Du" ? "legst" : "legt") +
+        " <span class=\"abgelegtItem\"><span aria-hidden=\"true\">" +
+        kleidungIcon(a.item) + "</span> " + escapeHtml(a.itemName || kleidungName(a.item)) + "</span> ab.</li>"
+      ).join("") + "</ul>");
+    } else if (strip && !lr.gleichstand && lr.siegerName) {
+      teile.push('<p class="ergebnisKlein">Niemand hatte noch ein Kleidungsstück zum Ablegen.</p>');
+    } else if (lr.hinweis) {
+      teile.push('<p class="ergebnisKlein">' + escapeHtml(lr.hinweis) + "</p>");
+    }
+    if (strip || spiel.ziel === "siege" || spiel.ziel === "runden") {
+      const stand = spiel.spieler.map((p) => escapeHtml(p.name) + " " + (p.rundenGewonnen || 0)).join(" · ");
+      teile.push('<p class="rundenStand">Rundensiege: ' + stand + "</p>");
+    }
+    return teile.join("");
   }
 
   function zeichneTisch() {
     zeige("lobby", false);
     zeige("spieltisch", true);
+    const strip = varianteVon(spiel) === "strip";
+    document.documentElement.dataset.variante = strip ? "strip" : "klassisch";
+    if ($("spielAugenbraue")) $("spielAugenbraue").textContent = strip ? "Strip-Poker · Virtuelle Garderobe" : "Texas Hold'em";
+    if ($("spielTitel")) $("spielTitel").textContent = "Poker";
     const meine = ich();
     const zeigeHand = !passOffen;
     const schritt = schrittFuer(spiel);
     const hilfe = $("lobbyHilfe");
     if (hilfe) hilfe.textContent = konfigHinweis(spiel);
     regelnAktualisieren(spiel);
+
+    // Kleidungswechsel gegenüber dem letzten Zeichnen erkennen (für die Animation).
+    const abgelegtJetzt = {};
+    if (strip) {
+      const neuMap = {};
+      spiel.spieler.forEach((p) => {
+        const neu = Array.isArray(p.kleidung) ? p.kleidung.slice() : [];
+        const alt = kleidungVorher[p.id];
+        const ab = [];
+        if (Array.isArray(alt)) alt.forEach((id) => { if (neu.indexOf(id) < 0) ab.push(id); });
+        if (ab.length) abgelegtJetzt[p.id] = ab;
+        neuMap[p.id] = neu;
+      });
+      kleidungVorher = neuMap;
+    }
+
     $("btnWeniger").textContent = "− " + chipKurz(schritt);
     $("btnMehr").textContent = "+ " + chipKurz(schritt);
     $("strasse").textContent = strassenText(spiel);
@@ -941,39 +1609,81 @@
     $("pot").textContent = euro(potAnzeige);
     $("tischkarten").innerHTML = [0, 1, 2, 3, 4].map((i) => spiel.tisch[i] ? karteHtml(spiel.tisch[i]) : '<div class="karte leer"></div>').join("");
 
+    const ergebnis = $("rundenErgebnis");
+    if (ergebnis) {
+      const html = rundenErgebnisHtml();
+      ergebnis.innerHTML = html;
+      ergebnis.hidden = !html;
+    }
+
     $("gegner").innerHTML = spiel.spieler.filter((p) => !meine || p.id !== meine.id).map((p) => {
       const hand = p.gezeigt || (spiel.modus === "lokal" && spiel.runde === "showdown")
         ? p.hand.map(karteHtml).join("")
-        : (p.raus ? "" : '<div class="karte leer"></div><div class="karte leer"></div>');
+        : (p.raus || p.ausgestiegen ? "" : '<div class="karte leer"></div><div class="karte leer"></div>');
       const marken = [];
-      if (p.raus) marken.push("gepasst");
+      if (p.ausgestiegen) marken.push("ausgestiegen");
+      if (p.raus && !p.ausgestiegen) marken.push("gepasst");
       else if (p.allIn) marken.push("all-in");
       if (spiel.status === "active" && spiel.amZug === spiel.spieler.indexOf(p) && spiel.runde !== "showdown") marken.push("dran");
-      return '<div class="sitz' + (marken.indexOf("dran") >= 0 ? " dran" : "") + (p.raus ? " raus" : "") + '">' +
-        '<div class="name">' + escapeHtml(p.name) + "</div>" +
-        '<div class="chips">' + euro(p.chips) + "</div>" +
+      const nameTeile = [];
+      if (p.bot && p.stufe) nameTeile.push(STUFEN_TEXT[p.stufe] || p.stufe);
+      if (p.bot && p.typ) nameTeile.push(TYPEN_TEXT[p.typ] || p.typ);
+      const handName = p.gezeigt ? pokerHandName(p.hand.concat(spiel.tisch)) : "";
+      const ab = abgelegtJetzt[p.id] || [];
+      const sitzKlassen = ["sitz",
+        marken.indexOf("dran") >= 0 ? "dran" : "",
+        p.raus ? "raus" : "",
+        p.ausgestiegen ? "ausgestiegen" : "",
+        ab.length ? "verlust" : ""].filter(Boolean).join(" ");
+      return '<div class="' + sitzKlassen + '">' +
+        '<div class="sitzKopf"><span class="figur" aria-hidden="true">' + escapeHtml(String(p.name || "?").trim().charAt(0).toUpperCase()) + "</span>" +
+        '<div class="sitzDaten"><div class="name">' + escapeHtml(p.name) + "</div>" +
+        '<div class="chips">' + euro(p.chips) + (nameTeile.length ? " · " + escapeHtml(nameTeile.join(" · ")) : "") + "</div></div></div>" +
         (p.einsatz > 0 ? '<div class="einsatz">im Einsatz: ' + euro(p.einsatz) + "</div>" : "") +
         '<div class="hand">' + hand + "</div>" +
-        (marken.length ? '<div class="einsatz">' + marken.join(" · ") + "</div>" : "") + "</div>";
+        (handName ? '<div class="handName">' + escapeHtml(handName) + "</div>" : "") +
+        (marken.length ? '<div class="einsatz marken">' + marken.join(" · ") + "</div>" : "") +
+        kleidungHtml(p, ab, false) + "</div>";
     }).join("");
 
     $("meinName").textContent = meine ? meine.name + " · " + euro(meine.chips) : "";
     $("meine").innerHTML = meine && zeigeHand && meine.hand.length
       ? meine.hand.map(karteHtml).join("")
       : '<div class="karte leer"></div><div class="karte leer"></div>';
-    $("meineInfo").textContent = meine && zeigeHand && meine.einsatz > 0 ? "im Einsatz: " + euro(meine.einsatz) : "";
+    const infoTeile = [];
+    if (meine && zeigeHand) {
+      if (meine.einsatz > 0) infoTeile.push("im Einsatz: " + euro(meine.einsatz));
+      if (meine.hand.length) {
+        const hn = spiel.tisch.length >= 3 ? pokerHandName(meine.hand.concat(spiel.tisch)) : "";
+        infoTeile.push(hn ? "Hand: " + hn : "Startkarten");
+      }
+    }
+    $("meineInfo").textContent = infoTeile.join(" · ");
+    const eigeneGarderobe = $("meineGarderobe");
+    if (eigeneGarderobe) {
+      eigeneGarderobe.innerHTML = meine ? kleidungHtml(meine, abgelegtJetzt[meine.id] || [], true) : "";
+    }
     $("note").textContent = [spiel.note, spiel.hinweis].filter(Boolean).join(" ");
+
+    // Kopfknöpfe: Neue Partie (lokal), Aussteigen (jederzeit in der laufenden Partie).
+    const btnNeustart = $("btnNeustart");
+    if (btnNeustart) btnNeustart.hidden = online || !spiel;
+    const btnAussteigen = $("btnAussteigen");
+    if (btnAussteigen) {
+      const darfAussteigen = spiel.status === "active" && !(meine && meine.ausgestiegen) && !passOffen;
+      btnAussteigen.hidden = !darfAussteigen;
+    }
 
     const zug = $("zug");
     zug.innerHTML = "";
     $("erhoehen").hidden = true;
     const showdown = spiel.runde === "showdown";
     const dran = spiel.status === "active" && !showdown && !pausiert && !passOffen && meine &&
-      spiel.amZug === spiel.spieler.indexOf(meine) && !meine.raus && !meine.allIn;
+      spiel.amZug === spiel.spieler.indexOf(meine) && !meine.raus && !meine.allIn && !meine.ausgestiegen;
 
     if (showdown && spiel.status === "active") {
       const naechste = document.createElement("button");
-      naechste.textContent = "Nächste Hand";
+      naechste.textContent = strip ? "Nächste Runde" : "Nächste Hand";
       naechste.onclick = () => online ? onlineAktion("naechste", {}) : spieleAktion("naechste", {}, false);
       zug.appendChild(naechste);
     }
@@ -1052,7 +1762,8 @@
     if (!spiel) return "";
     const leute = spiel.spieler.map((p) => [
       p.chips || 0, p.einsatz || 0, p.gesetzt || 0, p.raus ? 1 : 0,
-      p.allIn ? 1 : 0, (p.hand || []).length, p.gehandelt ? 1 : 0
+      p.allIn ? 1 : 0, (p.hand || []).length, p.gehandelt ? 1 : 0,
+      (p.kleidung || []).length, p.ausgestiegen ? 1 : 0
     ].join("/")).join("|");
     return [spiel.runde, spiel.hand, spiel.status, spiel.amZug, spiel.dealer,
       spiel.pot, spiel.hoechster, (spiel.tisch || []).join(","), leute].join(":");
@@ -1088,12 +1799,20 @@
   }
 
   // ------------------------------------------------------------- Bedienung
-  function starteAuswahl() {
-    const r = führeAktion("start");
-    if (!r.ok && r.fehler) fehlerWo(r.fehler);
-  }
-
   function bindeBedienung() {
+    document.querySelectorAll("#variantenWahl button").forEach((b) => {
+      b.addEventListener("click", () => {
+        const v = b.dataset.variante === "strip" ? "strip" : "klassisch";
+        if (wahl.variante === v) return;
+        wahl.variante = v;
+        if (v === "strip") {
+          if (wahl.ziel === "chips") { wahl.ziel = "kleidung"; }
+        } else if (wahl.ziel === "kleidung") {
+          wahl.ziel = "chips";
+        }
+        render();
+      });
+    });
     document.querySelectorAll("#modusWahl button").forEach((b) => {
       b.addEventListener("click", () => {
         wahl.modus = b.dataset.modus;
@@ -1103,14 +1822,60 @@
     document.querySelectorAll("#stufeWahl button").forEach((b) => {
       b.addEventListener("click", () => {
         wahl.stufe = b.dataset.stufe;
+        const anzahlBots = Math.max(0, wahl.spielerzahl - 1);
+        for (let i = 0; i < anzahlBots; i++) {
+          if (!wahl.gegner[i]) wahl.gegner[i] = { stufe: wahl.stufe, typ: TYPEN[i % TYPEN.length] };
+          wahl.gegner[i].stufe = wahl.stufe;
+        }
         render();
       });
+    });
+    $("gegnerWahl").addEventListener("change", (ev) => {
+      const zeile = ev.target.closest(".gegnerZeile");
+      if (!zeile) return;
+      const i = Number(zeile.dataset.gegner);
+      if (!wahl.gegner[i]) wahl.gegner[i] = { stufe: "mittel", typ: TYPEN[i % TYPEN.length] };
+      if (ev.target.classList.contains("gegnerStufe")) wahl.gegner[i].stufe = ev.target.value;
+      if (ev.target.classList.contains("gegnerTyp")) wahl.gegner[i].typ = ev.target.value;
+      render();
     });
     document.querySelectorAll("#anzahlWahl button").forEach((b) => {
       b.addEventListener("click", () => {
         wahl.spielerzahl = Number(b.dataset.anzahl);
         render();
       });
+    });
+    $("zielWahl").addEventListener("click", (ev) => {
+      const b = ev.target.closest("button[data-ziel]");
+      if (!b) return;
+      wahl.ziel = b.dataset.ziel;
+      const opt = zielwertOptionen(wahl.ziel);
+      if (opt.length && opt.indexOf(Number(wahl.zielwert)) < 0) {
+        wahl.zielwert = wahl.ziel === "siege" ? 3 : 5;
+      }
+      render();
+    });
+    $("zielwertWahl").addEventListener("change", (ev) => {
+      wahl.zielwert = Number(ev.target.value);
+    });
+    $("kleidungWahl").addEventListener("click", (ev) => {
+      const b = ev.target.closest("button[data-kleidung]");
+      if (!b) return;
+      wahl.kleidungMax = Number(b.dataset.kleidung);
+      render();
+    });
+    $("reihenfolgeListe").addEventListener("click", (ev) => {
+      const b = ev.target.closest("button[data-richtung]");
+      if (!b) return;
+      const li = b.closest("li[data-index]");
+      if (!li) return;
+      const i = Number(li.dataset.index);
+      const j = b.dataset.richtung === "hoch" ? i - 1 : i + 1;
+      if (j < 0 || j >= wahl.reihenfolge.length) return;
+      const t = wahl.reihenfolge[i];
+      wahl.reihenfolge[i] = wahl.reihenfolge[j];
+      wahl.reihenfolge[j] = t;
+      render();
     });
     document.querySelectorAll("#stilWahl button").forEach((b) => {
       b.addEventListener("click", () => {
@@ -1120,7 +1885,18 @@
       });
     });
     $("btnSolo").addEventListener("click", () => {
-      const r = start({ modus: wahl.modus, stufe: wahl.stufe, spielerzahl: wahl.spielerzahl });
+      const cfg = {
+        modus: wahl.modus, stufe: wahl.stufe, spielerzahl: wahl.spielerzahl,
+        variante: wahl.variante, ziel: wahl.ziel, zielwert: wahl.zielwert,
+        kleidung: wahl.kleidungMax, reihenfolge: wahl.reihenfolge.slice()
+      };
+      if (wahl.modus === "bot") {
+        cfg.gegner = wahl.gegner.slice(0, Math.max(0, wahl.spielerzahl - 1)).map((g) => ({
+          stufe: (g && g.stufe) || wahl.stufe,
+          typ: (g && g.typ) || "taktiker"
+        }));
+      }
+      const r = start(cfg);
       if (!r.ok) fehlerWo(r.fehler);
     });
     $("btnPause").addEventListener("click", () => {
@@ -1139,6 +1915,8 @@
     });
     $("btnEndeStart").addEventListener("click", () => stop());
     $("btnNeu").addEventListener("click", () => führeAktion("reset"));
+    $("btnNeustart").addEventListener("click", () => führeAktion("reset"));
+    $("btnAussteigen").addEventListener("click", () => führeAktion("aussteigen"));
     $("btnWeniger").addEventListener("click", () => {
       const schritt = schrittFuer(spiel);
       ziel = Math.max((spiel ? spiel.hoechster : 0) + schritt, ziel - schritt);

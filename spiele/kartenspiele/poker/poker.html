@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b241d">
 <title>TrashyGecko – Poker</title>
 <link rel="stylesheet" href="../../schrift.css">
-<link rel="stylesheet" href="poker.css?v=20261130">
+<link rel="stylesheet" href="poker.css?v=20261219">
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <script src="../../kartensound.js"></script>
@@ -19,7 +19,7 @@
  <div class="startKarte">
   <div class="startSzene" aria-hidden="true">
    <div class="szeneFilz">
-    <span class="szeneMarke">TEXAS HOLD'EM</span>
+    <span class="szeneMarke" id="szeneMarke">TEXAS HOLD'EM</span>
     <div class="szeneKarten">
      <i class="szeneKarte rot">A<span>♥</span></i>
      <i class="szeneKarte">K<span>♠</span></i>
@@ -32,23 +32,22 @@
    </div>
   </div>
   <div class="startInhalt">
-   <p class="augenbraue">Texas Hold'em</p>
-   <h1>Poker</h1>
-   <p class="untertitel">Zwei Karten, fünf offene, ein Pot. Setze geschickt, bluffe mit Bedacht und nimm den Tisch mit.</p>
+   <p class="augenbraue" id="startAugenbraue">Texas Hold'em</p>
+   <h1 id="startTitel">Poker</h1>
+   <p class="untertitel" id="startUntertitel">Zwei Karten, fünf offene, ein Pot. Setze geschickt, bluffe mit Bedacht und nimm den Tisch mit.</p>
    <div class="startWahl">
     <div class="feld">
+     <span class="feldTitel">Spielvariante</span>
+     <div class="knopfReihe variantenReihe" id="variantenWahl">
+      <button type="button" data-variante="klassisch"><span class="varName">Klassisches Poker</span><span class="varSub">Texas Hold'em um Chips</span></button>
+      <button type="button" data-variante="strip"><span class="varName">Strip-Poker</span><span class="varSub">Virtuelle Garderobe</span></button>
+     </div>
+    </div>
+    <div class="feld" id="modusFeld">
      <span class="feldTitel">Spielart</span>
      <div class="knopfReihe" id="modusWahl">
       <button type="button" data-modus="bot">Gegen Computer</button>
       <button type="button" data-modus="lokal">Am Gerät</button>
-     </div>
-    </div>
-    <div class="feld" id="stufeFeld">
-     <span class="feldTitel">Schwierigkeit</span>
-     <div class="knopfReihe" id="stufeWahl">
-      <button type="button" data-stufe="leicht">Leicht</button>
-      <button type="button" data-stufe="mittel">Mittel</button>
-      <button type="button" data-stufe="schwer">Schwer</button>
      </div>
     </div>
     <div class="feld">
@@ -61,6 +60,40 @@
       <button type="button" data-anzahl="6">6</button>
      </div>
      <p class="hilfe" id="anzahlHinweis">Du und zwei Computer.</p>
+    </div>
+    <div class="feld" id="stufeFeld">
+     <span class="feldTitel">Stärke für alle Computer</span>
+     <div class="knopfReihe" id="stufeWahl">
+      <button type="button" data-stufe="leicht">Anfänger</button>
+      <button type="button" data-stufe="mittel">Fortgeschritten</button>
+      <button type="button" data-stufe="schwer">Profi</button>
+     </div>
+    </div>
+    <div class="feld" id="gegnerFeld">
+     <span class="feldTitel">Gegner</span>
+     <div class="gegnerListe" id="gegnerWahl"></div>
+     <p class="hilfe">Jeder Computer hat eigene Stärke und Persönlichkeit.</p>
+    </div>
+    <div class="feld" id="zielFeld">
+     <span class="feldTitel">Spielziel</span>
+     <div class="knopfReihe" id="zielWahl"></div>
+     <div class="zielwertZeile" id="zielwertFeld" hidden>
+      <label for="zielwertWahl" id="zielwertLabel">Zielwert</label>
+      <select id="zielwertWahl"></select>
+     </div>
+    </div>
+    <div class="feld stripFeld" id="stripFeld">
+     <span class="feldTitel">Virtuelle Garderobe</span>
+     <div class="feldUnter">Maximale Kleidungsstücke</div>
+     <div class="knopfReihe" id="kleidungWahl">
+      <button type="button" data-kleidung="3">3</button>
+      <button type="button" data-kleidung="4">4</button>
+      <button type="button" data-kleidung="5">5</button>
+      <button type="button" data-kleidung="6">6</button>
+     </div>
+     <div class="feldUnter">Reihenfolge – zuerst wird oben abgelegt</div>
+     <ol class="reihenfolgeListe" id="reihenfolgeListe"></ol>
+     <p class="hilfe" id="kleidungHinweis">Nur virtuelle Spielfiguren und Garderobe – niemand legt echte Kleidung ab. Keine Nacktdarstellung.</p>
     </div>
     <div class="feld" id="stilFeld">
      <span class="feldTitel">Ansicht</span>
@@ -80,10 +113,12 @@
 <section id="spiel" hidden>
  <div class="spielKopf">
   <div class="titelBlock">
-   <span class="augenbraue">Texas Hold'em</span>
-   <h2>Poker</h2>
+   <span class="augenbraue" id="spielAugenbraue">Texas Hold'em</span>
+   <h2 id="spielTitel">Poker</h2>
   </div>
   <div class="spielKnoepfe">
+   <button type="button" class="still" id="btnNeustart" hidden>Neue Partie</button>
+   <button type="button" class="still" id="btnAussteigen" hidden>Aussteigen</button>
    <button type="button" class="still" id="btnPause">Pause</button>
    <button type="button" class="still" id="btnStart">Zum Start</button>
   </div>
@@ -106,11 +141,13 @@
    <div class="strasse" id="strasse"></div>
    <div class="karten tischkarten" id="tischkarten"></div>
    <div class="pot">Pot <b id="pot">0,00 €</b></div>
+   <div class="rundenErgebnis" id="rundenErgebnis" hidden></div>
    <div class="gegner" id="gegner"></div>
    <div class="meine">
     <div id="meinName"></div>
     <div class="karten" id="meine"></div>
     <p class="klein" id="meineInfo"></p>
+    <div id="meineGarderobe"></div>
    </div>
   </div>
   <div class="zug" id="zug"></div>
@@ -143,7 +180,8 @@
   <li><b>All-In:</b> Reichen die Chips nicht, geht der Rest in den Pot. Seitenpötte werden getrennt ausgezahlt – niemand verliert mehr, als er im Pot hat.</li>
   <li><b>Wertung:</b> Aus zwei eigenen und fünf offenen Karten zählt die beste Fünf: Straight Flush, Vierling, Full House, Flush, Straße, Drilling, zwei Paare, ein Paar, höchste Karte.</li>
   <li><b>Gewinn:</b> Die beste Hand nimmt den Pot. Passen alle anderen, gewinnt der letzte Spieler ohne Kartenzeigen.</li>
-  <li><b>Weiter:</b> Nach jeder Hand wandert der Geber. Wer keine Chips mehr hat, setzt aus. Bleibt nur einer übrig, ist die Partie beendet.</li>
+  <li id="regelStrip" hidden><b>Strip-Poker:</b> Die Pokerregeln bleiben gleich. Jede Runde mit einem eindeutigen Sieger kostet alle anderen Spieler ein virtuelles Kleidungsstück – der Sieger behält seines. Bei Gleichstand (geteilter Sieg) legt niemand etwas ab. Die Reihenfolge und die maximale Anzahl legst du vor Spielbeginn fest. Alles ist nur virtuell: Spielfiguren und Garderobe, keine Nacktdarstellung, keine echte Kleidung.</li>
+  <li><b>Weiter:</b> Nach jeder Hand wandert der Geber. Wer keine Chips mehr hat, setzt aus. Bleibt nur einer übrig, ist die Partie beendet. „Aussteigen“ beendet die Teilnahme jederzeit.</li>
  </ol>
  <p class="klein mitte"><a href="/connector" data-tg-zurueck>Zurück zum Connector</a></p>
 </section>
@@ -169,7 +207,7 @@
 
 </main>
 <script src="poker-regeln.js"></script>
-<script src="poker.js?v=20261130"></script>
+<script src="poker.js?v=20261219"></script>
 <script src="../../zurueck.js" data-kein-knopf="1"></script>
 </body>
 </html>

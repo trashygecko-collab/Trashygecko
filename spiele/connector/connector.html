@@ -4632,7 +4632,7 @@ const BRUECKE_POKER = TGBruecke.anmelden({
   create: "create", beitreten: "join", start: "start",
   fold: "fold", check: "check", call: "call", allin: "allin",
   raise: { aktion: "raise", daten: d => ({ betrag: Number(d.betrag) }) },
-  naechste: "naechste", reset: "reset"
+  naechste: "naechste", reset: "reset", aussteigen: "aussteigen"
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
  stand: game => { currentPokerGame = game; return { spiel: game, hinweis: "" }; },
@@ -4641,13 +4641,17 @@ const BRUECKE_POKER = TGBruecke.anmelden({
   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_POKER.senden("create", {}) }]
  }),
  status: (game, ich, liste) => {
+  const art = game.variante === "strip" ? " (Strip)" : "";
   if (game.status === "active") {
    const dran = liste[game.amZug];
    const pot = liste.reduce((summe, p) => summe + (Number(p.einsatz) || 0), Number(game.pot) || 0);
    const zug = game.runde === "showdown" ? "Showdown" : ((dran ? dran.name : "jemand") + " ist dran");
-   return "Poker läuft – " + liste.map(p => p.name).join(", ") + ". " + zug + ", Pot " + euroCent(pot) + ".";
+   return "Poker" + art + " läuft – " + liste.map(p => p.name).join(", ") + ". " + zug + ", Pot " + euroCent(pot) + ".";
   }
-  if (game.status === "ende") return "Poker beendet – " + (game.gewinner || "niemand") + " hat den Tisch abgeräumt.";
+  if (game.status === "ende") {
+   const sieger = game.gewinner === "Gleichstand" ? "Gleichstand an der Spitze." : (game.gewinner ? game.gewinner + " gewinnt." : "Niemand gewinnt.");
+   return "Poker" + art + " beendet – " + sieger;
+  }
   return "";
  },
  knoepfe: (game, ich) => {
@@ -6793,7 +6797,8 @@ function ueberKarte(e, akzent) {
   const amGeraet = e.solo || e.zwei || e.lokal;
   if (amGeraet) {
     const mehrere = e.zwei || e.lokal;
-    const wie = e.solo && !mehrere ? "Einzelspieler" : (mehrere && !e.solo ? "Am Gerät spielen" : "Spielen");
+    const wie = e.pfad === "kartenspiele/poker/poker.html" ? "Gegen Bots" :
+      (e.solo && !mehrere ? "Einzelspieler" : (mehrere && !e.solo ? "Am Gerät spielen" : "Spielen"));
     modi.appendChild(uModusZeile(wie,
       function () { openGame("/spiele/" + e.pfad); }, !e.online));
   }

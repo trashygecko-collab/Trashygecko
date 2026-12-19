@@ -231,3 +231,129 @@ h1{margin:4px 0 8px;text-align:left;font-size:clamp(42px,7vw,64px);letter-spacin
 @media (prefers-reduced-motion:reduce){
  *{scroll-behavior:auto!important}
 }
+
+/* ==========================================================================
+   Spielvarianten, Gegnerauswahl und Strip-Poker (virtuelle Garderobe)
+   ========================================================================== */
+/* Eigener Look für Strip-Poker; Mädchen/Buben behalten ihre Stilfarben. */
+html[data-variante="strip"]:not([data-stil="maedchen"]):not([data-stil="buben"]){
+--text:#f4e6dc;--bg-1:#5c213f;--bg-2:#2b1022;--bg-3:#120711;
+--gold-hell:#ffe2c4;--gold:#e8b56e;--leiste:#1b0a15;
+--panel:#24101d;--panel-trans:#2b1120eb;--panel-2:#1d0b17b0;
+--rand:#e8b56e;--rand-1:#e8b56e59;--rand-3:#e8b56e33;--rand-4:#e8b56e26;
+--rand-6:#e8b56e66;--rand-leer:#e8b56e3d;
+--karte:#fff2e4;--karte-text:#2a1220;--karte-rot:#a8284f;--karten-schatten:#00000060;
+--dran-ring:#e8b56e45;
+--muted:#d3b3b6;--fehler:#ffb3b3;--regeln:#efdcd2;
+}
+html[data-variante="strip"] .szeneFilz{
+ background:radial-gradient(ellipse at 50% 35%,#7a2b55 0%,#461432 55%,#250919 100%);
+ border-color:#e8b56e;
+}
+html[data-variante="strip"] .szeneKarte{border-color:#e8b56e}
+html[data-variante="strip"] .szeneChips i:nth-child(2n){background:#d98a9f;border-color:#ffe2c4}
+
+.variantenReihe{gap:8px}
+.variantenReihe button{flex:1 1 150px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:9px 11px}
+.variantenReihe .varName{font-size:13.5px;font-weight:bold;line-height:1.2}
+.variantenReihe .varSub{font-size:10.5px;font-weight:normal;opacity:.8;line-height:1.2}
+#stufeFeld[hidden],#gegnerFeld[hidden],#zielwertFeld[hidden],#stripFeld[hidden]{display:none!important}
+
+.feld select{font:inherit;font-size:12.5px;padding:6px 8px;border-radius:6px;border:1px solid var(--rand-6);
+ background:var(--panel);color:var(--text);max-width:100%}
+.feldUnter{font-size:11px;color:var(--muted);margin:8px 0 4px;letter-spacing:.04em}
+.zielwertZeile{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}
+.zielwertZeile label{font-size:12px;color:var(--muted)}
+.gegnerListe{display:grid;gap:6px}
+.gegnerZeile{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1.25fr);gap:6px;align-items:center}
+.gegnerName{font-size:11.5px;color:var(--muted)}
+.gegnerZeile select{width:100%;font-size:11.5px;padding:6px 5px}
+
+.reihenfolgeListe{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.reihenfolgeListe li{display:grid;grid-template-columns:20px 22px minmax(0,1fr) auto;align-items:center;gap:4px;
+ padding:4px 6px;border:1px solid var(--rand-4);border-radius:6px;background:var(--panel)}
+.reihenfolgeListe li.inaktiv{opacity:.42}
+.reihenfolgePos{font-size:11px;color:var(--muted);text-align:right}
+.reihenfolgeIcon{font-size:15px;text-align:center}
+.reihenfolgeName{font-size:12.5px;overflow-wrap:anywhere}
+.reihenfolgePfeile{display:flex;gap:4px}
+.pfeilKnopf{padding:2px 7px!important;min-width:26px;line-height:1.2;font-size:13px;border-radius:5px;
+ background:var(--panel)!important;color:var(--gold)!important;border:1px solid var(--rand-6)!important;
+ box-shadow:none!important;font-weight:normal!important;text-shadow:none!important}
+.pfeilKnopf:disabled{opacity:.3}
+
+/* ---------- RundenErgebnis ---------- */
+.rundenErgebnis{margin:8px 0 12px;padding:10px 12px;border:1px solid var(--rand-6);border-radius:8px;
+ background:var(--panel);animation:ergebnisRein .35s ease both}
+.ergebnisTitel{margin:0 0 4px;font-size:15px;color:var(--gold-hell);font-weight:normal;letter-spacing:.04em}
+.abgelegtListe{margin:4px 0 6px;padding-left:18px;font-size:13px;line-height:1.55;color:var(--text)}
+.abgelegtItem{white-space:nowrap;color:var(--gold-hell)}
+.ergebnisKlein,.rundenStand{margin:4px 0 0;font-size:12px;color:var(--muted);line-height:1.45}
+
+/* ---------- Virtuelle Garderobe ---------- */
+.garderobe{margin-top:8px;padding:7px 8px;border:1px solid var(--rand-4);border-radius:7px;background:var(--panel-2);text-align:left}
+.garderobe.gross{margin-top:10px;padding:10px 12px}
+.garderobeKopf{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;color:var(--muted);letter-spacing:.04em}
+.garderobeKopf b{color:var(--gold-hell);font-weight:normal;font-size:11.5px}
+.fortschritt{height:4px;margin:5px 0 6px;border-radius:99px;background:var(--rand-4);overflow:hidden}
+.fortschritt i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--gold-hell));transition:width .45s ease}
+.kleidungsSlots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.kleidungsSlot{display:flex;align-items:center;gap:3px;padding:3px 4px;border-radius:5px;border:1px solid var(--rand-4);
+ background:var(--panel);font-size:10px;line-height:1.15;min-width:0;overflow:hidden}
+.kleidungsSlot .slotIcon{font-size:13px;flex:0 0 auto}
+.kleidungsSlot .slotName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kleidungsSlot.an{border-color:var(--rand-6);color:var(--gold-hell)}
+.kleidungsSlot.ab{opacity:.42;text-decoration:line-through;border-style:dashed}
+.garderobe.gross .kleidungsSlot{font-size:12px;padding:5px 6px}
+.garderobe.gross .kleidungsSlot .slotIcon{font-size:16px}
+.garderobe.gross .kleidungsSlots{grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px}
+
+/* ---------- Sitze / Figuren ---------- */
+.sitz{position:relative;overflow:hidden}
+.sitzKopf{display:flex;align-items:center;gap:7px;min-width:0}
+.sitzDaten{min-width:0}
+.figur{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+ background:var(--gold);color:var(--leiste);font-weight:bold;font-size:12px;border:1px solid var(--rand)}
+.sitz.ausgestiegen{opacity:.55}
+.sitz.ausgestiegen .figur{filter:grayscale(1)}
+.sitz .handName{font-size:11px;color:var(--gold-hell);margin-top:3px}
+.sitz .marken{text-transform:uppercase;letter-spacing:.05em;font-size:10px}
+.garderobe .slotName{max-width:100%}
+
+@keyframes ablegen{
+ 0%{transform:translateY(-7px) rotate(-5deg);opacity:1;filter:brightness(1.4)}
+ 55%{transform:translateY(2px) rotate(3deg);opacity:.55}
+ 100%{transform:none;opacity:.42}
+}
+@keyframes sitzVerlust{
+ 0%{box-shadow:0 0 0 0 var(--dran-ring)}
+ 45%{box-shadow:0 0 0 3px var(--rand-6)}
+ 100%{box-shadow:0 0 0 0 transparent}
+}
+@keyframes ergebnisRein{
+ from{opacity:0;transform:translateY(-5px)}
+ to{opacity:1;transform:none}
+}
+.kleidungsSlot.verlust{animation:ablegen .65s ease both}
+.sitz.verlust{animation:sitzVerlust .65s ease both}
+.garderobe.verlust .fortschritt i{filter:brightness(1.2)}
+
+@media (max-width:720px){
+ .gegnerZeile{grid-template-columns:56px minmax(0,1fr) minmax(0,1.15fr);gap:5px}
+ .gegnerName{font-size:11px}
+ .gegnerZeile select{font-size:11px;padding:6px 4px}
+ .varianteReihe{flex-direction:column}
+ .variantenReihe button{flex:1 1 auto;width:100%}
+ .rundenErgebnis{padding:9px 10px}
+ .ergebnisTitel{font-size:14px}
+}
+@media (max-width:390px){
+ .gegnerZeile{grid-template-columns:52px minmax(0,1fr) minmax(0,1.1fr)}
+ .kleidungsSlots{gap:3px}
+ .kleidungsSlot{font-size:9.5px;padding:3px}
+ .garderobe{padding:6px}
+}
+@media (prefers-reduced-motion:reduce){
+ .kleidungsSlot.verlust,.sitz.verlust,.rundenErgebnis{animation:none!important}
+ .fortschritt i{transition:none!important}
+}
