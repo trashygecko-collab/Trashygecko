@@ -18,7 +18,14 @@ import (
 // der Tiefste einen Filz. Phase 2: Wer den höchsten Wurf hat, darf einen Filz
 // abgeben. Wer zuletzt Filze hat, verliert. Ein „Chic“ (drei Einser in einem
 // Wurf) befreit sofort von allem.
-const chMaxPlayers = 6
+const (
+	chMaxPlayers   = 6
+	chArtKlassisch = "klassisch"
+	chArtJackpot   = "jackpot"
+	chArtKneipe    = "kneipe"
+	chEinsatzCent  = 100
+	chKneipeDeckel = 5
+)
 
 var chColors = []string{"#e8cd8e", "#7fb98a", "#d98878", "#8aa9d6", "#b18cff", "#ff985e"}
 
@@ -65,29 +72,41 @@ type ChWurf struct {
 	Wert    int    `json:"wert"`
 }
 
+// ChGewinn ist ein Gewinneranteil im Jackpot-Modus (Cent).
+type ChGewinn struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Cent int    `json:"cent"`
+}
+
 type ChicagoGame struct {
-	ID        string     `json:"id"`
-	HostID    string     `json:"hostId"`
-	Players   []ChPlayer `json:"players"`
-	Current   int        `json:"current"`
-	Status    string     `json:"status"` // invited, active, runde, finished
-	Phase     int        `json:"phase"`  // 1 oder 2
-	Runde     int        `json:"runde"`
-	Wurfzahl  int        `json:"wurfzahl"` // 0 = noch offen (der Vorleger bestimmt sie)
-	Wuerfel   []int      `json:"wuerfel"`  // der letzte Wurf
-	WurfNr    int        `json:"wurfNr"`
-	Wer       string     `json:"wer"`
-	WurfListe []ChWurf   `json:"wurfListe,omitempty"` // letzte Würfe für die Anzeige (auch nach dem Zugende)
-	Hoch      int        `json:"hoch"`                // bester Wert der Runde
-	HochID    string     `json:"hochId"`
-	HochName  string     `json:"hochName"`
-	TiefID    string     `json:"tiefId"`
-	TiefName  string     `json:"tiefName"`
-	Filze     int        `json:"filze"`    // verteilte Bierfilze
-	FilzeMax  int        `json:"filzeMax"` // Spieler + 1
-	Letzte    *ChRunde   `json:"letzte,omitempty"`
-	Verlierer string     `json:"verlierer,omitempty"`
-	Note      string     `json:"note,omitempty"`
+	ID          string     `json:"id"`
+	HostID      string     `json:"hostId"`
+	Art         string     `json:"art"`                   // klassisch, jackpot, kneipe
+	EinsatzCent int        `json:"einsatzCent,omitempty"` // Jackpot: Einsatz je Spieler
+	JackpotCent int        `json:"jackpotCent,omitempty"` // Jackpot: Gesamteinsatz
+	Players     []ChPlayer `json:"players"`
+	Current     int        `json:"current"`
+	Status      string     `json:"status"` // invited, active, runde, finished
+	Phase       int        `json:"phase"`  // 1 oder 2
+	Runde       int        `json:"runde"`
+	Wurfzahl    int        `json:"wurfzahl"` // 0 = noch offen (der Vorleger bestimmt sie)
+	Wuerfel     []int      `json:"wuerfel"`  // der letzte Wurf
+	WurfNr      int        `json:"wurfNr"`
+	Wer         string     `json:"wer"`
+	WurfListe   []ChWurf   `json:"wurfListe,omitempty"` // letzte Würfe für die Anzeige (auch nach dem Zugende)
+	Hoch        int        `json:"hoch"`                // bester Wert der Runde
+	HochID      string     `json:"hochId"`
+	HochName    string     `json:"hochName"`
+	TiefID      string     `json:"tiefId"`
+	TiefName    string     `json:"tiefName"`
+	Filze       int        `json:"filze"`    // verteilte Bierfilze
+	FilzeMax    int        `json:"filzeMax"` // Spieler + 1
+	Letzte      *ChRunde   `json:"letzte,omitempty"`
+	Verlierer   string     `json:"verlierer,omitempty"`
+	Sieger      string     `json:"sieger,omitempty"`   // Kneipe: zuerst deckelfrei
+	Gewinner    []ChGewinn `json:"gewinner,omitempty"` // Jackpot: Gewinner und Anteil
+	Note        string     `json:"note,omitempty"`
 	// Bot: Kennung, Stufe und die Zeit, zu der der Bot würfelt.
 	BotID    string    `json:"botId,omitempty"`
 	Bots     []string  `json:"bots,omitempty"`
@@ -97,6 +116,74 @@ type ChicagoGame struct {
 
 func chNewPlayer(id, name string, seat int) ChPlayer {
 	return ChPlayer{ID: id, Name: name, Color: chColors[seat%len(chColors)], Halten: []int{}}
+}
+
+// chArtNormalisieren hält alte Spielstände ohne Art bei der bisherigen Variante.
+func chArtNormalisieren(art string) string {
+	switch strings.ToLower(strings.TrimSpace(art)) {
+	case chArtJackpot:
+		return chArtJackpot
+	case chArtKneipe:
+		return chArtKneipe
+	default:
+		return chArtKlassisch
+	}
+}
+
+func chArtName(art string) string {
+	switch chArtNormalisieren(art) {
+	case chArtJackpot:
+		return "Jackpot"
+	case chArtKneipe:
+		return "Kneipenrunde"
+	default:
+		return "Drei-Deckel-Chicago"
+	}
+}
+
+func chFilzeMax(art string, spieler int) int {
+	if chArtNormalisieren(art) == chArtKneipe {
+		return chKneipeDeckel * spieler
+	}
+	return spieler + 1
+}
+
+// chBeenden setzt die Partie auf beendet und rechnet beim Jackpot die Anteile aus.
+func chBeenden(g *ChicagoGame) {
+	g.Status = "finished"
+	if chArtNormalisieren(g.Art) != chArtJackpot {
+		return
+	}
+	pot := g.JackpotCent
+	if pot <= 0 {
+		pot = chEinsatzCent * len(g.Players)
+		g.JackpotCent = pot
+	}
+	kandidaten := make([]int, 0, len(g.Players))
+	for i, p := range g.Players {
+		if g.Verlierer == "" || p.Name != g.Verlierer {
+			kandidaten = append(kandidaten, i)
+		}
+	}
+	if len(kandidaten) == 0 {
+		for i := range g.Players {
+			kandidaten = append(kandidaten, i)
+		}
+	}
+	g.Gewinner = nil
+	if len(kandidaten) == 0 {
+		return
+	}
+	anteil := pot / len(kandidaten)
+	rest := pot % len(kandidaten)
+	g.Gewinner = make([]ChGewinn, 0, len(kandidaten))
+	for k, i := range kandidaten {
+		cent := anteil
+		if k < rest {
+			cent++
+		}
+		g.Gewinner = append(g.Gewinner, ChGewinn{ID: g.Players[i].ID, Name: g.Players[i].Name, Cent: cent})
+	}
 }
 
 func chFind(g *ChicagoGame, id string) int {
@@ -221,6 +308,11 @@ func chSicht(g *ChicagoGame) *ChicagoGame {
 		l.Ergebnisse = append([]ChErgebnis{}, g.Letzte.Ergebnisse...)
 		c.Letzte = &l
 	}
+	if len(g.Gewinner) > 0 {
+		c.Gewinner = append([]ChGewinn{}, g.Gewinner...)
+	} else {
+		c.Gewinner = nil
+	}
 	return &c
 }
 
@@ -257,8 +349,12 @@ func chRundeStarten(g *ChicagoGame, start int) {
 			g.Current = n
 		}
 	}
-	g.Note = "Runde " + strconv.Itoa(g.Runde) + " (Phase " + strconv.Itoa(g.Phase) + "): " +
-		g.Players[g.Current].Name + " legt vor."
+	if chArtNormalisieren(g.Art) == chArtKneipe {
+		g.Note = "Runde " + strconv.Itoa(g.Runde) + ": " + g.Players[g.Current].Name + " legt vor."
+	} else {
+		g.Note = "Runde " + strconv.Itoa(g.Runde) + " (Phase " + strconv.Itoa(g.Phase) + "): " +
+			g.Players[g.Current].Name + " legt vor."
+	}
 }
 
 // chNaechster liefert den nächsten Spieler, der noch nicht fertig ist.
@@ -424,11 +520,74 @@ func chAuswerten(g *ChicagoGame) {
 					g.Filze = 0
 				}
 				p.Deckel = 0
+				if chArtNormalisieren(g.Art) == chArtKneipe && !p.Raus {
+					p.Raus = true
+					if g.Sieger == "" {
+						g.Sieger = p.Name
+					}
+				}
 			}
 		}
 	}
 
-	if g.Phase == 1 {
+	if chArtNormalisieren(g.Art) == chArtKneipe {
+		// Kneipenrunde: Der Beste gibt einen eigenen Deckel ab (bisherige
+		// Phase-2-Regel, ohne Verteilungsphase). Bei Gleichstand bleibt der
+		// frühere Wurf Bestwert („Mit ist Shit“).
+		best := chFind(g, g.HochID)
+		if best < 0 || g.Players[best].Chic || g.Players[best].Raus || g.Players[best].Deckel == 0 {
+			best = -1
+			bestWert := -1
+			for i := range g.Players {
+				p := &g.Players[i]
+				if p.Chic || p.Raus || p.Deckel == 0 {
+					continue
+				}
+				if best < 0 || p.Wert > bestWert || (p.Wert == bestWert && i < best) {
+					best = i
+					bestWert = p.Wert
+				}
+			}
+		}
+		if best >= 0 {
+			p := &g.Players[best]
+			p.Deckel--
+			g.Filze--
+			r.Bester = p.Name
+			if p.Deckel <= 0 {
+				p.Deckel = 0
+				p.Raus = true
+				if g.Sieger == "" {
+					g.Sieger = p.Name
+				}
+				g.Note = p.Name + " ist deckelfrei!"
+			} else {
+				g.Note = p.Name + " gibt einen Deckel ab und hat noch " + strconv.Itoa(p.Deckel) + "."
+			}
+		}
+		if r.Chic != "" {
+			if g.Sieger == r.Chic {
+				g.Note = r.Chic + " hatte einen Chic und ist deckelfrei!"
+			} else {
+				g.Note = r.Chic + " hatte einen Chic und gibt alle Deckel ab."
+			}
+		}
+		uebrig := 0
+		letzter := ""
+		for i := range g.Players {
+			p := &g.Players[i]
+			if p.Deckel > 0 {
+				uebrig++
+				letzter = p.Name
+			}
+		}
+		if uebrig <= 1 {
+			g.Verlierer = letzter
+			if letzter != "" && r.Chic == "" {
+				g.Note = letzter + " hat als letzter noch Deckel – die Runde ist fällig."
+			}
+		}
+	} else if g.Phase == 1 {
 		// Der Tiefste bekommt einen Filz (Chic-Spieler nie). Tief ist der, an
 		// dem das „Tief“ hängen geblieben ist – nicht einfach der kleinste Wert,
 		// denn wer nur gleichzieht, ist nach „Mit ist Shit“ selbst tief.
@@ -492,7 +651,7 @@ func chAuswerten(g *ChicagoGame) {
 	g.Status = "runde"
 
 	// Wer ohne Filz ist, ist in Phase 2 raus.
-	if g.Phase == 2 {
+	if chArtNormalisieren(g.Art) != chArtKneipe && g.Phase == 2 {
 		for i := range g.Players {
 			if g.Players[i].Deckel == 0 {
 				g.Players[i].Raus = true
@@ -518,9 +677,36 @@ func chAuswerten(g *ChicagoGame) {
 
 // chWeiter beginnt die nächste Runde oder wechselt in Phase 2.
 func chWeiter(g *ChicagoGame) {
+	if chArtNormalisieren(g.Art) == chArtKneipe {
+		if g.Verlierer != "" {
+			chBeenden(g)
+			return
+		}
+		uebrig := 0
+		for i := range g.Players {
+			if g.Players[i].Deckel > 0 {
+				uebrig++
+			}
+		}
+		if uebrig <= 1 {
+			chBeenden(g)
+			return
+		}
+		start := g.Current
+		if g.Letzte != nil && g.Letzte.Bester != "" {
+			for i, p := range g.Players {
+				if p.Name == g.Letzte.Bester && !p.Raus {
+					start = i
+				}
+			}
+		}
+		g.Runde++
+		chRundeStarten(g, start)
+		return
+	}
 	// Steht der Verlierer schon fest, ist die Partie vorbei.
 	if g.Phase == 2 && g.Verlierer != "" {
-		g.Status = "finished"
+		chBeenden(g)
 		return
 	}
 	// Ein Chic kann in Phase 2 alle Filze vom Tisch nehmen. Dann hat niemand
@@ -534,8 +720,8 @@ func chWeiter(g *ChicagoGame) {
 			}
 		}
 		if mitFilz == 0 {
-			g.Status = "finished"
 			g.Note = "Alle Bierfilze sind weg – die Partie endet ohne Verlierer."
+			chBeenden(g)
 			return
 		}
 	}
@@ -564,9 +750,9 @@ func chWeiter(g *ChicagoGame) {
 		// Hat nur einer Filze, ist die Partie entschieden – dann wird nicht
 		// mehr allein weitergewürfelt.
 		if uebrig <= 1 {
-			g.Status = "finished"
 			g.Verlierer = letzter
 			g.Note = letzter + " hat als einziger noch Bierfilze – die Runde ist fällig."
+			chBeenden(g)
 			return
 		}
 		g.Runde = 1
@@ -604,7 +790,12 @@ func chRaus(g *ChicagoGame, id, name string) (bool, bool, int) {
 	if len(g.Players) < 2 {
 		return true, true, len(g.Players)
 	}
-	g.FilzeMax = len(g.Players) + 1
+	g.Art = chArtNormalisieren(g.Art)
+	g.FilzeMax = chFilzeMax(g.Art, len(g.Players))
+	if g.Art == chArtJackpot && g.Status == "invited" {
+		g.EinsatzCent = chEinsatzCent
+		g.JackpotCent = chEinsatzCent * len(g.Players)
+	}
 	if hatte.Deckel > 0 {
 		g.Filze -= hatte.Deckel
 		if g.Filze < 0 {
@@ -671,6 +862,7 @@ func chicagoHandler(w http.ResponseWriter, r *http.Request) {
 		Indizes []int  `json:"indizes"`
 		Stufe   string `json:"stufe"`
 		Wert    *int   `json:"wert"`
+		Art     string `json:"art"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -705,10 +897,21 @@ func chicagoHandler(w http.ResponseWriter, r *http.Request) {
 			fehler(http.StatusConflict, "In diesem Spielraum läuft bereits eine Chicago-Runde.")
 			return
 		}
-		game := &ChicagoGame{ID: randomCode(), HostID: input.ID, Status: "invited", Phase: 1, Runde: 1}
+		art := chArtNormalisieren(input.Art)
+		game := &ChicagoGame{ID: randomCode(), HostID: input.ID, Status: "invited", Phase: 1, Runde: 1, Art: art}
+		if art == chArtJackpot {
+			game.EinsatzCent = chEinsatzCent
+		}
 		game.Players = append(game.Players, chNewPlayer(input.ID, player.Name, 0))
-		game.FilzeMax = 2
-		game.Note = player.Name + " eröffnet Chicago – es geht um die Bierfilze."
+		game.FilzeMax = chFilzeMax(art, len(game.Players))
+		if art == chArtJackpot {
+			game.JackpotCent = chEinsatzCent * len(game.Players)
+		}
+		if art == chArtKlassisch {
+			game.Note = player.Name + " eröffnet Chicago – es geht um die Bierfilze."
+		} else {
+			game.Note = player.Name + " eröffnet " + chArtName(art) + "."
+		}
 		room.Chicago = game
 		room.addMessage(Message{
 			Name:     player.Name,
@@ -730,8 +933,13 @@ func chicagoHandler(w http.ResponseWriter, r *http.Request) {
 			fehler(http.StatusConflict, "Diese Runde ist mit 6 Spielern voll.")
 			return
 		}
+		game.Art = chArtNormalisieren(game.Art)
 		game.Players = append(game.Players, chNewPlayer(input.ID, player.Name, len(game.Players)))
-		game.FilzeMax = len(game.Players) + 1
+		game.FilzeMax = chFilzeMax(game.Art, len(game.Players))
+		if game.Art == chArtJackpot {
+			game.EinsatzCent = chEinsatzCent
+			game.JackpotCent = chEinsatzCent * len(game.Players)
+		}
 		game.Note = player.Name + " spielt mit."
 		room.addMessage(Message{
 			Name:     player.Name,
@@ -739,6 +947,26 @@ func chicagoHandler(w http.ResponseWriter, r *http.Request) {
 			Time:     uhrzeit(time.Now()),
 			SenderID: input.ID,
 		})
+
+	case "art":
+		game := room.Chicago
+		if game == nil || game.Status != "invited" {
+			fehler(http.StatusConflict, "Der Modus lässt sich nur vor dem Start ändern.")
+			return
+		}
+		if game.HostID != input.ID {
+			fehler(http.StatusForbidden, "Nur der Gastgeber kann den Modus wählen.")
+			return
+		}
+		game.Art = chArtNormalisieren(input.Art)
+		game.EinsatzCent = 0
+		game.JackpotCent = 0
+		if game.Art == chArtJackpot {
+			game.EinsatzCent = chEinsatzCent
+			game.JackpotCent = chEinsatzCent * len(game.Players)
+		}
+		game.FilzeMax = chFilzeMax(game.Art, len(game.Players))
+		game.Note = player.Name + " wählt " + chArtName(game.Art) + "."
 
 	default:
 		// Die Wertung beim Weitergeben kommt aus der Seite. Fehlt sie, ist die
@@ -799,15 +1027,30 @@ func chicagoAktion(room *Room, id, aktion string, indizes []int, wert *int) (int
 		if len(game.Players) < 2 {
 			return http.StatusConflict, "Chicago braucht mindestens zwei Spieler am Tisch."
 		}
+		game.Art = chArtNormalisieren(game.Art)
 		game.Phase = 1
 		game.Runde = 1
 		game.Filze = 0
-		game.FilzeMax = len(game.Players) + 1
+		game.FilzeMax = chFilzeMax(game.Art, len(game.Players))
 		game.Letzte = nil
 		game.Verlierer = ""
+		game.Sieger = ""
+		game.Gewinner = nil
+		game.EinsatzCent = 0
+		game.JackpotCent = 0
 		for i := range game.Players {
 			game.Players[i].Deckel = 0
 			game.Players[i].Raus = false
+		}
+		if game.Art == chArtKneipe {
+			game.Filze = chKneipeDeckel * len(game.Players)
+			for i := range game.Players {
+				game.Players[i].Deckel = chKneipeDeckel
+			}
+		}
+		if game.Art == chArtJackpot {
+			game.EinsatzCent = chEinsatzCent
+			game.JackpotCent = chEinsatzCent * len(game.Players)
 		}
 		chRundeStarten(game, 0)
 
@@ -947,14 +1190,21 @@ func chicagoAktion(room *Room, id, aktion string, indizes []int, wert *int) (int
 		if chFind(game, id) < 0 {
 			return http.StatusForbidden, "Du gehörst nicht zu dieser Partie."
 		}
+		art := chArtNormalisieren(game.Art)
 		fresh := &ChicagoGame{
-			ID: game.ID, HostID: game.HostID, Status: "invited", Phase: 1, Runde: 1,
+			ID: game.ID, HostID: game.HostID, Status: "invited", Phase: 1, Runde: 1, Art: art,
 			BotID: game.BotID, Bots: append([]string(nil), game.Bots...), BotStufe: game.BotStufe,
+		}
+		if art == chArtJackpot {
+			fresh.EinsatzCent = chEinsatzCent
 		}
 		for i, p := range game.Players {
 			fresh.Players = append(fresh.Players, chNewPlayer(p.ID, p.Name, i))
 		}
-		fresh.FilzeMax = len(fresh.Players) + 1
+		fresh.FilzeMax = chFilzeMax(art, len(fresh.Players))
+		if art == chArtJackpot {
+			fresh.JackpotCent = chEinsatzCent * len(fresh.Players)
+		}
 		fresh.Note = "Neue Partie – der Gastgeber startet."
 		room.Chicago = fresh
 		// Ein einzelner Mensch gegen Computer startet die Revanche sofort.

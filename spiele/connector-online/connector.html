@@ -5567,6 +5567,16 @@ function chicagoWertung(d) {
  if (d && typeof d.wert === "number") rumpf.wert = d.wert;
  return rumpf;
 }
+function chicagoArtName(art) {
+ if (art === "jackpot") return "Jackpot";
+ if (art === "kneipe") return "Kneipenrunde";
+ return "Drei-Deckel-Chicago";
+}
+function chicagoEuro(cent) {
+ const c = Math.max(0, Math.round(Number(cent) || 0));
+ if (c % 100 === 0) return (c / 100) + " €";
+ return (c / 100).toFixed(2).replace(".", ",") + " €";
+}
 
 const BRUECKE_CHICAGO = TGBruecke.anmelden({
  id: "chicago", api: "/api/chicago", spielName: "Chicago", praefix: "chicago", statusId: "chicago",
@@ -5579,7 +5589,8 @@ const BRUECKE_CHICAGO = TGBruecke.anmelden({
   weiter: "weiter",
   neu: "reset",
   start: "start",
-  create: "create",
+  create: { aktion: "create", daten: d => ({ art: (d && typeof d.art === "string") ? d.art : "klassisch" }) },
+  art: { aktion: "art", daten: d => ({ art: (d && typeof d.art === "string") ? d.art : "klassisch" }) },
   beitreten: "join"
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: "", marke: "" } }),
@@ -5597,16 +5608,27 @@ const BRUECKE_CHICAGO = TGBruecke.anmelden({
   knoepfe: [{ text: "Partie eröffnen", ausfuehren: () => BRUECKE_CHICAGO.senden("create", {}) }]
  }),
  status: (game, ich, liste) => {
+  const art = chicagoArtName(game.art);
   if (game.status === "active") {
    const dran = liste[game.current];
-   return "Chicago läuft – " + liste.map(s => s.name).join(", ") + ", " + (dran ? dran.name : "jemand") + " ist am Zug.";
+   return "Chicago · " + art + " läuft – " + liste.map(s => s.name).join(", ") + ", " + (dran ? dran.name : "jemand") + " ist am Zug.";
   }
-  if (game.status === "runde") return "Chicago – Runde " + game.runde + " abgerechnet.";
-  if (game.status === "finished") return "Chicago beendet – " + (game.verlierer ? game.verlierer + " verliert." : "unentschieden.");
+  if (game.status === "runde") return "Chicago · " + art + " – Runde " + game.runde + " abgerechnet.";
+  if (game.status === "finished") {
+   if (game.art === "jackpot") {
+    const gewinner = Array.isArray(game.gewinner) ? game.gewinner : [];
+    if (gewinner.length === 1) return "Chicago · Jackpot beendet – " + gewinner[0].name + " gewinnt " + chicagoEuro(game.jackpotCent) + "!";
+    if (gewinner.length > 1) return "Chicago · Jackpot beendet – Gleichstand, " + gewinner.map(w => w.name + " " + chicagoEuro(w.cent)).join(", ") + ".";
+   }
+   if (game.art === "kneipe") {
+    return "Chicago · Kneipenrunde beendet – " + (game.sieger ? game.sieger + " ist deckelfrei!" : "niemand ist deckelfrei.") + (game.verlierer ? " " + game.verlierer + " gibt einen aus." : "");
+   }
+   return "Chicago · " + art + " beendet – " + (game.verlierer ? game.verlierer + " verliert." : "unentschieden.");
+  }
   return "";
  },
  knoepfe: (game, ich) => (ich ? [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("chicago"), null, "online") }] : []),
- lobbyStatus: (game, ich, liste) => "Chicago: " + liste.map(s => s.name).join(", ") + " – " + liste.length + " von 6 Plätzen belegt.",
+ lobbyStatus: (game, ich, liste) => "Chicago (" + chicagoArtName(game.art) + "): " + liste.map(s => s.name).join(", ") + " – " + liste.length + " von 6 Plätzen belegt.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("chicago", ich)
 });
 
