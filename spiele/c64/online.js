@@ -99,10 +99,13 @@
       spielWahl.appendChild(o);
       return;
     }
-    liste.forEach(function (s) {
+    liste.slice().sort(function (a, b) {
+      return String(a.name || "").localeCompare(String(b.name || ""), "de", { sensitivity: "base", numeric: true });
+    }).forEach(function (s, i) {
       var o = document.createElement("option");
+      var nummer = Number(s.nummer) > 0 ? Number(s.nummer) : (i + 1);
       o.value = String(s.id);
-      o.textContent = String(s.name || s.id) + (s.getestet === false ? " (nicht enthalten)" : "");
+      o.textContent = nummer + " · " + String(s.name || s.id) + (s.getestet === false ? " (nicht getestet)" : "");
       spielWahl.appendChild(o);
     });
     if (spielWahl.querySelector('option[value="mehrspieler-test"]')) spielWahl.value = "mehrspieler-test";

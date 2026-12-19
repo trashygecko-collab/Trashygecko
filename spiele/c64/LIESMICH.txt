@@ -16,17 +16,18 @@ roms/open-roms/
     Lizenz und Herkunftsangabe. Sie zählen separat zur Emulatorgröße.
 
 roms/
-    Lokaler Ablageort für eigene, rechtmäßig erworbene Spieleabbilder
-    (.d64, .t64, .prg). Diese Dateien sind per .gitignore ausgeschlossen und
-    werden nicht nach GitHub oder Render übernommen. Für Bubble Bobble wird
-    dort roms/bubble-bobble.d64 gesucht; alternativ lässt sich die Datei in
-    der Auswahl direkt im Browser wählen.
+    Spieleabbilder der Auswahl (.d64) mit ihren ursprünglichen Dateinamen.
+    Die Liste in spiele.js ist alphabetisch nach dem Spielnamen sortiert und
+    fortlaufend nummeriert (1, 2, 3 …); die Nummer steht in der Auswahl vor
+    dem Namen. Weitere eigene Abbilder (.d64, .t64, .prg) lassen sich in der
+    Auswahl direkt im Browser wählen.
 
 Rechte
 ------
-Keine urheberrechtlich geschützten C64-ROMs oder Spieleabbilder werden im
-Projekt veröffentlicht. Bubble Bobble ist nicht enthalten und daher nicht
-getestet; die Karte in der Auswahl kennzeichnet das ausdrücklich.
+Die Spiele der Auswahl liegen als Abbilder unter roms/ im Projekt. Als
+System-ROMs werden nur die rechtlich freien Open ROMs (LGPL-3.0-or-later)
+unter roms/open-roms/ mitgeliefert. Ob und wie ein Abbild im Browser läuft,
+steht als „getestet“ an der Karte in der Auswahl.
 
 Steuerung
 ---------
@@ -59,6 +60,13 @@ Formate und Grenzen
 Der Emulator lädt .prg direkt, bei .t64 das erste PRG und bei .d64 das erste
 PRG aus dem Verzeichnis. Es gibt kein 1541-Laufwerk und keine Fastloader;
 Spiele mit Nachladen oder Kopierschutz laufen nicht.
+
+Die acht Spielabbilder unter roms/ werden in der Auswahl geladen und im
+Emulator gestartet. In spiele.js steht bei Bedarf ein Startbefehl (start),
+z. B. "SYS 2064" für Giana Sisters 2 und Bop 'n Rumble. Getestet am
+19.12.2026: Anarchy, Archon II - Adept, Bop 'n Rumble, Giana Sisters 2 und
+Kaiser zeigen ein Startbild; Acia, Archon III - Exciter und Bubble Bobble
+brechen ohne 1541-/Kopierschutzunterstützung mit BRK ab.
 
 Zu zweit über den Connector (Prüffassung)
 -----------------------------------------
@@ -99,10 +107,9 @@ Test-PRG frei/mehrspieler-test.prg):
   per Schnappschuss automatisch angeglichen;
 - Neuladen eines Geräts mitten in der Partie setzt die Partie mit Abgleich fort.
 
-Noch offen: Bubble Bobble ist im Projekt nicht enthalten (kein rechtmäßiges
-Abbild vorhanden). Der Abnahmetest mit Bubble Bobble auf zwei getrennten
-Geräten steht deshalb aus. Die Funktion heißt bis dahin „C64 zu zweit ·
-Prüffassung“ und nicht „C64-Mehrspieler“.
+Getestet wurde mit dem freien Test-PRG; ein Abnahmetest mit einem
+C64-Spielabbild auf zwei getrennten Geräten steht weiter aus. Die Funktion
+heißt deshalb weiter „C64 zu zweit · Prüffassung“.
 
 Datenverbrauch
 --------------

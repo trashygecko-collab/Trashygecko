@@ -26,6 +26,11 @@ body.c64-spielt .c64-halle{display:none;}
 .c64-spiele{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;}
 .c64-karte{padding:16px;display:flex;flex-direction:column;gap:11px;}
 .c64-karte-kopf{display:flex;align-items:flex-start;gap:12px;}
+.c64-nummer{
+  flex:0 0 auto;min-width:34px;height:34px;padding:0 7px;border-radius:50%;display:grid;place-items:center;
+  background:var(--c64-akzent);color:#0b241d;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;
+  border:1px solid color-mix(in srgb,var(--c64-akzent) 70%,#fff);
+}
 .c64-symbol{
   flex:0 0 auto;width:52px;height:52px;border-radius:13px;display:grid;place-items:center;
   border:1px solid color-mix(in srgb,var(--c64-gold) 55%,transparent);

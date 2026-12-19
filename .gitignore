@@ -67,8 +67,16 @@ spiele/connector/quiz-server.log
 # ROMs der Retro-Spiele: bleiben lokal, nie ins Repository.
 /spiele/dingbat/roms/
 
-# C64: lokale Spieleabbilder/ROMs bleiben draussen; nur die geprueften
-# Open-ROMs (LGPL-3.0-or-later) unter roms/open-roms/ gehoeren ins Repo.
+# C64: die Spieleabbilder der Auswahl und die Open-ROMs gehoeren ins Repo;
+# andere lokale Abbilder/ROMs unter roms/ bleiben draussen.
 /spiele/c64/roms/*
 !/spiele/c64/roms/open-roms/
 !/spiele/c64/roms/open-roms/**
+!/spiele/c64/roms/Acia*.d64
+!/spiele/c64/roms/ANARCHY.D64
+!/spiele/c64/roms/Archon_II_-_Adept*.d64
+!/spiele/c64/roms/Archon_III_-_Exciter*.d64
+!/spiele/c64/roms/Bop*.d64
+!/spiele/c64/roms/Bubble_Bobble*.d64
+!/spiele/c64/roms/GIANASI2.D64
+!/spiele/c64/roms/kaiser.d64

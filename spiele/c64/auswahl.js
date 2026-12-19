@@ -674,7 +674,7 @@
       var ctl = await modul.starteC64({
         canvas: canvas,
         roms: { basic: roms[0], kernal: roms[1], chargen: roms[2] },
-        spiel: { name: name, bytes: bytes },
+        spiel: { name: name, bytes: bytes, start: (spiel && spiel.start) || "" },
         ton: tonAn,
         pausiert: !!(optionen && optionen.pausiert),
         onStatus: function (text) { if (kennung === startKennung) setStatus(text || ""); }
@@ -788,12 +788,23 @@
     if (!box) return;
     box.textContent = "";
 
-    (D.spiele || []).forEach(function (spiel) {
+    var liste = (D.spiele || []).slice().sort(function (a, b) {
+      return String(a.name || "").localeCompare(String(b.name || ""), "de", { sensitivity: "base", numeric: true });
+    });
+    liste.forEach(function (spiel, index) {
+      var nummer = Number(spiel.nummer) > 0 ? Number(spiel.nummer) : index + 1;
       var karte = document.createElement("article");
       karte.className = "c64-karte";
+      karte.dataset.nummer = String(nummer);
+      karte.dataset.spiel = String(spiel.id || "");
+      karte.setAttribute("aria-label", "Spiel " + nummer + ": " + spiel.name);
 
       var kopf = document.createElement("div");
       kopf.className = "c64-karte-kopf";
+      var nummerEl = document.createElement("span");
+      nummerEl.className = "c64-nummer";
+      nummerEl.setAttribute("aria-hidden", "true");
+      nummerEl.textContent = String(nummer);
       var symbol = document.createElement("span");
       symbol.className = "c64-symbol";
       symbol.setAttribute("aria-hidden", "true");
@@ -820,6 +831,7 @@
 
       textKopf.appendChild(titel);
       textKopf.appendChild(merkmale);
+      kopf.appendChild(nummerEl);
       kopf.appendChild(symbol);
       kopf.appendChild(textKopf);
       karte.appendChild(kopf);
@@ -841,6 +853,7 @@
       startBtn.className = "c64-knopf c64-knopf-haupt";
       startBtn.disabled = true;
       startBtn.textContent = "Prüfe Abbild …";
+      startBtn.setAttribute("aria-label", "Spiel " + nummer + " " + spiel.name + " starten");
       var dateiBtn = document.createElement("button");
       dateiBtn.type = "button";
       dateiBtn.className = "c64-knopf";
