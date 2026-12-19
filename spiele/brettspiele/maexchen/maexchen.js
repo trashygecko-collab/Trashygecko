@@ -746,20 +746,8 @@
     $("dranText").textContent = g.status === "finished" ? "Partie beendet" :
       (p ? (online && p.id === onlineInfo.id ? "Du bist dran" : satzMit(p.name, "Du bist", "ist") + " dran") : "–");
     $("dranText").classList.toggle("ich", !!ichDran);
-    $("notizText").textContent = onlineHinweis || g.note || "";
 
     zeigeWuerfel();
-    const w = sichtbareWuerfel();
-    if (w) {
-      const c = MaexchenRegeln.combo(w[0], w[1]);
-      $("wurfText").innerHTML = "Dein Wurf: <b>" + comboText(c) + "</b> – das sehen nur du.";
-    } else if (g.status === "active" && g.phase === "ansage") {
-      $("wurfText").textContent = satzMit(p ? p.name : "Jemand", "Du hast", "hat") + " gewürfelt und überlegt.";
-    } else if (g.status === "active") {
-      $("wurfText").textContent = "Der Würfelbecher wartet.";
-    } else {
-      $("wurfText").textContent = "Die Partie ist beendet.";
-    }
 
     const banner = $("ansageBanner");
     if (g.ansage) {
@@ -786,27 +774,12 @@
       const wahlCombo = ansageAuswahl();
       const passt = MaexchenRegeln.hoeher(wahlCombo, g.ansage);
       $("ansageVorschau").textContent = comboText(wahlCombo);
-      const h = $("ansageHinweis");
-      if (MaexchenRegeln.istMax(wahlCombo) && passt) {
-        h.textContent = "Mäxchen – das Höchste, was es gibt.";
-        h.className = "hinweiszeile";
-      } else if (!g.ansage) {
-        h.textContent = "Erste Ansage dieser Runde – freie Wahl.";
-        h.className = "hinweiszeile";
-      } else if (!passt) {
-        h.textContent = "Muss höher sein als " + comboText(g.ansage) + ".";
-        h.className = "hinweiszeile schlecht";
-      } else {
-        h.textContent = "Höher als " + comboText(g.ansage) + " – passt.";
-        h.className = "hinweiszeile";
-      }
       $("weiterKnopf").disabled = !passt;
     } else {
       $("weiterKnopf").disabled = true;
     }
 
     $("btnPause").hidden = online;
-    $("btnStop").hidden = online;
     $("btnPause").textContent = pausiert ? "Fortsetzen" : "Pause";
     $("btnPause").disabled = g.status !== "active";
 
@@ -846,17 +819,6 @@
       li.appendChild(euro);
       liste.appendChild(li);
     });
-    const luege = $("letzteLuege");
-    if (g.lastLiar) {
-      luege.hidden = false;
-      luege.innerHTML = "";
-      luege.append("Zuletzt gelogen: ");
-      const b = document.createElement("b");
-      b.textContent = g.lastLiar;
-      luege.appendChild(b);
-    } else {
-      luege.hidden = true;
-    }
   }
 
   function renderEnde() {
@@ -892,6 +854,7 @@
   function render() {
     const g = aktivesSpiel();
     document.body.classList.toggle("online", online);
+    $("btnPause").hidden = online || !spiel;
     $("start").hidden = !!(online || spiel);
     $("lobby").hidden = !online || !!(onlineGame && onlineGame.status !== "invited");
     $("spiel").hidden = online
@@ -1236,9 +1199,15 @@
       const r = pausiert ? resume() : pause();
       if (!r.ok) setzeHinweis(fehlerText(r), "schlecht");
     });
-    $("btnStop").addEventListener("click", () => stop());
     $("pauseWeiter").addEventListener("click", () => resume());
-    $("pauseStop").addEventListener("click", () => { resume(); stop(); });
+
+    function regelnOeffnen(knopf) {
+      if (window.TGRegeln && TGRegeln.oeffnen) TGRegeln.oeffnen(knopf);
+    }
+    ["btnRegeln", "btnRegelnStart"].forEach((id) => {
+      const knopf = $(id);
+      if (knopf) knopf.addEventListener("click", () => regelnOeffnen(knopf));
+    });
 
     $("lobbyNeu").addEventListener("click", () => aktion("create"));
     $("lobbyJoin").addEventListener("click", () => aktion("beitreten"));
