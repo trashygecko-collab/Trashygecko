@@ -72,6 +72,8 @@ spiele/connector/quiz-server.log
 /spiele/c64/roms/*
 !/spiele/c64/roms/open-roms/
 !/spiele/c64/roms/open-roms/**
+!/spiele/c64/roms/system/
+!/spiele/c64/roms/system/**
 !/spiele/c64/roms/Acia*.d64
 !/spiele/c64/roms/ANARCHY.D64
 !/spiele/c64/roms/Archon_II_-_Adept*.d64

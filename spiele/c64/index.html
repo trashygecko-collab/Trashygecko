@@ -32,7 +32,7 @@
   <main class="c64-main">
     <section class="c64-info" aria-labelledby="c64InfoTitel">
       <h2 id="c64InfoTitel">Commodore 64 im Browser</h2>
-      <p>Der Emulator und die System-ROMs werden erst geladen, wenn ein Spiel gestartet wird. Als System-ROMs liegen die rechtlich freien <strong>Open ROMs</strong> (LGPL-3.0-or-later) bei. Die Spiele der Auswahl liegen als Abbilder im Projekt und lassen sich direkt starten.</p>
+      <p>Der Emulator und die System-ROMs werden erst geladen, wenn ein Spiel gestartet wird. Für die Spiele der Auswahl liegen die originalen System-ROMs (BASIC, KERNAL, Zeichensatz und 1541-DOS) unter <code>roms/system/</code> bereit; die rechtlich freien <strong>Open ROMs</strong> (LGPL-3.0-or-later) bleiben unter <code>roms/open-roms/</code>. Die Spiele der Auswahl liegen als Abbilder im Projekt und lassen sich direkt starten.</p>
     </section>
 
     <p class="c64-meldung" id="auswahlMeldung" role="status" aria-live="polite"></p>
@@ -49,7 +49,7 @@
       <div>
         <h2 id="c64EigenesTitel">Eigenes Spielabbild starten</h2>
         <p>Rechtmäßig erworbene Datei im Format <code>.prg</code>, <code>.d64</code> oder <code>.t64</code> auswählen. Die Datei bleibt im Browser und wird nicht hochgeladen.</p>
-        <p class="c64-klein">Bei <code>.d64</code>/<code>.t64</code> wird das erste PRG geladen. Es gibt kein 1541-Laufwerk und keine Fastloader-Unterstützung; Spiele, die Nachladen benötigen, laufen damit nicht.</p>
+        <p class="c64-klein">Bei <code>.d64</code>/<code>.t64</code> wird das Abbild über das emulierte 1541-Laufwerk geladen; mehrteilige Ladevorgänge und Fastloader können nachladen.</p>
       </div>
       <button type="button" class="c64-knopf c64-knopf-haupt" id="eigenesWaehlen">Datei wählen …</button>
     </section>
@@ -71,7 +71,7 @@
         </div>
         <div>
           <h3>Querformat &amp; ROMs</h3>
-          <p>Im Spiel füllt der C64-Bildschirm das Fenster ohne Scrollen; im Querformat liegen die Touch-Bedienelemente über den Seitenrändern. Die Spieleabbilder der Auswahl liegen unter <code>spiele/c64/roms/</code> im Projekt. Zusätzliche eigene Abbilder werden direkt im Browser gewählt.</p>
+          <p>Im Spiel füllt der C64-Bildschirm das Fenster ohne Scrollen; im Querformat liegen die Touch-Bedienelemente über den Seitenrändern. Die Spieleabbilder der Auswahl liegen unter <code>spiele/c64/roms/</code> im Projekt, die System-ROMs unter <code>spiele/c64/roms/system/</code>. Zusätzliche eigene Abbilder werden direkt im Browser gewählt.</p>
         </div>
       </div>
     </section>

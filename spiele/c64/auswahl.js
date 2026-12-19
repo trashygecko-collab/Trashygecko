@@ -87,7 +87,7 @@
      ["←", "ArrowLeft"], ["↑", "ArrowUp"], ["↓", "ArrowDown"], ["→", "ArrowRight"]]
   ];
   var synthTasten = new Map();   // Token -> natuerlicher Tastenname
-  var synthAktiv = new Set();    // aktuell an Viciious gesendete Tasten
+  var synthAktiv = new Set();    // aktuell an den Emulator gesendete Tasten
 
   var ENDUNGEN = [".prg", ".d64", ".t64"];
 
@@ -661,11 +661,13 @@
     wendeKonfigAn();
 
     try {
-      var roms = await Promise.all([
+      var laden = [
         ladeRombeschreibung("basic"),
         ladeRombeschreibung("kernal"),
         ladeRombeschreibung("chargen")
-      ]);
+      ];
+      if (D.systemRoms && D.systemRoms.drive) laden.push(ladeRombeschreibung("drive"));
+      var roms = await Promise.all(laden);
       if (kennung !== startKennung) return false;
       if (!modul) modul = await import("./emulator/emulator.js");
       if (kennung !== startKennung) return false;
@@ -673,7 +675,7 @@
       zeigeLade("C64 startet und das Spiel wird geladen …", false);
       var ctl = await modul.starteC64({
         canvas: canvas,
-        roms: { basic: roms[0], kernal: roms[1], chargen: roms[2] },
+        roms: { basic: roms[0], kernal: roms[1], chargen: roms[2], drive: roms[3] || null },
         spiel: { name: name, bytes: bytes, start: (spiel && spiel.start) || "" },
         ton: tonAn,
         pausiert: !!(optionen && optionen.pausiert),

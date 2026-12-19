@@ -1,3 +1,3739 @@
-/*! C64-Emulator für Trashy Gecko – Grundlage: Viciious (Mike Dean, Gemeinfreiheit/Public Domain), eigene Anpassungen. Keine ROMs in dieser Datei; System-ROMs: MEGA65/open-roms (LGPL-3.0-or-later). Siehe LIZENZ.txt. */
-var ee=null,Z=null,be=null,Kt=null;function Pn(e){if(ee=e,!ee)return;ee.width=402,ee.height=282,Z=ee.getContext("2d",{alpha:!1}),Z.imageSmoothingEnabled=!1,be=Z.createImageData(402,282),Kt=be.data;for(let n=3;n<Kt.length;n+=4)Kt[n]=255;Z.fillStyle="#000",Z.fillRect(0,0,402,282)}function In(e){e.video={reset:zn,setPixel:sa,blit:ua},zn()}function zn(){if(!Z)return;Z.fillStyle="#000",Z.fillRect(0,0,402,282)}function sa(e,n,i,r,a){if(e-=95,n-=10,e<0||e>=402||n<0||n>=282)return;let c=(n*402+e)*4;Kt[c]=i,Kt[c+1]=r,Kt[c+2]=a}function ua(){if(Z&&be)Z.putImageData(be,0,0)}var ne={1:0,2:0},Ue=()=>{},Qe=()=>{};function Ye(){Ue(~ne[1]&255),Qe(~ne[2]&255)}function Mn(e){Ue=()=>{},Qe=()=>{},ne[1]=0,ne[2]=0,e.joystick={setSetJoystick1(n){Ue=n,Ye()},setSetJoystick2(n){Qe=n,Ye()},setPort(n,i){if(n!==1&&n!==2)return;ne[n]=i&31,Ye()}}}var at={regs:new Uint8Array(32),suspended:!0};var O=new(globalThis.AudioContext||globalThis.webkitAudioContext);at.suspended=O.state==="suspended";if(at.suspended){let e=()=>Wn();document.addEventListener("click",e),document.addEventListener("keydown",e),document.addEventListener("pointerdown",e);let n=setInterval(()=>{if(O.state==="running")at.suspended=!1,clearInterval(n),document.removeEventListener("click",e),document.removeEventListener("keydown",e),document.removeEventListener("pointerdown",e)},250)}var we=O.createGain();we.gain.value=1;we.connect(O.destination);var Se=O.createGain();Se.gain.value=0;Se.connect(we);var T=[],qe=256,Xn=new Float32Array(qe);for(let e=0;e<qe;e++)Xn[e]=e<qe/2?-1:1;var Yn=2*O.sampleRate,Un=O.createBuffer(1,Yn,O.sampleRate),xa=Un.getChannelData(0);for(let e=0;e<Yn;e++)xa[e]=Math.random()*2-1;if(globalThis.ConstantSourceNode===void 0)console.warn("Your browser doesn't support ConstantSourceNode. Pulse width modulation disabled."),globalThis.ConstantSourceNode=function(){this.start=()=>{},this.connect=()=>{},this.offset={}};[0,1,2].forEach((e)=>{let n=O.createOscillator(),i=O.createBufferSource(),r=O.createGain(),a=O.createGain(),c=O.createGain(),f=O.createWaveShaper();r.gain.value=0,r.connect(Se),f.curve=Xn,f.connect(a);let x=new ConstantSourceNode(O);x.start(),x.connect(f),n.type="triangle",n.frequency.value=440,n.connect(a),n.start(),i.buffer=Un,i.loop=!0,i.connect(c),i.start(0),c.gain.value=0,c.connect(r),a.gain.value=0,a.connect(r),T[e]={oscillator:n,voiceGain:r,noiseGain:c,waveGain:a,whiteNoise:i,dcSource:x,thresholder:f}});function la(e){Se.gain.value=(e&15)/15*0.2}function We(e){let n=at.regs[e*7+0],a=(at.regs[e*7+1]<<8|n)/16.9;T[e].oscillator.frequency.value=a,T[e].whiteNoise.playbackRate.value=a/2000}function Ke(e){let n=at.regs[e*7+2]&255,a=((at.regs[e*7+3]&15)<<8|n)/4095*2-1;T[e].dcSource.offset.value=a}function Ve(e,n){if((n&240)!==T[e].lastControlRegister){if(n&128)T[e].waveGain.gain.value=0,T[e].noiseGain.gain.value=1;else if(n&64)T[e].oscillator.type="triangle",T[e].waveGain.gain.value=1,T[e].noiseGain.gain.value=0,T[e].oscillator.disconnect(),T[e].oscillator.connect(T[e].thresholder);else if(n&32)T[e].oscillator.type="sawtooth",T[e].waveGain.gain.value=1,T[e].noiseGain.gain.value=0,T[e].oscillator.disconnect(),T[e].oscillator.connect(T[e].waveGain);else if(n&16)T[e].oscillator.type="triangle",T[e].waveGain.gain.value=1,T[e].noiseGain.gain.value=0,T[e].oscillator.disconnect(),T[e].oscillator.connect(T[e].waveGain)}T[e].lastControlRegister=n}function pa(e,n){T[e].voiceGain.gain.value=n}function ma(e,n){switch(at.regs[e]=n,e){case 0:case 1:return We(0);case 2:case 3:return Ke(0);case 4:return Ve(0,n);case 7:case 8:return We(1);case 9:case 10:return Ke(1);case 11:return Ve(1,n);case 14:case 15:return We(2);case 16:case 17:return Ke(2);case 18:return Ve(2,n);case 24:return la(n)}}function da(){}function Qn(e){e.audio={reset:da,setVoiceVolume:pa,onRegWrite:ma,userDidInteract:Wn,setUiGain:_a}}function Wn(){if(at.suspended)try{let e=O.resume();if(e&&e.catch)e.catch(()=>{})}catch(e){}}function _a(e){we.gain.value=e}var Ta={a:["A"],b:["B"],c:["C"],d:["D"],e:["E"],f:["F"],g:["G"],h:["H"],i:["I"],j:["J"],k:["K"],l:["L"],m:["M"],n:["N"],o:["O"],p:["P"],q:["Q"],r:["R"],s:["S"],t:["T"],u:["U"],v:["V"],w:["W"],x:["X"],y:["Y"],z:["Z"],A:["A","LeftShift"],B:["B","LeftShift"],C:["C","LeftShift"],D:["D","LeftShift"],E:["E","LeftShift"],F:["F","LeftShift"],G:["G","LeftShift"],H:["H","LeftShift"],I:["I","LeftShift"],J:["J","LeftShift"],K:["K","LeftShift"],L:["L","LeftShift"],M:["M","LeftShift"],N:["N","LeftShift"],O:["O","LeftShift"],P:["P","LeftShift"],Q:["Q","LeftShift"],R:["R","LeftShift"],S:["S","LeftShift"],T:["T","LeftShift"],U:["U","LeftShift"],V:["V","LeftShift"],W:["W","LeftShift"],X:["X","LeftShift"],Y:["Y","LeftShift"],Z:["Z","LeftShift"],"0":["Num0"],"1":["Num1"],"2":["Num2"],"3":["Num3"],"4":["Num4"],"5":["Num5"],"6":["Num6"],"7":["Num7"],"8":["Num8"],"9":["Num9"],"!":["Num1","LeftShift"],'"':["Num2","LeftShift"],"#":["Num3","LeftShift"],$:["Num4","LeftShift"],"%":["Num5","LeftShift"],"&":["Num6","LeftShift"],"'":["Num7","LeftShift"],"(":["Num8","LeftShift"],")":["Num9","LeftShift"]," ":["Space"],Backspace:["InstDel"],Enter:["Return"],Escape:["RunStop"],"+":["Plus"],"-":["Minus"],"=":["Equal"],"@":["At"],"£":["Pound"],"*":["Asterisk"],",":["Comma"],".":["Period"],"/":["Slash"],"?":["Slash","LeftShift"],":":["Colon"],";":["Semicolon"],"[":["Colon","LeftShift"],"]":["Semicolon","LeftShift"],Shift:["LeftShift"],Home:["ClrHome"],ArrowLeft:["CursorRight","LeftShift"],ArrowRight:["CursorRight"],ArrowUp:["CursorDown","LeftShift"],ArrowDown:["CursorDown"],F1:["F1"],F2:["F1","LeftShift"],F3:["F3"],F4:["F3","LeftShift"],F5:["F5"],F6:["F5","LeftShift"],F7:["F7"],F8:["F7","LeftShift"],"π":["UpArrow","LeftShift"],"`":["LeftArrow"],"~":["UpArrow"],"\\":["ClrHome"],"|":["ClrHome","LeftShift"],"^":["Commodore","LeftShift"],_:["RunStop","LeftShift"],"{":["Ctrl","Num9"],"}":["Ctrl","Num0"]};function Kn(e){return Ta[e.key]}function Vn(e){let n=new Set;for(let i of e)i.buttonNames.forEach(r=>n.add(r));return Array.from(n)}var ka={ArrowLeft:["LeftArrow"],Digit1:["Num1"],Digit2:["Num2"],Digit3:["Num3"],Digit4:["Num4"],Digit5:["Num5"],Digit6:["Num6"],Digit7:["Num7"],Digit8:["Num8"],Digit9:["Num9"],Digit0:["Num0"],Minus:["Plus"],Equal:["Minus"],Backquote:["Pound"],F8:["ClrHome"],Backspace:["InstDel"],Tab:["Ctrl"],KeyQ:["Q"],KeyW:["W"],KeyE:["E"],KeyR:["R"],KeyT:["T"],KeyY:["Y"],KeyU:["U"],KeyI:["I"],KeyO:["O"],KeyP:["P"],BracketLeft:["At"],BracketRight:["Asterisk"],ArrowUp:["UpArrow"],Escape:["RunStop"],KeyA:["A"],KeyS:["S"],KeyD:["D"],KeyF:["F"],KeyG:["G"],KeyH:["H"],KeyJ:["J"],KeyK:["K"],KeyL:["L"],Semicolon:["Colon"],Quote:["Semicolon"],Backslash:["Equal"],Enter:["Return"],AltLeft:["Commodore"],ShiftLeft:["LeftShift"],KeyZ:["Z"],KeyX:["X"],KeyC:["C"],KeyV:["V"],KeyB:["B"],KeyN:["N"],KeyM:["M"],Comma:["Comma"],Period:["Period"],Slash:["Slash"],ShiftRight:["RightShift"],ArrowDown:["CursorDown"],ArrowRight:["CursorRight"],Space:["Space"],F1:["F1"],F3:["F3"],F5:["F5"],F7:["F7"],Home:["ClrHome"],Clear:["Home","LeftShift"],Delete:["InstDel"],Numpad0:["Num0"],Numpad1:["Num1"],Numpad2:["Num2"],Numpad3:["Num3"],Numpad4:["Num4"],Numpad5:["Num5"],Numpad6:["Num6"],Numpad7:["Num7"],Numpad8:["Num8"],Numpad9:["Num9"],NumpadEqual:["Equal"],NumpadDivide:["Slash"],NumpadMultiply:["Asterisk"],NumpadSubtract:["Minus"],NumpadAdd:["Plus"],NumpadEnter:["Return"],F2:["F1","LeftShift"],F4:["F3","LeftShift"],F6:["F5","LeftShift"],F8:["F7","LeftShift"]};function qn(e){return ka[e.code]}function Gn(e){let n=new Set;return e.forEach(({buttonNames:i})=>i.forEach((r)=>n.add(r))),Array.from(n)}var Hn={RunStop:[7,7],Q:[7,6],Commodore:[7,5],Space:[7,4],Num2:[7,3],Ctrl:[7,2],LeftArrow:[7,1],Num1:[7,0],Slash:[6,7],UpArrow:[6,6],Equal:[6,5],RightShift:[6,4],ClrHome:[6,3],Semicolon:[6,2],Asterisk:[6,1],Pound:[6,0],Comma:[5,7],At:[5,6],Colon:[5,5],Period:[5,4],Minus:[5,3],L:[5,2],P:[5,1],Plus:[5,0],N:[4,7],O:[4,6],K:[4,5],M:[4,4],Num0:[4,3],J:[4,2],I:[4,1],Num9:[4,0],V:[3,7],U:[3,6],H:[3,5],B:[3,4],Num8:[3,3],G:[3,2],Y:[3,1],Num7:[3,0],X:[2,7],T:[2,6],F:[2,5],C:[2,4],Num6:[2,3],D:[2,2],R:[2,1],Num5:[2,0],LeftShift:[1,7],E:[1,6],S:[1,5],Z:[1,4],Num4:[1,3],A:[1,2],W:[1,1],Num3:[1,0],CursorDown:[0,7],F5:[0,6],F3:[0,5],F1:[0,4],F7:[0,3],CursorRight:[0,2],Return:[0,1],InstDel:[0,0]};var jn=new Set(["KeyW","KeyA","KeyS","KeyD","KeyF","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","ShiftRight"]),Ce=!1,$n=!1,Lt,Jn=()=>{},dt=[];function Zn(){return Lt.keyboard.naturalMapping?Kn:qn}function ti(){return Lt.keyboard.naturalMapping?Vn:Gn}function ei(e){if(Lt=e,Lt.keyboard={setSetKeyMatrix:ha,cursorsToKeys:!0,naturalMapping:!0},Ce=!0,!$n)$n=!0,globalThis.addEventListener("keydown",ga),globalThis.addEventListener("keyup",ba),globalThis.addEventListener("blur",wa)}function ha(e){Jn=e}function ye(e){let n=[0,0,0,0,0,0,0,0];for(let i of e){let[r,a]=Hn[i];n[r]|=1<<a}Jn(n)}function ga(e){if(!Ce)return;if(jn.has(e.code))return;if(e.metaKey)return;if(!Lt.keyboard.cursorsToKeys){if(e.key==="Shift")return;if(e.key==="ArrowUp")return;if(e.key==="ArrowDown")return;if(e.key==="ArrowLeft")return;if(e.key==="ArrowRight")return}let n=Zn()(e);if(!n)return;if(globalThis.inhibitKeyboard)return;dt=[{code:e.code,buttonNames:n},...dt.filter(({code:i})=>i!==e.code)],ye(ti()(dt)),e.preventDefault()}function ba(e){if(!Ce)return;if(jn.has(e.code))return;if(!Zn()(e))return;dt=dt.filter(({code:i})=>i!==e.code),ye(ti()(dt)),e.preventDefault()}function wa(e){dt=[],ye([])}function ni(){if(Ce=!1,dt=[],Lt&&Lt.keyboard)try{ye([])}catch(e){}}var Bf="����������������"+"����������������"+` !"#$%&'()*+,-./0123456789:;<=>?@abcdefghijklmno`+"pqrstuvwxyz[£]↑←"+"—ABCDEFGHIJKLMNO"+"PQRSTUVWXYZ┼▒│▒▒"+"����������������"+"����������������"+" ▌▄▔▁▎▒▕▒▒▕├▗└┐▂"+"┌┴┬┤▎▍▕▔▔▃✓▖▝┘▘▚"+"─ABCDEFGHIJKLMNO"+"PQRSTUVWXYZ┼▒│▒▒"+" ▌▄▔▁▎▒▕▒▒▕├▗└┐▂"+"┌┴┬┤▎▍▕▔▔▃✓▖▝┘▘▒";function oi(e,n=2){return e.toString(16).padStart(n,"0")}var ct=(e)=>oi(e,2),Sa=(e)=>oi(e,4),E=(e)=>`$${ct(e)}`,tt=(e)=>`$${Sa(e)}`;function Ge(e){if(e!==e||typeof e!=="number"||e!==Math.floor(e)||e<0||e>65535)throw Error(`Invalid bus address: ${e}`)}var ii=new Set;function z(e,n){return}var ie={};function Dt(e){for(let n in e)ie[n]=e[n]}function P(e){if(e===null)return null;for(let n in ie)if(ie[n]===e)return n;throw console.error("Serializer registry has no entry for function:",e),Error("Serializer registry has no entry for function")}function I(e){if(e===null)return null;if(ie[e]===void 0)throw Error(`Serializer registry has no entry for a function named ${e}`);return ie[e]}var v,ai,He,ci,Y,h,fi,s;function si(e){v=e,ai=v.rom.basic,ci=v.rom.kernal,He=v.rom.character,Y=v.ram.readRam,h=v.ram.writeRam,fi=v.ram.vicReadRam,Dt({readRam:Y,writeRam:h}),ri(),v.wires={reset:ri,serialize:Ia,deserialize:Ma,state:s,cpuRead:Da,cpuWrite:Pa,vicRead:La,getIrq:ya,getNmi:Ra,setVicIrq:Aa,setCia1Irq:va,setCia2Nmi:Ba,setVicBank:Ea,raiseTapeInterrupt:Xa}}function ri(){s={irq_vic:!1,irq_cia1:!1,nmi_cia2:!1,irq:!1,nmi:!1,port:55,portLastWrite:55,portDirection:47,readAxxx:Ae,readDxxx:oe,readExxx:Vt,writeAxxx:h,writeDxxx:re,writeExxx:h,vicBankBase:0,lastTapeMotor:!1},$e()}function Ae(e){return ai[e-40960]}function Re(e){return He[e-53248]}function Vt(e){return ci[e-57344]}function ui(){s.irq=s.irq_vic||s.irq_cia1}function Ca(){s.nmi=s.nmi_cia2}function ya(){return s.irq}function Ra(){return s.nmi}function Aa(e){s.irq_vic=e,ui()}function va(e){s.irq_cia1=e,ui()}function Ba(e){s.nmi_cia2=e,Ca()}function Ea(e){s.vicBankBase=e*16384}function La(e){let{vicBankBase:n}=s;if(n===0||n===32768){if(e>=4096&&e<8192)return He[e-4096]}return fi(n+e)}function Da(e){Ge(e);function n(){if(e===0)return Na();if(e===1)return Fa();if(e>=40960&&e<=49151)return s.readAxxx(e);if(e>=53248&&e<=57343)return s.readDxxx(e);if(e>=57344&&e<=65535)return s.readExxx(e);return Y(e)}let i=n();if(!(i>=0&&i<=255)){debugger;throw Error("Bus read got bad value for addr = "+e)}return i}function Na(){return s.portDirection}function Fa(){return s.port}function xi(){return 32|(v.tape.isAnyButtonPressed()?0:1)<<4|0|4|2|1}function Oa(e){s.portDirection=e,s.port=s.portLastWrite&s.portDirection|xi()&~s.portDirection,$e()}function za(e){s.portLastWrite=e,s.port=e&s.portDirection|xi()&~s.portDirection;let n=!(s.port&32);if(n!==s.lastTapeMotor)s.lastTapeMotor=n,v.tape.setTapeMotor(n);$e()}function $e(){let e=s.port&7;({0:()=>{s.readAxxx=Y,s.readDxxx=Y,s.readExxx=Y,s.writeAxxx=h,s.writeDxxx=h,s.writeExxx=h},1:()=>{s.readAxxx=Y,s.readDxxx=Re,s.readExxx=Y,s.writeAxxx=h,s.writeDxxx=h,s.writeExxx=h},2:()=>{s.readAxxx=Y,s.readDxxx=Re,s.readExxx=Vt,s.writeAxxx=h,s.writeDxxx=h,s.writeExxx=h},3:()=>{s.readAxxx=Ae,s.readDxxx=Re,s.readExxx=Vt,s.writeAxxx=h,s.writeDxxx=h,s.writeExxx=h},4:()=>{s.readAxxx=Y,s.readDxxx=Y,s.readExxx=Y,s.writeAxxx=h,s.writeDxxx=h,s.writeExxx=h},5:()=>{s.readAxxx=Y,s.readDxxx=oe,s.readExxx=Y,s.writeAxxx=h,s.writeDxxx=re,s.writeExxx=h},6:()=>{s.readAxxx=Y,s.readDxxx=oe,s.readExxx=Vt,s.writeAxxx=h,s.writeDxxx=re,s.writeExxx=h},7:()=>{s.readAxxx=Ae,s.readDxxx=oe,s.readExxx=Vt,s.writeAxxx=h,s.writeDxxx=re,s.writeExxx=h}})[e]()}function Pa(e,n){if(Ge(e),e===0)return Oa(n);if(e===1)return za(n);if(e>=40960&&e<=49151)return s.writeAxxx(e,n);if(e>=53248&&e<=57343)return s.writeDxxx(e,n);if(e>=57344&&e<=65535)return s.writeExxx(e,n);return h(e,n)}function oe(e){if(e>=53248&&e<=54271)return v.vic.read_d000_d3ff(e);if(e>=54272&&e<=55295)return v.sid.read_d400_d7ff(e);if(e>=55296&&e<=56319)return v.vic.read_d800_dbff(e);if(e>=56320&&e<=56575)return v.cias.read_dc00_dcff(e);if(e>=56576&&e<=56831)return v.cias.read_dd00_ddff(e);return 255}function re(e,n){if(e>=53248&&e<=54271)return v.vic.write_d000_d3ff(e,n);if(e>=54272&&e<=55295)return v.sid.write_d400_d7ff(e,n);if(e>=55296&&e<=56319)return v.vic.write_d800_dbff(e,n);if(e>=56320&&e<=56575)return v.cias.write_dc00_dcff(e,n);if(e>=56576&&e<=56831)return v.cias.write_dd00_ddff(e,n);return}function Ia(){return JSON.stringify({...s,readAxxx:P(s.readAxxx),readDxxx:P(s.readDxxx),readExxx:P(s.readExxx),writeAxxx:P(s.writeAxxx),writeDxxx:P(s.writeDxxx),writeExxx:P(s.writeExxx)})}function Ma(e){s=JSON.parse(e),s.readAxxx=I(s.readAxxx),s.readDxxx=I(s.readDxxx),s.readExxx=I(s.readExxx),s.writeAxxx=I(s.writeAxxx),s.writeDxxx=I(s.writeDxxx),s.writeExxx=I(s.writeExxx)}function Xa(){v.cias.raiseTapeInterrupt()}Dt({readAxxxBasic:Ae,readDxxxCharacter:Re,readExxxKernal:Vt,readDxxxIo:oe,writeDxxxIo:re});var _t="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";function li(e){let n="";while(e.length){let i=e[0]<<16;if(e.length>1)i|=e[1]<<8;if(e.length>2)i|=e[2]<<0;let r=(i&16515072)>>18,a=(i&258048)>>12,c=(i&4032)>>6,f=(i&63)>>0;n+=_t[r],n+=_t[a],n+=e.length>1?_t[c]:"=",n+=e.length>2?_t[f]:"=",e=e.slice(3,e.length)}return n}function pi(e){let n=[];while(e.length){let i=_t.indexOf(e[0]),r=_t.indexOf(e[1]),a=e[2]!=="="?_t.indexOf(e[2]):0,c=e[3]!=="="?_t.indexOf(e[3]):0,f=i<<18|r<<12|a<<6|c<<0;if(n.push(f>>16&255),e[2]!=="=")n.push(f>>8&255);if(e[3]!=="=")n.push(f>>0&255);e=e.substr(4)}return n}var Nt,ft=new Uint8Array(65536);function di(e){Nt=e,e.ram={reset:mi,serialize:Ya,deserialize:Ua,readRam:Qa,writeRam:Ka,vicReadRam:Wa},mi()}function mi(){for(let e=0;e<65536;e+=4)ft[e+0]=222,ft[e+1]=173,ft[e+2]=190,ft[e+3]=239}function Ya(){return li(ft)}function Ua(e){let n=pi(e);for(let i in n)ft[i]=n[i]}function Qa(e){if(Nt.hooks.onRamRead)Nt.hooks.onRamRead(e);return ft[e]}function Wa(e){if(Nt.hooks.onVicRead)Nt.hooks.onVicRead(e);return ft[e]}function Ka(e,n){if(Nt.hooks.onRamWrite)Nt.hooks.onRamWrite(e,n);ft[e]=n}var qt=[0,16777215,10044484,8965324,10048955,7846724,4469674,14540151,10053154,6702080,13404296,6710886,8947848,12316313,8943581,12303291],je=[0,100,40,64,46,52,34,82,22,16,70,28,58,94,76,88],Be=qt.map((e,n)=>{let i=(e&16711680)>>16,r=(e&65280)>>8,a=(e&255)>>0,[c,f,x]=_i(i,r,a);{let[l,_,R]=Ze(c,0,Je(je[n],0,100,20,60));return tn(l,_,R)}}),W=[];for(let e=0;e<8;e++){W[e]=Array(16);for(let n=0;n<16;n++){let[i,r,a]=Ze(e*45,50,Je(je[n],0,100,45,70));W[e][n]=tn(i,r,a)}}var ve=[];for(let e=0;e<16;e++){ve[e]=Array(16);let[n,i,r]=_i(...Va(qt[e]));for(let a=0;a<16;a++){let c=Je(r+(je[a]-50)/100*10,-5,105,0,100),[f,x,l]=Ze(n,i,c);ve[e][a]=tn(f,x,l)}}function Je(e,n,i,r,a){return r+(e-n)/(i-n)*(a-r)}function _i(e,n,i){e/=255,n/=255,i/=255;let r=Math.min(e,n,i),a=Math.max(e,n,i),c=a-r,f=0,x=0,l=0;if(c===0)f=0;else if(a===e)f=(n-i)/c%6;else if(a===n)f=(i-e)/c+2;else f=(e-n)/c+4;if(f=Math.round(f*60),f<0)f+=360;return l=(a+r)/2,x=c===0?0:c/(1-Math.abs(2*l-1)),x=+(x*100).toFixed(1),l=+(l*100).toFixed(1),[f,x,l]}function Ze(e,n,i){n/=100,i/=100;let r=(1-Math.abs(2*i-1))*n,a=r*(1-Math.abs(e/60%2-1)),c=i-r/2,f=0,x=0,l=0;if(0<=e&&e<60)f=r,x=a,l=0;else if(60<=e&&e<120)f=a,x=r,l=0;else if(120<=e&&e<180)f=0,x=r,l=a;else if(180<=e&&e<240)f=0,x=a,l=r;else if(240<=e&&e<300)f=a,x=0,l=r;else if(300<=e&&e<360)f=r,x=0,l=a;return f=Math.round((f+c)*255),x=Math.round((x+c)*255),l=Math.round((l+c)*255),[f,x,l]}function Va(e){return[e>>16&255,e>>8&255,e>>0&255]}function tn(e,n,i){return Math.floor(e)<<16|Math.floor(n)<<8|Math.floor(i)<<0}var Tt,kt,ki,hi,gi,o={},k={ignoreSprSprCollisions:!1,ignoreSprBgCollisions:!1,scopeSprites:!1,scopeBackground:!1,scopeCollision:!1,scopeColorRam:!1},bi=[["charBuffer",Uint8Array,40],["colorBuffer",Uint8Array,40],["bgRgbQueue",Uint32Array,8],["bgMaskQueue",Uint8Array,8],["bgCollisionQueue",Uint8Array,8],["color",Uint8Array,1024]],en=51,qa=55,Ga=251,wi=247,Ha=311,Ee=16;function Si(e){Tt=e,kt=Tt.wires.vicRead,ki=Tt.wires.setVicIrq,hi=Tt.video.setPixel,gi=Tt.video.blit,Tt.vic={tick:ac,reset:Ti,serialize:Tc,deserialize:kc,read_d000_d3ff:sc,read_d800_dbff:uc,write_d000_d3ff:xc,write_d800_dbff:lc,setIgnoreSprBgCol:mc,setIgnoreSprSprCol:dc,setScope:_c,showStatic:pc},Ti()}function Ti(){let e=()=>({x:0,y:0,x2h:!1,x2w:!1,color:0,mcm:0,behind:!1,enabled:!1,colorQueue:Array(48),maskQueue:Array(48),collisionQueue:Array(48),xStart:void 0,xEnd:void 0});o={cyclesUntilRasterInc:62,cycleOfLine:0,lineOfRaster:0,dflag:!0,vflag:!0,badline:0,raster:0,rasterIrq:0,memorySetup:0,interruptStatus:0,interruptControl:0,irq:!1,xscroll:0,yscroll:0,fortyColumns:!0,twentyFiveRows:!0,displayEnable:!0,borderColor:0,backgroundColor:0,extraBgColor1:0,extraBgColor2:0,extraBgColor3:0,spriteMulticolorColor0:0,spriteMulticolorColor1:0,multicolor:!1,bitmap:!1,extendedBg:!1,sprSprCol:0,sprBgCol:0,charBuffer:new Uint8Array(40),colorBuffer:new Uint8Array(40),bgQueuePos:0,bgRgbQueue:new Uint32Array(8),bgMaskQueue:new Uint8Array(8),bgCollisionQueue:new Uint8Array(8),nextCharCode:0,nextBgByte:0,nextFgCol:0,color:new Uint8Array(1024),sprites:[e(),e(),e(),e(),e(),e(),e(),e()],static:!1}}function $a(){let e=o.raster-o.yscroll&7;if(o.badline=e===7,o.twentyFiveRows){if(o.lineOfRaster===en)o.dflag=!1;else if(o.lineOfRaster===Ga)o.dflag=!0}else if(o.lineOfRaster===qa)o.dflag=!1;else if(o.lineOfRaster===wi)o.dflag=!0;if(o.lineOfRaster>Ha){if(o.lineOfRaster=0,gi(),Tt.hooks.onFrameEnd)Tt.hooks.onFrameEnd()}}function ja(){let e=o.cycleOfLine-17;if(o.bitmap){let n=o.charBuffer[e],i=Math.floor((o.raster-o.yscroll+3-en)/8),r=o.raster-o.yscroll&7,a=((o.memorySetup&8)>>3)*8192,c=kt(a+(i*40+e)*8+r);o.nextCharCode=n,o.nextBgByte=c,o.nextFgCol=o.colorBuffer[e]&15;return}else{let n=o.charBuffer[e],i=o.colorBuffer[e]&15,r=(o.extendedBg?n&63:n)*8,a,c=o.raster-o.yscroll&7,f=((o.memorySetup&14)>>1)*2048;a=kt(f+(r+c)),o.nextCharCode=n,o.nextBgByte=a,o.nextFgCol=o.colorBuffer[e]&15}}function Ja(){let e=k.scopeSprites||k.scopeCollision?Be:qt,n=o.nextBgByte,i=o.nextFgCol;if(k.scopeColorRam)e=ve[i];if(o.bgQueuePos=0,o.extendedBg&&(o.multicolor||o.bitmap)){if(k.scopeBackground)e=W[(o.multicolor?4:0)|(o.extendedBg?2:0)|(o.bitmap?1:0)];o.bgRgbQueue.fill(e[0]),o.bgMaskQueue.fill(0),o.bgCollisionQueue.fill(0);return}if(o.bitmap){if(o.multicolor){if(k.scopeBackground)e=W[5];let r=[o.backgroundColor,o.nextCharCode>>4,o.nextCharCode&15,i&15],a=o.nextBgByte;for(let c=0;c<4;c++){let f=(a&192)>>6,x=r[f],l=e[x];o.bgRgbQueue[2*c+0]=l,o.bgRgbQueue[2*c+1]=l,o.bgMaskQueue[2*c+0]=f>0,o.bgMaskQueue[2*c+1]=f>0,o.bgCollisionQueue[2*c+0]=f>1,o.bgCollisionQueue[2*c+1]=f>1,a<<=2}}else{if(k.scopeBackground)e=W[1];let r=o.nextCharCode&15,a=o.nextCharCode>>4,c=e[r],f=e[a],x=o.nextBgByte;for(let l=0;l<8;l++)o.bgRgbQueue[l]=x&128?f:c,o.bgMaskQueue[l]=o.bgCollisionQueue[l]=x&128?1:0,x<<=1}return}if(o.extendedBg){if(k.scopeBackground)e=W[2];let r;if(o.nextCharCode<64)r=o.backgroundColor;else if(o.nextCharCode<128)r=o.extraBgColor1;else if(o.nextCharCode<192)r=o.extraBgColor2;else r=o.extraBgColor3;for(let a=0;a<8;a++){let c=n&128?i:r;o.bgRgbQueue[a]=e[c],o.bgMaskQueue[a]=o.bgCollisionQueue[a]=n&128?1:0,n<<=1}}else if(o.multicolor&&i>7){if(k.scopeBackground)e=W[4];let r=[o.backgroundColor,o.extraBgColor1,o.extraBgColor2,i&7];for(let a=0;a<4;a++){let c=(n&192)>>6,f=r[c],x=e[f];o.bgRgbQueue[2*a+0]=x,o.bgRgbQueue[2*a+1]=x,o.bgMaskQueue[2*a+0]=c>0,o.bgMaskQueue[2*a+1]=c>0,o.bgCollisionQueue[2*a+0]=c>1,o.bgCollisionQueue[2*a+1]=c>1,n<<=2}}else{if(k.scopeBackground)if(o.multicolor)e=W[4];else e=W[0];for(let r=0;r<8;r++){let a=n&128?i:o.backgroundColor;o.bgRgbQueue[r]=e[a],o.bgMaskQueue[r]=n&128,o.bgCollisionQueue[r]=n&128,n<<=1}}}function Za(e,n,i,r,a){let c=o.raster-o.yscroll>>3<en>>3,f=o.raster-o.yscroll>>3>wi>>3;if(c||f)for(let x=0;x<8;x++){let l=k.scopeSprites||k.scopeBackground||k.scopeCollision||k.scopeColorRam?Be:qt;i[x]=l[o.backgroundColor],r[x]=!1,a[x]=!1}else{let x=[];for(let l=0;l<8;l++){if(l===o.xscroll)Ja();if(i[l]=o.bgRgbQueue[o.bgQueuePos],r[l]=Boolean(o.bgMaskQueue[o.bgQueuePos]),a[l]=Boolean(o.bgCollisionQueue[o.bgQueuePos]),k.scopeCollision){if(a[l])i[l]=W[3][15]}o.bgQueuePos++}}}function ae(){o.irq=Boolean(o.interruptStatus&o.interruptControl),ki(o.irq)}function tc(e,n){if(k.ignoreSprSprCollisions)return;let i=o.sprSprCol;if(o.sprSprCol=o.sprSprCol|1<<e|1<<n,!i)return;o.interruptStatus|=4,ae()}function ec(e){if(k.ignoreSprBgCollisions)return;let n=o.sprBgCol;if(o.sprBgCol|=1<<e,!n)return;o.interruptStatus|=2,ae()}function nc(){o.interruptStatus|=1,ae()}function ic(e,n){let i=k.scopeSprites||k.scopeBackground||k.scopeCollision||k.scopeColorRam?Be:qt;if(!o.displayEnable)return[,,,,,,,,].fill(i[o.borderColor]);if(o.dflag)return[,,,,,,,,].fill(i[o.borderColor]);let r=[,,,,,,,,],a=[,,,,,,,,],c=[,,,,,,,,];if(o.cycleOfLine>=16&&o.cycleOfLine<=57)Za(e,n,r,a,c);if(o.vflag)return[,,,,,,,,].fill(i[o.borderColor]);for(let f=0;f<8;f++){let x=!1,l=e*8+f,_,R,A;for(let S=7;S>=0;S--){let F=o.sprites[S];if(F.xStart===void 0)continue;if(l>=F.xStart&&l<F.xEnd){let X=l-F.xStart;if(F.maskQueue[X])R=F.colorQueue[X],_=S;if(F.collisionQueue[X]){if(x=!0,c[f])ec(S);if(A!==void 0)tc(A,S);A=S}}}if(_!==void 0){if(!o.sprites[_].behind||!a[f])if(k.scopeSprites)r[f]=W[_][R];else if(k.scopeCollision&&x)r[f]=W[0][R];else r[f]=i[R]}}return r}function oc(){if(o.cycleOfLine>=Ee&&o.cycleOfLine<=Ee+40){let e=o.cycleOfLine-Ee;if(e+=((o.raster>>3)-6)*40,e>=0&&e<1000){let n=o.cycleOfLine-Ee,i=(o.memorySetup>>4)*1024;o.charBuffer[n]=kt(i+e),o.colorBuffer[n]=o.color[e]}}}function rc(){let n=(o.memorySetup>>4)*1024+1016;for(let i=7;i>=0;i--){let r=o.sprites[i];if(r.xStart=void 0,!r.enabled)continue;let{x2w:a,x:c,y:f}=r,x=o.lineOfRaster-f;if(r.x2h)x=Math.floor(x/2);if(x<0)continue;if(x>=21)continue;let l=n+i,_=kt(l);_*=64,_+=x*3;let R=kt(_+0),A=kt(_+1),S=kt(_+2),{colorQueue:F,maskQueue:X,collisionQueue:B,color:he}=r,ge=R<<16|A<<8|S<<0;if(r.mcm){let Qt=[0,o.spriteMulticolorColor0,he,o.spriteMulticolorColor1],Et=0;for(let te=0;te<12;te++){let Wt=(ge&12582912)>>22;for(let On=0;On<(a?4:2);On++)X[Et]=Wt!==0,F[Et]=Qt[Wt],B[Et]=Wt>1,Et++;ge<<=2}}else{let Qt=0;for(let Et=0;Et<24;Et++){for(let te=0;te<(a?2:1);te++){let Wt=ge&8388608?!0:!1;X[Qt]=Wt,F[Qt]=he,B[Qt]=Wt,Qt++}ge<<=1}}r.xStart=r.x+112,r.xEnd=r.xStart+(a?48:24)}}function ac(){{let e=o.cycleOfLine++,n=o.lineOfRaster,i=ic(e,n);for(let r=0;r<i.length;r++){let a=i[r];if(o.static){let f=Math.random();if(f<0.6)a=0;else if(f<0.7)a=4473924;else if(f<0.8)a=8947848;else if(f<0.9)a=13421772;else a=16777215}let c=e*8+r;hi(c,n,(a&16711680)>>16,(a&65280)>>8,(a&255)>>0)}if(o.badline)oc();if(o.cycleOfLine===16)o.bgQueuePos=0,o.bgRgbQueue.fill(0),o.bgMaskQueue.fill(0);else if(o.cycleOfLine>=17&&o.cycleOfLine<57)ja();if(o.cycleOfLine===17){if(o.fortyColumns)o.vflag=0}else if(o.cycleOfLine===18){if(!o.fortyColumns)o.vflag=0}else if(o.cycleOfLine===56){if(!o.fortyColumns)o.vflag=1}else if(o.cycleOfLine===57){if(o.fortyColumns)o.vflag=1}else if(o.cycleOfLine>=63)rc(),o.cycleOfLine=0,o.lineOfRaster++,$a()}if(!o.cyclesUntilRasterInc--){if(++o.raster>=312)o.raster=0;if(o.raster===o.rasterIrq)nc();o.cyclesUntilRasterInc=62}}function cc(){let e={};for(let i=0;i<8;i++)e[i*2+0]=()=>o.sprites[i].x&255,e[i*2+1]=()=>o.sprites[i].y,e[i*1+39]=()=>o.sprites[i].color;let n=(i)=>()=>{let r=0;for(let a=0;a<8;a++)r|=i(o.sprites[a])?1<<a:0;return r};e[16]=n((i)=>i.x&256),e[21]=n((i)=>i.enabled),e[23]=n((i)=>i.x2h),e[27]=n((i)=>i.behind),e[28]=n((i)=>i.mcm),e[29]=n((i)=>i.x2w),e[30]=()=>{let i=o.sprSprCol;return o.sprSprCol=0,i},e[31]=()=>{let i=o.sprBgCol;return o.sprBgCol=0,i},e[32]=()=>240|o.borderColor,e[33]=()=>240|o.backgroundColor,e[34]=()=>240|o.extraBgColor1,e[35]=()=>240|o.extraBgColor2,e[36]=()=>240|o.extraBgColor3,e[37]=()=>o.spriteMulticolorColor0,e[38]=()=>o.spriteMulticolorColor1,e[24]=()=>o.memorySetup,e[25]=()=>o.interruptStatus|(o.irq?128:0),e[26]=()=>o.interruptControl|240,e[19]=()=>213,e[20]=()=>120,e[17]=()=>(o.raster&256?128:0)|(o.extendedBg?64:0)|(o.bitmap?32:0)|(o.displayEnable?16:0)|(o.twentyFiveRows?8:0)|o.yscroll,e[18]=()=>o.raster&255,e[22]=()=>o.xscroll|(o.multicolor?16:0)|(o.fortyColumns?8:0)|224;for(let i=47;i<=63;i++)e[i]=()=>255;return(i)=>e[i&63]()}function fc(){let e={};for(let i=0;i<8;i++)e[i*2+0]=(r)=>o.sprites[i].x=o.sprites[i].x&256|r,e[i*2+1]=(r)=>o.sprites[i].y=r,e[i*1+39]=(r)=>o.sprites[i].color=r&15;let n=(i)=>(r)=>{let a=0;for(let c=0;c<8;c++)i(o.sprites[c],Boolean(r&1<<c));return a};e[16]=n((i,r)=>i.x=r?i.x|256:i.x&255),e[21]=n((i,r)=>i.enabled=r),e[23]=n((i,r)=>i.x2h=r),e[27]=n((i,r)=>i.behind=r),e[28]=n((i,r)=>i.mcm=r),e[29]=n((i,r)=>i.x2w=r),e[30]=(i)=>o.sprSprCol=i,e[31]=(i)=>o.sprBgCol=i,e[17]=(i)=>{let r=(i&128)<<1;o.rasterIrq&=255,o.rasterIrq|=r,o.yscroll=i&7,o.twentyFiveRows=Boolean(i&8),o.displayEnable=Boolean(i&16),o.bitmap=Boolean(i&32),o.extendedBg=Boolean(i&64)},e[18]=(i)=>{let r=o.rasterIrq&256;o.rasterIrq=i|r},e[19]=()=>{},e[20]=()=>{},e[22]=(i)=>{o.xscroll=i&7,o.multicolor=Boolean(i&16),o.fortyColumns=Boolean(i&8)},e[24]=(i)=>o.memorySetup=i,e[25]=(i)=>{o.interruptStatus&=~i,o.interruptStatus&=15,ae()},e[26]=(i)=>{if(o.interruptControl=i&15,i&8)z("light pen interrupts");ae()},e[32]=(i)=>o.borderColor=i&15,e[33]=(i)=>o.backgroundColor=i&15,e[34]=(i)=>o.extraBgColor1=i&15,e[35]=(i)=>o.extraBgColor2=i&15,e[36]=(i)=>o.extraBgColor3=i&15,e[37]=(i)=>o.spriteMulticolorColor0=i&15,e[38]=(i)=>o.spriteMulticolorColor1=i&15;for(let i=47;i<=63;i++)e[i]=()=>{};return(i,r)=>e[i&63](r)}var sc=cc();function uc(e){return o.color[e-55296]|240}var xc=fc();function lc(e,n){o.color[e-55296]=n&15}function pc(){o.static=!0}function mc(e){k.ignoreSprBgCollisions=e}function dc(e){k.ignoreSprSprCollisions=e}function _c(e){for(let n in k)if(/^scope/.test(n))k[n]=!1;if(e)k[e]=!0}function Tc(){let e={...o};for(let[n,i,r]of bi){e[n]=[];for(let a in o[n])e[n][a]=o[n][a]}return JSON.stringify(e)}function kc(e){o=JSON.parse(e);for(let[n,i,r]of bi){let a=new i(r);for(let c=0;c<o[n].length;c++)a[c]=o[n][c];o[n]=a}}var ht=1.1,on=100,yi=0.000001*on*1000;function Ri(e,n){return Math.E**(Math.log((e-1)/e)/n)}var hc=[2,8,16,24,38,56,68,80,100,240,500,800,1000,3000,5000,8000].map((e)=>Ri(ht,e/yi)),Ai=[6,24,48,72,114,168,204,240,300,750,1500,2400,3000,9000,15000,24000].map((e)=>Ri(ht,e/yi)),D,rn=()=>{},vi=()=>{};function Ft(e){if(e.voice!==0&&e.voice!==1&&e.voice!==2)debugger;if(e.value!==e.value)debugger;vi(e.voice,e.value)}var nn={phase:"off",value:0,curveScale:1,multiplier:0,attackDuration:0,decayDuration:0,sustainVolume:0,releaseDuration:0};function Ci(){D={regs:new Uint8Array(32),adsr:[{...nn,voice:0},{...nn,voice:1},{...nn,voice:2}],cyclesUntilAdsrTick:on}}function De(e){if(e.value!==e.value)debugger;switch(e.phase){case"off":break;case"attack":{let n;if(n=e.value,n=1-n,n+=ht-1,n*=e.multiplier,n-=ht-1,n=1-n,n=Math.min(n,1),n===1){if(e.phase="decay",e.multiplier=Ai[e.decayDuration],e.curveOffset=e.sustainVolume,e.curveScale=1-e.sustainVolume,!e.curveScale)e.curveScale=0.001}e.value=n,Ft(e)}break;case"decay":{let n;if(n=e.value,n-=e.curveOffset,n/=e.curveScale,n+=ht-1,n*=e.multiplier,n-=ht-1,n*=e.curveScale,n+=e.curveOffset,n=Math.max(n,e.curveOffset),n===e.curveOffset)e.phase="sustain";e.value=n,Ft(e)}break;case"sustain":break;case"release":{let n=e.value;if(n/=e.curveScale,n+=ht-1,n*=e.multiplier,n-=ht-1,n*=e.curveScale,n=Math.max(n,0),!n)e.phase="off";e.value=n,Ft(e)}break}}function gc(e){e.phase="off",e.value=0,Ft(e)}function bc(e){e.phase="attack",e.multiplier=hc[e.attackDuration],De(e)}function wc(e){if(e.phase="release",e.multiplier=Ai[e.releaseDuration],e.curveScale=e.sustainVolume,!e.curveScale)e.curveScale=0.001}function Sc(){if(!D.cyclesUntilAdsrTick--)D.cyclesUntilAdsrTick=on,De(D.adsr[0]),De(D.adsr[1]),De(D.adsr[2])}function Cc(e){switch(e&31){case 25:case 26:return z("paddles"),255;break;case 27:return z("voice 3 waveform output"),Math.random()*256&255;case 28:z("voice 3 ADSR output");break}return 0}function yc(e,n){let i=e&31,r=Math.floor(i/7);switch(i){case 4:case 11:case 18:{let a=D.adsr[r];if(n&8)gc(a);else if(n&1)bc(a);else wc(a)}break;case 5:case 12:case 19:D.adsr[r].decayDuration=n&15,D.adsr[r].attackDuration=n>>4;break;case 6:case 13:case 20:D.adsr[r].releaseDuration=n&15,D.adsr[r].sustainVolume=(n>>4)/15;break;case 24:break;case 27:case 28:break}D.regs[i]=n,rn(i,n)}function Rc(){return JSON.stringify(D)}function Ac(e){D=JSON.parse(e);for(let n=0;n<=24;n++)rn(n,D.regs[n]);Ft(D.adsr[0]),Ft(D.adsr[1]),Ft(D.adsr[2])}var Le;function Bi(e){Le=e,rn=Le.audio.onRegWrite,vi=Le.audio.setVoiceVolume,Le.sid={tick:Sc,reset:Ci,serialize:Rc,deserialize:Ac,read_d400_d7ff:Cc,write_d400_d7ff:yc},Ci()}var H,fe,se,Ii,ce=985248,Ne=600*ce,m={},Ei={value_lo:0,value_hi:0,startValue_lo:0,startValue_hi:0,control:0,status:0,nextTickFn:Ht},Li={value:0,direction:0},Di=(e)=>({is1:e,port_a:{...Li},port_b:{...Li},shift:0,irq_status:0,irq_control:0,tod_10ths:0,tod_seconds:0,tod_minutes:0,tod_hours:0,timer_a:{isA:!0,...Ei},timer_b:{isA:!1,...Ei}});function Mi(e){H=e,fe=H.wires.setCia1Irq,se=H.wires.setCia2Nmi,Ii=H.wires.setVicBank,H.keyboard.setSetKeyMatrix((n)=>{m.keyMatrix=n}),H.joystick.setSetJoystick1((n)=>{m.joystick1=n}),H.joystick.setSetJoystick2((n)=>{m.joystick2=n}),H.cias={tick:Bc,reset:Ni,serialize:Oc,deserialize:zc,read_dc00_dcff:Lc,read_dd00_ddff:Dc,write_dc00_dcff:Nc,write_dd00_ddff:Fc,raiseTapeInterrupt:Ec},Ni()}function Ni(){m={cia1:Di(!0),cia2:Di(!1),joystick1:255,joystick2:255,keyMatrix:[0,0,0,0,0,0,0,0]}}function Fe(e){return parseInt(Math.floor(e),16)}function vc(e,n){e.value_lo=e.startValue_lo,e.value_hi=e.startValue_hi,e.nextTickFn=ji}function Xi(e,n){e.nextTickFn=Yi}function Yi(e,n){if(e.control&16)ue(e),e.nextTickFn=Ui;else e.nextTickFn=Gt}function Ui(e,n){e.nextTickFn=Gt}function Qi(e,n){Wi(e,n)}function Wi(e,n){if(e.control&16)ue(e);else Oe(e,n);e.nextTickFn=Ht}function Ki(e,n){e.nextTickFn=Vi}function Vi(e,n){ue(e),e.nextTickFn=Ht}function qi(e,n){Oe(e,n),e.nextTickFn=Gi}function Gi(e,n){ue(e),e.nextTickFn=Hi}function Hi(e,n){e.nextTickFn=Gt}function $i(e,n){e.nextTickFn=Gt}function Gt(e,n){Oe(e,n)}function Ht(e,n){}function ji(e,n){if(e.isA){if(n.irq_status|=1,(n.timer_b.control&96)===64)Oe(n.timer_b,n)}else n.irq_status|=2;if(an(n),e.control&8)e.nextTickFn=Ji;else e.nextTickFn=Gt}function Ji(e,n){e.control&=254,e.nextTickFn=Ht}function ue(e){e.value_lo=e.startValue_lo,e.value_hi=e.startValue_hi}function Oe(e,n){if(e.value_lo--,!e.value_lo&&!e.value_hi){vc(e,n);return}if(e.value_lo<0)e.value_lo=255,e.value_hi=--e.value_hi&255}function an(e){if(e.irq_status&e.irq_control)if(e.is1)fe(!0);else se(!0)}function Fi(e){let n=Boolean(e.irq_status&e.irq_control);e.irq_status=e.irq_status&127|(n?128:0),e.timer_a.nextTickFn(e.timer_a,e),e.timer_b.nextTickFn(e.timer_b,e)}function Bc(){Fi(m.cia1,fe),Fi(m.cia2,se)}function Zi(e,n){switch(n){case 0:return e.port_a.value;case 1:return e.port_b.value;case 2:return e.port_a.direction;case 3:return e.port_b.direction;case 4:return e.timer_a.value_lo;case 5:return e.timer_a.value_hi;case 6:return e.timer_b.value_lo;case 7:return e.timer_b.value_hi;case 8:{let i=(H.runloop.getState().cycle+Ne)/ce;return i*=10,i%=10,Fe(i)}case 9:{let i=(H.runloop.getState().cycle+Ne)/ce;return i%=60,Fe(i)}case 10:{let i=(H.runloop.getState().cycle+Ne)/ce;return i/=60,i%=60,Fe(i)}case 11:{let i=(H.runloop.getState().cycle+Ne)/ce;i/=60,i/=60,i%=24;let r=Fe(i%12);return r|=i>12?128:0,r}case 12:return z("serial shifter read"),0;case 13:{let i=e.irq_status;if(e.irq_status=0,e.is1)fe(!1);else se(!1);return i}case 14:return e.timer_a.control&239;case 15:return e.timer_b.control&239}}function Oi(e,n){if(n&96)e.nextTickFn=Ht;else if(e.control&1)if(n&1)if(n&16)e.nextTickFn=qi;else e.nextTickFn=$i;else e.nextTickFn=Qi;else if(n&1)e.nextTickFn=Xi;else if(n&16)e.nextTickFn=Ki;if(n&1)z("indicate timer underflow on port B");e.control=n}function zi(e,n){e.startValue_lo=n}function Pi(e,n){if(e.startValue_hi=n,!(e.control&1))ue(e)}function Ec(){m.cia1.irq_status|=16,an(m.cia1)}function to(e,n,i){switch(n){case 0:e.port_a.value=i;break;case 1:e.port_b.value=i;break;case 2:e.port_a.direction=i;break;case 3:e.port_b.direction=i;break;case 4:zi(e.timer_a,i);break;case 5:Pi(e.timer_a,i);break;case 6:zi(e.timer_b,i);break;case 7:Pi(e.timer_b,i);break;case 8:z("time of day clock write");break;case 9:z("time of day clock write");break;case 10:z("time of day clock write");break;case 11:z("time of day clock write");break;case 12:z("serial shifter write");break;case 13:if(i&128)e.irq_control|=i&127;else e.irq_control&=~i;an(e);break;case 14:Oi(e.timer_a,i);break;case 15:Oi(e.timer_b,i);break}}function Lc(e){let n=e&15;switch(n){case 0:return m.joystick2&127;case 1:{let i=~m.cia1.port_a.value&255,r=0;for(let a=0;a<8;a++)if(i&1<<a)r|=m.keyMatrix[a];return~(r|~m.joystick1)&255}}return Zi(m.cia1,n)}function Dc(e){let n=e&15;switch(n){case 0:break;case 1:break}return Zi(m.cia2,n)}function Nc(e,n){let i=e&15;switch(i){case 0:case 1:break}return to(m.cia1,i,n,fe)}function Fc(e,n){let i=e&15;switch(i){case 0:Ii(3-(n&3)),m.cia2.port_a.value=n;break;case 1:break;case 2:break;case 3:break}return to(m.cia2,i,n,se)}function Oc(){let e={...m,cia1:{...m.cia1,timer_a:{...m.cia1.timer_a,nextTickFn:P(m.cia1.timer_a.nextTickFn)},timer_b:{...m.cia1.timer_b,nextTickFn:P(m.cia1.timer_b.nextTickFn)}},cia2:{...m.cia2,timer_a:{...m.cia2.timer_a,nextTickFn:P(m.cia2.timer_a.nextTickFn)},timer_b:{...m.cia2.timer_b,nextTickFn:P(m.cia2.timer_b.nextTickFn)}}};return JSON.stringify(e)}function zc(e){m=JSON.parse(e),m.cia1.timer_a.nextTickFn=I(m.cia1.timer_a.nextTickFn),m.cia1.timer_b.nextTickFn=I(m.cia1.timer_b.nextTickFn),m.cia2.timer_a.nextTickFn=I(m.cia2.timer_a.nextTickFn),m.cia2.timer_b.nextTickFn=I(m.cia2.timer_b.nextTickFn)}Dt({tick_timer_startup_0:Xi,tick_timer_startup_1:Yi,tick_timer_startup_2:Ui,tick_timer_shutdown_0:Qi,tick_timer_shutdown_1:Wi,tick_timer_stoppedLoad_0:Ki,tick_timer_stoppedLoad_1:Vi,tick_timer_runningLoad_0:qi,tick_timer_runningLoad_1:Gi,tick_timer_runningLoad_2:Hi,tick_timer_runningNonLoad_0:$i,tick_timer_running:Gt,tick_timer_stopped:Ht,tick_timer_postUnderflow_0:ji,tick_timer_postUnderflow_1:Ji});var cn=["BRK impl","ORA X,ind","---","---","---","ORA zpg","ASL zpg","---","PHP impl","ORA #","ASL A","---","---","ORA abs","ASL abs","---","BPL rel","ORA ind,Y","---","---","---","ORA zpg,X","ASL zpg,X","---","CLC impl","ORA abs,Y","---","---","---","ORA abs,X","ASL abs,X","---","JSR abs","AND X,ind","---","---","BIT zpg","AND zpg","ROL zpg","---","PLP impl","AND #","ROL A","---","BIT abs","AND abs","ROL abs","---","BMI rel","AND ind,Y","---","---","---","AND zpg,X","ROL zpg,X","---","SEC impl","AND abs,Y","---","---","---","AND abs,X","ROL abs,X","---","RTI impl","EOR X,ind","---","---","---","EOR zpg","LSR zpg","---","PHA impl","EOR #","LSR A","---","JMP abs","EOR abs","LSR abs","---","BVC rel","EOR ind,Y","---","---","---","EOR zpg,X","LSR zpg,X","---","CLI impl","EOR abs,Y","---","---","---","EOR abs,X","LSR abs,X","---","RTS impl","ADC X,ind","---","---","---","ADC zpg","ROR zpg","---","PLA impl","ADC #","ROR A","---","JMP ind","ADC abs","ROR abs","---","BVS rel","ADC ind,Y","---","---","---","ADC zpg,X","ROR zpg,X","---","SEI impl","ADC abs,Y","---","---","---","ADC abs,X","ROR abs,X","---","---","STA X,ind","---","---","STY zpg","STA zpg","STX zpg","---","DEY impl","---","TXA impl","---","STY abs","STA abs","STX abs","---","BCC rel","STA ind,Y","---","---","STY zpg,X","STA zpg,X","STX zpg,Y","---","TYA impl","STA abs,Y","TXS impl","---","---","STA abs,X","---","---","LDY #","LDA X,ind","LDX #","---","LDY zpg","LDA zpg","LDX zpg","---","TAY impl","LDA #","TAX impl","---","LDY abs","LDA abs","LDX abs","---","BCS rel","LDA ind,Y","---","---","LDY zpg,X","LDA zpg,X","LDX zpg,Y","---","CLV impl","LDA abs,Y","TSX impl","---","LDY abs,X","LDA abs,X","LDX abs,Y","---","CPY #","CMP X,ind","---","---","CPY zpg","CMP zpg","DEC zpg","---","INY impl","CMP #","DEX impl","---","CPY abs","CMP abs","DEC abs","---","BNE rel","CMP ind,Y","---","---","---","CMP zpg,X","DEC zpg,X","---","CLD impl","CMP abs,Y","---","---","---","CMP abs,X","DEC abs,X","---","CPX #","SBC X,ind","---","---","CPX zpg","SBC zpg","INC zpg","---","INX impl","SBC #","NOP impl","---","CPX abs","SBC abs","INC abs","---","BEQ rel","SBC ind,Y","---","---","---","SBC zpg,X","INC zpg,X","---","SED impl","SBC abs,Y","---","---","---","SBC abs,X","INC abs,X","---"],Pc=cn.map((e)=>({abs:3,"abs,X":3,"abs,Y":3,ind:3,zpg:2,"zpg,X":2,"zpg,Y":2,rel:2,"X,ind":2,"ind,Y":2,"#":2,A:1,impl:1,"":1})[e.substring(4)]);function Ic(e){return e<128?e:-(256-e)}function eo(e,n,i){let r=[];while(n<i){let a=`${tt(n)}: `,c=e(n+0&65535),f=e(n+1&65535),x=e(n+2&65535),l=Pc[c];a+=ct(c)+" ",a+=(l>1?ct(f):"  ")+" ",a+=(l>2?ct(x):"  ")+" ",a+="  ";let _=cn[c].substring(0,3),R=cn[c].substring(4);a+=_,a+={A:()=>"",impl:()=>"",zpg:()=>` ${E(f)}`,"zpg,X":()=>` ${E(f)},X`,"zpg,Y":()=>` ${E(f)},Y`,abs:()=>` ${E(x,2)}${ct(f,2)}`,"abs,X":()=>` ${E(x,2)}${ct(f,2)},X`,"abs,Y":()=>` ${E(x,2)}${ct(f,2)},Y`,ind:()=>` (${E(x,2)}${ct(f,2)})`,"X,ind":()=>` (${E(f)},X)`,"ind,Y":()=>` (${E(f,2)}),Y`,"#":()=>` #${E(f,2)}`,rel:()=>` ${tt(n+Ic(f)+2)}`,"":()=>""}[R](),n+=l,r.push(a)}return r.join(`
-`)}var t,Ot,u,w,io,oo;function ro(e){Ot=e,u=Ot.wires.cpuRead,w=Ot.wires.cpuWrite,io=Ot.wires.getIrq,oo=Ot.wires.getNmi,no(),Ot.cpu={tick:Qc,reset:no,serialize:Wc,deserialize:Kc,getState:Mc,showState:Yc}}function no(){t={a:0,x:0,y:0,s:0,pc:0,n:0,v:0,d:0,i:1,z:0,c:0,ir:0,opFn:null,lastNmi:!1,adl:0,adh:0,tmp:0,pendingInt:3,fdTick:null,amTick:vn}}function Mc(){return t}var ao={},co={};[[234,C,g],[24,r0,g],[216,a0,g],[88,c0,g],[184,f0,g],[56,s0,g],[248,u0,g],[120,x0,g],[170,l0,g],[168,p0,g],[138,m0,g],[152,d0,g],[186,_0,g],[154,T0,g],[202,k0,g],[136,h0,g],[232,g0,g],[200,b0,g],[26,C,g],[58,C,g],[90,C,g],[122,C,g],[218,C,g],[250,C,g],[10,Yt,xe],[74,Rt,xe],[42,Ut,xe],[106,At,xe],[41,it,b],[73,et,b],[9,nt,b],[201,ot,b],[224,Ie,b],[192,Me,b],[169,mt,b],[162,$t,b],[160,jt,b],[105,rt,b],[233,J,b],[128,C,b],[130,C,b],[137,C,b],[194,C,b],[226,C,b],[235,J,b],[11,Tn,b],[43,Tn,b],[75,y0,b],[107,R0,b],[139,w0,b],[171,S0,b],[203,C0,b],[37,it,N],[36,kn,N],[69,et,N],[5,nt,N],[197,ot,N],[228,Ie,N],[196,Me,N],[165,mt,N],[166,$t,N],[164,jt,N],[101,rt,N],[229,J,N],[4,C,N],[68,C,N],[100,C,N],[167,Xt,N],[45,it,U],[44,kn,U],[77,et,U],[13,nt,U],[205,ot,U],[236,Ie,U],[204,Me,U],[173,mt,U],[174,$t,U],[172,jt,U],[109,rt,U],[237,J,U],[175,Xt,U],[33,it,st],[65,et,st],[1,nt,st],[193,ot,st],[161,mt,st],[97,rt,st],[225,J,st],[163,Xt,st],[61,it,M],[93,et,M],[29,nt,M],[221,ot,M],[189,mt,M],[188,jt,M],[125,rt,M],[253,J,M],[12,C,M],[28,C,M],[60,C,M],[92,C,M],[124,C,M],[220,C,M],[252,C,M],[57,it,j],[89,et,j],[25,nt,j],[217,ot,j],[185,mt,j],[190,$t,j],[121,rt,j],[249,J,j],[191,Xt,j],[187,A0,j],[53,it,ut],[85,et,ut],[21,nt,ut],[213,ot,ut],[181,mt,ut],[180,jt,ut],[117,rt,ut],[245,J,ut],[182,$t,fn],[183,Xt,fn],[49,it,xt],[81,et,xt],[17,nt,xt],[209,ot,xt],[177,mt,xt],[113,rt,xt],[241,J,xt],[179,Xt,xt],[133,yt,le],[134,ze,le],[132,Pe,le],[135,de,le],[141,yt,pe],[142,ze,pe],[140,Pe,pe],[143,de,pe],[129,yt,sn],[131,de,sn],[157,yt,un],[156,B0,un],[153,yt,me],[159,hn,me],[155,E0,me],[158,v0,me],[149,yt,xn],[148,Pe,xn],[150,ze,ln],[151,de,ln],[145,yt,pn],[147,hn,pn],[6,Yt,K],[70,Rt,K],[38,Ut,K],[102,At,K],[230,Jt,K],[198,Zt,K],[71,gt,K],[199,bt,K],[7,wt,K],[39,pt,K],[103,St,K],[231,Ct,K],[14,Yt,V],[46,Ut,V],[110,At,V],[78,Rt,V],[238,Jt,V],[206,Zt,V],[79,gt,V],[207,bt,V],[15,wt,V],[47,pt,V],[111,St,V],[239,Ct,V],[22,Yt,L],[54,Ut,L],[118,At,L],[86,Rt,L],[246,Jt,L],[214,Zt,L],[20,Mt,L],[52,Mt,L],[84,Mt,L],[116,Mt,L],[212,Mt,L],[244,Mt,L],[87,gt,L],[215,bt,L],[23,wt,L],[55,pt,L],[119,St,L],[247,Ct,L],[30,Yt,Q],[62,Ut,Q],[126,At,Q],[94,Rt,Q],[254,Jt,Q],[222,Zt,Q],[95,gt,Q],[223,bt,Q],[31,wt,Q],[63,pt,Q],[63,pt,Q],[127,St,Q],[255,Ct,Q],[91,gt,zt],[219,bt,zt],[27,wt,zt],[59,pt,zt],[123,St,zt],[251,Ct,zt],[67,gt,Pt],[195,bt,Pt],[3,wt,Pt],[35,pt,Pt],[99,St,Pt],[227,Ct,Pt],[83,gt,It],[211,bt,It],[19,wt,It],[51,pt,It],[115,St,It],[243,Ct,It],[72,M0,mn],[8,X0,mn],[104,Y0,dn],[40,U0,dn],[32,n0,Rr],[0,e0,Dr],[64,i0,Pr],[76,_n,Ur],[108,_n,Wr],[96,o0,Gr],[144,L0,lt],[176,D0,lt],[240,N0,lt],[48,F0,lt],[208,O0,lt],[16,z0,lt],[80,P0,lt],[112,I0,lt],[2,G,q],[18,G,q],[34,G,q],[50,G,q],[66,G,q],[82,G,q],[98,G,q],[114,G,q],[146,G,q],[178,G,q],[210,G,q],[242,G,q]].forEach(([e,n,i])=>{co[e]=i,ao[e]=n});function d(){if(t.ir=u(t.pc),W0(),t.pendingInt)t.ir=0;else t.pc=++t.pc&65535;t.fdTick=Xe}function Xe(){let e=ao[t.ir],n=co[t.ir];t.tmp=u(t.pc),t.opFn=e,n()}function g(){t.fdTick=d,t.amTick=fo}function fo(){t.opFn(),t.amTick=null}function xe(){t.fdTick=d,t.amTick=so}function so(){t.a=t.opFn(t.a),t.amTick=null}function b(){t.pc=++t.pc&65535,t.fdTick=d,t.amTick=uo}function uo(){t.opFn(),t.amTick=null}function N(){t.pc=++t.pc&65535,t.amTick=xo,t.fdTick=null}function xo(){t.tmp=u(t.tmp),t.amTick=lo,t.fdTick=d}function lo(){t.opFn(),t.amTick=null}function U(){t.pc=++t.pc&65535,t.amTick=po,t.fdTick=null}function po(){t.adl=t.tmp,t.adh=u(t.pc),t.pc=++t.pc&65535,t.amTick=mo}function mo(){t.tmp=u(t.adh<<8|t.adl),t.amTick=_o}function _o(){t.opFn(),t.amTick=null,t.fdTick=d}function st(){t.pc=++t.pc&65535,t.amTick=To,t.fdTick=null}function To(){u(t.tmp),t.tmp=t.tmp+t.x&255,t.amTick=ko}function ko(){t.adl=u(t.tmp),t.tmp=++t.tmp&255,t.amTick=ho}function ho(){t.adh=u(t.tmp),t.amTick=go}function go(){t.tmp=u(t.adh<<8|t.adl),t.amTick=bo,t.fdTick=d}function bo(){t.opFn(),t.amTick=null}function M(){t.pc=++t.pc&65535,t.amTick=wo,t.fdTick=null}function wo(){t.adh=u(t.pc),t.pc=++t.pc&65535,t.adl=t.tmp+t.x,t.amTick=bn}function j(){t.pc=++t.pc&65535,t.amTick=So,t.fdTick=null}function So(){t.adh=u(t.pc),t.pc=++t.pc&65535,t.adl=t.tmp+t.y,t.amTick=bn}function bn(){if(t.tmp=u(t.adh<<8|t.adl&255),t.adl<256)t.fdTick=d,t.amTick=wn;else t.adh=++t.adh&255,t.adl&=255,t.amTick=Co}function Co(){t.tmp=u(t.adh<<8|t.adl),t.fdTick=d,t.amTick=wn}function wn(){t.opFn(),t.amTick=null}function ut(){t.pc=++t.pc&65535,t.amTick=yo,t.fdTick=null}function yo(){u(t.tmp),t.adl=t.tmp+t.x&255,t.amTick=Sn}function fn(){t.pc=++t.pc&65535,t.amTick=Ro,t.fdTick=null}function Ro(){u(t.tmp),t.adl=t.tmp+t.y&255,t.amTick=Sn}function Sn(){t.tmp=u(t.adl),t.fdTick=d,t.amTick=Ao}function Ao(){t.opFn(),t.amTick=null}function xt(){t.pc=++t.pc&65535,t.amTick=vo,t.fdTick=null}function vo(){t.adl=u(t.tmp),t.tmp=++t.tmp&255,t.amTick=Bo}function Bo(){t.adh=u(t.tmp),t.adl=t.adl+t.y,t.amTick=Eo}function Eo(){if(t.tmp=u(t.adh<<8|t.adl&255),t.adl>255)t.adh=++t.adh&255,t.adl=t.adl&255,t.amTick=Lo;else t.amTick=Cn,t.fdTick=d}function Lo(){t.tmp=u(t.adh<<8|t.adl),t.amTick=Cn,t.fdTick=d}function Cn(){t.opFn(),t.amTick=null}function le(){t.pc=++t.pc&65535,t.amTick=Do,t.fdTick=null}function Do(){let e=t.tmp;w(e,t.opFn()),t.amTick=null,t.fdTick=d}function pe(){t.pc=++t.pc&65535,t.amTick=No,t.fdTick=null}function No(){t.adl=t.tmp,t.adh=u(t.pc),t.pc=++t.pc&65535,t.amTick=Fo}function Fo(){w(t.adh<<8|t.adl,t.opFn()),t.amTick=null,t.fdTick=d}function sn(){t.pc=++t.pc&65535,t.amTick=Oo,t.fdTick=null}function Oo(){u(t.tmp),t.tmp=t.tmp+t.x&255,t.amTick=zo}function zo(){t.adl=u(t.tmp),t.tmp=++t.tmp&255,t.amTick=Po}function Po(){t.adh=u(t.tmp),t.amTick=Io}function Io(){w(t.adh<<8|t.adl,t.opFn()),t.amTick=null,t.fdTick=d}function un(){t.pc=++t.pc&65535,t.amTick=Mo,t.fdTick=null}function Mo(){t.adh=u(t.pc),t.pc=++t.pc&65535,t.adl=t.tmp+t.x,t.amTick=yn}function me(){t.pc=++t.pc&65535,t.amTick=Xo,t.fdTick=null}function Xo(){t.adh=u(t.pc),t.pc=++t.pc&65535,t.adl=t.tmp+t.y,t.amTick=yn}function yn(){if(t.tmp=u(t.adh<<8|t.adl&255),t.adl>255)t.adh=++t.adh&255,t.adl&=255;t.amTick=Yo}function Yo(){w(t.adh<<8|t.adl,t.opFn()),t.fdTick=d,t.amTick=null}function xn(){t.pc=++t.pc&65535,t.amTick=Uo,t.fdTick=null}function Uo(){u(t.tmp),t.adl=t.tmp+t.x&255,t.amTick=Rn}function ln(){t.pc=++t.pc&65535,t.amTick=Qo,t.fdTick=null}function Qo(){u(t.tmp),t.adl=t.tmp+t.y&255,t.amTick=Rn}function Rn(){w(t.adl,t.opFn()),t.fdTick=d,t.amTick=null}function pn(){t.pc=++t.pc&65535,t.amTick=Wo,t.fdTick=null}function Wo(){t.adl=u(t.tmp),t.tmp=++t.tmp&255,t.amTick=Ko}function Ko(){t.adh=u(t.tmp),t.adl=t.adl+t.y,t.amTick=Vo}function Vo(){if(t.tmp=u(t.adh<<8|t.adl&255),t.adl>255)t.adh=++t.adh&255,t.adl=t.adl&255;t.amTick=qo}function qo(){w(t.adh<<8|t.adl,t.opFn()),t.amTick=null,t.fdTick=d}function K(){t.pc=++t.pc&65535,t.amTick=Go,t.fdTick=null}function Go(){t.adl=t.tmp,t.tmp=u(t.adl),t.amTick=Ho}function Ho(){w(t.adl,t.tmp),t.tmp=t.opFn(t.tmp),t.amTick=$o}function $o(){w(t.adl,t.tmp),t.amTick=null,t.fdTick=d}function V(){t.pc=++t.pc&65535,t.amTick=jo,t.fdTick=null}function jo(){t.adl=t.tmp,t.adh=u(t.pc),t.pc=++t.pc&65535,t.amTick=Jo}function Jo(){t.tmp=u(t.adh<<8|t.adl),t.amTick=Zo}function Zo(){w(t.adh<<8|t.adl,t.tmp),t.tmp=t.opFn(t.tmp),t.amTick=tr}function tr(){w(t.adh<<8|t.adl,t.tmp),t.amTick=null,t.fdTick=d}function L(){t.pc=++t.pc&65535,t.amTick=er,t.fdTick=null}function er(){u(t.tmp),t.adl=t.tmp+t.x&255,t.amTick=nr}function nr(){t.tmp=u(t.adl),t.amTick=ir}function ir(){w(t.adl,t.tmp),t.tmp=t.opFn(t.tmp),t.amTick=or}function or(){w(t.adl,t.tmp),t.amTick=null,t.fdTick=d}function Q(){t.pc=++t.pc&65535,t.amTick=rr,t.fdTick=null}function rr(){t.adh=u(t.pc),t.pc=++t.pc&65535,t.adl=t.tmp+t.x,t.amTick=An}function zt(){t.pc=++t.pc&65535,t.amTick=ar,t.fdTick=null}function ar(){t.adh=u(t.pc),t.pc=++t.pc&65535,t.adl=t.tmp+t.y,t.amTick=An}function An(){if(t.tmp=u(t.adh<<8|t.adl&255),t.adl>255)t.adh=++t.adh&255,t.adl&=255;t.amTick=cr}function cr(){t.tmp=u(t.adh<<8|t.adl),t.amTick=fr}function fr(){w(t.adh<<8|t.adl,t.tmp),t.tmp=t.opFn(t.tmp),t.amTick=sr}function sr(){w(t.adh<<8|t.adl,t.tmp),t.amTick=null,t.fdTick=d}function Pt(){t.pc=++t.pc&65535,t.amTick=ur,t.fdTick=null}function ur(){u(t.tmp),t.tmp=t.tmp+t.x&255,t.amTick=xr}function xr(){t.adl=u(t.tmp),t.tmp=++t.tmp&255,t.amTick=lr}function lr(){t.adh=u(t.tmp),t.amTick=pr}function pr(){t.tmp=u(t.adh<<8|t.adl),t.amTick=mr}function mr(){w(t.adh<<8|t.adl,t.tmp),t.tmp=t.opFn(t.tmp),t.amTick=dr}function dr(){w(t.adh<<8|t.adl,t.tmp),t.amTick=null,t.fdTick=d}function It(){t.pc=++t.pc&65535,t.amTick=_r,t.fdTick=null}function _r(){t.adl=u(t.tmp),t.tmp=++t.tmp&255,t.amTick=Tr}function Tr(){t.adh=u(t.tmp),t.adl=t.adl+t.y,t.amTick=kr}function kr(){if(t.tmp=u(t.adh<<8|t.adl&255),t.adl>255)t.adh=++t.adh&255,t.adl=t.adl&255;t.amTick=hr}function hr(){t.tmp=u(t.adh<<8|t.adl),t.amTick=gr}function gr(){w(t.adh<<8|t.adl,t.tmp),t.tmp=t.opFn(t.tmp),t.amTick=br}function br(){w(t.adh<<8|t.adl,t.tmp),t.amTick=null,t.fdTick=d}function mn(){t.amTick=wr,t.fdTick=null}function wr(){w(256+t.s,t.opFn()),t.s=--t.s&255,t.amTick=null,t.fdTick=d}function dn(){t.amTick=Sr,t.fdTick=null}function Sr(){u(256+t.s),t.s=++t.s&255,t.amTick=Cr}function Cr(){t.tmp=u(256+t.s),t.amTick=yr,t.fdTick=d}function yr(){t.opFn(t.tmp),t.amTick=null}function Rr(){t.pc=++t.pc&65535,t.amTick=Ar,t.fdTick=null}function Ar(){u(256+t.s),t.amTick=vr}function vr(){w(256+t.s,t.pc>>8),t.s=--t.s&255,t.amTick=Br}function Br(){w(256+t.s,t.pc&255),t.s=--t.s&255,t.amTick=Er}function Er(){t.adh=u(t.pc),t.amTick=Lr}function Lr(){t.pc=t.adh<<8|t.tmp,t.amTick=null,t.fdTick=d}function Dr(){if(t.pendingInt===0)t.pc=++t.pc&65535;t.fdTick=null,t.amTick=vn}function vn(){w(256+t.s,t.pc>>8),t.s=--t.s&255,t.amTick=Nr}function Nr(){w(256+t.s,t.pc&255),t.s=--t.s&255,t.amTick=Fr}function Fr(){w(256+t.s,Bn(t.pendingInt===0?1:0)),t.s=--t.s&255,t.i=1,t.amTick=Or}function Or(){let e;if(t.pendingInt===0)e=65534;else if(t.pendingInt===1)e=65534;else if(t.pendingInt===2)e=65530;else if(t.pendingInt===3)e=65532;t.pc=u(e),t.amTick=zr}function zr(){let e;if(t.pendingInt===0)e=65535;else if(t.pendingInt===1)e=65535;else if(t.pendingInt===2)e=65531;else if(t.pendingInt===3)e=65533;t.pc|=u(e)<<8,t.pendingInt=0,t.amTick=null,t.fdTick=d}function Pr(){t.amTick=Ir,t.fdTick=null}function Ir(){u(256+t.s),t.s=++t.s&255,t.amTick=Mr}function Mr(){Q0(u(256+t.s)),t.s=++t.s&255,t.amTick=Xr}function Xr(){t.pc=u(256+t.s),t.s=++t.s&255,t.amTick=Yr}function Yr(){t.pc|=u(256+t.s)<<8,t.amTick=null,t.fdTick=d}function Ur(){t.pc=++t.pc&65535,t.amTick=Qr,t.fdTick=null}function Qr(){t.pc=u(t.pc)<<8|t.tmp,t.amTick=null,t.fdTick=d}function Wr(){t.pc=++t.pc&65535,t.amTick=Kr,t.fdTick=null}function Kr(){t.adh=u(t.pc),t.amTick=Vr}function Vr(){t.pc=u(t.adh<<8|t.tmp),t.tmp=++t.tmp&255,t.amTick=qr}function qr(){t.pc|=u(t.adh<<8|t.tmp)<<8,t.amTick=null,t.fdTick=d}function Gr(){t.amTick=Hr,t.fdTick=null}function Hr(){u(256+t.s),t.s=++t.s&255,t.amTick=$r}function $r(){t.pc=u(256+t.s),t.s=++t.s&255,t.amTick=jr}function jr(){t.pc|=u(256+t.s)<<8,t.amTick=Jr}function Jr(){u(t.pc),t.pc=++t.pc&65535,t.amTick=null,t.fdTick=d}function lt(){t.pc=++t.pc&65535,t.fdTick=null,t.amTick=Zr}function Zr(){if(t.ir=u(t.pc),W0(),t.opFn()){let e=t.tmp;t.adl=(t.pc&255)+(e<128?e:-(256-e)),t.pc=t.pc&65280|t.adl&255,t.amTick=t0;return}if(t.pendingInt)t.ir=0;else t.pc=++t.pc&65535;t.amTick=null,t.fdTick=Xe}function t0(){if(t.ir=u(t.pc),t.adl&256)t.pc=t.adl<0?t.pc-256&65535:t.pc+256&65535,t.amTick=null,t.fdTick=d;else{if(t.pendingInt)t.ir=0;else t.pc=++t.pc&65535;t.amTick=null,t.fdTick=Xe}}function q(){z(`HLT opcode at PC=${tt(t.pc)}`),t.amTick=null,t.fdTick=null}function e0(){}function n0(){}function i0(){}function _n(){}function o0(){}function G(){}function C(){}function r0(){t.c=0}function a0(){t.d=0}function c0(){t.i=0}function f0(){t.v=0}function s0(){t.c=1}function u0(){t.d=1}function x0(){t.i=1}function l0(){t.x=t.a,t.z=t.x?0:1,t.n=t.x&128?1:0}function p0(){t.y=t.a,t.z=t.y?0:1,t.n=t.y&128?1:0}function m0(){t.a=t.x,t.z=t.a?0:1,t.n=t.a&128?1:0}function d0(){t.a=t.y,t.z=t.a?0:1,t.n=t.a&128?1:0}function _0(){t.x=t.s,t.z=t.x?0:1,t.n=t.x&128?1:0}function T0(){t.s=t.x}function k0(){t.x=--t.x&255,t.z=t.x?0:1,t.n=t.x&128?1:0}function h0(){t.y=--t.y&255,t.z=t.y?0:1,t.n=t.y&128?1:0}function g0(){t.x=++t.x&255,t.z=t.x?0:1,t.n=t.x&128?1:0}function b0(){t.y=++t.y&255,t.z=t.y?0:1,t.n=t.y&128?1:0}function Yt(e){return e<<=1,t.c=e&256?1:0,e&=255,t.z=e?0:1,t.n=e&128?1:0,e}function Rt(e){return t.c=e&1,e>>=1,t.z=e?0:1,t.n=0,e}function Ut(e){return e<<=1,e|=t.c,t.c=e&256?1:0,e&=255,t.z=e?0:1,t.n=e&128?1:0,e}function At(e){let n=t.c;return t.c=e&1,e>>=1,e|=n<<7,t.z=e?0:1,t.n=e&128?1:0,e}function gt(e){return t.tmp=Rt(e),et(),t.tmp}function bt(e){return t.tmp=Zt(e),ot(),t.tmp}function wt(e){return t.tmp=Yt(e),nt(),t.tmp}function pt(e){return t.tmp=Ut(e),it(),t.tmp}function St(e){return t.tmp=At(e),rt(),t.tmp}function Ct(e){return t.tmp=Jt(e),J(),t.tmp}function Jt(e){return e=++e&255,t.z=e?0:1,t.n=e&128?1:0,e}function Zt(e){return e=--e&255,t.z=e?0:1,t.n=e&128?1:0,e}function Mt(e){return e}function et(){t.a^=t.tmp,t.z=t.a?0:1,t.n=t.a&128?1:0}function nt(){t.a|=t.tmp,t.z=t.a?0:1,t.n=t.a&128?1:0}function it(){t.a&=t.tmp,t.z=t.a?0:1,t.n=t.a&128?1:0}function Tn(){t.a&=t.tmp,t.z=t.a?0:1,t.c=t.n=t.a&128?1:0}function kn(){t.z=t.a&t.tmp?0:1,t.n=t.tmp&128?1:0,t.v=t.tmp&64?1:0}function w0(){t.a=(t.a&17&t.x|238&t.x)&t.tmp,t.z=t.a?0:1,t.n=t.a&128?1:0}function S0(){t.a=t.x=(t.a|238)&t.tmp,t.z=t.a?0:1,t.n=t.a&128?1:0}function C0(){let e=(t.a&t.x)-t.tmp;t.x=e&255,t.c=e>=0?1:0,t.z=t.x?0:1,t.n=t.x&128?1:0}function y0(){t.a=Rt(t.a&t.tmp)}function R0(){if(t.d){let e=t.a&t.tmp,n=e>>4,i=e&15;if(t.n=t.c,t.a=e>>1|t.c<<7,t.z=t.a?0:1,t.v=(e^t.a)&64?1:0,i+(i&1)>5)t.a=t.a&240|t.a+6&15;if(t.c=n+(n&1)>5?1:0,t.c)t.a=t.a+96&255}else t.a=At(t.a&t.tmp),t.c=t.a>>6&1,t.v=(t.a>>6^t.a>>5)&1}function mt(){t.a=t.tmp,t.z=t.a?0:1,t.n=t.a&128?1:0}function $t(){t.x=t.tmp,t.z=t.x?0:1,t.n=t.x&128?1:0}function jt(){t.y=t.tmp,t.z=t.y?0:1,t.n=t.y&128?1:0}function Xt(){t.x=t.a=t.tmp,t.z=t.a?0:1,t.n=t.a&128?1:0}function A0(){t.a=t.x=t.s=t.tmp&t.s,t.z=t.a?0:1,t.n=t.a&128?1:0}function yt(){return t.a}function ze(){return t.x}function Pe(){return t.y}function de(){return t.a&t.x}function hn(){return t.a&t.x&(t.adh+1&255)}function v0(){return t.x&(t.adh+1&255)}function B0(){return t.y&(t.adh+1&255)}function E0(){return t.s=t.a&t.x,t.s&(t.adh+1&255)}function ot(){let e=t.a-t.tmp;t.c=e>=0?1:0,t.z=e?0:1,t.n=e&128?1:0}function Ie(){let e=t.x-t.tmp;t.c=e>=0?1:0,t.z=e?0:1,t.n=e&128?1:0}function Me(){let e=t.y-t.tmp;t.c=e>=0?1:0,t.z=e?0:1,t.n=e&128?1:0}function rt(){gn(t.tmp)}function J(){Xc(t.tmp)}function L0(){return t.c===0}function D0(){return t.c===1}function N0(){return t.z===1}function F0(){return t.n===1}function O0(){return t.z===0}function z0(){return t.n===0}function P0(){return t.v===0}function I0(){return t.v===1}function M0(){return t.a}function X0(){return Bn(1)}function Y0(e){t.a=e,t.z=e?0:1,t.n=e&128?1:0}function U0(e){Q0(e)}function gn(e){if(t.d){t.z=t.a+e+t.c&255?0:1;let n=(t.a&15)+(e&15)+t.c;if(t.c=0,n>9)n=(n-10&15)+16;let i=t.a&240,r=e&240;i=i>=128?-256|i&255:i,r=r>=128?-256|r&255:r;let a=i+r+n;if(t.n=a&128?1:0,t.v=a<-128||a>127?1:0,t.a=(t.a&240)+(e&240)+n,t.a>=160)t.a-=160,t.c=1;t.a&=255}else{let n=t.a;t.a+=e,t.a+=t.c,t.c=t.a&256?1:0,t.a&=255,t.z=t.a?0:1,t.n=t.a&128?1:0,t.v=~(n^e)&(n^t.a)&128,t.v=t.v?1:0}}function Xc(e){if(t.d){let n=t.a,i=t.c,r=e;e=~e&255,t.d=0,gn(e),t.d=1;let a=(n&15)-(r&15)+i-1;if(a<0)a=(a-6&15)-16;if(t.a=(n&240)-(r&240)+a,t.a<0)t.a-=96;t.a&=255}else e=~e&255,gn(e)}function Bn(e){return(t.n?128:0)|(t.v?64:0)|32|(e?16:0)|(t.d?8:0)|(t.i?4:0)|(t.z?2:0)|(t.c?1:0)}function Q0(e){t.n=e>>7&1,t.v=e>>6&1,t.d=e>>3&1,t.i=e>>2&1,t.z=e>>1&1,t.c=e>>0&1}function Yc(){try{console.log(`PC=${tt(t.pc)} A=${E(t.a)} X=${E(t.x)} Y=${E(t.y)} SR=${E(Bn(0))} (`+(t.n?"N":"_")+(t.v?"V":"_")+"--"+(t.d?"D":"_")+(t.i?"I":"_")+(t.z?"Z":"_")+(t.c?"C":"_")+`) SP=${tt(t.s)} | `+Ot.runloop.getState().cycle+" | "+eo(u,t.pc,t.pc+1))}catch(e){throw console.log("Regs are:",t),console.log("Error:",e),Error("Regs are corrupted")}}function Uc(){if(typeof t.a!=="number")throw Error("Bad state.a: "+t.a);if(t.a<0||t.a>255)throw Error("Bad state.a: "+t.a);if(typeof t.s!=="number")throw Error("Bad state.s: "+t.s);if(t.s<0||t.s>255)throw Error("Bad state.s: "+t.s);if(typeof t.x!=="number")throw Error("Bad state.x: "+t.x);if(t.x<0||t.x>255)throw Error("Bad state.x: "+t.x);if(typeof t.y!=="number")throw Error("Bad state.y: "+t.y);if(t.y<0||t.y>255)throw Error("Bad state.y: "+t.y);if(t.c!==0&&t.c!==1)throw Error("Bad state.c: "+t.c);if(t.v!==0&&t.v!==1)throw Error("Bad state.v: "+t.v);if(t.n!==0&&t.n!==1)throw Error("Bad state.n: "+t.n);if(t.z!==0&&t.z!==1)throw Error("Bad state.z: "+t.z);if(t.d!==0&&t.d!==1)throw Error("Bad state.d: "+t.d);if(t.i!==0&&t.i!==1)throw Error("Bad state.i: "+t.i)}function W0(){let e=oo();if(e!==t.lastNmi){if(t.lastNmi=e,e){t.pendingInt=2;return}}if(io()){if(!t.i){t.pendingInt=1;return}}}function Qc(){Uc();let{fdTick:e,amTick:n}=t;if(e)e();if(n)n()}function Wc(){return JSON.stringify({...t,amTick:P(t.amTick),fdTick:P(t.fdTick),opFn:P(t.opFn)})}function Kc(e){t=JSON.parse(e),t.amTick=I(t.amTick),t.fdTick=I(t.fdTick),t.opFn=I(t.opFn)}Dt({fd_fetch_T0:d,fd_decode_T1:Xe,am_singleByte_imp_T1:g,am_singleByte_imp_T2:fo,am_singleByte_acc_T1:xe,am_singleByte_acc_T2:so,am_ieomd_imm_T1:b,am_ieomd_imm_T2:uo,am_ieomd_zp_T1:N,am_ieomd_zp_T2:xo,am_ieomd_zp_T3:lo,am_ieomd_abs_T1:U,am_ieomd_abs_T2:po,am_ieomd_abs_T3:mo,am_ieomd_abs_T4:_o,am_ieomd_inx_T1:st,am_ieomd_inx_T2:To,am_ieomd_inx_T3:ko,am_ieomd_inx_T4:ho,am_ieomd_inx_T5:go,am_ieomd_inx_T6:bo,am_ieomd_abx_T1:M,am_ieomd_abx_T2:wo,am_ieomd_aby_T1:j,am_ieomd_aby_T2:So,am_ieomd_abxy_T3:bn,am_ieomd_abxy_T4:Co,am_ieomd_abxy_T5:wn,am_ieomd_zpx_T1:ut,am_ieomd_zpx_T2:yo,am_ieomd_zpy_T1:fn,am_ieomd_zpy_T2:Ro,am_ieomd_zpxy_T3:Sn,am_ieomd_zpxy_T4:Ao,am_ieomd_iny_T1:xt,am_ieomd_iny_T2:vo,am_ieomd_iny_T3:Bo,am_ieomd_iny_T4:Eo,am_ieomd_iny_T5:Lo,am_ieomd_iny_T6:Cn,am_store_zp_T1:le,am_store_zp_T2:Do,am_store_abs_T1:pe,am_store_abs_T2:No,am_store_abs_T3:Fo,am_store_inx_T1:sn,am_store_inx_T2:Oo,am_store_inx_T3:zo,am_store_inx_T4:Po,am_store_inx_T5:Io,am_store_abx_T1:un,am_store_abx_T2:Mo,am_store_aby_T1:me,am_store_aby_T2:Xo,am_store_abxy_T3:yn,am_store_abxy_T4:Yo,am_store_zpx_T1:xn,am_store_zpx_T2:Uo,am_store_zpy_T1:ln,am_store_zpy_T2:Qo,am_store_zpxy_T3:Rn,am_store_iny_T1:pn,am_store_iny_T2:Wo,am_store_iny_T3:Ko,am_store_iny_T4:Vo,am_store_iny_T5:qo,am_rmw_zp_T1:K,am_rmw_zp_T2:Go,am_rmw_zp_T3:Ho,am_rmw_zp_T4:$o,am_rmw_abs_T1:V,am_rmw_abs_T2:jo,am_rmw_abs_T3:Jo,am_rmw_abs_T4:Zo,am_rmw_abs_T5:tr,am_rmw_zpx_T1:L,am_rmw_zpx_T2:er,am_rmw_zpx_T3:nr,am_rmw_zpx_T4:ir,am_rmw_zpx_T5:or,am_rmw_abx_T1:Q,am_rmw_abx_T2:rr,am_rmw_aby_T1:zt,am_rmw_aby_T2:ar,am_rmw_abxy_T3:An,am_rmw_abxy_T4:cr,am_rmw_abxy_T5:fr,am_rmw_abxy_T6:sr,am_rmw_inx_T1:Pt,am_rmw_inx_T2:ur,am_rmw_inx_T3:xr,am_rmw_inx_T4:lr,am_rmw_inx_T5:pr,am_rmw_inx_T6:mr,am_rmw_inx_T7:dr,am_rmw_iny_T1:It,am_rmw_iny_T2:_r,am_rmw_iny_T3:Tr,am_rmw_iny_T4:kr,am_rmw_iny_T5:hr,am_rmw_iny_T6:gr,am_rmw_iny_T7:br,am_push_T1:mn,am_push_T2:wr,am_pull_T1:dn,am_pull_T2:Sr,am_pull_T3:Cr,am_pull_T4:yr,am_jsr_T1:Rr,am_jsr_T2:Ar,am_jsr_T3:vr,am_jsr_T4:Br,am_jsr_T5:Er,am_jsr_T6:Lr,am_interrupt_T1:Dr,am_interrupt_T2:vn,am_interrupt_T3:Nr,am_interrupt_T4:Fr,am_interrupt_T5:Or,am_interrupt_T6:zr,am_rti_T1:Pr,am_rti_T2:Ir,am_rti_T3:Mr,am_rti_T4:Xr,am_rti_T5:Yr,am_jmp_abs_T1:Ur,am_jmp_abs_T2:Qr,am_jmp_ind_T1:Wr,am_jmp_ind_T2:Kr,am_jmp_ind_T3:Vr,am_jmp_ind_T4:qr,am_rts_T1:Gr,am_rts_T2:Hr,am_rts_T3:$r,am_rts_T4:jr,am_rts_T5:Jr,am_rel_T1:lt,am_rel_T2:Zr,am_rel_T3:t0,am_halt_T1:q,op_BRK_void_void:e0,op_JSR_void_void:n0,op_RTI_void_void:i0,op_JMP_void_void:_n,op_RTS_void_void:o0,op_HLT_void_void:G,op_NOP_void_void:C,op_CLC_void_void:r0,op_CLD_void_void:a0,op_CLI_void_void:c0,op_CLV_void_void:f0,op_SEC_void_void:s0,op_SED_void_void:u0,op_SEI_void_void:x0,op_TAX_void_void:l0,op_TAY_void_void:p0,op_TXA_void_void:m0,op_TYA_void_void:d0,op_TSX_void_void:_0,op_TXS_void_void:T0,op_DEX_void_void:k0,op_DEY_void_void:h0,op_INX_void_void:g0,op_INY_void_void:b0,op_ASL_arg_ret:Yt,op_LSR_arg_ret:Rt,op_ROL_arg_ret:Ut,op_ROR_arg_ret:At,op_LSE_arg_ret:gt,op_DCM_arg_ret:bt,op_ASO_arg_ret:wt,op_RLA_arg_ret:pt,op_RRA_arg_ret:St,op_INS_arg_ret:Ct,op_INC_arg_ret:Jt,op_DEC_arg_ret:Zt,op_NOP_arg_ret:Mt,op_EOR_tmp_void:et,op_ORA_tmp_void:nt,op_AND_tmp_void:it,op_ANC_tmp_void:Tn,op_BIT_tmp_void:kn,op_ANE_tmp_void:w0,op_LXA_tmp_void:S0,op_SBX_tmp_void:C0,op_ALR_tmp_void:y0,op_ARR_tmp_void:R0,op_LDA_tmp_void:mt,op_LDX_tmp_void:$t,op_LDY_tmp_void:jt,op_LAX_tmp_void:Xt,op_LAS_tmp_void:A0,op_STA_void_ret:yt,op_STX_void_ret:ze,op_STY_void_ret:Pe,op_AXS_void_ret:de,op_SHA_void_ret:hn,op_SHX_void_ret:v0,op_SHY_void_ret:B0,op_SHS_void_ret:E0,op_CMP_tmp_void:ot,op_CPX_tmp_void:Ie,op_CPY_tmp_void:Me,op_ADC_tmp_void:rt,op_SBC_tmp_void:J,op_BCC_void_ret:L0,op_BCS_void_ret:D0,op_BEQ_void_ret:N0,op_BMI_void_ret:F0,op_BNE_void_ret:O0,op_BPL_void_ret:z0,op_BVC_void_ret:P0,op_BVS_void_ret:I0,op_PHA_void_ret:M0,op_PHP_void_ret:X0,op_PLA_arg_void:Y0,op_PLP_arg_void:U0});var V0,En,y;function Vc(e){y.motorEnabled=e}function q0(){let e=y.image[y.imageOffset++];if(e===0)y.ticksUntilInterrupt=y.image[y.imageOffset++],y.ticksUntilInterrupt|=y.image[y.imageOffset++]<<8,y.ticksUntilInterrupt|=y.image[y.imageOffset++]<<16;else y.ticksUntilInterrupt=e*8}function qc(){if(y.playPressed&&y.motorEnabled)if(y.ticksUntilInterrupt)y.ticksUntilInterrupt--;else V0(),q0()}function G0(e){En=e,V0=En.wires.raiseTapeInterrupt,K0(),En.tape={tick:qc,reset:K0,serialize:Gc,deserialize:Hc,setTapeMotor:Vc,isAnyButtonPressed:$c,setImage:jc,pressPlay:Jc,pressStop:Zc}}function K0(){y={ticksUntilInterrupt:1/0,image:null,imageOffset:0,playPressed:!1,motorEnabled:!1}}function Gc(){}function Hc(){}function $c(){return y.playPressed}function jc(e){y.image=e,y.imageOffset=0,q0()}function Jc(){y.playPressed=!0}function Zc(){y.playPressed=!1}var H0=631,Ln=198,$0=10;if(!globalThis.performance)globalThis.performance={now:()=>0};var j0=50,p,tf,Z0,ta,ea,na,ia,Te,_e=!1,Dn=!1;function oa(e){p=e,tf=p.wires,Z0=p.cpu,ta=p.vic,ea=p.cias,na=p.sid,ia=p.tape,J0(),p.runloop={run:Nn,stop:nf,stopAfterFrame:of,isRunning:rf,type:cf,untilPc:af,reset:J0,serialize:ff,deserialize:sf,getState:ef}}function J0(){if(Te={cycle:0},p.wires.reset(),p.ram.reset(),p.vic.reset(),p.sid.reset(),p.cpu.reset(),p.cias.reset(),p.tape.reset(),p.hooks.setTitle)p.hooks.setTitle("")}function ef(){return Te}function nf(){if(_e=!0,vt!==void 0)clearInterval(vt),vt=void 0}function of(){Dn=!0}function rf(){return!_e}var vt;function Nn(e){e={tick:()=>!1,fps:50,...e};let n,i=new Promise((f)=>{n=f});if(vt!==void 0)_e=!0,clearInterval(vt);_e=!1,Dn=!1;let r=()=>{if(clearInterval(vt),p.hooks.didStop)p.hooks.didStop();vt=void 0,n()},a=performance.now(),c=0;if(vt=setInterval(()=>{try{for(let f=0;f<19656;f++)if(Te.cycle++,Z0.tick(),ta.tick(),ea.tick(),na.tick(),ia.tick(),_e||e.tick()){r();break}if(++c===j0){let f=performance.now();if(p.hooks.updateFps)p.hooks.updateFps(Math.round(1000*j0/(f-a)));a=f,c=0}if(Dn)r()}catch(f){console.error("Caught exception:",f),r()}},1000/e.fps),p.hooks.didStart)p.hooks.didStart();return i}async function af(e,n=!1){let i=p.cpu.getState();if(e===void 0){console.error("Missing argument: PC address");return}await Nn({tick:()=>i.pc!==e});let r={tick:()=>i.pc===e};if(n)r.fps=1/0;return Nn(r)}function cf(e){let n=p.wires.cpuRead(Ln);for(let i of e){if(n>=$0)throw Error("Overflow for Kernal keyboard buffer");p.wires.cpuWrite(H0+n,i.charCodeAt(0)),p.wires.cpuWrite(Ln,++n)}}function ff(){return JSON.stringify({version:{creator:"viciious",major:0,minor:1},runloop:JSON.stringify(Te),wires:p.wires.serialize(),ram:p.ram.serialize(),vic:p.vic.serialize(),sid:p.sid.serialize(),cpu:p.cpu.serialize(),cias:p.cias.serialize(),tape:p.tape.serialize()})}function sf(e){let n=JSON.parse(e);Te=JSON.parse(n.runloop),p.wires.deserialize(n.wires),p.ram.deserialize(n.ram),p.vic.deserialize(n.vic),p.sid.deserialize(n.sid),p.cpu.deserialize(n.cpu),p.cias.deserialize(n.cias),p.tape.deserialize(n.tape)}function ra({host:{audio:e,video:n,keyboard:i,joystick:r},target:{wires:a,ram:c,vic:f,sid:x,cpu:l,cias:_,tape:R,basic:A,kernal:S,character:F},attachments:X}){let B={hooks:{}};B.rom={basic:A,kernal:S,character:F},c(B),a(B),e(B),n(B),r(B),i(B),f(B),x(B),_(B),l(B),R(B),oa(B);for(let he of X)he(B);return B}var Fn=[18,5,1,4,25],Bt=null,ke=null;function aa(e,n){return e.wires.cpuRead(1024+n)}function uf(e){let n=0;for(let i=0;i<1000;i++)if(aa(e,i)===Fn[n]){if(++n===Fn.length)return!0}else n=aa(e,i)===Fn[0]?1:0;return!1}function xf(e,n){if(n.length<3)throw Error("Das PRG ist leer oder beschädigt.");let i=n[0]|n[1]<<8,r=n.subarray(2),a=e.wires.cpuRead(0),c=e.wires.cpuRead(1);e.wires.cpuWrite(0,7),e.wires.cpuWrite(1,0);for(let f=0;f<r.length;f++)e.wires.cpuWrite(i+f,r[f]);if(i===2049||i===2048){let f=i+r.length;for(let x of[45,47,49])e.wires.cpuWrite(x,f&255),e.wires.cpuWrite(x+1,f>>8)}return e.wires.cpuWrite(0,a),e.wires.cpuWrite(1,c),{org:i,program:r}}function lf(e,n){if(e!==2049||n.length<5)return!1;let i=0,r=0;while(i+3<n.length){let a=n[i]|n[i+1]<<8;if(a===0)return r>0;if(a<=2049||a>49152)return!1;let c=a-2049;if(c<=i+3||c>n.length)return!1;if((n[i+2]|n[i+3]<<8)>63999)return!1;r++,i=c}return!1}function ca(e,n){if(e<1||e>35||n<0||n>20)return-1;if(e<=17)return((e-1)*21+n)*256;if(e<18)return-1;let i=e<=24?19:e<=30?18:17;if(n>=i)return-1;let r=357+(e-18)*19;if(e>25)r-=e-25;if(e>31)r-=e-31;return(r+n)*256}function fa(e){let n="";for(let i=0;i<16;i++){let r=e[i]&127;if(!r)break;n+=r>=32&&r<127?String.fromCharCode(r):"?"}return n.trim()||"PRG"}function pf(e){let n=18,i=1,r=new Set,a=null;while(n&&a===null){let _=ca(n,i);if(_<0||_+256>e.length)break;let R=n*100+i;if(r.has(R))break;r.add(R);for(let A=0;A<8;A++){let S=_+A*32,F=e[S+2]&7,X=e[S+3],B=e[S+4];if(F===2&&X>0){a={name:fa(e.subarray(S+5,S+21)),track:X,sector:B};break}}n=e[_],i=e[_+1]}if(!a)throw Error("Im D64-Abbild wurde kein PRG gefunden.");let c=[],f=new Set,x=a.track,l=a.sector;while(x){let _=ca(x,l);if(_<0||_+2>e.length)throw Error("D64-Datei ist beschädigt.");let R=x*100+l;if(f.has(R))throw Error("D64-Datei enthält eine Schleife.");f.add(R);let A=e[_],S=e[_+1],F=A?256:Math.max(2,Math.min(256,S+1));for(let X=2;X<F;X++)c.push(e[_+X]);x=A,l=S}return{name:a.name,bytes:new Uint8Array(c)}}function mf(e){if(e.length<96)throw Error("Das T64-Abbild ist zu kurz.");let n=e[66]|e[67]<<8,i=e[72]|e[73]<<8|e[74]<<16|e[75]<<24,r=e[68]|e[69]<<8;if(i<0||i>=e.length)throw Error("T64-Startadresse ist ungültig.");let a=e.length,c=r-n+1;if(c>1&&i+c<=e.length)a=i+c;let f=[n&255,n>>8];for(let x=i;x<a;x++)f.push(e[x]);return{name:fa(e.subarray(80,96)),bytes:new Uint8Array(f)}}function df(e,n){let i=String(e||"").toLowerCase();if(i.endsWith(".prg"))return{name:e,bytes:n};if(i.endsWith(".d64"))return pf(n);if(i.endsWith(".t64"))return mf(n);throw Error("Nur .prg, .d64 und .t64 werden unterstützt.")}function _f(e,n){return new Promise((i)=>{let r=0,a=!1,c=(f)=>{if(a)return;a=!0,ke=null,e.hooks.onFrameEnd=null,i(f)};ke=()=>c({ready:!1,aborted:!0}),e.hooks.onFrameEnd=()=>{if(r++,r>=16&&uf(e))c({ready:!0,frames:r});else if(r>=n)c({ready:!1,frames:r})}})}function Tf(e){return new Promise((n)=>setTimeout(n,e))}async function Cs({canvas:e,roms:n,spiel:i,ton:r=!0,onStatus:a=()=>{},pausiert:s=!1}){kf(),a("C64 wird gestartet …"),Pn(e);let c=ra({host:{audio:Qn,video:In,keyboard:ei,joystick:Mn},target:{wires:si,ram:di,vic:Si,sid:Bi,cpu:ro,cias:Mi,tape:G0,basic:n.basic,kernal:n.kernal,character:n.chargen},attachments:[]});Bt=c;try{if(c.audio.setUiGain(r?0.55:0),r&&c.audio.userDidInteract)c.audio.userDidInteract()}catch(A){}c.runloop.reset(),c.runloop.run();let f=await _f(c,220);if(Bt!==c||f.aborted)return null;let x=df(i.name,i.bytes);a(`${x.name} wird geladen …`);let{org:l,program:_}=xf(c,x.bytes),R=lf(l,_);if(c.runloop.type(i&&i.start?String(i.start)+"\r":R?"RUN\r":`SYS ${l}\r`),s?(await _f(c,3),Bt===c&&c.runloop.stop()):await Tf(120),Bt!==c)return null;return a(""),{setPort(A,S){if(Bt===c)c.joystick.setPort(A,S)},setTon(A){if(Bt!==c)return;try{if(c.audio.setUiGain(A?0.55:0),A&&c.audio.userDidInteract)c.audio.userDidInteract()}catch(S){}},pause(){if(Bt===c)try{c.runloop.stop()}catch(A){}},resume(){if(Bt===c)try{c.runloop.run()}catch(A){}},serialize(){if(Bt!==c)return null;try{return c.runloop.serialize()}catch(A){return null}},deserialize(A){if(Bt!==c)return!1;try{return c.runloop.deserialize(A),!0}catch(S){return!1}},info(){return{name:x.name,ready:f.ready,basic:R}}}}function kf(){if(!Bt)return;let e=Bt;if(Bt=null,ke){let n=ke;ke=null;try{n()}catch(i){}}try{e.runloop.stop()}catch(n){}try{e.audio.setUiGain(0)}catch(n){}try{e.joystick.setPort(1,0),e.joystick.setPort(2,0)}catch(n){}ni()}export{kf as beendeC64,Cs as starteC64};
+/*! C64-Emulator für Trashy Gecko – Grundlage: mohrt/c64 (MIT-Lizenz, https://github.com/mohrt/c64), eigene Anpassungen (Schnittstelle, Ladeautomat, Joystick-Ports, Tastatur, Ton, Schnappschüsse). Keine ROMs und keine Spieleabbilder in dieser Datei. Siehe LIZENZ.txt. */
+//#region src/audio/sid-worklet.ts?worker&url
+var e = new URL("assets/sid-worklet-DSskbfX5.js", import.meta.url).href, t = class t {
+	context;
+	node;
+	enabled = !0;
+	gain;
+	constructor(e, t) {
+		this.context = e, this.node = t, this.gain = e.createGain(), t.connect(this.gain).connect(e.destination);
+	}
+	static async create() {
+		let n = new AudioContext({ latencyHint: "interactive" });
+		await n.audioWorklet.addModule(e);
+		let r = new AudioWorkletNode(n, "sid-player", { outputChannelCount: [2] });
+		return new t(n, r);
+	}
+	get sampleRate() {
+		return this.context.sampleRate;
+	}
+	get running() {
+		return this.context.state === "running";
+	}
+	resumeOnGesture(e, t) {
+		let n = () => {
+			this.context.resume().then(() => {
+				this.running && (e.removeEventListener("pointerdown", n), e.removeEventListener("keydown", n), t());
+			}).catch(() => {});
+		};
+		e.addEventListener("pointerdown", n), e.addEventListener("keydown", n);
+	}
+	setEnabled(e) {
+		this.enabled = e, e || this.flush();
+	}
+	setVolume(e) {
+		this.gain.gain.value = e;
+	}
+	play(e) {
+		this.enabled && this.running && e.length !== 0 && this.node.port.postMessage(e, [e.buffer]);
+	}
+	flush() {
+		this.node.port.postMessage("flush");
+	}
+	close() {
+		this.enabled = !1;
+		try {
+			this.flush();
+		} catch {}
+		this.context.close().catch(() => {});
+	}
+}, n = 198, r = 157, i = 1024, a = 40, o = 25, s = c("READY.");
+function c(e) {
+	return [...e].map((e) => {
+		let t = e.charCodeAt(0);
+		return t >= 64 && t < 96 ? t - 64 : t;
+	});
+}
+function l(e, t, n) {
+	let r = i + t * a;
+	return n.every((t, n) => (e.bus.ram[r + n] & 127) === t);
+}
+function u(e) {
+	if (!e.bus.kernalVisible || !e.bus.basicVisible || !(e.bus.ram[r] & 128) || e.bus.ram[n] !== 0) return !1;
+	for (let t = 0; t < o; t++) if (l(e, t, s)) return !0;
+	return !1;
+}
+//#endregion
+//#region src/cia/cia.ts
+var d = 0, f = 1, p = 2, m = 3, h = 4, g = 5, _ = 6, v = 7, y = 13, ee = 14, te = 15, ne = 1, re = 2, ie = 128, ae = 1, oe = 8, se = 16, ce = 32, le = 96, ue = 0, de = 64, fe = class {
+	counter = 65535;
+	latch = 65535;
+	control = 0;
+	get running() {
+		return (this.control & ae) !== 0;
+	}
+	setLatchLow(e) {
+		this.latch = this.latch & 65280 | e;
+	}
+	setLatchHigh(e) {
+		this.latch = this.latch & 255 | e << 8, this.running || (this.counter = this.latch);
+	}
+	writeControl(e) {
+		e & se && (this.counter = this.latch), this.control = e & -17;
+	}
+	countDown(e) {
+		if (this.counter -= e, this.counter >= 0) return 0;
+		let t = -this.counter - 1;
+		if (this.control & oe) return this.control &= -2, this.counter = this.latch, 1;
+		let n = this.latch + 1;
+		return this.counter = this.latch - t % n, 1 + Math.floor(t / n);
+	}
+}, pe = class {
+	ports;
+	interrupt = !1;
+	pra = 0;
+	prb = 0;
+	ddra = 0;
+	ddrb = 0;
+	timerA = new fe();
+	timerB = new fe();
+	icrFlags = 0;
+	icrMask = 0;
+	otherRegisters = /* @__PURE__ */ new Uint8Array(16);
+	constructor(e = {}) {
+		this.ports = e;
+	}
+	reset() {
+		this.pra = this.prb = this.ddra = this.ddrb = 0, this.timerA.counter = this.timerA.latch = 65535, this.timerB.counter = this.timerB.latch = 65535, this.timerA.control = this.timerB.control = 0, this.icrFlags = this.icrMask = 0, this.interrupt = !1, this.otherRegisters.fill(0), this.ports.onOutputChange?.();
+	}
+	get portAOutput() {
+		return (this.pra | ~this.ddra) & 255;
+	}
+	get portBOutput() {
+		return (this.prb | ~this.ddrb) & 255;
+	}
+	tick(e) {
+		let t = 0;
+		if (this.timerA.running && !(this.timerA.control & ce) && (t = this.timerA.countDown(e), t && this.raise(ne)), this.timerB.running) {
+			let n = this.timerB.control & le, r = 0;
+			n === ue ? r = e : n & de && (r = t), r && this.timerB.countDown(r) && this.raise(re);
+		}
+	}
+	read(e) {
+		switch (e) {
+			case d: return this.portAOutput & (this.ports.readPortA?.() ?? 255);
+			case f: return this.portBOutput & (this.ports.readPortB?.() ?? 255);
+			case p: return this.ddra;
+			case m: return this.ddrb;
+			case h: return this.timerA.counter & 255;
+			case g: return this.timerA.counter >> 8;
+			case _: return this.timerB.counter & 255;
+			case v: return this.timerB.counter >> 8;
+			case y: {
+				let e = this.icrFlags | (this.interrupt ? ie : 0);
+				return this.icrFlags = 0, this.interrupt = !1, e;
+			}
+			case ee: return this.timerA.control;
+			case te: return this.timerB.control;
+			default: return this.otherRegisters[e];
+		}
+	}
+	write(e, t) {
+		switch (e) {
+			case d:
+				this.pra = t, this.ports.onOutputChange?.();
+				break;
+			case f:
+				this.prb = t, this.ports.onOutputChange?.();
+				break;
+			case p:
+				this.ddra = t, this.ports.onOutputChange?.();
+				break;
+			case m:
+				this.ddrb = t, this.ports.onOutputChange?.();
+				break;
+			case h:
+				this.timerA.setLatchLow(t);
+				break;
+			case g:
+				this.timerA.setLatchHigh(t);
+				break;
+			case _:
+				this.timerB.setLatchLow(t);
+				break;
+			case v:
+				this.timerB.setLatchHigh(t);
+				break;
+			case y:
+				t & ie ? this.icrMask |= t & 31 : this.icrMask &= ~t & 31, this.updateInterrupt();
+				break;
+			case ee:
+				this.timerA.writeControl(t);
+				break;
+			case te:
+				this.timerB.writeControl(t);
+				break;
+			default: this.otherRegisters[e] = t;
+		}
+	}
+	raise(e) {
+		this.icrFlags |= e, this.updateInterrupt();
+	}
+	updateInterrupt() {
+		this.icrFlags & this.icrMask && (this.interrupt = !0);
+	}
+}, me = 1, he = 2, ge = 4, _e = 8, ve = 16, ye = 32, be = 64, xe = 128, Se = 65530, Ce = 65532, we = 65534, Te = 7, Ee = 2, De = 238, b = new Uint8Array([
+	7,
+	6,
+	2,
+	8,
+	3,
+	3,
+	5,
+	5,
+	3,
+	2,
+	2,
+	2,
+	4,
+	4,
+	6,
+	6,
+	2,
+	5,
+	2,
+	8,
+	4,
+	4,
+	6,
+	6,
+	2,
+	4,
+	2,
+	7,
+	4,
+	4,
+	7,
+	7,
+	6,
+	6,
+	2,
+	8,
+	3,
+	3,
+	5,
+	5,
+	4,
+	2,
+	2,
+	2,
+	4,
+	4,
+	6,
+	6,
+	2,
+	5,
+	2,
+	8,
+	4,
+	4,
+	6,
+	6,
+	2,
+	4,
+	2,
+	7,
+	4,
+	4,
+	7,
+	7,
+	6,
+	6,
+	2,
+	8,
+	3,
+	3,
+	5,
+	5,
+	3,
+	2,
+	2,
+	2,
+	3,
+	4,
+	6,
+	6,
+	2,
+	5,
+	2,
+	8,
+	4,
+	4,
+	6,
+	6,
+	2,
+	4,
+	2,
+	7,
+	4,
+	4,
+	7,
+	7,
+	6,
+	6,
+	2,
+	8,
+	3,
+	3,
+	5,
+	5,
+	4,
+	2,
+	2,
+	2,
+	5,
+	4,
+	6,
+	6,
+	2,
+	5,
+	2,
+	8,
+	4,
+	4,
+	6,
+	6,
+	2,
+	4,
+	2,
+	7,
+	4,
+	4,
+	7,
+	7,
+	2,
+	6,
+	2,
+	6,
+	3,
+	3,
+	3,
+	3,
+	2,
+	2,
+	2,
+	2,
+	4,
+	4,
+	4,
+	4,
+	2,
+	6,
+	2,
+	6,
+	4,
+	4,
+	4,
+	4,
+	2,
+	5,
+	2,
+	5,
+	5,
+	5,
+	5,
+	5,
+	2,
+	6,
+	2,
+	6,
+	3,
+	3,
+	3,
+	3,
+	2,
+	2,
+	2,
+	2,
+	4,
+	4,
+	4,
+	4,
+	2,
+	5,
+	2,
+	5,
+	4,
+	4,
+	4,
+	4,
+	2,
+	4,
+	2,
+	4,
+	4,
+	4,
+	4,
+	4,
+	2,
+	6,
+	2,
+	8,
+	3,
+	3,
+	5,
+	5,
+	2,
+	2,
+	2,
+	2,
+	4,
+	4,
+	6,
+	6,
+	2,
+	5,
+	2,
+	8,
+	4,
+	4,
+	6,
+	6,
+	2,
+	4,
+	2,
+	7,
+	4,
+	4,
+	7,
+	7,
+	2,
+	6,
+	2,
+	8,
+	3,
+	3,
+	5,
+	5,
+	2,
+	2,
+	2,
+	2,
+	4,
+	4,
+	6,
+	6,
+	2,
+	5,
+	2,
+	8,
+	4,
+	4,
+	6,
+	6,
+	2,
+	4,
+	2,
+	7,
+	4,
+	4,
+	7,
+	7
+]), Oe = class {
+	bus;
+	a = 0;
+	x = 0;
+	y = 0;
+	sp = 253;
+	pc = 0;
+	flagC = !1;
+	flagZ = !1;
+	flagI = !0;
+	flagD = !1;
+	flagV = !1;
+	flagN = !1;
+	irqLine = !1;
+	totalCycles = 0;
+	jammedAt = -1;
+	nmiPending = !1;
+	extraCycles = 0;
+	opcode = 234;
+	constructor(e) {
+		this.bus = e;
+	}
+	reset() {
+		this.a = 0, this.x = 0, this.y = 0, this.sp = 253, this.flagI = !0, this.flagD = !1, this.nmiPending = !1, this.jammedAt = -1, this.pc = this.read16(Ce);
+	}
+	triggerNmi() {
+		this.nmiPending = !0;
+	}
+	setOverflow() {
+		this.flagV = !0;
+	}
+	get nextStepCycles() {
+		return this.jammedAt >= 0 ? Ee : this.nmiPending || this.irqLine && !this.flagI ? Te : b[this.bus.read(this.pc)];
+	}
+	get accessCycle() {
+		return b[this.opcode] + this.extraCycles - 1;
+	}
+	returnFromSubroutine() {
+		let e = this.pull();
+		this.pc = (e | this.pull() << 8) + 1 & 65535;
+	}
+	get status() {
+		return (this.flagC ? me : 0) | (this.flagZ ? he : 0) | (this.flagI ? ge : 0) | (this.flagD ? _e : 0) | ye | (this.flagV ? be : 0) | (this.flagN ? xe : 0);
+	}
+	set status(e) {
+		this.flagC = (e & me) !== 0, this.flagZ = (e & he) !== 0, this.flagI = (e & ge) !== 0, this.flagD = (e & _e) !== 0, this.flagV = (e & be) !== 0, this.flagN = (e & xe) !== 0;
+	}
+	step() {
+		let e;
+		if (this.jammedAt >= 0) e = Ee;
+		else if (this.nmiPending) this.nmiPending = !1, this.interrupt(Se, !1), e = Te;
+		else if (this.irqLine && !this.flagI) this.interrupt(we, !1), e = Te;
+		else {
+			this.extraCycles = 0;
+			let t = this.fetch();
+			this.opcode = t, this.execute(t) ? e = b[t] + this.extraCycles : (this.pc = this.pc - 1 & 65535, this.jammedAt = this.pc, e = Ee);
+		}
+		return this.totalCycles += e, e;
+	}
+	read16(e) {
+		return this.bus.read(e) | this.bus.read(e + 1 & 65535) << 8;
+	}
+	fetch() {
+		let e = this.bus.read(this.pc);
+		return this.pc = this.pc + 1 & 65535, e;
+	}
+	fetch16() {
+		return this.fetch() | this.fetch() << 8;
+	}
+	push(e) {
+		this.bus.write(256 | this.sp, e), this.sp = this.sp - 1 & 255;
+	}
+	pull() {
+		return this.sp = this.sp + 1 & 255, this.bus.read(256 | this.sp);
+	}
+	interrupt(e, t) {
+		this.push(this.pc >> 8), this.push(this.pc & 255), this.push(this.status | (t ? ve : 0)), this.flagI = !0, this.pc = this.read16(e);
+	}
+	zp() {
+		return this.fetch();
+	}
+	zpX() {
+		return this.fetch() + this.x & 255;
+	}
+	zpY() {
+		return this.fetch() + this.y & 255;
+	}
+	abs() {
+		return this.fetch16();
+	}
+	indexed(e, t, n) {
+		let r = e + t & 65535;
+		return n && (r & 65280) != (e & 65280) && this.extraCycles++, r;
+	}
+	absX(e) {
+		return this.indexed(this.fetch16(), this.x, e);
+	}
+	absY(e) {
+		return this.indexed(this.fetch16(), this.y, e);
+	}
+	indX() {
+		let e = this.fetch() + this.x & 255;
+		return this.bus.read(e) | this.bus.read(e + 1 & 255) << 8;
+	}
+	indY(e) {
+		let t = this.fetch(), n = this.bus.read(t) | this.bus.read(t + 1 & 255) << 8;
+		return this.indexed(n, this.y, e);
+	}
+	setNZ(e) {
+		return this.flagZ = e === 0, this.flagN = !!(e & 128), e;
+	}
+	adc(e) {
+		let t = +!!this.flagC;
+		if (this.flagD) {
+			let n = (this.a & 15) + (e & 15) + t;
+			n > 9 && (n += 6);
+			let r = n <= 15 ? (n & 15) + (this.a & 240) + (e & 240) : (n & 15) + (this.a & 240) + (e & 240) + 16;
+			this.flagZ = !(this.a + e + t & 255), this.flagN = !!(r & 128), this.flagV = !!((this.a ^ r) & 128) && !((this.a ^ e) & 128), (r & 496) > 144 && (r += 96), this.flagC = (r & 4080) > 240, this.a = r & 255;
+		} else {
+			let n = this.a + e + t;
+			this.flagV = !!(~(this.a ^ e) & (this.a ^ n) & 128), this.flagC = n > 255, this.a = this.setNZ(n & 255);
+		}
+	}
+	sbc(e) {
+		let t = +!this.flagC, n = this.a - e - t;
+		if (this.flagV = !!((this.a ^ e) & (this.a ^ n) & 128), this.flagC = n >= 0, this.setNZ(n & 255), this.flagD) {
+			let n = (this.a & 15) - (e & 15) - t, r = n & 16 ? n - 6 & 15 | (this.a & 240) - (e & 240) - 16 : n & 15 | (this.a & 240) - (e & 240);
+			r & 256 && (r -= 96), this.a = r & 255;
+		} else this.a = n & 255;
+	}
+	compare(e, t) {
+		let n = e - t;
+		this.flagC = n >= 0, this.setNZ(n & 255);
+	}
+	bit(e) {
+		this.flagZ = (this.a & e) === 0, this.flagN = !!(e & 128), this.flagV = !!(e & 64);
+	}
+	asl(e) {
+		return this.flagC = !!(e & 128), this.setNZ(e << 1 & 255);
+	}
+	lsr(e) {
+		return this.flagC = !!(e & 1), this.setNZ(e >> 1);
+	}
+	rol(e) {
+		let t = (e << 1 | !!this.flagC) & 255;
+		return this.flagC = !!(e & 128), this.setNZ(t);
+	}
+	ror(e) {
+		let t = e >> 1 | (this.flagC ? 128 : 0);
+		return this.flagC = !!(e & 1), this.setNZ(t);
+	}
+	rmw(e, t) {
+		let n = this.bus.read(e);
+		this.bus.write(e, n), this.bus.write(e, t(n));
+	}
+	branch(e) {
+		let t = this.fetch();
+		if (!e) return;
+		let n = this.pc + (t < 128 ? t : t - 256) & 65535;
+		this.extraCycles += (n & 65280) == (this.pc & 65280) ? 1 : 2, this.pc = n;
+	}
+	aslOp = (e) => this.asl(e);
+	lsrOp = (e) => this.lsr(e);
+	rolOp = (e) => this.rol(e);
+	rorOp = (e) => this.ror(e);
+	incOp = (e) => this.setNZ(e + 1 & 255);
+	decOp = (e) => this.setNZ(e - 1 & 255);
+	sloOp = (e) => {
+		let t = this.asl(e);
+		return this.a = this.setNZ(this.a | t), t;
+	};
+	rlaOp = (e) => {
+		let t = this.rol(e);
+		return this.a = this.setNZ(this.a & t), t;
+	};
+	sreOp = (e) => {
+		let t = this.lsr(e);
+		return this.a = this.setNZ(this.a ^ t), t;
+	};
+	rraOp = (e) => {
+		let t = this.ror(e);
+		return this.adc(t), t;
+	};
+	dcpOp = (e) => {
+		let t = e - 1 & 255;
+		return this.compare(this.a, t), t;
+	};
+	iscOp = (e) => {
+		let t = e + 1 & 255;
+		return this.sbc(t), t;
+	};
+	lax(e) {
+		this.a = this.x = this.setNZ(e);
+	}
+	arr(e) {
+		let t = this.a & e, n = this.flagC ? 128 : 0, r = t >> 1 | n;
+		this.flagD ? (this.flagN = n !== 0, this.flagZ = r === 0, this.flagV = !!((t ^ r) & 64), (t & 15) + (t & 1) > 5 && (r = r & 240 | r + 6 & 15), this.flagC = (t + (t & 16) & 496) > 80, this.flagC && (r += 96)) : (this.setNZ(r), this.flagC = !!(r & 64), this.flagV = !!((r >> 6 ^ r >> 5) & 1)), this.a = r & 255;
+	}
+	storeAndHigh(e, t, n) {
+		let r = n & (e >> 8) + 1 & 255, i = e + t & 65535;
+		(e & 255) + t > 255 && (i = i & 255 | r << 8), this.bus.write(i, r);
+	}
+	indirectBaseY() {
+		let e = this.fetch();
+		return this.bus.read(e) | this.bus.read(e + 1 & 255) << 8;
+	}
+	execute(e) {
+		let t = this.bus;
+		switch (e) {
+			case 9:
+				this.a = this.setNZ(this.a | this.fetch());
+				break;
+			case 5:
+				this.a = this.setNZ(this.a | t.read(this.zp()));
+				break;
+			case 21:
+				this.a = this.setNZ(this.a | t.read(this.zpX()));
+				break;
+			case 13:
+				this.a = this.setNZ(this.a | t.read(this.abs()));
+				break;
+			case 29:
+				this.a = this.setNZ(this.a | t.read(this.absX(!0)));
+				break;
+			case 25:
+				this.a = this.setNZ(this.a | t.read(this.absY(!0)));
+				break;
+			case 1:
+				this.a = this.setNZ(this.a | t.read(this.indX()));
+				break;
+			case 17:
+				this.a = this.setNZ(this.a | t.read(this.indY(!0)));
+				break;
+			case 41:
+				this.a = this.setNZ(this.a & this.fetch());
+				break;
+			case 37:
+				this.a = this.setNZ(this.a & t.read(this.zp()));
+				break;
+			case 53:
+				this.a = this.setNZ(this.a & t.read(this.zpX()));
+				break;
+			case 45:
+				this.a = this.setNZ(this.a & t.read(this.abs()));
+				break;
+			case 61:
+				this.a = this.setNZ(this.a & t.read(this.absX(!0)));
+				break;
+			case 57:
+				this.a = this.setNZ(this.a & t.read(this.absY(!0)));
+				break;
+			case 33:
+				this.a = this.setNZ(this.a & t.read(this.indX()));
+				break;
+			case 49:
+				this.a = this.setNZ(this.a & t.read(this.indY(!0)));
+				break;
+			case 73:
+				this.a = this.setNZ(this.a ^ this.fetch());
+				break;
+			case 69:
+				this.a = this.setNZ(this.a ^ t.read(this.zp()));
+				break;
+			case 85:
+				this.a = this.setNZ(this.a ^ t.read(this.zpX()));
+				break;
+			case 77:
+				this.a = this.setNZ(this.a ^ t.read(this.abs()));
+				break;
+			case 93:
+				this.a = this.setNZ(this.a ^ t.read(this.absX(!0)));
+				break;
+			case 89:
+				this.a = this.setNZ(this.a ^ t.read(this.absY(!0)));
+				break;
+			case 65:
+				this.a = this.setNZ(this.a ^ t.read(this.indX()));
+				break;
+			case 81:
+				this.a = this.setNZ(this.a ^ t.read(this.indY(!0)));
+				break;
+			case 105:
+				this.adc(this.fetch());
+				break;
+			case 101:
+				this.adc(t.read(this.zp()));
+				break;
+			case 117:
+				this.adc(t.read(this.zpX()));
+				break;
+			case 109:
+				this.adc(t.read(this.abs()));
+				break;
+			case 125:
+				this.adc(t.read(this.absX(!0)));
+				break;
+			case 121:
+				this.adc(t.read(this.absY(!0)));
+				break;
+			case 97:
+				this.adc(t.read(this.indX()));
+				break;
+			case 113:
+				this.adc(t.read(this.indY(!0)));
+				break;
+			case 233:
+				this.sbc(this.fetch());
+				break;
+			case 229:
+				this.sbc(t.read(this.zp()));
+				break;
+			case 245:
+				this.sbc(t.read(this.zpX()));
+				break;
+			case 237:
+				this.sbc(t.read(this.abs()));
+				break;
+			case 253:
+				this.sbc(t.read(this.absX(!0)));
+				break;
+			case 249:
+				this.sbc(t.read(this.absY(!0)));
+				break;
+			case 225:
+				this.sbc(t.read(this.indX()));
+				break;
+			case 241:
+				this.sbc(t.read(this.indY(!0)));
+				break;
+			case 201:
+				this.compare(this.a, this.fetch());
+				break;
+			case 197:
+				this.compare(this.a, t.read(this.zp()));
+				break;
+			case 213:
+				this.compare(this.a, t.read(this.zpX()));
+				break;
+			case 205:
+				this.compare(this.a, t.read(this.abs()));
+				break;
+			case 221:
+				this.compare(this.a, t.read(this.absX(!0)));
+				break;
+			case 217:
+				this.compare(this.a, t.read(this.absY(!0)));
+				break;
+			case 193:
+				this.compare(this.a, t.read(this.indX()));
+				break;
+			case 209:
+				this.compare(this.a, t.read(this.indY(!0)));
+				break;
+			case 224:
+				this.compare(this.x, this.fetch());
+				break;
+			case 228:
+				this.compare(this.x, t.read(this.zp()));
+				break;
+			case 236:
+				this.compare(this.x, t.read(this.abs()));
+				break;
+			case 192:
+				this.compare(this.y, this.fetch());
+				break;
+			case 196:
+				this.compare(this.y, t.read(this.zp()));
+				break;
+			case 204:
+				this.compare(this.y, t.read(this.abs()));
+				break;
+			case 36:
+				this.bit(t.read(this.zp()));
+				break;
+			case 44:
+				this.bit(t.read(this.abs()));
+				break;
+			case 169:
+				this.a = this.setNZ(this.fetch());
+				break;
+			case 165:
+				this.a = this.setNZ(t.read(this.zp()));
+				break;
+			case 181:
+				this.a = this.setNZ(t.read(this.zpX()));
+				break;
+			case 173:
+				this.a = this.setNZ(t.read(this.abs()));
+				break;
+			case 189:
+				this.a = this.setNZ(t.read(this.absX(!0)));
+				break;
+			case 185:
+				this.a = this.setNZ(t.read(this.absY(!0)));
+				break;
+			case 161:
+				this.a = this.setNZ(t.read(this.indX()));
+				break;
+			case 177:
+				this.a = this.setNZ(t.read(this.indY(!0)));
+				break;
+			case 162:
+				this.x = this.setNZ(this.fetch());
+				break;
+			case 166:
+				this.x = this.setNZ(t.read(this.zp()));
+				break;
+			case 182:
+				this.x = this.setNZ(t.read(this.zpY()));
+				break;
+			case 174:
+				this.x = this.setNZ(t.read(this.abs()));
+				break;
+			case 190:
+				this.x = this.setNZ(t.read(this.absY(!0)));
+				break;
+			case 160:
+				this.y = this.setNZ(this.fetch());
+				break;
+			case 164:
+				this.y = this.setNZ(t.read(this.zp()));
+				break;
+			case 180:
+				this.y = this.setNZ(t.read(this.zpX()));
+				break;
+			case 172:
+				this.y = this.setNZ(t.read(this.abs()));
+				break;
+			case 188:
+				this.y = this.setNZ(t.read(this.absX(!0)));
+				break;
+			case 133:
+				t.write(this.zp(), this.a);
+				break;
+			case 149:
+				t.write(this.zpX(), this.a);
+				break;
+			case 141:
+				t.write(this.abs(), this.a);
+				break;
+			case 157:
+				t.write(this.absX(!1), this.a);
+				break;
+			case 153:
+				t.write(this.absY(!1), this.a);
+				break;
+			case 129:
+				t.write(this.indX(), this.a);
+				break;
+			case 145:
+				t.write(this.indY(!1), this.a);
+				break;
+			case 134:
+				t.write(this.zp(), this.x);
+				break;
+			case 150:
+				t.write(this.zpY(), this.x);
+				break;
+			case 142:
+				t.write(this.abs(), this.x);
+				break;
+			case 132:
+				t.write(this.zp(), this.y);
+				break;
+			case 148:
+				t.write(this.zpX(), this.y);
+				break;
+			case 140:
+				t.write(this.abs(), this.y);
+				break;
+			case 10:
+				this.a = this.asl(this.a);
+				break;
+			case 6:
+				this.rmw(this.zp(), this.aslOp);
+				break;
+			case 22:
+				this.rmw(this.zpX(), this.aslOp);
+				break;
+			case 14:
+				this.rmw(this.abs(), this.aslOp);
+				break;
+			case 30:
+				this.rmw(this.absX(!1), this.aslOp);
+				break;
+			case 74:
+				this.a = this.lsr(this.a);
+				break;
+			case 70:
+				this.rmw(this.zp(), this.lsrOp);
+				break;
+			case 86:
+				this.rmw(this.zpX(), this.lsrOp);
+				break;
+			case 78:
+				this.rmw(this.abs(), this.lsrOp);
+				break;
+			case 94:
+				this.rmw(this.absX(!1), this.lsrOp);
+				break;
+			case 42:
+				this.a = this.rol(this.a);
+				break;
+			case 38:
+				this.rmw(this.zp(), this.rolOp);
+				break;
+			case 54:
+				this.rmw(this.zpX(), this.rolOp);
+				break;
+			case 46:
+				this.rmw(this.abs(), this.rolOp);
+				break;
+			case 62:
+				this.rmw(this.absX(!1), this.rolOp);
+				break;
+			case 106:
+				this.a = this.ror(this.a);
+				break;
+			case 102:
+				this.rmw(this.zp(), this.rorOp);
+				break;
+			case 118:
+				this.rmw(this.zpX(), this.rorOp);
+				break;
+			case 110:
+				this.rmw(this.abs(), this.rorOp);
+				break;
+			case 126:
+				this.rmw(this.absX(!1), this.rorOp);
+				break;
+			case 230:
+				this.rmw(this.zp(), this.incOp);
+				break;
+			case 246:
+				this.rmw(this.zpX(), this.incOp);
+				break;
+			case 238:
+				this.rmw(this.abs(), this.incOp);
+				break;
+			case 254:
+				this.rmw(this.absX(!1), this.incOp);
+				break;
+			case 198:
+				this.rmw(this.zp(), this.decOp);
+				break;
+			case 214:
+				this.rmw(this.zpX(), this.decOp);
+				break;
+			case 206:
+				this.rmw(this.abs(), this.decOp);
+				break;
+			case 222:
+				this.rmw(this.absX(!1), this.decOp);
+				break;
+			case 232:
+				this.x = this.setNZ(this.x + 1 & 255);
+				break;
+			case 202:
+				this.x = this.setNZ(this.x - 1 & 255);
+				break;
+			case 200:
+				this.y = this.setNZ(this.y + 1 & 255);
+				break;
+			case 136:
+				this.y = this.setNZ(this.y - 1 & 255);
+				break;
+			case 170:
+				this.x = this.setNZ(this.a);
+				break;
+			case 138:
+				this.a = this.setNZ(this.x);
+				break;
+			case 168:
+				this.y = this.setNZ(this.a);
+				break;
+			case 152:
+				this.a = this.setNZ(this.y);
+				break;
+			case 186:
+				this.x = this.setNZ(this.sp);
+				break;
+			case 154:
+				this.sp = this.x;
+				break;
+			case 72:
+				this.push(this.a);
+				break;
+			case 104:
+				this.a = this.setNZ(this.pull());
+				break;
+			case 8:
+				this.push(this.status | ve);
+				break;
+			case 40:
+				this.status = this.pull();
+				break;
+			case 24:
+				this.flagC = !1;
+				break;
+			case 56:
+				this.flagC = !0;
+				break;
+			case 88:
+				this.flagI = !1;
+				break;
+			case 120:
+				this.flagI = !0;
+				break;
+			case 184:
+				this.flagV = !1;
+				break;
+			case 216:
+				this.flagD = !1;
+				break;
+			case 248:
+				this.flagD = !0;
+				break;
+			case 16:
+				this.branch(!this.flagN);
+				break;
+			case 48:
+				this.branch(this.flagN);
+				break;
+			case 80:
+				this.branch(!this.flagV);
+				break;
+			case 112:
+				this.branch(this.flagV);
+				break;
+			case 144:
+				this.branch(!this.flagC);
+				break;
+			case 176:
+				this.branch(this.flagC);
+				break;
+			case 208:
+				this.branch(!this.flagZ);
+				break;
+			case 240:
+				this.branch(this.flagZ);
+				break;
+			case 76:
+				this.pc = this.fetch16();
+				break;
+			case 108: {
+				let e = this.fetch16(), n = e & 65280 | e + 1 & 255;
+				this.pc = t.read(e) | t.read(n) << 8;
+				break;
+			}
+			case 32: {
+				let e = this.fetch16(), t = this.pc - 1 & 65535;
+				this.push(t >> 8), this.push(t & 255), this.pc = e;
+				break;
+			}
+			case 96: {
+				let e = this.pull();
+				this.pc = (e | this.pull() << 8) + 1 & 65535;
+				break;
+			}
+			case 64: {
+				this.status = this.pull();
+				let e = this.pull();
+				this.pc = e | this.pull() << 8;
+				break;
+			}
+			case 0:
+				this.pc = this.pc + 1 & 65535, this.interrupt(we, !0);
+				break;
+			case 234: break;
+			case 26:
+			case 58:
+			case 90:
+			case 122:
+			case 218:
+			case 250: break;
+			case 128:
+			case 130:
+			case 137:
+			case 194:
+			case 226:
+				this.fetch();
+				break;
+			case 4:
+			case 68:
+			case 100:
+				t.read(this.zp());
+				break;
+			case 20:
+			case 52:
+			case 84:
+			case 116:
+			case 212:
+			case 244:
+				t.read(this.zpX());
+				break;
+			case 12:
+				t.read(this.abs());
+				break;
+			case 28:
+			case 60:
+			case 92:
+			case 124:
+			case 220:
+			case 252:
+				t.read(this.absX(!0));
+				break;
+			case 7:
+				this.rmw(this.zp(), this.sloOp);
+				break;
+			case 23:
+				this.rmw(this.zpX(), this.sloOp);
+				break;
+			case 15:
+				this.rmw(this.abs(), this.sloOp);
+				break;
+			case 31:
+				this.rmw(this.absX(!1), this.sloOp);
+				break;
+			case 27:
+				this.rmw(this.absY(!1), this.sloOp);
+				break;
+			case 3:
+				this.rmw(this.indX(), this.sloOp);
+				break;
+			case 19:
+				this.rmw(this.indY(!1), this.sloOp);
+				break;
+			case 39:
+				this.rmw(this.zp(), this.rlaOp);
+				break;
+			case 55:
+				this.rmw(this.zpX(), this.rlaOp);
+				break;
+			case 47:
+				this.rmw(this.abs(), this.rlaOp);
+				break;
+			case 63:
+				this.rmw(this.absX(!1), this.rlaOp);
+				break;
+			case 59:
+				this.rmw(this.absY(!1), this.rlaOp);
+				break;
+			case 35:
+				this.rmw(this.indX(), this.rlaOp);
+				break;
+			case 51:
+				this.rmw(this.indY(!1), this.rlaOp);
+				break;
+			case 71:
+				this.rmw(this.zp(), this.sreOp);
+				break;
+			case 87:
+				this.rmw(this.zpX(), this.sreOp);
+				break;
+			case 79:
+				this.rmw(this.abs(), this.sreOp);
+				break;
+			case 95:
+				this.rmw(this.absX(!1), this.sreOp);
+				break;
+			case 91:
+				this.rmw(this.absY(!1), this.sreOp);
+				break;
+			case 67:
+				this.rmw(this.indX(), this.sreOp);
+				break;
+			case 83:
+				this.rmw(this.indY(!1), this.sreOp);
+				break;
+			case 103:
+				this.rmw(this.zp(), this.rraOp);
+				break;
+			case 119:
+				this.rmw(this.zpX(), this.rraOp);
+				break;
+			case 111:
+				this.rmw(this.abs(), this.rraOp);
+				break;
+			case 127:
+				this.rmw(this.absX(!1), this.rraOp);
+				break;
+			case 123:
+				this.rmw(this.absY(!1), this.rraOp);
+				break;
+			case 99:
+				this.rmw(this.indX(), this.rraOp);
+				break;
+			case 115:
+				this.rmw(this.indY(!1), this.rraOp);
+				break;
+			case 135:
+				t.write(this.zp(), this.a & this.x);
+				break;
+			case 151:
+				t.write(this.zpY(), this.a & this.x);
+				break;
+			case 143:
+				t.write(this.abs(), this.a & this.x);
+				break;
+			case 131:
+				t.write(this.indX(), this.a & this.x);
+				break;
+			case 167:
+				this.lax(t.read(this.zp()));
+				break;
+			case 183:
+				this.lax(t.read(this.zpY()));
+				break;
+			case 175:
+				this.lax(t.read(this.abs()));
+				break;
+			case 191:
+				this.lax(t.read(this.absY(!0)));
+				break;
+			case 163:
+				this.lax(t.read(this.indX()));
+				break;
+			case 179:
+				this.lax(t.read(this.indY(!0)));
+				break;
+			case 199:
+				this.rmw(this.zp(), this.dcpOp);
+				break;
+			case 215:
+				this.rmw(this.zpX(), this.dcpOp);
+				break;
+			case 207:
+				this.rmw(this.abs(), this.dcpOp);
+				break;
+			case 223:
+				this.rmw(this.absX(!1), this.dcpOp);
+				break;
+			case 219:
+				this.rmw(this.absY(!1), this.dcpOp);
+				break;
+			case 195:
+				this.rmw(this.indX(), this.dcpOp);
+				break;
+			case 211:
+				this.rmw(this.indY(!1), this.dcpOp);
+				break;
+			case 231:
+				this.rmw(this.zp(), this.iscOp);
+				break;
+			case 247:
+				this.rmw(this.zpX(), this.iscOp);
+				break;
+			case 239:
+				this.rmw(this.abs(), this.iscOp);
+				break;
+			case 255:
+				this.rmw(this.absX(!1), this.iscOp);
+				break;
+			case 251:
+				this.rmw(this.absY(!1), this.iscOp);
+				break;
+			case 227:
+				this.rmw(this.indX(), this.iscOp);
+				break;
+			case 243:
+				this.rmw(this.indY(!1), this.iscOp);
+				break;
+			case 11:
+			case 43:
+				this.a = this.setNZ(this.a & this.fetch()), this.flagC = this.flagN;
+				break;
+			case 75:
+				this.a = this.lsr(this.a & this.fetch());
+				break;
+			case 107:
+				this.arr(this.fetch());
+				break;
+			case 203: {
+				let e = (this.a & this.x) - this.fetch();
+				this.flagC = e >= 0, this.x = this.setNZ(e & 255);
+				break;
+			}
+			case 235:
+				this.sbc(this.fetch());
+				break;
+			case 139:
+				this.a = this.setNZ((this.a | De) & this.x & this.fetch());
+				break;
+			case 171:
+				this.lax((this.a | De) & this.fetch());
+				break;
+			case 187: {
+				let e = t.read(this.absY(!0)) & this.sp;
+				this.a = this.x = this.sp = this.setNZ(e);
+				break;
+			}
+			case 159:
+				this.storeAndHigh(this.fetch16(), this.y, this.a & this.x);
+				break;
+			case 147:
+				this.storeAndHigh(this.indirectBaseY(), this.y, this.a & this.x);
+				break;
+			case 158:
+				this.storeAndHigh(this.fetch16(), this.y, this.x);
+				break;
+			case 156:
+				this.storeAndHigh(this.fetch16(), this.x, this.y);
+				break;
+			case 155:
+				this.sp = this.a & this.x, this.storeAndHigh(this.fetch16(), this.y, this.sp);
+				break;
+			default: return !1;
+		}
+		return !0;
+	}
+}, ke = 13, Ae = [
+	"DEL",
+	"SEQ",
+	"PRG",
+	"USR",
+	"REL"
+];
+function je(e) {
+	let t = e.length;
+	for (; t > 0 && e[t - 1] === 160;) t--;
+	return e.slice(0, t);
+}
+function x(e) {
+	return Uint8Array.from(e.toUpperCase(), (e) => {
+		let t = e.charCodeAt(0);
+		return t === ke || t >= 32 && t < 91 ? t : 63;
+	});
+}
+//#endregion
+//#region src/disk/d64.ts
+var S = 18, Me = 0, Ne = 1, Pe = 32, Fe = 144, Ie = 162, Le = 16, Re = 802, ze = /* @__PURE__ */ new Map([
+	[174848, 35],
+	[175531, 35],
+	[196608, 40],
+	[197376, 40]
+]);
+function Be(e) {
+	return e <= 17 ? 21 : e <= 24 ? 19 : e <= 30 ? 18 : 17;
+}
+var C = class {
+	data;
+	tracks;
+	trackOffsets = [];
+	static isD64Size(e) {
+		return ze.has(e);
+	}
+	constructor(e) {
+		this.data = e;
+		let t = ze.get(e.length);
+		if (t === void 0) throw Error(`Not a D64 image (${e.length} bytes)`);
+		this.tracks = t;
+		let n = 0;
+		for (let e = 1; e <= t; e++) this.trackOffsets[e] = n, n += Be(e) * 256;
+	}
+	get name() {
+		return je(this.requireSector(S, Me).slice(Fe, 160));
+	}
+	get id() {
+		return this.requireSector(S, Me).slice(Ie, 167);
+	}
+	get bytes() {
+		return this.data.slice();
+	}
+	writeSector(e, t, n) {
+		e < 1 || e > this.tracks || t < 0 || t >= Be(e) || this.data.set(n.subarray(0, 256), this.trackOffsets[e] + t * 256);
+	}
+	get freeBlocks() {
+		let e = this.requireSector(S, Me), t = 0;
+		for (let n = 1; n <= Math.min(this.tracks, 35); n++) n !== S && (t += e[4 * n]);
+		return t;
+	}
+	readSector(e, t) {
+		if (e < 1 || e > this.tracks || t < 0 || t >= Be(e)) return null;
+		let n = this.trackOffsets[e] + t * 256;
+		return this.data.slice(n, n + 256);
+	}
+	files() {
+		let e = [];
+		for (let t of this.chain(S, Ne)) for (let n = 0; n < 256; n += Pe) {
+			let r = t[n + 2];
+			r !== 0 && e.push({
+				type: r,
+				track: t[n + 3],
+				sector: t[n + 4],
+				name: je(t.slice(n + 5, n + 5 + Le)),
+				blocks: t[n + 30] | t[n + 31] << 8
+			});
+		}
+		return e;
+	}
+	readFile(e) {
+		let t = [], n = 0;
+		for (let r of this.chain(e.track, e.sector)) {
+			let e = r[0] === 0 ? Math.max(r[1] + 1, 2) : 256, i = r.subarray(2, e);
+			t.push(i), n += i.length;
+		}
+		let r = new Uint8Array(n), i = 0;
+		for (let e of t) r.set(e, i), i += e.length;
+		return r;
+	}
+	*chain(e, t) {
+		for (let n = 0; e !== 0 && n < Re; n++) {
+			let n = this.readSector(e, t);
+			if (!n) return;
+			yield n, e = n[0], t = n[1];
+		}
+	}
+	requireSector(e, t) {
+		let n = this.readSector(e, t);
+		if (!n) throw Error(`Sector ${e}/${t} is missing`);
+		return n;
+	}
+}, Ve = 174848, He = 256, w = 254, T = 18, Ue = 130;
+function E(e) {
+	return e <= 17 ? 21 : e <= 24 ? 19 : e <= 30 ? 18 : 17;
+}
+function We(e, t) {
+	let n = 0;
+	for (let t = 1; t < e; t++) n += E(t) * He;
+	return n + t * He;
+}
+function Ge(e, t, n) {
+	e.fill(160, t, t + 16), e.set((typeof n == "string" ? x(n) : n).subarray(0, 16), t);
+}
+function Ke(e) {
+	if (e instanceof C) return e;
+	let t = e.files().map((t) => ({
+		name: t.name,
+		data: e.readFile(t),
+		type: t.type
+	}));
+	return new C(qe(e.name, "PR 2A", t));
+}
+function qe(e, t, n) {
+	let r = new Uint8Array(Ve), i = We(T, 0);
+	r[i] = T, r[i + 1] = 1, r[i + 2] = 65;
+	for (let e = 1; e <= 35; e++) {
+		let t = i + 4 * e;
+		r[t] = E(e);
+		for (let n = 0; n < E(e); n++) r[t + 1 + (n >> 3)] |= 1 << (n & 7);
+	}
+	let a = (e, t) => {
+		let n = i + 4 * e;
+		r[n + 1 + (t >> 3)] &= ~(1 << (t & 7)), r[n]--;
+	};
+	Ge(r, i + 144, e), r.fill(160, i + 160, i + 171), r.set(x(t), i + 162), r[i + 164] = 160, a(T, 0);
+	let o = 1, s = 0, c = () => {
+		if (o > 35) throw Error("Files do not fit on a D64");
+		let e = {
+			track: o,
+			sector: s
+		};
+		return a(o, s), ++s === E(o) && (s = 0, o = o + 1 === T ? o + 2 : o + 1), e;
+	}, l = Math.max(1, Math.ceil(n.length / 8)), u = (e) => We(T, 1 + e * 3);
+	for (let e = 0; e < l; e++) {
+		let t = u(e), n = e === l - 1;
+		r[t] = n ? 0 : T, r[t + 1] = n ? 255 : 1 + (e + 1) * 3, a(T, 1 + e * 3);
+	}
+	return n.forEach((e, t) => {
+		let n = Math.max(1, Math.ceil(e.data.length / w)), i = Array.from({ length: n }, c);
+		i.forEach((t, n) => {
+			let a = We(t.track, t.sector), o = e.data.subarray(n * w, (n + 1) * w);
+			r.set(o, a + 2);
+			let s = i[n + 1];
+			r[a] = s ? s.track : 0, r[a + 1] = s ? s.sector : o.length + 1;
+		});
+		let a = u(Math.floor(t / 8)) + t % 8 * 32;
+		r[a + 2] = e.type ?? Ue, r[a + 3] = i[0].track, r[a + 4] = i[0].sector, Ge(r, a + 5, e.name), r[a + 30] = n & 255, r[a + 31] = n >> 8;
+	}), r;
+}
+//#endregion
+//#region src/disk/iec-traps.ts
+var Je = 144, Ye = 64, Xe = 128, Ze = 57344, Qe = 76, $e = 40, et = {
+	second: 65427,
+	tksa: 65430,
+	acptr: 65445,
+	ciout: 65448,
+	untlk: 65451,
+	unlsn: 65454,
+	listen: 65457,
+	talk: 65460
+}, tt = class {
+	cpu;
+	bus;
+	drive;
+	handlers = /* @__PURE__ */ new Map();
+	isTrapAddress = /* @__PURE__ */ new Uint8Array(65536);
+	driveAddressed = !1;
+	constructor(e, t, n, r) {
+		this.cpu = e, this.bus = t, this.drive = n;
+		let i = {
+			listen: () => this.address(() => this.drive.listen()),
+			talk: () => this.address(() => this.drive.talk()),
+			second: () => this.driveAddressed && this.drive.secondaryAfterListen(this.cpu.a),
+			tksa: () => this.driveAddressed && this.drive.secondaryAfterTalk(this.cpu.a),
+			ciout: () => this.driveAddressed && this.drive.receive(this.cpu.a),
+			acptr: () => this.receiveByte(),
+			unlsn: () => this.drive.unlisten(),
+			untlk: () => this.drive.untalk()
+		};
+		for (let [e, t] of Object.entries(et)) {
+			let n = t - Ze;
+			if (r[n] !== Qe) continue;
+			let a = r[n + 1] | r[n + 2] << 8;
+			this.handlers.set(a, i[e]), this.isTrapAddress[a] = 1;
+		}
+	}
+	shouldTrap(e) {
+		return this.isTrapAddress[e] === 1 && this.bus.kernalVisible;
+	}
+	run(e) {
+		return this.handlers.get(e)?.(), this.cpu.flagC = !1, this.cpu.returnFromSubroutine(), $e;
+	}
+	address(e) {
+		this.driveAddressed = (this.cpu.a & 31) === this.drive.deviceNumber, this.driveAddressed ? e() : this.setStatus(Xe);
+	}
+	receiveByte() {
+		let e = this.driveAddressed ? this.drive.send() : null;
+		e ? (this.cpu.a = e.value, this.cpu.flagZ = e.value === 0, this.cpu.flagN = !!(e.value & 128), e.eoi && this.setStatus(Ye)) : (this.cpu.a = 0, this.setStatus(66));
+	}
+	setStatus(e) {
+		this.bus.ram[Je] |= e;
+	}
+}, D = 15, nt = 0, rt = 1, it = 41, at = 96, ot = 224, st = 240, ct = 13, O = 34, k = 32, lt = 18, ut = "CBM DOS V2.6 1541", dt = "345678CDEFGH", ft = 1280, pt = {
+	0: " OK",
+	20: "READ ERROR",
+	26: "WRITE PROTECT ON",
+	31: "SYNTAX ERROR",
+	62: "FILE NOT FOUND",
+	70: "NO CHANNEL",
+	66: "ILLEGAL TRACK OR SECTOR",
+	74: "DRIVE NOT READY",
+	73: ut
+}, mt = (e) => String(e).padStart(2, "0"), ht = class {
+	deviceNumber;
+	media = null;
+	onUnsupported = () => {};
+	channels = /* @__PURE__ */ new Map();
+	listening = !1;
+	talking = !1;
+	listenSecondary = -1;
+	talkChannel = -1;
+	incoming = [];
+	statusMessage = /* @__PURE__ */ new Uint8Array();
+	memoryReadReply = null;
+	constructor(e = 8) {
+		this.deviceNumber = e, this.reset();
+	}
+	reset() {
+		this.channels.clear(), this.listening = this.talking = !1, this.listenSecondary = this.talkChannel = -1, this.incoming = [], this.memoryReadReply = null, this.setStatus(73);
+	}
+	insert(e) {
+		this.media = e, this.channels.clear(), this.setStatus(0);
+	}
+	listen() {
+		this.listening = !0, this.talking = !1, this.listenSecondary = -1, this.incoming = [];
+	}
+	talk() {
+		this.talking = !0, this.listening = !1, this.talkChannel = -1;
+	}
+	secondaryAfterListen(e) {
+		let t = e & 15;
+		switch (e & 240) {
+			case ot:
+				this.close(t), this.listenSecondary = -1;
+				break;
+			case st:
+			case at: this.listenSecondary = e, this.incoming = [];
+		}
+	}
+	secondaryAfterTalk(e) {
+		this.talkChannel = e & 15;
+	}
+	receive(e) {
+		this.listening && this.listenSecondary >= 0 && this.incoming.length < 256 && this.incoming.push(e);
+	}
+	send() {
+		if (!this.talking || this.talkChannel < 0) return null;
+		if (this.talkChannel === D) return this.sendStatusByte();
+		let e = this.channels.get(this.talkChannel);
+		if (!e || e.data.length === 0) return null;
+		if (e.isBuffer) {
+			let t = e.data[e.position], n = e.position === 255;
+			return e.position = e.position + 1 & 255, {
+				value: t,
+				eoi: n
+			};
+		}
+		return e.position >= e.data.length ? null : {
+			value: e.data[e.position++],
+			eoi: e.position === e.data.length
+		};
+	}
+	unlisten() {
+		if (this.listening && this.listenSecondary >= 0) {
+			let e = this.listenSecondary & 15, t = Uint8Array.from(this.incoming);
+			(this.listenSecondary & 240) === st ? e === D ? this.executeCommand(t) : this.open(e, t) : e === D ? this.executeCommand(t) : this.write(e, t);
+		}
+		this.listening = !1, this.listenSecondary = -1, this.incoming = [];
+	}
+	untalk() {
+		this.talking = !1, this.talkChannel = -1;
+	}
+	open(e, t) {
+		if (e === rt) {
+			this.setStatus(26);
+			return;
+		}
+		let [n, ...r] = xt(bt(t));
+		if (n[0] === 35) {
+			this.channels.set(e, {
+				data: /* @__PURE__ */ new Uint8Array(256),
+				position: 0,
+				isBuffer: !0
+			}), this.setStatus(0);
+			return;
+		}
+		if (!this.media) {
+			this.setStatus(74);
+			return;
+		}
+		if (r.some((e) => e[0] === 87 || e[0] === 65)) {
+			this.setStatus(26);
+			return;
+		}
+		let i = null;
+		if (n[0] === 36) i = this.directoryListing(n.subarray(1));
+		else {
+			let e = this.media.files().find((e) => St(n, e.name));
+			e && (i = this.media.readFile(e));
+		}
+		i ? (this.channels.set(e, {
+			data: i,
+			position: 0,
+			isBuffer: !1
+		}), this.setStatus(0)) : (this.channels.delete(e), this.setStatus(62));
+	}
+	close(e) {
+		e === D ? this.channels.clear() : this.channels.delete(e);
+	}
+	write(e, t) {
+		let n = this.channels.get(e);
+		if (!n?.isBuffer) this.setStatus(e === nt || !n ? 70 : 26);
+		else for (let e of t) n.data[n.position] = e, n.position = n.position + 1 & 255;
+	}
+	executeCommand(e) {
+		let t = e.length;
+		for (; t > 0 && e[t - 1] === ct;) t--;
+		let n = e.subarray(0, t);
+		if (n.length === 0) return;
+		let r = String.fromCharCode(...n);
+		if (r.startsWith("M-R")) return this.memoryRead(n);
+		if (r.startsWith("M-W")) return this.setStatus(0);
+		if (r.startsWith("M-E")) return this.refuseDriveCode(n[3] | n[4] << 8);
+		let i = dt.indexOf(r[1]);
+		if (r[0] === "U" && i >= 0) return this.refuseDriveCode(ft + i % 6 * 3);
+		if (r[0] === "&") return this.refuseDriveCode(-1);
+		if (/^U[1A]/.test(r) || r.startsWith("B-R")) return this.blockRead(r);
+		if (r.startsWith("B-P")) return this.bufferPointer(r);
+		if (r.startsWith("B-A") || r.startsWith("B-F")) return this.setStatus(0);
+		if (/^U[2B]/.test(r) || r.startsWith("B-W")) return this.setStatus(26);
+		if (/^U[IJ:]/.test(r)) return this.channels.clear(), this.setStatus(73);
+		if (r[0] === "I") return this.setStatus(this.media ? 0 : 74);
+		if ("NSRCV".includes(r[0])) return this.setStatus(26);
+		this.setStatus(31);
+	}
+	refuseDriveCode(e) {
+		let t = e >= 0 ? ` at $${vt(e)}` : "";
+		this.onUnsupported(`The program tried to run its own code inside the disk drive${t}, which isn't emulated.`), this.setStatus(0);
+	}
+	blockRead(e) {
+		let [t, , n, r] = yt(e), i = this.channels.get(t);
+		if (!i?.isBuffer || n === void 0 || r === void 0) return this.setStatus(i ? 31 : 70);
+		if (!this.media) return this.setStatus(74);
+		let a = this.media.readSector(n, r);
+		if (!a) return this.setStatus(66, n, r);
+		i.data.set(a), i.position = +!!e.startsWith("B-R"), this.setStatus(0);
+	}
+	bufferPointer(e) {
+		let [t, n] = yt(e), r = this.channels.get(t);
+		if (!r?.isBuffer || n === void 0) return this.setStatus(70);
+		r.position = n & 255, this.setStatus(0);
+	}
+	memoryRead(e) {
+		let t = e.length > 5 ? e[5] || 256 : 1;
+		this.memoryReadReply = new Uint8Array(t);
+	}
+	setStatus(e, t = 0, n = 0) {
+		this.memoryReadReply = null;
+		let r = `${mt(e)},${pt[e]},${mt(t)},${mt(n)}\r`;
+		this.statusMessage = x(r);
+	}
+	sendStatusByte() {
+		if (this.memoryReadReply) {
+			let e = this.memoryReadReply, t = e[0];
+			return this.memoryReadReply = e.length > 1 ? e.subarray(1) : null, {
+				value: t,
+				eoi: this.memoryReadReply === null
+			};
+		}
+		let e = this.statusMessage, t = e[0];
+		return e.length > 1 ? (this.statusMessage = e.subarray(1), {
+			value: t,
+			eoi: !1
+		}) : (this.setStatus(0), {
+			value: t,
+			eoi: !0
+		});
+	}
+	directoryListing(e) {
+		let t = this.media, n = [1, 8], r = (e, t) => {
+			n.push(1, 1, e & 255, e >> 8, ...t, 0);
+		}, i = Array(16).fill(k);
+		t.name.forEach((e, t) => i[t] = e === 160 ? k : e);
+		let a = [...t.id].map((e) => e === 160 ? k : e);
+		r(0, [
+			lt,
+			O,
+			...i,
+			O,
+			k,
+			...a
+		]);
+		let o = _t(e);
+		for (let e of t.files()) o.length > 0 && !St(o, e.name) || r(e.blocks, gt(e));
+		return r(t.freeBlocks, [...x("BLOCKS FREE."), ...Array(13).fill(k)]), n.push(0, 0), Uint8Array.from(n);
+	}
+};
+function gt(e) {
+	let t = e.blocks < 10 ? 3 : e.blocks < 100 ? 2 : 1, n = Array(t).fill(k);
+	return n.push(O, ...e.name, O), n.push(...Array(16 - e.name.length + 1).fill(k)), n[n.length - 1] = e.type & 128 ? k : 42, n.push(...x(Ae[e.type & 7] ?? "???")), n.push(e.type & 64 ? 60 : k), n;
+}
+function _t(e) {
+	let t = e.indexOf(58);
+	return t >= 0 ? e.subarray(t + 1) : e.every((e) => e >= 48 && e <= 57) ? e.subarray(e.length) : e;
+}
+function vt(e) {
+	return e.toString(16).padStart(4, "0").toUpperCase();
+}
+function yt(e) {
+	return (e.replace(/^(U.|B-.)/, "").match(/\d+/g) ?? []).map(Number);
+}
+function bt(e) {
+	let t = 0;
+	e[t] === 64 && t++;
+	let n = e.indexOf(58);
+	return n >= 0 && n <= t + 1 && e[0] !== 36 && (t = n + 1), e.subarray(t, Math.min(e.length, t + it));
+}
+function xt(e) {
+	let t = [], n = 0;
+	for (let r = 0; r <= e.length; r++) (r === e.length || e[r] === 44) && (t.push(e.subarray(n, r)), n = r + 1);
+	return t;
+}
+function St(e, t) {
+	for (let n = 0; n < e.length; n++) {
+		if (e[n] === 42) return !0;
+		if (n >= t.length || e[n] !== 63 && e[n] !== t[n]) return !1;
+	}
+	return e.length === t.length;
+}
+var Ct = .5, wt = class {
+	times = [-Infinity];
+	values = [0];
+	get latest() {
+		return this.values[this.values.length - 1];
+	}
+	set(e, t) {
+		if (t === this.latest) return;
+		let n = this.times.length - 1;
+		e <= this.times[n] ? this.values[n] = t : (this.times.push(e), this.values.push(t));
+	}
+	at(e) {
+		let t = 0;
+		for (; t + 1 < this.times.length && this.times[t + 1] <= e;) t++;
+		return t > 0 && (this.times.splice(0, t), this.values.splice(0, t)), this.values[0];
+	}
+	reset(e) {
+		this.times = [-Infinity], this.values = [e];
+	}
+}, Tt = class {
+	c64Side = new wt();
+	driveSide = new wt();
+	driveConnected = !1;
+	reset() {
+		this.c64Side.reset(this.c64Side.latest), this.driveSide.reset(0);
+	}
+	setC64Pulls(e, t) {
+		this.c64Side.set(e, t);
+	}
+	setDriveOutputs(e, t) {
+		this.driveSide.set(e, t);
+	}
+	linesForC64(e) {
+		return Et(this.c64Side.latest, this.driveConnected ? this.driveSide.at(e) : null);
+	}
+	linesForDrive(e) {
+		return Et(this.c64Side.at(e), this.driveSide.latest);
+	}
+};
+function Et(e, t) {
+	let n = !!(e & 1), r = !!(e & 2), i = !!(e & 4);
+	return t !== null && (r ||= !!(t & 2), i ||= !!(t & 4) || n !== !!(t & 8)), {
+		atnLow: n,
+		clkLow: r,
+		dataLow: i
+	};
+}
+//#endregion
+//#region src/drive/gcr.ts
+var A = [
+	10,
+	11,
+	18,
+	19,
+	14,
+	15,
+	22,
+	23,
+	9,
+	25,
+	26,
+	27,
+	13,
+	29,
+	30,
+	21
+], j = (/* @__PURE__ */ new Int8Array(32)).fill(-1);
+A.forEach((e, t) => j[e] = t);
+var M = 255, N = 5, Dt = 85, Ot = 8, kt = 7, At = 15, jt = [
+	6250,
+	6666,
+	7142,
+	7692
+], Mt = [
+	32,
+	30,
+	28,
+	26
+];
+function Nt(e) {
+	return e <= 17 ? 3 : e <= 24 ? 2 : +(e <= 30);
+}
+function Pt(e) {
+	return [
+		17,
+		18,
+		19,
+		21
+	][Nt(e)];
+}
+function Ft(e) {
+	let t = new Uint8Array(e.length / 4 * 5);
+	for (let n = 0, r = 0; n < e.length; n += 4, r += 5) {
+		let i = 0n;
+		for (let t = 0; t < 4; t++) {
+			let r = e[n + t];
+			i = i << 10n | BigInt(A[r >> 4]) << 5n | BigInt(A[r & 15]);
+		}
+		for (let e = 4; e >= 0; e--) t[r + e] = Number(i & 255n), i >>= 8n;
+	}
+	return t;
+}
+function It(e) {
+	let t = new Uint8Array(e.length / 5 * 4);
+	for (let n = 0, r = 0; n < e.length; n += 5, r += 4) {
+		let i = 0n;
+		for (let t = 0; t < 5; t++) i = i << 8n | BigInt(e[n + t]);
+		for (let e = 3; e >= 0; e--) {
+			let n = j[Number(i & 31n)], a = j[Number(i >> 5n & 31n)];
+			if (n < 0 || a < 0) return null;
+			t[r + e] = a << 4 | n, i >>= 10n;
+		}
+	}
+	return t;
+}
+function Lt(e) {
+	let t = 0;
+	for (let n = 0; n < e.length; n++) t ^= e[n];
+	return t;
+}
+function Rt(e, t, n, r) {
+	let i = Pt(e), a = jt[Nt(e)], o = Math.floor((a - i * 354) / i), s = new Uint8Array(a).fill(Dt), c = 0;
+	for (let a = 0; a < i; a++) {
+		s.fill(M, c, c + N), c += N;
+		let i = a ^ e ^ r ^ n;
+		s.set(Ft([
+			Ot,
+			i,
+			a,
+			e,
+			r,
+			n,
+			At,
+			At
+		]), c), c += 19, s.fill(M, c, c + N), c += N;
+		let l = t(a), u = /* @__PURE__ */ new Uint8Array(260);
+		u[0] = kt, u.set(l, 1), u[257] = Lt(l), s.set(Ft(u), c), c += 325 + o;
+	}
+	return s;
+}
+function zt(e, t, n) {
+	let r = new Uint8Array(n);
+	for (let i = 0; i < n; i++) r[i] = e[(t + i) % e.length];
+	return r;
+}
+function Bt(e) {
+	let t = /* @__PURE__ */ new Map(), n = -1;
+	for (let r = 0; r < e.length; r++) {
+		if (e[r] !== M || e[(r + 1) % e.length] === M || e[(r + e.length - 1) % e.length] !== M) continue;
+		let i = (r + 1) % e.length, a = It(zt(e, i, 5));
+		if (a) {
+			if (a[0] === Ot) {
+				let t = It(zt(e, i, 10));
+				n = t ? t[2] : -1;
+			} else if (a[0] === kt && n >= 0) {
+				let r = It(zt(e, i, 325));
+				r && !t.has(n) && t.set(n, r.slice(1, 257)), n = -1;
+			}
+		}
+	}
+	return t;
+}
+var Vt = class e {
+	halfTracks = Array(85).fill(null);
+	writeProtected = !0;
+	written = /* @__PURE__ */ new Set();
+	static fromD64(t) {
+		let n = new e(), [r, i] = t.id;
+		for (let e = 1; e <= t.tracks; e++) n.halfTracks[e * 2] = Rt(e, (n) => t.readSector(e, n), r, i);
+		return n;
+	}
+	markWritten(e) {
+		this.written.add(e);
+	}
+	get modified() {
+		return this.written.size > 0;
+	}
+	writeChangesTo(e) {
+		for (let t of this.written) {
+			let n = this.halfTracks[t];
+			if (!n || t % 2 != 0) continue;
+			let r = t / 2;
+			for (let [t, i] of Bt(n)) e.writeSector(r, t, i);
+		}
+		this.written.clear();
+	}
+}, Ht = 3, Ut = 4, Wt = 8, Gt = 16, Kt = 5, qt = 128, Jt = 2, Yt = 36, Xt = 255, Zt = 3e5, Qt = class {
+	halfTrack = Yt;
+	motorOn = !1;
+	ledOn = !1;
+	onByteReady = () => {};
+	writeControl = {
+		writing: () => !1,
+		byteToWrite: () => 0
+	};
+	disk = null;
+	position = 0;
+	cycleBudget = 0;
+	density = 3;
+	stepperPhase = 0;
+	currentByte = 0;
+	inSync = !1;
+	swapCycles = 0;
+	insert(e) {
+		this.disk = e, this.swapCycles = Zt, this.inSync = !1;
+	}
+	get hasDisk() {
+		return this.disk !== null;
+	}
+	get dataByte() {
+		return this.currentByte;
+	}
+	get portBPins() {
+		let e = 111;
+		this.inSync || (e |= qt);
+		let t = this.disk !== null && !this.disk.writeProtected;
+		return this.swapCycles > 0 && !(this.swapCycles >> 16 & 1) && (t = !t), t && (e |= Gt), e;
+	}
+	setControl(e) {
+		let t = e & Ht, n = t - this.stepperPhase & 3;
+		n === 1 ? this.halfTrack = Math.min(84, this.halfTrack + 1) : n === 3 && (this.halfTrack = Math.max(Jt, this.halfTrack - 1)), this.stepperPhase = t, this.motorOn = (e & Ut) !== 0, this.ledOn = (e & Wt) !== 0, this.density = e >> Kt & 3;
+	}
+	tick(e) {
+		if (this.swapCycles > 0 && (this.swapCycles = Math.max(0, this.swapCycles - e)), !this.motorOn) return;
+		this.cycleBudget += e;
+		let t = Mt[this.density];
+		for (; this.cycleBudget >= t;) this.cycleBudget -= t, this.nextByte();
+	}
+	nextByte() {
+		let e = this.disk, t = e?.halfTracks[this.halfTrack];
+		if (!e || !t) {
+			this.inSync = !1, this.currentByte = 0;
+			return;
+		}
+		if (this.position = (this.position + 1) % t.length, this.writeControl.writing() && !e.writeProtected) {
+			t[this.position] = this.writeControl.byteToWrite(), e.markWritten(this.halfTrack), this.inSync = !1, this.onByteReady();
+			return;
+		}
+		let n = t[this.position], r = t[(this.position + t.length - 1) % t.length], i = t[(this.position + 1) % t.length];
+		this.inSync = n === Xt && (r === Xt || i === Xt), this.currentByte = n, this.inSync || this.onByteReady();
+	}
+}, $t = 0, en = 1, tn = 2, nn = 3, rn = 4, an = 5, on = 6, sn = 7, cn = 8, ln = 9, un = 10, dn = 11, fn = 12, pn = 13, mn = 14, hn = 15, gn = 128, _n = 1, vn = 2, yn = 64, bn = 1, xn = 16, Sn = 7, Cn = 6, wn = class {
+	ports;
+	orb = 0;
+	ora = 0;
+	ddrb = 0;
+	ddra = 0;
+	paLatch = 255;
+	pbLatch = 255;
+	t1Counter = 65535;
+	t1Latch = 65535;
+	t1Armed = !1;
+	t2Counter = 65535;
+	t2LatchLow = 255;
+	t2Armed = !1;
+	shift = 0;
+	acr = 0;
+	pcr = 0;
+	ifr = 0;
+	ier = 0;
+	ca1 = !0;
+	cb1 = !0;
+	constructor(e = {}) {
+		this.ports = e;
+	}
+	reset() {
+		this.orb = this.ora = this.ddrb = this.ddra = 0, this.t1Armed = this.t2Armed = !1, this.acr = this.pcr = this.ifr = this.ier = 0, this.shift = 0, this.ports.onOutputChange?.();
+	}
+	get irq() {
+		return !!(this.ifr & this.ier & 127);
+	}
+	get portAOutput() {
+		return (this.ora | ~this.ddra) & 255;
+	}
+	get portBOutput() {
+		return (this.orb | ~this.ddrb) & 255;
+	}
+	get ca2High() {
+		return (this.pcr >> 1 & 7) === Sn;
+	}
+	get cb2High() {
+		return (this.pcr >> 5 & 7) === Sn;
+	}
+	get cb2Low() {
+		return (this.pcr >> 5 & 7) === Cn;
+	}
+	setCa1(e) {
+		e !== this.ca1 && (this.ca1 = e, e === ((this.pcr & bn) !== 0) && (this.acr & _n && (this.paLatch = this.readPinsA()), this.ifr |= 2));
+	}
+	setCb1(e) {
+		e !== this.cb1 && (this.cb1 = e, e === ((this.pcr & xn) !== 0) && (this.acr & vn && (this.pbLatch = this.readPinsB()), this.ifr |= 16));
+	}
+	pulseCa1() {
+		let e = (this.pcr & bn) !== 0;
+		this.setCa1(!e), this.setCa1(e);
+	}
+	tick(e) {
+		this.tickTimer1(e), this.tickTimer2(e);
+	}
+	read(e) {
+		switch (e & 15) {
+			case $t: return this.ifr &= -25, this.readPortB();
+			case en: return this.ifr &= -4, this.readPortA();
+			case hn: return this.readPortA();
+			case tn: return this.ddrb;
+			case nn: return this.ddra;
+			case rn: return this.ifr &= -65, this.t1Value & 255;
+			case an: return this.t1Value >> 8;
+			case on: return this.t1Latch & 255;
+			case sn: return this.t1Latch >> 8;
+			case cn: return this.ifr &= -33, this.t2Counter & 255;
+			case ln: return this.t2Counter >> 8;
+			case un: return this.shift;
+			case dn: return this.acr;
+			case fn: return this.pcr;
+			case pn: return this.ifr | (this.irq ? gn : 0);
+			case mn:
+			default: return this.ier | gn;
+		}
+	}
+	write(e, t) {
+		switch (e & 15) {
+			case $t:
+				this.orb = t, this.ifr &= -25, this.ports.onOutputChange?.();
+				break;
+			case en:
+				this.ifr &= -4, this.ora = t, this.ports.onOutputChange?.();
+				break;
+			case hn:
+				this.ora = t, this.ports.onOutputChange?.();
+				break;
+			case tn:
+				this.ddrb = t, this.ports.onOutputChange?.();
+				break;
+			case nn:
+				this.ddra = t, this.ports.onOutputChange?.();
+				break;
+			case rn:
+			case on:
+				this.t1Latch = this.t1Latch & 65280 | t;
+				break;
+			case an:
+				this.t1Latch = this.t1Latch & 255 | t << 8, this.t1Counter = this.t1Latch, this.ifr &= -65, this.t1Armed = !0;
+				break;
+			case sn:
+				this.t1Latch = this.t1Latch & 255 | t << 8, this.ifr &= -65;
+				break;
+			case cn:
+				this.t2LatchLow = t;
+				break;
+			case ln:
+				this.t2Counter = this.t2LatchLow | t << 8, this.ifr &= -33, this.t2Armed = !0;
+				break;
+			case un:
+				this.shift = t;
+				break;
+			case dn:
+				this.acr = t;
+				break;
+			case fn:
+				this.pcr = t, this.ports.onOutputChange?.();
+				break;
+			case pn:
+				this.ifr &= ~t & 127;
+				break;
+			case mn:
+			default: t & gn ? this.ier |= t & 127 : this.ier &= ~t & 127;
+		}
+	}
+	readPinsA() {
+		return this.portAOutput & (this.ports.readPortA?.() ?? 255);
+	}
+	readPinsB() {
+		return this.portBOutput & (this.ports.readPortB?.() ?? 255);
+	}
+	readPortA() {
+		return this.acr & _n ? this.paLatch : this.readPinsA();
+	}
+	readPortB() {
+		let e = this.acr & vn ? this.pbLatch : this.readPinsB();
+		return this.orb & this.ddrb | e & ~this.ddrb & 255;
+	}
+	tickTimer1(e) {
+		if (e <= 0) return;
+		if (this.acr & yn) {
+			let t = this.t1Counter < 0 ? this.t1Latch + 2 : this.t1Counter + 1;
+			if (e < t) {
+				this.t1Counter = this.t1Counter < 0 ? this.t1Latch - (e - 1) : this.t1Counter - e;
+				return;
+			}
+			let n = (e - t) % (this.t1Latch + 2);
+			this.t1Counter = n === 0 ? -1 : this.t1Latch - (n - 1), this.ifr |= 64;
+			return;
+		}
+		let t = (this.t1Counter < 0 ? 65535 : this.t1Counter) - e;
+		t < 0 && this.t1Armed && (this.ifr |= 64, this.t1Armed = !1), this.t1Counter = (t % 65536 + 65536) % 65536;
+	}
+	get t1Value() {
+		return this.t1Counter < 0 ? 65535 : this.t1Counter;
+	}
+	tickTimer2(e) {
+		let t = this.t2Counter - e;
+		t < 0 && this.t2Armed && (this.ifr |= 32, this.t2Armed = !1), this.t2Counter = (t % 65536 + 65536) % 65536;
+	}
+}, Tn = 1e6, En = 985248, Dn = 2048, On = 16384, kn = 6144, An = 7168, jn = 32768, Mn = 1, Nn = 2, Pn = 4, Fn = 8, In = 16, Ln = 128, Rn = class {
+	bus;
+	cpu;
+	via1;
+	via2;
+	mechanics = new Qt();
+	time = 0;
+	c64CyclesPerDriveCycle = En / Tn;
+	ram = new Uint8Array(Dn);
+	rom;
+	instructionStart = 0;
+	constructor(e, t) {
+		if (this.bus = t, e.length !== On) throw Error(`1541 ROM must be ${On} bytes, got ${e.length}`);
+		this.rom = e;
+		let n = {
+			read: (e) => this.read(e),
+			write: (e, t) => this.write(e, t)
+		};
+		this.cpu = new Oe(n), this.via1 = new wn({
+			readPortB: () => this.serialPins(),
+			onOutputChange: () => this.publishSerialOutputs()
+		}), this.via2 = new wn({
+			readPortA: () => this.mechanics.dataByte,
+			readPortB: () => this.mechanics.portBPins,
+			onOutputChange: () => this.mechanics.setControl(this.via2.portBOutput)
+		}), this.mechanics.onByteReady = () => {
+			this.via2.pulseCa1(), this.via2.ca2High && this.cpu.setOverflow();
+		}, this.mechanics.writeControl = {
+			writing: () => this.via2.cb2Low,
+			byteToWrite: () => this.via2.portAOutput
+		}, this.reset();
+	}
+	get motorOn() {
+		return this.mechanics.motorOn;
+	}
+	get ledOn() {
+		return this.mechanics.ledOn;
+	}
+	setC64ClockRate(e) {
+		this.c64CyclesPerDriveCycle = e / Tn;
+	}
+	reset() {
+		this.via1.reset(), this.via2.reset(), this.cpu.reset();
+	}
+	insert(e) {
+		this.mechanics.insert(e);
+	}
+	runUntil(e) {
+		for (;;) {
+			this.cpu.irqLine = this.via1.irq || this.via2.irq;
+			let t = (this.cpu.nextStepCycles - 1) * this.c64CyclesPerDriveCycle;
+			if (this.time + t > e) return;
+			this.instructionStart = this.time, this.updateAtnInput(), this.cpu.irqLine = this.via1.irq || this.via2.irq;
+			let n = this.cpu.step();
+			this.via1.tick(n), this.via2.tick(n), this.mechanics.tick(n), this.time += n * this.c64CyclesPerDriveCycle;
+		}
+	}
+	get accessTime() {
+		return this.instructionStart + this.cpu.accessCycle * this.c64CyclesPerDriveCycle;
+	}
+	updateAtnInput() {
+		this.via1.setCa1(this.bus.linesForDrive(this.time).atnLow);
+	}
+	serialPins() {
+		let e = this.bus.linesForDrive(this.accessTime - Ct), t = 26;
+		return e.dataLow && (t |= Mn), e.clkLow && (t |= Pn), e.atnLow && (t |= Ln), t;
+	}
+	publishSerialOutputs() {
+		let e = this.via1.portBOutput, t = 0;
+		e & Nn && (t |= 4), e & Fn && (t |= 2), e & In && (t |= 8), this.bus.setDriveOutputs(this.accessTime, t);
+	}
+	read(e) {
+		return e >= jn ? this.rom[e & 16383] : e < kn ? this.ram[e & 2047] : e < An ? this.via1.read(e) : e < 8192 ? this.via2.read(e) : e >> 8;
+	}
+	write(e, t) {
+		e < kn ? this.ram[e & 2047] = t : e < An ? this.via1.write(e, t) : e < 8192 && this.via2.write(e, t);
+	}
+}, zn = 255, Bn = class {
+	potX = zn;
+	potY = zn;
+	sources = /* @__PURE__ */ new Map();
+	pressed = 0;
+	set(e, t) {
+		t ? this.sources.set(e, t) : this.sources.delete(e), this.pressed = 0;
+		for (let e of this.sources.values()) this.pressed |= e;
+	}
+	get lines() {
+		return ~this.pressed & 255;
+	}
+	releasePots() {
+		this.potX = this.potY = zn;
+	}
+}, P = {
+	Delete: 0,
+	Return: 1,
+	CursorRight: 2,
+	F7: 3,
+	F1: 4,
+	F3: 5,
+	F5: 6,
+	CursorDown: 7,
+	Digit3: 16,
+	W: 17,
+	A: 18,
+	Digit4: 19,
+	Z: 20,
+	S: 21,
+	E: 22,
+	LeftShift: 23,
+	Digit5: 32,
+	R: 33,
+	D: 34,
+	Digit6: 35,
+	C: 36,
+	F: 37,
+	T: 38,
+	X: 39,
+	Digit7: 48,
+	Y: 49,
+	G: 50,
+	Digit8: 51,
+	B: 52,
+	H: 53,
+	U: 54,
+	V: 55,
+	Digit9: 64,
+	I: 65,
+	J: 66,
+	Digit0: 67,
+	M: 68,
+	K: 69,
+	O: 70,
+	N: 71,
+	Plus: 80,
+	P: 81,
+	L: 82,
+	Minus: 83,
+	Period: 84,
+	Colon: 85,
+	At: 86,
+	Comma: 87,
+	Pound: 96,
+	Asterisk: 97,
+	Semicolon: 98,
+	Home: 99,
+	RightShift: 100,
+	Equals: 101,
+	UpArrow: 102,
+	Slash: 103,
+	Digit1: 112,
+	LeftArrow: 113,
+	Control: 114,
+	Digit2: 115,
+	Space: 116,
+	Commodore: 117,
+	Q: 118,
+	RunStop: 119
+}, Vn = class {
+	lines = /* @__PURE__ */ new Uint8Array(8);
+	press(e) {
+		this.lines[e >> 4] |= 1 << (e & 7);
+	}
+	release(e) {
+		this.lines[e >> 4] &= ~(1 << (e & 7));
+	}
+	releaseAll() {
+		this.lines.fill(0);
+	}
+	readPortB(e) {
+		let t = 255;
+		for (let n = 0; n < 8; n++) e & 1 << n || (t &= ~this.lines[n]);
+		return t & 255;
+	}
+	readPortA(e) {
+		let t = 255, n = ~e & 255;
+		for (let e = 0; e < 8; e++) this.lines[e] & n && (t &= ~(1 << e));
+		return t;
+	}
+}, F = (e, t = "keep") => ({
+	keys: Array.isArray(e) ? e : [e],
+	shift: t
+}), Hn = {
+	Enter: F(P.Return),
+	NumpadEnter: F(P.Return),
+	Backspace: F(P.Delete),
+	Insert: F(P.Delete, "add"),
+	ArrowRight: F(P.CursorRight, "remove"),
+	ArrowLeft: F(P.CursorRight, "add"),
+	ArrowDown: F(P.CursorDown, "remove"),
+	ArrowUp: F(P.CursorDown, "add"),
+	Home: F(P.Home),
+	Escape: F(P.RunStop),
+	Tab: F(P.Control),
+	ShiftLeft: F(P.LeftShift),
+	ShiftRight: F(P.RightShift),
+	AltLeft: F(P.Commodore),
+	AltRight: F(P.Commodore),
+	Backquote: F(P.LeftArrow),
+	F1: F(P.F1, "remove"),
+	F2: F(P.F1, "add"),
+	F3: F(P.F3, "remove"),
+	F4: F(P.F3, "add"),
+	F5: F(P.F5, "remove"),
+	F6: F(P.F5, "add"),
+	F7: F(P.F7, "remove"),
+	F8: F(P.F7, "add")
+}, Un = {
+	" ": F(P.Space),
+	1: F(P.Digit1, "remove"),
+	2: F(P.Digit2, "remove"),
+	3: F(P.Digit3, "remove"),
+	4: F(P.Digit4, "remove"),
+	5: F(P.Digit5, "remove"),
+	6: F(P.Digit6, "remove"),
+	7: F(P.Digit7, "remove"),
+	8: F(P.Digit8, "remove"),
+	9: F(P.Digit9, "remove"),
+	0: F(P.Digit0, "remove"),
+	"!": F(P.Digit1, "add"),
+	"\"": F(P.Digit2, "add"),
+	"#": F(P.Digit3, "add"),
+	$: F(P.Digit4, "add"),
+	"%": F(P.Digit5, "add"),
+	"&": F(P.Digit6, "add"),
+	"'": F(P.Digit7, "add"),
+	"(": F(P.Digit8, "add"),
+	")": F(P.Digit9, "add"),
+	"+": F(P.Plus, "remove"),
+	"-": F(P.Minus, "remove"),
+	"*": F(P.Asterisk, "remove"),
+	"/": F(P.Slash, "remove"),
+	"=": F(P.Equals, "remove"),
+	":": F(P.Colon, "remove"),
+	";": F(P.Semicolon, "remove"),
+	",": F(P.Comma, "remove"),
+	".": F(P.Period, "remove"),
+	"@": F(P.At, "remove"),
+	"^": F(P.UpArrow, "remove"),
+	"\\": F(P.Pound, "remove"),
+	"<": F(P.Comma, "add"),
+	">": F(P.Period, "add"),
+	"?": F(P.Slash, "add"),
+	"[": F(P.Colon, "add"),
+	"]": F(P.Semicolon, "add")
+}, Wn = {
+	a: P.A,
+	b: P.B,
+	c: P.C,
+	d: P.D,
+	e: P.E,
+	f: P.F,
+	g: P.G,
+	h: P.H,
+	i: P.I,
+	j: P.J,
+	k: P.K,
+	l: P.L,
+	m: P.M,
+	n: P.N,
+	o: P.O,
+	p: P.P,
+	q: P.Q,
+	r: P.R,
+	s: P.S,
+	t: P.T,
+	u: P.U,
+	v: P.V,
+	w: P.W,
+	x: P.X,
+	y: P.Y,
+	z: P.Z
+}, Gn = "PageUp";
+function Kn(e) {
+	return e instanceof HTMLButtonElement || e instanceof HTMLInputElement || e instanceof HTMLSelectElement;
+}
+function qn(e) {
+	let t = Hn[e.code];
+	if (t) return t;
+	if (e.key.length !== 1) return;
+	let n = Wn[e.key.toLowerCase()];
+	return n === void 0 ? Un[e.key] : F(n);
+}
+var Jn = class {
+	matrix;
+	onRestore;
+	interceptor;
+	active = /* @__PURE__ */ new Map();
+	pressedAt = /* @__PURE__ */ new Map();
+	pendingReleases = /* @__PURE__ */ new Map();
+	shiftLocked = !1;
+	constructor(e, t, n) {
+		this.matrix = e, this.onRestore = t, this.interceptor = n;
+	}
+	target = null;
+	onKeyDownBound = (e) => this.onKeyDown(e);
+	onKeyUpBound = (e) => this.onKeyUp(e);
+	onBlurBound = () => {
+		this.releaseAll(), this.interceptor?.releaseAll();
+	};
+	attach(e) {
+		this.target = e, e.addEventListener("keydown", this.onKeyDownBound), e.addEventListener("keyup", this.onKeyUpBound), e.addEventListener("blur", this.onBlurBound);
+	}
+	detach() {
+		this.target && (this.target.removeEventListener("keydown", this.onKeyDownBound), this.target.removeEventListener("keyup", this.onKeyUpBound), this.target.removeEventListener("blur", this.onBlurBound), this.target = null, this.releaseAll(), this.interceptor?.releaseAll());
+	}
+	onKeyDown(e) {
+		if (this.updateShiftLock(e), e.metaKey || e.ctrlKey || Kn(e.target)) return;
+		if (this.interceptor?.handle(e, !0)) {
+			e.preventDefault();
+			return;
+		}
+		if (e.code === Gn) {
+			e.preventDefault(), e.repeat || this.onRestore();
+			return;
+		}
+		let t = qn(e);
+		t && (e.preventDefault(), !e.repeat && (this.cancelPendingRelease(e.code), this.pressedAt.set(e.code, performance.now()), !this.active.has(e.code) && (this.active.set(e.code, t), this.rebuild())));
+	}
+	onKeyUp(e) {
+		if (this.updateShiftLock(e), this.interceptor?.handle(e, !1)) {
+			e.preventDefault();
+			return;
+		}
+		let t = e.code;
+		if (!this.active.has(t)) return;
+		e.preventDefault();
+		let n = 50 - (performance.now() - (this.pressedAt.get(t) ?? 0));
+		n > 0 ? this.pendingReleases.set(t, setTimeout(() => this.release(t), n)) : this.release(t);
+	}
+	updateShiftLock(e) {
+		let t = e.getModifierState("CapsLock");
+		t !== this.shiftLocked && (this.shiftLocked = t, this.rebuild());
+	}
+	release(e) {
+		this.pendingReleases.delete(e), this.pressedAt.delete(e), this.active.delete(e) && this.rebuild();
+	}
+	cancelPendingRelease(e) {
+		let t = this.pendingReleases.get(e);
+		t !== void 0 && (clearTimeout(t), this.pendingReleases.delete(e));
+	}
+	releaseAll() {
+		this.pendingReleases.forEach((e) => clearTimeout(e)), this.pendingReleases.clear(), this.pressedAt.clear(), this.active.clear(), this.rebuild();
+	}
+	rebuild() {
+		this.matrix.releaseAll();
+		let e = "keep";
+		for (let t of this.active.values()) {
+			for (let e of t.keys) this.matrix.press(e);
+			t.shift !== "keep" && (e = t.shift);
+		}
+		this.shiftLocked && this.matrix.press(P.LeftShift), e === "add" ? this.matrix.press(P.LeftShift) : e === "remove" && (this.matrix.release(P.LeftShift), this.matrix.release(P.RightShift));
+	}
+}, Yn = 1, Xn = 2, Zn = 4, Qn = 23, I = 255, $n = class {
+	roms;
+	ram = /* @__PURE__ */ new Uint8Array(65536);
+	colorRam = /* @__PURE__ */ new Uint8Array(1024);
+	portDirection = 0;
+	portData = 0;
+	pages = /* @__PURE__ */ new Uint8Array(16);
+	ultimax = !1;
+	io = null;
+	cartridge = null;
+	constructor(e) {
+		this.roms = e, this.updateBanking();
+	}
+	get kernalVisible() {
+		return this.pages[14] === 2;
+	}
+	get cartridgeName() {
+		return this.cartridge?.name ?? null;
+	}
+	get basicVisible() {
+		return this.pages[10] === 1;
+	}
+	attachIo(e) {
+		this.io = e;
+	}
+	setCartridge(e) {
+		this.cartridge = e, e && (e.onLinesChanged = () => this.updateBanking()), this.updateBanking();
+	}
+	reset() {
+		this.portDirection = 0, this.portData = 0, this.cartridge?.reset(), this.updateBanking();
+	}
+	vicRead(e, t) {
+		if (this.ultimax) {
+			if ((t & 12288) == 12288) return this.cartridge.readRomH(4096 | t & 4095);
+		} else if (!(e & 1) && (t & 12288) == 4096) return this.roms.chargen[t & 4095];
+		return this.ram[e << 14 | t];
+	}
+	read(e) {
+		if (e < 2) return e === 0 ? this.portDirection : this.readPort();
+		switch (this.pages[e >> 12]) {
+			case 0: return this.ram[e];
+			case 1: return this.roms.basic[e & 8191];
+			case 2: return this.roms.kernal[e & 8191];
+			case 3: return this.roms.chargen[e & 4095];
+			case 4: return this.readIo(e);
+			case 5: return this.cartridge.readRomL(e & 8191);
+			case 6: return this.cartridge.readRomH(e & 8191);
+			default: return I;
+		}
+	}
+	write(e, t) {
+		if (e < 2) {
+			e === 0 ? this.portDirection = t : this.portData = t, this.updateBanking();
+			return;
+		}
+		let n = this.pages[e >> 12];
+		n === 4 ? this.writeIo(e, t) : n !== 7 && (!this.ultimax || n !== 5 && n !== 6) && (this.ram[e] = t);
+	}
+	readPort() {
+		return this.portData & this.portDirection | Qn & ~this.portDirection;
+	}
+	updateBanking() {
+		let e = (this.portData | ~this.portDirection) & 7, t = (e & Yn) !== 0, n = (e & Xn) !== 0, r = (e & Zn) !== 0, i = this.cartridge?.exrom ?? !1, a = this.cartridge?.game ?? !1, o = this.pages;
+		this.ultimax = a && !i, this.ultimax ? (o.fill(7), o[0] = 0, o[8] = o[9] = 5, o[13] = 4, o[14] = o[15] = 6) : (o.fill(0), i && t && n && (o[8] = o[9] = 5), i && a ? n && (o[10] = o[11] = 6) : t && n && (o[10] = o[11] = 1), (t || n) && (o[13] = r ? 4 : 3), n && (o[14] = o[15] = 2));
+	}
+	readIo(e) {
+		let t = this.io;
+		if (!t) return I;
+		switch (e >> 8 & 15) {
+			case 0:
+			case 1:
+			case 2:
+			case 3: return t.vic.read(e & 63);
+			case 4:
+			case 5:
+			case 6:
+			case 7: return t.sid.read(e & 31);
+			case 8:
+			case 9:
+			case 10:
+			case 11: return this.colorRam[e & 1023] | 240;
+			case 12: return t.cia1.read(e & 15);
+			case 13: return t.cia2.read(e & 15);
+			case 14: return this.cartridge?.readIo1(e & 255) ?? I;
+			default: return this.cartridge?.readIo2(e & 255) ?? I;
+		}
+	}
+	writeIo(e, t) {
+		let n = this.io;
+		if (n) switch (e >> 8 & 15) {
+			case 0:
+			case 1:
+			case 2:
+			case 3:
+				n.vic.write(e & 63, t);
+				break;
+			case 4:
+			case 5:
+			case 6:
+			case 7:
+				n.sid.write(e & 31, t);
+				break;
+			case 8:
+			case 9:
+			case 10:
+			case 11:
+				this.colorRam[e & 1023] = t & 15;
+				break;
+			case 12:
+				n.cia1.write(e & 15, t);
+				break;
+			case 13:
+				n.cia2.write(e & 15, t);
+				break;
+			case 14:
+				this.cartridge?.writeIo1(e & 255, t);
+				break;
+			default: this.cartridge?.writeIo2(e & 255, t);
+		}
+	}
+}, er = 985248, L = 4, tr = 44100, nr = 1 << 17, rr = 7, ir = 0, ar = 1, or = 2, sr = 3, cr = 4, lr = 5, ur = 6, dr = 21, fr = 22, pr = 23, mr = 24, hr = 25, gr = 26, _r = 27, vr = 28, yr = 255, br = 1, R = 2, xr = 4, z = 8, Sr = 16, Cr = 32, wr = 64, Tr = 128, Er = 16, Dr = 32, Or = 64, kr = 128, Ar = 16777215, B = 8388608, jr = 1 << 19, V = 8388600, H = [
+	9,
+	32,
+	63,
+	95,
+	149,
+	220,
+	267,
+	313,
+	392,
+	977,
+	1954,
+	3126,
+	3907,
+	11720,
+	19532,
+	31251
+], Mr = .35, Nr = .5, Pr = .999;
+function Fr(e) {
+	return e >= 93 ? 1 : e >= 54 ? 2 : e >= 26 ? 4 : e >= 14 ? 8 : e >= 6 ? 16 : 30;
+}
+var U = class {
+	frequency = 0;
+	pulseWidth = 0;
+	control = 0;
+	attackDecay = 0;
+	sustainRelease = 0;
+	accumulator = 0;
+	msbRose = !1;
+	noise = V;
+	envelope = 0;
+	state = 2;
+	rateCounter = 0;
+	exponentialCounter = 0;
+	reset() {
+		this.frequency = this.pulseWidth = this.control = 0, this.attackDecay = this.sustainRelease = 0, this.accumulator = 0, this.msbRose = !1, this.noise = V, this.envelope = 0, this.state = 2, this.rateCounter = this.exponentialCounter = 0;
+	}
+	writeControl(e) {
+		let t = (this.control & br) !== 0, n = (e & br) !== 0;
+		!t && n ? this.state = 0 : t && !n && (this.state = 2), e & z && (this.accumulator = 0, this.noise = V), this.control = e;
+	}
+	clockOscillator(e) {
+		if (this.msbRose = !1, this.control & z) return;
+		let t = this.accumulator, n = t + this.frequency * e;
+		if (this.msbRose = t < B && n >= B, !(t & jr) && n & jr) {
+			let e = (this.noise >> 22 ^ this.noise >> 17) & 1;
+			this.noise = (this.noise << 1 | e) & 8388607;
+		}
+		this.accumulator = n & Ar;
+	}
+	clockEnvelope(e) {
+		let t = this.state === 0 ? H[this.attackDecay >> 4] : this.state === 1 ? H[this.attackDecay & 15] : H[this.sustainRelease & 15];
+		for (this.rateCounter += e; this.rateCounter >= t;) this.rateCounter -= t, !(this.state !== 0 && ++this.exponentialCounter < Fr(this.envelope)) && (this.exponentialCounter = 0, this.stepEnvelope());
+	}
+	stepEnvelope() {
+		switch (this.state) {
+			case 0:
+				this.envelope++, this.envelope >= 255 && (this.envelope = 255, this.state = 1);
+				break;
+			case 1: {
+				let e = (this.sustainRelease >> 4) * 17;
+				this.envelope > e && this.envelope--;
+				break;
+			}
+			case 2: this.envelope > 0 && this.envelope--;
+		}
+	}
+	waveform(e) {
+		let t = this.control;
+		if (!(t & 240)) return 0;
+		let n = 4095;
+		if (t & Sr) {
+			let r = this.accumulator & B;
+			t & xr && (r ^= e.accumulator & B), n &= (r ? ~this.accumulator : this.accumulator) >> 11 & 4095;
+		}
+		if (t & Cr && (n &= this.accumulator >> 12), t & wr && (n &= t & z || this.accumulator >> 12 >= this.pulseWidth ? 4095 : 0), t & Tr) {
+			let e = this.noise;
+			n &= (e >> 22 & 1) << 11 | (e >> 20 & 1) << 10 | (e >> 16 & 1) << 9 | (e >> 13 & 1) << 8 | (e >> 11 & 1) << 7 | (e >> 7 & 1) << 6 | (e >> 4 & 1) << 5 | (e >> 2 & 1) << 4;
+		}
+		return n;
+	}
+}, Ir = class {
+	potPort;
+	now;
+	voices = [
+		new U(),
+		new U(),
+		new U()
+	];
+	registers = /* @__PURE__ */ new Uint8Array(32);
+	clock = 0;
+	pendingCycles = 0;
+	cutoff = 0;
+	resonance = 0;
+	routing = 0;
+	modeVolume = 0;
+	filterLow = 0;
+	filterBand = 0;
+	filterCoefficient = 0;
+	filterDamping = 0;
+	sampleRate = tr;
+	clockHz = er;
+	samplePhase = 0;
+	sampleSum = 0;
+	sampleCount = 0;
+	dcInput = 0;
+	dcOutput = 0;
+	output = new Float32Array(nr);
+	outputLength = 0;
+	constructor(e = () => null, t = () => this.clock) {
+		this.potPort = e, this.now = t, this.updateFilterCoefficients();
+	}
+	setSampleRate(e) {
+		this.sampleRate = e;
+	}
+	setClockRate(e) {
+		this.clockHz = e, this.updateFilterCoefficients();
+	}
+	reset() {
+		this.voices.forEach((e) => e.reset()), this.registers.fill(0), this.cutoff = this.resonance = this.routing = this.modeVolume = 0, this.filterLow = this.filterBand = 0, this.updateFilterCoefficients();
+	}
+	catchUp(e) {
+		let t = e - this.clock;
+		if (!(t <= 0)) for (this.clock = e, this.pendingCycles += t; this.pendingCycles >= L;) this.pendingCycles -= L, this.step();
+	}
+	takeSamples() {
+		let e = this.output.slice(0, this.outputLength);
+		return this.outputLength = 0, e;
+	}
+	read(e) {
+		switch (e) {
+			case hr: return this.potPort()?.potX ?? yr;
+			case gr: return this.potPort()?.potY ?? yr;
+			case _r: return this.catchUp(this.now()), this.voices[2].waveform(this.voices[1]) >> 4;
+			case vr: return this.catchUp(this.now()), this.voices[2].envelope;
+			default: return 0;
+		}
+	}
+	write(e, t) {
+		if (this.catchUp(this.now()), this.registers[e] = t, e < 21) this.writeVoice(this.voices[Math.floor(e / rr)], e % rr, t);
+		else switch (e) {
+			case dr:
+				this.cutoff = this.cutoff & 2040 | t & 7, this.updateFilterCoefficients();
+				break;
+			case fr:
+				this.cutoff = t << 3 | this.cutoff & 7, this.updateFilterCoefficients();
+				break;
+			case pr:
+				this.resonance = t >> 4, this.routing = t & 7, this.updateFilterCoefficients();
+				break;
+			case mr: this.modeVolume = t;
+		}
+	}
+	writeVoice(e, t, n) {
+		switch (t) {
+			case ir:
+				e.frequency = e.frequency & 65280 | n;
+				break;
+			case ar:
+				e.frequency = e.frequency & 255 | n << 8;
+				break;
+			case or:
+				e.pulseWidth = e.pulseWidth & 3840 | n;
+				break;
+			case sr:
+				e.pulseWidth = e.pulseWidth & 255 | (n & 15) << 8;
+				break;
+			case cr:
+				e.writeControl(n);
+				break;
+			case lr:
+				e.attackDecay = n;
+				break;
+			case ur: e.sustainRelease = n;
+		}
+	}
+	step() {
+		let [e, t, n] = this.voices;
+		e.clockOscillator(L), t.clockOscillator(L), n.clockOscillator(L), e.control & R && n.msbRose && (e.accumulator = 0), t.control & R && e.msbRose && (t.accumulator = 0), n.control & R && t.msbRose && (n.accumulator = 0), e.clockEnvelope(L), t.clockEnvelope(L), n.clockEnvelope(L);
+		let r = (e.waveform(n) - 2048) * e.envelope / 522240, i = (t.waveform(e) - 2048) * t.envelope / 522240, a = (n.waveform(t) - 2048) * n.envelope / 522240, o = 0, s = 0;
+		this.routing & 1 ? o += r : s += r, this.routing & 2 ? o += i : s += i, this.routing & 4 ? o += a : this.modeVolume & kr || (s += a);
+		let c = s + this.runFilter(o), l = (this.modeVolume & 15) / 15;
+		this.accumulateSample((c / 3 + Mr) * l);
+	}
+	updateFilterCoefficients() {
+		let e = 30 + this.cutoff / 2047 * 12e3;
+		this.filterCoefficient = 2 * Math.sin(Math.PI * e * L / this.clockHz), this.filterDamping = 1.4 - this.resonance / 15;
+	}
+	runFilter(e) {
+		let t = e - this.filterLow - this.filterDamping * this.filterBand;
+		this.filterBand += this.filterCoefficient * t, this.filterLow += this.filterCoefficient * this.filterBand;
+		let n = 0;
+		return this.modeVolume & Er && (n += this.filterLow), this.modeVolume & Dr && (n += this.filterBand), this.modeVolume & Or && (n += t), n;
+	}
+	accumulateSample(e) {
+		if (this.sampleSum += e, this.sampleCount++, this.samplePhase += this.sampleRate * L / this.clockHz, this.samplePhase < 1) return;
+		--this.samplePhase;
+		let t = this.sampleSum / this.sampleCount;
+		this.sampleSum = this.sampleCount = 0, this.dcOutput = t - this.dcInput + Pr * this.dcOutput, this.dcInput = t, this.outputLength === this.output.length && (this.outputLength = 0), this.output[this.outputLength++] = this.dcOutput * Nr;
+	}
+}, Lr = /* @__PURE__ */ new Set([
+	"roms",
+	"rom",
+	"romL",
+	"romH",
+	"image",
+	"framebuffer",
+	"videoModel",
+	"pixelColor",
+	"isForeground",
+	"spriteMask",
+	"spriteColor",
+	"spriteOwner",
+	"output",
+	"isTrapAddress",
+	"keyboard",
+	"port1",
+	"port2",
+	"media",
+	"disk"
+]), W = (e) => ArrayBuffer.isView(e) && !(e instanceof DataView);
+function G(e, t) {
+	if (e == null) return e;
+	switch (typeof e) {
+		case "number":
+		case "string":
+		case "boolean": return e;
+		case "function": return K;
+	}
+	return W(e) ? { bytes: e.slice() } : Array.isArray(e) ? { array: e.map((e) => Rr(G(e, t))) } : e instanceof Map ? [...e.values()].some((e) => typeof e == "function") ? K : { map: [...e.entries()].map(([e, n]) => [e, Rr(G(n, t))]) } : e instanceof Set ? { set: [...e].map((e) => Rr(G(e, t))) } : typeof e == "object" ? t.has(e) ? K : { fields: zr(e, t) } : K;
+}
+var K = Symbol("skip"), Rr = (e) => e === K ? null : e;
+function zr(e, t) {
+	t.add(e);
+	let n = {};
+	for (let [r, i] of Object.entries(e)) {
+		if (Lr.has(r)) continue;
+		let e = G(i, t);
+		e !== K && (n[r] = e);
+	}
+	return n;
+}
+function Br(e) {
+	return { fields: zr(e, /* @__PURE__ */ new Set()) };
+}
+function q(e) {
+	if (typeof e != "object" || !e) return e;
+	if ("bytes" in e) return e.bytes.slice();
+	if ("array" in e) return e.array.map(q);
+	if ("map" in e) return new Map(e.map.map(([e, t]) => [e, q(t)]));
+	if ("set" in e) return new Set(e.set.map(q));
+	let t = {};
+	for (let [n, r] of Object.entries(e.fields)) t[n] = q(r);
+	return t;
+}
+function Vr(e, t, n) {
+	let r = e[t];
+	typeof r != "function" && (typeof n != "object" || !n ? e[t] = n : "bytes" in n ? W(r) && r.constructor === n.bytes.constructor && r.length === n.bytes.length ? r.set(n.bytes) : e[t] = n.bytes.slice() : "array" in n ? Array.isArray(r) && r.length === n.array.length ? n.array.forEach((e, t) => Vr(r, String(t), e)) : e[t] = q(n) : "fields" in n ? typeof r == "object" && r && !W(r) ? Hr(r, n.fields) : r ?? (e[t] = q(n)) : e[t] = q(n));
+}
+function Hr(e, t) {
+	for (let [n, r] of Object.entries(t)) Vr(e, n, r);
+}
+function Ur(e, t) {
+	if (typeof t != "object" || !t || !("fields" in t)) throw Error("Not a machine state");
+	Hr(e, t.fields);
+}
+var Wr = Uint32Array.from([
+	0,
+	16777215,
+	6829867,
+	7382194,
+	7290246,
+	5803331,
+	3483769,
+	12109679,
+	7294757,
+	4405504,
+	10119001,
+	4473924,
+	7105644,
+	10146436,
+	7102133,
+	9803157
+], (e) => {
+	let t = e >> 16 & 255, n = e >> 8 & 255;
+	return (4278190080 | (e & 255) << 16 | n << 8 | t) >>> 0;
+}), Gr = Object.freeze({
+	name: "pal",
+	clockHz: 985248,
+	cyclesPerLine: 63,
+	linesPerFrame: 312,
+	firstVisibleLine: 15,
+	visibleLines: 272,
+	spriteXWrap: 504,
+	pixelAspect: .936
+}), Kr = Object.freeze({
+	name: "ntsc",
+	clockHz: 1022727,
+	cyclesPerLine: 65,
+	linesPerFrame: 263,
+	firstVisibleLine: 41,
+	visibleLines: 235,
+	spriteXWrap: 512,
+	pixelAspect: .75
+}), qr = (e) => e === "ntsc" ? Kr : Gr, Jr = 32, J = 40, Yr = 8, Xr = 21, Y = 8, Zr = 1016, Qr = 48, $r = 247, ei = 40, ti = 2, ni = 16383, ri = 14847, ii = 16, X = 17, ai = 18, oi = 19, si = 20, ci = 21, Z = 22, li = 23, Q = 24, ui = 25, di = 26, fi = 27, pi = 28, mi = 29, hi = 30, gi = 31, _i = 32, vi = 33, yi = 37, bi = 38, xi = 39, Si = 46, Ci = 128, wi = 64, Ti = 32, Ei = 16, Di = 8, Oi = 16, ki = 8, Ai = 1, ji = 2, Mi = 4, Ni = 0, Pi = class {
+	memory;
+	framebuffer = new Uint32Array(384 * Gr.visibleLines);
+	frameCount = 0;
+	onFrameComplete = null;
+	videoModel = Gr;
+	registers = /* @__PURE__ */ new Uint8Array(64);
+	raster = 0;
+	lineCycle = 0;
+	rasterCompare = 0;
+	irqFlags = 0;
+	irqMask = 0;
+	stalledCycles = 0;
+	badlinesEnabled = !1;
+	isBadline = !1;
+	displayState = !1;
+	vcBase = 0;
+	rowCounter = 0;
+	verticalBorder = !0;
+	lineCodes = new Uint8Array(J);
+	lineColors = new Uint8Array(J);
+	spriteDma = new Uint8Array(Y);
+	spriteLine = new Uint8Array(Y);
+	spriteSpriteCollision = 0;
+	spriteDataCollision = 0;
+	pixelColor = /* @__PURE__ */ new Uint8Array(384);
+	isForeground = /* @__PURE__ */ new Uint8Array(384);
+	spriteMask = /* @__PURE__ */ new Uint8Array(384);
+	spriteColor = /* @__PURE__ */ new Uint8Array(384);
+	spriteOwner = /* @__PURE__ */ new Uint8Array(384);
+	constructor(e) {
+		this.memory = e;
+	}
+	get model() {
+		return this.videoModel;
+	}
+	setModel(e) {
+		this.videoModel = e, this.framebuffer = new Uint32Array(384 * e.visibleLines), this.reset();
+	}
+	reset() {
+		this.registers.fill(0), this.raster = 0, this.lineCycle = 0, this.rasterCompare = 0, this.irqFlags = 0, this.irqMask = 0, this.stalledCycles = 0, this.badlinesEnabled = !1, this.isBadline = !1, this.displayState = !1, this.vcBase = 0, this.rowCounter = 0, this.verticalBorder = !0, this.spriteDma.fill(0), this.spriteLine.fill(0), this.spriteSpriteCollision = 0, this.spriteDataCollision = 0;
+	}
+	get irq() {
+		return (this.irqFlags & this.irqMask) !== 0;
+	}
+	get rasterLine() {
+		return this.raster;
+	}
+	tick(e) {
+		this.lineCycle += e;
+		let t = this.videoModel.cyclesPerLine;
+		for (; this.lineCycle >= t;) this.lineCycle -= t, this.finishLine();
+	}
+	takeStalledCycles() {
+		let e = this.stalledCycles;
+		return this.stalledCycles = 0, e;
+	}
+	read(e) {
+		switch (e) {
+			case X: return this.registers[X] & 127 | (this.raster & 256) >> 1;
+			case ai: return this.raster & 255;
+			case oi:
+			case si: return 0;
+			case Z: return this.registers[Z] | 192;
+			case Q: return this.registers[Q] | 1;
+			case ui: return this.irqFlags | 112 | (this.irq ? 128 : 0);
+			case di: return this.irqMask | 240;
+			case hi: {
+				let e = this.spriteSpriteCollision;
+				return this.spriteSpriteCollision = 0, e;
+			}
+			case gi: {
+				let e = this.spriteDataCollision;
+				return this.spriteDataCollision = 0, e;
+			}
+			default: return e >= _i && e <= Si ? this.registers[e] | 240 : e > Si ? 255 : this.registers[e];
+		}
+	}
+	write(e, t) {
+		switch (e) {
+			case X:
+				this.registers[e] = t, this.setRasterCompare(this.rasterCompare & 255 | (t & Ci) << 1);
+				break;
+			case ai:
+				this.setRasterCompare(this.rasterCompare & 256 | t);
+				break;
+			case ui:
+				this.irqFlags &= ~t & 15;
+				break;
+			case di:
+				this.irqMask = t & 15;
+				break;
+			case hi:
+			case gi: break;
+			default: e <= Si && (this.registers[e] = t);
+		}
+	}
+	setRasterCompare(e) {
+		let t = e !== this.rasterCompare;
+		this.rasterCompare = e, t && e === this.raster && (this.irqFlags |= Ai);
+	}
+	finishLine() {
+		let e = this.raster;
+		this.renderLine(e), this.advanceSprites(e), this.advanceRowCounters(), this.raster++, this.raster === this.videoModel.linesPerFrame && (this.raster = 0, this.frameCount++), this.raster === this.rasterCompare && (this.irqFlags |= Ai), this.beginLine(this.raster);
+	}
+	beginLine(e) {
+		let t = this.registers[X];
+		e === 0 && (this.vcBase = 0), e === Qr && (this.badlinesEnabled = (t & Ei) !== 0);
+		let n = (t & Di) !== 0;
+		e === (n ? 251 : 247) ? this.verticalBorder = !0 : e === (n ? 51 : 55) && t & Ei && (this.verticalBorder = !1), this.isBadline = this.badlinesEnabled && e >= Qr && e <= $r && (e & 7) == (t & 7), this.isBadline && (this.displayState = !0, this.rowCounter = 0, this.fetchCharacterPointers(), this.stalledCycles += ei);
+		for (let e = 0; e < Y; e++) this.spriteDma[e] && (this.stalledCycles += ti);
+	}
+	advanceRowCounters() {
+		let e = this.displayState ? this.vcBase + J : this.vcBase;
+		this.rowCounter === 7 && (this.vcBase = e & 1023, this.displayState = !1), this.isBadline && (this.displayState = !0), this.displayState && (this.rowCounter = this.rowCounter + 1 & 7);
+	}
+	fetchCharacterPointers() {
+		let e = (this.registers[Q] >> 4 & 15) << 10;
+		for (let t = 0; t < J; t++) {
+			let n = this.vcBase + t & 1023;
+			this.lineCodes[t] = this.memory.read(e | n), this.lineColors[t] = this.memory.colorRam[n] & 15;
+		}
+	}
+	advanceSprites(e) {
+		let t = this.registers;
+		for (let n = 0; n < Y; n++) {
+			let r = 1 << n;
+			if (this.spriteDma[n]) {
+				this.spriteLine[n]++;
+				let e = t[li] & r ? 42 : Xr;
+				this.spriteLine[n] >= e && (this.spriteDma[n] = 0);
+			}
+			!this.spriteDma[n] && t[ci] & r && t[n * 2 + 1] === (e & 255) && (this.spriteDma[n] = 1, this.spriteLine[n] = 0);
+		}
+	}
+	renderLine(e) {
+		let { firstVisibleLine: t, linesPerFrame: n, visibleLines: r } = this.videoModel, i = (e - t + n) % n;
+		if (i >= r) return;
+		let a = this.registers;
+		this.pixelColor.fill(a[vi] & 15), this.isForeground.fill(0), this.verticalBorder || this.renderGraphics(), this.renderSprites();
+		let o = a[_i] & 15;
+		if (this.verticalBorder) this.pixelColor.fill(o);
+		else {
+			let e = (a[Z] & ki) !== 0, t = e ? Jr : 39, n = e ? 352 : 343;
+			this.pixelColor.fill(o, 0, t), this.pixelColor.fill(o, n);
+		}
+		let s = this.framebuffer, c = i * 384, l = this.pixelColor;
+		for (let e = 0; e < 384; e++) s[c + e] = Wr[l[e]];
+		i === r - 1 && this.onFrameComplete?.(s);
+	}
+	renderGraphics() {
+		let e = this.registers, t = e[X], n = e[Z], r = (t & wi) !== 0, i = (t & Ti) !== 0, a = (n & Oi) !== 0, o = r && (i || a), s = e[Q], c = (s >> 1 & 7) << 11, l = (s & 8) << 10, u = [
+			e[vi] & 15,
+			e[34] & 15,
+			e[35] & 15,
+			e[36] & 15
+		], d = this.displayState, f = this.rowCounter, p = this.pixelColor, m = this.isForeground, h = Jr + (n & 7);
+		for (let e = 0; e < J; e++, h += 8) {
+			let t = d ? this.lineCodes[e] : 0, n = d ? this.lineColors[e] : 0, s;
+			s = d ? i ? l | (this.vcBase + e & 1023) << 3 | f : c | (r ? t & 63 : t) << 3 | f : r ? ri : ni;
+			let g = this.memory.read(s & 16383);
+			if (a && (i || n & 8)) {
+				let e = i ? [
+					u[0],
+					t >> 4,
+					t & 15,
+					n
+				] : [
+					u[0],
+					u[1],
+					u[2],
+					n & 7
+				];
+				for (let t = 6; t >= 0; t -= 2) {
+					let n = g >> t & 3, r = o ? Ni : e[n];
+					for (let e = 0; e < 2; e++) {
+						let i = h + (6 - t) + e;
+						i >= 352 || (p[i] = r, m[i] = +(n >= 2));
+					}
+				}
+				continue;
+			}
+			let _, v;
+			i ? (_ = t >> 4, v = t & 15) : r ? (_ = n, v = u[t >> 6]) : (_ = a ? n & 7 : n, v = u[0]), o && (_ = v = Ni);
+			for (let e = 0; e < 8; e++) {
+				let t = h + e;
+				if (t >= 352) break;
+				let n = g << e & 128;
+				p[t] = n ? _ : v, m[t] = +!!n;
+			}
+		}
+	}
+	renderSprites() {
+		let e = this.registers, t = e[ci], n = !1;
+		for (let e = 0; e < Y; e++) this.spriteDma[e] && t & 1 << e && (n = !0);
+		if (!n) return;
+		let r = this.spriteMask, i = this.spriteOwner, a = this.spriteColor;
+		r.fill(0);
+		let o = 0, s = 0, c = (e[Q] >> 4 & 15) << 10, l = e[yi] & 15, u = e[bi] & 15;
+		for (let n = 7; n >= 0; n--) {
+			let d = 1 << n;
+			if (!this.spriteDma[n] || !(t & d)) continue;
+			let f = (e[li] & d) === 0 ? this.spriteLine[n] : this.spriteLine[n] >> 1, p = (this.memory.read(c | Zr | n) << 6) + f * 3, m = this.memory.read(p & 16383) << 16 | this.memory.read(p + 1 & 16383) << 8 | this.memory.read(p + 2 & 16383);
+			if (m === 0) continue;
+			let h = e[n * 2] | (e[ii] & d ? 256 : 0);
+			h >= this.videoModel.spriteXWrap && (h -= this.videoModel.spriteXWrap);
+			let g = h + Yr, _ = e[mi] & d ? 2 : 1, v = (e[pi] & d) !== 0, y = e[xi + n] & 15;
+			for (let e = 0; e < 24; e++) {
+				let t;
+				if (v) {
+					let n = m >> 22 - (e & -2) & 3;
+					if (n === 0) continue;
+					t = n === 1 ? l : n === 2 ? y : u;
+				} else {
+					if (!(m >> 23 - e & 1)) continue;
+					t = y;
+				}
+				for (let c = 0; c < _; c++) {
+					let l = g + e * _ + c;
+					l < 0 || l >= 384 || (r[l] && (o |= r[l] | d), this.isForeground[l] && (s |= d), r[l] |= d, i[l] = n, a[l] = t);
+				}
+			}
+		}
+		let d = e[fi];
+		for (let e = 0; e < 384; e++) r[e] && (d & 1 << i[e] && this.isForeground[e] || (this.pixelColor[e] = a[e]));
+		o && (this.spriteSpriteCollision === 0 && (this.irqFlags |= Mi), this.spriteSpriteCollision |= o), s && (this.spriteDataCollision === 0 && (this.irqFlags |= ji), this.spriteDataCollision |= s);
+	}
+}, Fi = 8, Ii = 16, Li = 32, Ri = 64, zi = 128, Bi = 1, Vi = 2, Hi = 1, Ui = class {
+	bus;
+	cpu;
+	vic;
+	cia1;
+	cia2;
+	sid;
+	keyboard = new Vn();
+	drive = new ht();
+	drive1541;
+	iecBus = new Tt();
+	port1 = new Bn();
+	port2 = new Bn();
+	clock = 0;
+	iecTraps;
+	disk = null;
+	gcrDisk = null;
+	mode = "fast";
+	nmiLevel = !1;
+	executing = !1;
+	constructor(e, t) {
+		this.bus = new $n(e), this.cia1 = new pe({
+			readPortA: () => this.keyboard.readPortA(this.cia1.portBOutput & this.port1.lines) & this.port2.lines,
+			readPortB: () => this.keyboard.readPortB(this.cia1.portAOutput & this.port2.lines) & this.port1.lines
+		}), this.cia2 = new pe({
+			readPortA: () => this.readSerialLines(),
+			onOutputChange: () => this.publishSerialOutputs()
+		}), this.vic = new Pi({
+			read: (e) => this.bus.vicRead(this.vicBank, e),
+			colorRam: this.bus.colorRam
+		}), this.sid = new Ir(() => this.selectedPotPort(), () => this.accessTime), this.bus.attachIo({
+			vic: this.vic,
+			sid: this.sid,
+			cia1: this.cia1,
+			cia2: this.cia2
+		}), this.cpu = new Oe(this.bus), this.iecTraps = new tt(this.cpu, this.bus, this.drive, e.kernal), this.drive1541 = t ? new Rn(t, this.iecBus) : null, this.setDriveMode(this.drive1541 ? "accurate" : "fast"), this.reset();
+	}
+	get model() {
+		return this.vic.model;
+	}
+	setModel(e) {
+		this.vic.setModel(e), this.sid.setClockRate(e.clockHz), this.drive1541?.setC64ClockRate(e.clockHz), this.reset();
+	}
+	get driveMode() {
+		return this.mode;
+	}
+	setDriveMode(e) {
+		if (e === "accurate" && !this.drive1541) throw Error("Accurate drive mode needs the 1541 DOS ROM");
+		e === "fast" && this.syncDisk(), this.mode = e, this.iecBus.driveConnected = e === "accurate", this.drive1541 && (this.drive1541.time = this.clock);
+	}
+	get driveBusy() {
+		return this.mode === "accurate" && (this.drive1541?.motorOn ?? !1);
+	}
+	get driveLed() {
+		return this.mode === "accurate" && (this.drive1541?.ledOn ?? !1);
+	}
+	insertCartridge(e) {
+		this.bus.setCartridge(e), this.reset();
+	}
+	insertDisk(e, t = {}) {
+		let n = e ? Ke(e) : null;
+		this.disk = n, this.drive.insert(n), this.gcrDisk = n ? Vt.fromD64(n) : null, this.gcrDisk && (this.gcrDisk.writeProtected = !t.writable), this.drive1541?.insert(this.gcrDisk);
+	}
+	get diskImage() {
+		return this.syncDisk(), this.disk;
+	}
+	saveState() {
+		return this.syncDisk(), {
+			version: Hi,
+			chips: Br(this),
+			disk: this.disk ? {
+				bytes: this.disk.bytes,
+				writable: !(this.gcrDisk?.writeProtected ?? !0)
+			} : null,
+			cartridgeName: this.bus.cartridgeName,
+			hasDrive: this.drive1541 !== null,
+			model: this.model.name
+		};
+	}
+	loadState(e) {
+		if (e.version !== Hi) throw Error("This save state was made by a different version.");
+		if (e.cartridgeName !== this.bus.cartridgeName) throw Error(e.cartridgeName ? `This save state needs the cartridge "${e.cartridgeName}" plugged in.` : "Remove the cartridge to load this save state.");
+		if (e.hasDrive && !this.drive1541) throw Error("This save state needs the 1541 drive ROM.");
+		let t = qr(e.model ?? "pal");
+		t !== this.model && this.setModel(t), this.insertDisk(e.disk ? new C(e.disk.bytes.slice()) : null, { writable: e.disk?.writable }), Ur(this, e.chips);
+	}
+	syncDisk() {
+		return !this.disk || !this.gcrDisk?.modified ? !1 : (this.gcrDisk.writeChangesTo(this.disk), !0);
+	}
+	get vicBank() {
+		return ~this.cia2.portAOutput & 3;
+	}
+	selectedPotPort() {
+		switch (this.cia1.portAOutput >> 6) {
+			case 1: return this.port1;
+			case 2: return this.port2;
+			default: return null;
+		}
+	}
+	get accessTime() {
+		return this.executing ? this.clock + this.cpu.accessCycle : this.clock;
+	}
+	readSerialLines() {
+		let e = this.accessTime;
+		this.mode === "accurate" && this.drive1541?.runUntil(e + Vi);
+		let t = this.iecBus.linesForC64(e - Ct);
+		return 255 & ~((t.clkLow ? Ri : 0) | (t.dataLow ? zi : 0));
+	}
+	publishSerialOutputs() {
+		let e = this.cia2.portAOutput, t = 0;
+		e & Fi && (t |= 1), e & Ii && (t |= 2), e & Li && (t |= 4), this.iecBus.setC64Pulls(this.accessTime, t);
+	}
+	reset() {
+		this.bus.reset(), this.vic.reset(), this.cia1.reset(), this.cia2.reset(), this.sid.reset(), this.keyboard.releaseAll(), this.drive.reset(), this.drive1541?.reset(), this.nmiLevel = !1, this.cpu.reset();
+	}
+	pressRestore() {
+		this.cpu.triggerNmi();
+	}
+	step() {
+		let e = this.cpu.pc;
+		this.executing = !0;
+		let t = this.mode === "fast" && this.iecTraps.shouldTrap(e) ? this.iecTraps.run(e) : this.cpu.step();
+		this.executing = !1, this.advanceChips(t);
+		for (let e = this.vic.takeStalledCycles(); e > 0; e = this.vic.takeStalledCycles()) this.advanceChips(e), t += e;
+		this.clock += t, this.mode === "accurate" && this.drive1541?.runUntil(this.clock + Bi), this.cpu.irqLine = this.vic.irq || this.cia1.interrupt;
+		let n = this.cia2.interrupt;
+		return n && !this.nmiLevel && this.cpu.triggerNmi(), this.nmiLevel = n, t;
+	}
+	advanceChips(e) {
+		this.vic.tick(e), this.cia1.tick(e), this.cia2.tick(e);
+	}
+	takeAudioSamples() {
+		return this.sid.catchUp(this.clock), this.sid.takeSamples();
+	}
+	runCycles(e) {
+		let t = 0;
+		for (; t < e;) t += this.step();
+		return t;
+	}
+	runFrame() {
+		let e = this.vic.frameCount;
+		for (; this.vic.frameCount === e;) this.step();
+	}
+}, Wi = 64, Gi = 32, Ki = 40, qi = 34, Ji = 36, Yi = 1, Xi = 130;
+function Zi(e) {
+	return e.length >= Wi && String.fromCharCode(...e.subarray(0, 3)) === "C64";
+}
+function Qi(e) {
+	let t = e.length;
+	for (; t > 0 && (e[t - 1] === 32 || e[t - 1] === 160 || e[t - 1] === 0);) t--;
+	return e.slice(0, t);
+}
+function $i(e) {
+	if (!Zi(e)) throw Error("Not a .t64 tape image");
+	let t = new DataView(e.buffer, e.byteOffset, e.byteLength), n = Math.max(t.getUint16(qi, !0), t.getUint16(Ji, !0), 1), r = [];
+	for (let i = 0; i < n; i++) {
+		let n = Wi + i * Gi;
+		if (n + Gi > e.length) break;
+		e[n] === Yi && r.push({
+			start: t.getUint16(n + 2, !0),
+			end: t.getUint16(n + 4, !0),
+			offset: t.getUint32(n + 8, !0),
+			name: Qi(e.subarray(n + 16, n + 32))
+		});
+	}
+	if (r.length === 0) throw Error("The tape image contains no programs");
+	let i = [...r].sort((e, t) => e.offset - t.offset), a = r.map((t) => {
+		let n = i.find((e) => e.offset > t.offset), r = (n ? n.offset : e.length) - t.offset, a = t.end - t.start, o = a > 0 && a <= r ? a : r, s = new Uint8Array(o + 2);
+		return s[0] = t.start & 255, s[1] = t.start >> 8, s.set(e.subarray(t.offset, t.offset + o), 2), {
+			name: t.name.length ? t.name : "PROGRAM",
+			data: s,
+			type: Xi
+		};
+	}), o = Qi(e.subarray(Ki, 64)).subarray(0, 16);
+	return new C(qe(o.length ? o : "TAPE", "TP 2A", a));
+}
+//#endregion
+//#region src/render/screen.ts
+var ea = class {
+	canvas;
+	context;
+	image;
+	pixels;
+	hasNewFrame = !1;
+	constructor(e, t) {
+		this.canvas = e;
+		let n = e.getContext("2d");
+		if (!n) throw Error("Canvas 2D context is not available");
+		this.context = n, [this.image, this.pixels] = this.createImage(t);
+	}
+	capture(e) {
+		e.length !== this.pixels.length && ([this.image, this.pixels] = this.createImage(e.length / 384)), this.pixels.set(e), this.hasNewFrame = !0;
+	}
+	present() {
+		this.hasNewFrame &&= (this.context.putImageData(this.image, 0, 0), !1);
+	}
+	createImage(e) {
+		this.canvas.width = 384, this.canvas.height = e;
+		let t = this.context.createImageData(384, e);
+		return [t, new Uint32Array(t.data.buffer)];
+	}
+}, ta = 100, na = 16, ra = 2e4, ia = 631, aa = 198, oa = 10, sa = /* @__PURE__ */ new Set([
+	"KeyW",
+	"KeyA",
+	"KeyS",
+	"KeyD",
+	"KeyF",
+	"ArrowUp",
+	"ArrowDown",
+	"ArrowLeft",
+	"ArrowRight",
+	"ShiftRight"
+]), $ = null, ca = 0;
+function la() {
+	if (ca++, !$) return;
+	let e = $;
+	$ = null;
+	try {
+		e.destroy();
+	} catch {}
+}
+function ua(e) {
+	let t = "", n = 32768;
+	for (let r = 0; r < e.length; r += n) t += String.fromCharCode.apply(null, e.subarray(r, r + n));
+	return btoa(t);
+}
+function da(e) {
+	let t = atob(e), n = new Uint8Array(t.length);
+	for (let e = 0; e < t.length; e++) n[e] = t.charCodeAt(e);
+	return n;
+}
+var fa = {
+	Uint8Array,
+	Int8Array,
+	Uint8ClampedArray,
+	Int16Array,
+	Uint16Array,
+	Int32Array,
+	Uint32Array,
+	Float32Array,
+	Float64Array
+};
+function pa(e) {
+	return JSON.stringify(e, (e, t) => {
+		if (ArrayBuffer.isView(t) && !(t instanceof DataView)) {
+			let e = t, n = new Uint8Array(e.buffer, e.byteOffset, e.byteLength);
+			return {
+				$t: t.constructor.name,
+				$b: ua(n)
+			};
+		}
+		return t;
+	});
+}
+function ma(e) {
+	return JSON.parse(e, (e, t) => {
+		if (t && typeof t == "object" && "$t" in t && "$b" in t) {
+			let e = t, n = fa[e.$t];
+			return n ? new n(da(e.$b).buffer) : t;
+		}
+		return t;
+	});
+}
+var ha = class {
+	c64;
+	text;
+	pos = 0;
+	done = !1;
+	frames = 0;
+	constructor(e, t) {
+		this.c64 = e, this.text = t;
+	}
+	get finished() {
+		return this.done;
+	}
+	get age() {
+		return this.frames;
+	}
+	cancel() {
+		this.done = !0;
+	}
+	tick() {
+		if (this.done) return;
+		this.frames++;
+		let e = this.c64.bus.ram, t = e[aa];
+		for (; this.pos < this.text.length && t < oa;) e[ia + t++] = this.text.charCodeAt(this.pos++) & 255;
+		e[aa] = t, this.pos >= this.text.length && t === 0 && (this.done = !0);
+	}
+};
+function ga(e) {
+	let t = e.bus.ram, n = t[2049] | t[2050] << 8;
+	if (t[2053] === 158) {
+		let e = "";
+		for (let r = 2054; r < n && r < 2072; r++) {
+			let n = t[r];
+			if (n >= 48 && n <= 57) e += String.fromCharCode(n);
+			else if (e) break;
+		}
+		if (e) return "SYS " + e;
+	}
+	return "";
+}
+function _a(e, t) {
+	return /\.d64$/i.test(t) || C.isD64Size(e.length);
+}
+var va = class {
+	c64;
+	screen;
+	audio;
+	keyboard;
+	spiel;
+	onStatus;
+	synthEvents = /* @__PURE__ */ new WeakSet();
+	phase = "boot";
+	bootFrames = 0;
+	sawBusy = !1;
+	loadFrames = 0;
+	bootDone = !1;
+	ready = !1;
+	gestartetGemeldet = !1;
+	typer = null;
+	paused;
+	ton;
+	running = !0;
+	raf = 0;
+	lastTime = performance.now();
+	cycleDebt = 0;
+	warping = !1;
+	driveWasBusy = !1;
+	onCapture = (e) => this.handleCapture(e);
+	interceptor = {
+		handle: (e) => !this.synthEvents.has(e) && sa.has(e.code),
+		releaseAll: () => {}
+	};
+	bootWaiters = [];
+	constructor(e, t) {
+		this.spiel = e.spiel, this.onStatus = e.onStatus || (() => {}), this.ton = !!e.ton, this.audio = t, this.paused = !!e.pausiert;
+		let n = e.roms;
+		this.c64 = new Ui({
+			basic: n.basic,
+			kernal: n.kernal,
+			chargen: n.chargen
+		}, n.drive || void 0), this.audio && (this.c64.sid.setSampleRate(this.audio.sampleRate), this.audio.setEnabled(this.ton), this.audio.running || this.audio.resumeOnGesture(window, () => {})), this.screen = new ea(e.canvas, this.c64.model.visibleLines), this.c64.vic.onFrameComplete = (e) => this.screen.capture(e);
+		let r = e.spiel.bytes, i = e.spiel.name || "", a = null;
+		if (/\.t64$/i.test(i)) try {
+			a = $i(r);
+		} catch {
+			a = null;
+		}
+		a ? this.c64.insertDisk(a, { writable: !1 }) : _a(r, i) ? this.c64.insertDisk(new C(r), { writable: !1 }) : this.loadPrg(r), window.addEventListener("keydown", this.onCapture, !0), window.addEventListener("keyup", this.onCapture, !0), this.keyboard = new Jn(this.c64.keyboard, () => this.c64.pressRestore(), this.interceptor), this.keyboard.attach(window), this.onStatus("C64 startet …");
+	}
+	get diskInserted() {
+		return this.c64.diskImage !== null;
+	}
+	prgCommand = null;
+	loadPrg(e) {
+		let t = this.c64, n = e[0] | e[1] << 8, r = e.subarray(2);
+		if (t.bus.ram.set(r, n), n === 2049) {
+			let e = n + r.length, i = (e, n, r) => {
+				t.bus.ram[e] = r & 255, t.bus.ram[n] = r >> 8 & 255;
+			};
+			i(43, 44, 2049), i(45, 46, e), i(47, 48, e), i(49, 50, e);
+			let a = ga(t), o = (this.spiel.start || "").trim();
+			a ||= /^SYS\b/i.test(o) ? o : "RUN", this.prgCommand = a;
+		} else this.prgCommand = "SYS " + n;
+	}
+	start() {
+		this.paused ? this.runPausedUntilLaunched() : (this.lastTime = performance.now(), this.raf = requestAnimationFrame((e) => this.frame(e)));
+	}
+	runPausedUntilLaunched() {
+		for (let e = 0; e < 15e3 && this.running && (this.c64.runFrame(), this.tick(), this.phase !== "running" && this.phase !== "failed"); e++);
+		if (this.phase === "running") for (let e = 0; e < 30; e++) this.c64.runFrame();
+		this.screen.present();
+	}
+	waitForBoot() {
+		return this.bootDone ? Promise.resolve(this.ready) : new Promise((e) => this.bootWaiters.push(e));
+	}
+	info() {
+		return { ready: this.ready };
+	}
+	setPort(e, t) {
+		let n = Number(t) & 31;
+		Number(e) === 2 ? this.c64.port2.set("tgc", n) : Number(e) === 1 && this.c64.port1.set("tgc", n);
+	}
+	setTon(e) {
+		this.ton = !!e, this.audio?.setEnabled(this.ton), this.ton || this.audio?.flush();
+	}
+	pause() {
+		this.paused = !0, this.cycleDebt = 0, this.audio?.flush();
+	}
+	resume() {
+		this.paused && (this.paused = !1, this.lastTime = performance.now(), this.cycleDebt = 0);
+	}
+	serialize() {
+		try {
+			return pa(this.c64.saveState());
+		} catch {
+			return null;
+		}
+	}
+	deserialize(e) {
+		try {
+			let t = ma(e);
+			return !t || typeof t != "object" ? !1 : (this.c64.loadState(t), this.phase = "running", this.typer?.cancel(), this.typer = null, this.audio?.flush(), this.lastTime = performance.now(), this.cycleDebt = 0, !0);
+		} catch {
+			return !1;
+		}
+	}
+	destroy() {
+		this.running = !1, this.raf && cancelAnimationFrame(this.raf), this.raf = 0, this.c64.vic.onFrameComplete = null, this.typer?.cancel(), window.removeEventListener("keydown", this.onCapture, !0), window.removeEventListener("keyup", this.onCapture, !0), this.keyboard.detach(), this.c64.port1.set("tgc", 0), this.c64.port2.set("tgc", 0), this.c64.keyboard.releaseAll(), this.audio?.close();
+		for (let e of this.bootWaiters.splice(0)) e(!1);
+	}
+	handleCapture(e) {
+		if (this.synthEvents.has(e)) return;
+		let t = e.code || "";
+		if (t.startsWith("VK-")) {
+			if (e.preventDefault(), e.stopImmediatePropagation(), window.inhibitKeyboard) return;
+			let t = new KeyboardEvent(e.type, {
+				key: e.key,
+				code: ya(e.key),
+				bubbles: !1,
+				cancelable: !0
+			});
+			this.synthEvents.add(t), window.dispatchEvent(t);
+		} else if (window.inhibitKeyboard) {
+			if (sa.has(t)) return;
+			let n = e.target, r = n && n.tagName ? n.tagName.toUpperCase() : "";
+			if (r === "INPUT" || r === "SELECT" || r === "TEXTAREA" || r === "BUTTON") return;
+			e.preventDefault(), e.stopImmediatePropagation();
+		}
+	}
+	tick() {
+		let e = this.c64;
+		switch (!this.gestartetGemeldet && this.phase !== "boot" && this.phase !== "failed" && (this.gestartetGemeldet = !0, this.onStatus(this.diskInserted ? "Spiel wird geladen …" : "Spiel startet …")), this.phase) {
+			case "boot":
+				if (this.bootFrames++, u(e)) {
+					this.bootDone = !0, this.ready = !0;
+					for (let e of this.bootWaiters.splice(0)) e(!0);
+					this.diskInserted ? (this.onStatus("Spiel wird geladen …"), this.setPhase("typingLoad"), this.typeCommand("LOAD\"*\",8,1\r")) : (this.onStatus("Spiel startet …"), this.startWithCommand(this.prgCommand || "RUN"));
+				} else if (this.bootFrames > 1e3) {
+					this.bootDone = !0, this.ready = !1;
+					for (let e of this.bootWaiters.splice(0)) e(!1);
+					this.onStatus("C64 läuft (Bootanzeige nicht erkannt)"), this.setPhase("failed");
+				}
+				return;
+			case "typingLoad":
+				this.typer?.tick(), this.typer?.finished && (this.typer = null, this.sawBusy = !1, this.loadFrames = 0, this.setPhase("loading"));
+				return;
+			case "loading": {
+				this.loadFrames++;
+				let t = e.driveBusy;
+				t && (this.sawBusy = !0), (this.sawBusy ? !t && u(e) : !e.drive1541 && this.loadFrames > 30 && u(e)) && this.startLoadedProgram();
+				return;
+			}
+			case "typingRun":
+				this.typer?.tick(), this.typer?.finished && (this.typer = null, this.setPhase("startingRun"));
+				return;
+			case "startingRun":
+				this.setPhase("running"), this.onStatus("C64 läuft");
+				return;
+			default: return;
+		}
+	}
+	startLoadedProgram() {
+		let e = (this.spiel.start || "").trim(), t = "";
+		/^SYS\b/i.test(e) ? t = e : (t = ga(this.c64), t ||= !e || /^RUN\b/i.test(e) ? "RUN" : e), this.startWithCommand(t);
+	}
+	startWithCommand(e) {
+		this.setPhase("typingRun"), this.typeCommand(e + "\r");
+	}
+	typeCommand(e) {
+		this.typer?.cancel(), this.typer = new ha(this.c64, e);
+	}
+	setPhase(e) {
+		this.phase = e;
+	}
+	frame(e) {
+		if (!this.running) return;
+		this.raf = requestAnimationFrame((e) => this.frame(e));
+		let t = !1;
+		if (this.paused) this.lastTime = e, this.cycleDebt = 0;
+		else {
+			this.tick();
+			let n = Math.min(e - this.lastTime, ta);
+			if (this.lastTime = e, t = this.c64.driveBusy && this.phase !== "boot" && this.phase !== "failed", t) {
+				let e = performance.now() + na, t = 0;
+				for (; performance.now() < e && this.c64.driveBusy && (this.c64.runCycles(ra), ++t % 10 == 0 && this.tick(), this.phase !== "failed" && this.phase !== "boot"););
+				this.cycleDebt = 0;
+			} else this.cycleDebt += n * this.c64.model.clockHz / 1e3, this.cycleDebt -= this.c64.runCycles(this.cycleDebt);
+			this.tick();
+			let r = this.c64.driveBusy;
+			if (this.phase === "running" && r !== this.driveWasBusy && this.onStatus(r ? "Spiel lädt nach …" : "C64 läuft"), this.driveWasBusy = r, t !== this.warping && (this.warping = t, this.audio?.flush()), !t) {
+				let e = this.c64.takeAudioSamples();
+				this.audio?.play(e);
+			}
+		}
+		this.screen.present();
+	}
+};
+function ya(e) {
+	switch (e) {
+		case "Enter": return "Enter";
+		case "Escape": return "Escape";
+		case "Backspace": return "Backspace";
+		case "Home": return "Home";
+		case "Tab": return "Tab";
+		case "ArrowLeft": return "ArrowLeft";
+		case "ArrowRight": return "ArrowRight";
+		case "ArrowUp": return "ArrowUp";
+		case "ArrowDown": return "ArrowDown";
+		case "F1": return "F1";
+		case "F3": return "F3";
+		case "F5": return "F5";
+		case "F7": return "F7";
+		default: return "SynthKey";
+	}
+}
+async function ba(e) {
+	la();
+	let n = ca, r = null;
+	try {
+		r = await t.create();
+	} catch {
+		r = null;
+	}
+	if (n !== ca) throw r?.close(), Error("Start abgebrochen");
+	let i = new va(e, r);
+	return $ = i, i.start(), e.pausiert || await i.waitForBoot(), i;
+}
+//#endregion
+export { la as beendeC64, ba as starteC64 };

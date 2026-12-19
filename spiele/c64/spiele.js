@@ -16,15 +16,15 @@ window.TGC64 = (function () {
       beschreibung: "Arcade-Spiel von 1990 (CP Verlag).",
       datei: "roms/Acia (1990)(CP Verlag)[cr ATG].d64",
       formate: ".d64, .prg, .t64",
-      getestet: false,
+      getestet: true,
       steuerung: {
-        port: 1,
+        port: 2,
         a: "feuer",
         b: " ",
         modus: "gameboy",
         dauerfeuer: false
       },
-      hinweis: "Abbild liegt im Projekt (roms/), Dateiname unverändert; der Start endet im Emulator mit BRK (keine 1541-Emulation).",
+      hinweis: "Abbild liegt im Projekt (roms/), Dateiname unverändert; mit 1541-Laufwerk getestet: Cracktro (Leertaste), Menü und Spiel starten. Steuerung über Joystick-Port 2 (Pfeiltasten bzw. D-Pad Port 2), Feuer über A oder rechte Umschalttaste.",
     },
     {
       id: "anarchy",
@@ -42,7 +42,7 @@ window.TGC64 = (function () {
         modus: "gameboy",
         dauerfeuer: false
       },
-      hinweis: "Abbild liegt im Projekt (roms/), Dateiname unverändert; Start im Emulator getestet.",
+      hinweis: "Abbild liegt im Projekt (roms/), Dateiname unverändert; mit 1541-Laufwerk getestet: Cracktro (Leertaste), Doku (RUN/STOP), Trainer-Abfrage [H/T] über die Tastatur, Spiel startet.",
     },
     {
       id: "archon-2-adept",
@@ -60,7 +60,7 @@ window.TGC64 = (function () {
         modus: "gameboy",
         dauerfeuer: false
       },
-      hinweis: "Abbild liegt im Projekt (roms/), Dateiname unverändert; Start im Emulator getestet.",
+      hinweis: "Abbild liegt im Projekt (roms/), Dateiname unverändert; mit 1541-Laufwerk getestet: Cracktro (Leertaste), Doku (RUN/STOP), im Intro öffnet Feuer den Trainer (Y/N), danach Spielbrett.",
     },
     {
       id: "archon-3-exciter",
@@ -69,7 +69,7 @@ window.TGC64 = (function () {
       beschreibung: "Fantasy-Strategiespiel, dritter Teil der Archon-Reihe.",
       datei: "roms/Archon_III_-_Exciter_(DEC).d64",
       formate: ".d64, .prg, .t64",
-      getestet: false,
+      getestet: true,
       steuerung: {
         port: 1,
         a: "feuer",
@@ -77,7 +77,7 @@ window.TGC64 = (function () {
         modus: "gameboy",
         dauerfeuer: false
       },
-      hinweis: "Abbild liegt im Projekt (roms/), Dateiname unverändert; der Start endet im Emulator mit BRK (keine 1541-Emulation).",
+      hinweis: "Abbild liegt im Projekt (roms/), Dateiname unverändert; mit 1541-Laufwerk getestet: Titel (RUN/STOP), Spielbrett mit Zaubererauswahl; Feuer und Ziffern wirken.",
     },
     {
       id: "bop-n-rumble",
@@ -95,7 +95,7 @@ window.TGC64 = (function () {
         modus: "gameboy",
         dauerfeuer: false
       },
-      hinweis: "Abbild liegt im Projekt (roms/), Dateiname unverändert; Start im Emulator getestet.",
+      hinweis: "Abbild liegt im Projekt (roms/), Dateiname unverändert; mit 1541-Laufwerk getestet: langes Intro, Trainer-Abfrage (Y/N), danach Spielstart.",
     },
     {
       id: "bubble-bobble",
@@ -104,7 +104,7 @@ window.TGC64 = (function () {
       beschreibung: "Zwei Drachen gleichzeitig durch die Level bringen – ein Spieler an Joystick-Port 1, einer an Port 2.",
       datei: "roms/Bubble_Bobble_(HTL).d64",
       formate: ".d64, .prg, .t64",
-      getestet: false,
+      getestet: true,
       steuerung: {
         port: 1,
         a: "feuer",
@@ -112,7 +112,7 @@ window.TGC64 = (function () {
         modus: "gameboy",
         dauerfeuer: false
       },
-      hinweis: "Abbild liegt im Projekt (roms/), Dateiname unverändert; der Start endet im Emulator mit BRK (keine 1541-Emulation).",
+      hinweis: "Abbild liegt im Projekt (roms/), Dateiname unverändert; mit 1541-Laufwerk getestet: Intro, Titel, Spielstart mit Taste 1, Steuerung über Joystick-Port 1.",
     },
     {
       id: "giana-sisters-2",
@@ -124,13 +124,13 @@ window.TGC64 = (function () {
       formate: ".d64, .prg, .t64",
       getestet: true,
       steuerung: {
-        port: 1,
+        port: 2,
         a: "feuer",
         b: " ",
         modus: "gameboy",
         dauerfeuer: false
       },
-      hinweis: "Abbild liegt im Projekt (roms/), Dateiname unverändert; Start im Emulator getestet.",
+      hinweis: "Abbild liegt im Projekt (roms/), Dateiname unverändert; mit 1541-Laufwerk getestet: Trainer (Y/N), Titel, Levelmenü (F1), Spiel. Steuerung über Joystick-Port 2 (Pfeiltasten bzw. D-Pad Port 2), Feuer über A oder rechte Umschalttaste.",
     },
     {
       id: "kaiser",
@@ -147,7 +147,7 @@ window.TGC64 = (function () {
         modus: "gameboy",
         dauerfeuer: false
       },
-      hinweis: "Abbild liegt im Projekt (roms/), Dateiname unverändert; Start im Emulator getestet.",
+      hinweis: "Abbild liegt im Projekt (roms/), Dateiname unverändert; mit 1541-Laufwerk getestet: Cracktro (Leertaste), mehrteiliges Nachladen, Titel, Spielstart.",
     },
     {
       id: "mehrspieler-test",
@@ -172,11 +172,12 @@ window.TGC64 = (function () {
   });
   spiele.forEach(function (s, i) { s.nummer = i + 1; });
   return {
-    openRoms: "roms/open-roms/",
+    openRoms: "roms/system/",
     systemRoms: {
-      basic:   { datei: "basic.bin",   groesse: 8192, name: "BASIC" },
-      kernal:  { datei: "kernal.bin",  groesse: 8192, name: "KERNAL" },
-      chargen: { datei: "chargen.bin", groesse: 4096, name: "Zeichensatz" }
+      basic:   { datei: "basic.rom",   groesse: 8192,  name: "BASIC" },
+      kernal:  { datei: "kernal.rom",  groesse: 8192,  name: "KERNAL" },
+      chargen: { datei: "chargen.rom", groesse: 4096,  name: "Zeichensatz" },
+      drive:   { datei: "dos1541.rom", groesse: 16384, name: "1541-DOS" }
     },
     spiele: spiele
   };

@@ -7,13 +7,19 @@ index.html, c64.css, auswahl.js, spiele.js
     Eigene C64-Auswahl und Spielansicht. Der Emulator und die System-ROMs
     werden erst beim Spielstart geladen (Lazy Loading).
 
-emulator/emulator.js, emulator/LIZENZ.txt
-    Gebündelter Emulator (Viciious-Kern, Gemeinfreiheit/Public Domain, plus
-    eigene Anpassungen). Enthält keine ROMs und keine Spieleabbilder.
+emulator/emulator.js, emulator/assets/, emulator/LIZENZ.txt
+    Gebündelter Emulator (Kern von mohrt/c64, MIT-Lizenz, plus eigene
+    Anpassungen: Schnittstelle, Ladeautomat, Joystick-Ports, Tastatur, Video,
+    Ton). Enthält keine ROMs und keine Spieleabbilder.
+
+roms/system/
+    Originale System-ROMs für den neuen Kern: BASIC 901226-01, KERNAL
+    901227-03, Zeichensatz 901225-01 und 1541-DOS 325302-01 + 901229-05.
+    Sie werden erst beim Spielstart geladen.
 
 roms/open-roms/
     Rechtlich freie System-ROMs (MEGA65/open-roms, LGPL-3.0-or-later) mit
-    Lizenz und Herkunftsangabe. Sie zählen separat zur Emulatorgröße.
+    Lizenz und Herkunftsangabe. Sie bleiben unverändert im Projekt.
 
 roms/
     Spieleabbilder der Auswahl (.d64) mit ihren ursprünglichen Dateinamen.
@@ -25,9 +31,11 @@ roms/
 Rechte
 ------
 Die Spiele der Auswahl liegen als Abbilder unter roms/ im Projekt. Als
-System-ROMs werden nur die rechtlich freien Open ROMs (LGPL-3.0-or-later)
-unter roms/open-roms/ mitgeliefert. Ob und wie ein Abbild im Browser läuft,
-steht als „getestet“ an der Karte in der Auswahl.
+System-ROMs werden die originalen Commodore-ROMs (BASIC, KERNAL, Zeichensatz,
+1541-DOS) unter roms/system/ mitgeliefert; die Rechte daran liegen bei ihren
+Rechteinhabern. Die freien Open ROMs unter roms/open-roms/ bleiben unverändert
+im Projekt. Ob und wie ein Abbild im Browser läuft, steht als „getestet“ an
+der Karte in der Auswahl.
 
 Steuerung
 ---------
@@ -57,16 +65,19 @@ Seitenrändern und unten mittig, Vollbild-Knopf in der Leiste.
 
 Formate und Grenzen
 -------------------
-Der Emulator lädt .prg direkt, bei .t64 das erste PRG und bei .d64 das erste
-PRG aus dem Verzeichnis. Es gibt kein 1541-Laufwerk und keine Fastloader;
-Spiele mit Nachladen oder Kopierschutz laufen nicht.
+Der Emulator lädt .prg direkt, .t64 und .d64 über das emulierte
+1541-Diskettenlaufwerk (1541-DOS-ROM). Mehrteilige Ladevorgänge und
+Fastloader/Trainer werden unterstützt; während des Nachladens beschleunigt
+der Emulator das Laufwerk und meldet „Spiel lädt nach …“.
 
 Die acht Spielabbilder unter roms/ werden in der Auswahl geladen und im
 Emulator gestartet. In spiele.js steht bei Bedarf ein Startbefehl (start),
-z. B. "SYS 2064" für Giana Sisters 2 und Bop 'n Rumble. Getestet am
-19.12.2026: Anarchy, Archon II - Adept, Bop 'n Rumble, Giana Sisters 2 und
-Kaiser zeigen ein Startbild; Acia, Archon III - Exciter und Bubble Bobble
-brechen ohne 1541-/Kopierschutzunterstützung mit BRK ab.
+z. B. "SYS 2064" für Giana Sisters 2 und Bop 'n Rumble; sonst erkennt der
+Emulator RUN oder SYS aus der ersten BASIC-Zeile. Getestet am 19.12.2026
+mit dem neuen Kern bis ins Spiel: Acia, Anarchy, Archon II - Adept,
+Archon III - Exciter, Bop 'n Rumble, Bubble Bobble, Giana Sisters 2 und
+Kaiser. Trainer-Eingaben (Y/N, H/T) werden über die Tastatur, die virtuelle
+C64-Tastatur oder die A/B-Belegung unter „Steuerung“ eingegeben.
 
 Zu zweit über den Connector (Prüffassung)
 -----------------------------------------
@@ -132,7 +143,8 @@ Abgleiche (Schnappschüsse) waren darin enthalten:
   329,2 kB beide zusammen
 
 Einmalige Ladung beim Öffnen (Seite, Emulator, System-ROMs, Test-PRG):
-ca. 177 kB je Gerät (ohne Kompression, vor allem Emulator und ROMs). Ein
+ca. 230 kB je Gerät (ohne Kompression; Emulator ca. 101 kB, System-ROMs
+36,8 kB). Ein
 echtes Spielabbild kommt einmalig hinzu (ein .d64 hat 174.848 Byte). Der
 Start-Schnappschuss fällt je nach Spielstand größer aus als beim Test-PRG
 (gzip-komprimiert, nur einmal beim Start).
