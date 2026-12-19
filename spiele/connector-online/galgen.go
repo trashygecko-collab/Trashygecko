@@ -88,7 +88,8 @@ type GalgenGame struct {
 	Kategorie     string          `json:"kategorie,omitempty"`
 	HinweisZeigen bool            `json:"hinweisZeigen"`
 	Wort          string          `json:"-"`
-	Anzeige       []string        `json:"anzeige"` // ein Eintrag je Buchstabe
+	Loesung       string          `json:"loesung,omitempty"` // erst nach Rundenende gefüllt
+	Anzeige       []string        `json:"anzeige"`           // ein Eintrag je Buchstabe
 	Geloest       bool            `json:"geloest"`
 	Buchstaben    []string        `json:"buchstaben"` // geratene Buchstaben
 	Fehler        int             `json:"fehler"`
@@ -128,6 +129,7 @@ func (g *GalgenGame) galgenWaehlen() {
 	}
 	w := passend[rand.Intn(len(passend))]
 	g.Wort = w.Wort
+	g.Loesung = ""
 	g.Kategorie = w.Kategorie
 	g.Anzeige = make([]string, len([]rune(w.Wort)))
 	g.Buchstaben = []string{}
@@ -192,6 +194,7 @@ func (g *GalgenGame) galgenWeiter() {
 // meisten Punkten (nur für den Text).
 func (g *GalgenGame) galgenBeenden(geloest bool, siegerID string) int {
 	g.Status = "ende"
+	g.Loesung = strings.ToUpper(g.Wort)
 	best := 0
 	for i := range g.Spieler {
 		if g.Spieler[i].Punkte > g.Spieler[best].Punkte {

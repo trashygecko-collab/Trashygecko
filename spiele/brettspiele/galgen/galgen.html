@@ -103,6 +103,36 @@ button.aktion.haupt{background:var(--gold);color:#0a211b;border-color:#d9bc7c;fo
 .log .ok{color:var(--gruen)}
 .log .nein{color:var(--rot)}
 .ende{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* ---- Auflösung nach der Runde ---- */
+.aufloesung{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;
+  padding:12px 14px;border-radius:14px;border:2px solid var(--gold);background:var(--sp);
+  background-image:radial-gradient(ellipse at 50% 0%,var(--schein),transparent 70%);
+  box-shadow:0 10px 26px -12px #000000cc}
+.aufloesung[hidden]{display:none!important}
+.aufl-titel{margin:0;font-size:clamp(20px,4.5vw,30px);font-weight:bold;letter-spacing:.04em;line-height:1.15;color:var(--gold)}
+.aufloesung.verloren{border-color:var(--rot)}
+.aufloesung.verloren .aufl-titel{color:var(--rot)}
+.aufl-text{margin:0;font-size:clamp(12.5px,2.6vw,15px);color:var(--muted)}
+.aufl-wort{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(3px,.8vw,7px);margin:2px 0 4px}
+.aufl-buch{display:inline-flex;align-items:center;justify-content:center;
+  width:clamp(28px,6vw,48px);height:clamp(36px,7.4vw,58px);
+  font-size:clamp(19px,4.6vw,36px);font-weight:bold;line-height:1;color:var(--gold);
+  background:var(--taste);border:1.5px solid var(--gold);border-radius:9px;
+  box-shadow:0 4px 10px -6px #000000cc,inset 0 1px 0 #ffffff22;
+  animation:auflPop .38s cubic-bezier(.2,1.5,.4,1) both;
+  animation-delay:calc(var(--i,0) * 55ms + 80ms)}
+.aufloesung.verloren .aufl-buch{color:var(--ink);border-color:var(--line)}
+.aufl-zusatz{margin:0;font-size:12.5px;color:var(--muted)}
+.aufl-zusatz[hidden]{display:none!important}
+.aufl-knopf{margin-top:4px;padding:11px 26px;font-size:16px;border-radius:11px}
+@keyframes auflPop{
+  0%{opacity:0;transform:translateY(10px) scale(.6) rotate(-6deg)}
+  100%{opacity:1;transform:none}
+}
+body[data-stil="maedchen"] .aufl-knopf{color:#fff6fa}
+body[data-stil="buben"] .aufl-titel{color:#e6e9ec}
+body[data-stil="buben"] .aufl-buch{color:#ff8f96;border-color:var(--gold)}
+@media (prefers-reduced-motion:reduce){.aufl-buch{animation:none}}
 .versteckt{display:none!important}
 [hidden]{display:none!important}
 
@@ -318,6 +348,13 @@ html[data-stil="maedchen"] #btnStart{color:#fff6fa}
         </svg>
       </div>
       <div class="wort" id="wort"></div>
+      <div class="aufloesung" id="aufloesung" role="status" aria-live="polite" hidden>
+        <p class="aufl-titel" id="auflTitel"></p>
+        <p class="aufl-text" id="auflText"></p>
+        <div class="aufl-wort" id="auflWort"></div>
+        <p class="aufl-zusatz" id="auflZusatz" hidden></p>
+        <button class="aktion haupt aufl-knopf" id="btnNochmal" type="button">Nächste Runde</button>
+      </div>
       <div class="leiste">
         <span class="herzen" id="herzen" title="verbleibende Leben"></span>
         <span class="notiz" id="hinweis"></span>
@@ -331,7 +368,6 @@ html[data-stil="maedchen"] #btnStart{color:#fff6fa}
       <div class="log" id="log"></div>
       <div class="notiz" id="notiz"></div>
       <div class="ende versteckt" id="ende">
-        <button class="aktion haupt" id="btnNochmal">Nächste Runde</button>
         <button class="aktion" id="btnNeu">Neue Runde eröffnen</button>
       </div>
     </aside>
@@ -385,7 +421,40 @@ const $ = (id) => document.getElementById(id);
 const elWort = $("wort"), elTastatur = $("tastatur"), elSpieler = $("spieler"),
       elLog = $("log"), elNotiz = $("notiz"), elHerzen = $("herzen"),
       elHinweis = $("hinweis"), elLage = $("lage"), elZug = $("zugText"),
-      elRunde = $("rundenTitel"), elEnde = $("ende");
+      elRunde = $("rundenTitel"), elEnde = $("ende"),
+      elAufl = $("aufloesung"), elAuflTitel = $("auflTitel"), elAuflText = $("auflText"),
+      elAuflWort = $("auflWort"), elAuflZusatz = $("auflZusatz");
+
+/* Auflösung der beendeten Runde: Wort in großen Kacheln, die nacheinander
+   erscheinen. Nur einmal je Ergebnis aufbauen, damit das Nachladen des
+   Spielstands die Animation nicht wiederholt. */
+let auflSchluessel = "";
+function zeigeAufloesung(art, wort, zusatz) {
+  const schluessel = art + "|" + (wort || "") + "|" + (zusatz || "");
+  if (schluessel === auflSchluessel) return;
+  auflSchluessel = schluessel;
+  if (!art) {
+    elAufl.hidden = true;
+    elAufl.classList.remove("gewonnen", "verloren");
+    elAuflWort.innerHTML = "";
+    return;
+  }
+  elAufl.hidden = false;
+  elAufl.classList.toggle("gewonnen", art === "gewonnen");
+  elAufl.classList.toggle("verloren", art === "verloren");
+  elAuflTitel.textContent = art === "gewonnen" ? "Wort erraten!" : "Leider nicht erraten!";
+  elAuflText.textContent = art === "gewonnen" ? "Das erratene Wort war:" : "Das gesuchte Wort war:";
+  elAuflWort.innerHTML = "";
+  Array.from(String(wort || "").toUpperCase()).forEach((zeichen, i) => {
+    const s = document.createElement("span");
+    s.className = "aufl-buch";
+    s.style.setProperty("--i", String(i));
+    s.textContent = zeichen;
+    elAuflWort.appendChild(s);
+  });
+  elAuflZusatz.hidden = !zusatz;
+  elAuflZusatz.textContent = zusatz || "";
+}
 
 /* ---------------------------- lokal ------------------------------- */
 let lokal = null;
@@ -470,6 +539,12 @@ function zeichneLokal() {
     : w.geloest ? "Geschafft – " + w.punkte + " Punkte." : "";
   elEnde.classList.toggle("versteckt", !(w.geloest || w.verloren));
   $("btnNochmal").textContent = "Nächste Runde";
+  if (w.geloest || w.verloren) {
+    zeigeAufloesung(w.geloest ? "gewonnen" : "verloren", w.wort,
+      w.geloest ? "Geschafft – " + w.punkte + " Punkte." : "");
+  } else {
+    zeigeAufloesung("", "", "");
+  }
   zeichneWort(w.anzeige);
   zeichneTastatur(w.buchstaben, w.anzeige, w.geloest || w.verloren);
   zeichneGalgen(w.fehler, w.maxFehler);
@@ -605,6 +680,7 @@ function zeichneOnline() {
     elLog.innerHTML = "";
     elNotiz.textContent = "Eröffne eine Runde – Mitspieler treten im Raum bei.";
     elEnde.classList.add("versteckt");
+    zeigeAufloesung("", "", "");
     $("btnErstellen").classList.remove("versteckt");
     $("btnLos").classList.add("versteckt");
     zeichneGalgen(0, 1);
@@ -653,6 +729,15 @@ function zeichneOnline() {
   }
   elEnde.classList.toggle("versteckt", g.status !== "ende");
 
+  if (g.status === "ende") {
+    const loesung = g.loesung || (g.geloest ? anzeige.join("") : "");
+    const sieger = (g.spieler || []).find((s) => s.id === g.sieger);
+    zeigeAufloesung(g.geloest ? "gewonnen" : "verloren", loesung,
+      g.geloest && sieger ? sieger.name + " hat das letzte Feld gefüllt und gewinnt." : "");
+  } else {
+    zeigeAufloesung("", "", "");
+  }
+
   zeichneWort(anzeige);
   /* Gesperrt ist die Tastatur, sobald die Runde nicht läuft oder ein anderer
      dran ist; vorbei ist sie ohnehin gesperrt. */
@@ -695,6 +780,7 @@ function zeichne() {
   elSpieler.innerHTML = "";
   elLog.innerHTML = "";
   elEnde.classList.add("versteckt");
+  zeigeAufloesung("", "", "");
   elLage.textContent = "Keine Runde";
   zeichneGalgen(0, 1);
 }
