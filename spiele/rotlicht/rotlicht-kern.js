@@ -15,7 +15,7 @@
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this), function () {
   "use strict";
 
-  var VERSION = 4;
+  var VERSION = 5;
   var STUNDE_SEK = 60;              /* eine Spielstunde in Echtzeitsekunden */
   var KONDOM = { anzahl: 4, preis: 5 };
   /* Zwei Stunden Abwesenheit zählen voll, jede Buchhaltungs-Stufe gibt eine
@@ -482,7 +482,7 @@
     { nr: 1, name: "Straßenarbeit", kosten: 0, faktor: 1.5,
       text: "Ein Laternenpfahl, eine Decke und große Träume – die erste Kundschaft kommt, wenn das Licht rot genug ist." },
     { nr: 2, name: "Erste eigene Adresse", kosten: 500, faktor: 1.72,
-      text: "Aus der Straßenecke wird eine Adresse. Das erste Zimmer steht schon – jetzt bekommt es ein Türschild." },
+      text: "Aus der Straßenecke wird eine Adresse. Eine kleine private Unterkunft ist deine erste eigene Tür – Zimmer und Betten richtest du erst danach ein." },
     { nr: 3, name: "Erste eigene Geschäftsräume", kosten: 21500, faktor: 1.94,
       text: "Schaufenster, Neonherz, Kopierer. Die Nachbarschaft nennt es „Studio“, die Kundschaft „endlich diskret“." },
     { nr: 4, name: "Kleines Freudenhaus", kosten: 924500, faktor: 2.16,
@@ -508,9 +508,9 @@
      der bisherigen Wirtschaftsleiter, damit alte Spielstände und Preise
      erhalten bleiben. */
   var GEBAEUDE = [
-    { id: "klein", name: "Kleines Haus", kurz: "Kleines Haus", kosten: 0, faktor: 1.72,
+    { id: "klein", name: "Kleine private Unterkunft", kurz: "Private Unterkunft", kosten: 150, faktor: 1.72,
       maxRaeume: 4, stufe: 2, bild: 1, bereiche: [],
-      text: "Ein kleines Haus mit zwei Zimmern und einem Flur, in dem jeder Schritt hallt. Mehr als vier Räume passen hier nicht hinein – für alles Weitere brauchst du ein größeres Gebäude." },
+      text: "Eine kleine private Unterkunft mit einem Flur und Platz für vier Räume. Erst wenn du hier Zimmer einrichtest, werden Betten und Arbeitsplätze daraus – ein ganzes Bordell ist das noch nicht." },
     { id: "geschaeftshaus", name: "Geschäftshaus", kurz: "Geschäftshaus", kosten: 21500, faktor: 1.94,
       maxRaeume: 8, stufe: 3, bild: 1, bereiche: ["buero"],
       text: "Ein richtiges Geschäftshaus mit Schaufensterfront und Platz für acht Räume. Hier lässt sich ein Büro einrichten – die Voraussetzung für Verwaltung, Sexshop und weitere Geschäfte." },
@@ -556,6 +556,14 @@
       wirkung: "Hotelbetrieb: Hotelpersonal, Wäscherei und Chauffeur-Service werden verfügbar." }
   ];
 
+  /* Vor dem ersten Gebäude steht der Spieler auf der Straße. Dieser Zustand
+     ist kein kaufbares Gebäude, sondern die Startstufe ohne Zimmer und Betten. */
+  var STRASSE = {
+    id: "", name: "Noch kein eigenes Gebäude", kurz: "Straße · kein Gebäude", kosten: 0, faktor: 1,
+    maxRaeume: 0, stufe: 1, bild: 0, bereiche: [],
+    text: "Du arbeitest noch auf der Straße: kein eigenes Gebäude, keine Zimmer, keine Betten. Verdiene Geld, kaufe im Sexshop ein und sichere dir zuerst eine kleine private Unterkunft."
+  };
+
   function gebaeudeDef(id) {
     for (var i = 0; i < GEBAEUDE.length; i++) if (GEBAEUDE[i].id === id) return GEBAEUDE[i];
     return null;
@@ -568,6 +576,7 @@
     return karte[alt] || "klein";
   }
   function gebaeudeIndex(s) {
+    if (s && (s.gebaeude === "" || s.gebaeude === null || s.gebaeude === "strasse")) return -1;
     var id = s && typeof s.gebaeude === "string" ? s.gebaeude : "";
     for (var i = 0; i < GEBAEUDE.length; i++) if (GEBAEUDE[i].id === id) return i;
     var altId = gebaeudeIdAusStufe(s && s.stufe);
@@ -575,7 +584,8 @@
     return 0;
   }
   function gebaeudeAktuell(s) {
-    return GEBAEUDE[gebaeudeIndex(s)];
+    var i = gebaeudeIndex(s);
+    return i < 0 ? STRASSE : GEBAEUDE[i];
   }
   function gebaeudeNaechste(s) {
     return GEBAEUDE[gebaeudeIndex(s) + 1] || null;
@@ -2279,19 +2289,59 @@
     return { erledigt: erledigt, verfallen: verfallen };
   }
 
+  function neuerWeltStand() {
+    return { szene: "rotlichtviertel", besucht: { rotlichtviertel: true }, inventar: {}, flags: {}, debug: false, vermittlungBis: {} };
+  }
+
+  /* Die Spielwelt hält nur Szenenwahl, Besuche, Gegenstände und Flags. Alle
+     Geld-, Personal- und Fortschrittsdaten bleiben in den bestehenden Feldern. */
+  function weltStandSauber(roh) {
+    var w = neuerWeltStand();
+    if (!roh || typeof roh !== "object") return w;
+    if (typeof roh.szene === "string" && /^[a-z0-9-]{1,32}$/.test(roh.szene)) w.szene = roh.szene;
+    if (roh.besucht && typeof roh.besucht === "object") {
+      for (var b in roh.besucht) {
+        if (roh.besucht[b] === true && /^[a-z0-9-]{1,32}$/.test(b)) w.besucht[b] = true;
+      }
+    }
+    w.besucht.rotlichtviertel = true;
+    if (roh.inventar && typeof roh.inventar === "object") {
+      for (var id in roh.inventar) {
+        if (!/^[a-z0-9-]{1,40}$/.test(id)) continue;
+        var n = Math.floor(zahl(roh.inventar[id], 0));
+        if (n > 0) w.inventar[id] = Math.min(99, n);
+      }
+    }
+    if (roh.flags && typeof roh.flags === "object") {
+      for (var f in roh.flags) {
+        if (roh.flags[f] === true && /^[a-z0-9_-]{1,40}$/.test(f)) w.flags[f] = true;
+      }
+    }
+    w.vermittlungBis = {};
+    if (roh.vermittlungBis && typeof roh.vermittlungBis === "object") {
+      for (var vb in roh.vermittlungBis) {
+        if (!/^[a-z0-9-]{1,40}$/.test(vb)) continue;
+        var bis = zahl(roh.vermittlungBis[vb], 0);
+        if (bis > 0 && isFinite(bis)) w.vermittlungBis[vb] = Math.min(bis, 4102444800000);
+      }
+    }
+    w.debug = roh.debug === true;
+    return w;
+  }
+
   function neuerStand(jetzt) {
     var t = zahl(jetzt, Date.now());
     var s = {
       v: VERSION,
-      geld: 0,
+      geld: 5,
       gesamtEinnahmen: 0,
       gesamtAusgaben: 0,
       personal: {},
       charaktere: {},
       portraits: neuePortraitZuordnung(),
       ruf: 50,
-      zimmer: 2,
-      gebaeude: "klein",
+      zimmer: 0,
+      gebaeude: "",
       anlagen: { buero: false, fotostudio: false, filmstudio: false, gastraum: false, hotel: false },
       personalLevel: {},
       personalUpgrades: {},
@@ -2299,7 +2349,7 @@
       erfolge: {},
       kondome: 0,
       kondomeGekauft: 0,
-      lager: { gleit: 4, spielzeug: 3, dessous: 2, pflege: 3 },
+      lager: { gleit: 0, spielzeug: 0, dessous: 0, pflege: 0 },
       sortiment: {},
       fachAusbau: 0,
       verkauft: {},
@@ -2313,7 +2363,7 @@
       stammpunkte: 0,
       film: filmNeuerStand(),
       filmErfahrung: {},
-      stufe: 2,
+      stufe: 1,
       standorte: 0,
       klicks: 0,
       gespielt: 0,
@@ -2346,6 +2396,7 @@
       chronikNeu: 0,
       chronik: [],
       auftraege: auftragNeuerStand(t),
+      welt: neuerWeltStand(),
       bericht: null
     };
     for (var i = 0; i < PERSONAL.length; i++) {
@@ -6164,7 +6215,8 @@
       meldungGesehen: s.meldungGesehen,
       chronikNeu: s.chronikNeu,
       chronik: s.chronik,
-      auftraege: auftragSpeicher(s.auftraege)
+      auftraege: auftragSpeicher(s.auftraege),
+      welt: weltStandSauber(s.welt)
     });
   }
 
@@ -6175,6 +6227,7 @@
     var o;
     try { o = typeof roh === "string" ? JSON.parse(roh) : roh; } catch (fehler) { return s; }
     if (!o || typeof o !== "object") return s;
+    var versionAlt = zahl(o.v, 1);
 
     s.geld = Math.max(0, zahl(o.geld, 0));
     s.gesamtEinnahmen = Math.max(0, zahl(o.gesamtEinnahmen, 0));
@@ -6245,9 +6298,16 @@
     /* Gebäude und Funktionsräume: Neue Stände tragen sie direkt, alte Stände
        werden über ihre bisherige Stufe und ihre tatsächlich vorhandenen
        Funktionen zugeordnet. Nichts Vorhandenes geht verloren. */
-    s.gebaeude = typeof o.gebaeude === "string" && gebaeudeDef(o.gebaeude)
-      ? o.gebaeude : gebaeudeIdAusStufe(o.stufe);
-    s.stufe = gebaeudeDef(s.gebaeude).stufe;
+    if (o.gebaeude === "" || o.gebaeude === "strasse") {
+      s.gebaeude = "";
+      s.stufe = 1;
+    } else if (typeof o.gebaeude === "string" && gebaeudeDef(o.gebaeude)) {
+      s.gebaeude = o.gebaeude;
+      s.stufe = gebaeudeDef(s.gebaeude).stufe;
+    } else {
+      s.gebaeude = gebaeudeIdAusStufe(o.stufe);
+      s.stufe = gebaeudeDef(s.gebaeude).stufe;
+    }
     s.anlagen = { buero: false, fotostudio: false, filmstudio: false, gastraum: false, hotel: false };
     if (o.anlagen && typeof o.anlagen === "object") {
       for (var ai = 0; ai < ANLAGEN.length; ai++) {
@@ -6354,10 +6414,15 @@
     /* Neue Spiele starten ohne Zimmer. Alte Stände behalten ihren Bestand:
        vor dem Umbau gab es zwei Betten ohne eigene Zimmer (v1), die alten
        Straßenstände davor gar kein Feld. */
-    s.zimmer = typeof o.zimmer === "number" ? Math.max(0, ganz(o.zimmer)) : 2;
-    if (typeof o.zimmer === "number" && zahl(o.v, 1) < 2) s.zimmer += 2;
-    /* Auch alte Stände beginnen im kleinen Haus mit mindestens zwei Zimmern. */
-    if (s.zimmer < 2) s.zimmer = 2;
+    if (versionAlt >= 5) {
+      /* Neue Stände beginnen auf der Straße und dürfen wirklich 0 Zimmer haben. */
+      s.zimmer = typeof o.zimmer === "number" ? Math.max(0, ganz(o.zimmer)) : 0;
+    } else {
+      s.zimmer = typeof o.zimmer === "number" ? Math.max(0, ganz(o.zimmer)) : 2;
+      if (typeof o.zimmer === "number" && versionAlt < 2) s.zimmer += 2;
+      /* Alte Stände behalten ihren bisherigen Mindestbestand von zwei Zimmern. */
+      if (s.zimmer < 2) s.zimmer = 2;
+    }
     s.charaktere = {};
     if (o.charaktere && typeof o.charaktere === "object") {
       for (var chId in o.charaktere) {
@@ -6535,6 +6600,7 @@
        dem bereits geladenen Stand, damit Umsatz- und Personalziele stimmen. */
     s.auftraege = auftragStandSauber(o.auftraege, jetzt);
     auftragAngeboteFuellen(s, jetzt);
+    s.welt = weltStandSauber(o.welt);
     return s;
   }
 
@@ -6610,6 +6676,7 @@
     gebaeudeNaechsteMit: gebaeudeNaechsteMit,
     gebaeudeBietet: gebaeudeBietet,
     gebaeudeKaufen: gebaeudeKaufen,
+    weltStandSauber: weltStandSauber,
     anlageDef: anlageDef,
     anlageGebaut: anlageGebaut,
     anlagenAnzahl: anlagenAnzahl,

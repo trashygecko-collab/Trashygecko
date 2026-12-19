@@ -14,6 +14,7 @@
   /* Sechs Bereiche. Ausbau ist ein Unterbereich des Hauses, das Archiv
      liegt als Schublade darüber. Die alten Reiternamen bleiben als Alias. */
   var BEREICHE = {
+    welt: { name: "Welt", unter: [] },
     haus: { name: "Haus", unter: [["haus", "Haus"]] },
     sexshop: { name: "Sexshop", unter: [["sortiment", "Sortiment"], ["theke", "Kasse"], ["lager", "Grundware & Sets"]] },
     rosa: { name: "ROSA Pictures", unter: [["dreh", "Dreh"], ["requisiten", "Requisiten"], ["archiv", "Archiv"], ["studio", "Studio"]] },
@@ -22,15 +23,16 @@
     personal: { name: "Personal", unter: [["personal", "Personal"]] }
   };
   var ARCHIV_TABS = [["chronik", "Chronik"], ["entscheidungen", "Entscheidungen"], ["erfolge", "Erfolge"], ["zahlen", "Zahlen"]];
-  var TAB_ZU_BEREICH = { laden: "sexshop", film: "rosa", ausbau: "haus", erfolge: "archiv", chronik: "archiv",
+  var TAB_ZU_BEREICH = { welt: "welt", laden: "sexshop", film: "rosa", ausbau: "haus", erfolge: "archiv", chronik: "archiv",
     zimmer: "haus", betrieb: "haus", beziehungen: "haus", auftraege: "haus", leute: "personal", stammcrew: "personal" };
   var TAB_ZU_ZIEL = { ausbau: "haus-ausbau", zimmer: "haus-grundriss", betrieb: "haus-grundriss",
     auftraege: "haus-auftraege", beziehungen: "haus-nebeninfos", leute: "personal-team", stammcrew: "personal-stammcrew" };
-  var untertab = { haus: "haus", sexshop: "sortiment", rosa: "dreh", schwarz: "ware", szene: "lage", personal: "personal" };
+  var untertab = { welt: "", haus: "haus", sexshop: "sortiment", rosa: "dreh", schwarz: "ware", szene: "lage", personal: "personal" };
   var FEST = 1; /* Bernd ist immer da. Ob er will oder nicht. */
 
   /* Vor der Übernahme ist der Sexshop ein Einkauf, kein Geschäft. */
   function unterBereiche(name) {
+    if (name === "welt") return [];
     if (name === "sexshop" && s && !RL.sexshopBesitz(s)) return [["theke", "Einkauf"]];
     return BEREICHE[name] ? BEREICHE[name].unter : [];
   }
@@ -53,7 +55,7 @@
   var gestartet = false;
   var pausiert = false;
   var stilVonAussen = false;
-  var tab = "haus";
+  var tab = "welt";
   var archivOffen = false;
   var archivTab = "chronik";
   var uiOffen = {};
@@ -125,6 +127,7 @@
       kopfRuf: document.getElementById("kopfRuf"),
       buehneBlock: document.getElementById("buehneBlock"),
       ladenBuehneBlock: document.getElementById("ladenBuehneBlock"),
+      weltBlock: document.getElementById("weltBlock"),
       untertabs: document.getElementById("untertabs"),
       archiv: document.getElementById("archiv"),
       archivInhalt: document.getElementById("archivInhalt"),
@@ -140,9 +143,10 @@
     baueSterne();
     baueSzene();
     binde();
+    if (e.weltBlock && window.RLWelt) window.RLWelt.montieren(e.weltBlock, weltBruecke());
     regaleAktualisieren();
     berndAktualisieren(Date.now());
-    zeigeBereich("haus");
+    zeigeBereich("welt");
     zeichneKopf();
     zeichneAktionen();
     stilGemalt(window.TGStil ? TGStil.hole() : "klassisch");
@@ -237,11 +241,12 @@
   function zeichneKopf() {
     e.geld.textContent = RL.formatGeld(s.geld);
     e.proStunde.textContent = RL.formatGeld(RL.werte(s).proStunde) + "/h";
-    if (e.kopfRuf) e.kopfRuf.textContent = RL.firmenRuf(s);
+    if (e.kopfRuf)     e.kopfRuf.textContent = RL.firmenRuf(s);
     zeichneChef();
     aktualisiereReiter();
     aktualisiereLeitfaden();
     aktualisiereReiterPunkte();
+    if (tab === "welt" && window.RLWelt && window.RLWelt.aktualisieren) window.RLWelt.aktualisieren();
   }
 
   /* Im Kopf steht das Gebäude, nicht ein künstlicher Fortschrittswert. Der
@@ -991,7 +996,7 @@
     if (TAB_ZU_BEREICH[name]) name = TAB_ZU_BEREICH[name];
     if (name === "archiv") { zeigeArchiv(true); return; }
     if (!BEREICHE[name]) name = "haus";
-    if (!ohneScroll) uiScroll[tab + "/" + untertab[tab]] = window.scrollY;
+    if (!ohneScroll) uiScroll[tab + "/" + (untertab[tab] || "")] = window.scrollY;
     tab = name;
 
     var knoepfe = e.reiter.querySelectorAll("button[data-bereich]");
@@ -1002,6 +1007,16 @@
     }
     if (e.buehneBlock) e.buehneBlock.hidden = name !== "haus";
     if (e.ladenBuehneBlock) e.ladenBuehneBlock.hidden = name !== "sexshop";
+    if (e.weltBlock) e.weltBlock.hidden = name !== "welt";
+    if (e.inhalt) e.inhalt.hidden = name === "welt";
+    if (name === "welt") {
+      if (e.untertabs) e.untertabs.hidden = true;
+      if (window.RLWelt) window.RLWelt.render();
+      aktualisiereLeitfaden();
+      aktualisiereReiterPunkte();
+      if (!ohneScroll) window.scrollTo(0, uiScroll["welt/"] || 0);
+      return;
+    }
 
     e.inhalt.innerHTML = baueBereich(name);
     akteWiederherstellen();
@@ -1038,7 +1053,7 @@
   }
 
   function zeigeUntertab(id, still) {
-    if (!BEREICHE[tab]) return;
+    if (!BEREICHE[tab] || tab === "welt") return;
     if (tab === "sexshop") {
       if (id === "sets" || id === "grundware") id = "lager";
       if (id === "waren") id = "sortiment";
@@ -2763,8 +2778,7 @@
       "<div><b>Bernd</b><p>„" + esc(letzterSpruch || "Chef, das Sortiment gehört noch mir. Du kaufst, ich rede.") +
       "“</p><p>Kondome für deine Arbeit bekommst du hier. Regale, Lager und Kasse werden erst deine, wenn du den Laden übernimmst.</p></div></div>");
     teile.push("<div class='shop-kauf'><span>Kondome für die eigene Arbeit · Vorrat <b>" +
-      RL.formatZahl(s.kondome) + "</b> · Viererpack <b>5 €</b></span>" +
-      "<button type='button' class='knopf klein kauf' data-kondome-kaufen='1'>Nachkaufen</button></div>");
+      RL.formatZahl(s.kondome) + "</b></span><span class='welt-hinweis'>Nachschub gibt es in der Spielwelt (Welt-Tab): Sexshop am Rotlichtviertel, Bernd ansprechen oder die Verkaufstheke benutzen. Der Viererpack kostet weiterhin 5 €.</span></div>");
     teile.push("<article class='karte shop-uebernahme'><div class='k-kopf'><div>" +
       "<div class='k-name'>Sexshop übernehmen</div>" +
       "<span class='k-rolle'>Bernd bleibt hinter der Theke, aber ab dann führt er deine Kasse.</span></div>" +
@@ -2791,8 +2805,7 @@
 
     teile.push("<div class='ux-sec' data-ux-sec='sortiment'>");
     teile.push("<div class='shop-kauf'><span>Kondome für die eigene Arbeit · Vorrat <b>" +
-      RL.formatZahl(s.kondome) + "</b> · Viererpack <b>5 €</b></span>" +
-      "<button type='button' class='knopf klein kauf' data-kondome-kaufen='1'>Nachkaufen</button></div>");
+      RL.formatZahl(s.kondome) + "</b></span><span class='welt-hinweis'>Nachschub im Sexshop der Spielwelt (Welt-Tab): Viererpack 5 € an der Verkaufstheke.</span></div>");
     teile.push(baueSortiment(jetzt));
     teile.push("</div>");
 
@@ -3574,6 +3587,99 @@
   }
 
   /* --------------------------------------------------------------- Aktionen */
+  function weltBruecke() {
+    return {
+      stand: function () { return s; },
+      speichern: speichern,
+      toast: toast,
+      formatGeld: RL.formatGeld,
+      gebaeudeIndex: function () { return RL.gebaeudeIndex(s); },
+      gebaeudeName: function () { return RL.gebaeudeAktuell(s).name; },
+      status: function () {
+        var w = RL.werte(s);
+        return {
+          gebaeude: RL.gebaeudeAktuell(s).kurz,
+          zimmer: Math.max(0, Math.round(zahl(s.zimmer, 0))),
+          betten: Math.max(0, Math.round(zahl(w.kapazitaet, 0))),
+          belegt: Math.max(0, Math.round(zahl(w.belegt, 0))),
+          personal: Math.max(0, Math.round(zahl(w.mitarbeiter, 0))) + (RL.gebaeudeIndex(s) >= 0 ? FEST : 0),
+          ruf: RL.firmenRuf(s)
+        };
+      },
+      kopf: function () {
+        zeichneKopf();
+        zeichneAktionen(Date.now());
+        if (tab === "haus" || tab === "personal" || tab === "sexshop") neuZeichnen();
+      },
+      bezahlen: function (betrag) {
+        betrag = Math.max(0, Number(betrag) || 0);
+        if (s.geld + 1e-9 < betrag) return { ok: false, grund: "geld", preis: betrag };
+        RL.abrechnen(s, Date.now());
+        if (s.geld + 1e-9 < betrag) return { ok: false, grund: "geld", preis: betrag };
+        s.geld -= betrag;
+        s.gesamtAusgaben = zahl(s.gesamtAusgaben, 0) + betrag;
+        speichern();
+        zeichneKopf();
+        zeichneAktionen(Date.now());
+        return { ok: true, preis: betrag };
+      },
+      einnahme: function (betrag) {
+        betrag = Math.max(0, Number(betrag) || 0);
+        RL.abrechnen(s, Date.now());
+        s.geld += betrag;
+        s.gesamtEinnahmen = zahl(s.gesamtEinnahmen, 0) + betrag;
+        speichern();
+        zeichneKopf();
+        zeichneAktionen(Date.now());
+        return { ok: true, betrag: betrag };
+      },
+      strassenArbeit: function (art) {
+        if (!gestartet) return { ok: false, grund: "laeuft-nicht" };
+        return tueKlick(art === "extra" ? "extra" : "hand", null);
+      },
+      kondomeKaufen: function () {
+        var r = RL.kondomeKaufen(s, 1, Date.now());
+        if (!r.ok) return r;
+        toast("Vier Kondome für Sicherheit und Spaß · −" + RL.formatGeld(r.preis), "gut");
+        zeichneAktionen(Date.now());
+        if (tab === "sexshop") neuZeichnen();
+        zeichneKopf();
+        speichern();
+        return r;
+      },
+      auftragAnnehmen: function () {
+        var info = RL.auftraegeInfo(s, Date.now());
+        if (!info.angebote.length) return { ok: false, grund: "keiner" };
+        var r = RL.auftragAnnehmen(s, info.angebote[0].id, Date.now());
+        if (!r.ok) return r;
+        toast("Auftrag angenommen: „" + r.auftrag.titel + "“ · " + r.auftrag.geber + " nickt. Das ist selten ein gutes Zeichen.", "gold");
+        speichern();
+        zeichneKopf();
+        return r;
+      },
+      kaufGebaeude: function (id) {
+        if (!gestartet) return { ok: false, grund: "laeuft-nicht" };
+        var r = RL.gebaeudeKaufen(s, Date.now(), id || "");
+        if (r.ok) {
+          baueSzene();
+          speichern();
+          zeichneKopf();
+          zeichneAktionen(Date.now());
+          if (tab === "haus" || tab === "personal") neuZeichnen();
+        }
+        return r;
+      },
+      verwaltung: function (ziel) {
+        if (ziel === "auftraege") zeigeTab("auftraege");
+        else if (ziel === "immobilien") zeigeTab("ausbau");
+        else if (ziel === "zimmer") zeigeTab("zimmer");
+        else if (ziel === "sexshop") zeigeBereich("sexshop");
+        else if (ziel === "personal") zeigeBereich("personal");
+        else zeigeBereich("haus");
+      }
+    };
+  }
+
   function tueKlick(art, ev) {
     var r = RL.klick(s, art, Date.now());
     if (!r.ok) {
@@ -3634,7 +3740,8 @@
     baueSzene();
     regaleAktualisieren();
     berndAktualisieren(Date.now());
-    zeigeBereich("haus");
+    zeigeBereich("welt");
+    if (window.RLWelt) window.RLWelt.neuLaden();
     zeichneKopf();
     zeichneAktionen();
     speichern();
@@ -3762,14 +3869,20 @@
     var w = RL.werte(s);
     var zimmer = Math.max(0, Math.round(zahl(s.zimmer, 0)));
     var geb = RL.gebaeudeAktuell(s);
-    e.startStufe.textContent = geb.kurz + " · " + zimmer + " Zimmer";
+    var idx = RL.gebaeudeIndex(s);
+    e.startStufe.textContent = derStartGebaeudeText(geb, zimmer);
     if (e.startText) {
-      e.startText.textContent = RL.gebaeudeIndex(s) > 0
-        ? "Dein Betrieb läuft weiter: " + geb.name + " mit " + zimmer + " Zimmern. Räume, Ausstattung und Personal findest du im Haus-Tab."
-        : "Du beginnst mit einem kleinen Haus, zwei Zimmern und einem Plan. Hier verdienst du die ersten Einnahmen – mehr als vier Zimmer passen nicht hinein. Wer mehr will, kauft ein größeres Gebäude, richtet ein Büro ein und baut sich Schritt für Schritt neue Geschäftszweige auf.";
+      if (idx < 0) e.startText.textContent = "Du beginnst ganz unten: kein eigenes Gebäude, keine Zimmer, kein Personal und nur 5 € in der Tasche. Verdiene dir zuerst mit Straßenarbeit und Kunden dein erstes Geld – die kleine private Unterkunft kostet 150 €. Ein einzelnes Zimmer ist noch lange kein Bordell.";
+      else if (idx > 0) e.startText.textContent = "Dein Betrieb läuft weiter: " + geb.name + " mit " + zimmer + " Zimmern. Räume, Ausstattung und Personal findest du im Haus-Tab.";
+      else e.startText.textContent = "Deine kleine private Unterkunft steht. Jetzt kannst du Zimmer und Betten einrichten – ein einzelnes Zimmer ist noch kein vollständiges Bordell. Alles Weitere findest du im Haus-Tab.";
     }
     e.startGeld.textContent = RL.formatGeld(s.geld);
-    e.startPersonal.textContent = RL.formatZahl(w.mitarbeiter + FEST);
+    e.startPersonal.textContent = RL.formatZahl(w.mitarbeiter + (idx >= 0 ? FEST : 0));
+  }
+
+  function derStartGebaeudeText(geb, zimmer) {
+    if (RL.gebaeudeIndex(s) < 0) return "Straße · kein Gebäude · 0 Zimmer";
+    return geb.name + " · " + zimmer + " Zimmer";
   }
 
   function startAnzeigen() {
@@ -3848,7 +3961,7 @@
       maxRaeume: RL.maxRaeume(s),
       freieBauplaetze: RL.freieBauplaetze(s),
       anlagen: s.anlagen || {},
-      personal: w.mitarbeiter + FEST,
+      personal: w.mitarbeiter + (RL.gebaeudeIndex(s) >= 0 ? FEST : 0),
       upgrades: RL.anzahlUpgrades(s),
       erfolge: Object.keys(s.erfolge).length,
       kondome: s.kondome,

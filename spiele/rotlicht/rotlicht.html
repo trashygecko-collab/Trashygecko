@@ -63,7 +63,7 @@ a{color:inherit}
   box-shadow:5px 5px 0 var(--schatten-soft), inset 0 1px 0 #fff;
 }
 .marke{display:flex;flex-direction:column;gap:1px;min-width:0}
-.logo{font-size:23px;font-weight:900;letter-spacing:.12em;line-height:1.05;white-space:nowrap}
+.logo{font-size:19px;font-weight:900;letter-spacing:.09em;line-height:1.05;white-space:nowrap}
 .logo span{color:var(--pink)}
 .unter{font-size:11px;color:var(--muted);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .konto{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0}
@@ -1423,6 +1423,7 @@ html[data-stil="buben"] body{background:
   .pk-grid{grid-template-columns:1fr}
 }
 </style>
+  <link rel="stylesheet" href="rotlicht-welt.css">
   <link rel="stylesheet" href="../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
@@ -1507,6 +1508,8 @@ html[data-stil="buben"] body{background:
     </div>
   </section>
 
+  <section class="welt" id="weltBlock" aria-label="Spielwelt" hidden></section>
+
   <section class="aktionen" aria-label="Eigene Arbeit">
     <button class="aktion bereit" id="aktionHand" type="button">
       <span class="a-symbol" aria-hidden="true">✋</span>
@@ -1529,7 +1532,8 @@ html[data-stil="buben"] body{background:
   <section class="leitfaden" id="leitfaden" aria-live="polite"></section>
 
   <nav class="reiter" id="reiter" role="tablist" aria-label="Bereiche">
-    <button type="button" role="tab" data-bereich="haus" class="aktiv" aria-selected="true">Haus</button>
+    <button type="button" role="tab" data-bereich="welt" class="aktiv" aria-selected="true">Welt</button>
+    <button type="button" role="tab" data-bereich="haus" aria-selected="false">Haus</button>
     <button type="button" role="tab" data-bereich="personal" aria-selected="false">Personal</button>
     <button type="button" role="tab" data-bereich="sexshop" aria-selected="false">Sexshop</button>
     <button type="button" role="tab" data-bereich="rosa" aria-selected="false">ROSA Pictures</button>
@@ -1568,14 +1572,14 @@ html[data-stil="buben"] body{background:
   <div class="bericht startkarte" role="dialog" aria-modal="true" aria-labelledby="startTitel">
     <div class="start-marke">ROT<span>LICHT</span></div>
     <h2 id="startTitel">Willkommen im Rotlicht</h2>
-    <p class="starttext" id="startText">Du beginnst mit einem kleinen Haus, zwei Zimmern und einem Plan. Hier verdienst du die ersten Einnahmen – mehr als vier Zimmer passen nicht hinein. Wer mehr will, kauft ein größeres Gebäude, richtet ein Büro ein und baut sich Schritt für Schritt neue Geschäftszweige auf.</p>
+    <p class="starttext" id="startText">Du beginnst ganz unten: kein eigenes Gebäude, keine Zimmer, kein Personal und nur 5 € in der Tasche. Verdiene dir zuerst mit Straßenarbeit und Kunden dein erstes Geld – die kleine private Unterkunft kostet 150 €. Ein einzelnes Zimmer ist noch lange kein Bordell.</p>
     <div class="startstand">
-      <div><span>Gebäude</span><b id="startStufe">Kleines Haus · 2 Zimmer</b></div>
-      <div><span>Geld</span><b id="startGeld">0,00 €</b></div>
+      <div><span>Gebäude</span><b id="startStufe">Straße · kein Gebäude · 0 Zimmer</b></div>
+      <div><span>Geld</span><b id="startGeld">5,00 €</b></div>
       <div><span>Personal</span><b id="startPersonal">0</b></div>
     </div>
     <div class="startstil" id="startStil" data-tg-stil></div>
-    <button class="knopf kauf" id="startLos" type="button">Ins kleine Haus starten</button>
+    <button class="knopf kauf" id="startLos" type="button">Auf die Straße starten</button>
     <button class="knopf klein" id="startNeu" type="button">Neu anfangen</button>
     <p class="startfuss">Der Spielstand bleibt in diesem Browser. Alle Personen sind erwachsen, alle Tätigkeiten freiwillig – und alle Ausreden sind erfunden.</p>
   </div>
@@ -1597,6 +1601,7 @@ html[data-stil="buben"] body{background:
 <script src="../stil.js"></script>
 <script src="rotlicht-grafik.js"></script>
 <script src="rotlicht-kern.js"></script>
+<script src="rotlicht-welt.js"></script>
 <script src="rotlicht-oberflaeche.js"></script>
 </body>
 </html>
