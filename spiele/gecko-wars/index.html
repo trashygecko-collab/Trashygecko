@@ -28,7 +28,7 @@
           <div class="hero-art">
             <canvas id="heroPreview" width="720" height="405" aria-label="Vorschau der gewählten Spielwelt"></canvas>
             <div class="hero-art-frame" aria-hidden="true"></div>
-            <div class="hero-art-label"><span id="heroStyleLabel">NORMAL</span><span>·</span><span id="heroModeLabel">GECKO WARFARE</span></div>
+            <div class="hero-art-label"><span id="heroStyleLabel">Klassisch</span><span>·</span><span id="heroModeLabel">GECKO WARFARE</span></div>
           </div>
           <div class="feature-row" aria-label="Spielmerkmale">
             <span><b>01</b> Zerstörbares Gelände</span>
@@ -109,24 +109,25 @@
               </label>
             </div>
 
-            <div class="style-section">
-              <div class="section-label"><span>Designstil</span><span class="muted-label">Wähle deine Welt</span></div>
-              <div id="styleCards" class="style-cards" role="radiogroup" aria-label="Designstil">
-                <button type="button" class="style-card is-selected" data-style="normal" role="radio" aria-checked="true">
-                  <canvas data-style-preview="normal" width="260" height="150" aria-hidden="true"></canvas>
-                  <span class="style-card-text"><strong>NORMAL</strong><span>Gecko Warfare</span></span>
-                </button>
-                <button type="button" class="style-card" data-style="maedchen" role="radio" aria-checked="false">
-                  <canvas data-style-preview="maedchen" width="260" height="150" aria-hidden="true"></canvas>
-                  <span class="style-card-text"><strong>MÄDCHEN</strong><span>Sugar Chaos</span></span>
-                </button>
-                <button type="button" class="style-card" data-style="buben" role="radio" aria-checked="false">
-                  <canvas data-style-preview="buben" width="260" height="150" aria-hidden="true"></canvas>
-                  <span class="style-card-text"><strong>BUBEN</strong><span>Bloody Warfare</span></span>
-                </button>
-              </div>
-            </div>
           </details>
+
+          <div class="style-section">
+            <div class="section-label"><span>Designstil</span><span class="muted-label">Wähle deine Welt</span></div>
+            <div id="styleCards" class="style-cards" role="radiogroup" aria-label="Designstil">
+              <button type="button" class="style-card is-selected" data-style="normal" role="radio" aria-checked="true">
+                <canvas data-style-preview="normal" width="260" height="150" aria-hidden="true"></canvas>
+                <span class="style-card-text"><strong>Klassisch</strong><span>Gecko Warfare</span></span>
+              </button>
+              <button type="button" class="style-card" data-style="maedchen" role="radio" aria-checked="false">
+                <canvas data-style-preview="maedchen" width="260" height="150" aria-hidden="true"></canvas>
+                <span class="style-card-text"><strong>Mädchen</strong><span>Sugar Chaos</span></span>
+              </button>
+              <button type="button" class="style-card" data-style="buben" role="radio" aria-checked="false">
+                <canvas data-style-preview="buben" width="260" height="150" aria-hidden="true"></canvas>
+                <span class="style-card-text"><strong>Buben</strong><span>Bloody Warfare</span></span>
+              </button>
+            </div>
+          </div>
 
           <p id="setupHint" class="setup-hint">Tipp: Im freien Gefecht ist jeder dein Gegner.</p>
           <div class="start-actions">
@@ -155,7 +156,7 @@
         <div class="game-meta">
           <span id="roundLabel" class="meta-pill">RUNDE 1</span>
           <span id="windLabel" class="meta-pill wind-pill">WIND 0.0 →</span>
-          <span id="styleBadge" class="meta-pill style-pill">NORMAL</span>
+          <span id="styleBadge" class="meta-pill style-pill">Klassisch</span>
         </div>
         <div class="game-actions">
           <button id="pauseButton" class="bar-button" type="button">PAUSE</button>

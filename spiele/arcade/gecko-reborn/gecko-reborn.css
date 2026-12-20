@@ -126,6 +126,9 @@ html[data-reborn-stil="buben"] .start-titel em{color:var(--rb-gold);text-shadow:
 .start-einstellungen-schliessen{padding:8px 14px!important;font-size:12px!important}
 .start-block{display:flex;flex-direction:column;gap:5px;min-width:0}
 .start-block--breit{grid-column:1/-1}
+.start-block--start{align-self:center;width:min(360px,100%);text-align:left;gap:5px}
+.start-block--start .reborn-wahl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.start-block--start .reborn-wahl button{min-height:40px;font-size:13px;padding:7px 8px;font-weight:600}
 .abschnitt{margin:0;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--rb-muted)}
 
 .reborn-wahl{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
@@ -339,6 +342,8 @@ body[data-touch="direkt"] .touch-knopf--spezial,body[data-touch="direkt"] .touch
   .reborn-start{padding:14px 12px;gap:14px}
   .start-titel{font-size:clamp(44px,13vw,64px)}
   .start-aktionen{width:min(320px,100%)}
+  .start-block--start{width:min(320px,100%)}
+  .start-block--start .reborn-wahl button{min-height:38px;font-size:12px}
   #startKnopf{font-size:21px;padding:14px 20px;min-height:54px}
   .start-einstellungen__blatt{grid-template-columns:1fr;gap:9px;padding:11px}
   .start-block{gap:4px}
@@ -394,6 +399,8 @@ body[data-touch="direkt"] .touch-knopf--spezial,body[data-touch="direkt"] .touch
   .reborn-start{gap:8px;padding:8px 14px}
   .start-titel{font-size:clamp(32px,9vh,48px)}
   .start-aktionen{width:min(300px,100%)}
+  .start-block--start{width:min(300px,100%)}
+  .start-block--start .reborn-wahl button{min-height:32px;font-size:11px;padding:4px 6px}
   #startKnopf{min-height:42px;padding:9px 18px;font-size:18px}
   .start-einstellungen__blatt{width:min(520px,100%);gap:8px;padding:9px}
   .reborn-hinweis{font-size:9px}

@@ -9,7 +9,8 @@
 
   var I = window.GeckoShooter.__intern;
   var API = window.GeckoShooter;
-  var WELTEN = ["normal", "buben", "maedchen"];
+  var WELTEN = ["normal", "maedchen", "buben"];
+  var WELT_STIL_NAMEN = { normal: "Klassisch", maedchen: "Mädchen", buben: "Buben" };
   var STIL_ZU_WELT = { klassisch: "normal", normal: "normal", maedchen: "maedchen", buben: "buben" };
   var MAX_LEVEL = 20;
   var SPEICHER = {
@@ -260,8 +261,8 @@
       b.appendChild(held);
 
       var inhalt = text(b, "span", "welt-karte__inhalt", "");
-      text(inhalt, "span", "welt-karte__marke", w.marke);
-      text(inhalt, "strong", "welt-karte__name", w.name);
+      text(inhalt, "span", "welt-karte__marke", w.name);
+      text(inhalt, "strong", "welt-karte__name", WELT_STIL_NAMEN[id] || w.name);
       text(inhalt, "span", "welt-karte__text", w.beschreibung);
 
       b.addEventListener("click", function () {

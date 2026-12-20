@@ -1095,7 +1095,7 @@ function auswahlAnzeigen() {
   auswahl.menschen = Number(el.wahlMenschen.value);
   el.wahlStufe.value = auswahl.stufe;
   el.wahlStil.innerHTML = STILE.map((s) =>
-    '<button type="button" data-stil="' + s + '" aria-pressed="' + (auswahl.stil === s) + '">' + (s === "normal" ? "Normal" : s === "maedchen" ? "Mädchen" : "Buben") + "</button>").join("");
+    '<button type="button" data-stil="' + s + '" aria-pressed="' + (auswahl.stil === s) + '">' + (s === "normal" ? "Klassisch" : s === "maedchen" ? "Mädchen" : "Buben") + "</button>").join("");
   el.wahlStil.hidden = stilVonAussen;
   const bots = auswahl.spieler - auswahl.menschen;
   el.startInfo.textContent = auswahl.menschen + (auswahl.menschen === 1 ? " Mensch" : " Menschen") + " und " + bots + (bots === 1 ? " Bot" : " Bots") + " – 12 Karten, zwei offen, gespielt wird bis 100 Punkte.";

@@ -326,6 +326,7 @@ html[data-stil="maedchen"] #message{color:#5b0f2e}
   <p>Setzt abwechselnd eine Linie. Wer ein Kästchen schließt, färbt es und darf noch einmal. Am Ende gewinnt, wer mehr Kästchen hat.</p>
   <label for="name1">Spieler 1 <input id="name1" maxlength="14" autocomplete="off" value="Kupfer"></label>
   <label for="name2">Spieler 2 <input id="name2" maxlength="14" autocomplete="off" value="Gold"></label>
+  <div data-tg-start-stil></div>
   <button type="button" class="reset" id="btnStart">Partie starten</button>
   <p class="startfehler" id="startFehler" role="status"></p>
 </section>
@@ -873,6 +874,17 @@ function start(konfiguration){
   if(k.stil!==undefined){
     if(typeof k.stil!=="string") return fehler("stil-muss-text-sein");
     if(["klassisch","maedchen","buben"].indexOf(k.stil)<0) return fehler("unbekannter-stil");
+  }
+  if(k.stil!==undefined&&Object.keys(k).length===1){
+    if(window.TGStil) TGStil.setze(k.stil);
+    return ok({
+      gestartet:false,
+      nurAnsicht:true,
+      modus:"lokal",
+      spielerzahl:2,
+      stil:window.TGStil?TGStil.hole():"klassisch",
+      namen:namen.slice()
+    });
   }
   if(!amStart) return fehler("spiel-laeuft");
 

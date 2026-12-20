@@ -19,10 +19,13 @@
 
    Ein Spiel ohne Alternativen braucht nichts zu tun und bleibt klassisch.
 
-   Die zentrale Auswahl steht nur auf der Connector-Seite. Dort füllt dieses
-   Skript jede Stelle
+   Die zentrale Auswahl steht auf der Connector-Seite und auf den
+   Spielstartseiten. Dort füllt dieses Skript jede Stelle
        <div data-tg-stil></div>
-   mit den drei Knöpfen und hält sie mit der gespeicherten Wahl synchron.
+   mit den drei Knöpfen (Connector) und jede Stelle
+       <div data-tg-start-stil></div>
+   mit einer Startseiten-Auswahl (Klassisch · Mädchen · Buben) und hält
+   sie mit der gespeicherten Wahl synchron.
    =========================================================================== */
 (function () {
   "use strict";
@@ -65,7 +68,7 @@
        Im System-Dunkelmodus würden so schwarze Felder auf den hellen
        Mädchen- und Klassisch-Flächen entstehen. */
     document.documentElement.style.colorScheme = wert === "buben" ? "dark" : "light";
-    var gruppen = document.querySelectorAll("[data-tg-stil]");
+    var gruppen = document.querySelectorAll("[data-tg-stil],[data-tg-start-stil]");
     for (var i = 0; i < gruppen.length; i++) zeigeKnopfZustand(gruppen[i], wert);
   }
 
@@ -148,6 +151,71 @@
     document.head.appendChild(css);
   }
 
+  /* Baut die Startseiten-Auswahl in jede vorbereitete Stelle. Sie nutzt
+     dieselbe gespeicherte Wahl wie der Connector und setzt sie über TGStil.
+     Damit gilt die Wahl auch in Online-Partien für jeden Teilnehmer. */
+  function startStyle() {
+    if (document.getElementById("tg-start-stil-css")) return;
+    var css = document.createElement("style");
+    css.id = "tg-start-stil-css";
+    css.textContent =
+      ".tg-start-stil{display:flex;flex-direction:column;gap:7px;box-sizing:border-box;" +
+      "width:100%;max-width:100%;margin:0 0 12px;padding:10px 12px;border:1px solid rgba(128,128,128,.48);" +
+      "border-radius:12px;background:rgba(127,127,127,.10);color:inherit;text-align:left;" +
+      "font-family:inherit;font-size:13px;line-height:1.2;flex:none}" +
+      ".tg-start-stil[data-tg-start-schmal]{max-width:420px;margin-left:auto;margin-right:auto}" +
+      ".tg-start-stil__titel{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;" +
+      "text-transform:uppercase;opacity:.82;margin:0}" +
+      ".tg-start-stil__knoepfe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}" +
+      ".tg-start-stil__knoepfe button{appearance:none;-webkit-appearance:none;display:flex;align-items:center;" +
+      "justify-content:center;width:100%;min-width:0;min-height:44px;margin:0;padding:8px 6px;" +
+      "border-radius:9px;border:1px solid rgba(128,128,128,.55);background:rgba(127,127,127,.14);" +
+      "color:inherit;font:inherit;font-size:13px;font-weight:600;line-height:1.15;letter-spacing:normal;" +
+      "text-align:center;text-transform:none;white-space:normal;cursor:pointer;box-shadow:none;" +
+      "text-shadow:none;transform:none;filter:none;transition:background .15s,border-color .15s,transform .08s}" +
+      ".tg-start-stil__knoepfe button:hover{background:rgba(127,127,127,.24);border-color:rgba(128,128,128,.85);transform:none}" +
+      ".tg-start-stil__knoepfe button:active{transform:translateY(1px)}" +
+      ".tg-start-stil__knoepfe button:focus-visible{outline:2px solid currentColor;outline-offset:2px}" +
+      ".tg-start-stil__knoepfe button[aria-pressed=\"true\"]{border-color:#e8cd8e;background:#e8cd8e;color:#0b241d;" +
+      "font-weight:700;box-shadow:none}" +
+      ".tg-start-stil__knoepfe button[data-stil=\"maedchen\"][aria-pressed=\"true\"]{" +
+      "border-color:#ef8ab5;background:linear-gradient(#ffd0e4,#ff9ec4);color:#43182c}" +
+      ".tg-start-stil__knoepfe button[data-stil=\"buben\"][aria-pressed=\"true\"]{" +
+      "border-color:#e0242f;background:#e0242f;color:#ffffff}" +
+      "@media (max-width:420px){.tg-start-stil{padding:9px 10px;gap:6px}" +
+      ".tg-start-stil__titel{font-size:10px}.tg-start-stil__knoepfe button{font-size:12.5px;padding:8px 4px}}";
+    document.head.appendChild(css);
+  }
+
+  function startSteuerung(ziel) {
+    if (!ziel || ziel.dataset.tgStartBereit === "1") return ziel;
+    startStyle();
+    ziel.classList.add("tg-start-stil");
+    ziel.setAttribute("role", "group");
+    ziel.setAttribute("aria-label", "Grafikstil");
+    ziel.innerHTML = "";
+
+    var titel = document.createElement("span");
+    titel.className = "tg-start-stil__titel";
+    titel.textContent = "Grafikstil wählen";
+    ziel.appendChild(titel);
+
+    var reihe = document.createElement("div");
+    reihe.className = "tg-start-stil__knoepfe";
+    WERTE.forEach(function (wert) {
+      var knopf = document.createElement("button");
+      knopf.type = "button";
+      knopf.dataset.stil = wert;
+      knopf.textContent = TEXTE[wert];
+      knopf.addEventListener("click", function () { setze(wert); });
+      reihe.appendChild(knopf);
+    });
+    ziel.appendChild(reihe);
+    ziel.dataset.tgStartBereit = "1";
+    zeigeKnopfZustand(ziel, hole());
+    return ziel;
+  }
+
   /* Baut die drei Knöpfe in jede vorbereitete Stelle. */
   function steuerung(ziel) {
     if (!ziel) return null;
@@ -179,6 +247,8 @@
   function montiere() {
     var stellen = document.querySelectorAll("[data-tg-stil]");
     for (var i = 0; i < stellen.length; i++) steuerung(stellen[i]);
+    var startStellen = document.querySelectorAll("[data-tg-start-stil]");
+    for (var j = 0; j < startStellen.length; j++) startSteuerung(startStellen[j]);
   }
 
   window.TGStil = {
@@ -188,7 +258,8 @@
     lokal: lokal,
     setze: setze,
     beiWechsel: beiWechsel,
-    steuerung: steuerung
+    steuerung: steuerung,
+    startSteuerung: startSteuerung
   };
 
   /* Einmal vor dem Spielaufbau anwenden. Nach DOMContentLoaded nur dann

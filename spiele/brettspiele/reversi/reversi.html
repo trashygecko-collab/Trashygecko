@@ -183,7 +183,7 @@ html[data-stil="buben"] .blattKnopf .primary{background:var(--steinB);color:#fff
     <div class="block">
       <h2>Stil</h2>
       <div class="stile" id="stilWahl" role="group" aria-label="Designstil">
-        <button type="button" class="stilKarte" data-stil="normal"><span class="mini normal"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Normal</b><small>Grün &amp; Gold</small></button>
+        <button type="button" class="stilKarte" data-stil="normal"><span class="mini normal"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Klassisch</b><small>Grün &amp; Gold</small></button>
         <button type="button" class="stilKarte" data-stil="maedchen"><span class="mini maedchen"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Mädchen</b><small>Rosa &amp; Herzen</small></button>
         <button type="button" class="stilKarte" data-stil="buben"><span class="mini buben"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Buben</b><small>Stahl &amp; Rot</small></button>
       </div>
@@ -198,7 +198,7 @@ html[data-stil="buben"] .blattKnopf .primary{background:var(--steinB);color:#fff
 <section id="spielBild" class="spiel" hidden>
   <div class="topbar">
     <button type="button" class="ghost" id="heim">‹ Startseite</button>
-    <span class="stilName" id="stilName">Normal</span>
+    <span class="stilName" id="stilName">Klassisch</span>
   </div>
 
   <div class="kopf">
@@ -285,7 +285,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
 const VERSION="2.0.0";
 const N=ReversiRegeln.N;
 const STUFEN=["leicht","mittel","schwer"];
-const STILNAMEN={normal:"Normal",maedchen:"Mädchen",buben:"Buben"};
+const STILNAMEN={normal:"Klassisch",maedchen:"Mädchen",buben:"Buben"};
 const FELD_WERT=[
   [120,-20,20,5,5,20,-20,120],
   [-20,-40,-5,-5,-5,-5,-40,-20],
@@ -351,7 +351,7 @@ function render(){
   $("zurueck").hidden=Z.online;
   $("pass").disabled=Z.beendet||Z.startbildschirm||legal.length>0||(Z.online&&!Z.laeuft);
   $("neu").disabled=Z.online&&!Z.beendet;
-  $("stilName").textContent=STILNAMEN[Z.stil]||"Normal";
+  $("stilName").textContent=STILNAMEN[Z.stil]||"Klassisch";
 }
 
 function setStatus(t){statusEl.textContent=t;}

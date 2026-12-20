@@ -302,7 +302,7 @@ body.vollbild-an #app{max-width:none;width:100vw;height:100vh;border:0;border-ra
    <div id="stilBlock">
     <h2>Grafikstil</h2>
     <div id="stilKnoepfe" role="group" aria-label="Grafikstil">
-     <button type="button" class="stil-knopf" data-wert="normal"><span class="probe"></span><span class="name">Normal</span></button>
+     <button type="button" class="stil-knopf" data-wert="normal"><span class="probe"></span><span class="name">Klassisch</span></button>
      <button type="button" class="stil-knopf" data-wert="maedchen"><span class="probe"></span><span class="name">Mädchen</span></button>
      <button type="button" class="stil-knopf" data-wert="buben"><span class="probe"></span><span class="name">Buben</span></button>
     </div>
@@ -350,7 +350,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* ------------------------------------------------------------ Stil und Welt */
 
 const STILE=["normal","maedchen","buben"];
-const STIL_TEXT={normal:"Normal",maedchen:"Mädchen",buben:"Buben"};
+const STIL_TEXT={normal:"Klassisch",maedchen:"Mädchen",buben:"Buben"};
 
 function stilWert(w){
  return w==="maedchen"||w==="buben"?w:"normal";

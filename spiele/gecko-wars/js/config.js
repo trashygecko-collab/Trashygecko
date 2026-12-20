@@ -43,7 +43,7 @@
   GW.STYLES = Object.freeze({
     normal: {
       id: 'normal',
-      label: 'NORMAL',
+      label: 'Klassisch',
       title: 'Gecko Warfare',
       description: 'Cartoon-Militaer, gruene Huegel und explosive Sprueche.',
       accent: '#b8f35a',
@@ -53,7 +53,7 @@
     },
     maedchen: {
       id: 'maedchen',
-      label: 'MAEDCHEN',
+      label: 'Mädchen',
       title: 'Sugar Chaos',
       description: 'Sahnebonbons, grosse Augen und Waffen mit Schleifchen.',
       accent: '#ff8fc7',
@@ -63,7 +63,7 @@
     },
     buben: {
       id: 'buben',
-      label: 'BUBEN',
+      label: 'Buben',
       title: 'Bloody Warfare',
       description: 'Stahl, Asche, Blut und ein sehr lautes Schlachtfeld.',
       accent: '#d94b4b',

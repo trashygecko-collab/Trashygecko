@@ -27,7 +27,7 @@
   const MODI = ["tempo", "punkte"];
   const MODUS_TEXT = { tempo: "Geschwindigkeitsquiz", punkte: "Punktequiz" };
   const STILE = ["normal", "maedchen", "buben"];
-  const STIL_TEXT = { normal: "Normal", maedchen: "Mädchen", buben: "Buben" };
+  const STIL_TEXT = { normal: "Klassisch", maedchen: "Mädchen", buben: "Buben" };
   const BOT_NAMEN = [
     "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
     "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
@@ -703,7 +703,7 @@
     $("chipModus").textContent = Z.online && Z.onlineGame && Z.onlineGame.modusName
       ? Z.onlineGame.modusName : MODUS_TEXT[Z.modus] || "Scherzshow";
     $("chipRunde").textContent = Z.runden ? "Frage " + (Z.runde || 0) + " von " + Z.runden : "—";
-    $("chipStil").textContent = STIL_TEXT[Z.stil] || "Normal";
+    $("chipStil").textContent = STIL_TEXT[Z.stil] || "Klassisch";
     $("chipKategorie").textContent = Z.frage && Z.frage.katName ? Z.frage.katName : (Z.kategorie ? KATS[Z.kategorie] : "Alle Kategorien");
     $("chipStufe").textContent = Z.frage && Z.frage.stufe
       ? "Stufe " + Z.frage.stufe : (Z.online ? "Bühne" : "—");
