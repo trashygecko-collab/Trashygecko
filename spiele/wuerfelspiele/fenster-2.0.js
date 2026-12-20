@@ -16,6 +16,20 @@
   function fehler(code, zusatz) { return Object.assign({ ok: false, fehler: code }, zusatz || {}); }
   function hat(objekt, feld) { return Object.prototype.hasOwnProperty.call(objekt, feld); }
   function text(wert) { return typeof wert === "string"; }
+  function aktuelleVariante() {
+    var def = window.TGW && TGW.spiele && TGW.spiele.fenster;
+    return def && typeof def.aktuelleVariante === "function" ? def.aktuelleVariante() : "original";
+  }
+
+  /* Im Connector steht der Spieltitel schon über dem Rahmen. Dort entfällt
+     die eigene dreizeilige Überschrift des Rahmens; eigenständig bleibt sie. */
+  function entferneDoppelteUeberschrift() {
+    var eingebettet = false;
+    try { eingebettet = window.self !== window.top; } catch (e) { eingebettet = true; }
+    if (!eingebettet) return;
+    var kopf = document.querySelector(".kopf .rahmen-kopf");
+    if (kopf) kopf.remove();
+  }
 
   function meldeBereit() {
     if (bereit) return;
@@ -35,7 +49,7 @@
     if (k === undefined || k === null) k = {};
     if (typeof k !== "object" || Array.isArray(k)) return fehler("konfiguration-muss-objekt-sein");
 
-    var erlaubt = ["modus", "spielerzahl", "namen", "stil"];
+    var erlaubt = ["modus", "spielerzahl", "namen", "stil", "variante"];
     for (var feld in k) {
       if (hat(k, feld) && erlaubt.indexOf(feld) < 0) return fehler("unbekanntes-feld", { feld: feld });
     }
@@ -54,6 +68,9 @@
     if (k.stil !== undefined && ["klassisch", "maedchen", "buben"].indexOf(k.stil) < 0) {
       return fehler("unbekannter-stil");
     }
+    if (k.variante !== undefined && (typeof k.variante !== "string" || ["original", "haus"].indexOf(k.variante) < 0)) {
+      return fehler("unbekannte-variante");
+    }
 
     if (haken.zustand().laeuft) return fehler("spiel-laeuft");
 
@@ -66,11 +83,16 @@
     }
 
     if (k.stil !== undefined && window.TGStil) TGStil.setze(k.stil);
+    if (k.variante !== undefined) {
+      var def = window.TGW && TGW.spiele && TGW.spiele.fenster;
+      if (def && typeof def.varianteSetzen === "function") def.varianteSetzen(k.variante);
+    }
     if (!haken.start(namen)) return fehler("spiel-laeuft");
     return ok({
       modus: "lokal",
       spielerzahl: anzahl,
-      stil: window.TGStil ? TGStil.hole() : "klassisch"
+      stil: window.TGStil ? TGStil.hole() : "klassisch",
+      variante: aktuelleVariante()
     });
   }
 
@@ -80,8 +102,10 @@
   }
 
   function zustand() {
-    if (!haken) return { laeuft: false, pausiert: false, tick: 0, startbildschirm: true };
-    return haken.zustand();
+    if (!haken) return { laeuft: false, pausiert: false, tick: 0, startbildschirm: true, variante: aktuelleVariante() };
+    var stand = haken.zustand();
+    stand.variante = aktuelleVariante();
+    return stand;
   }
 
   function startbildschirm() {
@@ -171,6 +195,7 @@
     return;
   }
   haken.whenReady().then(function () {
+    entferneDoppelteUeberschrift();
     meldeBereit();
   }, function () {
     meldeBereit();

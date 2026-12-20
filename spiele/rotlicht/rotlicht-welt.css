@@ -34,6 +34,7 @@
   repeating-linear-gradient(90deg,transparent 0 48px,rgba(255,255,255,.06) 48px 52px);
   pointer-events:none}
 .welt-bild{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.welt-buehne.bild-oben .welt-bild{object-position:center top}
 .welt-platzhalter-tag{position:absolute;left:10px;top:9px;z-index:2;padding:2px 7px;border:1.5px solid #ffd76a;border-radius:7px;background:rgba(20,8,16,.76);color:#ffd76a;font-size:8px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;pointer-events:none}
 
 /* Platzhalter-Stimmungen: dreckig, Comic, Neon */
@@ -217,6 +218,7 @@
 
 @media (max-width:640px){
   .welt-buehne,.welt-buehne.mit-bild{height:360px;min-height:360px;border-radius:16px;box-shadow:4px 4px 0 var(--schatten)}
+  .welt-buehne.mit-bild.bild-oben{height:250px;min-height:250px}
   .welt-platzhalter-tag{left:7px;top:6px;font-size:7px}
   .wh-label{left:50%;top:5px;transform:translateX(-50%);font-size:9px;padding:2px 5px;max-width:none;white-space:nowrap;text-align:center}
   .wh-label.lang{display:none}

@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../../schrift.css">
 <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6">
 <link rel="stylesheet" href="../../brettspiele/regeln.css">
-<link rel="stylesheet" href="maexchen.css?v=2.0.3">
+<link rel="stylesheet" href="maexchen.css?v=2.0.5">
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <script src="../../spiel-start.js" defer></script>
@@ -22,7 +22,6 @@
 
   <header class="kopf">
     <div class="rechts">
-      <button type="button" id="btnPause" class="kopfKnopf" hidden>Pause</button>
       <button type="button" id="btnRegeln" class="kopfKnopf">Regeln</button>
       <button type="button" id="btnZurueck" class="zurueckKnopf">Zurück</button>
       <button type="button" id="btnVollbild" class="vollbildKnopf" aria-pressed="false"><span class="vb-symbol" aria-hidden="true">⛶</span> <span class="vb-text">Vollbild</span></button>
@@ -42,10 +41,10 @@
         <div class="startBlock">
           <h2>Spielart</h2>
           <div class="wahl" id="modusWahl" role="group" aria-label="Spielart">
-            <button type="button" data-modus="bot" aria-pressed="true">Gegen Computer</button>
+            <button type="button" data-modus="bot" aria-pressed="true">Gegen Bots</button>
             <button type="button" data-modus="lokal" aria-pressed="false">Am Gerät</button>
           </div>
-          <p class="hinweis" id="modusHinweis">Du gegen zwei Computer. Drei Schwierigkeitsstufen.</p>
+          <p class="hinweis" id="modusHinweis">Du gegen zwei Bots. Drei Schwierigkeitsstufen.</p>
         </div>
 
         <div class="startBlock" id="stufeFeld">
@@ -69,17 +68,10 @@
           <p class="hinweis">Das Gerät wird vor jedem Zug weitergegeben. Jeder sieht nur den eigenen Wurf.</p>
         </div>
 
-        <div class="startBlock">
-          <h2>Dein Name</h2>
-          <label class="namenFeld" for="nameMensch">
-            <input id="nameMensch" maxlength="18" value="Du" autocomplete="off" spellcheck="false">
-          </label>
-        </div>
-
         <div class="startBlock" id="stilFeld">
           <h2>Ansicht</h2>
           <div class="wahl" id="stilWahl" role="group" aria-label="Ansicht">
-            <button type="button" data-stilWahl="normal" aria-pressed="true">Normal</button>
+            <button type="button" data-stilWahl="normal" aria-pressed="true">Klassisch</button>
             <button type="button" data-stilWahl="maedchen" aria-pressed="false">Mädchen</button>
             <button type="button" data-stilWahl="buben" aria-pressed="false">Buben</button>
           </div>
@@ -113,10 +105,15 @@
     <section class="spiel" id="spiel" hidden aria-label="Spiel">
       <ul class="spieler" id="spielerListe" aria-label="Spieler"></ul>
 
-      <div class="statusZeile">
-        <span class="rundenzeile" id="rundeText">Runde 1</span>
-        <strong class="dran" id="dranText">–</strong>
-        <span class="ansageKurz leer" id="ansageBanner"><span class="marke">Ansage</span> <strong id="ansageWert">noch keine</strong> <span class="von" id="ansageVon"></span></span>
+      <div class="statusBlock">
+        <div class="statusReihe statusOben">
+          <span class="rundenzeile" id="rundeText">Runde 1</span>
+          <strong class="dran" id="dranText">–</strong>
+        </div>
+        <div class="statusReihe ansageReihe leer" id="ansageBanner">
+          <span class="ansageVon" id="ansageVon">Ansage</span>
+          <strong class="ansageWert" id="ansageWert">noch keine</strong>
+        </div>
       </div>
 
       <section class="bereich tisch" aria-label="Tisch">
@@ -173,14 +170,6 @@
     </div>
     <p class="unter" id="aufdeckHinweis"></p>
     <button type="button" class="gross" id="aufdeckWeiter">Weiter</button>
-  </div>
-</div>
-
-<div class="schleier" id="pauseSchleier" hidden>
-  <div class="karte">
-    <h2>Pause</h2>
-    <p class="unter">Die Partie steht. Der Computer macht erst nach dem Fortsetzen weiter.</p>
-    <button type="button" class="gross" id="pauseWeiter">Fortsetzen</button>
   </div>
 </div>
 

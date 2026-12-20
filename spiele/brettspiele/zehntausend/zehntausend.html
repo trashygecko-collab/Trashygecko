@@ -1235,22 +1235,12 @@ html[data-stil="buben"] .wert.betont .etikett{color:#ffffff}
   box-shadow:0 0 0 1px var(--akzent),0 0 12px #e8cd8e2e;
   background:var(--spieler-bg-aktiv);
 }
-.start-reihe{display:grid;grid-template-columns:1.25fr .75fr;gap:8px}
+.start-reihe{display:grid;grid-template-columns:1fr;gap:8px}
 .start-reihe .feld{margin:0 0 10px}
-.start-karte .namen{margin-bottom:10px}
-.start-karte .namen .zeile{display:grid;grid-template-columns:24px minmax(0,1fr) 96px;gap:6px}
-.start-karte .namen .zeile input{
-  width:100%;min-width:0;min-height:42px;padding:8px 10px;
-  border-radius:8px;border:1px solid var(--rand-fein);
-  background:var(--feld-bg);color:var(--text);
-  font-family:inherit;font-size:16px;
+.modus-knoepfe{grid-template-columns:repeat(2,1fr)}
+.start-karte .modus-knoepfe button{
+  flex-direction:row;min-height:52px;font-size:clamp(14px,1.6vw,16px);letter-spacing:.04em;
 }
-.start-karte .namen .zeile select{
-  min-height:42px;padding:6px;border-radius:8px;
-  border:1px solid var(--rand-fein);background:var(--feld-bg);
-  color:var(--text);font-family:inherit;font-size:13px;
-}
-.start-tipp{margin:0 0 12px;font-size:11.5px;line-height:1.45;color:var(--muted)}
 #btnPause:disabled{opacity:.4;cursor:not-allowed}
 /* Das gemeinsame Regelblatt setzt display:flex und überschreibt damit das
    hidden-Attribut; ohne diese Zeile bleibt der geschlossene Schleier über
@@ -1326,9 +1316,7 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
 @media(max-width:420px){
   .start-karte{padding:14px}
   .start-karte h2{font-size:19px}
-  .start-reihe{grid-template-columns:1fr}
   .start-reihe .feld{margin-bottom:6px}
-  .start-karte .namen .zeile{grid-template-columns:22px minmax(0,1fr) 88px}
   .stil-knoepfe button{min-height:50px;font-size:11px}
   .kopf .rechts{gap:5px}
   .kopf .rechts .leise{padding:7px 8px}
@@ -1425,14 +1413,15 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
       </div>
     </div>
 
-    <div class="start-reihe">
-      <div class="feld">
-        <label for="modus">Spielart</label>
-        <select id="modus">
-          <option value="bot">Einzelspieler · gegen Bot</option>
-          <option value="lokal">Mehrspieler · ein Gerät</option>
-        </select>
+    <div class="start-block">
+      <div class="start-label">Spielart</div>
+      <div class="stil-knoepfe modus-knoepfe" id="modusWahl" role="group" aria-label="Spielart">
+        <button type="button" data-modus="bot" aria-pressed="true">Gegen Bots</button>
+        <button type="button" data-modus="lokal" aria-pressed="false">Am Gerät</button>
       </div>
+    </div>
+
+    <div class="start-reihe">
       <div class="feld">
         <label for="anzahl">Spieler</label>
         <select id="anzahl">
@@ -1441,10 +1430,6 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
         </select>
       </div>
     </div>
-
-    <div class="start-label">Wer spielt?</div>
-    <div class="namen" id="namensListe"></div>
-    <p class="start-tipp">„Bot“ spielt selbstständig. Alle anderen Plätze spielen an diesem Gerät – auch gemischt.</p>
 
     <button type="button" class="gross" id="startKnopf">Spiel starten</button>
     <button type="button" class="zweitknopf" id="weiterSpielKnopf" hidden>Laufendes Spiel fortsetzen</button>
@@ -2552,58 +2537,38 @@ function stilSetzen(stil) {
 /* ============================================================
    Startbildschirm
    ============================================================ */
-function namensZeilen() {
-  const anzahl = Math.min(6, Math.max(2, Number($("anzahl").value) || 2));
-  const modus = $("modus").value;
-  const liste = $("namensListe");
-  const alt = [...liste.querySelectorAll(".zeile")].map((z) => ({
-    name: z.querySelector("input") ? z.querySelector("input").value : "",
-    bot: z.querySelector("select") ? z.querySelector("select").value === "bot" : false
-  }));
-  const botFlags = [];
-  for (let i = 0; i < anzahl; i++) {
-    botFlags[i] = alt[i] ? alt[i].bot : (modus === "bot" && i > 0);
-  }
-  const menschNamen = alt
-    .filter((a, i) => !botFlags[i] && a.name.trim())
-    .map((a) => a.name.trim());
-  const botNamen = tgBotNamenZiehen(botFlags.filter(Boolean).length, menschNamen);
-  let botIndex = 0;
-  liste.innerHTML = "";
-  for (let i = 0; i < anzahl; i++) {
-    const zeile = document.createElement("div");
-    zeile.className = "zeile";
-    const nr = document.createElement("span");
-    nr.className = "nr";
-    nr.textContent = String(i + 1);
-    const feld = document.createElement("input");
-    feld.type = "text";
-    feld.maxLength = 14;
-    const istBot = botFlags[i];
-    const vorgabe = istBot
-      ? (botNamen[botIndex++] || "Gegner")
-      : (i === 0 ? "Spieler 1" : "Spieler " + (i + 1));
-    feld.value = istBot ? vorgabe : ((alt[i] && alt[i].name) || vorgabe);
-    feld.setAttribute("aria-label", "Name von Spieler " + (i + 1));
-    const botWahl = document.createElement("select");
-    botWahl.className = "bot-wahl";
-    botWahl.setAttribute("aria-label", "Spieler " + (i + 1) + ": Mensch oder Bot");
-    botWahl.innerHTML = '<option value="mensch">Mensch</option><option value="bot">Bot</option>';
-    botWahl.value = istBot ? "bot" : "mensch";
-    botWahl.addEventListener("change", () => namensZeilen());
-    zeile.append(nr, feld, botWahl);
-    liste.appendChild(zeile);
-  }
+function aktuellerStartModus() {
+  const aktiv = $("modusWahl").querySelector('button[data-modus][aria-pressed="true"]');
+  return aktiv && aktiv.dataset.modus === "lokal" ? "lokal" : "bot";
+}
+
+function startModusSetzen(modus) {
+  const m = modus === "lokal" ? "lokal" : "bot";
+  $("modusWahl").querySelectorAll("button[data-modus]").forEach((b) => {
+    b.setAttribute("aria-pressed", b.dataset.modus === m ? "true" : "false");
+  });
+}
+
+function startNameAusIdentitaet() {
+  let name = "";
+  try { name = new URLSearchParams(location.search).get("name") || ""; } catch (e) { /* egal */ }
+  if (!name) { try { name = sessionStorage.getItem("tg-player-name") || ""; } catch (e) { /* egal */ } }
+  if (!name) { try { name = localStorage.getItem("tg-player-name") || ""; } catch (e) { /* egal */ } }
+  name = String(name || "").trim();
+  return name || "Du";
 }
 
 function spielerAusFormular() {
-  const zeilen = [...$("namensListe").querySelectorAll(".zeile")];
-  const spieler = zeilen.map((z, i) => {
-    const name = (z.querySelector("input").value.trim() || "Spieler " + (i + 1)).slice(0, 14);
-    const bot = z.querySelector("select").value === "bot";
-    return { name: name, bot: bot };
-  });
-  return spieler;
+  const anzahl = Math.min(6, Math.max(2, Number($("anzahl").value) || 2));
+  const modus = aktuellerStartModus();
+  if (modus === "bot") {
+    const mensch = startNameAusIdentitaet();
+    const botNamen = tgBotNamenZiehen(anzahl - 1, [mensch]);
+    const spieler = [{ name: mensch, bot: false }];
+    for (let i = 0; i < anzahl - 1; i++) spieler.push({ name: botNamen[i] || "Gegner", bot: true });
+    return spieler;
+  }
+  return Array.from({ length: anzahl }, (_, i) => ({ name: "Spieler " + (i + 1), bot: false }));
 }
 
 function zeigeStart() {
@@ -2620,23 +2585,15 @@ function zeigeStart() {
   $("weiterSpielKnopf").hidden = !gespeichert;
   if (S.spieler && S.spieler.length >= 2) {
     $("anzahl").value = String(Math.min(6, Math.max(2, S.spieler.length)));
-    $("modus").value = S.modus === "bot" ? "bot" : "lokal";
   }
-  namensZeilen();
+  startModusSetzen(S.modus === "lokal" ? "lokal" : "bot");
   $("btnPause").disabled = true;
   $("startSchleier").hidden = false;
 }
 
 function startVomFormular() {
-  const spieler = spielerAusFormular();
-  if (!spieler.some((s) => !s.bot)) {
-    hinweis("Mindestens ein Platz muss ein Mensch sein.", "schlecht");
-    const erste = $("namensListe").querySelector(".zeile select");
-    if (erste) erste.value = "mensch";
-    return false;
-  }
-  const modus = $("modus").value === "bot" && spieler.some((s) => s.bot) ? "bot" : "lokal";
-  starteSpiel(spieler, modus);
+  const modus = aktuellerStartModus();
+  starteSpiel(spielerAusFormular(), modus);
   return true;
 }
 
@@ -2776,10 +2733,14 @@ const API = {
       spieler = spielerAusFormular();
     } else {
       const n = hatAnzahl ? anzahl : 2;
-      spieler = Array.from({ length: n }, (_, i) => ({
-        name: i === 0 ? "Spieler 1" : (modus === "bot" ? tgBotNamenZiehen(1)[0] : "Spieler " + (i + 1)),
-        bot: modus === "bot" && i > 0
-      }));
+      if (modus === "bot") {
+        const mensch = startNameAusIdentitaet();
+        const botNamen = tgBotNamenZiehen(n - 1, [mensch]);
+        spieler = [{ name: mensch, bot: false }];
+        for (let i = 0; i < n - 1; i++) spieler.push({ name: botNamen[i] || "Gegner", bot: true });
+      } else {
+        spieler = Array.from({ length: n }, (_, i) => ({ name: "Spieler " + (i + 1), bot: false }));
+      }
     }
     if (!spieler.some((s) => !s.bot)) {
       return { ok: false, fehler: "spieler-braucht-mindestens-einen-menschen" };
@@ -2898,15 +2859,8 @@ function initialisieren() {
     TGStil.beiWechsel((wert) => stilSetzen(wert));
   }
 
-  $("anzahl").addEventListener("change", namensZeilen);
-  $("modus").addEventListener("change", () => {
-    const bot = $("modus").value === "bot";
-    [...$("namensListe").querySelectorAll(".zeile")].forEach((z, i) => {
-      z.querySelector("select").value = bot && i > 0 ? "bot" : "mensch";
-      if (bot && i > 0) z.querySelector("input").value = "";
-      if (!bot) z.querySelector("input").value = "Spieler " + (i + 1);
-    });
-    namensZeilen();
+  $("modusWahl").querySelectorAll("button[data-modus]").forEach((b) => {
+    b.addEventListener("click", () => startModusSetzen(b.dataset.modus));
   });
 
   const stile = $("stilKnoepfe");

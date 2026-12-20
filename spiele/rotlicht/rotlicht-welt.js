@@ -312,30 +312,32 @@
   var SZENEN = {
     rotlichtviertel: {
       id: "rotlichtviertel", name: "Rotlichtviertel", art: "strasse",
-      platzhalter: "platzhalter-strasse-rot", bild: "",
+      platzhalter: "platzhalter-strasse-rot", bild: "bilder/neon-nacht-im-urbanen-shopviertel.png",
+      /* Quelldatei 1536×1024: Straßenzeile oben (0–505 px), darunter drei Detailtafeln. */
+      bildBreite: 1536, bildHoehe: 505, bildAusschnitt: "oben",
       beschreibung: "Dreckige Fassaden, flackerndes Neon und der Geruch von altem Frittierfett. Hier beginnt dein Aufstieg.",
       nachbarn: { links: null, rechts: "bahnhofsviertel" },
       pfeile: { rechts: "Bahnhof" },
       hotspots: [
-        { id: "sexshop", art: "tuer", x: 6, y: 27, w: 16, h: 30, name: "Sexshop",
+        { id: "sexshop", art: "tuer", x: 68.5, y: 18, w: 14, h: 43, name: "Sexshop",
           beschreibung: "Bernds Laden: Neonherz im Schaufenster, Kondome und mehr hinter der Theke.",
           aktionen: [
             { text: "Sexshop betreten", typ: "gehe", ziel: "sexshop" },
             { text: "Schaufenster ansehen", typ: "info", antwort: "Zwischen Klebeband und Staub hängt ein handgemaltes Schild: „WIRKT WUNDER“. Der Rest ist Schaufensterdekoration mit sehr klarer Absicht." }
           ] },
-        { id: "cafe", art: "tuer", x: 24, y: 30, w: 15, h: 27, name: "Café",
+        { id: "cafe", art: "tuer", x: 30.5, y: 17, w: 17, h: 44, name: "Café",
           beschreibung: "Das Café Lila: Samt, Champagner und Rubys Kontakte in die gehobene Szene.",
           aktionen: [
             { text: "Café betreten", typ: "gehe", ziel: "cafe" },
             { text: "Durchs Fenster schauen", typ: "info", antwort: "An einem Tisch sitzt ein Mann im Anzug mit Aktentasche. Er rührt seit zehn Minuten in einem leeren Kaffeebecher." }
           ] },
-        { id: "hotel", art: "tuer", x: 41, y: 22, w: 16, h: 35, name: "Hotel",
+        { id: "hotel", art: "tuer", x: 82.5, y: 14, w: 9.5, h: 47, name: "Hotel",
           beschreibung: "Alte Zimmerpreise, ein Schlüsselbrett und eine Rezeption, die schon bessere Jahre gesehen hat.",
           aktionen: [
             { text: "Hotel betreten", typ: "gehe", ziel: "hotel" },
             { text: "Leuchtschild beäugen", typ: "info", antwort: "Das „HOTEL“-Schild flackert. Ein Buchstabe fehlt, aber der Portier sagt, das sei Absicht." }
           ] },
-        { id: "unterkunft", art: "ort", x: 59, y: 30, w: 15, h: 27, kurz: "Unterkunft",
+        { id: "unterkunft", art: "ort", x: 2.5, y: 16, w: 27.5, h: 45, kurz: "Unterkunft",
           name: function (s) {
             var g = bruecke.gebaeudeName ? bruecke.gebaeudeName() : "Straße";
             return bruecke.gebaeudeIndex && bruecke.gebaeudeIndex() < 0 ? "Kleine Unterkunft" : g;
@@ -357,20 +359,20 @@
               { text: "Zimmer & Betten ansehen", typ: "verwaltung", ziel: "zimmer" }
             ];
           } },
-        { id: "immobilie", art: "ort", x: 76, y: 26, w: 19, h: 30, name: "Leere Immobilie · Zu verkaufen", kurz: "Immobilie",
+        { id: "immobilie", art: "ort", x: 47.5, y: 12, w: 20.5, h: 49, name: "Leere Immobilie · Zu verkaufen", kurz: "Immobilie",
           beschreibung: "Ein heruntergekommenes Haus mit schiefem Verkaufsschild. Gerd steht davor und tut so, als wäre es ein Palast.",
           aktionen: [
             { text: "Verkaufsschild lesen", typ: "info", antwort: "„Beste Lage! Nur leichte Gebrauchsspuren.“ Darunter klebt ein Zettel: „Schimmel gegen Aufpreis.“" },
             { text: "Immobilien ansehen", typ: "verwaltung", ziel: "immobilien" }
           ] },
-        { id: "laterne", art: "person", x: 8, y: 62, w: 11, h: 27, name: "Straßenlaterne", kurz: "Laterne",
+        { id: "laterne", art: "person", x: 86, y: 62, w: 14, h: 26, name: "Straßenlaterne", kurz: "Laterne", labelUnten: true,
           beschreibung: "Unter der roten Laterne kann direkt Geld verdient werden – Handarbeit oder Zusatzgeschäft.",
           aktionen: [
             { text: "Handarbeit starten", typ: "arbeit", art: "hand" },
             { text: "Zusatzgeschäft starten (braucht Kondom)", typ: "arbeit", art: "extra", bedarf: { item: "kondome" } },
             { text: "Laterne ansehen", typ: "info", antwort: "Das Licht summt wie ein alter Kühlschrank. Ein Kaugummi klebt am Pfosten, darunter steht „Feste Preise“." }
           ] },
-        { id: "hauseingang", art: "ort", x: 39, y: 66, w: 14, h: 22, name: "Hauseingang & Hinterhof", kurz: "Hof",
+        { id: "hauseingang", art: "ort", x: 44, y: 62, w: 12, h: 26, name: "Hauseingang & Hinterhof", kurz: "Hof",
           beschreibung: "Eine schiefe Tür, zwei Mülltonnen und ein Hinterhof, in dem man besser nicht nachfragt.",
           aktionen: [
             { text: "Hinterhof betreten", typ: "info", antwort: "Zwischen Mülltonnen steht ein Klappstuhl. Jemand hat „Chefbüro“ mit Kreide auf die Wand geschrieben." },
@@ -643,14 +645,14 @@
   /* ---------------------------------------------------------------- Figuren */
   var FIGUREN = {
     roxy: {
-      name: "Roxy", szene: "rotlichtviertel", x: 20, y: 60, w: 13, h: 34, farbe: "#e8397f",
+      name: "Roxy", szene: "rotlichtviertel", x: 26, y: 43, w: 11.5, h: 48, farbe: "#e8397f",
       erscheinung: "Rotes Kleid, Leopardenmuster, Zigarettenhalter wie ein Zepter, Blick wie eine Preisliste.",
       beschreibung: "Kennt die Laterne, die Preise und jede Ausrede der Kundschaft. Arbeitet selbst auf der Straße.",
       dialog: "roxy_start", reaktionen: { neutral: "Sie mustert dich von oben bis unten.", freundlich: "Sie nickt dir zu.", misstrauisch: "Sie hebt eine Augenbraue." },
       aufgaben: ["Straßenarbeit", "Kundenhinweise"], beziehung: "neutral", bedarf: null
     },
     gerd: {
-      name: "Gerd", szene: "rotlichtviertel", x: 65, y: 62, w: 12, h: 32, farbe: "#7c5cff",
+      name: "Gerd", szene: "rotlichtviertel", x: 60, y: 43, w: 11.5, h: 48, farbe: "#7c5cff",
       erscheinung: "Zu großer Mantel, Toupet zu hoch, Aktenkoffer mit Aufkleber „Diskret“.",
       beschreibung: "Zwielichtiger Immobilienvermittler. Steht vor der leeren Immobilie und wartet auf einen Dummen mit Geld.",
       dialog: "gerd_start", reaktionen: { neutral: "Er reibt sich die Hände.", freundlich: "Er grinst wie ein Rabatt.", misstrauisch: "Er schaut zur Seite." },
@@ -1455,7 +1457,7 @@
           '<button type="button" class="welt-knopf' + (debug ? ' aktiv' : '') + '" data-welt-debug="1" aria-pressed="' + (debug ? 'true' : 'false') + '">Hotspots ' + (debug ? 'an' : 'aus') + '</button>' +
         '</div>' +
       '</div>' +
-      '<div class="welt-buehne' + (debug ? ' debug' : '') + (sz.bild ? ' mit-bild' : '') + (sz.bild && sz.bildBreite / sz.bildHoehe > 1.5 ? ' bild-breit' : '') + '" data-welt-buehne="1">' +
+      '<div class="welt-buehne' + (debug ? ' debug' : '') + (sz.bild ? ' mit-bild' : '') + (sz.bild && sz.bildBreite / sz.bildHoehe > 1.5 ? ' bild-breit' : '') + (sz.bildAusschnitt ? ' bild-' + esc(sz.bildAusschnitt) : '') + '" data-welt-buehne="1">' +
         '<div class="welt-hintergrund ' + esc(sz.bild ? 'bild-rahmen' : (sz.platzhalter || '')) + '">' +
           (sz.bild ? '' : '<span class="welt-platzhalter-tag">Platzhalter · ' + esc(sz.name) + '</span>') +
         '</div>' +

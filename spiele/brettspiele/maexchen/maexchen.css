@@ -44,18 +44,13 @@ body.online .zurueckKnopf{display:none}
 .hinweis{margin:7px 0 0;color:var(--hinweis-text);font-size:clamp(11px,1.2vw,13px);line-height:1.35;min-height:1.2em}
 .wahl{display:flex;flex-wrap:wrap;gap:6px}
 .wahl button{
-  flex:1 1 auto;min-height:38px;padding:7px 10px;border-radius:var(--knopf-radius,9px);
+  flex:1 1 auto;min-height:46px;padding:8px 10px;border-radius:var(--knopf-radius,9px);
   border:var(--knopf-rand);background:var(--knopf-bg);color:var(--knopf-text);
   font-size:clamp(12px,1.3vw,14px);font-weight:600;letter-spacing:.03em;
 }
 .wahl button[aria-pressed="true"]{
   background:var(--haupt-bg);color:var(--haupt-text);border:var(--haupt-rand);
   box-shadow:var(--haupt-schatten,none);
-}
-.namenFeld{display:block}
-.namenFeld input{
-  width:100%;min-height:40px;padding:7px 10px;border-radius:var(--knopf-radius,9px);
-  color:var(--text);background:var(--feld-bg);border:var(--knopf-rand);font-size:15px;
 }
 .startKnopf{
   width:100%;min-height:52px;border-radius:var(--knopf-radius,10px);
@@ -92,15 +87,17 @@ body.online .zurueckKnopf{display:none}
 .spieler li.raus .who{text-decoration:line-through}
 .spieler li.raus .euro{color:var(--muted)}
 .spieler .ich{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.statusZeile{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;padding:0 2px}
-.rundenzeile{margin:0;font-size:10px;letter-spacing:.17em;text-transform:uppercase;color:var(--muted)}
-.dran{color:var(--akzent);font-weight:700;letter-spacing:.04em;font-size:clamp(13px,1.5vw,16px)}
+.statusBlock{display:flex;flex-direction:column;gap:10px;width:100%;padding:0 2px}
+.statusReihe{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:12px;min-width:0}
+.rundenzeile{margin:0;font-size:clamp(12px,1.3vw,14px);font-weight:600;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+.dran{color:var(--akzent);font-weight:700;letter-spacing:.04em;font-size:clamp(15px,1.7vw,18px);text-align:right}
 .dran.ich{color:var(--gut)}
-.ansageKurz{margin-left:auto;display:inline-flex;align-items:baseline;gap:6px;min-width:0;color:var(--muted);font-size:12px}
-.ansageKurz .marke{font-size:9px;letter-spacing:.15em;text-transform:uppercase}
-.ansageKurz strong{font-size:clamp(15px,1.8vw,18px);letter-spacing:.05em;color:var(--akzent);font-variant-numeric:tabular-nums}
-.ansageKurz .von{font-size:12px;color:var(--muted)}
-.ansageKurz.leer strong{color:var(--muted);font-weight:400}
+.ansageReihe{align-items:center;padding:9px 12px;border-radius:12px;background:var(--ansage-bg);border:var(--ansage-rand);border-left-width:4px;border-left-style:solid;border-left-color:transparent;box-shadow:var(--ansage-schatten)}
+.ansageReihe:not(.leer){border-left-color:var(--akzent)}
+.ansageReihe .ansageVon{font-size:clamp(13px,1.5vw,15px);font-weight:600;line-height:1.2;color:var(--text);min-width:0;overflow-wrap:anywhere}
+.ansageReihe.leer .ansageVon{color:var(--muted);font-weight:400}
+.ansageReihe .ansageWert{font-size:clamp(23px,3.2vw,31px);font-weight:800;line-height:1.05;letter-spacing:.04em;color:var(--titel);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ansageReihe.leer .ansageWert{color:var(--muted);font-weight:400;font-size:clamp(16px,2vw,19px);letter-spacing:.02em}
 .bereich{min-width:0;padding:clamp(10px,1.5vw,18px);background:var(--panel);border:var(--panel-rand);border-radius:var(--panel-radius,14px);box-shadow:var(--panel-schatten,none)}
 .becher{height:clamp(22px,3.6vw,36px);width:min(58%,230px);margin:0 auto 5px;border-radius:60% 60% 14px 14px / 100% 100% 14px 14px;background:var(--becher);box-shadow:var(--becher-schatten,none);position:relative}
 .becher::after{content:"";position:absolute;left:50%;top:-5px;transform:translateX(-50%);width:70%;height:9px;border-radius:50%;background:var(--becher-rand)}
@@ -271,6 +268,8 @@ html[data-stil="buben"] .karte h2{font-weight:600;letter-spacing:.2em}
   .wuerfel{width:min(100%,240px)}
   .spieler li{flex:1 1 100%;padding:6px 9px}
   .spiel .hinweis{margin-top:4px}
+  .statusBlock{gap:8px}
+  .ansageReihe{padding:8px 10px}
 }
 @media(max-width:380px){
   .startRaster{gap:5px}
@@ -307,17 +306,14 @@ html[data-stil="buben"] .karte h2{font-weight:600;letter-spacing:.2em}
 @media(max-width:900px){
   .startRaster{grid-template-columns:minmax(0,1fr)!important;gap:6px!important}
   .startBlock{padding:8px!important}
-  /* Der Name ist am Handy vorbelegt („Du“); im Connector kommt er ohnehin vom Platz. */
-  .startBlock:has(#nameMensch){display:none}
   .startBlock h2{font-size:16px!important;letter-spacing:.03em!important;margin:0 0 5px!important}
   .startBlock .wahl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
   #stufeFeld .wahl,#stilFeld .wahl,#spielerFeld .wahl{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-  .wahl button{min-height:48px!important;font-size:16px!important;padding:8px 4px!important}
+  #start .wahl button{min-height:48px!important;font-size:clamp(12px,4.1vw,16px)!important;padding:8px 3px!important;letter-spacing:.02em!important;white-space:nowrap!important}
   .hinweis,.augenbraue{display:none!important}
   .start{gap:7px!important;padding:0 0 6px!important}
   .startText{font-size:16px!important;line-height:1.35!important;margin-top:4px!important}
   .start h1{font-size:30px!important}
-  .namenFeld input{min-height:48px!important;font-size:16px!important}
   .startKnopf{min-height:48px!important;font-size:16px!important}
   .regelnStart ul{font-size:16px!important}
 }

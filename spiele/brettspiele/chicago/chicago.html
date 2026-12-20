@@ -527,8 +527,6 @@ html[data-stil="buben"] .haken{font-size:14px;border-radius:6px}
   <section class="start" id="start" aria-label="Start">
     <div class="start-hero">
       <div class="start-titel">CHICAGO</div>
-      <p class="start-ziel" id="startZiel"><b>Ziel:</b> Wer am Ende noch Bierfilze hat, verliert. Wer keine Filze mehr hat, gewinnt.</p>
-      <p class="start-satz" id="startSatz">3 Würfel, bis zu 3 Würfe: <b>1 = 100</b>, <b>6 = 60</b>, 2–5 = Augenzahl. Drei gleiche sind ein Drilling; <b>1-1-1 (Chic) = 300</b>.</p>
       <div class="start-wuerfel" id="startWuerfel" aria-hidden="true"></div>
     </div>
 
@@ -605,11 +603,6 @@ html[data-stil="buben"] .haken{font-size:14px;border-radius:6px}
 
     <div class="start-fuss">
       <button type="button" class="los" id="btnLos">SPIELEN</button>
-      <p class="so-gehts">
-        <b>So geht's</b>
-        <span class="so-text" id="soStartText">Würfeln, Würfel antippen, weiterwürfeln oder mit „Punkte sichern“ deinen Wert nehmen. Wer am Ende noch Filze hat, verliert.</span>
-        <button type="button" class="so-mehr">Spielregeln</button>
-      </p>
     </div>
   </section>
 
@@ -1441,8 +1434,6 @@ function zeichneStart() {
     b.disabled = !darfArt;
   });
   $("artInfo").textContent = artZielText(art);
-  $("startZiel").innerHTML = START_ZIEL[art] || START_ZIEL.klassisch;
-  $("soStartText").textContent = (ART_DATEN[art] || ART_DATEN.klassisch).so;
   $("segModus").querySelectorAll("[data-modus]").forEach((b) => {
     b.setAttribute("aria-pressed", b.dataset.modus === WAHL.modus ? "true" : "false");
   });

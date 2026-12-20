@@ -17,6 +17,16 @@
   function hat(objekt, feld) { return Object.prototype.hasOwnProperty.call(objekt, feld); }
   function text(wert) { return typeof wert === "string"; }
 
+  /* Im Connector steht der Spieltitel schon über dem Rahmen. Dort entfällt
+     die eigene dreizeilige Überschrift des Rahmens; eigenständig bleibt sie. */
+  function entferneDoppelteUeberschrift() {
+    var eingebettet = false;
+    try { eingebettet = window.self !== window.top; } catch (e) { eingebettet = true; }
+    if (!eingebettet) return;
+    var kopf = document.querySelector(".kopf .rahmen-kopf");
+    if (kopf) kopf.remove();
+  }
+
   function meldeBereit() {
     if (bereit) return;
     bereit = true;
@@ -164,6 +174,7 @@
     return;
   }
   haken.whenReady().then(function () {
+    entferneDoppelteUeberschrift();
     meldeBereit();
   }, function () {
     meldeBereit();

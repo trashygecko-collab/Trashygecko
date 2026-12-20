@@ -5,8 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07140f">
 <title>Fenster würfeln – TrashyGecko</title>
-<link rel="stylesheet" href="stil.css?v=2.0.2">
+<link rel="stylesheet" href="stil.css?v=2.0.3">
   <link rel="stylesheet" href="../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
+<style>
+/* Eingebettet zeigt der Connector den Spieltitel bereits über dem Rahmen.
+   Dann entfällt die eigene dreizeilige Überschrift; der Rückweg bleibt. */
+html.tg-eingebettet .kopf { display: none; }
+html.tg-eingebettet .rahmen { padding-top: 8px; }
+/* Variantenwahl und Regelblatt nur für Fenster würfeln. */
+.fv-box{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--linie);border-radius:13px;background:var(--flaeche2)}
+.fv-kopf{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.fv-titel{margin:0;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.fv-hilfe{color:var(--matt);font-size:12px;line-height:1.35}
+.fv-optionen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fv-option{display:flex;align-items:flex-start;gap:8px;min-width:0;padding:9px 10px;border:1px solid var(--linie);border-radius:11px;background:var(--flaeche);cursor:pointer;transition:border-color .12s,box-shadow .12s}
+.fv-option:hover{border-color:var(--gold)}
+.fv-option.an{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);background:var(--aktiv-bg)}
+#fvBox .fv-option input[type="radio"]{flex:none;width:18px;height:18px!important;min-height:18px!important;margin:2px 0 0;padding:0;accent-color:var(--gold);cursor:pointer}
+.fv-option-text{display:block;min-width:0}
+.fv-option b{display:block;font-size:14.5px;line-height:1.3;color:var(--text)}
+.fv-option .fv-kurz{display:block;margin-top:3px;font-size:12.5px;line-height:1.4;color:var(--matt)}
+.fv-option .fv-bsp{display:block;margin-top:4px;padding-top:4px;border-top:1px dashed var(--linie-leise);font-size:12px;line-height:1.4;color:var(--text)}
+.fv-regeln-knopf{width:100%;min-height:46px;height:auto;padding:8px 14px;line-height:1.25;font-size:15px}
+.fv-regel-banner{margin:10px 0 0;padding:7px 10px;border:1px solid var(--linie);border-radius:10px;background:var(--flaeche2);color:var(--gold);font-size:13px;font-weight:700;line-height:1.4}
+.fv-regel-warnung{margin:9px 0 0;padding:10px 12px;border:1px solid var(--rot);border-radius:10px;background:var(--flaeche2);color:var(--text);font-size:14px;font-weight:700;line-height:1.45}
+.regeln-abschnitt.fv-bsp p{border-left:3px solid var(--gold);padding-left:8px;color:var(--text)}
+@media (max-width:560px){
+  .fv-box{padding:9px 10px}
+  .fv-optionen{grid-template-columns:1fr}
+  .fv-option{padding:8px 9px}
+  .fv-option b{font-size:14px}
+  .fv-regel-warnung{font-size:13.5px;padding:9px 10px}
+}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add("tg-eingebettet"); } catch (e) { document.documentElement.classList.add("tg-eingebettet"); }</script>
 </head>
 <body>
 <noscript><p style="padding:20px">Für dieses Spiel wird JavaScript benötigt.</p></noscript>
@@ -15,7 +47,7 @@
 <script src="../stil.js"></script>
 <script src="../sound.js"></script>
 <script src="../ergebnis.js"></script>
-<script src="rahmen.js?v=2.0.2"></script>
+<script src="rahmen.js?v=2.0.3"></script>
 <script src="spiele/fenster.js"></script>
 <script src="fenster-2.0.js"></script>
 <script src="../brettspiele/wuerfel-common.js"></script>

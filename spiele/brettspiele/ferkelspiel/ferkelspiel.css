@@ -173,7 +173,7 @@ html[data-stil="buben"] .fs-pig{
   transition:box-shadow .35s ease
 }
 .fs-brett{
-  position:relative;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;
+  position:relative;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;container-type:inline-size;
   background:
     repeating-linear-gradient(92deg,rgba(255,255,255,.055) 0 2px,rgba(0,0,0,.035) 2px 7px,rgba(255,255,255,.025) 7px 11px),
     radial-gradient(120% 80% at 28% 15%,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),
@@ -212,6 +212,15 @@ html[data-stil="maedchen"] .fs-brett{box-shadow:inset 0 0 0 2px rgba(255,255,255
 }
 .fs-mulde[data-farbe="weiss"] .fs-muldenzahl{color:rgba(62,42,26,.72);text-shadow:none}
 .fs-mulde[data-farbe="gelb"] .fs-muldenzahl{color:rgba(52,34,4,.75);text-shadow:0 1px 0 rgba(255,255,255,.25)}
+.fs-zahl-inner{
+  position:absolute;inset:0;display:grid;place-items:center;z-index:1;pointer-events:none;
+  font-size:clamp(16px,2.2vw,32px);font-size:6.4cqw;font-weight:800;line-height:1;
+  letter-spacing:0;font-variant-numeric:tabular-nums;color:#fffdf6;
+  text-shadow:0 1px 2px rgba(0,0,0,.72)
+}
+.fs-mulde[data-farbe="weiss"] .fs-zahl-inner,
+.fs-mulde[data-farbe="gelb"] .fs-zahl-inner{color:#2a1a07;text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.fs-loch .fs-zahl-inner{color:#fff4e0;text-shadow:0 1px 3px rgba(0,0,0,.85)}
 .fs-mulde-pig{position:absolute;left:50%;top:48%;width:88%;transform:translate(-50%,-50%);z-index:2;
   filter:drop-shadow(0 3px 3px rgba(0,0,0,.38));pointer-events:none}
 .fs-mulde.fs-belegt::before{box-shadow:inset 0 5px 9px rgba(0,0,0,.65),inset 0 -2px 3px rgba(255,255,255,.18),0 0 0 2px var(--mulde-rand)}

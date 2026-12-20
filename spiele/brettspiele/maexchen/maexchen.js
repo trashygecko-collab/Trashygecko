@@ -3,10 +3,10 @@
    Der Connector hält nur Raum, Kennung, Lobby und den Serverstand.
 
    Aktionen:
-     wurf, ansage {hoch,tief}, aufdecken, uebergabe, pause, fortsetzen, neu
+     wurf, ansage {hoch,tief}, aufdecken, uebergabe, neu
      online zusätzlich: create, beitreten, start, roll, reset, stand
    Ereignisse:
-     maexchen:bereit|ende|pausiert|weiter
+     maexchen:bereit|ende
      online: maexchen:create|beitreten|start|roll|ansage|aufdecken|reset
 */
 (function () {
@@ -61,7 +61,6 @@
   let onlineAusstehend = false;
   let onlineEndeId = "";
   let onlineAusstehendTimer = 0, onlineEndeTimer = 0;
-  let pausiert = false;
   let tick = 0;
   let endGemeldet = false;
   let botTimer = 0;
@@ -101,7 +100,6 @@
       "ansage-zu-niedrig": "Die Ansage muss höher sein.",
       "ansage-ungueltig": "Die Ansage muss aus zwei Augenzahlen von 1 bis 6 bestehen.",
       "keine-ansage": "Es steht keine Ansage zum Aufdecken im Raum.",
-      "pause-nur-lokal": "Pause gibt es nur am Gerät und gegen den Computer.",
       "online-nicht-verfuegbar": "Der Online-Stand ist noch nicht da."
     };
     return texte[r.fehler] || "Die Aktion ist fehlgeschlagen.";
@@ -135,6 +133,15 @@
       if (STILE.indexOf(wert) >= 0) return wert;
     } catch (e) { /* ohne Speicher gilt die zentrale Wahl */ }
     return stilAusZentral(window.TGStil && TGStil.hole ? TGStil.hole() : "klassisch");
+  }
+
+  function connectorName() {
+    let name = "";
+    try { name = new URLSearchParams(location.search).get("name") || ""; } catch (e) { /* egal */ }
+    if (!name) { try { name = sessionStorage.getItem("tg-player-name") || ""; } catch (e) { /* egal */ } }
+    if (!name) { try { name = localStorage.getItem("tg-player-name") || ""; } catch (e) { /* egal */ } }
+    name = String(name || "").trim().slice(0, 18);
+    return name || "Du";
   }
 
   function farbe(i) { return FARBEN[i % FARBEN.length]; }
@@ -243,7 +250,7 @@
     return spiel && p.id === "p0";
   }
   function darfHandeln() {
-    return !pausiert && !onlineAusstehend && !!aktivesSpiel() &&
+    return !onlineAusstehend && !!aktivesSpiel() &&
       aktivesSpiel().status === "active" && binIchDran();
   }
 
@@ -286,7 +293,6 @@
   // --------------------------------------------------------------- lokale Regeln
   function wurfIntern() {
     if (!spiel || spiel.status !== "active") return fehler("spiel-laeuft-nicht");
-    if (pausiert) return fehler("aktion-nicht-erlaubt");
     if (spiel.phase !== "wurf") return fehler("aktion-nicht-erlaubt");
     if (spiel.ansage && MaexchenRegeln.istMax(spiel.ansage)) return fehler("aktion-nicht-erlaubt");
     const a = 1 + Math.floor(Math.random() * 6);
@@ -310,7 +316,6 @@
 
   function sageIntern(c) {
     if (!spiel || spiel.status !== "active") return fehler("spiel-laeuft-nicht");
-    if (pausiert) return fehler("aktion-nicht-erlaubt");
     if (spiel.phase !== "ansage" || spiel.diceOwner !== spiel.players[spiel.current].id) {
       return fehler("aktion-nicht-erlaubt");
     }
@@ -334,7 +339,6 @@
 
   function aufdeckenIntern() {
     if (!spiel || spiel.status !== "active") return fehler("spiel-laeuft-nicht");
-    if (pausiert) return fehler("aktion-nicht-erlaubt");
     if (spiel.phase !== "wurf") return fehler("aktion-nicht-erlaubt");
     if (!spiel.ansage || !spiel.ansageVon) return fehler("keine-ansage");
     if (spiel.ansageVon === spiel.players[spiel.current].id) return fehler("aktion-nicht-erlaubt");
@@ -443,7 +447,7 @@
 
   function botSchritt() {
     botTimer = 0;
-    if (!spiel || spiel.status !== "active" || pausiert || online) return;
+    if (!spiel || spiel.status !== "active" || online) return;
     if (!spiel.players[spiel.current] || !spiel.players[spiel.current].bot) return;
     if (!$("aufdeckSchleier").hidden || uebergabeOffen) return;
     const seat = spiel.current;
@@ -456,7 +460,7 @@
       if (!r.ok) return;
       botTimer = setTimeout(() => {
         botTimer = 0;
-        if (!spiel || paused() || spiel.status !== "active") return;
+        if (!spiel || spiel.status !== "active") return;
         const c = botAnsage(spiel, seat);
         if (c) sageIntern(c);
       }, 620);
@@ -471,14 +475,13 @@
   function planeBot() {
     clearTimeout(botTimer);
     botTimer = 0;
-    if (!spiel || online || pausiert || spiel.status !== "active") return;
+    if (!spiel || online || spiel.status !== "active") return;
     if (!spiel.players[spiel.current] || !spiel.players[spiel.current].bot) return;
     if (!$("aufdeckSchleier").hidden || uebergabeOffen) return;
     const stufe = stufeVon(spiel.players[spiel.current]);
     const basis = stufe === "leicht" ? 760 : stufe === "schwer" ? 500 : 600;
     botTimer = setTimeout(botSchritt, basis + Math.floor(Math.random() * 220));
   }
-  function paused() { return pausiert; }
 
   // --------------------------------------------------------------- Start
   function starteLokal(modus, stufe, anzahl, namensliste) {
@@ -487,7 +490,6 @@
     online = false;
     onlineGame = null;
     onlineInfo = null;
-    pausiert = false;
     endGemeldet = false;
     uebergabeOffen = false;
     letzterWurfSchluessel = "";
@@ -496,7 +498,6 @@
     tick = 0;
     $("aufdeckSchleier").hidden = true;
     $("endeSchleier").hidden = true;
-    $("pauseSchleier").hidden = true;
     $("uebergabeSchleier").hidden = true;
     spiel = neuesSpiel(modus, stufe, anzahl, namensliste);
     render();
@@ -554,7 +555,13 @@
     const stufe = k.stufe || wahl.stufe;
     const anzahl = modus === "bot" ? 3 : (k.spielerzahl || wahl.spielerzahl);
     const liste = k.namen ? k.namen.slice() : [];
-    if (liste.length === 0) liste.push(($("nameMensch").value || "Du").trim().slice(0, 18) || "Du");
+    if (liste.length === 0) {
+      if (modus === "lokal") {
+        for (let i = 0; i < anzahl; i++) liste.push("Spieler " + (i + 1));
+      } else {
+        liste.push(connectorName());
+      }
+    }
     wahl.modus = modus;
     wahl.stufe = stufe;
     wahl.spielerzahl = modus === "bot" ? 3 : anzahl;
@@ -578,7 +585,6 @@
     onlineAusstehend = false;
     onlineEndeId = "";
     spiel = null;
-    pausiert = false;
     endGemeldet = false;
     uebergabeOffen = false;
     letzterReveal = 0;
@@ -586,7 +592,6 @@
     tick = 0;
     $("aufdeckSchleier").hidden = true;
     $("endeSchleier").hidden = true;
-    $("pauseSchleier").hidden = true;
     $("uebergabeSchleier").hidden = true;
     render();
   }
@@ -597,7 +602,6 @@
     clearTimeout(aufdeckTimer); aufdeckTimer = 0;
     clearTimeout(onlineAusstehendTimer); onlineAusstehendTimer = 0;
     spiel = null;
-    pausiert = false;
     endGemeldet = false;
     uebergabeOffen = false;
     revealNr = 0;
@@ -607,36 +611,12 @@
     setzeStil(gespeicherterStil(), false);
     $("aufdeckSchleier").hidden = true;
     $("endeSchleier").hidden = true;
-    $("pauseSchleier").hidden = true;
     $("uebergabeSchleier").hidden = true;
     render();
     return ok();
   }
 
   function stop() { return startbildschirm(); }
-
-  function pause() {
-    if (online) return fehler("pause-nur-lokal");
-    if (!spiel || spiel.status !== "active") return fehler("spiel-laeuft-nicht");
-    if (pausiert) return ok({ pausiert: true });
-    pausiert = true;
-    clearTimeout(botTimer);
-    botTimer = 0;
-    emit("pausiert", { tick: tick });
-    render();
-    return ok({ pausiert: true });
-  }
-
-  function resume() {
-    if (online) return fehler("pause-nur-lokal");
-    if (!spiel || spiel.status !== "active") return fehler("spiel-laeuft-nicht");
-    if (!pausiert) return ok({ pausiert: false });
-    pausiert = false;
-    emit("weiter", { tick: tick });
-    render();
-    planeBot();
-    return ok({ pausiert: false });
-  }
 
   // --------------------------------------------------------------- Anzeige
   function setzeHinweis(text, art) {
@@ -692,10 +672,10 @@
     $("stufeFeld").hidden = wahl.modus !== "bot";
     $("spielerFeld").hidden = wahl.modus !== "lokal";
     $("modusHinweis").textContent = wahl.modus === "bot"
-      ? "Du gegen zwei Computer. Drei Schwierigkeitsstufen."
+      ? "Du gegen zwei Bots. Drei Schwierigkeitsstufen."
       : "2 bis 6 Menschen am selben Gerät. Vor jedem Zug wird übergeben.";
     $("stilFeld").hidden = stilExtern || online;
-    $("btnStart").textContent = wahl.modus === "bot" ? "Gegen Computer starten" : "Am Gerät starten";
+    $("btnStart").textContent = wahl.modus === "bot" ? "Gegen Bots starten" : "Am Gerät starten";
     $("startFehler").textContent = "";
   }
 
@@ -741,7 +721,7 @@
     const g = aktivesSpiel();
     if (!g) return;
     const p = aktuellerSpieler(g);
-    const ichDran = binIchDran() && g.status === "active" && !pausiert;
+    const ichDran = binIchDran() && g.status === "active";
     $("rundeText").textContent = g.status === "finished" ? "Partie beendet" : "Runde " + g.runde;
     $("dranText").textContent = g.status === "finished" ? "Partie beendet" :
       (p ? (online && p.id === onlineInfo.id ? "Du bist dran" : satzMit(p.name, "Du bist", "ist") + " dran") : "–");
@@ -753,11 +733,11 @@
     if (g.ansage) {
       banner.classList.remove("leer");
       $("ansageWert").textContent = comboText(g.ansage);
-      $("ansageVon").textContent = "von " + (g.ansageVonName || "?");
+      $("ansageVon").textContent = g.ansageVonName === "Du" ? "Ansage von dir" : "Ansage von " + (g.ansageVonName || "?");
     } else {
       banner.classList.add("leer");
       $("ansageWert").textContent = "noch keine";
-      $("ansageVon").textContent = "";
+      $("ansageVon").textContent = "Ansage";
     }
 
     const darfWurf = g.status === "active" && g.phase === "wurf" && ichDran && !(g.ansage && MaexchenRegeln.istMax(g.ansage));
@@ -778,10 +758,6 @@
     } else {
       $("weiterKnopf").disabled = true;
     }
-
-    $("btnPause").hidden = online;
-    $("btnPause").textContent = pausiert ? "Fortsetzen" : "Pause";
-    $("btnPause").disabled = g.status !== "active";
 
     renderSpieler(g);
     setzeHinweis(onlineHinweis || "", "");
@@ -854,7 +830,6 @@
   function render() {
     const g = aktivesSpiel();
     document.body.classList.toggle("online", online);
-    $("btnPause").hidden = online || !spiel;
     $("start").hidden = !!(online || spiel);
     $("lobby").hidden = !online || !!(onlineGame && onlineGame.status !== "invited");
     $("spiel").hidden = online
@@ -865,7 +840,6 @@
     if (online && (!onlineGame || onlineGame.status === "invited")) renderLobby();
     if (g && (g.status === "active" || g.status === "finished")) renderSpiel();
 
-    $("pauseSchleier").hidden = !pausiert;
     if (g && g.status === "finished") renderEnde();
     else $("endeSchleier").hidden = true;
   }
@@ -1015,7 +989,7 @@
     if (d === undefined) d = {};
     if (d === null || typeof d !== "object" || Array.isArray(d)) return fehler("daten-muessen-objekt-sein");
 
-    const erlaubt = ["wurf", "roll", "ansage", "aufdecken", "uebergabe", "pause", "fortsetzen",
+    const erlaubt = ["wurf", "roll", "ansage", "aufdecken", "uebergabe",
       "neu", "stand", "create", "beitreten", "join", "start", "reset"];
     if (erlaubt.indexOf(name) < 0) return fehler("unbekannte-aktion");
 
@@ -1032,15 +1006,11 @@
         return onlineAktion("ansage", { hoch: Number(c.hoch), tief: Number(c.tief) });
       }
       if (name === "aufdecken") return onlineAktion("aufdecken", d);
-      if (name === "pause" || name === "fortsetzen") return fehler("pause-nur-lokal");
       return fehler("aktion-nicht-erlaubt");
     }
 
-    if (name === "pause") return pause();
-    if (name === "fortsetzen") return resume();
     if (name === "neu") return resetLokal();
     if (!spiel) return fehler("spiel-laeuft-nicht");
-    if (pausiert) return fehler("aktion-nicht-erlaubt");
     if (name === "uebergabe") {
       if (spiel.modus === "lokal" && uebergabeOffen) { uebergabeWeiter(); return ok(); }
       return fehler("aktion-nicht-erlaubt");
@@ -1082,7 +1052,6 @@
     const g = aktivesSpiel();
     const basis = {
       laeuft: !!g && g.status !== "invited",
-      pausiert: pausiert,
       tick: tick,
       richtung: { x: 0, y: 0 },
       level: 1,
@@ -1140,17 +1109,12 @@
       });
     });
 
-    $("nameMensch").addEventListener("input", () => {
-      namen[0] = $("nameMensch").value;
-    });
-
     $("btnStart").addEventListener("click", () => {
       $("startFehler").textContent = "";
       const r = start({
         modus: wahl.modus,
         stufe: wahl.stufe,
-        spielerzahl: wahl.spielerzahl,
-        namen: [$("nameMensch").value || "Du"]
+        spielerzahl: wahl.spielerzahl
       });
       if (!r.ok) $("startFehler").textContent = fehlerText(r);
     });
@@ -1159,7 +1123,13 @@
       if (typeof window.tgZurueck === "function") window.tgZurueck();
       else window.location.href = "../../spiele.html";
     });
-    if (window.TGSpiel && TGSpiel.vollbild) {
+    /* Im Connector gibt es dort schon einen Vollbildknopf; nur eigenständig zeigen. */
+    let eingebettet = false;
+    try { eingebettet = window.self !== window.top; } catch (e) { eingebettet = true; }
+    if (eingebettet) {
+      const vb = $("btnVollbild");
+      if (vb) vb.remove();
+    } else if (window.TGSpiel && TGSpiel.vollbild) {
       TGSpiel.vollbild.knopf($("btnVollbild"), { textAn: "Vollbild beenden", textAus: "Vollbild" });
     }
 
@@ -1195,12 +1165,6 @@
     $("uebergabeWeiter").addEventListener("click", uebergabeWeiter);
     $("aufdeckWeiter").addEventListener("click", schliesseAufdeck);
 
-    $("btnPause").addEventListener("click", () => {
-      const r = pausiert ? resume() : pause();
-      if (!r.ok) setzeHinweis(fehlerText(r), "schlecht");
-    });
-    $("pauseWeiter").addEventListener("click", () => resume());
-
     function regelnOeffnen(knopf) {
       if (window.TGRegeln && TGRegeln.oeffnen) TGRegeln.oeffnen(knopf);
     }
@@ -1221,11 +1185,6 @@
       }
     });
 
-    document.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape" && !$("pauseSchleier").hidden && !(window.TGSpiel && TGSpiel.vollbild.ist())) {
-        resume();
-      }
-    });
   }
 
   function initialisiere() {
@@ -1259,8 +1218,6 @@
     zustand: zustand,
     startbildschirm: startbildschirm,
     stop: stop,
-    pause: pause,
-    resume: resume,
     aktion: aktion
   };
   Object.freeze(api);

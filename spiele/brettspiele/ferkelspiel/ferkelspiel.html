@@ -84,7 +84,7 @@
       </div>
       <div class="fs-brettrahmen" id="brettrahmen">
         <div class="fs-brett" id="brett">
-          <div class="fs-loch" id="loch" role="img" aria-label="Loch in der Mitte für die 6"><span class="fs-lochzahl">6</span></div>
+          <div class="fs-loch" id="loch" role="img" aria-label="Loch in der Mitte für die 6"><span class="fs-zahl-inner">6</span><span class="fs-lochzahl">6</span></div>
           <span class="fs-brett-marke" aria-hidden="true">ROMBOL · 6407</span>
         </div>
       </div>
@@ -312,6 +312,7 @@ function rendereBrett() {
     node.className = "fs-mulde" + (bes >= 0 ? " fs-belegt" : "");
     const wer = bes >= 0 && sp.spieler[bes] ? sp.spieler[bes].name : "";
     node.innerHTML = '<span class="fs-muldenzahl">' + def.zahl + '</span>' +
+      '<span class="fs-zahl-inner">' + def.zahl + '</span>' +
       (bes >= 0 ? pigHtml(sp.spieler[bes].farbe, "fs-mulde-pig") : "");
     const text = def.zahl + "er-Mulde " + FARB_LABEL[def.farbe] + ", " + (bes >= 0 ? "belegt von " + wer : "frei");
     node.setAttribute("aria-label", text);

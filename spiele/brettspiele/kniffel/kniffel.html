@@ -36,6 +36,13 @@
   --yellow:#d9bc7c;
   --green:#b9e3c6;
   --white:#f6edda;
+  --linie:#184536;
+  --spieler-0:#e8cd8e;
+  --spieler-1:#a9c3b6;
+  --spieler-2:#d9bc7c;
+  --spieler-3:#b9e3c6;
+  --spieler-4:#a9c3b6;
+  --spieler-5:#d9bc7c;
 }
 * { box-sizing:border-box; }
 body {
@@ -104,6 +111,11 @@ select {
 .modusWahl button[aria-pressed="true"] { background:var(--cyan); color:#184536; box-shadow:0 0 14px #42f5ff55; }
 .modusWahl button[aria-pressed="true"] small { color:#184536; opacity:.78; }
 .modusWahl small { display:block; margin-top:4px; font:12px var(--tg-schrift); opacity:.9; }
+/* Modusauswahl bleibt beim Überfahren in Grün und Gold; die allgemeine
+   Schaltflächen-Regel weiter unten darf sie nicht grün auf Grün färben. */
+.modusWahl button:hover:not(:disabled) { background:#184536; color:var(--cyan); }
+.modusWahl button[aria-pressed="true"]:hover:not(:disabled) { background:var(--cyan); color:#184536; box-shadow:0 0 14px #42f5ff55; }
+.modusWahl button[aria-pressed="true"]:hover:not(:disabled) small { color:#184536; }
 .bot-stufe { margin-top:3px; color:var(--pink); font-size:11px; letter-spacing:.04em; }
 .topbar {
   display:flex;
@@ -490,7 +502,7 @@ h1,h2,h3{color:#f1dca8;font-weight:normal}
 small,.muted,.hint{color:#a9c3b6}
 
 /* ---- Grafikstil (zentral): Klassisch bleibt unverändert ---- */
-html[data-stil="maedchen"]{--bg:#f7a6d4;--panel:#fff6fa;--cyan:#ef7aa8;--pink:#8f2450;--yellow:#b06bff;--green:#2a8f6a;--white:#3a0f24}
+html[data-stil="maedchen"]{--bg:#f7a6d4;--panel:#fff6fa;--cyan:#ef7aa8;--pink:#8f2450;--yellow:#b06bff;--green:#2a8f6a;--white:#3a0f24;--linie:#ffd0e4;--spieler-0:#8f2450;--spieler-1:#7a2fbf;--spieler-2:#b0286a;--spieler-3:#7d4232;--spieler-4:#5b2340;--spieler-5:#c9317a}
 html[data-stil="maedchen"] body{background:radial-gradient(circle 900px at 50% -6%,#ffe0ef 0%,#f7a6d4 42%,#eb7bc0 100%) fixed;color:#3a0f24}
 html[data-stil="maedchen"] .panel{background:#fff6fa;border-color:#ef7aa8;box-shadow:0 10px 26px #b52a6340}
 html[data-stil="maedchen"] h2{color:#8f2450}
@@ -526,7 +538,20 @@ html[data-stil="maedchen"] .tab{background:#fff6fa;border-color:#ef7aa8;color:#8
 html[data-stil="maedchen"] .tab.active{background:#ff9ec4;color:#3a0f24}
 html[data-stil="maedchen"] .lobby-row{border-bottom-color:#ffd0e4}
 html[data-stil="maedchen"] .score-total{color:#b06bff}
-html[data-stil="buben"]{--bg:#04070b;--panel:#111316;--cyan:#ff8a90;--pink:#adb4bc;--yellow:#c8ff3d;--green:#6dff4a;--white:#e6e9ec}
+/* Modusauswahl und Schaltflächen bleiben auch beim Überfahren im Mädchen-Stil. */
+html[data-stil="maedchen"] .modusWahl button{background:#fff6fa;border-color:#ef7aa8;color:#8f2450}
+html[data-stil="maedchen"] .modusWahl button:hover:not(:disabled){background:#ffe3ef;border-color:#b06bff;color:#7a2fbf}
+html[data-stil="maedchen"] .modusWahl button[aria-pressed="true"],
+html[data-stil="maedchen"] .modusWahl button[aria-pressed="true"]:hover:not(:disabled){background:linear-gradient(100deg,#ff9ec4,#eb7bc0);border-color:#ef7aa8;color:#3a0f24;box-shadow:0 3px 0 #d98ab055,inset 0 1px 0 #ffffff66}
+html[data-stil="maedchen"] .modusWahl button[aria-pressed="true"] small{color:#3a0f24}
+html[data-stil="maedchen"] .bigbtn:hover:not(:disabled){background:#ffe3ef;border-color:#b06bff;color:#7a2fbf}
+html[data-stil="maedchen"] .bigbtn.primary:hover:not(:disabled){background:linear-gradient(100deg,#ffb1d0,#f08fc9);border-color:#b06bff;color:#3a0f24}
+html[data-stil="maedchen"] .scorebtn:not(:disabled):hover{background:#ffe3ef;border-color:#b06bff;color:#7a2fbf}
+html[data-stil="maedchen"] .tab:hover:not(:disabled){background:#ffe3ef;border-color:#b06bff;color:#7a2fbf}
+html[data-stil="maedchen"] .tab.active:hover:not(:disabled){background:#ff9ec4;border-color:#ef7aa8;color:#3a0f24}
+html[data-stil="maedchen"] .hint{color:#8f2450}
+html[data-stil="maedchen"] .status.meldung{background:#ffe3ef;border-color:#ef7aa8;color:#5b2340}
+html[data-stil="buben"]{--bg:#04070b;--panel:#111316;--cyan:#ff8a90;--pink:#adb4bc;--yellow:#c8ff3d;--green:#6dff4a;--white:#e6e9ec;--linie:#23262c;--spieler-0:#c8ff3d;--spieler-1:#ff8a90;--spieler-2:#6dff4a;--spieler-3:#ffb347;--spieler-4:#7fd7ff;--spieler-5:#ff6bd6}
 html[data-stil="buben"] body{background:radial-gradient(circle 900px at 50% -6%,#1c2a3d 0%,#0c1219 46%,#04070b 100%) fixed;color:#e6e9ec}
 html[data-stil="buben"] .panel{background:#111316;border-color:#23262c;box-shadow:0 10px 26px #000000aa}
 html[data-stil="buben"] h2{color:#ff8a90}
@@ -563,6 +588,19 @@ html[data-stil="buben"] .tab{background:#1b1e23;border-color:#e0242f;color:#ff8a
 html[data-stil="buben"] .tab.active{background:#e0242f;color:#fff}
 html[data-stil="buben"] .lobby-row{border-bottom-color:#23262c}
 html[data-stil="buben"] .score-total{color:#c8ff3d}
+/* Modusauswahl und Schaltflächen bleiben auch beim Überfahren im Buben-Stil. */
+html[data-stil="buben"] .modusWahl button{background:#16181c;border-color:#e0242f;color:#ff8a90}
+html[data-stil="buben"] .modusWahl button:hover:not(:disabled){background:#1f242b;border-color:#ff5560;color:#fff}
+html[data-stil="buben"] .modusWahl button[aria-pressed="true"],
+html[data-stil="buben"] .modusWahl button[aria-pressed="true"]:hover:not(:disabled){background:#e0242f;border-color:#ff5560;color:#fff;box-shadow:0 0 14px #e0242f66}
+html[data-stil="buben"] .modusWahl button[aria-pressed="true"] small{color:#fff}
+html[data-stil="buben"] .bigbtn:hover:not(:disabled){background:#252a31;border-color:#ff5560;color:#fff}
+html[data-stil="buben"] .bigbtn.primary:hover:not(:disabled){background:#f13a46;border-color:#ff8a90;color:#fff}
+html[data-stil="buben"] .scorebtn:not(:disabled):hover{background:#1b1e23;border-color:#e0242f;color:#ff8a90}
+html[data-stil="buben"] .tab:hover:not(:disabled){background:#1b1e23;border-color:#e0242f;color:#ff8a90}
+html[data-stil="buben"] .tab.active:hover:not(:disabled){background:#e0242f;border-color:#ff8a90;color:#fff}
+html[data-stil="buben"] .hint{color:#adb4bc}
+html[data-stil="buben"] .status.meldung{background:#13161a;border-color:#e0242f;color:#e6e9ec}
 
 /* Würfel bleiben auch beim Überfahren in ihrem Design (die allgemeine
    Schaltflächen-Regel darf sie nicht dunkel färben). */
@@ -717,7 +755,8 @@ const categories = KniffelRegeln.KATEGORIEN.map(k => ({
   id:k.id, name:k.name, group:k.gruppe, score:v=>KniffelRegeln.punkte(k.id,v)
 }));
 
-const colors=["#e8cd8e","#a9c3b6","#d9bc7c","#b9e3c6","#a9c3b6","#d9bc7c"];
+/* Spielerfarben kommen aus dem aktiven Grafikstil (CSS-Variablen). */
+const colors=["var(--spieler-0)","var(--spieler-1)","var(--spieler-2)","var(--spieler-3)","var(--spieler-4)","var(--spieler-5)"];
 const AUGEN=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
 const $=id=>document.getElementById(id);
 
@@ -1259,7 +1298,7 @@ function endGame(){
   ranking.forEach((p,i)=>{
     const row=document.createElement("div");
     row.style.cssText=
-      "display:flex;justify-content:space-between;gap:12px;padding:14px;border-bottom:1px solid #184536;font-size:18px;color:"+p.color;
+      "display:flex;justify-content:space-between;gap:12px;padding:14px;border-bottom:1px solid var(--linie);font-size:18px;color:"+p.color;
     const name=document.createElement("strong");
     name.textContent=(i+1)+". "+p.name;
     const points=document.createElement("strong");
