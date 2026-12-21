@@ -234,6 +234,12 @@
   var ergebnisTimer = null;
   var gesperrt = false;   // Tasten während der Ergebnisanzeige
   var ERGEBNIS_DAUER = 2000;
+  // Letzten Würfelwurf sichtbar halten (nur Spiele mit wurfAnzeigeMs).
+  var wurfHaltTimer = null;
+  var wurfHaltBis = 0;
+  var wurfHaltHinweis = null;
+  var wurfWarteschlange = null;
+  var ausstehenderStand = null;
   // Sieg-/Trostspruch aus den zentralen Connector-Listen nur einmal je Partie.
   var endeGemeldet = false;
   // Zustand der 2.0-Schnittstelle (gilt für die Spiele, die sie einbinden).
@@ -376,6 +382,12 @@
     pausiert = false;
     gesperrt = false;
     startOffen = false;
+    clearTimeout(wurfHaltTimer);
+    wurfHaltTimer = null;
+    wurfHaltBis = 0;
+    wurfHaltHinweis = null;
+    wurfWarteschlange = null;
+    ausstehenderStand = null;
     if (ergebnisTimer) { clearTimeout(ergebnisTimer); ergebnisTimer = null; }
     var altBand = document.getElementById("tg-ergebnis");
     if (altBand) altBand.hidden = true;
@@ -404,10 +416,110 @@
     starteMit(namen, variantenAusFeld(), botDaten);
   }
 
+  /* --- Letzten Würfelwurf halten ---------------------------------------
+     Spiele mit `wurfAnzeigeMs` (Fenster würfeln: 1500 ms) zeigen die
+     tatsächlich gewürfelten Augen mindestens so lange. Solange die Anzeige
+     läuft, wird keine Aktion ausgeführt und kein neuer Stand gezeichnet;
+     Klicks und Bot-Züge werden gemerkt und danach nachgeholt. Andere Spiele
+     setzen das Feld nicht und bleiben unverändert. */
+  function wurfAnzeigeMs() {
+    return spiel && typeof spiel.wurfAnzeigeMs === "number" ? spiel.wurfAnzeigeMs : 0;
+  }
+  function wurfHaltAktiv() {
+    return wurfAnzeigeMs() > 0 && wurfHaltBis > Date.now();
+  }
+  function wurfHaltStarten(hinweis) {
+    var dauer = wurfAnzeigeMs();
+    if (!dauer) return;
+    clearTimeout(wurfHaltTimer);
+    wurfHaltHinweis = hinweis || null;
+    wurfHaltBis = Date.now() + dauer;
+    wurfHaltTimer = setTimeout(wurfHaltBeenden, dauer);
+  }
+  function wurfWarteschlangeLeeren() {
+    if (gesperrt || pausiert || wurfHaltAktiv()) return;
+    var auftrag = wurfWarteschlange;
+    if (!auftrag) return;
+    wurfWarteschlange = null;
+    druecken(auftrag.art, auftrag.daten);
+  }
+  function wurfHaltBeenden() {
+    wurfHaltTimer = null;
+    if (!z) {
+      wurfHaltBis = 0;
+      wurfHaltHinweis = null;
+      return;
+    }
+    if (wurfHaltBis > Date.now()) {
+      wurfHaltTimer = setTimeout(wurfHaltBeenden, wurfHaltBis - Date.now());
+      return;
+    }
+    var stand = ausstehenderStand;
+    ausstehenderStand = null;
+    wurfHaltBis = 0;
+    wurfHaltHinweis = null;
+    if (stand && standKennung(stand) !== standKennung(z)) {
+      setzeStandAnwenden(stand);
+      if (wurfHaltAktiv()) return;   // der nachgeholte Stand war ein neuer Wurf
+    } else if (el.tafel && !el.tafel.hidden) {
+      zeichne();
+    }
+    wurfWarteschlangeLeeren();
+  }
+  function standKennung(wert) {
+    if (!wert) return "";
+    return JSON.stringify([
+      wert.dran,
+      wert.wuerfel || [],
+      (wert.spieler || []).map(function (q) {
+        return [q.name, q.punkte, q.wuerfe === undefined ? null : q.wuerfe];
+      }),
+      (wert.log || []).slice(0, 1),
+      wert.ende || null,
+      wert.fensterVariante || ""
+    ]);
+  }
+  function istNeuerWurf(alt, neu) {
+    if (!alt || !neu) return false;
+    var w = neu.wuerfel || [];
+    if (w.length !== 3) return false;
+    var aw = alt.wuerfel || [];
+    if (aw.join(",") !== w.join(",")) return true;
+    if (alt.dran !== neu.dran) return true;
+    var ap = (alt.spieler || [])[neu.dran] || {};
+    var np = (neu.spieler || [])[neu.dran] || {};
+    if (ap.wuerfe !== np.wuerfe) return true;
+    if (((alt.log && alt.log[0]) || "") !== ((neu.log && neu.log[0]) || "")) return true;
+    return false;
+  }
+  function setzeStandAnwenden(zustand) {
+    if (!zustand) return;
+    var alt = z;
+    /* Online kommt der Wurf mit dem Serverstand: neue Zahlen bedeuten einen
+       neuen Wurf. Die Bibliothek schluckt doppelte Rufe derselben Anzahl, ein
+       eigener Wurf klingt deshalb trotzdem nur einmal. */
+    var vorher = z && z.wuerfel ? z.wuerfel.join(",") : "";
+    z = zustand;
+    var nachher = z.wuerfel ? z.wuerfel.join(",") : "";
+    if (nachher && nachher !== vorher && typeof window.TGSound !== "undefined") {
+      try { window.TGSound.wuerfel(z.wuerfel.length); } catch (e) { /* Ton ist Beiwerk */ }
+    }
+    if (el.einrichten) el.einrichten.hidden = true;
+    if (el.tafel) el.tafel.hidden = false;
+    if (wurfAnzeigeMs() > 0 && istNeuerWurf(alt, z)) {
+      var werfer = alt.dran;
+      var pw = z.spieler && z.spieler[werfer];
+      var zugEndete = z.dran !== werfer || !pw || pw.wuerfe === 0;
+      wurfHaltStarten(zugEndete && pw ? "Wurf 3 von 3 · " + pw.punkte + " Punkte" : null);
+    }
+    zeichne();
+  }
+
   /* --- Zeichnen -------------------------------------------------------- */
   function zeichne() {
     if (!z) return;   // eine laufende Würfelanimation darf nach Startbildschirm/Neu nicht zeichnen
     var s = spiel.sicht(z) || {};
+    if (wurfHaltAktiv() && wurfHaltHinweis) s.hinweis = wurfHaltHinweis;
 
     /* Spielerleiste */
     el.spieler.innerHTML = "";
@@ -660,6 +772,7 @@
       var b = document.getElementById("tg-ergebnis");
       if (b) b.hidden = true;
       planeBot();
+      wurfWarteschlangeLeeren();
     }, ERGEBNIS_DAUER);
   }
 
@@ -668,14 +781,28 @@
     /* Während der Ergebnisanzeige ruht die Bedienung – sonst würde der
        Nächste den Grund des Wechsels überspringen. */
     if (gesperrt || pausiert) return false;
+    /* Solange der letzte Wurf sichtbar bleibt, wird eine Aktion nur gemerkt
+       und danach ausgeführt. Die Anzeige wechselt erst nach der Haltedauer. */
+    if (wurfHaltAktiv()) {
+      if (!wurfWarteschlange) wurfWarteschlange = { art: art, daten: daten };
+      return true;
+    }
     /* Online zählt allein der Server: online.js schickt den Zug dorthin und
        zeichnet danach den Stand, den er zurückgibt. */
     if (TGW.online) { TGW.online.aktion(art, daten); return true; }
     if (art === "neu") { starteNeuePartie(); return true; }
     if (!z || z.ende) return false;
+    var werfer = z.dran;
     var ergebnis = spiel.aktion(z, art, daten);
     if (ergebnis === false) return false;
     z.tick = (z.tick || 0) + 1;
+    if (art === "wurf" && wurfAnzeigeMs() > 0) {
+      var pw = z.spieler[werfer];
+      var zugEndete = z.dran !== werfer || !pw || pw.wuerfe === 0;
+      wurfHaltStarten(zugEndete && pw ? "Wurf 3 von 3 · " + pw.punkte + " Punkte" : null);
+      zeichne();
+      return true;
+    }
     if (art === "wurf" && !ruhig) {
       animiere();          // kurz rollen lassen, dann den echten Stand zeigen
       return true;
@@ -731,6 +858,9 @@
     ["ziel", "Ziel"],
     ["zug", "Ein Zug"],
     ["wuerfel", "Die Würfel"],
+    ["kombis", "Kombinationen"],
+    ["vorrang", "Vorrang und Gleichstand"],
+    ["fehlwurf", "Ungültige oder nicht wertbare Würfe"],
     ["nochmal", "Nochmal würfeln?"],
     ["sieg", "Gewinnen"],
     ["besonders", "Besonderes"]
@@ -752,6 +882,63 @@
     if (!regelnOffen()) return;
     regelBlatt.hidden = true;
     if (regelAusloeser && regelAusloeser.focus) regelAusloeser.focus();
+  }
+
+  /* Kombinationen im Regelblatt: eine Karte je Kombination mit Würfelbild,
+     kurzer Erklärung, Punkten und einem Hinweis. Die Liste kommt aus dem
+     Regelmodul (erklaerung.kombis); ohne sie bleibt das Regelblatt wie bisher. */
+  function regelnKombis(box, liste) {
+    var karten = document.createElement("div");
+    karten.className = "kombi-liste";
+    liste.forEach(function (k) {
+      if (!k || !k.name) return;
+      var art = document.createElement("article");
+      art.className = "kombi";
+      var kopf = document.createElement("div");
+      kopf.className = "kombi-kopf";
+      var name = document.createElement("h4");
+      name.textContent = k.name;
+      kopf.appendChild(name);
+      if (typeof k.rang === "number") {
+        var rang = document.createElement("span");
+        rang.className = "kombi-rang";
+        rang.textContent = "Rang " + k.rang;
+        kopf.appendChild(rang);
+      }
+      art.appendChild(kopf);
+      var reihen = [];
+      if (Array.isArray(k.wuerfel) && k.wuerfel.length) {
+        reihen = Array.isArray(k.wuerfel[0]) ? k.wuerfel : [k.wuerfel];
+      }
+      reihen.forEach(function (werte) {
+        var reihe = document.createElement("div");
+        reihe.className = "kombi-wuerfel";
+        werte.forEach(function (augen) { reihe.appendChild(wuerfelEl(augen, false)); });
+        art.appendChild(reihe);
+      });
+      if (k.text) {
+        var txt = document.createElement("p");
+        txt.className = "kombi-text";
+        txt.textContent = k.text;
+        art.appendChild(txt);
+      }
+      if (k.punkte) {
+        var pkt = document.createElement("p");
+        pkt.className = "kombi-punkte";
+        var marke = document.createElement("b");
+        marke.textContent = "Punkte:";
+        pkt.append(marke, document.createTextNode(" " + k.punkte));
+        art.appendChild(pkt);
+      }
+      if (k.hinweis) {
+        var hin = document.createElement("p");
+        hin.className = "kombi-hinweis";
+        hin.textContent = k.hinweis;
+        art.appendChild(hin);
+      }
+      karten.appendChild(art);
+    });
+    box.appendChild(karten);
   }
 
   function baueRegeln() {
@@ -801,11 +988,15 @@
       var ueberschrift = document.createElement("h3");
       ueberschrift.textContent = abschnitt[1];
       box.appendChild(ueberschrift);
-      (Array.isArray(wert) ? wert : [wert]).forEach(function (zeile) {
-        var p = document.createElement("p");
-        p.textContent = zeile;
-        box.appendChild(p);
-      });
+      if (abschnitt[0] === "kombis") {
+        regelnKombis(box, Array.isArray(wert) ? wert : [wert]);
+      } else {
+        (Array.isArray(wert) ? wert : [wert]).forEach(function (zeile) {
+          var p = document.createElement("p");
+          p.textContent = zeile;
+          box.appendChild(p);
+        });
+      }
       inhalt.appendChild(box);
     });
 
@@ -887,6 +1078,47 @@
     el.lokalKnopf.addEventListener("click", function () { setzeBotModus(false); });
     modusBox.append(el.botKnopf, el.lokalKnopf);
     el.einrichten.appendChild(modusBox);
+
+    /* Grafikstil: die drei Ansichten Klassisch, Mädchen, Buben. Sie sind reine
+       Farben und Formen aus stil.css und hängen an html[data-stil]; die Wahl
+       liegt in der zentralen TGStil-Einstellung, gilt sofort für Startseite
+       und Spiel und bleibt bei Neustart und erneutem Öffnen erhalten. */
+    var stilWerte = ["klassisch", "maedchen", "buben"];
+    var stilTexte = { klassisch: "Klassisch", maedchen: "Mädchen", buben: "Buben" };
+    el.stilWahl = document.createElement("div");
+    el.stilWahl.className = "rundenzahl stil-wahl";
+    el.stilWahl.setAttribute("role", "group");
+    el.stilWahl.setAttribute("aria-label", "Grafikstil");
+    var stilLabel = document.createElement("span");
+    stilLabel.textContent = "Grafikstil:";
+    el.stilWahl.appendChild(stilLabel);
+    el.stilKnoepfe = {};
+    var zeigeStil = function (wert) {
+      if (stilWerte.indexOf(wert) < 0) wert = "klassisch";
+      stilWerte.forEach(function (w) {
+        if (el.stilKnoepfe[w]) el.stilKnoepfe[w].setAttribute("aria-pressed", w === wert ? "true" : "false");
+      });
+    };
+    stilWerte.forEach(function (wert) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "knopf";
+      b.setAttribute("data-stil", wert);
+      b.textContent = stilTexte[wert];
+      b.addEventListener("click", function () {
+        if (window.TGStil && typeof TGStil.setze === "function") {
+          TGStil.setze(wert);
+        } else {
+          document.documentElement.dataset.stil = wert;
+          zeigeStil(wert);
+        }
+      });
+      el.stilKnoepfe[wert] = b;
+      el.stilWahl.appendChild(b);
+    });
+    el.einrichten.appendChild(el.stilWahl);
+    zeigeStil(window.TGStil ? TGStil.hole() : (document.documentElement.dataset.stil || "klassisch"));
+    if (window.TGStil && typeof TGStil.beiWechsel === "function") TGStil.beiWechsel(zeigeStil);
 
     spielerAnzahl = spiel.spieler && spiel.spieler.standard ? spiel.spieler.standard : 2;
 
@@ -1124,18 +1356,14 @@
   TGW.neuePartie = neuerZustand;
   TGW.setzeStand = function (zustand) {
     if (!zustand) return;
-    /* Online kommt der Wurf mit dem Serverstand: neue Zahlen bedeuten einen
-       neuen Wurf. Die Bibliothek schluckt doppelte Rufe derselben Anzahl, ein
-       eigener Wurf klingt deshalb trotzdem nur einmal. */
-    var vorher = z && z.wuerfel ? z.wuerfel.join(",") : "";
-    z = zustand;
-    var nachher = z.wuerfel ? z.wuerfel.join(",") : "";
-    if (nachher && nachher !== vorher && typeof window.TGSound !== "undefined") {
-      try { window.TGSound.wuerfel(z.wuerfel.length); } catch (e) { /* Ton ist Beiwerk */ }
+    /* Während der letzte Wurf sichtbar bleibt, wartet ein neuer Serverstand;
+       erst danach wird er gezeichnet (und dann selbst wieder gehalten, wenn
+       er einen neuen Wurf enthält). */
+    if (wurfAnzeigeMs() > 0 && z && wurfHaltAktiv()) {
+      if (standKennung(zustand) !== standKennung(z)) ausstehenderStand = zustand;
+      return;
     }
-    if (el.einrichten) el.einrichten.hidden = true;
-    if (el.tafel) el.tafel.hidden = false;
-    zeichne();
+    setzeStandAnwenden(zustand);
   };
 
   /* --- Haken für die 2.0-Schnittstelle der einzelnen Spiele ------------ */
@@ -1165,6 +1393,7 @@
       ereignis("weiter", { tick: z.tick || 0 });
       zeichne();
       planeBot();
+      wurfWarteschlangeLeeren();
       return true;
     },
     startbildschirm: function () {
@@ -1173,6 +1402,12 @@
       botTimer = null;
       clearTimeout(ergebnisTimer);
       ergebnisTimer = null;
+      clearTimeout(wurfHaltTimer);
+      wurfHaltTimer = null;
+      wurfHaltBis = 0;
+      wurfHaltHinweis = null;
+      wurfWarteschlange = null;
+      ausstehenderStand = null;
       var altBand = document.getElementById("tg-ergebnis");
       if (altBand) altBand.hidden = true;
       z = null;
@@ -1253,13 +1488,17 @@
         spielerzahl: zahl,
         stil: window.TGStil ? TGStil.hole() : "klassisch",
         stile: ["klassisch", "maedchen", "buben"],
-        stilWahl: false
+        stilWahl: true
       };
     },
     aktion: function (art, daten) {
       if (art === "zurueck") return TGW.schnittstelle.startbildschirm();
       if (art === "neu") {
         if (!z || startOffen) return false;
+        if (wurfHaltAktiv()) {
+          if (!wurfWarteschlange) wurfWarteschlange = { art: "neu", daten: daten };
+          return true;
+        }
         starteNeuePartie();
         return true;
       }

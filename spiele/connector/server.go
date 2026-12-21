@@ -359,7 +359,6 @@ func routes() http.Handler {
 	mux.HandleFunc("/api/bomberman", bomberHandler)
 	mux.HandleFunc("/api/bubble", bubbleHandler)
 	mux.HandleFunc("/api/snake", snakeHandler)
-	mux.HandleFunc("/api/acia", aciaHandler)
 	mux.HandleFunc("/api/schwimmen", schwimmenHandler)
 	mux.HandleFunc("/api/arschloch", arschlochHandler)
 	mux.HandleFunc("/api/sechsundsechzig", sechsundsechzigHandler)

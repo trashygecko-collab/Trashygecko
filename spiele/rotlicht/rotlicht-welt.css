@@ -15,6 +15,7 @@
 /* Bühne */
 .welt-buehne{position:relative;width:100%;height:clamp(320px,39vw,430px);min-height:320px;overflow:hidden;border:3px solid var(--linie);border-radius:20px;background:#1b0c16;box-shadow:6px 6px 0 var(--schatten);isolation:isolate;touch-action:manipulation}
 .welt-buehne.mit-bild{height:clamp(340px,42vw,520px);min-height:340px}
+.welt-buehne.mit-bild.bild-hoch{height:clamp(480px,78vh,700px);min-height:480px}
 .welt-bildflaeche{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:100%;overflow:hidden;z-index:2;border-radius:13px}
 .welt-bildflaeche.mit-bild{box-shadow:0 0 0 2px #1c0d17,0 0 28px rgba(0,0,0,.7)}
 .welt-hintergrund.bild-rahmen{background:radial-gradient(circle at 50% 45%,#3a1b35 0,#1b0c16 62%,#0d060c 100%)}
@@ -127,6 +128,7 @@
 .wh-label{position:absolute;left:4px;top:4px;max-width:calc(100% - 8px);padding:3px 6px;border:1.5px solid #ffd76a;border-radius:8px;background:rgba(20,8,16,.86);color:#fff3df;font-size:clamp(9px,1.05vw,12px);font-weight:800;line-height:1.15;text-align:left;white-space:normal;overflow-wrap:anywhere;box-shadow:2px 2px 0 rgba(0,0,0,.45)}
 .welt-hotspot:hover .wh-label,.welt-hotspot:focus-visible .wh-label{background:#ffd76a;color:#24101a;border-color:#24101a}
 .welt-hotspot.label-unten .wh-label{top:auto;bottom:4px}
+.welt-hotspot.label-darunter .wh-label{top:calc(100% + 5px);left:50%;transform:translateX(-50%);max-width:none;white-space:nowrap;text-align:center}
 .wh-label.kurz{display:none}
 .welt-hotspot.art-tuer .wh-label{border-color:#ff8fb8}
 .welt-hotspot.art-ware .wh-label{border-color:#7ef0d0}
@@ -143,6 +145,13 @@
 .wf-koerper::after{content:"";position:absolute;left:22%;right:22%;top:24%;height:2px;background:rgba(255,255,255,.55);border-radius:2px;box-shadow:0 5px 0 rgba(255,255,255,.35)}
 .wf-name{display:inline-block;max-width:100%;padding:2px 6px;border:1.5px solid #24101a;border-radius:7px;background:#ffd76a;color:#24101a;font-size:clamp(8.5px,.95vw,11px);font-weight:900;line-height:1.12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:2px 2px 0 rgba(0,0,0,.4);pointer-events:none}
 .welt-figur:hover .wf-name,.welt-figur:focus-visible .wf-name{background:#fff3df}
+/* Neue Bildszenen: Hotspots und Figuren bleiben bis zur Bedienung unsichtbar. */
+.welt-buehne.hotspots-still .welt-hotspot .wh-label{opacity:0;pointer-events:none}
+.welt-buehne.hotspots-still .welt-hotspot:hover .wh-label,.welt-buehne.hotspots-still .welt-hotspot:focus-visible .wh-label{opacity:1}
+.welt-buehne.hotspots-still.debug .welt-hotspot .wh-label{opacity:1}
+.welt-buehne.figuren-still .welt-figur .wf-name{opacity:0;pointer-events:none}
+.welt-buehne.figuren-still .welt-figur:hover .wf-name,.welt-buehne.figuren-still .welt-figur:focus-visible .wf-name{opacity:1}
+.welt-buehne.figuren-still.debug .welt-figur .wf-name{opacity:1}
 
 .welt-debugkoord{display:none;position:absolute;left:2px;bottom:2px;right:2px;padding:2px 4px;border-radius:5px;background:#04170f;color:#7effb2;font:700 8px/1.2 ui-monospace,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .welt-buehne.debug .welt-hotspot,.welt-buehne.debug .welt-figur{border:2px solid #55ff9c;background:rgba(85,255,156,.15)}
@@ -154,6 +163,7 @@
 .welt-pfeil{position:absolute;top:50%;transform:translateY(-50%);z-index:30;width:44px;min-height:64px;padding:4px 2px;border:2.5px solid #1c0d17;border-radius:12px;background:linear-gradient(180deg,#ffe27a,#ffb347);color:#24101a;font:inherit;cursor:pointer;box-shadow:3px 3px 0 rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1}
 .welt-pfeil.links{left:7px}
 .welt-pfeil.rechts{right:7px}
+.welt-buehne.bild-hoch .welt-pfeil{top:46%}
 .welt-pfeil:hover,.welt-pfeil:focus-visible{background:#ff8fb8;outline:2px solid #fff3df;outline-offset:1px}
 .welt-pfeil b{font-size:24px;font-weight:900}
 .welt-pfeil small{font-size:7.5px;font-weight:800;max-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase;letter-spacing:.02em}
@@ -218,6 +228,7 @@
 
 @media (max-width:640px){
   .welt-buehne,.welt-buehne.mit-bild{height:360px;min-height:360px;border-radius:16px;box-shadow:4px 4px 0 var(--schatten)}
+  .welt-buehne.mit-bild.bild-hoch{height:clamp(400px,115vw,500px);min-height:400px}
   .welt-buehne.mit-bild.bild-oben{height:250px;min-height:250px}
   .welt-platzhalter-tag{left:7px;top:6px;font-size:7px}
   .wh-label{left:50%;top:5px;transform:translateX(-50%);font-size:9px;padding:2px 5px;max-width:none;white-space:nowrap;text-align:center}
@@ -241,6 +252,7 @@
 }
 @media (max-width:760px){
   .welt-buehne.mit-bild .welt-pfeil{top:auto;bottom:8px;transform:none}
+  .welt-buehne.mit-bild.bild-hoch .welt-pfeil{top:46%;bottom:auto;transform:translateY(-50%)}
 }
 /* Café Lila & Vermittlung */
 .welt-cafe .welt-buehne{border-color:var(--gold-tief,#b86e0a);box-shadow:6px 6px 0 var(--schatten),0 0 0 2px #d8a84e66 inset,0 0 28px #e0a52e33}

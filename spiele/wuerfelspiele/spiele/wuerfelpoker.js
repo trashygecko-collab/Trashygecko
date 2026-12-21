@@ -142,22 +142,100 @@ TGW.anmelden({
   kurz: "Fünf Würfel, zwei Nachwürfe, drei Blätter – volle Pokerwertung, höchste Summe gewinnt.",
   erklaerung: {
     ziel: "Mit drei Blättern die höchste Blattsumme sammeln.",
-    zug: "Fünf Würfel werfen. Würfel, die bleiben sollen, antippen, dann nachwürfeln. Mit „Blatt werten“ wird das Blatt gezählt.",
-    wuerfel: "Gewertet wird von oben nach unten: Fünfling, Vierling, Full House, Straße (1–5 oder 2–6), Drilling, zwei Paare, Paar.",
-    nochmal: "Zweimal pro Blatt – nur die nicht angetippten Würfel werden neu geworfen.",
-    sieg: "Höchste Summe aus drei Blättern.",
+    zug: "Fünf Würfel werfen. Würfel, die bleiben sollen, antippen, dann nachwürfeln. Mit „Blatt werten“ wird das Blatt gezählt – schon nach dem ersten Wurf oder nach einem beliebigen Nachwurf.",
+    /* Jede Kombination mit Würfelbild, Erklärung, Punkten und Hinweis.
+       Reihenfolge und Werte entsprechen werten() weiter unten. */
+    kombis: [
+      {
+        name: "Fünfling",
+        rang: 7,
+        wuerfel: [[6, 6, 6, 6, 6]],
+        text: "Fünf gleiche Würfel – der Fünferpasch.",
+        punkte: "700.000 + Augenzahl × 1.000. Beispiel: fünf Sechsen = 706.000, fünf Einsen = 701.000.",
+        hinweis: "Das höchste Blatt. Ein Fünfling schlägt jeden Vierling und jede andere Kombination."
+      },
+      {
+        name: "Vierling",
+        rang: 6,
+        wuerfel: [[5, 5, 5, 5, 2]],
+        text: "Vier gleiche Würfel und ein beliebiger fünfter Würfel – der Viererpasch.",
+        punkte: "600.000 + Vierlingszahl × 1.000 + höchste übrige Augenzahl × 10. Beispiel: 5-5-5-5-2 = 605.020.",
+        hinweis: "Fünf gleiche Würfel sind ein Fünfling, kein Vierling."
+      },
+      {
+        name: "Full House",
+        rang: 5,
+        wuerfel: [[5, 5, 5, 2, 2]],
+        text: "Drei gleiche Würfel und zwei weitere gleiche Würfel – genau ein Drilling plus ein Paar.",
+        punkte: "500.000 + Dreier-Zahl × 1.000 + Paar-Zahl × 10. Beispiel: 5-5-5-2-2 = 505.020.",
+        hinweis: "Vier gleiche plus ein anderer Würfel sind ein Vierling, kein Full House. Ein Full House schlägt eine Straße."
+      },
+      {
+        name: "Straße",
+        rang: 4,
+        wuerfel: [[1, 2, 3, 4, 5], [2, 3, 4, 5, 6]],
+        text: "Fünf aufeinanderfolgende Augenzahlen: kleine Straße 1–5 oder große Straße 2–6.",
+        punkte: "Kleine Straße 1–5 = 405.040; große Straße 2–6 = 406.050.",
+        hinweis: "Die große Straße schlägt die kleine Straße. Eine Straße besteht aus fünf verschiedenen Würfeln ohne Paar."
+      },
+      {
+        name: "Drilling",
+        rang: 3,
+        wuerfel: [[3, 3, 3, 6, 2]],
+        text: "Drei gleiche Würfel, die beiden anderen Würfel passen nicht zusammen – der Dreierpasch.",
+        punkte: "300.000 + Drilling-Zahl × 1.000 + höchste übrige Augenzahl × 10. Beispiel: 3-3-3-6-2 = 303.060.",
+        hinweis: "Drei gleiche plus ein Paar sind ein Full House, kein Drilling."
+      },
+      {
+        name: "Zwei Paare",
+        rang: 2,
+        wuerfel: [[6, 6, 4, 4, 2]],
+        text: "Zwei verschiedene Paare und ein beliebiger fünfter Würfel.",
+        punkte: "200.000 + höheres Paar × 1.000 + höchste übrige Augenzahl × 10. Beispiel: 6-6-4-4-2 = 206.040.",
+        hinweis: "Hauptzahl ist das höhere der beiden Paare. Rest ist die höchste Augenzahl der drei übrigen Würfel, also des niedrigeren Paars oder des fünften Würfels."
+      },
+      {
+        name: "Paar",
+        rang: 1,
+        wuerfel: [[5, 5, 4, 2, 1]],
+        text: "Zwei gleiche Würfel und drei verschiedene andere Würfel – der einfache Pasch.",
+        punkte: "100.000 + Paar-Zahl × 1.000 + höchste übrige Augenzahl × 10. Beispiel: 5-5-4-2-1 = 105.040.",
+        hinweis: "Ein zweites Paar wäre „Zwei Paare“, drei gleiche ein Drilling."
+      },
+      {
+        name: "Nichts",
+        rang: 0,
+        wuerfel: [[6, 4, 3, 2, 1]],
+        text: "Keine Kombination: Alle fünf Würfel sind verschieden und bilden keine Straße.",
+        punkte: "0 + höchste Augenzahl × 1.000 + zweithöchste Augenzahl × 10. Beispiel: 6-4-3-2-1 = 6.040; 6-5-3-2-1 = 6.050.",
+        hinweis: "Trotzdem gültig: Jeder Wurf wird gewertet. „Nichts“ bleibt unter jedem Paar."
+      }
+    ],
+    vorrang: [
+      "Es zählt immer die höchste Kombination, die der Wurf erfüllt – von oben nach unten: Fünfling, Vierling, Full House, Straße, Drilling, Zwei Paare, Paar, Nichts. Die erste passende Kombination dieser Reihenfolge gilt.",
+      "Beispiele: Drei gleiche plus zwei gleiche sind ein Full House und kein Drilling. Vier gleiche plus ein anderer Würfel sind ein Vierling. Fünf gleiche sind ein Fünfling. Drei gleiche plus zwei verschiedene Würfel sind ein Drilling.",
+      "Die Rangfolge geht immer vor der Punktzahl: Jeder Fünfling schlägt jeden Vierling, jeder Vierling jedes Full House, jedes Full House jede Straße und so weiter.",
+      "Bei gleicher Kombination entscheidet die höhere Hauptzahl, danach die höchste übrige Augenzahl (Rest). Beim Drilling schlägt also Dreier-Sechs den Dreier-Vier; bei gleichem Drilling gewinnt der höhere Rest. Bei „Zwei Paare“ entscheidet das höhere Paar. Bei der Straße schlägt die große Straße 2–6 die kleine Straße 1–5. Beim Fünfling entscheidet die Augenzahl.",
+      "Punkteformel für jedes Blatt: Rang × 100.000 + Hauptzahl × 1.000 + Rest × 10."
+    ],
+    fehlwurf: [
+      "Einen ungültigen oder nicht wertbaren Wurf gibt es nicht: Jeder Wurf aus fünf Würfeln wird gewertet, auch ohne Paar und ohne Straße. Ein solches Blatt heißt „Nichts“ und bringt trotzdem Punkte: höchste Augenzahl × 1.000 + zweithöchste Augenzahl × 10.",
+      "„Nichts“ gibt es nur bei fünf verschiedenen Würfeln ohne Straße: 6-4-3-2-1 ergibt 6.040 Punkte; 6-5-3-2-1, 6-5-4-2-1 und 6-5-4-3-1 ergeben je 6.050 Punkte. Es gibt keinen Punktabzug und keinen Zwang, noch einmal zu würfeln."
+    ],
+    nochmal: "Zweimal pro Blatt werden nur die nicht angetippten Würfel neu geworfen; angetippte Würfel bleiben liegen.",
+    sieg: "Die drei Blätter eines Spielers werden addiert. Wer die höchste Gesamtsumme hat, gewinnt; bei gleicher Summe gibt es einen Gleichstand.",
     besonders: [
-      "Bei gleicher Kombination entscheidet die höhere Zahl (Dreier-Sechs schlägt Dreier-Vier), danach der höchste übrige Würfel.",
       "Ein Fünfling ist das höchste Blatt.",
-      "Es geht nur um Spielpunkte."
+      "Es wird ausschließlich um Spielpunkte gespielt."
     ]
   },
   regeln: [
     "Jeder Spieler spielt drei Blätter.",
     "Ein Blatt besteht aus fünf Würfeln; es darf zweimal nachgewürfelt werden.",
     "Zum Nachwürfeln werden Würfel angetippt und damit behalten – nur die übrigen werden neu geworfen.",
-    "Gewertet wird von oben nach unten: Fünfling, Vierling, Full House, Straße, Drilling, zwei Paare, Paar.",
-    "Bei gleicher Kombination entscheidet die höhere Kombinationszahl, danach die höchste verbleibende Augenzahl.",
+    "Gewertet wird von oben nach unten: Fünfling, Vierling, Full House, Straße, Drilling, Zwei Paare, Paar, Nichts.",
+    "Jeder Wurf wird gewertet; ein Blatt ohne Paar und ohne Straße heißt „Nichts“ und bringt 6.040 oder 6.050 Punkte.",
+    "Bei gleicher Kombination entscheidet die höhere Hauptzahl, danach die höchste verbleibende Augenzahl.",
     "Die drei Blätter werden addiert; wer die höchste Summe hat, gewinnt.",
     "Es wird ausschließlich um Spielpunkte gespielt."
   ],

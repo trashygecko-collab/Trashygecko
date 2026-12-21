@@ -304,7 +304,6 @@ type Room struct {
 	Bomberman       *BomberGame      // Bomberman (Bomben-Duell online)
 	Bubble          *BubbleGame      // Bubble Shooter (Duell online)
 	Snake           *SnakeGame       // Snake (Duell online)
-	Acia            *AciaGame        // Acia (Farben und Blöcke, Duell online)
 	Schwimmen       *SchwimmenGame
 	Arschloch       *ArschlochGame
 	Sechsundsechzig *SechsundsechzigGame

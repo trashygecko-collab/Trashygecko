@@ -200,7 +200,8 @@ html[data-stil="maedchen"] .knopf:disabled{
 .einrichten .modus-wahl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .einrichten .modus-wahl .knopf { width: 100%; min-height: 52px; padding: 0 12px; }
 .einrichten .modus-wahl .knopf[aria-pressed="true"],
-.einrichten .stufe-wahl .knopf[aria-pressed="true"] {
+.einrichten .stufe-wahl .knopf[aria-pressed="true"],
+.einrichten .stil-wahl .knopf[aria-pressed="true"] {
   background: linear-gradient(180deg, var(--haupt-1), var(--gold));
   color: var(--haupt-text);
   border-color: var(--haupt-rand);
@@ -208,8 +209,12 @@ html[data-stil="maedchen"] .knopf:disabled{
   font-weight: 700;
 }
 .einrichten .modus-wahl .knopf[aria-pressed="true"]::before { content: "✓"; margin-right: 6px; font-weight: 700; }
-.einrichten .stufe-wahl { margin: 0; }
+.einrichten .stufe-wahl,
+.einrichten .stil-wahl { margin: 0; }
 .einrichten .stufe-wahl .knopf { width: auto; flex: 1 1 70px; min-height: 44px; padding: 0 10px; font-size: 14px; }
+.einrichten .stil-wahl { flex-wrap: nowrap; }
+.einrichten .stil-wahl .knopf { width: auto; flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 6px; font-size: 13.5px; }
+.einrichten .stil-wahl > span { flex: 0 0 auto; color: var(--matt); }
 .einrichten .anzahl-wahl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; color: var(--matt); font-size: 13px; }
 .einrichten .anzahl-wahl .zahl-knopf {
   width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0;
@@ -321,6 +326,31 @@ details.regeln .variante { color: var(--gruen); }
 .regeln-abschnitt p { margin: 0 0 4px; font-size: 14px; line-height: 1.5; color: var(--matt); }
 .regeln-fuss { padding: 10px 16px 14px; border-top: 1px solid var(--linie-leise); }
 .regeln-fuss .knopf { width: 100%; }
+
+/* Kombinationen im Regelblatt (Würfelpoker): Karten mit Würfelbild. */
+.kombi-liste { display: grid; gap: 10px; margin-top: 8px; }
+.kombi {
+  padding: 10px 12px; border: 1px solid var(--linie-leise); border-radius: 11px;
+  background: var(--flaeche2);
+}
+.kombi-kopf { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.kombi-kopf h4 { margin: 0; font-size: 15px; line-height: 1.25; color: var(--text); }
+.kombi-rang {
+  font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase;
+  padding: 1px 7px; border: 1px solid var(--linie); border-radius: 999px; color: var(--gold);
+}
+.kombi-wuerfel { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 6px; }
+.kombi-wuerfel .wuerfel {
+  width: 34px; height: 34px; padding: 5px; border-radius: 8px; gap: 1px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.regeln-abschnitt .kombi-text { margin: 0 0 3px; color: var(--text); }
+.regeln-abschnitt .kombi-punkte { margin: 0 0 2px; }
+.kombi-punkte b { color: var(--gold); font-weight: 700; }
+.regeln-abschnitt .kombi-hinweis {
+  margin: 4px 0 0; padding-left: 8px; border-left: 2px solid var(--gold);
+  font-size: 13px; line-height: 1.45;
+}
 
 /* --- Ansichten --------------------------------------------------------
    Nur Farbe. Die Wahl kommt vom zentralen spiele/stil.js (html[data-stil]),

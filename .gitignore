@@ -50,7 +50,6 @@ spiele/start.json
 spiele/connector/quiz-server.log
 
 # Sicherungen bleiben ausserhalb des Projekts (arbeit/temp).
-/spiele/mario-land-2/sicherung/
 /spiele/rotlicht/sicherungen/
 /sicherung/
 /spiele/sicherung/

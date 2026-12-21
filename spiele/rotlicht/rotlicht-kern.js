@@ -15,7 +15,7 @@
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this), function () {
   "use strict";
 
-  var VERSION = 5;
+  var VERSION = 6;
   var STUNDE_SEK = 60;              /* eine Spielstunde in Echtzeitsekunden */
   var KONDOM = { anzahl: 4, preis: 5 };
   /* Zwei Stunden Abwesenheit zählen voll, jede Buchhaltungs-Stufe gibt eine
@@ -2343,6 +2343,7 @@
       zimmer: 0,
       gebaeude: "",
       anlagen: { buero: false, fotostudio: false, filmstudio: false, gastraum: false, hotel: false },
+      hausRaeume: neueHausRaeume(),
       personalLevel: {},
       personalUpgrades: {},
       upgrades: {},
@@ -5311,6 +5312,104 @@
       aufgefuellt: aufgefuellt, freieBauplaetze: freieBauplaetze(s) };
   }
 
+  /* --------------------------------------------------- Hausansicht (Bild)
+     Die acht Räume im Querschnitt sind rein optische Freischaltungen.
+     Sie ändern weder Betten noch Einnahmen oder Bauplätze. Die Bereiche
+     sind Angaben in Prozent des Bildes (1672 × 941). */
+  var HAUS_RAEUME = [
+    { id: "luxuszimmer", name: "Luxuszimmer im Dachgeschoss", start: false,
+      bereich: { x: 31.4, y: 9.6, w: 39.2, h: 21.8 },
+      bedingung: { gebaeude: 5, zimmer: 8 }, kosten: 250000,
+      text: "Das große Bett unter dem Dach – der teuerste Raum im ganzen Haus." },
+    { id: "sm-zimmer", name: "SM-Zimmer", start: false,
+      bereich: { x: 9.0, y: 31.9, w: 30.2, h: 28.7 },
+      bedingung: { zimmer: 2 }, kosten: 1500,
+      text: "Käfig, Ketten und Kreuz: ein Raum für klare Ansagen." },
+    { id: "darkroom", name: "Darkroom", start: false,
+      bereich: { x: 39.5, y: 31.9, w: 26.0, h: 28.7 },
+      bedingung: { anlage: "fotostudio" }, kosten: 8000,
+      text: "Rotlicht, Bilder und Kamera – hier entstehen die Aufnahmen." },
+    { id: "aerztezimmer", name: "Ärztezimmer", start: false,
+      bereich: { x: 65.8, y: 31.9, w: 23.0, h: 28.7 },
+      bedingung: { anlage: "hotel" }, kosten: 25000,
+      text: "Liege, Lampe und Verbandszeug: ein Praxisraum mit Nebeneffekt." },
+    { id: "mitarbeiterzimmer", name: "Mitarbeiterzimmer", start: false,
+      bereich: { x: 9.0, y: 63.8, w: 14.9, h: 26.6 },
+      bedingung: { zimmer: 3 }, kosten: 4500,
+      text: "Ein schmales Bett, ein Fernseher und ein eigener Schrank." },
+    { id: "angestelltenzimmer", name: "Angestelltenzimmer", start: false,
+      bereich: { x: 23.9, y: 63.8, w: 15.0, h: 26.6 },
+      bedingung: { zimmer: 4 }, kosten: 9000,
+      text: "Fenster, Schrank und ein Platz für die Pause zwischen den Schichten." },
+    { id: "zimmer-1", name: "Zimmer 1", start: true,
+      bereich: { x: 39.2, y: 63.8, w: 26.3, h: 26.6 },
+      bedingung: null, kosten: 0,
+      text: "Der Arbeitsraum unten Mitte: Schreibtisch, Computer und die erste Adresse für Gäste." },
+    { id: "buero", name: "Büro", start: true,
+      bereich: { x: 65.8, y: 63.8, w: 23.0, h: 26.6 },
+      bedingung: null, kosten: 0,
+      text: "Der rote Salon unten rechts: Sofa, Bild und Kapital, das sitzen bleibt." }
+  ];
+
+  function neueHausRaeume() {
+    return { "zimmer-1": true, buero: true };
+  }
+  function hausRaeumeSauber(s) {
+    var out = neueHausRaeume();
+    if (s && s.hausRaeume && typeof s.hausRaeume === "object") {
+      for (var i = 0; i < HAUS_RAEUME.length; i++) {
+        var id = HAUS_RAEUME[i].id;
+        if (s.hausRaeume[id] === true) out[id] = true;
+      }
+    }
+    return out;
+  }
+  function hausRaumDef(id) {
+    for (var i = 0; i < HAUS_RAEUME.length; i++) if (HAUS_RAEUME[i].id === id) return HAUS_RAEUME[i];
+    return null;
+  }
+  function hausRaumFrei(s, id) {
+    var def = hausRaumDef(id);
+    if (!def) return false;
+    if (def.start) return true;
+    return !!(s && s.hausRaeume && s.hausRaeume[id] === true);
+  }
+  function hausRaumFehlt(s, id) {
+    var def = hausRaumDef(id), fehlt = [];
+    if (!def) return ["Unbekannter Raum"];
+    if (hausRaumFrei(s, id)) return fehlt;
+    var b = def.bedingung || {};
+    if (typeof b.gebaeude === "number" && gebaeudeIndex(s) < b.gebaeude) {
+      var g = GEBAEUDE[b.gebaeude];
+      fehlt.push("Gebäude ab " + (g ? g.name : "Stufe " + b.gebaeude));
+    }
+    if (b.anlage && !anlageGebaut(s, b.anlage)) {
+      var a = anlageDef(b.anlage);
+      fehlt.push((a ? a.name : b.anlage) + " eingerichtet");
+    }
+    if (typeof b.zimmer === "number" && Math.max(0, ganz(s && s.zimmer)) < b.zimmer) {
+      fehlt.push("mindestens " + b.zimmer + " Zimmer");
+    }
+    return fehlt;
+  }
+  function hausRaumKaufen(s, id, jetzt) {
+    var t = zahl(jetzt, Date.now());
+    abrechnen(s, t);
+    var def = hausRaumDef(id);
+    if (!def) return { ok: false, grund: "unbekannt" };
+    if (hausRaumFrei(s, id)) return { ok: false, grund: "frei", name: def.name };
+    var fehlt = hausRaumFehlt(s, id);
+    if (fehlt.length) return { ok: false, grund: "bedingung", fehlt: fehlt, name: def.name };
+    if (s.geld + 1e-9 < def.kosten) return { ok: false, grund: "geld", preis: def.kosten, name: def.name };
+    s.geld -= def.kosten;
+    s.gesamtAusgaben += def.kosten;
+    if (!s.hausRaeume) s.hausRaeume = neueHausRaeume();
+    s.hausRaeume[id] = true;
+    chronik(s, "Raum freigeschaltet: " + def.name + " (−" + def.kosten + " €).", t);
+    /* Rein optisch: keine Erfolgsboni, keine Wirtschaftsänderung. */
+    return { ok: true, id: id, name: def.name, preis: def.kosten };
+  }
+
   function charakterBoniFuer(s, def) {
     var b = leerePersonalBoni();
     if (!def) return b;
@@ -6163,6 +6262,7 @@
       zimmer: Math.max(0, ganz(s.zimmer)),
       gebaeude: gebaeudeAktuell(s).id,
       anlagen: s.anlagen || {},
+      hausRaeume: hausRaeumeSauber(s),
       personalLevel: s.personalLevel,
       personalUpgrades: s.personalUpgrades,
       upgrades: s.upgrades,
@@ -6312,6 +6412,12 @@
     if (o.anlagen && typeof o.anlagen === "object") {
       for (var ai = 0; ai < ANLAGEN.length; ai++) {
         if (o.anlagen[ANLAGEN[ai].id] === true) s.anlagen[ANLAGEN[ai].id] = true;
+      }
+    }
+    s.hausRaeume = neueHausRaeume();
+    if (o.hausRaeume && typeof o.hausRaeume === "object") {
+      for (var hri = 0; hri < HAUS_RAEUME.length; hri++) {
+        if (o.hausRaeume[HAUS_RAEUME[hri].id] === true) s.hausRaeume[HAUS_RAEUME[hri].id] = true;
       }
     }
     s.standorte = ganz(o.standorte);
@@ -6669,6 +6775,7 @@
     STUFEN: STUFEN,
     GEBAEUDE: GEBAEUDE,
     ANLAGEN: ANLAGEN,
+    HAUS_RAEUME: HAUS_RAEUME,
     gebaeudeDef: gebaeudeDef,
     gebaeudeIndex: gebaeudeIndex,
     gebaeudeAktuell: gebaeudeAktuell,
@@ -6684,6 +6791,10 @@
     freieBauplaetze: freieBauplaetze,
     anlageFehlt: anlageFehlt,
     anlageKaufen: anlageKaufen,
+    hausRaumDef: hausRaumDef,
+    hausRaumFrei: hausRaumFrei,
+    hausRaumFehlt: hausRaumFehlt,
+    hausRaumKaufen: hausRaumKaufen,
     upgradeFehlt: upgradeFehlt,
     filmBereitInfo: filmBereitInfo,
     PERSONAL: PERSONAL,

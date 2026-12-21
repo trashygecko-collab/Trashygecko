@@ -69,6 +69,8 @@
   var marktLimit = 9;
   var raumPicker = "";
   var raeumeAlle = false;
+  var hausRaumDialog = "";
+  var hausRaumFokus = null;
   var ladenKategorie = "alle";
   var ladenAnsicht = "alle";       /* alle | lager | fehlt | angebot */
   var ladenLimit = 12;
@@ -112,6 +114,9 @@
       berichtSumme: document.getElementById("berichtSumme"),
       berichtHinweis: document.getElementById("berichtHinweis"),
       berichtKnopf: document.getElementById("berichtKnopf"),
+      hausRaumSchleier: document.getElementById("hausRaumSchleier"),
+      hausRaumBox: document.getElementById("hausRaumDialog"),
+      hausRaumInhalt: document.getElementById("hausRaumInhalt"),
       neuAnfangen: document.getElementById("neuAnfangen"),
       startSchleier: document.getElementById("startSchleier"),
       startStufe: document.getElementById("startStufe"),
@@ -385,6 +390,41 @@
       s.bericht = null;
       speichern();
     });
+    if (e.hausRaumSchleier) {
+      e.hausRaumSchleier.addEventListener("click", function (ev) {
+        if (ev.target === e.hausRaumSchleier) { hausRaumSchliessen(); return; }
+        var knopf = ev.target.closest("button");
+        if (!knopf || knopf.disabled) return;
+        if (knopf.hasAttribute("data-haus-raum-zu")) { hausRaumSchliessen(); return; }
+        var ziel = knopf.getAttribute("data-haus-raum-ziel");
+        if (ziel) {
+          hausRaumSchliessen();
+          zeigeBereich("haus", true);
+          var zielEl = document.getElementById(ziel);
+          if (zielEl && zielEl.scrollIntoView) zielEl.scrollIntoView({ block: "start" });
+          return;
+        }
+        var raumId = knopf.getAttribute("data-haus-raum-kaufen");
+        if (raumId) {
+          var rk = RL.hausRaumKaufen(s, raumId, Date.now());
+          if (!rk.ok) {
+            if (rk.grund === "geld") toast("Zu wenig Geld: Es fehlen " + RL.formatGeld(rk.preis - s.geld) + ".", "");
+            else if (rk.grund === "bedingung") toast("Es fehlt noch: " + (rk.fehlt || []).join(" · ") + ".", "");
+            else if (rk.grund !== "frei") toast("Der Raum lässt sich gerade nicht freischalten.", "");
+            hausRaumDialogZeichnen();
+            return;
+          }
+          toast(rk.name + " freigeschaltet · −" + RL.formatGeld(rk.preis), "gold");
+          hausRaumSchliessen();
+          speichern(); zeichneKopf(); neuZeichnen();
+          var neuKnopf = e.inhalt ? e.inhalt.querySelector("[data-haus-raum='" + raumId + "']") : null;
+          if (neuKnopf && neuKnopf.focus) { try { neuKnopf.focus({ preventScroll: true }); } catch (fokusFehler) { neuKnopf.focus(); } }
+        }
+      });
+    }
+    document.addEventListener("keydown", function (ev) {
+      if ((ev.key === "Escape" || ev.key === "Esc") && hausRaumDialog) { ev.preventDefault(); hausRaumSchliessen(); }
+    });
 
     e.inhalt.addEventListener("change", function (ev) {
       var feld = ev.target.closest("select");
@@ -398,6 +438,8 @@
     function klickBehandeln(ev) {
       var knopf = ev.target.closest("button");
       if (!knopf || knopf.disabled) return;
+      var hausRaumId = knopf.getAttribute("data-haus-raum");
+      if (hausRaumId) { hausRaumOeffnen(hausRaumId); return; }
       var gehe = knopf.getAttribute("data-gehe");
       if (gehe) {
         if (gehe === "personal") {
@@ -996,6 +1038,7 @@
     if (TAB_ZU_BEREICH[name]) name = TAB_ZU_BEREICH[name];
     if (name === "archiv") { zeigeArchiv(true); return; }
     if (!BEREICHE[name]) name = "haus";
+    if (name !== "haus" && hausRaumDialog) hausRaumSchliessen();
     if (!ohneScroll) uiScroll[tab + "/" + (untertab[tab] || "")] = window.scrollY;
     tab = name;
 
@@ -1550,6 +1593,58 @@
     return teile.join("");
   }
 
+  function hausRaumOeffnen(id) {
+    if (!RL.hausRaumDef || !RL.hausRaumDef(id)) return;
+    hausRaumDialog = id;
+    hausRaumFokus = document.activeElement;
+    hausRaumDialogZeichnen();
+  }
+
+  function hausRaumSchliessen() {
+    hausRaumDialog = "";
+    if (e.hausRaumSchleier) e.hausRaumSchleier.hidden = true;
+    var ziel = hausRaumFokus;
+    hausRaumFokus = null;
+    if (ziel && document.body.contains(ziel) && ziel.focus) {
+      try { ziel.focus({ preventScroll: true }); } catch (fokusFehler) { ziel.focus(); }
+    }
+  }
+
+  function hausRaumDialogZeichnen() {
+    if (!e.hausRaumInhalt || !e.hausRaumSchleier) return;
+    var def = RL.hausRaumDef ? RL.hausRaumDef(hausRaumDialog) : null;
+    if (!def) { hausRaumSchliessen(); return; }
+    var frei = RL.hausRaumFrei(s, def.id);
+    var html = "";
+    if (frei) {
+      html += "<p class='hr-marke frei'>FREIGESCHALTET</p><h2 id='hausRaumTitel'>" + esc(def.name) + "</h2>" +
+        "<p class='hr-text'>" + esc(def.text || "") + "</p>";
+      if (def.id === "zimmer-1") html += "<button type='button' class='knopf kauf' data-haus-raum-ziel='raum-zimmer-1'>Zum Zimmer im Grundriss</button>";
+      else if (def.id === "buero") html += "<button type='button' class='knopf kauf' data-haus-raum-ziel='anlage-buero'>Zum Büro im Grundriss</button>";
+      html += "<button type='button' class='knopf klein' data-haus-raum-zu='1'>Schließen</button>";
+    } else {
+      var fehlt = RL.hausRaumFehlt(s, def.id);
+      var zuWenig = s.geld + 1e-9 < def.kosten;
+      html += "<p class='hr-marke gesperrt'>GESPERRT</p><h2 id='hausRaumTitel'>" + esc(def.name) + "</h2>" +
+        "<p class='hr-text'>" + esc(def.text || "") + "</p>" +
+        "<p class='hr-kosten'><span>Kosten</span><b>" + RL.formatGeld(def.kosten) + "</b></p>";
+      if (fehlt.length) html += "<p class='hr-fehlt'><b>Es fehlt noch:</b> " + esc(fehlt.join(" · ")) + "</p>";
+      if (zuWenig) html += "<p class='hr-fehlt'>In der Kasse fehlen <b>" + RL.formatGeld(def.kosten - s.geld) + "</b>.</p>";
+      html += "<button type='button' class='knopf kauf' data-haus-raum-kaufen='" + esc(def.id) + "'" + ((fehlt.length || zuWenig) ? " disabled" : "") + ">Freischalten · " + RL.formatGeld(def.kosten) + "</button>" +
+        "<button type='button' class='knopf klein' data-haus-raum-zu='1'>Schließen</button>";
+    }
+    e.hausRaumInhalt.innerHTML = html;
+    e.hausRaumSchleier.hidden = false;
+    if (e.hausRaumBox && e.hausRaumBox.focus) {
+      try { e.hausRaumBox.focus({ preventScroll: true }); } catch (fokusFehler) { e.hausRaumBox.focus(); }
+      setTimeout(function () {
+        if (hausRaumDialog && e.hausRaumBox && document.activeElement !== e.hausRaumBox) {
+          try { e.hausRaumBox.focus({ preventScroll: true }); } catch (fokusFehler2) { e.hausRaumBox.focus(); }
+        }
+      }, 0);
+    }
+  }
+
   function baueHaus() {
     var w = RL.werte(s);
     var zimmer = Math.max(0, Math.round(zahl(s.zimmer, 0)));
@@ -1569,11 +1664,33 @@
     var maxR = RL.maxRaeume(s), bauplaetze = RL.freieBauplaetze(s), anlagenN = RL.anlagenAnzahl(s);
     var ausstattung = hausAusstattungNamen();
     var bild = geb.bild;
+    var eigenesHaus = RL.gebaeudeIndex(s) >= 0;
     var teile = [];
     teile.push("<div class='ux-sec' data-ux-sec='haus'>");
 
+    /* Hausansicht: breiter Querschnitt als Innenansicht des eigenen Hauses.
+       Die Raumflächen liegen prozentgenau über dem Bild; gesperrte Räume
+       tragen eine Überlagerung, freigeschaltete nur eine unsichtbare Fläche. */
+    if (eigenesHaus) {
+      var raumTeile = [];
+      var bildRaeume = RL.HAUS_RAEUME || [];
+      for (var hr = 0; hr < bildRaeume.length; hr++) {
+        var rd = bildRaeume[hr], rbox = rd.bereich;
+        var rfrei = RL.hausRaumFrei(s, rd.id);
+        var rstyle = "left:" + rbox.x + "%;top:" + rbox.y + "%;width:" + rbox.w + "%;height:" + rbox.h + "%";
+        if (rfrei) {
+          raumTeile.push("<button type='button' class='haus-raum frei' data-haus-raum='" + esc(rd.id) + "' style='" + rstyle + "' aria-label='" + esc(rd.name + " – freigeschaltet") + "'></button>");
+        } else {
+          raumTeile.push("<button type='button' class='haus-raum gesperrt' data-haus-raum='" + esc(rd.id) + "' style='" + rstyle + "' aria-label='" + esc(rd.name + " – gesperrt") + "'>" +
+            "<span class='haus-raum-schloss' aria-hidden='true'>🔒</span><span class='haus-raum-name'>" + esc(rd.name) + "</span><span class='haus-raum-hinweis'>Noch gesperrt</span></button>");
+        }
+      }
+      teile.push("<figure class='haus-ansicht'><div class='haus-ansicht-buehne'><img class='haus-ansicht-bild' src='bilder/haus-querschnitt.png' width='1672' height='941' decoding='async' alt='Querschnitt des Hauses: Dachgeschoss mit Schlafzimmer, mittlere Etage mit drei Räumen, Erdgeschoss mit drei Räumen'>" +
+        "<div class='haus-raeume' role='group' aria-label='Räume im Haus'>" + raumTeile.join("") + "</div></div></figure>");
+    }
+
     /* Gebäudeübersicht */
-    teile.push("<section class='haus-hero comic-panel'>");
+    teile.push("<section class='haus-hero comic-panel" + (eigenesHaus ? " ohne-bild" : "") + "'>");
     teile.push("<div class='haus-hero-text'><span class='eyebrow'>DEIN BETRIEB</span><h1>" + esc(geb.name) + "</h1>" +
       "<div class='stufen-marke'><b>" + maxR + " Räume</b><span>Einnahmen ×" + zahlKurz(geb.faktor) + " · " +
       (bauplaetze > 0 ? bauplaetze + " Bauplätze frei" : "alle Bauplätze belegt") + "</span></div>" +
@@ -1596,9 +1713,11 @@
         "<button type='button' class='knopf kauf klein' data-zimmer='1' data-kosten='" + zk + "'>Zimmer · " + RL.formatGeld(zk) + "</button></div>");
     }
     teile.push("<div class='haus-sprung'><a href='#haus-grundriss'>Grundriss &amp; Räume</a><a href='#haus-ausbau'>Immobilien &amp; Ausbau</a><a href='#haus-auftraege'>Aufträge</a></div></div>");
-    teile.push("<div class='haus-hero-bild'><div class='haus-bildrahmen'>" +
-      (window.RG ? (zimmer < 1 && !anlagenN ? RG.strasse(0) : RG.bordell(bild)) : "") + "</div>" +
-      "<span class='haus-bild-badge'>" + esc(geb.kurz) + " · " + esc(geb.maxRaeume + " Räume") + "</span></div>");
+    if (!eigenesHaus) {
+      teile.push("<div class='haus-hero-bild'><div class='haus-bildrahmen'>" +
+        (window.RG ? (zimmer < 1 && !anlagenN ? RG.strasse(0) : RG.bordell(bild)) : "") + "</div>" +
+        "<span class='haus-bild-badge'>" + esc(geb.kurz) + " · " + esc(geb.maxRaeume + " Räume") + "</span></div>");
+    }
     teile.push("</section>");
 
     /* Grundriss & Räume */
@@ -1637,18 +1756,18 @@
     for (i = 0; i < RL.ANLAGEN.length; i++) {
       var an = RL.ANLAGEN[i], gebaut = RL.anlageGebaut(s, an.id), bietet = RL.gebaeudeBietet(s, an.id);
       if (gebaut) {
-        teile.push("<article class='karte anlage-karte fertig'><div class='k-kopf'><div><div class='k-name'>" + an.icon + " " + esc(an.name) +
+        teile.push("<article class='karte anlage-karte fertig' id='anlage-" + esc(an.id) + "'><div class='k-kopf'><div><div class='k-name'>" + an.icon + " " + esc(an.name) +
           "</div><span class='k-rolle'>" + esc(an.wirkung) + "</span></div><span class='k-badge'>EINGERICHTET</span></div>" +
           "<p class='k-text'>" + esc(an.text) + "</p></article>");
       } else if (!bietet) {
         var bMit = RL.gebaeudeNaechsteMit(s, an.id);
-        teile.push("<article class='karte anlage-karte gesperrt'><div class='k-kopf'><div><div class='k-name'>" + an.icon + " " + esc(an.name) +
+        teile.push("<article class='karte anlage-karte gesperrt' id='anlage-" + esc(an.id) + "'><div class='k-kopf'><div><div class='k-name'>" + an.icon + " " + esc(an.name) +
           "</div><span class='k-rolle'>" + esc(an.wirkung) + "</span></div><span class='k-badge aus'>GEBÄUDE FEHLT</span></div>" +
           "<p class='k-text'>" + esc(an.text) + "</p><div class='k-sperre'>Dafür braucht dein Betrieb ein passendes Gebäude" +
           (bMit ? ": " + esc(bMit.name) + "." : ".") + "</div></article>");
       } else {
         var anFehlt = RL.anlageFehlt(s, an.id), anOffen = !anFehlt.length;
-        teile.push("<article class='karte anlage-karte" + (anOffen ? "" : " gesperrt") + "'><div class='k-kopf'><div><div class='k-name'>" + an.icon + " " + esc(an.name) +
+        teile.push("<article class='karte anlage-karte" + (anOffen ? "" : " gesperrt") + "' id='anlage-" + esc(an.id) + "'><div class='k-kopf'><div><div class='k-name'>" + an.icon + " " + esc(an.name) +
           "</div><span class='k-rolle'>" + esc(an.wirkung) + "</span></div><span class='k-badge" + (anOffen ? "" : " aus") + "'>" +
           (anOffen ? RL.formatGeld(an.kosten) : "GESPERRT") + "</span></div>" +
           "<p class='k-text'>" + esc(an.text) + "</p>");

@@ -605,15 +605,7 @@ func (r *Room) partien() []partie {
 				return nil
 			},
 			func() { r.Snake = nil }),
-		ohneSitz("Acia",
-			func() []string {
-				if g := r.Acia; g != nil {
-					return idsVon(g.Spieler, func(p AciaSpieler) string { return p.ID })
-				}
-				return nil
-			},
-			func() { r.Acia = nil }),
-		ohneSitz("Pong",
+			ohneSitz("Pong",
 			func() []string {
 				if g := r.Pong; g != nil {
 					return idsVon(g.Spieler, func(p PongSpieler) string { return p.ID })
@@ -1273,11 +1265,6 @@ func (r *Room) aktivesSpiel(id string) string {
 			return s
 		}
 	}
-	if g := r.Acia; g != nil {
-		if s := fuerSitz("acia", g.Status, idsVon(g.Spieler, func(p AciaSpieler) string { return p.ID })); s != "" {
-			return s
-		}
-	}
 	if g := r.Pong; g != nil {
 		if s := fuerSitz("pong", g.Status, idsVon(g.Spieler, func(p PongSpieler) string { return p.ID })); s != "" {
 			return s
@@ -1503,12 +1490,6 @@ func (r *Room) playerInGame(id string) bool {
 		func() []string {
 			if g := r.Snake; g != nil {
 				return idsVon(g.Spieler, func(p SnakeSpieler) string { return p.ID })
-			}
-			return nil
-		},
-		func() []string {
-			if g := r.Acia; g != nil {
-				return idsVon(g.Spieler, func(p AciaSpieler) string { return p.ID })
 			}
 			return nil
 		},

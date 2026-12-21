@@ -372,14 +372,37 @@
             { text: "Zusatzgeschäft starten (braucht Kondom)", typ: "arbeit", art: "extra", bedarf: { item: "kondome" } },
             { text: "Laterne ansehen", typ: "info", antwort: "Das Licht summt wie ein alter Kühlschrank. Ein Kaugummi klebt am Pfosten, darunter steht „Feste Preise“." }
           ] },
-        { id: "hauseingang", art: "ort", x: 44, y: 62, w: 12, h: 26, name: "Hauseingang & Hinterhof", kurz: "Hof",
-          beschreibung: "Eine schiefe Tür, zwei Mülltonnen und ein Hinterhof, in dem man besser nicht nachfragt.",
+        { id: "hauseingang", art: "ort", x: 44, y: 62, w: 12, h: 26, name: "Büro & Hauseingang", kurz: "Büro",
+          beschreibung: "Eine schiefe Tür, zwei Mülltonnen und ein Hinterhof. Gleich hinter dem Eingang liegt das Büro.",
           aktionen: [
+            { text: "Büro betreten", typ: "gehe", ziel: "buero" },
             { text: "Hinterhof betreten", typ: "info", antwort: "Zwischen Mülltonnen steht ein Klappstuhl. Jemand hat „Chefbüro“ mit Kreide auf die Wand geschrieben." },
             { text: "Klingelschilder lesen", typ: "info", antwort: "„1. OG: Omi“, „2. OG: Opi“, „Dachboden: nicht klingeln“. Der Rest ist mit Klebeband überklebt." }
           ] }
       ],
       figuren: ["roxy", "gerd"]
+    },
+    buero: {
+      id: "buero", name: "Büro", art: "innen",
+      eyebrow: "Büro · Verwaltung",
+      platzhalter: "platzhalter-buero", bild: "bilder/buero-innen.png",
+      bildBreite: 826, bildHoehe: 941, figurenMarker: true, figurenStill: true, hotspotsStill: true,
+      beschreibung: "Das Büro mit Schreibtisch, PC, Kaffeetasse, Kalender und der Sekretärin an ihrem Arbeitsplatz.",
+      nachbarn: { links: "rotlichtviertel", rechts: null },
+      pfeile: { links: "Rotlicht" },
+      hotspots: [
+        { id: "pc", art: "gegenstand", x: 57.5, y: 41, w: 25.5, h: 20, name: "PC · Verwaltung",
+          beschreibung: "Der Monitor zeigt die Büroverwaltung. Von hier aus erreichst du die bestehenden Bereiche für Haus, Immobilien, Zimmer, Aufträge, Sexshop und Personal.",
+          aktionen: [
+            { text: "Hausverwaltung öffnen", typ: "verwaltung", ziel: "haus" },
+            { text: "Immobilien ansehen", typ: "verwaltung", ziel: "immobilien" },
+            { text: "Zimmer & Betten ansehen", typ: "verwaltung", ziel: "zimmer" },
+            { text: "Aufträge ansehen", typ: "verwaltung", ziel: "auftraege" },
+            { text: "Sexshop verwalten", typ: "verwaltung", ziel: "sexshop" },
+            { text: "Personal verwalten", typ: "verwaltung", ziel: "personal" }
+          ] }
+      ],
+      figuren: ["sekretaerin"]
     },
     bahnhofsviertel: {
       id: "bahnhofsviertel", name: "Bahnhofsviertel", art: "strasse",
@@ -519,30 +542,16 @@
     },
     bahnhof: {
       id: "bahnhof", name: "Bahnhof", art: "innen",
-      platzhalter: "platzhalter-bahnhof", bild: "",
-      beschreibung: "Bahnhofshalle mit Fahrplan, Sitzbänken, Graffiti und Zugang zur Toilette.",
+      platzhalter: "platzhalter-bahnhof", bild: "bilder/bahnhof-innen.png",
+      bildBreite: 826, bildHoehe: 941, figurenMarker: true, figurenStill: true, hotspotsStill: true,
+      beschreibung: "Bahnhofshalle mit Abfahrtstafel, McDonald's, Sitzbank, wartenden Leuten und der Toilettentür.",
       nachbarn: { links: "bahnhofsviertel", rechts: null },
-      pfeile: { links: "Bahnhofsviertel" },
+      pfeile: { links: "Viertel" },
       hotspots: [
-        { id: "fahrplan", art: "gegenstand", x: 9, y: 16, w: 19, h: 25, name: "Fahrplan",
-          beschreibung: "Ein großer Fahrplan mit Abfahrten, Gleisen und handgeschriebenen Korrekturen.",
+        { id: "bahnhof_wc", art: "tuer", x: 70, y: 28, w: 28, h: 54, name: "Toilettentür", kurz: "WC", labelDarunter: true,
+          beschreibung: "Die Toilettentür steht offen. Der Weg führt in die bestehende Bahnhofstoilette.",
           aktionen: [
-            { text: "Fahrplan lesen", typ: "info", antwort: "„23:47 – Zug fällt aus.“ Darunter: „Alternativ können Sie laufen.“ Jemand hat daneben gemalt, wie jemand läuft." }
-          ] },
-        { id: "sitzbank", art: "mobiliar", x: 44, y: 63, w: 25, h: 20, name: "Sitzbank",
-          beschreibung: "Eine harte Holzbank mit eingeritzten Herzen, Namen und einer Anleitung für schlechte Ausreden.",
-          aktionen: [
-            { text: "Bank untersuchen", typ: "info", antwort: "Unter der Bank klebt ein Kaugummi von 2011. Er hat inzwischen eine eigene Postleitzahl." }
-          ] },
-        { id: "grafitti", art: "gegenstand", x: 74, y: 20, w: 17, h: 25, name: "Graffiti",
-          beschreibung: "„ZUG AUSGEFALLEN“ in großen Buchstaben, daneben ein trauriger Strichmann.",
-          aktionen: [
-            { text: "Wandbild ansehen", typ: "info", antwort: "Der Strichmann weint. Ein anderer hat ihm einen Regenschirm gemalt. Die Bahn hat nichts davon abbekommen." }
-          ] },
-        { id: "bahnhof_wc", art: "tuer", x: 86, y: 42, w: 11, h: 34, name: "Toilette",
-          beschreibung: "Eine Tür mit Schild „WC“ und einem Pfeil, der nach unten zeigt, obwohl die Tür nach oben führt.",
-          aktionen: [
-            { text: "Zur Bahnhofstoilette", typ: "gehe", ziel: "toilette" }
+            { text: "Toilette betreten", typ: "gehe", ziel: "toilette" }
           ] }
       ],
       figuren: ["petrov"]
@@ -693,11 +702,18 @@
       dialog: "hempel_start", reaktionen: { neutral: "Sie blättert in einem Gästebuch von 1989.", freundlich: "Sie schiebt dir eine Tasse Tee rüber.", misstrauisch: "Sie mustert deine Schuhe." },
       aufgaben: ["Zimmer 13"], beziehung: "neutral", bedarf: null
     },
+    sekretaerin: {
+      name: "Sekretärin", szene: "buero", x: 13, y: 17, w: 38, h: 78, farbe: "#e8397f",
+      erscheinung: "Blonde Sekretärin im pinken Top, am Schreibtisch sitzend, den Kopf auf die Hand gestützt.",
+      beschreibung: "Die Sekretärin des Büros. Sie hat den Schreibtisch und den PC im Blick.",
+      dialog: "sekretaerin_start", reaktionen: { neutral: "Sie sieht vom Schreibtisch auf.", freundlich: "Sie lächelt kurz.", misstrauisch: "Sie hebt eine Augenbraue." },
+      aufgaben: [], beziehung: "neutral", bedarf: null
+    },
     petrov: {
-      name: "Herr Petrov", szene: "bahnhof", x: 25, y: 52, w: 11, h: 37, farbe: "#cf3148",
-      erscheinung: "Zerknitterter Mantel, Koffer mit gebrochenem Griff, Augenringe wie Fahrplanzeilen.",
+      name: "Herr Petrov", szene: "bahnhof", x: 1, y: 55, w: 45, h: 44, farbe: "#4b6b3a",
+      erscheinung: "Sitzender Mann mit Kappe, grüner Jacke und Bierflasche auf der Bank.",
       beschreibung: "Reisender mit drei Stunden Verspätung, leerem Magen und einer Schwäche für Glücksmünzen.",
-      dialog: "petrov_start", reaktionen: { neutral: "Er schaut auf die Anzeigetafel.", freundlich: "Er lächelt schwach.", misstrauisch: "Er hält seinen Koffer fester." },
+      dialog: "petrov_start", reaktionen: { neutral: "Er schaut auf die Anzeigetafel.", freundlich: "Er lächelt schwach.", misstrauisch: "Er hält seine Flasche fester." },
       aufgaben: ["Kaffee", "Glücksmünze"], beziehung: "neutral", bedarf: null
     },
     penny: {
@@ -926,6 +942,11 @@
       figur: "petrov",
       text: "Sag Luna, der Kaffee war großartig. Und falls du im Hotel einen alten Schlüssel findest: Zimmer 13 ist der Grund, warum ich immer auf dem Bahnhof sitze.",
       optionen: [{ text: "Bis später.", ende: true }]
+    },
+    sekretaerin_start: {
+      figur: "sekretaerin",
+      text: "Guten Tag, Chef. Der Schreibtisch ist aufgeräumt und der PC läuft. Die Verwaltung wartet dort drüben.",
+      optionen: [{ text: "Danke. Bis später.", ende: true }]
     },
     penny_start: {
       figur: "penny",
@@ -1256,7 +1277,7 @@
     var name = wert(h.name, s) || "";
     var desc = wert(h.beschreibung, s) || "";
     var art = h.art || "ort";
-    return '<button type="button" class="welt-hotspot art-' + esc(art) + (h.labelUnten ? ' label-unten' : '') + '" data-hotspot="' + esc(h.id) +
+    return '<button type="button" class="welt-hotspot art-' + esc(art) + (h.labelUnten ? ' label-unten' : '') + (h.labelDarunter ? ' label-darunter' : '') + '" data-hotspot="' + esc(h.id) +
       '" style="left:' + h.x + '%;top:' + h.y + '%;width:' + h.w + '%;height:' + h.h + '%" aria-label="' +
       esc(name + ": " + desc) + '">' +
       (h.kurz ? '<span class="wh-label lang">' + esc(name) + '</span><span class="wh-label kurz">' + esc(h.kurz) + '</span>' : '<span class="wh-label">' + esc(name) + '</span>') +
@@ -1457,7 +1478,7 @@
           '<button type="button" class="welt-knopf' + (debug ? ' aktiv' : '') + '" data-welt-debug="1" aria-pressed="' + (debug ? 'true' : 'false') + '">Hotspots ' + (debug ? 'an' : 'aus') + '</button>' +
         '</div>' +
       '</div>' +
-      '<div class="welt-buehne' + (debug ? ' debug' : '') + (sz.bild ? ' mit-bild' : '') + (sz.bild && sz.bildBreite / sz.bildHoehe > 1.5 ? ' bild-breit' : '') + (sz.bildAusschnitt ? ' bild-' + esc(sz.bildAusschnitt) : '') + '" data-welt-buehne="1">' +
+      '<div class="welt-buehne' + (debug ? ' debug' : '') + (sz.bild ? ' mit-bild' : '') + (sz.bild && sz.bildBreite / sz.bildHoehe < 1 ? ' bild-hoch' : '') + (sz.bild && sz.bildBreite / sz.bildHoehe > 1.5 ? ' bild-breit' : '') + (sz.bildAusschnitt ? ' bild-' + esc(sz.bildAusschnitt) : '') + (sz.figurenStill ? ' figuren-still' : '') + (sz.hotspotsStill ? ' hotspots-still' : '') + '" data-welt-buehne="1">' +
         '<div class="welt-hintergrund ' + esc(sz.bild ? 'bild-rahmen' : (sz.platzhalter || '')) + '">' +
           (sz.bild ? '' : '<span class="welt-platzhalter-tag">Platzhalter · ' + esc(sz.name) + '</span>') +
         '</div>' +

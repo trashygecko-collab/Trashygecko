@@ -2830,7 +2830,6 @@ let currentTronGame=null;
 let currentBombermanGame=null;
 let currentBubbleGame=null;
 let currentSnakeGame=null;
-let currentAciaGame=null;
 let currentSchachGame=null;
 let currentGoGame=null;
 let currentBackgammonGame=null;
@@ -3031,7 +3030,7 @@ const SPIEL_ABFRAGEN={
  shipcrew:()=>BRUECKE_SHIPCREW.refresh(),
  schach:refreshSchach, chicago:()=>BRUECKE_CHICAGO.refresh(), go:()=>BRUECKE_GO.refresh(), backgammon:()=>BRUECKE_BACKGAMMON.refresh(),
  maumau:()=>BRUECKE_MAUMAU.refresh(), siebzehn:()=>BRUECKE_SIEBZEHN.refresh(), baccara:()=>BRUECKE_BACCARA.refresh(),
- schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake, acia:refreshAcia,
+ schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  poker:()=>BRUECKE_POKER.refresh(),
  uno:()=>BRUECKE_UNO.refresh(), romme:()=>BRUECKE_ROMME.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
  einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen,
@@ -3111,7 +3110,6 @@ function gameStateFor(gameId){
  if(gameId==="bomberman")return currentBombermanGame;
  if(gameId==="bubble")return currentBubbleGame;
  if(gameId==="snake")return currentSnakeGame;
- if(gameId==="acia")return currentAciaGame;
  if(gameId==="schach")return currentSchachGame;
  if(gameId==="go")return currentGoGame;
  if(gameId==="backgammon")return currentBackgammonGame;
@@ -3530,48 +3528,6 @@ async function refreshPong(players){
   addStatusButton("Neue Partie", async()=>{
    if(await gameApiAction("pong","reset")){
     openGame(gamePath("pong"), null, "online");
-   }
-  });
- }
-}
-
-// Acia: Feld, Fahrzeuge, Blöcke, Punkte und Zeit führt der Server – beide sehen dieselbe Partie.
-async function refreshAcia(players){
- let game=null;
- try{
-  const response=await fetch("/api/acia?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
-  if(!response.ok)throw Error();
-  game=(await response.json()).game;
- }catch(e){
-  return;
- }
- currentAciaGame=game;
- if(!game)return;
- const namen=game.spieler.map(p=>p.name).join(" gegen ");
- const meiner=game.du>=0;
- const stand="P1 "+game.punkte[0]+" · P2 "+game.punkte[1];
- if(game.status==="invited"){
-  tttStatus("Acia: "+namen+" – "+game.spieler.length+" von 2 Plätzen belegt.");
-  if(meiner){
-   addStatusButton("Spiel öffnen",()=>openGame(gamePath("acia"),null,"online"));
-  }else{
-   addStatusButton("Mitspielen",async()=>{
-    if(await gameApiAction("acia","join")){
-     openGame(gamePath("acia"),null,"online");
-    }
-   });
-  }
-  return;
- }
- if(game.status==="spiel"){
-  tttStatus("Acia läuft – Level "+game.level+", "+stand+".","acia");
-  return;
- }
- if(game.status==="ende"){
-  tttStatus("Acia beendet – "+(game.meldung||"")+" "+stand+".","acia");
-  addStatusButton("Neue Partie",async()=>{
-   if(await gameApiAction("acia","reset")){
-    openGame(gamePath("acia"),null,"online");
    }
   });
  }
@@ -9357,7 +9313,7 @@ function stilFuerSpiel(){
 
 // Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
 // Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Romme","Muehle","Dame","Schach","Go","Reversi","Halma","Minensucher","Bejeweled","Domino","Gaensespiel","Kniffel","ShipCaptainCrew","Arschloch","Baccara","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen","Maexchen","Bingo","SameGame","Sokoban","Sudoku","SteineSolitaer","Streichholz","Acia","BubbleShooter","FlappyBird","Snake","SpaceInvaders","Tetris","Tron","Flipper","Bomberman","Labyrinth","LabyrinthPlus","TowerBloxx","Durst","Rotlicht"];
+const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Romme","Muehle","Dame","Schach","Go","Reversi","Halma","Minensucher","Bejeweled","Domino","Gaensespiel","Kniffel","ShipCaptainCrew","Arschloch","Baccara","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen","Maexchen","Bingo","SameGame","Sokoban","Sudoku","SteineSolitaer","Streichholz","BubbleShooter","FlappyBird","Snake","SpaceInvaders","Tetris","Tron","Flipper","Bomberman","Labyrinth","LabyrinthPlus","TowerBloxx","Durst","Rotlicht"];
 
 /* Der Stil ist nur die Startvorgabe des Connectors. Die Online-Brücken rufen
    start({stil}) bei jeder Zustandsaktualisierung erneut auf; ohne diese Sperre

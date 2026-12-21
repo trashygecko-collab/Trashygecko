@@ -135,6 +135,8 @@ TGW.anmelden({
   id: "fenster",
   titel: "Fenster würfeln",
   unter: "Drei Würfel · bis zu drei Würfe · nur Zweien zählen · Ziel 30",
+  /* Der letzte Wurf bleibt 1,5 s sichtbar, bevor der nächste Zustand kommt. */
+  wurfAnzeigeMs: 1500,
   botNamen: BOT_NAMEN,
   botNamenZiehen: botNamenZiehen,
   /* Originalregeln: Jeder Wurf zählt, also immer bis zum dritten Wurf würfeln.

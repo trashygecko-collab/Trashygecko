@@ -198,8 +198,6 @@ window.TGMultiplayer = {
       "text": "Bubble Shooter: Blasen schießen und gleiche Farben sprengen." },
     { "id": "snake", "name": "Snake", "kat": "weitere", "pfad": "/spiele/snake/snake.html", "api": "snake", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",
       "text": "Snake: fressen, wachsen und nicht in die eigene Spur fahren." },
-    { "id": "acia", "name": "Acia", "kat": "weitere", "pfad": "/spiele/acia/acia.html", "api": "acia", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",
-      "text": "Acia: Farben und Blöcke – zwei Fahrzeuge räumen gemeinsam das Feld." },
     { "id": "tetris", "name": "Tetris", "kat": "weitere", "pfad": "/spiele/tetris/tetris.html", "api": "tetris", "min": 2, "max": 2, "profil": "runde", "eintritt": "einladung", "art": "einladung",
       "text": "Tetris: Reihen füllen – beide sehen das Feld des anderen." },
     { "id": "einsxeins", "name": "1×1-Rennen", "kat": "weitere", "pfad": "/spiele/1x1/1x1.html", "api": "einsxeins", "fensterApi": "EinsMalEins", "min": 2, "max": 7, "profil": "runde", "eintritt": "standard", "art": "tisch", "felder": [{"schluessel":"mode","label":"Rechenart","typ":"wahl","werte":[{"wert":"arithmetic","text":"Grundrechenarten"},{"wert":"equations","text":"Gleichungen"},{"wert":"memory","text":"Zahlen merken"},{"wert":"sequences","text":"Zahlenketten"}],"standard":"arithmetic"},{"schluessel":"level","label":"Stufe","typ":"zahl","min":1,"max":3,"standard":1}],

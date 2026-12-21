@@ -446,7 +446,7 @@
     });
     kartenSignatur = daten.map((c) => c.key + ":" + c.karte.join(",")).join("|");
   }
-  function kartenAktualisieren(status, gezogen, aktuell) {
+  function kartenAktualisieren(status) {
     const daten = kartenDaten();
     if (!daten.length) {
       if (el.kartenZone.childElementCount) el.kartenZone.innerHTML = "";
@@ -455,25 +455,18 @@
     }
     const sig = daten.map((c) => c.key + ":" + c.karte.join(",")).join("|");
     if (sig !== kartenSignatur || kartenDom.length !== daten.length) kartenNeuBauen(daten);
-    const gesetzt = new Set(gezogen);
     const spielLaeuft = status === "spiel";
     daten.forEach((c, pos) => {
       const k = kartenDom[pos];
       if (!k) return;
-      const linienFelder = R.linienFelder(c.marken);
       c.karte.forEach((zahl, feld) => {
         const b = k.buttons[feld];
         if (!b) return;
         const markiert = !!c.marken[feld];
-        const imBeutel = gesetzt.has(zahl);
-        const istAktuell = aktuell === zahl && imBeutel;
         b.classList.toggle("markiert", markiert);
-        b.classList.toggle("gezogen", imBeutel && !markiert);
-        b.classList.toggle("aktuell", istAktuell);
-        b.classList.toggle("fertig", !!linienFelder[feld]);
-        b.disabled = !(spielLaeuft && imBeutel);
+        b.disabled = !spielLaeuft;
         b.setAttribute("aria-pressed", markiert ? "true" : "false");
-        b.setAttribute("aria-label", "Zahl " + zahl + (imBeutel ? ", gezogen" : "") + (markiert ? ", markiert" : ""));
+        b.setAttribute("aria-label", "Zahl " + zahl + (markiert ? ", markiert" : ""));
       });
       k.box.classList.toggle("gewinner", status === "ende" && !!c.gewonnen);
     });
@@ -545,7 +538,7 @@
     }
     baueZahlenListe(gezogen);
     zeichneSpieler(d.spieler || []);
-    kartenAktualisieren(d.status, gezogen, aktuell);
+    kartenAktualisieren(d.status);
     el.pausenBanner.hidden = !d.pausiert;
   }
   function zeigeEnde(kicker, titel, text, zumStart) {

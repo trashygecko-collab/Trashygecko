@@ -66,7 +66,6 @@ var spielFeld = map[string]string{
 	"bomberman":        "Bomberman",
 	"bubble":           "Bubble",
 	"snake":            "Snake",
-	"acia":             "Acia",
 	"poker":            "Poker",
 	"uno":              "Uno",
 	"schwimmen":        "Schwimmen",

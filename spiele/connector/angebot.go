@@ -150,10 +150,6 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.Snake; g != nil {
 			return g.Status, true
 		}
-	case "acia":
-		if g := r.Acia; g != nil {
-			return g.Status, true
-		}
 	case "sechsundsechzig":
 		if g := r.Sechsundsechzig; g != nil {
 			return g.Status, true

@@ -114,7 +114,6 @@ window.TGSpieldaten = (function () {
     ["Scherzshow", "quizshow/quizshow.html", "quiz", "", "quiz scherzfragen witze rate show"],
 
     /* --- Arcade und Geschicklichkeit ----------------------------------- */
-    ["Acia", "acia/acia.html", "arcade", "solo lokal zwei", "farben bloecke leveleditor"],
     ["Arkanoid", "arkanoid/arkanoid.html", "arcade", "solo highscore", "breakout schlaeger"],
     ["Bubble Shooter", "bubbleshooter/bubbleshooter.html", "arcade", "solo lokal zwei highscore", "blasen"],
     ["Flappy Bird", "flappybird/flappybird.html", "arcade", "solo highscore", "flappy"],
@@ -127,7 +126,6 @@ window.TGSpieldaten = (function () {
     ["Gecko Runner", "arcade/gecko-runner/gecko-runner.html", "arcade", "solo", "endless runner gecko springen rutschen muenzen rennen"],
     ["Snake", "snake/snake.html", "arcade", "solo highscore", "nokia schlange"],
     ["Space Invaders", "invaders/invaders.html", "arcade", "solo highscore", "invaders alien"],
-    ["Super Mario Land 2", "mario-land-2/mario-land-2.html", "arcade", "solo highscore", "mario land 2 six golden coins gameboy jump run"],
     ["Super Pimmelchen", "pimmel/spimmel.html", "arcade", "solo highscore", "spimmel retro"],
     ["Tetris", "tetris/tetris.html", "arcade", "solo", "kloetze steine"],
     ["Tron", "tron/tron.html", "arcade", "lokal zwei", "lichtrennen lightcycle"],
@@ -222,7 +220,6 @@ window.TGSpieldaten = (function () {
 
     "quizshow/quizshow.html": "Vier Antworten, schnelle Finger – Wissen ist nicht gefragt.",
 
-    "acia/acia.html": "Farbblöcke verbinden und eigene Level bauen.",
     "arkanoid/arkanoid.html": "Mit dem Schläger den Ball halten und Steine abbrechen.",
     "bubbleshooter/bubbleshooter.html": "Blasen schießen und gleiche Farben sprengen.",
     "flappybird/flappybird.html": "Durch die Lücken flattern, so weit es geht.",
@@ -235,7 +232,6 @@ window.TGSpieldaten = (function () {
     "arcade/gecko-runner/gecko-runner.html": "Endless-Runner mit eigenem Gecko: springen, rutschen, Münzen sammeln – allein oder gegen einen Freund online.",
     "snake/snake.html": "Fressen, wachsen und nicht in die eigene Spur fahren.",
     "invaders/invaders.html": "Reihen von Aliens abschießen und Deckung nutzen.",
-    "mario-land-2/mario-land-2.html": "32 Level aus der ROM nachgebaut – Trainer und sieben geheime Ausgänge inklusive.",
     "pimmel/spimmel.html": "Retro-Hüpfer mit eigenen Leveln.",
     "tetris/tetris.html": "Reihen füllen, bevor der Stapel oben ankommt.",
     "tron/tron.html": "Lichtspuren ziehen – wer anstößt, verliert.",
