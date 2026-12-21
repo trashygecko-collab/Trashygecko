@@ -114,6 +114,8 @@ window.TGMultiplayer = {
       "text": "Baccara: auf Spieler oder Bank setzen, näher an neun gewinnt." },
     { "id": "romme", "name": "Rommé", "kat": "karten", "pfad": "/spiele/kartenspiele/romme/romme.html", "api": "romme", "fensterApi": "Romme", "min": 2, "max": 4, "profil": "runde", "eintritt": "standard", "art": "tisch", "felder": [{"schluessel":"ziel","label":"Spielziel","typ":"wahl","werte":[{"wert":300,"text":"300 Punkte"},{"wert":500,"text":"500 Punkte"},{"wert":1000,"text":"1000 Punkte"}],"standard":500}],
       "text": "Rommé: Figuren auslegen, anlegen, Joker tauschen und als Erster alle Karten loswerden." },
+    { "id": "skat", "name": "Skat", "kat": "karten", "pfad": "/spiele/kartenspiele/skat/skat.html", "api": "skat", "fensterApi": "Skat", "min": 3, "max": 3, "profil": "runde", "eintritt": "standard", "art": "tisch", "einstellungen": {"runden": 12, "ramsch": false}, "felder": [{"schluessel":"runden","label":"Rundenzahl","typ":"wahl","werte":[{"wert":6,"text":"6 Spiele"},{"wert":12,"text":"12 Spiele"},{"wert":24,"text":"24 Spiele"}],"standard":12},{"schluessel":"ramsch","label":"Ramsch (Hausregel)","typ":"wahl","werte":[{"wert":false,"text":"Aus (offiziell)"},{"wert":true,"text":"An (Hausregel)"}],"standard":false}],
+      "text": "Skat: zu dritt reizen, Spielart wählen, zehn Stiche spielen und nach Spielwert abrechnen – gegen zwei Bots oder online." },
     { "id": "sechsundsechzig", "name": "Sechsundsechzig", "kat": "karten", "pfad": "/spiele/kartenspiele/sechsundsechzig/sechsundsechzig.html", "api": "sechsundsechzig", "fensterApi": "Sechsundsechzig", "min": 2, "max": 2, "profil": "runde", "eintritt": "standard", "art": "tisch",
       "text": "Sechsundsechzig: 24 Karten, Stiche und 66 Punkte." },
 

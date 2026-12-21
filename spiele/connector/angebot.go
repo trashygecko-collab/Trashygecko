@@ -210,6 +210,10 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.Romme; g != nil {
 			return g.Status, true
 		}
+	case "skat":
+		if g := r.Skat; g != nil {
+			return g.Status, true
+		}
 	case "menschaerger":
 		if g := r.Maen; g != nil {
 			return g.Status, true

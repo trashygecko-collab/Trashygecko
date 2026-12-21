@@ -307,6 +307,58 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 		return []mpKandidat{k("reveal", map[string]any{"index": 0}), k("reveal", map[string]any{"index": 1})}
 	case "romme":
 		return []mpKandidat{k("ziehen", map[string]any{"quelle": "stapel"})}
+	case "skat":
+		// Der Spieler am Zug bekommt passende Kandidaten für die aktuelle
+		// Phase; die Regeln auf dem Server lehnen alles Unerlaubte ab.
+		phase := mpText(stand["phase"])
+		meinSitz := mpZahl(stand["sitz"])
+		if mpZahl(stand["zug"]) != meinSitz {
+			return nil
+		}
+		switch phase {
+		case "reizen":
+			rz, _ := stand["reiz"].(map[string]any)
+			if rz == nil {
+				return nil
+			}
+			if mpZahl(rz["anbieter"]) == meinSitz {
+				var out []mpKandidat
+				if n := mpZahl(rz["naechster"]); n > 0 {
+					out = append(out, k("bieten", map[string]any{"wert": n}))
+				}
+				return append(out, k("passen", nil))
+			}
+			if mpZahl(rz["hoerer"]) == meinSitz && mpZahl(rz["wert"]) > 0 {
+				return []mpKandidat{k("halten", nil), k("passen", nil)}
+			}
+		case "vorhandWahl":
+			return []mpKandidat{k("vorhandspielen", nil), k("passen", nil)}
+		case "skatWahl":
+			return []mpKandidat{k("aufnehmen", nil), k("hand", nil)}
+		case "druecken":
+			hand := mpListe(stand["hand"])
+			if len(hand) >= 2 {
+				return []mpKandidat{k("druecken", map[string]any{"karten": []string{
+					mpText(mpWert(hand[0], "id")), mpText(mpWert(hand[1], "id")),
+				}})}
+			}
+		case "ansage":
+			return []mpKandidat{k("ansagen", map[string]any{"spielart": "karo", "schneider": false, "schwarz": false, "ouvert": false})}
+		case "spiel":
+			var out []mpKandidat
+			for _, v := range mpListe(stand["erlaubt"]) {
+				if s, ok := v.(string); ok {
+					out = append(out, k("karte", map[string]any{"karte": s}))
+				}
+			}
+			if len(out) == 0 {
+				for _, kv := range mpListe(stand["hand"]) {
+					out = append(out, k("karte", map[string]any{"karte": mpText(mpWert(kv, "id"))}))
+				}
+			}
+			return out
+		}
+		return nil
 	case "domino":
 		// Eröffnung nur mit dem Startstein des Startspielers, danach nur an
 		// passende offene Enden; sonst ziehen (Vorrat) oder passen (leer).
@@ -771,6 +823,12 @@ func mpSichtbar(spiel map[string]any, id, spielID string) map[string]any {
 		delete(kopie, "gezogen")
 		delete(kopie, "vomAblagestapel")
 		delete(kopie, "jokerPflicht")
+	case "skat":
+		// Eigener Sitz, eigene Hand, erlaubte Karten und der nur dem
+		// Alleinspieler bekannte Skat (nach dem Drücken) sind persönlich.
+		delete(kopie, "sitz")
+		delete(kopie, "erlaubt")
+		delete(kopie, "skatBekannt")
 	}
 	_ = id
 	for _, liste := range []string{"players", "spieler", "seats"} {

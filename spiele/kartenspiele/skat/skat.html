@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08120f">
+<title>Skat – TrashyGecko</title>
+<link rel="stylesheet" href="../../schrift.css">
+<script src="../../stil.js"></script>
+<link rel="stylesheet" href="skat.css?v=1">
+</head>
+<body>
+<main id="app" class="zeigt-start">
+  <header class="topLeiste">
+    <div class="titelBlock">
+      <span class="titel">SKAT</span>
+      <span class="kopfInfo" id="kopfInfo">Drei Spieler · 32 Karten · 120 Augen</span>
+    </div>
+    <div class="topAktionen">
+      <button type="button" id="btnRegeln">? Regeln</button>
+      <button type="button" id="btnStart" hidden>Startseite</button>
+    </div>
+  </header>
+
+  <section id="start" aria-labelledby="startTitel">
+    <div class="startText">
+      <p class="marke">TrashyGecko · Kartenspiel</p>
+      <h1 class="logo" id="startTitel">Skat</h1>
+      <p class="unter">Reizen. Spielart wählen. Zehn Stiche gewinnen.</p>
+      <p class="intro">Drei Spieler, je zehn Karten und zwei im Skat. Beim Reizen wird der Alleinspieler ermittelt; er wählt Farbspiel, Grand oder Null, spielt allein gegen die beiden anderen und rechnet nach dem Spielwert ab. Wer 61 Augen holt, gewinnt – außer er hat zu hoch gereizt.</p>
+      <div class="vorschau" id="vorschau" aria-hidden="true"></div>
+      <ul class="infos">
+        <li><b>3</b>Spieler</li>
+        <li><b>10</b>Karten je Hand</li>
+        <li><b>2</b>Karten im Skat</li>
+        <li><b>120</b>Augen</li>
+      </ul>
+      <ul class="kurzRegeln">
+        <li><b>Reizen:</b> Vorhand fragt Mittelhand; wer hält oder höher bietet, bleibt im Rennen.</li>
+        <li><b>Spielarten:</b> Farbspiel (Karo 9, Herz 10, Pik 11, Kreuz 12), Grand (24), Null (23).</li>
+        <li><b>Trumpf:</b> Kreuz-Bube &gt; Pik-Bube &gt; Herz-Bube &gt; Karo-Bube, dann die Trumpffarbe.</li>
+        <li><b>Stiche:</b> Bedienpflicht, Trumpfpflicht, Trumpf sticht. Gewinner spielt aus.</li>
+      </ul>
+    </div>
+
+    <div class="startSeite">
+      <div class="kasten lokalKasten">
+        <h2>Schwierigkeit der Computer</h2>
+        <div class="wahlReihe" id="wahlStufe" role="group" aria-label="Schwierigkeit">
+          <button type="button" class="wahl" data-stufe="leicht">Leicht</button>
+          <button type="button" class="wahl aktiv" data-stufe="mittel">Mittel</button>
+          <button type="button" class="wahl" data-stufe="schwer">Schwer</button>
+        </div>
+        <p class="klein" id="stufeText">Mittel: schätzt Reizwerte, wählt eine passende Spielart und spielt Mitspieler und Stiche sinnvoll aus.</p>
+      </div>
+
+      <div class="kasten lokalKasten">
+        <h2>Partie</h2>
+        <div class="wahlReihe" id="wahlRunden" role="group" aria-label="Anzahl gewerteter Spiele">
+          <button type="button" class="wahl" data-runden="6">6 Spiele</button>
+          <button type="button" class="wahl aktiv" data-runden="12">12 Spiele</button>
+          <button type="button" class="wahl" data-runden="24">24 Spiele</button>
+        </div>
+        <p class="klein">Anzahl der gewerteten Spiele. Eingepasste Spiele zählen nicht mit und werden neu gegeben.</p>
+      </div>
+
+      <div class="kasten lokalKasten">
+        <h2>Ramsch (Hausregel)</h2>
+        <div class="wahlReihe" id="wahlRamsch" role="group" aria-label="Ramsch">
+          <button type="button" class="wahl aktiv" data-ramsch="0">Aus (offiziell)</button>
+          <button type="button" class="wahl" data-ramsch="1">An (Hausregel)</button>
+        </div>
+        <p class="klein" id="ramschText">Offizielles Skat: Passen alle drei, wird eingepasst und neu gegeben. Mit Ramsch spielt man stattdessen Ramsch – nur Buben sind Trumpf, wer die meisten Augen hat, verliert.</p>
+      </div>
+
+      <div class="kasten onlineKasten" id="onlineBereich" hidden>
+        <h2>Online-Tisch</h2>
+        <div class="onlineText" id="onlineText"></div>
+        <div class="onlineKnoepfe" id="onlineKnoepfe"></div>
+      </div>
+
+      <div data-tg-start-stil></div>
+
+      <div class="startAktionen">
+        <button type="button" id="startKnopf" class="hauptKnopf">SPIEL STARTEN</button>
+        <button type="button" id="startRegeln" class="zweitKnopf">Spielregeln ansehen</button>
+      </div>
+      <p class="fussnote" id="fussnote">Lokal am Gerät · du gegen zwei Bots · Regeln jederzeit über „? Regeln“</p>
+    </div>
+  </section>
+
+  <section id="spiel" hidden aria-label="Skat-Tisch">
+    <div id="gegnerReihe" aria-label="Mitspieler"></div>
+
+    <div id="tischBereich">
+      <div id="infoLeiste" aria-label="Spielstand"></div>
+
+      <div id="stichBereich">
+        <div id="stichLabel" class="stichLabel"></div>
+        <div id="stichMitte"></div>
+      </div>
+    </div>
+
+    <div id="eigenerBereich">
+      <div class="handKopf">
+        <b id="handName">Du</b>
+        <span id="handInfo"></span>
+        <span id="handRolle" class="rolle"></span>
+      </div>
+      <div id="handReihe" aria-label="Deine Handkarten"></div>
+    </div>
+
+    <div id="aktionen">
+      <div id="reizLog" hidden></div>
+      <div id="aktionsKnoepfe"></div>
+      <p id="hinweis"></p>
+    </div>
+  </section>
+</main>
+
+<div class="dialog" id="regelnDialog" hidden>
+  <div class="blatt" role="dialog" aria-modal="true" aria-labelledby="regelnTitel">
+    <h2 id="regelnTitel">Skat – Regeln</h2>
+
+    <h3>Das Spiel</h3>
+    <p>Gespielt wird zu dritt mit 32 Karten: Kreuz, Pik, Herz, Karo mit den Werten 7, 8, 9, 10, Bube, Dame, König, Ass. Jeder Spieler erhält zehn Karten. Zwei Karten liegen verdeckt als <b>Skat</b> auf dem Tisch. Die Plätze heißen <b>Vorhand</b>, <b>Mittelhand</b> und <b>Hinterhand</b>; nach jeder Runde rückt alles im Uhrzeigersinn weiter, der Geber wechselt.</p>
+
+    <h3>Reizen</h3>
+    <p>Beim Reizen wird ermittelt, wer Alleinspieler wird und welchen Wert er mindestens spielen muss. Vorhand beginnt und fordert Mittelhand auf. Wer gefragt wird, kann den geforderten Wert <b>bieten</b> oder <b>passen</b>. Wer geboten hat, muss auf ein höheres Gebot mit einem noch höheren gültigen Reizwert antworten oder passen.</p>
+    <ul>
+      <li><b>Vorhand fordert Mittelhand:</b> Mittelhand bietet einen Wert oder passt. Bietet Mittelhand, kann Vorhand den <i>gleichen</i> Wert halten oder passen. Danach reizt der Verbliebene gegen den anderen: Wer am Zug ist, muss über dem bisherigen Gebot bieten, der andere hält den gleichen Wert oder passt.</li>
+      <li><b>Grundsatz:</b> Hinterhand muss immer höher bieten, Vorhand und Mittelhand halten den gleichen Wert. Ein Gebot unter dem bisherigen Höchstgebot ist ungültig.</li>
+      <li><b>Mittelhand passt sofort:</b> Hinterhand reizt gegen Vorhand. Vorhand hält einen Wert oder passt; danach reizt der Verbliebene weiter.</li>
+      <li><b>Mittelhand und Hinterhand passen sofort:</b> Vorhand darf für 18 spielen, indem er ein Spiel ansagt, oder passen.</li>
+      <li><b>Alle passen:</b> Das Spiel ist eingepasst und wird neu gegeben. Ist <b>Ramsch</b> als Hausregel eingestellt, wird stattdessen Ramsch gespielt.</li>
+    </ul>
+    <p><b>Reizwerte</b> entstehen aus dem Grundwert mal (Spitzen + Stufen). Die gültigen Werte sind: 18, 20, 22, 23, 24, 27, 30, 33, 35, 36, 40, 44, 45, 48, 50, 54, 55, 60, 66, 70, 72, 77, 80, 84, 88, 90, 96, 99, 100, 108, 110, 120, 121, 126, 130, 132, 140, 143, 144, 150, 156, 160, 165, 168, 176, 180, 192, 198, 216, 240, 264. Ein Gebot muss nicht dem späteren Spielwert entsprechen – wer den Reizwert nicht erreicht, hat überreizt.</p>
+
+    <h3>Spielarten</h3>
+    <ul>
+      <li><b>Farbspiel:</b> Eine Farbe ist Trumpf. Grundwerte: Karo 9, Herz 10, Pik 11, Kreuz 12.</li>
+      <li><b>Grand:</b> Nur die vier Buben sind Trumpf, alle Farbkarten zählen in ihrer Farbe. Grundwert 24.</li>
+      <li><b>Null:</b> Kein Trumpf. Der Alleinspieler darf <b>keinen einzigen Stich</b> machen. Feste Werte: Null 23, Null Hand 35, Null ouvert 46, Null ouvert Hand 59. Null unter seinem Reizwert ist nicht ansagbar.</li>
+      <li><b>Handspiel:</b> Der Alleinspieler nimmt den Skat nicht auf, sondern lässt ihn verdeckt liegen und spielt nur mit seinen zehn Karten. Hand ist bei allen Spielarten möglich.</li>
+      <li><b>Schneider:</b> Der Alleinspieler holt mindestens 90 Augen. <b>Schwarz:</b> Er gewinnt alle zehn Stiche.</li>
+      <li><b>Ouvert:</b> Der Alleinspieler zeigt seine Karten offen an; beim Farbspiel und Grand sind Schneider und Schwarz dann angesagt.</li>
+    </ul>
+
+    <h3>Trumpf und Kartenreihenfolge</h3>
+    <ul>
+      <li><b>Bei jedem Farbspiel und Grand sind die vier Buben Trumpf.</b> Reihenfolge: Kreuz-Bube &gt; Pik-Bube &gt; Herz-Bube &gt; Karo-Bube.</li>
+      <li><b>Farbspiel:</b> Zusätzlich sind die sieben Karten der Trumpffarbe Trumpf: Ass &gt; 10 &gt; König &gt; Dame &gt; 9 &gt; 8 &gt; 7. Die übrigen Farbkarten zählen in ihrer Farbe mit derselben Rangfolge Ass &gt; 10 &gt; König &gt; Dame &gt; 9 &gt; 8 &gt; 7.</li>
+      <li><b>Grand:</b> Nur die vier Buben sind Trumpf. In den Fehlfarben gilt Ass &gt; 10 &gt; König &gt; Dame &gt; 9 &gt; 8 &gt; 7.</li>
+      <li><b>Null:</b> Es gibt keinen Trumpf. Es gilt allein die Rangfolge Ass &gt; 10 &gt; König &gt; Dame &gt; 9 &gt; 8 &gt; 7 in der angespielten Farbe.</li>
+      <li><b>Ramsch (Hausregel):</b> Nur die vier Buben sind Trumpf (Kreuz &gt; Pik &gt; Herz &gt; Karo); alle Farbkarten zählen in ihrer Farbe.</li>
+    </ul>
+    <p><b>Augenwerte:</b> Ass = 11, 10 = 10, König = 4, Dame = 3, Bube = 2, 9 = 0, 8 = 0, 7 = 0. Alle Karten zusammen ergeben 120 Augen; die zwei Skatkarten zählen bei der Abrechnung zum Alleinspieler.</p>
+
+    <h3>Stiche und Bedienpflicht</h3>
+    <p>Der Spieler links vom Geber spielt die erste Karte aus (Vorhand). Danach gibt jeder Spieler reihum genau eine Karte ab. Wer am Zug ist, muss folgende Pflichten einhalten:</p>
+    <ul>
+      <li><b>Bedienpflicht:</b> Wurde eine Fehlfarbe angespielt, muss jeder Spieler, der diese Farbe noch hat, eine Karte dieser Farbe spielen.</li>
+      <li><b>Trumpfpflicht:</b> Wurde Trumpf angespielt, muss jeder Spieler, der noch Trumpf hat, Trumpf spielen.</li>
+      <li><b>Keine Bedien- oder Trumpfpflicht:</b> Kann ein Spieler weder die angespielte Farbe noch – bei Trumpfanspiel – Trumpf bedienen, darf er beliebig abwerfen oder trumpfen.</li>
+      <li><b>Stichgewinner:</b> Trumpf sticht jede Fehlfarbe. Wer den höchsten Trumpf gespielt hat, gewinnt den Stich; wurde kein Trumpf gespielt, gewinnt die höchste Karte der angespielten Farbe. Die anderen Farben können den Stich nicht gewinnen.</li>
+      <li>Der Gewinner des Stichs spielt den nächsten Stich aus. Die Karten des Stichs bleiben sichtbar, bis der nächste Stich beginnt; alle zehn Stiche werden gespielt.</li>
+    </ul>
+
+    <h3>Spielwert und Spitzen</h3>
+    <p>Der Spielwert eines Farbspiels oder Grand ist <b>Grundwert × (Spitzen + Stufen)</b>. Die Spitzen richten sich nach der höchsten ununterbrochenen Folge von Buben und Trümpfen in einer Hand:</p>
+    <ul>
+      <li><b>Mit …:</b> Kreuz-Bube ist der höchste Trumpf. Hat der Alleinspieler ihn, beginnt die Zählung „mit 1“, „mit 2“ usw., solange der nächste Bube bzw. Trumpf der Folge lückenlos vorhanden ist.</li>
+      <li><b>Ohne …:</b> Fehlt ein Trumpf, wird gezählt, wie viele der höchsten Trümpfe fehlen, beginnend bei „ohne 1“.</li>
+      <li><b>Skat zählt mit:</b> Beim Farbspiel und Grand zählen die Karten im Skat zur Spitzenzählung – auch beim Handspiel. Beim Aufnehmen und Drücken zählt der neue Skat (die gedrückten Karten) mit.</li>
+      <li><b>Stufen:</b> 1 für das Spiel selbst; je +1 für Hand, für erreichtes oder angesagtes Schneider, für erreichtes oder angesagtes Schwarz und für Ouvert. Beispiel: „mit 2, Hand, Schneider angesagt“ = 2 Spitzen + (1 + 1 + 1 + 1) Stufen = 6; Herz (10) → Spielwert 60.</li>
+    </ul>
+
+    <h3>Schneider, Schwarz, Hand und Ouvert</h3>
+    <ul>
+      <li><b>Hand:</b> Der Skat bleibt verdeckt und unberührt. Der Alleinspieler spielt ohne Aufnehmen und Drücken. Ein Handspiel erhöht den Spielwert um eine Stufe.</li>
+      <li><b>Schneider:</b> Der Alleinspieler erreicht mindestens 90 Augen (Skat zählt mit). Gelingt das, steigt der Spielwert um eine Stufe. Sagt er Schneider an, muss er 90 Augen erreichen; sonst verliert er, auch wenn er 61 Augen hätte.</li>
+      <li><b>Schwarz:</b> Der Alleinspieler gewinnt alle zehn Stiche. Gelingt das, steigt der Spielwert um eine Stufe. Sagt er Schwarz an, muss er alle zehn Stiche gewinnen; sonst verliert er. Schneider- und Schwarz-Ansage sind nur beim Handspiel möglich.</li>
+      <li><b>Ouvert:</b> Der Alleinspieler spielt mit offenen Karten. Ouvert setzt Hand voraus und schließt beim Farbspiel und Grand die Ansagen Schneider und Schwarz ein. Beim Null gibt es Null ouvert und Null ouvert Hand.</li>
+      <li>Wird Schneider oder Schwarz erreicht, ohne angesagt zu sein, zählt die Stufe trotzdem für den Spielwert; ein Verlust entsteht dadurch nicht.</li>
+    </ul>
+
+    <h3>Abrechnung</h3>
+    <ul>
+      <li><b>Gewonnen:</b> Der Alleinspieler hat mindestens 61 Augen (bzw. beim Null keinen Stich) und alle Ansagen erfüllt. Er erhält den Spielwert als Pluspunkte; die beiden Mitspieler erhalten 0.</li>
+      <li><b>Verloren:</b> Er erhält den doppelten Spielwert als Minuspunkte; die Mitspieler erhalten 0.</li>
+      <li><b>Überreizt:</b> Ist der Spielwert kleiner als der Reizwert, hat der Alleinspieler überreizt und verliert. Abgerechnet wird das kleinste Vielfache des Grundwerts, das mindestens dem Reizwert entspricht – doppelt als Minus. Beispiel: Karo (Grundwert 9) mit Spielwert 36, aber auf 40 gereizt → nächstes Vielfaches 45 → −90.</li>
+      <li><b>Null:</b> Feste Werte 23, 35, 46 oder 59. Gewonnen mit +Wert, verloren mit −2×Wert. Null unter dem Reizwert ist nicht ansagbar.</li>
+      <li><b>Ramsch (Hausregel):</b> Kein Alleinspieler. Der Skat bleibt verdeckt und zählt dem Gewinner des letzten Stichs. Wer am Ende die meisten Augen hat, verliert und schreibt seine Augen als Minuspunkte; bei Gleichstand verlieren alle Betroffenen. Die Mitspieler erhalten 0.</li>
+    </ul>
+
+    <h3>Bedienung</h3>
+    <p>Klicke oder tippe Karten an, um sie zu spielen; erlaubte Karten sind hervorgehoben, verbotene Karten abgedunkelt. Beim Reizen erscheinen „Bieten“, „Halten“ und „Passen“ als Knöpfe. Nach dem Reizen wählst du Skat aufnehmen oder Hand spielen, danach Spielart und Ansagen; beim Drücken markierst du zwei Karten. Die Leiste oben zeigt Runde, Reizwert, Spielart und Trumpf, Spielwert sowie Stich und Punkte. „? Regeln“ öffnet dieses Blatt jederzeit.</p>
+
+    <div class="blattKnoepfe">
+      <button type="button" id="regelnZu" class="hauptKnopf">Verstanden</button>
+    </div>
+  </div>
+</div>
+
+<div class="dialog" id="dialog" hidden>
+  <div class="blatt" id="dialogBlatt" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="regeln.js"></script>
+<script src="bot.js"></script>
+<script src="spiel.js?v=1"></script>
+<script src="../../zurueck.js" data-ziel=".topLeiste" data-vor=".topAktionen"></script>
+</body>
+</html>

@@ -294,6 +294,14 @@ func (r *Room) partien() []partie {
 				return false, false, 0
 			},
 			func() { r.Romme = nil }),
+		sitz("Skat",
+			func(id, n string) (bool, bool, int) {
+				if g := r.Skat; g != nil {
+					return skatRemoveSeat(g, id, n)
+				}
+				return false, false, 0
+			},
+			func() { r.Skat = nil }),
 		duell("Schach",
 			func() (string, string) {
 				if g := r.Schach; g != nil {
@@ -1093,6 +1101,11 @@ func (r *Room) aktivesSpiel(id string) string {
 			return "romme"
 		}
 	}
+	if g := r.Skat; g != nil {
+		if g.Status == "active" && g.sitz(id) >= 0 {
+			return "skat"
+		}
+	}
 	if g := r.Schach; g != nil {
 		if s := zwei("schach", g.Status, g.RedID, g.BlueID); s != "" {
 			return s
@@ -1433,6 +1446,9 @@ func (r *Room) playerInGame(id string) bool {
 		return true
 	}
 	if g := r.Romme; g != nil && g.sitz(id) >= 0 {
+		return true
+	}
+	if g := r.Skat; g != nil && g.sitz(id) >= 0 {
 		return true
 	}
 	if g := r.Schach; g != nil && (g.RedID == id || g.BlueID == id) {

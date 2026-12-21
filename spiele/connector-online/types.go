@@ -273,6 +273,7 @@ type Room struct {
 	Mastermind      *MastermindGame
 	Skyjo           *SkyjoGame
 	Romme           *RommeGame
+	Skat            *SkatGame
 	Kniffel         *KniffelGame
 	ZehnTausend     *ZehnTausendGame // 10.000 (Würfelspiel online)
 	Maexchen        *MaexchenGame    // Lügen Mäxchen (Bluff-Würfelspiel online)
