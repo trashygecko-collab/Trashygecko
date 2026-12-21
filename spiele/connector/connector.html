@@ -2838,6 +2838,7 @@ let currentUnoGame=null;
 let currentSchwimmenGame=null;
 let currentRommeGame=null;
 let currentSkatGame=null;
+let currentWattenGame=null;
 let currentMaexchenGame=null;
 let currentArschlochGame=null;
 let currentEinsxeinsGame=null;
@@ -3033,7 +3034,7 @@ const SPIEL_ABFRAGEN={
  maumau:()=>BRUECKE_MAUMAU.refresh(), siebzehn:()=>BRUECKE_SIEBZEHN.refresh(), baccara:()=>BRUECKE_BACCARA.refresh(),
  schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  poker:()=>BRUECKE_POKER.refresh(),
- uno:()=>BRUECKE_UNO.refresh(), romme:()=>BRUECKE_ROMME.refresh(), skat:()=>BRUECKE_SKAT.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
+ uno:()=>BRUECKE_UNO.refresh(), romme:()=>BRUECKE_ROMME.refresh(), skat:()=>BRUECKE_SKAT.refresh(), watten:()=>BRUECKE_WATTEN.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
  einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen,
  bingo:()=>BRUECKE_BINGO.refresh(), wortsuche:refreshWortsuche, domino:()=>BRUECKE_DOMINO.refresh(),
  schlangen:refreshSchlangen, pig:()=>BRUECKE_PIG.refresh(), ferkelspiel:()=>BRUECKE_FERKEL.refresh(), zehntausend:()=>BRUECKE_ZEHNTAUSEND.refresh(), gaensespiel:()=>BRUECKE_GAENSE.refresh(),
@@ -3118,6 +3119,7 @@ function gameStateFor(gameId){
  if(gameId==="uno")return currentUnoGame;
  if(gameId==="romme")return currentRommeGame;
  if(gameId==="skat")return currentSkatGame;
+ if(gameId==="watten")return currentWattenGame;
  if(gameId==="schwimmen")return currentSchwimmenGame;
  if(gameId==="maexchen")return currentMaexchenGame;
  if(gameId==="arschloch")return currentArschlochGame;
@@ -4954,6 +4956,67 @@ const BRUECKE_SKAT = TGBruecke.anmelden({
   return "Skat: " + sitze.map(p => p.name).join(", ") + " – " + sitze.length + " von 3 Plätzen belegt.";
  },
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("skat", ich)
+});
+
+/* Watten über die generische Brücke: Stand über aktion("stand"), Absichten
+   als watten:aktion. Der Server führt die lokalen Regeln (regeln.js) in goja
+   aus und liefert jedem Spieler seine Sicht aus R.sicht(state, sitz). Genau
+   vier menschliche Sitze, Nord/Süd gegen Ost/West. */
+const BRUECKE_WATTEN = TGBruecke.anmelden({
+ id: "watten", api: "/api/watten", spielName: "Watten", praefix: "watten", statusId: "watten",
+ spieler: game => (Array.isArray(game.seats) ? game.seats : []),
+ takt: { spiel: 1200 },
+ aktionen: {
+  aktion: {
+   dynamisch: d => String(d.aktion || ""),
+   daten: d => {
+    const daten = {};
+    if (d.wert !== undefined) daten.wert = Number(d.wert);
+    if (d.farbe !== undefined) daten.farbe = String(d.farbe);
+    if (d.karte !== undefined) daten.karte = String(d.karte);
+    if (d.ziel !== undefined) daten.ziel = Number(d.ziel);
+    return daten;
+   }
+  }
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ stand: game => { currentWattenGame = game; return game; },
+ ohneStand: () => {
+  let offen = false;
+  try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Watten") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
+  if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  return {
+   text: "Watten: noch kein Tisch im Raum – genau 4 Spieler.",
+   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_WATTEN.senden("create", spielEinstellungen("watten")) }]
+  };
+ },
+ status: (game, ich, liste) => {
+  const s = (Array.isArray(game.spieler) && game.spieler.length) ? game.spieler : liste;
+  const r = game.stand || [0, 0];
+  const stand = "Nord-Süd " + (r[0] || 0) + " : " + (r[1] || 0) + " Ost-West (Ziel " + (game.ziel || 11) + ")";
+  if (game.status === "active") {
+   const dran = game.zug >= 0 ? s[game.zug] : null;
+   if (game.phase === "hand") return "Watten – Runde " + game.runde + " beendet (" + stand + "). Der Gastgeber beginnt die nächste Runde.";
+   if (game.phase === "ansage") return "Watten – Runde " + game.runde + ", Ansage (" + stand + "). Dran: " + (dran ? dran.name : "—") + ".";
+   if (game.phase === "wette") return "Watten – Runde " + game.runde + ", Ausschaffen (" + stand + ").";
+   return "Watten – Runde " + game.runde + ", " + (game.schlagText || "Spiel") + " (" + stand + "). " + (dran ? dran.name : "—") + " ist am Zug.";
+  }
+  if (game.status === "finished") {
+   const erg = game.ergebnis || {};
+   const e = erg.standNachher || r;
+   const t = erg.siegerTeam === 1 ? 1 : 0;
+   return "Watten beendet – " + (t === 0 ? "Nord-Süd" : "Ost-West") + " gewinnt mit " + (e[t] || 0) + " : " + (e[1 - t] || 0) + ".";
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const knoepfe = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("watten"), null, "online") }];
+  if (game.status === "finished" && game.hostId === ich.id) knoepfe.push({ text: "Neue Partie", ausfuehren: () => BRUECKE_WATTEN.senden("reset", {}) });
+  return knoepfe;
+ },
+ lobbyStatus: (game, ich, liste) => "Watten: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 4 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("watten", ich)
 });
 
 /* Pig über die generische Brücke (mit zwei Clients geprüft). Das Präfix ist

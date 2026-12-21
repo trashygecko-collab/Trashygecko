@@ -319,6 +319,7 @@ func routes() http.Handler {
 	mux.HandleFunc("/api/skyjo", skyjoHandler)
 	mux.HandleFunc("/api/romme", rommeHandler)
 	mux.HandleFunc("/api/skat", skatHandler)
+	mux.HandleFunc("/api/watten", wattenHandler)
 	mux.HandleFunc("/api/kniffel", kniffelHandler)
 	mux.HandleFunc("/api/zehntausend", zehnTausendHandler)
 	mux.HandleFunc("/api/maexchen", maexchenHandler)

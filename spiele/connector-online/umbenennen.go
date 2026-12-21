@@ -207,6 +207,9 @@ func (r *Room) spielerUmbenennen(id, neu string) {
 	if g := r.Skat; g != nil {
 		skatSpielerUmbenennen(g, id, neu)
 	}
+	if g := r.Watten; g != nil {
+		wattenSpielerUmbenennen(g, id, neu)
+	}
 	if g := r.Schach; g != nil {
 		duell(&g.RedID, &g.RedName, &g.BlueID, &g.BlueName)
 	}

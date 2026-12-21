@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08120f">
+<title>Watten – TrashyGecko</title>
+<link rel="stylesheet" href="../../schrift.css">
+<script src="../../stil.js"></script>
+<link rel="stylesheet" href="watten.css?v=1">
+</head>
+<body>
+<main id="app" class="zeigt-start">
+  <header class="topLeiste">
+    <div class="titelBlock">
+      <span class="titel">WATTEN</span>
+      <span class="kopfInfo" id="kopfInfo">Bayerisches Partnerspiel mit 32 Karten</span>
+    </div>
+    <div class="topAktionen">
+      <button type="button" id="btnRegeln">? Regeln</button>
+      <button type="button" id="btnStart" hidden>Startseite</button>
+    </div>
+  </header>
+
+  <section id="start" aria-labelledby="startTitel">
+    <div class="startText">
+      <p class="marke">TrashyGecko · Kartenspiel</p>
+      <h1 class="logo" id="startTitel">Watten</h1>
+      <p class="unter">Schlag ansagen. Trumpf wählen. Drei Stiche holen.</p>
+      <p class="intro">Du spielst mit dem Partner Nord gegen West und Ost. Vorhand sagt den Schlag an, der Geber die Trumpffarbe. Die drei Kritischen (Herz-König, Schellen-7, Eichel-7) sind immer die höchsten Trümpfe. Wer zuerst drei Stiche holt, gewinnt die Runde; wer zuerst 11 (oder 15) Punkte hat, gewinnt die Partie.</p>
+      <div class="vorschau" id="vorschau" aria-hidden="true"></div>
+      <ul class="infos">
+        <li><b>32</b>Karten</li>
+        <li><b>5</b>auf der Hand</li>
+        <li><b>5</b>Stiche</li>
+      </ul>
+      <ul class="kurzRegeln">
+        <li><b>Ansage:</b> Vorhand sagt den Schlag (7 bis Ass) an, der Geber die Trumpffarbe (Eichel, Gras, Herz, Schellen).</li>
+        <li><b>Kritische:</b> Max (Herz-König), Welle (Schellen-7) und Spitz (Eichel-7) stehen über allem. Der Hauptschlag ist Schlag und Trumpf zugleich.</li>
+        <li><b>Stiche:</b> Kein Farbzwang. Nur beim ausgespielten Hauptschlag im ersten Stich heißt es „Trumpf oder Kritisch“. Drei Stiche gewinnen die Runde.</li>
+        <li><b>Ausschaffen:</b> Den Einsatz um 1 Punkt erhöhen – der Gegner nimmt an oder gibt auf. Wer zuerst 11 Punkte hat, gewinnt die Partie.</li>
+      </ul>
+    </div>
+
+    <div class="startSeite">
+      <div class="kasten lokalKasten">
+        <h2>Schwierigkeit der Computer</h2>
+        <div class="wahlReihe" id="wahlStufe" role="group" aria-label="Schwierigkeit">
+          <button type="button" class="wahl" data-stufe="leicht">Leicht</button>
+          <button type="button" class="wahl aktiv" data-stufe="mittel">Mittel</button>
+          <button type="button" class="wahl" data-stufe="schwer">Schwer</button>
+        </div>
+        <p class="klein" id="stufeText">Mittel: bewertet Schlag und Trumpf über die Handstärke, schafft bei starker Hand aus, sticht so billig wie möglich und wirft ab, wenn der Stich verloren ist.</p>
+      </div>
+
+      <div class="kasten lokalKasten">
+        <h2>Spielziel</h2>
+        <div class="wahlReihe" id="wahlZiel" role="group" aria-label="Spielziel">
+          <button type="button" class="wahl aktiv" data-ziel="11">Bis 11 Punkte</button>
+          <button type="button" class="wahl" data-ziel="15">Bis 15 Punkte</button>
+        </div>
+        <p class="klein" id="zielText">Partie bis 11 Punkte: Gespannt ist ein Team ab 9 Punkten (bei 15 ab 13).</p>
+      </div>
+
+      <div class="kasten onlineKasten" id="onlineBereich" hidden>
+        <h2>Online-Tisch</h2>
+        <div class="onlineText" id="onlineText"></div>
+        <div class="onlineKnoepfe" id="onlineKnoepfe"></div>
+      </div>
+
+      <div data-tg-start-stil></div>
+
+      <div class="startAktionen">
+        <button type="button" id="startKnopf" class="hauptKnopf">SPIEL STARTEN</button>
+        <button type="button" id="startRegeln" class="zweitKnopf">Spielregeln ansehen</button>
+      </div>
+      <p class="fussnote" id="fussnote">Lokal am Gerät · Team Nord-Süd: du und Nord · Team Ost-West: West und Ost · Regeln jederzeit über „? Regeln“</p>
+    </div>
+  </section>
+
+  <section id="spiel" hidden aria-label="Watten-Tisch">
+    <div id="standLeiste" aria-label="Punktestand"></div>
+    <div id="infoLeiste" aria-live="polite"></div>
+    <div id="tischBereich">
+      <div id="gegnerReihe" aria-label="Mitspieler"></div>
+      <div id="tischMitte">
+        <div id="stichBereich" aria-label="Aktueller Stich"></div>
+        <div id="ansageBereich" hidden>
+          <div id="ansageLog" aria-label="Ansage- und Spielprotokoll"></div>
+          <div id="ansageWahl" aria-label="Ansage"></div>
+        </div>
+      </div>
+    </div>
+    <div id="eigenerBereich">
+      <div class="handKopf"><b id="handName">Süd · Du</b><span id="handInfo"></span></div>
+      <div id="handReihe" aria-label="Deine Handkarten"></div>
+    </div>
+    <div id="aktionen">
+      <div id="aktionsKnoepfe"></div>
+      <p id="hinweis" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+
+<div class="dialog" id="regelnDialog" hidden>
+  <div class="blatt regelnBlatt" role="dialog" aria-modal="true" aria-labelledby="regelnTitel">
+    <h2 id="regelnTitel">Watten – Spielregeln</h2>
+    <p class="blattHinweis">Bayerisches Watten zu viert · Team Nord-Süd (Sitze Süd und Nord) gegen Team Ost-West (Sitze West und Ost) · 32 Karten im deutschen Blatt · 5 Karten je Spieler · 5 Stiche · Partie bis 11 oder 15 Punkte</p>
+
+    <h3>Ziel</h3>
+    <p>Jede Runde gewinnt das Team, das zuerst <b>drei Stiche</b> holt. Ein einfacher Rundengewinn bringt <b>2 Punkte</b>; wer den Einsatz erhöht (ausschafft), spielt um 3, 4 … Punkte. Wer zuerst <b>11 Punkte</b> (oder 15, je nach Einstellung) erreicht, gewinnt die Partie.</p>
+
+    <h3>Karten und Sitze</h3>
+    <ul>
+      <li>32 Karten in vier Farben: <b>Eichel</b>, <b>Gras</b>, <b>Herz</b>, <b>Schellen</b>. Werte: 7, 8, 9, 10, Unter, Ober, König, Ass (Sau). Ass ist die höchste Karte, 7 die niedrigste.</li>
+      <li>Die Plätze im Uhrzeigersinn: Süd, West, Nord, Ost. Du sitzt Süd, dein Partner ist Nord; West und Ost sind die Gegner. Die Partner sitzen sich gegenüber.</li>
+      <li>Jeder bekommt 5 Karten; die übrigen 12 Karten bleiben ungenutzt. Der Geber wechselt nach jeder Runde im Uhrzeigersinn.</li>
+      <li>Links vom Geber sitzt <b>Vorhand</b>. Vorhand sagt den <b>Schlag</b> an, der <b>Geber</b> bestimmt die <b>Trumpffarbe</b>.</li>
+    </ul>
+
+    <h3>Die drei Kritischen und der Hauptschlag</h3>
+    <ul>
+      <li>Drei Karten sind immer Trumpf und die höchsten Karten im Spiel, ganz gleich welche Trumpffarbe gewählt wurde:
+        <b>Max</b> = Herz-König (höchste), <b>Welle</b> = Schellen-7 (zweithöchste), <b>Spitz</b> = Eichel-7 (dritthöchste).</li>
+      <li>Danach folgt der <b>Hauptschlag</b>: die Karte, die zugleich Schlag und Trumpffarbe ist. Gibt es sie nicht, weil die Schlagkarte in der Trumpffarbe eine Kritische ist (z. B. Schlag König und Trumpf Herz), gibt es keinen Hauptschlag.</li>
+      <li>Danach folgen die drei übrigen Schlagkarten (<b>Blinde</b>). Sie sind alle gleich hoch; von mehreren Blinden im selben Stich sticht die zuerst gespielte.</li>
+      <li>Dann kommen die übrigen Karten der Trumpffarbe von Ass bis 7 (Kritische und Hauptschlag fehlen dort), zuletzt die Karten der anderen Farben.</li>
+    </ul>
+
+    <h3>Das Stichspiel</h3>
+    <ul>
+      <li>Vorhand spielt den ersten Stich aus. Wer den Stich gewinnt, spielt den nächsten aus. Insgesamt werden höchstens 5 Stiche gespielt; mit dem dritten Stich ist die Runde für dieses Team gewonnen und der Rest wird verworfen.</li>
+      <li>Ein Stich geht an den höchsten Trumpf (Kritische, Hauptschlag, Blinde, Trumpffarbe). Ist kein Trumpf im Stich, gewinnt die höchste Karte der ausgespielten Farbe. Karten anderer Farben ohne Trumpf können nie stechen.</li>
+      <li><b>Kein Farb- und kein Stichzwang:</b> Wer nicht gerade bedienen muss, darf jede Karte spielen.</li>
+      <li><b>„Trumpf oder Kritisch“:</b> Wird der Hauptschlag zum <b>ersten Stich</b> ausgespielt, muss jeder folgende Spieler eine Kritische oder eine Karte der Trumpffarbe spielen, wenn er eine hat. Sobald eine Kritische den Hauptschlag sticht, müssen die weiteren Spieler nicht mehr bedienen. Wird der Hauptschlag erst später ausgespielt, gilt die Pflicht nicht.</li>
+    </ul>
+
+    <h3>Maschine</h3>
+    <p>Hält ein Spieler alle drei Kritischen (Max, Welle und Spitz) auf der Hand, ist das die <b>Maschine</b>: Sein Team gewinnt die Runde sofort mit <b>2 Punkten</b>, ohne Spiel und ohne Ausschaffen.</p>
+
+    <h3>Ausschaffen (Wette)</h3>
+    <ul>
+      <li>Nachdem Schlag und Trumpf angesagt sind, darf jedes Team den Einsatz um je 1 Punkt erhöhen (<b>ausschaffen</b>), auch vor dem ersten Ausspiel. Das Spiel wird unterbrochen.</li>
+      <li>Das andere Team antwortet: <b>Annehmen</b> – es wird um den höheren Einsatz weitergespielt – oder <b>Aufgeben</b> – das erhöhende Team gewinnt sofort mit dem <b>bisherigen</b> Einsatz (2 Punkte bei der ersten Erhöhung).</li>
+      <li>Die Teams erhöhen abwechselnd: Erst nachdem das andere Team erhöht oder angenommen hat, darf dasselbe Team wieder erhöhen.</li>
+      <li><b>Gespannt</b> ist ein Team, das nur noch 2 Punkte (oder weniger) bis zum Ziel braucht: bei Partie bis 11 ab 9 Punkten, bei Partie bis 15 ab 13 Punkten. Ein gespanntes Team darf nicht mehr ausschaffen, wohl aber auf eine Erhöhung antworten.</li>
+    </ul>
+
+    <h3>Wertung und Partieende</h3>
+    <p>Der Rundengewinn bringt dem Sieger den Einsatz: 2 Punkte ohne Erhöhung, sonst 3, 4 … Punkte. Bei Aufgabe gibt es den Einsatz, der vor der letzten Erhöhung galt. Wer den Rundengewinn erreicht, schreibt die Punkte gut. Hat ein Team das Ziel erreicht, ist die Partie beendet. Wer die Runde nicht gewinnt, bekommt nichts.</p>
+
+    <h3>Bedienung</h3>
+    <p>Bist du Vorhand, erscheinen die Schlagknöpfe (7 bis Ass); bist du Geber, die vier Trumpfkarten. Beim Stichspiel klickst du eine erlaubte Karte an; sie wird sofort gespielt. Über <b>Ausschaffen</b> erhöhst du den Einsatz; bei einer Erhöhung des Gegners erscheinen <b>Annehmen</b> und <b>Aufgeben</b>. „? Regeln“ öffnet dieses Blatt jederzeit.</p>
+
+    <div class="blattKnoepfe">
+      <button type="button" id="regelnZu" class="hauptKnopf">Verstanden</button>
+    </div>
+  </div>
+</div>
+
+<div class="dialog" id="dialog" hidden>
+  <div class="blatt" id="dialogBlatt" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="regeln.js"></script>
+<script src="bot.js"></script>
+<script src="spiel.js?v=1"></script>
+<script src="../../zurueck.js" data-ziel=".topLeiste" data-vor=".topAktionen"></script>
+</body>
+</html>

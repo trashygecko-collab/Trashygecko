@@ -307,6 +307,35 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 		return []mpKandidat{k("reveal", map[string]any{"index": 0}), k("reveal", map[string]any{"index": 1})}
 	case "romme":
 		return []mpKandidat{k("ziehen", map[string]any{"quelle": "stapel"})}
+	case "watten":
+		// Ansage: Vorhand wählt den Schlag, der Geber die Trumpffarbe; im
+		// Stichspiel eine erlaubte Karte; bei der Wette annehmen. Welcher
+		// Spieler dran ist, entscheidet der Server.
+		if ok, _ := stand["darfSchlag"].(bool); ok {
+			return []mpKandidat{
+				k("schlag", map[string]any{"wert": 14}),
+				k("schlag", map[string]any{"wert": 10}),
+			}
+		}
+		if ok, _ := stand["darfTrumpf"].(bool); ok {
+			return []mpKandidat{
+				k("trumpf", map[string]any{"farbe": "herz"}),
+				k("trumpf", map[string]any{"farbe": "eichel"}),
+			}
+		}
+		if phase := mpText(stand["phase"]); phase == "wette" {
+			if ok, _ := stand["wetteAntwort"].(bool); ok {
+				return []mpKandidat{k("annehmen", nil), k("aufgeben", nil)}
+			}
+			return nil
+		}
+		var out []mpKandidat
+		for _, v := range mpListe(stand["erlaubt"]) {
+			if id, ok := v.(string); ok {
+				out = append(out, k("karte", map[string]any{"karte": id}))
+			}
+		}
+		return out
 	case "skat":
 		// Der Spieler am Zug bekommt passende Kandidaten für die aktuelle
 		// Phase; die Regeln auf dem Server lehnen alles Unerlaubte ab.
@@ -823,6 +852,18 @@ func mpSichtbar(spiel map[string]any, id, spielID string) map[string]any {
 		delete(kopie, "gezogen")
 		delete(kopie, "vomAblagestapel")
 		delete(kopie, "jokerPflicht")
+	case "watten":
+		// Eigener Sitz, Team, erlaubte Karten und die persönlichen
+		// Ansage-/Wettmöglichkeiten sind persönlich; Schlag, Trumpf, Stich,
+		// Stand und Abrechnung sind öffentlich.
+		delete(kopie, "sitz")
+		delete(kopie, "partner")
+		delete(kopie, "team")
+		delete(kopie, "erlaubt")
+		delete(kopie, "darfSchlag")
+		delete(kopie, "darfTrumpf")
+		delete(kopie, "wetteMoeglich")
+		delete(kopie, "wetteAntwort")
 	case "skat":
 		// Eigener Sitz, eigene Hand, erlaubte Karten und der nur dem
 		// Alleinspieler bekannte Skat (nach dem Drücken) sind persönlich.

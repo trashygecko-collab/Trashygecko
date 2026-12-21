@@ -36,6 +36,7 @@ var spielFeld = map[string]string{
 	"skyjo":            "Skyjo",
 	"romme":            "Romme",
 	"skat":             "Skat",
+	"watten":           "Watten",
 	"kniffel":          "Kniffel",
 	"zehntausend":      "ZehnTausend",
 	"maexchen":         "Maexchen",

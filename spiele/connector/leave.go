@@ -294,6 +294,14 @@ func (r *Room) partien() []partie {
 				return false, false, 0
 			},
 			func() { r.Romme = nil }),
+		sitz("Watten",
+			func(id, n string) (bool, bool, int) {
+				if g := r.Watten; g != nil {
+					return wattenRemoveSeat(g, id, n)
+				}
+				return false, false, 0
+			},
+			func() { r.Watten = nil }),
 		sitz("Skat",
 			func(id, n string) (bool, bool, int) {
 				if g := r.Skat; g != nil {
@@ -1101,6 +1109,11 @@ func (r *Room) aktivesSpiel(id string) string {
 			return "romme"
 		}
 	}
+	if g := r.Watten; g != nil {
+		if g.Status == "active" && g.sitz(id) >= 0 {
+			return "watten"
+		}
+	}
 	if g := r.Skat; g != nil {
 		if g.Status == "active" && g.sitz(id) >= 0 {
 			return "skat"
@@ -1446,6 +1459,9 @@ func (r *Room) playerInGame(id string) bool {
 		return true
 	}
 	if g := r.Romme; g != nil && g.sitz(id) >= 0 {
+		return true
+	}
+	if g := r.Watten; g != nil && g.sitz(id) >= 0 {
 		return true
 	}
 	if g := r.Skat; g != nil && g.sitz(id) >= 0 {
