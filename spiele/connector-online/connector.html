@@ -1855,11 +1855,20 @@ function zentraleDeepLink(){
   zentraleMeldung("Dieses Spiel kennt der Connector nicht: "+wunsch);
   return;
  }
+ let direkt=false;
+ try{ direkt=(new URLSearchParams(location.search).get("online")||"")==="1"; }catch(e){}
  setModus("multi", false);
  // Nicht sofort ins Spiel: Ein Start an der Spielkarte vorbei hätte keinen
  // Tisch, dem jemand beitreten kann. Die Karte zeigt alle Modi – auch
  // „Online spielen“ mit Tisch, Einladung und Warten auf Mitspieler.
- setTimeout(function(){ zeigeSpielKarte(def.path); }, 250);
+ // Kommt der Wunsch direkt aus Mau Maus Online-Modus, öffnet sich zusätzlich
+ // die vorhandene Connector-Spielvorbereitung (Raum und Einladung).
+ setTimeout(function(){
+  zeigeSpielKarte(def.path);
+  if(direkt&&def.id==="maumau"&&activeRoom&&sessionID&&typeof spielAnbieten==="function"){
+   const p=spielAnbieten("maumau");if(p&&p.catch)p.catch(()=>{});
+  }
+ }, 250);
 }
 
 function zentraleAufbau(){
@@ -6828,17 +6837,17 @@ const BRUECKE_BINGO = TGBruecke.anmelden({
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("bingo", ich)
 });
 
-/* Mau Mau über die generische Brücke: Regeln, Karten, Startbildschirm,
-   Bots und Hotseat liegen im Spiel. Der Connector hält Raum, Kennung, Lobby
-   und Serverstand; Absichten kommen als maumau:create / :beitreten / :start /
-   :ziehen / :legen / :behalten / :farbe / :mau / :erwischen / :reset. */
+/* Mau Mau über die generische Brücke: Regeln, Karten, Startbildschirm und
+   Bots liegen im Spiel. Einzelspieler läuft lokal ohne Raum; online hält der
+   Connector Raum, Einladung und Serverstand. Die Seite startet keine eigene
+   Runde und tritt keinem eigenen Tisch bei – Absichten sind nur Züge als
+   maumau:ziehen / :legen / :behalten / :farbe / :mau / :erwischen / :reset. */
 const BRUECKE_MAUMAU = TGBruecke.anmelden({
  id: "maumau", api: "/api/maumau", spielName: "MauMau", praefix: "maumau", statusId: "maumau",
- // Bis zu sieben Sitze am Tisch.
+ // Online spielen genau zwei Menschen: einer lädt den anderen ein.
  spieler: game => (Array.isArray(game.seats) ? game.seats : []),
  takt: { spiel: 1000 },
  aktionen: {
-  create: "create", beitreten: "join", start: "start",
   ziehen: "draw",
   legen: { aktion: "play", daten: d => ({ index: Number(d && d.index) }) },
   behalten: "keep",
@@ -6857,24 +6866,23 @@ const BRUECKE_MAUMAU = TGBruecke.anmelden({
   return { spiel: game, hinweis: "" };
  },
  ohneStand: () => {
-  // Ohne Runde zeigt die Seite ihre Lobby statt eines stehengebliebenen
-  // "Verbinde mit dem Spielraum ...". Ein lokales Spiel bleibt unberührt.
+  // Ohne Runde zeigt die Seite ihren Online-Startbildschirm. Ein lokales
+  // Spiel bleibt unberührt; einen eigenen Tisch eröffnet die Seite nie.
   if (onlineModusAktiv()) {
    const spiel = apiImRahmen();
    if (spiel && spiel.name === "MauMau") {
     try {
      let zustand = null;
      try { zustand = spiel.api.zustand ? spiel.api.zustand() : null; } catch (e) {}
-     if (!zustand || zustand.modus !== "online") {
-      spiel.api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } });
+     if (zustand && zustand.modus === "online") {
+      spiel.api.aktion("stand", { spiel: null, hinweis: "" });
      }
-     spiel.api.aktion("stand", { spiel: null, hinweis: "" });
     } catch (e) {}
    }
   }
   return {
-   text: "Mau Mau: noch keine Runde im Raum.",
-   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_MAUMAU.senden("create", {}) }]
+   text: "Mau Mau: keine Online-Runde. Nutze in der Spielkarte „Online spielen“ und lade einen Mitspieler ein.",
+   knoepfe: []
   };
  },
  status: (game, ich, liste) => {
@@ -6886,7 +6894,7 @@ const BRUECKE_MAUMAU = TGBruecke.anmelden({
   return "";
  },
  knoepfe: (game, ich) => (ich ? [{ text: "Spiel öffnen", ausfuehren: () => openGame(gamePath("maumau"), null, "online") }] : []),
- lobbyStatus: (game, ich, liste) => "Mau Mau: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 7 Plätzen belegt.",
+ lobbyStatus: (game, ich, liste) => "Mau Mau: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 2 Plätzen belegt.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("maumau", ich)
 });
 
@@ -10825,8 +10833,27 @@ function zeigeSpielHinweis(text){
 window.addEventListener("message",ev=>{
  if(ev.origin!==location.origin)return;
  const d=ev.data;
- if(!d||d.tg!=="spiel")return;
  const rahmen=document.getElementById("spielRahmen");
+ if(d&&d.tg==="maumau"){
+  if(!rahmen||ev.source!==rahmen.contentWindow)return;
+  if(d.art==="lokal"){
+   // Einzelspieler im selben Rahmen: Online-Takt und Online-Zuordnung enden,
+   // die Connector-Raumverwaltung bleibt für den nächsten Online-Wunsch da.
+   if(typeof framePartie!=="undefined"&&framePartie&&framePartie.gameId==="maumau")framePartie.modus="";
+   try{BRUECKE_MAUMAU.taktStoppen();}catch(e){}
+   zeigeLos(null);
+   return;
+  }
+  if(d.art==="einladen"){
+   // Kein eigener Tisch: die vorhandene Connector-Einladung öffnen.
+   if(activeRoom&&sessionID){
+    try{const p=spielAnbieten("maumau");if(p&&p.catch)p.catch(()=>{});}catch(e){}
+   }else if(typeof meldung==="function")meldung("Bitte zuerst dem Connector-Spielraum beitreten.");
+   return;
+  }
+  return;
+ }
+ if(!d||d.tg!=="spiel")return;
  if(!rahmen||ev.source!==rahmen.contentWindow)return;
  if(d.art!=="ende"&&d.art!=="verlassen")return;
  rahmenLeeren();

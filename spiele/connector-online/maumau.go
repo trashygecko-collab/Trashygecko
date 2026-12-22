@@ -668,19 +668,11 @@ func maumauHandler(w http.ResponseWriter, r *http.Request) {
 		for _, p := range game.Players {
 			fresh.Players = append(fresh.Players, &MauPlayer{ID: p.ID, Name: p.Name})
 		}
-		fresh.Note = "Neue Runde – der Gastgeber startet."
+		fresh.Note = "Neue Runde – warte auf Mitspieler."
 		room.MauMau = fresh
-		// Gegen Computer teilt der Server sofort neu aus.
-		if fresh.BotID != "" {
-			menschen := 0
-			for _, p := range fresh.Players {
-				if p.ID != fresh.BotID {
-					menschen++
-				}
-			}
-			if menschen == 1 {
-				maumauDeal(fresh)
-			}
+		// Revanche mit beiden Spielern: der Server teilt sofort neu aus.
+		if len(fresh.Players) >= 2 {
+			maumauDeal(fresh)
 		}
 
 	case "draw", "play", "keep", "suit", "mau", "catch":

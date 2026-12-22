@@ -1,10 +1,12 @@
 /* ============================================================================
    MAU MAU – Spiele-Schnittstelle 2.0
 
-   Das Spiel besitzt Regeln, Karten, Startbildschirm, Bots, Hotseat, Pause und
-   Darstellung. Es ruft kein /api/ auf und liest keine Raum- oder Spielerkennung
-   aus der Adresse. Online kommt der Stand ausschließlich über aktion("stand")
-   herein; Absichten gehen als maumau:* an den Connector.
+   Das Spiel besitzt Regeln, Karten, Startbildschirm, Bots, Pause und
+   Darstellung. Einzelspieler gegen Bots läuft vollständig lokal, ohne Tisch,
+   Raum oder Netzwerk. Es ruft kein /api/ auf und liest keine Raum- oder
+   Spielerkennung aus der Adresse. Online kommt der Stand ausschließlich über
+   aktion("stand") herein; Absichten gehen als maumau:* an den Connector, der
+   Raum und Einladung verwaltet. Eine eigene Online-Lobby gibt es nicht.
 
    Lokale Aktionen: ziehen, legen {index}, behalten, farbe {suit}, mau,
    erwischen, neu, regeln. Konfiguration: modus (bot|lokal), stufe, spielerzahl
@@ -57,6 +59,26 @@
   let onlineHinweis = "";
   let onlineEndeGemeldet = false;
 
+  function imConnectorRahmen() {
+    try { return !!(window.parent && window.parent !== window); } catch (e) { return false; }
+  }
+  function meldeConnector(nachricht) {
+    if (!imConnectorRahmen()) return;
+    try {
+      const ziel = location.origin && location.origin !== "null" ? location.origin : "*";
+      window.parent.postMessage(nachricht, ziel);
+    } catch (e) { /* ohne Connector bleibt das Spiel lokal */ }
+  }
+  function onlineBeenden() {
+    const warOnline = onlineModus;
+    onlineModus = false;
+    onlineConfig = null;
+    onlineSpiel = null;
+    onlineHinweis = "";
+    onlineEndeGemeldet = false;
+    if (warOnline) meldeConnector({ tg: "maumau", art: "lokal" });
+  }
+
   /* ------------------------------------------------------------------ */
   /* Kleine Helfer                                                       */
   /* ------------------------------------------------------------------ */
@@ -100,7 +122,7 @@
       b.setAttribute("aria-pressed", b.dataset.stil === neu ? "true" : "false");
     });
     const feld = $("stilFeld");
-    if (feld) feld.style.display = (stilExtern || onlineModus) ? "none" : "";
+    if (feld) feld.style.display = stilExtern ? "none" : "";
     theme();
   }
 
@@ -108,12 +130,23 @@
   /* Startbildschirm                                                     */
   /* ------------------------------------------------------------------ */
   function setzeModus(neu) {
-    modus = MODI.indexOf(neu) >= 0 ? neu : "bot";
+    if (neu === "online") {
+      if (onlineModus && onlineSpiel && (onlineSpiel.status === "active" || onlineSpiel.status === "finished")) return;
+      modus = "online";
+    } else {
+      if (onlineModus && onlineSpiel && (onlineSpiel.status === "active" || onlineSpiel.status === "finished")) return;
+      onlineBeenden();
+      modus = MODI.indexOf(neu) >= 0 ? neu : "bot";
+    }
     document.querySelectorAll("#modusWahl button[data-modus]").forEach(b => {
       b.setAttribute("aria-pressed", b.dataset.modus === modus ? "true" : "false");
     });
     const sf = $("stufeFeld");
-    if (sf) sf.classList.toggle("hidden", modus === "lokal");
+    if (sf) sf.classList.toggle("hidden", modus !== "bot");
+    const pf = $("spielerFeld");
+    if (pf) pf.classList.toggle("hidden", modus === "online");
+    const of = $("onlineFeld");
+    if (of) of.classList.toggle("hidden", modus !== "online");
     aktualisiereStart();
   }
   function setzeStufe(neu) {
@@ -139,14 +172,41 @@
         schwer: "Spielt Sonderkarten gezielt gegen knappe Gegner und erwischt fast jedes vergessene MAU."
       }[stufe] || "";
     }
+    const sf = $("stufeFeld");
+    if (sf) sf.classList.toggle("hidden", modus !== "bot");
+    const pf = $("spielerFeld");
+    if (pf) pf.classList.toggle("hidden", modus === "online");
+    const of = $("onlineFeld");
+    if (of) of.classList.toggle("hidden", modus !== "online");
     const n = $("spielerzahlText");
-    if (n) n.textContent = modus === "bot"
+    if (n) n.textContent = modus === "online" ? "" : (modus === "bot"
       ? "Du gegen " + (spielerzahl - 1) + " Computer."
-      : spielerzahl + " Menschen am selben Gerät.";
+      : spielerzahl + " Menschen am selben Gerät.");
+    document.querySelectorAll("#modusWahl button[data-modus]").forEach(b => {
+      b.setAttribute("aria-pressed", b.dataset.modus === modus ? "true" : "false");
+    });
     const b = $("btnSolo");
-    if (b) b.textContent = modus === "bot" ? "Gegen Computer starten" : "Am Gerät starten";
-    const sf = $("stilFeld");
-    if (sf) sf.style.display = (stilExtern || onlineModus) ? "none" : "";
+    if (b) {
+      if (onlineModus) b.textContent = "Mitspieler im Connector einladen";
+      else if (modus === "online") b.textContent = imConnectorRahmen() ? "Mitspieler im Connector einladen" : "Online im Connector spielen";
+      else b.textContent = modus === "bot" ? "Spiel starten" : "Am Gerät starten";
+    }
+    const ot = $("onlineText");
+    if (ot) {
+      if (onlineModus) {
+        if (onlineSpiel && onlineSpiel.status === "invited") {
+          const namen = (onlineSpiel.seats || []).map(s => s.name).filter(Boolean).join(", ");
+          ot.textContent = "Warte auf Mitspieler" + (namen ? " (" + namen + ")" : "") + " …";
+        } else if (onlineHinweis) ot.textContent = onlineHinweis;
+        else ot.textContent = "Online gegen einen Mitspieler. Die Einladung läuft über den Connector.";
+      } else if (imConnectorRahmen()) {
+        ot.textContent = "Online gegen einen Mitspieler. Der Connector lädt einen Spieler aus dem Raum ein; das Spiel startet, sobald ihr zu zweit seid.";
+      } else {
+        ot.textContent = "Online gegen einen Mitspieler. Raum und Einladung verwaltet der Connector; das Spiel startet, sobald ihr zu zweit seid.";
+      }
+    }
+    const sf2 = $("stilFeld");
+    if (sf2) sf2.style.display = stilExtern ? "none" : "";
   }
 
   /* ------------------------------------------------------------------ */
@@ -244,15 +304,15 @@
     endeGemeldet = false;
     botMauVersuche = 0;
     clearTimeout(botTimer);
-    onlineModus = false;
-    onlineConfig = null;
-    onlineSpiel = null;
+    onlineBeenden();
 
     $("start").classList.add("hidden");
-    $("lobby").classList.add("hidden");
     $("spiel").classList.remove("hidden");
     $("endScreen").classList.add("hidden");
     $("pauseScreen").classList.add("hidden");
+    $("passScreen").classList.add("hidden");
+    if ($("btnNeu")) $("btnNeu").textContent = "Neue Partie";
+    if ($("btnStart")) $("btnStart").classList.remove("hidden");
     render();
     planenBots();
   }
@@ -782,44 +842,19 @@
 
   function renderOnline() {
     const v = onlineSpiel;
-    const lobby = $("lobby");
     const spielBox = $("spiel");
     if (!v || v.status === "invited") {
       spielBox.classList.add("hidden");
-      lobby.classList.remove("hidden");
+      $("start").classList.remove("hidden");
       $("pauseScreen").classList.add("hidden");
       $("endScreen").classList.add("hidden");
       $("passScreen").classList.add("hidden");
-      const list = $("lobbyList");
-      list.innerHTML = "";
-      if (!v) {
-        $("createButton").classList.remove("hidden");
-        $("joinButton").classList.add("hidden");
-        $("startButton").classList.add("hidden");
-        $("lobbyHint").textContent = onlineHinweis || "Noch keine Runde im Raum. Eröffne einen Tisch.";
-        return;
-      }
-      (v.seats || []).forEach(seat => {
-        const row = document.createElement("div");
-        row.className = "lobbyRow";
-        const n = document.createElement("span");
-        n.textContent = seat.name + (seat.id === onlineConfig.id ? " (du)" : "") +
-          (seat.id === v.hostId ? " · Gastgeber" : "");
-        row.append(n);
-        list.appendChild(row);
-      });
-      const dabei = v.you >= 0;
-      const host = dabei && v.seats[v.you] && v.seats[v.you].id === v.hostId;
-      $("createButton").classList.add("hidden");
-      $("joinButton").classList.toggle("hidden", dabei);
-      $("joinButton").disabled = false;
-      $("startButton").classList.toggle("hidden", !host);
-      $("lobbyHint").textContent = onlineHinweis || v.note ||
-        ((v.seats || []).length + " von 7 Plätzen belegt.");
+      modus = "online";
+      aktualisiereStart();
       return;
     }
 
-    lobby.classList.add("hidden");
+    $("start").classList.add("hidden");
     spielBox.classList.remove("hidden");
     $("passScreen").classList.add("hidden");
     $("pauseScreen").classList.toggle("hidden", !pausiert);
@@ -919,7 +954,7 @@
   function onlineAktion(name, daten) {
     if (!onlineModus) return fehler("nur-online");
     if (pausiert && name !== "stand") return fehler("aktion-nicht-erlaubt");
-    const erlaubt = ["create", "beitreten", "start", "ziehen", "legen", "behalten", "farbe", "mau", "erwischen", "reset"];
+    const erlaubt = ["ziehen", "legen", "behalten", "farbe", "mau", "erwischen", "reset"];
     if (erlaubt.indexOf(name) < 0) return fehler("unbekannte-aktion");
     sende(name, daten || {});
     return ok({ gesendet: true });
@@ -930,7 +965,7 @@
       if (typeof stand !== "object" || Array.isArray(stand)) return fehler("stand-muss-objekt-sein");
     }
     onlineSpiel = stand || null;
-    if (!onlineSpiel) onlineHinweis = "Noch keine Runde im Raum.";
+    if (!onlineSpiel) onlineHinweis = "";
     if (onlineSpiel && onlineSpiel.status === "finished" && !onlineEndeGemeldet) {
       onlineEndeGemeldet = true;
       const ich = onlineSpiel.seats && onlineSpiel.seats[onlineSpiel.you];
@@ -952,7 +987,7 @@
   function apiEinstellungen() {
     return {
       version: VERSION,
-      modi: MODI.slice(),
+      modi: ["bot", "online"],
       modus: modus,
       stufen: STUFEN.slice(),
       stufe: stufe,
@@ -960,7 +995,7 @@
       spielerzahlen: [2, 3, 4],
       stil: stil,
       stile: STILE.slice(),
-      stilWahl: !stilExtern && !onlineModus
+      stilWahl: !stilExtern
     };
   }
 
@@ -969,8 +1004,8 @@
       const v = onlineSpiel;
       const leer = {
         laeuft: false, pausiert: pausiert, tick: 0, richtung: { x: 0, y: 0 },
-        level: 1, punkte: 0, extras: [], startbildschirm: false,
-        modus: "online", stufe: stufe, stil: stil, phase: "lobby",
+        level: 1, punkte: 0, extras: [], startbildschirm: true,
+        modus: "online", stufe: stufe, stil: stil, phase: "online-start",
         amZug: -1, spieler: [], hand: [], playable: [], top: null,
         deckCount: 0, wished: "", drawn: null, pendingMau: -1,
         winner: "", status: "invited", note: onlineHinweis, mustChooseSuit: false,
@@ -985,11 +1020,11 @@
         level: 1,
         punkte: 0,
         extras: (v.seats || []).map(s => ({ name: s.name, count: s.count })),
-        startbildschirm: false,
+        startbildschirm: v.status === "invited",
         modus: "online",
         stufe: stufe,
         stil: stil,
-        phase: v.phase || "playing",
+        phase: v.status === "invited" ? "online-start" : (v.phase || "playing"),
         amZug: v.current,
         spieler: (v.seats || []).map(s => ({ id: s.id, name: s.name, count: s.count })),
         hand: kopieHand(v.hand),
@@ -1087,13 +1122,15 @@
         marke: typeof konfig.online.marke === "string" ? konfig.online.marke : ""
       };
       onlineSpiel = null;
-      onlineHinweis = "Verbinde mit dem Spielraum …";
+      onlineHinweis = "";
       onlineEndeGemeldet = false;
       pausiert = false;
-      stilExtern = true;
-      $("start").classList.add("hidden");
+      modus = "online";
+      $("start").classList.remove("hidden");
       $("spiel").classList.add("hidden");
-      $("lobby").classList.remove("hidden");
+      $("endScreen").classList.add("hidden");
+      $("pauseScreen").classList.add("hidden");
+      $("passScreen").classList.add("hidden");
       render();
       return ok({ modus: "online", stil: stil });
     }
@@ -1101,9 +1138,10 @@
     if (Object.keys(konfig).length === 1 && konfig.stil !== undefined) {
       return ok({ stil: stil });
     }
-    if (spiel || onlineModus) return fehler("spiel-laeuft");
+    if (spiel) return fehler("spiel-laeuft");
+    if (onlineModus && onlineSpiel && onlineSpiel.status === "active") return fehler("spiel-laeuft");
 
-    const neuerModus = konfig.modus === undefined ? modus : konfig.modus;
+    const neuerModus = konfig.modus === undefined ? (modus === "online" ? "bot" : modus) : konfig.modus;
     if (MODI.indexOf(neuerModus) < 0) return fehler("unbekannter-modus");
     const neueStufe = konfig.stufe === undefined ? stufe : konfig.stufe;
     if (typeof neueStufe !== "string") return fehler("stufe-muss-text-sein");
@@ -1118,6 +1156,7 @@
       namen = konfig.namen.slice(0, 4).map(n => typeof n === "string" ? n : "");
     }
     if (konfig.stil !== undefined) stilExtern = true;
+    onlineBeenden();
 
     modus = neuerModus;
     stufe = neueStufe;
@@ -1178,7 +1217,15 @@
   }
 
   function apiStartbildschirm() {
-    if (onlineModus) return ok({ ignoriert: true });
+    if (onlineModus) {
+      // Online endet die Partie im Connector-Rahmen: zurück in den Raum.
+      if (imConnectorRahmen()) {
+        meldeConnector({ tg: "spiel", art: "verlassen", hinweis: "Mau Mau geschlossen." });
+        return ok({ verlassen: true });
+      }
+      onlineBeenden();
+      modus = "bot";
+    }
     if (spiel && spiel.status !== "finished") {
       // Ein bewusster Abbruch ist kein Ergebnis.
     }
@@ -1188,14 +1235,11 @@
     tick = 0;
     endeGemeldet = false;
     $("spiel").classList.add("hidden");
-    $("lobby").classList.add("hidden");
     $("pauseScreen").classList.add("hidden");
     $("passScreen").classList.add("hidden");
     $("endScreen").classList.add("hidden");
     $("start").classList.remove("hidden");
-    document.querySelectorAll("#modusWahl button[data-modus]").forEach(b => {
-      b.setAttribute("aria-pressed", b.dataset.modus === modus ? "true" : "false");
-    });
+    if ($("btnNeu")) $("btnNeu").textContent = "Neue Partie";
     aktualisiereStart();
     render();
     return ok();
@@ -1245,7 +1289,7 @@
       if (r && r.ok) { render(); planenBots(); }
       return r || fehler("aktion-nicht-erlaubt");
     }
-    if (onlineModus && ["create", "beitreten", "reset"].indexOf(name) >= 0) {
+    if (onlineModus && name === "reset") {
       return onlineAktion(name, daten);
     }
     if (name === "online") return fehler("nur-intern");
@@ -1271,7 +1315,16 @@
   }
   function onlineTu(name, daten) {
     const r = onlineAktion(name, daten || {});
-    if (!r.ok && $("lobbyHint")) $("lobbyHint").textContent = "Aktion nicht möglich.";
+    if (!r.ok && $("message")) $("message").textContent = "Aktion nicht möglich.";
+  }
+  function onlineStarten() {
+    // Online gibt es keine eigene Tischverwaltung: Der Connector öffnet seine
+    // vorhandene Einladung für einen Spieler aus dem Raum.
+    if (onlineModus || imConnectorRahmen()) {
+      meldeConnector({ tg: "maumau", art: "einladen" });
+      return;
+    }
+    window.location.href = "/connector?spiel=maumau&online=1";
   }
 
   document.querySelectorAll("#modusWahl button[data-modus]").forEach(b => {
@@ -1293,8 +1346,9 @@
     });
   });
   $("btnSolo").addEventListener("click", () => {
+    if (modus === "online") { onlineStarten(); return; }
     const r = apiStart({ modus: modus, stufe: stufe, spielerzahl: spielerzahl });
-    if (!r.ok) $("message").textContent = "Das Spiel konnte nicht gestartet werden.";
+    if (!r.ok && $("message")) $("message").textContent = "Das Spiel konnte nicht gestartet werden.";
   });
 
   $("drawPile").addEventListener("click", () => onlineModus ? onlineTu("ziehen") : spieleLokal("ziehen"));
@@ -1317,9 +1371,6 @@
     render();
     planenBots();
   });
-  $("createButton").addEventListener("click", () => onlineTu("create"));
-  $("joinButton").addEventListener("click", () => onlineTu("beitreten"));
-  $("startButton").addEventListener("click", () => onlineTu("start"));
 
   function pauseUmschalten() {
     if (pausiert) apiResume(); else apiPause();

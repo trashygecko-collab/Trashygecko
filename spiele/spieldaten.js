@@ -40,7 +40,7 @@ window.TGSpieldaten = (function () {
     ["Arschloch", "kartenspiele/arschloch/arschloch.html", "karten", "lokal"],
     ["Baccara", "kartenspiele/baccara/baccara.html", "karten", "lokal computer", "baccarat"],
     ["Cabo", "kartenspiele/cabo/cabo.html", "karten", "lokal computer"],
-    ["Mau Mau", "kartenspiele/maumau/maumau.html", "karten", "lokal zwei", "maumau"],
+    ["Mau Mau", "kartenspiele/maumau/maumau.html", "karten", "solo computer", "maumau"],
     ["Poker", "kartenspiele/poker/poker.html", "karten", "solo lokal zwei computer", "texas holdem strip"],
     ["Rommé", "kartenspiele/romme/romme.html", "karten", "lokal computer", "romme rummy"],
     ["Canasta", "kartenspiele/canasta/canasta.html", "karten", "solo computer", "canasta canastra"],
