@@ -625,6 +625,8 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 			out = append(out, k("raten", map[string]any{"buchstabe": b}))
 		}
 		return out
+	case "ssp":
+		return []mpKandidat{k("waehlen", map[string]any{"wahl": "schere"})}
 	case "quizshow":
 		// Eine Antwort zählt als Zug – richtig oder falsch entscheidet der
 		// Server, sichtbar wird beides (antwort + Punkte).
@@ -870,6 +872,10 @@ func mpSichtbar(spiel map[string]any, id, spielID string) map[string]any {
 		delete(kopie, "sitz")
 		delete(kopie, "erlaubt")
 		delete(kopie, "skatBekannt")
+	case "ssp":
+		// Die eigene Wahl ist bis zur Aufdeckung privat; Ergebnis und
+		// Gewählt-Kennzeichen sehen beide gleich.
+		delete(kopie, "deineWahl")
 	}
 	_ = id
 	for _, liste := range []string{"players", "spieler", "seats"} {

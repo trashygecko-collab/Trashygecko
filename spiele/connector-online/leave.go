@@ -185,6 +185,14 @@ func (r *Room) partien() []partie {
 				return "", ""
 			},
 			func() { r.TicTacToe = nil }),
+		duell("Schere, Stein, Papier",
+			func() (string, string) {
+				if g := r.SSP; g != nil && len(g.Spieler) == 2 {
+					return g.Spieler[0].ID, g.Spieler[1].ID
+				}
+				return "", ""
+			},
+			func() { r.SSP = nil }),
 		duell("Vier gewinnt",
 			func() (string, string) {
 				if g := r.VierGewinnt; g != nil {
@@ -1034,6 +1042,11 @@ func (r *Room) aktivesSpiel(id string) string {
 			return s
 		}
 	}
+	if g := r.SSP; g != nil && len(g.Spieler) == 2 {
+		if s := zwei("ssp", g.Status, g.Spieler[0].ID, g.Spieler[1].ID); s != "" {
+			return s
+		}
+	}
 	if g := r.VierGewinnt; g != nil {
 		if s := zwei("viergewinnt", g.Status, g.RedID, g.BlueID); s != "" {
 			return s
@@ -1417,6 +1430,9 @@ func (r *Room) playerInGame(id string) bool {
 		return true
 	}
 	if g := r.TicTacToe; g != nil && (g.XID == id || g.OID == id) {
+		return true
+	}
+	if g := r.SSP; g != nil && g.sspSitz(id) >= 0 {
 		return true
 	}
 	if g := r.VierGewinnt; g != nil && (g.RedID == id || g.BlueID == id) {

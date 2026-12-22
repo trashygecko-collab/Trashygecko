@@ -2844,6 +2844,7 @@ let currentArschlochGame=null;
 let currentEinsxeinsGame=null;
 let currentSechsundsechzigGame=null;
 let currentGalgenGame=null;
+let currentSSPGame=null;
 let currentBingoGame=null;
 let currentWortsucheGame=null;
 let currentDominoGame=null;
@@ -3035,7 +3036,7 @@ const SPIEL_ABFRAGEN={
  schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  poker:()=>BRUECKE_POKER.refresh(),
  uno:()=>BRUECKE_UNO.refresh(), romme:()=>BRUECKE_ROMME.refresh(), skat:()=>BRUECKE_SKAT.refresh(), watten:()=>BRUECKE_WATTEN.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
- einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen,
+ einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen, ssp:()=>BRUECKE_SSP.refresh(),
  bingo:()=>BRUECKE_BINGO.refresh(), wortsuche:refreshWortsuche, domino:()=>BRUECKE_DOMINO.refresh(),
  schlangen:refreshSchlangen, pig:()=>BRUECKE_PIG.refresh(), ferkelspiel:()=>BRUECKE_FERKEL.refresh(), zehntausend:()=>BRUECKE_ZEHNTAUSEND.refresh(), gaensespiel:()=>BRUECKE_GAENSE.refresh(),
  doodlejump:()=>BRUECKE_DOODLE.refresh(), risiko:refreshRisiko,
@@ -3126,6 +3127,7 @@ function gameStateFor(gameId){
  if(gameId==="einsxeins")return currentEinsxeinsGame;
  if(gameId==="sechsundsechzig")return currentSechsundsechzigGame;
  if(gameId==="galgen")return currentGalgenGame;
+ if(gameId==="ssp")return currentSSPGame;
  if(gameId==="bingo")return currentBingoGame;
  if(gameId==="wortsuche")return currentWortsucheGame;
  if(gameId==="domino")return currentDominoGame;
@@ -4885,6 +4887,55 @@ const BRUECKE_ROMME = TGBruecke.anmelden({
  },
  lobbyStatus: (game, ich, liste) => "Rommé: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 4 Plätzen belegt.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("romme", ich)
+});
+
+/* Schere, Stein, Papier über die generische Brücke: Stand über
+   aktion("stand"), Absichten als ssp:waehlen und ssp:neu. Der Server führt
+   die geheime Wahl und deckt erst auf, wenn beide gewählt haben. Genau zwei
+   menschliche Sitze, kein Zuschauerplatz. */
+const BRUECKE_SSP = TGBruecke.anmelden({
+ id: "ssp", api: "/api/ssp", spielName: "SchereSteinPapier", praefix: "ssp", statusId: "ssp",
+ spieler: game => (Array.isArray(game.spieler) ? game.spieler : []),
+ takt: { spiel: 1000 },
+ aktionen: {
+  waehlen: { aktion: "waehlen", daten: d => ({ wahl: String(d.wahl || "") }) },
+  neu: "reset"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ stand: game => { currentSSPGame = game; return game; },
+ ohneStand: () => {
+  let offen = false;
+  try { const spiel = apiImRahmen(); if (spiel && spiel.name === "SchereSteinPapier") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
+  if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  return {
+   text: "Schere, Stein, Papier: noch kein Tisch im Raum – genau 2 Spieler.",
+   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_SSP.senden("create", spielEinstellungen("ssp")) }]
+  };
+ },
+ status: (game, ich, liste) => {
+  const s = (Array.isArray(game.spieler) && game.spieler.length) ? game.spieler : liste;
+  const stand = s.map(p => p.name + " " + (p.punkte || 0)).join(" : ");
+  if (game.status === "finished") {
+   const sieger = s.find(p => p.id === game.siegerId);
+   return "Schere, Stein, Papier beendet – " + (sieger ? sieger.name : "Niemand") + " gewinnt (" + stand + ").";
+  }
+  if (game.status === "active") {
+   if (game.phase === "aufgedeckt" && game.ergebnis) {
+    return "Schere, Stein, Papier – Runde " + game.runde + ": " + (game.ergebnis.text || "Aufgedeckt") + " (" + stand + ").";
+   }
+   const offen = s.filter(p => !p.gewaehlt).map(p => p.name);
+   return "Schere, Stein, Papier – Runde " + game.runde + " (" + stand + "). " + (offen.length ? "Wählt noch: " + offen.join(", ") + "." : "Beide haben gewählt – Aufdecken …");
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const knoepfe = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("ssp"), null, "online") }];
+  if (game.status === "finished") knoepfe.push({ text: "Revanche", ausfuehren: () => BRUECKE_SSP.senden("reset", {}) });
+  return knoepfe;
+ },
+ lobbyStatus: (game, ich, liste) => "Schere, Stein, Papier: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 2 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("ssp", ich)
 });
 
 /* Skat über die generische Brücke: Stand über aktion("stand"), Absichten als

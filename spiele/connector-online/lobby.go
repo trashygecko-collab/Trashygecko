@@ -155,6 +155,8 @@ func roomsHandler(w http.ResponseWriter, r *http.Request) {
 				game = "Skat"
 			} else if room.Watten != nil && (room.Watten.Status == "active" || room.Watten.Status == "invited") {
 				game = "Watten"
+			} else if room.SSP != nil && (room.SSP.Status == "active" || room.SSP.Status == "invited") {
+				game = "Schere, Stein, Papier"
 			} else if room.Kniffel != nil && (room.Kniffel.Status == "active" || room.Kniffel.Status == "invited") {
 				game = "Kniffel"
 			} else if room.ZehnTausend != nil && (room.ZehnTausend.Status == "active" || room.ZehnTausend.Status == "invited") {

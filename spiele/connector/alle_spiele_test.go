@@ -223,8 +223,8 @@ func spielerZahl(spiel map[string]any) int {
 
 func TestRegisterDecktAlleSpieleAb(t *testing.T) {
 	r := registerLesen(t)
-	if len(r.Spiele) != 75 {
-		t.Errorf("%d Spiele in der Verwaltung, erwartet 75", len(r.Spiele))
+	if len(r.Spiele) != 76 {
+		t.Errorf("%d Spiele in der Verwaltung, erwartet 76", len(r.Spiele))
 	}
 	for _, s := range r.Spiele {
 		if s.API == "" {

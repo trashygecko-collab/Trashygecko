@@ -365,6 +365,7 @@ func routes() http.Handler {
 	mux.HandleFunc("/api/arschloch", arschlochHandler)
 	mux.HandleFunc("/api/sechsundsechzig", sechsundsechzigHandler)
 	mux.HandleFunc("/api/galgen", galgenHandler)
+	mux.HandleFunc("/api/ssp", sspHandler)
 	mux.HandleFunc("/api/doodlejump", doodleHandler)
 	mux.HandleFunc("/api/quiz", quizHandler)
 	// Fragenkatalog der Scherzshow: GET = lesen, POST = bearbeiten (Editor).

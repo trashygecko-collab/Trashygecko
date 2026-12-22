@@ -158,6 +158,10 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.Galgen; g != nil {
 			return g.Status, true
 		}
+	case "ssp":
+		if g := r.SSP; g != nil {
+			return g.Status, true
+		}
 	case "doodlejump":
 		if g := r.Doodle; g != nil {
 			return g.Status, true

@@ -76,6 +76,7 @@ var spielFeld = map[string]string{
 	"quizshow":         "Quiz",
 	"sechsundsechzig":  "Sechsundsechzig",
 	"galgen":           "Galgen",
+	"ssp":              "SSP",
 	"bingo":            "Bingo",
 	"wortsuche":        "Wortsuche",
 	"domino":           "Domino",
