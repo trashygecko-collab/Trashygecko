@@ -314,6 +314,7 @@ type Room struct {
 	Galgen          *GalgenGame            // Galgenmännchen
 	SSP             *SSPGame               // Schere, Stein, Papier (Duell, 2 Plätze)
 	KopfOderZahl    *KopfOderZahlGame      // Kopf oder Zahl (drei Modi, 2 Plätze)
+	SOS             *SOSGame               // SOS (zwei Spieler, servergeprüfter Stand)
 	Doodle          *DoodleGame            // Doodle Jump (Höhenrennen online)
 	Quiz            *QuizGame              // Scherzshow (humorvolles Quiz)
 	Bingo           *BingoGame             // Bingo

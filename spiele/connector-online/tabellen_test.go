@@ -78,6 +78,7 @@ var spielFeld = map[string]string{
 	"galgen":           "Galgen",
 	"ssp":              "SSP",
 	"kopfoderzahl":     "KopfOderZahl",
+	"sos":              "SOS",
 	"bingo":            "Bingo",
 	"wortsuche":        "Wortsuche",
 	"domino":           "Domino",

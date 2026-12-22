@@ -201,6 +201,14 @@ func (r *Room) partien() []partie {
 				return "", ""
 			},
 			func() { r.KopfOderZahl = nil }),
+		duell("SOS",
+			func() (string, string) {
+				if g := r.SOS; g != nil && len(g.Spieler) == 2 {
+					return g.Spieler[0].ID, g.Spieler[1].ID
+				}
+				return "", ""
+			},
+			func() { r.SOS = nil }),
 		duell("Vier gewinnt",
 			func() (string, string) {
 				if g := r.VierGewinnt; g != nil {
@@ -637,7 +645,7 @@ func (r *Room) partien() []partie {
 				return nil
 			},
 			func() { r.Snake = nil }),
-			ohneSitz("Pong",
+		ohneSitz("Pong",
 			func() []string {
 				if g := r.Pong; g != nil {
 					return idsVon(g.Spieler, func(p PongSpieler) string { return p.ID })
@@ -1060,6 +1068,11 @@ func (r *Room) aktivesSpiel(id string) string {
 			return s
 		}
 	}
+	if g := r.SOS; g != nil && len(g.Spieler) == 2 {
+		if s := zwei("sos", g.Status, g.Spieler[0].ID, g.Spieler[1].ID); s != "" {
+			return s
+		}
+	}
 	if g := r.VierGewinnt; g != nil {
 		if s := zwei("viergewinnt", g.Status, g.RedID, g.BlueID); s != "" {
 			return s
@@ -1449,6 +1462,9 @@ func (r *Room) playerInGame(id string) bool {
 		return true
 	}
 	if g := r.KopfOderZahl; g != nil && g.kdzSitz(id) >= 0 {
+		return true
+	}
+	if g := r.SOS; g != nil && g.sosSitz(id) >= 0 {
 		return true
 	}
 	if g := r.VierGewinnt; g != nil && (g.RedID == id || g.BlueID == id) {

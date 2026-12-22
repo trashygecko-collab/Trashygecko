@@ -2846,6 +2846,7 @@ let currentSechsundsechzigGame=null;
 let currentGalgenGame=null;
 let currentSSPGame=null;
 let currentKopfOderZahlGame=null;
+let currentSOSGame=null;
 let currentBingoGame=null;
 let currentWortsucheGame=null;
 let currentDominoGame=null;
@@ -3037,7 +3038,7 @@ const SPIEL_ABFRAGEN={
  schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  poker:()=>BRUECKE_POKER.refresh(),
  uno:()=>BRUECKE_UNO.refresh(), romme:()=>BRUECKE_ROMME.refresh(), skat:()=>BRUECKE_SKAT.refresh(), watten:()=>BRUECKE_WATTEN.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
- einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen, ssp:()=>BRUECKE_SSP.refresh(), kopfoderzahl:()=>BRUECKE_KOPFODERZAHL.refresh(),
+ einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen, ssp:()=>BRUECKE_SSP.refresh(), kopfoderzahl:()=>BRUECKE_KOPFODERZAHL.refresh(), sos:()=>BRUECKE_SOS.refresh(),
  bingo:()=>BRUECKE_BINGO.refresh(), wortsuche:refreshWortsuche, domino:()=>BRUECKE_DOMINO.refresh(),
  schlangen:refreshSchlangen, pig:()=>BRUECKE_PIG.refresh(), ferkelspiel:()=>BRUECKE_FERKEL.refresh(), zehntausend:()=>BRUECKE_ZEHNTAUSEND.refresh(), gaensespiel:()=>BRUECKE_GAENSE.refresh(),
  doodlejump:()=>BRUECKE_DOODLE.refresh(), risiko:refreshRisiko,
@@ -3130,6 +3131,7 @@ function gameStateFor(gameId){
  if(gameId==="galgen")return currentGalgenGame;
  if(gameId==="ssp")return currentSSPGame;
  if(gameId==="kopfoderzahl")return currentKopfOderZahlGame;
+ if(gameId==="sos")return currentSOSGame;
  if(gameId==="bingo")return currentBingoGame;
  if(gameId==="wortsuche")return currentWortsucheGame;
  if(gameId==="domino")return currentDominoGame;
@@ -4985,6 +4987,55 @@ const BRUECKE_KOPFODERZAHL = TGBruecke.anmelden({
  },
  lobbyStatus: (game, ich, liste) => "Kopf oder Zahl: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 2 Plätzen belegt.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("kopfoderzahl", ich)
+});
+
+/* SOS über die generische Brücke: Stand über aktion("stand"), Absichten als
+   sos:starten, sos:setzen und sos:neu. Der Server führt Brett, Zugrecht und
+   Punkte; genau zwei menschliche Sitze, kein Zuschauerplatz. */
+const BRUECKE_SOS = TGBruecke.anmelden({
+ id: "sos", api: "/api/sos", spielName: "SOS", praefix: "sos", statusId: "sos",
+ spieler: game => (Array.isArray(game.spieler) ? game.spieler : []),
+ takt: { spiel: 1000 },
+ aktionen: {
+  starten: { aktion: "starten", daten: d => ({ groesse: Number(d.groesse) || 0 }) },
+  setzen: { aktion: "setzen", daten: d => ({ feld: Number(d.feld), buchstabe: String(d.buchstabe || "") }) },
+  neu: { aktion: "neu", daten: d => ({ groesse: Number(d.groesse) || 0 }) }
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ stand: game => { currentSOSGame = game; return game; },
+ ohneStand: () => {
+  let offen = false;
+  try { const spiel = apiImRahmen(); if (spiel && spiel.name === "SOS") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
+  if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  return {
+   text: "SOS: noch kein Tisch im Raum – genau 2 Spieler.",
+   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_SOS.senden("create", spielEinstellungen("sos")) }]
+  };
+ },
+ status: (game, ich, liste) => {
+  const s = (Array.isArray(game.spieler) && game.spieler.length) ? game.spieler : liste;
+  if (game.status === "active") {
+   const namen = s.map(p => p.name).join(" und ");
+   if (game.phase === "menue") return "SOS – " + namen + " wählen die Feldgröße und starten.";
+   const punkte = Array.isArray(game.punkte) ? game.punkte : [0, 0];
+   if (game.phase === "ende") {
+    if (Number(game.sieger) === 2) return "SOS – Unentschieden " + punkte[0] + " : " + punkte[1] + ".";
+    if (Number(game.sieger) === 0 || Number(game.sieger) === 1) {
+     const sieger = s[Number(game.sieger)];
+     return "SOS – " + (sieger && sieger.name ? sieger.name : "Spieler") + " gewinnt " + punkte[0] + " : " + punkte[1] + ".";
+    }
+   }
+   const dran = s[game.amZug];
+   return "SOS – " + punkte[0] + " : " + punkte[1] + ((dran && dran.name) ? " · " + dran.name + " ist am Zug." : "");
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  return [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("sos"), null, "online") }];
+ },
+ lobbyStatus: (game, ich, liste) => "SOS: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 2 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("sos", ich)
 });
 
 /* Skat über die generische Brücke: Stand über aktion("stand"), Absichten als

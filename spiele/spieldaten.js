@@ -92,6 +92,7 @@ window.TGSpieldaten = (function () {
     ["Schiffe versenken", "brettspiele/schiffe/schiffe.html", "brett", "", "battleship flotte"],
     ["Schlangen und Leitern", "brettspiele/schlangen/schlangen.html", "brett", "lokal zwei", "leiterlispiel"],
     ["Sim", "brettspiele/sim/sim.html", "brett", "lokal zwei", "verbindungslinien"],
+    ["SOS", "brettspiele/sos/sos.html", "brett", "solo", "sos buchstaben strategie zwei spieler online bot"],
     ["Tic Tac Toe", "brettspiele/tictac/tictactoe.html", "brett", "lokal zwei", "tic-tac-toe drei gewinnt"],
     ["Vier gewinnt", "brettspiele/viergewinnt/viergewinnt.html", "brett", "lokal zwei", "connect four"],
 
@@ -216,6 +217,7 @@ window.TGSpieldaten = (function () {
     "brettspiele/memory/memory.html": "Kartenpaare finden und im Kopf behalten.",
     "brettspiele/scheresteinpapier/scheresteinpapier.html": "Drei Handzeichen, ein Duell – geheim wählen und aufdecken.",
     "brettspiele/kopfoderzahl/kopfoderzahl.html": "Münze, Würfel oder Orakel – drei Modi für allein oder zu zweit.",
+    "brettspiele/sos/sos.html": "Abwechselnd S oder O setzen, SOS bilden und am Zug bleiben.",
     "minesweeper/minesweeper.html": "Minen markieren, ohne auf eine zu treten.",
     "brettspiele/paare/paare.html": "Dasselbe Brett lösen – wer ist schneller?",
     "puzzle15/puzzle15.html": "Steine schieben, bis die Zahlen stimmen.",
