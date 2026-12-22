@@ -10,6 +10,7 @@
 
   var z = null;
   var ziele = [];
+  var letzteWahl = null;
 
   var MOD = MODI.freecell = {
     id: "freecell",
@@ -55,6 +56,7 @@
         }
       }
       ziele = [];
+      letzteWahl = null;
       MOD.zeichne();
     },
 
@@ -68,6 +70,7 @@
       z = s;
       z.sieg = false;
       ziele = [];
+      letzteWahl = null;
       MOD.zeichne();
     },
 
@@ -153,12 +156,63 @@
 
     waehlen: function (was) {
       if (!z || !was) return;
-      var karten = quelle(was);
-      if (!karten) { TG.Shell.auswahl = null; ziele = []; MOD.zeichne(); return; }
-      TG.Shell.auswahl = was;
-      ziele = MOD.zieleFuer(was);
+      var wahl = was;
+      /* Wird die offene (oberste) Karte gewählt, gehört die ganze gültige
+         Folge darunter dazu – nicht nur diese eine Karte. */
+      if (was.art === "t") {
+        var sp = z.t[was.i];
+        if (sp && was.index === sp.length - 1) {
+          var start = startDerFolge(sp, was.index);
+          if (start < was.index) wahl = { art: "t", i: was.i, index: start, id: was.id };
+        }
+      }
+      var karten = quelle(wahl);
+      if (!karten) {
+        letzteWahl = null;
+        TG.Shell.auswahl = null; ziele = [];
+        if (was.art === "t") TG.Shell.hinweis("Diese Kartenfolge ist ungültig – nötig sind absteigende Ränge und abwechselnde Farben.", true);
+        MOD.zeichne();
+        return;
+      }
+      letzteWahl = {
+        art: wahl.art, i: wahl.i, index: wahl.index, id: wahl.id,
+        clickedIndex: was.art === "t" ? was.index : undefined,
+        clickedId: was.id,
+        expanded: wahl.index !== was.index
+      };
+      TG.Shell.auswahl = wahl;
+      ziele = MOD.zieleFuer(wahl);
       MOD.zeichne();
-      TG.Shell.hinweis(ziele.length ? "Ziel wählen." : "Für diese Karte ist kein Platz frei.", !ziele.length);
+      TG.Shell.hinweis(ziele.length ? "Ziel wählen." : "Für diese Auswahl ist kein Platz frei.", !ziele.length);
+    },
+
+    /* Beim Ziehen wird die ganze gültige Folge unter der gegriffenen Karte
+       angehoben – nicht nur die eine Karte. Die Shell baut daraus den
+       gestapelten Geist; Einzelkarten bleiben beim bisherigen Verhalten. */
+    ziehfolge: function (was) {
+      if (!z || !was || was.art !== "t") return null;
+      var sp = z.t[was.i];
+      if (!sp || was.index < 0 || was.index >= sp.length) return null;
+      var aus = TG.Shell.auswahl;
+      /* Ist die offene Karte bereits als Einzelkarte gewählt, nicht wieder
+         zur ganzen Folge ausweiten. */
+      var einzeln = aus && aus.art === "t" && aus.i === was.i &&
+        aus.id !== undefined && was.id !== undefined && Number(aus.id) === Number(was.id) &&
+        aus.index === sp.length - 1;
+      var start = was.index;
+      if (!einzeln && was.index === sp.length - 1) start = startDerFolge(sp, was.index);
+      var karten = sp.slice(start);
+      if (karten.length < 2 || !folgeFrei(karten)) return null;
+      var feld = document.querySelector('.spalte[data-zone="t:' + was.i + '"]');
+      if (!feld) return null;
+      var elemente = [];
+      karten.forEach(function (k) {
+        var el = feld.querySelector('.karte[data-id="' + k.id + '"]');
+        if (el) elemente.push(el);
+      });
+      if (elemente.length !== karten.length) return null;
+      var zielWas = start === was.index ? was : { art: "t", i: was.i, index: start, id: was.id };
+      return { was: zielWas, elemente: elemente };
     },
 
     zieleFuer: function (was) {
@@ -222,6 +276,7 @@
       z.zuege++;
       TG.Shell.auswahl = null;
       ziele = [];
+      letzteWahl = null;
       var vorher = K.positionen();
       MOD.zeichne();
       K.bewege(vorher);
@@ -230,13 +285,42 @@
       return true;
     },
 
-    zoneKlick: function () {
+    zoneKlick: function (zone) {
+      /* Erneutes Antippen derselben offenen Karte wechselt zwischen ganzer
+         Folge und Einzelkarte. */
+      if (zone === "" && letzteWahl && letzteWahl.art === "t" && z) {
+        var sp = z.t[letzteWahl.i];
+        var k = letzteWahl.clickedIndex;
+        if (sp && k === sp.length - 1) {
+          var start = letzteWahl.expanded ? k : startDerFolge(sp, k);
+          if (start < k || letzteWahl.expanded) {
+            var wahl = { art: "t", i: letzteWahl.i, index: start, id: letzteWahl.clickedId };
+            if (quelle(wahl)) {
+              letzteWahl = {
+                art: "t", i: wahl.i, index: wahl.index, id: wahl.id,
+                clickedIndex: k, clickedId: letzteWahl.clickedId,
+                expanded: start < k
+              };
+              TG.Shell.auswahl = wahl;
+              ziele = MOD.zieleFuer(wahl);
+              MOD.zeichne();
+              TG.Shell.hinweis(ziele.length ? "Ziel wählen." : "Für diese Auswahl ist kein Platz frei.", !ziele.length);
+              return;
+            }
+          }
+        }
+      }
+      letzteWahl = null;
       TG.Shell.auswahl = null; ziele = []; MOD.zeichne();
     },
 
     doppelklick: function (was) {
       var ks = quelle(was);
-      if (!ks || ks.length !== 1 || ks[0].id !== was.id || !ablagePasst(ks[0])) return false;
+      if (!ks || ks.length !== 1 || ks[0].id !== was.id || !ablagePasst(ks[0])) {
+        /* Kein Ablagezug: zweiter schneller Klick wählt die Karte bzw. Folge. */
+        MOD.waehlen(was);
+        return false;
+      }
       return MOD.ablegen(was, "f:" + ks[0].f);
     },
 
@@ -357,6 +441,20 @@
     return null;
   }
 
+  /* Längste gültige Folge, die an der Karte an Index ende endet. */
+  function startDerFolge(spalte, ende) {
+    if (!spalte || ende < 0 || ende >= spalte.length || !spalte[ende].offen) return ende;
+    var start = ende;
+    while (start > 0) {
+      var vor = spalte[start - 1], da = spalte[start];
+      if (!vor.offen || !da.offen) break;
+      if (da.r !== vor.r - 1) break;
+      if (K.rot(da) === K.rot(vor)) break;
+      start--;
+    }
+    return start;
+  }
+
   function folgeFrei(folge) {
     for (var i = 0; i < folge.length; i++) {
       if (!folge[i].offen) return false;
@@ -377,6 +475,7 @@
   }
 
   function tableauPasst(karten, t) {
+    if (!karten || !karten.length || !folgeFrei(karten)) return false;
     var s = z.t[t];
     var k = karten[0];
     if (!s.length) return true;
