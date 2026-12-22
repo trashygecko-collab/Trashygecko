@@ -627,6 +627,8 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 		return out
 	case "ssp":
 		return []mpKandidat{k("waehlen", map[string]any{"wahl": "schere"})}
+	case "kopfoderzahl":
+		return []mpKandidat{k("modus", map[string]any{"modus": "kopf"})}
 	case "quizshow":
 		// Eine Antwort zählt als Zug – richtig oder falsch entscheidet der
 		// Server, sichtbar wird beides (antwort + Punkte).

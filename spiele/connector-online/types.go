@@ -313,6 +313,7 @@ type Room struct {
 	Mal             *Malbrett              // gemeinsame Zeichenfläche
 	Galgen          *GalgenGame            // Galgenmännchen
 	SSP             *SSPGame               // Schere, Stein, Papier (Duell, 2 Plätze)
+	KopfOderZahl    *KopfOderZahlGame      // Kopf oder Zahl (drei Modi, 2 Plätze)
 	Doodle          *DoodleGame            // Doodle Jump (Höhenrennen online)
 	Quiz            *QuizGame              // Scherzshow (humorvolles Quiz)
 	Bingo           *BingoGame             // Bingo

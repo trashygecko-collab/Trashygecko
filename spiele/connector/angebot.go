@@ -162,6 +162,10 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.SSP; g != nil {
 			return g.Status, true
 		}
+	case "kopfoderzahl":
+		if g := r.KopfOderZahl; g != nil {
+			return g.Status, true
+		}
 	case "doodlejump":
 		if g := r.Doodle; g != nil {
 			return g.Status, true

@@ -2845,6 +2845,7 @@ let currentEinsxeinsGame=null;
 let currentSechsundsechzigGame=null;
 let currentGalgenGame=null;
 let currentSSPGame=null;
+let currentKopfOderZahlGame=null;
 let currentBingoGame=null;
 let currentWortsucheGame=null;
 let currentDominoGame=null;
@@ -3036,7 +3037,7 @@ const SPIEL_ABFRAGEN={
  schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  poker:()=>BRUECKE_POKER.refresh(),
  uno:()=>BRUECKE_UNO.refresh(), romme:()=>BRUECKE_ROMME.refresh(), skat:()=>BRUECKE_SKAT.refresh(), watten:()=>BRUECKE_WATTEN.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
- einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen, ssp:()=>BRUECKE_SSP.refresh(),
+ einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen, ssp:()=>BRUECKE_SSP.refresh(), kopfoderzahl:()=>BRUECKE_KOPFODERZAHL.refresh(),
  bingo:()=>BRUECKE_BINGO.refresh(), wortsuche:refreshWortsuche, domino:()=>BRUECKE_DOMINO.refresh(),
  schlangen:refreshSchlangen, pig:()=>BRUECKE_PIG.refresh(), ferkelspiel:()=>BRUECKE_FERKEL.refresh(), zehntausend:()=>BRUECKE_ZEHNTAUSEND.refresh(), gaensespiel:()=>BRUECKE_GAENSE.refresh(),
  doodlejump:()=>BRUECKE_DOODLE.refresh(), risiko:refreshRisiko,
@@ -3128,6 +3129,7 @@ function gameStateFor(gameId){
  if(gameId==="sechsundsechzig")return currentSechsundsechzigGame;
  if(gameId==="galgen")return currentGalgenGame;
  if(gameId==="ssp")return currentSSPGame;
+ if(gameId==="kopfoderzahl")return currentKopfOderZahlGame;
  if(gameId==="bingo")return currentBingoGame;
  if(gameId==="wortsuche")return currentWortsucheGame;
  if(gameId==="domino")return currentDominoGame;
@@ -4936,6 +4938,53 @@ const BRUECKE_SSP = TGBruecke.anmelden({
  },
  lobbyStatus: (game, ich, liste) => "Schere, Stein, Papier: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 2 Plätzen belegt.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("ssp", ich)
+});
+
+/* Kopf oder Zahl über die generische Brücke: Stand über aktion("stand"),
+   Absichten als kopfoderzahl:modus, :werfen, :orakel und :neu. Der Server
+   erzeugt Münze, Würfel und Orakel-Antwort selbst; genau zwei menschliche
+   Sitze, kein Zuschauerplatz. */
+const BRUECKE_KOPFODERZAHL = TGBruecke.anmelden({
+ id: "kopfoderzahl", api: "/api/kopfoderzahl", spielName: "KopfOderZahl", praefix: "kopfoderzahl", statusId: "kopfoderzahl",
+ spieler: game => (Array.isArray(game.spieler) ? game.spieler : []),
+ takt: { spiel: 1000 },
+ aktionen: {
+  modus: { aktion: "modus", daten: d => ({ modus: String(d.modus || "") }) },
+  werfen: "werfen",
+  orakel: { aktion: "orakel", daten: d => ({ frage: String(d.frage || "") }) },
+  neu: "neu"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ stand: game => { currentKopfOderZahlGame = game; return game; },
+ ohneStand: () => {
+  let offen = false;
+  try { const spiel = apiImRahmen(); if (spiel && spiel.name === "KopfOderZahl") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
+  if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  return {
+   text: "Kopf oder Zahl: noch kein Tisch im Raum – genau 2 Spieler.",
+   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_KOPFODERZAHL.senden("create", spielEinstellungen("kopfoderzahl")) }]
+  };
+ },
+ status: (game, ich, liste) => {
+  const s = (Array.isArray(game.spieler) && game.spieler.length) ? game.spieler : liste;
+  if (game.status === "active") {
+   const modusName = game.modus === "kopf" ? "Kopf oder Zahl" : (game.modus === "hoch" ? "Hoch oder Tief" : (game.modus === "orakel" ? "Orakel" : ""));
+   if (!modusName) return "Kopf oder Zahl – " + s.map(p => p.name).join(" und ") + " wählen einen Modus.";
+   if (game.phase === "bereit") {
+    if (game.modus === "kopf") return "Kopf oder Zahl – die Münze wird geworfen.";
+    if (game.modus === "hoch") return "Hoch oder Tief – der Würfel wird geworfen.";
+    return "Orakel – eine Frage wird gestellt.";
+   }
+   return "Kopf oder Zahl – " + modusName + ": " + (game.ergebnis && game.ergebnis.text ? game.ergebnis.text : "Ergebnis da.");
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  return [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("kopfoderzahl"), null, "online") }];
+ },
+ lobbyStatus: (game, ich, liste) => "Kopf oder Zahl: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 2 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("kopfoderzahl", ich)
 });
 
 /* Skat über die generische Brücke: Stand über aktion("stand"), Absichten als

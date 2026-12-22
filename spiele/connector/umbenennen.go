@@ -379,6 +379,9 @@ func (r *Room) spielerUmbenennen(id, neu string) {
 	if g := r.SSP; g != nil {
 		benenne(g.Spieler, id, neu, func(p *SSPSpieler) string { return p.ID }, func(p *SSPSpieler) *string { return &p.Name })
 	}
+	if g := r.KopfOderZahl; g != nil {
+		benenne(g.Spieler, id, neu, func(p *KopfOderZahlSpieler) string { return p.ID }, func(p *KopfOderZahlSpieler) *string { return &p.Name })
+	}
 	if g := r.Doodle; g != nil {
 		benenne(g.Spieler, id, neu, func(p *DoodleSpieler) string { return p.ID }, func(p *DoodleSpieler) *string { return &p.Name })
 	}
