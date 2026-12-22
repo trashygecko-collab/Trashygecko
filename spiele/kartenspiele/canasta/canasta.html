@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08120f">
+<title>Canasta – TrashyGecko</title>
+<link rel="stylesheet" href="../../schrift.css">
+<script src="../../stil.js"></script>
+<link rel="stylesheet" href="canasta.css?v=1">
+</head>
+<body>
+<main id="app" class="zeigt-start">
+  <header class="topLeiste">
+    <div class="titelBlock">
+      <span class="titel">CANASTA</span>
+      <span class="kopfInfo" id="kopfInfo">Partnerspiel mit 108 Karten</span>
+    </div>
+    <div class="topAktionen">
+      <button type="button" id="btnRegeln">? Regeln</button>
+      <button type="button" id="btnStart" hidden>Startseite</button>
+    </div>
+  </header>
+
+  <section id="start" aria-labelledby="startTitel">
+    <div class="startText">
+      <p class="marke">TrashyGecko · Kartenspiel</p>
+      <h1 class="logo" id="startTitel">Canasta</h1>
+      <p class="unter">Figuren sammeln. Canastas bauen. Gemeinsam mit dem Partner gewinnen.</p>
+      <p class="intro">Du spielst mit einem Partner gegen ein gegnerisches Paar. Ziehe eine Karte, lege gleiche Zahlenkarten aus, sammle sieben Karten zu einer Canasta und wirf zum Schluss eine Karte ab. Wer zuerst alle Handkarten los ist, bringt dem Team Punkte.</p>
+      <div class="vorschau" id="vorschau" aria-hidden="true"></div>
+      <ul class="infos">
+        <li><b>108</b>Karten</li>
+        <li><b>11</b>auf der Hand</li>
+        <li><b>7</b>Karten je Canasta</li>
+      </ul>
+      <ul class="kurzRegeln">
+        <li><b>Figur:</b> 3 bis 7 gleiche Zahlenkarten. 2en und Joker sind Wild (höchstens 3, mindestens 2 natürliche Karten).</li>
+        <li><b>Canasta:</b> sieben Karten einer Figur – natürlich 500 Punkte, gemischt 300.</li>
+        <li><b>Eröffnung:</b> die erste eigene Figur des Teams braucht je nach Punktestand 15 bis 150 Punkte.</li>
+        <li><b>Ablage:</b> nehmen, wenn die obere Karte zu zwei gleichen Karten auf der Hand passt – sie muss dann in einer neuen Figur ausgelegt werden.</li>
+      </ul>
+    </div>
+
+    <div class="startSeite">
+      <div class="kasten lokalKasten">
+        <h2>Schwierigkeit der Computer</h2>
+        <div class="wahlReihe" id="wahlStufe" role="group" aria-label="Schwierigkeit">
+          <button type="button" class="wahl" data-stufe="leicht">Leicht</button>
+          <button type="button" class="wahl aktiv" data-stufe="mittel">Mittel</button>
+          <button type="button" class="wahl" data-stufe="schwer">Schwer</button>
+        </div>
+        <p class="klein" id="stufeText">Mittel: plant die Eröffnung, nimmt die Ablage wenn erlaubt und legt passende Karten an.</p>
+      </div>
+
+      <div class="kasten lokalKasten">
+        <h2>Spielziel</h2>
+        <div class="wahlReihe" id="wahlZiel" role="group" aria-label="Spielziel">
+          <button type="button" class="wahl" data-ziel="3000">3000</button>
+          <button type="button" class="wahl aktiv" data-ziel="5000">5000</button>
+          <button type="button" class="wahl" data-ziel="10000">10000</button>
+        </div>
+        <p class="klein">Die Partie endet, sobald ein Team nach einer Runde die Zielpunktzahl erreicht hat.</p>
+      </div>
+
+      <div class="kasten onlineKasten" id="onlineBereich" hidden>
+        <h2>Online-Tisch</h2>
+        <div class="onlineText" id="onlineText"></div>
+        <div class="onlineKnoepfe" id="onlineKnoepfe"></div>
+      </div>
+
+      <div data-tg-start-stil></div>
+
+      <div class="startAktionen">
+        <button type="button" id="startKnopf" class="hauptKnopf">SPIEL STARTEN</button>
+        <button type="button" id="startRegeln" class="zweitKnopf">Spielregeln ansehen</button>
+      </div>
+      <p class="fussnote" id="fussnote">Lokal am Gerät · Team A: du und Ben · Team B: Mia und Lea · Regeln jederzeit über „? Regeln“</p>
+    </div>
+  </section>
+
+  <section id="spiel" hidden aria-label="Canasta-Tisch">
+    <div id="gegnerReihe" aria-label="Mitspieler"></div>
+    <div id="tischBereich">
+      <div id="tischMitte">
+        <div class="stapelBlock">
+          <button type="button" id="ziehStapel" class="stapel" aria-label="Karte vom Nachziehstapel ziehen"></button>
+          <span class="stapelText">Nachziehstapel <b id="stapelZahl">0</b></span>
+        </div>
+        <div class="stapelBlock">
+          <button type="button" id="ablageStapel" class="ablage" aria-label="Ablagestapel nehmen"></button>
+          <span class="stapelText">Ablage <b id="ablageZahl">0</b></span>
+        </div>
+      </div>
+      <div id="tischFiguren" aria-label="Figuren auf dem Tisch"></div>
+      <div id="entwurfBereich" hidden></div>
+    </div>
+    <div id="eigenerBereich">
+      <div class="handKopf"><b id="handName">Du</b><span id="handInfo"></span></div>
+      <div id="handReihe" aria-label="Deine Handkarten"></div>
+    </div>
+    <div id="aktionen">
+      <div id="aktionsKnoepfe"></div>
+      <p id="hinweis" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+
+<div class="dialog" id="regelnDialog" hidden>
+  <div class="blatt regelnBlatt" role="dialog" aria-modal="true" aria-labelledby="regelnTitel">
+    <h2 id="regelnTitel">Canasta – Spielregeln</h2>
+    <p class="blattHinweis">Klassisches Canasta zu viert · zwei Partner (Sitze 1 und 3) gegen zwei Partner (Sitze 2 und 4) · 2 Kartenspiele + 4 Joker = 108 Karten · 11 Handkarten</p>
+
+    <h3>Ziel</h3>
+    <p>Jedes Team versucht, in seinen ausgelegten Figuren und Boni möglichst viele Punkte zu sammeln und die Handkarten loszuwerden. Wer zuerst alle Handkarten abgelegt hat, beendet die Runde und bringt dem Team Extrapunkte. Nach mehreren Runden gewinnt das Team, das die Zielpunktzahl erreicht und am Ende die meisten Gesamtpunkte hat.</p>
+
+    <h3>Karten und Werte</h3>
+    <ul>
+      <li>Joker zählt 50 Punkte, Ass und 2 zählen 20, Bube/Dame/König 10, Zahlenkarten ihren Wert, schwarze Dreien 5.</li>
+      <li><b>Wild:</b> 2en und Joker ersetzen jede Zahlenkarte. <b>Rote Dreien</b> (Herz, Karo) werden offen auf den Tisch gelegt und nicht ausgelegt: 100 Punkte je Drei, 800 für alle vier – Minuspunkte, wenn das Team am Rundenende keine ausgelegte Figur hat. Schwarze Dreien (Pik, Kreuz) werden weder ausgelegt noch besonders gezählt.</li>
+    </ul>
+
+    <h3>Figuren und Canastas</h3>
+    <ul>
+      <li><b>Figur:</b> 3 bis 7 Karten mit dem gleichen Zahlenwert, z. B. 7♥ 7♦ 7♠. Mindestens 2 natürliche Karten, höchstens 3 Wild. Dreien sind nicht meldbar.</li>
+      <li><b>Canasta:</b> eine Figur aus 7 Karten. Ohne Wild (natürlich) zählt sie 500 Punkte, mit Wild (gemischt) 300 Punkte.</li>
+      <li>An jede Figur auf dem Tisch – auch an Figuren der Gegner – darf angelegt werden, solange sie noch keine 7 Karten hat. Angelegt werden nur gleiche natürliche Zahlenkarten (keine 2, kein Joker).</li>
+    </ul>
+
+    <h3>Der Zug</h3>
+    <ol>
+      <li><b>Aufnehmen:</b> Ziehe eine Karte vom verdeckten Nachziehstapel oder nimm die ganze offene Ablage. Die Ablage darfst du nur nehmen, wenn die obere Karte keine 2, kein Joker und keine Drei ist und du zwei gleiche natürliche Karten dieser Zahl auf der Hand hast. Die aufgenommene Karte musst du im selben Zug in einer <b>neuen</b> Figur auslegen; die übrigen Karten der Ablage kommen auf deine Hand. Ziehst du eine rote Drei, kommt sie offen auf den Tisch und du ziehst eine Ersatzkarte.</li>
+      <li><b>Auslegen und anlegen:</b> Lege beliebig viele neue Figuren aus und hänge passende Karten an Figuren auf dem Tisch an.</li>
+      <li><b>Abwerfen:</b> Wirf zum Schluss genau eine Karte auf die Ablage. Eine Karte musst du immer fürs Ablegen übrig behalten; mit der letzten Karte gehst du aus.</li>
+    </ol>
+
+    <h3>Eröffnung</h3>
+    <p>Das erste Mal darf ein Team nur Figuren auslegen, die zusammen den Eröffnungsbedarf erreichen. Bis dahin werden neue Figuren nur vorgemerkt; anlegen darfst du erst nach der Eröffnung. Der Bedarf hängt vom Punktestand des Teams ab:</p>
+    <ul>
+      <li>unter 0 Punkte: <b>15</b></li>
+      <li>0 bis 1495: <b>50</b></li>
+      <li>1500 bis 2995: <b>90</b></li>
+      <li>3000 bis 4995: <b>120</b></li>
+      <li>ab 5000: <b>150</b></li>
+    </ul>
+
+    <h3>Rundenende und Wertung</h3>
+    <p>Die Runde endet, sobald jemand seine letzte Karte abwirft (<b>ausgehen</b>: +100 Punkte; verdeckt +200, wenn das Team vor dem Zug noch nicht eröffnet hatte und keine Ablage genommen wurde). Ist zu Beginn eines Zuges der Nachziehstapel leer, endet die Runde ohne Ausgehen. Abgerechnet wird je Team:</p>
+    <ul>
+      <li>Punkte aller ausgelegten Figuren des Teams, dazu 500 für jede natürliche und 300 für jede gemischte Canasta.</li>
+      <li>Rote Dreien: 100 je Drei, 800 für alle vier (minus, wenn das Team keine Figur ausgelegt hat).</li>
+      <li>Ausgehen: +100 bzw. +200 für das Team des Spielers, der ausgegangen ist.</li>
+      <li>Abzug: alle Karten auf den Händen beider Teammitglieder zählen Minuspunkte.</li>
+    </ul>
+    <p>Wer ausgeht, beginnt die nächste Runde. Nach jeder Runde wird geprüft, ob ein Team die Zielpunktzahl erreicht hat; dann endet die Partie, und das Team mit den meisten Gesamtpunkten gewinnt. Bei Gleichstand teilen sich beide Teams den Sieg.</p>
+
+    <h3>Bedienung</h3>
+    <p>Tippe Handkarten an. Drei oder mehr passende Karten bilden eine neue Figur; „Figur auslegen“ legt sie auf den Tisch. Bei genau einer ausgewählten Karte erscheinen an passenden Figuren die Knöpfe „Hier anlegen“; „Karte ablegen“ wirft die Karte ab. Die vorgemerkte Eröffnung kannst du zurücknehmen, solange der Bedarf nicht erreicht ist. „? Regeln“ öffnet dieses Blatt jederzeit.</p>
+
+    <div class="blattKnoepfe">
+      <button type="button" id="regelnZu" class="hauptKnopf">Verstanden</button>
+    </div>
+  </div>
+</div>
+
+<div class="dialog" id="dialog" hidden>
+  <div class="blatt" id="dialogBlatt" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="regeln.js"></script>
+<script src="bot.js"></script>
+<script src="spiel.js?v=1"></script>
+<script src="../../zurueck.js" data-ziel=".topLeiste" data-vor=".topAktionen"></script>
+</body>
+</html>

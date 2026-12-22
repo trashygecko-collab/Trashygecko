@@ -1,0 +1,689 @@
+/* Watten – Gestaltung für alle drei zentralen Stile (Basis: Canasta-Blatt).
+   Die Wahl kommt ausschließlich aus spiele/stil.js (html[data-stil]).
+   Kartenflächen bleiben in allen Stilen hell und kontrastreich. */
+
+:root {
+  --bg1: #123c2f; --bg2: #08120f; --leiste: #07110d; --panel: #0e2a22; --panel2: #14392d;
+  --text: #f2ead8; --muted: #a9c3b6; --gold: #e8cd8e; --gold-hell: #f6e7c2;
+  --rand: #d9bc7c66; --rand2: #d9bc7c33; --schatten: #00000088;
+  --tisch: #0b2a22; --tisch2: #123a2f; --akzent: #ffce54; --gefahr: #ff7b7b; --ok: #7ee2a8;
+  --karte: #fffaf0; --karte2: #f3e4c7; --karte-rand: #d4c2a0; --karte-tinte: #1a1c20;
+  --k-rot: #b3122a; --k-schwarz: #181a1f; --k-joker: #6d2c8f;
+  --knopf-text: #20160a; --r-beleg: #ffce54;
+  --r-bg: repeating-linear-gradient(135deg, #0f3b30 0 7px, #174d3d 7px 14px);
+  --r-rand: #c9a95f; --r-logo: #f0d489; --r-linie: #ffffff26;
+  --radius: 12px; --radius-karte: 9px;
+  --suit-red: var(--k-rot); --suit-black: var(--k-schwarz);
+}
+html[data-stil="maedchen"] {
+  --bg1: #ffd7ea; --bg2: #f7a6d4; --leiste: #ffe9f4; --panel: #fff4fa; --panel2: #ffe3f1;
+  --text: #4a1436; --muted: #8a4a6c; --gold: #8f2450; --gold-hell: #5b2340;
+  --rand: #ef7aa877; --rand2: #ef7aa855; --schatten: #8f245044;
+  --tisch: #ffd9ea; --tisch2: #ffc2df; --akzent: #e0407f; --gefahr: #b3123f; --ok: #1f8f6a;
+  --karte: #fffafc; --karte2: #ffe8f3; --karte-rand: #f0a8c8; --karte-tinte: #3b142c;
+  --k-rot: #c91845; --k-schwarz: #3a2440; --k-joker: #8f2450;
+  --knopf-text: #3a0f24; --r-beleg: #ff9ec4;
+  --r-bg: repeating-linear-gradient(45deg, #ff9dc6 0 8px, #ffc3dc 8px 16px);
+  --r-rand: #ef7aa8; --r-logo: #a11e57; --r-linie: #ffffffaa;
+  --radius: 16px; --radius-karte: 12px;
+}
+html[data-stil="buben"] {
+  --bg1: #1b1d21; --bg2: #06070a; --leiste: #0a0b0d; --panel: #131519; --panel2: #1b1e23;
+  --text: #e6e3df; --muted: #9aa0a8; --gold: #c9a227; --gold-hell: #f0d489;
+  --rand: #c9a22755; --rand2: #c9a22733; --schatten: #000000cc;
+  --tisch: #121418; --tisch2: #1b1e23; --akzent: #d92b35; --gefahr: #ff5a5a; --ok: #8fb8a0;
+  --karte: #f4efe6; --karte2: #e5dccb; --karte-rand: #9e8d6b; --karte-tinte: #14161a;
+  --k-rot: #a3121d; --k-schwarz: #0c0e11; --k-joker: #6b5410;
+  --knopf-text: #1c1303; --r-beleg: #e0242f;
+  --r-bg: repeating-linear-gradient(135deg, #111317 0 6px, #1f2228 6px 12px);
+  --r-rand: #c9a227; --r-logo: #e8cd8e; --r-linie: #c9a22744;
+  --radius: 6px; --radius-karte: 5px;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  overflow: hidden;
+  background: radial-gradient(circle 900px at 50% -10%, var(--bg1), var(--bg2) 64%);
+  color: var(--text);
+  font-family: var(--tg-schrift, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+button { font: inherit; color: inherit; }
+button:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+
+#app {
+  position: relative; height: 100dvh; max-width: 1160px; margin: auto;
+  display: flex; flex-direction: column; overflow: hidden;
+  border: 1px solid var(--rand); background: var(--bg2);
+  box-shadow: 0 16px 48px var(--schatten);
+}
+#app:fullscreen { max-width: none; width: 100vw; height: 100vh; border: 0; }
+
+/* --------------------------------------------------------------- Kopf */
+.topLeiste {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+  min-height: 46px; padding: 6px 10px;
+  background: linear-gradient(var(--bg1), var(--bg2));
+  border-bottom: 1px solid var(--rand2); z-index: 6;
+}
+.titelBlock { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex: 1; overflow: hidden; }
+.titel { font-size: 15px; font-weight: 800; letter-spacing: .22em; color: var(--gold-hell); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+.kopfInfo { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.topAktionen { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.topAktionen button {
+  font-size: 12px; padding: 7px 11px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--rand); background: var(--panel); color: var(--gold-hell);
+}
+.topAktionen button:hover { filter: brightness(1.08); }
+
+/* ---------------------------------------------------------- Startseite */
+#start {
+  display: none; flex: 1 1 auto; min-height: 0; overflow: auto;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr);
+  gap: clamp(12px, 2.4vw, 28px);
+  padding: clamp(14px, 2.6vh, 26px) clamp(14px, 3vw, 32px);
+  background: radial-gradient(120% 90% at 40% -10%, var(--bg1), var(--bg2) 66%);
+}
+#app.zeigt-start #start { display: grid; }
+.startText { display: flex; flex-direction: column; justify-content: center; gap: clamp(7px, 1.3vh, 12px); min-width: 0; }
+.marke { margin: 0; font-size: 10px; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
+.logo {
+  margin: 0; font-size: clamp(48px, 10vh, 92px); line-height: .88; letter-spacing: .02em;
+  color: var(--gold-hell); font-weight: 800;
+  text-shadow: 0 3px 0 var(--schatten), 0 0 26px color-mix(in srgb, var(--akzent) 45%, transparent);
+}
+html[data-stil="maedchen"] .logo { color: #7b2050; text-shadow: 0 2px 0 #ffffffcc, 0 8px 18px #c25a8e55; }
+html[data-stil="buben"] .logo { color: #f0d489; text-shadow: 0 3px 0 #000, 0 0 24px #b3121f88; letter-spacing: .08em; }
+.unter { margin: 0; font-size: clamp(13px, 1.8vh, 16px); color: var(--gold); letter-spacing: .03em; }
+.intro { margin: 0; max-width: 48ch; font-size: clamp(12px, 1.65vh, 15px); line-height: 1.48; color: var(--text); }
+.infos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.infos li {
+  padding: 5px 9px; border-radius: 8px; background: var(--panel); border: 1px solid var(--rand2);
+  font-size: 10.5px; color: var(--muted);
+}
+.infos b { display: block; font-size: 15px; color: var(--gold-hell); font-weight: 800; }
+.kurzRegeln { margin: 2px 0 0; padding-left: 18px; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+.kurzRegeln li { margin-bottom: 2px; }
+.kurzRegeln b { color: var(--gold-hell); font-weight: 650; }
+
+.startSeite { display: flex; flex-direction: column; justify-content: center; gap: 9px; min-width: 0; }
+.vorschau { position: relative; height: clamp(110px, 19vh, 176px); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.vorschau .karte { position: absolute; width: clamp(68px, 10.5vh, 98px); pointer-events: none; box-shadow: 0 10px 24px var(--schatten); }
+.vorschau .karte:nth-child(1) { transform: rotate(-13deg) translate(-48px, 8px); }
+.vorschau .karte:nth-child(2) { transform: translateY(-5px); z-index: 2; }
+.vorschau .karte:nth-child(3) { transform: rotate(13deg) translate(48px, 8px); }
+
+.kasten {
+  padding: 8px 10px; border-radius: var(--radius);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  border: 1px solid var(--rand2); flex: 0 0 auto;
+}
+.kasten h2 { margin: 0 0 6px; font-size: 10px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.zeile { display: flex; flex-direction: column; align-items: stretch; gap: 5px; font-size: 11.5px; color: var(--text); }
+.klein { margin: 6px 0 0; font-size: 11px; line-height: 1.4; color: var(--muted); }
+.wahlReihe { display: flex; gap: 5px; flex-wrap: nowrap; width: 100%; }
+.wahlReihe .wahl { flex: 1 1 0; min-width: 44px; }
+.wahl {
+  padding: 8px 8px; border-radius: 8px; border: 1px solid var(--rand2); background: var(--panel);
+  color: var(--muted); font-size: 12px; cursor: pointer; text-align: center; line-height: 1.2;
+}
+.wahl.aktiv {
+  border-color: var(--gold); color: var(--gold-hell); font-weight: 700;
+  background: color-mix(in srgb, var(--gold) 15%, var(--panel));
+}
+html[data-stil="buben"] .wahl.aktiv { border-color: var(--akzent); background: #2a1215; color: var(--gold-hell); }
+.wahl:hover { border-color: var(--rand); }
+.startAktionen { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 2px; }
+.hauptKnopf, .zweitKnopf, .knopf {
+  border-radius: 9px; cursor: pointer; font-size: 13px; font-weight: 700; padding: 10px 16px;
+  border: 1px solid var(--rand); background: var(--panel); color: var(--gold-hell);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-align: center;
+}
+.hauptKnopf {
+  padding: 12px 22px; font-size: clamp(14px, 1.8vh, 16px); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--knopf-text); background: linear-gradient(180deg, var(--gold-hell), var(--gold));
+  border-color: var(--gold-hell); box-shadow: 0 4px 0 var(--schatten);
+}
+html[data-stil="maedchen"] .hauptKnopf,
+html[data-stil="maedchen"] #aktionsKnoepfe .knopf.haupt,
+html[data-stil="maedchen"] .figurAktionen .knopf.haupt {
+  background: linear-gradient(180deg, #ffe3ef, #ffa6ca); color: #3a0f24; border-color: #e36a9e;
+  box-shadow: 0 3px 0 #c95b8d;
+}
+html[data-stil="buben"] .hauptKnopf {
+  background: linear-gradient(180deg, #b5262c, #7d0d14); color: #fff3df; border-color: #e0242f;
+  letter-spacing: .12em;
+}
+html[data-stil="buben"] .figurAktionen .knopf.haupt {
+  background: linear-gradient(180deg, #b5262c, #7d0d14); color: #fff3df; border-color: #e0242f;
+}
+.hauptKnopf:active:not(:disabled), .zweitKnopf:active:not(:disabled), .knopf:active:not(:disabled) { transform: translateY(1px); }
+.hauptKnopf:disabled, .zweitKnopf:disabled, .knopf:disabled { opacity: .42; cursor: not-allowed; filter: saturate(.6); transform: none; }
+.zweitKnopf { background: transparent; color: var(--gold-hell); font-weight: 500; }
+.zweitKnopf:hover { background: color-mix(in srgb, var(--gold) 12%, transparent); }
+.fussnote { margin: 0; font-size: 10.5px; line-height: 1.4; color: var(--muted); }
+
+/* ---------------------------------------------------------------- Tisch */
+#spiel { display: none; flex: 1 1 auto; min-height: 0; flex-direction: column; background: radial-gradient(90% 70% at 50% 0%, var(--tisch2), var(--tisch) 70%); }
+#app.spielt #spiel { display: flex; }
+
+#gegnerReihe {
+  flex: 0 0 auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;
+  padding: 7px 8px 4px; z-index: 2;
+}
+.gegner {
+  display: flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 90%, transparent); border: 1px solid var(--rand2); min-width: 0;
+}
+.gegner.aktiv { border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--akzent) 55%, transparent); }
+html[data-stil="buben"] .gegner.aktiv { border-color: var(--akzent); box-shadow: 0 0 0 2px #d92b3555; }
+.gegner .gName { font-size: 12px; font-weight: 700; max-width: 11ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gegner .gInfo { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.gegner .gPunkte { font-size: 11px; color: var(--gold); font-weight: 700; white-space: nowrap; }
+.gegner .gBadge {
+  font-size: 8.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  padding: 1px 5px; border-radius: 999px; border: 1px solid var(--rand); color: var(--gold-hell); white-space: nowrap;
+}
+.gegner.aktiv .gBadge { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--panel)); }
+.gegner .miniRuecken { display: flex; }
+.gegner .miniRuecken i {
+  display: block; width: 13px; height: 19px; border-radius: 2px; margin-left: -5px;
+  background: var(--r-bg); border: 1px solid var(--r-rand);
+}
+.gegner .miniRuecken i:first-child { margin-left: 0; }
+
+#tischBereich {
+  flex: 1 1 auto; min-height: 0; overflow: auto; padding: 8px 10px 10px;
+  display: flex; flex-direction: column; gap: 9px; position: relative;
+}
+#tischMitte { flex: 0 0 auto; display: flex; align-items: flex-start; justify-content: center; gap: clamp(16px, 4vw, 42px); padding-top: 2px; }
+.stapelBlock { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.stapel, .ablage {
+  position: relative; display: block; padding: 0; border: 0; background: none; cursor: pointer;
+  width: clamp(54px, 8.4vh, 80px); aspect-ratio: 5/7;
+}
+.stapel .karte, .ablage .karte { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stapel .karte:nth-child(2) { transform: translate(3px, -3px); }
+.stapel .karte:nth-child(3) { transform: translate(6px, -6px); }
+.stapel:not(:disabled):hover .karte:nth-child(3) { transform: translate(8px, -8px); }
+.stapel:disabled, .ablage:disabled { cursor: default; }
+.stapel.ziehbar { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--akzent) 60%, transparent)); }
+.ablage.ziehbar .karte { box-shadow: 0 0 0 2px var(--akzent), 0 8px 18px var(--schatten); }
+.stapelText { font-size: 10.5px; color: var(--muted); text-align: center; line-height: 1.2; }
+.stapelText b { color: var(--gold-hell); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Figuren auf dem Tisch */
+#tischFiguren { display: flex; flex-direction: column; gap: 7px; align-items: stretch; }
+.leerTisch { text-align: center; font-size: 12px; color: var(--muted); padding: 10px 8px; border: 1px dashed var(--rand2); border-radius: var(--radius); }
+.figur {
+  background: color-mix(in srgb, var(--panel) 82%, transparent);
+  border: 1px solid var(--rand2); border-radius: var(--radius); padding: 6px 8px 7px;
+}
+.figur.eigene { border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
+.figur.entwurfFigur { border-style: dashed; border-color: var(--gold); }
+.figur.passt { border-color: var(--akzent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--akzent) 35%, transparent); }
+.figurKopf { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 5px; font-size: 11px; color: var(--muted); }
+.figurKopf b { color: var(--gold-hell); font-weight: 700; }
+.figurKopf .fgArt { color: var(--text); }
+.figurKopf .fgPunkte { color: var(--gold); font-variant-numeric: tabular-nums; }
+.figurKarten { display: flex; align-items: flex-end; gap: 3px; overflow-x: auto; padding: 2px 2px 4px; }
+.figurKarten .karte { width: clamp(34px, 5.2vh, 52px); }
+.figurAktionen { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.figurAktionen .knopf { padding: 6px 10px; font-size: 11.5px; min-height: 32px; border-color: var(--gold); color: var(--gold-hell); }
+.figurAktionen .knopf.haupt { background: linear-gradient(180deg, var(--gold-hell), var(--gold)); color: var(--knopf-text); border-color: var(--gold-hell); }
+#entwurfBereich { flex: 0 0 auto; display: flex; flex-direction: column; gap: 5px; }
+#entwurfBereich .entwurfInfo { font-size: 11.5px; color: var(--gold-hell); font-weight: 600; }
+
+/* Eigene Hand */
+#eigenerBereich {
+  flex: 0 0 auto; z-index: 2; padding: 4px 6px 2px;
+  background: color-mix(in srgb, var(--leiste) 65%, transparent);
+  border-top: 1px solid var(--rand2);
+}
+.handKopf { display: flex; align-items: center; justify-content: center; gap: 4px 8px; flex-wrap: wrap; min-height: 18px; padding: 0 8px; font-size: 11px; color: var(--muted); text-align: center; }
+.handKopf b { color: var(--gold-hell); font-size: 11.5px; }
+#handReihe {
+  display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: flex-end;
+  overflow-x: auto; overflow-y: hidden; min-height: clamp(92px, 17vh, 136px);
+  padding: 17px 12px 6px; gap: 4px;
+}
+#handReihe .karte { width: clamp(52px, 8.6vh, 82px); cursor: pointer; margin-left: 0; transition: transform .13s, box-shadow .13s; }
+#handReihe .karte:first-child { margin-left: auto; }
+#handReihe .karte:last-child { margin-right: auto; }
+#handReihe .karte.waehlbar:hover { transform: translateY(-9px); }
+#handReihe .karte.gewaehlt { transform: translateY(-13px); box-shadow: 0 0 0 3px var(--akzent), 0 12px 22px var(--schatten); }
+#handReihe .karte.nichtwaehlbar { cursor: default; }
+#handReihe .karte.neu { box-shadow: 0 0 0 2px var(--ok), 0 8px 16px var(--schatten); }
+#handReihe .karte.jokerPflicht { box-shadow: 0 0 0 2px var(--gefahr), 0 8px 16px var(--schatten); }
+
+/* Aktionsleiste */
+#aktionen {
+  flex: 0 0 auto; display: flex; flex-direction: column; gap: 5px; align-items: center;
+  padding: 5px 10px 9px; background: var(--leiste); border-top: 1px solid var(--rand2); z-index: 3;
+}
+#aktionsKnoepfe { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+#aktionsKnoepfe .knopf { padding: 9px 14px; font-size: 12.5px; min-height: 38px; }
+#aktionsKnoepfe .knopf.haupt { background: linear-gradient(180deg, var(--gold-hell), var(--gold)); color: var(--knopf-text); border-color: var(--gold-hell); }
+html[data-stil="buben"] #aktionsKnoepfe .knopf.haupt { background: linear-gradient(180deg, #b5262c, #7d0d14); color: #fff3df; border-color: #e0242f; }
+#aktionsKnoepfe .knopf.gefahr { border-color: color-mix(in srgb, var(--gefahr) 70%, transparent); color: var(--gefahr); }
+#aktionsKnoepfe .knopf.leise { background: transparent; box-shadow: none; color: var(--muted); }
+#hinweis { margin: 0; min-height: 17px; font-size: 11.5px; line-height: 1.35; text-align: center; color: var(--muted); max-width: 74ch; }
+#hinweis b { color: var(--gold-hell); }
+#hinweis.fehler { color: var(--gefahr); }
+
+/* ------------------------------------------------------------- Karten */
+.karte {
+  position: relative; display: block; flex: 0 0 auto; aspect-ratio: 5/7;
+  padding: 0; border: 1px solid var(--karte-rand); border-radius: var(--radius-karte);
+  background: linear-gradient(155deg, var(--karte) 0%, var(--karte2) 100%);
+  color: var(--karte-tinte); overflow: hidden; -webkit-appearance: none; appearance: none;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--karte-rand) 75%, #000), 0 6px 12px var(--schatten);
+  container-type: inline-size; isolation: isolate;
+}
+.karte::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 80% at 22% 0%, #ffffff66, #0000 55%), linear-gradient(0deg, #00000010, #0000 42%);
+}
+.karte .k-ecke {
+  position: absolute; display: flex; flex-direction: column; align-items: center; gap: 0;
+  line-height: .92; font-weight: 800; z-index: 3; color: var(--farbe);
+}
+.karte .k-ecke.oben { top: 5%; left: 7%; }
+.karte .k-ecke.unten { bottom: 5%; right: 7%; transform: rotate(180deg); }
+.karte .k-ecke b { font-size: max(10px, 20cqw); letter-spacing: -.03em; }
+.karte .k-ecke span { font-size: max(8px, 17cqw); line-height: 1; }
+.karte .k-mitte {
+  position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1.5cqw; color: var(--farbe);
+}
+.karte .k-mitte b { font-size: max(22px, 40cqw); line-height: .9; font-weight: 800; letter-spacing: -.04em; }
+.karte .k-mitte span { font-size: max(18px, 34cqw); line-height: 1; }
+.karte[data-farbe="herz"], .karte[data-farbe="karo"] { --farbe: var(--suit-red); }
+.karte[data-farbe="pik"], .karte[data-farbe="kreuz"] { --farbe: var(--suit-black); }
+.karte.joker {
+  --farbe: var(--k-joker);
+  background:
+    radial-gradient(circle at 20% 18%, #fff6 0 8%, #0000 9%),
+    radial-gradient(circle at 80% 82%, #fff5 0 7%, #0000 8%),
+    linear-gradient(155deg, var(--karte) 0%, color-mix(in srgb, var(--karte2) 70%, #e8cd8e) 100%);
+}
+.karte.joker .k-mitte { gap: 2cqw; }
+.karte.joker .k-mitte b { font-size: max(7px, 14cqw); letter-spacing: .06em; text-transform: uppercase; }
+.karte.joker .k-mitte span { font-size: max(18px, 34cqw); }
+.karte .k-ecke .jokerWort { font-size: max(6px, 11cqw); letter-spacing: .04em; }
+html[data-stil="maedchen"] .karte {
+  border-radius: var(--radius-karte);
+  border-color: var(--karte-rand);
+  box-shadow: 0 3px 0 #d884a8aa, 0 6px 12px var(--schatten);
+  background:
+    radial-gradient(circle at 18% 16%, #fff8 0 5%, #0000 6%),
+    radial-gradient(circle at 82% 84%, #fff6 0 4%, #0000 5%),
+    linear-gradient(155deg, var(--karte) 0%, var(--karte2) 100%);
+}
+html[data-stil="maedchen"] .karte::before { background: radial-gradient(120% 80% at 22% 0%, #ffffffaa, #0000 55%); }
+html[data-stil="buben"] .karte {
+  border-radius: var(--radius-karte); border-color: var(--karte-rand);
+  box-shadow: inset 0 0 0 1px #ffffff44, 0 3px 0 #5a4a2d, 0 7px 13px var(--schatten);
+  background:
+    linear-gradient(125deg, #ffffff55 0 16%, #0000 16% 80%, #ffffff33 80%),
+    linear-gradient(155deg, var(--karte) 0%, var(--karte2) 100%);
+}
+html[data-stil="buben"] .karte .k-mitte b { text-shadow: 0 1px 0 #ffffff88; }
+
+/* Kartenrückseite */
+.karte.ruecken {
+  --farbe: var(--r-logo); border-color: var(--r-rand);
+  background: var(--r-bg); color: var(--r-logo);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--r-rand) 55%, #000), 0 6px 12px var(--schatten);
+}
+.karte.ruecken::before {
+  inset: 6%; border-radius: calc(var(--radius-karte) - 3px); border: 1px solid var(--r-linie);
+  background: transparent; z-index: 1;
+}
+.karte.ruecken .r-logo {
+  position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: max(13px, 30cqw); letter-spacing: .02em;
+  text-shadow: 0 1px 0 #0008;
+}
+.karte.ruecken .r-klein {
+  position: absolute; z-index: 2; font-size: max(6px, 11cqw); letter-spacing: .12em;
+  top: 9%; left: 0; right: 0; text-align: center; opacity: .8;
+}
+.karte.ruecken .r-klein.unten { top: auto; bottom: 9%; transform: rotate(180deg); }
+
+/* ------------------------------------------------------------ Dialoge */
+.dialog {
+  position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center;
+  padding: 14px; background: #040706d9; backdrop-filter: blur(4px); overflow: auto;
+}
+.blatt {
+  width: min(100%, 520px); max-height: 92dvh; overflow: auto;
+  background: linear-gradient(180deg, var(--panel), var(--leiste));
+  border: 1px solid var(--rand); border-radius: var(--radius); padding: 18px 18px 16px;
+  box-shadow: 0 22px 56px var(--schatten);
+}
+.regelnBlatt { width: min(100%, 620px); }
+.dialog h2 { margin: 0 0 8px; font-size: clamp(19px, 2.6vw, 23px); color: var(--gold-hell); letter-spacing: .03em; }
+.dialog h3 { margin: 13px 0 4px; font-size: 13px; color: var(--gold); }
+.dialog p, .dialog li { font-size: 13px; line-height: 1.5; color: var(--text); margin: 4px 0; }
+.dialog ul { margin: 4px 0; padding-left: 19px; }
+.dialog .blattHinweis { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.blattKnoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+.blattKnoepfe .hauptKnopf { padding: 10px 18px; font-size: 13px; }
+#dialogBlatt .ergebnisText { margin: 0 0 8px; font-size: 13px; line-height: 1.45; }
+.punkteTabelle { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 12px; }
+.punkteTabelle th, .punkteTabelle td { padding: 5px 4px; border-bottom: 1px solid var(--rand2); text-align: left; vertical-align: top; }
+.punkteTabelle th { color: var(--muted); font-weight: 600; font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; }
+.punkteTabelle td.zahl { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.punkteTabelle tr.ich td { color: var(--gold-hell); font-weight: 650; }
+.punkteTabelle tr.sieger td:first-child { color: var(--gold); font-weight: 800; }
+.restZeile { display: flex; flex-wrap: wrap; gap: 3px; }
+.restChip {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 22px; padding: 1px 4px;
+  border-radius: 4px; background: var(--karte); color: var(--karte-tinte); border: 1px solid var(--karte-rand);
+  font-size: 10px; font-weight: 750; line-height: 1.4; white-space: nowrap;
+}
+.restChip.rot { color: var(--suit-red); }
+.restChip.joker { color: var(--k-joker); }
+.restLeer { color: var(--muted); font-size: 11px; }
+
+/* ------------------------------------------------------ Schmale Geräte */
+@media (max-width: 840px) {
+  #start { grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 12px 12px 18px; }
+  .startText { justify-content: flex-start; gap: 6px; }
+  .logo { font-size: clamp(42px, 11vw, 64px); }
+  .vorschau { height: 104px; }
+  .vorschau .karte { width: clamp(58px, 15vw, 78px); }
+  .vorschau .karte:nth-child(1) { transform: rotate(-11deg) translate(-38px, 7px); }
+  .vorschau .karte:nth-child(3) { transform: rotate(11deg) translate(38px, 7px); }
+  .kurzRegeln { font-size: 11px; }
+  .kasten { padding: 7px 8px; }
+  .startSeite { gap: 7px; }
+  .startAktionen .hauptKnopf { flex: 1 1 100%; min-height: 46px; }
+  .topLeiste { min-height: 42px; padding: 5px 8px; gap: 6px; }
+  .kopfInfo { display: none; }
+  .titel { font-size: 13px; letter-spacing: .14em; }
+  .topAktionen { gap: 4px; }
+  .topAktionen button { font-size: 10.5px; padding: 5px 7px; }
+  .topLeiste .tg-zurueck { font-size: 10.5px; padding: 4px 7px; }
+  #gegnerReihe { gap: 4px; padding: 5px 5px 2px; }
+  .gegner { padding: 4px 6px; gap: 5px; flex: 1 1 auto; justify-content: center; }
+  .gegner .gName { font-size: 11px; max-width: 9ch; }
+  .gegner .gInfo, .gegner .gPunkte { font-size: 9.5px; }
+  .gegner .gBadge { font-size: 7.5px; padding: 0 4px; }
+  #tischBereich { padding: 5px 6px 8px; gap: 6px; }
+  #tischMitte { gap: 18px; }
+  .stapel, .ablage { width: clamp(48px, 15vw, 64px); }
+  .stapelText { font-size: 9.5px; }
+  .figur { padding: 5px 6px 6px; }
+  .figurKopf { font-size: 10px; gap: 5px; margin-bottom: 3px; }
+  .figurKarten .karte { width: clamp(32px, 9.4vw, 44px); }
+  .figurAktionen .knopf { min-height: 34px; padding: 6px 9px; font-size: 11px; }
+  #handReihe { min-height: 88px; padding: 19px 8px 5px; gap: 3px; }
+  #handReihe .karte { width: clamp(48px, 14.5vw, 62px); }
+  #aktionen { padding: 4px 7px 7px; }
+  #aktionsKnoepfe .knopf { min-height: 38px; padding: 8px 11px; font-size: 11.5px; }
+  #hinweis { font-size: 10.5px; line-height: 1.3; }
+  .blatt { padding: 15px 13px 13px; }
+  .dialog p, .dialog li { font-size: 12.5px; }
+}
+@media (max-width: 400px) {
+  #handReihe .karte { width: clamp(44px, 14vw, 54px); }
+  .figurKarten .karte { width: clamp(30px, 9vw, 40px); }
+}
+@media (max-height: 640px) and (orientation: landscape) {
+  #start { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 8px 14px; }
+  .vorschau, .kurzRegeln { display: none; }
+  .logo { font-size: clamp(34px, 9vh, 54px); }
+  #handReihe { min-height: 78px; padding-top: 15px; }
+  #handReihe .karte { width: clamp(44px, 12vh, 64px); }
+  .gegner .miniRuecken { display: none; }
+  #tischFiguren { gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* Canasta: Teamabschnitte auf dem Tisch */
+.teamBlock { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--rand2); border-radius: var(--radius); padding: 6px 7px 7px; background: color-mix(in srgb, var(--panel) 55%, transparent); }
+.teamBlock.eigenesTeam { border-color: color-mix(in srgb, var(--gold) 42%, transparent); }
+.teamKopf { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.teamKopf b { color: var(--gold-hell); font-size: 11.5px; }
+.teamKopf .teamPunkte { color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; }
+.teamKopf .teamZusatz { color: var(--muted); font-size: 10.5px; }
+.rot3Reihe { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 10.5px; color: var(--muted); }
+.rot3Chip { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 17px; padding: 0 4px; border-radius: 5px; background: var(--karte); color: var(--k-rot); border: 1px solid var(--karte-rand); font-weight: 700; font-size: 10.5px; }
+.teamLeer { font-size: 11px; color: var(--muted); padding: 3px 2px; }
+.fgMarke { font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold-hell); letter-spacing: .03em; }
+.fgMarke.gemischt { border-color: var(--rand); color: var(--muted); }
+
+.ergebnisHands { display: flex; flex-direction: column; gap: 3px; margin: 2px 0 6px; }
+.handZeile { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 11.5px; }
+.handZeile b { color: var(--gold-hell); min-width: 5ch; }
+
+/* Canasta: Teamwertung im Ergebnisdialog */
+.teamWertung { border: 1px solid var(--rand2); border-radius: 10px; padding: 8px 10px; margin: 8px 0; background: var(--panel); }
+.teamWertung.ich { border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
+.teamWertung.sieger { box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 35%, transparent); }
+.twKopf { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 10px; flex-wrap: wrap; font-size: 12.5px; }
+.twKopf b { color: var(--gold-hell); }
+.twGesamt { color: var(--gold); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.twZeilen { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 11.5px; }
+.twZeilen span { display: inline-flex; gap: 4px; align-items: baseline; }
+.twZeilen i { font-style: normal; color: var(--muted); }
+.twZeilen b { color: var(--text); font-variant-numeric: tabular-nums; }
+.twZeilen .twSumme b { color: var(--gold); font-weight: 700; }
+
+/* Canasta: Online-Lobby im Startbildschirm */
+.kasten[hidden] { display: none !important; }
+.onlineText { font-size: 12px; line-height: 1.45; color: var(--text); }
+.onlineText b { color: var(--gold-hell); }
+.onlineText .klein { margin-top: 4px; }
+.sitzListe { display: flex; flex-direction: column; gap: 3px; margin: 5px 0; }
+.sitz { display: flex; align-items: center; gap: 6px; padding: 4px 7px; border-radius: 7px; background: var(--panel); border: 1px solid var(--rand2); font-size: 11.5px; }
+.sitz .sitzNr { color: var(--muted); width: 1.2em; }
+.sitz .sitzName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sitz.ich { border-color: var(--gold); }
+.sitz .sitzTag { font-size: 9px; color: var(--muted); }
+.sitzLeer { color: var(--muted); font-style: italic; }
+.onlineKnoepfe { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.onlineKnoepfe:empty { display: none; }
+.onlineKnoepfe .knopf { padding: 8px 13px; font-size: 12.5px; }
+
+/* ================================================================ Bridge */
+#spiel { display: none; flex: 1 1 auto; min-height: 0; flex-direction: column; background: radial-gradient(90% 70% at 50% 0%, var(--tisch2), var(--tisch) 70%); }
+#app.spielt #spiel { display: flex; }
+
+#standLeiste { flex: 0 0 auto; display: flex; gap: 6px; justify-content: center; padding: 6px 8px 2px; }
+.rubTeam {
+  flex: 1 1 0; min-width: 0; max-width: 340px; padding: 4px 8px 5px; border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--rand2);
+  font-size: 10.5px; line-height: 1.3; color: var(--muted);
+}
+.rubTeam.ich { border-color: color-mix(in srgb, var(--gold) 50%, transparent); }
+.rubKopf { display: flex; align-items: center; gap: 4px 6px; flex-wrap: wrap; font-size: 11px; }
+.rubKopf b { color: var(--gold-hell); font-weight: 750; }
+.rubKopf .rubMit { color: var(--muted); font-size: 9.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 16ch; }
+.rubSpiele { color: var(--akzent); letter-spacing: .08em; font-weight: 700; }
+.rubGefahr {
+  font-size: 8px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  padding: 1px 5px; border-radius: 999px; border: 1px solid var(--gefahr); color: var(--gefahr);
+}
+.rubZeile { display: flex; gap: 3px 8px; flex-wrap: wrap; margin-top: 2px; }
+.rubZeile span { display: inline-flex; gap: 3px; align-items: baseline; white-space: nowrap; }
+.rubZeile b { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 700; }
+.rubZeile .rubGesamt b { color: var(--gold); }
+
+#infoLeiste { flex: 0 0 auto; min-height: 17px; padding: 1px 8px 3px; text-align: center; font-size: 11.5px; color: var(--gold-hell); line-height: 1.3; }
+#infoLeiste b { font-weight: 750; }
+
+#tischBereich { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 8px 5px; display: flex; flex-direction: column; gap: 5px; }
+#gegnerReihe { flex: 0 0 auto; display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+#tischMitte { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 0 0 auto; }
+
+/* Stich in Kreuzform: Nord oben, West links, Ost rechts, Süd unten */
+#stichBereich {
+  display: grid; width: min(100%, 460px); align-items: center; justify-items: center;
+  grid-template-columns: 1fr 1.25fr 1fr; grid-template-rows: auto auto auto; gap: 1px 6px;
+}
+.stichZelle { width: clamp(36px, 6vh, 56px); aspect-ratio: 5/7; display: flex; align-items: center; justify-content: center; }
+.stichZelle .karte { width: 100%; }
+.stichZelle.leer {
+  border: 1px dashed var(--rand2); border-radius: var(--radius-karte);
+  font-size: 8px; color: var(--muted); text-align: center; line-height: 1.1;
+}
+.stichZelle.nord { grid-area: 1 / 2; }
+.stichZelle.west { grid-area: 2 / 1; }
+.stichMitte { grid-area: 2 / 2; text-align: center; font-size: 10px; color: var(--muted); line-height: 1.3; }
+.stichMitte b { display: block; font-size: 13px; color: var(--gold-hell); letter-spacing: .02em; }
+.stichMitte .stichTrumpf { display: inline-block; margin-top: 2px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--rand); color: var(--gold); font-size: 10px; font-weight: 700; }
+.stichZelle.ost { grid-area: 2 / 3; }
+.stichZelle.sued { grid-area: 3 / 2; }
+
+#dummyBereich {
+  width: 100%; padding: 3px 6px 4px; border: 1px dashed color-mix(in srgb, var(--gold) 45%, transparent);
+  border-radius: var(--radius); background: color-mix(in srgb, var(--panel) 45%, transparent);
+}
+#dummyReihe {
+  display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: flex-end;
+  overflow-x: auto; overflow-y: hidden; gap: 2px; padding: 10px 4px 2px; min-height: 68px;
+}
+#dummyReihe .karte { width: clamp(34px, 5.6vh, 54px); cursor: default; transition: transform .12s, box-shadow .12s; }
+#dummyReihe .karte:first-child { margin-left: auto; }
+#dummyReihe .karte:last-child { margin-right: auto; }
+#dummyReihe .karte.waehlbar { cursor: pointer; }
+#dummyReihe .karte.waehlbar:hover { transform: translateY(-7px); }
+#dummyReihe .karte.nichtwaehlbar { opacity: .58; }
+#dummyBereich.aktiv { border-style: solid; border-color: var(--akzent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--akzent) 35%, transparent); }
+
+/* Ansage */
+#ansageBereich { width: 100%; display: flex; flex-direction: column; gap: 4px; }
+#ansageLog {
+  display: flex; flex-direction: column; gap: 1px; padding: 4px 8px; max-height: 88px; overflow: auto;
+  border: 1px solid var(--rand2); border-radius: 8px; background: color-mix(in srgb, var(--panel) 70%, transparent);
+  font-size: 10.5px; line-height: 1.38; color: var(--muted);
+}
+#ansageLog b { color: var(--gold-hell); font-weight: 700; }
+#ansageWahl { display: flex; flex-direction: column; gap: 5px; }
+.reizReihe { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+.reizBtn {
+  min-width: 34px; min-height: 32px; padding: 5px 8px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--rand2); background: var(--panel); color: var(--muted); font-size: 12px; text-align: center;
+}
+.reizBtn.aktiv {
+  border-color: var(--gold); color: var(--gold-hell); font-weight: 750;
+  background: color-mix(in srgb, var(--gold) 16%, var(--panel));
+}
+html[data-stil="buben"] .reizBtn.aktiv { border-color: var(--akzent); background: #2a1215; color: var(--gold-hell); }
+.reizBtn:disabled { opacity: .3; cursor: not-allowed; }
+.reizBtn:not(:disabled):hover { border-color: var(--rand); }
+.reizAktionen { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+.reizAktionen .knopf { padding: 8px 13px; font-size: 12px; min-height: 36px; }
+.reizAktionen .knopf.haupt { background: linear-gradient(180deg, var(--gold-hell), var(--gold)); color: var(--knopf-text); border-color: var(--gold-hell); }
+html[data-stil="buben"] .reizAktionen .knopf.haupt { background: linear-gradient(180deg, #b5262c, #7d0d14); color: #fff3df; border-color: #e0242f; }
+.reizWarten { text-align: center; font-size: 11.5px; color: var(--muted); padding: 2px 0; }
+
+/* Eigene Hand im Bridge etwas kompakter als bei Canasta */
+#handReihe { min-height: clamp(74px, 14vh, 112px); padding: 14px 10px 4px; gap: 3px; }
+#handReihe .karte { width: clamp(46px, 8vh, 78px); }
+#handReihe .karte.erlaubt { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok) 60%, transparent), 0 6px 12px var(--schatten); }
+#handReihe .karte.nichtwaehlbar { opacity: .52; }
+#handReihe .karte.gezogen { box-shadow: 0 0 0 2px var(--akzent), 0 7px 14px var(--schatten); }
+
+/* Ergebnisdialog: Posten und Wertung */
+.postenListe { display: flex; flex-direction: column; gap: 2px; margin: 6px 0 2px; }
+.postenZeile { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; line-height: 1.35; }
+.postenZeile span { color: var(--muted); }
+.postenZeile b { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.postenZeile.gesamt span, .postenZeile.gesamt b { color: var(--gold); font-weight: 750; }
+.teamWertung { border: 1px solid var(--rand2); border-radius: 10px; padding: 7px 9px; margin: 6px 0; background: var(--panel); }
+.teamWertung.ich { border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
+.teamWertung.sieger { box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent); }
+.twKopf { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; font-size: 12.5px; }
+.twKopf b { color: var(--gold-hell); }
+.twGesamt { color: var(--gold); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.twZeilen { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 5px; font-size: 11px; }
+.twZeilen span { display: inline-flex; gap: 4px; align-items: baseline; }
+.twZeilen i { font-style: normal; color: var(--muted); }
+.twZeilen b { color: var(--text); font-variant-numeric: tabular-nums; }
+.fallErgebnis { font-size: 12.5px; line-height: 1.45; margin: 0 0 6px; color: var(--text); }
+.fallErgebnis b { color: var(--gold-hell); }
+.siegZeile { font-size: 13px; line-height: 1.45; margin: 6px 0 2px; color: var(--gold-hell); font-weight: 700; }
+
+.leerHinweis { font-size: 11.5px; color: var(--muted); text-align: center; padding: 4px 0; }
+
+@media (max-width: 840px) {
+  #standLeiste { padding: 4px 5px 1px; gap: 4px; }
+  .rubTeam { padding: 3px 6px 4px; font-size: 9px; }
+  .rubKopf { font-size: 10px; gap: 3px 5px; }
+  .rubKopf .rubMit { display: none; }
+  .rubZeile { gap: 2px 6px; font-size: 9px; }
+  #infoLeiste { font-size: 10.5px; padding: 0 5px 2px; }
+  #tischBereich { padding: 0 5px 4px; gap: 4px; }
+  .gegner { padding: 3px 5px; gap: 4px; flex: 1 1 auto; justify-content: center; }
+  .gegner .gName { font-size: 10.5px; max-width: 8ch; }
+  .gegner .gInfo, .gegner .gPunkte { font-size: 9px; }
+  .gegner .gBadge { font-size: 7px; padding: 0 3px; }
+  .gegner .miniRuecken i { width: 10px; height: 15px; margin-left: -5px; }
+  .stichZelle { width: clamp(32px, 8.6vw, 46px); }
+  .stichMitte { font-size: 9px; }
+  .stichMitte b { font-size: 11px; }
+  #dummyReihe .karte { width: clamp(30px, 8.2vw, 44px); }
+  #handReihe { min-height: 74px; padding: 13px 6px 4px; gap: 2px; }
+  #handReihe .karte { width: clamp(44px, 13.4vw, 58px); }
+  #ansageLog { font-size: 10px; max-height: 70px; padding: 3px 6px; }
+  .reizBtn { min-width: 30px; min-height: 32px; padding: 4px 6px; font-size: 11.5px; }
+  .reizAktionen .knopf { padding: 8px 11px; font-size: 11.5px; }
+}
+@media (max-height: 640px) and (orientation: landscape) {
+  #standLeiste { padding-top: 3px; }
+  .stichZelle { width: clamp(30px, 10vh, 44px); }
+  #handReihe { min-height: 64px; padding-top: 10px; }
+  #handReihe .karte { width: clamp(40px, 12vh, 60px); }
+  #dummyReihe { min-height: 56px; padding-top: 8px; }
+  #dummyReihe .karte { width: clamp(28px, 9vh, 42px); }
+}
+
+/* ================================================================ Watten */
+:root { --s-eichel: #2b1c10; --s-gras: #166534; --s-herz: #b3122a; --s-schellen: #8f5600; }
+html[data-stil="maedchen"] { --s-eichel: #3a1f2c; --s-gras: #166534; --s-herz: #c91845; --s-schellen: #8a5200; }
+html[data-stil="buben"] { --s-eichel: #1a1208; --s-gras: #1f6b3a; --s-herz: #a3121d; --s-schellen: #7a4a00; }
+.karte[data-farbe="eichel"] { --farbe: var(--s-eichel); }
+.karte[data-farbe="gras"] { --farbe: var(--s-gras); }
+.karte[data-farbe="herz"] { --farbe: var(--s-herz); }
+.karte[data-farbe="schellen"] { --farbe: var(--s-schellen); }
+.rubSpiele { display: inline-flex; gap: 4px; align-items: center; font-size: 11px; }
+.rubZiel { font-size: 9.5px; color: var(--muted); }
+#handReihe .karte { width: clamp(54px, 9.6vh, 88px); }
+#handReihe .karte.waehlbar { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok) 60%, transparent), 0 6px 12px var(--schatten); }
+#handReihe .karte.erlaubt { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok) 60%, transparent), 0 6px 12px var(--schatten); }
+#handReihe .karte.nichtwaehlbar { opacity: .52; }
+#ansageWahl .ansageHinweis { text-align: center; font-size: 12px; color: var(--gold-hell); font-weight: 600; padding: 2px 0; }
+#ansageWahl .reizBtn.reizSchlag { min-width: 40px; }
+#ansageWahl .reizBtn.reizTrumpf { min-width: 54px; }
+#ansageBereich { width: 100%; display: flex; flex-direction: column; gap: 4px; }
+#infoLeiste b { font-weight: 750; }
+.standPunkte { font-size: 15px; color: var(--gold); font-weight: 800; font-variant-numeric: tabular-nums; }
+.standTeam.gespannt { border-color: color-mix(in srgb, var(--gefahr) 60%, transparent); }
+.wetteHinweis { border: 1px solid color-mix(in srgb, var(--akzent) 55%, transparent); border-radius: 8px; padding: 4px 8px; margin-top: 4px; font-size: 11.5px; color: var(--gold-hell); background: color-mix(in srgb, var(--akzent) 10%, var(--panel)); text-align: center; }
+#ansageWahl .knopf.haupt { background: linear-gradient(180deg, var(--gold-hell), var(--gold)); color: var(--knopf-text); border-color: var(--gold-hell); }
+html[data-stil="buben"] #ansageWahl .knopf.haupt { background: linear-gradient(180deg, #b5262c, #7d0d14); color: #fff3df; border-color: #e0242f; }
+@media (max-width: 840px) {
+  #handReihe .karte { width: clamp(50px, 15.5vw, 66px); }
+  .standPunkte { font-size: 13px; }
+}
+@media (max-width: 400px) {
+  #handReihe .karte { width: clamp(48px, 15vw, 60px); }
+}
+
+/* ================================================================ Binokel */
+.dabbReihe { display: flex; align-items: center; justify-content: center; gap: 5px; flex-wrap: wrap; padding: 4px 6px; border: 1px dashed var(--rand2); border-radius: 8px; background: color-mix(in srgb, var(--panel) 60%, transparent); }
+.dabbReihe .dabbLabel { font-size: 10.5px; color: var(--muted); }
+.dabbReihe .karte { width: clamp(34px, 5.6vh, 52px); }
+.reizInfo { text-align: center; font-size: 11.5px; color: var(--gold-hell); font-weight: 600; padding: 2px 0; }
+.onlineSitze { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); margin: 4px 0; }
+.onlineSitz { line-height: 1.35; }
+#ansageWahl .reizAktionen .knopf.reizPassen { border-color: var(--rand2); }

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08120f">
+<title>Bridge – TrashyGecko</title>
+<link rel="stylesheet" href="../../schrift.css">
+<script src="../../stil.js"></script>
+<link rel="stylesheet" href="bridge.css?v=1">
+</head>
+<body>
+<main id="app" class="zeigt-start">
+  <header class="topLeiste">
+    <div class="titelBlock">
+      <span class="titel">BRIDGE</span>
+      <span class="kopfInfo" id="kopfInfo">Partnerspiel mit 52 Karten</span>
+    </div>
+    <div class="topAktionen">
+      <button type="button" id="btnRegeln">? Regeln</button>
+      <button type="button" id="btnStart" hidden>Startseite</button>
+    </div>
+  </header>
+
+  <section id="start" aria-labelledby="startTitel">
+    <div class="startText">
+      <p class="marke">TrashyGecko · Kartenspiel</p>
+      <h1 class="logo" id="startTitel">Bridge</h1>
+      <p class="unter">Reizen. Den Dummy führen. Mit dem Partner gewinnen.</p>
+      <p class="intro">Du spielst mit dem Partner Nord gegen West und Ost. In der Reizung nennt ihr Stufe und Trumpf (oder Sans Atout). Wer den Kontrakt gewinnt, führt seinen Dummy und versucht, die nötigen Stiche zu holen. Nach dem Rubber gewinnt das Team mit den meisten Punkten.</p>
+      <div class="vorschau" id="vorschau" aria-hidden="true"></div>
+      <ul class="infos">
+        <li><b>52</b>Karten</li>
+        <li><b>13</b>auf der Hand</li>
+        <li><b>13</b>Stiche</li>
+      </ul>
+      <ul class="kurzRegeln">
+        <li><b>Reizen:</b> Stufe 1–7 mit ♣ ♦ ♥ ♠ oder SA. Jedes Gebot muss höher sein; drei Pässe nach einem Gebot beenden die Reizung.</li>
+        <li><b>Dummy:</b> Der Partner des Alleinspielers legt seine Karten nach dem ersten Ausspiel offen; der Alleinspieler spielt für ihn mit.</li>
+        <li><b>Stiche:</b> Bedienpflicht der angespielten Farbe. Trumpf ist die Kontraktfarbe, bei SA gibt es keinen.</li>
+        <li><b>Wertung:</b> 100 Punkte unter der Linie gewinnen ein Spiel (300, in Gefahr 500). Rubber bis zwei gewonnene Spiele.</li>
+      </ul>
+    </div>
+
+    <div class="startSeite">
+      <div class="kasten lokalKasten">
+        <h2>Schwierigkeit der Computer</h2>
+        <div class="wahlReihe" id="wahlStufe" role="group" aria-label="Schwierigkeit">
+          <button type="button" class="wahl" data-stufe="leicht">Leicht</button>
+          <button type="button" class="wahl aktiv" data-stufe="mittel">Mittel</button>
+          <button type="button" class="wahl" data-stufe="schwer">Schwer</button>
+        </div>
+        <p class="klein" id="stufeText">Mittel: natürliches Reizen mit Verteilungspunkten, Überruf und Antworten; zweite Hand niedrig, dritte Hand hoch, billig stechen.</p>
+      </div>
+
+      <div class="kasten lokalKasten">
+        <h2>Spielumfang</h2>
+        <div class="wahlReihe" id="wahlRubber" role="group" aria-label="Spielumfang">
+          <button type="button" class="wahl" data-rubber="1">Einzelspiel</button>
+          <button type="button" class="wahl aktiv" data-rubber="2">Rubber</button>
+        </div>
+        <p class="klein" id="rubberText">Rubber: Bis ein Team zwei Spiele gewonnen hat. Einzelspiel: Das erste gewonnene Spiel beendet die Partie.</p>
+      </div>
+
+      <div class="kasten onlineKasten" id="onlineBereich" hidden>
+        <h2>Online-Tisch</h2>
+        <div class="onlineText" id="onlineText"></div>
+        <div class="onlineKnoepfe" id="onlineKnoepfe"></div>
+      </div>
+
+      <div data-tg-start-stil></div>
+
+      <div class="startAktionen">
+        <button type="button" id="startKnopf" class="hauptKnopf">SPIEL STARTEN</button>
+        <button type="button" id="startRegeln" class="zweitKnopf">Spielregeln ansehen</button>
+      </div>
+      <p class="fussnote" id="fussnote">Lokal am Gerät · Team Nord-Süd: du und Nord · Team Ost-West: West und Ost · Regeln jederzeit über „? Regeln“</p>
+    </div>
+  </section>
+
+  <section id="spiel" hidden aria-label="Bridge-Tisch">
+    <div id="rubberLeiste" aria-label="Rubber-Stand"></div>
+    <div id="kontraktLeiste" aria-live="polite"></div>
+    <div id="tischBereich">
+      <div id="gegnerReihe" aria-label="Mitspieler"></div>
+      <div id="tischMitte">
+        <div id="stichBereich" aria-label="Aktueller Stich"></div>
+        <div id="dummyBereich" hidden>
+          <div class="handKopf"><b id="dummyName">Dummy</b><span id="dummyInfo"></span></div>
+          <div id="dummyReihe" aria-label="Dummy-Hand"></div>
+        </div>
+        <div id="reizBereich" hidden>
+          <div id="reizLog" aria-label="Reizprotokoll"></div>
+          <div id="reizWahl" aria-label="Reizung"></div>
+        </div>
+      </div>
+    </div>
+    <div id="eigenerBereich">
+      <div class="handKopf"><b id="handName">Süd · Du</b><span id="handInfo"></span></div>
+      <div id="handReihe" aria-label="Deine Handkarten"></div>
+    </div>
+    <div id="aktionen">
+      <div id="aktionsKnoepfe"></div>
+      <p id="hinweis" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+
+<div class="dialog" id="regelnDialog" hidden>
+  <div class="blatt regelnBlatt" role="dialog" aria-modal="true" aria-labelledby="regelnTitel">
+    <h2 id="regelnTitel">Bridge – Spielregeln</h2>
+    <p class="blattHinweis">Klassisches Rubber-Bridge zu viert · Team Nord-Süd (Sitze Süd und Nord) gegen Team Ost-West (Sitze West und Ost) · 52 Karten · 13 Karten je Spieler · 13 Stiche</p>
+
+    <h3>Ziel</h3>
+    <p>Beide Teams sammeln Punkte. Unter der Linie zählen die Stiche des gewonnenen Kontrakts: Wer zuerst 100 Punkte unter der Linie hat, gewinnt ein Spiel. Ein Rubber geht bis zu zwei gewonnene Spiele. Am Ende gewinnt das Team mit den meisten Punkten aus unterer und oberer Linie.</p>
+
+    <h3>Karten und Sitze</h3>
+    <ul>
+      <li>52 Karten in vier Farben (Kreuz, Karo, Herz, Pik) mit den Werten 2 bis Ass. Ass ist die höchste, 2 die niedrigste Karte.</li>
+      <li>Die Plätze im Uhrzeigersinn: Süd, West, Nord, Ost. Du sitzt Süd, dein Partner ist Nord; West und Ost sind die Gegner.</li>
+      <li>Der Geber wechselt nach jeder Runde im Uhrzeigersinn. Links vom Geber beginnt die Reizung.</li>
+    </ul>
+
+    <h3>Die Reizung</h3>
+    <ol>
+      <li>Jeder sagt reihum entweder <b>Pass</b>, ein <b>Gebot</b> (Stufe 1 bis 7 und Farbe ♣ ♦ ♥ ♠ oder <b>SA</b> = Sans Atout) oder <b>Kontra</b> / <b>Rekontra</b>.</li>
+      <li>Die Farben sind aufsteigend geordnet: ♣ &lt; ♦ &lt; ♥ &lt; ♠ &lt; SA. Ein Gebot muss höher sein als das letzte: eine höhere Stufe oder dieselbe Stufe mit einer höheren Farbe.</li>
+      <li><b>Kontra</b> darf nur die Gegenpartei sagen, wenn das letzte Gebot nicht schon kontriert ist. <b>Rekontra</b> darf nur die kontrierte Partei sagen. Ein neues Gebot hebt Kontra und Rekontra auf.</li>
+      <li>Nach einem Gebot (auch nach Kontra oder Rekontra) beenden <b>drei Pässe</b> die Reizung. Passen alle vier ohne Gebot, heißt das <b>eingepasst</b>: Es wird nicht gespielt, der Geber wechselt, es gibt keine Punkte.</li>
+    </ol>
+
+    <h3>Kontrakt, Alleinspieler und Dummy</h3>
+    <ul>
+      <li>Das letzte Gebot ist der <b>Kontrakt</b>. Er braucht sechs Stiche plus die Stufe: 1 ♣ braucht 7 Stiche, 3 SA braucht 9, 4 ♥ braucht 10, 7 SA braucht alle 13.</li>
+      <li><b>Alleinspieler</b> ist der erste Spieler der Partei des letzten Bieters, der die Kontraktfarbe genannt hat. Sein Partner heißt <b>Dummy</b>.</li>
+      <li>Der Spieler links vom Alleinspieler (im Uhrzeigersinn) spielt aus. Danach wird der Dummy offen gelegt. Der Alleinspieler spielt die Dummy-Karten genauso wie seine eigenen; der Dummy selbst hat keine Entscheidungen mehr.</li>
+    </ul>
+
+    <h3>Das Stichspiel</h3>
+    <ul>
+      <li>Wer den Stich gewinnt, spielt zum nächsten Stich aus. Es werden 13 Stiche gespielt.</li>
+      <li><b>Bedienpflicht:</b> Wer die angespielte Farbe noch hat, muss sie spielen. Wer sie nicht hat, darf jede andere Karte spielen (auch Trumpf).</li>
+      <li>Trumpf ist die Kontraktfarbe; bei <b>Sans Atout</b> gibt es keinen Trumpf. Ein Trumpf schlägt jede Karte einer anderen Farbe; unter Trümpfen gewinnt der höhere. Ohne Trumpf gewinnt die höchste Karte der angespielten Farbe.</li>
+    </ul>
+
+    <h3>Wertung des Kontrakts</h3>
+    <ul>
+      <li><b>Unter der Linie</b> zählen nur die Stiche des Kontrakts: ♣ und ♦ 20 Punkte je Stufe, ♥ und ♠ 30 Punkte je Stufe, SA 40 Punkte für die erste Stufe und je 30 für jede weitere. Kontra verdoppelt, Rekontra vervierfacht.</li>
+      <li><b>Erfüllt:</b> Der Kontrakt zählt unter der Linie. Jeder Stich darüber zählt als <b>Überstich</b> (20 bzw. 30 Punkte; verdoppelt ungefährdet 100, in Gefahr 200; rekontriert doppelt so viel). Kontra bringt 50, Rekontra 100 Punkte.</li>
+      <li>Erreicht ein Team mit dem Kontrakt <b>100 Punkte unter der Linie</b> (auch aus Teilpunkten), gewinnt es ein <b>Spiel</b>: 300 Punkte Bonus, in Gefahr 500. Die eigenen Punkte unter der Linie werden gesichert, Teilpunkte beider Teams verfallen. Ein Kontrakt unter 100 Punkten, der kein Spiel vollendet, bringt 50 Punkte <b>Teilspiel-Bonus</b>.</li>
+      <li><b>Schlemm:</b> Stufe 6 (kleiner Schlemm) 500 Punkte, in Gefahr 750; Stufe 7 (großer Schlemm) 1000, in Gefahr 1500.</li>
+      <li><b>Gefallen:</b> Der Alleinspieler holt weniger Stiche als nötig. Die Gegner bekommen Strafpunkte über der Linie: unkontriert 50 je Faller (in Gefahr 100); kontriert ungefährdet 100 für den ersten und 200 für jeden weiteren Faller, in Gefahr 200 und 300; rekontriert doppelt so viel.</li>
+      <li><b>Gefahr</b> besteht für ein Team, sobald es ein Spiel gewonnen hat.</li>
+    </ul>
+
+    <h3>Ehrenpunkte</h3>
+    <p>Hält ein Spieler vier der fünf höchsten Trümpfe (Ass, König, Dame, Bube, 10) in einer Hand, bekommt seine Partei 100 Punkte gutgeschrieben, bei allen fünf 150. Bei Sans Atout zählen alle vier Asse in einer Hand 150 Punkte. Ehrenpunkte gibt es unabhängig vom Ausgang des Kontrakts.</p>
+
+    <h3>Rubber und Partieende</h3>
+    <p>Wer zuerst zwei Spiele gewonnen hat, gewinnt das Rubber und bekommt 500 Punkte Bonus; hat der Gegner ein Spiel gewonnen, sind es 700. Danach wird abgerechnet: Gesamtpunkte sind die gesicherten Punkte, die Punkte unter der Linie und alle Punkte über der Linie. Bei Gleichstand teilen sich beide Teams den Sieg. Ist der Spielumfang auf <b>Einzelspiel</b> gestellt, beendet das erste gewonnene Spiel die Partie (Rubber-Bonus 500).</p>
+
+    <h3>Bedienung</h3>
+    <p>In der Reizung wählst du Stufe und Farbe und drückst „Reizen“, oder du drückst „Pass“, „Kontra“ oder „Rekontra“. Beim Stichspiel klickst du eine erlaubte Karte an; sie wird sofort gespielt. Ist der Dummy am Zug, klickst du seine Karte an. Erlaubte Karten sind hell und heben sich beim Überfahren; nicht erlaubte Karten sind blass. „? Regeln“ öffnet dieses Blatt jederzeit.</p>
+
+    <div class="blattKnoepfe">
+      <button type="button" id="regelnZu" class="hauptKnopf">Verstanden</button>
+    </div>
+  </div>
+</div>
+
+<div class="dialog" id="dialog" hidden>
+  <div class="blatt" id="dialogBlatt" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="regeln.js"></script>
+<script src="bot.js"></script>
+<script src="spiel.js?v=1"></script>
+<script src="../../zurueck.js" data-ziel=".topLeiste" data-vor=".topAktionen"></script>
+</body>
+</html>

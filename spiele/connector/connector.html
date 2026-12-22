@@ -2837,8 +2837,14 @@ let currentMauMauGame=null;
 let currentUnoGame=null;
 let currentSchwimmenGame=null;
 let currentRommeGame=null;
-let currentSkatGame=null;
+let currentCanastaGame=null;
+let currentBridgeGame=null;
 let currentWattenGame=null;
+let currentBinokelGame=null;
+let currentGaigelGame=null;
+let currentSkatGame=null;
+let currentSchafkopfGame=null;
+let currentDoppelkopfGame=null;
 let currentMaexchenGame=null;
 let currentArschlochGame=null;
 let currentEinsxeinsGame=null;
@@ -3037,7 +3043,7 @@ const SPIEL_ABFRAGEN={
  maumau:()=>BRUECKE_MAUMAU.refresh(), siebzehn:()=>BRUECKE_SIEBZEHN.refresh(), baccara:()=>BRUECKE_BACCARA.refresh(),
  schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  poker:()=>BRUECKE_POKER.refresh(),
- uno:()=>BRUECKE_UNO.refresh(), romme:()=>BRUECKE_ROMME.refresh(), skat:()=>BRUECKE_SKAT.refresh(), watten:()=>BRUECKE_WATTEN.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
+ uno:()=>BRUECKE_UNO.refresh(), romme:()=>BRUECKE_ROMME.refresh(), canasta:()=>BRUECKE_CANASTA.refresh(), bridge:()=>BRUECKE_BRIDGE.refresh(), watten:()=>BRUECKE_WATTEN.refresh(), binokel:()=>BRUECKE_BINOKEL.refresh(), gaigel:()=>BRUECKE_GAIGEL.refresh(), skat:()=>BRUECKE_SKAT.refresh(), schafkopf:()=>BRUECKE_SCHAFKOPF.refresh(), doppelkopf:()=>BRUECKE_DOPPELKOPF.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
  einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen, ssp:()=>BRUECKE_SSP.refresh(), kopfoderzahl:()=>BRUECKE_KOPFODERZAHL.refresh(), sos:()=>BRUECKE_SOS.refresh(),
  bingo:()=>BRUECKE_BINGO.refresh(), wortsuche:refreshWortsuche, domino:()=>BRUECKE_DOMINO.refresh(),
  schlangen:refreshSchlangen, pig:()=>BRUECKE_PIG.refresh(), ferkelspiel:()=>BRUECKE_FERKEL.refresh(), zehntausend:()=>BRUECKE_ZEHNTAUSEND.refresh(), gaensespiel:()=>BRUECKE_GAENSE.refresh(),
@@ -3059,7 +3065,7 @@ async function refreshGames(players){
  if(aktivesSpielId)ids.add(aktivesSpielId);
  // Die im Rahmen offene Partie gehört immer dazu – sonst bliebe ihr Stand
  // stehen, solange keine Einladung mehr offen ist.
- if(typeof framePartie!=="undefined"&&framePartie&&framePartie.gameId)ids.add(framePartie.gameId);
+ if(onlineModusAktiv()&&typeof framePartie!=="undefined"&&framePartie&&framePartie.gameId)ids.add(framePartie.gameId);
  // Jede Partie, die der Raum führt, wird mitgelesen. So sieht auch der Client
  // Stand und Ende, der das Spielfenster nicht offen hat. Der Server trägt eine
  // Partie bei create/start selbst ein und merkt sie zehn Minuten – eine eigene
@@ -3121,8 +3127,14 @@ function gameStateFor(gameId){
  if(gameId==="maumau")return currentMauMauGame;
  if(gameId==="uno")return currentUnoGame;
  if(gameId==="romme")return currentRommeGame;
- if(gameId==="skat")return currentSkatGame;
+ if(gameId==="canasta")return currentCanastaGame;
+ if(gameId==="bridge")return currentBridgeGame;
  if(gameId==="watten")return currentWattenGame;
+ if(gameId==="binokel")return currentBinokelGame;
+ if(gameId==="gaigel")return currentGaigelGame;
+ if(gameId==="skat")return currentSkatGame;
+ if(gameId==="schafkopf")return currentSchafkopfGame;
+ if(gameId==="doppelkopf")return currentDoppelkopfGame;
  if(gameId==="schwimmen")return currentSchwimmenGame;
  if(gameId==="maexchen")return currentMaexchenGame;
  if(gameId==="arschloch")return currentArschlochGame;
@@ -4390,6 +4402,7 @@ const TGBruecke = (function () {
    const ms = k.takt && k.takt.spiel ? k.takt.spiel : 1000;
    takt.timer = window.setInterval(() => {
     if (document.hidden) return;
+    if (!onlineModusAktiv()) return;
     if (!framePartie || framePartie.gameId !== k.id) return;
     refresh().catch(() => {});
    }, ms);
@@ -4686,7 +4699,9 @@ const BRUECKE_UNO = TGBruecke.anmelden({
  stand: () => null,
  keinTisch: () => unoTischWeg(),
  ohneStand: () => {
-  try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Uno") spiel.api.stand(null); } catch (e) { /* egal */ }
+  if (onlineModusAktiv()) {
+   try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Uno") spiel.api.stand(null); } catch (e) { /* egal */ }
+  }
   return {
    text: "UNO – kein Tisch offen. Eröffne eine Runde über die Spielkarte.",
    knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_UNO.senden("create", {}) }]
@@ -4802,7 +4817,7 @@ const BRUECKE_SKYJO = TGBruecke.anmelden({
  ohneStand: () => {
   // Ein offenes Brett ohne Partie am Server ist tot – dann aufräumen. Ohne
   // offenes Brett ist das nur der leere Raum und bleibt still.
-  if (framePartie && framePartie.gameId === "skyjo") skyjoTischWeg();
+  if (onlineModusAktiv() && framePartie && framePartie.gameId === "skyjo") skyjoTischWeg();
   return {
    text: "Skyjo: noch kein Tisch im Raum.",
    knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_SKYJO.senden("create", {}) }]
@@ -4855,9 +4870,11 @@ const BRUECKE_ROMME = TGBruecke.anmelden({
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
  stand: game => { currentRommeGame = game; return game; },
  ohneStand: () => {
-  let offen = false;
-  try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Romme") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
-  if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  if (onlineModusAktiv()) {
+   let offen = false;
+   try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Romme") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
+   if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  }
   return {
    text: "Rommé: noch kein Tisch im Raum – 2 bis 4 Spieler.",
    knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_ROMME.senden("create", spielEinstellungen("romme")) }]
@@ -4891,6 +4908,325 @@ const BRUECKE_ROMME = TGBruecke.anmelden({
  },
  lobbyStatus: (game, ich, liste) => "Rommé: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 4 Plätzen belegt.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("romme", ich)
+});
+
+/* Canasta über die generische Brücke: Stand über aktion("stand"), Absichten
+   als canasta:aktion. Der Server führt die lokalen Regeln (regeln.js) in goja
+   aus und liefert jedem Spieler seine Sicht aus R.sicht(state, sitz). Genau
+   vier menschliche Sitze, zwei Partner gegen zwei Partner. */
+const BRUECKE_CANASTA = TGBruecke.anmelden({
+ id: "canasta", api: "/api/canasta", spielName: "Canasta", praefix: "canasta", statusId: "canasta",
+ spieler: game => (Array.isArray(game.seats) ? game.seats : []),
+ takt: { spiel: 1200 },
+ aktionen: {
+  aktion: {
+   dynamisch: d => String(d.aktion || ""),
+   daten: d => {
+    const daten = {};
+    if (d.quelle !== undefined) daten.quelle = String(d.quelle);
+    if (Array.isArray(d.karten)) daten.karten = d.karten.map(String);
+    if (d.index !== undefined) daten.index = Number(d.index);
+    if (d.karte !== undefined) daten.karte = String(d.karte);
+    if (d.meldId !== undefined) daten.meldId = String(d.meldId);
+    if (d.ziel !== undefined) daten.ziel = Number(d.ziel);
+    return daten;
+   }
+  }
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ stand: game => { currentCanastaGame = game; return game; },
+ ohneStand: () => {
+  if (onlineModusAktiv()) {
+   let offen = false;
+   try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Canasta") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
+   if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  }
+  return {
+   text: "Canasta: noch kein Tisch im Raum – genau 4 Spieler.",
+   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_CANASTA.senden("create", spielEinstellungen("canasta")) }]
+  };
+ },
+ status: (game, ich, liste) => {
+  const s = (Array.isArray(game.spieler) && game.spieler.length) ? game.spieler : liste;
+  const tp = Array.isArray(game.teamPunkte) ? game.teamPunkte : [0, 0];
+  const punkte = "Team A " + (tp[0] || 0) + " : " + (tp[1] || 0) + " Team B";
+  if (game.status === "active") {
+   if (game.phase === "runde") {
+    const erg = game.ergebnis || {};
+    const sieger = erg.sieger >= 0 && s[erg.sieger] ? s[erg.sieger].name + " (" + (erg.verdeckt ? "verdeckt ausgegangen" : "ausgegangen") + ")" : "";
+    return "Canasta – Runde " + game.runde + " beendet" + (sieger ? " (" + sieger + ")" : "") + ": " + punkte + ".";
+   }
+   const dran = s[game.zug];
+   return "Canasta läuft – Runde " + game.runde + ": " + punkte + ". Am Zug: " + (dran ? dran.name : "—") + ".";
+  }
+  if (game.status === "finished") {
+   const erg = game.ergebnis || {};
+   const gt = Array.isArray(erg.gesamtTeam) ? erg.gesamtTeam : tp;
+   let ende = "Partie vorbei";
+   if (gt[0] > gt[1]) ende = "Team A gewinnt mit " + gt[0] + " : " + gt[1];
+   else if (gt[1] > gt[0]) ende = "Team B gewinnt mit " + gt[1] + " : " + gt[0];
+   else if (gt[0] === gt[1]) ende = "Team A und Team B teilen sich den Sieg bei " + gt[0] + " : " + gt[1];
+   return "Canasta beendet – " + ende + ".";
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const knoepfe = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("canasta"), null, "online") }];
+  if (game.status === "finished" && game.hostId === ich.id) knoepfe.push({ text: "Neue Partie", ausfuehren: () => BRUECKE_CANASTA.senden("reset", {}) });
+  return knoepfe;
+ },
+ lobbyStatus: (game, ich, liste) => "Canasta: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 4 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("canasta", ich)
+});
+
+/* Bridge über die generische Brücke: Stand über aktion("stand"), Absichten
+   als bridge:aktion. Der Server führt die lokalen Regeln (regeln.js) in goja
+   aus und liefert jedem Spieler seine Sicht aus R.sicht(state, sitz). Genau
+   vier menschliche Sitze, Nord/Süd gegen Ost/West. */
+const BRUECKE_BRIDGE = TGBruecke.anmelden({
+ id: "bridge", api: "/api/bridge", spielName: "Bridge", praefix: "bridge", statusId: "bridge",
+ spieler: game => (Array.isArray(game.seats) ? game.seats : []),
+ takt: { spiel: 1200 },
+ aktionen: {
+  aktion: {
+   dynamisch: d => String(d.aktion || ""),
+   daten: d => {
+    const daten = {};
+    if (d.level !== undefined) daten.level = Number(d.level);
+    if (d.strain !== undefined) daten.strain = String(d.strain);
+    if (d.karte !== undefined) daten.karte = String(d.karte);
+    if (d.rubber !== undefined) daten.rubber = Number(d.rubber);
+    return daten;
+   }
+  }
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ stand: game => { currentBridgeGame = game; return game; },
+ ohneStand: () => {
+  if (onlineModusAktiv()) {
+   let offen = false;
+   try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Bridge") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
+   if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  }
+  return {
+   text: "Bridge: noch kein Tisch im Raum – genau 4 Spieler.",
+   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_BRIDGE.senden("create", spielEinstellungen("bridge")) }]
+  };
+ },
+ status: (game, ich, liste) => {
+  const s = (Array.isArray(game.spieler) && game.spieler.length) ? game.spieler : liste;
+  const r = (game.ergebnis && game.ergebnis.rubberNachher) || game.rubber || { spiele: [0, 0], gesamt: [0, 0] };
+  const stand = "Nord-Süd " + (r.gesamt[0] || 0) + " : " + (r.gesamt[1] || 0) + " Ost-West, Spiele " + (r.spiele[0] || 0) + ":" + (r.spiele[1] || 0);
+  if (game.status === "active") {
+   const dran = s[game.zug];
+   if (game.phase === "runde") return "Bridge – Runde " + game.runde + " beendet (" + stand + ").";
+   if (game.phase === "bieten") return "Bridge – Runde " + game.runde + ", Reizung (" + stand + "). Am Zug: " + (dran ? dran.name : "—") + ".";
+   return "Bridge – Runde " + game.runde + ", Kontrakt " + (game.kontraktKurz || "") + " (" + stand + "). Am Zug: " + (dran ? dran.name : "—") + ".";
+  }
+  if (game.status === "finished") {
+   const erg = game.ergebnis || {};
+   if (erg.teilen) return "Bridge beendet – punktgleich " + (r.gesamt[0] || 0) + " : " + (r.gesamt[1] || 0) + ".";
+   const t = erg.siegerTeam === 1 ? 1 : 0;
+   return "Bridge beendet – " + (t === 0 ? "Nord-Süd" : "Ost-West") + " gewinnt mit " + (r.gesamt[t] || 0) + " : " + (r.gesamt[1 - t] || 0) + ".";
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const knoepfe = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("bridge"), null, "online") }];
+  if (game.status === "finished" && game.hostId === ich.id) knoepfe.push({ text: "Neue Partie", ausfuehren: () => BRUECKE_BRIDGE.senden("reset", {}) });
+  return knoepfe;
+ },
+ lobbyStatus: (game, ich, liste) => "Bridge: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 4 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("bridge", ich)
+});
+
+/* Watten über die generische Brücke: Stand über aktion("stand"), Absichten
+   als watten:aktion. Der Server führt die lokalen Regeln (regeln.js) in goja
+   aus und liefert jedem Spieler seine Sicht aus R.sicht(state, sitz). Genau
+   vier menschliche Sitze, Nord/Süd gegen Ost/West. */
+const BRUECKE_WATTEN = TGBruecke.anmelden({
+ id: "watten", api: "/api/watten", spielName: "Watten", praefix: "watten", statusId: "watten",
+ spieler: game => (Array.isArray(game.seats) ? game.seats : []),
+ takt: { spiel: 1200 },
+ aktionen: {
+  aktion: {
+   dynamisch: d => String(d.aktion || ""),
+   daten: d => {
+    const daten = {};
+    if (d.wert !== undefined) daten.wert = Number(d.wert);
+    if (d.farbe !== undefined) daten.farbe = String(d.farbe);
+    if (d.karte !== undefined) daten.karte = String(d.karte);
+    if (d.ziel !== undefined) daten.ziel = Number(d.ziel);
+    return daten;
+   }
+  }
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ stand: game => { currentWattenGame = game; return game; },
+ ohneStand: () => {
+  if (onlineModusAktiv()) {
+   let offen = false;
+   try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Watten") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
+   if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  }
+  return {
+   text: "Watten: noch kein Tisch im Raum – genau 4 Spieler.",
+   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_WATTEN.senden("create", spielEinstellungen("watten")) }]
+  };
+ },
+ status: (game, ich, liste) => {
+  const s = (Array.isArray(game.spieler) && game.spieler.length) ? game.spieler : liste;
+  const r = game.stand || [0, 0];
+  const stand = "Nord-Süd " + (r[0] || 0) + " : " + (r[1] || 0) + " Ost-West (Ziel " + (game.ziel || 11) + ")";
+  if (game.status === "active") {
+   const dran = game.zug >= 0 ? s[game.zug] : null;
+   if (game.phase === "hand") return "Watten – Runde " + game.runde + " beendet (" + stand + "). Der Gastgeber beginnt die nächste Runde.";
+   if (game.phase === "ansage") return "Watten – Runde " + game.runde + ", Ansage (" + stand + "). Dran: " + (dran ? dran.name : "—") + ".";
+   if (game.phase === "wette") return "Watten – Runde " + game.runde + ", Ausschaffen (" + stand + ").";
+   return "Watten – Runde " + game.runde + ", " + (game.schlagText || "Spiel") + " (" + stand + "). " + (dran ? dran.name : "—") + " ist am Zug.";
+  }
+  if (game.status === "finished") {
+   const erg = game.ergebnis || {};
+   const e = erg.standNachher || r;
+   const t = erg.siegerTeam === 1 ? 1 : 0;
+   return "Watten beendet – " + (t === 0 ? "Nord-Süd" : "Ost-West") + " gewinnt mit " + (e[t] || 0) + " : " + (e[1 - t] || 0) + ".";
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const knoepfe = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("watten"), null, "online") }];
+  if (game.status === "finished" && game.hostId === ich.id) knoepfe.push({ text: "Neue Partie", ausfuehren: () => BRUECKE_WATTEN.senden("reset", {}) });
+  return knoepfe;
+ },
+ lobbyStatus: (game, ich, liste) => "Watten: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 4 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("watten", ich)
+});
+
+/* Binokel über die generische Brücke: Stand über aktion("stand"), Absichten
+   als binokel:aktion. Der Server führt die lokalen Regeln (regeln.js) in goja
+   aus und liefert jedem Spieler seine Sicht aus R.sicht(state, sitz). Genau
+   vier menschliche Sitze, Nord/Süd gegen Ost/West. */
+const BRUECKE_BINOKEL = TGBruecke.anmelden({
+ id: "binokel", api: "/api/binokel", spielName: "Binokel", praefix: "binokel", statusId: "binokel",
+ spieler: game => (Array.isArray(game.seats) ? game.seats : []),
+ takt: { spiel: 1000 },
+ aktionen: {
+  aktion: {
+   dynamisch: d => String(d.aktion || ""),
+   daten: d => {
+    const out = {};
+    if (d.farbe !== undefined) out.farbe = String(d.farbe);
+    if (d.karte !== undefined) out.karte = String(d.karte);
+    if (Array.isArray(d.karten)) out.karten = d.karten.map(String);
+    if (d.ziel !== undefined) out.ziel = Number(d.ziel);
+    return out;
+   }
+  }
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ stand: game => { currentBINOKELGame = game; return game; },
+ ohneStand: () => {
+  if (onlineModusAktiv()) {
+   let offen = false;
+   try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Binokel") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
+   if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  }
+  return {
+   text: "Binokel: noch kein Tisch im Raum – genau 4 Spieler.",
+   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_BINOKEL.senden("create", spielEinstellungen("binokel")) }]
+  };
+ },
+ status: (game, ich, liste) => {
+  const s = (Array.isArray(game.spieler) && game.spieler.length) ? game.spieler : liste;
+  const r = game.stand || [0, 0];
+  const stand = "Nord-Süd " + (r[0] || 0) + " : " + (r[1] || 0) + " Ost-West (Ziel " + (game.ziel || 1000) + ")";
+  if (game.status === "active" || game.phase) {
+   const dran = game.zug >= 0 ? s[game.zug] : null;
+   if (game.phase === "hand") return "Binokel – Runde " + game.runde + " beendet (" + stand + "). Der Gastgeber beginnt die nächste Runde.";
+   if (game.phase === "reizen") return "Binokel – Runde " + game.runde + ", Reizen (" + stand + "). Dran: " + (dran ? dran.name : "—") + ".";
+   if (game.phase === "druecken") return "Binokel – Runde " + game.runde + ", Dabb drücken (" + stand + "). " + (dran ? dran.name : "—") + " ist am Zug.";
+   if (game.phase === "trumpf") return "Binokel – Runde " + game.runde + ", Trumpf wählen (" + stand + "). " + (dran ? dran.name : "—") + " ist am Zug.";
+   return "Binokel – Runde " + game.runde + ", " + (game.trumpfName ? "Trumpf " + game.trumpfName : "Spiel") + " (" + stand + "). " + (dran ? dran.name : "—") + " ist am Zug.";
+  }
+  if (game.status === "finished") {
+   const erg = game.ergebnis || {};
+   const e = erg.standNachher || r;
+   const t = (erg.siegerPartie !== undefined && erg.siegerPartie >= 0) ? erg.siegerPartie : (erg.siegerTeam === 1 ? 1 : 0);
+   return "Binokel beendet – " + (t === 0 ? "Nord-Süd" : "Ost-West") + " gewinnt mit " + (e[t] || 0) + " : " + (e[1 - t] || 0) + ".";
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const knoepfe = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("binokel"), null, "online") }];
+  if (game.status === "finished" && game.hostId === ich.id) knoepfe.push({ text: "Neue Partie", ausfuehren: () => BRUECKE_BINOKEL.senden("reset", {}) });
+  return knoepfe;
+ },
+ lobbyStatus: (game, ich, liste) => "Binokel: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 4 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("binokel", ich)
+});
+
+/* Gaigel über die generische Brücke: Stand über aktion("stand"), Absichten
+   als gaigel:aktion. Der Server führt die lokalen Regeln (regeln.js) in goja
+   aus und liefert jedem Spieler seine Sicht aus R.sicht(state, sitz). Genau
+   vier menschliche Sitze, Nord/Süd gegen Ost/West. */
+const BRUECKE_GAIGEL = TGBruecke.anmelden({
+ id: "gaigel", api: "/api/gaigel", spielName: "Gaigel", praefix: "gaigel", statusId: "gaigel",
+ spieler: game => (Array.isArray(game.seats) ? game.seats : []),
+ takt: { spiel: 1000 },
+ aktionen: {
+  aktion: {
+   dynamisch: d => String(d.aktion || ""),
+   daten: d => {
+    const out = {};
+    if (d.farbe !== undefined) out.farbe = String(d.farbe);
+    if (d.karte !== undefined) out.karte = String(d.karte);
+    if (d.ziel !== undefined) out.ziel = Number(d.ziel);
+    return out;
+   }
+  }
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ stand: game => { currentGAIGELGame = game; return game; },
+ ohneStand: () => {
+  if (onlineModusAktiv()) {
+   let offen = false;
+   try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Gaigel") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
+   if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  }
+  return {
+   text: "Gaigel: noch kein Tisch im Raum – genau 4 Spieler.",
+   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_GAIGEL.senden("create", spielEinstellungen("gaigel")) }]
+  };
+ },
+ status: (game, ich, liste) => {
+  const s = (Array.isArray(game.spieler) && game.spieler.length) ? game.spieler : liste;
+  const r = game.stand || [0, 0];
+  const stand = "Nord-Süd " + (r[0] || 0) + " : " + (r[1] || 0) + " Ost-West (Ziel " + (game.ziel || 5) + " Siege)";
+  if (game.status === "active" || game.phase) {
+   const dran = game.zug >= 0 ? s[game.zug] : null;
+   if (game.phase === "hand") return "Gaigel – Runde " + game.runde + " beendet (" + stand + "). Der Gastgeber beginnt die nächste Runde.";
+   return "Gaigel – Runde " + game.runde + ", Trumpf " + (game.trumpfName || "—") + " (" + stand + "). " + (dran ? dran.name : "—") + " ist am Zug.";
+  }
+  if (game.status === "finished") {
+   const erg = game.ergebnis || {};
+   const e = erg.standNachher || r;
+   const t = (erg.siegerPartie !== undefined && erg.siegerPartie >= 0) ? erg.siegerPartie : (erg.siegerTeam === 1 ? 1 : 0);
+   return "Gaigel beendet – " + (t === 0 ? "Nord-Süd" : "Ost-West") + " gewinnt mit " + (e[t] || 0) + " : " + (e[1 - t] || 0) + ".";
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const knoepfe = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("gaigel"), null, "online") }];
+  if (game.status === "finished" && game.hostId === ich.id) knoepfe.push({ text: "Neue Partie", ausfuehren: () => BRUECKE_GAIGEL.senden("reset", {}) });
+  return knoepfe;
+ },
+ lobbyStatus: (game, ich, liste) => "Gaigel: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 4 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("gaigel", ich)
 });
 
 /* Schere, Stein, Papier über die generische Brücke: Stand über
@@ -5067,9 +5403,11 @@ const BRUECKE_SKAT = TGBruecke.anmelden({
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
  stand: game => { currentSkatGame = game; return game; },
  ohneStand: () => {
-  let offen = false;
-  try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Skat") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
-  if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  if (onlineModusAktiv()) {
+   let offen = false;
+   try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Skat") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
+   if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  }
   return {
    text: "Skat: noch kein Tisch im Raum – genau 3 Spieler.",
    knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_SKAT.senden("create", spielEinstellungen("skat")) }]
@@ -5109,65 +5447,138 @@ const BRUECKE_SKAT = TGBruecke.anmelden({
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("skat", ich)
 });
 
-/* Watten über die generische Brücke: Stand über aktion("stand"), Absichten
-   als watten:aktion. Der Server führt die lokalen Regeln (regeln.js) in goja
-   aus und liefert jedem Spieler seine Sicht aus R.sicht(state, sitz). Genau
-   vier menschliche Sitze, Nord/Süd gegen Ost/West. */
-const BRUECKE_WATTEN = TGBruecke.anmelden({
- id: "watten", api: "/api/watten", spielName: "Watten", praefix: "watten", statusId: "watten",
- spieler: game => (Array.isArray(game.seats) ? game.seats : []),
- takt: { spiel: 1200 },
+/* Schafkopf über die generische Brücke: Stand über aktion("stand"), Absichten
+   als schafkopf:aktion. Der Server führt die Regeln (regeln.js) in goja aus und
+   liefert jedem Spieler seine Sicht aus R.sicht. Vier menschliche Sitze. */
+const BRUECKE_SCHAFKOPF = TGBruecke.anmelden({
+ id: "schafkopf", api: "/api/schafkopf", spielName: "Schafkopf", praefix: "schafkopf", statusId: "schafkopf",
+ spieler: game => (Array.isArray(game.seats) ? game.seats : (Array.isArray(game.spieler) ? game.spieler : [])),
+ takt: { spiel: 1000, lobby: 1200 },
  aktionen: {
   aktion: {
    dynamisch: d => String(d.aktion || ""),
    daten: d => {
     const daten = {};
-    if (d.wert !== undefined) daten.wert = Number(d.wert);
+    if (d.spielart !== undefined) daten.spielart = String(d.spielart);
+    if (d.trumpf !== undefined) daten.trumpf = String(d.trumpf);
     if (d.farbe !== undefined) daten.farbe = String(d.farbe);
     if (d.karte !== undefined) daten.karte = String(d.karte);
-    if (d.ziel !== undefined) daten.ziel = Number(d.ziel);
+    if (d.runden !== undefined) daten.runden = Number(d.runden);
     return daten;
    }
   }
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
- stand: game => { currentWattenGame = game; return game; },
+ stand: game => { currentSchafkopfGame = game; return game; },
  ohneStand: () => {
-  let offen = false;
-  try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Watten") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
-  if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  if (onlineModusAktiv()) {
+   let offen = false;
+   try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Schafkopf") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
+   if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  }
   return {
-   text: "Watten: noch kein Tisch im Raum – genau 4 Spieler.",
-   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_WATTEN.senden("create", spielEinstellungen("watten")) }]
+   text: "Schafkopf: noch kein Tisch im Raum – genau 4 Spieler.",
+   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_SCHAFKOPF.senden("create", spielEinstellungen("schafkopf")) }]
   };
  },
  status: (game, ich, liste) => {
   const s = (Array.isArray(game.spieler) && game.spieler.length) ? game.spieler : liste;
-  const r = game.stand || [0, 0];
-  const stand = "Nord-Süd " + (r[0] || 0) + " : " + (r[1] || 0) + " Ost-West (Ziel " + (game.ziel || 11) + ")";
+  const punkte = s.map(p => (p.name || "Spieler") + " " + (p.gesamt || 0) + " P.").join(" · ");
   if (game.status === "active") {
-   const dran = game.zug >= 0 ? s[game.zug] : null;
-   if (game.phase === "hand") return "Watten – Runde " + game.runde + " beendet (" + stand + "). Der Gastgeber beginnt die nächste Runde.";
-   if (game.phase === "ansage") return "Watten – Runde " + game.runde + ", Ansage (" + stand + "). Dran: " + (dran ? dran.name : "—") + ".";
-   if (game.phase === "wette") return "Watten – Runde " + game.runde + ", Ausschaffen (" + stand + ").";
-   return "Watten – Runde " + game.runde + ", " + (game.schlagText || "Spiel") + " (" + stand + "). " + (dran ? dran.name : "—") + " ist am Zug.";
+   if (game.phase === "runde" || game.phase === "ende") {
+    const erg = game.ergebnis || {};
+    return "Schafkopf – Runde " + game.runde + " beendet" + (erg.text ? " (" + erg.text + ")" : "") + ": " + punkte + ".";
+   }
+   const dran = s[game.zug];
+   const art = game.spielartName ? " · " + game.spielartName : (game.phase === "bieten" ? " · Bieten" : "");
+   return "Schafkopf läuft – Runde " + game.runde + "/" + (game.rundenZiel || 12) + art + ": " + punkte + ". Am Zug: " + (dran ? dran.name : "—") + ".";
   }
   if (game.status === "finished") {
    const erg = game.ergebnis || {};
-   const e = erg.standNachher || r;
-   const t = erg.siegerTeam === 1 ? 1 : 0;
-   return "Watten beendet – " + (t === 0 ? "Nord-Süd" : "Ost-West") + " gewinnt mit " + (e[t] || 0) + " : " + (e[1 - t] || 0) + ".";
+   const namen = (Array.isArray(erg.gesamtsieger) ? erg.gesamtsieger : []).map(i => (s[i] ? s[i].name : "")).filter(Boolean);
+   const ende = namen.length ? namen.join(" und ") + (namen.length > 1 ? " teilen sich den Sieg" : " gewinnt") : "Partie vorbei";
+   return "Schafkopf beendet – " + ende + ": " + punkte + ".";
   }
   return "";
  },
  knoepfe: (game, ich) => {
   if (!ich) return [];
-  const knoepfe = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("watten"), null, "online") }];
-  if (game.status === "finished" && game.hostId === ich.id) knoepfe.push({ text: "Neue Partie", ausfuehren: () => BRUECKE_WATTEN.senden("reset", {}) });
+  const knoepfe = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("schafkopf"), null, "online") }];
+  if (game.status === "finished" && game.hostId === ich.id) knoepfe.push({ text: "Neue Partie", ausfuehren: () => BRUECKE_SCHAFKOPF.senden("reset", {}) });
   return knoepfe;
  },
- lobbyStatus: (game, ich, liste) => "Watten: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 4 Plätzen belegt.",
- lobbyKnoepfe: (game, ich) => lobbyKnoepfe("watten", ich)
+ lobbyStatus: (game, ich, liste) => {
+  const sitze = Array.isArray(game.seats) ? game.seats : liste;
+  return "Schafkopf: " + sitze.map(p => p.name).join(", ") + " – " + sitze.length + " von 4 Plätzen belegt.";
+ },
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("schafkopf", ich)
+});
+
+/* Doppelkopf über die generische Brücke: Stand über aktion("stand"), Absichten
+   als doppelkopf:aktion. Der Server führt die Regeln (regeln.js) in goja aus und
+   liefert jedem Spieler seine Sicht aus R.sicht. Vier menschliche Sitze. */
+const BRUECKE_DOPPELKOPF = TGBruecke.anmelden({
+ id: "doppelkopf", api: "/api/doppelkopf", spielName: "Doppelkopf", praefix: "doppelkopf", statusId: "doppelkopf",
+ spieler: game => (Array.isArray(game.seats) ? game.seats : (Array.isArray(game.spieler) ? game.spieler : [])),
+ takt: { spiel: 1000, lobby: 1200 },
+ aktionen: {
+  aktion: {
+   dynamisch: d => String(d.aktion || ""),
+   daten: d => {
+    const daten = {};
+    if (d.spielart !== undefined) daten.spielart = String(d.spielart);
+    if (d.trumpf !== undefined) daten.trumpf = String(d.trumpf);
+    if (d.ansage !== undefined) daten.ansage = String(d.ansage);
+    if (d.karte !== undefined) daten.karte = String(d.karte);
+    if (d.runden !== undefined) daten.runden = Number(d.runden);
+    return daten;
+   }
+  }
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ stand: game => { currentDoppelkopfGame = game; return game; },
+ ohneStand: () => {
+  if (onlineModusAktiv()) {
+   let offen = false;
+   try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Doppelkopf") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
+   if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  }
+  return {
+   text: "Doppelkopf: noch kein Tisch im Raum – genau 4 Spieler.",
+   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_DOPPELKOPF.senden("create", spielEinstellungen("doppelkopf")) }]
+  };
+ },
+ status: (game, ich, liste) => {
+  const s = (Array.isArray(game.spieler) && game.spieler.length) ? game.spieler : liste;
+  const punkte = s.map(p => (p.name || "Spieler") + " " + (p.gesamt || 0) + " P.").join(" · ");
+  if (game.status === "active") {
+   if (game.phase === "runde" || game.phase === "ende") {
+    const erg = game.ergebnis || {};
+    return "Doppelkopf – Runde " + game.runde + " beendet" + (erg.text ? " (" + erg.text + ")" : "") + ": " + punkte + ".";
+   }
+   const dran = s[game.zug];
+   const art = game.spielartName ? " · " + game.spielartName : (game.phase === "vorbehalt" ? " · Vorbehalt" : "");
+   return "Doppelkopf läuft – Runde " + game.runde + "/" + (game.rundenZiel || 12) + art + ": " + punkte + ". Am Zug: " + (dran ? dran.name : "—") + ".";
+  }
+  if (game.status === "finished") {
+   const erg = game.ergebnis || {};
+   const namen = (Array.isArray(erg.gesamtsieger) ? erg.gesamtsieger : []).map(i => (s[i] ? s[i].name : "")).filter(Boolean);
+   const ende = namen.length ? namen.join(" und ") + (namen.length > 1 ? " teilen sich den Sieg" : " gewinnt") : "Partie vorbei";
+   return "Doppelkopf beendet – " + ende + ": " + punkte + ".";
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const knoepfe = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("doppelkopf"), null, "online") }];
+  if (game.status === "finished" && game.hostId === ich.id) knoepfe.push({ text: "Neue Partie", ausfuehren: () => BRUECKE_DOPPELKOPF.senden("reset", {}) });
+  return knoepfe;
+ },
+ lobbyStatus: (game, ich, liste) => {
+  const sitze = Array.isArray(game.seats) ? game.seats : liste;
+  return "Doppelkopf: " + sitze.map(p => p.name).join(", ") + " – " + sitze.length + " von 4 Plätzen belegt.";
+ },
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("doppelkopf", ich)
 });
 
 /* Pig über die generische Brücke (mit zwei Clients geprüft). Das Präfix ist
@@ -6041,13 +6452,16 @@ const BRUECKE_ARSCHLOCH = TGBruecke.anmelden({
  },
  ohneStand: () => {
   // Kein Tisch im Raum (auch nach einem Serverneustart): Die Seite bekommt das
-  // leere Blatt, damit kein alter Stand stehen bleibt.
-  const spiel = arschlochImRahmen();
-  if (spiel) {
-   try {
-    spiel.api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } });
-    spiel.api.aktion("stand", { spiel: null, hinweis: "" });
-   } catch (e) {}
+  // leere Blatt, damit kein alter Stand stehen bleibt. Ein lokales Spiel im
+  // Rahmen bleibt unberührt.
+  if (onlineModusAktiv()) {
+   const spiel = arschlochImRahmen();
+   if (spiel) {
+    try {
+     spiel.api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } });
+     spiel.api.aktion("stand", { spiel: null, hinweis: "" });
+    } catch (e) {}
+   }
   }
   return {
    text: "Arschloch: noch keine Runde im Raum.",
@@ -6444,17 +6858,19 @@ const BRUECKE_MAUMAU = TGBruecke.anmelden({
  },
  ohneStand: () => {
   // Ohne Runde zeigt die Seite ihre Lobby statt eines stehengebliebenen
-  // "Verbinde mit dem Spielraum ...".
-  const spiel = apiImRahmen();
-  if (spiel && spiel.name === "MauMau") {
-   try {
-    let zustand = null;
-    try { zustand = spiel.api.zustand ? spiel.api.zustand() : null; } catch (e) {}
-    if (!zustand || zustand.modus !== "online") {
-     spiel.api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } });
-    }
-    spiel.api.aktion("stand", { spiel: null, hinweis: "" });
-   } catch (e) {}
+  // "Verbinde mit dem Spielraum ...". Ein lokales Spiel bleibt unberührt.
+  if (onlineModusAktiv()) {
+   const spiel = apiImRahmen();
+   if (spiel && spiel.name === "MauMau") {
+    try {
+     let zustand = null;
+     try { zustand = spiel.api.zustand ? spiel.api.zustand() : null; } catch (e) {}
+     if (!zustand || zustand.modus !== "online") {
+      spiel.api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } });
+     }
+     spiel.api.aktion("stand", { spiel: null, hinweis: "" });
+    } catch (e) {}
+   }
   }
   return {
    text: "Mau Mau: noch keine Runde im Raum.",
@@ -9252,6 +9668,9 @@ function onlineTaktsStoppen(){
  BRUECKE_REVERSI.taktStoppen(); BRUECKE_MASTERMIND.taktStoppen(); BRUECKE_BINGO.taktStoppen(); BRUECKE_PIG.taktStoppen(); BRUECKE_ZEHNTAUSEND.taktStoppen(); quizshowTaktStoppen();
  streichholzTaktStoppen(); BRUECKE_MUEHLE.taktStoppen(); BRUECKE_DAME.taktStoppen(); BRUECKE_HALMA.taktStoppen(); BRUECKE_MINENSUCHER.taktStoppen(); BRUECKE_BEJEWELED.taktStoppen();
  BRUECKE_DOMINO.taktStoppen(); BRUECKE_GAENSE.taktStoppen();
+ BRUECKE_ROMME.taktStoppen(); BRUECKE_CANASTA.taktStoppen(); BRUECKE_BRIDGE.taktStoppen();
+ BRUECKE_WATTEN.taktStoppen(); BRUECKE_BINOKEL.taktStoppen(); BRUECKE_GAIGEL.taktStoppen();
+ BRUECKE_SKAT.taktStoppen(); BRUECKE_SCHAFKOPF.taktStoppen(); BRUECKE_DOPPELKOPF.taktStoppen();
  if(typeof labTakt!=="undefined"&&labTakt){clearInterval(labTakt);labTakt=0;}
  if(typeof malTakt!=="undefined"&&malTakt){clearInterval(malTakt);malTakt=0;}
  if(typeof malSpielerTakt!=="undefined"&&malSpielerTakt){clearInterval(malSpielerTakt);malSpielerTakt=0;}
@@ -10351,6 +10770,9 @@ function rahmenLeeren(){
  BRUECKE_DOMINO.taktStoppen();
  BRUECKE_GAENSE.taktStoppen();
  BRUECKE_SCHIFFE.taktStoppen();
+ BRUECKE_ROMME.taktStoppen(); BRUECKE_CANASTA.taktStoppen(); BRUECKE_BRIDGE.taktStoppen();
+ BRUECKE_WATTEN.taktStoppen(); BRUECKE_BINOKEL.taktStoppen(); BRUECKE_GAIGEL.taktStoppen();
+ BRUECKE_SKAT.taktStoppen(); BRUECKE_SCHAFKOPF.taktStoppen(); BRUECKE_DOPPELKOPF.taktStoppen();
    BRUECKE_CHICAGO.taktStoppen();
   BRUECKE_KNIFFEL.taktStoppen();
   BRUECKE_SHIPCREW.taktStoppen();

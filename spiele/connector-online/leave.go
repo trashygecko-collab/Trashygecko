@@ -318,6 +318,22 @@ func (r *Room) partien() []partie {
 				return false, false, 0
 			},
 			func() { r.Romme = nil }),
+		sitz("Canasta",
+			func(id, n string) (bool, bool, int) {
+				if g := r.Canasta; g != nil {
+					return canastaRemoveSeat(g, id, n)
+				}
+				return false, false, 0
+			},
+			func() { r.Canasta = nil }),
+		sitz("Bridge",
+			func(id, n string) (bool, bool, int) {
+				if g := r.Bridge; g != nil {
+					return bridgeRemoveSeat(g, id, n)
+				}
+				return false, false, 0
+			},
+			func() { r.Bridge = nil }),
 		sitz("Watten",
 			func(id, n string) (bool, bool, int) {
 				if g := r.Watten; g != nil {
@@ -326,6 +342,22 @@ func (r *Room) partien() []partie {
 				return false, false, 0
 			},
 			func() { r.Watten = nil }),
+		sitz("Binokel",
+			func(id, n string) (bool, bool, int) {
+				if g := r.Binokel; g != nil {
+					return binokelRemoveSeat(g, id, n)
+				}
+				return false, false, 0
+			},
+			func() { r.Binokel = nil }),
+		sitz("Gaigel",
+			func(id, n string) (bool, bool, int) {
+				if g := r.Gaigel; g != nil {
+					return gaigelRemoveSeat(g, id, n)
+				}
+				return false, false, 0
+			},
+			func() { r.Gaigel = nil }),
 		sitz("Skat",
 			func(id, n string) (bool, bool, int) {
 				if g := r.Skat; g != nil {
@@ -334,6 +366,22 @@ func (r *Room) partien() []partie {
 				return false, false, 0
 			},
 			func() { r.Skat = nil }),
+		sitz("Schafkopf",
+			func(id, n string) (bool, bool, int) {
+				if g := r.Schafkopf; g != nil {
+					return schafkopfRemoveSeat(g, id, n)
+				}
+				return false, false, 0
+			},
+			func() { r.Schafkopf = nil }),
+		sitz("Doppelkopf",
+			func(id, n string) (bool, bool, int) {
+				if g := r.Doppelkopf; g != nil {
+					return doppelkopfRemoveSeat(g, id, n)
+				}
+				return false, false, 0
+			},
+			func() { r.Doppelkopf = nil }),
 		duell("Schach",
 			func() (string, string) {
 				if g := r.Schach; g != nil {
@@ -1148,14 +1196,44 @@ func (r *Room) aktivesSpiel(id string) string {
 			return "romme"
 		}
 	}
+	if g := r.Canasta; g != nil {
+		if g.Status == "active" && g.sitz(id) >= 0 {
+			return "canasta"
+		}
+	}
+	if g := r.Bridge; g != nil {
+		if g.Status == "active" && g.sitz(id) >= 0 {
+			return "bridge"
+		}
+	}
 	if g := r.Watten; g != nil {
 		if g.Status == "active" && g.sitz(id) >= 0 {
 			return "watten"
 		}
 	}
+	if g := r.Binokel; g != nil {
+		if g.Status == "active" && g.sitz(id) >= 0 {
+			return "binokel"
+		}
+	}
+	if g := r.Gaigel; g != nil {
+		if g.Status == "active" && g.sitz(id) >= 0 {
+			return "gaigel"
+		}
+	}
 	if g := r.Skat; g != nil {
 		if g.Status == "active" && g.sitz(id) >= 0 {
 			return "skat"
+		}
+	}
+	if g := r.Schafkopf; g != nil {
+		if g.Status == "active" && g.sitz(id) >= 0 {
+			return "schafkopf"
+		}
+	}
+	if g := r.Doppelkopf; g != nil {
+		if g.Status == "active" && g.sitz(id) >= 0 {
+			return "doppelkopf"
 		}
 	}
 	if g := r.Schach; g != nil {
@@ -1509,10 +1587,28 @@ func (r *Room) playerInGame(id string) bool {
 	if g := r.Romme; g != nil && g.sitz(id) >= 0 {
 		return true
 	}
+	if g := r.Canasta; g != nil && g.sitz(id) >= 0 {
+		return true
+	}
+	if g := r.Bridge; g != nil && g.sitz(id) >= 0 {
+		return true
+	}
 	if g := r.Watten; g != nil && g.sitz(id) >= 0 {
 		return true
 	}
+	if g := r.Binokel; g != nil && g.sitz(id) >= 0 {
+		return true
+	}
+	if g := r.Gaigel; g != nil && g.sitz(id) >= 0 {
+		return true
+	}
 	if g := r.Skat; g != nil && g.sitz(id) >= 0 {
+		return true
+	}
+	if g := r.Schafkopf; g != nil && g.sitz(id) >= 0 {
+		return true
+	}
+	if g := r.Doppelkopf; g != nil && g.sitz(id) >= 0 {
 		return true
 	}
 	if g := r.Schach; g != nil && (g.RedID == id || g.BlueID == id) {

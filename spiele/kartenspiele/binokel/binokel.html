@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08120f">
+<title>Binokel – TrashyGecko</title>
+<link rel="stylesheet" href="../../schrift.css">
+<script src="../../stil.js"></script>
+<link rel="stylesheet" href="binokel.css?v=1">
+</head>
+<body>
+<main id="app" class="zeigt-start">
+  <header class="topLeiste">
+    <div class="titelBlock">
+      <span class="titel">BINOKEL</span>
+      <span class="kopfInfo" id="kopfInfo">Kreuzbinokel mit 48 Karten · 240 Augen</span>
+    </div>
+    <div class="topAktionen">
+      <button type="button" id="btnRegeln">? Regeln</button>
+      <button type="button" id="btnStart" hidden>Startseite</button>
+    </div>
+  </header>
+
+  <section id="start" aria-labelledby="startTitel">
+    <div class="startText">
+      <p class="marke">TrashyGecko · Kartenspiel</p>
+      <h1 class="logo" id="startTitel">Binokel</h1>
+      <p class="unter">Reizen. Dabb drücken. Trumpf wählen. Stiche und Meldungen sammeln.</p>
+      <p class="intro">Du spielst mit dem Partner Nord gegen West und Ost. Jeder bekommt elf Karten vom doppelten Blatt mit 48 Karten, vier Karten liegen im Dabb. Beim Reizen ab 150 in Zehnerschritten wird der Spielmacher bestimmt: Er nimmt den Dabb auf, drückt vier Karten und wählt den Trumpf. Über Meldungen wie Familien, Paare, Binokel und Vierergruppen sowie Augen aus elf Stichen sammelt dein Team Punkte. Wer zuerst 500, 1000 oder 1500 Punkte erreicht, gewinnt.</p>
+      <div class="vorschau" id="vorschau" aria-hidden="true"></div>
+      <ul class="infos">
+        <li><b>48</b>Karten</li>
+        <li><b>11</b>je Hand</li>
+        <li><b>4</b>im Dabb</li>
+        <li><b>11</b>Stiche</li>
+      </ul>
+      <ul class="kurzRegeln">
+        <li><b>Reizen:</b> Vorhand beginnt bei 150; wer dran ist, erhöht um 10 oder passt. Der letzte Bieter wird Spielmacher.</li>
+        <li><b>Dabb und Trumpf:</b> Der Spielmacher nimmt die 4 Dabb-Karten auf, drückt 4 Karten verdeckt und wählt eine Trumpffarbe.</li>
+        <li><b>Stiche:</b> Farbe bedienen, ohne Farbe Trumpf spielen, wenn möglich überbieten. Ass &gt; 10 &gt; König &gt; Ober &gt; Unter &gt; 7; letzter Stich +10.</li>
+        <li><b>Meldungen und Wertung:</b> Familien, Paare, Binokel, Vierergruppen und Dissle zählen automatisch – aber nur mit mindestens einem Stich. Wer das Gebot verfehlt, verliert den doppelten Reizwert.</li>
+      </ul>
+    </div>
+
+    <div class="startSeite">
+      <div class="kasten lokalKasten">
+        <h2>Schwierigkeit der Computer</h2>
+        <div class="wahlReihe" id="wahlStufe" role="group" aria-label="Schwierigkeit">
+          <button type="button" class="wahl" data-stufe="leicht">Leicht</button>
+          <button type="button" class="wahl aktiv" data-stufe="mittel">Mittel</button>
+          <button type="button" class="wahl" data-stufe="schwer">Schwer</button>
+        </div>
+        <p class="klein" id="stufeText">Mittel: bewertet Meldungen und Trumpfpotenzial, reizt bis zu einer sinnvollen Grenze, drückt die schwächsten Karten und spielt Stiche sauber.</p>
+      </div>
+
+      <div class="kasten lokalKasten">
+        <h2>Spielziel</h2>
+        <div class="wahlReihe" id="wahlZiel" role="group" aria-label="Spielziel">
+          <button type="button" class="wahl" data-ziel="500">Bis 500 Punkte</button>
+          <button type="button" class="wahl aktiv" data-ziel="1000">Bis 1000 Punkte</button>
+          <button type="button" class="wahl" data-ziel="1500">Bis 1500 Punkte</button>
+        </div>
+        <p class="klein" id="zielText">Partie bis 1000 Punkte. Bei 500 ist die Partie schneller vorbei; bei 1500 dauert sie länger.</p>
+      </div>
+
+      <div class="kasten onlineKasten" id="onlineBereich" hidden>
+        <h2>Online-Tisch</h2>
+        <div class="onlineText" id="onlineText"></div>
+        <div class="onlineKnoepfe" id="onlineKnoepfe"></div>
+      </div>
+
+      <div data-tg-start-stil></div>
+
+      <div class="startAktionen">
+        <button type="button" id="startKnopf" class="hauptKnopf">SPIEL STARTEN</button>
+        <button type="button" id="startRegeln" class="zweitKnopf">Spielregeln ansehen</button>
+      </div>
+      <p class="fussnote" id="fussnote">Lokal am Gerät · Team Nord-Süd: du und Nord · Team Ost-West: West und Ost · Regeln jederzeit über „? Regeln“</p>
+    </div>
+  </section>
+
+  <section id="spiel" hidden aria-label="Binokel-Tisch">
+    <div id="standLeiste" aria-label="Punktestand"></div>
+    <div id="infoLeiste" aria-live="polite"></div>
+    <div id="tischBereich">
+      <div id="gegnerReihe" aria-label="Mitspieler"></div>
+      <div id="tischMitte">
+        <div id="stichBereich" aria-label="Aktueller Stich"></div>
+        <div id="ansageBereich" hidden>
+          <div id="ansageLog" aria-label="Reiz- und Spielprotokoll"></div>
+          <div id="ansageWahl" aria-label="Reizen und Ansage"></div>
+        </div>
+      </div>
+    </div>
+    <div id="eigenerBereich">
+      <div class="handKopf"><b id="handName">Süd · Du</b><span id="handInfo"></span></div>
+      <div id="handReihe" aria-label="Deine Handkarten"></div>
+    </div>
+    <div id="aktionen">
+      <div id="aktionsKnoepfe"></div>
+      <p id="hinweis" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+
+<div class="dialog" id="regelnDialog" hidden>
+  <div class="blatt regelnBlatt" role="dialog" aria-modal="true" aria-labelledby="regelnTitel">
+    <h2 id="regelnTitel">Binokel – Spielregeln</h2>
+    <p class="blattHinweis">Kreuzbinokel zu viert · Team Nord-Süd (Süd und Nord) gegen Team Ost-West (West und Ost) · 48 Karten = 2×24 · 11 Karten je Spieler und 4 im Dabb · Partie bis 500, 1000 oder 1500 Punkte</p>
+
+    <h3>Ziel</h3>
+    <p>In jeder Runde wird ein Spielmacher ausgereizt. Er muss mit seinem Team mindestens so viele Punkte sammeln, wie er geboten hat. Wer zuerst das Partieziel erreicht, gewinnt. Punktestände dürfen ins Minus gehen.</p>
+
+    <h3>Karten und Sitze</h3>
+    <ul>
+      <li>48 Karten: zwei gleiche Blätter mit je 24 Karten. Farben: <b>Eichel</b>, <b>Gras</b> (Schippe/Blatt), <b>Herz</b> und <b>Schellen</b>.</li>
+      <li>Ränge und Augenwerte: <b>Ass</b> 11, <b>10</b> 10, <b>König</b> 4, <b>Ober</b> 3, <b>Unter</b> 2, <b>7</b> 0. Insgesamt liegen 240 Augen im Blatt.</li>
+      <li>Stichkraft: <b>Ass &gt; 10 &gt; König &gt; Ober &gt; Unter &gt; 7</b>. Trumpf schlägt jede Nicht-Trumpf-Farbe. Bei zwei gleichen Karten im selben Stich gewinnt die zuerst gespielte.</li>
+      <li>Die Plätze im Uhrzeigersinn: Süd (du), West, Nord (dein Partner), Ost. Die Partner sitzen sich gegenüber. Der Geber wechselt nach jeder Runde um einen Platz; Vorhand ist der Sitz rechts vom Geber.</li>
+      <li>Geben: 4 Karten an jeden, 2 in den Dabb, 3 an jeden, 2 in den Dabb, 4 an jeden. So hat jeder 11 Karten, und 4 Karten liegen offen im Dabb.</li>
+    </ul>
+
+    <h3>Reizen</h3>
+    <ul>
+      <li>Vorhand eröffnet. Das Mindestgebot ist <b>150</b>, weiter wird in Zehnerschritten geboten. Wer dran ist, kann <b>+10 bieten</b> oder <b>passen</b>.</li>
+      <li>Es wird reihum gereizt, bis nur noch ein aktiver Bieter übrig ist. Dieser Spielmacher hat das höchste Gebot abgegeben; sein Partner ist der gegenüberliegende Sitz.</li>
+      <li>Passen alle vier Spieler, wird die Runde <b>eingepasst</b>: Niemand bekommt Punkte, der Geber wechselt, und es wird neu gegeben.</li>
+    </ul>
+
+    <h3>Dabb, Drücken und Trumpf</h3>
+    <ul>
+      <li>Der Spielmacher nimmt die vier offenen Dabb-Karten zu seiner Hand (15 Karten) und drückt danach <b>genau vier Karten verdeckt</b> ab.</li>
+      <li>Die gedrückten Karten zählen mit ihren Augen für das Team des Spielmachers, dürfen aber <b>nicht für Meldungen</b> verwendet werden und bleiben bis zur Abrechnung verborgen.</li>
+      <li>Danach wählt der Spielmacher eine der vier Farben als <b>Trumpf</b>. Vorhand spielt den ersten Stich aus.</li>
+    </ul>
+
+    <h3>Meldungen</h3>
+    <p>Meldungen werden nach der Trumpfansage automatisch aus den elf Handkarten jedes Spielers berechnet. Eine Karte darf innerhalb desselben Typs nur einmal verwendet werden; über Typen hinweg (Sequenz, Vierergruppe, Binokel) darf dieselbe Karte mehrfach zählen. Die Meldungen eines Spielers zählen nur, wenn er selbst mindestens einen Stich gewonnen hat.</p>
+    <ul>
+      <li><b>Paar:</b> König + Ober derselben Farbe = 20 Punkte, in Trumpf 40. <b>Doppelpaar</b> (beide Könige und beide Ober) = 40, in Trumpf 80.</li>
+      <li><b>Familie:</b> Ass, 10, König, Ober und Unter einer Farbe = 100 Punkte, in Trumpf 150. <b>Doppelte Familie</b> (je zwei davon, 10 Karten) = 1000, in Trumpf 1500.</li>
+      <li><b>Vierergruppen:</b> Vier Asse 100, vier Könige 80, vier Ober 60, vier Unter 40 (je eine Karte in allen vier Farben). <b>Acht Gleiche</b> (alle 8 Karten eines Rangs) = 1000. Vier Zehnen und vier Siebener zählen nicht als Gruppe.</li>
+      <li><b>Binokel:</b> Gras-Ober + Schellen-Unter = 40. <b>Doppelter Binokel</b> (beide Gras-Ober und beide Schellen-Unter) = 300.</li>
+      <li><b>Dissle:</b> Jeder Trumpf-Siebener auf der Hand zählt 10 Punkte.</li>
+      <li>Beispiele: Eine Familie plus ein Binokel zählen zusammen (140 bzw. 190 in Trumpf), ebenso Familie plus Vier Könige. Eine Familie und ein Paar derselben Farbe brauchen getrennte Karten (A, 10, K, K, O, O, U = 120).</li>
+    </ul>
+
+    <h3>Das Stichspiel</h3>
+    <ul>
+      <li>Es werden 11 Stiche gespielt; wer den Stich gewinnt, spielt den nächsten aus. Der letzte Stich zählt zusätzlich <b>10 Augen</b>.</li>
+      <li><b>Bedienpflicht:</b> Wer die angespielte Farbe hat, muss sie spielen. Wer sie nicht hat, muss Trumpf spielen. Wer weder Farbe noch Trumpf hat, darf jede Karte spielen.</li>
+      <li><b>Überbietpflicht:</b> Innerhalb der Karten, die gespielt werden dürfen, muss die höchste Karte des Stichs überboten werden, wenn das möglich ist. Mit gleicher Karte überbieten geht nicht.</li>
+      <li>Ein Stich geht an den höchsten Trumpf; ohne Trumpf an die höchste Karte der angespielten Farbe.</li>
+    </ul>
+
+    <h3>Abrechnung</h3>
+    <ul>
+      <li><b>Team des Spielmachers:</b> Stichaugen + 10 für den letzten Stich (falls gewonnen) + Augen der gedrückten Karten + Meldungen seiner Spieler mit mindestens einem Stich.</li>
+      <li>Erreicht das Team mindestens den Reizwert, bekommt es diese Summe gutgeschrieben. Sonst werden ihm <b>das Doppelte des Reizwerts</b> abgezogen (z. B. −300 bei Gebot 150).</li>
+      <li><b>Gegen-Team:</b> bekommt seine Stichaugen + 10 für den letzten Stich (falls gewonnen) + Meldungen seiner Spieler mit mindestens einem Stich immer gutgeschrieben.</li>
+      <li>Erreicht ein Team das Partieziel, endet die Partie. Erreichen beide Teams gleichzeitig das Ziel, gewinnt das Team des Spielmachers.</li>
+    </ul>
+
+    <h3>Bedienung</h3>
+    <p>Bist du beim Reizen am Zug, erscheinen <b>Bieten (+10)</b> und <b>Passen</b>. Als Spielmacher klickst du vier Karten zum Drücken an und bestätigst mit <b>4 Karten drücken</b>; danach wählst du die Trumpffarbe. Beim Stichspiel klickst du eine erlaubte Karte an; sie wird sofort gespielt. „? Regeln“ öffnet dieses Blatt jederzeit.</p>
+
+    <div class="blattKnoepfe">
+      <button type="button" id="regelnZu" class="hauptKnopf">Verstanden</button>
+    </div>
+  </div>
+</div>
+
+<div class="dialog" id="dialog" hidden>
+  <div class="blatt" id="dialogBlatt" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="regeln.js"></script>
+<script src="bot.js"></script>
+<script src="spiel.js?v=1"></script>
+<script src="../../zurueck.js" data-ziel=".topLeiste" data-vor=".topAktionen"></script>
+</body>
+</html>

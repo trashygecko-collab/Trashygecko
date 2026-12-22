@@ -204,11 +204,29 @@ func (r *Room) spielerUmbenennen(id, neu string) {
 	if g := r.Romme; g != nil {
 		rommeSpielerUmbenennen(g, id, neu)
 	}
-	if g := r.Skat; g != nil {
-		skatSpielerUmbenennen(g, id, neu)
+	if g := r.Canasta; g != nil {
+		canastaSpielerUmbenennen(g, id, neu)
+	}
+	if g := r.Bridge; g != nil {
+		bridgeSpielerUmbenennen(g, id, neu)
 	}
 	if g := r.Watten; g != nil {
 		wattenSpielerUmbenennen(g, id, neu)
+	}
+	if g := r.Binokel; g != nil {
+		binokelSpielerUmbenennen(g, id, neu)
+	}
+	if g := r.Gaigel; g != nil {
+		gaigelSpielerUmbenennen(g, id, neu)
+	}
+	if g := r.Skat; g != nil {
+		skatSpielerUmbenennen(g, id, neu)
+	}
+	if g := r.Schafkopf; g != nil {
+		schafkopfSpielerUmbenennen(g, id, neu)
+	}
+	if g := r.Doppelkopf; g != nil {
+		doppelkopfSpielerUmbenennen(g, id, neu)
 	}
 	if g := r.Schach; g != nil {
 		duell(&g.RedID, &g.RedName, &g.BlueID, &g.BlueName)

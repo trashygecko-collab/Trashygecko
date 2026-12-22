@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08120f">
+<title>Schafkopf – TrashyGecko</title>
+<link rel="stylesheet" href="../../schrift.css">
+<script src="../../stil.js"></script>
+<link rel="stylesheet" href="schafkopf.css?v=1">
+</head>
+<body>
+<main id="app" class="zeigt-start">
+  <header class="topLeiste">
+    <div class="titelBlock">
+      <span class="titel">SCHAFKOPF</span>
+      <span class="kopfInfo" id="kopfInfo">Vier Spieler · 32 Karten · 120 Augen</span>
+    </div>
+    <div class="topAktionen">
+      <button type="button" id="btnRegeln">? Regeln</button>
+      <button type="button" id="btnStart" hidden>Startseite</button>
+    </div>
+  </header>
+
+  <section id="start" aria-labelledby="startTitel">
+    <div class="startText">
+      <p class="marke">TrashyGecko · Kartenspiel</p>
+      <h1 class="logo" id="startTitel">Schafkopf</h1>
+      <p class="unter">Bieten. Farbe rufen. Acht Stiche holen.</p>
+      <p class="intro">Vier Spieler, je acht Karten. Beim Bieten werdet ihr euch über Rufspiel, Wenz, Farbsolo oder Tout einig. Im Rufspiel holt die gerufene Sau einen heimlichen Partner ins Team; sonst spielt der Ansager allein gegen drei. Wer 61 Augen holt, gewinnt die Runde – beim Tout müssen es alle acht Stiche sein.</p>
+      <div class="vorschau" id="vorschau" aria-hidden="true"></div>
+      <ul class="infos">
+        <li><b>4</b>Spieler</li>
+        <li><b>8</b>Karten je Hand</li>
+        <li><b>32</b>Karten</li>
+        <li><b>120</b>Augen</li>
+      </ul>
+      <ul class="kurzRegeln">
+        <li><b>Bieten:</b> Vorhand beginnt. Rufspiel &lt; Wenz &lt; Farbsolo &lt; Tout – nur höher bietet weiter.</li>
+        <li><b>Rufspiel:</b> Die gerufene Sau macht ihren Besitzer zum heimlichen Partner.</li>
+        <li><b>Trumpf:</b> Ober &gt; Unter, dann Herz (Rufspiel) bzw. die gewählte Farbe.</li>
+        <li><b>Stiche:</b> Bedienpflicht, keine Trumpfpflicht. Gewinner spielt aus.</li>
+      </ul>
+    </div>
+
+    <div class="startSeite">
+      <div class="kasten lokalKasten">
+        <h2>Schwierigkeit der Computer</h2>
+        <div class="wahlReihe" id="wahlStufe" role="group" aria-label="Schwierigkeit">
+          <button type="button" class="wahl" data-stufe="leicht">Leicht</button>
+          <button type="button" class="wahl aktiv" data-stufe="mittel">Mittel</button>
+          <button type="button" class="wahl" data-stufe="schwer">Schwer</button>
+        </div>
+        <p class="klein" id="stufeText">Mittel: schätzt das Blatt, wählt eine passende Spielart und spielt Stiche, Trümpfe und Partner sinnvoll aus.</p>
+      </div>
+
+      <div class="kasten lokalKasten">
+        <h2>Partie</h2>
+        <div class="wahlReihe" id="wahlRunden" role="group" aria-label="Anzahl gewerteter Runden">
+          <button type="button" class="wahl" data-runden="6">6 Runden</button>
+          <button type="button" class="wahl aktiv" data-runden="12">12 Runden</button>
+          <button type="button" class="wahl" data-runden="24">24 Runden</button>
+        </div>
+        <p class="klein">Anzahl der gewerteten Runden. Eingepasste Runden zählen nicht mit und werden neu gegeben.</p>
+      </div>
+
+      <div class="kasten onlineKasten" id="onlineBereich" hidden>
+        <h2>Online-Tisch</h2>
+        <div class="onlineText" id="onlineText"></div>
+        <div class="onlineKnoepfe" id="onlineKnoepfe"></div>
+      </div>
+
+      <div data-tg-start-stil></div>
+
+      <div class="startAktionen">
+        <button type="button" id="startKnopf" class="hauptKnopf">SPIEL STARTEN</button>
+        <button type="button" id="startRegeln" class="zweitKnopf">Spielregeln ansehen</button>
+      </div>
+      <p class="fussnote" id="fussnote">Lokal am Gerät · du gegen drei Bots · Regeln jederzeit über „? Regeln“</p>
+    </div>
+  </section>
+
+  <section id="spiel" hidden aria-label="Schafkopf-Tisch">
+    <div id="gegnerReihe" aria-label="Mitspieler"></div>
+
+    <div id="tischBereich">
+      <div id="infoLeiste" aria-label="Spielstand"></div>
+
+      <div id="stichBereich">
+        <div id="stichLabel" class="stichLabel"></div>
+        <div id="stichMitte"></div>
+      </div>
+    </div>
+
+    <div id="eigenerBereich">
+      <div class="handKopf">
+        <b id="handName">Du</b>
+        <span id="handInfo"></span>
+        <span id="handRolle" class="rolle"></span>
+      </div>
+      <div id="handReihe" aria-label="Deine Handkarten"></div>
+    </div>
+
+    <div id="aktionen">
+      <div id="bietenLog" hidden></div>
+      <div id="aktionsKnoepfe"></div>
+      <p id="hinweis"></p>
+    </div>
+  </section>
+</main>
+
+<div class="dialog" id="regelnDialog" hidden>
+  <div class="blatt" role="dialog" aria-modal="true" aria-labelledby="regelnTitel">
+    <h2 id="regelnTitel">Schafkopf – Regeln</h2>
+
+    <h3>Das Spiel</h3>
+    <p>Gespielt wird zu viert mit 32 Karten: Eichel ♣, Gras ♠, Herz ♥ und Schellen ♦ mit den Werten 7, 8, 9, 10, Unter, Ober, König und Sau. Jeder Spieler erhält acht Karten; es gibt keinen Stock. Vorhand ist der Spieler links vom Geber; nach jeder Runde rückt der Geber weiter.</p>
+    <p><b>Augenwerte:</b> Sau = 11, 10 = 10, König = 4, Ober = 3, Unter = 2, 9, 8 und 7 = 0. Alle Karten zusammen ergeben 120 Augen.</p>
+
+    <h3>Bieten</h3>
+    <p>Vorhand beginnt. Reihum sagt jeder Spieler genau einmal entweder <b>weiter</b> oder nennt ein Spiel. Ein späteres Gebot muss einen höheren Rang haben als das bisherige:</p>
+    <ul>
+      <li><b>Rufspiel</b> (Rang 1) – erfordert eine rufbare Sau: Die Sau wird nicht selbst gehalten, und der Spieler hat mindestens eine Nicht-Trumpf-Karte dieser Farbe.</li>
+      <li><b>Wenz</b> (Rang 2) – nur die vier Unter sind Trumpf.</li>
+      <li><b>Farbsolo</b> (Rang 3) – beliebige Trumpffarbe, der Spieler braucht mindestens eine Karte dieser Farbe.</li>
+      <li><b>Tout</b> (Rang 4) – Farbsolo, bei dem der Ansager alle acht Stiche gewinnen muss.</li>
+    </ul>
+    <p>Ein Gebot im gleichen oder niedrigeren Rang ist nicht möglich; bei gleichem Rang bleibt der früher sitzende Bieter vorn. Wer am Ende den höchsten Rang geboten hat, ist <b>Declarer</b> und spielt dieses Spiel. Sagen alle vier weiter, ist die Runde <b>eingepasst</b>: Es wird neu gegeben, der Geber wechselt, die Runde zählt nicht als gewertete Runde.</p>
+
+    <h3>Spielarten und Trumpf</h3>
+    <ul>
+      <li><b>Rufspiel:</b> Trumpf sind alle vier Ober, alle vier Unter und die sechs Herz-Karten (Sau &gt; 10 &gt; König &gt; 9 &gt; 8 &gt; 7). Reihenfolge der Ober und Unter: Eichel &gt; Gras &gt; Herz &gt; Schellen. Der Declarer ruft eine Sau aus Eichel, Gras oder Schellen; ihr Besitzer wird sein heimlicher Partner.</li>
+      <li><b>Wenz:</b> Nur die vier Unter sind Trumpf (Eichel &gt; Gras &gt; Herz &gt; Schellen). Die Ober zählen als Farbe; in den Farben gilt Sau &gt; 10 &gt; König &gt; Ober &gt; 9 &gt; 8 &gt; 7.</li>
+      <li><b>Farbsolo:</b> Trumpf sind alle Ober, alle Unter und die sechs Karten der gewählten Farbe (Sau &gt; 10 &gt; König &gt; 9 &gt; 8 &gt; 7). Der Declarer spielt allein gegen die drei anderen.</li>
+      <li><b>Tout:</b> Gleiche Trümpfe wie beim Farbsolo. Der Declarer muss alle acht Stiche gewinnen, sonst hat er verloren.</li>
+      <li>In allen Nicht-Trumpf-Farben gilt Sau &gt; 10 &gt; König &gt; 9 &gt; 8 &gt; 7 (beim Wenz mit Ober zwischen König und 9).</li>
+    </ul>
+
+    <h3>Rufspiel und gerufene Sau</h3>
+    <ul>
+      <li>Der Declarer wählt beim Rufspiel eine rufbare Sau. Der Spieler, der diese Sau auf der Hand hat, ist sein <b>Partner</b>; die beiden bilden die <b>Spielerpartei</b>, die übrigen zwei die <b>Gegnerschaft</b>.</li>
+      <li>Der Partner erfährt seine Rolle sofort. Declarer und Gegner erfahren die Partnerschaft erst, wenn die gerufene Sau in einem Stich gespielt wird.</li>
+      <li>Wird die Ruffarbe angespielt, muss der Partner die gerufene Sau zugeben. Vorher darf er sie nicht auf eine andere Farbe abwerfen; im letzten Stich ist ein Abwurf erlaubt.</li>
+    </ul>
+
+    <h3>Stiche und Bedienpflicht</h3>
+    <ul>
+      <li>Vorhand spielt den ersten Stich aus; danach gibt jeder Spieler reihum eine Karte.</li>
+      <li><b>Trumpf angespielt:</b> Wer noch Trumpf hat, muss Trumpf spielen.</li>
+      <li><b>Fehlfarbe angespielt:</b> Wer noch eine Nicht-Trumpf-Karte dieser Farbe hat, muss diese Farbe bedienen. Ober und Unter sowie Karten der Trumpffarbe zählen als Trumpf, nicht als ihre Farbe.</li>
+      <li>Kann ein Spieler weder Trumpf noch die angespielte Farbe bedienen, darf er beliebig abwerfen oder trumpfen – es gibt keine Trumpfpflicht bei fehlender Farbe.</li>
+      <li><b>Stichgewinner:</b> Der höchste Trumpf gewinnt; wurde kein Trumpf gespielt, die höchste Karte der angespielten Farbe. Fehlfarben können nicht stechen. Der Gewinner spielt den nächsten Stich aus. Es werden acht Stiche gespielt.</li>
+    </ul>
+
+    <h3>Abrechnung</h3>
+    <ul>
+      <li><b>Gewonnen:</b> Die Spielerpartei (Declarer und beim Rufspiel sein Partner) gewinnt mit mindestens 61 Augen. Die Gegnerschaft gewinnt, sobald die Spielerpartei höchstens 60 Augen hat. Beim <b>Tout</b> gewinnt der Declarer nur mit allen acht Stichen.</li>
+      <li><b>Schneider:</b> Die Siegerpartei hat mindestens 91 Augen (Declarer-Partei) bzw. die siegende Gegnerschaft mindestens 90 Augen. <b>Schwarz:</b> Die Siegerpartei holt alle acht Stiche.</li>
+      <li><b>Laufende:</b> Gezählt wird die lückenlose Folge der höchsten Trümpfe (Eichel-Ober, Gras-Ober, Herz-Ober, Schellen-Ober, Eichel-Unter, Gras-Unter, Herz-Unter, Schellen-Unter, danach Herz bzw. Trumpffarbe) vom höchsten Trumpf an, der bei der Siegerpartei liegt. Sie zählen ab 3 Laufenden, beim Wenz ab 2; nur die Siegerpartei bekommt sie.</li>
+      <li><b>Grundwerte:</b> Rufspiel 1, Wenz 5, Farbsolo 5, Tout 10. <b>Tarif</b> = Grundwert + 1 bei Schneider + 2 bei Schwarz + Anzahl der Laufenden.</li>
+      <li><b>Auszahlung:</b> Beim Rufspiel erhält jeder Sieger +Tarif und jeder Verlierer −Tarif. Bei Wenz, Farbsolo und Tout erhält der Declarer +3×Tarif (bei Verlust −3×Tarif), jeder andere Spieler −Tarif (bei Verlust des Declarers +Tarif). Die Summe aller Punkte ist immer 0.</li>
+      <li><b>Tout:</b> Da alle acht Stiche gewonnen werden müssen, kommen bei gewonnenem Tout zusätzlich Schneider und Schwarz zur Abrechnung (Grundwert 10 + 1 + 2 + Laufende).</li>
+      <li><b>Spielende:</b> Nach der eingestellten Rundenzahl gewinnt, wer den höchsten Gesamtstand hat; bei Gleichstand teilen sich die Betroffenen den Sieg.</li>
+    </ul>
+
+    <h3>Bedienung</h3>
+    <p>Beim Bieten erscheinen „Weiter“, „Rufspiel“, „Wenz“ sowie die Farbwahl für Farbsolo und Tout; nicht mögliche Gebote sind abgeblendet. Beim Rufspiel wählst du danach die zu rufende Sau. Beim Ausspielen klickst oder tippst du eine erlaubte Karte an; erlaubte Karten sind hell, verbotene abgedunkelt. Die Leiste oben zeigt Runde, Spielart, Trumpf, Rufsau und Stich; die Gegnerleiste zeigt Gesamtstand, Augen und Stiche. „? Regeln“ öffnet dieses Blatt jederzeit.</p>
+
+    <div class="blattKnoepfe">
+      <button type="button" id="regelnZu" class="hauptKnopf">Verstanden</button>
+    </div>
+  </div>
+</div>
+
+<div class="dialog" id="dialog" hidden>
+  <div class="blatt" id="dialogBlatt" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="regeln.js"></script>
+<script src="bot.js"></script>
+<script src="spiel.js?v=1"></script>
+<script src="../../zurueck.js" data-ziel=".topLeiste" data-vor=".topAktionen"></script>
+</body>
+</html>

@@ -151,10 +151,22 @@ func roomsHandler(w http.ResponseWriter, r *http.Request) {
 				game = "Skyjo"
 			} else if room.Romme != nil && (room.Romme.Status == "active" || room.Romme.Status == "invited") {
 				game = "Rommé"
+			} else if room.Canasta != nil && (room.Canasta.Status == "active" || room.Canasta.Status == "invited") {
+				game = "Canasta"
 			} else if room.Skat != nil && (room.Skat.Status == "active" || room.Skat.Status == "invited") {
 				game = "Skat"
+			} else if room.Schafkopf != nil && (room.Schafkopf.Status == "active" || room.Schafkopf.Status == "invited") {
+				game = "Schafkopf"
+			} else if room.Doppelkopf != nil && (room.Doppelkopf.Status == "active" || room.Doppelkopf.Status == "invited") {
+				game = "Doppelkopf"
+			} else if room.Bridge != nil && (room.Bridge.Status == "active" || room.Bridge.Status == "invited") {
+				game = "Bridge"
 			} else if room.Watten != nil && (room.Watten.Status == "active" || room.Watten.Status == "invited") {
 				game = "Watten"
+			} else if room.Binokel != nil && (room.Binokel.Status == "active" || room.Binokel.Status == "invited") {
+				game = "Binokel"
+			} else if room.Gaigel != nil && (room.Gaigel.Status == "active" || room.Gaigel.Status == "invited") {
+				game = "Gaigel"
 			} else if room.SSP != nil && (room.SSP.Status == "active" || room.SSP.Status == "invited") {
 				game = "Schere, Stein, Papier"
 			} else if room.KopfOderZahl != nil && (room.KopfOderZahl.Status == "active" || room.KopfOderZahl.Status == "invited") {

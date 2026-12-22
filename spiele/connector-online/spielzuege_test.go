@@ -307,6 +307,31 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 		return []mpKandidat{k("reveal", map[string]any{"index": 0}), k("reveal", map[string]any{"index": 1})}
 	case "romme":
 		return []mpKandidat{k("ziehen", map[string]any{"quelle": "stapel"})}
+	case "canasta":
+		return []mpKandidat{k("ziehen", map[string]any{"quelle": "stapel"})}
+	case "bridge":
+		// Reizung: Pass und das erste erlaubte Gebot; Stichspiel: eine
+		// erlaubte Karte. Welches davon zieht, entscheidet der Server.
+		var out []mpKandidat
+		gf, _ := stand["geboteFuer"].(map[string]any)
+		if gf != nil {
+			out = append(out, k("passen", nil))
+			for _, b := range mpListe(gf["bieten"]) {
+				out = append(out, k("bieten", map[string]any{"level": mpZahl(mpWert(b, "level")), "strain": mpText(mpWert(b, "strain"))}))
+				break
+			}
+			if ok, _ := gf["kontra"].(bool); ok {
+				out = append(out, k("kontra", nil))
+			}
+			return out
+		}
+		if erl := mpListe(stand["erlaubt"]); len(erl) > 0 {
+			return []mpKandidat{k("karte", map[string]any{"karte": mpText(erl[0])})}
+		}
+		if hand := mpListe(stand["hand"]); len(hand) > 0 {
+			return []mpKandidat{k("karte", map[string]any{"karte": mpText(mpWert(hand[0], "id"))})}
+		}
+		return out
 	case "watten":
 		// Ansage: Vorhand wählt den Schlag, der Geber die Trumpffarbe; im
 		// Stichspiel eine erlaubte Karte; bei der Wette annehmen. Welcher
@@ -333,6 +358,52 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 		for _, v := range mpListe(stand["erlaubt"]) {
 			if id, ok := v.(string); ok {
 				out = append(out, k("karte", map[string]any{"karte": id}))
+			}
+		}
+		return out
+	case "binokel":
+		// Reizen (bieten/passen), Dabb drücken (4 Karten), Trumpf oder Karte.
+		if ok, _ := stand["darfReizen"].(bool); ok {
+			return []mpKandidat{k("bieten", nil), k("passen", nil)}
+		}
+		if ok, _ := stand["darfDruecken"].(bool); ok {
+			var ids []string
+			for _, kv := range mpListe(stand["hand"]) {
+				ids = append(ids, mpText(mpWert(kv, "id")))
+				if len(ids) == 4 {
+					break
+				}
+			}
+			if len(ids) == 4 {
+				return []mpKandidat{k("druecken", map[string]any{"karten": ids})}
+			}
+			return nil
+		}
+		if ok, _ := stand["darfTrumpf"].(bool); ok {
+			return []mpKandidat{
+				k("trumpf", map[string]any{"farbe": "herz"}),
+				k("trumpf", map[string]any{"farbe": "schellen"}),
+				k("trumpf", map[string]any{"farbe": "eichel"}),
+				k("trumpf", map[string]any{"farbe": "gras"}),
+			}
+		}
+		var out []mpKandidat
+		for _, v := range mpListe(stand["erlaubt"]) {
+			if id, ok := v.(string); ok {
+				out = append(out, k("karte", map[string]any{"karte": id}))
+			}
+		}
+		return out
+	case "gaigel":
+		var out []mpKandidat
+		for _, v := range mpListe(stand["erlaubt"]) {
+			if id, ok := v.(string); ok {
+				out = append(out, k("karte", map[string]any{"karte": id}))
+			}
+		}
+		if len(out) == 0 {
+			for _, kv := range mpListe(stand["hand"]) {
+				out = append(out, k("karte", map[string]any{"karte": mpText(mpWert(kv, "id"))}))
 			}
 		}
 		return out
@@ -384,6 +455,88 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 				for _, kv := range mpListe(stand["hand"]) {
 					out = append(out, k("karte", map[string]any{"karte": mpText(mpWert(kv, "id"))}))
 				}
+			}
+			return out
+		}
+		return nil
+	case "schafkopf":
+		// Der Spieler am Zug bekommt passende Kandidaten für die aktuelle
+		// Phase; die Regeln auf dem Server lehnen alles Unerlaubte ab.
+		phase := mpText(stand["phase"])
+		meinSitz := mpZahl(stand["sitz"])
+		if mpZahl(stand["zug"]) != meinSitz {
+			return nil
+		}
+		switch phase {
+		case "bieten":
+			hand := mpListe(stand["hand"])
+			var out []mpKandidat
+			for _, f := range []string{"eichel", "gras", "schellen"} {
+				hatSau, hatFarbe := false, false
+				for _, kv := range hand {
+					m, _ := kv.(map[string]any)
+					if m == nil || mpText(m["farbe"]) != f {
+						continue
+					}
+					w := mpZahl(m["wert"])
+					if w == 14 {
+						hatSau = true
+					} else if w != 12 && w != 11 {
+						hatFarbe = true
+					}
+				}
+				if !hatSau && hatFarbe {
+					out = append(out, k("bieten", map[string]any{"spielart": "rufspiel"}))
+					break
+				}
+			}
+			out = append(out, k("bieten", map[string]any{"spielart": "wenz"}))
+			out = append(out, k("bieten", map[string]any{"spielart": "solo", "trumpf": "herz"}))
+			out = append(out, k("bieten", map[string]any{"spielart": "tout", "trumpf": "herz"}))
+			return append(out, k("weiter", nil))
+		case "sauWahl":
+			return []mpKandidat{
+				k("sauwaehlen", map[string]any{"farbe": "eichel"}),
+				k("sauwaehlen", map[string]any{"farbe": "gras"}),
+				k("sauwaehlen", map[string]any{"farbe": "schellen"}),
+			}
+		case "spiel":
+			var out []mpKandidat
+			for _, v := range mpListe(stand["erlaubt"]) {
+				if s, ok := v.(string); ok {
+					out = append(out, k("karte", map[string]any{"karte": s}))
+				}
+			}
+			for _, kv := range mpListe(stand["hand"]) {
+				out = append(out, k("karte", map[string]any{"karte": mpText(mpWert(kv, "id"))}))
+			}
+			return out
+		}
+		return nil
+	case "doppelkopf":
+		// Der Spieler am Zug bekommt passende Kandidaten für die aktuelle
+		// Phase; die Regeln auf dem Server lehnen alles Unerlaubte ab.
+		phase := mpText(stand["phase"])
+		meinSitz := mpZahl(stand["sitz"])
+		if mpZahl(stand["zug"]) != meinSitz {
+			return nil
+		}
+		switch phase {
+		case "vorbehalt":
+			return []mpKandidat{
+				k("gesund", nil),
+				k("vorbehalt", map[string]any{"spielart": "trumpfsolo"}),
+				k("vorbehalt", map[string]any{"spielart": "farbsolo", "trumpf": "herz"}),
+			}
+		case "spiel":
+			var out []mpKandidat
+			for _, v := range mpListe(stand["erlaubt"]) {
+				if s, ok := v.(string); ok {
+					out = append(out, k("karte", map[string]any{"karte": s}))
+				}
+			}
+			for _, kv := range mpListe(stand["hand"]) {
+				out = append(out, k("karte", map[string]any{"karte": mpText(mpWert(kv, "id"))}))
 			}
 			return out
 		}
@@ -858,6 +1011,60 @@ func mpSichtbar(spiel map[string]any, id, spielID string) map[string]any {
 		delete(kopie, "gezogen")
 		delete(kopie, "vomAblagestapel")
 		delete(kopie, "jokerPflicht")
+	case "canasta":
+		// Eigene Hand, Entwurf, Zugdaten, eigener Sitz, Team und Partner sind
+		// persönlich; offen, Punktestände und rote Dreien sind öffentlich.
+		delete(kopie, "sitz")
+		delete(kopie, "partner")
+		delete(kopie, "team")
+		delete(kopie, "teamOffen")
+		delete(kopie, "bedarf")
+		delete(kopie, "entwurf")
+		delete(kopie, "gezogen")
+		delete(kopie, "vomAblagestapel")
+		delete(kopie, "ablageMoeglich")
+	case "binokel":
+		// Eigener Sitz, Team, erlaubte Karten und die persönlichen Reiz-/Drück-/
+		// Trumpf-Möglichkeiten sind persönlich; Gebot, Dabb und Meldungen sind öffentlich.
+		delete(kopie, "sitz")
+		delete(kopie, "partner")
+		delete(kopie, "team")
+		delete(kopie, "erlaubt")
+		delete(kopie, "darfReizen")
+		delete(kopie, "darfDruecken")
+		delete(kopie, "darfTrumpf")
+	case "gaigel":
+		// Eigener Sitz, Team und erlaubte Karten sind persönlich; Trumpf, Talon,
+		// Stiche, Meldungen und Stand sind öffentlich.
+		delete(kopie, "sitz")
+		delete(kopie, "partner")
+		delete(kopie, "team")
+		delete(kopie, "erlaubt")
+	case "skat":
+		// Eigener Sitz, eigene Hand, erlaubte Karten und der nur dem
+		// Alleinspieler bekannte Skat (nach dem Drücken) sind persönlich.
+		delete(kopie, "sitz")
+		delete(kopie, "erlaubt")
+		delete(kopie, "skatBekannt")
+	case "schafkopf":
+		// Eigener Sitz, erlaubte Karten, eigene Rolle und das persönliche
+		// Partnerwissen sind persönlich; der gerufene Partner bleibt verborgen,
+		// bis die Sau gespielt ist.
+		delete(kopie, "sitz")
+		delete(kopie, "erlaubt")
+		delete(kopie, "eigeneRolle")
+		delete(kopie, "teamBekannt")
+		delete(kopie, "rufPartner")
+	case "bridge":
+		// Eigener Sitz, eigene Hand, erlaubte Karten, eigene Rolle und die
+		// persönlichen Reizoptionen sind persönlich; Dummy-Hand (nach dem
+		// ersten Ausspiel), Stiche, Rubber und Abrechnung sind öffentlich.
+		delete(kopie, "sitz")
+		delete(kopie, "partner")
+		delete(kopie, "team")
+		delete(kopie, "erlaubt")
+		delete(kopie, "geboteFuer")
+		delete(kopie, "eigeneRolle")
 	case "watten":
 		// Eigener Sitz, Team, erlaubte Karten und die persönlichen
 		// Ansage-/Wettmöglichkeiten sind persönlich; Schlag, Trumpf, Stich,
@@ -870,12 +1077,21 @@ func mpSichtbar(spiel map[string]any, id, spielID string) map[string]any {
 		delete(kopie, "darfTrumpf")
 		delete(kopie, "wetteMoeglich")
 		delete(kopie, "wetteAntwort")
-	case "skat":
-		// Eigener Sitz, eigene Hand, erlaubte Karten und der nur dem
-		// Alleinspieler bekannte Skat (nach dem Drücken) sind persönlich.
+	case "doppelkopf":
+		// Eigener Sitz, erlaubte Karten, eigene Rolle, eigene Ansagemöglichkeiten
+		// und das persönliche Partner-/Gegnerwissen sind persönlich; bei einer
+		// stillen Hochzeit bleibt der Soloist für die anderen verborgen.
 		delete(kopie, "sitz")
 		delete(kopie, "erlaubt")
-		delete(kopie, "skatBekannt")
+		delete(kopie, "eigeneRolle")
+		delete(kopie, "teamBekannt")
+		delete(kopie, "partnerBekannt")
+		delete(kopie, "gegnerBekannt")
+		delete(kopie, "ansageOptionen")
+		delete(kopie, "soloist")
+		delete(kopie, "hochzeiter")
+		delete(kopie, "rePartner")
+		delete(kopie, "klaerung")
 	case "ssp":
 		// Die eigene Wahl ist bis zur Aufdeckung privat; Ergebnis und
 		// Gewählt-Kennzeichen sehen beide gleich.

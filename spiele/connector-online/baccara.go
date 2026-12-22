@@ -19,6 +19,10 @@ const (
 	baccaraSchritt    = 10   // kleinste Einheit: 10 Cent
 	baccaraBankMin    = 100  // 1 € kleinste Bank
 	baccaraPakete     = 6    // sechs Spiele a 52 Karten
+
+	// baccaraAblaufPause ist die Zeit zwischen zwei sichtbaren Schritten
+	// (zwei Karten, dritte Ponte-Karte, Bankkarte, Abrechnung).
+	baccaraAblaufPause = 700 * time.Millisecond
 )
 
 type BaccaraSpieler struct {
@@ -60,6 +64,12 @@ type BaccaraGame struct {
 	Bots     []string  `json:"-"`
 	BotStufe string    `json:"botStufe,omitempty"`
 	BotFrist time.Time `json:"-"`
+
+	// Ablauf hält den nächsten sichtbaren Spielschritt (ponteZiehen,
+	// bankZug, abrechnen). Die Karten liegen dabei schon auf dem Tisch und
+	// werden über die Ansicht an alle Tische übertragen.
+	Ablauf      string    `json:"-"`
+	AblaufFrist time.Time `json:"-"`
 }
 
 type BaccaraAnsicht struct {
@@ -253,6 +263,8 @@ func baccaraNeueRunde(g *BaccaraGame) {
 	g.PonteSitz = -1
 	g.Zug = -1
 	g.BankWechsel = false
+	g.Ablauf = ""
+	g.AblaufFrist = time.Time{}
 	for i := range g.Spieler {
 		g.Spieler[i].Einsatz = 0
 		if g.Spieler[i].Kasse <= 0 && i != g.BankSitz {
@@ -299,6 +311,8 @@ func baccaraBankWeiter(g *BaccaraGame) {
 	g.PonteSitz = -1
 	g.Zug = -1
 	g.BankWechsel = false
+	g.Ablauf = ""
+	g.AblaufFrist = time.Time{}
 	for i := range g.Spieler {
 		g.Spieler[i].Einsatz = 0
 		if g.Spieler[i].Kasse <= 0 && i != naechster {
@@ -320,6 +334,10 @@ func baccaraZiehen(g *BaccaraGame) int {
 	return karte
 }
 
+// baccaraGeben teilt die ersten zwei Karten je Seite aus und stellt den
+// nächsten sichtbaren Schritt ein. Erst baccaraAblaufTreiben führt ihn nach
+// der Denkpause aus – so sehen alle am Tisch zuerst die Karten, dann die
+// dritte Ponte-Karte, dann die Bankkarte und erst danach die Abrechnung.
 func baccaraGeben(g *BaccaraGame) {
 	g.PonteSitz = baccaraPonteSitz(g)
 	if g.PonteSitz < 0 {
@@ -334,11 +352,13 @@ func baccaraGeben(g *BaccaraGame) {
 	ponte := baccaraPunkte(g.PonteKarten)
 	bank := baccaraPunkte(g.BankKarten)
 	g.Status = "spiel"
+	g.Ablauf = ""
+	g.AblaufFrist = time.Time{}
 	note := "Ponte " + strconv.Itoa(ponte) + " – Bank " + strconv.Itoa(bank) + "."
 
 	switch baccaraPonteZug(ponte, bank) {
 	case "naturel":
-		// Naturel: keine dritte Karte.
+		// Naturel: keine dritte Karte, aber die zwei Karten bleiben sichtbar.
 		if ponte >= 8 && bank >= 8 {
 			note += " Naturel auf beiden Seiten."
 		} else if ponte >= 8 {
@@ -347,11 +367,12 @@ func baccaraGeben(g *BaccaraGame) {
 			note += " Naturel bei der Bank – der Ponte zieht nicht."
 		}
 		g.Note = note
-		baccaraAbrechnen(g)
+		g.Ablauf = "abrechnen"
+		g.AblaufFrist = time.Now().Add(baccaraAblaufPause)
 	case "ziehen":
-		g.PonteKarten = append(g.PonteKarten, baccaraZiehen(g))
-		g.Note = note + " Der Ponte muss ziehen: " + strconv.Itoa(baccaraPunkte(g.PonteKarten)) + " Punkte."
-		baccaraBankZug(g)
+		g.Note = note + " Der Ponte muss eine dritte Karte nehmen."
+		g.Ablauf = "ponteZiehen"
+		g.AblaufFrist = time.Now().Add(baccaraAblaufPause)
 	case "wahl":
 		// Freie Wahl: der Ponte entscheidet.
 		g.Status = "zug"
@@ -359,13 +380,55 @@ func baccaraGeben(g *BaccaraGame) {
 		g.Note = note + " " + g.Spieler[g.PonteSitz].Name + " hat fünf – Karte oder stehen bleiben?"
 	default:
 		g.Note = note + " Der Ponte bleibt bei " + strconv.Itoa(ponte) + " stehen."
-		baccaraBankZug(g)
+		g.Ablauf = "bankZug"
+		g.AblaufFrist = time.Now().Add(baccaraAblaufPause)
 	}
 }
 
-// baccaraBankZug zieht für die Bank nach dem Tableau des Chemin de fer. Hat der
-// Ponte nicht gezogen, zieht die Bank bis sechs und bleibt bei sieben stehen.
-func baccaraBankZug(g *BaccaraGame) {
+// baccaraAblaufTreiben führt den nächsten sichtbaren Schritt aus, sobald die
+// Denkpause vorbei ist. Jeder Fortschritt wird als Antwort auf einen Abruf
+// ausgeliefert, damit die Karten vor der Abrechnung wirklich zu sehen sind.
+func baccaraAblaufTreiben(g *BaccaraGame, jetzt time.Time) bool {
+	if g == nil || g.Status != "spiel" || g.Ablauf == "" {
+		return false
+	}
+	if g.AblaufFrist.IsZero() {
+		g.AblaufFrist = jetzt.Add(baccaraAblaufPause)
+		return false
+	}
+	if jetzt.Before(g.AblaufFrist) {
+		return false
+	}
+	schritt := g.Ablauf
+	g.AblaufFrist = jetzt.Add(baccaraAblaufPause)
+	switch schritt {
+	case "ponteZiehen":
+		if len(g.PonteKarten) != 2 {
+			g.Ablauf = ""
+			g.AblaufFrist = time.Time{}
+			return false
+		}
+		g.PonteKarten = append(g.PonteKarten, baccaraZiehen(g))
+		g.Note += " Der Ponte muss ziehen: " + strconv.Itoa(baccaraPunkte(g.PonteKarten)) + " Punkte."
+		g.Ablauf = "bankZug"
+		return true
+	case "bankZug":
+		baccaraBankZugSchritt(g)
+		g.Ablauf = "abrechnen"
+		return true
+	case "abrechnen":
+		baccaraAbrechnen(g)
+		return true
+	}
+	g.Ablauf = ""
+	g.AblaufFrist = time.Time{}
+	return false
+}
+
+// baccaraBankZugSchritt zieht für die Bank nach dem Tableau des Chemin de fer.
+// Hat der Ponte nicht gezogen, zieht die Bank bis sechs und bleibt bei sieben
+// stehen.
+func baccaraBankZugSchritt(g *BaccaraGame) {
 	punkte := baccaraPunkte(g.BankKarten)
 	dritte := -1
 	if len(g.PonteKarten) >= 3 {
@@ -377,10 +440,18 @@ func baccaraBankZug(g *BaccaraGame) {
 	} else {
 		g.Note += " Die Bank bleibt bei " + strconv.Itoa(punkte) + " stehen."
 	}
+}
+
+// baccaraBankZug ist der vollständige Bankzug mit Abrechnung (für Aufrufer,
+// die keinen sichtbaren Zwischenschritt brauchen).
+func baccaraBankZug(g *BaccaraGame) {
+	baccaraBankZugSchritt(g)
 	baccaraAbrechnen(g)
 }
 
 func baccaraAbrechnen(g *BaccaraGame) {
+	g.Ablauf = ""
+	g.AblaufFrist = time.Time{}
 	ponte := baccaraPunkte(g.PonteKarten)
 	bank := baccaraPunkte(g.BankKarten)
 	aus := baccaraAusgang(ponte, bank)
@@ -502,7 +573,9 @@ func baccaraHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Bitte zuerst dem Spielraum beitreten.", http.StatusForbidden)
 			return
 		}
-		baccaraBotTreiben(room, time.Now())
+		jetzt := time.Now()
+		baccaraBotTreiben(room, jetzt)
+		baccaraAblaufTreiben(room.Baccara, jetzt)
 		game := baccaraAnsicht(room.Baccara)
 		mu.Unlock()
 		jsonResponse(w, map[string]any{"game": game})
@@ -718,7 +791,8 @@ func baccaraAktion(room *Room, id, aktion string, betrag int) (int, string) {
 		}
 		game.Zug = -1
 		game.Status = "spiel"
-		baccaraBankZug(game)
+		game.Ablauf = "bankZug"
+		game.AblaufFrist = time.Now().Add(baccaraAblaufPause)
 
 	case "naechste":
 		if game == nil || game.Status != "runde" {

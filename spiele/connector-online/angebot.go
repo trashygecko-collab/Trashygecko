@@ -222,12 +222,36 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.Romme; g != nil {
 			return g.Status, true
 		}
+	case "canasta":
+		if g := r.Canasta; g != nil {
+			return g.Status, true
+		}
 	case "skat":
 		if g := r.Skat; g != nil {
 			return g.Status, true
 		}
+	case "schafkopf":
+		if g := r.Schafkopf; g != nil {
+			return g.Status, true
+		}
+	case "doppelkopf":
+		if g := r.Doppelkopf; g != nil {
+			return g.Status, true
+		}
+	case "bridge":
+		if g := r.Bridge; g != nil {
+			return g.Status, true
+		}
 	case "watten":
 		if g := r.Watten; g != nil {
+			return g.Status, true
+		}
+	case "binokel":
+		if g := r.Binokel; g != nil {
+			return g.Status, true
+		}
+	case "gaigel":
+		if g := r.Gaigel; g != nil {
 			return g.Status, true
 		}
 	case "menschaerger":

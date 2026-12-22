@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08120f">
+<title>Gaigel – TrashyGecko</title>
+<link rel="stylesheet" href="../../schrift.css">
+<script src="../../stil.js"></script>
+<link rel="stylesheet" href="gaigel.css?v=1">
+</head>
+<body>
+<main id="app" class="zeigt-start">
+  <header class="topLeiste">
+    <div class="titelBlock">
+      <span class="titel">GAIGEL</span>
+      <span class="kopfInfo" id="kopfInfo">Württembergisches Partnerspiel mit 48 Karten</span>
+    </div>
+    <div class="topAktionen">
+      <button type="button" id="btnRegeln">? Regeln</button>
+      <button type="button" id="btnStart" hidden>Startseite</button>
+    </div>
+  </header>
+
+  <section id="start" aria-labelledby="startTitel">
+    <div class="startText">
+      <p class="marke">TrashyGecko · Kartenspiel</p>
+      <h1 class="logo" id="startTitel">Gaigel</h1>
+      <p class="unter">Fünf Karten. Ein Talon. 101 Augen.</p>
+      <p class="intro">Du spielst mit dem Partner Nord gegen West und Ost. Jeder bekommt fünf Karten, eine offene Karte bestimmt die Trumpffarbe, und die übrigen 27 Karten liegen im Talon. Nach jedem Stich zieht jeder eine Karte nach; die letzte ist die offene Trumpfkarte. Wer zuerst 101 Augen sammelt, sagt „Aus!“ und gewinnt die Runde – ganz ohne Stich ist es ein Gigackel.</p>
+      <div class="vorschau" id="vorschau" aria-hidden="true"></div>
+      <ul class="infos">
+        <li><b>48</b>Karten</li>
+        <li><b>5</b>auf der Hand</li>
+        <li><b>28</b>im Talon</li>
+        <li><b>101</b>Augen zum Sieg</li>
+      </ul>
+      <ul class="kurzRegeln">
+        <li><b>Geben:</b> Jeder bekommt 5 Karten, eine offene Karte bestimmt die Trumpffarbe. 27 Karten liegen verdeckt im Talon, die offene Trumpfkarte als letzte darunter.</li>
+        <li><b>Erster Stich:</b> Vorhand spielt eine Nicht-Trumpf-Karte an; Trumpf ist nur bei reiner Trumpfhand erlaubt und zählt im ersten Stich nicht.</li>
+        <li><b>Nachziehen:</b> Nach jedem Stich zieht jeder eine Karte – zuerst der Stichgewinner. Nach 7 Runden ist der Talon leer, dann gelten Farb-, Trumpf- und Überbietpflicht.</li>
+        <li><b>Aus:</b> König + Ober derselben Farbe melden 20 oder 40 Augen. Wer 101 Augen erreicht, gewinnt die Runde; ohne Gegnerstich zählt es als Gigackel doppelt.</li>
+      </ul>
+    </div>
+
+    <div class="startSeite">
+      <div class="kasten lokalKasten">
+        <h2>Schwierigkeit der Computer</h2>
+        <div class="wahlReihe" id="wahlStufe" role="group" aria-label="Schwierigkeit">
+          <button type="button" class="wahl" data-stufe="leicht">Leicht</button>
+          <button type="button" class="wahl aktiv" data-stufe="mittel">Mittel</button>
+          <button type="button" class="wahl" data-stufe="schwer">Schwer</button>
+        </div>
+        <p class="klein" id="stufeText">Mittel: sticht so billig wie möglich, wirft ab, wenn der Stich verloren ist, und übernimmt nicht vom Partner.</p>
+      </div>
+
+      <div class="kasten lokalKasten">
+        <h2>Spielziel</h2>
+        <div class="wahlReihe" id="wahlZiel" role="group" aria-label="Spielziel">
+          <button type="button" class="wahl" data-ziel="3">Bis 3 Siege</button>
+          <button type="button" class="wahl aktiv" data-ziel="5">Bis 5 Siege</button>
+          <button type="button" class="wahl" data-ziel="10">Bis 10 Siege</button>
+        </div>
+        <p class="klein" id="zielText">Partie bis 5 Siege: Jede Runde bringt 1 Punkt, ein Gigackel (Gegner ohne Stich) 2 Punkte.</p>
+      </div>
+
+      <div class="kasten onlineKasten" id="onlineBereich" hidden>
+        <h2>Online-Tisch</h2>
+        <div class="onlineText" id="onlineText"></div>
+        <div class="onlineKnoepfe" id="onlineKnoepfe"></div>
+      </div>
+
+      <div data-tg-start-stil></div>
+
+      <div class="startAktionen">
+        <button type="button" id="startKnopf" class="hauptKnopf">SPIEL STARTEN</button>
+        <button type="button" id="startRegeln" class="zweitKnopf">Spielregeln ansehen</button>
+      </div>
+      <p class="fussnote" id="fussnote">Lokal am Gerät · Team Nord-Süd: du und Nord · Team Ost-West: West und Ost · Regeln jederzeit über „? Regeln“</p>
+    </div>
+  </section>
+
+  <section id="spiel" hidden aria-label="Gaigel-Tisch">
+    <div id="standLeiste" aria-label="Punktestand"></div>
+    <div id="infoLeiste" aria-live="polite"></div>
+    <div id="tischBereich">
+      <div id="gegnerReihe" aria-label="Mitspieler"></div>
+      <div id="tischMitte">
+        <div id="stichBereich" aria-label="Aktueller Stich"></div>
+        <div id="ansageBereich" hidden>
+          <div id="ansageWahl" aria-label="Talon und Trumpf"></div>
+          <div id="ansageLog" aria-label="Spielprotokoll"></div>
+        </div>
+      </div>
+    </div>
+    <div id="eigenerBereich">
+      <div class="handKopf"><b id="handName">Süd · Du</b><span id="handInfo"></span></div>
+      <div id="handReihe" aria-label="Deine Handkarten"></div>
+    </div>
+    <div id="aktionen">
+      <div id="aktionsKnoepfe"></div>
+      <p id="hinweis" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+
+<div class="dialog" id="regelnDialog" hidden>
+  <div class="blatt regelnBlatt" role="dialog" aria-modal="true" aria-labelledby="regelnTitel">
+    <h2 id="regelnTitel">Gaigel – Spielregeln</h2>
+    <p class="blattHinweis">Württembergisches Gaigel zu viert · Team Nord-Süd (Sitze Süd und Nord) gegen Team Ost-West (Sitze West und Ost) · 48 Karten (zwei deutsche Blätter ohne 8 und 9) · 5 Karten je Spieler · 28 Karten im Talon · Ziel 101 Augen, Partie bis 3, 5 oder 10 Siege</p>
+
+    <h3>Ziel</h3>
+    <p>In jeder Runde sammeln die Teams <b>Augen</b> aus Stichen und Meldungen. Wer zuerst <b>101 Augen</b> hat, sagt „Aus!“ und gewinnt die Runde. Der Sieger bekommt <b>1 Punkt</b>; hat der Gegner keinen einzigen Stich, ist es ein <b>Gigackel</b> und zählt <b>2 Punkte</b>. Wer zuerst das Partieziel (3, 5 oder 10 Siege) erreicht, gewinnt.</p>
+
+    <h3>Karten und Sitze</h3>
+    <ul>
+      <li>48 Karten: <b>Eichel</b>, <b>Gras</b> (Schippe/Blatt), <b>Herz</b> und <b>Schellen</b>, jeder Rang zweimal. Ränge: 7, 10, Unter, Ober, König, Ass (Daus).</li>
+      <li>Augen: Ass 11, Zehn 10, König 4, Ober 3, Unter 2, Sieben 0 – zusammen 240 Augen. Stichkraft: Ass &gt; 10 &gt; König &gt; Ober &gt; Unter &gt; 7.</li>
+      <li>Plätze im Uhrzeigersinn: Süd, West, Nord, Ost. Du sitzt Süd, dein Partner ist Nord; West und Ost sind die Gegner.</li>
+      <li>Der Geber wechselt nach jeder Runde um einen Platz; Vorhand ist der Spieler nach dem Geber.</li>
+    </ul>
+
+    <h3>Geben, Trumpf und Talon</h3>
+    <ul>
+      <li>Jeder bekommt <b>5 Karten</b>. Danach wird eine Karte offen aufgedeckt: ihre Farbe ist für die ganze Runde <b>Trumpf</b>.</li>
+      <li>Die übrigen 27 Karten bilden den verdeckten <b>Talon</b>; die offene Trumpfkarte liegt als letzte Karte darunter (also 28 Karten).</li>
+      <li>Trumpf schlägt jede andere Farbe. Innerhalb einer Farbe gilt die Rangfolge oben. Gibt es eine Karte zweimal im Stich, gewinnt die zuerst gespielte.</li>
+    </ul>
+
+    <h3>Der erste Stich</h3>
+    <ul>
+      <li>Vorhand spielt eine <b>Nicht-Trumpf-Karte</b> an. Trumpf darf im ersten Stich nur gespielt werden, wenn die ganze Hand nur aus Trümpfen besteht.</li>
+      <li>Im ersten Stich zählt Trumpf <b>nicht als Trumpf</b>: Es gewinnt die höchste Karte der angespielten Farbe (bei Gleichstand die zuerst gespielte).</li>
+      <li>Es gibt im ersten Stich keinen Farb- oder Trumpfzwang – außer dem Trumpfverbot.</li>
+      <li>Die Sondervarianten Ge-Elfen, Tauchen, Zweite Alte und Auf Dissle werden hier nicht eigens gespielt; gespielt wird die klare Grundregel.</li>
+    </ul>
+
+    <h3>Nachziehen und Stiche</h3>
+    <ul>
+      <li>Nach jedem Stich ziehen alle vier Spieler je <b>eine Karte</b> vom Talon: zuerst der Stichgewinner, dann reihum im Uhrzeigersinn.</li>
+      <li>Die zuletzt liegende offene <b>Trumpfkarte</b> erhält der Spieler, der in dieser Ziehrunde als Letzter zieht.</li>
+      <li>So werden Fünferspiele mit 7 Ziehrunden gespielt (7 × 4 = 28 Karten). Danach ist der Talon leer; es folgen noch 5 Stiche ohne Nachziehen, insgesamt also 12 Stiche.</li>
+      <li><b>Solange der Talon nicht leer ist:</b> kein Farb-, Trumpf- oder Stichzwang – jede Karte der Hand darf gespielt werden.</li>
+      <li><b>Wenn der Talon leer ist:</b> Farbzwang (die angespielte Farbe bedienen), Trumpfzwang (wer die Farbe nicht hat, muss Trumpf spielen) und Überbietpflicht (wenn möglich den Stich schlagen).</li>
+      <li>Wer den Stich gewinnt, spielt den nächsten aus. Die Augen aller vier Karten eines Stichs zählen für das Team des Gewinners.</li>
+    </ul>
+
+    <h3>Meldungen</h3>
+    <ul>
+      <li><b>König + Ober derselben Farbe</b> ergeben 20 Augen, in der Trumpffarbe 40 Augen. Ein Doppelpaar (zwei Könige und zwei Ober derselben Farbe) zählt doppelt (40 bzw. 80).</li>
+      <li>Die Meldungen werden aus der Starthand nach dem Geben ermittelt. Sie zählen nur, wenn das Team mindestens <b>einen Stich</b> macht.</li>
+    </ul>
+
+    <h3>Aus, Gigackel und Partieende</h3>
+    <p>Nach jedem Stich wird geprüft, ob ein Team aus Stichaugen und Meldungen <b>101 Augen</b> erreicht hat. Dann endet die Runde sofort („Aus!“). Hat ein Spieler nach dem Geben alle <b>fünf Siebener</b>, gewinnt sein Team die Runde sofort mit 1 Punkt. Das Partieziel ist einstellbar (3, 5 oder 10 Siege, Standard 5).</p>
+
+    <h3>Bedienung</h3>
+    <p>Bist du am Zug, klickst du eine erlaubte Karte an; sie wird sofort gespielt. Nicht erlaubte Karten sind grau. Oben in der Mitte siehst du Trumpf, die offene Trumpfkarte, den Talonstand und die Meldungen. „? Regeln“ öffnet dieses Blatt jederzeit.</p>
+
+    <div class="blattKnoepfe">
+      <button type="button" id="regelnZu" class="hauptKnopf">Verstanden</button>
+    </div>
+  </div>
+</div>
+
+<div class="dialog" id="dialog" hidden>
+  <div class="blatt" id="dialogBlatt" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="regeln.js"></script>
+<script src="bot.js"></script>
+<script src="spiel.js?v=1"></script>
+<script src="../../zurueck.js" data-ziel=".topLeiste" data-vor=".topAktionen"></script>
+</body>
+</html>

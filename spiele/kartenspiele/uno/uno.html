@@ -982,6 +982,7 @@ function vierAnfrage(offender,vorher){
  wechsleAbdeckung();
 }
 function unoFenster(sitz){
+ if(dialogArt==="uno"&&unoDialogSitz>=0&&unoDialogSitz!==sitz){ $("dialog").hidden=true; dialogArt=""; unoDialogSitz=-1; }
  spiel.unoSitz=sitz;
  spiel.unoBis=Date.now()+UNO_FRIST;
  clearTimeout(unoTimer);
@@ -1521,8 +1522,8 @@ function zeigeUnoDialog(sitz){
  dialogArt="uno";
  $("dlgUno").onclick=()=>{
   const r=lokaleAktion("uno",{});
-  if(!r.ok)return;
-  $("dialog").hidden=true; dialogArt="";
+  $("dialog").hidden=true; dialogArt=""; unoDialogSitz=-1;
+  if(!r.ok)zeigeHinweis("Das UNO-Fenster ist abgelaufen.");
  };
 }
 function zeigeFarbDialog(){

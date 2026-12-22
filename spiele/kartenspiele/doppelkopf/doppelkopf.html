@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08120f">
+<title>Doppelkopf – TrashyGecko</title>
+<link rel="stylesheet" href="../../schrift.css">
+<script src="../../stil.js"></script>
+<link rel="stylesheet" href="doppelkopf.css?v=1">
+</head>
+<body>
+<main id="app" class="zeigt-start">
+  <header class="topLeiste">
+    <div class="titelBlock">
+      <span class="titel">DOPPELKOPF</span>
+      <span class="kopfInfo" id="kopfInfo">Vier Spieler · 48 Karten · 240 Augen</span>
+    </div>
+    <div class="topAktionen">
+      <button type="button" id="btnRegeln">? Regeln</button>
+      <button type="button" id="btnStart" hidden>Startseite</button>
+    </div>
+  </header>
+
+  <section id="start" aria-labelledby="startTitel">
+    <div class="startText">
+      <p class="marke">TrashyGecko · Kartenspiel</p>
+      <h1 class="logo" id="startTitel">Doppelkopf</h1>
+      <p class="unter">Vorbehalt ansagen. Re oder Kontra finden. Zwölf Stiche holen.</p>
+      <p class="intro">Vier Spieler, je zwölf Karten aus 48. Reihum sagst du gesund oder einen Vorbehalt: Hochzeit mit beiden Kreuz-Damen oder ein Solo. Im Normalspiel spielen die beiden Kreuz-Damen zusammen – Re gegen Kontra. Wer die Kreuz-Dame ausspielt, zeigt seine Partei. 240 Augen liegen im Spiel; Re braucht 121, Kontra 120. Ansagen und Absagen, Fuchs, Doppelkopf und Karlchen bringen Extrapunkte.</p>
+      <div class="vorschau" id="vorschau" aria-hidden="true"></div>
+      <ul class="infos">
+        <li><b>4</b>Spieler</li>
+        <li><b>12</b>Karten je Hand</li>
+        <li><b>48</b>Karten</li>
+        <li><b>240</b>Augen</li>
+      </ul>
+      <ul class="kurzRegeln">
+        <li><b>Vorbehalt:</b> Ab Vorhand sagt jeder gesund, Hochzeit oder ein Solo (Trumpf-, Farb-, Buben-, Damensolo, Fleischlos).</li>
+        <li><b>Re &amp; Kontra:</b> Die beiden Kreuz-Damen bilden Re, die übrigen Kontra. Re braucht 121 Augen, Kontra 120.</li>
+        <li><b>Trumpf:</b> Dulle (Herz-10) &gt; Damen &gt; Buben &gt; Karo (A &gt; 10 &gt; K &gt; 9).</li>
+        <li><b>Stiche:</b> Bedienpflicht, keine Trumpfpflicht. Zwölf Stiche, der Gewinner spielt aus.</li>
+      </ul>
+    </div>
+
+    <div class="startSeite">
+      <div class="kasten lokalKasten">
+        <h2>Schwierigkeit der Computer</h2>
+        <div class="wahlReihe" id="wahlStufe" role="group" aria-label="Schwierigkeit">
+          <button type="button" class="wahl" data-stufe="leicht">Leicht</button>
+          <button type="button" class="wahl aktiv" data-stufe="mittel">Mittel</button>
+          <button type="button" class="wahl" data-stufe="schwer">Schwer</button>
+        </div>
+        <p class="klein" id="stufeText">Mittel: schätzt Blatt und Partner, sagt Re/Kontra und Absagen mit Maß und spielt auf die Partei.</p>
+      </div>
+
+      <div class="kasten lokalKasten">
+        <h2>Partie</h2>
+        <div class="wahlReihe" id="wahlRunden" role="group" aria-label="Anzahl gewerteter Runden">
+          <button type="button" class="wahl" data-runden="6">6 Runden</button>
+          <button type="button" class="wahl aktiv" data-runden="12">12 Runden</button>
+          <button type="button" class="wahl" data-runden="24">24 Runden</button>
+        </div>
+        <p class="klein">Anzahl der gewerteten Runden. Jede Runde wird gespielt und abgerechnet.</p>
+      </div>
+
+      <div class="kasten onlineKasten" id="onlineBereich" hidden>
+        <h2>Online-Tisch</h2>
+        <div class="onlineText" id="onlineText"></div>
+        <div class="onlineKnoepfe" id="onlineKnoepfe"></div>
+      </div>
+
+      <div data-tg-start-stil></div>
+
+      <div class="startAktionen">
+        <button type="button" id="startKnopf" class="hauptKnopf">SPIEL STARTEN</button>
+        <button type="button" id="startRegeln" class="zweitKnopf">Spielregeln ansehen</button>
+      </div>
+      <p class="fussnote" id="fussnote">Lokal am Gerät · du gegen drei Bots · Regeln jederzeit über „? Regeln“</p>
+    </div>
+  </section>
+
+  <section id="spiel" hidden aria-label="Doppelkopf-Tisch">
+    <div id="gegnerReihe" aria-label="Mitspieler"></div>
+
+    <div id="tischBereich">
+      <div id="infoLeiste" aria-label="Spielstand"></div>
+
+      <div id="stichBereich">
+        <div id="stichLabel" class="stichLabel"></div>
+        <div id="stichMitte"></div>
+      </div>
+    </div>
+
+    <div id="eigenerBereich">
+      <div class="handKopf">
+        <b id="handName">Du</b>
+        <span id="handInfo"></span>
+        <span id="handRolle" class="rolle"></span>
+      </div>
+      <div id="handReihe" aria-label="Deine Handkarten"></div>
+    </div>
+
+    <div id="aktionen">
+      <div id="meldungsLog" hidden></div>
+      <div id="aktionsKnoepfe"></div>
+      <p id="hinweis"></p>
+    </div>
+  </section>
+</main>
+
+<div class="dialog" id="regelnDialog" hidden>
+  <div class="blatt" role="dialog" aria-modal="true" aria-labelledby="regelnTitel">
+    <h2 id="regelnTitel">Doppelkopf – Regeln</h2>
+
+    <h3>Das Spiel</h3>
+    <p>Gespielt wird zu viert mit 48 Karten: Kreuz ♣, Pik ♠, Herz ♥ und Karo ♦ mit den Werten 9, 10, Bube, Dame, König und Ass – jede Karte zweimal. Jeder Spieler erhält zwölf Karten. Vorhand ist der Spieler links vom Geber; nach jeder Runde rückt der Geber weiter.</p>
+    <p><b>Augenwerte:</b> Ass = 11, 10 = 10, König = 4, Dame = 3, Bube = 2, 9 = 0. Alle Karten zusammen ergeben <b>240 Augen</b>.</p>
+
+    <h3>Vorbehalt</h3>
+    <p>Vorhand beginnt. Reihum sagt jeder Spieler genau einmal <b>gesund</b>, <b>Hochzeit</b> oder einen <b>Vorbehalt</b> (ein Solo). Es spielen:</p>
+    <ul>
+      <li><b>Hochzeit:</b> nur mit beiden Kreuz-Damen. Der Hochzeiter sucht einen Partner (siehe unten).</li>
+      <li><b>Trumpfsolo:</b> der Ansager spielt allein mit den normalen Trümpfen gegen drei.</li>
+      <li><b>Farbsolo</b> (Kreuz, Pik, Herz; Karo ist das Trumpfsolo): Trumpf sind Dulle, Damen, Buben und die gewählte Farbe.</li>
+      <li><b>Bubensolo:</b> nur die vier Buben (Kreuz &gt; Pik &gt; Herz &gt; Karo) sind Trumpf.</li>
+      <li><b>Damensolo:</b> nur die vier Damen (Kreuz &gt; Pik &gt; Herz &gt; Karo) sind Trumpf.</li>
+      <li><b>Fleischlos:</b> kein Trumpf; es gilt in allen Farben Ass &gt; 10 &gt; König &gt; Dame &gt; Bube &gt; 9.</li>
+    </ul>
+    <p>Sagen alle gesund, ist es ein <b>Normalspiel</b> (Re/Kontra). Gibt es mehrere Vorbehalte, geht ein Solo vor einer Hochzeit; unter mehreren Soli spielt der zuerst sitzende. Bei einer Hochzeit ist der <b>Klärungsstich</b> der erste der ersten drei Stiche, den ein anderer Spieler als der Hochzeiter holt; dieser Spieler wird sein Partner (Re). Holt der Hochzeiter alle drei Stiche, spielt er allein ein <b>Trumpfsolo</b>. Hält ein gesunder Spieler beide Kreuz-Damen, entsteht eine <b>stille Hochzeit</b>: Er spielt heimlich ein Trumpfsolo, die anderen sehen ein Normalspiel.</p>
+
+    <h3>Trumpf und Stiche</h3>
+    <ul>
+      <li><b>Normalspiel, Hochzeit, stilles Solo, Trumpfsolo:</b> Dulle (Herz-10) &gt; Damen (Kreuz &gt; Pik &gt; Herz &gt; Karo) &gt; Buben (Kreuz &gt; Pik &gt; Herz &gt; Karo) &gt; Karo (Ass &gt; 10 &gt; König &gt; 9). Herz, Kreuz und Pik sind Fehlfarben (Ass &gt; 10 &gt; König &gt; 9; bei Herz ohne Karo-10: Ass &gt; König &gt; 9).</li>
+      <li><b>Bedienpflicht:</b> Trumpf muss mit Trumpf bedient werden; eine Fehlfarbe mit Karten derselben Fehlfarbe. Wer nicht bedienen kann, darf beliebig abwerfen oder trumpfen – keine Trumpfpflicht.</li>
+      <li><b>Stichgewinner:</b> höchster Trumpf, sonst höchste Karte der angespielten Farbe. Fehlfarben stechen nicht. Bei gleichen Karten (z. B. beiden Dullen) gewinnt die zuerst gespielte. Der Gewinner spielt den nächsten Stich aus; es werden zwölf Stiche gespielt.</li>
+    </ul>
+
+    <h3>Re und Kontra</h3>
+    <ul>
+      <li>Im Normalspiel bilden die Besitzer der beiden <b>Kreuz-Damen</b> die Partei <b>Re</b>, die anderen beiden <b>Kontra</b>. Jeder Spieler kennt seine eigene Partei; wer welche Kreuz-Dame hat, zeigt sich, sobald eine Kreuz-Dame ausgespielt wird.</li>
+      <li><b>Re braucht 121 Augen</b>, <b>Kontra braucht 120</b>. Hat nur Kontra angesagt, reichen Re 120 Augen zum Sieg.</li>
+      <li>Im Solo gibt es kein Re/Kontra; der Solist spielt allein gegen drei. Bei einer stillen Hochzeit dürfen die Gegner Kontra ansagen.</li>
+    </ul>
+
+    <h3>Ansagen und Absagen</h3>
+    <ul>
+      <li><b>Ansage</b> (Re oder Kontra) ist nur für die eigene Partei möglich, einmal je Spieler, und zwar solange man mindestens <b>11 Karten</b> hat. Erwidert die Gegenpartei, hat die eigene Partei eine Karte später Zeit (10 Karten).</li>
+      <li><b>Absagen</b> sind nur nach einer Ansage der eigenen Partei möglich, der Reihe nach und einmal je Stufe: <b>keine 90</b> (10 Karten), <b>keine 60</b> (9), <b>keine 30</b> (8), <b>schwarz</b> (7). Jeder Partner der Partei darf die nächste Stufe ansagen.</li>
+      <li>Bei einer Hochzeit verschieben sich die Fristen um die Stiche bis zum Klärungsstich.</li>
+      <li>Jede Ansage zählt 2 Punkte, jede Absage 1 Punkt. Eine erfüllte Absage verlangt: keine 90 → 151 Augen, keine 60 → 181, keine 30 → 211, schwarz → kein Stich für den Gegner. Die Gegenpartei bekommt 1 Punkt für jede Absage-Stufe, die sie erreicht hat (120/90/60/30 Augen gegen Absagen).</li>
+    </ul>
+
+    <h3>Sonderpunkte</h3>
+    <ul>
+      <li><b>Fuchs:</b> Wer einen gegnerischen Karo-Ass in einem Stich fängt, bekommt 1 Sonderpunkt.</li>
+      <li><b>Doppelkopf:</b> Ein Stich mit mindestens 40 Augen bringt der Partei des Stichgewinners 1 Sonderpunkt.</li>
+      <li><b>Karlchen:</b> Gewinnt der Kreuz-Bube den letzten Stich, bekommt seine Partei 1 Sonderpunkt.</li>
+      <li>Sonderpunkte zählen nur im Normalspiel und bei der Hochzeit, nie im Solo. Sie werden gegeneinander verrechnet.</li>
+    </ul>
+
+    <h3>Abrechnung</h3>
+    <ul>
+      <li><b>Spielwert:</b> Sieg 1 + je 1 für Verlierer unter 90 / unter 60 / unter 30 / schwarz (kein Stich) + 2 je Ansage + 1 je Absage-Stufe + Gegenpunkte gegen Absagen + 1 für „gegen die Alten“ (Kontra gewinnt ein Nicht-Solo) + Sonderpunkte-Differenz.</li>
+      <li>Sind beide Absagen nicht erfüllt, gibt es keinen Sieger: Dann zählen nur Gegenpunkte und Sonderpunkte (Re +Wert, Kontra −Wert).</li>
+      <li>Im Normalspiel und bei der Hochzeit erhält jeder Sieger +Wert und jeder Verlierer −Wert. Im Solo bekommt der Solist 3×Wert (bei Verlust −3×Wert), jeder andere −Wert (bei Verlust des Solisten +Wert). Die Summe aller Punkte ist immer 0.</li>
+      <li><b>Spielende:</b> Nach der eingestellten Rundenzahl gewinnt, wer den höchsten Gesamtstand hat; bei Gleichstand teilen sich die Betroffenen den Sieg.</li>
+    </ul>
+
+    <h3>Bedienung</h3>
+    <p>Beim Vorbehalt erscheinen „Gesund“, „Hochzeit“ (nur mit beiden Kreuz-Damen) und die Soli; das Farbsolo bietet Kreuz, Pik und Herz. Sind Ansagen oder Absagen möglich, stehen sie über der Hand bereit. Beim Ausspielen klickst oder tippst du eine erlaubte Karte an; erlaubte Karten sind hell, verbotene abgedunkelt. Die Leiste oben zeigt Runde, Spielart, Trumpf, Ansagen und Stich; die Gegnerleiste zeigt Gesamtstand, Augen, Stiche und die bekannte Rolle (Re, Kontra, Partner, Gegner). „? Regeln“ öffnet dieses Blatt jederzeit.</p>
+
+    <div class="blattKnoepfe">
+      <button type="button" id="regelnZu" class="hauptKnopf">Verstanden</button>
+    </div>
+  </div>
+</div>
+
+<div class="dialog" id="dialog" hidden>
+  <div class="blatt" id="dialogBlatt" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="regeln.js"></script>
+<script src="bot.js"></script>
+<script src="spiel.js?v=1"></script>
+<script src="../../zurueck.js" data-ziel=".topLeiste" data-vor=".topAktionen"></script>
+</body>
+</html>

@@ -97,6 +97,12 @@ func baccTestMenschZug(room *Room) bool {
 		}
 		_, meldung := baccaraAktion(room, id, "setzen", betrag)
 		return meldung == ""
+	case "spiel":
+		jetzt := time.Now().Add(10 * time.Second)
+		if g.AblaufFrist.After(jetzt) {
+			jetzt = g.AblaufFrist.Add(time.Second)
+		}
+		return baccaraAblaufTreiben(g, jetzt)
 	case "zug":
 		if g.Zug != 0 {
 			return false

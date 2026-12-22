@@ -54,6 +54,7 @@
     tick: 0,
     pausiert: false,
     botUhr: null,
+    ablaufUhr: null,
     botSitz: -1,
     lokalSpieler: 0,
     bankBetrag: 500,
@@ -354,6 +355,7 @@
     g.ponteSitz = -1;
     g.zug = -1;
     g.bankWechsel = false;
+    g.lokalAblauf = "";
     for (var i = 0; i < g.spieler.length; i++) {
       g.spieler[i].einsatz = 0;
       if (g.spieler[i].kasse <= 0 && i !== naechster) g.spieler[i].status = "pleite";
@@ -370,6 +372,7 @@
     g.ponteSitz = -1;
     g.zug = -1;
     g.bankWechsel = false;
+    g.lokalAblauf = "";
     for (var i = 0; i < g.spieler.length; i++) {
       g.spieler[i].einsatz = 0;
       if (g.spieler[i].kasse <= 0 && i !== g.bankSitz) g.spieler[i].status = "pleite";
@@ -388,6 +391,53 @@
     g.note = "Runde " + g.runde + ": Setzt gegen die Bank (" + euro(g.bank) + ").";
   }
 
+  /* Der Ablauf ist ein echter Zustandsautomat: Nach dem Geben liegen zuerst
+     die zwei Karten auf dem Tisch. Erst der nächste Schritt zieht die dritte
+     Ponte-Karte, danach die Bank, und erst dann wird abgerechnet. Jeder
+     Zwischenschritt wird gezeichnet, damit der Spieler die Karten und den
+     Verlauf sieht. Die Denkpause entspricht dem Bot-Tempo. */
+  function ablaufStoppen() {
+    if (S.ablaufUhr) { clearTimeout(S.ablaufUhr); S.ablaufUhr = null; }
+  }
+
+  function ablaufTempo() {
+    return S.stufe === "leicht" ? 800 : (S.stufe === "schwer" ? 520 : 650);
+  }
+
+  function ablaufFortsetzen(ms) {
+    var g = S.game;
+    if (!g || !g.lokalAblauf || S.online || S.pausiert || S.startbildschirm) return;
+    ablaufPlanen(g, g.lokalAblauf, typeof ms === "number" ? ms : ablaufTempo());
+  }
+
+  function ablaufPlanen(g, schritt, ms) {
+    ablaufStoppen();
+    if (S.online || S.pausiert || S.startbildschirm || S.game !== g) return;
+    g.lokalAblauf = schritt;
+    S.ablaufUhr = setTimeout(function () {
+      S.ablaufUhr = null;
+      if (S.game !== g || S.pausiert || S.online || S.startbildschirm) return;
+      if (g.lokalAblauf !== schritt) return;
+      g.lokalAblauf = "";
+      if (schritt === "ponteZiehen") {
+        if (g.status !== "spiel" || g.ponteKarten.length !== 2) return;
+        g.ponteKarten.push(ziehen(g));
+        g.note += " Der Ponte muss ziehen: " + BaccaraRegeln.punkte(g.ponteKarten) + " Punkte.";
+        render();
+        ablaufPlanen(g, "bankZug", ablaufTempo());
+      } else if (schritt === "bankZug") {
+        if (g.status !== "spiel") return;
+        bankZugSchritt(g);
+        render();
+        ablaufPlanen(g, "abrechnen", ablaufTempo());
+      } else if (schritt === "abrechnen") {
+        if (g.status !== "spiel") return;
+        abrechnen(g);
+        abschluss();
+      }
+    }, typeof ms === "number" ? ms : ablaufTempo());
+  }
+
   function geben(g) {
     g.ponteSitz = ponteSitz(g);
     if (g.ponteSitz < 0) return;
@@ -399,6 +449,7 @@
     var p = BaccaraRegeln.punkte(g.ponteKarten), b = BaccaraRegeln.punkte(g.bankKarten);
     g.status = "spiel";
     var note = "Ponte " + p + " – Bank " + b + ".";
+    g.lokalAblauf = "";
 
     var zug = BaccaraRegeln.ponteZug(p, b);
     if (zug === "naturel") {
@@ -406,22 +457,21 @@
       else if (p >= 8) note += " Naturel beim Ponte – die Bank zieht nicht.";
       else note += " Naturel bei der Bank – der Ponte zieht nicht.";
       g.note = note;
-      abrechnen(g);
+      g.lokalAblauf = "abrechnen";
     } else if (zug === "ziehen") {
-      g.ponteKarten.push(ziehen(g));
-      g.note = note + " Der Ponte muss ziehen: " + BaccaraRegeln.punkte(g.ponteKarten) + " Punkte.";
-      bankZug(g);
+      g.note = note + " Der Ponte muss eine dritte Karte nehmen.";
+      g.lokalAblauf = "ponteZiehen";
     } else if (zug === "wahl") {
       g.status = "zug";
       g.zug = g.ponteSitz;
       g.note = note + " " + g.spieler[g.ponteSitz].name + " hat fünf – Karte oder stehen bleiben?";
     } else {
       g.note = note + " Der Ponte bleibt bei " + p + " stehen.";
-      bankZug(g);
+      g.lokalAblauf = "bankZug";
     }
   }
 
-  function bankZug(g) {
+  function bankZugSchritt(g) {
     var p = BaccaraRegeln.punkte(g.bankKarten);
     var dritte = g.ponteKarten.length >= 3 ? BaccaraRegeln.wert(g.ponteKarten[2]) : -1;
     if (BaccaraRegeln.bankZieht(p, dritte)) {
@@ -430,10 +480,11 @@
     } else {
       g.note += " Die Bank bleibt bei " + p + " stehen.";
     }
-    abrechnen(g);
   }
 
   function abrechnen(g) {
+    ablaufStoppen();
+    g.lokalAblauf = "";
     var p = BaccaraRegeln.punkte(g.ponteKarten), b = BaccaraRegeln.punkte(g.bankKarten);
     var aus = BaccaraRegeln.ausgang(p, b);
     var ponteGewinnt = aus === "gewonnen";
@@ -573,6 +624,7 @@
 
   /* ---------------------------------------------------------- Lokales Spiel */
   function lokalStarten() {
+    ablaufStoppen();
     var istComputer = S.modus === "computer";
     var anzahl = istComputer ? 2 : S.anzahl;
     var menschName = String(S.namen[0] || "").trim() || "Du";
@@ -613,6 +665,7 @@
       online: false
     };
     S.game = g;
+    g.lokalAblauf = "";
     S.startbildschirm = false;
     S.pausiert = false;
     S.tick = 0;
@@ -687,9 +740,12 @@
     if (name === "geben") {
       if (g.status !== "setzen") return fehler("aktion-nicht-erlaubt");
       if (belegt(g) <= 0) return fehler("aktion-nicht-erlaubt");
+      ablaufStoppen();
       geben(g);
       S.letzterFehler = "";
-      return abschluss();
+      var gegeben = abschluss();
+      if (g.lokalAblauf) ablaufPlanen(g, g.lokalAblauf, ablaufTempo());
+      return gegeben;
     }
 
     if (name === "karte" || name === "stehen") {
@@ -703,9 +759,10 @@
       }
       g.zug = -1;
       g.status = "spiel";
-      bankZug(g);
       S.letzterFehler = "";
-      return abschluss();
+      var entschieden = abschluss();
+      ablaufPlanen(g, "bankZug", ablaufTempo());
+      return entschieden;
     }
 
     if (name === "naechste") {
@@ -960,6 +1017,8 @@
 
     if (hat(d, "online")) {
       if (S.botUhr) { clearTimeout(S.botUhr); S.botUhr = null; }
+      ablaufStoppen();
+      if (S.game) S.game.lokalAblauf = "";
       var o = d.online;
       var marke = typeof o.marke === "string" ? o.marke : "";
       var neuePartie = !S.online || marke !== S.marke;
@@ -1075,6 +1134,7 @@
     if (S.pausiert) return { ok: true, pausiert: true };
     S.pausiert = true;
     if (S.botUhr) { clearTimeout(S.botUhr); S.botUhr = null; }
+    ablaufStoppen();
     ereignis("baccara:pausiert", { tick: S.tick });
     render();
     pauseDialog();
@@ -1093,6 +1153,7 @@
     ereignis("baccara:weiter", { tick: S.tick });
     render();
     botPlanen(450);
+    ablaufFortsetzen(450);
     return { ok: true, pausiert: false };
   }
 
@@ -1100,6 +1161,8 @@
     if (!bereit) return fehler("spiel-nicht-bereit");
     if (S.online) return { ok: true, ignoriert: true, startbildschirm: false };
     if (S.botUhr) { clearTimeout(S.botUhr); S.botUhr = null; }
+    ablaufStoppen();
+    if (S.game) S.game.lokalAblauf = "";
     S.game = null;
     S.startbildschirm = true;
     S.stilWahl = !S.stilVorgegeben;
