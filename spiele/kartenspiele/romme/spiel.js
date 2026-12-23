@@ -580,10 +580,10 @@
     let hinweis = "";
     if (vorlaeufig) {
       hinweis = "Vorgemerkte Erstauslage: " + entwurfSumme + " von " + R.START_AUGEN +
-        " Augen. Lege eine weitere Figur aus oder nimm den Entwurf zurück.";
+        " Augen. Lege eine weitere Figur aus, nimm den Entwurf zurück oder wirf eine Karte ab – die vorgemerkten Figuren kommen dann zurück auf die Hand.";
     } else if (!s.ausgelegt) {
       hinweis = "Noch nicht ausgelegt: Wähle 3 oder mehr Karten für eine Figur. Die Erstauslage braucht zusammen mindestens " +
-        R.START_AUGEN + " Augen.";
+        R.START_AUGEN + " Augen. Du kannst auch eine Karte abwerfen.";
     } else {
       hinweis = "Wähle Karten für eine neue Figur, lege eine Karte an eine Tischfigur an, tausche einen Joker oder wirf eine Karte ab.";
     }
@@ -619,12 +619,13 @@
       if (!fehlerText) hinweis = "Zwei Karten ergeben noch keine Figur. Wähle eine dritte Karte oder tippe eine Karte an, um nur eine auszuwählen.";
     } else if (sel.length === 1) {
       const card = sel[0];
-      const darfAblegen = !vorlaeufig && !pflichtJoker && !mussKarte;
+      const darfAblegen = !pflichtJoker && !mussKarte;
       knopf("Karte ablegen (" + kartenKurz(card) + ")", () => handleAktion("abwerfen", card.id),
-        "haupt", !darfAblegen, !darfAblegen ? hinweis : "Karte auf den Ablagestapel legen");
+        "haupt", !darfAblegen, !darfAblegen ? hinweis : (vorlaeufig ? "Karte ablegen; die vorgemerkte Erstauslage kommt zurück auf die Hand" : "Karte auf den Ablagestapel legen"));
       if (!fehlerText) {
         hinweis = "Ausgewählt: " + kartenName(card) + ". " +
-          (s.ausgelegt ? "Passt die Karte an eine Tischfigur, erscheint dort „Hier anlegen“; sonst „Karte ablegen“." : "Zum Auslegen wähle mindestens 3 Karten.") +
+          (s.ausgelegt ? "Passt die Karte an eine Tischfigur, erscheint dort „Hier anlegen“; sonst „Karte ablegen“." : "Zum Auslegen wähle mindestens 3 Karten oder lege diese Karte ab." +
+            (vorlaeufig ? " Die vorgemerkte Erstauslage kommt beim Ablegen zurück auf die Hand." : "")) +
           (mussKarte ? " Die aufgenommene Karte muss zuerst verwendet werden." : "");
       }
     }

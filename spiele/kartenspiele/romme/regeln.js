@@ -14,6 +14,9 @@
    - Ein Zug: Karte aufnehmen (verdeckt oder oberste Ablage), auslegen/anlegen,
      zum Schluss genau eine Karte abwerfen. Die von der Ablage genommene Karte
      muss im selben Zug verwendet werden und darf nicht sofort abgeworfen werden.
+     Die 40-Augen-Regel gilt nur fürs erstmalige Auslegen. Eine vorläufige
+     Erstauslage unter 40 Augen blockiert das Abwerfen nicht: Beim Abwerfen
+     kommen die vorgemerkten Figuren zurück auf die Hand.
    - Runde endet, sobald jemand seine letzte Karte abwirft, oder wenn der
      Nachziehstapel zu Beginn eines Zuges leer ist.
    - Wertung: Gewinner erhält die Summe der Restkarten der Mitspieler gut,
@@ -529,23 +532,28 @@
     if (state.phase !== "handeln") return { ok: false, fehler: "Ziehe zuerst eine Karte." };
     const ausHand = karteAusHand(state, spieler, kartenId);
     if (!ausHand) return { ok: false, fehler: "Die Karte ist nicht auf deiner Hand." };
-    if (!state.ausgelegt[spieler] && state.entwurf.length > 0) {
-      const summe = state.entwurf.reduce((s, m) => s + m.augen, 0);
-      return {
-        ok: false,
-        fehler: "Die Erstauslage braucht noch " + (START_AUGEN - summe) +
-          " Augen. Lege eine weitere Figur aus oder nimm den Entwurf zurück."
-      };
-    }
     const hand = state.haende[spieler];
+    const offenerEntwurf = !state.ausgelegt[spieler] && state.entwurf.length > 0;
     if (state.vomAblagestapel) {
       const genommen = hand.find((k) => k.id === state.vomAblagestapel);
-      if (genommen) {
+      const imEntwurf = offenerEntwurf &&
+        state.entwurf.some((m) => m.karten.some((k) => k.id === state.vomAblagestapel));
+      if (genommen || imEntwurf) {
         return { ok: false, fehler: "Die vom Ablagestapel genommene Karte muss zuerst ausgelegt oder angelegt werden." };
       }
     }
     if (state.jokerPflicht.some((id) => hand.some((k) => k.id === id))) {
       return { ok: false, fehler: "Der getauschte Joker muss im selben Zug ausgelegt oder angelegt werden." };
+    }
+    /* Die vorläufige Erstauslage ist noch nicht ausgelegt. Die 40-Augen-Regel
+       gilt nur fürs Auslegen und darf das Abwerfen nicht blockieren: Wer den
+       Entwurf nicht fortsetzt, wirft ab, und die Figuren kommen zurück auf die
+       Hand. */
+    if (offenerEntwurf) {
+      for (const m of state.entwurf) {
+        for (const k of m.karten) hand.push(k);
+      }
+      state.entwurf = [];
     }
     entferneAusHand(state, spieler, kartenId);
     state.ablage.push(ausHand.karte);

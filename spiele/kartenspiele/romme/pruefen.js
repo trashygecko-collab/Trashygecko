@@ -154,7 +154,7 @@ test("Joker: ersetzen Karten, Höchstzahl und Mindestzahl natürlicher Karten", 
 });
 
 /* ------------------------------------------------------- Erstauslage */
-test("Erstauslage: unter 40 Augen nur vorläufig, Entwurf zurücknehmen möglich", () => {
+test("Erstauslage: unter 40 Augen nur vorläufig, Abwerfen nimmt den Entwurf zurück", () => {
   const cards = [k("herz", 7), k("karo", 7), k("pik", 7), k("kreuz", 2)];
   const st = offenesSpiel(2, cards);
   const r = R.neueFigur(st, 0, ids(cards.slice(0, 3)));
@@ -163,11 +163,73 @@ test("Erstauslage: unter 40 Augen nur vorläufig, Entwurf zurücknehmen möglich
   assert.strictEqual(st.ausgelegt[0], false);
   assert.strictEqual(st.haende[0].length, 1);
   const wa = R.abwerfen(st, 0, cards[3].id);
-  assert(!wa.ok, "Ablegen ohne vollständige Erstauslage muss scheitern");
+  assert(wa.ok, "Unvollständige Erstauslage darf das Abwerfen nicht blockieren: " + (wa.fehler || ""));
+  assert.strictEqual(st.entwurf.length, 0);
+  assert.strictEqual(st.ausgelegt[0], false);
+  assert.strictEqual(st.ablage[st.ablage.length - 1].id, cards[3].id);
+  assert.strictEqual(st.haende[0].length, 3);
+  assert.deepStrictEqual(st.haende[0].map((c) => c.id).sort(), ids(cards.slice(0, 3)).sort());
+  assert.strictEqual(st.zug, 1);
+  assert.strictEqual(st.phase, "ziehen");
+});
+
+test("Erstauslage: Entwurf zurücknehmen bleibt möglich", () => {
+  const cards = [k("herz", 7), k("karo", 7), k("pik", 7), k("kreuz", 2)];
+  const st = offenesSpiel(2, cards);
+  assert(R.neueFigur(st, 0, ids(cards.slice(0, 3))).vorlaeufig);
   const z = R.entwurfZurueck(st, 0, 0);
   assert(z.ok && z.summe === 0);
   assert.strictEqual(st.haende[0].length, 4);
   assert.strictEqual(st.entwurf.length, 0);
+});
+
+test("Erstauslage mit genau 40 Augen öffnet und erlaubt Abwerfen", () => {
+  const hand = [k("herz", 10), k("karo", 10), k("pik", 10), k("kreuz", 10), k("pik", 3), k("karo", 4)];
+  const st = offenesSpiel(2, hand);
+  const r = R.neueFigur(st, 0, ids(hand.slice(0, 4)));
+  assert(r.ok && r.eroeffnet === true && r.summe === 40);
+  assert.strictEqual(st.ausgelegt[0], true);
+  assert.strictEqual(st.entwurf.length, 0);
+  assert.strictEqual(st.tisch.length, 1);
+  const ab = R.abwerfen(st, 0, hand[4].id);
+  assert(ab.ok);
+  assert.strictEqual(st.zug, 1);
+  assert.strictEqual(st.phase, "ziehen");
+});
+
+test("Spielbeginn ohne 40 Punkte: ziehen und gezogene Karte direkt abwerfen", () => {
+  const st = R.neuesSpiel({ seed: 2026, spielerAnzahl: 2 });
+  assert.strictEqual(st.phase, "ziehen");
+  assert.strictEqual(st.zug, 0);
+  assert.strictEqual(st.ausgelegt[0], false);
+  const z = R.ziehen(st, 0, "stapel");
+  assert(z.ok && st.phase === "handeln");
+  const gezogenId = st.gezogen.karteId;
+  const ab = R.abwerfen(st, 0, gezogenId);
+  assert(ab.ok, "Abwerfen nach Ziehen ohne 40 Punkte: " + (ab.fehler || ""));
+  assert.strictEqual(st.ausgelegt[0], false);
+  assert.strictEqual(st.phase, "ziehen");
+  assert.strictEqual(st.zug, 1);
+  assert.strictEqual(st.haende[0].length, 13);
+  assert.strictEqual(st.ablage[st.ablage.length - 1].id, gezogenId);
+});
+
+test("Spielbeginn ohne 40 Punkte: mehrere Züge hintereinander abschließen", () => {
+  const st = R.neuesSpiel({ seed: 77, spielerAnzahl: 3 });
+  for (let i = 0; i < 9; i++) {
+    const seat = st.zug;
+    assert.strictEqual(st.phase, "ziehen");
+    assert.strictEqual(st.ausgelegt[seat], false);
+    const z = R.ziehen(st, seat, "stapel");
+    assert(z.ok);
+    const andere = st.haende[seat].find((c) => c.id !== z.karte.id) || z.karte;
+    const ab = R.abwerfen(st, seat, andere.id);
+    assert(ab.ok, "Zug " + i + " blockiert: " + (ab.fehler || ""));
+    assert.strictEqual(st.ausgelegt[seat], false);
+    assert.strictEqual(st.phase, "ziehen");
+    assert.strictEqual(st.zug, (seat + 1) % 3);
+  }
+  assert.strictEqual(st.haende.flat().length + st.stock.length + st.ablage.length, 107);
 });
 
 test("Erstauslage: mehrere Figuren zusammen ab 40 Augen werden gemeinsam ausgelegt", () => {
@@ -260,6 +322,67 @@ test("Joker anlegen: gültig nur unter Joker-Grenzen", () => {
 });
 
 /* ------------------------------------------------------- Zug und Ablage */
+test("Ablage nehmen, zur Erstauslage mit genau 40 Augen verwenden und andere Karte abwerfen", () => {
+  const genommen = k("herz", 10);
+  const hand = [k("karo", 10), k("pik", 10), k("kreuz", 10), k("pik", 3), k("karo", 4)];
+  const st = offenesSpiel(2, hand);
+  st.phase = "ziehen";
+  st.zug = 0;
+  st.gezogen = null;
+  st.vomAblagestapel = null;
+  st.ablage = [genommen];
+  st.stock = [k("pik", 2)];
+  const z = R.ziehen(st, 0, "ablage");
+  assert(z.ok && z.karte.id === genommen.id);
+  assert.strictEqual(st.vomAblagestapel, genommen.id);
+  const alle = st.haende[0];
+  const vierZehn = alle.filter((c) => c.wert === 10);
+  const extra = alle.find((c) => c.id !== genommen.id && c.wert !== 10);
+  const vorzeitig = R.abwerfen(st, 0, extra.id);
+  assert(!vorzeitig.ok, "Aufgenommene Ablagekarte muss zuerst verwendet werden");
+  const neu = R.neueFigur(st, 0, ids(vierZehn));
+  assert(neu.ok && neu.eroeffnet === true && neu.summe === 40);
+  assert.strictEqual(st.ausgelegt[0], true);
+  assert.strictEqual(st.tisch.length, 1);
+  assert.strictEqual(st.tisch[0].karten.length, 4);
+  const ab = R.abwerfen(st, 0, extra.id);
+  assert(ab.ok, "Abwerfen nach Ablagekarte und Erstauslage: " + (ab.fehler || ""));
+  assert.strictEqual(st.zug, 1);
+  assert.strictEqual(st.phase, "ziehen");
+});
+
+test("Ablage nehmen, anlegen und anschließend eine andere Karte abwerfen", () => {
+  const genommen = k("herz", 8);
+  const extra = k("kreuz", 2);
+  const reserve = k("pik", 9);
+  const st = offenesSpiel(2, [extra, reserve]);
+  st.ausgelegt[0] = true;
+  st.phase = "ziehen";
+  st.zug = 0;
+  st.gezogen = null;
+  st.vomAblagestapel = null;
+  const meld = {
+    id: "mt", von: 1, art: "folge",
+    karten: [k("herz", 5), k("herz", 6), k("herz", 7)],
+    augen: 18, farbe: "herz", start: 5, jokerAnzahl: 0, entwurf: false
+  };
+  st.tisch = [meld];
+  st.ablage = [genommen];
+  st.stock = [k("pik", 2)];
+  assert(R.ziehen(st, 0, "ablage").ok);
+  const vorzeitig = R.abwerfen(st, 0, extra.id);
+  assert(!vorzeitig.ok, "Aufgenommene Ablagekarte muss zuerst verwendet werden");
+  const an = R.anlegen(st, 0, genommen.id, "mt");
+  assert(an.ok);
+  assert.strictEqual(meld.karten.length, 4);
+  const ab = R.abwerfen(st, 0, extra.id);
+  assert(ab.ok, "Abwerfen nach Anlegen der Ablagekarte: " + (ab.fehler || ""));
+  assert.strictEqual(st.zug, 1);
+  assert.strictEqual(st.phase, "ziehen");
+  assert.strictEqual(st.haende[0].length, 1);
+  assert.strictEqual(st.haende[0][0].id, reserve.id);
+});
+
 test("Zug: Stapel ziehen, abwerfen, Ablage nehmen und Verwendungspflicht", () => {
   const st = R.neuesSpiel({ seed: 5, spielerAnzahl: 2 });
   const stockVorher = st.stock.length;
@@ -460,6 +583,23 @@ test("Bots: mehrere Seeds mit 3 Spielern, alle Stufen", () => {
       assert(r.gesamt.some((p) => p >= 60));
     }
   }
+});
+
+test("Bot unter 40 Augen: Entwurf zurücknehmen, abwerfen und Zug beenden", () => {
+  const hand = [k("herz", 7), k("karo", 7), k("pik", 7), k("kreuz", 2), k("pik", 4)];
+  const st = offenesSpiel(2, hand);
+  st.spieler[0].bot = true;
+  st.spieler[0].stufe = "mittel";
+  assert(R.neueFigur(st, 0, ids(hand.slice(0, 3))).vorlaeufig);
+  let akt = B.aktionen(R.sicht(st, 0));
+  assert(akt.length === 1 && akt[0].art === "entwurfZurueck");
+  assert(wendeAn(st, akt[0]).ok);
+  akt = B.aktionen(R.sicht(st, 0));
+  assert(akt.length === 1 && akt[0].art === "abwerfen");
+  assert(wendeAn(st, akt[0]).ok);
+  assert.strictEqual(st.zug, 1);
+  assert.strictEqual(st.phase, "ziehen");
+  assert.strictEqual(st.entwurf.length, 0);
 });
 
 test("Bot-Sicht: kein Zugriff auf gegnerische Hände oder Stapel", () => {
