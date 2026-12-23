@@ -1,276 +1,1591 @@
 {
- "hinweis": "Prüfvektor für Baccara: Kartenwerte, Punkte, Zug der Bank und Ausgang.",
+ "hinweis": "Prüfvektor für Baccara (Punto Banco): Kartenwerte, Punkte, Ziehungsregeln, Ausgang und Auszahlung.",
  "kasse": 1000,
  "schritt": 10,
- "bankMin": 100,
- "pakete": 6,
+ "pakete": 8,
+ "provisionProzent": 5,
+ "auszahlung": {
+  "spieler": 1,
+  "bank": 1,
+  "unentschieden": 8
+ },
  "werte": [
   {
-   "karte": 1,
+   "karte": 0,
+   "name": "A♣",
+   "rang": 1,
    "wert": 1
   },
   {
-   "karte": 2,
+   "karte": 1,
+   "name": "2♣",
+   "rang": 2,
    "wert": 2
   },
   {
-   "karte": 3,
+   "karte": 2,
+   "name": "3♣",
+   "rang": 3,
    "wert": 3
   },
   {
-   "karte": 4,
+   "karte": 3,
+   "name": "4♣",
+   "rang": 4,
    "wert": 4
   },
   {
-   "karte": 5,
+   "karte": 4,
+   "name": "5♣",
+   "rang": 5,
    "wert": 5
   },
   {
-   "karte": 6,
+   "karte": 5,
+   "name": "6♣",
+   "rang": 6,
    "wert": 6
   },
   {
-   "karte": 7,
+   "karte": 6,
+   "name": "7♣",
+   "rang": 7,
    "wert": 7
   },
   {
-   "karte": 8,
+   "karte": 7,
+   "name": "8♣",
+   "rang": 8,
    "wert": 8
   },
   {
-   "karte": 9,
+   "karte": 8,
+   "name": "9♣",
+   "rang": 9,
    "wert": 9
   },
   {
+   "karte": 9,
+   "name": "10♣",
+   "rang": 10,
+   "wert": 0
+  },
+  {
    "karte": 10,
+   "name": "B♣",
+   "rang": 11,
    "wert": 0
   },
   {
    "karte": 11,
+   "name": "D♣",
+   "rang": 12,
    "wert": 0
   },
   {
    "karte": 12,
+   "name": "K♣",
+   "rang": 13,
    "wert": 0
   },
   {
    "karte": 13,
+   "name": "A♠",
+   "rang": 1,
+   "wert": 1
+  },
+  {
+   "karte": 14,
+   "name": "2♠",
+   "rang": 2,
+   "wert": 2
+  },
+  {
+   "karte": 15,
+   "name": "3♠",
+   "rang": 3,
+   "wert": 3
+  },
+  {
+   "karte": 16,
+   "name": "4♠",
+   "rang": 4,
+   "wert": 4
+  },
+  {
+   "karte": 17,
+   "name": "5♠",
+   "rang": 5,
+   "wert": 5
+  },
+  {
+   "karte": 18,
+   "name": "6♠",
+   "rang": 6,
+   "wert": 6
+  },
+  {
+   "karte": 19,
+   "name": "7♠",
+   "rang": 7,
+   "wert": 7
+  },
+  {
+   "karte": 20,
+   "name": "8♠",
+   "rang": 8,
+   "wert": 8
+  },
+  {
+   "karte": 21,
+   "name": "9♠",
+   "rang": 9,
+   "wert": 9
+  },
+  {
+   "karte": 22,
+   "name": "10♠",
+   "rang": 10,
+   "wert": 0
+  },
+  {
+   "karte": 23,
+   "name": "B♠",
+   "rang": 11,
+   "wert": 0
+  },
+  {
+   "karte": 24,
+   "name": "D♠",
+   "rang": 12,
+   "wert": 0
+  },
+  {
+   "karte": 25,
+   "name": "K♠",
+   "rang": 13,
+   "wert": 0
+  },
+  {
+   "karte": 26,
+   "name": "A♥",
+   "rang": 1,
+   "wert": 1
+  },
+  {
+   "karte": 27,
+   "name": "2♥",
+   "rang": 2,
+   "wert": 2
+  },
+  {
+   "karte": 28,
+   "name": "3♥",
+   "rang": 3,
+   "wert": 3
+  },
+  {
+   "karte": 29,
+   "name": "4♥",
+   "rang": 4,
+   "wert": 4
+  },
+  {
+   "karte": 30,
+   "name": "5♥",
+   "rang": 5,
+   "wert": 5
+  },
+  {
+   "karte": 31,
+   "name": "6♥",
+   "rang": 6,
+   "wert": 6
+  },
+  {
+   "karte": 32,
+   "name": "7♥",
+   "rang": 7,
+   "wert": 7
+  },
+  {
+   "karte": 33,
+   "name": "8♥",
+   "rang": 8,
+   "wert": 8
+  },
+  {
+   "karte": 34,
+   "name": "9♥",
+   "rang": 9,
+   "wert": 9
+  },
+  {
+   "karte": 35,
+   "name": "10♥",
+   "rang": 10,
+   "wert": 0
+  },
+  {
+   "karte": 36,
+   "name": "B♥",
+   "rang": 11,
+   "wert": 0
+  },
+  {
+   "karte": 37,
+   "name": "D♥",
+   "rang": 12,
+   "wert": 0
+  },
+  {
+   "karte": 38,
+   "name": "K♥",
+   "rang": 13,
+   "wert": 0
+  },
+  {
+   "karte": 39,
+   "name": "A♦",
+   "rang": 1,
+   "wert": 1
+  },
+  {
+   "karte": 40,
+   "name": "2♦",
+   "rang": 2,
+   "wert": 2
+  },
+  {
+   "karte": 41,
+   "name": "3♦",
+   "rang": 3,
+   "wert": 3
+  },
+  {
+   "karte": 42,
+   "name": "4♦",
+   "rang": 4,
+   "wert": 4
+  },
+  {
+   "karte": 43,
+   "name": "5♦",
+   "rang": 5,
+   "wert": 5
+  },
+  {
+   "karte": 44,
+   "name": "6♦",
+   "rang": 6,
+   "wert": 6
+  },
+  {
+   "karte": 45,
+   "name": "7♦",
+   "rang": 7,
+   "wert": 7
+  },
+  {
+   "karte": 46,
+   "name": "8♦",
+   "rang": 8,
+   "wert": 8
+  },
+  {
+   "karte": 47,
+   "name": "9♦",
+   "rang": 9,
+   "wert": 9
+  },
+  {
+   "karte": 48,
+   "name": "10♦",
+   "rang": 10,
+   "wert": 0
+  },
+  {
+   "karte": 49,
+   "name": "B♦",
+   "rang": 11,
+   "wert": 0
+  },
+  {
+   "karte": 50,
+   "name": "D♦",
+   "rang": 12,
+   "wert": 0
+  },
+  {
+   "karte": 51,
+   "name": "K♦",
+   "rang": 13,
    "wert": 0
   }
  ],
  "punkte": [
   {
    "karten": [
-    7,
-    5
+    6,
+    43
+   ],
+   "namen": [
+    "7♣",
+    "5♦"
    ],
    "punkte": 2
   },
   {
    "karten": [
-    10,
-    4
+    35,
+    16
+   ],
+   "namen": [
+    "10♥",
+    "4♠"
    ],
    "punkte": 4
   },
   {
    "karten": [
-    13,
-    13,
-    9
+    12,
+    38,
+    47
+   ],
+   "namen": [
+    "K♣",
+    "K♥",
+    "9♦"
    ],
    "punkte": 9
   },
   {
    "karten": [
-    9,
-    9
+    34,
+    21
+   ],
+   "namen": [
+    "9♥",
+    "9♠"
    ],
    "punkte": 8
   },
   {
    "karten": [],
+   "namen": [],
    "punkte": 0
   },
   {
    "karten": [
+    0,
     1,
-    2,
-    3
+    2
+   ],
+   "namen": [
+    "A♣",
+    "2♣",
+    "3♣"
    ],
    "punkte": 6
   },
   {
    "karten": [
-    6,
-    6,
-    6
+    5,
+    18,
+    31
+   ],
+   "namen": [
+    "6♣",
+    "6♠",
+    "6♥"
    ],
    "punkte": 8
   }
  ],
- "bankZieht": [
+ "spielerZieht": [
   {
-   "name": "zwei Karten, 5",
-   "bank": 5,
-   "dritte": -1,
+   "name": "Spieler 0",
+   "spieler": 0,
+   "bank": 3,
    "zieht": true
   },
   {
-   "name": "zwei Karten, 6",
+   "name": "Spieler 1",
+   "spieler": 1,
+   "bank": 4,
+   "zieht": true
+  },
+  {
+   "name": "Spieler 2",
+   "spieler": 2,
+   "bank": 5,
+   "zieht": true
+  },
+  {
+   "name": "Spieler 3",
+   "spieler": 3,
    "bank": 6,
-   "dritte": -1,
+   "zieht": true
+  },
+  {
+   "name": "Spieler 4",
+   "spieler": 4,
+   "bank": 7,
+   "zieht": true
+  },
+  {
+   "name": "Spieler 5",
+   "spieler": 5,
+   "bank": 2,
+   "zieht": true
+  },
+  {
+   "name": "Spieler 6",
+   "spieler": 6,
+   "bank": 3,
    "zieht": false
   },
   {
-   "name": "zwei Karten, 0",
+   "name": "Spieler 7",
+   "spieler": 7,
+   "bank": 6,
+   "zieht": false
+  },
+  {
+   "name": "Naturel Spieler 8",
+   "spieler": 8,
+   "bank": 3,
+   "zieht": false
+  },
+  {
+   "name": "Naturel Spieler 9",
+   "spieler": 9,
+   "bank": 0,
+   "zieht": false
+  },
+  {
+   "name": "Naturel Bank 8",
+   "spieler": 4,
+   "bank": 8,
+   "zieht": false
+  },
+  {
+   "name": "Naturel Bank 9",
+   "spieler": 5,
+   "bank": 9,
+   "zieht": false
+  }
+ ],
+ "bankZieht": [
+  {
+   "name": "Bank 0, Spieler steht",
    "bank": 0,
    "dritte": -1,
    "zieht": true
   },
   {
-   "name": "0 mit dritter 8",
+   "name": "Bank 0, dritte Karte 0",
+   "bank": 0,
+   "dritte": 0,
+   "zieht": true
+  },
+  {
+   "name": "Bank 0, dritte Karte 1",
+   "bank": 0,
+   "dritte": 1,
+   "zieht": true
+  },
+  {
+   "name": "Bank 0, dritte Karte 2",
+   "bank": 0,
+   "dritte": 2,
+   "zieht": true
+  },
+  {
+   "name": "Bank 0, dritte Karte 3",
+   "bank": 0,
+   "dritte": 3,
+   "zieht": true
+  },
+  {
+   "name": "Bank 0, dritte Karte 4",
+   "bank": 0,
+   "dritte": 4,
+   "zieht": true
+  },
+  {
+   "name": "Bank 0, dritte Karte 5",
+   "bank": 0,
+   "dritte": 5,
+   "zieht": true
+  },
+  {
+   "name": "Bank 0, dritte Karte 6",
+   "bank": 0,
+   "dritte": 6,
+   "zieht": true
+  },
+  {
+   "name": "Bank 0, dritte Karte 7",
+   "bank": 0,
+   "dritte": 7,
+   "zieht": true
+  },
+  {
+   "name": "Bank 0, dritte Karte 8",
    "bank": 0,
    "dritte": 8,
    "zieht": true
   },
   {
-   "name": "2 mit dritter 8",
+   "name": "Bank 0, dritte Karte 9",
+   "bank": 0,
+   "dritte": 9,
+   "zieht": true
+  },
+  {
+   "name": "Bank 1, Spieler steht",
+   "bank": 1,
+   "dritte": -1,
+   "zieht": true
+  },
+  {
+   "name": "Bank 1, dritte Karte 0",
+   "bank": 1,
+   "dritte": 0,
+   "zieht": true
+  },
+  {
+   "name": "Bank 1, dritte Karte 1",
+   "bank": 1,
+   "dritte": 1,
+   "zieht": true
+  },
+  {
+   "name": "Bank 1, dritte Karte 2",
+   "bank": 1,
+   "dritte": 2,
+   "zieht": true
+  },
+  {
+   "name": "Bank 1, dritte Karte 3",
+   "bank": 1,
+   "dritte": 3,
+   "zieht": true
+  },
+  {
+   "name": "Bank 1, dritte Karte 4",
+   "bank": 1,
+   "dritte": 4,
+   "zieht": true
+  },
+  {
+   "name": "Bank 1, dritte Karte 5",
+   "bank": 1,
+   "dritte": 5,
+   "zieht": true
+  },
+  {
+   "name": "Bank 1, dritte Karte 6",
+   "bank": 1,
+   "dritte": 6,
+   "zieht": true
+  },
+  {
+   "name": "Bank 1, dritte Karte 7",
+   "bank": 1,
+   "dritte": 7,
+   "zieht": true
+  },
+  {
+   "name": "Bank 1, dritte Karte 8",
+   "bank": 1,
+   "dritte": 8,
+   "zieht": true
+  },
+  {
+   "name": "Bank 1, dritte Karte 9",
+   "bank": 1,
+   "dritte": 9,
+   "zieht": true
+  },
+  {
+   "name": "Bank 2, Spieler steht",
+   "bank": 2,
+   "dritte": -1,
+   "zieht": true
+  },
+  {
+   "name": "Bank 2, dritte Karte 0",
+   "bank": 2,
+   "dritte": 0,
+   "zieht": true
+  },
+  {
+   "name": "Bank 2, dritte Karte 1",
+   "bank": 2,
+   "dritte": 1,
+   "zieht": true
+  },
+  {
+   "name": "Bank 2, dritte Karte 2",
+   "bank": 2,
+   "dritte": 2,
+   "zieht": true
+  },
+  {
+   "name": "Bank 2, dritte Karte 3",
+   "bank": 2,
+   "dritte": 3,
+   "zieht": true
+  },
+  {
+   "name": "Bank 2, dritte Karte 4",
+   "bank": 2,
+   "dritte": 4,
+   "zieht": true
+  },
+  {
+   "name": "Bank 2, dritte Karte 5",
+   "bank": 2,
+   "dritte": 5,
+   "zieht": true
+  },
+  {
+   "name": "Bank 2, dritte Karte 6",
+   "bank": 2,
+   "dritte": 6,
+   "zieht": true
+  },
+  {
+   "name": "Bank 2, dritte Karte 7",
+   "bank": 2,
+   "dritte": 7,
+   "zieht": true
+  },
+  {
+   "name": "Bank 2, dritte Karte 8",
    "bank": 2,
    "dritte": 8,
    "zieht": true
   },
   {
-   "name": "3 mit dritter 8",
-   "bank": 3,
-   "dritte": 8,
-   "zieht": false
+   "name": "Bank 2, dritte Karte 9",
+   "bank": 2,
+   "dritte": 9,
+   "zieht": true
   },
   {
-   "name": "3 mit dritter 7",
+   "name": "Bank 3, Spieler steht",
+   "bank": 3,
+   "dritte": -1,
+   "zieht": true
+  },
+  {
+   "name": "Bank 3, dritte Karte 0",
+   "bank": 3,
+   "dritte": 0,
+   "zieht": true
+  },
+  {
+   "name": "Bank 3, dritte Karte 1",
+   "bank": 3,
+   "dritte": 1,
+   "zieht": true
+  },
+  {
+   "name": "Bank 3, dritte Karte 2",
+   "bank": 3,
+   "dritte": 2,
+   "zieht": true
+  },
+  {
+   "name": "Bank 3, dritte Karte 3",
+   "bank": 3,
+   "dritte": 3,
+   "zieht": true
+  },
+  {
+   "name": "Bank 3, dritte Karte 4",
+   "bank": 3,
+   "dritte": 4,
+   "zieht": true
+  },
+  {
+   "name": "Bank 3, dritte Karte 5",
+   "bank": 3,
+   "dritte": 5,
+   "zieht": true
+  },
+  {
+   "name": "Bank 3, dritte Karte 6",
+   "bank": 3,
+   "dritte": 6,
+   "zieht": true
+  },
+  {
+   "name": "Bank 3, dritte Karte 7",
    "bank": 3,
    "dritte": 7,
    "zieht": true
   },
   {
-   "name": "4 mit dritter 1",
-   "bank": 4,
-   "dritte": 1,
+   "name": "Bank 3, dritte Karte 8",
+   "bank": 3,
+   "dritte": 8,
    "zieht": false
   },
   {
-   "name": "4 mit dritter 0",
+   "name": "Bank 3, dritte Karte 9",
+   "bank": 3,
+   "dritte": 9,
+   "zieht": true
+  },
+  {
+   "name": "Bank 4, Spieler steht",
+   "bank": 4,
+   "dritte": -1,
+   "zieht": true
+  },
+  {
+   "name": "Bank 4, dritte Karte 0",
    "bank": 4,
    "dritte": 0,
    "zieht": false
   },
   {
-   "name": "4 mit dritter 2",
+   "name": "Bank 4, dritte Karte 1",
+   "bank": 4,
+   "dritte": 1,
+   "zieht": false
+  },
+  {
+   "name": "Bank 4, dritte Karte 2",
    "bank": 4,
    "dritte": 2,
    "zieht": true
   },
   {
-   "name": "5 mit dritter 5",
+   "name": "Bank 4, dritte Karte 3",
+   "bank": 4,
+   "dritte": 3,
+   "zieht": true
+  },
+  {
+   "name": "Bank 4, dritte Karte 4",
+   "bank": 4,
+   "dritte": 4,
+   "zieht": true
+  },
+  {
+   "name": "Bank 4, dritte Karte 5",
+   "bank": 4,
+   "dritte": 5,
+   "zieht": true
+  },
+  {
+   "name": "Bank 4, dritte Karte 6",
+   "bank": 4,
+   "dritte": 6,
+   "zieht": true
+  },
+  {
+   "name": "Bank 4, dritte Karte 7",
+   "bank": 4,
+   "dritte": 7,
+   "zieht": true
+  },
+  {
+   "name": "Bank 4, dritte Karte 8",
+   "bank": 4,
+   "dritte": 8,
+   "zieht": false
+  },
+  {
+   "name": "Bank 4, dritte Karte 9",
+   "bank": 4,
+   "dritte": 9,
+   "zieht": false
+  },
+  {
+   "name": "Bank 5, Spieler steht",
+   "bank": 5,
+   "dritte": -1,
+   "zieht": true
+  },
+  {
+   "name": "Bank 5, dritte Karte 0",
+   "bank": 5,
+   "dritte": 0,
+   "zieht": false
+  },
+  {
+   "name": "Bank 5, dritte Karte 1",
+   "bank": 5,
+   "dritte": 1,
+   "zieht": false
+  },
+  {
+   "name": "Bank 5, dritte Karte 2",
+   "bank": 5,
+   "dritte": 2,
+   "zieht": false
+  },
+  {
+   "name": "Bank 5, dritte Karte 3",
+   "bank": 5,
+   "dritte": 3,
+   "zieht": false
+  },
+  {
+   "name": "Bank 5, dritte Karte 4",
+   "bank": 5,
+   "dritte": 4,
+   "zieht": true
+  },
+  {
+   "name": "Bank 5, dritte Karte 5",
    "bank": 5,
    "dritte": 5,
    "zieht": true
   },
   {
-   "name": "5 mit dritter 4",
+   "name": "Bank 5, dritte Karte 6",
    "bank": 5,
+   "dritte": 6,
+   "zieht": true
+  },
+  {
+   "name": "Bank 5, dritte Karte 7",
+   "bank": 5,
+   "dritte": 7,
+   "zieht": true
+  },
+  {
+   "name": "Bank 5, dritte Karte 8",
+   "bank": 5,
+   "dritte": 8,
+   "zieht": false
+  },
+  {
+   "name": "Bank 5, dritte Karte 9",
+   "bank": 5,
+   "dritte": 9,
+   "zieht": false
+  },
+  {
+   "name": "Bank 6, Spieler steht",
+   "bank": 6,
+   "dritte": -1,
+   "zieht": false
+  },
+  {
+   "name": "Bank 6, dritte Karte 0",
+   "bank": 6,
+   "dritte": 0,
+   "zieht": false
+  },
+  {
+   "name": "Bank 6, dritte Karte 1",
+   "bank": 6,
+   "dritte": 1,
+   "zieht": false
+  },
+  {
+   "name": "Bank 6, dritte Karte 2",
+   "bank": 6,
+   "dritte": 2,
+   "zieht": false
+  },
+  {
+   "name": "Bank 6, dritte Karte 3",
+   "bank": 6,
+   "dritte": 3,
+   "zieht": false
+  },
+  {
+   "name": "Bank 6, dritte Karte 4",
+   "bank": 6,
    "dritte": 4,
    "zieht": false
   },
   {
-   "name": "6 mit dritter 7",
+   "name": "Bank 6, dritte Karte 5",
+   "bank": 6,
+   "dritte": 5,
+   "zieht": false
+  },
+  {
+   "name": "Bank 6, dritte Karte 6",
+   "bank": 6,
+   "dritte": 6,
+   "zieht": true
+  },
+  {
+   "name": "Bank 6, dritte Karte 7",
    "bank": 6,
    "dritte": 7,
    "zieht": true
   },
   {
-   "name": "6 mit dritter 5",
+   "name": "Bank 6, dritte Karte 8",
    "bank": 6,
+   "dritte": 8,
+   "zieht": false
+  },
+  {
+   "name": "Bank 6, dritte Karte 9",
+   "bank": 6,
+   "dritte": 9,
+   "zieht": false
+  },
+  {
+   "name": "Bank 7, Spieler steht",
+   "bank": 7,
+   "dritte": -1,
+   "zieht": false
+  },
+  {
+   "name": "Bank 7, dritte Karte 0",
+   "bank": 7,
+   "dritte": 0,
+   "zieht": false
+  },
+  {
+   "name": "Bank 7, dritte Karte 1",
+   "bank": 7,
+   "dritte": 1,
+   "zieht": false
+  },
+  {
+   "name": "Bank 7, dritte Karte 2",
+   "bank": 7,
+   "dritte": 2,
+   "zieht": false
+  },
+  {
+   "name": "Bank 7, dritte Karte 3",
+   "bank": 7,
+   "dritte": 3,
+   "zieht": false
+  },
+  {
+   "name": "Bank 7, dritte Karte 4",
+   "bank": 7,
+   "dritte": 4,
+   "zieht": false
+  },
+  {
+   "name": "Bank 7, dritte Karte 5",
+   "bank": 7,
    "dritte": 5,
    "zieht": false
   },
   {
-   "name": "7 mit dritter 6",
+   "name": "Bank 7, dritte Karte 6",
    "bank": 7,
    "dritte": 6,
+   "zieht": false
+  },
+  {
+   "name": "Bank 7, dritte Karte 7",
+   "bank": 7,
+   "dritte": 7,
+   "zieht": false
+  },
+  {
+   "name": "Bank 7, dritte Karte 8",
+   "bank": 7,
+   "dritte": 8,
+   "zieht": false
+  },
+  {
+   "name": "Bank 7, dritte Karte 9",
+   "bank": 7,
+   "dritte": 9,
    "zieht": false
   }
  ],
  "ausgang": [
   {
-   "ponte": 9,
+   "spieler": 9,
    "bank": 7,
-   "ausgang": "gewonnen"
+   "ausgang": "spieler"
   },
   {
-   "ponte": 7,
-   "bank": 7,
-   "ausgang": "gleichstand"
-  },
-  {
-   "ponte": 5,
+   "spieler": 7,
    "bank": 9,
-   "ausgang": "verloren"
+   "ausgang": "bank"
   },
   {
-   "ponte": 0,
+   "spieler": 7,
+   "bank": 7,
+   "ausgang": "unentschieden"
+  },
+  {
+   "spieler": 0,
    "bank": 0,
-   "ausgang": "gleichstand"
+   "ausgang": "unentschieden"
+  },
+  {
+   "spieler": 5,
+   "bank": 6,
+   "ausgang": "bank"
+  },
+  {
+   "spieler": 8,
+   "bank": 8,
+   "ausgang": "unentschieden"
   }
  ],
- "ponteZug": [
+ "gewinn": [
   {
-   "name": "Ponte 9",
-   "ponte": 9,
-   "bank": 7,
-   "zug": "naturel"
+   "name": "Spieler gewinnt 1:1",
+   "ziel": "spieler",
+   "einsatz": 100,
+   "ergebnis": "spieler",
+   "ausgang": "gewonnen",
+   "netto": 100,
+   "provision": 0
   },
   {
-   "name": "Bank 8",
-   "ponte": 7,
-   "bank": 8,
-   "zug": "naturel"
+   "name": "Bank gewinnt 1:1 minus 5 %",
+   "ziel": "bank",
+   "einsatz": 100,
+   "ergebnis": "bank",
+   "ausgang": "gewonnen",
+   "netto": 95,
+   "provision": 5
   },
   {
-   "name": "beide 8",
-   "ponte": 8,
-   "bank": 8,
-   "zug": "naturel"
+   "name": "Bank gewinnt 50 Cent, Provision abgerundet",
+   "ziel": "bank",
+   "einsatz": 50,
+   "ergebnis": "bank",
+   "ausgang": "gewonnen",
+   "netto": 48,
+   "provision": 2
   },
   {
-   "name": "Ponte 4",
-   "ponte": 4,
-   "bank": 3,
-   "zug": "ziehen"
+   "name": "Bank gewinnt 10 Cent, Provision 0",
+   "ziel": "bank",
+   "einsatz": 10,
+   "ergebnis": "bank",
+   "ausgang": "gewonnen",
+   "netto": 10,
+   "provision": 0
   },
   {
-   "name": "Ponte 0",
-   "ponte": 0,
-   "bank": 0,
-   "zug": "ziehen"
+   "name": "Spieler verliert",
+   "ziel": "spieler",
+   "einsatz": 100,
+   "ergebnis": "bank",
+   "ausgang": "verloren",
+   "netto": -100,
+   "provision": 0
   },
   {
-   "name": "Ponte 5",
-   "ponte": 5,
-   "bank": 2,
-   "zug": "wahl"
+   "name": "Bank verliert",
+   "ziel": "bank",
+   "einsatz": 100,
+   "ergebnis": "spieler",
+   "ausgang": "verloren",
+   "netto": -100,
+   "provision": 0
   },
   {
-   "name": "Ponte 6",
-   "ponte": 6,
-   "bank": 5,
-   "zug": "stehen"
+   "name": "Unentschieden 8:1",
+   "ziel": "unentschieden",
+   "einsatz": 100,
+   "ergebnis": "unentschieden",
+   "ausgang": "gewonnen",
+   "netto": 800,
+   "provision": 0
   },
   {
-   "name": "Ponte 7",
-   "ponte": 7,
-   "bank": 6,
-   "zug": "stehen"
+   "name": "Unentschieden verliert",
+   "ziel": "unentschieden",
+   "einsatz": 100,
+   "ergebnis": "spieler",
+   "ausgang": "verloren",
+   "netto": -100,
+   "provision": 0
+  },
+  {
+   "name": "Spieler-Wette bei Gleichstand zurück",
+   "ziel": "spieler",
+   "einsatz": 100,
+   "ergebnis": "unentschieden",
+   "ausgang": "gleichstand",
+   "netto": 0,
+   "provision": 0
+  },
+  {
+   "name": "Bank-Wette bei Gleichstand zurück",
+   "ziel": "bank",
+   "einsatz": 100,
+   "ergebnis": "unentschieden",
+   "ausgang": "gleichstand",
+   "netto": 0,
+   "provision": 0
+  }
+ ],
+ "spiele": [
+  {
+   "name": "Naturel Spieler 9 gegen Bank 8",
+   "spielerKarten": [
+    16,
+    4
+   ],
+   "bankKarten": [
+    28,
+    17
+   ],
+   "naechsteKarten": [],
+   "spielerKartenErgebnis": [
+    16,
+    4
+   ],
+   "bankKartenErgebnis": [
+    28,
+    17
+   ],
+   "spielerPunkte": 9,
+   "bankPunkte": 8,
+   "ausgang": "spieler",
+   "verlauf": [
+    "Spieler: 4♠ 5♣ = 9 Punkte",
+    "Bank: 3♥ 5♠ = 8 Punkte",
+    "Naturel auf beiden Seiten – keine dritte Karte.",
+    "Spieler gewinnt 9:8."
+   ]
+  },
+  {
+   "name": "Naturel Bank 8 gegen Spieler 7 – keine dritte Karte",
+   "spielerKarten": [
+    2,
+    16
+   ],
+   "bankKarten": [
+    29,
+    42
+   ],
+   "naechsteKarten": [],
+   "spielerKartenErgebnis": [
+    2,
+    16
+   ],
+   "bankKartenErgebnis": [
+    29,
+    42
+   ],
+   "spielerPunkte": 7,
+   "bankPunkte": 8,
+   "ausgang": "bank",
+   "verlauf": [
+    "Spieler: 3♣ 4♠ = 7 Punkte",
+    "Bank: 4♥ 4♦ = 8 Punkte",
+    "Naturel bei der Bank – keine dritte Karte.",
+    "Bank gewinnt 8:7."
+   ]
+  },
+  {
+   "name": "Naturel auf beiden Seiten 8:8",
+   "spielerKarten": [
+    1,
+    31
+   ],
+   "bankKarten": [
+    15,
+    43
+   ],
+   "naechsteKarten": [],
+   "spielerKartenErgebnis": [
+    1,
+    31
+   ],
+   "bankKartenErgebnis": [
+    15,
+    43
+   ],
+   "spielerPunkte": 8,
+   "bankPunkte": 8,
+   "ausgang": "unentschieden",
+   "verlauf": [
+    "Spieler: 2♣ 6♥ = 8 Punkte",
+    "Bank: 3♠ 5♦ = 8 Punkte",
+    "Naturel auf beiden Seiten – keine dritte Karte.",
+    "Gleichstand 8:8."
+   ]
+  },
+  {
+   "name": "Spieler zieht bei 5 auf 9, Bank bleibt bei 7",
+   "spielerKarten": [
+    1,
+    15
+   ],
+   "bankKarten": [
+    28,
+    42
+   ],
+   "naechsteKarten": [
+    29
+   ],
+   "spielerKartenErgebnis": [
+    1,
+    15,
+    29
+   ],
+   "bankKartenErgebnis": [
+    28,
+    42
+   ],
+   "spielerPunkte": 9,
+   "bankPunkte": 7,
+   "ausgang": "spieler",
+   "verlauf": [
+    "Spieler: 2♣ 3♠ = 5 Punkte",
+    "Bank: 3♥ 4♦ = 7 Punkte",
+    "Spieler zieht 4♥ – nun 9 Punkte.",
+    "Bank bleibt bei 7 stehen.",
+    "Spieler gewinnt 9:7."
+   ]
+  },
+  {
+   "name": "Spieler steht bei 6, Bank zieht bei 5 auf 7",
+   "spielerKarten": [
+    1,
+    16
+   ],
+   "bankKarten": [
+    27,
+    41
+   ],
+   "naechsteKarten": [
+    14
+   ],
+   "spielerKartenErgebnis": [
+    1,
+    16
+   ],
+   "bankKartenErgebnis": [
+    27,
+    41,
+    14
+   ],
+   "spielerPunkte": 6,
+   "bankPunkte": 7,
+   "ausgang": "bank",
+   "verlauf": [
+    "Spieler: 2♣ 4♠ = 6 Punkte",
+    "Bank: 2♥ 3♦ = 5 Punkte",
+    "Spieler steht bei 6.",
+    "Bank zieht 2♠ – nun 7 Punkte.",
+    "Bank gewinnt 7:6."
+   ]
+  },
+  {
+   "name": "Bank bleibt bei 6, Spieler zieht bei 4 und bleibt darunter",
+   "spielerKarten": [
+    0,
+    15
+   ],
+   "bankKarten": [
+    27,
+    42
+   ],
+   "naechsteKarten": [
+    1
+   ],
+   "spielerKartenErgebnis": [
+    0,
+    15,
+    1
+   ],
+   "bankKartenErgebnis": [
+    27,
+    42
+   ],
+   "spielerPunkte": 6,
+   "bankPunkte": 6,
+   "ausgang": "unentschieden",
+   "verlauf": [
+    "Spieler: A♣ 3♠ = 4 Punkte",
+    "Bank: 2♥ 4♦ = 6 Punkte",
+    "Spieler zieht 2♣ – nun 6 Punkte.",
+    "Bank bleibt bei 6 stehen.",
+    "Gleichstand 6:6."
+   ]
+  },
+  {
+   "name": "Bank 3 zieht außer bei dritter 8 nicht (Spieler zieht 8)",
+   "spielerKarten": [
+    1,
+    15
+   ],
+   "bankKarten": [
+    26,
+    40
+   ],
+   "naechsteKarten": [
+    33
+   ],
+   "spielerKartenErgebnis": [
+    1,
+    15,
+    33
+   ],
+   "bankKartenErgebnis": [
+    26,
+    40
+   ],
+   "spielerPunkte": 3,
+   "bankPunkte": 3,
+   "ausgang": "unentschieden",
+   "verlauf": [
+    "Spieler: 2♣ 3♠ = 5 Punkte",
+    "Bank: A♥ 2♦ = 3 Punkte",
+    "Spieler zieht 8♥ – nun 3 Punkte.",
+    "Bank bleibt bei 3 stehen.",
+    "Gleichstand 3:3."
+   ]
+  },
+  {
+   "name": "Bank 4 zieht bei dritter 2",
+   "spielerKarten": [
+    0,
+    14
+   ],
+   "bankKarten": [
+    27,
+    40
+   ],
+   "naechsteKarten": [
+    1,
+    39
+   ],
+   "spielerKartenErgebnis": [
+    0,
+    14,
+    1
+   ],
+   "bankKartenErgebnis": [
+    27,
+    40,
+    39
+   ],
+   "spielerPunkte": 5,
+   "bankPunkte": 5,
+   "ausgang": "unentschieden",
+   "verlauf": [
+    "Spieler: A♣ 2♠ = 3 Punkte",
+    "Bank: 2♥ 2♦ = 4 Punkte",
+    "Spieler zieht 2♣ – nun 5 Punkte.",
+    "Bank zieht A♦ – nun 5 Punkte.",
+    "Gleichstand 5:5."
+   ]
+  },
+  {
+   "name": "Bank 4 steht bei dritter 1",
+   "spielerKarten": [
+    0,
+    14
+   ],
+   "bankKarten": [
+    27,
+    40
+   ],
+   "naechsteKarten": [
+    0
+   ],
+   "spielerKartenErgebnis": [
+    0,
+    14,
+    0
+   ],
+   "bankKartenErgebnis": [
+    27,
+    40
+   ],
+   "spielerPunkte": 4,
+   "bankPunkte": 4,
+   "ausgang": "unentschieden",
+   "verlauf": [
+    "Spieler: A♣ 2♠ = 3 Punkte",
+    "Bank: 2♥ 2♦ = 4 Punkte",
+    "Spieler zieht A♣ – nun 4 Punkte.",
+    "Bank bleibt bei 4 stehen.",
+    "Gleichstand 4:4."
+   ]
+  },
+  {
+   "name": "Bank 5 zieht bei dritter 4",
+   "spielerKarten": [
+    0,
+    14
+   ],
+   "bankKarten": [
+    27,
+    41
+   ],
+   "naechsteKarten": [
+    16,
+    39
+   ],
+   "spielerKartenErgebnis": [
+    0,
+    14,
+    16
+   ],
+   "bankKartenErgebnis": [
+    27,
+    41,
+    39
+   ],
+   "spielerPunkte": 7,
+   "bankPunkte": 6,
+   "ausgang": "spieler",
+   "verlauf": [
+    "Spieler: A♣ 2♠ = 3 Punkte",
+    "Bank: 2♥ 3♦ = 5 Punkte",
+    "Spieler zieht 4♠ – nun 7 Punkte.",
+    "Bank zieht A♦ – nun 6 Punkte.",
+    "Spieler gewinnt 7:6."
+   ]
+  },
+  {
+   "name": "Bank 5 steht bei dritter 3",
+   "spielerKarten": [
+    0,
+    14
+   ],
+   "bankKarten": [
+    27,
+    41
+   ],
+   "naechsteKarten": [
+    15
+   ],
+   "spielerKartenErgebnis": [
+    0,
+    14,
+    15
+   ],
+   "bankKartenErgebnis": [
+    27,
+    41
+   ],
+   "spielerPunkte": 6,
+   "bankPunkte": 5,
+   "ausgang": "spieler",
+   "verlauf": [
+    "Spieler: A♣ 2♠ = 3 Punkte",
+    "Bank: 2♥ 3♦ = 5 Punkte",
+    "Spieler zieht 3♠ – nun 6 Punkte.",
+    "Bank bleibt bei 5 stehen.",
+    "Spieler gewinnt 6:5."
+   ]
+  },
+  {
+   "name": "Bank 6 zieht bei dritter 6",
+   "spielerKarten": [
+    0,
+    14
+   ],
+   "bankKarten": [
+    27,
+    42
+   ],
+   "naechsteKarten": [
+    18,
+    39
+   ],
+   "spielerKartenErgebnis": [
+    0,
+    14,
+    18
+   ],
+   "bankKartenErgebnis": [
+    27,
+    42,
+    39
+   ],
+   "spielerPunkte": 9,
+   "bankPunkte": 7,
+   "ausgang": "spieler",
+   "verlauf": [
+    "Spieler: A♣ 2♠ = 3 Punkte",
+    "Bank: 2♥ 4♦ = 6 Punkte",
+    "Spieler zieht 6♠ – nun 9 Punkte.",
+    "Bank zieht A♦ – nun 7 Punkte.",
+    "Spieler gewinnt 9:7."
+   ]
+  },
+  {
+   "name": "Bank 6 steht bei dritter 5",
+   "spielerKarten": [
+    0,
+    14
+   ],
+   "bankKarten": [
+    27,
+    42
+   ],
+   "naechsteKarten": [
+    17
+   ],
+   "spielerKartenErgebnis": [
+    0,
+    14,
+    17
+   ],
+   "bankKartenErgebnis": [
+    27,
+    42
+   ],
+   "spielerPunkte": 8,
+   "bankPunkte": 6,
+   "ausgang": "spieler",
+   "verlauf": [
+    "Spieler: A♣ 2♠ = 3 Punkte",
+    "Bank: 2♥ 4♦ = 6 Punkte",
+    "Spieler zieht 5♠ – nun 8 Punkte.",
+    "Bank bleibt bei 6 stehen.",
+    "Spieler gewinnt 8:6."
+   ]
+  },
+  {
+   "name": "Bank 7 steht immer",
+   "spielerKarten": [
+    0,
+    13
+   ],
+   "bankKarten": [
+    28,
+    42
+   ],
+   "naechsteKarten": [
+    1
+   ],
+   "spielerKartenErgebnis": [
+    0,
+    13,
+    1
+   ],
+   "bankKartenErgebnis": [
+    28,
+    42
+   ],
+   "spielerPunkte": 4,
+   "bankPunkte": 7,
+   "ausgang": "bank",
+   "verlauf": [
+    "Spieler: A♣ A♠ = 2 Punkte",
+    "Bank: 3♥ 4♦ = 7 Punkte",
+    "Spieler zieht 2♣ – nun 4 Punkte.",
+    "Bank bleibt bei 7 stehen.",
+    "Bank gewinnt 7:4."
+   ]
   }
  ]
 }

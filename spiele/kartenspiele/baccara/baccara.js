@@ -1,22 +1,20 @@
 /* ===========================================================================
-   BACCARA – Schnittstelle 2.0
+   BACCARA – Punto Banco – Schnittstelle 2.0
 
-   Das Spiel besitzt Regeln, Karten, Bank, Einsätze, Abrechnung, Startbildschirm
-   und die drei Computerstufen. Der Connector hält nur Raum, Kennung und den
+   Das Spiel besitzt Regeln, Karten, Einsätze, Auszahlung, Startbildschirm und
+   die drei Computerstufen. Der Connector hält nur Raum, Kennung und den
    Serverstand; er schiebt ihn über aktion("stand") hinein und bekommt die
    Absichten als baccara:* zurück. Kein /api/ in dieser Datei.
 
    Öffentlich: window.Baccara (eingefroren)
    Aktionen: start, pause, weiter/fortsetzen, neu, stil, regeln, stand,
-             bank {betrag}, setzen {betrag, spieler?}, banco, geben, karte,
-             stehen, naechste, abgeben, eröffnen/create, beitreten,
-             start-online, reset
+             setzen {ziel, betrag, spieler?}, geben, naechste,
+             eröffnen/create, beitreten, start-online, reset
    =========================================================================== */
 (function () {
   "use strict";
 
-  // Eigene Bot-Namen dieses Spiels (keine gemeinsame Datei, kein Connector).
-  var BOT_NAMEN = "Klappstuhl|Denkpause|Toastbrot|BinGleichWeg|WarIchNicht|KeinPlan|FastWach|Huch|Gießkanne|GuckNurZu|Blumentopf|BisschenMüde|Büroklammer|SendHelp|Oopsie|Kunibert|Rüdiger|Gottfried|Detlef|Waltraud|Brunhilde|Kunigunde|Gertrud|Pumpernickel|Bimmel|Schimmelpfennig|Krawinkel|Mumpitz|Kevin|Chantal|Jacqueline|Bärbel|Horst|Karlheinz|Herbert|Dieter|Willi|Hannelore|Anneliese|Ingeborg|Brigitte|Hanspeter|Klausdieter|Annegret|Lieselotte|Sepp|Schorsch|Vroni|Resi|Zensi|Traudl|Frauke|Poppo|Busenwunder|Kurvenwunder|Schürzenjäger|Lustmolch|Fummel-Vroni|Nippel-Norbert|Betthupferl|Pralle-Resi|Sitzpinkler|Pantoffelheld|Schmuddelkind|Lustknabe".split("|");
+  var BOT_NAMEN = "Klappstuhl|Denkpause|Toastbrot|BinGleichWeg|WarIchNicht|KeinPlan|FastWach|Huch|Gießkanne|GuckNurZu|Blumentopf|BisschenMüde|Büroklammer|SendHelp|Oopsie|Kunibert|Rüdiger|Gottfried|Detlef|Waltraud|Brunhilde|Kunigunde|Gertrud|Pumpernickel|Bimmel|Schimmelpfennig|Krawinkel|Mumpitz|Kevin|Chantal|Jacqueline|Bärbel|Horst|Karlheinz|Herbert|Dieter|Willi|Hannelore|Anneliese|Ingeborg|Brigitte|Hanspeter|Klausdieter|Annegret|Lieselotte|Sepp|Schorsch|Vroni|Resi|Zensi|Traudl|Frauke|Poppo|Fritz|Frieda|Emil|Erna|Willibald|Wilma|Theo|Thea|Oskar|Olga|Paul|Paula|Max|Mia|Leo|Lea|Hugo|Hilde|Otto|Ottilie|Fritzchen|Trude|Heini|Lotte|Kalle|Karla|Seppl|Zenzi|Moppel|Flocke|Wuschel|Knödel|Kruemel|Yoshi|Pikachu".split("|");
   function botNamenZiehen(anzahl, belegt) {
     var besetzt = new Set((belegt || []).map(function (n) { return String(n || "").trim(); }).filter(Boolean));
     var frei = BOT_NAMEN.filter(function (n) { return !besetzt.has(n); });
@@ -31,9 +29,10 @@
   var STILE = ["normal", "maedchen", "buben"];
   var STUFEN = ["leicht", "mittel", "schwer"];
   var MODI = ["computer", "lokal"];
+  var ZIELE = ["spieler", "bank", "unentschieden"];
+  var ZIEL_TEXT = { spieler: "Spieler", bank: "Bank", unentschieden: "Unentschieden" };
   var MIN = 2, MAX = 6;
-  var KASSE = BaccaraRegeln.kasse, SCHRITT = BaccaraRegeln.schritt,
-    BANK_MIN = BaccaraRegeln.bankMin, PAKETE = BaccaraRegeln.pakete;
+  var KASSE = BaccaraRegeln.kasse, SCHRITT = BaccaraRegeln.schritt, PAKETE = BaccaraRegeln.pakete;
 
   var S = {
     bereit: false,
@@ -57,7 +56,7 @@
     ablaufUhr: null,
     botSitz: -1,
     lokalSpieler: 0,
-    bankBetrag: 500,
+    ziel: "spieler",
     letzterFehler: "",
     fehlerUhr: null,
     endeGemeldet: false,
@@ -97,14 +96,6 @@
     return (v < 0 ? "−" : "") + betrag.toFixed(2).replace(".", ",") + " €";
   }
 
-  function kartenName(wert) {
-    if (wert === 1) return "A";
-    if (wert === 11) return "B";
-    if (wert === 12) return "D";
-    if (wert === 13) return "K";
-    return String(wert);
-  }
-
   /* ------------------------------------------------------------ Grafikstil */
   function stilLaden() {
     try {
@@ -121,14 +112,14 @@
   function themeSetzen() {
     var meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) return;
-    meta.content = S.stil === "maedchen" ? "#eb7bc0" : (S.stil === "buben" ? "#04070b" : "#0b241d");
+    meta.content = S.stil === "maedchen" ? "#140611" : (S.stil === "buben" ? "#04060a" : "#071a15");
   }
 
   function stilSetzen(stil, merken) {
     if (STILE.indexOf(stil) < 0) stil = "normal";
     S.stil = stil;
     document.documentElement.dataset.stil = stil;
-    document.documentElement.style.colorScheme = stil === "buben" ? "dark" : "light";
+    document.documentElement.style.colorScheme = "dark";
     if (merken) {
       try { localStorage.setItem("baccara-stil", stil); } catch (e) { /* privat */ }
     }
@@ -287,8 +278,8 @@
   function deck() {
     var d = [];
     for (var p = 0; p < PAKETE; p++) {
-      for (var w = 1; w <= 13; w++) {
-        for (var i = 0; i < 4; i++) d.push(w);
+      for (var farbe = 0; farbe < 4; farbe++) {
+        for (var rang = 1; rang <= 13; rang++) d.push(farbe * 13 + rang - 1);
       }
     }
     for (var j = d.length - 1; j > 0; j--) {
@@ -311,91 +302,68 @@
   }
 
   function kannSetzen(g) {
-    for (var i = 0; i < g.spieler.length; i++) {
-      if (i === g.bankSitz) continue;
-      if (g.spieler[i].status === "pleite") continue;
-      if (g.spieler[i].kasse >= SCHRITT) return true;
-    }
-    return false;
+    return (g.spieler || []).some(function (p) {
+      return p.status !== "pleite" && p.kasse >= SCHRITT;
+    });
   }
 
-  function naechsterSitz(g, von) {
+  function setzbar(g, sitz) {
+    if (sitz < 0 || sitz >= g.spieler.length) return false;
+    var p = g.spieler[sitz];
+    return p.status !== "pleite" && p.kasse >= SCHRITT && p.einsatz <= 0;
+  }
+
+  function ersterSetzbarer(g) {
+    for (var i = 0; i < g.spieler.length; i++) if (setzbar(g, i)) return i;
+    return -1;
+  }
+
+  function naechsterSetzbarer(g, von) {
     var n = g.spieler.length;
     for (var i = 1; i <= n; i++) {
       var k = (von + i) % n;
-      if (g.spieler[k].status !== "pleite" && g.spieler[k].kasse >= BANK_MIN) return k;
+      if (setzbar(g, k)) return k;
     }
     return -1;
   }
 
-  function ponteSitz(g) {
-    var best = -1;
-    for (var i = 1; i <= g.spieler.length; i++) {
-      var k = (g.bankSitz + i) % g.spieler.length;
-      if (g.spieler[k].einsatz <= 0) continue;
-      if (best < 0 || g.spieler[k].einsatz > g.spieler[best].einsatz) best = k;
-    }
-    return best;
-  }
-
-  function bankWeiter(g) {
-    if (g.bank > 0) {
-      if (g.bankSitz >= 0 && g.bankSitz < g.spieler.length) g.spieler[g.bankSitz].kasse += g.bank;
-      g.bank = 0;
-    }
-    var naechster = naechsterSitz(g, g.bankSitz);
-    if (naechster < 0) {
-      g.status = "ende";
-      g.note = "Niemand kann die Bank legen – die Partie ist vorbei.";
-      return;
-    }
-    g.bankSitz = naechster;
-    g.ponteKarten = [];
-    g.bankKarten = [];
-    g.ponteSitz = -1;
-    g.zug = -1;
-    g.bankWechsel = false;
-    g.lokalAblauf = "";
+  function alleGesetzt(g) {
+    var wer = 0;
     for (var i = 0; i < g.spieler.length; i++) {
-      g.spieler[i].einsatz = 0;
-      if (g.spieler[i].kasse <= 0 && i !== naechster) g.spieler[i].status = "pleite";
+      var p = g.spieler[i];
+      if (p.einsatz > 0) { wer++; continue; }
+      if (p.status !== "pleite" && p.kasse >= SCHRITT) return false;
     }
-    g.status = "bank";
-    g.note = g.spieler[naechster].name + " hat die Bank – wie viel legt er auf den Tisch?";
+    return wer > 0;
   }
 
   function neueRunde(g) {
-    g.runde++;
-    g.ponteKarten = [];
+    ablaufStoppen();
+    g.runde = (g.runde || 0) + 1;
+    g.spielerKarten = [];
     g.bankKarten = [];
     g.ergebnisse = [];
-    g.ponteSitz = -1;
-    g.zug = -1;
-    g.bankWechsel = false;
+    g.verlauf = [];
+    g.ausgang = "";
     g.lokalAblauf = "";
     for (var i = 0; i < g.spieler.length; i++) {
-      g.spieler[i].einsatz = 0;
-      if (g.spieler[i].kasse <= 0 && i !== g.bankSitz) g.spieler[i].status = "pleite";
-      else g.spieler[i].status = "wartet";
+      var p = g.spieler[i];
+      p.einsatz = 0;
+      p.ziel = "";
+      p.status = p.kasse >= SCHRITT ? "wartet" : "pleite";
     }
-    if (g.bank <= 0) { bankWeiter(g); return; }
     if (!kannSetzen(g)) {
       g.status = "ende";
-      if (g.bankSitz >= 0 && g.bankSitz < g.spieler.length) {
-        g.sieger = g.spieler[g.bankSitz].name;
-        g.note = "Niemand kann mehr setzen – " + g.sieger + " hat die Partie gewonnen.";
-      }
+      g.note = "Niemand kann mehr setzen – die Partie ist beendet.";
       return;
     }
     g.status = "setzen";
-    g.note = "Runde " + g.runde + ": Setzt gegen die Bank (" + euro(g.bank) + ").";
+    g.note = "Runde " + g.runde + ": Setzt auf Spieler, Bank oder Unentschieden.";
   }
 
   /* Der Ablauf ist ein echter Zustandsautomat: Nach dem Geben liegen zuerst
      die zwei Karten auf dem Tisch. Erst der nächste Schritt zieht die dritte
-     Ponte-Karte, danach die Bank, und erst dann wird abgerechnet. Jeder
-     Zwischenschritt wird gezeichnet, damit der Spieler die Karten und den
-     Verlauf sieht. Die Denkpause entspricht dem Bot-Tempo. */
+     Spielerkarte, danach die Bank, und erst dann wird abgerechnet. */
   function ablaufStoppen() {
     if (S.ablaufUhr) { clearTimeout(S.ablaufUhr); S.ablaufUhr = null; }
   }
@@ -419,15 +387,34 @@
       if (S.game !== g || S.pausiert || S.online || S.startbildschirm) return;
       if (g.lokalAblauf !== schritt) return;
       g.lokalAblauf = "";
-      if (schritt === "ponteZiehen") {
-        if (g.status !== "spiel" || g.ponteKarten.length !== 2) return;
-        g.ponteKarten.push(ziehen(g));
-        g.note += " Der Ponte muss ziehen: " + BaccaraRegeln.punkte(g.ponteKarten) + " Punkte.";
-        render();
-        ablaufPlanen(g, "bankZug", ablaufTempo());
+      if (schritt === "spielerZug") {
+        if (g.status !== "spiel" || g.spielerKarten.length !== 2) return;
+        var k = ziehen(g);
+        g.spielerKarten.push(k);
+        var sp = BaccaraRegeln.punkte(g.spielerKarten);
+        g.verlauf.push("Spieler zieht " + BaccaraRegeln.kartenName(k) + " – nun " + sp + " Punkte.");
+        g.note = "Spieler zieht " + BaccaraRegeln.kartenName(k) + " – " + sp + " Punkte.";
+        var dritte = BaccaraRegeln.wert(k);
+        var pb = BaccaraRegeln.punkte(g.bankKarten);
+        if (BaccaraRegeln.bankZieht(pb, dritte)) {
+          render();
+          ablaufPlanen(g, "bankZug", ablaufTempo());
+        } else {
+          g.verlauf.push("Bank bleibt bei " + pb + " stehen.");
+          g.note += " Die Bank bleibt stehen.";
+          render();
+          ablaufPlanen(g, "abrechnen", ablaufTempo());
+        }
       } else if (schritt === "bankZug") {
-        if (g.status !== "spiel") return;
-        bankZugSchritt(g);
+        if (g.status !== "spiel" || g.bankKarten.length >= 3) {
+          if (g.status === "spiel") ablaufPlanen(g, "abrechnen", ablaufTempo());
+          return;
+        }
+        var kb = ziehen(g);
+        g.bankKarten.push(kb);
+        var nb = BaccaraRegeln.punkte(g.bankKarten);
+        g.verlauf.push("Bank zieht " + BaccaraRegeln.kartenName(kb) + " – nun " + nb + " Punkte.");
+        g.note = "Bank zieht " + BaccaraRegeln.kartenName(kb) + " – " + nb + " Punkte.";
         render();
         ablaufPlanen(g, "abrechnen", ablaufTempo());
       } else if (schritt === "abrechnen") {
@@ -438,179 +425,145 @@
     }, typeof ms === "number" ? ms : ablaufTempo());
   }
 
-  function geben(g) {
-    g.ponteSitz = ponteSitz(g);
-    if (g.ponteSitz < 0) return;
-    g.ponteKarten = [ziehen(g)];
-    g.bankKarten = [ziehen(g)];
-    g.ponteKarten.push(ziehen(g));
-    g.bankKarten.push(ziehen(g));
-    g.zug = -1;
-    var p = BaccaraRegeln.punkte(g.ponteKarten), b = BaccaraRegeln.punkte(g.bankKarten);
-    g.status = "spiel";
-    var note = "Ponte " + p + " – Bank " + b + ".";
-    g.lokalAblauf = "";
-
-    var zug = BaccaraRegeln.ponteZug(p, b);
-    if (zug === "naturel") {
-      if (p >= 8 && b >= 8) note += " Naturel auf beiden Seiten.";
-      else if (p >= 8) note += " Naturel beim Ponte – die Bank zieht nicht.";
-      else note += " Naturel bei der Bank – der Ponte zieht nicht.";
-      g.note = note;
-      g.lokalAblauf = "abrechnen";
-    } else if (zug === "ziehen") {
-      g.note = note + " Der Ponte muss eine dritte Karte nehmen.";
-      g.lokalAblauf = "ponteZiehen";
-    } else if (zug === "wahl") {
-      g.status = "zug";
-      g.zug = g.ponteSitz;
-      g.note = note + " " + g.spieler[g.ponteSitz].name + " hat fünf – Karte oder stehen bleiben?";
-    } else {
-      g.note = note + " Der Ponte bleibt bei " + p + " stehen.";
-      g.lokalAblauf = "bankZug";
-    }
+  function handText(karten) {
+    return karten.map(BaccaraRegeln.kartenName).join(" ");
   }
 
-  function bankZugSchritt(g) {
-    var p = BaccaraRegeln.punkte(g.bankKarten);
-    var dritte = g.ponteKarten.length >= 3 ? BaccaraRegeln.wert(g.ponteKarten[2]) : -1;
-    if (BaccaraRegeln.bankZieht(p, dritte)) {
-      g.bankKarten.push(ziehen(g));
-      g.note += " Die Bank zieht auf " + BaccaraRegeln.punkte(g.bankKarten) + ".";
+  function geben(g) {
+    g.spielerKarten = [ziehen(g)];
+    g.bankKarten = [ziehen(g)];
+    g.spielerKarten.push(ziehen(g));
+    g.bankKarten.push(ziehen(g));
+    g.ergebnisse = [];
+    g.ausgang = "";
+    g.status = "spiel";
+    g.lokalAblauf = "";
+    var sp = BaccaraRegeln.punkte(g.spielerKarten);
+    var pb = BaccaraRegeln.punkte(g.bankKarten);
+    g.verlauf = [
+      "Spieler: " + handText(g.spielerKarten) + " = " + sp + " Punkte",
+      "Bank: " + handText(g.bankKarten) + " = " + pb + " Punkte"
+    ];
+    var note = "Spieler " + sp + " – Bank " + pb + ".";
+    if (sp >= 8 || pb >= 8) {
+      if (sp >= 8 && pb >= 8) {
+        g.verlauf.push("Naturel auf beiden Seiten – keine dritte Karte.");
+        note += " Naturel auf beiden Seiten.";
+      } else if (sp >= 8) {
+        g.verlauf.push("Naturel beim Spieler – keine dritte Karte.");
+        note += " Naturel beim Spieler – die Bank zieht nicht.";
+      } else {
+        g.verlauf.push("Naturel bei der Bank – keine dritte Karte.");
+        note += " Naturel bei der Bank – der Spieler zieht nicht.";
+      }
+      g.note = note;
+      g.lokalAblauf = "abrechnen";
+      return;
+    }
+    if (BaccaraRegeln.spielerZieht(sp, pb)) {
+      g.note = note + " Der Spieler zieht eine dritte Karte.";
+      g.lokalAblauf = "spielerZug";
+      return;
+    }
+    g.verlauf.push("Spieler steht bei " + sp + ".");
+    if (BaccaraRegeln.bankZieht(pb, -1)) {
+      g.note = note + " Der Spieler steht – die Bank zieht.";
+      g.lokalAblauf = "bankZug";
     } else {
-      g.note += " Die Bank bleibt bei " + p + " stehen.";
+      g.note = note + " Der Spieler steht – die Bank bleibt stehen.";
+      g.lokalAblauf = "abrechnen";
     }
   }
 
   function abrechnen(g) {
     ablaufStoppen();
     g.lokalAblauf = "";
-    var p = BaccaraRegeln.punkte(g.ponteKarten), b = BaccaraRegeln.punkte(g.bankKarten);
-    var aus = BaccaraRegeln.ausgang(p, b);
-    var ponteGewinnt = aus === "gewonnen";
-    var gleich = aus === "gleichstand";
+    var sp = BaccaraRegeln.punkte(g.spielerKarten);
+    var pb = BaccaraRegeln.punkte(g.bankKarten);
+    var aus = BaccaraRegeln.ausgang(sp, pb);
     var ergebnisse = [];
-
     for (var i = 0; i < g.spieler.length; i++) {
-      var sp = g.spieler[i];
-      if (sp.einsatz <= 0) continue;
-      var einsatz = sp.einsatz;
-      var ergebnis = { name: sp.name, einsatz: einsatz };
-      if (gleich) {
-        sp.kasse += einsatz;
-        ergebnis.ausgang = "gleichstand";
-        ergebnis.netto = 0;
-      } else if (ponteGewinnt) {
-        sp.kasse += einsatz * 2;
-        g.bank -= einsatz;
-        ergebnis.ausgang = "gewonnen";
-        ergebnis.netto = einsatz;
-      } else {
-        g.bank += einsatz;
-        ergebnis.ausgang = "verloren";
-        ergebnis.netto = -einsatz;
-      }
-      ergebnisse.push(ergebnis);
+      var p = g.spieler[i];
+      if (p.einsatz <= 0) continue;
+      var ziel = p.ziel || "spieler";
+      var r = BaccaraRegeln.gewinn(ziel, p.einsatz, aus);
+      if (r.ausgang === "gewonnen") p.kasse += p.einsatz + r.netto;
+      else if (r.ausgang === "gleichstand") p.kasse += p.einsatz;
+      ergebnisse.push({
+        name: p.name, einsatz: p.einsatz, ziel: ziel,
+        ausgang: r.ausgang, netto: r.netto, provision: r.provision
+      });
     }
-
     g.ergebnisse = ergebnisse;
-    g.bankWechsel = ponteGewinnt;
-    g.zug = -1;
+    g.ausgang = aus;
     g.status = "runde";
-    var ausgang = aus === "gewonnen" ? "Der Ponte gewinnt"
-      : (aus === "gleichstand" ? "Gleichstand – Einsätze zurück" : "Die Bank gewinnt");
-    g.note = "Ponte " + p + " gegen Bank " + b + ": " + ausgang + ".";
-    if (ponteGewinnt) g.note += " Die Bank ist geschlagen und wandert weiter.";
-
-    var mitGeld = 0, naechster = "";
-    for (var j = 0; j < g.spieler.length; j++) {
-      if (g.spieler[j].kasse > 0 || j === g.bankSitz) {
-        mitGeld++;
-        if (g.spieler[j].kasse > 0) naechster = g.spieler[j].name;
-      }
-    }
+    var text;
+    if (aus === "spieler") text = "Spieler gewinnt " + sp + ":" + pb + " – Spieler-Wetten 1:1.";
+    else if (aus === "bank") text = "Bank gewinnt " + pb + ":" + sp + " – Bank-Wetten 1:1 abzüglich 5 % Provision.";
+    else text = "Gleichstand " + sp + ":" + pb + " – Spieler- und Bank-Wetten gehen zurück, Unentschieden-Wetten zahlen 8:1.";
+    g.verlauf.push(text);
+    g.note = "Spieler " + sp + " : Bank " + pb + ". " + text;
+    g.historie = Array.isArray(g.historie) ? g.historie : [];
+    g.historie.push({
+      runde: g.runde,
+      spielerKarten: g.spielerKarten.slice(),
+      bankKarten: g.bankKarten.slice(),
+      spielerPunkte: sp, bankPunkte: pb, ausgang: aus
+    });
+    var mitGeld = g.spieler.filter(function (x) { return x.kasse >= SCHRITT; }).length;
     if (mitGeld < 2) {
       g.status = "ende";
-      g.sieger = naechster;
-      g.note += " Spiel beendet – " + g.sieger + " hat alles gewonnen.";
+      var best = -1;
+      for (var j = 0; j < g.spieler.length; j++) {
+        if (best < 0 || g.spieler[j].kasse > g.spieler[best].kasse) best = j;
+      }
+      if (best >= 0) {
+        g.sieger = g.spieler[best].name;
+        g.note += " Spiel beendet – " + g.sieger + " hat mit " + euro(g.spieler[best].kasse) + " die Partie gewonnen.";
+      }
     }
   }
 
   /* ------------------------------------------------------------- Computer */
-  function alleGesetzt(g) {
-    if (belegt(g) <= 0) return false;
-    if (g.bank - belegt(g) < SCHRITT) return true;
-    for (var i = 0; i < g.spieler.length; i++) {
-      if (i === g.bankSitz) continue;
-      var p = g.spieler[i];
-      if (p.status === "pleite" || p.kasse < SCHRITT) continue;
-      if (p.einsatz <= 0) return false;
-    }
-    return true;
-  }
-
-  function botBank(g, sitz) {
-    var kasse = Math.floor(g.spieler[sitz].kasse / SCHRITT) * SCHRITT;
-    var betrag = BANK_MIN;
-    if (g.botStufe === "mittel") betrag = Math.floor(kasse * 3 / 20);
-    else if (g.botStufe === "schwer") betrag = Math.floor(kasse / 4);
-    if (betrag < BANK_MIN) betrag = BANK_MIN;
-    if (betrag > kasse) betrag = kasse;
-    return Math.floor(betrag / SCHRITT) * SCHRITT;
-  }
-
   function botEinsatz(g, sitz) {
     var kasse = g.spieler[sitz].kasse;
-    var frei = g.bank - belegt(g);
-    var hoechstens = Math.min(kasse, frei);
-    hoechstens = Math.floor(hoechstens / SCHRITT) * SCHRITT;
+    var hoechstens = Math.floor(kasse / SCHRITT) * SCHRITT;
     if (hoechstens < SCHRITT) return 0;
     var betrag = SCHRITT;
     if (g.botStufe === "leicht") {
-      betrag = (1 + Math.floor(Math.random() * (hoechstens / SCHRITT))) * SCHRITT;
+      var grenze = Math.max(1, Math.min(20, Math.floor(hoechstens / SCHRITT)));
+      betrag = (1 + Math.floor(Math.random() * grenze)) * SCHRITT;
     } else if (g.botStufe === "mittel") {
       betrag = (1 + Math.floor(Math.random() * 4)) * SCHRITT;
+    } else {
+      betrag = (1 + Math.floor(Math.random() * 3)) * SCHRITT;
     }
     if (betrag > hoechstens) betrag = hoechstens;
     return betrag;
   }
 
-  function botZiehen() {
-    return S.stufe === "leicht" ? Math.random() < 0.5 : true;
+  function botZiel(stufe) {
+    if (stufe === "leicht") return ZIELE[Math.floor(Math.random() * 3)];
+    if (stufe === "mittel") return Math.random() < 0.5 ? "spieler" : "bank";
+    return Math.random() < 0.6 ? "bank" : "spieler";
   }
 
   function botAuftrag(g) {
     var sitz = g.botSitz;
     if (!Number.isInteger(sitz) || sitz < 0 || sitz >= g.spieler.length) return null;
-    if (g.status === "bank") {
-      if (g.bankSitz === sitz) {
-        var b = botBank(g, sitz);
-        if (b > 0) return { aktion: "bank", betrag: b };
-      }
-      return null;
-    }
-    if (g.status === "setzen") {
-      if (g.bankSitz === sitz) {
-        if (alleGesetzt(g)) return { aktion: "geben", betrag: 0 };
-        return null;
-      }
-      var p = g.spieler[sitz];
-      if (p.status === "pleite" || p.einsatz > 0 || p.kasse < SCHRITT) return null;
-      if (g.bank - belegt(g) < SCHRITT) return null;
-      var betrag = botEinsatz(g, sitz);
-      if (betrag > 0) return { aktion: "setzen", betrag: betrag };
-      return null;
-    }
-    if (g.status === "zug" && g.zug === sitz) {
-      return { aktion: botZiehen() ? "karte" : "stehen", betrag: 0 };
-    }
-    return null;
+    if (g.status !== "setzen") return null;
+    var p = g.spieler[sitz];
+    if (!p || !p.bot) return null;
+    if (p.status === "pleite" || p.einsatz > 0 || p.kasse < SCHRITT) return null;
+    var betrag = botEinsatz(g, sitz);
+    if (betrag <= 0) return null;
+    return { aktion: "setzen", ziel: botZiel(g.botStufe), betrag: betrag, spieler: sitz };
   }
 
   function botPlanen(verzoegerung) {
     if (S.botUhr) { clearTimeout(S.botUhr); S.botUhr = null; }
     if (S.online || S.pausiert || S.startbildschirm || !S.game) return;
-    if (S.game.botSitz == null || S.game.botSitz < 0) return;
+    if (!Number.isInteger(S.game.botSitz) || S.game.botSitz < 0) return;
     var auftrag = botAuftrag(S.game);
     if (!auftrag) return;
     var spiel = S.game;
@@ -618,13 +571,14 @@
     S.botUhr = setTimeout(function () {
       S.botUhr = null;
       if (S.game !== spiel || S.pausiert || S.online || S.startbildschirm) return;
-      lokalAktion(auftrag.aktion, { betrag: auftrag.betrag, vonBot: true });
+      lokalAktion("setzen", { ziel: auftrag.ziel, betrag: auftrag.betrag, spieler: auftrag.spieler, vonBot: true });
     }, wartezeit);
   }
 
   /* ---------------------------------------------------------- Lokales Spiel */
   function lokalStarten() {
     ablaufStoppen();
+    if (S.botUhr) { clearTimeout(S.botUhr); S.botUhr = null; }
     var istComputer = S.modus === "computer";
     var anzahl = istComputer ? 2 : S.anzahl;
     var menschName = String(S.namen[0] || "").trim() || "Du";
@@ -638,40 +592,38 @@
         name: name.substring(0, 18),
         kasse: KASSE,
         einsatz: 0,
+        ziel: "",
         status: "wartet",
         bot: istBot
       });
     }
-    var bankSitz = istComputer ? 1 : 0;
     var g = {
       id: "BA-LOKAL",
       hostId: "p0",
-      status: "bank",
-      runde: 0,
-      bank: 0,
-      bankSitz: bankSitz,
-      ponteSitz: -1,
-      ponteKarten: [],
+      status: "setzen",
+      runde: 1,
+      spielerKarten: [],
       bankKarten: [],
       stapel: [],
-      zug: -1,
       spieler: spieler,
-      note: spieler[bankSitz].name + " hat die Bank – wie viel legt er auf den Tisch?",
+      note: "Runde 1: Setzt auf Spieler, Bank oder Unentschieden.",
       sieger: "",
+      ausgang: "",
       ergebnisse: [],
-      bankWechsel: false,
+      verlauf: [],
+      historie: [],
       botSitz: istComputer ? 1 : -1,
       botStufe: istComputer ? S.stufe : "",
-      online: false
+      online: false,
+      lokalAblauf: ""
     };
     S.game = g;
-    g.lokalAblauf = "";
     S.startbildschirm = false;
     S.pausiert = false;
     S.tick = 0;
     S.endeGemeldet = false;
     S.lokalSpieler = 0;
-    S.bankBetrag = 500;
+    S.ziel = "spieler";
     S.letzterFehler = "";
     render();
     if (istComputer) botPlanen(650);
@@ -690,56 +642,35 @@
     if (!g || S.startbildschirm) return fehler("spiel-laeuft-nicht");
     var d = daten || {};
 
-    if (name === "bank") {
-      if (g.status !== "bank") return fehler("aktion-nicht-erlaubt");
-      if (!Number.isInteger(d.betrag)) return fehler("aktion-nicht-erlaubt");
-      var halter = g.spieler[g.bankSitz];
-      var betrag = Math.floor(d.betrag / SCHRITT) * SCHRITT;
-      if (betrag < BANK_MIN) return fehler("aktion-nicht-erlaubt");
-      if (betrag > halter.kasse) return fehler("aktion-nicht-erlaubt");
-      halter.kasse -= betrag;
-      g.bank = betrag;
-      neueRunde(g);
-      g.note = "Bank gelegt: " + euro(g.bank) + " – jetzt setzen.";
-      S.letzterFehler = "";
-      return abschluss();
-    }
-
-    if (name === "setzen" || name === "banco") {
+    if (name === "setzen") {
       if (g.status !== "setzen") return fehler("aktion-nicht-erlaubt");
       var sitz = -1;
-      /* Bot-Aufträge kommen ohne "spieler"; sie gehören dem Bot-Sitz, nicht
-         dem zuletzt aktiven Menschen (sonst blockiert der Bankhalter). */
       if (d.vonBot && Number.isInteger(g.botSitz)) sitz = g.botSitz;
       else if (Number.isInteger(d.spieler)) sitz = d.spieler;
       else if (Number.isInteger(S.lokalSpieler)) sitz = S.lokalSpieler;
-      if (sitz < 0 || sitz >= g.spieler.length || sitz === g.bankSitz) return fehler("aktion-nicht-erlaubt");
+      if (!setzbar(g, sitz)) return fehler("aktion-nicht-erlaubt");
+      var ziel = String(d.ziel || "").toLowerCase();
+      if (ZIELE.indexOf(ziel) < 0) return fehler("aktion-nicht-erlaubt");
+      if (!Number.isInteger(d.betrag)) return fehler("aktion-nicht-erlaubt");
       var p = g.spieler[sitz];
-      if (p.status === "pleite" || p.einsatz > 0 || p.kasse < SCHRITT) return fehler("aktion-nicht-erlaubt");
-      var frei = g.bank - belegt(g);
-      if (frei <= 0) return fehler("aktion-nicht-erlaubt");
-      var einsatz;
-      if (name === "banco") {
-        einsatz = Math.min(frei, p.kasse);
-        einsatz = Math.floor(einsatz / SCHRITT) * SCHRITT;
-        if (einsatz <= 0) return fehler("aktion-nicht-erlaubt");
-      } else {
-        if (!Number.isInteger(d.betrag)) return fehler("aktion-nicht-erlaubt");
-        einsatz = Math.floor(d.betrag / SCHRITT) * SCHRITT;
-        if (einsatz < SCHRITT || einsatz > p.kasse || einsatz > frei) return fehler("aktion-nicht-erlaubt");
-      }
+      var einsatz = Math.floor(d.betrag / SCHRITT) * SCHRITT;
+      if (einsatz < SCHRITT || einsatz > p.kasse) return fehler("aktion-nicht-erlaubt");
       p.kasse -= einsatz;
       p.einsatz = einsatz;
+      p.ziel = ziel;
       p.status = "setzt";
-      g.note = p.name + (name === "banco" ? " ruft BANCO – " : " setzt ") + euro(einsatz) + (name === "banco" ? " auf die ganze Bank." : ".");
-      if (!d.vonBot) S.lokalSpieler = sitz;
+      g.note = p.name + " setzt " + euro(einsatz) + " auf " + ZIEL_TEXT[ziel] + ".";
+      if (!d.vonBot && S.modus === "lokal") {
+        var naechster = naechsterSetzbarer(g, sitz);
+        if (naechster >= 0) S.lokalSpieler = naechster;
+      }
       S.letzterFehler = "";
       return abschluss();
     }
 
     if (name === "geben") {
       if (g.status !== "setzen") return fehler("aktion-nicht-erlaubt");
-      if (belegt(g) <= 0) return fehler("aktion-nicht-erlaubt");
+      if (!alleGesetzt(g)) return fehler("aktion-nicht-erlaubt");
       ablaufStoppen();
       geben(g);
       S.letzterFehler = "";
@@ -748,34 +679,11 @@
       return gegeben;
     }
 
-    if (name === "karte" || name === "stehen") {
-      if (g.status !== "zug") return fehler("aktion-nicht-erlaubt");
-      if (Number.isInteger(d.spieler) && d.spieler !== g.zug) return fehler("aktion-nicht-erlaubt");
-      if (name === "karte") {
-        g.ponteKarten.push(ziehen(g));
-        g.note = g.spieler[g.zug].name + " nimmt eine Karte: " + BaccaraRegeln.punkte(g.ponteKarten) + " Punkte.";
-      } else {
-        g.note = g.spieler[g.zug].name + " bleibt bei fünf stehen.";
-      }
-      g.zug = -1;
-      g.status = "spiel";
-      S.letzterFehler = "";
-      var entschieden = abschluss();
-      ablaufPlanen(g, "bankZug", ablaufTempo());
-      return entschieden;
-    }
-
     if (name === "naechste") {
       if (g.status !== "runde") return fehler("aktion-nicht-erlaubt");
-      if (g.bankWechsel || g.bank <= 0) bankWeiter(g);
-      else neueRunde(g);
-      S.letzterFehler = "";
-      return abschluss();
-    }
-
-    if (name === "abgeben") {
-      if (g.status !== "runde") return fehler("aktion-nicht-erlaubt");
-      bankWeiter(g);
+      neueRunde(g);
+      S.lokalSpieler = ersterSetzbarer(g);
+      if (S.lokalSpieler < 0) S.lokalSpieler = 0;
       S.letzterFehler = "";
       return abschluss();
     }
@@ -783,7 +691,7 @@
     if (name === "neu" || name === "reset") {
       if (g.status !== "ende") return fehler("aktion-nicht-erlaubt");
       lokalStarten();
-      return { ok: true, status: "bank", tick: S.tick };
+      return { ok: true, status: "setzen", tick: S.tick };
     }
 
     return fehler("unbekannte-aktion");
@@ -821,10 +729,6 @@
     return sitz < 0 ? null : S.game.spieler[sitz];
   }
 
-  function onlineBankIch() {
-    return !!(S.game && S.online && onlineSitz() >= 0 && onlineSitz() === S.game.bankSitz);
-  }
-
   function onlineHostIch() {
     return !!(S.game && S.online && S.game.hostId === S.onlineId);
   }
@@ -845,11 +749,19 @@
     }
     if (!istObjekt(spiel)) return;
     var g = kopie(spiel);
+    if (!Array.isArray(g.verlauf)) g.verlauf = [];
+    if (!Array.isArray(g.historie)) g.historie = [];
+    if (!Array.isArray(g.ergebnisse)) g.ergebnisse = [];
+    if (!Array.isArray(g.spielerKarten)) g.spielerKarten = [];
+    if (!Array.isArray(g.bankKarten)) g.bankKarten = [];
+    [].concat(g.spielerKarten, g.bankKarten).forEach(function (k) { if (typeof k !== "number") return; });
+    if (!g.spielerKarten.length) g.spieler = (g.spieler || []).map(function (p) { return p; });
     var sig = [
-      g.id, g.status, g.runde, g.bank, g.bankSitz, g.ponteSitz, g.zug, g.belegt,
-      JSON.stringify(g.ponteKarten || []), JSON.stringify(g.bankKarten || []),
+      g.id, g.status, g.runde, g.belegt, g.ausgang,
+      JSON.stringify(g.spielerKarten || []), JSON.stringify(g.bankKarten || []),
+      JSON.stringify(g.verlauf || []),
       JSON.stringify((g.spieler || []).map(function (p) {
-        return [p.id, p.kasse, p.einsatz, p.status];
+        return [p.id, p.kasse, p.einsatz, p.ziel, p.status];
       }))
     ].join("~");
     if (!S.game || S.game.id !== g.id) {
@@ -915,41 +827,23 @@
       ereignis("baccara:start", {});
       return { ok: true, gesendet: true };
     }
-    if (name === "bank") {
-      if (!g || g.status !== "bank" || !onlineBankIch() || !Number.isInteger(d.betrag)) return fehler("aktion-nicht-erlaubt");
-      ereignis("baccara:bank", { betrag: d.betrag });
-      return { ok: true, gesendet: true };
-    }
-    if (name === "setzen" || name === "banco") {
-      if (!g || g.status !== "setzen" || sitz < 0 || sitz === g.bankSitz) return fehler("aktion-nicht-erlaubt");
+    if (name === "setzen") {
+      if (!g || g.status !== "setzen" || sitz < 0) return fehler("aktion-nicht-erlaubt");
       var p = g.spieler[sitz];
       if (!p || p.status === "pleite" || p.einsatz > 0) return fehler("aktion-nicht-erlaubt");
-      if (name === "setzen") {
-        if (!Number.isInteger(d.betrag)) return fehler("aktion-nicht-erlaubt");
-        ereignis("baccara:setzen", { betrag: d.betrag });
-      } else {
-        ereignis("baccara:banco", {});
-      }
+      var ziel = String(d.ziel || "").toLowerCase();
+      if (ZIELE.indexOf(ziel) < 0 || !Number.isInteger(d.betrag)) return fehler("aktion-nicht-erlaubt");
+      ereignis("baccara:setzen", { ziel: ziel, betrag: d.betrag });
       return { ok: true, gesendet: true };
     }
     if (name === "geben") {
-      if (!g || g.status !== "setzen" || !onlineBankIch() || belegt(g) <= 0) return fehler("aktion-nicht-erlaubt");
+      if (!g || g.status !== "setzen" || !onlineHostIch() || !alleGesetzt(g)) return fehler("aktion-nicht-erlaubt");
       ereignis("baccara:geben", {});
-      return { ok: true, gesendet: true };
-    }
-    if (name === "karte" || name === "stehen") {
-      if (!g || g.status !== "zug" || g.zug !== sitz) return fehler("aktion-nicht-erlaubt");
-      ereignis(name === "karte" ? "baccara:karte" : "baccara:stehen", {});
       return { ok: true, gesendet: true };
     }
     if (name === "naechste") {
       if (!g || g.status !== "runde" || sitz < 0) return fehler("aktion-nicht-erlaubt");
       ereignis("baccara:naechste", {});
-      return { ok: true, gesendet: true };
-    }
-    if (name === "abgeben") {
-      if (!g || g.status !== "runde" || !onlineBankIch()) return fehler("aktion-nicht-erlaubt");
-      ereignis("baccara:abgeben", {});
       return { ok: true, gesendet: true };
     }
     if (name === "neu" || name === "reset") {
@@ -1060,7 +954,7 @@
       stil: S.stil,
       anzahl: S.game.spieler.length,
       spieler: S.game.spieler.length,
-      runde: 0,
+      runde: S.game.runde,
       status: S.game.status
     };
   }
@@ -1091,7 +985,6 @@
     });
     var status = g ? g.status : (S.online ? "invited" : "");
     var belegtWert = g ? (Number.isInteger(g.belegt) ? g.belegt : belegt(g)) : 0;
-    var ponteName = g ? (g.ponteName || (g.ponteSitz >= 0 && g.spieler[g.ponteSitz] ? g.spieler[g.ponteSitz].name : "")) : "";
     return kopie({
       version: API_VERSION,
       startbildschirm: S.startbildschirm,
@@ -1102,25 +995,23 @@
       tick: S.tick,
       runde: g ? g.runde || 0 : 0,
       status: status,
-      bank: g ? g.bank || 0 : 0,
-      bankSitz: g ? g.bankSitz : -1,
-      ponteSitz: g ? g.ponteSitz : -1,
-      ponteName: ponteName,
-      ponteKarten: g ? (g.ponteKarten || []).slice() : [],
-      pontePunkte: g ? BaccaraRegeln.punkte(g.ponteKarten) : 0,
+      spielerKarten: g ? (g.spielerKarten || []).slice() : [],
+      spielerPunkte: g ? BaccaraRegeln.punkte(g.spielerKarten) : 0,
       bankKarten: g ? (g.bankKarten || []).slice() : [],
       bankPunkte: g ? BaccaraRegeln.punkte(g.bankKarten) : 0,
       belegt: belegtWert,
-      zug: g ? g.zug : -1,
+      ausgang: g ? (g.ausgang || "") : "",
       spieler: spieler,
       anzahl: spieler.length,
       note: g ? (g.note || "") : "",
       sieger: g ? (g.sieger || "") : "",
       ergebnisse: g ? kopie(g.ergebnisse || []) : [],
-      bankWechsel: g ? !!g.bankWechsel : false,
+      verlauf: g ? kopie(g.verlauf || []) : [],
+      historie: g ? kopie(g.historie || []) : [],
       beendet: status === "ende",
       stufe: S.online ? (g && g.botStufe ? g.botStufe : "") : (g && g.botStufe ? g.botStufe : S.stufe),
       botStufe: g && g.botStufe ? g.botStufe : (S.modus === "computer" ? S.stufe : ""),
+      ziel: S.ziel,
       stil: S.stil,
       stilWahl: S.stilWahl,
       marke: S.online ? S.marke : ""
@@ -1178,12 +1069,12 @@
   function apiNeu() {
     if (S.online) {
       if (!S.game || S.game.status !== "ende") return fehler("spiel-laeuft-nicht");
-      return onlineAktion("neu", {});
+      return onlineAktion("reset", {});
     }
     if (!S.game || S.startbildschirm) return fehler("spiel-laeuft-nicht");
     if (S.game.status !== "ende") return fehler("spiel-laeuft");
     lokalStarten();
-    return { ok: true, status: "bank", tick: S.tick };
+    return { ok: true, status: "setzen", tick: S.tick };
   }
 
   function apiAktion(name, daten) {
@@ -1253,9 +1144,7 @@
   function statusText(g) {
     if (!g) return "Lobby";
     if (g.status === "invited") return "Lobby";
-    if (g.status === "bank") return "Bank legen";
-    if (g.status === "setzen") return "Einsätze";
-    if (g.status === "zug") return "Entscheidung";
+    if (g.status === "setzen") return "Einsatz";
     if (g.status === "spiel") return "Karten";
     if (g.status === "runde") return "Abrechnung";
     if (g.status === "ende") return "Beendet";
@@ -1269,7 +1158,6 @@
     $("lage").classList.toggle("lauft", !!(g && g.status !== "invited" && g.status !== "ende" && !S.pausiert));
   }
 
-  // Ein Schlüssel je echtem Zug: Runde, Phase, Karten und Kassen.
   function zugSchluessel() {
     var g = S.game;
     if (!g || g.status === "invited") return "";
@@ -1277,14 +1165,15 @@
       var n = (liste || []).length;
       return n + "/" + (n ? liste[n - 1] : "-");
     }
-    return "b" + (g.runde || 0) + ":" + g.status + ":" + g.bankSitz + ":" + g.ponteSitz + ":" + g.zug + ":" +
-      karten(g.bankKarten) + ":" + karten(g.ponteKarten) + ":" +
-      (g.spieler || []).map(function (p) { return p.kasse + "," + p.einsatz; }).join(";");
+    return "b" + (g.runde || 0) + ":" + g.status + ":" +
+      karten(g.spielerKarten) + ":" + karten(g.bankKarten) + ":" +
+      (g.spieler || []).map(function (p) { return p.kasse + "," + p.einsatz + "," + (p.ziel || ""); }).join(";");
   }
   function render() {
     renderInnen();
     if (window.Kartensound) Kartensound.zug(zugSchluessel());
   }
+
   function renderInnen() {
     if (S.startbildschirm && !S.online) {
       zeigeMenue();
@@ -1307,7 +1196,7 @@
       $("onlineLeiste").hidden = true;
     }
 
-    if (!g) {
+    if (!g || g.status === "invited") {
       $("spiel").hidden = false;
       $("wertung").hidden = true;
       $("statusLeiste").hidden = true;
@@ -1315,38 +1204,22 @@
       $("tischbereich").hidden = true;
       $("pauseKnopf").hidden = true;
       renderLobby();
-      lageSetzen(null);
-      return;
-    }
-
-    if (g.status === "invited") {
-      $("spiel").hidden = false;
-      $("wertung").hidden = true;
-      $("statusLeiste").hidden = true;
-      $("lobby").hidden = false;
-      $("tischbereich").hidden = true;
-      $("pauseKnopf").hidden = true;
-      renderLobby();
-      lageSetzen(g);
-      return;
-    }
-
-    if (g.status === "runde" || g.status === "ende") {
-      $("spiel").hidden = true;
-      $("wertung").hidden = false;
-      $("pauseKnopf").hidden = true;
-      renderWertung();
       lageSetzen(g);
       return;
     }
 
     $("spiel").hidden = false;
-    $("wertung").hidden = true;
     $("lobby").hidden = true;
-    $("tischbereich").hidden = false;
     $("statusLeiste").hidden = false;
-    $("pauseKnopf").hidden = false;
+    $("tischbereich").hidden = false;
     renderTisch();
+    var abrechnung = g.status === "runde" || g.status === "ende";
+    $("wertung").hidden = !abrechnung;
+    $("pauseKnopf").hidden = abrechnung;
+    if (abrechnung) renderWertung();
+    else {
+      $("fehlerWertung").textContent = "";
+    }
     lageSetzen(g);
   }
 
@@ -1368,11 +1241,11 @@
     }
 
     var me = onlineSitz();
-    (g.spieler || []).forEach(function (p, i) {
+    (g.spieler || []).forEach(function (p) {
       var zeile = document.createElement("div");
       zeile.className = "lobbyZeile";
       var links = document.createElement("span");
-      links.textContent = p.name + (i === g.bankSitz && g.status !== "invited" ? " · Bank" : "");
+      links.textContent = p.name + (p.id === g.hostId ? " · Gastgeber" : "");
       var rechts = document.createElement("span");
       rechts.className = "klein";
       rechts.textContent = g.status === "invited" ? "am Tisch" : euro(p.kasse);
@@ -1389,60 +1262,80 @@
       mit.textContent = "Mitspielen";
       mit.addEventListener("click", function () { tu("beitreten"); });
       knoepfe.appendChild(mit);
-    } else {
-      if (onlineHostIch()) {
-        var start = document.createElement("button");
-        start.type = "button";
-        start.className = "haupt";
-        start.textContent = "Runde starten";
-        start.disabled = g.spieler.length < 2;
-        start.addEventListener("click", function () { tu("start-online"); });
-        knoepfe.appendChild(start);
-      }
+    } else if (onlineHostIch()) {
+      var start = document.createElement("button");
+      start.type = "button";
+      start.className = "haupt";
+      start.textContent = "Runde starten";
+      start.disabled = g.spieler.length < 2;
+      start.addEventListener("click", function () { tu("start-online"); });
+      knoepfe.appendChild(start);
     }
   }
 
-  function karteHtml(wert, leer) {
-    if (wert == null || leer) return '<span class="karte leer">·</span>';
-    return '<span class="karte' + (wert === 1 ? " rot" : "") + '">' + kartenName(wert) + "</span>";
+  function karteHtml(karte) {
+    if (karte == null) return '<span class="karte leer">·</span>';
+    var rot = BaccaraRegeln.rot(karte);
+    var r = BaccaraRegeln.rangText(karte);
+    var f = BaccaraRegeln.farben[BaccaraRegeln.farbe(karte)];
+    return '<span class="karte' + (rot ? " rot" : "") + '" data-karte="' + karte + '" title="' + escapeHtml(r + f + " · Wert " + BaccaraRegeln.wert(karte)) + '">' +
+      '<span class="ecke">' + r + "<small>" + f + "</small></span>" +
+      '<span class="mitte">' + f + "</span>" +
+      '<span class="ecke unten">' + r + "<small>" + f + "</small></span></span>";
   }
 
   function kartenHtml(karten, leerAnzahl) {
-    var teile = (karten || []).map(function (k) { return karteHtml(k, false); });
+    var teile = (karten || []).map(function (k) { return karteHtml(k); });
     if (!teile.length) {
-      for (var i = 0; i < (leerAnzahl || 0); i++) teile.push(karteHtml(null, true));
+      for (var i = 0; i < (leerAnzahl || 0); i++) teile.push(karteHtml(null));
     }
     return teile.join("");
+  }
+
+  function handInfoText(karten, seite) {
+    if (!karten || !karten.length) return seite === "spieler" ? "Noch keine Karten – Einsatz wählen und Karten geben." : "Noch keine Karten.";
+    var p = BaccaraRegeln.punkte(karten);
+    return "\u00a0";
   }
 
   function renderTisch() {
     var g = S.game;
     if (!g) return;
-    var bankName = g.spieler[g.bankSitz] ? g.spieler[g.bankSitz].name : "Bank";
-    var ponteName = g.ponteName || (g.ponteSitz >= 0 && g.spieler[g.ponteSitz] ? g.spieler[g.ponteSitz].name : "");
+    var spK = g.spielerKarten || [], bK = g.bankKarten || [];
+    var spP = BaccaraRegeln.punkte(spK), bP = BaccaraRegeln.punkte(bK);
 
     $("rundeMarke").textContent = "Runde " + (g.runde || 0);
-    $("zugMarke").textContent = statusText(g);
-    $("bankMarke").textContent = g.status === "bank" ? "Bank noch offen" : "Bank " + euro(g.bank);
+    $("phaseMarke").textContent = statusText(g);
+    $("schuhMarke").textContent = PAKETE + " Decks";
 
-    $("bankWer").textContent = "Bank · " + bankName;
-    $("bankPunkte").textContent = (g.bankKarten || []).length ? BaccaraRegeln.punkte(g.bankKarten) + " Punkte" : "";
-    $("bankKarten").innerHTML = kartenHtml(g.bankKarten, 1);
-    $("bankInfo").textContent = (g.bankKarten || []).length
-      ? "Einsätze: " + euro(belegt(g)) + " von " + euro(g.bank) + " gedeckt"
-      : (g.status === "bank" ? "Noch keine Bank gelegt." : "Noch keine Karten.");
+    $("spielerPunkte").textContent = spK.length ? spP + " Punkte" : "";
+    $("bankPunkte").textContent = bK.length ? bP + " Punkte" : "";
+    $("spielerKarten").innerHTML = kartenHtml(spK, 2);
+    $("bankKarten").innerHTML = kartenHtml(bK, 2);
 
-    $("ponteWer").textContent = "Ponte" + (ponteName ? " · " + ponteName : "");
-    $("pontePunkte").textContent = (g.ponteKarten || []).length ? BaccaraRegeln.punkte(g.ponteKarten) + " Punkte" : "";
-    $("ponteKarten").innerHTML = kartenHtml(g.ponteKarten, 2);
-    $("ponteInfo").textContent = ponteName
-      ? "Karten für " + ponteName + " – alle Pointeure spielen diese Hand."
-      : "Noch keine Karten – erst setzen.";
+    var infoSp = "", infoB = "";
+    if (spK.length) {
+      infoSp = "Werte: " + BaccaraRegeln.werteText(spK) + " = " + spP + " · " + spK.map(BaccaraRegeln.kartenName).join(" ");
+      if (spP >= 8) infoSp += " · Naturel";
+    } else infoSp = "Noch keine Karten – Einsatz wählen und Karten geben.";
+    if (bK.length) {
+      infoB = "Werte: " + BaccaraRegeln.werteText(bK) + " = " + bP + " · " + bK.map(BaccaraRegeln.kartenName).join(" ");
+      if (bP >= 8) infoB += " · Naturel";
+    } else infoB = "Noch keine Karten.";
+    $("spielerInfo").textContent = infoSp;
+    $("bankInfo").textContent = infoB;
+
+    var sHand = $("spielerKarten").closest(".hand");
+    var bHand = $("bankKarten").closest(".hand");
+    if (sHand && bHand) {
+      var fertig = g.status === "runde" || g.status === "ende";
+      sHand.classList.toggle("gewinnt", fertig && !!g.ausgang && spK.length > 0 && spP > bP);
+      bHand.classList.toggle("gewinnt", fertig && !!g.ausgang && bK.length > 0 && bP > spP);
+    }
 
     renderSitze(g);
-    renderBankAktion(g);
-    renderChips(g);
-    renderZug(g);
+    renderBedien(g);
+    renderVerlauf(g);
     $("note").textContent = g.note || "";
     $("note").classList.toggle("meldung", g.status === "runde" || g.status === "ende");
     $("fehlerSpiel").textContent = S.letzterFehler || "";
@@ -1450,14 +1343,13 @@
 
   function renderSitze(g) {
     var html = (g.spieler || []).map(function (p, i) {
-      var istBank = i === g.bankSitz;
-      var dran = g.status === "zug" && g.zug === i;
       var ich = S.online ? p.id === S.onlineId : p.id === "p0";
+      var dran = g.status === "setzen" && setzbar(g, i) && !p.bot;
       var marken = [];
-      if (istBank) marken.push("Bank");
-      if (p.einsatz > 0) marken.push("Einsatz " + euro(p.einsatz));
-      if (!istBank && i === g.ponteSitz) marken.push("bekommt Karten");
-      if (p.status === "pleite") marken.push("Kasse leer");
+      if (p.bot) marken.push("Bot");
+      if (p.einsatz > 0) marken.push(euro(p.einsatz) + " auf " + (ZIEL_TEXT[p.ziel] || "–"));
+      else if (g.status === "setzen" && p.status === "pleite") marken.push("Kasse leer");
+      if (p.status === "pleite") marken.push("Pleite");
       return '<div class="sitz' + (dran ? " aktiv" : "") + (ich ? " ich" : "") + (p.status === "pleite" ? " raus" : "") + '">' +
         '<span class="name">' + escapeHtml(p.name) + (ich ? " (du)" : "") + "</span>" +
         '<span class="zahl">Kasse ' + euro(p.kasse) + "</span>" +
@@ -1467,70 +1359,40 @@
     $("sitze").innerHTML = html;
   }
 
-  function renderBankAktion(g) {
-    var box = $("bankAktion");
-    var menschBank = S.online ? onlineBankIch() : !!(g.spieler[g.bankSitz] && !g.spieler[g.bankSitz].bot);
-    if (g.status !== "bank" || !menschBank) {
-      box.hidden = true;
-      return;
-    }
-    var kasse = g.spieler[g.bankSitz].kasse;
-    var max = Math.max(BANK_MIN, Math.floor(kasse / 100) * 100);
-    if (!Number.isInteger(S.bankBetrag) || S.bankBetrag < BANK_MIN) S.bankBetrag = Math.min(500, max);
-    if (S.bankBetrag > max) S.bankBetrag = max;
-    S.bankBetrag = Math.floor(S.bankBetrag / 100) * 100;
-    if (S.bankBetrag < BANK_MIN) S.bankBetrag = BANK_MIN;
-    $("bankBetrag").textContent = euro(S.bankBetrag);
-    $("bankWeniger").disabled = S.bankBetrag <= BANK_MIN;
-    $("bankMehr").disabled = S.bankBetrag >= max;
-    $("bankLegen").disabled = S.pausiert;
-    box.hidden = false;
-  }
-
-  function setzbar(g, sitz) {
-    if (sitz < 0 || sitz >= g.spieler.length || sitz === g.bankSitz) return false;
-    var p = g.spieler[sitz];
-    return p.status !== "pleite" && p.kasse >= SCHRITT && p.einsatz <= 0 && g.bank - belegt(g) >= SCHRITT;
-  }
-
-  function ersterSetzbarer(g) {
-    for (var i = 0; i < g.spieler.length; i++) if (setzbar(g, i)) return i;
-    return -1;
-  }
-
-  function renderChips(g) {
-    var box = $("chips");
-    box.innerHTML = "";
-    if (g.status !== "setzen") return;
-
-    var bankMensch = S.online ? onlineBankIch() : !!(g.spieler[g.bankSitz] && !g.spieler[g.bankSitz].bot);
-    var hotseat = !S.online && S.modus === "lokal";
-    if (bankMensch && belegt(g) > 0) {
-      var gebenKnopf = document.createElement("button");
-      gebenKnopf.type = "button";
-      gebenKnopf.className = "haupt";
-      gebenKnopf.textContent = "Karten geben";
-      gebenKnopf.disabled = S.pausiert;
-      gebenKnopf.addEventListener("click", function () { tu("geben"); });
-      box.appendChild(gebenKnopf);
-    }
-    if (bankMensch && !hotseat) return;
-
-    var sitz = S.online ? onlineSitz() : ersterSetzbarer(g);
-    if (S.online) {
-      if (sitz < 0 || !setzbar(g, sitz)) return;
-    } else if (S.modus === "lokal") {
-      if (!setzbar(g, S.lokalSpieler)) {
-        S.lokalSpieler = ersterSetzbarer(g);
-        sitz = S.lokalSpieler;
+  function aktiverSitz(g) {
+    if (S.online) return onlineSitz();
+    if (S.modus === "computer") return 0;
+    if (!setzbar(g, S.lokalSpieler)) {
+      if (S.game && S.game === g && setzbar(g, S.lokalSpieler) === false && g.spieler[S.lokalSpieler] && g.spieler[S.lokalSpieler].einsatz > 0) {
+        var n = naechsterSetzbarer(g, S.lokalSpieler);
+        if (n >= 0) S.lokalSpieler = n;
       } else {
-        sitz = S.lokalSpieler;
+        var e = ersterSetzbarer(g);
+        if (e >= 0) S.lokalSpieler = e;
       }
-      if (sitz < 0) return;
-      var kopf = document.createElement("div");
-      kopf.className = "setzKopf";
+    }
+    return S.lokalSpieler;
+  }
+
+  function renderBedien(g) {
+    var setzPhase = g.status === "setzen";
+    var einsatzZeile = $("einsatzZeile");
+    var chips = $("chips");
+    var zug = $("zugAktionen");
+    chips.innerHTML = "";
+    zug.innerHTML = "";
+    einsatzZeile.hidden = !setzPhase;
+
+    var sitz = setzPhase ? aktiverSitz(g) : -1;
+    var ichDarf = S.online ? (sitz >= 0) : true;
+    var p = (sitz >= 0 && g.spieler[sitz]) ? g.spieler[sitz] : null;
+    var darfSetzen = !!(setzPhase && p && ichDarf && setzbar(g, sitz) && !S.pausiert);
+
+    var kopf = $("setzKopf");
+    kopf.innerHTML = "";
+    if (setzPhase && !S.online && S.modus === "lokal") {
       var lab = document.createElement("label");
-      lab.textContent = "Setzen für ";
+      lab.appendChild(document.createTextNode("Setzen für "));
       var auswahl = document.createElement("select");
       auswahl.id = "setzAuswahl";
       for (var i = 0; i < g.spieler.length; i++) {
@@ -1547,89 +1409,136 @@
       });
       lab.appendChild(auswahl);
       kopf.appendChild(lab);
-      box.appendChild(kopf);
-    } else {
-      sitz = ersterSetzbarer(g);
-      if (sitz < 0) return;
+      kopf.appendChild(document.createTextNode(" · Wette auf"));
+    } else if (setzPhase) {
+      kopf.textContent = S.online && sitz < 0 ? "Zuschauer – du setzt nicht mit" : "Wette auf";
     }
 
-    var p = g.spieler[sitz];
-    var frei = g.bank - belegt(g);
-    [10, 50, 100, 200, 500].forEach(function (wert) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "still";
-      b.textContent = euro(wert);
-      b.disabled = S.pausiert || wert > frei || wert > p.kasse;
-      b.addEventListener("click", function () {
-        var daten = { betrag: wert };
+    var ziele = $("ziele").querySelectorAll("button[data-ziel]");
+    for (var z = 0; z < ziele.length; z++) {
+      var zielAktiv = ziele[z].dataset.ziel === S.ziel;
+      ziele[z].classList.toggle("aktiv", zielAktiv);
+      ziele[z].setAttribute("aria-pressed", zielAktiv ? "true" : "false");
+      ziele[z].disabled = !darfSetzen;
+    }
+
+    if (setzPhase && darfSetzen && p) {
+      [10, 50, 100, 200, 500].forEach(function (wert) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "still";
+        b.dataset.betrag = String(wert);
+        b.textContent = euro(wert);
+        b.disabled = S.pausiert || wert > p.kasse;
+        b.addEventListener("click", function () {
+          var daten = { ziel: S.ziel, betrag: wert };
+          if (!S.online) daten.spieler = sitz;
+          tu("setzen", daten);
+        });
+        chips.appendChild(b);
+      });
+      var alles = document.createElement("button");
+      alles.type = "button";
+      alles.className = "banco";
+      var rest = Math.floor(p.kasse / SCHRITT) * SCHRITT;
+      alles.textContent = "Alles " + euro(rest);
+      alles.disabled = S.pausiert || rest < SCHRITT;
+      alles.addEventListener("click", function () {
+        var daten = { ziel: S.ziel, betrag: rest };
         if (!S.online) daten.spieler = sitz;
         tu("setzen", daten);
       });
-      box.appendChild(b);
-    });
-    var banco = document.createElement("button");
-    banco.type = "button";
-    banco.className = "banco";
-    banco.textContent = "Banco " + euro(Math.min(frei, p.kasse));
-    banco.disabled = S.pausiert || frei < SCHRITT || p.kasse < SCHRITT;
-    banco.addEventListener("click", function () {
-      var daten = {};
-      if (!S.online) daten.spieler = sitz;
-      tu("banco", daten);
-    });
-    box.appendChild(banco);
+      chips.appendChild(alles);
+    } else if (setzPhase && p && p.einsatz > 0) {
+      var gesetzt = document.createElement("span");
+      gesetzt.className = "note";
+      gesetzt.textContent = "Einsatz gesetzt: " + euro(p.einsatz) + " auf " + (ZIEL_TEXT[p.ziel] || "–") + ".";
+      chips.appendChild(gesetzt);
+    }
+
+    if (setzPhase) {
+      var ichDarfGeben = S.online ? onlineHostIch() : true;
+      var bereit = alleGesetzt(g);
+      if (ichDarfGeben && bereit) {
+        var gebenKnopf = document.createElement("button");
+        gebenKnopf.type = "button";
+        gebenKnopf.id = "gebenKnopf";
+        gebenKnopf.className = "haupt";
+        gebenKnopf.textContent = "Karten geben";
+        gebenKnopf.disabled = S.pausiert;
+        gebenKnopf.addEventListener("click", function () { tu("geben"); });
+        zug.appendChild(gebenKnopf);
+      } else if (S.online && sitz >= 0 && bereit && !onlineHostIch()) {
+        var warten = document.createElement("span");
+        warten.className = "setzKopf";
+        warten.textContent = "Alle Einsätze liegen – der Gastgeber gibt die Karten.";
+        zug.appendChild(warten);
+      } else if (!S.online && p && p.bot && p.einsatz <= 0) {
+        var botWartet = document.createElement("span");
+        botWartet.className = "setzKopf";
+        botWartet.textContent = p.name + " setzt noch …";
+        zug.appendChild(botWartet);
+      } else if (!S.online && S.modus === "lokal" && !bereit) {
+        var weiter = document.createElement("span");
+        weiter.className = "setzKopf";
+        weiter.textContent = "Alle Mitspieler setzen – danach erscheint „Karten geben“.";
+        zug.appendChild(weiter);
+      }
+    }
   }
 
-  function renderZug(g) {
-    var box = $("zugAktionen");
-    box.innerHTML = "";
-    if (g.status !== "zug") return;
-    if (S.online) {
-      if (onlineSitz() !== g.zug) return;
-    } else if (g.spieler[g.zug] && g.spieler[g.zug].bot) {
-      return;
+  function renderVerlauf(g) {
+    $("verlaufTitel").textContent = g.runde ? "Runde " + g.runde : "";
+    var liste = $("verlaufListe");
+    var verlauf = g.verlauf || [];
+    liste.innerHTML = verlauf.map(function (z) {
+      return "<li>" + escapeHtml(z) + "</li>";
+    }).join("");
+    liste.scrollTop = liste.scrollHeight;
+
+    var hist = g.historie || [];
+    var box = $("historieBox");
+    if (!hist.length) {
+      box.hidden = true;
+    } else {
+      box.hidden = false;
+      $("historieListe").innerHTML = hist.slice(-10).map(function (h) {
+        var klasse = h.ausgang === "spieler" ? "siegS" : (h.ausgang === "bank" ? "siegB" : "siegU");
+        return '<span class="historieChip ' + klasse + '" title="Runde ' + h.runde + '">R' + h.runde +
+          ' <b>' + h.spielerPunkte + ":" + h.bankPunkte + "</b> " +
+          escapeHtml(h.ausgang === "spieler" ? "Spieler" : (h.ausgang === "bank" ? "Bank" : "Unentschieden")) + "</span>";
+      }).join("");
     }
-    var text = document.createElement("span");
-    text.className = "setzKopf";
-    text.textContent = (g.spieler[g.zug] ? g.spieler[g.zug].name : "Ponte") + " hat fünf –";
-    var karte = document.createElement("button");
-    karte.type = "button";
-    karte.className = "haupt";
-    karte.textContent = "Karte nehmen";
-    karte.disabled = S.pausiert;
-    karte.addEventListener("click", function () { tu("karte"); });
-    var stehen = document.createElement("button");
-    stehen.type = "button";
-    stehen.textContent = "Bei fünf stehen";
-    stehen.disabled = S.pausiert;
-    stehen.addEventListener("click", function () { tu("stehen"); });
-    box.appendChild(text);
-    box.appendChild(karte);
-    box.appendChild(stehen);
   }
 
   function renderWertung() {
     var g = S.game;
     var ende = g.status === "ende";
-    $("wertungTitel").textContent = ende ? "Spiel beendet" : "Abrechnung – Runde " + (g.runde || 0);
-    var ponteText = (g.ponteKarten || []).length
-      ? (g.ponteKarten || []).map(kartenName).join(" ") + " = " + BaccaraRegeln.punkte(g.ponteKarten)
-      : "–";
-    var bankText = (g.bankKarten || []).length
-      ? (g.bankKarten || []).map(kartenName).join(" ") + " = " + BaccaraRegeln.punkte(g.bankKarten)
-      : "–";
-    $("wertungSummary").textContent = "Ponte: " + ponteText + " · Bank: " + bankText + " · Bank danach " + euro(g.bank);
+    $("wertungTitel").textContent = ende ? "Spiel beendet – Runde " + (g.runde || 0) : "Abrechnung – Runde " + (g.runde || 0);
+    var spK = g.spielerKarten || [], bK = g.bankKarten || [];
+    var spP = BaccaraRegeln.punkte(spK), bP = BaccaraRegeln.punkte(bK);
+    $("wertungSummary").innerHTML =
+      "<b>Spieler:</b> " + escapeHtml(spK.map(BaccaraRegeln.kartenName).join(" ")) + " = " + spP + " Punkte" +
+      " &nbsp;·&nbsp; <b>Bank:</b> " + escapeHtml(bK.map(BaccaraRegeln.kartenName).join(" ")) + " = " + bP + " Punkte" +
+      " &nbsp;·&nbsp; <b>Ergebnis:</b> " +
+      (g.ausgang === "spieler" ? "Spieler gewinnt" : (g.ausgang === "bank" ? "Bank gewinnt" : (g.ausgang === "unentschieden" ? "Unentschieden" : "–")));
 
     var zeilen = (g.ergebnisse || []).map(function (e) {
-      var ausgang = { gewonnen: "Ponte gewinnt 1:1", verloren: "Bank gewinnt", gleichstand: "Gleichstand – Einsatz zurück" }[e.ausgang] || e.ausgang;
+      var ziel = ZIEL_TEXT[e.ziel] || e.ziel || "";
+      var ausgang;
+      if (e.ausgang === "gewonnen") {
+        if (e.ziel === "bank") ausgang = "Bank gewinnt 1:1 − 5 % Provision (" + euro(e.provision || 0) + ")";
+        else if (e.ziel === "unentschieden") ausgang = "Unentschieden gewinnt 8:1";
+        else ausgang = "Spieler gewinnt 1:1";
+      } else if (e.ausgang === "gleichstand") ausgang = "Einsatz zurück (Gleichstand)";
+      else ausgang = "verloren";
       var klasse = e.netto > 0 ? "plus" : (e.netto < 0 ? "minus" : "");
       var netto = e.netto === 0 ? "± 0,00 €" : (e.netto > 0 ? "+" : "") + euro(e.netto);
       return '<div class="ergebnis"><div class="kopf"><span class="name">' + escapeHtml(e.name) +
-        ' <span class="ausgang">' + escapeHtml(ausgang) + "</span></span>" +
+        ' <span class="ausgang">' + escapeHtml(ziel + " · " + euro(e.einsatz) + " · " + ausgang) + "</span></span>" +
         '<span class="wert ' + klasse + '">' + netto + "</span></div></div>";
     }).join("");
-    if (!zeilen) zeilen = '<div class="klein">Keine Einsätze in dieser Runde.</div>';
+    if (!zeilen) zeilen = '<div class="note">Keine Einsätze in dieser Runde.</div>';
 
     var kassen = '<div class="liste">' + (g.spieler || []).map(function (p) {
       return "<div><span>" + escapeHtml(p.name) + "</span><span>Kasse " + euro(p.kasse) + "</span></div>";
@@ -1643,13 +1552,9 @@
 
     var dabei = !S.online || onlineSitz() >= 0;
     $("weiterKnopf").hidden = ende || !dabei;
-    $("weiterKnopf").textContent = g.bankWechsel ? "Neue Bank" : "Nächste Runde";
-    var bankMensch = S.online ? onlineBankIch() : !!(g.spieler[g.bankSitz] && !g.spieler[g.bankSitz].bot);
-    $("abgebenKnopf").hidden = ende || !bankMensch || !dabei;
-    $("abgebenKnopf").disabled = S.pausiert;
+    $("weiterKnopf").disabled = S.pausiert;
     $("neuKnopf").hidden = !ende || !dabei;
     $("neuKnopf").disabled = S.pausiert;
-    $("weiterKnopf").disabled = S.pausiert;
   }
 
   function melde(text) {
@@ -1693,23 +1598,22 @@
   }
 
   function regelnDialog() {
-    var text = '<p><b>Ziel:</b> Mit zwei – höchstens drei – Karten so nah wie möglich an neun Punkte kommen und dabei näher dran sein als die Bank.</p>' +
+    var text =
+      "<p><b>Ziel:</b> Mit zwei – höchstens drei – Karten näher an neun Punkte kommen als die Bank. Gesetzt wird vor der Kartenausgabe auf <b>Spieler</b>, <b>Bank</b> oder <b>Unentschieden</b>.</p>" +
       "<ol>" +
       "<li><b>Kartenwerte:</b> Ass zählt 1, die Karten 2 bis 9 ihre Zahl, Zehn, Bube, Dame und König zählen 0. Von der Summe zählt nur die Einerstelle: 7 + 5 = 12 ergibt 2 Punkte, 6 + 4 = 10 ergibt 0 – das ist der „Baccara“.</li>" +
-      "<li><b>Bank:</b> Ein Spieler legt sein Geld offen in die Tischmitte (mindestens 1 €, höchstens seine Kasse). Die anderen setzen dagegen, zusammen höchstens so viel, wie in der Bank liegt.</li>" +
-      "<li><b>Banco:</b> Wer „Banco“ ruft, deckt den gesamten Rest der Bank allein ab; die anderen setzen in dieser Runde nicht mehr. Karten bekommt immer der höchste Einsatz.</li>" +
-      "<li><b>Geben:</b> Der Bankhalter gibt offen – erste Karte Ponte, zweite Bank, dritte Ponte, vierte Bank. Alle Pointeure spielen gemeinsam diese eine Ponte-Hand.</li>" +
-      "<li><b>Ponte:</b> Mit 0 bis 4 Punkten <b>muss</b> er eine dritte Karte nehmen, mit 5 hat er die freie Wahl (Karte oder stehen), mit 6 und 7 bleibt er stehen, mit 8 oder 9 („Naturel“) wird nicht mehr gezogen.</li>" +
-      "<li><b>Bank:</b> Mit 8 oder 9 ebenfalls Naturel. Sonst zieht sie nach dem festen Tableau, abhängig von der dritten Karte des Ponte: 0–2 immer, 3 außer bei einer 8, 4 außer bei 1, 8, 9 und 0, 5 bei 5, 6 und 7, 6 bei 6 und 7, 7 nie. Hat der Ponte nicht gezogen, zieht die Bank bis 6 und bleibt bei 7 stehen.</li>" +
-      "<li><b>Auszahlung:</b> Der Ponte gewinnt 1:1 aus der Bank, die Bank gewinnt den Einsatz. Bei Gleichstand („en cartes“) ist der Coup ungültig – alle Einsätze gehen zurück, die Bank behält ihr Geld. Eine Taxe wird nicht erhoben.</li>" +
-      "<li><b>Bankwechsel:</b> Verliert die Bank, wandert sie im Uhrzeigersinn weiter und der bisherige Bankhalter nimmt den Rest mit in seine Kasse. Ist die Bank leer, ist sie „gesprengt“. Nach einer gewonnenen Runde kann der Bankhalter auch freiwillig abgeben.</li>" +
-      "<li><b>Ende:</b> Wer keine Kasse mehr hat, setzt aus. Bleibt nur ein Spieler mit Geld übrig, ist die Partie vorbei – „Neue Partie“ startet wieder mit je 10,00 €.</li>" +
+      "<li><b>Geben:</b> Der Spieler erhält die erste Karte, die Bank die zweite, der Spieler die dritte, die Bank die vierte – offen auf den Tisch.</li>" +
+      "<li><b>Spieler:</b> Mit 0 bis 5 Punkten zieht der Spieler automatisch eine dritte Karte, mit 6 und 7 bleibt er stehen, mit 8 oder 9 („Naturel“) wird keine dritte Karte mehr gezogen.</li>" +
+      "<li><b>Bank:</b> Mit 8 oder 9 ebenfalls Naturel. Steht der Spieler, zieht die Bank bis 5 und bleibt bei 6 und 7 stehen. Hat der Spieler gezogen, gilt das feste Tableau nach dem Wert der dritten Spielerkarte: 0–2 immer ziehen, 3 außer bei 8, 4 bei 2–7, 5 bei 4–7, 6 bei 6–7, 7 nie.</li>" +
+      "<li><b>Auszahlung:</b> Spieler gewinnt 1:1. Bank gewinnt 1:1 abzüglich 5 % Provision auf den Gewinn (auf ganze Cent abgerundet). Unentschieden zahlt 8:1. Bei Gleichstand gehen Spieler- und Bank-Einsätze zurück, Unentschieden-Wetten verlieren.</li>" +
+      "<li><b>Ablauf:</b> Nach dem Geben laufen die Züge sichtbar Schritt für Schritt. Das Ergebnis erscheint erst nach der letzten Karte; der Spielverlauf und die letzten Runden bleiben am Tisch sichtbar.</li>" +
+      "<li><b>Kasse:</b> Jeder startet mit 10,00 €. Kleinste Einheit sind 10 Cent. Wer unter 10 Cent fällt, setzt aus; bleibt weniger als zwei Spielern Geld, endet die Partie.</li>" +
       "</ol>";
     var knoepfe = [
       { text: "Weiterspielen", haupt: true, klick: dialogSchliessen },
       { text: "Zur Sammlung", klick: function () { if (window.tgZurueck) window.tgZurueck(); } }
     ];
-    dialogZeigen("Regeln", text, knoepfe);
+    dialogZeigen("Baccara – Punto Banco", text, knoepfe);
   }
 
   function pauseDialog() {
@@ -1742,19 +1646,18 @@
       if (S.pausiert) apiResume(); else apiPause();
     });
     $("menueKnopf").addEventListener("click", function () { if (!S.online) apiStop(); });
-
-    $("bankWeniger").addEventListener("click", function () {
-      S.bankBetrag = Math.max(BANK_MIN, S.bankBetrag - 100);
-      render();
-    });
-    $("bankMehr").addEventListener("click", function () {
-      S.bankBetrag += 100;
-      render();
-    });
-    $("bankLegen").addEventListener("click", function () { tu("bank", { betrag: S.bankBetrag }); });
     $("weiterKnopf").addEventListener("click", function () { tu("naechste"); });
-    $("abgebenKnopf").addEventListener("click", function () { tu("abgeben"); });
     $("neuKnopf").addEventListener("click", function () { tu("neu"); });
+
+    var ziele = $("ziele").querySelectorAll("button[data-ziel]");
+    for (var i = 0; i < ziele.length; i++) {
+      ziele[i].addEventListener("click", function (e) {
+        var z = e.currentTarget.dataset.ziel;
+        if (ZIELE.indexOf(z) < 0) return;
+        S.ziel = z;
+        render();
+      });
+    }
 
     $("schleier").addEventListener("click", function (e) {
       if (e.target === $("schleier")) dialogSchliessen();
@@ -1786,7 +1689,7 @@
         var eigen = "";
         try { eigen = localStorage.getItem("baccara-stil") || ""; } catch (e) { /* privat */ }
         if (STILE.indexOf(eigen) >= 0) return;
-        var ziel = wert === "maedchen" ? "maedchen" : wert === "buben" ? "buben" : "normal";
+        var ziel = wert === "maedchen" ? "maedchen" : (wert === "buben" ? "buben" : "normal");
         stilSetzen(ziel, false);
         optionenAktualisieren();
         render();

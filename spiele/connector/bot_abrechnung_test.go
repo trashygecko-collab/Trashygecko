@@ -160,7 +160,7 @@ func TestAbrechnungBaccaraBleibtStehen(t *testing.T) {
 		if baccTestMenschZug(room) {
 			continue
 		}
-		t.Fatalf("Tisch hängt (Status %q, Zug %d)", g.Status, g.Zug)
+		t.Fatalf("Tisch hängt (Status %q)", g.Status)
 	}
 	if g.Status != "runde" {
 		t.Skipf("Partie war nach einer Runde zu Ende (Status %q)", g.Status)
@@ -168,12 +168,7 @@ func TestAbrechnungBaccaraBleibtStehen(t *testing.T) {
 
 	runde := g.Runde
 	ergebnisse := len(g.Ergebnisse)
-	// In der Abrechnung sind die Einsätze schon verrechnet; beim nächsten
-	// Abruf (neue Runde) liegen sie als Einsatz beim Tisch.
-	geld := g.Bank
-	for _, p := range g.Spieler {
-		geld += p.Kasse
-	}
+	kassen := g.Spieler[0].Kasse + g.Spieler[1].Kasse
 	ende := botTakt(time.Now(), func(jetzt time.Time) bool { return baccaraBotTreiben(room, jetzt) })
 	if ende.IsZero() {
 		t.Fatal("Bot hat die nächste Runde selbst gestartet")
@@ -182,23 +177,15 @@ func TestAbrechnungBaccaraBleibtStehen(t *testing.T) {
 		t.Fatalf("Abrechnung verändert: Status %q, Runde %d", g.Status, g.Runde)
 	}
 
-	if nr, meldung := baccaraAktion(room, "mensch", "naechste", 0); nr != 0 {
+	if nr, meldung := baccaraAktion(room, "mensch", "naechste", 0, ""); nr != 0 {
 		t.Fatalf("Mensch kann nicht weiter: %d %s", nr, meldung)
 	}
-	// Nach dem Klick ist die Abrechnung zu – je nach Ausgang beginnt die neue
-	// Runde oder erst einmal die nächste Bank.
-	if g.Status == "runde" {
-		t.Fatal("Klick hat die Abrechnung nicht geschlossen")
+	// Nach dem Klick ist die Abrechnung zu und die nächste Setzrunde beginnt.
+	if g.Status != "setzen" || g.Runde != runde+1 {
+		t.Fatalf("Klick hat die nächste Runde nicht gestartet: Status %q, Runde %d", g.Status, g.Runde)
 	}
-	neu := g.Bank
-	for _, p := range g.Spieler {
-		neu += p.Kasse
-		if g.Status != "runde" && g.Status != "ende" {
-			neu += p.Einsatz
-		}
-	}
-	if neu != geld {
-		t.Fatalf("Geld nach dem Klick anders (%d statt %d)", neu, geld)
+	if g.Spieler[0].Kasse+g.Spieler[1].Kasse != kassen || g.Spieler[0].Kasse < 0 || g.Spieler[1].Kasse < 0 {
+		t.Fatalf("Kassen nach dem Klick verändert: %d/%d statt %d", g.Spieler[0].Kasse, g.Spieler[1].Kasse, kassen)
 	}
 }
 

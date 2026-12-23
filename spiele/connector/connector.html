@@ -4496,10 +4496,8 @@ const BRUECKE_BACCARA = TGBruecke.anmelden({
  takt: { spiel: 1000 },
  aktionen: {
   create: "create", beitreten: "join", start: "start",
-  bank: { aktion: "bank", daten: d => ({ betrag: betragCent(d.betrag) }) },
-  setzen: { aktion: "setzen", daten: d => ({ betrag: betragCent(d.betrag) }) },
-  banco: "banco", geben: "geben", karte: "karte", stehen: "stehen",
-  naechste: "naechste", abgeben: "abgeben", reset: "reset"
+  setzen: { aktion: "setzen", daten: d => ({ betrag: betragCent(d.betrag), ziel: d.ziel || "spieler" }) },
+  geben: "geben", naechste: "naechste", reset: "reset"
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
  stand: game => { currentBaccaraGame = game; return { spiel: game, hinweis: "" }; },
@@ -4509,14 +4507,12 @@ const BRUECKE_BACCARA = TGBruecke.anmelden({
  }),
  status: (game, ich, liste) => {
   const namen = liste.map(s => s.name).join(", ");
-  const bank = liste[game.bankSitz] ? liste[game.bankSitz].name : "die Bank";
-  if (game.status === "bank") return "Baccara: " + bank + " legt die Bank.";
-  if (game.status === "setzen") return "Baccara – Bank " + euroCent(game.bank) + ", Einsätze " + euroCent(game.belegt) + " (" + namen + ").";
-  if (game.status === "zug") {
-   const dran = liste[game.zug];
-   return "Baccara – Ponte " + game.pontePunkte + ": " + (dran ? dran.name : "jemand") + " entscheidet über die dritte Karte.";
+  if (game.status === "setzen") return "Baccara – Runde " + game.runde + ": Einsätze " + euroCent(game.belegt) + " (" + namen + ").";
+  if (game.status === "spiel") return "Baccara – Runde " + game.runde + ": Spieler " + game.spielerPunkte + " gegen Bank " + game.bankPunkte + " – Karten laufen.";
+  if (game.status === "runde") {
+   const aus = game.ausgang === "spieler" ? "Spieler gewinnt" : (game.ausgang === "bank" ? "Bank gewinnt" : "Unentschieden");
+   return "Baccara – Runde " + game.runde + ": Spieler " + game.spielerPunkte + " gegen Bank " + game.bankPunkte + " – " + aus + ".";
   }
-  if (game.status === "runde") return "Baccara – Runde " + game.runde + ": Ponte " + game.pontePunkte + " gegen Bank " + game.bankPunkte + ".";
   if (game.status === "ende") return "Baccara beendet – " + (game.sieger || "niemand") + " gewinnt.";
   return "";
  },

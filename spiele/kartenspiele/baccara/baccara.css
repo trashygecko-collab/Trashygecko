@@ -1,29 +1,34 @@
-/* Baccara – Startbildschirm, Tisch und drei Ansichten.
-   Regeln und Zustand stehen in baccara.js; hier liegt nur das Aussehen. */
+/* Baccara (Punto Banco) – Startbildschirm, Tisch und drei durchgehende Stile.
+   Regeln und Zustand stehen in baccara-regeln.js / baccara.js; hier nur das
+   Aussehen. Klassisch: grüner Casino-Filz mit Gold. Mädchen: dunkles Rosa mit
+   Roségold. Buben: dunkler, markanter Stil mit Waffen- und Kartensymbolen. */
 
 :root{
   color-scheme:dark;
-  --bg:#081d18;--bg2:#0d2c24;--panel:#0f2b23;--panel2:#0b241d;--line:#1d4a3a;
-  --gold:#e8cd8e;--gold2:#f4e0b1;--text:#f6edda;--muted:#a9c3b6;
+  --bg:#071a15;--bg2:#0c2a21;--panel:#0f2b23;--panel2:#0a211b;--line:#1d4a3a;
+  --gold:#e8cd8e;--gold2:#f6e3b7;--text:#f6edda;--muted:#a9c3b6;
   --ok:#79d99a;--warn:#e8907a;--rot:#e46b70;--blau:#8fd0fb;
-  --card-bg:#f7efdb;--card-bg2:#eadbbd;--card-edge:#b9a273;--card-text:#241c14;--card-red:#b02836;
+  --card-bg:#fbf3df;--card-bg2:#ecdcb8;--card-edge:#b9a273;--card-text:#241c14;--card-red:#b02836;
+  --filz1:#1d6a4c;--filz2:#0f4032;--filz3:#082a21;
   --shadow:#0008;--radius:12px;
 }
 html[data-stil="maedchen"]{
-  color-scheme:light;
-  --bg:#f7a6d4;--bg2:#ffe0ef;--panel:#fff6fa;--panel2:#ffeaf3;--line:#ef7aa8;
-  --gold:#8f2450;--gold2:#b03068;--text:#3a0f24;--muted:#7c2a4b;
-  --ok:#21845f;--warn:#b0286a;--rot:#b0286a;--blau:#2b6f9e;
-  --card-bg:#ffffff;--card-bg2:#ffeaf3;--card-edge:#ef7aa8;--card-text:#3a0f24;--card-red:#b0286a;
-  --shadow:#b52a6340;
+  color-scheme:dark;
+  --bg:#140611;--bg2:#2a0c1e;--panel:#281021;--panel2:#1b0a15;--line:#5c2a43;
+  --gold:#e6b39c;--gold2:#ffd5c2;--text:#ffeaf1;--muted:#d3a0b4;
+  --ok:#9be7b4;--warn:#ff9fb0;--rot:#ff8aa0;--blau:#b8c4ff;
+  --card-bg:#fff4f8;--card-bg2:#f4dbe4;--card-edge:#d99cb0;--card-text:#2a0f1b;--card-red:#c2265a;
+  --filz1:#571f3b;--filz2:#35101f;--filz3:#1c0710;
+  --shadow:#000000aa;
 }
 html[data-stil="buben"]{
   color-scheme:dark;
-  --bg:#04070b;--bg2:#0c1219;--panel:#111316;--panel2:#16181c;--line:#2b3540;
-  --gold:#c8ff3d;--gold2:#e5ff88;--text:#e6e9ec;--muted:#adb4bc;
-  --ok:#6dff4a;--warn:#ff8a90;--rot:#ff5560;--blau:#57f0ff;
-  --card-bg:#1b2128;--card-bg2:#12171d;--card-edge:#3a424b;--card-text:#e6e9ec;--card-red:#ff6b74;
-  --shadow:#000000aa;
+  --bg:#04060a;--bg2:#0b1017;--panel:#12161d;--panel2:#0b0f15;--line:#303a46;
+  --gold:#ff6a3d;--gold2:#ffb199;--text:#e8edf2;--muted:#9aa6b4;
+  --ok:#73ff8f;--warn:#ff8a90;--rot:#ff5560;--blau:#57d8ff;
+  --card-bg:#1c232c;--card-bg2:#11161c;--card-edge:#485565;--card-text:#edf2f6;--card-red:#ff6b74;
+  --filz1:#1a222d;--filz2:#0e1319;--filz3:#05080c;
+  --shadow:#000000cc;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -33,14 +38,17 @@ body{
   color:var(--text);font:15px/1.4 var(--tg-schrift,Atkinson Hyperlegible,Georgia,serif);
   display:flex;justify-content:center;padding:6px;-webkit-tap-highlight-color:transparent;
 }
-html[data-stil="maedchen"] body{background:radial-gradient(circle 900px at 50% -6%,#ffe0ef 0%,#f7a6d4 42%,#eb7bc0 100%) fixed}
-html[data-stil="buben"] body{background:radial-gradient(circle 900px at 50% -6%,#1c2a3d 0%,#0c1219 46%,#04070b 100%) fixed}
+/* Mädchen bleibt auch am PC dunkelrosa: die gemeinsame helle Herzkulisse
+   aus stil.js wird nur für diese Seite überlagert, nicht global geändert. */
+html[data-stil="maedchen"]{background-color:#10040c!important;background-image:none!important}
+html[data-stil="maedchen"] body{background:radial-gradient(circle 900px at 50% -6%,#4a1630 0%,#260b1b 46%,#10040c 100%) fixed!important;background-color:#10040c!important}
+body{background-color:var(--bg)}
+html[data-stil="buben"] body{background:radial-gradient(circle 900px at 50% -6%,#1b2532 0%,#0a0f16 46%,#030508 100%) fixed}
 button,select,input{font:inherit}
 button{border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--gold);padding:8px 12px;cursor:pointer}
 button:hover:not(:disabled){border-color:var(--gold);background:color-mix(in srgb,var(--panel) 70%,var(--gold) 10%)}
 button:disabled{opacity:.38;cursor:not-allowed}
 button.haupt{background:linear-gradient(180deg,var(--gold2),var(--gold));border-color:var(--gold);color:#0a211b;font-weight:700}
-/* Klassisch: Haupt- und Startknöpfe aus Goldmetall. */
 html:not([data-stil="maedchen"]):not([data-stil="buben"]) button.haupt{
   background:linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 48%,#b8860b 74%,#704b12 100%);
   border-color:#e6c45c;color:#382407;
@@ -50,15 +58,23 @@ html:not([data-stil="maedchen"]):not([data-stil="buben"]) button.haupt{
 html:not([data-stil="maedchen"]):not([data-stil="buben"]) button.haupt:hover:not(:disabled){
   background:linear-gradient(180deg,#fffdf2 0%,#ffe9a0 16%,#d9a92e 48%,#c99215 74%,#805512 100%);
 }
-html[data-stil="maedchen"] button.haupt{color:#3a0f24}
-html[data-stil="buben"] button.haupt{color:#0b130a}
+html[data-stil="maedchen"] button.haupt{
+  background:linear-gradient(180deg,#ffe4d4 0%,#f2c1a8 28%,#c98a70 62%,#8f5540 100%);
+  border-color:#f3c6b1;color:#2a0b18;text-shadow:0 1px 0 #fff2e866;
+  box-shadow:inset 0 1px 0 #fff3ea,0 3px 8px -3px #000000a6;
+}
+html[data-stil="buben"] button.haupt{
+  background:linear-gradient(180deg,#ffb199 0%,#ff7a4d 35%,#c53a17 78%,#6e1c08 100%);
+  border-color:#ff8a5c;color:#140503;text-shadow:0 1px 0 #ffd0b866;
+  box-shadow:inset 0 1px 0 #ffd0b8,0 3px 8px -3px #000000cc;
+}
 button.schmal{padding:6px 10px;font-size:12px}
 input,select{background:var(--panel2);border:1px solid var(--line);border-radius:7px;color:var(--text);padding:6px 8px;min-width:0}
 select{max-width:100%}
 
 #app{
-  width:min(1040px,100%);height:100%;min-height:0;display:flex;flex-direction:column;gap:6px;
-  background:color-mix(in srgb,var(--bg) 86%,transparent);border:1px solid color-mix(in srgb,var(--gold) 24%,transparent);
+  width:min(1060px,100%);height:100%;min-height:0;display:flex;flex-direction:column;gap:6px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid color-mix(in srgb,var(--gold) 26%,transparent);
   border-radius:14px;padding:7px;box-shadow:0 18px 50px var(--shadow);overflow:hidden;
 }
 .kopf{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-height:36px;flex-wrap:wrap}
@@ -69,27 +85,32 @@ select{max-width:100%}
 .lage.lauft{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
 .rechts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 
-/* ---------------------------------------------------------------- Menü */
-.menue{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:7px;padding:1px 2px 3px}
+/* ------------------------------------------------------- Startbildschirm */
+.startFlaeche{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:7px;padding:1px 2px 3px}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;min-height:0}
 .heroText{min-width:0}
 .kicker{margin:0 0 2px;font-size:10px;letter-spacing:.23em;text-transform:uppercase;color:var(--muted)}
-.hero h1{margin:0;font-size:clamp(38px,8vw,80px);line-height:.88;letter-spacing:.09em;color:var(--gold2);font-weight:800}
-html[data-stil="maedchen"] .hero h1{color:#8f2450}
-html[data-stil="buben"] .hero h1{color:#e6e9ec;text-shadow:0 0 22px #e0242f55}
+.hero h1{margin:0;font-size:clamp(38px,8vw,80px);line-height:.9;letter-spacing:.09em;color:var(--gold2);font-weight:800}
+html[data-stil="maedchen"] .hero h1{color:#ffd5c2;text-shadow:0 0 24px #e6b39c44}
+html[data-stil="buben"] .hero h1{color:#e8edf2;text-shadow:0 0 24px #ff5a3c55}
+html[data-stil="buben"] .hero h1::before{content:"⚔ ";color:var(--gold);font-size:.72em;vertical-align:.08em}
+html[data-stil="buben"] .hero h1::after{content:" ⚔";color:var(--gold);font-size:.72em;vertical-align:.08em}
 .unter{margin:5px 0 0;max-width:58ch;font-size:13px;line-height:1.35;color:var(--text)}
+.unter b{color:var(--gold2)}
 .infos{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 0;padding:0;list-style:none}
 .infos li{padding:3px 8px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);font-size:10px;color:var(--muted)}
 .infos b{display:block;font-size:14px;color:var(--gold2);line-height:1.1;font-weight:700}
 .schmuck{position:relative;width:clamp(130px,20vw,210px);height:clamp(100px,18vh,170px);flex:0 0 auto}
-.schmuck .karte{position:absolute;width:clamp(56px,9vh,78px);height:auto;aspect-ratio:5/7;left:50%;top:50%;margin:-30% 0 0 -18%;box-shadow:0 5px 14px var(--shadow)}
+.schmuck .karte{position:absolute;width:clamp(56px,9vh,78px);left:50%;top:50%;margin:-30% 0 0 -18%;box-shadow:0 5px 14px var(--shadow)}
 .schmuck .karte:nth-child(1){transform:rotate(-17deg) translate(-24px,6px)}
 .schmuck .karte:nth-child(2){transform:rotate(-2deg) translate(0,-5px);z-index:2}
 .schmuck .karte:nth-child(3){transform:rotate(15deg) translate(25px,7px)}
 .schmuck .karte:nth-child(4){transform:rotate(28deg) translate(50px,14px)}
-.auswahl{display:flex;flex-direction:column;gap:6px}
+.optionen{display:flex;flex-direction:column;gap:6px}
 .block{padding:6px 7px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 88%,transparent)}
-.block h2{margin:0 0 5px;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);font-weight:400}
+span.blockTitel{display:block;margin:0 0 5px;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);font-weight:400}
+html[data-stil="maedchen"] .block{border-color:#5c2a43;background:#220c1b}
+html[data-stil="buben"] .block{border-color:#303a46;background:#0f1319}
 .modi{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .modus{display:flex;align-items:center;gap:8px;text-align:left;padding:7px 9px;min-width:0;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
 .modus .symbol{flex:0 0 auto;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--gold2);font-weight:800;font-size:12px}
@@ -98,18 +119,18 @@ html[data-stil="buben"] .hero h1{color:#e6e9ec;text-shadow:0 0 22px #e0242f55}
 .modus small{font-size:10px;line-height:1.2;color:var(--muted)}
 .modus.aktiv{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--panel2))}
 .modus.aktiv .symbol{background:var(--gold);color:#0a211b;border-color:var(--gold)}
-html[data-stil="maedchen"] .modus.aktiv .symbol{color:#3a0f24}
-html[data-stil="buben"] .modus.aktiv .symbol{color:#0b130a}
+html[data-stil="maedchen"] .modus.aktiv .symbol{color:#2a0b18}
+html[data-stil="buben"] .modus.aktiv .symbol{color:#140503}
 .pillen{display:flex;gap:5px;flex-wrap:wrap}
 .pille{padding:5px 10px;border-radius:999px;font-size:11.5px;line-height:1.2}
 .pille.aktiv{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--panel2));color:var(--gold2);font-weight:700}
-html[data-stil="maedchen"] .pille.aktiv{color:#7a2fbf;border-color:#a8326e;background:#ffe3ef}
-html[data-stil="buben"] .pille.aktiv{color:#c8ff3d;border-color:#6dff4a;background:#12200f}
+html[data-stil="maedchen"] .pille.aktiv{color:#ffd5c2;border-color:#e6b39c;background:#3a1428}
+html[data-stil="buben"] .pille.aktiv{color:#ffb199;border-color:#ff6a3d;background:#24110c}
 .stile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .stil{display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 4px;font-size:11px;background:var(--panel2);color:var(--muted)}
 .stil i{display:inline-block;width:15px;height:9px;border-radius:2px;border:1px solid var(--card-edge);background:linear-gradient(160deg,var(--card-bg),var(--card-bg2))}
-.stil[data-stil="maedchen"] i{background:linear-gradient(160deg,#fff,#ffd0e4);border-color:#ef7aa8}
-.stil[data-stil="buben"] i{background:linear-gradient(160deg,#2a3140,#12171d);border-color:#3a424b}
+.stil[data-stil="maedchen"] i{background:linear-gradient(160deg,#fff4f8,#d99cb0);border-color:#e6b39c}
+.stil[data-stil="buben"] i{background:linear-gradient(160deg,#2b3542,#0b0f15);border-color:#ff6a3d}
 .stil.aktiv{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);color:var(--gold2)}
 .namenBlock{border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 88%,transparent);padding:5px 8px}
 .namenBlock summary{cursor:pointer;color:var(--muted);font-size:11.5px;list-style:none}
@@ -130,70 +151,109 @@ html[data-stil="buben"] .pille.aktiv{color:#c8ff3d;border-color:#6dff4a;backgrou
 .statusLeiste{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-height:25px}
 .marke2{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:2px 7px;background:var(--panel2);white-space:nowrap}
 .marke2.stark{color:var(--gold2);border-color:color-mix(in srgb,var(--gold) 38%,var(--line))}
-.seats{flex:0 0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(100px,1fr);gap:4px;overflow-x:auto;padding-bottom:2px}
-.sitz{min-width:0;padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:11px;color:var(--muted);text-align:center}
-.sitz .name{display:block;font-size:11.5px;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sitz .zahl{display:block;font-size:10px;color:var(--muted)}
-.sitz .marke{display:block;margin-top:1px;font-size:9px;color:var(--gold2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sitz.aktiv{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--panel2))}
-.sitz.ich{border-style:dashed}
-.sitz.raus{opacity:.55}
-.sitz.raus .name{text-decoration:line-through}
-.tischbereich{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:5px}
-.haende{display:grid;grid-template-columns:1fr 1fr;gap:6px;min-height:0}
-.hand{min-width:0;display:flex;flex-direction:column;gap:5px;padding:7px 8px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(165deg,color-mix(in srgb,var(--panel) 86%,var(--gold) 5%),var(--panel2));overflow:hidden}
-html[data-stil="maedchen"] .hand{background:linear-gradient(165deg,#fffafc,#ffeaf3);border-color:#ef7aa8}
-html[data-stil="buben"] .hand{background:linear-gradient(165deg,#141a21,#0a0d10);border-color:#23262c}
-.hand.bank{border-color:color-mix(in srgb,var(--gold) 48%,var(--line))}
-.handkopf{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
-.wer{color:var(--gold2);font-size:12px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.punkte{color:var(--gold);font-size:16px;font-weight:700;white-space:nowrap}
-.karten{display:flex;gap:6px;flex-wrap:wrap;min-height:66px;align-items:center}
-.karte{
-  position:relative;display:flex;flex:0 0 auto;align-items:center;justify-content:center;
-  width:clamp(38px,6vw,50px);aspect-ratio:5/7;border:1px solid var(--card-edge);border-radius:7px;
-  background:linear-gradient(155deg,var(--card-bg),var(--card-bg2));color:var(--card-text);
-  box-shadow:0 3px 7px var(--shadow);font-size:clamp(16px,2.6vw,22px);font-weight:800;user-select:none;
-}
-.karte.rot{color:var(--card-red)}
-.karte.leer{background:transparent;border:1px dashed color-mix(in srgb,var(--line) 80%,var(--gold) 20%);box-shadow:none;color:var(--muted);font-size:20px;font-weight:400}
-.handInfo{font-size:10.5px;line-height:1.35;color:var(--muted);min-height:15px}
-.bedien{flex:0 0 auto;display:flex;flex-direction:column;gap:5px;padding:7px 8px;border:1px solid var(--line);border-radius:var(--radius);background:color-mix(in srgb,var(--panel) 92%,transparent)}
-html[data-stil="maedchen"] .bedien{background:#fff6fa;border-color:#ef7aa8}
-html[data-stil="buben"] .bedien{background:#111316;border-color:#23262c}
-.zeile{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.zeile.mitte{justify-content:center}
-.betrag{min-width:95px;text-align:center;color:var(--gold2);font-size:16px;font-weight:700}
-.chips{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
-.chips button{flex:0 1 auto}
-.chips .banco{font-weight:700}
-.setzKopf{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
-.setzKopf select{font-size:11.5px;padding:3px 6px}
-.note{margin:0;font-size:11.5px;line-height:1.35;color:var(--muted);min-height:16px}
-.note.meldung{color:var(--gold2);font-weight:600;border-left:3px solid var(--gold2);padding-left:8px}
-.fehler{color:var(--warn);font-size:11.5px;line-height:1.3;margin:0;min-height:15px}
-.privacy{margin:0;font-size:10px;line-height:1.3;color:var(--muted);text-align:center}
-
-/* --------------------------------------------------------- Online/Lobby */
 .lobby{padding:9px 10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel2);display:flex;flex-direction:column;gap:7px}
-.lobby h2{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold2);font-weight:400}
+.lobbyTitel{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold2);font-weight:400}
 .lobbyListe{display:grid;gap:4px}
 .lobbyZeile{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:12px;padding:4px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .lobbyZeile:last-child{border-bottom:none}
 .lobbyZeile .klein{font-size:10.5px;color:var(--muted)}
 .lobby .zeile{margin-top:2px}
+.tischbereich{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:5px}
+.seats{flex:0 0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(104px,1fr);gap:4px;overflow-x:auto;padding-bottom:2px}
+.sitz{min-width:0;padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:11px;color:var(--muted);text-align:center}
+.sitz .name{display:block;font-size:11.5px;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sitz .zahl{display:block;font-size:10.5px;color:var(--muted)}
+.sitz .marke{display:block;margin-top:1px;font-size:9.5px;color:var(--gold2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sitz.aktiv{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--panel2))}
+.sitz.ich{border-style:dashed}
+.sitz.raus{opacity:.55}
+.sitz.raus .name{text-decoration:line-through}
+
+.filz{
+  position:relative;overflow:hidden;padding:8px 9px;border-radius:16px;
+  border:1px solid color-mix(in srgb,var(--gold) 55%,var(--line));
+  background:
+    radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--filz1) 80%,#fff 8%) 0%,transparent 62%),
+    linear-gradient(165deg,var(--filz1),var(--filz2) 52%,var(--filz3));
+  box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--gold) 16%,transparent),inset 0 8px 24px #0006,0 6px 18px var(--shadow);
+}
+.filz::before{position:absolute;right:10px;bottom:-18px;font-size:96px;line-height:1;opacity:.07;pointer-events:none;color:var(--gold2);content:"♦"}
+html[data-stil="maedchen"] .filz::before{content:"❦"}
+html[data-stil="buben"] .filz::before{content:"⚔"}
+html[data-stil="buben"] .filz{background:repeating-linear-gradient(135deg,#1c2430 0 18px,#161d27 18px 36px),linear-gradient(165deg,var(--filz1),var(--filz3));border-color:#ff6a3d99}
+html[data-stil="maedchen"] .filz{border-color:#e6b39c99}
+.haende{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:0}
+.hand{min-width:0;display:flex;flex-direction:column;gap:5px;padding:7px 8px;border:1px solid color-mix(in srgb,var(--gold) 28%,transparent);border-radius:var(--radius);background:color-mix(in srgb,#000 20%,transparent);overflow:hidden}
+.hand.gewinnt{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 18px color-mix(in srgb,var(--gold) 28%,transparent)}
+.handkopf{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.wer{color:var(--gold2);font-size:13px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.04em}
+.punkte{color:var(--gold2);font-size:17px;font-weight:800;white-space:nowrap}
+.karten{display:flex;gap:6px;flex-wrap:wrap;min-height:74px;align-items:center}
+.karte{
+  position:relative;display:flex;flex:0 0 auto;flex-direction:column;justify-content:space-between;
+  width:clamp(48px,6.4vw,62px);aspect-ratio:5/7;padding:4px 5px;border:1px solid var(--card-edge);border-radius:8px;
+  background:linear-gradient(155deg,var(--card-bg),var(--card-bg2));color:var(--card-text);
+  box-shadow:0 3px 8px var(--shadow);user-select:none;font-weight:800;line-height:1;
+}
+.karte.rot{color:var(--card-red)}
+.karte .ecke{display:flex;flex-direction:column;align-items:center;font-size:clamp(10px,1.6vw,13px);letter-spacing:-.02em}
+.karte .ecke small{font-size:.85em;margin-top:-1px}
+.karte .ecke.unten{align-self:flex-end;transform:rotate(180deg)}
+.karte .mitte{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(20px,3.2vw,28px);opacity:.92}
+.karte.leer{background:color-mix(in srgb,#fff 5%,transparent);border:1px dashed color-mix(in srgb,var(--gold) 34%,transparent);box-shadow:none;color:var(--muted);font-size:20px;font-weight:400;align-items:center;justify-content:center}
+.handInfo{font-size:11px;line-height:1.35;color:var(--muted);min-height:16px}
+.handInfo b{color:var(--gold2)}
+.bedien{flex:0 0 auto;display:flex;flex-direction:column;gap:5px;padding:7px 8px;border:1px solid var(--line);border-radius:var(--radius);background:color-mix(in srgb,var(--panel) 92%,transparent)}
+html[data-stil="maedchen"] .bedien{background:#230d1c;border-color:#5c2a43}
+html[data-stil="buben"] .bedien{background:#10141a;border-color:#303a46}
+.zeile{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.zeile.mitte{justify-content:center}
+.einsatzZeile{display:flex;flex-direction:column;gap:5px}
+.setzKopf{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+.setzKopf select{font-size:11.5px;padding:3px 6px}
+.ziele{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ziel{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 6px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px}
+.ziel b{font-size:13px;line-height:1.15}
+.ziel small{font-size:10px;color:var(--muted)}
+.ziel.aktiv{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--panel2))}
+.ziel.aktiv b{color:var(--gold2)}
+.ziel[data-ziel="spieler"].aktiv{border-color:#6fd3ff;box-shadow:inset 0 0 0 1px #6fd3ff}
+.ziel[data-ziel="bank"].aktiv{border-color:#ffb36b;box-shadow:inset 0 0 0 1px #ffb36b}
+.ziel[data-ziel="unentschieden"].aktiv{border-color:#9be7a8;box-shadow:inset 0 0 0 1px #9be7a8}
+.chips{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.chips button{flex:0 1 auto}
+.note{margin:0;font-size:11.5px;line-height:1.35;color:var(--muted);min-height:16px}
+.note.meldung{color:var(--gold2);font-weight:600;border-left:3px solid var(--gold2);padding-left:8px}
+.fehler{color:var(--warn);font-size:11.5px;line-height:1.3;margin:0;min-height:15px}
+
+/* ------------------------------------------------------- Spielverlauf */
+.verlaufPanel{border:1px solid var(--line);border-radius:var(--radius);background:color-mix(in srgb,var(--panel) 88%,transparent);padding:6px 9px;display:flex;flex-direction:column;gap:4px}
+.verlaufKopf{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11.5px;color:var(--gold2)}
+.verlaufKopf span{font-size:10.5px;color:var(--muted)}
+.verlaufListe{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:2px;max-height:92px;overflow:auto}
+.verlaufListe li{font-size:11.5px;line-height:1.35;color:var(--text)}
+.verlaufListe li:last-child{color:var(--gold2);font-weight:600}
+.historieBox{border-top:1px solid color-mix(in srgb,var(--line) 65%,transparent);padding-top:4px;display:flex;flex-direction:column;gap:3px}
+.historieTitel{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.historieListe{display:flex;gap:4px;flex-wrap:wrap}
+.historieChip{display:inline-flex;gap:4px;align-items:baseline;padding:2px 7px;border:1px solid var(--line);border-radius:999px;font-size:10.5px;background:var(--panel2);color:var(--muted)}
+.historieChip b{color:var(--gold2)}
+.historieChip.siegS b{color:#7fd6ff}
+.historieChip.siegB b{color:#ffb36b}
+.historieChip.siegU b{color:#9be7a8}
 
 /* ------------------------------------------------------------- Wertung */
-.wertung{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px;padding:9px 10px;border:1px solid var(--line);border-radius:var(--radius);background:color-mix(in srgb,var(--panel) 92%,transparent);overflow:auto}
-html[data-stil="maedchen"] .wertung{background:#fff6fa;border-color:#ef7aa8}
-html[data-stil="buben"] .wertung{background:#111316;border-color:#23262c}
-.wertung h2{margin:0;font-size:15px;color:var(--gold2);font-weight:500;letter-spacing:.05em}
-.wertung .summary{font-size:11.5px;color:var(--muted)}
-.ergebnis{padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
+.wertung{flex:0 0 auto;display:flex;flex-direction:column;gap:6px;padding:9px 10px;border:1px solid var(--gold);border-radius:var(--radius);background:color-mix(in srgb,var(--panel) 94%,transparent);box-shadow:0 6px 18px var(--shadow)}
+html[data-stil="maedchen"] .wertung{background:#230d1c;border-color:#e6b39c}
+html[data-stil="buben"] .wertung{background:#11151b;border-color:#ff6a3d}
+.wertungTitel{margin:0;font-size:15px;color:var(--gold2);font-weight:600;letter-spacing:.05em}
+.wertung .summary{font-size:12px;line-height:1.4;color:var(--text)}
+.wertung .summary b{color:var(--gold2)}
+.ergebnis{padding:5px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
 .ergebnis:last-of-type{border-bottom:none}
 .ergebnis .kopf{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
 .ergebnis .name{color:var(--gold2);font-size:12.5px}
-.ergebnis .wert{font-size:12.5px}
+.ergebnis .wert{font-size:12.5px;font-weight:700}
 .ergebnis .ausgang{font-size:10.5px;color:var(--muted)}
 .plus{color:var(--ok)}
 .minus{color:var(--warn)}
@@ -203,8 +263,8 @@ html[data-stil="buben"] .wertung{background:#111316;border-color:#23262c}
 
 /* ------------------------------------------------------------- Dialog */
 .schleier{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:14px;background:#040b09cc;backdrop-filter:blur(3px)}
-html[data-stil="maedchen"] .schleier{background:#fff6fad9}
-.dialog{width:min(520px,100%);max-height:88dvh;overflow:auto;padding:15px 16px;border:1px solid var(--gold);border-radius:13px;background:var(--panel);box-shadow:0 18px 50px var(--shadow)}
+html[data-stil="maedchen"] .schleier{background:#140611dd}
+.dialog{width:min(540px,100%);max-height:88dvh;overflow:auto;padding:15px 16px;border:1px solid var(--gold);border-radius:13px;background:var(--panel);box-shadow:0 18px 50px var(--shadow)}
 .dialog h2{margin:0 0 7px;color:var(--gold2);font-size:19px;letter-spacing:.04em}
 .dialog p,.dialog li{font-size:12.5px;line-height:1.45;color:var(--text)}
 .dialog p{margin:0 0 8px}
@@ -218,27 +278,32 @@ html[data-stil="maedchen"] .schleier{background:#fff6fad9}
 @media(max-width:760px){
   body{padding:4px}
   #app{padding:6px;border-radius:11px}
+  .startFlaeche{padding-left:2px;padding-right:2px}
   .hero{grid-template-columns:minmax(0,1fr)}
   .schmuck{display:none}
-  .hero h1{font-size:clamp(36px,13vw,60px)}
+  .hero h1{font-size:clamp(36px,13vw,58px)}
   .unter{font-size:12px}
   .marke small{display:none}
   .infos li:nth-child(3){display:none}
-  .auswahl{gap:5px}
+  .optionen{gap:5px}
   .block{padding:5px 6px}
   .modus{padding:6px 7px;gap:6px}
   .modus .symbol{width:26px;height:26px;font-size:11px}
   .modus b{font-size:11.5px}
   .modus small{font-size:9.5px}
   .haende{grid-template-columns:1fr;gap:5px}
-  .karte{width:clamp(38px,11vw,48px);min-height:0}
-  .karten{min-height:58px}
-  .sitz{min-width:86px}
+  .karte{width:clamp(46px,13vw,58px)}
+  .karten{min-height:66px}
+  .sitz{min-width:88px}
   .spielbereich{gap:4px}
+  .filz{padding:6px;border-radius:12px}
   .hand{padding:6px}
   .bedien{padding:6px}
   .chips button{font-size:11.5px;padding:6px 9px}
+  .ziel{padding:7px 4px}
+  .ziel b{font-size:11.5px}
   .onlineLeiste{font-size:11px}
+  .verlaufListe{max-height:78px}
 }
 @media(max-width:380px){
   body{padding:3px}
@@ -250,8 +315,10 @@ html[data-stil="maedchen"] .schleier{background:#fff6fad9}
   .modus small{display:none}
   .startgross{font-size:13px;padding:9px 10px}
   .fussnote{display:none}
-  .karte{width:42px}
-  .sitz{min-width:78px}
+  .karte{width:44px}
+  .sitz{min-width:80px}
+  .ziel b{font-size:10.5px}
+  .ziel small{font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important;scroll-behavior:auto!important}

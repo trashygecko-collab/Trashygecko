@@ -1,20 +1,18 @@
 package main
 
 /* ===========================================================================
-   BOT FÜR BACCARA
+   BOT FÜR BACCARA (Punto Banco)
 
-   Am Tisch sitzt der Mensch auf Platz 0, der Bot auf Platz 1. Jede Bot-Aktion
-   läuft durch baccaraAktion – dieselbe Prüfung wie ein menschlicher Klick.
-   Der Bot legt zuerst die Bank, setzt als Ponte gegen eine fremde Bank, gibt
-   die Karten erst, wenn alle gesetzt haben, und entscheidet bei fünf Punkten
-   selbst.
+   Der Bot sitzt an einem Tisch und setzt pro Runde auf genau ein Ziel
+   (Spieler, Bank oder Unentschieden). Jede Bot-Aktion läuft durch
+   baccaraAktion – dieselbe Prüfung wie ein menschlicher Klick. Nach der
+   Abrechnung wartet der Bot auf den Menschen; er startet nie selbst eine neue
+   Runde.
 
    Stufen:
-     leicht  – legt die kleinste Bank und setzt zufällig hoch (bis zur
-               Abdeckung).
-     mittel  – legt 15 % der Kasse und setzt 10–40 Cent.
-     schwer  – legt ein Viertel der Kasse und setzt als Ponte immer nur den
-               kleinsten Betrag, weil die Bank den Vorteil hat.
+     leicht  – setzt zufällig auf alle drei Ziele, Betrag zufällig bis 2 €.
+     mittel  – setzt 10–40 Cent auf Spieler oder Bank.
+     schwer  – setzt 10–30 Cent, bevorzugt die Bank (1:1 minus 5 % Provision).
    =========================================================================== */
 
 import (
@@ -30,82 +28,40 @@ func baccaraBotSitz(g *BaccaraGame) int {
 	return baccaraSitz(g, g.Bots[0])
 }
 
-// baccaraAlleGesetzt: Alle, die setzen können, haben gesetzt – oder die Bank
-// ist voll abgedeckt, dann kann niemand mehr.
-func baccaraAlleGesetzt(g *BaccaraGame) bool {
-	if baccaraBelegt(g) <= 0 {
-		return false
-	}
-	if g.Bank-baccaraBelegt(g) < baccaraSchritt {
-		return true
-	}
-	for i := range g.Spieler {
-		if i == g.BankSitz {
-			continue
-		}
-		p := &g.Spieler[i]
-		if p.Status == "pleite" || p.Kasse < baccaraSchritt {
-			continue
-		}
-		if p.Einsatz <= 0 {
-			return false
-		}
-	}
-	return true
-}
-
-// baccaraBotAuftrag sagt, was der Bot jetzt tun soll.
-func baccaraBotAuftrag(g *BaccaraGame) (string, int, bool) {
+// baccaraBotAuftrag sagt, was der Bot jetzt tun soll: Aktion, Ziel, Betrag.
+func baccaraBotAuftrag(g *BaccaraGame) (string, string, int, bool) {
 	sitz := baccaraBotSitz(g)
 	if sitz < 0 {
-		return "", 0, false
+		return "", "", 0, false
 	}
-	switch g.Status {
-	case "bank":
-		if g.BankSitz == sitz {
-			if betrag := baccaraBotBank(g, sitz); betrag > 0 {
-				return "bank", betrag, true
-			}
-		}
-
-	case "setzen":
-		if g.BankSitz == sitz {
-			if baccaraAlleGesetzt(g) {
-				return "geben", 0, true
-			}
-			return "", 0, false
-		}
-		p := &g.Spieler[sitz]
-		if p.Status == "pleite" || p.Einsatz > 0 || p.Kasse < baccaraSchritt {
-			return "", 0, false
-		}
-		if g.Bank-baccaraBelegt(g) < baccaraSchritt {
-			return "", 0, false
-		}
-		if betrag := baccaraBotEinsatz(g, sitz); betrag > 0 {
-			return "setzen", betrag, true
-		}
-
-	case "zug":
-		if g.Zug == sitz {
-			if baccaraBotZiehen(g.BotStufe) {
-				return "karte", 0, true
-			}
-			return "stehen", 0, true
-		}
-
-	case "runde":
-		// Nach der Abrechnung wartet der Bot auf einen Menschen: Die nächste
-		// Runde (oder die neue Bank) kommt erst auf Klick.
-		return "", 0, false
+	if g.Status != "setzen" {
+		return "", "", 0, false
 	}
-	return "", 0, false
+	p := &g.Spieler[sitz]
+	if p.Status == "pleite" || p.Einsatz > 0 || p.Kasse < baccaraSchritt {
+		if g.HostID == p.ID && baccaraAlleGesetzt(g) {
+			return "geben", "", 0, true
+		}
+		return "", "", 0, false
+	}
+	if p.Kasse < baccaraSchritt {
+		return "", "", 0, false
+	}
+	betrag := baccaraBotEinsatz(g, sitz)
+	if betrag < baccaraSchritt {
+		return "", "", 0, false
+	}
+	return "setzen", baccaraBotZiel(g.BotStufe), betrag, true
 }
 
 // baccaraBotTreiben lässt den Bot nach der Denkpause handeln.
 func baccaraBotTreiben(room *Room, jetzt time.Time) bool {
+	if room == nil || room.Baccara == nil {
+		return false
+	}
 	g := room.Baccara
-	if _, _, ok := baccaraBotAuftrag(g); !ok {
+	if _, _, _, ok := baccaraBotAuftrag(g); !ok {
+		g.BotFrist = time.Time{}
 		return false
 	}
 	if g.BotFrist.IsZero() {
@@ -122,54 +78,39 @@ func baccaraBotTreiben(room *Room, jetzt time.Time) bool {
 // baccaraBotSchritt führt genau eine Bot-Aktion aus.
 func baccaraBotSchritt(room *Room) bool {
 	g := room.Baccara
-	aktion, betrag, ok := baccaraBotAuftrag(g)
+	aktion, ziel, betrag, ok := baccaraBotAuftrag(g)
 	if !ok {
 		return false
 	}
 	sitz := baccaraBotSitz(g)
-	if _, meldung := baccaraAktion(room, g.Spieler[sitz].ID, aktion, betrag); meldung != "" {
+	if _, meldung := baccaraAktion(room, g.Spieler[sitz].ID, aktion, betrag, ziel); meldung != "" {
 		return false
 	}
 	return true
 }
 
-// baccaraBotBank wählt den Betrag, den der Bot als Bank auf den Tisch legt.
-func baccaraBotBank(g *BaccaraGame, sitz int) int {
-	kasse := (g.Spieler[sitz].Kasse / baccaraSchritt) * baccaraSchritt
-	betrag := baccaraBankMin
-	switch botStufe(g.BotStufe) {
-	case botMittel:
-		betrag = kasse * 3 / 20
-	case botSchwer:
-		betrag = kasse / 4
-	}
-	if betrag < baccaraBankMin {
-		betrag = baccaraBankMin
-	}
-	if betrag > kasse {
-		betrag = kasse
-	}
-	return (betrag / baccaraSchritt) * baccaraSchritt
-}
-
-// baccaraBotEinsatz wählt den Einsatz als Ponte.
+// baccaraBotEinsatz wählt den Betrag für die Wette.
 func baccaraBotEinsatz(g *BaccaraGame, sitz int) int {
 	kasse := g.Spieler[sitz].Kasse
-	frei := g.Bank - baccaraBelegt(g)
-	hoechstens := kasse
-	if frei < hoechstens {
-		hoechstens = frei
-	}
-	hoechstens = (hoechstens / baccaraSchritt) * baccaraSchritt
+	hoechstens := (kasse / baccaraSchritt) * baccaraSchritt
 	if hoechstens < baccaraSchritt {
 		return 0
 	}
 	betrag := baccaraSchritt
 	switch botStufe(g.BotStufe) {
 	case botLeicht:
-		betrag = (1 + rand.Intn(hoechstens/baccaraSchritt)) * baccaraSchritt
+		grenze := hoechstens / baccaraSchritt
+		if grenze > 20 {
+			grenze = 20
+		}
+		if grenze < 1 {
+			grenze = 1
+		}
+		betrag = (1 + rand.Intn(grenze)) * baccaraSchritt
 	case botMittel:
 		betrag = (1 + rand.Intn(4)) * baccaraSchritt
+	case botSchwer:
+		betrag = (1 + rand.Intn(3)) * baccaraSchritt
 	}
 	if betrag > hoechstens {
 		betrag = hoechstens
@@ -177,12 +118,20 @@ func baccaraBotEinsatz(g *BaccaraGame, sitz int) int {
 	return betrag
 }
 
-// baccaraBotZiehen entscheidet bei fünf Punkten: Karte oder stehen bleiben.
-// Leicht würfelt, mittel und schwer ziehen – fünf verliert zu oft gegen sechs
-// und sieben, und nur die dritte Karte bringt noch sechs bis neun Punkte.
-func baccaraBotZiehen(stufe string) bool {
-	if botStufe(stufe) == botLeicht {
-		return rand.Intn(2) == 0
+// baccaraBotZiel wählt das Wettziel.
+func baccaraBotZiel(stufe string) string {
+	switch botStufe(stufe) {
+	case botLeicht:
+		return []string{"spieler", "bank", "unentschieden"}[rand.Intn(3)]
+	case botMittel:
+		if rand.Intn(2) == 0 {
+			return "spieler"
+		}
+		return "bank"
+	default:
+		if rand.Intn(10) < 6 {
+			return "bank"
+		}
+		return "spieler"
 	}
-	return true
 }
