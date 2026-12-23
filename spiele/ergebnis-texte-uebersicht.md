@@ -82,7 +82,6 @@ Weitere Würfelspiele mit eigenem Ende:
 | Spiel | Hook | Ergebnis |
 | --- | --- | --- |
 | uno | `s.status === "finished"` | eigener Platz gegen `s.winner` |
-| baccara | `zeichneWertung()` bei `status === "ende"` | eigenes Netto |
 | siebzehn | `zeichneWertung()` bei `status === "ende"` | eigenes Netto |
 | cabo | `zeichneWertung()` bei `status === "ende"` | Mensch gegen Bot / Mehrspieler |
 | arschloch | `endRound()` | Runde vorbei |

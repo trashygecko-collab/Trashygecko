@@ -62,7 +62,6 @@ var spielFeld = map[string]string{
 	"backgammon":       "Backgammon",
 	"maumau":           "MauMau",
 	"siebzehn":         "Siebzehn",
-	"baccara":          "Baccara",
 	"schiffe":          "Schiffe",
 	"pong":             "Pong",
 	"geckovolley":      "GeckoVolley",

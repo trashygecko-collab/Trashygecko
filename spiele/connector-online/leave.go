@@ -648,14 +648,6 @@ func (r *Room) partien() []partie {
 				return nil
 			},
 			func() { r.Siebzehn = nil }),
-		ohneSitz("Baccara",
-			func() []string {
-				if g := r.Baccara; g != nil {
-					return idsVon(g.Spieler, func(p BaccaraSpieler) string { return p.ID })
-				}
-				return nil
-			},
-			func() { r.Baccara = nil }),
 		ohneSitz("Tron",
 			func() []string {
 				if g := r.Tron; g != nil {
@@ -1378,11 +1370,6 @@ func (r *Room) aktivesSpiel(id string) string {
 			return s
 		}
 	}
-	if g := r.Baccara; g != nil {
-		if s := fuerSitz("baccara", g.Status, idsVon(g.Spieler, func(p BaccaraSpieler) string { return p.ID })); s != "" {
-			return s
-		}
-	}
 	if g := r.Tron; g != nil {
 		if s := fuerSitz("tron", g.Status, idsVon(g.Spieler, func(p TronSpieler) string { return p.ID })); s != "" {
 			return s
@@ -1627,12 +1614,6 @@ func (r *Room) playerInGame(id string) bool {
 	// „nicht im Spiel“ und schickte den Spieler nach wenigen Sekunden
 	// zurück in den Raum, obwohl er noch am Tisch sitzt.
 	sitzliste := []func() []string{
-		func() []string {
-			if g := r.Baccara; g != nil {
-				return idsVon(g.Spieler, func(p BaccaraSpieler) string { return p.ID })
-			}
-			return nil
-		},
 		func() []string {
 			if g := r.Poker; g != nil {
 				return idsVon(g.Spieler, func(p PokerSpieler) string { return p.ID })

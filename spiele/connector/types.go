@@ -300,7 +300,6 @@ type Room struct {
 	Uno             *UnoGame
 	Poker           *PokerGame
 	Siebzehn        *SiebzehnGame
-	Baccara         *BaccaraGame
 	Schiffe         *SchiffeGame
 	Pong            *PongGame        // Pong (Online-Duell)
 	GeckoVolley     *GeckoVolleyGame // Gecko Volley (Online-Duell)

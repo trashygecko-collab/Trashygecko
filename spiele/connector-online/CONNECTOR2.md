@@ -121,7 +121,7 @@ sich Profil, Eintritt und Spielerzahlen und stellt bereit:
 - `ohneStand()` – was die Statuszeile zeigt, solange im Raum keine Partie des
   Spiels liegt; liefert `{text, knoepfe}` (Halma, Domino, Gänsespiel,
   Schiffe, Chicago, Kniffel und Ship Captain Crew bieten dort „Partie
-  eröffnen“ an, Cabo, Baccara, 17 und 4, Sechsundsechzig, Uno, Poker,
+  eröffnen“ an, Cabo, 17 und 4, Sechsundsechzig, Uno, Poker,
   Schwimmen, Skyjo und Mau Mau „Tisch eröffnen“) und ersetzt die frühere
   Sonderzeile je Spiel. Antwortet die Abfrage mit 404, gilt das als „keine
   Partie im Raum“ – der Leerzustand erscheint statt eines Platzhalters.
@@ -196,7 +196,6 @@ selbst an (Zwei-Client-Läufe, siehe Abschnitt 10).
 | `poker` | tisch | runde | 2–6 | 200/200/200 | trägt |
 | `cabo` | tisch | runde | 2–4 | 200/200/200 | trägt |
 | `siebzehn` | tisch | runde | 2–6 | 200/200/200 | trägt |
-| `baccara` | tisch | runde | 2–6 | 200/200/200 | trägt |
 | `sechsundsechzig` | tisch | runde | 2–2 | 200/200/200 | trägt |
 | `tictactoe` | einladung | runde | 2–2 | 400/400/400 | eigene Einladung (invite/accept) |
 | `viergewinnt` | einladung | runde | 2–2 | 400/400/400 | eigene Einladung (invite/accept) |
@@ -288,7 +287,6 @@ selbst an (Zwei-Client-Läufe, siehe Abschnitt 10).
 | Shipcrew | runde | Einladung → Auto-Start, Wurf über den Knopf, gleicher Stand (Zug und Würfe) in beiden Rahmen, Statuszeile, Neuladen | 11 Prüfungen grün |
 | Chicago, Kniffel, Shipcrew (leerer Raum) | runde | keine Partie: „noch keine Runde im Raum“ + „Partie eröffnen“ → Lobby mit 1 von 6 Plätzen und Bereit | je 5 Prüfungen grün |
 | Cabo | runde | Einladung → Auto-Start, Startphase „zwei Karten anschauen“ über die Brücke, Ziehen und Abwerfen auf dem Server, Zugwechsel, gleiche Hände in beiden Rahmen, Statuszeile, Neuladen | 12 Prüfungen grün |
-| Baccara | runde | Einladung → Auto-Start mit Bank, Bank legen und Einsatz über die Brücke, Karten geben, gleicher Stand (Punkte, Runde) in beiden Rahmen, Statuszeile, Neuladen | 12 Prüfungen grün |
 | 17 und 4 | runde | Einladung → Auto-Start mit Bank, Bank und Einsatz über die Brücke, Karten geben, Ziehen auf dem Server, gleicher Stand in beiden Rahmen, Statuszeile, Neuladen | 13 Prüfungen grün |
 | Sechsundsechzig | runde | Einladung → Auto-Start, Karte über die Brücke gespielt, Tisch in beiden Rahmen gleich, Statuszeile mit Augen, Neuladen | 11 Prüfungen grün |
 | Uno | runde | Einladung → Auto-Start, Ziehen über das eine Ereignis `uno:aktion` (dynamische Zuordnung), Handkarten auf dem Server, gleicher Stand in beiden Rahmen, Statuszeile, Neuladen | 8 Prüfungen grün |
@@ -304,12 +302,12 @@ selbst an (Zwei-Client-Läufe, siehe Abschnitt 10).
 | Mau Mau | runde | „Tisch eröffnen“ am leeren Tisch, Beitritt, Start, 38–85 Kartenzüge (ziehen, legen, behalten, Farbwahl), Zugwechsel, Spielende mit Sieger, neue Runde per `maumau:reset`, Rahmen-Wiedereintritt | 17 Prüfungen grün |
 | Mastermind | runde | Einladung über die Spiel-API → „Einladung annehmen“/„Ablehnen“ der Lobby, Rateversuche beider Seiten bis zum Ende (24), gleiche Reihen in beiden Rahmen, Spielende, neue Runde per `mastermind:neu` | 14 Prüfungen grün |
 | Reversi | runde | Einladung über die Spiel-API → Lobby-Knopf, vollständige Partie über das Brett (60 Züge) bis zum Ergebnis, gleiches Brett in beiden Rahmen, Spielende, neue Runde per `reversi:neu` | 14 Prüfungen grün |
-| Cabo, Baccara, 17 und 4, Sechsundsechzig (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Startknopf | je 6 Prüfungen grün |
+| Cabo, 17 und 4, Sechsundsechzig (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Startknopf | je 6 Prüfungen grün |
 | Uno, Poker, Schwimmen, Skyjo (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Lobby-Knopf (Skyjo über 404) | je 6 Prüfungen grün |
 
 **Nur gemessen (ein Eintrittslauf je Spiel, keine Partie gespielt):** 24 der
-63 Spiele – Statuscodes und Zustand, kein Spielzug. Für diese 24 fehlt ein
-ausreichender Zwei-Client-Test; 39 Spiele haben einen, davon 4 bis zum
+62 Spiele – Statuscodes und Zustand, kein Spielzug. Für diese 24 fehlt ein
+ausreichender Zwei-Client-Test; 38 Spiele haben einen, davon 4 bis zum
 Spielende. Kein Spiel ist offline.
 
 **Nur statisch geprüft:** die Fensterschnittstellen der Spiele, die noch keine
@@ -326,7 +324,7 @@ im Browser gespielt).
    `TGBruecke.anmelden` umstellen – der Eintritt ist schon vereinheitlicht,
    die Status- und Knopf-Logik noch nicht. Umgestellt sind Pig, 10.000,
    Tic Tac Toe, Vier gewinnt, Memory, Mühle, Dame, Halma, Domino,
-   Gänsespiel, Schiffe, Chicago, Kniffel, Ship Captain Crew, Cabo, Baccara,
+   Gänsespiel, Schiffe, Chicago, Kniffel, Ship Captain Crew, Cabo,
    17 und 4, Sechsundsechzig, Uno, Poker, Schwimmen, Skyjo, Lügen Mäxchen,
    Arschloch, Doodle Jump, Backgammon, Go, Bingo, Mau Mau, Mastermind und
    Reversi.
@@ -376,10 +374,10 @@ im Browser gespielt).
   Hold the Line, Mastermind, Halma, Labyrinth, Schach, Schiffe versenken.
   Messhinweis: Brettspielseiten reihen einen Klick hinter ihre laufende Abfrage;
   ohne 10 s Wartezeit wird ein Treffer als Fehlschlag gewertet.
-- Ein `/api/vertrag`-Ruf liefert alle 63 Verträge (einmal je Seite, ~14 KB).
-- 31 Spiele laufen über `TGBruecke` (Pig, 10.000, Tic Tac Toe, Vier gewinnt,
+- Ein `/api/vertrag`-Ruf liefert alle 62 Verträge (einmal je Seite, ~14 KB).
+- 30 Spiele laufen über `TGBruecke` (Pig, 10.000, Tic Tac Toe, Vier gewinnt,
   Memory, Mühle, Dame, Halma, Domino, Gänsespiel, Schiffe, Chicago, Kniffel,
-  Ship Captain Crew, Cabo, Baccara, 17 und 4, Sechsundsechzig, Uno, Poker,
+  Ship Captain Crew, Cabo, 17 und 4, Sechsundsechzig, Uno, Poker,
   Schwimmen, Skyjo, Lügen Mäxchen, Arschloch, Doodle Jump, Backgammon, Go,
   Bingo, Mau Mau, Mastermind, Reversi), 4 alte Einzelbrücken stehen noch in
   `connector.html` (labyrinth, malen, quizshow, schach), 28 sind Sonderwege

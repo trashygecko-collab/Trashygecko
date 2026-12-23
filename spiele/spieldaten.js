@@ -38,7 +38,6 @@ window.TGSpieldaten = (function () {
  var SPIELE = [
     /* --- Kartenspiele -------------------------------------------------- */
     ["Arschloch", "kartenspiele/arschloch/arschloch.html", "karten", "solo computer"],
-    ["Baccara", "kartenspiele/baccara/baccara.html", "karten", "lokal computer", "baccarat"],
     ["Cabo", "kartenspiele/cabo/cabo.html", "karten", "lokal computer"],
     ["Mau Mau", "kartenspiele/maumau/maumau.html", "karten", "solo computer", "maumau"],
     ["Poker", "kartenspiele/poker/poker.html", "karten", "solo lokal zwei computer", "texas holdem strip"],
@@ -162,7 +161,6 @@ window.TGSpieldaten = (function () {
  var TEXTE = {
     "gecko-wars/index.html": "Rundenbasierte Artillerie: Winkel, Kraft und Gelände im Duell der Geckos.",
     "kartenspiele/arschloch/arschloch.html": "Karten abwerfen und am Ende die Plätze tauschen.",
-    "kartenspiele/baccara/baccara.html": "Auf Spieler, Bank oder Unentschieden setzen – näher an neun gewinnt.",
     "kartenspiele/cabo/cabo.html": "Vier verdeckte Karten tauschen und möglichst niedrig bleiben.",
     "kartenspiele/maumau/maumau.html": "Farbe oder Zahl bedienen, sieben ziehen, Mau sagen.",
     "kartenspiele/poker/poker.html": "Texas Hold'em klassisch oder als Strip-Poker – gegen Bots oder online.",

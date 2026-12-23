@@ -10,10 +10,10 @@ klickt blind Kandidaten (Felder, Knöpfe, Leinwandpunkte) durch. Trifft er das
 falsche Feld, ist das kein Fehler des Spiels. Nur Zeilen ohne Start oder mit
 HTTP-Fehler sind sichere Befunde.
 
-## Aktion erreicht den Server, beide Clients gleich (33)
+## Aktion erreicht den Server, beide Clients gleich (32)
 
 go, kaesekaestche, kniffel, schlangen, siebzehn, tictactoe, viergewinnt,
-baccara, backgammon, bubble, chicago, dame, der-turm, eins-bis-sechzehn,
+backgammon, bubble, chicago, dame, der-turm, eins-bis-sechzehn,
 fenster, gaensespiel, geckovolley, kalaha, maexchen, muehle, pig, rentmeister,
 reversi, shipcrew, streichhoelzer, tetris, teure-sieben, tron,
 unter-oder-ueber, wuerfelpoker, zehntausend, einsxeins, geckoreborn

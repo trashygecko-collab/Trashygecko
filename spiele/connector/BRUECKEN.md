@@ -109,7 +109,6 @@ Ereignisse.
 | Kniffel | `window.Kniffel` | `BRUECKE_KNIFFEL` | **ja** (8.12.2026) |
 | Ship Captain Crew | `window.ShipCaptainCrew` | `BRUECKE_SHIPCREW` | **ja** (8.12.2026) |
 | Cabo | `window.Cabo` | `BRUECKE_CABO` | **ja** (8.12.2026) |
-| Baccara | `window.Baccara` | `BRUECKE_BACCARA` | **ja** (8.12.2026) |
 | 17 und 4 | `window.Siebzehn` | `BRUECKE_SIEBZEHN` | **ja** (8.12.2026) |
 | Sechsundsechzig | `window.Sechsundsechzig` | `BRUECKE_SECHSUNDSECHZIG` | **ja** (8.12.2026) |
 | Uno | `window.Uno` | `BRUECKE_UNO` | **ja** (8.12.2026) |
@@ -190,8 +189,8 @@ Dieselbe Schnittstelle bringen die fünf älteren Würfelspiele in
 unter dem Namen `Pick`. Sie stehen seit dem 8.12.2026 ebenfalls als
 `fensterApi` im Register und starten nach einer Einladung ohne Lobby-Klick.
 
-Dasselbe gilt für die zehn Kartenspiele in `kartenspiele/` (Skyjo, MauMau,
-Uno, Schwimmen, Arschloch, Poker, Cabo, Siebzehn, Baccara, Sechsundsechzig).
+Dasselbe gilt für die neun Kartenspiele in `kartenspiele/` (Skyjo, MauMau,
+Uno, Schwimmen, Arschloch, Poker, Cabo, Siebzehn, Sechsundsechzig).
 Arschloch verlangt für den Start drei Plätze; seine Seite schaltet sich seit
 dem 8.12.2026 auch über `?room=&id=` selbst auf online, ohne Aufruf von außen.
 
@@ -266,11 +265,11 @@ Browsern gegen den lokalen Server geprüft (Einladung, privater Raum,
 Auto-Start, Zug/Wurf, gleicher Stand in beiden Rahmen, Neuladen):
 Tic Tac Toe 13, Vier gewinnt 11, Memory 13, Mühle 13, Dame 15, Halma 13,
 Domino 16, Gänsespiel 11, Schiffe 13, Chicago 12, Kniffel 11, Shipcrew 11,
-Cabo 12, Baccara 12, 17 und 4 13, Sechsundsechzig 11, Uno 8, Poker 8,
+Cabo 12, 17 und 4 13, Sechsundsechzig 11, Uno 8, Poker 8,
 Schwimmen 8, Skyjo 9, Lügen Mäxchen 9, Arschloch 8, Doodle Jump 8, Backgammon 12, Go 10, Bingo 13,
 Mau Mau 17, Mastermind 14, Reversi 14
 Prüfungen grün, dazu die leeren Räume mit „Partie eröffnen“ (Halma 4, Schiffe 5) bzw.
-„Tisch eröffnen“ (Cabo, Baccara, 17 und 4, Sechsundsechzig, Uno, Poker,
+„Tisch eröffnen“ (Cabo, 17 und 4, Sechsundsechzig, Uno, Poker,
 Schwimmen, Skyjo, Lügen Mäxchen je 6) sowie „Runde eröffnen“ (Arschloch 6,
 Bingo 1) und „Rennen eröffnen“ (Doodle Jump 6). Einzelheiten
 in `CONNECTOR2.md`.

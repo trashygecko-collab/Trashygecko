@@ -150,45 +150,6 @@ func TestAbrechnungSechsundsechzigBleibtStehen(t *testing.T) {
 	}
 }
 
-func TestAbrechnungBaccaraBleibtStehen(t *testing.T) {
-	room := baccTestTisch(t, botMittel)
-	g := room.Baccara
-	for i := 0; i < 4000 && g.Status != "runde" && g.Status != "ende"; i++ {
-		if baccTestBotZug(room) {
-			continue
-		}
-		if baccTestMenschZug(room) {
-			continue
-		}
-		t.Fatalf("Tisch hängt (Status %q)", g.Status)
-	}
-	if g.Status != "runde" {
-		t.Skipf("Partie war nach einer Runde zu Ende (Status %q)", g.Status)
-	}
-
-	runde := g.Runde
-	ergebnisse := len(g.Ergebnisse)
-	kassen := g.Spieler[0].Kasse + g.Spieler[1].Kasse
-	ende := botTakt(time.Now(), func(jetzt time.Time) bool { return baccaraBotTreiben(room, jetzt) })
-	if ende.IsZero() {
-		t.Fatal("Bot hat die nächste Runde selbst gestartet")
-	}
-	if g.Status != "runde" || g.Runde != runde || len(g.Ergebnisse) != ergebnisse {
-		t.Fatalf("Abrechnung verändert: Status %q, Runde %d", g.Status, g.Runde)
-	}
-
-	if nr, meldung := baccaraAktion(room, "mensch", "naechste", 0, ""); nr != 0 {
-		t.Fatalf("Mensch kann nicht weiter: %d %s", nr, meldung)
-	}
-	// Nach dem Klick ist die Abrechnung zu und die nächste Setzrunde beginnt.
-	if g.Status != "setzen" || g.Runde != runde+1 {
-		t.Fatalf("Klick hat die nächste Runde nicht gestartet: Status %q, Runde %d", g.Status, g.Runde)
-	}
-	if g.Spieler[0].Kasse+g.Spieler[1].Kasse != kassen || g.Spieler[0].Kasse < 0 || g.Spieler[1].Kasse < 0 {
-		t.Fatalf("Kassen nach dem Klick verändert: %d/%d statt %d", g.Spieler[0].Kasse, g.Spieler[1].Kasse, kassen)
-	}
-}
-
 func TestAbrechnungSiebzehnBleibtStehen(t *testing.T) {
 	g := siebzehnTestBotTisch(botMittel)
 	for i := 0; i < 40000 && g.Status != "runde" && g.Status != "ende"; i++ {

@@ -291,12 +291,6 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 		return []mpKandidat{k("bank", map[string]any{"betrag": 100}),
 			k("setzen", map[string]any{"betrag": 100}), k("setzen", map[string]any{"betrag": 10}),
 			k("geben", nil)}
-	case "baccara":
-		// Jeder setzt auf Spieler, Bank oder Unentschieden; danach gibt der Gastgeber.
-		return []mpKandidat{k("setzen", map[string]any{"ziel": "spieler", "betrag": 100}),
-			k("setzen", map[string]any{"ziel": "bank", "betrag": 10}),
-			k("setzen", map[string]any{"ziel": "unentschieden", "betrag": 10}),
-			k("geben", nil)}
 	case "sechsundsechzig":
 		// Jede Karte der eigenen Hand ist einen Versuch wert.
 		var out []mpKandidat
