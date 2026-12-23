@@ -216,6 +216,10 @@ button.karte:active:not(.leer){transform:translateY(1px)}
 /* Startblatt */
 #start .blattKarte{width:min(100%,470px)}
 #start .knopf{min-height:42px}
+#soloFeld[hidden],#onlineFeld[hidden],#onlineKnoepfe[hidden]{display:none}
+#onlineFeld .onlineUnter{margin-bottom:6px}
+#onlineStatus{min-height:16px;margin:4px 0 0}
+#onlineKnoepfe{margin-top:10px}
 #drawnAktion{font-size:12px;color:var(--leise);text-align:center;margin-top:2px}
 
 @media (max-width:780px){
@@ -307,7 +311,7 @@ button.karte:active:not(.leer){transform:translateY(1px)}
 }
 </style>
 </head>
-<body>
+<body data-spiel="cabo">
 <div id="app">
   <header id="kopf">
     <button class="regelnBtn" id="hilfe" aria-label="Spielregeln öffnen">? Regeln</button>
@@ -379,15 +383,27 @@ button.karte:active:not(.leer){transform:translateY(1px)}
   <div class="markeCabo">BEZIER GAMES · ZWEITE AUSGABE 2019</div>
   <h1 class="titel">CABO</h1>
   <p class="unter">Vier verdeckte Karten. Zwei kennst du. Weniger ist besser.</p>
-  <label class="feld" for="name">Dein Name</label>
-  <input class="eingabe" id="name" maxlength="14" value="Du" autocomplete="off">
-  <span class="feld">Spieler insgesamt (du + Computer)</span>
-  <div class="wahl" id="wahlSpieler">
-    <button data-n="2">2</button><button data-n="3" class="an">3</button><button data-n="4">4</button>
+  <span class="feld">Modus</span>
+  <div class="wahl" id="wahlModus">
+    <button type="button" data-m="solo" class="an">Einzelspieler</button>
+    <button type="button" data-m="online">Online</button>
   </div>
-  <span class="feld">Schwierigkeit der Computer</span>
-  <div class="wahl" id="wahlStufe">
-    <button data-s="leicht">Leicht</button><button data-s="mittel" class="an">Mittel</button><button data-s="schwer">Schwer</button>
+  <div id="soloFeld">
+    <label class="feld" for="name">Dein Name</label>
+    <input class="eingabe" id="name" maxlength="14" value="Du" autocomplete="off">
+    <span class="feld">Spieler insgesamt (du + Computer)</span>
+    <div class="wahl" id="wahlSpieler">
+      <button type="button" data-n="2">2</button><button type="button" data-n="3" class="an">3</button><button type="button" data-n="4">4</button>
+    </div>
+    <span class="feld">Schwierigkeit der Computer</span>
+    <div class="wahl" id="wahlStufe">
+      <button type="button" data-s="leicht">Leicht</button><button type="button" data-s="mittel" class="an">Mittel</button><button type="button" data-s="schwer">Schwer</button>
+    </div>
+  </div>
+  <div id="onlineFeld" hidden>
+    <p class="unter onlineUnter">Mehrere Menschen in einem Raum, 2 bis 4 Spieler. Der Gastgeber startet, sobald mindestens zwei am Tisch sind. Bots spielen nicht mit.</p>
+    <p class="unter" id="onlineStatus" aria-live="polite"></p>
+    <div class="blattKnoepfe" id="onlineKnoepfe" hidden></div>
   </div>
   <div class="blattKnoepfe">
     <button class="knopf gold" id="los">Spiel starten</button>

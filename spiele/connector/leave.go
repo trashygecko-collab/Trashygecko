@@ -350,6 +350,14 @@ func (r *Room) partien() []partie {
 				return false, false, 0
 			},
 			func() { r.Binokel = nil }),
+		sitz("Cabo",
+			func(id, n string) (bool, bool, int) {
+				if g := r.Cabo; g != nil {
+					return caboRemoveSeat(g, id, n)
+				}
+				return false, false, 0
+			},
+			func() { r.Cabo = nil }),
 		sitz("Gaigel",
 			func(id, n string) (bool, bool, int) {
 				if g := r.Gaigel; g != nil {
@@ -1208,6 +1216,11 @@ func (r *Room) aktivesSpiel(id string) string {
 			return "binokel"
 		}
 	}
+	if g := r.Cabo; g != nil {
+		if g.Status == "active" && g.sitz(id) >= 0 {
+			return "cabo"
+		}
+	}
 	if g := r.Gaigel; g != nil {
 		if g.Status == "active" && g.sitz(id) >= 0 {
 			return "gaigel"
@@ -1584,6 +1597,9 @@ func (r *Room) playerInGame(id string) bool {
 		return true
 	}
 	if g := r.Binokel; g != nil && g.sitz(id) >= 0 {
+		return true
+	}
+	if g := r.Cabo; g != nil && g.sitz(id) >= 0 {
 		return true
 	}
 	if g := r.Gaigel; g != nil && g.sitz(id) >= 0 {

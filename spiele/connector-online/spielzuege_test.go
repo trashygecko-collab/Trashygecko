@@ -305,6 +305,23 @@ func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id str
 		return out
 	case "skyjo":
 		return []mpKandidat{k("reveal", map[string]any{"index": 0}), k("reveal", map[string]any{"index": 1})}
+	case "cabo":
+		if mpText(stand["phase"]) == "anschauen" {
+			for _, h := range mpListe(stand["hand"]) {
+				if leer, _ := mpWert(h, "leer").(bool); leer {
+					continue
+				}
+				if mpWert(h, "wert") != nil {
+					continue
+				}
+				return []mpKandidat{k("anschauen", map[string]any{"pos": mpZahl(mpWert(h, "pos"))})}
+			}
+			return nil
+		}
+		if ok, _ := stand["darfCabo"].(bool); ok {
+			return []mpKandidat{k("cabo", nil)}
+		}
+		return []mpKandidat{k("ziehen", nil)}
 	case "romme":
 		return []mpKandidat{k("ziehen", map[string]any{"quelle": "stapel"})}
 	case "canasta":
@@ -998,6 +1015,21 @@ func mpSichtbar(spiel map[string]any, id, spielID string) map[string]any {
 		delete(kopie, "lines")
 	case "skyjo":
 		// Karten sind Privatsache: eigene vollständig, fremde nur offen.
+		for _, p := range mpListe(kopie["spieler"]) {
+			if m, ok := p.(map[string]any); ok {
+				delete(m, "karten")
+			}
+		}
+	case "cabo":
+		// Eigene Karten, gezogene Karte, Startblick/Ereignis, Zugrechte und
+		// eigener Sitz sind persönlich; fremde Karten und Wissen sind Privatsache.
+		delete(kopie, "sitz")
+		delete(kopie, "meinZug")
+		delete(kopie, "gezogen")
+		delete(kopie, "darfCabo")
+		delete(kopie, "mussTauschen")
+		delete(kopie, "blick")
+		delete(kopie, "ereignis")
 		for _, p := range mpListe(kopie["spieler"]) {
 			if m, ok := p.(map[string]any); ok {
 				delete(m, "karten")

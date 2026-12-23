@@ -66,7 +66,7 @@ async function startMessen(p) {
   return await p.evaluate(() => {
     const b = document.querySelector("#start .blattKarte").getBoundingClientRect();
     const s = document.querySelector("#start .blattKarte");
-    const btns = [...document.querySelectorAll("#start button")].map(e => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, text: e.textContent.trim(), bottom: r.bottom, right: r.right }; });
+    const btns = [...document.querySelectorAll("#start button")].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && e.offsetParent !== null; }).map(e => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, text: e.textContent.trim(), bottom: r.bottom, right: r.right }; });
     return {
       vw: innerWidth, vh: innerHeight, sh: document.documentElement.scrollHeight, sw: document.documentElement.scrollWidth,
       l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height,
@@ -81,22 +81,16 @@ function pruefeStart(label, m) {
   pruefe(label + " Start: Knöpfe im Bild und groß genug", m.btns.every(x => x.bottom <= m.vh + 1 && x.right <= m.vw + 1 && x.w >= 44 && x.h >= 38), JSON.stringify(m.btns.map(x => x.text + "@" + Math.round(x.w) + "x" + Math.round(x.h) + " r" + Math.round(x.right) + " b" + Math.round(x.bottom))));
 }
 
+// Startphase: Karten an ihrem Platz kurz offen, danach wieder verdeckt.
 async function schaueStartkarten(p) {
-  for (let schutz = 0; schutz < 8; schutz++) {
-    if (await p.locator("#blatt").isVisible().catch(() => false)) {
-      const h = (await p.locator("#blatt h2").textContent().catch(() => "")) || "";
-      if (h.trim() === "Deine Karte") { await p.click("#blattZu"); await warte(70); continue; }
-      break;
-    }
+  for (let schutz = 0; schutz < 4; schutz++) {
     const k = p.locator("#meine .karte.platz.waehlbar");
     if (await k.count() === 0) break;
     await k.first().click();
-    await p.waitForSelector("#blatt:not([hidden])", { timeout: 2000 }).catch(() => {});
-    await warte(50);
-    if (!(await p.locator("#blatt").isVisible().catch(() => false))) continue;
-    const h = (await p.locator("#blatt h2").textContent().catch(() => "")) || "";
-    if (h.trim() === "Deine Karte") { await p.click("#blattZu"); await warte(70); }
+    await warte(90);
   }
+  await p.waitForFunction(() => document.querySelectorAll("#meine .karte.platz.offen").length === 0, null, { timeout: 5000 }).catch(() => {});
+  await warte(80);
 }
 
 async function warteAufMich(p, ms = 20000) {
@@ -106,7 +100,7 @@ async function warteAufMich(p, ms = 20000) {
     if (await erg.count() && await erg.first().isVisible().catch(() => false)) return "ergebnis";
     if (await p.locator("#blatt").isVisible().catch(() => false)) {
       const h = ((await p.locator("#blatt h2").textContent().catch(() => "")) || "").trim();
-      if (h === "Deine Karte") { await p.click("#blattZu"); await warte(60); continue; }
+      if (h === "Kein Satz") { await p.click("#blattZu"); await warte(60); continue; }
       return "blatt";
     }
     const hinweis = (await p.locator("#hinweis").textContent().catch(() => "")) || "";
@@ -243,6 +237,19 @@ async function abschnitt(name, fn) {
       try {
         const label = w + "x" + h;
         pruefe(label + ": Start sichtbar", await p.locator("#start").isVisible());
+        pruefe(label + ": zwei Modi", (await p.locator("#wahlModus button").count()) === 2);
+        pruefe(label + ": Einzelspieler ist Standard", (await p.locator("#wahlModus button.an").getAttribute("data-m")) === "solo");
+        pruefe(label + ": Einzelspieler-Felder sichtbar", await p.locator("#soloFeld").isVisible() && !(await p.locator("#onlineFeld").isVisible()));
+        await p.locator('#wahlModus button[data-m="online"]').click();
+        await warte(50);
+        pruefe(label + ": Online-Modus zeigt Online-Feld", await p.locator("#onlineFeld").isVisible() && !(await p.locator("#soloFeld").isVisible()));
+        const onlineText = (await p.locator("#onlineFeld").innerText()) || "";
+        pruefe(label + ": Online-Text nennt Connector und echte Mitspieler", /Connector/.test(onlineText) && /2 bis 4/.test(onlineText) && /Bots spielen nicht mit/.test(onlineText), onlineText);
+        const mOnline = await startMessen(p);
+        pruefeStart(label + " online", mOnline);
+        await p.locator('#wahlModus button[data-m="solo"]').click();
+        await warte(50);
+        pruefe(label + ": zurück zu Einzelspieler", await p.locator("#soloFeld").isVisible() && !(await p.locator("#onlineFeld").isVisible()));
         pruefe(label + ": drei Spielerzahlen", (await p.locator("#wahlSpieler button").count()) === 3);
         pruefe(label + ": drei Stufen", (await p.locator("#wahlStufe button").count()) === 3);
         const m = await startMessen(p);
@@ -277,33 +284,61 @@ async function abschnitt(name, fn) {
       pruefe("390: Kopf zeigt Runde 1", (await p.locator("#kopfStatus").textContent()).includes("Runde 1"));
       await keineVerdecktenWerte(p, "390 Start", 0);
 
-      // Erste Karte ansehen
+      // Startphase: Karte an ihrer normalen Position kurz offen, kein Popup.
+      const rectVon = (nth) => p.locator("#meine .karte.platz").nth(nth).evaluate(e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height }; });
+      const rectVor1 = await rectVon(0);
+      const alleBreiten = await p.locator("#meine .karte.platz").evaluateAll(ns => ns.map(n => n.getBoundingClientRect().width));
       await p.locator("#meine .karte.platz.waehlbar").first().click();
-      await p.waitForSelector("#blatt:not([hidden])", { timeout: 2500 });
-      pruefe("390: Anschau-Blatt offen", await p.locator("#blatt").isVisible());
-      pruefe("390: Anschau-Blatt heißt Deine Karte", ((await p.locator("#blatt h2").textContent()) || "").trim() === "Deine Karte");
-      const wert1 = ((await p.locator("#blatt .modalKarte .karteWert").textContent()) || "").trim();
-      pruefe("390: Anschau-Karte zeigt Wert", /^(?:[0-9]|1[0-3])$/.test(wert1), wert1);
-      const modalAktion = await p.locator("#blatt .modalKarte .karte.offen").count();
-      pruefe("390: Anschau-Karte als offene Karte dargestellt", modalAktion === 1);
-      if (wert1 === "7" || wert1 === "11") info("390 Startkarte 1: " + wert1 + " (Aktion " + (wert1 === "7" ? "PEEK" : "SWAP") + " im Blatt sichtbar)");
-      await schuss(p, "m_anschauen_390");
-      await p.click("#blattZu"); await warte(100);
-      // Nach dem Blick: Karte verdeckt, gemerkt, kein Wert im DOM
+      await p.waitForSelector("#meine .karte.platz.offen", { timeout: 2500 });
+      pruefe("390: Startkarte klappt an ihrem Platz auf", (await p.locator("#meine .karte.platz.offen").count()) === 1);
+      pruefe("390: kein Start-Popup", !(await p.locator("#blatt").isVisible()) && (await p.locator(".modalKarte").count()) === 0 && (await p.evaluate(() => document.fullscreenElement === null)));
       const k1 = p.locator("#meine .karte.platz").nth(0);
-      pruefe("390: Karte nach Blick verdeckt", await k1.evaluate(e => e.classList.contains("verdeckt") && e.classList.contains("bekannt")));
-      pruefe("390: Karte nach Blick ohne .karteWert", (await k1.locator(".karteWert").count()) === 0);
+      const wert1 = ((await k1.locator(".karteWert").textContent()) || "").trim();
+      pruefe("390: Startkarte zeigt Wert", /^(?:[0-9]|1[0-3])$/.test(wert1), wert1);
+      const rectOffen1 = await rectVon(0);
+      const kartenGroessen = await p.locator("#meine .karte.platz").evaluateAll(ns => ns.map(n => { const r = n.getBoundingClientRect(); return { w: r.width, h: r.height }; }));
+      pruefe("390: Startkarte behält Position und Größe beim Aufdecken",
+        Math.abs(rectOffen1.l - rectVor1.l) < 0.6 && Math.abs(rectOffen1.t - rectVor1.t) < 0.6 && Math.abs(rectOffen1.w - rectVor1.w) < 0.6 && Math.abs(rectOffen1.h - rectVor1.h) < 0.6,
+        JSON.stringify({ vor: rectVor1, offen: rectOffen1 }));
+      pruefe("390: Startkarte bleibt in normaler Spielkartengröße",
+        Math.abs(rectOffen1.w - alleBreiten[0]) < 0.6 && kartenGroessen.every(x => Math.abs(x.w - kartenGroessen[0].w) < 0.6 && Math.abs(x.h - kartenGroessen[0].h) < 0.6),
+        JSON.stringify(kartenGroessen));
+      if (wert1 === "7" || wert1 === "11") info("390 Startkarte 1: " + wert1 + " (Aktion " + (wert1 === "7" ? "PEEK" : "SWAP") + " auf der Karte sichtbar)");
+      await schuss(p, "m_anschauen_390");
+      await p.waitForFunction(() => {
+        const k = document.querySelectorAll("#meine .karte.platz")[0];
+        return k && !k.classList.contains("offen") && k.classList.contains("verdeckt") && k.classList.contains("bekannt");
+      }, null, { timeout: 4500 });
+      await warte(60);
+      pruefe("390: Startkarte klappt nach Betrachtungszeit wieder zu", await k1.evaluate(e => e.classList.contains("verdeckt") && e.classList.contains("bekannt") && !e.classList.contains("offen") && !e.querySelector(".karteWert")));
+      const rectZu1 = await rectVon(0);
+      pruefe("390: Startkarte bleibt beim Verdecken an derselben Position",
+        Math.abs(rectZu1.l - rectVor1.l) < 0.6 && Math.abs(rectZu1.t - rectVor1.t) < 0.6 && Math.abs(rectZu1.w - rectVor1.w) < 0.6 && Math.abs(rectZu1.h - rectVor1.h) < 0.6,
+        JSON.stringify({ vor: rectVor1, zu: rectZu1 }));
+      pruefe("390: Startkarte bleibt ohne Popup beim Verdecken", !(await p.locator("#blatt").isVisible()));
       const aria1 = await k1.getAttribute("aria-label");
       pruefe("390: aria nach Blick nur gemerkt", /gemerkt/.test(aria1) && !/offen/.test(aria1), aria1);
       await keineVerdecktenWerte(p, "390 nach Blick 1", 0);
-      // Zweite Karte
-      await p.locator("#meine .karte.platz.waehlbar").first().click();
-      await p.waitForSelector("#blatt:not([hidden])", { timeout: 2500 });
-      const wert2 = ((await p.locator("#blatt .modalKarte .karteWert").textContent()) || "").trim();
-      pruefe("390: zweite Anschau-Karte zeigt Wert", /^(?:[0-9]|1[0-3])$/.test(wert2), wert2);
-      await p.click("#blattZu"); await warte(100);
+      // Zweite Karte: Position im eigenen Feld bleibt gleich (nur die Leiste
+      // bekommt mit der aktiven Phase Knöpfe und der Tisch rückt nach oben).
+      const relVon = (nth) => p.evaluate((i) => {
+        const m = document.querySelector("#meine").getBoundingClientRect();
+        const r = document.querySelectorAll("#meine .karte.platz")[i].getBoundingClientRect();
+        return { dl: r.left - m.left, dt: r.top - m.top, w: r.width, h: r.height };
+      }, nth);
+      const zweitIndex = await p.locator("#meine .karte.platz").evaluateAll(ns => ns.findIndex(n => n.classList.contains("waehlbar")));
+      const relVor2 = await relVon(zweitIndex);
+      await p.locator("#meine .karte.platz").nth(zweitIndex).click();
+      await p.waitForSelector("#meine .karte.platz.offen", { timeout: 2500 });
+      const k2 = p.locator("#meine .karte.platz").nth(zweitIndex);
+      const wert2 = ((await k2.locator(".karteWert").textContent()) || "").trim();
+      pruefe("390: zweite Startkarte zeigt Wert an ihrem Platz", /^(?:[0-9]|1[0-3])$/.test(wert2), wert2);
+      const relOffen2 = await relVon(zweitIndex);
+      pruefe("390: zweite Startkarte ohne Positionswechsel im Feld", Math.abs(relOffen2.dl - relVor2.dl) < 0.6 && Math.abs(relOffen2.dt - relVor2.dt) < 0.6 && Math.abs(relOffen2.w - relVor2.w) < 0.6 && Math.abs(relOffen2.h - relVor2.h) < 0.6, JSON.stringify({ vor: relVor2, offen: relOffen2 }));
+      await p.waitForFunction(() => document.querySelectorAll("#meine .karte.platz.offen").length === 0, null, { timeout: 4500 });
+      await warte(80);
       pruefe("390: zwei Karten gemerkt", (await p.locator("#meine .karte.verdeckt.bekannt").count()) === 2);
-      pruefe("390: keine eigene Karte offen", (await p.locator("#meine .karte.offen").count()) === 0);
+      pruefe("390: keine eigene Karte mehr offen", (await p.locator("#meine .karte.offen").count()) === 0);
       await keineVerdecktenWerte(p, "390 nach zwei Blicken", 0);
       const geg = await p.locator("#gegner .karte").evaluateAll(ns => ns.map(n => ({ wert: !!n.querySelector(".karteWert"), text: n.textContent.replace(/\s+/g, " ").trim() })));
       pruefe("390: Gegnerkarten ohne Wert", geg.every(g => !g.wert), JSON.stringify(geg));

@@ -38,7 +38,7 @@ window.TGSpieldaten = (function () {
  var SPIELE = [
     /* --- Kartenspiele -------------------------------------------------- */
     ["Arschloch", "kartenspiele/arschloch/arschloch.html", "karten", "solo computer"],
-    ["Cabo", "kartenspiele/cabo/cabo.html", "karten", "lokal computer"],
+    ["Cabo", "kartenspiele/cabo/cabo.html", "karten", "solo computer"],
     ["Mau Mau", "kartenspiele/maumau/maumau.html", "karten", "solo computer", "maumau"],
     ["Poker", "kartenspiele/poker/poker.html", "karten", "solo lokal zwei computer", "texas holdem strip"],
     ["Rommé", "kartenspiele/romme/romme.html", "karten", "lokal computer", "romme rummy"],

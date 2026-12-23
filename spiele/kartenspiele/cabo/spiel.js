@@ -1,9 +1,12 @@
-/* Cabo – Bedienung. Eine menschliche Hand (Platz 0), Bots auf den übrigen
-   Plätzen. Alle Regeln liegen in regeln.js; hier nur Anzeige und Eingabe. */
+/* Cabo – Bedienung. Einzelspieler gegen Bots am Gerät oder online mit 2 bis 4
+   Menschen über den Connector. Alle Regeln liegen in regeln.js; online wendet
+   der Server dieselbe Datei an. Hier nur Anzeige, Eingabe und die
+   Schnittstelle 2.0 (window.Cabo). */
 (() => {
   "use strict";
   const R = window.CaboRegeln || CaboRegeln, B = window.CaboBot || CaboBot;
-  const ICH = 0, BOT_NAMEN = ["Mia", "Ben", "Lea", "Tom"];
+  const VERSION = "2.0", BLICK_MS = 2600, BOT_NAMEN = ["Mia", "Ben", "Lea", "Tom"];
+  let ICH = 0;
   const $ = (id) => document.getElementById(id);
   const el = {
     kopfName: $("kopfName"), kopfStatus: $("kopfStatus"), runde: $("rundNr"),
@@ -11,16 +14,148 @@
     ablageBild: $("ablageBild"), chip: $("gezogenChip"), notiz: $("notiz"),
     meine: $("meine"), ichName: $("ichName"), ichPunkte: $("ichPunkte"),
     hinweis: $("hinweis"), knoepfe: $("knoepfe"), blatt: $("blatt"), blattInhalt: $("blattInhalt"),
-    hilfe: $("hilfeBlatt"), start: $("start"), regelnBtn: $("hilfe")
+    hilfe: $("hilfeBlatt"), start: $("start"), regelnBtn: $("hilfe"),
+    wahlModus: $("wahlModus"), soloFeld: $("soloFeld"), onlineFeld: $("onlineFeld"),
+    onlineStatus: $("onlineStatus"), onlineKnoepfe: $("onlineKnoepfe"), los: $("los")
   };
   let g = null, timer = 0, modus = null, auswahl = [], swapA = null, swapZ = null;
   let fehlerText = "", ergebnisOffen = false;
   let spielerZahl = 3, stufe = "mittel";
+  let online = false, onlineInfo = null, onlineStand = null, onlineSicht = null;
+  let startModus = "solo";
+  let aufgedeckt = Object.create(null);
+  let blickGesehen = new Set(), blickRunde = -1, letztesEreignis = "";
+  let bereit = false;
   const MAX_SPIELER = R.MAX_SPIELER || 4;
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   const aktionFuer = (w) => (R.aktionFuer ? R.aktionFuer(w) : null);
   const wertKlasse = (w) => w <= 4 ? "wert-niedrig" : w <= 8 ? "wert-mittel" : "wert-hoch";
+  const ok = (extra) => Object.assign({ ok: true }, extra || {});
+  const fehler = (text, extra) => Object.assign({ ok: false, fehler: text }, extra || {});
+
+  function sicht() {
+    if (online) return onlineSicht;
+    return g ? R.sicht(g, ICH) : null;
+  }
+  function meinSitz() { return online ? (onlineSicht ? onlineSicht.sitz : -1) : ICH; }
+  function emit(name, detail) {
+    try { window.dispatchEvent(new CustomEvent("cabo:" + name, { detail: detail || {} })); }
+    catch (e) { /* alte Browser ohne CustomEvent-Konstruktor */ }
+  }
+  function imConnectorRahmen() {
+    try { return !!(window.parent && window.parent !== window); } catch (e) { return false; }
+  }
+  function meldeConnector(nachricht) {
+    if (!imConnectorRahmen()) return;
+    try {
+      const ziel = location.origin && location.origin !== "null" ? location.origin : "*";
+      window.parent.postMessage(nachricht, ziel);
+    } catch (e) { /* ohne Connector bleibt das Spiel lokal */ }
+  }
+
+  function aufgedecktLeeren() {
+    for (const key of Object.keys(aufgedeckt)) {
+      const e = aufgedeckt[key];
+      if (e && e.timer) clearTimeout(e.timer);
+    }
+    aufgedeckt = Object.create(null);
+  }
+
+  function onlineBeenden() {
+    if (!online) return;
+    online = false;
+    onlineInfo = null;
+    onlineStand = null;
+    onlineSicht = null;
+    ICH = 0;
+    if (g && g.__online) g = null;
+    if (startModus === "online") startModus = "solo";
+    meldeConnector({ tg: "cabo", art: "lokal" });
+  }
+
+  function onlineAktion(name, daten) {
+    if (!online) return;
+    fehlerText = "";
+    modus = null; auswahl = []; swapA = null; swapZ = null;
+    emit(name, daten || {});
+  }
+
+  // Startkarte an ihrer normalen Position kurz offen zeigen; danach klappt
+  // sie ohne Positions- oder Größenwechsel wieder zu.
+  function startBlickZeigen(z, sitz, ohneZeichnen) {
+    if (!z || typeof z.pos !== "number") return;
+    if (z.wert === null || z.wert === undefined) return;
+    const key = sitz + ":" + z.pos;
+    const alt = aufgedeckt[key];
+    if (alt && alt.timer) clearTimeout(alt.timer);
+    const eintrag = { wert: Number(z.wert), bis: Date.now() + BLICK_MS, timer: 0 };
+    eintrag.timer = setTimeout(() => {
+      if (aufgedeckt[key] === eintrag) delete aufgedeckt[key];
+      zeichne();
+    }, BLICK_MS);
+    aufgedeckt[key] = eintrag;
+    if (!ohneZeichnen) zeichne();
+  }
+
+  function onlineStarten() {
+    // Online gibt es keine eigene Tischverwaltung: Der Connector übernimmt
+    // Einladung, Raum und Startknopf für den Gastgeber.
+    if (online || imConnectorRahmen()) {
+      meldeConnector({ tg: "cabo", art: "einladen" });
+      return;
+    }
+    window.location.href = "/connector?spiel=cabo&online=1";
+  }
+
+  function startbildschirmAktualisieren(zusatz) {
+    const istOnline = startModus === "online";
+    if (el.soloFeld) el.soloFeld.hidden = istOnline;
+    if (el.onlineFeld) el.onlineFeld.hidden = !istOnline;
+    if (el.wahlModus) wahl(el.wahlModus, "m", startModus);
+    if (el.los) el.los.textContent = istOnline ? "Online spielen" : "Spiel starten";
+    if (!el.onlineStatus || !el.onlineKnoepfe) return;
+    el.onlineKnoepfe.innerHTML = "";
+    let text = zusatz || "";
+    if (!istOnline) { el.onlineStatus.textContent = ""; el.onlineKnoepfe.hidden = true; return; }
+    if (!online) {
+      text = "Online spielst du mit 2 bis 4 Menschen über den Connector. Der Gastgeber startet, sobald mindestens zwei Spieler am Tisch sind. Bots spielen nicht mit.";
+    } else if (!onlineStand) {
+      text = "Warte auf den Tisch im Connector …";
+    } else if (onlineStand.status === "invited") {
+      const liste = Array.isArray(onlineStand.spieler) ? onlineStand.spieler : [];
+      const namen = liste.map((p) => p.name || "Spieler").join(", ");
+      const meineId = onlineInfo && onlineInfo.id;
+      const ich = liste.find((p) => p && p.id === meineId);
+      text = "Am Tisch (" + liste.length + "/" + MAX_SPIELER + "): " + (namen || "noch niemand") + ".";
+      if (!ich) {
+        const b = document.createElement("button");
+        b.type = "button"; b.id = "onlineBeitreten"; b.className = "knopf gold"; b.textContent = "Mitspielen";
+        b.addEventListener("click", () => { b.disabled = true; emit("beitreten", {}); });
+        el.onlineKnoepfe.appendChild(b);
+      } else if (onlineStand.hostId === meineId) {
+        const b = document.createElement("button");
+        b.type = "button"; b.id = "onlineStart"; b.className = "knopf gold"; b.textContent = "Partie starten";
+        b.disabled = liste.length < 2;
+        b.title = liste.length < 2 ? "Mindestens zwei Spieler nötig." : "Startet die Partie für alle am Tisch.";
+        b.addEventListener("click", () => {
+          b.disabled = true;
+          emit("start", {});
+          setTimeout(() => {
+            if (!document.body.contains(b)) return;
+            const listeJetzt = Array.isArray(onlineStand && onlineStand.spieler) ? onlineStand.spieler : [];
+            b.disabled = listeJetzt.length < 2;
+          }, 1800);
+        });
+        el.onlineKnoepfe.appendChild(b);
+        if (liste.length < 2) text += " Mindestens zwei Spieler nötig.";
+      } else {
+        text += " Warte auf den Gastgeber.";
+      }
+    }
+    el.onlineStatus.textContent = text;
+    el.onlineKnoepfe.hidden = el.onlineKnoepfe.childElementCount === 0;
+  }
 
   // ------------------------------------------------------------ Karten
   function beschreibeKarte(wer, pos, k, offen, sichtbarWert) {
@@ -108,10 +243,11 @@
 
   // ------------------------------------------------------------ Zeichnen
   function zeichne() {
-    if (!g) return;
-    const s = R.sicht(g, ICH);
+    const s = sicht();
+    if (!s) return;
     const dran = s.spieler[s.zug];
-    const ichS = s.spieler[ICH];
+    const ichS = s.spieler[meinSitz()] || s.spieler[0];
+    const ichAnschauen = online ? (Number(ichS.anschauen) || 0) : (g && g.spieler[ICH] ? g.spieler[ICH].anschauen : 0);
     const offen = s.phase === "wertung" || s.phase === "ende";
     el.kopfName.textContent = s.phase === "ende" ? "Partie beendet"
       : s.phase === "wertung" ? "Runde gewertet"
@@ -208,11 +344,15 @@
     el.ichName.textContent = ichS.name + (s.meinZug && s.phase === "aktiv" ? " · am Zug" : "");
     el.ichPunkte.textContent = ichS.punkte + " Punkte";
     el.meine.innerHTML = "";
+    const me = meinSitz();
     for (const h of s.hand) {
-      const sichtbar = (offen || h.offen) && h.wert !== null;
-      const verdecktBekannt = !h.leer && !sichtbar && h.wert !== null;
+      const blickEintrag = aufgedeckt[me + ":" + h.pos];
+      const blickAktiv = !!(blickEintrag && blickEintrag.bis > Date.now() && blickEintrag.wert !== null);
+      const bekannterWert = (h.wert !== null && h.wert !== undefined) ? h.wert : (blickAktiv ? blickEintrag.wert : null);
+      const sichtbar = (((offen || h.offen) && h.wert !== null && h.wert !== undefined) || blickAktiv) && bekannterWert !== null;
+      const verdecktBekannt = !h.leer && !sichtbar && bekannterWert !== null;
       let waehlbar = false;
-      if (s.phase === "anschauen") waehlbar = !h.leer && h.wert === null && g.spieler[ICH].anschauen < (R.BLICK || 2);
+      if (s.phase === "anschauen") waehlbar = !h.leer && (h.wert === null || h.wert === undefined) && ichAnschauen < (R.BLICK || 2);
       else if (s.phase === "aktiv" && s.meinZug) {
         if (modus === "peek") waehlbar = !h.leer && !h.offen;
         else if (modus === "swap" || modus === "satz" || modus === "tauschen") waehlbar = !h.leer;
@@ -222,18 +362,18 @@
       let aria = "Dein Platz " + (h.pos + 1);
       if (h.leer) aria += ", leer";
       else if (sichtbar) {
-        const a = aktionFuer(h.wert);
-        aria += ", offen " + h.wert + (a ? ", " + a.name + " – " + a.text : "");
+        const a = aktionFuer(bekannterWert);
+        aria += ", offen " + bekannterWert + (a ? ", " + a.name + " – " + a.text : "");
       } else {
         aria += ", verdeckt" + (verdecktBekannt ? ", gemerkt" : "");
-        if (s.phase === "anschauen" && h.wert === null) aria += " – antippen zum Ansehen";
+        if (s.phase === "anschauen" && (h.wert === null || h.wert === undefined)) aria += " – antippen zum Ansehen";
       }
       let k;
       if (h.leer) {
         k = baueKarte({ tag: "div", leer: true, pos: h.pos, extra: "platz", aria });
       } else {
         k = baueKarte({
-          tag: "button", wert: sichtbar ? h.wert : null, offen: sichtbar,
+          tag: "button", wert: sichtbar ? bekannterWert : null, offen: sichtbar,
           bekannt: verdecktBekannt, pos: h.pos, extra: "platz", waehlbar, gewaehlt, aria,
           title: sichtbar ? null : (verdecktBekannt ? "Gemerkte Karte – Wert nur im Kopf" : "Noch unbekannt"),
           onClick: () => meineKlick(h.pos)
@@ -274,11 +414,46 @@
     return false;
   }
 
+    function ziehenAktion() {
+    if (online) return onlineAktion("ziehen");
+    reagiere(R.ziehen(g, ICH));
+  }
+  function ablageAktion() {
+    if (online) return onlineAktion("ablage");
+    reagiere(R.vonAblage(g, ICH));
+  }
+  function caboAktion() {
+    if (online) return onlineAktion("cabo");
+    reagiere(R.cabo(g, ICH));
+  }
+  function zurueckAktion() {
+    if (online) return onlineAktion("zurueck");
+    reagiere(R.zurueck(g, ICH));
+  }
+  function abwerfenAktion() {
+    if (online) return onlineAktion("abwerfen");
+    reagiere(R.abwerfen(g, ICH));
+  }
+  function satzAktion() {
+    if (online) return onlineAktion("satz", { plaetze: auswahl.slice() });
+    reagiere(R.satz(g, ICH, auswahl.slice()));
+  }
+  function tauschenAktion(pos) {
+    if (online) return onlineAktion("tauschen", { pos: pos });
+    reagiere(R.tauschen(g, ICH, pos));
+  }
+  function swapBestaetigen() {
+    if (!swapZ || swapA === null) return;
+    if (online) return onlineAktion("aktion", { art: "swap", ziel: swapZ.sitz, pos: swapA, pos2: swapZ.pos });
+    reagiere(R.aktion(g, ICH, "swap", swapZ.sitz, swapA, swapZ.pos));
+  }
+
   function leiste(s) {
     el.hinweis.textContent = "";
     el.knoepfe.innerHTML = "";
+
     if (s.phase === "anschauen") {
-      const gesehen = g.spieler[ICH].anschauen;
+      const gesehen = online ? (Number(s.spieler[meinSitz()].anschauen) || 0) : (g && g.spieler[ICH] ? g.spieler[ICH].anschauen : 0);
       el.hinweis.textContent = gesehen >= 2
         ? "Du hast deine zwei Karten gesehen. Warte auf die anderen …"
         : "Schau dir zwei deiner Karten an (" + gesehen + "/2). Tippe eine verdeckte Karte an.";
@@ -295,25 +470,25 @@
     }
     if (!s.gezogen) {
       el.hinweis.textContent = "Du bist dran: Karte ziehen, offene Ablage nehmen oder Cabo ansagen.";
-      knopf("Karte ziehen", () => reagiere(R.ziehen(g, ICH)), "gold");
+      knopf("Karte ziehen", ziehenAktion, "gold");
       knopf("Ablage nehmen" + (s.ablageOben !== null ? " (" + s.ablageOben + ")" : ""),
-        () => reagiere(R.vonAblage(g, ICH)), "", s.ablageOben === null,
+        ablageAktion, "", s.ablageOben === null,
         s.ablageOben === null ? "Der Ablagestapel ist leer." : "Oberste Ablagekarte nehmen und gegen eine eigene Karte tauschen.");
-      knopf("CABO ansagen", () => reagiere(R.cabo(g, ICH)), "cabo", !s.darfCabo);
+      knopf("CABO ansagen", caboAktion, "cabo", !s.darfCabo);
       return;
     }
     const w = s.gezogen.wert;
     const akt = aktionFuer(w);
     if (modus === "satz") {
       el.hinweis.textContent = "Wähle zwei oder mehr eigene Karten mit gleichem Wert. Stimmen sie nicht überein, bleiben sie offen liegen und die gezogene Karte kommt dazu.";
-      knopf("Satz tauschen (" + auswahl.length + ")", () => reagiere(R.satz(g, ICH, auswahl.slice())), "gold", auswahl.length < 2);
+      knopf("Satz tauschen (" + auswahl.length + ")", satzAktion, "gold", auswahl.length < 2);
       knopf("Abbrechen", abbrechen, "leise");
       return;
     }
     if (s.gezogen.quelle === "ablage") {
       el.hinweis.textContent = "Wähle eine eigene Karte für die " + w + ". Sie bleibt offen liegen. Oder tausche einen Satz gleicher Karten.";
       knopf("Satz tauschen", () => { modus = "satz"; auswahl = []; swapA = null; swapZ = null; zeichne(); });
-      knopf("Zurücklegen", () => reagiere(R.zurueck(g, ICH)), "leise");
+      knopf("Zurücklegen", zurueckAktion, "leise");
       return;
     }
     if (modus === "tauschen") {
@@ -334,9 +509,7 @@
     if (modus === "swap") {
       if (swapZ) {
         el.hinweis.textContent = "Beide Karten sind gewählt. Der Tausch ist blind – keine Karte wird aufgedeckt.";
-        knopf("Tauschen", () => {
-          reagiere(R.aktion(g, ICH, "swap", swapZ.sitz, swapA, swapZ.pos));
-        }, "gold");
+        knopf("Tauschen", swapBestaetigen, "gold");
       } else if (swapA !== null) {
         el.hinweis.textContent = "Jetzt eine Karte eines Gegners wählen. Getauscht wird blind.";
       } else {
@@ -363,7 +536,7 @@
       }, "aktion", !moeglich, titel);
       if (!moeglich) el.hinweis.textContent += " (" + akt.name + " nicht möglich: keine verdeckte Zielkarte.)";
     }
-    knopf("Abwerfen", () => reagiere(R.abwerfen(g, ICH)), "leise");
+    knopf("Abwerfen", abwerfenAktion, "leise");
   }
 
   function abbrechen() {
@@ -375,8 +548,8 @@
     if (!g) return;
     e.preventDefault();
     const daten = (e.dataTransfer && e.dataTransfer.getData("text/plain")) || "";
-    const s = R.sicht(g, ICH);
-    if (s.phase !== "aktiv" || !s.meinZug) return;
+    const s = sicht();
+    if (!s || s.phase !== "aktiv" || !s.meinZug) return;
     if (modus === "satz") {
       if (daten.charAt(0) !== "k") return;
       const von = Number(daten.slice(1));
@@ -387,17 +560,21 @@
       return;
     }
     if (daten === "karte" && s.hand[ziel] && !s.hand[ziel].leer) {
-      reagiere(R.tauschen(g, ICH, ziel));
+      tauschenAktion(ziel);
     }
   }
 
   function meineKlick(pos) {
-    if (!g) return;
-    const s = R.sicht(g, ICH);
+    const s = sicht();
+    if (!s) return;
+    const me = meinSitz();
     const h = s.hand[pos];
     if (!h || h.leer) return;
+    const blick = aufgedeckt[me + ":" + pos];
+    if (blick && blick.bis > Date.now()) return;
     if (s.phase === "anschauen") {
-      if (h.wert !== null) return;       // diese Karte wurde schon angesehen
+      if (h.wert !== null && h.wert !== undefined) return; // diese Karte wurde schon angesehen
+      if (online) { onlineAktion("anschauen", { pos: pos }); return; }
       reagiere(R.anschauen(g, ICH, pos));
       return;
     }
@@ -410,6 +587,7 @@
     }
     if (modus === "peek") {
       if (h.offen) return;
+      if (online) { onlineAktion("aktion", { art: "peek", ziel: -1, pos: pos, pos2: -1 }); return; }
       reagiere(R.aktion(g, ICH, "peek", -1, pos, -1));
       return;
     }
@@ -418,20 +596,20 @@
       return;
     }
     if (modus === "tauschen" || s.mussTauschen) {
-      reagiere(R.tauschen(g, ICH, pos));
+      tauschenAktion(pos);
     }
   }
 
   function gegnerKlick(sitz, pos) {
-    if (!g) return;
-    const s = R.sicht(g, ICH);
-    if (s.phase !== "aktiv" || !s.meinZug || !s.gezogen) return;
+    const s = sicht();
+    if (!s || s.phase !== "aktiv" || !s.meinZug || !s.gezogen) return;
     const p = s.spieler[sitz];
     if (!p) return;
     const k = p.karten[pos];
     if (!k || k.leer) return;
     if (modus === "spy") {
       if (k.offen) return;
+      if (online) { onlineAktion("aktion", { art: "spy", ziel: sitz, pos: pos, pos2: -1 }); return; }
       reagiere(R.aktion(g, ICH, "spy", sitz, pos, -1));
       return;
     }
@@ -447,8 +625,12 @@
     if (!r.ok) { fehlerText = r.fehler; zeichne(); return; }
     fehlerText = "";
     modus = null; auswahl = []; swapA = null; swapZ = null;
-    zeichne();
-    if (r.zeigen) zeigeKarten(r.zeigen);
+    if (r.zeigen && r.zeigen.art === "start") {
+      startBlickZeigen(r.zeigen, ICH);
+    } else {
+      zeichne();
+      if (r.zeigen) zeigeKarten(r.zeigen);
+    }
     planen();
   }
 
@@ -511,7 +693,9 @@
       text = "Deine Karte auf Platz " + (z.pos + 1) + " · nur du siehst sie.";
     } else if (z.art === "spy") {
       kopf = "SPY";
-      text = "Bei " + g.spieler[z.ziel].name + ", Platz " + (z.pos + 1) + " · nur du siehst sie.";
+      const sJetzt = sicht();
+      const zielName = sJetzt && sJetzt.spieler[z.ziel] ? sJetzt.spieler[z.ziel].name : "Mitspieler";
+      text = "Bei " + zielName + ", Platz " + (z.pos + 1) + " · nur du siehst sie.";
     }
     const h2 = document.createElement("h2");
     h2.textContent = kopf;
@@ -544,6 +728,11 @@
   // ------------------------------------------------------------ Bots
   function planen() {
     if (timer) { clearTimeout(timer); timer = 0; }
+    if (online) {
+      const sJetzt = sicht();
+      if (sJetzt && (sJetzt.phase === "wertung" || sJetzt.phase === "ende")) zeigeErgebnis();
+      return;
+    }
     if (!g) return;
     if (!el.blatt.hidden) return;
     if (g.phase === "wertung" || g.phase === "ende") { zeigeErgebnis(); return; }
@@ -603,14 +792,16 @@
 
   function zeigeErgebnis() {
     if (ergebnisOffen) return;
+    const s = sicht();
+    if (!s || (s.phase !== "wertung" && s.phase !== "ende")) return;
     ergebnisOffen = true;
-    const fertig = g.phase === "ende";
+    const fertig = s.phase === "ende";
     el.blattInhalt.innerHTML = "";
     const h2 = document.createElement("h2");
-    h2.textContent = fertig ? "Partie beendet" : "Runde " + g.runde + " gewertet";
+    h2.textContent = fertig ? "Partie beendet" : "Runde " + s.runde + " gewertet";
     el.blattInhalt.appendChild(h2);
     const note = document.createElement("p");
-    note.textContent = g.note || "";
+    note.textContent = s.note || "";
     el.blattInhalt.appendChild(note);
     const tabelle = document.createElement("table");
     tabelle.id = "ergebnisTabelle";
@@ -622,16 +813,17 @@
       kopf.appendChild(th);
     }
     tabelle.appendChild(kopf);
-    g.spieler.forEach((p, i) => {
+    s.spieler.forEach((p, i) => {
       const tr = document.createElement("tr");
-      if (i === ICH) tr.className = "ich";
-      if (g.rundenSieger.indexOf(i) >= 0) tr.classList.add("sieger");
+      if (i === meinSitz()) tr.className = "ich";
+      if (s.rundenSieger.indexOf(i) >= 0) tr.classList.add("sieger");
       const name = document.createElement("td");
-      name.textContent = p.name + (g.caboVon === i ? " ★" : "") + (g.rundenSieger.indexOf(i) >= 0 ? " · Runde" : "");
+      name.textContent = p.name + (s.caboVon === i ? " ★" : "") + (s.rundenSieger.indexOf(i) >= 0 ? " · Runde" : "");
       const karten = document.createElement("td");
       const zeile = document.createElement("span");
       zeile.className = "kartenZeile";
-      for (const w of p.hand) {
+      const werte = (p.karten || []).map((k) => k.leer ? null : (k.wert === undefined ? null : k.wert));
+      for (const w of werte) {
         const k = document.createElement("span");
         k.className = "kleineKarte" + (w === null ? " leerKarte" : " " + wertKlasse(w));
         k.textContent = w === null ? "–" : String(w);
@@ -640,8 +832,8 @@
         zeile.appendChild(k);
       }
       karten.appendChild(zeile);
-      const summe = document.createElement("td"); summe.className = "zahl"; summe.textContent = String(R.summe(p.hand));
-      const runde = document.createElement("td"); runde.className = "zahl"; runde.textContent = String(g.rundenPunkte[i] == null ? 0 : g.rundenPunkte[i]);
+      const summe = document.createElement("td"); summe.className = "zahl"; summe.textContent = String(R.summe(werte));
+      const runde = document.createElement("td"); runde.className = "zahl"; runde.textContent = String(s.rundenPunkte[i] == null ? 0 : s.rundenPunkte[i]);
       const gesamt = document.createElement("td"); gesamt.className = "zahl"; gesamt.textContent = String(p.punkte);
       tr.append(name, karten, summe, runde, gesamt);
       tabelle.appendChild(tr);
@@ -650,7 +842,7 @@
     if (fertig) {
       const sieg = document.createElement("p");
       const b = document.createElement("b");
-      b.textContent = "Sieger: " + g.sieger + ".";
+      b.textContent = "Sieger: " + s.sieger + ".";
       sieg.appendChild(b);
       el.blattInhalt.appendChild(sieg);
       const knoepfe = document.createElement("div");
@@ -658,15 +850,21 @@
       const neu = document.createElement("button");
       neu.type = "button"; neu.id = "neuePartie"; neu.className = "knopf gold"; neu.textContent = "Neue Partie starten";
       neu.addEventListener("click", () => {
+        if (online) { neu.disabled = true; emit("neu", {}); return; }
         el.blatt.hidden = true; ergebnisOffen = false;
         starte();
       });
-      const zuStart = document.createElement("button");
-      zuStart.type = "button"; zuStart.id = "zuStart"; zuStart.className = "knopf leise"; zuStart.textContent = "Einstellungen ändern";
-      zuStart.addEventListener("click", () => {
-        el.blatt.hidden = true; ergebnisOffen = false; g = null; el.start.hidden = false;
-      });
-      knoepfe.append(neu, regelnKnopf(), zuStart);
+      if (online) {
+        knoepfe.append(neu, regelnKnopf());
+      } else {
+        const zuStart = document.createElement("button");
+        zuStart.type = "button"; zuStart.id = "zuStart"; zuStart.className = "knopf leise"; zuStart.textContent = "Einstellungen ändern";
+        zuStart.addEventListener("click", () => {
+          el.blatt.hidden = true; ergebnisOffen = false; g = null; el.start.hidden = false;
+          aufgedecktLeeren(); startModus = "solo"; startbildschirmAktualisieren();
+        });
+        knoepfe.append(neu, regelnKnopf(), zuStart);
+      }
       el.blattInhalt.appendChild(knoepfe);
     } else {
       const knoepfe = document.createElement("div");
@@ -674,7 +872,9 @@
       const weiter = document.createElement("button");
       weiter.type = "button"; weiter.id = "naechsteRunde"; weiter.className = "knopf gold"; weiter.textContent = "Nächste Runde";
       weiter.addEventListener("click", () => {
+        if (online) { weiter.disabled = true; emit("weiter", {}); return; }
         el.blatt.hidden = true; ergebnisOffen = false;
+        aufgedecktLeeren();
         const r = R.weiter(g);
         if (!r.ok) fehlerText = r.fehler;
         zeichne();
@@ -686,9 +886,11 @@
     el.blatt.hidden = false;
   }
 
-  // ------------------------------------------------------------ Start
+  // ------------------------------------------------------------ Start / Einzelspieler
   function starte() {
     if (timer) { clearTimeout(timer); timer = 0; }
+    online = false; onlineInfo = null; onlineStand = null; onlineSicht = null; ICH = 0;
+    aufgedecktLeeren(); blickGesehen = new Set(); blickRunde = -1; letztesEreignis = "";
     const name = ($("name").value || "Du").trim().slice(0, 14) || "Du";
     const namen = [name];
     for (let i = 0; i < spielerZahl - 1; i++) namen.push(BOT_NAMEN[i]);
@@ -700,7 +902,186 @@
     planen();
   }
 
+  // ------------------------------------------------------------ Online-Sicht
+  function baueOnlineSicht(roh, mein) {
+    const liste = Array.isArray(roh.spieler) ? roh.spieler : [];
+    const s = Object.assign({}, roh);
+    s.sitz = mein; s.ich = mein;
+    s.meinZug = !!roh.meinZug;
+    s.hand = Array.isArray(roh.hand) ? roh.hand.map((k) => Object.assign({}, k)) : [];
+    s.spieler = liste.map((p, i) => {
+      const kopie = Object.assign({}, p);
+      kopie.sitz = Number.isInteger(p.sitz) ? p.sitz : i;
+      kopie.bot = false;
+      kopie.anschauen = Number(p.anschauen) || 0;
+      kopie.karten = Array.isArray(p.karten) ? p.karten.map((k) => Object.assign({}, k)) : [];
+      return kopie;
+    });
+    s.rundenPunkte = Array.isArray(roh.rundenPunkte) ? roh.rundenPunkte.slice() : [];
+    s.rundenSieger = Array.isArray(roh.rundenSieger) ? roh.rundenSieger.slice() : [];
+    s.gezogen = roh.gezogen ? Object.assign({}, roh.gezogen) : null;
+    s.status = roh.status || (roh.phase === "ende" ? "finished" : "active");
+    s.note = roh.note || roh.notiz || "";
+    return s;
+  }
+
+  function standUebernehmen(daten) {
+    if (!online) return fehler("aktion-nicht-erlaubt");
+    const d = (daten && typeof daten === "object") ? daten : {};
+    const roh = d.spiel || null;
+    onlineStand = roh;
+    if (!roh) {
+      onlineSicht = null; g = null; ICH = 0;
+      ergebnisOffen = false; el.blatt.hidden = true; el.start.hidden = false;
+      aufgedecktLeeren(); blickGesehen = new Set(); blickRunde = -1; letztesEreignis = "";
+      if (timer) { clearTimeout(timer); timer = 0; }
+      startModus = "online"; wahl(el.wahlModus, "m", "online");
+      startbildschirmAktualisieren();
+      return ok();
+    }
+    const meineId = (onlineInfo && onlineInfo.id) || (d.ich && d.ich.id) || "";
+    const liste = Array.isArray(roh.spieler) ? roh.spieler : [];
+    const mein = liste.findIndex((p) => p && p.id === meineId);
+    if (roh.status === "invited") {
+      onlineSicht = null; g = null; ICH = 0;
+      ergebnisOffen = false; el.blatt.hidden = true; el.start.hidden = false;
+      aufgedecktLeeren(); blickGesehen = new Set(); blickRunde = -1; letztesEreignis = "";
+      if (timer) { clearTimeout(timer); timer = 0; }
+      startModus = "online"; wahl(el.wahlModus, "m", "online");
+      startbildschirmAktualisieren();
+      return ok();
+    }
+    if (mein < 0) {
+      // Kein Sitzplatz: keine private Sicht, keine fremden Karten.
+      onlineSicht = null; g = null; ICH = 0;
+      ergebnisOffen = false; el.blatt.hidden = true; el.start.hidden = false;
+      startModus = "online"; wahl(el.wahlModus, "m", "online");
+      startbildschirmAktualisieren("Du sitzt nicht an diesem Tisch.");
+      return ok();
+    }
+    ICH = mein;
+    onlineSicht = baueOnlineSicht(roh, mein);
+    const neueRunde = onlineSicht.runde !== blickRunde;
+    if (neueRunde) {
+      blickRunde = onlineSicht.runde;
+      blickGesehen = new Set();
+      aufgedecktLeeren();
+      ergebnisOffen = false; el.blatt.hidden = true;
+    }
+    let ereignis = null;
+    if (onlineSicht.ereignis) {
+      const key = JSON.stringify(onlineSicht.ereignis);
+      if (key !== letztesEreignis) { letztesEreignis = key; ereignis = onlineSicht.ereignis; }
+    } else {
+      letztesEreignis = "";
+    }
+    if (onlineSicht.blick && onlineSicht.blick.art === "start") {
+      const z = onlineSicht.blick;
+      const schluessel = onlineSicht.runde + "|" + z.art + "|" + z.pos + "|" + z.wert;
+      if (!blickGesehen.has(schluessel)) {
+        blickGesehen.add(schluessel);
+        startBlickZeigen(z, mein, true);
+      }
+    }
+    el.start.hidden = true;
+    modus = null; auswahl = []; swapA = null; swapZ = null; fehlerText = "";
+    zeichne();
+    if (ereignis) zeigeKarten(ereignis);
+    if (onlineSicht.phase === "wertung" || onlineSicht.phase === "ende") zeigeErgebnis();
+    return ok();
+  }
+
+  // ------------------------------------------------------------ Schnittstelle 2.0
+  function einstellungen() {
+    return {
+      version: VERSION,
+      modi: ["solo", "online"], modus: online ? "online" : startModus,
+      stufe: stufe, stufen: ["leicht", "mittel", "schwer"],
+      spielerzahl: spielerZahl, spielerzahlen: [2, 3, 4],
+      stil: "normal", stile: ["normal"]
+    };
+  }
+
+  function zustand() {
+    const s = sicht();
+    const basis = {
+      version: VERSION, laeuft: !!(s && (s.phase === "aktiv" || s.phase === "anschauen")),
+      pausiert: false, startbildschirm: !s, online: !!online,
+      modus: online ? "online" : "solo", stufe: stufe,
+      spielerzahl: online ? (s ? s.spieler.length : 0) : spielerZahl,
+      status: s ? (s.status || (s.phase === "ende" ? "finished" : "active")) : (online ? "invited" : "start"),
+      you: online ? (s ? s.sitz : -1) : ICH
+    };
+    if (!s) return basis;
+    basis.runde = s.runde; basis.zug = s.zug; basis.phase = s.phase; basis.note = s.note || "";
+    basis.spieler = s.spieler.map((p, i) => ({
+      id: p.id, name: p.name, punkte: p.punkte, anzahl: p.anzahl,
+      anschauen: online ? (Number(p.anschauen) || 0) : (g && g.spieler[i] ? g.spieler[i].anschauen : 0),
+      caboRufe: p.caboRufe, bot: false
+    }));
+    return basis;
+  }
+
+  function start(konfiguration) {
+    if (!bereit) return fehler("spiel-nicht-bereit");
+    const konfig = konfiguration === undefined || konfiguration === null ? {} : konfiguration;
+    if (typeof konfig !== "object" || Array.isArray(konfig)) return fehler("konfiguration-muss-objekt-sein");
+    const erlaubt = ["modus", "stufe", "spielerzahl", "stil", "online", "name"];
+    for (const feld in konfig) {
+      if (!Object.prototype.hasOwnProperty.call(konfig, feld)) continue;
+      if (erlaubt.indexOf(feld) < 0) return fehler("unbekanntes-feld", { feld: feld });
+    }
+    if (konfig.stil !== undefined && Object.keys(konfig).length === 1) return ok({ stil: konfig.stil });
+    if (konfig.online !== undefined) {
+      if (!konfig.online || typeof konfig.online !== "object" || Array.isArray(konfig.online)) {
+        return fehler("konfiguration-muss-objekt-sein");
+      }
+      online = true;
+      onlineInfo = Object.assign({}, konfig.online);
+      onlineStand = null; onlineSicht = null; g = null; ICH = 0;
+      startModus = "online";
+      modus = null; auswahl = []; swapA = null; swapZ = null; fehlerText = ""; ergebnisOffen = false;
+      aufgedecktLeeren(); blickGesehen = new Set(); blickRunde = -1; letztesEreignis = "";
+      if (timer) { clearTimeout(timer); timer = 0; }
+      el.blatt.hidden = true; el.start.hidden = false;
+      startbildschirmAktualisieren();
+      return ok({ modus: "online", stil: konfig.stil || "normal" });
+    }
+    if (konfig.modus !== undefined && ["solo", "lokal", "bot"].indexOf(konfig.modus) < 0) {
+      return fehler("unbekannter-modus");
+    }
+    if (konfig.stufe !== undefined && ["leicht", "mittel", "schwer"].indexOf(konfig.stufe) < 0) {
+      return fehler("unbekannte-stufe");
+    }
+    const anzahl = konfig.spielerzahl !== undefined ? Number(konfig.spielerzahl) : spielerZahl;
+    if (!Number.isInteger(anzahl) || anzahl < 2 || anzahl > MAX_SPIELER) return fehler("spielerzahl-unzulaessig");
+    if (online) { online = false; onlineInfo = null; onlineStand = null; onlineSicht = null; ICH = 0; }
+    if (konfig.stufe !== undefined) { stufe = konfig.stufe; wahl($("wahlStufe"), "s", stufe); }
+    if (konfig.spielerzahl !== undefined) { spielerZahl = anzahl; wahl($("wahlSpieler"), "n", anzahl); }
+    if (konfig.name !== undefined) $("name").value = String(konfig.name).slice(0, 14) || "Du";
+    startModus = "solo"; wahl(el.wahlModus, "m", "solo"); startbildschirmAktualisieren();
+    starte();
+    return ok({ modus: "solo", stufe: stufe, spielerzahl: spielerZahl, stil: konfig.stil || "normal" });
+  }
+
+  function aktion(name, daten) {
+    if (!bereit) return fehler("spiel-nicht-bereit");
+    if (daten === undefined) daten = {};
+    if (daten === null || typeof daten !== "object" || Array.isArray(daten)) return fehler("daten-muessen-objekt-sein");
+    if (name === "stand") return standUebernehmen(daten);
+    if (name === "startbildschirm") {
+      if (online) onlineBeenden();
+      g = null; ergebnisOffen = false; el.blatt.hidden = true; el.start.hidden = false;
+      aufgedecktLeeren(); startModus = "solo"; startbildschirmAktualisieren();
+      return ok();
+    }
+    return fehler("unbekannte-aktion");
+  }
+
+  window.Cabo = { version: VERSION, bereit: true, start: start, einstellungen: einstellungen, zustand: zustand, aktion: aktion };
+
   function wahl(box, attr, wert) {
+    if (!box) return;
     for (const b of box.querySelectorAll("button")) b.classList.toggle("an", b.dataset[attr] === String(wert));
   }
   $("wahlSpieler").addEventListener("click", (e) => {
@@ -712,7 +1093,25 @@
     const b = e.target.closest("button"); if (!b) return;
     stufe = b.dataset.s; wahl($("wahlStufe"), "s", stufe);
   });
-  $("los").addEventListener("click", starte);
+  if (el.wahlModus) {
+    el.wahlModus.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      const neu = b.dataset.m === "online" ? "online" : "solo";
+      if (neu === "online") {
+        if (online) onlineBeenden();
+        startModus = "online";
+        startbildschirmAktualisieren();
+        return;
+      }
+      if (online) onlineBeenden();
+      startModus = "solo";
+      startbildschirmAktualisieren();
+    });
+  }
+  $("los").addEventListener("click", () => {
+    if (startModus === "online") { onlineStarten(); return; }
+    starte();
+  });
   $("hilfe").addEventListener("click", () => { el.hilfe.hidden = false; });
   $("startHilfe").addEventListener("click", () => { el.hilfe.hidden = false; });
   $("hilfeZu").addEventListener("click", () => { el.hilfe.hidden = true; });
@@ -721,5 +1120,7 @@
     if (e.key === "Escape" && !el.hilfe.hidden) el.hilfe.hidden = true;
   });
 
+  startbildschirmAktualisieren();
+  bereit = true;
   zeichne();
 })();

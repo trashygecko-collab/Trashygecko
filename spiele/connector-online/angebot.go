@@ -246,6 +246,10 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.Binokel; g != nil {
 			return g.Status, true
 		}
+	case "cabo":
+		if g := r.Cabo; g != nil {
+			return g.Status, true
+		}
 	case "gaigel":
 		if g := r.Gaigel; g != nil {
 			return g.Status, true

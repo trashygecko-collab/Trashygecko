@@ -42,6 +42,7 @@ var spielFeld = map[string]string{
 	"bridge":           "Bridge",
 	"watten":           "Watten",
 	"binokel":          "Binokel",
+	"cabo":             "Cabo",
 	"gaigel":           "Gaigel",
 	"kniffel":          "Kniffel",
 	"zehntausend":      "ZehnTausend",

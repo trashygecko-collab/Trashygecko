@@ -216,6 +216,9 @@ func (r *Room) spielerUmbenennen(id, neu string) {
 	if g := r.Binokel; g != nil {
 		binokelSpielerUmbenennen(g, id, neu)
 	}
+	if g := r.Cabo; g != nil {
+		caboSpielerUmbenennen(g, id, neu)
+	}
 	if g := r.Gaigel; g != nil {
 		gaigelSpielerUmbenennen(g, id, neu)
 	}

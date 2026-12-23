@@ -280,6 +280,7 @@ type Room struct {
 	Bridge          *BridgeGame
 	Watten          *WattenGame
 	Binokel         *BinokelGame
+	Cabo            *CaboGame
 	Gaigel          *GaigelGame
 	Kniffel         *KniffelGame
 	ZehnTausend     *ZehnTausendGame // 10.000 (Würfelspiel online)
