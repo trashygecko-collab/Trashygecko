@@ -122,8 +122,6 @@ html[data-stil="buben"] .pille.aktiv{color:#c8ff3d;border-color:#6dff4a;backgrou
 
 /* ------------------------------------------------------------- Spiel */
 .spielbereich{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:5px}
-.onlineLeiste{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:11.5px;color:var(--muted)}
-.onlineLeiste .rechts{margin-left:auto}
 .statusLeiste{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-height:25px}
 .marke2{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:2px 7px;background:var(--panel2);white-space:nowrap}
 .marke2.stark{color:var(--gold2);border-color:color-mix(in srgb,var(--gold) 38%,var(--line))}

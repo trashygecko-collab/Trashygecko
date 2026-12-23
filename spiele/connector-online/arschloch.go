@@ -60,6 +60,11 @@ type ArschlochGame struct {
 	Note      string         `json:"note,omitempty"`
 	Result    []string       `json:"result,omitempty"`
 
+	// Gewählte Tischgröße aus dem Connector (3–9). Ohne Angabe bleibt der
+	// alte offene Tisch bis 9 Plätze, der ab 3 Spielern starten darf.
+	TableSize int  `json:"-"`
+	FixSize   bool `json:"-"`
+
 	// Bots am Tisch (action=bot). Sie sitzen wie Menschen, ziehen aber durch
 	// arschAktion und werden beim Abholen des Stands angetrieben.
 	BotID    string    `json:"botId,omitempty"`
@@ -556,6 +561,10 @@ func (g *ArschlochGame) arschAktion(seat int, indices []int, pass bool, name str
 }
 
 func (g *ArschlochGame) viewFor(id string) ArschlochView {
+	maxPlayers := arschMaxPlayers
+	if g.TableSize > 0 {
+		maxPlayers = g.TableSize
+	}
 	view := ArschlochView{
 		ID:         g.ID,
 		HostID:     g.HostID,
@@ -575,7 +584,7 @@ func (g *ArschlochGame) viewFor(id string) ArschlochView {
 		Deck:       len(g.Deck),
 		RoundOver:  g.Phase != "playing",
 		MinPlayers: arschMinPlayers,
-		MaxPlayers: arschMaxPlayers,
+		MaxPlayers: maxPlayers,
 	}
 	view.IsHost = g.HostID == id
 	view.BotID = g.BotID
@@ -664,9 +673,13 @@ func arschlochHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var input struct {
-		ID    string `json:"id"`
-		Cards []int  `json:"cards"`
-		Stufe string `json:"stufe"`
+		ID          string `json:"id"`
+		Cards       []int  `json:"cards"`
+		Stufe       string `json:"stufe"`
+		Anzahl      int    `json:"anzahl"`
+		MaxPlayers  int    `json:"maxPlayers"`
+		Spielerzahl int    `json:"spielerzahl"`
+		Spieler     int    `json:"spieler"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -703,11 +716,32 @@ func arschlochHandler(w http.ResponseWriter, r *http.Request) {
 			fail("An diesem Tisch läuft schon eine Arschloch-Runde.", http.StatusConflict)
 			return
 		}
+		groesse := 0
+		for _, n := range []int{input.Spielerzahl, input.MaxPlayers, input.Anzahl, input.Spieler} {
+			if n == 0 {
+				continue
+			}
+			if n < arschMinPlayers || n > arschMaxPlayers {
+				fail("Arschloch spielt mit 3 bis 9 Spielern.", http.StatusBadRequest)
+				return
+			}
+			if groesse == 0 {
+				groesse = n
+			}
+		}
 		room.Arschloch = arschNewGame(input.ID, player.Name, randomCode())
-		room.Arschloch.Note = player.Name + " eröffnet eine Arschloch-Runde – bis zu 9 Spieler, mitspielen über die Spielkarte."
+		if groesse > 0 {
+			room.Arschloch.TableSize = groesse
+			room.Arschloch.FixSize = true
+		}
+		umfang := "bis zu 9 Spieler"
+		if groesse > 0 {
+			umfang = strconv.Itoa(groesse) + " Spieler"
+		}
+		room.Arschloch.Note = player.Name + " eröffnet eine Arschloch-Runde – " + umfang + ", mitspielen über die Spielkarte."
 		room.addMessage(Message{
 			Name:     player.Name,
-			Text:     "eröffnet eine Arschloch-Runde – bis zu 9 Spieler, mitspielen über die Spielkarte.",
+			Text:     "eröffnet eine Arschloch-Runde – " + umfang + ", mitspielen über die Spielkarte.",
 			Time:     uhrzeit(time.Now()),
 			SenderID: input.ID,
 		})
@@ -720,8 +754,12 @@ func arschlochHandler(w http.ResponseWriter, r *http.Request) {
 		if arschSeat(game, input.ID) >= 0 {
 			break
 		}
-		if len(game.Players) >= arschMaxPlayers {
-			fail("Diese Runde ist mit 9 Spielern voll.", http.StatusConflict)
+		maxSpieler := arschMaxPlayers
+		if game.TableSize > 0 {
+			maxSpieler = game.TableSize
+		}
+		if len(game.Players) >= maxSpieler {
+			fail("Diese Runde ist mit "+strconv.Itoa(maxSpieler)+" Spielern voll.", http.StatusConflict)
 			return
 		}
 		game.Players = append(game.Players, &ArschPlayer{ID: input.ID, Name: player.Name, Active: true})
@@ -744,6 +782,10 @@ func arschlochHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		if len(game.Players) < arschMinPlayers {
 			fail("Arschloch braucht mindestens drei Spieler am Tisch.", http.StatusConflict)
+			return
+		}
+		if game.FixSize && len(game.Players) < game.TableSize {
+			fail("Es fehlen noch Spieler: "+strconv.Itoa(len(game.Players))+" von "+strconv.Itoa(game.TableSize)+" sind am Tisch.", http.StatusConflict)
 			return
 		}
 		game.Round = 1

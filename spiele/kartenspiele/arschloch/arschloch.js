@@ -10,13 +10,13 @@
 
    Das Spiel kennt weder Raum noch Server. Online kommt der Stand über
    aktion("stand", { spiel, hinweis }) herein; eigene Absichten gehen als
-   Ereignisse arschloch:spielen/passen/next/create/beitreten/start
-   hinaus. Lokal rechnet das Spiel Regeln und Bots selbst.
+   Ereignisse arschloch:spielen/passen/next hinaus. Tische und Einladungen
+   verwaltet allein der Connector. Lokal rechnet das Spiel Regeln und Bots
+   selbst.
 
    Öffentlich: window.Arschloch (eingefroren)
    Aktionen: start, pause, weiter, neu, karte {index}, spielen {karten},
-             passen, stil {stil}, regeln, stand {spiel,hinweis},
-             eröffnen/eroeffnen, beitreten, start-online
+             passen, stil {stil}, regeln, stand {spiel,hinweis}
    =========================================================================== */
 (function () {
   "use strict";
@@ -34,10 +34,11 @@
   }
 
   var API_VERSION = "2.0.0";
-  var MIN = 3, MAX = 9;
+  var MIN = 3, MAX = 9, EINZEL_MAX = 6;
   var STUFEN = ["leicht", "mittel", "schwer"];
   var STILE = ["normal", "maedchen", "buben"];
-  var MODI = ["computer", "lokal"];
+  var MODI = ["computer", "online"];
+  var MODI_ERLAUBT = ["computer", "lokal", "online"];
   var VALUES = ArschlochRegeln.werte;
   var SUITS = [{ s: "♣", c: "black" }, { s: "♠", c: "black" },
     { s: "♥", c: "red" }, { s: "♦", c: "red" }];
@@ -57,6 +58,7 @@
     online: false,
     onlineId: "",
     onlineName: "",
+    onlineHinweis: "",
     marke: "",
     game: null,
     onlineRunde: 0,
@@ -92,6 +94,28 @@
   }
   function hat(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function istObjekt(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
+  function imConnectorRahmen() {
+    try { return !!(window.parent && window.parent !== window); } catch (e) { return false; }
+  }
+  function meldeConnector(nachricht) {
+    if (!imConnectorRahmen()) return;
+    try {
+      var ziel = location.origin && location.origin !== "null" ? location.origin : "*";
+      window.parent.postMessage(nachricht, ziel);
+    } catch (e) { /* ohne Connector bleibt das Spiel lokal */ }
+  }
+  function onlineBeenden() {
+    var warOnline = S.online;
+    S.online = false;
+    S.onlineId = "";
+    S.onlineName = "";
+    S.onlineHinweis = "";
+    S.game = null;
+    S.marke = "";
+    S.pausiert = false;
+    S.wahl = [];
+    if (warOnline) meldeConnector({ tg: "arschloch", art: "lokal" });
+  }
   function stilText(stil) {
     return stil === "maedchen" ? "Mädchen" : stil === "buben" ? "Buben" : "Klassisch";
   }
@@ -130,11 +154,27 @@
   }
 
   /* ------------------------------------------------------------ Auswahl -- */
+  function setzeModus(neu) {
+    if (neu === "online") {
+      if (S.online && S.game) return;
+      S.modus = "online";
+    } else {
+      if (S.online && S.game) return;
+      if (S.online) onlineBeenden();
+      S.modus = "computer";
+      if (S.anzahl > EINZEL_MAX) S.anzahl = EINZEL_MAX;
+    }
+    modiBauen();
+    anzahlenBauen();
+    namenBauen();
+    optionenAktualisieren();
+  }
+
   function modiBauen() {
     var box = $("modi");
     box.innerHTML = "";
-    [["computer", "Gegen Computer", "Du + zwei Bots", "C"],
-      ["lokal", "Am Gerät", "3–9 Menschen", "2"]].forEach(function (m) {
+    [["computer", "Einzelspieler", "Du + 2–5 Bots", "1"],
+      ["online", "Online", "Mit Mitspielern im Connector", "O"]].forEach(function (m) {
       var b = document.createElement("button");
       b.type = "button";
       b.className = "modus" + (S.modus === m[0] ? " aktiv" : "");
@@ -144,10 +184,7 @@
         "<span><b>" + m[1] + "</b><small>" + m[2] + "</small></span>";
       b.addEventListener("click", function () {
         namenLesen();
-        S.modus = m[0];
-        modiBauen();
-        optionenAktualisieren();
-        namenBauen();
+        setzeModus(m[0]);
       });
       box.appendChild(b);
     });
@@ -171,10 +208,16 @@
     });
   }
 
+  function anzahlBereich() {
+    if (S.online || S.modus === "online" || S.modus === "lokal") return [MIN, MAX];
+    return [MIN, EINZEL_MAX];
+  }
   function anzahlenBauen() {
     var box = $("anzahlen");
     box.innerHTML = "";
-    for (var n = MIN; n <= MAX; n++) {
+    var bereich = anzahlBereich();
+    if (S.anzahl < bereich[0] || S.anzahl > bereich[1]) S.anzahl = bereich[1];
+    for (var n = bereich[0]; n <= bereich[1]; n++) {
       (function (zahl) {
         var b = document.createElement("button");
         b.type = "button";
@@ -217,7 +260,7 @@
     var box = $("nameFelder");
     if (!box) return;
     box.innerHTML = "";
-    var anzahl = S.modus === "computer" ? 1 : S.anzahl;
+    var anzahl = S.modus === "computer" ? 1 : ((S.online || S.modus === "online") ? 0 : S.anzahl);
     for (var i = 0; i < anzahl; i++) {
       var label = document.createElement("label");
       label.className = "nameFeld";
@@ -235,13 +278,38 @@
   }
 
   function optionenAktualisieren() {
-    $("stufenBlock").hidden = S.modus !== "computer";
-    $("anzahlBlock").hidden = S.modus !== "lokal";
+    var onlineModus = S.online || S.modus === "online";
+    $("stufenBlock").hidden = onlineModus || S.modus !== "computer";
+    $("anzahlBlock").hidden = false;
     $("stilBlock").hidden = !S.stilWahl;
-    $("startKnopf").textContent = S.modus === "computer" ? "Gegen Computer spielen" : "Am Gerät spielen";
-    $("menueHinweis").textContent = S.modus === "computer"
-      ? "Du spielst mit zwei Bots. Die Stufe ändert nur, wie aufmerksam sie ihre Karten auswählen."
-      : "Alle " + S.anzahl + " Spieler sehen nacheinander ihre Karten. Das Gerät wird nach jedem Zug weitergegeben.";
+    $("namenBlock").hidden = onlineModus;
+    var kopf = $("anzahlTitel");
+    if (kopf) kopf.textContent = "Spielerzahl (inklusive dir)";
+    var knopf = $("startKnopf");
+    if (onlineModus) {
+      var g = S.online ? S.game : null;
+      var max = g && g.maxPlayers ? g.maxPlayers : MAX;
+      if (g && g.status === "invited") {
+        var da = Array.isArray(g.seats) ? g.seats.length : 0;
+        knopf.textContent = "Warte auf Mitspieler …";
+        knopf.disabled = true;
+        $("menueHinweis").textContent = da + " von " + max + " Spielern am Tisch – das Spiel startet, sobald alle da sind.";
+      } else {
+        knopf.disabled = false;
+        knopf.textContent = (S.online || imConnectorRahmen()) ? "Mitspieler im Connector einladen" : "Online im Connector spielen";
+        if (S.onlineHinweis) {
+          $("menueHinweis").textContent = S.onlineHinweis;
+        } else if (S.online || imConnectorRahmen()) {
+          $("menueHinweis").textContent = "Spielerzahl und Mitspieler wählst du im Connector.";
+        } else {
+          $("menueHinweis").textContent = "Online wird über den Connector gespielt.";
+        }
+      }
+    } else {
+      knopf.disabled = false;
+      knopf.textContent = "Spiel starten";
+      $("menueHinweis").textContent = "Du spielst gegen " + (S.anzahl - 1) + " Bots.";
+    }
   }
 
   function zeigeMenue() {
@@ -257,7 +325,7 @@
     $("menue").hidden = true;
     $("spiel").hidden = false;
     $("marke").hidden = false;
-    $("menueKnopf").hidden = !S.online;
+    $("menueKnopf").hidden = true;
     $("pauseKnopf").hidden = true;
   }
 
@@ -635,8 +703,9 @@
   /* ------------------------------------------------------------- lokale -- */
   function namenFuerLokal() {
     if (S.modus === "computer") {
+      var anzahlBots = Math.max(MIN, Math.min(EINZEL_MAX, Number(S.anzahl) || MIN)) - 1;
       var mensch = String(S.namen[0] || "").trim() || "Du";
-      return [mensch].concat(botNamenZiehen(2, [mensch]));
+      return [mensch].concat(botNamenZiehen(anzahlBots, [mensch]));
     }
     var anzahl = Math.max(MIN, Math.min(MAX, S.anzahl));
     var liste = namensListe(anzahl);
@@ -648,7 +717,10 @@
   function lokalStarten() {
     clearTimeout(S.botUhr);
     S.botUhr = null;
-    var anzahl = S.modus === "computer" ? 3 : Math.max(MIN, Math.min(MAX, S.anzahl));
+    var anzahl = S.modus === "computer"
+      ? Math.max(MIN, Math.min(EINZEL_MAX, Number(S.anzahl) || MIN))
+      : Math.max(MIN, Math.min(MAX, S.anzahl));
+    if (S.modus === "computer") S.anzahl = anzahl;
     var namen = namenFuerLokal();
     S.sp = {
       players: namen.map(function (name, i) {
@@ -937,61 +1009,32 @@
   function renderOnline() {
     var g = S.game;
     var plaetze = g && Array.isArray(g.seats) ? g.seats : [];
-    $("onlineLeiste").hidden = false;
-    $("onlineText").textContent = "";
-    ["erstellenKnopf", "beitretenKnopf", "startOnlineKnopf"].forEach(function (id) { $(id).hidden = true; });
-    if (!g) {
-      $("lage").textContent = "Warte auf Runde";
+    if (!g || g.status === "invited") {
+      S.startbildschirm = true;
+      S.pausiert = false;
+      if (g && Number.isInteger(g.maxPlayers) && g.maxPlayers >= MIN && g.maxPlayers <= MAX && S.anzahl !== g.maxPlayers) {
+        S.anzahl = g.maxPlayers;
+        anzahlenBauen();
+      }
+      zeigeMenue();
+      renderLokalLeer();
+      $("lage").textContent = "Online";
       $("lage").className = "lage";
-      $("rundeMarke").textContent = "Online";
-      $("zugMarke").textContent = "Keine Runde im Raum";
-      $("deckMarke").textContent = "";
-      $("seats").innerHTML = "";
-      $("tableTitle").textContent = "Noch keine Runde";
-      $("needInfo").textContent = "";
-      renderTisch([], "");
-      $("ruleHelp").textContent = "Eröffne im Connector eine Arschloch-Runde. Mitspieler treten über die Spielkarte bei.";
-      $("handPanel").hidden = true;
-      $("rangPanel").hidden = true;
-      $("onlineText").textContent = "Noch keine Arschloch-Runde im Raum.";
-      $("erstellenKnopf").hidden = false;
-      $("pauseKnopf").hidden = true;
-      $("menueKnopf").hidden = true;
+      optionenAktualisieren();
       return;
     }
+    S.startbildschirm = false;
+    zeigeSpiel();
     renderSeatsOnline();
     $("rundeMarke").textContent = "Runde " + (g.round || 1);
     $("deckMarke").textContent = (plaetze.length >= 5 ? "2 Blätter" : "1 Blatt") +
       (typeof g.deck === "number" ? " · " + g.deck + " im Stock" : "");
     var dran = plaetze[g.current];
-    if (g.status === "invited") {
-      $("lage").textContent = "Lobby";
-      $("lage").className = "lage";
-      $("zugMarke").textContent = "Warte auf Spieler";
-      $("tableTitle").textContent = "Online-Lobby";
-      $("needInfo").textContent = "";
-      renderTisch([], "");
-      $("onlineText").textContent = plaetze.length + " von " + (g.maxPlayers || MAX) + " Plätzen";
-      $("ruleHelp").textContent = g.note || "Mindestens drei Spieler; der Gastgeber startet.";
-      $("handPanel").hidden = true;
-      $("rangPanel").hidden = true;
-      $("pauseKnopf").hidden = true;
-      $("menueKnopf").hidden = true;
-      var ich = meinSitz();
-      if (!ich && plaetze.length < (g.maxPlayers || MAX)) $("beitretenKnopf").hidden = false;
-      if (ich && g.isHost) {
-        $("startOnlineKnopf").hidden = false;
-        $("startOnlineKnopf").disabled = plaetze.length < (g.minPlayers || MIN);
-      }
-      return;
-    }
     $("handPanel").hidden = false;
     $("rangPanel").hidden = g.phase !== "between";
     $("menueKnopf").hidden = true;
     $("pauseKnopf").hidden = g.phase !== "playing";
     $("pauseKnopf").textContent = S.pausiert ? "Weiter" : "Pause";
-    $("onlineText").textContent = "Online-Runde · " + plaetze.length + " Spieler" +
-      (S.pausiert ? " · nur bei dir pausiert" : "");
     if (g.phase === "between") {
       $("lage").textContent = "Runde vorbei";
       $("lage").className = "lage";
@@ -1074,7 +1117,6 @@
   }
   function renderInnen() {
     if (S.online) {
-      zeigeSpiel();
       renderOnline();
       return;
     }
@@ -1094,6 +1136,7 @@
     $("ruleHelp").textContent = "";
     $("hand").innerHTML = "";
     $("rangPanel").hidden = true;
+    $("handPanel").hidden = true;
   }
 
   /* --------------------------------------------------------------- Tipp -- */
@@ -1215,10 +1258,14 @@
     }
     if (modus === "solo") modus = "computer";
     if (modus === "hotseat" || modus === "zwei") modus = "lokal";
-    if (modus !== null && MODI.indexOf(modus) < 0) return fehler("unbekannte-variante");
+    if (modus !== null && MODI_ERLAUBT.indexOf(modus) < 0) return fehler("unbekannte-variante");
+    var zielModus = modus !== null ? modus : (hat(d, "online") ? "online" : S.modus);
     if (hat(d, "anzahl")) {
       if (!Number.isInteger(d.anzahl) || d.anzahl < MIN || d.anzahl > MAX) {
         return fehler("anzahl-muss-" + MIN + "-bis-" + MAX + "-sein");
+      }
+      if (zielModus === "computer" && d.anzahl > EINZEL_MAX) {
+        return fehler("anzahl-muss-" + MIN + "-bis-" + EINZEL_MAX + "-sein");
       }
     }
     if (hat(d, "name") && typeof d.name !== "string") return fehler("name-muss-text-sein");
@@ -1244,12 +1291,12 @@
       var marke = typeof o.marke === "string" ? o.marke : "";
       var neuePartie = !S.online || marke !== S.marke;
       S.online = true;
-      S.startbildschirm = false;
       S.modus = "online";
       if (neuePartie) {
         S.pausiert = false;
         S.marke = marke;
         S.game = null;
+        S.onlineHinweis = "";
         S.onlineRunde = 0;
         S.onlineEndeRunde = -1;
         S.onlineStand = -1;
@@ -1258,12 +1305,17 @@
         S.tick = 0;
         S.wahl = [];
       }
-      zeigeSpiel();
-      renderOnline();
+      S.startbildschirm = !S.game || S.game.status === "invited";
+      render();
       return { ok: true, online: true, id: S.onlineId, stil: S.stil, marke: S.marke };
     }
     if (S.online) {
-      return { ok: true, online: true, id: S.onlineId, stil: S.stil, marke: S.marke, ignoriert: true };
+      if (S.game) {
+        return { ok: true, online: true, id: S.onlineId, stil: S.stil, marke: S.marke, ignoriert: true };
+      }
+      onlineBeenden();
+      modus = modus === null ? "computer" : modus;
+      S.modus = modus;
     }
     if (schluessel.length === 1 && schluessel[0] === "stil") {
       render();
@@ -1395,6 +1447,7 @@
     S.botUhr = null;
     S.sp = null;
     S.startbildschirm = true;
+    if (S.modus === "lokal") S.modus = "computer";
     S.pausiert = false;
     S.tick = 0;
     S.wahl = [];
@@ -1425,10 +1478,12 @@
       S.onlineSig = "";
       S.onlineScore = -1;
       S.wahl = [];
+      S.online = true;
+      S.modus = "online";
+      S.onlineHinweis = typeof hinweis === "string" ? hinweis : "";
       if (S.pausiert) { S.pausiert = false; schleierZu(); }
-      S.startbildschirm = false;
+      S.startbildschirm = true;
       render();
-      if (hinweis) { S.letzterFehler = hinweis; $("ruleHelp").textContent = hinweis; }
       return;
     }
     var g = spiel;
@@ -1459,9 +1514,14 @@
     S.onlineScore = score;
     S.onlineStand = kartenSumme;
     S.online = true;
-    S.startbildschirm = false;
+    S.onlineHinweis = "";
+    S.startbildschirm = g.status === "invited";
     S.modus = "online";
-    if (g.status !== "active" || g.phase !== "playing") {
+    if (g.status === "invited") {
+      S.pausiert = false;
+      S.wahl = [];
+      if (!$("schleier").hidden) schleierZu();
+    } else if (g.status !== "active" || g.phase !== "playing") {
       if (S.pausiert && g.status !== "active") { S.pausiert = false; schleierZu(); }
     }
     S.wahl = S.wahl.filter(function (i) { return i >= 0 && i < ((g.hand || []).length); });
@@ -1572,21 +1632,6 @@
       lokalPassen(false);
       return { ok: true };
     }
-    if (name === "eröffnen" || name === "eroeffnen") {
-      if (!S.online || S.game) return fehler("aktion-nicht-erlaubt");
-      ereignis("arschloch:create", {});
-      return { ok: true, gesendet: true };
-    }
-    if (name === "beitreten") {
-      if (!S.online || !S.game || S.game.status !== "invited" || meinSitz()) return fehler("aktion-nicht-erlaubt");
-      ereignis("arschloch:beitreten", {});
-      return { ok: true, gesendet: true };
-    }
-    if (name === "start-online") {
-      if (!S.online || !S.game || S.game.status !== "invited" || !S.game.isHost) return fehler("aktion-nicht-erlaubt");
-      ereignis("arschloch:start", {});
-      return { ok: true, gesendet: true };
-    }
     return fehler("unbekannte-aktion");
   }
 
@@ -1596,8 +1641,19 @@
   }
 
   /* --------------------------------------------------------- Bedienung -- */
+  function onlineStarten() {
+    // Online gibt es keine eigene Tischverwaltung: Der Connector öffnet seine
+    // vorhandene Einladung für einen Spieler aus dem Raum.
+    if (S.online && S.game && S.game.status === "invited") return;
+    if (S.online || imConnectorRahmen()) {
+      meldeConnector({ tg: "arschloch", art: "einladen", spielerzahl: S.anzahl });
+      return;
+    }
+    window.location.href = "/connector?spiel=arschloch&online=1&anzahl=" + encodeURIComponent(S.anzahl);
+  }
   $("startKnopf").addEventListener("click", function () {
     namenLesen();
+    if (S.modus === "online") { onlineStarten(); return; }
     var antwort = apiStart({});
     if (!antwort.ok) {
       $("menueHinweis").textContent = "Start nicht möglich: " + antwort.fehler;
@@ -1645,20 +1701,6 @@
     apiStop();
   });
   $("regelnKnopf").addEventListener("click", regelnZeigen);
-  $("erstellenKnopf").addEventListener("click", function () {
-    if (!S.online || S.game) return;
-    ereignis("arschloch:create", {});
-  });
-  $("beitretenKnopf").addEventListener("click", function () {
-    if (S.online && S.game && S.game.status === "invited" && !meinSitz()) {
-      ereignis("arschloch:beitreten", {});
-    }
-  });
-  $("startOnlineKnopf").addEventListener("click", function () {
-    if (S.online && S.game && S.game.status === "invited" && S.game.isHost && !this.disabled) {
-      ereignis("arschloch:start", {});
-    }
-  });
   $("schleier").addEventListener("click", function (e) {
     if (e.target !== $("schleier")) return;
     if (S.pausiert) apiResume(); else schleierZu();
@@ -1718,18 +1760,8 @@
       });
     }
     bereit = true;
-    /* Connector 2.0: Wer mit Raum und Kennung in der Adresse kommt (Einladung
-       oder automatischer Eintritt), sitzt sofort am Online-Tisch. Bislang
-       schaltete nur ein Aufruf von außen auf online; ohne Raum bleibt der
-       lokale Start unverändert. */
-    try {
-      var frage = new URLSearchParams(location.search);
-      var raum = (frage.get("room") || "").trim().toUpperCase();
-      var kennung = (frage.get("id") || "").trim();
-      if (raum && kennung) {
-        apiStart({ online: { id: kennung, name: (frage.get("name") || "").trim() } });
-      }
-    } catch (e) { /* ohne URLSearchParams bleibt der lokale Start */ }
+    // Raum und Kennung in der Adresse schalten nicht mehr auf Online um.
+    // Online beginnt nur über den Connector (start({online})).
     window.Arschloch = Object.freeze({
       version: API_VERSION,
       get bereit() { return bereit; },

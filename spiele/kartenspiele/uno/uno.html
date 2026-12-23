@@ -100,6 +100,7 @@ button{font:inherit}
 .wahl.aktiv{border-color:var(--gold);color:var(--gold-hell);background:color-mix(in srgb,var(--gold) 12%,var(--panel))}
 .wahl:hover{border-color:var(--rand)}
 .modusKarten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#modusKnoepfe{grid-template-columns:repeat(2,minmax(0,1fr))}
 #regelKnoepfe{grid-template-columns:repeat(2,minmax(0,1fr))}
 #regelHinweis{margin:0;font-size:11px;line-height:1.4;color:var(--muted)}
 .modus-karte{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:8px 7px;border-radius:8px;
@@ -522,7 +523,6 @@ html[data-stil="buben"] #spieltisch::after{border-color:#c9a22722;box-shadow:ins
    <h2>Spielmodus</h2>
    <div class="modusKarten" id="modusKnoepfe" role="group" aria-label="Spielmodus">
     <button type="button" class="modus-karte aktiv" data-modus="bot"><b>Einzelspieler</b><span>Du gegen Bots</span></button>
-    <button type="button" class="modus-karte" data-modus="lokal"><b>Lokales Spiel</b><span>Mehrere am Gerät</span></button>
     <button type="button" class="modus-karte" data-modus="online"><b>Online</b><span>Über den Connector</span></button>
    </div>
   </div>
@@ -542,7 +542,7 @@ html[data-stil="buben"] #spieltisch::after{border-color:#c9a22722;box-shadow:ins
      <button type="button" class="wahl aktiv" data-bots="2">2</button>
      <button type="button" class="wahl" data-bots="3">3</button>
     </div></div>
-    <div class="zeile" id="zeileStufe"><span>Schwierigkeit</span><div id="stufeKnoepfe">
+    <div class="zeile" id="zeileStufe"><span>Computer-Stärke</span><div id="stufeKnoepfe">
      <button type="button" class="wahl" data-stufe="leicht">Leicht</button>
      <button type="button" class="wahl aktiv" data-stufe="normal">Normal</button>
      <button type="button" class="wahl" data-stufe="schwer">Schwer</button>
@@ -556,16 +556,12 @@ html[data-stil="buben"] #spieltisch::after{border-color:#c9a22722;box-shadow:ins
    </div>
   </div>
   <div class="kasten" id="onlineBlock" hidden>
-   <h2>Online-Tisch</h2>
-   <p class="stand" id="onlineStand">Noch kein Tisch im gemeinsamen Spielraum.</p>
-   <div class="sitze" id="onlineSitze"></div>
+   <h2>Online gegen Mitspieler</h2>
    <p class="onlineHinweis" id="onlineHinweis"></p>
-   <div class="knopfreihe" id="onlineKnoepfe"></div>
-   <a class="wahl onlineLink" id="onlineConnectorLink" href="/connector" target="_top" rel="noopener">Connector öffnen</a>
   </div>
   <div class="kasten" id="stilBlock">
-   <h2>Grafikstil</h2>
-   <div class="stilKnoepfe" id="stilKnoepfe" role="group" aria-label="Grafikstil">
+   <h2>Spielstil</h2>
+   <div class="stilKnoepfe" id="stilKnoepfe" role="group" aria-label="Spielstil">
     <button type="button" class="stil-knopf aktiv" data-wert="normal"><span class="probe"></span><span class="name">Klassisch</span></button>
     <button type="button" class="stil-knopf" data-wert="maedchen"><span class="probe"></span><span class="name">Mädchen</span></button>
     <button type="button" class="stil-knopf" data-wert="buben"><span class="probe"></span><span class="name">Buben</span></button>
@@ -653,6 +649,14 @@ const BOT_STUFEN={leicht:{name:"Leicht"},normal:{name:"Normal"},schwer:{name:"Sc
 // es beim selben Ursprung.
 const CONNECTOR_ZIEL=/(^|\.)github\.io$/i.test(location.hostname)
  ? "https://trashygecko.onrender.com/connector" : "/connector";
+function imConnectorRahmen(){ try{ return !!(window.parent && window.parent !== window); }catch(e){ return false; } }
+function meldeConnector(nachricht){
+ if(!imConnectorRahmen())return;
+ try{
+  const ziel=location.origin && location.origin !== "null" ? location.origin : "*";
+  window.parent.postMessage(nachricht,ziel);
+ }catch(e){ /* ohne Connector bleibt das Spiel lokal */ }
+}
 const ZIEL=UnoRegeln.ziel;
 const HANDKARTEN=7;
 function zielAktuell(){ return modus==="online"&&onlineStand&&Number(onlineStand.ziel)>0?Number(onlineStand.ziel):ZIEL; }
@@ -1335,14 +1339,13 @@ function regelUI(){
 function modusAnwenden(m,opt){
  modus=(m==="lokal"||m==="online")?m:"bot";
  $("zeileBots").hidden=modus!=="bot";
- $("zeileStufe").hidden=modus!=="bot"&&modus!=="online";
+ $("zeileStufe").hidden=modus!=="bot";
  $("zeileMenschen").hidden=modus!=="lokal";
  $("onlineBlock").hidden=modus!=="online";
- const onlineAktiv=modus==="online"&&!!onlineStand;
+ const einstellungenBlock=$("einstellungenBlock"); if(einstellungenBlock)einstellungenBlock.hidden=modus==="online";
  document.querySelectorAll("#modusKnoepfe .modus-karte").forEach(b=>{
   const an=b.dataset.modus===modus;
   b.classList.toggle("aktiv",an); b.setAttribute("aria-pressed",an?"true":"false");
-  b.disabled=onlineAktiv&&b.dataset.modus!=="online";
  });
  $("startMarke").textContent=modus==="online"?"TrashyGecko · Arcade · Online"
   :(modus==="lokal"?"TrashyGecko · Arcade · "+menschen+" Spieler am Gerät"
@@ -1369,36 +1372,18 @@ function onlineLage(){
  };
 }
 function onlineHinweisText(l){
- if(!online)return "Online läuft über den gemeinsamen Connector: dort Spielraum und UNO öffnen – keine zweite Raumverwaltung.";
- if(!l.g)return "Noch kein Tisch. Eröffne eine Runde; Mitspieler kommen über dieselbe UNO-Spielkarte dazu.";
- if(!l.drin)return l.status==="invited"?"Der Tisch ist offen. Tritt bei.":"Am Tisch läuft bereits eine Runde.";
- if(l.status==="invited"){
-  if(l.host&&l.anzahl<2)return "Du bist Gastgeber. Lade mindestens eine Person ein.";
-  if(l.host)return "Du bist Gastgeber. Du kannst die Runde starten.";
-  return "Der Gastgeber startet die Runde.";
- }
- if(l.status==="active")return "Die Runde läuft am Tisch.";
- if(l.status==="finished")return "Die Runde ist beendet. Der Gastgeber startet die nächste.";
- return "";
+ if(onlineStand&&onlineStand.status==="invited")return "Warte auf Mitspieler … Der Connector öffnet die Einladung; das Spiel startet, sobald ihr beisammen seid.";
+ return imConnectorRahmen()
+  ? "Online gegen Mitspieler. Der Connector lädt Spieler aus dem Raum ein; das Spiel startet, sobald ihr beisammen seid."
+  : "Online gegen Mitspieler. Raum und Einladung verwaltet der Connector; das Spiel startet, sobald ihr beisammen seid.";
 }
 function zeichneSpielerListe(s){
  const box=$("spielerListe");
  if(!box)return;
  box.textContent="";
+ if(modus==="online")return;
  let zeilen=[];
- if(modus==="online"){
-  const g=onlineStand;
-  if(g){
-   zeilen=(g.seats||[]).map((p,i)=>({
-    name:p.name,label:p.bot?(BOT_STUFEN[p.stufe]||BOT_STUFEN[botStufe]).name:"Mensch",
-    badges:[i===g.you?"DU":"", i===g.you&&p.id===g.hostId?"Gastgeber":""].filter(Boolean),
-    bot:!!p.bot
-   }));
-  }else{
-   box.innerHTML='<div class="spielerZeile"><span class="wer"><b>'+(online?'Noch kein Tisch':'Online im Connector')+'</b><small>'+(online?'Im gemeinsamen Spielraum eröffnen':'Dort Spielraum und UNO öffnen')+'</small></span></div>';
-   return;
-  }
- }else if(modus==="lokal"){
+ if(modus==="lokal"){
   for(let i=0;i<menschen;i++)zeilen.push({name:"Spieler "+(i+1),label:"Mensch am Gerät",badges:i===0?["DU"]:[],bot:false});
  }else{
   zeilen.push({name:"Du",label:"Mensch",badges:["DU"],bot:false});
@@ -1415,33 +1400,25 @@ function zeichneSpielerListe(s){
   box.appendChild(el);
  });
 }
-function onlineHauptAktion(){
- if(!online){
-  const ziel=$("onlineConnectorLink"); if(ziel)location.href=ziel.href;
-  return;
- }
- const l=onlineLage();
- if(!l.g){ sende("create",{regel:regelWert(regelVariante)}); return; }
- if(!l.drin){ if(l.status==="invited")sende("join",{}); return; }
- if(l.status==="invited"){
-  if(l.host&&l.anzahl>=2){ sende("start",{}); return; }
-  return;
- }
- if(l.status==="active"||l.status==="finished")betreten();
+function onlineEinladen(){
+ if(online||imConnectorRahmen()){ meldeConnector({tg:"uno",art:"einladen"}); return; }
+ location.href=CONNECTOR_ZIEL+"?spiel=uno&online=1";
+}
+function onlineHauptAktion(){ onlineEinladen(); }
+function onlineBeenden(){
+ const warOnline=!!online||(modus==="online"&&imConnectorRahmen());
+ online=null; onlineStand=null;
+ if(warOnline)meldeConnector({tg:"uno",art:"lokal"});
+ if(modus==="online")modusAnwenden("bot");
 }
 function onlineVerlassen(){
- if(online&&onlineStand&&onlineLage().drin)sende("leave",{});
- onlineStand=null;
+ const warOnline=!!online;
+ online=null; onlineStand=null;
+ if(warOnline&&imConnectorRahmen())meldeConnector({tg:"spiel",art:"verlassen",hinweis:"UNO geschlossen."});
+ if(modus==="online")modusAnwenden("bot");
  zurueckZumStart();
 }
-function onlineAufloesen(){
- if(!online||!onlineStand)return;
- if(!onlineLage().host)return onlineVerlassen();
- if(!window.confirm("UNO-Tisch für alle auflösen?"))return;
- sende("close",{});
- onlineStand=null;
- zurueckZumStart();
-}
+function onlineAufloesen(){ onlineVerlassen(); }
 function zeichneStart(s){
  $("app").classList.add("zeigt-start"); $("app").classList.remove("spielt");
  regelUI();
@@ -1450,14 +1427,6 @@ function zeichneStart(s){
  if($("stStartZiel"))$("stStartZiel").textContent=String(sichtZiel);
  if($("stStartKarten"))$("stStartKarten").textContent=String(sichtKarten);
  $("btnPause").hidden=true;
- const onlineAktiv=modus==="online"&&!!onlineStand;
- document.querySelectorAll("#modusKnoepfe .modus-karte").forEach(b=>{
-  b.disabled=onlineAktiv&&b.dataset.modus!=="online";
- });
- const knoepfe=$("onlineKnoepfe");
- if(knoepfe)knoepfe.textContent="";
- const link=$("onlineConnectorLink"); if(link)link.hidden=!!online;
- const g=onlineStand;
  zeichneSpielerListe(s);
  if(modus!=="online"){
   $("startKnopf").disabled=phase!=="start"&&phase!=="runde"&&phase!=="spielende";
@@ -1466,40 +1435,12 @@ function zeichneStart(s){
   return;
  }
  const l=onlineLage();
- let text="TISCH ERÖFFNEN", disabled=false;
- if(!online){ text="CONNECTOR ÖFFNEN"; }
- else if(!g){ text="TISCH ERÖFFNEN"; }
- else if(!l.drin){ text=l.status==="invited"?"MITSPIELEN":"TISCH LÄUFT"; disabled=l.status!=="invited"; }
- else if(l.status==="invited"){
-  text=l.host?"SPIEL STARTEN":"WARTE AUF GASTGEBER";
-  disabled=!(l.host&&l.anzahl>=2);
- }else if(l.status==="active"||l.status==="finished"){ text="ZUM TISCH"; }
- $("startKnopf").textContent=text;
- $("startKnopf").disabled=disabled;
- $("startHinweis").textContent=onlineHinweisText(l);
- if(g){
-  $("onlineStand").textContent=g.note||("UNO · "+(g.status==="invited"?"Tisch offen":g.status==="active"?"Runde läuft":"Runde beendet"));
-  $("onlineSitze").textContent="";
-  (g.seats||[]).forEach(se=>{
-   const el=document.createElement("span");
-   el.className="sitzPille"+(se.id===g.you?" ich":"");
-   el.textContent=se.name+" · "+(se.punkte||0)+" P.";
-   $("onlineSitze").appendChild(el);
-  });
- }else{
-  $("onlineStand").textContent="";
-  $("onlineSitze").textContent="";
- }
- $("onlineHinweis").textContent=onlineHinweisText(l);
- if(!online)return;
- const add=(text,fn,opt)=>{
-  const b=document.createElement("button"); b.type="button"; b.className="wahl"+(opt&&opt.haupt?" aktiv":"");
-  b.textContent=text; b.onclick=fn; knoepfe.appendChild(b);
- };
- if(g&&l.drin){
-  if(l.host)add("Tisch auflösen",onlineAufloesen);
-  else add("Tisch verlassen",onlineVerlassen);
- }
+ const text=onlineHinweisText(l);
+ $("startKnopf").disabled=false;
+ $("startKnopf").textContent=(online||imConnectorRahmen())
+  ? "MITSPIELER IM CONNECTOR EINLADEN" : "ONLINE IM CONNECTOR SPIELEN";
+ $("startHinweis").textContent=text;
+ const oh=$("onlineHinweis"); if(oh)oh.textContent=text;
 }
 
 /* ------------------------------------------------------------- Dialoge */
@@ -1627,6 +1568,8 @@ function standApi(game){
 
 /* ------------------------------------------------------------- Start/Stop */
 function startenLokal(){
+ if(online||onlineStand){ online=null; onlineStand=null; if(modus==="online")meldeConnector({tg:"uno",art:"lokal"}); }
+ if(modus==="online")modusAnwenden("bot");
  neuesLokalesSpiel();
  $("app").classList.add("spielt"); $("app").classList.remove("zeigt-start");
  $("btnPause").hidden=false;
@@ -1666,8 +1609,10 @@ function melde(was,detail){
 /* ------------------------------------------------------------- Ereignisse */
 document.querySelectorAll("#modusKnoepfe .modus-karte").forEach(b=>{
  b.addEventListener("click",()=>{
-  if(modus==="online"&&onlineStand)return;
-  modusAnwenden(b.dataset.modus);
+  const m=b.dataset.modus;
+  if(m==="online"){ modusAnwenden("online"); return; }
+  if(modus==="online")onlineBeenden();
+  modusAnwenden(m);
  });
 });
 document.querySelectorAll("#regelKnoepfe .modus-karte").forEach(b=>{
@@ -1687,7 +1632,7 @@ $("stilKnoepfe").addEventListener("click",e=>{
  stilAnwenden(b.dataset.wert,{wahl:true});
 });
 $("startKnopf").onclick=()=>{
- if(modus==="online"){ onlineHauptAktion(); return; }
+ if(modus==="online"){ onlineEinladen(); return; }
  if(phase==="spielen"||phase==="farbe"||phase==="challenge")return;
  startenLokal();
 };
@@ -1728,7 +1673,7 @@ function fehler(code,feld){ const a={ok:false,fehler:code}; if(feld)a.feld=feld;
 function einstellungenApi(){
  return {
   stile:STILE.slice(),stil:stil,stilWahl:stilWahl,
-  modi:["bot","lokal","online"],modus:modus,
+  modi:["bot","online"],modus:modus,
   bots:botAnzahl,botStufen:["leicht","normal","schwer"],botStufe:botStufe,
   menschen:menschen,ziel:ZIEL,handkarten:HANDKARTEN,regel:regelWert(regelVariante),regelVarianten:["original","heim"],version:VERSION
  };
@@ -1819,7 +1764,7 @@ function zustandApi(){
 }
 function pauseApi(){ return pausieren(); }
 function resumeApi(){ return fortsetzen(); }
-function stopApi(){ if(modus==="online"&&online)onlineVerlassen(); else if(phase!=="start")zurueckZumStart(); return {ok:true}; }
+function stopApi(){ if(modus==="online")onlineVerlassen(); else if(phase!=="start")zurueckZumStart(); return {ok:true}; }
 function aktionApi(name,daten){
  if(!apiBereit)return fehler("spiel-nicht-bereit");
  if(daten===null)return fehler("daten-muessen-objekt-sein");
@@ -1828,13 +1773,13 @@ function aktionApi(name,daten){
  const keys=Object.keys(daten);
  if(name==="start"){
   if(phase!=="start")return fehler("aktion-nicht-erlaubt");
-  if(modus==="online"){ onlineHauptAktion(); return {ok:true}; }
+  if(modus==="online"){ onlineEinladen(); return {ok:true}; }
   startenLokal(); return {ok:true};
  }
  if(name==="pause")return pauseApi();
  if(name==="weiter")return resumeApi();
  if(name==="regeln"){ zeigeRegeln(); return {ok:true}; }
- if(name==="startseite"){ if(modus==="online"&&online)onlineVerlassen(); else zurueckZumStart(); return {ok:true}; }
+ if(name==="startseite"){ if(modus==="online")onlineVerlassen(); else zurueckZumStart(); return {ok:true}; }
  if(name==="verlassen"){ if(modus==="online")onlineVerlassen(); return {ok:true}; }
  if(name==="aufloesen"){ if(modus==="online")onlineAufloesen(); return {ok:true}; }
  if(name==="legen"){
@@ -1852,9 +1797,6 @@ function aktionApi(name,daten){
  if(name==="annehmen")return sende("accept4",{});
  if(name==="anfechten")return sende("challenge4",{});
  if(name==="naechsteRunde")return sende("next",{});
- if(name==="beitreten")return sende("join",{});
- if(name==="eröffnen"||name==="eroeffnen"||name==="create")return sende("create",{regel:regelWert(regelVariante)});
- if(name==="runde")return sende("start",{});
  if(name==="neu"){ if(modus==="online")return sende("reset",{}); neuesLokalesSpiel(); return {ok:true}; }
  return fehler("unbekannte-aktion");
 }
@@ -1876,8 +1818,6 @@ window.Uno=api;
 
 /* ------------------------------------------------------------- Start */
 stil=gespeicherterStil();
-const connectorLink=$("onlineConnectorLink");
-if(connectorLink)connectorLink.href=CONNECTOR_ZIEL;
 modusAnwenden("bot");
 stilAnwenden(stil,{wahl:true});
 apiBereit=true;

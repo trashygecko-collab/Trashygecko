@@ -97,6 +97,28 @@
     return texte[r.fehler] || "Die Aktion ist fehlgeschlagen.";
   }
 
+  function imConnectorRahmen() {
+    try { return !!(window.parent && window.parent !== window); } catch (e) { return false; }
+  }
+  function meldeConnector(nachricht) {
+    if (!imConnectorRahmen()) return;
+    try {
+      const ziel = location.origin && location.origin !== "null" ? location.origin : "*";
+      window.parent.postMessage(nachricht, ziel);
+    } catch (e) { /* ohne Connector bleibt das Spiel lokal */ }
+  }
+  function onlineBeenden() {
+    const warOnline = online;
+    online = false;
+    onlineInfo = null;
+    onlineGame = null;
+    onlineHinweis = "";
+    onlineEndeId = "";
+    if (!spiel || spiel.online) spiel = null;
+    if (wahl.modus === "online") wahl.modus = "bot";
+    if (warOnline) meldeConnector({ tg: "schwimmen", art: "lokal" });
+  }
+
   function emit(name, detail) {
     try {
       window.dispatchEvent(new CustomEvent("schwimmen:" + name, { detail: detail || {} }));
@@ -684,13 +706,13 @@
       levelAnzahl: 1,
       punkte: s ? s.score : 0,
       extras: [],
-      startbildschirm: !spiel && !online,
+      startbildschirm: !spiel && (!online || !onlineGame || onlineGame.status === "invited"),
       spielerzahl: s ? s.seats.length : wahl.spielerzahl,
       modus: online ? "online" : (spiel ? spiel.modus : wahl.modus),
       stufe: spiel ? spiel.stufe : wahl.stufe,
       stil: stil,
       online: online,
-      status: s ? s.status : (online ? "lobby" : "start"),
+      status: s ? s.status : "start",
       you: s ? s.mySeat : -1
     };
     if (!s) return basis;
@@ -700,7 +722,7 @@
   function einstellungen() {
     return {
       version: VERSION,
-      modi: ["bot", "lokal"],
+      modi: ["bot", "online"],
       modus: online ? "online" : wahl.modus,
       stufe: spiel ? spiel.stufe : wahl.stufe,
       stufen: STUFEN.slice(),
@@ -750,6 +772,7 @@
       }
       if (konfig.stil !== undefined) setzeStil(konfig.stil, true);
       online = true;
+      wahl.modus = "online";
       stilExtern = true;
       onlineInfo = kopie(konfig.online);
       onlineGame = null;
@@ -784,6 +807,7 @@
       if (modus === "bot" && !namen.length) namen = ["Du"];
     }
     if (konfig.stil !== undefined) setzeStil(konfig.stil, false);
+    onlineBeenden();
     wahl.modus = modus;
     wahl.stufe = stufe;
     wahl.spielerzahl = modus === "bot" ? 3 : anzahl;
@@ -794,10 +818,16 @@
   function startbildschirm() {
     clearTimeout(botTimer);
     botTimer = 0;
+    if (online) {
+      const warImRahmen = imConnectorRahmen();
+      online = false;
+      onlineInfo = null;
+      onlineGame = null;
+      spiel = null;
+      if (warImRahmen) meldeConnector({ tg: "spiel", art: "verlassen", hinweis: "31 Schwimmen geschlossen." });
+    }
     spiel = null;
-    online = false;
-    onlineInfo = null;
-    onlineGame = null;
+    if (wahl.modus === "online") wahl.modus = "bot";
     onlineHinweis = "";
     onlineEndeId = "";
     pausiert = false;
@@ -879,15 +909,14 @@
     if (d === null || typeof d !== "object" || Array.isArray(d)) {
       return fehler("daten-muessen-objekt-sein");
     }
-    const erlaubt = ["swap", "swapall", "pass", "knock", "next", "reset", "stand",
-      "create", "beitreten", "start"];
+    const erlaubt = ["swap", "swapall", "pass", "knock", "next", "reset", "stand"];
     if (erlaubt.indexOf(name) < 0) return fehler("unbekannte-aktion");
     if (name === "stand") {
       if (!online) return fehler("aktion-nicht-erlaubt");
       return standUebernehmen(d, d.hinweis);
     }
     if (online) {
-      if (["swap", "swapall", "pass", "knock", "next", "reset", "create", "beitreten", "start"].indexOf(name) < 0) {
+      if (["swap", "swapall", "pass", "knock", "next", "reset"].indexOf(name) < 0) {
         return fehler("unbekannte-aktion");
       }
       return onlineAktion(name, d);
@@ -940,20 +969,31 @@
   }
 
   function renderStart() {
+    const onlineGewaehlt = online || wahl.modus === "online";
     $("start").hidden = false;
-    $("lobby").hidden = true;
     $("spiel").hidden = true;
     $("turnScreen").hidden = true;
     $("pauseBlatt").hidden = true;
-    $("stufeFeld").hidden = wahl.modus !== "bot";
+    $("stufeFeld").hidden = onlineGewaehlt || wahl.modus !== "bot";
     $("spielerFeld").hidden = wahl.modus !== "lokal";
-    $("botNameFeld").hidden = wahl.modus !== "bot";
+    $("botNameFeld").hidden = onlineGewaehlt || wahl.modus !== "bot";
     $("stilFeld").hidden = stilExtern || online;
-    $("btnStart").textContent = wahl.modus === "bot"
-      ? "Gegen Computer starten" : "Am Gerät starten";
-    $("modusHinweis").textContent = wahl.modus === "bot"
-      ? "Du gegen einen Computer. Drei Schwierigkeitsstufen."
-      : wahl.spielerzahl + " Menschen am selben Gerät. Das Gerät wandert nach jedem Zug weiter.";
+    if (onlineGewaehlt) {
+      $("btnStart").textContent = imConnectorRahmen() ? "Mitspieler im Connector einladen" : "Online im Connector spielen";
+      $("modusHinweis").textContent = onlineHinweis
+        || (imConnectorRahmen()
+          ? "Online gegen Mitspieler. Der Connector lädt Spieler aus dem Raum ein; das Spiel startet, sobald ihr beisammen seid."
+          : "Online gegen Mitspieler. Raum und Einladung verwaltet der Connector; das Spiel startet, sobald ihr beisammen seid.");
+    } else {
+      $("btnStart").textContent = "Spiel starten";
+      $("modusHinweis").textContent = wahl.modus === "bot"
+        ? "Du gegen einen Computer. Drei Schwierigkeitsstufen."
+        : wahl.spielerzahl + " Menschen am selben Gerät. Das Gerät wandert nach jedem Zug weiter.";
+    }
+    const modusJetzt = onlineGewaehlt ? "online" : wahl.modus;
+    document.querySelectorAll("#modusWahl button").forEach((b) => {
+      b.setAttribute("aria-pressed", b.dataset.modus === modusJetzt ? "true" : "false");
+    });
     zeigeStartWahl();
   }
 
@@ -974,57 +1014,6 @@
     }
   }
 
-  function renderLobby() {
-    $("start").hidden = true;
-    $("spiel").hidden = true;
-    $("lobby").hidden = false;
-    $("turnScreen").hidden = true;
-    $("pauseBlatt").hidden = true;
-
-    const g = onlineGame;
-    const list = $("lobbyList");
-    list.textContent = "";
-    if (g && Array.isArray(g.seats)) {
-      g.seats.forEach((s) => {
-        const row = document.createElement("div");
-        row.className = "lobbyRow";
-        const wer = document.createElement("div");
-        wer.className = "wer";
-        const name = document.createElement("span");
-        name.textContent = s.name || "Spieler";
-        wer.appendChild(name);
-        const zusatz = document.createElement("small");
-        const teile = [];
-        if (s.id === (onlineInfo && onlineInfo.id)) teile.push("du");
-        if (g.hostId && s.id === g.hostId) teile.push("Gastgeber");
-        if (typeof s.lives === "number" && s.lives !== LEBEN) teile.push(s.lives + " Leben");
-        zusatz.textContent = teile.join(" · ");
-        if (zusatz.textContent) wer.appendChild(zusatz);
-        row.appendChild(wer);
-        list.appendChild(row);
-      });
-    }
-
-    const me = g && Array.isArray(g.seats)
-      ? g.seats.find((s) => s.id === (onlineInfo && onlineInfo.id)) : null;
-    const host = !!(g && me && g.hostId === me.id);
-
-    $("createButton").hidden = !!g;
-    $("joinButton").hidden = !(g && g.status === "invited" && !me);
-    $("startButton").hidden = !(g && g.status === "invited" && host);
-    $("startButton").disabled = !(g && Array.isArray(g.seats) && g.seats.length >= 2);
-    $("resetButton").hidden = !(g && g.status === "finished" && me);
-
-    let text = "";
-    if (!g) text = "Noch kein Tisch im Raum. Eröffne eine Runde oder tritt über die Spielkarte bei.";
-    else if (g.status === "invited") {
-      text = (g.note || "") + (g.note ? " · " : "") + g.seats.length + " von 9 Plätzen belegt.";
-    } else if (g.status === "finished") text = g.note || "Die Partie ist beendet.";
-    else text = g.note || "Die Partie läuft.";
-    if (onlineHinweis) text = onlineHinweis + (text ? " · " + text : "");
-    $("lobbyHinweis").textContent = text;
-  }
-
   /* Kartenklang: ein Schlüssel je echtem Zug. Gleicher Stand → still, damit
      Statusabfragen und wiederholte Renderdurchläufe keinen Ton auslösen. */
   function zugSchluessel(s) {
@@ -1037,7 +1026,7 @@
 
   function render() {
     if (online && (!onlineGame || onlineGame.status === "invited")) {
-      renderLobby();
+      renderStart();
       return;
     }
     if (!online && !spiel) {
@@ -1046,14 +1035,12 @@
     }
     const s = stand();
     if (!s) {
-      if (online) renderLobby();
-      else renderStart();
+      renderStart();
       return;
     }
     if (window.Kartensound) Kartensound.zug(zugSchluessel(s));
 
     $("start").hidden = true;
-    $("lobby").hidden = true;
     $("spiel").hidden = false;
     $("turnScreen").hidden = online || !spiel || spiel.modus !== "lokal" || spiel.status !== "playing" ? true : $("turnScreen").hidden;
     $("pauseBlatt").hidden = !pausiert || online;
@@ -1232,12 +1219,27 @@
   }
 
   // ------------------------------------------------------------- Bedienung
+  function onlineStarten() {
+    // Online gibt es keine eigene Tischverwaltung: Der Connector öffnet seine
+    // vorhandene Einladung für Spieler aus dem Raum.
+    if (online || imConnectorRahmen()) {
+      meldeConnector({ tg: "schwimmen", art: "einladen" });
+      return;
+    }
+    window.location.href = "/connector?spiel=schwimmen&online=1";
+  }
+
   function bindeBedienung() {
     document.querySelectorAll("#modusWahl button").forEach((b) => {
       b.addEventListener("click", () => {
-        wahl.modus = b.dataset.modus;
-        if (wahl.modus === "lokal") baueNamensfelder();
         $("fehlerStart").textContent = "";
+        if (b.dataset.modus === "online") {
+          wahl.modus = "online";
+          renderStart();
+          return;
+        }
+        onlineBeenden();
+        wahl.modus = "bot";
         renderStart();
       });
     });
@@ -1267,6 +1269,7 @@
 
     $("btnStart").addEventListener("click", () => {
       $("fehlerStart").textContent = "";
+      if (wahl.modus === "online") { onlineStarten(); return; }
       const konfig = {
         modus: wahl.modus,
         stufe: wahl.stufe,
@@ -1339,11 +1342,6 @@
       }
       stop();
     });
-
-    $("createButton").addEventListener("click", () => onlineAktion("create", {}));
-    $("joinButton").addEventListener("click", () => onlineAktion("beitreten", {}));
-    $("startButton").addEventListener("click", () => onlineAktion("start", {}));
-    $("resetButton").addEventListener("click", () => onlineAktion("reset", {}));
 
     document.addEventListener("keydown", (ev) => {
       if (ev.key !== "Escape") return;

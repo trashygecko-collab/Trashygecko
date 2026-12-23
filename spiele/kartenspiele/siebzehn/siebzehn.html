@@ -22,15 +22,15 @@
   <p class="startText">Einer legt die Bank, alle anderen setzen dagegen. Komm mit deinen Karten so nah wie möglich an 21 – wer überkauft, verliert seinen Einsatz.</p>
 
   <div class="wahlBlock">
-   <span class="wahlLabel">Spielart</span>
+   <span class="wahlLabel">Spielmodus</span>
    <div class="wahlReihe" id="modusWahl">
-    <button type="button" data-modus="bot" aria-pressed="true">Gegen Computer</button>
-    <button type="button" data-modus="lokal" aria-pressed="false">Am Gerät</button>
+    <button type="button" data-modus="bot" aria-pressed="true">Einzelspieler</button>
+    <button type="button" data-modus="online" aria-pressed="false">Online</button>
    </div>
   </div>
 
   <div class="wahlBlock" id="stufeFeld">
-   <span class="wahlLabel">Schwierigkeit</span>
+   <span class="wahlLabel">Computer-Stärke</span>
    <div class="wahlReihe" id="stufeWahl">
     <button type="button" data-stufe="leicht" aria-pressed="false">Leicht</button>
     <button type="button" data-stufe="mittel" aria-pressed="true">Mittel</button>
@@ -49,8 +49,13 @@
    </div>
   </div>
 
+  <div class="wahlBlock" id="onlineFeld" hidden>
+   <span class="wahlLabel">Online gegen Mitspieler</span>
+   <p class="startHinweis" id="onlineText">Online gegen Mitspieler. Die Einladung läuft über den Connector; das Spiel startet, sobald ihr beisammen seid.</p>
+  </div>
+
   <div class="wahlBlock" id="stilFeld">
-   <span class="wahlLabel">Ansicht</span>
+   <span class="wahlLabel">Spielstil</span>
    <div class="wahlReihe" id="stilWahl">
     <button type="button" data-stil="normal" aria-pressed="true">Klassisch</button>
     <button type="button" data-stil="maedchen" aria-pressed="false">Mädchen</button>
@@ -59,29 +64,9 @@
   </div>
 
   <p class="startHinweis" id="startHinweis"></p>
-  <button type="button" class="startKnopf" id="btnSolo">Gegen Computer starten</button>
+  <button type="button" class="startKnopf" id="btnSolo">Spiel starten</button>
   <p class="fehler" id="fehlerStart"></p>
   <p class="zurueckZeile"><a href="/connector" data-tg-zurueck>Zurück zum Connector</a></p>
- </div>
-</section>
-
-<section id="lobby" hidden>
- <div class="kopfLeiste">
-  <div>
-   <p class="augenbraue">Online-Tisch</p>
-   <h1>17 und 4</h1>
-  </div>
- </div>
- <div class="lobbyKarte">
-  <h2>Am Tisch</h2>
-  <div class="sitze" id="lobbyListe"></div>
-  <div class="aktionen">
-   <button type="button" id="btnMitspielen">Mitspielen</button>
-   <button type="button" class="still" id="btnLobbyStart" hidden>Bank übernehmen</button>
-  </div>
-  <p class="note" id="lobbyNote"></p>
-  <p class="fehler" id="fehlerLobby"></p>
-  <p class="klein">Einer ist die Bank, alle anderen spielen dagegen. Jeder startet mit 10,00 € Kasse.</p>
  </div>
 </section>
 

@@ -1861,12 +1861,18 @@ function zentraleDeepLink(){
  // Nicht sofort ins Spiel: Ein Start an der Spielkarte vorbei hätte keinen
  // Tisch, dem jemand beitreten kann. Die Karte zeigt alle Modi – auch
  // „Online spielen“ mit Tisch, Einladung und Warten auf Mitspieler.
- // Kommt der Wunsch direkt aus Mau Maus Online-Modus, öffnet sich zusätzlich
- // die vorhandene Connector-Spielvorbereitung (Raum und Einladung).
+ // Kommt der Wunsch direkt aus dem Online-Modus eines Spiels, öffnet sich
+ // zusätzlich die vorhandene Connector-Spielvorbereitung (Raum und Einladung).
  setTimeout(function(){
   zeigeSpielKarte(def.path);
-  if(direkt&&def.id==="maumau"&&activeRoom&&sessionID&&typeof spielAnbieten==="function"){
-   const p=spielAnbieten("maumau");if(p&&p.catch)p.catch(()=>{});
+  const onlineStartbar=["maumau","arschloch","poker","schwimmen","sechsundsechzig","siebzehn","uno"];
+  if(direkt&&onlineStartbar.indexOf(def.id)>=0&&activeRoom&&sessionID&&typeof spielAnbieten==="function"){
+   let vorwahl=0;
+   if(def.id==="arschloch"){
+    try{ vorwahl=Number(new URLSearchParams(location.search).get("anzahl"))||0; }catch(e){ vorwahl=0; }
+   }
+   const p=def.id==="arschloch"?spielAnbieten("arschloch", vorwahl):spielAnbieten(def.id);
+   if(p&&p.catch)p.catch(()=>{});
   }
  }, 250);
 }
@@ -4526,13 +4532,25 @@ const BRUECKE_BACCARA = TGBruecke.anmelden({
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("baccara", ich)
 });
 
+// Ohne offene Runde zeigt die Spielseite ihren Online-Startbildschirm. Die
+// Brücke leert dafür den zuletzt bekannten Stand, statt einen Tisch zu eröffnen.
+function bridgeOhneStandLeeren(name) {
+ if (!onlineModusAktiv()) return;
+ const spiel = apiImRahmen();
+ if (!spiel || spiel.name !== name) return;
+ try {
+  let zustand = null;
+  try { zustand = spiel.api.zustand ? spiel.api.zustand() : null; } catch (e) {}
+  if (zustand && zustand.modus === "online") spiel.api.aktion("stand", { spiel: null, hinweis: "" });
+ } catch (e) {}
+}
+
 /* 17 und 4 über die generische Brücke: Stand über aktion("stand"), Absichten
    als siebzehn:*. Beträge rechnet der Server in Cent. */
 const BRUECKE_SIEBZEHN = TGBruecke.anmelden({
  id: "siebzehn", api: "/api/siebzehn", spielName: "Siebzehn", praefix: "siebzehn", statusId: "siebzehn",
  takt: { spiel: 1000 },
  aktionen: {
-  create: "create", beitreten: "join", start: "start",
   bank: { aktion: "bank", daten: d => ({ betrag: betragCent(d.betrag) }) },
   setzen: { aktion: "setzen", daten: d => ({ betrag: betragCent(d.betrag) }) },
   banco: "banco", geben: "geben", ziehen: "ziehen", halten: "halten",
@@ -4540,10 +4558,13 @@ const BRUECKE_SIEBZEHN = TGBruecke.anmelden({
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
  stand: game => { currentSiebzehnGame = game; return { spiel: game, hinweis: "" }; },
- ohneStand: () => ({
-  text: "17 und 4: noch kein Tisch im Raum.",
-  knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_SIEBZEHN.senden("create", {}) }]
- }),
+ ohneStand: () => {
+  bridgeOhneStandLeeren("Siebzehn");
+  return {
+   text: "17 und 4: keine Online-Runde. Nutze in der Spielkarte „Online spielen“ und lade Mitspieler ein.",
+   knoepfe: []
+  };
+ },
  status: (game, ich, liste) => {
   const namen = liste.map(s => s.name).join(", ");
   const bank = liste[game.bankSitz] ? liste[game.bankSitz].name : "die Bank";
@@ -4573,17 +4594,19 @@ const BRUECKE_SECHSUNDSECHZIG = TGBruecke.anmelden({
  id: "sechsundsechzig", api: "/api/sechsundsechzig", spielName: "Sechsundsechzig", praefix: "sechsundsechzig", statusId: "sechsundsechzig",
  takt: { spiel: 1000 },
  aktionen: {
-  create: "create", beitreten: "join", start: "start",
   spielen: { aktion: "spielen", daten: d => ({ karte: Number(d.karte) }) },
   heiraten: { aktion: "heiraten", daten: d => ({ farbe: Number(d.farbe) }) },
   sperren: "sperren", melden: "melden", naechste: "naechste", reset: "reset"
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
  stand: game => { currentSechsundsechzigGame = game; return { spiel: game, hinweis: "" }; },
- ohneStand: () => ({
-  text: "Sechsundsechzig: noch kein Tisch im Raum.",
-  knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_SECHSUNDSECHZIG.senden("create", {}) }]
- }),
+ ohneStand: () => {
+  bridgeOhneStandLeeren("Sechsundsechzig");
+  return {
+   text: "Sechsundsechzig: keine Online-Runde. Nutze in der Spielkarte „Online spielen“ und lade einen Mitspieler ein.",
+   knoepfe: []
+  };
+ },
  status: (game, ich, liste) => {
   const namen = liste.map(s => s.name).join(" und ");
   if (game.status === "spiel") {
@@ -4620,17 +4643,19 @@ const BRUECKE_POKER = TGBruecke.anmelden({
  id: "poker", api: "/api/poker", spielName: "Poker", praefix: "poker", statusId: "poker",
  takt: { spiel: 1000 },
  aktionen: {
-  create: "create", beitreten: "join", start: "start",
   fold: "fold", check: "check", call: "call", allin: "allin",
   raise: { aktion: "raise", daten: d => ({ betrag: Number(d.betrag) }) },
   naechste: "naechste", reset: "reset", aussteigen: "aussteigen"
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
  stand: game => { currentPokerGame = game; return { spiel: game, hinweis: "" }; },
- ohneStand: () => ({
-  text: "Poker: noch keine Runde im Raum.",
-  knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_POKER.senden("create", {}) }]
- }),
+ ohneStand: () => {
+  bridgeOhneStandLeeren("Poker");
+  return {
+   text: "Poker: keine Online-Runde. Nutze in der Spielkarte „Online spielen“ und lade Mitspieler ein.",
+   knoepfe: []
+  };
+ },
  status: (game, ich, liste) => {
   const art = game.variante === "strip" ? " (Strip)" : "";
   if (game.status === "active") {
@@ -4665,15 +4690,9 @@ function unoTischWeg() {
  spielSchliessen();
  const zeile = document.getElementById("roomstatus");
  if (!zeile) return;
- zeile.textContent = "UNO: Die Partie ist nicht mehr erreichbar – bitte Tisch neu eröffnen.";
+ zeile.textContent = "UNO: Die Partie ist nicht mehr erreichbar – bitte über die Spielkarte neu einladen.";
  zeile.hidden = false;
- const neu = document.createElement("button");
- neu.type = "button";
- neu.className = "open-game";
- neu.textContent = "Tisch eröffnen";
- neu.onclick = () => BRUECKE_UNO.senden("create", {});
- zeile.appendChild(neu);
-}
+ }
 function unoWegZeileWeg() {
  const zeile = document.getElementById("roomstatus");
  if (zeile && (zeile.textContent || "").indexOf("UNO: Die Partie ist nicht mehr") === 0) setRoomStatus("");
@@ -4708,8 +4727,8 @@ const BRUECKE_UNO = TGBruecke.anmelden({
    try { const spiel = apiImRahmen(); if (spiel && spiel.name === "Uno") spiel.api.stand(null); } catch (e) { /* egal */ }
   }
   return {
-   text: "UNO – kein Tisch offen. Eröffne eine Runde über die Spielkarte.",
-   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_UNO.senden("create", {}) }]
+   text: "UNO: keine Online-Runde. Nutze in der Spielkarte „Online spielen“ und lade Mitspieler ein.",
+   knoepfe: []
   };
  },
  status: (game, ich, liste) => {
@@ -4740,16 +4759,18 @@ const BRUECKE_SCHWIMMEN = TGBruecke.anmelden({
  spieler: game => (Array.isArray(game.seats) ? game.seats : []),
  takt: { spiel: 1000 },
  aktionen: {
-  create: "create", beitreten: "join", start: "start",
   swap: { aktion: "swap", daten: d => ({ handIndex: Number(d.handIndex), tableIndex: Number(d.tableIndex) }) },
   swapall: "swapall", pass: "pass", knock: "knock", next: "next", reset: "reset"
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
  stand: game => { currentSchwimmenGame = game; return { spiel: game, hinweis: "" }; },
- ohneStand: () => ({
-  text: "31: noch kein Tisch im Raum – bis zu neun Spieler, jeder mit drei Leben.",
-  knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_SCHWIMMEN.senden("create", {}) }]
- }),
+ ohneStand: () => {
+  bridgeOhneStandLeeren("Schwimmen");
+  return {
+   text: "31 Schwimmen: keine Online-Runde. Nutze in der Spielkarte „Online spielen“ und lade Mitspieler ein.",
+   knoepfe: []
+  };
+ },
  status: (game, ich, liste) => {
   if (game.status === "active") {
    if (game.phase === "between") return "31 – Runde " + game.round + " beendet, die Auswertung liegt am Tisch.";
@@ -6428,8 +6449,9 @@ const BRUECKE_MAEXCHEN = TGBruecke.anmelden({
 
 /* Arschloch über die generische Brücke: Der Stand kommt mit
    aktion("stand", {spiel, hinweis}) in den Rahmen, Absichten gehen als
-   arschloch:spielen / :passen / :next / :create / :beitreten /
-   :start hinaus. Regeln, Karten, Bots und Stile bleiben im Spiel. */
+   arschloch:spielen / :passen / :next hinaus. Tische und Einladungen
+   verwaltet allein der Connector; Regeln, Karten, Bots und Stile bleiben
+   im Spiel. */
 function arschlochImRahmen() {
  const treffer = apiImRahmen();
  return treffer && treffer.name === "Arschloch" ? treffer : null;
@@ -6440,14 +6462,21 @@ const BRUECKE_ARSCHLOCH = TGBruecke.anmelden({
  takt: { spiel: 1000 },
  aktionen: {
   spielen: { aktion: "play", daten: d => ({ cards: Array.isArray(d && d.karten) ? d.karten.map(Number).filter(Number.isInteger) : [] }) },
-  passen: "pass", next: "next", create: "create", beitreten: "join", start: "start"
+  passen: "pass", next: "next"
  },
- start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
+ start: api => {
+  let zustand = null;
+  try { zustand = api.zustand ? api.zustand() : null; } catch (e) {}
+  if (zustand && zustand.modus === "online") return;
+  api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } });
+ },
  vorStand: (api, game) => {
+  let zustand = null;
+  try { zustand = api.zustand ? api.zustand() : null; } catch (e) {}
+  if (zustand && zustand.modus === "online") return;
   const seats = Array.isArray(game && game.seats) ? game.seats : [];
   const ich = seats.find(p => p.id === sessionID);
-  if (!ich) return;
-  try { api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: ich.name || "", marke: (game && game.id) || "" } }); } catch (e) {}
+  try { api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: (ich && ich.name) || playerName(), marke: (game && game.id) || "" } }); } catch (e) {}
  },
  stand: game => {
   currentArschlochGame = game;
@@ -6456,21 +6485,23 @@ const BRUECKE_ARSCHLOCH = TGBruecke.anmelden({
   return { spiel: game, ich: { id: sessionID }, hinweis: "" };
  },
  ohneStand: () => {
-  // Kein Tisch im Raum (auch nach einem Serverneustart): Die Seite bekommt das
-  // leere Blatt, damit kein alter Stand stehen bleibt. Ein lokales Spiel im
-  // Rahmen bleibt unberührt.
+  // Ohne Runde zeigt die Seite ihren Online-Startbildschirm. Ein lokales
+  // Spiel bleibt unberührt; einen eigenen Tisch eröffnet die Seite nie.
   if (onlineModusAktiv()) {
    const spiel = arschlochImRahmen();
    if (spiel) {
     try {
-     spiel.api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } });
-     spiel.api.aktion("stand", { spiel: null, hinweis: "" });
+     let zustand = null;
+     try { zustand = spiel.api.zustand ? spiel.api.zustand() : null; } catch (e) {}
+     if (zustand && zustand.modus === "online") {
+      spiel.api.aktion("stand", { spiel: null, hinweis: "" });
+     }
     } catch (e) {}
    }
   }
   return {
-   text: "Arschloch: noch keine Runde im Raum.",
-   knoepfe: [{ text: "Runde eröffnen", ausfuehren: () => BRUECKE_ARSCHLOCH.senden("create", {}) }]
+   text: "Arschloch: keine Online-Runde. Nutze in der Spielkarte „Online spielen“ und lade Mitspieler ein.",
+   knoepfe: []
   };
  },
  status: (game, ich, liste) => {
@@ -6480,7 +6511,7 @@ const BRUECKE_ARSCHLOCH = TGBruecke.anmelden({
   return "Arschloch läuft – Runde " + game.round + ", " + (dran ? dran.name : "jemand") + " ist am Zug.";
  },
  knoepfe: (game, ich) => (ich ? [{ text: "Spiel öffnen", ausfuehren: () => openGame(gamePath("arschloch"), null, "online") }] : []),
- lobbyStatus: (game, ich, liste) => "Arschloch: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 9 Plätzen belegt.",
+ lobbyStatus: (game, ich, liste) => "Arschloch: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von " + (game.maxPlayers || 9) + " Plätzen belegt.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("arschloch", ich)
 });
 
@@ -7526,7 +7557,7 @@ function svStandardEinstellungen(def, tisch) {
   return out;
 }
 
-function spielVorbereitungOeffnen(spielId, tisch) {
+function spielVorbereitungOeffnen(spielId, tisch, vorwahl) {
   const def = SUPPORTED_GAMES.find(function (g) { return g.id === spielId; });
   if (!def || !activeRoom || !sessionID) return;
   const vorhanden = (currentPlayersList || []).filter(function (p) {
@@ -7534,7 +7565,8 @@ function spielVorbereitungOeffnen(spielId, tisch) {
   });
   const werte = svStandardEinstellungen(def, tisch);
   const zahlen = svErlaubteSpielerzahlen(def, werte);
-  let spielerzahl = (tisch && Number(tisch.spielerzahl)) ? Number(tisch.spielerzahl) : zahlen[0];
+  let spielerzahl = (tisch && Number(tisch.spielerzahl)) ? Number(tisch.spielerzahl)
+    : (Number(vorwahl) > 0 ? Number(vorwahl) : zahlen[0]);
   if (!zahlen.includes(spielerzahl)) spielerzahl = zahlen[0];
 
   let overlay = document.getElementById("sv-overlay");
@@ -7819,7 +7851,7 @@ function spielvorbereitungSchliessen() {
 // Online spielen: erst die gemeinsame Spielvorbereitung, nie ein Start mit
 // festen Standardwerten. Steht schon eine Einladung eines anderen Spielers,
 // wird sie angezeigt bzw. angenommen.
-async function spielAnbieten(id) {
+async function spielAnbieten(id, vorwahl) {
   const def = SUPPORTED_GAMES.find(function (g) { return g.id === id; });
   if (!def) return;
   selectedGame = id;
@@ -7840,7 +7872,7 @@ async function spielAnbieten(id) {
     beitreten(id, aTischId(offen));
     return;
   }
-  spielVorbereitungOeffnen(id, null);
+  spielVorbereitungOeffnen(id, null, vorwahl);
 }
 
 function aTischId(t) { return t && t.id ? t.id : null; }
@@ -10844,6 +10876,48 @@ window.addEventListener("message",ev=>{
    // Kein eigener Tisch: die vorhandene Connector-Einladung öffnen.
    if(activeRoom&&sessionID){
     try{const p=spielAnbieten("maumau");if(p&&p.catch)p.catch(()=>{});}catch(e){}
+   }else if(typeof meldung==="function")meldung("Bitte zuerst dem Connector-Spielraum beitreten.");
+   return;
+  }
+  return;
+ }
+ if(d&&d.tg==="arschloch"){
+  if(!rahmen||ev.source!==rahmen.contentWindow)return;
+  if(d.art==="lokal"){
+   // Einzelspieler im selben Rahmen: Online-Takt und Online-Zuordnung enden,
+   // die Connector-Raumverwaltung bleibt für den nächsten Online-Wunsch da.
+   if(typeof framePartie!=="undefined"&&framePartie&&framePartie.gameId==="arschloch")framePartie.modus="";
+   try{BRUECKE_ARSCHLOCH.taktStoppen();}catch(e){}
+   zeigeLos(null);
+   return;
+  }
+  if(d.art==="einladen"){
+   // Kein eigener Tisch: die vorhandene Connector-Einladung öffnen.
+   if(activeRoom&&sessionID){
+    try{
+     const n=Number(d.spielerzahl)||0;
+     const p=spielAnbieten("arschloch", n||undefined);
+     if(p&&p.catch)p.catch(()=>{});
+    }catch(e){}
+   }else if(typeof meldung==="function")meldung("Bitte zuerst dem Connector-Spielraum beitreten.");
+   return;
+  }
+  return;
+ }
+ const kartenRahmenBruecken={poker:BRUECKE_POKER,schwimmen:BRUECKE_SCHWIMMEN,sechsundsechzig:BRUECKE_SECHSUNDSECHZIG,siebzehn:BRUECKE_SIEBZEHN,uno:BRUECKE_UNO};
+ if(d&&kartenRahmenBruecken[d.tg]){
+  if(!rahmen||ev.source!==rahmen.contentWindow)return;
+  if(d.art==="lokal"){
+   // Einzelspieler im selben Rahmen: Online-Takt und Online-Zuordnung enden.
+   if(typeof framePartie!=="undefined"&&framePartie&&framePartie.gameId===d.tg)framePartie.modus="";
+   try{kartenRahmenBruecken[d.tg].taktStoppen();}catch(e){}
+   zeigeLos(null);
+   return;
+  }
+  if(d.art==="einladen"){
+   // Kein eigener Tisch: die vorhandene Connector-Einladung öffnen.
+   if(activeRoom&&sessionID){
+    try{const p=spielAnbieten(d.tg);if(p&&p.catch)p.catch(()=>{});}catch(e){}
    }else if(typeof meldung==="function")meldung("Bitte zuerst dem Connector-Spielraum beitreten.");
    return;
   }

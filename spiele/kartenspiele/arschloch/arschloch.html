@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Arschloch – TrashyGecko</title>
-<meta name="description" content="Arschloch: Karten ablegen, Plätze sammeln und als Präsident die besten Karten abgeben – gegen Computer, am Gerät oder online.">
+<meta name="description" content="Arschloch: Karten ablegen, Plätze sammeln und als Präsident die besten Karten abgeben – gegen Bots oder online über den Connector.">
 <link rel="stylesheet" href="../../schrift.css">
 <link rel="stylesheet" href="arschloch.css">
 <script src="../../stil.js"></script>
@@ -17,7 +17,7 @@
 
   <header class="kopf">
     <div class="marke" id="marke" hidden><b>ARSCHLOCH</b><small>Präsident &amp; Arschloch</small></div>
-    <span class="lage" id="lage">Online</span>
+    <span class="lage" id="lage">Spiel</span>
     <div class="rechts">
       <button type="button" class="schmal" id="regelnKnopf">Regeln</button>
       <button type="button" class="schmal" id="pauseKnopf" hidden>Pause</button>
@@ -48,7 +48,7 @@
 
     <div class="auswahl">
       <div class="block">
-        <h2>Spielart</h2>
+        <h2>Spielmodus</h2>
         <div class="modi" id="modi"></div>
       </div>
 
@@ -57,8 +57,8 @@
         <div class="pillen" id="stufen"></div>
       </div>
 
-      <div class="block" id="anzahlBlock" hidden>
-        <h2>Mitspieler am Gerät</h2>
+      <div class="block" id="anzahlBlock">
+        <h2 id="anzahlTitel">Spielerzahl (inklusive dir)</h2>
         <div class="pillen" id="anzahlen"></div>
       </div>
 
@@ -68,7 +68,7 @@
       </details>
 
       <div class="block" id="stilBlock">
-        <h2>Grafikstil</h2>
+        <h2>Spielstil</h2>
         <div class="stile" id="stilKnoepfe"></div>
       </div>
     </div>
@@ -80,15 +80,6 @@
 
   <!-- ------------------------------------------------------------- Spiel -->
   <section class="spielbereich" id="spiel" aria-label="Spieltisch" hidden>
-    <div class="onlineLeiste" id="onlineLeiste" hidden>
-      <span id="onlineText"></span>
-      <div class="rechts">
-        <button type="button" class="schmal" id="erstellenKnopf" hidden>Runde eröffnen</button>
-        <button type="button" class="schmal" id="beitretenKnopf" hidden>Mitspielen</button>
-        <button type="button" class="schmal haupt" id="startOnlineKnopf" hidden>Runde starten</button>
-      </div>
-    </div>
-
     <div class="statusLeiste">
       <span class="marke2 stark" id="rundeMarke">Runde 1</span>
       <span class="marke2" id="zugMarke">—</span>

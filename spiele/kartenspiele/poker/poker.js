@@ -191,6 +191,27 @@
     }[c]));
   }
 
+  function imConnectorRahmen() {
+    try { return !!(window.parent && window.parent !== window); } catch (e) { return false; }
+  }
+  function meldeConnector(nachricht) {
+    if (!imConnectorRahmen()) return;
+    try {
+      const ziel = location.origin && location.origin !== "null" ? location.origin : "*";
+      window.parent.postMessage(nachricht, ziel);
+    } catch (e) { /* ohne Connector bleibt das Spiel lokal */ }
+  }
+  function onlineBeenden() {
+    const warOnline = online;
+    online = false;
+    onlineInfo = null;
+    if (!spiel || spiel.modus === "online") spiel = null;
+    onlineHinweis = "";
+    onlineHinweisZeit = 0;
+    if (wahl.modus === "online") wahl.modus = "bot";
+    if (warOnline) meldeConnector({ tg: "poker", art: "lokal" });
+  }
+
   function emit(name, detail) {
     try {
       window.dispatchEvent(new CustomEvent("poker:" + name, { detail: detail || {} }));
@@ -985,7 +1006,7 @@
       if (konfig.stil !== undefined) setzeStil(konfig.stil, true);
       online = true;
       onlineInfo = kopie(konfig.online);
-      wahl.modus = "bot";
+      wahl.modus = "online";
       spiel = null;
       pausiert = false;
       passOffen = false;
@@ -1052,8 +1073,7 @@
     }
 
     if (konfig.stil !== undefined) setzeStil(konfig.stil, true);
-    online = false;
-    onlineInfo = null;
+    onlineBeenden();
     wahl.modus = modus;
     wahl.stufe = stufe;
     wahl.spielerzahl = anzahl;
@@ -1088,7 +1108,7 @@
       level: 1,
       punkte: 0,
       extras: [],
-      startbildschirm: !spiel && !online,
+      startbildschirm: !spiel || (online && spiel.status === "invited"),
       spielerzahl: spiel ? spiel.spieler.length : wahl.spielerzahl,
       modus: online ? "online" : (spiel ? spiel.modus : wahl.modus),
       stufe: spiel ? spiel.stufe : wahl.stufe,
@@ -1134,8 +1154,8 @@
   function einstellungen() {
     return {
       version: VERSION,
-      modi: ["bot", "lokal"],
-      modus: wahl.modus,
+      modi: ["bot", "online"],
+      modus: online ? "online" : wahl.modus,
       stufe: wahl.stufe,
       stufen: STUFEN.slice(),
       stufenText: kopie(STUFEN_TEXT),
@@ -1163,9 +1183,15 @@
     clearTimeout(autoTimer);
     botTimer = 0;
     autoTimer = 0;
+    if (online) {
+      const warImRahmen = imConnectorRahmen();
+      online = false;
+      onlineInfo = null;
+      spiel = null;
+      if (warImRahmen) meldeConnector({ tg: "spiel", art: "verlassen", hinweis: "Poker geschlossen." });
+    }
     spiel = null;
-    online = false;
-    onlineInfo = null;
+    if (wahl.modus === "online") wahl.modus = "bot";
     pausiert = false;
     passOffen = false;
     endGemeldet = false;
@@ -1247,7 +1273,7 @@
   function onlineAktion(name, daten) {
     if (name === "stand") return standUebernehmen(daten);
     if (pausiert) return fehler("aktion-nicht-erlaubt");
-    const erlaubt = ["create", "beitreten", "start", "fold", "check", "call", "raise", "allin", "naechste", "reset", "aussteigen"];
+    const erlaubt = ["fold", "check", "call", "raise", "allin", "naechste", "reset", "aussteigen"];
     if (erlaubt.indexOf(name) < 0) return fehler("unbekannte-aktion");
     if (name === "raise") {
       if (!daten || !Number.isFinite(Number(daten.betrag))) return fehler("betrag-ungueltig");
@@ -1329,8 +1355,25 @@
     zeige("passBlatt", false);
     const variante = wahl.variante === "strip" ? "strip" : "klassisch";
     document.documentElement.dataset.variante = variante;
+    const onlineGewaehlt = online || wahl.modus === "online";
     const feld = $("stilFeld");
     if (feld) feld.hidden = stilExtern || online;
+    const feldOnline = $("onlineFeld");
+    if (feldOnline) feldOnline.hidden = !onlineGewaehlt;
+    if ($("anzahlFeld")) $("anzahlFeld").hidden = onlineGewaehlt;
+    const onlineText = $("onlineText");
+    if (onlineText) {
+      if (spiel && spiel.status === "invited") {
+        const namen = (spiel.spieler || []).map((p) => p.name).filter(Boolean).join(", ");
+        onlineText.textContent = "Warte auf Mitspieler" + (namen ? " (" + namen + ")" : "") + " …";
+      } else if (onlineHinweis) {
+        onlineText.textContent = onlineHinweis;
+      } else {
+        onlineText.textContent = imConnectorRahmen()
+          ? "Online gegen Mitspieler. Der Connector lädt Spieler aus dem Raum ein; das Spiel startet, sobald ihr beisammen seid."
+          : "Online gegen Mitspieler. Raum und Einladung verwaltet der Connector; das Spiel startet, sobald ihr beisammen seid.";
+      }
+    }
 
     const marke = $("szeneMarke");
     if (marke) marke.textContent = variante === "strip" ? "STRIP POKER" : "TEXAS HOLD'EM";
@@ -1347,9 +1390,9 @@
       b.setAttribute("aria-pressed", b.dataset.variante === variante ? "true" : "false");
     });
     document.querySelectorAll("#modusWahl button").forEach((b) => {
-      b.setAttribute("aria-pressed", b.dataset.modus === wahl.modus ? "true" : "false");
+      b.setAttribute("aria-pressed", (onlineGewaehlt ? "online" : wahl.modus) === b.dataset.modus ? "true" : "false");
     });
-    const bots = wahl.modus === "bot";
+    const bots = !onlineGewaehlt && wahl.modus === "bot";
     if ($("stufeFeld")) $("stufeFeld").hidden = !bots;
     if ($("gegnerFeld")) $("gegnerFeld").hidden = !bots;
     document.querySelectorAll("#stufeWahl button").forEach((b) => {
@@ -1439,14 +1482,15 @@
 
     const knopf = $("btnSolo");
     if (knopf) {
-      knopf.textContent = (variante === "strip" ? "Strip-Poker" : "Klassisches Poker") +
+      if (onlineGewaehlt) knopf.textContent = imConnectorRahmen() ? "Mitspieler im Connector einladen" : "Online im Connector spielen";
+      else knopf.textContent = (variante === "strip" ? "Strip-Poker" : "Klassisches Poker") +
         (wahl.modus === "bot" ? " gegen Computer starten" : " am Gerät starten");
     }
     const hinweis = $("anzahlHinweis");
     if (hinweis) {
-      hinweis.textContent = wahl.modus === "bot"
+      hinweis.textContent = onlineGewaehlt ? "" : (wahl.modus === "bot"
         ? "Du und " + (wahl.spielerzahl - 1) + (wahl.spielerzahl - 1 === 1 ? " Computer." : " Computer.")
-        : wahl.spielerzahl + " Menschen am Gerät.";
+        : wahl.spielerzahl + " Menschen am Gerät.");
     }
     const startHinweis = $("startHinweis");
     if (startHinweis) {
@@ -1454,56 +1498,6 @@
         ? "Jeder beginnt mit " + euro(START_CHIPS) + " und vollständig bekleidet (" + Math.min(wahl.kleidungMax, wahl.reihenfolge.length) + " virtuelle Stücke). Blinds 10 / 20 ct."
         : "Jeder beginnt mit " + euro(START_CHIPS) + ". Kleiner Blind " + chipKurz(KLEINER_BLIND) + ", großer Blind " + chipKurz(GROSSER_BLIND) + ".";
     }
-  }
-
-  function zeichneLobby() {
-    zeige("lobby", true);
-    zeige("spieltisch", false);
-    zeige("ende", false);
-    const v = spiel ? varianteVon(spiel) : "klassisch";
-    document.documentElement.dataset.variante = v;
-    if ($("spielAugenbraue")) $("spielAugenbraue").textContent = v === "strip" ? "Strip-Poker · Virtuelle Garderobe" : "Texas Hold'em";
-    if ($("spielTitel")) $("spielTitel").textContent = "Poker";
-    if ($("btnNeustart")) $("btnNeustart").hidden = true;
-    if ($("btnAussteigen")) $("btnAussteigen").hidden = true;
-    const hilfe = $("lobbyHilfe");
-    if (hilfe) hilfe.textContent = konfigHinweis(spiel);
-    regelnAktualisieren(spiel);
-    const liste = $("lobbyListe");
-    const meine = ich();
-    const spieler = spiel ? spiel.spieler : [];
-    liste.innerHTML = spieler.length ? spieler.map((p) => {
-      const zusatz = v === "strip" && Array.isArray(p.kleidung) && p.kleidung.length
-        ? " · " + p.kleidung.length + " Kleidungsstücke"
-        : "";
-      return "<div><span>" + escapeHtml(p.name) + (spiel.hostId === p.id ? " <small>· Geber</small>" : "") +
-        escapeHtml(zusatz) +
-        '</span><span class="bereit">' + euro(p.chips) + "</span></div>";
-    }).join("") : '<p class="klein">Noch kein Tisch in diesem Raum.</p>';
-
-    const lobbyAktion = $("btnLobbyAktion");
-    const start = $("btnLobbyStart");
-    if (!spiel) {
-      lobbyAktion.hidden = false;
-      lobbyAktion.textContent = "Tisch eröffnen";
-      lobbyAktion.onclick = () => onlineAktion("create", {});
-      start.hidden = true;
-    } else if (!meine) {
-      lobbyAktion.hidden = false;
-      lobbyAktion.textContent = "Mitspielen";
-      lobbyAktion.onclick = () => onlineAktion("beitreten", {});
-      start.hidden = true;
-    } else {
-      lobbyAktion.hidden = true;
-      start.hidden = !(meine.id === spiel.hostId);
-      start.disabled = spiel.spieler.length < 2;
-      start.onclick = () => onlineAktion("start", {});
-    }
-    const frischerHinweis = onlineHinweis && Date.now() - onlineHinweisZeit < 10000 ? onlineHinweis : "";
-    $("lobbyNote").textContent = spiel
-      ? [spiel.note, spiel.hinweis || frischerHinweis].filter(Boolean).join(" ")
-      : (frischerHinweis || "Noch kein Tisch – eröffne einen.");
-    $("fehlerLobby").textContent = "";
   }
 
   function strassenText(g) {
@@ -1776,13 +1770,13 @@
       zeichneStart();
       return;
     }
+    if (online && (!spiel || spiel.status === "invited")) {
+      zeichneStart();
+      return;
+    }
     zeige("start", false);
     zeige("spiel", true);
-    if (!spiel || spiel.status === "invited") {
-      zeichneLobby();
-    } else {
-      zeichneTisch();
-    }
+    zeichneTisch();
     if (spiel && window.Kartensound) Kartensound.zug(zugSchluessel());
     if (spiel && spiel.status === "ende" && !endGemeldet) {
       endGemeldet = true;
@@ -1799,6 +1793,16 @@
   }
 
   // ------------------------------------------------------------- Bedienung
+  function onlineStarten() {
+    // Online gibt es keine eigene Tischverwaltung: Der Connector öffnet seine
+    // vorhandene Einladung für Spieler aus dem Raum.
+    if (online || imConnectorRahmen()) {
+      meldeConnector({ tg: "poker", art: "einladen" });
+      return;
+    }
+    window.location.href = "/connector?spiel=poker&online=1";
+  }
+
   function bindeBedienung() {
     document.querySelectorAll("#variantenWahl button").forEach((b) => {
       b.addEventListener("click", () => {
@@ -1815,7 +1819,13 @@
     });
     document.querySelectorAll("#modusWahl button").forEach((b) => {
       b.addEventListener("click", () => {
-        wahl.modus = b.dataset.modus;
+        if (b.dataset.modus === "online") {
+          wahl.modus = "online";
+          render();
+          return;
+        }
+        onlineBeenden();
+        wahl.modus = "bot";
         render();
       });
     });
@@ -1885,6 +1895,7 @@
       });
     });
     $("btnSolo").addEventListener("click", () => {
+      if (wahl.modus === "online") { onlineStarten(); return; }
       const cfg = {
         modus: wahl.modus, stufe: wahl.stufe, spielerzahl: wahl.spielerzahl,
         variante: wahl.variante, ziel: wahl.ziel, zielwert: wahl.zielwert,

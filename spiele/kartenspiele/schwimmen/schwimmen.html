@@ -23,17 +23,17 @@
     </div>
 
     <div class="startBlock">
-      <h2>Modus</h2>
+      <h2>Spielmodus</h2>
       <div id="modusWahl" class="wahl" role="group" aria-label="Spielmodus">
-        <button type="button" data-modus="bot" aria-pressed="true">Gegen Computer</button>
-        <button type="button" data-modus="lokal" aria-pressed="false">Am Gerät</button>
+        <button type="button" data-modus="bot" aria-pressed="true">Einzelspieler</button>
+        <button type="button" data-modus="online" aria-pressed="false">Online</button>
       </div>
       <p id="modusHinweis" class="hinweis">Gegen den Computer mit drei Stufen.</p>
     </div>
 
     <div id="stufeFeld" class="startBlock">
-      <h2>Schwierigkeit</h2>
-      <div id="stufeWahl" class="wahl" role="group" aria-label="Schwierigkeit">
+      <h2>Computer-Stärke</h2>
+      <div id="stufeWahl" class="wahl" role="group" aria-label="Computer-Stärke">
         <button type="button" data-stufe="leicht" aria-pressed="false">Leicht</button>
         <button type="button" data-stufe="mittel" aria-pressed="true">Mittel</button>
         <button type="button" data-stufe="schwer" aria-pressed="false">Schwer</button>
@@ -42,7 +42,7 @@
     </div>
 
     <div id="spielerFeld" class="startBlock" hidden>
-      <h2>Spieler am Gerät</h2>
+      <h2>Spielerzahl (inklusive dir)</h2>
       <div id="spielerWahl" class="wahl" role="group" aria-label="Anzahl der Spieler">
         <button type="button" data-zahl="2" aria-pressed="false">2</button>
         <button type="button" data-zahl="3" aria-pressed="true">3</button>
@@ -66,34 +66,16 @@
     </div>
 
     <div id="stilFeld" class="startBlock">
-      <h2>Ansicht</h2>
-      <div id="stilWahl" class="wahl" role="group" aria-label="Ansicht">
+      <h2>Spielstil</h2>
+      <div id="stilWahl" class="wahl" role="group" aria-label="Spielstil">
         <button type="button" data-stil="normal" aria-pressed="true">Klassisch</button>
         <button type="button" data-stil="maedchen" aria-pressed="false">Mädchen</button>
         <button type="button" data-stil="buben" aria-pressed="false">Buben</button>
       </div>
     </div>
 
-    <button type="button" id="btnStart" class="primary startKnopf">Gegen Computer starten</button>
+    <button type="button" id="btnStart" class="primary startKnopf">Spiel starten</button>
     <p id="fehlerStart" class="fehler" role="alert"></p>
-  </section>
-
-  <section id="lobby" class="lobby" aria-labelledby="lobbyTitel" hidden>
-    <div class="lobbyKopf">
-      <p class="augenbraue">Online am Tisch</p>
-      <h1 id="lobbyTitel">31 Schwimmen</h1>
-      <p class="startText">Der Connector hält den Raum. Hier kommen die Spieler zusammen.</p>
-    </div>
-    <div class="lobbyKarte">
-      <div id="lobbyList" class="lobbyList"></div>
-      <p id="lobbyHinweis" class="hinweis" role="status"></p>
-      <div id="lobbyButtons" class="lobbyButtons">
-        <button type="button" id="createButton">Tisch eröffnen</button>
-        <button type="button" id="joinButton" class="primary" hidden>Mitspielen</button>
-        <button type="button" id="startButton" class="primary" hidden>Runde starten</button>
-        <button type="button" id="resetButton" class="primary" hidden>Neue Partie</button>
-      </div>
-    </div>
   </section>
 
   <section id="spiel" class="spiel" aria-labelledby="spielTitel" hidden>

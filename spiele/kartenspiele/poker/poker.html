@@ -44,14 +44,18 @@
      </div>
     </div>
     <div class="feld" id="modusFeld">
-     <span class="feldTitel">Spielart</span>
+     <span class="feldTitel">Spielmodus</span>
      <div class="knopfReihe" id="modusWahl">
-      <button type="button" data-modus="bot">Gegen Computer</button>
-      <button type="button" data-modus="lokal">Am Gerät</button>
+      <button type="button" data-modus="bot">Einzelspieler</button>
+      <button type="button" data-modus="online">Online</button>
      </div>
     </div>
-    <div class="feld">
-     <span class="feldTitel">Spieler am Tisch</span>
+    <div class="feld" id="onlineFeld" hidden>
+     <span class="feldTitel">Online gegen Mitspieler</span>
+     <p class="hilfe" id="onlineText">Online gegen Mitspieler. Die Einladung läuft über den Connector; das Spiel startet, sobald ihr beisammen seid.</p>
+    </div>
+    <div class="feld" id="anzahlFeld">
+     <span class="feldTitel">Spielerzahl (inklusive dir)</span>
      <div class="knopfReihe" id="anzahlWahl">
       <button type="button" data-anzahl="2">2</button>
       <button type="button" data-anzahl="3">3</button>
@@ -96,7 +100,7 @@
      <p class="hilfe" id="kleidungHinweis">Nur virtuelle Spielfiguren und Garderobe – niemand legt echte Kleidung ab. Keine Nacktdarstellung.</p>
     </div>
     <div class="feld" id="stilFeld">
-     <span class="feldTitel">Ansicht</span>
+     <span class="feldTitel">Spielstil</span>
      <div class="knopfReihe" id="stilWahl">
       <button type="button" data-stil="normal">Klassisch</button>
       <button type="button" data-stil="maedchen">Mädchen</button>
@@ -104,7 +108,7 @@
      </div>
     </div>
    </div>
-   <button type="button" class="startKnopf" id="btnSolo">Gegen Computer starten</button>
+   <button type="button" class="startKnopf" id="btnSolo">Spiel starten</button>
    <p class="hilfe" id="startHinweis">Jeder beginnt mit 10,00 €. Kleiner Blind 10 ct, großer Blind 20 ct.</p>
   </div>
  </div>
@@ -122,18 +126,6 @@
    <button type="button" class="still" id="btnPause">Pause</button>
    <button type="button" class="still" id="btnStart">Zum Start</button>
   </div>
- </div>
-
- <div id="lobby" hidden>
-  <h2>Am Tisch</h2>
-  <div class="lobby-liste" id="lobbyListe"></div>
-  <div class="zeile">
-   <button type="button" id="btnLobbyAktion">Tisch eröffnen</button>
-   <button type="button" id="btnLobbyStart" hidden>Karten geben</button>
-  </div>
-  <p class="note" id="lobbyNote"></p>
-  <p class="fehler" id="fehlerLobby"></p>
-  <p class="hilfe" id="lobbyHilfe">Jeder beginnt mit 10,00 €. Kleiner Blind 10 ct, großer Blind 20 ct.</p>
  </div>
 
  <div id="spieltisch" hidden>
@@ -158,6 +150,7 @@
    <button type="button" id="btnErhoehen">Erhöhen</button>
   </div>
   <p class="note" id="note"></p>
+  <p class="hilfe" id="lobbyHilfe"></p>
   <p class="fehler" id="fehlerTisch"></p>
  </div>
 
