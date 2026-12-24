@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="../stil.js"></script>
+<script src="../spiele/stil.js"></script>
 <title>Zoll-Vergleich – wie groß ist alles?</title>
 <style>
   :root {
@@ -175,7 +175,7 @@ html[data-stil="maedchen"] figcaption,html[data-stil="maedchen"] figcaption b{co
 /* Lesbarkeit 5: geprüft 21.11.2026 */
 html[data-stil="maedchen"] figure.geraet figcaption,html[data-stil="maedchen"] figure.geraet figcaption b,html[data-stil="maedchen"] figure.geraet figcaption div{color:#5b0f2e !important}
 </style>
-<link rel="stylesheet" href="../schrift.css">
+<link rel="stylesheet" href="../spiele/schrift.css">
 </head>
 <body>
 
@@ -200,7 +200,7 @@ html[data-stil="maedchen"] figure.geraet figcaption,html[data-stil="maedchen"] f
     <select id="seite"></select>
   </label>
   <label>oder eigene Adresse
-    <input id="frei" type="text" placeholder="z. B. ../../index.html">
+    <input id="frei" type="text" placeholder="z. B. ../index.html">
   </label>
   <label>Pixel je Zoll
     <input id="dpi" type="number" value="160" min="60" max="400" step="10">
@@ -231,7 +231,7 @@ html[data-stil="maedchen"] figure.geraet figcaption,html[data-stil="maedchen"] f
   "use strict";
 
   var ZOLLE = [5, 6, 7, 8, 9, 10, 11, 12];
-  var VOREINSTELLUNG = "../spiele.html";
+  var VOREINSTELLUNG = "../spiele/spiele.html";
   var HOECHSTENS = 2;
 
   var raster = document.getElementById("raster");
@@ -250,10 +250,10 @@ html[data-stil="maedchen"] figure.geraet figcaption,html[data-stil="maedchen"] f
   // Die Liste kommt aus spiele.html - neue Spiele stehen damit automatisch hier.
   function seitenListe() {
     var kopf = [
-      { href: "../spiele.html", name: "Spiele-Übersicht (Kacheln)" },
-      { href: "../../index.html", name: "Startseite der Homepage" }
+      { href: "../spiele/spiele.html", name: "Spiele-Übersicht (Kacheln)" },
+      { href: "../index.html", name: "Startseite der Homepage" }
     ];
-    fetch("../spiele.html")
+    fetch("../spiele/spiele.html")
       .then(function (antwort) { return antwort.text(); })
       .then(function (text) {
         var doc = new DOMParser().parseFromString(text, "text/html");
@@ -262,19 +262,19 @@ html[data-stil="maedchen"] figure.geraet figcaption,html[data-stil="maedchen"] f
         var spiele = [];
         doc.querySelectorAll(".karten a.karte").forEach(function (a) {
           var href = (a.getAttribute("href") || "").trim();
-          if (!/\.html$/i.test(href) || href === "werkzeuge/zoll.html" || gesehen[href]) return;
+          if (!/\.html$/i.test(href) || gesehen[href]) return;
           gesehen[href] = true;
           var name = a.querySelector(".karte-name");
-          spiele.push({ href: new URL(href, new URL("../spiele.html", location.href)).href, name: (name || a).textContent.trim() });
+          spiele.push({ href: new URL(href, new URL("../spiele/spiele.html", location.href)).href, name: (name || a).textContent.trim() });
         });
         spiele.sort(function (a, b) { return a.name.localeCompare(b.name, "de"); });
         fuelle(kopf.concat(spiele));
       })
       .catch(function () {
         fuelle(kopf.concat([
-          { href: "../brettspiele/dame/dame.html", name: "Dame" },
-          { href: "../puzzlespiele/mahjong/mahjong.html", name: "Mahjong" },
-          { href: "../kartenspiele/uno/uno.html", name: "UNO" }
+          { href: "../spiele/brettspiele/dame/dame.html", name: "Dame" },
+          { href: "../spiele/puzzlespiele/mahjong/mahjong.html", name: "Mahjong" },
+          { href: "../spiele/kartenspiele/uno/uno.html", name: "UNO" }
         ]));
       });
   }
